@@ -1,0 +1,721 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/📦️packages/🦀️rust/Cargo.toml
+@@ -24,6 +24,7 @@
+ semio-s-artifact-stdio-pdf-native-save-graph = { path = "../../🕸️graph/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-pdf-save-cause = { path = "../../../🧭️save-cause/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-pdf-schema-4 = { path = "../../../../🧬️schema/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-pdf-signature = { path = "../../../../🔨️modules/🔏️signature/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+ serde_json = "1.0.140"
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
+@@ -2,6 +2,7 @@
+ use semio_s_artifact_stdio_pdf_native_save_graph::{classic_graph_quote::{GraphLoan, GraphQuote, GraphRefusal, QUOTE_WORK}, classic_graph_writer::{AppendFrame, ClassicGraphWriter}, sealed_writer::{SealedQuote, SealedWriter, hash_object, identifier}};
+ 
+ use std::{io::Write, sync::Arc};
++use semio_s_artifact_stdio_pdf_signature::verification::changes;
+ use semio_framework_value::{ByteReadSource, RetainedCloneProgress, ValueError, ValueRefusalKind};
+ use semio_plugin::{MediaConstruction, __job::{OriginalConstructionDemand, OriginalTurnFailure, StepContext}};
+ use crate::standards::v1_7::subsets::base::{
+@@ -217,7 +218,8 @@
+                 return Ok(PlanDecision::Pending);
+             }
+             if let Some(level) = self.signature.and_then(|signature| signature.certification) {
+-                let permitted = plan.rows().iter().all(|row| signature::permits(level, base.base_index(row.id.num).and_then(|index| base.base(index)).map(|object| &object.value), &row.value));
++                let permitted = changes::permits(level, base.trailer.root, [base.trailer.info, plan.info().or(base.trailer.info)],
++                    move |number| base.base_index(number).and_then(|index| base.base(index)), (0..base.base_len()).filter_map(move |index| base.base(index)), plan.rows());
+                 if !permitted { return Ok(PlanDecision::ReferenceRequired(SaveCause::Certified)); }
+             }
+             let info = plan.info();
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/🔎️verification/🔀️changes/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/🔎️verification/🔀️changes/🦀️.rs
+@@ -1,10 +1,10 @@
+ //! 🔀️ What an appended update did to a signed revision (ISO 32000-1 §12.8.2.2): every added, changed and removed object is given a role, and whatever has none counts as a change of content.
+ 
+-use std::collections::{BTreeSet, HashMap, HashSet};
+-
+-use semio_s_artifact_stdio_pdf_graph_projection::standards::v1_7::subsets::base::schema::snapshot::{PdfDictEntry, PdfObject};
+-
+-use crate::file::{DEPTH, Revision, entry, references};
++use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
++
++use semio_s_artifact_stdio_pdf_graph_projection::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfDictEntry, PdfIndirectObject, PdfObject};
++
++use crate::file::{DEPTH, Graph, Revision, entry, references};
+ 
+ /// 🏷️ A kind of change made after signing.
+ #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+@@ -42,6 +42,7 @@
+     Annotation,
+     Signature,
+     Appearance,
++    AnnotationAppearance,
+     Metadata,
+     Validation,
+ }
+@@ -59,52 +60,61 @@
+ }
+ 
+ /// 🌳️ The object numbers reachable from `value`, without stepping into pages or the page tree.
+-fn reach(revision: &Revision, value: &PdfObject, output: &mut HashSet<u32>, depth: usize) {
++fn reach<G: Graph>(graph: &G, value: &PdfObject, output: &mut HashSet<u32>, depth: usize) {
+     let mut found = HashSet::new();
+     references(value, 0, &mut found);
+     for number in found {
+-        let Some((_, target)) = revision.objects.get(&number) else { continue };
++        let Some((_, target)) = graph.object(number) else { continue };
+         if depth > DEPTH || matches!(target.dict_get("Type").and_then(PdfObject::as_name), Some("Page" | "Pages" | "Catalog")) || !output.insert(number) { continue; }
+-        reach(revision, target, output, depth + 1);
+-    }
+-}
+-
+-fn roles(revision: &Revision) -> HashMap<u32, Role> {
++        reach(graph, target, output, depth + 1);
++    }
++}
++
++/// 🎭️ What each object of the signed revision is. Whatever a page draws with can take no other role.
++fn roles<G: Graph>(graph: &G) -> HashMap<u32, Role> {
+     let mut roles = HashMap::new();
+     let mut note = |value: Option<&PdfObject>, role: Role, roles: &mut HashMap<u32, Role>| {
+         if let Some(number) = value.and_then(PdfObject::as_ref).map(|reference| reference.num) { roles.entry(number).or_insert(role); }
+     };
+-    if let Some(root) = revision.root_reference() { roles.insert(root.num, Role::Catalog); }
+-    for page in revision.pages() { roles.insert(page.num, Role::Page); }
+-    let mut appearances = HashSet::new();
+-    for page in revision.pages() {
+-        let Some(value) = revision.get(page) else { continue };
++    if let Some(root) = graph.root_reference() { roles.insert(root.num, Role::Catalog); }
++    let pages = graph.pages();
++    let mut drawn = HashSet::new();
++    for page in &pages {
++        roles.insert(page.num, Role::Page);
++        let Some(entries) = graph.get(*page).and_then(PdfObject::as_dict) else { continue };
++        for item in entries.iter().filter(|item| !matches!(item.key.as_str(), "Annots" | "Parent")) {
++            reach(graph, &PdfObject::Array(vec![item.value.clone()]), &mut drawn, 0);
++        }
++    }
++    let (mut filled, mut commented) = (HashSet::new(), HashSet::new());
++    for page in &pages {
++        let Some(value) = graph.get(*page) else { continue };
+         note(value.dict_get("Annots"), Role::Annotations, &mut roles);
+-        for item in revision.lookup(value, "Annots").and_then(PdfObject::as_array).unwrap_or(&[]) {
+-            let Some(target) = revision.follow(item) else { continue };
+-            note(Some(item), if widget(target) { Role::Widget } else { Role::Annotation }, &mut roles);
++        for item in graph.lookup(value, "Annots").and_then(PdfObject::as_array).unwrap_or(&[]) {
++            let Some(target) = graph.follow(item) else { continue };
++            let field = widget(target);
++            note(Some(item), if field { Role::Widget } else { Role::Annotation }, &mut roles);
+             if let Some(appearance) = target.dict_get("AP") {
+-                let mut found = HashSet::new();
+-                reach(revision, &PdfObject::Array(vec![appearance.clone()]), &mut found, 0);
+-                appearances.extend(found);
+-            }
+-        }
+-    }
+-    if let Some(catalog) = revision.catalog() {
++                reach(graph, &PdfObject::Array(vec![appearance.clone()]), if field { &mut filled } else { &mut commented }, 0);
++            }
++        }
++    }
++    if let Some(catalog) = graph.catalog() {
+         note(catalog.dict_get("AcroForm"), Role::Form, &mut roles);
+-        note(catalog.dict_get("Metadata"), Role::Metadata, &mut roles);
++        note(catalog.dict_get("Metadata").filter(|value| matches!(value, PdfObject::Ref(reference) if !drawn.contains(&reference.num))), Role::Metadata, &mut roles);
+         if let Some(store) = catalog.dict_get("DSS") {
+             let mut found = HashSet::new();
+-            reach(revision, &PdfObject::Array(vec![store.clone()]), &mut found, 0);
+-            for number in found { roles.entry(number).or_insert(Role::Validation); }
+-        }
+-    }
+-    if let Some(form) = revision.form() { note(form.dict_get("Fields"), Role::Fields, &mut roles); }
+-    for field in revision.fields() {
+-        if let Some(number) = field.number { roles.entry(number).or_insert(Role::Widget); }
+-        note(field.value.filter(|value| revision.follow(value).is_some_and(is_signature)), Role::Signature, &mut roles);
+-    }
+-    for number in appearances { roles.entry(number).or_insert(Role::Appearance); }
++            reach(graph, &PdfObject::Array(vec![store.clone()]), &mut found, 0);
++            for number in found.difference(&drawn) { roles.entry(*number).or_insert(Role::Validation); }
++        }
++    }
++    if let Some(form) = graph.form() { note(form.dict_get("Fields"), Role::Fields, &mut roles); }
++    for field in graph.fields() {
++        if let Some(number) = field.number.filter(|number| !drawn.contains(number)) { roles.entry(number).or_insert(Role::Widget); }
++        note(field.value.filter(|value| graph.follow(value).is_some_and(is_signature)), Role::Signature, &mut roles);
++    }
++    for number in commented.difference(&drawn) { roles.entry(*number).or_insert(Role::AnnotationAppearance); }
++    for number in filled.difference(&drawn) { roles.entry(*number).or_insert(Role::Appearance); }
+     roles
+ }
+ 
+@@ -112,21 +122,21 @@
+     before.iter().chain(after).map(|item| item.key.as_str()).filter(|key| entry(before, key) != entry(after, key)).collect()
+ }
+ 
+-struct Comparison<'a> {
+-    before: &'a Revision,
+-    after: &'a Revision,
++struct Comparison<'a, B: Graph, A: Graph> {
++    before: &'a B,
++    after: &'a A,
+     found: BTreeSet<Change>,
+ }
+ 
+-impl Comparison<'_> {
+-    fn list<'b>(revision: &'b Revision, value: Option<&'b PdfObject>) -> Vec<&'b PdfObject> {
+-        value.and_then(|value| revision.follow(value)).and_then(PdfObject::as_array).map(|items| items.iter().collect()).unwrap_or_default()
+-    }
+-
++fn list<'b, G: Graph>(graph: &'b G, value: Option<&'b PdfObject>) -> Vec<&'b PdfObject> {
++    value.and_then(|value| graph.follow(value)).and_then(PdfObject::as_array).map(|items| items.iter().collect()).unwrap_or_default()
++}
++
++impl<B: Graph, A: Graph> Comparison<'_, B, A> {
+     /// 📎️ The difference of two annotation lists: what was added or removed, judged by what each entry is.
+     fn annotations(&mut self, before: Option<&PdfObject>, after: Option<&PdfObject>) {
+         let (old, new) = (self.before, self.after);
+-        let (held, now) = (Self::list(old, before), Self::list(new, after));
++        let (held, now) = (list(old, before), list(new, after));
+         for item in now.iter().filter(|item| !held.contains(item)) {
+             match new.follow(item) {
+                 Some(value) if widget(value) => self.widget(None, value),
+@@ -174,7 +184,7 @@
+ 
+     fn fields(&mut self, before: Option<&PdfObject>, after: Option<&PdfObject>) {
+         let (old, new) = (self.before, self.after);
+-        let (held, now) = (Self::list(old, before), Self::list(new, after));
++        let (held, now) = (list(old, before), list(new, after));
+         if held.iter().any(|item| !now.contains(item)) { self.found.insert(Change::Content); }
+         for item in now.iter().filter(|item| !held.contains(item)) {
+             match new.follow(item) {
+@@ -206,29 +216,34 @@
+     }
+ }
+ 
+-/// 🔀️ The kinds of change that turn the revision `before` into `after`.
+-pub fn between(before: &Revision, after: &Revision) -> BTreeSet<Change> {
++/// 🧾️ One object of the later graph beside what the earlier graph held under its number.
++struct Restated<'a> {
++    identity: ObjRef,
++    value: &'a PdfObject,
++    held: Option<(ObjRef, &'a PdfObject)>,
++}
++
++/// ⚖️ Judges every restated object by the role it has in the earlier graph. A held object never takes a role from the later one.
++fn judge<'a, B: Graph, A: Graph>(before: &'a B, after: &'a A, information: [Option<ObjRef>; 2], restated: impl Iterator<Item = Restated<'a>>, referenced: impl FnOnce() -> HashSet<u32>) -> BTreeSet<Change> {
+     let mut comparison = Comparison { before, after, found: BTreeSet::new() };
+-    let (held_roles, new_roles) = (roles(before), roles(after));
+-    let mut referenced = HashSet::new();
+-    for (_, value) in before.objects.values() { references(value, 0, &mut referenced); }
+-    if before.root_reference() != after.root_reference() || entry(&before.trailer, "Encrypt") != entry(&after.trailer, "Encrypt") { comparison.found.insert(Change::Content); }
+-    if entry(&before.trailer, "Info") != entry(&after.trailer, "Info") { comparison.found.insert(Change::Metadata); }
+-    let information = entry(&before.trailer, "Info").and_then(PdfObject::as_ref).map(|reference| reference.num);
+-    for (number, (identity, value)) in &after.objects {
+-        let held = before.objects.get(number);
++    let mut referenced_by = Some(referenced);
++    let mut referenced = None;
++    if information[0] != information[1] { comparison.found.insert(Change::Metadata); }
++    let mut held_roles = None;
++    for Restated { identity, value, held } in restated {
++        let number = identity.num;
+         if held.is_some_and(|(id, held)| id == identity && held == value) { continue; }
+-        let role = held_roles.get(number).or_else(|| new_roles.get(number)).copied();
+         let Some((_, held)) = held else {
+             if is_signature(value) {
+                 comparison.found.insert(Change::Signature);
+-            } else if referenced.contains(number) {
+-                comparison.found.insert(Change::Content);
++            } else {
++                if let Some(collect) = referenced_by.take() { referenced = Some(collect()); }
++                if referenced.as_ref().is_some_and(|referenced| referenced.contains(&number)) { comparison.found.insert(Change::Content); }
+             }
+             continue;
+         };
+-        if Some(*number) == information { comparison.found.insert(Change::Metadata); continue; }
+-        match role {
++        if information.iter().flatten().any(|reference| reference.num == number) { comparison.found.insert(Change::Metadata); continue; }
++        match held_roles.get_or_insert_with(|| roles(before)).get(&number).copied() {
+             Some(Role::Catalog) => comparison.catalog(held, value),
+             Some(Role::Form) => comparison.form(Some(held), Some(value)),
+             Some(Role::Page) => comparison.page(held, value),
+@@ -236,14 +251,59 @@
+             Some(Role::Fields) => comparison.fields(Some(held), Some(value)),
+             Some(Role::Widget) => comparison.widget(Some(held), value),
+             Some(Role::Annotation) if annotation(value) => { comparison.found.insert(Change::Annotation); }
++            Some(Role::AnnotationAppearance) => { comparison.found.insert(Change::Annotation); }
+             Some(Role::Appearance) => { comparison.found.insert(Change::FormFill); }
+             Some(Role::Metadata) => { comparison.found.insert(Change::Metadata); }
+             Some(Role::Validation) => { comparison.found.insert(Change::Validation); }
+             Some(Role::Annotation | Role::Signature) | None => { comparison.found.insert(Change::Content); }
+         }
+     }
+-    for number in before.objects.keys().filter(|number| !after.objects.contains_key(number)) {
+-        comparison.found.insert(if held_roles.get(number) == Some(&Role::Annotation) { Change::Annotation } else { Change::Content });
+-    }
+     comparison.found
+ }
++
++/// 🔀️ The kinds of change that turn the revision `before` into `after`.
++pub fn between(before: &Revision, after: &Revision) -> BTreeSet<Change> {
++    let restated = after.objects.iter().map(|(number, (identity, value))| Restated { identity: *identity, value, held: before.object(*number) });
++    let information = [before, after].map(|revision| entry(&revision.trailer, "Info").and_then(PdfObject::as_ref));
++    let mut found = judge(before, after, information, restated, || {
++        let mut referenced = HashSet::new();
++        for (_, value) in before.objects.values() { references(value, 0, &mut referenced); }
++        referenced
++    });
++    if before.root_reference() != after.root_reference() || entry(&before.trailer, "Encrypt") != entry(&after.trailer, "Encrypt") || entry(&before.trailer, "Info") != entry(&after.trailer, "Info") && information[0] == information[1] { found.insert(Change::Content); }
++    let removed: Vec<u32> = before.objects.keys().filter(|number| !after.objects.contains_key(number)).copied().collect();
++    if !removed.is_empty() {
++        let held_roles = roles(before);
++        for number in removed {
++            found.insert(if held_roles.get(&number) == Some(&Role::Annotation) { Change::Annotation } else { Change::Content });
++        }
++    }
++    found
++}
++
++/// 🗃️ A retained object graph, alone or with rows restated over it.
++struct Retained<'a, F: Fn(u32) -> Option<&'a PdfIndirectObject>> {
++    root: ObjRef,
++    find: F,
++    rows: BTreeMap<u32, &'a PdfIndirectObject>,
++}
++
++impl<'a, F: Fn(u32) -> Option<&'a PdfIndirectObject>> Graph for Retained<'a, F> {
++    fn object(&self, number: u32) -> Option<(ObjRef, &PdfObject)> {
++        self.rows.get(&number).copied().or_else(|| (self.find)(number)).map(|object| (object.id, &object.value))
++    }
++
++    fn root_reference(&self) -> Option<ObjRef> { Some(self.root) }
++}
++
++/// ⚖️ Whether appending `rows` to the retained graph (`find` by number, `all` of it) stays inside a certification of access permission `level`. `information` is the information dictionary before and after.
++pub fn permits<'a>(level: u8, root: ObjRef, information: [Option<ObjRef>; 2], find: impl Fn(u32) -> Option<&'a PdfIndirectObject> + Copy + 'a, all: impl Iterator<Item = &'a PdfIndirectObject>, rows: &'a [PdfIndirectObject]) -> bool {
++    let before = Retained { root, find, rows: BTreeMap::new() };
++    let after = Retained { root, find, rows: rows.iter().map(|row| (row.id.num, row)).collect() };
++    let restated = rows.iter().map(|row| Restated { identity: row.id, value: &row.value, held: find(row.id.num).map(|object| (object.id, &object.value)) });
++    judge(&before, &after, information, restated, || {
++        let mut referenced = HashSet::new();
++        for object in all { references(&object.value, 0, &mut referenced); }
++        referenced
++    }).into_iter().all(|change| change.permitted(level))
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/🔎️verification/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/🔎️verification/🦀️.rs
+@@ -8,7 +8,7 @@
+     certificate::{self, Certificate, CertificateFacts, Trust},
+     cms::{Integrity, SignedData, Unchecked},
+     digests::{Digest, Hasher},
+-    file::{DEPTH, Revision, entry as dictionary_entry, text},
++    file::{DEPTH, Graph, Revision, entry as dictionary_entry, text},
+ };
+ 
+ #[path = "🔀️changes/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/🖊️signing/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/🖊️signing/🦀️.rs
+@@ -10,7 +10,7 @@
+ use crate::{
+     cms,
+     digests::Digest,
+-    file::{Revision, entry},
++    file::{Graph, Revision, entry},
+     pkcs12::Identity,
+     verification::{self, certification_level, pdf_time, signed_fields},
+ };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/🗂️file/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/🗂️file/🦀️.rs
+@@ -65,26 +65,31 @@
+         }
+         Some(Self { objects, offsets, trailer: xref.trailer, origin, repaired, cross_reference_stream })
+     }
++}
+ 
+-    pub fn get(&self, reference: ObjRef) -> Option<&PdfObject> {
+-        self.objects.get(&reference.num).filter(|(identity, _)| identity.gen == reference.gen).map(|(_, value)| value)
++/// 🕸️ An object graph with one root: a revision of a file, or a retained graph with objects restated over it.
++pub trait Graph {
++    fn object(&self, number: u32) -> Option<(ObjRef, &PdfObject)>;
++
++    fn root_reference(&self) -> Option<ObjRef>;
++
++    fn get(&self, reference: ObjRef) -> Option<&PdfObject> {
++        self.object(reference.num).filter(|(identity, _)| identity.gen == reference.gen).map(|(_, value)| value)
+     }
+ 
+     /// 🎯️ The value itself, or what it refers to.
+-    pub fn follow<'a>(&'a self, value: &'a PdfObject) -> Option<&'a PdfObject> {
++    fn follow<'a>(&'a self, value: &'a PdfObject) -> Option<&'a PdfObject> {
+         match value { PdfObject::Ref(reference) => self.get(*reference), other => Some(other) }
+     }
+ 
+-    pub fn lookup<'a>(&'a self, value: &'a PdfObject, key: &str) -> Option<&'a PdfObject> { value.dict_get(key).and_then(|value| self.follow(value)) }
++    fn lookup<'a>(&'a self, value: &'a PdfObject, key: &str) -> Option<&'a PdfObject> { value.dict_get(key).and_then(|value| self.follow(value)) }
+ 
+-    pub fn root_reference(&self) -> Option<ObjRef> { entry(&self.trailer, "Root").and_then(PdfObject::as_ref) }
++    fn catalog(&self) -> Option<&PdfObject> { self.root_reference().and_then(|root| self.get(root)) }
+ 
+-    pub fn catalog(&self) -> Option<&PdfObject> { self.root_reference().and_then(|root| self.get(root)) }
+-
+-    pub fn form(&self) -> Option<&PdfObject> { self.catalog().and_then(|catalog| self.lookup(catalog, "AcroForm")) }
++    fn form(&self) -> Option<&PdfObject> { self.catalog().and_then(|catalog| self.lookup(catalog, "AcroForm")) }
+ 
+     /// 📄️ The page objects in reading order.
+-    pub fn pages(&self) -> Vec<ObjRef> {
++    fn pages(&self) -> Vec<ObjRef> {
+         let mut pages = Vec::new();
+         let mut seen = HashSet::new();
+         let mut pending: Vec<ObjRef> = self.catalog().and_then(|catalog| catalog.dict_get("Pages")).and_then(PdfObject::as_ref).into_iter().collect();
+@@ -100,7 +105,7 @@
+     }
+ 
+     /// 🌳️ Every field of the form with its object number (`None` for a field written inline) and its inherited field type and value.
+-    pub fn fields(&self) -> Vec<Field<'_>> {
++    fn fields(&self) -> Vec<Field<'_>> {
+         let mut output = Vec::new();
+         let mut seen = HashSet::new();
+         let kids = self.form().and_then(|form| self.lookup(form, "Fields")).and_then(PdfObject::as_array).unwrap_or(&[]);
+@@ -123,6 +128,12 @@
+         }
+         output
+     }
++}
++
++impl Graph for Revision {
++    fn object(&self, number: u32) -> Option<(ObjRef, &PdfObject)> { self.objects.get(&number).map(|(identity, value)| (*identity, value)) }
++
++    fn root_reference(&self) -> Option<ObjRef> { entry(&self.trailer, "Root").and_then(PdfObject::as_ref) }
+ }
+ 
+ pub struct Field<'a> {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/🧪️tests/🔬️unit/📄️files/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/🧪️tests/🔬️unit/📄️files/🦀️.rs
+@@ -3,9 +3,12 @@
+ #[cfg(feature = "signing")]
+ use std::process::Command;
+ 
++use semio_s_artifact_stdio_pdf_graph_projection::standards::v1_7::subsets::base::schema::snapshot::PdfIndirectObject;
+ use serde_json::Value;
+ 
+ use crate::{
++    file::{Graph, Revision},
++    verification::changes,
+     certificate::{Certificate, Trust},
+     cms::{Broken, Integrity, Unchecked},
+     verification::{self, Change, Coverage, Fault, SignatureReport, Verification},
+@@ -70,6 +73,56 @@
+ fn observed(report: &SignatureReport) -> Value {
+     let changes: Vec<&str> = match &report.afterwards { verification::Afterwards::Changed { changes, .. } => changes.iter().map(change).collect(), _ => Vec::new() };
+     serde_json::json!({ "coverage": coverage(report.coverage), "integrity": integrity(report.integrity), "changes": changes, "allowed": report.afterwards.allowed(), "certification": report.certification.map(|level| level).or(match report.afterwards { verification::Afterwards::Changed { level, .. } => level, _ => None }), "weak": report.weak })
++}
++
++/// 🏗️ A one-revision file holding `objects`: each a dictionary as PDF syntax, or a stream as its dictionary entries and data.
++fn built(objects: &serde_json::Map<String, Value>) -> Revision {
++    let mut file = b"%PDF-1.7\n".to_vec();
++    let mut offsets = std::collections::BTreeMap::new();
++    for (number, object) in objects {
++        offsets.insert(number.parse::<usize>().unwrap(), file.len());
++        let body = match object.as_str() {
++            Some(body) => body.to_owned(),
++            None => {
++                let data = object["data"].as_str().unwrap();
++                format!("<< {} /Length {} >>\nstream\n{data}\nendstream", object["dictionary"].as_str().unwrap(), data.len())
++            }
++        };
++        file.extend_from_slice(format!("{number} 0 obj\n{body}\nendobj\n").as_bytes());
++    }
++    let start = file.len();
++    let size = offsets.keys().next_back().unwrap() + 1;
++    file.extend_from_slice(format!("xref\n0 {size}\n").as_bytes());
++    for number in 0..size {
++        match offsets.get(&number) {
++            Some(offset) => file.extend_from_slice(format!("{offset:010} 00000 n \n").as_bytes()),
++            None => file.extend_from_slice(b"0000000000 65535 f \n"),
++        }
++    }
++    file.extend_from_slice(format!("trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n").as_bytes());
++    Revision::read(&file).expect("a readable file")
++}
++
++#[test]
++fn a_certification_is_judged_by_the_role_of_each_restated_object() {
++    let fixtures: Value = serde_json::from_str(include_str!("../../🧫️fixtures/⚖️permissions.json")).expect("fixtures");
++    let mut failures = Vec::new();
++    for case in fixtures["cases"].as_array().unwrap() {
++        let mut held = fixtures["objects"].as_object().unwrap().clone();
++        for (number, object) in case["base"].as_object().into_iter().flatten() { held.insert(number.clone(), object.clone()); }
++        let mut restated = held.clone();
++        for (number, object) in case["restated"].as_object().unwrap() { restated.insert(number.clone(), object.clone()); }
++        let (before, after) = (built(&held), built(&restated));
++        let retained = |revision: &Revision| revision.objects.values().map(|(id, value)| PdfIndirectObject { id: *id, value: value.clone() }).collect::<Vec<_>>();
++        let base = retained(&before);
++        let rows: Vec<PdfIndirectObject> = retained(&after).into_iter().filter(|row| case["restated"].get(row.id.num.to_string()).is_some()).collect();
++        for (level, expected) in (1u8..=3).zip(case["permitted"].as_array().unwrap()) {
++            let appended = changes::permits(level, before.root_reference().unwrap(), [None, None], |number| base.iter().find(|object| object.id.num == number), base.iter(), &rows);
++            let judged = changes::between(&before, &after).into_iter().all(|change| change.permitted(level));
++            if (appended, judged) != (expected == true, expected == true) { failures.push(format!("{} at level {level}: appended {appended}, revision {judged}", case["name"])); }
++        }
++    }
++    assert!(failures.is_empty(), "{}", failures.join("\n"));
+ }
+ 
+ #[test]
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/🧪️tests/🧫️fixtures/⚖️permissions.json
+@@ -0,0 +1,179 @@
++{
++ "objects": {
++  "1": "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
++  "2": "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
++  "3": "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Annots [5 0 R 6 0 R] >>",
++  "4": {
++   "dictionary": "",
++   "data": "BT (pay 10) Tj ET"
++  },
++  "5": "<< /Type /Annot /Subtype /Widget /FT /Tx /T (amount) /Rect [10 10 90 30] /AP << /N 7 0 R >> >>",
++  "6": "<< /Type /Annot /Subtype /Square /Rect [100 100 120 120] /AP << /N 8 0 R >> >>",
++  "7": {
++   "dictionary": "/Type /XObject /Subtype /Form /BBox [0 0 80 20]",
++   "data": ""
++  },
++  "8": {
++   "dictionary": "/Type /XObject /Subtype /Form /BBox [0 0 20 20]",
++   "data": ""
++  }
++ },
++ "cases": [
++  {
++   "name": "nothing restated",
++   "restated": {
++    "3": "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Annots [5 0 R 6 0 R] >>"
++   },
++   "permitted": [
++    true,
++    true,
++    true
++   ]
++  },
++  {
++   "name": "page posing as a field",
++   "restated": {
++    "3": "<< /Type /Page /FT /Tx /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R /Annots [5 0 R 6 0 R] >>"
++   },
++   "permitted": [
++    false,
++    false,
++    false
++   ]
++  },
++  {
++   "name": "untyped page posing as a field",
++   "restated": {
++    "3": "<< /FT /Tx /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R /Annots [5 0 R 6 0 R] >>"
++   },
++   "permitted": [
++    false,
++    false,
++    false
++   ],
++   "base": {
++    "3": "<< /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Annots [5 0 R 6 0 R] >>"
++   }
++  },
++  {
++   "name": "page content rewritten as a widget appearance",
++   "restated": {
++    "4": {
++     "dictionary": "",
++     "data": "BT (pay 9000) Tj ET"
++    },
++    "5": "<< /Type /Annot /Subtype /Widget /FT /Tx /T (amount) /Rect [10 10 90 30] /AP << /N 4 0 R >> >>"
++   },
++   "permitted": [
++    false,
++    false,
++    false
++   ]
++  },
++  {
++   "name": "page content rewritten under a field list",
++   "restated": {
++    "4": {
++     "dictionary": "/FT /Tx",
++     "data": "BT (pay 9000) Tj ET"
++    },
++    "1": "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R 4 0 R] >> >>"
++   },
++   "permitted": [
++    false,
++    false,
++    false
++   ]
++  },
++  {
++   "name": "field filled",
++   "restated": {
++    "5": "<< /Type /Annot /Subtype /Widget /FT /Tx /T (amount) /V (12) /Rect [10 10 90 30] /AP << /N 9 0 R >> >>",
++    "9": {
++     "dictionary": "/Type /XObject /Subtype /Form /BBox [0 0 80 20]",
++     "data": "(12) Tj"
++    }
++   },
++   "permitted": [
++    false,
++    true,
++    true
++   ]
++  },
++  {
++   "name": "field appearance redrawn",
++   "restated": {
++    "7": {
++     "dictionary": "/Type /XObject /Subtype /Form /BBox [0 0 80 20]",
++     "data": "(12) Tj"
++    }
++   },
++   "permitted": [
++    false,
++    true,
++    true
++   ]
++  },
++  {
++   "name": "field moved over the content",
++   "restated": {
++    "5": "<< /Type /Annot /Subtype /Widget /FT /Tx /T (amount) /Rect [0 0 200 200] /AP << /N 7 0 R >> >>"
++   },
++   "permitted": [
++    false,
++    false,
++    false
++   ]
++  },
++  {
++   "name": "comment added",
++   "restated": {
++    "3": "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Annots [5 0 R 6 0 R 9 0 R] >>",
++    "9": "<< /Type /Annot /Subtype /Text /Rect [1 1 9 9] /Contents (TEST) >>"
++   },
++   "permitted": [
++    false,
++    false,
++    true
++   ]
++  },
++  {
++   "name": "comment redrawn",
++   "restated": {
++    "8": {
++     "dictionary": "/Type /XObject /Subtype /Form /BBox [0 0 20 20]",
++     "data": "0 0 200 200 re f"
++    }
++   },
++   "permitted": [
++    false,
++    false,
++    true
++   ]
++  },
++  {
++   "name": "signature field added",
++   "restated": {
++    "3": "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Annots [5 0 R 6 0 R 9 0 R] >>",
++    "1": "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R 9 0 R] >> >>",
++    "9": "<< /Type /Annot /Subtype /Widget /FT /Sig /T (second) /Rect [0 0 0 0] >>"
++   },
++   "permitted": [
++    false,
++    true,
++    true
++   ]
++  },
++  {
++   "name": "open action added",
++   "restated": {
++    "1": "<< /Type /Catalog /Pages 2 0 R /OpenAction << /S /URI /URI (https://example.invalid) >> /AcroForm << /Fields [5 0 R] >> >>"
++   },
++   "permitted": [
++    false,
++    false,
++    false
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🔏️signature/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🔏️signature/🦀️.rs
+@@ -1,10 +1,8 @@
+-//! 🔏️ What the retained object graph says about digital signatures: whether the document is signed, what its certification still permits (ISO 32000-1 §12.8.2.2) and which entries an unsigned copy gives up.
++//! 🔏️ What the retained object graph says about digital signatures: whether the document is signed, its certification (ISO 32000-1 §12.8.2.2) and which entries an unsigned copy gives up.
+ 
+ use super::{ObjRef, PdfDictEntry, PdfIndirectObject, PdfObject};
+ 
+ const DEPTH: usize = 32;
+-
+-const ANNOTATIONS: [&str; 26] = ["Text", "Link", "FreeText", "Line", "Square", "Circle", "Polygon", "PolyLine", "Highlight", "Underline", "Squiggly", "StrikeOut", "Stamp", "Caret", "Ink", "Popup", "FileAttachment", "Sound", "Movie", "Screen", "PrinterMark", "TrapNet", "Watermark", "3D", "Redact", "Widget"];
+ 
+ /// 🔏️ A signed document and the access permission its certification signature grants (`/DocMDP` `/P` 1..3), if it has one.
+ #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+@@ -73,39 +71,6 @@
+     for entry in entries { scan(objects, &entry.value, depth + 1, signed, certification); }
+ }
+ 
+-fn is_form_object(value: &PdfObject, new: bool) -> bool {
+-    let Some(entries) = value.as_dict() else { return false };
+-    if matches!(name(entries, "Type"), Some("Page" | "Pages" | "Catalog")) { return false; }
+-    get(entries, "FT").is_some() || get(entries, "Fields").is_some() || name(entries, "Subtype") == Some("Widget")
+-        || new && matches!(value, PdfObject::Stream { .. }) && name(entries, "Subtype") == Some("Form")
+-}
+-
+-fn is_annotation(value: &PdfObject) -> bool {
+-    value.as_dict().is_some_and(|entries| name(entries, "Type") == Some("Annot") || name(entries, "Subtype").is_some_and(|subtype| ANNOTATIONS.contains(&subtype)))
+-}
+-
+-fn only_annotations_moved(before: &PdfObject, after: &PdfObject) -> bool {
+-    match (before, after) {
+-        (PdfObject::Array(before), PdfObject::Array(after)) => before.iter().chain(after).all(|item| item.as_ref().is_some()),
+-        (PdfObject::Dict(before), PdfObject::Dict(after)) => {
+-            let rest = |entries: &[PdfDictEntry], other: &[PdfDictEntry]| entries.iter().filter(|entry| entry.key != "Annots").all(|entry| get(other, &entry.key) == Some(&entry.value));
+-            name(after, "Type") == Some("Page") && rest(before, after) && rest(after, before)
+-        }
+-        _ => false,
+-    }
+-}
+-
+-/// ⚖️ Whether a certification of access permission `level` still allows the object `before` (`None` for a new one) to be restated as `after`: level 1 allows no change, level 2 form filling and signing, level 3 annotations too.
+-pub fn permits(level: u8, before: Option<&PdfObject>, after: &PdfObject) -> bool {
+-    if before == Some(after) { return true; }
+-    if level < 2 { return false; }
+-    let new = before.is_none();
+-    if is_form_object(after, new) && before.is_none_or(|before| is_form_object(before, false)) { return true; }
+-    level >= 3 && (is_annotation(after) && before.is_none_or(is_annotation)
+-        || new && matches!(after, PdfObject::Stream { .. }) && after.dict_get("Subtype").and_then(PdfObject::as_name) == Some("Form")
+-        || before.is_some_and(|before| only_annotations_moved(before, after)))
+-}
+-
+ /// ✂️ Every entry an unsigned copy removes: the signature values of fields, the signature byte ranges, the catalog's permissions and the form's signature flags.
+ pub fn unsigned_entries(objects: &[PdfIndirectObject]) -> Vec<SignatureEntry> {
+     let signatures: Vec<ObjRef> = objects.iter().filter(|object| object.value.as_dict().is_some_and(is_signature)).map(|object| object.id).collect();
+@@ -144,20 +109,3 @@
+         path.pop();
+     }
+ }
+-
+-#[cfg(test)]
+-mod permission_tests {
+-    use super::*;
+-
+-    /// 🔏️ A page that carries form keys is still a page: a certification that allows form filling does not allow changing it.
+-    #[test]
+-    fn a_page_posing_as_a_field_stays_certified() {
+-        let entry = |key: &str, value: PdfObject| PdfDictEntry { key: key.into(), value };
+-        let object = |kind: Option<&str>, extra: PdfDictEntry| PdfObject::Dict(kind.map(|kind| entry("Type", PdfObject::Name(kind.into()))).into_iter().chain([entry("FT", PdfObject::Name("Tx".into())), extra]).collect());
+-        for kind in ["Page", "Pages", "Catalog"] {
+-            let before = object(Some(kind), entry("Rotate", PdfObject::Int(0)));
+-            assert!(!permits(2, Some(&before), &object(Some(kind), entry("Rotate", PdfObject::Int(90)))), "{kind}");
+-        }
+-        assert!(permits(2, Some(&object(None, entry("Ff", PdfObject::Int(0)))), &object(None, entry("Ff", PdfObject::Int(1)))));
+-    }
+-}

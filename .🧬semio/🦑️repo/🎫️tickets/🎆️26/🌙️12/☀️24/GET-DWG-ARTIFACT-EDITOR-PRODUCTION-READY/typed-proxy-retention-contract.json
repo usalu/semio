@@ -1,0 +1,108 @@
+{
+  "title": "Typed DWG entity graphic ownership and validity",
+  "sourceFixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📥️import/🧱️records/📐️entities/proxy-boundaries.json",
+  "owner": "logicalObject.entityGraphic",
+  "graphicSchema": {
+    "type": "array",
+    "items": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    }
+  },
+  "wireCases": [
+    {
+      "id": "absent",
+      "graphic": null,
+      "loadedNotice": false
+    },
+    {
+      "id": "present-empty",
+      "graphic": [],
+      "loadedNotice": true
+    },
+    {
+      "id": "exact-main-end",
+      "graphic": [
+        0,
+        1,
+        255
+      ],
+      "loadedNotice": true
+    },
+    {
+      "id": "one-bit-into-next-stream",
+      "reject": true
+    },
+    {
+      "id": "length-prefix-crosses-main-end",
+      "reject": true
+    }
+  ],
+  "lifecycle": [
+    {
+      "id": "same-owner-snapshot-clone",
+      "operation": "snapshot-clone",
+      "retained": "exact",
+      "notice": "preserve",
+      "save": "reject",
+      "decision": "allow-same-owner"
+    },
+    {
+      "id": "source-entity-transform",
+      "operation": "transform-existing",
+      "retained": "unchanged-on-reject",
+      "notice": "preserve",
+      "save": "reject",
+      "decision": "reject"
+    },
+    {
+      "id": "source-resource-change",
+      "operation": "referenced-resource-change",
+      "retained": "exact",
+      "notice": "preserve",
+      "save": "reject",
+      "decision": "allow-edit-but-refuse-save"
+    },
+    {
+      "id": "new-owner-derived",
+      "operation": "create-derived",
+      "retained": "none-on-new-owner",
+      "notice": "preserve-source",
+      "save": "reject",
+      "decision": "new-owner-without-graphic"
+    },
+    {
+      "id": "cut-copy-remap",
+      "operation": "clipboard-remap",
+      "retained": "unchanged-on-reject",
+      "notice": "preserve-source",
+      "save": "reject",
+      "decision": "reject"
+    },
+    {
+      "id": "explicit-discard",
+      "operation": "explicit-discard",
+      "retained": "none",
+      "notice": "explicit-discard",
+      "save": "separate-policy",
+      "decision": "separate-policy"
+    },
+    {
+      "id": "undo-exact-same-owner",
+      "operation": "trusted-undo",
+      "retained": "exact-original-owner",
+      "notice": "preserve",
+      "save": "reject",
+      "decision": "allow-only-with-verified-history"
+    },
+    {
+      "id": "forged-undo-or-new-owner",
+      "operation": "untrusted-object-put",
+      "retained": "unchanged-on-reject",
+      "notice": "preserve",
+      "save": "reject",
+      "decision": "reject"
+    }
+  ]
+}

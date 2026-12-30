@@ -1,0 +1,192 @@
+[
+ {
+  "id": "ndp.en1994.2.fatigue.stud-and-flange",
+  "code": "EN 1994",
+  "part": "2",
+  "clause": "EN 1994-2 6.8.7.2(2)",
+  "symbol": "largest sum of the fatigue utilisations of the steel flange and of the stud weld where the flange is in tension",
+  "recommended": 1.3,
+  "naDe": 1.3,
+  "unit": "",
+  "source": {
+   "document": "EN 1994-2",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-2 6.8.7.2(2)"
+  },
+  "status": "unverified",
+  "specRef": "unsafe results of EN 1994, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "largest sum of the fatigue utilisations of the steel flange and of the stud weld where the flange is in tension: 1.3 as used by the artifact",
+  "evidence": "recalled, not read from the printed standard; UNVERIFIED: check clause and limit before release; the German value is the one the program uses, not looked up"
+ },
+ {
+  "id": "ndp.en1994.1-1.reinforcement-modulus",
+  "code": "EN 1994",
+  "part": "1-1",
+  "clause": "EN 1994-1-1 3.2(2)",
+  "symbol": "modulus of elasticity of the reinforcement taken equal to that of structural steel [GPa]",
+  "recommended": 210,
+  "naDe": 210,
+  "unit": "",
+  "source": {
+   "document": "EN 1994-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-1-1 3.2(2)"
+  },
+  "status": "unverified",
+  "specRef": "unsafe results of EN 1994, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "modulus of elasticity of the reinforcement taken equal to that of structural steel [GPa]: 210 as used by the artifact",
+  "evidence": "recalled, not read from the printed standard; UNVERIFIED: EN 1992-1-1 gives 200 GPa, which lowers the bar stress over a support by about 1.5 %; the German value is the one the program uses, not looked up"
+ },
+ {
+  "id": "ndp.en1994.1-1.high-grade-reduction",
+  "code": "EN 1994",
+  "part": "1-1",
+  "clause": "EN 1994-1-1 6.2.1.2(2), Fig. 6.3",
+  "symbol": "factor on the plastic sagging moment of S420 and S460: axis depth over section depth from and to, and the factor at the deeper one",
+  "recommended": "axis 0.15 0.40; factor 0.85",
+  "naDe": "axis 0.15 0.40; factor 0.85",
+  "unit": "",
+  "source": {
+   "document": "EN 1994-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-1-1 6.2.1.2(2), Fig. 6.3"
+  },
+  "status": "unverified",
+  "specRef": "unsafe results of EN 1994, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "factor on the plastic sagging moment of S420 and S460: axis depth over section depth from and to, and the factor at the deeper one: axis 0.15 0.40; factor 0.85 as used by the artifact",
+  "evidence": "recalled, not read from the printed standard; UNVERIFIED: check Fig. 6.3 before release; the German value is the one the program uses, not looked up"
+ },
+ {
+  "id": "ndp.en1994.1-1.column.scope-concrete",
+  "code": "EN 1994",
+  "part": "1-1",
+  "clause": "EN 1994-1-1 6.7.1(2)",
+  "symbol": "concrete classes of the simplified column method, f_ck from and to [MPa]",
+  "recommended": "class 20 50",
+  "naDe": "class 20 50",
+  "unit": "",
+  "source": {
+   "document": "EN 1994-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-1-1 6.7.1(2)"
+  },
+  "status": "unverified",
+  "specRef": "unsafe results of EN 1994, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "concrete classes of the simplified column method, f_ck from and to [MPa]: class 20 50 as used by the artifact",
+  "evidence": "recalled, not read from the printed standard; UNVERIFIED: check the clause before release; the German value is the one the program uses, not looked up"
+ },
+ {
+  "id": "ndp.en1994.1-1.column.most-bars",
+  "code": "EN 1994",
+  "part": "1-1",
+  "clause": "EN 1994-1-1 6.7.3.1(3)",
+  "symbol": "largest counted share of longitudinal bars of the concrete area",
+  "recommended": 0.06,
+  "naDe": 0.06,
+  "unit": "",
+  "source": {
+   "document": "EN 1994-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-1-1 6.7.3.1(3)"
+  },
+  "status": "unverified",
+  "specRef": "unsafe results of EN 1994, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "largest counted share of longitudinal bars of the concrete area: 0.06 as used by the artifact",
+  "evidence": "recalled, not read from the printed standard; UNVERIFIED: check the clause before release; the German value is the one the program uses, not looked up"
+ },
+ {
+  "id": "ndp.en1994.1-1.stud.sheeting-range",
+  "code": "EN 1994",
+  "part": "1-1",
+  "clause": "EN 1994-1-1 6.6.4.2",
+  "symbol": "largest rib height [mm] for k_t and smallest rib width over rib height",
+  "recommended": "height 85; width 1",
+  "naDe": "height 85; width 1",
+  "unit": "",
+  "source": {
+   "document": "EN 1994-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-1-1 6.6.4.2"
+  },
+  "status": "unverified",
+  "specRef": "unsafe results of EN 1994, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "largest rib height [mm] for k_t and smallest rib width over rib height: height 85; width 1 as used by the artifact",
+  "evidence": "recalled, not read from the printed standard; UNVERIFIED: check the clause before release; the German value is the one the program uses, not looked up"
+ },
+ {
+  "id": "ndp.en1994.1-1.stud.dimensions",
+  "code": "EN 1994",
+  "part": "1-1",
+  "clause": "EN 1994-1-1 6.6.3.1 and 6.6.5.7",
+  "symbol": "smallest height over shank diameter and shank diameter range [mm]",
+  "recommended": "height 3; diameter 16 25",
+  "naDe": "height 3; diameter 16 25",
+  "unit": "",
+  "source": {
+   "document": "EN 1994-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-1-1 6.6.3.1 and 6.6.5.7"
+  },
+  "status": "unverified",
+  "specRef": "unsafe results of EN 1994, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "smallest height over shank diameter and shank diameter range [mm]: height 3; diameter 16 25 as used by the artifact",
+  "evidence": "recalled, not read from the printed standard; UNVERIFIED: check the clauses before release; the German value is the one the program uses, not looked up"
+ },
+ {
+  "id": "ndp.en1994.1-1.crack.bar-diameter",
+  "code": "EN 1994",
+  "part": "1-1",
+  "clause": "EN 1994-1-1 7.4.2, Table 7.1",
+  "symbol": "steel stress [MPa] and largest bar diameters [mm] for w_k 0.4, 0.3, 0.2 mm",
+  "recommended": "160 40 32 25; 200 32 25 16; 240 20 16 12; 280 16 12 8; 320 12 10 6; 360 10 8 5; 400 8 6 4; 450 6 5",
+  "naDe": "160 40 32 25; 200 32 25 16; 240 20 16 12; 280 16 12 8; 320 12 10 6; 360 10 8 5; 400 8 6 4; 450 6 5",
+  "unit": "",
+  "source": {
+   "document": "EN 1994-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-1-1 7.4.2, Table 7.1"
+  },
+  "status": "unverified",
+  "specRef": "unsafe results of EN 1994, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "steel stress [MPa] and largest bar diameters [mm] for w_k 0.4, 0.3, 0.2 mm: 160 40 32 25; 200 32 25 16; 240 20 16 12; 280 16 12 8; 320 12 10 6; 360 10 8 5; 400 8 6 4; 450 6 5 as used by the artifact",
+  "evidence": "recalled, not read from the printed standard; UNVERIFIED: check Fig. 6.3 before release; the German value is the one the program uses, not looked up"
+ },
+ {
+  "id": "ndp.en1994.1-1.sheeting.ponding",
+  "code": "EN 1994",
+  "part": "1-1",
+  "clause": "EN 1994-1-1 9.3.2(2)",
+  "symbol": "deflection over slab depth from which ponding counts, and share of the deflection added as concrete",
+  "recommended": "from 0.1; share 0.7",
+  "naDe": "from 0.1; share 0.7",
+  "unit": "",
+  "source": {
+   "document": "EN 1994-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-1-1 9.3.2(2)"
+  },
+  "status": "unverified",
+  "specRef": "unsafe results of EN 1994, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "deflection over slab depth from which ponding counts, and share of the deflection added as concrete: from 0.1; share 0.7 as used by the artifact",
+  "evidence": "recalled, not read from the printed standard; UNVERIFIED: check Fig. 6.3 before release; the German value is the one the program uses, not looked up"
+ },
+ {
+  "id": "ndp.en1994.1-1.slab.strip-width",
+  "code": "EN 1994",
+  "part": "1-1",
+  "clause": "EN 1994-1-1 9.4.3",
+  "symbol": "spread of a point force along the span: bending simple, bending continuous, vertical shear",
+  "recommended": "2 1.33 1",
+  "naDe": "2 1.33 1",
+  "unit": "",
+  "source": {
+   "document": "EN 1994-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-1-1 9.4.3"
+  },
+  "status": "unverified",
+  "specRef": "unsafe results of EN 1994, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "spread of a point force along the span: bending simple, bending continuous, vertical shear: 2 1.33 1 as used by the artifact",
+  "evidence": "recalled, not read from the printed standard; UNVERIFIED: check Fig. 6.3 before release; the German value is the one the program uses, not looked up"
+ }
+]

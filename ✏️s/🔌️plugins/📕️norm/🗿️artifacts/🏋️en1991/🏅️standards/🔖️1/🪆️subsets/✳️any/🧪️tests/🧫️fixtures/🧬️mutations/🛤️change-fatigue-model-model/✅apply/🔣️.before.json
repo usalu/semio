@@ -15,13 +15,13 @@
   "height": 20.5,
   "width": 15.25,
   "depth": 25.75,
-  "assumedDeltaT": -40.5,
+  "assumedDeltaT": 40.5,
   "tMax": 37.125,
   "tMin": -24.25,
   "t0": 10.75,
   "thermalElementType": "building 世界",
   "thermalBridgeType": 255,
-  "deltaTM": -3.5,
+  "deltaTM": 3.5,
   "storeyCount": 254,
   "fireMode": "parametric",
   "fireCurve": "hydrocarbon",
@@ -30,6 +30,7 @@
   "assumedHNet": 25000.75,
   "fireCompartmentArea": 100.5,
   "fireCompartmentHeight": 3.25,
+  "fireEnclosingArea": 331.5,
   "fireOpeningFactor": 0.0625,
   "fireThermalInertia": 1160.75,
   "fireOccupancy": "office",
@@ -90,10 +91,10 @@
     {
       "id": "duplicate-2",
       "category": "C2",
-      "area": -2.5,
-      "assumedQk": -3.25,
-      "assumedQkConcentrated": -4.75,
-      "assumedPartitions": -5.5
+      "area": 2.5,
+      "assumedQk": 3.25,
+      "assumedQkConcentrated": 4.75,
+      "assumedPartitions": 5.5
     }
   ],
   "selfWeightElements": [
@@ -106,8 +107,8 @@
     {
       "id": "slab-rc-2",
       "material": "steel\u0000Stahl",
-      "thickness": -0.125,
-      "assumedGk": -2.5
+      "thickness": 0.125,
+      "assumedGk": 2.5
     }
   ],
   "roofs": [
@@ -127,13 +128,13 @@
       "id": "roof-main-2",
       "roofType": "flat",
       "pitchDeg": 0.0,
-      "cE": -0.5,
+      "cE": 0.5,
       "cT": 1.5,
       "hasParapet": false,
-      "parapetHeight": -0.25,
-      "driftObstructionHeight": -1.5,
+      "parapetHeight": 0.25,
+      "driftObstructionHeight": 1.5,
       "multiSpan": false,
-      "assumedSk": -1000.75
+      "assumedSk": 1000.75
     }
   ],
   "windFaces": [
@@ -152,13 +153,13 @@
     {
       "id": "facade-d-2",
       "zone": "E",
-      "z": -2.5,
+      "z": 2.5,
       "cPe10": -0.75,
       "cPe1": -0.875,
       "cPi": 0.25,
       "cS": 0.5,
       "cD": 1.5,
-      "loadedArea": -10.5,
+      "loadedArea": 10.5,
       "assumedWp": -1200.25
     }
   ],
@@ -172,9 +173,9 @@
           "assumedForce": 4000.75
         },
         {
-          "vehicleMass": -1.5,
-          "vehicleSpeed": -2.25,
-          "assumedForce": -3.75
+          "vehicleMass": 1.5,
+          "vehicleSpeed": 2.25,
+          "assumedForce": 3.75
         }
       ],
       "explosion": [
@@ -184,9 +185,9 @@
           "assumedPressure": 5000.75
         },
         {
-          "explosionMass": -0.25,
-          "standoff": -1.5,
-          "assumedPressure": -5000.75
+          "explosionMass": 0.25,
+          "standoff": 1.5,
+          "assumedPressure": 5000.75
         }
       ]
     },
@@ -199,8 +200,8 @@
       "id": "",
       "impact": [
         {
-          "vehicleMass": 0.0,
-          "vehicleSpeed": 0.0,
+          "vehicleMass": 0.5,
+          "vehicleSpeed": 0.5,
           "assumedForce": 0.0
         }
       ],

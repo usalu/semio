@@ -11,7 +11,7 @@ import type { JsonLayersCanvasSession } from "../🗂️layers-session/🟦️.t
 import { canvasContextClearV1 } from "../🎯️local-select/🟦️.ts";
 
 /** 🟡 Builds onContextMenu of Canvas2dHost. */
-export function useContextMenu({ sessionRef, requestContextMenu, node, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize, dispatch }: { readonly sessionRef: { readonly current: Pick<JsonLayersCanvasSession, "consumeRightDragged" | "contextPick" | "contextTarget" | "fit" | "gestureTakesSecondary"> | null }; readonly requestContextMenu: ((request: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDD28\uFE0Fmodules/\uD83D\uDEC2\uFE0Fmanifest/\uD83D\uDCCB\uFE0Fcontext-menu/\uD83D\uDFE6\uFE0F").UiContextMenuRequest) => Promise<readonly import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").ContextMenuItemSpec[]>) | undefined; readonly node: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").UiComponentSceneNode } & Pick<ReturnType<typeof useSceneState>, "mapContextMenu" | "shellContextMenuFallback" | "setContextMenu" | "containerRef" | "setViewportSize" | "dispatch">) {
+export function useContextMenu({ sessionRef, requestContextMenu, node, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, dispatch }: { readonly sessionRef: { readonly current: Pick<JsonLayersCanvasSession, "consumeRightDragged" | "contextPick" | "contextTarget" | "fit" | "gestureTakesSecondary"> | null }; readonly requestContextMenu: ((request: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDD28\uFE0Fmodules/\uD83D\uDEC2\uFE0Fmanifest/\uD83D\uDCCB\uFE0Fcontext-menu/\uD83D\uDFE6\uFE0F").UiContextMenuRequest) => Promise<readonly import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").ContextMenuItemSpec[]>) | undefined; readonly node: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").UiComponentSceneNode } & Pick<ReturnType<typeof useSceneState>, "mapContextMenu" | "shellContextMenuFallback" | "setContextMenu" | "containerRef" | "dispatch">) {
   //#region ContextMenu
   const { i18n } = useTranslation();
   const startMenu = useWindowSurfaceMenuV1(node.controllerId, node.surfaceId, !!requestContextMenu, setContextMenu);
@@ -75,18 +75,11 @@ export function useContextMenu({ sessionRef, requestContextMenu, node, mapContex
   );
   //#endregion ContextMenu
 
-  useEffect(() => containerRef.current ? attachTouchContextMenuV1(containerRef.current, WORLD3D_SUGGESTIONS_LONG_PRESS_V1) : undefined, []);
-
+  const mounted = node.canvas2d != null;
   useEffect(() => {
-    const element = containerRef.current;
-    if (!element) return;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      setViewportSize({ width: entry.contentRect.width, height: entry.contentRect.height });
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+    if (!mounted || !containerRef.current) return;
+    return attachTouchContextMenuV1(containerRef.current, WORLD3D_SUGGESTIONS_LONG_PRESS_V1);
+  }, [containerRef, mounted]);
+
   return { onContextMenu, onContextMenuKey };
 }

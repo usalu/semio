@@ -1,0 +1,380 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "replace exact",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "event": "replace",
+      "complete": true,
+      "retired": false,
+      "expected": "promote"
+    },
+    {
+      "name": "repeated replace old receipt",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 100,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "event": "replace",
+      "complete": true,
+      "retired": false,
+      "expected": "reject"
+    },
+    {
+      "name": "repeated replace new receipt",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 102,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 102,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "event": "replace",
+      "complete": true,
+      "retired": false,
+      "expected": "promote"
+    },
+    {
+      "name": "range begin",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 41
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 41
+      },
+      "event": "begin",
+      "complete": false,
+      "retired": false,
+      "expected": "wait"
+    },
+    {
+      "name": "range append",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 41
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 41
+      },
+      "event": "append",
+      "complete": false,
+      "retired": false,
+      "expected": "wait"
+    },
+    {
+      "name": "range final incomplete install",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 41
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 41
+      },
+      "event": "final",
+      "complete": false,
+      "retired": false,
+      "expected": "wait"
+    },
+    {
+      "name": "range final installed",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 41
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 41
+      },
+      "event": "final",
+      "complete": true,
+      "retired": false,
+      "expected": "promote"
+    },
+    {
+      "name": "late old generation",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 2,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "event": "replace",
+      "complete": true,
+      "retired": false,
+      "expected": "reject"
+    },
+    {
+      "name": "different base",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-b",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "event": "replace",
+      "complete": true,
+      "retired": false,
+      "expected": "reject"
+    },
+    {
+      "name": "superseded candidate",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 100,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "event": "replace",
+      "complete": true,
+      "retired": false,
+      "expected": "reject"
+    },
+    {
+      "name": "unrelated owner",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "installed": {
+        "owner": "instance-b",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "event": "replace",
+      "complete": true,
+      "retired": false,
+      "expected": "reject"
+    },
+    {
+      "name": "changed held edits",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-b",
+        "publication": 0
+      },
+      "event": "replace",
+      "complete": true,
+      "retired": false,
+      "expected": "reject"
+    },
+    {
+      "name": "retired pending candidate",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 0
+      },
+      "event": "replace",
+      "complete": true,
+      "retired": true,
+      "expected": "reject"
+    },
+    {
+      "name": "range begin even if complete flagged",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 41
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 41
+      },
+      "event": "begin",
+      "complete": true,
+      "retired": false,
+      "expected": "wait"
+    },
+    {
+      "name": "range append even if complete flagged",
+      "candidate": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 41
+      },
+      "installed": {
+        "owner": "instance-a",
+        "run": 17,
+        "generation": 3,
+        "base": "head-a",
+        "frame": 101,
+        "held": "edits-a",
+        "publication": 41
+      },
+      "event": "append",
+      "complete": true,
+      "retired": false,
+      "expected": "wait"
+    }
+  ]
+}

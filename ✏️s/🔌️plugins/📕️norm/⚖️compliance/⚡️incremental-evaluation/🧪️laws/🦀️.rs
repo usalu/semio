@@ -14,11 +14,12 @@ macro_rules! incremental_laws {
 
         #[test]
         fn every_unit_declares_all_it_reads() {
-            use $crate::incremental_evaluation::{audit_reads, UnitSource};
+            use $crate::incremental_evaluation::{audit_unit_reads, UnitSource};
             let mut undeclared = std::collections::BTreeSet::new();
             for document in $crate::incremental_evaluation::with_every_collection($documents) {
-                for unit in <$source as UnitSource>::units(&document) {
-                    let collections: std::collections::BTreeSet<String> = audit_reads(&unit, &document).iter().map(|path| path.split('.').next().unwrap_or_default().to_owned()).collect();
+                let units = <$source as UnitSource>::units(&document);
+                for (unit, paths) in units.iter().zip(audit_unit_reads(&units, &document)) {
+                    let collections: std::collections::BTreeSet<String> = paths.iter().map(|path| path.split('.').next().unwrap_or_default().to_owned()).collect();
                     if !collections.is_empty() {
                         undeclared.insert(format!("{:?} reads {collections:?}", unit.id));
                     }

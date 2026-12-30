@@ -1,0 +1,7 @@
+# Typed output budget for native Layout Open
+
+The production original JSON receiver now provides a typed output budget built on its existing native allocation ledger. The budget starts at the typed construction stage and enforces a ceiling before allocating. It reports a monotonic upper bound on the admitted construction bytes for the host. The measurement includes native receiver scaffolding and excludes lexical parsing, intermediate JSON documents, later graph validation and canonical comparison.
+
+The language-neutral fixture covers a large UTF-8 output under the accepted ceiling and under a ceiling smaller than the typed value. The harness uses the actual paid source, decoder, allocator and cleanup protocol. It checks monotonic accounting, rejects the lower limit during typed construction and confirms no typed snapshot reaches the host after refusal. The isolated suite passed all 23 tests, including a complete owner that passes the output allowance to the real receiver and reports its measured admission to the adapter.
+
+The [native host adapter draft](layout-paged-projection/natural-host-adapter.rs) connects the generic owner to the real natural-file trait. It still needs compilation against the Layout and host crates and registration. The shared Store closure remains incomplete. The Pages build continues to wait on graph memory. The repository doctor also reported missing Rust and graph partition images. No integrated site has been staged.

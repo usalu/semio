@@ -1,0 +1,14 @@
+{
+  "scope": {
+    "user": "local",
+    "document": "energy:entry:example"
+  },
+  "edit": {
+    "id": "edit-queued",
+    "dependencies": [],
+    "payload": {
+      "kind": "geometry"
+    }
+  },
+  "expectedAfterRevert": []
+}

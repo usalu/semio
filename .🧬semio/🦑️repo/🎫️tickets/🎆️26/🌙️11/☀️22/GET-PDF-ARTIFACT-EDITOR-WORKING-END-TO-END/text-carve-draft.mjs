@@ -1,0 +1,40 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createTwoFilesPatch } from 'diff';
+import Parser from 'web-tree-sitter';
+const base='✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/';
+const workspace='✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.toml';
+const manifest=base+'🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml';
+const text=base+'🚪️io/📝️text/📸️snapshot/🦀️.rs';
+const retained=base+'🚪️io/📝️text/📸️snapshot/🪪️retained-text/🦀️.rs';
+const date=base+'🚪️io/📝️text/📸️snapshot/📅️date/🦀️.rs';
+const newdir=base+'🚪️io/📝️text/📸️snapshot/🪪️retained-text/📦️packages/🦀️rust';
+const newmanifest=newdir+'/Cargo.toml', newroot=newdir+'/🦀️.rs';
+const modeldir=base+'🧬️schema/📸️snapshot/📐️model/📦️packages/🦀️rust';
+const snapshotdir=path.dirname(manifest);
+const rel=(from,to)=>path.relative(from,to).split(path.sep).join('/');
+const component='semio-s-artifact-stdio-pdf-retained-text';
+const files=[workspace,manifest,text,retained,date];
+const before=Object.fromEntries(files.map(p=>[p,fs.readFileSync(p,'utf8')]));
+const after={...before};
+function replace(p,a,b) {const n=after[p].split(a).length-1;if(n!==1)throw Error('anchor mismatch in '+p+': '+n+' matches for '+a);after[p]=after[p].replace(a,b);}
+if(fs.existsSync(newmanifest)||fs.existsSync(newroot))throw Error('proposed package paths already exist');
+const member='🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🪪️retained-text/📦️packages/🦀️rust';
+replace(workspace,'    "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust",','    "'+member+'",\n    "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust",');
+for(const suffix of ['date','retained_text','retained_text::tests']) replace(manifest,'  "standards::v1_7::subsets::base::io::text::snapshot::'+suffix+'",\n','');
+replace(manifest,'semio-s-artifact-stdio-pdf-model = { path = "../../📐️model/📦️packages/🦀️rust" }','semio-s-artifact-stdio-pdf-model = { path = "../../📐️model/📦️packages/🦀️rust" }\n'+component+' = { path = "'+rel(snapshotdir,newdir)+'" }');
+replace(text,'#[path="📅️date/🦀️.rs"]\npub mod date;\n\n#[path="🪪️retained-text/🦀️.rs"]\npub mod retained_text;','pub use semio_s_artifact_stdio_pdf_retained_text::standards::v1_7::subsets::base::io::text::snapshot::{date, retained_text};');
+replace(retained,'use crate::standards::v1_7::subsets::base::io::text_string::PdfTextScalarCursor;','use semio_s_artifact_stdio_pdf_model::standards::v1_7::subsets::base::io::text_string::PdfTextScalarCursor;');
+replace(retained,'use crate::standards::v1_7::subsets::base::schema::snapshot::*;','use semio_s_artifact_stdio_pdf_model::standards::v1_7::subsets::base::schema::snapshot::model::*;');
+replace(date,'use crate::standards::v1_7::subsets::base::schema::snapshot::PdfDate;','use semio_s_artifact_stdio_pdf_model::standards::v1_7::subsets::base::schema::snapshot::model::PdfDate;');
+after[newmanifest]='[package]\nworkspace = "'+rel(newdir,path.dirname(workspace))+'"\nname = "'+component+'"\nversion.workspace = true\nedition.workspace = true\nrust-version.workspace = true\ndescription = "PDF native retained text and date admission"\n\n[package.metadata.semio]\nrole = "library"\n\n[package.metadata.semio.carve]\nowned = [\n  "standards::v1_7::subsets::base::io::text::snapshot::date",\n  "standards::v1_7::subsets::base::io::text::snapshot::retained_text",\n  "standards::v1_7::subsets::base::io::text::snapshot::retained_text::tests",\n]\n\n[lints]\nworkspace = true\n\n[lib]\npath = "🦀️.rs"\n\n[dependencies]\nsemio-s-artifact-stdio-pdf-model = { path = "'+rel(newdir,modeldir)+'" }\n';
+after[newroot]='//! 🪪️ Native PDF retained text and date admission.\n\n#[path = "."]\npub mod standards {\n    #[path = "."]\n    pub mod v1_7 {\n        #[path = "."]\n        pub mod subsets {\n            #[path = "."]\n            pub mod base {\n                #[path = "."]\n                pub mod io {\n                    #[path = "."]\n                    pub mod text {\n                        #[path = "."]\n                        pub mod snapshot {\n                            #[path = "'+rel(newdir,date)+'"]\n                            pub mod date;\n                            #[path = "'+rel(newdir,retained)+'"]\n                            pub mod retained_text;\n                        }\n                    }\n                }\n            }\n        }\n    }\n}\n';
+const model=fs.readFileSync(modeldir+'/Cargo.toml','utf8');
+if(model.includes(component))throw Error('model depends on new package: cycle');
+if(!after[retained].includes('super::date::parse_pdf_date')||!after[retained].includes('fn cancelling_transcode_leaves_original_string_and_returns_scratch_capacity')||!after[retained].includes('fn one_unit_text_admission_preserves_role_priority_and_reference_generation'))throw Error('sibling/tests anchor missing');
+for(const p of [newmanifest,newroot])if(path.resolve(p).length>256)throw Error('proposed absolute path exceeds 256 UTF-16 code units');
+for(const [origin,target] of [[newdir,modeldir],[newdir,path.dirname(workspace)],[newdir,date],[newdir,retained],[snapshotdir,newdir]]) if(path.resolve(origin,rel(origin,target))!==path.resolve(target))throw Error('relative path mismatch '+target);
+for(const p of [workspace,manifest,newmanifest])Bun.TOML.parse(after[p]);
+const flags=process.argv.slice(2);if(!flags.length||flags.some(x=>!['--check','--parse'].includes(x)))throw Error('usage: bun text-carve-draft.mjs --check [--parse]');
+if(flags.includes('--parse')){await Parser.init();const lang=await Parser.Language.load('node_modules/tree-sitter-wasms/out/tree-sitter-rust.wasm');const parser=new Parser();parser.setLanguage(lang);for(const p of [text,retained,date,newroot]){const tree=parser.parse(after[p]);if(tree.rootNode.hasError())throw Error('Rust grammar error: '+p);console.log('Rust parsed:',p)}}
+if(flags.includes('--check')){const output=path.join(import.meta.dir,'🗑️generated','text-carve-draft.patch');fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output,[...files,newmanifest,newroot].map(p=>createTwoFilesPatch(before[p]===undefined?'/dev/null':'a/'+p,'b/'+p,before[p]??'',after[p],'','',{context:3})).join(''));console.log('PASS exact anchors, TOML syntax, direct dependency graph, relative paths and existing tests; draft:',output)}

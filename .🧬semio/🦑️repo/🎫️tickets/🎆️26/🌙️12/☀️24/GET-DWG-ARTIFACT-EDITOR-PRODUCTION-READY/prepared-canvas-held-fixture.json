@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "trees": [
+    {
+      "id": "port-assets/compiler-fonts",
+      "owner": "canvas:runtime-assets",
+      "files": 5
+    },
+    {
+      "id": "port-assets/canvas-fonts",
+      "owner": "canvas:runtime-assets",
+      "files": 1
+    },
+    {
+      "id": "port-assets/icon-pack",
+      "owner": "canvas:runtime-assets",
+      "files": 1
+    },
+    {
+      "id": "port-assets/emoji-fallback",
+      "owner": "canvas:runtime-assets",
+      "files": 1
+    },
+    {
+      "id": "guest-assets/compiler-fonts",
+      "owner": "canvas:package-assets",
+      "files": 1
+    },
+    {
+      "id": "guest-assets/canvas-fonts",
+      "owner": "canvas:package-assets",
+      "files": 1
+    },
+    {
+      "id": "guest-assets/icon-pack",
+      "owner": "canvas:package-assets",
+      "files": 1
+    }
+  ]
+}

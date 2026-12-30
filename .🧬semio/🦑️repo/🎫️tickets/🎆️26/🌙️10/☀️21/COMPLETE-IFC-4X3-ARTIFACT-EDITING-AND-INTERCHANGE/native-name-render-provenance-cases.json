@@ -1,0 +1,34 @@
+[
+  {
+    "id": "same",
+    "prefix": "same",
+    "suffix": "same",
+    "selectionGeneration": "same",
+    "name": "same",
+    "transfer": true
+  },
+  {
+    "id": "suffix",
+    "prefix": "same",
+    "suffix": "different",
+    "selectionGeneration": "same",
+    "name": "same",
+    "transfer": false
+  },
+  {
+    "id": "aba",
+    "prefix": "same",
+    "suffix": "same",
+    "selectionGeneration": "advanced",
+    "name": "same",
+    "transfer": false
+  },
+  {
+    "id": "preimage",
+    "prefix": "same",
+    "suffix": "same",
+    "selectionGeneration": "same",
+    "name": "different",
+    "transfer": false
+  }
+]

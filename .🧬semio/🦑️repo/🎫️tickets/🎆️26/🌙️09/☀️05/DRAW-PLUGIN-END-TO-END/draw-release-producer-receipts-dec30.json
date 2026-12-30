@@ -1,0 +1,44 @@
+[
+  {
+    "name": "live producer",
+    "state": "running",
+    "exit": null,
+    "sameId": true,
+    "sameCommand": true
+  },
+  {
+    "name": "verified completed command",
+    "state": "finished",
+    "exit": 0,
+    "sameId": true,
+    "sameCommand": true
+  },
+  {
+    "name": "producer refused",
+    "state": "finished",
+    "exit": 1,
+    "sameId": true,
+    "sameCommand": true
+  },
+  {
+    "name": "producer interrupted",
+    "state": "finished",
+    "exit": 130,
+    "sameId": true,
+    "sameCommand": true
+  },
+  {
+    "name": "different receipt",
+    "state": "finished",
+    "exit": 0,
+    "sameId": false,
+    "sameCommand": true
+  },
+  {
+    "name": "wrong command",
+    "state": "finished",
+    "exit": 0,
+    "sameId": true,
+    "sameCommand": false
+  }
+]

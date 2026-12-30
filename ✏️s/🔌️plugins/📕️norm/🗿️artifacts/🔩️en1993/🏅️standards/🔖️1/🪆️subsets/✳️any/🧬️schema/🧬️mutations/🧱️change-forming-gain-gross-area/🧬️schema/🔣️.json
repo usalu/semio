@@ -31,6 +31,7 @@
     },
     "newGrossArea": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Gross area A_g",

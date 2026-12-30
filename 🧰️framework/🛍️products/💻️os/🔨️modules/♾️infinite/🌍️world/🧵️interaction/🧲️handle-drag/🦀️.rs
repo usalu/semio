@@ -1,6 +1,7 @@
 //! 🧲️ World3d handle drag arm: the authority arm that drives the handle gesture of `semio-os-infinite-world-handle-drag` from the pointer intents of a wgpu surface.
 
 use super::*;
+use semio_os_infinite_world_cursors::{world3d_handle_pointer_ray, world3d_handle_ground_point};
 use semio_os_infinite_world_handle_drag::{publish_world3d_handle_action, world3d_axis_pointer, world3d_handle_drag_descriptor, world3d_handle_drag_parameter, world3d_handle_drag_step, world3d_handle_pick, world3d_handle_targets, WorldHandleBindings, WorldHandleDragEvent, WorldHandleDragInput, WorldHandleDragState, WorldHandleTrigger, WorldHandleModifiers, WorldHandleTarget, WORLD_HANDLE_PICK_RADIUS_PX};
 
 struct WorldHandleSession {
@@ -23,21 +24,12 @@ impl WorldHandleDrag {
         self.session.is_some()
     }
 
-    fn ray(session_state: &WorldSessionState, camera_state: &WorldCameraState, x: f32, y: f32) -> ([f64; 3], [f64; 3]) {
-        let viewport = render_pick_viewport(session_state);
-        let camera = camera_state.orbit.to_camera();
-        let (origin, direction) = ui_scene::math::projection_spec_ray_from_screen(&camera, camera_state.projection_spec, x - viewport.x, y - viewport.y, viewport.w, viewport.h);
-        ([f64::from(origin.x), f64::from(origin.y), f64::from(origin.z)], [f64::from(direction.x), f64::from(direction.y), f64::from(direction.z)])
-    }
-
     fn parameter(session_state: &WorldSessionState, camera_state: &WorldCameraState, x: f32, y: f32, origin: [f64; 3], axis: [f64; 3]) -> Option<f64> {
-        let (ray_origin, ray_direction) = Self::ray(session_state, camera_state, x, y);
+        let (ray_origin, ray_direction) = world3d_handle_pointer_ray(session_state, camera_state, x, y);
         world3d_handle_drag_parameter(ray_origin, ray_direction, origin, axis)
     }
 
-    fn ground_point(session_state: &WorldSessionState, camera_state: &WorldCameraState, x: f32, y: f32) -> [f64; 3] {
-        world3d_ground_plane_pick(session_state, camera_state, x, y, 0.0).map_or([0.0; 3], |point| [f64::from(point[0]), f64::from(point[1]), f64::from(point[2])])
-    }
+
 }
 
 /// 📍️ The point of the engagement's drag axis (a `pointer-axis` preview record) under the pointer: `None` without such
@@ -45,7 +37,7 @@ impl WorldHandleDrag {
 pub fn world3d_drag_axis_point(session_state: &WorldSessionState, camera_state: &WorldCameraState, scene_state: &WorldSceneState, x: f32, y: f32) -> Option<(Option<[f64; 3]>, f64)> {
     let item = scene_state.engagement_preview.iter().find(|item| item.kind.as_deref() == Some("pointer-axis"))?;
     let (origin, axis) = item.origin.zip(item.axis)?;
-    let (ray_origin, ray_direction) = WorldHandleDrag::ray(session_state, camera_state, x, y);
+    let (ray_origin, ray_direction) = world3d_handle_pointer_ray(session_state, camera_state, x, y);
     Some((world3d_axis_pointer(ray_origin, ray_direction, origin, axis), item.revision.unwrap_or_default()))
 }
 
@@ -106,7 +98,7 @@ impl WorldInteractionAuthority {
             WorldInteractionPhase::PointerMove if left && intent.down => {
                 let session = self.handles.session.as_ref()?;
                 match WorldHandleDrag::parameter(session_state, camera_state, x, y, session.origin, session.axis) {
-                    Some(s) => WorldHandleDragEvent::Move { s, modifiers, at: WorldHandleDrag::ground_point(session_state, camera_state, x, y) },
+                    Some(s) => WorldHandleDragEvent::Move { s, modifiers, at: world3d_handle_ground_point(session_state, camera_state, x, y) },
                     None => {
                         self.queue.retire_front(intent.generation);
                         context.consume_fuel(1);
@@ -116,7 +108,7 @@ impl WorldInteractionAuthority {
             }
             WorldInteractionPhase::PointerButton if left && !intent.down => {
                 let session = self.handles.session.as_ref()?;
-                let at = WorldHandleDrag::ground_point(session_state, camera_state, x, y);
+                let at = world3d_handle_ground_point(session_state, camera_state, x, y);
                 match WorldHandleDrag::parameter(session_state, camera_state, x, y, session.origin, session.axis) {
                     Some(s) => WorldHandleDragEvent::Release { s, modifiers, at },
                     None => WorldHandleDragEvent::Cancel { modifiers, at },

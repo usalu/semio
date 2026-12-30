@@ -1,0 +1,205 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 00bec77..19bf9b3 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -10245,7 +10245,9 @@ dependencies = [
+ name = "semio-framework-repo-graph-producer"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-filesystem-workspace",
+  "semio-framework-hash",
++ "semio-framework-repo-library-build-graph",
+  "semio-framework-schema-validator",
+  "semio-framework-toml-syntax",
+  "serde_json",
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs
+index bb5790b..ca0a692 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs
+@@ -129,13 +129,13 @@ pub fn receipt(runs: &Path, id: &str) -> Result<Value, Refusal> {
+ pub fn refusal_text(refusal: Refusal, id: &str, language: &str) -> String {
+     let key = match refusal { Refusal::Invalid => "show.invalid", Refusal::Unknown => "show.unknown", Refusal::Unreadable => "show.unreadable" };
+     let reason = if refusal == Refusal::Unreadable { "run.json" } else { "" };
+-    message(key, language, &[("id", id), ("reason", reason)])
++    sentence(key, language, &[("id", id), ("reason", reason)])
+ }
+ 
+ /// 🗣️ The usage sentence of `repo run-record show`, in `language`.
+-pub fn usage_text(language: &str) -> String { message("show.usage", language, &[]) }
++pub fn usage_text(language: &str) -> String { sentence("show.usage", language, &[]) }
+ 
+-fn message(key: &str, language: &str, arguments: &[(&str, &str)]) -> String {
++fn sentence(key: &str, language: &str, arguments: &[(&str, &str)]) -> String {
+     language_text::render(SCHEMA["definitions"]["Messages"]["const"]["messages"][key][language].as_str(), key, arguments)
+ }
+ 
+@@ -143,17 +143,17 @@ fn message(key: &str, language: &str, arguments: &[(&str, &str)]) -> String {
+ pub fn receipt_lines(receipt: &Value, language: &str) -> Vec<String> {
+     let field = |name: &str| receipt[name].as_str().map_or_else(|| receipt[name].to_string(), str::to_owned);
+     let state_key = format!("show.state.{}", field("state").trim_matches('"'));
+-    let state = message(&state_key, language, &[]);
+-    let mut lines = vec![message("show.header", language, &[("id", &field("id")), ("state", &state), ("command", &field("command"))])];
++    let state = sentence(&state_key, language, &[]);
++    let mut lines = vec![sentence("show.header", language, &[("id", &field("id")), ("state", &state), ("command", &field("command"))])];
+     if let Some(code) = receipt["exitCode"].as_i64() {
+         let seconds = (receipt["durationMs"].as_u64().unwrap_or_default() / 1000).to_string();
+-        lines.push(message("show.exit", language, &[("code", &code.to_string()), ("seconds", &seconds)]));
++        lines.push(sentence("show.exit", language, &[("code", &code.to_string()), ("seconds", &seconds)]));
+     }
+-    if let Some(parent) = receipt["attemptOf"].as_str() { lines.push(message("show.attempt", language, &[("parent", parent)])); }
++    if let Some(parent) = receipt["attemptOf"].as_str() { lines.push(sentence("show.attempt", language, &[("parent", parent)])); }
+     if receipt["firstFailure"].is_object() { lines.push(failure_text(&receipt["firstFailure"])); }
+     let result: Vec<&str> = receipt["result"].as_array().map(|rows| rows.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+     if !result.is_empty() {
+-        lines.push(message("show.result", language, &[("count", &result.len().to_string()), ("bytes", &receipt["outputBytes"].as_u64().unwrap_or_default().to_string())]));
++        lines.push(sentence("show.result", language, &[("count", &result.len().to_string()), ("bytes", &receipt["outputBytes"].as_u64().unwrap_or_default().to_string())]));
+         lines.extend(result.iter().map(|line| format!("  {line}")));
+     }
+     lines
+diff --git a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🛬️receive/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🛬️receive/🧪️tests/🦀️.rs
+index 4e89130..c7d32d0 100644
+--- a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🛬️receive/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🛬️receive/🧪️tests/🦀️.rs
+@@ -2,7 +2,7 @@ use semio_framework_value_native_receiving_original::NativeReceivingOriginal;
+ use super::*;
+ use semio_framework_value::{RetainedCloneGrant,RetainedCloneStep,RetirementDemand,retirement::RetireOwned,shared_issuance::SealedShared};
+ use semio_framework_value_native_owned::{NativeDecodeControl,NativeReceive,OriginalReceivingPrimary};
+-#[path="../../🫴️receiving/🎟️work/🧪️tests/📥️bank/🦀️.rs"]mod funding;
++#[path="../../🧪️tests/🗄️owned-receiving-pre733/bank.rs"]mod funding;
+ use funding::{Bank,observe};
+ fn bank()->Bank{let row:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::repo_text!("🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/🎟️work/📐️.json")).unwrap();Bank::new(&row["stock"])}
+ fn advance<A:RetireOwned+Sync,T:NativeReceive<A>>(receiver:&mut NativeReceivingOriginal<A,T>,control:&mut NativeDecodeControl<'_>,g:RetainedCloneGrant,bank:&mut Bank)->Result<RetainedCloneStep,OriginalReceivingPrimary>{let(turn,h)=observe(||funding::receive(control,g,|native|receiver.advance(native,4096,g)));let p=turn.result.as_ref().map(|s|s.progress()).unwrap_or_else(|e|e.retained_progress());bank.post(g,p,turn.work,h);turn.result}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+index 75bb83a..d4159de 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+@@ -320,7 +320,7 @@ pub(super) struct Launch {
+     jobserver: Option<Arc<Jobserver>>,
+     preferred: u64,
+     grower: Option<(Arc<std::sync::atomic::AtomicBool>, std::thread::JoinHandle<()>)>,
+-    broker: Option<broker::Broker>,
++    broker: Option<((Option<String>, u64), broker::Broker)>,
+     profile: String,
+     compile: bool,
+     temporary: PathBuf,
+@@ -879,7 +879,7 @@ impl Session for Launch {
+     fn attach_observed(&mut self, child: &mut Command, jobs: u64, memory_megabytes: u64, booking: &ParentBookingSource<'_>)
+         -> std::io::Result<Option<Box<dyn AttemptObservation>>> {
+         self.attach(child, jobs, memory_megabytes)?;
+-        let Some((owned, broker)) = self.retained.as_ref().zip(self.broker.as_ref()) else { return Ok(None); };
++        let Some((owned, (_, broker))) = self.retained.as_ref().zip(self.broker.as_ref()) else { return Ok(None); };
+         let Some(observer) = booking()? else { return Ok(None); };
+         Ok(owned.reserve(broker, observer))
+     }
+@@ -892,23 +892,18 @@ impl Launch {
+         self.ledger.mark("scheduler", "begin");
+         let directory = self.directory()?;
+         let tokens = jobs.max(1) as usize;
+-        let allowance = memory_megabytes.saturating_mul(1 << 20);
+-        let growth = || growth_of(child).map_err(|reason| std::io::Error::other(message("growthUnavailable", &[("reason", reason.to_owned())])));
+-        let announce = |broker: &broker::Broker| eprintln!("{}", message("pool", &[("tokens", tokens.to_string()), ("budget", format!("{:.1}", broker.stats().budget_bytes as f64 / (1u64 << 30) as f64))]));
+-        let wrapper = scheduler::prepare(memory_megabytes > 0, &mut self.broker, || {
++        let grant = crate::repo_cli::host_capacity::SCHEMA["definitions"]["Protocol"]["const"]["grantEnvironment"].as_str().and_then(|name| child_environment(child, name));
++        let wrapper = scheduler::prepare(memory_megabytes > 0, (grant, memory_megabytes), &mut self.broker, || {
+             std::env::current_exe().map_err(|error| std::io::Error::other(message("wrapperUnavailable", &[("reason", error.to_string())])))
+         }, || {
++            let allowance = memory_megabytes.saturating_mul(1 << 20);
+             let capacity = launch_environment(&|name: &str| child_environment(child, name), "SEMIO_HOST_CAPACITY_DIRECTORY").map(PathBuf::from);
+             let warden = capacity.as_ref().map(|directory| directory.join("warden"));
+-            let growth = growth()?;
+-            let config = broker::Config { endpoint: if cfg!(windows) { PathBuf::from(format!(r"\\.\pipe\{}", directory.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()))) } else { directory.join("broker.sock") }, physical_bytes: broker::host_total_bytes().unwrap_or_else(|| physical_for_allowance(allowance)), parent_allowance_bytes: Some(allowance), store: self.store.clone(), profile: self.profile.clone(), warden_directory: warden, holds: true, growth: Some(growth), hint_directory: capacity };
++            let growth = growth_of(child).map_err(|reason| std::io::Error::other(message("growthUnavailable", &[("reason", reason.to_owned())])))?;
++            let config = broker::Config { endpoint: if cfg!(windows) { PathBuf::from(format!(r"\\.\pipe\{}-{}", directory.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()), nonce())) } else { directory.join("broker.sock") }, physical_bytes: broker::host_total_bytes().unwrap_or_else(|| physical_for_allowance(allowance)), parent_allowance_bytes: Some(allowance), store: self.store.clone(), profile: self.profile.clone(), warden_directory: warden, holds: true, growth: Some(growth), hint_directory: capacity };
+             let started = broker::Broker::start(config).map_err(|error| std::io::Error::other(message("brokerUnavailable", &[("reason", error.to_string())])))?;
+-            announce(&started);
++            eprintln!("{}", message("pool", &[("tokens", tokens.to_string()), ("budget", format!("{:.1}", started.stats().budget_bytes as f64 / (1u64 << 30) as f64))]));
+             Ok(started)
+-        }, |held| {
+-            held.renew(Some(allowance), Some(growth()?));
+-            announce(held);
+-            Ok(())
+         })?;
+         match &self.jobserver {
+             Some(pool) => {
+@@ -927,7 +922,7 @@ impl Launch {
+         if !self.release_transaction && self.grower.is_none() && self.preferred > tokens as u64 {
+             if let Some(pool) = self.jobserver.clone() { self.grower = grow_tokens(pool, tokens as u64, self.preferred); }
+         }
+-        if let (Some(started), Some(wrapper)) = (&self.broker, wrapper) {
++        if let (Some((_, started)), Some(wrapper)) = (&self.broker, wrapper) {
+             child.env("RUSTC_WRAPPER", &wrapper).env("SEMIO_CARGO_WRAPPER", "1").env("SEMIO_BUILD_BROKER", started.endpoint()).env("SEMIO_BUILD_PASS", "cargo").env("SEMIO_LANE_WANTED", "marked").env("SEMIO_COMPILER_PARALLELISM", tokens.to_string());
+             for (name, value) in self.unit_cache(child, &wrapper, tokens) { child.env(name, value); }
+         }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🪪️identity/revision.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🪪️identity/revision.rs
+index 1898f50..f85da5c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🪪️identity/revision.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🪪️identity/revision.rs
+@@ -1,6 +1,5 @@
+ //! 🔖️ Hashes the graph host source and its reachable policy files in wire order.
+ 
+-use semio_framework_process_machine_state as machine_state;
+ use semio_framework_hash::{hex_lower, Sha256};
+ use serde_json::Value;
+ use std::collections::{BTreeMap, HashSet};
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🪪️identity/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🪪️identity/🦀️.rs
+index 02f95eb..fdbd746 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🪪️identity/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🪪️identity/🦀️.rs
+@@ -1,7 +1,6 @@
+ //! 🪪️ Derives the graph host's implementation and endpoint from the authored policy.
+ 
+ use super::{host_policy, Environment, LIBRARY};
+-use semio_framework_process_machine_state as machine_state;
+ use semio_framework_hash::sha256_hex;
+ use serde_json::Value;
+ use std::fs;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust/Cargo.toml
+index 62fd793..6d60cd8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust/Cargo.toml
+@@ -22,7 +22,9 @@ workspace = true
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-filesystem-workspace = { workspace = true }
+ semio-framework-hash = { workspace = true }
++semio-framework-repo-library-build-graph = { path = "../../../🦀️rust/📦️packages/🦀️rust" }
+ semio-framework-toml-syntax = { path = "../../../../../../../../../🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }
+ serde_json = { workspace = true }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+index 51b8ed2..6c563fa 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+@@ -312,6 +312,18 @@ pub fn holds_published_bytes(target: &Path, store: &Path, lineage: &Lineage, pat
+     hash_file(target).is_ok_and(|hashed| lineage.knows(path, &hashed.sha256) || blob_path(store, &hashed.sha256).is_ok_and(|blob| blob.exists()))
+ }
+ 
++/// 📐️ Where known content stands against the digest this replica applied (schema `KeptClashCase`): `ahead` when the chain of the path puts it after the applied version (never applied here, a replay), `behind` when it is older or only known elsewhere (a person's undo wins), `unknown` for new content.
++/// @see ../🎣️tiers/🧬️schema/🔣️.json `KeptClashCase`
++pub fn content_standing(replica: &impl Follower, path: &str, content: &str, applied: Option<&str>, known_elsewhere: bool) -> &'static str {
++    let chain = replica.lineage().chain(path);
++    let position = |sha: &str| chain.iter().position(|each| each == sha);
++    match (position(content), applied.and_then(position)) {
++        (Some(one), Some(two)) => if one > two { "ahead" } else { "behind" },
++        (Some(_), None) => "behind",
++        (None, _) => if known_elsewhere { "behind" } else { "unknown" },
++    }
++}
++
+ /// 🛡️ Whether the inbound put of `incoming` may replace the local file at `target` that differs from the `applied` row (the base-content guard, schema `BaseGuardCase`, the TypeScript `replacesLocalV1`): its bytes are published ones, or `stale_tree` declares the file the stale tree of a receive-only restart. Any other content is a local edit and conflicts: age decides nothing.
+ pub fn replaces_local(replica: &impl Follower, path: &str, target: &Path, incoming: &str, applied: Option<&str>, stale_tree: bool) -> bool {
+     let Some(local) = fs::symlink_metadata(target).ok().filter(|meta| meta.is_file()).and_then(|_| hash_file(target).ok()).map(|hashed| hashed.sha256) else { return false };
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
+index 2fd0a52..db4668d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
+@@ -187,7 +187,7 @@ fn install_note(log: Option<&SharedLog>, line: &str) {
+ const FLIGHT: &str = "SEMIO_REPO_INSTALL_FLIGHT";
+ 
+ /// 🔎 Whether a command line is the machine-wide install (`run repo-mcp:install` with any flags after it).
+-pub(super) fn is_install(args: &[String]) -> bool {
++pub fn is_install(args: &[String]) -> bool {
+     let words: Vec<&str> = POLICY["install"].as_array().expect("install words").iter().filter_map(Value::as_str).collect();
+     args.len() >= words.len() && args.iter().zip(&words).all(|(argument, word)| argument == word)
+ }

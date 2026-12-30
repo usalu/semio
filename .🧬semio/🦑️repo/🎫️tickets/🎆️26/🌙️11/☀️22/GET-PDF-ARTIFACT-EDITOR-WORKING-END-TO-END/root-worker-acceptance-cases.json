@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "registrations": [
+    {
+      "id": "root-first",
+      "base": "/",
+      "existing": "none",
+      "owned": false,
+      "expected": "register",
+      "competing": []
+    },
+    {
+      "id": "root-owned",
+      "base": "/",
+      "existing": "https://pdf.example/semio-origin-worker.js",
+      "owned": true,
+      "expected": "register",
+      "competing": []
+    },
+    {
+      "id": "root-foreign",
+      "base": "/",
+      "existing": "https://pdf.example/foreign.js",
+      "owned": false,
+      "expected": "refuse",
+      "competing": []
+    },
+    {
+      "id": "same-path-unproven",
+      "base": "/",
+      "existing": "https://pdf.example/semio-origin-worker.js",
+      "owned": false,
+      "expected": "refuse",
+      "competing": []
+    },
+    {
+      "id": "project-subpath",
+      "base": "/project/",
+      "existing": "none",
+      "owned": false,
+      "expected": "unsupported",
+      "competing": []
+    },
+    {
+      "id": "owned-active-foreign-waiting",
+      "base": "/",
+      "existing": "https://pdf.example/semio-origin-worker.js",
+      "owned": true,
+      "competing": [
+        "https://pdf.example/foreign.js"
+      ],
+      "expected": "refuse"
+    }
+  ],
+  "requests": [
+    {
+      "id": "broker",
+      "method": "GET",
+      "url": "https://pdf.example/_semio/plugin-modules/hash/file.js",
+      "expected": "broker"
+    },
+    {
+      "id": "asset",
+      "method": "GET",
+      "url": "https://pdf.example/assets/a.js",
+      "expected": "static"
+    },
+    {
+      "id": "navigation",
+      "method": "GET",
+      "url": "https://pdf.example/",
+      "expected": "static"
+    },
+    {
+      "id": "user-query",
+      "method": "GET",
+      "url": "https://pdf.example/assets/a.js?user=1",
+      "expected": "network"
+    },
+    {
+      "id": "foreign",
+      "method": "GET",
+      "url": "https://other.example/assets/a.js",
+      "expected": "network"
+    },
+    {
+      "id": "write",
+      "method": "POST",
+      "url": "https://pdf.example/assets/a.js",
+      "expected": "network"
+    },
+    {
+      "id": "other-data",
+      "method": "GET",
+      "url": "https://pdf.example/api/doc",
+      "expected": "network"
+    }
+  ]
+}

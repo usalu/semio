@@ -1,0 +1,134 @@
+{
+  "requiredUrl": "http://127.0.0.1:6081/",
+  "artifact": "9999999999999999999999999999999999999999999999999999999999999999",
+  "cases": [
+    [
+      "current",
+      {},
+      true
+    ],
+    [
+      "absent",
+      null,
+      false
+    ],
+    [
+      "prototype url",
+      {
+        "url": "http://127.0.0.1:6082/"
+      },
+      false
+    ],
+    [
+      "prototype profile",
+      {
+        "identity": {
+          "profile": "prototype",
+          "artifact": "9999999999999999999999999999999999999999999999999999999999999999"
+        }
+      },
+      false
+    ],
+    [
+      "stale artifact",
+      {
+        "identity": {
+          "profile": "release",
+          "artifact": "8888888888888888888888888888888888888888888888888888888888888888"
+        }
+      },
+      false
+    ],
+    [
+      "stale browser revision",
+      {
+        "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      false
+    ],
+    [
+      "missing browser revision",
+      {
+        "revision": null
+      },
+      false
+    ],
+    [
+      "failed request",
+      {
+        "failures": [
+          {
+            "error": "fetch failed"
+          }
+        ]
+      },
+      false
+    ],
+    [
+      "invalid timing",
+      {
+        "readyMs": 0
+      },
+      false
+    ],
+    [
+      "inverted timing",
+      {
+        "endMs": 700
+      },
+      false
+    ],
+    [
+      "missing transfer",
+      {
+        "summary": {
+          "requests": 3,
+          "uniqueBeforeReady": 2,
+          "knownBodyBytesBeforeReady": 0,
+          "uniqueContentLengthBeforeReady": 2000
+        }
+      },
+      false
+    ],
+    [
+      "invalid unique count",
+      {
+        "summary": {
+          "requests": 2,
+          "uniqueBeforeReady": 3,
+          "knownBodyBytesBeforeReady": 2050,
+          "uniqueContentLengthBeforeReady": 2000
+        }
+      },
+      false
+    ],
+    [
+      "chunked transfer",
+      {
+        "summary": {
+          "requests": 3,
+          "uniqueBeforeReady": 2,
+          "knownBodyBytesBeforeReady": 2050,
+          "uniqueContentLengthBeforeReady": 0
+        }
+      },
+      true
+    ]
+  ],
+  "base": {
+    "url": "http://127.0.0.1:6081/",
+    "identity": {
+      "profile": "release",
+      "artifact": "9999999999999999999999999999999999999999999999999999999999999999"
+    },
+    "readyMs": 1400,
+    "endMs": 1500,
+    "failures": [],
+    "summary": {
+      "requests": 3,
+      "uniqueBeforeReady": 2,
+      "knownBodyBytesBeforeReady": 2050,
+      "uniqueContentLengthBeforeReady": 2000
+    }
+  }
+}

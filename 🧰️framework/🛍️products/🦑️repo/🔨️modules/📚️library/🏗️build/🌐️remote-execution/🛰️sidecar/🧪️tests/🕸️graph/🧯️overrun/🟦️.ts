@@ -13,6 +13,8 @@ import{inferGraphReadV1,GRAPH_READ_FILES_V1}from"../../../🕸️graph/🔭️re
 import{parseProcessTableV1,readMemoryActionV1,readMemorySampleV1,readTreeRowsV1,summarizeReadTreeV1,type ReadMemoryActionV1,type ReadMemorySampleV1}from"../../../🕸️graph/🔬️stall/🌳️tree/🟦️.ts";
 import{testPythonV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import fixture from"./🔣️.json"with{type:"json"};
+import{Database}from"bun:sqlite";
+import{graphReadBoundV1}from"../../../🕸️graph/🔭️read/📏️bound/🟦️.ts";
 
 type Decision={action:ReadMemoryActionV1["action"];why:ReadMemoryActionV1["why"];pids:number[]};
 const here=dirname(fileURLToPath(import.meta.url)),policy=wantedServerPolicyV1;
@@ -44,11 +46,22 @@ test("the plan budget is the parent as it is plus the children as the gate funde
 });
 
 test("the sample of a tree names the reader, its children, the grant of the read and every grant of the tree, and nothing else",()=>{
- const lines=fixture.sample.table.map(([pid,parent])=>`${pid} ${parent} 10:00 1.0 0 S x`),rows=parseProcessTableV1(lines.join("\n")),footprints=new Map(fixture.sample.table.map(([pid,,megabytes])=>[pid as number,megabytes as number]));
+ const lines=fixture.sample.table.map(([pid,parent,,command])=>`${pid} ${parent} 10:00 1.0 0 S ${command}`),rows=parseProcessTableV1(lines.join("\n")),footprints=new Map(fixture.sample.table.map(([pid,,megabytes])=>[pid as number,megabytes as number]));
  const tree=summarizeReadTreeV1(readTreeRowsV1(rows,100),footprints);
  const view={host:{pressure:"warn",availableMegabytes:8693},grants:fixture.sample.grants};
  expect(readMemorySampleV1(tree,100,view)).toEqual({pressure:"warn",availableMegabytes:8693,parentMegabytes:3201,parentGrantMegabytes:3072,grantedMegabytes:4272,children:[{pid:102,megabytes:1400},{pid:103,megabytes:1300}]});
  expect(readMemorySampleV1(tree,100,undefined)).toMatchObject({pressure:"normal",parentGrantMegabytes:undefined,grantedMegabytes:0});
+});
+
+for(const row of fixture.moments)test("the swap guard ends only surplus helpers of the graph: "+row.name,()=>{
+ const rows=parseProcessTableV1(row.table.map(([pid,parent,,command])=>`${pid} ${parent} 10:00 1.0 0 S ${command}`).join("\n")),footprints=new Map(row.table.map(([pid,,megabytes])=>[pid as number,megabytes as number]));
+ expect(rows).toHaveLength(row.table.length);
+ const sample=readMemorySampleV1(summarizeReadTreeV1(readTreeRowsV1(rows,100),footprints),100,{host:{pressure:"warn",availableMegabytes:8627,totalMegabytes:32768,swapUsedMegabytes:14456,swapOutMegabytesPerSecond:0},grants:[]});
+ const verdict=graphReadBoundV1({sample,workerPeakMegabytes:undefined,cores:10,currentWidth:1}),db=new Database(":memory:");
+ try{
+  const surplus=db.query("SELECT json_extract(value,'$[0]') AS pid FROM json_each(?1) WHERE json_extract(value,'$[3]') LIKE '%--semio-role=graph-farm-worker%' OR json_extract(value,'$[3]') LIKE '%project-farm/%worker/%' OR json_extract(value,'$[3]') LIKE '%walk-farm/%child/%' ORDER BY json_extract(value,'$[2]') DESC LIMIT max(0,(SELECT count(*) FROM json_each(?1) WHERE json_extract(value,'$[3]') LIKE '%--semio-role=graph-farm-worker%' OR json_extract(value,'$[3]') LIKE '%-farm/%')-?2)").all(JSON.stringify(row.table),verdict.width) as {pid:number}[];
+  expect([...verdict.shed]).toEqual(row.ended);expect(surplus.map(found=>found.pid)).toEqual(row.ended);
+ }finally{db.close();}
 });
 
 const fakeRepo=(script:string)=>{const dir=mkdtempSync(join(tmpdir(),"graph-overrun-")),path=join(dir,"repo");writeFileSync(path,"#!/bin/sh\n"+script+"\n");chmodSync(path,0o755);return{dir,path};};

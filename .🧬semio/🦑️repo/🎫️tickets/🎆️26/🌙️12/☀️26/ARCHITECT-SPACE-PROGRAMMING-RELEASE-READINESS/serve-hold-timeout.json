@@ -1,0 +1,89 @@
+{
+  "cases": [
+    {
+      "args": [
+        "--serve",
+        "http://127.0.0.1:6034/",
+        "--variant",
+        "architect"
+      ],
+      "options": {
+        "port": 6034,
+        "variant": "architect"
+      }
+    },
+    {
+      "args": [
+        "--serve",
+        "http://localhost:6034/",
+        "--variant",
+        "architect",
+        "--boot-timeout",
+        "18000"
+      ],
+      "options": {
+        "port": 6034,
+        "variant": "architect",
+        "bootBoundMs": 18000000
+      }
+    },
+    {
+      "args": [
+        "--serve=http://[::1]:6034/",
+        "--hub=https://hub.example",
+        "--boot-timeout=1"
+      ],
+      "options": {
+        "port": 6034,
+        "hubUrl": "https://hub.example",
+        "bootBoundMs": 1000
+      }
+    },
+    {
+      "args": [
+        "--serve",
+        "http://localhost:6034/",
+        "--boot-timeout",
+        "0"
+      ],
+      "options": null
+    },
+    {
+      "args": [
+        "--serve",
+        "http://localhost:6034/",
+        "--boot-timeout",
+        "1.5"
+      ],
+      "options": null
+    },
+    {
+      "args": [
+        "--serve",
+        "http://localhost:6034/",
+        "--boot-timeout",
+        "Infinity"
+      ],
+      "options": null
+    },
+    {
+      "args": [
+        "--serve",
+        "http://localhost:6034/",
+        "--boot-timeout",
+        "9007199254741"
+      ],
+      "options": null
+    },
+    {
+      "args": [
+        "--serve",
+        "http://localhost:6034/",
+        "--boot-timeout"
+      ],
+      "options": null
+    }
+  ],
+  "readyAfterMs": 301000,
+  "existingBoundMs": 300000
+}

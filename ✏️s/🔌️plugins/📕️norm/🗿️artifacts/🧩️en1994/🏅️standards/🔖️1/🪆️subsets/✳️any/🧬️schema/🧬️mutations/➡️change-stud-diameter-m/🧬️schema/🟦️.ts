@@ -8,4 +8,4 @@ export interface ChangeStudDiameterM {
   newDiameterM: number;
 }
 
-export const parseChangeStudDiameterM: NormWireReader<ChangeStudDiameterM> = normWireObject<ChangeStudDiameterM>({ id: normWireRequired(normWireString), newDiameterM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeStudDiameterM: NormWireReader<ChangeStudDiameterM> = normWireObject<ChangeStudDiameterM>({ id: normWireRequired(normWireString), newDiameterM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

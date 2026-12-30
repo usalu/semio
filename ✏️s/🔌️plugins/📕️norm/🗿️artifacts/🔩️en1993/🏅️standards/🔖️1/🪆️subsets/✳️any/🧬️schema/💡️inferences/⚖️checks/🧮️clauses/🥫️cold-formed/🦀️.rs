@@ -104,9 +104,10 @@ pub fn web_crippling_rd(alpha: f64, t: f64, fyb: f64, e: f64, r: f64, la: f64, p
     alpha * t * t * (fyb * e).sqrt() * (1.0 - 0.1 * (r / t).sqrt()) * (0.5 + (0.02 * la / t).sqrt()) * (2.4 + (phi_deg / 90.0).powi(2)) / gm1
 }
 
-/// 🥫️ Combined bending and web crippling, utilisation of M_Ed/M_c,Rd + F_Ed/R_w,Rd ≤ 1.25 (§6.1.11).
+/// 🥫️ Combined bending and web crippling: the largest of M_Ed/M_c,Rd ≤ 1, F_Ed/R_w,Rd ≤ 1 and their sum against 1.25 (§6.1.11).
 pub fn bending_crippling_utilisation(m_ed: f64, mc_rd: f64, f_ed: f64, rw_rd: f64) -> f64 {
-    (m_ed / mc_rd + f_ed / rw_rd) / 1.25
+    let (bending, crippling) = (m_ed / mc_rd, f_ed / rw_rd);
+    bending.max(crippling).max((bending + crippling) / 1.25)
 }
 
 /// 🥫️ Axial compression with bending about one axis, utilisation N_Ed/N_c,Rd + M_Ed/M_c,Rd ≤ 1 (§6.1.9(1) without the centroid shift ΔM).

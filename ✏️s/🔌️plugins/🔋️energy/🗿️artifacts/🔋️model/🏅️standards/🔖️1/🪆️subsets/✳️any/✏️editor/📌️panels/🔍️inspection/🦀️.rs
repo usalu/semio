@@ -64,6 +64,8 @@ use semio_ui_contract as ui;
 
 #[path = "🗂️entities/🦀️.rs"]
 mod entities;
+#[path = "🌬️air-design/🦀️.rs"]
+mod air_design;
 #[path = "📈️schedule-profile/🦀️.rs"]
 mod schedule_profile;
 #[path = "📐️units/🦀️.rs"]
@@ -981,6 +983,9 @@ fn render_rows(model: &EnergyRowsView<'_>, snapshot: &EnergyModelSnapshot, inter
         _ => entities::family_sections(builder, windows, &view, family, index, id, locale, system)?,
     };
     builder = entities::coverage_section(builder, family, locale)?;
+    if family.family == "air_loops" {
+        builder = entities::air_design_section(builder, windows, &view, id, locale, system)?;
+    }
     if family.family == "surfaces" {
         builder = entities::adjacency_section(builder, windows, &view, id, locale)?;
     }

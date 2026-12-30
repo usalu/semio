@@ -1,0 +1,18 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts
+index da4d733..dd26749 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts
+@@ -141,11 +141,11 @@ export function resumeBlockedFolderArchive(state: ArtifactState, binding: Extrac
+   void persistFolderArchive(state, binding, waiting.archive, waiting.covered);
+ }
+ 
+-/** 💾️ Whether a folder document still holds work the folder has not acknowledged: admitted mutations, a queued or in-flight archive or a retry waiting. */
++/** 💾️ Whether a folder document still holds work the folder has not acknowledged: a message of edits still being taken in, admitted mutations, a queued or in-flight archive or a retry waiting. */
+ export function folderWorkUnacknowledged(state: ArtifactState): boolean {
+   if (folderBinding(state.config) === null) return false;
+   const queue = archiveWriteQueues.get(state);
+-  return state.pendingMutations.length > 0 || (queue !== undefined && (queue.running !== null || queue.next !== null || queue.retry !== null));
++  return state.pendingMutations.length > 0 || state.pendingDocumentBackboneMessages > 0 || (queue !== undefined && (queue.running !== null || queue.next !== null || queue.retry !== null));
+ }
+ 
+ /** 🛑️ Waits until the folder acknowledged everything admitted so far; `false` when the deadline passed, the caller cancelled or the work cannot be saved (nothing was ever offered to the folder). Status events report the progress; nothing is discarded here. */

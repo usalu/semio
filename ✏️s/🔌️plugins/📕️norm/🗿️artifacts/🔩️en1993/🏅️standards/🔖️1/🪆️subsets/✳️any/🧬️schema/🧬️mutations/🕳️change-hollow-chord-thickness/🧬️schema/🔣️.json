@@ -31,6 +31,7 @@
     },
     "newChordThickness": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Chord wall thickness t_0",

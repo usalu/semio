@@ -1,0 +1,43 @@
+{
+  "lanes": 4,
+  "files": [
+    [
+      "shell.html",
+      6
+    ],
+    [
+      "manifest.json",
+      9
+    ],
+    [
+      "boot.js",
+      21
+    ],
+    [
+      "draw.core.wasm",
+      405
+    ],
+    [
+      "cursor.svg",
+      3
+    ],
+    [
+      "drawing.js",
+      110
+    ],
+    [
+      "descriptor.json",
+      56
+    ],
+    [
+      "binding.js",
+      38
+    ]
+  ],
+  "first": [
+    "draw.core.wasm",
+    "drawing.js",
+    "descriptor.json",
+    "binding.js"
+  ]
+}

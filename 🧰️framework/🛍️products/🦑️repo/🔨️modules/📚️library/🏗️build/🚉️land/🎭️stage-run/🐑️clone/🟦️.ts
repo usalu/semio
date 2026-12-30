@@ -1,3 +1,4 @@
+import {gitQuietEnvironmentV1} from "../../../../../../../../🔨️modules/🏃️process/🧰️tools/🌿️git/🔕️monitor/🟦️.ts";
 import {spawn} from "node:child_process";
 import {createHash} from "node:crypto";
 import {lstatSync,rmSync,type Stats} from "node:fs";
@@ -31,7 +32,7 @@ export const STAGE_CLONE_POLICY_V1=Object.freeze({...schema.definitions.Policy.c
 export type StageCloneListV1=(root:string,args:readonly string[],signal?:AbortSignal)=>Promise<readonly string[]|undefined>;
 
 const git:StageCloneListV1=(root,args,signal)=>new Promise(done=>{
- const child=spawn("git",["--no-optional-locks","-C",root,"ls-files","-z",...args],{stdio:["ignore","pipe","ignore"],windowsHide:true,timeout:STAGE_CLONE_POLICY_V1.listingMilliseconds,...signal?{signal}:{}}),chunks:Buffer[]=[];
+ const child=spawn("git",["--no-optional-locks","-C",root,"ls-files","-z",...args],{env:gitQuietEnvironmentV1(process.env),stdio:["ignore","pipe","ignore"],windowsHide:true,timeout:STAGE_CLONE_POLICY_V1.listingMilliseconds,...signal?{signal}:{}}),chunks:Buffer[]=[];
  child.stdout.on("data",(chunk:Buffer)=>chunks.push(chunk));
  child.on("error",()=>done(undefined));
  child.on("close",status=>done(status===0?Buffer.concat(chunks).toString("utf8").split("\0").filter(Boolean):undefined));

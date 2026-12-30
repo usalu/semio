@@ -1,0 +1,16 @@
+{
+  "files": [
+    {
+      "name": "one.png",
+      "mime": "image/png",
+      "text": "one"
+    },
+    {
+      "name": "two.jpg",
+      "mime": "image/jpeg",
+      "text": "two"
+    }
+  ],
+  "action": "importFramePayload",
+  "headerPngBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l/8AAAAASUVORK5CYII="
+}

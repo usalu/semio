@@ -97,7 +97,7 @@ impl En1996Snapshot {
                 length_m: 5.0,
                 support_sides: 4,
                 openings: vec![],
-                slab_bearing_depth_m: 0.120,
+                slab_bearing_depth_m: 0.240,
                 eccentricity_top_m: 0.020,
                 eccentricity_bottom_m: 0.015,
                 unit_group: UnitGroup::Group1,
@@ -244,6 +244,7 @@ impl En1996Snapshot {
                         bearing_length_m: 0.10,
                         distance_a1_m: 0.0,
                         position_m: 1.0,
+                        action: crate::ConcentratedAction::Permanent,
                     }],
                 }],
             }],
@@ -299,6 +300,9 @@ impl En1996Snapshot {
             WallBar { id: "bar-shear".into(), kind: BarKind::Shear, diameter_m: 0.008, length_m: 0.5, spacing_m: 0.4 },
             WallBar { id: "bar-anchor".into(), kind: BarKind::Anchorage, diameter_m: 0.012, length_m: 0.6, spacing_m: 0.4 },
         ];
+        wall.reinforced = true;
+        (wall.as_vertical_m2, wall.as_horizontal_m2, wall.f_yd_pa) = (1.0e-3, 4.0e-4, 435e6);
+        wall.bed_joint_thickness_m = 0.013;
         wall.frost_class = FrostClass::Moderate;
         wall.cover_m = 0.035;
         wall.soil_height_m = 0.0;
@@ -340,6 +344,7 @@ impl En1996Snapshot {
             bearing_length_m: 0.20,
             distance_a1_m: 0.5,
             position_m: 2.5,
+            action: crate::ConcentratedAction::Permanent,
         }];
         doc
     }
@@ -354,6 +359,7 @@ impl En1996Snapshot {
         doc.walls[0].as_vertical_m2 = 1.0e-3;
         doc.walls[0].as_horizontal_m2 = 4.0e-4;
         doc.walls[0].f_yd_pa = 435e6;
+        doc.walls[0].bars = vec![WallBar { id: "bar-standing".into(), kind: BarKind::Anchorage, diameter_m: 0.012, length_m: 2.7, spacing_m: 0.55 }];
         doc.walls[0].bracing_system = BracingSystem::Reinforced;
         doc
     }
@@ -376,6 +382,8 @@ impl En1996Snapshot {
             wall.diaphragm_stiffness_n_per_m = 4.0e6;
         }
         second.in_plane_moment_nm = 30_000.0;
+        second.reinforced = true;
+        (second.as_vertical_m2, second.as_horizontal_m2, second.f_yd_pa) = (1.0e-3, 4.0e-4, 435e6);
         second.bars = vec![WallBar { id: "bar-deep".into(), kind: BarKind::DeepBeam, diameter_m: 0.012, length_m: 4.5, spacing_m: 0.2 }];
         doc.walls.push(second);
         doc
@@ -388,7 +396,7 @@ impl En1996Snapshot {
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: semio_s_artifact_norm_en1996_model_typescript::LEAF, graphql: semio_s_artifact_norm_en1996_model_graphql::LEAF, json_schema: semio_s_artifact_norm_en1996_model_json_schema::LEAF, proto: semio_s_artifact_norm_en1996_model_proto::LEAF };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
 
 /// 🧱️ Masonry manufacturing-control class underlying the EN-recommended γ_M table (EN 1996-1-1 Table 2.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
@@ -541,7 +549,7 @@ pub enum FrostClass {
     Severe,
 }
 
-/// 🏰 Structural system that braces the building against horizontal actions (EN 1998-1 9.2.1 and 9.3): unreinforced, confined or reinforced masonry.
+/// 🏰 Structural system that braces the building against horizontal actions (EN 1998-1 9.3): unreinforced, confined or reinforced masonry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
@@ -702,6 +710,16 @@ pub struct WallOpening {
     pub position_m: f64,
 }
 
+/// ⚖️ Origin of a concentrated load, which sets its partial and combination factors (EN 1990 6.4.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+pub enum ConcentratedAction {
+    Permanent,
+    Imposed,
+    Snow,
+}
+
 /// 🏋️ Characteristic concentrated action on a masonry wall — SI base units.
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -723,6 +741,8 @@ pub struct ConcentratedLoad {
     /// 📍️ Position of the bearing centre along the wall [m].
     #[dsl(unit = "m")]
     pub position_m: f64,
+    /// ⚖️ Origin of the load, which sets its partial and combination factors (EN 1990 6.4.3).
+    pub action: ConcentratedAction,
 }
 
 /// ⚖️ Design situation of a wall load case (EN 1990 3.2).
@@ -978,6 +998,9 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
 pub const EN1996_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.norm-eurocode-materials.en1996", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
 
 pub const EN1996_DOCUMENT_SCHEMA: &str = "semio.norm.en1996/v1";
+
+#[path = "🧾️input-bounds/🦀️.rs"]
+pub mod input_bounds;
 
 #[path = "../../🚪️io/🪶️sqlite/🦀️.rs"]
 pub mod sqlite;

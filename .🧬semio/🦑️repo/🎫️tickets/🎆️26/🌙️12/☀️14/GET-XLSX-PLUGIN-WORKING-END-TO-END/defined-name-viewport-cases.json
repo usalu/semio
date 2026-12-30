@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "maxSelectedCells": 64,
+  "sheets": [
+    {
+      "name": "Data",
+      "hidden": false
+    },
+    {
+      "name": "Budget",
+      "hidden": false
+    },
+    {
+      "name": "Vault",
+      "hidden": true
+    }
+  ],
+  "names": [
+    {
+      "name": "Window",
+      "scope": "workbook",
+      "expression": "'Data'!$M$201:$N$202"
+    },
+    {
+      "name": "Shared",
+      "scope": "workbook",
+      "expression": "'Data'!$B$3:$C$4"
+    },
+    {
+      "name": "Shared",
+      "scope": "Data",
+      "expression": "'Data'!$D$5:$E$6"
+    },
+    {
+      "name": "Shared",
+      "scope": "Budget",
+      "expression": "'Budget'!$H$9:$I$10"
+    },
+    {
+      "name": "Hidden",
+      "scope": "workbook",
+      "expression": "'Vault'!$A$1:$B$2"
+    }
+  ],
+  "cases": [
+    {
+      "label": "offscreen current sheet",
+      "name": "Window",
+      "scope": "workbook",
+      "sheet": "Data",
+      "grid": "grid-a",
+      "origin": "grid-a",
+      "pin": "Data",
+      "capturedRevision": "r1",
+      "liveRevision": "r1",
+      "mode": "multiple",
+      "hiddenAxis": false,
+      "merged": false,
+      "expect": "select",
+      "bounds": [
+        201,
+        12,
+        202,
+        13
+      ]
+    },
+    {
+      "label": "pinned sheet differs",
+      "name": "Window",
+      "scope": "workbook",
+      "sheet": "Data",
+      "grid": "grid-a",
+      "origin": "grid-a",
+      "pin": "Budget",
+      "capturedRevision": "r1",
+      "liveRevision": "r1",
+      "mode": "multiple",
+      "hiddenAxis": false,
+      "merged": false,
+      "expect": "refuse"
+    },
+    {
+      "label": "stale source",
+      "name": "Window",
+      "scope": "workbook",
+      "sheet": "Data",
+      "grid": "grid-a",
+      "origin": "grid-a",
+      "pin": "Data",
+      "capturedRevision": "r1",
+      "liveRevision": "r2",
+      "mode": "multiple",
+      "hiddenAxis": false,
+      "merged": false,
+      "expect": "refuse"
+    },
+    {
+      "label": "wrong originating window",
+      "name": "Window",
+      "scope": "workbook",
+      "sheet": "Data",
+      "grid": "grid-a",
+      "origin": "grid-b",
+      "pin": "Data",
+      "capturedRevision": "r1",
+      "liveRevision": "r1",
+      "mode": "multiple",
+      "hiddenAxis": false,
+      "merged": false,
+      "expect": "refuse"
+    },
+    {
+      "label": "single mode cannot publish rectangle",
+      "name": "Window",
+      "scope": "workbook",
+      "sheet": "Data",
+      "grid": "grid-a",
+      "origin": "grid-a",
+      "pin": "Data",
+      "capturedRevision": "r1",
+      "liveRevision": "r1",
+      "mode": "single",
+      "hiddenAxis": false,
+      "merged": false,
+      "expect": "refuse"
+    },
+    {
+      "label": "hidden axis refused",
+      "name": "Window",
+      "scope": "workbook",
+      "sheet": "Data",
+      "grid": "grid-a",
+      "origin": "grid-a",
+      "pin": "Data",
+      "capturedRevision": "r1",
+      "liveRevision": "r1",
+      "mode": "multiple",
+      "hiddenAxis": true,
+      "merged": false,
+      "expect": "refuse"
+    },
+    {
+      "label": "merge refused",
+      "name": "Window",
+      "scope": "workbook",
+      "sheet": "Data",
+      "grid": "grid-a",
+      "origin": "grid-a",
+      "pin": "Data",
+      "capturedRevision": "r1",
+      "liveRevision": "r1",
+      "mode": "multiple",
+      "hiddenAxis": false,
+      "merged": true,
+      "expect": "refuse"
+    },
+    {
+      "label": "workbook scoped spelling",
+      "name": "Shared",
+      "scope": "workbook",
+      "sheet": "Data",
+      "grid": "grid-a",
+      "origin": "grid-a",
+      "pin": "Data",
+      "capturedRevision": "r1",
+      "liveRevision": "r1",
+      "mode": "multiple",
+      "hiddenAxis": false,
+      "merged": false,
+      "expect": "select",
+      "bounds": [
+        3,
+        1,
+        4,
+        2
+      ]
+    },
+    {
+      "label": "worksheet scoped spelling",
+      "name": "Shared",
+      "scope": "Data",
+      "sheet": "Data",
+      "grid": "grid-a",
+      "origin": "grid-a",
+      "pin": "Data",
+      "capturedRevision": "r1",
+      "liveRevision": "r1",
+      "mode": "multiple",
+      "hiddenAxis": false,
+      "merged": false,
+      "expect": "select",
+      "bounds": [
+        5,
+        3,
+        6,
+        4
+      ]
+    },
+    {
+      "label": "foreign worksheet scope",
+      "name": "Shared",
+      "scope": "Budget",
+      "sheet": "Data",
+      "grid": "grid-a",
+      "origin": "grid-a",
+      "pin": "Data",
+      "capturedRevision": "r1",
+      "liveRevision": "r1",
+      "mode": "multiple",
+      "hiddenAxis": false,
+      "merged": false,
+      "expect": "refuse"
+    },
+    {
+      "label": "hidden pinned sheet refused",
+      "name": "Hidden",
+      "scope": "workbook",
+      "sheet": "Vault",
+      "grid": "grid-a",
+      "origin": "grid-a",
+      "pin": "Vault",
+      "capturedRevision": "r1",
+      "liveRevision": "r1",
+      "mode": "multiple",
+      "hiddenAxis": false,
+      "merged": false,
+      "expect": "refuse"
+    }
+  ]
+}

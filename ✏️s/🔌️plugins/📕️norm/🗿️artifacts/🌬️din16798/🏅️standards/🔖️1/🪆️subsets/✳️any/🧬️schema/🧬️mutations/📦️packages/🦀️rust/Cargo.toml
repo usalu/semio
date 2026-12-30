@@ -42,7 +42,7 @@ semio-s-artifact-norm-din16798-mut-indoor = { workspace = true }
 semio-s-artifact-norm-din16798-mut-thermal = { workspace = true }
 semio-s-artifact-norm-din16798-mut-ventilation = { workspace = true }
 semio-s-artifact-norm-din16798-mut-zones = { workspace = true }
-semio-s-plugin-norm-app-surface = { workspace = true }
+semio-s-plugin-norm-app-surface-live-core = { path = "../../../../../../../../../../📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust" }
 
 [features]
 test-support = ["dep:serde", "semio-s-artifact-norm-din16798-diff/test-support", "semio-s-artifact-norm-din16798-model/test-support", "semio-s-artifact-norm-din16798-mut-air-hygiene/test-support", "semio-s-artifact-norm-din16798-mut-building/test-support", "semio-s-artifact-norm-din16798-mut-indoor/test-support", "semio-s-artifact-norm-din16798-mut-thermal/test-support", "semio-s-artifact-norm-din16798-mut-ventilation/test-support", "semio-s-artifact-norm-din16798-mut-zones/test-support"]

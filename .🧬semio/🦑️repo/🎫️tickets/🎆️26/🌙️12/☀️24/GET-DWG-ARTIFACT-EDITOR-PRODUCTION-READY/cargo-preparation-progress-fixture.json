@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "progress and final",
+      "chunks": [
+        "636865636b696e6720",
+        "636f72650a",
+        "66696e69736865640a"
+      ],
+      "completed": "checking core\nfinished\n",
+      "beforeExit": "checking core\nfinished\n"
+    },
+    {
+      "name": "split utf8",
+      "chunks": [
+        "636166c3",
+        "a92072656164790a"
+      ],
+      "completed": "café ready\n",
+      "beforeExit": "café ready\n"
+    },
+    {
+      "name": "partial",
+      "chunks": [
+        "77616974696e67"
+      ],
+      "completed": "waiting",
+      "beforeExit": "waiting"
+    },
+    {
+      "name": "empty",
+      "chunks": [],
+      "completed": "",
+      "beforeExit": ""
+    }
+  ]
+}

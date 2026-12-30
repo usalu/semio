@@ -1,0 +1,5 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔐️identity-binding/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔐️identity-binding/🟦️.ts
+@@ -133,1 +133,1 @@
+-  return typeof globalThis.location === "undefined" ? "http://127.0.0.1:7777" : globalThis.location.origin;
++  return globalThis.location.origin;

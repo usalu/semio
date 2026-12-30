@@ -4,7 +4,7 @@ use crate::remove_support_collision::RemoveSupportCollision;
 use crate::insert_support_collision::InsertSupportCollision;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &RemoveSupportCollision, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::insert_support_collision::InsertSupportCollision> {
+pub fn inverse<Op>(payload: &RemoveSupportCollision, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<InsertSupportCollision> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

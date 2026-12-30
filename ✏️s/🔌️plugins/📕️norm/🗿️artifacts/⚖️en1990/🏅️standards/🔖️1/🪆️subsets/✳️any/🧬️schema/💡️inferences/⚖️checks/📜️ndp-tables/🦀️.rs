@@ -65,9 +65,14 @@ pub fn is_execution_category(category: &str) -> bool {
 /// ⚖️ Partial-factor sets, γ_G, γ_Q, ξ and γ_P: one registry-backed source shared with every Eurocode artifact.
 pub use semio_s_plugin_norm_compliance::action_factors::{gamma_g, gamma_p, gamma_q, traffic_family, xi, FactorSet};
 
-/// 🔢️ K_FI of Table B3 for a reliability class, `None` outside RC1..RC3.
-pub fn k_fi_for_rc(reliability_class: u8) -> Option<f64> {
-    semio_s_plugin_norm_compliance::ReliabilityClass::from_number(reliability_class).map(|class| class.k_fi(AnnexChoice::En))
+/// 🔢️ K_FI of Table B3 for a reliability class and annex; `None` outside RC1..RC3.
+pub fn k_fi_for_rc(annex: AnnexChoice, reliability_class: u8) -> Option<f64> {
+    semio_s_plugin_norm_compliance::ReliabilityClass::from_number(reliability_class).map(|class| class.k_fi(annex))
+}
+
+/// 🗒️ Says that NA-DE keeps K_FI at 1.0 or more, `None` where the class does not ask for less.
+pub fn k_fi_note(annex: AnnexChoice, reliability_class: u8) -> Option<LocalizedCopy> {
+    (annex == AnnexChoice::De && reliability_class == 1).then(|| LocalizedCopy::new("Under NA-DE, K_FI is not reduced below 1.0 for RC1; this rule is not confirmed in print", "Nach NA-DE wird K_FI für RC1 nicht unter 1,0 abgemindert; diese Regel ist nicht am Druck bestätigt"))
 }
 
 /// 🔢️ Whether Eq. 6.10a/6.10b are offered: NA-DE offers Eq. 6.10 only, and Annex A2 (bridges) uses Eq. 6.10 only (EN 1990 A2.3.1).
@@ -136,8 +141,8 @@ pub const PSI_TABLE: &[PsiEntry] = &[
     psi_entry("temperature_bridge", "Thermal T_k", "Temperatur T_k", "A2.1"),
     psi_entry("snow_construction", "Snow Q_Sn,k construction", "Schnee Q_Sn,k Bauzustand", "A2.1"),
     psi_entry("construction_load", "Construction loads Q_c", "Bauzustandslasten Q_c", "A2.1"),
-    psi_entry("footbridge_crowd", "Footbridge crowd Q_fwk", "Fußgängerbrücke Menschengedränge Q_fwk", "A2.2"),
-    psi_entry("footbridge_service", "Footbridge service vehicle Q_serv", "Fußgängerbrücke Dienstfahrzeug Q_serv", "A2.2"),
+    psi_entry("footbridge_crowd", "Footbridge crowd q_fk (gr1)", "Fußgängerbrücke Menschengedränge q_fk (gr1)", "A2.2"),
+    psi_entry("footbridge_service", "Footbridge service vehicle Q_serv (gr2)", "Fußgängerbrücke Dienstfahrzeug Q_serv (gr2)", "A2.2"),
     psi_entry("rail_traffic", "Rail LM71 / SW/0 groups", "Schiene LM71 / SW/0 Gruppen", "A2.3"),
     psi_entry("rail_sw2", "Rail SW/2", "Schiene SW/2", "A2.3"),
     psi_entry("rail_unloaded", "Rail unloaded train", "Schiene Leerzug", "A2.3"),
@@ -179,21 +184,35 @@ pub fn psi_is_ordered(row: PsiRow) -> bool {
 //#endregion 🔖️PsiTables
 
 //#region 🔖️ReliabilityTables
-/// 📅 EN 1990 Table 2.1 indicative design working life [years] of a category.
-pub fn design_working_life_indicative(category: u8) -> Option<(f64, f64)> {
-    match category {
-        1 => Some((10.0, 10.0)),
-        2 => Some((10.0, 30.0)),
-        3 => Some((15.0, 30.0)),
-        4 => Some((50.0, 50.0)),
-        5 => Some((100.0, 100.0)),
-        _ => None,
-    }
+/// 🎯️ Whether a provided value reaches the required one, with the tolerance of the shared limit rule.
+pub fn reaches(provided: f64, required: f64) -> bool {
+    provided >= required || provided > 0.0 && required > 0.0 && semio_s_plugin_norm_compliance::within_limit(required / provided)
 }
 
-/// 👷 Annex B Tables B4 and B5: the recommended DSL and IL level of a reliability class.
-pub fn annex_b_levels(reliability_class: u8) -> Option<(u8, u8)> {
-    matches!(reliability_class, 1..=3).then_some((reliability_class, reliability_class))
+/// 📈️ Why a met comparison with a target β between the columns of Table B2 stays open; `None` where the target is a column or follows from the conversion of failure probabilities.
+pub fn interpolated_target_note(reference_period_years: f64) -> Option<LocalizedCopy> {
+    (reference_period_years > 1.0 && reference_period_years < 50.0).then(|| LocalizedCopy::new("The check stays open: the target β is interpolated between the columns for 1 and 50 years of Table B2, which is an assumption of this program.", "Der Nachweis bleibt offen: Der Zielwert β ist zwischen den Spalten für 1 und 50 Jahre der Tabelle B2 interpoliert, das ist eine Annahme dieses Programms."))
+}
+
+/// 📅 EN 1990 Table 2.1 indicative design working life [years] of a category, the registry rows `ndp.en1990.working-life.category-<n>.<min|max>`.
+pub fn design_working_life_indicative(annex: AnnexChoice, category: u8) -> Option<(f64, f64)> {
+    let bound = |side: &str| ndp(annex, &format!("ndp.en1990.working-life.category-{category}.{side}"));
+    matches!(category, 1..=5).then(|| (bound("min"), bound("max")))
+}
+
+/// 🌉️ The design working life [years] of a bridge (A2.1(1)).
+pub fn bridge_working_life(annex: AnnexChoice) -> f64 {
+    ndp(annex, "ndp.en1990.a2.working-life")
+}
+
+/// 👷 Annex B Tables B4 (`dsl`) and B5 (`il`): the recommended level of a reliability class, `None` outside RC1..RC3.
+pub fn annex_b_level(annex: AnnexChoice, table: &str, reliability_class: u8) -> Option<f64> {
+    semio_s_plugin_norm_compliance::ReliabilityClass::from_number(reliability_class).map(|class| ndp(annex, &format!("ndp.en1990.annex-b.{table}.rc{}", class.number())))
+}
+
+/// 🪜️ The reliability class that belongs to a consequence class (Annex B.3), `None` outside CC1..CC3.
+pub fn reliability_class_of(annex: AnnexChoice, consequence_class: u8) -> Option<f64> {
+    annex_b_level(annex, "rc-of-cc", consequence_class)
 }
 
 /// 🔢️ Parses `DSL1..DSL3` or `IL1..IL3` strictly; any other spelling is `None`.

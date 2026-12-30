@@ -1,0 +1,2 @@
+import {repositorySizedDarwinCompilerChildGeometryV1,repositoryFundedDarwinCompilerPlacementV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts";
+const root=process.cwd();console.log(JSON.stringify({quoted:repositorySizedDarwinCompilerChildGeometryV1(root),placement:repositoryFundedDarwinCompilerPlacementV1(root)}));

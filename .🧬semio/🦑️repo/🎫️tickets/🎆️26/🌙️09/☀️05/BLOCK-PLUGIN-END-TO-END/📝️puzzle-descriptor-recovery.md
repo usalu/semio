@@ -1,0 +1,5 @@
+# Puzzle descriptor release recovery
+
+Managed run 20261229T113528239Z-2596-qpr4bf failed before either browser consumer built: catalog refresh withheld Puzzle because its compiled app channel was 25 while the host requires 28. The selected puzzle3d playground was consequently absent. The registry correctly refuses the stale compiled descriptor; changing the version or adding a catalog row by hand would not establish actual guest compatibility.
+
+The repository descriptor stage explicitly names repo run workspace:components -- describe puzzle as the repair. It builds and describes the component, validates its semantic pair, and publishes the pair in write mode. Managed sequence 20261229T125945584Z-8807-82l0o5 starts the release-profile describe, then runs the Puzzle3D and Puzzle5D browser release builds sequentially, only after preceding success. At launch it was awaiting host capacity. This is a pending operation, not a successful descriptor or release proof. No descriptor bytes were edited manually.

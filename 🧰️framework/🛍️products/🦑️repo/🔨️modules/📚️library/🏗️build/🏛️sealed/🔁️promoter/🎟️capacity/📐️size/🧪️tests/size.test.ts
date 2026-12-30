@@ -2,7 +2,7 @@ import{spawnSync}from"node:child_process";
 import{fileURLToPath}from"node:url";
 import{Database}from"bun:sqlite";
 import{expect,test}from"bun:test";
-import{publicationDeferralV1,publicationProgressedV1,publicationRungV1,publicationSizeV1,publicationWatchV1}from"../🟦️.ts";
+import{publicationCurrentStopsV1,publicationDeferralV1,publicationProgressedV1,publicationRungV1,publicationSizeV1,publicationWatchV1}from"../🟦️.ts";
 import{sealedPolicyV1}from"../../../../🟦️.ts";
 import{BUILD_HOST_CAPACITY_POLICY_V1}from"../../../../../🌡️host-capacity/🎛️control/🟦️.ts";
 import{hostFloorMegabytesV1}from"../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
@@ -13,6 +13,7 @@ test("the rules of the vectors are the rules of the sealed policy and the flat s
  expect(fixture.rules).toEqual(sealedPolicyV1.promotion.verify.publication);
  expect(fixture.flatMegabytes).toBe(sealedPolicyV1.promotion.verify.publicationMegabytes);
  expect(fixture.ceilingMegabytes).toBe(BUILD_HOST_CAPACITY_POLICY_V1.estimates.fallbackCeilingMegabytes);
+ expect(fixture.forgetMilliseconds).toBe(sealedPolicyV1.promotion.ownLimit.forgetMilliseconds);
 });
 
 test("the size of a publication equals the Python oracle on every stored world",()=>{
@@ -23,6 +24,11 @@ test("the size of a publication equals the Python oracle on every stored world",
   basis.set(got.basis,(basis.get(got.basis)??0)+1);
  }
  for(const name of["flat","learned","stopped","capped"])expect(basis.get(name)??0,`vectors reach ${name}`).toBeGreaterThan(0);
+});
+
+test("the stops that still count equal the Python oracle: newer than the last success and younger than the time a stop is remembered",()=>{
+ for(const row of fixture.current)expect(publicationCurrentStopsV1(row.samples,{nowMs:row.nowMilliseconds,...row.succeededAtMilliseconds===null?{}:{succeededAtMs:row.succeededAtMilliseconds}}),JSON.stringify(row)).toEqual(row.expect);
+ expect(fixture.current.some(row=>row.expect.length===0&&row.samples.length>0)&&fixture.current.some(row=>row.expect.length>0)).toBe(true);
 });
 
 test("the rung of a publication follows the time it waited",()=>{
@@ -64,17 +70,19 @@ test("on a 16 GB mini the learned plateau of 0.9 GB reserves 1.0 GB, the pollute
  expect(publicationSizeV1({...facts,completed:[4348],stopped:[]})).toMatchObject({megabytes:bound,basis:"capped"});
  for(const size of[plateau,polluted,publicationSizeV1({...facts,completed:[],stopped:[]})])expect(floor+size.megabytes).toBeLessThanOrEqual(total-4096+1);
  expect(floor+polluted.megabytes).toBeLessThan(8400);
- expect(publicationSizeV1({...facts,totalMegabytes:32768,completed:[],stopped:[]}).megabytes).toBe(1536);
+ expect(publicationSizeV1({...facts,totalMegabytes:32768,flatMegabytes:fixture.flatMegabytes,completed:[],stopped:[]})).toMatchObject({megabytes:1024,sections:true});
  expect(publicationSizeV1({...facts,totalMegabytes:65536,completed:[8000],stopped:[]})).toMatchObject({megabytes:bound,basis:"capped"});
 });
 
-test("a segmented publication reserves what its entries measured plus the margin between the floor and the first size, never more than the size",()=>{
- const facts={totalMegabytes:16384,flatMegabytes:1536,ceilingMegabytes:8192,completed:[] as number[],stopped:[] as number[]};
- expect(publicationSizeV1(facts).segmentMegabytes).toBe(sealedPolicyV1.promotion.verify.publication.segmentMegabytes);
- expect(publicationSizeV1({...facts,segmented:[800]}).segmentMegabytes).toBe(880);
- expect(publicationSizeV1({...facts,segmented:[300]}).segmentMegabytes).toBe(sealedPolicyV1.promotion.verify.publication.segmentFloorMegabytes);
- expect(publicationSizeV1({...facts,segmented:[2600]}).segmentMegabytes).toBe(sealedPolicyV1.promotion.verify.publication.segmentMegabytes);
- expect(publicationSizeV1({...facts,totalMegabytes:4096,segmented:[2600]}).segmentMegabytes).toBe(sealedPolicyV1.promotion.verify.publication.segmentMegabytes);
+test("a section reserves what its entries measured plus the margin, never less than the floor, more once it outgrew the first size and never more than the size",()=>{
+ const facts={totalMegabytes:16384,flatMegabytes:1024,ceilingMegabytes:8192,completed:[] as number[],stopped:[] as number[]},rules=sealedPolicyV1.promotion.verify.publication;
+ expect(publicationSizeV1(facts)).toMatchObject({megabytes:1024,segmentMegabytes:rules.segmentMegabytes,sections:true,basis:"flat"});
+ expect(publicationSizeV1({...facts,segmented:[800]})).toMatchObject({megabytes:880,segmentMegabytes:880,sections:true});
+ expect(publicationSizeV1({...facts,segmented:[300]}).segmentMegabytes).toBe(rules.segmentFloorMegabytes);
+ expect(publicationSizeV1({...facts,segmented:[1300]})).toMatchObject({megabytes:1430,segmentMegabytes:1430});
+ expect(publicationSizeV1({...facts,segmented:[2600]}).segmentMegabytes).toBe(rules.boundMegabytes);
+ expect(publicationSizeV1({...facts,totalMegabytes:4096,segmented:[2600]}).segmentMegabytes).toBe(1146);
+ expect(publicationSizeV1({...facts,completed:[1900],segmented:[800]})).toMatchObject({megabytes:2048,segmentMegabytes:880,sections:false});
 });
 
 test("a stop teaches its footprint as it is and never multiplies: the reservation never exceeds the cap however often runs were stopped",()=>{
@@ -85,12 +93,14 @@ test("a stop teaches its footprint as it is and never multiplies: the reservatio
 
 test("the size equals a SQLite model of the same rules on every stored world",()=>{
  const database=new Database(":memory:"),rules=fixture.rules;
- database.run("create table completed(at integer,peak integer); create table stopped(at integer,peak integer)");
- const sql=`select min(max(1,min(max(coalesce((select max(peak)+min((max(peak)*${rules.marginBasisPoints}+9999)/10000,${rules.marginMaximumMegabytes}) from (select peak from completed order by at limit ${rules.windowSamples})),${fixture.flatMegabytes}),coalesce((select max(peak) from (select peak from stopped order by at limit ${rules.windowSamples})),0)),(?*${rules.capBasisPoints})/10000)),${Math.min(fixture.ceilingMegabytes,rules.boundMegabytes)}) as megabytes`;
+ database.run("create table completed(at integer,peak integer); create table stopped(at integer,peak integer); create table segmented(at integer,peak integer)");
+ const margined=(table:string)=>`(select max(${rules.segmentFloorMegabytes},max(peak)+min((max(peak)*${rules.marginBasisPoints}+9999)/10000,${rules.marginMaximumMegabytes})) from (select peak from ${table} order by at limit ${rules.windowSamples}) having count(*)>0)`;
+ const sql=`select max(1,min(max(coalesce(${margined("completed")},${margined("segmented")},${Math.min(fixture.flatMegabytes,rules.segmentMegabytes)}),coalesce((select max(peak) from (select peak from stopped order by at limit ${rules.windowSamples})),0),coalesce(${margined("segmented")},0)),(?*${rules.capBasisPoints})/10000,${Math.min(fixture.ceilingMegabytes,rules.boundMegabytes)})) as megabytes`;
  for(const row of fixture.sizes){
-  database.run("delete from completed;delete from stopped");
+  database.run("delete from completed;delete from stopped;delete from segmented");
   row.completed.forEach((peak,index)=>database.run("insert into completed values(?,?)",[index,peak]));
   row.stopped.forEach((peak,index)=>database.run("insert into stopped values(?,?)",[index,peak]));
+  row.segmented.forEach((peak,index)=>database.run("insert into segmented values(?,?)",[index,peak]));
   expect((database.query(sql).get(row.totalMegabytes) as{megabytes:number}).megabytes,JSON.stringify(row)).toBe(row.expect.megabytes);
  }
 });

@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const file = "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs";
+const source = readFileSync(file, "utf8");
+const begin = source.indexOf("fn run_addressed_tick(");
+const end = source.indexOf("\n/// 📨️ The request", begin);
+assert(begin >= 0 && end > begin);
+const body = source.slice(begin, end);
+assert.doesNotMatch(body, /\{window_id:\?\}/);
+assert.match(body, /PreviewEvalAddress::Window \{ id, \.\. \} => format!\(r#"\{\{"job":"refused","window":\{id:\?\}/);
+assert.match(body, /PreviewEvalAddress::Document \{ demand \} => format!\(r#"\{\{"job":"refused","documentDemandId":"\{demand\}"/);
+console.log("Refusal trace branches preserve the addressed owner; source check only.");

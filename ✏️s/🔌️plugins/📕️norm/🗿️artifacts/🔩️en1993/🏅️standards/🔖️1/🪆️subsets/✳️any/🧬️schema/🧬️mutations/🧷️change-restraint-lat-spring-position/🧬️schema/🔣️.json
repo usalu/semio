@@ -31,6 +31,7 @@
     },
     "newLateralSpringPosition": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Lateral spring at x (0 = none)",

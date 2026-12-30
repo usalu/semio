@@ -3,8 +3,10 @@ import importlib.util
 import sys
 from pathlib import Path
 
+from bim_oracle_paths import bim_model_oracle_root
+
 HERE = Path(__file__).parent
-ROOT = Path.cwd() / "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any"
+ROOT = bim_model_oracle_root()
 
 def load(name, file):
     spec = importlib.util.spec_from_file_location(name, file)

@@ -52,7 +52,7 @@ pub fn surface_z(d: &En1991Snapshot, index: usize, x: f64) -> f64 {
     d.height + SURFACE_LIFT + tan * (x - surface_span(d, index).0)
 }
 
-pub fn stages(ctx: &Ctx, out: &mut Out) {
+pub fn stages(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.building;
     let y0 = stage_row_y(d);
@@ -75,7 +75,7 @@ pub fn stages(ctx: &Ctx, out: &mut Out) {
     }
 }
 
-pub fn surfaces(ctx: &Ctx, out: &mut Out) {
+pub fn surfaces(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.building;
     for (index, surface) in d.roof_surfaces.iter().enumerate() {
@@ -89,15 +89,15 @@ pub fn surfaces(ctx: &Ctx, out: &mut Out) {
             Spec::new(EntityKind::Surface, surface.id.clone(), "roofSurfaces", Geometry::Surface(SurfaceGeometry { shape: SurfaceShape::Polygon { polygon: polygon3(&points) } }), MaterialRole::Neutral, bi(|de| format!("{} {}", if de { "Dachfläche" } else { "Roof surface" }, surface.id)), LAYER_ROOF_SURFACES)
                 .bound(binding_where(report, |c| c.id == check))
                 .opacity(0.6)
-                .detail(bi(|de| format!("{}, {} {}°, {} {} m", surface.shape, if de { "Neigung" } else { "pitch" }, num(surface.pitch_deg, 1, de), if de { "Ausdehnung" } else { "extent" }, num(surface.extent, 2, de))))
+                .detail(bi(|de| format!("{}, {} {}°, {} {} m", checks::catalogue::form_word("roofType", &surface.shape, de), if de { "Neigung" } else { "pitch" }, num(surface.pitch_deg, 1, de), if de { "Ausdehnung" } else { "extent" }, num(surface.extent, 2, de))))
                 .handles(handles::ids(d, layout, &surface.id)),
             &points,
         );
         let step = d.roof_surfaces[..index].iter().rev().find(|o| o.face == surface.face).map(|o| part_1_3::roof_step_height_m(&o.shape.to_ascii_lowercase(), o.pitch_deg, o.extent)).filter(|h| *h > 1e-6);
         let sk = part_1_3::design_ground_snow_pa(d.annex, &d.snow_zone, d.altitude, d.en_sk);
         if let (Some(h), Some(sk), Some(prev)) = (step, sk, d.roof_surfaces[..index].iter().rev().find(|o| o.face == surface.face)) {
-            let mu = (part_1_3::sliding_mu_s(prev.pitch_deg) + part_1_3::drift_mu_w(h, prev.extent, surface.extent, sk, d.annex)).max(part_1_3::mu_1(surface.pitch_deg));
-            let end = (x0 + (2.0 * h).clamp(5.0, 15.0)).min(x1);
+            let mu = part_1_3::roof_step_mu(h, prev.extent, surface.extent, prev.pitch_deg, sk, d.annex).2.max(part_1_3::mu_1(surface.pitch_deg));
+            let end = (x0 + part_1_3::drift_length_m(h)).min(x1);
             let wedge: Vec<Vec3> = [(x0, 0.0), (end, 0.0), (end, d.width), (x0, d.width)].iter().map(|(x, y)| pose.at(*x, *y, surface_z(d, index, *x) + SURFACE_LIFT)).collect();
             let (id, check) = (format!("{}:drift", surface.id), format!("en1991.1-3.roof-step-drift.{}", surface.id));
             out.push(Spec::new(EntityKind::Load, id.clone(), "roofSurfaces", Geometry::Load(LoadGlyph::Area { polygon: polygon3(&wedge), direction: mul(&Vec3::Z, -1.0), intensity: pressure(mu * sk), case: case(&id, LoadKind::Variable) }), load(LoadKind::Variable), loc("Snow drift at the roof step", "Schneeverwehung am Dachsprung"), LAYER_SNOW).bound(binding_where(report, |c| c.id == check)).channel(ColourChannel::Role).opacity(0.7).handles(handles::ids(d, layout, &surface.id)), &wedge);
@@ -118,7 +118,7 @@ pub(crate) fn surface(out: &mut Out, id: &str, collection: &str, points: &[Vec3]
 }
 
 /// 🚶 Footbridges: the deck of the loaded length L and the width b beside the bridge with the uniform load q_fk on it, bound to the load check of the row (EN 1991-2, 5.3.2.1).
-pub fn footbridges(ctx: &Ctx, out: &mut Out) {
+pub fn footbridges(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     for (index, row) in d.footbridges.iter().enumerate() {
         if !out.own(&row.id) || !(row.loaded_length > 0.0 && row.deck_width > 0.0) {
@@ -145,7 +145,7 @@ pub fn footbridges(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 🚆 Rail spans: a track strip of the determinant length L_Φ beside the bridge, labelled with the dynamic factor Φ of the row (EN 1991-2, 6.4.5.2).
-pub fn rail_dynamics(ctx: &Ctx, out: &mut Out) {
+pub fn rail_dynamics(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     for (index, row) in d.rail_dynamics.iter().enumerate() {
         if !out.own(&row.id) || !(row.determinant_length > 0.0) {
@@ -156,14 +156,14 @@ pub fn rail_dynamics(ctx: &Ctx, out: &mut Out) {
         let phi = checks::part_2::rail_phi_for(&row.maintenance, row.determinant_length);
         let bound = binding_where(report, |c| c.id == format!("en1991.2.rail-dynamic.{}", row.id));
         let name = bi(|de| format!("{} {}", if de { "Eisenbahnfeld" } else { "Rail span" }, row.id));
-        let detail = bi(|de| format!("L_Φ = {} m, {}, Φ = {}", num(row.determinant_length, 1, de), row.maintenance, phi.map_or("?".to_string(), |p| num(p, 3, de))));
+        let detail = bi(|de| format!("L_Φ = {} m, {}, Φ = {}", num(row.determinant_length, 1, de), checks::catalogue::form_word("maintenance", &row.maintenance, de), phi.map_or("?".to_string(), |p| num(p, 3, de))));
         surface(out, &row.id, "railDynamics", &points, name, detail, LAYER_RAIL_DYNAMICS, bound.clone(), handles::ids(d, layout, &row.id));
         out.label(format!("{}:label", row.id), points[2].clone(), bi(|de| format!("Φ = {}", phi.map_or("?".to_string(), |p| num(p, 3, de)))), tone_of(&bound));
     }
 }
 
 /// 📐 Wheel load dispersals: the contact rectangle and the dispersed footprint at the slab mid-plane around it (EN 1991-2, 4.3.6).
-pub fn dispersals(ctx: &Ctx, out: &mut Out) {
+pub fn dispersals(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     for (index, row) in d.load_dispersals.iter().enumerate() {
         if !out.own(&row.id) || !(row.wheel_length > 0.0 && row.wheel_width > 0.0) {
@@ -184,7 +184,7 @@ pub fn dispersals(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 🌾 Bulk solids: a plate beside the silo labelled with the mean lateral pressure ratio K_m of the row (EN 1991-4, Annex E).
-pub fn bulk_solids(ctx: &Ctx, out: &mut Out) {
+pub fn bulk_solids(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     for (index, row) in d.bulk_solids.iter().enumerate() {
         if !out.own(&row.id) {
@@ -202,7 +202,7 @@ pub fn bulk_solids(ctx: &Ctx, out: &mut Out) {
 }
 
 /// ⚙️ Rotating machines: a base plate beside the silo with the equivalent static force F_dyn = m e ω² of the unbalance acting on it (EN 1991-3, 5).
-pub fn machines(ctx: &Ctx, out: &mut Out) {
+pub fn machines(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     for (index, row) in d.rotating_machines.iter().enumerate() {
         if !out.own(&row.id) {

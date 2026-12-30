@@ -1,0 +1,48 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+index 396e0cd..5b8f16f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+@@ -153,6 +153,14 @@ pub fn install_flight(args: &[String]) -> Option<i32> {
+ /// 🛑️ Observes terminal cancellation in the internal graph verification reader.
+ pub fn observe_cache_verification_cancellation() -> Option<impl Fn() -> bool+Sync> { script_runtime::observe_cancellation() }
+ 
++/// 📣️ Writes diagnostic bytes straight to the terminal of this process.
++pub(crate) fn write_terminal_diagnostic_raw(bytes: &[u8]) -> std::io::Result<()> {
++    use std::io::Write;
++    let mut terminal = std::io::stderr().lock();
++    terminal.write_all(bytes)?;
++    terminal.flush()
++}
++
+ #[path = "🏃️script-runtime/🦀️.rs"]
+ pub mod script_runtime;
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🧭️root-names/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🧭️root-names/🔣️.json
+new file mode 100644
+index 0000000..e489368
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🧭️root-names/🔣️.json
+@@ -0,0 +1 @@
++{"root":"../../🦀️.rs","modules":["../../🏃️script-runtime/🦀️.rs"],"required":["write_terminal_diagnostic_raw"]}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🧭️root-names/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🧭️root-names/🟦️.ts
+new file mode 100644
+index 0000000..c04a434
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🧭️root-names/🟦️.ts
+@@ -0,0 +1,16 @@
++import {expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import {readFileSync} from "node:fs";
++import law from "./🔣️.json" with {type:"json"};
++
++/** 🧭️ Every `super::` name a root module uses is declared by the crate root, so a lost root item fails without a native build.
++ * @see ../../🦀️.rs */
++const read=(path:string)=>readFileSync(new URL(path,import.meta.url),"utf8");
++test("every name the mounted modules take from the crate root is declared there, as the SQLite set difference states",()=>{
++ const root=read(law.root),used=[...new Set(law.modules.flatMap(path=>[...read(path).matchAll(/(?<!super::)\bsuper::([a-z_]\w*)/gu)].map(match=>match[1]!)))];
++ const declared=used.filter(name=>new RegExp(`\\b(?:fn|mod|struct|enum|const|static|type|trait|as)\\s+${name}\\b|\\buse\\s[^;\\n]*\\b${name}\\b`,"u").test(root));
++ using database=new Database(":memory:");
++ const missing=database.query("select value from json_each(?1) except select value from json_each(?2)").all(JSON.stringify(used),JSON.stringify(declared));
++ expect(missing).toEqual([]);
++ expect(law.required.filter(name=>!used.includes(name)||!declared.includes(name))).toEqual([]);
++});

@@ -1,0 +1,110 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs
+@@ -79,6 +79,11 @@
+ /// 🏷️ The en and de label of every view action, in the order of [`VIEW_ACTION_IDS`].
+ pub const VIEW_ACTION_LABELS: [(&str, &str); 50] = [("Zoom In", "Vergrößern"), ("Zoom Out", "Verkleinern"), ("Fit Page", "Seite einpassen"), ("Fit Width", "Breite einpassen"), ("Actual Size", "Originalgröße"), ("Go To Page", "Gehe zu Seite"), ("Previous Page", "Vorherige Seite"), ("Next Page", "Nächste Seite"), ("Search Text", "Text suchen"), ("Match Case", "Groß-/Kleinschreibung"), ("Next Match", "Nächster Treffer"), ("Previous Match", "Vorheriger Treffer"), ("Place On Page", "Auf Seite platzieren"), ("Cancel Placement", "Platzieren abbrechen"), ("Delete Selection", "Auswahl löschen"), ("Show Page Range", "Seitenbereich anzeigen"), ("Show Or Hide Layer", "Ebene ein- oder ausblenden"), ("Follow Link Or Bookmark", "Link oder Lesezeichen folgen"), ("Edit Text", "Text bearbeiten"), ("Apply Text", "Text übernehmen"), ("Discard Text", "Text verwerfen"), ("Nudge Left", "Nach links schieben"), ("Nudge Right", "Nach rechts schieben"), ("Nudge Up", "Nach oben schieben"), ("Nudge Down", "Nach unten schieben"), ("Nudge Left Far", "Weit nach links schieben"), ("Nudge Right Far", "Weit nach rechts schieben"), ("Nudge Up Far", "Weit nach oben schieben"), ("Nudge Down Far", "Weit nach unten schieben"), ("Bring To Front", "In den Vordergrund"), ("Send To Back", "In den Hintergrund"), ("Bring Forward", "Eine Ebene nach vorne"), ("Send Backward", "Eine Ebene nach hinten"), ("Duplicate", "Duplizieren"), ("Replace With", "Ersetzen durch"), ("Replace Match", "Treffer ersetzen"), ("Replace All Matches", "Alle Treffer ersetzen"), ("Replace All Including Hidden Layers", "Alle ersetzen, auch auf ausgeblendeten Ebenen"), ("Set Tool Option", "Werkzeugoption setzen"), ("Draw Freehand", "Freihand zeichnen"), ("Crop Pages", "Seiten zuschneiden"), ("Apply Crop", "Zuschnitt anwenden"), ("Reset Crop", "Zuschnitt zurücksetzen"), ("Add Stamp", "Stempel hinzufügen"), ("Remove Headers, Footers And Watermarks", "Kopf-, Fußzeilen und Wasserzeichen entfernen"), ("Keyboard Shortcuts", "Tastenkürzel"), ("Two Pages", "Doppelseiten"), ("Cover Page", "Deckblatt einzeln"), ("Presentation", "Präsentation"), ("Select Or Mark Text", "Text auswählen oder markieren")];
+ 
++/// 🪟️ The definitions of the view actions `ids`, for a window whose rows fire them: a window answers only the view actions it declares.
++pub fn view_action_definitions_of(ids: &[&str]) -> Vec<ActionDefinition> {
++    view_action_definitions().into_iter().filter(|definition| ids.contains(&definition.id.as_str())).collect()
++}
++
+ /// 🪟 The view action definitions for the page window, with en and de labels.
+ pub fn view_action_definitions() -> Vec<ActionDefinition> {
+     let labels = VIEW_ACTION_LABELS;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
+@@ -38,10 +38,14 @@
+ }
+ 
+ /// 🔖️ The bookmark tree window.
+-pub fn outline_window_definition() -> WindowKindDefinition { panel_definition(OUTLINE_WINDOW_KIND_ID, LocalizedLabel::native("Outline", "Lesezeichen"), "list-tree") }
++pub fn outline_window_definition() -> WindowKindDefinition {
++    WindowKindDefinition { actions: view_action_definitions_of(&["go-to-target"]), ..panel_definition(OUTLINE_WINDOW_KIND_ID, LocalizedLabel::native("Outline", "Lesezeichen"), "list-tree") }
++}
+ 
+ /// 🧅️ The optional content window.
+-pub fn layers_window_definition() -> WindowKindDefinition { panel_definition(LAYERS_WINDOW_KIND_ID, LocalizedLabel::native("Layers", "Ebenen"), "layers") }
++pub fn layers_window_definition() -> WindowKindDefinition {
++    WindowKindDefinition { actions: view_action_definitions_of(&["toggle-layer"]), ..panel_definition(LAYERS_WINDOW_KIND_ID, LocalizedLabel::native("Layers", "Ebenen"), "layers") }
++}
+ 
+ /// 📎️ The embedded files window.
+ pub fn attachments_window_definition() -> WindowKindDefinition { panel_definition(ATTACHMENTS_WINDOW_KIND_ID, LocalizedLabel::native("Attachments", "Anhänge"), "paperclip") }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/♿️text-layer/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/♿️text-layer/🦀️.rs
+@@ -27,7 +27,7 @@
+         surface_kind: SurfaceKind::BlockList,
+         icon_id: "file-text".into(),
+         options: WindowOptions::default(),
+-        actions: Vec::new(),
++        actions: view_action_definitions_of(&["go-to-target"]),
+         utilities: Vec::new(),
+         interactions: Vec::new(),
+         params_schema: None,
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/💬️comments/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/💬️comments/🦀️.rs
+@@ -64,7 +64,7 @@
+         surface_kind: SurfaceKind::BlockList,
+         icon_id: "message-square".into(),
+         options: WindowOptions::default(),
+-        actions: Vec::new(),
++        actions: view_action_definitions_of(&["go-to-page"]),
+         utilities: Vec::new(),
+         interactions: Vec::new(),
+         params_schema: None,
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🖼️thumbnails/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🖼️thumbnails/🦀️.rs
+@@ -23,7 +23,7 @@
+         surface_kind: SurfaceKind::BlockList,
+         icon_id: "layout-grid".into(),
+         options: WindowOptions::default(),
+-        actions: Vec::new(),
++        actions: view_action_definitions_of(&["go-to-page"]),
+         utilities: Vec::new(),
+         interactions: Vec::new(),
+         params_schema: None,
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧭️navigation/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧭️navigation/🦀️.rs
+@@ -267,3 +267,41 @@
+         assert_eq!(cleared.anchor, None, "{case}");
+     }
+ }
++
++/// 🪟️ LAW: a window declares every view action its rows fire, because the host refuses an action its window does not own.
++#[test]
++fn every_window_owns_the_view_actions_its_rows_fire() {
++    use super::action_names;
++    use semio_ui_contract::BuiltNode;
++    fn fired(node: &BuiltNode, found: &mut std::collections::BTreeSet<String>) {
++        found.extend(action_names(node).into_iter().filter(|name| VIEW_ACTION_IDS.contains(&name.as_str())));
++        node.children.iter().for_each(|child| fired(child, found));
++    }
++    let snapshot = source(&fixture());
++    let _ui_arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++    let controller = "s.stdio.pdf@1.7/*#editor";
++    let mut seen = std::collections::BTreeSet::new();
++    for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
++        let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
++        let windows = |key: &'static str| semio_plugin::TreeWindows::for_body(&view, key);
++        for (definition, node) in [
++            (outline_window_definition(), render_outline(&snapshot, &windows(OUTLINE_BODY_KEY), controller, 0, true, locale)),
++            (layers_window_definition(), render_layers(&snapshot, &windows(LAYERS_BODY_KEY), controller, "", true, locale)),
++            (attachments_window_definition(), render_attachments(&snapshot, &windows(ATTACHMENTS_BODY_KEY), controller, true, locale)),
++            (text_layer_window_definition(), render_text_layer(&snapshot, controller, 0, None, "", locale)),
++            (comments_window_definition(), render_comments(&snapshot, controller, 0, locale)),
++            (thumbnails_window_definition(), render_thumbnail_strip_reader(&snapshot, &windows(THUMBNAILS_BODY_KEY), controller, locale, &mut |_| None)),
++        ] {
++            let mut found = std::collections::BTreeSet::new();
++            let node = node.expect("window");
++            fired(&node, &mut found);
++            semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |_| {});
++            for name in &found {
++                assert!(definition.actions.iter().any(|action| action.id == *name), "{} fires {name} without declaring it", definition.id);
++            }
++            seen.append(&mut found);
++        }
++    }
++    assert_eq!(seen.into_iter().collect::<Vec<_>>(), ["go-to-page", "go-to-target", "toggle-layer"]);
++    assert_eq!(view_action_definitions_of(&["go-to-page"]).len(), 1);
++}

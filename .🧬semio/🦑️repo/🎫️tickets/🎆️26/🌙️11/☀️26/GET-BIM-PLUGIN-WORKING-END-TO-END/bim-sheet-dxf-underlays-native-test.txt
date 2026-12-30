@@ -1,0 +1,30 @@
+
+#[test]
+fn vector_references_print_in_the_viewport_crop_and_their_own_dxf_layer() {
+    let doc: Value = serde_json::from_str(include_str!("🧫️underlays.json")).expect("sheet vector cases");
+    let rect = &doc["rect"];
+    let window = PaperRect { x: number(&rect[0]), y: number(&rect[1]), width: number(&rect[2]), height: number(&rect[3]) };
+    let mut page = Page { height: number(&doc["paperHeight"]), layers: Vec::new(), entities: Vec::new() };
+    let cases = doc["paths"].as_array().expect("references");
+    for item in cases {
+        let points: Vec<[f64; 2]> = serde_json::from_value(item["points"].clone()).expect("paper points");
+        page.underlay(&window, &VectorStroke { points, closed: item["closed"].as_bool().expect("closed"), colour: Some([1.0, 0.0, 0.0]), dashed: true });
+    }
+    assert_eq!(page.layers, [UNDERLAY_LAYER]);
+    let snapshot = DxfSnapshot { entities: page.entities, ..Default::default() };
+    let written = parse_dxf_document(&print_dxf_document(&snapshot)).expect("R12 drawing");
+    let mut drawn = written.entities.iter();
+    for item in cases {
+        let expected: Vec<[f64; 2]> = serde_json::from_value(item["expected"].clone()).expect("DXF points");
+        if expected.is_empty() {
+            continue;
+        }
+        let DxfEntity::Polyline(line) = drawn.next().expect("underlay path") else { panic!("expected a polyline") };
+        assert_eq!(line.layer, UNDERLAY_LAYER);
+        assert_eq!(line.closed, item["closed"].as_bool().expect("closed"));
+        assert_eq!(line.vertices.iter().map(|v| [v.x, v.y]).collect::<Vec<_>>(), expected);
+        assert!(line.unknown_group_codes.contains(&(6, DxfValue::Str { value: DASHED.into() })));
+        assert!(line.unknown_group_codes.contains(&(62, int(1))));
+    }
+    assert!(drawn.next().is_none());
+}

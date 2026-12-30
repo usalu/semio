@@ -1,0 +1,32 @@
+use std::{collections::BTreeSet, fs, io::{self, Write}, path::{Path, PathBuf}};
+
+macro_rules! json {
+    ($event:tt) => { () };
+}
+
+fn log(_: &Path, _: &()) -> io::Result<()> { Ok(()) }
+
+fn main() -> io::Result<()> {
+    let root = PathBuf::from(std::env::args_os().nth(1).expect("scratch path"));
+    let target = root.join("file");
+    let staged = staged_name(&target, "1");
+    let occupied = set_dir(&root, "1").join("undo/0");
+    fs::write(&target, b"old local bytes")?;
+    let file = File { path: "file".to_owned(), bytes: Some(b"peer bytes".to_vec()), executable: false };
+    let result = commit_set_with_exchange(&root, "1", &[file], &|| false, &|_, _| {}, |first, second| {
+        let exchanged = exchange(first, second)?;
+        assert!(exchanged, "scratch filesystem did not support atomic exchange");
+        fs::create_dir(&occupied)?;
+        fs::write(occupied.join("keep"), b"third object")?;
+        Ok(true)
+    });
+    assert!(result.is_err());
+    assert_eq!(fs::read(&target)?, b"peer bytes");
+    assert_eq!(fs::read(&staged)?, b"old local bytes");
+    assert_eq!(fs::read(occupied.join("keep"))?, b"third object");
+    let retry = File { path: "file".to_owned(), bytes: Some(b"new attempt".to_vec()), executable: false };
+    assert!(commit_set(&root, "1", &[retry], &|| false, &|_, _| {}).is_err());
+    assert_eq!(fs::read(&staged)?, b"old local bytes");
+    println!("post-exchange failure preserved both versions and blocked retry");
+    Ok(())
+}

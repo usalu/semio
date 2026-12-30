@@ -30,6 +30,7 @@
       "bridgeA": 0.0,
       "bridgeB": 0.0,
       "bridgeCrowdPerM2": 0.0,
+      "bridgeDeckWidthM": 0.0,
       "actions": [
         {
           "id": "g",
@@ -80,16 +81,20 @@
       "steelPlateThicknessM": 0.0,
       "shearPlanes": 1,
       "fUK": 400000000.0,
+      "loadDirection": "notEntered",
+      "loadAngleRad": 0.0,
       "actions": [
         {
           "id": "g",
           "kind": "permanent",
+          "category": "notImposed",
           "loadDuration": "permanent",
           "fKN": 8000.0
         },
         {
           "id": "q",
           "kind": "imposed",
+          "category": "a",
           "loadDuration": "medium",
           "fKN": 10000.0
         }
@@ -152,10 +157,10 @@
       "memberId": "beam-B1",
       "kind": "hole",
       "face": "bottom",
-      "distanceM": 0.0,
-      "lengthM": 0.15,
-      "depthM": 0.06,
-      "centreHeightM": 0.0,
+      "distanceM": 1.0,
+      "lengthM": 0.05,
+      "depthM": 0.0,
+      "centreHeightM": 0.2,
       "slope": 0.0,
       "rods": 0,
       "rodResistanceN": 0.0
@@ -169,7 +174,7 @@
       "columns": 4,
       "lines": 2,
       "spacingParallelM": 0.08,
-      "spacingPerpendicularM": 0.04,
+      "spacingPerpendicularM": 0.06,
       "endDistanceM": 0.1,
       "edgeDistanceM": 0.04,
       "offsetXM": 0.1,
@@ -180,6 +185,41 @@
           "id": "position-1",
           "xM": 0.1,
           "yM": 0.05
+        },
+        {
+          "id": "position-2",
+          "xM": 0.18,
+          "yM": 0.05
+        },
+        {
+          "id": "position-3",
+          "xM": 0.26,
+          "yM": 0.05
+        },
+        {
+          "id": "position-4",
+          "xM": 0.34,
+          "yM": 0.05
+        },
+        {
+          "id": "position-5",
+          "xM": 0.1,
+          "yM": 0.11
+        },
+        {
+          "id": "position-6",
+          "xM": 0.18,
+          "yM": 0.11
+        },
+        {
+          "id": "position-7",
+          "xM": 0.26,
+          "yM": 0.11
+        },
+        {
+          "id": "position-8",
+          "xM": 0.34,
+          "yM": 0.11
         }
       ]
     }
@@ -188,9 +228,35 @@
     {
       "id": "panel-1",
       "strengthClass": "c24",
+      "serviceClass": 1,
+      "loadDuration": "medium",
       "layers": [
         {
           "id": "layer-1",
+          "thicknessM": 0.04,
+          "orientation": "longitudinal",
+          "grade": "C24"
+        },
+        {
+          "id": "layer-2",
+          "thicknessM": 0.02,
+          "orientation": "transverse",
+          "grade": "C24"
+        },
+        {
+          "id": "layer-3",
+          "thicknessM": 0.04,
+          "orientation": "longitudinal",
+          "grade": "C24"
+        },
+        {
+          "id": "layer-4",
+          "thicknessM": 0.02,
+          "orientation": "transverse",
+          "grade": "C24"
+        },
+        {
+          "id": "layer-5",
           "thicknessM": 0.04,
           "orientation": "longitudinal",
           "grade": "C24"
@@ -293,14 +359,14 @@
       "laminationWidthM": 0.05,
       "barSpacingM": 0.8,
       "barDiameterM": 0.032,
-      "plateSideM": 0.15,
+      "plateSideM": 0.35,
       "initialPrestressPa": 1000000.0,
       "lossRelaxation": 0.15,
       "lossCreep": 0.25,
       "lossMoisture": 0.1,
       "barResistancePa": 700000000.0,
       "shearStressPa": 100000.0,
-      "compressionPerpendicularPa": 1000000.0,
+      "compressionPerpendicularPa": 1540000.0,
       "wheelLoadN": 100000.0,
       "wheelContactM": 0.4
     }
@@ -332,12 +398,24 @@
         {
           "id": "hole_count",
           "value": 2.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -366,6 +444,14 @@
         {
           "id": "l",
           "value": 6000
+        },
+        {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
+          "id": "point_share",
+          "value": 0.0
         }
       ],
       "texts": [
@@ -380,6 +466,14 @@
         {
           "id": "load_case",
           "value": "udl_ss"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -408,6 +502,14 @@
         {
           "id": "l",
           "value": 6000
+        },
+        {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
+          "id": "point_share",
+          "value": 0.0
         }
       ],
       "texts": [
@@ -422,6 +524,14 @@
         {
           "id": "load_case",
           "value": "udl_ss"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -454,12 +564,24 @@
         {
           "id": "alpha_ap_deg",
           "value": 10.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -492,6 +614,10 @@
         {
           "id": "v_beam",
           "value": 4000000000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
@@ -502,6 +628,14 @@
         {
           "id": "shape",
           "value": "double_tapered"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -538,12 +672,24 @@
         {
           "id": "r_ax_k",
           "value": 40000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -576,6 +722,10 @@
         {
           "id": "incl",
           "value": 0.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
@@ -586,6 +736,14 @@
         {
           "id": "side",
           "value": "support"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -614,12 +772,24 @@
         {
           "id": "r_ax_k",
           "value": 30000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -644,12 +814,24 @@
         {
           "id": "m_z",
           "value": 1800000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     }

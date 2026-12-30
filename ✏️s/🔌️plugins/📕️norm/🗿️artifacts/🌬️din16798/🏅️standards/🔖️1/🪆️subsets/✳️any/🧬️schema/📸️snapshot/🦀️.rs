@@ -19,7 +19,7 @@ use framework_schema::ArtifactSchema;
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[dsl(id = "norm.din16798", layout = "lines")]
-#[artifact_schema(id = "s.norm.din16798")]
+#[artifact_schema(id = "s.norm-energy.din16798")]
 pub struct Din16798Snapshot {
     #[state(artifact)]
     pub annex: AnnexChoice,
@@ -46,90 +46,13 @@ pub struct Din16798Snapshot {
     #[dsl(unit = "K")]
     #[state(artifact)]
     pub night_setback_k: f64,
-    #[value(default)]
-    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[state(artifact)]
     pub envelope_pressure_test: Option<EnvelopePressureTestEvidence>,
-    #[value(default)]
-    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[state(artifact)]
     pub site_wind: Option<SiteWindEvidence>,
-    #[value(default)]
-    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[state(artifact)]
     pub steady_pressure: Option<SteadyPressureEvidence>,
 }
-
-/// 🏠 Documented envelope pressure measurement basis.
-#[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
-pub struct EnvelopePressureTestEvidence {
-    pub permeability_m3_h_m2: f64,
-    pub reference_area_m2: f64,
-    pub reference_pressure_pa: f64,
-    pub pressure_exponent: f64,
-    pub test_reference: String,
-}
-
-/// 🌪️ Documented meteorological and site exposure basis.
-#[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
-pub struct SiteWindEvidence {
-    pub reference_wind_speed_mps: f64,
-    pub site_roughness_factor: f64,
-    pub site_topography_factor: f64,
-    pub meteorological_roughness_factor: f64,
-    pub meteorological_topography_factor: f64,
-    pub weather_reference: String,
-    pub exposure_reference: String,
-}
-
-/// 🌀 A documented steady airflow condition.
-#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
-pub struct SteadyPressureEvidence {
-    pub zone_id: String,
-    pub reference_temperature_k: f64,
-    pub reference_density_kg_m3: f64,
-    pub outside_temperature_k: f64,
-    pub inside_temperature_k: f64,
-    pub supply_kg_h: f64,
-    pub extract_kg_h: f64,
-    pub paths: Vec<SteadyPressurePath>,
-    pub condition_reference: String,
-    pub site_wind_weather_reference: String,
-}
-/// 🚪 A documented airflow path.
-#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
-pub struct SteadyPressurePath {
-    pub id: String,
-    pub kind: SteadyPressurePathKind,
-    pub height_m: f64,
-    pub wind_pressure_coefficient: f64,
-    pub flow_coefficient_m3_h_pa_n: f64,
-    pub pressure_exponent: f64,
-    pub reference: String,
-}
-/// 🔖 The kind of documented airflow path.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
-pub enum SteadyPressurePathKind { EnvelopeLeakage, Vent, Window }
 
 impl Default for Din16798Snapshot {
     fn default() -> Self {
@@ -162,7 +85,7 @@ impl Din16798Snapshot {
         let mut z = ZoneDocument::default();
         z.id = "zone-flat".into();
         z.name = "Living room".into();
-        z.usage_type = "residential".into();
+        z.usage_type = "residential_living".into();
         z.floor_area_m2 = 80.0;
         z.occupants = 3;
         z.vent_method = "method_3_predefined_rates".into();
@@ -248,7 +171,61 @@ impl Din16798Snapshot {
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
+
+/// 🌪️ Documented meteorological and site exposure factors.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase", validate = "Self::validate", validate_controlled = "Self::validate_controlled")]
+pub struct SiteWindEvidence {
+    pub reference_wind_speed_mps: f64,
+    pub site_roughness_factor: f64,
+    pub site_topography_factor: f64,
+    pub meteorological_roughness_factor: f64,
+    pub meteorological_topography_factor: f64,
+    pub weather_reference: String,
+    pub exposure_reference: String,
+}
+
+/// 🚪️ Kind of documented path in a steady airflow condition.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum SteadyPressurePathKind { EnvelopeLeakage, Vent, Window }
+
+/// 🌀️ A documented airflow path at a common reference plane.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase", validate = "Self::validate", validate_controlled = "Self::validate_controlled")]
+pub struct SteadyPressurePath { pub id: String, pub kind: SteadyPressurePathKind, pub height_m: f64, pub wind_pressure_coefficient: f64, pub flow_coefficient_m3_h_pa_n: f64, pub pressure_exponent: f64, pub reference: String }
+
+/// 🌡️ A documented single-zone steady airflow condition.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase", validate = "Self::validate", validate_controlled = "Self::validate_controlled")]
+pub struct SteadyPressureEvidence { pub zone_id: String, pub reference_temperature_k: f64, pub reference_density_kg_m3: f64, pub outside_temperature_k: f64, pub inside_temperature_k: f64, pub supply_kg_h: f64, pub extract_kg_h: f64, pub paths: Vec<SteadyPressurePath>, pub condition_reference: String, pub site_wind_weather_reference: String }
+
+/// 🏠️ A documented pressure test for the building envelope.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase", validate = "Self::validate", validate_controlled = "Self::validate_controlled")]
+pub struct EnvelopePressureTestEvidence {
+    pub permeability_m3_h_m2: f64,
+    pub reference_area_m2: f64,
+    pub reference_pressure_pa: f64,
+    pub pressure_exponent: f64,
+    pub test_reference: String,
+}
 
 /// 🌙️ The documented Annex B operating regime during an unoccupied period.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
@@ -283,7 +260,7 @@ pub struct UnoccupiedVentilation {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", validate = "Self::validate", validate_controlled = "Self::validate_controlled")]
 pub struct HourlyComfortEvidence {
     pub simulation_validation: String,
     pub test_reference_year: String,
@@ -300,7 +277,7 @@ pub struct HourlyComfortEvidence {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", validate = "Self::validate", validate_controlled = "Self::validate_controlled")]
 pub struct HourlyComfortSample {
     pub outdoor_mean_c: f64,
     pub operative_c: f64,
@@ -312,7 +289,7 @@ pub struct HourlyComfortSample {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", validate = "Self::validate", validate_controlled = "Self::validate_controlled")]
 pub struct LocalThermalComfortEvidence {
     pub occupied_zone_basis: String,
     pub head_air_temperature_c: Option<f64>,
@@ -322,6 +299,145 @@ pub struct LocalThermalComfortEvidence {
     pub cool_wall_asymmetry_k: Option<f64>,
     pub cool_ceiling_asymmetry_k: Option<f64>,
     pub warm_wall_asymmetry_k: Option<f64>,
+}
+
+//#region 🛂️Limits
+/// 🛂️ Refuses a value outside the bounds the snapshot schema states; NaN is outside every bound.
+fn within(field: &str, admitted: bool) -> Result<(), semio_framework_value::ValueError> {
+    if admitted { return Ok(()); }
+    Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("{field} is outside its schema")))
+}
+
+/// 🔤️ The schema pattern `\S`, read with the ECMA 262 white space set.
+fn has_text(text: &str) -> bool {
+    text.chars().any(|c| c != '\u{feff}' && (c == '\u{85}' || !c.is_whitespace()))
+}
+
+macro_rules! controlled_limits {
+    ($($record:ident),* $(,)?) => {$(
+        impl $record {
+            /// 🎚️ [`Self::validate`] under a caller-owned decoding budget.
+            pub fn validate_controlled(&self, control: &mut semio_framework_value::NativeDecodeControl<'_>) -> Result<(), semio_framework_value::ValueError> {
+                control.checkpoint()?;
+                self.validate()
+            }
+        }
+    )*};
+}
+controlled_limits!(SiteWindEvidence, SteadyPressurePath, SteadyPressureEvidence, EnvelopePressureTestEvidence, HourlyComfortEvidence, HourlyComfortSample, LocalThermalComfortEvidence);
+
+impl SiteWindEvidence {
+    /// 🛂️ Admits only what `🔣️.json` admits.
+    pub fn validate(&self) -> Result<(), semio_framework_value::ValueError> {
+        within("referenceWindSpeedMps", self.reference_wind_speed_mps >= 0.0)?;
+        within("siteRoughnessFactor", self.site_roughness_factor > 0.0)?;
+        within("siteTopographyFactor", self.site_topography_factor > 0.0)?;
+        within("meteorologicalRoughnessFactor", self.meteorological_roughness_factor > 0.0)?;
+        within("meteorologicalTopographyFactor", self.meteorological_topography_factor > 0.0)?;
+        within("weatherReference", has_text(&self.weather_reference))?;
+        within("exposureReference", has_text(&self.exposure_reference))
+    }
+}
+
+impl SteadyPressurePath {
+    /// 🛂️ Admits only what `🔣️.json` admits.
+    pub fn validate(&self) -> Result<(), semio_framework_value::ValueError> {
+        within("id", has_text(&self.id))?;
+        within("heightM", self.height_m >= 0.0)?;
+        within("flowCoefficientM3HPaN", self.flow_coefficient_m3_h_pa_n >= 0.0)?;
+        within("pressureExponent", self.pressure_exponent > 0.0 && self.pressure_exponent <= 1.0)?;
+        within("reference", has_text(&self.reference))
+    }
+}
+
+impl SteadyPressureEvidence {
+    /// 🛂️ Admits only what `🔣️.json` admits; each path is judged by its own record.
+    pub fn validate(&self) -> Result<(), semio_framework_value::ValueError> {
+        within("zoneId", has_text(&self.zone_id))?;
+        within("referenceTemperatureK", self.reference_temperature_k > 0.0)?;
+        within("referenceDensityKgM3", self.reference_density_kg_m3 > 0.0)?;
+        within("outsideTemperatureK", self.outside_temperature_k > 0.0)?;
+        within("insideTemperatureK", self.inside_temperature_k > 0.0)?;
+        within("supplyKgH", self.supply_kg_h >= 0.0)?;
+        within("extractKgH", self.extract_kg_h >= 0.0)?;
+        within("paths", self.paths.iter().any(|path| path.flow_coefficient_m3_h_pa_n > 0.0))?;
+        within("conditionReference", has_text(&self.condition_reference))?;
+        within("siteWindWeatherReference", has_text(&self.site_wind_weather_reference))
+    }
+}
+
+impl EnvelopePressureTestEvidence {
+    /// 🛂️ Admits only what `🔣️.json` admits.
+    pub fn validate(&self) -> Result<(), semio_framework_value::ValueError> {
+        within("permeabilityM3HM2", self.permeability_m3_h_m2 >= 0.0)?;
+        within("referenceAreaM2", self.reference_area_m2 > 0.0)?;
+        within("referencePressurePa", self.reference_pressure_pa > 0.0)?;
+        within("pressureExponent", self.pressure_exponent > 0.0 && self.pressure_exponent <= 1.0)?;
+        within("testReference", has_text(&self.test_reference))
+    }
+}
+
+impl HourlyComfortEvidence {
+    /// 🛂️ Admits only what `🔣️.json` admits; each sample is judged by its own record.
+    pub fn validate(&self) -> Result<(), semio_framework_value::ValueError> {
+        within("referenceHeightM", self.reference_height_m > 0.0)?;
+        within("samples", self.samples.len() == 8760)
+    }
+}
+
+impl HourlyComfortSample {
+    /// 🛂️ Admits only what `🔣️.json` admits.
+    pub fn validate(&self) -> Result<(), semio_framework_value::ValueError> {
+        within("occupiedFraction", (0.0..=1.0).contains(&self.occupied_fraction))
+    }
+}
+
+impl LocalThermalComfortEvidence {
+    /// 🛂️ Admits only what `🔣️.json` admits.
+    pub fn validate(&self) -> Result<(), semio_framework_value::ValueError> {
+        for (field, value) in [("warmCeilingAsymmetryK", self.warm_ceiling_asymmetry_k), ("coolWallAsymmetryK", self.cool_wall_asymmetry_k), ("coolCeilingAsymmetryK", self.cool_ceiling_asymmetry_k), ("warmWallAsymmetryK", self.warm_wall_asymmetry_k)] {
+            within(field, value.is_none_or(|value| value >= 0.0))?;
+        }
+        Ok(())
+    }
+}
+//#endregion 🛂️Limits
+
+/// ❄️ Whether a room has mechanical cooling, which decides between the adaptive and the fixed comfort limits.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum MechanicalCooling {
+    #[default]
+    Unknown,
+    Present,
+    Absent,
+}
+
+impl MechanicalCooling {
+    /// 🏷️ Every wire spelling, in declaration order.
+    pub const NAMES: &'static [&'static str] = &["unknown", "present", "absent"];
+
+    /// 🏷️ The wire spelling of this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Unknown => "unknown",
+            Self::Present => "present",
+            Self::Absent => "absent",
+        }
+    }
+
+    /// 🔎️ The state with this wire spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "unknown" => Some(Self::Unknown),
+            "present" => Some(Self::Present),
+            "absent" => Some(Self::Absent),
+            _ => None,
+        }
+    }
 }
 
 /// 🚪 Assessed room/zone for DIN EN 16798-1 indoor environment.
@@ -360,10 +476,14 @@ pub struct ZoneDocument {
     #[cfg_attr(any(test, feature = "test-support"), serde(skip_serializing_if = "Option::is_none"))]
     pub hourly_comfort: Option<HourlyComfortEvidence>,
     pub local_thermal_comfort: Option<LocalThermalComfortEvidence>,
-    #[value(default)]
+    /// 🌬️ Documented DIN EN 16798-3 ventilation effectiveness ε_V of the zone (finite, positive).
     pub ventilation_effectiveness: Option<f64>,
-    #[value(default)]
+    /// 📎 Project evidence the effectiveness stems from.
     pub ventilation_effectiveness_reference: Option<String>,
+    /// 🌡️ Air temperature at the occupants' place for the ISO 7730 draught rate; `None` leaves the draught verdict open.
+    pub local_air_temperature_c: Option<f64>,
+    /// ❄️ Mechanical cooling of the room; `Unknown` leaves the verdicts of the adaptive model open.
+    pub mechanical_cooling: MechanicalCooling,
 }
 
 impl Default for ZoneDocument {
@@ -395,11 +515,426 @@ impl Default for ZoneDocument {
             local_thermal_comfort: None,
             ventilation_effectiveness: None,
             ventilation_effectiveness_reference: None,
+            local_air_temperature_c: None,
+            mechanical_cooling: MechanicalCooling::Unknown,
         }
     }
 }
 
 /// 🌬️ Mechanical ventilation system serving zones (DIN EN 16798-3).
+/// 🗂️ State of the original construction documents (EN 16798-17 §5.3.1).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum OriginalDocumentsState {
+    #[default]
+    Unknown,
+    NoneAvailable,
+    AvailableUnassessed,
+    Reviewed,
+}
+
+impl OriginalDocumentsState {
+    /// 🏷️ Every wire spelling, in declaration order.
+    pub const NAMES: &'static [&'static str] = &["unknown", "noneAvailable", "availableUnassessed", "reviewed"];
+
+    /// 🏷️ The wire spelling of this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Unknown => "unknown",
+            Self::NoneAvailable => "noneAvailable",
+            Self::AvailableUnassessed => "availableUnassessed",
+            Self::Reviewed => "reviewed",
+        }
+    }
+
+    /// 🔎️ The state with this wire spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "unknown" => Some(Self::Unknown),
+            "noneAvailable" => Some(Self::NoneAvailable),
+            "availableUnassessed" => Some(Self::AvailableUnassessed),
+            "reviewed" => Some(Self::Reviewed),
+            _ => None,
+        }
+    }
+}
+
+/// 🔁️ State of the records on alterations made since construction (EN 16798-17 §5.3.1).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum SubsequentAlterationsState {
+    #[default]
+    Unknown,
+    NoneKnown,
+    NoneAvailable,
+    AvailableUnassessed,
+    Reviewed,
+}
+
+impl SubsequentAlterationsState {
+    /// 🏷️ Every wire spelling, in declaration order.
+    pub const NAMES: &'static [&'static str] = &["unknown", "noneKnown", "noneAvailable", "availableUnassessed", "reviewed"];
+
+    /// 🏷️ The wire spelling of this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Unknown => "unknown",
+            Self::NoneKnown => "noneKnown",
+            Self::NoneAvailable => "noneAvailable",
+            Self::AvailableUnassessed => "availableUnassessed",
+            Self::Reviewed => "reviewed",
+        }
+    }
+
+    /// 🔎️ The state with this wire spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "unknown" => Some(Self::Unknown),
+            "noneKnown" => Some(Self::NoneKnown),
+            "noneAvailable" => Some(Self::NoneAvailable),
+            "availableUnassessed" => Some(Self::AvailableUnassessed),
+            "reviewed" => Some(Self::Reviewed),
+            _ => None,
+        }
+    }
+}
+
+/// 👁️ Whether an inspected item was found, missing or out of reach.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum ObservationState {
+    Unknown,
+    Absent,
+    Present,
+    Inaccessible,
+}
+
+impl ObservationState {
+    /// 🏷️ Every wire spelling, in declaration order.
+    pub const NAMES: &'static [&'static str] = &["unknown", "absent", "present", "inaccessible"];
+
+    /// 🏷️ The wire spelling of this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Unknown => "unknown",
+            Self::Absent => "absent",
+            Self::Present => "present",
+            Self::Inaccessible => "inaccessible",
+        }
+    }
+
+    /// 🔎️ The state with this wire spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "unknown" => Some(Self::Unknown),
+            "absent" => Some(Self::Absent),
+            "present" => Some(Self::Present),
+            "inaccessible" => Some(Self::Inaccessible),
+            _ => None,
+        }
+    }
+}
+
+/// 🧭️ Inspection method of EN 16798-17 chosen by the inspector.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum InspectionMethod {
+    Method1,
+    Method2,
+}
+
+impl InspectionMethod {
+    /// 🏷️ Every wire spelling, in declaration order.
+    pub const NAMES: &'static [&'static str] = &["method1", "method2"];
+
+    /// 🏷️ The wire spelling of this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Method1 => "method1",
+            Self::Method2 => "method2",
+        }
+    }
+
+    /// 🔎️ The state with this wire spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "method1" => Some(Self::Method1),
+            "method2" => Some(Self::Method2),
+            _ => None,
+        }
+    }
+}
+
+/// ☢️ Observed operation of the soil gas mitigation equipment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum GasMitigationOperation {
+    Unknown,
+    Running,
+    Stopped,
+}
+
+impl GasMitigationOperation {
+    /// 🏷️ Every wire spelling, in declaration order.
+    pub const NAMES: &'static [&'static str] = &["unknown", "running", "stopped"];
+
+    /// 🏷️ The wire spelling of this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Unknown => "unknown",
+            Self::Running => "running",
+            Self::Stopped => "stopped",
+        }
+    }
+
+    /// 🔎️ The state with this wire spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "unknown" => Some(Self::Unknown),
+            "running" => Some(Self::Running),
+            "stopped" => Some(Self::Stopped),
+            _ => None,
+        }
+    }
+}
+
+/// 🤝️ Recorded agreement to stop a Method 2 inspection at level 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum Level1Agreement {
+    Agreed,
+    NotAgreed,
+    Unknown,
+}
+
+impl Level1Agreement {
+    /// 🏷️ Every wire spelling, in declaration order.
+    pub const NAMES: &'static [&'static str] = &["agreed", "notAgreed", "unknown"];
+
+    /// 🏷️ The wire spelling of this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Agreed => "agreed",
+            Self::NotAgreed => "notAgreed",
+            Self::Unknown => "unknown",
+        }
+    }
+
+    /// 🔎️ The state with this wire spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "agreed" => Some(Self::Agreed),
+            "notAgreed" => Some(Self::NotAgreed),
+            "unknown" => Some(Self::Unknown),
+            _ => None,
+        }
+    }
+}
+
+/// 🚶️ Whether the Method 2 on-site visit took place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum OnSiteVisitState {
+    Completed,
+    NotCompleted,
+    Unknown,
+}
+
+impl OnSiteVisitState {
+    /// 🏷️ Every wire spelling, in declaration order.
+    pub const NAMES: &'static [&'static str] = &["completed", "notCompleted", "unknown"];
+
+    /// 🏷️ The wire spelling of this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Completed => "completed",
+            Self::NotCompleted => "notCompleted",
+            Self::Unknown => "unknown",
+        }
+    }
+
+    /// 🔎️ The state with this wire spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "completed" => Some(Self::Completed),
+            "notCompleted" => Some(Self::NotCompleted),
+            "unknown" => Some(Self::Unknown),
+            _ => None,
+        }
+    }
+}
+
+/// 📟️ Availability of regular meter records.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum MeterRecordsState {
+    Unknown,
+    Unavailable,
+    Regular,
+}
+
+impl MeterRecordsState {
+    /// 🏷️ Every wire spelling, in declaration order.
+    pub const NAMES: &'static [&'static str] = &["unknown", "unavailable", "regular"];
+
+    /// 🏷️ The wire spelling of this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Unknown => "unknown",
+            Self::Unavailable => "unavailable",
+            Self::Regular => "regular",
+        }
+    }
+
+    /// 🔎️ The state with this wire spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "unknown" => Some(Self::Unknown),
+            "unavailable" => Some(Self::Unavailable),
+            "regular" => Some(Self::Regular),
+            _ => None,
+        }
+    }
+}
+
+/// 📊️ Inspector's comparison of metered and expected use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum MeterUseConsistency {
+    Unknown,
+    NotAssessed,
+    Consistent,
+    Inconsistent,
+}
+
+impl MeterUseConsistency {
+    /// 🏷️ Every wire spelling, in declaration order.
+    pub const NAMES: &'static [&'static str] = &["unknown", "notAssessed", "consistent", "inconsistent"];
+
+    /// 🏷️ The wire spelling of this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Unknown => "unknown",
+            Self::NotAssessed => "notAssessed",
+            Self::Consistent => "consistent",
+            Self::Inconsistent => "inconsistent",
+        }
+    }
+
+    /// 🔎️ The state with this wire spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "unknown" => Some(Self::Unknown),
+            "notAssessed" => Some(Self::NotAssessed),
+            "consistent" => Some(Self::Consistent),
+            "inconsistent" => Some(Self::Inconsistent),
+            _ => None,
+        }
+    }
+}
+
+/// ❄️ Whether relevant refrigeration parameters were identified.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum RefrigerationAssessment {
+    Unknown,
+    NoneIdentified,
+    Identified,
+}
+
+impl RefrigerationAssessment {
+    /// 🏷️ Every wire spelling, in declaration order.
+    pub const NAMES: &'static [&'static str] = &["unknown", "noneIdentified", "identified"];
+
+    /// 🏷️ The wire spelling of this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Unknown => "unknown",
+            Self::NoneIdentified => "noneIdentified",
+            Self::Identified => "identified",
+        }
+    }
+
+    /// 🔎️ The state with this wire spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "unknown" => Some(Self::Unknown),
+            "noneIdentified" => Some(Self::NoneIdentified),
+            "identified" => Some(Self::Identified),
+            _ => None,
+        }
+    }
+}
+
+/// 📐️ Whether a cooling sizing review applies to the system.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum CoolingSizingApplicability {
+    Unknown,
+    Applicable,
+    NotApplicable,
+    Inaccessible,
+}
+
+impl CoolingSizingApplicability {
+    /// 🏷️ Every wire spelling, in declaration order.
+    pub const NAMES: &'static [&'static str] = &["unknown", "applicable", "notApplicable", "inaccessible"];
+
+    /// 🏷️ The wire spelling of this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Unknown => "unknown",
+            Self::Applicable => "applicable",
+            Self::NotApplicable => "notApplicable",
+            Self::Inaccessible => "inaccessible",
+        }
+    }
+
+    /// 🔎️ The state with this wire spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "unknown" => Some(Self::Unknown),
+            "applicable" => Some(Self::Applicable),
+            "notApplicable" => Some(Self::NotApplicable),
+            "inaccessible" => Some(Self::Inaccessible),
+            _ => None,
+        }
+    }
+}
+
 /// 🗂️ Documentary evidence and visual inspection references for EN 16798-17.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -407,8 +942,8 @@ impl Default for ZoneDocument {
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 pub struct VentilationInspectionEvidence {
-    pub original_documents: String,
-    pub subsequent_alterations: String,
+    pub original_documents: OriginalDocumentsState,
+    pub subsequent_alterations: SubsequentAlterationsState,
     pub original_documents_basis: String,
     pub subsequent_alterations_basis: String,
     pub design_documentation: String,
@@ -449,18 +984,6 @@ pub struct VentilationInspectionEvidence {
     pub filter_findings: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub distribution_state: Option<String>,
-    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
-    #[value(default)]
-    pub distribution_scope: Option<String>,
-    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
-    #[value(default)]
-    pub distribution_findings: Option<String>,
-    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
-    #[value(default)]
-    pub distribution_reference: Option<String>,
-    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
-    #[value(default)]
     pub fan_performance_test_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
@@ -488,7 +1011,7 @@ pub struct VentilationInspectionEvidence {
     pub method1_pressure_test_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub heat_exchanger_state: Option<String>,
+    pub heat_exchanger_state: Option<ObservationState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub heat_exchanger_scope: Option<String>,
@@ -533,16 +1056,16 @@ pub struct VentilationInspectionEvidence {
     pub air_terminal_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub inspection_method: Option<String>,
+    pub inspection_method: Option<InspectionMethod>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub filter_gauge_status: Option<String>,
+    pub filter_gauge_status: Option<ObservationState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub filter_gauge_findings: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub filter_warning_status: Option<String>,
+    pub filter_warning_status: Option<ObservationState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub filter_warning_findings: Option<String>,
@@ -551,10 +1074,10 @@ pub struct VentilationInspectionEvidence {
     pub filter_monitoring_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub gas_mitigation_state: Option<String>,
+    pub gas_mitigation_state: Option<ObservationState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub gas_mitigation_operation: Option<String>,
+    pub gas_mitigation_operation: Option<GasMitigationOperation>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub gas_mitigation_scope: Option<String>,
@@ -575,7 +1098,7 @@ pub struct VentilationInspectionEvidence {
     pub documentation_review_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub ductwork_state: Option<String>,
+    pub ductwork_state: Option<ObservationState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub ductwork_scope: Option<String>,
@@ -593,7 +1116,7 @@ pub struct VentilationInspectionEvidence {
     pub ductwork_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub noise_observation_state: Option<String>,
+    pub noise_observation_state: Option<ObservationState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub noise_observation_scope: Option<String>,
@@ -605,7 +1128,7 @@ pub struct VentilationInspectionEvidence {
     pub noise_observation_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub access_limitations_state: Option<String>,
+    pub access_limitations_state: Option<ObservationState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub access_limitations_scope: Option<String>,
@@ -617,7 +1140,7 @@ pub struct VentilationInspectionEvidence {
     pub access_limitations_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub maintenance_scope_state: Option<String>,
+    pub maintenance_scope_state: Option<ObservationState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub maintenance_scope_aspects: Option<String>,
@@ -629,7 +1152,7 @@ pub struct VentilationInspectionEvidence {
     pub maintenance_scope_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub terminal_measurement_state: Option<String>,
+    pub terminal_measurement_state: Option<ObservationState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub terminal_measurement_scope: Option<String>,
@@ -641,10 +1164,10 @@ pub struct VentilationInspectionEvidence {
     pub terminal_selection_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub method2_level1_agreement: Option<String>,
+    pub method2_level1_agreement: Option<Level1Agreement>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub method2_on_site_visit: Option<String>,
+    pub method2_on_site_visit: Option<OnSiteVisitState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub method2_system_parameters: Option<String>,
@@ -656,7 +1179,7 @@ pub struct VentilationInspectionEvidence {
     pub method2_level1_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub ahu_observation_state: Option<String>,
+    pub ahu_observation_state: Option<ObservationState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub ahu_observation_scope: Option<String>,
@@ -689,13 +1212,13 @@ pub struct VentilationInspectionEvidence {
     pub cooling_capacity_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub meter_presence: Option<String>,
+    pub meter_presence: Option<ObservationState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub meter_records: Option<String>,
+    pub meter_records: Option<MeterRecordsState>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub meter_use_consistency: Option<String>,
+    pub meter_use_consistency: Option<MeterUseConsistency>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub meter_evidence_reference: Option<String>,
@@ -707,7 +1230,7 @@ pub struct VentilationInspectionEvidence {
     pub meter_reduction_recommendation: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub refrigeration_parameter_assessment: Option<String>,
+    pub refrigeration_parameter_assessment: Option<RefrigerationAssessment>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub refrigeration_parameters: Option<String>,
@@ -716,7 +1239,7 @@ pub struct VentilationInspectionEvidence {
     pub refrigeration_parameter_reference: Option<String>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
-    pub cooling_sizing_applicability: Option<String>,
+    pub cooling_sizing_applicability: Option<CoolingSizingApplicability>,
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     #[value(default)]
     pub cooling_sizing_scope: Option<String>,
@@ -741,7 +1264,7 @@ pub struct VentilationInspectionEvidence {
 }
 
 /// 📅️ Documented inputs for annual and monthly installed fan electricity under the Slovenian simplified method.
-#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
@@ -849,7 +1372,7 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
 /// 🪪️ This subset's canonical `(artifact_kind, standard, subset)` coordinate (ticket
 /// 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §1) — lives at the ARTIFACT level, not
 /// under the sibling `editor` module, so a viewer file can read it without ever importing through it.
-pub const DIN16798_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.norm.din16798", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
+pub const DIN16798_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.norm-energy.din16798", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
 
 pub const DIN16798_DOCUMENT_SCHEMA: &str = "semio.norm.din16798/v1";
 

@@ -11,6 +11,9 @@ fn neutral_strokes_have_the_fixture_radii_bounds_and_area() {
         for (sample, pressure) in case["samples"].as_array().unwrap().iter().zip(case["pressures"].as_array().unwrap()) {
             stroke.push([sample[0].as_f64().unwrap(), sample[1].as_f64().unwrap()], pressure.as_f64());
         }
+        if let Some(end) = case["end"].as_array() {
+            stroke.end([end[0].as_f64().unwrap(), end[1].as_f64().unwrap()]);
+        }
         let radii = case["radii"].as_array().unwrap();
         assert_eq!(stroke.nodes().len(), radii.len(), "{name}");
         for (node, radius) in stroke.nodes().iter().zip(radii) {

@@ -1,0 +1,133 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 08:09:06
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 08:09:07
+@@ -509,6 +509,16 @@
+ }
+ 
+ #[test]
++fn the_tone_of_a_check_follows_its_status_alone() {
++    let vectors: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎨️verdict-tone/🔣️.json")).unwrap();
++    for row in vectors.as_array().unwrap() {
++        let status: norm::CheckStatus = serde_json::from_value(row["status"].clone()).unwrap();
++        let tone = match row["tone"].as_str().unwrap() { "error" => Tone::Error, "warning" => Tone::Warning, "info" => Tone::Info, other => panic!("unknown tone {other}") };
++        assert_eq!(verdict_tone(status, row["ratio"].as_f64().unwrap()), tone, "{row}");
++    }
++}
++
++#[test]
+ fn an_unverified_check_never_tones_like_a_pass() {
+     assert_eq!(verdict_tone(norm::CheckStatus::UnverifiedBasis, 0.4), Tone::Warning);
+     assert_eq!(verdict_tone(norm::CheckStatus::Fail, 0.2), Tone::Error);
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧫️fixtures/🎨️verdict-tone/🔣️.json b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧫️fixtures/🎨️verdict-tone/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧫️fixtures/🎨️verdict-tone/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧫️fixtures/🎨️verdict-tone/🔣️.json	2026-12-22 08:09:07
+@@ -0,0 +1,37 @@
++[
++  {
++    "status": "Warning",
++    "ratio": 1.2,
++    "tone": "warning"
++  },
++  {
++    "status": "UnverifiedBasis",
++    "ratio": 1.3,
++    "tone": "warning"
++  },
++  {
++    "status": "Pass",
++    "ratio": 0.5,
++    "tone": "info"
++  },
++  {
++    "status": "Pass",
++    "ratio": 0.95,
++    "tone": "info"
++  },
++  {
++    "status": "Fail",
++    "ratio": 0.5,
++    "tone": "error"
++  },
++  {
++    "status": "Info",
++    "ratio": 1.4,
++    "tone": "info"
++  },
++  {
++    "status": "NotApplicable",
++    "ratio": 0.0,
++    "tone": "info"
++  }
++]
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧫️fixtures/🎨️verdict-tone/🟦️.test.ts b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧫️fixtures/🎨️verdict-tone/🟦️.test.ts
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧫️fixtures/🎨️verdict-tone/🟦️.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧫️fixtures/🎨️verdict-tone/🟦️.test.ts	2026-12-22 08:09:07
+@@ -0,0 +1,7 @@
++import{test,expect}from"bun:test";
++import{Database}from"bun:sqlite";
++import{semioSchemaAjvV1}from"@semio-tech/framework/schema/oracles/validator";
++import vectors from"./🔣️.json";
++import schema from"./🧬️.schema.json";
++import order from"../../../../../⚖️compliance/🚦️verdict-order/🧬️schema/🔣️.json";
++test("the tone of a check follows its rank in the verdict order, never its ratio",()=>{expect(semioSchemaAjvV1({strict:true}).validate(schema,vectors)).toBe(true);const db=new Database(":memory:");try{db.run("create table ranks(status text primary key, rank integer)");const names=order.enum.map((name)=>name[0]!.toUpperCase()+name.slice(1));names.forEach((name,rank)=>db.query("insert into ranks values(?,?)").run(name,rank));const tone=db.query("select case when status='Fail' then 'error' when rank<(select rank from ranks where status='Pass') then 'warning' else 'info' end tone from ranks where status=?");for(const row of vectors)expect((tone.get(row.status) as{tone:string}).tone).toBe(row.tone);}finally{db.close();}});
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧫️fixtures/🎨️verdict-tone/🧬️.schema.json b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧫️fixtures/🎨️verdict-tone/🧬️.schema.json
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧫️fixtures/🎨️verdict-tone/🧬️.schema.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧫️fixtures/🎨️verdict-tone/🧬️.schema.json	2026-12-22 08:09:07
+@@ -0,0 +1,37 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "type": "array",
++  "minItems": 1,
++  "items": {
++    "type": "object",
++    "additionalProperties": false,
++    "required": [
++      "status",
++      "ratio",
++      "tone"
++    ],
++    "properties": {
++      "status": {
++        "enum": [
++          "Pass",
++          "Warning",
++          "Fail",
++          "NotApplicable",
++          "UnverifiedBasis",
++          "Info"
++        ]
++      },
++      "ratio": {
++        "type": "number",
++        "minimum": 0
++      },
++      "tone": {
++        "enum": [
++          "error",
++          "warning",
++          "info"
++        ]
++      }
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧱️foundation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧱️foundation/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧱️foundation/🦀️.rs	2026-12-22 08:09:06
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧱️foundation/🦀️.rs	2026-12-22 08:09:07
+@@ -24,9 +24,13 @@
+     }
+ }
+ 
+-/// 🎨️ The tone of a whole check: error when it fails, else [`part_tone`] of its governing ratio.
+-pub fn verdict_tone(status: norm::CheckStatus, ratio: f64) -> Tone {
+-    if status == norm::CheckStatus::Fail { Tone::Error } else { part_tone(status, ratio) }
++/// 🎨️ The tone of a whole check follows its status alone: error when it fails, warning when it ranks above a pass, info otherwise. A ratio never turns a warning or an unverified check into a failure.
++pub fn verdict_tone(status: norm::CheckStatus, _ratio: f64) -> Tone {
++    match status {
++        norm::CheckStatus::Fail => Tone::Error,
++        status if status.severity() > norm::CheckStatus::Pass.severity() => Tone::Warning,
++        _ => Tone::Info,
++    }
+ }
+ 
+ /// 🎨️ The one scene status of a utilisation ratio, decided by the shared [`norm::within_limit`]: fail beyond the limit, warning above `near`, pass otherwise.

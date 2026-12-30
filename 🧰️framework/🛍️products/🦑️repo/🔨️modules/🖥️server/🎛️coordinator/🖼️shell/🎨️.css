@@ -12,8 +12,12 @@ body {
   font: 1rem/1.5 Anta, system-ui, sans-serif;
 }
 main { max-inline-size: 40rem; margin-inline: auto; padding: clamp(1rem, 5vw, 4rem); }
-header, nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
-header { justify-content: space-between; border-block-end: 1px solid var(--repo-border); }
+header, nav { display: flex; align-items: center; }
+nav { max-inline-size: 100%; overflow-x: auto; border: 1px solid var(--repo-border); }
+nav a { padding-inline: .5rem; }
+nav a + a { border-inline-start: 1px solid var(--repo-border); }
+nav a:focus-visible { outline-offset: -2px; }
+header { flex-wrap: wrap; justify-content: space-between; border-block-end: 1px solid var(--repo-border); }
 h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.5rem); font-weight: normal; }
 a { color: inherit; display: inline-flex; align-items: center; min-block-size: 2.75rem; text-underline-offset: .2em; }
 a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

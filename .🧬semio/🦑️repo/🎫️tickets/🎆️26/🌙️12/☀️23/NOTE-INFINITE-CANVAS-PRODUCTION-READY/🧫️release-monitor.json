@@ -1,0 +1,20 @@
+{
+  "stageFlags": [
+    "release",
+    "--capture",
+    "--emitter-capture"
+  ],
+  "steps": [
+    "stage",
+    "activate",
+    "build",
+    "🐍️journeys.mjs",
+    "🐍️browser-matrix.mjs",
+    "🐍️cold-editor-transfer.mjs"
+  ],
+  "publication": false,
+  "stagedPublishArguments": [
+    "publish",
+    "<qualified-artifact>"
+  ]
+}

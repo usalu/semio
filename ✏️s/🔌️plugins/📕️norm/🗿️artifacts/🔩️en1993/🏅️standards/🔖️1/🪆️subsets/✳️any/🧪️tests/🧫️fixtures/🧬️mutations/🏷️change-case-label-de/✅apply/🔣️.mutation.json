@@ -1,5 +1,6 @@
 {
-  "mutation": "changeCaseLabelDe",
-  "caseId": "case-angle",
-  "newValue": "Winkel geändert"
+  "ChangeCaseLabelDe": {
+    "caseId": "case-angle",
+    "newValue": "Winkel geändert"
+  }
 }

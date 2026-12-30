@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "id": "accepted",
+      "size": 5,
+      "ack": true,
+      "outcome": "added"
+    },
+    {
+      "id": "refused",
+      "size": 5,
+      "ack": false,
+      "outcome": "failed"
+    },
+    {
+      "id": "partial",
+      "size": 2000000,
+      "ack": true,
+      "outcome": "cancelled"
+    }
+  ],
+  "locales": [
+    {
+      "id": "en",
+      "pending": "Cancelling upload",
+      "added": "added",
+      "failed": "could not",
+      "cancelled": "cancelled"
+    },
+    {
+      "id": "de",
+      "pending": "wird abgebrochen",
+      "added": "hinzugefügt",
+      "failed": "konnte nicht",
+      "cancelled": "abgebrochen"
+    }
+  ]
+}

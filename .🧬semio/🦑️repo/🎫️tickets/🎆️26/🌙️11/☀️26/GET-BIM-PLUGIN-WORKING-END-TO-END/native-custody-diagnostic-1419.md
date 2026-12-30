@@ -1,0 +1,5 @@
+# Native custody diagnostic
+
+At 14:18 `repo fleet why-not-ready g1-m14` reported ready but degraded: native stage fails compiling `semio-framework-repo-cache-custody` (lib), exit 1. `repo fleet status --origin=g1-m14 --section=workers --json` confirms ready, native degraded, no capabilities listed as withheld and serves its sealed replica. This summary does not contain the compiler diagnostic or failing source revision.
+
+The read-only `repo fleet mesh call g1-m14 log --json` receipt `20261229T141817273Z-72324-elf2fn` returned bounded service log tails; none contained `custody`, Rust error codes, or the failed compiler output. Its old attempts record and repeated sealed gate restoration messages do not establish this compile failure’s cause. `repo fleet status --section=broken --json` and the health section were incomplete after their five-second reader deadline. No source-level fix or correspondence to a previously authored change can be substantiated from these diagnostics. Obtain the actual native build receipt and exact compiler error before attributing or modifying shared source. No build, peer mutation, or source edit was made.

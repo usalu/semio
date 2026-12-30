@@ -1,0 +1,368 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -63,7 +63,9 @@
+ import {createReplicaClaimNotifierV1,type ReplicaClaimNotifierV1} from "./🏷️claims/🟦️.ts";
+ import {type HeldFoldV1,storeHeldFoldV1,foldInto,foldStoreV1,autoCompactV1,autoLagSnapshotV1,verifyV1,previewRepairOfV1,statusV1,pendingTextV1,createAdmissionStateV1,admitCodeV1} from "./🧮️operations/🟦️.ts";
+ export {seedV1,foldInto,foldStoreV1,storeHeldFoldV1,type HeldFoldV1,joinV1,snapshotV1,compactV1,type FleetCompactResultV1,fleetCompactV1,autoCompactV1,autoLagSnapshotV1,verifyV1,previewRepairOfV1,statusV1,pendingTextV1,dryOpenStateV1,authoredCodeV1,type AdmissionStateV1,createAdmissionStateV1,admitCodeV1,dryOpenReplicaV1,smokeBootV1} from "./🧮️operations/🟦️.ts";
+-import {contentStandingV1,retrying,keepLost,tendConflictsV1,prune,stagedPuts,stagedPutCurrent,materialise,editedAfterRebaselineV1,keepsUnpublishedV1,keptEditV1,keptBaseV1,wanted,tendBlobsV1,stranded,abandonBlob,durabilityOf,restoreTornV1,tornFindingsV1,type Outcome} from "./🛬️materialise/🟦️.ts";
++import {writeLostManifestV1,contentStandingV1,retrying,keepLost,tendConflictsV1,prune,stagedPuts,stagedPutCurrent,materialise,editedAfterRebaselineV1,keepsUnpublishedV1,keptEditV1,keptBaseV1,wanted,tendBlobsV1,stranded,abandonBlob,durabilityOf,restoreTornV1,tornFindingsV1,type Outcome} from "./🛬️materialise/🟦️.ts";
++import {lackedRecordsV1,lackedRowVerdictV1,localStandingV1,moveLackedV1,noteLackedV1,snapshotCoversV1} from "./🧹️jump-lost/🟦️.ts";
++import {lostCopyV1 as lackedCopyV1,lostEventPathV1 as lackedEventPathV1,secureCopyV1 as secureLackedV1} from "./🗃️lost-layout/🟦️.ts";
+ import {tornVerdictV1,zeroFileV1} from "./⚓️durable/🟦️.ts";
+ export {tendConflictsV1,tendBlobsV1} from "./🛬️materialise/🟦️.ts";
+ import {attachEditHealthV1,detachEditHealthV1,noteEditHealthV1,type EditHealthOptionsV1} from "./🚒️edit-health/🔗️replica/🟦️.ts";
+@@ -1509,6 +1511,7 @@
+   attachEditHealthV1(replica,options.editHealth);
+   attachModuleHoldV1(replica,options.moduleHold);
+   await loadKeptCorruptLinesV1(join(settings.worktree,".cache","f","quarantine"));
++ await finishLackedV1(replica);
+   if(corrupt!==undefined){
+    replica.say({event:"state-rebuilt",reason:corrupt.includes("missing")?"missing":"corrupt",message:corrupt});
+    await rebuildFromStore(replica,sink);
+@@ -3845,6 +3848,49 @@
+  return {judged:heads.size,adopted};
+ }
+ 
++/** 🔑️ The digest a row names for its file: of the bytes of a put, of the target text of a link. */
++const lackedShaV1=(entry:FleetManifestEntryV1):string=>entry.operation==="link"?createHash("sha256").update(entry.target!).digest("hex"):entry.sha256??"";
++
++/** 🧹️ After a jump: a file whose row the snapshot lacks, although it read that journal at least as far as this replica, is not kept silently. Unedited it moves to `lost/` with a record, edited it stays and is named; nothing is published for it. Stopped half way it goes on from where it was. */
++async function moveLackedRowsV1(replica:ReplicaV1,staged:CompactTableV1,snapshot:Readonly<{hlc:string;cursors:Readonly<Record<string,FleetCursorV1>>}>,signal?:AbortSignal):Promise<number>{
++ const {storeRoot,originId,worktree}=replica.settings,own=await readHeadV1(storeRoot,originId);
++ let moved=0;
++ for(const id of [...replica.manifest.ids()]){
++  if(staged.live(id)||replica.manifest.operationAt(id)==="delete")continue;
++  signal?.throwIfAborted();
++  const entry=replica.manifest.entryAt(id),path=replica.book.name(id),target=absolute(worktree,path),writer=entry.hlc.split("-").slice(2).join("-"),sha256=lackedShaV1(entry);
++  const covered=snapshotCoversV1(writer===originId?own:replica.cursors[writer],snapshot.cursors[writer]),shared=!machineLocalV1(path)&&sharedV1(path,false,replica.ignore);
++  const verdict=lackedRowVerdictV1({inSnapshot:false,delete:false,covered,shared,local:covered&&shared?await localStandingV1(target,sha256):"absent"});
++  if(verdict==="unpublished"){
++   await noteLackedV1(replica.paths.lost,{version:1,verdict,wallMs:replica.settings.now(),path,hlc:entry.hlc,sha256,snapshot:snapshot.hlc});
++   replica.say({event:"kept",path,reason:"unpublished-not-in-snapshot"});
++  }
++  if(verdict!=="move")continue;
++  const copy=lackedCopyV1(replica.paths.lost,entry.hlc,path);
++  await secureLackedV1(entry.operation==="link"?{text:await readlink(target)}:{file:target},copy);
++  await writeLostManifestV1(copy,entry.hlc,path);
++  await moveLackedV1(replica.paths.lost,target,{version:1,verdict,wallMs:replica.settings.now(),path,hlc:entry.hlc,sha256,snapshot:snapshot.hlc,lost:lackedEventPathV1(entry.hlc,path)});
++  dropRowV1(replica,id);moved++;
++  replica.say({event:"overwritten",path,hlc:entry.hlc,lost:lackedEventPathV1(entry.hlc,path)});
++ }
++ return moved;
++}
++
++function dropRowV1(replica:ReplicaV1,id:number):void{
++ replica.files.clearId(id);replica.manifest.clearId(id);replica.queue.removeId(id);replica.folds.remove(id);
++ replica.changed.add(filesKey(id));replica.changed.add(queueKey(id));replica.dirty=true;
++}
++
++/** ⏯️ A stop between the removal of a moved file and the next save leaves its row behind: it goes before anything could publish the missing file as a delete. */
++async function finishLackedV1(replica:ReplicaV1):Promise<void>{
++ for(const record of await lackedRecordsV1(replica.paths.lost)){
++  const id=record.verdict==="move"?replica.book.find(record.path):undefined;
++  if(id===undefined||!replica.manifest.live(id)||replica.manifest.hlcAt(id)!==record.hlc)continue;
++  if(await localStandingV1(absolute(replica.settings.worktree,record.path),record.sha256)!=="absent")continue;
++  dropRowV1(replica,id);replica.logBytes=Number.MAX_SAFE_INTEGER;
++ }
++}
++
+ async function adoptSnapshot(replica:ReplicaV1,origin:string|undefined,heads?:ReadonlyMap<string,FleetHeadV1|undefined>):Promise<boolean>{
+  const {storeRoot,originId,compaction}=replica.settings,newest=(await listSnapshotsV1(storeRoot))[0];
+  if(newest===undefined)return false;
+@@ -3859,8 +3905,10 @@
+   replica.manifest.write(id,entry);
+   if(!replica.files.live(id)||!replica.files.sameHlcAs(replica.manifest,id))enqueueId(replica,id);
+  }
++ const moved=await moveLackedRowsV1(replica,staged,snapshot);
+  for(const [other,cursor] of Object.entries(snapshot.cursors))if(other!==originId&&cursorAheadV1(cursor,replica.cursors[other]))replica.cursors[other]=cursor;
+  replica.dirty=true;noteJump(replica);
++ if(moved>0){replica.logBytes=Number.MAX_SAFE_INTEGER;await persist(replica,true);}
+  replica.say({event:"progress",stage:origin===undefined?"jump":"rejoin",origin:origin??"",done:staged.size,total:staged.size});
+  return true;
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
+@@ -376,7 +376,7 @@
+ const lostPolicy=LOST_LAYOUT_POLICY_V1;
+ 
+ /** 🧾️ Writes the manifest of the folder of a kept file: the original path, the hlc, its origin, the name and the size and digest of the kept bytes. */
+-async function writeLostManifestV1(copy:string,hlc:string,path:string):Promise<void>{
++export async function writeLostManifestV1(copy:string,hlc:string,path:string):Promise<void>{
+  try{const kept=await hashFileV1(copy);await writeFile(join(dirname(copy),lostPolicy.manifestName),`${JSON.stringify({version:1,path,hlc,origin:parseHlcV1(hlc).originId,name:copy.split(sep).at(-1),bytes:kept.bytes,sha256:kept.sha256})}\n`);}catch{}
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🟦️.ts
+@@ -0,0 +1,47 @@
++import {appendFile,lstat,mkdir,readFile,readlink,unlink} from "node:fs/promises";
++import {join} from "node:path";
++import {createHash} from "node:crypto";
++
++/** 🧾️ One row a jump looks at. @see 🧬️schema/🔣️.json `Row` */
++export type LackedRowV1=Readonly<{inSnapshot:boolean;delete:boolean;covered:boolean;shared:boolean;local:"absent"|"same"|"differs"}>;
++export type LackedVerdictV1="keep"|"move"|"unpublished";
++/** 📝️ One file a jump moved to `lost/`, or kept because its local edit was never published. @see 🧬️schema/🔣️.json `Record` */
++export type LackedRecordV1=Readonly<{version:1;verdict:"move"|"unpublished";wallMs:number;path:string;hlc:string;sha256:string;snapshot:string;lost?:string}>;
++type Cursor=Readonly<{segment:number;bytes:number}>;
++
++/** ⚖️ What a jump does with one row of the replica. */
++export function lackedRowVerdictV1(row:LackedRowV1):LackedVerdictV1{
++ if(row.inSnapshot||row.delete||!row.covered||!row.shared||row.local==="absent")return "keep";
++ return row.local==="same"?"move":"unpublished";
++}
++
++/** 📏️ Whether a snapshot read the journal of one origin at least as far as the replica did: only then does a missing row say something. */
++export function snapshotCoversV1(read:Cursor|undefined,snapshot:Cursor|undefined):boolean{
++ return read===undefined||snapshot!==undefined&&(snapshot.segment>read.segment||snapshot.segment===read.segment&&snapshot.bytes>=read.bytes);
++}
++
++/** 🔎️ How the file of a row stands against the content the row names (the text of a link, the bytes of a file). */
++export async function localStandingV1(target:string,sha256:string):Promise<LackedRowV1["local"]>{
++ const info=await lstat(target).catch(error=>{if(error.code==="ENOENT"||error.code==="ENOTDIR")return undefined;throw error;});
++ if(info===undefined||info.isDirectory())return "absent";
++ const content=info.isSymbolicLink()?Buffer.from(await readlink(target)):await readFile(target);
++ return createHash("sha256").update(content).digest("hex")===sha256?"same":"differs";
++}
++
++/** 📒️ The list of the files jumps moved, newest last; a line that a crash cut off is skipped. */
++export async function lackedRecordsV1(lost:string):Promise<readonly LackedRecordV1[]>{
++ const text=await readFile(join(lost,"jump.jsonl"),"utf8").catch(error=>{if(error.code==="ENOENT")return "";throw error;});
++ return text.split("\n").flatMap(line=>{try{return line===""?[]:[JSON.parse(line) as LackedRecordV1];}catch{return [];}});
++}
++
++/** 🖊️ Appends one line to the list; it starts its own line, so a cut-off one before it spoils nothing. */
++export async function noteLackedV1(lost:string,record:LackedRecordV1):Promise<void>{
++ await mkdir(lost,{recursive:true});
++ await appendFile(join(lost,"jump.jsonl"),`\n${JSON.stringify(record)}`);
++}
++
++/** 🚚️ Records a move and only then removes the file: the copy under `lost/` must already stand. */
++export async function moveLackedV1(lost:string,target:string,record:LackedRecordV1):Promise<void>{
++ await noteLackedV1(lost,record);
++ await unlink(target);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧬️schema/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧬️schema/🔣️.json
+@@ -0,0 +1,27 @@
++{
++ "$schema": "http://json-schema.org/draft-07/schema#",
++ "title": "Rows a snapshot jump lacks",
++ "description": "EN: A jump to a snapshot keeps no file silently that the snapshot does not mention: an unedited file of such a row moves to lost/, an unpublished local edit stays and is reported. DE: Ein Sprung auf einen Schnappschuss behält keine Datei stillschweigend, die der Schnappschuss nicht nennt: eine unveränderte Datei geht nach lost/, eine unveröffentlichte lokale Änderung bleibt und wird gemeldet.",
++ "definitions": {
++  "Row": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["inSnapshot", "delete", "covered", "shared", "local"],
++   "properties": {
++    "inSnapshot": {"type": "boolean"},
++    "delete": {"type": "boolean"},
++    "covered": {"description": "EN: the snapshot read the journal of the origin of the row at least as far as this replica. DE: Der Schnappschuss hat das Journal der Herkunft der Zeile mindestens so weit gelesen wie diese Replik.", "type": "boolean"},
++    "shared": {"type": "boolean"},
++    "local": {"enum": ["absent", "same", "differs"]}
++   }
++  },
++  "Verdict": {"enum": ["keep", "move", "unpublished"]},
++  "Record": {
++   "description": "EN: one line of .cache/f/lost/jump.jsonl: a file moved to lost/ (written before it is removed) or a file kept because its local edit was never published. DE: Eine Zeile von .cache/f/lost/jump.jsonl: eine nach lost/ verschobene Datei (vor dem Entfernen geschrieben) oder eine behaltene, deren lokale Änderung nie veröffentlicht wurde.",
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["version", "verdict", "wallMs", "path", "hlc", "sha256", "snapshot"],
++   "properties": {"version": {"const": 1}, "verdict": {"enum": ["move", "unpublished"]}, "wallMs": {"type": "integer", "minimum": 0}, "path": {"type": "string"}, "hlc": {"type": "string"}, "sha256": {"type": "string"}, "snapshot": {"type": "string"}, "lost": {"type": "string"}}
++  }
++ }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧪️tests/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧪️tests/🔣️.json
+@@ -0,0 +1,62 @@
++{
++ "rows": [
++  {"row": {"inSnapshot": false, "delete": false, "covered": true, "shared": true, "local": "same"}, "verdict": "move"},
++  {"row": {"inSnapshot": false, "delete": false, "covered": true, "shared": true, "local": "differs"}, "verdict": "unpublished"},
++  {"row": {"inSnapshot": false, "delete": false, "covered": true, "shared": true, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": false, "covered": true, "shared": false, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": false, "covered": true, "shared": false, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": false, "covered": true, "shared": false, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": false, "covered": false, "shared": true, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": false, "covered": false, "shared": true, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": false, "covered": false, "shared": true, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": false, "covered": false, "shared": false, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": false, "covered": false, "shared": false, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": false, "covered": false, "shared": false, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": true, "covered": true, "shared": true, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": true, "covered": true, "shared": true, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": true, "covered": true, "shared": true, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": true, "covered": true, "shared": false, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": true, "covered": true, "shared": false, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": true, "covered": true, "shared": false, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": true, "covered": false, "shared": true, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": true, "covered": false, "shared": true, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": true, "covered": false, "shared": true, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": true, "covered": false, "shared": false, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": true, "covered": false, "shared": false, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": false, "delete": true, "covered": false, "shared": false, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": false, "covered": true, "shared": true, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": false, "covered": true, "shared": true, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": false, "covered": true, "shared": true, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": false, "covered": true, "shared": false, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": false, "covered": true, "shared": false, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": false, "covered": true, "shared": false, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": false, "covered": false, "shared": true, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": false, "covered": false, "shared": true, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": false, "covered": false, "shared": true, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": false, "covered": false, "shared": false, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": false, "covered": false, "shared": false, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": false, "covered": false, "shared": false, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": true, "covered": true, "shared": true, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": true, "covered": true, "shared": true, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": true, "covered": true, "shared": true, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": true, "covered": true, "shared": false, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": true, "covered": true, "shared": false, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": true, "covered": true, "shared": false, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": true, "covered": false, "shared": true, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": true, "covered": false, "shared": true, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": true, "covered": false, "shared": true, "local": "absent"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": true, "covered": false, "shared": false, "local": "same"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": true, "covered": false, "shared": false, "local": "differs"}, "verdict": "keep"},
++  {"row": {"inSnapshot": true, "delete": true, "covered": false, "shared": false, "local": "absent"}, "verdict": "keep"}
++ ],
++ "covered": [
++  {"name": "nothing read", "read": null, "snapshot": null, "covered": true},
++  {"name": "snapshot never read the origin", "read": {"segment": 0, "bytes": 10}, "snapshot": null, "covered": false},
++  {"name": "equal", "read": {"segment": 1, "bytes": 10}, "snapshot": {"segment": 1, "bytes": 10}, "covered": true},
++  {"name": "snapshot further in the segment", "read": {"segment": 1, "bytes": 10}, "snapshot": {"segment": 1, "bytes": 11}, "covered": true},
++  {"name": "snapshot in a later segment", "read": {"segment": 1, "bytes": 10}, "snapshot": {"segment": 2, "bytes": 0}, "covered": true},
++  {"name": "replica further in the segment", "read": {"segment": 1, "bytes": 11}, "snapshot": {"segment": 1, "bytes": 10}, "covered": false},
++  {"name": "replica in a later segment", "read": {"segment": 2, "bytes": 0}, "snapshot": {"segment": 1, "bytes": 99}, "covered": false},
++  {"name": "replica read nothing", "read": null, "snapshot": {"segment": 3, "bytes": 1}, "covered": true}
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧪️tests/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧪️tests/🟦️.ts
+@@ -0,0 +1,98 @@
++import {afterAll,describe,expect,test} from "bun:test";
++import {cpSync,existsSync,mkdtempSync,readdirSync,readFileSync,rmSync,truncateSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import Ajv from "ajv";
++import {compactionDefaultsV1} from "../../../🗜️compaction/🟦️.ts";
++import {appendEventsV1,formatHlcV1,readEventsV1,readNewestSnapshotV1,storePathsV1} from "../../../📒️journal/🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1} from "../../🟦️.ts";
++import {fleetCompactV1,joinV1,snapshotV1} from "../../🧮️operations/🟦️.ts";
++import {lackedRecordsV1,lackedRowVerdictV1,snapshotCoversV1} from "../🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import vectors from "./🔣️.json" with {type:"json"};
++
++const made:string[]=[],day=86_400_000;
++const temp=(name:string):string=>{const path=mkdtempSync(join(tmpdir(),`jump-${name}-`));made.push(path);return path;};
++afterAll(()=>{for(const path of made)rmSync(path,{recursive:true,force:true});});
++
++/** 🧳️ A writes `gone.txt` and `edited.txt`, B follows and leaves; A deletes both 100 days later and retires the journal that told it, so B can only jump. `old` removes the delete rows from the snapshot, as one written before they were kept. */
++async function away(old:boolean){
++ const store=temp("store"),clock={now:Date.now()-101*day},trees={a:temp("a"),b:temp("b")};
++ for(const origin of ["a","b","c"]){const {mkdirSync}=await import("node:fs");mkdirSync(join(store,"v1","origins",origin),{recursive:true});writeFileSync(join(store,"v1","origins",origin,"attest.json"),JSON.stringify({originId:origin,publishCode:99}));}
++ const options=(worktree:string,originId:string)=>({worktree,storeRoot:store,moduleHold:{enabled:false},originId,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock.now});
++ const write=(tree:string,path:string,text:string)=>{writeFileSync(join(tree,path),text);utimesSync(join(tree,path),clock.now/1000,clock.now/1000);};
++ const a=await openReplicaV1(options(trees.a,"a"));
++ write(trees.a,"gone.txt","one\n");write(trees.a,"edited.txt","old\n");await publishOnceV1(a);
++ const b=await openReplicaV1(options(trees.b,"b"));
++ for(let round=0;round<3;round++)await followOnceV1(b);
++ await closeReplicaV1(b);
++ rmSync(join(trees.a,"gone.txt"));rmSync(join(trees.a,"edited.txt"));await publishOnceV1(a);
++ clock.now=Date.now();write(trees.a,"later.txt","two\n");await publishOnceV1(a);
++ await snapshotV1(store,"a");
++ await closeReplicaV1(a);
++ await appendEventsV1(store,"a",Array.from({length:4200},(_,index)=>({version:1,hlc:formatHlcV1({ms:clock.now,counter:index+1},"a"),operation:"put",path:"later.txt",sha256:"f".repeat(64),bytes:1,executable:false,base:null}) as const));
++ await fleetCompactV1(store,"a",{...compactionDefaultsV1,safetyHours:1,staleHours:24},"apply",undefined,undefined,()=>Date.now()+2*day);
++ const folder=join(storePathsV1(store).snapshots,"a"),files=readdirSync(folder).sort().map(name=>join(folder,name));
++ if(old)for(const file of files){const value=JSON.parse(readFileSync(file,"utf8"));delete value.manifest["gone.txt"];delete value.manifest["edited.txt"];writeFileSync(file,JSON.stringify(value));}
++ writeFileSync(join(trees.b,"never.txt"),"mine\n");writeFileSync(join(trees.b,"edited.txt"),"changed here\n");
++ const events:{event:string;path?:string;reason?:string}[]=[];
++ const run=async(rounds=4)=>{const replica=await openReplicaV1(options(trees.b,"b"),event=>{events.push(event as never);});let deleted=0;for(let round=0;round<rounds;round++){await followOnceV1(replica);clock.now+=40_000;deleted+=(await publishOnceV1(replica)).deleted??0;}await closeReplicaV1(replica);return deleted;};
++ const published=async()=>(await readEventsV1(store,"b",{segment:0,bytes:0})).events.map(event=>`${event.operation} ${event.path}`).sort();
++ return {store,trees,files,events,run,published,options,clock,lost:join(trees.b,".cache","f","lost")};
++}
++
++describe("rows a snapshot jump lacks",()=>{
++ test("the rule holds for every shared vector",()=>{
++  for(const {row,verdict} of vectors.rows)expect({row,verdict:lackedRowVerdictV1(row as never)}).toEqual({row,verdict});
++  for(const value of vectors.covered)expect({name:value.name,covered:snapshotCoversV1(value.read??undefined,value.snapshot??undefined)}).toEqual({name:value.name,covered:value.covered});
++  const validate=new Ajv({strict:false}).compile({$ref:"#/definitions/Row",definitions:schema.definitions});
++  for(const {row} of vectors.rows)expect(validate(row)).toBe(true);
++ });
++
++ test("away for 100 days: the deleted file goes, the file nobody knew and the unpublished edit stay",async()=>{
++  const world=await away(false);
++  await world.run();
++  expect(existsSync(join(world.trees.b,"gone.txt"))).toBe(false);
++  expect(readFileSync(join(world.trees.b,"never.txt"),"utf8")).toBe("mine\n");
++  expect(await world.published()).not.toContain("put gone.txt");
++  expect(await lackedRecordsV1(world.lost)).toEqual([]);
++ },60_000);
++
++ test("a snapshot that lacks the deletions: the unedited file moves to lost, is recorded and is not published",async()=>{
++  const world=await away(true);
++  await world.run();
++  expect(existsSync(join(world.trees.b,"gone.txt"))).toBe(false);
++  const records=await lackedRecordsV1(world.lost);
++  expect(records.map(record=>[record.verdict,record.path]).sort()).toEqual([["move","gone.txt"],["unpublished","edited.txt"]]);
++  const validate=new Ajv({strict:false}).compile({$ref:"#/definitions/Record",definitions:schema.definitions});
++  for(const record of records)expect(validate(record)).toBe(true);
++  expect(readFileSync(join(world.trees.b,".cache","f",records.find(record=>record.verdict==="move")!.lost!),"utf8")).toBe("one\n");
++  expect(readFileSync(join(world.trees.b,"edited.txt"),"utf8")).toBe("changed here\n");
++  expect(world.events.filter(event=>event.reason==="unpublished-not-in-snapshot").map(event=>event.path)).toEqual(["edited.txt"]);
++  const published=await world.published();
++  expect(published.filter(line=>line.endsWith("gone.txt"))).toEqual([]);
++  expect(published).toContain("put never.txt");
++ },60_000);
++
++ test("a cut-off snapshot moves nothing",async()=>{
++  const world=await away(true);
++  for(const file of world.files)truncateSync(file,Math.floor(readFileSync(file).length/2));
++  expect(await readNewestSnapshotV1(world.store)).toBeUndefined();
++  await world.run();
++  expect(readFileSync(join(world.trees.b,"gone.txt"),"utf8")).toBe("one\n");
++  expect(await lackedRecordsV1(world.lost)).toEqual([]);
++  expect((await world.published()).filter(line=>line.endsWith("gone.txt"))).toEqual([]);
++ },60_000);
++
++ test("stopped after the move and before the save, the next start publishes no delete",async()=>{
++  const world=await away(true),state=join(world.trees.b,".cache","f"),kept=temp("state");
++  cpSync(state,kept,{recursive:true});
++  await world.run();
++  const lost=temp("lost");cpSync(world.lost,lost,{recursive:true});
++  rmSync(state,{recursive:true,force:true});cpSync(kept,state,{recursive:true});cpSync(lost,world.lost,{recursive:true});
++  await world.run();
++  expect(existsSync(join(world.trees.b,"gone.txt"))).toBe(false);
++  expect((await world.published()).filter(line=>line.endsWith("gone.txt"))).toEqual([]);
++  expect(new Set((await lackedRecordsV1(world.lost)).filter(record=>record.verdict==="move").map(record=>record.path))).toEqual(new Set(["gone.txt"]));
++ },60_000);
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧪️tests/🐍️.py
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧪️tests/🐍️.py
+@@ -0,0 +1,14 @@
++"""🐍️ Judges the shared vectors of the jump rule with a table of its own."""
++import json
++import pathlib
++
++vectors = json.loads((pathlib.Path(__file__).parent / "🔣️.json").read_text())
++for case in vectors["rows"]:
++    row = case["row"]
++    candidate = row["shared"] and row["covered"] and not (row["inSnapshot"] or row["delete"])
++    assert {"same": "move", "differs": "unpublished", "absent": "keep"}[row["local"]] * candidate == case["verdict"] * candidate, case
++    assert candidate or case["verdict"] == "keep", case
++position = lambda cursor: (-1, -1) if cursor is None else (cursor["segment"], cursor["bytes"])
++for case in vectors["covered"]:
++    assert (position(case["snapshot"]) >= position(case["read"])) == case["covered"], case
++print(f'{len(vectors["rows"])} rows, {len(vectors["covered"])} cursor cases')

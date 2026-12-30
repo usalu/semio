@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sha256",
+    "occurrence",
+    "relation",
+    "set",
+    "values"
+  ],
+  "properties": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "occurrence": {
+      "type": "integer"
+    },
+    "relation": {
+      "type": "integer"
+    },
+    "set": {
+      "type": "integer"
+    },
+    "values": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "field",
+          "class",
+          "decimal"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "field": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "decimal": {
+            "type": "string",
+            "pattern": "^-?[0-9]+e-?[0-9]+$"
+          }
+        }
+      }
+    }
+  }
+}

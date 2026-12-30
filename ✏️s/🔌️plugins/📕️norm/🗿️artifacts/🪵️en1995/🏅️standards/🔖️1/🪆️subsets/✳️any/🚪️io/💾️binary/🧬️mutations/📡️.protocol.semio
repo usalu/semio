@@ -423,3 +423,15 @@ record change-deck-wheel-contact tag=205
 field payload bytes
 record change-reliability-class tag=206
 field payload bytes
+record change-connection-action-category tag=207
+field payload bytes
+record change-panel-service-class tag=208
+field payload bytes
+record change-panel-load-duration tag=209
+field payload bytes
+record change-member-bridge-deck-width tag=210
+field payload bytes
+record change-connection-load-direction tag=211
+field payload bytes
+record change-connection-load-angle tag=212
+field payload bytes

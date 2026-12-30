@@ -355,6 +355,9 @@ export type RowPreview = Readonly<{ width: number; height: number; pixels: Uint8
 
 /** 🌊️ Files one bounded band of stored rows at a time into an upright tile tree. */
 export class RowEncodeJob {
+  private readonly width: number;
+  private readonly height: number;
+  private readonly orientation: number;
   private readonly layout: Grid;
   private readonly tiles: Entry[];
   private readonly root: Entry[] = [];
@@ -370,7 +373,10 @@ export class RowEncodeJob {
   private completed = 0;
   result: TiledImageRefV1 | undefined;
 
-  constructor(private readonly width: number, private readonly height: number, private readonly orientation: number, previewSide: number) {
+  constructor(width: number, height: number, orientation: number, previewSide: number) {
+    this.width = width;
+    this.height = height;
+    this.orientation = orientation;
     if (!Number.isInteger(orientation) || orientation < 1 || orientation > 8 || !Number.isInteger(previewSide) || previewSide < 1) throw new TileError("region");
     this.layout = orientation >= 5 ? grid(height, width) : grid(width, height);
     this.tiles = Array.from({ length: this.layout.across * this.layout.down }, () => EMPTY);

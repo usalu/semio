@@ -1,0 +1,46 @@
+[
+  {
+    "label": "BIM release opts in",
+    "mode": "release",
+    "components": [
+      "bim"
+    ],
+    "flag": "1",
+    "enabled": true
+  },
+  {
+    "label": "prototype uses the ordinary route",
+    "mode": "prototype",
+    "components": [
+      "bim"
+    ],
+    "flag": "1",
+    "enabled": false
+  },
+  {
+    "label": "another release pass uses the ordinary route",
+    "mode": "release",
+    "components": [
+      "draw"
+    ],
+    "flag": "1",
+    "enabled": false
+  },
+  {
+    "label": "unset request keeps the ordinary route",
+    "mode": "release",
+    "components": [
+      "bim"
+    ],
+    "enabled": false
+  },
+  {
+    "label": "a supplied path is not a request",
+    "mode": "release",
+    "components": [
+      "bim"
+    ],
+    "flag": "/arbitrary/output",
+    "invalid": true
+  }
+]

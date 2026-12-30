@@ -1,0 +1,97 @@
+{
+  "texts": [
+    "First page",
+    "",
+    "Third page"
+  ],
+  "images": [
+    [
+      "red",
+      "blue",
+      "red"
+    ],
+    [],
+    [
+      "blue",
+      "green",
+      "red"
+    ]
+  ],
+  "cases": [
+    {
+      "pages": [
+        0,
+        1,
+        2
+      ],
+      "text": "First page\n\f\n\fThird page\n",
+      "ext": "document.txt",
+      "images": [
+        [
+          0,
+          "red"
+        ],
+        [
+          0,
+          "blue"
+        ],
+        [
+          2,
+          "green"
+        ]
+      ]
+    },
+    {
+      "pages": [
+        2,
+        1,
+        0
+      ],
+      "text": "Third page\n\f\n\fFirst page\n",
+      "ext": "document.txt",
+      "images": [
+        [
+          2,
+          "blue"
+        ],
+        [
+          2,
+          "green"
+        ],
+        [
+          2,
+          "red"
+        ]
+      ]
+    },
+    {
+      "pages": [
+        1
+      ],
+      "text": "\n",
+      "ext": "page-2.txt",
+      "images": []
+    },
+    {
+      "pages": [
+        2
+      ],
+      "text": "Third page\n",
+      "ext": "page-3.txt",
+      "images": [
+        [
+          2,
+          "blue"
+        ],
+        [
+          2,
+          "green"
+        ],
+        [
+          2,
+          "red"
+        ]
+      ]
+    }
+  ]
+}

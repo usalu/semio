@@ -10,7 +10,7 @@ impl RootLinkSlot{
  /// ⛽️ Slot selection, original projection and sealed-value borrow are fixed operations.
  const SOURCE_WORK:u64=3;
  /// ⛽️ The empty diff has eight model headers and two root headers, followed by slot selection and assignment.
- const DIFF_WORK:u64=12;
+ const DIFF_WORK:u64=13;
  fn source(self,o:RetainedCloneRef<'_,EnergyModelSnapshot>)->RetainedCloneRef<'_,Option<ArtifactLink>>{match self{Self::Weather=>o.project(0,|s|s.weather_link.get()),Self::ReferencedModel=>o.project(1,|s|s.referenced_model.get())}}
  fn diff(self,value:SealedShared<Option<ArtifactLink>>)->EnergyModelDiff{let mut diff=EnergyModelDiff::default();match self{Self::Weather=>diff.weather_link=Some(value),Self::ReferencedModel=>diff.referenced_model=Some(value)}diff}
 }
@@ -19,7 +19,7 @@ pub trait RootLinkPath<L:Send+Sync+'static>:Send+Sync+'static{const SLOT:RootLin
 /// 🚦️ The authored identity contract checks only fixed headers and pin discriminants, never an unbounded text scan.
 pub fn valid_link(link:&ArtifactLink)->bool{valid_link_inspection(link).0}
 fn valid_link_inspection(link:&ArtifactLink)->(bool,u64){let t=&link.target;let present=!t.artifact_id.is_empty()&!t.dialect.artifact_kind.is_empty()&!t.dialect.standard.is_empty()&!t.dialect.subset.is_empty()&!link.role.is_empty();let(pin,work)=match &link.pin{LinkPin::Head=>(true,1),LinkPin::Checkpoint{id}=>(!id.is_empty(),2),LinkPin::Snapshot{blob}=>(!blob.hash.is_empty()&!blob.media_type.is_empty(),3)};(present&pin,5+work)}
-#[path="🟰️equality/🦀️.rs"]mod equality;
+#[path="🟰️equality/🦀️.rs"]pub(crate) mod equality;
 use equality::RootLinkEquality;
 type Link=Option<ArtifactLink>;
 /// 🧳️ Every variable link field is prepared under its original source; the prior complete slot becomes the exact inverse.

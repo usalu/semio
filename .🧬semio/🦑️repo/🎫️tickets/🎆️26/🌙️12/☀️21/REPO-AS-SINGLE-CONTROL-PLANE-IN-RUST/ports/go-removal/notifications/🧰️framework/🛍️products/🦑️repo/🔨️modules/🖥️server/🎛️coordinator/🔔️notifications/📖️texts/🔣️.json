@@ -1,0 +1,8 @@
+{
+  "notConfigured": { "en": "Notification not sent: no webhook is configured.", "de": "Benachrichtigung nicht gesendet: Es ist kein Webhook eingerichtet." },
+  "unsupportedAddress": { "en": "Notification not sent: the configured webhook is not an http or https address.", "de": "Benachrichtigung nicht gesendet: Der eingerichtete Webhook ist keine http- oder https-Adresse." },
+  "unreachable": { "en": "Notification not sent: the webhook did not answer.", "de": "Benachrichtigung nicht gesendet: Der Webhook hat nicht geantwortet." },
+  "insecure": { "en": "Notification not sent: no trusted secure connection to the webhook.", "de": "Benachrichtigung nicht gesendet: Keine vertrauenswürdige sichere Verbindung zum Webhook." },
+  "rejected": { "en": "Notification not sent: the webhook refused it.", "de": "Benachrichtigung nicht gesendet: Der Webhook hat sie abgelehnt." },
+  "overloaded": { "en": "Notification not sent: too many are waiting.", "de": "Benachrichtigung nicht gesendet: Es warten zu viele." }
+}

@@ -1,0 +1,32 @@
+{
+  "payloadBytes": 65523,
+  "originalByte": 34,
+  "otherByte": 91,
+  "cases": [
+    {
+      "name": "unchanged current read remembers its exact root",
+      "input": "stable",
+      "allowOriginal": true
+    },
+    {
+      "name": "changed caller reference does not change read custody",
+      "input": "mutate-root",
+      "allowOriginal": true
+    },
+    {
+      "name": "replaced caller array entry does not change read custody",
+      "input": "replace-entry",
+      "allowOriginal": true
+    },
+    {
+      "name": "retired actor cannot donate known roots to a successor",
+      "input": "retire",
+      "allowOriginal": false
+    },
+    {
+      "name": "retired in-flight read cannot bless a successor actor",
+      "input": "retire-pending",
+      "allowOriginal": false
+    }
+  ]
+}

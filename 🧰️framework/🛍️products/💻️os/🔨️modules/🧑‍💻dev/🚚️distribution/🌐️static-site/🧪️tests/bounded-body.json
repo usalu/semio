@@ -1,0 +1,6 @@
+[
+ {"limit":4,"chunks":[[0,255],[128,1]],"accepted":true,"bytes":[0,255,128,1]},
+ {"limit":3,"chunks":[[1,2],[3,4]],"accepted":false,"bytes":[]},
+ {"limit":0,"chunks":[[]],"accepted":true,"bytes":[]},
+ {"limit":2,"chunks":[[1,2,3]],"accepted":false,"bytes":[]}
+]

@@ -98,6 +98,20 @@
           }
         },
         {
+          "segments": [
+            "energy-site-export"
+          ],
+          "requires": "dependencies",
+          "reason": {
+            "en": "Play exports the prepared Energy bundle under its original native caller.",
+            "de": "Play exportiert das vorbereitete Energy-Bundle unter seinem ursprünglichen nativen Aufrufer."
+          },
+          "owner": {
+            "packageRoot": "🏢️semio-tech/🎡️play",
+            "loader": "loadPreparedEnergySiteOwnerV1"
+          }
+        },
+        {
           "segments": ["hub"],
           "requires": "dependencies",
           "reason": {

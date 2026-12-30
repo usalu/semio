@@ -1,0 +1,106 @@
+{
+  "cases": [
+    {
+      "action": "open",
+      "commands": [
+        {
+          "id": "open",
+          "args": [
+            {
+              "id": "fileDropSet",
+              "schema": {
+                "max": 4096
+              }
+            },
+            {
+              "id": "fileDropSetDocuments",
+              "schema": {
+                "options": [
+                  {
+                    "value": ".gltf"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expected": 4096
+    },
+    {
+      "action": "other",
+      "commands": [
+        {
+          "id": "open",
+          "args": [
+            {
+              "id": "fileDropSet",
+              "schema": {
+                "max": 4096
+              }
+            },
+            {
+              "id": "fileDropSetDocuments",
+              "schema": {
+                "options": [
+                  {
+                    "value": ".gltf"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expected": null
+    },
+    {
+      "action": "open",
+      "commands": [
+        {
+          "id": "open",
+          "args": [
+            {
+              "id": "fileDropSet",
+              "schema": {
+                "max": 4096
+              }
+            },
+            {
+              "id": "fileDropSetDocuments",
+              "schema": {
+                "options": [
+                  {
+                    "value": ".gltf"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "fileDropPick",
+              "schema": {}
+            }
+          ]
+        }
+      ],
+      "expected": null
+    },
+    {
+      "action": "open",
+      "commands": [
+        {
+          "id": "open",
+          "args": [
+            {
+              "id": "fileDropSet",
+              "schema": {
+                "max": 4096
+              }
+            }
+          ]
+        }
+      ],
+      "expected": null
+    }
+  ]
+}

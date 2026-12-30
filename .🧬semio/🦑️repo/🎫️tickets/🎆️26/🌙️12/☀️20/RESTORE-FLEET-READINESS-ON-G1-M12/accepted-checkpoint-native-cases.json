@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "accepted",
+      "accepted": true
+    },
+    {
+      "name": "raw-clone",
+      "accepted": false
+    },
+    {
+      "name": "no-acceptance",
+      "accepted": false
+    },
+    {
+      "name": "wrong-digest",
+      "accepted": false
+    },
+    {
+      "name": "wrong-group",
+      "accepted": false
+    },
+    {
+      "name": "wrong-issuer",
+      "accepted": false
+    },
+    {
+      "name": "wrong-role",
+      "accepted": false
+    },
+    {
+      "name": "wrong-key",
+      "accepted": false
+    },
+    {
+      "name": "wrong-native-cut",
+      "accepted": false
+    },
+    {
+      "name": "wrong-native-signature",
+      "accepted": false
+    },
+    {
+      "name": "extra-acceptance-property",
+      "accepted": false
+    },
+    {
+      "name": "wrong-state",
+      "accepted": false
+    },
+    {
+      "name": "port-throws",
+      "accepted": false
+    }
+  ]
+}

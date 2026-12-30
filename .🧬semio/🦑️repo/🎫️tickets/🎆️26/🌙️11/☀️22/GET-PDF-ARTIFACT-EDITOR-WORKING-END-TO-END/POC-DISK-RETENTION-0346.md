@@ -1,0 +1,9 @@
+# PoC disk retention — 2026-12-27 03:46 UTC
+
+Read-only metadata, hash and repo cache-status audit. No collector, deletion, move, build or browser was started.
+
+No additional multi-GiB reclaim was proved. The ticket generated tree's largest direct directories by summed logical file sizes are retained out3 129,414,929 bytes, guest-memory 114,835,358, oracle-venv 93,610,315, fixtures 89,761,268, p 89,061,874, prerequisite custody 71,884,176, r4-lg 65,215,000 and r5-lg 65,069,431. These sums do not account for APFS shared extents, open file references, or whether the output remains needed. Out3 is the staged PoC; the oracle environment is used by current journey scripts. Do not remove them based on size alone.
+
+SHA-256 confirmed seven identical 6,714,701-byte wave3 large JPEGs in separate old fixture directories and duplicate PyMuPDF and cryptography libraries across `oracle-venv` and `p`. Matching file contents and separate inode numbers do not establish which fixtures or interpreters are idle, nor guarantee physical space recovered from APFS clones. They are at most tens of MB and do not close a multi-GiB shortfall; no deletion is recommended from this observation.
+
+The shallow repo cache status reports the products image mounted with 12,410,114,048 bytes logical filesystem use and an eviction target under pressure. The earlier live lease view showed shared readers of that fixed image, and the status did not establish any of these bytes are eligible idle image storage. The status has partial or unknown recorded sizes elsewhere. Do not detach, compact or delete an image on that basis. The coordinator's already queued ordinary CAS collection is the only independently identified owner-mediated relief in scope; its reported eligible bytes are not a guarantee of net physical recovery. Recheck actual host free space after that owner completes and before the next gate.

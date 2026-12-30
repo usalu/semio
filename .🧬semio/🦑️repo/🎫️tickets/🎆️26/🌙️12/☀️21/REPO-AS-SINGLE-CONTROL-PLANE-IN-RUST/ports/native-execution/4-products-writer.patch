@@ -1,0 +1,773 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🦀️.rs
+@@ -11,6 +11,7 @@
+ #[path = "request.rs"]
+ mod request;
+ pub use request::{GraphStoreBackend, GraphStoreRequest, JournalCustody, LeaseNamespaceRequest};
++pub use request::{write_existing_repository_products, NoBuildCache, ProductsWriter};
+ #[cfg(target_os = "macos")]
+ pub use request::{CompilerMount, with_mounted_compiler_partition};
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/budget.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/budget.rs
+@@ -2,7 +2,7 @@
+ 
+ use crate::{GraphStoreBackend, GraphStoreRead, JournalCustody};
+ use semio_framework_repo_cache_store::{observation_error, read_charge_record, Charge, GraphReservationError};
+-use semio_framework_filesystem_workspace::Workspace;
++use semio_framework_filesystem_workspace::{EntryFacts, Workspace};
+ use semio_framework_repo_cache_budget::{BudgetError, RepositoryBudget};
+ use semio_framework_schema_validator::{parse_bounded_buffer, JsonBufferBounds};
+ use std::collections::BTreeMap;
+@@ -115,35 +115,43 @@
+     missing.iter().copied().find(|id| *id == own).or_else(|| missing.first().copied())
+ }
+ 
+-pub(crate) fn read_repository_charge<R>(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant,
+-    cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str), settled_boot: bool, charge:Charge, journal:JournalCustody,
+-    body: impl FnOnce(&GraphStoreRead<'_>) -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
+-    use GraphReservationError::{Cancelled, Changed, Invalid, Unavailable};
+-    let cancelled = || cancelled() || Instant::now() >= deadline;
+-    if cancelled() { return Err(Cancelled); }
+-    let directory = Workspace::new(budget_root).map_err(observation_error)?;
+-    let root = directory.root_identity().map_err(observation_error)?;
++/// 🧾️ Resolves the budget from the published partition receipts one charge needs, with the facts of every receipt read.
++pub(crate) fn published_budget(directory: &Workspace, charge: Charge, cancelled: &dyn Fn() -> bool,
++    progress: &dyn Fn(&str)) -> Result<(RepositoryBudget, Vec<(String, EntryFacts)>), GraphReservationError> {
++    use GraphReservationError::{Cancelled, Invalid, Unavailable};
+     let mut capacities = BTreeMap::new();
+     let mut records = Vec::new();
+     let mut missing = Vec::new();
+     for (id, partition) in RepositoryBudget::partition_directories() {
+         let path = format!("{}/image.json", partition.strip_prefix(".cache/b/").ok_or(Invalid)?);
+         progress(&path);
+-        let Some(facts) = directory.entry_facts(&path, &cancelled).map_err(observation_error)? else {
++        let Some(facts) = directory.entry_facts(&path, cancelled).map_err(observation_error)? else {
+             if needs_image(id, charge) { missing.push(id); }
+             continue;
+         };
+         if facts.directory || facts.link_count() != 1 || facts.byte_length() > 4096 { return Err(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::ImageReceiptShape)); }
+-        let bytes = read_charge_record(&directory, &path, 4096, &facts, &cancelled)?;
++        let bytes = read_charge_record(&directory, &path, 4096, &facts, cancelled)?;
+         let text = std::str::from_utf8(&bytes).map_err(|_| Invalid)?;
+-        let receipt = parse_bounded_buffer(text, JsonBufferBounds::for_bytes(4096), &cancelled)
++        let receipt = parse_bounded_buffer(text, JsonBufferBounds::for_bytes(4096), cancelled)
+             .map_err(|_| if cancelled() { Cancelled } else { Invalid })?;
+         capacities.insert(id.to_owned(), receipt["maximumPhysicalBytes"].as_u64().ok_or(Invalid)?);
+         records.push((path, facts));
+     }
+     if let Some(id) = blamed_image(&missing, charge) { return Err(GraphReservationError::ImageMissing(id)); }
+-    let budget = RepositoryBudget::for_existing_partitions(&capacities, &cancelled)
++    let budget = RepositoryBudget::for_existing_partitions(&capacities, cancelled)
+         .map_err(|error| match error { BudgetError::Invalid => Invalid, BudgetError::Cancelled => Cancelled })?;
++    Ok((budget, records))
++}
++
++pub(crate) fn read_repository_charge<R>(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant,
++    cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str), settled_boot: bool, charge:Charge, journal:JournalCustody,
++    body: impl FnOnce(&GraphStoreRead<'_>) -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
++    use GraphReservationError::{Cancelled, Changed};
++    let cancelled = || cancelled() || Instant::now() >= deadline;
++    if cancelled() { return Err(Cancelled); }
++    let directory = Workspace::new(budget_root).map_err(observation_error)?;
++    let root = directory.root_identity().map_err(observation_error)?;
++    let (budget, records) = published_budget(&directory, charge, &cancelled, progress)?;
+     let result = crate::request::read_budgeted_repository_charge(&budget, charge, journal, budget_root, backend, deadline, &cancelled, progress, settled_boot, body)?;
+     for (path, facts) in records {
+         if directory.entry_facts(&path, &cancelled).map_err(observation_error)? != Some(facts) { return Err(Changed); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/read.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/read.rs
+@@ -61,6 +61,18 @@
+     pub fn journal_resource(&self) -> &str { self.backing().journal }
+ 
+     pub(crate) fn root(&self) -> &std::path::Path { self.backing().root }
++
++    /// 🪶️ Proves one committed charge from the append-only journal without a journal lease.
++    pub(crate) fn snapshot_charge(&self, capacity: u64, artifact_bytes: u64, charge: Charge, cancelled: &dyn Fn()->bool) -> Result<GraphReservation,GraphReservationError> {
++        let backing = self.backing();
++        backing.identity.read_reservation_snapshot(backing.root, backing.file, capacity.min(backing.maximum), artifact_bytes, charge, cancelled)
++    }
++
++    /// 🔁️ Proves that a charge of this attachment is still committed.
++    pub(crate) fn recheck_charge(&self, reservation: &GraphReservation, cancelled: &dyn Fn()->bool) -> Result<(),GraphReservationError> {
++        let backing = self.backing();
++        reservation.recheck(backing.root, backing.file, cancelled)
++    }
+ 
+     pub(crate) fn recheck(&self, cancelled: &dyn Fn()->bool) -> Result<(),GraphReservationError> {
+         match &self.platform {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/request.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/request.rs
+@@ -402,6 +402,10 @@
+     if case_sensitive { return lease.read_fresh(lifetime,&cancelled,progress,execute); }
+     lease.read(deadline,&cancelled,progress,execute)
+ }
++
++#[path = "products_writer.rs"]
++mod products_writer;
++pub use products_writer::{write_existing_repository_products, NoBuildCache, ProductsWriter};
+ 
+ #[cfg(test)]
+ #[path = "🧪️tests/contention.rs"]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/boot.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/boot.rs
+@@ -83,43 +83,58 @@
+     last.is_some_and(|row| row["type"] == "commit" && row["boot"] == boot) && !cancelled()
+ }
+ 
+-pub(super) struct BootAuthority {
++/// 📒️ The boot ledger of one lease namespace, read as committed for the running boot.
++pub(super) struct CommittedLedger {
+     directory: Workspace,
+     ledger: (String, EntryFacts),
++}
++
++/// 🚪️ Names the ledger file of one boot recovery scope.
++fn gate(identity: &str) -> String { format!("boot-recovery/{}{}", sha256_hex(identity.as_bytes()), POLICY.ledger_extension) }
++
++/// 🥾️ Proves that boot recovery of the lease namespace has committed for the running boot; it says nothing about the image sweep.
++pub(super) fn committed_ledger(namespace: &Path, cancelled: &dyn Fn()->bool) -> Result<CommittedLedger, GraphReservationError> {
++    if cancelled() { return Err(Cancelled); }
++    let boot = host_boot().ok_or(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::HostBoot))?;
++    let scope = namespace.to_str().ok_or(Invalid)?;
++    let owner = namespace.parent().and_then(Path::parent).ok_or(Invalid)?;
++    let directory = Workspace::new(owner).map_err(observation_error)?;
++    let path = gate(scope);
++    let facts = directory.entry_facts(&path, cancelled).map_err(observation_error)?.ok_or(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::BootLedgerAbsent))?;
++    if facts.directory || facts.link_count() != 1 || facts.byte_length() > POLICY.maximum_ledger_bytes { return Err(Invalid); }
++    let bytes = read_charge_record(&directory, &path, POLICY.maximum_ledger_bytes, &facts, cancelled)?;
++    if !ends_committed(std::str::from_utf8(&bytes).map_err(|_| Invalid)?, &boot, cancelled) {
++        return Err(if cancelled() { Cancelled } else { Unavailable(semio_framework_repo_cache_store::UnavailableCheck::BootNotCommitted) });
++    }
++    Ok(CommittedLedger { directory, ledger: (path, facts) })
++}
++
++/// 🔏️ A committed boot ledger together with, on macOS, a recent image sweep.
++pub(super) struct BootAuthority {
++    committed: CommittedLedger,
+     #[cfg(target_os = "macos")]
+     sweep: (String, EntryFacts),
+ }
+ 
+ impl BootAuthority {
+     pub(super) fn observe(namespace: &Path, cancelled: &dyn Fn()->bool) -> Result<Self, GraphReservationError> {
+-        if cancelled() { return Err(Cancelled); }
+-        let boot = host_boot().ok_or(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::HostBoot))?;
+-        let scope = namespace.to_str().ok_or(Invalid)?;
+-        let owner = namespace.parent().and_then(Path::parent).ok_or(Invalid)?;
+-        let directory = Workspace::new(owner).map_err(observation_error)?;
+-        let gate = |identity: &str| format!("boot-recovery/{}{}", sha256_hex(identity.as_bytes()), POLICY.ledger_extension);
+-        let path = gate(scope);
+-        let facts = directory.entry_facts(&path, cancelled).map_err(observation_error)?.ok_or(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::BootLedgerAbsent))?;
+-        if facts.directory || facts.link_count() != 1 || facts.byte_length() > POLICY.maximum_ledger_bytes { return Err(Invalid); }
+-        let bytes = read_charge_record(&directory, &path, POLICY.maximum_ledger_bytes, &facts, cancelled)?;
+-        if !ends_committed(std::str::from_utf8(&bytes).map_err(|_| Invalid)?, &boot, cancelled) {
+-            return Err(if cancelled() { Cancelled } else { Unavailable(semio_framework_repo_cache_store::UnavailableCheck::BootNotCommitted) });
+-        }
++        let committed = committed_ledger(namespace, cancelled)?;
+         #[cfg(target_os = "macos")]
+         let sweep = {
++            let scope = namespace.to_str().ok_or(Invalid)?;
+             let path = format!("{}.stamp", gate(&format!("{scope}#images")));
+-            let facts = directory.entry_facts(&path, cancelled).map_err(observation_error)?.ok_or(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::ImageSweepStampAbsent))?;
++            let facts = committed.directory.entry_facts(&path, cancelled).map_err(observation_error)?.ok_or(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::ImageSweepStampAbsent))?;
+             if facts.directory || facts.link_count() != 1 || facts.byte_length() != 0 || !recent(&facts) { return Err(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::ImageSweepStampStale)); }
+             (path, facts)
+         };
+-        Ok(Self { directory, ledger: (path, facts), #[cfg(target_os = "macos")] sweep })
++        Ok(Self { committed, #[cfg(target_os = "macos")] sweep })
+     }
+ 
+     pub(super) fn recheck(&self, cancelled: &dyn Fn()->bool) -> Result<(), GraphReservationError> {
+         let check = |(path, known): &(String, EntryFacts)| {
+-            if self.directory.entry_facts(path, cancelled).map_err(observation_error)?.as_ref() == Some(known) { Ok(()) } else { Err(Changed) }
++            if self.committed.directory.entry_facts(path, cancelled).map_err(observation_error)?.as_ref() == Some(known) { Ok(()) } else { Err(Changed) }
+         };
+-        check(&self.ledger)?;
++        check(&self.committed.ledger)?;
+         #[cfg(target_os = "macos")]
+         {
+             check(&self.sweep)?;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🧪️tests/🦀️.rs
+@@ -75,7 +75,7 @@
+ }
+ 
+ #[cfg(unix)]
+-mod journal_custody {
++pub(crate) mod journal_custody {
+     use super::*;
+     use semio_framework_process_lease_transaction::LeaseWriteTransaction;
+     use semio_framework_repo_cache_store::{storage_definitions, Charge, DirectoryAttachment};
+@@ -105,7 +105,7 @@
+         }
+     }
+ 
+-    fn lease_namespace(namespace: &Path, resources: &[&str]) {
++    pub(crate) fn lease_namespace(namespace: &Path, resources: &[&str]) {
+         let ticket: serde_json::Value = serde_json::from_str(TICKET).unwrap();
+         let admission = ticket["definitions"]["RetirementPolicy"]["properties"]["admissionResource"]["const"].as_str().unwrap().to_owned();
+         let catalog = ticket["definitions"]["ClaimRetentionPolicy"]["properties"]["resource"]["const"].as_str().unwrap().to_owned();
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/products_writer.rs
+@@ -0,0 +1,192 @@
++//! 🧺️ Admits one native writer of the products store for a whole run under the custody the TypeScript store holds: the shared image leases of the lease and products partitions for the run, the products mapping lease only around observations, no journal lease.
++//! @see ../🟦️.ts
++
++use super::{refusal, GraphStoreBackend, LeaseNamespaceRequest, Queue, SERIAL};
++use crate::{GraphAttachment, GraphStoreLeaseKeys};
++use semio_framework_filesystem_workspace::Workspace;
++use semio_framework_process_lease_transaction::{database_path, LeaseTransactionError, LeaseWriteTransaction, QueuedRead};
++use semio_framework_repo_cache_budget::{PartitionBudget, RepositoryBudget};
++use semio_framework_repo_cache_store::{observation_error, Charge, GraphReservation, GraphReservationError, UnavailableCheck};
++use semio_framework_schema_validator::{parse_bounded_buffer, JsonBufferBounds, JsonValue};
++use std::fs::Metadata;
++use std::path::{Path, PathBuf};
++use std::sync::atomic::Ordering;
++use std::sync::LazyLock;
++use std::time::Instant;
++
++use GraphReservationError::{Cancelled, Invalid, Unavailable};
++
++static TEXTS: LazyLock<JsonValue> = LazyLock::new(|| {
++    let source = include_str!("products-writer.json");
++    parse_bounded_buffer(source, JsonBufferBounds::for_bytes(source.len()), &|| false).expect("products writer declaration")
++});
++
++/// 🫙️ Why a run has no build cache; the writer body has not run.
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub enum NoBuildCache {
++    /// 🥚️ An image of the store was never born; nothing is created.
++    NotBorn,
++    /// 🔌️ The images are born and at least one is not mounted; nothing is attached.
++    NotMounted,
++    /// 🪟️ This platform has no native writer yet.
++    PlatformUnsupported,
++    /// 🚧️ The store is there and refused the writer.
++    Refused(GraphReservationError),
++}
++
++impl NoBuildCache {
++    /// 🏷️ The code of the authored message.
++    pub fn code(self) -> &'static str {
++        match self { Self::NotBorn => "not-born", Self::NotMounted => "not-mounted", Self::PlatformUnsupported => "platform-unsupported", Self::Refused(_) => "store-refused" }
++    }
++
++    /// 🗣️ The reason in the named language, or `None` for a language without a text.
++    pub fn message(self, language: &str) -> Option<String> {
++        let text = TEXTS["messages"][self.code()][language].as_str()?;
++        Some(match self { Self::Refused(error) => text.replace("<reason>", &error.reason()), _ => text.to_owned() })
++    }
++}
++
++/// ✍️ The admitted products store of one native writer.
++pub struct ProductsWriter<'a> {
++    queue: &'a Queue<'a>,
++    keys: &'a GraphStoreLeaseKeys,
++    image: QueuedRead<'a>,
++    attachment: GraphAttachment,
++    reservation: GraphReservation,
++    lifetime: Instant,
++}
++
++impl ProductsWriter<'_> {
++    /// 💽️ The root of the products store.
++    pub fn root(&self) -> &Path { self.attachment.root() }
++
++    /// 🧮️ The artifact bytes charged for the whole products partition; the share of one area is its owner's rule.
++    pub fn allowance(&self) -> u64 { self.reservation.bytes() }
++
++    /// 🔁️ Rechecks the physical image and the committed charge under a mapping lease taken for this check only.
++    pub fn recheck(&self, cancelled: &dyn Fn() -> bool) -> Result<(), GraphReservationError> {
++        if cancelled() { return Err(Cancelled); }
++        materialize(self.queue.directory, self.keys.mapping(), cancelled)?;
++        self.queue.with_read(self.keys.mapping(), |mapping| {
++            let grants = self.keys.bind(self.queue.directory, self.image.reborrow(), mapping)?;
++            #[cfg(target_os = "macos")]
++            self.attachment.recheck_at(observation(self.lifetime)?, cancelled)?;
++            #[cfg(not(target_os = "macos"))]
++            self.attachment.recheck(cancelled)?;
++            self.attachment.recheck_charge(&self.reservation, cancelled)?;
++            Ok(grants.recheck()?)
++        })
++    }
++}
++
++/// ✍️ Runs a writer body over the existing, mounted products store once boot recovery committed for this boot; it never creates, attaches, heals or charges anything of the store.
++/// It demands no recent image sweep: the sweep detaches only abandoned images and none whose lease is held, and both images are observed here after their leases are taken.
++/// `Err` says why there is no build cache and that the body did not run. Once the body ran its value is returned, and a custody that no longer verifies afterwards is only reported to `progress`.
++/// `deadline` bounds the whole run, the body included.
++pub fn write_existing_repository_products<R>(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant, cancelled: &dyn Fn() -> bool,
++    progress: &dyn Fn(&str), body: impl FnOnce(&ProductsWriter<'_>) -> R) -> Result<R, NoBuildCache> {
++    if !cfg!(any(target_os = "macos", target_os = "linux")) { return Err(NoBuildCache::PlatformUnsupported); }
++    let cancelled = || cancelled() || Instant::now() >= deadline;
++    if cancelled() { return Err(NoBuildCache::Refused(Cancelled)); }
++    published(budget_root, backend)?;
++    let mut outcome = None;
++    let custody = admitted(budget_root, backend, deadline, &cancelled, progress, |writer| outcome = Some(body(writer)));
++    match (outcome, custody) {
++        (Some(value), custody) => {
++            if let Err(error) = custody { progress(&error.reason()); }
++            Ok(value)
++        }
++        (None, Err(error)) => Err(NoBuildCache::Refused(error)),
++        (None, Ok(())) => Err(NoBuildCache::Refused(Invalid)),
++    }
++}
++
++fn named(path: &Path) -> Result<Option<Metadata>, NoBuildCache> {
++    match path.symlink_metadata() {
++        Ok(facts) => Ok(Some(facts)),
++        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
++        Err(_) => Err(NoBuildCache::Refused(Unavailable(UnavailableCheck::ImageReceiptShape))),
++    }
++}
++
++fn published(budget_root: &Path, backend: GraphStoreBackend) -> Result<(), NoBuildCache> {
++    let images: Vec<PathBuf> = RepositoryBudget::partition_directories().filter(|(id, _)| matches!(*id, "leases" | "products"))
++        .filter_map(|(_, directory)| directory.strip_prefix(".cache/b/").map(|relative| budget_root.join(relative))).collect();
++    for image in &images {
++        if named(&image.join("image.json"))?.is_none() { return Err(NoBuildCache::NotBorn); }
++    }
++    if backend == GraphStoreBackend::Mounted {
++        for image in &images {
++            if detached(image)? { return Err(NoBuildCache::NotMounted); }
++        }
++    }
++    Ok(())
++}
++
++#[cfg(unix)]
++fn detached(image: &Path) -> Result<bool, NoBuildCache> {
++    use std::os::unix::fs::MetadataExt;
++    Ok(match (named(image)?, named(&image.join("m"))?) {
++        (Some(folder), Some(volume)) => folder.dev() == volume.dev(),
++        _ => true,
++    })
++}
++
++#[cfg(not(unix))]
++fn detached(_: &Path) -> Result<bool, NoBuildCache> { Ok(false) }
++
++fn observation(lifetime: Instant) -> Result<Instant, GraphReservationError> {
++    #[cfg(target_os = "macos")]
++    { semio_framework_repo_cache_store::inventory_deadline(Some(lifetime)).ok_or(Cancelled) }
++    #[cfg(not(target_os = "macos"))]
++    { Ok(lifetime) }
++}
++
++/// 🌱️ Creates the lease database of a resource that an idle sweep retired, as every acquisition of the TypeScript store does.
++fn materialize(namespace: &Path, resource: &str, cancelled: &dyn Fn() -> bool) -> Result<(), GraphReservationError> {
++    if database_path(namespace, resource).map_err(refusal)?.symlink_metadata().is_ok() { return Ok(()); }
++    match LeaseWriteTransaction::try_acquire(namespace, resource, cancelled) {
++        Ok(_) | Err(LeaseTransactionError::Busy) => Ok(()),
++        Err(error) => Err(refusal(error)),
++    }
++}
++
++fn admitted(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant, cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str),
++    body: impl FnOnce(&ProductsWriter<'_>)) -> Result<(), GraphReservationError> {
++    let receipts = Workspace::new(budget_root).map_err(observation_error)?;
++    let (budget, _) = crate::budget::published_budget(&receipts, Charge::Products, cancelled, progress)?;
++    let partition = |id: &str| budget.partitions.get(id).ok_or(Invalid);
++    let directory = |partition: &PartitionBudget| Path::new(&partition.directory).strip_prefix(".cache/b")
++        .map(|relative| budget_root.join(relative)).map_err(|_| Invalid);
++    let (leases, products) = (partition("leases")?, partition("products")?);
++    let (lease_image, image, control) = (directory(leases)?, directory(products)?, budget_root.join("c"));
++    let lease = LeaseNamespaceRequest { backend, image: &lease_image, control_directory: &control,
++        filesystem_bytes: leases.filesystem_bytes, capacity_bytes: leases.capacity_bytes };
++    let held = |namespace: &Path| -> Result<(), GraphReservationError> {
++        crate::boot::committed_ledger(namespace, cancelled)?;
++        let keys = GraphStoreLeaseKeys::for_image(&image)?;
++        let queue = Queue { directory: namespace, owner: format!("products-{}", SERIAL.fetch_add(1, Ordering::Relaxed)), cancelled, progress };
++        materialize(namespace, keys.image(), cancelled)?;
++        materialize(namespace, keys.mapping(), cancelled)?;
++        queue.with_read(keys.image(), |grant| {
++            let (attachment, reservation) = queue.with_read(keys.mapping(), |mapping| {
++                let grants = keys.bind(namespace, grant.reborrow(), mapping)?;
++                let attachment = backend.observe(&grants, products.filesystem_bytes, products.capacity_bytes, observation(deadline)?, cancelled)?;
++                let reservation = attachment.snapshot_charge(products.capacity_bytes, products.maximum_artifact_bytes, Charge::Products, cancelled)?;
++                grants.recheck()?;
++                Ok((attachment, reservation))
++            })?;
++            body(&ProductsWriter { queue: &queue, keys: &keys, image: grant.reborrow(), attachment, reservation, lifetime: deadline });
++            Ok(())
++        })
++    };
++    #[cfg(target_os = "macos")]
++    { lease.read_fresh(Some(deadline), cancelled, progress, held) }
++    #[cfg(not(target_os = "macos"))]
++    { lease.read(deadline, cancelled, progress, held) }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/products_writer.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/products-writer.json
+@@ -0,0 +1,42 @@
++{
++  "messages": {
++    "not-born": {
++      "en": "No build cache: the products image is not born.",
++      "de": "Kein Build-Cache: Das Produkt-Image ist nicht angelegt."
++    },
++    "not-mounted": {
++      "en": "No build cache: the products image is born but not mounted.",
++      "de": "Kein Build-Cache: Das Produkt-Image ist angelegt, aber nicht eingehängt."
++    },
++    "platform-unsupported": {
++      "en": "No build cache: this platform has no cache writer yet.",
++      "de": "Kein Build-Cache: Für diese Plattform gibt es noch keinen Cache-Schreiber."
++    },
++    "store-refused": {
++      "en": "No build cache: the products store refused the writer (<reason>).",
++      "de": "Kein Build-Cache: Der Produktspeicher hat den Schreiber abgelehnt (<reason>)."
++    }
++  },
++  "allowanceBytes": 25768755200,
++  "custody": {
++    "held": ["leases-image", "products-image"],
++    "free": ["products-mapping", "products-journal"]
++  },
++  "cases": [
++    { "name": "nothing born, mounted backend", "backend": "mounted", "leases": "absent", "products": "absent", "fault": null, "expected": "not-born", "reason": null },
++    { "name": "nothing born, directory backend", "backend": "directory", "leases": "absent", "products": "absent", "fault": null, "expected": "not-born", "reason": null },
++    { "name": "folder without receipt", "backend": "mounted", "leases": "unmounted", "products": "unpublished", "fault": null, "expected": "not-born", "reason": null },
++    { "name": "lease image not born", "backend": "directory", "leases": "absent", "products": "born", "fault": null, "expected": "not-born", "reason": null },
++    { "name": "born, not mounted", "backend": "mounted", "leases": "unmounted", "products": "unmounted", "fault": null, "expected": "not-mounted", "reason": null },
++    { "name": "born, mount folder gone", "backend": "mounted", "leases": "unmounted", "products": "detached", "fault": null, "expected": "not-mounted", "reason": null },
++    { "name": "directory store", "backend": "directory", "leases": "born", "products": "born", "fault": null, "expected": "admitted", "reason": null },
++    { "name": "cancelled", "backend": "directory", "leases": "born", "products": "born", "fault": "cancelled", "expected": "store-refused", "reason": "store-Cancelled" },
++    { "name": "retired charge", "backend": "directory", "leases": "born", "products": "born", "fault": "retired-charge", "expected": "store-refused", "reason": "store-Invalid" },
++    { "name": "never charged", "backend": "directory", "leases": "born", "products": "born", "fault": "uncharged", "expected": "store-refused", "reason": "store-Unavailable:record-absent" },
++    { "name": "image sweep never stamped", "backend": "directory", "leases": "born", "products": "born", "fault": "stamp-absent", "expected": "admitted", "reason": null },
++    { "name": "image sweep stamp stale", "backend": "directory", "leases": "born", "products": "born", "fault": "stamp-stale", "expected": "admitted", "reason": null },
++    { "name": "boot ledger absent", "backend": "directory", "leases": "born", "products": "born", "fault": "ledger-absent", "expected": "store-refused", "reason": "store-Unavailable:boot-ledger-absent" },
++    { "name": "boot ledger not committed", "backend": "directory", "leases": "born", "products": "born", "fault": "ledger-uncommitted", "expected": "store-refused", "reason": "store-Unavailable:boot-not-committed" },
++    { "name": "boot ledger of another boot", "backend": "directory", "leases": "born", "products": "born", "fault": "ledger-other-boot", "expected": "store-refused", "reason": "store-Unavailable:boot-not-committed" }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🧪️tests/products_writer.rs
+@@ -0,0 +1,275 @@
++use super::*;
++
++fn table() -> serde_json::Value { serde_json::from_str(include_str!("../products-writer.json")).unwrap() }
++
++#[test]
++fn every_reason_names_itself_in_english_and_german_and_in_no_default_language() {
++    let table = table();
++    for reason in [NoBuildCache::NotBorn, NoBuildCache::NotMounted, NoBuildCache::PlatformUnsupported, NoBuildCache::Refused(Cancelled)] {
++        for language in ["en", "de"] {
++            let authored = table["messages"][reason.code()][language].as_str().unwrap();
++            assert_eq!(reason.message(language).unwrap(), authored.replace("<reason>", "store-Cancelled"), "{language}");
++        }
++        assert_ne!(reason.message("en"), reason.message("de"));
++        assert_eq!(reason.message("fr"), None);
++    }
++}
++
++#[cfg(not(any(target_os = "macos", target_os = "linux")))]
++#[test]
++fn a_platform_without_a_writer_never_runs_the_body() {
++    let result = write_existing_repository_products(&std::env::temp_dir(), GraphStoreBackend::Directory, Instant::now(), &|| false, &|_| (),
++        |_| panic!("no writer on this platform"));
++    assert_eq!(result, Err::<(), _>(NoBuildCache::PlatformUnsupported));
++}
++
++#[cfg(any(target_os = "macos", target_os = "linux"))]
++mod supported {
++    use super::*;
++    use crate::tests::journal_custody::lease_namespace;
++    use semio_framework_repo_cache_store::{storage_definitions, DirectoryAttachment};
++    use std::fs;
++    use std::io::Write;
++    use std::os::unix::fs::MetadataExt;
++    use std::time::Duration;
++
++    const ALLOCATION: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
++
++    struct Fixture { home: PathBuf }
++
++    impl Drop for Fixture {
++        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.home); }
++    }
++
++    impl Fixture {
++        fn new(name: &str, leases: &str, products: &str) -> Self {
++            let scratch = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).canonicalize().unwrap();
++            let home = scratch.join(format!("pw{name}-{}", std::process::id()));
++            let _ = fs::remove_dir_all(&home);
++            fs::create_dir(&home).unwrap();
++            let fixture = Self { home };
++            fixture.image("leases", "l", leases);
++            fixture.image("products", "p", products);
++            fixture
++        }
++
++        fn image(&self, partition: &str, folder: &str, state: &str) {
++            let image = self.home.join(folder);
++            match state {
++                "absent" => (),
++                "unpublished" => fs::create_dir(&image).unwrap(),
++                "unmounted" | "detached" => {
++                    fs::create_dir(&image).unwrap();
++                    fs::write(image.join("image.json"), b"{}").unwrap();
++                    fs::write(image.join("fixed.dmg"), b"image").unwrap();
++                    if state == "unmounted" { fs::create_dir(image.join("m")).unwrap(); }
++                }
++                "born" => self.born(partition, &image),
++                other => panic!("{other}"),
++            }
++        }
++
++        fn born(&self, partition: &str, image: &Path) {
++            let (filesystem, capacity) = sizes(partition);
++            fs::create_dir_all(image.join("m")).unwrap();
++            fs::create_dir(image.join("v")).unwrap();
++            let placeholder = fs::symlink_metadata(image.join("v")).unwrap();
++            let underlying = serde_json::json!({"dev": placeholder.dev().to_string(), "ino": placeholder.ino().to_string(), "mode": placeholder.mode()});
++            fs::write(image.join("fixed.dir"), format!("{{\"version\":1,\"kind\":\"directory-partition\",\"filesystemBytes\":{filesystem},\"maximumPhysicalBytes\":{capacity},\"underlying\":{{\"dev\":\"{}\",\"ino\":\"{}\",\"mode\":{}}}}}\n",
++                placeholder.dev(), placeholder.ino(), placeholder.mode())).unwrap();
++            let anchor = fs::symlink_metadata(image.join("fixed.dir")).unwrap();
++            let platform = if cfg!(target_os = "macos") { "darwin" } else { "linux" };
++            fs::write(image.join("image.json"), serde_json::json!({"version":1,"platform":platform,"dev":anchor.dev(),"ino":anchor.ino(),"size":anchor.size(),
++                "filesystemBytes":filesystem,"maximumPhysicalBytes":capacity,"mountDirectory":underlying}).to_string()).unwrap();
++            if partition == "leases" { self.namespaces(image); } else { charge(partition, image, filesystem); }
++        }
++
++        fn namespaces(&self, image: &Path) {
++            let keys = GraphStoreLeaseKeys::for_image(image).unwrap();
++            lease_namespace(&self.home.join("c"), &[keys.image(), keys.mapping()]);
++            let namespace = image.join("m").join("data");
++            lease_namespace(&namespace, &[]);
++            fs::create_dir(image.join("boot-recovery")).unwrap();
++            self.record(&serde_json::json!({"v":1,"type":"commit","boot":host_boot(),"at":1,"done":0,"skipped":0,"retained":0}));
++            fs::write(self.stamp(), b"").unwrap();
++        }
++
++        fn record(&self, event: &serde_json::Value) { fs::write(self.ledger(""), format!("{event}\n")).unwrap(); }
++
++        fn stamp(&self) -> PathBuf {
++            let mut path = self.ledger("#images").into_os_string();
++            path.push(".stamp");
++            path.into()
++        }
++
++        fn age_stamp(&self) { fs::OpenOptions::new().write(true).open(self.stamp()).unwrap().set_modified(std::time::SystemTime::UNIX_EPOCH).unwrap(); }
++
++        fn namespace(&self) -> PathBuf { self.home.join("l").join("m").join("data") }
++
++        fn ledger(&self, scope: &str) -> PathBuf {
++            let identity = format!("{}{scope}", self.namespace().to_str().unwrap());
++            self.home.join("l").join("boot-recovery").join(format!("{}.jsonl", semio_framework_hash::sha256_hex(identity.as_bytes())))
++        }
++
++        fn journal(&self) -> PathBuf {
++            journal(&self.home.join("p"))
++        }
++
++        fn append(&self, event: &serde_json::Value) {
++            writeln!(fs::OpenOptions::new().append(true).open(self.journal()).unwrap(), "{event}").unwrap();
++        }
++
++        fn run<R>(&self, backend: GraphStoreBackend, stopped: bool, progress: &dyn Fn(&str), body: impl FnOnce(&ProductsWriter<'_>) -> R) -> Result<R, NoBuildCache> {
++            write_existing_repository_products(&self.home, backend, Instant::now() + Duration::from_secs(60), &|| stopped, progress, body)
++        }
++    }
++
++    fn sizes(partition: &str) -> (u64, u64) {
++        let budget = RepositoryBudget::read(include_str!("../../../../🔣️policy.json"), &|| false).unwrap();
++        (budget.partitions[partition].filesystem_bytes, budget.partitions[partition].capacity_bytes)
++    }
++
++    fn journal(image: &Path) -> PathBuf {
++        image.join("m").join(storage_definitions()["FundingInitializationProtocol"]["const"]["journalName"].as_str().unwrap())
++    }
++
++    fn charge(partition: &str, image: &Path, bytes: u64) {
++        let owner = format!("repository:{partition}-store");
++        fs::write(image.join("m").join(format!("{partition}.json")), serde_json::json!({"version":1,"allocation":ALLOCATION,"owner":owner,"bytes":bytes}).to_string()).unwrap();
++        let reserved = serde_json::json!({"type":"reserved","allocation":{"id":ALLOCATION,"owner":owner,"kind":"artifact-publication","bytes":bytes,"phase":"reserved"}});
++        let committed = serde_json::json!({"type":"committed","id":ALLOCATION});
++        fs::write(journal(image), format!("{reserved}\n{committed}\n")).unwrap();
++    }
++
++    fn host_boot() -> String {
++        let text = if cfg!(target_os = "macos") {
++            String::from_utf8(std::process::Command::new("/usr/sbin/sysctl").args(["-n", "kern.bootsessionuuid"]).output().unwrap().stdout).unwrap()
++        } else {
++            fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap()
++        };
++        text.trim().to_ascii_uppercase()
++    }
++
++    fn listing(directory: &Path) -> Vec<PathBuf> {
++        let mut rows = Vec::new();
++        for entry in fs::read_dir(directory).unwrap() {
++            let path = entry.unwrap().path();
++            if path.is_dir() { rows.extend(listing(&path)); }
++            rows.push(path);
++        }
++        rows.sort();
++        rows
++    }
++
++    #[test]
++    fn the_authored_cases_answer_as_declared() {
++        let table = table();
++        for (index, case) in table["cases"].as_array().unwrap().iter().enumerate() {
++            let fixture = Fixture::new(&index.to_string(), case["leases"].as_str().unwrap(), case["products"].as_str().unwrap());
++            match case["fault"].as_str() {
++                None | Some("cancelled") => (),
++                Some("retired-charge") => fixture.append(&serde_json::json!({"type":"retiring","id":ALLOCATION})),
++                Some("uncharged") => fs::remove_file(fixture.home.join("p").join("m").join("products.json")).unwrap(),
++                Some("stamp-absent") => fs::remove_file(fixture.stamp()).unwrap(),
++                Some("stamp-stale") => fixture.age_stamp(),
++                Some("ledger-absent") => fs::remove_file(fixture.ledger("")).unwrap(),
++                Some("ledger-uncommitted") => fixture.record(&serde_json::json!({"v":1,"type":"begin","boot":host_boot(),"at":1,"steps":0,"plan":"0".repeat(64)})),
++                Some("ledger-other-boot") => fixture.record(&serde_json::json!({"v":1,"type":"commit","boot":"00000000-0000-0000-0000-000000000000","at":1,"done":0,"skipped":0,"retained":0})),
++                Some(other) => panic!("{other}"),
++            }
++            let backend = match case["backend"].as_str().unwrap() { "mounted" => GraphStoreBackend::Mounted, "directory" => GraphStoreBackend::Directory, other => panic!("{other}") };
++            let before = listing(&fixture.home);
++            let mut ran = false;
++            let result = fixture.run(backend, case["fault"] == "cancelled", &|_| (), |writer| { ran = true; writer.allowance() });
++            let expected = case["expected"].as_str().unwrap();
++            match result {
++                Ok(allowance) => {
++                    assert_eq!(expected, "admitted", "{case}");
++                    assert_eq!(Some(allowance), table["allowanceBytes"].as_u64());
++                }
++                Err(reason) => {
++                    assert_eq!(reason.code(), expected, "{case}");
++                    let detail = match reason { NoBuildCache::Refused(error) => Some(error.reason()), _ => None };
++                    assert_eq!(detail.as_deref(), case["reason"].as_str(), "{case}");
++                }
++            }
++            assert_eq!(ran, expected == "admitted", "{case}");
++            if matches!(expected, "not-born" | "not-mounted") { assert_eq!(listing(&fixture.home), before, "{case}"); }
++        }
++    }
++
++    #[test]
++    fn a_run_holds_the_two_images_and_leaves_the_mapping_and_the_journal_to_others() {
++        let fixture = Fixture::new("c", "born", "born");
++        let (filesystem, capacity) = sizes("products");
++        let image = fixture.home.join("p");
++        let keys = GraphStoreLeaseKeys::for_image(&image).unwrap();
++        let lease_keys = GraphStoreLeaseKeys::for_image(&fixture.home.join("l")).unwrap();
++        let journal = DirectoryAttachment::observe(&image, filesystem, capacity, &|| false).unwrap().journal_resource().to_owned();
++        let (control, namespace) = (fixture.home.join("c"), fixture.namespace());
++        let busy = |name: &str| {
++            let (directory, resource) = match name {
++                "leases-image" => (&control, lease_keys.image()),
++                "products-image" => (&namespace, keys.image()),
++                "products-mapping" => (&namespace, keys.mapping()),
++                "products-journal" => (&namespace, journal.as_str()),
++                other => panic!("{other}"),
++            };
++            matches!(LeaseWriteTransaction::try_acquire(directory, resource, &|| false), Err(LeaseTransactionError::Busy))
++        };
++        let table = table();
++        let names = |key: &str| table["custody"][key].as_array().unwrap().iter().map(|name| name.as_str().unwrap().to_owned()).collect::<Vec<_>>();
++        fixture.run(GraphStoreBackend::Directory, false, &|_| (), |writer| {
++            assert_eq!(writer.root(), image.join("m"));
++            for name in names("held") { assert!(busy(&name), "{name}"); }
++            for name in names("free") { assert!(!busy(&name), "{name}"); }
++            assert_eq!(writer.recheck(&|| false), Ok(()));
++            assert!(!busy("products-mapping"));
++        }).unwrap();
++        for name in names("held") { assert!(!busy(&name), "{name}"); }
++    }
++
++    #[test]
++    fn a_recheck_follows_the_journal_and_refuses_a_retired_charge() {
++        let fixture = Fixture::new("j", "born", "born");
++        fixture.run(GraphStoreBackend::Directory, false, &|_| (), |writer| {
++            fixture.append(&serde_json::json!({"type":"reserved","allocation":{"id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","owner":"other","kind":"artifact-publication","bytes":1,"phase":"reserved"}}));
++            assert_eq!(writer.recheck(&|| false), Ok(()));
++            assert_eq!(writer.recheck(&|| true), Err(Cancelled));
++            fixture.append(&serde_json::json!({"type":"retiring","id":ALLOCATION}));
++            assert_eq!(writer.recheck(&|| false), Err(GraphReservationError::Changed));
++        }).unwrap();
++    }
++
++    #[test]
++    fn a_body_that_ran_keeps_its_value_when_the_custody_no_longer_verifies() {
++        let fixture = Fixture::new("k", "born", "born");
++        let seen = std::cell::RefCell::new(Vec::<String>::new());
++        let result = fixture.run(GraphStoreBackend::Directory, false, &|detail| seen.borrow_mut().push(detail.to_owned()), |_| {
++            writeln!(fs::OpenOptions::new().append(true).open(fixture.home.join("l").join("image.json")).unwrap()).unwrap();
++            7
++        });
++        assert_eq!(result, Ok(7));
++        assert!(seen.borrow().iter().any(|detail| detail == "store-Changed"), "{seen:?}");
++    }
++
++    #[cfg(target_os = "macos")]
++    #[test]
++    fn the_graph_route_still_demands_a_recent_image_sweep() {
++        use crate::{read_settled_repository_graph, write_existing_repository_graph};
++        let fixture = Fixture::new("g", "born", "absent");
++        let image = fixture.home.join("g");
++        fixture.born("graph", &image);
++        let keys = GraphStoreLeaseKeys::for_image(&image).unwrap();
++        for resource in [keys.image(), keys.mapping()] { materialize(&fixture.namespace(), resource, &|| false).unwrap(); }
++        let deadline = || Instant::now() + Duration::from_secs(60);
++        let read = || read_settled_repository_graph(&fixture.home, GraphStoreBackend::Directory, deadline(), &|| false, &|_| (), |_| Ok(()));
++        assert_eq!(read(), Ok(()));
++        fixture.age_stamp();
++        let stale = Err(Unavailable(UnavailableCheck::ImageSweepStampStale));
++        assert_eq!(read(), stale);
++        assert_eq!(write_existing_repository_graph(&fixture.home, GraphStoreBackend::Directory, deadline(), &|| false, &|_| (), |_| Ok(())), stale);
++        fs::remove_file(fixture.stamp()).unwrap();
++        assert_eq!(read(), Err(Unavailable(UnavailableCheck::ImageSweepStampAbsent)));
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🧪️tests/products-writer-oracle.py
+@@ -0,0 +1,42 @@
++"""🔮️ Derives the outcomes of products-writer.json from the written rules and the authored budget, standard library only."""
++
++import json
++import pathlib
++
++HERE = pathlib.Path(__file__).resolve().parent
++TABLE = json.loads((HERE.parent / "products-writer.json").read_text(encoding="utf-8"))
++POLICY = json.loads((HERE.parents[3] / "🔣️policy.json").read_text(encoding="utf-8"))
++FAULTS = {
++    "cancelled": "store-Cancelled",
++    "ledger-absent": "store-Unavailable:boot-ledger-absent",
++    "ledger-uncommitted": "store-Unavailable:boot-not-committed",
++    "ledger-other-boot": "store-Unavailable:boot-not-committed",
++    "uncharged": "store-Unavailable:record-absent",
++    "retired-charge": "store-Invalid",
++}
++TOLERATED = (None, "stamp-absent", "stamp-stale")
++BORN = {"unmounted", "detached", "born"}
++
++
++def outcome(case):
++    if case["fault"] == "cancelled":
++        return "store-refused", FAULTS["cancelled"]
++    images = (case["leases"], case["products"])
++    if any(state not in BORN for state in images):
++        return "not-born", None
++    if case["backend"] == "mounted" and any(state != "born" for state in images):
++        return "not-mounted", None
++    if case["fault"] not in TOLERATED:
++        return "store-refused", FAULTS[case["fault"]]
++    return "admitted", None
++
++
++assert TABLE["allowanceBytes"] == POLICY["partitions"]["products"]["capacityBytes"] - (1 << 20)
++for case in TABLE["cases"]:
++    assert outcome(case) == (case["expected"], case["reason"]), case["name"]
++codes = {case["expected"] for case in TABLE["cases"]} - {"admitted"} | {"platform-unsupported"}
++assert codes == set(TABLE["messages"])
++for code, texts in TABLE["messages"].items():
++    assert set(texts) == {"en", "de"} and texts["en"] != texts["de"], code
++    assert all(("<reason>" in text) == (code == "store-refused") for text in texts.values()), code
++print(f"{len(TABLE['cases'])} cases and {len(TABLE['messages'])} messages agree")

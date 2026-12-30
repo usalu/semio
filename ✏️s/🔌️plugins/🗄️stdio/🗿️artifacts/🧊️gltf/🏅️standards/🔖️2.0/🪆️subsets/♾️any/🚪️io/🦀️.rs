@@ -17,6 +17,10 @@ mod accessor_view;
 pub use accessor_view::GltfFloatAccessorView;
 #[path = "📡️data-uri/🦀️.rs"]
 pub mod data_uri;
+
+#[path = "asset-version.rs"]
+mod asset_version;
+pub use asset_version::GltfAssetVersionCheck;
 //#region 🔖️Base64
 /// 🔤️ Standard base64 alphabet (RFC 4648 §4) — glTF `data:` URIs never use the URL-safe variant.
 const B64_TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -354,6 +358,12 @@ pub fn normalize_components(component_type: GltfComponentType, components: &mut 
 /// `accessor.sparse` substitution (base is zero-filled when there's no `bufferView`, per spec).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_accessor(document: &GltfDocument, buffers: &[Vec<u8>], accessor_index: usize) -> Result<GltfDecodedAccessor, String> {
+    decode_accessor_with(&GltfReadContext::new(document), buffers, accessor_index)
+}
+
+/// 🧩️ Decodes an accessor under this document-bound admission.
+pub fn decode_accessor_with(reader: &GltfReadContext<'_>, buffers: &[Vec<u8>], accessor_index: usize) -> Result<GltfDecodedAccessor, String> {
+    let document = reader.document;
     let acc = document.accessors.get(accessor_index).ok_or_else(|| format!("accessor index {accessor_index} out of range"))?;
     let component_type = acc.component_type;
     let accessor_type = acc.kind;
@@ -365,10 +375,10 @@ pub fn decode_accessor(document: &GltfDocument, buffers: &[Vec<u8>], accessor_in
     let mut components = match acc.buffer_view {
         Some(view) => {
             let stride = document.buffer_views.get(view).and_then(|view| view.byte_stride);
-            read_elements(&view_bytes(document, buffers, view)?, acc.byte_offset, component_type, accessor_type, count, stride)?
+            read_elements(&view_bytes_with(reader, buffers, view)?, acc.byte_offset, component_type, accessor_type, count, stride)?
         }
         None => match draco_source(document, accessor_index) {
-            Some((primitive, semantic)) => draco_components(&*draco_mesh(document, buffers, primitive).map_err(|refusal| refusal.to_string())?, semantic, count, nc)?,
+            Some((primitive, semantic)) => draco_components(&*draco_mesh_with(reader, buffers, primitive).map_err(|refusal| refusal.to_string())?, semantic, count, nc)?,
             None if length <= MAX_ZERO_FILLED_COMPONENTS => vec![0.0f64; length],
             None => return Err(format!("accessor without a bufferView declares {count} elements, more than this reader materialises")),
         },
@@ -383,8 +393,8 @@ pub fn decode_accessor(document: &GltfDocument, buffers: &[Vec<u8>], accessor_in
         if !is_index_component(indices_component) {
             return Err("sparse accessor indices must be unsigned integers".into());
         }
-        let indices = read_elements(&view_bytes(document, buffers, sparse.indices.buffer_view)?, sparse.indices.byte_offset, indices_component, GltfAccessorType::Scalar, sparse_count, None)?;
-        let values = read_elements(&view_bytes(document, buffers, sparse.values.buffer_view)?, sparse.values.byte_offset, component_type, accessor_type, sparse_count, None)?;
+        let indices = read_elements(&view_bytes_with(reader, buffers, sparse.indices.buffer_view)?, sparse.indices.byte_offset, indices_component, GltfAccessorType::Scalar, sparse_count, None)?;
+        let values = read_elements(&view_bytes_with(reader, buffers, sparse.values.buffer_view)?, sparse.values.byte_offset, component_type, accessor_type, sparse_count, None)?;
 
         for i in 0..sparse_count {
             let idx = indices[i] as usize;
@@ -409,11 +419,17 @@ pub fn is_index_component(component_type: GltfComponentType) -> bool {
 /// 🔺️ Decodes an index accessor: an unsigned, non-normalised SCALAR accessor, never a coerced float or signed value.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_indices(document: &GltfDocument, buffers: &[Vec<u8>], accessor_index: usize) -> Result<Vec<u32>, String> {
+    decode_indices_with(&GltfReadContext::new(document), buffers, accessor_index)
+}
+
+/// 🔺️ Decodes indices under this document-bound admission.
+pub fn decode_indices_with(reader: &GltfReadContext<'_>, buffers: &[Vec<u8>], accessor_index: usize) -> Result<Vec<u32>, String> {
+    let document = reader.document;
     let acc = document.accessors.get(accessor_index).ok_or_else(|| format!("accessor index {accessor_index} out of range"))?;
     if !is_index_component(acc.component_type) || acc.kind != GltfAccessorType::Scalar || acc.normalized {
         return Err("indices must be a non-normalised unsigned SCALAR accessor".into());
     }
-    Ok(decode_accessor(document, buffers, accessor_index)?.components.into_iter().map(|value| value as u32).collect())
+    Ok(decode_accessor_with(reader, buffers, accessor_index)?.components.into_iter().map(|value| value as u32).collect())
 }
 /// 🧱️ The most bytes all compressed bufferViews of one document may decompress to.
 pub const MAX_DECODED_VIEW_BYTES: usize = 1 << 29;
@@ -461,14 +477,37 @@ pub fn declared_decoded_view_bytes(document: &GltfDocument) -> usize {
     })
     .saturating_add(declared_draco_bytes(document))
 }
+/// 📚️ Document-bound admission shared by reads in one operation.
+pub struct GltfReadContext<'a> {
+    document: &'a GltfDocument,
+    decoded_bytes: std::cell::OnceCell<usize>,
+    #[cfg(test)]
+    calculations: std::cell::Cell<usize>,
+}
+
+impl<'a> GltfReadContext<'a> {
+    /// 🧭️ Binds admission to the immutable document being read.
+    pub fn new(document: &'a GltfDocument) -> Self { Self { document, decoded_bytes: std::cell::OnceCell::new(), #[cfg(test)] calculations: std::cell::Cell::new(0) } }
+    /// 📄️ The document whose declarations govern these reads.
+    pub fn document(&self) -> &'a GltfDocument { self.document }
+    /// 📏️ The aggregate decoded bytes declared by this document.
+    pub fn decoded_bytes(&self) -> usize {
+        *self.decoded_bytes.get_or_init(|| {
+            #[cfg(test)]
+            self.calculations.set(self.calculations.get() + 1);
+            declared_decoded_view_bytes(self.document)
+        })
+    }
+}
+
 /// 🗜️ Decompresses once per distinct input: every later read of the same bytes shares the result.
-fn decompress(document: &GltfDocument, source: &[u8], count: usize, stride: usize, mode: &str, filter: &str) -> Result<std::sync::Arc<[u8]>, String> {
+fn decompress(reader: &GltfReadContext<'_>, source: &[u8], count: usize, stride: usize, mode: &str, filter: &str) -> Result<std::sync::Arc<[u8]>, String> {
     DECOMPRESSIONS.with_borrow_mut(|(entries, meshes, held)| {
+        if reader.decoded_bytes() > MAX_DECODED_VIEW_BYTES {
+            return Err("the compressed bufferViews of the document decompress to more than this reader materialises".into());
+        }
         if let Some(entry) = entries.iter().find(|entry| entry.count == count && entry.stride == stride && entry.mode == mode && entry.filter == filter && entry.source == source) {
             return entry.result.clone();
-        }
-        if declared_decoded_view_bytes(document) > MAX_DECODED_VIEW_BYTES {
-            return Err("the compressed bufferViews of the document decompress to more than this reader materialises".into());
         }
         let result = meshopt::decode(source, count, stride, mode, filter).map(std::sync::Arc::<[u8]>::from);
         let size = source.len() + result.as_ref().map_or(0, |bytes| bytes.len());
@@ -482,29 +521,61 @@ fn decompress(document: &GltfDocument, source: &[u8], count: usize, stride: usiz
         result
     })
 }
+/// 🧩️ Borrows a complete core view when meshopt is optional and its declared and actual ranges exist.
+pub fn meshopt_core_fallback<'a>(document: &GltfDocument, buffers: &'a [Vec<u8>], view: usize, required: bool) -> Option<&'a [u8]> {
+    if required { return None; }
+    let view = document.buffer_views.get(view)?;
+    if view.byte_length == 0 { return None; }
+    let end = view.byte_offset.checked_add(view.byte_length)?;
+    if end > document.buffers.get(view.buffer)?.byte_length { return None; }
+    buffers.get(view.buffer)?.get(view.byte_offset..end)
+}
+
 /// 📖️ The bytes of `document.bufferViews[view]`, decompressed when it carries `EXT_meshopt_compression`.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn view_bytes<'a>(document: &GltfDocument, buffers: &'a [Vec<u8>], view: usize) -> Result<GltfViewBytes<'a>, String> {
+    view_bytes_with(&GltfReadContext::new(document), buffers, view)
+}
+
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+enum StoredRangeError { Missing, Empty, Bounds }
+fn stored_range(buffers:&[Vec<u8>],buffer:usize,offset:usize,length:usize)->Result<std::ops::Range<usize>,StoredRangeError>{
+ let bytes=buffers.get(buffer).ok_or(StoredRangeError::Missing)?;if bytes.is_empty(){return Err(StoredRangeError::Empty)}let end=offset.checked_add(length).ok_or(StoredRangeError::Bounds)?;if end>bytes.len(){return Err(StoredRangeError::Bounds)}Ok(offset..end)
+}
+#[cfg(any(test, feature = "testing"))]
+#[path = "view-admission.rs"]
+pub mod view_admission;
+
+/// 📖️ Reads a view under this document-bound admission.
+pub fn view_bytes_with<'a>(reader: &GltfReadContext<'_>, buffers: &'a [Vec<u8>], view: usize) -> Result<GltfViewBytes<'a>, String> {
+    let document = reader.document;
     let bv = document.buffer_views.get(view).ok_or_else(|| format!("bufferView index {view} out of range"))?;
     let compression = json_member(bv.extensions.as_ref(), "EXT_meshopt_compression");
-    let (buffer, offset, length) = match compression {
-        Some(extension) => {
-            let field = |name| json_index(json_member(Some(extension), name));
-            (field("buffer").ok_or("EXT_meshopt_compression lacks a buffer")?, field("byteOffset").unwrap_or(0), field("byteLength").ok_or("EXT_meshopt_compression lacks a byteLength")?)
-        }
-        None => (bv.buffer, bv.byte_offset, bv.byte_length),
+    let slice = |buffer: usize, offset: usize, length: usize| -> Result<&'a [u8], String> {
+        let range = stored_range(buffers,buffer,offset,length).map_err(|error|match error {
+            StoredRangeError::Missing => format!("buffer index {buffer} out of range"),
+            StoredRangeError::Empty => unavailable_buffer(document, buffer),
+            StoredRangeError::Bounds => format!("bufferView {view} reaches beyond buffer {buffer}"),
+        })?;
+        Ok(&buffers[buffer][range])
     };
-    let bytes = buffers.get(buffer).ok_or_else(|| format!("buffer index {buffer} out of range"))?;
-    if bytes.is_empty() {
-        return Err(unavailable_buffer(document, buffer));
+    let Some(extension) = compression else { return slice(bv.buffer, bv.byte_offset, bv.byte_length).map(GltfViewBytes::Stored) };
+    let decoded: Result<GltfViewBytes<'a>, String> = (|| {
+            let field = |name| json_index(json_member(Some(extension), name));
+            let source = slice(field("buffer").ok_or("EXT_meshopt_compression lacks a buffer")?, field("byteOffset").unwrap_or(0), field("byteLength").ok_or("EXT_meshopt_compression lacks a byteLength")?)?;
+            let count = field("count").ok_or("EXT_meshopt_compression lacks a count")?;
+            let stride = field("byteStride").ok_or("EXT_meshopt_compression lacks a byteStride")?;
+            let mode = json_text(json_member(Some(extension), "mode")).ok_or("EXT_meshopt_compression lacks a mode")?;
+            let filter = json_text(json_member(Some(extension), "filter")).unwrap_or("NONE");
+            let bytes = decompress(reader, source, count, stride, mode, filter)?;
+            if bytes.len() != bv.byte_length { return Err("EXT_meshopt_compression decoded length differs from bufferView byteLength".into()); }
+            Ok(GltfViewBytes::Decoded(bytes))
+    })();
+    if decoded.is_err() {
+        let required = document.extensions_required.iter().any(|name| name == "EXT_meshopt_compression");
+        if let Some(bytes) = meshopt_core_fallback(document, buffers, view, required) { return Ok(GltfViewBytes::Stored(bytes)); }
     }
-    let slice = offset.checked_add(length).and_then(|end| bytes.get(offset..end)).ok_or_else(|| format!("bufferView {view} reaches beyond buffer {buffer}"))?;
-    let Some(extension) = compression else { return Ok(GltfViewBytes::Stored(slice)) };
-    let count = json_index(json_member(Some(extension), "count")).ok_or("EXT_meshopt_compression lacks a count")?;
-    let stride = json_index(json_member(Some(extension), "byteStride")).ok_or("EXT_meshopt_compression lacks a byteStride")?;
-    let mode = json_text(json_member(Some(extension), "mode")).ok_or("EXT_meshopt_compression lacks a mode")?;
-    let filter = json_text(json_member(Some(extension), "filter")).unwrap_or("NONE");
-    decompress(document, slice, count, stride, mode, filter).map(GltfViewBytes::Decoded)
+    decoded
 }
 //#region 🔖️Draco
 /// 🐉️ The `KHR_draco_mesh_compression` extension of a primitive.
@@ -559,6 +630,12 @@ fn declared_draco_bytes(document: &GltfDocument) -> usize {
 /// 🐲️ The unpacked mesh of a primitive, decoded once per distinct input and checked against the accessors.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn draco_mesh(document: &GltfDocument, buffers: &[Vec<u8>], primitive: &GltfPrimitive) -> Result<std::sync::Arc<DracoMesh>, DracoRefusal> {
+    draco_mesh_with(&GltfReadContext::new(document), buffers, primitive)
+}
+
+/// 🐲️ Decodes Draco under this document-bound admission.
+pub fn draco_mesh_with(reader: &GltfReadContext<'_>, buffers: &[Vec<u8>], primitive: &GltfPrimitive) -> Result<std::sync::Arc<DracoMesh>, DracoRefusal> {
+    let document = reader.document;
     let extension = draco_extension(primitive).ok_or(DracoRefusal::Malformed("the primitive is not compressed"))?;
     if primitive.mode.unwrap_or(4) != 4 {
         return Err(DracoRefusal::Unsupported("primitive mode other than triangles"));
@@ -568,10 +645,10 @@ pub fn draco_mesh(document: &GltfDocument, buffers: &[Vec<u8>], primitive: &Gltf
     let accessor = |semantic: &str| primitive.attributes.iter().find(|(name, _)| name == semantic).and_then(|(_, accessor)| document.accessors.get(*accessor));
     let corners = primitive.indices.and_then(|indices| document.accessors.get(indices)).map(|indices| indices.count).filter(|count| count % 3 == 0).ok_or(DracoRefusal::Malformed("the primitive needs indices for whole triangles"))?;
     let points = ids.iter().find_map(|(semantic, _)| accessor(semantic)).map(|accessor| accessor.count).ok_or(DracoRefusal::Malformed("the extension packs no attribute of the primitive"))?;
-    if declared_decoded_view_bytes(document) > MAX_DECODED_VIEW_BYTES {
+    if reader.decoded_bytes() > MAX_DECODED_VIEW_BYTES {
         return Err(DracoRefusal::TooLarge);
     }
-    let source = view_bytes(document, buffers, view).map_err(|_| DracoRefusal::Malformed("the compressed bufferView cannot be read"))?;
+    let source = view_bytes_with(reader, buffers, view).map_err(|_| DracoRefusal::Malformed("the compressed bufferView cannot be read"))?;
     let limits = DracoLimits { triangles: corners / 3, points, bytes: MAX_DECODED_VIEW_BYTES };
     let mesh = unpack(&source, ids, limits)?;
     let typed = |attribute: &DracoAttribute, component_type: GltfComponentType| draco_component_type(attribute.component) == Some(component_type);
@@ -649,16 +726,11 @@ fn draco_components(mesh: &DracoMesh, semantic: Option<&str>, count: usize, comp
 //#endregion 🔖️Draco
 //#endregion 🔖️AccessorModel
 //#region 🔖️DocumentCodec
-/// ✅️ Structural well-formedness only -- glTF 2.0 §3.9: `asset.version` is the one universally
-/// mandatory field (already enforced by the type system: [`GltfAsset::version`] is a plain
-/// `String`, not `Option<String>`) -- this only rejects the empty string, since serde alone can't
-/// express "non-empty". No mesh/accessor/POSITION precondition: a document with zero meshes (a
-/// scene-only or skin-only document) is legitimately valid glTF and must parse.
+/// ✅️ Checks the asset's format compatibility, including documents with zero meshes.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate_document(document: &GltfDocument) -> Result<(), String> {
-    if document.asset.version.trim().is_empty() {
-        return Err("gltf document 'asset.version' missing or not a string".into());
-    }
+    let mut version = GltfAssetVersionCheck::default();
+    while !version.advance(&document.asset)? {}
     Ok(())
 }
 //#endregion 🔖️DocumentCodec
@@ -732,3 +804,20 @@ pub fn scene_geometry(document: &GltfDocument, buffers: &[Vec<u8>]) -> (Vec<[f64
 #[cfg(test)]
 #[path = "🧵️json-source/🦀️.rs"]
 mod json_source;
+
+#[cfg(test)]
+mod read_context_tests {
+    use super::*;
+
+    #[test]
+    fn aggregate_is_computed_once_per_document_context() {
+        let document = GltfDocument::default();
+        let first = GltfReadContext::new(&document);
+        let second = GltfReadContext::new(&document);
+        for _ in 0..100 { assert_eq!(first.decoded_bytes(), 0); }
+        assert_eq!(first.calculations.get(), 1);
+        assert_eq!(second.calculations.get(), 0);
+        assert_eq!(second.decoded_bytes(), 0);
+        assert_eq!(second.calculations.get(), 1);
+    }
+}

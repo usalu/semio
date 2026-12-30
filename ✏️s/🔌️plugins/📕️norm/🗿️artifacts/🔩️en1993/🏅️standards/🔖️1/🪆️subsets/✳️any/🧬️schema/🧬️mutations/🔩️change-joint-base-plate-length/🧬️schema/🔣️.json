@@ -31,6 +31,7 @@
     },
     "newBasePlateLength": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Base plate length L_p",

@@ -1,0 +1,1467 @@
+diff -ruN a/🎬️scene/📊️storey-response/🦀️.rs b/🎬️scene/📊️storey-response/🦀️.rs
+--- a/🎬️scene/📊️storey-response/🦀️.rs	2026-12-23 01:27:22
++++ b/🎬️scene/📊️storey-response/🦀️.rs	2026-12-23 01:27:22
+@@ -20,14 +20,6 @@
+     if along_y { "y" } else { "x" }
+ }
+ 
+-/// 📊️ The storey shear `V_i = Σ_{j ≥ i} F_j` of every storey of one force vector, bottom up.
+-pub fn storey_shears(forces: &[f64]) -> Vec<f64> {
+-    let mut sum = 0.0;
+-    let mut shears: Vec<f64> = forces.iter().rev().map(|f| { sum += f; sum }).collect();
+-    shears.reverse();
+-    shears
+-}
+-
+ /// 📊️ The interstorey drift limit `θ·h/ν` of every storey [m] (damage limitation, EN 1998-1 4.4.3.2).
+ pub fn drift_limits_m(building: &En1998Building) -> Vec<f64> {
+     let theta = part_1::drift_theta(building.drift_limit_class);
+@@ -56,7 +48,7 @@
+     let mut markers = Vec::new();
+     let mut columns = vec![column("Elevation z", "H\u{f6}he z", "m", mid.clone())];
+     for system in response.systems.iter().filter(|s| s.forces.len() == mid.len() && !mid.is_empty()) {
+-        let shears = storey_shears(&system.forces);
++        let shears = &system.shears;
+         let dir = direction(system.along_y);
+         series.push(Series::Polyline { id: format!("shear-{}", system.id), label: loc(&format!("Storey shear {dir}, system {}", system.id), &format!("Geschossquerkraft {dir}, System {}", system.id)), points: steps(&shears), style: stroke(if system.along_y { Tone::Warning } else { Tone::Info }, 2.0, if system.along_y { Dash::Dashed } else { Dash::Solid }) });
+         for (index, storey) in building.storeys.iter().enumerate() {
+diff -ruN a/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 01:27:22
++++ b/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 01:27:22
+@@ -1102,9 +1102,20 @@
+ }
+ 
+ #[test]
+-fn storey_shears_accumulate_from_the_top_down() {
+-    let shears = storey_response::storey_shears(&[1.0, 2.0, 3.0]);
+-    assert_eq!(shears, vec![6.0, 5.0, 3.0]);
++fn storey_shears_accumulate_from_the_top_down_only_without_modes() {
++    let mut document = fixtures().into_iter().find(|f| f.0 == "compliant_de_office").expect("fixture").1;
++    let summed = |forces: &[f64]| (0..forces.len()).map(|i| forces[i..].iter().sum::<f64>()).collect::<Vec<_>>();
++    let system = respond(&site(&document), &document.buildings[0]).systems[0].clone();
++    for (got, want) in system.shears.iter().zip(summed(&system.forces)) {
++        near(*got, want, "lateral force method");
++    }
++    document.buildings[0].analysis_method = semio_s_artifact_norm_en1998_model::AnalysisMethodChoice::Mrs;
++    for storey in &mut document.buildings[0].storeys {
++        (storey.stiffness_x, storey.stiffness_y) = (2.0e8, 2.0e8);
++    }
++    let system = respond(&site(&document), &document.buildings[0]).systems[0].clone();
++    assert!(system.shears.iter().zip(summed(&system.forces)).all(|(got, sum)| *got <= sum * (1.0 + 1.0e-12)), "combined shears stay below the sum of combined forces");
++    assert!(system.shears.len() < 2 || system.shears[0] < summed(&system.forces)[0] * (1.0 - 1.0e-6));
+ }
+ 
+ #[test]
+diff -ruN a/🎬️scene/🧮️response/🦀️.rs b/🎬️scene/🧮️response/🦀️.rs
+--- a/🎬️scene/🧮️response/🦀️.rs	2026-12-23 01:27:22
++++ b/🎬️scene/🧮️response/🦀️.rs	2026-12-23 01:27:22
+@@ -1,6 +1,7 @@
+ //! 🧮️ Response: the seismic quantities the projection draws (masses, T1, base shear, storey forces, modes), derived with the same `part_1` functions as the full seismic check so picture and report cannot disagree.
+ 
+ use super::model::{En1998Building, En1998Snapshot};
++use super::schema::building_effects::{self, GroundMotion};
+ use super::schema::{cracked_stiffness, na_de, part_1, part_3, wall_plan, AnnexParams};
+ 
+ pub use super::structure_views::Site;
+@@ -15,6 +16,7 @@
+     pub f_b: f64,
+     pub delta: f64,
+     pub forces: Vec<f64>,
++    pub shears: Vec<f64>,
+ }
+ 
+ /// 🌊️ One eigenmode of the shear building in one horizontal direction: normalised shape, period, participation factor, effective mass share and the elastic modal displacement per unit of the normalised shape in metres (u_i = Γ·S_De·φ_i).
+@@ -80,7 +82,8 @@
+ fn system_response(site: &Site, building: &En1998Building, system: &super::model::En1998System, masses: &[f64], heights: &[f64], total_mass: f64, t1: f64) -> SystemResponse {
+     let along_y = system.direction == semio_s_artifact_norm_en1998_model::AnalysisDirection::Y;
+     let base = part_1::design_base_shear(Some(system), building.elevation_regular, building.storeys.len(), total_mass, t1, site.a_gr, site.gamma_i, site.s, site.tb, site.tc, site.td);
+-    let (q, s_d, f_b) = ((base.q.min(base.q_max) * part_1::elevation_irregularity_q_factor(building.elevation_regular)).max(1.0), base.s_d, base.f_b);
++    let effects = building_effects::of(building, Some(system), &base, masses, heights, GroundMotion { a_g: site.a_gr, gamma_i: site.gamma_i, s: site.s, tb: site.tb, tc: site.tc, td: site.td });
++    let (f_b, forces, shears) = effects.map_or_else(|| (0.0, vec![0.0; masses.len()], vec![0.0; masses.len()]), |e| (e.base_shear_n, e.forces_n, e.shears_n));
+     let plan = if along_y { building.plan_width_m } else { building.plan_length_m };
+     let delta = if building.plan_width_m > 0.0 && building.plan_length_m > 0.0 {
+         let e0 = building.storeys.iter().map(|s| {
+@@ -91,8 +94,8 @@
+     } else {
+         1.0
+     };
+-    let forces = part_1::storey_forces_n(f_b, masses, heights).into_iter().map(|f| f * delta).collect();
+-    SystemResponse { id: system.id.clone(), along_y, q, s_d, f_b, delta, forces }
++    let twisted = |values: Vec<f64>| values.into_iter().map(|v| v * delta).collect();
++    SystemResponse { id: system.id.clone(), along_y, q: base.q_design.max(1.0), s_d: base.s_d, f_b, delta, forces: twisted(forces), shears: twisted(shears) }
+ }
+ 
+ fn modes_of(site: &Site, building: &En1998Building, masses: &[f64]) -> Vec<Mode> {
+diff -ruN a/🎬️scene/🧱️horizontal-elements/🦀️.rs b/🎬️scene/🧱️horizontal-elements/🦀️.rs
+--- a/🎬️scene/🧱️horizontal-elements/🦀️.rs	2026-12-23 01:27:22
++++ b/🎬️scene/🧱️horizontal-elements/🦀️.rs	2026-12-23 01:27:22
+@@ -150,12 +150,7 @@
+     if system.f_b <= 0.0 || n == 0 || system.forces.len() != n {
+         return;
+     }
+-    let mut shear = vec![0.0; n];
+-    let mut run = 0.0;
+-    for i in (0..n).rev() {
+-        run += system.forces[i];
+-        shear[i] = run;
+-    }
++    let shear = &system.shears;
+     let v_b = shear[0].max(1e-9);
+     let f_sum: f64 = system.forces.iter().sum::<f64>().max(1e-9);
+     let (x0, y0) = (o.x - 6.0, o.y + b.plan_length_m / 2.0 - SHEAR_BLOCK_DEPTH / 2.0);
+@@ -319,7 +314,7 @@
+     let mut out = Vec::new();
+     if let Some(system) = r.systems.iter().max_by(|a, c| a.f_b.total_cmp(&c.f_b)).filter(|s| s.f_b > 0.0 && s.forces.len() == r.elevations.len()) {
+         let n = system.forces.len();
+-        let shear: Vec<f64> = (0..n).map(|i| system.forces[i..].iter().sum()).collect();
++        let shear = system.shears.clone();
+         let z: Vec<f64> = r.elevations.iter().zip(&r.heights).map(|(e, h)| e - h / 2.0).collect();
+         let markers = (0..n).map(|i| {
+             let check = format!("en1998.1.{}.{}.storeyForces.{}", b.id, system.id, b.storeys[i].id);
+@@ -329,7 +324,7 @@
+         out.push(Diagram2d {
+             id: format!("base-shear:{}", b.id),
+             title: loc(&format!("Base shear distribution \u{2013} {}", b.name), &format!("Gesamtquerkraftverteilung \u{2013} {}", b.name)),
+-            description: loc("Storey forces F_i and storey shears V_i = \u{3a3} F_j over the elevation of the storeys (EN 1998-1, 4.3.3.2.3); the 3D scene animates the build-up from the roof down.", "Geschosskr\u{e4}fte F_i und Geschossquerkr\u{e4}fte V_i = \u{3a3} F_j \u{fc}ber der Geschossh\u{f6}he (EN 1998-1, 4.3.3.2.3); die 3D-Szene animiert den Aufbau vom Dach nach unten."),
++            description: loc("Storey forces F_i and storey shears V_i over the elevation of the storeys (EN 1998-1, 4.3.3.2.3); the 3D scene animates the build-up from the roof down.", "Geschosskr\u{e4}fte F_i und Geschossquerkr\u{e4}fte V_i \u{fc}ber der Geschossh\u{f6}he (EN 1998-1, 4.3.3.2.3); die 3D-Szene animiert den Aufbau vom Dach nach unten."),
+             axes: vec![axis("Force", "Kraft", QuantityKind::Force, "N", Some((0.0, shear[0].max(1.0)))), axis("Elevation z", "H\u{f6}he z", QuantityKind::Length, "m", None)],
+             series: vec![
+                 Series::Polyline { id: "storey-shear".into(), label: loc("Storey shear V_i", "Geschossquerkraft V_i"), points: shear.iter().zip(&z).map(|(v, h)| Vec2::new(*v, *h)).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) },
+diff -ruN a/🔮️oracles/🎼️modal-response/🐍️.py b/🔮️oracles/🎼️modal-response/🐍️.py
+--- a/🔮️oracles/🎼️modal-response/🐍️.py	1970-01-01 01:00:00
++++ b/🔮️oracles/🎼️modal-response/🐍️.py	2026-12-23 01:27:22
+@@ -0,0 +1,60 @@
++"""🎼️ Independent modal response spectrum analysis of shear buildings (EN 1998-1 4.3.3.3): the generalised eigenproblem K φ = ω² M φ by scipy on the stiffness matrix of storey drifts, the combination as a quadratic form in numpy. It recomputes every vector of `🧪️tests/🧫️fixtures/🎼️modal-response/🔣️.json`; `--write` stores the results, without it a deviation fails."""
++import json
++import pathlib
++import sys
++
++import numpy as np
++from scipy.linalg import eigh
++
++VECTORS = pathlib.Path(__file__).resolve().parents[2] / "🧪️tests/🧫️fixtures/🎼️modal-response/🔣️.json"
++
++
++def design_spectrum(site, t):
++    a_g, s, tb, tc, td, q = site
++    if t <= tb:
++        return a_g * s * (2 / 3 + t / tb * (2.5 / q - 2 / 3))
++    plateau = 2.5 * a_g * s / q
++    return plateau if t <= tc else max(plateau * tc * min(t, td) / t**2 if t > td else plateau * tc / t, 0.2 * a_g)
++
++
++def correlation(periods, xi=0.05):
++    r = periods[:, None] / periods[None, :]
++    return 8 * xi**2 * (1 + r) * r**1.5 / ((1 - r**2) ** 2 + 4 * xi**2 * r * (1 + r) ** 2)
++
++
++def solve(case):
++    m, k, h = (np.array(case[key], dtype=float) for key in ("massesKg", "stiffnessNPerM", "heightsM"))
++    drift = np.eye(len(m)) - np.eye(len(m), k=-1)
++    w2, phi = eigh(drift.T @ np.diag(k) @ drift, np.diag(m))
++    periods = 2 * np.pi / np.sqrt(w2)
++    gamma = phi.T @ m
++    forces = (m[:, None] * phi) * gamma * np.array([design_spectrum(case["spectrum"], t) for t in periods])
++    ratios = np.minimum.outer(periods, periods) / np.maximum.outer(periods, periods)
++    independent = bool(np.all(ratios[~np.eye(len(m), dtype=bool)] <= 0.9))
++    rho = np.eye(len(m)) if independent else correlation(periods)
++    combined = lambda effects: np.sqrt(np.einsum("...i,ij,...j", effects, rho, effects))
++    return {
++        "periodsS": periods.tolist(),
++        "massShares": (gamma**2 / m.sum()).tolist(),
++        "combination": "SRSS" if independent else "CQC",
++        "forcesN": combined(forces).tolist(),
++        "shearsN": combined(np.triu(np.ones((len(m), len(m)))) @ forces).tolist(),
++        "baseMomentNm": float(combined(np.cumsum(h) @ forces)),
++    }
++
++
++def deviation(got, want):
++    if isinstance(want, str):
++        return 0.0 if got == want else np.inf
++    got, want = np.atleast_1d(got), np.atleast_1d(want)
++    return float(np.max(np.abs(got - want)) / np.max(np.abs(want))) if got.shape == want.shape else np.inf
++
++
++if __name__ == "__main__":
++    cases = json.loads(VECTORS.read_text(encoding="utf-8"))
++    solved = [solve(case) for case in cases]
++    if "--write" in sys.argv:
++        VECTORS.write_text(json.dumps([{**case, "expected": result} for case, result in zip(cases, solved)], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
++    worst = {case["name"]: max(deviation(result[key], case["expected"][key]) for key in result) for case, result in zip(cases, solved) if "expected" in case}
++    print(json.dumps({"cases": len(cases), "worst": max(worst.values(), default=0.0)}))
++    sys.exit(0 if len(worst) == len(cases) and max(worst.values()) <= 1e-10 or "--write" in sys.argv else 1)
+diff -ruN a/🔮️oracles/🕳️missing-inputs/🐍️.py b/🔮️oracles/🕳️missing-inputs/🐍️.py
+--- a/🔮️oracles/🕳️missing-inputs/🐍️.py	2026-12-23 01:27:22
++++ b/🔮️oracles/🕳️missing-inputs/🐍️.py	2026-12-23 01:27:22
+@@ -46,6 +46,12 @@
+             out(f"{key}.profile.siteResponse", NONE)
+ 
+ 
++def modal_gap(b, s=None):
++    """🎼️ Whether a declared modal analysis lacks the mass or the stiffness of a storey in the direction of the system, of any direction without one."""
++    axes = "XY" if s is None else s["direction"].upper()
++    return b.get("analysisMethod", "derived") == "mrs" and any((st["permanentGkN"] <= 0 and not st.get("variables")) or any(st[f"stiffness{axis}"] <= 0 for axis in axes) for st in b["storeys"])
++
++
+ def building(doc, b, following, out):
+     key, storeys = f"en1998.1.{b['id']}", b["storeys"]
+     if following and b["jointGapM"] <= 0:
+@@ -61,6 +67,14 @@
+             if j["buildingId"] == b["id"] and not exempt and j["beamMomentRdNm"] <= 0:
+                 out(f"{key}.capacityDesign.joint.{j['id']}", OPEN)
+     for s in b["systems"]:
++        if modal_gap(b, s):
++            for tail in ["modalMass", "baseShear", "overturning", *(f"{row}.{st['id']}" for row in ("storeyForces", "pdelta") for st in storeys)]:
++                out(f"{key}.{s['id']}.{tail}", OPEN)
++    first = [next((s for s in b["systems"] if s["direction"].lower() == d), None) for d in "xy"]
++    if all(first) and any(modal_gap(b, s) for s in first):
++        for s in first:
++            out(f"{key}.{s['id']}.componentCombination", OPEN)
++    for s in b["systems"]:
+         if not storeys or any(min(st["permanentGkN"], st["heightM"]) <= 0 for st in storeys):
+             out(f"{key}.{s['id']}.baseShear", FAIL)
+         for st in storeys:
+@@ -146,6 +160,12 @@
+     loads = {b["id"]: sum(st["permanentGkN"] for st in b["storeys"]) for b in buildings}
+     for index, b in enumerate(buildings):
+         building(doc, b, index + 1 < len(buildings), out)
++    gaps = {b["id"]: any(modal_gap(b, s) for s in b["systems"] or [None]) for b in buildings}
++    for table, part, checks in (("foundations", 5, ("bearing", "sliding")), ("assessments", 3, ("capacity",))):
++        for row in doc.get(table, []):
++            if gaps.get(row["supportedBuildingId"] or next(iter(gaps), "")):
++                for check in checks:
++                    out(f"en1998.{part}.{row['id']}.{check}", OPEN)
+     for f in doc.get("foundations", []):
+         foundation(doc, f, out)
+         if loads.get(f["supportedBuildingId"] or next(iter(loads), ""), 0) <= 0:
+diff -ruN a/🔮️oracles/🚦️check-outcome/🐍️.py b/🔮️oracles/🚦️check-outcome/🐍️.py
+--- a/🔮️oracles/🚦️check-outcome/🐍️.py	2026-12-23 01:27:22
++++ b/🔮️oracles/🚦️check-outcome/🐍️.py	2026-12-23 01:27:22
+@@ -26,6 +26,10 @@
+ _spec_geotechnics = importlib.util.spec_from_file_location("en1998_geotechnical_details", pathlib.Path(__file__).resolve().parent.parent / "🪨️geotechnical-details" / "🐍️.py")
+ geotechnics = importlib.util.module_from_spec(_spec_geotechnics)
+ _spec_geotechnics.loader.exec_module(geotechnics)
++_spec_modal = importlib.util.spec_from_file_location("en1998_modal_response", pathlib.Path(__file__).resolve().parent.parent / "🎼️modal-response" / "🐍️.py")
++modal_response = importlib.util.module_from_spec(_spec_modal)
++_spec_modal.loader.exec_module(modal_response)
++MODAL_MASS, MODAL_RATIO = "ndp.en1998.en1.modal.min-mass-participation", "ndp.en1998.en1.modal.independent-period-ratio"
+ _spec_missing = importlib.util.spec_from_file_location("en1998_missing_inputs", pathlib.Path(__file__).resolve().parent.parent / "🕳️missing-inputs" / "🐍️.py")
+ missing_inputs = importlib.util.module_from_spec(_spec_missing)
+ _spec_missing.loader.exec_module(missing_inputs)
+@@ -487,6 +491,24 @@
+             out(f"en1998.5.{w['id']}.water", (load[1] + load[2]) / max(w["hRdNPerM"], 1e-9))
+ 
+ 
++def lateral_effects(b, sy, masses, t1, a_g, s, tb, tc, td):
++    """🎼️ (F_b, F_i, V_i, M_ov, mass share) of one direction: the scipy modal solution for a building that declares `mrs` and has every storey stiffness, else the lateral force method; without a system the direction with the larger base shear."""
++    q, q_max, f_b = design_base_shear(b, sy, masses, t1, a_g, s, tb, tc, td)
++    heights = [st["heightM"] for st in b["storeys"]]
++    if b.get("analysisMethod", "derived") == "mrs":
++        axes = ("X", "Y") if sy is None else (sy["direction"].upper(),)
++        stiffness = [[stiffness_factor(b) * st[f"stiffness{axis}"] for st in b["storeys"]] for axis in axes]
++        if all(k > 0 for column in stiffness for k in column) and all(m > 0 for m in masses):
++            q_design = max(min(q, q_max) * (1.0 if b["elevationRegular"] else 0.8), 1.0)
++            solved = [modal_response.solve({"massesKg": masses, "stiffnessNPerM": column, "heightsM": heights, "spectrum": [a_g, s, tb, tc, td, q_design]}) for column in stiffness]
++            best = max(solved, key=lambda e: e["shearsN"][0])
++            return best["shearsN"][0], best["forcesN"], best["shearsN"], best["baseMomentNm"], sum(best["massShares"])
++    zs = list(itertools.accumulate(heights))
++    denominator = sum(m * z for m, z in zip(masses, zs))
++    forces = [f_b * m * z / denominator if denominator > 0 else 0.0 for m, z in zip(masses, zs)]
++    return f_b, forces, [f_b - sum(forces[:i]) for i in range(len(forces))], sum(f * z for f, z in zip(forces, zs)), None
++
++
+ def foundation_overstrength(b, sy, t1, s, tb, tc, td):
+     """🛡️ EN 1998-1 4.4.2.6 (expression 4.30): the seismic effects on a common foundation take gamma_Rd Omega = 1.4 (8), at most the response with q = 1 (2)P; a low-dissipative structure (DCL or design q <= 1.5) needs no capacity design (3)."""
+     if sy is None or sy["ductilityClass"].lower() == "dcl":
+@@ -509,15 +531,15 @@
+         weights = [weight(st, i + 1 == n) for i, st in enumerate(storeys)]
+         masses = [w / G for w in weights]
+         t1, _ = fundamental_period(b, masses, sum(st["heightM"] for st in storeys))
+-        h_ed = max(foundation_overstrength(b, system, t1, s, tb, tc, td) * design_base_shear(b, system, masses, t1, gamma_i * a_gr, s, tb, tc, td)[2] for system in b["systems"] or [None])
++        effects = [(foundation_overstrength(b, system, t1, s, tb, tc, td), lateral_effects(b, system, masses, t1, gamma_i * a_gr, s, tb, tc, td)) for system in b["systems"] or [None]]
++        omega, governing = max(effects, key=lambda e: e[0] * e[1][0])
++        h_ed, m_ed = omega * governing[0], omega * governing[3]
+         least, greatest = (sum(gravity(st)[k] for st in storeys) for k in (0, 1))
+         effective = max(least - f["basePorePressurePa"] * f["areaM2"], 0.0)
+         h_rd = effective * math.tan(math.radians(f["baseFrictionAngleDeg"])) / SLIDING_GAMMA_RD + f["passiveResistanceN"]
+         out(f"en1998.5.{f['id']}.sliding", h_ed / max(h_rd, 1e-9))
+-        z = [sum(st["heightM"] for st in storeys[:i + 1]) for i in range(n)]
+-        arm = sum(m * x * x for m, x in zip(masses, z)) / sum(m * x for m, x in zip(masses, z))
+         side = math.sqrt(f["areaM2"])
+-        widths = [(vertical, side - 2.0 * h_ed * arm / vertical) for vertical in (least, greatest)]
++        widths = [(vertical, side - 2.0 * m_ed / vertical) for vertical in (least, greatest)]
+         pressure = max(vertical / (side * width) if width > 0 else math.inf for vertical, width in widths)
+         out(f"en1998.5.{f['id']}.bearing", min(pressure / max(f["pRdPa"], 1e-9), 1e6))
+ 
+@@ -615,14 +637,14 @@
+             sid = sy["id"]
+             direction = sy["direction"].lower()
+             rows.append({"id": f"en1998.1.{bid}.{sid}.direction", "utilization": 1.0, "status": "fail"} if sum(1 for o in b["systems"] if o["direction"].lower() == direction) > 1 else {"id": f"en1998.1.{bid}.{sid}.direction", "utilization": 0.0, "status": "pass"})
+-            q, q_max, f_b = design_base_shear(b, sy, masses, t1, a_g, s, tb, tc, td)
++            q, q_max, _ = design_base_shear(b, sy, masses, t1, a_g, s, tb, tc, td)
++            f_b, forces, shear, m_ov, mass_share = lateral_effects(b, sy, masses, t1, a_g, s, tb, tc, td)
++            if mass_share is not None:
++                out(f"en1998.1.{bid}.{sid}.modalMass", 0.9 / mass_share, [MODAL_MASS] + stiffness_ids(b))
+             out(f"en1998.1.{bid}.{sid}.qLimit", 1.0 if 1.0 < q / q_max and LIMIT.within_limit(q / q_max) else q / q_max, [q_max_id(sy)])
+-            demand = action + shear_ids(b, sy)
++            demand = action + shear_ids(b, sy) + ([MODAL_RATIO] + stiffness_ids(b) if mass_share is not None else [])
+             directional.append((sid, direction, f_b, sy["baseShearResistanceN"], demand))
+             out(f"en1998.1.{bid}.{sid}.baseShear", f_b / max(sy["baseShearResistanceN"], 1e-9), demand)
+-            zs = [sum(heights[: i + 1]) for i in range(n)]
+-            denominator = sum(m * z for m, z in zip(masses, zs))
+-            forces = [f_b * m * z / denominator if denominator > 0 else 0.0 for m, z in zip(masses, zs)]
+             delta = 1.0
+             if lx > 0 and ly > 0:
+                 across = lx if direction == "y" else ly
+@@ -631,7 +653,6 @@
+             limit_class = b.get("driftLimitClass", "ductile").lower()
+             theta_lim = DRIFT_THETA.get(limit_class, DRIFT_THETA["ductile"])
+             weights_above = [sum(gravity(st)[1] for st in storeys[i:]) for i in range(n)]
+-            shear = [f_b - sum(forces[:i]) for i in range(n)]
+             for i, st in enumerate(storeys):
+                 drift = abs(st["driftYM"] if direction == "y" else st["driftXM"])
+                 theta = weights_above[i] * drift / (shear[i] * st["heightM"]) if abs(shear[i]) > 1e-12 else math.inf
+@@ -639,7 +660,6 @@
+                 out(f"en1998.1.{bid}.{sid}.storeyForces.{st['id']}", v_amplified / max(st["shearResistanceN"], 1e-9), demand)
+                 out(f"en1998.1.{bid}.{sid}.drift.{st['id']}", min(drift * b["nu"] / (theta_lim * st["heightM"]), 1e9), [f"ndp.en1998.en1.drift-theta.{limit_class if limit_class in DRIFT_THETA else 'ductile'}"])
+                 out(f"en1998.1.{bid}.{sid}.pdelta.{st['id']}", min(theta / 0.2, 1e9), demand)
+-            m_ov = sum(f * z for f, z in zip(forces, zs))
+             if m_ov > 0:
+                 entered, plan = (b["overturningBaseYM"], ly) if direction == "y" else (b["overturningBaseXM"], lx)
+                 base = entered if entered > 0 else plan
+diff -ruN a/🧪️tests/🧫️fixtures/🎼️modal-response/🔣️.json b/🧪️tests/🧫️fixtures/🎼️modal-response/🔣️.json
+--- a/🧪️tests/🧫️fixtures/🎼️modal-response/🔣️.json	1970-01-01 01:00:00
++++ b/🧪️tests/🧫️fixtures/🎼️modal-response/🔣️.json	2026-12-23 01:27:22
+@@ -0,0 +1,301 @@
++[
++ {
++  "name": "four regular storeys",
++  "massesKg": [
++   420000,
++   410000,
++   400000,
++   330000
++  ],
++  "stiffnessNPerM": [
++   180000000.0,
++   170000000.0,
++   160000000.0,
++   150000000.0
++  ],
++  "heightsM": [
++   3.5,
++   3.5,
++   3.5,
++   3.5
++  ],
++  "spectrum": [
++   1.0,
++   1.2,
++   0.1,
++   0.3,
++   2.0,
++   2.4
++  ],
++  "expected": {
++   "periodsS": [
++    0.8439058797828588,
++    0.3050529854093464,
++    0.20212784188123945,
++    0.1666330897096892
++   ],
++   "massShares": [
++    0.8829804245530669,
++    0.09033548669735743,
++    0.021569538196106217,
++    0.005114550553469303
++   ],
++   "combination": "SRSS",
++   "forcesN": [
++    213922.65894875035,
++    231987.33479070792,
++    218980.0055346809,
++    250324.29628439178
++   ],
++   "shearsN": [
++    637596.6533850414,
++    536024.5065628263,
++    420543.70090366364,
++    250324.29628439178
++   ],
++   "baseMomentNm": 6027522.710576388
++  }
++ },
++ {
++  "name": "soft ground storey under stiff storeys",
++  "massesKg": [
++   300000,
++   300000,
++   280000
++  ],
++  "stiffnessNPerM": [
++   30000000.0,
++   400000000.0,
++   400000000.0
++  ],
++  "heightsM": [
++   5.0,
++   3.0,
++   3.0
++  ],
++  "spectrum": [
++   0.8,
++   1.5,
++   0.1,
++   0.4,
++   2.0,
++   1.2
++  ],
++  "expected": {
++   "periodsS": [
++    1.0980039156735817,
++    0.16609422428528084,
++    0.09855095501859137
++   ],
++   "massShares": [
++    0.9991030150009613,
++    0.0008623811191874109,
++    3.460387985095998e-05
++   ],
++   "combination": "SRSS",
++   "forcesN": [
++    263624.72449424595,
++    275497.24852757767,
++    264330.85446787067
++   ],
++   "shearsN": [
++    800737.6954207225,
++    539130.4609965382,
++    264330.85446787067
++   ],
++   "baseMomentNm": 6410143.96335384
++  }
++ },
++ {
++  "name": "light tower tuned to the building",
++  "massesKg": [
++   400000,
++   400000,
++   2000
++  ],
++  "stiffnessNPerM": [
++   200000000.0,
++   200000000.0,
++   382000
++  ],
++  "heightsM": [
++   4.0,
++   4.0,
++   6.0
++  ],
++  "spectrum": [
++   1.2,
++   1.0,
++   0.1,
++   0.4,
++   2.0,
++   1.5
++  ],
++  "expected": {
++   "periodsS": [
++    0.46855137683970877,
++    0.4412043326855779,
++    0.1736424600897117
++   ],
++   "massShares": [
++    0.5060615168954706,
++    0.4413398243639123,
++    0.05259865874061694
++   ],
++   "combination": "CQC",
++   "forcesN": [
++    525293.4700274296,
++    777923.6601016027,
++    25014.720456974166
++   ],
++   "shearsN": [
++    1246637.7607478376,
++    779482.170575569,
++    25014.720456974166
++   ],
++   "baseMomentNm": 8059360.281765518
++  }
++ },
++ {
++  "name": "eight slender storeys beyond the constant velocity range",
++  "massesKg": [
++   500000,
++   500000,
++   500000,
++   480000,
++   480000,
++   460000,
++   460000,
++   300000
++  ],
++  "stiffnessNPerM": [
++   40000000.0,
++   38000000.0,
++   36000000.0,
++   34000000.0,
++   30000000.0,
++   26000000.0,
++   22000000.0,
++   18000000.0
++  ],
++  "heightsM": [
++   4.0,
++   3.2,
++   3.2,
++   3.2,
++   3.2,
++   3.2,
++   3.2,
++   3.2
++  ],
++  "spectrum": [
++   1.0,
++   1.35,
++   0.1,
++   0.3,
++   2.0,
++   3.12
++  ],
++  "expected": {
++   "periodsS": [
++    3.798145724076793,
++    1.4194798089802143,
++    0.8800456745048376,
++    0.6593239953227303,
++    0.5503763745637104,
++    0.48172308314334683,
++    0.42884745062167473,
++    0.385195533289666
++   ],
++   "massShares": [
++    0.8216499675629624,
++    0.10781697337206751,
++    0.0358020861601136,
++    0.01604057514074656,
++    0.008125849362418006,
++    0.004666594203285863,
++    0.0038002721526214454,
++    0.0020976820457845823
++   ],
++   "combination": "SRSS",
++   "forcesN": [
++    75313.59744936708,
++    86817.63025558862,
++    96046.69581783203,
++    105603.08876141087,
++    118246.93922371043,
++    125096.87170366899,
++    134836.10265441492,
++    102179.10548000586
++   ],
++   "shearsN": [
++    614601.6370598743,
++    589039.9855521998,
++    545339.4959805368,
++    484068.4737915467,
++    409168.99898189004,
++    318546.17569396255,
++    217787.66843302984,
++    102179.10548000586
++   ],
++   "baseMomentNm": 10720242.030479744
++  }
++ },
++ {
++  "name": "set-back after two storeys",
++  "massesKg": [
++   600000,
++   580000,
++   180000,
++   150000
++  ],
++  "stiffnessNPerM": [
++   500000000.0,
++   450000000.0,
++   90000000.0,
++   70000000.0
++  ],
++  "heightsM": [
++   4.5,
++   3.5,
++   3.5,
++   3.5
++  ],
++  "spectrum": [
++   0.72,
++   1.25,
++   0.05,
++   0.25,
++   1.2,
++   1.92
++  ],
++  "expected": {
++   "periodsS": [
++    0.5348634513303235,
++    0.30054541865012985,
++    0.18243155962686927,
++    0.13682845971960303
++   ],
++   "massShares": [
++    0.6167646180006366,
++    0.3291609399401559,
++    0.012872078765712324,
++    0.04120236329349474
++   ],
++   "combination": "SRSS",
++   "forcesN": [
++    326793.0798111702,
++    426129.5250487497,
++    137009.31348220553,
++    200679.82318918838
++   ],
++   "shearsN": [
++    707674.3237163351,
++    496790.61270446406,
++    306388.4551862447,
++    200679.82318918838
++   ],
++   "baseMomentNm": 5605706.882550562
++  }
++ }
++]
+diff -ruN a/🧬️schema/🎼️building-effects/🦀️.rs b/🧬️schema/🎼️building-effects/🦀️.rs
+--- a/🧬️schema/🎼️building-effects/🦀️.rs	1970-01-01 01:00:00
++++ b/🧬️schema/🎼️building-effects/🦀️.rs	2026-12-23 01:27:22
+@@ -0,0 +1,36 @@
++//! 🎼️ Lateral effects of a building in the direction of one system by the method the building declares (EN 1998-1 4.3.3.1): modal response spectrum analysis on the effective storey stiffnesses for `mrs`, the lateral force method otherwise. Checks, foundations and drawings share it.
++
++use crate::cracked_stiffness;
++use crate::lateral_effects::LateralEffects;
++use crate::part_1::{self, DesignBaseShear};
++use semio_s_artifact_norm_en1998_model::{AnalysisDirection, AnalysisMethodChoice, En1998Building, En1998System};
++
++/// 📉️ Design ground motion of the site.
++#[derive(Clone, Copy, Debug)]
++pub struct GroundMotion {
++    pub a_g: f64,
++    pub gamma_i: f64,
++    pub s: f64,
++    pub tb: f64,
++    pub tc: f64,
++    pub td: f64,
++}
++
++/// 🎼️ Whether the building declares a modal response spectrum analysis.
++pub fn is_modal(building: &En1998Building) -> bool {
++    building.analysis_method == AnalysisMethodChoice::Mrs
++}
++
++/// 🏢️ The effects of `base`, whose behaviour factor also governs the modal spectrum. Without a system the direction with the larger base shear counts. `None` for a modal analysis with a storey without mass or stiffness: the lateral force method never stands in for it.
++pub fn of(building: &En1998Building, system: Option<&En1998System>, base: &DesignBaseShear, masses_kg: &[f64], heights_m: &[f64], ground: GroundMotion) -> Option<LateralEffects> {
++    let modal = |stiffness: &[f64]| LateralEffects::from_modes(masses_kg, stiffness, heights_m, |t| part_1::design_spectrum_at(ground.a_g, ground.gamma_i, ground.s, ground.tb, ground.tc, ground.td, base.q_design, t));
++    if !is_modal(building) {
++        return Some(LateralEffects::from_static(base.f_b, masses_kg, heights_m));
++    }
++    let (x, y) = cracked_stiffness::storeys_xy(building);
++    match system.map(|system| system.direction) {
++        Some(AnalysisDirection::Y) => modal(&y),
++        Some(AnalysisDirection::X) => modal(&x),
++        None => modal(&x).zip(modal(&y)).map(|(x, y)| if x.base_shear_n >= y.base_shear_n { x } else { y }),
++    }
++}
+diff -ruN a/🧬️schema/💡️inferences/⚖️part-evaluators/🦀️.rs b/🧬️schema/💡️inferences/⚖️part-evaluators/🦀️.rs
+--- a/🧬️schema/💡️inferences/⚖️part-evaluators/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/💡️inferences/⚖️part-evaluators/🦀️.rs	2026-12-23 01:27:22
+@@ -2,6 +2,8 @@
+ 
+ use super::*;
+ use semio_s_artifact_norm_en1998_model::{En1998Foundation, En1998RetainingWall, En1998Slope, En1998System, En1998TieBeam, EnSpectrumType};
++use semio_s_artifact_norm_en1998_schema::building_effects::{self, GroundMotion};
++use semio_s_artifact_norm_en1998_schema::lateral_effects::LateralEffects;
+ use semio_s_plugin_norm_compliance::record_ndp_reads;
+ use semio_s_plugin_norm_mechanics::geotechnics::earth_pressure::{thrust, Acceleration, Interface, Side, Water, WESTERGAARD_ARM};
+ 
+@@ -384,7 +386,7 @@
+             ));
+         report.push(ls_c.build());
+         let weight = weight_need(document, &support_id, &a.id, &path);
+-        report.push(require(c, &[weight]).build());
++        report.push(require(open(c, &supported_modal_needs(document, &support_id)), &[weight]).build());
+         check_chord_rotation(report, annex, a);
+         check_cyclic_shear(report, annex, a);
+         check_frp_shear(report, document, annex, a);
+@@ -502,12 +504,18 @@
+     }
+ }
+ 
++/// 🎼️ The missing entries of a modal analysis of the supported building in the directions of its systems.
++fn supported_modal_needs(document: &En1998Snapshot, building_id: &str) -> Vec<Need> {
++    let Some(building) = document.buildings.iter().find(|b| b.id == building_id) else { return Vec::new() };
++    if building.systems.is_empty() { modal_needs(building, None) } else { building.systems.iter().flat_map(|system| modal_needs(building, Some(system))).collect() }
++}
++
+ fn building_gravity_n(document: &En1998Snapshot, building_id: &str) -> (f64, f64) {
+     let Some(building) = document.buildings.iter().find(|b| b.id == building_id) else { return (0.0, 0.0) };
+     building.storeys.iter().map(part_1::storey_gravity_n).fold((0.0, 0.0), |sum, load| (sum.0 + load.0, sum.1 + load.1))
+ }
+ 
+-/// 🪨 Seismic action effects of a building on its foundation in the direction of one system: the base shear F_b, the base moment Σ F_i z_i of the storey forces and the overstrength factor γ_Rd Ω of the capacity design (EN 1998-1 4.4.2.6).
++/// 🪨 Seismic action effects of a building on its foundation in the direction of one system: the base shear F_b, the base moment of the storey forces, combined over the modes for a modal analysis, and the overstrength factor γ_Rd Ω of the capacity design (EN 1998-1 4.4.2.6).
+ #[derive(Clone, Copy, Debug, Default)]
+ struct BaseEffects {
+     shear_n: f64,
+@@ -523,11 +531,10 @@
+     let masses: Vec<f64> = building.storeys.iter().enumerate().map(|(i, st)| part_1::storey_seismic_mass_kg(st, i + 1 == n)).collect();
+     let (stiff_x, stiff_y) = semio_s_artifact_norm_en1998_schema::cracked_stiffness::storeys_xy(building);
+     let (t1, _) = part_1::fundamental_period_s(building.t1_method, building.ct, building.t1_given_s, heights.iter().sum(), &masses, &stiff_x, &stiff_y);
+-    let elevations: Vec<f64> = heights.iter().scan(0.0, |z, h| { *z += h; Some(*z) }).collect();
+     let effects = |system: Option<&En1998System>| {
+-        let shear_n = part_1::design_base_shear(system, building.elevation_regular, n, masses.iter().sum(), t1, a_g, gamma_i, s, tb, tc, td).f_b;
+-        let moment_nm = semio_s_artifact_norm_en1998_schema::horizontal::overturning::moment_nm(&part_1::storey_forces_n(shear_n, &masses, &heights), &elevations);
+-        BaseEffects { shear_n, moment_nm, overstrength: part_1::foundation_overstrength(system, building.elevation_regular, t1, s, tb, tc, td) }
++        let base = part_1::design_base_shear(system, building.elevation_regular, n, masses.iter().sum(), t1, a_g, gamma_i, s, tb, tc, td);
++        let lateral = building_effects::of(building, system, &base, &masses, &heights, GroundMotion { a_g, gamma_i, s, tb, tc, td }).unwrap_or_else(|| LateralEffects::unknown(n));
++        BaseEffects { shear_n: lateral.base_shear_n, moment_nm: lateral.base_moment_nm, overstrength: part_1::foundation_overstrength(system, building.elevation_regular, t1, s, tb, tc, td) }
+     };
+     if building.systems.is_empty() { vec![effects(None)] } else { building.systems.iter().map(|system| effects(Some(system))).collect() }
+ }
+@@ -598,7 +605,7 @@
+             c = c.remedy(Remedy::at_least(SubjectRef::new(&f.id, format!("{path}.areaM2"), lc("Area", "Fläche")), Quantity::area_m2(f.area_m2), Quantity::area_m2(req_area), lc(&format!("Increase foundation area to at least {req_area:.2} m²."), &format!("Gründungsfläche auf mindestens {req_area:.2} m² erhöhen."))));
+         }
+         let weight = [weight_need(document, &support_id, &f.id, &path)];
+-        report.push(require(c, &weight).build());
++        report.push(require(open(c, &supported_modal_needs(document, &support_id)), &weight).build());
+         let h_ed = overstrength * v_b;
+         let gamma_rd = semio_s_plugin_norm_compliance::ndp_number("ndp.en1998.en5.sliding.gamma-rd", annex);
+         let u_n = f.base_pore_pressure_pa * f.area_m2;
+@@ -614,7 +621,7 @@
+                 sld = sld.remedy(Remedy::at_least(SubjectRef::new(&f.id, format!("{path}.baseFrictionAngleDeg"), lc("Interface friction angle δ", "Sohlreibungswinkel δ")), Quantity::new(QuantityKind::Dimensionless, f.base_friction_angle_deg), Quantity::new(QuantityKind::Dimensionless, delta), lc(&format!("Raise the base interface friction angle to {delta:.1} deg."), &format!("Sohlreibungswinkel auf {delta:.1} Grad erhöhen."))));
+             }
+         }
+-        report.push(require(sld, &weight).build());
++        report.push(require(open(sld, &supported_modal_needs(document, &support_id)), &weight).build());
+         let xi = part_5::radiation_damping(part_5::stiffness_ratio(f.k_foundation, f.k_soil));
+         let ratio = part_5::stiffness_ratio(f.k_foundation, f.k_soil);
+         let ratio_min = 1.5;
+diff -ruN a/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🏬️storey-forces-and-drift/🦀️.rs b/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🏬️storey-forces-and-drift/🦀️.rs
+--- a/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🏬️storey-forces-and-drift/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🏬️storey-forces-and-drift/🦀️.rs	2026-12-23 01:27:22
+@@ -1,6 +1,7 @@
+ //! 🏬️ Storey force and drift checks: the accidental torsion, the storey shear demand, the drift and the second order effects of one structural system. See [`super`].
+ 
+ use super::*;
++use semio_s_artifact_norm_en1998_schema::lateral_effects::LateralEffects;
+ 
+ /// 📐 The design drift of `storey` in the direction of `system`.
+ fn drift_need(system: &semio_s_artifact_norm_en1998_model::En1998System, storey: &semio_s_artifact_norm_en1998_model::En1998Storey, bid: &str, bpath: &str) -> Need {
+@@ -21,12 +22,10 @@
+     bid: &str,
+     bpath: &str,
+     blabel: &LocalizedCopy,
+-    masses: &[f64],
+-    heights: &[f64],
+     system: &semio_s_artifact_norm_en1998_model::En1998System,
+-    f_b: f64,
++    effects: &LateralEffects,
+     shear_ndps: &[&'static str],
+-) -> Vec<f64> {
++) {
+     let plan_w = if system.direction == semio_s_artifact_norm_en1998_model::AnalysisDirection::Y { building.plan_width_m } else { building.plan_length_m };
+     let delta_torsion = if building.plan_width_m > 0.0 && building.plan_length_m > 0.0 {
+         let ((e0, worst_storey), centre_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| building.storeys.iter().map(|s| {
+@@ -75,13 +74,9 @@
+     } else {
+         1.0
+     };
+-    let forces_raw = part_1::storey_forces_n(f_b, masses, heights);
+-    let forces: Vec<f64> = forces_raw;
+-    let mut remaining_v = f_b;
++    let modal = modal_needs(building, Some(system));
+     for (sti, storey) in building.storeys.iter().enumerate() {
+-        let fi = forces.get(sti).copied().unwrap_or(0.0);
+-        let v_i = remaining_v;
+-        remaining_v = (remaining_v - fi).max(0.0);
++        let (fi, v_i) = (effects.forces_n[sti], effects.shears_n[sti]);
+         let v_rd = storey.shear_resistance_n;
+         let p_above: f64 = building.storeys.iter().skip(sti).map(|st| part_1::storey_gravity_n(st).1).sum();
+         let drift_i = if system.direction == semio_s_artifact_norm_en1998_model::AnalysisDirection::Y { storey.drift_y_m } else { storey.drift_x_m };
+@@ -112,9 +107,8 @@
+         } else {
+             sc = open(within_covered_eccentricity(sc, building, bid, bpath), &[drift_need(system, storey, bid, bpath), eccentricity_need(building, bid, bpath)]);
+         }
+-        report.push(sc.ndps(shear_ndps).build());
++        report.push(open(sc, &modal).ndps(shear_ndps).build());
+     }
+-    forces
+ }
+ 
+ /// 📐 Checks the interstorey drift and the second order sensitivity of every storey.
+@@ -125,14 +119,13 @@
+     bid: &str,
+     bpath: &str,
+     system: &semio_s_artifact_norm_en1998_model::En1998System,
+-    f_b: f64,
+-    forces: &[f64],
++    effects: &LateralEffects,
+     shear_ndps: &[&'static str],
+ ) {
+     let (theta_lim, theta_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1::drift_theta(building.drift_limit_class));
+     let mut remaining_weight: f64 = building.storeys.iter().map(|st| part_1::storey_gravity_n(st).1).sum();
+-    let mut shear_above = f_b;
+-    for storey in &building.storeys {
++    let modal = modal_needs(building, Some(system));
++    for (storey, shear_above) in building.storeys.iter().zip(effects.shears_n.iter().copied()) {
+         let drift = if system.direction == semio_s_artifact_norm_en1998_model::AnalysisDirection::Y { storey.drift_y_m } else { storey.drift_x_m };
+         let limit = theta_lim * storey.height_m;
+         let drift_util = part_1::drift_utilization(drift, building.nu, theta_lim, storey.height_m);
+@@ -195,10 +188,8 @@
+                 ),
+             ));
+         }
+-        report.push(require(pdelta, &drift_needs).ndps(shear_ndps).build());
++        report.push(require(open(pdelta, &modal), &drift_needs).ndps(shear_ndps).build());
+         remaining_weight = (remaining_weight - weight).max(0.0);
+-        let fi = forces.get(building.storeys.iter().position(|s| s.id == storey.id).unwrap_or(0)).copied().unwrap_or(0.0);
+-        shear_above = (shear_above - fi).max(0.0);
+     }
+ }
+ 
+diff -ruN a/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🔗️ductility-and-masonry/🦀️.rs b/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🔗️ductility-and-masonry/🦀️.rs
+--- a/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🔗️ductility-and-masonry/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🔗️ductility-and-masonry/🦀️.rs	2026-12-23 01:27:22
+@@ -342,7 +342,7 @@
+ }
+ 
+ /// 🎚️ Reports the global displacement ductility μ_δ the behaviour factor q asks for (EN 1998-1 4.4.2 with the relation μ_δ = 2 q − 1 for T1 ≥ T_C and 1 + 2 (q − 1) T_C/T1 for T1 < T_C) and the diaphragm force of the governing storey amplified for transfers (4.4.2.5); both are the ductility and horizontal element parts of SEI-46 and SEI-48.
+-pub fn check_global_ductility_and_diaphragm(annex: AnnexChoice, report: &mut CheckReport, bid: &str, bpath: &str, blabel: &LocalizedCopy, system: &semio_s_artifact_norm_en1998_model::En1998System, q: f64, t1: f64, tc: f64, forces: &[f64], diaphragm_rows: bool, shear_ndps: &[&'static str]) {
++pub fn check_global_ductility_and_diaphragm(annex: AnnexChoice, report: &mut CheckReport, bid: &str, bpath: &str, blabel: &LocalizedCopy, system: &semio_s_artifact_norm_en1998_model::En1998System, q: f64, t1: f64, tc: f64, forces: &[f64], modal: &[Need], diaphragm_rows: bool, shear_ndps: &[&'static str]) {
+     let mu = if t1 >= tc { 2.0 * q - 1.0 } else if t1 > 0.0 { 1.0 + 2.0 * (q - 1.0) * tc / t1 } else { f64::NAN };
+     let spath = format!("{bpath}.systems[id={}]", system.id);
+     if mu.is_finite() {
+@@ -365,13 +365,13 @@
+     let id = "ndp.en1998.en1.diaphragm.transfer-factor";
+     let factor = semio_s_plugin_norm_compliance::ndp_number(id, annex);
+     report.push(
+-        CheckResult::assess(format!("en1998.1.{bid}.{}.diaphragm", system.id), "DIN EN 1998-1", ClauseId::new("EN 1998-1", "1", "4.4.2.5"), SubjectRef::new(bid, format!("{spath}.baseShearResistanceN"), blabel.clone()), lc("Diaphragm force of the governing storey, amplified for transfers", "Scheibenkraft des maßgebenden Geschosses, für Umlagerungen vergrößert"))
++        open(CheckResult::assess(format!("en1998.1.{bid}.{}.diaphragm", system.id), "DIN EN 1998-1", ClauseId::new("EN 1998-1", "1", "4.4.2.5"), SubjectRef::new(bid, format!("{spath}.baseShearResistanceN"), blabel.clone()), lc("Diaphragm force of the governing storey, amplified for transfers", "Scheibenkraft des maßgebenden Geschosses, für Umlagerungen vergrößert"))
+             .informative(q_force(factor * governing))
+             .annex(annex)
+             .explanation(lc(
+                 &format!("F_i = {governing:.0} N at storey {} of {}, transfer amplification {factor:.2} gives {:.0} N; no diaphragm is modelled for this building, so the diaphragm and chord resistance is not checked", index + 1, forces.len(), factor * governing),
+                 &format!("F_i = {governing:.0} N im Geschoss {} von {}, Umlagerungsfaktor {factor:.2} ergibt {:.0} N; für dieses Gebäude ist keine Scheibe modelliert, Scheiben- und Gurtwiderstand werden daher nicht nachgewiesen", index + 1, forces.len(), factor * governing),
+-            ))
++            )), modal)
+             .ndp(id)
+             .ndps(shear_ndps)
+             .build(),
+diff -ruN a/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🦀️.rs b/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🦀️.rs
+--- a/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🦀️.rs	2026-12-23 01:27:22
+@@ -53,15 +53,15 @@
+     let has_diaphragms = document.diaphragms.iter().any(|d| d.building_id == building.id);
+     for system in systems {
+         check_system_direction(annex, report, building, bid, bpath, system);
+-        let (q, f_b, shear_ndps) = check_system_base_shear(annex, report, gamma_i, a_g, s, tb, tc, td, building, bid, bpath, total_mass, t1, system, &demand_ndps);
+-        let forces = check_storey_forces(annex, report, building, bid, bpath, blabel, masses, heights, system, f_b, &shear_ndps);
+-        check_drift_and_second_order(annex, report, building, bid, bpath, system, f_b, &forces, &shear_ndps);
++        let (q, effects, shear_ndps) = check_system_base_shear(annex, report, gamma_i, a_g, s, tb, tc, td, building, bid, bpath, masses, heights, total_mass, t1, system, &demand_ndps);
++        check_storey_forces(annex, report, building, bid, bpath, blabel, system, &effects, &shear_ndps);
++        check_drift_and_second_order(annex, report, building, bid, bpath, system, &effects, &shear_ndps);
+         check_member_ductility(annex, report, building, bid, bpath, system, q);
+-        check_overturning(annex, report, building, bid, bpath, blabel, system, &forces, heights, &shear_ndps);
+-        check_diaphragms(document, annex, report, building, bid, system, &forces, &shear_ndps);
+-        check_global_ductility_and_diaphragm(annex, report, bid, bpath, blabel, system, q, t1, tc, &forces, has_diaphragms, &shear_ndps);
++        check_overturning(annex, report, building, bid, bpath, blabel, system, &effects, &shear_ndps);
++        check_diaphragms(document, annex, report, building, bid, system, &effects.forces_n, &shear_ndps);
++        check_global_ductility_and_diaphragm(annex, report, bid, bpath, blabel, system, q, t1, tc, &effects.forces_n, &modal_needs(building, Some(system)), has_diaphragms, &shear_ndps);
+         check_simple_masonry(document, annex, report, building, bid, bpath, blabel, system);
+-        directional.push((system.id.clone(), system.direction.token().to_string(), f_b, system.base_shear_resistance_n, shear_ndps));
++        directional.push((system.id.clone(), system.direction.token().to_string(), effects.base_shear_n, system.base_shear_resistance_n, shear_ndps));
+     }
+     check_critical_regions(document, annex, report, building, bid, systems, t1, tc, &demand_ndps);
+     let first = |d: &str| directional.iter().find(|e| e.1 == d);
+@@ -89,7 +89,7 @@
+                     lc(&format!("Increase the base shear resistance to at least {e_comb:.0} N."), &format!("Fundamentschubwiderstand auf mindestens {e_comb:.0} N erhöhen.")),
+                 ));
+             }
+-            report.push(c.ndps(&own.4).ndps(&other.4).build());
++            report.push(open(c, &modal_needs(building, None)).ndps(&own.4).ndps(&other.4).build());
+         }
+     }
+ }
+diff -ruN a/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🧭️direction-and-base-shear/🦀️.rs b/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🧭️direction-and-base-shear/🦀️.rs
+--- a/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🧭️direction-and-base-shear/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🧭️direction-and-base-shear/🦀️.rs	2026-12-23 01:27:22
+@@ -1,7 +1,13 @@
+ //! 🧭️ Direction and base shear checks: the analysis direction and the seismic base shear of one structural system. See [`super`].
+ 
+ use super::*;
++use semio_s_artifact_norm_en1998_schema::building_effects::{self, GroundMotion};
++use semio_s_artifact_norm_en1998_schema::lateral_effects::LateralEffects;
++use semio_s_plugin_norm_compliance::record_ndp_reads;
+ 
++/// ⚖️ Registry row of the least share of the total mass the considered modes must excite (EN 1998-1 4.3.3.3.1(3)).
++const MODAL_MASS_SHARE: &str = "ndp.en1998.en1.modal.min-mass-participation";
++
+ /// 🧭 Checks that the analysis direction of the system is known and unique.
+ pub fn check_system_direction(
+     annex: AnnexChoice,
+@@ -60,12 +66,18 @@
+     building: &semio_s_artifact_norm_en1998_model::En1998Building,
+     bid: &str,
+     bpath: &str,
++    masses: &[f64],
++    heights: &[f64],
+     total_mass: f64,
+     t1: f64,
+     system: &semio_s_artifact_norm_en1998_model::En1998System,
+     demand_ndps: &[&'static str],
+-) -> (f64, f64, Vec<&'static str>) {
+-    let (part_1::DesignBaseShear { q, q_max, s_d, lambda, f_b }, q_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1::design_base_shear(Some(system), building.elevation_regular, building.storeys.len(), total_mass, t1, a_g, gamma_i, s, tb, tc, td));
++) -> (f64, LateralEffects, Vec<&'static str>) {
++    let (base, q_ndps) = record_ndp_reads(|| part_1::design_base_shear(Some(system), building.elevation_regular, building.storeys.len(), total_mass, t1, a_g, gamma_i, s, tb, tc, td));
++    let part_1::DesignBaseShear { q, q_max, q_design, s_d, lambda, .. } = base;
++    let (effects, effect_ndps) = record_ndp_reads(|| building_effects::of(building, Some(system), &base, masses, heights, GroundMotion { a_g, gamma_i, s, tb, tc, td }));
++    let effects = effects.unwrap_or_else(|| LateralEffects::unknown(masses.len()));
++    let f_b = effects.base_shear_n;
+     let spath = format!("{}.systems[id={}]", bpath, system.id);
+ 
+     {
+@@ -99,7 +111,21 @@
+         report.push(c.build());
+     }
+ 
+-    let shear_ndps = [demand_ndps, &q_ndps].concat();
++    let shear_ndps = [demand_ndps, &q_ndps, &effect_ndps].concat();
++    let modal = modal_needs(building, Some(system));
++    if building_effects::is_modal(building) {
++        report.push(modal_mass_check(annex, bid, &spath, system, &effects, &modal).ndp(MODAL_MASS_SHARE).ndps(&effect_ndps).build());
++    }
++    let basis = match &effects.modes {
++        Some(modes) => lc(
++            &format!("modal response spectrum analysis with {} modes, T1={:.3} s, {}, q={q_design:.2}", modes.periods_s.len(), modes.periods_s[0], modes.combination.token()),
++            &format!("modales Antwortspektrenverfahren mit {} Eigenformen, T1={:.3} s, {}, q={q_design:.2}", modes.periods_s.len(), modes.periods_s[0], modes.combination.token()),
++        ),
++        None => lc(
++            &format!("lateral force method, Sd(T1={t1:.3}s)={s_d:.3} m/s², λ={lambda:.2}, q={q_design:.2}"),
++            &format!("vereinfachtes Antwortspektrenverfahren, Sd(T1={t1:.3}s)={s_d:.3} m/s², λ={lambda:.2}, q={q_design:.2}"),
++        ),
++    };
+     let mut shear = CheckResult::assess(
+         format!("en1998.1.{bid}.{}.baseShear", system.id),
+         "DIN EN 1998-1",
+@@ -113,8 +139,8 @@
+     .utilization(q_force(f_b), floor_limit(q_force(system.base_shear_resistance_n)))
+     .annex(annex)
+     .explanation(with_soil_factor_note(lc(
+-        &format!("dir={}, Sd(T1={t1:.3}s)={s_d:.3} m/s², λ={lambda:.2}, Fb={:.0} N, VRd={:.0} N, q={q:.2}", system.direction.token(), f_b, system.base_shear_resistance_n),
+-        &format!("Richtung={}, Sd(T1={t1:.3}s)={s_d:.3} m/s², λ={lambda:.2}, F_b={:.0} N, V_Rd={:.0} N, q={q:.2}", system.direction.token(), f_b, system.base_shear_resistance_n),
++        &format!("dir={}, {}: Fb={f_b:.0} N, VRd={:.0} N", system.direction.token(), basis.en, system.base_shear_resistance_n),
++        &format!("Richtung={}, {}: F_b={f_b:.0} N, V_Rd={:.0} N", system.direction.token(), basis.de, system.base_shear_resistance_n),
+     ), &shear_ndps));
+     if f_b > system.base_shear_resistance_n {
+         let req_v = f_b;
+@@ -128,7 +154,7 @@
+                 q_force(req_v),
+                 lc(&format!("Increase V_Rd from {:.0} N to at least {:.0} N (or add walls).", system.base_shear_resistance_n, req_v), &format!("V_Rd von {:.0} N auf mindestens {:.0} N erhöhen (oder Wände ergänzen).", system.base_shear_resistance_n, req_v)),
+             ));
+-        if reduced_gk < first_gk {
++        if effects.modes.is_none() && reduced_gk < first_gk {
+             shear = shear.remedy(Remedy::at_most(
+                 SubjectRef::new(bid, format!("{bpath}.storeys[id={}].permanentGkN", building.storeys.first().map(|s| s.id.as_str()).unwrap_or("s1")), lc("Permanent G_k", "Ständige Einwirkung G_k")),
+                 q_force(first_gk),
+@@ -146,6 +172,28 @@
+             Need::new(bid, &path, "heightM", &format!("height of storey {}", storey.id), &format!("Höhe des Geschosses {}", storey.id), storey.height_m),
+         ]
+     });
+-    report.push(require(shear, &std::iter::once(storeys).chain(loads).collect::<Vec<_>>()).ndps(&shear_ndps).build());
+-    (q, f_b, shear_ndps)
++    report.push(require(open(shear, &modal), &std::iter::once(storeys).chain(loads).collect::<Vec<_>>()).ndps(&shear_ndps).build());
++    (q, effects, shear_ndps)
++}
++
++/// 🎼️ Checks that the modes of the analysis excite at least 90 % of the mass (EN 1998-1 4.3.3.3.1(3)).
++fn modal_mass_check(annex: AnnexChoice, bid: &str, spath: &str, system: &semio_s_artifact_norm_en1998_model::En1998System, effects: &LateralEffects, needs: &[Need]) -> semio_s_plugin_norm_compliance::CheckBuilder {
++    let (share, listed, rule) = effects.modes.as_ref().map_or((0.0, String::new(), ""), |modes| {
++        let listed = modes.periods_s.iter().zip(&modes.mass_shares).map(|(t, m)| format!("{t:.3} s/{:.1} %", m * 100.0)).collect::<Vec<_>>().join(", ");
++        (modes.mass_shares.iter().sum(), listed, modes.combination.token())
++    });
++    let check = CheckResult::assess(
++        format!("en1998.1.{bid}.{}.modalMass", system.id),
++        "DIN EN 1998-1",
++        ClauseId::new("EN 1998-1", "1", "4.3.3.3.1"),
++        SubjectRef::new(bid, spath, lc(&system.id, &system.id)),
++        lc("Effective modal mass at least 90 %", "Effektive modale Masse mindestens 90 %"),
++    )
++    .utilization(q_dim(semio_s_plugin_norm_compliance::ndp_number(MODAL_MASS_SHARE, annex)), floor_limit(q_dim(share)))
++    .annex(annex)
++    .explanation(lc(
++        &format!("Period/effective mass of the modes: {listed}; together {:.1} % of the mass, combined by {rule}.", share * 100.0),
++        &format!("Periode/effektive Masse der Eigenformen: {listed}; zusammen {:.1} % der Masse, überlagert nach {rule}.", share * 100.0),
++    ));
++    open(check, needs)
+ }
+diff -ruN a/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🪧️horizontal-elements/🦀️.rs b/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🪧️horizontal-elements/🦀️.rs
+--- a/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🪧️horizontal-elements/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🪧️horizontal-elements/🦀️.rs	2026-12-23 01:27:22
+@@ -3,6 +3,7 @@
+ use super::*;
+ use semio_s_artifact_norm_en1998_model::{En1998Accelerogram, En1998Building, En1998Diaphragm, En1998System};
+ use semio_s_artifact_norm_en1998_schema::horizontal::{diaphragm, overturning, time_history};
++use semio_s_artifact_norm_en1998_schema::lateral_effects::LateralEffects;
+ 
+ const FAIL: semio_s_plugin_norm_compliance::CheckStatus = semio_s_plugin_norm_compliance::CheckStatus::Fail;
+ const TRANSFER_FACTOR: &str = "ndp.en1998.en1.diaphragm.transfer-factor";
+@@ -16,6 +17,7 @@
+ /// 🧱 Checks the in-plane shear and the chord of every diaphragm of `building` against the transferred force `γ_d F_i` of its storey for one structural system.
+ pub fn check_diaphragms(document: &En1998Snapshot, annex: AnnexChoice, report: &mut CheckReport, building: &En1998Building, bid: &str, system: &En1998System, forces: &[f64], shear_ndps: &[&'static str]) {
+     let along_y = system.direction == semio_s_artifact_norm_en1998_model::AnalysisDirection::Y;
++    let modal = modal_needs(building, Some(system));
+     for d in document.diaphragms.iter().filter(|d| d.building_id == building.id) {
+         let Some(index) = building.storeys.iter().position(|s| s.id == d.storey_id) else { continue };
+         let (plan_span, plan_depth) = if along_y { (building.plan_length_m, building.plan_width_m) } else { (building.plan_width_m, building.plan_length_m) };
+@@ -77,7 +79,7 @@
+                 ));
+             }
+         }
+-        report.push(shear.ndps(shear_ndps).build());
++        report.push(open(shear, &modal).ndps(shear_ndps).build());
+ 
+         let n_ed = diaphragm::chord_force_n(f_d, span, depth);
+         let n_rd = diaphragm::chord_resistance_n(d.chord_area_m2, d.chord_strength_mpa);
+@@ -115,15 +117,14 @@
+                 ));
+             }
+         }
+-        report.push(chord.ndps(shear_ndps).build());
++        report.push(open(chord, &modal).ndps(shear_ndps).build());
+     }
+ }
+ 
+ /// 🔄 Checks the overturning stability `M_ov ≤ M_stab` of one structural system: `M_ov = Σ F_i z_i`, `M_stab = γ G_k b/2 + M_tie` about the edge of the base in the direction of the action.
+-pub fn check_overturning(annex: AnnexChoice, report: &mut CheckReport, building: &En1998Building, bid: &str, bpath: &str, blabel: &LocalizedCopy, system: &En1998System, forces: &[f64], heights: &[f64], shear_ndps: &[&'static str]) {
+-    let mut z = 0.0;
+-    let elevations: Vec<f64> = heights.iter().map(|h| { z += h; z }).collect();
+-    let m_ov = overturning::moment_nm(forces, &elevations);
++pub fn check_overturning(annex: AnnexChoice, report: &mut CheckReport, building: &En1998Building, bid: &str, bpath: &str, blabel: &LocalizedCopy, system: &En1998System, effects: &LateralEffects, shear_ndps: &[&'static str]) {
++    let m_ov = effects.base_moment_nm;
++    let source = if effects.modes.is_some() { lc("M_ov combined over the modes", "M_ov über die Eigenformen überlagert") } else { lc("M_ov = Σ F_i z_i", "M_ov = Σ F_i z_i") };
+     if m_ov <= 0.0 {
+         return;
+     }
+@@ -143,8 +144,8 @@
+     .utilization(q_mom(m_ov), floor_limit(q_mom(m_stab)))
+     .annex(annex)
+     .explanation(lc(
+-        &format!("M_ov = Σ F_i z_i = {m_ov:.0} N·m; M_stab = {factor:.2} · G_k b/2 + M_tie = {factor:.2} · {weight:.0} N · {base:.2} m / 2 + {:.0} N·m = {m_stab:.0} N·m (direction {})", building.tie_down_moment_nm, system.direction.token()),
+-        &format!("M_ov = Σ F_i z_i = {m_ov:.0} N·m; M_stab = {factor:.2} · G_k b/2 + M_tie = {factor:.2} · {weight:.0} N · {base:.2} m / 2 + {:.0} N·m = {m_stab:.0} N·m (Richtung {})", building.tie_down_moment_nm, system.direction.token()),
++        &format!("{} = {m_ov:.0} N·m; M_stab = {factor:.2} · G_k b/2 + M_tie = {factor:.2} · {weight:.0} N · {base:.2} m / 2 + {:.0} N·m = {m_stab:.0} N·m (direction {})", source.en, building.tie_down_moment_nm, system.direction.token()),
++        &format!("{} = {m_ov:.0} N·m; M_stab = {factor:.2} · G_k b/2 + M_tie = {factor:.2} · {weight:.0} N · {base:.2} m / 2 + {:.0} N·m = {m_stab:.0} N·m (Richtung {})", source.de, building.tie_down_moment_nm, system.direction.token()),
+     ))
+     .ndp(STABILISING_FACTOR);
+     if m_ov > m_stab {
+@@ -165,7 +166,7 @@
+             lc(&format!("Add tie-downs with a stabilising moment of at least {tie_req:.0} N·m."), &format!("Zuganker mit einem Rückhaltemoment von mindestens {tie_req:.0} N·m ergänzen.")),
+         ));
+     }
+-    report.push(check.ndps(shear_ndps).build());
++    report.push(open(check, &modal_needs(building, Some(system))).ndps(shear_ndps).build());
+ }
+ 
+ struct Record<'a> {
+diff -ruN a/🧬️schema/💡️inferences/🧰️seismic-helpers/🦀️.rs b/🧬️schema/💡️inferences/🧰️seismic-helpers/🦀️.rs
+--- a/🧬️schema/💡️inferences/🧰️seismic-helpers/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/💡️inferences/🧰️seismic-helpers/🦀️.rs	2026-12-23 01:27:22
+@@ -1,7 +1,8 @@
+ //! 🧰️ Helpers of the EN 1998 inference: the quantity and localisation constructors, the id selector and the annex resolution. See [`super`].
+ 
+ use super::*;
+-use semio_s_artifact_norm_en1998_model::{En1998Building, T1Method};
++use semio_s_artifact_norm_en1998_model::{AnalysisDirection, En1998Building, En1998System, T1Method};
++use semio_s_artifact_norm_en1998_schema::{building_effects, part_1};
+ use semio_s_plugin_norm_compliance::{ndp_number, record_ndp_reads};
+ pub use semio_s_artifact_norm_en1998_schema::inputs::{confirm, open, require, Need};
+ 
+@@ -69,6 +70,24 @@
+ /// 🧾️ Registry ids behind the seismic mass and the fundamental period of a building.
+ pub fn building_ndps(building: &En1998Building) -> Vec<&'static str> {
+     [mass_ndps(building), period_ndps(building)].concat()
++}
++
++/// 🎼️ What a declared modal analysis needs of every storey: mass and the stiffness in the direction of `system`, both directions without one; nothing for another method.
++pub fn modal_needs(building: &En1998Building, system: Option<&En1998System>) -> Vec<Need> {
++    if !building_effects::is_modal(building) {
++        return Vec::new();
++    }
++    let (along_x, along_y) = system.map_or((true, true), |system| (system.direction == AnalysisDirection::X, system.direction == AnalysisDirection::Y));
++    let last = building.storeys.len().saturating_sub(1);
++    building.storeys.iter().enumerate().flat_map(|(index, storey)| {
++        let path = format!("{}.storeys[id={}]", id_sel("buildings", &building.id), storey.id);
++        let need = |field: &str, en: &str, de: &str, value: f64| Need::new(&building.id, &path, field, &format!("{en} of storey {}", storey.id), &format!("{de} des Geschosses {}", storey.id), value);
++        [
++            Some(need("permanentGkN", "permanent load", "ständige Last", part_1::storey_seismic_mass_kg(storey, index == last))),
++            along_x.then(|| need("stiffnessX", "stiffness in x", "Steifigkeit in x", storey.stiffness_x)),
++            along_y.then(|| need("stiffnessY", "stiffness in y", "Steifigkeit in y", storey.stiffness_y)),
++        ].into_iter().flatten().collect::<Vec<_>>()
++    }).collect()
+ }
+ 
+ /// 🧾️ The ids of `ids` that end with one of `suffixes`.
+diff -ruN a/🧬️schema/📐️formulas/🎼️lateral-effects/🦀️.rs b/🧬️schema/📐️formulas/🎼️lateral-effects/🦀️.rs
+--- a/🧬️schema/📐️formulas/🎼️lateral-effects/🦀️.rs	1970-01-01 01:00:00
++++ b/🧬️schema/📐️formulas/🎼️lateral-effects/🦀️.rs	2026-12-23 01:27:22
+@@ -0,0 +1,109 @@
++//! 🎼️ Lateral seismic action effects of a building in one direction: storey forces, storey shears and base moment by the lateral force method (EN 1998-1 4.3.3.2) or by modal response spectrum analysis of the shear building (4.3.3.3). Every effect of the modal analysis is combined over the modes by itself, because combined storey forces are not in equilibrium with combined shears.
++
++use super::part_1;
++
++/// 🔗️ Rule that combines the modal maxima (EN 1998-1 4.3.3.3.2).
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Combination {
++    Srss,
++    Cqc,
++}
++
++impl Combination {
++    /// 🎚️ Viscous damping of the complete quadratic combination, the 5 % the design spectrum rests on.
++    pub const DAMPING: f64 = 0.05;
++
++    /// 🔗️ SRSS while every two modes are independent, T_j ≤ 0.9 T_i (registry row, unverified), else CQC.
++    pub fn of(periods_s: &[f64]) -> Self {
++        let limit = semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.en1.modal.independent-period-ratio");
++        let independent = periods_s.iter().enumerate().all(|(i, a)| periods_s[i + 1..].iter().all(|b| a.min(*b) <= limit * a.max(*b)));
++        if independent { Self::Srss } else { Self::Cqc }
++    }
++
++    pub const fn token(self) -> &'static str {
++        match self {
++            Self::Srss => "SRSS",
++            Self::Cqc => "CQC",
++        }
++    }
++
++    fn combine(self, modal: &[f64], periods_s: &[f64]) -> f64 {
++        match self {
++            Self::Srss => part_1::srss_combine(modal),
++            Self::Cqc => part_1::cqc_combine(modal, periods_s, Self::DAMPING),
++        }
++    }
++}
++
++/// 🎵️ The modes behind modal effects: periods in descending order, their shares of the total mass and the rule that combined them. All modes of the shear building take part, so the shares add up to 1.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Modes {
++    pub periods_s: Vec<f64>,
++    pub mass_shares: Vec<f64>,
++    pub combination: Combination,
++}
++
++/// 🏢️ Action effects of one direction, bottom storey first; `modes` is `None` for the lateral force method.
++#[derive(Clone, Debug, PartialEq)]
++pub struct LateralEffects {
++    pub base_shear_n: f64,
++    pub forces_n: Vec<f64>,
++    pub shears_n: Vec<f64>,
++    pub base_moment_nm: f64,
++    pub modes: Option<Modes>,
++}
++
++fn elevations(heights_m: &[f64]) -> Vec<f64> {
++    heights_m.iter().scan(0.0, |z, h| { *z += h; Some(*z) }).collect()
++}
++
++fn shears(base_shear_n: f64, forces_n: &[f64]) -> Vec<f64> {
++    forces_n.iter().scan(base_shear_n, |left, f| { let shear = *left; *left = (*left - f).max(0.0); Some(shear) }).collect()
++}
++
++fn moment(forces_n: &[f64], elevations_m: &[f64]) -> f64 {
++    forces_n.iter().zip(elevations_m).map(|(f, z)| f * z).sum()
++}
++
++impl LateralEffects {
++    /// 📊️ Lateral force method: F_i = F_b z_i m_i / Σ z_j m_j.
++    pub fn from_static(base_shear_n: f64, masses_kg: &[f64], heights_m: &[f64]) -> Self {
++        let forces_n = part_1::storey_forces_n(base_shear_n, masses_kg, heights_m);
++        Self { base_shear_n, shears_n: shears(base_shear_n, &forces_n), base_moment_nm: moment(&forces_n, &elevations(heights_m)), forces_n, modes: None }
++    }
++
++    /// 🕳️ Effects nobody can state because an entry is missing: undefined values, which exceed no resistance and prompt no remedy. A check built on them has to stay open.
++    pub fn unknown(storeys: usize) -> Self {
++        Self { base_shear_n: f64::NAN, forces_n: vec![f64::NAN; storeys], shears_n: vec![f64::NAN; storeys], base_moment_nm: f64::NAN, modes: None }
++    }
++
++    /// 🎼️ Modal response spectrum analysis: F_i,n = m_i φ_i,n Γ_n S_d(T_n) with Γ_n = Σ m φ_n / Σ m φ_n²; `None` without a positive mass and stiffness in every storey.
++    pub fn from_modes(masses_kg: &[f64], stiffness_n_per_m: &[f64], heights_m: &[f64], spectrum: impl Fn(f64) -> f64) -> Option<Self> {
++        let given = |values: &[f64]| values.len() == masses_kg.len() && values.iter().all(|v| v.is_finite() && *v > 0.0);
++        if masses_kg.is_empty() || !given(masses_kg) || !given(stiffness_n_per_m) || heights_m.len() != masses_kg.len() {
++            return None;
++        }
++        let (periods_s, shapes) = part_1::shear_building_modes(masses_kg, stiffness_n_per_m);
++        let combination = Combination::of(&periods_s);
++        let levels = elevations(heights_m);
++        let forces: Vec<Vec<f64>> = shapes.iter().zip(&periods_s).map(|(phi, period)| {
++            let excited: f64 = phi.iter().zip(masses_kg).map(|(p, m)| p * m).sum();
++            let generalised: f64 = phi.iter().zip(masses_kg).map(|(p, m)| p * p * m).sum();
++            phi.iter().zip(masses_kg).map(|(p, m)| m * p * excited / generalised * spectrum(*period)).collect()
++        }).collect();
++        let combined = |effect: &dyn Fn(&[f64]) -> f64| combination.combine(&forces.iter().map(|f| effect(f)).collect::<Vec<_>>(), &periods_s);
++        let shears_n: Vec<f64> = (0..masses_kg.len()).map(|i| combined(&|f| f[i..].iter().sum())).collect();
++        let total: f64 = masses_kg.iter().sum();
++        Some(Self {
++            base_shear_n: shears_n[0],
++            forces_n: (0..masses_kg.len()).map(|i| combined(&|f| f[i])).collect(),
++            base_moment_nm: combined(&|f| moment(f, &levels)),
++            shears_n,
++            modes: Some(Modes { mass_shares: part_1::effective_modal_masses(masses_kg, &shapes).into_iter().map(|m| m / total).collect(), periods_s, combination }),
++        })
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/🧬️schema/📐️formulas/🎼️lateral-effects/🧪️tests/🦀️.rs b/🧬️schema/📐️formulas/🎼️lateral-effects/🧪️tests/🦀️.rs
+--- a/🧬️schema/📐️formulas/🎼️lateral-effects/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/🧬️schema/📐️formulas/🎼️lateral-effects/🧪️tests/🦀️.rs	2026-12-23 01:27:22
+@@ -0,0 +1,31 @@
++//! 🧪️ Hand values of both methods; the vectors of the scipy oracle run in the schema tests (`🧪️tests/🏗️structures`).
++
++use super::*;
++
++fn near(got: &[f64], want: &[f64], what: &str) {
++    assert_eq!(got.len(), want.len(), "{what}");
++    let scale = want.iter().fold(0.0_f64, |a, b| a.max(b.abs()));
++    assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() <= 1.0e-8 * scale), "{what}: {got:?} against {want:?}");
++}
++
++#[test]
++fn one_storey_gives_the_spectral_acceleration_times_the_mass() {
++    let got = LateralEffects::from_modes(&[2.0e5], &[8.0e7], &[4.0], |_| 1.5).expect("one storey");
++    near(&[got.base_shear_n, got.forces_n[0], got.base_moment_nm], &[3.0e5, 3.0e5, 1.2e6], "one storey");
++}
++
++#[test]
++fn a_storey_without_stiffness_or_mass_gives_no_modal_effects() {
++    assert!(LateralEffects::from_modes(&[1.0e5, 1.0e5], &[1.0e8, 0.0], &[3.0, 3.0], |_| 1.0).is_none());
++    assert!(LateralEffects::from_modes(&[1.0e5, 0.0], &[1.0e8, 1.0e8], &[3.0, 3.0], |_| 1.0).is_none());
++    assert!(LateralEffects::from_modes(&[], &[], &[], |_| 1.0).is_none());
++}
++
++#[test]
++fn the_lateral_force_method_keeps_its_equilibrium() {
++    let (masses, heights) = ([2.0e5, 1.5e5, 1.0e5], [4.0, 3.0, 3.0]);
++    let got = LateralEffects::from_static(6.0e5, &masses, &heights);
++    assert!(got.modes.is_none());
++    near(&got.shears_n, &[6.0e5, got.forces_n[1] + got.forces_n[2], got.forces_n[2]], "shears");
++    near(&[got.base_moment_nm], &[4.0 * got.forces_n[0] + 7.0 * got.forces_n[1] + 10.0 * got.forces_n[2]], "moment");
++}
+diff -ruN a/🧬️schema/📐️formulas/🦀️.rs b/🧬️schema/📐️formulas/🦀️.rs
+--- a/🧬️schema/📐️formulas/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/📐️formulas/🦀️.rs	2026-12-23 01:27:22
+@@ -85,6 +85,9 @@
+ #[path = "🧱️retrofit/🦀️.rs"]
+ pub mod retrofit;
+ 
++#[path = "🎼️lateral-effects/🦀️.rs"]
++pub mod lateral_effects;
++
+ pub mod part_1 {
+     use semio_s_artifact_norm_en1998_model::T1Method;
+ 
+@@ -394,6 +397,7 @@
+     pub struct DesignBaseShear {
+         pub q: f64,
+         pub q_max: f64,
++        pub q_design: f64,
+         pub s_d: f64,
+         pub lambda: f64,
+         pub f_b: f64,
+@@ -402,9 +406,10 @@
+     /// 🪨 Computes [`DesignBaseShear`]; without a system q = 1.5 and no cap applies.
+     pub fn design_base_shear(system: Option<&semio_s_artifact_norm_en1998_model::En1998System>, elevation_regular: bool, n_storeys: usize, total_mass_kg: f64, t1: f64, a_g: f64, gamma_i: f64, s: f64, tb: f64, tc: f64, td: f64) -> DesignBaseShear {
+         let (q, q_max) = system.map_or((1.5, f64::INFINITY), |sys| (behaviour_factor(sys.q0, sys.alpha_u_over_alpha_1, sys.k_w), q_max_for_system(sys.system_type, sys.material, sys.ductility_class)));
+-        let s_d = design_spectrum_at(a_g, gamma_i, s, tb, tc, td, q.min(q_max) * elevation_irregularity_q_factor(elevation_regular), t1);
++        let q_design = q.min(q_max) * elevation_irregularity_q_factor(elevation_regular);
++        let s_d = design_spectrum_at(a_g, gamma_i, s, tb, tc, td, q_design, t1);
+         let lambda = lambda_factor(t1, tc, n_storeys);
+-        DesignBaseShear { q, q_max, s_d, lambda, f_b: base_shear_n(s_d, total_mass_kg, lambda) }
++        DesignBaseShear { q, q_max, q_design, s_d, lambda, f_b: base_shear_n(s_d, total_mass_kg, lambda) }
+     }
+ 
+     /// 🛡️ Overstrength factor γ_Rd Ω on the seismic action effects of a common foundation: 1.4 with Ω = 1 for a dissipative structure (EN 1998-1 4.4.2.6(8), unverified), never above the elastic response with q = 1 (4.4.2.6(2)P) and 1.0 for a low-dissipative one (class DCL or a design q up to 1.5, 4.4.2.6(3)).
+diff -ruN a/🧬️schema/🦀️.rs b/🧬️schema/🦀️.rs
+--- a/🧬️schema/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/🦀️.rs	2026-12-23 01:27:22
+@@ -171,7 +171,10 @@
+ #[path = "🪨️cracked-stiffness/🦀️.rs"]
+ pub mod cracked_stiffness;
+ 
+-pub use semio_s_artifact_norm_en1998_schema_formulas::{critical_region, isolation, liquefaction_hazard, na_de, part_1, part_2, part_3, part_3_state, part_4, part_5, part_6, soil_structure};
++#[path = "🎼️building-effects/🦀️.rs"]
++pub mod building_effects;
++
++pub use semio_s_artifact_norm_en1998_schema_formulas::{critical_region, isolation, lateral_effects, liquefaction_hazard, na_de, part_1, part_2, part_3, part_3_state, part_4, part_5, part_6, soil_structure};
+ pub use semio_s_artifact_norm_en1998_schema_formulas::{tank_shell_coverage, tank_shell_model};
+ pub use semio_s_artifact_norm_en1998_schema_formulas::retrofit;
+ 
+diff -ruN a/🧬️schema/🧪️tests/🏗️structures/🦀️.rs b/🧬️schema/🧪️tests/🏗️structures/🦀️.rs
+--- a/🧬️schema/🧪️tests/🏗️structures/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/🧪️tests/🏗️structures/🦀️.rs	2026-12-23 01:27:22
+@@ -3,12 +3,71 @@
+ use crate::schema_compliance::{family_any_dir, find, oracle_values};
+ use semio_s_artifact_norm_en1998_inferences as inferences;
+ use semio_s_artifact_norm_en1998_model::{En1998Bearing, En1998Pier, En1998Snapshot, PierStiffnessBasis};
+-use semio_s_artifact_norm_en1998_schema::{bridge, part_1, part_2, part_3, part_4, tank, tower};
++use semio_s_artifact_norm_en1998_schema::{bridge, lateral_effects::LateralEffects, part_1, part_2, part_3, part_4, tank, tower};
+ use semio_s_plugin_norm_compliance::CheckStatus;
+ 
+ fn close(py: &serde_json::Value, key: &str, rust: f64, relative: f64) {
+     let expected = py.get(key).and_then(|v| v.as_f64()).unwrap_or_else(|| panic!("oracle key {key} missing"));
+     assert!((expected - rust).abs() <= 1e-12 + relative * expected.abs(), "{key}: oracle={expected} rust={rust}");
++}
++
++fn numbers(value: &serde_json::Value) -> Vec<f64> {
++    value.as_array().expect("array").iter().map(|v| v.as_f64().expect("number")).collect()
++}
++
++fn near(got: &[f64], want: &[f64], what: &str) {
++    assert_eq!(got.len(), want.len(), "{what}");
++    let scale = want.iter().fold(0.0_f64, |a, b| a.max(b.abs()));
++    assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() <= 1.0e-8 * scale), "{what}: {got:?} against {want:?}");
++}
++
++/// 🎼️ The vectors come from the scipy oracle `🔮️oracles/🎼️modal-response/🐍️.py`.
++#[semio_framework_async_macros::async_test]
++async fn the_modal_analysis_matches_the_independent_solution() {
++    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🎼️modal-response/🔣️.json")).expect("vectors");
++    assert!(["SRSS", "CQC"].iter().all(|rule| cases.iter().any(|c| c["expected"]["combination"] == *rule)));
++    for case in &cases {
++        let (name, want) = (case["name"].as_str().expect("name"), &case["expected"]);
++        let site = numbers(&case["spectrum"]);
++        let [a_g, s, tb, tc, td, q] = site[..] else { panic!("{name}") };
++        let got = LateralEffects::from_modes(&numbers(&case["massesKg"]), &numbers(&case["stiffnessNPerM"]), &numbers(&case["heightsM"]), |t| part_1::design_spectrum_horizontal(a_g, s, tb, tc, td, q, t)).expect(name);
++        let modes = got.modes.expect("modes");
++        near(&modes.periods_s, &numbers(&want["periodsS"]), name);
++        near(&modes.mass_shares, &numbers(&want["massShares"]), name);
++        assert_eq!(modes.combination.token(), want["combination"], "{name}");
++        assert!((modes.mass_shares.iter().sum::<f64>() - 1.0).abs() < 1.0e-9, "{name}");
++        near(&got.forces_n, &numbers(&want["forcesN"]), name);
++        near(&got.shears_n, &numbers(&want["shearsN"]), name);
++        near(&[got.base_shear_n, got.base_moment_nm], &[want["shearsN"][0].as_f64().expect("shear"), want["baseMomentNm"].as_f64().expect("moment")], name);
++    }
++}
++
++/// 🎼️ A declared modal analysis reaches the base shear, the storey shears, the overturning and the foundation; without storey stiffness the rows stay open and name the field, and the lateral force method never stands in.
++#[semio_framework_async_macros::async_test]
++async fn a_declared_modal_analysis_governs_every_lateral_effect_of_the_building() {
++    let mut document = En1998Snapshot::compliant_de_office();
++    for storey in &mut document.buildings[0].storeys {
++        (storey.stiffness_x, storey.stiffness_y) = (2.0e8, 2.0e8);
++    }
++    let (building, system) = (document.buildings[0].id.clone(), document.buildings[0].systems[0].id.clone());
++    let value = |document: &En1998Snapshot, tail: &str| inferences::check_full_seismic(document).checks.into_iter().find(|c| c.id == format!("en1998.1.{building}.{system}.{tail}"));
++    assert!(value(&document, "modalMass").is_none());
++    let lateral = value(&document, "baseShear").expect("base shear").computed.value;
++    document.buildings[0].analysis_method = semio_s_artifact_norm_en1998_model::AnalysisMethodChoice::Mrs;
++    let mass = value(&document, "modalMass").expect("modal mass");
++    assert!((mass.utilization - 0.9).abs() < 1.0e-9, "{}", mass.utilization);
++    let modal = value(&document, "baseShear").expect("base shear");
++    assert!((modal.computed.value - lateral).abs() > 1.0e-3 * lateral);
++    assert!(modal.explanation.en.contains("modal response spectrum analysis"));
++    document.buildings[0].storeys[0].stiffness_x = 0.0;
++    document.buildings[0].storeys[0].stiffness_y = 0.0;
++    let storey = document.buildings[0].storeys[1].id.clone();
++    for tail in ["baseShear".to_owned(), "modalMass".to_owned(), "overturning".to_owned(), format!("storeyForces.{storey}"), format!("pdelta.{storey}")] {
++        let open = value(&document, &tail).expect(&tail);
++        assert_eq!((open.status, open.utilization), (CheckStatus::UnverifiedBasis, 0.0), "{tail}");
++        assert!(open.explanation.en.contains("(stiffness") && open.remedies.iter().any(|r| r.target.path.contains(".stiffness")), "{tail}");
++        assert!(open.remedies.iter().all(|r| r.target.path.contains(".storeys[")), "{tail}: no remedy from another method");
++    }
+ }
+ 
+ fn oracle_bridge() -> (Vec<En1998Pier>, Vec<En1998Bearing>) {
+diff -ruN a/🧭️spec-trace/🔣️.json b/🧭️spec-trace/🔣️.json
+--- a/🧭️spec-trace/🔣️.json	2026-12-23 01:27:22
++++ b/🧭️spec-trace/🔣️.json	2026-12-23 01:27:22
+@@ -551,12 +551,14 @@
+    "clause": "§4.3.3.3, SRSS/CQC",
+    "entity": "",
+    "realisation": {
+-    "kind": "data",
+-    "path": "part_1::shear_building_modes and part_1::effective_modal_masses"
++    "kind": "check",
++    "checks": [
++     ".modalMass"
++    ]
+    },
+    "description": {
+-    "en": "Modal response spectrum analysis with effective modal mass of at least 90 % and SRSS or CQC combination, kernel functions blessed by the oracle (4.3.3.3)",
+-    "de": "Modalanalyse mit Antwortspektrum mit wirksamer modaler Masse von mindestens 90 % und SRSS- oder CQC-Überlagerung, Kernfunktionen, vom Orakel geprüft (4.3.3.3)"
++    "en": "Modal response spectrum analysis with effective modal mass of at least 90 % and SRSS or CQC combination for a building that declares it (4.3.3.3)",
++    "de": "Modalanalyse mit Antwortspektrum mit wirksamer modaler Masse von mindestens 90 % und SRSS- oder CQC-Überlagerung für ein Gebäude, das sie angibt (4.3.3.3)"
+    }
+   },
+   {
+diff -ruN a/🖐️handcrafted/🏢️storey-stack/🦀️.rs b/🖐️handcrafted/🏢️storey-stack/🦀️.rs
+--- a/🖐️handcrafted/🏢️storey-stack/🦀️.rs	2026-12-23 12:29:44
++++ b/🖐️handcrafted/🏢️storey-stack/🦀️.rs	2026-12-23 12:29:44
+@@ -2,8 +2,8 @@
+ 
+ use super::*;
+ use semio_s_artifact_norm_en1998_model::{En1998Building, En1998Storey};
+-use semio_s_artifact_norm_en1998_scene::response::{respond, site};
+-use semio_s_artifact_norm_en1998_scene::storey_response::{drift_limits_m, storey_shears};
++use semio_s_artifact_norm_en1998_scene::response::{respond, site, SystemResponse};
++use semio_s_artifact_norm_en1998_scene::storey_response::drift_limits_m;
+ use semio_s_plugin_norm_app_surface::blocks::{add_row, group_row};
+ use semio_s_plugin_norm_app_surface::{pick_diagrams, render_signature_window, signature_field_rows, signature_remove_row, signature_status_row, signature_table_row, SignatureGroup};
+ use semio_s_plugin_norm_compliance::CheckStatus;
+@@ -22,11 +22,16 @@
+     (limit > 0.0).then(|| (if demand <= limit { CheckStatus::Pass } else { CheckStatus::Fail }, demand / limit))
+ }
+ 
++/// 🏢️ The storey shears of every system from the ground up with their direction, as the analysis combines them: with modes they are not the sums of the storey forces.
++pub fn direction_shears(systems: &[SystemResponse]) -> Vec<(String, Vec<f64>)> {
++    systems.iter().map(|system| ((if system.along_y { "y" } else { "x" }).to_owned(), system.shears.clone())).collect()
++}
++
+ fn storey_block(cx: &Cx<'_>, sig: &SignatureContext<'_>, base: &str, building: &En1998Building) -> UiAssemblyResult<Vec<BuiltNode>> {
+     let number = |value: f64, precision: u16| semio_s_plugin_norm_app_surface::format_number(value, precision, cx.locale);
+     let response = respond(&site(cx.document), building);
+     let limits = drift_limits_m(building);
+-    let shears: Vec<(String, Vec<f64>)> = response.systems.iter().map(|system| ((if system.along_y { "y" } else { "x" }).to_owned(), storey_shears(&system.forces))).collect();
++    let shears = direction_shears(&response.systems);
+     let mut rows = Vec::new();
+     for (index, storey) in building.storeys.iter().enumerate().take(STOREY_ROWS).collect::<Vec<_>>().into_iter().rev() {
+         rows.push(storey_row(cx, sig, base, building, storey, index, &response.masses, &limits, &shears, &number)?);
+diff -ruN a/🖐️handcrafted/🧪️tests/🔬️unit/🦀️.rs b/🖐️handcrafted/🧪️tests/🔬️unit/🦀️.rs
+--- a/🖐️handcrafted/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:29:44
++++ b/🖐️handcrafted/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:29:44
+@@ -33,6 +33,21 @@
+ }
+ 
+ #[test]
++fn the_storey_stack_shows_the_combined_shears_of_the_modal_analysis_and_not_the_sums_of_the_forces() {
++    use semio_s_artifact_norm_en1998_scene::response::{respond, site};
++    let mut document = semio_s_artifact_norm_en1998_model::En1998Snapshot::compliant_de_office();
++    document.buildings[0].analysis_method = semio_s_artifact_norm_en1998_model::AnalysisMethodChoice::Mrs;
++    document.buildings[0].storeys.iter_mut().for_each(|storey| (storey.stiffness_x, storey.stiffness_y) = (2.0e8, 2.0e8));
++    let systems = respond(&site(&document), &document.buildings[0]).systems;
++    let shown = storey_stack::direction_shears(&systems);
++    assert_eq!(shown.len(), systems.len());
++    for (system, (direction, shears)) in systems.iter().zip(&shown) {
++        assert_eq!((direction.as_str(), shears), (if system.along_y { "y" } else { "x" }, &system.shears));
++        assert!(shears[0] > 0.0 && shears[0] < system.forces.iter().sum::<f64>() * (1.0 - 1.0e-6), "{direction}");
++    }
++}
++
++#[test]
+ fn the_row_paths_name_storeys_and_members_by_id() {
+     assert_eq!(storey_stack::storey_path("B1", "S1", "heightM"), "buildings[id=B1].storeys[id=S1].heightM");
+     assert_eq!(elements::member_path("B1", "M1", "rho"), "buildings[id=B1].members[id=M1].rho");

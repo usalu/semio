@@ -3,13 +3,22 @@
   "title": "Icon Export Request",
   "type": "object",
   "required": [
-    "assetUrl",
     "format",
     "camera",
     "width",
     "height"
   ],
+  "oneOf": [
+    { "required": ["assetUrl"], "not": { "required": ["sources"] } },
+    { "required": ["sources"], "not": { "anyOf": [{ "required": ["assetUrl"] }, { "required": ["transform"] }] } }
+  ],
   "properties": {
+    "sources": {
+      "type": "array",
+      "maxItems": 256,
+      "description": "Ordered model instances, unique by id. An empty list draws an empty scene.",
+      "items": { "$ref": "#/$defs/instance" }
+    },
     "assetUrl": {
       "type": "string",
       "minLength": 1
@@ -63,6 +72,7 @@
       "minimum": 1,
       "maximum": 16384
     },
+    "background": { "type": "string" },
     "resolution": {
       "type": "number",
       "minimum": 1,
@@ -254,6 +264,18 @@
     }
   },
   "$defs": {
+    "instance": {
+      "type": "object",
+      "required": ["id", "assetUrl"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "assetUrl": { "$ref": "#/properties/assetUrl" },
+        "transform": { "$ref": "#/properties/transform" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "role": { "enum": ["subject", "cutter"] }
+      }
+    },
     "layerMapping": {
       "type": "object",
       "required": [
@@ -283,6 +305,11 @@
         "fillColor": {
           "type": "string",
           "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         },
         "visible": {
           "type": "boolean",

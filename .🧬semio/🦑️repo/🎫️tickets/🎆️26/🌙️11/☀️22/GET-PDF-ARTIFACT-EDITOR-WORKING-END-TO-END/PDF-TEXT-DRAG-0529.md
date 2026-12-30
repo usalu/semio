@@ -1,0 +1,9 @@
+# PDF text selection pointer release and hover
+
+A pointer move reached the nearest-caret scan and page text lookup before checking whether a drag was active. A release had the same dependency even when cancelled. If the active sheet became empty, the early missing-caret return left the drag open.
+
+The pointer reducer now settles a release with its existing range when no caret is available, and it keeps the last preview on cancellation. It returns before layout work for an empty gesture on pointer move or up. The text selection handler skips caret lookup for inactive moves, small moves and a cancelled release. An active move or normal release can still extend to the nearest caret. The normal double-click, triple-click and press branches are unchanged.
+
+The native repository fixture covers release and cancellation after the sheet becomes empty, plus cancellation on the original sheet. The fixture checks that the original range and emitted selection survive and that later hover has no effect. MuPDF independently confirms the PDF coordinates bound the word quick for all three cases. Pinned Rust syntax parsed for the product and tests. The detached original/current function comparison awaits normal admission; full component and browser acceptance remain pending.
+
+At 06:00 UTC the pinned detached native comparison passed all four current-source cases. The original handler failed three cases: hover reached the caret lookup, cancellation performed one unnecessary lookup, and a release on an empty sheet kept the old drag. The current handler performed zero caret lookups for hover and cancellation, settled the empty-sheet release, and retained the successful drag-and-release control. The model executes the actual extracted pointer handler with stand-ins for the sheet and caret lookup. The full crate and browser gates remain pending. The native output is in `🗑️generated/text-pointer-native.log`.

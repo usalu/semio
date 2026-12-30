@@ -1,0 +1,7 @@
+# Lowpoly model camera migration
+
+The model pane must own its camera position, target, field of view, named view, and projection in one typed persisted-local window configuration. The model scene, camera actions, framing, and the world-pointer drag plane must read that same exact pane. `LowpolyConfig` currently owns the camera fields and the `SetWorldCamera` mutation; its schema, diff, retained preparation, descriptor indices, fixtures, and tests must lose those fields together when the owner is mounted.
+
+`ProjectUv` is an app command. Its `view` and `camera` modes need an explicit `modelWindowId`, validated against the `ViewModel.window_instances` roster, and `retained_typed_window_config_target` must return that exact model pane for read-only capture. Other projection kinds keep their initiating UV window context. The UV pane needs a model-source selector if multiple model panes exist; a sole model pane may be resolved without ambiguity. The command must not declare the WindowConfig write lane solely for capture.
+
+The schema, owner macro, standalone model owner, camera value, and portable two-pane fixture and test source are drafted but not yet mounted. AJV accepted both fixture cameras. The previous shared camera input remains in use until the scene, gesture, and ProjectUv routes can be switched together. The UV focused test build is active and its source graph must not be changed mid-build.

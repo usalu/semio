@@ -1,13 +1,130 @@
 {
   "assets": [
-    { "id": "a", "url": "a.glb" },
-    { "id": "b", "url": "b.glb" },
-    { "id": "c", "url": "b.glb" },
-    { "id": "d", "url": "d.glb" }
+    {
+      "id": "a",
+      "url": "a.glb"
+    },
+    {
+      "id": "b",
+      "url": "b.glb"
+    },
+    {
+      "id": "c",
+      "url": "b.glb"
+    },
+    {
+      "id": "d",
+      "url": "d.glb"
+    }
   ],
   "cases": [
-    { "selected": [], "urls": ["a.glb"] },
-    { "selected": ["b", "c"], "urls": ["a.glb", "b.glb"] },
-    { "selected": ["d"], "urls": ["a.glb", "d.glb"] }
+    {
+      "selected": [],
+      "urls": [
+        "a.glb"
+      ]
+    },
+    {
+      "selected": [
+        "b",
+        "c"
+      ],
+      "urls": [
+        "a.glb",
+        "b.glb"
+      ]
+    },
+    {
+      "selected": [
+        "d"
+      ],
+      "urls": [
+        "a.glb",
+        "d.glb"
+      ]
+    }
+  ],
+  "sourceStyles": [
+    {
+      "selected": [],
+      "sources": [
+        {
+          "id": "a",
+          "role": "subject",
+          "opacity": 0.4
+        },
+        {
+          "id": "b",
+          "role": "cutter"
+        }
+      ],
+      "highlighted": [
+        "b"
+      ],
+      "opacities": {
+        "a": 0.4,
+        "b": 0.35
+      }
+    },
+    {
+      "selected": [
+        "b"
+      ],
+      "sources": [
+        {
+          "id": "a",
+          "role": "cutter"
+        },
+        {
+          "id": "b",
+          "role": "subject"
+        }
+      ],
+      "highlighted": [
+        "a"
+      ],
+      "opacities": {
+        "a": 0.35,
+        "b": 1
+      }
+    },
+    {
+      "selected": [
+        "c"
+      ],
+      "sources": [
+        {
+          "id": "a",
+          "role": "subject"
+        }
+      ],
+      "highlighted": [],
+      "opacities": {
+        "a": 1,
+        "c": 1
+      }
+    },
+    {
+      "selected": [
+        "b"
+      ],
+      "sources": [
+        {
+          "id": "a",
+          "role": "subject"
+        },
+        {
+          "id": "b",
+          "role": "cutter"
+        }
+      ],
+      "highlighted": [
+        "b"
+      ],
+      "opacities": {
+        "a": 1,
+        "b": 0.35
+      }
+    }
   ]
 }

@@ -1,0 +1,11 @@
+# Mounted source placement
+
+At 16:42 UTC the fleet host view marked g1-m08, g1-m12, and g1-m21 free. The first is this checkout's own origin and reported a launcher stage hold. The second had an inactive readiness loop in the previous read. The third had fresh readiness and about 79 GB of free disk, with degraded native execution. Its mesh status succeeded (`20261229T164122296Z-22530-dck1af`).
+
+The bounded mesh file read showed that g1-m21 did not have the new mounted result corpus and served React source hash `fe3e60e1778b8fd53303614fbd3a2457ac8e6d90ee765f1bafcad1daae99f463` (`20261229T164126899Z-24710-p03ee4`). Separate reads found the same source hash and missing corpus on g1-server and g1-m14 (`20261229T164156815Z-39731-309lqo`, `20261229T164156814Z-39732-svk8gp`). Both also differed from local bytes for the group selection source and recipe. The server recipe carries all nine tag names in the same order as the local recipe (`20261229T164300705Z-72870-ult2cn`). This confirms partial replication and rules out treating a plain replica run on these hosts as verification of the currently tested source. The local hashes are in receipt `20261229T164203328Z-43500-r66u6p`. The fleet requires authenticated carried inputs for exact-source evidence until these files converge.
+
+The earlier exact carried mounted operation timed out during worker selection. A local replica health read still records a manifest gap. Its mailbox also describes unrelated unpublished work on this origin. Global send enablement would affect that work, so it remains under its existing owner. The three existing local build and acceptance receipts remain live.
+
+The subsequent full replica status returned `sync: true`, a converged evaluator record, and a live daemon, while still reporting the manifest-gap finding. The earlier mailbox describes historical send trouble. The live bounded content comparison establishes the present mismatch even with sync currently reported enabled.
+
+At 17:08 UTC, the only host the raw fleet view marked free was g1-m01, with 6,307 MB reported available. Its readiness response confirmed the operator disabled readiness roles through the service environment, and its readiness record was stale. No other free host was reported. This host is not an eligible substitute for the current checked-out build.

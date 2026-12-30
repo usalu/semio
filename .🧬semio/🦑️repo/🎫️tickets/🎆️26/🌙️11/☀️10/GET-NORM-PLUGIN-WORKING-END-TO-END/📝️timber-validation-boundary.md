@@ -1,0 +1,5 @@
+# Timber validation ownership boundary
+
+The timber validation crate now imports `Owner` from its sibling input-gaps module. It receives service-class validity and the calculated ultimate compression, bearing, self-weight coverage, superseded forces, and connection-angle facts from the aggregate calculation crate. The existing parsing and calculation functions remain their owners; no calculation formula was duplicated or changed. The aggregate already depends on validation, so importing its functions back into validation would create a crate cycle.
+
+The call-site inventory covered Rust source and tests throughout the EN1995 artifact, excluding generated package and build directories. No old signatures remained in that inventory. Module visibility and the original short-circuit conditions were checked by source inspection. No Rust compilation or behavioral test was run for this correction because the concurrent governed release compilation must not be competed with; the next fresh capture still needs to compile and exercise it. The already-running frozen compilation cannot contain this live-source change.

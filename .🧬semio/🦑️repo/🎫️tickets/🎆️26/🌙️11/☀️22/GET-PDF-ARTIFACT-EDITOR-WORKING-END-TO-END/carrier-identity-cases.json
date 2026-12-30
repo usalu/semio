@@ -1,0 +1,52 @@
+[
+  {
+    "id": "genuine",
+    "mutate": "none",
+    "valid": true
+  },
+  {
+    "id": "reason",
+    "mutate": "reason",
+    "valid": false
+  },
+  {
+    "id": "package-id",
+    "mutate": "package",
+    "valid": false
+  },
+  {
+    "id": "manifest",
+    "mutate": "manifest",
+    "valid": false
+  },
+  {
+    "id": "entry",
+    "mutate": "entry",
+    "valid": false
+  },
+  {
+    "id": "artifact",
+    "mutate": "artifact",
+    "valid": false
+  },
+  {
+    "id": "digest",
+    "mutate": "digest",
+    "valid": false
+  },
+  {
+    "id": "wrong-root",
+    "mutate": "root",
+    "valid": false
+  },
+  {
+    "id": "disconnected",
+    "mutate": "disconnected",
+    "valid": false
+  },
+  {
+    "id": "foreign-artifact",
+    "mutate": "foreign-artifact",
+    "valid": false
+  }
+]

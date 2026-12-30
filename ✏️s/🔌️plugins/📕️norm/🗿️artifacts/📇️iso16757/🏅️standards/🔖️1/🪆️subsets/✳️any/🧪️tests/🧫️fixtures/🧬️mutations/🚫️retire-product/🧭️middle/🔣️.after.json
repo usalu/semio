@@ -101,7 +101,8 @@
         },
         "parameterDomains": [],
         "variants": [],
-        "staticProperties": []
+        "staticProperties": [],
+        "type5": null
       },
       {
         "id": "product.pr600-m2",
@@ -116,7 +117,8 @@
         },
         "parameterDomains": [],
         "variants": [],
-        "staticProperties": []
+        "staticProperties": [],
+        "type5": null
       }
     ],
     "productIndexes": [],

@@ -25,11 +25,31 @@ pub fn category_name(category: u8) -> &'static str {
     ["I", "II", "III", "IV"][usize::from(category.clamp(1, 4)) - 1]
 }
 
+/// 🏷️ The name a room is shown with: the name of the document, and the shipped name of the first office in both languages.
+pub fn room_name(zone: &model::ZoneDocument) -> LocalizedCopy {
+    if zone.id == "zone-office" && zone.name == "Open office" {
+        loc("Open office", "Großraumbüro")
+    } else {
+        loc(&zone.name, &zone.name)
+    }
+}
+
+/// 🏷️ The type of a ventilation system in words.
+fn system_type(vent: &model::VentSystemDocument) -> LocalizedCopy {
+    match vent.system_type.as_str() {
+        "central_mech" => loc("central mechanical", "zentral mechanisch"),
+        "decentral_mech" => loc("decentral mechanical", "dezentral mechanisch"),
+        "natural" => loc("natural", "natürlich"),
+        other => loc(other, other),
+    }
+}
+
 fn zone(input: &SceneInput, layout: &Layout, bindings: &Bindings, out: &mut Out, zone: &model::ZoneDocument) {
     let Some(Pose { frame, length }) = layout.pose(&zone.id).cloned() else { return };
     let category = category_number(zone);
     let binding = bindings.get(&zone.id).cloned();
-    let name = loc(&format!("Room «{}» for category {}", zone.name, category_name(category)), &format!("Raum «{}» für Kategorie {}", zone.name, category_name(category)));
+    let room = room_name(zone);
+    let name = loc(&format!("Room «{}» for category {}", room.en, category_name(category)), &format!("Raum «{}» für Kategorie {}", room.de, category_name(category)));
     let corner_far = along(&along(&frame.origin, &frame.x, length), &frame.y, ROOM_DEPTH);
     out.push(
         Spec {
@@ -42,7 +62,7 @@ fn zone(input: &SceneInput, layout: &Layout, bindings: &Bindings, out: &mut Out,
             name: name.clone(),
             detail: loc(
                 &format!("{} m², {} occupants, θ_op {:.1} °C summer and {:.1} °C winter, {:.0} ppm CO₂, {:.0} % relative humidity", zone.floor_area_m2, zone.occupants, zone.t_op_summer_c, zone.t_op_winter_c, zone.co2_ppm, zone.rh_percent),
-                &format!("{} m², {} Personen, θ_op {:.1} °C im Sommer und {:.1} °C im Winter, {:.0} ppm CO₂, {:.0} % relative Feuchte", zone.floor_area_m2, zone.occupants, zone.t_op_summer_c, zone.t_op_winter_c, zone.co2_ppm, zone.rh_percent),
+                &format!("{} m², {} Personen, θ_op {} °C im Sommer und {} °C im Winter, {:.0} ppm CO₂, {:.0} % relative Feuchte", semio_s_plugin_norm_compliance::german_number(zone.floor_area_m2), zone.occupants, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", zone.t_op_summer_c)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", zone.t_op_winter_c)), zone.co2_ppm, zone.rh_percent),
             ),
             layer: LAYER_ROOMS,
             handles: handles::ids(input.document, layout, &zone.id),
@@ -54,7 +74,9 @@ fn zone(input: &SceneInput, layout: &Layout, bindings: &Bindings, out: &mut Out,
     let label_at = along(&along(&along(&frame.origin, &frame.x, length / 2.0), &frame.y, ROOM_DEPTH / 2.0), &frame.z, ROOM_HEIGHT + LABEL_LIFT);
     out.annotate(Annotation::Label { id: format!("{}:label", zone.id), anchor: label_at.clone(), text: name, tone: tone_of(&binding) }, &label_at);
     let from = along(&frame.origin, &frame.y, -LABEL_LIFT);
-    out.annotate(Annotation::Dimension { id: format!("{}:width", zone.id), from: from.clone(), to: along(&from, &frame.x, length), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, length), binding: None }, &from);
+    if (length * ROOM_DEPTH - zone.floor_area_m2).abs() <= 1e-6 {
+        out.annotate(Annotation::Dimension { id: format!("{}:width", zone.id), from: from.clone(), to: along(&from, &frame.x, length), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, length), binding: None }, &from);
+    }
     if let Some(clause) = binding.as_ref().and_then(|b| clause_of(input.report, &b.check_id)) {
         out.annotate(Annotation::Clause { id: format!("{}:clause", zone.id), anchor: entity, clause }, &label_at);
     }
@@ -64,7 +86,8 @@ fn vent(input: &SceneInput, layout: &Layout, bindings: &Bindings, out: &mut Out,
     let Some(Pose { frame, length }) = layout.pose(&vent.id).cloned() else { return };
     let binding = bindings.get(&vent.id).cloned();
     let served = input.document.zones.iter().filter(|z| z.vent_system_id == vent.id).count();
-    let name = loc(&format!("Ventilation system «{}» ({})", vent.name, vent.system_type), &format!("Lüftungsanlage «{}» ({})", vent.name, vent.system_type));
+    let kind = system_type(vent);
+    let name = loc(&format!("Ventilation system «{}» ({})", vent.name, kind.en), &format!("Lüftungsanlage «{}» ({})", vent.name, kind.de));
     let far = along(&along(&frame.origin, &frame.x, length), &frame.y, VENT_DEPTH);
     out.push(
         Spec {
@@ -76,8 +99,8 @@ fn vent(input: &SceneInput, layout: &Layout, bindings: &Bindings, out: &mut Out,
             binding: binding.clone(),
             name: name.clone(),
             detail: loc(
-                &format!("design airflow {:.0} m³/h serving {served} rooms, SFP {:.0} W/(m³/s), heat recovery {:.0} %", vent.design_airflow_m3_h, vent.sfp_w_m3_s, vent.heat_recovery_eta * 100.0),
-                &format!("Auslegungsvolumenstrom {:.0} m³/h für {served} Räume, SFP {:.0} W/(m³/s), Wärmerückgewinnung {:.0} %", vent.design_airflow_m3_h, vent.sfp_w_m3_s, vent.heat_recovery_eta * 100.0),
+                &format!("design airflow {:.0} m³/h serving {}, SFP {:.0} W/(m³/s), heat recovery {:.0} %", vent.design_airflow_m3_h, counted(served, "room", "rooms"), vent.sfp_w_m3_s, vent.heat_recovery_eta * 100.0),
+                &format!("Auslegungsvolumenstrom {:.0} m³/h für {}, SFP {:.0} W/(m³/s), Wärmerückgewinnung {:.0} %", vent.design_airflow_m3_h, counted(served, "Raum", "Räume"), vent.sfp_w_m3_s, vent.heat_recovery_eta * 100.0),
             ),
             layer: LAYER_VENTILATION,
             handles: handles::ids(input.document, layout, &vent.id),

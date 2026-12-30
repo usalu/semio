@@ -62,10 +62,11 @@ def psi2(cat: str) -> float:
 
 
 def storey_mass(st: dict, is_roof: bool) -> float:
-    phi = 1.0 if is_roof else (0.8 if st.get("correlatedOccupancy", True) else 0.5)
+    below = 1.0 if is_roof else (0.8 if st.get("correlatedOccupancy", True) else 0.5)
     w = float(st["permanentGkN"])
     for v in st.get("variables", []):
-        w += phi * psi2(str(v.get("category", "b"))) * float(v["qkN"])
+        category = str(v.get("category", "b")).strip().lower()
+        w += (below if category in ("a", "residential", "b", "office", "c", "congregation") else 1.0) * psi2(category) * float(v["qkN"])
     return w / 9.81
 
 
@@ -848,12 +849,18 @@ def tie_reference() -> dict[str, float]:
 
 
 def silo_reference() -> dict[str, float]:
-    """🏭 EN 1998-4 3 silo: N_Ed = m (g + 0.9 a_g) against N_Rd and F_h = m S_d(T) against V_Rd with the filled mass of the storage psi_E; independent closed form, no library covers the clause."""
+    """🏭 EN 1998-4 3 silo: N_Ed = m g + max(E_H + 0.3 E_V, 0.3 E_H + E_V) with E_V = 0.9 a_g m and the edge force E_H = 2 M / r of the shear spread over the height, against N_Rd, and F_h = m S_d(T) against V_Rd with the filled mass of the storage psi_E; independent closed form, no library covers the clause."""
     import sympy
 
     m, g, a_g, s_d = sympy.symbols("m g a_g S_d", positive=True)
     point = {m: 1.5e6 / 9.81, g: 9.81, a_g: 0.6, s_d: 0.6 * 1.25 * 2.5 / 1.5}
-    return {"silo_n_ed": float((m * (g + 0.9 * a_g)).subs(point)), "silo_f_h": float((m * s_d).subs(point))}
+    v, h, r, x = sympy.symbols("V H r x", positive=True)
+    moment = sympy.integrate(v / h * x, (x, 0, h))
+    edge = 2 * moment / r
+    vertical = 0.9 * a_g * m
+    size = {**point, v: 3.0e5, h: 20, r: 3}
+    overturning = max(float((edge + 0.3 * vertical).subs(size)), float((0.3 * edge + vertical).subs(size)))
+    return {"silo_n_ed": float((m * (g + 0.9 * a_g)).subs(point)), "silo_n_ed_overturning": float((m * g).subs(point)) + overturning, "silo_f_h": float((m * s_d).subs(point))}
 
 
 def formulas() -> dict[str, float]:
@@ -929,6 +936,7 @@ def formulas() -> dict[str, float]:
         "sve_t0_5": sve(0.5),
         "sve_t2": sve(2.0),
         "delta_x5_le10": 1 + 0.6 * 5 / 10,
+        "delta_planar_x5_le10": 1 + 1.2 * 5 / 10,
         "drift_util": 0.012 * 0.5 / (0.0075 * 3.5),
         "cqc_rho_0_9": rho(0.05, 1.0, 0.9),
         "srss_3_4": 5.0,

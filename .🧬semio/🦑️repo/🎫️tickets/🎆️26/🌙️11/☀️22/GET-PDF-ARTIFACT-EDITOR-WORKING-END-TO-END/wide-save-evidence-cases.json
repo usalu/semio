@@ -1,0 +1,541 @@
+[
+  {
+    "name": "both stamped downloads verified",
+    "job": "save-stamped",
+    "data": [
+      {
+        "step": "thumbnail navigation stays available on the 200-page document",
+        "pass": true,
+        "evidence": {
+          "before": [
+            "Page 1 / 200"
+          ],
+          "after": [
+            "Page 1 / 200"
+          ],
+          "previewFaults": []
+        }
+      },
+      {
+        "step": "one edit with 200 operations: the document comes back after a reload",
+        "pass": true,
+        "evidence": {
+          "pageCount": 200,
+          "openMs": 32,
+          "stampMs": 450,
+          "openAfterReloadMs": 4200,
+          "unstamped": false,
+          "stamped": true,
+          "reopened": true,
+          "fileBeforeReload": {
+            "ok": true,
+            "elapsedMs": 1010,
+            "verified": {
+              "pages": 200,
+              "mode": "numbered",
+              "bytes": 30000,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          },
+          "fileAfterReload": {
+            "ok": true,
+            "elapsedMs": 1180,
+            "verified": {
+              "pages": 200,
+              "mode": "numbered",
+              "bytes": 30000,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expected": true
+  },
+  {
+    "name": "both plain downloads verified",
+    "job": "save-plain",
+    "data": [
+      {
+        "step": "thumbnail navigation stays available on the 200-page document",
+        "pass": true,
+        "evidence": {
+          "before": [
+            "Page 1 / 200"
+          ],
+          "after": [
+            "Page 1 / 200"
+          ],
+          "previewFaults": []
+        }
+      },
+      {
+        "step": "an unedited 200-page document reopens and exports after reload",
+        "pass": true,
+        "evidence": {
+          "pageCount": 200,
+          "openMs": 32,
+          "stampMs": 0,
+          "openAfterReloadMs": 4200,
+          "unstamped": true,
+          "stamped": true,
+          "reopened": true,
+          "fileBeforeReload": {
+            "ok": true,
+            "elapsedMs": 1010,
+            "verified": {
+              "pages": 200,
+              "mode": "plain",
+              "bytes": 30000,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          },
+          "fileAfterReload": {
+            "ok": true,
+            "elapsedMs": 1180,
+            "verified": {
+              "pages": 200,
+              "mode": "plain",
+              "bytes": 30000,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expected": true
+  },
+  {
+    "name": "wrong variant",
+    "job": "save-stamped",
+    "data": [
+      {
+        "step": "thumbnail navigation stays available on the 200-page document",
+        "pass": true,
+        "evidence": {
+          "before": [
+            "Page 1 / 200"
+          ],
+          "after": [
+            "Page 1 / 200"
+          ],
+          "previewFaults": []
+        }
+      },
+      {
+        "step": "an unedited 200-page document reopens and exports after reload",
+        "pass": true,
+        "evidence": {
+          "pageCount": 200,
+          "openMs": 32,
+          "stampMs": 0,
+          "openAfterReloadMs": 4200,
+          "unstamped": true,
+          "stamped": true,
+          "reopened": true,
+          "fileBeforeReload": {
+            "ok": true,
+            "elapsedMs": 1010,
+            "verified": {
+              "pages": 200,
+              "mode": "plain",
+              "bytes": 30000,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          },
+          "fileAfterReload": {
+            "ok": true,
+            "elapsedMs": 1180,
+            "verified": {
+              "pages": 200,
+              "mode": "plain",
+              "bytes": 30000,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "reopen before Save missing",
+    "job": "save-stamped",
+    "data": [
+      {
+        "step": "thumbnail navigation stays available on the 200-page document",
+        "pass": true,
+        "evidence": {
+          "before": [
+            "Page 1 / 200"
+          ],
+          "after": [
+            "Page 1 / 200"
+          ],
+          "previewFaults": []
+        }
+      },
+      {
+        "step": "one edit with 200 operations: the document comes back after a reload",
+        "pass": true,
+        "evidence": {
+          "pageCount": 200,
+          "openMs": 32,
+          "stampMs": 450,
+          "openAfterReloadMs": 4200,
+          "unstamped": false,
+          "stamped": true,
+          "reopened": false,
+          "fileBeforeReload": {
+            "ok": true,
+            "elapsedMs": 1010,
+            "verified": {
+              "pages": 200,
+              "mode": "numbered",
+              "bytes": 30000,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          },
+          "fileAfterReload": {
+            "ok": true,
+            "elapsedMs": 1180,
+            "verified": {
+              "pages": 200,
+              "mode": "numbered",
+              "bytes": 30000,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "unverified download after reload",
+    "job": "save-stamped",
+    "data": [
+      {
+        "step": "thumbnail navigation stays available on the 200-page document",
+        "pass": true,
+        "evidence": {
+          "before": [
+            "Page 1 / 200"
+          ],
+          "after": [
+            "Page 1 / 200"
+          ],
+          "previewFaults": []
+        }
+      },
+      {
+        "step": "one edit with 200 operations: the document comes back after a reload",
+        "pass": true,
+        "evidence": {
+          "pageCount": 200,
+          "openMs": 32,
+          "stampMs": 450,
+          "openAfterReloadMs": 4200,
+          "unstamped": false,
+          "stamped": true,
+          "reopened": true,
+          "fileBeforeReload": {
+            "ok": true,
+            "elapsedMs": 1010,
+            "verified": {
+              "pages": 200,
+              "mode": "numbered",
+              "bytes": 30000,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          },
+          "fileAfterReload": {
+            "ok": true,
+            "elapsedMs": 1180,
+            "output": "200 pages, all numbered"
+          }
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "only one parser",
+    "job": "save-plain",
+    "data": [
+      {
+        "step": "thumbnail navigation stays available on the 200-page document",
+        "pass": true,
+        "evidence": {
+          "before": [
+            "Page 1 / 200"
+          ],
+          "after": [
+            "Page 1 / 200"
+          ],
+          "previewFaults": []
+        }
+      },
+      {
+        "step": "an unedited 200-page document reopens and exports after reload",
+        "pass": true,
+        "evidence": {
+          "pageCount": 200,
+          "openMs": 32,
+          "stampMs": 0,
+          "openAfterReloadMs": 4200,
+          "unstamped": true,
+          "stamped": true,
+          "reopened": true,
+          "fileBeforeReload": {
+            "ok": true,
+            "elapsedMs": 1010,
+            "verified": {
+              "pages": 200,
+              "mode": "plain",
+              "bytes": 30000,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "readers": [
+                "pypdf"
+              ]
+            }
+          },
+          "fileAfterReload": {
+            "ok": true,
+            "elapsedMs": 1180,
+            "verified": {
+              "pages": 200,
+              "mode": "plain",
+              "bytes": 30000,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "different result page count",
+    "job": "save-stamped",
+    "data": [
+      {
+        "step": "thumbnail navigation stays available on the 200-page document",
+        "pass": true,
+        "evidence": {
+          "before": [
+            "Page 1 / 200"
+          ],
+          "after": [
+            "Page 1 / 200"
+          ],
+          "previewFaults": []
+        }
+      },
+      {
+        "step": "one edit with 200 operations: the document comes back after a reload",
+        "pass": true,
+        "evidence": {
+          "pageCount": 200,
+          "openMs": 32,
+          "stampMs": 450,
+          "openAfterReloadMs": 4200,
+          "unstamped": false,
+          "stamped": true,
+          "reopened": true,
+          "fileBeforeReload": {
+            "ok": true,
+            "elapsedMs": 1010,
+            "verified": {
+              "pages": 199,
+              "mode": "numbered",
+              "bytes": 30000,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          },
+          "fileAfterReload": {
+            "ok": true,
+            "elapsedMs": 1180,
+            "verified": {
+              "pages": 200,
+              "mode": "numbered",
+              "bytes": 30000,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "floating millisecond value",
+    "job": "save-stamped",
+    "data": [
+      {
+        "step": "thumbnail navigation stays available on the 200-page document",
+        "pass": true,
+        "evidence": {
+          "before": [
+            "Page 1 / 200"
+          ],
+          "after": [
+            "Page 1 / 200"
+          ],
+          "previewFaults": []
+        }
+      },
+      {
+        "step": "one edit with 200 operations: the document comes back after a reload",
+        "pass": true,
+        "evidence": {
+          "pageCount": 200,
+          "openMs": 32,
+          "stampMs": 450,
+          "openAfterReloadMs": 4200,
+          "unstamped": false,
+          "stamped": true,
+          "reopened": true,
+          "fileBeforeReload": {
+            "ok": true,
+            "elapsedMs": 1.123,
+            "verified": {
+              "pages": 200,
+              "mode": "numbered",
+              "bytes": 30000,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          },
+          "fileAfterReload": {
+            "ok": true,
+            "elapsedMs": 1180,
+            "verified": {
+              "pages": 200,
+              "mode": "numbered",
+              "bytes": 30000,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "missing output hash",
+    "job": "save-stamped",
+    "data": [
+      {
+        "step": "thumbnail navigation stays available on the 200-page document",
+        "pass": true,
+        "evidence": {
+          "before": [
+            "Page 1 / 200"
+          ],
+          "after": [
+            "Page 1 / 200"
+          ],
+          "previewFaults": []
+        }
+      },
+      {
+        "step": "one edit with 200 operations: the document comes back after a reload",
+        "pass": true,
+        "evidence": {
+          "pageCount": 200,
+          "openMs": 32,
+          "stampMs": 450,
+          "openAfterReloadMs": 4200,
+          "unstamped": false,
+          "stamped": true,
+          "reopened": true,
+          "fileBeforeReload": {
+            "ok": true,
+            "elapsedMs": 1010,
+            "verified": {
+              "pages": 200,
+              "mode": "numbered",
+              "bytes": 30000,
+              "sha256": "",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          },
+          "fileAfterReload": {
+            "ok": true,
+            "elapsedMs": 1180,
+            "verified": {
+              "pages": 200,
+              "mode": "numbered",
+              "bytes": 30000,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "readers": [
+                "pypdf",
+                "PyMuPDF"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expected": false
+  }
+]

@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "case": "inert-funded",
+      "inert": true,
+      "recognized": true,
+      "source": true,
+      "funded": true,
+      "marked": true
+    },
+    {
+      "case": "waking",
+      "inert": false,
+      "recognized": true,
+      "source": true,
+      "funded": true,
+      "marked": false
+    },
+    {
+      "case": "unrecognized",
+      "inert": true,
+      "recognized": false,
+      "source": true,
+      "funded": true,
+      "marked": false
+    },
+    {
+      "case": "foreign-source",
+      "inert": true,
+      "recognized": true,
+      "source": false,
+      "funded": true,
+      "marked": false
+    },
+    {
+      "case": "denied",
+      "inert": true,
+      "recognized": true,
+      "source": true,
+      "funded": false,
+      "marked": false
+    }
+  ]
+}

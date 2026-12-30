@@ -8,7 +8,7 @@ policy = given["policy"]
 
 def room(row):
     floor = max(policy["floorMinimumMegabytes"], min(policy["floorMaximumMegabytes"], row["totalMegabytes"] * policy["floorShareBasisPoints"] // 10000))
-    return policy["remoteUnitMegabytes"] + max(0, row["gateFloorMegabytes"] + row["chargeMegabytes"] - floor)
+    return policy["namedOperationMegabytes" if row.get("named") else "remoteUnitMegabytes"] + max(0, row["gateFloorMegabytes"] + row["chargeMegabytes"] - floor)
 
 
 json.dump([room(row) for row in given["cases"]], sys.stdout)

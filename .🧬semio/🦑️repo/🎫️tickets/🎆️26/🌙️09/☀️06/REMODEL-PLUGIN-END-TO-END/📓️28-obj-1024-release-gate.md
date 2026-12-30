@@ -1,0 +1,5 @@
+# Finished Model OBJ 1024 release gate
+
+Both ticket release verification sequences now run `tool-export-finished-obj-1024` in their samples group, under the existing paired core and receipt verification. The journey opens the shipped Finished Model, reads the published triangle count, exports the original OBJ and the 1024 m/y variant using the existing panel controls, and inspects both ZIPs with fflate, referenced PNG with sharp, and OBJ mesh with Three.js. It requires the actual texture dimensions to change from 2048 × 2048 to 1024 × 1024 and all expanded vertex positions and triangle counts to remain identical and agree with Results.
+
+A synthetic ZIP and real PNG fixture passed the validator; wrong size, changed geometry, wrong count and missing referenced texture were refused. The independently inspected retained original Finished Model capture has a 2048 × 2048 PNG, 12,986 triangles, and `model.obj`, `model.mtl`, and `texture.png`. JavaScript and release-script syntax checks passed. The native browser gate was not rerun: the known OBJ 1024 refusal remains unresolved and no successful publication is claimed.

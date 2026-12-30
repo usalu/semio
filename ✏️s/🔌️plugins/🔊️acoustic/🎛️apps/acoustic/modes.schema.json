@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "modes.schema.json",
+  "title": "Rigid rectangular room mode analysis",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ceilingHz",
+    "modes",
+    "truncated"
+  ],
+  "properties": {
+    "ceilingHz": {
+      "type": "number",
+      "minimum": 50,
+      "maximum": 500
+    },
+    "modes": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "indices",
+          "frequencyHz",
+          "kind"
+        ],
+        "properties": {
+          "indices": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not": {
+              "const": [
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "frequencyHz": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 500
+          },
+          "kind": {
+            "enum": [
+              "axial",
+              "tangential",
+              "oblique"
+            ]
+          }
+        }
+      }
+    },
+    "truncated": {
+      "type": "boolean"
+    }
+  }
+}

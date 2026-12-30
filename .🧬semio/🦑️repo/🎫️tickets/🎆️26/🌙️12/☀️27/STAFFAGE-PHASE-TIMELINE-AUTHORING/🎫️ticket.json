@@ -1,0 +1,54 @@
+{
+  "title": "Staffage phase timeline authoring",
+  "emoji": "🎞️",
+  "status": "closed",
+  "description": "Audit movement phase authoring and add a concrete accessible operation with shared planar and 3D semantics and language-agnostic scenarios.",
+  "summary": "Added distinct clip-phase allocation, collision-safe editing, and accessible pointer/keyboard timeline boundary sliders. Verified full-page editing in Chromium and shared phase ordering against 3D animation; 12 focused tests passed.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:01:00",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Audit movement phase authoring and add a concrete accessible operation with shared planar and 3D semantics and language-agnostic scenarios."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:12:11",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Added distinct clip-phase allocation, collision-safe editing, and accessible pointer/keyboard timeline boundary sliders. Verified full-page editing in Chromium and shared phase ordering against 3D animation; 12 focused tests passed.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🖼️panel/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎛️asset/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎬️route-phases/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎬️route-phases/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧲️playground-drag/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-PHASE-TIMELINE-AUTHORING/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-PHASE-TIMELINE-AUTHORING/🧪️browser.cjs"
+        }
+      ]
+    }
+  ]
+}

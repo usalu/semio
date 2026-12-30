@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "idle exact foreground generation",
+      "request": "idle",
+      "status": {
+        "verified": true,
+        "foreground": true,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": false,
+        "instance": "a"
+      },
+      "atCommit": {
+        "verified": true,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": false,
+        "instance": "a"
+      },
+      "expected": "drain"
+    },
+    {
+      "name": "client joins after sample",
+      "request": "idle",
+      "status": {
+        "verified": true,
+        "foreground": true,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": false,
+        "instance": "a"
+      },
+      "atCommit": {
+        "verified": true,
+        "clients": 2,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 1,
+        "liveGrant": false,
+        "instance": "a"
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "generation changes",
+      "request": "idle",
+      "status": {
+        "verified": true,
+        "foreground": true,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": false,
+        "instance": "a"
+      },
+      "atCommit": {
+        "verified": true,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": false,
+        "instance": "b"
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "work begins",
+      "request": "idle",
+      "status": {
+        "verified": true,
+        "foreground": true,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": false,
+        "instance": "a"
+      },
+      "atCommit": {
+        "verified": true,
+        "clients": 1,
+        "queue": 1,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": false,
+        "instance": "a"
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "live capacity owner",
+      "request": "idle",
+      "status": {
+        "verified": true,
+        "foreground": true,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": false,
+        "instance": "a"
+      },
+      "atCommit": {
+        "verified": true,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": true,
+        "instance": "a"
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "unknown live grant",
+      "request": "idle",
+      "status": {
+        "verified": true,
+        "foreground": true,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": false,
+        "instance": "a"
+      },
+      "atCommit": {
+        "verified": true,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": null,
+        "instance": "a"
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "nonforeground owner",
+      "request": "idle",
+      "status": {
+        "verified": true,
+        "foreground": false,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": false,
+        "instance": "a"
+      },
+      "atCommit": {
+        "verified": true,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": false,
+        "instance": "a"
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "unsupported old host",
+      "request": "idle",
+      "status": {
+        "verified": true,
+        "foreground": true,
+        "clients": 1,
+        "queue": 0,
+        "inFlight": 0,
+        "workers": 0,
+        "registeredClients": 0,
+        "liveGrant": false,
+        "instance": "a"
+      },
+      "atCommit": null,
+      "expected": "refuse"
+    },
+    {
+      "name": "global stop unchanged",
+      "request": "global",
+      "expected": "legacy"
+    },
+    {
+      "name": "force stop unchanged",
+      "request": "force",
+      "expected": "legacy"
+    }
+  ]
+}

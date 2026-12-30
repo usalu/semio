@@ -190,34 +190,38 @@ message En1990MemberPatch {
   optional string label_de = 2;
   optional double rd_str = 3;
   optional double rd_geo = 4;
-  optional double rd_equ_stab = 5;
-  optional double rd_equ_destab = 6;
-  optional double rd_fat = 7;
-  optional double span = 8;
-  optional double precamber = 9;
-  optional double deflection_w1 = 10;
-  optional double deflection_w2 = 11;
-  optional double deflection_w3 = 12;
-  optional double deflection_limit_ratio = 13;
-  optional double deflection_limit_ratio_w3 = 14;
-  optional double sls_limit_char = 15;
-  optional double sls_limit_freq = 16;
-  optional double sls_limit_qp = 17;
-  optional double vibration_frequency = 18;
-  optional double vibration_frequency_min = 19;
-  optional double frame_height = 20;
-  optional double frame_drift = 21;
-  optional double storey_height = 22;
-  optional double storey_drift = 23;
-  optional double material_strength_k = 24;
-  optional double material_conversion_factor = 25;
-  optional double material_partial_factor = 26;
-  optional double material_design_strength = 27;
-  optional double nominal_dimension = 28;
-  optional double dimension_tolerance = 29;
-  optional double design_dimension = 30;
-  optional double member_alpha_cr = 31;
-  optional double second_order_analysis = 32;
+  optional double rd_str_accidental = 5;
+  optional double rd_geo_accidental = 6;
+  optional double rd_str_seismic = 7;
+  optional double rd_geo_seismic = 8;
+  optional double rd_equ_stab = 9;
+  optional double rd_equ_destab = 10;
+  optional double rd_fat = 11;
+  optional double span = 12;
+  optional double precamber = 13;
+  optional double deflection_w1 = 14;
+  optional double deflection_w2 = 15;
+  optional double deflection_w3 = 16;
+  optional double deflection_limit_ratio = 17;
+  optional double deflection_limit_ratio_w3 = 18;
+  optional double sls_limit_char = 19;
+  optional double sls_limit_freq = 20;
+  optional double sls_limit_qp = 21;
+  optional double vibration_frequency = 22;
+  optional double vibration_frequency_min = 23;
+  optional double frame_height = 24;
+  optional double frame_drift = 25;
+  optional double storey_height = 26;
+  optional double storey_drift = 27;
+  optional double material_strength_k = 28;
+  optional double material_conversion_factor = 29;
+  optional double material_partial_factor = 30;
+  optional double material_design_strength = 31;
+  optional double nominal_dimension = 32;
+  optional double dimension_tolerance = 33;
+  optional double design_dimension = 34;
+  optional double member_alpha_cr = 35;
+  optional double second_order_analysis = 36;
 }
 message En1990BridgeSlsDelta {
   repeated En1990BridgeSlsRemoval removed = 1;
@@ -444,8 +448,10 @@ message En1990TrafficGroupPatch {
   optional string group = 1;
   optional string variable_id = 2;
 }
-message En1990RowOp {
-  string value = 1;
+enum En1990RowOp {
+  EN1990_ROW_OP_INSERT = 0;
+  EN1990_ROW_OP_REMOVE = 1;
+  EN1990_ROW_OP_REPLACE = 2;
 }
 message En1990EffectEdit {
   En1990RowOp op = 1;

@@ -95,14 +95,10 @@ export async function streamNaturalSourceV1(transfer: NaturalSourceTransferV1, p
     if (ingress?.tag === "natural-source-ack") {
       const ack = ingress.val as { loan?: Loan; owner: bigint; seq: bigint; kind: number; extent: number; phase: Phase; pageIndex?: number; result: Receipt; notice?: Uint8Array };
       const index = ack.pageIndex ?? -1;
-      if (phase === "cancel" && ack.phase !== "cancel") {
-        if (ack.phase !== "complete" || ack.result !== "accepted") return undefined;
-        taken = true;
-        told = ack.notice ?? told;
-        return { result: "stale", pageIndex: -1 };
-      }
+      const completedWhileCancelling = phase === "cancel" && ack.phase === "complete" && ack.result === "accepted";
+      if (phase === "cancel" && ack.phase !== "cancel" && !completedWhileCancelling) return undefined;
       const misplaced = phase !== "page" ? index !== -1 : (ack.result === "accepted" || ack.result === "pending") && (index < first || index >= first + count);
-      if (ack.owner !== owner || ack.seq !== seq || ack.kind !== NATURAL_SOURCE_COMMAND_KIND || ack.extent !== extent || ack.phase !== phase || misplaced) throw new NaturalSourceErrorV1("foreign-ack");
+      if (ack.owner !== owner || ack.seq !== seq || ack.kind !== NATURAL_SOURCE_COMMAND_KIND || ack.extent !== extent || (!completedWhileCancelling && ack.phase !== phase) || misplaced) throw new NaturalSourceErrorV1("foreign-ack");
       if (phase !== "prepare") {
         if (!ack.loan || ack.loan.operationId !== loan!.operationId || ack.loan.generation !== loan!.generation || ack.loan.instanceId !== instanceId) throw new NaturalSourceErrorV1("foreign-ack");
       } else if (ack.loan) {
@@ -110,6 +106,10 @@ export async function streamNaturalSourceV1(transfer: NaturalSourceTransferV1, p
         loan = ack.loan;
       } else if (ack.result !== "refused" && ack.result !== "stale") throw new NaturalSourceErrorV1("foreign-ack");
       if (ack.notice) told = ack.notice;
+      if (completedWhileCancelling) {
+        taken = true;
+        return { result: "stale", pageIndex: index };
+      }
       return { result: ack.result, pageIndex: index };
     }
     return ingress?.tag === "backpressure" && phase === "page" ? { result: "retry", pageIndex: -1 } : undefined;

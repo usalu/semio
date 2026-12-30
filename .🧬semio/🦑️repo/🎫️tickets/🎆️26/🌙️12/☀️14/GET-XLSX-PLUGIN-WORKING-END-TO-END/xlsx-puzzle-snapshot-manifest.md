@@ -1,0 +1,7 @@
+# Puzzle dependency blocking captured Hub settlement
+
+The geometry-import Cargo manifest named by the Puzzle 5D editor exists at its declared path in both c62a5865fddc and the live checkout; its direct path dependencies and declared Puzzle workspace root also exist in both. The sealed geometry manifest SHA-256 is 8b7dba9a43c91d4fdc971ed5baa1b2b46332681967e94090457c2b1927250195; the live manifest is 3b449371af3118d8f2dbbd071a179ef4782a202f2e383e25013c947e21912fcc and additionally declares the testkit feature.
+
+The supported lightweight registered Cargo metadata command (offline, locked, no dependencies) exited 101 against the sealed Puzzle workspace. Its exact nested cause is that geometry-import inherits semio-s-artifact-stdio-zip but the sealed Puzzle workspace dependencies do not declare it. The sealed Puzzle Cargo.toml SHA-256 is 976d6f175b8b41b5d7de718d18be17058be673938fc9b3a72ab4d4dbabb1f4b0. The identical command against the current live Puzzle workspace exited 0; its Cargo.toml SHA-256 is 5bbe1514b80eb185cbc17320f4ae82d4fe63dd990820ff6dec6ef51e29e17f8d and declares the missing alias to ../🗄️stdio/🗿️artifacts/🎒️zip/📦️packages/🦀️rust. A fresh capture must include that coherent live manifest. The no-deps metadata check establishes manifest loading, not dependency resolution or Cargo.lock freshness.
+
+Run 20261229T184125362Z-57382-m7mwec performed both checks. No file was copied or changed and no build was started.

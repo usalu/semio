@@ -1,0 +1,7 @@
+# Cancellation after one-shot cache refresh
+
+`runValidation` is currently a bounded one-shot: `start_typed_command_operation` routes directly to `run_bounded_one_shot`, which checks its turn before `refresh_cache().await`, then runs the full synchronous reducer. Its worker-only `requiring_current_snapshot` option is not on this mounted path. The current pending owner also marks a cancelled original lease for normal retirement.
+
+The shared one-shot owner now rechecks the actual turn cancellation and captured lease token immediately after the cache-refresh await and before taking snapshot inputs or constructing the continuation. A cancellation during that await therefore does not start the reducer at that boundary. The owner retains its existing pending cleanup path; the change applies to all commands using this one-shot route. It does not interrupt an already-running reducer, establish progress, or prove cancellation across later awaits or publication.
+
+A neutral asynchronous fixture and independent SQLite truth-table oracle, plus a source placement check for the mounted owner, passed 2 tests and 12 assertions (`20261228T144751942Z-22899-p07j8r`). These do not execute the Rust owner or prove its runtime cleanup; no native build was run. A real controllable refresh/lease integration test and a genuinely incremental validation job remain needed. The sealed release capture was not changed.

@@ -1,0 +1,24 @@
+{
+  "sourceRecord": "old",
+  "origin": "https://pdf.inventory.invalid",
+  "token": "101",
+  "workerRevisions": [
+    "first",
+    "second"
+  ],
+  "mutations": [
+    "base",
+    "inventory",
+    "head",
+    "inventory-bytes",
+    "version-bytes",
+    "root-worker",
+    "worker-child",
+    "extra-bootstrap",
+    "final-seal",
+    "base-collision",
+    "base-reference",
+    "inventory-final-seal",
+    "concurrent-drift"
+  ]
+}

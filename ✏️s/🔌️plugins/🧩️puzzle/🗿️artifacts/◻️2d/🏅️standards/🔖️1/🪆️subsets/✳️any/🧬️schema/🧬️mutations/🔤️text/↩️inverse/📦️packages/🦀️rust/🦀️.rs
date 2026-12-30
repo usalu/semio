@@ -15,3 +15,14 @@ pub use crate::standards::v1::subsets::any::schema::mutations::Puzzle2dMutation;
 mod mirror;
 pub use mirror::*;
 
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn owned_json_factory_keeps_the_public_route() {
+        let public = crate::standards::v1::subsets::any::io::owned::JSON_FACTORY;
+        let owner = semio_s_artifact_puzzle_2d_owned_json::JSON_FACTORY;
+        assert!(std::ptr::fn_addr_eq(public.demand, owner.demand));
+        assert!(std::ptr::fn_addr_eq(public.admit, owner.admit));
+    }
+}

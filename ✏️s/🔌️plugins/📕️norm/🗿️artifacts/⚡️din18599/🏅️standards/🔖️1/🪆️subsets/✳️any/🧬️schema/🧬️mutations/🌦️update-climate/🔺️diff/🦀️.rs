@@ -2,14 +2,14 @@
 //! `climateTable` handle from it (design §20.15 model (a); no child content is read).
 
 use crate::update_climate::UpdateClimate;
-use semio_s_artifact_norm_din18599_model::Din18599Snapshot;
+use semio_s_artifact_norm_din18599_model::{Din18599Snapshot, WireLimits};
 use semio_s_artifact_norm_din18599_diff::{Din18599Diff, Din18599ClimatePatch};
 
 //#region 🔖️Diff
 
 pub fn diff(payload: &UpdateClimate, base: &Din18599Snapshot) -> protocol::MutationOutcome<Din18599Diff> {
-    if payload.new_climate.theta_e_c.iter().any(|v| !v.is_finite()) || payload.new_climate.g_h_w_m2.iter().any(|v| !v.is_finite() || *v < 0.0) {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "Monthly climate values must be finite, and irradiance must be non-negative.", Vec::<String>::new());
+    if let Err(refusal) = payload.new_climate.admit_limits() {
+        return protocol::MutationOutcome::fatal("mutation.invariant", refusal.message, Vec::<String>::new());
     }
     if base.climate == payload.new_climate {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", "Climate profile is already this value.");

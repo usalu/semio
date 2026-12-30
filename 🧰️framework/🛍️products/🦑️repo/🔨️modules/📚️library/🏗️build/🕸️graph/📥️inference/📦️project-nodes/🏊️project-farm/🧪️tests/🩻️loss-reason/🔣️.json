@@ -1,0 +1,8 @@
+{
+ "cases": [
+  {"name": "a worker that ends itself with a code", "payload": {"exit": 3}, "lost": "exited, code 3"},
+  {"name": "a worker that ends itself without an error", "payload": {"exit": 0}, "lost": "exited, code 0"},
+  {"name": "a worker another process kills", "payload": {"signal": "SIGKILL"}, "posix": true, "lost": "exited, signal SIGKILL"},
+  {"name": "a worker another process asks to end", "payload": {"signal": "SIGTERM"}, "posix": true, "lost": "exited, signal SIGTERM"}
+ ]
+}

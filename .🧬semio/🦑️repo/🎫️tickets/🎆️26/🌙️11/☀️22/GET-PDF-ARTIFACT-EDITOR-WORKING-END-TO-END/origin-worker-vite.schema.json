@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "root",
+    "dependencyPrefix",
+    "nonRootRejected",
+    "publicCollisionRejected",
+    "devNoScopeHeader"
+  ],
+  "properties": {
+    "root": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dependencyPrefix": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nonRootRejected": {
+      "const": true
+    },
+    "publicCollisionRejected": {
+      "const": true
+    },
+    "devNoScopeHeader": {
+      "const": true
+    }
+  }
+}

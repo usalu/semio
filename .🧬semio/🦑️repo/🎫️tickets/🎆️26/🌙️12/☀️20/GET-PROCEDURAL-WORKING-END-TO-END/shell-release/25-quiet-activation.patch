@@ -1,0 +1,47 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/⏳️on-demand-activation/📢️notice/🟦️.ts
+@@ -0,0 +1,17 @@
++/** 📢️ Which on-demand activation states are worth a notice: a start that goes well is silent, and only an extension the person was told is missing reports its way back.
++ *
++ * 🧱️ Child module of {@link ../🟦️.ts | on-demand activation}.
++ */
++
++export type OnDemandNoticeStatus = { readonly pluginId: string; readonly phase: "resolving" | "loading" | "active" | "cancelled" | "unavailable" };
++
++/** 🔔️ Whether `status` is said, keeping in `troubled` the extensions already reported as not loaded. */
++export function onDemandNoticeDue(troubled: Set<string>, status: OnDemandNoticeStatus): boolean {
++  if (status.phase === "unavailable" || status.phase === "cancelled") {
++    troubled.add(status.pluginId);
++    return true;
++  }
++  if (status.phase === "resolving" || !troubled.has(status.pluginId)) return false;
++  if (status.phase === "active") troubled.delete(status.pluginId);
++  return true;
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/⏳️on-demand-activation/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/⏳️on-demand-activation/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** ⏳️ The React host's on-demand activation: the kernel activator over this host's own install path (`installPlugin`), so a node kind, tag or event that names a deferred plugin starts it (the deferred rows come from the full catalog, not from the boot plan, which leaves them out by design) with the install band's progress and cancel, and a missing optional plugin only tells the person so. The WGPU host runs the same activator over its frame Worker (`semioWgpuActivateOnDemand`). */
+-import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
++import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
++import { onDemandNoticeDue } from "./📢️notice/🟦️.ts";
+ import { admitOnDemandRequest, catalogPluginRegistryEntries, createOnDemandActivator, deferredPluginEntries, onDemandStatusLabel, type OnDemandActivator, type OnDemandOutcome, type OnDemandRequest } from "@semio-tech/framework";
+ import { awaitDemandInstallV1 } from "./🔀️install/🟦️.ts";
+ import { requestDevComponentV1, hostDemandCandidatesV1 } from "./🛣️dev-component/🟦️.ts";
+@@ -14,6 +15,7 @@
+   const { catalog, registry, loadedPluginsRef, refreshUiRef, sessionRef, showTransientNoticeRef, uiLocaleRef } = core;
+   const catalogRows = useMemo(() => catalogPluginRegistryEntries(catalog), [catalog]);
+   const deferred = useMemo(() => core.hostMode ? hostDemandCandidatesV1(catalogRows) : deferredPluginEntries(catalog, registry), [catalog, catalogRows, registry, core.hostMode]);
++  const troubledRef = useRef(new Set<string>());
+   const activator = useMemo(() => createOnDemandActivator({
+     candidates: () => deferred,
+     installed: () => catalogRows,
+@@ -28,7 +30,7 @@
+       if (live !== null) void refreshUiRef.current?.(live, { kind: "full" }).catch(() => undefined);
+     },
+     onStatus: (status) => {
+-      if (status.phase === "resolving") return;
++      if (!onDemandNoticeDue(troubledRef.current, status)) return;
+       showTransientNoticeRef.current(onDemandStatusLabel(status, uiLocaleRef.current), status.phase === "unavailable" ? "error" : status.phase === "cancelled" ? "warning" : "info", `on-demand.${status.pluginId}`);
+     },
+   }), [catalogRows, deferred, installPlugin, core.hostMode]);

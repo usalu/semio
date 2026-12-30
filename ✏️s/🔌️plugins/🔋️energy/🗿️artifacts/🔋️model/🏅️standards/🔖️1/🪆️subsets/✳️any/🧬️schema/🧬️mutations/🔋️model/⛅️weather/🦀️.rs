@@ -47,6 +47,9 @@ pub mod bind_weather_file {
 
 pub use unbind_weather_file::{unbind_weather_file, UnbindWeatherFile};
 pub use bind_weather_file::{bind_weather_file, BindWeatherFile};
+#[path = "../🌧️set-portable-weather/🦀️.rs"]
+pub mod set_portable_weather;
+pub use set_portable_weather::SetPortableWeather;
 
 #[cfg(test)]#[path="🧪️tests/🔗️operation/🦀️.rs"]mod link_operation;
 #[cfg(test)]use semio_framework_value_testing_allocator as _;

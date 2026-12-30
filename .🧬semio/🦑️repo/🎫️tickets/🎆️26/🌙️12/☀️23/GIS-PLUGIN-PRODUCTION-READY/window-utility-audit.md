@@ -1,0 +1,7 @@
+# GIS window utility coverage
+
+Map edit and Terrain view now read the window-scoped utility. The neutral Map window configuration fixture already lists two same-kind windows and its mounted test renders both, but asserts configuration isolation rather than distinct selected tools. It is the established minimal Map fixture and test owner for that missing render contract. Terrain mounted tests exercise utilities sequentially and separately test two-window section projection; no exact two-window distinct-utility render case was found. The generic window-view-context fixture covers distinct per-window utilities and explicit empty entries.
+
+`window_utility(None)` returns the global active utility when the view has no window ID, even with multiple instances. Normal reactor window surfaces project with `for_window_instance(id)` and retain that addressed view, so this is a possible unscoped/direct-call ambiguity, not an established mounted-window failure. No tests or builds were run.
+
+Added two neutral Map cases and registered-app render checks for distinct left/right tools and an explicit empty left utility with an active right utility. The assertions use serde_json to inspect the rendered editing descriptor and check selection method. An independent Python fixture oracle validated both cases and all four outcomes. The Rust test and browser runtime were not run while the release build is active. Normal window projection also fills the legacy active field, so this is a realistic behavior guard rather than a demonstrated red/green test of the one-line switch.

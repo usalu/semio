@@ -73,7 +73,9 @@ pub fn gestures(member: &RcMember, scope: Scope) -> Vec<Gesture> {
         if layer.count > 1 {
             out.push(write("fewer-bars", format!("{}: {} → {} bars", layer.id, layer.count, layer.count - 1), format!("{}: {} → {} Stäbe", layer.id, layer.count, layer.count - 1), "count", f64::from(layer.count - 1)));
         }
-        out.push(write("more-bars", format!("{}: {} → {} bars", layer.id, layer.count, layer.count + 1), format!("{}: {} → {} Stäbe", layer.id, layer.count, layer.count + 1), "count", f64::from(layer.count + 1)));
+        if let Some(more) = layer.count.checked_add(1) {
+            out.push(write("more-bars", format!("{}: {} → {more} bars", layer.id, layer.count), format!("{}: {} → {more} Stäbe", layer.id, layer.count), "count", f64::from(more)));
+        }
         for (id, up, en, de) in [("smaller-bar", false, "smaller", "kleiner"), ("larger-bar", true, "larger", "größer")] {
             if let Some(next) = step(mm, up) {
                 out.push(write(id, format!("{}: Ø{mm:.0} → Ø{next:.0} mm ({en})", layer.id), format!("{}: Ø{mm:.0} → Ø{next:.0} mm ({de})", layer.id), "diameter", next * 1e-3));

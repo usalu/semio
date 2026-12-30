@@ -1,0 +1,183 @@
+{
+  "document": "doc",
+  "actor": "alice",
+  "cases": [
+    {
+      "id": "valid-order",
+      "expected": true,
+      "rows": [
+        {
+          "id": "z",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "tx",
+          "tool": "app#original-media"
+        },
+        {
+          "id": "a",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "tx",
+          "tool": "app#original-media"
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "expected": false,
+      "rows": []
+    },
+    {
+      "id": "duplicate-id",
+      "expected": false,
+      "rows": [
+        {
+          "id": "z",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "tx",
+          "tool": "app#original-media"
+        },
+        {
+          "id": "z",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "tx",
+          "tool": "app#original-media"
+        }
+      ]
+    },
+    {
+      "id": "foreign-document",
+      "expected": false,
+      "rows": [
+        {
+          "id": "z",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "tx",
+          "tool": "app#original-media"
+        },
+        {
+          "id": "a",
+          "document": "other",
+          "actor": "alice",
+          "transaction": "tx",
+          "tool": "app#original-media"
+        }
+      ]
+    },
+    {
+      "id": "foreign-actor",
+      "expected": false,
+      "rows": [
+        {
+          "id": "z",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "tx",
+          "tool": "app#original-media"
+        },
+        {
+          "id": "a",
+          "document": "doc",
+          "actor": "other",
+          "transaction": "tx",
+          "tool": "app#original-media"
+        }
+      ]
+    },
+    {
+      "id": "foreign-transaction",
+      "expected": false,
+      "rows": [
+        {
+          "id": "z",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "tx",
+          "tool": "app#original-media"
+        },
+        {
+          "id": "a",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "different",
+          "tool": "app#original-media"
+        }
+      ]
+    },
+    {
+      "id": "foreign-tool",
+      "expected": false,
+      "rows": [
+        {
+          "id": "z",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "tx",
+          "tool": "app#original-media"
+        },
+        {
+          "id": "a",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "tx",
+          "tool": "other#original-media"
+        }
+      ]
+    },
+    {
+      "id": "empty-id",
+      "expected": false,
+      "rows": [
+        {
+          "id": "",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "tx",
+          "tool": "app#original-media"
+        }
+      ]
+    },
+    {
+      "id": "empty-actor",
+      "expected": false,
+      "rows": [
+        {
+          "id": "a",
+          "document": "doc",
+          "actor": "",
+          "transaction": "tx",
+          "tool": "app#original-media"
+        }
+      ]
+    },
+    {
+      "id": "empty-transaction",
+      "expected": false,
+      "rows": [
+        {
+          "id": "a",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "",
+          "tool": "app#original-media"
+        }
+      ]
+    },
+    {
+      "id": "wrong-tool",
+      "expected": false,
+      "rows": [
+        {
+          "id": "a",
+          "document": "doc",
+          "actor": "alice",
+          "transaction": "tx",
+          "tool": "#original-media"
+        }
+      ]
+    }
+  ]
+}

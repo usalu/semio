@@ -1,0 +1,64 @@
+[
+  {
+    "name": "PNG with a platform MIME alias",
+    "fileName": "mark.png",
+    "format": "png",
+    "declared": "image/x-png",
+    "expected": "image/png",
+    "accept": "image/png"
+  },
+  {
+    "name": "JPEG with a generic binary MIME",
+    "fileName": "mark.jpg",
+    "format": "jpeg",
+    "declared": "application/octet-stream",
+    "expected": "image/jpeg",
+    "accept": "image/jpeg,.jpg"
+  },
+  {
+    "name": "GIF with a text MIME",
+    "fileName": "mark.gif",
+    "format": "gif",
+    "declared": "text/plain",
+    "expected": "image/gif",
+    "accept": "image/*"
+  },
+  {
+    "name": "WebP with no supplied MIME",
+    "fileName": "mark.webp",
+    "format": "webp",
+    "declared": "",
+    "expected": "image/webp",
+    "accept": "image/webp"
+  },
+  {
+    "name": "Plain bytes bearing a PNG extension",
+    "fileName": "mark.png",
+    "text": "This is not a PNG",
+    "declared": "text/plain",
+    "expected": "text/plain",
+    "accept": "image/png"
+  },
+  {
+    "name": "Ordinary JSON",
+    "fileName": "document.json",
+    "text": "{\"layer\":3}",
+    "declared": "application/json",
+    "expected": "application/json"
+  },
+  {
+    "name": "Opaque upload with PNG bytes",
+    "fileName": "asset.png",
+    "format": "png",
+    "declared": "application/octet-stream",
+    "expected": "application/octet-stream"
+  },
+  {
+    "name": "Picture type outside the declared port",
+    "fileName": "asset.png",
+    "format": "png",
+    "declared": "image/x-png",
+    "accept": "image/jpeg",
+    "expected": "image/x-png"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "hostId": 1,
+  "childId": 9,
+  "windowId": 2,
+  "beforeHost": [[0, 0, 0], [0, 8, 0], [0, 8, 3], [0, 0, 3]],
+  "afterHost": [[0, 0, 0], [0, 4, 0], [0, 4, 3], [0, 0, 3]],
+  "child": [[0, 4, 0], [0, 8, 0], [0, 8, 3], [0, 4, 3]],
+  "window": [[0, 6, 0.5], [0, 7, 0.5], [0, 7, 2], [0, 6, 2]],
+  "forward": ["create-child", "rehost-child", "reduce-host"],
+  "inverse": ["restore-host", "rehost-original", "delete-child"]
+}

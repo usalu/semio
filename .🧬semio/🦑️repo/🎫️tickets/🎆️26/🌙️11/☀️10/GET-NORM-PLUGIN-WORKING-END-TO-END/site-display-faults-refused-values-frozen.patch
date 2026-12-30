@@ -1,0 +1,212 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/⚡️action-dispatch/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/⚡️action-dispatch/🟦️.tsx
+@@ -3,7 +3,7 @@
+  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
+  */
+ 
+-import { useEffect, useRef, type ReactElement } from "../../⚛️react-port/🟦️.ts";
++import { useCallback, useEffect, useRef, useState, type ReactElement } from "../../⚛️react-port/🟦️.ts";
+ import { Icon, type IconName } from "@semio-tech/ui-react";
+ import { type ContinuousGestureLane, continuousPressIdentity, createContinuousGestureLane } from "@semio-tech/framework";
+ import { emitIntent } from "../../📃️UiDocumentStore/🟦️.tsx";
+@@ -22,6 +22,29 @@
+   return intent ? context.onIntent(intent) : undefined;
+ }
+ 
++//#region 🙅️RefusalMark
++/** 🙅️ Whether an outcome says that the document did not take a control's value. */
++export function outcomeRefusedV1(outcome: unknown): boolean | null {
++  const kind = (outcome as { readonly kind?: unknown } | null | undefined)?.kind;
++  return kind === "refused" ? true : kind === "applied" ? false : null;
++}
++
++/** 📤️ What a control tells its mark when it sends a value. */
++export const SENT_V1 = "sent";
++
++/** 🚩️ The mark of a control whose last value the document refused: set by that outcome, gone as soon as another value is sent (a value the document already holds earns no outcome) or published. */
++export function useRefusalMark(published: unknown): readonly [boolean, (outcome: unknown) => void] {
++  const [mark, setMark] = useState<{ readonly published: unknown } | null>(null);
++  const current = useRef(published);
++  current.current = published;
++  const told = useCallback((outcome: unknown) => {
++    const refused = outcome === SENT_V1 ? false : outcomeRefusedV1(outcome);
++    if (refused !== null) setMark(refused ? { published: current.current } : null);
++  }, []);
++  return [mark !== null && Object.is(mark.published, published), told];
++}
++//#endregion 🙅️RefusalMark
++
+ //#region 🎚️ContinuousControlLane
+ /** 🎚️ The coalescing lane a CONTINUOUS control's `change` trigger rides, one per mounted control.
+  *
+@@ -35,9 +58,9 @@
+  * `context` and `record` are read through a ref because both identities change on every render while
+  * the lane must outlive them: a lane recreated per render is not a lane. Press identities come from
+  * `continuousPressIdentity`, unique per page even within one millisecond. */
+-export function useContinuousTriggerLane(context: UiControlContext, record: UiNodeRecord): ContinuousGestureLane<UiValue> {
+-  const bindingRef = useRef({ context, record });
+-  bindingRef.current = { context, record };
++export function useContinuousTriggerLane(context: UiControlContext, record: UiNodeRecord, told?: (outcome: unknown) => void): ContinuousGestureLane<UiValue> {
++  const bindingRef = useRef({ context, record, told });
++  bindingRef.current = { context, record, told };
+   const gestureRef = useRef<string | null>(null);
+   const laneRef = useRef<ContinuousGestureLane<UiValue> | null>(null);
+   if (laneRef.current === null) {
+@@ -46,7 +69,8 @@
+         if (gestureRef.current === null) gestureRef.current = continuousPressIdentity(bindingRef.current.record.key);
+         const gesture = gestureRef.current;
+         if (phase === "commit") gestureRef.current = null;
+-        return dispatchControlTrigger(bindingRef.current.context, bindingRef.current.record, "change", { value, gesture, commit: phase === "commit" } as UiValue)?.then(() => undefined);
++        bindingRef.current.told?.(SENT_V1);
++        return dispatchControlTrigger(bindingRef.current.context, bindingRef.current.record, "change", { value, gesture, commit: phase === "commit" } as UiValue)?.then((outcome: unknown) => bindingRef.current.told?.(outcome));
+       },
+       abort: (reason) => {
+         const gesture = gestureRef.current;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
+@@ -61,7 +61,7 @@
+ } from "@semio-tech/ui-contract/component";
+ import { UI_DECIMAL_QUAD_COMMIT, UI_RETAINED_TEXT_BODY_COMMIT, UI_RETAINED_TEXT_COMMIT, retainedUiTextInput, uiDecimalQuad, uiInputCommitsOnBlur } from "@semio-tech/ui-contract/component";
+ import { interpLabel } from "../🧷️interpreter-context/🟦️.ts";
+-import { resolveControlIconNode, toUiValue, useContinuousTriggerLane } from "../⚡️action-dispatch/🟦️.tsx";
++import { outcomeRefusedV1, resolveControlIconNode, toUiValue, useContinuousTriggerLane, useRefusalMark } from "../⚡️action-dispatch/🟦️.tsx";
+ import { controlDomId } from "../🪪️stable-dom-ids/🟦️.ts";
+ import { dispatchControlTrigger as dispatchTrigger, type UiControlCompletion, type UiControlContext } from "../🎛️control-port/🟦️.ts";
+ import { blurCommitsV1, restoreFocusAfterCommitV1 } from "../../🎯️focus-return/🟦️.ts";
+@@ -72,8 +72,8 @@
+ //#region 🔖️UiInterpreter
+ //#region ComponentRenderers
+ type DraftPending = { value: string; raw: string; baseRevision: string | null; cancelled: boolean; settled: boolean; outcome: InputOutcomeV1 | undefined ; historyMoved?: boolean};
+-type DraftSender = (value: string, active: () => boolean, subscribeActive: (listener: () => void) => () => void) => UiControlCompletion;
+-type DraftState = { scope: string; lifetime: object; listeners: Set<() => void>; guard: string; revision: string | null; published: string; draft: string; committed: string; queue: { value: string; publication: string }[]; awaiting: DraftPending | null; busy: boolean; conflicted: boolean; instances: number; renders: Set<() => void>; sender: DraftSender };
++type DraftSender = (value: string, active: () => boolean, subscribeActive: (listener: () => void) => () => void, refuse: () => void) => UiControlCompletion;
++type DraftState = { scope: string; lifetime: object; listeners: Set<() => void>; guard: string; revision: string | null; published: string; draft: string; committed: string; queue: { value: string; publication: string }[]; awaiting: DraftPending | null; busy: boolean; conflicted: boolean; refused?: boolean; instances: number; renders: Set<() => void>; sender: DraftSender };
+ const DRAFT_NO_LIFETIME: object = {};
+ const draftOwners = new WeakMap<object, Map<string, DraftState>>();
+ 
+@@ -174,7 +174,7 @@
+         const next = state.queue.shift()!;
+         const pending: DraftPending = { value: next.publication, raw: next.value, baseRevision: state.revision, cancelled: false, settled: false, outcome: undefined };
+         state.awaiting = pending;
+-        const outcome = await state.sender(next.value, () => !pending.cancelled, (listener) => { state.listeners.add(listener); return () => { state.listeners.delete(listener); }; });
++        const outcome = await state.sender(next.value, () => !pending.cancelled, (listener) => { state.listeners.add(listener); return () => { state.listeners.delete(listener); }; }, () => { state.refused = true; });
+         if (pending.cancelled) { state.awaiting = null; continue; }
+         if (outcome?.kind === "refused" && outcome.draftDisposition === "discard") {
+           state.awaiting = null;
+@@ -206,6 +206,7 @@
+     if (acknowledge()) update();
+   }), [state]);
+   return [state.draft, (next) => { state.draft = next; update(); }, (value) => {
++    if (state.refused) { state.refused = false; state.conflicted = false; update(); }
+     if (state.conflicted || value === state.committed) return;
+     if (state.queue.length + Number(state.awaiting !== null) >= INPUT_COMMIT_CAPACITY_V1) { state.queue = []; state.committed = state.published; state.conflicted = true; update(); return; }
+     state.committed = value;
+@@ -273,7 +274,8 @@
+   const [completionCaret, setCompletionCaret] = useState(0);
+   const [completionIndex, setCompletionIndex] = useState(0);
+   const [completionDismissed, setCompletionDismissed] = useState(false);
+-  const lane = useContinuousTriggerLane(context, record);
++  const [refusedByDocument, tellRefusal] = useRefusalMark(value);
++  const lane = useContinuousTriggerLane(context, record, tellRefusal);
+   /** 🚧️ The stored number a typed text means, or the refusal it earns: unreadable text, or a value crossing a hard bound (the
+    * field's `limits`, else its inclusive `min`/`max`) — a refused value is never dispatched and the draft is kept. */
+   const typedNumber = (raw: string): number | { readonly refused: string | null } => {
+@@ -287,7 +289,7 @@
+     const number = component.kind === "number" ? typedNumber(raw) : null;
+     return typeof number === "number" ? localText(factor == null ? String(number) : shownText(number)) : raw;
+   };
+-  const [draft, setDraft, commitDraft, discardDraft, draftConflict] = useCommitDraft(published, JSON.stringify([context.localDocumentOwner?.id, draftScope]), JSON.stringify(record.bindings), component.publicationRevision ?? null, (raw, active, subscribeActive) => {
++  const [draft, setDraft, commitDraft, discardDraft, draftConflict] = useCommitDraft(published, JSON.stringify([context.localDocumentOwner?.id, draftScope]), JSON.stringify(record.bindings), component.publicationRevision ?? null, (raw, active, subscribeActive, refuse) => {
+     const read = () => {
+       const current = resolve();
+       if (!current || context.controls.disabled(current) || current.component.type !== "input" || inputDraftScope(current) !== draftScope) return null;
+@@ -301,7 +303,7 @@
+       if (!active() || !read() || !current) throw new Error("Input command target changed");
+       const number = component.kind === "number" ? typedNumber(raw) : null;
+       const input = typeof number === "number" ? toUiValue(number) : (component.commit === UI_RETAINED_TEXT_COMMIT || component.commit === UI_RETAINED_TEXT_BODY_COMMIT) ? retainedUiTextInput(raw) as UiValue : toUiValue(raw);
+-      return dispatchTrigger(context, current, "commit", input);
++      return dispatchTrigger(context, current, "commit", input)?.then((outcome) => { if (outcomeRefusedV1(outcome)) refuse(); return outcome; });
+     };
+     return context.localDocumentOwner && component.publicationRevision != null
+       ? inputCommitLaneV1(context.localDocumentOwner).submit({ read, send, active, expected: draftPublication(raw), subscribe: (listener) => { const publication = context.controls.subscribe(listener); const lifecycle = subscribeActive(listener); return () => { publication(); lifecycle(); }; } })
+@@ -473,7 +475,7 @@
+       aria-label={record.accessibility.label ?? undefined}
+       aria-labelledby={context.field?.label}
+       aria-required={context.field?.required || undefined}
+-      aria-invalid={refusal || draftConflict || context.field?.invalid ? true : undefined}
++      aria-invalid={refusal || refusedByDocument || draftConflict || context.field?.invalid ? true : undefined}
+       aria-errormessage={context.field?.invalid ? context.field.error : undefined}
+       aria-describedby={[context.field?.describedBy, refusal?.message ? refusalId : null, draftConflict ? draftConflictId : null].filter(Boolean).join(" ") || undefined}
+       disabled={context.controls.disabled(record)}
+@@ -614,9 +616,11 @@
+ 
+ export function NumberStepperView({ record, context }: { readonly record: UiNodeRecord; readonly context: UiControlContext }) {
+   const component = record.component as Extract<Component, { type: "numberStepper" }>;
+-  const lane = useContinuousTriggerLane(context, record);
++  const [refused, tellRefusal] = useRefusalMark(component.value);
++  const lane = useContinuousTriggerLane(context, record, tellRefusal);
+   return (
+     <Stepper
++      refused={refused}
+       id={controlDomId(context, record)}
+       aria-label={record.accessibility.label ?? undefined}
+       aria-labelledby={context.field?.label}
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪜️Stepper/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪜️Stepper/🟦️.tsx
+@@ -64,6 +64,8 @@
+   unit?: string | null;
+   /** 🚧️ The hard range a typed value must keep (`NumberStepperProps.limits`; `min`/`max` themselves when absent): a crossing value is refused visibly with the bound's refusal and never dispatched. */
+   limits?: UiNumberLimits | null;
++  /** 🙅️ The owner did not take the last value: the field is marked and, once typing ends, shows the held value again. */
++  refused?: boolean;
+   /** 🗣️ The spoken value (`aria-valuetext`) — the display text with its unit. */
+   "aria-valuetext"?: string;
+ }
+@@ -71,7 +73,7 @@
+ /**
+  * 🎛️ Numeric stepper with increment, decrement, and drag-to-adjust.
+  **/
+-export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, max, step = 1, mixed, empty = false, required = false, precision, onChange, onClear, onDelta, onPointerDown, onPointerUp, onPointerCancel, interactionId, id, showLabel, "aria-labelledby": labelledBy, "aria-label": ariaLabel, "aria-valuetext": ariaValueText, disabled = false, snapValues, displayFactor = null, unit = null, limits = null }) => {
++export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, max, step = 1, mixed, empty = false, required = false, precision, onChange, onClear, onDelta, onPointerDown, onPointerUp, onPointerCancel, interactionId, id, showLabel, "aria-labelledby": labelledBy, "aria-label": ariaLabel, "aria-valuetext": ariaValueText, disabled = false, snapValues, displayFactor = null, unit = null, limits = null, refused = false }) => {
+   const borderRef = useSharedBorderFrameRef<HTMLDivElement>();
+   const isInPropertyValueColumn = reactHostPort.useContext(PropertyValueColumnContext);
+   const mixedLabel = useLabel("ui.common.mixedValues");
+@@ -97,6 +99,12 @@
+     }
+   }, [value]);
+ 
++  reactHostPort.useEffect(() => {
++    if (!refused || isEditing) return;
++    setDraft(null);
++    setInternalValue(value ?? defaultValue);
++  }, [refused, isEditing, value, defaultValue]);
++
+   const clampValue = reactHostPort.useCallback(
+     (val: number): number => {
+       let clampedValue = val;
+@@ -263,7 +271,7 @@
+       data-shared-border-edges="top right bottom left"
+       aria-disabled={disabled || undefined}
+       data-detail-panel-control="fill"
+-      className={cn("relative flex h-medium w-full min-w-0 items-stretch border", borderClass)}
++      className={cn("relative flex h-medium w-full min-w-0 items-stretch border", borderClass, (refused || refusal) && "border-destructive")}
+       style={{ opacity: stepperEmptyOpacity, transition: "opacity 150ms" }}
+     >
+       <button
+@@ -326,6 +334,7 @@
+               (e.target as HTMLInputElement).blur();
+             }
+           } else if (e.key === "Enter") {
++            if (refused && draft === null) onChange?.(internalValue);
+             if (isEditing) {
+               setIsEditing(false);
+               (e.target as HTMLInputElement).blur();
+@@ -339,7 +348,7 @@
+         disabled={disabled}
+         aria-label={ariaLabel}
+         aria-valuetext={ariaValueText}
+-        aria-invalid={refusal ? true : undefined}
++        aria-invalid={refusal || refused ? true : undefined}
+         aria-describedby={refusal?.message ? refusalId : undefined}
+         aria-labelledby={labelledBy ?? (showLabel && ariaLabel === undefined ? labelElementId : undefined)}
+         id={id}

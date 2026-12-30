@@ -1,0 +1,38 @@
+[
+  {
+    "bytes": "Executive summary\n\nOverview\nOccupancy\n- 6 elements\n",
+    "heading": "Overview",
+    "bullet": "6 elements",
+    "valid": true
+  },
+  {
+    "bytes": "Kurzfassung\n\nÜbersicht\nBelegung\n- 6 Räume\n",
+    "heading": "Übersicht",
+    "bullet": "6 Räume",
+    "valid": true
+  },
+  {
+    "bytes": "\n\nOverview\nOccupancy\n- 6 elements\n",
+    "heading": "Overview",
+    "bullet": "6 elements",
+    "valid": false
+  },
+  {
+    "bytes": "Executive summary\n\nWrong overview\nOccupancy\n- 6 elements\n",
+    "heading": "Overview",
+    "bullet": "6 elements",
+    "valid": false
+  },
+  {
+    "bytes": "Executive summary\n\nOverview\nOccupancy\n- 16 elements\n",
+    "heading": "Overview",
+    "bullet": "6 elements",
+    "valid": false
+  },
+  {
+    "bytes": "Executive summary\n\nOverview\nOccupancy\n- 6 elements",
+    "heading": "Overview",
+    "bullet": "6 elements",
+    "valid": false
+  }
+]

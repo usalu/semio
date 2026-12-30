@@ -10,7 +10,7 @@ fn downdrag(beta: f64) -> (f64, f64) {
     document.piles[0].negative_friction_beta = beta;
     let report = check_project(&document);
     let find = |wanted: String| report.checks.iter().find(|check| check.id == wanted).unwrap_or_else(|| panic!("no check {wanted}")).clone();
-    (find(format!("en1997.pile-05.downdrag.{id}")).limit.value, find(format!("en1997.7.6.2.compression.{id}")).utilization)
+    (find(format!("en1997.pile-05.downdrag.{id}")).utilization, find(format!("en1997.7.6.2.compression.{id}")).utilization)
 }
 
 /// 🛟️ The downdrag verdict is linear in the drag load, `u = (F_c,d + γ_G F_neg,k) / R_c,d`: its intercept is the design compression action over the same design resistance as the 7.6.2 compression check, and the slope is positive.
@@ -57,7 +57,7 @@ fn the_pile_modulus_is_the_explicit_override_else_the_class_modulus_else_zero() 
     }
 }
 
-/// 🧱️ PILE-09 reads the class: the demo pile with C30/37 and no explicit modulus gives the same elastic shortening (the figure of its `s_elastic` result, an information result without limit) as the explicit 33 GPa, and a lower class (C12/15, E_cm 27 GPa) shortens more.
+/// 🧱️ PILE-09 reads the class: the demo pile with C30/37 and no explicit modulus gives the same elastic shortening (the value of its `s_elastic` result, an information result without limit) as the explicit 33 GPa, and a lower class (C12/15, E_cm 27 GPa) shortens more.
 #[test]
 fn the_pile_settlement_verdict_follows_the_concrete_class_unless_an_explicit_modulus_overrides_it() {
     let shortening = |class: PileConcreteClass, modulus: f64| {
@@ -65,8 +65,7 @@ fn the_pile_settlement_verdict_follows_the_concrete_class_unless_an_explicit_mod
         document.piles[0].concrete_class = class;
         document.piles[0].elastic_modulus = modulus;
         let report = check_project(&document);
-        let check = report.checks.iter().find(|check| check.id.starts_with("en1997.pile-09.s_elastic.")).expect("PILE-09 elastic shortening result");
-        check.explanation.en.strip_prefix("s_elastic = ").and_then(|text| text.split_whitespace().next()).and_then(|figure| figure.parse::<f64>().ok()).expect("the shortening figure of the steps")
+        report.checks.iter().find(|check| check.id.starts_with("en1997.pile-09.s_elastic.")).expect("PILE-09 elastic shortening result").computed.value
     };
     let by_class = shortening(PileConcreteClass::C3037, 0.0);
     let explicit = shortening(PileConcreteClass::NotGiven, 33.0e9);

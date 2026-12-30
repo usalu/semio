@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Compiler device reservation acceptance cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "device",
+          "freeBytes",
+          "reserveBytes",
+          "otherOwedBytes",
+          "ownRemainingBytes",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "device": {
+            "type": "string",
+            "minLength": 1
+          },
+          "freeBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reserveBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "otherOwedBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ownRemainingBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected": {
+            "enum": [
+              "admit",
+              "wait"
+            ]
+          },
+          "hostFreeBytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

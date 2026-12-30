@@ -1,0 +1,63 @@
+{
+  "cases": [
+    {
+      "name": "exact-transition",
+      "kind": "transition",
+      "id": "t1",
+      "payload": [
+        1,
+        2
+      ],
+      "document": "d",
+      "schema": "raster",
+      "expected": "match"
+    },
+    {
+      "name": "changed-payload",
+      "kind": "transition",
+      "id": "t1",
+      "payload": [
+        2,
+        1
+      ],
+      "document": "d",
+      "schema": "raster",
+      "expected": "absent"
+    },
+    {
+      "name": "wrong-document",
+      "kind": "transition",
+      "id": "t1",
+      "payload": [
+        1,
+        2
+      ],
+      "document": "other",
+      "schema": "raster",
+      "expected": "refused"
+    },
+    {
+      "name": "wrong-schema",
+      "kind": "transition",
+      "id": "t1",
+      "payload": [
+        1,
+        2
+      ],
+      "document": "d",
+      "schema": "other",
+      "expected": "refused"
+    },
+    {
+      "name": "unknown-operation",
+      "kind": "operation",
+      "id": "a",
+      "payload": [
+        4
+      ],
+      "document": "d",
+      "schema": "raster",
+      "expected": "unsupported"
+    }
+  ]
+}

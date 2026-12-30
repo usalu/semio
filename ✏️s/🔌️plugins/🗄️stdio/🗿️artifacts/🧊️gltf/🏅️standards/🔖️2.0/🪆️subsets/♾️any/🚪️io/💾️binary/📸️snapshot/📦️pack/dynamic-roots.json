@@ -1,0 +1,91 @@
+{
+  "roots": [
+    {
+      "owner": "asset",
+      "outer": 0,
+      "inner": 0,
+      "extra": false,
+      "json": "{\"a\":[1,2]}",
+      "nodes": 4,
+      "path": [
+        1,
+        0,
+        4
+      ]
+    },
+    {
+      "owner": "primitive",
+      "outer": 0,
+      "inner": 0,
+      "extra": true,
+      "json": "[\"p\",null]",
+      "nodes": 3,
+      "path": [
+        1,
+        4,
+        0,
+        0,
+        0,
+        6
+      ]
+    },
+    {
+      "owner": "primitive",
+      "outer": 0,
+      "inner": 1,
+      "extra": true,
+      "json": "{\"q\":true}",
+      "nodes": 2,
+      "path": [
+        1,
+        4,
+        0,
+        0,
+        1,
+        6
+      ]
+    },
+    {
+      "owner": "primitive",
+      "outer": 1,
+      "inner": 0,
+      "extra": false,
+      "json": "{\"r\":false}",
+      "nodes": 2,
+      "path": [
+        1,
+        4,
+        1,
+        0,
+        0,
+        5
+      ]
+    },
+    {
+      "owner": "document",
+      "outer": 0,
+      "inner": 0,
+      "extra": false,
+      "json": "{\"d\":\"end\"}",
+      "nodes": 2,
+      "path": [
+        1,
+        17
+      ]
+    },
+    {
+      "owner": "document",
+      "outer": 0,
+      "inner": 0,
+      "extra": true,
+      "json": "null",
+      "nodes": 1,
+      "path": [
+        1,
+        18
+      ]
+    }
+  ],
+  "deepDepth": 130,
+  "deepLeaf": "catalogue-original"
+}

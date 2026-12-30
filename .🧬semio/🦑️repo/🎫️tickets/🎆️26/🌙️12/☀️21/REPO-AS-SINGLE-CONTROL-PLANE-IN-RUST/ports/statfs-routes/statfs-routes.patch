@@ -1,0 +1,287 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🟦️.ts
+@@ -1,5 +1,6 @@
++import {nativeFreeSpaceSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
+ import { createHash, randomBytes } from "node:crypto";
+-import { constants, fstatSync, lstatSync, mkdirSync, realpathSync, statfsSync } from "node:fs";
++import { constants, fstatSync, lstatSync, mkdirSync, realpathSync} from "node:fs";
+ import { open } from "node:fs/promises";
+ import { userInfo } from "node:os";
+ import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+@@ -37,9 +38,9 @@
+ }
+ function targetDigest(target: string): string { return createHash("sha256").update(protocol.hashDomain).update("\0").update(target).digest("hex"); }
+ function sampleCapacity(path: string, containerUuid: string, minimumFreeBytes: number): Readonly<{ containerUuid: string; volumeBytes: number; availableBytes: number; minimumFreeBytes: number }> {
+- const fs = statfsSync(path, { bigint: true }), total = fs.blocks * fs.bsize, free = fs.bavail * fs.bsize;
+- if (total <= 0n || free < 0n || free > total || total > BigInt(Number.MAX_SAFE_INTEGER) || free > BigInt(Number.MAX_SAFE_INTEGER)) throw Error("Finite physical APFS capacity sample required");
+- return Object.freeze({ containerUuid, volumeBytes: Number(total), availableBytes: Number(free), minimumFreeBytes });
++ const space = nativeFreeSpaceSyncV1(path), total = space?.totalBytes, free = space?.availableBytes;
++ if (total === undefined || free === undefined || !Number.isSafeInteger(total) || !Number.isSafeInteger(free) || total <= 0 || free < 0 || free > total) throw Error("Finite physical APFS capacity sample required");
++ return Object.freeze({ containerUuid, volumeBytes: total, availableBytes: free, minimumFreeBytes });
+ }
+ /** 🔒️ Requires the original active proof for the exact physical target and amount. */
+ export function requireDarwinHostCommitmentV1(proof: DarwinHostCommitmentV1, target: string, bytes: number, control: ResourceLeaseControl): void {
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
+@@ -1,3 +1,4 @@
++import {nativeFreeSpaceSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
+ import{nativeImageBackingMatchesReceiptV1}from"../../🪪️backing/🟦️.ts";
+ import{NativeUnpublishedRecoveryBusyV1,nativeUnpublishedReleaseV1}from"./📦️unpublished/🟦️.ts";
+ import{isDeepStrictEqual}from"node:util";
+@@ -128,7 +129,7 @@
+ export function acceptNativeImageCleanupOwnerV1(input:Options):NativeImageCleanupOwnerV1{return acceptOwner(input);}
+ function accepted<T>(scope:Scope,run:(control:ResourceLeaseControl)=>Promise<T>):Promise<T>{check(scope,false);if(scope.pending.size>=1)throw Error("One accepted Native child at a time required");const work=withRequestedIssuedResourceControlV1(scope.options.bodyControl,0,run);scope.pending.add(work);work.then(()=>scope.pending.delete(work),error=>{scope.pending.delete(work);scope.failures.push(error);});return work;}
+ /** 🏗️ Runs only the creator's closed body effects and records intent before actual child birth. */
+-export function captureNativeImageBodyCommandV1(owner:NativeImageCleanupOwnerV1,action:"create"|"activate"|"inspect"):Promise<string>{const scope=scopeOf(owner);return accepted(scope,async control=>{check(scope,false);const x=scope.options;if(action==="create"){if(scope.createAttempt)throw Error("One Native backing creation attempt required");const available=statfsSync(dirname(scope.directory));{const free=available.bavail*available.bsize,required=nativeImageSparseAdmissionBytesV1(x.maximumPhysicalBytes);if(free<required){const gib=(bytes:number)=>(bytes/1073741824).toFixed(1);throw refuseProcessV1("refused","nativeBuild.image-host-free-insufficient",{directory:dirname(scope.directory),availableGiB:gib(free),requiredGiB:gib(required),missingGiB:gib(required-free)});}}scope.createAttempt=true;const birth=scope.parent?.disposable??scope.fixedParent?.disposable;if(birth?.request){const request=birth.request;if(request.directory!==scope.directory||request.filesystemBytes!==x.filesystemBytes||request.maximumPhysicalBytes!==x.maximumPhysicalBytes||birth.proof!==x.proof)throw Error("Exact privately funded persistent creator required");await withNativeCreatorClaimV1({request,leaseDirectory:x.leaseDirectory,proof:x.proof,control:x.creatorControl,enrollment:x.cleanup},async claim=>{await createNativeCreatorDirectoriesV1(claim);scope.claim=claim;scope.created.set(scope.directory,stamp(scope.directory));scope.created.set(scope.root,stamp(scope.root));scope.mountDirectory=observeNativeImageMountDirectoryV1(scope.root);});}else{mkdirSync(scope.directory);scope.created.set(scope.directory,stamp(scope.directory));mkdirSync(scope.root);scope.created.set(scope.root,stamp(scope.root));scope.mountDirectory=observeNativeImageMountDirectoryV1(scope.root);}requireEmptyNativeImageMountDirectoryV1(scope.root,scope.mountDirectory,()=>check(scope,false));if(birth?.stage){if(!birth.request||!birth.proof||!birth.verifyMounted||!scope.claim)throw Error("Exact staged creator custody required");const checkCreator=()=>check(scope,false),proof=await birth.stage(birth.proof,x.creatorControl,checkCreator);if(!proof)throw Error("Published funded stage receipt required");scope.staged=captureNativeFundedStageReceiptV1(birth.request,scope.image,proof,checkCreator);scope.backing=stamp(scope.image);checkCreator();return "";}let failed=false,failure:unknown,value="",seed:ReturnType<typeof createNativeImageVolumeSilenceSeedV1>|undefined;try{seed=createNativeImageVolumeSilenceSeedV1();value=await captureOwnedCommandV1(nativeImageHdiutilProgramV1,[...nativeImageSeededCreateArgumentsV1(x.filesystemBytes,scope.image,seed.directory)],scope.directory,{control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}});const grow=nativeImageSparseGrowArgumentsV1(x.filesystemBytes,scope.image);if(grow){const seedBacking=stampFrom(lstatSync(scope.image)),limit={control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}};await waitNativeImageBackingFreeV1({port:{...createNativeImageBackingProbeV1({image:scope.image,run:nativeImageOwnedProbeRunnerV1(scope.directory,control,limit.output)}),release:()=>nativeUnpublishedReleaseV1(async()=>{check(scope,false);exact(scope.image,seedBacking,false);await recoverUnpublishedNativeAttachmentV1(scope.directory,scope.image,scope.root,x.leaseDirectory,{proof:x.proof,control:x.creatorControl},control);check(scope,false);exact(scope.image,seedBacking,false);}),now:Date.now,sleep:nativeImageDetachSleepV1(()=>checkResourceLeaseControl(control))},check:()=>check(scope,false),image:scope.image});}if(grow)try{await nativeImageGrowRetryV1(()=>captureOwnedCommandV1(nativeImageHdiutilProgramV1,[...grow],scope.directory,{control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}}).then(()=>undefined));}catch(error){let free:number;try{const host=statfsSync(dirname(scope.directory));free=host.bavail*host.bsize;}catch{throw error;}if(nativeImageSparseGrowHostShortV1(error,free,x.filesystemBytes)){const gib=(bytes:number)=>(bytes/1073741824).toFixed(1);throw refuseProcessV1("refused","nativeBuild.image-host-free-insufficient",{directory:dirname(scope.directory),availableGiB:gib(free),requiredGiB:gib(x.filesystemBytes),missingGiB:gib(x.filesystemBytes-free)},{cause:error});}throw error;}}catch(error){failed=true;failure=error;}finally{seed?.dispose();}try{if(existsSync(scope.image)){const row=lstatSync(scope.image);if(!row.isFile()||row.isSymbolicLink()||row.nlink!==1||row.size>x.maximumPhysicalBytes)throw Error("Created Native backing exceeds its accepted envelope");scope.backing=stamp(scope.image);}}catch(error){if(failed)throw new AggregateError([failure,error],"Native creation and creator capture failed");throw error;}if(failed)throw failure;return value;}if(action==="inspect"){if(!scope.activationAttempt||!scope.backing||scope.observations!==0)throw Error("One actual accepted Native activation inspection required");const original=scope.created.get(scope.root),result=await observeNativeImageAttachedV1(()=>captureOwnedCommandV1(nativeImageHdiutilProgramV1,["info","-plist"],scope.directory,{control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}}),{image:scope.image,root:scope.root,mounted:()=>original!==undefined&&statSync(scope.root).dev!==original.dev},inventoryPolicy(control));observe(scope,result);return result;}if(action!=="activate"||!scope.backing||scope.activationAttempt||scope.persistent?.existing&&!scope.persistent.initiallyInactive)throw Error("One actual created Native backing activation required");if(!scope.mountDirectory)throw Error("Original underlying mount creator required");requireNativeImageMountDirectoryV1(scope.root,scope.mountDirectory);requireNativeImageHostOwnersV1(await captureOwnedCommandV1(imageSchema.definitions.ImageProtocol.const.mountProgram,[],scope.directory,{control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}}),scope.directory,scope.parent?scope.parent.receiver.image!.root:scope.fixedParent?.parent.root);scope.activationAttempt=true;return attachNativeImageV1(admitNativeImageAttachRunnerV1((program,args,signal)=>{const capture=(actual:ResourceLeaseControl)=>captureOwnedCommandV1(program,[...args],scope.directory,{control:actual,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}});return signal===undefined?capture(control):withRequestedIssuedResourceControlV1(control,0,capture,signal);},{signal:control.signal,control}),scope.root,scope.image).then(async output=>{await applyNativeImageVolumeSilenceV1(scope.root,"attach",{check:()=>{check(scope,false);checkResourceLeaseControl(control);}});return output;});});}
++export function captureNativeImageBodyCommandV1(owner:NativeImageCleanupOwnerV1,action:"create"|"activate"|"inspect"):Promise<string>{const scope=scopeOf(owner);return accepted(scope,async control=>{check(scope,false);const x=scope.options;if(action==="create"){if(scope.createAttempt)throw Error("One Native backing creation attempt required");const available=nativeFreeSpaceSyncV1(dirname(scope.directory));if(!available)throw Error("Measurable Native backing host volume required");{const free=available.availableBytes,required=nativeImageSparseAdmissionBytesV1(x.maximumPhysicalBytes);if(free<required){const gib=(bytes:number)=>(bytes/1073741824).toFixed(1);throw refuseProcessV1("refused","nativeBuild.image-host-free-insufficient",{directory:dirname(scope.directory),availableGiB:gib(free),requiredGiB:gib(required),missingGiB:gib(required-free)});}}scope.createAttempt=true;const birth=scope.parent?.disposable??scope.fixedParent?.disposable;if(birth?.request){const request=birth.request;if(request.directory!==scope.directory||request.filesystemBytes!==x.filesystemBytes||request.maximumPhysicalBytes!==x.maximumPhysicalBytes||birth.proof!==x.proof)throw Error("Exact privately funded persistent creator required");await withNativeCreatorClaimV1({request,leaseDirectory:x.leaseDirectory,proof:x.proof,control:x.creatorControl,enrollment:x.cleanup},async claim=>{await createNativeCreatorDirectoriesV1(claim);scope.claim=claim;scope.created.set(scope.directory,stamp(scope.directory));scope.created.set(scope.root,stamp(scope.root));scope.mountDirectory=observeNativeImageMountDirectoryV1(scope.root);});}else{mkdirSync(scope.directory);scope.created.set(scope.directory,stamp(scope.directory));mkdirSync(scope.root);scope.created.set(scope.root,stamp(scope.root));scope.mountDirectory=observeNativeImageMountDirectoryV1(scope.root);}requireEmptyNativeImageMountDirectoryV1(scope.root,scope.mountDirectory,()=>check(scope,false));if(birth?.stage){if(!birth.request||!birth.proof||!birth.verifyMounted||!scope.claim)throw Error("Exact staged creator custody required");const checkCreator=()=>check(scope,false),proof=await birth.stage(birth.proof,x.creatorControl,checkCreator);if(!proof)throw Error("Published funded stage receipt required");scope.staged=captureNativeFundedStageReceiptV1(birth.request,scope.image,proof,checkCreator);scope.backing=stamp(scope.image);checkCreator();return "";}let failed=false,failure:unknown,value="",seed:ReturnType<typeof createNativeImageVolumeSilenceSeedV1>|undefined;try{seed=createNativeImageVolumeSilenceSeedV1();value=await captureOwnedCommandV1(nativeImageHdiutilProgramV1,[...nativeImageSeededCreateArgumentsV1(x.filesystemBytes,scope.image,seed.directory)],scope.directory,{control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}});const grow=nativeImageSparseGrowArgumentsV1(x.filesystemBytes,scope.image);if(grow){const seedBacking=stampFrom(lstatSync(scope.image)),limit={control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}};await waitNativeImageBackingFreeV1({port:{...createNativeImageBackingProbeV1({image:scope.image,run:nativeImageOwnedProbeRunnerV1(scope.directory,control,limit.output)}),release:()=>nativeUnpublishedReleaseV1(async()=>{check(scope,false);exact(scope.image,seedBacking,false);await recoverUnpublishedNativeAttachmentV1(scope.directory,scope.image,scope.root,x.leaseDirectory,{proof:x.proof,control:x.creatorControl},control);check(scope,false);exact(scope.image,seedBacking,false);}),now:Date.now,sleep:nativeImageDetachSleepV1(()=>checkResourceLeaseControl(control))},check:()=>check(scope,false),image:scope.image});}if(grow)try{await nativeImageGrowRetryV1(()=>captureOwnedCommandV1(nativeImageHdiutilProgramV1,[...grow],scope.directory,{control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}}).then(()=>undefined));}catch(error){const measured=nativeFreeSpaceSyncV1(dirname(scope.directory));if(!measured)throw error;const free=measured.availableBytes;if(nativeImageSparseGrowHostShortV1(error,free,x.filesystemBytes)){const gib=(bytes:number)=>(bytes/1073741824).toFixed(1);throw refuseProcessV1("refused","nativeBuild.image-host-free-insufficient",{directory:dirname(scope.directory),availableGiB:gib(free),requiredGiB:gib(x.filesystemBytes),missingGiB:gib(x.filesystemBytes-free)},{cause:error});}throw error;}}catch(error){failed=true;failure=error;}finally{seed?.dispose();}try{if(existsSync(scope.image)){const row=lstatSync(scope.image);if(!row.isFile()||row.isSymbolicLink()||row.nlink!==1||row.size>x.maximumPhysicalBytes)throw Error("Created Native backing exceeds its accepted envelope");scope.backing=stamp(scope.image);}}catch(error){if(failed)throw new AggregateError([failure,error],"Native creation and creator capture failed");throw error;}if(failed)throw failure;return value;}if(action==="inspect"){if(!scope.activationAttempt||!scope.backing||scope.observations!==0)throw Error("One actual accepted Native activation inspection required");const original=scope.created.get(scope.root),result=await observeNativeImageAttachedV1(()=>captureOwnedCommandV1(nativeImageHdiutilProgramV1,["info","-plist"],scope.directory,{control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}}),{image:scope.image,root:scope.root,mounted:()=>original!==undefined&&statSync(scope.root).dev!==original.dev},inventoryPolicy(control));observe(scope,result);return result;}if(action!=="activate"||!scope.backing||scope.activationAttempt||scope.persistent?.existing&&!scope.persistent.initiallyInactive)throw Error("One actual created Native backing activation required");if(!scope.mountDirectory)throw Error("Original underlying mount creator required");requireNativeImageMountDirectoryV1(scope.root,scope.mountDirectory);requireNativeImageHostOwnersV1(await captureOwnedCommandV1(imageSchema.definitions.ImageProtocol.const.mountProgram,[],scope.directory,{control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}}),scope.directory,scope.parent?scope.parent.receiver.image!.root:scope.fixedParent?.parent.root);scope.activationAttempt=true;return attachNativeImageV1(admitNativeImageAttachRunnerV1((program,args,signal)=>{const capture=(actual:ResourceLeaseControl)=>captureOwnedCommandV1(program,[...args],scope.directory,{control:actual,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}});return signal===undefined?capture(control):withRequestedIssuedResourceControlV1(control,0,capture,signal);},{signal:control.signal,control}),scope.root,scope.image).then(async output=>{await applyNativeImageVolumeSilenceV1(scope.root,"attach",{check:()=>{check(scope,false);checkResourceLeaseControl(control);}});return output;});});}
+ /** 🛑️ Closes new body work synchronously and joins every already accepted command before cleanup. */
+ export function stopNativeImageBodyV1(owner:NativeImageCleanupOwnerV1):Promise<void>{const scope=scopeOf(owner);scope.bodyOpen=false;if(scope.stopped)return scope.stopped;scope.stopped=(async()=>{while(scope.pending.size)await Promise.allSettled([...scope.pending]);if(scope.staged&&!scope.selectedRoster){requireNativeFundedStageReceiptUnchangedV1(scope.staged);const directory=scope.created.get(scope.directory),root=scope.created.get(scope.root),backing=scope.backing,receipt=scope.created.get(join(scope.directory,"image.json"));if(!directory||!root||!backing)throw Error("Exact staged creator identities required for cleanup census");scope.selectedRoster=Object.freeze([{path:scope.directory,type:"DIR" as const,identity:directory},{path:scope.root,type:"DIR" as const,identity:root},{path:scope.image,type:"REG" as const,identity:backing},...(receipt?[{path:join(scope.directory,"image.json"),type:"REG" as const,identity:receipt}]:[]),{path:scope.staged.path,type:"REG" as const,identity:stamp(scope.staged.path)}].map(entry=>{if(entry.path===scope.root||entry.path===scope.image)return Object.freeze(entry);const row=lstatSync(entry.path,{bigint:true});return Object.freeze({...entry,fingerprint:Object.freeze({dev:row.dev,ino:row.ino,mode:row.mode,size:row.size,nlink:row.nlink,mtimeNs:row.mtimeNs,ctimeNs:row.ctimeNs})});}));}if(scope.failures.length===1)throw scope.failures[0];if(scope.failures.length>1)throw new AggregateError([...scope.failures],"Accepted Native body work failed");})();scope.stopped.catch(()=>{});return scope.stopped;}
+ function action(scope:Scope):string{return nativeImageCleanupActionV1({version:1,platform:process.platform,phase:"cleanup",creator:scope.created.has(scope.directory)?scope.backing||!scope.createAttempt?"exact":"unknown":scope.createAttempt?"unknown":"none",mapping:scope.mapping,pending:scope.pending.size,deactivations:scope.deactivations,observations:scope.observations,persistent:false});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🎛️owner.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🎛️owner.ts
+@@ -1,4 +1,5 @@
+-import {lstatSync,statfsSync} from "node:fs";
++import {nativeFreeSpaceSyncV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
++import {lstatSync} from "node:fs";
+ import {basename,dirname,join} from "node:path";
+ import {setTimeout as pause} from "node:timers/promises";
+ import {captureOwnedCommandV1} from "../../../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts";
+@@ -40,10 +41,9 @@
+   const files=createNativeDirectoryGrowFilesV1(),staging=request.receipt+".next";
+   const funding=()=>{
+    check();
+-   const fs=statfsSync(dirname(request.directory),{bigint:true});
+-   const free=fs.bavail*fs.bsize;
+-   if(free<0n||free>BigInt(Number.MAX_SAFE_INTEGER)||!darwinStageFundingHeldV1({heldBytes:reserved.heldBytes,commitmentBytes:request.commitmentBytes,maximumPhysicalBytes:request.maximumPhysicalBytes}))throw Error("Original bounded Darwin stage funding required");
+-   const hostFreeBytes=Number(free);
++   const free=nativeFreeSpaceSyncV1(dirname(request.directory))?.availableBytes;
++   if(free===undefined||free<0||!Number.isSafeInteger(free)||!darwinStageFundingHeldV1({heldBytes:reserved.heldBytes,commitmentBytes:request.commitmentBytes,maximumPhysicalBytes:request.maximumPhysicalBytes}))throw Error("Original bounded Darwin stage funding required");
++   const hostFreeBytes=free;
+    return Object.freeze({hostFreeBytes,ceilingBytes:Math.max(0,hostFreeBytes-reserved.floorBytes),committedBytes:reserved.heldBytes-request.commitmentBytes});
+   };
+   return body({
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️partition/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️partition/🟦️.ts
+@@ -1,5 +1,6 @@
++import {nativeFreeSpaceSyncV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import {dirname} from "node:path";
+-import {existsSync,lstatSync,mkdirSync,statfsSync} from "node:fs";
++import {existsSync,lstatSync,mkdirSync} from "node:fs";
+ import {isRustPartitionSetupV1} from "../../../../../../🏗️build/🧰️tool-setup/🎯️role-scope/🟦️.ts";
+ import {readNativeCallerAuthorityV1} from "../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+ import {repositoryStrictStorageV1} from "../../../🟦️.ts";
+@@ -59,7 +60,7 @@
+  if(process.platform!=="darwin"||authority.role!=="build-orchestration"||!("arguments" in authority.original)||!isRustPartitionSetupV1(authority.original.arguments[0]==="repo"?authority.original.arguments.slice(1):authority.original.arguments))throw Error("Exact Darwin Rust setup authority required");
+  const nested=requirePersistentNestedOwnerV1(),workspace=authority.repositoryRoot,initial=parentOptionsV1(workspace,control),leases=await openRepositoryCachePartitionV1(workspace,"leases",control);let parent:NativeImageStorageV1|undefined,failed=false,failure:unknown;
+  try{await leases.recheck();const recheck=prepareDarwinRustParentDirectoryV1(initial.options.directory,control);recheck();const fresh=readPartitionReceiptBytesV1(initial.options.directory)==="missing";let selected=initial;if(fresh){
+-  if(existsSync(initial.options.directory))throw Error("Unpublished Rust parent retained");const space=statfsSync(dirname(initial.options.directory)),total=space.blocks*space.bsize,free=space.bavail*space.bsize,override=createDiskWatermarkOverrideReaderV1({workspace})();if(override.error)throw Error(override.error);const hard=resolveDiskWatermarksV1({platform:"darwin",totalBytes:total,override:override.value}).hardBytes,quote=selectDarwinRustCapacityV1({free,hard,initial:nativeImageSparseAdmissionBytesV1(0),declared:initial.declaration.capacityBytes,minimum:initial.declaration.maximumWorkspaceBytes+initial.declaration.maximumArtifactBytes+DARWIN_RUST_COMPILER_SUBSTRATE_V1.allocationUnitBytes});if(quote===null)throw Error("Insufficient space for funded Rust compiler parent");selected=parentOptionsV1(workspace,control,quote);
++  if(existsSync(initial.options.directory))throw Error("Unpublished Rust parent retained");const space=nativeFreeSpaceSyncV1(dirname(initial.options.directory));if(space?.totalBytes===undefined)throw Error("Measurable Rust host volume required");const total=space.totalBytes,free=space.availableBytes,override=createDiskWatermarkOverrideReaderV1({workspace})();if(override.error)throw Error(override.error);const hard=resolveDiskWatermarksV1({platform:"darwin",totalBytes:total,override:override.value}).hardBytes,quote=selectDarwinRustCapacityV1({free,hard,initial:nativeImageSparseAdmissionBytesV1(0),declared:initial.declaration.capacityBytes,minimum:initial.declaration.maximumWorkspaceBytes+initial.declaration.maximumArtifactBytes+DARWIN_RUST_COMPILER_SUBSTRATE_V1.allocationUnitBytes});if(quote===null)throw Error("Insufficient space for funded Rust compiler parent");selected=parentOptionsV1(workspace,control,quote);
+  }else selected=existingOptionsV1(workspace,control);const {declaration,options}=selected;recheck();parent=fresh?await openNativeImageStorageV1(options):await openExistingParentV1(options);recheck();const mode=selectDarwinRustSetupChildV1(readPartitionReceiptBytesV1(declaration.directory),existsSync(declaration.directory),declaration.capacityBytes);await nested(parent,{directory:declaration.directory,leaseDirectory:declaration.leaseDirectory,filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control},mode,async(child,actual)=>{const caseMode=nativeDirectoryCaseModeV1(dirname(child.image));if(caseMode!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.caseMode)throw Error("Case-sensitive Rust partition required");requireDarwinRustCompilerSubstrateV1(workspace,child,actual,caseMode,declaration);});recheck();}catch(error){failed=true;failure=error;}
+  for(const owned of[parent,leases])try{await owned?.close();}catch(error){if(failed&&!Object.is(failure,error))failure=new AggregateError([failure,error],"Rust setup and owned close failed");else{failed=true;failure=error;}}if(failed)throw failure;
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🔄️rebirth/⚙️ports.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🔄️rebirth/⚙️ports.ts
+@@ -1,5 +1,6 @@
++import {nativeFreeSpaceSyncV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import {randomBytes} from "node:crypto";
+-import {readdirSync,statSync,statfsSync} from "node:fs";
++import {readdirSync,statSync} from "node:fs";
+ import {join} from "node:path";
+ import {setTimeout as sleep} from "node:timers/promises";
+ import {acquireFreshResourceLeaseV1,acquireQueuedResourceLease,ResourceLeaseTimeoutErrorV1,type ResourceLeaseControl} from "../../../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
+@@ -34,11 +35,11 @@
+    return readdirSync(placement.root);
+   },
+   room:()=>{
+-   const floor=sampleRepositoryHostFloorV1(fence),quoted=repositorySizedDarwinCompilerChildGeometryV1(workspace),stat=statfsSync(fence),backing=statSync(join(child.directory,"fixed.dmg"),{throwIfNoEntry:false});
+-   if(!floor||!quoted)return {fits:false,floorBytes:floor?.floorBytes??0};
++   const floor=sampleRepositoryHostFloorV1(fence),quoted=repositorySizedDarwinCompilerChildGeometryV1(workspace),stat=nativeFreeSpaceSyncV1(fence),backing=statSync(join(child.directory,"fixed.dmg"),{throwIfNoEntry:false});
++   if(!floor||!quoted||!stat)return {fits:false,floorBytes:floor?.floorBytes??0};
+    const floorBytes=Math.max(floor.floorBytes,nativeImageCommitmentReserveBytesV1(floor.volumeBytes));
+    const neededBytes=Math.max(nativeImageSparseInitialBytesV1(quoted.filesystemBytes),hostCommitmentNeededBytesV1(hostCommitmentChargeBytesV1(quoted.maximumPhysicalBytes)));
+-   return {fits:compilerChildRebirthRoomV1({freeBytes:stat.bavail*stat.bsize,reclaimedBytes:(backing?.blocks??0)*512,neededBytes,floorBytes,creationBytes:nativeImageSparseAdmissionBytesV1(quoted.maximumPhysicalBytes)}),floorBytes};
++   return {fits:compilerChildRebirthRoomV1({freeBytes:stat.availableBytes,reclaimedBytes:(backing?.blocks??0)*512,neededBytes,floorBytes,creationBytes:nativeImageSparseAdmissionBytesV1(quoted.maximumPhysicalBytes)}),floorBytes};
+   },
+   holders:()=>compilerLeftoverHoldersV1(child.leaseDirectory,child.directory,undefined,pid=>pid===process.pid),
+   gate:async(wait,timeoutMs)=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/♻️reclaim/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/♻️reclaim/🟦️.ts
+@@ -1,3 +1,4 @@
++import {nativeFreeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import {statSync,statfsSync} from "node:fs";
+ import {dirname,join,resolve} from "node:path";
+ import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+@@ -17,7 +18,7 @@
+ export function repositoryPartitionReclaimRuleV1(partition:RepositoryCachePartitionIdV1):ReclaimRule{void partition;return IMAGE_COMPACTION_RULE_V1;}
+ /** 🔎️ Reclaims only when the mounted backing has measurable eligible slack. */
+ export function repositoryPartitionReclaimDueV1(workspace:string,partition:RepositoryCachePartitionIdV1):boolean{
+- try{const declared=policy.partitions[partition],directory=partition==="rust"?(rustPartitionPlacementV1()??machinePathV1(requireMaterializedPathV1(resolve(workspace)),declared.directory)):machinePathV1(requireMaterializedPathV1(resolve(workspace)),declared.directory),mount=join(directory,"m");if(statSync(mount).dev===statSync(directory).dev)return false;const rule=repositoryPartitionReclaimRuleV1(partition),host=statfsSync(dirname(directory)),shards=(declared as {imageShards?:{enabled:boolean}}).imageShards;const bloated=(image:string,at:string)=>{try{if(statSync(at).dev===statSync(dirname(at)).dev)return false;const used=nativeImageVolumeUsedBytesSyncV1(at,statfsSync(at));return used!==undefined&&nativeImageReclaimDueV1(rule,statSync(image).blocks*512,used,host.bavail*host.bsize);}catch{return false;}};if(shards?.enabled)throw Error("Scoped shard reclaim inspection unavailable");return bloated(join(directory,"fixed.dmg"),mount);}catch(error){if(error instanceof Error&&error.message==="Scoped shard reclaim inspection unavailable")throw error;return false;}
++ try{const declared=policy.partitions[partition],directory=partition==="rust"?(rustPartitionPlacementV1()??machinePathV1(requireMaterializedPathV1(resolve(workspace)),declared.directory)):machinePathV1(requireMaterializedPathV1(resolve(workspace)),declared.directory),mount=join(directory,"m");if(statSync(mount).dev===statSync(directory).dev)return false;const rule=repositoryPartitionReclaimRuleV1(partition),host=nativeFreeSpaceSyncV1(dirname(directory)),shards=(declared as {imageShards?:{enabled:boolean}}).imageShards;const bloated=(image:string,at:string)=>{try{if(statSync(at).dev===statSync(dirname(at)).dev)return false;const used=nativeImageVolumeUsedBytesSyncV1(at,statfsSync(at));return used!==undefined&&host!==undefined&&nativeImageReclaimDueV1(rule,statSync(image).blocks*512,used,host.availableBytes);}catch{return false;}};if(shards?.enabled)throw Error("Scoped shard reclaim inspection unavailable");return bloated(join(directory,"fixed.dmg"),mount);}catch(error){if(error instanceof Error&&error.message==="Scoped shard reclaim inspection unavailable")throw error;return false;}
+ }
+ /** ⏳️ Tests whether measured Rust pressure permits a bounded reclaim wait. */
+ export function repositoryRustReclaimWaitDueV1({hostFreeBytes,hostTotalBytes,mountedFreeBytes,allocatedBytes,usedBytes}:Readonly<{hostFreeBytes:number;hostTotalBytes:number;mountedFreeBytes:number;allocatedBytes:number;usedBytes:number|undefined}>):boolean{if(usedBytes===undefined)return false;const rule={...IMAGE_COMPACTION_RULE_V1,pressureFreeBytes:RUST_RECLAIM_PRESSURE_FREE_BYTES_V1};return hostFreeBytes<Math.min(hostTotalBytes,rule.reclaimTightHostFreeBytes)&&nativeImageReclaimDueV1(rule,allocatedBytes,usedBytes,hostFreeBytes)||mountedFreeBytes<rule.pressureFreeBytes&&allocatedBytes-usedBytes>=rule.reclaimFloorBytes;}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🏃️invocation/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🏃️invocation/🟦️.ts
+@@ -1,4 +1,5 @@
+-import {statfsSync} from "node:fs";
++import {nativeFreeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
++import {} from "node:fs";
+ import {repositoryCommandKernelV1,repositoryCommandKernelKeyV1} from "../🧭️selection/🟦️.ts";
+ import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ 
+@@ -13,7 +14,7 @@
+  const lease=idle?tryAcquireIdleCollectorV1(hostCapacityDirectoryV1(process.env)):undefined;
+  if(lease?.acquired===false){writeResultLineV1("Idle cache collector already runs (pid "+lease.holder.pid+"); not started / Der Leerlauf-Cache-Sammler läuft bereits (pid "+lease.holder.pid+"); nicht gestartet");return;}
+  try{
+-  const admission=await withIdleCollectorAdmissionV1(args,async options=>{const outcome=await withBuildCapacityV1(args,process.env,granted=>withImplementationPinV1(async()=>{const kernel=repositoryCommandKernelV1(granted.args,process.env),{executeImplementationV1}=await import("../../🏛️sealed/📥️execution/🟦️.ts"),execute=(control:ResourceLeaseControl)=>executeImplementationV1(sealedRoot,repositoryCommandKernelKeyV1(kernel.entry),granted.args,parent,control);if(!granted.signal)return execute(phaseControl);const{withRequestedIssuedResourceControlV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");return withRequestedIssuedResourceControlV1(phaseControl,0,execute,granted.signal);}),{control:phaseControl,repositoryRoot:root,verifiedTaskExecution,...verifiedPlanBytes===undefined?{}:{verifiedPlanBytes},...options});if(isBuildCapacityJoinedV1(outcome))process.exitCode=reportBuildCapacityJoinedV1(outcome,line=>{process.stderr.write(line+"\n");});},writeResultLineV1,async()=>{try{const{resolveDiskWatermarksV1}=await import("../../🌡️host-capacity/🧹️disk-watermark/🟦️.ts"),volume=statfsSync(root),total=volume.blocks*volume.bsize;return volume.bavail*volume.bsize<resolveDiskWatermarksV1({platform:process.platform,totalBytes:total}).softBytes;}catch{return false;}});
++  const admission=await withIdleCollectorAdmissionV1(args,async options=>{const outcome=await withBuildCapacityV1(args,process.env,granted=>withImplementationPinV1(async()=>{const kernel=repositoryCommandKernelV1(granted.args,process.env),{executeImplementationV1}=await import("../../🏛️sealed/📥️execution/🟦️.ts"),execute=(control:ResourceLeaseControl)=>executeImplementationV1(sealedRoot,repositoryCommandKernelKeyV1(kernel.entry),granted.args,parent,control);if(!granted.signal)return execute(phaseControl);const{withRequestedIssuedResourceControlV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");return withRequestedIssuedResourceControlV1(phaseControl,0,execute,granted.signal);}),{control:phaseControl,repositoryRoot:root,verifiedTaskExecution,...verifiedPlanBytes===undefined?{}:{verifiedPlanBytes},...options});if(isBuildCapacityJoinedV1(outcome))process.exitCode=reportBuildCapacityJoinedV1(outcome,line=>{process.stderr.write(line+"\n");});},writeResultLineV1,async()=>{try{const{resolveDiskWatermarksV1}=await import("../../🌡️host-capacity/🧹️disk-watermark/🟦️.ts"),volume=nativeFreeSpaceSyncV1(root);return volume?.totalBytes!==undefined&&volume.availableBytes<resolveDiskWatermarksV1({platform:process.platform,totalBytes:volume.totalBytes}).softBytes;}catch{return false;}});
+   if(admission==="skipped"){const{IDLE_ADMISSION_POLICY_V1}=await import("../../🧹️cache-gc/🛌️idle/🟦️.ts");process.exitCode=IDLE_ADMISSION_POLICY_V1.admission.skippedExitCode;}
+  }finally{if(lease?.acquired===true)lease.release();}
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📏️sizing/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📏️sizing/🟦️.ts
+@@ -1,4 +1,5 @@
+-import {statfsSync} from "node:fs";
++import {nativeFreeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
++import {} from "node:fs";
+ import {homedir} from "node:os";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import {repositoryHostFloorBytesV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🛡️floor/🟦️.ts";
+@@ -17,14 +18,16 @@
+ 
+ /** 🔎️ Reads the facts of a cache directory: the free bytes of its volume, those of the host (`hostPath`, the home directory by default) and the host floor of the repository budget for the host volume. */
+ export function observeRemoteCacheSizingFactsV1(directory:string,usedBytes:number,hostPath:string=homedir()):RemoteCacheSizingFactsV1{
+- const volume=statfsSync(directory),host=statfsSync(hostPath);
+- return Object.freeze({usedBytes,volumeFreeBytes:volume.bavail*volume.bsize,hostFreeBytes:host.bavail*host.bsize,hostFloorBytes:repositoryHostFloorBytesV1(host.blocks*host.bsize)});
++ const volume=nativeFreeSpaceSyncV1(directory),host=nativeFreeSpaceSyncV1(hostPath);
++ if(!volume||host?.totalBytes===undefined)throw Error("Measurable remote cache volume required");
++ return Object.freeze({usedBytes,volumeFreeBytes:volume.availableBytes,hostFreeBytes:host.availableBytes,hostFloorBytes:repositoryHostFloorBytesV1(host.totalBytes)});
+ }
+ 
+ /** 📏️ The size of the cache in `directory` now, from the policy and the disk; before the directory exists it holds nothing. */
+ export function remoteCacheSizedBytesV1(directory:string,usedBytes:number,policy:RemoteCacheSizingPolicyV1,hostPath?:string):number{
+  let probe=directory;
+- for(;;){try{statfsSync(probe);break;}catch{const parent=probe.replace(/[\\/][^\\/]*$/u,"");if(parent===probe||parent==="")return policy.minimumBytes;probe=parent;}}
++ for(;!nativeFreeSpaceSyncV1(probe);){const parent=probe.replace(/[\\/][^\\/]*$/u,"");if(parent===probe||parent==="")return policy.minimumBytes;probe=parent;}
++ if(nativeFreeSpaceSyncV1(hostPath??homedir())?.totalBytes===undefined)return policy.minimumBytes;
+  return remoteCacheDerivedBytesV1(observeRemoteCacheSizingFactsV1(probe,usedBytes,hostPath),policy);
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🗜️image-compaction/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🗜️image-compaction/🟦️.ts
+@@ -1,4 +1,5 @@
+-import {lstatSync,readdirSync,statfsSync,statSync} from "node:fs";
++import {nativeFreeSpaceSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
++import {lstatSync,readdirSync,statSync} from "node:fs";
+ import {basename,join} from "node:path";
+ import {spawn} from "node:child_process";
+ import {formatDiskBytesV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
+@@ -76,7 +77,7 @@
+  const named=(name:string)=>P.mechanisms.some(row=>row.platform===process.platform&&row.mechanism!=="in-place-reclaim"&&row.extensions.some(extension=>name.toLowerCase().endsWith(extension)));
+  return Object.freeze({
+   platform:process.platform,attached:real.attached,holders:real.holders,
+-  hostFreeBytes:(path=".")=>{try{const row=statfsSync(path),free=Number(row.bavail)*Number(row.bsize);return Number.isFinite(free)&&free>=0?free:undefined;}catch{return undefined;}},
++  hostFreeBytes:(path=".")=>nativeFreeSpaceSyncV1(path)?.availableBytes,
+   volumeDevice:path=>{try{const device=Number(statSync(path).dev);return Number.isSafeInteger(device)&&device>0?device:undefined;}catch{return undefined;}},
+   allocatedBytes:allocated,
+   candidates:async(root,abort)=>{
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📐️statfs/🧪️tests/🆓️unknown/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📐️statfs/🧪️tests/🆓️unknown/🧫️fixtures/🔣️.json
+@@ -122,40 +122,77 @@
+       "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/🧵️sessions/🔌️port/🟦️.ts",
+       "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🖼️full/🟦️.ts",
+       "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs",
+-      "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts"
++      "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts",
++      "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🟦️.ts",
++      "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts",
++      "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🎛️owner.ts",
++      "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️partition/🟦️.ts",
++      "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🔄️rebirth/⚙️ports.ts",
++      "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/♻️reclaim/🟦️.ts",
++      "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🏃️invocation/🟦️.ts",
++      "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📏️sizing/🟦️.ts",
++      "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🗜️image-compaction/🟦️.ts"
+     ],
+     "kept": [
+       {
+-        "path": "🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts",
+-        "reason": "diagnostic-fact"
+-      },
+-      {
+         "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs",
+         "reason": "default-reader"
+       },
+       {
++        "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts",
++        "reason": "mounted-image"
++      },
++      {
+         "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts",
+         "reason": "platform-contract"
+       },
+       {
+-        "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/🎛️owner/🟦️.ts",
++        "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/🎛️owner/🌅️initial/🟦️.ts",
+         "reason": "mounted-image"
+       },
+       {
++        "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🍎️mounted-image/📐️geometry/🟦️.ts",
++        "reason": "mounted-image"
++      },
++      {
+         "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📁️directory-partition/📐️geometry/🟦️.ts",
+         "reason": "platform-contract"
+       },
+       {
+-        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/💾️storage/🟦️.ts",
+-        "reason": "test-utility"
++        "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts",
++        "reason": "mounted-image"
+       },
+       {
+-        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts",
++        "path": "🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts",
++        "reason": "diagnostic-fact"
++      },
++      {
++        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/♻️reclaim/🟦️.ts",
+         "reason": "mounted-image"
+       },
+       {
+         "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🖼️full/🟦️.ts",
+         "reason": "mounted-image"
++      },
++      {
++        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts",
++        "reason": "mounted-image"
++      },
++      {
++        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/📟️probe/🟦️.ts",
++        "reason": "diagnostic-fact"
++      },
++      {
++        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/💽️storage/🟨️.mjs",
++        "reason": "diagnostic-fact"
++      },
++      {
++        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs",
++        "reason": "default-reader"
++      },
++      {
++        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/💾️storage/🟦️.ts",
++        "reason": "test-utility"
+       }
+     ]
+   }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📐️statfs/🧪️tests/🆓️unknown/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📐️statfs/🧪️tests/🆓️unknown/🟦️.ts
+@@ -86,7 +86,7 @@
+ };
+ 
+ test("every production call of the host statfs is either routed through the free-space question or kept for a named reason, agreeing with an independent Python walk",()=>{
+- const call=/(?<![A-Za-z0-9_.])statfsSync\(/u,question=/(?<![A-Za-z0-9_.])(?:nativeFreeSpaceSyncV1|freeSpaceSyncV1)\(/u,raw:string[]=[],asking:string[]=[];
++ const call=/(?<![A-Za-z0-9_.])statfsSync\(/u,question=/(?<![A-Za-z0-9_.])(?:(?:nativeFreeSpaceSyncV1|freeSpaceSyncV1)\(|(?<==)(?:nativeFreeSpaceSyncV1|freeSpaceSyncV1)\b)/u,raw:string[]=[],asking:string[]=[];
+  for(const root of fixture.sites.roots)for(const path of scanned(root)){const text=readFileSync(path,"utf8"),name=path.slice(repository.length+1);if(call.test(text))raw.push(name);if(question.test(text))asking.push(name);}
+  const kept=fixture.sites.kept.map(row=>row.path).sort();
+  expect(raw.sort()).toEqual(kept);

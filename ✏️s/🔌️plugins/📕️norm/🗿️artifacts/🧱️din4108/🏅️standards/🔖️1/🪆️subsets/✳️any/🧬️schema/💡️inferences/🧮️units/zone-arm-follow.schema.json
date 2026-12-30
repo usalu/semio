@@ -1,0 +1,28 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "source",
+      "exact",
+      "pristine",
+      "allowed"
+    ],
+    "properties": {
+      "source": {
+        "type": "boolean"
+      },
+      "exact": {
+        "type": "boolean"
+      },
+      "pristine": {
+        "type": "boolean"
+      },
+      "allowed": {
+        "type": "boolean"
+      }
+    }
+  }
+}

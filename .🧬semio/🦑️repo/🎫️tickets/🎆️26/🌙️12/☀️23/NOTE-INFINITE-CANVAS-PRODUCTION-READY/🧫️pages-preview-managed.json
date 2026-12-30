@@ -1,0 +1,50 @@
+{
+  "entries": [
+    "index.html",
+    ".nojekyll"
+  ],
+  "next": [
+    "index.html",
+    ".nojekyll",
+    "offline-worker.js"
+  ],
+  "files": {
+    "index.html": "page",
+    "offline-worker.js": "worker",
+    ".nojekyll": "",
+    ".git/HEAD": "private",
+    "README.md": "unmanaged"
+  },
+  "checks": [
+    [
+      "/",
+      "page"
+    ],
+    [
+      "/.nojekyll",
+      ""
+    ],
+    [
+      "/.git/HEAD",
+      null
+    ],
+    [
+      "/README.md",
+      null
+    ],
+    [
+      "/offline-worker.js",
+      null
+    ]
+  ],
+  "after": [
+    [
+      "/offline-worker.js",
+      "worker"
+    ],
+    [
+      "/.git/HEAD",
+      null
+    ]
+  ]
+}

@@ -2,60 +2,13 @@
 
 use super::*;
 
-fn registry_pair(table: &str, row: u32, first: u8, annex: AnnexChoice) -> (f64, f64) {
-    let id = |k: u8| format!("ndp.en1997.xi.{table}.n{row}.{k}");
-    (semio_s_plugin_norm_compliance::ndp_number(&id(first), annex), semio_s_plugin_norm_compliance::ndp_number(&id(first + 1), annex))
-}
-
-fn tabulated_row(rows: &[u32], n: u32) -> u32 {
-    rows.iter().rev().copied().find(|r| *r <= n).unwrap_or(rows[0])
-}
-
-/// 📐️ Correlation factors (ξ1, ξ2) from static load tests, read from the shared NDP registry (`ndp.en1997.xi.static.*`: EN 1997-1 Table A.9, DIN 1054 Table A 7.1 for the German annex, DE values unverified); `stiff` divides by 1.1 (ξ ≥ 1.0).
-pub fn xi_static_tests(n: u32, annex: AnnexChoice, stiff: bool) -> (f64, f64) {
-    let (x1, x2) = registry_pair("static", n.clamp(1, 5), 1, annex);
-    if stiff { ((x1 / 1.1).max(1.0), (x2 / 1.1).max(1.0)) } else { (x1, x2) }
-}
-
-/// 📐️ Correlation factors (ξ3, ξ4) from ground-test profiles: `ndp.en1997.xi.ground.*` (EN 1997-1 Table A.10), the row of the largest tabulated n not above the number of profiles.
-pub fn xi_ground_tests(n: u32) -> (f64, f64) {
-    registry_pair("ground", tabulated_row(&[1, 2, 3, 4, 5, 7, 10], n.max(1)), 3, AnnexChoice::En)
-}
-
-/// 📐️ Correlation factors (ξ5, ξ6) from dynamic tests: `ndp.en1997.xi.dynamic.*` (EN 1997-1 Table A.11).
-pub fn xi_dynamic_tests(n: u32) -> (f64, f64) {
-    registry_pair("dynamic", tabulated_row(&[2, 5, 10, 15, 20], n.max(2)), 5, AnnexChoice::En)
-}
-
-/// 🧱️ Concrete strength classes of a pile shaft (EN 1992-1-1 Table 3.1, C12/15 to C50/60), the choices of the pile material.
-pub const PILE_CONCRETE_CLASSES: [&str; 9] = ["C12/15", "C16/20", "C20/25", "C25/30", "C30/37", "C35/45", "C40/50", "C45/55", "C50/60"];
-
-/// 🧱️ Secant modulus E_cm [Pa] of a concrete strength class from the shared registry rows `ndp.en1992.t3-1.ecm.*` (EN 1992-1-1 Table 3.1, one source for EN 1992 and the pile elastic shortening); `None` for a class outside [`PILE_CONCRETE_CLASSES`].
-pub fn concrete_modulus_pa(class: &str) -> Option<f64> {
-    let class = PILE_CONCRETE_CLASSES.iter().find(|known| known.eq_ignore_ascii_case(class.trim()))?;
-    semio_s_plugin_norm_compliance::ndp_number_opt(&format!("ndp.en1992.t3-1.ecm.{}", class.to_ascii_lowercase().replace('/', "-")), AnnexChoice::En).map(|gpa| gpa * 1.0e9)
-}
-
-/// 🧱️ Elastic modulus E_c [Pa] of the pile shaft for the elastic shortening: the explicit modulus of the pile when it is above 0 (the override), else E_cm of its concrete class from the registry, else 0 (not given).
-pub fn pile_elastic_modulus_pa(pile: &semio_s_artifact_norm_en1997_model::Pile) -> f64 {
-    if pile.elastic_modulus > 0.0 {
-        return pile.elastic_modulus;
-    }
-    pile.concrete_class.designation().and_then(concrete_modulus_pa).unwrap_or(0.0)
-}
-
-/// 📐️ Characteristic resistance min{mean/ξa; min/ξb} of a series of measured or calculated values.
-pub fn characteristic_from_series(values: &[f64], xi_a: f64, xi_b: f64) -> (f64, f64, f64) {
-    let mean = values.iter().sum::<f64>() / values.len() as f64;
-    let min = values.iter().copied().fold(f64::INFINITY, f64::min);
-    (mean, min, (mean / xi_a).min(min / xi_b))
-}
+pub use semio_s_artifact_norm_en1997_pile_factors::*;
 
 fn pile_01(c: &Case) -> R {
-    let r = c.series("rm");
-    gate(!r.is_empty(), "series rm1…rmn of measured resistances required")?;
-    let p = c.factors();
-    let (x1, x2) = xi_static_tests(r.len() as u32, c.annex, c.o("stiff", 0.0) > 0.5);
+    let r = c.series("rm")?;
+    gate(!r.is_empty(), || Refusal::new("input.missing", &["rm1"], "Enter at least one measured resistance: {label}", "Mindestens einen gemessenen Widerstand angeben: {label}"))?;
+    let p = c.factors()?;
+    let (x1, x2) = xi_static_tests(r.len() as u32, c.annex, c.n("stiff")? > 0.5);
     let (mean, min, rk) = characteristic_from_series(&r, x1, x2);
     let rd = rk / p.gamma_t;
     let mut out = vec![
@@ -73,12 +26,12 @@ fn pile_01(c: &Case) -> R {
 }
 
 fn pile_02(c: &Case) -> R {
-    let rb = c.series("rb");
-    let rs = c.series("rs");
-    gate(!rb.is_empty() && rb.len() == rs.len(), "series rb1…rbn and rs1…rsn of equal length required")?;
-    let p = c.factors();
+    let rb = c.series("rb")?;
+    let rs = c.series("rs")?;
+    gate(!rb.is_empty() && rb.len() == rs.len(), || Refusal::new("series.lengths", &["rb1", "rs1"], "Enter at least one profile, each with both values: {label}", "Mindestens ein Profil angeben, jedes mit beiden Werten: {label}"))?;
+    let p = c.factors()?;
     let n = rb.len() as u32;
-    let (x3, x4) = if c.o("empirical", 0.0) > 0.5 { (1.0, 1.0) } else { xi_ground_tests(n) };
+    let (x3, x4) = if c.n("empirical")? > 0.5 { (1.0, 1.0) } else { xi_ground_tests(n) };
     let (_, _, rbk) = characteristic_from_series(&rb, x3, x4);
     let (_, _, rsk) = characteristic_from_series(&rs, x3, x4);
     let rd = rbk / p.gamma_b + rsk / p.gamma_s;
@@ -96,18 +49,18 @@ fn pile_02(c: &Case) -> R {
 }
 
 fn pile_03(c: &Case) -> R {
-    let p = c.factors();
+    let p = c.factors()?;
     let rt_k = match c.opt("rt_k") {
         Some(v) => v,
         None => {
-            let r = c.series("rt");
-            gate(!r.is_empty(), "rt_k or series rt1…rtn required")?;
+            let r = c.series("rt")?;
+            gate(!r.is_empty(), || Refusal::missing_any(&["rt_k", "rt1"]))?;
             let (x1, x2) = xi_static_tests(r.len() as u32, c.annex, false);
             characteristic_from_series(&r, x1, x2).2
         }
     };
     let rd = rt_k / p.gamma_st;
-    let g_stb = c.o("g_pile", 0.0);
+    let g_stb = c.n("g_pile")?;
     let f_td = c.positive("f_td")?;
     Ok(vec![Outcome::force("tension", "Tension F_t,d vs R_t,d + G_stb,d", "Zug F_t,d gegen R_t,d + G_stb,d", f_td, rd + g_stb), Outcome::newton("r_t_d", "R_t,d", "R_t,d", rd)])
 }
@@ -163,10 +116,13 @@ pub fn winkler_buckling_load(ei: f64, l: f64, k_h: f64, d: f64) -> f64 {
 }
 
 fn pile_04(c: &Case) -> R {
-    let (d, h, e) = (c.positive("d")?, c.positive("h_d")?, c.o("e", 0.0));
-    let gr = c.factors().gamma_r_e;
+    let (d, h) = (c.positive("d")?, c.positive("h_d")?);
+    let gr = c.factors()?.gamma_r_e;
     let mut out = Vec::new();
-    if let (Some(k), Some(ei)) = (c.opt("k_s"), c.opt("ei")) {
+    if c.opt("y_lim").is_some() {
+        c.n("k_s")?;
+    }
+    if let Some([k, ei]) = c.group(["k_s", "ei"])? {
         let lambda = (k * d / (4.0 * ei)).powf(0.25);
         let y0 = 2.0 * h * lambda / (k * d);
         let m_max = 0.322 * h / lambda;
@@ -177,13 +133,13 @@ fn pile_04(c: &Case) -> R {
             out.insert(0, Outcome::length("deflection", "Deflection y0 vs limit", "Verschiebung y0 gegen Grenzwert", y0, lim));
         }
     }
-    if let (Some(gamma), Some(l), Some(phi)) = (c.opt("gamma"), c.opt("l"), c.opt("phi_deg")) {
+    if let Some([gamma, l, phi, e]) = c.group(["gamma", "l", "phi_deg", "e"])? {
         let kp = earth_pressure::kp_rankine(phi);
         let hu = 0.5 * gamma * d * l.powi(3) * kp / (e + l);
         out.insert(0, Outcome::force("transverse", "Transverse H_d vs H_u/γR,e (Broms)", "Querkraft H_d gegen H_u/γR,e (Broms)", h, hu / gr));
         out.push(Outcome::newton("h_u", "Ultimate transverse force H_u", "Grenzquerkraft H_u", hu));
     }
-    gate(!out.is_empty(), "k_s with ei, or gamma with l and phi_deg required")?;
+    gate(!out.is_empty(), || Refusal::new("input.missing-any", &["k_s", "ei", "gamma", "l", "phi_deg"], "Enter the bedding with the bending stiffness, or the soil weight with length and friction angle: {label}", "Bettung mit Biegesteifigkeit oder Bodenwichte mit Länge und Reibungswinkel angeben: {label}"))?;
     if let Some(row) = c.opt("row") {
         let mult = if row <= 1.0 { 0.8 } else if row <= 2.0 { 0.4 } else { 0.3 };
         out.push(Outcome::number("p_multiplier", "Group p-multiplier", "Gruppen-p-Multiplikator", mult));
@@ -192,15 +148,15 @@ fn pile_04(c: &Case) -> R {
 }
 
 fn pile_05(c: &Case) -> R {
-    let (d, beta) = (c.positive("d")?, c.o("beta", 0.25));
-    let h = c.series("h");
-    let sv = c.series("sv");
-    gate(!h.is_empty() && h.len() == sv.len(), "series h1…hn and sv1…svn required")?;
+    let (d, beta) = (c.positive("d")?, c.n("beta")?);
+    let h = c.series("h")?;
+    let sv = c.series("sv")?;
+    gate(!h.is_empty() && h.len() == sv.len(), || Refusal::new("series.lengths", &["h1", "sv1"], "Enter at least one layer, each with both values: {label}", "Mindestens eine Schicht angeben, jede mit beiden Werten: {label}"))?;
     let neg: f64 = h.iter().zip(&sv).map(|(hi, si)| std::f64::consts::PI * d * beta * si * hi).sum();
-    let p = c.factors();
+    let p = c.factors()?;
     let f_neg_d = p.gamma_g * neg;
     let mut out = vec![Outcome::newton("f_neg_k", "Drag load F_neg,k", "Negative Mantelreibung F_neg,k", neg), Outcome::newton("f_neg_d", "Drag load F_neg,d", "Negative Mantelreibung F_neg,d", f_neg_d)];
-    if let (Some(fc), Some(rcd)) = (c.opt("f_cd"), c.opt("r_c_d")) {
+    if let Some([fc, rcd]) = c.group(["f_cd", "r_c_d"])? {
         out.insert(0, Outcome::force("downdrag", "F_c,d + F_neg,d vs R_c,d", "F_c,d + F_neg,d gegen R_c,d", fc + f_neg_d, rcd));
     }
     Ok(out)
@@ -211,14 +167,11 @@ fn pile_06(c: &Case) -> R {
     let theta = (d / s).atan().to_degrees();
     let eta = 1.0 - theta * ((m - 1.0) * n + (n - 1.0) * m) / (90.0 * m * n);
     let count = m * n;
-    let (sx, sy) = (c.o("sx", s), c.o("sy", s));
-    let (v, mx, my) = (c.o("v", 0.0), c.o("mx", 0.0), c.o("my", 0.0));
-    let xs: Vec<f64> = (0..n as usize).map(|i| (i as f64 - (n - 1.0) / 2.0) * sx).collect();
-    let ys: Vec<f64> = (0..m as usize).map(|i| (i as f64 - (m - 1.0) / 2.0) * sy).collect();
-    let sum_x2 = m * xs.iter().map(|x| x * x).sum::<f64>();
-    let sum_y2 = n * ys.iter().map(|y| y * y).sum::<f64>();
-    let x_max = xs.iter().copied().fold(0.0, f64::max);
-    let y_max = ys.iter().copied().fold(0.0, f64::max);
+    let (sx, sy) = (c.n("sx")?, c.n("sy")?);
+    let (v, mx, my) = (c.n("v")?, c.n("mx")?.abs(), c.n("my")?.abs());
+    let squares = |n: f64, spacing: f64| spacing * spacing * n * (n * n - 1.0) / 12.0;
+    let (sum_x2, sum_y2) = (m * squares(n, sx), n * squares(m, sy));
+    let (x_max, y_max) = ((n - 1.0) / 2.0 * sx.abs(), (m - 1.0) / 2.0 * sy.abs());
     let term = |sum: f64, arm: f64, moment: f64| if sum > 0.0 { moment * arm / sum } else { 0.0 };
     let n_max = v / count + term(sum_y2, y_max, mx) + term(sum_x2, x_max, my);
     let n_min = v / count - term(sum_y2, y_max, mx) - term(sum_x2, x_max, my);
@@ -227,16 +180,16 @@ fn pile_06(c: &Case) -> R {
         Outcome::newton("n_max", "Maximum pile load", "Maximale Pfahlkraft", n_max),
         Outcome::newton("n_min", "Minimum pile load", "Minimale Pfahlkraft", n_min),
     ];
-    if let (Some(bl), Some(ll), Some(cu_h), Some(cu_b)) = (c.opt("block_b"), c.opt("block_l"), c.opt("cu_h_sum"), c.opt("cu_b")) {
-        let r_block = 2.0 * (bl + ll) * cu_h + bl * ll * c.o("nc", 9.0) * cu_b;
-        let rd = r_block / c.factors().gamma_b;
+    if let Some([bl, ll, cu_h, cu_b, nc]) = c.group(["block_b", "block_l", "cu_h_sum", "cu_b", "nc"])? {
+        let r_block = 2.0 * (bl + ll) * cu_h + bl * ll * nc * cu_b;
+        let rd = r_block / c.factors()?.gamma_b;
         out.push(Outcome::newton("r_block_d", "Block resistance R_block,d", "Blockwiderstand R_block,d", rd));
         if v > 0.0 {
             out.insert(0, Outcome::force("block", "Block failure V_d vs R_block,d", "Blockversagen V_d gegen R_block,d", v, rd));
         }
     }
     if let Some(rc) = c.opt("r_c_d") {
-        out.insert(0, Outcome::force("max_pile", "Maximum pile load vs R_c,d", "Maximale Pfahlkraft gegen R_c,d", n_max, rc));
+        out.insert(0, Outcome::force("max_pile", "Maximum pile load vs R_c,d", "Maximale Pfahlkraft gegen R_c,d", n_max.max(0.0), rc));
     }
     Ok(out)
 }
@@ -244,17 +197,17 @@ fn pile_06(c: &Case) -> R {
 fn pile_07(c: &Case) -> R {
     let (ei, l_eff, n_ed) = (c.positive("ei")?, c.positive("l_eff")?, c.positive("n_ed")?);
     let n_cr = std::f64::consts::PI.powi(2) * ei / (l_eff * l_eff);
-    Ok(vec![Outcome::force("buckling", "N_Ed vs N_cr", "N_Ed gegen N_cr", n_ed, n_cr), Outcome::newton("n_cr", "Critical load π²EI/L²", "Kritische Last π²EI/L²", n_cr)])
+    Ok(vec![Outcome::force("buckling", "N_Ed vs N_cr", "N_Ed gegen N_cr", n_ed, n_cr).unsourced("N_cr is the elastic critical load of the calculation model, without imperfection and without a partial factor", "N_cr die elastische Verzweigungslast des Rechenmodells ist, ohne Imperfektion und ohne Teilsicherheitsbeiwert"), Outcome::newton("n_cr", "Critical load π²EI/L²", "Kritische Last π²EI/L²", n_cr)])
 }
 
 fn pile_08(c: &Case) -> R {
-    let r = c.series("rm");
-    gate(!r.is_empty(), "series rm1…rmn of dynamic test resistances required")?;
+    let r = c.series("rm")?;
+    gate(!r.is_empty(), || Refusal::new("input.missing", &["rm1"], "Enter at least one resistance from the dynamic tests: {label}", "Mindestens einen Widerstand aus den dynamischen Prüfungen angeben: {label}"))?;
     let (x5, x6) = xi_dynamic_tests(r.len() as u32);
     let (_, _, rk) = characteristic_from_series(&r, x5, x6);
-    let rd = rk / c.factors().gamma_t;
+    let rd = rk / c.factors()?.gamma_t;
     let mut out = vec![Outcome::number("xi5", "ξ5", "ξ5", x5), Outcome::number("xi6", "ξ6", "ξ6", x6), Outcome::newton("r_c_k", "R_c,k", "R_c,k", rk), Outcome::newton("r_c_d", "R_c,d", "R_c,d", rd)];
-    if let (Some(eta), Some(w), Some(hf), Some(s), Some(se)) = (c.opt("eta_h"), c.opt("w"), c.opt("h_drop"), c.opt("s_set"), c.opt("s_e")) {
+    if let Some([eta, w, hf, s, se]) = c.group(["eta_h", "w", "h_drop", "s_set", "s_e"])? {
         out.push(Outcome::newton("r_driving", "Driving formula R = η·W·h/(s + 0.5 s_e)", "Rammformel R = η·W·h/(s + 0,5 s_e)", eta * w * hf / (s + 0.5 * se)));
     }
     if let Some(f) = c.opt("f_cd") {
@@ -263,7 +216,7 @@ fn pile_08(c: &Case) -> R {
     Ok(out)
 }
 
-/// 📐️ Pile head settlement `(mobilisation, elastic shortening)` in m under the load `n`: shaft and base resistance mobilise linearly up to the reference settlements `s_ref_s` and `s_ref_b`, the elastic shortening is `(n − R_s,mob / 2) L / EA`; `None` when `n` reaches the sum of the capacities. The reference settlements default to 1 % (shaft) and 10 % (base) of the diameter, unverified conventions.
+/// 📐️ Pile head settlement `(mobilisation, elastic shortening)` in m under the load `n`: shaft and base resistance mobilise linearly up to the reference settlements `s_ref_s` and `s_ref_b`, the elastic shortening is `(n − R_s,mob / 2) L / EA`; `None` when `n` reaches the sum of the capacities. The reference settlement of the shaft defaults to 1 % of the diameter, a convention without a source, that of the base to the registered ratio `7.6.pile-base-settlement-ratio`.
 pub fn resistance_settlement(n: f64, rs_max: f64, rb_max: f64, ea: f64, l: f64, s_ref: (f64, f64)) -> Option<(f64, f64)> {
     if n >= rs_max + rb_max {
         return None;
@@ -283,17 +236,20 @@ pub fn resistance_settlement(n: f64, rs_max: f64, rb_max: f64, ea: f64, l: f64, 
 fn pile_09(c: &Case) -> R {
     let (n, rs_max, rb_max, d) = (c.positive("n")?, c.positive("rs_max")?, c.positive("rb_max")?, c.positive("d")?);
     let l = c.positive("l")?;
-    let ea = match c.opt("ea") {
-        Some(_) => c.positive("ea")?,
-        None => concrete_modulus_pa(c.so("concrete_class", "")).ok_or("pile concrete class without a registry modulus")? * c.positive("area")?,
+    let ea = if c.opt("ea").is_none() && (c.text.contains_key("concrete_class") || c.opt("area").is_some()) {
+        let class = c.s("concrete_class")?;
+        concrete_modulus_pa(class).ok_or_else(|| Refusal::new("input.no-table-value", &["concrete_class"], "No elastic modulus is on record for “{value}” in “{label}”; choose another one or enter the axial stiffness instead", "Für „{value}“ in „{label}“ ist kein Elastizitätsmodul hinterlegt; anders wählen oder stattdessen die Dehnsteifigkeit angeben").with_value(class))? * c.positive("area")?
+    } else {
+        c.positive("ea")?
     };
-    let (s_ref_s, s_ref_b) = (c.o("s_ref_s", 0.01 * d), c.o("s_ref_b", 0.10 * d));
-    gate(n < rs_max + rb_max, "load exceeds the sum of shaft and base capacity")?;
-    let (s_mob, s_el) = resistance_settlement(n, rs_max, rb_max, ea, l, (s_ref_s, s_ref_b)).ok_or("load exceeds the sum of shaft and base capacity")?;
+    let (s_ref_s, s_ref_b) = (c.opt("s_ref_s").unwrap_or(0.01 * d), c.opt("s_ref_b").unwrap_or_else(|| crate::catalogue::registered("7.6.pile-base-settlement-ratio") * d));
+    gate(n < rs_max + rb_max, || Refusal::new("resistance.load-exceeds", &["n", "rs_max", "rb_max"], "The load is larger than shaft and base resistance together, so no settlement exists; check {label}", "Die Last ist größer als Mantel- und Fußwiderstand zusammen, daher gibt es keine Setzung; zu prüfen: {label}"))?;
+    let (s_mob, s_el) = resistance_settlement(n, rs_max, rb_max, ea, l, (s_ref_s, s_ref_b)).ok_or_else(|| Refusal::new("resistance.load-exceeds", &["n", "rs_max", "rb_max"], "The load is larger than shaft and base resistance together, so no settlement exists; check {label}", "Die Last ist größer als Mantel- und Fußwiderstand zusammen, daher gibt es keine Setzung; zu prüfen: {label}"))?;
     let s_total = s_mob + s_el;
     let mut out = vec![Outcome::metre("s_mobilised", "Mobilisation settlement", "Mobilisierungssetzung", s_mob), Outcome::metre("s_elastic", "Elastic shortening", "Elastische Stauchung", s_el), Outcome::metre("s_total", "Pile head settlement", "Pfahlkopfsetzung", s_total)];
     if let Some(lim) = c.opt("s_lim") {
-        out.insert(0, Outcome::length("serviceability", "Pile settlement vs limit", "Pfahlsetzung gegen Grenzwert", s_total, lim));
+        let limit = Outcome::length("serviceability", "Pile settlement vs limit", "Pfahlsetzung gegen Grenzwert", s_total, lim);
+        out.insert(0, if c.opt("s_ref_s").is_some() { limit } else { limit.unsourced("the reference settlement of the shaft of 1 % of the pile diameter is a default of this program without a source; enter that of the project", "die Bezugssetzung des Mantels von 1 % des Pfahldurchmessers ein Vorgabewert dieses Programms ohne Quelle ist; die des Projekts eingeben") });
     }
     Ok(out)
 }
@@ -304,16 +260,16 @@ pub fn load_at_settlement(settlement: &[f64], load: &[f64], s_g: f64) -> Option<
 }
 
 fn pile_10(c: &Case) -> R {
-    let (ts, tq) = (c.series("ts"), c.series("tq"));
-    gate(ts.len() >= 2 && ts.len() == tq.len() && ts.windows(2).all(|w| w[1] > w[0]), "series ts1…tsn (strictly increasing settlement) and tq1…tqn of equal length (n ≥ 2) required")?;
+    let (ts, tq) = (c.series("ts")?, c.series("tq")?);
+    gate(ts.len() >= LEAST_TEST_STEPS && ts.len() == tq.len() && ts.windows(2).all(|w| w[1] > w[0]), || too_few(LEAST_TEST_STEPS, &["ts1", "tq1"], ("load steps with increasing settlement", "Laststufen mit zunehmender Setzung")))?;
     let d = c.positive("d")?;
-    let s_g = c.o("s_crit_factor", 0.1) * d;
+    let s_g = c.positive("s_crit_factor")? * d;
     let s_max = ts[ts.len() - 1];
     let r_m = load_at_settlement(&ts, &tq, s_g).unwrap_or_else(|| tq.iter().copied().fold(0.0, f64::max));
     let mut all = vec![r_m];
-    all.extend(c.series("rm"));
-    let p = c.factors();
-    let (x1, x2) = xi_static_tests(all.len() as u32, c.annex, c.o("stiff", 0.0) > 0.5);
+    all.extend(c.series("rm")?);
+    let p = c.factors()?;
+    let (x1, x2) = xi_static_tests(all.len() as u32, c.annex, c.n("stiff")? > 0.5);
     let (mean, min, rk) = characteristic_from_series(&all, x1, x2);
     let rd = rk / p.gamma_t;
     let mut out = vec![
@@ -334,25 +290,54 @@ fn pile_10(c: &Case) -> R {
     Ok(out)
 }
 
+/// 🗂️ Layer thicknesses, unit shaft resistances and unit base resistance of the ground test profile `j`.
+fn ground_test_profile(c: &Case, j: u32) -> Result<(Vec<f64>, Vec<f64>, f64), Refusal> {
+    let [first, shaft] = ["h1", "qs1"].map(|field| format!("p{j}_{field}"));
+    c.positive(&first)?;
+    let (h, qs) = (c.series(&format!("p{j}_h"))?, c.series(&format!("p{j}_qs"))?);
+    gate(h.len() == qs.len(), || Refusal::new("series.lengths", &[&first, &shaft], "Every layer needs both values: {label}", "Jede Schicht braucht beide Werte: {label}"))?;
+    Ok((h, qs, c.positive(&format!("p{j}_qb"))?))
+}
+
+/// 🗂️ `refusal` for the profile `j`. The input vocabulary names the inputs of the first profile only, so for a further one the sentence names the profile and its values in words and the row advises on the case.
+fn of_profile(j: u32, refusal: Refusal) -> Refusal {
+    if j == 1 {
+        return refusal;
+    }
+    let words = |names: [&str; 3]| {
+        let word = |field: &String| {
+            let value = field.split_once('_').map_or(field.as_str(), |(_, value)| value);
+            [("qs", names[1]), ("qb", names[2]), ("h", names[0])].into_iter().find_map(|(key, name)| value.strip_prefix(key).map(|number| format!("{name} {number}").trim_end().to_owned())).unwrap_or_else(|| value.to_owned())
+        };
+        refusal.fields.iter().map(word).collect::<Vec<_>>().join(", ")
+    };
+    let en = format!("Profile {j}: {}", refusal.en.replace("{label}", &words(["layer thickness", "unit shaft resistance", "unit base resistance"])).replace("{unit}", ""));
+    let de = format!("Profil {j}: {}", refusal.de.replace("{label}", &words(["Schichtdicke", "Mantelreibung", "Spitzendruck"])).replace("{unit}", ""));
+    Refusal { fields: Vec::new(), en, de, ..refusal }
+}
+
+/// 📐️ Depth factor of an equivalent raft that lies at the pile toe; the raft of a group lies above it.
+const RAFT_AT_PILE_TOE: f64 = 1.0;
+
+/// 🔢️ The load steps a load-settlement curve needs.
+const LEAST_TEST_STEPS: usize = 2;
+
 fn pile_11(c: &Case) -> R {
     let d = c.positive("d")?;
     let (perimeter, area) = (std::f64::consts::PI * d, std::f64::consts::FRAC_PI_4 * d * d);
     let mut derived = c.clone();
     let mut out = Vec::new();
-    for j in 1..=16 {
-        let (h, qs) = (c.series(&format!("p{j}_h")), c.series(&format!("p{j}_qs")));
-        if h.is_empty() {
-            break;
-        }
-        gate(h.len() == qs.len(), "each profile needs equally long series pJ_h1…, pJ_qs1…")?;
+    let profiles = c.num.keys().filter_map(|key| key.strip_prefix('p')?.split_once('_')?.0.parse::<u32>().ok()).max().unwrap_or(0);
+    for j in 1..=profiles {
+        let (h, qs, q_b) = ground_test_profile(c, j).map_err(|refusal| of_profile(j, refusal))?;
         let rs: f64 = h.iter().zip(&qs).map(|(h, q)| perimeter * h * q).sum();
-        let rb = c.positive(&format!("p{j}_qb"))? * area;
+        let rb = q_b * area;
         derived.num.insert(format!("rb{j}"), rb);
         derived.num.insert(format!("rs{j}"), rs);
         out.push(Outcome::newton(&format!("r_b_cal{j}"), &format!("Calculated base resistance, profile {j}"), &format!("Berechneter Spitzenwiderstand, Profil {j}"), rb));
         out.push(Outcome::newton(&format!("r_s_cal{j}"), &format!("Calculated shaft resistance, profile {j}"), &format!("Berechneter Mantelwiderstand, Profil {j}"), rs));
     }
-    gate(!out.is_empty(), "at least one profile pointer p1_h1, p1_qs1, p1_qb required")?;
+    gate(!out.is_empty(), || Refusal::new("input.missing", &["p1_h1", "p1_qs1", "p1_qb"], "Enter at least one profile with these values: {label}", "Mindestens ein Profil mit diesen Werten angeben: {label}"))?;
     let mut result = pile_02(&derived)?;
     result.extend(out);
     Ok(result)
@@ -361,11 +346,11 @@ fn pile_11(c: &Case) -> R {
 fn pile_12(c: &Case) -> R {
     let (m, n, s, d, l, v) = (c.positive("m")?, c.positive("n")?, c.positive("s")?, c.positive("d")?, c.positive("l")?, c.positive("v")?);
     let (spread, factor) = (c.positive("spread")?, c.positive("raft_depth_factor")?);
-    gate(factor < 1.0, "raft_depth_factor must be below 1")?;
-    let (heights, moduli) = (c.series("h"), c.series("e"));
-    gate(!heights.is_empty() && heights.len() == moduli.len(), "layer series h1…hn and e1…en below the equivalent raft required")?;
+    gate(factor < RAFT_AT_PILE_TOE, || Refusal::out_of_range("raft_depth_factor", ..RAFT_AT_PILE_TOE))?;
+    let (heights, moduli) = (c.series("h")?, c.series("e")?);
+    gate(!heights.is_empty() && heights.len() == moduli.len(), || Refusal::new("series.lengths", &["h1", "e1"], "Enter at least one layer below the equivalent raft, each with both values: {label}", "Mindestens eine Schicht unter dem Ersatzfundament angeben, jede mit beiden Werten: {label}"))?;
     let grow = 2.0 * spread * factor * l;
-    let (b, length) = ((n - 1.0) * c.o("sx", s) + d + grow, (m - 1.0) * c.o("sy", s) + d + grow);
+    let (b, length) = ((n - 1.0) * c.n("sx")? + d + grow, (m - 1.0) * c.n("sy")? + d + grow);
     let p = v / (b * length);
     let mut z_top = 0.0;
     let mut total = 0.0;
@@ -389,12 +374,12 @@ pub const ENTRIES: &[Entry] = &[
     Entry { id: "PILE-01", part: "EN 1997-1", clause: "7.6.2.2", en: "Pile compression from static load tests", de: "Pfahldruck aus statischen Probebelastungen", inputs: &["rm1", "stiff", "f_cd", "approach", "situation"], eval: pile_01 },
     Entry { id: "PILE-02", part: "EN 1997-1", clause: "7.6.2.3", en: "Pile compression from ground tests", de: "Pfahldruck aus Baugrunderkundung", inputs: &["rb1", "rs1", "empirical", "f_cd", "approach", "situation"], eval: pile_02 },
     Entry { id: "PILE-03", part: "EN 1997-1", clause: "7.6.3", en: "Pile tension resistance", de: "Pfahlzugwiderstand", inputs: &["rt_k", "rt1", "g_pile", "f_td", "approach", "situation"], eval: pile_03 },
-    Entry { id: "PILE-04", part: "EN 1997-1", clause: "7.7", en: "Transversely loaded piles", de: "Horizontal belastete Pfähle", inputs: &["d", "h_d", "e", "k_s", "ei", "y_lim", "gamma", "l", "phi_deg", "row"], eval: pile_04 },
+    Entry { id: "PILE-04", part: "EN 1997-1", clause: "7.7", en: "Transversely loaded piles", de: "Horizontal belastete Pfähle", inputs: &["d", "h_d", "e", "k_s", "ei", "y_lim", "gamma", "l", "phi_deg", "row", "approach", "situation"], eval: pile_04 },
     Entry { id: "PILE-05", part: "EN 1997-1", clause: "7.3.2.2", en: "Negative skin friction", de: "Negative Mantelreibung", inputs: &["d", "beta", "h1", "sv1", "f_cd", "r_c_d", "approach", "situation"], eval: pile_05 },
-    Entry { id: "PILE-06", part: "EN 1997-1", clause: "7.6.2", en: "Pile group effects", de: "Pfahlgruppenwirkung", inputs: &["m", "n", "s", "d", "sx", "sy", "v", "mx", "my", "r_c_d", "block_b", "block_l", "cu_h_sum", "cu_b", "nc"], eval: pile_06 },
+    Entry { id: "PILE-06", part: "EN 1997-1", clause: "7.6.2", en: "Pile group effects", de: "Pfahlgruppenwirkung", inputs: &["m", "n", "s", "d", "sx", "sy", "v", "mx", "my", "r_c_d", "block_b", "block_l", "cu_h_sum", "cu_b", "nc", "approach", "situation"], eval: pile_06 },
     Entry { id: "PILE-07", part: "EN 1997-1", clause: "7.8", en: "Structural pile interface, buckling", de: "Schnittstelle Pfahltragwerk, Knicken", inputs: &["ei", "l_eff", "n_ed"], eval: pile_07 },
     Entry { id: "PILE-08", part: "EN 1997-1", clause: "7.6.2.4", en: "Dynamic tests and driving formulae", de: "Dynamische Tests und Rammformeln", inputs: &["rm1", "f_cd", "eta_h", "w", "h_drop", "s_set", "s_e", "approach", "situation"], eval: pile_08 },
-    Entry { id: "PILE-09", part: "EN 1997-1", clause: "7.6.4", en: "Pile settlement, resistance-settlement", de: "Pfahlsetzung, Widerstands-Setzungs-Linie", inputs: &["n", "rs_max", "rb_max", "d", "ea", "l", "s_ref_s", "s_ref_b", "s_lim"], eval: pile_09 },
+    Entry { id: "PILE-09", part: "EN 1997-1", clause: "7.6.4", en: "Pile settlement, resistance-settlement", de: "Pfahlsetzung, Widerstands-Setzungs-Linie", inputs: &["n", "rs_max", "rb_max", "d", "ea", "concrete_class", "area", "l", "s_ref_s", "s_ref_b", "s_lim"], eval: pile_09 },
     Entry { id: "PILE-10", part: "EN 1997-1", clause: "7.6.2.2", en: "Pile load-settlement test, failure settlement criterion", de: "Pfahlprobebelastung, Grenzsetzungskriterium", inputs: &["ts1", "tq1", "d", "s_crit_factor", "rm1", "stiff", "f_cd", "approach", "situation"], eval: pile_10 },
     Entry { id: "PILE-11", part: "EN 1997-1", clause: "7.6.2.3", en: "Pile compression from ground-test profiles (unit resistances)", de: "Pfahldruck aus Erkundungsprofilen (Einheitswiderstände)", inputs: &["d", "p1_h1", "p1_qs1", "p1_qb", "empirical", "f_cd", "approach", "situation"], eval: pile_11 },
     Entry { id: "PILE-12", part: "EN 1997-1", clause: "7.6.4", en: "Pile group settlement, equivalent raft", de: "Pfahlgruppensetzung, Ersatzfundament", inputs: &["m", "n", "s", "sx", "sy", "d", "l", "v", "spread", "raft_depth_factor", "h1", "e1", "s_lim"], eval: pile_12 },

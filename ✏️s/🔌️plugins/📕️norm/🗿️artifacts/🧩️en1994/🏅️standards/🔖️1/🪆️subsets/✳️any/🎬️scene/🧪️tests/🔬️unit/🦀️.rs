@@ -12,8 +12,18 @@ const GOLDEN_BRIDGE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../🧫�
 const GOLDEN_SHOWCASE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../🧫️fixtures/🎪️showcase/🔣️.json");
 const ORACLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../🔮️oracles/🐍️.py");
 
+/// 📇️ The report as the product files it: every row under its owner.
+pub(super) fn report_of(document: &En1994Snapshot) -> CheckReport {
+    semio_s_plugin_norm_compliance::incremental_evaluation::evaluate_units::<semio_s_artifact_norm_en1994_inferences::En1994Units>(document)
+}
+
+/// 🌡️ Field values, stored in kelvin as every quantity of the scene, in °C as the viewport writes them.
+fn celsius(values: &[f64]) -> Vec<f64> {
+    values.iter().map(|value| semio_s_plugin_norm_compliance::UnitId::Celsius.from_si(*value)).collect()
+}
+
 fn project_of(document: &En1994Snapshot) -> (StructuralScene, CheckReport) {
-    let report = semio_s_artifact_norm_en1994_inferences::evaluate(document);
+    let report = report_of(document);
     let scene = project(&SceneInput { document, report: &report, placements: &[], revision: revision() });
     (scene, report)
 }
@@ -66,6 +76,30 @@ fn every_variant_projects_a_valid_scene() {
         let scene = validated(&document);
         assert!(!scene.entities.is_empty());
         assert!(scene.bounds.min.x <= scene.bounds.max.x);
+    }
+}
+
+/// 🚨️ The editor and the viewer draw the live scene: for the new document, the constructed ones, the full showcase and a document without rows it passes the validator and shows every entity of the plain projection..
+#[test]
+fn no_shipped_document_is_drawn_with_a_refusal_note() {
+    let emptied = En1994Snapshot { beams: vec![], columns: vec![], slabs: vec![], placements: vec![], studs: vec![], cases: vec![], ..En1994Snapshot::default() };
+    let documents = [
+        ("new", En1994Snapshot::default()),
+        ("new-de", En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De)),
+        ("unpropped", En1994Snapshot::unpropped_building()),
+        ("custom-plate", En1994Snapshot::custom_plate_building()),
+        ("bridge", En1994Snapshot::bridge_girder()),
+        ("fire", En1994Snapshot::fire_demanding()),
+        ("full-showcase", En1994Snapshot::full_showcase()),
+        ("emptied", emptied),
+    ];
+    for (name, document) in documents {
+        let report = report_of(&document);
+        let placements = projection_kit::placements_of(&document);
+        let plain = project(&SceneInput { document: &document, report: &report, placements: &placements, revision: revision() });
+        let live = live_scene_of(&document, &report);
+        assert!(live.annotations.iter().all(|note| note.id() != scene::projection::refusal::REFUSAL_NOTE_ID), "{name}: {}", live.description.en);
+        assert_eq!(live.entities.len(), plain.entities.len(), "{name}");
     }
 }
 
@@ -153,7 +187,7 @@ fn every_stud_row_is_drawn_as_its_own_fastener_bound_to_the_per_stud_check() {
         let Geometry::Fastener(g) = &entity.geometry else { panic!("fastener") };
         assert!(g.pattern.is_none(), "one stud, no pattern");
         assert!((g.diameter - stud.diameter_m).abs() < 1e-12);
-        let ratio = entity.utilisation.as_ref().expect("bound").ratio;
+        let ratio = entity.utilisation.as_ref().expect("bound").ratio.expect("a stud has a ratio");
         assert!(ratio.is_finite() && ratio >= 0.0, "{ratio}");
     }
 }
@@ -272,6 +306,62 @@ fn failing_documents_colour_red_and_raise_failure_glyphs() {
 }
 
 #[test]
+fn no_part_shows_a_pass_on_an_unverified_basis() {
+    for document in [En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), En1994Snapshot::bridge_girder(), En1994Snapshot::full_showcase(), failing()] {
+        let (scene, report) = project_of(&document);
+        for entity in &scene.entities {
+            let Some(bound) = entity.utilisation.as_ref().filter(|u| u.status == CheckStatus::Pass) else { continue };
+            let check = report.checks.iter().find(|c| c.id == bound.check_id).expect("bound check");
+            assert!(check.ndps().iter().all(|id| semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex)), "{} passes on {:?}", entity.entity.id, check.ndps());
+        }
+    }
+}
+
+/// ↔️ The scene draws the effective width and the degree of shear connection of the checks, for every support: 8 m span, 3 m spacing, simply supported, b_eff = 8 / 4 = 2.0 m, η = 26 · 69.41 / 2890 = 0.624 against η_min = 0.49.
+#[test]
+fn the_scene_facts_equal_the_values_of_the_checks() {
+    use semio_s_artifact_norm_en1994_model::SupportCondition;
+    for support in [SupportCondition::SimplySupported, SupportCondition::EndSpan, SupportCondition::InteriorSpan, SupportCondition::Continuous2Span, SupportCondition::Cantilever] {
+        let mut document = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
+        document.beams[0].support = support;
+        let f = facts::BeamFacts::of(&document, &document.beams[0]);
+        let report = report_of(&document);
+        let check = |id: &str| report.checks.iter().find(|c| c.id == format!("{id}.beam-B1")).unwrap_or_else(|| panic!("missing {id}"));
+        let (width, degree) = (check("en1994.5.4.1.2.beff"), check("en1994.6.6.1.2.etamin"));
+        for (value, expected) in [(f.b_eff, width.computed.value), (f.eta, degree.computed.value), (f.eta_min, degree.limit.value)] {
+            assert!((value - expected).abs() < 1e-9 * expected.abs().max(1.0), "{support:?}: {value} instead of {expected}");
+        }
+        if support == SupportCondition::SimplySupported {
+            assert!((f.b_eff - 2.0).abs() < 1e-12 && (f.eta - 0.6244).abs() < 1e-3 && (f.eta_min - 0.49).abs() < 1e-12, "{} {} {}", f.b_eff, f.eta, f.eta_min);
+        }
+    }
+}
+
+/// 🚦️ Every diagram marker of a check and the shear connection label take the colour of the verdict, never of the ratio alone.
+#[test]
+fn every_bound_colour_follows_the_verdict_of_its_check() {
+    for document in [En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), En1994Snapshot::bridge_girder(), En1994Snapshot::full_showcase(), failing()] {
+        let (scene, report) = project_of(&document);
+        let tone = |id: &str| report.checks.iter().find(|c| c.id == id).map(|c| scene::verdict_tone(c.status, c.utilization));
+        let mut bound = 0;
+        for diagram in diagrams(&document, &report, None) {
+            for marker in diagram.markers.iter().filter(|m| m.bound_check.is_some()) {
+                assert_eq!(Some(marker.tone), tone(marker.bound_check.as_deref().expect("bound check")), "{} {}", diagram.id, marker.id);
+                bound += 1;
+            }
+        }
+        assert!(bound > 0);
+        for beam in &document.beams {
+            let label = scene.annotations.iter().find_map(|a| match a {
+                scene::Annotation::Label { id, tone, .. } if *id == format!("{}:eta-label", beam.id) => Some(*tone),
+                _ => None,
+            });
+            assert_eq!(label, Some(tone(&format!("en1994.6.6.1.2.etamin.{}", beam.id)).unwrap_or(scene::Tone::Neutral)), "{}", beam.id);
+        }
+    }
+}
+
+#[test]
 fn out_of_range_materials_raise_the_materials_failure_glyph() {
     let mut document = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
     document.beams[0].concrete_f_ck_pa = 90e6;
@@ -301,7 +391,7 @@ fn handles_are_advertised_resolvable_and_round_trip() {
     let document = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
     let (scene, _) = project_of(&document);
     let mut all = Vec::new();
-    for (entity, count) in [("beam-B1", 16 + 1 + 3 * document.studs.len() + MOVE_GRIPS), ("col-C1", 9 + MOVE_GRIPS), ("slab-S1", 7 + MOVE_GRIPS)] {
+    for (entity, count) in [("beam-B1", 16 + 1 + 3 * document.studs.len() + MOVE_GRIPS), ("col-C1", 9 + MOVE_GRIPS), ("slab-S1", 8 + MOVE_GRIPS)] {
         let selection = [scene::EntityRef::new(scene::EntityKind::Member, entity, format!("x[id={entity}]"))];
         let list = handles(&document, &[], &selection);
         assert_handle_laws(&list);
@@ -426,7 +516,7 @@ fn continuous_span_handle_halves_the_dragged_total_length() {
 #[test]
 fn diagrams_validate_and_bind_to_editable_fields() {
     for document in [En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), En1994Snapshot::bridge_girder(), continuous(), failing()] {
-        let report = semio_s_artifact_norm_en1994_inferences::evaluate(&document);
+        let report = report_of(&document);
         let list = diagrams(&document, &report, None);
         let names: Vec<&str> = list.iter().map(|d| d.id.as_str()).collect();
         for expected in ["stress-blocks:beam-B1", "effective-width:beam-B1", "partial-connection:beam-B1", "moment-curvature:beam-B1", "stud-slip:beam-B1", "slip-distribution:beam-B1", "shear-flow:beam-B1", "mn:col-C1", "buckling:col-C1", "slab-span:slab-S1"] {
@@ -443,7 +533,7 @@ fn diagrams_validate_and_bind_to_editable_fields() {
 #[test]
 fn partial_connection_curve_runs_from_steel_alone_to_full_connection_and_its_marker_shows_the_degree_of_the_persisted_studs() {
     let document = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
-    let report = semio_s_artifact_norm_en1994_inferences::evaluate(&document);
+    let report = report_of(&document);
     let f = facts::BeamFacts::of(&document, &document.beams[0]);
     let d = diagrams(&document, &report, Some("beam-B1")).into_iter().find(|d| d.id == "partial-connection:beam-B1").unwrap();
     let scene::Series::Polyline { points, .. } = &d.series[0] else { panic!("curve") };
@@ -456,7 +546,7 @@ fn partial_connection_curve_runs_from_steel_alone_to_full_connection_and_its_mar
 #[test]
 fn stud_slip_curve_passes_through_the_design_resistance() {
     let document = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
-    let report = semio_s_artifact_norm_en1994_inferences::evaluate(&document);
+    let report = report_of(&document);
     let f = facts::BeamFacts::of(&document, &document.beams[0]);
     let d = diagrams(&document, &report, Some("beam-B1")).into_iter().find(|d| d.id == "stud-slip:beam-B1").unwrap();
     let marker = &d.markers[0];
@@ -521,14 +611,171 @@ fn interior_and_cantilever_spans_have_one_hogging_zone_per_support_and_a_downwar
 
 #[test]
 fn beams_are_coloured_per_station_and_every_stud_is_bound_to_its_own_utilisation() {
-    let (scene, report) = project_of(&continuous());
+    let mut document = continuous();
+    document.beams[0].actions.iter_mut().filter(|action| action.id == "Q-office").for_each(|action| action.q_area_pa = 60e3);
+    document.studs[1].x_m += 0.05;
+    let (scene, report) = project_of(&document);
     let beam = scene.entities.iter().find(|e| e.entity.id == "beam-1" || e.entity.kind == scene::EntityKind::Member).expect("beam");
     let per = beam.utilisation.as_ref().and_then(|b| b.per_station.as_ref()).expect("per-station values");
     assert!(per.len() >= 5 && per.windows(2).all(|w| w[0].at < w[1].at));
     let worst = report.checks.iter().filter(|c| c.subject.entity_id == beam.entity.id).map(|c| c.utilization).fold(0.0_f64, f64::max);
     assert!((per.iter().map(|s| s.value).fold(0.0, f64::max) - worst).abs() < 1e-9);
-    let studs: Vec<f64> = scene.entities.iter().filter(|e| e.entity.id.contains(":stud-")).filter_map(|e| e.utilisation.as_ref().map(|b| b.ratio)).collect();
+    let studs: Vec<f64> = scene.entities.iter().filter(|e| e.entity.id.contains(":stud-")).filter_map(|e| e.utilisation.as_ref().and_then(|b| b.ratio)).collect();
     assert!(studs.len() >= 2 && studs.windows(2).any(|w| (w[0] - w[1]).abs() > 1e-9), "studs differ: {studs:?}");
+}
+
+/// 🧯️ An entry nobody can build is reported, it never stops the checks or the scene: every dimension at a negative value, at zero and at a tenth of a millimetre.
+#[test]
+fn no_entered_dimension_stops_the_checks_or_the_scene() {
+    let edits: [(&str, fn(&mut En1994Snapshot, f64)); 24] = [
+        ("beam span", |d, v| d.beams[0].span_m = v),
+        ("beam spacing", |d, v| d.beams[0].spacing_m = v),
+        ("beam slab thickness", |d, v| d.beams[0].slab_thickness_m = v),
+        ("beam concrete strength", |d, v| d.beams[0].concrete_f_ck_pa = v),
+        ("beam sheeting height", |d, v| d.beams[0].sheeting.height_m = v),
+        ("beam rib width", |d, v| d.beams[0].sheeting.rib_width_m = v),
+        ("beam buckling length", |d, v| d.beams[0].ltb_length_m = v),
+        ("steel height", |d, v| d.beams[0].steel.height_m = v),
+        ("steel width", |d, v| d.beams[0].steel.width_m = v),
+        ("steel web", |d, v| d.beams[0].steel.tw_m = v),
+        ("steel flange", |d, v| d.beams[0].steel.tf_m = v),
+        ("steel area", |d, v| d.beams[0].steel.a_m2 = v),
+        ("stud diameter", |d, v| d.studs[0].diameter_m = v),
+        ("stud height", |d, v| d.studs[0].height_m = v),
+        ("stud position", |d, v| d.studs[0].x_m = v),
+        ("slab span", |d, v| d.slabs[0].span_m = v),
+        ("slab thickness", |d, v| d.slabs[0].concrete_thickness_m = v),
+        ("slab sheeting height", |d, v| d.slabs[0].sheeting.height_m = v),
+        ("slab rib width", |d, v| d.slabs[0].sheeting.rib_width_m = v),
+        ("column length", |d, v| d.columns[0].length_m = v),
+        ("column size", |d, v| d.columns[0].outer_size_m = v),
+        ("column wall", |d, v| d.columns[0].wall_thickness_m = v),
+        ("column steel area", |d, v| d.columns[0].steel_a_m2 = v),
+        ("column concrete area", |d, v| d.columns[0].concrete_a_m2 = v),
+    ];
+    let mut example = continuous();
+    example.beams[0].steel = semio_s_artifact_norm_en1994_model::SteelSection::custom_plate();
+    let stopped: Vec<String> = edits
+        .iter()
+        .flat_map(|&(name, edit)| [-1.0, 0.0, 1e-4].map(|value| (name, edit, value)))
+        .filter(|&(_, edit, value)| {
+            let mut document = example.clone();
+            edit(&mut document, value);
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| project_of(&document))).is_err()
+        })
+        .map(|(name, _, value)| format!("{name} = {value}"))
+        .collect();
+    assert!(stopped.is_empty(), "{stopped:?}");
+}
+
+/// ⏱️ The number of steps of the fire field does not grow with a shrinking section: below the smallest side the row is open with the field, and no field is drawn.
+#[test]
+fn a_column_below_the_range_of_the_fire_model_is_open_and_quick() {
+    use semio_s_artifact_norm_en1994_model::{ColumnKind, FireRating};
+    let mut example = column_kinds();
+    example.fire_rating = FireRating::R120;
+    example.columns.retain(|column| matches!(column.kind, ColumnKind::Encased | ColumnKind::PartiallyEncased));
+    for column in &mut example.columns {
+        (column.section_height_m, column.section_width_m, column.section_tw_m, column.section_tf_m) = (2e-5, 2e-5, 2e-6, 2e-6);
+        column.outer_size_m = 1e-4;
+    }
+    let started = std::time::Instant::now();
+    let (scene, report) = project_of(&example);
+    assert!(started.elapsed().as_secs() < 60, "{:?}", started.elapsed());
+    for column in &example.columns {
+        let id = format!("en1994.1-2.4.3.5.column.{}", column.id);
+        let check = report.checks.iter().find(|check| check.id == id).expect("fire row");
+        assert_eq!(check.status, semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis, "{id}");
+        assert!(check.explanation.en.contains("Outside the range of our model") && check.explanation.de.contains("Außerhalb des Bereichs unseres Modells"), "{}", check.explanation.en);
+        assert!(!scene.entities.iter().any(|entity| entity.entity.id == format!("{}:fire-plate", column.id)));
+    }
+}
+
+/// 🔢️ Lanes and stress cycles at 0, 1, a billion and the largest value keep the checks and the scene within the time of an ordinary document.
+#[test]
+fn no_entered_count_grows_the_checks_or_the_scene() {
+    let started = std::time::Instant::now();
+    for (lanes, cycles) in [(0, 0.0), (1, 1.0), (1_000_000_000, 1e9), (u32::MAX, f64::MAX)] {
+        let mut document = En1994Snapshot::bridge_girder();
+        (document.beams[0].bridge_lanes, document.beams[0].n_cycles) = (lanes, cycles);
+        assert!(!project_of(&document).1.checks.is_empty());
+    }
+    assert!(started.elapsed().as_secs() < 60, "{:?}", started.elapsed());
+}
+
+/// 🔢️ A text states the entered value, and a drawing that leaves parts out says how many it shows.
+#[test]
+fn details_state_entered_values_and_what_the_drawing_leaves_out() {
+    let details = |document: &En1994Snapshot, id: &str| {
+        let (scene, _) = project_of(document);
+        let entity = scene.entities.iter().find(|entity| entity.entity.id == id).unwrap_or_else(|| panic!("{id}"));
+        (entity.accessible_detail.en.clone(), entity.accessible_detail.de.clone())
+    };
+    let with = |spacing: f64| {
+        let mut document = continuous();
+        document.beams[0].bar_spacing_m = spacing;
+        document
+    };
+    let b_eff = facts::BeamFacts::of(&with(0.02), &with(0.02).beams[0]).b_eff;
+    let bars = (b_eff / 0.02 + 1e-9).floor() as usize + 1;
+    assert!(bars > 40, "{bars}");
+    let (en, de) = details(&with(0.02), "beam-B1:rebar-hogging");
+    assert!(en.contains(&format!("{bars} bars")) && de.contains(&format!("{bars} Stäbe")) && !en.contains("shows"), "{en} | {de}");
+    let (en, de) = details(&with(0.02), "beam-B1:rebar-transverse");
+    assert!(en.contains("every 20 mm") && en.contains("shows 400 of 800") && de.contains("alle 20 mm") && de.contains("zeigt 400 von 800"), "{en} | {de}");
+    for id in ["beam-B1:rebar-transverse", "beam-B1:rebar-hogging"] {
+        let (en, de) = details(&with(0.0), id);
+        assert!(en.contains("bar spacing not entered") && de.contains("Stababstand nicht eingegeben"), "{en} | {de}");
+    }
+
+    let mut thin = with(0.15);
+    thin.beams[0].sheeting.thickness_m = 0.0004;
+    thin.studs[0].diameter_m = 0.004;
+    let stud = format!("beam-B1:stud-{}", thin.studs[0].id);
+    assert!(details(&thin, "beam-B1:sheeting").0.contains("t = 0.40 mm"));
+    assert!(details(&thin, &stud).0.contains("Ø4 mm"));
+
+    let mut crowded = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
+    let count = kit::MAX_STUDS_DRAWN + 1;
+    crowded.studs = Stud::typical_row("beam-B1", 4.0, 8.0 / count as f64, count as u32);
+    assert_eq!(crowded.studs.len(), count);
+    let (scene, _) = project_of(&crowded);
+    let shown = scene.annotations.iter().find_map(|a| match a { scene::Annotation::Label { id, text, .. } if id == "beam-B1:studs-drawn" => Some(text.clone()), _ => None }).expect("the drawing says what it leaves out");
+    assert!(shown.en == "Shows 2000 of 2001 studs" && shown.de == "Zeigt 2000 von 2001 Dübeln", "{shown:?}");
+    assert_eq!(scene.entities.iter().filter(|entity| entity.entity.id.starts_with("beam-B1:stud-") && !entity.entity.id.ends_with(".pick")).count(), kit::MAX_STUDS_DRAWN);
+}
+
+/// 🛣️ The drawing shows the width of the lanes asked for and says how many the checks count; a huge entry stays bounded.
+#[test]
+fn the_lane_width_shows_the_entered_lanes_and_names_the_ones_not_counted() {
+    let with = |lanes: u32| {
+        let mut document = En1994Snapshot::bridge_girder();
+        (document.beams[0].bridge_lanes, document.beams[0].spacing_m) = (lanes, 3.0);
+        let (scene, _) = project_of(&document);
+        let width = scene.annotations.iter().find_map(|a| match a { scene::Annotation::Dimension { id, value, binding, .. } if id == "beam-B1:lanes" => Some((value.value, binding.is_some())), _ => None }).expect("lane width");
+        let label = scene.annotations.iter().find_map(|a| match a { scene::Annotation::Label { id, text, .. } if id == "beam-B1:lanes-counted" => Some((text.en.clone(), text.de.clone())), _ => None });
+        (width, label)
+    };
+    assert_eq!(with(3), ((9.0, true), None));
+    assert_eq!(with(5), ((15.0, true), Some(("5 lanes, 3 counted in the checks".into(), "5 Fahrstreifen, 3 in den Nachweisen gerechnet".into()))));
+    let (width, label) = with(u32::MAX);
+    let (en, de) = label.expect("label");
+    assert!(width == (36.0, false) && en.contains("shows 12 of 4294967295") && de.contains("zeigt 12 von 4294967295"), "{width:?} {en} {de}");
+}
+
+#[test]
+fn a_bar_row_covers_its_length_and_stays_bounded() {
+    let row = kit::BarRow::over(8.0, 0.15, false, 1);
+    assert_eq!((row.total, row.drawn, row.spacing_m), (53, 53, 0.15));
+    for spacing in [1e-9, f64::MIN_POSITIVE] {
+        let row = kit::BarRow::over(8.0, spacing, false, 1);
+        assert!(row.drawn == kit::BarRow::LIMIT && row.total > row.drawn && row.reach_m() < 8.0 && row.reach_m() > 7.9);
+    }
+    for spacing in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+        assert!(kit::BarRow::over(8.0, spacing, true, 2).entered_m.is_none());
+    }
+    let wide = kit::BarRow::over(8.0, 1e9, true, 2);
+    assert!(wide.drawn == 2 && wide.reach_m() <= 8.0 && wide.entered_m == Some(1e9));
 }
 
 #[test]
@@ -584,7 +831,7 @@ fn the_critical_loads_match_the_closed_forms() {
 #[test]
 fn moment_curvature_diagram_rises_to_the_nonlinear_resistance_below_the_plastic_moment() {
     let document = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
-    let report = semio_s_artifact_norm_en1994_inferences::evaluate(&document);
+    let report = report_of(&document);
     let f = facts::BeamFacts::of(&document, &document.beams[0]);
     let d = diagrams(&document, &report, Some("beam-B1")).into_iter().find(|d| d.id == "moment-curvature:beam-B1").expect("M-kappa diagram");
     let scene::Series::Polyline { points, .. } = &d.series[0] else { panic!("curve") };
@@ -609,11 +856,11 @@ fn the_slip_distribution_is_antisymmetric_and_zero_at_midspan() {
     assert!(first.y >= 0.0 && last.y <= 0.0);
     assert!((first.y + last.y).abs() < 1e-9 * first.y.abs().max(1.0));
     assert!(middle.y.abs() < 1e-9);
-    assert!(diagram.markers.iter().any(|m| m.bound_check.is_some()));
+    assert!(diagram.markers.iter().all(|m| m.bound_check.is_none() && m.utilisation.is_none() && m.tone == scene::Tone::Neutral), "the slip is information, not a check");
 }
 
 #[test]
-fn slip_arrows_follow_the_slip_distribution_and_the_capacity() {
+fn slip_arrows_follow_the_slip_distribution_and_carry_no_verdict() {
     use super::slip_arrows::{arrow_length, arrows, MAX_ARROWS};
     assert!((arrow_length(6.0, 1.0) - 0.8).abs() < 1e-12);
     assert!((arrow_length(-3.0, 1.0) - 0.4).abs() < 1e-12);
@@ -630,11 +877,9 @@ fn slip_arrows_follow_the_slip_distribution_and_the_capacity() {
     let ids: Vec<&str> = ids(&scene).into_iter().filter(|i| i.starts_with("beam-B1:slip-")).collect();
     assert_eq!(ids.len(), found.len());
     assert!(scene.layers.iter().any(|l| l.id == "slip"));
-    for (k, (_, slip)) in found.iter().enumerate() {
-        let entity = scene.entities.iter().find(|e| e.entity.id == format!("beam-B1:slip-{}", k + 1)).unwrap();
-        if let Some(u) = &entity.utilisation {
-            assert!((u.ratio - slip.abs() / 6.0).abs() < 1e-9, "{} vs {}", u.ratio, slip.abs() / 6.0);
-        }
+    for entity in scene.entities.iter().filter(|e| e.entity.id.starts_with("beam-B1:slip-")) {
+        assert!(entity.utilisation.is_none() && entity.appearance.channel == scene::ColourChannel::Role, "{}", entity.entity.id);
+        assert!(entity.accessible_detail.en.contains("not a check") && entity.accessible_detail.de.contains("kein Nachweis"), "{:?}", entity.accessible_detail);
     }
 }
 
@@ -687,6 +932,7 @@ fn encased_columns_carry_a_temperature_plate_with_one_field_per_fire_minute_and_
     assert_eq!(fields.iter().map(|f| f.id.as_str()).collect::<Vec<_>>(), ["fire-temp@30", "fire-temp@60"]);
     assert_eq!(active, "fire-temp@60");
     let scene::FieldSamples::Vertex { values } = &fields[1].samples else { panic!("vertex samples") };
+    let values = celsius(values);
     assert!(values.iter().all(|t| (20.0..1100.0).contains(t)));
     let centre = values[values.len() / 2];
     let corner = values[0];
@@ -713,7 +959,7 @@ fn protected_beams_carry_a_steel_temperature_plate_that_follows_the_lumped_capac
     let scene::ColourChannel::Fields { fields, .. } = &plate.appearance.channel else { panic!("fields channel") };
     assert_eq!(fields.iter().map(|f| f.id.as_str()).collect::<Vec<_>>(), ["fire-temp@30", "fire-temp@60"]);
     let value = |f: &scene::ScalarField| match &f.samples {
-        scene::FieldSamples::Vertex { values } => values[0],
+        scene::FieldSamples::Vertex { values } => celsius(values)[0],
         _ => panic!("vertex samples"),
     };
     assert!(value(&fields[1]) > value(&fields[0]) && value(&fields[0]) > 20.0);
@@ -744,7 +990,7 @@ fn the_shear_flow_diagram_steps_the_resistance_per_station_cell_of_the_persisted
     let weighted: f64 = f.studs.in_span().map(|s| s.p_rd_n).sum();
     assert!((total - weighted).abs() < 1e-6 * total.max(1.0), "{total} {weighted}");
     assert!((cells.iter().map(|c| c.length_m()).sum::<f64>() - f.beam.span_m).abs() < 1e-9, "the cells tile the span");
-    let report = semio_s_artifact_norm_en1994_inferences::evaluate(&document);
+    let report = report_of(&document);
     let flow = diagrams(&document, &report, None).into_iter().find(|d| d.id == "shear-flow:beam-B1").expect("shear flow");
     let points = flow.series.iter().find_map(|s| match s { scene::Series::Polyline { id, points, .. } if id == "v-rd-staircase" => Some(points), _ => None }).expect("staircase");
     assert_eq!(points.len(), 2 * cells.len());
@@ -837,7 +1083,49 @@ fn fire_values(scene: &StructuralScene, id: &str, index: usize) -> Vec<f64> {
     assert_eq!(active, "fire-temp@60");
     assert!(plate.utilisation.is_some(), "{id} is bound to a fire check");
     let scene::FieldSamples::Vertex { values } = &fields[index].samples else { panic!("vertex samples") };
-    values.clone()
+    celsius(values)
+}
+
+/// 🌡️ Plate, last stop of the fire track (from two stops on) and diagram show the temperature the checks use, for every rating, several boards and a custom section; a thin board is hotter than a thick one, so the bare section is never drawn instead.
+#[test]
+fn every_drawn_fire_temperature_is_the_one_the_check_uses() {
+    use semio_s_artifact_norm_en1994_model::{ColumnKind, FireRating};
+    let hottest = |text: &str| text.split_once("hottest point ").and_then(|(_, rest)| rest.split_once(" °C")).and_then(|(value, _)| value.parse::<f64>().ok()).expect("hottest point");
+    for (rating, minutes) in [(FireRating::R30, 30.0), (FireRating::R60, 60.0), (FireRating::R90, 90.0), (FireRating::R120, 120.0)] {
+        let mut ends = Vec::new();
+        for board in [0.01, 0.025, 0.05] {
+            let mut document = encased_on_fire();
+            (document.fire_rating, document.insulation_thickness_m) = (rating, board);
+            document.beams[0].steel.designation = "custom".into();
+            let mut partial = document.columns[0].clone();
+            (partial.id, partial.kind) = ("col-partial".into(), ColumnKind::PartiallyEncased);
+            document.columns.push(partial);
+            let (scene, report) = project_of(&document);
+            let field = format!("fire-temp@{minutes:.0}");
+            let track = scene.tracks.iter().find(|track| track.id == "fire");
+            assert_eq!(track.and_then(|track| track.keyframes.last()).and_then(|key| key.field.clone()), (minutes > 30.0).then(|| field.clone()), "a rating of 30 min has a single stop and nothing to scrub");
+            let plate = |id: &str| scene.entities.iter().find(|entity| entity.entity.id == id).unwrap_or_else(|| panic!("missing {id}"));
+            let row = |id: String| report.checks.iter().find(|check| check.id == id).unwrap_or_else(|| panic!("missing {id}"));
+
+            let used = semio_s_plugin_norm_compliance::UnitId::Celsius.from_si(row("en1994.1-2.4.3.theta.beam-B1".into()).computed.value);
+            let scene::ColourChannel::Fields { fields, active } = &plate("beam-B1:fire-plate").appearance.channel else { panic!("fields channel") };
+            assert_eq!(*active, field);
+            let scene::FieldSamples::Vertex { values } = &fields.last().expect("field").samples else { panic!("vertex samples") };
+            let values = celsius(values);
+            assert!(values.iter().all(|value| (value - used).abs() < 1e-6), "{rating:?} {board}: drawn {} checked {used}", values[0]);
+            let list = diagrams(&document, &report, Some("beam-B1"));
+            let marker = &list.iter().find(|diagram| diagram.id == "fire-temperature:beam-B1").expect("temperature diagram").markers[0];
+            assert!((marker.at.y - used).abs() < 1e-6 && marker.at.x == minutes, "{rating:?} {board}: diagram {} checked {used}", marker.at.y);
+            ends.push(used);
+
+            for column in ["col-C1", "col-partial"] {
+                let drawn = hottest(&plate(&format!("{column}:fire-plate")).accessible_detail.en);
+                let checked = hottest(&row(format!("en1994.1-2.4.3.5.column.{column}")).explanation.en);
+                assert!((drawn - checked).abs() <= 1.0, "{rating:?} {column}: drawn {drawn} checked {checked}");
+            }
+        }
+        assert!(ends.windows(2).all(|pair| pair[0] > pair[1] + 1.0), "{rating:?}: {ends:?}");
+    }
 }
 
 #[test]
@@ -856,7 +1144,7 @@ fn beam_fire_plates_cover_the_steel_the_slab_and_the_reinforcement() {
 #[test]
 fn beam_fire_diagrams_follow_the_check_and_the_resistance_never_grows() {
     let document = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
-    let report = semio_s_artifact_norm_en1994_inferences::evaluate(&document);
+    let report = report_of(&document);
     let list = diagrams(&document, &report, Some("beam-B1"));
     let temperature = list.iter().find(|d| d.id == "fire-temperature:beam-B1").expect("temperature diagram");
     let resistance = list.iter().find(|d| d.id == "fire-resistance:beam-B1").expect("resistance diagram");
@@ -897,7 +1185,7 @@ fn bridge_girders_get_fatigue_diagrams_and_a_highlighted_governing_stud_row() {
 fn the_placement_plan_has_one_dragging_marker_per_placement_and_only_without_a_focus() {
     let mut document = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
     document.placements = vec![model::Placement { id: "beam-B1".into(), x: 1.5, y: -2.0, z: 0.25, yaw: std::f64::consts::FRAC_PI_2 }];
-    let report = semio_s_artifact_norm_en1994_inferences::evaluate(&document);
+    let report = report_of(&document);
     let plan = diagrams(&document, &report, None).into_iter().find(|d| d.id == "placements:document").unwrap();
     assert_eq!((plan.markers.len(), plan.table_twin.columns.len()), (1, 4));
     assert_eq!((plan.markers[0].at.x, plan.markers[0].at.y), (1.5, -2.0));

@@ -1,0 +1,31 @@
+{
+  "unitId": "9943",
+  "unitType": "VOLUMETRICFLOWRATEUNIT",
+  "unitLabel": "m³/s",
+  "rows": [
+    {
+      "id": "9944",
+      "explicit": true,
+      "before": "0.15",
+      "input": "0,25",
+      "after": "0.25"
+    },
+    {
+      "id": "9945",
+      "explicit": false,
+      "before": "0.35",
+      "input": "0,5",
+      "after": "0.5"
+    }
+  ],
+  "invalid": [
+    {
+      "match": "#9941=IFCDERIVEDUNITELEMENT(#6,3);",
+      "replacement": "#9941=IFCDERIVEDUNITELEMENT(#9943,3);"
+    },
+    {
+      "match": "#9942=IFCDERIVEDUNITELEMENT(#9940,-1);",
+      "replacement": "#9942=IFCDERIVEDUNITELEMENT(#9925,-1);"
+    }
+  ]
+}

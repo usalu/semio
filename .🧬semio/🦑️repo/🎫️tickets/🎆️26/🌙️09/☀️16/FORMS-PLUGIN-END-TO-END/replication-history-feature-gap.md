@@ -1,0 +1,5 @@
+# Replication history feature mismatch
+
+NodeGraph run `20261227T040654807Z-22812-on1otr` failed in all-workspace Cargo lock healing. Cargo reports that `semio-os-spr` requests `semio-framework-replication/history-limit`, but replication declares only `deflate` (`20261227T040855897Z-27352-nn311k`).
+
+The live spr manifest declares `history-limit = ["semio-framework-replication/history-limit"]` and matches signed g1-server exactly. The live replication and causal manifests lack the feature, while the signed server versions declare respectively `history-limit = ["semio-framework-replication-causal/history-limit"]` and `history-limit = []` (`20261227T040939068Z-28736-u3jzc6`, `20261227T040950000Z-29135-i2vc6k`). Causal source gates its `limit_identities` method on this feature at `📡️replication/🔗️causal/🦀️.rs:586`. The two feature declarations are the narrow intended chain; preserve all other concurrent manifest changes. This is a shared root-workspace feature mismatch; the failure does not establish a nested Forms workspace configuration problem. No source was changed or build started in this audit.

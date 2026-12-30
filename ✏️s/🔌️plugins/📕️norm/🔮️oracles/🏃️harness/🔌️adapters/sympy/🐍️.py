@@ -440,13 +440,14 @@ def gas_explosion_pressure(i):
 
 
 def roof_step_drift(i):
-    """❄️ EN 1991-1-3 5.3.6: mu_w as `Min`/`Max` of the exact rational limits (floor last), mu_s with a `Piecewise` mu_1, l_s = 2 h within [5, 15]."""
+    """❄️ EN 1991-1-3 5.3.6: mu_w as `Min`/`Max` of the exact rational limits (floor last), mu_s = 2 share 0.8 b_1 / l_s above 15 degrees as the peak of the triangle that holds the sliding share of the upper slope, l_s = 2 h within [5, 15]."""
     h, b1, b2, gamma, s_k, cap = (sp.Rational(str(i[k])) for k in ("h", "b1", "b2", "gamma", "s_k", "cap"))
     mu_w = sp.Max(sp.Rational(4, 5), sp.Min(cap, sp.Min((b1 + b2) / (2 * h), gamma * h / s_k)))
     alpha = sp.Rational(str(i["pitch_upper"]))
-    mu_1 = sp.Piecewise((sp.Rational(4, 5), alpha <= 30), (sp.Rational(4, 5) * (60 - alpha) / 30, alpha < 60), (0, True))
-    mu_s = sp.Rational(str(i["share"])) * mu_1 if alpha > 15 else sp.Integer(0)
-    return {"mu_w": float(mu_w), "mu_s": float(mu_s), "l_s": float(sp.Max(5, sp.Min(15, 2 * h)))}
+    l_s, peak = sp.Max(5, sp.Min(15, 2 * h)), sp.Symbol("peak", positive=True)
+    slid = sp.Rational(str(i["share"])) * sp.Rational(4, 5) * b1
+    mu_s = sp.solve(sp.Eq(peak * l_s / 2, slid), peak)[0] if alpha > 15 else sp.Integer(0)
+    return {"mu_w": float(mu_w), "mu_s": float(mu_s), "l_s": float(l_s)}
 
 
 def tandem_travel_envelope(i):

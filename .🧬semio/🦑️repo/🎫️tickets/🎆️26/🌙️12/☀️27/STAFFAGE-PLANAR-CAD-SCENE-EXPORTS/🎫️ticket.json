@@ -1,0 +1,45 @@
+{
+  "title": "Staffage planar CAD scene exports",
+  "emoji": "📐",
+  "status": "closed",
+  "description": "Export the composed Staffage playground at the current playhead as DWG and DXF in real model metres with accurate placement and projected rotation.",
+  "summary": "Implemented current-playhead planar scene exports to DXF and DWG in metres with rotation, mirroring, authored styles, route playback, structural diagrams and cancellable worker encoding. Four tests passed; ezdxf and ezdwg independently read nine matching polylines. Thermal fields are explicitly unavailable. Details in summary.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:16:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Export the composed Staffage playground at the current playhead as DWG and DXF in real model metres with accurate placement and projected rotation."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:22:27",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Implemented current-playhead planar scene exports to DXF and DWG in metres with rotation, mirroring, authored styles, route playback, structural diagrams and cancellable worker encoding. Four tests passed; ezdxf and ezdwg independently read nine matching polylines. Thermal fields are explicitly unavailable. Details in summary.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/📐️cad/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/📐️cad/🧵️worker/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📐️scene-cad/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📐️scene-cad/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-PLANAR-CAD-SCENE-EXPORTS/📝️summary.md"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,461 @@
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\223\213\357\270\217contract/\360\237\237\246\357\270\217.ts" "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\223\213\357\270\217contract/\360\237\237\246\357\270\217.ts"
+index aebc42b5a..bfa26956e 100644
+--- "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\223\213\357\270\217contract/\360\237\237\246\357\270\217.ts"
++++ "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\223\213\357\270\217contract/\360\237\237\246\357\270\217.ts"
+@@ -17,7 +17,7 @@ export type HostCapacityWaitV1=Readonly<{reason:Exclude<HostReasonV1,"fits"|"red
+ /** ⏱️ The clock and timers of the gate: `now` is the time, `every` repeats `run` each `milliseconds`, `after` runs it once (both return the function that stops the timer) and `delay` resolves after `milliseconds` or rejects with the signal. Holder and requester take them from one port so one manual schedule steps both. */
+ export type HostScheduleV1=Readonly<{now:()=>number;delay:(milliseconds:number,signal:AbortSignal)=>Promise<void>;every:(run:()=>void,milliseconds:number)=>()=>void;after:(run:()=>void,milliseconds:number)=>()=>void}>;
+ 
+-export type HostCapacityPortsV1=Readonly<{schedule?:HostScheduleV1;beforeAdmissionRosterRead?:()=>void;onWait?:(facts:HostCapacityWaitV1)=>void;warden?:()=>HostWardenStateV1|null;ensureWarden?:()=>void;now?:()=>number;pid?:number;ppid?:number;ancestryOf?:(pid:number)=>ReadonlySet<number>;parent?:()=>Promise<HostProcessIdentityV1|undefined>;self?:()=>Promise<string|undefined>;sample?:(previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>)=>Promise<HostSampleRecordV1>;observe?:(pid:number)=>Promise<number|null>;markers?:(directory:string,id:string)=>ReadonlyMap<number,number>;tree?:(pid:number)=>ReadonlyMap<number,readonly number[]>|undefined;waited?:(nowMs:number)=>number;children?:(pid:number)=>readonly number[]|undefined;cpuMicroseconds?:()=>number;descends?:(pid:number,startMs:number|undefined)=>boolean;resident?:(root:number,except:number)=>Promise<number|null>}>;
++export type HostCapacityPortsV1=Readonly<{schedule?:HostScheduleV1;beforeAdmissionRosterRead?:()=>void;onWait?:(facts:HostCapacityWaitV1)=>void;warden?:()=>HostWardenStateV1|null;now?:()=>number;pid?:number;ppid?:number;ancestryOf?:(pid:number)=>ReadonlySet<number>;parent?:()=>Promise<HostProcessIdentityV1|undefined>;self?:()=>Promise<string|undefined>;sample?:(previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>)=>Promise<HostSampleRecordV1>;observe?:(pid:number)=>Promise<number|null>;markers?:(directory:string,id:string)=>ReadonlyMap<number,number>;tree?:(pid:number)=>ReadonlyMap<number,readonly number[]>|undefined;waited?:(nowMs:number)=>number;children?:(pid:number)=>readonly number[]|undefined;cpuMicroseconds?:()=>number;descends?:(pid:number,startMs:number|undefined)=>boolean;resident?:(root:number,except:number)=>Promise<number|null>}>;
+ /** 🏁️ What the gate saw of one finished grant: the jobs it ran, the highest megabytes its process tree held at a heartbeat, how long it was actively working (not lent to a queue wait), after how much of that time the tree first came within 5 % of its peak, when it ended and whether its body completed, failed or was cancelled; `phases` are the segments of a run that marked its phases; `executed` says, for a forecast-aware run, whether work had to run (its grant was upgraded or a process of the run asked to start work). */
+ export type HostRunV1=Readonly<{jobs:number;peakMegabytes:number;activeMilliseconds:number;peakAtMilliseconds:number;endedAtMs:number;status:HostRunStatusV1;phases?:readonly HostPhaseSegmentV1[];executed?:boolean;pressured?:boolean;limited?:boolean;needMegabytes?:number}>;
+ /** ⚙️ Everything one admission needs. */
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\237\246\357\270\217.ts" "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\237\246\357\270\217.ts"
+index a4d2b3759..b39db4d27 100644
+--- "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\237\246\357\270\217.ts"
++++ "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\237\246\357\270\217.ts"
+@@ -9,7 +9,7 @@ import {observedTreeTotalsV1,type ObservedTreeV1,type ProcessObservationV1} from
+ import {appendFileSync,existsSync,mkdirSync,readdirSync,readFileSync,renameSync,rmdirSync,rmSync,statSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
+ import {physicalLockBackendV1} from "../../../🔒️leases/📁️physical/🟦️.ts";
+ import {homedir,uptime} from "node:os";
+-import {isAbsolute,join,resolve} from "node:path";
++import {isAbsolute,join} from "node:path";
+ import {beginAdmissionWaitV1,liveChildPidsV1,onScriptProcessWaitEdgeV1,scriptProcessWaitEpisodeV1} from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+ import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../🔒️leases/🎛️control/🟦️.ts";
+ import {hostAncestorOverrideV1,reclaimHostGrantV1,hostEnvironmentPriorityV1,hostStageRequestV1,hostStageAncestryV1,decideHostHandoverV1,describeHostBlockersV1,hostBlockersV1,hostBootAnchorV1,hostUnderPressureV1,type HostBootAnchorV1,describeHostHandoverRefusalV1,describeHostReasonV1,evaluateHostCapacityV1,withUnmanagedHostV1,followHostGrantPlanV1,formatHostCapacityV1,hostCapacityErrorV1,isCurrentHostGrantV1,isHostCapacityV1,planHostCapacityV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,softHostReasonV1,hostWaitDeadlineMillisecondsV1,hostRequestNeverFitsV1,hostAncestorDeadlockV1,hostNestedLeaseV1,resolveHostWaitDeadlockV1,type HostCapacityPolicyV1,type HostEvaluationV1,type HostGrantV1,type HostGrowthSettleV1,type HostHandoverV1,type HostPlanV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1,type HostDecisionV1,unsatisfiableHostRequestV1} from "../📏️decision/🟦️.ts";
+@@ -457,9 +457,9 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+   const sizing=request.quiet===true?options.upgrade!:request,plan=planHostCapacityV1(policy,{totalMegabytes:1048576},sizing,sizing.preferredJobs);
+   return body(Object.freeze({id:request.id,jobs:plan.jobs,cpu:plan.cpu,reservedMegabytes:0,plan,inherited:false,adopted:false,bypassed:true,environment:Object.freeze({})}));
+  }
+- const wardenModule=options.directory===undefined||resolve(options.directory)===resolve(hostCapacityDirectoryV1())?await import("../🛡️warden/🔁️loop/🟦️.ts").catch(()=>undefined):undefined;
+- if(wardenModule!==undefined)try{(options.ensureWarden??wardenModule.ensureHostWardenV1)();}catch{}
+- const wardenState=options.warden??(wardenModule===undefined||options.directory!==undefined?undefined:()=>wardenModule.readHostWardenStateV1());
++ const wardenModule=options.directory===undefined?await import("../🛡️warden/🔁️loop/🟦️.ts").catch(()=>undefined):undefined;
++ if(wardenModule!==undefined)try{wardenModule.ensureHostWardenV1();}catch{}
++ const wardenState=options.warden??(wardenModule===undefined?undefined:()=>wardenModule.readHostWardenStateV1());
+  const inheritedId=environment[protocol.grantEnvironment];
+  if(inheritedId!==undefined&&!new RegExp(schema.definitions.Grant.properties.id.pattern,"u").test(inheritedId))throw hostCapacityErrorV1("inheritedIdentifier",{},environment);
+  requireDirectoryCapacityWriterV1(options.directory);
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\233\241\357\270\217warden/\360\237\224\201\357\270\217loop/\360\237\237\246\357\270\217.ts" "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\233\241\357\270\217warden/\360\237\224\201\357\270\217loop/\360\237\237\246\357\270\217.ts"
+index 537f5415f..797128b35 100644
+--- "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\233\241\357\270\217warden/\360\237\224\201\357\270\217loop/\360\237\237\246\357\270\217.ts"
++++ "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\233\241\357\270\217warden/\360\237\224\201\357\270\217loop/\360\237\237\246\357\270\217.ts"
+@@ -42,13 +42,12 @@ export type HostWardenHandoverFailureV1=typeof wardenSourceSchema.definitions.Ha
+ 
+ /** 📣️ Reports a failed handover once per candidate code and reason: only a digest of 16 lowercase hex digits and a reason of the schema are printed (never a free text of the candidate), in English and German, with the exact child pid; a repeat of the same code and reason prints nothing.
+  * @see ../🧪️tests/🤝️handover-diagnostic/🟦️.test.ts */
+-export function createWardenHandoverReporterV1(write:(line:string)=>void):(code:string,reason:HostWardenHandoverFailureV1,pid?:number,exit?:number|string)=>void{
++export function createWardenHandoverReporterV1(write:(line:string)=>void):(code:string,reason:HostWardenHandoverFailureV1,pid?:number)=>void{
+  let previous="";
+- return(code,reason,pid,exit)=>{
+-  const child=`${pid===undefined?"":` pid=${pid}`}${exit===undefined?"":` exit=${exit}`}`;
++ return(code,reason,pid)=>{
+   if(!/^[0-9a-f]{16}$/u.test(code)||!(wardenSourceSchema.definitions.HandoverFailure.enum as readonly string[]).includes(reason)||previous===`${code}:${reason}`)return;
+   previous=`${code}:${reason}`;
+-  write(`[warden] handover failed code=${code}${child} reason=${reason} / Übergabe fehlgeschlagen code=${code}${child} Grund=${reason}`);
++  write(`[warden] handover failed code=${code}${pid===undefined?"":` pid=${pid}`} reason=${reason} / Übergabe fehlgeschlagen code=${code}${pid===undefined?"":` pid=${pid}`} Grund=${reason}`);
+  };
+ }
+ 
+@@ -85,7 +84,7 @@ export function wardenCollectorMemoryDangerV1(host:Pick<HostWardenHostV1,"totalM
+ /** 🪣️ The controller receives the current memory decision before it starts or continues a background reclaim. Busy disk recovery keeps the warden alive. @see ../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts */
+ export type HostWardenWatermarkV1=Readonly<{tick(mode:"observe"|"enforce",options?:Readonly<{memoryHold?:boolean;memoryDanger?:boolean}>):void;busy():boolean;stop(options?:Readonly<{detach?:boolean}>):Promise<void>}>;
+ /** 🎛️ What one run of the loop may be told besides its ports. */
+-export type HostWardenLoopOptionsV1=Readonly<{ports:HostWardenPortsV1;policy?:HostWardenPolicyV1;doors:readonly string[];tables?:HostWardenTablesV1;workspaces?:readonly string[];within?:number;prefixes?:readonly string[];maxTicks?:number;signal?:AbortSignal;code?:string;platform?:NodeJS.Platform;sources?:()=>string|Promise<string>;ceilings?:CompileBudgetPolicyV1;hostPolicy?:HostCapacityPolicyV1;grants?:()=>readonly HostWardenGrantV1[];waiters?:()=>readonly Pick<HostWardenGrantV1,"pid">[];exclusiveStart?:boolean;successor?:(owner:WardenOwnerV1,code:string,deadline:number,failed:(reason:HostWardenHandoverFailureV1,pid?:number,exit?:number|string)=>void)=>HostWardenSuccessorV1|undefined|Promise<HostWardenSuccessorV1|undefined>;watermark?:HostWardenWatermarkV1;createWatermark?:()=>Promise<HostWardenWatermarkV1|undefined>}>;
++export type HostWardenLoopOptionsV1=Readonly<{ports:HostWardenPortsV1;policy?:HostWardenPolicyV1;doors:readonly string[];tables?:HostWardenTablesV1;workspaces?:readonly string[];within?:number;prefixes?:readonly string[];maxTicks?:number;signal?:AbortSignal;code?:string;platform?:NodeJS.Platform;sources?:()=>string|Promise<string>;ceilings?:CompileBudgetPolicyV1;hostPolicy?:HostCapacityPolicyV1;grants?:()=>readonly HostWardenGrantV1[];waiters?:()=>readonly Pick<HostWardenGrantV1,"pid">[];exclusiveStart?:boolean;successor?:(owner:WardenOwnerV1,code:string,deadline:number,failed:(reason:HostWardenHandoverFailureV1,pid?:number)=>void)=>HostWardenSuccessorV1|undefined|Promise<HostWardenSuccessorV1|undefined>;watermark?:HostWardenWatermarkV1;createWatermark?:()=>Promise<HostWardenWatermarkV1|undefined>}>;
+ /** 🏁️ How a run ended and what it did. */
+ export type HostWardenLoopResultV1=Readonly<{reason:"idle"|"code"|"signal"|"locked"|"limit";ticks:number;counters:Readonly<{suspended:number;resumed:number;cancelled:number}>}>;
+ 
+@@ -877,7 +876,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
+     if(current!==code&&candidate===undefined&&options.successor&&ports.now()>=handoverRetryAt&&!options.signal?.aborted){
+      const owner:WardenOwnerV1={pid:process.pid,start:selfStart as string},deadline=ports.now()+policy.handoverWaitMilliseconds,state:{offer?:ReturnType<typeof successorOfferV1>;done:boolean}={done:false};candidate={code:current,deadline,state};
+      const asked=current;
+-     try{void Promise.resolve(options.successor(owner,asked,deadline,(reason,pid,exit)=>reportHandover(asked,reason,pid,exit))).then(result=>{state.offer=successorOfferV1(result,asked);state.done=true;},()=>{state.done=true;});}catch{state.done=true;}
++     try{void Promise.resolve(options.successor(owner,asked,deadline,(reason,pid)=>reportHandover(asked,reason,pid))).then(result=>{state.offer=successorOfferV1(result,asked);state.done=true;},()=>{state.done=true;});}catch{state.done=true;}
+     }
+     try{const folder=join(directory,WARDEN_PAUSE_DIRECTORY_V1);for(const name of readdirSync(folder))if(/^\d+\.json$/u.test(name))retireWardenPauseV1(join(folder,name),ports.now());}catch{}
+     try{for(const name of readdirSync(cancelled)){const value=readJson(join(cancelled,name));if(!isHostWardenV1("Cancel",value)||ports.now()-(value as HostWardenCancelV1).atMs>policy.cancelRecordMaximumAgeMilliseconds)rmSync(join(cancelled,name),{force:true});}}catch{}
+@@ -924,9 +923,9 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
+ /** 🤝️ Starts one successor and offers it to the loop: the child shares a private IPC channel with this process only, its readiness is the closed receipt of the exact lock `owner` and source `code` (`warden-ready-v1`, accepted by {@link createWardenOfferV1} while the child is alive, before `deadline`), and the bounded release is sent over the same channel. A failure of the child before its receipt (it could not start, exited, stayed silent until the deadline or replied nothing valid) is reported once through `onFailure` with the exact child pid.
+  * @see ../🤝️handover/🟦️.ts
+  * @see ../🧪️tests/🤝️handover-diagnostic/🟦️.test.ts */
+-export function spawnHostWardenSuccessorV1(options:Readonly<{owner:WardenOwnerV1;code:string;deadline:number;directory?:string;observe?:boolean;main?:string;within?:number;onFailure?:(reason:HostWardenHandoverFailureV1,pid?:number,exit?:number|string)=>void}>):WardenOfferV1|undefined{
++export function spawnHostWardenSuccessorV1(options:Readonly<{owner:WardenOwnerV1;code:string;deadline:number;directory?:string;observe?:boolean;main?:string;within?:number;onFailure?:(reason:HostWardenHandoverFailureV1,pid?:number)=>void}>):WardenOfferV1|undefined{
+  let log:number|undefined,child:ReturnType<typeof spawn>|undefined,timer:ReturnType<typeof setTimeout>|undefined,ready=false,armed=false,cancelled=false,reported=false;
+- const fail=(reason:HostWardenHandoverFailureV1,exit?:number|string):void=>{if(reported||armed||cancelled)return;reported=true;try{options.onFailure?.(reason,child?.pid,exit);}catch{}};
++ const fail=(reason:HostWardenHandoverFailureV1):void=>{if(reported||armed||cancelled)return;reported=true;try{options.onFailure?.(reason,child?.pid);}catch{}};
+  try{
+   const directory=hostWardenDirectoryV1(options.directory);mkdirSync(directory,{recursive:true});
+   log=openSync(join(directory,POLICY.logFile),"a");
+@@ -942,7 +941,7 @@ export function spawnHostWardenSuccessorV1(options:Readonly<{owner:WardenOwnerV1
+   });
+   spawned.once("disconnect",()=>{if(ready)fail("pipe-error");});
+   spawned.once("error",()=>fail("spawn-error"));
+-  spawned.once("exit",(status,signal)=>fail("exited",signal??status??undefined));
++  spawned.once("exit",()=>fail("exited"));
+   timer=setTimeout(()=>fail("timeout"),Math.max(1,options.deadline-Date.now()));timer.unref();
+   return offer;
+  }catch{fail("setup-error");try{child?.kill("SIGTERM");}catch{}return undefined;}
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\233\241\357\270\217warden/\360\237\247\252\357\270\217tests/\360\237\244\235\357\270\217handover-diagnostic/\360\237\237\246\357\270\217.test.ts" "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\233\241\357\270\217warden/\360\237\247\252\357\270\217tests/\360\237\244\235\357\270\217handover-diagnostic/\360\237\237\246\357\270\217.test.ts"
+index d549d0950..6854a6242 100644
+--- "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\233\241\357\270\217warden/\360\237\247\252\357\270\217tests/\360\237\244\235\357\270\217handover-diagnostic/\360\237\237\246\357\270\217.test.ts"
++++ "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\233\241\357\270\217warden/\360\237\247\252\357\270\217tests/\360\237\244\235\357\270\217handover-diagnostic/\360\237\237\246\357\270\217.test.ts"
+@@ -13,7 +13,7 @@ test("bounded failure reports suppress repeats and reject untrusted fields",()=>
+ const owner={pid:process.pid,start:"fixture-start"},code="0123456789abcdef";
+ const until=async(done:()=>boolean,milliseconds:number)=>{for(const limit=Date.now()+milliseconds;Date.now()<limit&&!done();)await Bun.sleep(10);};
+ 
+-test("successor failure reports exact child PID and bounded reason",async()=>{const directory=mkdtempSync(join(tmpdir(),"warden-report-"));try{for(const [file,reason] of [["exit.ts","exited"],["bad-reply.ts","invalid-reply"],["silent.ts","timeout"]]){const failures:{reason:string;pid?:number;exit?:number|string}[]=[],lines:string[]=[],report=createWardenHandoverReporterV1(line=>lines.push(line));const offer=spawnHostWardenSuccessorV1({directory,owner,code,deadline:Date.now()+400,main:fileURLToPath(new URL(file,import.meta.url)),onFailure:(why,pid,exit)=>{failures.push({reason:why,pid,exit});report(code,why,pid,exit);}});expect(offer).toBeDefined();await until(()=>failures.length>0,2000);offer!.cancel();await Bun.sleep(20);expect(failures).toHaveLength(1);expect(failures[0]!.reason).toBe(reason);expect(failures[0]!.pid).toBeGreaterThan(1);expect(failures[0]!.exit).toBe(file==="exit.ts"?17:undefined);expect(lines[0]!.includes(" exit=17")).toBe(file==="exit.ts");expect(offer!.eligible(owner,code,Date.now())).toBe(false);}}finally{rmSync(directory,{recursive:true,force:true});}});
++test("successor failure reports exact child PID and bounded reason",async()=>{const directory=mkdtempSync(join(tmpdir(),"warden-report-"));try{for(const [file,reason] of [["exit.ts","exited"],["bad-reply.ts","invalid-reply"],["silent.ts","timeout"]]){const failures:{reason:string;pid?:number}[]=[];const offer=spawnHostWardenSuccessorV1({directory,owner,code,deadline:Date.now()+400,main:fileURLToPath(new URL(file,import.meta.url)),onFailure:(why,pid)=>failures.push({reason:why,pid})});expect(offer).toBeDefined();await until(()=>failures.length>0,2000);offer!.cancel();await Bun.sleep(20);expect(failures).toHaveLength(1);expect(failures[0]!.reason).toBe(reason);expect(failures[0]!.pid).toBeGreaterThan(1);expect(offer!.eligible(owner,code,Date.now())).toBe(false);}}finally{rmSync(directory,{recursive:true,force:true});}});
+ 
+ test("authenticated ready succeeds and cancellation is not a failure",async()=>{const directory=mkdtempSync(join(tmpdir(),"warden-ready-")),failures:string[]=[];try{const deadline=Date.now()+2000,offer=spawnHostWardenSuccessorV1({directory,owner,code,deadline,main:fileURLToPath(new URL("ready.ts",import.meta.url)),onFailure:reason=>failures.push(reason)});expect(offer).toBeDefined();await until(()=>offer!.eligible(owner,code,Date.now()),1500);expect(offer!.eligible(owner,code,Date.now())).toBe(true);expect(offer!.eligible(owner,"fedcba9876543210",Date.now())).toBe(false);offer!.cancel();await Bun.sleep(50);expect(failures).toEqual([]);expect(offer!.eligible(owner,code,Date.now())).toBe(false);}finally{rmSync(directory,{recursive:true,force:true});}});
+ 
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\247\252\357\270\217tests/\360\237\233\241\357\270\217warden-ensure/\360\237\224\243\357\270\217.json" "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\247\252\357\270\217tests/\360\237\233\241\357\270\217warden-ensure/\360\237\224\243\357\270\217.json"
+deleted file mode 100644
+index 89c31a746..000000000
+--- "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\247\252\357\270\217tests/\360\237\233\241\357\270\217warden-ensure/\360\237\224\243\357\270\217.json"
++++ /dev/null
+@@ -1,5 +0,0 @@
+-[
+- {"name":"the machine directory named by the caller ensures a warden","given":"machine","ensured":1},
+- {"name":"the machine directory spelled with a trailing segment ensures a warden","given":"machine/grants/..","ensured":1},
+- {"name":"another ledger directory never starts a warden","given":"other","ensured":0}
+-]
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\247\252\357\270\217tests/\360\237\233\241\357\270\217warden-ensure/\360\237\237\246\357\270\217.ts" "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\247\252\357\270\217tests/\360\237\233\241\357\270\217warden-ensure/\360\237\237\246\357\270\217.ts"
+deleted file mode 100644
+index 3f226bf06..000000000
+--- "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\247\252\357\270\217tests/\360\237\233\241\357\270\217warden-ensure/\360\237\237\246\357\270\217.ts"
++++ /dev/null
+@@ -1,25 +0,0 @@
+-/** 🛡️ Contract: an admission in the machine ledger ensures the host warden whether or not its caller names the directory; any other ledger never starts one.
+- * @see ../../🎫️gate/🟦️.ts */
+-import {expect,test} from "bun:test";
+-import {mkdtempSync,rmSync} from "node:fs";
+-import {tmpdir} from "node:os";
+-import {join,posix} from "node:path";
+-import {pinnedBuildPolicyV1} from "../📌️policy/🟦️.ts";
+-import {newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
+-import cases from "./🔣️.json";
+-
+-test("the gate ensures the warden of the machine ledger",async()=>{
+- const sandbox=mkdtempSync(join(tmpdir(),"hc-warden-")),before=process.env.SEMIO_HOST_CAPACITY_DIRECTORY,machine=join(sandbox,"machine"),policy=readHostCapacityPolicyV1(pinnedBuildPolicyV1.hostCapacity);
+- process.env.SEMIO_HOST_CAPACITY_DIRECTORY=machine;
+- try{
+-  for(const row of cases){
+-   let ensured=0;
+-   const host={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:0} as HostSampleV1;
+-   const request={id:newHostCapacityIdV1(),operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:256,perJobMegabytes:0,cpuPerJob:1};
+-   const options={directory:sandbox+"/"+row.given,policy,request,control:{signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>{},yieldContinuation:async()=>{}},environment:{LANG:"en_US.UTF-8"},write:()=>{},sample:async()=>({host,swappedOutMegabytes:0}),ensureWarden:()=>{ensured++;}} as HostCapacityOptionsV1;
+-   expect(await withHostCapacityV1(options,async handle=>handle.jobs),row.name).toBe(1);
+-   expect(ensured,row.name).toBe(row.ensured);
+-   expect(posix.normalize("/"+row.given)==="/machine",row.name).toBe(row.ensured===1);
+-  }
+- }finally{if(before===undefined)delete process.env.SEMIO_HOST_CAPACITY_DIRECTORY;else process.env.SEMIO_HOST_CAPACITY_DIRECTORY=before;rmSync(sandbox,{recursive:true,force:true});}
+-});
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217checkout-snapshot/\360\237\217\240\357\270\217short-base/\360\237\237\246\357\270\217.ts" "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217checkout-snapshot/\360\237\217\240\357\270\217short-base/\360\237\237\246\357\270\217.ts"
+index 6c9913927..a8e0158d2 100644
+--- "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217checkout-snapshot/\360\237\217\240\357\270\217short-base/\360\237\237\246\357\270\217.ts"
++++ "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217checkout-snapshot/\360\237\217\240\357\270\217short-base/\360\237\237\246\357\270\217.ts"
+@@ -22,9 +22,6 @@ export function checkoutShortParentV1(root:string,environment:Readonly<Record<st
+  return flavor.join((device===undefined?undefined:candidates.find(candidate=>deviceOf(candidate)===device))??candidates[0]!,hash);
+ }
+ 
+-/** 🔖️ Whether a name is one `checkoutShortParentV1` gives a folder: exactly the short hash of a checkout. */
+-export const checkoutShortNameV1=(name:string):boolean=>new RegExp(`^[0-9a-f]{${short.hashCharacters}}$`,"u").test(name);
+-
+ /** 🗂️ The folder that holds the checkout snapshots (the Cargo build roots) of one checkout: `<short parent>/c`, beside the lanes of the source snapshot and on the same volume. */
+ export const checkoutSnapshotShortBaseV1=(workspace:string,environment:Readonly<Record<string,string|undefined>>=process.env,home?:string,deviceOf?:(path:string)=>number|undefined,flavor:Pick<typeof path,"join"|"dirname"|"resolve"|"sep">=path):string=>flavor.join(checkoutShortParentV1(flavor.resolve(workspace),environment,home,deviceOf,flavor),protocol.directory);
+ 
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\224\243\357\270\217.json" "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\224\243\357\270\217.json"
+deleted file mode 100644
+index 70e07e18b..000000000
+--- "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\224\243\357\270\217.json"
++++ /dev/null
+@@ -1,66 +0,0 @@
+-{
+- "folders": [
+-  {
+-   "folder": "aaaa",
+-   "lanes": true,
+-   "liveRoot": "gone",
+-   "removed": true
+-  },
+-  {
+-   "folder": "bbbb",
+-   "lanes": true,
+-   "liveRoot": "alive",
+-   "removed": false
+-  },
+-  {
+-   "folder": "cccc",
+-   "lanes": true,
+-   "liveRoot": "gone",
+-   "held": true,
+-   "removed": false
+-  },
+-  {
+-   "folder": "dddd",
+-   "lanes": true,
+-   "removed": true
+-  },
+-  {
+-   "folder": "eeee",
+-   "lanes": true,
+-   "empty": true,
+-   "removed": true
+-  },
+-  {
+-   "folder": "ffff",
+-   "lanes": false,
+-   "removed": false
+-  },
+-  {
+-   "folder": "norm-frozen",
+-   "lanes": false,
+-   "removed": false
+-  },
+-  {
+-   "folder": "norm-copy",
+-   "lanes": true,
+-   "liveRoot": "gone",
+-   "removed": false
+-  },
+-  {
+-   "folder": "ABCD",
+-   "lanes": true,
+-   "removed": false
+-  },
+-  {
+-   "folder": "abcde",
+-   "lanes": true,
+-   "removed": false
+-  },
+-  {
+-   "folder": "9a1f",
+-   "lanes": true,
+-   "linked": true,
+-   "removed": false
+-  }
+- ]
+-}
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\237\246\357\270\217.ts" "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\237\246\357\270\217.ts"
+index 94a973322..f9ab1f83c 100644
+--- "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\237\246\357\270\217.ts"
++++ "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\237\246\357\270\217.ts"
+@@ -1,38 +1,29 @@
+-/** 🧹️ Contract: the sweep removes only folders this repository created (named by a checkout hash, holding a lane base, not a link) whose checkout is gone; anything else under the overlay parent stays, and so does a folder whose live root exists, whose lease a live process holds or that is younger than the grace period.
+- * @see ../../🪨️lane-store/🟦️.ts */
++/** 🧹️ Contract: the snapshot folder of a retired checkout (a `repo land` overlay that is gone) is removed together with empty stubs, while a folder whose live root still exists, whose lease a live process holds, or that is younger than the grace period stays.
++ * @see ../../🟦️.ts */
+ import {expect,test} from "bun:test";
+-import {existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
++import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+-import {checkoutShortNameV1,checkoutShortParentV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts";
+ import {snapshotPruneOrphansV1} from "../../🪨️lane-store/🟦️.ts";
+-import vectors from "./🔣️.json" with {type:"json"};
+ 
+-type Row=Readonly<{folder:string;lanes:boolean;liveRoot?:string;held?:boolean;empty?:boolean;linked?:boolean;removed:boolean}>;
+-
+-const old=new Date(Date.now()-3600_000);
+-
+-const make=(parent:string,outside:string,row:Row,alive:string)=>{
+- const folder=row.linked?join(outside,row.folder):join(parent,row.folder),base=join(folder,"s"),repo=join(base,"repo"),receipt=join(base,"repo.receipt.json");
+- mkdirSync(row.lanes?(row.empty?base:repo):join(folder,"work"),{recursive:true});
+- if(row.liveRoot!==undefined)writeFileSync(receipt,JSON.stringify({liveRoot:row.liveRoot==="alive"?alive:join(parent,"gone-root")}));
+- if(row.held){mkdirSync(join(base,"repo.lock"));writeFileSync(join(base,"repo.lock","owner"),String(process.pid));}
+- for(const path of [repo,receipt,base,folder])if(existsSync(path))utimesSync(path,old,old);
+- if(row.linked)symlinkSync(folder,join(parent,row.folder),"junction");
++const lane=(parent:string,hash:string,liveRoot:string|undefined,owner?:number)=>{
++ const base=join(parent,hash,"s");mkdirSync(join(base,"repo"),{recursive:true});
++ if(liveRoot!==undefined)writeFileSync(join(base,"repo.receipt.json"),JSON.stringify({liveRoot}));
++ if(owner!==undefined){mkdirSync(join(base,"repo.lock"));writeFileSync(join(base,"repo.lock","owner"),String(owner));}
++ const old=new Date(Date.now()-3600_000);for(const path of [join(base,"repo"),join(base,"repo.receipt.json"),base,join(parent,hash)])if(existsSync(path))utimesSync(path,old,old);
+ };
+ 
+-test("only folders of gone checkouts that the repository created are removed",async()=>{
+- const sandbox=mkdtempSync(join(tmpdir(),"semio-orphans-")),parent=join(sandbox,".l"),outside=join(sandbox,"outside"),alive=join(sandbox,"alive-root"),rows=vectors.folders as readonly Row[];
+- mkdirSync(alive);mkdirSync(parent);
++test("orphan snapshot folders go, held and live ones stay",async()=>{
++ const parent=mkdtempSync(join(tmpdir(),"semio-orphans-")),alive=join(parent,"alive-root");mkdirSync(alive);
+  try{
+-  for(const row of rows)make(parent,outside,row,alive);
++  lane(parent,"aaaa",join(parent,"gone-root"));
++  lane(parent,"bbbb",alive);
++  lane(parent,"cccc",join(parent,"gone-root"),process.pid);
++  lane(parent,"dddd",undefined);
++  mkdirSync(join(parent,"eeee","s"),{recursive:true});utimesSync(join(parent,"eeee"),new Date(0),new Date(0));
+   const gone=[...(await snapshotPruneOrphansV1(parent,Date.now()))].sort();
+-  expect(gone).toEqual(rows.filter(row=>row.removed).map(row=>row.folder).sort());
+-  for(const row of rows)expect(existsSync(join(parent,row.folder))).toBe(!row.removed);
+-  expect(existsSync(join(outside,"9a1f","s","repo"))).toBe(true);
+- }finally{rmSync(sandbox,{recursive:true,force:true});}
+-});
+-
+-test("every name the placement gives a folder is owned",()=>{
+- for(const root of ["/a","/b/c","C:\\work\\semio",tmpdir()])expect(checkoutShortNameV1(checkoutShortParentV1(root,{},"/home/x",()=>undefined).split(/[\\/]/u).at(-1)!)).toBe(true);
++  expect(gone).toEqual(["aaaa","dddd","eeee"]);
++  expect(existsSync(join(parent,"bbbb"))).toBe(true);
++  expect(existsSync(join(parent,"cccc"))).toBe(true);
++ }finally{rmSync(parent,{recursive:true,force:true});}
+ });
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\252\250\357\270\217lane-store/\360\237\237\246\357\270\217.ts" "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\252\250\357\270\217lane-store/\360\237\237\246\357\270\217.ts"
+index 5363ffed7..6c8873aa0 100644
+--- "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\252\250\357\270\217lane-store/\360\237\237\246\357\270\217.ts"
++++ "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\252\250\357\270\217lane-store/\360\237\237\246\357\270\217.ts"
+@@ -5,7 +5,6 @@ import {rm as removeSnapshotDirectory} from "node:fs/promises";
+ import {basename,dirname,join,resolve,sep} from "node:path";
+ import policy from "../🔣️.json" with {type:"json"};
+ import {machinePathV1,machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+-import {checkoutShortNameV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts";
+ import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
+ import {snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,withSnapshotLeaseMutationV1} from "../🔒️lease/🟦️.ts";
+ import {snapshotFolderHeldV1} from "../🧹️lanes/🏃️held.ts";
+@@ -233,7 +232,7 @@ export async function snapshotRetireBaseV1(root:string,environment:NodeJS.Proces
+  });
+ }
+ 
+-/** 🧹️ Removes the snapshot folders of checkouts that are gone: below the overlay parent (`~/.l`), a `<hash>` folder that this repository created (its name is a checkout hash and it holds a lane base, so a folder anyone else put there is never touched) whose snapshot lanes all name a live root that no longer exists (a retired `repo land` overlay) or that holds no lane at all, with no live lease and untouched for the grace period. Returns the removed folder names.
++/** 🧹️ Removes the snapshot folders of checkouts that are gone: below the overlay parent (`~/.l`), a `<hash>` folder whose snapshot lanes all name a live root that no longer exists (a retired `repo land` overlay) or that holds no lane at all, with no live lease and untouched for the grace period. Returns the removed folder names.
+  * @see snapshotPruneV1 */
+ export async function snapshotPruneOrphansV1(parent:string,nowMs:number,limits:SnapshotPolicyV1=rules,graceMs:number=600_000):Promise<readonly string[]>{
+  const gone:string[]=[],suffix=limits.storage.lockSuffix;
+@@ -242,7 +241,7 @@ export async function snapshotPruneOrphansV1(parent:string,nowMs:number,limits:S
+  for(const name of names){
+   const folder=join(parent,name),base=join(folder,limits.storage.directory);
+   if(snapshotHasMountV1(folder,mounts))continue;
+-  if(!checkoutShortNameV1(name)||lstatSync(folder,{throwIfNoEntry:false})?.isDirectory()!==true||lstatSync(base,{throwIfNoEntry:false})?.isDirectory()!==true)continue;
++  if(name.startsWith(".")||statSync(folder,{throwIfNoEntry:false})?.isDirectory()!==true)continue;
+   if(nowMs-(statSync(folder).mtimeMs)<graceMs)continue;
+   await withSnapshotLeaseMutationV1(base,()=>{
+    let entries:string[];try{entries=readdirSync(base);}catch{entries=[];}
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\342\214\250\357\270\217command/\360\237\237\246\357\270\217.ts" "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\342\214\250\357\270\217command/\360\237\237\246\357\270\217.ts"
+index eee158b98..0a07c785a 100644
+--- "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\342\214\250\357\270\217command/\360\237\237\246\357\270\217.ts"
++++ "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\342\214\250\357\270\217command/\360\237\237\246\357\270\217.ts"
+@@ -16,7 +16,6 @@ import type {MemberScanControlV1,MemberVerifyReportV1} from "../../../⚡️cach
+ import {formatMachinePlanV1,machineHostReserveV1,machinePolicyV1,parseMachineBytesV1,planMachineBudgetV1,resolveMachineTotalV1,type MachinePolicyV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
+ import {dedupeTreeV1} from "../👯️dedupe/🟦️.ts";
+ import {collectMachineBoundsV1} from "../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts";
+-import {cacheStoreStepV1} from "../🗄️store-step/🟦️.ts";
+ import {collectCheckoutStagesV1} from "./📸️checkout-stages/🟦️.ts";
+ import {cacheRunnerPortsV1,collectCacheV1,createCacheImagesV1,loadCacheSizesV1,machineHostFreeBytesV1,machineHostTotalBytesV1,machineUsesV1,removeCacheTreeV1,reportCacheLedgerV1,type CacheRunnerPortsV1} from "../🏃️runner/🟦️.ts";
+ import type {CargoGcControlV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/📏️tree/🟦️.ts";
+@@ -197,7 +196,7 @@ export async function runCacheLedgerCommandV1(args:readonly string[],context:Cac
+   const pruned=parsed.resource==="inodes"&&!parsed.dryRun&&parsed.reclaimFiles!==undefined&&(parsed.only===undefined||parsed.only.has("source-snapshots"))?await pruneSnapshotLanesForInodesV1(context,ledger,parsed.reclaimFiles,ports.signal):[];
+   if(pruned.length>0&&!parsed.json)context.write(cacheTextV1(language,"gc.lanesRetired",{lanes:pruned.join(", ")}));
+   const dedupeCode=parsed.only===undefined&&context.leaseDirectory!==undefined&&cacheDedupePressedV1(result.machine,context.machinePolicy??machinePolicyV1())?await runCacheDedupePhaseV1(parsed,()=>runDedupeV1(parsed.json?{...context,write:()=>{}}:context,parsed,language,ports)):0;
+-  const host=await collectHostStoreV1(context,ledger,language,parsed,ports,result.sizeUpdates),bounds=parsed.only===undefined&&parsed.within===undefined?await collectMachineBoundsOfCommandV1(context,language,parsed,ports):undefined;
++  const host=parsed.only===undefined&&parsed.within===undefined?await collectHostStoreV1(context,ledger,language,parsed,ports,result.sizeUpdates):undefined,bounds=parsed.only===undefined&&parsed.within===undefined?await collectMachineBoundsOfCommandV1(context,language,parsed,ports):undefined;
+   if(parsed.json)context.write(JSON.stringify({version:1,dryRun:result.dryRun,freedBytes:result.freedBytes,kept:result.kept,removed:result.removed,failed:result.failed,delegated:result.delegated,machine:result.machine,...result.fleetStatePartial?{fleetStatePartial:true}:{},plans:result.plans,hostStore:host,machineBounds:bounds?.freed,...checkoutStages.length===0?{}:{checkoutStages}},null,2));
+   else{for(const failure of result.failed)context.write(failure.target+"/"+failure.name+": "+failure.message);if(host)context.write(host.line);for(const line of bounds?.lines??[])context.write(line);}
+   return result.failed.length||dedupeCode?1:0;
+@@ -218,14 +217,12 @@ async function pruneSnapshotLanesForInodesV1(context:CacheCommandContextV1,ledge
+ 
+ /** 🗄️ Applies host-wide collection after workspace owners finish. The shared store and graph memos age out and are cut oldest-first; workspace source inventories and fixed images count toward the host cap. */
+ async function collectHostStoreV1(context:CacheCommandContextV1,ledger:CacheLedgerV1,language:CacheLanguageV1,parsed:CacheArgumentsV1,ports:CacheRunnerPortsV1,sizeUpdates:Readonly<Record<string,CacheSizeRecordV1|null>>):Promise<{line:string;result:unknown}|undefined>{
+- const{collectCasV1,formatCasCollectionV1}=await import("../../🗄️cas/🧹️collector/🟦️.ts"),{adoptCasV1,casPlacesOfWorkspaceV1}=await import("../../🗄️cas/🧲️adopt/🟦️.ts"),{casHomeOfV1,casJudgementV1,formatCasAdoptionV1}=await import("../../🗄️cas/⌨️command/🟦️.ts"),{casReserveStateV1}=await import("../../🗄️cas/🌡️partition/🟦️.ts"),{casAreasOfWorkspaceV1}=await import("../../🗄️cas/📂️areas/🟦️.ts"),{measureCasPartitionV1}=await import("../../🗄️cas/🌡️partition/🟦️.ts"),{casRootV1}=await import("../../🗄️cas/🗃️store/🟦️.ts"),home=casHomeOfV1(context.environment);
++ const{collectCasV1,formatCasCollectionV1}=await import("../../🗄️cas/🧹️collector/🟦️.ts"),{adoptCasV1,casPlacesOfWorkspaceV1}=await import("../../🗄️cas/🧲️adopt/🟦️.ts"),{casHomeOfV1,casJudgementV1,formatCasAdoptionV1}=await import("../../🗄️cas/⌨️command/🟦️.ts"),{casAreasOfWorkspaceV1}=await import("../../🗄️cas/📂️areas/🟦️.ts"),{measureCasPartitionV1}=await import("../../🗄️cas/🌡️partition/🟦️.ts"),{casRootV1}=await import("../../🗄️cas/🗃️store/🟦️.ts"),home=casHomeOfV1(context.environment);
+  if(home===undefined)return undefined;
+- const root=casRootV1(context.environment,process.platform,home),measured=measureCasPartitionV1(root),{policy:judged}=await casJudgementV1(root,measured),step=cacheStoreStepV1(parsed,measured!==undefined&&casReserveStateV1(judged,measured).distanceBytes<0,judged.lockWaitMs);
+- if(step===undefined)return undefined;
+  const sizes=await loadCacheSizesV1(context.workspace,ledger),records={...sizes.records};
+  for(const [id,record] of Object.entries(sizeUpdates)){if(record===null)delete records[id];else records[id]=record;}
+  const external=cacheSizeChargeV1(ledger,{...sizes,records});
+- const phases=await runCasCollectionPhasesV1(parsed,ports.signal,()=>adoptCasV1({root,places:casPlacesOfWorkspaceV1(context.workspace),signal:ports.signal,dryRun:parsed.dryRun,progress:event=>ports.progress("cas-adopt-"+event.entries+"-files-"+Math.round(event.savedBytes/1048576)+"-MiB-shared")}),async()=>{const partition=measureCasPartitionV1(root),{policy}=await casJudgementV1(root,partition);return{policy,result:await collectCasV1({root,policy,areas:await casAreasOfWorkspaceV1(context.workspace,home),externalBytes:external,partition,waitMs:step.waitMs,signal:ports.signal,dryRun:parsed.dryRun})};});
++ const root=casRootV1(context.environment,process.platform,home),phases=await runCasCollectionPhasesV1(parsed,ports.signal,()=>adoptCasV1({root,places:casPlacesOfWorkspaceV1(context.workspace),signal:ports.signal,dryRun:parsed.dryRun,progress:event=>ports.progress("cas-adopt-"+event.entries+"-files-"+Math.round(event.savedBytes/1048576)+"-MiB-shared")}),async()=>{const partition=measureCasPartitionV1(root),{policy}=await casJudgementV1(root,partition);return{policy,result:await collectCasV1({root,policy,areas:await casAreasOfWorkspaceV1(context.workspace,home),externalBytes:external,partition,signal:ports.signal,dryRun:parsed.dryRun})};});
+  return{line:(phases.adoption===null?"":formatCasAdoptionV1(phases.adoption,language)+"\n")+formatCasCollectionV1(phases.collection.result,phases.collection.policy,language),result:{adoption:phases.adoption,collection:phases.collection.result}};
+ }
+ 
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\360\237\227\204\357\270\217store-step/\360\237\237\246\357\270\217.ts" "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\360\237\227\204\357\270\217store-step/\360\237\237\246\357\270\217.ts"
+deleted file mode 100644
+index ac5d06d52..000000000
+--- "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\360\237\227\204\357\270\217store-step/\360\237\237\246\357\270\217.ts"
++++ /dev/null
+@@ -1,4 +0,0 @@
+-/** 🗄️ Whether `cache gc` collects the shared store and how long it waits for the store lock: an unrestricted run always does, a run limited to areas only below the free-space reserve, a time-bounded or exact-image run never; only below the reserve does it wait for a running collector.
+- * @see ../../🗄️cas/🌡️partition/🟦️.ts */
+-export const cacheStoreStepV1=(run:Readonly<{only?:ReadonlySet<string>;within?:number;cargoExact?:object}>,belowReserve:boolean,lockWaitMs:number):Readonly<{waitMs:number}>|undefined=>
+- run.within!==undefined||run.cargoExact!==undefined||(run.only!==undefined&&!belowReserve)?undefined:{waitMs:belowReserve?lockWaitMs:0};
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\360\237\247\252\357\270\217tests/\360\237\227\204\357\270\217store-step/\360\237\224\243\357\270\217.json" "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\360\237\247\252\357\270\217tests/\360\237\227\204\357\270\217store-step/\360\237\224\243\357\270\217.json"
+deleted file mode 100644
+index 064fa2abc..000000000
+--- "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\360\237\247\252\357\270\217tests/\360\237\227\204\357\270\217store-step/\360\237\224\243\357\270\217.json"
++++ /dev/null
+@@ -1,53 +0,0 @@
+-{
+- "lockWaitMs": 1000,
+- "runs": [
+-  {
+-   "name": "unrestricted with room",
+-   "areas": false,
+-   "within": false,
+-   "exact": false,
+-   "below": false,
+-   "waitMs": 0
+-  },
+-  {
+-   "name": "unrestricted below the reserve",
+-   "areas": false,
+-   "within": false,
+-   "exact": false,
+-   "below": true,
+-   "waitMs": 1000
+-  },
+-  {
+-   "name": "area-limited with room",
+-   "areas": true,
+-   "within": false,
+-   "exact": false,
+-   "below": false,
+-   "waitMs": null
+-  },
+-  {
+-   "name": "area-limited below the reserve (the automatic soft reclaim)",
+-   "areas": true,
+-   "within": false,
+-   "exact": false,
+-   "below": true,
+-   "waitMs": 1000
+-  },
+-  {
+-   "name": "time-bounded below the reserve",
+-   "areas": false,
+-   "within": true,
+-   "exact": false,
+-   "below": true,
+-   "waitMs": null
+-  },
+-  {
+-   "name": "one cargo image below the reserve",
+-   "areas": true,
+-   "within": false,
+-   "exact": true,
+-   "below": true,
+-   "waitMs": null
+-  }
+- ]
+-}
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\360\237\247\252\357\270\217tests/\360\237\227\204\357\270\217store-step/\360\237\237\246\357\270\217.ts" "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\360\237\247\252\357\270\217tests/\360\237\227\204\357\270\217store-step/\360\237\237\246\357\270\217.ts"
+deleted file mode 100644
+index 2790149c2..000000000
+--- "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\247\271\357\270\217cache-gc/\360\237\247\252\357\270\217tests/\360\237\227\204\357\270\217store-step/\360\237\237\246\357\270\217.ts"
++++ /dev/null
+@@ -1,16 +0,0 @@
+-/** 🗄️ Contract: the shared store is part of every unrestricted collection and, below the free-space reserve, of an area-limited one, which then waits for a running collector.
+- * @see ../../🗄️store-step/🟦️.ts */
+-import {expect,test} from "bun:test";
+-import {Database} from "bun:sqlite";
+-import {cacheStoreStepV1} from "../../🗄️store-step/🟦️.ts";
+-import vectors from "./🔣️.json" with {type:"json"};
+-
+-test("the store step follows the vectors and an independent SQL statement of the rule",()=>{
+- using db=new Database(":memory:");
+- const oracle=db.query("select case when ?2 or ?3 or (?1 and not ?4) then null when ?4 then ?5 else 0 end as waitMs");
+- for(const row of vectors.runs){
+-  const step=cacheStoreStepV1({...row.areas?{only:new Set(["unit-cache"])}:{},...row.within?{within:60}:{},...row.exact?{cargoExact:{}}:{}},row.below,vectors.lockWaitMs);
+-  expect(step?.waitMs??null,row.name).toBe(row.waitMs);
+-  expect((oracle.get(row.areas,row.within,row.exact,row.below,vectors.lockWaitMs) as {waitMs:number|null}).waitMs,row.name).toBe(row.waitMs);
+- }
+-});

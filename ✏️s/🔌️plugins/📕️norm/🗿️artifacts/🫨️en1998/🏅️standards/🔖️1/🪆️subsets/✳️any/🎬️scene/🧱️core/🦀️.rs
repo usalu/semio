@@ -35,7 +35,7 @@ pub fn project(input: &SceneInput) -> StructuralScene {
     project_parts::<En1998Kit>(&KitDoc { snapshot: input.document, placements: input.placements, view: scene::projection::ViewOptions::none() }, input.report, input.revision.clone())
 }
 
-/// 🧩️ The part of the scene of `input` that belongs to `part`; `input.report` may be restricted to the rows the part reads. The global part owns no row, so it lists no grips and skips the pass that derives them.
+/// 🧩️ The part of the scene of `input` that belongs to `part`; `input.report` may be restricted to the rows the part reads. The global part owns no row, so it lists no grips and skips the pass that derives them; a document without a row shows the project site.
 pub fn fragment(input: &SceneInput, part: Part<'_>) -> Fragment {
     let layout = Layout::of(input.document, input.placements);
     let grips = if matches!(part, Part::Global) { handles::Index::default() } else { handles::index(&handles::all(input.document, &layout)) };
@@ -47,7 +47,15 @@ pub fn fragment(input: &SceneInput, part: Part<'_>) -> Fragment {
     vessels_and_towers::project(input, &layout, &site, &grips, &mut out);
     ground_and_bridges::project(input, &layout, &grips, &mut out);
     isolation::project(input, &layout, &grips, &mut out);
-    scene::projection_kit::highlight_owners(out.into_fragment(), input.report, part)
+    let bound = out.into_fragment();
+    let told: Vec<_> = bound.entities.iter().map(|entity| kit::utilisation_words(&entity.utilisation)).collect();
+    let mut drawn = scene::projection_kit::highlight_owners(bound, input.report, part);
+    let led = drawn.entities.len() - told.len();
+    drawn.entities.iter_mut().skip(led).zip(&told).for_each(|(entity, words)| kit::retell(entity, words));
+    if matches!(part, Part::All | Part::Global) && drawn.entities.is_empty() && entities_of(input.document).is_empty() {
+        return scene::projection_kit::with_site(drawn, input.report);
+    }
+    drawn
 }
 
 /// 🧲️ The live-scene contract of EN 1998, delegating to the modules above.
@@ -81,6 +89,11 @@ impl SceneKit for En1998Kit {
         kit::finish(scene, summary(&input_of(doc, summary_only)));
     }
 
+    fn site_stamps(doc: &KitDoc<'_, En1998Snapshot>) -> BTreeMap<String, String> {
+        let ground = response::ground_stamp(doc.snapshot);
+        entities_of(doc.snapshot).into_iter().map(|entity| (entity.id, ground.clone())).collect()
+    }
+
     fn layout_stamps(doc: &KitDoc<'_, En1998Snapshot>) -> BTreeMap<String, String> {
         kit::layout_stamps(doc.snapshot, &Layout::of(doc.snapshot, doc.placements))
     }
@@ -93,17 +106,17 @@ pub fn live_scene_of(document: &En1998Snapshot, report: &CheckReport) -> Structu
     let placements = projection_kit::placements_of(document);
     let revision = projection_kit::revision_of(document, &placements, report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let worst = projection_kit::worst_percent(input.report);
     let storeys: usize = d.buildings.iter().map(|b| b.storeys.len()).sum();
     let others = d.bridges.len() + d.silos.len() + d.tanks.len() + d.towers.len() + d.foundations.len() + d.retaining_walls.len();
     LocalizedCopy::new(
-        format!("EN 1998 seismic model with {} buildings, {storeys} storeys and {others} further structures; worst utilisation {:.0} %.", d.buildings.len(), worst * 100.0),
-        format!("EN-1998-Erdbebenmodell mit {} Geb\u{e4}uden, {storeys} Geschossen und {others} weiteren Bauwerken; gr\u{f6}\u{df}te Ausnutzung {:.0} %.", d.buildings.len(), worst * 100.0),
+        format!("EN 1998 seismic model with {} buildings, {storeys} storeys and {others} further structures; worst utilisation {worst}.", d.buildings.len()),
+        format!("EN-1998-Erdbebenmodell mit {} Geb\u{e4}uden, {storeys} Geschossen und {others} weiteren Bauwerken; gr\u{f6}\u{df}te Ausnutzung {worst}.", d.buildings.len()),
     )
 }
 

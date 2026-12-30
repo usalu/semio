@@ -1,0 +1,5 @@
+{
+  "mutation": "changeAnchorSpacing",
+  "id": "anchor-A1",
+  "spacing": 2.5
+}

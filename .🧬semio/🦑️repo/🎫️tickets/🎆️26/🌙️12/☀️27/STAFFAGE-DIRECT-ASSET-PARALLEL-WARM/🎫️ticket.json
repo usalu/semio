@@ -1,0 +1,66 @@
+{
+  "title": "Staffage direct asset parallel warm",
+  "emoji": "⚡",
+  "status": "closed",
+  "description": "Remove direct asset startup manifest-to-index-to-document serialization by warming the bundled asset from canonical category metadata in parallel, preserving custom source, cancellation and cold phone behavior.",
+  "summary": "Started bundled direct asset warm in parallel with manifest using revision-checked canonical category folders. Targeted tests and TypeScript passed; prototype and real static candidate proved payload request while manifest was held and retained phone/Data Saver behavior.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2880"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:06:05",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Remove direct asset startup manifest-to-index-to-document serialization by warming the bundled asset from canonical category metadata in parallel, preserving custom source, cancellation and cold phone behavior."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:11:50",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Started bundled direct asset warm in parallel with manifest using revision-checked canonical category folders. Targeted tests and TypeScript passed; prototype and real static candidate proved payload request while manifest was held and retained phone/Data Saver behavior.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/📦️documents/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/📦️packages/🟦️typescript/📚️app/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️mount-archive/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️mount-archive/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📚️catalog-loading/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DIRECT-ASSET-PARALLEL-WARM/parallel.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DIRECT-ASSET-PARALLEL-WARM/production.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DIRECT-ASSET-PARALLEL-WARM/overview.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DIRECT-ASSET-PARALLEL-WARM/verification.md"
+        }
+      ]
+    }
+  ]
+}

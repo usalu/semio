@@ -131,7 +131,7 @@ Generator `refusal-names-its-cause-stage.py`. Sits on live, `after: []`. Nothing
 |---|---|
 | `B/🌡️load/🧮️need/🟦️.ts` | type of the causes, optional `withheld` in the report type, the sentence for it, `ungrown` in a ledger refusal |
 | `B/🌡️load/🧮️need/🧬️schema/🔣️.json` | texts en/de |
-| `🏗️build/🏃️execution/🧬️schema/🌐️remote-execution.json` | optional `need.withheld` |
+| `B/🌡️load/🧮️need/🧬️schema/🏷️withheld/🔣️.json`, `B/🟦️.ts` | optional `need.withheld`, in a file of its own since 30 December: native programs embed `🌐️remote-execution.json` |
 | `B/🗓️scheduler/⚖️placement/🟦️.ts` | `refuseGate(origin,cause)` keeps the cause (`gateRefused`), the sentence names it, the shortage count skips ledger room 0 |
 | `B/🗓️scheduler/🟦️.ts` | passes the cause |
 | `T/🧮️need-admission/🟦️.ts` | `refuseGate` takes a cause |
@@ -144,7 +144,7 @@ Overlap with pending work: `failing-worker-pauses-stage` also edits `B/🗓️sc
 **Does the running scheduler of g1-server have 1a?** Run on g1-server; it only reads the list of files and digests the scheduler wrote when it started:
 
 ```
-python3 -I -c 'import json,hashlib,os;R=os.path.expanduser("~/Documents/semio/");d=json.load(open(R+".cache/f/sidecars/scheduler.runtime-closure.json"));p=[k for k in d if k.endswith("🌐️remote-execution.json")][0];b=open(p,"rb").read();print("1a loaded" if b"\"withheld\"" in b and d[p]==hashlib.sha256(b).hexdigest() else "1a NOT loaded")'
+python3 -I -c 'import json,hashlib,os;R=os.path.expanduser("~/Documents/semio/");d=json.load(open(R+".cache/f/sidecars/scheduler.runtime-closure.json"));p=[k for k in d if k.endswith("🏷️withheld/🔣️.json")];print("1a loaded" if p and d[p[0]]==hashlib.sha256(open(p[0],"rb").read()).hexdigest() else "1a NOT loaded")'
 ```
 
 ### 1b, `workers-name-what-withholds-stage` (the workers' side, after 1a)
@@ -578,5 +578,24 @@ Five publications in a row (`🧪️tests/🌀️moving-tree`, counted by readin
 The generators take the live text, apply earlier stages that still fit it, and stop with one line when a change does not fit (checked against `shared-generation-says-what-holds-stage`, whose lines still match).
 
 Tests: the red case unchanged; `🏛️sealed/🧪️tests/🤝️wait-exact` (clean, broken, hole, unloadable, by all four askings, and a held publication refused to a strict asking); the existing laws that passed `current: true` to a publication now pass both words, and the fixture promoter forwards both.
-**Order:** it lands before the two job stages. Both were rebuilt on top of it (they share the trampoline and the worker) and now name it in `after`.
+### 16.1 Rebuilt on `promotion-survives-an-edit-stage` (26 files, `after` it; parses, oracles run, no test ran)
+
+`exact` stands wherever that stage had `current` without `behind`; `behind` is gone, it means "not `exact`, with a moment". The moment and its check stay. Changes this needed: (1) a file the publication holds at proven bytes is left out of the moment check, which would else refuse every held publication; (2) the proof's first reading goes on past a file whose imports cannot be followed, else a missing import target would end a promote run instead of being held as a hole; (3) a promote run without a moment still refuses a moved tree, so nothing unproven is published from a shared reading; (4) the witness needs `wait` or `exact`, an unmoved tree, and nothing held.
+
+**A held file: is it still "never a mixture"?** **No, and it should not be called one moment.** The published set is: every file as the proven moment holds it, **except the held files, which are their last proven bytes**, older text. It is a deliberate, named mixture: the set as a whole passed syntax, imports, schema and load together, which is what the old "last proven" path always did. Where a reader sees it: `held.json` beside the manifest, tied to the digest, with path, live digest and proven digest; the receipt's tree row of that path carries the proven digest; the receipt does **not** list the held paths itself and carries no `exactSource`; the run says "held back"; the worker's proof and its gap name the file. Law: `🏛️sealed/🧪️tests/🧷️held-in-a-moment` (held file proven bytes, every other file the moment's, named in `held.json`, not witnessed). If two tools hold different proven versions of one file the group is incoherent and nothing is published.
+
+### 16.2 Landing order, all open stages of this line
+
+| # | stage | restarts | renews the tools | note |
+|---|---|---|---|---|
+| 1 | `promotion-survives-an-edit` | `cache` | yes | first: publishing is what is broken |
+| 2 | `shared-generation-says-what-holds` | none | no | a test |
+| 3 | `lent-cargo-books-what-it-needs` | `cache`, `scheduler` | yes | |
+| 4 | `type-check-books-its-peak` | `cache`, `scheduler` | yes | after 3 |
+| 5 | `publishing-holds-a-broken-file` | `cache` | yes | **rerun its generator after 1 to 4**; checked that it then applies |
+| 6 | `start-door-test-in-seven` | none | no | rerun after 5 |
+| 7 | `job-has-its-own-tool-store` | `cache` | yes | rerun after 5; holds the 12:08 hand change |
+| 8 | `job-is-denied-the-real-store` | none | yes | rerun after 7; **only after its trial** |
+
+The worker's file of the checkout test is shared by 3, 4, 5 and 8: theirs come first because my generators rebuild themselves and take the live text. `job-copy-has-its-own-semio` no longer fits live (the stage runner moved); it is outside this line and needs a rerun before it is handed over.
 

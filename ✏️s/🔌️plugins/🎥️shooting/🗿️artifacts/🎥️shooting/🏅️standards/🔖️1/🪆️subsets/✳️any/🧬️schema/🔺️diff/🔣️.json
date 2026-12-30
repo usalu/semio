@@ -296,6 +296,12 @@
         "drawing": {
           "$ref": "https://json.schemas.assets.semio-tech.com/s/shooting/shooting/artifact.json#/$defs/ShootingDrawingPatch"
         },
+        "sources": {
+          "anyOf": [
+            {"type": "null"},
+            {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"anyOf": [{"type": "null"}, {"type": "array", "maxItems": 256, "items": {"$ref": "https://json.schemas.assets.semio-tech.com/s/shooting/shooting/artifact.json#/$defs/ShootingShotSource"}}]}}}
+          ]
+        },
         "section": {
           "anyOf": [
             {

@@ -60,6 +60,8 @@
     }
   ],
   "hostArmed": [
+    { "hostActiveToolId": "", "windowId": "right", "activeToolId": null, "activeUtilityId": "measure" },
+    { "hostActiveToolId": "", "windowId": null, "activeToolId": null, "activeUtilityId": null },
     {
       "hostActiveToolId": "fill",
       "windowId": "left",
@@ -79,7 +81,18 @@
       "activeUtilityId": "pan"
     }
   ],
+  "inputCases": [
+    { "windowId": "left", "tool": "fill", "input": "pan" },
+    { "windowId": "right", "tool": "fill", "input": "measure" },
+    { "windowId": "third", "tool": "fill", "input": "fill" },
+    { "windowId": "constructor", "tool": "fill", "input": "fill" },
+    { "windowId": "third", "tool": "", "input": null },
+    { "windowId": "constructor", "tool": null, "input": null }
+  ],
   "utilityCases": [
+    { "windowId": "graph", "currentWindowId": "graph", "utilities": { "graph": "snap", "right": "measure" }, "activeUtilityId": "snap" },
+    { "windowId": null, "currentWindowId": "graph", "utilities": { "graph": "snap", "right": "measure" }, "activeUtilityId": "snap" },
+    { "windowId": null, "currentWindowId": "graph", "utilities": { "graph": null, "right": "measure" }, "activeUtilityId": null },
     { "windowId": "left", "activeUtilityId": "pan" },
     { "windowId": "right", "activeUtilityId": "measure" },
     { "windowId": "third", "activeUtilityId": null },

@@ -1,0 +1,72 @@
+[
+  [
+    "current",
+    "valid",
+    true
+  ],
+  [
+    "four owners",
+    "missing-store",
+    false
+  ],
+  [
+    "owner swap",
+    "swap-owners",
+    false
+  ],
+  [
+    "different Store digest",
+    "store-drift",
+    false
+  ],
+  [
+    "unexpected owner",
+    "extra-owner",
+    false
+  ],
+  [
+    "same expected different binary",
+    "binary-drift",
+    false
+  ],
+  [
+    "unrelated accepted cut",
+    "wrong-cut",
+    false
+  ],
+  [
+    "wrong domain signature",
+    "label",
+    false
+  ],
+  [
+    "different admin key",
+    "key",
+    false
+  ],
+  [
+    "expiry boundary",
+    "expired",
+    false
+  ],
+  [
+    "revoked while verifying",
+    "revoked",
+    false
+  ],
+  [
+    "duplicate version fields",
+    "duplicate",
+    false
+  ],
+  [
+    "signed expected omits Store",
+    "signed-missing-store",
+    false
+  ],
+  [
+    "owner changes during signature verification",
+    "in-flight-drift",
+    false
+  ]
+]

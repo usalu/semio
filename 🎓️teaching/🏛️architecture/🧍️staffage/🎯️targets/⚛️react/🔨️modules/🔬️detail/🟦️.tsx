@@ -14,6 +14,11 @@ import { useClock } from "../⏱️clock/🟦️.ts";
 import { ViewerBoundary } from "../🎛️viewer/🛡️boundary/🟦️.tsx";
 import { Viewer, useStyles, type ViewerFrame } from "../🎛️viewer/🟦️.tsx";
 import { environmentOf } from "../🌤️environments/🟦️.ts";
+import { houseWeatherNormals } from "../../../../🔨️modules/🗂️catalog/🏠️house/🌦️weather/🌍️normals/🟦️.ts";
+import { getHouseSite } from "../../../../🔨️modules/🗂️catalog/🏠️house/🌍️context/🟦️.ts";
+import { CONDITION_PARAMS, houseSeasonLabel, seasonLabel } from "../🌍️conditions/🟦️.ts";
+import { useConditions } from "../🌍️conditions/📡️live/🟦️.ts";
+import { useSeasonEnvironment, useSeasoned } from "../🌍️conditions/🪝️season/🟦️.ts";
 import { flowConditionsOf } from "../🌊️flow/🟦️.ts";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
 import { Button, ButtonLink, Notice, PageFrame } from "../🪟️chrome/🟦️.tsx";
@@ -23,6 +28,7 @@ import { freshId, placeAllEvents } from "../⭐️collections/🧮️actions/�
 import type { Row } from "../🔎️search/🟦️.ts";
 import { addressProblems, compareToParams, formatAddress, navigate, viewerFromParams, viewerToParams, type ViewerState } from "../🗺️routing/🟦️.ts";
 import { PosesAndClips, ClipTimeline } from "./🎞️clips/🟦️.tsx";
+import { GardenSection } from "./🌿️garden/🟦️.tsx";
 import { DimensionsSection } from "./📐️dimensions/🟦️.tsx";
 import { comparisonOf } from "../⚖️compare/🧮️panes/🟦️.ts";
 import { requirePreloadRecovery } from "../⚡️intent-preload/🟦️.ts";
@@ -49,6 +55,19 @@ export function OpenedAssetPage({ row, params, cancelled, cancel, retry }: { rea
   const { playground } = useLocal();
   const viewer = useMemo(() => viewerFromParams(params), [params]);
   const styles = useStyles(row.entry.id, viewer);
+  const [conditions] = useConditions();
+  const site = getHouseSite(row.entry.id);
+  const seasonAir = useSeasonEnvironment(site, houseWeatherNormals(row.entry.id));
+  const seasoned = useSeasoned(row.asset, styles.styling, true);
+  const season = site && seasoned.houseCalendar ? houseSeasonLabel(seasoned.houseCalendar, site)
+    : conditions === null || seasoned.state === undefined || seasoned.stage === undefined ? undefined
+      : seasonLabel(conditions, { id: seasoned.state.stage, title: seasoned.stage });
+  useEffect(() => {
+    if (season === undefined) return;
+    const plain = document.title;
+    queueMicrotask(() => (document.title = `${season.text[language]} · ${plain}`));
+    return () => void (document.title = plain);
+  }, [season?.tag, language, manifest]);
   const latest = useRef(viewer);
   latest.current = viewer;
   const [frame, setFrame] = useState<ViewerFrame | null>(null);
@@ -74,7 +93,9 @@ export function OpenedAssetPage({ row, params, cancelled, cancel, retry }: { rea
   const route = { page: "asset", category: row.entry.category, asset: row.entry.id } as const;
   const change = (patch: Partial<ViewerState>, replace = true): void => {
     latest.current = { ...latest.current, ...patch };
-    navigate(route, viewerToParams(latest.current), replace);
+    const next = viewerToParams(latest.current);
+    for (const name of [...CONDITION_PARAMS, "wx"]) { const value = params.get(name); if (value !== null) next.set(name, value); }
+    navigate(route, next, replace);
   };
   const asset = row.asset;
   const title = row.entry.title[language];
@@ -132,14 +153,15 @@ export function OpenedAssetPage({ row, params, cancelled, cancel, retry }: { rea
         <>
           <div id="asset-export" hidden={!exportOpen}>
             {ExportPanel === null ? exportOpen && (exportFailed ? <Notice kind="error" compact title={t("detail.export.failed")} actions={<Button onClick={() => setExportFailed(false)}>{t("model.retry")}</Button>} /> : <Notice kind="loading" compact title={t("detail.export.probing")} />) :
-              <ExportPanel asset={asset} query={query} language={language} capture3d={capture3d} options={{ sheet: viewer.sheet, fps: viewer.fps, durationS: viewer.durationS }} onOptions={(settings) => change({ sheet: settings.sheet, fps: settings.fps, durationS: settings.durationS })} viewpoint={viewer.viewpoint} request={{ view: viewer.view, style: styles.drawn, ...(styles.styling === undefined ? {} : { styling: styles.styling }), viewpoint: isDrawn(viewer.viewpoint) ? viewer.viewpoint : "elevation", scale: { denominator: viewer.scale }, language, theme: viewer.theme === "auto" ? (document.documentElement.classList.contains("dark") ? "dark" : "light") : viewer.theme, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, flow: viewer.flow, flowConditions: flowConditionsOf(viewer.flowSettings), flowDetail: viewer.flowDetail, ...(environmentOf(asset, viewer.preset, viewer.environment).own ? {} : { environment: environmentOf(asset, viewer.preset, viewer.environment).environment }) }} />}
+              <ExportPanel asset={seasoned.asset ?? asset} query={query} language={language} capture3d={capture3d} options={{ sheet: viewer.sheet, fps: viewer.fps, durationS: viewer.durationS }} onOptions={(settings) => change({ sheet: settings.sheet, fps: settings.fps, durationS: settings.durationS })} viewpoint={viewer.viewpoint} request={{ view: viewer.view, style: styles.drawn, ...(seasoned.styling === undefined ? {} : { styling: seasoned.styling }), ...(season === undefined ? {} : { season }), viewpoint: isDrawn(viewer.viewpoint) ? viewer.viewpoint : "elevation", scale: { denominator: viewer.scale }, language, theme: viewer.theme === "auto" ? (document.documentElement.classList.contains("dark") ? "dark" : "light") : viewer.theme, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, flow: viewer.flow, flowConditions: flowConditionsOf(viewer.flowSettings), flowDetail: viewer.flowDetail, ...(environmentOf(asset, viewer.preset, viewer.environment, seasonAir).own ? {} : { environment: environmentOf(asset, viewer.preset, viewer.environment, seasonAir).environment }) }} />}
           </div>
           <h2 className="sr-only">{t("detail.viewerHeading")}</h2>
           <ViewerBoundary resetKey={asset}>
-            <Viewer asset={asset} viewer={viewer} onChange={change} onFrame={setFrame} onCapture={onCapture} />
+            <Viewer asset={asset} seasoned={site && seasoned.asset ? { ...seasoned, asset: seasoned.asset } : undefined} viewer={viewer} onChange={change} onFrame={setFrame} onCapture={onCapture} />
           </ViewerBoundary>
           <PosesAndClips asset={asset} selection={viewer.selection} onSelect={(selection) => change({ selection, timeS: null })} />
           <Timeline asset={asset} frame={frame} viewer={viewer} onSeek={(timeS) => change({ timeS })} />
+          <GardenSection asset={seasoned.asset ?? asset} language={language} t={t} />
           <DimensionsSection asset={asset} row={row} />
           <ModelSection asset={asset} state={frame?.state ?? null} thermal={frame?.thermal ?? null} structure={frame?.structure ?? null} environment={frame?.environment ?? asset.thermal.environment} language={language} />
           <ProvenanceSection asset={asset} />

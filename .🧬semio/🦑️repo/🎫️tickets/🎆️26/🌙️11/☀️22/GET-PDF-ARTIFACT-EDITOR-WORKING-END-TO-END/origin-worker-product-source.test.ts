@@ -1,0 +1,54 @@
+import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import assert from "node:assert/strict";
+import { originWorkerVitePlugin } from "./origin-worker-product-source";
+const ORIGIN_WORKER_PATH = "/semio-origin-worker.js";
+const ticket=fileURLToPath(new URL(".",import.meta.url)), repoRoot=resolve(ticket,"../../../../../../.."), require=createRequire(join(repoRoot,"package.json"));
+const cases=JSON.parse(await readFile(new URL("./origin-worker-vite-cases.json",import.meta.url),"utf8"));
+const schema=JSON.parse(await readFile(new URL("./origin-worker-vite.schema.json",import.meta.url),"utf8"));
+const Ajv=require("ajv"),validate=new Ajv().compile(schema);assert.ok(validate(cases),JSON.stringify(validate.errors));
+const { build, createServer }=await import(pathToFileURL(require.resolve("vite")).href);
+const lexer=await import(pathToFileURL(require.resolve("es-module-lexer")).href);await lexer.init;
+const { semioViteBuild }=await import(pathToFileURL(join(repoRoot,"🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🎚️mode/🟦️.ts")).href);
+const temp=await mkdtemp(join(ticket,"🗑️generated","origin-vite-test-")),site=join(temp,"site"),worker=join(temp,"worker.ts"),shared=join(temp,"shared.ts");
+let dev: Awaited<ReturnType<typeof createServer>> | undefined;
+try {
+ await mkdir(site);await writeFile(join(site,"index.html"),'<script type="module" src="/main.ts"></script>');
+ await writeFile(shared,'export function token(x){ return x.url.includes("fixture-broker"); }\n');
+ await writeFile(worker,'import { token } from "./shared"; self.addEventListener("fetch", e => { if(token(e.request)) e.respondWith(new Response("ok")); });\n');
+ await writeFile(join(site,"main.ts"),'import { token } from "../shared"; document.body.textContent = String(token({url: location.href}));\n');
+ const policy=semioViteBuild(undefined,{optimize:false,sourceMap:false});
+ const result=await build({configFile:false,root:site,base:"/",logLevel:"silent",plugins:[originWorkerVitePlugin(worker, ORIGIN_WORKER_PATH)],build:{...policy,write:false,emptyOutDir:false,rollupOptions:{...policy.rollupOptions,output:{entryFileNames:"assets/[name]-[hash].js",chunkFileNames:"assets/[name]-[hash].js"}}}});
+ assert.ok(!Array.isArray(result));const out=result.output,root=out.find((x:any)=>x.fileName===ORIGIN_WORKER_PATH.slice(1));assert.ok(root&&root.type==="chunk"&&root.isEntry);assert.equal(root.fileName,cases.root);assert.equal(root.facadeModuleId,worker);
+ assert.equal(out.filter((x:any)=>x.fileName===ORIGIN_WORKER_PATH.slice(1)).length,1);assert.ok(root.imports.length>0,"fixture must produce shared dependency");assert.ok(root.imports.every((name:string)=>name.startsWith(cases.dependencyPrefix)));
+ const [imports]=lexer.parse(root.code);assert.ok(imports.some((x:any)=>x.n&&root.imports.some((n:string)=>x.n.endsWith(n))));
+ for(const name of [...root.imports,...root.dynamicImports])assert.ok(out.some((x:any)=>x.fileName===name),`missing ${name}`);
+ assert.ok(out.some((x:any)=>x.type==="chunk"&&x.code.includes("fixture-broker")));
+ const built=join(temp,"built");await mkdir(built);await writeFile(join(built,"package.json"),'{"type":"module"}');
+ for(const item of out){if(item.type!=="chunk")continue;const path=join(built,item.fileName);await mkdir(dirname(path),{recursive:true});await writeFile(path,item.code);}
+ const checker='globalThis.self={addEventListener:(type)=>{if(type==="fetch")globalThis.hooked=true}};import(process.argv[1]).then(()=>{if(!globalThis.hooked)process.exit(1)}).catch(e=>{console.error(e);process.exit(1)})';
+ const evaluated=spawnSync("node",["-e",checker,pathToFileURL(join(built,root.fileName)).href],{encoding:"utf8"});assert.equal(evaluated.status,0,evaluated.stderr);
+
+ const releasePolicy=semioViteBuild(undefined,{optimize:true,sourceMap:false});
+ const release=await build({configFile:false,root:site,base:"/",logLevel:"silent",plugins:[originWorkerVitePlugin(worker, ORIGIN_WORKER_PATH)],build:{...releasePolicy,write:false,emptyOutDir:false,rollupOptions:{...releasePolicy.rollupOptions,output:{entryFileNames:"assets/[name]-[hash].js",chunkFileNames:"assets/[name]-[hash].js"}}}});
+ assert.ok(!Array.isArray(release));const releaseRoot=release.output.find((x:any)=>x.fileName===cases.root);assert.ok(releaseRoot&&releaseRoot.type==="chunk"&&releaseRoot.isEntry);for(const name of [...releaseRoot.imports,...releaseRoot.dynamicImports])assert.ok(release.output.some((x:any)=>x.fileName===name));
+ console.log(JSON.stringify({buildRoot:root.fileName,imports:root.imports,files:out.length,optimizedRoot:releaseRoot.fileName,optimizedImports:releaseRoot.imports}));
+ await assert.rejects(build({configFile:false,root:site,base:"/nested/",logLevel:"silent",plugins:[originWorkerVitePlugin(worker, ORIGIN_WORKER_PATH)],build:{...policy,write:false}}),/origin-root/);
+ await assert.rejects(build({configFile:false,root:site,base:"/",logLevel:"silent",plugins:[originWorkerVitePlugin(worker, ORIGIN_WORKER_PATH),originWorkerVitePlugin(worker, ORIGIN_WORKER_PATH)],build:{...policy,write:false}}),/duplicate origin worker/);
+ await writeFile(worker,'import "https://evil.example/worker.js"; self.addEventListener("fetch",()=>{});');
+ await assert.rejects(build({configFile:false,root:site,base:"/",logLevel:"silent",plugins:[originWorkerVitePlugin(worker, ORIGIN_WORKER_PATH)],build:{...policy,write:false}}),/external|escapes|same-build/i);
+ await writeFile(worker,'import { token } from "./shared"; self.addEventListener("fetch", () => { void token; });\n');
+ await mkdir(join(site,"public"));await writeFile(join(site,"public",ORIGIN_WORKER_PATH.slice(1)),"collision");
+ await assert.rejects(build({configFile:false,root:site,base:"/",logLevel:"silent",plugins:[originWorkerVitePlugin(worker, ORIGIN_WORKER_PATH)],build:{...policy,write:false}}),/collides/);
+ await rm(join(site,"public"),{recursive:true});
+ dev=await createServer({configFile:false,root:site,base:"/",logLevel:"silent",plugins:[originWorkerVitePlugin(worker, ORIGIN_WORKER_PATH)],server:{host:"127.0.0.1",port:0,fs:{allow:[temp]},watch:null},optimizeDeps:{noDiscovery:true}});await dev.listen();
+ const address=dev.httpServer?.address();assert.ok(address&&typeof address!=="string");const origin=`http://127.0.0.1:${address.port}`;
+ const response=await fetch(origin+ORIGIN_WORKER_PATH);assert.equal(response.status,200);assert.match(response.headers.get("content-type")??"",/javascript/);assert.equal(response.headers.get("service-worker-allowed")==null,cases.devNoScopeHeader);
+ const wrapper=await response.text();const [found]=lexer.parse(wrapper);assert.equal(found.length,1);const spec=found[0]!.n;assert.ok(spec?.startsWith("/@fs/"));
+ const loaded=await fetch(origin+spec);assert.equal(loaded.status,200);const code=await loaded.text(), [workerImports]=lexer.parse(code), dep=workerImports.find((x:any)=>x.n?.includes("shared.ts"))?.n;assert.ok(dep,"worker dependency import");const sharedResponse=await fetch(new URL(dep,origin+spec));assert.equal(sharedResponse.status,200);assert.ok((await sharedResponse.text()).includes("fixture-broker"));
+ assert.equal((await fetch(origin+ORIGIN_WORKER_PATH+"?v=1")).status,400);
+ console.log(JSON.stringify({devRoot:ORIGIN_WORKER_PATH,devImport:spec,header:"not required"}));
+} finally { await dev?.close(); await rm(temp,{recursive:true,force:true}); }

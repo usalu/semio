@@ -7,7 +7,7 @@ import fixture from "../../🧫️fixtures/🌘️ambient-occlusion.json" with {
 import { createWorld3dAmbientOcclusionPassV1, createWorld3dStillnessV1, world3dAmbientOcclusionRadiusV1 } from "../../🌘️ambient-occlusion/🟦️.ts";
 import { World3dAmbientOcclusion } from "../../🌘️ambient-occlusion/🎬️scene/🟦️.tsx";
 
-const root = vi.hoisted(() => ({ state: null as unknown as { scene: unknown; invalidate: () => void } }));
+const root = vi.hoisted(() => ({ state: null as unknown as { scene: unknown; invalidate: () => void; gl: ReturnType<typeof fakeRenderer>["gl"] } }));
 vi.mock("@react-three/fiber", async (importOriginal) => ({ ...((await importOriginal()) as Record<string, unknown>), useThree: (selector: (state: typeof root.state) => unknown) => selector(root.state) }));
 
 type Draw = { readonly scene: Scene; readonly target: WebGLRenderTarget | null; readonly autoClear: boolean; readonly shadowAuto: boolean };
@@ -17,6 +17,8 @@ function fakeRenderer(size = { width: 800, height: 600 }) {
   let target: WebGLRenderTarget | null = null;
   const gl = {
     autoClear: true,
+    domElement: document.createElement("canvas"),
+    getContext: () => ({ isContextLost: () => false }),
     shadowMap: { autoUpdate: true, needsUpdate: true },
     getDrawingBufferSize: (into: Vector2) => into.set(size.width, size.height),
     getRenderTarget: () => target,
@@ -104,8 +106,8 @@ describe("🌘️ world 3d ambient occlusion", () => {
     const earlier = vi.fn();
     scene.onAfterRender = earlier;
     const invalidate = vi.fn();
-    root.state = { scene, invalidate };
     const { gl, draws } = fakeRenderer();
+    root.state = { scene, invalidate, gl };
     const camera = new PerspectiveCamera();
     const view = render(createElement(World3dAmbientOcclusion, { radius: 0.5, moving: false }));
     expect(invalidate).toHaveBeenCalledTimes(1);
@@ -126,5 +128,32 @@ describe("🌘️ world 3d ambient occlusion", () => {
     expect(scene.onAfterRender).toBe(earlier);
     expect(earlier).toHaveBeenCalled();
     expect(invalidate).toHaveBeenCalledTimes(3);
+  });
+
+  it("retires the bound depth target during loss and rebuilds it on restore", () => {
+    const scene = new Scene();
+    const camera = new PerspectiveCamera();
+    const { gl, draws } = fakeRenderer();
+    root.state = { scene, invalidate: vi.fn(), gl };
+    const view = render(createElement(World3dAmbientOcclusion, { radius: 0.5, moving: false }));
+    gl.render(scene, camera);
+    gl.render(scene, camera);
+    const depth = draws.find(draw => draw.target !== null)?.target;
+    expect(depth).toBeDefined();
+    const disposed = vi.fn();
+    depth!.addEventListener("dispose", disposed);
+    const lost = new Event("webglcontextlost", { cancelable: true });
+    expect(gl.domElement.dispatchEvent(lost)).toBe(false);
+    expect(disposed).toHaveBeenCalledOnce();
+    draws.length = 0;
+    gl.render(scene, camera);
+    expect(draws).toHaveLength(1);
+    draws.length = 0;
+    gl.domElement.dispatchEvent(new Event("webglcontextrestored"));
+    gl.render(scene, camera);
+    expect(draws.find(draw => draw.target !== null)?.target).toBeTruthy();
+    expect(draws.find(draw => draw.target !== null)?.target).not.toBe(depth);
+    view.unmount();
+    expect(disposed).toHaveBeenCalledOnce();
   });
 });

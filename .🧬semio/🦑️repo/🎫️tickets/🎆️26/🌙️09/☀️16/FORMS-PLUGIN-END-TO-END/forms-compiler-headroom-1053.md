@@ -1,0 +1,3 @@
+# Forms compiler headroom at 10:53
+
+Owner 20261227T104540015Z-44912-lwfcgu reported 603 units processed, 600 reused and compiler image 2.92 GiB available versus 4.00 GiB required (20261227T105312389Z-66983-dc04xd). The owned unit-cache collector addresses this exact backing, and its supported scoped preview is repo cache gc --area=unit-cache --dry-run --reclaim=1GiB; eligible bytes require a fresh owner plan. Online Darwin image growth requires exclusive custody without live holders and is not established as eligible during this run. At 10:53 the owner reported another collector already holds the unit cache and will free idle lanes once it finishes (20261227T105342331Z-68629-htufuy). No duplicate collection, growth, or deletion was performed.

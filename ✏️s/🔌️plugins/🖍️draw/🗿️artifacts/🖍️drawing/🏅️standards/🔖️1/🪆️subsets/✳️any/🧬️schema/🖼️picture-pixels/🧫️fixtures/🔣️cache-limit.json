@@ -1,0 +1,11 @@
+{"limit":16,"steps":[
+{"put":{"key":1,"side":null,"kind":"flat","bytes":4},"expected":[[1,null,"flat",4]]},
+{"put":{"key":2,"side":null,"kind":"pages","bytes":8},"expected":[[1,null,"flat",4],[2,null,"pages",8]]},
+{"put":{"key":1,"side":null,"kind":"flat","bytes":20},"expected":[[1,null,"flat",4],[2,null,"pages",8]]},
+{"touch":{"key":1,"side":null},"expected":[[2,null,"pages",8],[1,null,"flat",4]]},
+{"put":{"key":3,"side":null,"kind":"flat","bytes":8},"expected":[[1,null,"flat",4],[3,null,"flat",8]]},
+{"put":{"key":1,"side":null,"kind":"pages","bytes":8},"expected":[[3,null,"flat",8],[1,null,"pages",8]]},
+{"put":{"key":1,"side":2,"kind":"pages","bytes":4},"expected":[[1,null,"pages",8],[1,2,"pages",4]]},
+{"put":{"key":4,"side":null,"kind":"flat","bytes":16},"expected":[[4,null,"flat",16]]},
+{"put":{"key":5,"side":null,"kind":"pages","bytes":20},"expected":[[4,null,"flat",16]]}
+]}

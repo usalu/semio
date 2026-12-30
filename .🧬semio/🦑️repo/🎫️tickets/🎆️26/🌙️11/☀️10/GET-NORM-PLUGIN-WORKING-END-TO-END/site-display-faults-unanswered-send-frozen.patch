@@ -1,0 +1,84 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/⚡️action-dispatch/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/⚡️action-dispatch/🟦️.tsx
+@@ -35,6 +35,9 @@
+ /** ⏳️ How long "answered, but the document holds something else" must last before it is marked. */
+ export const UNCONFIRMED_AFTER_MS_V1 = 500;
+ 
++/** 🕳️ How long a value may stay unpublished while a send is still unanswered; an answer can be lost for good. */
++export const UNANSWERED_AFTER_MS_V1 = 5_000;
++
+ /** 🧷️ Whether a published value is the sent one; a numeric field publishes text. */
+ const holdsV1 = (published: unknown, sent: unknown): boolean => String(published) === String(sent) || Number(published) === Number(sent);
+ 
+@@ -53,13 +56,14 @@
+     } else setLast((before) => before && { ...before, open: before.open - 1, refused: before.refused || outcomeRefusedV1(event.outcome) === true });
+   }, []);
+   const standing = last !== null && Object.is(last.held, published);
+-  const unconfirmed = standing && !last.refused && last.open === 0 && !holdsV1(published, last.sent);
++  const unconfirmed = standing && !last.refused && !holdsV1(published, last.sent);
++  const patience = last?.open === 0 ? UNCONFIRMED_AFTER_MS_V1 : UNANSWERED_AFTER_MS_V1;
+   const [lasted, setLasted] = useState<object | null>(null);
+   useEffect(() => {
+     if (!unconfirmed) return;
+-    const timer = setTimeout(() => setLasted(last), UNCONFIRMED_AFTER_MS_V1);
++    const timer = setTimeout(() => setLasted(last), patience);
+     return () => clearTimeout(timer);
+-  }, [unconfirmed, last]);
++  }, [unconfirmed, patience, last]);
+   return [standing && (last.refused || (unconfirmed && lasted === last)), told];
+ }
+ //#endregion 🙅️RefusalMark
+@@ -91,7 +95,10 @@
+         bindingRef.current.told?.({ sent: value });
+         const answer = dispatchControlTrigger(bindingRef.current.context, bindingRef.current.record, "change", { value, gesture, commit: phase === "commit" } as UiValue);
+         if (!answer) bindingRef.current.told?.({ outcome: undefined });
+-        return answer?.then((outcome: unknown) => bindingRef.current.told?.({ outcome }));
++        return answer?.then((outcome: unknown) => bindingRef.current.told?.({ outcome }), (error: unknown) => {
++          bindingRef.current.told?.({ outcome: undefined });
++          throw error;
++        });
+       },
+       abort: (reason) => {
+         const gesture = gestureRef.current;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🙅️refused-values/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🙅️refused-values/🟦️.ts
+@@ -19,7 +19,7 @@
+   return { ...shared, type: "input", kind: control === "text" ? "text" : "number", value: control === "text" ? "a" : "2", placeholder: null, commit: "blur" };
+ }
+ 
+-function mount(control: Control, answer: () => "refused" | "applied" | "none" | "late" | "slow") {
++function mount(control: Control, answer: () => "refused" | "applied" | "none" | "late" | "slow" | "never" | "rejects" | "refused-then-never") {
+   const trigger = control === "committed" || control === "text" ? "commit" : "change";
+   const record = { id: 0, key: "field", component: component(control), layout: { kind: "leaf", width: "hug", height: "hug" }, style: { variant: "plain", size: "md", density: "standard", tone: "neutral", emphasis: "regular" }, activity: "idle", disabled: false, transition: null, accessibility: { label: "Field", description: null, live: "off", shortcut: null, hidden: false }, bindings: [{ trigger, action: "setValue", args: null, capability: null }], menu: null, children: [] };
+   const store = new UiDocumentStore("s");
+@@ -34,6 +34,9 @@
+     if (answer() === "applied") setTimeout(() => act(() => publish(value)), 5);
+     if (answer() === "slow") setTimeout(() => act(() => publish(value)), 300);
+     if (answer() === "slow") return Promise.resolve({ kind: "applied", inputSeq: 1 });
++    if (answer() === "never" || (answer() === "refused-then-never" && sends++ > 0)) return new Promise(() => {});
++    if (answer() === "rejects") return Promise.reject(new Error("dispatch lost"));
++    if (answer() === "refused-then-never") return Promise.resolve({ kind: "refused", inputSeq: 1, reason: "dispatch-failed", retryable: false });
+     if (answer() === "late") return new Promise((done) => setTimeout(() => done({ kind: "applied", inputSeq: 1 }), 1 + (++sends * 7) % 23));
+     return answer() === "none" ? undefined : Promise.resolve(answer() === "refused" ? { kind: "refused", inputSeq: 1, reason: "dispatch-failed", retryable: false } : { kind: "applied", inputSeq: 1 });
+   };
+@@ -99,6 +102,20 @@
+     });
+   }
+ 
++  for (const control of ["stepper", "number"] as const) {
++    for (const lost of ["never", "rejects", "refused-then-never"] as const) {
++      test(`${control}: a dispatch that answers "${lost}" still ends marked`, async () => {
++        vi.useFakeTimers();
++        const input = mount(control, () => lost);
++        await send(input, "4");
++        await wait(6000);
++        const result = { marked: marked(input), words: described(input).includes("2"), shown: input.value };
++        vi.useRealTimers();
++        expect(result.marked && result.words || result.shown === "2" && result.marked).toBe(true);
++      });
++    }
++  }
++
+   for (const vector of fixture.held) {
+     test(`${vector.control} back to the held value ${vector.then}`, async () => {
+       let answer: "refused" | "none" = "refused";

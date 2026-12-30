@@ -110,6 +110,7 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/shooting/shooting/mutation/set-shot-section/schema.json"
-    }
+    },
+    {"$ref": "https://json.schemas.assets.semio-tech.com/s/shooting/shooting/mutation/set-shot-sources/schema.json"}
   ]
 }

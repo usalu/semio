@@ -1,0 +1,79 @@
+[
+  {
+    "path": "/plugin.json",
+    "method": "GET",
+    "search": "",
+    "target": "page",
+    "expected": 1
+  },
+  {
+    "path": "/plugin.json",
+    "method": "GET",
+    "search": "",
+    "target": "worker",
+    "expected": 1
+  },
+  {
+    "path": "/plugin.json",
+    "method": "HEAD",
+    "search": "",
+    "target": "page",
+    "expected": 2
+  },
+  {
+    "path": "/other.json",
+    "method": "GET",
+    "search": "",
+    "target": "page",
+    "expected": 3
+  },
+  {
+    "path": "/plugin.receipt",
+    "method": "GET",
+    "search": "?v=abc-1",
+    "target": "worker",
+    "expected": 4
+  },
+  {
+    "path": "/plugin.receipt",
+    "method": "GET",
+    "search": "?v=abc-2",
+    "target": "worker",
+    "expected": 5
+  },
+  {
+    "path": "/plugin.receipt",
+    "method": "GET",
+    "search": "?v=abc-1",
+    "target": "page",
+    "expected": 4
+  },
+  {
+    "path": "/plugin.receipt",
+    "method": "GET",
+    "search": "?v=abc-1&ticket=secret",
+    "target": "page",
+    "expected": null
+  },
+  {
+    "path": "/plugin.core",
+    "method": "GET",
+    "search": "?h=00000000000000000000000000000000",
+    "target": "page",
+    "expected": 6
+  },
+  {
+    "path": "/plugin.core",
+    "method": "GET",
+    "search": "?h=00000000000000000000000000000000",
+    "target": "worker",
+    "expected": 6
+  },
+  {
+    "path": "/plugin.core",
+    "method": "GET",
+    "search": "?v=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "target": "page",
+    "expected": null
+  }
+]

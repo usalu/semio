@@ -1,0 +1,79 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🎭️exports/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🎭️exports/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🎭️exports/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🎭️exports/🦀️.rs
+@@ -181,7 +181,9 @@
+ pub fn close_turn_output_owned(budget:kernel::OriginalJobBudget)->u64{let input=budget.input;ORIGINAL_CLOCK_BINDING.with(|slot|slot.set(input.work.clock_binding));let failure_frame_released=ORIGINAL_FAILURE_FRAME.with(|frame|frame.try_borrow().is_ok_and(|frame|frame.is_empty()))&&ORIGINAL_FAILURE_DESCRIPTOR.with(|descriptor|descriptor.try_borrow().is_ok_and(|descriptor|descriptor.is_none()));let result=with_entry(|entry|entry.dispatch_actor_cleanup_header_step(input,budget.step_budget(),original_job_clock,failure_frame_released,|cx|{let complete=if !ORIGINAL_OWNED_OUTPUT.with(|output|output.borrow_mut().close_batch_step(cx))?{false}else if !budget.cancelled&&ORIGINAL_OWNED_INPUT.with(|slot|slot.borrow().as_ref().is_some_and(|owner|owner.poll_event_pending())){true}else{close_actor_input_step(cx,budget.cancelled)?};Ok(OriginalActorFixedKind::Close{complete,blocked:false,refusal:None})}));match result{Ok(Ok(Some(_)))=>expose_prepared_header(),Ok(Ok(None))=>semio_plugin_abi::operation_authority::owned_result::encode_refusal(ValueRefusalKind::WorkLimit),Ok(Err(error))|Err(error)=>semio_plugin_abi::operation_authority::owned_result::encode_refusal(error.kind)}}
+ 
+ #[doc(hidden)]
++#[inline(never)]
+ pub fn original_job_clock()->Option<u64>{ORIGINAL_CLOCK_BINDING.with(|binding|semio_plugin_abi::pure::operation_clock_us(binding.get()))}
++#[inline(never)]
+ fn actor_execution_clock()->Option<u64>{ORIGINAL_CLOCK_BINDING.with(|binding|semio_plugin_abi::pure::actor_execution_clock_us(binding.get()))}
+ #[doc(hidden)]
+ pub fn job_budget(budget:JobsWire::JobBudget)->Result<kernel::OriginalJobBudget,ValueError>{Ok(kernel::OriginalJobBudget{input:native_input(budget.input)?,retained_policy:native_grant(budget.retained_policy)?,fuel:budget.fuel,deadline_us:budget.deadline_us,cancelled:budget.cancelled})}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🦀️.rs
+@@ -19,6 +19,10 @@
+ pub mod exports;
+ 
+ #[cfg(test)]
++#[path = "🧪️tests/🕰️clock-identity/🦀️.rs"]
++mod clock_identity_laws;
++
++#[cfg(test)]
+ #[path = "🧪️tests/🔁️succession/🦀️.rs"]
+ mod succession_laws;
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🧪️tests/🕰️clock-identity/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🧪️tests/🕰️clock-identity/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🧪️tests/🕰️clock-identity/🦀️.rs
+@@ -0,0 +1,10 @@
++/// ⏰️ Every clock this module admits by address is built once: without `#[inline(never)]` each codegen unit may own its own copy and the custody check refuses its own clock. The clocks are WebAssembly only, so the law reads their source.
++#[test]
++fn every_admitted_clock_owns_one_address(){
++ let source=include_str!("../../🌉️call/🎭️exports/🦀️.rs");
++ for name in ["original_job_clock","actor_execution_clock"]{
++  let head=format!("fn {name}()");
++  let line=source.lines().position(|line|line.contains(&head)).unwrap_or_else(||panic!("{name} is gone"));
++  assert!(source.lines().take(line).collect::<Vec<_>>().iter().rev().take(3).any(|line|line.trim()=="#[inline(never)]"),"{name} may own several addresses");
++ }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs
+@@ -220,6 +220,7 @@
+ 
+ #[wasm_bindgen]
+ extern "C"{#[wasm_bindgen(catch,js_name=semioOriginalFrameClockUs)]fn original_frame_clock()->Result<u64,JsValue>;}
++#[inline(never)]
+ fn original_frame_now_us()->Option<u64>{original_frame_clock().ok()}
+ thread_local!{static ORIGINAL_FRAME_CLOCK_BINDING:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};}
+ const FRAME_SCALAR_RECEIPT_ESCROW: OriginalEscrowExtent = OriginalEscrowExtent { pointer: 0, length: 0 };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/🦀️.rs
+@@ -691,3 +691,7 @@
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
++
++#[cfg(test)]
++#[path = "🧪️tests/🕰️clock-identity/🦀️.rs"]
++mod clock_identity_laws;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/🧪️tests/🕰️clock-identity/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/🧪️tests/🕰️clock-identity/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/🧪️tests/🕰️clock-identity/🦀️.rs
+@@ -0,0 +1,10 @@
++/// 🕰️ Every clock this module admits by address is built once: without `#[inline(never)]` each codegen unit may own its own copy and the custody check refuses its own clock. The clocks are WebAssembly only, so the law reads their source.
++#[test]
++fn every_admitted_clock_owns_one_address(){
++ let source=include_str!("../../../🌐️browser-worker/🦀️.rs");
++ for name in ["original_frame_now_us"]{
++  let head=format!("fn {name}()");
++  let line=source.lines().position(|line|line.contains(&head)).unwrap_or_else(||panic!("{name} is gone"));
++  assert!(source.lines().take(line).collect::<Vec<_>>().iter().rev().take(3).any(|line|line.trim()=="#[inline(never)]"),"{name} may own several addresses");
++ }
++}

@@ -1,0 +1,5 @@
+# BIM link missing contributions export
+
+The live owner `🧰️framework/🔨️modules/🎠️kernel/🧾️contributions-json/🟦️.ts` implements and exports `publishProgramContributionsInstalledV1(target, detail)`, dispatching the typed `PROGRAM_CONTRIBUTIONS_INSTALLED_EVENT_V1` CustomEvent. The current ShellHost `🔁️contributions-refresh/🟦️.ts` imports the publisher from `@semio-tech/framework` and uses it after installation and clearing.
+
+The root framework entry already reexports the kernel package. Its kernel package entry `🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/🟦️.ts` explicitly exports four other values from the same owner plus the `ProgramContributionsInstalledV1` type, but omits the publisher. The smallest owner-aligned repair is adding `publishProgramContributionsInstalledV1` to that existing explicit value export. The adjacent subscriber is implemented, but no public subscriber caller was found in the bounded framework and s source scans. The owner unit suite tests publisher/subscriber directly; a package-entry link check is required to prove the public surface. No production edit, test, or promotion was performed.

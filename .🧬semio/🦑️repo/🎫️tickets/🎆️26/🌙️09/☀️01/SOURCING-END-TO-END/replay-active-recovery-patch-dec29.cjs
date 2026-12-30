@@ -1,0 +1,15 @@
+const fs=require('node:fs');
+const ticket=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/";
+const source='🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🌱️derived/🦀️.rs';
+const test='🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🌱️derived/🧪️tests/🦀️.rs';
+const fixture='🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🌱️derived/🧪️tests/replay-recovery-route-dec29.json';
+const previous='if self.closing&&self.pending_receiving_recovery(){';
+const replacement='if (self.closing||self.task_close.is_some())&&self.pending_receiving_recovery(){';
+let a=fs.readFileSync(source,'utf8'), b=fs.readFileSync(test,'utf8');
+if(a.split(previous).length!==2||b.includes('prepared_derived_operation_recovers_its_original_retiring_task_before_erased_close'))throw Error('source context changed');
+a=a.replace(previous,replacement);
+const quote='if self.terminal_is_empty(){return Ok(Default::default())}\n        if self.base.is_some(){';
+const fixed='if self.terminal_is_empty(){return Ok(Default::default())}\n        if (self.closing||self.task_close.is_some())&&self.pending_receiving_recovery(){if let Some(demand)=self.pending_receiving_demand(){return Ok(demand)}}\n        if self.base.is_some(){';
+if(a.split(quote).length!==2)throw Error('demand context changed');a=a.replace(quote,fixed);b+=fs.readFileSync(ticket+'replay-active-recovery-law-dec29.rs','utf8');
+fs.writeFileSync(fixture,fs.readFileSync(ticket+'replay-recovery-route-dec29.json'));
+fs.writeFileSync(test,b);fs.writeFileSync(source,a);

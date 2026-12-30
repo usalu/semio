@@ -1,0 +1,852 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🔍️read-tracker/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🔍️read-tracker/🦀️.rs
+index 998bbd2..4c6c8fb 100644
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🔍️read-tracker/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🔍️read-tracker/🦀️.rs
+@@ -147,14 +147,16 @@ fn leaf_paths(value: &DslValue, path: &mut Vec<String>, out: &mut Vec<Vec<String
+     }
+ }
+ 
+-fn perturb(value: &DslValue, path: &[String]) -> DslValue {
+-    if let Some((head, rest)) = path.split_first() {
+-        return match value {
+-            DslValue::Object(entries) => DslValue::Object(entries.iter().map(|(key, child)| (key.clone(), if key == head { perturb(child, rest) } else { child.clone() })).collect()),
+-            DslValue::Array(items) => DslValue::Array(items.iter().enumerate().map(|(index, child)| if head.parse::<usize>() == Ok(index) { perturb(child, rest) } else { child.clone() }).collect()),
+-            other => other.clone(),
+-        };
++fn replaced(value: &DslValue, path: &[String], leaf: &DslValue) -> DslValue {
++    let Some((head, rest)) = path.split_first() else { return leaf.clone() };
++    match value {
++        DslValue::Object(entries) => DslValue::Object(entries.iter().map(|(key, child)| (key.clone(), if key == head { replaced(child, rest, leaf) } else { child.clone() })).collect()),
++        DslValue::Array(items) => DslValue::Array(items.iter().enumerate().map(|(index, child)| if head.parse::<usize>() == Ok(index) { replaced(child, rest, leaf) } else { child.clone() }).collect()),
++        other => other.clone(),
+     }
++}
++
++fn perturbed(value: &DslValue) -> DslValue {
+     match value {
+         DslValue::Null => DslValue::Bool(true),
+         DslValue::Bool(flag) => DslValue::Bool(!flag),
+@@ -175,63 +177,504 @@ pub fn audit_reads<D: ToValue + FromValue>(unit: &CheckUnit<D>, document: &D) ->
+ 
+ /// 🗂️ [`audit_reads`] of every unit of one document, one row per unit: each changed document is built once and shared by all units that do not declare the changed leaf.
+ pub fn audit_unit_reads<D: ToValue + FromValue>(units: &[CheckUnit<D>], document: &D) -> Vec<Vec<String>> {
++    audit_unit_reads_with(units, document, &Alternatives::default()).undeclared
++}
++
++/// 🚷️ Why no value could be put in place of a leaf.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Unchanged {
++    /// 🔀️ A flag, or a choice the schema offers another value for: the audit is blind there, which fails the law.
++    Choice,
++    /// 🕳️ An optional no audited document fills and no default fills.
++    Optional,
++    /// 🔤️ A text or id every other value of which is refused.
++    Text,
++    /// 🔢️ A number every tried value of which is refused.
++    Number,
++}
++
++/// 🧮️ The leaves of `unchanged` counted by reason, one line per reason, empty when there are none.
++pub fn unchanged_summary(unchanged: &std::collections::BTreeMap<String, Unchanged>) -> String {
++    [(Unchanged::Choice, "choices and flags"), (Unchanged::Optional, "optionals no document fills"), (Unchanged::Text, "texts and ids"), (Unchanged::Number, "numbers whose every tried value is refused")]
++        .into_iter()
++        .filter_map(|(reason, name)| {
++            let paths: Vec<&str> = unchanged.iter().filter(|(_, why)| **why == reason).map(|(path, _)| path.as_str()).collect();
++            (!paths.is_empty()).then(|| format!("  {} {name}: {}\n", paths.len(), paths.join(", ")))
++        })
++        .collect()
++}
++
++/// 🧾️ What [`audit_unit_reads_with`] found: the undeclared reads of every unit, and the leaf paths (every row as `*`) it could and could not change.
++#[derive(Debug, Default)]
++pub struct ReadAudit {
++    pub undeclared: Vec<Vec<String>>,
++    pub changed: std::collections::BTreeSet<String>,
++    pub unchanged: std::collections::BTreeMap<String, Unchanged>,
++    pub left_out: usize,
++}
++
++/// 🎚️ The values a changed leaf may take besides the generic ones: those the document schema lists for its key and those the audited documents carry under it.
++#[derive(Clone, Debug, Default)]
++pub struct Alternatives {
++    listed: HashMap<String, Vec<DslValue>>,
++    tags: HashSet<String>,
++    seen: HashMap<String, Vec<DslValue>>,
++    defaults: HashMap<String, Vec<DslValue>>,
++    minima: HashMap<String, Vec<DslValue>>,
++    maxima: HashMap<String, Vec<DslValue>>,
++    deadline: Option<std::time::Instant>,
++    turn: usize,
++}
++
++const MOST_SEEN: usize = 4;
++
++fn add(values: &mut Vec<DslValue>, value: &DslValue) {
++    if !values.contains(value) {
++        values.push(value.clone());
++    }
++}
++
++fn member<'a>(node: &'a DslValue, name: &str) -> Option<&'a DslValue> {
++    match node {
++        DslValue::Object(entries) => entries.iter().find(|(key, _)| key == name).map(|(_, child)| child),
++        _ => None,
++    }
++}
++
++impl Alternatives {
++    pub fn of<D: ToValue>(schema: &DslValue, documents: &[D]) -> Self {
++        let mut alternatives = Self::default();
++        alternatives.list(schema, schema);
++        documents.iter().for_each(|document| alternatives.see("", &document.to_value()));
++        alternatives
++    }
++
++    fn list(&mut self, root: &DslValue, node: &DslValue) {
++        match node {
++            DslValue::Object(entries) => entries.iter().for_each(|(name, child)| {
++                if let (true, DslValue::Object(properties)) = (name == "properties", child) {
++                    properties.iter().for_each(|(key, property)| self.offer(root, key, property, 0));
++                }
++                self.list(root, child);
++            }),
++            DslValue::Array(items) => items.iter().for_each(|item| self.list(root, item)),
++            _ => {}
++        }
++    }
++
++    fn offer(&mut self, root: &DslValue, key: &str, node: &DslValue, depth: usize) {
++        let DslValue::Object(entries) = node else { return };
++        for (name, child) in entries {
++            match (name.as_str(), child) {
++                ("enum", DslValue::Array(values)) => values.iter().for_each(|value| add(self.listed.entry(key.to_owned()).or_default(), value)),
++                ("const", value) => {
++                    self.tags.insert(key.to_owned());
++                    add(self.listed.entry(key.to_owned()).or_default(), value);
++                }
++                ("minimum", value) => add(self.minima.entry(key.to_owned()).or_default(), value),
++                ("maximum", value) => add(self.maxima.entry(key.to_owned()).or_default(), value),
++                ("default", value) if !matches!(value, DslValue::Null) => add(self.defaults.entry(key.to_owned()).or_default(), value),
++                ("$ref", DslValue::String(reference)) if depth < 8 => {
++                    if let Some(target) = reference.strip_prefix("#/").and_then(|path| path.split('/').try_fold(root, member)) {
++                        self.offer(root, key, target, depth + 1);
++                    }
++                }
++                ("items" | "allOf" | "anyOf" | "oneOf", DslValue::Array(branches)) => branches.iter().for_each(|branch| self.offer(root, key, branch, depth)),
++                ("items" | "allOf" | "anyOf" | "oneOf", branch) => self.offer(root, key, branch, depth),
++                _ => {}
++            }
++        }
++    }
++
++    fn see(&mut self, key: &str, value: &DslValue) {
++        match value {
++            DslValue::Null => return,
++            DslValue::Object(entries) => entries.iter().for_each(|(name, child)| self.see(name, child)),
++            DslValue::Array(items) => items.iter().for_each(|item| self.see(key, item)),
++            _ => {}
++        }
++        if !key.is_empty() && !matches!(value, DslValue::Array(items) if items.is_empty()) {
++            let seen = self.seen.entry(key.to_owned()).or_default();
++            if seen.len() < MOST_SEEN {
++                add(seen, value);
++            }
++        }
++    }
++
++    /// ⏱️ An audit starts no further leaf after `deadline` and counts the rest as left out.
++    pub fn until(mut self, deadline: std::time::Instant) -> Self {
++        self.deadline = Some(deadline);
++        self
++    }
++
++    /// 🎠️ The audit of the document number `turn` starts that many strides further in every group of leaves, so that documents cut short by a deadline try different ones.
++    pub fn starting_at(mut self, turn: usize) -> Self {
++        self.turn = turn;
++        self
++    }
++
++    /// 🪞️ `value` with the numbers of the k-th row of every list scaled by 1 + k/10, kept within the bounds of the schema, and the first two rows of every list swapped.
++    fn distinct(&self, value: &DslValue, key: &str, row: usize) -> DslValue {
++        match value {
++            DslValue::Object(entries) => DslValue::Object(entries.iter().map(|(name, child)| (name.clone(), self.distinct(child, name, row))).collect()),
++            DslValue::Array(items) if items.iter().all(|item| matches!(item, DslValue::Object(_))) => {
++                let mut rows: Vec<DslValue> = items.iter().enumerate().map(|(at, item)| self.distinct(item, key, row + at)).collect();
++                if rows.len() > 1 {
++                    rows.swap(0, 1);
++                }
++                DslValue::Array(rows)
++            }
++            DslValue::Array(items) => DslValue::Array(items.iter().map(|item| self.distinct(item, key, row)).collect()),
++            DslValue::Number(number) if row > 0 => {
++                let bound = |bounds: &HashMap<String, Vec<DslValue>>, pick: fn(f64, f64) -> f64| bounds.get(key).into_iter().flatten().filter_map(real).reduce(pick);
++                let scaled = real(value).unwrap_or_default() * (1.0 + row as f64 / 10.0);
++                let scaled = bound(&self.maxima, f64::max).map_or(scaled, |most| scaled.min(most));
++                let scaled = bound(&self.minima, f64::min).map_or(scaled, |least| scaled.max(least));
++                DslValue::Number(match number {
++                    Number::UInt(_) => Number::UInt(scaled.round() as u64),
++                    Number::Int(_) => Number::Int(scaled.round() as i64),
++                    Number::Float(_) => Number::Float(scaled),
++                })
++            }
++            other => other.clone(),
++        }
++    }
++
++    /// 🎯️ The values every one of which is tried: the listed ones, then the generic change. A number is also scaled by a tenth, halved, doubled and set to the bounds of the schema, so that edits cross limits; a number of the document itself is set to zero and a negative number, which bounds refuse.
++    fn tried(&self, key: &str, value: &DslValue, document_wide: bool) -> Vec<DslValue> {
++        let mut values = self.listed.get(key).cloned().unwrap_or_default();
++        match value {
++            DslValue::Number(number) => {
++                let bounds = [&self.minima, &self.maxima].into_iter().filter_map(|bounds| bounds.get(key)).flatten().cloned();
++                for other in [scaled(value), perturbed(value), halved(value), doubled(value)].into_iter().chain(bounds) {
++                    add(&mut values, &other);
++                }
++                if document_wide {
++                    let (zero, negative) = match number {
++                        Number::UInt(_) => (Number::UInt(0), Number::Int(-1)),
++                        Number::Int(_) => (Number::Int(0), Number::Int(-1)),
++                        Number::Float(_) => (Number::Float(0.0), Number::Float(-1.0)),
++                    };
++                    add(&mut values, &DslValue::Number(zero));
++                    add(&mut values, &DslValue::Number(negative));
++                }
++            }
++            DslValue::Bool(_) | DslValue::String(_) | DslValue::Bytes(_) => add(&mut values, &perturbed(value)),
++            _ => {}
++        }
++        values.retain(|other| other != value);
++        values
++    }
++
++    /// 🪂️ The values tried until one gives a valid document, when none of [`Alternatives::tried`] does: an empty optional takes the default of the schema, then what another document holds, then the default of its model.
++    fn fallbacks(&self, key: &str, value: &DslValue) -> Vec<DslValue> {
++        let mut values = self.defaults.get(key).cloned().unwrap_or_default();
++        self.seen.get(key).into_iter().flatten().for_each(|other| add(&mut values, other));
++        match value {
++            DslValue::Null => values.extend([DslValue::Object(Vec::new()), DslValue::Bool(true), DslValue::Number(Number::UInt(1)), DslValue::Number(Number::Float(1.0)), DslValue::String("x".to_owned())]),
++            DslValue::Number(_) => values.push(scaled(value)),
++            DslValue::Array(_) | DslValue::Object(_) => values.push(perturbed(value)),
++            _ => {}
++        }
++        values.retain(|other| other != value);
++        values
++    }
++
++    /// 📌️ Whether the schema offers a choice other than `value` under this key; the tag of a variant is no choice of its own.
++    fn offers_another(&self, key: &str, value: &DslValue) -> bool {
++        !self.tags.contains(key) && self.listed.get(key).is_some_and(|listed| listed.iter().any(|other| other != value))
++    }
++
++    /// 🔀️ Whether a leaf under this key is a flag or a choice.
++    fn chooses(&self, key: &str, value: &DslValue) -> bool {
++        matches!(value, DslValue::Bool(_)) || self.offers_another(key, value)
++    }
++}
++
++fn real(value: &DslValue) -> Option<f64> {
++    match value {
++        DslValue::Number(Number::UInt(n)) => Some(*n as f64),
++        DslValue::Number(Number::Int(n)) => Some(*n as f64),
++        DslValue::Number(Number::Float(n)) => Some(*n),
++        _ => None,
++    }
++}
++
++/// 🫂️ The texts a document holds, per path (every row as `*`), and the first and last leaf of each path: an id, a reference or a choice given a text that is already there shows duplicates, swapped references and lookups, which a new text never does.
++struct Existing {
++    texts: std::collections::BTreeMap<String, Vec<DslValue>>,
++    ends: HashMap<String, [Vec<String>; 2]>,
++}
++
++impl Existing {
++    fn of(value: &DslValue, leaves: &[Vec<String>]) -> Self {
++        let (mut texts, mut ends) = (std::collections::BTreeMap::<String, Vec<DslValue>>::new(), HashMap::<String, [Vec<String>; 2]>::new());
++        for leaf in leaves {
++            let Some(text @ DslValue::String(_)) = held(value, leaf) else { continue };
++            add(texts.entry(pattern_of(leaf)).or_default(), text);
++            ends.entry(pattern_of(leaf)).and_modify(|end| end[1].clone_from(leaf)).or_insert_with(|| [leaf.clone(), leaf.clone()]);
++        }
++        Self { texts, ends }
++    }
++
++    /// 🔁️ The sample by a fixed rule: the first row of a path takes up to [`OTHER_TEXTS`] other texts of the path and, when its key names a reference, up to [`REFERENCED_IDS`] first ids of the collections; the last row takes one other text. A row keeps its own `id`: ids are unique, no edit gives it another one's.
++    fn others(&self, leaf: &[String], key: &str, current: &DslValue) -> Vec<DslValue> {
++        let pattern = pattern_of(leaf);
++        let Some([first, last]) = self.ends.get(&pattern).filter(|_| key != "id") else { return Vec::new() };
++        let column = self.texts[&pattern].iter().filter(|other| *other != current).cloned();
++        if first.as_slice() == leaf {
++            let ids = refers(key).then(|| self.texts.iter().filter(|(path, _)| path.ends_with(".id")).filter_map(|(_, ids)| ids.iter().find(|id| *id != current).cloned()));
++            column.take(OTHER_TEXTS).chain(ids.into_iter().flatten().take(REFERENCED_IDS)).collect()
++        } else if last.as_slice() == leaf {
++            column.take(1).collect()
++        } else {
++            Vec::new()
++        }
++    }
++}
++
++/// 🔗️ Whether a key names a reference to a row.
++fn refers(key: &str) -> bool {
++    ["Id", "Ids", "Ref"].iter().any(|suffix| key.ends_with(suffix))
++}
++
++const STRIDE: usize = 7;
++
++/// 🎡️ The order in which leaves are tried: every top-level field and collection in turn; in each the first row of every path before further rows, and choices, flags and references before other values and those before numbers.
++fn turns(value: &DslValue, leaves: &[Vec<String>], alternatives: &Alternatives) -> Vec<usize> {
++    let mut names = Vec::new();
++    let mut groups: Vec<std::collections::BTreeMap<(bool, u8), Vec<usize>>> = Vec::new();
++    let mut patterns = HashSet::new();
++    for (at, leaf) in leaves.iter().enumerate() {
++        let name = leaf.first().map_or("", String::as_str);
++        let collection = names.iter().position(|known| *known == name).unwrap_or_else(|| {
++            names.push(name);
++            groups.push(Default::default());
++            names.len() - 1
++        });
++        let key = key_of(leaf);
++        let rank = match held(value, leaf) {
++            Some(held) if alternatives.chooses(key, held) || refers(key) => 0,
++            Some(DslValue::Number(_)) => 2,
++            _ => 1,
++        };
++        groups[collection].entry((!patterns.insert(pattern_of(leaf)), rank)).or_default().push(at);
++    }
++    let queues: Vec<Vec<usize>> = groups
++        .into_iter()
++        .map(|ranks| {
++            ranks
++                .into_values()
++                .flat_map(|mut group| {
++                    let start = alternatives.turn * STRIDE % group.len();
++                    group.rotate_left(start);
++                    group
++                })
++                .collect()
++        })
++        .collect();
++    let longest = queues.iter().map(Vec::len).max().unwrap_or_default();
++    (0..longest).flat_map(|round| queues.iter().filter_map(move |queue| queue.get(round).copied())).collect()
++}
++
++const OTHER_TEXTS: usize = 3;
++const REFERENCED_IDS: usize = 8;
++
++/// 🎭️ `documents` plus, for each, a copy with distinct rows (see [`Alternatives`]): equal values in two rows hide which row a unit reads.
++pub fn with_distinct_rows<D: ToValue + FromValue>(mut documents: Vec<D>, alternatives: &Alternatives) -> Vec<D> {
++    let copies: Vec<D> = documents
++        .iter()
++        .filter_map(|document| {
++            let value = document.to_value();
++            let copy = alternatives.distinct(&value, "", 0);
++            (copy != value).then(|| D::from_value(copy).ok()).flatten()
++        })
++        .collect();
++    documents.extend(copies);
++    documents
++}
++
++fn halved(value: &DslValue) -> DslValue {
++    match value {
++        DslValue::Number(Number::UInt(n)) => DslValue::Number(Number::UInt(n / 2)),
++        DslValue::Number(Number::Int(n)) => DslValue::Number(Number::Int(n / 2)),
++        DslValue::Number(Number::Float(n)) => DslValue::Number(Number::Float(n / 2.0)),
++        other => other.clone(),
++    }
++}
++
++fn doubled(value: &DslValue) -> DslValue {
++    match value {
++        DslValue::Number(Number::UInt(n)) => DslValue::Number(Number::UInt(n.saturating_mul(2))),
++        DslValue::Number(Number::Int(n)) => DslValue::Number(Number::Int(n.saturating_mul(2))),
++        DslValue::Number(Number::Float(n)) => DslValue::Number(Number::Float(n * 2.0)),
++        other => other.clone(),
++    }
++}
++
++fn scaled(value: &DslValue) -> DslValue {
++    match value {
++        DslValue::Number(Number::UInt(n)) => DslValue::Number(Number::UInt(n.saturating_add(n / 10))),
++        DslValue::Number(Number::Int(n)) => DslValue::Number(Number::Int(n.saturating_add(n / 10))),
++        DslValue::Number(Number::Float(n)) => DslValue::Number(Number::Float(n * 1.1)),
++        other => other.clone(),
++    }
++}
++
++fn row_segment(segment: &str) -> bool {
++    segment.parse::<usize>().is_ok()
++}
++
++fn key_of(leaf: &[String]) -> &str {
++    leaf.iter().rev().find(|segment| !row_segment(segment)).map_or("", String::as_str)
++}
++
++fn pattern_of(leaf: &[String]) -> String {
++    leaf.iter().map(|segment| if row_segment(segment) { "*" } else { segment }).collect::<Vec<_>>().join(".")
++}
++
++fn held<'a>(value: &'a DslValue, path: &[String]) -> Option<&'a DslValue> {
++    path.iter().try_fold(value, |node, segment| match node {
++        DslValue::Array(items) => segment.parse::<usize>().ok().and_then(|index| items.get(index)),
++        _ => member(node, segment),
++    })
++}
++
++/// 📐️ The document schema of the artifact the crate at `manifest` belongs to: `🧬️schema/📸️snapshot/🔣️.json` of the closest folder above it that has one.
++pub fn document_schema(manifest: &str) -> DslValue {
++    let path = std::path::Path::new(manifest).ancestors().map(|folder| folder.join("🧬️schema/📸️snapshot/🔣️.json")).find(|path| path.is_file()).expect("a document schema above the crate");
++    let text = std::fs::read_to_string(path).expect("a readable document schema");
++    semio_framework_pack_json::from_json_str(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("a JSON document schema")
++}
++
++/// 🗃️ [`audit_unit_reads`] with the values of `alternatives`: every leaf outside a unit's read set takes each of them in turn, so a choice is changed to the other choices, and a leaf that cannot be changed is reported instead of passed over. A change the declared reads see (a row added to an empty list) re-runs the unit and is no finding.
++pub fn audit_unit_reads_with<D: ToValue + FromValue>(units: &[CheckUnit<D>], document: &D, alternatives: &Alternatives) -> ReadAudit {
+     let value = document.to_value();
+-    let baselines: Vec<_> = units.iter().map(|unit| unit.execute(document)).collect();
+-    let mut undeclared = vec![Vec::new(); units.len()];
++    let mut audit = ReadAudit { undeclared: vec![Vec::new(); units.len()], ..ReadAudit::default() };
+     let mut leaves = Vec::new();
+     leaf_paths(&value, &mut Vec::new(), &mut leaves);
+-    for leaf in leaves {
++    let existing = Existing::of(&value, &leaves);
++    leaves.retain(|leaf| {
+         let path = leaf.join(".");
+-        let outside: Vec<usize> = (0..units.len()).filter(|&index| !units[index].reads.covers(&path)).collect();
+-        if outside.is_empty() {
+-            continue;
+-        }
+-        let segments: Vec<String> = path.split('.').map(str::to_owned).collect();
+-        let Ok(changed) = D::from_value(perturb(&value, &segments)) else { continue };
+-        for index in outside {
+-            if units[index].execute(&changed) != baselines[index] {
+-                undeclared[index].push(path.clone());
+-            }
++        units.iter().any(|unit| !unit.reads.covers(&path))
++    });
++    let late = || alternatives.deadline.is_some_and(|deadline| std::time::Instant::now() >= deadline);
++    let baselines: Vec<_> = if late() { Vec::new() } else { units.iter().map(|unit| unit.execute(document)).collect() };
++    for (tried, at) in turns(&value, &leaves, alternatives).into_iter().enumerate() {
++        if late() {
++            audit.left_out = leaves.len() - tried;
++            break;
++        }
++        let leaf = &leaves[at];
++        let path = leaf.join(".");
++        let mut outside: Vec<usize> = (0..units.len()).filter(|&index| !units[index].reads.covers(&path)).collect();
++        let key = key_of(leaf);
++        let Some(held) = held(&value, leaf) else { continue };
++        let mut valid = false;
++        let mut apply = |candidate: DslValue| {
++            let Ok(changed) = D::from_value(replaced(&value, leaf, &candidate)) else { return false };
++            outside.retain(|&index| {
++                let same = units[index].execute(&changed) == baselines[index] || read_hash_of(document, &units[index].reads) != read_hash_of(&changed, &units[index].reads);
++                if !same {
++                    audit.undeclared[index].push(path.clone());
++                }
++                same
++            });
++            true
++        };
++        let mut candidates = alternatives.tried(key, held, leaf.len() == 1);
++        existing.others(leaf, key, held).iter().for_each(|other| add(&mut candidates, other));
++        for candidate in candidates {
++            valid |= apply(candidate);
++        }
++        if !valid {
++            valid = alternatives.fallbacks(key, held).into_iter().any(&mut apply);
++        }
++        if valid {
++            audit.changed.insert(pattern_of(leaf));
++        } else if !matches!(held, DslValue::Array(_) | DslValue::Object(_)) {
++            let reason = match held {
++                _ if alternatives.chooses(key, held) => Unchanged::Choice,
++                DslValue::Null => Unchanged::Optional,
++                DslValue::Number(_) => Unchanged::Number,
++                _ => Unchanged::Text,
++            };
++            audit.unchanged.insert(pattern_of(leaf), reason);
+         }
+     }
+-    undeclared
++    audit
+ }
+ 
+-/// 🎲️ Deterministic single-leaf edit of `document` chosen by `seed` (numbers shift, flags flip, text changes); `None` when the edited value is not a valid document.
+-pub fn leaf_edit<D: ToValue + FromValue>(document: &D, seed: u64) -> Option<D> {
++/// 🎲️ Deterministic single-leaf edit of `document` chosen by `seed`, with the values `alternatives` offers for the leaf (other choices, other numbers, a filled optional); every second seed walks the flags and choices one after the other. `None` when no value of the leaf makes a valid document.
++pub fn leaf_edit<D: ToValue + FromValue>(document: &D, seed: u64, alternatives: &Alternatives) -> Option<D> {
+     let value = document.to_value();
+     let mut leaves = Vec::new();
+     leaf_paths(&value, &mut Vec::new(), &mut leaves);
++    let mut patterns = HashSet::new();
++    let choices: Vec<&Vec<String>> = leaves.iter().filter(|leaf| held(&value, leaf).is_some_and(|held| alternatives.chooses(key_of(leaf), held)) && patterns.insert(pattern_of(leaf))).collect();
+     let pick = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407) >> 33;
+-    let leaf = leaves.get(pick as usize % leaves.len().max(1))?;
+-    D::from_value(perturb(&value, leaf)).ok()
++    let leaf = match choices.is_empty() || seed % 2 == 0 {
++        true => leaves.get(pick as usize % leaves.len().max(1))?,
++        false => choices[(seed / 2) as usize % choices.len()],
++    };
++    let (key, held) = (key_of(leaf), held(&value, leaf)?);
++    let mut values = alternatives.tried(key, held, leaf.len() == 1);
++    alternatives.fallbacks(key, held).iter().for_each(|other| add(&mut values, other));
++    let first = (pick >> 16) as usize;
++    (0..values.len()).find_map(|at| D::from_value(replaced(&value, leaf, &values[(first + at) % values.len()])).ok())
+ }
+ 
+-/// 🧩️ `documents` plus one document that carries every row collection: the document with the most rows, each of its empty top-level collections filled with the first row any other document has; the laws then audit and edit rows of collections no single fixture populates.
++const MOST_NESTED: usize = 8;
++const MOST_FILLED: usize = 128;
++
++/// 🔎️ Records the first row of every list of `value` under its path (every row as `*`) and counts the rows at every depth.
++fn first_rows(value: &DslValue, at: &str, depth: usize, firsts: &mut HashMap<String, DslValue>) -> usize {
++    if depth > MOST_NESTED {
++        return 0;
++    }
++    match value {
++        DslValue::Object(entries) => entries.iter().map(|(key, child)| first_rows(child, &format!("{at}.{key}"), depth + 1, firsts)).sum(),
++        DslValue::Array(items) => {
++            if let Some(first) = items.first() {
++                firsts.entry(at.to_owned()).or_insert_with(|| first.clone());
++            }
++            items.len() + items.iter().map(|item| first_rows(item, &format!("{at}.*"), depth + 1, firsts)).sum::<usize>()
++        }
++        _ => 0,
++    }
++}
++
++/// 🪣️ `value` with one donated row in every list whose path holds no row yet, also inside donated rows, at most [`MOST_FILLED`] of them.
++fn filled(value: &DslValue, at: &str, depth: usize, donors: &HashMap<String, DslValue>, held: &mut HashSet<String>, left: &mut usize) -> DslValue {
++    if depth > MOST_NESTED {
++        return value.clone();
++    }
++    match value {
++        DslValue::Object(entries) => DslValue::Object(entries.iter().map(|(key, child)| (key.clone(), filled(child, &format!("{at}.{key}"), depth + 1, donors, held, left))).collect()),
++        DslValue::Array(items) => {
++            let row = format!("{at}.*");
++            match donors.get(at) {
++                Some(donor) if items.is_empty() && *left > 0 && held.insert(at.to_owned()) => {
++                    *left -= 1;
++                    DslValue::Array(vec![filled(donor, &row, depth + 1, donors, held, left)])
++                }
++                _ => DslValue::Array(items.iter().map(|item| filled(item, &row, depth + 1, donors, held, left)).collect()),
++            }
++        }
++        other => other.clone(),
++    }
++}
++
++/// 🧩️ `documents` plus one document that carries every row collection at every depth: the document with the most rows, each list no row of it fills given the first row any other document has there; the laws then audit and edit rows of collections no single fixture populates.
+ pub fn with_every_collection<D: ToValue + FromValue>(mut documents: Vec<D>) -> Vec<D> {
+     let values: Vec<DslValue> = documents.iter().map(ToValue::to_value).collect();
+-    let rows_of = |value: &DslValue| match value {
+-        DslValue::Object(entries) => entries.iter().map(|(_, child)| if let DslValue::Array(items) = child { items.len() } else { 0 }).sum::<usize>(),
+-        _ => 0,
+-    };
+-    let Some(DslValue::Object(entries)) = values.iter().max_by_key(|value| rows_of(value)) else { return documents };
+-    let donor = |key: &str| {
+-        values.iter().find_map(|other| match other {
+-            DslValue::Object(fields) => fields.iter().find_map(|(name, child)| match child {
+-                DslValue::Array(items) if name == key => items.first().cloned(),
+-                _ => None,
+-            }),
+-            _ => None,
+-        })
+-    };
+-    let filled = entries
+-        .iter()
+-        .map(|(key, child)| match child {
+-            DslValue::Array(items) if items.is_empty() => (key.clone(), DslValue::Array(donor(key).into_iter().collect())),
+-            other => (key.clone(), other.clone()),
+-        })
+-        .collect();
+-    if let Ok(document) = D::from_value(DslValue::Object(filled)) {
++    let mut donors = HashMap::new();
++    let Some(richest) = values.iter().max_by_key(|value| first_rows(value, "", 0, &mut donors)) else { return documents };
++    let mut own = HashMap::new();
++    first_rows(richest, "", 0, &mut own);
++    let mut held = own.into_keys().collect();
++    let mut left = MOST_FILLED;
++    if let Ok(document) = D::from_value(filled(richest, "", 0, &donors, &mut held, &mut left)) {
+         documents.push(document);
+     }
+     documents
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️laws/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️laws/🦀️.rs
+index 67311a2..80ba4d9 100644
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️laws/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️laws/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧪️ The laws every artifact's incremental units must satisfy, declared once and instantiated per artifact next to its units.
+ 
+-/// 🧪️ Declares the five incremental-evaluation laws for one artifact: fold equals full filed under its owners (`owned`), every unit declares its reads, an edit re-runs exactly the units whose declared reads changed (the global and part units stay clean under an edit of a row field they do not read), ids are unique with the global unit first, and the retained session equals the full evaluation after random edits.
++/// 🧪️ Declares the five incremental-evaluation laws for one artifact: fold equals full filed under its owners (`owned`), both the same on a second evaluation, every unit declares its reads, an edit re-runs exactly the units whose declared reads changed (the global and part units stay clean under an edit of a row field they do not read), ids are unique with the global unit first, and the retained session equals the full evaluation after random edits.
+ #[macro_export]
+ macro_rules! incremental_laws {
+     (source = $source:ty, full = $full:path, live = $live:path, documents = $documents:expr) => {
+@@ -8,36 +8,65 @@ macro_rules! incremental_laws {
+         fn the_ordered_fold_of_units_equals_the_full_evaluation_exactly() {
+             let owned_full = |document: &<$source as $crate::incremental_evaluation::UnitSource>::Document| $crate::incremental_evaluation::owned::<$source>(document, $full(document));
+             for document in $crate::incremental_evaluation::with_every_collection($documents) {
+-                assert_eq!($crate::incremental_evaluation::evaluate_units::<$source>(&document), owned_full(&document));
++                let (units, full) = ($crate::incremental_evaluation::evaluate_units::<$source>(&document), owned_full(&document));
++                assert_eq!($crate::incremental_evaluation::evaluate_units::<$source>(&document), units, "two evaluations of the units differ");
++                assert_eq!(owned_full(&document), full, "two full evaluations differ");
++                assert_eq!(units, full);
+             }
+         }
+ 
+         #[test]
+         fn every_unit_declares_all_it_reads() {
+-            use $crate::incremental_evaluation::{audit_unit_reads, UnitSource};
++            use $crate::incremental_evaluation::{audit_unit_reads_with, document_schema, unchanged_summary, with_distinct_rows, Alternatives, Unchanged, UnitSource};
+             let mut undeclared = std::collections::BTreeSet::new();
+-            for document in $crate::incremental_evaluation::with_every_collection($documents) {
++            let (mut changed, mut unchanged) = (std::collections::BTreeSet::new(), std::collections::BTreeMap::new());
++            let documents = $crate::incremental_evaluation::with_every_collection($documents);
++            let began = std::time::Instant::now();
++            let alternatives = Alternatives::of(&document_schema(env!("CARGO_MANIFEST_DIR")), &documents);
++            let documents = with_distinct_rows(documents, &alternatives);
++            let (count, mut left_out) = (documents.len(), 0);
++            let full = std::env::var_os("SEMIO_READ_AUDIT_FULL").is_some();
++            for (turn, document) in documents.into_iter().enumerate() {
++                let now = std::time::Instant::now();
++                let share = (began + std::time::Duration::from_secs(60)).saturating_duration_since(now) / (count - turn) as u32;
++                let alternatives = alternatives.clone().starting_at(turn);
++                let alternatives = if full { alternatives } else { alternatives.until(now + share) };
+                 let units = <$source as UnitSource>::units(&document);
+-                for (unit, paths) in units.iter().zip(audit_unit_reads(&units, &document)) {
++                let audit = audit_unit_reads_with(&units, &document, &alternatives);
++                changed.extend(audit.changed);
++                left_out += audit.left_out;
++                unchanged.extend(audit.unchanged);
++                for (unit, paths) in units.iter().zip(audit.undeclared) {
+                     let collections: std::collections::BTreeSet<String> = paths.iter().map(|path| path.split('.').next().unwrap_or_default().to_owned()).collect();
+                     if !collections.is_empty() {
+                         undeclared.insert(format!("{:?} reads {collections:?}", unit.id));
+                     }
+                 }
+             }
++            unchanged.retain(|path, _| !changed.contains(path));
++            let took = format!("read audit of {}: {count} documents in {:.1} s, {left_out} leaves left out\n", env!("CARGO_PKG_NAME"), began.elapsed().as_secs_f64());
++            let _ = std::io::Write::write_all(&mut std::io::stderr(), took.as_bytes());
++            if !unchanged.is_empty() {
++                let said = format!("read audit of {}, leaves changed in no document:\n{}", env!("CARGO_PKG_NAME"), unchanged_summary(&unchanged));
++                let _ = std::io::Write::write_all(&mut std::io::stderr(), said.as_bytes());
++            }
+             assert_eq!(undeclared, std::collections::BTreeSet::new(), "undeclared reads");
++            let blind: Vec<_> = unchanged.iter().filter(|(_, why)| **why == Unchanged::Choice).map(|(path, _)| path).collect();
++            assert_eq!(blind, Vec::<&String>::new(), "flags and choices the audit could not change although the schema offers another value");
+         }
+ 
+         #[test]
+         fn an_edit_re_runs_exactly_the_units_whose_declared_reads_changed() {
+-            use $crate::incremental_evaluation::{leaf_edit, read_hash_of, ChangedSet, EvaluationSession, SessionEvent, UnitSource};
+-            for base in $crate::incremental_evaluation::with_every_collection($documents) {
++            use $crate::incremental_evaluation::{document_schema, leaf_edit, read_hash_of, Alternatives, ChangedSet, EvaluationSession, SessionEvent, UnitSource};
++            let documents = $crate::incremental_evaluation::with_every_collection($documents);
++            let alternatives = Alternatives::of(&document_schema(env!("CARGO_MANIFEST_DIR")), &documents);
++            for base in documents {
+                 let mut session = EvaluationSession::<$source>::open(base.clone());
+                 let first = session.plan(&ChangedSet::all(), &[], session.token());
+                 session.run(&first, &mut |_| {});
+                 let mut current = base;
+                 for seed in 0..40u64 {
+-                    let Some(next) = leaf_edit(&current, seed) else { continue };
++                    let Some(next) = leaf_edit(&current, seed, &alternatives) else { continue };
+                     let known: ::std::collections::HashMap<_, _> = <$source as UnitSource>::units(&current).into_iter().map(|unit| (unit.id.clone(), read_hash_of(&current, &unit.reads))).collect();
+                     let expected: ::std::collections::BTreeSet<_> = <$source as UnitSource>::units(&next).into_iter().filter(|unit| known.get(&unit.id) != Some(&read_hash_of(&next, &unit.reads))).map(|unit| unit.id).collect();
+                     let plan = session.update(next.clone(), &ChangedSet::all(), &[]);
+@@ -69,13 +98,15 @@ macro_rules! incremental_laws {
+         #[test]
+         fn the_retained_session_equals_the_full_evaluation_after_random_edits() {
+             let owned_full = |document: &<$source as $crate::incremental_evaluation::UnitSource>::Document| $crate::incremental_evaluation::owned::<$source>(document, $full(document));
+-            use $crate::incremental_evaluation::{leaf_edit, CancelToken, ChangedSet, SharedEvaluation};
+-            for base in $crate::incremental_evaluation::with_every_collection($documents) {
++            use $crate::incremental_evaluation::{document_schema, leaf_edit, Alternatives, CancelToken, ChangedSet, SharedEvaluation};
++            let documents = $crate::incremental_evaluation::with_every_collection($documents);
++            let alternatives = Alternatives::of(&document_schema(env!("CARGO_MANIFEST_DIR")), &documents);
++            for base in documents {
+                 let shared = SharedEvaluation::<$source>::new(base.clone());
+                 let mut current = base;
+                 assert_eq!(*shared.report_for(&current, &CancelToken::never()), owned_full(&current));
+                 for seed in 0..40u64 {
+-                    let Some(next) = leaf_edit(&current, seed) else { continue };
++                    let Some(next) = leaf_edit(&current, seed, &alternatives) else { continue };
+                     let committed = if seed % 2 == 0 { shared.commit(next.clone(), &ChangedSet::all(), &[], &CancelToken::never()) } else { shared.report_for(&next, &CancelToken::never()) };
+                     assert_eq!(*committed, owned_full(&next), "seed {seed}");
+                     assert_eq!(*$live(&next, &$crate::LiveRequest::of_thread($crate::incremental_evaluation::CancelToken::never())), owned_full(&next), "live seed {seed}");
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️tests/🔬️unit/🦀️.rs
+index 8ffca26..57de478 100644
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️tests/🔬️unit/🦀️.rs
+@@ -55,7 +55,7 @@ impl UnitSource for Mock {
+         for (index, member) in document.members.iter().enumerate() {
+             let id = member.id.clone();
+             let section_index = document.sections.iter().position(|section| section.id == member.section);
+-            let mut reads = ReadSet::new([format!("members.{index}"), "gamma".to_owned(), "sections.*.id".to_owned()]);
++            let mut reads = ReadSet::new([format!("members.{index}"), "gamma".to_owned(), "sections.*.id".to_owned(), "members.*.id".to_owned()]);
+             if let Some(section_index) = section_index {
+                 reads = reads.with(format!("sections.{section_index}.capacity"));
+             }
+@@ -755,6 +755,160 @@ fn read_audit_accepts_declared_and_flags_undeclared_reads() {
+     assert!(rows.iter().all(Vec::is_empty), "{rows:?}");
+ }
+ 
++#[derive(Clone, Copy, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
++enum Grade {
++    Low,
++    High,
++}
++
++#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
++struct Choosing {
++    grade: Grade,
++    limit: Option<f64>,
++    second: Option<Grade>,
++    span: f64,
++    note: String,
++}
++
++#[test]
++fn read_audit_tries_the_other_choices_and_names_why_a_leaf_stays() {
++    let document = Choosing { grade: Grade::Low, limit: None, second: None, span: 5.0, note: "n".to_owned() };
++    let planted = CheckUnit::new(UnitId::new("planted", "x"), vec![], ReadSet::new(["note"]), CostTier::T0, |doc: &Choosing| {
++        vec![result("grade", if doc.grade == Grade::High { 2.0 } else { 0.0 }, 1.0), result("limit", if doc.limit.is_some() { 2.0 } else { 0.0 }, 1.0), result("span", if doc.span > 0.0 { 0.0 } else { 2.0 }, 1.0)]
++    });
++    let listing = |text: &str| -> Alternatives {
++        let schema: DslValue = semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("schema");
++        Alternatives::of(&schema, std::slice::from_ref(&document))
++    };
++    let audited = |alternatives: &Alternatives| audit_unit_reads_with(std::slice::from_ref(&planted), &document, alternatives);
++    let named = |paths: &[&str]| vec![paths.iter().map(|path| (*path).to_owned()).collect::<Vec<_>>()];
++    let stayed = |reasons: &[(&str, Unchanged)]| reasons.iter().map(|(path, why)| ((*path).to_owned(), *why)).collect::<std::collections::BTreeMap<_, _>>();
++    let offered = listing(r##"{"properties":{"grade":{"$ref":"#/$defs/Grade"}},"$defs":{"Grade":{"type":"string","enum":["Low","High"]}}}"##);
++    let found = audited(&offered);
++    assert_eq!(found.undeclared, named(&["grade", "limit", "span"]));
++    assert_eq!(found.unchanged, stayed(&[("second", Unchanged::Optional)]));
++    assert!((0..8).filter_map(|seed| leaf_edit(&document, seed, &offered)).any(|edited| edited.grade == Grade::High), "the random edits choose");
++    let blind = audited(&Alternatives::default());
++    assert_eq!(blind.undeclared, named(&["limit", "span"]));
++    assert_eq!(blind.unchanged, stayed(&[("grade", Unchanged::Text), ("second", Unchanged::Optional)]));
++    assert_eq!(audited(&listing(r#"{"properties":{"grade":{"enum":["Low","Middle"]}}}"#)).unchanged.get("grade"), Some(&Unchanged::Choice));
++    assert_eq!(audited(&listing(r#"{"properties":{"second":{"default":"High"}}}"#)).unchanged.get("second"), None);
++}
++
++#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
++struct Cluster {
++    items: Vec<u32>,
++}
++
++#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
++struct Nest {
++    extras: Vec<u32>,
++    groups: Vec<Cluster>,
++}
++
++#[test]
++fn every_collection_is_filled_at_every_depth() {
++    let nest = |extras: &[u32], groups: &[&[u32]]| Nest { extras: extras.to_vec(), groups: groups.iter().map(|items| Cluster { items: items.to_vec() }).collect() };
++    let documents = vec![nest(&[1, 2, 3], &[]), nest(&[], &[&[]]), nest(&[], &[&[7]])];
++    assert_eq!(with_every_collection(documents.clone()).last(), Some(&nest(&[1, 2, 3], &[&[7]])));
++    assert_eq!(with_every_collection(vec![nest(&[], &[&[], &[], &[]]), nest(&[], &[&[7]])]).last(), Some(&nest(&[], &[&[7], &[], &[]])));
++}
++
++#[test]
++fn read_audit_crosses_limits_by_halving_doubling_and_the_schema_bounds() {
++    let document = Nest { extras: vec![500], groups: vec![] };
++    let limit = |name: &str, passes: fn(u32) -> bool| CheckUnit::new(UnitId::new(name, "x"), vec![], ReadSet::new(["groups"]), CostTier::T0, move |doc: &Nest| vec![result("row", if passes(doc.extras[0]) { 0.0 } else { 2.0 }, 1.0)]);
++    let units = [limit("low", |value| value > 300), limit("high", |value| value < 900), limit("least", |value| value != 7)];
++    let schema: DslValue = semio_framework_pack_json::from_json_str(r#"{"properties":{"extras":{"items":{"type":"integer","minimum":7}}}}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("schema");
++    let found = audit_unit_reads_with(&units, &document, &Alternatives::of(&schema, std::slice::from_ref(&document)));
++    assert!(found.undeclared.iter().all(|paths| !paths.is_empty()), "{:?}", found.undeclared);
++}
++
++#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
++struct Lane {
++    number: u32,
++    width: f64,
++}
++
++#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
++struct Road {
++    lanes: Vec<Lane>,
++}
++
++#[test]
++fn read_audit_sees_behind_equal_rows_in_a_copy_with_distinct_rows() {
++    let document = Road { lanes: vec![Lane { number: 1, width: 3.0 }, Lane { number: 2, width: 3.0 }] };
++    let first = CheckUnit::new(UnitId::new("planted", "x"), vec![], ReadSet::new(["lanes.*.width"]), CostTier::T0, |doc: &Road| vec![result("lane", doc.lanes.iter().find(|lane| lane.number == 1).unwrap_or(&doc.lanes[0]).width, 4.0)]);
++    let alternatives = Alternatives::default();
++    let audited = |document: &Road, alternatives: &Alternatives| audit_unit_reads_with(std::slice::from_ref(&first), document, alternatives);
++    assert!(audited(&document, &alternatives).undeclared[0].is_empty(), "equal widths hide the number");
++    let documents = with_distinct_rows(vec![document.clone()], &alternatives);
++    assert_eq!(documents[1..], [Road { lanes: vec![Lane { number: 2, width: 3.0 * 1.1 }, Lane { number: 1, width: 3.0 }] }]);
++    assert!(!audited(&documents[1], &alternatives).undeclared[0].is_empty());
++    assert_eq!(audited(&document, &Alternatives::default().until(std::time::Instant::now())).left_out, 2, "the widths are declared, so only the two numbers are left out");
++}
++
++#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
++#[allow(non_snake_case)]
++struct Named {
++    id: String,
++    afterId: String,
++}
++
++#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
++struct Shelf {
++    beams: Vec<Named>,
++}
++
++#[test]
++fn read_audit_gives_a_reference_the_id_of_a_row_and_a_row_no_other_id() {
++    let beam = |id: &str| Named { id: id.to_owned(), afterId: String::new() };
++    let document = Shelf { beams: vec![beam("a"), beam("b")] };
++    let follows = CheckUnit::new(UnitId::new("planted", "follows"), vec![], ReadSet::new(["beams.*.id"]), CostTier::T0, |doc: &Shelf| vec![result("follows", if doc.beams.iter().any(|beam| beam.id == doc.beams[0].afterId) { 2.0 } else { 0.0 }, 1.0)]);
++    let twins = CheckUnit::new(UnitId::new("planted", "twins"), vec![], ReadSet::new(["title"]), CostTier::T0, |doc: &Shelf| vec![result("twins", if doc.beams[0].id == doc.beams[1].id { 2.0 } else { 0.0 }, 1.0)]);
++    let found = audit_unit_reads_with(&[follows, twins], &document, &Alternatives::default());
++    assert!(!found.undeclared[0].is_empty(), "a new text never names a row");
++    assert!(found.undeclared[1].is_empty(), "no edit makes two rows share an id");
++}
++
++#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
++struct Part {
++    length: f64,
++    braced: bool,
++}
++
++#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
++struct Yard {
++    beams: Vec<Part>,
++    posts: Vec<Part>,
++}
++
++#[test]
++fn read_audit_gives_every_collection_a_turn_and_choices_go_before_numbers() {
++    let part = |length| Part { length, braced: false };
++    let document = Yard { beams: vec![part(1.0), part(2.0)], posts: vec![part(3.0)] };
++    let order = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
++    let (seen, base) = (order.clone(), document.clone());
++    let watches = CheckUnit::new(UnitId::new("planted", "watches"), vec![], ReadSet::new(["title"]), CostTier::T0, move |doc: &Yard| {
++        let parts = doc.beams.iter().zip(&base.beams).map(|(now, was)| ("beams", now, was)).chain(doc.posts.iter().zip(&base.posts).map(|(now, was)| ("posts", now, was)));
++        for (row, (list, now, was)) in parts.enumerate() {
++            if now != was {
++                let changed = (list, row, if now.braced != was.braced { "braced" } else { "length" });
++                let mut order = seen.lock().unwrap();
++                if order.last() != Some(&changed) {
++                    order.push(changed);
++                }
++            }
++        }
++        vec![result("watches", 0.0, 1.0)]
++    });
++    audit_unit_reads_with(std::slice::from_ref(&watches), &document, &Alternatives::default());
++    assert_eq!(*order.lock().unwrap(), [("beams", 0, "braced"), ("posts", 2, "braced"), ("beams", 0, "length"), ("posts", 2, "length"), ("beams", 1, "braced"), ("beams", 1, "length")]);
++    order.lock().unwrap().clear();
++    audit_unit_reads_with(std::slice::from_ref(&watches), &document, &Alternatives::default().starting_at(1));
++    assert_eq!(order.lock().unwrap().len(), 6, "another start tries the same leaves");
++}
++
+ static DECODED: AtomicUsize = AtomicUsize::new(0);
+ 
+ #[derive(Clone)]

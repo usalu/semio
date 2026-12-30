@@ -488,20 +488,21 @@ async function installSite(request: Pick<SiteRequestV1, "signal" | "dryRun" | "d
     const present = await existingFile(destination, file.path);
     if (present) {
       const current = (await fingerprint(present, signal)).sha256;
+      const previous = owned.get(file.path), authorized = adoptions.get(file.path);
+      if (authorized !== undefined) {
+        if (current !== authorized) throw new Error(`Adoption digest changed: ${file.path}`);
+        adoptions.delete(file.path);
+      }
       if (current === file.sha256) {
         unchanged.push(file.path);
-        if (!owned.has(file.path)) {
+        if (previous === undefined && authorized === undefined) {
           if (release && file.path.startsWith(releasePath(release))) throw new Error(`An unmanaged file occupies an immutable release path: ${file.path}`);
           unmanaged.add(file.path);
         }
         continue;
       }
-      const previous = owned.get(file.path);
       if (previous === undefined) {
-        const authorized = adoptions.get(file.path);
         if (authorized === undefined) throw new Error(`Refusing to replace a file no publication wrote: ${file.path}`);
-        if (current !== authorized) throw new Error(`Adoption digest changed: ${file.path}`);
-        adoptions.delete(file.path);
       } else if (current !== previous) throw new Error(`Refusing to replace a locally edited site file: ${file.path}`);
       replaced.push(file.path);
     }

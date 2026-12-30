@@ -12,9 +12,10 @@ use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::lowpoly
 use semio_s_artifact_lowpoly_lowpoly_view::{build_doc, LowpolyView};
 use semio_ui_contract::{Component, ContainerRole, Label};
 
-/// 📚️ The empty document and every example the app offers.
+/// 📚️ The empty and initial documents and every example the app offers.
 fn documents() -> Vec<(String, LowpolySnapshot)> {
-    let mut documents = vec![("empty".to_string(), LowpolySnapshot::default())];
+    let initial = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let mut documents = vec![("empty".to_string(), LowpolySnapshot::default()), ("initial".to_string(), initial)];
     for example in LowpolyPlayApp::examples() {
         let snapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::parse_dsl(&example.document_json()).unwrap_or_else(|error| panic!("{}: {error:?}", example.id()));
         documents.push((example.id().to_string(), snapshot));
@@ -68,7 +69,8 @@ fn every_control_of_every_panel_has_an_accessible_name() {
 #[test]
 fn typed_values_apply_on_enter_or_blur_and_the_blend_mode_is_one_select() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let (id, snapshot) = documents().into_iter().find(|(_, snapshot)| !snapshot.objects.is_empty()).expect("an example with objects");
+    let config = LowpolyConfig::default();
+    let (id, snapshot) = documents().into_iter().find(|(_, snapshot)| semio_s_artifact_lowpoly_lowpoly_view::active_object(LowpolyView { snapshot, config: &config }).is_some_and(|object| !object.paint_layers.is_empty())).expect("a document with an active paint layer");
     for (panel, node) in panels(&snapshot, semio_ui_locale::Locale::En) {
         let json = project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("panel projection");
         let projection: serde_json::Value = serde_json::from_str(&json).expect("panel json");
@@ -76,7 +78,7 @@ fn typed_values_apply_on_enter_or_blur_and_the_blend_mode_is_one_select() {
         let mut stack = vec![&projection];
         let mut typed = 0;
         while let Some(node) = stack.pop() {
-            if node["component"]["type"] == "input" && matches!(node["component"]["kind"].as_str(), Some("text" | "number")) {
+            if node["component"]["type"] == "input" && matches!(node["component"]["kind"].as_str().unwrap_or("text"), "text" | "number") {
                 typed += 1;
                 assert_eq!(node["component"]["commit"], "blur", "{id}/{panel}: {}", node["key"]);
                 assert!(node["bindings"].as_array().is_some_and(|bindings| bindings.iter().any(|binding| binding["trigger"] == "commit")), "{id}/{panel}: {}", node["key"]);

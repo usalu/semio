@@ -1,0 +1,29 @@
+[
+  {
+    "case": "matching pair funded",
+    "samePair": true,
+    "funded": true,
+    "admitted": true,
+    "field": "reduction",
+    "rootAdmitted": true,
+    "leafBeforeRootClose": true
+  },
+  {
+    "case": "matching pair denied",
+    "samePair": true,
+    "funded": false,
+    "admitted": false,
+    "field": null,
+    "rootAdmitted": false,
+    "leafBeforeRootClose": true
+  },
+  {
+    "case": "foreign equal pair",
+    "samePair": false,
+    "funded": true,
+    "admitted": false,
+    "field": null,
+    "rootAdmitted": false,
+    "leafBeforeRootClose": true
+  }
+]

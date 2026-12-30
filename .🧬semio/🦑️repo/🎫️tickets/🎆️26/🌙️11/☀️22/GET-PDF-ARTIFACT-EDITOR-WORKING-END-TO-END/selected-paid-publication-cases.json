@@ -1,0 +1,50 @@
+[
+  {
+    "refuse": "",
+    "initial": 17,
+    "preparation": 23,
+    "published": 40,
+    "events": "stage,prepare,seal,finish,commit,publish",
+    "handedBack": false
+  },
+  {
+    "refuse": "stage",
+    "initial": 17,
+    "preparation": 23,
+    "published": null,
+    "events": "stage,handback",
+    "handedBack": true
+  },
+  {
+    "refuse": "prepare",
+    "initial": 17,
+    "preparation": 23,
+    "published": null,
+    "events": "stage,prepare,handback",
+    "handedBack": true
+  },
+  {
+    "refuse": "seal",
+    "initial": 17,
+    "preparation": 23,
+    "published": null,
+    "events": "stage,prepare,seal,handback",
+    "handedBack": true
+  },
+  {
+    "refuse": "finish",
+    "initial": 17,
+    "preparation": 23,
+    "published": null,
+    "events": "stage,prepare,seal,finish,handback",
+    "handedBack": true
+  },
+  {
+    "refuse": "",
+    "initial": 0,
+    "preparation": 0,
+    "published": 0,
+    "events": "stage,prepare,seal,finish,commit,publish",
+    "handedBack": false
+  }
+]

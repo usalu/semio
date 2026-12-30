@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "format": "ascii",
+      "bytesBase64": "cGx5CmZvcm1hdCBhc2NpaSAxLjAKZWxlbWVudCB2ZXJ0ZXggMgpwcm9wZXJ0eSBsaXN0IHVjaGFyIHNob3J0IHdlaWdodHMKcHJvcGVydHkgZmxvYXQgeApwcm9wZXJ0eSBsaXN0IHVjaGFyIGludCBuZWlnaGJvcnMKcHJvcGVydHkgZmxvYXQgeQpwcm9wZXJ0eSBmbG9hdCB6CnByb3BlcnR5IHVjaGFyIHJlZApwcm9wZXJ0eSB1Y2hhciBncmVlbgpwcm9wZXJ0eSB1Y2hhciBibHVlCmVuZF9oZWFkZXIKMiA0IC01IDEgMSA5IDIgMyAyNTUgMCAwCjAgLTEgMiA3IDggMCA0IDAgMjU1IDI1NQo="
+    },
+    {
+      "format": "binary_little_endian",
+      "bytesBase64": "cGx5CmZvcm1hdCBiaW5hcnlfbGl0dGxlX2VuZGlhbiAxLjAKZWxlbWVudCB2ZXJ0ZXggMgpwcm9wZXJ0eSBsaXN0IHVjaGFyIHNob3J0IHdlaWdodHMKcHJvcGVydHkgZmxvYXQgeApwcm9wZXJ0eSBsaXN0IHVjaGFyIGludCBuZWlnaGJvcnMKcHJvcGVydHkgZmxvYXQgeQpwcm9wZXJ0eSBmbG9hdCB6CnByb3BlcnR5IHVjaGFyIHJlZApwcm9wZXJ0eSB1Y2hhciBncmVlbgpwcm9wZXJ0eSB1Y2hhciBibHVlCmVuZF9oZWFkZXIKAgQA+/8AAIA/AQkAAAAAAABAAABAQP8AAAAAAIC/AgcAAAAIAAAAAAAAAAAAgEAA//8="
+    },
+    {
+      "format": "binary_big_endian",
+      "bytesBase64": "cGx5CmZvcm1hdCBiaW5hcnlfYmlnX2VuZGlhbiAxLjAKZWxlbWVudCB2ZXJ0ZXggMgpwcm9wZXJ0eSBsaXN0IHVjaGFyIHNob3J0IHdlaWdodHMKcHJvcGVydHkgZmxvYXQgeApwcm9wZXJ0eSBsaXN0IHVjaGFyIGludCBuZWlnaGJvcnMKcHJvcGVydHkgZmxvYXQgeQpwcm9wZXJ0eSBmbG9hdCB6CnByb3BlcnR5IHVjaGFyIHJlZApwcm9wZXJ0eSB1Y2hhciBncmVlbgpwcm9wZXJ0eSB1Y2hhciBibHVlCmVuZF9oZWFkZXIKAgAE//s/gAAAAQAAAAlAAAAAQEAAAP8AAAC/gAAAAgAAAAcAAAAIAAAAAECAAAAA//8="
+    }
+  ],
+  "expectedPositions": [
+    1,
+    2,
+    3,
+    -1,
+    0,
+    4
+  ],
+  "expectedColors": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    1
+  ]
+}

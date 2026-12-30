@@ -1,0 +1,9 @@
+# Large-frame supersession candidate
+
+The composable `frameSupersessionSource` transform and exact R168 plan are in `ifc-frame-supersession-overlay.ts` and `ifc-frame-supersession-plan.json`. Frame identity includes model, view, type-preview identity, camera, dimensions, pixel ratio, section and wireframe. Same-input requests coalesce a subsequent repaint so selection overlays refresh. Picking rejects a displayed frame whose inputs no longer match current inputs.
+
+The first changed same-view request cancels obsolete preparation. The successor is protected from repeated cancellation: it continues in bounded chunks while newer requests coalesce. If it is stale at completion or swap, it is discarded and the latest request starts. This prevents a restart loop from starving all preparation work; continuous movement faster than a whole preparation can still defer any fresh visible frame until movement settles. An old callback cannot clear the new job's scheduling state. Resize retains the old canvas backing size until the current frame swaps. Stop and model/view changes still cancel.
+
+Deterministic extracted-source scheduler tests include supersession, a canceled callback, Stop, continued work during repeated movement and no-model protection-bit consumption (20261229T120049054Z-72095-zrbg46). Independent JSDOM tests cover resize and same-input selection repaint (20261229T120047746Z-72069-dfib3a) and reject stale-camera picks while accepting matching ones (20261229T120202075Z-73767-h8amaz). The original R168 baseline published the obsolete frame in the scheduler case. Frame and type-camera transforms commute and their combined source passed strict TypeScript (20261229T120127827Z-72893-dij3ga).
+
+These tests mock rendering and scheduling; they do not prove browser presentation or measure interaction latency. Browser testing with a large real scene and generation-correlated timing remains necessary. No ordinary source was changed.

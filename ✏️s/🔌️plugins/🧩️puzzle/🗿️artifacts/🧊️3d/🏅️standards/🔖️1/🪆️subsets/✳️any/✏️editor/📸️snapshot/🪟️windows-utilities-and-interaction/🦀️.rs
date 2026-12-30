@@ -1,4 +1,4 @@
-//! 🪟️ Windows, utilities and interaction: the fill tool and window id helpers, the utility map hit, the interaction snapshot and the number edits and focus selection. See [`super`].
+//! 🪟️ Windows, utilities and interaction: the fill tool and window id helpers, the interaction snapshot and the number edits and focus selection. See [`super`].
 
 use super::*;
 
@@ -35,23 +35,12 @@ fn puzzle3d_first_instance_id<'a>(ids: impl IntoIterator<Item = Option<&'a str>>
     ids.into_iter().flatten().find(|id| !id.is_empty() && !puzzle3d_window_id_is_kind(id))
 }
 
-fn puzzle3d_utility_map_hit<'a>(view: &'a semio_plugin::ViewModel, wid: &str) -> Option<&'a String> {
-    view.active_utility_by_window_id.get(wid).or_else(|| {
-        if !puzzle3d_window_id_is_kind(wid) {
-            return None;
-        }
-        view.focused_window_id
-            .as_deref()
-            .and_then(|focused| view.active_utility_by_window_id.get(focused))
-            .or_else(|| {
-                view.active_utility_by_window_id.iter().find_map(|(key, utility)| {
-                    (key.starts_with(wid) && key.as_str() != wid && utility.as_ref().is_some_and(|value| !value.is_empty())).then_some(utility)
-                })
-            })
-    }).and_then(Option::as_ref)
-}
-
 pub fn puzzle3d_addressed_window_id<'a>(view_state: Option<&'a semio_plugin::ViewModel>, keyed: Option<&'a str>, fallback: Option<&'a str>, roster: &'a [String]) -> &'a str {
+    if let Some(view) = view_state {
+        if let Some(id) = [keyed, view.window_id.as_deref()].into_iter().flatten().find(|id| view.window_instances.iter().any(|window| window.id == *id)) {
+            return id;
+        }
+    }
     puzzle3d_first_instance_id([
         keyed,
         view_state.and_then(|view| view.window_id.as_deref()),
@@ -69,13 +58,10 @@ pub fn puzzle3d_addressed_window_id<'a>(view_state: Option<&'a semio_plugin::Vie
 
 /// 🛠️ The shared window owner resolves pane utilities; the mode-wide fill tool retains its viewport interaction.
 pub fn puzzle3d_scene_active_utility(config: &Puzzle3dRuntime, view_state: Option<&semio_plugin::ViewModel>, window_id: Option<&str>) -> String {
-    if puzzle3d_fill_tool_active(config) {
-        return PUZZLE3D_FILL_TOOL_ID.to_string();
-    }
-    view_state
-        .and_then(|view| view.window_utility(window_id))
-        .map(str::to_string)
-        .unwrap_or_else(|| PUZZLE3D_DEFAULT_UTILITY.to_string())
+    view_state.and_then(|view| view.window_utility(window_id))
+        .or_else(|| puzzle3d_fill_tool_active(config).then_some(PUZZLE3D_FILL_TOOL_ID))
+        .unwrap_or(PUZZLE3D_DEFAULT_UTILITY)
+        .to_string()
 }
 
 pub fn puzzle3d_brush_target_vortex(envelope: &Puzzle3dScene, interaction: &Puzzle3dInteractionSnapshot) -> Option<String> {

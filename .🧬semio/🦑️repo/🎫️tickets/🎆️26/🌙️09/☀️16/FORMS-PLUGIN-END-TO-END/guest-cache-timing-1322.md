@@ -1,0 +1,3 @@
+# Guest cache timing at 13:22
+
+Owner 20261227T124043714Z-89600-70ivmz advanced from 372 units processed and 196 reused at 9.5 minutes to 377 processed and 201 reused at 10.5 minutes. Its last minute therefore processed five reused units; sampled heartbeats reported zero running rustc (20261227T132211567Z-77817-rxg6e9). These samples show slow progress, not the cause or continuous absence of activity. Separate capacity status had no ordinary queue or waiters and -146 MB headroom at that instant (20261227T132217110Z-78028-5cb46l). No concrete scheduler defect or safe corrective action was established; no build or mutation was made.

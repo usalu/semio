@@ -8,8 +8,9 @@ export type PaintProgress = Readonly<{ pending: boolean; completed: number; tota
 export function PaintFeedback({ language, switching, failure, progress, onCancel }: { readonly language?: string; readonly switching: boolean; readonly failure?: string; readonly progress: PaintProgress; readonly onCancel: () => void }) {
   const spoken = language === undefined ? undefined : localeLanguageV1(language);
   const text = spoken === "en" ? { switching: "Switching tools…", rendering: "Rendering image", cancel: "Cancel rendering", failed: "Image rendering failed" } : spoken === "de" ? { switching: "Werkzeug wird gewechselt …", rendering: "Bild wird gerendert", cancel: "Rendern abbrechen", failed: "Bild konnte nicht gerendert werden" } : null;
-  const message = failure ?? (text && progress.error ? `${text.failed}: ${progress.error}` : null);
-  const rendering = progress.pending && text;
+  const renderError = text && progress.error ? `${text.failed}: ${progress.error}` : null;
+  const message = [failure, renderError].filter(Boolean).join("\n");
+  const rendering = progress.pending && !progress.error && text;
   if (!message && !rendering && !(switching && text)) return null;
   return (
     <SharedBorderRow orientation="vertical" data-slot="paint-feedback" {...surfaceControlProps}

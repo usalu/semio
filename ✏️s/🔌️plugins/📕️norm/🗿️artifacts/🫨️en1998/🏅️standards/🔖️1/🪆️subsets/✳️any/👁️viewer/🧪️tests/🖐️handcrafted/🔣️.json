@@ -57,7 +57,24 @@
           "Verhaltensbeiwert q und Basisschub",
           "Bedeutungskategorie"
         ]
-      }
+      },
+      "fields": [
+        {
+          "name": "sApR",
+          "en": "DE plateau spectral acceleration S_aP,R (subsoil A-R, 475 a)",
+          "de": "DE-Plateau-Spektralbeschleunigung S_aP,R (Untergrund A-R, 475 a)"
+        },
+        {
+          "name": "aGr",
+          "en": "EN reference PGA a_gR (DE: derived from S_aP,R)",
+          "de": "EN-Bezugsspitzenwert a_gR (DE: aus S_aP,R)"
+        },
+        {
+          "name": "q0",
+          "en": "Basic behaviour factor q₀",
+          "de": "Grundwert Verhaltensbeiwert q₀"
+        }
+      ]
     },
     {
       "role": "storey-stack",
@@ -70,7 +87,34 @@
           "Geschossstapel",
           "Seismische Masse"
         ]
-      }
+      },
+      "fields": [
+        {
+          "name": "heightM",
+          "en": "Storey height",
+          "de": "Geschosshöhe"
+        },
+        {
+          "name": "permanentGkN",
+          "en": "Permanent action ΣG_k",
+          "de": "Ständige Einwirkung ΣG_k"
+        },
+        {
+          "name": "driftXM",
+          "en": "Interstorey drift X",
+          "de": "Stockwerksverschiebung X"
+        },
+        {
+          "name": "driftYM",
+          "en": "Interstorey drift Y",
+          "de": "Stockwerksverschiebung Y"
+        },
+        {
+          "name": "shearResistanceN",
+          "en": "Storey shear resistance",
+          "de": "Geschoss-Querkrafttragfähigkeit"
+        }
+      ]
     },
     {
       "role": "elements",
@@ -81,7 +125,39 @@
         "de": [
           "Bauteile des Gebäudes"
         ]
-      }
+      },
+      "fields": [
+        {
+          "name": "detailingCompatibleWithQ",
+          "en": "q-compatible detailing",
+          "de": "q-gerechte Durchbildung"
+        },
+        {
+          "name": "minDimensionM",
+          "en": "Min cross-section dimension",
+          "de": "Mindestquerschnittsabmessung"
+        },
+        {
+          "name": "rho",
+          "en": "Longitudinal reinforcement ratio ρ",
+          "de": "Längsbewehrungsgrad ρ"
+        },
+        {
+          "name": "rhoPrime",
+          "en": "Compression reinforcement ratio ρ′",
+          "de": "Druckbewehrungsgrad ρ′"
+        },
+        {
+          "name": "omegaWd",
+          "en": "Confinement ratio ω_wd",
+          "de": "Umschnürungsgrad ω_wd"
+        },
+        {
+          "name": "effectiveStiffnessRatio",
+          "en": "Declared effective share of the gross wall stiffness (EN 1998-1 4.3.1(6)), used only when the basis is declared; 0 < ratio <= 1 (1 = uncracked)",
+          "de": "Angegebener wirksamer Anteil der Brutto-Wandsteifigkeit (EN 1998-1 4.3.1(6)), nur bei Basis angegeben verwendet; 0 < Anteil <= 1 (1 = ungerissen)"
+        }
+      ]
     }
   ]
 }

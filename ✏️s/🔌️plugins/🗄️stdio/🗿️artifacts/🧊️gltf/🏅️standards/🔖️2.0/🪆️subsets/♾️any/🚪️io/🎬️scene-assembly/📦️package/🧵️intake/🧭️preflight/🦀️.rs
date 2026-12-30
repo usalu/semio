@@ -6,6 +6,16 @@ use semio_framework_job::{admit_original_construction_settled, receive_original_
 use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError, ValueRefusalKind};
 use std::mem::size_of;
 
+#[cfg(any(test, feature = "testing"))]
+#[path = "root-wire.rs"]
+mod root_wire;
+
+#[cfg(any(test, feature = "testing"))]
+#[path = "source-archive.rs"]
+mod source_archive;
+#[cfg(feature = "testing")]
+pub use source_archive::{SourceArchive, SourceArchiveSet};
+
 type Files = Vec<(String, Vec<u8>)>;
 
 #[derive(Clone, Copy)]
@@ -23,7 +33,12 @@ fn invalid(message: &'static str) -> ValueError { ValueError::invariant(message)
 fn refusal(error: PackageIntakeError, progress: RetainedCloneProgress) -> ValueError {
     let limited = matches!(error, PackageIntakeError::TooLarge | PackageIntakeError::TooManyFiles | PackageIntakeError::Directory(ZipDirectoryError::TooLarge | ZipDirectoryError::TooManyEntries));
     let kind = if limited { ValueRefusalKind::OwnershipLimit } else { ValueRefusalKind::InvalidValue };
-    let message = if limited { "archive envelope exceeds the package limit" } else { "archive envelope is invalid" };
+    let message = match error {
+        _ if limited => "archive envelope exceeds the package limit",
+        PackageIntakeError::Duplicate => "duplicate package path",
+        PackageIntakeError::Path(_) => "archive package path is unsafe",
+        _ => "archive envelope is invalid",
+    };
     ValueError::literal(kind, message).with_retained_progress(progress)
 }
 fn collection_refusal(error: super::PackageCollectionError, prefix: RetainedCloneProgress) -> ValueError {
@@ -327,7 +342,7 @@ impl SourcePreflight {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ArchiveContinuation { Pending, Candidate, Complete }
 
-struct SourcePackage {
+pub(crate) struct SourcePackage {
     admission: OriginalConstructionAdmission,
     capture: Option<Capture>,
     collection: Option<super::PackageCollection>,
@@ -341,9 +356,18 @@ struct SourcePackage {
     body_issued: bool, body_adopted: bool, committed: bool, continuing: bool, archive_finished: bool,
     buffer: [u8; 128], filled: usize, flushed: usize,
     retirement: semio_framework_value::retirement::controlled::ControlledRetirement<super::PackageSnapshotInput>,
+    #[cfg(any(test, feature = "testing"))]
+    root: super::super::root_policy::selector::PackageRootSelection,
+    #[cfg(any(test, feature = "testing"))]
+    wire: root_wire::WireRead,
 }
 impl Default for SourcePackage {
-    fn default() -> Self { Self { admission: Default::default(), capture: None, collection: None, envelope: Default::default(), ledger_bound: false, decision: None, reserved: false, handed_off: false, member: semio_framework_value::retirement::controlled::ControlledRetirement::empty(), staged: semio_framework_value::retirement::controlled::ControlledRetirement::empty(), body_issued: false, body_adopted: false, committed: false, continuing: false, archive_finished: false, buffer: [0; 128], filled: 0, flushed: 0, retirement: semio_framework_value::retirement::controlled::ControlledRetirement::empty() } }
+    fn default() -> Self { Self { admission: Default::default(), capture: None, collection: None, envelope: Default::default(), ledger_bound: false, decision: None, reserved: false, handed_off: false, member: semio_framework_value::retirement::controlled::ControlledRetirement::empty(), staged: semio_framework_value::retirement::controlled::ControlledRetirement::empty(), body_issued: false, body_adopted: false, committed: false, continuing: false, archive_finished: false, buffer: [0; 128], filled: 0, flushed: 0, retirement: semio_framework_value::retirement::controlled::ControlledRetirement::empty(),
+        #[cfg(any(test, feature = "testing"))]
+        root: Default::default(),
+        #[cfg(any(test, feature = "testing"))]
+        wire: Default::default(),
+    } }
 }
 impl SourcePackage {
     fn admit(&mut self, source: &StableSource<Files>, ordinal: usize, original: &mut Option<super::PackageCollection>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
@@ -723,24 +747,31 @@ impl SourcePackage {
         if !self.continuing { return Err(invalid("archive member has not been committed").into()); }
         let cursor = self.envelope.cursor.as_ref().ok_or_else(|| invalid("archive cursor is absent"))?; cursor.validate_owner(source, ordinal, cx)?;
         if cursor.intake.stage() == PackageIntakeStage::Done {
-            if !self.archive_finished {
-                let demand = RetirementDemand { copy_bytes: size_of::<bool>(), depth: 1, ..Default::default() };
-                if !grant(demand, 1, 2, cx) { return Ok(ArchiveContinuation::Pending); }
-                let Some(files) = source.source(cx)? else { return Ok(ArchiveContinuation::Pending); }; cursor.validate(source, ordinal, files, cx)?;
-                let loan = cx.retained_grant();
-                let Some((result, work)) = cx.with_original_source_effect(loan, |_, effect| -> Result<Option<RetainedCloneStep>, ValueError> {
-                    if effect.grant().maximum_items == 0 || !effect.funds(demand, 1)? { return Ok(None); }
-                    if !effect.performed(1)? { return Err(invalid("archive completion exceeded Work")); }
-                    self.archive_finished = true;
-                    Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })))
-                })? else { return Ok(ArchiveContinuation::Pending); };
-                let Some(step) = result? else { return Ok(ArchiveContinuation::Pending); };
-                receive_original_retained_work(cx, RetainedWorkOutcome::<_, ValueError> { result: Ok(step), work })?;
-            }
-            return Ok(ArchiveContinuation::Complete);
+            return Ok(if self.complete_archive(source, ordinal, cx)? { ArchiveContinuation::Complete } else { ArchiveContinuation::Pending });
         }
         if self.candidate(source, ordinal, cx)? { Ok(ArchiveContinuation::Candidate) } else { Ok(ArchiveContinuation::Pending) }
     }
+
+    fn complete_archive(&mut self, source: &StableSource<Files>, ordinal: usize, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if self.archive_finished { return Ok(true); }
+        let cursor = self.envelope.cursor.as_ref().ok_or_else(|| invalid("archive cursor is absent"))?;
+        cursor.validate_owner(source, ordinal, cx)?;
+        if cursor.intake.stage() != PackageIntakeStage::Done { return Err(invalid("archive completion preceded its central directory").into()); }
+        let demand = RetirementDemand { copy_bytes: size_of::<bool>(), depth: 1, ..Default::default() };
+        if !grant(demand, 1, 2, cx) { return Ok(false); }
+        let Some(files) = source.source(cx)? else { return Ok(false); }; cursor.validate(source, ordinal, files, cx)?;
+        let loan = cx.retained_grant();
+        let Some((result, work)) = cx.with_original_source_effect(loan, |_, effect| -> Result<Option<RetainedCloneStep>, ValueError> {
+            if effect.grant().maximum_items == 0 || !effect.funds(demand, 1)? { return Ok(None); }
+            if !effect.performed(1)? { return Err(invalid("archive completion exceeded Work")); }
+            self.archive_finished = true;
+            Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })))
+        })? else { return Ok(false); };
+        let Some(step) = result? else { return Ok(false); };
+        receive_original_retained_work(cx, RetainedWorkOutcome::<_, ValueError> { result: Ok(step), work })?;
+        Ok(true)
+    }
+
     fn handoff_snapshot(&mut self, source: &StableSource<Files>, ordinal: usize, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         let capture = self.capture.ok_or_else(|| invalid("package source is absent"))?; capture.validate(source, ordinal, cx)?;
         if cx.is_cancelled() || cx.should_yield() { return Ok(false); }
@@ -782,8 +813,52 @@ impl SourcePackage {
         receive_original_retained_work(cx, RetainedWorkOutcome { result, work })?;
         Ok(self.handed_off)
     }
-    #[cfg(test)]
-    fn lend_member<'a>(&'a self, source: &'a StableSource<Files>, archive: usize, member: usize, length: usize, cx: &mut StepContext<'_>) -> Result<Option<BoundPackageRange<'a>>, OriginalTurnFailure> {
+    #[cfg(any(test, feature = "testing"))]
+    fn select_root(&mut self, source: &StableSource<Files>, ordinal: usize, cx: &mut StepContext<'_>) -> Result<Option<Option<usize>>, OriginalTurnFailure> {
+        self.root_turn(source, ordinal, false, cx)
+    }
+
+    #[cfg(any(test, feature = "testing"))]
+    fn root_turn(&mut self, source: &StableSource<Files>, ordinal: usize, closing: bool, cx: &mut StepContext<'_>) -> Result<Option<Option<usize>>, OriginalTurnFailure> {
+        let capture = self.capture.ok_or_else(|| invalid("package source is absent"))?;
+        capture.validate(source, ordinal, cx)?;
+        if !self.handed_off || !self.archive_finished || !self.envelope.empty() { return Err(invalid("snapshot source is not settled").into()); }
+        if let Some(winner) = self.root.released_winner() { return Ok(Some(winner)); }
+        let stopping = closing || cx.is_cancelled();
+        if stopping {
+            if cx.retirement_should_yield() || self.root.awaiting_input() { return Ok(None); }
+        } else {
+            if cx.should_yield() { return Ok(None); }
+            if !capture.check_bytes(source, ordinal, cx)? { return Ok(None); }
+        }
+        let cancel = stopping && self.root.needs_cancel();
+        if !cancel {
+            if let Some(scratch) = self.root.scratch_retirement() {
+                super::stable_source::retirement_step(scratch, cx)?;
+                return Ok(None);
+            }
+        }
+        let slot = self.retirement.original_slot_mut().ok_or_else(|| invalid("snapshot owner is closing"))?;
+        let root = &mut self.root;
+        let loan = cx.retained_grant();
+        let Some((result, work)) = cx.with_original_source_effect(loan, |_, effect| -> Result<_, semio_framework_value::OriginalRetirementFailure> {
+            if cancel { return Ok(root.cancel(effect)?.map(|progress| (progress, None))); }
+            if root.awaiting_input() { return Ok(root.receive(slot, effect)?.map(|progress| (progress, None))); }
+            if root.ready() { return Ok(root.take(slot, effect)?.map(|(progress, winner)| (progress, Some(winner)))); }
+            Ok(root.step(effect)?.map(|progress| (progress, None)))
+        })? else { return Ok(None); };
+        let mut winner = None;
+        let result = result.map(|turn| {
+            let progress = turn.map_or_else(RetainedCloneProgress::default, |(progress, selected)| {
+                winner = selected;
+                progress
+            });
+            RetainedCloneStep::Progress(progress)
+        });
+        receive_original_retained_work(cx, RetainedWorkOutcome { result, work })?;
+        Ok(winner)
+    }
+    pub(crate) fn lend_member<'a>(&'a self, source: &'a StableSource<Files>, archive: usize, member: usize, length: usize, cx: &mut StepContext<'_>) -> Result<Option<BoundPackageRange<'a>>, OriginalTurnFailure> {
         let mut capture = self.capture.ok_or_else(|| invalid("package source is absent"))?; capture.validate(source, archive, cx)?;
         if cx.is_cancelled() || cx.should_yield() { return Ok(None); }
         if !self.archive_finished || !self.handed_off || !self.envelope.empty() { return Err(invalid("snapshot source is not settled").into()); }
@@ -807,6 +882,33 @@ impl SourcePackage {
         let range = super::super::range_read::PackageMemberRange::new(snapshot, member, 0..length, 4096)?;
         Ok(Some(BoundPackageRange { range, capture, source, archive, peeked: None }))
     }
+    #[cfg(any(test, feature = "testing"))]
+    fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        if !self.admission.terminal_is_empty() { return Ok(self.admission.close_demand()); }
+        if !self.envelope.empty() { return self.envelope.close_demands(); }
+        if !self.staged.terminal_is_empty() { return self.staged.selected_demand(body); }
+        if !self.member.terminal_is_empty() { return self.member.selected_demand(body); }
+        if self.collection.is_some() && !self.handed_off {
+            let base = super::PackageCollection::handoff_demand();
+            return Ok(RetirementDemand { copy_bytes: base.copy_bytes + size_of::<bool>(), ..base });
+        }
+        if self.root.has_input() { return self.root.close_demands(body); }
+        if self.handed_off && !self.wire.is_closing() { return self.wire.close_frontier(body); }
+        if let Some(snapshot) = self.retirement.original().filter(|snapshot| snapshot.is_usable()) {
+            if snapshot.lookup_started() { return Ok(super::PackageSnapshotInput::cancel_lookup_demand()); }
+        }
+        if let Some(demand) = self.wire.resource_close_demand()? { return Ok(demand); }
+        if self.retirement.original().is_some_and(|snapshot| snapshot.is_usable() && snapshot.name_started()) {
+            return Ok(super::PackageSnapshotInput::name_frame_demand());
+        }
+        if !self.wire.empty() { return self.wire.close_frontier(body); }
+        if !self.retirement.terminal_is_empty() { return self.retirement.selected_demand(body); }
+        if self.collection.is_some() || self.capture.is_some() {
+            return Ok(RetirementDemand { copy_bytes: size_of::<Option<super::PackageCollection>>() + size_of::<Option<Capture>>(), depth: 1, ..Default::default() });
+        }
+        Ok(RetirementDemand::default())
+    }
+
     fn close(&mut self, source: &StableSource<Files>, ordinal: usize, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if let Some(capture) = self.capture { capture.validate(source, ordinal, cx)?; }
         if !self.admission.terminal_is_empty() { self.admission.close_step(cx)?; return Ok(false); }
@@ -831,6 +933,18 @@ impl SourcePackage {
                 return Ok(false);
             }
         }
+        #[cfg(any(test, feature = "testing"))]
+        if self.root.has_input() { self.root_turn(source, ordinal, true, cx)?; return Ok(false); }
+        #[cfg(any(test, feature = "testing"))]
+        if self.handed_off && !self.wire.is_closing() { self.wire.begin_close(cx)?; return Ok(false); }
+        #[cfg(any(test, feature = "testing"))]
+        if self.close_resource_lookup(cx)? { return Ok(false); }
+        #[cfg(any(test, feature = "testing"))]
+        if self.close_resource_owner(cx)? { return Ok(false); }
+        #[cfg(any(test, feature = "testing"))]
+        if self.close_root_directory(cx)? { return Ok(false); }
+        #[cfg(any(test, feature = "testing"))]
+        if !self.wire.empty() { self.wire.close(cx)?; return Ok(false); }
         if !self.retirement.terminal_is_empty() { super::stable_source::retirement_step(&mut self.retirement, cx)?; return Ok(false); }
         if self.collection.is_some() || self.capture.is_some() {
             let demand = RetirementDemand { copy_bytes: size_of::<Option<super::PackageCollection>>() + size_of::<Option<Capture>>(), depth: 1, ..Default::default() };
@@ -847,22 +961,21 @@ impl SourcePackage {
         }
         Ok(true)
     }
-    fn empty(&self) -> bool { self.admission.terminal_is_empty() && self.capture.is_none() && self.collection.is_none() && self.envelope.empty() && self.staged.terminal_is_empty() && self.member.terminal_is_empty() && self.retirement.terminal_is_empty() }
+    fn empty(&self) -> bool {
+        #[cfg(any(test, feature = "testing"))]
+        if !self.wire.empty() { return false; }
+        self.admission.terminal_is_empty() && self.capture.is_none() && self.collection.is_none() && self.envelope.empty() && self.staged.terminal_is_empty() && self.member.terminal_is_empty() && self.retirement.terminal_is_empty() }
 }
 
-#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum OriginalJsonPeek { Pending, End, Byte(u8) }
-#[cfg(test)]
-impl OriginalJsonPeek { fn is_container(self) -> bool { matches!(self, Self::Byte(b'{' | b'[')) } }
-#[cfg(test)]
-struct BoundPackageRange<'a> {
+pub(crate) enum OriginalJsonPeek { Pending, End, Byte(u8) }
+impl OriginalJsonPeek { pub(crate) fn is_container(self) -> bool { matches!(self, Self::Byte(b'{' | b'[')) } }
+pub(crate) struct BoundPackageRange<'a> {
     range: super::super::range_read::PackageMemberRange<'a>, capture: Capture,
     source: &'a StableSource<Files>, archive: usize, peeked: Option<u8>,
 }
-#[cfg(test)]
 impl<'a> BoundPackageRange<'a> {
-    fn is_done(&self) -> bool { self.range.is_done() }
+    pub(crate) fn is_done(&self) -> bool { self.range.is_done() }
     fn perform<T>(&mut self, cx: &mut StepContext<'_>, base: RetirementDemand, units: u64, items: usize, closing: bool,
         run: impl FnOnce(&mut super::super::range_read::PackageMemberRange<'a>, &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<(RetainedCloneProgress, T)>, ValueError>) -> Result<Option<T>, OriginalTurnFailure> {
         self.capture.validate(self.source, self.archive, cx)?;
@@ -899,12 +1012,12 @@ impl<'a> BoundPackageRange<'a> {
             Err(error) => { receive_original_retained_work(cx, RetainedWorkOutcome::<RetainedCloneStep, ValueError> { result: Err(error), work })?; Ok(None) },
         }
     }
-    fn prepare(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+    pub(crate) fn prepare(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if cx.is_cancelled() || cx.should_yield() { return Ok(false); }
         let (demand, work) = self.range.next_demand()?.ok_or_else(|| invalid("member prepare demand is absent"))?;
         Ok(self.perform(cx, demand, work, 2, false, |range, effect| Ok(range.prepare(effect)?.map(|progress| (progress, ()))))?.is_some())
     }
-    fn peek_json(&mut self, cx: &mut StepContext<'_>) -> Result<OriginalJsonPeek, OriginalTurnFailure> {
+    pub(crate) fn peek_json(&mut self, cx: &mut StepContext<'_>) -> Result<OriginalJsonPeek, OriginalTurnFailure> {
         if cx.is_cancelled() || cx.should_yield() { return Ok(OriginalJsonPeek::Pending); }
         if let Some(byte) = self.peeked {
             let demand = RetirementDemand { copy_bytes: size_of::<u8>(), depth: 1, ..Default::default() };
@@ -933,12 +1046,12 @@ impl<'a> BoundPackageRange<'a> {
         })?;
         Ok(match observed { Some(byte) => { self.peeked = Some(byte); OriginalJsonPeek::Byte(byte) }, None => OriginalJsonPeek::Pending })
     }
-    fn next_span(&mut self, cx: &mut StepContext<'_>) -> Result<Option<&'a [u8]>, OriginalTurnFailure> {
+    pub(crate) fn next_span(&mut self, cx: &mut StepContext<'_>) -> Result<Option<&'a [u8]>, OriginalTurnFailure> {
         if cx.is_cancelled() || cx.should_yield() { return Ok(None); }
         let (demand, work) = self.range.next_demand()?.ok_or_else(|| invalid("member span demand is absent"))?;
         self.perform(cx, demand, work, 2, false, |range, effect| range.next_span(effect))
     }
-    fn consume(&mut self, count: usize, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+    pub(crate) fn consume(&mut self, count: usize, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if cx.is_cancelled() || cx.should_yield() { return Ok(false); }
         let (base, work) = self.range.consume_demand(count)?;
         let clear = self.peeked.is_some(); let extra = if clear { size_of::<Option<u8>>() } else { 0 };
@@ -957,7 +1070,7 @@ impl<'a> BoundPackageRange<'a> {
         if complete && clear { self.peeked = None; }
         Ok(complete)
     }
-    fn close(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+    pub(crate) fn close(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if self.range.is_closed() { return Ok(true); }
         let demand = super::super::range_read::PackageMemberRange::close_demand();
         Ok(self.perform(cx, demand, 1, 1, true, |range, effect| Ok(range.close(effect)?.map(|progress| (progress, ()))))?.is_some())
@@ -965,6 +1078,16 @@ impl<'a> BoundPackageRange<'a> {
 }
 
 impl Capture {
+    #[cfg(any(test, feature = "testing"))]
+    fn check_bytes(&self, source: &StableSource<Files>, ordinal: usize, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        let Some(files) = source.source(cx)? else { return Ok(false); };
+        let bytes = &files.get(ordinal).ok_or_else(|| invalid("archive ordinal disappeared"))?.1;
+        if self.table != files.as_ptr() as usize || self.count != files.len() || self.bytes != bytes.as_ptr() as usize || self.length != bytes.len() {
+            return Err(invalid("archive source changed").into());
+        }
+        Ok(true)
+    }
+
     fn validate(&self, source: &StableSource<Files>, ordinal: usize, cx: &StepContext<'_>) -> Result<(), ValueError> {
         cx.original_source_parent()?.validate_borrowed_context(cx)?;
         let epoch = cx.original_source_epoch().ok_or_else(|| invalid("archive source epoch is absent"))?;

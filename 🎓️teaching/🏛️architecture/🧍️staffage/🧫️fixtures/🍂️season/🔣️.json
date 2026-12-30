@@ -1,0 +1,4577 @@
+{
+ "$comment": "Language-agnostic vectors of the season transform. expected is written by `🧪️tests/🍂️season/🐍️.py --write` (numpy, shapely, python-jsonschema).",
+ "season": "lavender-bush/🔣️.json",
+ "ranks": {
+  "ids": [
+   "leaf-01",
+   "leaf-02",
+   "leaf-03",
+   "leaf-04",
+   "leaf-05",
+   "leaf-06",
+   "leaf-07",
+   "leaf-08",
+   "leaf-09",
+   "leaf-10",
+   "leaf-11",
+   "leaf-12",
+   "leaf-13",
+   "leaf-14",
+   "leaf-15",
+   "leaf-16",
+   "leaf-17",
+   "leaf-18",
+   "leaf-19",
+   "leaf-20",
+   "spike-31",
+   "lobe-01",
+   "twig-α"
+  ],
+  "shares": [
+   0,
+   0.1,
+   0.25,
+   0.5,
+   0.75,
+   0.9,
+   1
+  ]
+ },
+ "resize": {
+  "solids": [
+   {
+    "id": "turned-box",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.4,
+     0.2,
+     0.1
+    ],
+    "transform": {
+     "translation": [
+      0.3,
+      0.15,
+      0.05
+     ],
+     "rotation": [
+      0,
+      0,
+      0.3826834323650898,
+      0.9238795325112867
+     ]
+    }
+   },
+   {
+    "id": "tetrahedron",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "polyhedron",
+    "vertices": [
+     [
+      0.1,
+      0.1,
+      0
+     ],
+     [
+      0.5,
+      0.15,
+      0.02
+     ],
+     [
+      0.2,
+      0.45,
+      0.1
+     ],
+     [
+      0.25,
+      0.2,
+      0.3
+     ]
+    ],
+    "triangles": [
+     [
+      0,
+      2,
+      1
+     ],
+     [
+      0,
+      1,
+      3
+     ],
+     [
+      1,
+      2,
+      3
+     ],
+     [
+      2,
+      0,
+      3
+     ]
+    ]
+   },
+   {
+    "id": "stretched-box",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.2,
+     0.2,
+     0.2
+    ],
+    "transform": {
+     "translation": [
+      0.6,
+      -0.1,
+      0
+     ],
+     "scale": [
+      2,
+      0.5,
+      1.5
+     ]
+    }
+   },
+   {
+    "id": "row",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.1,
+     0.05,
+     0.02
+    ],
+    "transform": {
+     "translation": [
+      0.2,
+      0.1,
+      0
+     ]
+    },
+    "repeat": {
+     "count": 4,
+     "translation": [
+      0.15,
+      0.05,
+      0
+     ]
+    }
+   }
+  ],
+  "cases": [
+   {
+    "solid": "turned-box",
+    "size": 0.5,
+    "pivot": "centre"
+   },
+   {
+    "solid": "turned-box",
+    "size": 1.6,
+    "pivot": "base"
+   },
+   {
+    "solid": "tetrahedron",
+    "size": 0.25,
+    "pivot": "centre"
+   },
+   {
+    "solid": "tetrahedron",
+    "size": 0.7,
+    "pivot": "base"
+   },
+   {
+    "solid": "stretched-box",
+    "size": 0.4,
+    "pivot": "centre"
+   },
+   {
+    "solid": "row",
+    "size": 0.5,
+    "pivot": "centre"
+   },
+   {
+    "solid": "row",
+    "size": 0.3,
+    "pivot": "base"
+   }
+  ]
+ },
+ "blend": {
+  "from": "#3f6b2a",
+  "to": "#c9831f"
+ },
+ "schema": {
+  "cases": [
+   {
+    "name": "fixture",
+    "path": [],
+    "accept": true
+   },
+   {
+    "name": "no-poses",
+    "path": [
+     "season",
+     "poses"
+    ],
+    "delete": true,
+    "accept": false
+   },
+   {
+    "name": "stage-without-title",
+    "path": [
+     "season",
+     "stages",
+     0,
+     "title"
+    ],
+    "delete": true,
+    "accept": false
+   },
+   {
+    "name": "share-above-one",
+    "path": [
+     "season",
+     "stages",
+     0,
+     "tissues",
+     "foliage",
+     "share"
+    ],
+    "value": 1.5,
+    "accept": false
+   },
+   {
+    "name": "size-above-one",
+    "path": [
+     "season",
+     "stages",
+     0,
+     "tissues",
+     "foliage",
+     "size"
+    ],
+    "value": 1.5,
+    "accept": true
+   },
+   {
+    "name": "colour-upper-case",
+    "path": [
+     "season",
+     "colours",
+     "lavender-leaf"
+    ],
+    "value": "#ABCDEF",
+    "accept": false
+   },
+   {
+    "name": "material-without-colour",
+    "path": [
+     "season",
+     "materials",
+     0,
+     "colour"
+    ],
+    "delete": true,
+    "accept": false
+   },
+   {
+    "name": "part-without-scale",
+    "path": [
+     "season",
+     "parts",
+     0,
+     "scales",
+     "200"
+    ],
+    "delete": true,
+    "accept": false
+   },
+   {
+    "name": "unknown-field",
+    "path": [
+     "season",
+     "colour"
+    ],
+    "value": 1,
+    "accept": false
+   },
+   {
+    "name": "unknown-style",
+    "path": [
+     "season",
+     "swatches",
+     "cubist"
+    ],
+    "value": {},
+    "accept": false
+   }
+  ]
+ },
+ "stages": {
+  "state": {
+   "progress": 0.5,
+   "snow": 0,
+   "drought": 0,
+   "frost": 0
+  }
+ },
+ "expected": {
+  "outlived": [],
+  "mixed": [],
+  "underlayer": [
+   true
+  ],
+  "width": [
+   5.0,
+   0.392157,
+   1.0,
+   0.428571,
+   0.149166,
+   0.0
+  ],
+  "heirs": [
+   [
+    "clusters",
+    "flowers"
+   ],
+   [
+    "sprays",
+    "foliage"
+   ]
+  ],
+  "kin": [
+   null,
+   null,
+   null,
+   "wood",
+   null,
+   "wood",
+   "twigs",
+   null,
+   "skirt",
+   null,
+   "moss"
+  ],
+  "plane": [
+   [
+    0.3,
+    0.2
+   ],
+   [
+    0.7,
+    0.15
+   ],
+   [
+    0.741935,
+    0.967742
+   ],
+   null
+  ],
+  "kept": [],
+  "worn": [
+   "leaf",
+   "cork",
+   null,
+   "blossom",
+   "leaf"
+  ],
+  "weathered": [
+   [
+    [
+     "bunch",
+     1.0,
+     1.0,
+     "own"
+    ],
+    [
+     "leaves",
+     0.5,
+     0.8,
+     "young"
+    ],
+    [
+     "raceme",
+     1.0,
+     1.0,
+     "own"
+    ]
+   ],
+   [
+    [
+     "bunch",
+     1.0,
+     1.0,
+     "own"
+    ],
+    [
+     "cap",
+     0.5,
+     0.8,
+     "own"
+    ],
+    [
+     "leaves",
+     0.5,
+     0.8,
+     "green-to-orange-4"
+    ],
+    [
+     "raceme",
+     1.0,
+     1.0,
+     "own"
+    ]
+   ],
+   [
+    [
+     "bunch",
+     0.8,
+     1.0,
+     "own-to-dry-4"
+    ],
+    [
+     "cap",
+     0.2,
+     0.8,
+     "own"
+    ],
+    [
+     "leaves",
+     0.4,
+     0.8,
+     "orange-to-brown-2-to-dry-4"
+    ],
+    [
+     "raceme",
+     0.5,
+     0.5,
+     "dry"
+    ]
+   ],
+   [
+    [
+     "bunch",
+     0.9,
+     1.0,
+     "own-to-dry-2"
+    ],
+    [
+     "leaves",
+     0.45,
+     0.8,
+     "brown-to-dry-2"
+    ],
+    [
+     "raceme",
+     0.75,
+     0.75,
+     "own-to-dry-4"
+    ]
+   ]
+  ],
+  "ranks": [
+   [],
+   [
+    "leaf-04",
+    "leaf-05"
+   ],
+   [
+    "leaf-04",
+    "leaf-05",
+    "leaf-07",
+    "leaf-10",
+    "leaf-18",
+    "lobe-01"
+   ],
+   [
+    "leaf-03",
+    "leaf-04",
+    "leaf-05",
+    "leaf-06",
+    "leaf-07",
+    "leaf-10",
+    "leaf-12",
+    "leaf-13",
+    "leaf-18",
+    "leaf-19",
+    "lobe-01"
+   ],
+   [
+    "leaf-03",
+    "leaf-04",
+    "leaf-05",
+    "leaf-06",
+    "leaf-07",
+    "leaf-09",
+    "leaf-10",
+    "leaf-12",
+    "leaf-13",
+    "leaf-16",
+    "leaf-17",
+    "leaf-18",
+    "leaf-19",
+    "leaf-20",
+    "lobe-01",
+    "spike-31",
+    "twig-α"
+   ],
+   [
+    "leaf-02",
+    "leaf-03",
+    "leaf-04",
+    "leaf-05",
+    "leaf-06",
+    "leaf-07",
+    "leaf-08",
+    "leaf-09",
+    "leaf-10",
+    "leaf-11",
+    "leaf-12",
+    "leaf-13",
+    "leaf-15",
+    "leaf-16",
+    "leaf-17",
+    "leaf-18",
+    "leaf-19",
+    "leaf-20",
+    "lobe-01",
+    "spike-31",
+    "twig-α"
+   ],
+   [
+    "leaf-01",
+    "leaf-02",
+    "leaf-03",
+    "leaf-04",
+    "leaf-05",
+    "leaf-06",
+    "leaf-07",
+    "leaf-08",
+    "leaf-09",
+    "leaf-10",
+    "leaf-11",
+    "leaf-12",
+    "leaf-13",
+    "leaf-14",
+    "leaf-15",
+    "leaf-16",
+    "leaf-17",
+    "leaf-18",
+    "leaf-19",
+    "leaf-20",
+    "lobe-01",
+    "spike-31",
+    "twig-α"
+   ]
+  ],
+  "organs": [
+   [
+    "a",
+    "27",
+    [
+     "spike-27",
+     "stalk-27"
+    ]
+   ],
+   [
+    "a",
+    "28",
+    [
+     "spike-28"
+    ]
+   ],
+   [
+    "b",
+    "28b",
+    [
+     "spike-28b"
+    ]
+   ],
+   [
+    "a",
+    "#blossom",
+    [
+     "petal-3-a",
+     "calyx-9"
+    ]
+   ],
+   [
+    "a",
+    "lobe",
+    [
+     "lobe"
+    ]
+   ],
+   [
+    "b",
+    "27b",
+    [
+     "stalk-27b"
+    ]
+   ],
+   [
+    "a",
+    "l1s3",
+    [
+     "blade-l1s3-1",
+     "blade-l1s3-2",
+     "blade-l1s3-3"
+    ]
+   ],
+   [
+    "a",
+    "l1s4",
+    [
+     "blade-l1s4-1"
+    ]
+   ],
+   [
+    "b",
+    "l1s3",
+    [
+     "blade-l1s3-4"
+    ]
+   ],
+   [
+    "a",
+    "7",
+    [
+     "plume-7"
+    ]
+   ],
+   [
+    "a",
+    "stem",
+    [
+     "stem"
+    ]
+   ]
+  ],
+  "resize": [
+   {
+    "pivot": [
+     0.3,
+     0.15,
+     0.05
+    ],
+    "area": 0.07,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.193934,
+       0.043934,
+       0.406066,
+       0.256066
+      ],
+      "area": 0.02
+     },
+     "front": {
+      "bounds": [
+       0.025,
+       0.043934,
+       0.075,
+       0.256066
+      ],
+      "area": 0.010607
+     },
+     "plan": {
+      "bounds": [
+       0.193934,
+       0.025,
+       0.406066,
+       0.075
+      ],
+      "area": 0.010607
+     }
+    }
+   },
+   {
+    "pivot": [
+     0.229289,
+     -0.062132,
+     0.0
+    ],
+    "area": 0.7168,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.003015,
+       -0.062132,
+       0.681838,
+       0.61669
+      ],
+      "area": 0.2048
+     },
+     "front": {
+      "bounds": [
+       0.0,
+       -0.062132,
+       0.16,
+       0.61669
+      ],
+      "area": 0.108612
+     },
+     "plan": {
+      "bounds": [
+       0.003015,
+       0.0,
+       0.681838,
+       0.16
+      ],
+      "area": 0.108612
+     }
+    }
+   },
+   {
+    "pivot": [
+     0.265041,
+     0.224147,
+     0.101342
+    ],
+    "area": 0.015196,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.22378,
+       0.19311,
+       0.32378,
+       0.28061
+      ],
+      "area": 0.004219
+     },
+     "front": {
+      "bounds": [
+       0.076006,
+       0.19311,
+       0.151006,
+       0.28061
+      ],
+      "area": 0.002969
+     },
+     "plan": {
+      "bounds": [
+       0.22378,
+       0.076006,
+       0.32378,
+       0.151006
+      ],
+      "area": 0.003656
+     }
+    }
+   },
+   {
+    "pivot": [
+     0.1,
+     0.1,
+     0.0
+    ],
+    "area": 0.119134,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.1,
+       0.1,
+       0.38,
+       0.345
+      ],
+      "area": 0.033075
+     },
+     "front": {
+      "bounds": [
+       0.0,
+       0.1,
+       0.21,
+       0.345
+      ],
+      "area": 0.023275
+     },
+     "plan": {
+      "bounds": [
+       0.1,
+       0.0,
+       0.38,
+       0.21
+      ],
+      "area": 0.028665
+     }
+    }
+   },
+   {
+    "pivot": [
+     0.6,
+     -0.1,
+     0.0
+    ],
+    "area": 0.0608,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.52,
+       -0.12,
+       0.68,
+       -0.08
+      ],
+      "area": 0.0064
+     },
+     "front": {
+      "bounds": [
+       -0.06,
+       -0.12,
+       0.06,
+       -0.08
+      ],
+      "area": 0.0048
+     },
+     "plan": {
+      "bounds": [
+       0.52,
+       -0.06,
+       0.68,
+       0.06
+      ],
+      "area": 0.0192
+     }
+    }
+   },
+   {
+    "pivot": [
+     0.2,
+     0.1,
+     0.0
+    ],
+    "area": 0.016,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.175,
+       0.0875,
+       0.45,
+       0.1875
+      ],
+      "area": 0.010625
+     },
+     "front": {
+      "bounds": [
+       -0.005,
+       0.0875,
+       0.005,
+       0.1875
+      ],
+      "area": 0.001
+     },
+     "plan": {
+      "bounds": [
+       0.175,
+       -0.005,
+       0.45,
+       0.005
+      ],
+      "area": 0.00275
+     }
+    }
+   },
+   {
+    "pivot": [
+     0.15,
+     0.075,
+     -0.01
+    ],
+    "area": 0.00576,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.15,
+       0.075,
+       0.315,
+       0.135
+      ],
+      "area": 0.003825
+     },
+     "front": {
+      "bounds": [
+       -0.01,
+       0.075,
+       -0.004,
+       0.135
+      ],
+      "area": 0.00036
+     },
+     "plan": {
+      "bounds": [
+       0.15,
+       -0.01,
+       0.315,
+       -0.004
+      ],
+      "area": 0.00099
+     }
+    }
+   }
+  ],
+  "blend": [
+   "#3f6b2a",
+   "#506e29",
+   "#627127",
+   "#737426",
+   "#847725",
+   "#957a23",
+   "#a77d22",
+   "#b88020",
+   "#c9831f"
+  ],
+  "schema": [
+   true,
+   false,
+   false,
+   false,
+   true,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "stages": {
+   "winter-rest": [
+    "spike-01",
+    "spike-02",
+    "spike-03",
+    "spike-04",
+    "spike-05",
+    "spike-06",
+    "spike-07",
+    "spike-08",
+    "spike-09",
+    "spike-10",
+    "spike-11",
+    "spike-12",
+    "spike-13",
+    "spike-14",
+    "spike-15",
+    "spike-16",
+    "spike-17",
+    "spike-18",
+    "spike-19",
+    "spike-20",
+    "spike-21",
+    "spike-22",
+    "spike-23",
+    "spike-24",
+    "spike-25",
+    "spike-26",
+    "spike-27",
+    "spike-28",
+    "spike-29",
+    "spike-30",
+    "spike-31",
+    "spike-32",
+    "spike-33",
+    "spike-34",
+    "spike-35",
+    "spike-36",
+    "spike-37",
+    "spike-38",
+    "spike-39",
+    "spike-40",
+    "spike-41",
+    "spike-42",
+    "spike-43",
+    "spike-44",
+    "spike-45",
+    "spike-46",
+    "spike-47",
+    "spike-48",
+    "spike-49",
+    "spike-50",
+    "spike-51",
+    "spike-52",
+    "spike-53",
+    "spike-54",
+    "spike-55",
+    "stalk-01",
+    "stalk-02",
+    "stalk-03",
+    "stalk-04",
+    "stalk-05",
+    "stalk-06",
+    "stalk-07",
+    "stalk-08",
+    "stalk-09",
+    "stalk-10",
+    "stalk-11",
+    "stalk-12",
+    "stalk-13",
+    "stalk-14",
+    "stalk-15",
+    "stalk-16",
+    "stalk-17",
+    "stalk-18",
+    "stalk-19",
+    "stalk-20",
+    "stalk-21",
+    "stalk-22",
+    "stalk-23",
+    "stalk-24",
+    "stalk-25",
+    "stalk-26",
+    "stalk-27",
+    "stalk-28",
+    "stalk-29",
+    "stalk-30",
+    "stalk-31",
+    "stalk-32",
+    "stalk-33",
+    "stalk-34",
+    "stalk-35",
+    "stalk-36",
+    "stalk-37",
+    "stalk-38",
+    "stalk-39",
+    "stalk-40",
+    "stalk-41",
+    "stalk-42",
+    "stalk-43",
+    "stalk-44",
+    "stalk-45",
+    "stalk-46",
+    "stalk-47",
+    "stalk-48",
+    "stalk-49",
+    "stalk-50",
+    "stalk-51",
+    "stalk-52",
+    "stalk-53",
+    "stalk-54",
+    "stalk-55",
+    "tuft-a-010",
+    "tuft-a-014",
+    "tuft-a-022",
+    "tuft-a-028",
+    "tuft-a-029",
+    "tuft-a-035",
+    "tuft-a-049",
+    "tuft-a-062",
+    "tuft-a-064",
+    "tuft-a-076",
+    "tuft-a-079",
+    "tuft-a-080",
+    "tuft-a-085",
+    "tuft-a-088",
+    "tuft-a-097",
+    "tuft-a-113",
+    "tuft-a-121",
+    "tuft-a-124",
+    "tuft-a-136",
+    "tuft-a-137",
+    "tuft-a-140",
+    "tuft-a-145",
+    "tuft-a-149",
+    "tuft-a-151",
+    "tuft-a-154",
+    "tuft-a-158",
+    "tuft-a-161",
+    "tuft-a-172",
+    "tuft-a-184",
+    "tuft-a-188",
+    "tuft-a-206",
+    "tuft-a-209",
+    "tuft-a-218",
+    "tuft-b-003",
+    "tuft-b-009",
+    "tuft-b-012",
+    "tuft-b-018",
+    "tuft-b-021",
+    "tuft-b-030",
+    "tuft-b-033",
+    "tuft-b-036",
+    "tuft-b-039",
+    "tuft-b-051",
+    "tuft-b-075",
+    "tuft-b-099",
+    "tuft-b-108",
+    "tuft-b-141",
+    "tuft-b-150",
+    "tuft-b-159",
+    "tuft-b-168",
+    "tuft-b-180",
+    "tuft-b-198",
+    "tuft-b-201",
+    "tuft-b-213",
+    "tuft-b-216"
+   ],
+   "new-growth": [
+    "spike-01",
+    "spike-02",
+    "spike-03",
+    "spike-04",
+    "spike-05",
+    "spike-06",
+    "spike-07",
+    "spike-08",
+    "spike-09",
+    "spike-10",
+    "spike-11",
+    "spike-12",
+    "spike-13",
+    "spike-14",
+    "spike-15",
+    "spike-16",
+    "spike-17",
+    "spike-18",
+    "spike-19",
+    "spike-20",
+    "spike-21",
+    "spike-22",
+    "spike-23",
+    "spike-24",
+    "spike-25",
+    "spike-26",
+    "spike-27",
+    "spike-28",
+    "spike-29",
+    "spike-30",
+    "spike-31",
+    "spike-32",
+    "spike-33",
+    "spike-34",
+    "spike-35",
+    "spike-36",
+    "spike-37",
+    "spike-38",
+    "spike-39",
+    "spike-40",
+    "spike-41",
+    "spike-42",
+    "spike-43",
+    "spike-44",
+    "spike-45",
+    "spike-46",
+    "spike-47",
+    "spike-48",
+    "spike-49",
+    "spike-50",
+    "spike-51",
+    "spike-52",
+    "spike-53",
+    "spike-54",
+    "spike-55",
+    "stalk-01",
+    "stalk-02",
+    "stalk-03",
+    "stalk-04",
+    "stalk-05",
+    "stalk-06",
+    "stalk-07",
+    "stalk-08",
+    "stalk-09",
+    "stalk-10",
+    "stalk-11",
+    "stalk-12",
+    "stalk-13",
+    "stalk-14",
+    "stalk-15",
+    "stalk-16",
+    "stalk-17",
+    "stalk-18",
+    "stalk-19",
+    "stalk-20",
+    "stalk-21",
+    "stalk-22",
+    "stalk-23",
+    "stalk-24",
+    "stalk-25",
+    "stalk-26",
+    "stalk-27",
+    "stalk-28",
+    "stalk-29",
+    "stalk-30",
+    "stalk-31",
+    "stalk-32",
+    "stalk-33",
+    "stalk-34",
+    "stalk-35",
+    "stalk-36",
+    "stalk-37",
+    "stalk-38",
+    "stalk-39",
+    "stalk-40",
+    "stalk-41",
+    "stalk-42",
+    "stalk-43",
+    "stalk-44",
+    "stalk-45",
+    "stalk-46",
+    "stalk-47",
+    "stalk-48",
+    "stalk-49",
+    "stalk-50",
+    "stalk-51",
+    "stalk-52",
+    "stalk-53",
+    "stalk-54",
+    "stalk-55",
+    "tuft-a-010",
+    "tuft-a-022",
+    "tuft-a-029",
+    "tuft-a-035",
+    "tuft-a-062",
+    "tuft-a-064",
+    "tuft-a-080",
+    "tuft-a-088",
+    "tuft-a-140",
+    "tuft-a-145",
+    "tuft-a-154",
+    "tuft-a-172",
+    "tuft-a-184",
+    "tuft-a-206",
+    "tuft-a-209",
+    "tuft-a-218",
+    "tuft-b-033",
+    "tuft-b-039",
+    "tuft-b-051",
+    "tuft-b-099",
+    "tuft-b-159",
+    "tuft-b-216"
+   ],
+   "flower-stalks": [
+    "spike-09",
+    "spike-12",
+    "spike-15",
+    "spike-16",
+    "spike-17",
+    "spike-18",
+    "spike-21",
+    "spike-24",
+    "spike-27",
+    "spike-30",
+    "spike-32",
+    "spike-33",
+    "spike-39",
+    "spike-41",
+    "spike-43",
+    "spike-48",
+    "spike-52",
+    "stalk-09",
+    "stalk-12",
+    "stalk-15",
+    "stalk-16",
+    "stalk-17",
+    "stalk-18",
+    "stalk-21",
+    "stalk-24",
+    "stalk-27",
+    "stalk-30",
+    "stalk-32",
+    "stalk-33",
+    "stalk-39",
+    "stalk-41",
+    "stalk-43",
+    "stalk-48",
+    "stalk-52"
+   ],
+   "flowering": [],
+   "seed-heads": [
+    "spike-04",
+    "spike-09",
+    "spike-12",
+    "spike-14",
+    "spike-15",
+    "spike-16",
+    "spike-17",
+    "spike-18",
+    "spike-20",
+    "spike-21",
+    "spike-24",
+    "spike-27",
+    "spike-30",
+    "spike-32",
+    "spike-33",
+    "spike-39",
+    "spike-41",
+    "spike-43",
+    "spike-48",
+    "spike-50",
+    "spike-52",
+    "spike-54",
+    "stalk-04",
+    "stalk-09",
+    "stalk-12",
+    "stalk-14",
+    "stalk-15",
+    "stalk-16",
+    "stalk-17",
+    "stalk-18",
+    "stalk-20",
+    "stalk-21",
+    "stalk-24",
+    "stalk-27",
+    "stalk-30",
+    "stalk-32",
+    "stalk-33",
+    "stalk-39",
+    "stalk-41",
+    "stalk-43",
+    "stalk-48",
+    "stalk-50",
+    "stalk-52",
+    "stalk-54"
+   ],
+   "pruned": [
+    "spike-01",
+    "spike-02",
+    "spike-03",
+    "spike-04",
+    "spike-05",
+    "spike-06",
+    "spike-07",
+    "spike-08",
+    "spike-09",
+    "spike-10",
+    "spike-11",
+    "spike-12",
+    "spike-13",
+    "spike-14",
+    "spike-15",
+    "spike-16",
+    "spike-17",
+    "spike-18",
+    "spike-19",
+    "spike-20",
+    "spike-21",
+    "spike-22",
+    "spike-23",
+    "spike-24",
+    "spike-25",
+    "spike-26",
+    "spike-27",
+    "spike-28",
+    "spike-29",
+    "spike-30",
+    "spike-31",
+    "spike-32",
+    "spike-33",
+    "spike-34",
+    "spike-35",
+    "spike-36",
+    "spike-37",
+    "spike-38",
+    "spike-39",
+    "spike-40",
+    "spike-41",
+    "spike-42",
+    "spike-43",
+    "spike-44",
+    "spike-45",
+    "spike-46",
+    "spike-47",
+    "spike-48",
+    "spike-49",
+    "spike-50",
+    "spike-51",
+    "spike-52",
+    "spike-53",
+    "spike-54",
+    "spike-55",
+    "stalk-01",
+    "stalk-02",
+    "stalk-03",
+    "stalk-04",
+    "stalk-05",
+    "stalk-06",
+    "stalk-07",
+    "stalk-08",
+    "stalk-09",
+    "stalk-10",
+    "stalk-11",
+    "stalk-12",
+    "stalk-13",
+    "stalk-14",
+    "stalk-15",
+    "stalk-16",
+    "stalk-17",
+    "stalk-18",
+    "stalk-19",
+    "stalk-20",
+    "stalk-21",
+    "stalk-22",
+    "stalk-23",
+    "stalk-24",
+    "stalk-25",
+    "stalk-26",
+    "stalk-27",
+    "stalk-28",
+    "stalk-29",
+    "stalk-30",
+    "stalk-31",
+    "stalk-32",
+    "stalk-33",
+    "stalk-34",
+    "stalk-35",
+    "stalk-36",
+    "stalk-37",
+    "stalk-38",
+    "stalk-39",
+    "stalk-40",
+    "stalk-41",
+    "stalk-42",
+    "stalk-43",
+    "stalk-44",
+    "stalk-45",
+    "stalk-46",
+    "stalk-47",
+    "stalk-48",
+    "stalk-49",
+    "stalk-50",
+    "stalk-51",
+    "stalk-52",
+    "stalk-53",
+    "stalk-54",
+    "stalk-55",
+    "tuft-a-010",
+    "tuft-a-022",
+    "tuft-a-029",
+    "tuft-a-035",
+    "tuft-a-049",
+    "tuft-a-062",
+    "tuft-a-064",
+    "tuft-a-080",
+    "tuft-a-088",
+    "tuft-a-113",
+    "tuft-a-140",
+    "tuft-a-145",
+    "tuft-a-149",
+    "tuft-a-154",
+    "tuft-a-161",
+    "tuft-a-172",
+    "tuft-a-184",
+    "tuft-a-188",
+    "tuft-a-206",
+    "tuft-a-209",
+    "tuft-a-218",
+    "tuft-b-003",
+    "tuft-b-009",
+    "tuft-b-018",
+    "tuft-b-033",
+    "tuft-b-039",
+    "tuft-b-051",
+    "tuft-b-099",
+    "tuft-b-108",
+    "tuft-b-141",
+    "tuft-b-159",
+    "tuft-b-168",
+    "tuft-b-216"
+   ]
+  },
+  "seasoned": {
+   "authored": {
+    "sameVolume": true,
+    "sameShapes": true,
+    "rigUnchanged": true,
+    "cached": true
+   },
+   "title": {
+    "en": "Winter rest, Calm",
+    "de": "Winterruhe, Windstill"
+   },
+   "offered": [
+    "calm",
+    "storm",
+    "windy"
+   ],
+   "snowPoseLoads": [],
+   "bare": {
+    "exposed": 0,
+    "emitter": 0,
+    "areaPositive": true
+   },
+   "detached": [
+    "head-front-1"
+   ]
+  },
+  "colour": [
+   "bark",
+   "leaf",
+   "felt",
+   "leaf",
+   "wood",
+   "wood",
+   "bark"
+  ],
+  "exact": [
+   [
+    "pad-a1",
+    "pad-a11",
+    "pad-a111"
+   ],
+   [
+    "pad-a1"
+   ],
+   [
+    "pad-a1",
+    "pad-a2"
+   ],
+   [],
+   [
+    "pad-b1"
+   ]
+  ],
+  "girth": [
+   {
+    "area": 0.63,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.0,
+       0.0,
+       0.6,
+       0.15
+      ],
+      "area": 0.09
+     },
+     "front": {
+      "bounds": [
+       -0.15,
+       0.0,
+       0.15,
+       0.15
+      ],
+      "area": 0.045
+     },
+     "plan": {
+      "bounds": [
+       0.0,
+       -0.15,
+       0.6,
+       0.15
+      ],
+      "area": 0.18
+     }
+    }
+   },
+   {
+    "area": 0.19,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.0,
+       -0.003033,
+       0.6,
+       0.103033
+      ],
+      "area": 0.06364
+     },
+     "front": {
+      "bounds": [
+       -0.028033,
+       -0.003033,
+       0.078033,
+       0.103033
+      ],
+      "area": 0.005
+     },
+     "plan": {
+      "bounds": [
+       0.0,
+       -0.028033,
+       0.6,
+       0.078033
+      ],
+      "area": 0.06364
+     }
+    }
+   },
+   {
+    "area": 0.369788,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.087868,
+       -0.115165,
+       0.512132,
+       0.415165
+      ],
+      "area": 0.1
+     },
+     "front": {
+      "bounds": [
+       -0.0125,
+       -0.115165,
+       0.1125,
+       0.415165
+      ],
+      "area": 0.066291
+     },
+     "plan": {
+      "bounds": [
+       0.087868,
+       -0.0125,
+       0.512132,
+       0.1125
+      ],
+      "area": 0.053033
+     }
+    }
+   },
+   {
+    "area": 0.48,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.05,
+       0.1,
+       0.55,
+       0.3
+      ],
+      "area": 0.1
+     },
+     "front": {
+      "bounds": [
+       -0.1,
+       0.1,
+       0.1,
+       0.3
+      ],
+      "area": 0.04
+     },
+     "plan": {
+      "bounds": [
+       0.05,
+       -0.1,
+       0.55,
+       0.1
+      ],
+      "area": 0.1
+     }
+    }
+   },
+   {
+    "area": 0.114688,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.05,
+       -0.308,
+       0.15,
+       0.308
+      ],
+      "area": 0.0616
+     },
+     "front": {
+      "bounds": [
+       -0.308,
+       -0.308,
+       0.308,
+       0.308
+      ],
+      "area": 0.222656
+     },
+     "plan": {
+      "bounds": [
+       0.05,
+       -0.308,
+       0.15,
+       0.308
+      ],
+      "area": 0.0616
+     }
+    }
+   },
+   {
+    "area": 0.044544,
+    "views": {
+     "elevation": {
+      "bounds": [
+       0.05,
+       0.144,
+       0.15,
+       0.336
+      ],
+      "area": 0.0192
+     },
+     "front": {
+      "bounds": [
+       -0.016,
+       0.144,
+       0.016,
+       0.336
+      ],
+      "area": 0.006144
+     },
+     "plan": {
+      "bounds": [
+       0.05,
+       -0.016,
+       0.15,
+       0.016
+      ],
+      "area": 0.0032
+     }
+    }
+   }
+  ],
+  "axis": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    0.35,
+    -0.05
+   ],
+   [
+    0.15,
+    -0.05
+   ],
+   [
+    0.0,
+    0.0
+   ]
+  ],
+  "strokes": [
+   [
+    [
+     0.1,
+     0.3
+    ],
+    [
+     0.4,
+     0.45
+    ],
+    [
+     0.7,
+     0.225
+    ]
+   ],
+   [
+    [
+     0.1,
+     0.2
+    ],
+    [
+     0.4,
+     0.25
+    ],
+    [
+     0.7,
+     0.175
+    ]
+   ],
+   [
+    [
+     0.25,
+     0.2
+    ],
+    [
+     0.4,
+     0.3
+    ],
+    [
+     0.55,
+     0.15
+    ]
+   ]
+  ],
+  "pose": [
+   {
+    "shown": "windy",
+    "snowN": null
+   },
+   {
+    "shown": "calm",
+    "snowN": null
+   },
+   {
+    "shown": "windy",
+    "snowN": null
+   },
+   {
+    "shown": "snow",
+    "snowN": 72.5
+   },
+   {
+    "shown": "snow",
+    "snowN": 72.5
+   },
+   {
+    "shown": "snow",
+    "snowN": 145.0
+   }
+  ],
+  "courses": [
+   [
+    0.4,
+    0.4,
+    0.4,
+    0.4,
+    0.4,
+    0.4,
+    0.4
+   ],
+   [
+    0.0,
+    0.125,
+    0.25,
+    0.5,
+    0.75,
+    0.875,
+    1.0
+   ],
+   [
+    0.0,
+    0.25,
+    0.5,
+    1.0,
+    0.5,
+    0.25,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.25,
+    0.625,
+    1.0
+   ],
+   [
+    1.0,
+    0.75,
+    0.5,
+    0.5,
+    0.25,
+    0.125,
+    0.0
+   ]
+  ],
+  "hang": [
+   "air"
+  ],
+  "layers": [
+   [
+    "on-a",
+    {
+     "a": "over"
+    }
+   ],
+   [
+    "on-a-low",
+    {
+     "a": "over"
+    }
+   ],
+   [
+    "flank-a",
+    {
+     "a": "over"
+    }
+   ],
+   [
+    "on-a-behind-b",
+    {
+     "a": "over",
+     "b": "under"
+    }
+   ],
+   [
+    "sunk-behind-b",
+    {
+     "a": "under",
+     "b": "under"
+    }
+   ],
+   [
+    "on-b",
+    {
+     "b": "over"
+    }
+   ],
+   [
+    "on-b-flank",
+    {
+     "b": "over"
+    }
+   ],
+   [
+    "before-both",
+    {
+     "a": "over",
+     "b": "over"
+    }
+   ],
+   [
+    "behind-a",
+    {
+     "a": "under"
+    }
+   ],
+   [
+    "beside",
+    {}
+   ]
+  ],
+  "limbs": [
+   [
+    "leader",
+    "spur",
+    "fol-leader"
+   ],
+   [
+    "leader",
+    "spur"
+   ],
+   [
+    "leader",
+    "spur"
+   ],
+   [
+    "fol-leader"
+   ],
+   [
+    "knot"
+   ],
+   [
+    "fol-leader-sun"
+   ],
+   [
+    "fol-leader-sun"
+   ],
+   [
+    "fol-leader"
+   ],
+   [
+    "leader",
+    "spur"
+   ],
+   [
+    "leader",
+    "spur",
+    "fol-leader-sun"
+   ],
+   [],
+   [
+    "leader"
+   ]
+  ],
+  "carrier": [
+   1.0,
+   1.2,
+   1.41
+  ],
+  "styles": {
+   "styles": [
+    "aquarell",
+    "manga",
+    "goofy",
+    "retro",
+    "futuristic"
+   ],
+   "refused": [],
+   "floating": []
+  },
+  "words": [
+   false,
+   true,
+   true,
+   false,
+   true,
+   true,
+   false,
+   true,
+   false,
+   true
+  ],
+  "sight": [
+   "none",
+   "all",
+   "some",
+   "none",
+   "all",
+   "none",
+   "all",
+   "all",
+   "none",
+   "some"
+  ]
+ },
+ "organs": {
+  "solids": [
+   {
+    "id": "spike-27",
+    "bone": "a",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     0,
+     0,
+     0
+    ],
+    "p1": [
+     0.1,
+     0,
+     0
+    ],
+    "r0": 0.01,
+    "r1": 0.01
+   },
+   {
+    "id": "stalk-27",
+    "bone": "a",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     0,
+     0,
+     0
+    ],
+    "p1": [
+     0.1,
+     0,
+     0
+    ],
+    "r0": 0.01,
+    "r1": 0.01
+   },
+   {
+    "id": "spike-28",
+    "bone": "a",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     0,
+     0,
+     0
+    ],
+    "p1": [
+     0.1,
+     0,
+     0
+    ],
+    "r0": 0.01,
+    "r1": 0.01
+   },
+   {
+    "id": "spike-28b",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     0,
+     0,
+     0
+    ],
+    "p1": [
+     0.1,
+     0,
+     0
+    ],
+    "r0": 0.01,
+    "r1": 0.01
+   },
+   {
+    "id": "petal-3-a",
+    "bone": "a",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     0,
+     0,
+     0
+    ],
+    "p1": [
+     0.1,
+     0,
+     0
+    ],
+    "r0": 0.01,
+    "r1": 0.01,
+    "tags": [
+     "organ-blossom"
+    ]
+   },
+   {
+    "id": "calyx-9",
+    "bone": "a",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     0,
+     0,
+     0
+    ],
+    "p1": [
+     0.1,
+     0,
+     0
+    ],
+    "r0": 0.01,
+    "r1": 0.01,
+    "tags": [
+     "organ-blossom"
+    ]
+   },
+   {
+    "id": "lobe",
+    "bone": "a",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     0,
+     0,
+     0
+    ],
+    "p1": [
+     0.1,
+     0,
+     0
+    ],
+    "r0": 0.01,
+    "r1": 0.01
+   },
+   {
+    "id": "stalk-27b",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     0,
+     0,
+     0
+    ],
+    "p1": [
+     0.1,
+     0,
+     0
+    ],
+    "r0": 0.01,
+    "r1": 0.01
+   }
+  ],
+  "segmented": [
+   {
+    "id": "blade-l1s3-1",
+    "bone": "a",
+    "material": "m"
+   },
+   {
+    "id": "blade-l1s3-2",
+    "bone": "a",
+    "material": "m"
+   },
+   {
+    "id": "blade-l1s3-3",
+    "bone": "a",
+    "material": "m"
+   },
+   {
+    "id": "blade-l1s4-1",
+    "bone": "a",
+    "material": "m"
+   },
+   {
+    "id": "blade-l1s3-4",
+    "bone": "b",
+    "material": "m"
+   },
+   {
+    "id": "plume-7",
+    "bone": "a",
+    "material": "m"
+   },
+   {
+    "id": "stem",
+    "bone": "a",
+    "material": "m"
+   }
+  ]
+ },
+ "colour": {
+  "materials": [
+   "wood",
+   "bark",
+   "leaf",
+   "felt"
+  ],
+  "bones": [
+   {
+    "id": "root",
+    "parent": null
+   },
+   {
+    "id": "stem",
+    "parent": "root"
+   },
+   {
+    "id": "tip",
+    "parent": "stem"
+   }
+  ],
+  "regions": [
+   {
+    "id": "crown",
+    "areaM2": 3,
+    "material": "leaf",
+    "layers": []
+   },
+   {
+    "id": "base",
+    "areaM2": 1,
+    "material": "bark",
+    "layers": []
+   },
+   {
+    "id": "wrapped",
+    "areaM2": 2,
+    "material": "wood",
+    "layers": [
+     {
+      "material": "wood"
+     },
+     {
+      "material": "felt"
+     }
+    ]
+   }
+  ],
+  "solids": [
+   {
+    "id": "a",
+    "bone": "stem",
+    "material": "wood",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     1,
+     0.1,
+     0.1
+    ]
+   },
+   {
+    "id": "b",
+    "bone": "stem",
+    "material": "bark",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.2,
+     0.1,
+     0.1
+    ]
+   },
+   {
+    "id": "c",
+    "bone": "stem",
+    "material": "bark",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.2,
+     0.1,
+     0.1
+    ]
+   },
+   {
+    "id": "d",
+    "bone": "root",
+    "material": "bark",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   }
+  ],
+  "cases": [
+   {
+    "shape": {
+     "id": "s1",
+     "bone": "stem",
+     "filled": true,
+     "region": "base"
+    }
+   },
+   {
+    "shape": {
+     "id": "s2",
+     "bone": "stem",
+     "filled": true,
+     "regions": [
+      "base",
+      "crown"
+     ]
+    }
+   },
+   {
+    "shape": {
+     "id": "s3",
+     "bone": "stem",
+     "filled": true,
+     "region": "wrapped"
+    }
+   },
+   {
+    "shape": {
+     "id": "s4",
+     "bone": "stem",
+     "filled": true
+    },
+    "claimed": [
+     "leaf",
+     "wood"
+    ]
+   },
+   {
+    "shape": {
+     "id": "s5",
+     "bone": "stem",
+     "filled": true
+    },
+    "claimed": []
+   },
+   {
+    "shape": {
+     "id": "s6",
+     "bone": "tip",
+     "filled": true
+    }
+   },
+   {
+    "shape": {
+     "id": "s7",
+     "bone": "root",
+     "filled": true
+    }
+   }
+  ]
+ },
+ "exact": {
+  "ids": [
+   "pad-a1",
+   "pad-a11",
+   "pad-a111",
+   "pad-a2",
+   "pad-b1"
+  ],
+  "prefixes": [
+   [
+    "pad-a1"
+   ],
+   [
+    "pad-a1$"
+   ],
+   [
+    "pad-a1$",
+    "pad-a2"
+   ],
+   [
+    "pad-$"
+   ],
+   [
+    "pad-b"
+   ]
+  ]
+ },
+ "girth": {
+  "cases": [
+   {
+    "solid": {
+     "id": "plain",
+     "bone": "b",
+     "material": "m",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      0.6,
+      0.1,
+      0.2
+     ],
+     "transform": {
+      "translation": [
+       0.3,
+       0.05,
+       0
+      ]
+     }
+    },
+    "girth": 1.5,
+    "axis": [
+     0,
+     0
+    ]
+   },
+   {
+    "solid": {
+     "id": "about-u",
+     "bone": "b",
+     "material": "m",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      0.6,
+      0.1,
+      0.2
+     ],
+     "transform": {
+      "translation": [
+       0.3,
+       0.1,
+       0.05
+      ],
+      "rotation": [
+       0.3826834323650898,
+       0,
+       0,
+       0.9238795325112867
+      ]
+     }
+    },
+    "girth": 0.5,
+    "axis": [
+     0,
+     0
+    ]
+   },
+   {
+    "solid": {
+     "id": "turned",
+     "bone": "b",
+     "material": "m",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      0.4,
+      0.2,
+      0.1
+     ],
+     "transform": {
+      "translation": [
+       0.3,
+       0.15,
+       0.05
+      ],
+      "rotation": [
+       0,
+       0,
+       0.3826834323650898,
+       0.9238795325112867
+      ]
+     }
+    },
+    "girth": 1.25,
+    "axis": [
+     0.15,
+     0.05
+    ]
+   },
+   {
+    "solid": {
+     "id": "repeated",
+     "bone": "b",
+     "material": "m",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "transform": {
+      "translation": [
+       0.1,
+       0.2,
+       0
+      ]
+     },
+     "repeat": {
+      "count": 3,
+      "translation": [
+       0.2,
+       0,
+       0
+      ]
+     }
+    },
+    "girth": 2,
+    "axis": [
+     0.2,
+     0
+    ]
+   },
+   {
+    "solid": {
+     "id": "fanned",
+     "bone": "b",
+     "material": "m",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      0.1,
+      0.04,
+      0.04
+     ],
+     "transform": {
+      "translation": [
+       0.1,
+       0.2,
+       0
+      ]
+     },
+     "repeat": {
+      "count": 4,
+      "rotationAxis": [
+       1,
+       0,
+       0
+      ],
+      "rotationRad": 1.5707963267948966
+     }
+    },
+    "girth": 1.4,
+    "axis": [
+     0,
+     0
+    ]
+   },
+   {
+    "solid": {
+     "id": "swung",
+     "bone": "b",
+     "material": "m",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      0.1,
+      0.04,
+      0.04
+     ],
+     "transform": {
+      "translation": [
+       0.1,
+       0.2,
+       0
+      ]
+     },
+     "repeat": {
+      "count": 3,
+      "translation": [
+       0,
+       0.1,
+       0
+      ]
+     }
+    },
+    "girth": 0.8,
+    "axis": [
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ "axis": {
+  "organs": [
+   [
+    {
+     "id": "round",
+     "bone": "b",
+     "material": "m",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      1,
+      0.2,
+      0.2
+     ]
+    }
+   ],
+   [
+    {
+     "id": "out",
+     "bone": "b",
+     "material": "m",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      0.2,
+      0.1,
+      0.1
+     ],
+     "transform": {
+      "translation": [
+       0.3,
+       0.4,
+       0
+      ]
+     }
+    }
+   ],
+   [
+    {
+     "id": "half",
+     "bone": "b",
+     "material": "m",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      1,
+      0.1,
+      0.1
+     ],
+     "transform": {
+      "translation": [
+       0,
+       0.2,
+       0
+      ]
+     }
+    }
+   ],
+   [
+    {
+     "id": "l",
+     "bone": "b",
+     "material": "m",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      1,
+      0.1,
+      0.1
+     ],
+     "transform": {
+      "translation": [
+       0,
+       0.05,
+       0.05
+      ]
+     }
+    },
+    {
+     "id": "r",
+     "bone": "b",
+     "material": "m",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      1,
+      0.1,
+      0.1
+     ],
+     "transform": {
+      "translation": [
+       0,
+       -0.05,
+       -0.05
+      ]
+     }
+    }
+   ]
+  ]
+ },
+ "strokes": {
+  "points": [
+   [
+    0.1,
+    0.2
+   ],
+   [
+    0.4,
+    0.3
+   ],
+   [
+    0.7,
+    0.15
+   ]
+  ],
+  "cases": [
+   {
+    "size": 1,
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "girth": 1.5,
+    "axis": [
+     0,
+     0
+    ]
+   },
+   {
+    "size": 1,
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "girth": 0.5,
+    "axis": [
+     0.2,
+     0
+    ]
+   },
+   {
+    "size": 0.5,
+    "pivot": [
+     0.4,
+     0.2,
+     0
+    ],
+    "girth": 2,
+    "axis": [
+     0.2,
+     0
+    ]
+   }
+  ]
+ },
+ "pose": {
+  "stages": {
+   "winter-rest": "sag"
+  },
+  "weather": {
+   "snow": "snow",
+   "drought": "dry"
+  },
+  "states": [
+   {
+    "stage": "winter-rest",
+    "snow": 0,
+    "drought": 0
+   },
+   {
+    "stage": "flowering",
+    "snow": 0,
+    "drought": 0
+   },
+   {
+    "stage": "winter-rest",
+    "snow": 0.375,
+    "drought": 0
+   },
+   {
+    "stage": "flowering",
+    "snow": 0.5,
+    "drought": 0
+   },
+   {
+    "stage": "flowering",
+    "snow": 0.5,
+    "drought": 1
+   },
+   {
+    "stage": "flowering",
+    "snow": 1,
+    "drought": 1
+   }
+  ]
+ },
+ "courses": {
+  "progress": [
+   0,
+   0.125,
+   0.25,
+   0.5,
+   0.75,
+   0.875,
+   1
+  ],
+  "courses": [
+   0.4,
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    1
+   ],
+   [
+    1,
+    0.5,
+    0.5,
+    0.25,
+    0
+   ]
+  ]
+ },
+ "hang": {
+  "gap": 0.02,
+  "plant": [
+   {
+    "id": "trunk",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.2,
+     2,
+     0.2
+    ],
+    "transform": {
+     "translation": [
+      0,
+      1,
+      0
+     ]
+    }
+   }
+  ],
+  "added": [
+   {
+    "id": "fruit",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.1,
+     0.1,
+     0.1
+    ],
+    "transform": {
+     "translation": [
+      0.35,
+      1.5,
+      0
+     ]
+    }
+   },
+   {
+    "id": "twig",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.2,
+     0.02,
+     0.02
+    ],
+    "transform": {
+     "translation": [
+      0.2,
+      1.5,
+      0
+     ]
+    }
+   },
+   {
+    "id": "litter",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.1,
+     0.02,
+     0.1
+    ],
+    "transform": {
+     "translation": [
+      1,
+      0.01,
+      0
+     ]
+    }
+   },
+   {
+    "id": "on-litter",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.1,
+     0.1,
+     0.1
+    ],
+    "transform": {
+     "translation": [
+      1,
+      0.07,
+      0
+     ]
+    }
+   },
+   {
+    "id": "air",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.1,
+     0.1,
+     0.1
+    ],
+    "transform": {
+     "translation": [
+      1,
+      1,
+      0
+     ]
+    }
+   },
+   {
+    "id": "near",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.1,
+     0.1,
+     0.1
+    ],
+    "transform": {
+     "translation": [
+      -0.165,
+      1,
+      0
+     ]
+    }
+   }
+  ]
+ },
+ "words": [
+  [
+   "Pflanzstreifen",
+   "a strip"
+  ],
+  [
+   "Reife Früchte",
+   "x"
+  ],
+  [
+   "Die Beeren sind reif",
+   "x"
+  ],
+  [
+   "Maisfeld",
+   "x"
+  ],
+  [
+   "Im Mai",
+   "x"
+  ],
+  [
+   "Sommerblüte",
+   "x"
+  ],
+  [
+   "Obstbaum",
+   "x"
+  ],
+  [
+   "Erntereif",
+   "x"
+  ],
+  [
+   "Ein Augustiner",
+   "x"
+  ],
+  [
+   "Herbstlaub",
+   "x"
+  ]
+ ],
+ "sight": {
+  "organs": [
+   {
+    "id": "twig-behind",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     -0.5,
+     2,
+     0.3
+    ],
+    "p1": [
+     0.5,
+     2,
+     0.3
+    ],
+    "r0": 0.015,
+    "r1": 0.015
+   },
+   {
+    "id": "twig-before",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     -0.5,
+     2,
+     -1.3
+    ],
+    "p1": [
+     0.5,
+     2,
+     -1.3
+    ],
+    "r0": 0.015,
+    "r1": 0.015
+   },
+   {
+    "id": "twig-half",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     0,
+     2,
+     0.3
+    ],
+    "p1": [
+     3,
+     2,
+     0.3
+    ],
+    "r0": 0.015,
+    "r1": 0.015
+   },
+   {
+    "id": "twig-inside",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     0,
+     1.6,
+     0
+    ],
+    "p1": [
+     0,
+     2.4,
+     0
+    ],
+    "r0": 0.015,
+    "r1": 0.015
+   },
+   {
+    "id": "twig-beside",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     1.3,
+     1.5,
+     0
+    ],
+    "p1": [
+     1.3,
+     2.5,
+     0
+    ],
+    "r0": 0.015,
+    "r1": 0.015
+   },
+   {
+    "id": "berry-back",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      0,
+      2,
+      1.05
+     ]
+    }
+   },
+   {
+    "id": "berry-front",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      0,
+      2,
+      -1.02
+     ]
+    }
+   },
+   {
+    "id": "berry-sunk",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      0.2,
+      2,
+      -0.95
+     ]
+    }
+   },
+   {
+    "id": "twig-mostly-behind",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     0,
+     2,
+     0.3
+    ],
+    "p1": [
+     1.4,
+     2,
+     0.3
+    ],
+    "r0": 0.015,
+    "r1": 0.015
+   },
+   {
+    "id": "limb-half",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "capsule",
+    "p0": [
+     0,
+     1.7,
+     0.3
+    ],
+    "p1": [
+     2.2,
+     1.7,
+     0.3
+    ],
+    "r0": 0.08,
+    "r1": 0.08
+   }
+  ]
+ },
+ "layers": {
+  "viewpoint": "elevation",
+  "mass": {
+   "id": "mass",
+   "bone": "b",
+   "material": "m",
+   "role": "body",
+   "tone": 0.5,
+   "kind": "ellipsoid",
+   "radii": [
+    1,
+    1,
+    1
+   ],
+   "transform": {
+    "translation": [
+     0,
+     2,
+     0
+    ]
+   }
+  },
+  "masses": [
+   {
+    "id": "a",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     1,
+     1,
+     1
+    ],
+    "transform": {
+     "translation": [
+      0,
+      2,
+      0
+     ]
+    }
+   },
+   {
+    "id": "b",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.6,
+     0.6,
+     0.6
+    ],
+    "transform": {
+     "translation": [
+      1.1,
+      2,
+      -1.2
+     ]
+    }
+   }
+  ],
+  "organs": [
+   {
+    "id": "on-a",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      -0.4,
+      2,
+      -0.93
+     ]
+    }
+   },
+   {
+    "id": "on-a-low",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      -0.2,
+      1.3,
+      -0.72
+     ]
+    }
+   },
+   {
+    "id": "flank-a",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      -0.93,
+      2,
+      -0.36
+     ]
+    }
+   },
+   {
+    "id": "on-a-behind-b",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      0.75,
+      2,
+      -0.68
+     ]
+    }
+   },
+   {
+    "id": "sunk-behind-b",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      0.62,
+      2.2,
+      -0.5
+     ]
+    }
+   },
+   {
+    "id": "on-b",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      1.1,
+      2,
+      -1.82
+     ]
+    }
+   },
+   {
+    "id": "on-b-flank",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      1.55,
+      2.25,
+      -1.45
+     ]
+    }
+   },
+   {
+    "id": "before-both",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      0.7,
+      1.8,
+      -2.1
+     ]
+    }
+   },
+   {
+    "id": "behind-a",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      -0.5,
+      2,
+      1.0
+     ]
+    }
+   },
+   {
+    "id": "beside",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "ellipsoid",
+    "radii": [
+     0.05,
+     0.05,
+     0.05
+    ],
+    "transform": {
+     "translation": [
+      -1.5,
+      2,
+      0
+     ]
+    }
+   }
+  ]
+ },
+ "limbs": {
+  "solids": [
+   {
+    "id": "leader",
+    "bone": "leader",
+    "material": "bark"
+   },
+   {
+    "id": "spur",
+    "bone": "leader",
+    "material": "bark"
+   },
+   {
+    "id": "fol-leader",
+    "bone": "fol-leader",
+    "material": "bark"
+   },
+   {
+    "id": "fol-leader-sun",
+    "bone": "leader",
+    "material": "leaf"
+   },
+   {
+    "id": "knot",
+    "bone": "knot",
+    "material": "cork"
+   }
+  ],
+  "shapes": [
+   {
+    "id": "fol-leader",
+    "bone": "leader",
+    "material": "bark"
+   },
+   {
+    "id": "leader",
+    "bone": "leader",
+    "material": "bark"
+   },
+   {
+    "id": "br-leader",
+    "bone": "leader",
+    "material": "bark"
+   },
+   {
+    "id": "fol-leader",
+    "bone": "crown",
+    "material": "bark"
+   },
+   {
+    "id": "knot",
+    "bone": "leader",
+    "material": "cork"
+   },
+   {
+    "id": "leader",
+    "bone": "leader",
+    "material": "leaf"
+   },
+   {
+    "id": "speck",
+    "bone": "crown",
+    "material": "leaf"
+   }
+  ],
+  "surfaces": [
+   {
+    "id": "fol-leader",
+    "bone": "leader",
+    "material": "bark",
+    "filled": true
+   },
+   {
+    "id": "br-leader",
+    "bone": "leader",
+    "material": "bark",
+    "filled": true
+   },
+   {
+    "id": "groove",
+    "bone": "leader",
+    "filled": false
+   },
+   {
+    "id": "groove",
+    "bone": "leader",
+    "filled": true
+   },
+   {
+    "id": "leader",
+    "bone": "leader",
+    "filled": false
+   }
+  ]
+ },
+ "carrier": {
+  "gap": 0.02,
+  "wood": [
+   {
+    "id": "wood",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     1,
+     0.1,
+     0.1
+    ],
+    "transform": {
+     "translation": [
+      0.5,
+      0.05,
+      0.05
+     ]
+    }
+   }
+  ],
+  "lasting": [
+   {
+    "id": "twig-near",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.2,
+     0.06,
+     0.06
+    ],
+    "transform": {
+     "translation": [
+      1.1,
+      0.05,
+      0.05
+     ]
+    }
+   },
+   {
+    "id": "twig-far",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.2,
+     0.06,
+     0.06
+    ],
+    "transform": {
+     "translation": [
+      1.3,
+      0.05,
+      0.05
+     ]
+    }
+   }
+  ],
+  "passing": [
+   {
+    "id": "tuft-passing",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.552,
+     0.115,
+     0.06
+    ],
+    "transform": {
+     "translation": [
+      1.226,
+      0.1425,
+      0.05
+     ]
+    }
+   },
+   {
+    "id": "catkin-end",
+    "bone": "b",
+    "material": "m",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.09,
+     0.06,
+     0.04
+    ],
+    "transform": {
+     "translation": [
+      1.455,
+      0.06,
+      0.05
+     ]
+    }
+   }
+  ],
+  "asked": [
+   "twig-near",
+   "twig-far",
+   "catkin-end"
+  ]
+ },
+ "weathered": {
+  "materials": [
+   "young",
+   "green",
+   "orange",
+   "brown",
+   "dry",
+   "own"
+  ],
+  "tissues": [
+   "leaves"
+  ],
+  "parts": [
+   {
+    "id": "cap",
+    "tissue": "leaves"
+   },
+   {
+    "id": "raceme"
+   },
+   {
+    "id": "drift"
+   },
+   {
+    "id": "bunch"
+   }
+  ],
+  "stage": {
+   "tissues": {
+    "leaves": {
+     "share": 0.5,
+     "size": 0.8,
+     "material": [
+      "young",
+      "green",
+      "orange",
+      "brown"
+     ]
+    }
+   },
+   "parts": {
+    "raceme": {
+     "share": 1,
+     "size": 1
+    },
+    "bunch": {
+     "share": 1,
+     "size": 1
+    }
+   }
+  },
+  "weather": {
+   "snow": {
+    "tissues": {},
+    "parts": [
+     "cap",
+     "drift"
+    ],
+    "stages": {
+     "drift": [
+      "elsewhere"
+     ]
+    }
+   },
+   "drought": {
+    "tissues": {
+     "leaves": {
+      "share": 0.8,
+      "size": 1,
+      "material": "dry",
+      "tint": 0.5
+     }
+    },
+    "parts": [],
+    "looks": {
+     "raceme": {
+      "share": 0.5,
+      "size": 0.5,
+      "material": "dry"
+     }
+    }
+   }
+  },
+  "states": [
+   {
+    "progress": 0,
+    "snow": 0,
+    "drought": 0
+   },
+   {
+    "progress": 0.5,
+    "snow": 1,
+    "drought": 0
+   },
+   {
+    "progress": 0.75,
+    "snow": 0.5,
+    "drought": 1
+   },
+   {
+    "progress": 1,
+    "snow": 0,
+    "drought": 0.5
+   }
+  ],
+  "heirs": {
+   "bunch": "leaves"
+  }
+ },
+ "worn": [
+  [
+   {
+    "id": "stem-1",
+    "bone": "b",
+    "material": "bark",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     1,
+     0.05,
+     0.05
+    ]
+   },
+   {
+    "id": "stem-2",
+    "bone": "b",
+    "material": "bark",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     1,
+     0.05,
+     0.05
+    ]
+   },
+   {
+    "id": "stem-3",
+    "bone": "b",
+    "material": "bark",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     1,
+     0.05,
+     0.05
+    ]
+   },
+   {
+    "id": "stem-4",
+    "bone": "b",
+    "material": "bark",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     1,
+     0.05,
+     0.05
+    ]
+   },
+   {
+    "id": "stem-5",
+    "bone": "b",
+    "material": "bark",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     1,
+     0.05,
+     0.05
+    ]
+   },
+   {
+    "id": "stem-6",
+    "bone": "b",
+    "material": "bark",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     1,
+     0.05,
+     0.05
+    ]
+   },
+   {
+    "id": "crown-1",
+    "bone": "b",
+    "material": "leaf",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   {
+    "id": "crown-2",
+    "bone": "b",
+    "material": "leaf",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   {
+    "id": "crown-3",
+    "bone": "b",
+    "material": "leaf",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   {
+    "id": "crown-4",
+    "bone": "b",
+    "material": "leaf",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   {
+    "id": "crown-5",
+    "bone": "b",
+    "material": "leaf",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   }
+  ],
+  [
+   {
+    "id": "knot",
+    "bone": "b",
+    "material": "cork",
+    "role": "body",
+    "tone": 0.5,
+    "kind": "box",
+    "size": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   }
+  ],
+  []
+ ],
+ "plane": [
+  {
+   "o": [
+    0,
+    0
+   ],
+   "u": [
+    1,
+    0
+   ],
+   "v": [
+    0,
+    1
+   ],
+   "at": [
+    0.3,
+    0.2
+   ]
+  },
+  {
+   "o": [
+    0.5,
+    2
+   ],
+   "u": [
+    0,
+    1
+   ],
+   "v": [
+    -0.6,
+    0
+   ],
+   "at": [
+    0.41,
+    2.7
+   ]
+  },
+  {
+   "o": [
+    1,
+    1
+   ],
+   "u": [
+    0.8,
+    0.3
+   ],
+   "v": [
+    -0.2,
+    0.7
+   ],
+   "at": [
+    1.4,
+    1.9
+   ]
+  },
+  {
+   "o": [
+    0,
+    0
+   ],
+   "u": [
+    0,
+    1
+   ],
+   "v": [
+    0,
+    0.5
+   ],
+   "at": [
+    0.1,
+    0.1
+   ]
+  }
+ ],
+ "kin": {
+  "solids": [
+   {
+    "material": "leaf",
+    "at": [
+     0,
+     2,
+     0
+    ],
+    "tissue": "crest",
+    "size": 1,
+    "bone": "crown"
+   },
+   {
+    "material": "leaf",
+    "at": [
+     1,
+     1,
+     0
+    ],
+    "tissue": "skirt",
+    "size": 1,
+    "bone": "crown"
+   },
+   {
+    "material": "leaf",
+    "at": [
+     -1,
+     1,
+     0
+    ],
+    "size": 1,
+    "bone": "crown"
+   },
+   {
+    "material": "bark",
+    "at": [
+     0,
+     2,
+     0
+    ],
+    "tissue": "wood",
+    "size": 1,
+    "bone": "crown"
+   },
+   {
+    "material": "bark",
+    "at": [
+     0.9,
+     1,
+     0
+    ],
+    "size": 0.1,
+    "tissue": "twigs",
+    "bone": "crown"
+   },
+   {
+    "material": "bark",
+    "bone": "stem",
+    "at": [
+     3,
+     0,
+     0
+    ],
+    "size": 1
+   },
+   {
+    "material": "leaf",
+    "bone": "tip",
+    "at": [
+     5,
+     0,
+     0
+    ],
+    "size": 0.1
+   },
+   {
+    "material": "moss",
+    "bone": "rock",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "size": 0.1,
+    "tissue": "moss"
+   }
+  ],
+  "asked": [
+   {
+    "material": "leaf",
+    "at": [
+     0.1,
+     1.9,
+     0.1
+    ],
+    "size": 1,
+    "bone": "crown"
+   },
+   {
+    "material": "leaf",
+    "at": [
+     0.9,
+     0.8,
+     0
+    ],
+    "size": 1,
+    "bone": "crown"
+   },
+   {
+    "material": "leaf",
+    "at": [
+     -0.9,
+     1.1,
+     0
+    ],
+    "size": 1,
+    "bone": "crown"
+   },
+   {
+    "material": "bark",
+    "at": [
+     1,
+     1,
+     0
+    ],
+    "size": 1,
+    "bone": "crown"
+   },
+   {
+    "material": "petal",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "size": 1,
+    "bone": "crown"
+   },
+   {
+    "material": "bark",
+    "at": [
+     0.9,
+     1,
+     0
+    ],
+    "size": 2.5,
+    "bone": "crown"
+   },
+   {
+    "material": "bark",
+    "at": [
+     0.9,
+     1,
+     0
+    ],
+    "size": 0.2,
+    "bone": "crown"
+   },
+   {
+    "material": "bark",
+    "bone": "stem",
+    "at": [
+     0.9,
+     1,
+     0
+    ],
+    "size": 0.2
+   },
+   {
+    "material": "leaf",
+    "bone": "tip",
+    "at": [
+     5,
+     0,
+     0
+    ],
+    "size": 2
+   },
+   {
+    "material": "leaf",
+    "bone": "tip",
+    "at": [
+     5,
+     0,
+     0
+    ],
+    "size": 0.05
+   },
+   {
+    "material": "moss",
+    "bone": "rock",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "size": 3
+   }
+  ]
+ },
+ "dressed": [
+  {
+   "solids": [
+    {
+     "id": "low",
+     "bone": "b",
+     "material": "leaf",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "transform": {
+      "translation": [
+       0.5,
+       0.5,
+       0.5
+      ]
+     }
+    },
+    {
+     "id": "high",
+     "bone": "b",
+     "material": "leaf",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      0.3,
+      0.3,
+      0.3
+     ],
+     "transform": {
+      "translation": [
+       0.15,
+       2.15,
+       0.15
+      ]
+     }
+    }
+   ],
+   "wear": {
+    "low": "blossom",
+    "high": "leaf"
+   }
+  },
+  {
+   "solids": [
+    {
+     "id": "low",
+     "bone": "b",
+     "material": "leaf",
+     "role": "body",
+     "tone": 0.5,
+     "kind": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "transform": {
+      "translation": [
+       0.5,
+       0.5,
+       0.5
+      ]
+     }
+    }
+   ],
+   "wear": {
+    "low": "leaf"
+   }
+  }
+ ],
+ "heirs": {
+  "regions": [
+   {
+    "id": "leafy",
+    "kind": "foliage"
+   },
+   {
+    "id": "woody",
+    "kind": "bark"
+   }
+  ],
+  "colours": {
+   "leaf": "#3a6b2a",
+   "petal": "#f0d0d8",
+   "bark": "#6b5a48"
+  },
+  "materials": [
+   {
+    "id": "blossom",
+    "colour": "#f4dce0"
+   },
+   {
+    "id": "young",
+    "colour": "#6fae3c"
+   },
+   {
+    "id": "cork",
+    "colour": "#70604c"
+   }
+  ],
+  "tissues": [
+   {
+    "id": "foliage",
+    "materials": [
+     "leaf"
+    ]
+   },
+   {
+    "id": "flowers",
+    "materials": [
+     "petal"
+    ]
+   }
+  ],
+  "parts": [
+   {
+    "id": "sprays",
+    "region": "leafy",
+    "solids": [
+     "young",
+     "young",
+     "blossom"
+    ]
+   },
+   {
+    "id": "clusters",
+    "region": "leafy",
+    "solids": [
+     "blossom"
+    ]
+   },
+   {
+    "id": "twigs",
+    "region": "woody",
+    "solids": [
+     "cork"
+    ]
+   },
+   {
+    "id": "loose",
+    "solids": [
+     "young"
+    ]
+   }
+  ]
+ },
+ "width": [
+  [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     10
+    ],
+    [
+     0,
+     10
+    ]
+   ]
+  ],
+  [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     20,
+     0
+    ],
+    [
+     20,
+     0.4
+    ],
+    [
+     0,
+     0.4
+    ]
+   ]
+  ],
+  [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     8,
+     0
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     0,
+     8
+    ]
+   ],
+   [
+    [
+     1,
+     7
+    ],
+    [
+     7,
+     7
+    ],
+    [
+     7,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  ],
+  [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     3,
+     0.5
+    ],
+    [
+     0,
+     0.5
+    ]
+   ],
+   [
+    [
+     5,
+     0
+    ],
+    [
+     8,
+     0
+    ],
+    [
+     8,
+     0.5
+    ],
+    [
+     5,
+     0.5
+    ]
+   ]
+  ],
+  [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     2,
+     0.3
+    ]
+   ]
+  ],
+  []
+ ],
+ "underlayer": {
+  "asset": "small-leaved-lime",
+  "stage": "dormant",
+  "view": "plan",
+  "shapes": [
+   "ld3-crown"
+  ]
+ },
+ "mixed": {
+  "asset": "apple-tree",
+  "stages": [
+   "autumn-colour",
+   "flowering",
+   "fruit-ripe"
+  ],
+  "view": "elevation"
+ },
+ "outlived": {
+  "assets": [
+   "multi-stem-birch"
+  ]
+ }
+}

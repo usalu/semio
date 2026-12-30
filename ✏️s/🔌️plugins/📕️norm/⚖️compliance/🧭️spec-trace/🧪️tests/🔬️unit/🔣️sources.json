@@ -1,0 +1,71 @@
+[
+  {
+    "name": "a test module is cut out and the code behind it is read",
+    "source": [
+      "id(\"en9.a.real\");",
+      "#[cfg(test)]",
+      "#[allow(dead_code)]",
+      "mod tests { const OPEN: char = '{'; const TEXT: &str = \"}\"; // }",
+      "fn t() { id(\"en9.a.fake\"); } }",
+      "id(\"en9.a.behind\");"
+    ],
+    "ids": [
+      "en9.a.behind",
+      "en9.a.real"
+    ]
+  },
+  {
+    "name": "a loop over a literal list gives its values",
+    "source": [
+      "for state in [\"sd\", \"nc\"] { id(format!(\"en9.3.{}.n2.{state}\", a)); }"
+    ],
+    "ids": [
+      "en9.3.{}.n2.nc",
+      "en9.3.{}.n2.sd"
+    ]
+  },
+  {
+    "name": "the parts of a tuple stay together",
+    "source": [
+      "for (part, _, name) in [(\"1\", 2.0, \"x\"), (\"2\", f(3, 4), \"y\")] { id(format!(\"en9.{part}.{name}\")); }"
+    ],
+    "ids": [
+      "en9.1.x",
+      "en9.2.y"
+    ]
+  },
+  {
+    "name": "a constant list gives its values",
+    "source": [
+      "const STATES: [&str; 2] = [\"dl\", \"nc\"];",
+      "for state in STATES.iter() { id(format!(\"en9.3.{state}\")); }"
+    ],
+    "ids": [
+      "en9.3.dl",
+      "en9.3.nc"
+    ]
+  },
+  {
+    "name": "a computed value, a new binding and a use behind the loop stay open",
+    "source": [
+      "for state in [\"sd\", other()] { id(format!(\"en9.1.{state}\")); }",
+      "for state in [\"sd\"] { let state = next(state); id(format!(\"en9.2.{state}\")); }",
+      "for state in [\"sd\"] {} id(format!(\"en9.3.{state}\"));"
+    ],
+    "ids": [
+      "en9.1.{state}",
+      "en9.2.{state}",
+      "en9.3.{state}"
+    ]
+  },
+  {
+    "name": "the inner loop hides the outer one",
+    "source": [
+      "for x in [\"a\"] { for x in items() { id(format!(\"en9.1.{x}\")); } for x in [\"b\"] { id(format!(\"en9.2.{x}\")); } }"
+    ],
+    "ids": [
+      "en9.1.{x}",
+      "en9.2.b"
+    ]
+  }
+]

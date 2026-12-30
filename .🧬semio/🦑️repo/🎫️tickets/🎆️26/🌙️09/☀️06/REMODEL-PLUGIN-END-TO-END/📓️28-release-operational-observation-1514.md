@@ -1,0 +1,11 @@
+# Release operational observation, 15:12–15:14 UTC
+
+Read-only observation through `SEMIO_TOOL_PYTHON=/usr/bin/python3 repo tools exec --light python -- -I -c ...`, using Python `pathlib`, `hashlib` and `/bin/ps`. No process, candidate, Pages checkout, production source or release receipt was modified.
+
+The qualified watcher `🐍️await-native-browser-site.py --compiler-placement=repository` (PID 18158) remained alive. `🗑️generated/28/warm-repository-1454/native-browser-site-watch.log` reported zero missing owner sources and six stale dependency scopes: `.`, `♻️mit-bestand`, `✏️s`, `🌎️hub`, `🎓️teaching`, `🏢️semio-tech`. Its sidecar log was empty; no owner build start appeared. Foreign nested dependency ensure PID 60875 advanced CPU time from 16:00.73 at 15:13:35 to 16:02.30 at 15:13:59. This shows CPU consumption, not eventual completion.
+
+`🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx` SHA-256 was `4c51400fabe87c282490e326dba89234511cbd24c5f8c3210f5d50c819c076c2` in samples at 15:12:21, 15:13:35 and 15:13:59; its modification time was 15:11:14. Sampling cannot exclude an intervening replacement restored to identical bytes.
+
+The newest named actual plugin receipts found in this ticket are the 02:48 historical `🗑️generated/28/resume-ui/candidate/🔌️plugin-modules/📸️remodel/🧾️receipt.json` and `🗑️generated/28/c5/🔌️plugin-modules/📸️remodel/🧾️receipt.json`; neither establishes current source or authored-site identity. A ticket-wide recent-name search also found `GET-GL-TF-ARTIFACT-EDITOR-PRODUCTION-READY/task-generation-receipt-audit.md`, which is a receipt-boundary audit, not a transferable site or Wasm receipt. The local `📓️28-native-site-receipt-handoff.md` likewise explicitly reports no authenticated candidate. This is a bounded filename/mtime search, not proof no receipt exists anywhere.
+
+`📜️verify-remodel-local-site.mjs` declares browser groups for canonical controls, keyboard/touch, English and German reopen, sample exports including OBJ 1024, documents/copy, media/video, storage, reconstruction and large archive. This bounded declaration review did not establish a concrete missing fixture assertion; no fixture was weakened or candidate acceptance claimed. Exact current candidate, receipt and browser evidence remain required.

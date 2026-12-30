@@ -1,0 +1,4 @@
+psd|A|none|0|none|-|32|36
+psd|A😀é|0|3|1|ABCD:3,luni:5|100|104
+psb|层😀|3|1|3|lnk2:3,Lr16:4,lsdk:9|114|118
+psd|repeat260|none|0|none|-|800|804

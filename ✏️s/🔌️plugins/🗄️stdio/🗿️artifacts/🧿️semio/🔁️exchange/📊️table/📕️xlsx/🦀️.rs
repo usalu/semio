@@ -268,6 +268,10 @@ fn read_value(value: &XlsxCellValue, shared: &[String], date: Option<bool>, date
         }
         XlsxCellValue::SharedString(index) => Cell::Text(shared.get(*index).cloned().unwrap_or_default()),
         XlsxCellValue::InlineString(text) => Cell::Text(text.clone()),
+        XlsxCellValue::IsoDate(text) => match Date::parse(text).filter(|date| date.iso() == *text) {
+            Some(date) => Cell::Date(date),
+            None => { losses.add(LossKind::DateReadAsText, place); Cell::Text(text.clone()) }
+        },
         XlsxCellValue::Boolean(value) => Cell::Bool(*value),
         XlsxCellValue::Error(error) => {
             losses.add(LossKind::ErrorValueKeptAsText, place);

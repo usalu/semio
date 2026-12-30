@@ -1,0 +1,39 @@
+{
+  "title": "Stage direct Staffage 3D route drawing and initial fit",
+  "emoji": "📦",
+  "status": "closed",
+  "description": "Verify and stage direct 3D path creation, focus on newly inserted animation phases and a single initial camera fit. Use the existing byte-verified rendition-on-selection checkout as cold-start reference. Test exact interactive, responsive and export workflows before replacing staged static files.",
+  "summary": "Byte-verified 5,270 static Pages files containing direct 3D route drawing, accessible phase insertion, authored cyclist braking and single-fit initial cameras. Passed 719 React tests, 16 site tests, 65 layout route checks, 12 direct-drawing gates, six pixel differentials and independent scene exports. Quieter throttled first-frame median improved from 7.425 to 7.154 seconds.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 08:01:28",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Verify and stage direct 3D path creation, focus on newly inserted animation phases and a single initial camera fit. Use the existing byte-verified rendition-on-selection checkout as cold-start reference. Test exact interactive, responsive and export workflows before replacing staged static files."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:22:33",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Byte-verified 5,270 static Pages files containing direct 3D route drawing, accessible phase insertion, authored cyclist braking and single-fit initial cameras. Passed 719 React tests, 16 site tests, 65 layout route checks, 12 direct-drawing gates, six pixel differentials and independent scene exports. Quieter throttled first-frame median improved from 7.425 to 7.154 seconds.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAGE-DIRECT-STAFFAGE-3D-ROUTE-DRAWING-AND-INITIAL-FIT/verification.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-NONUNIFORM-ROUTE-PLAYBACK/root-joint-verification.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ROUTE-ANIMATION-PHASES/phase-insertion-verification.md"
+        }
+      ]
+    }
+  ]
+}

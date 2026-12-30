@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import Ajv2020 from 'ajv/dist/2020.js';
+import {Matrix3,Vector2} from 'three';
+const base=new URL('.',import.meta.url),read=f=>JSON.parse(fs.readFileSync(new URL(f,base)));
+const row=read('bim-dxf-replay-vectors.json'), validate=new Ajv2020().compile(read('bim-dxf-replay-vectors.schema.json'));
+if(!validate(row))throw Error(JSON.stringify(validate.errors));
+const [a,b,c,d,e,f]=row.matrix,matrix=new Matrix3().set(a,c,e,b,d,f,0,0,1);
+const result=row.paths.filter(path=>!row.hidden.includes(path.layer??0)).map(path=>path.points.map(([x,y])=>{const point=new Vector2(x,y).applyMatrix3(matrix);return [point.x,point.y]}));
+if(JSON.stringify(result)!==JSON.stringify(row.expected))throw Error('matrix replay mismatch');
+console.log('AJV schema and Three.js affine oracle passed');

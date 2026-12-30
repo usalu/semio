@@ -1,0 +1,327 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🔣️.json
+@@ -223,7 +223,7 @@
+     "ts"
+    ],
+    "scope": "line",
+-   "pattern": "\\b(writeFileSync|appendFileSync|mkdirSync|rmSync|rmdirSync|unlinkSync|renameSync|truncateSync|createWriteStream|writeFile|appendFile|mkdir|rm|rmdir|unlink|rename|truncate|Bun\\.write)\\(\\s*((path\\.)?(join|resolve)\\(\\s*)?(process\\.cwd\\(\\)|import\\.meta\\.(dir|dirname|path|url)\\b|__dirname|__filename)|\\b(cpSync|copyFileSync|cp|copyFile|symlinkSync|symlink|linkSync|link|renameSync|rename)\\(\\s*[^,;\\n]{1,120},\\s*((path\\.)?(join|resolve)\\(\\s*)?(process\\.cwd\\(\\)|import\\.meta\\.(dir|dirname|path|url)\\b|__dirname|__filename)",
++   "pattern": "\\b(writeFileSync|appendFileSync|mkdirSync|rmSync|rmdirSync|unlinkSync|renameSync|truncateSync|createWriteStream|writeFile|appendFile|mkdir|rm|rmdir|unlink|rename|truncate|Bun\\.write)\\(\\s*((path\\.)?(join|resolve)\\(\\s*)?process\\.cwd\\(\\)|\\b(cpSync|copyFileSync|cp|copyFile|symlinkSync|symlink|linkSync|link|renameSync|rename)\\(\\s*(?:[^(),;\\n]|\\((?:[^()\\n]|\\((?:[^()\\n]|\\([^()\\n]*\\))*\\))*\\))+,\\s*((path\\.)?(join|resolve)\\(\\s*)?process\\.cwd\\(\\)|^(?:[^\"'`\\n]|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'|`(?:\\\\.|[^`\\\\\\n])*`)*?(?:\\b(writeFileSync|appendFileSync|mkdirSync|rmSync|rmdirSync|unlinkSync|renameSync|truncateSync|createWriteStream|writeFile|appendFile|mkdir|rm|rmdir|unlink|rename|truncate|Bun\\.write)\\(\\s*((path\\.)?(join|resolve)\\(\\s*)?(import\\.meta\\.(dir|dirname|path|url)\\b|__dirname|__filename)|\\b(cpSync|copyFileSync|cp|copyFile|symlinkSync|symlink|linkSync|link|renameSync|rename)\\(\\s*(?:[^(),;\\n]|\\((?:[^()\\n]|\\((?:[^()\\n]|\\([^()\\n]*\\))*\\))*\\))+,\\s*((path\\.)?(join|resolve)\\(\\s*)?(import\\.meta\\.(dir|dirname|path|url)\\b|__dirname|__filename))",
+    "message": {
+     "en": "Writes relative to the process directory or the test source directory, i.e. into the real checkout.",
+     "de": "Schreibt relativ zum Prozessverzeichnis oder Testquellverzeichnis, also in den echten Checkout."
+@@ -249,7 +249,7 @@
+     "ts"
+    ],
+    "scope": "line",
+-   "pattern": "\\b(writeFileSync|appendFileSync|mkdirSync|rmSync|rmdirSync|unlinkSync|renameSync|truncateSync|createWriteStream|writeFile|appendFile|mkdir|rm|rmdir|unlink|rename|truncate|Bun\\.write)\\(\\s*((path\\.)?(join|resolve)\\(\\s*)?((^|[^A-Za-z0-9_])\\.cache(/|\\b)|⚡️cache|\\.🧬semio/🦑️repo/⚡️cache)|\\b(cpSync|copyFileSync|cp|copyFile|symlinkSync|symlink|linkSync|link|renameSync|rename)\\(\\s*[^,;\\n]{1,120},\\s*((path\\.)?(join|resolve)\\(\\s*)?((^|[^A-Za-z0-9_])\\.cache(/|\\b)|⚡️cache|\\.🧬semio/🦑️repo/⚡️cache)",
++   "pattern": "\\b(writeFileSync|appendFileSync|mkdirSync|rmSync|rmdirSync|unlinkSync|renameSync|truncateSync|createWriteStream|writeFile|appendFile|mkdir|rm|rmdir|unlink|rename|truncate|Bun\\.write)\\(\\s*((path\\.)?(join|resolve)\\(\\s*)?((^|[^A-Za-z0-9_])\\.cache(/|\\b)|⚡️cache|\\.🧬semio/🦑️repo/⚡️cache)|\\b(cpSync|copyFileSync|cp|copyFile|symlinkSync|symlink|linkSync|link|renameSync|rename)\\(\\s*(?:[^(),;\\n]|\\((?:[^()\\n]|\\((?:[^()\\n]|\\([^()\\n]*\\))*\\))*\\))+,\\s*((path\\.)?(join|resolve)\\(\\s*)?((^|[^A-Za-z0-9_])\\.cache(/|\\b)|⚡️cache|\\.🧬semio/🦑️repo/⚡️cache)",
+    "message": {
+     "en": "Mutates the shared repository cache or the native cache partitions.",
+     "de": "Verändert den geteilten Repository-Cache oder die nativen Cache-Partitionen."
+@@ -431,8 +431,15 @@
+     "mkdtemp",
+     "MkdirTemp",
+     "tempfile",
+-    "\\bexpect\\("
++    "\\bexpect\\(",
++    "process::id\\(\\)|process\\.pid"
+    ],
++   "written": {
++    "binding": "([A-Za-z_]\\w*)\\s*(?::=|=)(?!=)",
++    "derived": "([A-Za-z_]\\w*)\\s*(?::=|=)(?!=)[^;=\\n]*?\\bNAME\\b",
++    "direct": "\\b(writeFileSync|appendFileSync|mkdirSync|rmSync|rmdirSync|unlinkSync|renameSync|createWriteStream|writeFile|appendFile|mkdtempSync|cpSync|copyFileSync|symlinkSync|Bun\\.write|mkdir|rm|create_dir_all|create_dir|remove_dir_all|remove_file|File::create|fs::write|MkdirAll|Mkdir|WriteFile|RemoveAll)\\s*\\(|SEMIO_\\w*(DIRECTORY|_DIR|_ROOT)\\b|^\\s*(return\\s+)?(std::env::)?temp_dir\\(\\)[^;=]*;?\\s*$|\\breturn\\s+[^;=]*(tmpdir|TempDir|temp_dir)\\(\\)",
++    "bound": "\\b(writeFileSync|appendFileSync|mkdirSync|rmSync|rmdirSync|unlinkSync|renameSync|createWriteStream|writeFile|appendFile|mkdtempSync|cpSync|copyFileSync|symlinkSync|Bun\\.write|mkdir|rm|create_dir_all|create_dir|remove_dir_all|remove_file|File::create|fs::write|MkdirAll|Mkdir|WriteFile|RemoveAll)\\s*\\(\\s*&?\\s*((path\\.)?(join|resolve)\\(\\s*)?NAME\\b|\\bSEMIO_\\w*(DIRECTORY|_DIR|_ROOT)\\b[\"'\\]]*\\s*[=:,]\\s*NAME\\b|\\bpath\\s*:\\s*NAME\\b|\\bNAME\\.(write_text|write_bytes|mkdir)\\("
++   },
+    "message": {
+     "en": "Uses a constant name below the shared temp directory; two concurrent runs collide.",
+     "de": "Nutzt einen konstanten Namen im gemeinsamen Temp-Verzeichnis; zwei gleichzeitige Läufe kollidieren."
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🔍️scan/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🔍️scan/🟦️.ts
+@@ -7,7 +7,9 @@
+ export type ScanFindingV1 = Readonly<{ file: string; rule: string; severity: "error" | "warn"; line: number }>;
+ 
+ type RuleV1 = TestSandboxProtocolV1["rules"][number];
+-type CompiledRuleV1 = Readonly<{ rule: RuleV1; pattern?: RegExp; also: readonly RegExp[]; exempt: readonly RegExp[]; all: readonly RegExp[]; none: readonly RegExp[] }>;
++type CompiledRuleV1 = Readonly<{ rule: RuleV1; pattern?: RegExp; also: readonly RegExp[]; exempt: readonly RegExp[]; all: readonly RegExp[]; none: readonly RegExp[]; written?: WrittenV1 }>;
++type WrittenTextV1 = Readonly<{ binding: string; derived: string; direct: string; bound: string }>;
++type WrittenV1 = WrittenTextV1 & Readonly<{ names: RegExp; writes: RegExp }>;
+ 
+ /** ⚖️ Carries the compiled rule table and path policy of one law. */
+ export type CompiledLawV1 = Readonly<{ declared: TestSandboxProtocolV1; rules: readonly CompiledRuleV1[]; comment: Readonly<Record<string, RegExp>>; suite: Readonly<Record<string, RegExp>>; extensions: ReadonlyMap<string, ScanLanguageV1> }>;
+@@ -16,8 +18,8 @@
+ export function compileLawV1(declared: TestSandboxProtocolV1 = readTestSandboxProtocolV1()): CompiledLawV1 {
+   const compile = (source: string, flags: string): RegExp => new RegExp(source, flags);
+   const rules = declared.rules.map((rule): CompiledRuleV1 => {
+-    const row = rule as RuleV1 & { flags?: string; pattern?: string; also?: readonly string[]; exempt?: readonly string[]; all?: readonly string[]; none?: readonly string[] }, flags = row.flags ?? "";
+-    return { rule, pattern: row.pattern === undefined ? undefined : compile(row.pattern, flags), also: (row.also ?? []).map(source => compile(source, flags)), exempt: (row.exempt ?? []).map(source => compile(source, flags)), all: (row.all ?? []).map(source => compile(source, flags)), none: (row.none ?? []).map(source => compile(source, flags)) };
++    const row = rule as RuleV1 & { flags?: string; pattern?: string; also?: readonly string[]; exempt?: readonly string[]; all?: readonly string[]; none?: readonly string[]; written?: WrittenTextV1 }, flags = row.flags ?? "";
++    return { rule, pattern: row.pattern === undefined ? undefined : compile(row.pattern, flags), also: (row.also ?? []).map(source => compile(source, flags)), exempt: (row.exempt ?? []).map(source => compile(source, flags)), all: (row.all ?? []).map(source => compile(source, flags)), none: (row.none ?? []).map(source => compile(source, flags)), written: row.written === undefined ? undefined : { ...row.written, names: compile(row.written.binding, "g"), writes: compile(row.written.direct, flags) } };
+   });
+   const extensions = new Map<string, ScanLanguageV1>();
+   for (const [language, list] of Object.entries(declared.scan.extensions)) for (const extension of list) extensions.set(extension, language as ScanLanguageV1);
+@@ -43,6 +45,25 @@
+   return law.suite[language]!.test(text);
+ }
+ 
++/** 🔭️ The lines a name bound on one line can be used in: the whole source for a binding at the margin, else up to the next statement at the margin. */
++function scanScopeV1(code: string, index: number): string {
++  const lines = code.split("\n");
++  if (!/^\s/u.test(lines[index]!)) return code;
++  const end = lines.findIndex((line, at) => at > index && /^\S/u.test(line));
++  return lines.slice(index, end < 0 ? lines.length : end).join("\n");
++}
++
++/** ✍️ Whether the path a line names is written: by the line itself, or through the name the line binds it to and the names derived from that one. A path that is only text writes nothing. */
++function scanWritesV1(written: WrittenV1, line: string, at: number, code: string): boolean {
++  if (written.writes.test(line)) return true;
++  const bound = [...line.slice(0, at).matchAll(written.names)].at(-1)?.[1];
++  if (bound === undefined) return false;
++  const names = new Set([bound]);
++  for (let round = 0; round < 3; round++)
++    for (const name of [...names]) for (const match of code.matchAll(new RegExp(written.derived.replaceAll("NAME", name), "g"))) names.add(match[1]!);
++  return [...names].some(name => new RegExp(written.bound.replaceAll("NAME", name)).test(code));
++}
++
+ /** 🪵️ Scans one source against the line and file rules of its language. */
+ export function scanSourceV1(law: CompiledLawV1, file: string, language: ScanLanguageV1, text: string): readonly ScanFindingV1[] {
+   if (!scanIsSuiteV1(law, language, text)) return [];
+@@ -52,7 +73,7 @@
+     if (!(rule.languages as readonly string[]).includes(language)) continue;
+     if (rule.scope === "line") {
+       lines.forEach((line, index) => {
+-        if (comment.test(line) || !compiled.pattern!.test(line) || !compiled.also.every(also => also.test(line)) || compiled.exempt.some(exempt => exempt.test(line))) return;
++        if (comment.test(line) || !compiled.pattern!.test(line) || !compiled.also.every(also => also.test(line)) || compiled.exempt.some(exempt => exempt.test(line)) || compiled.written !== undefined && !scanWritesV1(compiled.written, line, compiled.pattern!.exec(line)!.index, scanScopeV1(code, index))) return;
+         rows.push({ file, rule: rule.id, severity: rule.severity as "error" | "warn", line: index + 1 });
+       });
+     } else if (rule.scope === "file" && compiled.all.every(all => all.test(code)) && !compiled.none.some(none => none.test(code))) {
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧬️schema/🔣️.json
+@@ -523,6 +523,34 @@
+         "items": {
+          "type": "string",
+          "minLength": 1
++        }
++       },
++       "written": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++         "binding",
++         "derived",
++         "direct",
++         "bound"
++        ],
++        "properties": {
++         "binding": {
++          "type": "string",
++          "minLength": 1
++         },
++         "derived": {
++          "type": "string",
++          "minLength": 1
++         },
++         "direct": {
++          "type": "string",
++          "minLength": 1
++         },
++         "bound": {
++          "type": "string",
++          "minLength": 1
++         }
+         }
+        },
+        "all": {
+@@ -626,6 +654,34 @@
+      "items": {
+       "type": "string",
+       "minLength": 1
++     }
++    },
++    "written": {
++     "type": "object",
++     "additionalProperties": false,
++     "required": [
++      "binding",
++      "derived",
++      "direct",
++      "bound"
++     ],
++     "properties": {
++      "binding": {
++       "type": "string",
++       "minLength": 1
++      },
++      "derived": {
++       "type": "string",
++       "minLength": 1
++      },
++      "direct": {
++       "type": "string",
++       "minLength": 1
++      },
++      "bound": {
++       "type": "string",
++       "minLength": 1
++      }
+      }
+     },
+     "all": {
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🐍️.py
+@@ -12,6 +12,7 @@
+         c["_ex"]=[re.compile(x,fl) for x in r.get("exempt",[])]
+         c["_all"]=[re.compile(x,fl) for x in r.get("all",[])]
+         c["_none"]=[re.compile(x,fl) for x in r.get("none",[])]
++        c["_w"]=r.get("written")
+         rules.append(c)
+     sc=p["scan"]
+     ext={e:l for l,es in sc["extensions"].items() for e in es}
+@@ -26,6 +27,22 @@
+     if any(x in sc["skipSegments"] for x in parts): return False
+     return sc["testSegment"] in parts[:-1] or path in declared or base.endswith("_test.go") or re.search(r"\.(test|spec)\.[a-z]+$",base) is not None
+ 
++def scope(code,i):
++    lines=code.split("\n")
++    if not re.match(r"\s",lines[i]): return code
++    end=next((n for n in range(i+1,len(lines)) if re.match(r"\S",lines[n])),len(lines))
++    return "\n".join(lines[i:end])
++
++def writes(w,line,at,code):
++    if re.search(w["direct"],line): return True
++    bound=[m.group(1) for m in re.finditer(w["binding"],line[:at])]
++    if not bound: return False
++    names={bound[-1]}
++    for _ in range(3):
++        for name in list(names):
++            names.update(m.group(1) for m in re.finditer(w["derived"].replace("NAME",name),code))
++    return any(re.search(w["bound"].replace("NAME",name),code) for name in names)
++
+ def scan_source(law,file,lang,text):
+     if not law["suite"][lang].search(text): return []
+     out=[]; lines=text.split("\n"); cm=law["comment"][lang]
+@@ -35,7 +52,7 @@
+         if r["scope"]=="line":
+             for i,line in enumerate(lines):
+                 if cm.match(line): continue
+-                if r["_p"].search(line) and all(a.search(line) for a in r["_also"]) and not any(e.search(line) for e in r["_ex"]):
++                if r["_p"].search(line) and all(a.search(line) for a in r["_also"]) and not any(e.search(line) for e in r["_ex"]) and (r["_w"] is None or writes(r["_w"],line,r["_p"].search(line).start(),scope(code,i))):
+                     out.append((r["id"],i+1))
+         elif r["scope"]=="file":
+             if all(a.search(code) for a in r["_all"]) and not any(n.search(code) for n in r["_none"]):
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🧫️fixtures/🔣️.json
+@@ -301,10 +301,14 @@
+    "id": "tmp-constant-dir",
+    "path": "x/🧪️tests/a/🟦️.ts",
+    "language": "ts",
+-   "text": "import {test} from \"bun:test\";\ntest(\"a\",()=>{const d=join(tmpdir(),\"fixed-name\");});\n",
++   "text": "import {test} from \"bun:test\";\ntest(\"a\",()=>{const d=join(tmpdir(),\"fixed-name\");mkdirSync(d);});\n",
+    "expected": [
+     {
+      "rule": "fixed-tmp-dir",
++     "line": 2
++    },
++    {
++     "rule": "unsandboxed-writer",
+      "line": 2
+     }
+    ]
+@@ -447,11 +451,15 @@
+    "id": "go-fixed-tmp",
+    "path": "x/🧪️tests/a/🐹️.go",
+    "language": "go",
+-   "text": "package a\nfunc TestA(t *testing.T){d:=filepath.Join(os.TempDir(), \"fixed\")}\n",
++   "text": "package a\nfunc TestA(t *testing.T){d:=filepath.Join(os.TempDir(), \"fixed\");os.MkdirAll(d,0o755)}\n",
+    "expected": [
+     {
+      "rule": "fixed-tmp-dir",
+      "line": 2
++    },
++    {
++     "rule": "go-unsandboxed-writer",
++     "line": 2
+     }
+    ]
+   },
+@@ -512,6 +520,81 @@
+    "language": "rs",
+    "text": "#[test]\nfn a(){let l=TcpListener::bind(\"127.0.0.1:0\");}\n",
+    "expected": []
++  },
++  {
++   "id": "copy-from-a-private-cache-is-not-a-cache-write",
++   "path": "x/🧪️tests/a/🟦️.ts",
++   "language": "ts",
++   "text": "import {test} from \"bun:test\";\ntest(\"a\",()=>{cpSync(join(template,\".cache\",\"x\"),join(owner,\"y\"));});\n",
++   "expected": [
++    {
++     "rule": "unsandboxed-writer",
++     "line": 2
++    }
++   ]
++  },
++  {
++   "id": "program-text-writes-beside-its-own-module",
++   "path": "x/🧪️tests/a/🟦️.ts",
++   "language": "ts",
++   "text": "import {test} from \"bun:test\";\ntest(\"a\",()=>{writeFileSync(entry,'await Bun.write(import.meta.dir+\"/r.json\",\"{}\");');});\n",
++   "expected": [
++    {
++     "rule": "unsandboxed-writer",
++     "line": 2
++    }
++   ]
++  },
++  {
++   "id": "program-text-writing-the-working-directory-stays",
++   "path": "x/🧪️tests/a/🟦️.ts",
++   "language": "ts",
++   "text": "import {test} from \"bun:test\";\ntest(\"a\",()=>{writeFileSync(entry,'writeFileSync(join(process.cwd(),\"r\"),\"\")');});\n",
++   "expected": [
++    {
++     "rule": "checkout-write",
++     "line": 2
++    },
++    {
++     "rule": "unsandboxed-writer",
++     "line": 2
++    }
++   ]
++  },
++  {
++   "id": "fixed-temporary-path-as-text",
++   "path": "x/🧪️tests/a/🟦️.ts",
++   "language": "ts",
++   "text": "import {test} from \"bun:test\";\ntest(\"a\",()=>{expect.assertions(0);const path=join(tmpdir(),\"component.wasm\");member.path=path;});\n",
++   "expected": []
++  },
++  {
++   "id": "fixed-temporary-path-written-through-a-derived-name",
++   "path": "x/🧪️tests/a/🟦️.ts",
++   "language": "ts",
++   "text": "import {test} from \"bun:test\";\ntest(\"a\",()=>{const base=join(tmpdir(),\"proof\"),root=join(base,\"cut\");mkdirSync(root);});\n",
++   "expected": [
++    {
++     "rule": "fixed-tmp-dir",
++     "line": 2
++    },
++    {
++     "rule": "unsandboxed-writer",
++     "line": 2
++    }
++   ]
++  },
++  {
++   "id": "fixed-temporary-path-handed-to-the-product-as-its-directory",
++   "path": "x/🧪️tests/a/🟦️.ts",
++   "language": "ts",
++   "text": "import {test} from \"bun:test\";\ntest(\"a\",()=>{const machine=join(tmpdir(),\"state\");process.env.SEMIO_MACHINE_STATE_DIRECTORY=machine;});\n",
++   "expected": [
++    {
++     "rule": "fixed-tmp-dir",
++     "line": 2
++    }
++   ]
+   }
+  ],
+  "owners": [

@@ -1,0 +1,14 @@
+{
+  "contract": "native-retained-current-range-registration-v1",
+  "instance": 7,
+  "operation": 42,
+  "generation": 3,
+  "offset": 12,
+  "length": 3,
+  "reply": [
+    1,
+    2,
+    3
+  ],
+  "unknownRequest": 999
+}

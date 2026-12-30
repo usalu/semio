@@ -1,0 +1,5 @@
+# Retained inventory recheck
+
+The current `completion-check.md` records official run 82488 as having passed preflight and waiting for its 2,304 MB release reservation; it does not identify a completed native compiler inventory, prepared browser source cut, or packed publication. The bounded recent-run record check did not establish a newer matching successful publication. The target Pages checkout currently contains only `.git`, `CNAME`, and `README.md`. These observations do not prove that no remote worker has a product.
+
+The previous `dwg-ordinary-publication-proof-20261228.md` identifies the actual custody test: the completion reader binds the prepared cut digest, release profile, alternate package/crate identities and emitter to the owned model, browser receipt and files. Earlier outer cut `5e001d52ae6f` is not the subsequent prepared browser cut. No new authenticated inventory and revision linkage was established, so neither the earlier emitter nor any standalone Wasm can be claimed as the requested release. No artifact was acquired or executed.

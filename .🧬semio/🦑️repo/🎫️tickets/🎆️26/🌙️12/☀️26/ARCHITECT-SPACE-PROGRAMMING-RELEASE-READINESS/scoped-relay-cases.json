@@ -1,0 +1,65 @@
+[
+  {
+    "scoped": false,
+    "scope": true,
+    "path": "/_semio/hub/trusted-catalog/plugin-modules",
+    "method": "GET",
+    "status": 404,
+    "upstream": 0,
+    "forwarded": 0
+  },
+  {
+    "scoped": true,
+    "scope": true,
+    "path": "/_semio/hub/trusted-catalog/plugin-modules",
+    "method": "GET",
+    "status": 503,
+    "upstream": 1,
+    "forwarded": 0
+  },
+  {
+    "scoped": true,
+    "scope": false,
+    "path": "/_semio/hub/trusted-catalog/plugin-modules",
+    "method": "GET",
+    "status": 404,
+    "upstream": 0,
+    "forwarded": 0
+  },
+  {
+    "scoped": true,
+    "scope": true,
+    "path": "/_semio/hub/trusted-catalog/plugin-modules",
+    "method": "POST",
+    "status": 405,
+    "upstream": 0,
+    "forwarded": 0
+  },
+  {
+    "scoped": true,
+    "scope": true,
+    "path": "/_semio/hub/trusted-catalog%2Fplugin-modules",
+    "method": "GET",
+    "status": 404,
+    "upstream": 0,
+    "forwarded": 0
+  },
+  {
+    "scoped": true,
+    "scope": true,
+    "path": "/_semio/hub/trusted-catalog/plugin-modules/bad",
+    "method": "GET",
+    "status": 404,
+    "upstream": 0,
+    "forwarded": 0
+  },
+  {
+    "scoped": true,
+    "scope": true,
+    "path": "/_semio/hub/sync/documents",
+    "method": "GET",
+    "status": 204,
+    "upstream": 0,
+    "forwarded": 1
+  }
+]

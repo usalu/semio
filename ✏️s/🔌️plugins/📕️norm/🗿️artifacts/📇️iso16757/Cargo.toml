@@ -3,7 +3,9 @@ cargo-features = [ "trim-paths" ]
 [workspace]
 resolver = "2"
 members = [
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✍️draft-editor/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️ifc-transfer/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust",
@@ -209,6 +211,12 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️
 [workspace.dependencies.semio-s-artifact-norm-iso16757-spec-trace]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-norm-iso16757-ifc-transfer]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️ifc-transfer/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-norm-iso16757-draft-editor]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✍️draft-editor/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-norm-iso16757-viewer]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust"
 
@@ -217,6 +225,15 @@ path = "../../../../🧪️tests/🧪️mutation-vectors/📦️packages/🦀️
 
 [workspace.dependencies.semio-s-artifact-norm-iso16757-model-typescript]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️typescript-twin/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-norm-iso16757-model-catalogue]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧩️catalogue-model/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-step-geometry]
+path = "../../../🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-spatial-kernel-semio-session]
+path = "../../../../🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-norm-iso16757-model-graphql]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️graphql-twin/📦️packages/🦀️rust"

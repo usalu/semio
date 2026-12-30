@@ -24,7 +24,7 @@ describe("map place search", () => {
   it.each([
     { language: "en", name: "Search places" },
     { language: "de", name: "Ort suchen" },
-  ])("offers the matches in a keyboard listbox ($language)", async ({ language, name }) => {
+  ] as const)("offers the matches in a keyboard listbox ($language)", async ({ language, name }) => {
     const i18n = createShellI18nInstance(language);
     const onPick = vi.fn();
     const view = render(
@@ -53,7 +53,9 @@ describe("map place search", () => {
     fireEvent.change(input, { target: { value: "nonexistent-location" } });
     const status = view.getByRole("status");
     expect(status.hasAttribute(overlay.cell)).toBe(true);
-    expect(status.closest("[data-map-place-finder]")?.classList.contains(overlay.scroll)).toBe(true);
+    const frame = status.closest("[data-map-place-finder]");
+    expect(frame?.hasAttribute(overlay.frame)).toBe(true);
+    expect(frame?.firstElementChild?.classList.contains(overlay.scroll)).toBe(true);
     cleanup();
     disposeShellI18nInstance(i18n);
   });

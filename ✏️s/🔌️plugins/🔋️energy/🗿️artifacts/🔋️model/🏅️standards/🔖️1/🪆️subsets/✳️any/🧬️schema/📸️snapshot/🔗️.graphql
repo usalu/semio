@@ -5,4 +5,5 @@ type EnergyModelSnapshot {
   model: JSON!
   referencedModel: JSON
   weatherLink: JSON
+  portableWeather: JSON
 }

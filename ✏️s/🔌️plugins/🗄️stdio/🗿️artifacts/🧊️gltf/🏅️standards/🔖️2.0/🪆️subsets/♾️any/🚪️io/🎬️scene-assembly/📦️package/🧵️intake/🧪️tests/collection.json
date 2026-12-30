@@ -1,1 +1,51 @@
-{"members": [{"path": "scene.gltf", "text": "{}"}, {"path": "mesh.bin", "text": "data"}, {"path": "empty.bin", "text": ""}], "count": 3, "bytes": 6}
+{
+  "members": [
+    {
+      "path": "scene.gltf",
+      "text": "{}"
+    },
+    {
+      "path": "mesh.bin",
+      "text": "data"
+    },
+    {
+      "path": "empty.bin",
+      "text": ""
+    },
+    {
+      "path": "nested/A.glb",
+      "text": ""
+    },
+    {
+      "path": "z.gltf",
+      "text": ""
+    },
+    {
+      "path": "a.glb",
+      "text": ""
+    }
+  ],
+  "count": 6,
+  "bytes": 6,
+  "rootSelection": {
+    "winner": 5,
+    "memberToPreserve": 1
+  },
+  "cancelLookups": [
+    {
+      "path": "mesh.bin",
+      "turns": 0,
+      "complete": false
+    },
+    {
+      "path": "scene.gltf",
+      "turns": 1,
+      "complete": false
+    },
+    {
+      "path": "empty.bin",
+      "turns": 0,
+      "complete": true
+    }
+  ]
+}

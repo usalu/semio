@@ -31,6 +31,7 @@
     },
     "newProtectionConductivity": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Thermal conductivity of the protection λ_p",

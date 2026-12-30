@@ -1,0 +1,50 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/🟦️.ts
+index b4b5ed5db59e5decf5dd22b2596bcd7e4e0c29fc..952d2ba2236a7d3d1f9f1ba0737fc98028314906 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/🟦️.ts
+@@ -5,6 +5,7 @@ import {scriptScheduledEstimateV1,workKindOfTasksV1} from "../🗓️schedule/
+ import {SCHEDULER_POLICY_V1} from "../../🗓️scheduler/🟦️.ts";
+ import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+ import type {SchedulerStoreV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
++import {errorTextV1,isRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ import {join} from "node:path";
+ import {RUN_RECORD_POLICY_V1,firstFailureTextV1,runFirstFailureV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
+ import {parseBuildInvocationV1} from "../🟦️.ts";
+@@ -39,9 +40,9 @@ export async function plannedWorkV1(plan:Readonly<{handoff:Parameters<typeof rea
+ 
+ /** 🚨️ The bilingual last line of a planned run that did not end in success: it names the command, the phase (the execution of the stale tasks after the plan was answered), the number of tasks planned and the evidence of the failure (exit status or signal of the failed child, or the cancellation), and names the first failing task and its first error line (from the declared patterns of the run record, `failure`) and only without one points to the output above for the cause, so a failed child never ends as a bare `failed with exit code`. */
+ export function runFailureTextV1(args:readonly string[],plan:Readonly<{scoped:{tasks:readonly unknown[]};stale:readonly string[]}>,exit:string,error:unknown,language:string,failure?:Parameters<typeof firstFailureTextV1>[0]):string{
+- const outcome=(error as {outcome?:{status?:number|null;signal?:string|null}}|undefined)?.outcome,command=["repo",...args].join(" "),tasks=plan.scoped.tasks.length,stale=plan.stale.length;
+- const evidenceEn=outcome?.status!=null?"exit status "+outcome.status:outcome?.signal?"signal "+outcome.signal:exit==="cancelled"?"cancelled":error instanceof Error?error.name+": "+error.message.split("\n")[0]:"the run reported "+exit;
+- const evidenceDe=outcome?.status!=null?"Exit-Status "+outcome.status:outcome?.signal?"Signal "+outcome.signal:exit==="cancelled"?"abgebrochen":error instanceof Error?error.name+": "+error.message.split("\n")[0]:"der Lauf meldete "+exit;
++ const outcome=(error as {outcome?:{status?:number|null;signal?:string|null}}|undefined)?.outcome,command=["repo",...args].join(" "),thrown=(chosen:string)=>(isRepoErrorV1(error)?"":(error as Error).name+": ")+errorTextV1(error,chosen).split("\n")[0],tasks=plan.scoped.tasks.length,stale=plan.stale.length;
++ const evidenceEn=outcome?.status!=null?"exit status "+outcome.status:outcome?.signal?"signal "+outcome.signal:exit==="cancelled"?"cancelled":error instanceof Error?thrown("en"):"the run reported "+exit;
++ const evidenceDe=outcome?.status!=null?"Exit-Status "+outcome.status:outcome?.signal?"Signal "+outcome.signal:exit==="cancelled"?"abgebrochen":error instanceof Error?thrown("de"):"der Lauf meldete "+exit;
+  return language==="de"
+   ?"Fehlgeschlagen: "+command+" in der Phase Ausführung ("+stale+" veraltete von "+tasks+" geplanten Aufgaben, Plan beantwortet und geprüft): "+evidenceDe+"; "+(firstFailureTextV1(failure,"de")??"die Ursache steht in der Ausgabe darüber")
+   :"Failed: "+command+" in the execution phase ("+stale+" stale of "+tasks+" planned tasks, plan answered and verified): "+evidenceEn+"; "+(firstFailureTextV1(failure,"en")??"the cause is in the output above");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/🧪️tests/🟦️.ts
+index 5c681b16d2eb0f0f558bacae6da4efffb4ac22d3..b39446985d9bd6de4425599867c1721e838f9fda 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/🧪️tests/🟦️.ts
+@@ -2,6 +2,7 @@
+  * @see ../🟦️.ts */
+ import{expect,test}from"bun:test";
+ import{runFailureTextV1}from"../🟦️.ts";
++import{refuseBuildV1}from"../../../📖️texts/🟦️.ts";
+ 
+ const plan={scoped:{tasks:[1,2,3]},stale:["a:b"]};
+ 
+@@ -12,6 +13,12 @@ test("a failed run names its first failing task and first error line instead of
+  expect(german).toContain("Erster Fehler (rustc) in semio-a: x.rs:1:2: error[E0308]: mismatched types");expect(german).not.toContain("Ausgabe darüber");
+ });
+ 
++test("a failed run that ended by a refusal of a catalog says its sentence in the language of the line, never its machine line, and any other error keeps its name and message",()=>{
++ const refusal=refuseBuildV1("failed","resident.the-machine-daemon-has-no-usable-socket",{base:"/run/semio",socketMaximumBytes:"103"}),line=(error:unknown,language:string)=>runFailureTextV1(["run","a:b"],plan,"failed",error,language);
++ expect(line(refusal,"en")).toContain("The machine daemon has no usable socket path below /run/semio");expect(line(refusal,"de")).toContain("Der Maschinen-Dienst hat unter /run/semio keinen nutzbaren Socket-Pfad");
++ for(const language of ["en","de"]){expect(line(refusal,language)).not.toContain(refusal.message);expect(line(new TypeError("boom\nmore"),language)).toContain("TypeError: boom;");}
++});
++
+ test("a failed run without a recognised failure keeps the pointer to the output",()=>{
+  expect(runFailureTextV1(["run","a:b"],plan,"failed",undefined,"en")).toContain("the cause is in the output above");
+  expect(runFailureTextV1(["run","a:b"],plan,"failed",undefined,"de")).toContain("die Ursache steht in der Ausgabe darüber");

@@ -18,6 +18,8 @@ pub mod report_index;
 pub mod scene_kit;
 #[path = "🧭️basis/🦀️.rs"]
 pub mod basis;
+#[path = "🚨️refusal/🦀️.rs"]
+pub mod refusal;
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
@@ -61,13 +63,14 @@ pub struct ProjectionContext {
     pub visible_layers: Option<Vec<String>>,
 }
 
-/// 🚦️ One check outcome of an entity as the projection needs it; the artifact maps its report rows onto this.
+/// 🚦️ One check outcome of an entity as the projection needs it; the artifact maps its report rows onto this. `utilisation` is `None` when the check compared nothing.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue)]
 #[value(rename_all = "camelCase")]
 pub struct CheckSample {
     pub check_id: String,
-    pub utilisation: f64,
+    pub utilisation: Option<f64>,
     pub status: CheckStatus,
+    pub severity: u8,
 }
 
 /// 🌡️ Evaluation state of one entity.
@@ -102,12 +105,20 @@ pub struct ChangedSet {
 }
 
 impl EntityEvaluation {
-    /// 🏆️ The check with the highest utilisation; the first wins ties.
+    /// 🏆️ The governing check: the most severe status, then the highest utilisation; the first wins ties.
     pub fn worst(&self) -> Option<&CheckSample> {
         self.checks.iter().fold(None, |best: Option<&CheckSample>, c| match best {
-            Some(b) if b.utilisation.total_cmp(&c.utilisation).is_ge() => Some(b),
+            Some(b) if b.severity.cmp(&c.severity).then(b.utilisation.unwrap_or(0.0).total_cmp(&c.utilisation.unwrap_or(0.0))).is_ge() => Some(b),
             _ => Some(c),
         })
+    }
+}
+
+impl EntityEvaluation {
+    /// 📶️ The ratio the entity reports: that of the governing sample among those with a ratio; a compared 0 is a ratio.
+    pub fn reported_utilisation(&self) -> Option<f64> {
+        let rated = Self { checks: self.checks.iter().filter(|c| c.utilisation.is_some()).cloned().collect(), ..Self::default() };
+        rated.worst().and_then(|c| c.utilisation)
     }
 }
 
@@ -179,9 +190,10 @@ pub struct SceneProjector<P: StructuralProjection> {
     fingerprints: BTreeMap<String, String>,
     sites: BTreeMap<String, String>,
     previous: Option<StructuralScene>,
+    evaluated: (BTreeMap<String, EntityEvaluation>, BTreeMap<String, String>),
 }
 
-fn key_of<'a>(keys: &'a BTreeMap<&str, String>, default: &'a str, id: &str) -> &'a str {
+fn key_of<'a>(keys: &'a BTreeMap<String, String>, default: &'a str, id: &str) -> &'a str {
     keys.get(id).map_or(default, String::as_str)
 }
 
@@ -191,7 +203,7 @@ fn hex(n: u64) -> String {
 
 impl<P: StructuralProjection> SceneProjector<P> {
     pub fn new(projection: P) -> Self {
-        Self { projection, cache: FragmentCache::new(), index: DependencyIndex::new(), fingerprints: BTreeMap::new(), sites: BTreeMap::new(), previous: None }
+        Self { projection, cache: FragmentCache::new(), index: DependencyIndex::new(), fingerprints: BTreeMap::new(), sites: BTreeMap::new(), previous: None, evaluated: Default::default() }
     }
 
     pub fn projection(&self) -> &P {
@@ -238,11 +250,15 @@ impl<P: StructuralProjection> SceneProjector<P> {
         }
         let ctx_key = ctx.cache_key();
         let default_key = hex(fnv64([canonical_json(&EntityEvaluation::default()).as_str()]));
-        let eval_keys: BTreeMap<&str, String> = eval.entities.iter().map(|(id, ev)| (id.as_str(), hex(fnv64([canonical_json(ev).as_str()])))).collect();
+        if self.evaluated.0 != eval.entities {
+            self.evaluated = (eval.entities.clone(), eval.entities.iter().map(|(id, ev)| (id.clone(), hex(fnv64([canonical_json(ev).as_str()])))).collect());
+        }
+        let eval_keys = &self.evaluated.1;
         let eval_key = |id: &str| key_of(&eval_keys, &default_key, id);
         let mut keys: Vec<u64> = Vec::with_capacity(refs.len());
         let mut fragments = Vec::with_capacity(refs.len() + 1);
         let mut parts: Vec<std::sync::Arc<Fragment>> = Vec::new();
+        let (mut lawful, mut lawful_fragments) = (Vec::with_capacity(refs.len() + 1), Vec::with_capacity(refs.len()));
         let mut sealed = Vec::<Violation>::new();
         for r in &refs {
             let mut subjects: Vec<String> = vec![r.id.clone(), String::new()];
@@ -261,7 +277,10 @@ impl<P: StructuralProjection> SceneProjector<P> {
                 projection.project_entity(doc, r, &eval.of(&r.id), &eval.reports.slice(&subjects), ctx, &mut b);
                 b.into_fragment()
             }) {
-                Ok(fragment) => fragments.push(fragment),
+                Ok((fragment, checked)) => {
+                    fragments.push(fragment);
+                    lawful_fragments.push(checked);
+                }
                 Err(violations) => sealed.extend(violations),
             }
         }
@@ -273,15 +292,19 @@ impl<P: StructuralProjection> SceneProjector<P> {
             projection.project_global(doc, eval, ctx, &mut b);
             b.into_fragment()
         }) {
-            Ok(fragment) => parts.push(fragment),
+            Ok((fragment, checked)) => {
+                parts.push(fragment);
+                lawful.push(checked);
+            }
             Err(violations) => sealed.extend(violations),
         }
         if !sealed.is_empty() {
             return Err(sealed);
         }
         parts.extend(fragments);
+        lawful.extend(lawful_fragments);
         let projection = &self.projection;
-        scene_builder::assemble_reusing_validated_with(&parts, SceneRevision { document_seq: ctx.document_seq, report_seq: eval.report_seq }, ctx, self.previous.as_ref(), |scene| {
+        scene_builder::assemble_reusing_validated_with(&parts, SceneRevision { document_seq: ctx.document_seq, report_seq: eval.report_seq }, ctx, &lawful, self.previous.as_ref(), |scene| {
             projection.finish(doc, eval, ctx, scene);
             if let Some(basis) = projection.basis(doc) {
                 basis.apply(scene);

@@ -1,0 +1,9 @@
+# Flow replay coverage source arrival
+
+Run `20261229T132636531Z-53297-jh8h30` failed at source admission while reading `semio-os-channel-archive`, unit 449/701, with `process.source.unresolved-module` for `replay_coverage_wire`. Its parent finished at 2026-12-29 13:47:18.991 UTC and did not publish a successful Flow build.
+
+The live declaration `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🦀️.rs:23–24` explicitly names `📜️replay-coverage-wire/🦀️.rs`. The declaring file currently has SHA-256 `6796f7b1a5877ac8a19d1322e8cd3bea2797aaa97f85737edaf619097c5c6251`, 883 bytes, mtime 13:31:13.632 UTC. Its exact target now exists, 8744 bytes, SHA-256 `8bf69abd5a0ad6dd7e7ad43406a14c7129703118f4b8799e348c3509186a3885`, mtime 13:50:14.451 UTC, after the terminal run. It contains authored bounded command/reply wire definitions and encode/decode functions. These timestamps support an intervening arrival or rewrite but do not alone prove what every filesystem observation saw.
+
+The source owner `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🟦️.ts:80–89` resolves an explicit path relative to the declaring file scope, requires exactly one readable candidate, and reports this error if absent; the indicated live path now matches that resolution. There is no evidence here of a resolver mismatch. A read-only scan of literal `#[path = "..."]` declarations under the live channel subtree found no missing targets at inspection. That is not a complete closure proof: it does not resolve implicit modules, macro-generated paths, other packages, or concurrent edits.
+
+The supported next step is a new run of the same official release Flow owner after the adjacent author has settled the source; it must perform full source admission and normal provider/compilation checks afresh. Do not copy the missing file into a retained cut or treat this observation as a passing build. No source was changed and no retry was dispatched in this audit.

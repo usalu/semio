@@ -1,0 +1,81 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/🦀️.rs
+index 9aec1ff..27baaa7 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/🦀️.rs
+@@ -118,9 +118,11 @@ fn page_paint<'a>(snapshot: &'a PdfSnapshot, page_index: usize, page: &PdfPage,
+     forms.truncated = false;
+     let mut preserved = page.content.iter().any(|op| matches!(op, PdfOp::Unknown { .. }));
+     let mut objects = Vec::new();
++    let mut placed = Vec::new();
+     let hidden = forms.layers.hidden_operators(&page.content);
+     for object in page_objects(snapshot, page_index, page, &mut forms.metrics) {
+         if forms.layers.hides(snapshot, page, &object, &hidden) { continue; }
++        placed.push(object.clone());
+         let item = Placed::new(object, viewport);
+         let mut layers = Vec::new();
+         let displayed = paint_object(snapshot, page, &page.content, &item, &mut layers, forms);
+@@ -131,7 +133,7 @@ fn page_paint<'a>(snapshot: &'a PdfSnapshot, page_index: usize, page: &PdfPage,
+         }
+         objects.push(PaintedObject { id: item.object.id.clone(), kind: item.object.kind, bounds: [item.object.x, item.object.y, item.object.width, item.object.height], displayed, frame: [item.canvas_x, item.canvas_y, item.canvas_w.max(1.0), item.canvas_h.max(1.0)], clip, layers });
+     }
+-    let painted = Rc::new(Painted { objects, preserved, truncated: forms.truncated, picture: Default::default() });
++    let painted = Rc::new(Painted { objects, placed, preserved, truncated: forms.truncated, picture: Default::default() });
+     hold_page(snapshot, page_index, page, top, painted.clone());
+     painted
+ }
+@@ -429,10 +431,8 @@ pub fn hit_test(snapshot: &PdfSnapshot, x: f64, y: f64) -> Option<String> {
+ /// 🧅️ [`hit_test`] that skips what the view's `toggled` layer state hides.
+ pub fn hit_test_layers(snapshot: &PdfSnapshot, x: f64, y: f64, toggled: &str) -> Option<String> {
+     let (page_index, viewport) = page_viewports(snapshot).enumerate().find(|(_, viewport)| viewport.contains(x, y))?;
+-    let page = &snapshot.pages[page_index];
+-    let layers = Layers::new(snapshot, toggled);
+-    let hidden = layers.hidden_operators(&page.content);
+-    page_objects(snapshot, page_index, page, &mut FontMeasurements::new(snapshot)).into_iter().rev().filter(|object| !layers.hides(snapshot, page, object, &hidden)).map(|object| Placed::new(object, viewport)).find(|item| {
++    let (_, painted) = painted_pages(snapshot, &[page_index], toggled).into_iter().next()?;
++    painted.placed.iter().rev().map(|object| Placed::new(object.clone(), viewport)).find(|item| {
+         if !item.object.clip_quads.iter().all(|quad| quad_contains(display_clip(item, *quad), x, y))
+             || !item.object.clip_paths.iter().all(|clip| vector_contains(&clip.path, item.viewport, (x, y), true, clip.even_odd, None)) { return false; }
+         if item.object.kind == ObjectKind::Vector {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/🧊️paint-cache/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/🧊️paint-cache/🦀️.rs
+index 25057fb..2da5704 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/🧊️paint-cache/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/🧊️paint-cache/🦀️.rs
+@@ -30,6 +30,8 @@ pub struct PaintedObject {
+ /// 📄️ One painted page.
+ pub struct Painted {
+     pub objects: Vec<PaintedObject>,
++    /// 🎯️ The same objects as they are placed on the page, for picking without placing the page again.
++    pub placed: Vec<PageObject>,
+     pub preserved: bool,
+     pub truncated: bool,
+     pub picture: std::cell::OnceCell<Option<Rc<str>>>,
+@@ -264,7 +266,7 @@ pub(crate) fn hold_page(snapshot: &PdfSnapshot, index: usize, page: &PdfPage, to
+     let mut open = Vec::new();
+     strings(&page.to_value(), &mut open);
+     let names = referenced_names(snapshot, open);
+-    let bytes = painted.objects.iter().flat_map(|object| &object.layers).map(value_bytes).sum::<usize>() + page.content.len() * 96 + names.iter().map(|name| 48 + name.len()).sum::<usize>();
++    let bytes = painted.objects.iter().flat_map(|object| &object.layers).map(value_bytes).sum::<usize>() + page.content.len() * 96 + painted.placed.iter().map(|object| size_of::<PageObject>() + object.path.len() * size_of::<VectorSegment>() + object.text.len()).sum::<usize>() + names.iter().map(|name| 48 + name.len()).sum::<usize>();
+     PAINT_CACHE.with(|cache| {
+         let cache = &mut *cache.borrow_mut();
+         cache.work.pages_built += 1;
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧊️paint-cache/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧊️paint-cache/🦀️.rs
+index 885db8f..258cf90 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧊️paint-cache/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧊️paint-cache/🦀️.rs
+@@ -148,3 +148,16 @@ fn the_source_view_refuses_to_print_a_large_document() {
+         assert!(notice.as_str().len() < count(&fixture["bodyByteCap"]));
+     }
+ }
++
++/// 🎯️ LAW: a press picks from the painted page and places no page again, whatever it hits.
++#[test]
++fn picking_places_no_page_again() {
++    let snapshot = document(1);
++    cold(&snapshot);
++    let before = paint_work();
++    let [left, top, width, height] = page_viewports(&snapshot).next().unwrap().clip_rect();
++    let found: std::collections::BTreeSet<String> = (0..20).flat_map(|row| (0..20).map(move |column| (column, row)))
++        .filter_map(|(column, row)| hit_test(&snapshot, left + width * f64::from(column) / 20.0, top + height * f64::from(row) / 20.0)).collect();
++    assert!(found.len() >= 2, "{found:?}");
++    assert_eq!(paint_work(), before);
++}

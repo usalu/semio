@@ -1,0 +1,11 @@
+# CSG primitive type-preview candidate
+
+The ticket-only `ifc-csg-type-overlay.ts` exports pure `csgTypeSource` and an exact-preimage test registration helper. `ifc-csg-type-plan.json` pins the R173 type-preview source and output. No ordinary source was changed.
+
+The type-map cursor delegates an `IFCCSGSOLID` whose root is an admitted primitive to the existing placed `ifcCsgSolidSteps`, with the same mapped frame, SI scale, curve-sampling policy, remaining output-value grant, and cooperative cancellation. Its existing primitive evaluator admits IFCBLOCK, IFCRIGHTCIRCULARCYLINDER and IFCRIGHTCIRCULARCONE. A finite nonsingular orientation is required; reflected mapped frames reverse triangle winding in bounded steps. The new and existing faceted branches use one shared winding helper. This adds no placed geometry coverage.
+
+Direct IFCBOOLEANRESULT and IFCBOOLEANCLIPPINGRESULT and an IFCCSGSOLID whose root is Boolean remain unsupported and receive an explicit warning. They require a shared `IfcBooleanWork` lifecycle, cumulative work policy, empty-result behavior and diagnostics; the primitive evaluator must not stand in for that owner. Materials and textures remain omitted.
+
+The official `csg-primitive.ifc` occurrence #1000 and Body #1020 are unchanged; the ticket fixture adds a type map over that Body. WebIFC 0.0.81 independently reports 2 m³ and 12 triangles for the occurrence (20261229T122948873Z-22493-ad5v62). Candidate type-map tests cover that block, map origin, invalid root, explicit Boolean warning, nested reflected geometry and signed winding, cancellation and budget (20261229T123124404Z-28362-mq6kpf). The R173 baseline produces no type mesh for this case.
+
+The existing faceted/void/reflection suite and its cancellation, shared-budget and singular-frame tests pass after replacing the inline faceted reversal with the common helper (20261229T123118880Z-27932-fg380i and 20261229T123118880Z-27934-jf887l). Additional CSG tests abort after the evaluator starts and show distinct leaves exhausting one shared grant without publishing partial output or mutating the source (20261229T123250476Z-33729-jrexrl). Strict TypeScript passed (20261229T123118886Z-27933-3xcipr). WebIFC evidence is for the occurrence, not a vertex-for-vertex type-map comparison. No browser or managed build ran in this lane.

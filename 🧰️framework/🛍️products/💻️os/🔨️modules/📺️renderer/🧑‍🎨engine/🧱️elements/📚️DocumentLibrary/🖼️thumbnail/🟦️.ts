@@ -113,7 +113,8 @@ export function createThumbnailKeeperV1(ports: ThumbnailPortsV1): Readonly<{ sav
   };
   return Object.freeze({
     saved(id: string, revision: number): void {
-      if (taken.get(id) === revision) return;
+      if (taken.get(id) === revision || (pending?.id === id && pending.revision === revision) ||
+        (running?.id === id && running.revision === revision && !running.controller.signal.aborted)) return;
       if (running !== null && (running.id !== id || running.revision !== revision)) running.controller.abort();
       pending = { id, revision, attempt: 1 };
       arm();

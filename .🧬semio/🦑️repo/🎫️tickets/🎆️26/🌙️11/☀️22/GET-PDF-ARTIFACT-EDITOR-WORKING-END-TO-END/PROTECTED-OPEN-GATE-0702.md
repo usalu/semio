@@ -1,0 +1,5 @@
+# Protected Open static release gate
+
+The static acceptance runner can run `--gates protected-open` on a sealed release with separate English and German jobs. Each uses fresh neutral one-page protected fixtures. The journey checks first-field focus, disabled Open before input, localized wrong-password feedback, retry with the known test password, and Escape preserving the active document. The successful retry edits the title, downloads the protected file, checks it with pypdf and PyMuPDF, then reopens it in the editor and checks the title. The readers verify that the export still requires a password and that the expected original page content and edited title survive.
+
+The original plan and the two positive evidence vectors failed before integration. The updated 57-test Node acceptance suite passed, along with seven independent SQLite evidence cases and a Bun syntax check. The readers accepted both fresh synthetic fixtures and four retained earlier browser exports. Four corresponding wrong-title controls failed as expected. The retained outputs establish reader behavior and historical product behavior. The exact current-candidate browser gate remains to run.

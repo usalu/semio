@@ -1,0 +1,58 @@
+{
+  "width": 2,
+  "height": 1,
+  "base": {
+    "name": "Acceptance base",
+    "rgba": [
+      240,
+      20,
+      20,
+      255,
+      240,
+      20,
+      20,
+      255
+    ]
+  },
+  "group": "Acceptance group",
+  "layer": {
+    "name": "Acceptance masked",
+    "rgba": [
+      20,
+      220,
+      40,
+      255,
+      20,
+      220,
+      40,
+      255
+    ],
+    "mask": [
+      255,
+      0
+    ]
+  },
+  "initialRgba": [
+    20,
+    220,
+    40,
+    255,
+    240,
+    20,
+    20,
+    255
+  ],
+  "editedRgba": [
+    240,
+    20,
+    20,
+    255,
+    240,
+    20,
+    20,
+    255
+  ],
+  "edit": "hide-masked-layer",
+  "refusal": "truncated-resource",
+  "cancel": "cancel-import-before-publication"
+}

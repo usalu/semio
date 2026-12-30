@@ -1,0 +1,12 @@
+{
+  "note": "Every edit of report.pdf must end in a saved file that reopens with the stated page count, or in a stated refusal; never in an error.",
+  "pages": 3,
+  "edits": [
+    { "name": "unchanged", "pages": 3 },
+    { "name": "insertPage", "pages": 4 },
+    { "name": "removePage", "pages": 2 },
+    { "name": "movePage", "pages": 3 },
+    { "name": "addNote", "pages": 3 },
+    { "name": "fillField", "field": "fullname", "value": "Ada Lovelace", "pages": 3 }
+  ]
+}

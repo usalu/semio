@@ -1,0 +1,27 @@
+{
+  "events": [
+    {
+      "at": 0.1,
+      "kind": "page-crash"
+    },
+    {
+      "at": 0.2,
+      "kind": "page-close"
+    },
+    {
+      "at": 0.3,
+      "kind": "browser-disconnected"
+    },
+    {
+      "at": 0.4,
+      "kind": "context-close"
+    }
+  ],
+  "bounded": [
+    "page-close",
+    "page-crash"
+  ],
+  "ownedCloseCount": 1,
+  "sharedCloseCount": 0,
+  "adoptedCloseCount": 0
+}

@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "name": "single-empty-1g-section",
+      "inputBytes": 512,
+      "declaredBytes": 1073741824,
+      "paddingQuantum": 32768,
+      "expectedPaddingTurns": 32768,
+      "expectedAllowance": 12288,
+      "exceeds": true
+    },
+    {
+      "name": "moderate-section",
+      "inputBytes": 512,
+      "declaredBytes": 33554432,
+      "paddingQuantum": 32768,
+      "expectedPaddingTurns": 1024,
+      "expectedAllowance": 12288,
+      "exceeds": false
+    }
+  ]
+}

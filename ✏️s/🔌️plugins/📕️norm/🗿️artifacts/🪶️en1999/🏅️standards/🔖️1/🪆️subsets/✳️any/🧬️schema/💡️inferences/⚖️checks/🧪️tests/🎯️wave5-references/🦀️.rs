@@ -19,7 +19,7 @@ fn ring_bays_split_the_shell_at_the_rings_inside_its_length() {
 
 #[test]
 fn the_transverse_web_load_reproduces_the_scipy_reference() {
-    let t = part_1_4_1_5::transverse_load_resistance(0.120, 0.006, 0.010, 0.080, 260.0e6, 0.05, 0.0, [6.0, 2.0, 0.9, 0.5, 0.02], 1.1);
+    let t = part_1_4_1_5::transverse_load_resistance(0.120, 0.006, 0.010, 0.080, 260.0e6, 0.05, 0.0, [6.0, 2.0, 0.9, 0.5, 0.02, 0.5], 1.1);
     assert!(close(t.k_f, 6.0, 1e-12) && close(t.f_cr, 680_400.0, 1e-12));
     assert!(close(t.l_y, 0.15053156730955466, 1e-9) && close(t.lambda_f, 0.5874811528402776, 1e-9) && close(t.chi_f, 0.8510911330221658, 1e-9));
     assert!(close(t.l_eff, 0.12811608217709128, 1e-9) && close(t.f_rd, 181_691.89836023856, 1e-9), "{t:?}");
@@ -40,7 +40,7 @@ fn the_category_damage_reproduces_the_scipy_miner_sum() {
     assert!(close(d.total, 6.290016393079678, 1e-9) && close(d.m1, 4.3, 1e-12) && close(d.m2, 6.3, 1e-12), "{d:?}");
     assert_eq!(d.governing, 0);
     let steeper = part_1_3::category_damage(&site(5.0, 0.0), &details, 1.0, 1.0).expect("damage");
-    assert!(close(steeper.m2, 7.0, 1e-12) && steeper.total != d.total, "the site slopes override the block slopes, m2 defaults to m1 + 2");
+    assert!(close(steeper.m2, 7.0, 1e-12) && steeper.total != d.total, "the site slopes override the block slopes, a missing m2 is assumed as m1 + 2");
     assert_eq!(part_1_3::category_blocks(&site(0.0, 0.0), &details).len(), 3);
 }
 
@@ -102,7 +102,7 @@ fn transverse_web_stiffeners_reproduce_the_independent_oracle_and_offer_remedies
     assert_eq!(thin.status, CheckStatus::Fail);
     assert_eq!(thin.subject.entity_id, "stiffener-thin");
     assert!(thin.remedies.iter().any(|r| r.target.path == "transverseStiffeners[id=stiffener-thin].width") && thin.remedies.iter().any(|r| r.target.path == "transverseStiffeners[id=stiffener-thin].thickness"), "{:?}", thin.remedies);
-    assert!(thin.explanation.en.contains("unverified registry rows") && thin.ndps.iter().any(|n| n == "ndp.en1999.web-stiffener.strip-factor"));
+    assert!(thin.explanation.en.contains("unverified registry rows") && thin.ndps().iter().any(|n| n == "ndp.en1999.web-stiffener.strip-factor"));
     assert_ne!(by("en1999.6.7.6.web-stiffness.stiffener-1").status, CheckStatus::Fail);
     doc.transverse_stiffeners[0].position = 9.0;
     doc.transverse_stiffeners[1].girder_id = "nobody".into();

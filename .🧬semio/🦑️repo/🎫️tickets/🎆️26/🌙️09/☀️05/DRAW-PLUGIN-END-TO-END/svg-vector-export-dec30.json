@@ -1,0 +1,12 @@
+{
+  "color": [
+    31,
+    119,
+    224
+  ],
+  "tolerance": 12,
+  "minimumPixels": 100,
+  "minimumFill": 0.9,
+  "aspectTolerance": 0.12,
+  "maxPixels": 4000000
+}

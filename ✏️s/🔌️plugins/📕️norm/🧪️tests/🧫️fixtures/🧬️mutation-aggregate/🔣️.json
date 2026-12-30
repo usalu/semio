@@ -11,5 +11,13 @@
       "required": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"type": "string"}},
       "properties": {"type": "object", "minProperties": 1, "maxProperties": 1, "additionalProperties": {"type": "object", "required": ["$ref"], "properties": {"$ref": {"type": "string"}}}}
     }
-  }
+  },
+  "comparisons": [
+    {"name": "every kind compared", "kinds": ["change-a", "change-b"], "feature": "Feature: probe\n  Scenario Outline: Apply <id>\n    Examples:\n      | id |\n      | change-a |\n      | change-b |\n  Scenario Outline: Undo <id>\n    Examples:\n      | id |\n      | change-a |\n      | change-b |\n", "python": "KINDS = [\n    \"change-a\",\n    \"change-b\",\n]\n", "rust": "const KINDS: &[&str] = &[\n    \"change-a\",\n    \"change-b\",\n];\n", "compared": ["change-a", "change-b"], "missing": {}},
+    {"name": "a kind no outline runs", "kinds": ["change-a", "change-b"], "feature": "Feature: probe\n  Scenario Outline: Apply <id>\n    Examples:\n      | id |\n      | change-a |\n  Scenario Outline: Undo <id>\n    Examples:\n      | id |\n      | change-a |\n", "compared": ["change-a"], "missing": {"Apply <id>": ["change-b"], "Undo <id>": ["change-b"]}},
+    {"name": "a kind one outline forgets", "kinds": ["change-a", "change-b"], "feature": "Feature: probe\n  Scenario Outline: Apply <id>\n    Examples:\n      | id |\n      | change-a |\n      | change-b |\n  Scenario Outline: Undo <id>\n    Examples:\n      | id |\n      | change-a |\n", "compared": ["change-a"], "missing": {"Undo <id>": ["change-b"]}},
+    {"name": "a kind the Rust list forgets", "kinds": ["change-a", "change-b"], "feature": "Feature: probe\n  Scenario Outline: Apply <id>\n    Examples:\n      | id |\n      | change-a |\n      | change-b |\n  Scenario Outline: Undo <id>\n    Examples:\n      | id |\n      | change-a |\n      | change-b |\n", "python": "KINDS = [\n    \"change-a\",\n    \"change-b\",\n]\n", "rust": "const KINDS: &[&str] = &[\n    \"change-a\",\n];\n", "compared": ["change-a"], "missing": {"rust": ["change-b"]}},
+    {"name": "a kind the Python list forgets", "kinds": ["change-a", "change-b"], "feature": "Feature: probe\n  Scenario Outline: Apply <id>\n    Examples:\n      | id |\n      | change-a |\n      | change-b |\n  Scenario Outline: Undo <id>\n    Examples:\n      | id |\n      | change-a |\n      | change-b |\n", "python": "KINDS = [\n    \"change-a\",\n]\n", "compared": ["change-a"], "missing": {"python": ["change-b"]}},
+    {"name": "a feature that runs no kind", "kinds": ["change-a", "change-b"], "feature": "Feature: probe\n", "compared": [], "missing": {"feature": ["change-a", "change-b"]}}
+  ]
 }

@@ -188,12 +188,13 @@ for (const example of fixture.pieces) {
     const found = sectionPieces(example.loops);
     expect(found.map((piece) => piece.loops)).toEqual(example.pieces.map((piece) => piece.loops));
     found.forEach((piece, index) => {
-      const [first, ...rest] = piece.loops.map((ring) => [example.loops[ring]!]);
+      const origin = example.loops[piece.loops[0]!]![0]!;
+      const [first, ...rest] = piece.loops.map((ring) => [example.loops[ring]!.map(([x, y]) => [x - origin[0], y - origin[1]] as [number, number])]);
       const length_ = total(piece.loops.flatMap((ring) => example.loops[ring]!.map((point, at, points) => length(point, points[(at + 1) % points.length]!))));
       const area_ = total(polygonClipping.xor(first!, ...rest).map((polygon) => polygon.reduce((sum, ring, depth) => sum + (depth ? -1 : 1) * Math.abs(ring.reduce((twice, [x, y], at) => twice + x * ring[(at + 1) % ring.length]![1] - ring[(at + 1) % ring.length]![0] * y, 0)) / 2, 0)));
-      expect(piece.width).toBeCloseTo(example.pieces[index]!.width, 6);
+      expect(Math.abs(piece.width - example.pieces[index]!.width)).toBeLessThan(Math.max(1e-12, example.pieces[index]!.width * 1e-6));
       const spare = length_ ** 2 - 16 * area_;
-      expect(piece.width).toBeCloseTo(spare >= 0 ? (length_ - Math.sqrt(spare)) / 4 : Math.sqrt(area_), 6);
+      expect(piece.width).toBeCloseTo(spare >= 0 ? (area_ === 0 ? 0 : (4 * area_) / (length_ + Math.sqrt(spare))) : Math.sqrt(area_), 6);
     });
   });
 }

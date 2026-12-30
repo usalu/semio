@@ -1,0 +1,219 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/📜️script.ts b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/📜️script.ts
+index 72d7bb5..48b7ee6 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/📜️script.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/📜️script.ts
+@@ -1,6 +1,7 @@
+ /** 🧹️ Test preload: every test process gets a private scratch directory below the declared scratch home as its temporary directory and removes it when it ends, and names it as `SEMIO_TEST_ARTIFACT_DIR` when the harness did not declare an artifact root (a plain `bun test` needs no set-up), so no test leaves entries in the (RAM backed on many hosts) operating system temporary directory and a killed process is swept by `repo cache gc`.
+  * @see ../../../🧹️scratch/🟦️.ts */
+-import {setDefaultTimeout} from "bun:test";
++import {afterAll,setDefaultTimeout} from "bun:test";
++import {spawnSync} from "node:child_process";
+ import {homedir,tmpdir} from "node:os";
+ import {join,relative,resolve,sep} from "node:path";
+ import {hostCapacityDirectoryV1} from "../../../🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
+@@ -27,6 +28,25 @@ for(const key of ["spawn","spawnSync"] as const){
+ const StartWorker=globalThis.Worker;
+ globalThis.Worker=class extends StartWorker{constructor(url:string|URL,options?:WorkerOptions&{env?:Record<string,string|undefined>}){super(url,{...options,env:options?.env??{...process.env}} as WorkerOptions);}};
+ 
++/** 🚫️ No test reaches the machine's shared cache store: a test that needs one passes its own fake in the environment it builds. */
++export const testLiveStoreVariablesV1=["SEMIO_REMOTE_CACHE_ENDPOINT","SEMIO_REMOTE_CACHE_TOKEN"] as const;
++for(const name of testLiveStoreVariablesV1)delete process.env[name];
++
++/** 🧟️ The processes of a listing (`<pid> <command>` lines) that still name the scratch directory of this test process: what its tests started and left behind. */
++export function testLeftoversV1(listing:string,scratch:string,own:number):readonly Readonly<{pid:number;command:string}>[]{
++ return listing.split("\n").flatMap(line=>{
++  const found=/^\s*(\d+)\s+(.*)$/u.exec(line);
++  if(found===null||Number(found[1])===own)return[];
++  const command=found[2]!,at=command.indexOf(scratch),next=command[at+scratch.length];
++  return at>=0&&(next===undefined||next==="/"||next===" ")?[{pid:Number(found[1]),command}]:[];
++ });
++}
++if(scratch!==undefined&&process.platform!=="win32")afterAll(()=>{
++ const left=testLeftoversV1(spawnSync("ps",["-axww","-o","pid=,command="],{encoding:"utf8"}).stdout??"",scratch,process.pid);
++ for(const row of left)try{process.kill(row.pid,"SIGKILL");}catch{}
++ if(left.length>0)throw Error(`Tests left ${left.length} process(es) running; they were ended. / Tests haben ${left.length} Prozess(e) laufen lassen; sie wurden beendet.\n`+left.map(row=>row.pid+" "+row.command).join("\n"));
++});
++
+ /** ⏳️ The per-test timeout of every test process: tests that spawn `python3`, `git` or other children take many seconds on a loaded host, so the 5 s default of bun never decides their verdict; a test file that needs more sets its own. */
+ export const testTimeoutMillisecondsV1=120_000;
+ setDefaultTimeout(testTimeoutMillisecondsV1);
+diff --git b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/🧪️tests/🐍️.py b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/🧪️tests/🐍️.py
+new file mode 100644
+index 0000000..9541f45
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/🧪️tests/🐍️.py
+@@ -0,0 +1,14 @@
++import json
++import os
++import re
++
++fixture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "🔣️.json"), encoding="utf-8"))
++scratch = re.escape(fixture["scratch"])
++
++
++def left(line):
++    pid, command = line.split(None, 1)
++    return int(pid) != fixture["own"] and re.search(scratch + r"(?=$|/| )", command) is not None
++
++
++print(json.dumps([left(case["line"]) for case in fixture["cases"]]))
+diff --git b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/🧪️tests/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/🧪️tests/🔣️.json
+new file mode 100644
+index 0000000..33878f0
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/🧪️tests/🔣️.json
+@@ -0,0 +1,31 @@
++{
++ "scratch": "/w/.cache/scratch/7-process-ab",
++ "own": 45,
++ "cases": [
++  {
++   "name": "a detached uploader of this test run is left over",
++   "line": "  41 /bin/bun /w/script.ts --semio-unit-cache fleet-upload --root /w/.cache/scratch/7-process-ab/r",
++   "left": true
++  },
++  {
++   "name": "a process that names the scratch directory itself is left over",
++   "line": "42 sleep /w/.cache/scratch/7-process-ab",
++   "left": true
++  },
++  {
++   "name": "another test process with a longer directory name is not",
++   "line": "43 bun /w/.cache/scratch/7-process-abc/child.ts",
++   "left": false
++  },
++  {
++   "name": "an unrelated process is not",
++   "line": "44 /usr/bin/ssh host",
++   "left": false
++  },
++  {
++   "name": "the test process itself is not",
++   "line": "45 bun test /w/.cache/scratch/7-process-ab/t.ts",
++   "left": false
++  }
++ ]
++}
+diff --git b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/🧪️tests/🟦️.test.ts b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/🧪️tests/🟦️.test.ts
+new file mode 100644
+index 0000000..f3d8362
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,21 @@
++/** 🧟️ Contract: a test run that leaves a process behind ends it and fails.
++ * @see ./🔣️.json
++ * @see ./🐍️.py */
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {join} from "node:path";
++import {requirePinnedTestToolV1} from "../../../🧰️toolchain/🟦️.ts";
++import {testLeftoversV1,testLiveStoreVariablesV1} from "../📜️script.ts";
++import fixture from "./🔣️.json";
++
++test("leftover processes are told apart as the cases and the Python oracle say",()=>{
++ const answers=fixture.cases.map(row=>testLeftoversV1(row.line,fixture.scratch,fixture.own).length===1);
++ expect(answers).toEqual(fixture.cases.map(row=>row.left));
++ const oracle=spawnSync(requirePinnedTestToolV1("python"),["-I",join(import.meta.dir,"🐍️.py")],{encoding:"utf8"});
++ expect(oracle.status,oracle.stderr).toBe(0);
++ expect(JSON.parse(oracle.stdout)).toEqual(answers);
++});
++
++test("no test sees the live cache store",()=>{
++ for(const name of testLiveStoreVariablesV1)expect(process.env[name],name).toBeUndefined();
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts
+index 5705777..c40a9d6 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts
+@@ -192,7 +192,7 @@ export type DrainResultV1=Readonly<{uploaded:number;failed:number;dropped:number
+ const releaseHeapV1=():void=>{try{(globalThis as {Bun?:{gc(force:boolean):void;shrink?:()=>void}}).Bun?.gc(true);(globalThis as {Bun?:{shrink?:()=>void}}).Bun?.shrink?.();}catch{}};
+ 
+ /** 🚰️ Drains the spool until it has been empty for `idleMilliseconds` (default `uploader.idleMilliseconds`, `SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS` overrides; or once, with `idleMilliseconds` 0): one drainer per machine holds the lock (on an idle end it releases the lock, then clears the spawn stamp, then looks at the spool again: a unit queued while it was ending either is seen by it or finds neither a worker nor a throttle, so it is never left without a worker), takes units oldest first, uploads a few at a time in a sliding pool (`maximumUploadJobs`, so one slow upload never stalls the others), and lives as long as any job waits, so a cache that is down for minutes costs no unit. A job leaves the spool only when it is uploaded, settled by the fleet, refused for good, or too old; a job that must wait (cache down or busy or full) is rewritten in place with a later due time and keeps its slot. The claim of a unit that was not uploaded is released so a waiter can take over. A drainer lives with the cache identity it started with (endpoint, generation, token): `takeover` names a new identity in `uploader.identity`, the old drainer finishes its running uploads and leaves, and this one replaces it (the next compile with another identity does the same through {@link startUploaderV1}). */
+-export async function drainUploadsV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean}>={}):Promise<DrainResultV1|"busy">{
++export async function drainUploadsV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;lifetimeMilliseconds?:number;signal?:AbortSignal;takeover?:boolean}>={}):Promise<DrainResultV1|"busy">{
+  let total:DrainResultV1|undefined;
+  for(let pass=0;;pass++){
+   const drained=await drainPassV1(root,environment,pass===0?options:{...options,takeover:false});
+@@ -208,8 +208,9 @@ export async function drainUploadsV1(root:string,environment:Environment,options
+ const sumDrainV1=(left:DrainResultV1,right:DrainResultV1):DrainResultV1=>({uploaded:left.uploaded+right.uploaded,failed:left.failed+right.failed,dropped:left.dropped+right.dropped,...left.retried===undefined&&right.retried===undefined?{}:{retried:(left.retried??0)+(right.retried??0)},...left.deferred===undefined&&right.deferred===undefined?{}:{deferred:(left.deferred??0)+(right.deferred??0)}});
+ 
+ /** 🔂️ One pass of {@link drainUploadsV1} under the lock; `idled` when it ended because the spool was empty, so the caller looks at the spool again after the lock is released (a job queued while this pass was ending found the lock still held and started no worker; the releaser is the one that must see it). */
+-async function drainPassV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean}>):Promise<Readonly<{result:DrainResultV1;idled:boolean}>|"busy">{
+- const settings=readFleetSettingsV1(root,environment);if(!settings)return "busy";
++async function drainPassV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;lifetimeMilliseconds?:number;signal?:AbortSignal;takeover?:boolean}>):Promise<Readonly<{result:DrainResultV1;idled:boolean}>|"busy">{
++ const settings=readFleetSettingsV1(root,environment);if(!settings||!existsSync(root))return "busy";
++ const ends=Date.now()+(options.lifetimeMilliseconds??fleet.uploader.lifetimeMilliseconds);
+  const directory=join(root,fleet.layout.state);mkdirSync(directory,{recursive:true});
+  const identityFile=join(directory,fleet.layout.uploaderIdentity),identity=()=>{try{return readFileSync(identityFile,"utf8");}catch{return undefined;}};
+  let lock=tryClaimV1(directory,"uploader");
+@@ -287,7 +288,7 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
+  };
+  try{
+   for(;;){
+-   if(options.signal?.aborted)break;
++   if(options.signal?.aborted||Date.now()>=ends||!existsSync(directory))break;
+    if(options.idleMilliseconds!==0){const named=identity();if(named!==undefined&&named!==settings.identity)break;}
+    if(running.size===0&&client.state()==="down"){const files=refill(false);if(idle===0){result.deferred=(result.deferred??0)+(files??0);break;}quietSince=Date.now();releaseIdleHeap();await pause(policy.waitingPollMilliseconds);continue;}
+    while(running.size<limits.maximumUploadJobs&&queue.length>0){const name=queue.shift()!;queued.delete(name);start(name);}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🧪️tests/📌️ends/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🧪️tests/📌️ends/🔣️.json
+new file mode 100644
+index 0000000..4ec82f4
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🧪️tests/📌️ends/🔣️.json
+@@ -0,0 +1,15 @@
++{
++ "cases": [
++  {
++   "name": "the uploader ends when its root is removed",
++   "lifetimeMilliseconds": 60000,
++   "removeRoot": true
++  },
++  {
++   "name": "the uploader ends after its lifetime while a job still waits",
++   "lifetimeMilliseconds": 500,
++   "removeRoot": false
++  }
++ ],
++ "withinMilliseconds": 15000
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🧪️tests/📌️ends/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🧪️tests/📌️ends/🟦️.test.ts
+new file mode 100644
+index 0000000..72ebd27
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🧪️tests/📌️ends/🟦️.test.ts
+@@ -0,0 +1,22 @@
++/** 🏁️ Contract: a detached uploader never outlives its root folder or its lifetime.
++ * @see ./🔣️.json */
++import {expect,test} from "bun:test";
++import {existsSync,mkdirSync,mkdtempSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {drainUploadsV1,enqueueUploadV1,type SpoolJobV1} from "../../🟦️.ts";
++import {spoolLengthV1} from "../../../📏️spool-size/🟦️.ts";
++import fixture from "./🔣️.json";
++
++for(const row of fixture.cases)test(row.name,async()=>{
++ const root=mkdtempSync(join(tmpdir(),"up-")),environment={SEMIO_REMOTE_CACHE_ENDPOINT:"http://127.0.0.1:1",SEMIO_UNIT_CACHE_WORKSPACE_ROOT:"",SEMIO_CAS_ROOT:join(root,"cas")};
++ mkdirSync(root,{recursive:true});
++ const job={version:1,key:"a".repeat(64),localKey:"b".repeat(64),slot:"s",crate:"c",cwd:root,workspace:null,laneRoot:null,owner:"o",claimed:false,queuedMs:Date.now(),notBeforeMs:Date.now()+3_600_000} as SpoolJobV1;
++ expect(enqueueUploadV1(root,job)).toBe(true);
++ const began=Date.now(),drained=drainUploadsV1(root,environment,{idleMilliseconds:60_000,lifetimeMilliseconds:row.lifetimeMilliseconds});
++ if(row.removeRoot){await Bun.sleep(300);rmSync(root,{recursive:true,force:true});}
++ await drained;
++ expect(Date.now()-began).toBeLessThan(fixture.withinMilliseconds);
++ if(row.removeRoot)expect(existsSync(root),"the ending uploader must not recreate its root").toBe(false);
++ else{expect(spoolLengthV1(root)).toBe(1);rmSync(root,{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧬️schema/🔣️.json
+index c043ecb..1df8cc5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧬️schema/🔣️.json
+@@ -40,7 +40,7 @@
+         "fileEvents": { "description": "Background uploader file-event budget and operation costs.", "maximumPerMinute": 600, "windowMilliseconds": 60000, "costs": { "rewrite": 2, "remove": 1, "marker": 1 } },
+         "limits": { "maximumEntryBytes": 1342177280, "maximumBlobBytes": 1342177280, "maximumBlobs": 64, "maximumManifestBytes": 4194304, "maximumMetadataBytes": 1024, "maximumDownloadConcurrency": 4, "maximumUploadConcurrency": 3, "maximumUploadJobs": 8, "maximumUploadBytesInFlight": 1073741824 },
+         "spool": { "minimumEntries": 16384, "maximumEntries": 262144, "freeSharePercent": 1, "entryBytes": 8192, "waitMilliseconds": 30000, "boundTtlMilliseconds": 30000 },
+-        "uploader": { "heartbeatMilliseconds": 2000, "staleMilliseconds": 10000, "idleMilliseconds": 900000, "pollMilliseconds": 200, "waitingPollMilliseconds": 2000, "spawnThrottleMilliseconds": 3000, "jobMilliseconds": 120000, "maximumJobAgeMilliseconds": 86400000, "retryBackoffMilliseconds": 15000, "maximumBackoffMilliseconds": 300000, "takeoverMilliseconds": 30000, "sweepMilliseconds": 5000, "registryRefreshMilliseconds": 600000, "registryRetentionMilliseconds": 3600000, "pinMaximumJobs": 16384, "pinRefreshMilliseconds": 30000 },
++        "uploader": { "heartbeatMilliseconds": 2000, "staleMilliseconds": 10000, "idleMilliseconds": 900000, "pollMilliseconds": 200, "waitingPollMilliseconds": 2000, "spawnThrottleMilliseconds": 3000, "jobMilliseconds": 120000, "maximumJobAgeMilliseconds": 86400000, "retryBackoffMilliseconds": 15000, "maximumBackoffMilliseconds": 300000, "takeoverMilliseconds": 30000, "sweepMilliseconds": 5000, "registryRefreshMilliseconds": 600000, "registryRetentionMilliseconds": 3600000, "pinMaximumJobs": 16384, "pinRefreshMilliseconds": 30000, "lifetimeMilliseconds": 1800000 },
+         "seed": { "namespace": "semio.cargo.unit-cache.seed-closure/v1", "directory": "seed", "localDirectory": "seed-records", "slotsFile": "slots", "usedFile": "used.log", "acDirectory": "ac", "casDirectory": "cas", "concurrency": 8, "maximumBytes": 4294967296, "maximumBlobBytes": 134217728, "maximumSlots": 32768, "maximumRecordBytes": 4194304, "deadlineMilliseconds": 180000, "progressMilliseconds": 2000, "maximumKeyAgeMilliseconds": 2592000000, "eventTailBytes": 16777216 },
+         "linkedCrateTypes": ["proc-macro", "bin", "cdylib", "dylib", "staticlib"],
+         "hostIndependent": { "targetPrefixes": ["wasm32-"], "crateTypes": ["lib", "rlib"], "token": "any" }

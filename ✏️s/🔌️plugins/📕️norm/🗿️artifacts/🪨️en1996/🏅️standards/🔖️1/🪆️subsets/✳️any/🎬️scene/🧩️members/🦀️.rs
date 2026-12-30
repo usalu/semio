@@ -77,13 +77,13 @@ pub(crate) fn project(input: &SceneInput, layout: &super::Layout, out: &mut Out)
         };
         for lt in &wall.lintels {
             let z0 = lintel_base(wall, lt.position_m, lt.span_m, lt.depth_m);
-            let built = cuboid_entity(wall, pose, LINTEL_TAG, "lintels", &lt.id, ((lt.position_m - lt.bearing_length_m).max(0.0), (lt.position_m + lt.span_m + lt.bearing_length_m).min(l)), (-PROUD, t + PROUD), (z0, (z0 + lt.depth_m).min(h)), MaterialRole::Concrete, LAYER_OPENINGS, loc(&format!("Lintel {}", lt.id), &format!("Sturz {}", lt.id)), loc(&format!("Span {:.2} m, depth {:.0} mm, bearing {:.0} mm each side", lt.span_m, lt.depth_m * 1000.0, lt.bearing_length_m * 1000.0), &format!("Lichtweite {:.2} m, Höhe {:.0} mm, Auflager {:.0} mm je Seite", lt.span_m, lt.depth_m * 1000.0, lt.bearing_length_m * 1000.0)));
+            let built = cuboid_entity(wall, pose, LINTEL_TAG, "lintels", &lt.id, ((lt.position_m - lt.bearing_length_m).max(0.0), (lt.position_m + lt.span_m + lt.bearing_length_m).min(l)), (-PROUD, t + PROUD), (z0, (z0 + lt.depth_m).min(h)), MaterialRole::Concrete, LAYER_OPENINGS, loc(&format!("Lintel {}", lt.id), &format!("Sturz {}", lt.id)), loc(&format!("Span {:.2} m, depth {:.0} mm, bearing {:.0} mm each side", lt.span_m, lt.depth_m * 1000.0, lt.bearing_length_m * 1000.0), &format!("Lichtweite {} m, Höhe {:.0} mm, Auflager {:.0} mm je Seite", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", lt.span_m)), lt.depth_m * 1000.0, lt.bearing_length_m * 1000.0)));
             let covers: Vec<String> = wall.openings.iter().filter(|o| super::masonry::covering_lintel(wall, o).is_some_and(|x| x.id == lt.id)).map(|o| format!("en1996.5.5.lintel-cover.{}.{}", wall.id, o.id)).collect();
             let serviceability = format!("{}.lintels.{}.serviceability", wall.id, lt.id);
             push(out, built, binding_by(input.report, |c| (c.id.starts_with("en1996.m-61.") && c.id.ends_with(&serviceability)) || covers.contains(&c.id)));
         }
         for p in &wall.piers {
-            let built = cuboid_entity(wall, pose, PIER_TAG, "piers", &p.id, (p.position_m.max(0.0), (p.position_m + p.width_m).min(l)), (-PROUD, t + PROUD), (0.0, h), MaterialRole::Masonry, LAYER_OPENINGS, loc(&format!("Pier {}", p.id), &format!("Pfeiler {}", p.id)), loc(&format!("Pier {:.2} m wide at x = {:.2} m", p.width_m, p.position_m), &format!("Pfeiler {:.2} m breit bei x = {:.2} m", p.width_m, p.position_m)));
+            let built = cuboid_entity(wall, pose, PIER_TAG, "piers", &p.id, (p.position_m.max(0.0), (p.position_m + p.width_m).min(l)), (-PROUD, t + PROUD), (0.0, h), MaterialRole::Masonry, LAYER_OPENINGS, loc(&format!("Pier {}", p.id), &format!("Pfeiler {}", p.id)), loc(&format!("Pier {:.2} m wide at x = {:.2} m", p.width_m, p.position_m), &format!("Pfeiler {} m breit bei x = {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", p.width_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", p.position_m)))));
             let built = built.map(|(mut s, p)| {
                 s.opacity = 0.35;
                 (s, p)
@@ -101,7 +101,7 @@ pub(crate) fn project(input: &SceneInput, layout: &super::Layout, out: &mut Out)
                 TieKind::Anchor => (FastenerKind::Anchor, pose.at(x, 0.0, tie.level_m), pose.at(x, t + ANCHOR_REACH, tie.level_m), ANCHOR_DIAMETER, "Wall-floor anchor", "Wand-Decken-Anker"),
                 TieKind::RingTie => (FastenerKind::Rebar { bend: None }, pose.at(0.0, 0.5 * t, tie.level_m), pose.at(l, 0.5 * t, tie.level_m), RING_DIAMETER, "Ring tie", "Ringanker"),
             };
-            let (spec, points) = fastener(wall, TIE_TAG, "ties", &tie.id, kind, from, to, d, loc(&format!("{en} {}", tie.id), &format!("{de} {}", tie.id)), loc(&format!("{en}, R_d = {:.1} kN at level {:.2} m", tie.capacity_n / 1000.0, tie.level_m), &format!("{de}, R_d = {:.1} kN auf Höhe {:.2} m", tie.capacity_n / 1000.0, tie.level_m)));
+            let (spec, points) = fastener(wall, TIE_TAG, "ties", &tie.id, kind, from, to, d, loc(&format!("{en} {}", tie.id), &format!("{de} {}", tie.id)), loc(&format!("{en}, R_d = {:.1} kN at level {:.2} m", tie.capacity_n / 1000.0, tie.level_m), &format!("{de}, R_d = {} kN auf Höhe {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", tie.capacity_n / 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", tie.level_m)))));
             let (entry, first, suffix) = match tie.kind {
                 TieKind::WallTie => ("m-50", wall.ties.iter().find(|x| x.kind == TieKind::WallTie).map_or("", |x| x.id.as_str()), ".cavity"),
                 _ => ("m-51", wall.ties.iter().find(|x| x.kind != TieKind::WallTie).map_or("", |x| x.id.as_str()), ".anchor"),
@@ -113,7 +113,7 @@ pub(crate) fn project(input: &SceneInput, layout: &super::Layout, out: &mut Out)
             let y = (0.5 * t + p.eccentricity_m).clamp(0.0, t);
             let (from, to) = (pose.at(x, y, 0.0), pose.at(x, y, h));
             let profile = Path3::Polyline(Polyline3 { points: vec![from.clone(), to.clone()] });
-            let (spec, points) = fastener(wall, TENDON_TAG, "prestress", &p.id, FastenerKind::Tendon { profile, duct: None }, from, to, bar_diameter(p.area_m2), loc(&format!("Tendon {}", p.id), &format!("Spannglied {}", p.id)), loc(&format!("P0 = {:.1} kN, A_p = {:.0} mm², eccentricity {:.0} mm", p.force_n / 1000.0, p.area_m2 * 1e6, p.eccentricity_m * 1000.0), &format!("P0 = {:.1} kN, A_p = {:.0} mm², Ausmitte {:.0} mm", p.force_n / 1000.0, p.area_m2 * 1e6, p.eccentricity_m * 1000.0)));
+            let (spec, points) = fastener(wall, TENDON_TAG, "prestress", &p.id, FastenerKind::Tendon { profile, duct: None }, from, to, bar_diameter(p.area_m2), loc(&format!("Tendon {}", p.id), &format!("Spannglied {}", p.id)), loc(&format!("P0 = {:.1} kN, A_p = {:.0} mm², eccentricity {:.0} mm", p.force_n / 1000.0, p.area_m2 * 1e6, p.eccentricity_m * 1000.0), &format!("P0 = {} kN, A_p = {:.0} mm², Ausmitte {:.0} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", p.force_n / 1000.0)), p.area_m2 * 1e6, p.eccentricity_m * 1000.0)));
             push(out, Some((spec, points)), member_binding(input.report, "m-44", wall, "prestress", &p.id, ""));
         }
         let count = wall.bars.len() as f64;
@@ -129,7 +129,7 @@ pub(crate) fn project(input: &SceneInput, layout: &super::Layout, out: &mut Out)
                 BarKind::Shear => ("Shear reinforcement bar", "Querkraftbewehrungsstab"),
                 BarKind::DeepBeam => ("Deep-beam bar", "Wandträgerstab"),
             };
-            let (spec, points) = fastener(wall, BAR_TAG, "bars", &b.id, FastenerKind::Rebar { bend: None }, from, to, b.diameter_m, loc(&format!("{en} {}", b.id), &format!("{de} {}", b.id)), loc(&format!("{en}, Ø{:.0} mm, length {:.2} m, spacing {:.2} m", b.diameter_m * 1000.0, b.length_m, b.spacing_m), &format!("{de}, Ø{:.0} mm, Länge {:.2} m, Abstand {:.2} m", b.diameter_m * 1000.0, b.length_m, b.spacing_m)));
+            let (spec, points) = fastener(wall, BAR_TAG, "bars", &b.id, FastenerKind::Rebar { bend: None }, from, to, b.diameter_m, loc(&format!("{en} {}", b.id), &format!("{de} {}", b.id)), loc(&format!("{en}, Ø{:.0} mm, length {:.2} m, spacing {:.2} m", b.diameter_m * 1000.0, b.length_m, b.spacing_m), &format!("{de}, Ø{:.0} mm, Länge {} m, Abstand {} m", b.diameter_m * 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", b.length_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", b.spacing_m)))));
             let (entry, suffix) = match b.kind {
                 BarKind::Anchorage => ("m-45", ""),
                 BarKind::Shear => ("m-41", ""),
@@ -137,8 +137,9 @@ pub(crate) fn project(input: &SceneInput, layout: &super::Layout, out: &mut Out)
             };
             let layout_id = format!("en1996.8.2.bar-layout.{}.{}", wall.id, b.id);
             let tail = format!("{}.bars.{}{suffix}", wall.id, b.id);
+            let largest = format!("{tail}.max-n");
             let head = format!("en1996.{entry}.");
-            push(out, Some((spec, points)), binding_by(input.report, |c| (c.id.starts_with(&head) && c.id.ends_with(&tail)) || c.id == layout_id));
+            push(out, Some((spec, points)), binding_by(input.report, |c| (c.id.starts_with(&head) && (c.id.ends_with(&tail) || c.id.ends_with(&largest))) || c.id == layout_id));
         }
     }
 }
@@ -183,8 +184,8 @@ pub(crate) fn handles(wall: &MasonryWall, pose: &WallPose, tag: &str) -> Vec<Han
         let e = mk(EntityKind::Solid, format!("{}:{tag}", wall.id), "confined", row);
         return vec![
             pos(&e, row, "confined", c.position_m, 0.5 * h, loc("Column position", "Stützenlage")),
-            grip(pose, &e, "width", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(c.position_m + 0.5 * c.width_m, 0.5 * t, 0.5 * h), GripStyle::Arrow, binding(path(wall, "confined", row, "widthM"), Affine { base: -2.0 * c.position_m, k: 2.0 }, "m", round(0.01)), 0.01, (c.position_m, l), loc("Column width", "Stützenbreite")),
-            grip(pose, &e, "depth", HandleKind::ScalarAlong { axis: ey.clone() }, pose.at(c.position_m, 0.5 * (t + c.depth_m), 0.5 * h), GripStyle::Arrow, binding(path(wall, "confined", row, "depthM"), Affine { base: -t, k: 2.0 }, "m", round(0.01)), 0.01, (0.5 * t, 2.0 * t), loc("Column depth", "Stützentiefe")),
+            grip(pose, &e, "width", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(c.position_m + 0.5 * c.width_m, 0.5 * t, 0.5 * h), GripStyle::Arrow, binding(path(wall, "confined", row, "widthM"), Affine { base: -2.0 * c.position_m, k: 2.0 }, "m", round(0.01)), 0.01, (c.position_m + 0.01, l.max(c.position_m + 0.02)), loc("Column width", "Stützenbreite")),
+            grip(pose, &e, "depth", HandleKind::ScalarAlong { axis: ey.clone() }, pose.at(c.position_m, 0.5 * (t + c.depth_m), 0.5 * h), GripStyle::Arrow, binding(path(wall, "confined", row, "depthM"), Affine { base: -t, k: 2.0 }, "m", round(0.01)), 0.01, (0.5 * t + 0.01, 2.0 * t + 0.01), loc("Column depth", "Stützentiefe")),
         ];
     }
     if let Some(row) = tag.strip_prefix(TIE_TAG) {
@@ -227,9 +228,10 @@ pub(crate) fn handles(wall: &MasonryWall, pose: &WallPose, tag: &str) -> Vec<Han
             BarKind::Shear => (HandleKind::ScalarAlong { axis: Vec3::Z }, pose.at(BAR_END_MARGIN + 0.5 * b.length_m, 0.5 * t, f * h + b.spacing_m), Affine { base: -f * h, k: 1.0 }),
             BarKind::DeepBeam => (HandleKind::ScalarAlong { axis: Vec3::Z }, pose.at(0.5 * l, 0.5 * t, wall.cover_m + b.spacing_m), Affine { base: -wall.cover_m, k: 1.0 }),
         };
+        let (shortest, closest) = (0.1 - aff.base, 0.01 - gap_aff.base);
         return vec![
-            grip(pose, &e, "length", kind, anchor, GripStyle::Arrow, binding(path(wall, "bars", row, "lengthM"), aff, "m", round(0.01)), 0.05, (0.1, l.max(h)), loc("Bar length", "Stablänge")),
-            grip(pose, &e, "spacing", gap_kind, gap_anchor, GripStyle::Diamond, binding(path(wall, "bars", row, "spacingM"), gap_aff, "m", round(0.005)), 0.01, (0.0, 2.0 * (l + h)), loc("Bar spacing", "Stababstand")),
+            grip(pose, &e, "length", kind, anchor, GripStyle::Arrow, binding(path(wall, "bars", row, "lengthM"), aff, "m", round(0.01)), 0.05, (shortest, l.max(h).max(shortest)), loc("Bar length", "Stablänge")),
+            grip(pose, &e, "spacing", gap_kind, gap_anchor, GripStyle::Diamond, binding(path(wall, "bars", row, "spacingM"), gap_aff, "m", round(0.005)), 0.01, (closest, closest + 2.0 * (l + h)), loc("Bar spacing", "Stababstand")),
         ];
     }
     Vec::new()

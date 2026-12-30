@@ -1,0 +1,7 @@
+# Shared Cargo profile fixture reconciliation
+
+The authored prototype policy already selects lean for `semio-hub-energy-component`; the earlier fixture expected thin. The policy owner was not changed. The profile corpus's two mixed cases now use `semio-hub-stdio-binary-component` as the unlisted thin peer. It is an actual Hub component declared in its Cargo manifest and is absent from both prototype lean and local lists. The direct profile assertions retain explicit Energy-lean and lean-plus-lean coverage, as well as binary-thin and lean-plus-binary-thin coverage. Release Energy lean assertions remain intact.
+
+The related regular-WASI local fixture now uses the same genuine thin peer, with the expected selected package order. Its existing WFC and Shooting tests lacked fixture keys; those keys are restored and Shooting is removed from the explicit thin list because the policy lists it as lean. The main suite also runs the neutral role fixtures. Only four test/fixture files were changed; the claims were released in `20261230T014104069Z-41351-q0h2y4`.
+
+Managed Bun run `20261230T014049351Z-39757-w712lb` passed 34 tests and 1,836 assertions across the main profile and regular-WASI suites. The initial focused invocation needed `./` paths, and an intermediate test exposed the expected selected-order difference after changing the peer; both were corrected. No compiler policy, release build or compiler process was modified or restarted.

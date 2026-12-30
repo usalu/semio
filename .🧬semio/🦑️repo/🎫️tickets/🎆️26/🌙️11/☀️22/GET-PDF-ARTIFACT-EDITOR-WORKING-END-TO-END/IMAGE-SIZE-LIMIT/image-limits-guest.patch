@@ -1,0 +1,383 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📂️picker-work.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📂️picker-work.rs
+index 8d64fe3..bde03e9 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📂️picker-work.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📂️picker-work.rs
+@@ -1,14 +1,12 @@
+ //! 📂️ Issues the PDF retained PickImage from its original command snapshot and authority.
+ 
+-use super::{check_image_placement, revision_bytes, ImagePlacement, PngTarget, IMAGE_ACCEPT, IMPORT, INSERT_OPERATOR, PdfMutation, PdfSnapshot};
++use super::{check_image_placement, revision_bytes, ImagePlacement, PngTarget, IMAGE_ACCEPT, IMAGE_MAXIMUM_BYTES, IMPORT, INSERT_OPERATOR, PdfMutation, PdfSnapshot};
+ use semio_plugin::__value::retained_clone::RetainedCloneProgress;
+ use semio_plugin::original_media::{OriginalMediaLoan, RawMediaIntent, ORIGINAL_MEDIA_COMMAND_KIND, issue::issue_args};
+ use semio_plugin::__job::{OriginalTurnFailure, StepContext};
+ use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
+ use semio_plugin::{ArtifactApp, Effect, Emit, Fault, NoConfigMutation, NoDraftMutation, RequestId};
+ 
+-use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::png_source::PNG_GRAPH_MAXIMUM_BYTES;
+-
+ type Pick<A> = for<'a> fn(&'a <A as ArtifactApp>::Command) -> Result<(PngTarget, &'a str), Fault>;
+ 
+ pub struct PngPickerWork<A: ArtifactApp> {
+@@ -53,7 +51,7 @@ where
+             return Ok(ArtifactCommandWorkStep::Pending { stage: "picker-admission", preview: b"" });
+         }
+         let mut original = None;
+-        if !RawMediaIntent::issue(snapshot, placement_words(placement), ORIGINAL_MEDIA_COMMAND_KIND, PNG_GRAPH_MAXIMUM_BYTES, &mut original, cx)? {
++        if !RawMediaIntent::issue(snapshot, placement_words(placement), ORIGINAL_MEDIA_COMMAND_KIND, IMAGE_MAXIMUM_BYTES, &mut original, cx)? {
+             return Ok(ArtifactCommandWorkStep::Pending { stage: "picker-admission", preview: b"" });
+         }
+         let args = issue_args(original.as_ref().expect("admitted PDF placement has a typed intent"), cx)?
+@@ -63,7 +61,7 @@ where
+         let lexical = accepted.capacity() + import_action.capacity();
+         let emit = Emit::effect(Effect::RequestFileOpen {
+             req: RequestId(0x5044494d), accept: accepted, read_as: None, import_action,
+-            multiple: false, args: Some(args), max_file_bytes: Some(PNG_GRAPH_MAXIMUM_BYTES as u32),
++            multiple: false, args: Some(args), max_file_bytes: Some(IMAGE_MAXIMUM_BYTES as u32),
+         });
+         let emission = lexical + emit.effects.capacity() * size_of::<Effect>();
+         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: emission,
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs
+index 7d15fe3..d4a7931 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs
+@@ -8,8 +8,7 @@ use semio_plugin::__value::DslValue;
+ /// 🖼️ The one declaration of the image files the editor takes: the picker offers them and the page accepts them dropped or pasted.
+ pub const IMAGE_ACCEPT: &str = "image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif";
+ pub const IMPORT: &str = "import-local-image";
+-/// 📏️ The largest image file the editor takes, the bound its picker requests carry.
+-pub const IMAGE_MAXIMUM_BYTES: usize = semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::png_source::PNG_GRAPH_MAXIMUM_BYTES;
++pub use semio_s_artifact_stdio_pdf_image_route::IMAGE_MAXIMUM_BYTES;
+ pub const INSERT: &str = "insert-image";
+ pub const REPLACE: &str = "replace-image";
+ const BINARY_PREFIX: &str = "data:application/octet-stream;base64,";
+@@ -87,7 +86,7 @@ pub fn png_invocation(action: &str, args: Option<&DslValue>) -> Result<PngInvoca
+         .ok_or_else(|| crate::document::refuse(PdfFault::ImageUnsupported, "Choose a PNG or JPEG"))?;
+     if revision.len() != 64 { return Err(fault("PDF image completion needs the captured revision")); }
+     if encoded.is_empty() { return Err(crate::document::refuse(PdfFault::ImageEmpty, "The image data is empty")); }
+-    if encoded.len() > MAX_DATA_URL - PNG_PREFIX.len() { return Err(crate::document::refuse(PdfFault::ImageTooLarge, "The image exceeds the data URL import limit")); }
++    if encoded.len() > MAX_DATA_URL - PNG_PREFIX.len() { return Err(crate::document::refuse(PdfFault::ImageTooLarge, "The image exceeds the data URL import limit").with_param("limit", (super::MAX_FILE_BYTES / 1024).to_string())); }
+     let payload = format!("{}{encoded}", if encoded.starts_with("/9j/") { JPEG_PREFIX } else { PNG_PREFIX });
+     Ok(PngInvocation::Import { target: PngTarget { page, operator, x, y, width, height }, revision, payload })
+ }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📬️format-work.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📬️format-work.rs
+index 9a259aa..a980a7a 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📬️format-work.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📬️format-work.rs
+@@ -56,7 +56,7 @@ impl PngFormatWork {
+         if cx.is_cancelled() { return Ok(false); }
+         if self.placement.is_none() {
+             if let Some(source) = input.current_input(live, cx)?.and_then(|received| received.bytes.original()) {
+-                check_image_file(source.byte_len(), PNG_GRAPH_MAXIMUM_BYTES, |at| source.byte_at(at))?;
++                check_image_file(source.byte_len(), semio_s_artifact_stdio_pdf_image_route::IMAGE_MAXIMUM_BYTES, |at| source.byte_at(at))?;
+             }
+             if let Some(received) = input.current_input(live, cx)?.filter(|received| received.bytes.original().is_some_and(|bytes| bytes.byte_at(0) == Some(0xFF) && bytes.byte_at(1) == Some(0xD8))) {
+                 let source = received.bytes.original().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "picked JPEG source is closing"))?;
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🚫️refusal.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🚫️refusal.rs
+index e1f8ae8..e19334c 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🚫️refusal.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🚫️refusal.rs
+@@ -15,11 +15,11 @@ pub fn corrupt_image() -> Fault {
+     refuse(crate::document::PdfFault::ImageCorrupt)
+ }
+ 
+-/// 🔎️ Refuses an empty, oversized, foreign or cut-off file before any decoder reads it; `byte` addresses a file of `length` bytes.
++/// 🔎️ Refuses an empty, oversized, foreign, cut-off or over-resolved file before any decoder reads or allocates for it; `byte` addresses a file of `length` bytes.
+ pub fn check_image_file(length: usize, limit: usize, byte: impl Fn(usize) -> Option<u8>) -> Result<(), Fault> {
+     use crate::document::PdfFault;
+     if length == 0 { return Err(refuse(PdfFault::ImageEmpty)); }
+-    if length > limit { return Err(refuse(PdfFault::ImageTooLarge)); }
++    if length > limit { return Err(refuse(PdfFault::ImageTooLarge).with_param("limit", (limit / 1024).to_string())); }
+     let starts = |signature: &[u8]| signature.iter().take(length).enumerate().all(|(at, expected)| byte(at) == Some(*expected));
+     let holds = |at: usize, expected: &[u8]| expected.iter().enumerate().all(|(offset, expected)| byte(at + offset) == Some(*expected));
+     let complete = if starts(PNG_SIGNATURE) {
+@@ -29,5 +29,9 @@ pub fn check_image_file(length: usize, limit: usize, byte: impl Fn(usize) -> Opt
+     } else {
+         return Err(refuse(PdfFault::ImageUnsupported));
+     };
+-    if complete { Ok(()) } else { Err(refuse(PdfFault::ImageTruncated)) }
++    if !complete { return Err(refuse(PdfFault::ImageTruncated)); }
++    match semio_s_artifact_stdio_pdf_image_route::exceeded_pixels(length, byte) {
++        Some(most) => Err(refuse(PdfFault::ImageTooManyPixels).with_param("limit", most.to_string())),
++        None => Ok(()),
++    }
+ }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🦀️.rs
+index 81fc1bc..32f7110 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🦀️.rs
+@@ -23,7 +23,7 @@ pub struct SampledRgba<'a> {
+ }
+ 
+ /// 📏 Caps the sampled representation at one bounded component array per image.
+-pub const MAX_IMAGE_IMPORT_PIXELS: usize = 4_096;
++pub const MAX_IMAGE_IMPORT_PIXELS: usize = semio_s_artifact_stdio_pdf_image_route::INLINE_MAXIMUM_PIXELS;
+ 
+ /// 📐️ The insertion rectangle of an image of `[across, up]` pixels: inside a drawn box it keeps its proportions, centred; an empty box is a click that places the natural size, one point per pixel, shrunk and shifted to stay on the page.
+ pub fn fit_placement(snapshot: &PdfSnapshot, placement: ImagePlacement, [across, up]: [u32; 2]) -> ImagePlacement {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧵️decode.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧵️decode.rs
+index e4cb69b..8574420 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧵️decode.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧵️decode.rs
+@@ -11,7 +11,7 @@ use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork,
+ 
+ pub const PNG_PREFIX: &str = "data:image/png;base64,";
+ pub const JPEG_PREFIX: &str = "data:image/jpeg;base64,";
+-pub const MAX_FILE_BYTES: u32 = 24_546;
++pub const MAX_FILE_BYTES: u32 = semio_s_artifact_stdio_pdf_image_route::INLINE_MAXIMUM_BYTES as u32;
+ pub const MAX_DATA_URL: usize = PNG_PREFIX.len() + 4 * (MAX_FILE_BYTES as usize).div_ceil(3);
+ 
+ /// 📦 Binds the immutable command payload to its target at picker opening.
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
+index c6a474c..c9fd3ed 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
+@@ -22,6 +22,7 @@ pub enum PdfFault {
+     ImageUnsupported,
+     ImageEmpty,
+     ImageTooLarge,
++    ImageTooManyPixels,
+     ImageTruncated,
+     ImageCorrupt,
+     PngImportJob,
+@@ -71,7 +72,7 @@ pub enum PdfFault {
+ }
+ 
+ impl PdfFault {
+-    pub const ALL: [PdfFault; 60] = [
++    pub const ALL: [PdfFault; 61] = [
+         PdfFault::PageEdit,
+         PdfFault::UnhandledAction,
+         PdfFault::ArgumentMissing,
+@@ -86,6 +87,7 @@ impl PdfFault {
+         PdfFault::ImageUnsupported,
+         PdfFault::ImageEmpty,
+         PdfFault::ImageTooLarge,
++        PdfFault::ImageTooManyPixels,
+         PdfFault::ImageTruncated,
+         PdfFault::ImageCorrupt,
+         PdfFault::PngImportJob,
+@@ -150,6 +152,7 @@ impl PdfFault {
+             PdfFault::ImageUnsupported => "stdio.pdf.image-unsupported",
+             PdfFault::ImageEmpty => "stdio.pdf.image-empty",
+             PdfFault::ImageTooLarge => "stdio.pdf.image-too-large",
++            PdfFault::ImageTooManyPixels => "stdio.pdf.image-too-many-pixels",
+             PdfFault::ImageTruncated => "stdio.pdf.image-truncated",
+             PdfFault::ImageCorrupt => "stdio.pdf.image-corrupt",
+             PdfFault::PngImportJob => "stdio.pdf.png-import-job",
+@@ -214,7 +217,8 @@ impl PdfFault {
+             PdfFault::ImagePlacementInvalid => "The image placement coordinates are not valid numbers.",
+             PdfFault::ImageUnsupported => "This image file cannot be placed. Use a PNG or an 8-bit gray, RGB or CMYK JPEG. Nothing was changed.",
+             PdfFault::ImageEmpty => "The chosen image file is empty. Nothing was changed.",
+-            PdfFault::ImageTooLarge => "The chosen image file is too large to import this way. Choose a smaller one. Nothing was changed.",
++            PdfFault::ImageTooLarge => "The image file is larger than the {limit} KiB this import accepts. Choose a smaller one. Nothing was changed.",
++            PdfFault::ImageTooManyPixels => "The image has more than the {limit} pixels this editor accepts for its file type. Scale it down. Nothing was changed.",
+             PdfFault::ImageTruncated => "The image file is incomplete: its end is missing. Export or download it again. Nothing was changed.",
+             PdfFault::ImageCorrupt => "The image file is damaged and cannot be read. Export or download it again. Nothing was changed.",
+             PdfFault::PngImportJob => "The PNG import needs its running import job.",
+@@ -279,7 +283,8 @@ impl PdfFault {
+             PdfFault::ImagePlacementInvalid => "Die Koordinaten der Bildplatzierung sind keine gültigen Zahlen.",
+             PdfFault::ImageUnsupported => "Diese Bilddatei kann nicht platziert werden. Verwenden Sie ein PNG oder ein 8-Bit-JPEG in Graustufen, RGB oder CMYK. Es wurde nichts geändert.",
+             PdfFault::ImageEmpty => "Die gewählte Bilddatei ist leer. Es wurde nichts geändert.",
+-            PdfFault::ImageTooLarge => "Die gewählte Bilddatei ist zu groß für diesen Import. Wählen Sie eine kleinere. Es wurde nichts geändert.",
++            PdfFault::ImageTooLarge => "Die Bilddatei ist größer als die {limit} KiB, die dieser Import zulässt. Wählen Sie eine kleinere. Es wurde nichts geändert.",
++            PdfFault::ImageTooManyPixels => "Das Bild hat mehr als die {limit} Pixel, die dieser Editor für diesen Dateityp annimmt. Verkleinern Sie es. Es wurde nichts geändert.",
+             PdfFault::ImageTruncated => "Die Bilddatei ist unvollständig: Ihr Ende fehlt. Exportieren oder laden Sie sie erneut. Es wurde nichts geändert.",
+             PdfFault::ImageCorrupt => "Die Bilddatei ist beschädigt und kann nicht gelesen werden. Exportieren oder laden Sie sie erneut. Es wurde nichts geändert.",
+             PdfFault::PngImportJob => "Der PNG-Import braucht seinen laufenden Importauftrag.",
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️image-route/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️image-route/🦀️.rs
+index 319997c..7c8060e 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️image-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️image-route/🦀️.rs
+@@ -1,11 +1,13 @@
+ //! 📏️ Chooses how a picked raster reaches the editor: the inline data URL, the paged PNG placement or the paged DCT resource, each limit derived from the lane that serves it.
+ use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::png_source::{PNG_GRAPH_MAXIMUM_BYTES, PNG_GRAPH_MAXIMUM_PIXELS};
+ 
+-/// 📦️ The largest paged DCT input: the proposed original owner capacity, within the raw media wire authority.
+-pub const PAGED_DCT_MAXIMUM_BYTES: usize = 4 * 1024 * 1024;
+-/// 🧮️ Baseline gray and RGB DCT admits 64 Mi pixels.
+-pub const PAGED_DCT_MAXIMUM_PIXELS: u64 = 64 * 1024 * 1024;
+-const _: () = assert!(PAGED_DCT_MAXIMUM_BYTES <= semio_plugin::original_media::RAW_MEDIA_BYTES);
++/// 🎚️ The one file limit of every picked, dropped or pasted image: both hosts read it from the file request and the page's media intake.
++pub const IMAGE_MAXIMUM_BYTES: usize = PNG_GRAPH_MAXIMUM_BYTES;
++/// 🧩️ PNG pixels are decoded into guest memory, four bytes each.
++pub const PNG_MAXIMUM_PIXELS: u64 = PNG_GRAPH_MAXIMUM_PIXELS as u64;
++/// 🧮️ JPEG bytes pass through undecoded; this bounds what a reader of the saved file has to decode.
++pub const JPEG_MAXIMUM_PIXELS: u64 = 64 * 1024 * 1024;
++const _: () = assert!(IMAGE_MAXIMUM_BYTES <= semio_plugin::original_media::RAW_MEDIA_BYTES);
+ /// 🔤️ The inline data-URL lane: the picker's PNG file ceiling and sampled pixel ceiling.
+ pub const INLINE_MAXIMUM_BYTES: usize = 24_546;
+ pub const INLINE_MAXIMUM_PIXELS: usize = 4_096;
+@@ -25,12 +27,45 @@ pub fn select_picked_raster_route(format: PickedRasterFormat, width: u32, height
+     }
+     match format {
+         PickedRasterFormat::Png if file_bytes <= INLINE_MAXIMUM_BYTES && pixels <= INLINE_MAXIMUM_PIXELS as u64 => PickedRasterRoute::Inline,
+-        PickedRasterFormat::Png if file_bytes <= PNG_GRAPH_MAXIMUM_BYTES && pixels <= PNG_GRAPH_MAXIMUM_PIXELS as u64 => PickedRasterRoute::PagedPng,
+-        PickedRasterFormat::Jpeg if file_bytes <= PAGED_DCT_MAXIMUM_BYTES && pixels <= PAGED_DCT_MAXIMUM_PIXELS => PickedRasterRoute::PagedDct,
++        PickedRasterFormat::Png if file_bytes <= IMAGE_MAXIMUM_BYTES && pixels <= PNG_MAXIMUM_PIXELS => PickedRasterRoute::PagedPng,
++        PickedRasterFormat::Jpeg if file_bytes <= IMAGE_MAXIMUM_BYTES && pixels <= JPEG_MAXIMUM_PIXELS => PickedRasterRoute::PagedDct,
+         _ => PickedRasterRoute::Refused,
+     }
+ }
+ 
++/// 🔎️ The format and pixel count a PNG `IHDR` or JPEG frame header declares, read without decoding or allocating; `byte` addresses a file of `length` bytes.
++pub fn declared_pixels(length: usize, byte: impl Fn(usize) -> Option<u8>) -> Option<(PickedRasterFormat, u64)> {
++    let number = |from: usize, width: usize| (from..from.saturating_add(width)).try_fold(0u64, |value: u64, at| byte(at).map(|next| value << 8 | u64::from(next)));
++    if number(0, 8) == Some(0x8950_4E47_0D0A_1A0A) {
++        return (number(12, 4) == Some(0x4948_4452)).then(|| number(16, 4).zip(number(20, 4)).and_then(|(width, height)| width.checked_mul(height))).flatten().map(|pixels| (PickedRasterFormat::Png, pixels));
++    }
++    if number(0, 2) != Some(0xFFD8) { return None; }
++    let (mut at, mut most) = (2usize, None);
++    while at < length && byte(at) == Some(0xFF) {
++        let Some(marker) = byte(at + 1) else { break };
++        match marker {
++            0xFF => at += 1,
++            0xDA => break,
++            0x01 | 0xD0..=0xD9 => at += 2,
++            _ => {
++                let Some(segment) = number(at + 2, 2).filter(|segment| *segment >= 2) else { break };
++                if matches!(marker, 0xC0..=0xC2) {
++                    if let (Some(height), Some(width)) = (number(at + 5, 2), number(at + 7, 2)) { most = most.max(Some(height * width)); }
++                }
++                at += 2 + segment as usize;
++            }
++        }
++    }
++    most.map(|pixels| (PickedRasterFormat::Jpeg, pixels))
++}
++
++/// 🚧️ The pixel limit a file's header exceeds, if it does.
++pub fn exceeded_pixels(length: usize, byte: impl Fn(usize) -> Option<u8>) -> Option<u64> {
++    let (format, pixels) = declared_pixels(length, byte)?;
++    let most = match format { PickedRasterFormat::Png => PNG_MAXIMUM_PIXELS, PickedRasterFormat::Jpeg => JPEG_MAXIMUM_PIXELS };
++    (pixels > most).then_some(most)
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -42,8 +77,8 @@ mod tests {
+         assert_eq!(law["inlinePixels"].as_u64().unwrap(), INLINE_MAXIMUM_PIXELS as u64);
+         assert_eq!(law["pngBytes"].as_u64().unwrap() as usize, PNG_GRAPH_MAXIMUM_BYTES);
+         assert_eq!(law["pngPixels"].as_u64().unwrap() as usize, PNG_GRAPH_MAXIMUM_PIXELS);
+-        assert_eq!(law["dctBytes"].as_u64().unwrap() as usize, PAGED_DCT_MAXIMUM_BYTES);
+-        assert_eq!(law["dctPixels"].as_u64().unwrap(), PAGED_DCT_MAXIMUM_PIXELS);
++        assert_eq!(law["dctBytes"].as_u64().unwrap() as usize, IMAGE_MAXIMUM_BYTES);
++        assert_eq!(law["dctPixels"].as_u64().unwrap(), JPEG_MAXIMUM_PIXELS);
+         for row in law["cases"].as_array().unwrap() {
+             let format = if row["format"] == "png" { PickedRasterFormat::Png } else { PickedRasterFormat::Jpeg };
+             let route = select_picked_raster_route(format, row["width"].as_u64().unwrap() as u32, row["height"].as_u64().unwrap() as u32, row["fileBytes"].as_u64().unwrap() as usize);
+@@ -51,4 +86,27 @@ mod tests {
+             assert_eq!(route, expected, "{}", row["name"]);
+         }
+     }
++
++    fn header(format: &str, width: u32, height: u32) -> Vec<u8> {
++        let (width_bytes, height_bytes) = (width.to_be_bytes(), height.to_be_bytes());
++        if format == "png" {
++            return [&[137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13][..], b"IHDR", &width_bytes, &height_bytes, &[8, 2, 0, 0, 0]].concat();
++        }
++        [&[255, 216, 255, 192, 0, 17, 8][..], &height_bytes[2..], &width_bytes[2..], &[3, 1, 17, 0, 2, 17, 0, 3, 17, 0, 255, 218]].concat()
++    }
++
++    #[test]
++    fn picked_raster_limits_refuse_from_the_header_alone() {
++        let law: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🖼️image-limits/🔣️.json")).unwrap();
++        assert_eq!(law["maximumBytes"].as_u64().unwrap() as usize, IMAGE_MAXIMUM_BYTES);
++        assert_eq!(law["pngPixels"].as_u64().unwrap(), PNG_MAXIMUM_PIXELS);
++        assert_eq!(law["jpegPixels"].as_u64().unwrap(), JPEG_MAXIMUM_PIXELS);
++        for row in law["cases"].as_array().unwrap() {
++            let bytes = header(row["format"].as_str().unwrap(), row["width"].as_u64().unwrap() as u32, row["height"].as_u64().unwrap() as u32);
++            let length = row["fileBytes"].as_u64().unwrap() as usize;
++            let byte = |at: usize| (at < length).then(|| bytes.get(at).copied().unwrap_or(0));
++            let outcome = if length > IMAGE_MAXIMUM_BYTES { "file-too-large" } else if exceeded_pixels(length, byte).is_some() { "too-many-pixels" } else { "placed" };
++            assert_eq!(outcome, row["outcome"].as_str().unwrap(), "{}", row["name"]);
++        }
++    }
+ }
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-limits/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-limits/🔣️.json
+new file mode 100644
+index 0000000..6596734
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-limits/🔣️.json
+@@ -0,0 +1,21 @@
++{
++  "schema": "semio.picked-raster.limits/v1",
++  "maximumBytes": 524288,
++  "pngPixels": 262144,
++  "jpegPixels": 67108864,
++  "cases": [
++    { "name": "PNG at the pixel limit", "format": "png", "width": 512, "height": 512, "fileBytes": 1000, "outcome": "placed" },
++    { "name": "PNG one column over the pixel limit", "format": "png", "width": 513, "height": 512, "fileBytes": 1000, "outcome": "too-many-pixels" },
++    { "name": "PNG at the file limit", "format": "png", "width": 512, "height": 512, "fileBytes": 524288, "outcome": "placed" },
++    { "name": "PNG one byte over the file limit", "format": "png", "width": 512, "height": 512, "fileBytes": 524289, "outcome": "file-too-large" },
++    { "name": "JPEG at the pixel limit", "format": "jpeg", "width": 8192, "height": 8192, "fileBytes": 1000, "outcome": "placed" },
++    { "name": "JPEG one row over the pixel limit", "format": "jpeg", "width": 8192, "height": 8193, "fileBytes": 1000, "outcome": "too-many-pixels" },
++    { "name": "JPEG at the file limit", "format": "jpeg", "width": 640, "height": 480, "fileBytes": 524288, "outcome": "placed" },
++    { "name": "JPEG one byte over the file limit", "format": "jpeg", "width": 640, "height": 480, "fileBytes": 524289, "outcome": "file-too-large" },
++    { "name": "12 megapixel JPEG within the file limit", "format": "jpeg", "width": 4000, "height": 3000, "fileBytes": 400000, "outcome": "placed" },
++    { "name": "12 megapixel camera JPEG of 3 MiB", "format": "jpeg", "width": 4000, "height": 3000, "fileBytes": 3145728, "outcome": "file-too-large" },
++    { "name": "large screenshot PNG", "format": "png", "width": 2880, "height": 1800, "fileBytes": 300000, "outcome": "too-many-pixels" },
++    { "name": "PNG decompression bomb", "format": "png", "width": 100000, "height": 100000, "fileBytes": 100, "outcome": "too-many-pixels" },
++    { "name": "JPEG decompression bomb", "format": "jpeg", "width": 65500, "height": 65500, "fileBytes": 100, "outcome": "too-many-pixels" }
++  ]
++}
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-limits/🟦️.test.ts b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-limits/🟦️.test.ts
+new file mode 100644
+index 0000000..787f74a
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-limits/🟦️.test.ts
+@@ -0,0 +1,32 @@
++import { describe, expect, test } from "bun:test";
++import sharp from "sharp";
++import { crc32 } from "node:zlib";
++import law from "./🔣️.json";
++
++const be32 = (value: number) => [value >>> 24, (value >>> 16) & 255, (value >>> 8) & 255, value & 255];
++const chunk = (kind: string, data: number[] | Uint8Array) => {
++  const body = Buffer.concat([Buffer.from(kind, "latin1"), Buffer.from(data as Uint8Array)]);
++  return Buffer.concat([Buffer.from(be32(data.length)), body, Buffer.from(be32(crc32(body)))]);
++};
++
++/** 🧫️ A file of exactly `fileBytes` bytes whose header declares the case's size. */
++function file(format: string, width: number, height: number, fileBytes: number): Buffer {
++  if (format === "png") {
++    const head = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", [...be32(width), ...be32(height), 8, 2, 0, 0, 0])]);
++    const end = chunk("IEND", []);
++    return Buffer.concat([head, chunk("IDAT", new Uint8Array(fileBytes - head.length - end.length - 12)), end]);
++  }
++  const head = Buffer.from([255, 216, 255, 192, 0, 17, 8, height >> 8, height & 255, width >> 8, width & 255, 3, 1, 17, 0, 2, 17, 0, 3, 17, 0, 255, 218, 0, 12, 3, 1, 0, 2, 0, 3, 0, 0, 63, 0]);
++  return Buffer.concat([head, Buffer.alloc(fileBytes - head.length - 2), Buffer.from([255, 217])]);
++}
++
++describe("image insert limits, read by libvips", () => {
++  test.each(law.cases)("$name", async ({ format, width, height, fileBytes, outcome }) => {
++    const bytes = file(format, width, height, fileBytes);
++    expect(bytes.length).toBe(fileBytes);
++    const read = await sharp(bytes, { limitInputPixels: false }).metadata();
++    expect([read.format, read.width, read.height]).toEqual([format, width, height]);
++    const most = format === "png" ? law.pngPixels : law.jpegPixels;
++    expect(fileBytes > law.maximumBytes ? "file-too-large" : read.width! * read.height! > most ? "too-many-pixels" : "placed").toBe(outcome);
++  });
++});
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-route/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-route/🔣️.json
+index 10d626c..d929f08 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-route/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-route/🔣️.json
+@@ -4,7 +4,7 @@
+  "inlinePixels": 4096,
+  "pngBytes": 524288,
+  "pngPixels": 262144,
+- "dctBytes": 4194304,
++ "dctBytes": 524288,
+  "dctPixels": 67108864,
+  "cases": [
+   {
+@@ -45,7 +45,7 @@
+    "width": 1600,
+    "height": 1200,
+    "fileBytes": 2101918,
+-   "route": "pagedDct"
++   "route": "refused"
+   },
+   {
+    "name": "small JPEG",

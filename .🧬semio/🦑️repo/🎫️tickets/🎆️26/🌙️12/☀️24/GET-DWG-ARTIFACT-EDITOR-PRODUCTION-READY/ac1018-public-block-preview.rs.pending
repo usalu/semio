@@ -1,0 +1,52 @@
+
+#[test]
+fn pinned_ac1018_block_previews_match_independent_reader() {
+    use std::io::Read;
+    use semio_s_artifact_stdio_dwg_snapshot_objects::DwgLogicalObjectBody;
+    use semio_s_artifact_stdio_dwg_snapshot_objects_tables::DwgTableRecordBody;
+
+    let (path, receipt) = match (std::env::var_os("SEMIO_DWG_AC1018_PREVIEW_INPUT"), std::env::var_os("SEMIO_DWG_AC1018_PREVIEW_RECEIPT")) {
+        (None, None) => return,
+        (Some(path), Some(receipt)) => (path, receipt),
+        _ => panic!("incomplete ephemeral preview test environment"),
+    };
+    const DRAWING: usize = 187_890;
+    const PREVIEW: usize = 2_088;
+    const TOTAL: usize = DRAWING + PREVIEW * 2;
+    let mut input = Vec::new();
+    let file = std::fs::File::open(path).expect("open ephemeral input");
+    file.take((TOTAL + 1) as u64).read_to_end(&mut input).expect("read ephemeral fixture");
+    assert_eq!(input.len(), TOTAL, "fixture protocol extent");
+    let source = &input[..DRAWING];
+    assert_eq!(&source[..6], b"AC1018");
+    let expected = [&input[DRAWING..DRAWING + PREVIEW], &input[DRAWING + PREVIEW..TOTAL]];
+    assert!(expected[0] != expected[1], "the independent previews must differ");
+
+    let mut reader = DwgSnapshotRead::open(source).expect("open AC1018");
+    let mut result = None;
+    for _ in 0..dwg_step_bound(source.len()) {
+        if let Poll::Ready(value) = reader.step().expect("advance AC1018") {
+            result = Some(value);
+            break;
+        }
+    }
+    let (snapshot, notices) = result.expect("AC1018 reaches completion");
+    assert_eq!(snapshot.version, "AC1018");
+    let mut matched = [false; 2];
+    for object in &snapshot.drawing.objects {
+        let Some(DwgLogicalObjectBody::TableRecord(DwgTableRecordBody::BlockHeader(block))) = object.body.as_ref() else { continue };
+        let Some(preview) = block.block_preview.as_ref() else { continue };
+        for index in 0..2 {
+            if preview.bytes.as_slice() == expected[index] {
+                assert!(!matched[index], "the same expected preview was duplicated");
+                assert_eq!(preview.source_version, "AC1018");
+                assert!(notices.iter().any(|notice| notice.handle == object.handle && notice.not_loaded && notice.detail == "block preview picture is not loaded"), "retained block must preserve its loss notice");
+                matched[index] = true;
+            }
+        }
+    }
+    assert!(matched.into_iter().all(|value| value), "both independently witnessed block previews must survive");
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(receipt).expect("create fresh receipt");
+    file.write_all(b"verified\n").expect("write receipt");
+}

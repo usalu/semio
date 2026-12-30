@@ -1,0 +1,17 @@
+[
+  {
+    "utility": "selectDirect",
+    "window": "pane-2",
+    "expected": "pane-2"
+  },
+  {
+    "utility": "selectLasso",
+    "window": "pane-9",
+    "expected": "pane-9"
+  },
+  {
+    "utility": "selectDirect",
+    "window": null,
+    "expected": null
+  }
+]

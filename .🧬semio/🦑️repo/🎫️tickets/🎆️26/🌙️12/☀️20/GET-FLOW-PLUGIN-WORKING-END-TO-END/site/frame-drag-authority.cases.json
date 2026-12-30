@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "id": "unchanged",
+      "initial": [
+        "frame",
+        "node"
+      ],
+      "events": [
+        "check",
+        "commit"
+      ],
+      "expected": {
+        "split": "commit",
+        "atomic": "commit"
+      }
+    },
+    {
+      "id": "change-before-check",
+      "initial": [
+        "frame",
+        "node"
+      ],
+      "events": [
+        "remove-node",
+        "check",
+        "commit"
+      ],
+      "expected": {
+        "split": "refuse",
+        "atomic": "refuse"
+      }
+    },
+    {
+      "id": "change-after-check",
+      "initial": [
+        "frame",
+        "node"
+      ],
+      "events": [
+        "check",
+        "remove-node",
+        "commit"
+      ],
+      "expected": {
+        "split": "commit",
+        "atomic": "refuse"
+      }
+    },
+    {
+      "id": "frame-deleted-after-check",
+      "initial": [
+        "frame",
+        "node"
+      ],
+      "events": [
+        "check",
+        "delete-frame",
+        "commit"
+      ],
+      "expected": {
+        "split": "commit",
+        "atomic": "refuse"
+      }
+    }
+  ]
+}

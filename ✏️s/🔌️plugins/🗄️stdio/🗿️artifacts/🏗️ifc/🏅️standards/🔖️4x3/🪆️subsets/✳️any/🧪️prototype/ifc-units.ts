@@ -13,8 +13,43 @@ const symbols = new Map([
   ["MOLE", "mol"], ["CANDELA", "cd"], ["LUMEN", "lm"], ["LUX", "lx"],
 ]);
 
+const superscript = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+
+function derivedUnitLabel(entity: IfcEntity, records: ReadonlyMap<bigint, IfcEntity>): string | undefined {
+  const elements = declaredField(entity, "ELEMENTS").value;
+  if (elements?.kind !== "aggregate" || elements.value.length < 1 || elements.value.length > 16) return;
+  const numerator: string[] = [], denominator: string[] = [];
+  const seen = new Set<bigint>();
+  for (const reference of elements.value) {
+    if (reference.kind !== "reference" || seen.has(reference.value)) return;
+    seen.add(reference.value);
+    const element = records.get(reference.value);
+    if (element?.name !== "IFCDERIVEDUNITELEMENT" || element.complex?.length) return;
+    const unitRef = declaredField(element, "UNIT").value;
+    const exponent = declaredField(element, "EXPONENT").value;
+    if (unitRef?.kind !== "reference" || exponent?.kind !== "integer") return;
+    const unit = records.get(unitRef.value);
+    if (unit?.name !== "IFCSIUNIT" || unit.complex?.length) return;
+    const name = declaredField(unit, "NAME").value;
+    if (name?.kind !== "enum" || name.value === "DEGREE_CELSIUS" || !symbols.has(name.value)) return;
+    const symbol = ifcUnitLabel(unit);
+    if (!symbol) return;
+    const power = exponent.value;
+    if (power === 0n) continue;
+    const size = power < 0n ? -power : power;
+    const base = /[²³]$/u.test(symbol) && size !== 1n ? "(" + symbol + ")" : symbol;
+    const term = size === 1n ? base : base + [...String(size)].map(digit => superscript[Number(digit)]).join("");
+    (power < 0n ? denominator : numerator).push(term);
+  }
+  if (!numerator.length && !denominator.length) return;
+  const top = numerator.join("·") || "1";
+  if (!denominator.length) return top;
+  const bottom = denominator.join("·");
+  return top + "/" + (denominator.length > 1 ? "(" + bottom + ")" : bottom);
+}
+
 /** 📏 Display the unit recorded in the native IFC without converting its numeric value. */
-export function ifcUnitLabel(entity?: IfcEntity): string | undefined {
+export function ifcUnitLabel(entity?: IfcEntity, records?: ReadonlyMap<bigint, IfcEntity>): string | undefined {
   if (!entity || entity.complex?.length) return;
   const name = declaredField(entity, "NAME").value;
   if (entity.name === "IFCSIUNIT" && name?.kind === "enum") {
@@ -30,7 +65,9 @@ export function ifcUnitLabel(entity?: IfcEntity): string | undefined {
       entity.name === "IFCCONTEXTDEPENDENTUNIT") && name?.kind === "string") return name.value || undefined;
   if (entity.name === "IFCDERIVEDUNIT") {
     const description = declaredField(entity, "USERDEFINEDTYPE").value;
-    if (description?.kind === "string") return description.value || undefined;
+    if (description?.kind === "string" && description.value) return description.value;
+    if (name?.kind === "string" && name.value) return name.value;
+    if (records) return derivedUnitLabel(entity, records);
   }
 }
 
@@ -52,7 +89,7 @@ export async function ifcProjectUnitLabels(
     if (!unit || unit.complex?.length) continue;
     const type = declaredField(unit, "UNITTYPE").value;
     if (type?.kind !== "enum") continue;
-    const label = ifcUnitLabel(unit);
+    const label = ifcUnitLabel(unit, records);
     if (observed.has(type.value)) result.delete(type.value);
     else if (label) result.set(type.value, label);
     observed.add(type.value);

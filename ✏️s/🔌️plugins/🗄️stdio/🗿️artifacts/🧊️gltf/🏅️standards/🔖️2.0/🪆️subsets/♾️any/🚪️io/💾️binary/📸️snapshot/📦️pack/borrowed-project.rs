@@ -41,3 +41,19 @@ mod tests;
 #[cfg(test)]
 #[path="borrowed-json-index.rs"]
 mod json_index;
+
+#[cfg(test)]
+#[path="borrowed-json-path.rs"]
+mod json_path;
+
+#[cfg(test)]
+#[path="borrowed-json-roots.rs"]
+mod json_roots;
+
+#[cfg(test)]
+#[path="borrowed-json-alias-index.rs"]
+mod json_alias_index;
+
+#[cfg(test)]
+#[path="borrowed-snapshot-selected.rs"]
+mod snapshot_selected;

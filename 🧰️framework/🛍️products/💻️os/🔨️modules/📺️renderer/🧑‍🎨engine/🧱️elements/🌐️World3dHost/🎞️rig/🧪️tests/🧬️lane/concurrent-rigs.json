@@ -1,0 +1,10 @@
+{
+  "nodes": 2048,
+  "rounds": 8,
+  "documents": ["left", "right"],
+  "revision": "left-edited",
+  "variant": "variant-0",
+  "beforeParses": 16,
+  "steadyParses": 2,
+  "updatedParses": 3
+}

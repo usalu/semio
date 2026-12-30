@@ -1,0 +1,81 @@
+diff -ru a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/🌲️rows/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/🌲️rows/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/🌲️rows/🦀️.rs	2026-12-24 20:39:31
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/🌲️rows/🦀️.rs	2026-12-24 20:39:31
+@@ -58,9 +58,35 @@
+ }
+ 
+ 
+-/// 🎯️ The interaction address of an entity row (`collection/id`, unique per collection); the selection mirror resolves it to the entity id, the viewport highlights the same entity.
++/// 🌿️ Whether the row stands inside another row (`members[id=b1].actions[id=g]`).
++pub fn is_nested(row: &EntityRow<'_>) -> bool {
++    row.path.split_once('[').is_some_and(|(_, rest)| rest.contains('['))
++}
++
++/// 🎯️ The interaction address of an entity row: `collection/id`, which the selection mirror resolves to the entity id the viewport highlights; a nested row is named by its whole path instead, since the same id may stand in several parents.
+ pub fn row_address(row: &EntityRow<'_>) -> Option<String> {
+     let collection = row.path.split('[').next().unwrap_or_default();
+-    (!row.id.is_empty() && !collection.is_empty()).then(|| crate::protocol::wire::encode_scoped_identity(&[collection, row.id.as_str()]).ok()).flatten()
++    let name = if is_nested(row) { row.path.as_str() } else { row.id.as_str() };
++    (!row.id.is_empty() && !collection.is_empty()).then(|| crate::protocol::wire::encode_scoped_identity(&[collection, name]).ok()).flatten()
++}
++
++/// 🌿️ The rows inside `row` at any depth, each with the dotted path of its collection without selectors (`members.actions`).
++pub fn nested_rows<'a>(row: &EntityRow<'a>) -> Vec<(String, EntityRow<'a>)> {
++    fn walk<'a>(path: &str, collection: &str, value: &'a DslValue, found: &mut Vec<(String, EntityRow<'a>)>) {
++        match value {
++            DslValue::Object(fields) => fields.iter().for_each(|(name, field)| walk(&format!("{path}.{name}"), &format!("{collection}.{name}"), field, found)),
++            DslValue::Array(items) if is_entity_collection(items) => {
++                for row in collection_rows(path, items, "") {
++                    let (path, value) = (row.path.clone(), row.value);
++                    found.push((collection.to_owned(), row));
++                    walk(&path, collection, value, found);
++                }
++            }
++            _ => {}
++        }
++    }
++    let mut found = Vec::new();
++    walk(&row.path, row.path.split('[').next().unwrap_or_default(), row.value, &mut found);
++    found
+ }
+ 
+diff -ru a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/🦀️.rs	2026-12-24 20:39:31
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/🦀️.rs	2026-12-24 20:39:31
+@@ -29,13 +29,13 @@
+     crate::protocol::wire::encode_scoped_identity(&[GRANULARITY_CHECK, id]).ok()
+ }
+ 
+-/// 🗺️ The nodes of one domain in selection order (entities and rows narrowed to the ids `visible` admits when the outliner filter is active; checks always stay): the scene entities of the viewport (granularity of their kind, the nodes Select all picks), the rows of the outliner collections (granularity of the collection) and the check rows (`check`); all roots, each id once.
++/// 🗺️ The nodes of one domain in selection order (entities and rows narrowed to the ids `visible` admits when the outliner filter is active; checks always stay): the scene entities of the viewport (granularity of their kind, the nodes Select all picks), the rows of the outliner collections (granularity of the collection), each followed by the rows nested in it (granularity `members.actions`), and the check rows (`check`); all roots, each id once.
+ pub fn domain_topology(tree: &DslValue, scene: &StructuralScene, report: &CheckReport, visible: Option<&[String]>) -> DomainTopology {
+     let admitted = |id: &str| visible.is_none_or(|ids| ids.iter().any(|visible| visible == id));
+     let mut seen: HashSet<String> = HashSet::new();
+     let entities = scene.entities.iter().filter(|scene_entity| admitted(&scene_entity.entity.id)).filter_map(|scene_entity| Some((entity_address(scene_entity.entity.kind, &scene_entity.entity.id)?, granularity(scene_entity.entity.kind).to_owned())));
+     let rows = match tree {
+-        DslValue::Object(fields) => fields.iter().filter_map(|(name, value)| value.as_array().map(|items| (name, items))).filter(|(_, items)| is_entity_collection(items)).flat_map(|(name, items)| collection_rows(name, items, "")).filter(|row| admitted(&row.id)).filter_map(|row| Some((row_address(&row)?, row.path.split('[').next().unwrap_or_default().to_owned()))).collect::<Vec<_>>(),
++        DslValue::Object(fields) => fields.iter().filter_map(|(name, value)| value.as_array().map(|items| (name, items))).filter(|(_, items)| is_entity_collection(items)).flat_map(|(name, items)| collection_rows(name, items, "")).filter(|row| admitted(&row.id)).flat_map(|row| { let nested = nested_rows(&row); std::iter::once((row.path.split('[').next().unwrap_or_default().to_owned(), row)).chain(nested) }).filter_map(|(collection, row)| Some((row_address(&row)?, collection))).collect::<Vec<_>>(),
+         _ => Vec::new(),
+     };
+     let checks = report.checks.iter().filter_map(|check| Some((check_address(&check.id)?, GRANULARITY_CHECK.to_owned())));
+diff -ru a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/🧪️tests/🦀️.rs	2026-12-24 20:39:31
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/🧪️tests/🦀️.rs	2026-12-24 20:39:31
+@@ -71,6 +71,17 @@
+     assert!(topology.ordered.iter().all(|node| node.parent.is_none()));
+ }
+ 
++/// 🌿️ Two members and a connection each hold an action `g`: three rows, three addresses, all kept by the topology, none picked by Select all of the members.
++#[test]
++fn nested_rows_with_the_same_id_keep_an_address_of_their_own() {
++    let holder = |id: &str| DslValue::Object(vec![("id".to_string(), DslValue::String(id.into())), ("actions".to_string(), DslValue::Array(vec![row("g")]))]);
++    let tree = DslValue::Object(vec![("members".to_string(), DslValue::Array(vec![holder("b1"), holder("b2")])), ("connections".to_string(), DslValue::Array(vec![holder("c1")]))]);
++    let topology = domain_topology(&tree, &scene(Vec::new()), &CheckReport::default(), None);
++    assert_eq!(select_all(&topology, "members"), [address("members", "b1"), address("members", "b2")]);
++    assert_eq!(select_all(&topology, "members.actions"), [address("members", "members[id=b1].actions[id=g]"), address("members", "members[id=b2].actions[id=g]")]);
++    assert_eq!(select_all(&topology, "connections.actions"), [address("connections", "connections[id=c1].actions[id=g]")]);
++}
++
+ #[test]
+ fn an_outliner_filter_narrows_entities_and_rows_but_keeps_every_check() {
+     let tree = DslValue::Object(vec![("members".to_string(), DslValue::Array(vec![row("b1"), row("b2")]))]);

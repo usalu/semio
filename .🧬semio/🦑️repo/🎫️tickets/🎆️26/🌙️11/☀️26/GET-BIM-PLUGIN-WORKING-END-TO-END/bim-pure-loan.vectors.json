@@ -1,0 +1,6 @@
+{
+  "sameOwnerStable": true,
+  "substituteEqualBytes": false,
+  "retireOnlyAfterRelease": true,
+  "wrongDecoderAccepted": false
+}

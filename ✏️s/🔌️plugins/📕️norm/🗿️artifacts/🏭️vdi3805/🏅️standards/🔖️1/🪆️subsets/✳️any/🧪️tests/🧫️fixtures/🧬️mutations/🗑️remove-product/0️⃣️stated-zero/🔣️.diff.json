@@ -1,0 +1,27 @@
+{
+  "manufacturerFile": null,
+  "products": {
+    "removed": [
+      {
+        "id": "VLV-50-001",
+        "index": 0
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "catalogExtensions": null,
+  "editionProfile": null,
+  "correctionAsOf": null,
+  "strictMode": null,
+  "geometry": null,
+  "curves": null,
+  "limits": null,
+  "statedZeros": {
+    "stated": [],
+    "withdrawn": [
+      "catalog.products[id=VLV-50-001].configuration.attributes.authorityMin"
+    ]
+  }
+}

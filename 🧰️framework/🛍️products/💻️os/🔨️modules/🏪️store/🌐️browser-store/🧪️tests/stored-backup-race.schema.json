@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "required": [
+    "initial",
+    "later"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "initial": {
+      "$ref": "#/$defs/checkpoint"
+    },
+    "later": {
+      "$ref": "#/$defs/checkpoint"
+    }
+  },
+  "$defs": {
+    "checkpoint": {
+      "type": "object",
+      "required": [
+        "name",
+        "archive",
+        "reference"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "archive": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

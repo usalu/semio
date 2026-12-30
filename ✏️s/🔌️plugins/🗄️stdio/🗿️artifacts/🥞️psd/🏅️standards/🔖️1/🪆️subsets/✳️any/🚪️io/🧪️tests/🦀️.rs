@@ -3,6 +3,12 @@
 
 use crate::*;
 
+#[path = "section-divider-law.rs"]
+mod section_divider_law;
+
+#[path = "cmyk-layer-law.rs"]
+mod cmyk_layer_law;
+
 macro_rules! fixture {
     ($name:literal) => {
         include_bytes!(concat!("🧫️fixtures/", $name))

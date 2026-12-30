@@ -5,7 +5,8 @@ use super::layout::WALL_LENGTH;
 use super::scene::*;
 use super::mechanics as mech;
 use super::Ctx;
-use super::checks::catalogue::seepage::FlowNet;
+use super::checks::catalogue::{seepage::FlowNet, En1997Cases};
+use super::model::{En1997Snapshot, EmbeddedWall};
 use super::checks::catalogue::walls_and_anchors::horizontal_coefficients;
 
 const PRESSURE_SCALE: f64 = 40_000.0;
@@ -30,11 +31,11 @@ pub fn embedded_walls(ctx: &Ctx, out: &mut Out) {
                 "embeddedWalls",
                 Geometry::Solid(SolidGeometry { shape: SolidShape::Prism { frame: pose.section([0.0, WALL_LENGTH / 2.0, 0.0]), base: polygon2(&[[0.0, -w.embedment], [t, -w.embedment], [t, w.retained_height], [0.0, w.retained_height]]), height: WALL_LENGTH } }),
                 MaterialRole::Concrete,
-                loc(&format!("Embedded wall {}", w.id), &format!("Eingespannte Wand {}", w.id)),
+                loc(&format!("Embedded wall {}", w.id), &format!("Eingebettete Wand {}", w.id)),
                 LAYER_WALLS,
             )
             .bound(overall.clone())
-            .detail(format!("retained {:.2} m, embedment {:.2} m, {}", w.retained_height, w.embedment, w.kind), format!("Geländesprung {:.2} m, Einbindung {:.2} m, {}", w.retained_height, w.embedment, w.kind))
+            .detail(format!("retained {:.2} m, embedment {:.2} m, {}", w.retained_height, w.embedment, w.kind.labels().label_en), format!("Geländesprung {} m, Einbindung {} m, {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w.retained_height)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w.embedment)), w.kind.labels().label_de))
             .handles(ctx.handles_of(&w.id)),
             &[pose.at(0.0, -WALL_LENGTH / 2.0, -w.embedment), pose.at(t, WALL_LENGTH / 2.0, w.retained_height)],
         );
@@ -46,12 +47,12 @@ pub fn embedded_walls(ctx: &Ctx, out: &mut Out) {
                 "embeddedWalls",
                 Geometry::Solid(SolidGeometry { shape: SolidShape::Prism { frame: pose.section([0.0, WALL_LENGTH / 2.0, 0.0]), base: polygon2(&[[t, 0.0], [t + reach, 0.0], [t + reach, w.retained_height], [t, w.retained_height]]), height: WALL_LENGTH } }),
                 soil("backfill"),
-                loc(&format!("Retained soil of {}", w.id), &format!("Anstehender Boden vor {}", w.id)),
+                loc(&format!("Retained soil of {}", w.id), &format!("Gestützter Boden hinter {}", w.id)),
                 LAYER_WALLS,
             )
             .channel(ColourChannel::Role)
             .opacity(0.7)
-            .detail(format!("phi' {:.1} deg, gamma {:.1} kN/m3", w.phi_deg, w.backfill_gamma / 1000.0), format!("phi' {:.1} Grad, gamma {:.1} kN/m3", w.phi_deg, w.backfill_gamma / 1000.0)),
+            .detail(format!("phi' {:.1} deg, gamma {:.1} kN/m3", w.phi_deg, w.backfill_gamma / 1000.0), format!("phi' {} Grad, gamma {} kN/m3", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", w.phi_deg)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", w.backfill_gamma / 1000.0)))),
             &[pose.at(t, -WALL_LENGTH / 2.0, 0.0), pose.at(t + reach, WALL_LENGTH / 2.0, w.retained_height)],
         );
         let phi = w.phi_deg.max(1.0);
@@ -84,7 +85,7 @@ pub fn embedded_walls(ctx: &Ctx, out: &mut Out) {
             &passive,
         );
         let anchor = at(t, w.retained_height);
-        out.annotate(Annotation::Label { id: format!("{}:label", w.id), anchor: anchor.clone(), text: loc(&format!("{} t = {:.2} m", w.id, w.embedment), &format!("{} t = {:.2} m", w.id, w.embedment)), tone: tone_of(&overall) }, &anchor);
+        out.annotate(Annotation::Label { id: format!("{}:label", w.id), anchor: anchor.clone(), text: loc(&format!("{} t = {:.2} m", w.id, w.embedment), &format!("{} t = {} m", w.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w.embedment)))), tone: tone_of(&overall) }, &anchor);
     }
 }
 
@@ -103,6 +104,24 @@ fn thinned(line: &[[f64; 2]]) -> Vec<[f64; 2]> {
     kept
 }
 
+/// 💧️ The flow net around a wall in the layer the check HYD-03 calculates with, down to the deepest sounding and at least twice the embedment; `None` without a head difference, as nothing seeps then, and the refusal of the net in words when it cannot be calculated.
+pub fn flow_net(d: &En1997Snapshot, w: &EmbeddedWall) -> Option<Result<FlowNet, LocalizedCopy>> {
+    let head = w.retained_height - d.groundwater_level;
+    let thickness = (super::checks::ground_derivation::reached_depth(d) - w.retained_height).max(2.0 * w.embedment);
+    (head > 1e-6).then(|| {
+        FlowNet::solve(head, w.embedment, thickness, SEEPAGE_CELLS).map_err(|refusal| {
+            let reason = refusal.copy::<En1997Cases>("HYD-03");
+            loc(&format!("Streamlines, pore pressure, hydraulic gradient and seepage arrows of {} are not drawn. {}", w.id, reason.en), &format!("Stromlinien, Porenwasserdruck, Strömungsgefälle und Sickerpfeile von {} sind nicht gezeichnet. {}", w.id, reason.de))
+        })
+    })
+}
+
+/// 🕳️ A note at the foot of a wall that says what is not drawn there and why.
+fn gap(layout: &super::layout::Layout, w: &EmbeddedWall, key: &str, text: LocalizedCopy, out: &mut Out) {
+    let anchor = layout.pose(&w.id).at(0.0, 0.0, 0.0);
+    out.annotate(Annotation::Label { id: format!("{}:{key}", w.id), anchor: anchor.clone(), text, tone: Tone::Warning }, &anchor);
+}
+
 /// 💧 Flow net around the toe of an embedded wall from the finite-difference solution of the Laplace equation in a layer of the investigation depth (catalogue entry HYD-03): `SEEPAGE_LINES` streamlines (contours of the stream function) and as many equipotentials, each a chain of thin cylinders; the exit gradient of the net is the surface gradient next to the wall. Retained side at +x, depth below the dredge level.
 pub fn seepage(ctx: &Ctx, out: &mut Out) {
     let (layout, d, report) = (ctx.layout, ctx.input.document, ctx.input.report);
@@ -110,13 +129,13 @@ pub fn seepage(ctx: &Ctx, out: &mut Out) {
         if !out.own("embeddedWalls", &w.id) {
             continue;
         }
-        let head = w.retained_height - d.groundwater_level;
-        if head <= 1e-6 {
-            continue;
-        }
-        let thickness = (d.investigation_depth - w.retained_height).max(2.0 * w.embedment);
-        let Ok(net) = FlowNet::solve(head, w.embedment, thickness, SEEPAGE_CELLS) else {
-            continue;
+        let net = match flow_net(d, w) {
+            None => continue,
+            Some(Ok(net)) => net,
+            Some(Err(reason)) => {
+                gap(layout, w, "flow-net-gap", reason, out);
+                continue;
+            }
         };
         let pose = layout.pose(&w.id);
         let overall = ctx.binding(&w.id, &["en1997.hyd-03"]);
@@ -138,7 +157,7 @@ pub fn seepage(ctx: &Ctx, out: &mut Out) {
                         Spec::new(EntityKind::Solid, format!("{}:{family}-{}-{}", w.id, j + 1, k + 1), "embeddedWalls", Geometry::Solid(SolidGeometry { shape: SolidShape::Cylinder { frame, radius: 0.04, height: length } }), MaterialRole::Neutral, loc(&format!("{en} {} of {}", j + 1, w.id), &format!("{de} {} von {}", j + 1, w.id)), LAYER_WATER)
                             .bound(overall.clone())
                             .opacity(opacity)
-                            .detail(format!("flow net exit gradient {exit:.3}, {} cells", net.nx * net.nz), format!("Strömungsnetz Austrittsgefälle {exit:.3}, {} Zellen", net.nx * net.nz)),
+                            .detail(format!("flow net exit gradient {exit:.3}, {} cells", net.nx * net.nz), format!("Strömungsnetz Austrittsgefälle {}; {} Zellen", semio_s_plugin_norm_compliance::german_number(format_args!("{exit:.3}")), net.nx * net.nz)),
                         &[pose.at(pair[0][0], 0.0, pair[0][1]), pose.at(pair[1][0], 0.0, pair[1][1])],
                     );
                 }
@@ -154,16 +173,12 @@ const GRADIENT_PLANE: f64 = 0.1;
 /// 💧 Pore-pressure section of the same finite-difference flow net: a vertical grid through the wall axis coloured by the total pore pressure `u = γw (h + depth)` (excess head `h` of the net, depth below the dredge level), so the hydrostatic increase with depth, the head loss around the wall toe and the lifted pressure under the excavation surface show beside the streamlines; the section is the hydraulic-failure (HYD) view of the embedded wall.
 pub fn pore_pressure(ctx: &Ctx, out: &mut Out) {
     let (layout, d) = (ctx.layout, ctx.input.document);
-    let gamma_w = super::checks::catalogue::Case::new("pore", d.annex).gamma_w();
+    let gamma_w = super::checks::catalogue::water_unit_weight(d.annex);
     for w in d.embedded_walls.iter().filter(|w| w.retained_height > 1e-6 && w.embedment > 1e-6) {
-        let head = w.retained_height - d.groundwater_level;
-        if head <= 1e-6 || !out.own("embeddedWalls", &w.id) {
+        if !out.own("embeddedWalls", &w.id) {
             continue;
         }
-        let thickness = (d.investigation_depth - w.retained_height).max(2.0 * w.embedment);
-        let Ok(net) = FlowNet::solve(head, w.embedment, thickness, SEEPAGE_CELLS) else {
-            continue;
-        };
+        let Some(Ok(net)) = flow_net(d, w) else { continue };
         let (pose, middle) = (layout.pose(&w.id), w.thickness.max(0.05) / 2.0);
         let (columns, rows) = (PORE_COLUMNS.min(net.nx), PORE_ROWS.min(net.nz));
         let mut points = Vec::with_capacity(columns * rows);
@@ -190,7 +205,7 @@ pub fn pore_pressure(ctx: &Ctx, out: &mut Out) {
             )
             .channel(ColourChannel::Fields { active: "pore-pressure".into(), fields: vec![field] })
             .opacity(0.7)
-            .detail(format!("total pore pressure up to {:.0} kPa from the flow net, excess head {head:.2} m", peak / 1000.0), format!("Gesamter Porenwasserdruck bis {:.0} kPa aus dem Strömungsnetz, Überdruckhöhe {head:.2} m", peak / 1000.0)),
+            .detail(format!("total pore pressure up to {:.0} kPa from the flow net, excess head {:.2} m", peak / 1000.0, net.delta_h), format!("Gesamter Porenwasserdruck bis {:.0} kPa aus dem Strömungsnetz, Überdruckhöhe {} m", peak / 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", net.delta_h)))),
             &points,
         );
         if !out.legends.iter().any(|legend| legend.id == "pore-pressure") {
@@ -199,20 +214,20 @@ pub fn pore_pressure(ctx: &Ctx, out: &mut Out) {
     }
 }
 
-/// 🧭️ Hydraulic-gradient section of the same flow net (catalogue entry HYD-03): the grid of the pore-pressure section, offset by `GRADIENT_PLANE` along the wall axis, coloured per vertex by the gradient |∇h| of the net with the critical gradient γ′/γw of the layer at the wall toe as the top of the legend, so the zone around the toe where the gradient approaches the quick condition is visible in 3D.
+/// 🧭️ Hydraulic-gradient section of the same flow net (catalogue entry HYD-03): the grid of the pore-pressure section, offset by `GRADIENT_PLANE` along the wall axis, coloured per vertex by the gradient |∇h| of the net with the critical gradient γ′/γw of the lightest layer between the excavation and the toe as the top of the legend, so the zone around the toe where the gradient approaches the quick condition is visible in 3D.
 pub fn hydraulic_gradient(ctx: &Ctx, out: &mut Out) {
     let (layout, d) = (ctx.layout, ctx.input.document);
     for w in d.embedded_walls.iter().filter(|w| w.retained_height > 1e-6 && w.embedment > 1e-6) {
-        let head = w.retained_height - d.groundwater_level;
-        if head <= 1e-6 || !out.own("embeddedWalls", &w.id) {
+        if !out.own("embeddedWalls", &w.id) {
             continue;
         }
-        let Some(layer) = mech::layer_at(&d.layers, w.retained_height + 0.5 * w.embedment) else { continue };
-        let thickness = (d.investigation_depth - w.retained_height).max(2.0 * w.embedment);
-        let Ok(net) = FlowNet::solve(head, w.embedment, thickness, SEEPAGE_CELLS) else {
+        let Some(Ok(net)) = flow_net(d, w) else { continue };
+        let Some(layer) = super::checks::lightest_layer(&d.layers, w.retained_height, w.retained_height + w.embedment) else {
+            let text = loc(&format!("The hydraulic gradient of {} is neither drawn nor plotted, because no soil layer is entered: its unit weight γ′ gives the critical gradient.", w.id), &format!("Das Strömungsgefälle von {} ist weder gezeichnet noch aufgetragen, weil keine Bodenschicht eingegeben ist: Ihre Wichte γ′ ergibt das kritische Gefälle.", w.id));
+            gap(layout, w, "gradient-gap", text, out);
             continue;
         };
-        let critical = layer.gamma_prime / mech::GAMMA_W;
+        let critical = layer.gamma_prime / super::checks::catalogue::water_unit_weight(d.annex);
         let (pose, middle) = (layout.pose(&w.id), w.thickness.max(0.05) / 2.0);
         let (columns, rows) = (PORE_COLUMNS.min(net.nx), PORE_ROWS.min(net.nz));
         let mut points = Vec::with_capacity(columns * rows);
@@ -239,7 +254,7 @@ pub fn hydraulic_gradient(ctx: &Ctx, out: &mut Out) {
             )
             .channel(ColourChannel::Fields { active: "hydraulic-gradient".into(), fields: vec![field] })
             .opacity(0.7)
-            .detail(format!("gradient up to {peak:.2} from the flow net against the critical gradient {critical:.2}, excess head {head:.2} m"), format!("Gefälle bis {peak:.2} aus dem Strömungsnetz gegen das kritische Gefälle {critical:.2}, Überdruckhöhe {head:.2} m")),
+            .detail(format!("gradient up to {peak:.2} from the flow net against the critical gradient {critical:.2}, excess head {:.2} m", net.delta_h), format!("Gefälle bis {} aus dem Strömungsnetz gegen das kritische Gefälle {}, Überdruckhöhe {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{peak:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{critical:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", net.delta_h)))),
             &points,
         );
         if !out.legends.iter().any(|legend| legend.id == "hydraulic-gradient") {
@@ -260,7 +275,7 @@ pub fn heave_prism(ctx: &Ctx, out: &mut Out) {
         }
         let pose = layout.pose(&w.id);
         let bound = ctx.binding(&w.id, &["en1997.hyd-03.heave_prism"]).or_else(|| ctx.binding(&w.id, &["en1997.hyd-03"]));
-        let ratio = bound.as_ref().map(|b| b.ratio).unwrap_or(0.0);
+        let (ratio_en, ratio_de) = bound.as_ref().and_then(|b| b.ratio).map_or_else(Default::default, |ratio| (format!(", utilisation {ratio:.2}"), format!(", Ausnutzung {}", semio_s_plugin_norm_compliance::german_number(format_args!("{ratio:.2}")))));
         let (reach, depth) = (w.embedment / 2.0, w.embedment);
         out.push(
             Spec::new(
@@ -274,7 +289,7 @@ pub fn heave_prism(ctx: &Ctx, out: &mut Out) {
             )
             .bound(bound)
             .opacity(0.55)
-            .detail(format!("Terzaghi prism {reach:.2} m wide, {depth:.2} m high: seepage force against submerged weight, utilisation {ratio:.2}"), format!("Terzaghi-Prisma {reach:.2} m breit, {depth:.2} m hoch: Strömungskraft gegen Auftriebsgewicht, Ausnutzung {ratio:.2}")),
+            .detail(format!("Terzaghi prism {reach:.2} m wide, {depth:.2} m high: seepage force against submerged weight{ratio_en}"), format!("Terzaghi-Prisma {} m breit, {} m hoch: Strömungskraft gegen Auftriebsgewicht{ratio_de}", semio_s_plugin_norm_compliance::german_number(format_args!("{reach:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{depth:.2}")))),
             &[pose.at(-reach, 0.0, -depth), pose.at(0.0, 0.0, 0.0)],
         );
     }
@@ -284,14 +299,10 @@ pub fn heave_prism(ctx: &Ctx, out: &mut Out) {
 pub fn flow_arrows(ctx: &Ctx, out: &mut Out) {
     let (layout, d) = (ctx.layout, ctx.input.document);
     for w in d.embedded_walls.iter().filter(|w| w.retained_height > 1e-6 && w.embedment > 1e-6) {
-        let head = w.retained_height - d.groundwater_level;
-        if head <= 1e-6 || !out.own("embeddedWalls", &w.id) {
+        if !out.own("embeddedWalls", &w.id) {
             continue;
         }
-        let thickness = (d.investigation_depth - w.retained_height).max(2.0 * w.embedment);
-        let Ok(net) = FlowNet::solve(head, w.embedment, thickness, SEEPAGE_CELLS) else {
-            continue;
-        };
+        let Some(Ok(net)) = flow_net(d, w) else { continue };
         let (pose, middle, peak) = (layout.pose(&w.id), w.thickness.max(0.05) / 2.0, net.max_gradient().max(1e-9));
         for (r, depth_ratio) in ARROW_ROWS.iter().enumerate() {
             for (c, column_ratio) in ARROW_COLUMNS.iter().enumerate() {
@@ -308,7 +319,7 @@ pub fn flow_arrows(ctx: &Ctx, out: &mut Out) {
                 let (shaft, tip) = (0.75 * length, 0.25 * length);
                 let frame = |along: f64| pose.frame([tail_x + ux * along, 0.0, tail_z + uz * along], v3(-uz, 0.0, ux), v3(0.0, -1.0, 0.0), v3(ux, 0.0, uz));
                 let name = loc(&format!("Seepage arrow {}-{} of {}", r + 1, c + 1, w.id), &format!("Sickerpfeil {}-{} von {}", r + 1, c + 1, w.id));
-                let detail = (format!("flow direction, gradient {gradient:.3}"), format!("Strömungsrichtung, Gefälle {gradient:.3}"));
+                let detail = (format!("flow direction, gradient {gradient:.3}"), format!("Strömungsrichtung, Gefälle {}", semio_s_plugin_norm_compliance::german_number(format_args!("{gradient:.3}"))));
                 out.push(
                     Spec::new(EntityKind::Solid, format!("{}:flow-arrow-{}-{}", w.id, r + 1, c + 1), "embeddedWalls", Geometry::Solid(SolidGeometry { shape: SolidShape::Cylinder { frame: frame(0.0), radius: 0.03, height: shaft } }), MaterialRole::Neutral, name.clone(), LAYER_WATER)
                         .opacity(0.85)
@@ -356,7 +367,7 @@ pub fn anchors(ctx: &Ctx, out: &mut Out) {
         out.push(
             Spec::new(EntityKind::Group, a.id.clone(), "anchors", Geometry::Group { members: vec![entity_ref(EntityKind::Solid, &free_id, "anchors"), entity_ref(EntityKind::Solid, &fixed_id, "anchors")] }, MaterialRole::Support, name, LAYER_WALLS)
                 .bound(overall.clone())
-                .detail(format!("A_d {:.0} kN, free {:.1} m, fixed {:.1} m, {:.0} deg", a.design_force / 1000.0, a.free_length, a.fixed_length, a.inclination_deg), format!("A_d {:.0} kN, frei {:.1} m, Verpresskörper {:.1} m, {:.0} Grad", a.design_force / 1000.0, a.free_length, a.fixed_length, a.inclination_deg))
+                .detail(format!("A_d {:.0} kN, free {:.1} m, fixed {:.1} m, {:.0} deg", a.design_force / 1000.0, a.free_length, a.fixed_length, a.inclination_deg), format!("A_d {:.0} kN, frei {} m, Verpresskörper {} m, {:.0} Grad", a.design_force / 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", a.free_length)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", a.fixed_length)), a.inclination_deg))
                 .handles(ctx.handles_of(&a.id)),
             &[],
         );
@@ -365,7 +376,8 @@ pub fn anchors(ctx: &Ctx, out: &mut Out) {
             Spec::new(EntityKind::Load, format!("{}:force", a.id), "anchors", Geometry::Load(LoadGlyph::Point { at: along(0.0), direction: pose.dir(&v3(-c, 0.0, s)), magnitude: force(a.design_force), case: load_case("anchor-force", LoadKind::Permanent) }), MaterialRole::Load { kind: LoadKind::Permanent }, loc(&format!("Anchor force of {}", a.id), &format!("Ankerkraft von {}", a.id)), LAYER_LOADS),
             &[along(0.0)],
         );
-        out.annotate(Annotation::Label { id: format!("{}:label", a.id), anchor: at.clone(), text: loc(&format!("{} R_a = {:.0} kN", a.id, a.tests.iter().map(|t| t.pull_out_resistance).fold(f64::INFINITY, f64::min).min(1.0e12) / 1000.0), &format!("{} R_a = {:.0} kN", a.id, a.tests.iter().map(|t| t.pull_out_resistance).fold(f64::INFINITY, f64::min).min(1.0e12) / 1000.0)), tone: tone_of(&overall) }, &at);
+        let least = a.tests.iter().map(|t| t.pull_out_resistance).reduce(f64::min).map_or_else(String::new, |r| format!(" R_a = {:.0} kN", r / 1000.0));
+        out.annotate(Annotation::Label { id: format!("{}:label", a.id), anchor: at.clone(), text: loc(&format!("{}{least}", a.id), &format!("{}{least}", a.id)), tone: tone_of(&overall) }, &at);
     }
 }
 
@@ -380,8 +392,10 @@ pub fn pile_groups(ctx: &Ctx, out: &mut Out) {
         let pose = layout.pose(&g.id);
         let overall = ctx.binding(&g.id, &[]);
         let mut members = Vec::new();
-        for r in 0..g.rows {
-            for c in 0..g.columns {
+        let (rows, columns) = mech::drawn_grid(g.rows, g.columns);
+        let note = mech::drawn_note(rows.len() * columns.len(), u64::from(g.rows) * u64::from(g.columns));
+        for &r in &rows {
+            for &c in &columns {
                 let x = (f64::from(c) - (f64::from(g.columns) - 1.0) / 2.0) * g.spacing;
                 let y = (f64::from(r) - (f64::from(g.rows) - 1.0) / 2.0) * g.spacing;
                 let id = format!("{}:pile-{}-{}", g.id, r + 1, c + 1);
@@ -407,14 +421,14 @@ pub fn pile_groups(ctx: &Ctx, out: &mut Out) {
                     .bound(overall.clone())
                     .channel(ColourChannel::Utilisation)
                     .opacity(0.18)
-                    .detail(format!("{:.2} x {:.2} m at {:.1} m below the pile head, load spread 1:4 (textbook convention); group settlement {s:.1} mm", raft.width, raft.length, raft.depth), format!("{:.2} x {:.2} m in {:.1} m unter Pfahlkopf, Lastausbreitung 1:4 (Lehrbuchkonvention); Gruppensetzung {s:.1} mm", raft.width, raft.length, raft.depth)),
+                    .detail(format!("{:.2} x {:.2} m at {:.1} m below the pile head, load spread 1:4 (textbook convention); group settlement {s:.1} mm", raft.width, raft.length, raft.depth), format!("{} x {} m in {} m unter Pfahlkopf, Lastausbreitung 1:4 (Lehrbuchkonvention); Gruppensetzung {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", raft.width)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", raft.length)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", raft.depth)), semio_s_plugin_norm_compliance::german_number(format_args!("{s:.1}")))),
                 &[pose.at(-hx, -hy, -raft.depth - RAFT_THICKNESS / 2.0), pose.at(hx, hy, -raft.depth + RAFT_THICKNESS / 2.0)],
             );
         }
         out.push(
             Spec::new(EntityKind::Group, g.id.clone(), "pileGroups", Geometry::Group { members }, MaterialRole::Concrete, loc(&format!("Pile group {}", g.id), &format!("Pfahlgruppe {}", g.id)), LAYER_PILES)
                 .bound(overall.clone())
-                .detail(format!("{} x {} piles, spacing {:.2} m, V_d {:.0} kN", g.rows, g.columns, g.spacing, g.cap_vertical / 1000.0), format!("{} x {} Pfähle, Achsabstand {:.2} m, V_d {:.0} kN", g.rows, g.columns, g.spacing, g.cap_vertical / 1000.0))
+                .detail(format!("{} x {} piles, spacing {:.2} m, V_d {:.0} kN{}", g.rows, g.columns, g.spacing, g.cap_vertical / 1000.0, note.0), format!("{} x {} Pfähle, Achsabstand {} m, V_d {:.0} kN{}", g.rows, g.columns, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", g.spacing)), g.cap_vertical / 1000.0, note.1))
                 .handles(ctx.handles_of(&g.id)),
             &[],
         );
@@ -437,7 +451,7 @@ pub fn lab_tests(ctx: &Ctx, out: &mut Out) {
         let pose = layout.pose(&t.id);
         let overall = ctx.binding(&t.id, &[]);
         out.push(
-            Spec::new(EntityKind::Solid, t.id.clone(), "labTests", Geometry::Solid(SolidGeometry { shape: SolidShape::Cylinder { frame: pose.upright([0.0, 0.0, -bottom]), radius: SPECIMEN_RADIUS, height: bottom - top } }), role, loc(&format!("Laboratory series {} ({})", t.id, t.kind), &format!("Laborversuchsreihe {} ({})", t.id, t.kind)), LAYER_GROUND)
+            Spec::new(EntityKind::Solid, t.id.clone(), "labTests", Geometry::Solid(SolidGeometry { shape: SolidShape::Cylinder { frame: pose.upright([0.0, 0.0, -bottom]), radius: SPECIMEN_RADIUS, height: bottom - top } }), role, loc(&format!("Laboratory series {} ({})", t.id, t.kind.labels().label_en), &format!("Laborversuchsreihe {} ({})", t.id, t.kind.labels().label_de)), LAYER_GROUND)
                 .bound(overall.clone())
                 .channel(ColourChannel::Utilisation)
                 .handles(ctx.handles_of(&t.id))
@@ -445,7 +459,7 @@ pub fn lab_tests(ctx: &Ctx, out: &mut Out) {
             &[pose.at(0.0, 0.0, -bottom), pose.at(0.0, 0.0, -top)],
         );
         let anchor = pose.at(0.0, 0.0, -(top + bottom) / 2.0);
-        out.annotate(Annotation::Label { id: format!("{}:label", t.id), anchor: anchor.clone(), text: loc(&format!("{} {}", t.id, t.kind), &format!("{} {}", t.id, t.kind)), tone: tone_of(&overall) }, &anchor);
+        out.annotate(Annotation::Label { id: format!("{}:label", t.id), anchor: anchor.clone(), text: loc(&format!("{} {}", t.id, t.kind.labels().label_en), &format!("{} {}", t.id, t.kind.labels().label_de)), tone: tone_of(&overall) }, &anchor);
     }
 }
 
@@ -463,12 +477,12 @@ pub fn layer_waters(ctx: &Ctx, out: &mut Out) {
             Spec::new(EntityKind::Surface, w.id.clone(), "layerWaters", Geometry::Surface(SurfaceGeometry { shape: SurfaceShape::Polygon { polygon: polygon3(&plane) } }), MaterialRole::Neutral, loc(&format!("Piezometric level of {}", w.layer_id), &format!("Standrohrspiegel von {}", w.layer_id)), LAYER_WATER)
                 .bound(overall.clone())
                 .opacity(0.25)
-                .detail(format!("{:.2} m below ground, dh {:.2} m over {:.2} m", w.piezometric_depth, w.head_difference, w.flow_length), format!("{:.2} m unter Gelände, dh {:.2} m auf {:.2} m", w.piezometric_depth, w.head_difference, w.flow_length))
+                .detail(format!("{:.2} m below ground, dh {:.2} m over {:.2} m", w.piezometric_depth, w.head_difference, w.flow_length), format!("{} m unter Gelände, dh {} m auf {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w.piezometric_depth)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w.head_difference)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w.flow_length))))
                 .handles(ctx.handles_of(&w.id)),
             &plane,
         );
         let anchor = v3(x1, y0, z);
-        out.annotate(Annotation::Label { id: format!("{}:label", w.id), anchor: anchor.clone(), text: loc(&format!("{} k = {:.1e} m/s", w.id, w.permeability), &format!("{} k = {:.1e} m/s", w.id, w.permeability)), tone: tone_of(&overall) }, &anchor);
+        out.annotate(Annotation::Label { id: format!("{}:label", w.id), anchor: anchor.clone(), text: loc(&format!("{} k = {:.1e} m/s", w.id, w.permeability), &format!("{} k = {} m/s", w.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1e}", w.permeability)))), tone: tone_of(&overall) }, &anchor);
     }
 }
 

@@ -96,7 +96,10 @@ fn repositioned_vertices(before: &semio_s_artifact_lowpoly_lowpoly_model::manage
 /// 🎯️ Maps an `object_patch_diff` result (plus the object's mesh state before and after) to the one semantic
 /// `LowpolyMutation` it represents — a kernel mesh edit changes exactly one facet per commit (name XOR smooth-shading
 /// XOR one transform axis XOR mesh), so the first populated field wins.
-pub fn semantic_mutation_for_patch(id: String, before_transform: &semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyTransform, patch: &LowpolyObjectPatch, before_mesh: Option<&semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>, after_mesh: Option<&semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState>) -> Option<LowpolyMutation> {
+fn semantic_mutation_for_patch(id: String, before: &LowpolyObject, patch: &LowpolyObjectPatch, after: &LowpolyObject) -> Option<LowpolyMutation> {
+    let before_transform = &before.transform;
+    let before_mesh = before.mesh_state.as_ref();
+    let after_mesh = after.mesh_state.as_ref();
     if let Some(new_name) = &patch.name {
         return Some(LowpolyMutation::RenameObject(semio_s_artifact_lowpoly_lowpoly_mut_objects::rename_object::RenameObject { id, new_name: new_name.clone() }));
     }
@@ -124,7 +127,7 @@ pub fn semantic_mutation_for_patch(id: String, before_transform: &semio_s_artifa
             return Some(LowpolyMutation::SpliceMesh(SpliceMesh { object_id: id, delta: LowpolyMeshDelta::between(before, state), base: None }));
         }
         let handle = patch.mesh.clone().flatten().unwrap_or_else(|| semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&id, state));
-        return Some(LowpolyMutation::CreateMesh(semio_s_artifact_lowpoly_lowpoly_mut_geometry::create_mesh::CreateMesh { id, child_id: handle.child_id, target: handle.target, mesh_workspace: String::new(), mesh_state:Some(state.clone()), base: None }));
+        return Some(LowpolyMutation::CreateMesh(semio_s_artifact_lowpoly_lowpoly_mut_geometry::create_mesh::CreateMesh { id, child_id: handle.child_id, target: handle.target, mesh_workspace: after.mesh_content.clone(), mesh_state: Some(state.clone()), base: None }));
     }
     None
 }
@@ -145,7 +148,7 @@ pub fn mesh_edit(projection: &LowpolySnapshot, config: &LowpolyConfig, ctx: &mut
     let mut after = doc.snapshot().objects.iter().find(|object| object.id == object_id).cloned().ok_or_else(|| LowpolyFaultKind::Internal.fault(format!("lowpoly mesh edit: active object {object_id} vanished from the edited document")))?;
     after.mesh_content.clone_from(&before.mesh_content);
     let patch = object_patch_diff(before, &after);
-    match semantic_mutation_for_patch(object_id, &before.transform, &patch, before.mesh_state.as_ref(), after.mesh_state.as_ref()) {
+    match semantic_mutation_for_patch(object_id, before, &patch, &after) {
         Some(mutation) => Ok(Emit::mutations(lowpoly_fit_leaves(projection, vec![mutation]))),
         None => Err(LowpolyFaultKind::NothingChanged.fault("the edit left the object as it was")),
     }
@@ -158,6 +161,7 @@ pub fn mesh_edit(projection: &LowpolySnapshot, config: &LowpolyConfig, ctx: &mut
 /// transient never drops an open stroke.
 #[derive(Default)]
 pub struct LowpolyScratch {
+    model_camera: Option<semio_s_artifact_lowpoly_lowpoly_config::ModelCamera>,
     textures: HashMap<String, std::sync::Arc<str>>,
     current_selection: LowpolySelection,
     selection_object_id: Option<String>,
@@ -167,6 +171,10 @@ pub struct LowpolyScratch {
 }
 
 impl LowpolyScratch {
+    pub fn set_model_camera(&mut self, camera: Option<semio_s_artifact_lowpoly_lowpoly_config::ModelCamera>) { self.model_camera = camera; }
+
+    pub fn model_camera(&self) -> Option<&semio_s_artifact_lowpoly_lowpoly_config::ModelCamera> { self.model_camera.as_ref() }
+
     /// 🕹️ Sets THIS dispatch's mesh-domain selection.
     pub fn set_current_selection(&mut self, selection: LowpolySelection) {
         self.current_selection = selection;

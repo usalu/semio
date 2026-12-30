@@ -1,0 +1,29 @@
+{
+  "record": "PdfSnapshot",
+  "schema": [
+    "🧬️schema/📸️snapshot/🦀️.rs",
+    "🧬️schema/📸️snapshot/📦️packages/🦀️rust/🦀️.rs"
+  ],
+  "leaf": "🧬️schema/📸️snapshot/🧬️carrier/📦️packages/🦀️rust/🦀️.rs",
+  "providers": {
+    "🚪️io/💾️binary/📸️snapshot/🫴️original.rs": [
+      "DslOwnedReceivingField",
+      "DslOwnedReceivingRecord"
+    ],
+    "🚪️io/💾️binary/📸️snapshot/🦀️.rs": [
+      "ArtifactPack",
+      "ArtifactStoreSnapshot"
+    ],
+    "🚪️io/📝️text/📸️snapshot/🫳️borrowed/🦀️.rs": [
+      "BorrowedDslRecord",
+      "FieldProjectionSource"
+    ],
+    "🚪️io/📝️text/📸️snapshot/🦀️.rs": [
+      "ArtifactDsl"
+    ],
+    "🚪️io/🪶️sqlite/📸️snapshot/📄️document/🦀️.rs": [
+      "ArtifactSqliteSnapshotHost",
+      "ArtifactSqliteSnapshot"
+    ]
+  }
+}

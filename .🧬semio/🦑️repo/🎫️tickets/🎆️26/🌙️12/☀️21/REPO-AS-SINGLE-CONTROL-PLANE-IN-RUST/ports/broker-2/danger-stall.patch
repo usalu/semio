@@ -1,0 +1,12 @@
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json	2026-12-22 11:24:54
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json	2026-12-22 11:24:54
+@@ -81,7 +81,7 @@
+           "attempts": 5,
+           "predictMilliseconds": 10000,
+           "growthGraceMilliseconds": 30000,
+-          "stallMilliseconds": 90000,
++          "stallMilliseconds": 70000,
+           "queueMilliseconds": 2700000,
+           "tempfailMilliseconds": 120000,
+           "tempfailPauseMilliseconds": 5000,

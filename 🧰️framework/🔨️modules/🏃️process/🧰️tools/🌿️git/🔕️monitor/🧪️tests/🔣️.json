@@ -1,0 +1,79 @@
+[
+ {
+  "name": "nothing handed over",
+  "given": {
+   "PATH": "/bin"
+  },
+  "expected": {
+   "PATH": "/bin",
+   "GIT_OPTIONAL_LOCKS": "0",
+   "GIT_CONFIG_COUNT": "1",
+   "GIT_CONFIG_KEY_0": "core.fsmonitor",
+   "GIT_CONFIG_VALUE_0": "false"
+  }
+ },
+ {
+  "name": "an empty count is none",
+  "given": {
+   "GIT_CONFIG_COUNT": ""
+  },
+  "expected": {
+   "GIT_OPTIONAL_LOCKS": "0",
+   "GIT_CONFIG_COUNT": "1",
+   "GIT_CONFIG_KEY_0": "core.fsmonitor",
+   "GIT_CONFIG_VALUE_0": "false"
+  }
+ },
+ {
+  "name": "another setting stays",
+  "given": {
+   "GIT_CONFIG_COUNT": "1",
+   "GIT_CONFIG_KEY_0": "user.name",
+   "GIT_CONFIG_VALUE_0": "a"
+  },
+  "expected": {
+   "GIT_OPTIONAL_LOCKS": "0",
+   "GIT_CONFIG_COUNT": "2",
+   "GIT_CONFIG_KEY_0": "user.name",
+   "GIT_CONFIG_VALUE_0": "a",
+   "GIT_CONFIG_KEY_1": "core.fsmonitor",
+   "GIT_CONFIG_VALUE_1": "false"
+  }
+ },
+ {
+  "name": "the caller's own choice stays, whatever its case",
+  "given": {
+   "GIT_CONFIG_COUNT": "1",
+   "GIT_CONFIG_KEY_0": "core.fsMonitor",
+   "GIT_CONFIG_VALUE_0": "true"
+  },
+  "expected": {
+   "GIT_OPTIONAL_LOCKS": "0",
+   "GIT_CONFIG_COUNT": "1",
+   "GIT_CONFIG_KEY_0": "core.fsMonitor",
+   "GIT_CONFIG_VALUE_0": "true"
+  }
+ },
+ {
+  "name": "locks the caller wants stay",
+  "given": {
+   "GIT_OPTIONAL_LOCKS": "1"
+  },
+  "expected": {
+   "GIT_OPTIONAL_LOCKS": "1",
+   "GIT_CONFIG_COUNT": "1",
+   "GIT_CONFIG_KEY_0": "core.fsmonitor",
+   "GIT_CONFIG_VALUE_0": "false"
+  }
+ },
+ {
+  "name": "a count that is no number is left for git to refuse",
+  "given": {
+   "GIT_CONFIG_COUNT": "x"
+  },
+  "expected": {
+   "GIT_OPTIONAL_LOCKS": "0",
+   "GIT_CONFIG_COUNT": "x"
+  }
+ }
+]

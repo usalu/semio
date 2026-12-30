@@ -3,6 +3,7 @@ import { runTwoHumanCli } from "../../../../../🧰️framework/🛍️products/
 import journey from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import { validateNormBrowserArgumentsV1 } from "./📋️arguments/🟦️.ts";
 import { inspectNormEditorV1, inspectNormViewerV1 } from "./🧭️journey/🟦️.ts";
+import { commandOnly } from "../🧰️law-harness/🟦️.ts";
 
 const idsOf = (phase: "editor" | "viewer") => journey.checks.filter(row => row.phase === phase).map(row => row.id);
 
@@ -13,3 +14,5 @@ export async function runNormBrowserAcceptanceV1(invocation: ScriptInvocation, r
   validateNormBrowserArgumentsV1(segments);
   await runTwoHumanCli(invocation, repoRoot, "", segments, { required: idsOf("editor"), run: inspectNormEditorV1, viewer: { required: idsOf("viewer"), run: inspectNormViewerV1 } });
 }
+
+commandOnly(import.meta.path, "repo run @semio-tech/norm-js:browser-acceptance");

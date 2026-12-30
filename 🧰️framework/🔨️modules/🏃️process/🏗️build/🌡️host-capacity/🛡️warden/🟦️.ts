@@ -1,4 +1,5 @@
 import {createHash} from "node:crypto";
+import type {ProcessStartReadV1} from "../../../🔖️identity/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {UNIT_CEILING_POLICY_V1,runtimeCeilingOfCommandV1,type CompileBudgetKindV1,type CompileBudgetPolicyV1} from "../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -630,7 +631,7 @@ export function coveredUnadmittedWardenClaimsV1(
  rows: readonly HostWardenRowV1[],
  grants: readonly HostWardenGrantV1[],
  maximumWrapperKilobytes: number,
- processStart: (pid: number) => number | "unknown" | null | undefined,
+ processStart: (pid: number) => ProcessStartReadV1 | null | undefined,
  waiting: readonly Pick<HostWardenGrantV1, "pid" | "startMs">[] = [],
 ): readonly Readonly<{ pid: number; start: string }>[] {
  const wrappers = grants.filter(grant => grant.custody === "synthetic");

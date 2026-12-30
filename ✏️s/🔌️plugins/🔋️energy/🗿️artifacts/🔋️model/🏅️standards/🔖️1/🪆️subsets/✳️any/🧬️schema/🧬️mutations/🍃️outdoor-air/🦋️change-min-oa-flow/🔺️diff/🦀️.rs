@@ -16,6 +16,9 @@ pub fn diff(payload: &super::ChangeOutdoorAirSystemMinOaFlow, base: &EnergyModel
     if existing.min_oa_flow_m3_s == payload.new_min_oa_flow_m3_s {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Outdoor air system {} already has that minimum outdoor air flow.", payload.id.0));
     }
+    if base.model.air_system_designs.iter().any(|row| row.air_loop_id == existing.air_loop_id) && !base.model.air_loops.iter().any(|row| row.id == existing.air_loop_id && row.design_supply_air_flow_m3_s.is_finite() && payload.new_min_oa_flow_m3_s <= row.design_supply_air_flow_m3_s) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", "Minimum outdoor-air flow cannot exceed the loop design supply flow.", [payload.id.0.to_string()]);
+    }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { outdoor_air_systems: Rows::modifying(OutdoorAirSystemPatch { min_oa_flow_m3_s: Some(payload.new_min_oa_flow_m3_s), ..OutdoorAirSystemPatch::of(payload.id) }), ..Default::default() }))
 }
 //#endregion 🔖️Diff

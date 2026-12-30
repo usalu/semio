@@ -1,0 +1,14 @@
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import assert from 'node:assert/strict';
+const base='✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/';
+const actions=readFileSync(base+'🎬️actions/🦀️.rs','utf8'),author=readFileSync(base+'✍️authoring/🦀️.rs','utf8'),ui=readFileSync(base+'🪟️windows/🦀️.rs','utf8');
+const branch=actions.slice(actions.indexOf('        "remove-page" => {'),actions.indexOf('        "move-page" => {',actions.indexOf('        "remove-page" => {')));
+assert.ok(branch.includes('PdfMutation::RemovePage(RemovePage { index: page })'));
+assert.ok(branch.includes('ensure_pages_remain(snapshot.pages.len(), 1)?'));
+assert.ok(author.includes('if removed >= count { Err(fault("a document keeps at least one page")) } else { Ok(()) }'));
+assert.ok(author.includes('if op == "delete" { ensure_pages_remain(count, picks.len())?; }'));
+assert.ok(author.includes('picks.sort_unstable();')&&author.includes('picks.dedup();')&&author.includes('if picks.last().is_none_or(|last| *last >= count)'));
+assert.ok(ui.includes('if snapshot.pages.len() > 1 {')&&ui.includes('"pdf-remove-page", "remove-page"'));
+const cases=JSON.parse(readFileSync(new URL('./page-last-removal-cases.json',import.meta.url)));const db=new DatabaseSync(':memory:');db.exec('create table picks(page integer)');const add=db.prepare('insert into picks values(?)');
+for(const c of cases){db.exec('delete from picks');for(const page of c.picks)add.run(page);const result=db.prepare('select count(distinct page) as n, max(page) as last from picks').get();const batch=result.n>0&&result.last<c.count&&result.n<c.count;assert.equal(batch,c.batchAdmits,c.name);if(c.directAdmits!==null)assert.equal(c.picks[0]<c.count&&c.count>1,c.directAdmits,c.name);console.log(c.name+': batch '+batch+(c.directAdmits===null?'':', direct branch '+c.directAdmits));}db.close();

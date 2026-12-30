@@ -1,0 +1,5 @@
+# Accessible SVG page titles
+
+Standalone SVGs and the SVGs inside a multipage ZIP now put the authored page name in a title before paint. An unnamed page uses the document name. A document and page with empty names emit no title. The writer emits bounded XML character data, preserves text that resembles markup and uses the Unicode replacement character for characters XML cannot represent. [W3C SVG document structure](https://www.w3.org/TR/SVG/struct.html#DescriptionAndTitleElements)
+
+The prior Layout SVG header had no title in `20261228T033039998Z-13573-6dg85y`. The current Rust header and title stages passed five independent JSDOM and Sharp cases in `20261228T033118608Z-15682-3qqt1w`. The tests cover the page and document sources, multilingual names, markup escaping, control characters, empty titles and a title spread across several turns. Each raster retained the same page dimensions and painted pixels. The native headless authoring regression and subsequent Pages export journey use the same production writer.

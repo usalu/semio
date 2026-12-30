@@ -165,8 +165,13 @@ impl Interval {
         value >= self.min && value <= self.max
     }
 
+    /// 🛟️ Limits `value` to the interval; an empty or undefined one (`min > max`, NaN) limits nothing, so a handle of a refused document never crashes a window.
     pub fn clamp(&self, value: f64) -> f64 {
-        value.clamp(self.min, self.max)
+        if self.min <= self.max {
+            value.clamp(self.min, self.max)
+        } else {
+            value
+        }
     }
 }
 

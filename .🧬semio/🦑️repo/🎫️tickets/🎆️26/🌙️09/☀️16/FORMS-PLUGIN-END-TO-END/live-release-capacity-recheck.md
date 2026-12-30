@@ -1,0 +1,7 @@
+# Live release capacity recheck
+
+Read-only recheck at approximately 21:40 UTC, 26 December. Repo capacity summary reported 4,014 MB available, a 2,457 MB floor, -2,103 MB admission headroom, 13 running grants, seven waiting requests, and hard disk pressure. No running work was stopped. Fleet why-not-ready returned exit 2: the fleet store could not be read.
+
+Fleet host telemetry listed seven physically free peers; this is not scheduler or source admission. g1-m14 execution was absent; g1-m16 mesh status reported 19.6 GB free against a 25.8 GB floor and a stuck no-reclaimable-cache collector; g1-m21 mesh status showed stopped processes and the last known release request was refused not-serving. g1-m08 mesh status responded, with graph and compiler mounts present and 40.6 GB host disk free; these observations do not verify its readiness, exact current requester cut, compiler image capacity, or publication authority. No separate current-source owner execution or usable artifact was established, so no additional launch is recommended from these observations alone.
+
+The existing authorized next action remains allowing the already-admitted owners to progress and checking their actual results. Once the fleet store is readable, query the scheduler readiness and the exact selected requester cut before proposing a named remote build. No policy, source, daemon, cache, or running process was changed.

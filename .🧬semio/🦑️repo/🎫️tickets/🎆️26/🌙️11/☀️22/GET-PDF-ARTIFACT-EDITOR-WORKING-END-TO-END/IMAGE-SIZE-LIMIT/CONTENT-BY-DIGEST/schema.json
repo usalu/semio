@@ -1,0 +1,104 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.document-content/v1",
+  "title": "Image content held by the host and named by digest",
+  "definitions": {
+    "digest": { "type": "string", "pattern": "^blake3:[0-9a-f]{64}$" },
+    "reference": {
+      "description": "What an operation holds instead of the bytes; also one row of the envelope's content list.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["digest", "length", "mediaType"],
+      "properties": {
+        "digest": { "$ref": "#/definitions/digest" },
+        "length": { "type": "integer", "minimum": 1, "maximum": 33554432 },
+        "mediaType": { "enum": ["image/jpeg", "application/vnd.semio.pdf-flate"] }
+      }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content", "width", "height", "components", "bits"],
+      "properties": {
+        "content": { "$ref": "#/definitions/reference" },
+        "width": { "type": "integer", "minimum": 1, "maximum": 1048576 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 1048576 },
+        "components": { "enum": [1, 3, 4] },
+        "bits": { "enum": [1, 2, 4, 8, 16] },
+        "predictor": { "enum": [1, 15] },
+        "softMask": { "$ref": "#/definitions/reference" }
+      }
+    },
+    "envelopeContent": { "type": "array", "maxItems": 64, "uniqueItems": true, "items": { "$ref": "#/definitions/reference" } },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contentBytes", "documentBytes", "jpegPixels", "pageBytes", "envelopeBytes"],
+      "properties": {
+        "contentBytes": { "const": 33554432 },
+        "documentBytes": { "const": 536870912 },
+        "jpegPixels": { "const": 67108864 },
+        "pageBytes": { "const": 16384 },
+        "envelopeBytes": { "const": 262144 }
+      }
+    },
+    "admission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "length", "held", "outcome"],
+      "properties": {
+        "name": { "type": "string" },
+        "length": { "type": "integer", "minimum": 0 },
+        "held": { "type": "integer", "minimum": 0 },
+        "outcome": { "enum": ["stored", "empty", "content-too-large", "document-full"] }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "hubHolds", "editNames", "link", "outcome"],
+      "properties": {
+        "name": { "type": "string" },
+        "hubHolds": { "type": "array", "items": { "type": "string" } },
+        "editNames": { "type": "array", "items": { "type": "string" } },
+        "link": { "enum": ["up", "down"] },
+        "outcome": { "enum": ["send-edit", "upload-first", "wait"] }
+      }
+    },
+    "collection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "stored", "history", "released"],
+      "properties": {
+        "name": { "type": "string" },
+        "stored": { "type": "array", "items": { "type": "string" } },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["edit", "state", "forward", "inverse"],
+            "properties": {
+              "edit": { "type": "string" },
+              "state": { "enum": ["applied", "undone", "branch", "compacted"] },
+              "forward": { "type": "array", "items": { "type": "string" } },
+              "inverse": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "released": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["limits", "images", "refused", "admissions", "deliveries", "collections"],
+  "properties": {
+    "limits": { "$ref": "#/definitions/limits" },
+    "images": { "type": "array", "items": { "$ref": "#/definitions/image" } },
+    "refused": { "type": "array" },
+    "admissions": { "type": "array", "items": { "$ref": "#/definitions/admission" } },
+    "deliveries": { "type": "array", "items": { "$ref": "#/definitions/delivery" } },
+    "collections": { "type": "array", "items": { "$ref": "#/definitions/collection" } }
+  }
+}

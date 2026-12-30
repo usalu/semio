@@ -28,7 +28,7 @@ test("IFC4 and IFC2x3 use their own worker projection and retain original bytes"
       await page.locator("#entity").selectOption(vector.entityId);
       expect(await page.locator("#name").inputValue()).toBe(vector.label);
       expect(await page.locator("#apply").isDisabled()).toBe(false);
-      expect(await page.locator("#status").textContent()).toContain("Name editing");
+      expect(await page.locator("#status").textContent()).toContain("Name, Description, Object type and Tag editing");
       await view.screenshot();
       const painted = await view.evaluate((canvas: HTMLCanvasElement) => {
         const rgba = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -64,6 +64,7 @@ test("earlier edition document names and entity names use the same history", asy
       const fixture = await readFile(vector.fixture, "utf8");
       const source = "\uFEFF" + fixture.replace(/^\uFEFF/u, "").replace(/^#(\d+)/mu, "/* Keep the original STEP text. */ #$1").replace(/\r?\n/gu, "\r\n");
       await page.locator("#file").setInputFiles({ name: vector.fixture.split("/").at(-1)!, mimeType: "application/x-ifc", buffer: Buffer.from(source) });
+      if (await page.locator("#replace-model").isVisible()) await page.locator("#replace-model-confirm").click();
       await page.waitForFunction(schema => document.querySelector("h1")?.textContent === schema, vector.schema);
       await page.locator("#entity").selectOption(vector.entityId);
       const metadata = page.locator("#metadata");
@@ -113,7 +114,8 @@ test("editing IFC4 and IFC2x3 names survives undo, redo and cancelled export", a
     };
     for (const vector of vectors) {
       await page.locator("#file").setInputFiles(vector.fixture);
-      await page.waitForFunction(schema => document.querySelector("h1")?.textContent === schema, vector.schema);
+      if (await page.locator("#replace-model").isVisible()) await page.locator("#replace-model-confirm").click();
+      await page.waitForFunction(schema => document.querySelector("h1")?.textContent === schema && !(document.querySelector<HTMLSelectElement>("#entity")?.disabled), vector.schema);
       await page.locator("#entity").selectOption(vector.entityId);
       const name = page.locator("#name");
       const replacement = names[vector.schema as keyof typeof names];
@@ -135,6 +137,8 @@ test("editing IFC4 and IFC2x3 names survives undo, redo and cancelled export", a
       await page.waitForFunction(() => document.querySelector("#status")?.textContent === "Cancelled");
       expect(await download()).toEqual(edited);
       await page.locator("#file").setInputFiles({ name: "reopen.ifc", mimeType: "application/x-ifc", buffer: edited });
+      await page.locator("#replace-model-confirm").click();
+      await page.waitForFunction(() => !(document.querySelector<HTMLButtonElement>("#export")?.disabled) && !(document.querySelector<HTMLSelectElement>("#entity")?.disabled) && document.querySelector<HTMLButtonElement>("#undo")?.disabled);
       await page.locator("#entity").selectOption(vector.entityId);
       expect(await name.inputValue()).toBe(replacement);
       expect(await page.locator("#undo").isDisabled()).toBe(true);
@@ -172,7 +176,7 @@ test("cancelling an earlier-edition worker preserves the last loaded IFC", async
     expect(await page.locator("#name").inputValue()).toBe("Demo Wall");
     await page.locator("#file").setInputFiles(vectors[0]!.fixture);
     await page.waitForFunction(() => document.querySelector("h1")?.textContent === "IFC4");
-    expect(await page.locator("#status").textContent()).toContain("Name editing");
+    expect(await page.locator("#status").textContent()).toContain("Name, Description, Object type and Tag editing");
   } finally {
     await browser.close();
     await closeStaticSite(server);

@@ -1,0 +1,46 @@
+{
+  "variant": "trinity-rewriting",
+  "app": "s.trinity.rewriting@1/*#editor",
+  "base": "https://site.test/editor/",
+  "entries": [
+    {
+      "pluginId": "trinity",
+      "directoryName": "🔱️trinity",
+      "wasmOut": "semio_hub_trinity_component.wasm",
+      "role": "plugin",
+      "tags": [],
+      "capabilities": [],
+      "dependsOn": [],
+      "contributes": [],
+      "consumes": [],
+      "activationEvents": []
+    }
+  ],
+  "playgrounds": [
+    {
+      "variant": "trinity-rewriting",
+      "pluginId": "trinity",
+      "aliases": [
+        "trinity rewriting"
+      ],
+      "app": "s.trinity.rewriting@1/*#editor"
+    }
+  ],
+  "session": {
+    "variant": "trinity-rewriting",
+    "registryPluginId": "trinity",
+    "defaultAppId": "s.trinity.rewriting@1/*#editor",
+    "hostMode": false,
+    "plugins": [
+      {
+        "pluginId": "trinity",
+        "moduleUrl": "/🔌️plugin-modules/🔱️trinity/🌉️bridge.js",
+        "contributes": [],
+        "consumes": [],
+        "activationEvents": [],
+        "dependencies": []
+      }
+    ]
+  },
+  "expectedModule": "https://site.test/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%94%B1%EF%B8%8Ftrinity/%F0%9F%8C%89%EF%B8%8Fbridge.js"
+}

@@ -8,7 +8,7 @@ import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import{FLEET_COLLECT_CLASSES_V1,FLEET_COLLECT_POLICY_V1 as P,createFleetCollectRequestV1,fleetCollectProblemV1}from"../../🟦️.ts";
 import{realFleetCollectorsV1}from"../../🔌️real/🟦️.ts";
-import{BUILD_OUTPUTS_POLICY_V1,collectBuildOutputsV1,realBuildOutputsPortsV1}from"../🟦️.ts";
+import{BUILD_OUTPUTS_POLICY_V1,buildOutputsPolicyV1,collectBuildOutputsV1,realBuildOutputsPortsV1}from"../🟦️.ts";
 import vectors from"../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🧫️fixtures/🔣️.json"with{type:"json"};
 
 const HOUR=3_600_000,scratch:string[]=[],policy={...BUILD_OUTPUTS_POLICY_V1,ageMilliseconds:vectors.policy.ageHours*HOUR,logBytes:vectors.policy.logBytes};
@@ -76,4 +76,17 @@ test("without git's answer nothing is removed and the class refuses with a typed
  const mid=new AbortController();let steps=0;
  await expect(collectBuildOutputsV1(root,ports(root),{dryRun:false,signal:mid.signal,advance:()=>{if(++steps===2)mid.abort();},nowMs:now,policy})).rejects.toThrow();
  expect(steps).toBe(2);
+});
+
+test("a run the machine starts itself keeps an output of yesterday and takes one of four days, a run a person asked for takes both",async()=>{
+ const now=Date.now(),root=mkdtempSync(join(tmpdir(),"semio-fleet-outputs-"));scratch.push(root);
+ for(const [name,hours] of [["yesterday",24],["old",96]] as const){
+  const folder=join(root,name,"dist"),at=new Date(now-hours*HOUR);mkdirSync(folder,{recursive:true});writeFileSync(join(folder,"a.js"),"x");
+  utimesSync(join(folder,"a.js"),at,at);utimesSync(folder,at,at);
+ }
+ writeFileSync(join(root,".gitignore"),"dist\n");spawnSync("git",["-C",root,"init","-q"]);
+ const taken=async(unattended:boolean)=>(await collectBuildOutputsV1(root,ports(root),{dryRun:true,signal:signal(),advance:()=>{},nowMs:now,policy:buildOutputsPolicyV1(unattended)})).items!.map(row=>row.path).sort();
+ expect(await taken(false)).toEqual(["old/dist","yesterday/dist"]);expect(await taken(true)).toEqual(["old/dist"]);
+ const collector=realFleetCollectorsV1({root,environment:process.env})["build-outputs"]!,request={dryRun:true,signal:signal(),report:()=>undefined,advance:()=>undefined};
+ expect((await collector({...request,unattended:true})).items!.map(row=>row.path)).toEqual(["old/dist"]);expect((await collector(request)).items!.length).toBe(2);
 });

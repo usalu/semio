@@ -1,0 +1,676 @@
+diff --git a/✏️s/Cargo.lock b/✏️s/Cargo.lock
+index fd6495f..e36a7f7 100644
+--- a/✏️s/Cargo.lock
++++ b/✏️s/Cargo.lock
+@@ -54633,6 +54633,7 @@ dependencies = [
+  "semio-framework-dispatch-macros",
+  "semio-framework-dsl-record",
+  "semio-framework-dsl-record-derive",
++ "semio-framework-job",
+  "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-schema",
+diff --git a/✏️s/🔌️plugins/📕️norm/Cargo.lock b/✏️s/🔌️plugins/📕️norm/Cargo.lock
+index 6cc5e26..5da9898 100644
+--- a/✏️s/🔌️plugins/📕️norm/Cargo.lock
++++ b/✏️s/🔌️plugins/📕️norm/Cargo.lock
+@@ -8920,6 +8920,7 @@ dependencies = [
+  "semio-framework-dispatch-macros",
+  "semio-framework-dsl-record",
+  "semio-framework-dsl-record-derive",
++ "semio-framework-job",
+  "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-schema",
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🛰️live/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🛰️live/🦀️.rs
+index 94042d9..20f44d1 100644
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🛰️live/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🛰️live/🦀️.rs
+@@ -122,6 +122,7 @@ macro_rules! live_report {
+                 let source = request.source();
+                 if cfg!(target_arch = "wasm32") {
+                     if session.step_background_from_source(document, budget, source).is_err() { return ::std::default::Default::default(); }
++                    session.defer_unsettled();
+                 } else if let ::std::option::Option::Some(worker) = match source {
+                     Some(source) => match session.background_from_source(document, source) { Ok(worker) => worker, Err(_) => return ::std::default::Default::default() },
+                     None => session.background(document),
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🦀️.rs
+index 3fb7013..e18ae1a 100644
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! ⚡️ Incremental norm evaluation: check units with declared read sets, entity graph, planner, retained session and read audit. See the visual editor architecture §5.3.
+ 
+-use crate::{CheckReport, CheckResult, Owners};
++use crate::{CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Owners, SubjectRef};
++use semio_framework_job::deferred::{DeferredStep, DeferredWork};
+ use semio_framework_value::{DslValue, FromValue, Number, ToValue};
+ use std::collections::{HashMap, HashSet, VecDeque};
+ use std::future::Future;
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️tests/🔬️unit/🦀️.rs
+index 8ffca26..69160fa 100644
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️tests/🔬️unit/🦀️.rs
+@@ -1227,3 +1227,48 @@ fn global_and_part_units_read_the_shared_paths_plus_only_the_collections_they_de
+     assert!(units[0].reads.covers("members.7.id") && !units[0].reads.overlaps("members.7.load") && !units[0].reads.overlaps("sections"), "a member load drag leaves the global unit clean");
+     assert!(units[1].reads.overlaps("sections.2.capacity") && !units[1].reads.overlaps("members"), "the part unit follows its collection only");
+ }
++
++#[derive(Clone, PartialEq, Default, value_derive::ToValue, value_derive::FromValue)]
++struct DeferredDocument {
++    value: u32,
++}
++
++struct DeferredSource;
++
++impl UnitSource for DeferredSource {
++    type Document = DeferredDocument;
++
++    fn units(_: &DeferredDocument) -> Vec<CheckUnit<DeferredDocument>> {
++        (0..3).map(|index| CheckUnit::new(UnitId::new("deferred", &index.to_string()), vec![], ReadSet::new(["value"]), CostTier::T2, |_: &DeferredDocument| Vec::new())).collect()
++    }
++}
++
++/// ⚖️ LAW: a paint that cannot finish leaves its run to the deferred work, which settles it without another paint.
++#[test]
++fn a_run_longer_than_one_paint_is_finished_by_deferred_work() {
++    use semio_framework_job::deferred::{advance_deferred_work, deferred_work_pending, take_deferred_read};
++    let document = DeferredDocument { value: 1 };
++    let shared = Arc::new(SharedEvaluation::<DeferredSource>::new(DeferredDocument::default()));
++    assert!(!shared.step_background(&document, std::time::Duration::ZERO));
++    shared.defer_unsettled();
++    assert!(take_deferred_read() && deferred_work_pending());
++    for _ in 0..3 {
++        advance_deferred_work(std::time::Duration::ZERO);
++    }
++    assert!(!deferred_work_pending());
++    assert!(shared.settled());
++}
++
++/// ⚖️ LAW: once a paint observed a newer revision, the run of the older one gets no further slice.
++#[test]
++fn a_run_of_an_older_revision_ends_instead_of_sharing_slices() {
++    use semio_framework_job::deferred::{advance_deferred_work, deferred_work_pending};
++    let source = |generation: u64| EvaluationSource { app_instance_id: 41, generation, canonical_revision: [generation as u8; 32] };
++    let older = Arc::new(SharedEvaluation::<DeferredSource>::new(DeferredDocument::default()));
++    let newer = Arc::new(SharedEvaluation::<DeferredSource>::new(DeferredDocument::default()));
++    assert!(!older.step_background_from_source(&DeferredDocument { value: 1 }, std::time::Duration::ZERO, Some(source(1))).unwrap());
++    older.defer_unsettled();
++    assert!(!newer.step_background_from_source(&DeferredDocument { value: 2 }, std::time::Duration::ZERO, Some(source(2))).unwrap());
++    assert!(advance_deferred_work(std::time::Duration::ZERO));
++    assert!(!deferred_work_pending() && !older.settled());
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧵️session/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧵️session/🦀️.rs
+index 1c72f76..8bfce5b 100644
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧵️session/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧵️session/🦀️.rs
+@@ -399,6 +399,19 @@ impl<S: UnitSource> EvaluationSession<S> {
+         if self.selected_active == Some(serial) { self.selected_active = None; self.in_flight = false; self.finish(outcome, sink); }
+     }
+ 
++    /// 🚧️ Ends the evaluation of every stale unit with an open row saying that it could not be finished.
++    fn abandon_stale(&mut self) {
++        for unit in &self.units {
++            if !self.stale.remove(&unit.id) { continue; }
++            let hash = self.hashes.of(&self.value, &unit.reads);
++            self.memo.insert(unit.id.clone(), (hash, vec![unfinished_check(unit)]));
++            self.revision += 1;
++        }
++        self.progress.running.clear();
++        self.in_flight = false;
++        self.merge();
++    }
++
+     fn supersede_selected(&mut self) {
+         if self.selected_active.take().is_some() { self.serial += 1; self.in_flight = false; }
+     }
+@@ -471,6 +484,36 @@ impl<S: UnitSource> EvaluationSession<S> {
+ }
+ 
+ 
++thread_local! {
++    static NEWEST_SOURCES: std::cell::RefCell<Vec<EvaluationSource>> = const { std::cell::RefCell::new(Vec::new()) };
++}
++
++/// 🆕️ Remembers the newest committed source a paint of its app instance observed.
++fn observe_source(source: EvaluationSource) {
++    NEWEST_SOURCES.with_borrow_mut(|newest| match newest.iter_mut().find(|known| known.app_instance_id == source.app_instance_id) {
++        Some(known) if source.generation >= known.generation => *known = source,
++        Some(_) => {}
++        None => newest.push(source),
++    });
++}
++
++/// 🕰️ Whether another paint of the same app instance has observed a newer revision than `source`.
++fn outdated_source(source: EvaluationSource) -> bool {
++    NEWEST_SOURCES.with_borrow(|newest| newest.iter().any(|known| known.app_instance_id == source.app_instance_id && known.generation > source.generation && known.canonical_revision != source.canonical_revision))
++}
++
++/// 🚧️ The open row of a unit whose evaluation could not be finished.
++fn unfinished_check<D>(unit: &CheckUnit<D>) -> CheckResult {
++    let subject = unit.subjects.first().map_or_else(
++        || SubjectRef::whole(LocalizedCopy::new("Document", "Dokument")),
++        |entity| SubjectRef::new(entity.id.clone(), format!("{}[id={}]", entity.kind, entity.id), LocalizedCopy::new(entity.id.clone(), entity.id.clone())),
++    );
++    CheckResult::assess(format!("evaluation.unfinished:{}", unit.id.0), "evaluation", ClauseId::new("evaluation", "", ""), subject, LocalizedCopy::new("Check not evaluated", "Nachweis nicht berechnet"))
++        .evidence_only(CheckStatus::UnverifiedBasis)
++        .explanation(LocalizedCopy::new(format!("{}: the calculation could not be finished.", unit.id.0), format!("{}: Die Berechnung konnte nicht abgeschlossen werden.", unit.id.0)))
++        .build()
++}
++
+ struct SharedTick<'a, S: UnitSource>(&'a std::sync::Mutex<EvaluationSession<S>>, &'a CancelToken, u64);
+ 
+ impl<S: UnitSource> Progress for SharedTick<'_, S> {
+@@ -568,6 +611,38 @@ impl<S: UnitSource> OwnedSelectedCustody<S> {
+     }
+ }
+ 
++impl<S: UnitSource> DeferredWork for SharedEvaluation<S>
++where
++    S::Document: PartialEq,
++{
++    fn advance(&self, budget: std::time::Duration) -> DeferredStep {
++        let serial = self.1.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().map(|run| run.serial);
++        let held = {
++            let mut session = self.lock();
++            let current = serial == Some(session.serial) && !session.committed_source.is_some_and(outdated_source);
++            if !current && serial == Some(session.serial) {
++                session.in_flight = false;
++            }
++            current.then(|| session.document.clone())
++        };
++        let Some(document) = held else {
++            *self.1.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
++            return DeferredStep::Ended;
++        };
++        let _ = self.step_background(&document, budget);
++        if self.1.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_none() {
++            return DeferredStep::Ended;
++        }
++        let session = self.lock();
++        DeferredStep::Running(session.revision.wrapping_add(u64::from(session.progress.done) << 32))
++    }
++
++    fn abandon(&self) {
++        *self.1.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
++        self.lock().abandon_stale();
++    }
++}
++
+ /// 🪜️ The retained plan and cursor of a cooperative background run on a thread-less target.
+ struct Stepping {
+     plan: Plan,
+@@ -739,6 +814,7 @@ where
+             if let Some(source) = source {
+                 if !session.allows_source(source) || session.committed_source == Some(source) && session.document() != document { return Err("evaluation-source-stale"); }
+                 if session.document() == document { session.bind_source(document, source); }
++                observe_source(source);
+             }
+             if stepping.as_ref().is_some_and(|run| run.serial != session.serial || session.document() != document) {
+                 if stepping.as_ref().is_some_and(|run| run.serial == session.serial) { session.in_flight = false; }
+@@ -796,6 +872,18 @@ where
+         Ok(self.lock().is_settled())
+     }
+ 
++    /// 🌙️ Hands an unfinished cooperative run to the deferred work of this thread, so it continues without another paint.
++    pub fn defer_unsettled(self: &Arc<Self>)
++    where
++        S: 'static,
++        S::Document: 'static,
++    {
++        if self.1.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_some() {
++            let work: Arc<dyn DeferredWork> = self.clone();
++            semio_framework_job::deferred::defer_work(Arc::downgrade(&work));
++        }
++    }
++
+     /// 🪪️ Returns a partial or settled report only for the committed source held by this session.
+     pub fn report_from_source(&self, source: EvaluationSource) -> Option<(Arc<CheckReport>, bool)> {
+         let session = self.try_paint_lock()?;
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📦️packages/🦀️rust/Cargo.toml
+index 00c170a..d541560 100644
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📦️packages/🦀️rust/Cargo.toml
+@@ -29,6 +29,7 @@ semio-framework-artifact-reference = { workspace = true, optional = true }
+ semio-framework-diagnostic = { workspace = true }
+ semio-framework-dispatch-macros = { workspace = true }
+ semio-framework-dsl-record = { workspace = true }
++semio-framework-job = { workspace = true }
+ semio-framework-dsl-record-derive = { workspace = true }
+ semio-os-kernel = { workspace = true }
+ semio-framework-pack-json = { workspace = true }
+diff --git a/🧰️framework/🔨️modules/🧵️job/🌙️deferred/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/🌙️deferred/🦀️.rs
+new file mode 100644
+index 0000000..ae06d38
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧵️job/🌙️deferred/🦀️.rs
+@@ -0,0 +1,89 @@
++//! 🌙️ Deferred work: what a paint left unfinished, advanced one short slice per turn until it ends.
++
++use std::cell::{Cell, RefCell};
++use std::collections::VecDeque;
++use std::sync::Weak;
++use std::time::Duration;
++
++/// ⏱️ Longest one slice runs before the turn returns, so waiting input is handled between two slices.
++pub const DEFERRED_SLICE: Duration = Duration::from_millis(16);
++
++/// 🖼️ Shortest time between two repaints of the surfaces that read unfinished work.
++pub const DEFERRED_PUBLISH_EVERY: Duration = Duration::from_millis(500);
++
++/// 🧱️ Slices without progress after which work is abandoned.
++pub const DEFERRED_STALL_LIMIT: u32 = 64;
++
++/// 🪜️ What one slice left behind.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum DeferredStep {
++    /// ▶️ Still running; the checkpoint changes with every step of progress.
++    Running(u64),
++    /// 🏁️ Finished, superseded or cancelled.
++    Ended,
++}
++
++/// 🧵️ Work a paint could not finish within its budget.
++pub trait DeferredWork {
++    /// ▶️ Advances for about `budget`.
++    fn advance(&self, budget: Duration) -> DeferredStep;
++    /// 🛑️ Ends work that makes no progress, leaving its unfinished results visibly open.
++    fn abandon(&self);
++}
++
++struct Deferred {
++    work: Weak<dyn DeferredWork>,
++    checkpoint: Option<u64>,
++    stalls: u32,
++}
++
++thread_local! {
++    static QUEUE: RefCell<VecDeque<Deferred>> = const { RefCell::new(VecDeque::new()) };
++    static READ: Cell<bool> = const { Cell::new(false) };
++}
++
++/// 📥️ Takes custody of unfinished `work` (once, however often it is reported) and marks the current paint as having read it.
++pub fn defer_work(work: Weak<dyn DeferredWork>) {
++    READ.set(true);
++    QUEUE.with_borrow_mut(|queue| {
++        if !queue.iter().any(|deferred| Weak::ptr_eq(&deferred.work, &work)) {
++            queue.push_back(Deferred { work, checkpoint: None, stalls: 0 });
++        }
++    });
++}
++
++/// 👀️ Takes (and resets) whether a paint since the last call read unfinished work.
++pub fn take_deferred_read() -> bool {
++    READ.replace(false)
++}
++
++/// ❔️ Whether any deferred work still has an owner to finish.
++pub fn deferred_work_pending() -> bool {
++    QUEUE.with_borrow_mut(|queue| {
++        queue.retain(|deferred| deferred.work.strong_count() > 0);
++        !queue.is_empty()
++    })
++}
++
++/// ▶️ Advances the work waiting longest by one slice and answers whether it ended.
++pub fn advance_deferred_work(budget: Duration) -> bool {
++    let Some(mut deferred) = QUEUE.with_borrow_mut(VecDeque::pop_front) else { return false };
++    let Some(work) = deferred.work.upgrade() else { return true };
++    match work.advance(budget) {
++        DeferredStep::Ended => true,
++        DeferredStep::Running(checkpoint) => {
++            deferred.stalls = if deferred.checkpoint == Some(checkpoint) { deferred.stalls + 1 } else { 0 };
++            deferred.checkpoint = Some(checkpoint);
++            if deferred.stalls >= DEFERRED_STALL_LIMIT {
++                work.abandon();
++                return true;
++            }
++            QUEUE.with_borrow_mut(|queue| queue.push_back(deferred));
++            false
++        }
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit.rs"]
++mod tests;
+diff --git a/🧰️framework/🔨️modules/🧵️job/🌙️deferred/🧪️tests/🔬️unit.rs b/🧰️framework/🔨️modules/🧵️job/🌙️deferred/🧪️tests/🔬️unit.rs
+new file mode 100644
+index 0000000..78975be
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧵️job/🌙️deferred/🧪️tests/🔬️unit.rs
+@@ -0,0 +1,68 @@
++use super::*;
++use std::sync::Arc;
++
++struct Fake {
++    steps: Cell<u64>,
++    end: u64,
++    stuck: bool,
++    abandoned: Cell<bool>,
++}
++
++impl DeferredWork for Fake {
++    fn advance(&self, _: Duration) -> DeferredStep {
++        if !self.stuck {
++            self.steps.set(self.steps.get() + 1);
++        }
++        if self.steps.get() >= self.end {
++            DeferredStep::Ended
++        } else {
++            DeferredStep::Running(self.steps.get())
++        }
++    }
++
++    fn abandon(&self) {
++        self.abandoned.set(true);
++    }
++}
++
++fn fake(end: u64, stuck: bool) -> Arc<Fake> {
++    Arc::new(Fake { steps: Cell::new(0), end, stuck, abandoned: Cell::new(false) })
++}
++
++fn defer(work: &Arc<Fake>) {
++    let shared: Arc<dyn DeferredWork> = work.clone();
++    defer_work(Arc::downgrade(&shared));
++}
++
++fn run_out() -> u32 {
++    let mut slices = 0;
++    while deferred_work_pending() {
++        advance_deferred_work(DEFERRED_SLICE);
++        slices += 1;
++        assert!(slices < 1_000, "deferred work never ends");
++    }
++    slices
++}
++
++#[test]
++fn unfinished_work_stays_pending_until_it_ends_and_is_queued_once() {
++    let work = fake(3, false);
++    defer(&work);
++    defer(&work);
++    assert!(take_deferred_read() && !take_deferred_read());
++    assert_eq!(run_out(), 3);
++}
++
++#[test]
++fn work_without_progress_is_abandoned() {
++    let work = fake(3, true);
++    defer(&work);
++    assert_eq!(run_out(), DEFERRED_STALL_LIMIT + 1);
++    assert!(work.abandoned.get());
++}
++
++#[test]
++fn work_whose_owner_is_gone_is_not_pending() {
++    defer(&fake(3, false));
++    assert!(!deferred_work_pending());
++}
+diff --git a/🧰️framework/🔨️modules/🧵️job/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/🦀️.rs
+index f12ae32..4269428 100644
+--- a/🧰️framework/🔨️modules/🧵️job/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/🦀️.rs
+@@ -33,6 +33,8 @@ pub use original_construction::{OriginalConstructionDemand,OriginalConstructionA
+ #[path="🚦️clock-stride-and-job-protocol/▶️drive/🦀️.rs"]
+ mod original_driver;
+ pub use original_driver::drive_step;
++#[path="🌙️deferred/🦀️.rs"]
++pub mod deferred;
+ #[path="🔎️reconcile/🧬️schema/🦀️.rs"]
+ pub mod reconcile;
+ #[path="🔀️supersede/🦀️.rs"]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
+index 7730401..c879058 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
+@@ -40,6 +40,7 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
+     }).await?;
+     PATCHES.with(|patches| redirty_acknowledged_deferred_surfaces(patches, &mut dirty,cx))?;
+     redirty_arena_starved_surfaces(&mut dirty)?;
++    drive_deferred_work(events.is_none() && command_page.is_none(), &mut dirty)?;
+     let folder_archive = events.as_ref().is_some_and(semio_plugin_runtime_ops::ops_raw_media::is_folder_archive_event);
+     if folder_archive && prior_port_retired {
+         semio_plugin_runtime_ops::ops_raw_media::drive_folder_archive(runtime, events, &mut effects, budget.max_effects as usize, cx)?;
+@@ -135,7 +136,7 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
+     let resumes_remain = drain_task_resumes(runtime, &mut effects, 64, identity, cx);
+     effects.extend(semio_plugin_runtime_ops::ops_document::plugin_drain_document_backbones(runtime)?);
+     let document_load_work = document_load_work || semio_plugin_runtime_ops::ops_document::plugin_document_archive_maintenance_is_runnable(runtime, cx.original_source_total_grant())?;
+-    let more_work = settle_turn_work(runtime, state, TurnWorkInputs { events_pending: events.is_some(), executors, close_cleanup_work: close_cleanup_work || deferred_retirement_runnable, typed_operation_runnable: typed_operation_scan.runnable || result_page_work || displaced_surface_work || media_format_runnable || picker_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work, spawned_jobs_runnable: spawned_jobs_pending() }, &effects)?;
++    let more_work = settle_turn_work(runtime, state, TurnWorkInputs { events_pending: events.is_some(), executors, close_cleanup_work: close_cleanup_work || deferred_retirement_runnable, typed_operation_runnable: typed_operation_scan.runnable || result_page_work || displaced_surface_work || media_format_runnable || picker_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work, spawned_jobs_runnable: spawned_jobs_pending(), deferred_work: semio_framework_job::deferred::deferred_work_pending() }, &effects)?;
+ 
+     let lifecycle_receipt = focus.map(|instance| runtime.guest_lifetimes.borrow_mut().prepare_turn(instance, &ReactorClosePeers)).transpose()?.flatten();
+     let (ui_patches, ui_patch_receipt) = if cold_pair_loading { (semio_framework::kernel::UiTurnPatches::default(), None) } else { fill_turn_patch_page(runtime, turn_patch_budget_bytes(budget))? };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎨️dirty-surface-render/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎨️dirty-surface-render/🦀️.rs
+index b452351..a9ecca3 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎨️dirty-surface-render/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎨️dirty-surface-render/🦀️.rs
+@@ -55,6 +55,7 @@ pub(super) async fn render_dirty_surfaces<PA: PluginApp>(runtime: &PluginRuntime
+         }
+         let surface_key = surface.as_ref().to_owned();
+         let _ = semio_plugin_window_kits_rich::tree_kit::take_arena_unbuilt_rows();
++        let _ = semio_framework_job::deferred::take_deferred_read();
+         let mounted = match native_close_key(runtime, instance) {
+             Ok(key) => PATCHES.with(|patches| patches.reserve_mounted(surface, key)),
+             Err(_) => Err(surface),
+@@ -66,6 +67,8 @@ pub(super) async fn render_dirty_surfaces<PA: PluginApp>(runtime: &PluginRuntime
+                 Ok(Some(presence)) => {
+                     let unbuilt = semio_plugin_window_kits_rich::tree_kit::take_arena_unbuilt_rows();
+                     ARENA_STARVED.with(|starved| starved.borrow_mut().note(instance, surface_key.as_str(), unbuilt));
++                    let unsettled = semio_framework_job::deferred::take_deferred_read();
++                    UNSETTLED.with(|surfaces| surfaces.borrow_mut().note(instance, surface_key.as_str(), unsettled));
+                     let turn_us = cx.now_us().map_or(0, |now_us| cx.deadline_us().saturating_sub(now_us));
+                     for update in presence {
+                         let ttl_ms = semio_framework_trace::turn_scaled_ttl_ms(u64::from(update.ttl_ms), turn_us);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎯️dirty-poll-surfaces/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎯️dirty-poll-surfaces/🦀️.rs
+index 653faa7..e35e45b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎯️dirty-poll-surfaces/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎯️dirty-poll-surfaces/🦀️.rs
+@@ -145,6 +145,54 @@ pub(super) fn redirty_arena_starved_surfaces(dirty: &mut DirtyPollOwners) -> Res
+ #[path = "🧪️tests/🏟️arena-starved/🦀️.rs"]
+ mod arena_starved_tests;
+ 
++/// 🌙️ The surfaces whose last paint read unfinished work, repainted when some of it ends and otherwise at most every [`semio_framework_job::deferred::DEFERRED_PUBLISH_EVERY`].
++pub struct UnsettledSurfaces {
++    pub slots: [Option<(u32, ui_contract::SurfaceId)>; DIRTY_RENDER_CAPACITY],
++    pub published: Option<std::time::Instant>,
++}
++
++impl UnsettledSurfaces {
++    /// 🌙️ Records whether `surface`'s latest paint read unfinished work.
++    pub fn note(&mut self, instance: u32, surface: &str, unsettled: bool) {
++        let Ok(surface) = ui_contract::SurfaceId::try_from(surface) else { return };
++        for slot in self.slots.iter_mut().filter(|slot| slot.as_ref().is_some_and(|(owner, held)| *owner == instance && *held == surface)) {
++            *slot = None;
++        }
++        if unsettled {
++            if let Some(slot) = self.slots.iter_mut().find(|slot| slot.is_none()) {
++                *slot = Some((instance, surface));
++            }
++        }
++    }
++
++    /// 🌙️ Hands the recorded surfaces to `dirty` once `due` or once the pause since the last repaint passed, and answers how many.
++    pub fn redirty(&mut self, due: bool, now: std::time::Instant, dirty: &mut DirtyPollOwners) -> Result<usize, semio_framework::Fault> {
++        let published = *self.published.get_or_insert(now);
++        if !due && now.duration_since(published) < semio_framework_job::deferred::DEFERRED_PUBLISH_EVERY {
++            return Ok(0);
++        }
++        let mut taken = 0usize;
++        for (instance, surface) in self.slots.iter_mut().filter_map(Option::take) {
++            dirty.try_surface(instance, surface).map_err(|_| reactor_close_fault("fixed dirty surface authority saturated"))?;
++            taken += 1;
++        }
++        self.published = (taken > 0).then_some(now);
++        Ok(taken)
++    }
++}
++
++/// 🌙️ Runs one slice of deferred work on a turn that carries no input (`idle`), so a waiting click or key never queues behind it, and repaints the surfaces that wait for it.
++pub(super) fn drive_deferred_work(idle: bool, dirty: &mut DirtyPollOwners) -> Result<usize, semio_framework::Fault> {
++    let pending = semio_framework_job::deferred::deferred_work_pending();
++    let ended = pending && idle && semio_framework_job::deferred::advance_deferred_work(semio_framework_job::deferred::DEFERRED_SLICE);
++    let due = ended || !semio_framework_job::deferred::deferred_work_pending();
++    UNSETTLED.with(|surfaces| surfaces.borrow_mut().redirty(due, std::time::Instant::now(), dirty))
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🌙️unsettled/🦀️.rs"]
++mod unsettled_tests;
++
+ impl DirtyPollOwners {
+     pub fn new() -> Self {
+         Self { surfaces: ui_contract::UiFixedList::default(), intents: ui_contract::UiFixedList::default(), resumed_render: None }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎯️dirty-poll-surfaces/🧪️tests/🌙️unsettled/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎯️dirty-poll-surfaces/🧪️tests/🌙️unsettled/🦀️.rs
+new file mode 100644
+index 0000000..e3ccf13
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎯️dirty-poll-surfaces/🧪️tests/🌙️unsettled/🦀️.rs
+@@ -0,0 +1,67 @@
++use super::*;
++use semio_framework_job::deferred::{defer_work, deferred_work_pending, DeferredStep, DeferredWork, DEFERRED_PUBLISH_EVERY, DEFERRED_STALL_LIMIT};
++use std::cell::Cell;
++use std::sync::Arc;
++use std::time::{Duration, Instant};
++
++struct Fake {
++    left: Cell<u64>,
++    step: u64,
++}
++
++impl DeferredWork for Fake {
++    fn advance(&self, _: Duration) -> DeferredStep {
++        self.left.set(self.left.get() - self.step);
++        if self.left.get() == 0 {
++            DeferredStep::Ended
++        } else {
++            DeferredStep::Running(self.left.get())
++        }
++    }
++
++    fn abandon(&self) {}
++}
++
++fn defer(left: u64, step: u64) -> Arc<Fake> {
++    let work = Arc::new(Fake { left: Cell::new(left), step });
++    let shared: Arc<dyn DeferredWork> = work.clone();
++    defer_work(Arc::downgrade(&shared));
++    UNSETTLED.with(|surfaces| surfaces.borrow_mut().note(1, "1:checks", true));
++    work
++}
++
++/// ⚖️ LAW: an unsettled paint keeps work pending without input, a turn with input runs no slice, and the end repaints the surface and leaves the reactor idle.
++#[test]
++fn unfinished_work_runs_on_idle_turns_and_ends_with_a_repaint() {
++    let work = defer(2, 1);
++    let mut dirty = DirtyPollOwners::new();
++    assert_eq!(drive_deferred_work(false, &mut dirty).unwrap(), 0);
++    assert_eq!(work.left.get(), 2, "input goes first");
++    assert_eq!(drive_deferred_work(true, &mut dirty).unwrap(), 0, "only the counter changed");
++    assert!(deferred_work_pending());
++    assert_eq!(drive_deferred_work(true, &mut dirty).unwrap(), 1);
++    assert!(!deferred_work_pending());
++    assert_eq!(dirty.surfaces.len(), 1);
++}
++
++/// ⚖️ LAW: work that makes no progress ends.
++#[test]
++fn work_without_progress_ends() {
++    let _work = defer(1, 0);
++    let mut dirty = DirtyPollOwners::new();
++    for _ in 0..=DEFERRED_STALL_LIMIT {
++        drive_deferred_work(true, &mut dirty).unwrap();
++    }
++    assert!(!deferred_work_pending());
++}
++
++/// ⚖️ LAW: a long run repaints its surfaces after the publish pause, not on every slice.
++#[test]
++fn a_long_run_repaints_after_the_pause() {
++    let mut surfaces = UnsettledSurfaces { slots: [const { None }; DIRTY_RENDER_CAPACITY], published: None };
++    let mut dirty = DirtyPollOwners::new();
++    let start = Instant::now();
++    surfaces.note(1, "1:checks", true);
++    assert_eq!(surfaces.redirty(false, start, &mut dirty).unwrap(), 0);
++    assert_eq!(surfaces.redirty(false, start + DEFERRED_PUBLISH_EVERY, &mut dirty).unwrap(), 1);
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs
+index f2d2a97..cf46926 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs
+@@ -111,6 +111,7 @@ pub(super) struct TurnWorkInputs {
+     pub(super) resumes_remain: bool,
+     pub(super) document_load_work: bool,
+     pub(super) spawned_jobs_runnable: bool,
++    pub(super) deferred_work: bool,
+ }
+ 
+ /// ⚖️ Consecutive turns the process pool may be skipped because the reactor executor still held ready work at its deadline.
+@@ -169,7 +170,7 @@ pub(super) fn drive_turn_executors(effects: &mut Vec<Effect>) -> TurnExecutorWor
+ /// (`resumes`), an ingress command (`command_ingress`) or a lifecycle step (`lifecycle`), each of
+ /// which already arms this turn on its own account. See `📓️idle-turns-2026-09-10.md`.
+ pub(super) fn settle_turn_work<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, state:std::pin::Pin<&ReactorTurnState>, inputs: TurnWorkInputs, effects: &[Effect]) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+-    let TurnWorkInputs { events_pending, executors, close_cleanup_work, typed_operation_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work, spawned_jobs_runnable } = inputs;
++    let TurnWorkInputs { events_pending, executors, close_cleanup_work, typed_operation_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work, spawned_jobs_runnable, deferred_work } = inputs;
+     let (executor_deadline_work, task_executor_work, process_pool_work) = (executors.deadline, executors.task, executors.pool);
+     let more_work = executor_deadline_work || task_executor_work || process_pool_work;
+     let executor_pending = REACTOR_EXECUTOR.with(|executor| executor.has_pending()) || TASK_EXECUTOR.with(|executor| executor.has_pending());
+@@ -177,7 +178,7 @@ pub(super) fn settle_turn_work<PA: semio_plugin_reactor_app::PluginApp>(runtime:
+     let lifecycle_work = runtime.guest_lifetimes.borrow().has_work();
+     let ui_retirement_work = close_late_ui_retirement()?;
+     let extension_invocation_pending=RETAINED_EXTENSION_INVOCATIONS.with(|owners|owners.borrow().iter().any(Option::is_some))||original_receiving::response_pending()||original_receiving::intent_pending()||original_receiving::forms::pending();
+-    let more_work = events_pending || more_work || extension_invocation_pending || close_cleanup_work || typed_operation_runnable || pending_effects_runnable || reconcile_work || resumes_remain || executor_pending || command_ingress_pending || lifecycle_work || ui_retirement_work || document_load_work || spawned_jobs_runnable;
++    let more_work = events_pending || more_work || extension_invocation_pending || close_cleanup_work || typed_operation_runnable || pending_effects_runnable || reconcile_work || resumes_remain || executor_pending || command_ingress_pending || lifecycle_work || ui_retirement_work || document_load_work || spawned_jobs_runnable || deferred_work;
+     LAST_MORE_WORK_SOURCES.set(TurnMoreWorkSources {
+         executor_deadline: executor_deadline_work,
+         process_pool: process_pool_work,
+@@ -194,6 +195,7 @@ pub(super) fn settle_turn_work<PA: semio_plugin_reactor_app::PluginApp>(runtime:
+         ui_retirement: ui_retirement_work,
+         document_load: document_load_work,
+         spawned_jobs: spawned_jobs_runnable,
++        deferred_work,
+     });
+     trace_turn_phase_retention("render");
+     trace_guest_memory_pressure();
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🦀️.rs
+index e496d85..850d8b4 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🦀️.rs
+@@ -56,6 +56,7 @@ pub use dirty_poll_surfaces::*;
+ thread_local! {
+     /// 🎟️ This actor's [`ArenaStarvedSurfaces`].
+     static ARENA_STARVED: RefCell<ArenaStarvedSurfaces> = RefCell::new(ArenaStarvedSurfaces { slots: [const { None }; DIRTY_RENDER_CAPACITY] });
++    static UNSETTLED: RefCell<UnsettledSurfaces> = RefCell::new(UnsettledSurfaces { slots: [const { None }; DIRTY_RENDER_CAPACITY], published: None });
+ }
+ 
+ //#region ⏱️TurnExecution
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧯️retirement-drivers-and-turn-limits/🔦️more-work-sources/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧯️retirement-drivers-and-turn-limits/🔦️more-work-sources/🦀️.rs
+index 54c2409..10bd1b1 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧯️retirement-drivers-and-turn-limits/🔦️more-work-sources/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧯️retirement-drivers-and-turn-limits/🔦️more-work-sources/🦀️.rs
+@@ -40,6 +40,8 @@ pub struct TurnMoreWorkSources {
+     pub document_load: bool,
+     /// 🧵️ A spawned job the host handed back still owes a turn.
+     pub spawned_jobs: bool,
++    /// 🌙️ Work a paint left unfinished still has slices to run.
++    pub deferred_work: bool,
+ }
+ 
+ impl TurnMoreWorkSources {
+@@ -60,6 +62,7 @@ impl TurnMoreWorkSources {
+         ui_retirement: false,
+         document_load: false,
+         spawned_jobs: false,
++        deferred_work: false,
+     };
+ 
+     /// 🔦️ Whether any source is armed — equal to the turn's `MoreWork` verdict.
+@@ -84,6 +87,7 @@ impl TurnMoreWorkSources {
+             (self.ui_retirement, "ui_retirement"),
+             (self.document_load, "document_load"),
+             (self.spawned_jobs, "spawned_jobs"),
++            (self.deferred_work, "deferred_work"),
+         ]
+         .into_iter()
+         .filter_map(|(armed, name)| armed.then_some(name))

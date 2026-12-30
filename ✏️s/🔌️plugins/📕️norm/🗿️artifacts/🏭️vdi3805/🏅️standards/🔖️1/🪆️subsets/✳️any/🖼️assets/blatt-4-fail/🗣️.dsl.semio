@@ -6,7 +6,7 @@ extensions=fields={
 products [id:TEXT identity:REC title:TABLE sheet:UINT records:TABLE configuration:REC accessories:TABLE components:TABLE extensions:REC] {
   PMP-50 {manufacturer-code=DEMO product-group=HV article-number=PMP-50} [ {locale=de text="Heizungspumpe DN50"} {locale=en text="Heating pump DN50"} ] 4 [ {family="100" fields=[ "100" DEMO HV PMP-50 "4" ] extensions=fields={
   }
-  } {family="110" fields=[ "110" cfg.VLV-50-001 geom-valve-50 curve-kvs ] extensions=fields={
+  } {family="110" fields=[ "110" cfg.PMP-50 geom-valve-50 curve-kvs ] extensions=fields={
   }
   } {family="200" fields=[ "200" geom-valve-50 "0.15" "0.20" "0.10" ] extensions=fields={
   }
@@ -14,9 +14,9 @@ products [id:TEXT identity:REC title:TABLE sheet:UINT records:TABLE configuratio
   }
   } {family="400" fields=[ "400" curve-kvs "0" "0" "100" "4.5" ] extensions=fields={
   }
-  } {family="700" fields=[ "700" de "Stellventil DN50" en "Control valve DN50" ] extensions=fields={
+  } {family="700" fields=[ "700" de "Heizungspumpe DN50" en "Heating pump DN50" ] extensions=fields={
   }
-  } ] {id=cfg.VLV-50-001 geometry-ref=geom-valve-50 attributes={
+  } ] {id=cfg.PMP-50 geometry-ref=geom-valve-50 attributes={
     dnDischarge=50 dnSuction=50 hydraulicEfficiency=1.5 kind="pumpHeating" motorPowerW=750.0 nominalFlowM3S=0.0 nominalHeadM=6.0 qhCurveRef="curve-qh"
   }
   function-refs=[ curve-qh ]} [ {accessory-id=ACT-01 required=true quantity=1} ] [ {component-id=ACT-01 quantity=1} ] {fields={

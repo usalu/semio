@@ -1,0 +1,60 @@
+{
+  "down": {
+    "x": 60,
+    "y": 70,
+    "width": 100,
+    "height": 100,
+    "shift": false,
+    "ctrl": false,
+    "meta": false,
+    "worldX": 10,
+    "worldY": 20
+  },
+  "move": {
+    "x": 70,
+    "y": 80,
+    "width": 200,
+    "height": 200,
+    "shift": false,
+    "ctrl": false,
+    "meta": false,
+    "samples": [
+      [
+        60,
+        70
+      ],
+      [
+        70,
+        80
+      ]
+    ],
+    "worldX": 12.5,
+    "worldY": -4.25,
+    "worldSamples": [
+      [
+        10,
+        20
+      ],
+      [
+        12.5,
+        -4.25
+      ]
+    ],
+    "pressures": [
+      0.2,
+      0.8
+    ]
+  },
+  "up": {
+    "x": 70,
+    "y": 80,
+    "width": 200,
+    "height": 200,
+    "shift": false,
+    "ctrl": false,
+    "meta": false,
+    "cancelled": false,
+    "worldX": 12.5,
+    "worldY": -4.25
+  }
+}

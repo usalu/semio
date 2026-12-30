@@ -1,0 +1,1 @@
+{"cases":[{"id":"missing","installed":["index.html"],"missing":["asset.js"]},{"id":"complete","installed":["index.html","asset.js"],"missing":[]},{"id":"retained","installed":["index.html","asset.js","old.js"],"missing":[]}]}

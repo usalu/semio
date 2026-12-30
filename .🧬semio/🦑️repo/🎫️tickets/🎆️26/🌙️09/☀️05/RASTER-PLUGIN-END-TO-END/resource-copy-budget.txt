@@ -1,0 +1,6 @@
+empty|0|0,1|-|0|complete
+zero-first|5|0,2,3|-|0,2,5|complete
+one-byte|4|1,1,1,1|-|1,2,3,4|complete
+bounded|7|3,3,3|-|3,6,7|complete
+cancel-partial|8|2,2,2|2|2,4|cancelled
+cancel-complete|2|2|1|2|cancelled

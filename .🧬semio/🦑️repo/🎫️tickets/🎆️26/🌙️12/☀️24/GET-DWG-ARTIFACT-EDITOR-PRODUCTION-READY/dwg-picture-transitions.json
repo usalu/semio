@@ -1,0 +1,153 @@
+[
+  {
+    "name": "initial decoded empty",
+    "fresh": true,
+    "styled": false,
+    "known": true,
+    "same": false,
+    "oldGroups": [],
+    "newGroups": [],
+    "decision": "rebuild"
+  },
+  {
+    "name": "unchanged decoded empty",
+    "fresh": false,
+    "styled": true,
+    "known": true,
+    "same": true,
+    "oldGroups": [],
+    "newGroups": [],
+    "decision": "patch"
+  },
+  {
+    "name": "unchanged nonempty",
+    "fresh": false,
+    "styled": true,
+    "known": true,
+    "same": true,
+    "oldGroups": [
+      1,
+      9,
+      20
+    ],
+    "newGroups": [
+      1,
+      9,
+      20
+    ],
+    "decision": "patch"
+  },
+  {
+    "name": "selection and head only",
+    "fresh": false,
+    "styled": true,
+    "known": true,
+    "same": true,
+    "oldGroups": [
+      1,
+      9
+    ],
+    "newGroups": [
+      1,
+      9
+    ],
+    "decision": "patch"
+  },
+  {
+    "name": "style changes",
+    "fresh": false,
+    "styled": false,
+    "known": true,
+    "same": true,
+    "oldGroups": [
+      1,
+      9
+    ],
+    "newGroups": [
+      1,
+      9
+    ],
+    "decision": "patch"
+  },
+  {
+    "name": "hidden layers change",
+    "fresh": false,
+    "styled": false,
+    "known": true,
+    "same": true,
+    "oldGroups": [
+      1,
+      9
+    ],
+    "newGroups": [
+      1,
+      9
+    ],
+    "decision": "patch"
+  },
+  {
+    "name": "unknown build",
+    "fresh": false,
+    "styled": true,
+    "known": false,
+    "same": true,
+    "oldGroups": [
+      1,
+      9
+    ],
+    "newGroups": [
+      1,
+      9
+    ],
+    "decision": "patch"
+  },
+  {
+    "name": "new build same groups",
+    "fresh": false,
+    "styled": true,
+    "known": true,
+    "same": false,
+    "oldGroups": [
+      1,
+      9
+    ],
+    "newGroups": [
+      1,
+      9
+    ],
+    "decision": "patch"
+  },
+  {
+    "name": "new build changed order",
+    "fresh": false,
+    "styled": true,
+    "known": true,
+    "same": false,
+    "oldGroups": [
+      1,
+      9
+    ],
+    "newGroups": [
+      9,
+      1
+    ],
+    "decision": "rebuild"
+  },
+  {
+    "name": "new build changed count",
+    "fresh": false,
+    "styled": true,
+    "known": true,
+    "same": false,
+    "oldGroups": [
+      1,
+      9
+    ],
+    "newGroups": [
+      1,
+      9,
+      20
+    ],
+    "decision": "rebuild"
+  }
+]

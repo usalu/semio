@@ -1,0 +1,30 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs
+@@ -718,7 +718,10 @@
+         }
+         let mut governing = self.utilization;
+         if !self.not_applicable && !self.stations.is_empty() {
+-            governing = self.stations.iter().map(|s| s.utilization).fold(0.0, f64::max);
++            let sampled = self.stations.iter().map(|s| s.utilization).fold(0.0, f64::max);
++            #[cfg(any(test, feature = "compliance-testing"))]
++            assert!(!self.utilization.is_finite() || sampled >= self.utilization * (1.0 - 1e-9), "{}: its stations reach {sampled}, but computed against limit is {}", self.id, self.utilization);
++            governing = if self.utilization.is_finite() { sampled.max(self.utilization) } else { sampled };
+             if !within_limit(governing) && matches!(status, CheckStatus::Pass | CheckStatus::Warning) {
+                 status = CheckStatus::Fail;
+             }
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs
+@@ -538,6 +538,13 @@
+     assert_eq!((en[0].active, en[0].other), (NdpValue::Number(1.0), NdpValue::Number(1.1)));
+ }
+ 
++/// 🧱️ Stations that miss the governing value would lower the utilisation of a row; the builder refuses them in every test build of every norm.
++#[test]
++#[should_panic(expected = "its stations reach 0.6, but computed against limit is 0.9")]
++fn stations_below_computed_against_limit_are_refused() {
++    CheckResult::assess("joint", "Part", ClauseId::new("Z", "1", "1"), subject(), title()).utilization(dimensionless(0.9), dimensionless(1.0)).stations(vec![Station::along(0.5, 0.6)]).build();
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn stations_make_the_maximum_the_governing_utilisation() {
+     let check = CheckResult::assess("beam", "Part", ClauseId::new("Z", "1", "1"), subject(), title())

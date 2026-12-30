@@ -56,9 +56,15 @@ sudo nfsd restart
 **Best first try: g1-m10 (next section).** It has the same illness, and no other machine depends on it.
 
 ## A2. The same on g1-m10 / Dasselbe auf g1-m10
-**What is wrong there (29 December):** `fseventsd` holds 16.4 GB, compressed part included, on a machine with 16 GB (its own report, about 12:55). Of 240 new files it reported 3 within 15 seconds (12:28 to 12:34). The machine warned of memory danger for minutes, and it has been swapping again since 12:51. None of the 13 other workers that report lists this service as large. / **Was dort nicht stimmt:** Der Dienst belegt 16,4 GB auf einer Maschine mit 16 GB und meldete von 240 neuen Dateien nur 3 innerhalb von 15 Sekunden.
+**What is wrong there (29 December):** `fseventsd` holds 18.4 GB, compressed part included, on a machine with 16 GB, and 9.8 GB of swap are in use (15:11; at 12:55 the service had 16.4 GB, so it grew by 2 GB in about two hours). Of 240 new files it reported 3 within 15 seconds (12:28 to 12:34). The machine warned of memory danger for minutes, and it has been swapping again since 12:51. None of the 13 other workers that report lists this service as large. / **Was dort nicht stimmt:** Der Dienst belegt 16,4 GB auf einer Maschine mit 16 GB und meldete von 240 neuen Dateien nur 3 innerhalb von 15 Sekunden.
 
-**Who:** a person at the machine, or you. It needs that machine's password. Tell the main session before and after; we then measure the losses again. / **Wer:** jemand an der Maschine oder du, mit dem Passwort der Maschine. Vorher und nachher der Hauptsitzung Bescheid geben.
+**You, at the machine,** with its password. Tell the main session before and after; we then measure the losses again. / **Du, an der Maschine,** mit ihrem Passwort. Vorher und nachher der Hauptsitzung Bescheid geben.
+
+**First, one command that only reads** (it may name the program that causes this; the restart wipes that evidence; not tried here): / **Zuerst ein Befehl, der nur liest** (er kann das Programm nennen, das dahintersteckt; der Neustart löscht diese Spur):
+```bash
+sudo lsmp -v -p $(pgrep -x fseventsd) > ~/Desktop/fseventsd-listeners.txt
+```
+Then the restart: / Dann der Neustart:
 ```bash
 sudo killall fseventsd
 ```
@@ -129,6 +135,7 @@ It has run since 24 December, 10:01, and grown by about 1.5 GB a day; the time b
 103 at 12:05, 74 at 12:12 (state CLOSE_WAIT: the worker has hung up, `nfsd` has not yet let go). So the number went down by itself in these minutes; since 12:10 it is written down every minute. Most at 12:10: g1-m18 and g1-m15 with 9 each, m16 with 7; m01 6, m06 4, **m08 none**. So it does not point to the machines that lost the store. It shows that workers have dialled in anew several times, probably after a stall. On 24 December only the restart of `nfsd` brought the workers back; whether it also cleared such connections nobody wrote down.
 
 ## What we do not know / Was wir nicht wissen
+- **Is one slow listener the reason?** An idea: the service keeps events for a program that never takes them. Tried on git's own daemon (13:46): ended the regular way, and the service stayed at 18 GB. So it is not that one. A full list of listeners needs an administrator's right.
 - **Why the service grows.** In the one hour measured minute by minute (05:55 to 06:54) the part in memory grew by about 950 MB an hour. It did not go with the watchers opened in that minute (correlation 0.2). The number of files changed was not measured, so that half of the question is open. A curve of the full size runs since 10:52.
 - So it may grow again after either restart. The curve will tell, and lost changes too.
 - The pause was tried against the healer's own lease rule on an invented store, not yet on the fleet. The hub itself cannot be paused with it; healers have ordered no restart of the hub's sync in the records looked at.

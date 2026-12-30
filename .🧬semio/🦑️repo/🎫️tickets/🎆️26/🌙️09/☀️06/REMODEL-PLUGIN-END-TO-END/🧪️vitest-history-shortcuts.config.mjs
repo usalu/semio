@@ -1,0 +1,1 @@
+import {resolve} from "node:path"; export default {cacheDir: resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🗑️generated/vitest-history-shortcuts"), test:{include:[resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🧪️history-shortcuts.test.tsx")],environment:"jsdom",maxWorkers:1,fileParallelism:false}};

@@ -17,6 +17,7 @@ async fn renders_this_standards_catalogue_headline() {
 
 #[test]
 fn renders_reference_tables_with_examples() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let node = render(Vec::new(), semio_ui_locale::Locale::En, "norm.catalogue", &semio_plugin::TreeWindows::unhosted(), &[], None).expect("catalogue");
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
     assert!(json.contains("norm-catalogue.examples") || json.contains("Examples") || json.contains("Beispiele") || json.contains("catalogue"), "{json}");
@@ -40,6 +41,7 @@ fn verification_table_has_one_row_per_catalogue_entry() {
 
 #[test]
 fn trace_design_cases_are_available_in_both_languages() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     use semio_s_plugin_norm_app_surface::CatalogueCell;
     use semio_s_plugin_norm_compliance::design_case::CaseCatalogue;
     let entries = semio_s_artifact_norm_en1992_checks::En1992Cases::entries();

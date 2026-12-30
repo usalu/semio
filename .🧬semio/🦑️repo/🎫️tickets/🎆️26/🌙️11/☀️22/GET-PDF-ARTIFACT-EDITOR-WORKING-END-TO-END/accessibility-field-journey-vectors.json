@@ -1,0 +1,17 @@
+{
+  "source": {
+    "title": "Original document",
+    "language": "en-GB",
+    "alt": "Original figure"
+  },
+  "en": {
+    "title": "Reopened accessible résumé",
+    "language": "en-US",
+    "alt": "A red circle"
+  },
+  "de": {
+    "title": "Barrierefreies Dokument",
+    "language": "de-DE",
+    "alt": "Ein roter Kreis"
+  }
+}

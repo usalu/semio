@@ -1,0 +1,21 @@
+{
+  "hub": "🌎️hub",
+  "forms": "🌎️hub/🧩️compositions/📋️forms",
+  "sourcing": "🌎️hub/🧩️compositions/🪵️sourcing",
+  "formsPackages": [
+    "semio-hub-forms",
+    "semio-hub-forms-component"
+  ],
+  "sourcingPackages": [
+    "semio-hub-sourcing",
+    "semio-hub-sourcing-component"
+  ],
+  "deployment": "📋️forms",
+  "component": "semio:forms",
+  "playground": {
+    "variant": "forms",
+    "app": "s.forms.forms@1/*#editor",
+    "react": 6058,
+    "wgpu": 6158
+  }
+}

@@ -3,6 +3,7 @@
 use crate::*;
 use semio_s_artifact_norm_en1999_model::{AluminiumSection, PlateElement};
 use semio_s_plugin_norm_mechanics as mechanics;
+use semio_s_plugin_norm_compliance::ndp_common;
 use std::f64::consts::PI;
 
 //#region 🔖️Alloys
@@ -15,39 +16,149 @@ pub struct AlloyProps {
     pub rho_o_haz: f64,
     pub rho_u_haz: f64,
     pub t_max_m: f64,
+    pub rows: &'static AlloyRows,
 }
 
-const fn row(f_o: f64, f_u: f64, class_a: bool, rho_o: f64, rho_u: f64, t_max: f64) -> AlloyProps {
-    AlloyProps { f_o_pa: f_o * 1.0e6, f_u_pa: f_u * 1.0e6, buckling_class_a: class_a, rho_o_haz: rho_o, rho_u_haz: rho_u, t_max_m: t_max }
+/// 🔖️ Registry rows of one alloy temper in one thickness band of Table 3.2; the buckling class is 1 for A and 2 for B.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AlloyRows {
+    pub key: &'static str,
+    pub t_max: &'static str,
+    pub f_o: &'static str,
+    pub f_u: &'static str,
+    pub buckling_class: &'static str,
+    pub rho_o_haz: &'static str,
+    pub rho_u_haz: &'static str,
+    pub forms: &'static [ProductForm],
+    pub haz_reduction: Option<HazReduction>,
 }
 
-/// 🧱 Thickness bands per alloy key, ascending in `t_max_m`; the 6082-T6 bands follow the spec worked example E2-01, the others the repo rows (unverified).
-pub const ALLOY_BANDS: &[(&str, AlloyProps)] = &[
-    ("aw6060-t6", row(160.0, 215.0, true, 0.48, 0.56, 0.025)),
-    ("aw6061-t6", row(240.0, 260.0, true, 0.48, 0.67, 0.025)),
-    ("aw6063-t6", row(160.0, 195.0, false, 0.41, 0.56, 0.025)),
-    ("aw6082-t6", row(250.0, 290.0, true, 0.48, 0.64, 0.005)),
-    ("aw6082-t6", row(260.0, 310.0, true, 0.48, 0.60, 0.025)),
-    ("aw5083-o", row(125.0, 275.0, false, 1.0, 1.0, 0.1)),
-    ("aw5083-h111", row(125.0, 275.0, false, 1.0, 1.0, 0.1)),
+/// 🔥️ Further reduction of the HAZ strengths of Table 3.2 (its footnote on the welding process and the thickness): the registry row of the factor, and whether a TIG weld takes it at every thickness.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HazReduction {
+    pub factor: &'static str,
+    pub every_tig: bool,
+}
+
+impl AlloyProps {
+    /// 🔥️ These properties beside a weld in a plate of thickness `t_m`: the HAZ strengths of Table 3.2 hold for MIG welds up to one thickness and for TIG welds up to a smaller one and fall by the registered factor beyond, for a TIG weld in a heat-treated alloy also below it.
+    pub fn beside_a_weld(self, t_m: f64, tig: bool) -> Self {
+        let Some(reduction) = self.rows.haz_reduction else { return self };
+        let factor = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
+            let covered = ndp_common(if tig { HAZ_STRENGTH_T_TIG } else { HAZ_STRENGTH_T_MIG });
+            let times = i32::from(tig && reduction.every_tig) + i32::from(t_m > covered + 1e-12);
+            ndp_common(reduction.factor).powi(times)
+        }).0;
+        Self { rho_o_haz: self.rho_o_haz * factor, rho_u_haz: self.rho_u_haz * factor, ..self }
+    }
+}
+
+/// 🔖️ Largest thickness [m] the HAZ strengths of Table 3.2 hold for, by welding process.
+pub const HAZ_STRENGTH_T_MIG: &str = "ndp.en1999.haz-strength.t-max-mig";
+pub const HAZ_STRENGTH_T_TIG: &str = "ndp.en1999.haz-strength.t-max-tig";
+
+impl AlloyRows {
+    fn read(&'static self) -> AlloyProps {
+        semio_s_plugin_norm_compliance::record_ndp_reads(|| AlloyProps {
+            f_o_pa: ndp_common(self.f_o),
+            f_u_pa: ndp_common(self.f_u),
+            buckling_class_a: ndp_common(self.buckling_class) == 1.0,
+            rho_o_haz: ndp_common(self.rho_o_haz),
+            rho_u_haz: ndp_common(self.rho_u_haz),
+            t_max_m: ndp_common(self.t_max),
+            rows: self,
+        }).0
+    }
+
+    /// 🔖️ The rows a check on f_o rests on: the strength and the band it holds for.
+    pub fn yielding(&self) -> Vec<&'static str> { vec![self.f_o, self.t_max] }
+
+    /// 🔖️ The rows a check on f_u rests on: the strength and the band it holds for.
+    pub fn ultimate(&self) -> Vec<&'static str> { vec![self.f_u, self.t_max] }
+
+    /// 🔖️ The rows of a classified section or plate: the strength, its band and the buckling class.
+    pub fn classified(&self) -> Vec<&'static str> { vec![self.f_o, self.t_max, self.buckling_class] }
+
+    /// 🔖️ The rows of a plate beside a weld: both strengths, their band and both HAZ factors.
+    pub fn welded(&self) -> Vec<&'static str> { [vec![self.f_o, self.f_u, self.t_max, self.rho_u_haz], self.haz_yielding()].concat() }
+
+    /// 🔖️ The rows of the HAZ factor on f_o: the factor of the table and, where the alloy has one, its further reduction with the thickness limits.
+    pub fn haz_yielding(&self) -> Vec<&'static str> { self.with_reduction(self.rho_o_haz) }
+
+    /// 🔖️ The rows of the HAZ factor on f_u, as [`Self::haz_yielding`].
+    pub fn haz_ultimate(&self) -> Vec<&'static str> { self.with_reduction(self.rho_u_haz) }
+
+    fn with_reduction(&self, factor: &'static str) -> Vec<&'static str> { std::iter::once(factor).chain(self.haz_reduction.iter().flat_map(|r| [r.factor, HAZ_STRENGTH_T_MIG, HAZ_STRENGTH_T_TIG])).collect() }
+}
+
+macro_rules! alloy_rows {
+    ($key:literal, $band:literal, $forms:expr, $haz:expr) => {
+        AlloyRows {
+            key: $key,
+            t_max: concat!("ndp.en1999.alloy.", $key, ".", $band, ".t-max"),
+            f_o: concat!("ndp.en1999.alloy.", $key, ".", $band, ".f-o"),
+            f_u: concat!("ndp.en1999.alloy.", $key, ".", $band, ".f-u"),
+            buckling_class: concat!("ndp.en1999.alloy.", $key, ".", $band, ".buckling-class"),
+            rho_o_haz: concat!("ndp.en1999.alloy.", $key, ".", $band, ".rho-o-haz"),
+            rho_u_haz: concat!("ndp.en1999.alloy.", $key, ".", $band, ".rho-u-haz"),
+            forms: $forms,
+            haz_reduction: $haz,
+        }
+    };
+}
+
+use semio_s_artifact_norm_en1999_model::ProductForm;
+const EXTRUDED: &[ProductForm] = &[ProductForm::ExtrudedProfile, ProductForm::ExtrudedTube, ProductForm::ExtrudedBar];
+const HOLLOW_OR_OPEN: &[ProductForm] = &[ProductForm::ExtrudedProfile, ProductForm::ExtrudedTube];
+const PROFILE: &[ProductForm] = &[ProductForm::ExtrudedProfile];
+const BAR: &[ProductForm] = &[ProductForm::ExtrudedBar];
+const DRAWN: &[ProductForm] = &[ProductForm::DrawnTube];
+const SHEET: &[ProductForm] = &[ProductForm::Sheet];
+const FORGED: &[ProductForm] = &[ProductForm::Forging];
+
+/// 🔥️ Heat-treated alloys (6xxx): the HAZ strengths of Table 3.2 fall once for a TIG weld and once more above the thickness they are given for.
+const HEAT: Option<HazReduction> = Some(HazReduction { factor: "ndp.en1999.haz-strength.heat-treated", every_tig: true });
+/// 🔥️ Strain-hardened alloys (5xxx): the HAZ strengths fall only above the thickness they are given for.
+const STRAIN: Option<HazReduction> = Some(HazReduction { factor: "ndp.en1999.haz-strength.strain-hardened", every_tig: false });
+/// 🔥️ The annealed temper O loses nothing.
+const ANNEALED: Option<HazReduction> = None;
+
+/// 🧱 Thickness bands per alloy key and product form of Tables 3.2a (sheet and plate), 3.2b (extrusions and drawn tubes) and 3.2c (forgings), ascending in thickness within a form (unverified rows).
+pub static ALLOY_BANDS: [AlloyRows; 25] = [
+    alloy_rows!("aw6060-t6", "up-to-15", EXTRUDED, HEAT),
+    alloy_rows!("aw6060-t6", "drawn-up-to-20", DRAWN, HEAT),
+    alloy_rows!("aw6060-t66", "up-to-3", EXTRUDED, HEAT),
+    alloy_rows!("aw6060-t66", "profile-up-to-25", PROFILE, HEAT),
+    alloy_rows!("aw6061-t6", "up-to-25", EXTRUDED, HEAT),
+    alloy_rows!("aw6061-t6", "drawn-up-to-20", DRAWN, HEAT),
+    alloy_rows!("aw6061-t6", "sheet-up-to-80", SHEET, HEAT),
+    alloy_rows!("aw6063-t6", "up-to-25", EXTRUDED, HEAT),
+    alloy_rows!("aw6063-t6", "drawn-up-to-20", DRAWN, HEAT),
+    alloy_rows!("aw6082-t6", "up-to-5", HOLLOW_OR_OPEN, HEAT),
+    alloy_rows!("aw6082-t6", "up-to-15", HOLLOW_OR_OPEN, HEAT),
+    alloy_rows!("aw6082-t6", "bar-up-to-20", BAR, HEAT),
+    alloy_rows!("aw6082-t6", "bar-up-to-150", BAR, HEAT),
+    alloy_rows!("aw6082-t6", "drawn-up-to-5", DRAWN, HEAT),
+    alloy_rows!("aw6082-t6", "drawn-up-to-20", DRAWN, HEAT),
+    alloy_rows!("aw6082-t6", "sheet-up-to-6", SHEET, HEAT),
+    alloy_rows!("aw6082-t6", "sheet-up-to-12-5", SHEET, HEAT),
+    alloy_rows!("aw6082-t6", "sheet-up-to-100", SHEET, HEAT),
+    alloy_rows!("aw6082-t6", "forged-up-to-100", FORGED, HEAT),
+    alloy_rows!("aw5083-o", "sheet-up-to-50", SHEET, ANNEALED),
+    alloy_rows!("aw5083-o", "sheet-up-to-80", SHEET, ANNEALED),
+    alloy_rows!("aw5083-o", "extruded-up-to-200", EXTRUDED, ANNEALED),
+    alloy_rows!("aw5083-h111", "sheet-up-to-50", SHEET, STRAIN),
+    alloy_rows!("aw5083-h111", "sheet-up-to-80", SHEET, STRAIN),
+    alloy_rows!("aw5083-h111", "extruded-up-to-200", EXTRUDED, STRAIN),
 ];
 
-/// 🔩 One catalogue row per alloy (the thickest band), shared by `resolve_alloy` and the catalogue table.
-pub const CATALOGUE_ALLOY_ROWS: &[(&str, AlloyProps)] = &[
-    ("aw6060-t6", row(160.0, 215.0, true, 0.48, 0.56, 0.025)),
-    ("aw6061-t6", row(240.0, 260.0, true, 0.48, 0.67, 0.025)),
-    ("aw6063-t6", row(160.0, 195.0, false, 0.41, 0.56, 0.025)),
-    ("aw6082-t6", row(260.0, 310.0, true, 0.48, 0.60, 0.025)),
-    ("aw5083-o", row(125.0, 275.0, false, 1.0, 1.0, 0.1)),
-    ("aw5083-h111", row(125.0, 275.0, false, 1.0, 1.0, 0.1)),
-];
-
-pub const CATALOGUE_ALLOYS: &[&str] = &["aw6060-t6", "aw6061-t6", "aw6063-t6", "aw6082-t6", "aw5083-o", "aw5083-h111"];
+pub const CATALOGUE_ALLOYS: &[&str] = &["aw6060-t6", "aw6060-t66", "aw6061-t6", "aw6063-t6", "aw6082-t6", "aw5083-o", "aw5083-h111"];
 
 fn alloy_key(designation: &str) -> String {
     let key = designation.to_ascii_lowercase().replace('_', "-");
     match key.as_str() {
         "aw6060t6" | "en-aw-6060-t6" => "aw6060-t6".into(),
+        "aw6060t66" => "aw6060-t66".into(),
         "aw6061t6" => "aw6061-t6".into(),
         "aw6063t6" => "aw6063-t6".into(),
         "aw6082t6" => "aw6082-t6".into(),
@@ -57,25 +168,97 @@ fn alloy_key(designation: &str) -> String {
     }
 }
 
-pub fn resolve_alloy(designation: &str) -> Option<AlloyProps> {
+fn bands_of(designation: &str, form: ProductForm) -> impl Iterator<Item = &'static AlloyRows> {
     let key = alloy_key(designation);
-    CATALOGUE_ALLOY_ROWS.iter().find(|(id, _)| *id == key).map(|(_, p)| *p)
+    ALLOY_BANDS.iter().filter(move |band| band.key == key && band.forms.contains(&form))
 }
 
-/// 📏 The band whose upper thickness limit holds `t` (a thickness exactly on the limit belongs to the lower band).
-pub fn resolve_alloy_for_thickness(designation: &str, t_m: f64) -> Option<AlloyProps> {
-    let key = alloy_key(designation);
-    let bands: Vec<AlloyProps> = ALLOY_BANDS.iter().filter(|(id, _)| *id == key).map(|(_, p)| *p).collect();
-    bands.iter().copied().find(|p| t_m <= p.t_max_m + 1e-12).or_else(|| bands.last().copied())
+/// 🔩 The thickest band of the alloy in this product form; `None` when Table 3.2 lists none.
+pub fn resolve_alloy(designation: &str, form: ProductForm) -> Option<AlloyProps> { bands_of(designation, form).last().map(AlloyRows::read) }
+
+/// 🗂️ The catalogue alloys that Table 3.2 lists in this product form.
+pub fn catalogue_alloys_in(form: ProductForm) -> Vec<&'static str> { CATALOGUE_ALLOYS.iter().copied().filter(|key| bands_of(key, form).next().is_some()).collect() }
+
+/// 🔩 One catalogue row per alloy: the extruded profile in its thickest band, as [`resolve_alloy`] gives it.
+pub fn catalogue_alloys() -> Vec<(&'static str, AlloyProps)> { CATALOGUE_ALLOYS.iter().filter_map(|key| resolve_alloy(key, ProductForm::ExtrudedProfile).map(|alloy| (*key, alloy))).collect() }
+
+/// 📏 The band of the product form whose upper thickness limit holds `t` (a thickness exactly on the limit belongs to the lower band), with the HAZ strengths of a MIG weld at `t`; `None` above the thickest band, whose strength does not hold there, and for a form the table does not list.
+pub fn resolve_alloy_for_thickness(designation: &str, form: ProductForm, t_m: f64) -> Option<AlloyProps> { band_at(designation, form, t_m).map(|band| band.beside_a_weld(t_m, false)) }
+
+fn band_at(designation: &str, form: ProductForm, t_m: f64) -> Option<AlloyProps> {
+    let bands: Vec<AlloyProps> = bands_of(designation, form).map(AlloyRows::read).collect();
+    bands.into_iter().find(|p| t_m <= p.t_max_m + 1e-12)
 }
 
-/// 🔩 The weakest band over every wall thickness of the section (f_o rises with thickness for 6082-T6), so a thin web is never credited with the thick flange's strength.
-pub fn resolve_alloy_for_section(designation: &str, section: &AluminiumSection) -> Option<AlloyProps> {
+/// 📐️ Clear width and thickness [m] that the dimensions of the section give the plate `el`; `None` for a tube, a free outline and a section without these dimensions.
+pub fn clear_plate(section: &AluminiumSection, el: &PlateElement) -> Option<(f64, f64)> {
+    use semio_s_artifact_norm_en1999_model::SectionKind as K;
+    let (h, b, tf, tw) = (section.height, section.width, section.flange_thickness, section.web_thickness);
+    let web = (h - 2.0 * tf, tw);
+    let (width, thickness) = match section.kind {
+        K::Chs | K::Free => return None,
+        K::Box | K::Rhs => if el.id.to_ascii_lowercase().contains("web") { web } else { (b - 2.0 * tw, tf) },
+        K::Angle => {
+            let (t, legs) = (tf.max(tw), section.elements.iter().filter(|e| e.outstand).count());
+            (if legs < 2 { h.max(b) - t } else if section.elements.iter().find(|e| e.outstand).is_some_and(|first| first.id == el.id) { h - t } else { b - t }, t)
+        }
+        K::Channel => if el.outstand { (b - tw, tf) } else { web },
+        _ => if el.outstand { (0.5 * (b - tw), tf) } else { web },
+    };
+    (width > 0.0 && thickness > 0.0).then_some((width, thickness))
+}
+
+/// 🏷️ The plate `el` as its class and local buckling are judged: the larger of the entered and the [`clear_plate`] width and the smaller thickness, so an entry that did not follow a change of the section never makes a plate look stockier than it is.
+pub fn judged_plate(section: &AluminiumSection, el: &PlateElement) -> PlateElement {
+    clear_plate(section, el).map_or_else(|| el.clone(), |(width, thickness)| PlateElement { width: el.width.max(width), thickness: el.thickness.min(thickness), ..el.clone() })
+}
+
+/// 🪶️ The section as its resistance is calculated: a flange or web thickness that one of its plates undercuts takes the thickness of that plate, so a plate entered thinner than the section never counts with the thicker wall.
+pub fn resisting_section(section: &AluminiumSection) -> AluminiumSection {
+    use semio_s_artifact_norm_en1999_model::SectionKind as K;
+    let mut out = section.clone();
+    for (el, entered) in undercutting_plates(section) {
+        let web = is_web_plate(section, el);
+        let angle = section.kind == K::Angle;
+        if web || angle { out.web_thickness = out.web_thickness.min(entered); }
+        if !web || angle { out.flange_thickness = out.flange_thickness.min(entered); }
+    }
+    out
+}
+
+/// 🕸️ Whether the wall of the plate `el` is the web thickness of the section: by its name in a hollow section, else every plate that is no outstand.
+pub fn is_web_plate(section: &AluminiumSection, el: &PlateElement) -> bool {
+    use semio_s_artifact_norm_en1999_model::SectionKind as K;
+    if matches!(section.kind, K::Box | K::Rhs) { el.id.to_ascii_lowercase().contains("web") } else { !el.outstand }
+}
+
+/// 🪶️ The plates entered thinner than the wall the section gives them, with their thickness [m].
+pub fn undercutting_plates(section: &AluminiumSection) -> Vec<(&PlateElement, f64)> {
+    section.elements.iter().filter(|el| el.thickness > 0.0 && clear_plate(section, el).is_some_and(|(_, wall)| el.thickness < wall - 1e-9)).map(|el| (el, el.thickness)).collect()
+}
+
+/// 📏️ The thickness [m] a remedy may ask for instead of `wanted`: large enough to make up for a strength that falls with the thickness from `from` on, `None` where Table 3.2 has no strength for it.
+pub fn thickness_with_strength(designation: &str, form: ProductForm, welded: bool, from: f64, wanted: f64) -> Option<f64> {
+    let strength = |t: f64| resolve_alloy_for_thickness(designation, form, t).map(|a| a.f_o_pa * if welded { a.rho_o_haz } else { 1.0 });
+    let start = strength(from)?;
+    let mut t = wanted;
+    for _ in 0..ALLOY_BANDS.len() {
+        let needed = wanted * start / strength(t)?;
+        if needed <= t * (1.0 + 1e-9) { return Some(t); }
+        t = needed;
+    }
+    None
+}
+
+/// 🔩 The weakest band over every wall thickness of the section (f_o rises with thickness for 6082-T6), so a thin web is never credited with the thick flange's strength; the HAZ strengths are those of the thickest wall and of TIG as soon as one welded plate is TIG-welded.
+pub fn resolve_alloy_for_section(designation: &str, form: ProductForm, section: &AluminiumSection) -> Option<AlloyProps> {
     let mut thicknesses: Vec<f64> = section.elements.iter().map(|e| e.thickness).collect();
     thicknesses.push(section.flange_thickness);
     thicknesses.push(section.web_thickness);
     thicknesses.retain(|t| *t > 0.0);
-    thicknesses.iter().filter_map(|t| resolve_alloy_for_thickness(designation, *t)).min_by(|a, b| a.f_o_pa.partial_cmp(&b.f_o_pa).unwrap_or(std::cmp::Ordering::Equal))
+    let weakest = thicknesses.iter().map(|t| band_at(designation, form, *t)).collect::<Option<Vec<_>>>()?.into_iter().min_by(|a, b| a.f_o_pa.total_cmp(&b.f_o_pa))?;
+    let tig = section.elements.iter().any(|e| e.welded && e.weld_process == semio_s_artifact_norm_en1999_model::WeldProcess::Tig);
+    Some(weakest.beside_a_weld(thicknesses.iter().copied().fold(0.0, f64::max), tig))
 }
 
 pub fn max_thickness(section: &AluminiumSection) -> f64 {
@@ -85,23 +268,29 @@ pub fn max_thickness(section: &AluminiumSection) -> f64 {
 //#endregion 🔖️Alloys
 
 //#region 🔖️Classification
-pub fn epsilon(f_o_pa: f64) -> f64 { (250.0e6 / f_o_pa).sqrt() }
+pub fn epsilon(f_o_pa: f64) -> f64 { (ndp_common("ndp.en1999.epsilon-reference") / f_o_pa).sqrt() }
 
 /// 🔥 HAZ extent b_haz [m] on each side of a MIG weld (EN 1999-1-1 §6.1.6.3).
 pub fn haz_width(t_m: f64) -> f64 {
-    if t_m <= 0.006 { 0.020 } else if t_m <= 0.012 { 0.030 } else if t_m <= 0.025 { 0.035 } else { 0.040 }
+    let step = if t_m <= 0.006 { "up-to-6" } else if t_m <= 0.012 { "up-to-12" } else if t_m <= 0.025 { "up-to-25" } else { "above-25" };
+    semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1999.haz-mig-width.{step}"))
 }
 
-/// 🔥 HAZ extent of one welded element: the MIG step value, ×1.5 for TIG and ×1.33 at a T-junction (both factors unverified).
+/// 🔥 Factor on the MIG step value of b_haz (§6.1.6.3): the registry factor of a TIG weld times that of a T-junction, each read only where it applies.
+pub fn haz_factor(process: semio_s_artifact_norm_en1999_model::WeldProcess, t_junction: bool) -> f64 {
+    let process = if process == semio_s_artifact_norm_en1999_model::WeldProcess::Tig { semio_s_plugin_norm_compliance::ndp_common("ndp.en1999.haz-tig-factor") } else { 1.0 };
+    let junction = if t_junction { semio_s_plugin_norm_compliance::ndp_common("ndp.en1999.haz-t-junction-factor") } else { 1.0 };
+    process * junction
+}
+
+/// 🔥 HAZ extent of one welded element: the MIG step value times [`haz_factor`].
 pub fn haz_width_for(el: &PlateElement) -> f64 {
-    let process = if el.weld_process == semio_s_artifact_norm_en1999_model::WeldProcess::Tig { 1.5 } else { 1.0 };
-    let junction = if el.weld_t_junction { 1.33 } else { 1.0 };
-    haz_width(el.thickness) * process * junction
+    haz_width(el.thickness) * haz_factor(el.weld_process, el.weld_t_junction)
 }
 
-/// 📐 An outstand with a complete edge stiffener (lip depth ≥ 5·t_s, t_s ≥ t) behaves like an internal element (unverified rule for §6.1.4.3).
+/// 📐 An outstand with a complete edge stiffener (lip depth ≥ k·t_s with k from `ndp.en1999.edge-stiffener-min-depth-ratio`, t_s ≥ t) behaves like an internal element (unverified rule for §6.1.4.3).
 pub fn stiffened_outstand(el: &PlateElement) -> bool {
-    el.outstand && el.edge_stiffener_thickness > 0.0 && el.edge_stiffener_thickness >= el.thickness && el.edge_stiffener_depth >= 5.0 * el.edge_stiffener_thickness
+    el.outstand && el.edge_stiffener_thickness > 0.0 && el.edge_stiffener_thickness >= el.thickness && el.edge_stiffener_depth >= ndp_common("ndp.en1999.edge-stiffener-min-depth-ratio") * el.edge_stiffener_thickness
 }
 
 /// 🧭 Whether the element is classified and reduced as an outstand.
@@ -109,21 +298,41 @@ pub fn behaves_outstand(el: &PlateElement) -> bool { el.outstand && !stiffened_o
 
 /// 🧭 β1, β2, β3 of Table 6.2 by buckling class, element support and weld state.
 pub fn class_limits(class_a: bool, outstand: bool, welded: bool) -> [f64; 3] {
-    match (class_a, outstand, welded) {
-        (true, false, false) => [11.0, 16.0, 22.0],
-        (true, false, true) => [9.0, 13.0, 18.0],
-        (true, true, false) => [3.0, 4.5, 6.0],
-        (true, true, true) => [2.5, 4.0, 5.0],
-        (false, false, false) => [13.0, 16.5, 18.0],
-        (false, false, true) => [10.0, 13.5, 15.0],
-        (false, true, false) => [3.5, 4.5, 5.0],
-        (false, true, true) => [3.0, 3.5, 4.0],
-    }
+    CLASS_LIMIT_ROWS[plate_case(class_a, outstand, welded)].map(ndp_common)
 }
+
+/// 🔖 Registry rows of β1/ε, β2/ε and β3/ε of Table 6.2, indexed by [`plate_case`].
+const CLASS_LIMIT_ROWS: [[&str; 3]; 8] = [
+    ["ndp.en1999.class-limit.a.internal.unwelded.beta-1", "ndp.en1999.class-limit.a.internal.unwelded.beta-2", "ndp.en1999.class-limit.a.internal.unwelded.beta-3"],
+    ["ndp.en1999.class-limit.a.internal.welded.beta-1", "ndp.en1999.class-limit.a.internal.welded.beta-2", "ndp.en1999.class-limit.a.internal.welded.beta-3"],
+    ["ndp.en1999.class-limit.a.outstand.unwelded.beta-1", "ndp.en1999.class-limit.a.outstand.unwelded.beta-2", "ndp.en1999.class-limit.a.outstand.unwelded.beta-3"],
+    ["ndp.en1999.class-limit.a.outstand.welded.beta-1", "ndp.en1999.class-limit.a.outstand.welded.beta-2", "ndp.en1999.class-limit.a.outstand.welded.beta-3"],
+    ["ndp.en1999.class-limit.b.internal.unwelded.beta-1", "ndp.en1999.class-limit.b.internal.unwelded.beta-2", "ndp.en1999.class-limit.b.internal.unwelded.beta-3"],
+    ["ndp.en1999.class-limit.b.internal.welded.beta-1", "ndp.en1999.class-limit.b.internal.welded.beta-2", "ndp.en1999.class-limit.b.internal.welded.beta-3"],
+    ["ndp.en1999.class-limit.b.outstand.unwelded.beta-1", "ndp.en1999.class-limit.b.outstand.unwelded.beta-2", "ndp.en1999.class-limit.b.outstand.unwelded.beta-3"],
+    ["ndp.en1999.class-limit.b.outstand.welded.beta-1", "ndp.en1999.class-limit.b.outstand.welded.beta-2", "ndp.en1999.class-limit.b.outstand.welded.beta-3"],
+];
+
+/// 🔖 Registry rows of C1 and C2 of Table 6.3, indexed by [`plate_case`].
+const LOCAL_BUCKLING_ROWS: [[&str; 2]; 8] = [
+    ["ndp.en1999.local-buckling.a.internal.unwelded.c1", "ndp.en1999.local-buckling.a.internal.unwelded.c2"],
+    ["ndp.en1999.local-buckling.a.internal.welded.c1", "ndp.en1999.local-buckling.a.internal.welded.c2"],
+    ["ndp.en1999.local-buckling.a.outstand.unwelded.c1", "ndp.en1999.local-buckling.a.outstand.unwelded.c2"],
+    ["ndp.en1999.local-buckling.a.outstand.welded.c1", "ndp.en1999.local-buckling.a.outstand.welded.c2"],
+    ["ndp.en1999.local-buckling.b.internal.unwelded.c1", "ndp.en1999.local-buckling.b.internal.unwelded.c2"],
+    ["ndp.en1999.local-buckling.b.internal.welded.c1", "ndp.en1999.local-buckling.b.internal.welded.c2"],
+    ["ndp.en1999.local-buckling.b.outstand.unwelded.c1", "ndp.en1999.local-buckling.b.outstand.unwelded.c2"],
+    ["ndp.en1999.local-buckling.b.outstand.welded.c1", "ndp.en1999.local-buckling.b.outstand.welded.c2"],
+];
+
+fn plate_case(class_a: bool, outstand: bool, welded: bool) -> usize { 4 * usize::from(!class_a) + 2 * usize::from(outstand) + usize::from(welded) }
+
+/// 🕳️ Factor of the net-section fracture N_u,Rd = k·A_net·f_u/γ_M2 (EN 1999-1-1 6.2.3).
+pub fn net_section_factor() -> f64 { ndp_common("ndp.en1999.net-section.factor") }
 
 /// 📈 η of an internal element under a stress gradient ψ (EN 1999-1-1 Table 6.2 note).
 pub fn stress_gradient_eta(psi: f64) -> f64 {
-    if psi > -1.0 { 0.70 + 0.30 * psi } else { 0.80 / (1.0 - psi) }
+    if psi > -1.0 { ndp_common("ndp.en1999.stress-gradient.base") + ndp_common("ndp.en1999.stress-gradient.slope") * psi } else { ndp_common("ndp.en1999.stress-gradient.reversed") / (1.0 - psi) }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -151,20 +360,13 @@ pub fn classify_element(element: &PlateElement, f_o_pa: f64, class_a: bool, eta:
 
 /// 📉 C1, C2 of Table 6.3 for the local buckling reduction.
 pub fn rho_constants(class_a: bool, outstand: bool, welded: bool) -> (f64, f64) {
-    match (class_a, welded, outstand) {
-        (true, false, false) => (32.0, 220.0),
-        (true, false, true) => (10.0, 24.0),
-        (true, true, false) | (false, false, false) => (29.0, 198.0),
-        (true, true, true) | (false, false, true) => (9.0, 20.0),
-        (false, true, false) => (25.0, 150.0),
-        (false, true, true) => (8.0, 16.0),
-    }
+    let [c1, c2] = LOCAL_BUCKLING_ROWS[plate_case(class_a, outstand, welded)].map(ndp_common);
+    (c1, c2)
 }
 
 /// 📉 ρ_c = C1/(β/ε) − C2/(β/ε)² for class 4 elements, else 1 (EN 1999-1-1 §6.1.5).
 pub fn rho_c(beta_over_eps: f64, class_a: bool, outstand: bool, welded: bool) -> f64 {
-    let limits = class_limits(class_a, outstand, welded);
-    if beta_over_eps <= limits[2] { return 1.0; }
+    if beta_over_eps <= ndp_common(CLASS_LIMIT_ROWS[plate_case(class_a, outstand, welded)][2]) { return 1.0; }
     let (c1, c2) = rho_constants(class_a, outstand, welded);
     (c1 / beta_over_eps - c2 / (beta_over_eps * beta_over_eps)).clamp(0.0, 1.0)
 }
@@ -178,18 +380,19 @@ pub fn tube_beta(section: &AluminiumSection) -> f64 {
 
 pub fn is_tube(section: &AluminiumSection) -> bool { matches!(section.kind, semio_s_artifact_norm_en1999_model::SectionKind::Chs) }
 
+/// 🏷️ The class of the plate with the highest class; a section without plate elements gives class 1, which proves nothing: the checks keep the rows of its members open.
 pub fn section_class(section: &AluminiumSection, f_o_pa: f64, class_a: bool, eta: f64) -> SectionClass {
     if is_tube(section) {
         return class_of(tube_beta(section) / epsilon(f_o_pa), class_limits(class_a, false, false));
     }
-    section.elements.iter().map(|e| classify_element(e, f_o_pa, class_a, eta)).max().unwrap_or(SectionClass::Class1)
+    section.elements.iter().map(|e| classify_element(&judged_plate(section, e), f_o_pa, class_a, eta)).max().unwrap_or(SectionClass::Class1)
 }
 
 /// 🧭 The element with the largest β/ε relative to its class-3 limit, with that ratio.
 pub fn governing_element(section: &AluminiumSection, f_o_pa: f64, class_a: bool, eta: f64) -> Option<(usize, f64, [f64; 3])> {
     section.elements.iter().enumerate().map(|(i, e)| {
         let lim = class_limits(class_a, behaves_outstand(e), e.welded);
-        (i, element_beta_over_eps(e, f_o_pa, eta), lim)
+        (i, element_beta_over_eps(&judged_plate(section, e), f_o_pa, eta), lim)
     }).max_by(|a, b| (a.1 / a.2[2]).partial_cmp(&(b.1 / b.2[2])).unwrap_or(std::cmp::Ordering::Equal))
 }
 //#endregion 🔖️Classification
@@ -270,18 +473,26 @@ pub fn solid_outline(section: &AluminiumSection) -> Option<mechanics::section::p
     }
 }
 
-/// 🔲️ Exact St-Venant torsion constant, warping constant, shear centre and shear areas of an extruded section by the finite-element solver [`mechanics::analyse_section`] (EN 1999-1-1 Annex I.1 and 6.3.2.2 take I_t and I_w of the gross section; the thin-walled sum Σ b·t³/3 overestimates fillet-free junctions by 1-4 %). Memoised per kind and plate sizes because the solve meshes the outline.
-pub fn solid_constants(section: &AluminiumSection) -> Option<mechanics::SectionConstants> {
+/// 🗃️ [`mechanics::analyse_section`] of an outline in the alloy of this standard, solved once per outline: rows, diagrams and threads that ask for the same outline share one solution, and a second caller waits for the first instead of solving again.
+pub fn analysed(outer: &[[f64; 2]], holes: &[Vec<[f64; 2]>]) -> Option<mechanics::SectionConstants> {
     use std::collections::HashMap;
-    use std::sync::{Mutex, OnceLock};
-    static CACHE: OnceLock<Mutex<HashMap<(u8, [u64; 4]), Option<mechanics::SectionConstants>>>> = OnceLock::new();
-    let key = (section.kind as u8, [section.height.to_bits(), section.width.to_bits(), section.flange_thickness.to_bits(), section.web_thickness.to_bits()]);
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    if let Some(hit) = cache.lock().ok().and_then(|c| c.get(&key).cloned()) { return hit; }
+    use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+    type Solution = Arc<OnceLock<Option<mechanics::SectionConstants>>>;
+    const KEPT: usize = 512;
+    static CACHE: OnceLock<Mutex<HashMap<Vec<u64>, Solution>>> = OnceLock::new();
+    let key: Vec<u64> = std::iter::once(outer).chain(holes.iter().map(Vec::as_slice)).flat_map(|ring| std::iter::once(ring.len() as u64).chain(ring.iter().flatten().map(|value| value.to_bits()))).collect();
+    let solution = {
+        let mut cache = CACHE.get_or_init(Default::default).lock().unwrap_or_else(PoisonError::into_inner);
+        if cache.len() >= KEPT && !cache.contains_key(&key) { cache.clear(); }
+        cache.entry(key).or_default().clone()
+    };
     let alloy = mechanics::Material { id: "alloy".into(), e: na_de::E_PA, g: na_de::G_PA, rho: 2700.0 };
-    let solved = solid_outline(section).and_then(|(outer, holes)| mechanics::analyse_section(&outer, &holes, &alloy).ok());
-    if let Ok(mut c) = cache.lock() { if c.len() > 512 { c.clear(); } c.insert(key, solved.clone()); }
-    solved
+    solution.get_or_init(|| mechanics::analyse_section(outer, holes, &alloy).ok()).clone()
+}
+
+/// 🔲️ Exact St-Venant torsion constant, warping constant, shear centre and shear areas of an extruded section by the finite-element solver [`mechanics::analyse_section`] (EN 1999-1-1 Annex I.1 and 6.3.2.2 take I_t and I_w of the gross section; the thin-walled sum Σ b·t³/3 overestimates fillet-free junctions by 1-4 %). Solved once per outline, see [`analysed`].
+pub fn solid_constants(section: &AluminiumSection) -> Option<mechanics::SectionConstants> {
+    solid_outline(section).and_then(|(outer, holes)| analysed(&outer, &holes))
 }
 
 /// 🔲️ Points per quarter arc of the filleted extrusion outlines (the discretisation of the blessed `sectionproperties` cases).
@@ -289,8 +500,7 @@ pub const ARC_POINTS: usize = 16;
 
 /// 🔲️ Elastic and plastic constants, shear centre and principal moments of a filleted or elliptical extrusion outline by the finite-element solver [`mechanics::analyse_section`]; the profile constructors below take the root and toe radii the sharp-corner [`section_geometry`] ignores.
 pub fn outline_constants(outline: &mechanics::section::profiles::Outline) -> Option<mechanics::SectionConstants> {
-    let alloy = mechanics::Material { id: "alloy".into(), e: na_de::E_PA, g: na_de::G_PA, rho: 2700.0 };
-    mechanics::analyse_section(&outline.0, &outline.1, &alloy).ok()
+    analysed(&outline.0, &outline.1)
 }
 
 /// 🏗️ Constants of an extruded mono-symmetric I-section of depth `h` with the top flange `top` and the bottom flange `bottom` (`[width, thickness]`), web `tw` and root radius `r`.
@@ -401,33 +611,52 @@ impl Strip {
     }
 }
 
-/// 🎛️ What reduces the thickness of a strip: local buckling (ρ_c) and/or a HAZ factor on the strips inside the HAZ; `haz_extents` lists the plate elements whose weld runs declare their own b_haz [m] instead of the §6.1.6.3 table.
+/// 🎛️ What reduces the thickness of a strip: local buckling (ρ_c) and/or a HAZ factor on the strips inside the HAZ; `haz_extents` lists the plate elements whose weld runs declare their own b_haz [m]; it governs where it is wider than the §6.1.6.3 table value.
 #[derive(Clone, Copy, Debug)]
 pub struct EffCtx<'a> { pub f_o_pa: f64, pub class_a: bool, pub eta_web: f64, pub local: bool, pub haz_rho: Option<f64>, pub haz_extents: &'a [(String, f64)] }
 
 impl EffCtx<'_> {
     pub fn gross(f_o_pa: f64, class_a: bool) -> Self { Self { f_o_pa, class_a, eta_web: 1.0, local: false, haz_rho: None, haz_extents: &[] } }
 
-    /// 🔥 b_haz [m] per side of one welded element: the declared extent of its weld run, else the §6.1.6.3 table value.
+    /// 🔥 b_haz [m] per side of one welded element: the wider of the §6.1.6.3 table value and the declared extent of its weld run.
     pub fn haz_extent_of(&self, el: &PlateElement) -> f64 {
-        self.haz_extents.iter().find(|(id, _)| *id == el.id).map_or_else(|| haz_width_for(el), |(_, b)| *b)
+        self.haz_extents.iter().find(|(id, _)| *id == el.id).map_or(0.0, |(_, b)| *b).max(haz_width_for(el))
     }
 }
 
-fn element_factors(el: &PlateElement, ctx: &EffCtx) -> Vec<(f64, f64, f64)> {
-    let w = el.width.max(0.0);
-    let rho = if ctx.local { rho_c(element_beta_over_eps(el, ctx.f_o_pa, ctx.eta_web), ctx.class_a, behaves_outstand(el), el.welded) } else { 1.0 };
-    let (Some(rho_haz), true) = (ctx.haz_rho, el.welded) else { return vec![(0.0, w, rho)] };
-    let bhaz = ctx.haz_extent_of(el);
-    let transverse = el.weld_direction == semio_s_artifact_norm_en1999_model::WeldDirection::Transverse;
-    let h0 = if transverse { 0.0 } else { (el.weld_position - bhaz).max(0.0).min(w) };
-    let h1 = if transverse { w } else { (el.weld_position + bhaz).max(0.0).min(w) };
-    let mut parts = Vec::new();
-    if h0 > 1e-12 { parts.push((0.0, h0, rho)); }
-    if h1 > h0 { parts.push((h0, h1, rho.min(rho_haz))); }
-    if w - h1 > 1e-12 { parts.push((h1, w, rho)); }
-    if parts.is_empty() { parts.push((0.0, w, rho)); }
-    parts
+/// 🔥 How far [m] the heat of the welds beside a junction reaches into a plate from its root and from its far end; `None` where no weld is near.
+type Reach = [Option<f64>; 2];
+
+/// 🔥 How far the HAZ of the plate `el` of clear width `w` reaches past its root and its far end; a transverse weld only touches the junction.
+fn haz_past(el: Option<&PlateElement>, w: f64, ctx: &EffCtx) -> Reach {
+    let Some(el) = el.filter(|e| e.welded && ctx.haz_rho.is_some()) else { return [None, None] };
+    if el.weld_direction == semio_s_artifact_norm_en1999_model::WeldDirection::Transverse { return [Some(0.0), Some(0.0)]; }
+    let b_haz = ctx.haz_extent_of(el);
+    [b_haz - el.weld_position, b_haz - (w - el.weld_position)].map(|past| (past > 0.0).then_some(past))
+}
+
+fn farthest(reaches: &[Option<f64>]) -> Option<f64> { reaches.iter().flatten().copied().reduce(f64::max) }
+
+/// 📏️ The parts `(from, to, factor)` of a plate along its clear width `clear` with the thickness `t`: ρ_c of the [`judged_plate`] and, in the HAZ of its own weld or of a weld behind its ends (`near`), at most ρ_haz; neighbours with the same factor are one part.
+fn element_factors(section: &AluminiumSection, el: &PlateElement, ctx: &EffCtx, clear: f64, near: Reach) -> Vec<(f64, f64, f64)> {
+    let w = el.width.min(clear).max(0.0);
+    let rho = if ctx.local { rho_c(element_beta_over_eps(&judged_plate(section, el), ctx.f_o_pa, ctx.eta_web), ctx.class_a, behaves_outstand(el), el.welded) } else { 1.0 };
+    let Some(rho_haz) = ctx.haz_rho else { return vec![(0.0, w, rho)] };
+    let own = el.welded.then(|| if el.weld_direction == semio_s_artifact_norm_en1999_model::WeldDirection::Transverse { (0.0, w) } else { (el.weld_position - ctx.haz_extent_of(el), el.weld_position + ctx.haz_extent_of(el)) });
+    let heated: Vec<(f64, f64)> = [own, near[0].map(|r| (0.0, r)), near[1].map(|r| (w - r, w))].into_iter().flatten().map(|(a, b)| (a.clamp(0.0, w), b.clamp(0.0, w))).filter(|(a, b)| b > a).collect();
+    let mut cuts: Vec<f64> = [0.0, w].into_iter().chain(heated.iter().flat_map(|(a, b)| [*a, *b])).collect();
+    cuts.sort_by(f64::total_cmp);
+    let parts = cuts.windows(2).filter(|c| c[1] - c[0] > 1e-12).map(|c| {
+        let middle = 0.5 * (c[0] + c[1]);
+        (c[0], c[1], if heated.iter().any(|(a, b)| *a <= middle && middle <= *b) { rho.min(rho_haz) } else { rho })
+    }).fold(Vec::<(f64, f64, f64)>::new(), |mut parts, next| {
+        match parts.last_mut() {
+            Some(last) if last.2 == next.2 => last.1 = next.1,
+            _ => parts.push(next),
+        }
+        parts
+    });
+    if parts.is_empty() { vec![(0.0, w, rho)] } else { parts }
 }
 
 fn pick<'a>(elements: &'a [PlateElement], outstand: bool, which: usize) -> Option<&'a PlateElement> {
@@ -440,10 +669,11 @@ fn pick_named<'a>(elements: &'a [PlateElement], web: bool, which: usize) -> Opti
     list.get(which).or_else(|| list.first()).copied()
 }
 
-fn flange_strips(out: &mut Vec<Strip>, el: Option<&PlateElement>, ctx: &EffCtx, root: f64, dir: f64, zc: f64, t: f64, width: f64) {
+#[allow(clippy::too_many_arguments)]
+fn flange_strips(out: &mut Vec<Strip>, section: &AluminiumSection, el: Option<&PlateElement>, ctx: &EffCtx, near: Reach, root: f64, dir: f64, zc: f64, t: f64, width: f64) {
     match el {
         Some(e) => {
-            for (s0, s1, f) in element_factors(e, ctx) {
+            for (s0, s1, f) in element_factors(section, e, ctx, width, near) {
                 let (a, b) = (root + dir * s0, root + dir * s1);
                 out.push(Strip { yc: 0.5 * (a + b), zc, dy: (s1 - s0).abs(), dz: t, thin_z: true, factor: f, role: Role::Flange });
             }
@@ -452,10 +682,11 @@ fn flange_strips(out: &mut Vec<Strip>, el: Option<&PlateElement>, ctx: &EffCtx, 
     }
 }
 
-fn web_strips(out: &mut Vec<Strip>, el: Option<&PlateElement>, ctx: &EffCtx, yc: f64, z_root: f64, t: f64, height: f64) {
+#[allow(clippy::too_many_arguments)]
+fn web_strips(out: &mut Vec<Strip>, section: &AluminiumSection, el: Option<&PlateElement>, ctx: &EffCtx, near: Reach, yc: f64, z_root: f64, t: f64, height: f64) {
     match el {
         Some(e) => {
-            for (s0, s1, f) in element_factors(e, ctx) {
+            for (s0, s1, f) in element_factors(section, e, ctx, height, near) {
                 let (a, b) = (z_root - s0, z_root - s1);
                 out.push(Strip { yc, zc: 0.5 * (a + b), dy: t, dz: (s1 - s0).abs(), thin_z: false, factor: f, role: Role::Web });
             }
@@ -464,66 +695,57 @@ fn web_strips(out: &mut Vec<Strip>, el: Option<&PlateElement>, ctx: &EffCtx, yc:
     }
 }
 
-/// 🧩️ Decomposes an open or box section into strips whose thickness carries the element reduction.
+/// 🧩️ Decomposes an open or box section into strips whose thickness carries the element reduction; the HAZ of a weld near a junction covers the junction and reaches into every plate that meets there, at both ends of a web.
 pub fn strips(section: &AluminiumSection, ctx: &EffCtx) -> Vec<Strip> {
     let h = section.height; let b = section.width; let tf = section.flange_thickness; let tw = section.web_thickness;
     let hw = (h - 2.0 * tf).max(0.0);
     let els = &section.elements;
+    let junction = |heat: Option<f64>| heat.map_or(1.0, |_| ctx.haz_rho.unwrap_or(1.0));
+    let solid = |yc: f64, zc: f64, dy: f64, dz: f64, heat: Option<f64>| Strip { yc, zc, dy, dz, thin_z: true, factor: junction(heat), role: Role::Solid };
     let mut out = Vec::new();
     match section.kind {
         semio_s_artifact_norm_en1999_model::SectionKind::Box | semio_s_artifact_norm_en1999_model::SectionKind::Rhs => {
             let clear = (b - 2.0 * tw).max(0.0);
+            let (flanges, webs) = ([0, 1].map(|i| pick_named(els, false, i)), [0, 1].map(|i| pick_named(els, true, i)));
+            let (from_flange, from_web) = (flanges.map(|e| haz_past(e, clear, ctx)), webs.map(|e| haz_past(e, hw, ctx)));
+            let corner = |i: usize, side: usize| farthest(&[from_flange[i][side], from_web[side][i]]);
             for (i, sign) in [(0usize, 1.0f64), (1, -1.0)] {
                 let zc = sign * (h - tf) * 0.5;
-                flange_strips(&mut out, pick_named(els, false, i), ctx, -clear * 0.5, 1.0, zc, tf, clear);
-                for side in [-1.0f64, 1.0] {
-                    out.push(Strip { yc: side * (b - tw) * 0.5, zc, dy: tw, dz: tf, thin_z: true, factor: 1.0, role: Role::Solid });
-                }
+                flange_strips(&mut out, section, flanges[i], ctx, [corner(i, 0), corner(i, 1)], -clear * 0.5, 1.0, zc, tf, clear);
+                for (side, y) in [(0usize, -1.0f64), (1, 1.0)] { out.push(solid(y * (b - tw) * 0.5, zc, tw, tf, corner(i, side))); }
             }
-            for (i, side) in [(0usize, -1.0f64), (1, 1.0)] {
-                web_strips(&mut out, pick_named(els, true, i), ctx, side * (b - tw) * 0.5, hw * 0.5, tw, hw);
+            for (side, y) in [(0usize, -1.0f64), (1, 1.0)] {
+                web_strips(&mut out, section, webs[side], ctx, [corner(0, side), corner(1, side)], y * (b - tw) * 0.5, hw * 0.5, tw, hw);
             }
         }
         semio_s_artifact_norm_en1999_model::SectionKind::Angle => {
             let t = tf.max(tw);
-            out.push(Strip { yc: t * 0.5, zc: t * 0.5, dy: t, dz: t, thin_z: true, factor: 1.0, role: Role::Solid });
-            let v = pick(els, true, 0);
-            let hz = pick(els, true, 1);
-            match v {
+            let (upright, lying) = (pick(els, true, 0), pick(els, true, 1));
+            let heel = farthest(&[haz_past(upright, h - t, ctx)[0], haz_past(lying, b - t, ctx)[0]]);
+            out.push(solid(t * 0.5, t * 0.5, t, t, heel));
+            match upright {
                 Some(e) => {
-                    for (s0, s1, f) in element_factors(e, ctx) {
+                    for (s0, s1, f) in element_factors(section, e, ctx, h - t, [heel, None]) {
                         out.push(Strip { yc: t * 0.5, zc: t + 0.5 * (s0 + s1), dy: t, dz: s1 - s0, thin_z: false, factor: f, role: Role::Web });
                     }
                 }
                 None => out.push(Strip { yc: t * 0.5, zc: t + 0.5 * (h - t), dy: t, dz: (h - t).max(0.0), thin_z: false, factor: 1.0, role: Role::Web }),
             }
-            match hz {
-                Some(e) => {
-                    for (s0, s1, f) in element_factors(e, ctx) {
-                        out.push(Strip { yc: t + 0.5 * (s0 + s1), zc: t * 0.5, dy: s1 - s0, dz: t, thin_z: true, factor: f, role: Role::Flange });
-                    }
-                }
-                None => out.push(Strip { yc: t + 0.5 * (b - t), zc: t * 0.5, dy: (b - t).max(0.0), dz: t, thin_z: true, factor: 1.0, role: Role::Flange }),
-            }
+            flange_strips(&mut out, section, lying, ctx, [heel, None], t, 1.0, t * 0.5, t, (b - t).max(0.0));
         }
-        semio_s_artifact_norm_en1999_model::SectionKind::Channel => {
-            let wo = (b - tw).max(0.0);
+        kind => {
+            let channel = kind == semio_s_artifact_norm_en1999_model::SectionKind::Channel;
+            let outstand = if channel { (b - tw).max(0.0) } else { ((b - tw) * 0.5).max(0.0) };
+            let (flanges, web) = ([0, 1].map(|i| pick(els, true, i)), pick(els, false, 0));
+            let from_web = haz_past(web, hw, ctx);
+            let root = |i: usize| farthest(&[haz_past(flanges[i], outstand, ctx)[0], from_web[i]]);
             for (i, sign) in [(0usize, 1.0f64), (1, -1.0)] {
                 let zc = sign * (h - tf) * 0.5;
-                flange_strips(&mut out, pick(els, true, i), ctx, tw * 0.5, 1.0, zc, tf, wo);
-                out.push(Strip { yc: 0.0, zc, dy: tw, dz: tf, thin_z: true, factor: 1.0, role: Role::Solid });
+                flange_strips(&mut out, section, flanges[i], ctx, [root(i), None], tw * 0.5, 1.0, zc, tf, outstand);
+                if !channel { flange_strips(&mut out, section, flanges[i], ctx, [root(i), None], -tw * 0.5, -1.0, zc, tf, outstand); }
+                out.push(solid(0.0, zc, tw, tf, root(i)));
             }
-            web_strips(&mut out, pick(els, false, 0), ctx, 0.0, hw * 0.5, tw, hw);
-        }
-        _ => {
-            let wo = ((b - tw) * 0.5).max(0.0);
-            for (i, sign) in [(0usize, 1.0f64), (1, -1.0)] {
-                let zc = sign * (h - tf) * 0.5;
-                flange_strips(&mut out, pick(els, true, i), ctx, tw * 0.5, 1.0, zc, tf, wo);
-                flange_strips(&mut out, pick(els, true, i), ctx, -tw * 0.5, -1.0, zc, tf, wo);
-                out.push(Strip { yc: 0.0, zc, dy: tw, dz: tf, thin_z: true, factor: 1.0, role: Role::Solid });
-            }
-            web_strips(&mut out, pick(els, false, 0), ctx, 0.0, hw * 0.5, tw, hw);
+            web_strips(&mut out, section, web, ctx, [root(0), root(1)], 0.0, hw * 0.5, tw, hw);
         }
     }
     out
@@ -570,12 +792,12 @@ pub fn props(section: &AluminiumSection, ctx: &EffCtx) -> Props {
 /// 🧮 Plastic-to-elastic shape factor α of §6.2.5 (class 1/2: W_pl/W_el capped at `alpha_max`, class 3: interpolation on β, class 4: 1).
 pub fn shape_factor(class: SectionClass, w_pl: f64, w_el: f64, beta_over_eps: f64, limits: [f64; 3]) -> f64 {
     let alpha_max = semio_s_plugin_norm_compliance::ndp_common("ndp.en1999.alpha-max");
-    let a12 = if w_el > 0.0 { (w_pl / w_el).clamp(1.0, alpha_max) } else { 1.0 };
+    let a12 = if w_el > 0.0 { (w_pl / w_el).max(1.0).min(alpha_max) } else { 1.0 };
     match class {
         SectionClass::Class1 | SectionClass::Class2 => a12,
         SectionClass::Class3 => {
             let span = (limits[2] - limits[1]).max(1e-12);
-            (1.0 + (limits[2] - beta_over_eps) / span * (a12 - 1.0)).clamp(1.0, a12)
+            (1.0 + (limits[2] - beta_over_eps) / span * (a12 - 1.0)).max(1.0).min(a12)
         }
         SectionClass::Class4 => 1.0,
     }
@@ -585,15 +807,22 @@ pub fn shape_factor(class: SectionClass, w_pl: f64, w_el: f64, beta_over_eps: f6
 //#region 🔖️Stability
 /// 📈 Buckling curve of Table 6.6: (α, λ̄0) for flexural buckling.
 pub fn buckling_curve(class_a: bool) -> (f64, f64) {
-    if class_a { (0.20, 0.10) } else { (0.32, 0.00) }
+    let (alpha, lambda_0) = if class_a { ("ndp.en1999.buckling-curve.a.alpha", "ndp.en1999.buckling-curve.a.lambda-0") } else { ("ndp.en1999.buckling-curve.b.alpha", "ndp.en1999.buckling-curve.b.lambda-0") };
+    (ndp_common(alpha), ndp_common(lambda_0))
 }
 
-/// 🌀 Torsional buckling curve: α of the buckling class and λ̄0 = 0.2.
-pub fn torsional_curve(class_a: bool) -> (f64, f64) { (buckling_curve(class_a).0, 0.20) }
+/// 🌀 Torsional buckling curve: α of the buckling class and a λ̄0 of its own.
+pub fn torsional_curve(class_a: bool) -> (f64, f64) {
+    (ndp_common(if class_a { "ndp.en1999.buckling-curve.a.alpha" } else { "ndp.en1999.buckling-curve.b.alpha" }), ndp_common("ndp.en1999.torsional-curve.lambda-0"))
+}
 
-/// 🌀 Lateral-torsional buckling curve of §6.3.2: class 1/2 (0.10, 0.6), class 3/4 (0.20, 0.4).
+/// 🌀 Curve (α, λ̄0) of Table 6.7 for torsional and torsional-flexural buckling of general sections.
+pub fn torsional_curve_general() -> (f64, f64) { (ndp_common("ndp.en1999.torsional-curve.general.alpha"), ndp_common("ndp.en1999.torsional-curve.general.lambda-0")) }
+
+/// 🌀 Lateral-torsional buckling curve of §6.3.2: (α, λ̄0) of the classes 1 and 2 or of the classes 3 and 4.
 pub fn ltb_curve(class: SectionClass) -> (f64, f64) {
-    if class <= SectionClass::Class2 { (0.10, 0.6) } else { (0.20, 0.4) }
+    let (alpha, lambda_0) = if class <= SectionClass::Class2 { ("ndp.en1999.ltb-curve.class-1-2.alpha", "ndp.en1999.ltb-curve.class-1-2.lambda-0") } else { ("ndp.en1999.ltb-curve.class-3-4.alpha", "ndp.en1999.ltb-curve.class-3-4.lambda-0") };
+    (ndp_common(alpha), ndp_common(lambda_0))
 }
 
 /// 📉 Reduction χ from λ̄ (EN 1999-1-1 §6.3.1) — never an input.
@@ -679,10 +908,15 @@ pub fn section_zj(section: &AluminiumSection) -> f64 {
     }
 }
 
+/// 🌀 Reduction χ_T of torsional buckling: the lower of the registered curve ([`torsional_curve`]) and the curve of Table 6.7 for general sections ([`torsional_curve_general`]).
+pub fn chi_torsional(lambda_bar: f64, class_a: bool) -> f64 {
+    let ((alpha, lambda_0), general) = (torsional_curve(class_a), torsional_curve_general());
+    chi_from_lambda(lambda_bar, alpha, lambda_0).min(chi_from_lambda(lambda_bar, general.0, general.1))
+}
+
 /// 📐 `(M_cr, z_j)` of a free outline (`outer`, `holes` in metres, `z` up, compression flange on top) with fork supports of length `l_lt` and the load at the shear centre, from the finite-element I_z, I_t, I_w and shear centre; `None` when the solver refuses the outline.
 pub fn m_cr_of_outline(outer: &[[f64; 2]], holes: &[Vec<[f64; 2]>], c1: f64, l_lt: f64) -> Option<(f64, f64)> {
-    let alloy = mechanics::Material { id: "alloy".into(), e: na_de::E_PA, g: na_de::G_PA, rho: 2700.0 };
-    let c = mechanics::analyse_section(outer, holes, &alloy).ok()?;
+    let c = analysed(outer, holes)?;
     let zj = wagner_zj(outer, holes, c.shear_centre_z);
     Some((m_cr_general(c1, 0.0, 1.0, na_de::E_PA, c.iz, c.iw, c.j, l_lt, 0.0, zj), zj))
 }
@@ -693,45 +927,57 @@ pub fn m_cr_of(section: &AluminiumSection, c1: f64, l_lt: f64) -> f64 {
     m_cr_general(c1, 0.0, 1.0, na_de::E_PA, i_z, i_w, i_t, l_lt, 0.0, section_zj(section))
 }
 
-/// 🔗 κ of members with longitudinal welds: κ0 = A_eff,haz/A_eff at λ̄ ≤ 0.2, rising linearly to 1 at λ̄ = 1.2 (unverified interpolation).
-pub fn kappa(kappa_0: f64, lambda_bar: f64) -> f64 {
-    let k0 = kappa_0.clamp(0.0, 1.0);
-    let s = ((lambda_bar - 0.2) / 1.0).clamp(0.0, 1.0);
-    k0 + (1.0 - k0) * s
+/// 🔗 κ of members with longitudinal welds, `None` without one (κ = 1): the lowest of the registered interpolation from κ0 = A_eff,haz/A_eff at λ̄ ≤ 0.2 to 1 at `kappa-end-lambda` and the formula of Table 6.5 for the buckling class with its registered coefficients.
+pub fn kappa(kappa_0: Option<f64>, lambda_bar: f64, class_a: bool) -> f64 {
+    let Some(k0) = kappa_0.map(|k| k.clamp(0.0, 1.0)) else { return 1.0 };
+    let s = ((lambda_bar - 0.2) / (semio_s_plugin_norm_compliance::ndp_common("ndp.en1999.kappa-end-lambda") - 0.2)).clamp(0.0, 1.0);
+    let of = |key: &str| ndp_common(&format!("ndp.en1999.kappa-table.{key}"));
+    let table = if class_a {
+        1.0 - (1.0 - k0) * 10.0f64.powf(-lambda_bar) - (of("a.constant") + of("a.share") * k0) * lambda_bar.powf(of("a.exponent") * (1.0 - lambda_bar))
+    } else if lambda_bar <= of("b.limit") {
+        1.0
+    } else {
+        1.0 + of("b.first") * (of("b.base") * lambda_bar).powf(of("b.shift") - lambda_bar) - of("b.second") * lambda_bar.powf(of("b.exponent") * (1.0 - lambda_bar))
+    };
+    (k0 + (1.0 - k0) * s).min(table).max(0.0)
 }
 
-/// 🔗 ω_x of a localized transverse weld at distance `xs_from_end` from the nearest end of a buckling length `lc`: the section at the weld keeps ρ_o,haz of the resistance, which governs a stocky member (κ·χ near 1) and fades for a slender one; the effect is weighted by sin(π·xs/lc)^c (unverified, replaces the spec formula that cannot drop below 1).
-pub fn omega_x(kappa_chi: f64, rho_haz: f64, xs_from_end: f64, lc: f64, c: f64) -> f64 {
+/// 🔗 ω_x of a localized transverse weld at distance `xs_from_end` from the nearest end of a buckling length `lc`: the section at the weld keeps ρ_o,haz of the resistance, which governs a stocky member (κ·χ near 1) and fades for a slender one; the effect is weighted by sin(π·xs/lc)^c with the registered exponent `omega-x-exponent` (unverified, replaces the spec formula that cannot drop below 1).
+pub fn omega_x(kappa_chi: f64, rho_haz: f64, xs_from_end: f64, lc: f64) -> f64 {
     if lc <= 0.0 { return 1.0; }
     let local = (rho_haz / kappa_chi.max(1e-9)).min(1.0);
-    let s = (PI * xs_from_end / lc).sin().abs().powf(c);
+    let s = (PI * xs_from_end / lc).sin().abs().powf(semio_s_plugin_norm_compliance::ndp_common("ndp.en1999.omega-x-exponent"));
     1.0 - (1.0 - local) * s
 }
 
-/// 🔀 Exponents (ψ, η, ξ) of the class 1/2 interaction (N/N_Rd)^ψ + (M_y/M_y,Rd)^η + (M_z/M_z,Rd)^ξ ≤ 1 (§6.2.9), derived from the plastic N–M interaction of the shape and rounded to the safe side: I and channel ψ = 2 (M_N ≥ M_pl·(1 − n²)), round tube ψ = 1.5 (cos(πn/2) ≥ 1 − n^1.5), box and angle ψ = 1; η = ξ = 1 (unverified).
-pub fn section_interaction_exponents(kind: semio_s_artifact_norm_en1999_model::SectionKind) -> (f64, f64, f64) {
+/// 🔀 Exponents (ψ, η, ξ) of the class 1/2 interaction (N/N_Rd)^ψ + (M_y/M_y,Rd)^η + (M_z/M_z,Rd)^ξ ≤ 1 (§6.2.9), never above either formula of the clause: for an I-section ψ = α_y² between 1 and its registered limit, the exponent of (6.40), which is not above that of (6.41) because α_z ≥ 1; for a round tube the registered exponent of hollow sections; every other shape ψ = 1; η = ξ = 1.
+pub fn section_interaction_exponents(kind: semio_s_artifact_norm_en1999_model::SectionKind, alpha_y: f64) -> (f64, f64, f64) {
     use semio_s_artifact_norm_en1999_model::SectionKind as K;
     match kind {
-        K::Chs => (1.5, 1.0, 1.0),
-        K::Box | K::Rhs | K::Angle => (1.0, 1.0, 1.0),
-        _ => (2.0, 1.0, 1.0),
+        K::Chs => (ndp_common("ndp.en1999.psi-section-tube"), 1.0, 1.0),
+        K::ExtrudedI => ((alpha_y * alpha_y).min(ndp_common("ndp.en1999.psi-section-i")).max(1.0), 1.0, 1.0),
+        _ => (1.0, 1.0, 1.0),
     }
 }
 
-/// 🔀 η0, γ0, ξ0 of §6.3.3 (unverified; the same base for all classes until the table is transcribed).
-pub fn member_interaction_base(_class: SectionClass) -> (f64, f64, f64) { (0.8, 0.8, 0.8) }
+/// 🔀 η0, γ0, ξ0 of §6.3.3 from the registry (unverified; the same base for all classes until the table is transcribed).
+pub fn member_interaction_base(_class: SectionClass) -> (f64, f64, f64) {
+    (semio_s_plugin_norm_compliance::ndp_common("ndp.en1999.eta-0"), semio_s_plugin_norm_compliance::ndp_common("ndp.en1999.gamma-0"), semio_s_plugin_norm_compliance::ndp_common("ndp.en1999.xi-0"))
+}
 
-/// 🔀 η_c, γ_c, ξ_c of §6.3.3.1, never below 1 (conservative lower bound while η0, γ0, ξ0 are unverified).
-pub fn member_interaction_exponents(class: SectionClass, chi_z: f64) -> (f64, f64, f64) {
+/// 🔀 η_c, γ_c, ξ_c of §6.3.3.1: η_c and ξ_c are the registered η0 and ξ0 (0.8), at most 1, because an exponent below 1 raises a ratio below 1; γ_c is never below 1.
+pub fn member_interaction_exponents(class: SectionClass) -> (f64, f64, f64) {
     let (e0, g0, x0) = member_interaction_base(class);
-    ((e0 * chi_z).max(1.0), g0.max(1.0), (x0 * chi_z).max(1.0))
+    (e0.min(1.0), g0.max(1.0), x0.min(1.0))
 }
 
 /// 🛡️ Shear buckling factor ρ_v of a web (§6.7.4): λ̄_w = 0.35·(h_w/t_w)·√(f_o/E)·√(5.34/k_τ) with k_τ = 5.34 + 4·(h_w/a)² for transverse stiffeners at spacing `a` (a = 0: none).
 pub fn shear_buckling_rho(hw_over_tw: f64, f_o_pa: f64, hw: f64, a: f64) -> f64 {
-    let k_tau = if a > 0.0 && a >= hw { 5.34 + 4.0 * (hw / a).powi(2) } else if a > 0.0 { 4.0 + 5.34 * (hw / a).powi(2) } else { 5.34 };
-    let lw = 0.35 * hw_over_tw * (f_o_pa / na_de::E_PA).sqrt() * (5.34 / k_tau).sqrt();
-    if lw <= 0.83 { 1.0 } else { 0.83 / lw }
+    let (flat, panel) = (ndp_common("ndp.en1999.shear-buckling-k-tau"), ndp_common("ndp.en1999.shear-buckling.k-tau-panel"));
+    let k_tau = if a > 0.0 && a >= hw { flat + panel * (hw / a).powi(2) } else if a > 0.0 { panel + flat * (hw / a).powi(2) } else { flat };
+    let lw = ndp_common("ndp.en1999.shear-buckling.slenderness-factor") * hw_over_tw * (f_o_pa / na_de::E_PA).sqrt() * (flat / k_tau).sqrt();
+    let limit = ndp_common("ndp.en1999.shear-buckling.slenderness-limit");
+    if lw <= limit { 1.0 } else { limit / lw }
 }
 
 /// 🌀 Torsion modulus W_t [m³]: closed sections 2·A_m·t_min (round tube 2π·r_m²·t), open sections I_t/t_max (St. Venant only, warping neglected).
@@ -754,19 +1000,8 @@ pub fn torsion_modulus(section: &AluminiumSection) -> f64 {
 /// 📍 Patch load resistance F_Rd = χ_F·ℓ_y·t_w·f_o/γ_M1 of an unstiffened (or `a`-stiffened) web (EN 1999-1-1 §6.7.5, form of the plate-buckling patch rule; unverified coefficients).
 pub fn patch_load_resistance(hw: f64, tw: f64, bf: f64, tf: f64, ss: f64, a: f64, f_o_pa: f64, gamma_m1: f64) -> f64 {
     if hw <= 0.0 || tw <= 0.0 { return 0.0; }
-    let kf = 6.0 + if a > 0.0 { 2.0 * (hw / a).powi(2) } else { 0.0 };
-    let f_cr = 0.9 * kf * na_de::E_PA * tw.powi(3) / hw;
-    let m1 = bf / tw;
-    let ly = |m2: f64| (ss + 2.0 * tf * (1.0 + (m1 + m2).sqrt())).min(if a > 0.0 { a } else { f64::INFINITY });
-    let lam = |l: f64| (l * tw * f_o_pa / f_cr).sqrt();
-    let mut l = ly(0.0);
-    let mut lf = lam(l);
-    if lf > 0.5 {
-        l = ly(0.02 * (hw / tf.max(1e-12)).powi(2));
-        lf = lam(l);
-    }
-    let chi = (0.5 / lf.max(1e-9)).min(1.0);
-    f_o_pa * chi * l * tw / gamma_m1
+    let constants = crate::part_1_4_1_5::TRANSVERSE_LOAD_ROWS.map(ndp_common);
+    crate::part_1_4_1_5::transverse_load_resistance(hw, tw, tf, bf, f_o_pa, ss, a, constants, gamma_m1).f_rd
 }
 //#endregion 🔖️Stability
 

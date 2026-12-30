@@ -1,0 +1,244 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌉️bridge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌉️bridge/🦀️.rs
+@@ -115,6 +115,9 @@
+ }
+ 
+ pub fn preview_dict_from_connection(src: &Dictionary, from_port: &str, to_port: &str) -> Dictionary {
++    if src.get("error").and_then(|value| value.as_atom()).is_some() {
++        return src.clone();
++    }
+     let payload = if from_port.is_empty() {
+         src.clone()
+     } else if let Some(dict) = src.get(from_port).and_then(|value| value.as_dictionary()) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🗺️dag-node-conversion/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🗺️dag-node-conversion/🦀️.rs
+@@ -41,10 +41,9 @@
+         Widget::Neuron { neuron_kind, params, output_ports, .. } => {
+             let mut bag = property_bag_from_dictionary(params);
+             bag.remove(NODE_EXTENSION_PARAM);
+-            if !output_ports.is_empty() {
+-                bag.insert("count".into(), PropertyValue::Number(output_ports.len() as f64));
+-            } else if let Some(spec) = kind_infos.get(neuron_kind).and_then(|info| info.variadic_output.as_ref()) {
+-                bag.insert("count".into(), PropertyValue::Number(spec.min as f64));
++            if let Some(spec) = kind_infos.get(neuron_kind).and_then(|info| info.variadic_output.as_ref()) {
++                let count = if output_ports.is_empty() { spec.min } else { output_ports.len() };
++                bag.insert("count".into(), PropertyValue::Number(count as f64));
+             }
+             bag
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧾️host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧾️host/🦀️.rs
+@@ -67,10 +67,9 @@
+         .filter_map(|w| match w {
+             Widget::Neuron { id, neuron_kind, params, output_ports, .. } => {
+                 let mut params = params.clone();
+-                if !output_ports.is_empty() {
+-                    params = params.insert("count", NeuralValue::Atom(Atom::Decimal(output_ports.len() as f64)));
+-                } else if let Some(spec) = kind_infos.get(neuron_kind).and_then(|info| info.variadic_output.as_ref()) {
+-                    params = params.insert("count", NeuralValue::Atom(Atom::Decimal(spec.min as f64)));
++                if let Some(spec) = kind_infos.get(neuron_kind).and_then(|info| info.variadic_output.as_ref()) {
++                    let count = if output_ports.is_empty() { spec.min } else { output_ports.len() };
++                    params = params.insert("count", NeuralValue::Atom(Atom::Decimal(count as f64)));
+                 }
+                 Some(Neuron { id: id.clone(), kind: neuron_kind.clone(), params, tree: None })
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/🦀️.rs
+@@ -30,7 +30,7 @@
+  fn check(&self,source:&dyn FlowSnapshotSource,infos:&HistoryFoldIndex<String,OperatorInfo>)->Result<(),ValueError>{if self.closing{return Err(ValueError::literal(ValueRefusalKind::Canceled,"original Flow source projection is closing"))}if self.binding.is_some_and(|binding|binding!=source.source_identity())||(self.infos!=0&&self.infos!=infos as *const _ as usize){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original Flow source owner changed"))}Ok(())}
+  fn kind(widget:&Widget)->Option<&str>{match widget{Widget::Neuron{neuron_kind,..}=>Some(neuron_kind),Widget::InputSlider{..}=>Some("core.number"),Widget::InputNote{..}=>Some("core.text"),Widget::InputImage{..}=>Some("core.image"),Widget::Variable{..}=>Some("core.variable"),Widget::Cluster{..}=>Some(CLUSTER_KIND),_=>None}}
+  fn info<'a>(&self,infos:&'a HistoryFoldIndex<String,OperatorInfo>)->Option<&'a OperatorInfo>{self.info.and_then(|slot|infos.slot_entry(slot).map(|(_,value)|value))}
+- fn param<'a>(&self,source:&'a dyn FlowSnapshotSource,infos:&HistoryFoldIndex<String,OperatorInfo>)->Option<(&'static str,Option<&'a str>,Option<f64>)>{match &source.widgets()[self.widget]{Widget::Neuron{output_ports,..} if self.param==0=>{let count=if !output_ports.is_empty(){Some(output_ports.len())}else{self.info(infos).and_then(|info|info.variadic_output.as_ref().map(|spec|spec.min))};count.map(|count|("count",None,Some(count as f64)))},Widget::InputSlider{label,value,..}=>match self.param{0=>Some(("label",Some(label),None)),1=>Some(("value",None,Some(*value))),_=>None},Widget::InputNote{text,..} if self.param==0=>Some(("value",Some(text),None)),Widget::InputImage{src,..} if self.param==0=>Some(("dataUrl",Some(src),None)),Widget::Variable{name,schema,..}=>match self.param{0=>Some(("name",Some(name),None)),1=>Some(("schema",Some(schema),None)),_=>None},Widget::Cluster{name,..} if self.param==0=>Some(("name",Some(name),None)),_=>None}}
++ fn param<'a>(&self,source:&'a dyn FlowSnapshotSource,infos:&HistoryFoldIndex<String,OperatorInfo>)->Option<(&'static str,Option<&'a str>,Option<f64>)>{match &source.widgets()[self.widget]{Widget::Neuron{output_ports,..} if self.param==0=>{let count=self.info(infos).and_then(|info|info.variadic_output.as_ref()).map(|spec|if output_ports.is_empty(){spec.min}else{output_ports.len()});count.map(|count|("count",None,Some(count as f64)))},Widget::InputSlider{label,value,..}=>match self.param{0=>Some(("label",Some(label),None)),1=>Some(("value",None,Some(*value))),_=>None},Widget::InputNote{text,..} if self.param==0=>Some(("value",Some(text),None)),Widget::InputImage{src,..} if self.param==0=>Some(("dataUrl",Some(src),None)),Widget::Variable{name,schema,..}=>match self.param{0=>Some(("name",Some(name),None)),1=>Some(("schema",Some(schema),None)),_=>None},Widget::Cluster{name,..} if self.param==0=>Some(("name",Some(name),None)),_=>None}}
+  fn endpoint(source:&dyn FlowSnapshotSource,index:usize)->&str{let edge=&source.synapses()[index/2];if index%2==0{&edge.from}else{&edge.to}}
+  fn number(&mut self,prefix:&[u8],mut value:usize){let mut digits=[0u8;20];let mut len=0;loop{digits[len]=b'0'+(value%10)as u8;len+=1;value/=10;if value==0{break}}self.number[..prefix.len()].copy_from_slice(prefix);for index in 0..len{self.number[prefix.len()+index]=digits[len-index-1]}self.number_len=prefix.len()+len;}
+  fn numeric_port(&self,source:&dyn FlowSnapshotSource,infos:&HistoryFoldIndex<String,OperatorInfo>)->bool{let widget=&source.widgets()[if self.side{self.to}else{self.from}];if let Widget::Neuron{input_ports,output_ports,..}=widget{let explicit=if self.side{input_ports}else{output_ports};let spec=self.info(infos).and_then(|info|if self.side{info.variadic_input.as_ref()}else{info.variadic_output.as_ref()});return spec.is_some()&&explicit.is_empty()}false}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🦀️.rs
+@@ -62,6 +62,7 @@
+                         snapshot.retire_cold();
+ tree.retire_cold();
+             seeds.retire_cold();
++            self.publish_held_baseline();
+             return Ok(Vec::new());
+         }
+         let evaluated_generation = self.operator_registry_generation();
+@@ -91,12 +92,21 @@
+             }
+             Err(err) => {
+                 self.neural_cache.sweep();
+-                if self.last_eval_json.is_empty() || is_global_eval_error_json(&self.last_eval_json) {
+-                    self.last_eval_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("error".to_string(), semio_framework_pack_json::Value::String(err.to_string()))]));
+-                }
++                self.last_eval_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("error".to_string(), semio_framework_pack_json::Value::String(err.to_string()))]));
+                 Ok(Vec::new())
+             }
+         }
++    }
++
++    /// ♻️ Shows the held baseline in a host that received it without having published it itself.
++    fn publish_held_baseline(&mut self) {
++        if !self.last_eval_json.is_empty() {
++            return;
++        }
++        let Some(channels) = self.previous_channels.clone() else { return };
++        self.apply_preview_outputs(&channels.outputs);
++        self.apply_export_outputs(&channels.outputs);
++        self.last_eval_json = build_channel_eval_json(&self.host_snapshot, &channels, &self.kind_infos);
+     }
+ 
+     /// 🔌️ Consumes the wave of contributed-extension eval requests the last budgeted step parked.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔎️renderer-twins/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔎️renderer-twins/🟦️.ts
+@@ -10,6 +10,7 @@
+ import { canvasCameraFitFixture as cameraFitFixture } from "@semio-tech/framework-canvas-ts/testing/fixtures";
+ import { flowPortTypesFixture as portTypesFixture } from "../../../../🌊️flow/🧪️tests/🧫️fixtures/🟦️.ts";
+ import "../🧰️engine-contract-helpers/🟦️.ts";
++import itemPortsFixture from "../../../../🧠️neural/⚙️engine/🧪️tests/🧫️fixtures/🔌️item-ports.json";
+ import { NODE_GRAPH_FIT_ACTION_ID, NODE_GRAPH_FIT_KEY, NODE_GRAPH_VIEWPORT_ACTION_ID, type ShellLocale } from "@semio-tech/framework";
+ import { fitGraphCameraV1, registerNodeGraphFitV1, runNodeGraphFitV1 } from "../../🧱️elements/🕸️NodeGraph/🎯️fit-graph/🟦️.ts";
+ import { NODE_GRAPH_ZOOM_MAX } from "../../🧱️elements/🕸️NodeGraph/🎥️camera/🟦️.ts";
+@@ -399,6 +400,12 @@
+     }
+   });
+ 
++  it("answers the item-port rows the evaluator answers", () => {
++    for (const row of itemPortsFixture.rows) {
++      expect([row.source, row.target, portValueTypesCompatible(row.source, row.target)]).toEqual([row.source, row.target, row.compatible]);
++    }
++  });
++
+   it("refuses the drag the defect accepted, on the node records a surface actually holds", () => {
+     const records = [
+       { id: "extrusion-axis", x: 0, y: 0, width: 80, height: 40, inputs: [], outputs: [{ id: "extrusion-axis@vectorOut", label: "V", valueType: typesOf("math.vector@vectorOut").join(",") }] },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🧪️tests/🔬️engine-unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🧪️tests/🔬️engine-unit/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🧪️ engine tests (🔬️engine-unit): compiled against the `testkit` surface of the board crates.
+ 
+ use graph::PortModel;
+-use semio_os_infinite_board_engine::{GraphEngine, handle_position, InteractionMode, pick_merge_mode_for_modifiers, region_bounds, region_grip_at, region_grip_drag, REGION_HIT_TOLERANCE_PX, REGION_MIN_EXTENT_WORLD, RegionGrip, rotate_point_about, selection_drag_enclosing, selection_drag_enclosing_rectangle, snap_region_scalar, snap_transform_angle, transform_pivot_of, transform_ring_angle_delta, TRANSFORM_RING_GAP_PX, transform_ring_hit, TRANSFORM_RING_HIT_TOLERANCE_PX, TRANSFORM_RING_MIN_RADIUS_PX, transform_ring_radius_world};
++use semio_os_infinite_board_engine::{GraphEngine, BoardEngine, handle_position, InteractionMode, pick_merge_mode_for_modifiers, region_bounds, region_grip_at, region_grip_drag, REGION_HIT_TOLERANCE_PX, REGION_MIN_EXTENT_WORLD, RegionGrip, rotate_point_about, selection_drag_enclosing, selection_drag_enclosing_rectangle, snap_region_scalar, snap_transform_angle, transform_pivot_of, transform_ring_angle_delta, TRANSFORM_RING_GAP_PX, transform_ring_hit, TRANSFORM_RING_HIT_TOLERANCE_PX, TRANSFORM_RING_MIN_RADIUS_PX, transform_ring_radius_world};
+ use semio_framework_canvas::{CubicBez, Point};
+ use graph::{Directed, HandleRole, Normal, Ported, Undirected};
+ use semio_framework_canvas as canvas;
+@@ -667,3 +667,12 @@
+     assert!(snap_region_scalar(f64::NAN, Some(10.0)).is_nan(), "a non-finite value is passed through rather than rounded to zero");
+ }
+ //#endregion 🎯️TargetRegions
++
++#[test]
++fn port_types_answer_the_item_port_rows_the_evaluator_answers() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧠️neural/⚙️engine/🧪️tests/🧫️fixtures/🔌️item-ports.json")).expect("item port fixture");
++    let types = |value: &serde_json::Value| value.as_array().expect("types").iter().map(|entry| entry.as_str().expect("type").to_string()).collect::<Vec<_>>();
++    for row in fixture["rows"].as_array().expect("rows") {
++        assert_eq!(BoardEngine::port_value_types_compatible(&types(&row["source"]), &types(&row["target"])), row["compatible"].as_bool().expect("verdict"), "{row}");
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧪️tests/🔬️unit/🌊️evaluation-and-baseline-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧪️tests/🔬️unit/🌊️evaluation-and-baseline-laws/🦀️.rs
+@@ -140,6 +140,47 @@
+     session.retire_cold();
+     replay.retire_cold();
+     host.retire_cold();
++}
++
++#[test]
++#[cfg(not(target_arch = "wasm32"))]
++fn a_tick_with_nothing_changed_shows_the_held_evaluation() {
++    let mut session = FlowEvalSession::new();
++    prepare_fixture_window(&mut session);
++    let mut host = host_with_test_bridge();
++    capture_fixture_baseline(&mut session, &host);
++    let mut replay = FixtureRegistryHost::new(FlowHost::default(), FixtureOperatorFamily::Math);
++    replay.set_neuron_kind_infos_json(&test_kind_infos_json());
++    replay.replace_host_snapshot(host.host_snapshot.clone());
++    settle_baseline(&mut replay);
++    session.install_baseline_into(&mut replay, FIXTURE_SESSION_GRANT).unwrap();
++    let remaining = replay.evaluate_cold_step(EvalStepBudget::UNBOUNDED, &|_| true).unwrap();
++    assert!(remaining.is_empty());
++    assert_eq!(replay.last_eval_json, host.last_eval_json);
++    assert_eq!(replay.preview_text(), host.preview_text());
++    session.retire_cold();
++    replay.retire_cold();
++    host.retire_cold();
++}
++
++#[test]
++fn only_variadic_output_operators_receive_a_port_count() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔢️port-count.json")).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let mut host = host_with_test_fixture();
++        let mut snapshot = host.host_snapshot.clone();
++        snapshot.widgets.retain(|widget| widget_id_for(widget) == "add");
++        let Some(Widget::Neuron { neuron_kind, output_ports, .. }) = snapshot.widgets.first_mut() else { panic!("the default fixture adds with a neuron") };
++        *neuron_kind = "law.operator".into();
++        *output_ports = case["outputPorts"].as_array().unwrap().iter().map(|port| port.as_str().unwrap().to_string()).collect();
++        snapshot.synapses.clear();
++        let variadic_output = case["variadicMinimum"].as_u64().map(|minimum| neural::VariadicSpec { slot_key: "value".into(), min: minimum as usize, max: None });
++        let kind_infos = [("law.operator".to_string(), NeuronKindInfo { id: "law.operator".into(), variadic_output, ..Default::default() })].into_iter().collect::<HistoryFoldIndex<String, NeuronKindInfo>>();
++        let tree = FlowHost::project_tree(&snapshot, &kind_infos);
++        assert_eq!(tree.neurons[0].params.get("count").and_then(|value| value.as_atom()).and_then(|atom| atom.as_f64()), case["count"].as_f64(), "{case}");
++        tree.retire_cold();
++        host.retire_cold();
++    }
+ }
+ 
+ #[test]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs
+@@ -16,3 +16,5 @@
+ include!("🌊️dirty-set-and-wave-laws/🦀️.rs");
+ 
+ include!("🚦️owned-control-laws/🦀️.rs");
++
++include!("🔌️item-port-laws/🦀️.rs");
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🔌️item-port-laws/🦀️.rs
+@@ -0,0 +1,17 @@
++/// 🔌️ Item port laws: the evaluator and the connect rules read the same rows.
++
++#[test]
++fn item_ports_match_the_shared_fixture() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔌️item-ports.json")).unwrap();
++    let types = |value: &serde_json::Value| value.as_array().unwrap().iter().map(|entry| entry.as_str().unwrap().to_string()).collect::<Vec<_>>();
++    for row in fixture["rows"].as_array().unwrap() {
++        let output = ChannelSpec::requires("out", &["law.source"]).with_value_types(&types(&row["source"]));
++        let input = ChannelSpec::requires("a", &["law.target"]).with_value_types(&types(&row["target"]));
++        assert_eq!(Registry::channel_compatible(&output, &input), row["compatible"].as_bool().unwrap(), "{row}");
++        if types(&row["source"]) == ["list"] {
++            assert_eq!(input.maps_lists(), row["laced"].as_bool().unwrap(), "{row}");
++        }
++        output.retire_cold();
++        input.retire_cold();
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🧫️fixtures/🔌️item-ports.json
+@@ -0,0 +1,16 @@
++{
++  "rule": "A pair is refused only when both sides declare, the sets are disjoint and the source is no list. A list wired to a port that declares types without list runs the operator item by item.",
++  "rows": [
++    {"source": ["list"], "target": ["number"], "compatible": true, "laced": true},
++    {"source": ["list"], "target": ["geometry"], "compatible": true, "laced": true},
++    {"source": ["list"], "target": ["vector", "point"], "compatible": true, "laced": true},
++    {"source": ["list"], "target": ["list"], "compatible": true, "laced": false},
++    {"source": ["list"], "target": [], "compatible": true, "laced": false},
++    {"source": ["number"], "target": ["number"], "compatible": true, "laced": false},
++    {"source": ["vector"], "target": ["vector", "point"], "compatible": true, "laced": false},
++    {"source": ["number"], "target": [], "compatible": true, "laced": false},
++    {"source": [], "target": ["number"], "compatible": true, "laced": false},
++    {"source": ["vector"], "target": ["geometry"], "compatible": false, "laced": false},
++    {"source": ["number"], "target": ["list"], "compatible": false, "laced": false}
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧪️tests/🔬️unit/🌊️evaluation-and-baseline-laws/🔢️port-count.json
+@@ -0,0 +1,7 @@
++{
++  "cases": [
++    { "name": "a fixed operator keeps its own count input", "variadicMinimum": null, "outputPorts": ["result"], "count": null },
++    { "name": "a variadic operator counts its authored ports", "variadicMinimum": 1, "outputPorts": ["0", "1", "2"], "count": 3 },
++    { "name": "a variadic operator without authored ports counts its minimum", "variadicMinimum": 2, "outputPorts": [], "count": 2 }
++  ]
++}

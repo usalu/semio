@@ -1,0 +1,98 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts
+@@ -33,6 +33,7 @@
+ import {repositoryCargoArtifactSourceBoundaryV1} from "../../💾️storage/🔒️enforcement/🟦️.ts";
+ import {recordStoreContentV1} from "../../../🏗️build/🧾️store-receipt/🟨️.mjs";
+ import {awaitCompilerProductLaneV1,compilerStoreRetainedV1,withRepositoryCompilerStoreProductV1,withRepositoryCompilerStoreV1,requireRepositoryCompilerStoreV1,recheckRepositoryCompilerStoreLaneV1,type RepositoryCompilerStoreV1} from "../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
++import {observeCompilerBackingV1} from "../../💾️storage/🔒️enforcement/🏗️compiler/📊️backing/🟦️.ts";
+ import {focusFromCargoArgumentsV1,laneMessageV1} from "../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
+ import {retryWhileProductLaneBusyV1} from "../../🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🎯️product/🟦️.ts";
+ import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+@@ -200,7 +201,7 @@
+   });
+ }
+ 
+-/** 🧊️ Inspects the authored Cargo selection inside its existing frozen release and compiler custody. */
++/** 🧊️ Inspects the authored Cargo selection inside its existing frozen release and compiler custody, sampling the compiler backing while the plan is held. */
+ export async function inspectHeldRepositoryCargoReleaseV1(manifest:string,args:readonly string[],workspace:string,options:Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl;store:RepositoryCompilerStoreV1;releaseSourceCut:unknown}>){
+  const {invocation,control,store,releaseSourceCut}=options;
+  if(requireRepositoryCompilerStoreV1(store,workspace,invocation,control)!=="release")throw refuseCachingV1("invalid","artifacts.actual-cargo-producer-workspace-and-mode-required");
+@@ -212,9 +213,9 @@
+  const environment={...store.environment,...await repositoryCargoSnapshotEnvironmentV1(source,workspace),SEMIO_BUILD_MODE:"release",CARGO_NET_OFFLINE:"true"},policy={...repositoryCargoArtifactBuildPolicyV1(source,workspace,environment),compilerConfiguration:join(source,".cargo/config.toml")};
+  return withRepositoryCompilerStoreProductV1(store,control,{manifest:lanePath,command:"build",producer:"artifact",arguments:args,crates:cargoLaneCratesV1(args,path,source),releaseSourceCut},async(view,actual)=>{
+   await recheckRepositoryCompilerStoreLaneV1(store,view,invocation,actual);requireFrozenReleaseSourceLaneV1(invocation,releaseSourceCut,actual);
+-  let authoredPlan:Parameters<NonNullable<CargoArtifactBuildOptionsV1["onAuthoredPlan"]>>[0]|undefined;
+-  await withCargoArtifactPlanV1(path,[...args],{...policy,buildDirectory:view.buildDirectory,captureDirectory:view.captureDirectory},{purpose:"authored-inspect",ledgerWorkspace:workspace,control:actual,storage:view.storage,sourceBoundary:repositoryCargoArtifactSourceBoundaryV1(),maximumObservationBytes:CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1,environment,consume:async()=>{throw Error("Authored inspection cannot consume artifacts");},onAuthoredPlan:plan=>{authoredPlan=plan;}},async plan=>{await plan.recheck();});
+-  await recheckRepositoryCompilerStoreLaneV1(store,view,invocation,actual);const current=requireFrozenReleaseSourceLaneV1(invocation,releaseSourceCut,actual);if(current.sourceRoot!==cut.sourceRoot||current.sourceDigest!==cut.sourceDigest||!authoredPlan)throw Error("Exact authored release plan required");
+-  return Object.freeze({sourceDigest:cut.sourceDigest,authoredPlan});
++  let authoredPlan:Parameters<NonNullable<CargoArtifactBuildOptionsV1["onAuthoredPlan"]>>[0]|undefined,compilerBacking:ReturnType<typeof observeCompilerBackingV1>|undefined;
++  await withCargoArtifactPlanV1(path,[...args],{...policy,buildDirectory:view.buildDirectory,captureDirectory:view.captureDirectory},{purpose:"authored-inspect",ledgerWorkspace:workspace,control:actual,storage:view.storage,sourceBoundary:repositoryCargoArtifactSourceBoundaryV1(),maximumObservationBytes:CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1,environment,consume:async()=>{throw Error("Authored inspection cannot consume artifacts");},onAuthoredPlan:plan=>{authoredPlan=plan;}},async plan=>{await plan.recheck();compilerBacking=observeCompilerBackingV1(store.storage,actual);});
++  await recheckRepositoryCompilerStoreLaneV1(store,view,invocation,actual);const current=requireFrozenReleaseSourceLaneV1(invocation,releaseSourceCut,actual);if(current.sourceRoot!==cut.sourceRoot||current.sourceDigest!==cut.sourceDigest||!authoredPlan||!compilerBacking)throw Error("Exact authored release plan required");
++  return Object.freeze({sourceDigest:cut.sourceDigest,authoredPlan,compilerBacking});
+  });
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧪️tests/release-preflight.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧪️tests/release-preflight.test.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧪️tests/release-preflight.test.ts
+@@ -0,0 +1,60 @@
++import {expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import {readFileSync} from "node:fs";
++import {isAbsolute,join,relative,resolve,sep} from "node:path";
++import ts from "typescript";
++import {inspectHeldRepositoryCargoReleaseV1} from "../🟦️.ts";
++
++test("release preflight refuses a foreign compiler store before compiler setup",async()=>{
++ const workspace=resolve("unopened-workspace"),source=resolve("unopened-source");
++ let touched=0;
++ const unavailableStore={get storage(){touched++;throw Error("unexpected storage setup");},get toolchain(){touched++;throw Error("unexpected toolchain setup");}};
++ for(const releaseSourceCut of [undefined,Object.freeze({sourceRoot:source,sourceDigest:"a".repeat(64)})]){
++  const request={invocation:{},control:{},store:unavailableStore,releaseSourceCut} as never;
++  await expect(inspectHeldRepositoryCargoReleaseV1(resolve(source,"Cargo.toml"),["--bins"],workspace,request)).rejects.toThrow("exact-live-compiler-store-reader-required");
++ }
++ expect(touched).toBe(0);
++});
++
++test("the held report samples the original backing within the selected plan and refuses a lost custody",async()=>{
++ const unit=ts.createSourceFile("artifact.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true);
++ const fn=unit.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="inspectHeldRepositoryCargoReleaseV1");
++ const text=fn!.getText(unit).replace(/^export /u,"").replace('await import("./🧊️release-lane/🟦️.ts")',"({requireFrozenReleaseSourceLaneV1: readHeldCut})");
++ const transformed=ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
++ const workspace=resolve("workspace"),sourceRoot=resolve("retained"),manifest=resolve(sourceRoot,"Cargo.toml"),releaseSourceCut={},invocation={},control={},actual={};
++ const authoredPlan={units:3},compilerBacking={version:1,workspaceReservedBytes:20,device:{availableBytes:40,totalBytes:100,reserveFloorBytes:2}};
++ const events:string[]=[];
++ let held=false,retired=false;
++ const recheck=async()=>{events.push("recheck");if(retired)throw Error("custody ended");};
++ const store={environment:{},storage:{},toolchain:{}};
++ const ports={
++  resolve,relative,isAbsolute,join,sep,realpathSync:(path:string)=>path,
++  readHeldCut:(original:unknown,token:unknown)=>{expect(original).toBe(invocation);expect(token).toBe(releaseSourceCut);return {sourceRoot,sourceDigest:"sealed"};},
++  requireRepositoryCompilerStoreV1:()=>"release",
++  refuseCachingV1:(_kind:string,code:string)=>Error(code),
++  repositoryCargoSnapshotEnvironmentV1:async()=>({}),
++  repositoryCargoArtifactBuildPolicyV1:()=>({}),
++  repositoryCargoArtifactSourceBoundaryV1:()=>({}),
++  cargoLaneCratesV1:()=>[],
++  CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1:1,
++  withRepositoryCompilerStoreProductV1:(owned:unknown,_control:unknown,_request:unknown,use:(view:unknown,phase:unknown)=>Promise<unknown>)=>{expect(owned).toBe(store);return use({storage:{}},actual);},
++  recheckRepositoryCompilerStoreLaneV1:recheck,
++  async withCargoArtifactPlanV1(path:string,_args:readonly string[],_policy:unknown,options:{onAuthoredPlan(plan:unknown):void},consume:(plan:unknown)=>Promise<void>){
++   expect(path).toBe(manifest);
++   held=true;
++   try{options.onAuthoredPlan(authoredPlan);await consume({recheck:async()=>{}});}
++   finally{held=false;events.push("plan closed");}
++  },
++  observeCompilerBackingV1(storage:unknown,phase:unknown){expect(held).toBe(true);expect(storage).toBe(store.storage);expect(phase).toBe(actual);events.push("sample");return compilerBacking;},
++ };
++ const run=()=>new Function(...Object.keys(ports),transformed+";return inspectHeldRepositoryCargoReleaseV1;")(...Object.values(ports))(manifest,["--bins"],workspace,{invocation,control,store,releaseSourceCut});
++ const report=await run();
++ expect(report).toEqual({sourceDigest:"sealed",authoredPlan,compilerBacking});
++ expect(events).toEqual(["recheck","sample","plan closed","recheck"]);
++ using database=new Database(":memory:");
++ const oracle=database.query<{report:string},[string,string,string]>("select json_object('sourceDigest',?1,'authoredPlan',json(?2),'compilerBacking',json(?3)) as report").get("sealed",JSON.stringify(authoredPlan),JSON.stringify(compilerBacking))!;
++ expect(report).toEqual(JSON.parse(oracle.report));
++ const sample=ports.observeCompilerBackingV1;
++ ports.observeCompilerBackingV1=(storage,phase)=>{retired=true;return sample(storage,phase);};
++ await expect(run()).rejects.toThrow("custody ended");
++});

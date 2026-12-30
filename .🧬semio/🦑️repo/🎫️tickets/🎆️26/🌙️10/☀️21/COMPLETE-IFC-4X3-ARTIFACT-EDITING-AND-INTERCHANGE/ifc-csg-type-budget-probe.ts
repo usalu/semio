@@ -1,0 +1,5 @@
+import {resolve} from "node:path";
+import {text} from "./ifc-csg-type-fixture.ts";
+(await import("./ifc-csg-type-overlay.ts")).register();
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io"),{parseIfc4x3Step}=await import(resolve(root,"step.ts")),{previewIfc4x3Type}=await import(resolve(root,"type-preview.ts")),before="#1020= IFCSHAPEREPRESENTATION(#202,'Body','CSG',(#1021));",ids=Array.from({length:20},(_,i)=>5000+i),after="#1020= IFCSHAPEREPRESENTATION(#202,'Body','CSG',("+ids.map(id=>"#"+id).join(",")+"));",duplicate=text.replace(before,after).replace(/ENDSEC;\s*END-ISO-10303-21;/,ids.map(id=>"#"+id+"=IFCCSGSOLID(#1022);\n").join("")+"ENDSEC;\nEND-ISO-10303-21;");if(duplicate===text)throw Error("fixture");
+const snap=await parseIfc4x3Step(duplicate);for(const maxValues of [128,256,512,768,1024,1200,1400,1600]){let entered=0;const out=await previewIfc4x3Type(snap,4003n,{maxValues,batchSize:4096,progress:e=>{if(e.phase==="type-csg"&&e.completed===0)entered++;}});console.log(JSON.stringify({maxValues,entered,meshes:out.artifact?.length??0,diagnostics:out.diagnostics.map(d=>d.code)}));}

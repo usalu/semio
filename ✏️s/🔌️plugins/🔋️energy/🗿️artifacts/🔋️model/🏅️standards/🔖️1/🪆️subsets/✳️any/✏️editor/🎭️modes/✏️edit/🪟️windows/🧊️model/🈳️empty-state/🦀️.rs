@@ -3,7 +3,7 @@
 //! A model file and a weather file enter through Open File; the weather start names the command that binds the picked file.
 
 use super::gestures::session::{Tool, DRAW_ZONE_UTILITY};
-use crate::editor_commands::{SELECT_WEATHER_FILE_ACTION_ID, SET_ACTIVE_EXAMPLE_ACTION_ID};
+use crate::editor_commands::{CAPTURE_PORTABLE_WEATHER_ACTION_ID, SELECT_WEATHER_FILE_ACTION_ID, SET_ACTIVE_EXAMPLE_ACTION_ID};
 use semio_framework::{OPEN_ARTIFACT_FILE_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID};
 use semio_plugin::DslValue;
 use semio_ui_locale::Locale;
@@ -38,7 +38,7 @@ pub fn empty_state(zones: usize, tool: Tool, locale: Locale) -> Option<DslValue>
         start(SET_ACTIVE_UTILITY_ACTION_ID, say("Draw zone", "Zone zeichnen"), &[("utilityId", DRAW_ZONE_UTILITY)]),
         start(SET_ACTIVE_EXAMPLE_ACTION_ID, say("Load example", "Beispiel laden"), &[("exampleId", EXAMPLE_ID)]),
         start(OPEN_ARTIFACT_FILE_ACTION_ID, say("Import model", "Modell importieren"), &[]),
-        start(OPEN_ARTIFACT_FILE_ACTION_ID, say("Choose weather", "Wetter wählen"), &[("bindAction", SELECT_WEATHER_FILE_ACTION_ID), ("extensions", ".epw")]),
+        start(OPEN_ARTIFACT_FILE_ACTION_ID, say("Choose weather", "Wetter wählen"), &[("bindAction", SELECT_WEATHER_FILE_ACTION_ID), ("captureAction", CAPTURE_PORTABLE_WEATHER_ACTION_ID), ("extensions", ".epw")]),
     ];
     Some(DslValue::object([("message".to_string(), text(message)), ("actions".to_string(), DslValue::Array(starts))]))
 }

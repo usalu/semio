@@ -35,6 +35,7 @@
     },
     "newLineSpeed": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Maximum line speed (0 = not declared)",

@@ -615,7 +615,7 @@ export async function executeRemoteExecutionActionV1(input:RemoteExecutionExecut
   if(!inlineOut)stage(stdoutDigest,collected.stdout);
   const diagnosticOnly=checkoutRun!==undefined&&!inlineErr&&!uploads.has(stderrDigest.hash);
   if(!inlineErr&&!diagnosticOnly)stage(stderrDigest,collected.stderr);
-  const outage=readRemoteExecutionPolicyV1().worker.outage;
+  const outage={...readRemoteExecutionPolicyV1().worker.outage,...toolName==="rustc"&&checkoutRun===undefined&&!linked?{retryStoreFull:false}:{}};
   const upload=async(rows:readonly {digest:RemoteExecutionDigestV1;source:Uint8Array|string}[])=>{
    if(rows.length===0)return;
    const absent=new Set((await retryRemoteExecutionContentOutageV1(()=>run.content.missing(run.instance,rows.map(row=>row.digest),run.signal),outage,run.signal)).map(digest=>digest.hash));

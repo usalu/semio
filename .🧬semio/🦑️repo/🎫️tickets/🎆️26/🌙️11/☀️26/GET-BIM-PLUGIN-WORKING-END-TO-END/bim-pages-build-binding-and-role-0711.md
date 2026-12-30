@@ -1,0 +1,33 @@
+# BIM Pages native provenance and role round trip
+
+## Guarded build acceptance
+
+The installer previously accepted an internally consistent browser/speed bundle reissued with a foreign source cut. The disposable checkout reproduced that acceptance in `20261230T070439669Z-21481-s9x1x8`. The build is now an independent installer input. Packaging, browser acceptance and the installer share the schema-checked, bounded reader for the separately SHA-256-pinned guarded build receipt. The installer checks the exact published BIM component receipt and Wasm identity against the compiler record, then matches the browser proof's source cut and compiler observation digest to that build. The speed proof continues to match the browser proof after this independent check.
+
+The rehearsal now recalculates the browser and speed identities, the visual verdict's browser digest, and the bundle pins when substituting a foreign source cut or compiler observation digest. SQLite independently classifies the neutral compiler binding vectors. The installer rejects these rewritten bundles, a missing build reference, changed build bytes, and a separately pinned build that names a different component receipt. All rejections preserve the disposable checkout. A valid synthetic bundle still installs and interrupted installation recovery still works. Latest successful rehearsal is `20261230T070742984Z-29172-9t6wdj`. The browser runner, visual verdict and acceptance bundle fixtures passed 53 checks in `20261230T070600969Z-24714-q2vq5x`.
+
+After the exact candidate has been built, packaged, sealed and accepted, pass the same guarded build receipt used for browser acceptance to the Pages installer. It stays outside the candidate and the browser evidence bundle.
+
+```text
+repo tools exec --light bun -- <ticket>/pages-install.ts <candidate> <checkout> <baseline.json> <baseline-sha256> <candidate-receipt-sha256> --check <acceptance-bundle.json> <acceptance-bundle-sha256> <guarded-build.json> <guarded-build-sha256>
+repo tools exec --light bun -- <ticket>/pages-install.ts <candidate> <checkout> <baseline.json> <baseline-sha256> <candidate-receipt-sha256> --apply <acceptance-bundle.json> <acceptance-bundle-sha256> <guarded-build.json> <guarded-build-sha256>
+```
+
+## Interactive coverage
+
+The browser acceptance inventory requires `surface-role-round-trip` in English and German under `gaps-files`. The driver changes from BIM editor to viewer and back through their authored role controls. It checks the current browser library document on both surfaces, the viewer Plan and its read-only affordances, and the exact native JSON before and after the role switch. It then verifies a new wall and one-step undo in the returned editor. The Viewer lacks the editor export command, so the exact JSON checks run in the editor. The independent SQLite inventory test confirms either missing locale is rejected. The acceptance and role fixture run `20261230T071024166Z-36445-eqeec3` passed 83 tests. Actual candidate browser execution remains pending.
+
+## Live renderer model-cache dependency recovery
+
+A concurrent host-ports update introduced unresolved imports for the decoded model cache, byte estimate and Three.js scene-object classifiers. This broke four live ShellHost suites in `20261230T070742993Z-29173-8r0dnb`. The held native parent and the exact `sheet-draft-0701.json` do not contain the new importer. The live parent was preserved. The restored cache handles independent count and byte limits with least-recently-used eviction, and the scene classifiers use the actual Three.js class markers. Two focused cases passed, with 21 assertions and an independent SQLite cache simulation, in `20261230T071024174Z-36444-sqd3zx`. Their exact live source hashes are `746aa92069508a09c8eee44e3160289f1224c954bbe9cf33d33b68e6ae2941db` and `ddbb64367caf5b7139877945d1c3b94eefc3b60256bc4a6889b9590457458117`. The cooperative estimate is in development.
+
+At 07:10 UTC the native resolver was live at workspace 9/254 and waiting for capacity. The current owned child request is `ed1debdb961f90984dc29dbc52380b35`. The frozen readback watcher, viewport Rust test, graph-demand Rust test and mounted ShellHost test remain live. The 0701 source layer remains the latest materialized candidate input. No current native component or Pages installation exists.
+
+## 07:14 UTC verification
+
+- The role round trip now additionally witnesses a baseline native wall ID in the viewer's actual indexed World scene. The fixture rejects a foreign scene and a matching instance without the corresponding indexed mesh. [Role evidence](bim-role-round-trip-evidence.md) records 29 passing tests and 156 assertions for the current browser driver. The exact candidate browser still needs to run this scenario.
+- The renderer estimator now resolves alongside the other two recovered imports. It counts shared backing buffers and texture resources without double-counting shared buffers, stops when the budget is exceeded, and yields for cancellation. At the combined run its source digest was `8d4527c6638cf693ef60203942fdb78f28100ef878dfc84e2bbb9f5506e62924`. The complete focused suite passed 109 tests and 260 assertions in `20261230T071304621Z-42875-xwzztu`, restoring the live ShellHost tests. A separate disposable Pages verification and install passed in `20261230T071304619Z-42874-ynfn4q`.
+- The glTF acceptance command now loads the independent checker from the absolute `BIM_SOURCE_ROOT` selected by the browser runner, consistent with the Python format oracles. The old command failed the controlled checkout witness in `20261230T071408184Z-45588-uc7r3v`; the selected checkout, missing-module refusal and relative-root refusal passed in `20261230T071437850Z-46754-if3xia`. The actual held-cut Three.js checker measured 30 nodes, 24 meshes and 4,604 triangles on its checked-in House GLB in `20261230T071437882Z-46755-tv4kza`. This was a fixture, not a new browser download.
+- The current exact browser proof binds scenario names, report inventories and candidate/build identities. It does not yet retain an immutable authored acceptance-script and oracle dependency closure. Keep that open for a separate source-custody change. The glTF fix binds its external checker correctly without closing the wider suite-custody gap.
+
+Final combined fixture run `20261230T071521890Z-48457-8upuba` passed 112 tests and 263 assertions, including the glTF source selection and non-finite depth and changing scene-roster estimator regressions. The final estimator postimage is `9973c04385a70305d474becf9fc38fa28e47d0c94410c8771a871c1b2cdfeb1f`. See [estimator evidence](bim-model-estimator-0715.md).

@@ -7,5 +7,56 @@
     "gateway",
     "document-original"
   ],
-  "receiptFrameOverhead": 19
+  "receiptFrameOverhead": 19,
+  "cancelExact": {
+    "instance": 73,
+    "otherInstance": 74,
+    "hash": "owned-blob",
+    "otherHash": "other-blob",
+    "maximumTurns": 4096,
+    "payloadBytes": 65536,
+    "minimumReleaseBytes": 65536,
+    "churnMessage": "unrelated traffic",
+    "customWakeEligible": false,
+    "heldChurnTurns": 1100
+  },
+  "deliveryContention": {
+    "instance": 83,
+    "body": [
+      9,
+      1,
+      7,
+      3
+    ],
+    "expected": [
+      "Busy",
+      "Delivered",
+      "Unavailable"
+    ],
+    "terminalChunks": {
+      "head": [
+        15,
+        17
+      ],
+      "tail": [
+        19,
+        23
+      ],
+      "cases": [
+        {
+          "cap": 4,
+          "body": [
+            15,
+            17,
+            19,
+            23
+          ]
+        },
+        {
+          "cap": 2,
+          "fault": "plugin.request-registry.body-too-large"
+        }
+      ]
+    }
+  }
 }

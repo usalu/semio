@@ -1,0 +1,5 @@
+# Active 3D editor report
+
+The active report now reads `Nest3dRunView` directly. Live placed and unplaced counts describe the working candidate; best counts, used containers, total mass, target volume and cargo figures describe the published best. Live overlaps and best conflicts are identified separately. Idle reports still call the saved-document report. The live unplaced count is total best demand minus the live row count, saturated at zero. No saved verification or export report is recomputed for the active table.
+
+The language-neutral fixture deliberately differs between live (1 placed, 4 unplaced) and best (2 placed, 3 unplaced), and includes cargo and target volume. `spatial-run-report-harness.py` compiles the actual row function against small view/locale stubs and passes the fixture; the Lodash oracle independently confirms the count and cargo arithmetic. The added editor unit test exercises the published view type. No full editor build or UI interaction was attempted in this pass; prior focused Rust operations stalled in admission.

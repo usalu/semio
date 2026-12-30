@@ -1,0 +1,7 @@
+# Stdio descriptor route follow-up
+
+The dry run of `repo components describe --all --profile prototype --facet model --snapshot-sources` forwards to `repo run workspace:components --output=stream -- describe --all --profile prototype --facet model --snapshot-sources`. Thus the documented wrapper still invokes the workspace task; the dry run does not prove that the graph can be bypassed, that the expected 13 owners are selected, or that descriptors can be published with the present graph storage.
+
+Prior CAD audit evidence describes `descriptor_is_fresh` emitting a native assembled pair to a private `SEMIO_DESCRIBE_EMIT_DIR`. It does not establish parity with the production Wasm factory under each owner's target-specific cfg. In particular video and documents ownership and cfg were not inspected in this follow-up, and neither native emission nor Wasm compilation has been proved mandatory or sufficient for all 13. Do not publish native output on this evidence alone.
+
+The registered Node source-read ingress queued behind active work even with a 64 MiB reservation; the read requests were cancelled. No component build, publication, source edit, or descriptor change was started. Once read access is admitted, compare each owner's Cargo targets, conditional compilation and factory inputs, and the canonical serializer and byte identity against a same-snapshot Wasm-produced pair before treating native output as a staged equivalent.

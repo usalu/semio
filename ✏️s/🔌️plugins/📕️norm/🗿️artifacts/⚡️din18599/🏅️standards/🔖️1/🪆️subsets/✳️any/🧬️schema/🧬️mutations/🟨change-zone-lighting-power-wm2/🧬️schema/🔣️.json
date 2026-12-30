@@ -4,6 +4,9 @@
   "title": "ChangeZoneLightingPowerWM2",
   "type": "object",
   "additionalProperties": false,
+  "x-semio-inverse-rows": {
+    "bounded": 2
+  },
   "required": [
     "mutation",
     "zoneId",

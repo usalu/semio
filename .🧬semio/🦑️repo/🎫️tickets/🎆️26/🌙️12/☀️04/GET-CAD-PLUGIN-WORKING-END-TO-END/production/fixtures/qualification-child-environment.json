@@ -1,0 +1,212 @@
+{
+  "inherited": {
+    "CAD_CANCEL_FIXTURE": "1",
+    "CAD_CANCEL_WAIT_PROGRESS": "1",
+    "CAD_EXPECTED_INDEX_SHA256": "1",
+    "CAD_EXPECTED_PACKED_SHA256": "1",
+    "CAD_EXPECTED_RELEASE": "1",
+    "CAD_IMPORT_VERIFY_ONLY": "1",
+    "CAD_NATIVE_STATIC_SITE": "1",
+    "CAD_PREVIEW_CONFIRM_DIAGNOSTIC": "1",
+    "CAD_PREVIEW_HOPS": "1",
+    "CAD_REQUIRE_EMPTY_NEW": "1",
+    "CAD_REQUIRE_EXTENSIONS": "1",
+    "CAD_REQUIRE_EXTENSION_AUTOLOAD": "1",
+    "CAD_STRESS_ARCHIVE": "1",
+    "CAD_STRICT_ROUNDTRIP": "1",
+    "CAD_VERIFY_TOUCH_TARGETS": "1",
+    "EXPECT": "1",
+    "FRESH_DUPLICATE": "1",
+    "FROM": "1",
+    "KEEP": "1",
+    "LIST": "1",
+    "ONLY": "1",
+    "PANEL": "1",
+    "PART": "1",
+    "PROFILE": "1",
+    "SELECT": "1",
+    "SHOT": "1",
+    "SKIP": "1",
+    "VERIFY_RELOAD": "1",
+    "cad_import_verify_only": "1",
+    "CAD_BROWSER_CHANNEL": "chrome",
+    "PATH": "/tools",
+    "PLAYWRIGHT_BROWSERS_PATH": "/cache/chromium",
+    "SEMIO_TOOLCHAIN": "pinned"
+  },
+  "cases": [
+    {
+      "name": "cancel uses the scene, without waiting for progress",
+      "strict": true,
+      "overrides": {
+        "CAD_CANCEL_FIXTURE": "scene"
+      },
+      "expected": {
+        "CAD_BROWSER_CHANNEL": "chrome",
+        "PATH": "/tools",
+        "PLAYWRIGHT_BROWSERS_PATH": "/cache/chromium",
+        "SEMIO_TOOLCHAIN": "pinned",
+        "CAD_REQUIRE_EMPTY_NEW": "1",
+        "CAD_PREVIEW_HOPS": "0",
+        "CAD_PREVIEW_CONFIRM_DIAGNOSTIC": "0",
+        "CAD_CANCEL_FIXTURE": "scene"
+      },
+      "flags": [
+        "--no-env-file"
+      ]
+    },
+    {
+      "name": "active cancellation waits for transfer progress",
+      "strict": true,
+      "overrides": {
+        "CAD_CANCEL_FIXTURE": "scene",
+        "CAD_CANCEL_WAIT_PROGRESS": "1"
+      },
+      "expected": {
+        "CAD_BROWSER_CHANNEL": "chrome",
+        "PATH": "/tools",
+        "PLAYWRIGHT_BROWSERS_PATH": "/cache/chromium",
+        "SEMIO_TOOLCHAIN": "pinned",
+        "CAD_REQUIRE_EMPTY_NEW": "1",
+        "CAD_PREVIEW_HOPS": "0",
+        "CAD_PREVIEW_CONFIRM_DIAGNOSTIC": "0",
+        "CAD_CANCEL_FIXTURE": "scene",
+        "CAD_CANCEL_WAIT_PROGRESS": "1"
+      },
+      "flags": [
+        "--no-env-file"
+      ]
+    },
+    {
+      "name": "OBJ checks its named verify-only scenario",
+      "strict": true,
+      "overrides": {
+        "CAD_CANCEL_FIXTURE": "obj",
+        "CAD_IMPORT_VERIFY_ONLY": "1"
+      },
+      "expected": {
+        "CAD_BROWSER_CHANNEL": "chrome",
+        "PATH": "/tools",
+        "PLAYWRIGHT_BROWSERS_PATH": "/cache/chromium",
+        "SEMIO_TOOLCHAIN": "pinned",
+        "CAD_REQUIRE_EMPTY_NEW": "1",
+        "CAD_PREVIEW_HOPS": "0",
+        "CAD_PREVIEW_CONFIRM_DIAGNOSTIC": "0",
+        "CAD_CANCEL_FIXTURE": "obj",
+        "CAD_IMPORT_VERIFY_ONLY": "1"
+      },
+      "flags": [
+        "--no-env-file"
+      ]
+    },
+    {
+      "name": "ordinary large reload does not include stress actions",
+      "strict": true,
+      "overrides": {
+        "VERIFY_RELOAD": "1"
+      },
+      "expected": {
+        "CAD_BROWSER_CHANNEL": "chrome",
+        "PATH": "/tools",
+        "PLAYWRIGHT_BROWSERS_PATH": "/cache/chromium",
+        "SEMIO_TOOLCHAIN": "pinned",
+        "CAD_REQUIRE_EMPTY_NEW": "1",
+        "CAD_PREVIEW_HOPS": "0",
+        "CAD_PREVIEW_CONFIRM_DIAGNOSTIC": "0",
+        "VERIFY_RELOAD": "1"
+      },
+      "flags": [
+        "--no-env-file"
+      ]
+    },
+    {
+      "name": "stress requires both copies and reload",
+      "strict": true,
+      "overrides": {
+        "VERIFY_RELOAD": "1",
+        "FRESH_DUPLICATE": "1"
+      },
+      "expected": {
+        "CAD_BROWSER_CHANNEL": "chrome",
+        "PATH": "/tools",
+        "PLAYWRIGHT_BROWSERS_PATH": "/cache/chromium",
+        "SEMIO_TOOLCHAIN": "pinned",
+        "CAD_REQUIRE_EMPTY_NEW": "1",
+        "CAD_PREVIEW_HOPS": "0",
+        "CAD_PREVIEW_CONFIRM_DIAGNOSTIC": "0",
+        "VERIFY_RELOAD": "1",
+        "FRESH_DUPLICATE": "1"
+      },
+      "flags": [
+        "--no-env-file"
+      ]
+    },
+    {
+      "name": "pointer chooses only its configured suites",
+      "strict": true,
+      "overrides": {
+        "ONLY": "material,plane,layer",
+        "CAD_NATIVE_STATIC_SITE": "1",
+        "CAD_EXPECTED_RELEASE": "0123456789ab"
+      },
+      "expected": {
+        "CAD_BROWSER_CHANNEL": "chrome",
+        "PATH": "/tools",
+        "PLAYWRIGHT_BROWSERS_PATH": "/cache/chromium",
+        "SEMIO_TOOLCHAIN": "pinned",
+        "CAD_REQUIRE_EMPTY_NEW": "1",
+        "CAD_PREVIEW_HOPS": "0",
+        "CAD_PREVIEW_CONFIRM_DIAGNOSTIC": "0",
+        "ONLY": "material,plane,layer",
+        "CAD_NATIVE_STATIC_SITE": "1",
+        "CAD_EXPECTED_RELEASE": "0123456789ab"
+      },
+      "flags": [
+        "--no-env-file"
+      ]
+    },
+    {
+      "name": "manual gate keeps intentional diagnostic settings",
+      "strict": false,
+      "overrides": {
+        "CAD_CANCEL_FIXTURE": "scene"
+      },
+      "expected": {
+        "CAD_CANCEL_FIXTURE": "scene",
+        "CAD_CANCEL_WAIT_PROGRESS": "1",
+        "CAD_EXPECTED_INDEX_SHA256": "1",
+        "CAD_EXPECTED_PACKED_SHA256": "1",
+        "CAD_EXPECTED_RELEASE": "1",
+        "CAD_IMPORT_VERIFY_ONLY": "1",
+        "CAD_NATIVE_STATIC_SITE": "1",
+        "CAD_PREVIEW_CONFIRM_DIAGNOSTIC": "1",
+        "CAD_PREVIEW_HOPS": "1",
+        "CAD_REQUIRE_EMPTY_NEW": "1",
+        "CAD_REQUIRE_EXTENSIONS": "1",
+        "CAD_REQUIRE_EXTENSION_AUTOLOAD": "1",
+        "CAD_STRESS_ARCHIVE": "1",
+        "CAD_STRICT_ROUNDTRIP": "1",
+        "CAD_VERIFY_TOUCH_TARGETS": "1",
+        "EXPECT": "1",
+        "FRESH_DUPLICATE": "1",
+        "FROM": "1",
+        "KEEP": "1",
+        "LIST": "1",
+        "ONLY": "1",
+        "PANEL": "1",
+        "PART": "1",
+        "PROFILE": "1",
+        "SELECT": "1",
+        "SHOT": "1",
+        "SKIP": "1",
+        "VERIFY_RELOAD": "1",
+        "cad_import_verify_only": "1",
+        "CAD_BROWSER_CHANNEL": "chrome",
+        "PATH": "/tools",
+        "PLAYWRIGHT_BROWSERS_PATH": "/cache/chromium",
+        "SEMIO_TOOLCHAIN": "pinned"
+      },
+      "flags": []
+    }
+  ]
+}

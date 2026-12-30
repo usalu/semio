@@ -4,7 +4,7 @@ name = "semio-s-plugin-norm-compliance"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Norm compliance facade: re-exports the core and adds the norm family, incremental evaluation, design cases, reasons and the norm artifact record"
+description = "Norm compliance facade: re-exports the core and adds the norm family, incremental evaluation, design cases, refusals and the norm artifact record"
 
 [package.metadata.semio]
 role = "library"
@@ -29,6 +29,7 @@ semio-framework-artifact-reference = { workspace = true, optional = true }
 semio-framework-diagnostic = { workspace = true }
 semio-framework-dispatch-macros = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
+semio-framework-job = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { workspace = true }

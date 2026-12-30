@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { gitQuietEnvironmentV1 } from "../🌿️git/🔕️monitor/🟦️.ts";
 import { TOOL_REGISTRY_V1, type ToolEntryV1, type ToolRegistryV1 } from "../📖️registry/🟦️.ts";
 
 /** 🔌️ What the environment of a tool run depends on besides the registry. */
@@ -32,7 +33,8 @@ export function registeredEnvironmentV1(environment: Readonly<Record<string, str
   return Object.fromEntries(entries(Object.fromEntries(Object.entries(environment).filter(([, value]) => value !== undefined)), platform));
 }
 
-/** 🌿️ Builds the environment of one tool run: the ambient variables filtered by the registry (IDE and debugger injections are always dropped, `allowlist` tools keep only the base and their own), then the tool's fixed values and cache directories, then what the caller passed explicitly. */
+/** 🌿️ Builds the environment of one tool run: the ambient variables filtered by the registry (IDE and debugger injections are always dropped, `allowlist` tools keep only the base and their own), then the tool's fixed values and cache directories, then what the caller passed explicitly; git never asks the file monitor of a checkout.
+ * @see ../🌿️git/🔕️monitor/🟦️.ts */
 export function toolEnvironmentV1(entry: ToolEntryV1, ambient: Readonly<Record<string, string | undefined>>, explicit: Readonly<Record<string, string | undefined>>, context: ToolEnvironmentContextV1, registry: ToolRegistryV1 = TOOL_REGISTRY_V1): Record<string, string> {
   const platform = context.platform ?? process.platform, matches = (patterns: readonly string[], name: string): boolean => patterns.some(pattern => toolEnvironmentNameMatchesV1(pattern, name, platform));
   const denied = [...registry.environment.deny, ...entry.environment.deny], kept = entry.environment.mode === "allowlist" ? [...registry.environment.base, ...entry.environment.pass] : undefined;
@@ -52,5 +54,5 @@ export function toolEnvironmentV1(entry: ToolEntryV1, ambient: Readonly<Record<s
     if (value === undefined) result.delete(name); else result.set(name, value);
   }
   result.set("SEMIO_TOOL_RUN", entry.id);
-  return Object.fromEntries(result);
+  return entry.id === "git" ? gitQuietEnvironmentV1(Object.fromEntries(result)) : Object.fromEntries(result);
 }

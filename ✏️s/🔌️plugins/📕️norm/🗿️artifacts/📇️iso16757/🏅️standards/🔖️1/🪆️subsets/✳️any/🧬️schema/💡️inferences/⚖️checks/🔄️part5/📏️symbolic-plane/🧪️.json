@@ -419,5 +419,59 @@
       "geometryId": "target"
     },
     "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "no-dimension",
+    "geometry": {
+      "node": "primitive",
+      "kind": "box",
+      "parameters": {
+        "width": 0,
+        "height": 0,
+        "depth": 0
+      }
+    },
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "one-side-only",
+    "geometry": {
+      "node": "primitive",
+      "kind": "box",
+      "parameters": {
+        "width": 2,
+        "height": 0,
+        "depth": 0
+      }
+    },
+    "expected": "UnverifiedBasis"
+  },
+  {
+    "id": "flat-and-empty-union",
+    "geometry": {
+      "node": "boolean",
+      "operator": "Union",
+      "children": [
+        {
+          "node": "primitive",
+          "kind": "box",
+          "parameters": {
+            "width": 2,
+            "height": 1,
+            "depth": 0
+          }
+        },
+        {
+          "node": "primitive",
+          "kind": "box",
+          "parameters": {
+            "width": 0,
+            "height": 0,
+            "depth": 0
+          }
+        }
+      ]
+    },
+    "expected": "UnverifiedBasis"
   }
 ]

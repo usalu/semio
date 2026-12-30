@@ -1,0 +1,47 @@
+{
+  "schema": "semio.test.beyond-host-progress/v1",
+  "rows": [
+    {
+      "phase": "QUEUED",
+      "claimed": false,
+      "remaining": 1000,
+      "expected": "waiting"
+    },
+    {
+      "phase": "UNKNOWN",
+      "claimed": false,
+      "remaining": 0,
+      "expected": "settling"
+    },
+    {
+      "phase": "EXECUTING",
+      "claimed": true,
+      "remaining": 0,
+      "expected": "executing"
+    },
+    {
+      "phase": "QUEUED",
+      "claimed": true,
+      "remaining": 0,
+      "expected": "requeued"
+    },
+    {
+      "phase": "UNKNOWN",
+      "claimed": true,
+      "remaining": 0,
+      "expected": "pending"
+    },
+    {
+      "phase": "CACHE_CHECK",
+      "claimed": true,
+      "remaining": 0,
+      "expected": "requeued"
+    },
+    {
+      "phase": "COMPLETED",
+      "claimed": false,
+      "remaining": 0,
+      "expected": "finishing"
+    }
+  ]
+}

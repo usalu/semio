@@ -19,7 +19,7 @@
     "packageId": "semio:fixture",
     "role": "extension",
     "execution": "declarative",
-    "executionProtocol": { "appChannelVersion": 28 },
+    "executionProtocol": { "appChannelVersion": 29 },
     "quotas": {},
     "contributions": {},
     "manifest": {

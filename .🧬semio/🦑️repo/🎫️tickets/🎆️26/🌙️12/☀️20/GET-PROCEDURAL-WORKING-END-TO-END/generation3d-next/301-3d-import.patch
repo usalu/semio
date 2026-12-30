@@ -1,0 +1,390 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
+@@ -324,7 +324,7 @@
+         _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Generation3dPlayApp>>>,
+     ) -> Option<usize> {
+         if matches!(command, Generation3dCommand::ImportDocument(_)) {
+-            return GENERATION3D_RETAINED_CAPACITY.rows_for_items(snapshot.host_snapshot.widgets.len().checked_add(3)?);
++            return GENERATION3D_RETAINED_CAPACITY.rows_for_items(snapshot.host_snapshot.widgets.len().checked_add(32)?);
+         }
+         generation3d_bounded_extent(command, snapshot, interaction)
+     }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs
+@@ -45,7 +45,7 @@
+         }
+         _ => return Err(Fault::from("Choose a complete texture target")),
+     };
+-    let accept = if target.is_some() { ".png,.jpg,.jpeg".into() } else { document_io::import_accept_filter().map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_IMPORT_ACCEPT), error.to_string()))? };
++    let accept = if target.is_some() { ".png,.jpg,.jpeg".into() } else { document_io::model_accept_filter().map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_IMPORT_ACCEPT), error.to_string()))? };
+     Ok(Emit::effect(Effect::RequestFileOpen {
+         max_file_bytes: None,
+         req: semio_plugin::RequestId(GENERATION3D_IMPORT_REQUEST_ID),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,8 @@
+ semio-s-artifact-procedural-3d-editor-config = { workspace = true }
+ semio-s-artifact-procedural-3d-io = { workspace = true }
+ semio-s-artifact-procedural-3d-model = { workspace = true }
++semio-framework-artifact-flow-flow = { workspace = true }
++semio-s-artifact-procedural-3d-mut-synapses = { workspace = true }
+ semio-s-artifact-procedural-3d-mut-widgets = { workspace = true }
+ semio-s-artifact-procedural-3d-mutations = { workspace = true }
+ semio-s-artifact-procedural-3d-set-widget-input = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
+@@ -23,6 +23,10 @@
+ #![allow(clippy::result_large_err)]
+ 
+ use semio_s_artifact_procedural_3d_editor_commands::set_active_example::config_load_mutations;
++use semio_framework_artifact_flow_flow::{FlowHostSnapshot, Widget};
++use semio_s_artifact_procedural_3d_mut_synapses::connect_synapse::ConnectSynapse;
++use semio_s_artifact_procedural_3d_mut_widgets::create_widget::CreateWidget;
++use semio_s_artifact_procedural_3d_mut_widgets::move_widget::MoveWidget;
+ use semio_s_artifact_procedural_3d_editor_config::Generation3dConfig;
+ use semio_s_artifact_procedural_3d_editor_config::Generation3dConfigMutation;
+ use semio_s_artifact_procedural_3d_io::document_io;
+@@ -68,16 +72,16 @@
+     Fault::new(FaultOrigin::App, FaultCode::new(code), message.into())
+ }
+ 
+-/// 📏️ Admits one whole payload against [`GENERATION3D_IMPORT_TOTAL_BYTES`] — a refusal is typed and named,
+-/// never a truncation.
++/// 📏️ Admits one whole payload against [`GENERATION3D_IMPORT_TOTAL_BYTES`] — a refusal is typed, names the limit in
++/// English and German, and never truncates.
+ pub fn admit_payload(payload: &str) -> Result<(), Fault> {
+     if payload.len() > GENERATION3D_IMPORT_TOTAL_BYTES {
+-        return Err(import_fault(GENERATION3D_IMPORT_CAPACITY_CODE, format!("an imported file of {} bytes exceeds one artifact-lane edit ({GENERATION3D_IMPORT_TOTAL_BYTES} bytes)", payload.len())));
++        return Err(semio_plugin::file_transfer::size_refusal(GENERATION3D_IMPORT_CAPACITY_CODE, payload.len(), GENERATION3D_IMPORT_TOTAL_BYTES));
+     }
+     Ok(())
+ }
+ 
+-/// 📥️ Admits the whole payload and replaces the document with what it holds.
++/// 📥️ Admits the whole payload: a 3D file joins the graph, a whole document replaces it.
+ pub fn emit(payload: &ImportDocument, doc: &ArtifactView<'_, Generation3dSnapshot>, cfg: &ConfigView<'_, Generation3dConfig>) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
+     emit_with_replacement_unserved(payload, doc, cfg, |_| Vec::new()).map(|(emit, _)| emit)
+ }
+@@ -91,6 +95,7 @@
+ ) -> Result<(Emit<Generation3dMutation, Generation3dConfigMutation>, Option<Vec<String>>), Fault> {
+     admit_payload(&payload.payload)?;
+     match (&payload.widget_id, &payload.channel, &payload.texture_id) {
++        (None, None, None) if document_io::is_model_name(&payload.name) => append_model(&payload.name, &payload.payload, doc, unserved_of),
+         (None, None, None) => apply_complete_payload(&payload.name, &payload.payload, cfg, unserved_of),
+         (Some(widget), Some(channel), Some(texture)) => {
+             let (id, channel, text) = semio_s_artifact_procedural_3d_set_widget_input::mesh_source_text(&doc.snapshot.host_snapshot, widget, channel).map_err(Fault::from)?;
+@@ -102,7 +107,71 @@
+     }
+ }
+ 
+-/// 📥️ Decodes one whole payload and replaces the document with what it holds.
++/// 📏️ The bytes one note takes as an evaluation request carries it.
++pub fn note_wire_bytes(text: &str) -> usize {
++    text.chars().map(|character| if matches!(character, '"' | '\\' | '\n' | '\r' | '\t') { 4 } else { character.len_utf8() }).sum()
++}
++
++/// ➕️ Adds one 3D file to the graph as its content, import node and preview, in one undoable edit.
++fn append_model(
++    name: &str,
++    payload: &str,
++    doc: &ArtifactView<'_, Generation3dSnapshot>,
++    unserved_of: impl FnOnce(&Generation3dSnapshot) -> Vec<String>,
++) -> Result<(Emit<Generation3dMutation, Generation3dConfigMutation>, Option<Vec<String>>), Fault> {
++    let imported = document_io::import_model(name, payload).map_err(|error| import_fault("generation3d.io.import", error.to_string()))?;
++    let offered: usize = imported.host_snapshot.widgets.iter().map(|widget| match widget {
++        Widget::InputNote { text, .. } => note_wire_bytes(text),
++        _ => 0,
++    }).sum();
++    if offered > document_io::MODEL_NOTE_MAXIMUM_WIRE_BYTES {
++        imported.retire_cold();
++        return Err(semio_plugin::file_transfer::size_refusal(GENERATION3D_IMPORT_CAPACITY_CODE, offered, document_io::MODEL_NOTE_MAXIMUM_WIRE_BYTES));
++    }
++    let unserved = unserved_of(&imported);
++    let artifact_mutations = model_leaves(&doc.snapshot.host_snapshot, &imported.host_snapshot);
++    imported.retire_cold();
++    Ok((Emit { artifact_mutations, ..Default::default() }, Some(unserved)))
++}
++
++fn renamed(widget: &Widget, suffix: &str) -> Option<Widget> {
++    let mut widget = widget.clone();
++    match &mut widget {
++        Widget::InputNote { id, .. } | Widget::Neuron { id, .. } | Widget::OutputPreview { id, .. } => id.push_str(suffix),
++        _ => return None,
++    }
++    Some(widget)
++}
++
++/// 🌱️ The mutation leaves that place an imported fragment below the graph under free ids.
++pub fn model_leaves(graph: &FlowHostSnapshot, fragment: &FlowHostSnapshot) -> Vec<Generation3dMutation> {
++    let taken = |id: String| graph.widgets.iter().any(|widget| semio_s_artifact_procedural_3d_model::widget_id(widget) == id) || graph.synapses.iter().any(|synapse| synapse.id == id);
++    let mut number = 1usize;
++    while fragment.widgets.iter().map(semio_s_artifact_procedural_3d_model::widget_id).chain(fragment.synapses.iter().map(|synapse| synapse.id.as_str())).any(|id| taken(format!("{id}-{number}"))) {
++        number += 1;
++    }
++    let suffix = format!("-{number}");
++    let top = graph.layout.iter().map(|(_, layout)| layout.y + 160.0).fold(0.0, f64::max);
++    let mut leaves = Vec::new();
++    for (index, widget) in fragment.widgets.iter().filter_map(|widget| renamed(widget, &suffix)).enumerate() {
++        leaves.push(Generation3dMutation::CreateWidget(CreateWidget { index: graph.widgets.len() + index, widget }));
++    }
++    for (id, layout) in &fragment.layout {
++        let mut layout = layout.clone();
++        layout.y += top;
++        leaves.push(Generation3dMutation::MoveWidget(MoveWidget { id: format!("{id}{suffix}"), layout }));
++    }
++    for (index, synapse) in fragment.synapses.iter().enumerate() {
++        let mut synapse = synapse.clone();
++        synapse.id.push_str(&suffix);
++        synapse.from.push_str(&suffix);
++        synapse.to.push_str(&suffix);
++        leaves.push(Generation3dMutation::ConnectSynapse(ConnectSynapse { index: graph.synapses.len() + index, synapse }));
++    }
++    leaves
++}
++
++/// 📥️ Decodes one whole document payload and replaces the document with what it holds.
+ ///
+ /// 🚨️ Bytes that are not the format their name claims are a TYPED fault carrying why. They are never
+ /// an empty document reported as success — the exact failure mode ticket
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! (`semio_framework::kernel::ImportStaging`), so the one size rule this command owns is one Artifact-lane
+ //! edit, refused by name before anything is decoded.
+ 
+-use super::{admit_payload, GENERATION3D_IMPORT_CAPACITY_CODE, GENERATION3D_IMPORT_TOTAL_BYTES};
++use super::{admit_payload, document_io, model_leaves, Generation3dMutation, GENERATION3D_IMPORT_CAPACITY_CODE, GENERATION3D_IMPORT_TOTAL_BYTES};
+ 
+ /// ⚖️ LAW: a payload at the budget reaches the decoder, one byte more is refused with the capacity code the
+ /// language-agnostic surface fixture names (`🧫️fixtures/🚪️io/🗿️artifact-surface.json` `faultCodes.capacity`).
+@@ -14,3 +14,18 @@
+     let refused = admit_payload(&"x".repeat(GENERATION3D_IMPORT_TOTAL_BYTES + 1)).expect_err("one byte above the budget is refused");
+     assert_eq!(refused.code.0, GENERATION3D_IMPORT_CAPACITY_CODE);
+ }
++
++/// 🧊️ A 3D file becomes three widgets and one wire under ids the graph does not hold yet.
++#[test]
++fn a_3d_file_joins_the_graph_under_free_ids() {
++    let fragment = document_io::import_model("cube.stl", include_str!("../🧫️fixtures/🧫️cube.stl")).expect("the fixture imports");
++    let leaves = model_leaves(&fragment.host_snapshot, &fragment.host_snapshot);
++    let created: Vec<&str> = leaves.iter().filter_map(|leaf| match leaf {
++        Generation3dMutation::CreateWidget(created) => Some(semio_s_artifact_procedural_3d_model::widget_id(&created.widget)),
++        _ => None,
++    }).collect();
++    assert_eq!(created.len(), fragment.host_snapshot.widgets.len());
++    assert!(created.iter().all(|id| fragment.host_snapshot.widgets.iter().all(|widget| semio_s_artifact_procedural_3d_model::widget_id(widget) != *id)));
++    assert_eq!(leaves.iter().filter(|leaf| matches!(leaf, Generation3dMutation::ConnectSynapse(_))).count(), fragment.host_snapshot.synapses.len());
++    fragment.retire_cold();
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🟦️.test.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🟦️.test.ts
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,20 @@
++/** 📥️ Checks the STL file the import tests and journeys use with three.js: its triangles enclose a volume of 8. */
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { Vector3 } from "three";
++import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
++
++const text = readFileSync(new URL("./🧫️fixtures/🧫️cube.stl", import.meta.url), "utf8");
++
++describe("import fixture", () => {
++  test("cube.stl is a closed 2 by 2 by 2 cube that fits one evaluation request", () => {
++    const positions = new STLLoader().parse(text).getAttribute("position");
++    const corner = (index: number) => new Vector3().fromBufferAttribute(positions, index);
++    let volume = 0;
++    for (let first = 0; first < positions.count; first += 3) volume += corner(first).dot(corner(first + 1).cross(corner(first + 2))) / 6;
++    expect(positions.count / 3).toBe(12);
++    expect(volume).toBeCloseTo(8, 6);
++    const wire = [...text].reduce((sum, character) => sum + ('"\\\n\r\t'.includes(character) ? 4 : Buffer.byteLength(character)), 0);
++    expect(wire).toBeLessThan(30720);
++  });
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🧫️fixtures/🧫️cube.stl b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🧫️fixtures/🧫️cube.stl
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🧫️fixtures/🧫️cube.stl
+@@ -0,0 +1,86 @@
++solid cube
++facet normal 0 0 -1
++ outer loop
++  vertex 0 0 0
++  vertex 0 2 0
++  vertex 2 2 0
++ endloop
++endfacet
++facet normal 0 0 -1
++ outer loop
++  vertex 0 0 0
++  vertex 2 2 0
++  vertex 2 0 0
++ endloop
++endfacet
++facet normal 0 0 1
++ outer loop
++  vertex 0 0 2
++  vertex 2 0 2
++  vertex 2 2 2
++ endloop
++endfacet
++facet normal 0 0 1
++ outer loop
++  vertex 0 0 2
++  vertex 2 2 2
++  vertex 0 2 2
++ endloop
++endfacet
++facet normal 0 -1 0
++ outer loop
++  vertex 0 0 0
++  vertex 2 0 0
++  vertex 2 0 2
++ endloop
++endfacet
++facet normal 0 -1 0
++ outer loop
++  vertex 0 0 0
++  vertex 2 0 2
++  vertex 0 0 2
++ endloop
++endfacet
++facet normal 0 1 0
++ outer loop
++  vertex 0 2 0
++  vertex 0 2 2
++  vertex 2 2 2
++ endloop
++endfacet
++facet normal 0 1 0
++ outer loop
++  vertex 0 2 0
++  vertex 2 2 2
++  vertex 2 2 0
++ endloop
++endfacet
++facet normal -1 0 0
++ outer loop
++  vertex 0 0 0
++  vertex 0 0 2
++  vertex 0 2 2
++ endloop
++endfacet
++facet normal -1 0 0
++ outer loop
++  vertex 0 0 0
++  vertex 0 2 2
++  vertex 0 2 0
++ endloop
++endfacet
++facet normal 1 0 0
++ outer loop
++  vertex 2 0 0
++  vertex 2 2 0
++  vertex 2 2 2
++ endloop
++endfacet
++facet normal 1 0 0
++ outer loop
++  vertex 2 0 0
++  vertex 2 2 2
++  vertex 2 0 2
++ endloop
++endfacet
++endsolid cube
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+@@ -131,11 +131,47 @@
+     pub fn import_accept_filter() -> Result<String, semio_framework_diagnostic::TextError> {
+         let mut extensions = Vec::new();
+         for row in IMPORT_FORMATS.iter() {
++            extensions.extend(descriptor_of(row)?.extensions);
++        }
++        Ok(extensions.join(","))
++    }
++
++    /// 📥️ File names "Import 3D File…" reads besides the mesh rows: exact B-Rep text.
++    pub const STEP_EXTENSIONS: [&str; 2] = [".step", ".stp"];
++
++    /// 📏️ Most bytes the imported file text may take inside one evaluation request, quotes, backslashes and line
++    /// breaks four bytes each: the request holds it twice and may hold 65 536 bytes.
++    pub const MODEL_NOTE_MAXIMUM_WIRE_BYTES: usize = 30_720;
++
++    fn ends_with_any(name: &str, extensions: &[&str]) -> bool {
++        let lowered = name.to_ascii_lowercase();
++        extensions.iter().any(|extension| lowered.ends_with(extension))
++    }
++
++    /// 🧊️ Whether a picked file is a 3D model that joins the graph, rather than a whole document that replaces it.
++    pub fn is_model_name(name: &str) -> bool {
++        ends_with_any(name, &STEP_EXTENSIONS) || import_row_for_name(name).is_ok_and(|row| !is_document_format(row.id))
++    }
++
++    /// 📂️ The `accept` filter of "Import 3D File…".
++    pub fn model_accept_filter() -> Result<String, semio_framework_diagnostic::TextError> {
++        let mut extensions: Vec<String> = STEP_EXTENSIONS.iter().map(|extension| (*extension).to_string()).collect();
++        for row in IMPORT_FORMATS.iter().filter(|row| !is_document_format(row.id)) {
+             extensions.extend(descriptor_of(row)?.extensions);
+         }
+         Ok(extensions.join(","))
+     }
+ 
++    /// 🧩️ The source widgets one 3D file becomes: the file's content, its import node and a preview.
++    pub fn import_model(name: &str, payload: &str) -> Result<Generation3dSnapshot, semio_framework_diagnostic::TextError> {
++        let bytes = import_payload_bytes(payload)?;
++        if ends_with_any(name, &STEP_EXTENSIONS) {
++            let text = std::str::from_utf8(&bytes).map_err(|error| io_error(format!("generation3d import: `{name}` is not STEP text ({error}) | `{name}` ist kein STEP-Text ({error})")))?;
++            return Ok(semio_s_artifact_procedural_3d_mesh_bridge::import_document("brep.io.importStep", text.to_string()));
++        }
++        import_document_bytes(import_row_for_name(name)?.id, &bytes)
++    }
++
+     /// 📤️ One finished export, ready to become an `Effect::DownloadMediaExport`.
+     #[derive(Clone, Debug, PartialEq, Eq)]
+     pub struct Generation3dDocumentExport {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
+@@ -210,6 +210,7 @@
+                 .action_destructive("deleteSelection")
+                 .mutation_command("removeWidget", LocalizedLabel::native("Remove Widget", "Element entfernen"), "document")
+                 .action_destructive("removeWidget")
++                .action_destructive("importDocument")
+                 .action_with(categorized_action("addWidget", LocalizedLabel::native("Add Widget", "Element hinzufügen"), ActionKind::Mutation, "create"))
+                 .mutation_command("patchFlowWidgets", LocalizedLabel::native("Patch Flow Widgets", "Flow-Elemente aktualisieren"), "document")
+                 .mutation_command("setWidgetInput", LocalizedLabel::native("Edit Widget Input", "Elementeingabe bearbeiten"), "document")
+@@ -222,9 +223,9 @@
+                 .action_destructive("removeGeneration")
+                 .mutation_command("renameGeneration", LocalizedLabel::native("Rename Generation", "Generation umbenennen"), "document")
+                 .mutation_command("updateGenerationValues", LocalizedLabel::native("Update Generation Values", "Generationswerte aktualisieren"), "document")
+-                .shell_command("importDocumentRequest", LocalizedLabel::native("Import Artifact…", "Artefakt importieren…"), "transfer")
++                .shell_command("importDocumentRequest", LocalizedLabel::native("Import 3D File…", "3D-Datei importieren…"), "transfer")
+                 .shell_command("exportDocument", LocalizedLabel::native("Export Artifact", "Artefakt exportieren"), "transfer")
+-                .command(CommandDefinition::bounded_catalog("importDocument", LocalizedLabel::native("Import Artifact File", "Artefaktdatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
++                .command(CommandDefinition::bounded_catalog("importDocument", LocalizedLabel::native("Import 3D File", "3D-Datei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+                 .action_with(ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Set Viewport", "Ansicht festlegen"), ActionKind::View, "camera"))
+                 .action_with(ActionDefinition::new("setLodMode", LocalizedLabel::native("Set Lod Mode", "LOD-Modus festlegen"), ActionKind::View, "layers"))
+                 
+@@ -533,16 +534,15 @@
+                 .action_describe("deleteSelection", LocalizedLabel::native("Deletes every selected widget from the generator graph together with its connections.", "Löscht alle ausgewählten Widgets samt ihrer Verbindungen aus dem Generatorgraphen."))
+                 .action_describe("patchFlowWidgets", LocalizedLabel::native("Sets one numeric field (such as a slider value) on several widgets at once; one drag of the control is one undo step.", "Setzt ein Zahlenfeld (etwa einen Schiebereglerwert) auf mehreren Widgets zugleich; ein Zug des Bedienelements ist ein Rückgängig-Schritt."))
+                 .action_destructive("importDocumentRequest")
+-                .action_describe("importDocumentRequest", LocalizedLabel::native("Opens the host's file picker for a 3D artifact file; the chosen file is then imported as the generator document.", "Öffnet die Dateiauswahl des Hosts für eine 3D-Artefaktdatei; die gewählte Datei wird dann als Generatordokument importiert."))
++                .action_describe("importDocumentRequest", LocalizedLabel::native("Opens the host's file picker for a STEP, STL, OBJ, glTF, GLB, PLY or DWG file and adds it to the generator graph.", "Öffnet die Dateiauswahl des Hosts für eine STEP-, STL-, OBJ-, glTF-, GLB-, PLY- oder DWG-Datei und fügt sie dem Generatorgraphen hinzu."))
+                 .action_describe("exportDocument", LocalizedLabel::native("Writes the generated 3D result in the chosen format to a downloaded file on the user's machine.", "Schreibt das erzeugte 3D-Ergebnis im gewählten Format in eine heruntergeladene Datei auf dem Rechner des Nutzers."))
+-                .action_describe("importDocument", LocalizedLabel::native("Replaces the generator document with one read from an imported 3D artifact file.", "Ersetzt das Generatordokument durch eines aus einer importierten 3D-Artefaktdatei."))
++                .action_describe("importDocument", LocalizedLabel::native("Adds the imported 3D file to the generator graph as its content and an import node, in one undoable step.", "Fügt die importierte 3D-Datei mit Inhalt und Importknoten dem Generatorgraphen hinzu, in einem rückgängig machbaren Schritt."))
+                 .action_describe("cycleShowMode", LocalizedLabel::native("Switches the editor to the next show mode in turn (such as graph, result or wireframe); only the view changes.", "Wechselt den Editor reihum in den nächsten Anzeigemodus (etwa Graph, Ergebnis oder Drahtgitter); nur die Ansicht ändert sich."))
+                 .action_describe("cycleLodMode", LocalizedLabel::native("Switches the 3D preview to the next level of detail in turn; only the view changes.", "Wechselt die 3D-Vorschau reihum zur nächsten Detailstufe; nur die Ansicht ändert sich."))
+                 .action_audience("nodeGraphEdit", semio_plugin::CapabilityAudience::Input)
+                 .action_audience("nodeGraphViewport", semio_plugin::CapabilityAudience::Chrome)
+                 .action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome)
+                 .action_destructive("reorganize")
+-                .action_destructive("importDocument")
+                 
+ }
+ 

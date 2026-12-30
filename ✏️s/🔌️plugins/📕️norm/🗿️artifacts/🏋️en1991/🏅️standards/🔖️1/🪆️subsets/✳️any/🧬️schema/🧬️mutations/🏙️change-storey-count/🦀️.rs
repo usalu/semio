@@ -13,7 +13,7 @@ pub struct ChangeStoreyCount {
     pub new_storey_count: u8,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeStoreyCount where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_storey_count::ChangeStoreyCount> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeStoreyCount where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeStoreyCount> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "storey-count",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeStoreyCount where 
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeStoreyCount where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_storey_count::ChangeStoreyCount> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeStoreyCount where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeStoreyCount> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_storey_count::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_storey_count::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

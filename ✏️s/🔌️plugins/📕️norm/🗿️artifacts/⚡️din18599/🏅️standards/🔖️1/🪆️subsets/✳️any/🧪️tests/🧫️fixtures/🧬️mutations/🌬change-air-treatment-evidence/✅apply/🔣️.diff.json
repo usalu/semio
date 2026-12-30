@@ -8,16 +8,6 @@
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
   "thermalBridgeCorrection": null,
-  "automationClass": null,
-  "zones": null,
-  "elements": null,
-  "heating": null,
-  "dhw": null,
-  "ventilation": null,
-  "cooling": null,
-  "lighting": null,
-  "renewables": null,
-  "climate": null,
   "airTreatmentEvidence": {
     "value": {
       "period": "07",
@@ -28,5 +18,16 @@
       "airflowReference": "design airflow",
       "scope": "nonResidentialMechanicalOutsideAir"
     }
-  }
+  },
+  "automationClass": null,
+  "constructionState": null,
+  "zones": null,
+  "elements": null,
+  "heating": null,
+  "dhw": null,
+  "ventilation": null,
+  "cooling": null,
+  "lighting": null,
+  "renewables": null,
+  "climate": null
 }

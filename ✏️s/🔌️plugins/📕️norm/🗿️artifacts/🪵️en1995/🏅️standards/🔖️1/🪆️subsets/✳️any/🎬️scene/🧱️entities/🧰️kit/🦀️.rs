@@ -42,7 +42,7 @@ pub trait Sink {
     fn legend(&mut self, legend: Legend);
 }
 
-/// 📶️ The governing (largest finite utilisation) applicable check of subject `entity` whose id starts with `prefix` (empty: any check).
+/// 📶️ The governing applicable check (status first, then utilisation) of subject `entity` whose id starts with `prefix` (empty: any check).
 pub fn binding_of(report: &norm::CheckReport, entity: &str, prefix: &str) -> Option<UtilisationBinding> {
     let base = binding_of_subject(report, entity, &[prefix])?;
     if !prefix.is_empty() {

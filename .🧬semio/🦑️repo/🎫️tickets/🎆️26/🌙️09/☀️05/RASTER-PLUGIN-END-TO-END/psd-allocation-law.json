@@ -1,0 +1,9 @@
+{
+  "capacity": 8,
+  "steps": [
+    { "operation": "reserve", "grant": 4, "allocatorCapacity": 0, "state": "unreserved", "charged": 0 },
+    { "operation": "reserve", "grant": 8, "allocatorCapacity": 64, "state": "failed", "charged": 64 },
+    { "operation": "reserve", "grant": 128, "allocatorCapacity": 64, "state": "failed", "charged": 0 },
+    { "operation": "retire", "grant": 0, "allocatorCapacity": 0, "state": "retired", "charged": 0 }
+  ]
+}

@@ -395,6 +395,8 @@ pub enum Effect {
         req: RequestId,
         link: String,
     },
+    /// 📖️ A bounded byte-file range under the exact mounted command and document revision.
+    CurrentByteRange { req: RequestId, operation: u64, generation: u64, revision: [u8; 32], url: String, offset: u64, length: u32 },
     HostRequestCompletionAck { req: HostRequestCompletionId, accepted: bool },
     DocumentOriginalOpen { req: RequestId, document_id: String, link: String, expected_hash: Vec<u8> },
     DocumentOriginalPoll { req: RequestId, owner: u64 },

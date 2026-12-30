@@ -1,0 +1,5 @@
+[
+  {"turn": {}, "unrouted": false},
+  {"turn": {"presence": []}, "unrouted": false},
+  {"turn": {"presence": [{"id": "p"}]}, "unrouted": true}
+]

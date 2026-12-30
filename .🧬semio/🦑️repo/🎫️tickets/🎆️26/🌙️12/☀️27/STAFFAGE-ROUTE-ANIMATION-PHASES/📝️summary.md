@@ -1,0 +1,5 @@
+# Staffage route animation phases
+
+Routes can derive travel time from curve length and a configurable speed. New routes use clip-authored travel speed where available, with typical walking, running and cycling defaults otherwise. Automatic timing can be disabled. Animation clip phases start at fractions of the route, with clip playback speed synchronized to travel speed; manual timing retains the authored playback rate. Settings survive storage and share links. The 2D evaluator, SVG export, flow and 3D composition use the same phase windows, and 3D movement interpolates route headings.
+
+Validation: the focused movement, route phases and address roundtrip suites passed 32 tests with the target's Vitest configuration. Ajv validated the route schema; the movement suite cross-checked curve sampling against Three.js. Repo test and typecheck failed before execution because the host-capacity gate imports missing `../🫙️resident/🟦️.ts`; blocker g1-m03-433 was filed. Native TypeScript checking also reports existing framework UI type conflicts and missing ModelViewer methods in the spatial stage; no errors were reported in the changed files.

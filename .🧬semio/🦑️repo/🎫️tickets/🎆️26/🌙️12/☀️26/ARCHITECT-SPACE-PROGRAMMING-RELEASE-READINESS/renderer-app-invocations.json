@@ -1,0 +1,25 @@
+[
+  {
+    "plugin": "architect",
+    "app": "program",
+    "command": "setContributions",
+    "arguments": {
+      "json": "[]",
+      "page": 0,
+      "pageCount": 1
+    }
+  },
+  {
+    "plugin": "workshop",
+    "app": "catalogue",
+    "command": "installWorkshopCatalog",
+    "arguments": {
+      "entries": [
+        {
+          "id": "program",
+          "title": "Studio"
+        }
+      ]
+    }
+  }
+]

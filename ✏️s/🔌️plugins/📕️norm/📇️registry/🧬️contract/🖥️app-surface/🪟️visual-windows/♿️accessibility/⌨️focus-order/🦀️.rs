@@ -285,11 +285,11 @@ pub fn step_index(count: usize, current: Option<usize>, forward: bool) -> Option
     })
 }
 
-/// 🎯️ The check a governing-check key moves to: checks are walked from the highest utilisation down, forward goes to the next lower one and wraps; `None` utilisations (not applicable) come last. Returns the index into `utilisations`; with no current check it starts at the governing (forward) or the least utilised (backward) one.
-pub fn step_governing(utilisations: &[Option<f64>], current: Option<usize>, forward: bool) -> Option<usize> {
-    let mut order: Vec<usize> = (0..utilisations.len()).collect();
-    order.sort_by(|a, b| match (utilisations[*a], utilisations[*b]) {
-        (Some(x), Some(y)) => y.total_cmp(&x),
+/// 🎯️ The check a governing-check key moves to: checks are walked from the governing one down (verdict severity, then utilisation), forward goes to the next lesser one and wraps; `None` verdicts (not applicable) come last. Returns the index into `verdicts` of `(severity, utilisation)`; with no current check it starts at the governing (forward) or the last (backward) one.
+pub fn step_governing(verdicts: &[Option<(u8, f64)>], current: Option<usize>, forward: bool) -> Option<usize> {
+    let mut order: Vec<usize> = (0..verdicts.len()).collect();
+    order.sort_by(|a, b| match (verdicts[*a], verdicts[*b]) {
+        (Some(x), Some(y)) => y.0.cmp(&x.0).then(y.1.total_cmp(&x.1)),
         (Some(_), None) => std::cmp::Ordering::Less,
         (None, Some(_)) => std::cmp::Ordering::Greater,
         (None, None) => std::cmp::Ordering::Equal,

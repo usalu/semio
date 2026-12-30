@@ -1,0 +1,167 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/💽️persist/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/💽️persist/🦀️.rs
+index 2df4e76..7f2cdb6 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/💽️persist/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/💽️persist/🦀️.rs
+@@ -23,7 +23,7 @@ impl Replica {
+         let queue = held.into_iter().filter_map(|path| self.manifest.get(path).map(|entry| (path.clone(), to_state(&Known { entry: entry.clone(), mtime_ms: 0.0, seen_ms: None, unverified: false })))).collect();
+         let uncounted: std::collections::HashSet<String> = { let rules = self.rules(); self.files.iter().filter(|(_, known)| !matches!(known.entry.operation, Operation::Delete)).map(|(path, _)| path).chain(self.queue.iter().filter(|path| self.manifest.get(*path).is_some_and(|entry| !matches!(entry.operation, Operation::Delete)))).filter(|path| !semio_framework_replica_boundary::policy::shared(path, false, &rules)).cloned().collect() };
+         self.generation += 1;
+-        Ok(Snapshot { paths, good: self.checkpoint_good.clone(), refresh, files, queue, clock: self.clock, cursors: self.cursors.clone(), memos: { let mut memos = self.memos.clone(); memos.insert(crate::KEPT_MEMO.to_owned(), self.kept_marks_memo()); memos }, generation: self.generation, basis: self.manifest_basis(), uncounted })
++        Ok(Snapshot { paths, good: self.checkpoint_good.clone(), refresh, files, queue, clock: self.clock, cursors: self.cursors.clone(), memos: { let mut memos = self.memos.clone(); memos.insert(crate::KEPT_MEMO.to_owned(), self.kept_marks_memo()); memos.insert(crate::SETS_MEMO.to_owned(), self.sets.export()); memos }, generation: self.generation, basis: self.manifest_basis(), uncounted })
+     }
+ 
+     /// 💾️ Saves the state on a thread of its own; the replica goes on while the checkpoint is built and written.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+index 2172d84..8ba026b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+@@ -7,6 +7,8 @@ use semio_framework_replica_tiers::{stale_hold_release_verdict, stale_writer_hol
+ use semio_framework_watch_policy::ChurnGate;
+ use serde_json::{json, Value};
+ 
++/// 🧳️ The memo key of the open change sets in the replica state.
++pub(crate) const SETS_MEMO: &str = "sets.open";
+ /// 🧱️ The name of the state memo that keeps the bases of kept local files.
+ pub const KEPT_MEMO: &str = "kept";
+ use std::{collections::{BTreeMap, BTreeSet, HashMap, HashSet}, fs, io, path::{Path, PathBuf}};
+@@ -217,6 +219,7 @@ impl Replica {
+         if !loaded && replica.compacted_origin().is_some() { replica.start_seed("cold"); while replica.seed.is_some() { replica.seed_step(std::time::Duration::from_millis(500)); } }
+         replica.refresh_previous = recovered;
+         replica.load_ring();
++        replica.sets.restore(replica.memos.get(SETS_MEMO));
+         replica.refresh()?;
+         if let Some(head) = semio_framework_replica_journal::read::read_head(&replica.settings.store, &replica.settings.origin)? {
+             replica.clock = hlc::merge(replica.clock, &head.hlc, wall(&replica.settings).saturating_add(policy("futureMilliseconds")))?;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index 76a60bc..827292c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -6901,3 +6901,22 @@ fn a_publication_of_257_files_keeps_its_order_across_sets() {
+     for _ in 0..6 { time.set(time.get() + 1_000); b.follow_once().unwrap(); }
+     assert_eq!(b.shared_tree().keys().filter(|path| path.starts_with("bulk/")).count(), 257);
+ }
++
++/// 🔂️ A restart in the middle of an incomplete set applies none of it.
++#[test]
++fn a_restart_keeps_an_incomplete_set_closed() {
++    let (store, time) = faulty_world();
++    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
++    put(&a.settings.worktree, "s/one.txt", "one", 1_700_000_000);
++    put(&a.settings.worktree, "s/two.txt", "two", 1_700_000_000);
++    a.publish_all().unwrap();
++    mark_set(&store, "a", 3);
++    let sb = timed("b", &store, &time);
++    let mut b = Replica::open(sb.clone()).unwrap();
++    b.follow_once().unwrap();
++    b.save_state(&|| false).unwrap();
++    drop(b);
++    let mut b = Replica::open(sb).unwrap();
++    for _ in 0..3 { b.follow_once().unwrap(); }
++    assert!(["one", "two"].iter().all(|name| !b.settings.worktree.join("s").join(format!("{name}.txt")).exists()));
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+index 15892eb..7ed4599 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -80,7 +80,7 @@ import {markSetsV1} from "./🧳️change-sets/🟦️.ts";
+ import {conflictedV1} from "./📣️conflicts/🔒️holds/🟦️.ts";
+ import {tendResolutionsV1} from "./📣️conflicts/🔒️holds/🛠️resolve/🟦️.ts";
+ import {readParkV1} from "./🅿️park/🟦️.ts";
+-import {gateSetsV1,takeSetsAppliedV1,noteReadV1,settleReadV1,setCountsV1} from "./🧳️change-sets/🚦️gate/🟦️.ts";
++import {gateSetsV1,takeSetsAppliedV1,noteReadV1,settleReadV1,setCountsV1,setsOf} from "./🧳️change-sets/🚦️gate/🟦️.ts";
+ import {watchProfileRequestV1} from "./🔬️profile/🟦️.ts";
+ import {authorityExcludedV1,authorityVerdictV1,pendingAuthorityRequestsV1,takeAuthorityRequestsV1,writeAuthorityBatchV1,type AuthorityRequestV1} from "./🏛️authority/🟨️.mjs";
+ import {admitOwnDeletesV1,deleteFindingsV1,deleteKindV1,liftPublishPauseV1,quarantineFullV1,quarantineIncomingV1,recordDeleteBatchV1,settleQuarantineV1} from "./🧯️delete-breaker/🔗️replica/🟦️.ts";
+@@ -1594,8 +1594,8 @@ export async function persist(replica:ReplicaV1,force:boolean):Promise<void>{
+ }
+ 
+ function keepState(replica:ReplicaV1):void{
+- for(const [name,value] of [["clock",{ms:replica.clock.ms,counter:replica.clock.counter}],["cursors",replica.cursors]] as const){
+-  const bytes=Buffer.from(JSON.stringify(value)),held=replica.memo.get(name);
++ for(const [name,value] of [["clock",{ms:replica.clock.ms,counter:replica.clock.counter}],["cursors",replica.cursors],["sets.open",setsOf(replica)]] as const){
++  const bytes=name==="sets.open"?Buffer.from((value as ReturnType<typeof setsOf>).export()):Buffer.from(JSON.stringify(value)),held=replica.memo.get(name);
+   if(held===undefined||Buffer.compare(held,bytes)!==0){replica.memo.set(name,bytes);replica.memoDirty.add(name);}
+  }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets.ts
+index 0a33e35..2e20064 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets.ts
+@@ -59,3 +59,11 @@ test("the table judges a set by its members, its age and its conflicts",()=>{
+  expect(sets.verdict("h1",member=>member.path==="b"?"conflict":"ready",false,at(900))).toBe("conflict");
+  expect(sets.verdict("unknown",all("ready"),false,at(0))).toBeUndefined();
+ });
++
++test("the open sets survive a restart",()=>{
++ const before=new ChangeSetsV1(),after=new ChangeSetsV1();
++ before.note("h1",3,{path:"a",hlc:"h1",sha256:"x",base:null},5);before.refuse("h1",3,"h2",5);
++ after.restore(before.export());
++ expect(after.find("h1")).toEqual(before.find("h1"));
++ expect(after.verdict("h1",()=>"ready",false,1000)).toBe(before.verdict("h1",()=>"ready",false,1000));
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts
+index 11665b5..5121364 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts
+@@ -13,7 +13,7 @@ import {racyMilliseconds} from "../../📇️book/🟦️.ts";
+ const tables=new WeakMap<ReplicaV1,ChangeSetsV1>();
+ 
+ /** 📒️ The change sets of a replica (a read model of the events its fold saw). */
+-export function setsOf(replica:ReplicaV1):ChangeSetsV1{let table=tables.get(replica);if(table===undefined){table=new ChangeSetsV1();tables.set(replica,table);}return table;}
++export function setsOf(replica:ReplicaV1):ChangeSetsV1{let table=tables.get(replica);if(table===undefined){table=new ChangeSetsV1();table.restore(replica.memo.get("sets.open"));tables.set(replica,table);}return table;}
+ 
+ const raws=new WeakMap<ReplicaV1,Map<string,Readonly<{id:string;size:number;path:string;sha256:string|null;base:string|null}>>>();
+ type MarkedV1=Readonly<{hlc:string;path:string;operation:string;sha256?:string;base:string|null;set?:Readonly<{id:string;size:number}>}>;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts
+index 26be82c..f42876c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts
+@@ -27,6 +27,16 @@ export class ChangeSetsV1{
+   if(row===undefined){row={size,firstMs:nowMs,members:new Map(),refused:new Set()};this.rows.set(id,row);}
+   row.refused.add(hlc);this.owners.set(hlc,id);
+  }
++ /** 📤️ The open sets as the state memo `sets.open`, so that a restart judges them as before. */
++ export():Uint8Array{return Buffer.from(JSON.stringify([...this.rows.keys()].sort().map(id=>{const row=this.rows.get(id)!;return {id,size:row.size,firstMs:row.firstMs,refused:[...row.refused],members:[...row.members.values()]};})));}
++ /** 📥️ Takes the sets a former run left open. */
++ restore(bytes:Uint8Array|undefined):void{
++  if(bytes===undefined)return;
++  for(const row of JSON.parse(Buffer.from(bytes).toString()) as {id:string;size:number;firstMs:number;refused:string[];members:SetMemberV1[]}[]){
++   for(const member of row.members)this.note(row.id,row.size,member,row.firstMs);
++   for(const hlc of row.refused)this.refuse(row.id,row.size,hlc,row.firstMs);
++  }
++ }
+  /** 🔎️ The id of the set an event (by hlc) was marked with. */
+  setOf(hlc:string):string|undefined{return this.owners.get(hlc);}
+  /** 🔎️ The set an event belongs to, if it carries a mark. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
+index 2f89dd4..10fd2f7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
+@@ -42,6 +42,27 @@ impl Sets {
+         self.owners.insert(hlc.to_owned(), id.to_owned());
+     }
+ 
++    /// 📤️ The open sets as the state memo `sets.open`, so that a restart judges them as before.
++    pub fn export(&self) -> Vec<u8> {
++        let mut ids: Vec<&String> = self.rows.keys().collect();
++        ids.sort();
++        let rows: Vec<Value> = ids.into_iter().map(|id| { let row = &self.rows[id]; json!({"id": id, "size": row.size, "firstMs": row.first_ms, "refused": row.refused, "members": row.members.values().map(|member| json!({"path": member.path, "hlc": member.hlc, "sha256": member.sha256, "base": member.base})).collect::<Vec<_>>()}) }).collect();
++        Value::Array(rows).to_string().into_bytes()
++    }
++
++    /// 📥️ Takes the sets a former run left open.
++    pub fn restore(&mut self, bytes: Option<&Vec<u8>>) {
++        let text = |value: &Value| value.as_str().map(str::to_owned);
++        for row in bytes.and_then(|bytes| serde_json::from_slice::<Vec<Value>>(bytes).ok()).unwrap_or_default() {
++            let (Some(id), Some(size), Some(first_ms)) = (row["id"].as_str(), row["size"].as_u64(), row["firstMs"].as_u64()) else { continue };
++            for member in row["members"].as_array().into_iter().flatten() {
++                let (Some(path), Some(hlc)) = (text(&member["path"]), text(&member["hlc"])) else { continue };
++                self.note(id, size, Member { path, hlc, sha256: text(&member["sha256"]), base: text(&member["base"]) }, first_ms);
++            }
++            for hlc in row["refused"].as_array().into_iter().flatten().filter_map(Value::as_str) { self.refuse(id, size, hlc, first_ms); }
++        }
++    }
++
+     /// 🔎️ The id of the set an event (by hlc) was marked with.
+     pub fn set_of(&self, hlc: &str) -> Option<&str> { self.owners.get(hlc).map(String::as_str) }
+ 

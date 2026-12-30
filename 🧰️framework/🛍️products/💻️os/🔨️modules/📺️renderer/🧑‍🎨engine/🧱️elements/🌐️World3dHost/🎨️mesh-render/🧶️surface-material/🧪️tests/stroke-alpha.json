@@ -1,0 +1,28 @@
+[
+  {
+    "name": "masked point",
+    "mode": 0,
+    "alphaMode": "MASK",
+    "alpha": 0.25,
+    "cutoff": 0.5
+  },
+  {
+    "name": "masked line",
+    "mode": 1,
+    "alphaMode": "MASK",
+    "alpha": 0.75,
+    "cutoff": 0.6
+  },
+  {
+    "name": "blended point",
+    "mode": 0,
+    "alphaMode": "BLEND",
+    "alpha": 0.4
+  },
+  {
+    "name": "blended line",
+    "mode": 1,
+    "alphaMode": "BLEND",
+    "alpha": 0.4
+  }
+]

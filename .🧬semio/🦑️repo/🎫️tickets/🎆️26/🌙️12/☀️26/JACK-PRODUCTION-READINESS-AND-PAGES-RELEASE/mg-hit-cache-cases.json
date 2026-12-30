@@ -1,0 +1,44 @@
+[
+  {
+    "id": "nonmonotone",
+    "positions": [
+      0,
+      12,
+      4,
+      20
+    ],
+    "x": 7,
+    "expected": 1
+  },
+  {
+    "id": "tie",
+    "positions": [
+      0,
+      4,
+      8
+    ],
+    "x": 2,
+    "expected": 1
+  },
+  {
+    "id": "end",
+    "positions": [
+      0,
+      4,
+      8
+    ],
+    "x": 99,
+    "expected": 2
+  },
+  {
+    "id": "combining",
+    "positions": [
+      0,
+      6,
+      6,
+      12
+    ],
+    "x": 6,
+    "expected": 2
+  }
+]

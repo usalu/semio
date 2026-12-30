@@ -17,5 +17,5 @@ fn demo_dsl_decodes_and_reports_missing_evidence() {
     assert!(failing.is_empty(), "demo must have no failing checks: {failing:?}");
     let mut unverified: Vec<_> = report.unverified().map(|c| c.id.as_str()).collect();
     unverified.sort_unstable();
-    assert_eq!(unverified, ["iso16757.5.6.1.ifcView", "iso16757.5.type5.recognition.product-cv"]);
+    assert_eq!(unverified, ["iso16757.4.6.3.2.controlled", "iso16757.5.6.1.ifcView", "iso16757.5.type5.recognition.product-cv"]);
 }

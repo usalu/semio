@@ -1,0 +1,6 @@
+{
+  "ChangeDustExplosionStaticOpeningPressure": {
+    "id": "dust-explosion-1",
+    "newStaticOpeningPressure": 0.0
+  }
+}

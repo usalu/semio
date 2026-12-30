@@ -1,0 +1,10 @@
+const {readFileSync}=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),Ajv=require("ajv"),{isEqual}=require("lodash");
+const read=name=>JSON.parse(readFileSync(path.join(__dirname,name),"utf8"));
+const schema=read("🧬️table-conditional-edit.schema.json"),command=read("🧫️table-conditional-edit.json"),history=read("🧫️table-causal-identity.json"),validate=new Ajv({strict:true}).compile(schema),draft=history.draft;
+assert(validate(command),JSON.stringify(validate.errors));
+assert(isEqual(command,{operation:"editTableCellIfCurrent",table:{blockId:draft.table.id,incarnation:draft.table.incarnation},cell:{rowId:draft.row,columnId:draft.column},expectedVersion:draft.expectedStamp,content:draft.text}));
+for(const invalid of [{...command,expectedVersion:""},{...command,owner:{authorized:true}},{...command,block:{rows:[]}},{...command,cell:{row:0,column:0}},{...command,table:{blockId:draft.table.id}}]) assert(!validate(invalid));
+assert(history.cases.some(row=>row.name==="target-aba"&&row.result==="conflict"));
+assert(history.cases.some(row=>row.name==="row-moved"&&row.result==="accepted"));
+assert(history.cases.some(row=>row.name==="race-after-precheck"&&row.result==="conflict"));
+console.log(JSON.stringify({valid:true,negativeCases:5,matchedHistories:history.cases.length,requiresAuthenticatedEnvelope:true}));

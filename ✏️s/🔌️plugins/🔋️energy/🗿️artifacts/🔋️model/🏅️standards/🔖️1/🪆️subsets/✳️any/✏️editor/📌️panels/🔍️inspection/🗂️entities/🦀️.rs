@@ -135,6 +135,11 @@ fn typed_row(suffix: &str, label: &str, kind: InputKind, value: &str, action: &s
     control_row(&row_id, &clipped(label), ui_build(bind_on(control, Trigger::Commit, action, field, id)?)?)
 }
 
+/// 🕗 A keyboard-editable hour in a daily schedule, using the existing entity action.
+pub(super) fn schedule_hour(hour: usize, value: f64, target: &str) -> UiAssemblyResult<BuiltNode> {
+    typed_row(&format!("profile.hour.{hour}"), &format!("{hour:02}:00"), InputKind::Number, &value.to_string(), SET_ENTITY_FIELD_ACTION_ID, &format!("hourly_values:{hour}"), target)
+}
+
 /// 📋️ A list field: one row per member with its removal, and the control that adds another.
 fn list_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, family: &Family, field: &Field, id: &str, locale: Locale) -> UiAssemblyResult<PanelTreeBuilder> {
     let members: Vec<DslValue> = field.value.as_array().map(<[DslValue]>::to_vec).unwrap_or_default();
@@ -206,7 +211,42 @@ pub(super) fn family_sections(mut builder: PanelTreeBuilder, windows: &TreeWindo
             builder = builder.section(format!("{ROOT}.entity.week"), Some(ui_label(say(locale, "Days", "Tage"))?), true, week_rows(windows, view, field, id, locale)?)?;
         }
     }
+    if family.family == "mechanical_ventilations" {
+        builder = ventilation_section(builder, view, index, locale, system)?;
+    }
     Ok(builder)
+}
+
+/// 🌬️ Computes the authored full-schedule estimates without substituting invalid inputs.
+pub(super) fn ventilation_estimates(flow: f64, volume: Option<f64>, pressure: f64, efficiency: f64) -> (Option<f64>, Option<f64>) {
+    let flow = (flow.is_finite() && flow >= 0.0).then_some(flow);
+    let ach = flow.zip(volume.filter(|value| value.is_finite() && *value > 0.0)).map(|(flow, volume)| flow * 3600.0 / volume).filter(|value| value.is_finite());
+    let fan = flow.filter(|_| pressure.is_finite() && pressure >= 0.0 && efficiency.is_finite() && efficiency > 0.0 && efficiency <= 1.0).map(|flow| flow * pressure / efficiency).filter(|value| value.is_finite());
+    (ach, fan)
+}
+
+fn ventilation_section(builder: PanelTreeBuilder, view: &EnergyModelView<'_>, index: usize, locale: Locale, system: UnitSystem) -> UiAssemblyResult<PanelTreeBuilder> {
+    let ventilation = view.mechanical_ventilations.get(index).ok_or_else(|| ui_error("ui.document"))?;
+    let schedules = view.schedules;
+    let schedule = schedules.constants.iter().any(|row| row.id == ventilation.schedule_id)
+        || schedules.daily.iter().any(|row| row.id == ventilation.schedule_id)
+        || schedules.weekly.iter().any(|row| row.id == ventilation.schedule_id)
+        || schedules.annual.iter().any(|row| row.id == ventilation.schedule_id)
+        || schedules.time_series.iter().any(|row| row.id == ventilation.schedule_id);
+    let volume = view.zones.iter().find(|zone| zone.id == ventilation.zone_id).map(|zone| zone.volume_m3);
+    let (ach, fan) = ventilation_estimates(ventilation.design_flow_m3_s, volume, ventilation.fan_delta_pressure_pa, ventilation.fan_total_efficiency);
+    let unavailable = say(locale, "Unavailable", "Nicht verfügbar");
+    let mut rows = UiFixedList::default();
+    let ach = if schedule { ach.map(shown_number) } else { None }.unwrap_or_else(|| unavailable.to_string());
+    let fan = if schedule { fan.map(|value| shown_number(system.convert(Dimension::Capacity, value))) } else { None }.unwrap_or_else(|| unavailable.to_string());
+    push(&mut rows, read_only_row("ventilation.ach", &format!("{} (1/h)", say(locale, "Design air changes", "Auslegungs-Luftwechsel")), ach))?;
+    push(&mut rows, read_only_row("ventilation.fan", &units::caption(say(locale, "Design fan power", "Ventilatorleistung bei Auslegung"), Dimension::Capacity, system), fan))?;
+    if !schedule {
+        push(&mut rows, read_only_row("ventilation.schedule-missing", say(locale, "Schedule", "Zeitplan"), say(locale, "Referenced schedule is missing", "Referenzierter Zeitplan fehlt").to_string()))?;
+    } else if volume.is_none_or(|value| !value.is_finite() || value <= 0.0) {
+        push(&mut rows, read_only_row("ventilation.zone-missing", say(locale, "Zone", "Zone"), say(locale, "Zone volume is missing or invalid", "Zonenvolumen fehlt oder ist ungültig").to_string()))?;
+    }
+    builder.section(format!("{ROOT}.ventilation"), Some(ui_label(say(locale, "At full schedule · design estimate", "Bei vollem Zeitplan · Auslegungswert"))?), true, rows)
 }
 
 /// 🚦️ The note a family carries while a run does not take all of it at face value.
@@ -215,6 +255,44 @@ pub(super) fn coverage_section(builder: PanelTreeBuilder, family: &Family, local
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("coverage.family", family.plural.get(locale), note))?;
     builder.section(format!("{ROOT}.coverage"), Some(ui_label(say(locale, "Simulation", "Simulation"))?), true, rows)
+}
+
+/// 🌬️ Shows the authored supply-side configuration belonging to the selected air loop.
+pub(super) fn air_design_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, id: &str, locale: Locale, system: UnitSystem) -> UiAssemblyResult<PanelTreeBuilder> {
+    let design = id.parse::<u32>().ok().and_then(|id| view.air_system_designs.iter().find(|row| row.air_loop_id.0 == id));
+    let title = Some(ui_label(say(locale, "Central air design", "Zentrales Lüftungssystem"))?);
+    let Some(design) = design else {
+        let mut rows = UiFixedList::default();
+        push(&mut rows, read_only_row("air-design.empty", say(locale, "Configuration", "Konfiguration"), say(locale, "Not configured", "Nicht konfiguriert").to_string()))?;
+        push(&mut rows, super::air_design::button("create", say(locale, "Configure central air", "Zentrale Lüftung konfigurieren"), id))?;
+        return builder.section(format!("{ROOT}.air-design"), title, true, rows);
+    };
+    let mut rows = UiFixedList::default();
+    let measure = |value, dimension| shown_number(system.convert(dimension, value));
+    push(&mut rows, read_only_row("air-design.availability", say(locale, "Availability schedule", "Betriebszeitplan"), design.availability_schedule_id.0.to_string()))?;
+    push(&mut rows, read_only_row("air-design.setpoint", say(locale, "Setpoint manager", "Sollwertmanager"), design.setpoint_manager_id.0.to_string()))?;
+    push(&mut rows, read_only_row("air-design.minimum", &units::caption(say(locale, "Minimum supply temperature", "Minimale Zulufttemperatur"), Dimension::Temperature, system), measure(design.minimum_supply_temperature_c, Dimension::Temperature)))?;
+    push(&mut rows, read_only_row("air-design.maximum", &units::caption(say(locale, "Maximum supply temperature", "Maximale Zulufttemperatur"), Dimension::Temperature, system), measure(design.maximum_supply_temperature_c, Dimension::Temperature)))?;
+    push(&mut rows, read_only_row("air-design.pressure", &units::caption(say(locale, "Fan pressure", "Ventilatordruck"), Dimension::Pressure, system), measure(design.fan_pressure_pa, Dimension::Pressure)))?;
+    push(&mut rows, read_only_row("air-design.efficiency", say(locale, "Fan efficiency", "Ventilatorwirkungsgrad"), shown_number(design.fan_efficiency)))?;
+    let source = |kind| match kind { crate::model::HeatSourceKind::Electricity => say(locale, "Electric", "Elektrisch"), crate::model::HeatSourceKind::NaturalGas => say(locale, "Natural gas", "Erdgas"), crate::model::HeatSourceKind::HeatPump => say(locale, "Heat pump", "Wärmepumpe") };
+    let heating = design.heating.get().map(|coil| format!("{} · {} {} · {}", source(coil.source), measure(coil.capacity_w, Dimension::Capacity), system.symbol(Dimension::Capacity), shown_number(coil.efficiency))).unwrap_or_else(|| say(locale, "None", "Keine").to_string());
+    push(&mut rows, read_only_row("air-design.heating", say(locale, "Heating coil", "Heizregister"), heating))?;
+    let cooling = design.cooling.get().map(|coil| format!("{} {} · COP {} · SHR {}", measure(coil.capacity_w, Dimension::Capacity), system.symbol(Dimension::Capacity), shown_number(coil.cop), shown_number(coil.sensible_heat_ratio))).unwrap_or_else(|| say(locale, "None", "Keine").to_string());
+    push(&mut rows, read_only_row("air-design.cooling", say(locale, "Cooling coil", "Kühlregister"), cooling))?;
+    let economizer = match design.economizer.get() { None => say(locale, "None", "Keine").to_string(), Some(crate::model::AirEconomizerDesign::DifferentialDryBulb) => say(locale, "Differential dry bulb", "Differenz der Trockentemperatur").to_string(), Some(crate::model::AirEconomizerDesign::DifferentialEnthalpy) => say(locale, "Differential enthalpy", "Enthalpiedifferenz").to_string(), Some(crate::model::AirEconomizerDesign::FixedDryBulb { lockout_c }) => format!("{} · {} {}", say(locale, "Fixed dry bulb", "Feste Trockentemperatur"), measure(*lockout_c, Dimension::Temperature), system.symbol(Dimension::Temperature)) };
+    push(&mut rows, read_only_row("air-design.economizer", say(locale, "Economizer", "Freie Kühlung"), economizer))?;
+    let recovery = design.heat_recovery_effectiveness.get().map(shown_number).unwrap_or_else(|| say(locale, "None", "Keine").to_string());
+    push(&mut rows, read_only_row("air-design.recovery", say(locale, "Heat recovery effectiveness", "Wärmerückgewinnungsgrad"), recovery))?;
+    let builder = builder.section(format!("{ROOT}.air-design"), title, true, rows)?;
+    let terminals = design.terminals.get();
+    let builder = builder.window_section(windows, &format!("{ROOT}.air-design.terminals"), Some(ui_label(say(locale, "Terminals", "Luftauslässe"))?), true, terminals, |terminal| {
+        let label = format!("{} {}", say(locale, "Zone", "Zone"), terminal.zone_id.0);
+        let flow = measure(terminal.supply_flow_m3_s, Dimension::AirFlow);
+        let reheat = terminal.reheat.map(|coil| format!(" · {} {} · {} {}", say(locale, "Reheat", "Nacherwärmung"), source(coil.source), measure(coil.capacity_w, Dimension::Capacity), system.symbol(Dimension::Capacity))).unwrap_or_default();
+        read_only_row(&format!("air-design.terminal.{}", terminal.zone_id.0), &label, format!("{flow} {}{reheat}", system.symbol(Dimension::AirFlow)))
+    })?;
+    super::air_design::editor(builder, windows, view, design, id, locale, system)
 }
 
 /// ↔️ Connects a selected surface with an adjacent one.

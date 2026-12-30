@@ -1,0 +1,19 @@
+package semio:effect-custody-probe@1.0.0;
+
+interface custody {
+  record mounted-token {
+    receiver: u32,
+    operation: u64,
+    generation: u64,
+    sequence: u32,
+    attempt: u8,
+  }
+  variant effect-owner { independent, mounted(mounted-token) }
+  record dispatch-action-params { action: string, args: option<list<u8>>, delay-ms: u64 }
+  record dispatch-action-effect { req: u64, params: dispatch-action-params }
+  variant effect { dispatch-action(dispatch-action-effect) }
+  record owned-effect { owner: effect-owner, effect: effect }
+  record turn-result { effects: list<owned-effect> }
+  inspect: func(turn: turn-result);
+}
+world probe { export custody; }

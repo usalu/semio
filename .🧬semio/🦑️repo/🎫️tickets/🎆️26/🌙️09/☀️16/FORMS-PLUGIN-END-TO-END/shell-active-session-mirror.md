@@ -1,0 +1,5 @@
+# Shell ActiveSession diagnostic
+
+The OS owner typecheck reported TS2305 for the SDK shell re-export of `ActiveSession`. The minimal current-source compiler check (run 20261226T210337739Z-22116-h6r5x6, no library inputs) reproduces it and TS2307 for the framework shell's missing `./🤖️generated/🟦️.js`. The generated directory is empty. The canonical shell schema defines `$defs.ActiveSession`, and its Rust registry includes an `ActiveSession` TypeScript export. The framework shell re-exports the generated mirror, and the SDK exports the type from that module. The evidence supports missing generated output, rather than a renamed or misplaced declaration.
+
+The supported producer is `repo run @semio-tech/framework-os-shell-rs:typegen`. Its declared output is the shell generated directory; it invokes an admitted Cargo test to render the schema and removes stale siblings in that output directory. It is not a graphless producer and was not launched under the current no-heavy-native constraint. No source fix, fabricated alias, full build or browser verification was performed.

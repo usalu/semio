@@ -1,0 +1,29 @@
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {dirname,resolve} from "node:path";
+import {plugin} from "bun";
+export const sourceFile=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/geometry/polyline.ts");
+function replace(input:string,a:string,b:string):string{if(input.split(a).length!==2)throw Error("Hollow rectangle anchor: "+a.slice(0,100));return input.replace(a,b);}
+export function hollowRectangleSource(input:string):string{
+ input=replace(input,'import {ifcIndexedProfileSteps} from "./indexed-profile.ts";','import {ifcIndexedProfileSteps} from "./indexed-profile.ts";\nimport {ifcGeometryEntity,ifcGeometryFieldSteps} from "./source.ts";');
+ input=replace(input," yield;const profile=graph.ref(solid.args[0]),voids=profile.name==='IFCARBITRARYPROFILEDEFWITHVOIDS';\n if(solid.name!=='IFCEXTRUDEDAREASOLID'||solid.args.length!==4||solid.complex?.length||(!voids&&profile.name!=='IFCARBITRARYCLOSEDPROFILEDEF')||profile.args.length!==(voids?4:3)||profile.complex?.length||profile.args[0]?.kind!=='enum'||profile.args[0].value!=='AREA')throw new IfcStepError('geometry.profile','Declared closed polyline AREA profile required');",` yield;const profile=graph.ref(solid.args[0]),voids=profile.name==='IFCARBITRARYPROFILEDEFWITHVOIDS',hollow=profile.name==='IFCRECTANGLEHOLLOWPROFILEDEF';
+ if(solid.name!=='IFCEXTRUDEDAREASOLID'||solid.args.length!==4||solid.complex?.length||profile.complex?.length||profile.args[0]?.kind!=='enum'||profile.args[0].value!=='AREA'||(!hollow&&((!voids&&profile.name!=='IFCARBITRARYCLOSEDPROFILEDEF')||profile.args.length!==(voids?4:3))))throw new IfcStepError('geometry.profile','Declared closed polyline or square-corner hollow rectangle AREA profile required');`);
+ input=replace(input,' for(let ordinal=0;ordinal<=inner.length;ordinal++){',` if(hollow){
+  ifcGeometryEntity(profile,['IFCRECTANGLEHOLLOWPROFILEDEF']);
+  const field=(owner:string,name:string)=>ifcGeometryFieldSteps(graph,profile,owner,name);
+  const position=yield* field('IFCPARAMETERIZEDPROFILEDEF','Position');let profileFrame=ifcIdentity();if(position.kind!=='unset'){if(graph.ref(position).name!=='IFCAXIS2PLACEMENT2D')throw new IfcStepError('geometry.placement','Profile placement must be two-dimensional');profileFrame=graph.axis(position);}
+  const width=ifcNumber(yield* field('IFCRECTANGLEPROFILEDEF','XDim')),height=ifcNumber(yield* field('IFCRECTANGLEPROFILEDEF','YDim')),thickness=ifcNumber(yield* field('IFCRECTANGLEHOLLOWPROFILEDEF','WallThickness'));
+  for(const name of ['InnerFilletRadius','OuterFilletRadius']){const value=yield* field('IFCRECTANGLEHOLLOWPROFILEDEF',name);if(value.kind!=='unset'&&ifcNumber(value)!==0)throw new IfcStepError('geometry.profile-fillet','Nonzero hollow rectangle fillets are not supported');}
+  if(!(scale>0)||!Number.isFinite(scale)||![width,height,thickness].every(v=>v>0&&Number.isFinite(v*scale)&&v*scale>=2**-1022)||!(thickness<width/2)||!(thickness<height/2))throw new IfcStepError('geometry.profile','Positive finite normal dimensions and a nonempty bore are required');
+  const x=width/2,y=height/2,ix=x-thickness,iy=y-thickness;if(!(ix>0)||!(iy>0)||ix===x||iy===y)throw new IfcStepError('geometry.precision','Hollow rectangle bore is not representable');
+  const coordinates:[number,number][][]=[[[ -x,-y],[x,-y],[x,y],[-x,y]],[[-ix,-iy],[-ix,iy],[ix,iy],[ix,-iy]]];
+  for(const ring of coordinates){const indices:number[]=[];for(const [x,y] of ring){yield;const point=ifcTransform(profileFrame,[x,y,0]);if(point.some(v=>!Number.isFinite(v)))throw new IfcStepError('geometry.range','Hollow rectangle profile coordinates exceed finite range');indices.push(points.length);points.push(point);}rings.push(indices);}
+ }else for(let ordinal=0;ordinal<=inner.length;ordinal++){`);
+ input=replace(input,' const positive=vector[2]>0;let triangle=0;for(const[a,b,c]of caps){yield;writer.triangle(triangle++,a,positive?c:b,positive?b:c);writer.triangle(triangle++,a+count,(positive?b:c)+count,(positive?c:b)+count);}',` const pointAt=(index:number):RingPoint=>{const layer=index>=count?1:0,source=points[index%count]!,local=source.map((n,k)=>n+layer*depth*vector[k]!) as RingPoint;return ifcTransform(frame,local).map(n=>n*scale) as RingPoint;};
+ const checked=(a:number,b:number,c:number)=>{if(hollow){const p=pointAt(a),q=pointAt(b),r=pointAt(c),u=q.map((v,k)=>v-p[k]!),v=r.map((v,k)=>v-p[k]!),us=Math.max(...u.map(Math.abs)),vs=Math.max(...v.map(Math.abs));if(!Number.isFinite(us)||!Number.isFinite(vs)||us===0||vs===0)throw new IfcStepError('geometry.precision','Hollow rectangle vertices collapse at represented precision');const x=u.map(n=>n/us),y=v.map(n=>n/vs);if(x[1]!*y[2]!-x[2]!*y[1]===0&&x[2]!*y[0]!-x[0]!*y[2]===0&&x[0]!*y[1]!-x[1]!*y[0]===0)throw new IfcStepError('geometry.precision','Hollow rectangle triangles collapse at represented precision');}writer.triangle(triangle++,a,b,c);};
+ const positive=vector[2]>0;let triangle=0;for(const[a,b,c]of caps){yield;checked(a,positive?c:b,positive?b:c);checked(a+count,(positive?b:c)+count,(positive?c:b)+count);}`);
+ input=replace(input,'for(const face of faces)writer.triangle(triangle++,face[0]!,face[1]!,face[2]!);','for(const face of faces)checked(face[0]!,face[1]!,face[2]!);');
+ return input;
+}
+export const preimage="8ba8b00f1ef8e72416e6fa4cbcd7220153ae4d391a5d0a83124b7c16207b77c6";
+export function register(){const source=readFileSync(sourceFile,'utf8');if(createHash('sha256').update(source).digest('hex')!==preimage)throw Error('Hollow rectangle preimage changed');const content=hollowRectangleSource(source);plugin({name:'hollow-rectangle',setup(build){const filter=new RegExp('^'+sourceFile.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$');build.onLoad({filter},()=>({contents:content,loader:'ts',resolveDir:dirname(sourceFile)}));}});}

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-value-snapshot-read",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919390550,
+ "digest": "982b43f26d065540",
+ "firstError": {
+  "code": "E0624",
+  "target": "lib:semio_framework_value_snapshot_read",
+  "message": "method `release_page` is private",
+  "file": "🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust/../../🧪️tests/🔒️registry-lock/🦀️.rs",
+  "line": 134
+ }
+}

@@ -11,6 +11,8 @@ pub const OPENING_THICKNESS: f64 = 0.3;
 pub const SLAB_THICKNESS: f64 = 0.2;
 pub const MIN_HEIGHT: f64 = 2.2;
 pub const MAX_HEIGHT: f64 = 8.0;
+/// 📐️ The largest zone area drawn to scale in m², the bound of `areaM2` in the snapshot schema; a zone outside 1 m² to this size is drawn at the nearest bound and its detail text says so.
+pub const MAX_AREA: f64 = 1e6;
 
 /// 🏠️ One zone box: base centre, side and height.
 #[derive(Clone, Debug, PartialEq)]
@@ -37,8 +39,9 @@ pub struct Layout {
 }
 
 fn zone_box(zone: &ThermalZone, cursor: f64) -> ZoneBox {
-    let side = zone.area_m2.max(1.0).sqrt();
-    let height = (zone.volume_m3.max(0.0) / zone.area_m2.max(1.0)).clamp(MIN_HEIGHT, MAX_HEIGHT);
+    let area = zone.area_m2.max(1.0).min(MAX_AREA);
+    let side = area.sqrt();
+    let height = (zone.volume_m3.max(0.0) / area).clamp(MIN_HEIGHT, MAX_HEIGHT);
     ZoneBox { centre: v3(cursor + side / 2.0, 0.0, 0.0), side, height }
 }
 

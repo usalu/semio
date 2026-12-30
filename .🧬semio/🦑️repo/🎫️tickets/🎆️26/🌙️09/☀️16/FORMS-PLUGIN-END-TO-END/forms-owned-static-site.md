@@ -1,0 +1,9 @@
+# Owned Forms static-site declaration
+
+The declared preview entry rejects a playground that has no owned site. Forms originally had no link to such a site in its development contribution, even though its separate GitHub Pages manifest already existed. The actual loader test failed on that missing declaration (20261227T050218571Z-70066-391era).
+
+The Forms variant now declares its own site under its contribution root, following the existing Flow pattern. Its localized title and purpose are from the registered Pages manifest, the two full-release engine names match that manifest, and the named preview can still choose Editor alone. The declaration uses the existing Semio emblem as both SVG icon and editor picture. Static local storage is explicitly selected. The Pages host and required asset list remain in the canonical Pages manifest.
+
+The real contribution loader, independently validated site JSON schema, asset reads, and full/editor-only engine selection passed (20261227T050313349Z-71850-44jxn0, seven tests and 58 assertions together with receipt, storage and workspace coverage). A separate strict TypeScript run from the new fixture reached the host TypeScript RSS cap and was cancelled by the memory warden (20261227T050236114Z-70555-z9mh0h). No type failure was reported before cancellation. The last direct release launcher typecheck succeeded (20261227T044015199Z-14709-jze8aq).
+
+An in-memory repository catalog render verified the exact Forms source declaration and found a stale channel-25 descriptor against the current channel 28 (20261227T045825003Z-62854-q7kdek). The catalog correctly withholds the stale plugin. The active coordinator must create its fresh descriptor and regenerate the catalog before starting the Forms registry session. No production catalog files were modified by this check.

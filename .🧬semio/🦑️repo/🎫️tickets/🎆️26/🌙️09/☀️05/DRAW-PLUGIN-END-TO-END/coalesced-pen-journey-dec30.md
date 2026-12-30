@@ -1,0 +1,5 @@
+# Coalesced pen browser journey
+
+The isolated `coalescedPen` journey draws a colored calibration rectangle and derives world coordinates from its rendered canvas bounds after zoom-to-fit. It sends a pen pointerdown, one pointermove whose `getCoalescedEvents()` returns the five intermediate zigzag samples and final point, and pointerup through the mounted canvas DOM listener. It requires the Chrome API and records that the canvas called it. The source fixture uses widely separated alternating turns so endpoint-only delivery cannot satisfy the oracle.
+
+The journey exports Draw JSON, independently tessellates line/cubic segments in world space, and requires the fitted path to pass every coalesced target in order within seven calibrated screen pixels, with correct endpoints and one path. The unit oracle rejects endpoint-only and reversed paths and accepts an independently specified cubic path. The light Bun oracle tests passed 2 tests, 5 assertions; Node syntax checking passed. This is synthetic DOM pen input with a test-supplied coalesced array, not hardware delivery. No fresh mounted Draw runtime/browser was run; journey acceptance remains pending.

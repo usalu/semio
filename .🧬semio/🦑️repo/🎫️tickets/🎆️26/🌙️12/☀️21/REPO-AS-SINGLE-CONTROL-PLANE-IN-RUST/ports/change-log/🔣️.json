@@ -1,0 +1,9 @@
+{
+ "version": 1,
+ "directory": ".cache/f/changes",
+ "argument": "--change-keeper-v1",
+ "everyMilliseconds": 60000,
+ "idleMilliseconds": 3600000,
+ "maximumBytes": 67108864,
+ "coalesced": ["target", "node_modules", ".cache", ".git"]
+}

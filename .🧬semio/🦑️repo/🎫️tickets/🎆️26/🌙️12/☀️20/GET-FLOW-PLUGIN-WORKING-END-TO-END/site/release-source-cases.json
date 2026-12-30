@@ -1,0 +1,12 @@
+{
+  "base": ["viteBundleSources"],
+  "contribution": {
+    "ownerRoot": "apps/flow",
+    "viteConfig": "apps/flow/vite.ts",
+    "browserEntry": "apps/flow/editor.tsx",
+    "site": "apps/flow/site.json"
+  },
+  "entries": ["{workspaceRoot}/apps/flow/vite.ts", "{workspaceRoot}/apps/flow/editor.tsx"],
+  "invalid": ["../vite.ts", "/flow/vite.ts", "C:/flow/vite.ts", "flow/../vite.ts"],
+  "outsideOwner": "apps/other/editor.tsx"
+}

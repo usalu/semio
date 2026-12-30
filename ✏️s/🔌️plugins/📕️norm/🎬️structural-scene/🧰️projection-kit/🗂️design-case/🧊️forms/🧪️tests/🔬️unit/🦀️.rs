@@ -109,13 +109,85 @@ fn the_size_reads_the_declared_inputs_in_metres_and_falls_back_to_the_nominal_fo
     assert_eq!(size::<Toy>(&unset, &geometry), Size { dx: l, dy: w, h });
 }
 
+/// 🏷️ The text gives the entered size with every digit entered and the German one with the decimal comma; a picture of another size is named in brackets with at least three significant digits.
+#[test]
+fn the_size_text_states_the_entered_size_and_names_a_shortened_picture() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../🏷️size-text/🧪️tests/🔣️.json")).expect("size text cases");
+    let comma = |text: &str| text.replace('.', ",");
+    for case in cases.as_array().expect("list") {
+        let metres = |key: &str| std::array::from_fn(|i| case[key][i].as_f64().expect("metres"));
+        let unit = if case["unit"] == "m" { SizeUnit::Metre } else { SizeUnit::Millimetre };
+        let size = case["size"].as_str().expect("size");
+        let expected = match (case["note"].as_str(), case["shown"].as_str()) {
+            (Some("shortened"), Some(shown)) => (format!("{size} (the drawing is shortened to {shown})"), format!("{} (die Zeichnung ist verkürzt auf {})", comma(size), comma(shown))),
+            (Some("shows"), Some(shown)) => (format!("{size} (the drawing shows {shown} instead)"), format!("{} (die Zeichnung zeigt stattdessen {})", comma(size), comma(shown))),
+            _ => (size.to_string(), comma(size)),
+        };
+        assert_eq!(size_text(metres("entered"), metres("drawn"), &[], unit), expected, "{case}");
+    }
+}
+
+/// 🏷️ Dimensions that nobody entered are named as assumed, before the note on a shortened picture.
+#[test]
+fn the_size_text_names_the_assumed_dimensions() {
+    use DimensionName::{Diameter, Height, Thickness, Width};
+    let size = [72.0, 0.3, 0.5];
+    assert_eq!(size_text(size, size, &[Width, Height], SizeUnit::Metre), ("72.00 x 0.30 x 0.50 m (assumed, not entered: width, height)".into(), "72,00 x 0,30 x 0,50 m (angenommen, nicht eingegeben: Breite, Höhe)".into()));
+    assert_eq!(
+        size_text(size, [60.0, 0.3, 0.5], &[Width], SizeUnit::Metre),
+        ("72.00 x 0.30 x 0.50 m (assumed, not entered: width; the drawing is shortened to 60.00 x 0.30 x 0.50 m)".into(), "72,00 x 0,30 x 0,50 m (angenommen, nicht eingegeben: Breite; die Zeichnung ist verkürzt auf 60,00 x 0,30 x 0,50 m)".into())
+    );
+    assert_eq!(size_text([0.1, 0.02, 0.1], [0.1, 0.02, 0.1], &[Thickness, Diameter], SizeUnit::Millimetre), ("100 × 20 × 100 mm (assumed, not entered: thickness, diameter)".into(), "100 × 20 × 100 mm (angenommen, nicht eingegeben: Dicke, Durchmesser)".into()));
+}
+
+/// 🔤️ Every form names the dimensions no input states in the order of its size text; an entered zero is stated, not assumed, and a ply stack is as high as its entered plies.
+#[test]
+fn a_drawn_case_names_the_dimensions_that_nobody_entered() {
+    for (entry, numbers, en) in [
+        ("M", vec![], "4.00 x 0.30 x 0.50 m (assumed, not entered: length, width, height)"),
+        ("M", vec![("l", 6.0)], "6.00 x 0.30 x 0.50 m (assumed, not entered: width, height)"),
+        ("M", vec![("l", 72.0), ("h", 0.5)], "72.00 x 0.30 x 0.50 m (assumed, not entered: width; the drawing is shortened to 60.00 x 0.30 x 0.50 m)"),
+        ("M", vec![("l", 0.0), ("b", 300.0), ("h", 0.5)], "0.00 x 0.30 x 0.50 m (the drawing shows 4.00 x 0.30 x 0.50 m instead)"),
+        ("C", vec![("h", 2.0)], "0.60 x 0.60 x 2.00 m (assumed, not entered: diameter)"),
+        ("G", vec![("ratio", 1.0)], "0.50 x 0.50 x 2.00 m (assumed, not entered: width, length, height)"),
+        ("MG", vec![("b", 1000.0)], "1.00 x 3.00 x 0.20 m (assumed, not entered: length, height)"),
+        ("LP", vec![("b", 1000.0), ("l", 4.0), ("t1", 30.0), ("t2", 40.0), ("t3", 30.0)], "1.00 x 4.00 x 0.10 m"),
+    ] {
+        let drawn = draw::<Toy>(&row("c1", entry, &numbers), &pose(), &CheckReport::default(), "cases", "cases", &MaterialRole::Neutral).expect("draw");
+        let detail = &drawn.entities[0].accessible_detail;
+        let rest = detail.en.strip_prefix(&format!("Design case EN TOY-1 1: {en}")).unwrap_or_else(|| panic!("{entry} {numbers:?}: {}", detail.en));
+        assert!(rest.is_empty() || rest.starts_with(','), "{}", detail.en);
+        assert_eq!(detail.de.contains("angenommen, nicht eingegeben"), en.contains("assumed"), "{}", detail.de);
+    }
+}
+
+/// 🏷️ The body of a drawn case carries the text of its entered size below, at and beyond the drawing limit, for a length of zero, an extremely large one and none at all.
+#[test]
+fn a_drawn_case_states_its_entered_size() {
+    for (length, en, de) in [
+        (Some(59.9), "59.90 x 0.30 x 0.50 m", "59,90 x 0,30 x 0,50 m"),
+        (Some(MAX_SIZE), "60.00 x 0.30 x 0.50 m", "60,00 x 0,30 x 0,50 m"),
+        (Some(72.0), "72.00 x 0.30 x 0.50 m (the drawing is shortened to 60.00 x 0.30 x 0.50 m)", "72,00 x 0,30 x 0,50 m (die Zeichnung ist verkürzt auf 60,00 x 0,30 x 0,50 m)"),
+        (Some(0.0), "0.00 x 0.30 x 0.50 m (the drawing shows 4.00 x 0.30 x 0.50 m instead)", "0,00 x 0,30 x 0,50 m (die Zeichnung zeigt stattdessen 4,00 x 0,30 x 0,50 m)"),
+        (Some(1e300), "1.00e300 x 0.30 x 0.50 m (the drawing is shortened to 60.00 x 0.30 x 0.50 m)", "1,00e300 x 0,30 x 0,50 m (die Zeichnung ist verkürzt auf 60,00 x 0,30 x 0,50 m)"),
+        (None, "4.00 x 0.30 x 0.50 m (assumed, not entered: length)", "4,00 x 0,30 x 0,50 m (angenommen, nicht eingegeben: Länge)"),
+    ] {
+        let numbers: Vec<(&str, f64)> = [("b", 300.0), ("h", 0.5)].into_iter().chain(length.map(|l| ("l", l))).collect();
+        let drawn = draw::<Toy>(&row("c1", "M", &numbers), &pose(), &CheckReport::default(), "cases", "cases", &MaterialRole::Neutral).expect("draw");
+        let detail = &drawn.entities[0].accessible_detail;
+        let rest = |text: &str, head: String| text.strip_prefix(head.as_str()).map(|rest| rest.is_empty() || rest.starts_with(','));
+        assert_eq!(rest(&detail.en, format!("Design case EN TOY-1 1: {en}")), Some(true), "{length:?}: {}", detail.en);
+        assert_eq!(rest(&detail.de, format!("Bemessungsfall EN TOY-1 1: {de}")), Some(true), "{length:?}: {}", detail.de);
+    }
+}
+
 #[test]
 fn a_member_draws_body_supports_and_load_with_the_utilisation_colour() {
     let case = row("c1", "M", &[("b", 300.0), ("l", 6.0), ("h", 0.5), ("n", 100_000.0)]);
     let drawn = draw::<Toy>(&case, &pose(), &report("c1", 130.0), "cases", "cases", &MaterialRole::Concrete).expect("draw");
     let ids: Vec<&str> = drawn.entities.iter().map(|e| e.entity.id.as_str()).collect();
     assert_eq!(ids, ["c1", "c1:support-a", "c1:support-b", "c1:load"]);
-    assert!(drawn.entities.iter().all(|e| e.utilisation.as_ref().is_some_and(|u| (u.ratio - 1.3).abs() < 1e-9)));
+    assert!(drawn.entities.iter().all(|e| e.utilisation.as_ref().is_some_and(|u| u.ratio.is_some_and(|ratio| (ratio - 1.3).abs() < 1e-9))));
     assert_eq!(drawn.entities[0].handles.len(), 6);
     assert!(drawn.points.iter().all(|p| p.x.is_finite() && p.y.is_finite() && p.z.is_finite()));
 }
@@ -133,7 +205,7 @@ fn the_grips_write_the_inputs_in_their_stored_units_and_bind_the_placement() {
     assert_eq!(load.path, "cases[id=c1].numbers[id=n].value");
     assert!((load.map.k - 50_000.0).abs() < 1e-9);
     assert_eq!(grips[4].writes[0].path, "placements[id=c1].x");
-    assert!(grips.iter().all(|h| !h.writes.is_empty() && h.accessible_name.en.contains("c1") && h.accessible_name.de.contains("c1")));
+    assert!(grips.iter().all(|h| !h.writes.is_empty() && h.accessible_name.en.ends_with(&titled::<Toy>(&case).0) && h.accessible_name.de.ends_with(&titled::<Toy>(&case).1) && !h.accessible_name.en.contains("c1")));
 }
 
 #[test]
@@ -187,7 +259,7 @@ fn every_ground_and_joint_form_draws_finite_solids_with_and_without_inputs() {
             assert!(drawn.points.iter().all(|p| p.x.is_finite() && p.y.is_finite() && p.z.is_finite()), "{}", entry.id);
             let [x0, x1, y0, y1] = extent::<Toy>(&case).expect("extent");
             assert!(x1 > x0 && y1 > y0, "{}", entry.id);
-            assert!(handles::<Toy>(&case, &pose(), "cases").iter().all(|h| h.accessible_name.en.contains(&case.id) && !h.writes.is_empty()), "{}", entry.id);
+            assert!(handles::<Toy>(&case, &pose(), "cases").iter().all(|h| h.accessible_name.en.ends_with(&titled::<Toy>(&case).0) && !h.accessible_name.en.contains(&case.id) && !h.writes.is_empty()), "{}", entry.id);
         }
     }
 }

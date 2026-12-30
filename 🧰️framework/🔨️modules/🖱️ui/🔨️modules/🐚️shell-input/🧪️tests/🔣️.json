@@ -30,5 +30,10 @@
         "left"
       ]
     }
+  ],
+  "pages": [
+    { "target": "one", "main": "main", "frame": "one" },
+    { "target": "two", "main": "main", "frame": "two" },
+    { "target": "main", "main": "main", "frame": "two" }
   ]
 }

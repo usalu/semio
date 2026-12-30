@@ -48,6 +48,12 @@ export { default as blockListPresentationFixture } from "./🧩️block-list-pre
 export { default as blockListInteractionFixture } from "./🧩️block-list-interaction/🔣️.json" with { type: "json" };
 export { default as canvas2dCameraGesturesFixture } from "./🧭️canvas2d-camera-gestures/🔣️.json" with { type: "json" };
 export { default as correlatedActionReceiptsFixture } from "./🧾️correlated-action-receipts/🔣️.json" with { type: "json" };
+export { default as disclosures } from "./🪗️retained-section-collapse/disclosure.json" with { type: "json" };
+export const loadCompositeInputFixtures = async () => Promise.all([
+  import("../../🧬️contract/🧪️tests/🧫️fixtures/🧪️conformance/🖥️composite/🧭️vector-input/📸️snapshot.json").then(module => module.default),
+  import("../../🧬️contract/🧪️tests/🧫️fixtures/🧪️conformance/🖥️composite/🎨️color-input/📸️snapshot.json").then(module => module.default),
+  import("../../🧬️contract/🧪️tests/🧫️fixtures/🧪️conformance/🖥️composite/🧷️reference-list/📸️snapshot.json").then(module => module.default),
+]);
 export const loadUiSurfaceLifetimeFixture = () => import("./🪟️surface-lifetime/🔣️.json").then(module => module.default);
 export { default as uiCaretCadenceFixture } from "@semio-tech/ui-contract/caret-cadence/testing/fixtures.json" with { type: "json" };
 export { default as hostTemporalFormatFixture } from "@semio-tech/ui-contract/presentation/host-temporal-format/testing/fixtures.json" with { type: "json" };

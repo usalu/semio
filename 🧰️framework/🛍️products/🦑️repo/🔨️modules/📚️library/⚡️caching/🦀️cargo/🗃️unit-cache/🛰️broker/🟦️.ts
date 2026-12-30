@@ -1,4 +1,5 @@
 import {createConnection} from "node:net";
+import {onStreamTextV1} from "../../../../../../../../🔨️modules/🏃️process/📥️capture/🔤️stream-text/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1,type AdmitFactsV1} from "../🔏️key/🟦️.ts";
 import {renewedLinkV1} from "../../../../🏗️build/💓️renewal/🟦️.ts";
 import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
@@ -33,7 +34,7 @@ function attempt(endpoint:string,message:object,reply:"verdict"|"unit"|"headroom
   signal?.addEventListener("abort",()=>finish(undefined),{once:true});
   socket.on("error",dropped);
   socket.on("connect",()=>{connected=true;socket.write(JSON.stringify(message)+"\n");});
-  socket.on("data",chunk=>{text+=chunk;const at=text.indexOf("\n");if(at<0)return;try{const row=JSON.parse(text.slice(0,at));finish(row.op===reply?row:undefined);}catch{finish(undefined);}});
+  onStreamTextV1(socket,chunk=>{text+=chunk;const at=text.indexOf("\n");if(at<0)return;try{const row=JSON.parse(text.slice(0,at));finish(row.op===reply?row:undefined);}catch{finish(undefined);}});
   socket.on("close",dropped);
  });
 }

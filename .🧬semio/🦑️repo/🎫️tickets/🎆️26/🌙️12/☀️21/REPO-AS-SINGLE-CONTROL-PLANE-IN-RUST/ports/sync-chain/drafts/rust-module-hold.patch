@@ -1,0 +1,1099 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️engine-modules/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️engine-modules/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ use semio_framework_replica_apply::module_hold;
+ use semio_framework_replica_engine_base::{absolute, mtime_of, wall, Known, Settings};
+-use semio_framework_replica_journal::event::Operation;
++use semio_framework_replica_journal::{blob::blob_path, event::Operation};
+ use std::{collections::{BTreeMap, HashMap}, fs};
+ 
+ /// 🧵️ Reads one bounded slice of the published modules into the importer index of the module hold, resuming where the last turn stopped and starting again after the last row.
+@@ -32,7 +32,7 @@
+ 
+ /// 🗑️ Tells whether the delete of a module is held back this turn: a module that still exists on disk imports it and the hold bound has not passed; the importers that may have been fixed a moment ago are read again first.
+ pub fn delete_blocks(settings: &Settings, hold: &mut module_hold::Hold, path: &str) -> bool {
+-    if !module_hold::Policy::standard().eligible(path, 0) { return false; }
++    if !module_hold::Policy::standard().eligible(path, 0) { hold.drop_path(path); return false; }
+     let now = wall(settings);
+     let exists = |candidate: &str| fs::symlink_metadata(absolute(&settings.worktree, candidate)).is_ok();
+     let mut previous: Option<module_hold::Verdict> = None;
+@@ -47,14 +47,23 @@
+     true
+ }
+ 
++/// 🦀️ Tells whether a changed Rust file is held back: it names a module file, not named when it was last published, that neither the tree nor the fleet has. It waits without a bound. `published` is the sha of its head; a head that cannot be read holds nothing.
++fn rust_blocks(settings: &Settings, hold: &mut module_hold::Hold, path: &str, text: &str, published: Option<&str>, fleet: &dyn Fn(&str) -> bool) -> bool {
++    let before = match published { None => String::new(), Some(sha) => blob_path(&settings.store, sha).ok().and_then(|file| fs::read_to_string(file).ok()).unwrap_or_else(|| text.to_owned()) };
++    hold.index.commit(path, &module_hold::parse_rust_modules(&before));
++    let exists = |candidate: &str| fleet(candidate) || fs::symlink_metadata(absolute(&settings.worktree, candidate)).is_ok();
++    hold.decide(path, &module_hold::parse_rust_modules(text), &exists, wall(settings)).action == "hold"
++}
++
+ /// 🧵️ Tells whether a changed module is held back this turn: it lost an export another module still imports, or imports a relative target that does not exist, and the hold bound has not passed.
+-pub fn blocks(settings: &Settings, hold: &mut module_hold::Hold, path: &str, bytes: u64) -> bool {
++pub fn blocks(settings: &Settings, hold: &mut module_hold::Hold, path: &str, bytes: u64, published: Option<&str>, fleet: &dyn Fn(&str) -> bool) -> bool {
+     let policy = module_hold::Policy::standard();
+     let (is_module, checked) = (policy.eligible(path, bytes), module_hold::syntax_eligible(policy, path, bytes));
+     if !is_module && !checked { return false; }
+     let Ok(text) = fs::read_to_string(absolute(&settings.worktree, path)) else { return false };
+     let now = wall(settings);
+     let error = if checked { module_hold::syntax_error(policy, path, &text) } else { None };
++    if error.is_none() && policy.rust_eligible(path, bytes) { return rust_blocks(settings, hold, path, &text, published, fleet); }
+     if error.is_some() || !is_module { return hold.decide_syntax(path, error.as_deref(), now).action == "hold"; }
+     let facts = module_hold::parse(&text);
+     let exists = |candidate: &str| fs::symlink_metadata(absolute(&settings.worktree, candidate)).is_ok();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -325,7 +325,9 @@
+             }
+             let stamp = format!("{mtime_ms}:{}:", meta.len());
+             if self.churn.admit(path, &stamp, meta.len()) == Admit::Hold { report.retry.push(path.clone()); self.waiting.note(path, wall_ms as u64, held_set_limit); continue; }
+-            if modules::blocks(&self.settings, &mut self.module_hold, path, meta.len()) { report.retry.push(path.clone()); continue; }
++            let published = self.manifest.get(path).and_then(|entry| match &entry.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None });
++            let fleet = |candidate: &str| self.manifest.get(candidate).is_some_and(|entry| matches!(entry.operation, Operation::Put { .. }));
++            if modules::blocks(&self.settings, &mut self.module_hold, path, meta.len(), published.as_deref(), &fleet) { report.retry.push(path.clone()); continue; }
+             let mut stamp_override = false;
+             let recorded = match current.as_ref().map(|known| &known.entry.operation) { Some(Operation::Put { sha256, bytes, executable }) => Some((sha256.clone(), *bytes, *executable)), _ => None };
+             let modeless = self.settings.modeless;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🦀️.rs
+@@ -12,15 +12,18 @@
+ 
+ /// 📐️ The numbers of the module hold.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct Policy { pub hold_milliseconds: u64, pub maximum_bytes: u64, pub warm_files: usize, pub warm_visits: usize, pub finding_milliseconds: u64, pub finding_limit: usize, pub extensions: Vec<String> }
++pub struct Policy { pub hold_milliseconds: u64, pub maximum_bytes: u64, pub warm_files: usize, pub warm_visits: usize, pub finding_milliseconds: u64, pub finding_limit: usize, pub extensions: Vec<String>, pub untimed: Vec<String> }
+ 
+ impl Policy {
+     /// 🔬️ The policy of its schema constant.
+     pub fn from_value(value: &Value) -> Self {
+         let number = |key: &str| value[key].as_u64().unwrap_or_else(|| panic!("module hold policy {key}"));
+-        Self { hold_milliseconds: number("holdMilliseconds"), maximum_bytes: number("maximumBytes"), warm_files: number("warmFiles") as usize, warm_visits: number("warmVisits") as usize, finding_milliseconds: number("findingMilliseconds"), finding_limit: number("findingLimit") as usize, extensions: value["extensions"].as_array().expect("extensions").iter().map(|item| item.as_str().expect("extension").to_owned()).collect() }
++        Self { hold_milliseconds: number("holdMilliseconds"), maximum_bytes: number("maximumBytes"), warm_files: number("warmFiles") as usize, warm_visits: number("warmVisits") as usize, finding_milliseconds: number("findingMilliseconds"), finding_limit: number("findingLimit") as usize, extensions: value["extensions"].as_array().expect("extensions").iter().map(|item| item.as_str().expect("extension").to_owned()).collect(), untimed: value["untimed"].as_array().expect("module hold policy untimed").iter().filter_map(Value::as_str).map(str::to_owned).collect() }
+     }
+ 
++    /// 🦀️ Tells whether a path is a Rust file whose module references the hold reads.
++    pub fn rust_eligible(&self, path: &str, bytes: u64) -> bool { path.ends_with(".rs") && syntax_eligible(self, path, bytes) }
++
+     /// 📐️ The policy of the schema.
+     pub fn standard() -> &'static Self { &POLICY }
+ 
+@@ -39,7 +42,7 @@
+ pub struct Facts { pub exports: Vec<String>, pub open: bool, pub imports: Vec<Import> }
+ 
+ #[derive(Clone, Copy, PartialEq, Eq)]
+-enum Kind { Word, Str, Punct }
++enum Kind { Word, Raw, Str, Punct }
+ 
+ struct Token { kind: Kind, text: String }
+ 
+@@ -173,12 +176,177 @@
+         }
+     }
+     Facts { exports: exports.into_iter().collect(), open, imports }
++}
++
++fn tokenize_rust(source: &str) -> Vec<Token> {
++    let chars: Vec<char> = source.chars().collect();
++    let (size, mut out, mut at) = (chars.len(), Vec::new(), 0usize);
++    let word_at = |index: usize| chars.get(index).is_some_and(|&char| identifier(char) && char != '$');
++    let read = |mut from: usize| { while word_at(from) { from += 1; } from };
++    while at < size {
++        let char = chars[at];
++        if char == '/' && chars.get(at + 1) == Some(&'/') { while at < size && chars[at] != '\n' { at += 1; } continue; }
++        if char == '/' && chars.get(at + 1) == Some(&'*') {
++            let mut depth = 0i32;
++            while at < size {
++                if chars[at] == '/' && chars.get(at + 1) == Some(&'*') { depth += 1; at += 2; continue; }
++                if chars[at] == '*' && chars.get(at + 1) == Some(&'/') { depth -= 1; at += 2; if depth == 0 { break; } continue; }
++                at += 1;
++            }
++            continue;
++        }
++        if char == '"' {
++            let mut text = String::new();
++            at += 1;
++            while at < size && chars[at] != '"' {
++                if chars[at] != '\\' { text.push(chars[at]); at += 1; continue; }
++                let next = chars.get(at + 1).copied().unwrap_or('\0');
++                at += 2;
++                match next {
++                    'n' => text.push('\n'),
++                    'r' => text.push('\r'),
++                    't' => text.push('\t'),
++                    '0' => text.push('\0'),
++                    '\\' | '\'' | '"' => text.push(next),
++                    'x' => { let digits: String = chars.iter().skip(at).take(2).collect(); text.extend(u32::from_str_radix(&digits, 16).ok().and_then(char::from_u32)); at += 2; }
++                    'u' if chars.get(at) == Some(&'{') => {
++                        let mut digits = String::new();
++                        at += 1;
++                        while at < size && chars[at] != '}' && chars[at] != '"' { if chars[at] != '_' { digits.push(chars[at]); } at += 1; }
++                        if chars.get(at) == Some(&'}') { at += 1; }
++                        text.extend(u32::from_str_radix(&digits, 16).ok().and_then(char::from_u32));
++                    }
++                    '\n' | '\r' => while at < size && matches!(chars[at], ' ' | '\t' | '\r' | '\n') { at += 1; },
++                    _ => {}
++                }
++            }
++            at += 1;
++            out.push(Token { kind: Kind::Str, text });
++            continue;
++        }
++        if char == '\'' {
++            if chars.get(at + 1) == Some(&'\\') {
++                at += 3;
++                while at < size && chars[at] != '\'' && chars[at] != '\n' { at += 1; }
++                at += 1;
++                out.push(Token { kind: Kind::Str, text: String::new() });
++            } else if chars.get(at + 2) == Some(&'\'') {
++                at += 3;
++                out.push(Token { kind: Kind::Str, text: String::new() });
++            } else { at += 1; }
++            continue;
++        }
++        if word_at(at) {
++            let end = read(at);
++            let word: String = chars[at..end].iter().collect();
++            at = end;
++            if word == "r" || word == "br" || word == "cr" {
++                let mut quote = at;
++                while chars.get(quote) == Some(&'#') { quote += 1; }
++                if chars.get(quote) == Some(&'"') {
++                    let hashes = quote - at;
++                    let mut close = quote + 1;
++                    while close < size && !(chars[close] == '"' && chars.iter().skip(close + 1).take(hashes).filter(|&&item| item == '#').count() == hashes) { close += 1; }
++                    out.push(Token { kind: Kind::Str, text: chars[quote + 1..close].iter().collect() });
++                    at = close + 1 + hashes;
++                    continue;
++                }
++                if word == "r" && quote == at + 1 && word_at(quote) {
++                    let stop = read(quote);
++                    out.push(Token { kind: Kind::Raw, text: chars[quote..stop].iter().collect() });
++                    at = stop;
++                    continue;
++                }
++            }
++            out.push(Token { kind: Kind::Word, text: word });
++            continue;
++        }
++        if char == ' ' || char == '\t' || char == '\n' || char == '\r' { at += 1; continue; }
++        out.push(Token { kind: Kind::Punct, text: char.to_string() });
++        at += 1;
++    }
++    out
++}
++
++/// 🦀️ The module files a Rust source names, as imports without names: `mod:<inline folders/name>` for `mod name;`, `path:<value>` for a `#[path]` outside inline modules and `inline-path:<inline folders/value>` inside them. Declarations inside other blocks (functions, macros) and behind `cfg_attr(…, path = …)` are left out, so the facts only under-report.
++pub fn parse_rust_modules(source: &str) -> Facts {
++    let tokens = Tokens(tokenize_rust(source));
++    let (mut imports, mut blocks, mut path, mut conditional): (Vec<Import>, Vec<Option<String>>, Option<String>, bool) = (vec![], vec![], None, false);
++    let count = tokens.0.len();
++    let closing = |from: usize, open: &str, close: &str| {
++        let mut depth = 0usize;
++        for at in from..count {
++            if tokens.punct(at, open) { depth += 1; }
++            else if tokens.punct(at, close) { depth = depth.saturating_sub(1); if depth == 0 { return at; } }
++        }
++        count
++    };
++    let mut index = 0usize;
++    while index < count {
++        if tokens.punct(index, "#") {
++            let inner = tokens.punct(index + 1, "!");
++            let open = index + if inner { 2 } else { 1 };
++            if tokens.punct(open, "[") {
++                let end = closing(open, "[", "]");
++                if !inner && end == open + 4 && tokens.word(open + 1, Some("path")) && tokens.punct(open + 2, "=") && tokens.string(open + 3) { path = Some(tokens.text(open + 3)); }
++                else if tokens.word(open + 1, Some("cfg_attr")) && (open..end).any(|at| tokens.word(at, Some("path"))) { conditional = true; }
++                index = end + 1;
++                continue;
++            }
++        }
++        if tokens.word(index, Some("pub")) { index = if tokens.punct(index + 1, "(") { closing(index + 1, "(", ")") } else { index } + 1; continue; }
++        if tokens.word(index, Some("unsafe")) { index += 1; continue; }
++        let named = tokens.word(index, Some("mod")) && tokens.0.get(index + 1).is_some_and(|token| matches!(token.kind, Kind::Word | Kind::Raw));
++        if named && (tokens.punct(index + 2, ";") || tokens.punct(index + 2, "{")) {
++            let name = tokens.text(index + 1);
++            let known = !conditional && blocks.iter().all(Option::is_some);
++            if tokens.punct(index + 2, "{") { blocks.push(known.then(|| path.clone().unwrap_or(name))); }
++            else if known {
++                let folders = blocks.iter().flatten().map(String::as_str).collect::<Vec<_>>().join("/");
++                let prefix = if folders.is_empty() { String::new() } else { format!("{folders}/") };
++                let spec = match &path { None => format!("mod:{prefix}{name}"), Some(value) if folders.is_empty() => format!("path:{value}"), Some(value) => format!("inline-path:{prefix}{value}") };
++                imports.push(Import { spec, names: vec![] });
++            }
++            index += 3;
++        } else {
++            if tokens.punct(index, "{") { blocks.push(None); } else if tokens.punct(index, "}") { blocks.pop(); }
++            index += 1;
++        }
++        (path, conditional) = (None, false);
++    }
++    Facts { exports: vec![], open: true, imports }
+ }
+ 
++fn rust_candidates(importer: &str, kind: &str, value: &str) -> Vec<String> {
++    let mut folder: Vec<&str> = importer.split('/').collect();
++    let stem = folder.pop().and_then(|file| file.strip_suffix(".rs")).unwrap_or_default();
++    let mut bases = vec![folder.clone()];
++    if kind != "path" && !["mod", "lib", "main"].contains(&stem) { folder.push(stem); bases.push(folder); }
++    let mut out: Vec<String> = vec![];
++    if value.starts_with('/') { return out; }
++    let suffixes: &[&str] = if kind == "mod" { &[".rs", "/mod.rs"] } else { &[""] };
++    for base in &bases {
++        for suffix in suffixes {
++            let joined = format!("{value}{suffix}");
++            let (mut parts, mut inside) = (base.clone(), true);
++            for segment in joined.split('/') {
++                if segment.is_empty() || segment == "." { continue; }
++                if segment != ".." { parts.push(segment); } else if parts.pop().is_none() { inside = false; }
++            }
++            let path = parts.join("/");
++            if inside && !path.is_empty() && !out.contains(&path) { out.push(path); }
++        }
++    }
++    out
++}
++
+ const KNOWN_EXTENSIONS: [&str; 9] = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".json"];
+ 
+ /// 🧭️ The tree paths a relative import specifier of `importer` may mean: the spelled path, its TypeScript twin for a JavaScript spelling, and the usual extensions and index files for a bare one. Bare package specifiers have none.
+ pub fn candidates(importer: &str, spec: &str) -> Vec<String> {
++    if importer.ends_with(".rs") {
++        if let Some((kind @ ("mod" | "path" | "inline-path"), value)) = spec.split_once(':') { return rust_candidates(importer, kind, value); }
++    }
+     if !(spec == "." || spec == ".." || spec.starts_with("./") || spec.starts_with("../")) { return vec![]; }
+     let mut parts: Vec<&str> = importer.split('/').collect();
+     parts.pop();
+@@ -458,7 +626,7 @@
+         for item in &facts.imports {
+             if known.is_some_and(|specs| specs.contains(&item.spec)) { continue; }
+             let paths = candidates(path, &item.spec);
+-            if !paths.is_empty() && !paths.iter().any(|candidate| exists(candidate)) { return Verdict { reason: "missing-import", detail: Some(item.spec.clone()), importer: None }; }
++            if !paths.is_empty() && !paths.iter().any(|candidate| exists(candidate)) { return if path.ends_with(".rs") { Verdict { reason: "missing-module", detail: item.spec.split_once(':').map(|(_, value)| value.to_owned()), importer: None } } else { Verdict { reason: "missing-import", detail: Some(item.spec.clone()), importer: None } }; }
+         }
+         Verdict { reason: "consistent", detail: None, importer: None }
+     }
+@@ -513,6 +681,9 @@
+         }
+     }
+ 
++    /// 🧹️ Ends the wait of a path that is gone.
++    pub fn drop_path(&mut self, path: &str) { self.held.remove(path); self.forced.remove(path); }
++
+     fn settle(&mut self, path: &str, verdict: Verdict, now: u64, commit: impl FnOnce(&mut Index)) -> Decision {
+         let was = self.held.get(path).copied();
+         if verdict.reason == "consistent" {
+@@ -522,12 +693,14 @@
+             return Decision { action: "pass", verdict, released: was.is_some() };
+         }
+         let since = was.unwrap_or(now);
+-        if now.saturating_sub(since) >= self.policy.hold_milliseconds {
++        let due = now.saturating_sub(since) >= self.policy.hold_milliseconds;
++        if due && !self.policy.untimed.iter().any(|reason| *reason == verdict.reason) {
+             self.held.remove(path);
+             self.forced.insert(path.to_owned(), Forced { since_ms: since, verdict: verdict.clone() });
+             commit(&mut self.index);
+             return Decision { action: "force", verdict, released: false };
+         }
++        if due { self.forced.insert(path.to_owned(), Forced { since_ms: since, verdict: verdict.clone() }); }
+         self.held.insert(path.to_owned(), since);
+         Decision { action: "hold", verdict, released: false }
+     }
+@@ -535,7 +708,8 @@
+     /// 🩺️ The bilingual findings of the modules published inconsistent, oldest first; a finding ends when the module is consistent again or after the policy age.
+     pub fn findings(&mut self, origin: &str, now: u64) -> Vec<Value> {
+         let age = self.policy.finding_milliseconds + self.policy.hold_milliseconds;
+-        self.forced.retain(|_, row| now.saturating_sub(row.since_ms) < age);
++        let (held, untimed) = (&self.held, &self.policy.untimed);
++        self.forced.retain(|path, row| now.saturating_sub(row.since_ms) < age || held.contains_key(path) && untimed.iter().any(|reason| *reason == row.verdict.reason));
+         let mut rows: Vec<(&String, &Forced)> = self.forced.iter().collect();
+         rows.sort_by(|left, right| left.1.since_ms.cmp(&right.1.since_ms).then_with(|| left.0.cmp(right.0)));
+         rows.into_iter().take(self.policy.finding_limit).map(|(path, row)| {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🟦️.ts
+@@ -3,13 +3,13 @@
+ import texts from "./📖️texts/🔣️.json" with {type:"json"};
+ 
+ /** 📐️ The numbers of the module hold, read from the schema that the Rust implementation reads too. */
+-export type ModuleHoldPolicyV1=Readonly<{holdMilliseconds:number;maximumBytes:number;warmFiles:number;warmVisits:number;findingMilliseconds:number;findingLimit:number;extensions:readonly string[]}>;
++export type ModuleHoldPolicyV1=Readonly<{holdMilliseconds:number;maximumBytes:number;warmFiles:number;warmVisits:number;findingMilliseconds:number;findingLimit:number;extensions:readonly string[];untimed:readonly string[]}>;
+ export const MODULE_HOLD_POLICY_V1:ModuleHoldPolicyV1=Object.freeze(schema.definitions.Policy.const);
+ 
+ /** 📦️ What a module declares: the names it exports (sorted), whether that set is open (a `export *` or a destructured export) and the specifiers it imports with the names it takes from each. */
+ export type ModuleImportV1=Readonly<{spec:string;names:readonly string[]}>;
+ export type ModuleFactsV1=Readonly<{exports:readonly string[];open:boolean;imports:readonly ModuleImportV1[]}>;
+-export type ModuleReasonV1="consistent"|"lost-export"|"missing-import"|"deleted-module"|"syntax-error";
++export type ModuleReasonV1="consistent"|"lost-export"|"missing-import"|"missing-module"|"deleted-module"|"syntax-error";
+ export type ModuleDecisionV1=Readonly<{action:"pass"|"hold"|"force";reason:ModuleReasonV1;detail:string|null;importer:string|null;released:boolean}>;
+ export type ModuleFindingV1=Readonly<{version:1;kind:"module-inconsistent";origin:string;reason:ModuleReasonV1;count:number;sinceMs:number;sample:readonly string[];en:string;de:string}>;
+ 
+@@ -98,11 +98,144 @@
+  return {exports:[...exports].sort(),open,imports};
+ }
+ 
++type RustTokenV1=Readonly<{kind:"word"|"raw"|"string"|"punct";text:string}>;
++const RUST_ESCAPES_V1:Readonly<Record<string,string>>={n:"\n",r:"\r",t:"\t","0":"\0","\\":"\\","'":"'","\"":"\""};
++
++/** 🪡️ Cuts a Rust source into words, raw identifiers, string literals with their escapes resolved and single punctuation characters; comments, white space and lifetimes' quotes vanish, a character literal is an empty string. */
++function tokenizeRustV1(source:string):RustTokenV1[]{
++ const chars=Array.from(source),size=chars.length,out:RustTokenV1[]=[];
++ const wordAt=(index:number):boolean=>index<size&&identifier(chars[index]!.codePointAt(0)!)&&chars[index]!=="$";
++ const read=(from:number):number=>{let at=from;while(wordAt(at))at++;return at;};
++ let at=0;
++ while(at<size){
++  const char=chars[at]!;
++  if(char==="/"&&chars[at+1]==="/"){while(at<size&&chars[at]!=="\n")at++;continue;}
++  if(char==="/"&&chars[at+1]==="*"){
++   let depth=0;
++   while(at<size){
++    if(chars[at]==="/"&&chars[at+1]==="*"){depth++;at+=2;continue;}
++    if(chars[at]==="*"&&chars[at+1]==="/"){depth--;at+=2;if(depth===0)break;continue;}
++    at++;
++   }
++   continue;
++  }
++  if(char==="\""){
++   let text="";
++   at++;
++   while(at<size&&chars[at]!=="\""){
++    if(chars[at]!=="\\"){text+=chars[at++];continue;}
++    const next=chars[at+1]??"";
++    at+=2;
++    if(next==="x"){text+=String.fromCodePoint(parseInt(chars.slice(at,at+2).join(""),16)||0);at+=2;}
++    else if(next==="u"&&chars[at]==="{"){
++     let digits="";
++     for(at++;at<size&&chars[at]!=="}"&&chars[at]!=="\"";at++)if(chars[at]!=="_")digits+=chars[at];
++     if(chars[at]==="}")at++;
++     const point=parseInt(digits,16);
++     if(point<=0x10FFFF)text+=String.fromCodePoint(point);
++    }
++    else if(next==="\n"||next==="\r"){while(at<size&&" \t\r\n".includes(chars[at]!))at++;}
++    else text+=RUST_ESCAPES_V1[next]??"";
++   }
++   at++;
++   out.push({kind:"string",text});continue;
++  }
++  if(char==="'"){
++   if(chars[at+1]==="\\"){at+=3;while(at<size&&chars[at]!=="'"&&chars[at]!=="\n")at++;at++;out.push({kind:"string",text:""});continue;}
++   if(chars[at+2]==="'"){at+=3;out.push({kind:"string",text:""});continue;}
++   at++;continue;
++  }
++  if(wordAt(at)){
++   const end=read(at),word=chars.slice(at,end).join("");
++   at=end;
++   if(word==="r"||word==="br"||word==="cr"){
++    let quote=at;
++    while(chars[quote]==="#")quote++;
++    if(chars[quote]==="\""){
++     const hashes=quote-at;
++     let close=quote+1;
++     while(close<size&&!(chars[close]==="\""&&chars.slice(close+1,close+1+hashes).filter(item=>item==="#").length===hashes))close++;
++     out.push({kind:"string",text:chars.slice(quote+1,close).join("")});
++     at=close+1+hashes;continue;
++    }
++    if(word==="r"&&quote===at+1&&wordAt(quote)){const stop=read(quote);out.push({kind:"raw",text:chars.slice(quote,stop).join("")});at=stop;continue;}
++   }
++   out.push({kind:"word",text:word});continue;
++  }
++  if(char===" "||char==="\t"||char==="\n"||char==="\r"){at++;continue;}
++  out.push({kind:"punct",text:char});at++;
++ }
++ return out;
++}
++
++/** 🦀️ The module files a Rust source names, as imports without names: `mod:<inline folders/name>` for `mod name;`, `path:<value>` for a `#[path]` outside inline modules and `inline-path:<inline folders/value>` inside them. Declarations inside other blocks (functions, macros) and behind `cfg_attr(…, path = …)` are left out, so the facts only under-report. */
++export function parseRustModulesV1(source:string):ModuleFactsV1{
++ const tokens=tokenizeRustV1(source),imports:ModuleImportV1[]=[],blocks:(string|null)[]=[];
++ let path:string|null=null,conditional=false;
++ const word=(index:number,text:string):boolean=>tokens[index]?.kind==="word"&&tokens[index]!.text===text;
++ const punct=(index:number,text:string):boolean=>tokens[index]?.kind==="punct"&&tokens[index]!.text===text;
++ const closing=(from:number,open:string,close:string):number=>{
++  let depth=0;
++  for(let at=from;at<tokens.length;at++){
++   if(punct(at,open))depth++;
++   else if(punct(at,close)&&--depth===0)return at;
++  }
++  return tokens.length;
++ };
++ for(let index=0;index<tokens.length;index++){
++  if(punct(index,"#")){
++   const inner=punct(index+1,"!"),open=index+(inner?2:1);
++   if(punct(open,"[")){
++    const end=closing(open,"[","]");
++    if(!inner&&end===open+4&&word(open+1,"path")&&punct(open+2,"=")&&tokens[open+3]!.kind==="string")path=tokens[open+3]!.text;
++    else if(word(open+1,"cfg_attr")&&tokens.slice(open,end).some(token=>token.kind==="word"&&token.text==="path"))conditional=true;
++    index=end;continue;
++   }
++  }
++  if(word(index,"pub")){if(punct(index+1,"("))index=closing(index+1,"(",")");continue;}
++  if(word(index,"unsafe"))continue;
++  const name=word(index,"mod")&&(tokens[index+1]?.kind==="word"||tokens[index+1]?.kind==="raw")?tokens[index+1]!.text:undefined;
++  if(name!==undefined&&(punct(index+2,";")||punct(index+2,"{"))){
++   const known=!conditional&&blocks.every(block=>block!==null);
++   if(punct(index+2,"{"))blocks.push(known?path??name:null);
++   else if(known){
++    const folders=blocks.join("/"),prefix=folders===""?"":`${folders}/`;
++    imports.push({spec:path===null?`mod:${prefix}${name}`:folders===""?`path:${path}`:`inline-path:${prefix}${path}`,names:[]});
++   }
++   index+=2;
++  }
++  else if(punct(index,"{"))blocks.push(null);
++  else if(punct(index,"}"))blocks.pop();
++  path=null;conditional=false;
++ }
++ return {exports:[],open:true,imports};
++}
++
++/** 🧭️ The tree paths a module reference of a Rust file may mean. `#[path]` outside inline modules starts at the folder of the file; `mod name;` and everything inside inline modules start there too or, unless the file is `mod.rs`, `lib.rs` or `main.rs`, in the folder named after the file: how a file is loaded is not known from the file, so both count. */
++function rustCandidatesV1(importer:string,kind:string,value:string):readonly string[]{
++ const folder=importer.split("/"),stem=folder.pop()!.slice(0,-3),bases=[folder];
++ if(kind!=="path"&&stem!=="mod"&&stem!=="lib"&&stem!=="main")bases.push([...folder,stem]);
++ const out:string[]=[];
++ if(value.startsWith("/"))return out;
++ for(const base of bases)for(const suffix of kind==="mod"?[".rs","/mod.rs"]:[""]){
++  const parts=[...base];
++  let inside=true;
++  for(const segment of (value+suffix).split("/")){
++   if(segment===""||segment===".")continue;
++   if(segment!=="..")parts.push(segment);else if(parts.pop()===undefined)inside=false;
++  }
++  if(inside&&parts.length>0&&!out.includes(parts.join("/")))out.push(parts.join("/"));
++ }
++ return out;
++}
++
+ const KNOWN_EXTENSIONS_V1=[".ts",".tsx",".mts",".cts",".js",".jsx",".mjs",".cjs",".json"];
+ const SWAPS_V1:Readonly<Record<string,readonly string[]>>={".js":[".ts",".tsx"],".jsx":[".tsx"],".mjs":[".mts"],".cjs":[".cts"]};
+ 
+ /** 🧭️ The tree paths a relative import specifier of `importer` may mean: the spelled path, its TypeScript twin for a JavaScript spelling, and the usual extensions and index files for a bare one. Bare package specifiers have none. */
+ export function moduleCandidatesV1(importer:string,spec:string):readonly string[]{
++ const rust=importer.endsWith(".rs")?/^(mod|path|inline-path):([\s\S]*)$/.exec(spec):null;
++ if(rust!==null)return rustCandidatesV1(importer,rust[1]!,rust[2]!);
+  if(!(spec==="."||spec===".."||spec.startsWith("./")||spec.startsWith("../")))return [];
+  const parts=importer.split("/");
+  parts.pop();
+@@ -181,16 +314,21 @@
+     if(importer!==undefined)return {reason:"lost-export",detail:name,importer};
+    }
+   }
+-  const known=this.specs.get(path);
++  const known=this.specs.get(path),rust=path.endsWith(".rs");
+   for(const item of facts.imports){
+    if(known?.has(item.spec)===true)continue;
+    const candidates=moduleCandidatesV1(path,item.spec);
+-   if(candidates.length>0&&!candidates.some(exists))return {reason:"missing-import",detail:item.spec,importer:null};
++   if(candidates.length>0&&!candidates.some(exists))return rust?{reason:"missing-module",detail:item.spec.slice(item.spec.indexOf(":")+1),importer:null}:{reason:"missing-import",detail:item.spec,importer:null};
+   }
+   return {reason:"consistent",detail:null,importer:null};
+  }
+ }
+ 
++
++/** 🦀️ Tells whether a path is a Rust file whose module references the hold reads: below the size bound and outside the excluded folders. */
++export function rustModuleEligibleV1(path:string,bytes:number,policy:ModuleHoldPolicyV1=MODULE_HOLD_POLICY_V1):boolean{
++ return path.endsWith(".rs")&&syntaxEligibleV1(path,bytes,policy);
++}
+ 
+ /** 🔤️ The kinds of file whose syntax the hold checks before it publishes them. */
+ export type SyntaxFamilyV1="script"|"rust"|"json";
+@@ -424,6 +562,9 @@
+   return this.settle(path,{reason:"syntax-error",detail:error,importer:null},now,()=>{this.broken.add(path);});
+  }
+ 
++ /** 🧹️ Ends the wait of a path that is gone. */
++ drop(path:string):void{this.held.delete(path);this.forced.delete(path);}
++
+  private settle(path:string,verdict:Readonly<{reason:ModuleReasonV1;detail:string|null;importer:string|null}>,now:number,commit:()=>void):ModuleDecisionV1{
+   const was=this.held.get(path);
+   if(verdict.reason==="consistent"){
+@@ -431,17 +572,19 @@
+    return {action:"pass",...verdict,released:was!==undefined};
+   }
+   const since=was?.sinceMs??now;
+-  if(now-since>=this.policy.holdMilliseconds){
++  const due=now-since>=this.policy.holdMilliseconds;
++  if(due&&!this.policy.untimed.includes(verdict.reason)){
+    this.held.delete(path);this.forced.set(path,{sinceMs:since,...verdict});commit();
+    return {action:"force",...verdict,released:false};
+   }
++  if(due)this.forced.set(path,{sinceMs:since,...verdict});
+   this.held.set(path,{sinceMs:since});
+   return {action:"hold",...verdict,released:false};
+  }
+ 
+  /** 🩺️ The bilingual findings of the modules published inconsistent, newest bound first; a finding ends when the module is consistent again or after the policy age. */
+  findings(origin:string,now:number):readonly ModuleFindingV1[]{
+-  for(const [path,row] of this.forced)if(now-row.sinceMs>=this.policy.findingMilliseconds+this.policy.holdMilliseconds)this.forced.delete(path);
++  for(const [path,row] of this.forced)if(!(this.policy.untimed.includes(row.reason)&&this.held.has(path))&&now-row.sinceMs>=this.policy.findingMilliseconds+this.policy.holdMilliseconds)this.forced.delete(path);
+   return [...this.forced.entries()].sort((left,right)=>left[1].sinceMs-right[1].sinceMs||(left[0]<right[0]?-1:1)).slice(0,this.policy.findingLimit).map(([path,row])=>{
+    const variables={path,detail:row.detail??"",importer:row.importer??"",seconds:Math.round(this.policy.holdMilliseconds/1000)},key=`finding.module-inconsistent.${row.reason}`;
+    return {version:1,kind:"module-inconsistent",origin,reason:row.reason,count:1,sinceMs:row.sinceMs,sample:row.importer===null?[path]:[path,row.importer],en:moduleHoldTextV1("en",key,variables),de:moduleHoldTextV1("de",key,variables)};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🔗️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🔗️replica/🟦️.ts
+@@ -2,7 +2,8 @@
+ import {join} from "node:path";
+ import type {HealthFindingV1} from "../../../🛡️resilience/🟦️.ts";
+ import type {ReplicaV1} from "../../🟦️.ts";
+-import {MODULE_HOLD_POLICY_V1,ModuleHoldV1,moduleEligibleV1,moduleHoldTextV1,parseModuleV1,syntaxEligibleV1,syntaxErrorV1,type ModuleDecisionV1} from "../🟦️.ts";
++import {blobPathV1} from "../../../📒️journal/🟦️.ts";
++import {MODULE_HOLD_POLICY_V1,ModuleHoldV1,moduleEligibleV1,moduleHoldTextV1,parseModuleV1,parseRustModulesV1,rustModuleEligibleV1,syntaxEligibleV1,syntaxErrorV1,type ModuleDecisionV1} from "../🟦️.ts";
+ 
+ /** ⚙️ What a test or an operator may change of the module hold: switch it off or shorten the bound. */
+ export type ModuleHoldOptionsV1=Readonly<{enabled?:boolean;holdMilliseconds?:number}>;
+@@ -33,18 +34,27 @@
+  return false;
+ }
+ 
++/** 📌️ Takes what a Rust file named when it was last published, read from the blob of its head, as the baseline: only a reference that is new since then holds. Without a head every reference is new; a head that cannot be read holds nothing. */
++async function rustBaselineV1(replica:ReplicaV1,holder:Holder,path:string,now:string):Promise<void>{
++ const head=replica.manifest.get(path);
++ let published="";
++ if(head?.operation==="put"&&head.sha256!==undefined)published=await readFile(blobPathV1(replica.settings.storeRoot,head.sha256),"utf8").catch(()=>now);
++ holder.hold.index.commit(path,parseRustModulesV1(published));
++}
++
+ /** 🛑️ Tells whether a changed module is held back this turn: it lost an export that another module still imports, or imports a relative target that does not exist, and the hold bound has not passed. It reads this one file and asks the disk about its few probes, so the cost grows with the changed file only; a module past the bound is let through with a `module-forced` event and a health finding. */
+ export async function moduleHeldV1(replica:ReplicaV1,entry:Readonly<{path:string;bytes:number}>):Promise<boolean>{
+  const holder=holders.get(replica);
+  if(holder===undefined||!holder.enabled)return false;
+- const isModule=moduleEligibleV1(entry.path,entry.bytes,holder.hold.policy),checked=syntaxEligibleV1(entry.path,entry.bytes,holder.hold.policy);
++ const isModule=moduleEligibleV1(entry.path,entry.bytes,holder.hold.policy),rust=rustModuleEligibleV1(entry.path,entry.bytes,holder.hold.policy),checked=syntaxEligibleV1(entry.path,entry.bytes,holder.hold.policy);
+  if(!isModule&&!checked)return false;
+  let text:string;
+  try{text=await readFile(onDisk(replica,entry.path),"utf8");}catch{return false;}
+  const error=checked?syntaxErrorV1(entry.path,text,holder.hold.policy):null;
+- if(error!==null||!isModule)return announce(replica,holder,entry.path,holder.hold.decideSyntax(entry.path,error,replica.settings.now()));
+- const facts=parseModuleV1(text),found=new Set<string>();
+- await Promise.all(holder.hold.index.probes(entry.path,facts).map(async probe=>{if(await present(replica,probe))found.add(probe);}));
++ if(error!==null||!isModule&&!rust)return announce(replica,holder,entry.path,holder.hold.decideSyntax(entry.path,error,replica.settings.now()));
++ if(rust)await rustBaselineV1(replica,holder,entry.path,text);
++ const facts=rust?parseRustModulesV1(text):parseModuleV1(text),found=new Set<string>();
++ await Promise.all(holder.hold.index.probes(entry.path,facts).map(async probe=>{if(rust&&replica.manifest.get(probe)?.operation==="put"||await present(replica,probe))found.add(probe);}));
+  let decision=holder.hold.decide(entry.path,facts,probe=>found.has(probe),replica.settings.now());
+  for(let round=0;round<MODULE_IMPORTER_ROUNDS&&decision.action==="hold"&&decision.reason==="lost-export"&&decision.importer!==null;round++){
+   try{holder.hold.index.observe(decision.importer,parseModuleV1(await readFile(onDisk(replica,decision.importer),"utf8")));}catch{break;}
+@@ -114,7 +124,8 @@
+ /** 🗑️ Tells whether the delete of a module is held back this turn: a module that still exists on disk imports it and the hold bound has not passed. Only the index and the few importers are asked; a delete that is not a module costs nothing. */
+ export async function moduleDeleteHeldV1(replica:ReplicaV1,path:string):Promise<boolean>{
+  const holder=holders.get(replica);
+- if(holder===undefined||!holder.enabled||!moduleEligibleV1(path,0,holder.hold.policy))return false;
++ if(holder===undefined||!holder.enabled)return false;
++ if(!moduleEligibleV1(path,0,holder.hold.policy)){holder.hold.drop(path);holder.announced.delete(`module-held:${path}`);return false;}
+  const importers=holder.hold.index.probes(path,{exports:[],open:false,imports:[]}),found=new Set<string>();
+  await Promise.all(importers.map(async probe=>{if(await present(replica,probe))found.add(probe);}));
+  let decision=holder.hold.decideDelete(path,probe=>found.has(probe),replica.settings.now());
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🧬️schema/🔣️.json
+@@ -4,7 +4,7 @@
+  "title": "Module hold of the shared worktree replica: the policy, the findings and the language-agnostic fixture of the export and import index that holds back a half-finished module edit",
+  "definitions": {
+   "Policy": {
+-   "description": "The delete of a module that a live module still imports is held the same way. A changed TypeScript or JavaScript module whose export set lost a name that another module of the tree still imports, or whose relative import target does not exist, is not published for at most `holdMilliseconds`; it is published at once when it is consistent again, and after the bound with a `module-inconsistent` finding that names the importer. Only files up to `maximumBytes` with one of `extensions` are read. `warmFiles` is how many indexed files one publish turn may read to fill the importer index, `warmVisits` how many manifest rows it may look at, `findingMilliseconds` how long a finding of a published inconsistent module stays in the health record. Both the TypeScript and the Rust implementation read these numbers from here.",
++   "description": "The delete of a module that a live module still imports is held the same way. A changed TypeScript or JavaScript module whose export set lost a name that another module of the tree still imports, or whose relative import target does not exist, is not published for at most `holdMilliseconds`; it is published at once when it is consistent again, and after the bound with a `module-inconsistent` finding that names the importer. A Rust file that newly names a module file (`mod name;`, `#[path]`) that neither the tree nor the fleet has is held as `missing-module`; a reason of `untimed` is never forced through, it gets its finding after the bound and waits for the file. Only files up to `maximumBytes` with one of `extensions` are read. `warmFiles` is how many indexed files one publish turn may read to fill the importer index, `warmVisits` how many manifest rows it may look at, `findingMilliseconds` how long a finding of a published inconsistent module stays in the health record. Both the TypeScript and the Rust implementation read these numbers from here.",
+    "const": {
+     "holdMilliseconds": 120000,
+     "maximumBytes": 1048576,
+@@ -12,7 +12,8 @@
+     "warmVisits": 4000,
+     "findingMilliseconds": 600000,
+     "findingLimit": 8,
+-    "extensions": [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]
++    "extensions": [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"],
++    "untimed": ["missing-module"]
+    }
+   },
+   "Decision": {
+@@ -21,7 +22,7 @@
+    "required": ["action", "reason", "detail", "importer", "released"],
+    "properties": {
+     "action": {"enum": ["pass", "hold", "force"]},
+-    "reason": {"$comment": "unrendered: consistent (a consistent module raises no event)", "enum": ["consistent", "lost-export", "missing-import", "deleted-module", "syntax-error"]},
++    "reason": {"$comment": "unrendered: consistent (a consistent module raises no event)", "enum": ["consistent", "lost-export", "missing-import", "missing-module", "deleted-module", "syntax-error"]},
+     "detail": {"type": ["string", "null"], "description": "The export name that was lost or the relative import specifier that does not resolve."},
+     "importer": {"type": ["string", "null"], "description": "The module that still imports the lost name."},
+     "released": {"type": "boolean", "description": "True when this decision ended a hold."}
+@@ -56,10 +57,10 @@
+   "Fixture": {
+    "type": "object",
+    "additionalProperties": false,
+-   "required": ["version", "parse", "candidates", "syntax", "cases"],
++   "required": ["version", "parse", "rust", "candidates", "syntax", "cases"],
+    "properties": {
+     "version": {"const": 1},
+-    "parse": {"type": "array", "items": {"$ref": "#/definitions/Facts"}},
++    "parse": {"type": "array", "items": {"$ref": "#/definitions/Facts"}}, "rust": {"type": "array", "items": {"$ref": "#/definitions/Facts"}},
+     "syntax": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "path", "source", "error"], "properties": {"name": {"type": "string"}, "path": {"type": "string"}, "source": {"type": "string"}, "error": {"type": ["string", "null"]}}}},
+     "candidates": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["importer", "spec", "paths"], "properties": {"importer": {"type": "string"}, "spec": {"type": "string"}, "paths": {"type": "array", "items": {"type": "string"}}}}},
+     "cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "steps"], "properties": {"name": {"type": "string"}, "steps": {"type": "array", "items": {"$ref": "#/definitions/Step"}}}}}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🧪️tests/🔣️.json
+@@ -121,10 +121,142 @@
+    ],
+    "open": false,
+    "imports": []
++  }
++ ],
++ "rust": [
++  {
++   "name": "the incident: two modules behind #[path], one of them new",
++   "source": "#[path = \"📖️read/🦀️.rs\"]\npub mod read;\n#[path = \"🩺️health/🦀️.rs\"]\npub mod health;\n",
++   "exports": [],
++   "open": true,
++   "imports": [
++    {
++     "spec": "path:📖️read/🦀️.rs",
++     "names": []
++    },
++    {
++     "spec": "path:🩺️health/🦀️.rs",
++     "names": []
++    }
++   ]
++  },
++  {
++   "name": "plain declarations with every visibility, and a test module counts",
++   "source": "mod a;\npub mod b;\npub(crate) mod c;\n#[cfg(test)]\n#[path = \"🧪️tests/🦀️.rs\"]\nmod tests;\nmod r#type;\n",
++   "exports": [],
++   "open": true,
++   "imports": [
++    {
++     "spec": "mod:a",
++     "names": []
++    },
++    {
++     "spec": "mod:b",
++     "names": []
++    },
++    {
++     "spec": "mod:c",
++     "names": []
++    },
++    {
++     "spec": "path:🧪️tests/🦀️.rs",
++     "names": []
++    },
++    {
++     "spec": "mod:type",
++     "names": []
++    }
++   ]
++  },
++  {
++   "name": "inline modules change the folder, with and without their own #[path]",
++   "source": "mod outer {\n    mod plain;\n    #[path = \"x.rs\"]\n    mod pathed;\n}\n#[path = \"dir\"]\nmod moved { mod inner; }\n",
++   "exports": [],
++   "open": true,
++   "imports": [
++    {
++     "spec": "mod:outer/plain",
++     "names": []
++    },
++    {
++     "spec": "inline-path:outer/x.rs",
++     "names": []
++    },
++    {
++     "spec": "mod:dir/inner",
++     "names": []
++    }
++   ]
++  },
++  {
++   "name": "escapes and raw strings in #[path] are read",
++   "source": "#[path = \"\\u{1f980}\\u{fe0f}/a.rs\"]\nmod a;\n#[path = r\"b\\c.rs\"]\nmod b;\n",
++   "exports": [],
++   "open": true,
++   "imports": [
++    {
++     "spec": "path:🦀️/a.rs",
++     "names": []
++    },
++    {
++     "spec": "path:b\\c.rs",
++     "names": []
++    }
++   ]
++  },
++  {
++   "name": "comments, strings, characters, lifetimes, functions, macros and cfg_attr paths add nothing",
++   "source": "// mod a;\n/* mod b; /* mod c; */ */\nconst S: &str = \"mod d;\";\nconst R: &str = r#\"mod e; \"quoted\" \"#;\nconst B: char = '{';\nfn f<'a>(x: &'a str) { mod g; }\nmacro_rules! m { ($n:ident) => { mod $n; } }\ncfg_if! { if #[cfg(unix)] { mod h; } }\n#[cfg_attr(unix, path = \"u.rs\")]\nmod i;\nmod j;\n",
++   "exports": [],
++   "open": true,
++   "imports": [
++    {
++     "spec": "mod:j",
++     "names": []
++    }
++   ]
+   }
+  ],
+  "candidates": [
+   {
++   "importer": "a/b/🦀️.rs",
++   "spec": "path:🩺️health/🦀️.rs",
++   "paths": [
++    "a/b/🩺️health/🦀️.rs"
++   ]
++  },
++  {
++   "importer": "a/lib.rs",
++   "spec": "mod:engine",
++   "paths": [
++    "a/engine.rs",
++    "a/engine/mod.rs"
++   ]
++  },
++  {
++   "importer": "a/foo.rs",
++   "spec": "mod:bar",
++   "paths": [
++    "a/bar.rs",
++    "a/bar/mod.rs",
++    "a/foo/bar.rs",
++    "a/foo/bar/mod.rs"
++   ]
++  },
++  {
++   "importer": "a/foo.rs",
++   "spec": "inline-path:outer/x.rs",
++   "paths": [
++    "a/outer/x.rs",
++    "a/foo/outer/x.rs"
++   ]
++  },
++  {
++   "importer": "a/foo.rs",
++   "spec": "path:../../../x.rs",
++   "paths": []
++  },
++  {
+    "importer": "a/b/c.ts",
+    "spec": "./x.ts",
+    "paths": [
+@@ -179,7 +311,195 @@
+   }
+  ],
+  "cases": [
++  {
++   "name": "a Rust file that names a new module without its file waits past the bound and leaves with the file",
++   "steps": [
++    {
++     "op": "publish",
++     "path": "fleet/🦀️.rs",
++     "source": "#[path = \"📖️read/🦀️.rs\"]\npub mod read;\n"
++    },
++    {
++     "op": "gate",
++     "path": "fleet/🦀️.rs",
++     "source": "#[path = \"📖️read/🦀️.rs\"]\npub mod read;\n#[path = \"🩺️health/🦀️.rs\"]\npub mod health;\n",
++     "now": 1000,
++     "exists": [
++      "fleet/🦀️.rs",
++      "fleet/📖️read/🦀️.rs"
++     ],
++     "decision": {
++      "action": "hold",
++      "reason": "missing-module",
++      "detail": "🩺️health/🦀️.rs",
++      "importer": null,
++      "released": false
++     }
++    },
++    {
++     "op": "gate",
++     "path": "fleet/🦀️.rs",
++     "source": "#[path = \"📖️read/🦀️.rs\"]\npub mod read;\n#[path = \"🩺️health/🦀️.rs\"]\npub mod health;\n",
++     "now": 200000,
++     "exists": [
++      "fleet/🦀️.rs",
++      "fleet/📖️read/🦀️.rs"
++     ],
++     "decision": {
++      "action": "hold",
++      "reason": "missing-module",
++      "detail": "🩺️health/🦀️.rs",
++      "importer": null,
++      "released": false
++     }
++    },
++    {
++     "op": "findings",
++     "path": "fleet/🦀️.rs",
++     "now": 900000,
++     "findings": [
++      {
++       "version": 1,
++       "kind": "module-inconsistent",
++       "origin": "o",
++       "reason": "missing-module",
++       "count": 1,
++       "sinceMs": 1000,
++       "sample": [
++        "fleet/🦀️.rs"
++       ],
++       "en": "fleet/🦀️.rs waits to be published: it declares the module 🩺️health/🦀️.rs, whose file does not exist. Create that file or remove the declaration.",
++       "de": "fleet/🦀️.rs wartet auf die Veröffentlichung: es deklariert das Modul 🩺️health/🦀️.rs, dessen Datei nicht existiert. Die Datei anlegen oder die Deklaration entfernen."
++      }
++     ]
++    },
++    {
++     "op": "gate",
++     "path": "fleet/🦀️.rs",
++     "source": "#[path = \"📖️read/🦀️.rs\"]\npub mod read;\n#[path = \"🩺️health/🦀️.rs\"]\npub mod health;\n",
++     "now": 900001,
++     "exists": [
++      "fleet/🦀️.rs",
++      "fleet/📖️read/🦀️.rs",
++      "fleet/🩺️health/🦀️.rs"
++     ],
++     "decision": {
++      "action": "pass",
++      "reason": "consistent",
++      "detail": null,
++      "importer": null,
++      "released": true
++     }
++    },
++    {
++     "op": "findings",
++     "path": "fleet/🦀️.rs",
++     "now": 900002,
++     "findings": []
++    }
++   ]
++  },
+   {
++   "name": "a module that was missing before does not hold an edit",
++   "steps": [
++    {
++     "op": "publish",
++     "path": "fleet/🦀️.rs",
++     "source": "mod gone;\n"
++    },
++    {
++     "op": "gate",
++     "path": "fleet/🦀️.rs",
++     "source": "mod gone;\nfn a() {}\n",
++     "now": 1000,
++     "exists": [
++      "fleet/🦀️.rs"
++     ],
++     "decision": {
++      "action": "pass",
++      "reason": "consistent",
++      "detail": null,
++      "importer": null,
++      "released": false
++     }
++    }
++   ]
++  },
++  {
++   "name": "mod name is found as name.rs, name/mod.rs or below the folder of the file",
++   "steps": [
++    {
++     "op": "gate",
++     "path": "a/lib.rs",
++     "source": "mod engine;\n",
++     "now": 1000,
++     "exists": [
++      "a/engine/mod.rs"
++     ],
++     "decision": {
++      "action": "pass",
++      "reason": "consistent",
++      "detail": null,
++      "importer": null,
++      "released": false
++     }
++    },
++    {
++     "op": "gate",
++     "path": "a/foo.rs",
++     "source": "mod bar;\n",
++     "now": 1000,
++     "exists": [
++      "a/foo/bar.rs"
++     ],
++     "decision": {
++      "action": "pass",
++      "reason": "consistent",
++      "detail": null,
++      "importer": null,
++      "released": false
++     }
++    },
++    {
++     "op": "gate",
++     "path": "a/lib.rs",
++     "source": "mod engine;\nmod tools;\n",
++     "now": 2000,
++     "exists": [
++      "a/engine/mod.rs"
++     ],
++     "decision": {
++      "action": "hold",
++      "reason": "missing-module",
++      "detail": "tools",
++      "importer": null,
++      "released": false
++     }
++    }
++   ]
++  },
++  {
++   "name": "a new file whose test module is missing is held",
++   "steps": [
++    {
++     "op": "gate",
++     "path": "fleet/🦀️.rs",
++     "source": "#[cfg(test)]\n#[path = \"🧪️tests/🦀️.rs\"]\nmod tests;\n",
++     "now": 1000,
++     "exists": [
++      "fleet/🦀️.rs"
++     ],
++     "decision": {
++      "action": "hold",
++      "reason": "missing-module",
++      "detail": "🧪️tests/🦀️.rs",
++      "importer": null,
++      "released": false
++     }
++    }
++   ]
++  },
++  {
+    "name": "a lost export is held until the importer is fixed and then released at once",
+    "steps": [
+     {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🧪️tests/🦀️.rs
+@@ -5,6 +5,8 @@
+ 
+ fn fixture() -> Value { serde_json::from_str(include_str!("🔣️.json")).unwrap() }
+ 
++fn facts_of(path: &str, source: &str) -> Facts { if path.ends_with(".rs") { parse_rust_modules(source) } else { parse(source) } }
++
+ fn strings(value: &Value) -> Vec<String> { value.as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect() }
+ 
+ #[test]
+@@ -27,6 +29,15 @@
+ }
+ 
+ #[test]
++fn every_rust_source_of_the_fixture_yields_the_module_files_it_names() {
++    for row in fixture()["rust"].as_array().unwrap() {
++        let facts = parse_rust_modules(row["source"].as_str().unwrap());
++        let imports: Vec<Value> = facts.imports.iter().map(|item| json!({"spec": item.spec, "names": item.names})).collect();
++        assert_eq!(json!(imports), row["imports"], "{}", row["name"]);
++    }
++}
++
++#[test]
+ fn every_import_specifier_of_the_fixture_resolves_to_its_candidate_paths() {
+     for row in fixture()["candidates"].as_array().unwrap() {
+         assert_eq!(candidates(row["importer"].as_str().unwrap(), row["spec"].as_str().unwrap()), strings(&row["paths"]), "{}", row["spec"]);
+@@ -53,7 +64,7 @@
+                 assert_eq!(decision.to_value(), step["decision"], "{label}");
+                 continue;
+             }
+-            let (path, facts) = (step["path"].as_str().unwrap(), parse(step["source"].as_str().unwrap()));
++            let (path, facts) = (step["path"].as_str().unwrap(), facts_of(step["path"].as_str().unwrap(), step["source"].as_str().unwrap()));
+             match op {
+                 "observe" => hold.index.observe(path, &facts),
+                 "publish" => { hold.index.observe(path, &facts); hold.index.commit(path, &facts); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🧪️tests/🟦️.ts
+@@ -1,11 +1,14 @@
+ /** 🧪️ Runs the language-agnostic fixture of `../🧬️schema/🔣️.json`, the same file the Rust test reads, and checks the parser against the TypeScript compiler when it is installed.
+  * @see ../🧬️schema/🔣️.json */
+ import {expect,test} from "bun:test";
++import {dirname,join} from "node:path";
+ import {compileJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import fixture from "./🔣️.json" with {type:"json"};
+-import {MODULE_HOLD_POLICY_V1,ModuleHoldV1,moduleCandidatesV1,moduleEligibleV1,parseModuleV1,syntaxErrorV1} from "../🟦️.ts";
++import {MODULE_HOLD_POLICY_V1,ModuleHoldV1,moduleCandidatesV1,moduleEligibleV1,parseModuleV1,parseRustModulesV1,syntaxErrorV1} from "../🟦️.ts";
+ 
++const factsOfV1=(path:string,source:string)=>path.endsWith(".rs")?parseRustModulesV1(source):parseModuleV1(source);
++
+ test("the fixture is closed against the schema",()=>{
+  expect(compileJsonSchemaSubset({$ref:"#/definitions/Fixture"},schema).validate(fixture)).toEqual([]);
+ });
+@@ -17,6 +20,48 @@
+  }
+ });
+ 
++test("every Rust source of the fixture yields the module files it names",()=>{
++ for(const row of fixture.rust)expect(parseRustModulesV1(row.source),row.name).toEqual({exports:row.exports,open:row.open,imports:row.imports});
++});
++
++type NodeV1={type:string;text:string;parent:NodeV1|null;previousNamedSibling:NodeV1|null;childForFieldName:(name:string)=>NodeV1|null;descendantsOfType:(type:string)=>NodeV1[]};
++
++test("tree-sitter names the same module files in the Rust sources of the fixture",async()=>{
++ const Parser=(await import("web-tree-sitter")).default;
++ await Parser.init();
++ const parser=new Parser();
++ parser.setLanguage(await Parser.Language.load(join(dirname(Bun.resolveSync("tree-sitter-wasms/package.json",import.meta.dir)),"out","tree-sitter-rust.wasm")));
++ const decode=(text:string):string=>text.startsWith("r")?text.slice(text.indexOf('"')+1,text.lastIndexOf('"')):text.slice(1,-1).replace(/\\u\{([0-9a-fA-F_]+)\}/g,(_,digits:string)=>String.fromCodePoint(parseInt(digits.replaceAll("_",""),16)));
++ const attributes=(node:NodeV1):{path:string|null;conditional:boolean}=>{
++  let path:string|null=null,conditional=false;
++  for(let before=node.previousNamedSibling;before?.type==="attribute_item"||before?.type==="line_comment";before=before.previousNamedSibling){
++   const plain=/^#\[\s*path\s*=\s*([\s\S]*?)\s*\]$/.exec(before.text);
++   if(plain!==null)path=decode(plain[1]!);
++   else if(/^#\[\s*cfg_attr\b[\s\S]*\bpath\b/.test(before.text))conditional=true;
++  }
++  return {path,conditional};
++ };
++ for(const row of fixture.rust){
++  const specs:string[]=[];
++  for(const node of (parser.parse(row.source).rootNode as unknown as NodeV1).descendantsOfType("mod_item")){
++   if(node.childForFieldName("body")!==null)continue;
++   const folders:string[]=[];
++   let outside=false,own=attributes(node);
++   for(let parent=node.parent;parent!==null&&parent.type!=="source_file";parent=parent.parent){
++    if(parent.type==="declaration_list")continue;
++    if(parent.type!=="mod_item"){outside=true;break;}
++    const held=attributes(parent);
++    if(held.conditional)outside=true;
++    folders.unshift(held.path??parent.childForFieldName("name")!.text);
++   }
++   if(outside||own.conditional)continue;
++   const name=node.childForFieldName("name")!.text.replace(/^r#/,""),prefix=folders.map(folder=>`${folder}/`).join("");
++   specs.push(own.path===null?`mod:${prefix}${name}`:prefix===""?`path:${own.path}`:`inline-path:${prefix}${own.path}`);
++  }
++  expect(specs,row.name).toEqual(row.imports.map(item=>item.spec));
++ }
++});
++
+ test("every import specifier of the fixture resolves to its candidate paths",()=>{
+  for(const row of fixture.candidates)expect(moduleCandidatesV1(row.importer,row.spec)).toEqual(row.paths);
+ });
+@@ -31,7 +76,7 @@
+    if(step.op==="findings"){expect(hold.findings("o",step.now!),label).toEqual(step.findings as never);return;}
+    if(step.op==="syntax"){expect(hold.decideSyntax(step.path,syntaxErrorV1(step.path,step.source!),step.now!),label).toEqual(step.decision as never);return;}
+    if(step.op==="delete"){const there=new Set(step.exists);expect(hold.decideDelete(step.path,path=>there.has(path),step.now!),label).toEqual(step.decision as never);return;}
+-   const facts=parseModuleV1(step.source!);
++   const facts=factsOfV1(step.path,step.source!);
+    if(step.op==="observe"){hold.index.observe(step.path,facts);return;}
+    if(step.op==="publish"){hold.index.observe(step.path,facts);hold.index.commit(step.path,facts);return;}
+    const exists=new Set(step.exists);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/📖️texts/🔣️.json
+@@ -29,6 +29,14 @@
+    "en": "{path} was published inconsistent: it imports {detail}, which does not exist. Create the module or fix the import.",
+    "de": "{path} wurde inkonsistent veröffentlicht: es importiert {detail}, das nicht existiert. Das Modul anlegen oder den Import korrigieren."
+   },
++  "event.module-held.missing-module": {
++   "en": "Publication of {path} is held: it declares the module {detail}, whose file does not exist. It is published together with that file.",
++   "de": "Die Veröffentlichung von {path} wird zurückgehalten: es deklariert das Modul {detail}, dessen Datei nicht existiert. Es wird zusammen mit dieser Datei veröffentlicht."
++  },
++  "finding.module-inconsistent.missing-module": {
++   "en": "{path} waits to be published: it declares the module {detail}, whose file does not exist. Create that file or remove the declaration.",
++   "de": "{path} wartet auf die Veröffentlichung: es deklariert das Modul {detail}, dessen Datei nicht existiert. Die Datei anlegen oder die Deklaration entfernen."
++  },
+   "event.module-held.deleted-module": {
+    "en": "Publication of the delete of {path} is held for up to {seconds} s: {importer} still imports it. Finish the change set; the delete is published as soon as no module imports it.",
+    "de": "Die Veröffentlichung der Löschung von {path} wird bis zu {seconds} s zurückgehalten: {importer} importiert es noch. Änderung abschliessen; die Löschung wird veröffentlicht, sobald kein Modul es mehr importiert."

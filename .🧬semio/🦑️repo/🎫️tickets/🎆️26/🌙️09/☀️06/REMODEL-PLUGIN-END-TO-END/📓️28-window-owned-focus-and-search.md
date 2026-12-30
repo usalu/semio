@@ -1,0 +1,5 @@
+# Owned Window input and scrolling
+
+Current shared call sites already provided explicit menu rows, selected tabs and the Window owner for draft adoption. The lower-level helpers had dropped those arguments. In the rendered regressions, the parent of a nested context menu stayed hidden, a selected tab remained outside its viewport if focus was elsewhere, and an unrelated focused window could receive adopted text. The Window also supplied a tool-step description that never reached the actual text input.
+
+ContextMenu and PanelTabBar now call the existing explicit-target reveal helper for the specific rows. WindowSearch accepts the owning Window for typed-ahead draft adoption and forwards the tool-step ID to the input's accessible description. Existing implicit focus handling still goes through its focused-element helper. The neutral search vector verifies that the peer receives no draft event and uses React Testing Library's description query on the real input. The focused run was red on all five regressions and is now green, 59 tests across four files. The strict World3d-to-common-UI TypeScript graph passed after the neighboring renderer repairs.

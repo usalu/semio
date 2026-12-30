@@ -1,3 +1,4 @@
+zsh entry-guard-test.sh
 # zsh cargo-discovery-types.sh   (type-check-stage.ts, no slot)
 sh requeued-52361.sh
 sh requeued-37360-own.sh
@@ -9,4 +10,5 @@ sh paused-heal-cargo.sh
 sh stream-decoding-rest-own.sh
 sh stream-decoding-oracle-own.sh
 # sh stream-decoding-typecheck-own.sh   (type-check-stage.ts, no slot)
-zsh entry-guard-test.sh
+sh degraded-held-tests.sh
+sh degraded-held-rust.sh

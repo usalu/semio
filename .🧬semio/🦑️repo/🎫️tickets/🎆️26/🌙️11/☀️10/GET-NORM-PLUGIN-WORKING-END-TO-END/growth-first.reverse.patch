@@ -1,0 +1,358 @@
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs
+index 3015ce6..9182ed9 100644
+--- b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs
++++ a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs
+@@ -467,16 +467,12 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
+                 .or_else(||backfill_allowed(wait,margin,expected,head_waited).then_some(Number::INFINITY))
+         };
+         let line=line.filter(|line|!state.decisions.iter().any(|row|row.text("id")==line.id&&row.text("verdict")=="admit"));
+-        if line.is_some_and(|line|!std::ptr::eq(line.row,waiter.row)&&now-line.queued()>=wait.optional("starvedMilliseconds").unwrap_or(Number::INFINITY))
+-            &&(ordered.iter().any(|row|row.growth)||ledger.iter().any(|grant|grant.named("label").is_some_and(|label|label.starts_with("unit-growth:"))))&&!waiter.growth&&!waiter.row.yes("grow")&&!waiter.row.yes("upgrade")&&!waiter.row.has("rebuild")&&waiter.priority!="top"&&waiter.priority!="lent"&&!own_child&&!plan{
+-            refuse(&mut state,turn,"queue-order",max_bypasses);continue;
+-        }
+         let line_easy=line.filter(|line|line.priority!="top"&&!std::ptr::eq(line.row,waiter.row)&&booked.is_none()&&!elastic&&waiter.priority!="lent")
+             .and_then(|line|easy(&state,head_need,now-line.queued()));
+         let mut easy_cap=line_easy.unwrap_or(Number::INFINITY);
+         if line.is_some_and(|line|line_easy.is_none()&&!line.occupied_by_other(&state.occupied)&&!std::ptr::eq(line.row,waiter.row)&&(waiter.queued()>line.queued()||line.priority=="top")
+             &&waiter.priority!="lent"&&!service(waiter)&&!light(waiter)&&!class_flag(waiter.priority,"outranksLine")&&!(wait.yes("interactiveAhead")&&waiter.interactive()&&line.priority=="batch")&&!(plan&&line.request.text("operation")!="graph-plan")
+-            &&booked.is_none()&&!(waiter.growth&&line.priority!="top")&&!(line.priority!="top"&&turn.observed_cost(jobs)+head_need<=free_observed&&(waiter.growth||turn.budget_cost(jobs)+head_need<=free_budget))
++            &&booked.is_none()&&!(waiter.growth&&line.priority!="top"&&owner.is_some_and(|grant|grant.row.number("admittedAtMs")<line.arrived))&&!(line.priority!="top"&&turn.observed_cost(jobs)+head_need<=free_observed&&(waiter.growth||turn.budget_cost(jobs)+head_need<=free_budget))
+             &&!(line.priority!="top"&&now-line.queued()>=wait.optional(if matches!(line.priority,"batch"|"background"|"speculative"){"deadlineBatchMilliseconds"}else{"deadlineInteractiveMilliseconds"}).unwrap_or(Number::INFINITY)
+                 &&far_basis.is_some_and(|basis|b.observed.min(b.budget)*10_000.<head_need*basis)
+                 &&ledger.iter().filter(|grant|grant.text("id")!=line.id&&grant.number("admittedAtMs")>=line.arrived&&!grant.yes("quiet")).count()+state.decisions.iter().filter(|row|row.text("verdict")=="admit").count()<max_bypasses)
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/📦️packages/🦀️rust/Cargo.toml a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/📦️packages/🦀️rust/Cargo.toml
+index 64ead55..8205e2e 100644
+--- b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/📦️packages/🦀️rust/Cargo.toml
++++ a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/📦️packages/🦀️rust/Cargo.toml
+@@ -114,7 +114,3 @@ path = "../../../🧪️tests/🫥️background-class/🦀️.rs"
+ [[test]]
+ name = "starvation-snapshot"
+ path = "../../../🧪️tests/🧮️starvation-snapshot/🦀️.rs"
+-
+-[[test]]
+-name = "growth-first"
+-path = "../../../🧪️tests/🥇️growth-first/🦀️.rs"
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+index 47aaf13..c97d1be 100644
+--- b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -861,7 +861,7 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
+  const hard:HostReasonV1|undefined=host.pressure==="critical"?"pressure-critical":hostSwapStopV1(policy,host)??((host.wardenHeldSubjects??0)>0?"warden-held":undefined);
+  const persistent=hostPersistentMegabytesV1(policy,ledger),drainedRoom=Math.min(host.availableMegabytes+observedTreeTotalsV1(ledger),host.totalMegabytes)-floor-persistent,drainedBudget=Math.floor(share*policy.memory.budgetBasisPoints/10000)-persistent;
+  const promoted=new Set<string>(),aged=waiters.map(waiter=>waiter.request.priority==="batch"&&nowMs-waiter.arrivedAtMs>=policy.wait.agingMilliseconds&&promoted.add(waiter.request.id)?Object.freeze({...waiter,request:Object.freeze({...waiter.request,priority:"interactive" as const})}):waiter);
+- const isGrowth=(waiter:HostWaiterV1):boolean=>hostGrowthOfV1(ledger,waiter)!==undefined,growthInPlay=waiters.some(isGrowth)||ledger.some(grant=>grant.label?.startsWith("unit-growth:")===true),sessionOf=new Map(waiters.map(waiter=>[waiter.request.id,waiter.session] as const));
++ const isGrowth=(waiter:HostWaiterV1):boolean=>hostGrowthOfV1(ledger,waiter)!==undefined,sessionOf=new Map(waiters.map(waiter=>[waiter.request.id,waiter.session] as const));
+  const growing=new Set(waiters.filter(waiter=>waiter.upgrade===true).map(waiter=>waiter.request.id)),heldNeeds=new Map<string,number>(),decisions:HostDecisionV1[]=[],heads:{bypasses:number}[]=[],sessions=new Set<string>();let blocked=false,reserved=false,planBarrier=false,planGrowthWaits=false,waits=false,lentTaken=0,heavyTaken=false,admitted=0,own=ledgerCpu,softLeft=policy.memory.quietSoftStopGrants-active.filter(grant=>grant.quiet===true).length,rampers=active.filter(grant=>grant.rampSlot===true&&ramping(grant)&&!idleAtGate(grant)).length,quietLeft=policy.memory.maximumQuiet-active.filter(grant=>grant.quiet===true).length;
+  const charged=active.map(grant=>({id:grant.id,operation:grant.operation,observedMegabytes:grant.observedMegabytes,session:grant.session,reservedMegabytes:fairCommittedOf(grant)})),topOrder=orderHostWaitersV1(aged.filter(waiter=>waiter.rebuild===undefined||waiter.upgrade===true&&ledger.some(grant=>grant.id===waiter.request.id&&grant.rebuildScope===waiter.rebuild)),charged,waiter=>nowMs-waiter.arrivedAtMs>=policy.wait.agingMilliseconds),ordered=[...topOrder].sort((left,right)=>Number(isGrowth(right))-Number(isGrowth(left)));
+  let barrier:{extra:number;soft:boolean;interactive:boolean;aged:boolean;head:{need:number;waited:number}|"strict"}|undefined,backfilling=false;const easyOn=policy.wait.backfillMarginBasisPoints!==undefined,backfillOn=easyOn||policy.wait.backfill!==undefined,pendingReleases:HostBackfillReleaseV1[]=[];const backfillBound=hostBackfillBoundMillisecondsV1(policy,ledger),reserveEndOf=(headMegabytes:number):number=>hostReservationEndMillisecondsV1(policy,policy.wait.farHeadBasisPoints!==undefined&&Math.min(observed,budget)*10000<headMegabytes*policy.wait.farHeadBasisPoints);
+@@ -896,6 +896,7 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
+   return competed&&(active.some(grant=>grant.session===waiter.session&&grant.id!==request.id)||holding>0)&&holding+least(request)>sessionCap;
+  };
+  const topFitsMachine=(waiter:HostWaiterV1):boolean=>(minimumOf(waiter)??waiter.request.fixedMegabytes+waiter.request.minimumJobs*waiter.request.perJobMegabytes)<=Math.floor(cap*policy.memory.budgetBasisPoints/10000);
++ const growthOfGrantAfter=(waiter:HostWaiterV1,head:HostWaiterV1):boolean=>{const holder=hostGrowthOfV1(ledger,waiter);const grant=holder===undefined?undefined:ledger.find(row=>row.id===holder);return grant!==undefined&&grant.admittedAtMs>=head.arrivedAtMs;};
+  const headable=(waiter:HostWaiterV1):boolean=>!occupiedByOther(waiter.request)&&hostClassRuleV1(waiter.request.priority).headsLine&&waiter.request.quiet!==true&&waiter.request.elastic!==true&&waiter.upgrade!==true&&waiter.grow!==true&&waiter.rebuild===undefined&&(!isGrowth(waiter)||waiter.request.priority==="top")&&!sessionLimited(waiter),tops=topOrder.filter(waiter=>waiter.request.priority==="top"&&headable(waiter)&&topFitsMachine(waiter)),starvedTops=tops.filter(waiter=>nowMs-queuedSince(waiter)>=policy.wait.agingMilliseconds),head=starvedTops.sort((left,right)=>queuedSince(left)-queuedSince(right))[0]??tops[0]??(headAfter===undefined?undefined:ordered.filter(waiter=>headable(waiter)&&nowMs-queuedSince(waiter)>=headAfter).sort((left,right)=>queuedSince(left)-queuedSince(right))[0]),headNeed=head===undefined?0:Math.min(minimumOf(head)??head.request.fixedMegabytes+head.request.minimumJobs*head.request.perJobMegabytes,cap),line=head!==undefined&&(head.request.priority==="top"||headNeed<=Math.min(drainedRoom,drainedBudget)||nowMs-queuedSince(head)<policy.wait.agingMilliseconds&&!hostHeadYieldsV1(policy,head,nowMs))?head:undefined;
+  for(const [at,waiter] of ordered.entries()){
+   const key=waiter.request.exclusiveKey;
+@@ -933,8 +934,7 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
+   const lineOpen=line!==undefined&&!decisions.some(row=>row.id===line.request.id&&row.verdict==="admit")?line:undefined;
+   const lineEasy=backfillOn&&lineOpen!==undefined&&lineOpen.request.priority!=="top"&&waiter!==lineOpen&&booked===undefined&&!elastic&&request.priority!=="lent"?easyOf({need:headNeed,waited:nowMs-queuedSince(lineOpen)},request,need(request.minimumJobs),Math.min(freeObserved,freeBudget)):undefined;
+   let easyCap=lineEasy?.cap??Infinity;
+-  if(lineOpen!==undefined&&waiter!==lineOpen&&nowMs-queuedSince(lineOpen)>=hostStarvedMillisecondsV1(policy)&&growthInPlay&&!isGrowth(waiter)&&waiter.grow!==true&&waiter.upgrade!==true&&waiter.rebuild===undefined&&request.priority!=="top"&&request.priority!=="lent"&&!ownChild&&!plan){refuse("queue-order");continue;}
+-  if(lineOpen!==undefined&&!occupiedByOther(lineOpen.request)&&waiter!==lineOpen&&(!isGrowth(waiter)||lineOpen.request.priority==="top")&&lineEasy===undefined&&(queuedSince(waiter)>queuedSince(lineOpen)||lineOpen.request.priority==="top")&&request.priority!=="lent"&&!service&&!light&&hostClassRuleV1(request.priority).outranksLine!==true&&!(policy.wait.interactiveAhead===true&&request.priority==="interactive"&&!promoted.has(request.id)&&lineOpen.request.priority==="batch")&&!(plan&&lineOpen.request.operation!=="graph-plan")&&booked===undefined&&!(lineOpen.request.priority!=="top"&&costObserved(request.minimumJobs)+headNeed<=freeObserved&&costBudget(request.minimumJobs)+headNeed<=freeBudget)&&!(lineOpen.request.priority!=="top"&&nowMs-queuedSince(lineOpen)>=hostWaitDeadlineMillisecondsV1(policy,lineOpen.request.priority)&&policy.wait.farHeadBasisPoints!==undefined&&Math.min(observed,budget)*10000<headNeed*policy.wait.farHeadBasisPoints&&ledger.filter(grant=>grant.id!==lineOpen.request.id&&grant.admittedAtMs>=lineOpen.arrivedAtMs&&grant.quiet!==true).length+decisions.filter(row=>row.verdict==="admit").length<policy.wait.maximumBypasses)&&!(lineOpen.request.priority!=="top"&&nowMs-queuedSince(lineOpen)>=reserveEndOf(headNeed)&&!decisions.some(row=>row.id===lineOpen.request.id&&row.verdict==="admit")&&need(request.minimumJobs)<=Math.min(drainedRoom,drainedBudget)-headNeed-ledger.reduce((sum,grant)=>sum+(grant.id!==lineOpen.request.id&&grant.admittedAtMs>=lineOpen.arrivedAtMs?committedOf(grant):0),0)-decisions.reduce((sum,row)=>sum+(row.verdict==="admit"?row.reservedMegabytes:0),0))){refuse("queue-order");continue;}
++  if(lineOpen!==undefined&&!occupiedByOther(lineOpen.request)&&waiter!==lineOpen&&(!isGrowth(waiter)||lineOpen.request.priority==="top"||growthOfGrantAfter(waiter,lineOpen))&&lineEasy===undefined&&(queuedSince(waiter)>queuedSince(lineOpen)||lineOpen.request.priority==="top")&&request.priority!=="lent"&&!service&&!light&&hostClassRuleV1(request.priority).outranksLine!==true&&!(policy.wait.interactiveAhead===true&&request.priority==="interactive"&&!promoted.has(request.id)&&lineOpen.request.priority==="batch")&&!(plan&&lineOpen.request.operation!=="graph-plan")&&booked===undefined&&!(lineOpen.request.priority!=="top"&&costObserved(request.minimumJobs)+headNeed<=freeObserved&&costBudget(request.minimumJobs)+headNeed<=freeBudget)&&!(lineOpen.request.priority!=="top"&&nowMs-queuedSince(lineOpen)>=hostWaitDeadlineMillisecondsV1(policy,lineOpen.request.priority)&&policy.wait.farHeadBasisPoints!==undefined&&Math.min(observed,budget)*10000<headNeed*policy.wait.farHeadBasisPoints&&ledger.filter(grant=>grant.id!==lineOpen.request.id&&grant.admittedAtMs>=lineOpen.arrivedAtMs&&grant.quiet!==true).length+decisions.filter(row=>row.verdict==="admit").length<policy.wait.maximumBypasses)&&!(lineOpen.request.priority!=="top"&&nowMs-queuedSince(lineOpen)>=reserveEndOf(headNeed)&&!decisions.some(row=>row.id===lineOpen.request.id&&row.verdict==="admit")&&need(request.minimumJobs)<=Math.min(drainedRoom,drainedBudget)-headNeed-ledger.reduce((sum,grant)=>sum+(grant.id!==lineOpen.request.id&&grant.admittedAtMs>=lineOpen.arrivedAtMs?committedOf(grant):0),0)-decisions.reduce((sum,row)=>sum+(row.verdict==="admit"?row.reservedMegabytes:0),0))){refuse("queue-order");continue;}
+   if(grows){
+    if(blocked||waits){refuse("queue-order");continue;}
+    if(replaced===undefined||replaced.grownAtMs!==undefined&&ramping(replaced)){refuse("ramp");continue;}
+@@ -983,7 +983,7 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
+     const reservable=soft===undefined&&!infeasible&&request.minimumJobs*request.cpuPerJob<=ceiling,drains=reservable&&need(request.minimumJobs)<=Math.min(drainedRoom,drainedBudget),bypasses=ledger.filter(grant=>grant.id!==request.id&&grant.quiet!==true&&grant.admittedAtMs>=waiter.arrivedAtMs).length;
+     if(drains&&hostMeasuredPlanGrowthV1(ledger,waiter))planGrowthWaits=true;
+     const hold=():void=>{const newer=ledger.filter(grant=>grant.id!==request.id&&grant.admittedAtMs>=waiter.arrivedAtMs),laterCredits=observedTreeCreditsV1(newer,reservationOf),laterCommitted=newer.reduce((sum,grant)=>sum+committedHostMegabytesV1(policy,grant,nowMs,reservationOf(grant),laterCredits.get(grant)??grant.observedMegabytes),0);const extra=drains?Math.min(drainedRoom,drainedBudget)-Math.min(minimumOf(waiter)??Infinity,need(request.minimumJobs))-laterCommitted-decisions.reduce((sum,row)=>sum+(row.verdict==="admit"?row.reservedMegabytes:0),0):Infinity,soft=waited>=policy.wait.bypassMilliseconds&&(waited<backfillBound||waited>=reserveEndOf(Math.max(need(request.minimumJobs),headNeed)));const asked=request.priority==="interactive"&&!promoted.has(request.id);const old=promoted.has(request.id);const head=request.priority==="top"?"strict" as const:{need:Math.min(minimumOf(waiter)??Infinity,need(request.minimumJobs)),waited};barrier=barrier===undefined?{extra,soft,interactive:asked,aged:old,head}:{extra:Math.min(barrier.extra,extra),soft:barrier.soft&&soft,interactive:barrier.interactive||asked,aged:barrier.aged||old,head:barrier.head};};
+-    if(reservable&&(isGrowth(waiter)||waited>=policy.wait.bypassMilliseconds||bypasses>=policy.wait.maximumBypasses)){planBarrier=planBarrier||request.operation==="graph-plan";hold();if(drains){if(isGrowth(waiter)||waited<policy.wait.agingMilliseconds)blocked=true;}else if(waited<policy.wait.agingMilliseconds&&!hostHeadYieldsV1(policy,waiter,nowMs))reserved=true;}else if(drains){hold();if(waited<policy.wait.agingMilliseconds)heads.push({bypasses});}
++    if(reservable&&(waited>=policy.wait.bypassMilliseconds||bypasses>=policy.wait.maximumBypasses)){planBarrier=planBarrier||request.operation==="graph-plan";hold();if(drains){if(waited<policy.wait.agingMilliseconds)blocked=true;}else if(waited<policy.wait.agingMilliseconds&&!hostHeadYieldsV1(policy,waiter,nowMs))reserved=true;}else if(drains){hold();if(waited<policy.wait.agingMilliseconds)heads.push({bypasses});}
+    }
+   }
+  }
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🐍️.py a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🐍️.py
+index 49292b6..c924844 100644
+--- b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🐍️.py
++++ a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🐍️.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""⚖️ Independent oracle of the growth of a running grant behind an aged head of the line (standard library only). Contract modelled: a growth booking of a running grant is admitted when it fits the room, before any aged head of the line, whenever its grant started; only a head marked top that the room cannot carry holds it back; the head itself starts only when it fits. usage: python3 -I 🐍️.py   prints, per fixture case, the ids of the admitted growths (head excluded), one list per wait of `waitedSeconds`."""
++"""⚖️ Independent oracle of the growth of a running grant behind an aged head of the line (standard library only). Contract modelled: a growth booking of a running grant is admitted when it fits the room; behind an aged head that the room cannot carry it is admitted only when the grant it belongs to started before the head arrived (the head waits for that grant to end, never for its growth to be refused) or when it still fits beside the head (its size plus the head fits the room); the head itself starts only when it fits. usage: python3 -I 🐍️.py   prints, per fixture case, the ids of the admitted growths (head excluded), one list per wait of `waitedSeconds`."""
+ import json
+ import os
+ 
+@@ -15,7 +15,7 @@ def admitted(case):
+         size = growth["megabytes"]
+         if size > room:
+             continue
+-        if head_fits or not case.get("headMarkedTop"):
++        if head_fits or (case["holder"] == "older" and not case.get("headMarkedTop")) or size + head <= room and not case.get("headMarkedTop"):
+             started.append(growth["id"])
+     return started
+ 
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🟦️.ts a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🟦️.ts
+index 3cae07e..9c66c9f 100644
+--- b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🟦️.ts
++++ a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🟦️.ts
+@@ -1,4 +1,4 @@
+-/** ⚖️ Contract: a growth booking of a running grant that fits the room is served before every head of the line that has not been marked top, whenever its grant started: the running command needs it to end and give memory back. The vectors are shared with the Rust evaluator and derived by an independent Python oracle.
++/** ⚖️ Contract: a growth booking of a running grant is held behind an aged head of the line that the room cannot carry, unless the grant it belongs to started before the head arrived or the growth still fits beside the head. The vectors are shared with the Rust evaluator and derived by an independent Python oracle.
+  * @see ./🧫️fixtures/🔣️.json
+  * @see ./🐍️.py
+  * @see ./🦀️.rs */
+@@ -26,6 +26,6 @@ test("the oracle agrees with the stored vectors",()=>{
+  fixture.cases.forEach((row,index)=>expect(expected[index]!.map(ids=>[...ids].sort()),row.name).toEqual(fixture.waitedSeconds.map(()=>[...row.admitted].sort())));
+ });
+ 
+-test("the TypeScript evaluator serves growths before the head like the shared vectors at every wait of the window",()=>{
++test("the TypeScript evaluator keeps the head's room against growths like the shared vectors at every wait of the window",()=>{
+  for(const row of fixture.cases)for(const waited of fixture.waitedSeconds)expect(play(row,waited),`${row.name} after ${waited} s`).toEqual([...row.admitted].sort());
+ });
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🦀️.rs a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🦀️.rs
+index 3e67bb8..aefff7e 100644
+--- b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🦀️.rs
++++ a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! ⚖️ The Rust evaluator serves the growth of a running grant before an aged head of the line like the shared vectors, the independent Python oracle and the TypeScript evaluator.
++//! ⚖️ The Rust evaluator holds the growth of a running grant behind an aged head of the line like the shared vectors, the independent Python oracle and the TypeScript evaluator.
+ //! The policy is the pinned one of the TypeScript suites (`../📌️policy/🟦️.ts`): floor 12.5 percent, head of the line after 60 s, no backfill allowance, no backfill horizon, no light lane.
+ //! @see ./🧫️fixtures/🔣️.json
+ //! @see ./🟦️.ts
+@@ -59,7 +59,7 @@ fn sorted(list: &Value) -> Vec<String> {
+ }
+ 
+ #[test]
+-fn the_rust_evaluator_serves_growth_before_an_aged_head_like_the_shared_vectors() {
++fn the_rust_evaluator_holds_growth_behind_an_aged_head_like_the_shared_vectors() {
+     let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+     for row in fixture["cases"].as_array().unwrap() {
+         for waited in fixture["waitedSeconds"].as_array().unwrap() {
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🧫️fixtures/🔣️.json a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🧫️fixtures/🔣️.json
+index 024efff..247f8d2 100644
+--- b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🧫️fixtures/🔣️.json
++++ a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🧫️fixtures/🔣️.json
+@@ -10,7 +10,7 @@
+  ],
+  "cases": [
+   {
+-   "name": "growths of a grant that started after the head arrived run before an aged head the room cannot carry",
++   "name": "growths of a grant that started after the head arrived are held behind an aged head the room cannot carry",
+    "holder": "newer",
+    "roomMegabytes": 2655,
+    "growths": [
+@@ -23,7 +23,7 @@
+      "megabytes": 228
+     }
+    ],
+-   "admitted": ["growth0000000001", "growth0000000002"]
++   "admitted": []
+   },
+   {
+    "name": "a growth of a newer grant that fits beside the head still runs",
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌊️growth-starvation/🔣️.json a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌊️growth-starvation/🔣️.json
+index 0de956c..31137c3 100644
+--- b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌊️growth-starvation/🔣️.json
++++ a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌊️growth-starvation/🔣️.json
+@@ -1,6 +1,6 @@
+ {
+  "version": 1,
+- "description": "The queue observed on a 16 GB host on 2026-12-11: a 3000 MB command that waited 3429 s at the head of the line while the cargo build of another session was granted fresh cargo-growth requests of 38 to 900 MB (a 300 MB one here) every few seconds. The spare memory stayed at about 1.7 GB, so the head never fitted. Growth of a running grant goes first at any age of the head (held back, the running command cannot end and the memory the head waits for never comes back, as on 2026-12-22); the head starts as soon as the running grants drain. The shipped policy applies (floor 20 percent, light lane 2048 MB, headOfLineMilliseconds 1800 s).",
++ "description": "The queue observed on a 16 GB host on 2026-12-11: a 3000 MB command that waited 3429 s at the head of the line while the cargo build of another session was granted fresh cargo-growth requests of 38 to 900 MB (a 300 MB one here) every few seconds. The spare memory stayed at about 1.7 GB, so the head never fitted. Before the head is patient (headOfLineMilliseconds) growth goes first; from then on it runs ahead of the head only when it fits beside the head's reservation, and the head starts as soon as the running grants drain. The shipped policy applies (floor 20 percent, light lane 2048 MB, headOfLineMilliseconds 1800 s). The cargo build of the other session (parent) started after the head arrived; a growth of a grant that started before the head arrived runs ahead of it by design (see the head-growth test), so only growth of later grants is held. The three stream grants are the growth the head already watched being admitted after it arrived: they count against the room that is reserved for the head.",
+  "totalMegabytes": 16384,
+  "grants": [
+   {
+@@ -67,10 +67,10 @@
+    ]
+   },
+   {
+-   "name": "a patient head does not hold back the growth of a running grant",
++   "name": "a patient head reserves its memory: growth that does not fit beside it is held",
+    "waitedSeconds": 3600,
+    "availableMegabytes": 4800,
+-   "expectedAdmitted": ["growth-small", "growth-large"]
++   "expectedAdmitted": []
+   },
+   {
+    "name": "the head is admitted once the running grants drained, and the requests beside it that fit",
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌊️growth-starvation/🟦️.test.ts a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌊️growth-starvation/🟦️.test.ts
+index f7cb854..7d6581e 100644
+--- b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌊️growth-starvation/🟦️.test.ts
++++ a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌊️growth-starvation/🟦️.test.ts
+@@ -1,4 +1,4 @@
+-/** 🌊️ Contract: the growth of a running grant goes first at any age of the head of the line, because the running command has to end before its memory can reach the head; whatever is admitted books no more than the spare memory.
++/** 🌊️ Contract: a head of the line that waited `headOfLineMilliseconds` reserves the memory it needs; growth requests of running grants go first only before that, and afterwards run ahead only when they fit beside the reservation, so a stream of fresh growth never starves a patient head (the 3000 MB command of 2026-12-11 that waited 3429 s behind cargo-growth grants).
+  * @see ../../📏️decision/🟦️.ts (`decideHostCapacityV1`)
+  * @see ./🔣️.json */
+ import {expect,test} from "bun:test";
+@@ -22,10 +22,10 @@ for(const row of fixture.cases)test(row.name,()=>{
+  expect(evaluation.decisions.filter(decision=>decision.verdict==="admit").map(decision=>decision.id).sort(),row.name).toEqual([...row.expectedAdmitted].sort());
+ });
+ 
+-test("a patient head never holds the growth of a running grant back, and itself starts only when it fits",()=>{
++test("a patient head holds back every growth that would leave less than its need, however many fresh requests follow",()=>{
+  const row=fixture.cases[1]!,evaluation=decide(row);
+  expect(evaluation.headroomMegabytes).toBeLessThan(fixture.head.megabytes);
+- expect(evaluation.decisions.find(each=>each.id===fixture.head.id)).toMatchObject({verdict:"wait"});
++ for(const decision of evaluation.decisions.filter(each=>each.id!==fixture.head.id))expect(decision,decision.id).toMatchObject({verdict:"wait",reason:"queue-order"});
+ });
+ 
+ test("whatever is admitted beside a patient head books no more than the spare memory, as SQLite sums it",()=>{
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🥇️growth-first/🔣️.json a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🥇️growth-first/🔣️.json
+deleted file mode 100644
+index 8fc816b..0000000
+--- b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🥇️growth-first/🔣️.json
++++ /dev/null
+@@ -1,22 +0,0 @@
+-{
+- "totalMegabytes": 16384,
+- "holderMegabytes": 1700,
+- "growthMegabytes": 2074,
+- "commandMegabytes": 1700,
+- "waitedSeconds": [1, 31, 301, 1800, 7200],
+- "cases": [
+-  {"name": "a growth that waits for room holds every new command back, however long it waits", "roomMegabytes": 1800, "admitted": []},
+-  {"name": "a growth that fits is served and the new command waits for what is left", "roomMegabytes": 2500, "admitted": ["growth"]},
+-  {"name": "with room for both, both start", "roomMegabytes": 5000, "admitted": ["command", "growth"]}
+- ],
+- "overdue": {
+-  "comment": "2026-12-22: three runs of 1700 MB, one needs 2074 MB more; a fourth command of 1700 MB heads the line and a fifth, small one arrives after it.",
+-  "holders": 3,
+-  "newMegabytes": 300,
+-  "cases": [
+-   {"name": "an overdue head admits no new command, however small", "waitedSeconds": 1801, "roomMegabytes": 1000, "growths": 0, "admitted": []},
+-   {"name": "an overdue head never holds back a growth", "waitedSeconds": 1801, "roomMegabytes": 2500, "growths": 1, "admitted": ["growth0"]},
+-   {"name": "a command that keeps asking to grow is bounded by what the machine can give", "waitedSeconds": 7200, "roomMegabytes": 5000, "growths": 40, "admitted": ["growth0", "growth1"]}
+-  ]
+- }
+-}
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🥇️growth-first/🟦️.ts a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🥇️growth-first/🟦️.ts
+deleted file mode 100644
+index c7c431f..0000000
+--- b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🥇️growth-first/🟦️.ts
++++ /dev/null
+@@ -1,56 +0,0 @@
+-/** 🥇️ Contract: a running command that needs room is served before any new command starts, without a time limit; two running commands that need room are served one after the other.
+- * @see ../../📏️decision/🟦️.ts (`decideHostCapacityV1`)
+- * @see ./🔣️.json
+- * @see ./🦀️.rs */
+-import {expect,test} from "bun:test";
+-import {Database} from "bun:sqlite";
+-import {evaluateHostCapacityV1,hostFloorMegabytesV1,readHostCapacityPolicyV1,withUnmanagedHostV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
+-import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
+-import fixture from "./🔣️.json";
+-
+-const policy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:unknown}).hostCapacity),now=1_000_000_000,holders=["holder0000000001","holder0000000002"];
+-const request=(id:string,megabytes:number,label?:string)=>({id,operation:label===undefined?"command":"cargo-growth",...label===undefined?{}:{label},priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
+-const play=(room:number,waitedSeconds:number,growths:readonly string[])=>{
+- const waited=waitedSeconds*1000,ledger:HostGrantV1[]=holders.map((id,at)=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:fixture.holderMegabytes,admittedAtMs:now-waited+500,observedMegabytes:fixture.holderMegabytes,priority:"batch",pid:at+1,startMs:1,bootAtMs:0}));
+- const base:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:0,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null};
+- const host=withUnmanagedHostV1({...base,availableMegabytes:hostFloorMegabytesV1(policy,base)+room},ledger);
+- const queue:HostWaiterV1[]=[{request:request("command",fixture.commandMegabytes),arrivedAtMs:now-waited-1000,pid:100,startMs:1},...growths.map((id,at)=>({request:request(id,fixture.growthMegabytes,`unit-growth:${holders[at]}`),arrivedAtMs:now-waited+at,pid:101+at,startMs:1}))];
+- return evaluateHostCapacityV1(policy,host,ledger,queue,now).decisions.filter(decision=>decision.verdict==="admit").map(decision=>decision.id).sort();
+-};
+-
+-test("growth goes before new commands at every age, and the admitted bookings fit the room as SQLite sums them",()=>{
+- const db=new Database(":memory:");
+- try{for(const row of fixture.cases)for(const waited of fixture.waitedSeconds){
+-  const admitted=play(row.roomMegabytes,waited,["growth"]);
+-  expect(admitted,`${row.name} after ${waited} s`).toEqual(row.admitted);
+-  const sum=admitted.map(id=>id==="growth"?fixture.growthMegabytes:fixture.commandMegabytes);
+-  expect((db.query("select coalesce(sum(value),0)<=?2 as ok from json_each(?1)").get(JSON.stringify(sum),row.roomMegabytes) as {ok:number}).ok).toBe(1);
+- }}finally{db.close();}
+-});
+-
+-test("of two growths with room for one, exactly one is served and the new command waits",()=>{
+- for(const waited of fixture.waitedSeconds){
+-  const admitted=play(2500,waited,["growth-a","growth-b"]);
+-  expect(admitted,`after ${waited} s`).toEqual(["growth-a"]);
+- }
+-});
+-
+-const overdue=(row:(typeof fixture.overdue.cases)[number])=>{
+- const waited=row.waitedSeconds*1000,ids=Array.from({length:fixture.overdue.holders},(_,at)=>`holder000000000${at+1}`),ledger:HostGrantV1[]=ids.map((id,at)=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:fixture.holderMegabytes,admittedAtMs:now-waited+500,observedMegabytes:fixture.holderMegabytes,priority:"batch",pid:at+1,startMs:1,bootAtMs:0}));
+- const base:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:0,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null};
+- const host=withUnmanagedHostV1({...base,availableMegabytes:hostFloorMegabytesV1(policy,base)+row.roomMegabytes},ledger);
+- const booked:HostGrantV1={id:"growth-booked",operation:"cargo-growth",label:`unit-growth:${ids[0]}`,jobs:1,cpu:0,reservedMegabytes:1,admittedAtMs:now-1000,observedMegabytes:1,priority:"batch",pid:1,startMs:1,bootAtMs:0};
+- ledger.push(booked);
+- const growths=Array.from({length:row.growths},(_,at):HostWaiterV1=>({request:request(`growth${at}`,fixture.growthMegabytes,`unit-growth:${ids[0]}`),arrivedAtMs:now-waited+1000+at,pid:200+at,startMs:1}));
+- const queue:HostWaiterV1[]=[{request:request("command",fixture.commandMegabytes),arrivedAtMs:now-waited,pid:100,startMs:1},{request:request("small",fixture.overdue.newMegabytes),arrivedAtMs:now-waited+10,pid:101,startMs:1},...growths];
+- return evaluateHostCapacityV1(policy,host,ledger,queue,now).decisions.filter(decision=>decision.verdict==="admit");
+-};
+-
+-test("past the starved window, while running commands grow, no new command passes the head; growths still run and their sum stays inside the room",()=>{
+- const db=new Database(":memory:");
+- try{for(const row of fixture.overdue.cases){
+-  const admitted=overdue(row);
+-  expect(admitted.map(decision=>decision.id).sort(),row.name).toEqual(row.admitted);
+-  expect((db.query("select coalesce(sum(value),0)<=?2 as ok from json_each(?1)").get(JSON.stringify(admitted.map(decision=>decision.reservedMegabytes)),row.roomMegabytes) as {ok:number}).ok,row.name).toBe(1);
+- }}finally{db.close();}
+-});
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🥇️growth-first/🦀️.rs a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🥇️growth-first/🦀️.rs
+deleted file mode 100644
+index 735eb54..0000000
+--- b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🥇️growth-first/🦀️.rs
++++ /dev/null
+@@ -1,61 +0,0 @@
+-//! 🥇️ Past the starved window, while running commands grow, the Rust evaluator admits no new command past the head; growths still run and their sum stays inside the room, like the shared vectors and the TypeScript evaluator.
+-//! @see ./🔣️.json
+-//! @see ./🟦️.ts
+-use semio_framework_capacity_decision::{evaluate, with_unmanaged};
+-use serde_json::{json, Value};
+-
+-const NOW: f64 = 1_000_000_000.;
+-const HOLDER: &str = "holder0000000001";
+-
+-fn policy() -> Value {
+-    let build: Value = serde_json::from_str(include_str!("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap();
+-    let mut policy = build["hostCapacity"].clone();
+-    policy["memory"]["floorBasisPoints"] = json!(1250);
+-    let wait = policy["wait"].as_object_mut().unwrap();
+-    for name in ["backfill", "backfillAllowanceMilliseconds", "backfillAssumedMilliseconds", "backfillFreezeMilliseconds"] { wait.remove(name); }
+-    wait.insert("headOfLineMilliseconds".into(), json!(60000));
+-    policy.as_object_mut().unwrap().remove("lightLane");
+-    policy
+-}
+-
+-fn floor(policy: &Value, total: f64) -> f64 {
+-    let memory = &policy["memory"];
+-    let basis = memory["floorBasisPoints"].as_f64().unwrap();
+-    total.min((total * basis / 10000.).floor().clamp(memory["floorMinimumMegabytes"].as_f64().unwrap(), memory["floorMaximumMegabytes"].as_f64().unwrap()))
+-}
+-
+-fn request(id: &str, megabytes: &Value, label: Option<String>) -> Value {
+-    let mut row = json!({"id": id, "operation": "command", "priority": "batch", "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": megabytes, "perJobMegabytes": 0, "cpuPerJob": 1});
+-    if let Some(label) = label { row["label"] = json!(label); }
+-    row
+-}
+-
+-#[test]
+-fn an_overdue_head_admits_no_new_command_and_never_holds_a_growth_back() {
+-    let fixture: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+-    let policy = policy();
+-    let total = fixture["totalMegabytes"].as_f64().unwrap();
+-    for row in fixture["overdue"]["cases"].as_array().unwrap() {
+-        let waited = row["waitedSeconds"].as_f64().unwrap() * 1000.;
+-        let ids: Vec<String> = (1..=fixture["overdue"]["holders"].as_u64().unwrap()).map(|at| format!("holder000000000{at}")).collect();
+-        let grant = |id: &str, operation: &str, megabytes: &Value, admitted: f64, pid: usize| json!({"id": id, "operation": operation, "jobs": 1, "cpu": 1, "reservedMegabytes": megabytes, "admittedAtMs": admitted, "observedMegabytes": megabytes, "priority": "batch", "pid": pid, "startMs": 1, "bootAtMs": 0});
+-        let mut ledger: Vec<Value> = ids.iter().enumerate().map(|(at, id)| grant(id, "command", &fixture["holderMegabytes"], NOW - waited + 500., at + 1)).collect();
+-        let mut booked = grant("growth-booked", "cargo-growth", &json!(1), NOW - 1000., 1);
+-        booked["label"] = json!(format!("unit-growth:{}", ids[0]));
+-        booked["cpu"] = json!(0);
+-        ledger.push(booked);
+-        let available = floor(&policy, total) + row["roomMegabytes"].as_f64().unwrap();
+-        let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": total, "availableMegabytes": available, "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760, "attachedImages": null}), &ledger);
+-        let waiting = |request: Value, arrived: f64, pid: u64| json!({"request": request, "arrivedAtMs": arrived, "pid": pid, "startMs": 1});
+-        let mut queue = vec![waiting(request("command", &fixture["commandMegabytes"], None), NOW - waited, 100), waiting(request("small", &fixture["overdue"]["newMegabytes"], None), NOW - waited + 10., 101)];
+-        for at in 0..row["growths"].as_u64().unwrap() {
+-            queue.push(waiting(request(&format!("growth{at}"), &fixture["growthMegabytes"], Some(format!("unit-growth:{}", ids[0]))), NOW - waited + 1000. + at as f64, 200 + at));
+-        }
+-        let evaluation = evaluate(&policy, &host, &ledger, &queue, NOW, &|| false).expect("evaluation");
+-        let admitted: Vec<&Value> = evaluation["decisions"].as_array().unwrap().iter().filter(|decision| decision["verdict"] == "admit").collect();
+-        let mut names: Vec<&str> = admitted.iter().map(|decision| decision["id"].as_str().unwrap()).collect();
+-        names.sort_unstable();
+-        assert_eq!(json!(names), row["admitted"], "{}", row["name"]);
+-        assert!(admitted.iter().map(|decision| decision["reservedMegabytes"].as_f64().unwrap()).sum::<f64>() <= row["roomMegabytes"].as_f64().unwrap(), "{}", row["name"]);
+-    }
+-}

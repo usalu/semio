@@ -1,0 +1,15 @@
+# Source style projection seam
+
+Added `number-format/🎨️inherited-style/source-style.schema.json`, `source-style-cases.tsv`, and `source-style.rs`, exported by the inherited-style module. The batch function `source_style_indices(root, rows, columns)` accepts half-open one-based row and zero-based column ranges and returns row-major workbook-local cellXfs indices. `source_style_index` wraps it for one cell. A request is limited to 65,536 cells and 131,072 metadata work units; exceeding either limit refuses explicitly. It traverses the worksheet and relevant row metadata once, and expands only selected column intervals. It handles physical and absent cells with explicit cell, active row, column, default precedence, preserving explicit zero. It refuses invalid coordinates, malformed or duplicate worksheet metadata, and overlapping styled column ranges. The caller must validate the index against the source stylesheet.
+
+Three Rust unit tests consume the neutral TSV cases, check overlapping-column refusal, and project a sparse 3-by-16,384 range with explicit zero, row, column and cell styles. They were queued via `repo test-rust`; a separate `repo cargo check` was queued. Neither was admitted under current memory pressure; both were cancelled to avoid adding load. Thus production Rust was not compiled or executed. `repo show projects` also refused because the local sealed Rust graph image was missing; `repo exec` timed out after 300 seconds. Blocker g1-m11-993 was reported.
+
+Openpyxl independently round-tripped the nonzero authored cell and row/column references and default in the same fixture; a sparse full-width workbook was also checked via openpyxl and its worksheet XML, including an explicit `s=0` injected into the XML (exit 0; `source style reference and wide XML cases passed`) using:
+
+```sh
+repo tools exec --light bun -- -e 'const p=Bun.spawn([process.cwd()+"/.venv/bin/python",...process.argv.slice(1)],{stdout:"inherit",stderr:"inherit"});process.exit(await p.exited)' '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️14/GET-XLSX-PLUGIN-WORKING-END-TO-END/source-style-oracle.py'
+```
+
+Openpyxl does not resolve worksheet row/column style inheritance for cells, and its writer does not preserve an explicit `s=0`; the oracle therefore checks authored references rather than independently establishing those two semantics. The production unit test is the planned check of explicit zero and inactive row precedence.
+
+This is not clipboard integration or a portable style package. The bounded batch projection refuses larger requests or metadata-heavy worksheets instead of yielding progress; a resumable cursor remains necessary for those cases. A temporary lightweight Rust harness is retained for follow-up, but its compile was also denied capacity and cancelled. Source stylesheet and theme capture, full reference graph validation and remapping, style mutation, date-system handling, packet schema, copy/paste integration and undo remain outstanding. Run the Rust tests and a mounted workflow test before connecting this seam.

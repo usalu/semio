@@ -6,8 +6,9 @@ import declaration from "../../../../../../../../../🔨️modules/🛂️manife
 import { preselectedFilesV1, takePastedMediaV1 } from "../../🖼️media-clipboard/🟦️.ts";
 import { readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { installNaturalFileDropV1 } from "../../../🏛️ShellHost/🛬️natural-file-drop/🟦️.ts";
+import companionCases from "./🧫️fixtures/🧊️model-companions.json";
 import sets from "./🧫️fixtures/🔣️.json";
-import { DROPPED_FILE_ARG, FILE_DROP_SET_ARG, FILE_DROP_SET_DOCUMENTS_ARG, droppedFileImportEffectV1, droppedSetNoticeTextV1, fileDropPortV1, importDroppedFilesV1, takeDroppedPickV1, takesDroppedSetV1, withDroppedPickV1 } from "../🟦️.ts";
+import { acceptsDroppedSetMemberV1, DROPPED_FILE_ARG, droppedSetMaximumV1, FILE_DROP_SET_ARG, FILE_DROP_SET_DOCUMENTS_ARG, droppedFileImportEffectV1, droppedSetNoticeTextV1, fileDropPortV1, importDroppedFilesV1, takeDroppedPickV1, takesDroppedSetV1, withDroppedPickV1 } from "../🟦️.ts";
 
 const { lookup } = createRequire(import.meta.url)("mime-types") as { lookup: (name: string) => string | false };
 const command = { id: "importModel", args: [{ id: declaration.typesArg, schema: { kind: "string", options: declaration.accept.map((value) => ({ value })) } }, { id: declaration.bytesArg, schema: { kind: "number", max: declaration.maximumBytes } }] };
@@ -136,5 +137,47 @@ describe("a port that takes a set", () => {
     installNaturalFileDropV1({ addEventListener: (type, listener) => void listeners.set(type, listener), removeEventListener: () => {} }, async () => {}, (_files, _target, _client, tree) => { read = tree?.(); return Promise.resolve(); });
     listeners.get("drop")!({ defaultPrevented: false, preventDefault: () => {}, target: null, dataTransfer: { types: ["Files"], files: [], items: (row.entries as Node[]).map((node) => ({ webkitGetAsEntry: () => entry(node) })) } } as unknown as Event);
     expect((await read)?.map((file) => file.name)).toEqual(row.files ?? undefined);
+  });
+});
+
+describe("the glTF companion drop", () => {
+  const args = [...command.args.map(arg => arg.id === declaration.typesArg ? { ...arg, schema: { options: [".gltf", ".glb"].map(value => ({ value })) } } : arg), { id: "fileModelSetAsGlb", presentation: { kind: "hidden" }, schema: { kind: "boolean" } }];
+  const modelApp = { ...app, modes: [{ commands: [{ ...command, args }] }] } as unknown as AppDefinition;
+
+  it.each(companionCases.cases)("$name", async (row) => {
+    const log: unknown[] = [];
+    await importDroppedFilesV1(modelApp, "scene", row.files.map(name => new File(["x"], name)), {
+      open: async file => void log.push({ open: file.name }),
+      dispatch: async ({ args }) => void log.push({ import: takePastedMediaV1(args[DROPPED_FILE_ARG])?.map(file => file.name) }),
+      refuse: () => { throw new Error("unexpected file refusal"); },
+      report: report => void log.push({ report }),
+    });
+    expect(log).toEqual(row.log);
+  });
+
+  it("admits only unclaimed glTF companions and refuses oversize sets before dispatch", async () => {
+    const primary = new File(["{}"], "model.gltf");
+    const texture = new File([new Uint8Array(Math.min(declaration.maximumBytes, 8 * 1024 * 1024))], "texture.png");
+    const model = fileDropPortV1(modelApp, primary)!;
+    const pictureApp = { ...modelApp, commands: [{ id: "importPhoto", args: [{ id: declaration.typesArg, schema: { options: [{ value: ".png" }] } }, { id: declaration.bytesArg, schema: { max: 1024 } }] }] } as unknown as AppDefinition;
+    expect(acceptsDroppedSetMemberV1(modelApp, model, primary, texture)).toBe(true);
+    expect(acceptsDroppedSetMemberV1(pictureApp, model, primary, texture)).toBe(false);
+    expect(acceptsDroppedSetMemberV1(modelApp, model, primary, new File(["x"], "notes.txt"))).toBe(false);
+    expect(droppedSetMaximumV1(modelApp, model, [primary, texture])).toBe(Math.min(declaration.maximumBytes, 8 * 1024 * 1024));
+    const dispatch = vi.fn(async () => {});
+    const refuse = vi.fn();
+    const read = vi.spyOn(texture, "slice");
+    await importDroppedFilesV1(modelApp, "scene", [primary, texture], { open: async () => {}, dispatch, refuse, report: () => {} });
+    expect(refuse).toHaveBeenCalledWith(primary.name, Math.min(declaration.maximumBytes, 8 * 1024 * 1024));
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("expands folder drops only for eligible model ports", () => {
+    expect(takesDroppedSetV1(modelApp)).toBe(true);
+    for (const id of [declaration.pickArg, declaration.textArg]) {
+      const single = { ...app, modes: [{ commands: [{ ...command, args: [...args, { id, schema: { kind: "boolean" } }] }] }] } as unknown as AppDefinition;
+      expect(takesDroppedSetV1(single)).toBe(false);
+    }
   });
 });

@@ -1,0 +1,13 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🔌️delivery/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🔌️delivery/🦀️.rs
+@@ -39,6 +39,10 @@
+ }
+ 
+ #[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod frame_tests;
++
++#[cfg(test)]
+ mod tests {
+     #[test]
+     fn original_delivery_accepts_only_the_closed_bound_frame() {

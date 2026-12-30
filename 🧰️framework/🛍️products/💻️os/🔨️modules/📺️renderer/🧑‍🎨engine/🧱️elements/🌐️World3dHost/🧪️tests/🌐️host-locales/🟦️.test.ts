@@ -11,7 +11,7 @@ import fixture from "../../🧫️fixtures/🌐️host-locales.json";
 const texts: Readonly<Record<string, (locale: string) => string>> = {
   "rig labels": (locale) => rigLabels(locale).stop,
   "rig fault": (locale) => rigProblemMessage("skin", locale),
-  "rest pose": (locale) => worldRigRestPoseNoticeV1("{}", locale),
+  "rest pose": (locale) => worldRigRestPoseNoticeV1("{}", locale) ?? "",
   "canvas fault": (locale) => worldCanvasMessage("lost", locale),
   "navigation hint": (locale) => world3dArmedNavigationHint(locale),
   modelling: (locale) => world3dModellingStrings(locale).noData,

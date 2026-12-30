@@ -7,7 +7,8 @@ pub fn effective_frp(basis: &str, source: &str, material: &str, width: f64, heig
     let rho = 2.0 * thickness / width;
     let alpha = 1.0 - ((width - 2.0 * radius).powi(2) + (height - 2.0 * radius).powi(2)) / (3.0 * width * height);
     let cap = strength.min(modulus * strain);
-    let effective = cap * (1.0 - 0.7 * rho * cap / concrete).min(0.5);
+    let reduction = (0.7 * rho * cap / concrete).min(0.5);
+    let effective = cap * (1.0 - reduction);
     let parameter = alpha * rho * effective / concrete;
     ([alpha, rho, effective, parameter].into_iter().all(|v| v.is_finite() && v > 0.0) && alpha <= 1.0).then_some((alpha, rho, effective, parameter))
 }

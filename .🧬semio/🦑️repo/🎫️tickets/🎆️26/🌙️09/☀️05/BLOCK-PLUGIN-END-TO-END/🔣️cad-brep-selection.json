@@ -1,0 +1,181 @@
+[
+  {
+    "id": "identity",
+    "outcome": "brep-1",
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "hasSpatialParent": false
+  },
+  {
+    "id": "long-model",
+    "outcome": "brep-1"
+  },
+  {
+    "id": "empty-selection",
+    "outcome": "cad.export.brep-select-one-object"
+  },
+  {
+    "id": "multiple-selection",
+    "outcome": "cad.export.brep-select-one-object"
+  },
+  {
+    "id": "component-selection",
+    "outcome": "cad.export.brep-select-one-object"
+  },
+  {
+    "id": "duplicate-row",
+    "outcome": "cad.export.brep-selection-ambiguous"
+  },
+  {
+    "id": "missing-row",
+    "outcome": "cad.export.brep-selection-missing"
+  },
+  {
+    "id": "unowned-geometry",
+    "outcome": "cad.export.brep-selection-no-source"
+  },
+  {
+    "id": "translated",
+    "outcome": "cad.export.brep-placement-unrepresentable",
+    "transform": {
+      "translation": [
+        1,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "hasSpatialParent": false
+  },
+  {
+    "id": "rotated",
+    "outcome": "cad.export.brep-placement-unrepresentable",
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "hasSpatialParent": false
+  },
+  {
+    "id": "scaled",
+    "outcome": "cad.export.brep-placement-unrepresentable",
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        2,
+        1,
+        1
+      ]
+    },
+    "hasSpatialParent": false
+  },
+  {
+    "id": "spatial-parent",
+    "outcome": "cad.export.brep-placement-unrepresentable",
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "hasSpatialParent": true
+  },
+  {
+    "id": "changed-revision",
+    "outcome": "cad.export.brep-selection-changed"
+  },
+  {
+    "id": "foreign-source",
+    "outcome": "cad.export.brep-selection-source"
+  },
+  {
+    "id": "denied-then-resumed",
+    "outcome": "brep-1"
+  },
+  {
+    "id": "cancelled-then-resumed",
+    "outcome": "brep-1"
+  },
+  {
+    "id": "changed-branch",
+    "outcome": "cad.export.brep-selection-changed"
+  },
+  {
+    "id": "changed-slot",
+    "outcome": "cad.export.brep-selection-changed"
+  },
+  {
+    "id": "attached-child",
+    "outcome": "brep-1"
+  },
+  {
+    "id": "wrong-child-dialect",
+    "outcome": "cad.export.brep-selection-model"
+  },
+  {
+    "id": "short-fuel",
+    "outcome": "brep-1"
+  }
+]

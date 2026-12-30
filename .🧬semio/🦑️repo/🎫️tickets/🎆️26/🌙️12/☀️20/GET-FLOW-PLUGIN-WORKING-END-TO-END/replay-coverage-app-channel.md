@@ -1,0 +1,7 @@
+# Replay coverage app-channel imports
+
+The full normal Vite configuration import exposed two missing TypeScript production modules: `🧰️framework/🔨️modules/🧾️app-channel/📜️replay-coverage-wire/🟦️.ts` and `🧰️framework/🔨️modules/🧾️app-channel/🧮️replay-coverage/client.ts`. Both existed as imports in the shared tree without implementations. The new wire implementation follows the Rust replay coverage decoder and encoder, including bounded canonical integers, field constraints, UTF-8 preservation and the outer app-channel sequence plus length prefix. The frame codec also checks that a begun reply operation is its reply sequence.
+
+The client sends bounded frame chunks, validates issued scope and replies, polls, reads ordered indices, and acknowledges or requests cancellation. Its focused fake-ledger tests establish command sequencing and scope refusal; they do not establish native integration. Two Rust replay modules were absent during inspection and their implementation is being coordinated separately. Native implementation and client need an end-to-end integration test once both owners exist.
+
+The native-authored JSON vectors, actual app command/frame encoders, malformed encodings and client tests pass (5 tests, run `20261229T135211939Z-32733-hjdm6v`). The formerly blocked full Vite configuration import and shell-environment tests passed in run `20261229T135131236Z-31355-388e4l`. No native compilation or browser run was started.

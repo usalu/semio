@@ -1,0 +1,152 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📷️canvas-framing/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📷️canvas-framing/🟦️.ts
+@@ -117,3 +117,54 @@
+   session.setSize(viewport[0], viewport[1], 1);
+   expect(cameras).toHaveLength(2);
+ });
++
++it("frames the current drawing again when the app's unplaced camera replaces the framing", async () => {
++  const { JsonLayersCanvasSession } = await import("../../🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts");
++  let request = { revision: 1,bounds: [0,0,30,10] as const,padding: 32 };
++  const cameras: any[] = [];
++  const session = new JsonLayersCanvasSession(() => "[]",{ x: 0,y: 0,zoom: 1 },camera => cameras.push(camera),undefined,() => request);
++  session.setSize(648,797,1);
++  request = { revision: 1,bounds: [0,0,75,10] as const,padding: 32 };
++  session.updateCamera({ x: 0,y: 0,zoom: 1 });
++  expect(cameras.at(-1)).toEqual(fitCanvasFrame(request,648,797));
++  session.updateCamera({ x: 5,y: 5,zoom: 2 });
++  session.setSize(648,771,1);
++  expect(cameras).toHaveLength(2);
++});
++
++it("keeps the camera a person chose across a remounted canvas and fits a new drawing afresh", async () => {
++  const { JsonLayersCanvasSession } = await import("../../🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts");
++  let request = { revision: 7,bounds: [0,0,30,10] as const,padding: 32 };
++  const cameras: any[] = [];
++  const mount = () => {
++    const session = new JsonLayersCanvasSession(() => "[]",{ x: 0,y: 0,zoom: 1 },camera => cameras.push(camera),undefined,() => request);
++    session.cameraScope = "preview window";
++    session.setSize(648,797,1);
++    return session;
++  };
++  mount().wheel(324,398,1);
++  const chosen = cameras.at(-1);
++  mount();
++  expect(cameras.at(-1)).toEqual(chosen);
++  request = { revision: 8,bounds: [0,0,75,10] as const,padding: 32 };
++  mount();
++  expect(cameras.at(-1)).toEqual(fitCanvasFrame(request,648,797));
++});
++
++it("forgets the chosen camera when a person asks to zoom to fit", async () => {
++  const { JsonLayersCanvasSession } = await import("../../🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts");
++  const request = { revision: 9,bounds: [0,0,30,10] as const,padding: 32 };
++  const layers = JSON.stringify([{ id: "a",kind: "path",segments: [{ to: [0,0] },{ to: [30,10] }] }]);
++  const cameras: any[] = [];
++  const mount = () => {
++    const session = new JsonLayersCanvasSession(() => layers,{ x: 0,y: 0,zoom: 1 },camera => cameras.push(camera),undefined,() => request);
++    session.cameraScope = "fit window";
++    session.setSize(648,797,1);
++    return session;
++  };
++  const session = mount();
++  session.wheel(324,398,1);
++  expect(session.fit("all")).toBe(true);
++  mount();
++  expect(cameras.at(-1)).toEqual(fitCanvasFrame(request,648,797));
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
+@@ -27,6 +27,12 @@
+ const LOCAL_DRAG_FILL = "rgba(56, 189, 248, 0.12)";
+ /** 📐️ Screen pixels left free around what fit frames. */
+ const CANVAS_FIT_PADDING_PX = 32;
++/** 🕳️ The camera of a canvas that nobody placed yet. */
++const UNPLACED_CAMERA: CanvasCamera = { x: 0, y: 0, zoom: 1 };
++
++/** 🧠️ The camera a person chose, by surface, window and framing revision: it outlives a remounted canvas, and a new drawing brings a new revision. */
++const CHOSEN_CAMERAS = new Map<string, CanvasCamera>();
++
+ /** ⏳️ Milliseconds a pending selection may outlive the press when the app never answers with a new selection overlay. */
+ const PENDING_SELECTION_TTL_MS = 1500;
+ 
+@@ -96,6 +102,8 @@
+   private camera: CanvasCamera;
+   private readonly onCameraChange: (camera: CanvasCamera, origin: "tick" | "gesture") => void;
+   private readonly onPointer?: CanvasPointerDispatch;
++  /** 🪟️ Which surface and window this session draws; empty when nothing is to be remembered. */
++  cameraScope = "";
+ 
+   private readonly readFraming?: () => Canvas2dFraming | null | undefined;
+   private readonly readSelectionMode?: () => MergeMode | undefined;
+@@ -122,7 +130,10 @@
+     this.readRasterSourcesJson = readRasterSourcesJson;
+     this.readLayersJson = readLayersJson;
+     this.camera = camera;
+-    this.onCameraChange = onCameraChange;
++    this.onCameraChange = (next, origin) => {
++      if (origin === "gesture" && this.cameraScope && this.framed) CHOSEN_CAMERAS.set(`${this.cameraScope} ${this.framed.request.revision}`, next);
++      onCameraChange(next, origin);
++    };
+     this.onPointer = onPointer;
+     this.lane = onPointer ? createCanvasPointerGestureLane(onPointer, () => ({ width: this.logicalWidth, height: this.logicalHeight })) : null;
+     if (this.lane) registerGestureLaneV1(this.lane as never);
+@@ -303,8 +314,9 @@
+   private syncFraming(): void {
+     const live = this.readFraming?.();
+     const fresh = live && live.revision !== this.framed?.request.revision ? live : null;
+-    const request = fresh ?? (this.framed && sameCanvasCamera(this.camera, this.framed.camera) ? this.framed.request : null);
+-    const camera = request && fitCanvasFrame(request, this.logicalWidth, this.logicalHeight, this.readInsets?.());
++    const held = this.framed && (sameCanvasCamera(this.camera, this.framed.camera) ? this.framed.request : sameCanvasCamera(this.camera, UNPLACED_CAMERA) ? (live ?? null) : null);
++    const request = fresh ?? held;
++    const camera = request && (CHOSEN_CAMERAS.get(`${this.cameraScope} ${request.revision}`) ?? fitCanvasFrame(request, this.logicalWidth, this.logicalHeight, this.readInsets?.()));
+     if (!request || !camera) return;
+     const publish = this.framed === null || !sameCanvasCamera(camera, this.camera);
+     this.framed = { request, camera };
+@@ -313,8 +325,10 @@
+     this.onCameraChange(camera, "tick");
+   }
+ 
++  /** 🎥️ Adopts the app's camera. The unplaced camera over a framed drawing is no choice of a person: the drawing is framed again. */
+   updateCamera(camera: CanvasCamera): void {
+     this.camera = camera;
++    if (this.framed && sameCanvasCamera(camera, UNPLACED_CAMERA)) this.syncFraming();
+   }
+ 
+   private parsedLayers: { readonly json: string; readonly layers: CanvasLayerRecord[] } | null = null;
+@@ -945,7 +959,10 @@
+     const layers = this.parseLayers();
+     const bounds = canvasContentBoundsV1(layers, scope === "selection" ? canvasSelectedIdsV1(layers) : undefined);
+     const camera = bounds && fitCanvasFrame({ revision: 0, bounds, padding: CANVAS_FIT_PADDING_PX }, this.logicalWidth, this.logicalHeight, this.readInsets?.());
+-    if (camera) this.moveCamera(camera);
++    if (camera) {
++      this.moveCamera(camera);
++      for (const key of CHOSEN_CAMERAS.keys()) if (key.startsWith(`${this.cameraScope} `)) CHOSEN_CAMERAS.delete(key);
++    }
+     return Boolean(camera);
+   }
+ 
+@@ -953,6 +970,7 @@
+   moveCamera(next: CanvasCamera): void {
+     this.camera = next;
+     this.onCameraChange(next, "gesture");
++    if (this.ctx) this.frame.request();
+   }
+ }
+ //#endregion JsonLayersCanvasSession
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
+@@ -159,11 +159,12 @@
+         (args, action = "interactionSelect") => dispatch(action, args),
+         originalPort,
+       );
++      session.cameraScope = JSON.stringify([node.surfaceId, windowInstanceId ?? null]);
+       sessionRef.current = session;
+       demandingSessionRef.current = null;
+       return session;
+     };
+-  }, [dispatch, hasPointerActions, originalPort, publishCanvasPresenceView, schedulePresenceCamera, shellScope, windowInstanceId]);
++  }, [dispatch, hasPointerActions, originalPort, publishCanvasPresenceView, schedulePresenceCamera, shellScope, windowInstanceId, node.surfaceId]);
+ 
+   const abandonPublications = useCallback(() => {
+     cameraCommit.abandon();

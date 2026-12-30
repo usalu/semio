@@ -1,6 +1,6 @@
 //! 📥️ Public chunk staging and typed admission publish one complete import as one undoable edit.
 use super::context;
-use semio_plugin::{PluginApp,artifact_app_laws};
+use semio_plugin::artifact_app_laws;
 use semio_framework::kernel::{import_payload_chunks,import_chunk_arguments};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
 use serde_json::Value;
@@ -15,7 +15,7 @@ async fn chunked_large_mesh_import_publishes_exactly_one_undoable_edit(){
   assert!(payload.len()>16_384&&payload.len()<semio_s_artifact_lowpoly_lowpoly_commands::media::LOWPOLY_MESH_FILE_BYTES);
   let chunks=import_payload_chunks(&payload);assert!(chunks.len()>1);let mut app=context::app_with_registry().await;let before:LowpolySnapshot=app.snapshot().unwrap();let edits=context::committed_edits(&mut app).await;
   for chunk in &chunks{
-   artifact_app_laws::dispatch_fixture_action(&mut app.0,fixture["action"].as_str().unwrap(),Some(import_chunk_arguments(fixture["name"].as_str().unwrap(),chunk,None)),&context::action_meta(),&mut artifact_app_laws::fixture_identity(),app.1.cx(),semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
+   artifact_app_laws::dispatch_fixture_app_command(&mut app.0,fixture["command"].as_str().unwrap(),Some(import_chunk_arguments(fixture["name"].as_str().unwrap(),chunk,None)),&context::action_meta(),&mut artifact_app_laws::fixture_identity(),app.1.cx(),semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
    context::settle(&mut app,"importMeshFile").await;
    if chunk.chunk+1<chunk.chunk_count{assert_eq!(app.snapshot().unwrap(),before,"partial input must not publish");}
   }

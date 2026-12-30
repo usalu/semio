@@ -1,0 +1,160 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🔖️version/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🔖️version/🦀️.rs
+@@ -133,6 +133,27 @@
+ const BUILTIN_LANGUAGES: [&str; 2] = ["en", "de"];
+ pub type Environment<'a> = &'a dyn Fn(&str) -> Option<String>;
+ 
++static SEALED_POLICY: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../../📚️library/🏗️build/🏛️sealed/🔣️.json")).expect("sealed door policy"));
++static BUILD_MODES: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../🔨️modules/🏃️process/🏗️build/🎚️mode/🧬️schema/🔣️.json")).expect("build mode schema"));
++
++/// 🏛️ The sealing mode the environment selects by the sealed door policy: unset or empty is its default, letter case does not matter, and a value the policy does not list selects none (the front door refuses it).
++/// @see ../../../📚️library/🏗️build/🏛️sealed/🔣️.json
++pub fn sealed_mode(env: Environment<'_>) -> Option<&'static str> {
++    let policy: &'static Value = &SEALED_POLICY;
++    let Some(selected) = env(policy["modeVariable"].as_str()?).filter(|value| !value.is_empty()) else { return policy["defaultMode"].as_str() };
++    let selected = selected.to_lowercase();
++    policy["modes"].as_array()?.iter().filter_map(Value::as_str).find(|mode| *mode == selected)
++}
++
++/// 🚦️ Whether the environment runs a command, which is the default sealing mode: `promote` promotes and runs nothing, and that is the front door's work.
++pub fn runs_sealed(env: Environment<'_>) -> bool { sealed_mode(env).is_some_and(|mode| SEALED_POLICY["defaultMode"].as_str() == Some(mode)) }
++
++/// 🎚️ Whether the environment names no build mode or one the build mode schema admits.
++/// @see ../../../../../../🔨️modules/🏃️process/🏗️build/🎚️mode/🧬️schema/🔣️.json
++pub fn build_mode_admitted(env: Environment<'_>) -> bool {
++    env("SEMIO_BUILD_MODE").filter(|value| !value.is_empty()).is_none_or(|mode| BUILD_MODES["enum"].as_array().into_iter().flatten().any(|admitted| admitted.as_str() == Some(mode.as_str())))
++}
++
+ /// 📨️ One invocation of a reading command: what its caller gives it and where it writes.
+ pub struct Call<'a> {
+     pub directory: Option<PathBuf>,
+@@ -523,6 +544,10 @@
+ mod language_cases;
+ 
+ #[cfg(test)]
++#[path = "🧪️tests/🏛️sealed-mode/🦀️.rs"]
++mod sealed_mode_cases;
++
++#[cfg(test)]
+ #[path = "🧪️tests/🗂️registry/🦀️.rs"]
+ mod registry_cases;
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/🦀️.rs
+@@ -119,11 +119,10 @@
+     Some(())
+ }
+ 
+-/// 🧭 Checks the environment and mode that let this process write the live scheduler state. The compiled schema is the authority: no source file of the tree is compared, the records read and written are validated against the compiled store protocol.
++/// 🧭 Checks the environment and mode that let this process write the live scheduler state: the mode of the sealed door policy that runs a command. The compiled schema is the authority: no source file of the tree is compared, the records read and written are validated against the compiled store protocol.
+ pub fn serves(env: Environment<'_>) -> Option<()> {
+     environment_supported()?;
+-    let mode = env(text(&SEALED["modeVariable"])).filter(|value| !value.is_empty()).unwrap_or_else(|| text(&SEALED["defaultMode"]).to_owned());
+-    mode.eq_ignore_ascii_case("live").then_some(())
++    version::runs_sealed(env).then_some(())
+ }
+ 
+ /// 🚪️ Whether this process answers a command itself: a status read in every sealing mode, a write only where `serves`.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs
+@@ -127,7 +127,7 @@
+     if let Some(code) = dependents::try_run(args) { return Some(code); }
+     let json = arguments(args)?;
+     let env = |name: &str| std::env::var(name).ok();
+-    if env("SEMIO_REPO_SEAL").is_some_and(|value| !value.is_empty() && !value.eq_ignore_ascii_case("live")) { return None; }
++    if !version::runs_sealed(&env) { return None; }
+     let start = version::start_directory(&env).ok()?;
+     let root = version::paired_root(&start).ok()??;
+     let registry = version::registry(root).ok()?;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/📊️execution-status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/📊️execution-status/🦀️.rs
+@@ -115,8 +115,8 @@
+ 
+ fn local_authority(env: version::Environment<'_>) -> bool {
+     std::env::var_os("SEMIO_SCRIPT_PROCESS_INVOCATION").is_none()
+-        && ["SEMIO_REPO_SEAL", "SEMIO_BUILD_MODE"].into_iter().all(|name|
+-            env(name).is_none_or(|mode| mode.is_empty() || mode.eq_ignore_ascii_case("live")))
++        && version::runs_sealed(env)
++        && version::build_mode_admitted(env)
+ }
+ 
+ fn cancel(root: &Path, args: &[String], prefix: &[String], tail: &[String], env: version::Environment<'_>) -> Option<i32> {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/🧪️tests/🚪️native/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/🧪️tests/🚪️native/🔣️.json
+@@ -1,8 +1,12 @@
+ [
+-  { "args": ["scheduler", "status"], "environment": {}, "answered": true },
+-  { "args": ["scheduler", "status", "--json"], "environment": { "SEMIO_REPO_SEAL": "sealed" }, "answered": true },
+-  { "args": ["scheduler", "status"], "environment": { "SEMIO_REPO_SEAL": "live" }, "answered": true },
+-  { "args": ["scheduler", "cancel", "a-ticket"], "environment": {}, "answered": false },
+-  { "args": ["scheduler", "cancel", "a-ticket"], "environment": { "SEMIO_REPO_SEAL": "live" }, "answered": true },
+-  { "args": ["scheduler", "prioritize", "a-job"], "environment": { "SEMIO_REPO_SEAL": "sealed" }, "answered": false }
++  {"args": ["scheduler", "status"], "environment": {}, "answered": true},
++  {"args": ["scheduler", "status", "--json"], "environment": {"SEMIO_REPO_SEAL": "sealed"}, "answered": true},
++  {"args": ["scheduler", "status"], "environment": {"SEMIO_REPO_SEAL": "promote"}, "answered": true},
++  {"args": ["scheduler", "cancel", "a-ticket"], "environment": {}, "answered": true},
++  {"args": ["scheduler", "cancel", "a-ticket"], "environment": {"SEMIO_REPO_SEAL": "sealed"}, "answered": true},
++  {"args": ["scheduler", "cancel", "a-ticket"], "environment": {"SEMIO_REPO_SEAL": ""}, "answered": true},
++  {"args": ["scheduler", "cancel", "a-ticket"], "environment": {"SEMIO_REPO_SEAL": "Sealed"}, "answered": true},
++  {"args": ["scheduler", "cancel", "a-ticket"], "environment": {"SEMIO_REPO_SEAL": "promote"}, "answered": false},
++  {"args": ["scheduler", "cancel", "a-ticket"], "environment": {"SEMIO_REPO_SEAL": "live"}, "answered": false},
++  {"args": ["scheduler", "prioritize", "a-job"], "environment": {"SEMIO_REPO_SEAL": "fast"}, "answered": false}
+ ]
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🔖️version/🧪️tests/🏛️sealed-mode/🔣️.json
+@@ -0,0 +1,20 @@
++{
++ "sealing": [
++  {"environment": {}, "mode": "sealed", "runs": true},
++  {"environment": {"SEMIO_REPO_SEAL": ""}, "mode": "sealed", "runs": true},
++  {"environment": {"SEMIO_REPO_SEAL": "sealed"}, "mode": "sealed", "runs": true},
++  {"environment": {"SEMIO_REPO_SEAL": "SEALED"}, "mode": "sealed", "runs": true},
++  {"environment": {"SEMIO_REPO_SEAL": "promote"}, "mode": "promote", "runs": false},
++  {"environment": {"SEMIO_REPO_SEAL": "Promote"}, "mode": "promote", "runs": false},
++  {"environment": {"SEMIO_REPO_SEAL": "live"}, "mode": null, "runs": false},
++  {"environment": {"SEMIO_REPO_SEAL": "adopt"}, "mode": null, "runs": false}
++ ],
++ "build": [
++  {"environment": {}, "admitted": true},
++  {"environment": {"SEMIO_BUILD_MODE": ""}, "admitted": true},
++  {"environment": {"SEMIO_BUILD_MODE": "prototype"}, "admitted": true},
++  {"environment": {"SEMIO_BUILD_MODE": "release"}, "admitted": true},
++  {"environment": {"SEMIO_BUILD_MODE": "Release"}, "admitted": false},
++  {"environment": {"SEMIO_BUILD_MODE": "live"}, "admitted": false}
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🔖️version/🧪️tests/🏛️sealed-mode/🦀️.rs
+@@ -0,0 +1,18 @@
++//! 🏛️ Checks the sealing and build modes the environment selects against the rows the TypeScript reader answers too.
++
++use super::{build_mode_admitted, runs_sealed, sealed_mode};
++use serde_json::Value;
++
++#[test]
++fn the_environment_selects_the_modes_the_compiled_schemas_list() {
++    let fixture: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    for row in fixture["sealing"].as_array().unwrap() {
++        let env = |name: &str| row["environment"][name].as_str().map(str::to_owned);
++        assert_eq!(sealed_mode(&env), row["mode"].as_str(), "{row}");
++        assert_eq!(Some(runs_sealed(&env)), row["runs"].as_bool(), "{row}");
++    }
++    for row in fixture["build"].as_array().unwrap() {
++        let env = |name: &str| row["environment"][name].as_str().map(str::to_owned);
++        assert_eq!(Some(build_mode_admitted(&env)), row["admitted"].as_bool(), "{row}");
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🔖️version/🧪️tests/🏛️sealed-mode/🟦️.ts
+@@ -0,0 +1,11 @@
++/** 🏛️ Answers the sealing and build mode rows of the native reader with the TypeScript readers. */
++import {expect,test} from "bun:test";
++import {implementationModeV1} from "../../../../../📚️library/🏗️build/🏛️sealed/🟦️.ts";
++import buildModes from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🎚️mode/🧬️schema/🔣️.json" with {type:"json"};
++import fixture from "./🔣️.json" with {type:"json"};
++
++const mode=(environment:Record<string,string>):string|null=>{try{return implementationModeV1(environment);}catch(error){if((error as {code?:string}).code==="SEMIO_IMPLEMENTATION_MODE")return null;throw error;}};
++
++test("the sealed door selects the same sealing mode",()=>{for(const row of fixture.sealing)expect(mode(row.environment),JSON.stringify(row)).toBe(row.mode);});
++
++test("the build mode schema admits the same values",()=>{for(const row of fixture.build){const value=(row.environment as Record<string,string>).SEMIO_BUILD_MODE;expect(!value||buildModes.enum.includes(value),JSON.stringify(row)).toBe(row.admitted);}});

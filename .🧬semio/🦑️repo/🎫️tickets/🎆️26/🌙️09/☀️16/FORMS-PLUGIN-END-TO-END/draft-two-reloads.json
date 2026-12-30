@@ -1,0 +1,13 @@
+{
+  "name": "two reloads before a durable window write",
+  "document": "form-1",
+  "person": "person-1",
+  "window": "try-1",
+  "field": "pet-name",
+  "base": "",
+  "value": "Momo",
+  "expectedReloads": [
+    "Momo",
+    "Momo"
+  ]
+}

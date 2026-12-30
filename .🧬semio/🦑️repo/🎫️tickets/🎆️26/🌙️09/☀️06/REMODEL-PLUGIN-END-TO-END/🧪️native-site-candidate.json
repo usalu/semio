@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "variant": "demo",
+  "owner": "os-dev:local-site:demo:react",
+  "path": "/products/vite/output",
+  "cases": [
+    "exact",
+    "wrong-path",
+    "foreign-generation",
+    "changed-group",
+    "wrong-selection"
+  ],
+  "configChanges": [
+    {
+      "initial": "export default {}\n",
+      "afterBuild": "export default {}\n",
+      "atCommit": "export default {}\n",
+      "publish": true
+    },
+    {
+      "initial": "export default {}\n",
+      "afterBuild": "export default {base: '/' }\n",
+      "atCommit": "export default {base: '/' }\n",
+      "publish": false
+    },
+    {
+      "initial": "export default {}\n",
+      "afterBuild": "export default {}\n",
+      "atCommit": "export default {}\r\n",
+      "publish": false
+    }
+  ],
+  "commitInputs": [{"name":"unchanged","beforeStage":"initial","atCommit":"initial","borrowGroup":true,"publish":true},{"name":"repository-input-drift","beforeStage":"initial","atCommit":"repository","borrowGroup":false,"publish":false},{"name":"native-receipt-input-drift","beforeStage":"initial","atCommit":"repository","borrowGroup":true,"publish":false},{"name":"additional-input-drift","beforeStage":"initial","atCommit":"additional","borrowGroup":true,"publish":false},{"name":"authored-source-drift","beforeStage":"initial","atCommit":"linked-source","borrowGroup":true,"publish":false}]
+}

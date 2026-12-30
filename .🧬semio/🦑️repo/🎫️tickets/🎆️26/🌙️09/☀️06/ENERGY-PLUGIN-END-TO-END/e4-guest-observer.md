@@ -1,0 +1,7 @@
+# e4 guest observer
+
+At 2026-12-30 03:48 UTC, PID 15105 remained the `repo dev browser-describe energy stdio-binary stdio` owner. The exact host lane `/Users/ueli/.l/3f08/x/p-16c1dec9/m/u/l/qcd1a69/semio-cargo-logs/cargo-artifacts-nbQYNC.log` reported `Finished release profile` in 38m 36s and `cargoExit` code 0. Its provenance file was present at `semio-cargo-provenance/cargo-unit-provenance-cargo-artifacts-nbQYNC.json`. This confirms host Cargo completion only, not host publication or guest completion.
+
+The observed component runs directory contained `w85v0EQ`, `w8ad4bH`, `wyyU8Ku`, and `wLM5eqv`; no newly modified run or guest lane was physically identified in this sample. Consequently no e4 guest graph, graph owners, processed count, reused count, or failed count can yet be attributed to this run. Prior guest counts and the host Cargo `Compiling` count do not establish guest throughput.
+
+Once the owner creates its actual guest run, inspect its `cargo-release-00-lean.log` and the associated driver progress and unit-cache attempt/JSONL receipt in that run, together with the actual graph and its source binding. Count processed, reused and failed only from the owner’s distinct recorded outcomes; Cargo compiler-start lines are not completed units or reuse. Validate the three requested entry packages and `wasm32-wasip2` in that actual graph before naming owners. No build, product change, cache change, or parent session poll was performed.

@@ -16,7 +16,7 @@ fn view(objects: Vec<CadObject>, ids: &[&str]) -> CadPlayView {
     let empty = std::sync::Arc::new(CadComposedPane::default());
     let shape = std::sync::Arc::new(CadComposedPane::of_objects(objects));
     let interaction = CadInteractionSnapshot { ids: ids.iter().map(|id| (*id).to_string()).collect(), ..CadInteractionSnapshot::default() };
-    CadPlayView { document: default_document(), panes: CadComposedPanes::from_panes([shape, empty.clone(), empty.clone(), empty]), runtime: Default::default(), shapes: Default::default(), interaction, axes: None }
+    CadPlayView { document: default_document(), panes: CadComposedPanes::from_panes([shape, empty.clone(), empty.clone(), empty]), runtime: Default::default(), children: ChildContentView::EMPTY, interaction, axes: None }
 }
 
 /// ⚖️ LAW: the faces, edges and vertices of a 2 by 3 by 4 box measure what a cuboid measures.

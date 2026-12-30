@@ -118,7 +118,7 @@ function service(options:{trust?:ChangeStateV1["trust"];exclude?:ChangeStateV1["
   for(const name of readdirSync(join(root,fence)))if(!seen.has(name)){seen.add(name);rows.push(["a",0,fence+"/"+name]);}
   if(rows.length)writer.append(rows,Date.now());
  },1);
- return{directory,root,writer,state,client:(extra:Record<string,unknown>={})=>createChangeJournalClientV1({directory,root,insensitive:false,environment:{},...extra}),stop:()=>{clearInterval(timer);writer.close();},silence:()=>{echo=false;}};
+ return{directory,root,writer,state,client:(extra:Record<string,unknown>={})=>createChangeJournalClientV1({directory,root,insensitive:false,environment:{SEMIO_REPO_CHANGES:"on"},...extra}),stop:()=>{clearInterval(timer);writer.close();},silence:()=>{echo=false;}};
 }
 
 test("a client fences, then answers exactly the rows under its roots after its cursor, without fence rows, merged per path",async()=>{
@@ -135,6 +135,23 @@ test("a client fences, then answers exactly the rows under its roots after its c
   const quiet=await client.since((answer as {cursor:{epoch:string;seq:number}}).cursor,["src","docs"]);
   expect(quiet.exact&&quiet.rows).toEqual([]);
   expect(existsSync(join(s.root,".fence"))&&readdirSync(join(s.root,".fence")).length).toBe(0);
+ }finally{s.stop();}
+});
+
+test("a change the event service loses without a notice looks like no change, so without the switch the journal vouches for nothing and starts nothing",async()=>{
+ const s=service();let started=0;
+ try{
+  const asked=s.client(),cursor=await asked.cursor() as {epoch:string;seq:number};
+  mkdirSync(join(s.root,"src"),{recursive:true});appendFileSync(join(s.root,"src/silent.ts"),"changed");
+  s.writer.append([["m",0,"src/later.ts"]],1);
+  const answer=await asked.since(cursor,["src"]);
+  expect(answer.exact&&answer.rows.map(row=>row[2])).toEqual(["src/later.ts"]);
+  for(const environment of [{},{SEMIO_REPO_CHANGES:undefined},{SEMIO_REPO_CHANGES:"off"}]){
+   const client=s.client({environment,start:async()=>{started++;}});
+   expect(await client.since(cursor,["src"])).toMatchObject({exact:false,reason:"disabled"});
+   expect(await client.cursor()).toMatchObject({exact:false,reason:"disabled"});
+  }
+  expect(started).toBe(0);
  }finally{s.stop();}
 });
 

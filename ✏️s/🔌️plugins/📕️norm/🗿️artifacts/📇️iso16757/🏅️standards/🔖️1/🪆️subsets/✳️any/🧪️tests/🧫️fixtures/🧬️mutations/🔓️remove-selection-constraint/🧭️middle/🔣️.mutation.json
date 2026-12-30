@@ -1,5 +1,6 @@
 {
   "RemoveSelectionConstraint": {
-    "index": 1
+    "index": 1,
+    "expectedId": "constraint-prop.length-1"
   }
 }

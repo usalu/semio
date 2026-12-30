@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "source": "🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs",
+  "owners": [
+    {
+      "id": "mutations",
+      "occurrences": 0
+    },
+    {
+      "id": "v1",
+      "occurrences": 1
+    },
+    {
+      "id": "artifact",
+      "occurrences": 0
+    }
+  ],
+  "dependencies": [
+    "semio-s-artifact-note-note-schema",
+    "semio-s-artifact-stdio-semio-drawing",
+    "semio-s-artifact-stdio-semio-drawing-import",
+    "semio-framework-diagnostic",
+    "semio-framework-artifact-reference",
+    "semio-framework",
+    "semio-framework-value",
+    "semio-os-kernel",
+    "semio-s-artifact-stdio-semio-document-snapshot"
+  ],
+  "budget": 262144
+}

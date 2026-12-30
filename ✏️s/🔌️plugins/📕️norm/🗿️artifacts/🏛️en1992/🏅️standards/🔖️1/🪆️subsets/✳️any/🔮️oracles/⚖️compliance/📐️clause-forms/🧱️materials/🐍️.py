@@ -51,7 +51,7 @@ def m09(case):
     ep, eps_ud = n.get("ep", 195000.0), n.get("eps_ud", 20.0)
     fpd, fpu = n["fp01k"] / gamma, n["fpk"] / gamma
     eps, eps_y = abs(n["eps"]) / 1000, fpd / ep
-    sigma = ep * eps if eps <= eps_y else fpd + (fpu - fpd) * (min(eps, eps_ud / 1000) - eps_y) / (eps_ud / 1000 - eps_y)
+    sigma = ep * eps if eps <= eps_y else fpd + (fpu - fpd) * (min(eps, eps_ud / 1000) - eps_y) / (eps_ud / 900 - eps_y)
     return {"sigma_p": math.copysign(sigma, n["eps"]) * MPA, "fpd": fpd * MPA}
 
 
@@ -89,7 +89,12 @@ def d01(case):
     return {"row": float(max(EXPOSURE_ROW[c.strip()] for c in case["text"]["classes"].split(",") if c.strip() in EXPOSURE_ROW))}
 
 
+TABLE_E1N = {"X0": 12, "XC1": 20, "XC2": 25, "XC3": 30, "XC4": 30, "XD1": 30, "XD2": 30, "XD3": 35, "XS1": 30, "XS2": 35, "XS3": 35, "XF1": 30, "XF2": 25, "XF3": 30, "XF4": 30, "XA1": 30, "XA2": 30, "XA3": 35}
+
+
 def d02(case):
+    if case["annex"] == "En":
+        return {"fck_min@cap": max((TABLE_E1N.get(c.strip(), 0) for c in case["text"]["classes"].split(",")), default=0)}
     air = case["num"].get("air_entrained", 0.0) > 0
     need = 0.0
     for name in (c.strip() for c in case["text"]["classes"].split(",")):
@@ -102,8 +107,9 @@ def d02(case):
 
 def d03(case):
     n, annex = case["num"], case["annex"]
-    phi_n = min(n["phi"] * math.sqrt(max(n.get("nb", 1.0), 1.0)), 55.0)
+    phi_n = min(n["phi"] * math.sqrt(max(n.get("nb", 1.0), 1.0)), ndp("ndp.en1992.bundle-diameter-max", annex))
     cmin_b = max(phi_n, n.get("dg", 16.0) + 5.0) if annex == "De" and n.get("dg", 16.0) > 16 else phi_n
+    cmin_b += 5.0 if annex == "En" and n.get("dg", 16.0) > 32 else 0.0
     dur = c_min_dur(annex, EXPOSURE_ROW[case["text"]["exposure"]], n.get("structural_class", 4.0))
     cmin = max(cmin_b, dur + n.get("dc_gamma", 0.0) - n.get("dc_st", 0.0) - n.get("dc_add", 0.0), 10.0)
     return {"cmin_b": cmin_b * MM, "cmin_dur": dur * MM, "cmin": cmin * MM}
@@ -112,7 +118,7 @@ def d03(case):
 def d04(case):
     n, annex = case["num"], case["annex"]
     row = EXPOSURE_ROW[case["text"]["exposure"]]
-    s = 4 + (2 if n.get("design_life", 50.0) >= 100 else 0) - (n["fck"] >= STRENGTH_FOR_CLASS_REDUCTION[row]) - (n.get("slab", 0.0) > 0) - (n.get("quality", 0.0) > 0) - (n.get("special", 0.0) > 0)
+    s = 4 + (2 if n.get("design_life", 50.0) >= 100 else 0) - (n["fck"] >= STRENGTH_FOR_CLASS_REDUCTION[6 if case["text"]["exposure"] == "XS2" else row]) - (n.get("slab", 0.0) > 0) - (n.get("quality", 0.0) > 0) - (n.get("special", 0.0) > 0)
     s = min(max(s, 1), 6)
     cmin = max(n["phi"], c_min_dur(annex, row, s), 10.0)
     dev = n.get("dc_dev", ndp("ndp.en1992.delta-c-dev", annex))
@@ -121,7 +127,8 @@ def d04(case):
 
 
 def d05(case):
-    need = {"soil": 75.0, "blinding": 40.0}.get(case["text"].get("ground", "none"), 0.0)
+    ground = case["text"].get("ground", "none")
+    need = ndp(f"ndp.en1992.cover-ground.{ground}", case["annex"]) if ground in ("soil", "blinding") else 0.0
     return {"c_nom_ground@cap": need * MM}
 
 

@@ -7,6 +7,9 @@
     {"change": "unsealed", "rule": "matches-content"},
     {"change": "invalidGeometry", "rule": "at-least-2-points"}
   ],
+  "contentCases": [
+    {"change": "invalidGeometry", "rule": "at-least-2-points"}
+  ],
   "globalCases": [
     {"change": "duplicateEntity", "rule": "unique-entity-ids"},
     {"change": "missingLayer", "rule": "layer-exists"},

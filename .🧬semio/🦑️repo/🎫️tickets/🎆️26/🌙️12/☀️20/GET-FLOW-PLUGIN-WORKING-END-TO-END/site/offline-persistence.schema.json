@@ -1,0 +1,162 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "examples",
+    "navigation",
+    "sequences"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "examples": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "receiptUnchanged",
+          "cases",
+          "verdict"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "receiptUnchanged": {
+            "type": "boolean"
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "language",
+                "offlineEdit",
+                "coldOffline",
+                "onlineReload"
+              ],
+              "properties": {
+                "language": {
+                  "enum": [
+                    "en",
+                    "de"
+                  ]
+                },
+                "offlineEdit": {
+                  "enum": [
+                    "passed",
+                    "failed",
+                    "not-run"
+                  ]
+                },
+                "coldOffline": {
+                  "enum": [
+                    "passed",
+                    "unavailable",
+                    "failed",
+                    "not-run"
+                  ]
+                },
+                "onlineReload": {
+                  "enum": [
+                    "passed",
+                    "failed",
+                    "not-run"
+                  ]
+                }
+              }
+            }
+          },
+          "verdict": {
+            "enum": [
+              "passed",
+              "partial",
+              "failed"
+            ]
+          }
+        }
+      }
+    },
+    "navigation": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "message",
+          "expected"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "expected": {
+            "enum": [
+              "unavailable",
+              "failed"
+            ]
+          }
+        }
+      }
+    },
+    "sequences": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "edit",
+          "cold",
+          "online",
+          "visited"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "edit": {
+            "enum": [
+              "passed",
+              "failed"
+            ]
+          },
+          "cold": {
+            "enum": [
+              "passed",
+              "unavailable",
+              "failed",
+              "not-run"
+            ]
+          },
+          "online": {
+            "enum": [
+              "passed",
+              "failed",
+              "not-run"
+            ]
+          },
+          "visited": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "offlineEdit",
+                "coldOffline",
+                "onlineReload"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

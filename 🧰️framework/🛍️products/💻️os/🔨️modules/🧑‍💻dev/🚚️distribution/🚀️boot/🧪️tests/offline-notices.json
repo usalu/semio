@@ -1,0 +1,39 @@
+[
+  {
+    "name": "a stopped refill clears the ready notice",
+    "events": [{"type": "semio.ready", "fetched": true}, {"type": "semio.rest-stopped"}],
+    "notices": ["ready", null],
+    "ready": false
+  },
+  {
+    "name": "replacement retires old progress and cannot confirm the older tab",
+    "events": [{"type": "semio.rest-progress"}, {"type": "controllerchange"}, {"type": "semio.ready", "fetched": false}],
+    "notices": ["saving", null],
+    "ready": false
+  },
+  {
+    "name": "cached completion dismisses an existing progress notice",
+    "events": [{"type": "semio.rest-progress"}, {"type": "semio.ready", "fetched": false}],
+    "notices": ["saving", null],
+    "ready": true
+  },
+  {
+    "name": "old-worker stale messages cannot replace an update notice",
+    "initial": "update",
+    "events": [{"type": "controllerchange"}, {"type": "semio.stale", "otherWorker": true}, {"type": "semio.ready", "fetched": false}],
+    "notices": [],
+    "ready": false
+  },
+  {
+    "name": "the old notice timer does not dismiss a new confirmation",
+    "events": [{"type": "semio.ready", "fetched": true}, {"type": "semio.rest-progress"}, {"type": "semio.ready", "fetched": true}, {"type": "timeout"}],
+    "notices": ["ready", null, "saving", "ready"],
+    "ready": true
+  },
+  {
+    "name": "a confirmed stale release clears its earlier offline-ready notice",
+    "events": [{"type": "semio.ready", "fetched": true}, {"type": "semio.stale"}],
+    "notices": ["ready", null, "stale"],
+    "ready": false
+  }
+]

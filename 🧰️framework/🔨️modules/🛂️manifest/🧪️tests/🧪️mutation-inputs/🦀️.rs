@@ -8,7 +8,11 @@ use super::*;
 const CORPUS: &str = include_str!("../🧫️fixtures/🧫️mutation-inputs/🔣️.json");
 
 fn corpus() -> DslValue {
-    semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(CORPUS, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the corpus is JSON"))
+    parse(CORPUS)
+}
+
+fn parse(raw: &str) -> DslValue {
+    semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(raw, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the corpus is JSON"))
 }
 
 /// 🧾️ Canonical JSON: object keys sorted, arrays in order, an integral number within the safe range written as an integer.
@@ -216,6 +220,7 @@ fn framework_input_documents_resolve_by_id_without_registration() {
     }
     assert!(registered_input_schema_document("https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/link/schema.json").is_some());
     assert!(registered_input_schema_document("https://json.schemas.assets.semio-tech.com/framework/value/type/schema.json").is_some());
+    assert!(registered_input_schema_document("https://json.schemas.assets.semio-tech.com/framework/value/intrinsic/schema.json").is_some());
 }
 
 /// 🔁️ A drafted property value is admitted plain as well as tagged, and its input stays one schemaless value.

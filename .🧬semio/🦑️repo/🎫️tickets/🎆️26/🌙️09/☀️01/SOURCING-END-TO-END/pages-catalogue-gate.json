@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "refusals": [
+    {
+      "file": "🔣️.json",
+      "update": "older-channel",
+      "error": "Wrong app channel"
+    },
+    {
+      "file": "🔣️.json",
+      "update": "wrong-role",
+      "error": "Wrong component role"
+    },
+    {
+      "file": "🧾️receipt.json",
+      "update": "foreign-receipt",
+      "error": "Wrong receipt component"
+    },
+    {
+      "file": "🛂️.descriptor.semio",
+      "update": "foreign-pack",
+      "error": "Wrong semantic descriptor digest"
+    },
+    {
+      "file": "🧾️receipt.json",
+      "update": "malformed-receipt",
+      "error": "component receipt wasmBytes is outside"
+    }
+  ],
+  "desktop": {
+    "previewKeyboardZoom": 0.833,
+    "gridKeyboard": { "targetCount": 4, "first": "stock-first", "last": "stock-last" },
+    "stockDetails": {
+      "initial": "EN 14080",
+      "selected": "EN 14081-1",
+      "reset": "Unknown",
+      "resetPersisted": true
+    },
+    "stockCsv": {
+      "filename": "stock.csv",
+      "bytes": 256,
+      "lines": 2,
+      "availability": 17,
+      "invalidRowRefused": true,
+      "persisted": true
+    },
+    "freshHistoryVerified": true,
+    "photoPreview": {
+      "keyboard": {
+        "sample": "oak-pole-reclaimed/view-1",
+        "position": [
+          2.8075,
+          -2.8075,
+          2.273
+        ],
+        "selected": true,
+        "hit": null
+      },
+      "pointer": {
+        "sample": "hc-200/view-1",
+        "position": [
+          -9.9911,
+          -2.4978,
+          3.5969
+        ],
+        "selected": true,
+        "hit": {
+          "referenceId": "view-1",
+          "attempts": 5
+        }
+      }
+    },
+    "sliderHistory": {
+      "row": "wood-slabs-clt-160-5s",
+      "before": {
+        "value": "6",
+        "readout": "6",
+        "dimensions": "6 × 2 × 0.16"
+      },
+      "preview": {
+        "value": "8",
+        "readout": "8",
+        "dimensions": "8 × 2 × 0.16"
+      },
+      "after": {
+        "value": "8",
+        "readout": "8",
+        "dimensions": "8 × 2 × 0.16"
+      },
+      "undone": {
+        "value": "6",
+        "readout": "6",
+        "dimensions": "6 × 2 × 0.16"
+      },
+      "redone": {
+        "value": "8",
+        "readout": "8",
+        "dimensions": "8 × 2 × 0.16"
+      }
+    }
+  },
+  "missingDesktop": [
+    {
+      "field": "previewKeyboardZoom",
+      "message": "Keyboard preview zoom"
+    },
+    {
+      "field": "gridKeyboard",
+      "message": "Keyboard Grid selection"
+    },
+    {
+      "field": "stockDetails",
+      "message": "Stock Details"
+    },
+    {
+      "field": "stockCsv",
+      "message": "Stock CSV"
+    },
+    {
+      "field": "freshHistoryVerified",
+      "message": "Fresh history"
+    },
+    {
+      "field": "photoPreview",
+      "message": "Photo preview"
+    },
+    {
+      "field": "photoCaption",
+      "message": "Photo caption editing"
+    },
+    {
+      "field": "photoUpload",
+      "message": "Picked photo, reversible calibration and device media persistence"
+    },
+    {
+      "field": "modelPlacement",
+      "message": "Painted model placement"
+    },
+    {
+      "field": "sliderHistory",
+      "message": "Slider preview"
+    }
+  ],
+  "offlinePreviewRefusals": [
+    {
+      "profile": "desktop",
+      "index": 1,
+      "field": "offlinePreviewRaster",
+      "value": null
+    },
+    {
+      "profile": "mobile",
+      "index": 0,
+      "field": "colors",
+      "value": 1
+    },
+    {
+      "profile": "tablet",
+      "index": 1,
+      "field": "offlinePreviewMilliseconds",
+      "value": -1
+    }
+  ]
+}

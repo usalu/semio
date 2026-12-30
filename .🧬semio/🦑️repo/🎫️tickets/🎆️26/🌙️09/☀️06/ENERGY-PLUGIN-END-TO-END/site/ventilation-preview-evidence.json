@@ -1,0 +1,4 @@
+{
+  "scenario": "ventilation-design-preview",
+  "checks": ["English ventilation design estimate", "SI air changes and fan power", "German ventilation design estimate", "German air changes and fan power"]
+}

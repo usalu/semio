@@ -6,22 +6,57 @@ import type { BrowserFolderV1 } from "../../../../../../🏪️store/👷️work
 import { createDocumentOpeningV1, documentLoadedWholeV1, RECOVERY_HEALTHY_MS, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_EARLY_STOP_MS, RECOVERY_WINDOW_MS, recoveryRepeatsV1, rememberRecoveryDocumentV1, recoveryRestoreV1, recoveryStoppedTextV1 } from "../🟦️.ts";
 import { BrowserRecoveryKeeperV1, BrowserRecoveryPanelV1, DocumentOpeningGateV1 } from "../🟦️.tsx";
 import stopped from "./🔣️stopped.json";
+import replacement from "./🔣️replacement.json";
+import { JSDOM } from "jsdom";
 import { Blob as PlatformBlob } from "node:buffer";
+import { webcrypto } from "node:crypto";
+import { takeRecoveryIntentV1 } from "../../../📚️DocumentLibrary/🧭️session/🟦️.ts";
 import { libraryRecoveryV1, type LibraryRecoveryV1 } from "../📚️library/🟦️.ts";
 import { createBrowserStoreV1, memoryRecordStoreV1 } from "../../../../../../🏪️store/🌐️browser-store/🟦️.ts";
-import { askRecoveryRestoreV1, recoveryDocumentV1 } from "../🟦️.ts";
+import { browserLibraryV1, type BrowserBlobsV1 } from "../../../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
+import { withBrowserCustodyV1 } from "../../../../../../🏪️store/🌐️browser-store/🔒️custody/🟦️.ts";
+import { withActiveBrowserCustodyV1 } from "../../../../../../🏪️store/🌐️browser-store/🔒️custody/🧱️active/🟦️.ts";
+import { askRecoveryRestoreV1, recoveryDocumentV1, recoveryStorageV1 } from "../🟦️.ts";
 
 const copies = (bytes?: Uint8Array) => ({ read: async () => bytes, write: async () => undefined });
 const folder = { read: async () => new Uint8Array([1]), list: async () => [{ documentId: "older" }] } as unknown as BrowserFolderV1;
 const panel = (locale: string, more: { onForget?: (id: string) => void; reload?: () => void; copy?: Uint8Array } = {}) =>
   render(<BrowserRecoveryPanelV1 folder={folder} path="/@browser/x" appId="s.cad.cad" open={null} onForget={more.onForget ?? (() => undefined)} onRestore={async () => true} copies={copies(more.copy)} locale={locale} reload={more.reload ?? (() => undefined)} />);
 
+afterEach(() => {
+  try { cleanup(); } finally { vi.useRealTimers(); }
+
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
 describe("recovery without a server", () => {
-  afterEach(() => {
-    cleanup();
-    vi.unstubAllGlobals();
-    localStorage.clear();
-    sessionStorage.clear();
+
+  it("renders recovery when acquiring browser storage throws", async () => {
+    const local = Object.getOwnPropertyDescriptor(globalThis, "localStorage")!, session = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage")!;
+    for (const kind of ["localStorage", "sessionStorage"]) Object.defineProperty(globalThis, kind, { configurable: true, get: () => { throw new Error("security"); } });
+    try {
+      expect(recoveryDocumentV1(recoveryStorageV1("localStorage"))).toBeNull();
+      const store = vi.fn(async () => { throw new Error("unexpected store access"); });
+      const library = libraryRecoveryV1({ key: "entry", saved: true }, store);
+      await expect(library.leave("entry")).rejects.toThrow("browser-document.preference-unavailable");
+      expect(store).not.toHaveBeenCalled();
+      render(<><BrowserRecoveryKeeperV1 folder={folder} path={null} appId="s.cad.cad" open={null} onForget={() => undefined} onRestore={async () => true} library={library} /><BrowserRecoveryPanelV1 folder={folder} path={null} appId="s.cad.cad" open={null} onForget={() => undefined} onRestore={async () => true} copies={copies()} library={library} locale="en" /></>);
+      expect(screen.getByRole("alert")).toBeTruthy();
+    } finally { Object.defineProperty(globalThis, "localStorage", local); Object.defineProperty(globalThis, "sessionStorage", session); }
+  });
+
+  it("does not create or reload from a volatile recovery intent", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage")!, items = new Map<string, string>();
+    const storage = { [Symbol.for("semio.storage.volatile")]: true, getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => { items.set(key, value); }, removeItem: (key: string) => { items.delete(key); } };
+    Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: storage });
+    try {
+      const store = vi.fn(async () => { throw new Error("unexpected store access"); });
+      const library = libraryRecoveryV1(null, store, localStorage, async () => "fresh");
+      await expect(library.leave("entry")).rejects.toThrow("browser-document.preference-unavailable");
+      expect(store).not.toHaveBeenCalled();
+    } finally { Object.defineProperty(globalThis, "sessionStorage", descriptor); }
   });
 
   it("counts only two recent early stops in a row as the document's doing", () => {
@@ -74,7 +109,6 @@ describe("recovery without a server", () => {
     expect(written).toEqual([]);
     await vi.advanceTimersByTimeAsync(RECOVERY_HEALTHY_MS);
     expect(written).toEqual([[expect.stringContaining("one"), 1]]);
-    vi.useRealTimers();
   });
 
   it("offers a new document and the last working copy when the document stops the program again and again", async () => {
@@ -94,7 +128,6 @@ describe("recovery without a server", () => {
 });
 
 describe("a saved document that does not load whole", () => {
-  afterEach(cleanup);
 
   it("is complete only when the program holds every member the archive names", () => {
     const member = (id: string, size: number) => ({
@@ -148,7 +181,6 @@ describe("a saved document that does not load whole", () => {
     fireEvent.click(screen.getByText("Erneut versuchen"));
     expect(reload).toHaveBeenCalledTimes(1);
     expect(forgotten).toEqual([]);
-    vi.useRealTimers();
   });
 
   it.each([["en", "Cancel", "Cancelling opening…"], ["de", "Abbrechen", "Öffnen wird abgebrochen…"]])("cancels the owned load once and displays real progress in %s", (locale, label, cancelling) => {
@@ -214,27 +246,104 @@ describe("a saved document that does not load whole", () => {
     expect(left).toEqual(["entry-1"]);
   });
 
+  it("does not copy a recovery target into a tab duplicated while creation is pending", async () => {
+    let release!: () => void, started!: () => void;
+    const creating = new Promise<void>((resolve) => { release = resolve; }), entered = new Promise<void>((resolve) => { started = resolve; });
+    const store = async () => ({ list: async () => [{ id: "entry-1", schema: "drawing" }] });
+    const held = libraryRecoveryV1(null, store as never, localStorage, async () => { started(); await creating; return "fresh"; });
+    const pending = held.leave("entry-1");
+    const duplicate = new JSDOM("", { url: "https://example.test" });
+    try {
+      await entered;
+      for (let index = 0; index < sessionStorage.length; index++) { const key = sessionStorage.key(index)!; duplicate.window.sessionStorage.setItem(key, sessionStorage.getItem(key)!); }
+      expect(takeRecoveryIntentV1(() => duplicate.window.sessionStorage)).toBeNull();
+      release(); await pending;
+      expect(takeRecoveryIntentV1(() => sessionStorage)).toBe("fresh");
+    } finally { release(); duplicate.window.close(); }
+  });
+
+  it("does not copy a restore request into a tab duplicated while creation is pending", async () => {
+    rememberRecoveryDocumentV1(localStorage, { key: "library:entry-1", path: "library", documentId: "entry-1" });
+    let release!: () => void, started!: () => void;
+    const creating = new Promise<void>((resolve) => { release = resolve; }), entered = new Promise<void>((resolve) => { started = resolve; });
+    const store = async () => ({ list: async () => [{ id: "entry-1", schema: "drawing" }], read: async () => ({ bytes: new Uint8Array([2]), savedAt: 2, recovered: false }), proven: async () => ({ bytes: new Uint8Array([1]), savedAt: 1 }), previous: async () => null });
+    const library = libraryRecoveryV1(null, store as never, localStorage, async () => { started(); await creating; return "fresh"; }), reload = vi.fn();
+    const duplicate = new JSDOM("", { url: "https://example.test" });
+    try {
+      render(<BrowserRecoveryPanelV1 folder={folder} path={null} appId="s.cad.cad" open={null} onForget={() => undefined} onRestore={async () => true} copies={copies()} library={library} locale="en" reload={reload} />);
+      fireEvent.click(await screen.findByText(/^Restore the last state that opened/)); await entered;
+      for (let index = 0; index < sessionStorage.length; index++) { const key = sessionStorage.key(index)!; duplicate.window.sessionStorage.setItem(key, sessionStorage.getItem(key)!); }
+      expect(recoveryRestoreV1(duplicate.window.sessionStorage)).toBeNull();
+      expect(takeRecoveryIntentV1(() => duplicate.window.sessionStorage)).toBeNull();
+      release(); await waitFor(() => expect(reload).toHaveBeenCalledOnce());
+      expect(recoveryRestoreV1(sessionStorage)).toBe("library:entry-1");
+      expect(takeRecoveryIntentV1(() => sessionStorage)).toBe("fresh");
+    } finally { release(); duplicate.window.close(); }
+  });
+
+  it("clears a restore request if the final startup intent is refused", async () => {
+    rememberRecoveryDocumentV1(localStorage, { key: "library:entry-1", path: "library", documentId: "entry-1" });
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage")!, actual = sessionStorage;
+    const storage = { getItem: (key: string) => actual.getItem(key), removeItem: (key: string) => actual.removeItem(key), setItem: (key: string, value: string) => { if (key.endsWith(":recovery")) throw new Error("quota"); actual.setItem(key, value); } };
+    Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: storage });
+    const store = async () => ({ list: async () => [{ id: "entry-1", schema: "drawing" }], read: async () => ({ bytes: new Uint8Array([2]), savedAt: 2, recovered: false }), proven: async () => ({ bytes: new Uint8Array([1]), savedAt: 1 }), previous: async () => null });
+    const library = libraryRecoveryV1(null, store as never, localStorage, async () => "fresh"), reload = vi.fn(), logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(<BrowserRecoveryPanelV1 folder={folder} path={null} appId="s.cad.cad" open={null} onForget={() => undefined} onRestore={async () => true} copies={copies()} library={library} locale="en" reload={reload} />);
+      fireEvent.click(await screen.findByText(/^Restore the last state that opened/));
+      await waitFor(() => expect(logged).toHaveBeenCalled());
+      expect(recoveryRestoreV1(actual)).toBeNull();
+      expect(takeRecoveryIntentV1(() => actual)).toBeNull();
+      expect(reload).not.toHaveBeenCalled();
+    } finally { logged.mockRestore(); Object.defineProperty(globalThis, "sessionStorage", descriptor); }
+  });
+
+  it("refuses recovery reload if tab storage becomes unavailable during creation", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage")!, shared = new Map<string, string>();
+    let release!: () => void, started!: () => void;
+    const creating = new Promise<void>((resolve) => { release = resolve; }), entered = new Promise<void>((resolve) => { started = resolve; });
+    const store = async () => ({ list: async () => [{ id: "entry-1", schema: "drawing" }] });
+    const held = libraryRecoveryV1(null, store as never, { setItem: (key, value) => { shared.set(key, value); } }, async () => { started(); await creating; return "fresh"; });
+    const pending = held.leave("entry-1");
+    try {
+      await entered;
+      Object.defineProperty(globalThis, "sessionStorage", { configurable: true, get: () => { throw new Error("security"); } });
+      release(); await expect(pending).rejects.toThrow("browser-document.preference-unavailable");
+      expect(shared.size).toBe(0);
+    } finally { release(); Object.defineProperty(globalThis, "sessionStorage", descriptor); }
+  });
+
   it("takes the last proven state from the library store and points the next start at a new entry", async () => {
     const created: string[] = [], stored = new Map<string, string>();
-    const store = async () => ({ proven: async () => null, previous: async () => new Uint8Array([4]), list: async () => [{ id: "entry-1", schema: "drawing" }], create: async (id: string, _: string, schema?: string) => void created.push(`${id}:${schema}`) });
-    const held = libraryRecoveryV1(null, store as never, { setItem: (key, value) => void stored.set(key, value) }, () => "fresh");
+    const store = async () => ({ proven: async () => null, previous: async () => ({ revision: 1, savedAt: 1, bytes: new Uint8Array([4]) }), list: async () => [{ id: "entry-1", schema: "drawing" }] });
+    const held = libraryRecoveryV1(null, store as never, { setItem: (key, value) => void stored.set(key, value) }, async (_name, schema) => { created.push(`fresh:${schema}`); return "fresh"; });
     expect(await held.copy("entry-1")).toEqual(new Uint8Array([4]));
     await held.leave("entry-1");
     expect(created).toEqual(["fresh:drawing"]);
     expect([...stored.values()]).toEqual(["fresh"]);
+    expect(takeRecoveryIntentV1(() => sessionStorage)).toBe("fresh");
+    expect(takeRecoveryIntentV1(() => sessionStorage)).toBeNull();
   });
 
   it("downloads the newest stored state and restores the older one that opened into a new entry, naming both with their times", async () => {
     vi.stubGlobal("Blob", PlatformBlob);
-    let at = 1_700_000_000_000, next = 0;
+    vi.stubGlobal("crypto", webcrypto);
+    let at = 1_700_000_000_000;
     const store = await createBrowserStoreV1(memoryRecordStoreV1(), { now: () => (at += 60_000) });
-    await store.create("entry-1", "House", "drawing");
-    const opened = new TextEncoder().encode("state that opened"), newest = new TextEncoder().encode("newest state");
-    const first = await store.write("entry-1", opened, null);
-    await store.prove("entry-1", opened);
-    await store.write("entry-1", newest, first.ok ? first.revision : null);
+    const locks = { request: async (name: string, _options: LockOptions, run: LockGrantedCallback) => run({ name, mode: "exclusive" } as Lock) } as Pick<LockManager, "request">;
+    const blobs: BrowserBlobsV1 = { get: async () => undefined, pin: async () => {}, hold: async (_holder, hashes) => hashes, acknowledge: async () => ({ released: 0, retained: 0 }) };
+    await browserLibraryV1(store, blobs, () => replacement.source, locks).create(replacement.name, replacement.schema);
+    const opened = new TextEncoder().encode(replacement.opened), newest = new TextEncoder().encode(replacement.newest);
+    await withActiveBrowserCustodyV1(store, locks, replacement.source, async ({ custody }) => {
+      const first = await store.write(replacement.source, opened, null, { custody });
+      if (!first.ok) throw new Error(first.reason);
+      expect(await store.prove(replacement.source, opened)).toBe(true);
+      const next = await store.write(replacement.source, newest, first.revision, { custody });
+      expect(next.ok).toBe(true);
+    });
     const saved: string[] = [], pointer = new Map<string, string>();
-    const held = libraryRecoveryV1(null, async () => store, { setItem: (key, value) => void pointer.set(key, value) }, () => `fresh-${next++}`, () => ({ get: async () => undefined }), async (_, bytes) => void saved.push(new TextDecoder().decode(bytes)));
+    const create = browserLibraryV1(store, blobs, () => replacement.replacement, locks).create;
+    const held = libraryRecoveryV1(null, async () => store, { setItem: (key, value) => void pointer.set(key, value) }, create, () => blobs, async (_, bytes) => void saved.push(new TextDecoder().decode(bytes)));
     rememberRecoveryDocumentV1(localStorage, { key: "library:entry-1", path: "library", documentId: "entry-1" });
     const reload = vi.fn();
     render(<BrowserRecoveryPanelV1 folder={folder} path={null} appId="s.cad.cad" open={null} onForget={() => undefined} onRestore={async () => true} copies={{ read: () => held.copy("entry-1"), write: async () => undefined }} library={held} locale="en" reload={reload} />);
@@ -242,13 +351,16 @@ describe("a saved document that does not load whole", () => {
     expect(latest.textContent!.split("(")[1]).not.toBe(restore.textContent!.split("(")[1]);
     fireEvent.click(latest);
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toContain("newest state");
-    expect(saved[0]).not.toContain("state that opened");
+    expect(saved[0]).toContain(replacement.newest);
+    expect(saved[0]).not.toContain(replacement.opened);
     fireEvent.click(restore);
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-    expect(await held.copy("entry-1")).toEqual(opened);
-    expect((await store.read("entry-1"))!.bytes).toEqual(newest);
-    expect((await store.list()).map((entry) => entry.id).sort()).toEqual(["entry-1", "fresh-0"]);
+    expect(await held.copy(replacement.source)).toEqual(opened);
+    expect((await store.read(replacement.source))!.bytes).toEqual(newest);
+    expect((await store.list()).map((entry) => entry.id).sort()).toEqual(replacement.expectedIds);
+    expect(await store.read(replacement.replacement)).toBeNull();
+    expect(await withBrowserCustodyV1(locks, replacement.replacement, permit => store.readCustody(replacement.replacement, permit))).toMatchObject({ state: "active", generation: 1 });
+    expect(takeRecoveryIntentV1(() => sessionStorage)).toBe(replacement.replacement);
   });
 
   it("offers no restore while the newest state is the one that opened, in German too", async () => {

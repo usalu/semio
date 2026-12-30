@@ -98,12 +98,25 @@ pub fn nudge_step(handle: &Handle, modifiers: Modifiers) -> f64 {
     base * modifiers.scale()
 }
 
+/// 🎚️ The handle position of the next value of a choice list in the direction of the nudge, `None` for other fields and past either end: the values are not evenly spaced, so a fixed step can round back to the value it left.
+fn next_choice(handle: &Handle, s: f64, direction: f64) -> Option<f64> {
+    let binding = handle.writes.first()?;
+    let Some(Quantise::Choice { values }) = &binding.quantise else { return None };
+    let (now, upward) = (binding.value_at(s), direction.signum() * binding.map.k > 0.0);
+    let slack = now.abs() * 1e-9;
+    let next = if upward { values.iter().copied().filter(|value| *value > now + slack).min_by(f64::total_cmp) } else { values.iter().copied().filter(|value| *value < now - slack).max_by(f64::total_cmp) };
+    next.map(|value| binding.map.invert(value))
+}
+
 /// ⌨️ One keyboard nudge of `s` by `direction` (+1 or -1) steps, clamped to the limits and never snapped away again; a choice stepper moves one token and cycles past either end.
 pub fn nudge(handle: &Handle, s: f64, direction: f64, modifiers: Modifiers) -> Snapped {
     if let (HandleKind::ChoiceStepper, Some(limits)) = (&handle.kind, &handle.limits) {
         let count = limits.max.round() - limits.min.round() + 1.0;
         let next = (s.round() - limits.min.round() + direction.signum()).rem_euclid(count) + limits.min.round();
         return Snapped { s: next, source: SnapSource::Increment };
+    }
+    if let Some(next) = next_choice(handle, s, direction) {
+        return Snapped { s: clamp(handle, next), source: if outside(handle, next) { SnapSource::Limit } else { SnapSource::Catalogue } };
     }
     let raw = s + direction.signum() * nudge_step(handle, modifiers);
     Snapped { s: clamp(handle, raw), source: if outside(handle, raw) { SnapSource::Limit } else { SnapSource::Free } }

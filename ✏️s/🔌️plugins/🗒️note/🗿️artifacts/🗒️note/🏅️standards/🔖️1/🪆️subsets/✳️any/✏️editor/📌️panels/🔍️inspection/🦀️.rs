@@ -39,7 +39,7 @@ pub fn definition() -> PanelTabDefinition {
 /// can no longer tell which blocks are selected — it always shows the document-wide summary now; the
 /// per-selected-block detail branch (name/x/y/width/height/visible/locked, driven by `patchBlocks`)
 /// that used to read `cfg.selected_block_ids` is gone with it.
-pub fn render(document: &NoteSnapshot, active_utility_id: &str, labels: &NotePlayLabels) -> UiAssemblyResult<BuiltNode> {
+pub fn render(document: &NoteSnapshot, canvas_mode: &str, labels: &NotePlayLabels) -> UiAssemblyResult<BuiltNode> {
     let snap = if document.snap_enabled.unwrap_or(false) {
         format!("{}px", document.snap_grid_spacing.unwrap_or(8.0))
     } else {
@@ -48,7 +48,7 @@ pub fn render(document: &NoteSnapshot, active_utility_id: &str, labels: &NotePla
     let items = ui_node_list([
         tree_item_desc("note-inspector.schema", ui_label(labels.summary_schema.as_str())?, Some(document.schema.clone())),
         tree_item_desc("note-inspector.blocks", ui_label(labels.summary_blocks.as_str())?, Some(flatten_blocks(&document.blocks).len().to_string())),
-        tree_item_desc("note-inspector.utility", ui_label(labels.summary_utility.as_str())?, Some(active_utility_id.into())),
+        tree_item_desc("note-inspector.canvas-mode", ui_label(labels.summary_canvas_mode.as_str())?, Some(canvas_mode.into())),
         tree_item_desc("note-inspector.snap", ui_label(labels.summary_snap.as_str())?, Some(snap)),
     ])?;
     PanelTreeBuilder::new("note-inspector")?

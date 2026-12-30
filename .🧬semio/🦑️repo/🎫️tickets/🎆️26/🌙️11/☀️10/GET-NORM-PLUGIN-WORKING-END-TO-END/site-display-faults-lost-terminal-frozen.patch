@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts
+@@ -268,7 +268,7 @@
+       : undefined;
+     if (terminalActor) requestActor.terminalPoll = true;
+     replyError(requestId, error, msg.events, retryableLifecycle, terminalActor);
+-    if (isGuestTrap(error) && requestActor && actors.get(actorId) === requestActor && !requestActor.trapped) {
++    if ((terminalActor || isGuestTrap(error) || (!requestActor?.disposeRequested && requestActor?.api.originalSource?.nativeRefusal !== undefined)) && requestActor && actors.get(actorId) === requestActor && !requestActor.trapped) {
+       requestActor.trapped = true;
+       self.postMessage({ kind: "trap", actorId, activationGeneration: requestActor.activationGeneration, message: String(error.message) });
+     }

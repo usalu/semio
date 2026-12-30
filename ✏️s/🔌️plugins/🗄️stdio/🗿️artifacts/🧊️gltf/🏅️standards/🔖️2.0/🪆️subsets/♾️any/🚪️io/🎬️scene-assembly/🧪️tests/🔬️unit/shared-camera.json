@@ -1,0 +1,172 @@
+{
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "scene": 0,
+    "scenes": [
+      {
+        "name": "Two viewpoints",
+        "nodes": [
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "name": "Alternate view",
+        "nodes": [
+          0,
+          3
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "name": "Asymmetric marker",
+        "mesh": 0
+      },
+      {
+        "name": "Near viewpoint",
+        "camera": 0,
+        "translation": [
+          0,
+          0,
+          3
+        ]
+      },
+      {
+        "name": "Offset viewpoint",
+        "camera": 0,
+        "translation": [
+          1.25,
+          0,
+          5
+        ]
+      },
+      {
+        "name": "Alternate viewpoint",
+        "camera": 0,
+        "translation": [
+          -1.0,
+          0,
+          4
+        ]
+      }
+    ],
+    "cameras": [
+      {
+        "name": "Shared optics",
+        "type": "perspective",
+        "perspective": {
+          "yfov": 0.9,
+          "znear": 0.1,
+          "zfar": 20.0
+        }
+      }
+    ],
+    "meshes": [
+      {
+        "primitives": [
+          {
+            "attributes": {
+              "POSITION": 0
+            },
+            "material": 0
+          }
+        ]
+      }
+    ],
+    "accessors": [
+      {
+        "bufferView": 0,
+        "componentType": 5126,
+        "count": 3,
+        "type": "VEC3",
+        "min": [
+          -0.8,
+          -0.6,
+          0
+        ],
+        "max": [
+          0.9,
+          0.85,
+          0
+        ]
+      }
+    ],
+    "bufferViews": [
+      {
+        "buffer": 0,
+        "byteLength": 36,
+        "target": 34962
+      }
+    ],
+    "buffers": [
+      {
+        "byteLength": 36,
+        "uri": "data:application/octet-stream;base64,zcxMv5qZGb8AAAAAZmZmP83MzL4AAAAAmpkZPpqZWT8AAAAA"
+      }
+    ],
+    "extensionsUsed": [
+      "KHR_materials_unlit"
+    ],
+    "materials": [
+      {
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        "extensions": {
+          "KHR_materials_unlit": {}
+        }
+      }
+    ]
+  },
+  "views": [
+    {
+      "scene": 0,
+      "cameras": [
+        {
+          "id": "camera-node-1",
+          "node": 1,
+          "name": "Near viewpoint",
+          "translation": [
+            0,
+            0,
+            3
+          ]
+        },
+        {
+          "id": "camera-node-2",
+          "node": 2,
+          "name": "Offset viewpoint",
+          "translation": [
+            1.25,
+            0,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "scene": 1,
+      "cameras": [
+        {
+          "id": "camera-node-3",
+          "node": 3,
+          "name": "Alternate viewpoint",
+          "translation": [
+            -1,
+            0,
+            4
+          ]
+        }
+      ]
+    }
+  ]
+}

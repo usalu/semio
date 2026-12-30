@@ -1,0 +1,44 @@
+[
+  {
+    "name": "empty payload",
+    "scratch": 32,
+    "growth": 64,
+    "reachable": 0,
+    "expected": 352
+  },
+  {
+    "name": "small payload",
+    "scratch": 32,
+    "growth": 64,
+    "reachable": 32,
+    "expected": 480
+  },
+  {
+    "name": "paired large decoded fixture",
+    "scratch": 32,
+    "growth": 64,
+    "reachable": 786469,
+    "expected": 3146228
+  },
+  {
+    "name": "largest addressable 32-bit quote",
+    "scratch": 3,
+    "growth": 0,
+    "reachable": 1073741759,
+    "expected": 4294967295
+  },
+  {
+    "name": "one byte too many for a 32-bit quote",
+    "scratch": 4,
+    "growth": 0,
+    "reachable": 1073741759,
+    "expected": 4294967296
+  },
+  {
+    "name": "large reachable object and four owners",
+    "scratch": 32,
+    "growth": 64,
+    "reachable": 4294967295,
+    "expected": 17179869532
+  }
+]

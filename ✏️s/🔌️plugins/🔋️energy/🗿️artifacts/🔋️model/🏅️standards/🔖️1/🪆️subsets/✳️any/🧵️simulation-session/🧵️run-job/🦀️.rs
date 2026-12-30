@@ -15,6 +15,7 @@ use semio_framework_value::retirement::controlled::ControlledRetirement;
 use crate::sim_wire;
 use crate::results::ledger::{end_use_kwh, EndUse, LEDGER_TOTAL_BYTES};
 use super::{EnergyTickPublication, CaptureCensus, ResultSources, ENERGY_PAYLOAD_TICK_INTERVAL, EnergySimulationRunCounter, EnergySimulationRunReason, EnergySimulationRunStage, ModelCapture};
+use semio_s_artifact_energy_model_native_mutations::row::air_design::validation::AirDesignValidation;
 
 //#region 🧵️RunJob
 fn weather_fault(code: &'static str, message: &'static str) -> semio_framework::Fault {
@@ -23,6 +24,7 @@ fn weather_fault(code: &'static str, message: &'static str) -> semio_framework::
 
 type SnapshotClose=ControlledRetirement<semio_framework_value::retirement::arc_custody::ArcLease<EnergyModelSnapshot>>;
 fn construction_demand(copy_bytes:usize)->semio_framework_job::OriginalConstructionDemand{semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes,capacity_bytes:0,release_bytes:0,depth:1}}
+fn variation_preserves_air_design(parameter:crate::variation::Parameter)->bool{use crate::variation::Parameter::*;match parameter{MaterialThickness|MaterialConductivity|WindowUValue|WindowShgc|NorthAxis|InfiltrationRate|LightingPower|EquipmentPower=>true}}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum EnergyRunPhase {
     Weather,
@@ -176,6 +178,7 @@ pub struct EnergySimulationRunJob {
     variant: Option<crate::run_queue::VariantTag>,
     held_back: bool,
     linked_weather: Option<super::weather::LinkedWeather>,
+    portable_weather: Option<super::weather::portable::PortableWeather>,
     writer: Option<ToolRunTickWriter>,
     writer_close:Option<ControlledRetirement<ToolRunTickWriter>>,
     tick_pending:bool,
@@ -195,6 +198,9 @@ pub struct EnergySimulationRunJob {
     admission:Option<EnergyJobAdmission>,
     schedules_close:Option<ControlledRetirement<crate::schedule::ScheduleSet>>,
     admission_stage:u8,
+    air_design_index:usize,
+    air_design_prior:usize,
+    air_design_validation:AirDesignValidation,
     checkpoint: Option<sim_wire::EnergyWireLease>,
     cursor: EnergyRunCursor,
     /// 🧱️ The run timesteps the last published result payload covered.
@@ -218,6 +224,7 @@ impl EnergySimulationRunJob {
             variant:None,
             held_back:false,
             linked_weather:None,
+            portable_weather:None,
             writer: Some(ToolRunTickWriter::new(identity)),
             writer_close:None,
             tick_pending:false,
@@ -237,6 +244,9 @@ impl EnergySimulationRunJob {
             admission:None,
             schedules_close:None,
             admission_stage:0,
+            air_design_index:0,
+            air_design_prior:0,
+            air_design_validation:Default::default(),
             checkpoint: None,
             cursor: EnergyRunCursor::new(),
             payload_published_at: 0,
@@ -258,13 +268,18 @@ impl EnergySimulationRunJob {
         if link.target.dialect.artifact_kind != "s.stdio.epw" || link.target.dialect.standard != "energyplus" || link.target.dialect.subset != "*" {
             return Err(weather_fault("energy.weather.dialect", "The weather link must address a Stdio EPW EnergyPlus artifact. / Die Wetterverknüpfung muss auf ein Stdio-EPW-EnergyPlus-Artefakt verweisen."));
         }
-        let source = super::EnergyWeatherSource::of(&link);
+        let captured = snapshot.selected_portable_weather().is_some();
+        let source = if captured { super::EnergyWeatherSource::Linked } else { super::EnergyWeatherSource::of(&link) };
         template.environment = source.environment();
         template.weather = None;
         let mut job = Self::new(identity, snapshot, template);
         job.weather_source = Some(source);
         match source {
             super::EnergyWeatherSource::Linked => {
+                if captured {
+                    job.portable_weather=Some(super::weather::portable::PortableWeather::new());
+                    return Ok(job);
+                }
                 let receiver = resolve(&link, port.request_waker())?;
                 Ok(job.with_linked_weather(receiver, port))
             }
@@ -350,7 +365,24 @@ impl EnergySimulationRunJob {
     }
 
     fn admit(&mut self,cx:&mut StepContext<'_>)->Result<EnergyRunGrant,semio_framework_job::OriginalTurnFailure>{
-        if self.admission_stage==0{let copied=size_of::<ModelCapture>()+size_of::<crate::model::Model>();self.construction.run_flag(cx,construction_demand(copied),||{let mut model=self.capture.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original Energy capture is absent at numerical admission"))?.finish();for setting in self.variation.iter().flatten(){crate::variation::apply(&mut model,std::slice::from_ref(setting));}self.admission_model=Some(model);self.admission_stage=1;Ok((true,RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))})?;return Ok(EnergyRunGrant::Continue)}
+        if self.admission_stage==0{let copied=size_of::<ModelCapture>()+size_of::<crate::model::Model>();self.construction.run_flag(cx,construction_demand(copied),||{if self.variation.iter().flatten().any(|setting|!variation_preserves_air_design(setting.parameter)){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"variation changes the air-design validation authority"));}let mut model=self.capture.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original Energy capture is absent at numerical admission"))?.finish();for setting in self.variation.iter().flatten(){crate::variation::apply(&mut model,std::slice::from_ref(setting));}self.admission_model=Some(model);self.admission_stage=1;Ok((true,RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))})?;return Ok(EnergyRunGrant::Continue)}
+        if self.admission_stage==1 && self.air_design_index<self.admission_model.as_ref().ok_or_else(||ValueError::invariant("captured Energy model is absent"))?.air_system_designs.len(){
+            let model=self.admission_model.as_ref().unwrap();let design=&model.air_system_designs[self.air_design_index];let id=design.id.0;
+            if self.air_design_prior<self.air_design_index {
+                let demand=RetirementDemand{copy_bytes:2*size_of::<crate::model::EntityId>()+size_of::<usize>(),depth:1,..Default::default()};
+                if !cx.retained_work_can_enter(demand)||cx.should_yield(){return Ok(EnergyRunGrant::Continue)}
+                let prior=&model.air_system_designs[self.air_design_prior];let duplicate=prior.id==design.id||prior.air_loop_id==design.air_loop_id;self.air_design_prior+=1;
+                cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);
+                if duplicate{return Ok(self.refuse(EnergySimulationRunReason::AirDesignInvalid,&[ToolRunStepArg::Unsigned(u64::from(id))]));}
+                return Ok(EnergyRunGrant::Continue)
+            }
+            let snapshot=self.snapshot.as_ref().ok_or_else(||ValueError::invariant("captured Energy snapshot is absent"))?;let view=snapshot.model.read();
+            let mut demand=self.air_design_validation.demand(&view)?;demand.copy_bytes=demand.copy_bytes.checked_add(size_of::<AirDesignValidation>()+2*size_of::<usize>()).ok_or_else(||ValueError::invariant("air validation quote overflow"))?;
+            let work=self.air_design_validation.work_demand(&view)?;if cx.should_yield()||!cx.retained_work_can_enter(demand)||cx.fuel_remaining()<work{return Ok(EnergyRunGrant::Continue)}
+            let outcome=self.air_design_validation.step(design,&view,cx.retained_grant(),work);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(work);
+            match outcome{Ok((true,_))=>{self.air_design_index+=1;self.air_design_prior=0;self.air_design_validation=Default::default();},Ok((false,_))=>{},Err(_)=>return Ok(self.refuse(EnergySimulationRunReason::AirDesignInvalid,&[ToolRunStepArg::Unsigned(u64::from(id))]))}
+            return Ok(EnergyRunGrant::Continue)
+        }
         if self.admission_stage==1{let copied=size_of::<crate::schedule::ScheduleSet>()+2*size_of::<ControlledRetirement<crate::schedule::ScheduleSet>>();self.construction.run_flag(cx,construction_demand(copied),||{let original=std::mem::take(&mut self.template.as_mut().unwrap().schedules);self.schedules_close=Some(ControlledRetirement::new(original).map_err(|(error,original)|{self.template.as_mut().unwrap().schedules=original;error})?);self.admission_stage=2;Ok((true,RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))})?;return Ok(EnergyRunGrant::Continue)}
         if self.admission_stage==2{
             if self.schedules_close.as_ref().ok_or_else(||ValueError::invariant("energy schedule close owner is absent"))?.terminal_is_empty(){let d=RetirementDemand{copy_bytes:size_of::<Option<ControlledRetirement<crate::schedule::ScheduleSet>>>(),depth:1,..Default::default()};crate::sim_retirement::energy_effect_step(cx,d,|effect|{self.schedules_close=None;self.admission_stage=3;crate::effect_move(effect,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})?;}
@@ -461,6 +493,15 @@ impl EnergySimulationRunJob {
             let grant = match self.phase {
                 _ if self.held_back && self.phase != EnergyRunPhase::Settled => self.refuse(EnergySimulationRunReason::ParametricHold, &[]),
                 EnergyRunPhase::Weather => {
+                    if let Some(source)=self.portable_weather.as_mut() {
+                        let captured=self.snapshot.as_ref().and_then(|snapshot|snapshot.selected_portable_weather()).ok_or_else(||ValueError::invariant("selected portable weather is absent"))?;
+                        let before=(self.cursor.weather_source_bytes/4096,self.cursor.weather_records/64);
+                        match source.step(cx,captured,&mut self.template.as_mut().expect("captured simulation template").weather) {
+                            Ok(complete)=>{(self.cursor.weather_source_bytes,self.cursor.weather_records)=source.progress();if complete{self.phase=EnergyRunPhase::Census;self.record_due=true;EnergyRunGrant::Activity}else if before!=(self.cursor.weather_source_bytes/4096,self.cursor.weather_records/64){EnergyRunGrant::Activity}else{EnergyRunGrant::Continue}},
+                            Err(failure) if failure.primary_value().is_some_and(|error|error.kind==ValueRefusalKind::InvalidValue) && failure.receipt_refusal.is_none() && failure.context_refusal.is_none() && failure.work_refusal.is_none()=>self.refuse(EnergySimulationRunReason::WeatherUnreadable,&[]),
+                            Err(failure)=>return Err(failure),
+                        }
+                    } else {
                     let source=self.linked_weather.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"a bound weather artifact requires its actual host resolver"))?;
                     let before=source.units/1024;
                     match source.step(cx,&mut self.template.as_mut().expect("captured simulation template").weather) {
@@ -472,7 +513,7 @@ impl EnergySimulationRunJob {
                             Some(reason) => self.refuse(reason, &[]),
                             None => return Err(failure),
                         },
-                    }
+                    }}
                 },
                 EnergyRunPhase::Census => self.census_one(cx)?,
                 EnergyRunPhase::Capture => self.capture_one(cx)?,
@@ -543,6 +584,7 @@ impl EnergySimulationRunJob {
 
     /// 📏️ Quotes the next close frontier of this run.
     fn close_demands(&self) -> Result<RetirementDemand, ValueError> {
+        if let Some(source)=self.portable_weather.as_ref(){return if source.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<super::weather::portable::PortableWeather>>(),depth:1,..Default::default()})}else{source.close_demands()};}
         if let Some(source)=self.linked_weather.as_ref(){return if source.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<super::weather::LinkedWeather>>(),depth:1,..Default::default()})}else{source.close_demands()};}
         if self.checkpoint.is_some() { return checkpoint_demands(&self.checkpoint); }
         if let Some(publication) = self.publication.as_ref() {
@@ -695,6 +737,11 @@ impl InteractiveJob for EnergySimulationRunJob {
 
     fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{ semio_framework_job::close_original_nested_step(cx, |cx, _grant| {
         self.begin_close();
+        if let Some(source)=self.portable_weather.as_mut(){
+            if !source.terminal_is_empty(){return source.close_step(cx).map(|progress|InteractiveJobCloseStep::Pending{progress});}
+            let demand=self.close_demands()?;
+            return crate::sim_retirement::energy_effect_step(cx,demand,|effect|{self.portable_weather=None;crate::effect_move(effect,RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})});
+        }
         if let Some(source)=self.linked_weather.as_mut(){
             if !source.terminal_is_empty(){return source.close_step(cx).map(|progress|InteractiveJobCloseStep::Pending{progress});}
             let demand=self.close_demands()?;
@@ -775,7 +822,7 @@ impl InteractiveJob for EnergySimulationRunJob {
     fn register_close_wake(&self,wake:&std::task::Waker)->bool{self.linked_weather.as_ref().is_some_and(|source|source.register_close_wake(wake))}
 
     fn terminal_is_empty(&self) -> bool {
-        self.closing && self.linked_weather.is_none() && self.checkpoint.is_none() && self.writer.is_none() && self.writer_close.is_none() && self.publication.is_none() && self.numerical.is_none() && self.admission.is_none()&&self.admission_model.is_none()&&self.schedules_close.is_none() && self.capture.is_none() && self.capture_close.is_none() && self.snapshot.is_none() && self.snapshot_close.is_none() && self.construction.terminal_is_empty() && self.template.is_none() && self.template_close.is_none()
+        self.closing && self.linked_weather.is_none() && self.portable_weather.is_none() && self.checkpoint.is_none() && self.writer.is_none() && self.writer_close.is_none() && self.publication.is_none() && self.numerical.is_none() && self.admission.is_none()&&self.admission_model.is_none()&&self.schedules_close.is_none() && self.capture.is_none() && self.capture_close.is_none() && self.snapshot.is_none() && self.snapshot_close.is_none() && self.construction.terminal_is_empty() && self.template.is_none() && self.template_close.is_none()
     }
 }
 //#endregion 🧵️RunJob

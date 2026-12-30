@@ -1,0 +1,2 @@
+import { resolve } from "node:path";
+export default { plugins: [{ name: "diagnostic-scene-ref-resolution", resolveId(id, importer) { if (id.endsWith("🧊️scene-refs/🟦️.ts") && importer) return resolve(importer, "../../../../⚛️react-port/🟦️.ts"); } }], test: { include: ["🧱️elements/🌐️World3dHost/🧪️tests/🎛️gesture-bar/🟦️.tsx", "🧱️elements/🌐️World3dHost/🧪️tests/🧲️marquee-frame/🟦️.tsx", "🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/🟦️.tsx"], environment: "jsdom", maxWorkers: 1 } };

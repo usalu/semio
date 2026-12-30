@@ -7,8 +7,9 @@ import schema from "../../../../../../../../🔨️modules/🏃️process/📦�
 import catalog from "../🔣️.json" with { type: "json" };
 import { COMMIT_TEXTS_V1 } from "../🟦️.ts";
 
-const LANGUAGE_NEUTRAL: readonly string[] = ["run.check-ok"];
+const LANGUAGE_NEUTRAL: readonly string[] = ["run.check-ok", "run.progress"];
 const owner = join(import.meta.dir, "..", "..");
+const rustUsers = [join(owner, "📖️texts", "🦀️.rs"), join(owner, "..", "..", "..", "⌨️cli", "🧭️repo-cli", "🚦️verbs", "📝️commit-verbs", "🦀️.rs")];
 const sources = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? (["🧪️tests", "📖️texts", "node_modules", ".cache"].includes(entry.name) ? [] : sources(join(directory, entry.name))) : /\.(?:ts|mjs|rs)$/u.test(entry.name) ? [join(directory, entry.name)] : []);
 
 test("the catalog satisfies the strict independent validator and the language contract", () => {
@@ -30,7 +31,7 @@ test("every message renders in both languages with exactly its placeholders and 
 });
 
 test("every message is used by the code it belongs to and every key the code names exists", () => {
-  const code = sources(owner).map((path) => readFileSync(path, "utf8")).join("\n");
+  const code = [...sources(owner), ...rustUsers].map((path) => readFileSync(path, "utf8")).join("\n");
   const keys = Object.keys(catalog.messages);
   for (const key of keys) expect(code.includes(JSON.stringify(key)), `${key} is unused`).toBe(true);
   for (const match of code.matchAll(/\b(?:sayCommitV1|refuseCommitV1)\(\s*(?:"(?:usage|invalid|missing|refused|failed|breach|stale|unsupported)"\s*,\s*)?("(?:[^"\\]|\\.)*")/gu)) expect(keys, match[1]).toContain(JSON.parse(match[1]!));

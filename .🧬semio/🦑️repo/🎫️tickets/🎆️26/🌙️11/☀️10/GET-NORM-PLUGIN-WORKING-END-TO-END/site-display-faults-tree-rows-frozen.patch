@@ -1,0 +1,84 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🪟️tree-windows/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🪟️tree-windows/🟦️.ts
+@@ -327,6 +327,7 @@
+   readonly anchor: "start" | "end";
+   readonly firstVisible: number | null;
+   readonly total: number;
++  readonly starved: boolean;
+ };
+ 
+ /** 🧲️ Gives an off-screen container back the rows it already materialised when the body's node ledger still has room, nearest the viewport first. The neutral rule ({@link treeWindowBodyRequestsV1}) evicts them to zero for every host; evicting them here made a container's children vanish for the whole guest round trip once a toggle or scroll moved it, and re-streamed them seconds later while the guest was busy. */
+@@ -365,6 +366,18 @@
+   return next;
+ }
+ 
++/** 🥵️ Whether the guest has ever answered one of these containers with fewer rows than asked, none included: its ledger
++ * then cannot also carry rows nobody sees, so every off-screen container asks for none for the rest of this body's memory. */
++export function treeWindowStarvedV1(containers: readonly TreeWindowContainerMeasure[], memory: ReadonlyMap<string, TreeWindowServedMemoryV1>): boolean {
++  return containers.some((container) => {
++    const known = memory.get(container.key);
++    const total = Math.max(0, Math.floor(container.total));
++    if (known === undefined || known.total !== total) return false;
++    const offset = Math.max(0, Math.floor(container.offset));
++    return known.starved || (offset === known.asked.offset && Math.max(0, Math.floor(container.length)) < Math.min(known.asked.rows, total - offset));
++  });
++}
++
+ /**
+  * 🧠️ {@link treeWindowBodyRequestsV1}, spent where the guest can actually answer it.
+  *
+@@ -395,15 +408,17 @@
+   const visible = treeWindowVisibleRowsForViewport(containers, 0, viewportHeight);
+   const measured = new Map(containers.map((container) => [container.key, container] as const));
+   const next = new Map<string, TreeWindowServedMemoryV1>();
+-  const requests = treeWindowPinOffscreenAsksV1(treeWindowKeepOffscreenRowsV1(treeWindowBodyRequestsV1(containers, viewportHeight), containers, visible), containers, visible, memory).map((request) => {
++  const starved = treeWindowStarvedV1(containers, memory);
++  const priced = treeWindowBodyRequestsV1(containers, viewportHeight);
++  const requests = (starved ? priced.map((request) => (visible.has(request.key) ? request : { ...request, rows: 0 })) : treeWindowPinOffscreenAsksV1(treeWindowKeepOffscreenRowsV1(priced, containers, visible), containers, visible, memory)).map((request) => {
+     const container = measured.get(request.key);
+     const total = Math.max(0, Math.floor(container?.total ?? 0));
+     const offset = Math.max(0, Math.floor(container?.offset ?? 0));
+     const length = Math.max(0, Math.floor(container?.length ?? 0));
+     const known = memory.get(request.key);
+-    const priced = known !== undefined && known.total === total ? known : undefined;
+-    const short = priced !== undefined && length > 0 && offset === priced.asked.offset && length < Math.min(priced.asked.rows, total - offset);
+-    const capacity = short ? length : priced?.capacity == null ? null : Math.max(priced.capacity, length);
++    const taught = known !== undefined && known.total === total ? known : undefined;
++    const short = taught !== undefined && length > 0 && offset === taught.asked.offset && length < Math.min(taught.asked.rows, total - offset);
++    const capacity = short ? length : taught?.capacity == null ? null : Math.max(taught.capacity, length);
+     const metrics = visible.get(request.key);
+     const firstVisible = metrics?.firstVisibleRow ?? null;
+     const lastVisible = metrics === undefined ? null : metrics.firstVisibleRow + metrics.visibleRows - 1;
+@@ -428,7 +443,7 @@
+             const placed = Math.min(Math.max(0, start), Math.max(0, total - capacity));
+             return { key: request.key, offset: placed, rows: Math.max(1, Math.min(request.rows, total - placed)) };
+           })();
+-    next.set(request.key, { asked, capacity, anchor, firstVisible: firstVisible ?? previous, total });
++    next.set(request.key, { asked, capacity, anchor, firstVisible: firstVisible ?? previous, total, starved });
+     return asked;
+   });
+   return { requests, memory: next };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🪟️tree-windows/🧷️pinned-offscreen-asks/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🪟️tree-windows/🧷️pinned-offscreen-asks/🟦️.tsx
+@@ -30,6 +30,21 @@
+       expect(new Set(asks.slice(2)).size).toBe(1);
+     });
+ 
++    it("holds no off-screen rows once the guest answered a container with nothing", () => {
++      const container = (key: string, total: number, length: number, topRows: number) => ({
++        key, rowExtent: "standard" as const, total, offset: 0, length, top: topRows * rowHeightPx, height: total * rowHeightPx,
++        rows: Array.from({ length }, (_, index) => ({ index, top: (topRows + index) * rowHeightPx })),
++      });
++      const containers = [container("above", 10, 10, -100), container("shown", 13, 0, 0)];
++      const rows = (served: ReturnType<typeof treeWindowServedRequestsV1>) => Object.fromEntries(served.requests.map((request) => [request.key, request.rows]));
++      const first = treeWindowServedRequestsV1(containers, 24 * rowHeightPx, new Map());
++      const second = treeWindowServedRequestsV1(containers, 24 * rowHeightPx, first.memory);
++      const third = treeWindowServedRequestsV1(containers, 24 * rowHeightPx, second.memory);
++      expect(rows(first).above).toBe(10);
++      expect(rows(second)).toEqual({ above: 0, shown: rows(first).shown });
++      expect(third.requests).toEqual(second.requests);
++    });
++
+     it("still follows a container that scrolls into view", () => {
+       const lengths = { nodes: 16, elements: 16, "load-cases": 2, live: 1, uls: 1 };
+       const first = treeWindowServedRequestsV1(measure(lengths), 24 * rowHeightPx, new Map());

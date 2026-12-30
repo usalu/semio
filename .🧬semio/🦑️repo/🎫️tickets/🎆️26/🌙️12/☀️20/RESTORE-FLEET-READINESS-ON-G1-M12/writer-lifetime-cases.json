@@ -1,0 +1,23 @@
+[
+  {
+    "name": "waiting for an actual mutation to settle",
+    "input": "close-before-settle",
+    "newTurn": false,
+    "heldWhilePending": true,
+    "heldAfterSettle": false
+  },
+  {
+    "name": "a rejected mutation still settles the active owner",
+    "input": "close-before-reject",
+    "newTurn": false,
+    "heldWhilePending": true,
+    "heldAfterSettle": false
+  },
+  {
+    "name": "replacement invalidates the current owner epoch",
+    "input": "restore-original-inode",
+    "newTurn": false,
+    "heldWhilePending": true,
+    "heldAfterSettle": false
+  }
+]

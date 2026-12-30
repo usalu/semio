@@ -1,0 +1,419 @@
+{
+  "schema": "semio.ticket.replay-original-evidence/v1",
+  "cases": [
+    {
+      "id": "ordinary-exact",
+      "kind": "ordinary",
+      "change": "none",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "match",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "changed-actor",
+      "kind": "ordinary",
+      "change": "actor",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "mismatch",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "changed-dependencies",
+      "kind": "ordinary",
+      "change": "dependencies",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "mismatch",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "changed-target",
+      "kind": "ordinary",
+      "change": "target",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "mismatch",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "changed-inverse",
+      "kind": "ordinary",
+      "change": "inverse",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "mismatch",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "changed-observed",
+      "kind": "ordinary",
+      "change": "observed",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "mismatch",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "changed-references",
+      "kind": "ordinary",
+      "change": "references",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "mismatch",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "changed-timestamp",
+      "kind": "ordinary",
+      "change": "timestamp",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "mismatch",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "changed-transaction",
+      "kind": "ordinary",
+      "change": "transaction",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "mismatch",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "changed-verb",
+      "kind": "ordinary",
+      "change": "verb",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "mismatch",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "changed-line",
+      "kind": "ordinary",
+      "change": "line",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "mismatch",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "missing-evidence",
+      "kind": "ordinary",
+      "change": "none",
+      "evidence": "missing",
+      "witness": "current",
+      "expected": "unavailable",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "stale-witness",
+      "kind": "ordinary",
+      "change": "none",
+      "evidence": "present",
+      "witness": "stale",
+      "expected": "unavailable",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "atomic-complete",
+      "kind": "atomic",
+      "change": "none",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "match",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "atomic-incomplete",
+      "kind": "atomic",
+      "change": "missing-part",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "unavailable",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "atomic-altered-part",
+      "kind": "atomic",
+      "change": "altered-part",
+      "evidence": "present",
+      "witness": "current",
+      "expected": "invalid",
+      "binding": "bound",
+      "inputAuthority": "different"
+    },
+    {
+      "id": "stale-source-binding",
+      "kind": "ordinary",
+      "change": "none",
+      "evidence": "present",
+      "witness": "current",
+      "binding": "foreign",
+      "inputAuthority": "different",
+      "expected": "unavailable"
+    },
+    {
+      "id": "same-input-authority",
+      "kind": "ordinary",
+      "change": "none",
+      "evidence": "present",
+      "witness": "current",
+      "binding": "bound",
+      "inputAuthority": "same",
+      "expected": "match"
+    }
+  ],
+  "durableCases": [
+    {
+      "id": "complete-bound",
+      "roster": [
+        0,
+        1
+      ],
+      "bindings": [
+        {
+          "document": "d",
+          "author": "a",
+          "operation": "tx",
+          "revision": "r1"
+        }
+      ],
+      "witness": {
+        "document": "d",
+        "author": "a",
+        "operation": "tx",
+        "revision": "r1"
+      },
+      "expected": "match"
+    },
+    {
+      "id": "missing-part",
+      "roster": [
+        0
+      ],
+      "bindings": [
+        {
+          "document": "d",
+          "author": "a",
+          "operation": "tx",
+          "revision": "r1"
+        }
+      ],
+      "witness": {
+        "document": "d",
+        "author": "a",
+        "operation": "tx",
+        "revision": "r1"
+      },
+      "expected": "unavailable"
+    },
+    {
+      "id": "duplicate-part",
+      "roster": [
+        0,
+        0,
+        1
+      ],
+      "bindings": [
+        {
+          "document": "d",
+          "author": "a",
+          "operation": "tx",
+          "revision": "r1"
+        }
+      ],
+      "witness": {
+        "document": "d",
+        "author": "a",
+        "operation": "tx",
+        "revision": "r1"
+      },
+      "expected": "invalid"
+    },
+    {
+      "id": "reordered-roster",
+      "roster": [
+        1,
+        0
+      ],
+      "bindings": [
+        {
+          "document": "d",
+          "author": "a",
+          "operation": "tx",
+          "revision": "r1"
+        }
+      ],
+      "witness": {
+        "document": "d",
+        "author": "a",
+        "operation": "tx",
+        "revision": "r1"
+      },
+      "expected": "invalid"
+    },
+    {
+      "id": "duplicate-binding",
+      "roster": [
+        0,
+        1
+      ],
+      "bindings": [
+        {
+          "document": "d",
+          "author": "a",
+          "operation": "tx",
+          "revision": "r1"
+        },
+        {
+          "document": "d",
+          "author": "a",
+          "operation": "tx",
+          "revision": "r1"
+        }
+      ],
+      "witness": {
+        "document": "d",
+        "author": "a",
+        "operation": "tx",
+        "revision": "r1"
+      },
+      "expected": "invalid"
+    },
+    {
+      "id": "conflicting-binding",
+      "roster": [
+        0,
+        1
+      ],
+      "bindings": [
+        {
+          "document": "d",
+          "author": "a",
+          "operation": "tx",
+          "revision": "r1"
+        },
+        {
+          "document": "d",
+          "author": "b",
+          "operation": "tx",
+          "revision": "r1"
+        }
+      ],
+      "witness": {
+        "document": "d",
+        "author": "a",
+        "operation": "tx",
+        "revision": "r1"
+      },
+      "expected": "invalid"
+    },
+    {
+      "id": "foreign-document",
+      "roster": [
+        0,
+        1
+      ],
+      "bindings": [
+        {
+          "document": "d",
+          "author": "a",
+          "operation": "tx",
+          "revision": "r1"
+        }
+      ],
+      "witness": {
+        "document": "e",
+        "author": "a",
+        "operation": "tx",
+        "revision": "r1"
+      },
+      "expected": "unavailable"
+    },
+    {
+      "id": "foreign-author",
+      "roster": [
+        0,
+        1
+      ],
+      "bindings": [
+        {
+          "document": "d",
+          "author": "a",
+          "operation": "tx",
+          "revision": "r1"
+        }
+      ],
+      "witness": {
+        "document": "d",
+        "author": "b",
+        "operation": "tx",
+        "revision": "r1"
+      },
+      "expected": "unavailable"
+    },
+    {
+      "id": "foreign-operation",
+      "roster": [
+        0,
+        1
+      ],
+      "bindings": [
+        {
+          "document": "d",
+          "author": "a",
+          "operation": "tx",
+          "revision": "r1"
+        }
+      ],
+      "witness": {
+        "document": "d",
+        "author": "a",
+        "operation": "other",
+        "revision": "r1"
+      },
+      "expected": "unavailable"
+    },
+    {
+      "id": "stale-revision",
+      "roster": [
+        0,
+        1
+      ],
+      "bindings": [
+        {
+          "document": "d",
+          "author": "a",
+          "operation": "tx",
+          "revision": "r1"
+        }
+      ],
+      "witness": {
+        "document": "d",
+        "author": "a",
+        "operation": "tx",
+        "revision": "r2"
+      },
+      "expected": "unavailable"
+    }
+  ]
+}

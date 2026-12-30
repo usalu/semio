@@ -1,0 +1,103 @@
+{
+  "source": "{\"dup\":[1,{\"k\":\"leaf\"}],\"dup\":false,\"empty\":[],\"nil\":null}",
+  "tree": {
+    "object": [
+      [
+        "dup",
+        {
+          "array": [
+            1,
+            {
+              "object": [
+                [
+                  "k",
+                  "leaf"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      [
+        "dup",
+        false
+      ],
+      [
+        "empty",
+        {
+          "array": []
+        }
+      ],
+      [
+        "nil",
+        null
+      ]
+    ]
+  },
+  "tokens": [
+    [
+      "object",
+      4
+    ],
+    [
+      "key",
+      "dup"
+    ],
+    [
+      "array",
+      2
+    ],
+    [
+      "number",
+      1
+    ],
+    [
+      "object",
+      1
+    ],
+    [
+      "key",
+      "k"
+    ],
+    [
+      "string",
+      "leaf"
+    ],
+    [
+      "key",
+      "dup"
+    ],
+    [
+      "bool",
+      false
+    ],
+    [
+      "key",
+      "empty"
+    ],
+    [
+      "array",
+      0
+    ],
+    [
+      "key",
+      "nil"
+    ],
+    [
+      "null"
+    ]
+  ],
+  "stopTurns": [
+    0,
+    1,
+    2,
+    4,
+    8,
+    16,
+    32,
+    64,
+    128,
+    256
+  ],
+  "deepDepth": 130
+}

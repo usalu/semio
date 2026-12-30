@@ -1,0 +1,3 @@
+# Release component monitor
+
+The active `q5dd588` lane compiled framework geometry and store crates, UI scene and layout crates, WebAssembly tooling, framework actions, plugin interpreter, and `semio-plugin-describe`. At 20:16 UTC the Cargo log reported that `semio_plugin_describe` (host) had waited 360 seconds in the compiler queue; the scheduler said the build was alone in its lane and no other build was waiting for its unit locks. No compiler error appeared in the bounded recent log tail and no emitter binary was present in the release directory. Caller PID 58282 was alive at 20:11 UTC. Publication was not confirmed.

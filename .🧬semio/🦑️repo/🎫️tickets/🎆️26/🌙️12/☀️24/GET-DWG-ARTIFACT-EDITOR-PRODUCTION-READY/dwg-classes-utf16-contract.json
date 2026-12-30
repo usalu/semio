@@ -1,0 +1,73 @@
+{
+  "chunkUnits": 2,
+  "cases": [
+    {
+      "name": "empty",
+      "count": 0,
+      "units": [],
+      "text": ""
+    },
+    {
+      "name": "bmp",
+      "count": 3,
+      "units": [
+        65,
+        233,
+        20013
+      ],
+      "text": "Aé中"
+    },
+    {
+      "name": "surrogate-across-turn",
+      "count": 3,
+      "units": [
+        65,
+        55357,
+        56832
+      ],
+      "text": "A😀"
+    },
+    {
+      "name": "unpaired-high",
+      "count": 2,
+      "units": [
+        65,
+        55357
+      ],
+      "error": "utf16"
+    },
+    {
+      "name": "unpaired-low",
+      "count": 2,
+      "units": [
+        65,
+        56832
+      ],
+      "error": "utf16"
+    },
+    {
+      "name": "underflow-before-invalid",
+      "count": 3,
+      "units": [
+        56832,
+        65
+      ],
+      "error": "underflow"
+    },
+    {
+      "name": "bom-is-content",
+      "count": 2,
+      "units": [
+        65279,
+        65
+      ],
+      "text": "﻿A"
+    },
+    {
+      "name": "maximum",
+      "count": 65535,
+      "repeat": 65,
+      "textLength": 65535
+    }
+  ]
+}

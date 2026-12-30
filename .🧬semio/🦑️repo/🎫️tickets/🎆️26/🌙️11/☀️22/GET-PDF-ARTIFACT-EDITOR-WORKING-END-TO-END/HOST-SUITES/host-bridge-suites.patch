@@ -1,0 +1,148 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🪪️descriptor-and-instance-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🪪️descriptor-and-instance-state/🟦️.ts
+@@ -14,12 +14,12 @@
+ /** 🆔️ Admits the package descriptor and binds the activation registry and the shard client. */
+ export async function acquirePluginDescriptor({ signal, admittedDescriptor, pluginId, moduleUrl, host }: { readonly host?: string; readonly signal: AbortSignal | undefined; readonly admittedDescriptor: import("@semio-tech/framework").PluginPackageDescriptor | undefined; readonly pluginId: string; readonly moduleUrl: string }) {
+   signal?.throwIfAborted();
+-  const { manifest, packageId, componentSha256, components } = admittedDescriptor ?? await fetchPackageDescriptor(pluginId, moduleUrl, componentPackageReceiptSource, signal);
++  const { manifest, packageId, componentSha256, components, assets } = admittedDescriptor ?? await fetchPackageDescriptor(pluginId, moduleUrl, componentPackageReceiptSource, signal);
+   signal?.throwIfAborted();
+   if (manifest.pluginId !== pluginId) throw new Error(`plugin.descriptor-identity-mismatch: ${pluginId}`);
+   contributionManifests.set(pluginId, manifest);
+   const registry = getActivationRegistry();
+-  registry.registerManifest({ pluginId, moduleUrl, caps: [], ...(host === undefined ? {} : { host }), ...(components === undefined ? {} : { components }) });
++  registry.registerManifest({ pluginId, moduleUrl, caps: [], ...(host === undefined ? {} : { host }), ...(components === undefined ? {} : { components }), ...(assets === undefined || assets.length === 0 ? {} : { assets }) });
+   const shardClient = getShardClient();
+   return { registry, manifest, packageId, componentSha256, shardClient };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts
+@@ -261,14 +261,25 @@
+  * (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, `📓️wgpu-world3d-interaction-2026-09-13.md` §7). */
+ const pendingSpawnedJobs = new Map<number, Map<string, Extract<Effect, { readonly spawnJob: unknown }>["spawnJob"]>>();
+ const isolatedJobCancellers = new Map<number, Map<string, () => void>>();
++const isolatedJobCancellersByLedgerKey = new Map<string, () => void>();
++
++/** 🛑️ Cancels the isolated job a task row names; a row whose drive is gone does nothing. */
++export function cancelIsolatedJobByLedgerKey(ledgerKey: string): void {
++  isolatedJobCancellersByLedgerKey.get(ledgerKey)?.();
++}
+ 
+ /** 🛑️ Registers the live owner of an isolated job for guest cancellation. */
+-export function registerIsolatedJobCancellation(instanceId: number, job: bigint, cancel: () => void): () => void {
++export function registerIsolatedJobCancellation(instanceId: number, job: bigint, cancel: () => void, ledgerKey?: string): () => void {
++  if (ledgerKey !== undefined) isolatedJobCancellersByLedgerKey.set(ledgerKey, cancel);
+   const entries = isolatedJobCancellers.get(instanceId) ?? new Map<string, () => void>();
+   const key = String(job);
+   entries.set(key, cancel);
+   isolatedJobCancellers.set(instanceId, entries);
+-  return () => { if (entries.get(key) === cancel) entries.delete(key); if (entries.size === 0) isolatedJobCancellers.delete(instanceId); };
++  return () => {
++    if (ledgerKey !== undefined && isolatedJobCancellersByLedgerKey.get(ledgerKey) === cancel) isolatedJobCancellersByLedgerKey.delete(ledgerKey);
++    if (entries.get(key) === cancel) entries.delete(key);
++    if (entries.size === 0) isolatedJobCancellers.delete(instanceId);
++  };
+ }
+ 
+ /** 🧵️ How many job→completion→job rounds one drain admits before it refuses to keep going. A reserved
+--- a/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🟦️.ts
+@@ -8,6 +8,8 @@
+ // kernel alone decides what a transcript of `step-job` observations means. A value import, unlike
+ // `decodePackValue`'s injected codec, because nothing in `🎠️kernel`'s own import graph reaches
+ // back here — verified, not assumed.
++import { emitSpawnedJobEventV1, type SpawnedJobEventV1 } from "./🧾️job-events/🟦️.ts";
++import { actorJobs, awaitStockDeferral } from "./🪫️stock-deferral/🟦️.ts";
+ import type { Effect } from "@semio-tech/framework-effect";
+ import type { SpawnedJobCompletion, SpawnedJobStep } from "../../../🎠️kernel/⚡️effect/🛠️spawned-job/🟦️.ts";
+ import { spawnedJobCompletion, SPAWNED_JOB_DEADLINE_MS, SPAWNED_JOB_FUEL, SPAWNED_JOB_STEP_CEILING } from "../../../🎠️kernel/⚡️effect/🛠️spawned-job/🟦️.ts";
+@@ -33,6 +35,10 @@
+   readonly kind: string;
+   readonly input: Uint8Array;
+   readonly port: SpawnedJobPort;
++  /** 🪪️ Who runs the job; with an actor the drive states the job's events and waits out a deferred start. */
++  readonly actorId?: string;
++  readonly pluginId?: string;
++  readonly instanceId?: number;
+   readonly stepCeiling?: number;
+   readonly continueAfterAdmission?: () => Promise<void>;
+   readonly signal?: AbortSignal;
+@@ -71,14 +77,32 @@
+ export async function driveSpawnedJob(drive: SpawnedJobDrive): Promise<SpawnedJobCompletion> {
+   const ceiling = Math.max(1, Math.min(drive.stepCeiling ?? SPAWNED_JOB_STEP_CEILING, SPAWNED_JOB_STEP_CEILING));
+   const budget = { fuel: SPAWNED_JOB_FUEL, deadlineMs: SPAWNED_JOB_DEADLINE_MS } as const;
+-  await drive.port.startJob(drive.job, drive.kind, drive.input);
++  const { actorId } = drive, key = `${actorId}#${drive.job}`;
++  const state = (event: () => SpawnedJobEventV1): void => { if (actorId !== undefined) emitSpawnedJobEventV1(event()); };
++  state(() => ({ event: "started", key, pluginId: drive.pluginId ?? "", actorId: actorId!, instanceId: drive.instanceId ?? 0, job: String(drive.job), kind: drive.kind, atMs: Date.now() }));
++  try {
++    for (;;) {
++      try {
++        await drive.port.startJob(drive.job, drive.kind, drive.input);
++        break;
++      } catch (error) {
++        if (actorId === undefined || !(await awaitStockDeferral(actorId, error, (waiting) => state(() => ({ event: waiting ? "waiting" : "resumed", key }))))) throw error;
++      }
++    }
++  } catch (error) {
++    state(() => ({ event: "finished", key }));
++    throw error;
++  }
++  if (actorId !== undefined) actorJobs.begin(actorId, key);
+   const steps: SpawnedJobStep[] = [];
+   let observed = 0;
+   let settled = false;
+   try {
+     for (;;) {
+       drive.signal?.throwIfAborted();
+-      const step = wireJobStep(await drive.port.stepJob(drive.job, budget));
++      const observation = await drive.port.stepJob(drive.job, budget), step = wireJobStep(observation);
++      const progress = (observation as { readonly progress?: { readonly byteLength?: number } } | null)?.progress?.byteLength ?? 0;
++      state(() => ({ event: "stepped", key, steps: observed + 1, progressed: progress > 0, atMs: Date.now() }));
+       steps.push(step);
+       drive.onStep?.({ job: drive.job, index: observed, status: step.status });
+       observed++;
+@@ -95,6 +119,8 @@
+     }
+   } finally {
+     if (!settled) await drive.port.cancelJob?.(drive.job).catch(() => {});
++    if (actorId !== undefined) actorJobs.end(actorId, key);
++    state(() => ({ event: "finished", key }));
+   }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts
+@@ -28,9 +28,9 @@
+ }
+ 
+ /** 🧵️ Cooperatively drives an isolated job while releasing its actor between steps. */
+-export async function runIsolatedSpawnedJob({ job, kind, input, port, live, serialize, yieldTurn, onAdmission }: { readonly job: bigint; readonly kind: string; readonly input: Uint8Array; readonly port: SpawnedJobPort; readonly live: () => boolean; readonly serialize: <T>(work: () => Promise<T>) => Promise<T>; readonly yieldTurn: () => Promise<void>; readonly onAdmission?: () => Promise<void> }): Promise<SpawnedJobCompletion> {
++export async function runIsolatedSpawnedJob({ job, kind, input, actorId, pluginId, instanceId, port, live, serialize, yieldTurn, onAdmission }: { readonly job: bigint; readonly kind: string; readonly input: Uint8Array; readonly actorId?: string; readonly pluginId?: string; readonly instanceId?: number; readonly port: SpawnedJobPort; readonly live: () => boolean; readonly serialize: <T>(work: () => Promise<T>) => Promise<T>; readonly yieldTurn: () => Promise<void>; readonly onAdmission?: () => Promise<void> }): Promise<SpawnedJobCompletion> {
+   const check = () => { if (!live()) throw new Error("wgpu-job.owner-retired"); };
+-  return driveSpawnedJob({ job, kind, input, port: {
++  return driveSpawnedJob({ job, kind, input, actorId, pluginId, instanceId, port: {
+     startJob: (id, name, bytes) => serialize(async () => { check(); await port.startJob(id, name, bytes); }),
+     stepJob: (id, budget) => serialize(async () => { check(); return port.stepJob(id, budget); }),
+     cancelJob: (id) => serialize(async () => { await port.cancelJob?.(id); }),
+@@ -163,9 +163,9 @@
+           isolatedJobs.add(key);
+           let cancelled = false;
+           const jobActivation = requireUiRoute(instanceId).lifecycle.activation;
+-          const unregister = registerIsolatedJobCancellation(instanceId, job.job, () => { cancelled = true; });
++          const unregister = registerIsolatedJobCancellation(instanceId, job.job, () => { cancelled = true; }, key);
+           const live = () => !cancelled && currentActivation(instanceId, actorId, jobActivation);
+-          void runIsolatedSpawnedJob({ job: job.job, kind: job.kind, input: job.input, port: portFor(jobActivation), live, serialize: (work) => serializeWgpuActorCall(actorId, work), yieldTurn: yieldWgpuUi, onAdmission: async () => {
++          void runIsolatedSpawnedJob({ job: job.job, kind: job.kind, input: job.input, actorId, pluginId, instanceId, port: portFor(jobActivation), live, serialize: (work) => serializeWgpuActorCall(actorId, work), yieldTurn: yieldWgpuUi, onAdmission: async () => {
+             const delivered = await serializeWgpuActorCall(actorId, async () => live() ? deliverSpawnedTurn(instanceId, actorId, job.job, { kind: "job-progress", payload: { job: job.job, progress: [] } }, true) : undefined);
+             if (!delivered || !live()) return;
+             if (delivered.frames.length) turnOutcomes.push({ instanceId, frames: delivered.frames });
+@@ -183,7 +183,7 @@
+         let completion: SpawnedJobCompletion;
+         try {
+           completion = await driveSpawnedJob({
+-            job: job.job, kind: job.kind, input: job.input, port: portFor(requireUiRoute(instanceId).lifecycle.activation),
++            job: job.job, kind: job.kind, input: job.input, actorId, pluginId, instanceId, port: portFor(requireUiRoute(instanceId).lifecycle.activation),
+             continueAfterAdmission: job.kind === FRAMEWORK_RESERVED_JOB_KIND ? async () => {
+               await yieldWgpuUi();
+               if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) throw new Error("wgpu-job.owner-retired");

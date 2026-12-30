@@ -1,0 +1,25 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🎚️machine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🎚️machine/🦀️.rs
+@@ -32,6 +32,8 @@
+     headroom_basis_points: u64,
+     #[serde(default)]
+     admits_commands: bool,
++    #[serde(default)]
++    protected: bool,
+ }
+ 
+ #[derive(Default, Deserialize)]
+@@ -249,11 +251,11 @@
+         let limit = ratio(quota, 10000 - store.headroom_basis_points, 10000);
+         let excess = row.used_bytes.saturating_sub(limit);
+         let excess = if excess > policy.tolerance_bytes { excess } else { 0 };
+-        let evict = excess.min(row.evictable_bytes.unwrap_or(row.used_bytes));
++        let evict = if store.protected { 0 } else { excess.min(row.evictable_bytes.unwrap_or(row.used_bytes)) };
+         let blocked = excess - evict;
+         let mut fit = align_down(quota, align);
+         if quota >= demand_bytes { fit = fit.max(demand_bytes.div_ceil(align) * align); }
+-        StorePlan { id: store.id.clone(), used_bytes: row.used_bytes, demand_bytes, quota_bytes: quota, content_limit_bytes: limit, excess_bytes: excess, evict_bytes: evict, blocked_bytes: blocked, envelope_bytes: row.envelope_bytes, resize_to_bytes: row.envelope_bytes.filter(|bytes| bytes.saturating_sub(fit) >= align).map(|_| fit), state: if blocked > 0 { "blocked" } else if evict > 0 { "evict" } else { "within" } }
++        StorePlan { id: store.id.clone(), used_bytes: row.used_bytes, demand_bytes, quota_bytes: quota, content_limit_bytes: limit, excess_bytes: excess, evict_bytes: evict, blocked_bytes: blocked, envelope_bytes: row.envelope_bytes, resize_to_bytes: row.envelope_bytes.filter(|bytes| !store.protected && bytes.saturating_sub(fit) >= align).map(|_| fit), state: if blocked > 0 { "blocked" } else if evict > 0 { "evict" } else { "within" } }
+     }).collect();
+     let footprint_bytes: u64 = inputs.iter().map(|row| row.allocated_bytes.or(row.envelope_bytes).unwrap_or(row.used_bytes).max(row.used_bytes)).sum();
+     let evict_bytes = stores.iter().map(|row| row.evict_bytes).sum();

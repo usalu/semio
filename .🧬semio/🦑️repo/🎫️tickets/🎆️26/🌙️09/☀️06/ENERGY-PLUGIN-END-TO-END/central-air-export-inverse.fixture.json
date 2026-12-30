@@ -1,0 +1,199 @@
+{
+  "model": {
+    "loop_id": 6000,
+    "design_id": 6001,
+    "manager_id": 6002,
+    "zone_id": 1,
+    "supply_node_id": 1,
+    "return_node_id": 2,
+    "loop_name": "Central Loop",
+    "manager_name": "Central Loop supply setpoint",
+    "zone_name": "ZONE ONE",
+    "availability_id": 11,
+    "setpoint_id": 12,
+    "schedules": [
+      {
+        "id": 11,
+        "value": 1
+      },
+      {
+        "id": 12,
+        "value": 32
+      },
+      {
+        "id": 13,
+        "value": 1
+      }
+    ],
+    "flow_m3_s": 0.5,
+    "fan_pressure_pa": 300,
+    "fan_efficiency": 0.6,
+    "heating_capacity_w": 100000,
+    "heating_efficiency": 1,
+    "minimum_c": 12,
+    "maximum_c": 36,
+    "setpoint_c": 32,
+    "cooling": false,
+    "reheat": false,
+    "outdoor": false,
+    "thermostat": false
+  },
+  "cases": [
+    {
+      "name": "canonical",
+      "change": {},
+      "accepted": true
+    },
+    {
+      "name": "noncanonical loop identity",
+      "change": {
+        "loop_id": 9
+      },
+      "accepted": false
+    },
+    {
+      "name": "noncanonical node identity",
+      "change": {
+        "return_node_id": 9
+      },
+      "accepted": false
+    },
+    {
+      "name": "changed manager name",
+      "change": {
+        "manager_name": "Other"
+      },
+      "accepted": false
+    },
+    {
+      "name": "loop naming cannot reverse",
+      "change": {
+        "loop_name": "Main"
+      },
+      "accepted": false
+    },
+    {
+      "name": "availability off",
+      "change": {
+        "schedules": [
+          {
+            "id": 11,
+            "value": 0
+          },
+          {
+            "id": 12,
+            "value": 32
+          },
+          {
+            "id": 13,
+            "value": 1
+          }
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "name": "no unused always-on schedule",
+      "change": {
+        "schedules": [
+          {
+            "id": 11,
+            "value": 1
+          },
+          {
+            "id": 12,
+            "value": 32
+          }
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "name": "duplicate schedule id",
+      "change": {
+        "schedules": [
+          {
+            "id": 11,
+            "value": 1
+          },
+          {
+            "id": 12,
+            "value": 32
+          },
+          {
+            "id": 13,
+            "value": 1
+          },
+          {
+            "id": 13,
+            "value": 1
+          }
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "name": "temperature mismatch",
+      "change": {
+        "setpoint_c": 31
+      },
+      "accepted": false
+    },
+    {
+      "name": "setpoint outside limits",
+      "change": {
+        "maximum_c": 30
+      },
+      "accepted": false
+    },
+    {
+      "name": "cooling unrepresented",
+      "change": {
+        "cooling": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "reheat unrepresented",
+      "change": {
+        "reheat": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "outdoor air unrepresented",
+      "change": {
+        "outdoor": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "thermostat separate control",
+      "change": {
+        "thermostat": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "fan efficiency invalid",
+      "change": {
+        "fan_efficiency": 1.01
+      },
+      "accepted": false
+    },
+    {
+      "name": "coil capacity invalid",
+      "change": {
+        "heating_capacity_w": 0
+      },
+      "accepted": false
+    },
+    {
+      "name": "changed fan pressure",
+      "change": {
+        "fan_pressure_pa": 800
+      },
+      "accepted": true
+    }
+  ]
+}

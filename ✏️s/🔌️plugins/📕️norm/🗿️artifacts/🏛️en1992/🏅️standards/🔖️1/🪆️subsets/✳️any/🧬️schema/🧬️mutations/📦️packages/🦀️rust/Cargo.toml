@@ -68,7 +68,7 @@ semio-s-artifact-norm-en1992-mut-anchor-lists-rows = { workspace = true }
 semio-s-artifact-norm-en1992-mut-project = { workspace = true }
 semio-s-artifact-norm-en1992-mut-resistance = { workspace = true }
 semio-s-artifact-norm-en1992-mutations-edit-rules = { workspace = true }
-semio-s-plugin-norm-app-surface = { workspace = true }
+semio-s-plugin-norm-app-surface-live-core = { path = "../../../../../../../../../../📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { workspace = true }
 
 [features]

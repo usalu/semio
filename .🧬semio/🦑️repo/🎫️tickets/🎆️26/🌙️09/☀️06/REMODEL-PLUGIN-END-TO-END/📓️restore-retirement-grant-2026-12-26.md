@@ -1,0 +1,7 @@
+# Restore retirement grant
+
+The 26 December browser report records an active history retirement whose counter stopped at 183 while its load turns continued. The idle guard therefore detects an actual lack of reported progress; relaxing it would hide the failure.
+
+The hydration load's maintenance quote used a fixed envelope and owner-catalog birth allowance throughout `HydrateParent`. The maintenance scheduler widens its normal grant only when the quoted demand requires it. Consequently an active erased retirement could request more release, capacity, copy, or depth authority than the load advertised and remain unfunded. History operation payloads include contiguous byte vectors, whose backing must be released as a whole. A payload larger than the normal release batch is one concrete case this defect can block; the browser report does not include the active owner's exact demand, so this is not yet a measured identification of that particular backing.
+
+Hydration now exposes its boxed active owner's exact retirement demand, and the archive-load quote merges it with its existing owner-catalog allowance. The scheduler still bounds any enlargement by the original caller's physical authority. The regression fixture requests a 1.5 MiB release, checks that a short grant leaves it retained, then funds the whole release and its separate frame. It has not yet been compiled or run. The browser restore must be rerun against the rebuilt candidate to establish the outcome.

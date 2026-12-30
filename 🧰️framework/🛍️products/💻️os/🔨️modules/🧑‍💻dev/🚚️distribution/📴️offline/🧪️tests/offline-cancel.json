@@ -1,0 +1,39 @@
+{
+  "paths": {
+    "foreground": "draw.js",
+    "background": "image.txt"
+  },
+  "body": {
+    "foreground": "Drawing entry",
+    "background": "Offline image"
+  },
+  "messages": {
+    "start": {
+      "type": "semio.rest"
+    },
+    "cancel": {
+      "type": "semio.rest-cancel"
+    },
+    "paused": {
+      "type": "semio.rest-cancelled"
+    },
+    "resume": {
+      "type": "semio.rest",
+      "resume": true
+    }
+  },
+  "labels": {
+    "progress": "Saving for offline use",
+    "cancel": "Cancel",
+    "paused": "Offline download paused.",
+    "resume": "Resume offline download"
+  },
+  "resumeTiming": [
+    "after acknowledgement",
+    "before acknowledgement"
+  ],
+  "enumeration": [
+    "available",
+    "refused"
+  ]
+}

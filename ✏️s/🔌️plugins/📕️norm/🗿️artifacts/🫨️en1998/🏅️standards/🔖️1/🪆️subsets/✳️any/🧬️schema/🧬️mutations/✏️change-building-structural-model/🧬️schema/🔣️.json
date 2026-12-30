@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1998/mutation/change-building-structural-model/schema.json",
+  "title": "ChangeBuildingStructuralModel",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newStructuralModel"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeBuildingStructuralModel"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Building",
+          "de": "Gebäude"
+        },
+        "description": {
+          "en": "The building this mutation addresses, by id.",
+          "de": "Das adressierte Element (Gebäude), per Kennung."
+        },
+        "ref": {
+          "kind": "building"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newStructuralModel": {
+      "type": "string",
+      "enum": [
+        "planar",
+        "spatial",
+        "unstated"
+      ],
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Structural model of the seismic action effects",
+          "de": "Tragwerksmodell der Erdbebeneinwirkungen"
+        },
+        "group": "value",
+        "order": 20,
+        "widget": "select",
+        "options": {
+          "planar": {
+            "en": "Two planar models, one per direction",
+            "de": "Zwei ebene Modelle, eines je Richtung"
+          },
+          "spatial": {
+            "en": "Spatial model",
+            "de": "Räumliches Modell"
+          },
+          "unstated": {
+            "en": "Not stated",
+            "de": "Nicht angegeben"
+          }
+        }
+      },
+      "x-semio-rust": {
+        "type": "semio_s_artifact_norm_en1998_model::StructuralModel"
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@
     "sApR": 1.5,
     "aGr": 0.6,
     "deGroundCombo": "B-R",
-    "enGroundType": "b",
+    "enGroundType": "a",
     "enSpectrumType": "type1",
     "importanceClass": "ii",
     "vS30MS": 0.0,
@@ -210,7 +210,10 @@
       "overturningBaseYM": 0.0,
       "tieDownMomentNm": 0.0,
       "storeyStiffnessBasis": "declared",
-      "storeyStiffnessRatio": 1.0
+      "storeyStiffnessRatio": 1.0,
+      "nonstructuralGammaA": 1.0,
+      "analysisMethod": "derived",
+      "structuralModel": "unstated"
     }
   ],
   "bridges": [
@@ -221,11 +224,10 @@
       "vRdN": 2000000.0,
       "bearingDRdM": 0.4,
       "permanentGkN": 8000000.0,
-      "correlatedOccupancy": true,
       "variables": [
         {
           "id": "br-q1",
-          "category": "f",
+          "category": "trafficRoadSevere",
           "qkN": 1500000.0
         }
       ],
@@ -236,7 +238,8 @@
       "deckEiNm2": 0.0,
       "importanceClass": 2.0,
       "verticalPeriodS": 0.0,
-      "pierCrackedInertiaRatio": 1.0
+      "pierCrackedInertiaRatio": 1.0,
+      "bearingOffsetDisplacementM": 0.0
     }
   ],
   "assessments": [
@@ -271,7 +274,10 @@
       "shearCrackingBeforeYield": 0.0,
       "shearForceDemandN": 0.0,
       "intermediateSteelAreaM2": 0.0,
-      "analysisMethod": "derived"
+      "analysisMethod": "derived",
+      "retrofitChordRotationYieldRad": 0.0,
+      "retrofitChordRotationUltimateRad": 0.0,
+      "retrofitCapacitySource": ""
     }
   ],
   "silos": [
@@ -283,7 +289,7 @@
       "contentQkN": 4000000.0,
       "contentCategory": "e",
       "fillingRatio": 0.85,
-      "nRdN": 2000000.0,
+      "nRdN": 8000000.0,
       "vRdN": 1500000.0,
       "qNominal": 1.2
     }
@@ -377,12 +383,47 @@
   "accelerograms": [],
   "piers": [],
   "bearings": [],
-  "joints": [],
+  "joints": [
+    {
+      "id": "joint-1",
+      "buildingId": "bldg-office",
+      "storeyId": "s1",
+      "columnId": "col-c1",
+      "beamId": "beam-b1",
+      "xM": 6.0,
+      "yM": 4.0,
+      "columnMomentRdNm": 9000000.0,
+      "beamMomentRdNm": 4000000.0
+    },
+    {
+      "id": "joint-2",
+      "buildingId": "bldg-office",
+      "storeyId": "s2",
+      "columnId": "col-c1",
+      "beamId": "beam-b1",
+      "xM": 12.0,
+      "yM": 4.0,
+      "columnMomentRdNm": 7500000.0,
+      "beamMomentRdNm": 4000000.0
+    },
+    {
+      "id": "joint-3",
+      "buildingId": "bldg-office",
+      "storeyId": "s4",
+      "columnId": "col-c1",
+      "beamId": "beam-b1",
+      "xM": 12.0,
+      "yM": 12.0,
+      "columnMomentRdNm": 3500000.0,
+      "beamMomentRdNm": 4000000.0
+    }
+  ],
   "placements": [],
   "tieBeams": [],
   "slopes": [],
   "isolationSystems": [],
   "pierBases": [],
   "criticalRegions": [],
-  "cases": []
+  "cases": [],
+  "tankShellAssessments": []
 }

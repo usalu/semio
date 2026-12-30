@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "id": "exact",
+      "change": "none",
+      "candidate": true
+    },
+    {
+      "id": "other-id",
+      "change": "mutation",
+      "candidate": false
+    },
+    {
+      "id": "wrong-document",
+      "change": "document",
+      "refused": true
+    },
+    {
+      "id": "wrong-schema",
+      "change": "schema",
+      "refused": true
+    }
+  ]
+}

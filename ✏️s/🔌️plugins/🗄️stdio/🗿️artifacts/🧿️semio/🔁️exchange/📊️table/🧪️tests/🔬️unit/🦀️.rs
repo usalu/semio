@@ -184,3 +184,21 @@ fn unrepresentable_content_is_reported() {
     }
     assert_eq!(import_tables(&exported.bytes, TableFormat::Xlsx).unwrap().tables[0].name, "a_b");
 }
+
+#[test]
+fn xlsx_iso_date_cells_preserve_unrepresentable_precision_and_timezone() {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{construction::build_minimal_xlsx, snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxWorkbook}};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/iso-dates.json")).unwrap();
+    let cases = fixture["cases"].as_array().unwrap();
+    let mut cells = vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::InlineString("value".into()) }];
+    for (index, case) in cases.iter().enumerate() { cells.push(XlsxCell { row: index as u32 + 2, col: 0, value: XlsxCellValue::IsoDate(case["input"].as_str().unwrap().into()) }); }
+    let snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "dates".into(), cells }], shared_strings: vec![] });
+    let mut losses = Losses::default();
+    let tables = spreadsheet::tables(&snapshot, &mut losses).unwrap();
+    for (row, case) in tables[0].rows.iter().zip(cases) {
+        let input = case["input"].as_str().unwrap();
+        let expected = if case["kind"] == "date" { Cell::Date(Date::parse(input).unwrap()) } else { Cell::Text(input.into()) };
+        assert_eq!(row[0], expected, "{input}");
+    }
+    assert_eq!(losses.into_vec(), vec![Loss::new(LossKind::DateReadAsText, "dates", 3)]);
+}

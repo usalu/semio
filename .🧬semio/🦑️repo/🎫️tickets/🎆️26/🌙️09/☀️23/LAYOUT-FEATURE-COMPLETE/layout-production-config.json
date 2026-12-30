@@ -1,0 +1,9 @@
+{
+  "contributionConfig": "✏️s/🧑‍💻dev/🎭️variants/📏️layout/🏗️builder/🌐️vite/🟦️.ts",
+  "artifactPlugin": "semio-production-browser-artifacts",
+  "catalogAliases": {
+    "virtual:semio-playground-plugins": "🔌️plugins.json",
+    "virtual:semio-playground-variants": "🎠️playgrounds.json",
+    "virtual:semio-playground-session": "🎮️playground-session/🟦️.ts"
+  }
+}

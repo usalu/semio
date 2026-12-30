@@ -1,3 +1,5 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
+import {makeIfcSectionFixtureBytes} from "./ifc-section-fixture.ts";
 /** 🔲 Exercises native beam section editing and one-step history in the editor. */
 import { expect, test } from "bun:test";
 import { readFile, writeFile } from "node:fs/promises";
@@ -18,10 +20,10 @@ test("beam dimensions survive language change, export, and one undo and redo", a
     browser = await chromium.launch();
     const page = await browser.newPage({ acceptDownloads: true });
     page.setDefaultTimeout(7500);
-    const before = await readFile(join(captures, "ifc-beam-section-before.ifc"));
-    const open = async (name: string, buffer: Buffer) => {
+    const before = await makeIfcSectionFixtureBytes("beam","plain");
+    const open = async (name: string, buffer: Buffer, replace=false) => {
       await page.locator("#file").setInputFiles({ name, mimeType: "application/x-ifc", buffer });
-      await page.locator("#document-filename").getByText(name, { exact: true }).waitFor();
+      await awaitIfcBrowserOpen(page,name,replace);
       await page.locator("#entity").selectOption("41");
       await page.locator("#inspect-geometry").click();
       await page.locator("#beam-section-fields").waitFor();
@@ -53,7 +55,7 @@ test("beam dimensions survive language change, export, and one undo and redo", a
     expect(await download()).toEqual(before);
     await page.locator("#redo").click();
     expect(await download()).toEqual(after);
-    await open("resized-beam.ifc", after);
+    await open("resized-beam.ifc", after, true);
     expect(await dimensions()).toEqual(Object.values(vector.after).map(String));
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addScriptTag({ path: createRequire(import.meta.url).resolve("axe-core") });

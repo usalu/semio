@@ -7,8 +7,9 @@ import { pluginActorTraps } from "../../🔌️PluginRuntime/🟦️.tsx";
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import { downloadMediaExportBytes } from "../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
-import { askRecoveryRestoreV1, BROWSER_RECOVERY_TEXT_V1, createDocumentOpeningV1, DOCUMENT_OPENING_TEXT_V1, documentOpeningV1, OPENING_STALL_MS, openingPhaseTextV1, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_HEALTHY_MS, recoveryDocumentV1, recoveryRepeatsV1, recoveryStoppedTextV1, recoveryRestoreV1, rememberRecoveryDocumentV1, settleRecoveryRestoreV1, type RecoveryCopiesV1 } from "./🟦️.ts";
+import { askRecoveryRestoreV1, BROWSER_RECOVERY_TEXT_V1, createDocumentOpeningV1, DOCUMENT_OPENING_TEXT_V1, documentOpeningV1, OPENING_STALL_MS, openingPhaseTextV1, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_HEALTHY_MS, recoveryDocumentV1, recoveryStorageV1, recoveryRepeatsV1, recoveryStoppedTextV1, recoveryRestoreV1, rememberRecoveryDocumentV1, settleRecoveryRestoreV1, type RecoveryCopiesV1 } from "./🟦️.ts";
 
+import { recoveryIntentAvailableV1 } from "../../📚️DocumentLibrary/🧭️session/🟦️.ts";
 import type { LibraryRecoveryV1, LibraryStatesV1 } from "./📚️library/🟦️.ts";
 
 const COPIES = "copies";
@@ -81,11 +82,13 @@ export function BrowserRecoveryKeeperV1(props: BrowserRecoveryProps): null {
     return () => void (registered = null);
   }, [copies]);
   React.useEffect(() => {
-    if (libraryKey !== null) rememberRecoveryDocumentV1(globalThis.localStorage, { key: `${LIBRARY_KEY}${libraryKey}`, path: "library", documentId: libraryKey });
-    else if (path !== null && documentId !== null) rememberRecoveryDocumentV1(globalThis.localStorage, { key: browserDocumentKeyV1(path, documentId), path, documentId });
+    const storage = recoveryStorageV1("localStorage");
+    if (!storage) return;
+    if (libraryKey !== null) rememberRecoveryDocumentV1(storage, { key: `${LIBRARY_KEY}${libraryKey}`, path: "library", documentId: libraryKey });
+    else if (path !== null && documentId !== null) rememberRecoveryDocumentV1(storage, { key: browserDocumentKeyV1(path, documentId), path, documentId });
   }, [path, documentId, libraryKey]);
 
-  React.useEffect(() => pluginActorTraps.subscribe(() => noteRecoveryStopV1(globalThis.sessionStorage, { atMs: Date.now(), pageMs: performance.now(), opening: latest.current.open === null || documentOpeningV1.get() !== null })), []);
+  React.useEffect(() => pluginActorTraps.subscribe(() => { const storage = recoveryStorageV1("sessionStorage"); if (storage) noteRecoveryStopV1(storage, { atMs: Date.now(), pageMs: performance.now(), opening: latest.current.open === null || documentOpeningV1.get() !== null }); }), []);
 
   const savedNow = React.useRef(saved);
   savedNow.current = saved;
@@ -115,26 +118,28 @@ export function BrowserRecoveryKeeperV1(props: BrowserRecoveryProps): null {
   const [restoreEpoch, setRestoreEpoch] = React.useState(0);
   React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   React.useEffect(() => {
-    const wanted = recoveryRestoreV1(globalThis.sessionStorage);
+    const storage = recoveryStorageV1("sessionStorage");
+    if (!storage) return;
+    const wanted = recoveryRestoreV1(storage);
     const shown = libraryKey !== null ? (librarySaved ? `${LIBRARY_KEY}${libraryKey}` : null) : path !== null && documentId !== null && saved ? browserDocumentKeyV1(path, documentId) : null;
     if (wanted === null || shown === null || wanted === shown || restoring.current === wanted) return;
     let active = true;
     restoring.current = wanted;
-    const accepted = () => { if (recoveryRestoreV1(globalThis.sessionStorage) === wanted) settleRecoveryRestoreV1(globalThis.sessionStorage); };
+    const accepted = () => { if (recoveryRestoreV1(storage) === wanted) settleRecoveryRestoreV1(storage); };
     void (async () => {
       try {
         const bytes = await copies.read(wanted);
-        if (!active || recoveryRestoreV1(globalThis.sessionStorage) !== wanted) return;
+        if (!active || recoveryRestoreV1(storage) !== wanted) return;
         if (!bytes) throw Error("working copy missing");
         const archive = new File([bytes as BlobPart], documentArchiveFileNameV1(latest.current.appId ?? "document", new Date()), { type: DOCUMENT_ARCHIVE_MEDIA_TYPE });
         if (!await latest.current.onRestore(archive, accepted)) throw Error("working copy was not accepted");
         accepted();
       } catch {
-        if (active && recoveryRestoreV1(globalThis.sessionStorage) === wanted) latest.current.notify?.(localizedLabelTextV1(BROWSER_RECOVERY_TEXT_V1.restoreFailed, latest.current.noticeLocale?.() ?? globalThis.navigator.language));
+        if (active && recoveryRestoreV1(storage) === wanted) latest.current.notify?.(localizedLabelTextV1(BROWSER_RECOVERY_TEXT_V1.restoreFailed, latest.current.noticeLocale?.() ?? globalThis.navigator.language));
       } finally {
         if (restoring.current === wanted) {
           restoring.current = null;
-          if (!active && mounted.current && recoveryRestoreV1(globalThis.sessionStorage) === wanted) setRestoreEpoch((epoch) => epoch + 1);
+          if (!active && mounted.current && recoveryRestoreV1(storage) === wanted) setRestoreEpoch((epoch) => epoch + 1);
         }
       }
     })();
@@ -145,12 +150,12 @@ export function BrowserRecoveryKeeperV1(props: BrowserRecoveryProps): null {
 }
 
 export function BrowserRecoveryPanelV1({ folder, appId, onForget, copies, storedBackup, library, locale, reload = () => globalThis.location.reload() }: BrowserRecoveryProps & { readonly copies: RecoveryCopiesV1; readonly locale: string; readonly reload?: () => void }): React.ReactElement {
-  const document = React.useMemo(() => recoveryDocumentV1(globalThis.localStorage), []);
-  const [repeats, setRepeats] = React.useState(() => recoveryRepeatsV1(globalThis.sessionStorage, Date.now()));
+  const document = React.useMemo(() => recoveryDocumentV1(recoveryStorageV1("localStorage")), []);
+  const [repeats, setRepeats] = React.useState(() => recoveryRepeatsV1(recoveryStorageV1("sessionStorage"), Date.now()));
   const [copy, setCopy] = React.useState(false);
   const text = (label: Readonly<Record<string, string>>) => localizedLabelTextV1(label, locale);
   const labels = BROWSER_RECOVERY_TEXT_V1;
-  React.useEffect(() => pluginActorTraps.subscribe(() => queueMicrotask(() => setRepeats(recoveryRepeatsV1(globalThis.sessionStorage, Date.now())))), []);
+  React.useEffect(() => pluginActorTraps.subscribe(() => queueMicrotask(() => setRepeats(recoveryRepeatsV1(recoveryStorageV1("sessionStorage"), Date.now())))), []);
   React.useEffect(() => {
     if (document) void copies.read(document.key).then((bytes) => setCopy(bytes !== undefined), () => setCopy(false));
   }, [document, copies]);
@@ -161,7 +166,7 @@ export function BrowserRecoveryPanelV1({ folder, appId, onForget, copies, stored
     if (libraryDocument !== null) void library!.states(libraryDocument).then(setStates, (error: unknown) => console.error("[os-shell] the stored states could not be read", error));
   }, [libraryDocument]);
   const stamped = (label: Readonly<Record<string, string>>, at: number) => text(label).replace("{time}", new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "medium" }).format(at));
-  const restore = () => { askRecoveryRestoreV1(globalThis.sessionStorage, document!.key); void create(); };
+  const restore = () => { void create(document!.key); };
   const download = () => {
     if (libraryDocument !== null) return void library!.download(libraryDocument).catch((error: unknown) => console.error("[os-shell] the stored drawing could not be taken", error));
     void (storedBackup ?? backup)();
@@ -170,21 +175,30 @@ export function BrowserRecoveryPanelV1({ folder, appId, onForget, copies, stored
     const bytes = document ? await (library ? library.copy(document.documentId) : folder.read(document.key)) : null;
     if (bytes) downloadMediaExportBytes(documentArchiveFileNameV1(appId ?? "document", new Date()), DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes);
   };
-  const create = async () => {
+  const create = async (wanted?: string) => {
+    const session = () => recoveryStorageV1("sessionStorage");
+    if (wanted !== undefined && !recoveryIntentAvailableV1(session)) return;
     if (library) {
-      if (document) await library.leave(document.documentId).catch((error: unknown) => console.error("[os-shell] no new document to leave the stopped one for", error));
+      if (document) { try { await library.leave(document.documentId, wanted); } catch (error) { console.error("[os-shell] no new document to leave the stopped one for", error); return; } }
     } else {
-      for (const listed of document ? await folder.list(document.path).catch(() => []) : []) onForget(listed.documentId);
+      const listed = document ? await folder.list(document.path).catch(() => []) : [];
+      if (wanted !== undefined) {
+        const tab = session();
+        if (!tab) return;
+        try { askRecoveryRestoreV1(tab, wanted); if (recoveryRestoreV1(tab) !== wanted) return; } catch { return; }
+      }
+      for (const entry of listed) onForget(entry.documentId);
       if (document) onForget(document.documentId);
     }
-    forgetRecoveryStopsV1(globalThis.sessionStorage);
+    const storage = recoveryStorageV1("sessionStorage");
+    if (storage) forgetRecoveryStopsV1(storage);
     reload();
   };
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col items-center justify-center-safe overflow-y-auto overscroll-contain p-double text-center [overflow-wrap:anywhere]" role="alert" data-semio-browser-recovery={repeats ? "repeats" : "once"}>
       <p className="text-sm font-medium">{text(labels.title)}</p>
-      <p className="max-w-prose text-sm text-muted-foreground">{recoveryStoppedTextV1(globalThis.sessionStorage, Date.now(), repeats && copy && document !== null, locale)}</p>
+      <p className="max-w-prose text-sm text-muted-foreground">{recoveryStoppedTextV1(recoveryStorageV1("sessionStorage"), Date.now(), repeats && copy && document !== null, locale)}</p>
       <SharedBorderRow wrap className="w-fit max-w-full shrink-0 [&_button]:max-w-full [&_button]:whitespace-normal">
         <Button icon="rotate-ccw" text={text(labels.restart)} onClick={reload} />
         {!library && repeats && copy && document ? <Button icon="undo-2" text={text(labels.restore)} onClick={restore} /> : null}

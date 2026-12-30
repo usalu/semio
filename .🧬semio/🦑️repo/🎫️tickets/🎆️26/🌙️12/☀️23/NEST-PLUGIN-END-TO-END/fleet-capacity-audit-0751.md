@@ -1,0 +1,5 @@
+# Fleet capacity observation 2026-12-28 07:51 UTC
+
+`repo fleet status --json --section=hosts` lists g1-m22 free, 32,129,986,560 bytes free, but no execution record. `repo fleet why-not-ready g1-m22` says ready but degraded: native stage repeatedly fails frozen release Cargo preflight with `process.source.unresolved-module` in host capacity; this does not establish a runnable native release slice. Direct `repo fleet mesh call g1-m22 status --json` succeeded: 32,128,806,912 bytes free versus 25,769,803,776 floor; replica resynced=false, no source digest in boot state, and replica beat lag 171 seconds. Current source seal and executor admission are unproven.
+
+The fleet status reports g1-m21 refusing headroom despite 76,497,309,696 bytes free. g1-m10 reports execution headroom but busy due to CPU, load and memory pressure, and only 21,862,146,048 bytes free. g1-server has execution headroom but is busy on CPU/load; earlier direct status failed host authentication. No supported route to a fresh Pages release or current-source remote native slice is verified from these observations. No job was started or stopped.

@@ -1,0 +1,399 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🏗️beams/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🏗️beams/🦀️.rs
+@@ -192,7 +192,7 @@
+             ));
+         let rule = model_limits::cracked_rule(b);
+         if l1 <= 1e-9 {
+-            an = inputs::open(an.evidence_only(CheckStatus::UnverifiedBasis).explanation(lc("The span (field spanM) is not above 0, so there is no ratio of spans.", "Die Stützweite (Feld spanM) ist nicht größer als 0, daher gibt es kein Stützweitenverhältnis.")), true, |leaf| bref(b, leaf), &[inputs::Gap::new("spanM", "span", "Stützweite")]);
++            an = inputs::open(an.evidence_only(CheckStatus::UnverifiedBasis).explanation(lc("The span is not above 0, so there is no ratio of spans.", "Die Stützweite ist nicht größer als 0, daher gibt es kein Stützweitenverhältnis.")), true, |leaf| bref(b, leaf), &[inputs::Gap::new("spanM", "span", "Stützweite")]);
+         } else if let model_limits::CrackedRule::NotUsed = rule {
+             an = an.not_applicable(lc("Uncracked global analysis selected (cracked length fraction 0): the 15 % rule is not used.", "Ungerissene globale Berechnung gewählt (gerissener Längenanteil 0): die 15-%-Regel wird nicht angewendet."));
+         } else if let model_limits::CrackedRule::Broken(reason) = rule {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🔥️fire-and-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🔥️fire-and-bridge/🦀️.rs
+@@ -51,8 +51,8 @@
+ fn beyond_boards(thickness_m: f64) -> Option<LocalizedCopy> {
+     (thickness_m > THICKEST_BOARD_M).then(|| {
+         lc(
+-            format!("Outside the range of our model: {thickness_m} m of insulation are entered (field insulationThicknessM), but only boards up to {THICKEST_BOARD_M} m are calculated. Is the number meant in millimetres?"),
+-            format!("Außerhalb des Bereichs unseres Modells: Eingegeben sind {} m Dämmung (Feld insulationThicknessM), gerechnet wird nur bis {} m. Ist die Zahl in Millimetern gemeint?", semio_s_plugin_norm_compliance::german_number(thickness_m), semio_s_plugin_norm_compliance::german_number(THICKEST_BOARD_M)),
++            format!("Outside the range of our model: {thickness_m} m of insulation are entered, but only boards up to {THICKEST_BOARD_M} m are calculated. Is the number meant in millimetres?"),
++            format!("Außerhalb des Bereichs unseres Modells: Eingegeben sind {} m Dämmung, gerechnet wird nur bis {} m. Ist die Zahl in Millimetern gemeint?", semio_s_plugin_norm_compliance::german_number(thickness_m), semio_s_plugin_norm_compliance::german_number(THICKEST_BOARD_M)),
+         )
+     })
+ }
+@@ -62,8 +62,8 @@
+     let most = part_1_2::thickest_board_m(section_factor_m_inv);
+     (thickness_m > most).then(|| {
+         lc(
+-            format!("Outside the range of our model: a board of {:.0} mm on A_p/V = {section_factor_m_inv:.0} 1/m stores so much heat (φ > {}) that the formula of EN 1993-1-2, 4.2.5.2 can give too low a steel temperature; it is used up to {:.0} mm here (field insulationThicknessM).", thickness_m * 1e3, cat::LARGEST_PROTECTION_SHARE, most * 1e3),
+-            format!("Außerhalb des Bereichs unseres Modells: Eine Bekleidung von {:.0} mm bei A_p/V = {section_factor_m_inv:.0} 1/m speichert so viel Wärme (φ > {}), dass die Formel aus EN 1993-1-2, 4.2.5.2 eine zu niedrige Stahltemperatur liefern kann; sie wird hier bis {:.0} mm verwendet (Feld insulationThicknessM).", thickness_m * 1e3, cat::LARGEST_PROTECTION_SHARE, most * 1e3),
++            format!("Outside the range of our model: a board of {:.0} mm on A_p/V = {section_factor_m_inv:.0} 1/m stores so much heat (φ > {}) that the formula of EN 1993-1-2, 4.2.5.2 can give too low a steel temperature; it is used up to {:.0} mm here.", thickness_m * 1e3, cat::LARGEST_PROTECTION_SHARE, most * 1e3),
++            format!("Außerhalb des Bereichs unseres Modells: Eine Bekleidung von {:.0} mm bei A_p/V = {section_factor_m_inv:.0} 1/m speichert so viel Wärme (φ > {}), dass die Formel aus EN 1993-1-2, 4.2.5.2 eine zu niedrige Stahltemperatur liefern kann; sie wird hier bis {:.0} mm verwendet.", thickness_m * 1e3, cat::LARGEST_PROTECTION_SHARE, most * 1e3),
+         )
+     })
+ }
+@@ -251,7 +251,7 @@
+         )))
+     } else if bars > 0.0 && (col.reinforcement_f_yk_pa - HOLLOW_BAR_GRADE_PA).abs() > 1e3 {
+         let grade = col.reinforcement_f_yk_pa / 1e6;
+-        Some(("reinforcementFYkPa", lc(format!("{en}: its bars have f_yk = 500 MPa, entered are {grade:.0} MPa (field reinforcementFYkPa)."), format!("{de}: Ihre Bewehrung hat f_yk = 500 MPa, eingegeben sind {grade:.0} MPa (Feld reinforcementFYkPa)."))))
++        Some(("reinforcementFYkPa", lc(format!("{en}: its bars have f_yk = 500 MPa, entered are {grade:.0} MPa."), format!("{de}: Ihre Bewehrung hat f_yk = 500 MPa, eingegeben sind {grade:.0} MPa."))))
+     } else if !compressed {
+         Some(("actions", lc(format!("{en}: the column needs an axial compression force in every fire combination (field actions)."), format!("{de}: Die Stütze braucht in jeder Brandkombination eine Druckkraft (Feld actions)."))))
+     } else {
+@@ -356,8 +356,8 @@
+     let (util, n_ed, m_ed, k) = worst(&res);
+     let (axis_en, axis_de) = if res.weak { ("weak", "schwache") } else { ("strong", "starke") };
+     let ids = format!("{}, ndp.en1994.1-2.ks.{}.*", FIRE_NDPS.join(", "), if product == cat::column_fire::RebarProduct::HotRolled { "hot" } else { "cold" });
+-    let unverified_en = format!("{ids} (strength reduction of {} bars, EN 1992-1-2 Table 3.2a, field reinforcementProduct)", product.wire().replace('_', " "));
+-    let unverified_de = format!("{ids} (Festigkeitsabminderung für {}, EN 1992-1-2 Tabelle 3.2a, Feld reinforcementProduct)", product.german());
++    let unverified_en = format!("{ids} (strength reduction of {} bars, EN 1992-1-2 Table 3.2a)", product.wire().replace('_', " "));
++    let unverified_de = format!("{ids} (Festigkeitsabminderung für {}, EN 1992-1-2 Tabelle 3.2a)", product.german());
+     let mut chk = model.utilization(dim(util), dim(1.0)).explanation(lc(
+         format!("R{t_min:.0}: N_fi,Ed = {:.0} kN, M_fi,Ed = {:.1} kNm with the second-order factor {k:.2} (η_fi = {eta_fi:.2}); N_fi,pl = {:.0} kN, (EI)_fi = {:.1} MNm², N_fi,cr = {:.0} kN, λ̄_θ = {:.2}, χ_fi = {:.3}, N_fi,Rd = {:.0} kN, M_fi,pl,Rd = {:.1} kNm; steel mean {:.0} °C, hottest point {:.0} °C. Buckling about the {axis_en} axis governs, the moment acts about the strong axis. Linear N–M interaction; unverified: {unverified_en}.", n_ed / 1e3, m_ed / 1e3, res.n_pl / 1e3, res.ei / 1e6, res.n_cr / 1e3, res.lambda, res.chi, res.n_rd / 1e3, res.m_pl / 1e3, field.steel_mean(), field.max()),
+         format!("R{t_min:.0}: N_fi,Ed = {:.0} kN, M_fi,Ed = {} kNm mit dem Faktor {} nach Theorie II. Ordnung (η_fi = {}); N_fi,pl = {:.0} kN, (EI)_fi = {} MNm², N_fi,cr = {:.0} kN, λ̄_θ = {}, χ_fi = {}, N_fi,Rd = {:.0} kN, M_fi,pl,Rd = {} kNm; Stahl im Mittel {:.0} °C, heißester Punkt {:.0} °C. Knicken um die {axis_de} Achse maßgebend, das Moment wirkt um die starke Achse. Lineare N–M-Interaktion; ungeprüft: {unverified_de}.", n_ed / 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", m_ed / 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{k:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{eta_fi:.2}")), res.n_pl / 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", res.ei / 1e6)), res.n_cr / 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", res.lambda)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", res.chi)), res.n_rd / 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", res.m_pl / 1e3)), field.steel_mean(), field.max()),
+@@ -680,7 +680,7 @@
+         edge = if studs.rows.is_empty() {
+             edge.not_applicable(lc("No studs on the beam.", "Keine Bolzen am Träger."))
+         } else {
+-            edge.evidence_only(CheckStatus::UnverifiedBasis).explanation(lc("Stud edge distance not entered (field studEdgeDistanceM), but the beam has studs.", "Bolzenrandabstand nicht eingegeben (Feld studEdgeDistanceM), der Träger hat aber Bolzen."))
++            edge.evidence_only(CheckStatus::UnverifiedBasis).explanation(lc("Stud edge distance not entered, but the beam has studs.", "Bolzenrandabstand nicht eingegeben, der Träger hat aber Bolzen."))
+         };
+     } else {
+         edge = edge.minimum(length(beam.stud_edge_distance_m), length(edge_min)).explanation(lc(
+@@ -699,7 +699,7 @@
+         cross = if studs.rows.is_empty() {
+             cross.not_applicable(lc("No studs on the beam.", "Keine Bolzen am Träger."))
+         } else {
+-            cross.evidence_only(CheckStatus::UnverifiedBasis).explanation(lc("Stud transverse spacing not entered (field studTransverseSpacingM), but the beam has studs.", "Bolzenquerabstand nicht eingegeben (Feld studTransverseSpacingM), der Träger hat aber Bolzen."))
++            cross.evidence_only(CheckStatus::UnverifiedBasis).explanation(lc("Stud transverse spacing not entered, but the beam has studs.", "Bolzenquerabstand nicht eingegeben, der Träger hat aber Bolzen."))
+         };
+     } else {
+         cross = cross.minimum(length(beam.stud_transverse_spacing_m), length(cross_min)).explanation(lc(
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/📥️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/📥️inputs/🦀️.rs
+@@ -388,6 +388,6 @@
+         "cycles",
+         "nCycles",
+         lc(format!("The bridge girder has {} stress cycles; the fatigue checks would pass for any stress range.", beam.n_cycles), format!("Der Brückenträger hat {} Lastwechsel; die Ermüdungsnachweise wären für jede Schwingbreite erfüllt.", semio_s_plugin_norm_compliance::german_number(beam.n_cycles))),
+-        lc("Enter the number of stress cycles of the design life (field nCycles).", "Anzahl der Lastwechsel der Nutzungsdauer eingeben (Feld nCycles)."),
++        lc("Enter the number of stress cycles of the design life.", "Anzahl der Lastwechsel der Nutzungsdauer eingeben."),
+     );
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🚧️model-limits/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🚧️model-limits/🦀️.rs
+@@ -75,8 +75,8 @@
+             }
+             check.status = CheckStatus::UnverifiedBasis;
+             check.explanation = lc(
+-                format!("{} The position of a concentrated force is not entered (field xM): with it at mid-span, an own assumption, this row fails, with it at {:.0} % of the span it holds.", check.explanation.en, share * 100.0),
+-                format!("{} Die Lage einer Einzellast ist nicht eingegeben (Feld xM): In Feldmitte, einer eigenen Annahme, versagt diese Zeile, bei {:.0} % der Stützweite ist sie eingehalten.", check.explanation.de, share * 100.0),
++                format!("{} The position of a concentrated force is not entered: with it at mid-span, an own assumption, this row fails, with it at {:.0} % of the span it holds.", check.explanation.en, share * 100.0),
++                format!("{} Die Lage einer Einzellast ist nicht eingegeben: In Feldmitte, einer eigenen Annahme, versagt diese Zeile, bei {:.0} % der Stützweite ist sie eingehalten.", check.explanation.de, share * 100.0),
+             );
+             false
+         });
+@@ -94,7 +94,7 @@
+     let ids: Vec<&str> = actions.iter().filter(|a| is_unplaced(a.kind, a.f_k_n, a.q_area_pa, a.x_m)).map(|a| a.id.as_str()).collect();
+     (!ids.is_empty()).then(|| {
+         let ids = ids.join(", ");
+-        lc(format!("The position of the concentrated force {ids} is not entered (field xM); mid-span is an own assumption that can be too favourable here."), format!("Die Lage der Einzellast {ids} ist nicht eingegeben (Feld xM); Feldmitte ist eine eigene Annahme, die hier zu günstig sein kann."))
++        lc(format!("The position of the concentrated force {ids} is not entered; mid-span is an own assumption that can be too favourable here."), format!("Die Lage der Einzellast {ids} ist nicht eingegeben; Feldmitte ist eine eigene Annahme, die hier zu günstig sein kann."))
+     })
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/➕️extensions/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/➕️extensions/🦀️.rs
+@@ -112,7 +112,7 @@
+                     format!("No bearing length is entered (patchBearingLengthM = {}). The comparison F_Ed = {:.1} kN, F_Rd = {:.1} kN uses {:.0} mm, an own assumption without a source, so it proves nothing.{with_en}", b.patch_bearing_length_m, f_ed / 1e3, f_rd / 1e3, bearing * 1e3),
+                     format!("Keine Lasteinleitungslänge eingegeben (patchBearingLengthM = {}). Der Vergleich F_Ed = {} kN, F_Rd = {} kN nutzt {:.0} mm, eine eigene Annahme ohne Quelle, und ist daher kein Nachweis.{with_de}", semio_s_plugin_norm_compliance::german_number(b.patch_bearing_length_m), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f_ed / 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f_rd / 1e3)), bearing * 1e3),
+                 ))
+-                .remedy(Remedy::advisory(bref(b, "patchBearingLengthM"), lc("Enter the bearing length of the concentrated force (field patchBearingLengthM).", "Lasteinleitungslänge der Einzellast eingeben (Feld patchBearingLengthM).")));
++                .remedy(Remedy::advisory(bref(b, "patchBearingLengthM"), lc("Enter the bearing length of the concentrated force.", "Lasteinleitungslänge der Einzellast eingeben.")));
+         }
+         if u > 1.0 {
+             pl = pl.remedy(section_choice(b, lc("Select a heavier steel section or add web stiffeners.", "Schwereren Stahlquerschnitt wählen oder Stegsteifen anordnen."), |t| both(&t.steel)));
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🏛️columns/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🏛️columns/🦀️.rs
+@@ -15,8 +15,8 @@
+ pub(crate) fn buckling_length(col: &CompositeColumn) -> LocalizedCopy {
+     let length = format!("{:.2}", col.length_m);
+     lc(
+-        format!("The entered length of {length} m is used as buckling length (field lengthM): both ends held against sway, factor 1.0. In an unbraced frame the buckling length is longer and has to be entered instead."),
+-        format!("Die eingegebene Länge von {} m wird als Knicklänge verwendet (Feld lengthM): beide Enden gegen seitliches Verschieben gehalten, Beiwert 1,0. In einem verschieblichen Rahmen ist die Knicklänge größer und stattdessen einzugeben.", semio_s_plugin_norm_compliance::german_number(&length)),
++        format!("The entered length of {length} m is used as buckling length: both ends held against sway, factor 1.0. In an unbraced frame the buckling length is longer and has to be entered instead."),
++        format!("Die eingegebene Länge von {} m wird als Knicklänge verwendet: beide Enden gegen seitliches Verschieben gehalten, Beiwert 1,0. In einem verschieblichen Rahmen ist die Knicklänge größer und stattdessen einzugeben.", semio_s_plugin_norm_compliance::german_number(&length)),
+     )
+ }
+ 
+@@ -24,7 +24,7 @@
+ pub(crate) fn unplaced_bars(col: &CompositeColumn) -> Option<LocalizedCopy> {
+     (col.reinforcement_as_m2 > 0.0 && col.rebar_cover_m <= 1e-6).then(|| {
+         let assumed = part_column::rebar_axis_m(col) * 1e3;
+-        lc(format!("The axis distance of the longitudinal bars is not entered (field rebarCoverM); {assumed:.0} mm are an own assumption."), format!("Der Achsabstand der Längsbewehrung ist nicht eingegeben (Feld rebarCoverM); {assumed:.0} mm sind eine eigene Annahme."))
++        lc(format!("The axis distance of the longitudinal bars is not entered; {assumed:.0} mm are an own assumption."), format!("Der Achsabstand der Längsbewehrung ist nicht eingegeben; {assumed:.0} mm sind eine eigene Annahme."))
+     })
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
+@@ -690,15 +690,15 @@
+     }
+     type Edit = fn(&mut En1994Snapshot);
+     let cases: [(&str, &str, &[&str], Edit, Edit); 8] = [
+-        ("concentrated force P is not entered (field xM)", "Einzellast P ist nicht eingegeben (Feld xM)", &["6.2.2.vpl.beam-B1", "6.2.2.4.vm-sagging.beam-B1"], |d| d.beams[0].actions.push(force(0.0)), |d| d.beams[0].actions.push(force(1.0))),
+-        ("concentrated force P is not entered (field xM)", "Einzellast P ist nicht eingegeben (Feld xM)", &["6.2.1.2.hogging.beam-B1", "7.4.crack.beam-B1"], |d| {
++        ("concentrated force P is not entered", "Einzellast P ist nicht eingegeben", &["6.2.2.vpl.beam-B1", "6.2.2.4.vm-sagging.beam-B1"], |d| d.beams[0].actions.push(force(0.0)), |d| d.beams[0].actions.push(force(1.0))),
++        ("concentrated force P is not entered", "Einzellast P ist nicht eingegeben", &["6.2.1.2.hogging.beam-B1", "7.4.crack.beam-B1"], |d| {
+             (d.beams[0].support, d.beams[0].as_hogging_m2_per_m) = (SupportCondition::EndSpan, 1.0e-3);
+             d.beams[0].actions.push(force(0.0));
+         }, |d| {
+             (d.beams[0].support, d.beams[0].as_hogging_m2_per_m) = (SupportCondition::EndSpan, 1.0e-3);
+             d.beams[0].actions.push(force(1.0));
+         }),
+-        ("concentrated force P is not entered (field xM)", "Einzellast P ist nicht eingegeben (Feld xM)", &["9.7.3.mk.slab-S1", "9.7.5.vrd.slab-S1"], |d| d.slabs[0].actions.push(SlabAction::from(&force(0.0))), |d| d.slabs[0].actions.push(SlabAction::from(&force(1.0)))),
++        ("concentrated force P is not entered", "Einzellast P ist nicht eingegeben", &["9.7.3.mk.slab-S1", "9.7.5.vrd.slab-S1"], |d| d.slabs[0].actions.push(SlabAction::from(&force(0.0))), |d| d.slabs[0].actions.push(SlabAction::from(&force(1.0)))),
+         ("(field rebarCoverM)", "(Feld rebarCoverM)", &["6.7.1.scope.col-C1", "6.7.3.npl.col-C1", "6.7.3.mn.col-C1"], |d| d.columns[0].rebar_cover_m = 0.0, |d| d.columns[0].rebar_cover_m = 0.05),
+         ("(fields sectionHeightM,", "(Felder sectionHeightM,", &["6.7.1.scope.col-C1", "6.7.3.npl.col-C1", "6.7.3.mn.col-C1"], |d| d.columns[0].kind = ColumnKind::Encased, |_| {}),
+         ("(field actions); 0.75 kN/m² are an own assumption", "(Feld actions); 0,75 kN/m² sind eine eigene Annahme", &["9.3.sheeting.slab-S1"], |d| {
+@@ -743,7 +743,7 @@
+     assert_ne!(slab(0.25 * span_m, f_k_n).status, CheckStatus::Fail);
+     let open = slab(0.0, f_k_n);
+     assert!(open.status == CheckStatus::UnverifiedBasis && open.utilization > 1.0, "{:?} {}", open.status, open.utilization);
+-    assert!(open.explanation.en.contains("not entered (field xM)") && open.explanation.de.contains("nicht eingegeben (Feld xM)"), "{:?}", open.explanation);
++    assert!(open.explanation.en.contains("not entered") && open.explanation.de.contains("nicht eingegeben"), "{:?}", open.explanation);
+     assert_eq!(slab(0.0, 1e6).status, CheckStatus::Fail);
+ }
+ 
+@@ -954,7 +954,7 @@
+ fn the_entered_column_length_is_named_as_unconfirmed_buckling_length() {
+     use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
+     let families = ["6.7.1.scope", "6.7.3.npl", "6.7.3.mn", "1-2.4.3.5.column"];
+-    let (en, de) = ("m is used as buckling length (field lengthM): both ends held against sway, factor 1.0", "m wird als Knicklänge verwendet (Feld lengthM): beide Enden gegen seitliches Verschieben gehalten, Beiwert 1,0");
++    let (en, de) = ("m is used as buckling length: both ends held against sway, factor 1.0", "m wird als Knicklänge verwendet: beide Enden gegen seitliches Verschieben gehalten, Beiwert 1,0");
+     let names = |check: &semio_s_plugin_norm_compliance::CheckResult| check.explanation.en.contains(en) && check.explanation.de.contains(de);
+     let mut open = std::collections::BTreeSet::new();
+     let mut example = En1994Snapshot::example(AnnexChoice::De);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌐️geo-entities/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌐️geo-entities/🦀️.rs
+@@ -334,7 +334,7 @@
+         let results = evaluate("PILE-06", &c, |outcomes| {
+             rest_on_entry(outcomes, &["block"], &cohesion_entered);
+             if group.block_bearing_factor.is_none() {
+-                standing_on_rows(outcomes, &["block", "r_block_d"], &[stand_ins::missing_entry(format!("pileGroups[id={}]", group.id), ("bearing factor N_c of the block base, field blockBearingFactor", "Tragfähigkeitsbeiwert N_c der Blocksohle, Feld blockBearingFactor"), ("9.0", "9,0"), ("own assumption, source not yet found, favourable for a shallow block", "eigene Annahme, Quelle noch nicht gefunden, günstig für einen flachen Block"))]);
++                standing_on_rows(outcomes, &["block", "r_block_d"], &[stand_ins::missing_entry(format!("pileGroups[id={}]", group.id), ("bearing factor N_c of the block base", "Tragfähigkeitsbeiwert N_c der Blocksohle"), ("9.0", "9,0"), ("own assumption, source not yet found, favourable for a shallow block", "eigene Annahme, Quelle noch nicht gefunden, günstig für einen flachen Block"))]);
+             }
+             for (outcome, (pile, resistance)) in outcomes.iter_mut().filter(|outcome| outcome.key == "max_pile").zip(computed) {
+                 outcome.capacity = outcome.capacity.min(resistance);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧩️stand-ins/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧩️stand-ins/🦀️.rs
+@@ -14,7 +14,8 @@
+ 
+ /// 🧩️ An empty field whose value is favourable or has no source; the row names the field to enter.
+ pub fn missing_entry(path: String, label: (&str, &str), value: (&str, &str), basis: (&str, &str)) -> StandIn {
+-    let open = open_because((&format!("this entry is missing: {} ({path})", label.0), &format!("diese Eingabe fehlt: {} ({path})", label.1)));
++    let subject = path.rsplit_once("[id=").map_or("", |(_, id)| id.trim_end_matches(']'));
++    let open = open_because((&format!("this entry is missing: {} ({subject})", label.0), &format!("diese Eingabe fehlt: {} ({subject})", label.1)));
+     StandIn { note: value_note(label, value, basis), open, entry: Some((path, loc(label.0, label.1))) }
+ }
+ 
+@@ -49,29 +50,29 @@
+     let favourable = ("favourable, own assumption without a source", "günstig, eigene Annahme ohne Quelle");
+     let mut values = Vec::new();
+     match wall.backfill_slope_deg {
+-        None => values.push(missing_entry(row(), ("slope of the ground behind the wall, field backfillSlopeDeg", "Neigung des Geländes hinter der Wand, Feld backfillSlopeDeg"), ("0°, level ground", "0°, waagerechtem Gelände"), favourable)),
++        None => values.push(missing_entry(row(), ("slope of the ground behind the wall", "Neigung des Geländes hinter der Wand"), ("0°, level ground", "0°, waagerechtem Gelände"), favourable)),
+         Some(slope) if slope > 0.0 => values.push(shown(("height of the ground above the heel", "Höhe des Geländes über der Sohlhinterkante"), ("the wall height plus the rise of the ground over the base width", "der Wandhöhe und dem Anstieg des Geländes über die Sohlbreite"), ("cautious, the thrust acts on the full height", "vorsichtig, der Erddruck wirkt auf die ganze Höhe"))),
+         Some(_) => {}
+     }
+     if wall.back_batter_deg.is_none() {
+-        values.push(missing_entry(row(), ("batter of the wall back, field backBatterDeg", "Neigung der Wandrückseite, Feld backBatterDeg"), ("0°, a vertical back", "0°, einer senkrechten Rückseite"), favourable));
++        values.push(missing_entry(row(), ("batter of the wall back", "Neigung der Wandrückseite"), ("0°, a vertical back", "0°, einer senkrechten Rückseite"), favourable));
+     }
+     values
+ }
+ 
+ /// 🪨️ The ground under the base of a wall while its friction angle is not entered.
+ pub fn base_friction(wall: &semio_s_artifact_norm_en1997_model::RetainingWall) -> Vec<StandIn> {
+-    missing_when(wall.base_friction_deg.is_none(), || missing_entry(format!("retainingWalls[id={}]", wall.id), ("friction angle of the ground under the base, field baseFrictionDeg", "Reibungswinkel des Bodens unter der Sohle, Feld baseFrictionDeg"), ("the friction angle of the backfill", "dem Reibungswinkel der Hinterfüllung"), ("favourable on weaker ground, own assumption without a source", "günstig bei schwächerem Baugrund, eigene Annahme ohne Quelle")))
++    missing_when(wall.base_friction_deg.is_none(), || missing_entry(format!("retainingWalls[id={}]", wall.id), ("friction angle of the ground under the base", "Reibungswinkel des Bodens unter der Sohle"), ("the friction angle of the backfill", "dem Reibungswinkel der Hinterfüllung"), ("favourable on weaker ground, own assumption without a source", "günstig bei schwächerem Baugrund, eigene Annahme ohne Quelle")))
+ }
+ 
+ /// ⚖️ The position of the wall weight while it is not entered.
+ pub fn weight_arm(wall: &semio_s_artifact_norm_en1997_model::RetainingWall) -> Vec<StandIn> {
+-    missing_when(wall.weight_arm.is_none(), || missing_entry(format!("retainingWalls[id={}]", wall.id), ("distance of the wall weight from the toe, field weightArm", "Abstand der Wandlast von der Sohlvorderkante, Feld weightArm"), ("half the base width", "der halben Sohlbreite"), ("own assumption without a source", "eigene Annahme ohne Quelle")))
++    missing_when(wall.weight_arm.is_none(), || missing_entry(format!("retainingWalls[id={}]", wall.id), ("distance of the wall weight from the toe", "Abstand der Wandlast von der Sohlvorderkante"), ("half the base width", "der halben Sohlbreite"), ("own assumption without a source", "eigene Annahme ohne Quelle")))
+ }
+ 
+ /// 🏋️ The load on the crest of a slope while it is not entered.
+ pub fn crest_load(slope: &semio_s_artifact_norm_en1997_model::Slope) -> Vec<StandIn> {
+-    missing_when(slope.crest_load.is_none(), || missing_entry(format!("slopes[id={}]", slope.id), ("load on the crest of the slope, field crestLoad", "Auflast auf der Böschungskrone, Feld crestLoad"), ("0", "0"), ("favourable, own assumption without a source", "günstig, eigene Annahme ohne Quelle")))
++    missing_when(slope.crest_load.is_none(), || missing_entry(format!("slopes[id={}]", slope.id), ("load on the crest of the slope", "Auflast auf der Böschungskrone"), ("0", "0"), ("favourable, own assumption without a source", "günstig, eigene Annahme ohne Quelle")))
+ }
+ 
+ /// 🏛️ The loads along the length of a footing while the load case or one of its variable actions leaves one of them empty.
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧾️entity-catalogue-cases/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧾️entity-catalogue-cases/🦀️.rs
+@@ -45,7 +45,7 @@
+     let mut submerged = ground.clone();
+     if doc.groundwater_level < h && wall.backfill_saturated_gamma.is_none() {
+         let gamma_sat = (gamma + 2000.0) / 1000.0;
+-        submerged.push(stand_ins::missing_entry(format!("retainingWalls[id={}]", wall.id), ("saturated unit weight of the backfill, field backfillSaturatedGamma", "Wichte der gesättigten Hinterfüllung, Feld backfillSaturatedGamma"), (&format!("{gamma_sat:.1} kN/m³, the entered unit weight plus 2 kN/m³"), &format!("{} kN/m³, der eingegebenen Wichte plus 2 kN/m³", semio_s_plugin_norm_compliance::german_number(format_args!("{gamma_sat:.1}")))), ("own assumption without a source", "eigene Annahme ohne Quelle")));
++        submerged.push(stand_ins::missing_entry(format!("retainingWalls[id={}]", wall.id), ("saturated unit weight of the backfill", "Wichte der gesättigten Hinterfüllung"), (&format!("{gamma_sat:.1} kN/m³, the entered unit weight plus 2 kN/m³"), &format!("{} kN/m³, der eingegebenen Wichte plus 2 kN/m³", semio_s_plugin_norm_compliance::german_number(format_args!("{gamma_sat:.1}")))), ("own assumption without a source", "eigene Annahme ohne Quelle")));
+     }
+     let water = case(doc, &wall.id).with_n("h", h).with_n("ka", ka).with_n("gamma", gamma).with_s("water_table", "level").with_n("gamma_sat", wall.backfill_saturated_gamma.unwrap_or(gamma + 2000.0)).with_n("z_w", doc.groundwater_level.clamp(0.0, h.max(0.0))).with_n("q", wall.surcharge);
+     reference(report, "RW-05", &water, "retainingWalls", &wall.id, &label, &submerged);
+@@ -241,7 +241,7 @@
+     }
+     let mut values = vec![stand_ins::shown(("passive earth force in front of the footing", "Erdwiderstand vor dem Fundament"), ("0", "0"), ("cautious, it is left out", "vorsichtig, er bleibt außer Ansatz"))];
+     if undrained.is_none() && footing.base_interface_friction_deg.is_none() {
+-        values.push(stand_ins::missing_entry(format!("footings[id={}]", footing.id), ("friction angle of the base interface, field baseInterfaceFrictionDeg", "Reibungswinkel der Sohlfuge, Feld baseInterfaceFrictionDeg"), (&format!("{phi_deg:.1}°, the friction angle of the soil"), &format!("{}°, dem Reibungswinkel des Bodens", semio_s_plugin_norm_compliance::german_number(format_args!("{phi_deg:.1}")))), ("the most favourable value, own assumption without a source", "der günstigste Wert, eigene Annahme ohne Quelle")));
++        values.push(stand_ins::missing_entry(format!("footings[id={}]", footing.id), ("friction angle of the base interface", "Reibungswinkel der Sohlfuge"), (&format!("{phi_deg:.1}°, the friction angle of the soil"), &format!("{}°, dem Reibungswinkel des Bodens", semio_s_plugin_norm_compliance::german_number(format_args!("{phi_deg:.1}")))), ("the most favourable value, own assumption without a source", "der günstigste Wert, eigene Annahme ohne Quelle")));
+     }
+     values.extend(lengthwise_loads(&footing.id, lc));
+     reference(report, "GEO-F04", &c, "footings", &footing.id, &label, &values);
+@@ -288,7 +288,7 @@
+     let c = case(doc, &wall.id).with_n("gamma", wall.backfill_gamma).with_n("t", wall.embedment).with_n("phi_deg", wall.phi_deg).with_n("delta_deg", wall.delta_passive_deg).with_n("c", 0.0).with_n("q", 0.0).with_n("mobilisation", wall.passive_mobilisation.unwrap_or(1.0));
+     let mut values = vec![no_cohesion()];
+     if wall.passive_mobilisation.is_none() {
+-        values.push(stand_ins::missing_entry(format!("embeddedWalls[id={}]", wall.id), ("share of the passive pressure that is mobilised, field passiveMobilisation", "Anteil des mobilisierten Erdwiderstands, Feld passiveMobilisation"), ("1.0, the full passive pressure", "1,0, dem vollen Erdwiderstand"), ("favourable, it needs a large movement of the wall", "günstig, er setzt eine große Wandbewegung voraus")));
++        values.push(stand_ins::missing_entry(format!("embeddedWalls[id={}]", wall.id), ("share of the passive pressure that is mobilised", "Anteil des mobilisierten Erdwiderstands"), ("1.0, the full passive pressure", "1,0, dem vollen Erdwiderstand"), ("favourable, it needs a large movement of the wall", "günstig, er setzt eine große Wandbewegung voraus")));
+     }
+     values.push(stand_ins::shown(("surcharge in front of the wall", "Auflast vor der Wand"), ("0", "0"), ("cautious, it would raise the resistance", "vorsichtig, sie würde den Widerstand erhöhen")));
+     reference(report, "RW-03", &c, "embeddedWalls", &wall.id, &label, &values);
+@@ -327,7 +327,7 @@
+     let c = match pile.shaft_mobilisation_settlement {
+         Some(settlement) => c.with_n("s_ref_s", settlement),
+         None => {
+-            mobilisation.push(stand_ins::missing_entry(format!("piles[id={}]", pile.id), ("settlement that mobilises the shaft resistance, field shaftMobilisationSettlement", "Setzung bis zur vollen Mantelreibung, Feld shaftMobilisationSettlement"), ("1 % of the pile diameter", "1 % des Pfahldurchmessers"), ("own assumption, source not yet found", "eigene Annahme, Quelle noch nicht gefunden")));
++            mobilisation.push(stand_ins::missing_entry(format!("piles[id={}]", pile.id), ("settlement that mobilises the shaft resistance", "Setzung bis zur vollen Mantelreibung"), ("1 % of the pile diameter", "1 % des Pfahldurchmessers"), ("own assumption, source not yet found", "eigene Annahme, Quelle noch nicht gefunden")));
+             c
+         }
+     };
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/📊️table-twin/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/📊️table-twin/🦀️.rs
+@@ -21,8 +21,8 @@
+     let table = &diagram.table_twin;
+     let rows = table.columns.iter().map(|c| c.values.len()).max().unwrap_or(0);
+     let marker_headers = match locale {
+-        Locale::En => ["Marker", "x", "y", "Utilisation", "Check"],
+-        Locale::De => ["Markierung", "x", "y", "Ausnutzung", "Nachweis"],
++        Locale::En => ["Marker", "x", "y", "Utilisation"],
++        Locale::De => ["Markierung", "x", "y", "Ausnutzung"],
+     };
+     TableTwin {
+         caption: copy_text(&diagram.title, locale).to_string(),
+@@ -38,7 +38,6 @@
+                     format_number(m.at.x, locale),
+                     format_number(m.at.y, locale),
+                     m.utilisation.map_or_else(String::new, |u| format_percent(u, locale)),
+-                    m.bound_check.clone().unwrap_or_default(),
+                 ]
+             })
+             .collect(),
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs
+@@ -1177,3 +1177,32 @@
+         assert_eq!(cells[4].display(locale), format!("{} · {} · {}", fixture["edition"].as_str().unwrap(), fixture["source"].as_str().unwrap(), fixture[reason].as_str().unwrap()));
+     }
+ }
++
++/// 🔤️ No text a norm writes for a person names a document field by its identifier: the field's label says it.
++#[test]
++fn no_norm_text_names_a_field_by_its_identifier() {
++    fn named(directory: &std::path::Path, found: &mut Vec<String>) {
++        for entry in std::fs::read_dir(directory).expect("source directory") {
++            let path = entry.expect("source entry").path();
++            if path.is_dir() {
++                if !path.ends_with("🧪️tests") && !path.ends_with("target") {
++                    named(&path, found);
++                }
++            } else if path.extension().is_some_and(|extension| extension == "rs") {
++                for line in std::fs::read_to_string(&path).expect("source file").lines().filter(|line| !line.trim_start().starts_with("//")) {
++                    for word in ["field ", "Feld "] {
++                        for (at, _) in line.match_indices(word) {
++                            let name: String = line[at + word.len()..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
++                            if name.starts_with(|c: char| c.is_ascii_lowercase()) && name.chars().any(|c| c.is_ascii_uppercase()) {
++                                found.push(format!("{}: {word}{name}", path.display()));
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++    let mut found = Vec::new();
++    named(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../🗿️artifacts"), &mut found);
++    assert!(found.is_empty(), "identifiers in text: {found:#?}");
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
+@@ -690,15 +690,15 @@
+     }
+     type Edit = fn(&mut En1994Snapshot);
+     let cases: [(&str, &str, &[&str], Edit, Edit); 8] = [
+-        ("concentrated force P is not entered (field xM)", "Einzellast P ist nicht eingegeben (Feld xM)", &["6.2.2.vpl.beam-B1", "6.2.2.4.vm-sagging.beam-B1"], |d| d.beams[0].actions.push(force(0.0)), |d| d.beams[0].actions.push(force(1.0))),
+-        ("concentrated force P is not entered (field xM)", "Einzellast P ist nicht eingegeben (Feld xM)", &["6.2.1.2.hogging.beam-B1", "7.4.crack.beam-B1"], |d| {
++        ("concentrated force P is not entered", "Einzellast P ist nicht eingegeben", &["6.2.2.vpl.beam-B1", "6.2.2.4.vm-sagging.beam-B1"], |d| d.beams[0].actions.push(force(0.0)), |d| d.beams[0].actions.push(force(1.0))),
++        ("concentrated force P is not entered", "Einzellast P ist nicht eingegeben", &["6.2.1.2.hogging.beam-B1", "7.4.crack.beam-B1"], |d| {
+             (d.beams[0].support, d.beams[0].as_hogging_m2_per_m) = (SupportCondition::EndSpan, 1.0e-3);
+             d.beams[0].actions.push(force(0.0));
+         }, |d| {
+             (d.beams[0].support, d.beams[0].as_hogging_m2_per_m) = (SupportCondition::EndSpan, 1.0e-3);
+             d.beams[0].actions.push(force(1.0));
+         }),
+-        ("concentrated force P is not entered (field xM)", "Einzellast P ist nicht eingegeben (Feld xM)", &["9.7.3.mk.slab-S1", "9.7.5.vrd.slab-S1"], |d| d.slabs[0].actions.push(SlabAction::from(&force(0.0))), |d| d.slabs[0].actions.push(SlabAction::from(&force(1.0)))),
++        ("concentrated force P is not entered", "Einzellast P ist nicht eingegeben", &["9.7.3.mk.slab-S1", "9.7.5.vrd.slab-S1"], |d| d.slabs[0].actions.push(SlabAction::from(&force(0.0))), |d| d.slabs[0].actions.push(SlabAction::from(&force(1.0)))),
+         ("(field rebarCoverM)", "(Feld rebarCoverM)", &["6.7.1.scope.col-C1", "6.7.3.npl.col-C1", "6.7.3.mn.col-C1"], |d| d.columns[0].rebar_cover_m = 0.0, |d| d.columns[0].rebar_cover_m = 0.05),
+         ("(fields sectionHeightM,", "(Felder sectionHeightM,", &["6.7.1.scope.col-C1", "6.7.3.npl.col-C1", "6.7.3.mn.col-C1"], |d| d.columns[0].kind = ColumnKind::Encased, |_| {}),
+         ("(field actions); 0.75 kN/m² are an own assumption", "(Feld actions); 0,75 kN/m² sind eine eigene Annahme", &["9.3.sheeting.slab-S1"], |d| {
+@@ -743,7 +743,7 @@
+     assert_ne!(slab(0.25 * span_m, f_k_n).status, CheckStatus::Fail);
+     let open = slab(0.0, f_k_n);
+     assert!(open.status == CheckStatus::UnverifiedBasis && open.utilization > 1.0, "{:?} {}", open.status, open.utilization);
+-    assert!(open.explanation.en.contains("not entered (field xM)") && open.explanation.de.contains("nicht eingegeben (Feld xM)"), "{:?}", open.explanation);
++    assert!(open.explanation.en.contains("not entered") && open.explanation.de.contains("nicht eingegeben"), "{:?}", open.explanation);
+     assert_eq!(slab(0.0, 1e6).status, CheckStatus::Fail);
+ }
+ 
+@@ -954,7 +954,7 @@
+ fn the_entered_column_length_is_named_as_unconfirmed_buckling_length() {
+     use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
+     let families = ["6.7.1.scope", "6.7.3.npl", "6.7.3.mn", "1-2.4.3.5.column"];
+-    let (en, de) = ("m is used as buckling length (field lengthM): both ends held against sway, factor 1.0", "m wird als Knicklänge verwendet (Feld lengthM): beide Enden gegen seitliches Verschieben gehalten, Beiwert 1,0");
++    let (en, de) = ("m is used as buckling length: both ends held against sway, factor 1.0", "m wird als Knicklänge verwendet: beide Enden gegen seitliches Verschieben gehalten, Beiwert 1,0");
+     let names = |check: &semio_s_plugin_norm_compliance::CheckResult| check.explanation.en.contains(en) && check.explanation.de.contains(de);
+     let mut open = std::collections::BTreeSet::new();
+     let mut example = En1994Snapshot::example(AnnexChoice::De);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs
+@@ -84,7 +84,7 @@
+ 
+     pub fn naming(&self, check: CheckBuilder, needs: &[Need], reason: LocalizedCopy) -> CheckBuilder {
+         let open: Vec<&Need> = needs.iter().filter(|need| !need.given).collect();
+-        let list = |label: fn(&Need) -> &'static str| open.iter().map(|need| format!("{} ({})", label(need), need.path)).collect::<Vec<_>>().join(", ");
++        let list = |label: fn(&Need) -> &'static str| open.iter().map(|need| format!("{} ({})", label(need), need.path.rsplit_once("[id=").map_or("", |(_, id)| id.split(']').next().unwrap_or(id)))).collect::<Vec<_>>().join(", ");
+         let check = check.explanation(loc(&format!("{}: {}.", reason.en, list(|need| need.en)), &format!("{}: {}.", reason.de, list(|need| need.de))));
+         open.iter().fold(check, |check, need| check.remedy(Remedy::advisory(self.subject(&need.path), loc(&format!("Enter: {}.", need.en), &format!("Eingeben: {}.", need.de)))))
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -39,7 +39,7 @@
+     SpecTrace::new("V-063", "6.2.6", "members", Realisation::Check(&["en1993.6.2.6.v"]), SpecText::new("Shear resistance, plastic and elastic, per 6.2.6, realised as the member check en1993.6.2.6.v", "Querkrafttragfähigkeit, plastisch und elastisch, nach 6.2.6, umgesetzt als Stabnachweis en1993.6.2.6.v")),
+     SpecTrace::new("V-064", "6.2.7", "members", Realisation::Check(&["en1993.6.2.7.t"]), SpecText::new("Torsion stresses of open and closed sections per 6.2.7, realised as the member check en1993.6.2.7.t", "Torsionsspannungen offener und geschlossener Querschnitte nach 6.2.7, umgesetzt als Stabnachweis en1993.6.2.7.t")),
+     SpecTrace::new("V-065", "6.2.7(9)", "members", Realisation::Check(&["en1993.6.2.7.t"]), SpecText::new("Interaction of shear and torsion with the reduced plastic shear resistance per 6.2.7(9), realised as the member check en1993.6.2.7.t", "Interaktion von Querkraft und Torsion mit abgeminderter plastischer Querkrafttragfähigkeit nach 6.2.7(9), umgesetzt als Stabnachweis en1993.6.2.7.t")),
+-    SpecTrace::new("V-066", "6.2.7(1)", "members", Realisation::Check(&["en1993.6.2.7.w"]), SpecText::new("Warping torsion of a member under a point or uniform torque with fork, fixed, restrained-fork or cantilever warping supports (field warpingSupport) by the exact solution of E I_w θ'''' − G I_t θ'' = m, with σ_w = B/W_w summed elastically with N, M_y and M_z (6.2.7(1)); clauses 6.2.7(5)-(9) are not verified against the print", "Wölbkrafttorsion eines Stabs unter Einzel- oder Streckentorsionsmoment mit Gabel-, beidseitig eingespannten, eingespannt-gabelgelagerten oder Kragarm-Wölblagerungen (Feld warpingSupport) nach der exakten Lösung von E I_w θ'''' − G I_t θ'' = m, mit σ_w = B/W_w, elastisch überlagert mit N, M_y und M_z (6.2.7(1)); die Abschnitte 6.2.7(5)-(9) sind nicht gegen den Druck geprüft")),
++    SpecTrace::new("V-066", "6.2.7(1)", "members", Realisation::Check(&["en1993.6.2.7.w"]), SpecText::new("Warping torsion of a member under a point or uniform torque with fork, fixed, restrained-fork or cantilever warping supports by the exact solution of E I_w θ'''' − G I_t θ'' = m, with σ_w = B/W_w summed elastically with N, M_y and M_z (6.2.7(1)); clauses 6.2.7(5)-(9) are not verified against the print", "Wölbkrafttorsion eines Stabs unter Einzel- oder Streckentorsionsmoment mit Gabel-, beidseitig eingespannten, eingespannt-gabelgelagerten oder Kragarm-Wölblagerungen nach der exakten Lösung von E I_w θ'''' − G I_t θ'' = m, mit σ_w = B/W_w, elastisch überlagert mit N, M_y und M_z (6.2.7(1)); die Abschnitte 6.2.7(5)-(9) sind nicht gegen den Druck geprüft")),
+     SpecTrace::new("V-067", "6.2.8", "members", Realisation::Check(&["en1993.6.2.5.my"]), SpecText::new("Bending and shear: no reduction for VEd ≤ 0.5 Vpl,Rd, otherwise reduced yield strength fy,red = (1 − ρ) fy on the shear area with ρ = (2 VEd/Vpl,Rd − 1)² (6.2.8)", "Biegung und Querkraft: keine Abminderung für VEd ≤ 0,5 Vpl,Rd, sonst abgeminderte Streckgrenze fy,red = (1 − ρ) fy in der Schubfläche mit ρ = (2 VEd/Vpl,Rd − 1)² (6.2.8)")),
+     SpecTrace::new("V-068", "6.2.9.1", "members", Realisation::Check(&["en1993.6.2.9.mn"]), SpecText::new("Bending and axial force interaction of class 1 and 2 sections per 6.2.9.1, realised as the member check en1993.6.2.9.mn", "Interaktion von Biegung und Normalkraft für Querschnitte der Klassen 1 und 2 nach 6.2.9.1, umgesetzt als Stabnachweis en1993.6.2.9.mn")),
+     SpecTrace::new("V-069", "6.2.9.2", "members", Realisation::Check(&["en1993.6.2.9.mn"]), SpecText::new("Bending, shear and axial force with yield strength reduced in the shear area per 6.2.9.2, realised as the member check en1993.6.2.9.mn", "Biegung, Querkraft und Normalkraft mit abgeminderter Streckgrenze im Schubbereich nach 6.2.9.2, umgesetzt als Stabnachweis en1993.6.2.9.mn")),
+@@ -144,7 +144,7 @@
+     SpecTrace::new("V-253", "6.1.2", "coldFormedMembers", Realisation::Check(&["en1993.1-3.cf", "en1993.1-3.6.1.5", "en1993.1-3.6.1.7", "en1993.1-3.6.1.9", "en1993.1-3.6.1.11", "en1993.1-3.section.fe"]), SpecText::new("Axial tension and compression resistance of cold-formed members per 6.1.2, realised by the checks en1993.1-3.cf and en1993.1-3.6.1.; the torsion constants of the section are the informative row en1993.1-3.section.fe (section 5.1); the clause numbers were not read in print", "Zug- und Drucktragfähigkeit kaltgeformter Bauteile nach 6.1.2, umgesetzt durch die Nachweise en1993.1-3.cf und en1993.1-3.6.1.; die Torsionskennwerte des Querschnitts sind die informative Zeile en1993.1-3.section.fe (Abschnitt 5.1); die Abschnittsnummern wurden nicht im Druck gelesen")),
+     SpecTrace::new("V-254", "6.1.4", "coldFormedMembers", Realisation::Check(&["en1993.1-3.6.1.11"]), SpecText::new("Bending resistance of cold-formed members with effective section modulus per 6.1.4, realised as the check en1993.1-3.6.1.11", "Biegetragfähigkeit kaltgeformter Bauteile mit wirksamem Widerstandsmoment nach 6.1.4, umgesetzt als Nachweis en1993.1-3.6.1.11")),
+     SpecTrace::new("V-255", "6.1.5", "coldFormedMembers", Realisation::Check(&["en1993.1-3.6.1.5"]), SpecText::new("Web shear resistance V_b,Rd = (h_w/sin φ) t f_bv/γM0 with f_bv from the web slenderness λ_w = 0.346 (s_w/t) √(f_yb/E) (6.1.5, Table 6.1 with and without stiffened supports), realised as the check en1993.1-3.6.1.5", "Stegschubtragfähigkeit V_b,Rd = (h_w/sin φ) t f_bv/γM0 mit f_bv aus der Stegschlankheit λ_w = 0,346 (s_w/t) √(f_yb/E) (6.1.5, Tabelle 6.1 mit und ohne ausgesteifte Auflager), umgesetzt als Nachweis en1993.1-3.6.1.5")),
+-    SpecTrace::new("V-256", "6.1.7", "coldFormedMembers", Realisation::Check(&["en1993.1-3.6.1.7"]), SpecText::new("Web crippling under a local transverse force R_w,Rd = α t² √(f_yb E) (1 − 0.1 √(r/t)) (0.5 + √(0.02 l_a/t)) (2.4 + (φ/90)²)/γM1 for the load categories 1 and 2 (field cripplingCategory, bearing length supportLength), realised as the check en1993.1-3.6.1.7; the category coefficients are registry rows (unverified)", "Stegkrüppeln unter örtlicher Querlast R_w,Rd = α t² √(f_yb E) (1 − 0,1 √(r/t)) (0,5 + √(0,02 l_a/t)) (2,4 + (φ/90)²)/γM1 für die Laststellungen 1 und 2 (Feld cripplingCategory, Lagerlänge supportLength), umgesetzt als Nachweis en1993.1-3.6.1.7; die Kategoriebeiwerte sind Registerzeilen (ungeprüft)")),
++    SpecTrace::new("V-256", "6.1.7", "coldFormedMembers", Realisation::Check(&["en1993.1-3.6.1.7"]), SpecText::new("Web crippling under a local transverse force R_w,Rd = α t² √(f_yb E) (1 − 0.1 √(r/t)) (0.5 + √(0.02 l_a/t)) (2.4 + (φ/90)²)/γM1 for the load categories 1 and 2 (by load position and bearing length), realised as the check en1993.1-3.6.1.7; the category coefficients are registry rows (unverified)", "Stegkrüppeln unter örtlicher Querlast R_w,Rd = α t² √(f_yb E) (1 − 0,1 √(r/t)) (0,5 + √(0,02 l_a/t)) (2,4 + (φ/90)²)/γM1 für die Laststellungen 1 und 2 (nach Laststellung und Lagerlänge), umgesetzt als Nachweis en1993.1-3.6.1.7; die Kategoriebeiwerte sind Registerzeilen (ungeprüft)")),
+     SpecTrace::new("V-257", "6.1.8 (code section 6.1.11)", "coldFormedMembers", Realisation::Check(&["en1993.1-3.6.1.11"]), SpecText::new("Combined bending moment and local transverse force M_Ed/M_c,Rd + F_Ed/R_w,Rd ≤ 1.25, realised as the check en1993.1-3.6.1.11 (id carries the section number of the implementation); registry row ndp.en1993.v-257.1 unverified", "Kombination aus Biegemoment und örtlicher Querkraft M_Ed/M_c,Rd + F_Ed/R_w,Rd ≤ 1,25, umgesetzt als Nachweis en1993.1-3.6.1.11 (die Id trägt die Abschnittsnummer der Umsetzung); Registerzeile ndp.en1993.v-257.1 ungeprüft")),
+     SpecTrace::new("V-258", "6.1.9", "coldFormedMembers", Realisation::Check(&["en1993.1-3.6.1.9"]), SpecText::new("Axial compression with bending N_Ed/N_c,Rd + M_Ed/M_c,Rd ≤ 1 with N_c,Rd on the effective area and M_c,Rd as entered, realised as the check en1993.1-3.6.1.9; the shift ΔM of the effective centroid is not carried (no field), bending about one axis (unverified against the print)", "Druck mit Biegung N_Ed/N_c,Rd + M_Ed/M_c,Rd ≤ 1 mit N_c,Rd am wirksamen Querschnitt und eingegebenem M_c,Rd, umgesetzt als Nachweis en1993.1-3.6.1.9; die Verschiebung ΔM des wirksamen Schwerpunkts wird nicht geführt (kein Feld), Biegung um eine Achse (nicht gegen den Druck geprüft)")),
+     SpecTrace::new("V-259", "8", "fastenedJoints", Realisation::Check(&["en1993.1-3.8.3.shear", "en1993.1-3.8.3.net", "en1993.1-3.8.3.tension", "en1993.1-3.8.3.interaction", "en1993.1-3.8.3.spacing"]), SpecText::new("Screw and blind-rivet connections of cold-formed sheets per 8.3: bearing and fastener shear, net section, screw pull-over and pull-out, their interaction and the minimum spacings; every coefficient is a registry row ndp.en1993.1-3.fastener.* written from memory and unverified until the printed Tables 8.1 to 8.4 are compared", "Schrauben- und Blindnietverbindungen kaltgeformter Bleche nach 8.3: Lochleibung und Verbindungsmittelabscheren, Nettoquerschnitt, Durchknöpfen und Herausziehen von Schrauben, deren Interaktion und die Mindestabstände; jeder Beiwert ist eine Registerzeile ndp.en1993.1-3.fastener.*, aus dem Gedächtnis geschrieben und ungeprüft, bis die gedruckten Tabellen 8.1 bis 8.4 verglichen sind")),

@@ -29,6 +29,7 @@
       "bridgeA": 0.0,
       "bridgeB": 0.0,
       "bridgeCrowdPerM2": 0.0,
+      "bridgeDeckWidthM": 0.0,
       "actions": [
         {
           "id": "g",
@@ -79,16 +80,20 @@
       "steelPlateThicknessM": 0.0,
       "shearPlanes": 1,
       "fUK": 400000000.0,
+      "loadDirection": "notEntered",
+      "loadAngleRad": 0.0,
       "actions": [
         {
           "id": "g",
           "kind": "permanent",
+          "category": "notImposed",
           "loadDuration": "permanent",
           "fKN": 8000.0
         },
         {
           "id": "q",
           "kind": "imposed",
+          "category": "a",
           "loadDuration": "medium",
           "fKN": 10000.0
         }
@@ -138,7 +143,7 @@
       "dampingRatio": 0.02,
       "permanentLoadPa": 1000.0,
       "imposedLoadPa": 2000.0,
-      "psi2": 1.45
+      "psi2": 0.45
     }
   ],
   "diaphragms": [],

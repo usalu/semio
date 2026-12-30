@@ -1,5 +1,7 @@
 //! 🌬️ DIN 4108-3:2024-03 ventilated roof clearances and Figures 15 and 16.
 
+use super::{Limit, of};
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Outlet {
     OppositeEdge,
@@ -46,31 +48,33 @@ pub struct Limits {
 
 impl VentilatedRoof {
     /// 📐️ Checks one continuous airflow path in the selected figure and its two free openings.
-    pub fn evaluate(&self) -> Option<Limits> {
+    pub fn evaluate(&self, limit: Limit) -> Option<Limits> {
+        let row = |key: &str| of(limit, &format!("ventilated-roof.{key}"));
         if !self.slope_deg.is_finite() || !(0.0..90.0).contains(&self.slope_deg)
             || !nonnegative(self.free_height_m) || !nonnegative(self.inboard_sd_m)
         {
             return None;
         }
-        let low_slope = self.slope_deg < 5.0;
-        let inlet = self.inlet.minimum(0.002, 0.020)?;
+        let low_slope = self.slope_deg < row("low-slope-below");
+        let inlet = self.inlet.minimum(row("openings-share-min"), row("openings-per-metre-min"))?;
         let outlet = match self.outlet_type {
-            Outlet::RidgeOrHip if !low_slope => self.outlet.minimum(0.0005, 0.005)?,
-            _ => self.outlet.minimum(0.002, 0.020)?,
+            Outlet::RidgeOrHip if !low_slope => self.outlet.minimum(row("ridge-share-min"), row("ridge-per-metre-min"))?,
+            _ => self.outlet.minimum(row("openings-share-min"), row("openings-per-metre-min"))?,
         };
-        let mut height: f64 = 0.020;
-        let mut sd = 2.0;
-        let mut permitted = self.outlet_type != Outlet::OppositeEdge;
-        if low_slope {
+        let (height, sd, permitted) = if low_slope {
             if !positive(self.channel_roof_area_m2) || !positive(self.channel_width_m)
                 || !positive(self.path_length_m) || !(0.0..=1.0).contains(&self.inboard_r_fraction)
             {
                 return None;
             }
-            height = (0.002 * self.channel_roof_area_m2 / self.channel_width_m).max(0.050);
-            sd = 100.0;
-            permitted = self.outlet_type == Outlet::OppositeEdge && self.path_length_m <= 10.0 && self.inboard_r_fraction <= 0.20;
-        }
+            (
+                (row("low-slope.height-share-min") * self.channel_roof_area_m2 / self.channel_width_m).max(row("low-slope.height-min")),
+                row("low-slope.inboard-sd-min"),
+                (self.path_length_m <= row("low-slope.length-max")) & (self.inboard_r_fraction <= row("low-slope.inboard-share-max")) & (self.outlet_type == Outlet::OppositeEdge),
+            )
+        } else {
+            (row("height-min"), row("inboard-sd-min"), self.outlet_type != Outlet::OppositeEdge)
+        };
         let complies = permitted && self.free_height_m >= height && self.inlet.free_m2 >= inlet
             && self.outlet.free_m2 >= outlet && self.inboard_sd_m >= sd;
         Some(Limits { low_slope, height_m: height, inlet_m2: inlet, outlet_m2: outlet, inboard_sd_m: sd, complies })

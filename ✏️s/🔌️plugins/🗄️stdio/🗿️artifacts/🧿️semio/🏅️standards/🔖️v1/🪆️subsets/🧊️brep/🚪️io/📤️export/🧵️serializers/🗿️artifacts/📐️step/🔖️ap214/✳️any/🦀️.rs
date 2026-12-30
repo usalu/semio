@@ -83,7 +83,8 @@ fn curve_to_part21(b: &mut Part21Builder, curve: &BrepCurve) -> u64 {
         BrepCurve::Line { origin, direction } => {
             let point_id = point_to_part21(b, *origin);
             let dir_id = direction_to_part21(b, *direction);
-            let vector_id = b.alloc("VECTOR", vec![s(""), Part21Value::Ref(dir_id), Part21Value::Real(1.0.into())]);
+            let magnitude = direction.x.hypot(direction.y).hypot(direction.z);
+            let vector_id = b.alloc("VECTOR", vec![s(""), Part21Value::Ref(dir_id), Part21Value::Real(magnitude.into())]);
             b.alloc("LINE", vec![s(""), Part21Value::Ref(point_id), Part21Value::Ref(vector_id)])
         }
         BrepCurve::Circle { center, axis, radius } => {
@@ -200,6 +201,10 @@ fn build_part21(snapshot: &SemioBrepSnapshot) -> Result<semio_s_artifact_stdio_c
 
     let mut edge_ids: HashMap<&str, u64> = HashMap::new();
     for e in &snapshot.edges {
+        if let BrepCurve::Line { direction, .. } = &e.curve {
+            let magnitude = direction.x.hypot(direction.y).hypot(direction.z);
+            if !magnitude.is_finite() || magnitude == 0.0 { return Err(format!("edge {:?}: invalid line direction", e.id)); }
+        }
         let &start = vertex_ids.get(e.start_vertex.as_str()).ok_or_else(|| format!("edge {:?}: dangling start_vertex {:?}", e.id, e.start_vertex))?;
         let &end = vertex_ids.get(e.end_vertex.as_str()).ok_or_else(|| format!("edge {:?}: dangling end_vertex {:?}", e.id, e.end_vertex))?;
         let curve_id = curve_to_part21(&mut b, &e.curve);

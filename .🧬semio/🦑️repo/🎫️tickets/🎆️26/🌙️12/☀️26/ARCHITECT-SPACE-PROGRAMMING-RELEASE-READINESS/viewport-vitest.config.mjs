@@ -1,0 +1,1 @@
+export default { test: { include: ["🧪️tests/🖋️ink-canvas-domain-interaction/🟦️.tsx", "🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/🟦️.test.tsx", "🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/held-controls.test.tsx"], environment: "jsdom", maxWorkers: 1 } };

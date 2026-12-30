@@ -1,0 +1,5 @@
+# Fallible page raster conversion
+
+Page raster finishing now validates its colour step and requests the exact packed RGBA backing with a fallible allocation. It writes converted pixels directly into that backing instead of initializing the full output before replacing every byte. PNG export reports a finish failure through its existing error path, while a thumbnail can return no image. Existing colour quantization, border and opacity remain part of the output.
+
+The four neutral fixtures covered opaque conversion, thumbnail quantization and clamp, a border around an unchanged center, and invalid zero quantization. The extracted Rust implementation matched independent SQLite quantization and returned no image when a forced allocator refused its reservation. The prior source lacked fallible finishing in 20261228T095834263Z-95487-ytb9jq. The updated path passed 20261228T095903707Z-98092-yr8kan. This checks allocator refusal and pixel conversion, not the physical memory pressure of a full page or PNG encoding cancellation.

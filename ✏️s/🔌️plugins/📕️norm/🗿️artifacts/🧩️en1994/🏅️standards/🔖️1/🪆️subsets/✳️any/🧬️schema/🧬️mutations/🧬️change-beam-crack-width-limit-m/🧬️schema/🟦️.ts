@@ -8,4 +8,4 @@ export interface ChangeBeamCrackWidthLimitM {
   newWkLimitM: number;
 }
 
-export const parseChangeBeamCrackWidthLimitM: NormWireReader<ChangeBeamCrackWidthLimitM> = normWireObject<ChangeBeamCrackWidthLimitM>({ id: normWireRequired(normWireString), newWkLimitM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBeamCrackWidthLimitM: NormWireReader<ChangeBeamCrackWidthLimitM> = normWireObject<ChangeBeamCrackWidthLimitM>({ id: normWireRequired(normWireString), newWkLimitM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

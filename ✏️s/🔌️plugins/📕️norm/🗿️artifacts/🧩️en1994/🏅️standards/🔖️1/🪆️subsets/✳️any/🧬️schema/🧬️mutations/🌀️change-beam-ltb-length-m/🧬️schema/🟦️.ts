@@ -8,4 +8,4 @@ export interface ChangeBeamLtbLengthM {
   newLtbLengthM: number;
 }
 
-export const parseChangeBeamLtbLengthM: NormWireReader<ChangeBeamLtbLengthM> = normWireObject<ChangeBeamLtbLengthM>({ id: normWireRequired(normWireString), newLtbLengthM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBeamLtbLengthM: NormWireReader<ChangeBeamLtbLengthM> = normWireObject<ChangeBeamLtbLengthM>({ id: normWireRequired(normWireString), newLtbLengthM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

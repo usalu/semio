@@ -5,20 +5,20 @@ import math
 import numpy as np
 from clause_forms_shared import *
 
-INTERFACE_NA_DE = {"very_smooth": (0.025, 0.5), "smooth": (0.20, 0.6), "rough": (0.40, 0.7), "indented": (0.50, 0.9)}
-INTERFACE_EN = {"very_smooth": (0.25, 0.5), "smooth": (0.35, 0.6), "rough": (0.45, 0.7), "indented": (0.50, 0.9)}
+# c and mu of EN 1992-1-1 6.2.5(2) as corrected by AC:2010, item before 30 (page 6): c was 0.25, 0.35 and 0.45; the German annex keeps them.
+INTERFACE = {"very_smooth": (0.025, 0.5), "smooth": (0.20, 0.6), "rough": (0.40, 0.7), "indented": (0.50, 0.9)}
 
 
 def s05(case):
     n = case["num"]
     ratio = n["n_ed"] / n["n_rd"]
     a = float(np.interp(ratio, [0.1, 0.7, 1.0], [1.0, 1.5, 2.0]))
-    return {"exponent": a, "util": (abs(n["m_edz"]) / n["m_rdz"]) ** a + (abs(n["m_edy"]) / n["m_rdy"]) ** a}
+    return {"exponent": a, "util": (abs(n["m_edz"]) / n["m_rdz"]) ** a + (abs(n["m_edy"]) / n["m_rdy"]) ** a, "util_n": abs(n["n_ed"]) / n["n_rd"]}
 
 
 def s08(case):
     n = case["num"]
-    e0 = max(n["h"] / 30, 20.0)
+    e0 = max(n["h"] / 30, ndp("ndp.en1992.min-eccentricity", case["annex"]))
     values = {"e0": e0 * MM, "m_min": abs(n["n_ed"]) * e0 / 1e3}
     if "m_ed" in n:
         values["m_design@cap"] = abs(n["n_ed"]) * e0
@@ -49,15 +49,18 @@ def v01(case):
 
 def v05(case):
     n, annex = case["num"], case["annex"]
-    table = INTERFACE_NA_DE if annex == "De" else INTERFACE_EN
-    c, mu = table[case["text"].get("roughness", "rough")]
+    c, mu = INTERFACE[case["text"].get("roughness", "rough")]
     if n.get("fatigue", 0.0) > 0:
         c = 0.0
     fck, sn = n["fck"], n.get("sigma_n", 0.0)
     fcd, fctd = fcd_of(annex, fck), fctd_of(annex, fck)
     alpha = math.radians(n.get("alpha_deg", 90.0))
+    nu = nu_of(annex, fck)
+    if annex == "De":
+        kind = case["text"].get("roughness", "rough")
+        nu, c = min(nu, {"indented": 0.70, "rough": 0.50, "smooth": 0.20, "very_smooth": 0.20}[kind]), 0.0 if kind == "very_smooth" else c
     rho, fyd = n.get("rho", 0.0), fyd_of(annex, n.get("fyk", 500.0))
-    v_rdi = min((0.0 if sn < 0 else c * fctd) + mu * min(sn, 0.6 * fcd) + rho * fyd * (mu * math.sin(alpha) + math.cos(alpha)), 0.5 * nu_of(annex, fck) * fcd)
+    v_rdi = min((0.0 if sn < 0 else c * fctd) + mu * min(sn, 0.6 * fcd) + rho * fyd * (mu * math.sin(alpha) + math.cos(alpha)), 0.5 * nu * fcd)
     v_edi = n.get("beta", 1.0) * n["v_ed"] / (n["z"] * n["bi"])
     return {"util": v_edi / v_rdi, "v_rdi": v_rdi * MPA}
 
@@ -74,7 +77,7 @@ def v06(case):
 
 def t03(case):
     stiffness = np.array(case["list"]["stiffness"])
-    return {f"t_{i}": float(case["num"]["t_ed"] * k / stiffness.sum()) for i, k in enumerate(stiffness)}
+    return {f"t_{i}": float(case["num"]["t_ed"] / 1e3 * k / stiffness.sum()) for i, k in enumerate(stiffness)}
 
 
 HANDLERS = {"S-05": s05, "S-08": s08, "S-09": s09, "V-01": v01, "V-05": v05, "V-06": v06, "T-03": t03}

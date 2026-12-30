@@ -10,6 +10,7 @@ use super::measure::MeasureState;
 use super::mesh::MeshData;
 use super::overlays;
 use super::parts::{entity_points, fnv_hex, Part, PartContext, SceneTessellator};
+use super::parts::pattern_omitted;
 use super::picking::{entity_address, granularity, resolve, PickTarget};
 use super::pose::*;
 use super::scene::{EntityKind, Geometry, LocalizedCopy, PickPolicy, SceneEntity, StructuralScene, StyleState};
@@ -31,6 +32,7 @@ pub struct LoweringStats {
     pub instances: usize,
     pub meshes: usize,
     pub truncated: usize,
+    pub omitted: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -131,6 +133,7 @@ pub fn lower_dynamic(scene: &StructuralScene, inputs: &ViewportInputs, playback:
     order.sort_by_key(|&i| priority(scene.entities[i].entity.kind));
     let mut placed: HashMap<usize, Vec<Part>> = HashMap::new();
     let (mut budget, mut truncated) = (profile.instance_budget, 0);
+    let mut omitted = 0_u64;
     for i in order {
         let e = &scene.entities[i];
         let hidden_load = load_kind(e).is_some_and(|k| config.hidden_load_kinds.contains(&k));
@@ -138,6 +141,7 @@ pub fn lower_dynamic(scene: &StructuralScene, inputs: &ViewportInputs, playback:
         let parts = tess.parts(e, &ctx);
         if parts.len() > budget { truncated += 1; budget = 0; continue; }
         budget -= parts.len();
+        omitted = omitted.saturating_add(pattern_omitted(e));
         placed.insert(i, parts);
     }
 
@@ -145,14 +149,14 @@ pub fn lower_dynamic(scene: &StructuralScene, inputs: &ViewportInputs, playback:
     let mut mesh_ids: BTreeSet<String> = BTreeSet::new();
     let mut instances: Vec<Value> = Vec::new();
     let selected_util = scene.entities.iter().position(|e| selected.contains(&e.entity.id) && e.utilisation.is_some());
-    let worst_util = scene.entities.iter().enumerate().filter(|(i, e)| placed.contains_key(i) && e.utilisation.is_some()).max_by(|a, b| a.1.utilisation.as_ref().map_or(0.0, |u| u.ratio).total_cmp(&b.1.utilisation.as_ref().map_or(0.0, |u| u.ratio))).map(|(i, _)| i);
+    let worst_util = scene.entities.iter().enumerate().filter(|(i, e)| placed.contains_key(i) && e.utilisation.is_some()).max_by(|a, b| { let rank = |e: &SceneEntity| e.utilisation.as_ref().map_or((0, -1.0), |u| (u.status.severity(), u.ratio.unwrap_or(-1.0))); let (a, b) = (rank(a.1), rank(b.1)); a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)) }).map(|(i, _)| i);
     let with_fields = |i: &usize| placed.contains_key(i) && fields::resolve(&scene.entities[*i], &selection).is_some();
     let selected_field = (0..scene.entities.len()).find(|i| with_fields(i) && selected.contains(&scene.entities[*i].entity.id));
     let any_field = (0..scene.entities.len()).find(with_fields);
     let field_focus = if selected_util.is_some() { None } else { selected_field.or_else(|| (config.active_field.is_some() || worst_util.is_none()).then_some(any_field).flatten()) };
     let focus = selected_util.or(worst_util).filter(|_| field_focus.is_none());
     let mut field_values: Option<(String, Vec<Option<f64>>)> = None;
-    let mut field_legend: Option<(ResolvedFieldInfo, f64)> = None;
+    let mut field_legend: Option<(ResolvedFieldInfo, f64, f64)> = None;
 
     for (i, e) in scene.entities.iter().enumerate() {
         let Some(parts) = placed.get(&i) else { continue };
@@ -179,15 +183,15 @@ pub fn lower_dynamic(scene: &StructuralScene, inputs: &ViewportInputs, playback:
             }
             if field_focus == Some(i) && field_values.is_none() && !part.ghost {
                 if let (Some(values), Some(r)) = (&baked, fields::resolve(e, &selection)) {
-                    let (scale, symbol) = fields::scale_of(r.unit, config.unit);
-                    field_values = Some((mesh_id.clone(), values.iter().map(|v| Some(v * scale)).collect()));
-                    field_legend = Some((ResolvedFieldInfo { id: r.id.to_string(), symbol }, scale));
+                    let (scale, shift, symbol) = fields::scale_of(r.unit, config.unit);
+                    field_values = Some((mesh_id.clone(), values.iter().map(|v| Some(v * scale + shift)).collect()));
+                    field_legend = Some((ResolvedFieldInfo { id: r.id.to_string(), symbol }, scale, shift));
                 }
             }
             if focus == Some(i) && field_values.is_none() && !part.ghost {
                 let values = match stations {
                     Some((st, (t0, t1))) => (0..part.mesh.vertex_count()).map(|v| Some(station_value(st, t0 + part.mesh.point(v)[2].clamp(0.0, 1.0) * (t1 - t0)))).collect(),
-                    None => vec![e.utilisation.as_ref().map(|u| u.ratio); part.mesh.vertex_count()],
+                    None => vec![e.utilisation.as_ref().and_then(|u| u.ratio); part.mesh.vertex_count()],
                 };
                 field_values = Some((mesh_id.clone(), values));
             }
@@ -213,9 +217,9 @@ pub fn lower_dynamic(scene: &StructuralScene, inputs: &ViewportInputs, playback:
     }
 
     let scalar_field = field_values.map(|(mesh_id, values)| match &field_legend {
-        Some((info, scale)) => {
+        Some((info, scale, shift)) => {
             let title = fields::title(&info.id);
-            World3dScalarField::new(mesh_id, World3dScalarDomain::Vertex, values, config.ramp.framework(), World3dScalarRange { min: lo * scale, max: hi * scale }, World3dText::new(title.en, title.de)).with_unit(info.symbol).with_ticks(5)
+            World3dScalarField::new(mesh_id, World3dScalarDomain::Vertex, values, config.ramp.framework(), World3dScalarRange { min: lo * scale + shift, max: hi * scale + shift }, World3dText::new(title.en, title.de)).with_unit(info.symbol).with_ticks(5)
         }
         None => World3dScalarField::new(mesh_id, World3dScalarDomain::Vertex, values, config.ramp.framework(), World3dScalarRange { min: 0.0, max: config.domain_max }, Viewport3dWindowConfig::legend_title()).with_ticks(5),
     });
@@ -228,7 +232,7 @@ pub fn lower_dynamic(scene: &StructuralScene, inputs: &ViewportInputs, playback:
     };
     let selection_ids: Vec<String> = scene.entities.iter().filter(|e| selected.contains(&e.entity.id)).filter_map(|e| entity_address(e.entity.kind, &e.entity.id)).collect();
     let hovered = scene.entities.iter().find(|e| hovered.as_deref() == Some(e.entity.id.as_str())).and_then(|e| entity_address(e.entity.kind, &e.entity.id));
-    let stats = LoweringStats { entities: placed.len(), instances: instances.len(), meshes: meshes.len(), truncated };
+    let stats = LoweringStats { entities: placed.len(), instances: instances.len(), meshes: meshes.len(), truncated, omitted };
     let readout = track.map(|t| playback::readout(t, playback.value));
     LoweredViewport {
         pick_targets_json: pick_targets(scene, &placed),

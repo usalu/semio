@@ -1,0 +1,5 @@
+# Worker status watch backpressure
+
+The macOS client previously enqueued every decoded watch snapshot on the main queue. Its watch runs on a detached thread; synchronous main delivery now bounds that queue to the current snapshot and applies socket backpressure, while preserving answer and disconnect order and the latest rendered state. The generation guard ignores stale results after reset. Reset shuts down the old socket; quit shuts down and exits. Neither joins or waits on the detached watch thread.
+
+Current source already has a per-line autorelease pool; the pre-restart installed binary’s exact source revision was not established. The bounded service closes a stalled reader after its deadline. The focused source/neutral fixture check and existing independent-Python service bounds suite passed: 10 tests, 65 assertions, including paused-reader backlog and disconnect. No Swift compile, AppKit stress test, reinstall or restart was performed during WFC; the source check does not exercise native dispatch. The observed 7 GiB incident is consistent with, but not proven caused by, the unbounded dispatch queue.

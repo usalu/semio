@@ -18,7 +18,7 @@ impl<Op> protocol::MutationKind<En1992Snapshot, Op> for ChangeDesignWorkingLife 
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "change", entity: "design-working-life", kind: "change-design-working-life", record: "ChangedDesignWorkingLife" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Change design working life to {} years", self.new_years), &format!("Geplante Nutzungsdauer auf {} Jahre ändern", self.new_years))
+        semio_ui_locale::LocalizedLabel::native(&format!("Change design working life to {} years", self.new_years), &format!("Geplante Nutzungsdauer auf {} Jahre ändern", self.new_years.to_string().replace('.', ",")))
     }
 }
 

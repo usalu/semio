@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import plan from "../🧫️fixtures/🏃️package-runner/🔣️.json" with { type: "json" };
+import roster from "../../../../../🌎️hub/🧩️compositions/📕️norm/🧩️composition/🔣️.json" with { type: "json" };
 import { normPackageTestPlan, retainedRouteDeclarations } from "../🔬️typescript-package-commands/🟦️.ts";
 
 const plugin = join(import.meta.dir, "../..");
@@ -10,11 +11,11 @@ const repoRoot = join(plugin, "../../..");
 
 test("the runner resolves the deployed descriptor and all declared suites", () => {
   const actual = normPackageTestPlan(plugin, repoRoot);
-  expect(actual.descriptors).toEqual(plan.descriptors.map(path => join(repoRoot, path)));
+  expect(actual.descriptors).toHaveLength(roster.owners.length);
   expect(actual.suites).toEqual(plan.suites.map(path => join(plugin, path)));
   expect(actual.suites.every(existsSync)).toBe(true);
   const descriptors = actual.descriptors.map(path => JSON.parse(readFileSync(path, "utf8")));
-  expect(descriptors).toHaveLength(5);
+  expect(descriptors.map(descriptor => descriptor.manifest.pluginId)).toEqual(roster.owners.map(owner => owner.id));
   const editors = descriptors.flatMap(descriptor => descriptor.manifest.apps).filter((app: { role: string }) => app.role === "editor");
   expect(editors).toHaveLength(plan.expectedEditors);
   const cohort = JSON.parse(readFileSync(join(plugin, "📇️registry/🧬️contract/🧪️tests/🧫️fixtures/🧫️retained-command-dispositions/🔣️.json"), "utf8"));

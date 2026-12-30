@@ -1,0 +1,74 @@
+{
+  "cases": [
+    {
+      "target": "A1",
+      "generation": "7",
+      "revision": "0202020202020202020202020202020202020202020202020202020202020202",
+      "state": "none",
+      "choices": []
+    },
+    {
+      "target": "A1",
+      "generation": "7",
+      "revision": "0202020202020202020202020202020202020202020202020202020202020202",
+      "state": "hidden",
+      "choices": []
+    },
+    {
+      "target": "A1",
+      "generation": "7",
+      "revision": "0202020202020202020202020202020202020202020202020202020202020202",
+      "state": "unavailable",
+      "choices": []
+    },
+    {
+      "target": "A1",
+      "generation": "7",
+      "revision": "0202020202020202020202020202020202020202020202020202020202020202",
+      "state": "choices",
+      "choices": [
+        "Red",
+        "Blue"
+      ]
+    },
+    {
+      "target": "A1",
+      "generation": "7",
+      "revision": "0202020202020202020202020202020202020202020202020202020202020202",
+      "state": "choices",
+      "choices": [
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx",
+        "xxxxxxx"
+      ]
+    }
+  ]
+}

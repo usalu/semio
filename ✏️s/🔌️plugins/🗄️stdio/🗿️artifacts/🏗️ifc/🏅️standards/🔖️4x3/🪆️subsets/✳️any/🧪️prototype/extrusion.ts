@@ -9,7 +9,7 @@ import type { IfcDiff } from "../🧬️schema/🔺️diff/🟦️.ts";
 
 type Dimension = { index: number; domain: IfcTypeExpression; value: number };
 export type BeamSection = { profile: bigint; width: Dimension; height: Dimension };
-export type ExtrusionDepth = Dimension & { product: bigint; item: bigint; section?: BeamSection; materialAssignment?: { relation: bigint; material: bigint } };
+export type ExtrusionDepth = Dimension & { product: bigint; item: bigint; section?: BeamSection; roundColumn?: { profile: bigint; radius: Dimension }; hollowColumn?: { profile: bigint; radius: number; thickness: number }; materialAssignment?: { relation: bigint; material: bigint } };
 
 function oneReference(value: IfcValue | undefined, aggregate = false): bigint | undefined {
   const child = aggregate ? (value?.kind === "aggregate" && value.value.length === 1 ? value.value[0] : undefined) : value;
@@ -87,6 +87,11 @@ export async function inspectExtrusionDepth(snapshot: IfcSnapshot, productId: bi
   const rectangle = profile?.name === "IFCRECTANGLEPROFILEDEF" && !profile.complex?.length &&
     profileType?.kind === "enum" && profileType.value === "AREA" ? profile : undefined;
   const width = rectangle && dimension(rectangle, "XDIM"), height = rectangle && dimension(rectangle, "YDIM");
+  const circle = columnSafe && profile?.name === "IFCCIRCLEPROFILEDEF" && profile.args.length === 4 && !profile.complex?.length && profileType?.kind === "enum" && profileType.value === "AREA" && dimension(profile, "RADIUS") ? profile : undefined;
+  const outer = profile?.name === "IFCCIRCLEHOLLOWPROFILEDEF" ? dimension(profile,"RADIUS") : undefined;
+  const thickness = profile?.name === "IFCCIRCLEHOLLOWPROFILEDEF" ? dimension(profile,"WALLTHICKNESS") : undefined;
+  const hollow = columnSafe && profile?.name === "IFCCIRCLEHOLLOWPROFILEDEF" && profile.args.length === 5 && !profile.complex?.length && profileType?.kind === "enum" && profileType.value === "AREA" && outer && thickness && thickness.value < outer.value ? profile : undefined;
+  const sectionProfile = rectangle ?? circle ?? hollow;
   let ownedProfile = 0, sharedProfile = false;
   const owners = new Map([[shape.id, product.id], [representation.id, shape.id], [item.id, representation.id]]);
   const seen = new Set<bigint>();
@@ -139,7 +144,7 @@ export async function inspectExtrusionDepth(snapshot: IfcSnapshot, productId: bi
         productReferences.set(record.id, references);
         if (matches !== 1 || references !== 1) { relationshipSafe = false; if (product.name === "IFCCOLUMN") columnSafe = false; }
       }
-      if (value.value === rectangle?.id) {
+      if (value.value === sectionProfile?.id) {
         if (record.id === item.id) ownedProfile++;
         else sharedProfile = true;
       }
@@ -151,11 +156,11 @@ export async function inspectExtrusionDepth(snapshot: IfcSnapshot, productId: bi
   }
   if (seen.size !== owners.size) return undefined;
   control.signal?.throwIfAborted();
-  if (rectangle) {
+  if (sectionProfile) {
     for (const args of [snapshot.header.fileDescription, snapshot.header.fileName, snapshot.header.fileSchema]) {
       for (const value of entityValues({ id: 0n, name: "", args, complex: [] })) {
         if (++scanned % 1024 === 0) await ifcCheckpoint(control, "extrusion-references", scanned, 0);
-        if (value.kind === "reference" && (value.value === rectangle.id || (product.name === "IFCSLAB" && slabDuplicate || product.name === "IFCWALL" && wallDimensions) && (value.value === shape.id || value.value === representation.id || value.value === item.id || value.value === productId))) sharedProfile = true;
+        if (value.kind === "reference" && (value.value === sectionProfile.id || (product.name === "IFCSLAB" && slabDuplicate || product.name === "IFCWALL" && wallDimensions) && (value.value === shape.id || value.value === representation.id || value.value === item.id || value.value === productId))) sharedProfile = true;
         if (value.kind === "reference" && (value.value === productId || value.value === materialRelation)) { relationshipSafe = false; if (product.name === "IFCCOLUMN") columnSafe = false; }
       }
     }
@@ -163,10 +168,16 @@ export async function inspectExtrusionDepth(snapshot: IfcSnapshot, productId: bi
   const section = rectangle && (product.name !== "IFCCOLUMN" || columnSafe) && width && height && ownedProfile === 1 && !sharedProfile
     ? { profile: rectangle.id, width, height }
     : undefined;
-  if (product.name === "IFCCOLUMN" && !section) return undefined;
+  const roundColumn = circle && columnSafe && ownedProfile === 1 && !sharedProfile
+    ? { profile: circle.id, radius: dimension(circle, "RADIUS")! }
+    : undefined;
+  const hollowColumn = hollow && columnSafe && ownedProfile === 1 && !sharedProfile
+    ? { profile: hollow.id, radius: outer!.value, thickness: thickness!.value }
+    : undefined;
+  if (product.name === "IFCCOLUMN" && !section && !roundColumn && !hollowColumn) return undefined;
   control.signal?.throwIfAborted();
   const materialAssignment = section && relationshipSafe && materialRelation !== undefined && materialIdentity !== undefined ? { relation: materialRelation, material: materialIdentity } : undefined;
-  return { product: productId, item: item.id, ...depth, ...(section && { section }), ...(materialAssignment && { materialAssignment }) };
+  return { product: productId, item: item.id, ...depth, ...(section && { section }), ...(roundColumn && { roundColumn }), ...(hollowColumn && { hollowColumn }), ...(materialAssignment && { materialAssignment }) };
 }
 
 
@@ -189,6 +200,21 @@ export function beamDimensionsDiff(target: ExtrusionDepth, length: IfcValue, wid
     return modified.length ? [{ id, diff: { args: { modified } } }] : [];
   });
   return { entities: { modified: changes } };
+}
+
+/** ⭕ Stage one reversible height and radius change for a private circular column. */
+export function roundDimensionsDiff(target: ExtrusionDepth, height: IfcValue, radius: IfcValue): IfcDiff {
+  const section=target.roundColumn;
+  if(!section)throw Error("column.section-unrepresentable");
+  const groups:{id:bigint;field:Dimension;value:IfcValue}[]=[
+    {id:target.item,field:target,value:height},
+    {id:section.profile,field:section.radius,value:radius},
+  ];
+  const modified=groups.flatMap(({id,field,value})=>{
+    if(value.kind!=="real"||!Number.isFinite(ifcNumber(value))||ifcNumber(value)<=0)throw Error("column.section-unrepresentable");
+    return ifcNumber(value)===field.value?[]:[{id,diff:{args:{modified:[{index:field.index,value}]}}}];
+  });
+  return {entities:{modified}};
 }
 
 /** 🧱 Checks the extracted, world-space rectangular column mesh before publication. */
@@ -215,4 +241,29 @@ export function validRectangularExtrusionPreview(mesh: { positions: readonly (re
     if (!cross.every(Number.isFinite) || cross.every(n => n === 0)) return false;
   }
   return points.size === 8;
+}
+
+/** ⭕ Validate a bounded, finite nondegenerate round-column preview before publishing its height edit. */
+export function validRoundColumnPreview(mesh: { positions: readonly (readonly number[])[]; indices: readonly number[] } | null | undefined): boolean {
+  if (!mesh || mesh.indices.length < 36 || mesh.indices.length % 3 || mesh.indices.length > 20000) return false;
+  const points = new Set<string>();
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    const triangle: number[][] = [];
+    for (let j = 0; j < 3; j++) {
+      const index = mesh.indices[i + j];
+      if (!Number.isSafeInteger(index) || index! < 0 || index! >= mesh.positions.length) return false;
+      const point = mesh.positions[index!];
+      if (!point || point.length !== 3 || !point.every(Number.isFinite)) return false;
+      points.add(point.join(","));
+      triangle.push([...point]);
+    }
+    const [a,b,c] = triangle;
+    const u=b!.map((n,k)=>n-a![k]!),v=c!.map((n,k)=>n-a![k]!);
+    const scale=Math.max(...u.map(Math.abs),...v.map(Math.abs));
+    if (!Number.isFinite(scale) || scale === 0) return false;
+    const x=u.map(n=>n/scale),y=v.map(n=>n/scale);
+    const cross=[x[1]!*y[2]!-x[2]!*y[1]!,x[2]!*y[0]!-x[0]!*y[2]!,x[0]!*y[1]!-x[1]!*y[0]!];
+    if (!cross.every(Number.isFinite) || cross.every(n=>n===0)) return false;
+  }
+  return points.size >= 12;
 }

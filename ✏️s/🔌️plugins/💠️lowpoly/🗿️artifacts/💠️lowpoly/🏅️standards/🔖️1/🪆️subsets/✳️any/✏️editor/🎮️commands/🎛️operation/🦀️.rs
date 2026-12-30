@@ -5,7 +5,7 @@ use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutati
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::mesh_edit, editor::lowpoly::session::LowpolyScratch};
 use semio_s_artifact_lowpoly_lowpoly_view::{resolve_active_object_id, utility_param_bool, utility_params_value};
 use semio_s_artifact_lowpoly_lowpoly_kit::gumball::world_origin_in;
-use semio_s_artifact_lowpoly_lowpoly_kit::framing::{screen_axes, CAMERA_VIEW_PARAM};
+use semio_s_artifact_lowpoly_lowpoly_kit::framing::screen_axes;
 use semio_s_artifact_lowpoly_lowpoly_kit::operation::{params_with, LowpolyOperation, MirrorOrigin, OperationKind, SelectionStamp, LAST_OPERATION_PARAM, OPERATION_PARAM};
 use semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh;
 use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
@@ -302,9 +302,8 @@ pub mod adjust_operation {
 
 //#region 🔖️Pointer
 /// 🤏️ The operation with its drag moved to the view-space `position`: shift divides the movement by ten, ctrl holds whole steps.
-fn dragged(operation: LowpolyOperation, config: &LowpolyConfig, position: [f64; 3], units_per_pixel: f64, fine: bool, stepped: bool) -> LowpolyOperation {
-    let view = utility_params_value(config).get(CAMERA_VIEW_PARAM).and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
-    let (right, up) = screen_axes(config.world_camera_position, config.world_camera_target, &view);
+fn dragged(operation: LowpolyOperation, camera: &semio_s_artifact_lowpoly_lowpoly_config::ModelCamera, position: [f64; 3], units_per_pixel: f64, fine: bool, stepped: bool) -> LowpolyOperation {
+    let (right, up) = screen_axes(camera.position, camera.target, &camera.view);
     operation.dragged(position, right, up, units_per_pixel, fine, stepped)
 }
 
@@ -346,9 +345,9 @@ pub mod world_pointer_move {
     }
 
     /// 🖱️ A held pointer drags the value; a hovering one changes nothing.
-    pub fn handle(payload: &WorldPointerMove, _doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+    pub fn handle(payload: &WorldPointerMove, _doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
         let Some(operation) = open_operation(cfg.snapshot).filter(|operation| operation.drag.is_some()) else { return Ok(Emit::default()) };
-        let next = dragged(operation, cfg.snapshot, payload.position, payload.units_per_pixel, payload.shift_key, payload.ctrl_key);
+        let next = dragged(operation, ctx.model_camera().ok_or_else(|| Fault::from("lowpoly.model.window-required"))?, payload.position, payload.units_per_pixel, payload.shift_key, payload.ctrl_key);
         Ok(Emit::config(vec![store(cfg.snapshot, &[(OPERATION_PARAM, Some(&next))])]))
     }
 }
@@ -367,10 +366,10 @@ pub mod world_pointer_up {
     }
 
     /// 🖱️ The release ends the drag; a click without movement confirms the operation.
-    pub fn handle(payload: &WorldPointerUp, _doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+    pub fn handle(payload: &WorldPointerUp, _doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
         let Some(operation) = open_operation(cfg.snapshot).filter(|operation| operation.drag.is_some()) else { return Ok(Emit::default()) };
         let click = operation.is_click(payload.position, payload.units_per_pixel) && operation.drag.is_some_and(|drag| drag.start == operation.value);
-        let mut next = if click { operation } else { dragged(operation, cfg.snapshot, payload.position, payload.units_per_pixel, payload.shift_key, payload.ctrl_key) };
+        let mut next = if click { operation } else { dragged(operation, ctx.model_camera().ok_or_else(|| Fault::from("lowpoly.model.window-required"))?, payload.position, payload.units_per_pixel, payload.shift_key, payload.ctrl_key) };
         next.drag = None;
         let mut emit = Emit::config(vec![store(cfg.snapshot, &[(OPERATION_PARAM, Some(&next))])]);
         if click {

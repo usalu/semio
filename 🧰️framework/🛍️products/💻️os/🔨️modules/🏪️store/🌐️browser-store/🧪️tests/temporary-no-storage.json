@@ -1,0 +1,10 @@
+{
+  "name": "Drawing",
+  "schema": "drawing",
+  "archive": [
+    3,
+    7,
+    9
+  ],
+  "images": 0
+}

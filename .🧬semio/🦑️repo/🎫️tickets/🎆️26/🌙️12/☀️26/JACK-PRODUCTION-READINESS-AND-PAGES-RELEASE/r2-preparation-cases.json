@@ -1,0 +1,8 @@
+[
+ {"name":"native refused without publication","status":"refused","rowStatus":"refused","landing":false,"rollback":"","accepted":true},
+ {"name":"native queued without publication","status":"queued","rowStatus":"checked","landing":false,"rollback":"","accepted":true},
+ {"name":"ambiguous application failure","status":"failed","rowStatus":"failed","landing":false,"rollback":"","accepted":false},
+ {"name":"committed member","status":"refused","rowStatus":"landed","landing":true,"rollback":"r","accepted":false},
+ {"name":"rollback failure","status":"failed","rowStatus":"landed","landing":false,"rollback":"r","accepted":false},
+ {"name":"completed rollback","status":"failed","rowStatus":"rolled-back","landing":false,"rollback":"r","accepted":false}
+]

@@ -55,11 +55,11 @@ export function unnamedAsUntitledV1(name: string | null, untitled: string): stri
   return name === "" ? untitled : name;
 }
 
-/** 📛️ The open document's name: its kept one, else the one keeping it would give, `null` where nothing can keep it (`untitled` is `null`). */
-export function currentDocumentNameV1(documents: readonly Readonly<{ documentId: string; name: string }>[], documentId: string | null, untitled: string | null): string | null {
+/** 📛️ Names a kept document or one that can be kept by the focused app. */
+export function currentDocumentNameV1(documents: readonly Readonly<{ documentId: string; name: string }>[], documentId: string | null, untitled: string, canKeepUnlisted: boolean): string | null {
   if (documentId === null) return null;
-  const named = untitled === null ? documents : namedLocalDocumentsV1(documents, untitled);
-  return named.find((entry) => entry.documentId === documentId)?.name ?? (untitled === null ? null : freeDocumentNameV1(untitled, named));
+  const named = namedLocalDocumentsV1(documents, untitled);
+  return named.find((entry) => entry.documentId === documentId)?.name ?? (canKeepUnlisted ? freeDocumentNameV1(untitled, named) : null);
 }
 
 /** ✏️ The name as the catalogue accepts it: trimmed, 1 to 256 bytes, no control characters; `null` otherwise. */

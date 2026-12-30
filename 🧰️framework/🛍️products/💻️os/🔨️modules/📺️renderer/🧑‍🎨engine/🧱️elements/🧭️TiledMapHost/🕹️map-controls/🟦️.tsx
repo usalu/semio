@@ -2,7 +2,7 @@
 import { Icon, SharedBorderRow, useLabel, useUiTranslation } from "@semio-tech/ui-react";
 import type { IconName } from "@semio-tech/ui-react";
 import { formatLength } from "../📏️map-geodesy/🟦️.ts";
-import { MAP_CHIP_CONTRAST_CLASS } from "../🫵️map-input/🟦️.ts";
+import { MAP_CHIP_CONTRAST_CLASS, mapChipScrollV1 } from "../🫵️map-input/🟦️.ts";
 import type { MapLocationState, MapNavigation } from "../🧭️map-navigation/🟦️.ts";
 
 const STATE_LABELS = { idle: "ui.map.locating", locating: "ui.map.locating", denied: "ui.map.locationDenied", unavailable: "ui.map.locationUnavailable", timeout: "ui.map.locationTimeout" } as const satisfies Record<MapLocationState, string>;
@@ -23,8 +23,8 @@ export function MapControls({ navigation }: { navigation: MapNavigation }) {
   const accuracyLabel = useLabel("ui.map.positionAccuracy", { value: formatLength(mark?.accuracy ?? 0, useUiTranslation().i18n.resolvedLanguage!) });
   const markedLabel = useLabel("ui.map.markedPlace", { name: mark?.label ?? "" });
   return (
-    <div data-map-controls="" className="flex min-h-0 max-w-full flex-col items-end">
-      <SharedBorderRow overlay="menu" orientation="vertical" role="group" aria-label={String(groupLabel)} className={`pointer-events-auto min-h-0 overflow-y-auto overscroll-contain ${MAP_CHIP_CONTRAST_CLASS}`}>
+    <div data-map-controls="" className="flex min-h-11 max-w-full flex-col items-end">
+      <SharedBorderRow overlay="menu" orientation="vertical" scrollable={mapChipScrollV1({})} role="group" aria-label={String(groupLabel)}>
         <ControlButton control="zoomIn" icon="plus" onPress={() => zoom(1)} />
         <ControlButton control="zoomOut" icon="minus" onPress={() => zoom(-1)} />
         <ControlButton control="wholeWorld" icon="globe" onPress={showWorld} />

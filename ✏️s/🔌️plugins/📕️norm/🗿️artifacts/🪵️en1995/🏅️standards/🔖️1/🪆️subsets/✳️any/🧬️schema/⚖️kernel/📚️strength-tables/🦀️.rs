@@ -1,7 +1,53 @@
 //! 📚️ Strength-class, kmod, kdef and γM lookups of the EN 1995 timber checks: every number is read from the shared NDP registry (`ndp.en1995.strength.*`, `.kmod.*`, `.kdef.*`, `.gamma-m.*`); this module only keeps the class names and product kinds. See [`super`].
 
-use super::*;
-use semio_s_plugin_norm_compliance::{ndp_common, ndp_is_verified, ndp_number_opt, ndp_number_or_gap};
+use semio_s_artifact_norm_en1995_model::{TimberProduct, TimberProperties};
+use semio_s_plugin_norm_compliance::{ndp_common, ndp_is_verified, ndp_number_opt, ndp_number_or_gap, AnnexChoice, Refusal};
+
+/// ⏱ Load-duration class — Instantaneous is shortest (EN 1995-1-1 3.1.3 (2)).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum LoadDuration {
+    Permanent,
+    Long,
+    Medium,
+    Short,
+    Instantaneous,
+}
+
+/// 🔁 The kernel duration class of the persisted load-duration class.
+pub fn load_duration_of(class: semio_s_artifact_norm_en1995_model::LoadDurationClass) -> LoadDuration {
+    match class {
+        semio_s_artifact_norm_en1995_model::LoadDurationClass::Permanent => LoadDuration::Permanent,
+        semio_s_artifact_norm_en1995_model::LoadDurationClass::Long => LoadDuration::Long,
+        semio_s_artifact_norm_en1995_model::LoadDurationClass::Medium => LoadDuration::Medium,
+        semio_s_artifact_norm_en1995_model::LoadDurationClass::Short => LoadDuration::Short,
+        semio_s_artifact_norm_en1995_model::LoadDurationClass::Instantaneous => LoadDuration::Instantaneous,
+    }
+}
+
+/// 🔤 Duration class from its spelling (catalogue inputs); an unknown spelling is a reason, never a class.
+pub fn parse_load_duration(s: &str) -> Result<LoadDuration, Refusal> {
+    Ok(match s.trim().to_ascii_lowercase().as_str() {
+        "permanent" | "perm" => LoadDuration::Permanent,
+        "long" => LoadDuration::Long,
+        "medium" => LoadDuration::Medium,
+        "short" => LoadDuration::Short,
+        "instantaneous" | "inst" => LoadDuration::Instantaneous,
+        _ => return Err(Refusal::not_offered("duration", s)),
+    })
+}
+
+/// 🔡️ The stored choice of a load-duration class.
+pub fn duration_name(duration: LoadDuration) -> &'static str {
+    match duration {
+        LoadDuration::Permanent => "permanent",
+        LoadDuration::Long => "long",
+        LoadDuration::Medium => "medium",
+        LoadDuration::Short => "short",
+        LoadDuration::Instantaneous => "instantaneous",
+    }
+}
+
+
 
 /// 🪵 One tabulated strength class in standard units (N/mm², kg/m³); `verified` is true when every property of the row is verified in the registry.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -41,30 +87,31 @@ const fn class(name: &'static str, product: TimberProduct, hardwood: bool, sourc
 const SOLID: TimberProduct = TimberProduct::Solid;
 const GLULAM: TimberProduct = TimberProduct::Glulam;
 const EN338: &str = "EN 338:2016 Table 1";
-const EN338_UNCONFIRMED: &str = "EN 338 Table 1 (unconfirmed: differs from the EN 338:2016 transcription of the oracle library in the fields listed in the worklist)";
+const EN338_TENSION: &str = "EN 338:2016 Table 2";
+const EN338_HARDWOOD: &str = "EN 338:2016 Table 3";
 const EN14080: &str = "EN 14080:2013 Table 5";
 
 const CLASSES: &[ClassMeta] = &[
     class("C14", SOLID, false, EN338),
     class("C16", SOLID, false, EN338),
     class("C18", SOLID, false, EN338),
-    class("C20", SOLID, false, EN338_UNCONFIRMED),
+    class("C20", SOLID, false, EN338),
     class("C22", SOLID, false, EN338),
     class("C24", SOLID, false, EN338),
-    class("C27", SOLID, false, EN338_UNCONFIRMED),
+    class("C27", SOLID, false, EN338),
     class("C30", SOLID, false, EN338),
-    class("C35", SOLID, false, EN338_UNCONFIRMED),
-    class("C40", SOLID, false, EN338_UNCONFIRMED),
-    class("C45", SOLID, false, EN338_UNCONFIRMED),
-    class("C50", SOLID, false, EN338_UNCONFIRMED),
-    class("D18", SOLID, true, EN338),
-    class("D24", SOLID, true, EN338_UNCONFIRMED),
-    class("D30", SOLID, true, EN338),
-    class("D35", SOLID, true, EN338),
-    class("D40", SOLID, true, EN338_UNCONFIRMED),
-    class("D50", SOLID, true, EN338),
-    class("D60", SOLID, true, EN338),
-    class("D70", SOLID, true, EN338_UNCONFIRMED),
+    class("C35", SOLID, false, EN338),
+    class("C40", SOLID, false, EN338),
+    class("C45", SOLID, false, EN338),
+    class("C50", SOLID, false, EN338),
+    class("D18", SOLID, true, EN338_HARDWOOD),
+    class("D24", SOLID, true, EN338_HARDWOOD),
+    class("D30", SOLID, true, EN338_HARDWOOD),
+    class("D35", SOLID, true, EN338_HARDWOOD),
+    class("D40", SOLID, true, EN338_HARDWOOD),
+    class("D50", SOLID, true, EN338_HARDWOOD),
+    class("D60", SOLID, true, EN338_HARDWOOD),
+    class("D70", SOLID, true, EN338_HARDWOOD),
     class("GL20h", GLULAM, false, EN14080),
     class("GL22h", GLULAM, false, EN14080),
     class("GL24h", GLULAM, false, EN14080),
@@ -81,6 +128,9 @@ const CLASSES: &[ClassMeta] = &[
     class("GL32c", GLULAM, false, EN14080),
     class("LVL32", TimberProduct::Lvl, false, "EN 14374 / ETA"),
     class("CLT100", TimberProduct::Clt, false, "EN 16351 lamellae C24"),
+    class("T14", SOLID, false, EN338_TENSION),
+    class("T22", SOLID, false, EN338_TENSION),
+    class("T30", SOLID, false, EN338_TENSION),
 ];
 
 const PROPERTIES: [&str; 12] = ["fmk", "ft0k", "ft90k", "fc0k", "fc90k", "fvk", "e0mean", "e005", "e90mean", "gmean", "rhok", "rhomean"];

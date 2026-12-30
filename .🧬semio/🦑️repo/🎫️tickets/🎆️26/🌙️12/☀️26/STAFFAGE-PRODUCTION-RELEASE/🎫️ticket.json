@@ -1,0 +1,135 @@
+{
+  "title": "Staffage Production Release",
+  "emoji": "🧍",
+  "status": "closed",
+  "description": "Coordinate the Staffage production release, validate the product and prepare the local static GitHub Pages checkout.",
+  "summary": "Verified the Staffage release and copied all 2,902 files into the local Pages checkout for the owner's commit and push. Added route-aware SVG composition and export cleanup, resilient local saves, video recorder capability and cleanup fixes, a route schema, and lazy alternate renditions. Static Chromium and WebKit workflows passed for walking and cycling paths, reload, sharing and SVG. Verified alternate style selection and a WebKit DWG export after reload. See release.md and audit.md for build recovery and browser caveats.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-26 21:24:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "prompt": "Coordinate the Staffage production release, validate the product and prepare the local static GitHub Pages checkout."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-26 21:56:50",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "summary": "Verified the Staffage release and copied all 2,902 files into the local Pages checkout for the owner's commit and push. Added route-aware SVG composition and export cleanup, resilient local saves, video recorder capability and cleanup fixes, a route schema, and lazy alternate renditions. Static Chromium and WebKit workflows passed for walking and cycling paths, reload, sharing and SVG. Verified alternate style selection and a WebKit DWG export after reload. See release.md and audit.md for build recovery and browser caveats.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/README.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🚶️route/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🏗️builder/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/📄️host-document/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/📄️host-document/👷️catalog-workers.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/💾️persistence/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📤️downloads/🖼️raster/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🎭️renditions/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧱️compose/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚶️movement/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/💾️favorites-persistence/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/💾️favorites-persistence/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📤️downloads/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📤️downloads/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-compose/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-compose/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📚️catalog-loading/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📚️catalog-loading/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/release.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/performance-audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/publish.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/resume-release.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/waypoint-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/viewport-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/style-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/video-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/routes-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/browser-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/actions-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/mobile-access-probe.cjs"
+        }
+      ]
+    }
+  ]
+}

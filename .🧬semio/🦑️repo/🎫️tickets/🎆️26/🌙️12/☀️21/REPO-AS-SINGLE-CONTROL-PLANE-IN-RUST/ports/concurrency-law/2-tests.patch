@@ -1,0 +1,158 @@
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
+@@ -100,7 +100,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn surface_corpus_exports_obj_and_stl_beside_the_neutral_surface() {
+     use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemRegion;
+-    let path = std::env::var_os("SEMIO_FEM_SURFACE_RESULTS").unwrap_or_else(|| std::env::temp_dir().join("semio-fem-2d-surface-results.json").into_os_string());
++    let path = std::env::var_os("SEMIO_FEM_SURFACE_RESULTS").unwrap_or_else(|| std::env::temp_dir().join(format!("semio-fem-2d-surface-results-{}.json", std::process::id())).into_os_string());
+     let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::repo_text!("✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/📐️surface/🧪️tests/🧫️fixtures/🔣️.json")).expect("surface corpus");
+     let vectors = fixture["vectors"].as_array().expect("vectors");
+     assert_eq!(vectors.len(), 9);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+@@ -166,7 +166,7 @@
+ #[test]
+ fn the_monthly_balance_matches_the_independent_numpy_oracle() {
+     let oracle = semio_framework_test_fixtures::fixture_path!("../../🔮️oracles/🐍️.py");
+-    let tmp = std::env::temp_dir().join("semio-norm-din18599-scene-oracle");
++    let tmp = std::env::temp_dir().join(format!("semio-norm-din18599-scene-oracle-{}", std::process::id()));
+     std::fs::create_dir_all(&tmp).expect("tmp");
+     for (name, document) in [("house", model::subjects::compliant_detached_house()), ("poor", model::subjects::noncompliant_detached_house()), ("two-zone", model::subjects::compliant_two_zone_house()), ("office", model::subjects::cooled_office_building())] {
+         let snapshot = tmp.join(format!("{name}.json"));
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/🧪️tests/💬️agent-reply/🟦️.ts
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/🧪️tests/💬️agent-reply/🟦️.ts
+@@ -46,7 +46,7 @@
+ const AGENT_BRIDGE_MODULE = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔗️AgentBridge/🟦️.tsx";
+ /** 📸️ `new URL(x, import.meta.url).pathname` percent-encodes emoji path segments and silently
+  * writes to a wrong folder; `fileURLToPath` is the one that does not. */
+-const SCREENSHOT = process.env.S_OS_MCP_AGENT_REPLY_SHOT ?? join(tmpdir(), "ac1-agent-reply-panel.png");
++const SCREENSHOT = process.env.S_OS_MCP_AGENT_REPLY_SHOT ?? join(tmpdir(), `ac1-agent-reply-panel-${process.pid}.png`);
+ 
+ type ServerEntry = { readonly command: string; readonly args: readonly string[] };
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🧪️tests/🔬️rust-package-commands/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🧪️tests/🔬️rust-package-commands/🧪️tests/🟦️.ts
+@@ -15,7 +15,7 @@
+  const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&node.expression.getText(source)==="acquireCompilerCapacityLeaseV1")calls.push(node);ts.forEachChild(node,visit);};visit(source);
+  expect(calls).toHaveLength(1);const options=calls[0]!.arguments[0] as ts.ObjectLiteralExpression,property=options.properties.find((row):row is ts.PropertyAssignment=>ts.isPropertyAssignment(row)&&row.name.getText(source)==="directory");
+  expect(property?.initializer.getText(source)).toBe("repositoryLeaseDirectoryV1(workspace)");
+- const previous=process.env.SEMIO_MACHINE_STATE_DIRECTORY,checkout=resolve(tmpdir(),"semio-font-checkout"),machine=resolve(tmpdir(),"semio-font-machine");using db=new Database(":memory:");
++ const previous=process.env.SEMIO_MACHINE_STATE_DIRECTORY,checkout=resolve(tmpdir(),`semio-font-checkout-${process.pid}`),machine=resolve(tmpdir(),`semio-font-machine-${process.pid}`);using db=new Database(":memory:");
+  try{for(const row of fixture.cases){if(row.machine)process.env.SEMIO_MACHINE_STATE_DIRECTORY=machine;else delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;const base=row.machine?machine:join(checkout,".cache"),expected=db.query<{path:string},[string,string]>("select ?1 || ?2 || 'b' || ?2 || 'l' || ?2 || 'm' || ?2 || 'data' path").get(base,sep)!.path;expect(repositoryLeaseDirectoryV1(checkout),row.id).toBe(expected);}}finally{if(previous===undefined)delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;else process.env.SEMIO_MACHINE_STATE_DIRECTORY=previous;}
+ });
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🦀️native-transpile/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🦀️native-transpile/🟦️.ts
+@@ -82,7 +82,7 @@
+ 
+ test("native transpile publication follows the machine Products root", () => {
+  const previous = process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+- const machine = join(tmpdir(), "semio-machine-path-test");
++ const machine = join(tmpdir(), `semio-machine-path-test-${process.pid}`);
+  const workspace = join(tmpdir(), "semio-frozen-path-test");
+  try {
+   process.env.SEMIO_MACHINE_STATE_DIRECTORY = machine;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🔌️staging-root/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🔌️staging-root/🟦️.ts
+@@ -95,7 +95,7 @@
+   });
+ 
+   it("moves the staging root below a declared machine state directory", () => {
+-    const state = join(tmpdir(), "semio-machine-state");
++    const state = join(tmpdir(), `semio-machine-state-${process.pid}`);
+     vi.stubEnv("SEMIO_MACHINE_STATE_DIRECTORY", state);
+     try {
+       expect(builtPluginModulesRootIn(repoRoot, "release").startsWith(state)).toBe(true);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🔬️unit/📂️sources/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🔬️unit/📂️sources/🦀️.rs
+@@ -20,7 +20,7 @@
+ 
+ fn view_sized(width: u16, height: u16) -> (Dashboard, Tui, std::path::PathBuf) {
+     static SERIAL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+-    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(|| std::env::temp_dir().join("semio-source-editor-tests"), std::path::PathBuf::from);
++    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(|| std::env::temp_dir().join(format!("semio-source-editor-tests-{}", std::process::id())), std::path::PathBuf::from);
+     let root = std::path::PathBuf::from(artifacts).join(format!("doc{}.{}", std::process::id(), SERIAL.fetch_add(1, Ordering::Relaxed)));
+     assert!(root.to_string_lossy().encode_utf16().count() < 220);
+     std::fs::create_dir_all(&root).unwrap();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/cache-health-attempt.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/cache-health-attempt.test.ts
+@@ -4,7 +4,7 @@
+ import {probeCacheHealthV1} from "../🟦️.ts";
+ 
+ const warm=async():Promise<void>=>{const probe=Bun.serve({port:0,hostname:"127.0.0.1",fetch:()=>new Response("ok")});try{for(let round=0;round<3;round++)await (await fetch(probe.url.origin)).text();}finally{probe.stop(true);}};
+-const serve=(silentFirst:number)=>{let requests=0;const server=Bun.serve({port:0,hostname:"127.0.0.1",async fetch(request){if(requests++<silentFirst)return await new Promise<Response>(()=>{});return new Response('{"status":"ok"}',{status:200,headers:{connection:request.headers.get("connection")??"keep-alive"}});}});return{server,requests:()=>requests};};
++const silentCache=(silentFirst:number)=>{let requests=0;const server=Bun.serve({port:0,hostname:"127.0.0.1",async fetch(request){if(requests++<silentFirst)return await new Promise<Response>(()=>{});return new Response('{"status":"ok"}',{status:200,headers:{connection:request.headers.get("connection")??"keep-alive"}});}});return{server,requests:()=>requests};};
+ 
+ test("the authored attempt is shorter than the shortest authored probe deadline",()=>{
+  expect(offload.policy.limits.cacheHealthAttemptMilliseconds).toBeGreaterThanOrEqual(1000);
+@@ -12,7 +12,7 @@
+ });
+ 
+ test("a silent first attempt is asked again with a new connection and the cache is then healthy",async()=>{
+- await warm();const cache=serve(1);
++ await warm();const cache=silentCache(1);
+  try{
+   const verdict=await probeCacheHealthV1(cache.server.url.origin,new AbortController().signal,6000,fetch,{attemptMilliseconds:300});
+   expect(verdict).toBe("healthy");expect(cache.requests()).toBe(2);
+@@ -20,7 +20,7 @@
+ });
+ 
+ test("a cache that stays silent is asked again every attempt until the deadline and then reported as a timeout",async()=>{
+- await warm();const cache=serve(1000);
++ await warm();const cache=silentCache(1000);
+  try{
+   const began=performance.now(),verdict=await probeCacheHealthV1(cache.server.url.origin,new AbortController().signal,900,fetch,{attemptMilliseconds:250});
+   expect(verdict).toEqual({kind:"timeout"});expect(cache.requests()).toBeGreaterThanOrEqual(3);expect(performance.now()-began).toBeLessThan(2500);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/🧪️tests/🟦️.ts
+@@ -11,6 +11,7 @@
+ import {listIndexedFilesV1} from "../📇️listing/🟦️.ts";
+ import {spawn,spawnSync} from "node:child_process";
+ import {tmpdir} from "node:os";
++import {testScratchRootV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {dirname,join,relative,resolve} from "node:path";
+ import {CATALOG_LANGUAGES_V1,placeholdersV1,textV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+ import policy from "../🔣️.json" with {type:"json"};
+@@ -231,7 +232,7 @@
+  }
+  return new Map([...table].map(([name,values])=>[name,[...new Set([...values].map(value=>value.startsWith("fn:")?"fn":value))].sort().join(",")+"/"+[...new Set([...values].filter(value=>value.startsWith("fn:")).flatMap(value=>value.slice(3).split("|")))].sort().join("|")]));
+ };
+-const listingDirectory=join(tmpdir(),"semio-typecheck-listing-v1");
++const listingDirectory=join(testScratchRootV1("typecheck"),"semio-typecheck-listing-v1");
+ const scanned:{pairs:ReturnType<typeof typecheckAllPairsV1>;sources:string[]}={pairs:[],sources:[]};
+ /** 🧪️ The one walk of the library, shared by the declaration tests and the product: built in the setup (cancellable by its signal, progress on stderr), so the timed tests only read the stored listing. */
+ beforeAll(()=>{
+@@ -248,7 +249,7 @@
+  return rows;
+ };
+ 
+-const indexFile=join(tmpdir(),"semio-typecheck-declaration-index-v1.json");
++const indexFile=join(testScratchRootV1("typecheck"),"semio-typecheck-declaration-index-v1.json");
+ const digestOf=(...parts:readonly string[]):string=>createHash("sha256").update(parts.join("\u0000")).digest("hex");
+ const indexVersion=digestOf(typeScriptExports.toString(),ours.toString(),readFileSync(new URL("../🧾️declarations/🟦️.ts",import.meta.url),"utf8"));
+ const indexed=(table:Record<string,unknown>,key:string,compute:()=>unknown):unknown=>{const full=indexVersion+key;return full in table?table[full]:(table[full]=compute());};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🔭️dependents/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🔭️dependents/🧪️tests/🟦️.ts
+@@ -1,11 +1,12 @@
+ /** 🔮️ The TypeScript route over the shared fixture checkout: the oracle of the native `repo fleet broken dependents`.
+- * `SEMIO_WRITE_VECTORS=1` rewrites the expected lines of `./🔣️.json` from this route.
++ * `SEMIO_WRITE_VECTORS=1` writes the expected lines of `./🔣️.json` from this route to `$SEMIO_TEST_ARTIFACT_DIR/dependents-vectors.json`, to be copied over it.
+  * @see ./🔣️.json */
+ import {afterAll,expect,test} from "bun:test";
+ import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {runRustChangeCliV1} from "../../🟦️.ts";
++import {testScratchRootV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import cases from "./🔣️.json" with {type:"json"};
+ 
+ const root=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"broken-dependents-oracle-")));
+@@ -20,6 +21,6 @@
+ test("the pinned answers are those of this route",async()=>{
+  const found=[];
+  for(const entry of cases.cases){const en=await answer(entry.args,"en"),de=await answer(entry.args,"de");expect(de.code).toBe(en.code);found.push({args:entry.args,code:en.code,lines:{en:en.lines,de:de.lines}});}
+- if(process.env.SEMIO_WRITE_VECTORS==="1")writeFileSync(join(import.meta.dir,"🔣️.json"),JSON.stringify({files:cases.files,cases:found},null,1)+"\n");
++ if(process.env.SEMIO_WRITE_VECTORS==="1")writeFileSync(join(testScratchRootV1("dependents"),"dependents-vectors.json"),JSON.stringify({files:cases.files,cases:found},null,1)+"\n");
+  else expect(cases.cases as unknown).toEqual(found);
+ },60_000);

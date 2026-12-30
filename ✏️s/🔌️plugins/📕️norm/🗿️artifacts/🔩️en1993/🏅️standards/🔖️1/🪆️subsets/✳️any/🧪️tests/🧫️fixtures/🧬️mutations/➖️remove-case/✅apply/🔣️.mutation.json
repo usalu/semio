@@ -1,4 +1,5 @@
 {
-  "mutation": "removeCase",
-  "id": "case-angle"
+  "RemoveCase": {
+    "id": "case-angle"
+  }
 }

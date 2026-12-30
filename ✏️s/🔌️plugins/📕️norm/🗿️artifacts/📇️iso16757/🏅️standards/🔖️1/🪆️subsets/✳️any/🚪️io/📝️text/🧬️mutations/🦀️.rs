@@ -162,7 +162,7 @@ fn print_iso16757_mutation(mutation: &Iso16757Mutation) -> String {
         Iso16757Mutation::ChangeSelectionClass(p) => format!("change-selection-class new-class-id={}", enc_str(&p.new_class_id)),
         Iso16757Mutation::ChangeSelectionSeries(p) => format!("change-selection-series new-series-id={}", enc_opt_str(&p.new_series_id)),
         Iso16757Mutation::AddSelectionConstraint(p) => format!("add-selection-constraint constraint={} index={}", enc_json(&p.constraint), enc_opt_usize(&p.index)),
-        Iso16757Mutation::RemoveSelectionConstraint(p) => format!("remove-selection-constraint index={}", enc_usize(p.index)),
+        Iso16757Mutation::RemoveSelectionConstraint(p) => format!("remove-selection-constraint index={} expected-id={}", enc_usize(p.index), enc_str(&p.expected_id)),
         Iso16757Mutation::RenameCatalogue(p) => format!("rename-catalogue new-name={}", enc_str(&p.new_name)),
         Iso16757Mutation::RenameManufacturer(p) => format!("rename-manufacturer new-name={}", enc_str(&p.new_name)),
         Iso16757Mutation::ChangeManufacturerId(p) => format!("change-manufacturer-id new-id={}", enc_str(&p.new_id)),
@@ -205,7 +205,11 @@ fn parse_iso16757_mutation(line: &str) -> Result<Iso16757Mutation, String> {
         "change-selection-class" => Ok(Iso16757Mutation::ChangeSelectionClass(ChangeSelectionClass { new_class_id: dec_str(&arg("new-class-id")?)? })),
         "change-selection-series" => Ok(Iso16757Mutation::ChangeSelectionSeries(ChangeSelectionSeries { new_series_id: dec_opt_str(&arg("new-series-id")?)? })),
         "add-selection-constraint" => Ok(Iso16757Mutation::AddSelectionConstraint(AddSelectionConstraint { constraint: dec_json(&arg("constraint")?)?, index: dec_opt_usize(&arg("index")?)? })),
-        "remove-selection-constraint" => Ok(Iso16757Mutation::RemoveSelectionConstraint(RemoveSelectionConstraint { index: dec_usize(&arg("index")?)? })),
+        "remove-selection-constraint" => {
+            let payload = RemoveSelectionConstraint { index: dec_usize(&arg("index")?)?, expected_id: dec_str(&arg("expected-id")?)? };
+            payload.admit().map_err(|error| error.to_string())?;
+            Ok(Iso16757Mutation::RemoveSelectionConstraint(payload))
+        }
         "rename-catalogue" => Ok(Iso16757Mutation::RenameCatalogue(RenameCatalogue { new_name: dec_str(&arg("new-name")?)? })),
         "rename-manufacturer" => Ok(Iso16757Mutation::RenameManufacturer(RenameManufacturer { new_name: dec_str(&arg("new-name")?)? })),
         "change-manufacturer-id" => Ok(Iso16757Mutation::ChangeManufacturerId(ChangeManufacturerId { new_id: dec_str(&arg("new-id")?)? })),
@@ -287,7 +291,7 @@ pub(crate) fn demo_mutation_cases() -> Vec<Iso16757Mutation> {
         Iso16757Mutation::ChangeSelectionSeries(ChangeSelectionSeries { new_series_id: Some("series-spare".into()) }),
         Iso16757Mutation::ChangeSelectionSeries(ChangeSelectionSeries { new_series_id: None }),
         Iso16757Mutation::AddSelectionConstraint(AddSelectionConstraint { constraint: part_1::SelectionConstraint { id: "constraint-new".into(), property_id: "prop-dn".into(), operator: part_1::ConstraintOperator::Equal, value: CatalogueValue::Decimal { value: 80.0 } }, index: None }),
-        Iso16757Mutation::RemoveSelectionConstraint(RemoveSelectionConstraint { index: 0 }),
+        Iso16757Mutation::RemoveSelectionConstraint(RemoveSelectionConstraint { index: 0, expected_id: demo_mutation_base().selection.constraints[0].id.clone() }),
         Iso16757Mutation::RenameCatalogue(RenameCatalogue { new_name: "Renamed \"Catalogue\"".into() }),
         Iso16757Mutation::RenameManufacturer(RenameManufacturer { new_name: "Renamed Mfg".into() }),
         Iso16757Mutation::ChangeManufacturerId(ChangeManufacturerId { new_id: "mfg-2".into() }),

@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Recovery checkpoint document v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "group", "authority", "origin", "ownerGeneration", "rosterEpoch", "policyDigest", "nonce", "issuedAtMs", "expiresAtMs", "snapshot", "heads"],
+  "properties": {
+    "version": {"const": 1},
+    "group": {"$ref": "#/definitions/origin"},
+    "authority": {"$ref": "#/definitions/origin"},
+    "origin": {"$ref": "#/definitions/origin"},
+    "ownerGeneration": {"$ref": "#/definitions/token"},
+    "rosterEpoch": {"$ref": "#/definitions/token"},
+    "policyDigest": {"$ref": "#/definitions/digest"},
+    "nonce": {"type": "string", "pattern": "^[a-f0-9]{32}(?![\\s\\S])"},
+    "issuedAtMs": {"$ref": "#/definitions/count"},
+    "expiresAtMs": {"$ref": "#/definitions/count"},
+    "snapshot": {
+      "type": "object", "additionalProperties": false, "required": ["sha256", "bytes"],
+      "properties": {"sha256": {"$ref": "#/definitions/digest"}, "bytes": {"$ref": "#/definitions/positive"}}
+    },
+    "catchup": {
+      "type": "object", "additionalProperties": false, "required": ["baseSha256", "origins"],
+      "properties": {
+        "baseSha256": {"$ref": "#/definitions/digest"},
+        "origins": {
+          "type": "object", "minProperties": 1, "maxProperties": 32,
+          "propertyNames": {"$ref": "#/definitions/origin"},
+          "additionalProperties": {"$ref": "#/definitions/catchupOrigin"}
+        }
+      }
+    },
+    "companions": {
+      "type": "array", "minItems": 1, "maxItems": 128,
+      "items": {"$ref": "#/definitions/companion"}
+    },
+    "heads": {
+      "type": "object", "minProperties": 1, "maxProperties": 32,
+      "propertyNames": {"$ref": "#/definitions/origin"},
+      "additionalProperties": {"oneOf": [{"$ref": "#/definitions/head"}, {"$ref": "#/definitions/empty"}]}
+    }
+  },
+  "definitions": {
+    "origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}(?![\\s\\S])"},
+    "token": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}(?![\\s\\S])"},
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}(?![\\s\\S])"},
+    "count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+    "positive": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+    "head": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "sha256", "segmentSha256", "segment", "bytes", "events", "hlc"],
+      "properties": {
+        "kind": {"const": "head"}, "sha256": {"$ref": "#/definitions/digest"}, "segmentSha256": {"$ref": "#/definitions/digest"},
+        "segment": {"type": "integer", "minimum": 0, "maximum": 999999999999},
+        "bytes": {"$ref": "#/definitions/positive"}, "events": {"$ref": "#/definitions/positive"},
+        "hlc": {"type": "string", "pattern": "^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}(?![\\s\\S])"}
+      }
+    },
+    "catchupOrigin": {
+      "type": "object", "additionalProperties": false, "required": ["start", "earlier"],
+      "properties": {
+        "start": {
+          "type": "object", "additionalProperties": false, "required": ["segment", "bytes"],
+          "properties": {
+            "segment": {"$ref": "#/definitions/segment"},
+            "bytes": {"type": "integer", "minimum": 0, "maximum": 8388608}
+          }
+        },
+        "earlier": {"type": "array", "maxItems": 128, "items": {"$ref": "#/definitions/catchupSegment"}}
+      }
+    },
+    "catchupSegment": {
+      "type": "object", "additionalProperties": false, "required": ["segment", "bytes", "sha256"],
+      "properties": {
+        "segment": {"$ref": "#/definitions/segment"},
+        "bytes": {"type": "integer", "minimum": 1, "maximum": 8388608},
+        "sha256": {"$ref": "#/definitions/digest"}
+      }
+    },
+    "segment": {"type": "integer", "minimum": 0, "maximum": 999999999999},
+    "companion": {
+      "type": "object", "additionalProperties": false, "required": ["origin", "segment", "bytes", "sha256", "disposition"],
+      "properties": {
+        "origin": {"$ref": "#/definitions/origin"},
+        "segment": {"type": "string", "pattern": "^[0-9]{12}\\.jsonl(?![\\s\\S])"},
+        "bytes": {"type": "integer", "minimum": 26, "maximum": 65536},
+        "sha256": {"$ref": "#/definitions/digest"},
+        "disposition": {"const": "preserve"}
+      }
+    },
+    "empty": {"type": "object", "additionalProperties": false, "required": ["kind"], "properties": {"kind": {"const": "empty"}}}
+  }
+}

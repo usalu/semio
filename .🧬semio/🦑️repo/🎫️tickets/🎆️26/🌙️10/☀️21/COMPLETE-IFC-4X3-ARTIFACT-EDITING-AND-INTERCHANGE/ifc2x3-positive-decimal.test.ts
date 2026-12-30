@@ -1,0 +1,9 @@
+import {expect,test} from "bun:test";
+import Ajv from "ajv/dist/2020";
+import {resolve} from "node:path";
+import c from "./ifc2x3-positive-decimal-cases.json";
+import schema from "./ifc2x3-positive-decimal.schema.json";
+import {parsePositiveDecimal,splicePositiveDecimal} from "./ifc2x3-positive-decimal.ts";
+const fixture=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🏥️wellness-center-sama-street-level/🏥️wellness-center-sama-street-level.ifc");
+test("closed decimal vectors require positive exact values",()=>{expect(new Ajv({strict:true}).compile(schema)(c)).toBe(true);expect(parsePositiveDecimal(c.original).token).toBe(c.canonicalOriginal);expect(parsePositiveDecimal(c.edited).token).toBe(c.canonicalEdited);for(const v of c.accepted)expect(parsePositiveDecimal(v.input).token).toBe(v.canonical);for(const v of c.refused)expect(()=>parsePositiveDecimal(v)).toThrow()});
+test("source custody preserves exact IFC2x3 decimal and restores original bytes",async()=>{const source=await Bun.file(fixture).text(),blob=new Blob([source]),before=parsePositiveDecimal(c.original),after=parsePositiveDecimal(c.edited),edited=await splicePositiveDecimal(blob,source,317n,before,after);expect(await edited.text()).toBe(source.replace("IFCPOSITIVELENGTHMEASURE(914.4)","IFCPOSITIVELENGTHMEASURE(9144000000000000001.E-16)"));await Bun.write(resolve(import.meta.dirname,"🗑️generated/ifc2x3-positive-decimal.ifc"),edited);const undo=await splicePositiveDecimal(blob,source,317n,before,before);expect(await undo.text()).toBe(source);const redo=await splicePositiveDecimal(blob,source,317n,before,after);expect(await redo.text()).toBe(await edited.text());await expect(splicePositiveDecimal(blob,source,317n,parsePositiveDecimal("914.5"),after)).rejects.toThrow();await expect(splicePositiveDecimal(new Blob([source+" "]),source,317n,before,after)).rejects.toThrow()});

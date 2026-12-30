@@ -50,7 +50,7 @@ def sl04(case):
 
 
 def table_lookup(table, sigma_s, wk):
-    column = 0 if wk >= 0.35 else 1 if wk >= 0.25 else 2
+    column = 0 if wk >= 0.4 else 1 if wk >= 0.3 else 2
     for limit, row in table:
         if sigma_s <= limit:
             return float(row[column])

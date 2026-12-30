@@ -1,0 +1,11 @@
+{
+  "alias": "CLAUDE.md",
+  "target": "AGENTS.md",
+  "text": "rules\n",
+  "expectedNames": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "Cargo.toml"
+  ],
+  "sha256": "a73e36ec19ff2a725608408e2b396eadd2ac6046cfa31e010f8d62daab565165"
+}

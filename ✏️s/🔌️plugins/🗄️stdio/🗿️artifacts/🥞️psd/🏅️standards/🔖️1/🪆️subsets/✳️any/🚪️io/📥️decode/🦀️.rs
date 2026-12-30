@@ -23,7 +23,7 @@ impl Default for PsdLimits {
     }
 }
 
-/// 📊️ Decoded sample bytes so far and in total.
+/// 📊️ Resource and sample work completed so far and in total.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PsdProgress {
     pub completed: u64,
@@ -170,7 +170,27 @@ struct Running<'a> {
 struct Record {
     layer: PsdLayer,
     section: u32,
+    conflicting_dividers: bool,
 }
+
+#[path = "🌳️topology/🦀️.rs"]
+mod topology;
+pub use topology::*;
+
+#[path = "📏️row-counts/🦀️.rs"]
+mod row_counts;
+
+#[path = "🧭️admission/🦀️.rs"]
+mod admission;
+pub use admission::*;
+
+#[path = "🧾️resources/🦀️.rs"]
+mod resources;
+pub use resources::*;
+
+#[path = "🧱️layer-record/🦀️.rs"]
+mod layer_record;
+pub use layer_record::*;
 
 /// 🪜️ A stepped read of one document.
 pub struct PsdDecoder<'a> {
@@ -180,6 +200,7 @@ pub struct PsdDecoder<'a> {
     jobs: Vec<Job<'a>>,
     next: usize,
     running: Option<Running<'a>>,
+    resources: Option<resources::ResourceRead<'a>>,
     composite_planes: usize,
     notices: Vec<PsdNotice>,
     completed: u64,
@@ -190,70 +211,57 @@ pub struct PsdDecoder<'a> {
 
 /// 📥️ Reads a whole document, asking `keep_going` between turns of one mebibyte.
 pub fn decode_psd(bytes: &[u8], limits: PsdLimits, keep_going: &mut dyn FnMut(PsdProgress) -> bool) -> Result<(PsdDocument, Vec<PsdNotice>), PsdError> {
-    let mut decoder = PsdDecoder::new(bytes, limits)?;
+    let mut admission = PsdAdmission::new(bytes, limits)?;
+    let header = admission.header();
+    let Some(PsdSection::Colour(colour)) = admission.next_section()? else { return Err(PsdError::Malformed("the colour mode data")) };
+    if header.source_color_mode == PsdColorMode::Indexed && colour.len() != 768 { return Err(PsdError::Malformed("the palette")) }
+    let Some(PsdSection::Resources(resources)) = admission.next_section()? else { return Err(PsdError::Malformed("the image resources")) };
+    let mut planner = PsdResourcePlanner::new(resources, limits.maximum_blocks);
+    loop {
+        let turn = planner.advance(64);
+        turn.result?;
+        if turn.work != 0 && !keep_going(PsdProgress { completed: 0, total: 0, done: false }) { return Err(PsdError::Cancelled) }
+        if turn.done { break }
+    }
+    let mut decoder = PsdDecoder::with_resource_plan(bytes, limits, Some(planner.into_plan()?))?;
     loop {
         let progress = decoder.step(1 << 20)?;
-        if !keep_going(progress) {
-            return Err(PsdError::Cancelled);
+        if progress.done && decoder.document.source_color_mode == PsdColorMode::Cmyk {
+            if !keep_going(PsdProgress { done: false, ..progress }) { return Err(PsdError::Cancelled) }
+            let result = decoder.finish_with(&mut || keep_going(PsdProgress { done: false, ..progress }))?;
+            if !keep_going(progress) { return Err(PsdError::Cancelled) }
+            return Ok(result);
         }
-        if progress.done {
-            return decoder.finish();
-        }
+        if !keep_going(progress) { return Err(PsdError::Cancelled) }
+        if progress.done { return decoder.finish() }
     }
 }
 
 impl<'a> PsdDecoder<'a> {
     /// 🔎️ Reads the structure and plans the channels.
     pub fn new(bytes: &'a [u8], limits: PsdLimits) -> Result<Self, PsdError> {
-        if bytes.len() > limits.maximum_file_bytes {
-            return Err(PsdError::Limit { what: "file bytes", requested: bytes.len() as u64, limit: limits.maximum_file_bytes as u64 });
-        }
-        if !bytes.starts_with(b"8BPS") {
-            return Err(PsdError::NotPsd);
-        }
-        let mut file = Reader::new(bytes, "the header");
-        file.take(4)?;
-        let version = match file.u16()? {
-            1 => PsdVersion::Psd,
-            2 => PsdVersion::Psb,
-            other => return Err(PsdError::UnsupportedVersion(other)),
-        };
-        file.take(6)?;
-        let channels = file.u16()?;
-        let height = file.u32()?;
-        let width = file.u32()?;
-        let depth = file.u16()?;
-        let source_color_mode = match file.u16()? {
-            1 => PsdColorMode::Grayscale,
-            2 => PsdColorMode::Indexed,
-            3 => PsdColorMode::Rgb,
-            4 => PsdColorMode::Cmyk,
-            other => return Err(PsdError::UnsupportedColorMode(other)),
-        };
-        if depth != 8 && depth != 16 || depth == 16 && source_color_mode == PsdColorMode::Indexed {
-            return Err(PsdError::UnsupportedDepth(depth));
-        }
-        if !(1..=56).contains(&channels) || usize::from(channels) < source_color_mode.channels() {
-            return Err(PsdError::Malformed("the channel count"));
-        }
-        let maximum = version.maximum_dimension().min(limits.maximum_dimension);
-        for side in [width, height] {
-            if side == 0 {
-                return Err(PsdError::Malformed("the document size"));
-            }
-            if side > maximum {
-                return Err(PsdError::Limit { what: "document side in pixels", requested: u64::from(side), limit: u64::from(maximum) });
-            }
-        }
+        Self::with_resource_plan(bytes, limits, None)
+    }
+
+    fn with_resource_plan(bytes: &'a [u8], limits: PsdLimits, plan: Option<PsdResourcePlan<'a>>) -> Result<Self, PsdError> {
+        let mut admission = PsdAdmission::new(bytes, limits)?;
+        let PsdHeader { version, channels, width, height, depth, source_color_mode } = admission.header();
         let document = PsdDocument { version, width, height, depth, color_mode: if source_color_mode == PsdColorMode::Grayscale { PsdColorMode::Grayscale } else { PsdColorMode::Rgb }, source_color_mode, ..PsdDocument::default() };
-        let mut decoder = Self { document, limits, records: Vec::new(), jobs: Vec::new(), next: 0, running: None, composite_planes: usize::from(channels), notices: Vec::new(), completed: 0, total: 0, blocks: 0, cancelled: false };
+        let mut decoder = Self { document, limits, records: Vec::new(), jobs: Vec::new(), next: 0, running: None, resources: None, composite_planes: usize::from(channels), notices: Vec::new(), completed: 0, total: 0, blocks: 0, cancelled: false };
         let wide = version == PsdVersion::Psb;
-        decoder.document.color_mode_data = file.section(false, "the colour mode data")?.rest().to_vec();
+        let Some(PsdSection::Colour(colour)) = admission.next_section()? else { return Err(PsdError::Malformed("the colour mode data")) };
+        decoder.document.color_mode_data = colour.to_vec();
         if source_color_mode == PsdColorMode::Indexed && decoder.document.color_mode_data.len() != 768 {
             return Err(PsdError::Malformed("the palette"));
         }
-        decoder.resources(file.section(false, "the image resources")?)?;
-        let mut section = file.section(wide, "the layer section")?;
+        let Some(PsdSection::Resources(resources)) = admission.next_section()? else { return Err(PsdError::Malformed("the image resources")) };
+        let resource_plan = match plan {
+            Some(plan) if plan.matches(resources, limits.maximum_blocks) => plan,
+            Some(_) => return Err(PsdError::Malformed("the resource plan source")),
+            None => PsdResourcePlan::new(resources, limits.maximum_blocks)?,
+        };
+        let Some(PsdSection::Layers(layers)) = admission.next_section()? else { return Err(PsdError::Malformed("the layer section")) };
+        let mut section = Reader::new(layers, "the layer section");
         if section.left() > 0 && !limits.composite_only {
             let info = section.section(wide, "the layer info")?;
             if info.left() > 0 {
@@ -273,7 +281,12 @@ impl<'a> PsdDecoder<'a> {
                 }
             }
         }
-        decoder.composite(file)?;
+        let Some(PsdSection::Composite(composite)) = admission.next_section()? else { return Err(PsdError::Malformed("the composite image")) };
+        decoder.composite(Reader::new(composite, "the composite image"))?;
+        if resource_plan.record_count() > 0 {
+            decoder.charge(resource_plan.record_count() + resource_plan.name_bytes() + resource_plan.data_bytes(), 1, 1)?;
+            decoder.resources = Some(resources::ResourceRead::new(&resource_plan));
+        }
         Ok(decoder)
     }
 
@@ -293,24 +306,6 @@ impl<'a> PsdDecoder<'a> {
         let padding = (0..4).find(|skip| reader.rest().get(*skip..).is_some_and(signature)).unwrap_or_else(|| if reader.left() < 4 { reader.left() } else { length & 1 });
         reader.take(padding)?;
         Ok((PsdBlock { signature: signature_bytes, key, data: Vec::new() }, data))
-    }
-
-    fn resources(&mut self, mut section: Reader<'a>) -> Result<(), PsdError> {
-        while section.left() > 0 {
-            if self.document.resources.len() >= self.limits.maximum_blocks {
-                return Err(PsdError::Limit { what: "image resources", requested: self.document.resources.len() as u64 + 1, limit: self.limits.maximum_blocks as u64 });
-            }
-            let signature = section.array::<4>()?;
-            let id = section.u16()?;
-            let length = usize::from(section.u8()?);
-            let name = section.take(length)?.to_vec();
-            section.take((length + 1) & 1)?;
-            let size = section.length(false)?;
-            let data = section.take(size)?.to_vec();
-            section.take((size & 1).min(section.left()))?;
-            self.document.resources.push(PsdResource { signature, id, name, data });
-        }
-        Ok(())
     }
 
     fn charge(&mut self, row_bytes: usize, rows: usize, copies: u64) -> Result<(), PsdError> {
@@ -334,26 +329,9 @@ impl<'a> PsdDecoder<'a> {
         let wide = self.document.version == PsdVersion::Psb;
         let mut lengths = Vec::new();
         for _ in 0..count {
-            let rect = info.rect()?;
-            let channel_count = info.u16()?;
-            if channel_count > 59 {
-                return Err(PsdError::Malformed("a layer channel count"));
-            }
-            let mut channels = Vec::with_capacity(usize::from(channel_count));
-            for _ in 0..channel_count {
-                let id = info.i16()?;
-                let length = if wide { info.u64()? } else { u64::from(info.u32()?) };
-                if channels.iter().any(|(other, _)| *other == id) {
-                    return Err(PsdError::Malformed("a duplicated layer channel"));
-                }
-                channels.push((id, length));
-            }
-            if &info.array::<4>()? != b"8BIM" {
-                return Err(PsdError::Malformed("a layer record"));
-            }
-            let blend_key = info.array::<4>()?;
-            let [opacity, clipping, flags, _] = info.array::<4>()?;
-            let mut extra = info.section(false, "a layer record")?;
+            let record = layer_record::read(&mut info, self.document.version)?;
+            let PsdLayerRecordRef { rect, blend_key, opacity, clipping, flags, extra, channel_table: channels } = record;
+            let mut extra = Reader::new(extra, "a layer record");
             let mut layer = PsdLayer { rect, blend: PsdBlend::from_key(blend_key), opacity, clipping: clipping != 0, flags, ..PsdLayer::default() };
             let mut mask = extra.section(false, "a layer mask")?;
             if mask.left() >= 18 {
@@ -368,6 +346,9 @@ impl<'a> PsdDecoder<'a> {
             extra.take(((4 - (length + 1) % 4) % 4).min(extra.left()))?;
             let mut unicode = None;
             let mut section = 0;
+            let mut divider_section = None;
+            let mut divider_blend = None;
+            let mut conflicting_dividers = false;
             while extra.left() >= 12 && signature(extra.rest()) {
                 let (mut block, data) = self.block(&mut extra)?;
                 match &block.key {
@@ -380,9 +361,15 @@ impl<'a> PsdDecoder<'a> {
                     }
                     b"lsct" | b"lsdk" => {
                         let mut reader = Reader::new(data, "a section divider");
-                        section = reader.u32()?;
+                        let next_section = reader.u32()?;
+                        conflicting_dividers |= divider_section.is_some_and(|previous| previous != next_section);
+                        divider_section = Some(next_section);
+                        section = next_section;
                         if reader.left() >= 8 && &reader.array::<4>()? == b"8BIM" {
-                            layer.blend = PsdBlend::from_key(reader.array()?);
+                            let next_blend = reader.array()?;
+                            conflicting_dividers |= divider_blend.is_some_and(|previous| previous != next_blend);
+                            divider_blend = Some(next_blend);
+                            layer.blend = PsdBlend::from_key(next_blend);
                         }
                     }
                     _ => {
@@ -391,21 +378,30 @@ impl<'a> PsdDecoder<'a> {
                     }
                 }
             }
+            if self.document.source_color_mode == PsdColorMode::Cmyk && !matches!(section, 1..=3) {
+                let colour_plates = channels.iter().filter(|(id, _)| (0..4).contains(id)).count();
+                if (1..4).contains(&colour_plates) {
+                    return Err(PsdError::IncompleteCmykLayer);
+                }
+            }
             layer.name = unicode.unwrap_or_else(|| {
                 if !name.is_ascii() {
                     self.notices.push(PsdNotice { code: "psd.read.legacy-name", detail: String::from_utf8_lossy(name).into_owned() });
                 }
                 String::from_utf8_lossy(name).into_owned()
             });
+            if conflicting_dividers {
+                self.notices.push(PsdNotice { code: "psd.read.conflicting-section-dividers", detail: layer.name.clone() });
+            }
             if let PsdBlend::Unknown(key) = layer.blend {
                 self.notices.push(PsdNotice { code: "psd.read.unknown-blend", detail: format!("{}: {}", layer.name, String::from_utf8_lossy(&key)) });
             }
-            self.records.push(Record { layer, section });
+            self.records.push(Record { layer, section, conflicting_dividers });
             lengths.push(channels);
         }
         let sample = self.document.sample_bytes();
         for (index, channels) in lengths.into_iter().enumerate() {
-            for (id, length) in channels {
+            for (id, length) in channels.iter() {
                 let length = usize::try_from(length).ok().filter(|length| *length <= info.left()).ok_or(PsdError::Truncated("a layer channel"))?;
                 let mut channel = Reader::new(info.take(length)?, "a layer channel");
                 let layer = &self.records[index].layer;
@@ -437,19 +433,7 @@ impl<'a> PsdDecoder<'a> {
         match job.compression {
             PsdCompression::Raw if job.data.len() < job.expected() => return Err(PsdError::Truncated("channel data")),
             PsdCompression::Rle => {
-                let wide = self.document.version == PsdVersion::Psb;
-                let mut counts = Reader::new(job.counts, "the row lengths");
-                let mut sum = 0_u64;
-                for _ in 0..job.rows {
-                    let count = if wide { u64::from(counts.u32()?) } else { u64::from(counts.u16()?) };
-                    if count.saturating_mul(64) < job.row_bytes as u64 {
-                        return Err(PsdError::Malformed("a PackBits row"));
-                    }
-                    sum = sum.saturating_add(count);
-                }
-                if sum > job.data.len() as u64 {
-                    return Err(PsdError::Truncated("channel data"));
-                }
+                row_counts::RowExtent::read(self.document.version, job.counts, job.rows, job.row_bytes)?.validate(job.data.len(), false)?;
             }
             _ => {}
         }
@@ -473,12 +457,14 @@ impl<'a> PsdDecoder<'a> {
                 for plane in 0..planes {
                     let counts = if compression == PsdCompression::Rle { &counts[plane * height * width..(plane + 1) * height * width] } else { &[][..] };
                     let length = if compression == PsdCompression::Rle {
-                        counts.chunks_exact(width).map(|count| count.iter().fold(0_u64, |sum, byte| sum << 8 | u64::from(*byte))).sum::<u64>()
+                        row_counts::RowExtent::read(self.document.version, counts, height, row_bytes)?.validate(data.len(), true)?
                     } else {
-                        (row_bytes * height) as u64
+                        let length = row_bytes * height;
+                        if length > data.len() { return Err(PsdError::Truncated("the composite image")) }
+                        length
                     };
-                    let length = usize::try_from(length).ok().filter(|length| *length <= data.len()).ok_or(PsdError::Truncated("the composite image"))?;
-                    self.push_job(Job { target: Target::Composite, compression, data: &data[..length], counts, row_bytes, rows: height })?;
+                    let job = Job { target: Target::Composite, compression, data: &data[..length], counts, row_bytes, rows: height };
+                    if compression == PsdCompression::Rle { self.jobs.push(job) } else { self.push_job(job)? }
                     data = &data[length..];
                 }
             }
@@ -493,24 +479,39 @@ impl<'a> PsdDecoder<'a> {
     pub fn cancel(&mut self) {
         self.cancelled = true;
         self.running = None;
+        self.resources = None;
+        self.document.resources = Vec::new();
         self.jobs.clear();
         self.records.clear();
     }
 
-    /// 📊️ How far the read is.
-    pub fn progress(&self) -> PsdProgress {
-        PsdProgress { completed: self.completed, total: self.total, done: !self.cancelled && self.next == self.jobs.len() }
+    /// 📏️ Logical request of the next resource-copy turn; not an allocation or retirement receipt.
+    pub fn resource_turn_demand(&self, budget: usize) -> Result<Option<PsdResourceTurnDemand>, PsdError> {
+        if self.cancelled { return Err(PsdError::Cancelled) }
+        match &self.resources { Some(resources) => resources.next_demand(&self.document.resources, budget), None => Ok(None) }
     }
 
-    /// ▶️ Decodes about `budget` sample bytes or PackBits work units, admitting at least one unit.
+    /// 📊️ How far the read is.
+    pub fn progress(&self) -> PsdProgress {
+        PsdProgress { completed: self.completed, total: self.total, done: !self.cancelled && self.resources.is_none() && self.next == self.jobs.len() }
+    }
+
+    /// ▶️ Decodes up to `budget` resource bytes, sample bytes or PackBits work units; zero is inert.
     pub fn step(&mut self, budget: usize) -> Result<PsdProgress, PsdError> {
         if self.cancelled {
             return Err(PsdError::Cancelled);
         }
+        if budget == 0 { return Ok(self.progress()); }
         let wide = self.document.version == PsdVersion::Psb;
         let sample = self.document.sample_bytes();
-        let budget=budget.max(1);
         let mut spent = 0_usize;
+        while spent < budget {
+            let Some(resources) = &mut self.resources else { break };
+            let copied = resources.copy(&mut self.document.resources, budget - spent)?;
+            spent += copied;
+            self.completed += copied as u64;
+            if resources.done() { self.resources = None; }
+        }
         while spent < budget && self.next < self.jobs.len() {
             let job = &self.jobs[self.next];
             let expected = job.expected();
@@ -523,7 +524,7 @@ impl<'a> PsdDecoder<'a> {
             };
             let before = running.out.len();
             let prediction_pending = expected > 0 && job.compression == PsdCompression::ZipPrediction && running.zlib.is_none() && !running.decoded;
-            let mut rle_work = None;
+            let mut codec_work = None;
             let mut done = if running.decoded { true } else { match job.compression {
                 _ if expected == 0 => true,
                 PsdCompression::Raw => {
@@ -540,7 +541,7 @@ impl<'a> PsdDecoder<'a> {
                         running.packbits = Some(PackBitsCursor::at_output(running.out.len()));
                     }
                     let (work, row_done) = unpack_bits_chunk(&job.data[running.at..running.at + count], job.row_bytes, &mut running.out, running.packbits.as_mut().unwrap(), budget - spent)?;
-                    rle_work = Some(work);
+                    codec_work = Some(work);
                     if row_done {
                         running.at += count;
                         running.row += 1;
@@ -549,13 +550,13 @@ impl<'a> PsdDecoder<'a> {
                     running.row == job.rows
                 }
                 PsdCompression::Zip | PsdCompression::ZipPrediction => match &mut running.zlib {
-                    Some(zlib) => zlib.turn(&mut running.out, expected, (budget-spent).min(1 << 16))?,
+                    Some(zlib) => { let (work, done) = zlib.turn(&mut running.out, expected, (budget-spent).min(1 << 16))?; codec_work = Some(work); done },
                     None if job.compression == PsdCompression::ZipPrediction => true,
                     None => return Err(PsdError::Malformed("a zlib stream")),
                 },
             }};
             let produced = running.out.len() - before;
-            spent = spent.saturating_add(if prediction_pending || running.decoded { 0 } else { rle_work.unwrap_or_else(|| produced.max(1)) });
+            spent = spent.saturating_add(if prediction_pending || running.decoded { 0 } else { codec_work.unwrap_or_else(|| produced.max(1)) });
             self.completed += produced as u64;
             if done && !running.decoded && job.compression == PsdCompression::ZipPrediction {
                 running.zlib = None;
@@ -588,12 +589,16 @@ impl<'a> PsdDecoder<'a> {
     }
 
     /// 🏁️ The document, once every step is done.
-    pub fn finish(mut self) -> Result<(PsdDocument, Vec<PsdNotice>), PsdError> {
-        if self.cancelled || self.next != self.jobs.len() {
+    pub fn finish(self) -> Result<(PsdDocument, Vec<PsdNotice>), PsdError> {
+        self.finish_with(&mut || true)
+    }
+
+    fn finish_with(mut self, keep_going: &mut dyn FnMut() -> bool) -> Result<(PsdDocument, Vec<PsdNotice>), PsdError> {
+        if !self.progress().done {
             return Err(PsdError::Cancelled);
         }
         let mut stack: Vec<Vec<PsdLayer>> = vec![Vec::new()];
-        for Record { mut layer, section } in std::mem::take(&mut self.records) {
+        for Record { mut layer, section, .. } in std::mem::take(&mut self.records) {
             match section {
                 3 => {
                     if stack.len() > self.limits.maximum_group_depth {
@@ -626,25 +631,26 @@ impl<'a> PsdDecoder<'a> {
             }
         }
         self.document.layers = stack.pop().unwrap_or_default();
-        self.convert();
+        self.convert(keep_going)?;
         Ok((self.document, self.notices))
     }
 
-    fn convert(&mut self) {
+    fn convert(&mut self, keep_going: &mut dyn FnMut() -> bool) -> Result<(), PsdError> {
         let document = &mut self.document;
         match document.source_color_mode {
             PsdColorMode::Cmyk => {
                 let sample = document.sample_bytes();
-                cmyk_planes(&mut document.composite, sample);
-                for_each_layer(&mut document.layers, &mut |layer| {
+                cmyk_planes_with(&mut document.composite, sample, 4096, keep_going)?;
+                try_for_each_layer(&mut document.layers, &mut |layer| {
                     let mut colour: Vec<Vec<u8>> = (0..4).filter_map(|id| layer.planes.iter().position(|plane| plane.id == id).map(|at| layer.planes.remove(at).data)).collect();
                     if colour.len() == 4 {
-                        cmyk_planes(&mut colour, sample);
+                        cmyk_planes_with(&mut colour, sample, 4096, keep_going)?;
                     }
                     for (id, data) in colour.into_iter().enumerate() {
                         layer.planes.push(PsdPlane { id: id as i16, data });
                     }
-                });
+                    Ok(())
+                })?;
                 self.notices.push(PsdNotice { code: "psd.read.cmyk-converted", detail: String::new() });
             }
             PsdColorMode::Indexed => {
@@ -671,6 +677,7 @@ impl<'a> PsdDecoder<'a> {
             }
             PsdColorMode::Grayscale | PsdColorMode::Rgb => {}
         }
+        Ok(())
     }
 }
 
@@ -683,27 +690,98 @@ fn for_each_layer(layers: &mut [PsdLayer], visit: &mut dyn FnMut(&mut PsdLayer))
     }
 }
 
+fn try_for_each_layer(layers: &mut [PsdLayer], visit: &mut dyn FnMut(&mut PsdLayer) -> Result<(), PsdError>) -> Result<(), PsdError> {
+    for layer in layers {
+        match &mut layer.group {
+            Some(group) => try_for_each_layer(&mut group.children, visit)?,
+            None => visit(layer)?,
+        }
+    }
+    Ok(())
+}
+
 /// 🎨️ Inverted CMYK samples, as PSD stores them, become RGB: each colour is its plate times the black plate.
-fn cmyk_planes(planes: &mut Vec<Vec<u8>>, sample: usize) {
+fn cmyk_planes_with(planes: &mut Vec<Vec<u8>>, sample: usize, budget: usize, keep_going: &mut dyn FnMut() -> bool) -> Result<(), PsdError> {
+    let chunk = sample.checked_mul(budget).filter(|_| (sample == 1 || sample == 2) && budget != 0).ok_or(PsdError::Malformed("the CMYK conversion budget"))?;
     if planes.len() < 4 {
-        return;
+        return Ok(());
     }
     let black = planes.remove(3);
     for plane in planes.iter_mut().take(3) {
-        for (value, key) in plane.chunks_exact_mut(sample).zip(black.chunks_exact(sample)) {
-            if sample == 2 {
-                let product = u64::from(u16::from_be_bytes([value[0], value[1]])) * u64::from(u16::from_be_bytes([key[0], key[1]]));
-                value.copy_from_slice(&(((product + 32_767) / 65_535) as u16).to_be_bytes());
-            } else {
-                value[0] = ((u32::from(value[0]) * u32::from(key[0]) + 127) / 255) as u8;
+        for (values, keys) in plane.chunks_mut(chunk).zip(black.chunks(chunk)) {
+            if !keep_going() { return Err(PsdError::Cancelled) }
+            for (value, key) in values.chunks_exact_mut(sample).zip(keys.chunks_exact(sample)) {
+                if sample == 2 {
+                    let product = u64::from(u16::from_be_bytes([value[0], value[1]])) * u64::from(u16::from_be_bytes([key[0], key[1]]));
+                    value.copy_from_slice(&(((product + 32_767) / 65_535) as u16).to_be_bytes());
+                } else {
+                    value[0] = ((u32::from(value[0]) * u32::from(key[0]) + 127) / 255) as u8;
+                }
             }
         }
     }
+    Ok(())
 }
 
 #[cfg(test)]
 mod prediction_step_tests {
     use super::*;
+
+    #[test]
+    fn cmyk_finish_checks_each_bounded_chunk_and_can_cancel() {
+        for line in include_str!("../🧪️tests/🧫️fixtures/cmyk-finish-chunks.txt").lines() {
+            let f: Vec<_> = line.split('|').collect();
+            let sample: usize = f[0].parse().unwrap();
+            let parse = |s: &str| s.split(',').map(|part| part.as_bytes().chunks_exact(2).map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(),16).unwrap()).collect::<Vec<_>>()).collect::<Vec<_>>();
+            let mut planes = parse(f[1]); planes.push(vec![42]);
+            let mut calls = 0;
+            cmyk_planes_with(&mut planes, sample, f[3].parse().unwrap(), &mut || { calls += 1; true }).unwrap();
+            let mut expected = parse(f[2]); expected.push(vec![42]);
+            assert_eq!(planes, expected); assert_eq!(calls, f[4].parse().unwrap());
+            let mut planes = parse(f[1]); let mut calls = 0;
+            assert_eq!(cmyk_planes_with(&mut planes, sample, f[3].parse().unwrap(), &mut || { calls += 1; calls < 2 }), Err(PsdError::Cancelled));
+            assert_eq!(calls, 2);
+        }
+    }
+
+    #[test]
+    fn batch_decode_can_cancel_during_cmyk_finish() {
+        let width = 5000_u32;
+        let mut bytes = b"8BPS".to_vec();
+        bytes.extend_from_slice(&1_u16.to_be_bytes()); bytes.extend_from_slice(&[0; 6]);
+        bytes.extend_from_slice(&4_u16.to_be_bytes()); bytes.extend_from_slice(&1_u32.to_be_bytes()); bytes.extend_from_slice(&width.to_be_bytes());
+        bytes.extend_from_slice(&8_u16.to_be_bytes()); bytes.extend_from_slice(&4_u16.to_be_bytes());
+        bytes.extend_from_slice(&[0; 12]); bytes.extend_from_slice(&0_u16.to_be_bytes());
+        bytes.extend(std::iter::repeat_n(128, width as usize * 4));
+        let mut finishing = 0;
+        let result = decode_psd(&bytes, PsdLimits::default(), &mut |progress| {
+            if progress.total > 0 && progress.completed == progress.total && !progress.done { finishing += 1; }
+            finishing < 2
+        });
+        assert!(matches!(result, Err(PsdError::Cancelled))); assert_eq!(finishing, 2);
+        let mut observed = Vec::new();
+        let (document, notices) = decode_psd(&bytes, PsdLimits::default(), &mut |progress| { observed.push(progress); true }).unwrap();
+        assert_eq!(document.composite, vec![vec![64; width as usize]; 3]);
+        assert!(notices.iter().any(|notice| notice.code == "psd.read.cmyk-converted"));
+        assert!(observed.len() > 2 && observed.last().unwrap().done);
+        assert!(observed[..observed.len()-1].iter().all(|progress| !progress.done));
+    }
+
+    #[test]
+    fn zero_budget_does_not_start_or_advance_channel_work() {
+        let bytes = include_bytes!("../🧪️tests/🧫️fixtures/rgb8-rle-groups.psd");
+        let mut decoder = PsdDecoder::new(bytes, PsdLimits::default()).unwrap();
+        let before = decoder.progress();
+        assert_eq!(decoder.step(0).unwrap(), before);
+        assert!(decoder.running.is_none()); assert_eq!(decoder.next, 0);
+        decoder.step(1).unwrap();
+        let before = decoder.progress(); let next = decoder.next;
+        let running = decoder.running.as_ref().map(|r| (r.out.len(),r.at,r.row));
+        assert_eq!(decoder.step(0).unwrap(), before);
+        assert_eq!(decoder.next, next); assert_eq!(decoder.running.as_ref().map(|r| (r.out.len(),r.at,r.row)), running);
+        decoder.cancel(); assert_eq!(decoder.step(0).unwrap_err(), PsdError::Cancelled);
+    }
+
 
     #[test]
     fn rle_rows_yield_and_cancel_between_bytes() {

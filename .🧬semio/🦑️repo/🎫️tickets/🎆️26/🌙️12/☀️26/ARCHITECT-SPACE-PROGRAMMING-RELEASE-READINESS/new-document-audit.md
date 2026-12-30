@@ -1,0 +1,13 @@
+# Browser document creation and reopening
+
+`ShellHost/🗃️browser-documents/🟦️.tsx` exposes New, document-list and per-record Open actions using `data-semio-browser-document-action`, and marks the active archive record with `aria-current`. New forgets the binding and reloads; the archive remains available. Boot selects an example when no binding exists, so the new-document assertion does not assume an empty program. Architect's Catalogue `📌️panels/📚️catalogue/🦀️.rs` supplies the localized Add space action and the first edit creates a saved browser record. Host reference birth assigns a fresh parent document identity.
+
+The desktop Pages smoke now saves and reloads the edited imported document, records its archive identity, creates a new document, checks that the imported name is absent, adds a space, asserts a distinct saved archive identity, and opens the original by ID. It verifies the imported name, selected graph node and Preferred adjacency after reopening. Existing bilingual desktop and responsive checks remain in place.
+
+The controlled fixture in `verify-pages-harness.py` models two independently saved archive records. Managed CLI run `20261227T001417476Z-78656-zfyuni` passed English and German Chromium desktop, phone and tablet checks on both the staged packed site and installed fixture. Negative run `20261227T001435687Z-79601-00kjy6` injected reuse of the original identity; verification refused installation and confirmed every checkout file was preserved. These runs exercise the real installer and browser smoke against synthetic UI and storage, not a live Architect browser build; the packed product release remains subject to its separate gate.
+
+## Blank starter selection
+
+`🧑‍💻dev/🟦️.ts` uses site example settings as defaults, not locks; `ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx` exposes `NavbarExampleSelect` unless `locks.exampleId` is set. Its authored trigger is the combobox ID `playground.navbar.fixture`; the blank starter declares `Blank program` and `Leeres Raumprogramm`. The smoke selects that option in the new document, waits for the Spaces table to contain no editable seeded rows, then adds a space and exercises distinct storage and reopening. The blank example dispatch loads `empty_plugin` through the document effect.
+
+Synthetic managed installer run `20261227T001954022Z-96350-1k8150` passed staged and installed Chromium checks in both languages and all existing viewport sizes. The separate negative fixture intentionally retains a seeded field after selection; run `20261227T002106840Z-633-r7dovt` refused installation and preserved checkout bytes. This is a controlled fixture, not evidence that the actual release binary has passed this new gate.

@@ -207,7 +207,7 @@
    "form": "Block",
    "width": "span",
    "length": "",
-   "height": "height",
+   "height": "h_total",
    "load": "w_c",
    "aux": {
     "dim_z": "h_storey"

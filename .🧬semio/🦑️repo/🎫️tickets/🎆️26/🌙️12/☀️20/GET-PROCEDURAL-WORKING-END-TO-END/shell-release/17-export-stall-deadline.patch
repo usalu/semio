@@ -1,0 +1,33 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/📖️guest-calls/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/📖️guest-calls/🟦️.ts
+@@ -165,11 +165,13 @@
+     try {
+       const started = timing.now();
+       let latest = started;
++      let advanced = started;
++      let progress = -1n;
+       const checkpoint = (): void => {
+         const now = timing.now();
+         if (!Number.isFinite(started) || started < 0 || !Number.isFinite(now) || now < latest) throw new Error("media-export.clock");
+         latest = now;
+-        if (now - started >= exportOperationPolicy.maximumDurationMs) throw new Error("media-export.deadline");
++        if (now - advanced >= exportOperationPolicy.maximumStallMs) throw new Error("media-export.deadline");
+       };
+       checkpoint();
+       const identity = await plugin.readAppDocumentIdentity(instanceId);
+@@ -187,6 +189,7 @@
+         const status = await plugin.pollMediaExport(instanceId, handle);
+         checkpoint();
+         if (!sameHandle(status.handle)) throw new Error("media-export.status-owner");
++        if (status.applied_progress > progress) [progress, advanced] = [status.applied_progress, latest];
+         if (status.state === "cancelled") return cancelled();
+         if (status.state === "failed") throw new Error(status.detail || "media-export.failed");
+         if (status.state === "complete") { complete = status; break; }
+@@ -202,6 +205,7 @@
+         checkpoint();
+         if (!sameHandle(chunk.handle)) throw new Error("media-export.chunk-owner");
+         bytes += chunk.data.byteLength;
++        if (chunk.data.byteLength > 0) advanced = latest;
+         if (chunk.data.byteLength > SEGMENTED_DOWNLOAD_CONTRACT.chunkBytes || bytes > SEGMENTED_DOWNLOAD_CONTRACT.maximumTotalBytes || BigInt(bytes) > complete.total_bytes) throw new Error("media-export.capacity");
+         if (!operation.cancelled && chunk.data.byteLength > 0) chunks.push(chunk.data);
+         if (chunk.terminal) {

@@ -1,0 +1,8 @@
+{
+  "mutation": "changeVariableActionLengthwise",
+  "footingId": "footing-F1",
+  "loadCaseId": "lc-bsP",
+  "id": "live-load",
+  "horizontalLengthwise": 8000.0,
+  "momentLengthwise": 12000.0
+}

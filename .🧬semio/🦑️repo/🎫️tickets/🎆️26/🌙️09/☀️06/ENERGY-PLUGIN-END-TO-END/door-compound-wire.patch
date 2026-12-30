@@ -1,0 +1,99 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql
+@@ -207,4 +207,13 @@
++enum CompoundOpeningKind {
++  window
++  door
++}
++
+ type CompoundApertureVertices {
++  kind: CompoundOpeningKind!
+   id: Int!
+   newVerticesM: [[Float!]!]!
++  newAreaM2: Float
++  newHeightM: Float
++  newSillHeightM: Float
+ }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
+@@ -217,2 +217,15 @@
+-message CompoundApertureVertices { uint32 id = 1; repeated Vertex3 new_vertices_m = 2; }
++enum CompoundOpeningKind {
++  COMPOUND_OPENING_UNSPECIFIED = 0;
++  COMPOUND_OPENING_WINDOW = 1;
++  COMPOUND_OPENING_DOOR = 2;
++}
++
++message CompoundApertureVertices {
++  uint32 id = 1;
++  repeated Vertex3 new_vertices_m = 2;
++  CompoundOpeningKind kind = 3;
++  optional double new_area_m2 = 4;
++  optional double new_height_m = 5;
++  optional double new_sill_height_m = 6;
++}
+ message ReplaceSurfaceWithApertures { uint32 id = 1; repeated Vertex3 new_vertices_m = 2; repeated CompoundApertureVertices apertures = 3; }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/✅️moves/🦠️mutation/🔣️.json
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/✅️moves/🦠️mutation/🔣️.json
+@@ -26,3 +26,4 @@
+   "apertures": [
+     {
++      "kind": "window",
+       "id": 5,
+@@ -46,5 +47,9 @@
+         ]
+-      ]
++      ],
++      "newAreaM2": null,
++      "newHeightM": null,
++      "newSillHeightM": null
+     },
+     {
++      "kind": "window",
+       "id": 4,
+@@ -70,5 +75,8 @@
+         ]
+-      ]
++      ],
++      "newAreaM2": null,
++      "newHeightM": null,
++      "newSillHeightM": null
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🧪️tests/🦀️.rs
+@@ -7,1 +7,8 @@
+-    let apertures = (0..300).map(|id| CompoundApertureVertices { id: crate::model::EntityId(id), new_vertices_m: vec![[id as f64, 0.0, 0.0], [id as f64, 1.0, 0.0], [id as f64, 1.0, 1.0]] }).collect();
++    let apertures = (0..300).map(|id| CompoundApertureVertices {
++        kind: if id % 2 == 0 { CompoundOpeningKind::Window } else { CompoundOpeningKind::Door },
++        id: crate::model::EntityId(id),
++        new_vertices_m: vec![[id as f64, 0.0, 0.0], [id as f64, 1.0, 0.0], [id as f64, 1.0, 1.0]],
++        new_area_m2: None,
++        new_height_m: None,
++        new_sill_height_m: (id % 2 == 1).then_some(0.0),
++    }).collect();
+@@ -13,1 +20,5 @@
+-    for (index, row) in array.iter().enumerate() { assert_eq!(row["id"], index); }
++    for (index, row) in array.iter().enumerate() {
++        assert_eq!(row["id"], index);
++        assert_eq!(row["kind"], if index % 2 == 0 { "window" } else { "door" });
++        assert_eq!(row["newSillHeightM"], if index % 2 == 0 { serde_json::Value::Null } else { serde_json::json!(0.0) });
++    }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🧪️tests/✅️moves/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🧪️tests/✅️moves/🦀️.rs
+@@ -6,1 +6,1 @@
+-use crate::surface_mutations::{CompoundApertureVertices, ReplaceSurfaceWithApertures};
++use crate::surface_mutations::{CompoundApertureVertices, CompoundOpeningKind, ReplaceSurfaceWithApertures};
+@@ -17,1 +17,10 @@
+-    (snapshot(model), ReplaceSurfaceWithApertures { id: EntityId(3), new_vertices_m: vec![[0.0, 1.0, 0.0], [8.0, 1.0, 0.0], [8.0, 1.0, 2.7], [0.0, 1.0, 2.7]], apertures: [CompoundApertureVertices { id: EntityId(5), new_vertices_m: vec![[1.0, 1.0, 0.5], [3.0, 1.0, 0.5], [3.0, 1.0, 2.0], [1.0, 1.0, 2.0]] }, CompoundApertureVertices { id: EntityId(4), new_vertices_m: vec![[1.0, 1.0, 0.5], [3.0, 1.0, 0.5], [3.0, 1.0, 2.0], [1.0, 1.0, 2.0]] }].into_iter().collect() }.into())
++    let apertures = [5, 4].into_iter().map(|id| CompoundApertureVertices {
++        kind: CompoundOpeningKind::Window,
++        id: EntityId(id),
++        new_vertices_m: vec![[1.0, 1.0, 0.5], [3.0, 1.0, 0.5], [3.0, 1.0, 2.0], [1.0, 1.0, 2.0]],
++        new_area_m2: None,
++        new_height_m: None,
++        new_sill_height_m: None,
++    }).collect();
++    let new_vertices_m = vec![[0.0, 1.0, 0.0], [8.0, 1.0, 0.0], [8.0, 1.0, 2.7], [0.0, 1.0, 2.7]];
++    (snapshot(model), ReplaceSurfaceWithApertures { id: EntityId(3), new_vertices_m, apertures }.into())

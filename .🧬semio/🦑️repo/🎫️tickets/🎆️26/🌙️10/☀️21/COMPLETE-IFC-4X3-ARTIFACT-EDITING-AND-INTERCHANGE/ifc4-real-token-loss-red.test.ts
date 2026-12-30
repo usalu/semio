@@ -1,0 +1,4 @@
+import {expect,test} from "bun:test";
+import {resolve} from "node:path";
+const base=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any"),file=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️nakagin-capsule-tower/🏢️nakagin-capsule-tower.ifc"),{ifcReal}=await import(base+"/🚪️io/step-values.ts"),{inspectIfc4x3Source}=await import(base+"/🧪️prototype/source-edits.ts");
+test("binary64-only source request cannot retain an edited decimal spelling",async()=>{const text=await Bun.file(file).text(),value={kind:"typedValue" as const,value:{name:"IFCREAL",items:[ifcReal(Number("9.10E1"))]}},edits=await inspectIfc4x3Source(text,{entities:new Map([[25317n,new Map([[2,value]])]]),typedPropertySlots:new Map([[25317n,new Set([2])]])});expect(edits?.[0]?.text).toBe("IFCREAL(9.10E1)")});

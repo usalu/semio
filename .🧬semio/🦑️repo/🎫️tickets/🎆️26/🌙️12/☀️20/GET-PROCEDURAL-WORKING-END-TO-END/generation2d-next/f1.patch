@@ -1,0 +1,167 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🎥️flight.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🎥️flight.tsx
+@@ -10,7 +10,10 @@
+ 
+ type Flight = { startedAt: number; readonly from: WorldCameraState; readonly to: WorldCameraState };
+ 
+-export function WorldViewFit({ hostRef, groupRef, instances, meshes, selectedIds, camera, onFitted }: {
++export type WorldViewFitRequestV1 = (scope: "all" | "selection") => boolean;
++
++export function WorldViewFit({ requestRef, hostRef, groupRef, instances, meshes, selectedIds, camera, onFitted }: {
++  readonly requestRef?: RefObject<WorldViewFitRequestV1 | null>;
+   readonly hostRef: RefObject<HTMLDivElement | null>;
+   readonly groupRef: RefObject<Group | null>;
+   readonly instances: readonly WorldInstanceRecord[];
+@@ -25,16 +28,13 @@
+   const latest = useRef({ instances, meshes, selectedIds, camera });
+   latest.current = { instances, meshes, selectedIds, camera };
+   useEffect(() => {
+-    const onKey = (event: KeyboardEvent) => {
+-      const scope = canvasFitKeyScopeV1(event, hostRef.current);
+-      if (!scope) return;
++    const fit: WorldViewFitRequestV1 = (scope) => {
+       const now = latest.current;
+       const selected = new Set([...now.selectedIds, ...now.instances.filter((instance) => instance.selected).map((instance) => instance.id)]);
+       let bounds: WorldBoundsV1 | null = worldFitBoundsV1(now.instances, now.meshes, scope === "selection" ? selected : null);
+       const drawn = scope === "all" && groupRef.current ? new Box3().setFromObject(groupRef.current) : null;
+       if (drawn && !drawn.isEmpty()) bounds = [[drawn.min.x, drawn.min.y, drawn.min.z], [drawn.max.x, drawn.max.y, drawn.max.z]];
+-      if (!bounds) return;
+-      event.preventDefault();
++      if (!bounds) return false;
+       const [minimum, maximum] = bounds;
+       const center: [number, number, number] = [(minimum[0] + maximum[0]) / 2, (minimum[1] + maximum[1]) / 2, (minimum[2] + maximum[2]) / 2];
+       const orbit = controls as { target: Vector3 } | null;
+@@ -42,10 +42,19 @@
+       const fitted = fitCameraFromBounds(center, Math.max(world3dBoundsRadius(minimum, maximum), 0.5), { ...now.camera, ...from }, WORLD3D_FRAME_BOUNDS_MARGIN, (rig as { aspect?: number }).aspect ?? 1);
+       flight.current = { startedAt: performance.now(), from, to: { ...now.camera, position: fitted.position, target: fitted.target, zoom: fitted.zoom } };
+       invalidate();
++      return true;
+     };
++    const onKey = (event: KeyboardEvent) => {
++      const scope = canvasFitKeyScopeV1(event, hostRef.current);
++      if (scope && fit(scope)) event.preventDefault();
++    };
++    if (requestRef) requestRef.current = fit;
+     document.addEventListener("keydown", onKey);
+-    return () => document.removeEventListener("keydown", onKey);
+-  }, [controls, groupRef, hostRef, invalidate, rig]);
++    return () => {
++      if (requestRef) requestRef.current = null;
++      document.removeEventListener("keydown", onKey);
++    };
++  }, [controls, groupRef, hostRef, invalidate, requestRef, rig]);
+   useFrame(() => {
+     const current = flight.current;
+     if (!current) return;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+@@ -40,7 +40,8 @@
+ 
+ import { isTransparentWorldBackground, WORLD3D_FRAME_BOUNDS_MARGIN, world3dCameraDomJson, world3dSunDomJson } from "./🔭️scene-schema/🟦️.ts";
+ import { WorldAcceptedFrameDiagnostics, WorldAutoFit, WorldProjectionContentFrame } from "./🎨️mesh-render/🟦️.tsx";
+-import { WorldViewFit } from "./🔍️view-fit/🎥️flight.tsx";
++import { WorldViewFit, type WorldViewFitRequestV1 } from "./🔍️view-fit/🎥️flight.tsx";
++import { ViewFitControlV1 } from "../📐️Canvas2dHost/🔘️view-fit-control/🟦️.tsx";
+ import { BrushMeshRegistrar, SourceLayerReporter } from "./🧩️glb-surface/🟦️.tsx";
+ import { type SourceLayerList } from "@semio-tech/ui-react";
+ import { world3dLeftPressOrbits, resolveWorldContextMenuTarget, world3dContextMenuSurfaceV1, WORLD3D_SUGGESTIONS_LABELS_V1, WORLD3D_SUGGESTIONS_LONG_PRESS_V1, world3dSuggestionsAltHeld, world3dSuggestionsGestureArmed, world3dSuggestionsGestureTarget, world3dSuggestionsKeyChord, world3dSuggestionsGestureConsumesContextMenu, worldInstancePickBlocked, worldSurfaceGuestSelectionDomV1, worldSurfaceSelectionDomV1 } from "./🔗️instance-selection/🟦️.ts";
+@@ -133,6 +134,7 @@
+     adoptViewportCamera({ ...cameraState, position: [px, py, pz + offset], target: [tx, ty, tz + offset] }, true);
+   }, [adoptViewportCamera, autoFitUserMoved, cameraNavigating, cameraState, terrainCameraFrame]);
+   const [batchStatusStore] = useState(createWorldBatchStatusStore);
++  const viewFitRef = useRef<WorldViewFitRequestV1 | null>(null);
+   const [gumballReadoutStore] = useState(createWorldGumballReadoutStore);
+   const lastPickedGranularityRef = useRef<string | null>(null);
+   const [terrainStatusStore] = useState(createTerrainStatusStore);
+@@ -332,6 +334,7 @@
+             >
+               <WorldSurfaceStatusPane visuals={meshVisuals} locale={shellScope?.i18n.language} glassClass={glassClass} />
+               <WorldComputeStatusPane status={computeStatus} glassClass={glassClass} locale={shellScope?.i18n.language} onCancel={() => dispatch(computeStatus.cancelAction, computeStatus.cancelArgs)} />
++              {scene.fitJson && instances.length > 0 ? <ViewFitControlV1 locale={shellScope?.i18n.language ?? suggestionsLocale} hasSelection={(selection.ids?.length ?? 0) > 0 || instances.some((instance) => instance.selected)} onFit={(scope) => void viewFitRef.current?.(scope)} /> : null}
+             </div>
+             {world3dEngagedEverywhere(selection) ? (
+               <div className="pointer-events-none absolute left-single z-40" style={{ bottom: "calc(var(--window-frame-bottom-clearance, 0px) + 4 * var(--chip-row-height))" }}>
+@@ -438,7 +441,7 @@
+               />
+             ) : null}
+             <CameraRefBridge cameraRef={cameraRef} />
+-            <WorldViewFit hostRef={hostRef} groupRef={instancesGroupRef} instances={instances} meshes={meshes} selectedIds={selection.ids ?? []} camera={cameraState} onFitted={handleCameraChange} />
++            <WorldViewFit requestRef={viewFitRef} hostRef={hostRef} groupRef={instancesGroupRef} instances={instances} meshes={meshes} selectedIds={selection.ids ?? []} camera={cameraState} onFitted={handleCameraChange} />
+             <RaycasterPickTuning />
+             <WorldVortexHitStamp vortices={previewVortices} hostRef={hostRef} />
+             <WorldGumballHitStamp target={selection.gumballTarget} active={Boolean(selection.gumballActive) && isWorldTransformGumballMode(selection.transformMode)} hostRef={hostRef} />
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
+@@ -17,7 +17,8 @@
+ import { canvasCursorAtV1, canvasCursorZonesV1 } from "./🖱️cursors/🟦️.ts";
+ import { CanvasOutlineV1 } from "./🌳️outline/🟦️.tsx";
+ import { useCanvasKeyboardCursorV1 } from "./🎯️keyboard-cursor/🟦️.tsx";
+-import { canvasEmptyStateV1, canvasGestureFlagsV1 } from "./🧭️navigation/🟦️.ts";
++import { canvasEmptyStateV1, canvasGestureFlagsV1, canvasSelectedIdsV1 } from "./🧭️navigation/🟦️.ts";
++import { ViewFitControlV1 } from "./🔘️view-fit-control/🟦️.tsx";
+ import { SurfaceEmptyStateOverlayV1 } from "../🈳️empty-state/🟦️.tsx";
+ import { usePublishCatalogueDragState } from "./🔸️publish-catalogue-drag/🟦️.tsx";
+ import { useContextMenu } from "./🟠️context-menu/🟦️.tsx";
+@@ -77,6 +78,7 @@
+       onPointerLeave={onPresencePointerLeave}
+     >
+       <WasmCanvas className="h-full w-full touch-none" sessionFactory={sessionFactory} onSessionReady={onSessionReady} />
++      {scene.framing ? <ViewFitControlV1 locale={typeof document !== "undefined" ? document.documentElement.lang : ""} hasSelection={canvasSelectedIdsV1(readLayers()).size > 0} onFit={(scope) => void sessionRef.current?.fit(scope)} className="absolute bottom-2 left-2" /> : null}
+       <CanvasOutlineV1 layersJson={scene.layersJson} onSelect={(args) => dispatch("interactionSelect", args)} onLeave={() => containerRef.current && focusDrawingSurfaceV1(containerRef.current)} />
+       {keyboardCursor.crosshair}
+       {emptyState && <SurfaceEmptyStateOverlayV1 key={emptyState.message} state={emptyState} run={(action, args) => void dispatch(action, args)} />}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔘️view-fit-control/🟦️.tsx
+@@ -0,0 +1,20 @@
++/** 🔘️ The visible fit buttons of a preview: everything or the selection, the same framing Shift+1 and Shift+2 ask for. */
++const VIEW_FIT_TEXT = {
++  en: { group: "View", all: "Zoom to fit", selection: "Zoom to selection" },
++  de: { group: "Ansicht", all: "Auf Inhalt zoomen", selection: "Auf Auswahl zoomen" },
++} as const;
++
++export function ViewFitControlV1({ locale, hasSelection, onFit, className = "" }: { readonly locale: string; readonly hasSelection: boolean; readonly onFit: (scope: "all" | "selection") => void; readonly className?: string }) {
++  const text = locale.startsWith("de") ? VIEW_FIT_TEXT.de : VIEW_FIT_TEXT.en;
++  const button = (scope: "all" | "selection", shortcut: string, disabled: boolean) => (
++    <button type="button" className="border border-border bg-background/90 px-2 py-1 text-xs text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 disabled:opacity-50" aria-keyshortcuts={shortcut} title={`${text[scope]} (${shortcut})`} disabled={disabled} onClick={() => onFit(scope)}>
++      {text[scope]}
++    </button>
++  );
++  return (
++    <div role="group" aria-label={text.group} data-view-fit="" className={`pointer-events-auto z-40 flex gap-1 ${className}`} onPointerDown={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>
++      {button("all", "Shift+1", false)}
++      {button("selection", "Shift+2", !hasSelection)}
++    </div>
++  );
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🔘️view-fit-control/🔣️.json
+@@ -0,0 +1,7 @@
++{
++  "cases": [
++    { "locale": "en", "selection": true, "group": "View", "all": "Zoom to fit", "chosen": "Zoom to selection", "scopes": ["all", "selection"] },
++    { "locale": "de-CH", "selection": true, "group": "Ansicht", "all": "Auf Inhalt zoomen", "chosen": "Auf Auswahl zoomen", "scopes": ["all", "selection"] },
++    { "locale": "en", "selection": false, "group": "View", "all": "Zoom to fit", "chosen": "Zoom to selection", "scopes": ["all"] }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🔘️view-fit-control/🟦️.test.tsx
+@@ -0,0 +1,19 @@
++/** 🔘️ The fit buttons of a preview are named in the reader's language, carry their keys and ask for the scope they name. `@testing-library` computes the accessible names. */
++import { cleanup, fireEvent, render, screen } from "@testing-library/react";
++import { afterEach, expect, test, vi } from "vitest";
++import { ViewFitControlV1 } from "../../🔘️view-fit-control/🟦️.tsx";
++import fixture from "./🔣️.json";
++
++afterEach(cleanup);
++
++test("each button asks for its scope, the selection only while something is selected", () => {
++  for (const { locale, selection, group, all, chosen, scopes } of fixture.cases) {
++    const onFit = vi.fn();
++    render(<ViewFitControlV1 locale={locale} hasSelection={selection} onFit={onFit} />);
++    screen.getByRole("group", { name: group });
++    for (const name of [all, chosen]) fireEvent.click(screen.getByRole("button", { name }));
++    expect(onFit.mock.calls.map(([scope]) => scope)).toEqual(scopes);
++    expect(screen.getByRole("button", { name: all }).getAttribute("aria-keyshortcuts")).toBe("Shift+1");
++    cleanup();
++  }
++});

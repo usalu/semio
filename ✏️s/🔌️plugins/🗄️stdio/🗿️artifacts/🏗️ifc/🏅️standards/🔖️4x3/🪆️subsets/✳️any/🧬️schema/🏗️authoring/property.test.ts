@@ -2,6 +2,8 @@ import { expect,test } from "bun:test";
 import Ajv from "ajv/dist/2020";
 import { readFile } from "node:fs/promises";
 import cases from "./property-cases.json";
+import logical from "./property-logical-cases.json";
+import textValues from "./property-text-cases.json";
 import schema from "./property.schema.json";
 import { parseIfc4x3Step,writeIfc4x3Step } from "../../🚪️io/step.ts";
 import { runIfcIoSteps } from "../../🚪️io/control.ts";
@@ -84,5 +86,63 @@ test("custom sets cannot claim standard property or quantity namespace",async()=
   for(const setName of ["Pset_WallCommon","Qto_WallBaseQuantities"]){
     expect(validate({...cases,setName})).toBe(false);
     await expect(diff(snapshot,{...input(),setName})).rejects.toThrow("property.reserved-set");
+  }
+});
+
+test("author logical true, false and unknown as distinct reversible IFC nominal values",async()=>{
+  const validate=new Ajv({strict:true}).compile(schema);
+  const original=await source();
+  let snapshot=original;
+  const changes=[];
+  for(const entry of logical.valid){
+    const value={type:"IFCLOGICAL",value:entry.value as "T"|"F"|"U"} as const;
+    expect(validate({...cases,value})).toBe(true);
+    const change=await diff(snapshot,{...input(),propertyName:"Decision "+entry.value,value});
+    const inverse=inverseIfcDiff(snapshot,change);
+    const next=applyIfcDiff(snapshot,change);
+    expect(await writeIfc4x3Step(next)).toContain(entry.wire);
+    changes.push(inverse);
+    snapshot=next;
+  }
+  expect(await parseIfc4x3Step(await writeIfc4x3Step(snapshot))).toEqual(snapshot);
+  for(const inverse of changes.reverse()) snapshot=applyIfcDiff(snapshot,inverse);
+  expect(snapshot).toEqual(original);
+  for(const raw of logical.invalid){
+    const value={type:"IFCLOGICAL",value:raw};
+    expect(validate({...cases,value})).toBe(false);
+    await expect(diff(original,{...input(),value:value as Ifc4x3PropertyAuthoring["value"]})).rejects.toThrow("property.value");
+  }
+  expect(validate({...cases,value:{type:"IFCBOOLEAN",value:"U"}})).toBe(false);
+});
+
+test("author native multiline text and identifiers with declared IFC domains",async()=>{
+  const validate=new Ajv({strict:true}).compile(schema);
+  const original=await source();
+  let snapshot=original;
+  const changes=[];
+  for(const entry of textValues.valid){
+    const value={type:entry.type as "IFCTEXT"|"IFCIDENTIFIER",value:entry.value} as const;
+    expect(validate({...cases,value})).toBe(true);
+    const change=await diff(snapshot,{...input(),propertyName:entry.name,value});
+    const inverse=inverseIfcDiff(snapshot,change);
+    const next=applyIfcDiff(snapshot,change);
+    const row=next.entities.find(entity=>entity.name==="IFCPROPERTYSINGLEVALUE"&&entity.args[0]?.kind==="string"&&entity.args[0].value===entry.name);
+    expect(row?.args[2]).toEqual({kind:"typedValue",value:{name:entry.type,items:[{kind:"string",value:entry.value}]}});
+    changes.push(inverse);
+    snapshot=next;
+  }
+  expect(await parseIfc4x3Step(await writeIfc4x3Step(snapshot))).toEqual(snapshot);
+  for(const inverse of changes.reverse()) snapshot=applyIfcDiff(snapshot,inverse);
+  expect(snapshot).toEqual(original);
+  const boundary={type:"IFCIDENTIFIER",value:"🏗".repeat(textValues.identifierWidth)} as const;
+  expect(validate({...cases,value:boundary})).toBe(true);
+  await expect(diff(original,{...input(),value:boundary})).resolves.toBeDefined();
+  const over={...boundary,value:boundary.value+"X"};
+  expect(validate({...cases,value:over})).toBe(false);
+  await expect(diff(original,{...input(),value:over})).rejects.toThrow("property.identifier-width");
+  for(const type of ["IFCTEXT","IFCIDENTIFIER"] as const){
+    const value={type,value:textValues.invalidUnicode};
+    expect(validate({...cases,value})).toBe(false);
+    await expect(diff(original,{...input(),value})).rejects.toThrow("property.text-unicode");
   }
 });

@@ -1,0 +1,111 @@
+{
+  "tileId": "local-reopen-proof",
+  "weight": "2",
+  "cases": [
+    {
+      "name": "same edited document",
+      "before": {
+        "tiles": [],
+        "seed": 1
+      },
+      "edited": {
+        "tiles": [
+          {
+            "id": "local-reopen-proof"
+          }
+        ],
+        "seed": 1
+      },
+      "reopened": {
+        "tiles": [
+          {
+            "id": "local-reopen-proof"
+          }
+        ],
+        "seed": 1
+      },
+      "valid": true
+    },
+    {
+      "name": "edit was never applied",
+      "before": {
+        "tiles": []
+      },
+      "edited": {
+        "tiles": []
+      },
+      "reopened": {
+        "tiles": []
+      },
+      "valid": false
+    },
+    {
+      "name": "edit lost on reload",
+      "before": {
+        "tiles": []
+      },
+      "edited": {
+        "tiles": [
+          {
+            "id": "local-reopen-proof"
+          }
+        ]
+      },
+      "reopened": {
+        "tiles": []
+      },
+      "valid": false
+    },
+    {
+      "name": "other field changed",
+      "before": {
+        "tiles": [],
+        "seed": 1
+      },
+      "edited": {
+        "tiles": [
+          {
+            "id": "local-reopen-proof"
+          }
+        ],
+        "seed": 1
+      },
+      "reopened": {
+        "tiles": [
+          {
+            "id": "local-reopen-proof"
+          }
+        ],
+        "seed": 2
+      },
+      "valid": false
+    },
+    {
+      "name": "duplicate identifier",
+      "before": {
+        "tiles": []
+      },
+      "edited": {
+        "tiles": [
+          {
+            "id": "local-reopen-proof"
+          },
+          {
+            "id": "local-reopen-proof"
+          }
+        ]
+      },
+      "reopened": {
+        "tiles": [
+          {
+            "id": "local-reopen-proof"
+          },
+          {
+            "id": "local-reopen-proof"
+          }
+        ]
+      },
+      "valid": false
+    }
+  ]
+}

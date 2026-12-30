@@ -1,0 +1,141 @@
+{
+  "unit": "metres",
+  "tolerance": 0.000001,
+  "first": [
+    [
+      0,
+      0,
+      3
+    ],
+    [
+      1,
+      0,
+      3
+    ]
+  ],
+  "second": [
+    [
+      0,
+      0,
+      3
+    ],
+    [
+      2,
+      0,
+      3
+    ]
+  ],
+  "cases": [
+    {
+      "name": "exact committed axis",
+      "axis": [
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          2,
+          0,
+          3
+        ]
+      ],
+      "matches": true
+    },
+    {
+      "name": "reversed committed axis",
+      "axis": [
+        [
+          2,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          3
+        ]
+      ],
+      "matches": true
+    },
+    {
+      "name": "rounding within tolerance",
+      "axis": [
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          2.0000001,
+          0,
+          3
+        ]
+      ],
+      "matches": true
+    },
+    {
+      "name": "another moving guide sharing the anchor",
+      "axis": [
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          2,
+          1,
+          3
+        ]
+      ],
+      "matches": false
+    },
+    {
+      "name": "identical plan coordinates on a different level",
+      "axis": [
+        [
+          0,
+          0,
+          6
+        ],
+        [
+          2,
+          0,
+          6
+        ]
+      ],
+      "matches": false
+    }
+  ],
+  "projection": {
+    "origin": {
+      "x": 12,
+      "y": -7
+    },
+    "rotation": 1.5707963267948966,
+    "buildingElevation": 4,
+    "siteElevation": 10,
+    "local": [
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "world": [
+      [
+        10,
+        -6,
+        14.02
+      ],
+      [
+        8,
+        -4,
+        14.02
+      ]
+    ]
+  }
+}

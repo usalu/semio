@@ -1,0 +1,349 @@
+[
+  {
+    "id": "preorder with nested siblings",
+    "nodes": [
+      {
+        "title": "Alpha",
+        "children": [
+          {
+            "title": "A1"
+          },
+          {
+            "title": "A2",
+            "children": [
+              {
+                "title": "A2a"
+              },
+              {
+                "title": "A2b"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Beta"
+      },
+      {
+        "title": "Gamma",
+        "children": [
+          {
+            "title": "G1"
+          }
+        ]
+      }
+    ],
+    "cap": 40,
+    "offset": 0,
+    "count": 12,
+    "expected": [
+      [
+        "0",
+        "Alpha"
+      ],
+      [
+        "0.0",
+        "A1"
+      ],
+      [
+        "0.1",
+        "A2"
+      ],
+      [
+        "0.1.0",
+        "A2a"
+      ],
+      [
+        "0.1.1",
+        "A2b"
+      ],
+      [
+        "1",
+        "Beta"
+      ],
+      [
+        "2",
+        "Gamma"
+      ],
+      [
+        "2.0",
+        "G1"
+      ]
+    ],
+    "truncated": false
+  },
+  {
+    "id": "window skips unrendered prefixes",
+    "nodes": [
+      {
+        "title": "Alpha",
+        "children": [
+          {
+            "title": "A1"
+          },
+          {
+            "title": "A2",
+            "children": [
+              {
+                "title": "A2a"
+              },
+              {
+                "title": "A2b"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Beta"
+      },
+      {
+        "title": "Gamma",
+        "children": [
+          {
+            "title": "G1"
+          }
+        ]
+      }
+    ],
+    "cap": 40,
+    "offset": 3,
+    "count": 4,
+    "expected": [
+      [
+        "0.1.0",
+        "A2a"
+      ],
+      [
+        "0.1.1",
+        "A2b"
+      ],
+      [
+        "1",
+        "Beta"
+      ],
+      [
+        "2",
+        "Gamma"
+      ]
+    ],
+    "truncated": false
+  },
+  {
+    "id": "cap cuts inside subtree",
+    "nodes": [
+      {
+        "title": "Alpha",
+        "children": [
+          {
+            "title": "A1"
+          },
+          {
+            "title": "A2",
+            "children": [
+              {
+                "title": "A2a"
+              },
+              {
+                "title": "A2b"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Beta"
+      },
+      {
+        "title": "Gamma",
+        "children": [
+          {
+            "title": "G1"
+          }
+        ]
+      }
+    ],
+    "cap": 4,
+    "offset": 1,
+    "count": 9,
+    "expected": [
+      [
+        "0.0",
+        "A1"
+      ],
+      [
+        "0.1",
+        "A2"
+      ],
+      [
+        "0.1.0",
+        "A2a"
+      ]
+    ],
+    "truncated": true
+  },
+  {
+    "id": "offset beyond capped rows",
+    "nodes": [
+      {
+        "title": "Alpha",
+        "children": [
+          {
+            "title": "A1"
+          },
+          {
+            "title": "A2",
+            "children": [
+              {
+                "title": "A2a"
+              },
+              {
+                "title": "A2b"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Beta"
+      },
+      {
+        "title": "Gamma",
+        "children": [
+          {
+            "title": "G1"
+          }
+        ]
+      }
+    ],
+    "cap": 2,
+    "offset": 2,
+    "count": 4,
+    "expected": [],
+    "truncated": true
+  },
+  {
+    "id": "empty tree",
+    "nodes": [],
+    "cap": 10,
+    "offset": 0,
+    "count": 4,
+    "expected": [],
+    "truncated": false
+  },
+  {
+    "id": "numeric sibling order",
+    "nodes": [
+      {
+        "title": "Root 0"
+      },
+      {
+        "title": "Root 1"
+      },
+      {
+        "title": "Root 2"
+      },
+      {
+        "title": "Root 3"
+      },
+      {
+        "title": "Root 4"
+      },
+      {
+        "title": "Root 5"
+      },
+      {
+        "title": "Root 6"
+      },
+      {
+        "title": "Root 7"
+      },
+      {
+        "title": "Root 8"
+      },
+      {
+        "title": "Root 9"
+      },
+      {
+        "title": "Root 10"
+      },
+      {
+        "title": "Root 11"
+      },
+      {
+        "title": "Root 12"
+      }
+    ],
+    "cap": 40,
+    "offset": 8,
+    "count": 5,
+    "expected": [
+      [
+        "8",
+        "Root 8"
+      ],
+      [
+        "9",
+        "Root 9"
+      ],
+      [
+        "10",
+        "Root 10"
+      ],
+      [
+        "11",
+        "Root 11"
+      ],
+      [
+        "12",
+        "Root 12"
+      ]
+    ],
+    "truncated": false
+  },
+  {
+    "id": "exactly at cap",
+    "nodes": [
+      {
+        "title": "Alpha",
+        "children": [
+          {
+            "title": "A1"
+          },
+          {
+            "title": "A2",
+            "children": [
+              {
+                "title": "A2a"
+              },
+              {
+                "title": "A2b"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Beta"
+      },
+      {
+        "title": "Gamma",
+        "children": [
+          {
+            "title": "G1"
+          }
+        ]
+      }
+    ],
+    "cap": 8,
+    "offset": 7,
+    "count": 3,
+    "expected": [
+      [
+        "2.0",
+        "G1"
+      ]
+    ],
+    "truncated": false
+  }
+]

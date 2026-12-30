@@ -12,8 +12,9 @@ fn material_limits_follow_neutral_cases() {
             timber_increase_pp: timber,
             wood_product_increase_pp: products,
         });
-        let result = condensate_limits(mass, materials);
+        let result = condensate_limits(mass, materials, false);
         assert_eq!(result.mass_limit_kg_m2, limit, "{line}");
         assert_eq!(result.complies, (status >= 0.0).then_some(status == 1.0), "{line}");
+        assert_eq!(condensate_limits(mass, materials, true).mass_limit_kg_m2, 0.5, "{line}");
     }
 }

@@ -1,5 +1,5 @@
 {
-  "schemaBytes": 15227,
+  "schemaBytes": 21634,
   "tableWidths": {
     "din18599_bridge_correction": 4,
     "din18599_bridge_evidence": 14,
@@ -8,12 +8,12 @@
     "din18599_cooling": 2,
     "din18599_cooling_plant": 6,
     "din18599_dhw": 13,
-    "din18599_document": 18,
+    "din18599_document": 19,
     "din18599_element": 30,
     "din18599_heating": 15,
     "din18599_lighting": 5,
     "din18599_pv_month": 5,
-    "din18599_pv_monthly": 8,
+    "din18599_pv_monthly": 9,
     "din18599_renewables": 11,
     "din18599_ventilation": 11,
     "din18599_zone": 32,
@@ -23,18 +23,19 @@
     "din18599_wind_class": 9,
     "din18599_facade_daylight": 19,
     "din18599_lighting_room_index": 15,
-    "din18599_cogeneration": 22
+    "din18599_cogeneration": 22,
+    "din18599_stated_zero": 5
   },
   "cases": [
     {
       "id": "full",
-      "rows": 25,
-      "valueBytes": 2296
+      "rows": 27,
+      "valueBytes": 2426
     },
     {
       "id": "emptyCollections",
       "rows": 21,
-      "valueBytes": 1413
+      "valueBytes": 1429
     }
   ]
 }

@@ -1,0 +1,7 @@
+[
+  {"window":"left","projected":null,"tool":"drawText","expected":"pan"},
+  {"window":"right","projected":"pan","tool":"drawText","expected":"drawText"},
+  {"window":"right","projected":"pan","tool":null,"expected":"select"},
+  {"window":"other","projected":"pan","tool":"drawText","expected":"pan"},
+  {"window":"other","projected":null,"tool":"","expected":"select"}
+]

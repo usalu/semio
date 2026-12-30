@@ -38,7 +38,7 @@ import {HOST_WARDEN_POLICY_V1,hostWardenSheddingV1} from "../../../../../../../.
 import { resolveLanguageV1 } from "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
 import { CATALOG_LANGUAGES_V1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {agentRoleSwitchedOffV1,agentRolesFileV1,agentRolesStoreV1,createAgentRoleStateV1,type AgentRoleRecorderV1} from "./🎭️roles/🟦️.ts";
-import {sidecarExitV1} from "../🟦️.ts";
+import {sidecarExitV1,sidecarRestartPolicyForV1,sidecarRestartTextV1} from "../🟦️.ts";
 import {changeGuardV1} from "../🛡️guard/🟦️.ts";
 import {keepAwakeV1} from "../☕️awake/🟦️.ts";
 
@@ -56,15 +56,15 @@ function hostPressureV1(nowMs:number):boolean{
  try{return hostWardenSheddingV1(HOST_WARDEN_POLICY_V1,readHostWardenStateV1(undefined,nowMs),nowMs);}catch{return false;}
 }
 
-/** 🌱️ Runs the graph server as a child process of the agent with a closure of its own: an edit of the graph code (hundreds of files) restarts only this child, never the agent and its workers, and the child resumes from its state file. It is started again with a back-off when it ends (at once after status 75, which means new code), is asked to end (SIGTERM, it saves its state) when the agent stops or restarts, and is not started at all with `SEMIO_GRAPH_SERVER=off`. Every decision on the role (`off` with its switch, `started` at each spawn, `failed` when the spawn throws or the child ends with a status that is neither 0 nor 75) goes to the role-state record of the agent (`options.roles`).
+/** 🌱️ A readiness child that is asked to drain has the bound of its own restart (`drainMilliseconds` of the role `ready`) and is ended after it: the longer bound of the agent belongs to the remote actions it serves. Runs the graph server as a child process of the agent with a closure of its own: an edit of the graph code (hundreds of files) restarts only this child, never the agent and its workers, and the child resumes from its state file. It is started again with a back-off when it ends (at once after status 75, which means new code), is asked to end (SIGTERM, it saves its state) when the agent stops or restarts, and is not started at all with `SEMIO_GRAPH_SERVER=off`. Every decision on the role (`off` with its switch, `started` at each spawn, `failed` when the spawn throws or the child ends with a status that is neither 0 nor 75) goes to the role-state record of the agent (`options.roles`).
  * @see ./🎭️roles/🧬️schema/🔣️.json */
-export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,entry:string,role:"graph"|"pool"|"ready"|"spool"="graph",options:Readonly<{graceMilliseconds?:number;silencePollMilliseconds?:number;silenceGraceMilliseconds?:number;fallbackProbeMilliseconds?:number;restMilliseconds?:number;pressure?:()=>boolean;roles?:AgentRoleRecorderV1}>={}):Readonly<{stop():Promise<void>}>{
+export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,entry:string,role:"graph"|"pool"|"ready"|"spool"="graph",options:Readonly<{graceMilliseconds?:number;drainMilliseconds?:number;silencePollMilliseconds?:number;silenceGraceMilliseconds?:number;fallbackProbeMilliseconds?:number;restMilliseconds?:number;pressure?:()=>boolean;roles?:AgentRoleRecorderV1}>={}):Readonly<{stop():Promise<void>}>{
  const grace=options.graceMilliseconds??5000;
  const ended=new AbortController(),signal=AbortSignal.any([context.signal,ended.signal]);
  let child:ReturnType<typeof Bun.spawn>|undefined;
- let drainingChild:ReturnType<typeof Bun.spawn>|undefined,finishDrain:(()=>void)|undefined,drained:Promise<void>|undefined;
- const settleDrain=():void=>{drainingChild=undefined;if(context.work!==undefined)context.work.childDraining=false;finishDrain?.();finishDrain=undefined;};
- const requestDrain=():void=>{if(role!=="ready"||child===undefined||signal.aborted||drained!==undefined)return;drainingChild=child;drained=new Promise(done=>{finishDrain=done;});if(context.work!==undefined)context.work.childDraining=true;try{child.send({type:READY_DRAIN_V1.request});}catch{}};
+ let drainingChild:ReturnType<typeof Bun.spawn>|undefined,finishDrain:(()=>void)|undefined,drained:Promise<void>|undefined,drainBound:ReturnType<typeof setTimeout>|undefined;
+ const settleDrain=():void=>{clearTimeout(drainBound);drainingChild=undefined;if(context.work!==undefined)context.work.childDraining=false;finishDrain?.();finishDrain=undefined;};
+ const requestDrain=():void=>{if(role!=="ready"||child===undefined||signal.aborted||drained!==undefined)return;drainingChild=child;drained=new Promise(done=>{finishDrain=done;});if(context.work!==undefined)context.work.childDraining=true;const milliseconds=options.drainMilliseconds??sidecarRestartPolicyForV1(role).drainMilliseconds!;drainBound=setTimeout(()=>{context.write(sidecarRestartTextV1("drainStepsBounded",{role,running:"?",minutes:Math.round(milliseconds/60000)}));ended.abort();},milliseconds);drainBound.unref();try{child.send({type:READY_DRAIN_V1.request});}catch{}};
  const finished=(async():Promise<void>=>{
   const switchName=agentRoleSwitchedOffV1(role,context.environment);
   if(switchName!==null){options.roles?.decide(role,{state:"off",switch:switchName,atMs:Date.now()});context.write(`${role} role switched off by ${switchName}=off in the service environment; a restart cannot start it / Rolle ${role} durch ${switchName}=off in der Dienstumgebung abgeschaltet; ein Neustart kann sie nicht starten`);return;}

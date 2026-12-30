@@ -101,16 +101,16 @@ fn prepare_lowpoly_artifact(base: &LowpolySnapshot, mutation: &LowpolyMutation) 
 }
 
 pub(super) fn lowpoly_config_retained_bytes(config: &LowpolyConfig) -> usize {
-    config.active_object_id.len().saturating_add(config.paint_utility.len()).saturating_add(config.utility_params_json.len()).saturating_add(config.engagement_input.len()).saturating_add(config.sun_color.len())
+    config.active_object_id.len().saturating_add(config.utility_params_json.len()).saturating_add(config.engagement_input.len()).saturating_add(config.sun_color.len())
 }
 
 fn lowpoly_config_mutation_retained_bytes(mutation: &LowpolyConfigMutation) -> usize {
     match mutation {
         LowpolyConfigMutation::SetActiveObject(SetActiveObjectEdit { object_id }) => object_id.len(),
-        LowpolyConfigMutation::SetPaintUtility(SetPaintUtilityEdit { value }) | LowpolyConfigMutation::SetEngagementInput(SetEngagementInputEdit { value }) => value.len(),
+        LowpolyConfigMutation::SetEngagementInput(SetEngagementInputEdit { value }) => value.len(),
         LowpolyConfigMutation::SetUtilityParams(SetUtilityParamsEdit { json }) => json.len(),
         LowpolyConfigMutation::SetSun(SetSunEdit { color, .. }) => color.len(),
-        LowpolyConfigMutation::SetActivePaintLayer(_) | LowpolyConfigMutation::SetPaintColor(_) | LowpolyConfigMutation::SetWorldCamera(_) | LowpolyConfigMutation::SetShowEdges(_) => 0,
+        LowpolyConfigMutation::SetActivePaintLayer(_) | LowpolyConfigMutation::SetPaintColor(_) | LowpolyConfigMutation::SetShowEdges(_) => 0,
     }
 }
 

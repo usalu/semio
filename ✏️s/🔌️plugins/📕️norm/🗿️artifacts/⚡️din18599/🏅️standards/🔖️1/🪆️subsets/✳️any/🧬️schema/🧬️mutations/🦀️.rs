@@ -14,7 +14,7 @@ use semio_s_artifact_norm_din18599_model::Din18599Snapshot;
 //#region 🔖️Leaves
 #[path = "🧭️edit-rules/🦀️.rs"]
 mod edit_rules;
-pub use crate::edit_rules::{resolve_edit, EDIT_RULES, ID_REMOVALS};
+pub use crate::edit_rules::{can_remove_item, can_set_field, resolve_edit, EDIT_RULES, ID_REMOVALS};
 
 use semio_s_artifact_norm_din18599_mut_building::change_building_category;
 use semio_s_artifact_norm_din18599_mut_building::change_attachment;
@@ -27,6 +27,9 @@ use semio_s_artifact_norm_din18599_mut_building::change_delta_u_wb;
 use semio_s_artifact_norm_din18599_mut_building::change_thermal_bridge_correction;
 use semio_s_artifact_norm_din18599_mut_building::change_air_treatment_evidence;
 use semio_s_artifact_norm_din18599_mut_building::change_automation_class;
+use semio_s_artifact_norm_din18599_mut_building::change_construction_state;
+use semio_s_artifact_norm_din18599_mut_building::change_stated_zero;
+use semio_s_artifact_norm_din18599_mut_building::remove_stated_zero;
 use semio_s_artifact_norm_din18599_mut_systems::specify_heating_system;
 use semio_s_artifact_norm_din18599_mut_systems::specify_dhw_system;
 use semio_s_artifact_norm_din18599_mut_systems::update_ventilation;
@@ -125,6 +128,9 @@ pub enum Din18599Mutation {
     ChangeAirTreatmentEvidence(change_air_treatment_evidence::ChangeAirTreatmentEvidence),
     ChangeZoneFacadeDaylight(change_zone_facade_daylight::ChangeZoneFacadeDaylight),
     ChangeZoneLightingRoomIndex(change_zone_lighting_room_index::ChangeZoneLightingRoomIndex),
+    ChangeConstructionState(change_construction_state::ChangeConstructionState),
+    ChangeStatedZero(change_stated_zero::ChangeStatedZero),
+    RemoveStatedZero(remove_stated_zero::RemoveStatedZero),
 }
 
 pub const KINDS: &[&str] = &[
@@ -177,6 +183,9 @@ pub const KINDS: &[&str] = &[
     "change-air-treatment-evidence",
     "change-zone-facade-daylight",
     "change-zone-lighting-room-index",
+    "change-construction-state",
+    "change-stated-zero",
+    "remove-stated-zero",
 ];
 //#endregion 🔖️Mutations
 
@@ -191,6 +200,18 @@ mod tests;
 #[path = "🧪️tests/🔬️kinds-catalog/🦀️.rs"]
 mod kinds_catalog;
 //#endregion 🧪️KindsCatalog
+
+//#region 0️⃣️StatedZeroTests
+#[cfg(test)]
+#[path = "🧪️tests/🔬️stated-zeros/🦀️.rs"]
+mod stated_zero_tests;
+//#endregion 0️⃣️StatedZeroTests
+
+//#region 🌦️MonthlyClimateTests
+#[cfg(test)]
+#[path = "🧪️tests/🔬️monthly-climate/🦀️.rs"]
+mod monthly_climate_tests;
+//#endregion 🌦️MonthlyClimateTests
 
 //#region 🍃️FacetLeaves
 /// 🍃️ The five handcrafted leaves of the `mutations` schema facet.

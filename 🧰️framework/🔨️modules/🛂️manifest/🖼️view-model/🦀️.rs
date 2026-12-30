@@ -253,6 +253,11 @@ impl ViewModel {
         Self { window_id: None, active_window_kind_id: None, active_utility_id: None, focused_window_id, ..self.clone() }
     }
 
+    /// 🎚️ Resolves app chrome that displays options for the currently focused pane.
+    pub fn for_focused_window(&self) -> Self {
+        self.focused_window_id.as_deref().and_then(|id| self.for_window_instance(id)).unwrap_or_else(|| self.for_panel())
+    }
+
     /// 🖥️ Projects host-owned context onto one concrete window without borrowing the focused window's utility.
     pub fn for_window_instance(&self, window_id: &str) -> Option<Self> {
         let window = self.window_instances.iter().find(|window| window.id == window_id)?;
@@ -316,21 +321,28 @@ impl ViewModel {
         ScopedWindowView { original: self, view: self.for_panel() }
     }
 
-    /// 🪛️ Resolves the addressed, focused and call-level utility while honoring explicit clears.
+    /// 🪛️ Panels may follow focus. A window never borrows a different pane’s utility.
     pub fn contextual_utility(&self) -> Option<&str> {
-        self.window_id.as_deref()
+        if self.window_id.is_some() {
+            return self.window_utility(None);
+        }
+        self.focused_window_id.as_deref()
             .and_then(|id| self.active_utility_by_window_id.get(id))
-            .or_else(|| self.focused_window_id.as_deref().and_then(|id| self.active_utility_by_window_id.get(id)))
             .map(Option::as_deref)
             .unwrap_or(self.active_utility_id.as_deref())
             .filter(|utility| !utility.is_empty())
+    }
+
+    /// 🎚️ Resolves a gesture in this window while preserving the shared app tool.
+    pub fn window_input(&self) -> Option<&str> {
+        self.window_utility(None).or_else(|| self.active_tool_id.as_deref().filter(|tool| !tool.is_empty()))
     }
 
     /// 🎚️ Resolves utilities through exact window ownership; kind requests need an addressed or unique live instance.
     pub fn window_utility(&self, window_id: Option<&str>) -> Option<&str> {
         let Some(requested) = window_id.or(self.window_id.as_deref()) else { return self.active_utility_id.as_deref().filter(|utility| !utility.is_empty()) };
         let instance = |id: Option<&str>| id.and_then(|id| self.window_instances.iter().find(|window| window.id == id && window.window_kind_id == requested));
-        let id = if self.window_instances.iter().any(|window| window.id == requested) {
+        let id = if self.window_id.as_deref() == Some(requested) || self.window_instances.iter().any(|window| window.id == requested) {
             requested
         } else if self.window_instances.iter().any(|window| window.window_kind_id == requested) {
             let mut candidates = self.window_instances.iter().filter(|window| window.window_kind_id == requested);
@@ -347,7 +359,7 @@ impl ViewModel {
             Some(id) => self.for_window_instance(id)?,
             None => self.for_panel(),
         };
-        projected.active_tool_id = host_active_tool_id.map(str::to_string);
+        projected.active_tool_id = host_active_tool_id.filter(|id| !id.is_empty()).map(str::to_string);
         Some(projected)
     }
 }

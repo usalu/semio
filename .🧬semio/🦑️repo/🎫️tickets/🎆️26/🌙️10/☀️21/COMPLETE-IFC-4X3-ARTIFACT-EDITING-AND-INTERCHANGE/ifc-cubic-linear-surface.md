@@ -1,0 +1,11 @@
+# IFC4.3 cubic-linear surface evaluation
+
+The ticket sampler admits the four original nonrational, clamped cubic-linear B-spline surfaces #122, #138, #154 and #170 in the official AdvancedBrep cube. It reads the authored knot domains and 4-by-2 control nets through the IFC parser. De Casteljau evaluation preserves the authored control values and samples their original parameter domain.
+
+Three.js independently evaluated 32 interior and boundary samples. The native samples agreed within `1e-11` source units and reproduced the authored endpoint controls. The schema-validated cases also refuse rational or differently shaped surfaces, bad multiplicities and domains, missing controls and out-of-domain coordinates. The missing-owner test initially failed in `20261230T043524880Z-95852-867p0q`. The two completed cases and 57 assertions passed in `20261230T043601171Z-97530-4ah3el`. Strict TypeScript passed in `20261230T043724062Z-1789-zn3ua9`.
+
+The separate straight boundary owner accepts all eight explicitly 3D original edges and the complete directed top cap #115. It checks edge sense and exact vertex coordinates and refuses all four two-dimensional lower curves. Independent Three.js endpoint checks and topology/refusal cases passed three tests and 51 assertions in `20261230T044105514Z-12460-w5flmi`; strict TypeScript for both owners passed in `20261230T044227699Z-16599-gqdpqb`.
+
+The sampler and boundary owner are ticket prototypes. To render a whole AdvancedBrep, the geometry owner still needs a source-consistent mapping for every oriented trim edge, agreed sampling across incident faces, and manifold and error checks. The original cube uses four bare two-dimensional lower curves. The reviewed IFC clauses permit mixed dimensionality but did not establish a general lift for these curves. [Dimension authority review](ifc-cube-advanced-brep-dimension-authority.md) · [Cube source audit](ifc-cube-advanced-brep-audit.md)
+
+The original top cap #115 now triangulates on its declared #111 plane through the existing first-party ring owner. Three.js independently measured an outward-facing area of 1 m². Wrong plane, orientation and unresolved 2D trim remain refused. The two cap cases and 15 assertions passed in `20261230T045141551Z-42398-apg3bq`. The cap is tested as an individual face. The original advanced shell remains unadmitted.

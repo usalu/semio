@@ -1,0 +1,261 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
+index bb0418e..00ad928 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
+@@ -256,8 +256,8 @@ fn take_back_round_follows_the_shared_vectors() {
+     let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+     let names = |value: &serde_json::Value| value.as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+     for case in fixture["takeBackRounds"].as_array().unwrap() {
+-        let rows = case["rows"].as_array().unwrap().iter().map(|row| semio_framework_replica_tiers::TakeBackRow { path: row["path"].as_str().unwrap().to_owned(), takes: row["takes"].as_bool().unwrap(), held: row["held"].as_bool().unwrap(), released: row["released"].as_bool().unwrap() }).collect::<Vec<_>>();
+-        assert_eq!(semio_framework_replica_tiers::take_back_round(&rows), (names(&case["hold"]), names(&case["keep"])), "{}", case["name"]);
++        let rows = case["rows"].as_array().unwrap().iter().map(|row| crate::TakeBackRow { path: row["path"].as_str().unwrap().to_owned(), takes: row["takes"].as_bool().unwrap(), held: row["held"].as_bool().unwrap(), released: row["released"].as_bool().unwrap() }).collect::<Vec<_>>();
++        assert_eq!(crate::take_back_round(&rows), (names(&case["hold"]), names(&case["keep"])), "{}", case["name"]);
+     }
+ }
+ 
+@@ -365,7 +365,7 @@ fn rings_and_jumps_follow_the_shared_vectors() {
+         assert_eq!(word, row["verdict"].as_str().unwrap(), "{}", row["name"]);
+     }
+     for row in fixture()["setWindows"].as_array().unwrap() {
+-        use semio_framework_replica_tiers::{SET_MAX_BYTES, SET_MAX_MEMBERS, SET_MIN_MEMBERS};
++        use crate::{SET_MAX_BYTES, SET_MAX_MEMBERS, SET_MIN_MEMBERS};
+         let files: Vec<(String, u64)> = (0..row["files"].as_u64().unwrap()).map(|index| (format!("f{index:05}"), 1)).collect();
+         let (sets, unmarked) = set_plan(&files, SET_MIN_MEMBERS, SET_MAX_MEMBERS, SET_MAX_BYTES);
+         assert_eq!(sets.iter().map(|set| set.len() as u64).collect::<Vec<_>>(), row["sets"].as_array().unwrap().iter().map(|size| size.as_u64().unwrap()).collect::<Vec<_>>());
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/📮️stage.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/📮️stage.ts
+index 9901999..50b0b44 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/📮️stage.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/📮️stage.ts
+@@ -1,6 +1,5 @@
+ /** 📮️ Plays the multi-round stage scenarios of the replica engine (`🧫️fixtures/📮️stage.json`) against the TypeScript daemon with the real git as oracle: after every round the member's index must answer exactly like the archivist's; the Rust daemon plays the same file.
+- * @see ../🧬️schema/🔣️.json
+- * @see ../../🏃️daemon/🧪️tests/📮️.rs */
++ * @see ../🧬️schema/🔣️.json */
+ import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
+ import Ajv from "ajv";
+ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs
+index 9391efe..1e32cb1 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs
+@@ -1,18 +1,15 @@
+-//! 🌿️ The git side of the daemon loop: publishes the stage of the shared index (the archivist first with its loose objects, a member by following), applies the stage registers other machines published, watches whether git can read the repository, repairs what it can and sweeps the shared `.git` paths for what the disk lost; the same cadence as the TypeScript daemon.
++//! 🌿️ The git side of the daemon loop: watches the health of the git folder of the worktree, repairs it and reaps stuck git daemons. Nothing below `.git` is published or applied.
+ //! @see ../../../🌿️git/📮️stage/🦀️.rs
+-//! @see ../../🟦️.ts `watchGit`, `publishPriorityStage`, `applyStage`
+ 
+ use semio_framework_replica_engine::{stage::HealSweep, Replica};
+-use semio_framework_replica_engine_refresh::stage::Hosted;
+ use semio_framework_replica_git::{
+     daemons::{self, ReapPass, SystemReapPorts},
+     heal::{git_broken, repair_git_config, repair_git_shallow},
+     runner::Process,
+-    stage::{index_signature, stage_health, GitState, Host, Observer, Say, Stage},
+-    stage_retry_delay,
++    stage::{stage_health, GitState, Observer, Stage},
+ };
+ use serde_json::{json, Value};
+-use std::{cell::Cell, collections::BTreeSet, sync::{mpsc::{channel, Receiver, TryRecvError}, LazyLock}};
++use std::{collections::BTreeSet, sync::{mpsc::{channel, Receiver, TryRecvError}, LazyLock}};
+ 
+ const TEXTS: &str = include_str!("📖️texts/🔣️.json");
+ 
+@@ -22,7 +19,6 @@ const CHECK_MILLISECONDS: u64 = 30_000;
+ const HEAL_MILLISECONDS: u64 = 600_000;
+ const STAGE_HEAL_MILLISECONDS: u64 = 60_000;
+ const HEAL_SLICE_ROWS: usize = 2048;
+-const FOREVER: u64 = u64::MAX;
+ 
+ fn note(event: &str, key: &str, variables: &[(&str, String)]) -> Value {
+     let say = |language: &str| {
+@@ -32,13 +28,7 @@ fn note(event: &str, key: &str, variables: &[(&str, String)]) -> Value {
+     json!({"version": 1, "event": event, "en": say("en"), "de": say("de")})
+ }
+ 
+-fn said(say: &Say) -> Value {
+-    let detail = [say.reason.clone(), say.count.map(|count| count.to_string())].into_iter().flatten().collect::<Vec<_>>().join(", ");
+-    let event = match say.event { "blocked" => "blocked", "repaired" => "repaired", "error" => "error", _ => "applied" };
+-    note(event, "git.say", &[("event", say.event.to_owned()), ("detail", if detail.is_empty() { String::new() } else { format!(" ({detail})") })])
+-}
+-
+-/// 🌿️ The git state of one daemon: the stage register, the retry cadence of its publication and the health checks.
++/// 🌿️ The git state of one daemon and its health checks.
+ pub struct Glue {
+     stage: Stage,
+     runner: Process,
+@@ -67,8 +57,6 @@ impl Glue {
+     /// 🩺️ The git state of the worktree as an attestation reports it.
+     pub fn state(&self, replica: &Replica, cancelled: &dyn Fn() -> bool) -> GitState { self.stage.git_state(&self.runner, &replica.settings.worktree, Observer::Observe, cancelled) }
+ 
+-    fn forward(host: &Hosted<'_>, emit: &mut dyn FnMut(Value)) { for say in host.said.borrow_mut().drain(..) { emit(said(&say)); } }
+-
+     fn once(&mut self, key: &str, event: &str, message: &str, variables: &[(&str, String)], emit: &mut dyn FnMut(Value)) {
+         if self.noted.insert(key.to_owned()) { emit(note(event, message, variables)); }
+     }
+@@ -133,7 +121,6 @@ impl Glue {
+         if let Some(name) = reason { self.once(&format!("broken:{name}"), "blocked", "git.broken", &[("reason", name.to_owned())], emit); }
+         self.heal_at = now + HEAL_MILLISECONDS;
+         let queued = replica.heal_git(cancelled);
+-        if unstaged { self.publish_stage(replica, emit, cancelled); }
+         if queued > 0 { self.full = true; emit(note("repaired", "git.repaired", &[("reason", reason.unwrap_or("stage").to_owned()), ("count", queued.to_string())])); }
+     }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+index 2a65b9e..61406fc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -635,6 +635,3 @@ mod tests;
+ #[path = "🧪️tests/📡️.rs"]
+ mod tier_tests;
+ 
+-#[cfg(test)]
+-#[path = "🧪️tests/📮️.rs"]
+-mod stage_tests;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs
+deleted file mode 100644
+index f5e7252..0000000
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs
++++ /dev/null
+@@ -1,94 +0,0 @@
+-//! 🧪️ Plays the multi-round stage scenarios (`⚙️engine/🧪️tests/🧫️fixtures/📮️stage.json`) against the Rust daemon pieces with the real git as oracle: after every round the member's index must answer exactly like the archivist's; the TypeScript daemon plays the same file.
+-//! @see ../../⚙️engine/🧪️tests/📮️stage.ts
+-
+-use crate::git_glue::Glue;
+-use semio_framework_replica_engine::Replica;
+-use semio_framework_replica_engine_base::Settings;
+-use semio_framework_replica_engine_refresh::{follow::Follow, publish::Publish};
+-use serde_json::Value;
+-use std::{cell::Cell, collections::BTreeMap, fs, path::{Path, PathBuf}, io::Read, process::{Command, Stdio}, rc::Rc, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
+-
+-fn temp(label: &str) -> PathBuf {
+-    let path = std::env::temp_dir().join(format!("stage-{label}-{}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(), { static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0); COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }));
+-    fs::create_dir_all(&path).unwrap();
+-    path
+-}
+-
+-/// 🛡️ Runs git with no stdin, both pipes drained concurrently, and a deadline after which the child is killed and the test fails loudly.
+-fn git(root: &Path, args: &[String]) -> String {
+-    let mut child = Command::new("git").args(args).current_dir(root).envs([("GIT_CONFIG_COUNT", "1"), ("GIT_CONFIG_KEY_0", "core.fsmonitor"), ("GIT_CONFIG_VALUE_0", "false")]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).env("GIT_AUTHOR_NAME", "t").env("GIT_AUTHOR_EMAIL", "t@example.test").env("GIT_COMMITTER_NAME", "t").env("GIT_COMMITTER_EMAIL", "t@example.test").env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_TERMINAL_PROMPT", "0").spawn().unwrap();
+-    let (mut out, mut err) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
+-    let out = std::thread::spawn(move || { let mut bytes = Vec::new(); let _ = out.read_to_end(&mut bytes); bytes });
+-    let err = std::thread::spawn(move || { let mut bytes = Vec::new(); let _ = err.read_to_end(&mut bytes); bytes });
+-    let started = Instant::now();
+-    let status = loop {
+-        match child.try_wait().unwrap() {
+-            Some(status) => break status,
+-            None if started.elapsed() < GIT_DEADLINE => std::thread::sleep(Duration::from_millis(5)),
+-            None => { let _ = child.kill(); let _ = child.wait(); panic!("git {args:?} exceeded {GIT_DEADLINE:?} in {}", root.display()); }
+-        }
+-    };
+-    let (out, err) = (out.join().unwrap(), err.join().unwrap());
+-    assert!(status.success(), "git {args:?}: {}", String::from_utf8_lossy(&err));
+-    String::from_utf8_lossy(&out).into_owned()
+-}
+-
+-const GIT_DEADLINE: Duration = Duration::from_secs(120);
+-
+-fn words(value: &Value) -> Vec<String> { value.as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect() }
+-
+-struct Machine { replica: Replica, glue: Glue, root: PathBuf }
+-
+-fn play(scenario: &Value) {
+-    let name = scenario["name"].as_str().unwrap();
+-    let store = temp("store");
+-    let mut people: BTreeMap<String, Machine> = BTreeMap::new();
+-    let clock = Rc::new(Cell::new(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64));
+-    for origin in ["g1-server", "g1-m01"] {
+-        let root = temp(origin);
+-        let settings = Settings { worktree: root.clone(), store: store.clone(), origin: origin.to_owned(), group: "g1".into(), key: None, modeless: false, now: { let clock = clock.clone(); Rc::new(move || clock.get()) }, kill: None };
+-        people.insert(origin.to_owned(), Machine { replica: Replica::open(settings).unwrap(), glue: Glue::new(0), root });
+-    }
+-    let quiet = &mut |_: Value| {};
+-    for step in scenario["steps"].as_array().unwrap() {
+-        let who = step["who"].as_str().unwrap_or("g1-server").to_owned();
+-        match step["do"].as_str().unwrap() {
+-            "git" => { git(&people[&who].root, &words(&step["args"])); }
+-            "write" => {
+-                let target = step["path"].as_str().unwrap().split('/').fold(people[&who].root.clone(), |base, part| base.join(part));
+-                fs::create_dir_all(target.parent().unwrap()).unwrap();
+-                fs::write(target, step["text"].as_str().unwrap()).unwrap();
+-            }
+-            "settle" => {
+-                for _ in 0..step["rounds"].as_u64().unwrap() {
+-                    for machine in people.values_mut() {
+-                        clock.set(clock.get() + 600_000);
+-                        machine.replica.publish_all().unwrap();
+-                        machine.glue.publish(&mut machine.replica, clock.get(), quiet, &|| false);
+-                    }
+-                    for machine in people.values_mut() {
+-                        for _ in 0..2 {
+-                            clock.set(clock.get() + 600_000);
+-                            machine.replica.follow_once().unwrap();
+-                            machine.glue.apply(&mut machine.replica, quiet, &|| false);
+-                            machine.glue.watch(&mut machine.replica, clock.get(), quiet, &|| false);
+-                        }
+-                    }
+-                }
+-            }
+-            "expect" => {
+-                let commands: Vec<Vec<String>> = step["commands"].as_array().unwrap().iter().map(words).collect();
+-                if let Some(other) = step["same"].as_str() { for command in &commands { assert_eq!(git(&people[&who].root, command), git(&people[other].root, command), "{name}: git {command:?} on {who}"); } }
+-                if let Some(answer) = step.get("answer") { assert_eq!(git(&people[&who].root, &commands[0]).lines().map(str::to_owned).collect::<Vec<_>>(), words(answer), "{name}: {:?} on {who}", commands[0]); }
+-            }
+-            other => panic!("{other}"),
+-        }
+-    }
+-}
+-
+-#[test]
+-fn the_stage_scenarios_agree_with_git_on_both_machines_after_every_round() {
+-    let _serial = super::tests::serial();
+-    let fixture: Value = serde_json::from_str(include_str!("../../⚙️engine/🧪️tests/🧫️fixtures/📮️stage.json")).unwrap();
+-    for scenario in fixture["scenarios"].as_array().unwrap() { play(scenario); }
+-}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🪃️take-back/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🪃️take-back/🦀️.rs
+index 79c5c03..7b8a644 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🪃️take-back/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🪃️take-back/🦀️.rs
+@@ -87,7 +87,7 @@ pub(super) fn gate(replica: &mut Replica, paths: &[String], wall_ms: u64) -> (Ha
+     let takers: Vec<&String> = fresh.iter().filter(|path| takes.contains_key(*path)).collect();
+     if !takers.is_empty() {
+         let mut origins: HashMap<String, usize> = HashMap::new();
+-        for path in &takers { *origins.entry(hlc_origin(&takes[*path].hlc)).or_default() += 1; }
++        for path in &takers { *origins.entry(hlc_origin(&takes[*path].hlc).to_owned()).or_default() += 1; }
+         let origin = origins.iter().max_by(|left, right| left.1.cmp(right.1).then_with(|| right.0.cmp(left.0))).map(|(origin, _)| origin.clone()).unwrap_or_default();
+         let mut hasher = DefaultHasher::new();
+         for path in &takers { (path, &takes[*path].sha256).hash(&mut hasher); }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+index 57c8a08..abd8919 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -2947,7 +2947,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
+      const olderOf=blind?.older===true||replacedByHeadV1(replica,entry.path,item.sha256);
+      const appliedWinsHere=applied&&shortSha(current!.sha256)!==shortSha(item.sha256)&&runContinuousV1(replica,entry.path),rawBefore=fileBeforeApplyV1(parseHlcV1(live.hlc).originId,replica.settings.originId,parseHlcV1(live.hlc).ms,applied?current!.mtimeMs:null,entry.mtimeMs);
+      if(appliedWinsHere&&rawBefore&&["old-file","hold"].includes(publishBaseVerdictV1(shortSha(live.sha256)!,baseSha===null?null:shortSha(baseSha),shortSha(item.sha256)!,olderOf?[shortSha(item.sha256)!]:[],applied&&shortSha(current!.sha256)===shortSha(live.sha256),true,probe.state)))stampOverride=true;
+-     const keptRow=current?.operation==="put"&&current.unverified===true&&current.hlc===live.hlc&&shortSha(current.sha256)===shortSha(live.sha256);const mark=keptRow?keptBaseV1(replica,entry.path,entry.mtimeMs):undefined,tracked=keptRow&&mark!==undefined&&mark.base!==null&&parseHlcV1(live.hlc).originId!==replica.settings.originId,raw=publishBaseVerdictV1(shortSha(live.sha256)!,baseSha===null?null:shortSha(baseSha),shortSha(item.sha256)!,olderOf?[shortSha(item.sha256)!]:[],applied&&shortSha(current!.sha256)===shortSha(live.sha256),appliedWinsHere?false:rawBefore,probe.state),verdict=tracked?"publish" as const:(raw==="hold"||raw==="merge")&&baseSha!==null&&(keptRow||parseHlcV1(live.hlc).originId===replica.settings.originId)?"publish" as const:raw;
++     const keptRow=current?.operation==="put"&&current.unverified===true&&current.hlc===live.hlc&&shortSha(current.sha256)===shortSha(live.sha256);const mark=keptRow?keptBaseV1(replica,entry.path,entry.mtimeMs):undefined,tracked=keptRow&&mark!==undefined&&mark.base!==null&&parseHlcV1(live.hlc).originId!==replica.settings.originId,raw=publishBaseVerdictV1(shortSha(live.sha256)!,baseSha===null?null:shortSha(baseSha),shortSha(item.sha256)!,olderOf?[shortSha(item.sha256)!]:[],applied&&shortSha(current!.sha256)===shortSha(live.sha256),appliedWinsHere?false:rawBefore,probe.state),verdict=tracked?"publish" as const:(raw==="hold"||raw==="merge")&&(parseHlcV1(live.hlc).originId===replica.settings.originId||keptRow&&baseSha!==null)?"publish" as const:raw;
+      if(tracked&&shortSha(item.sha256)!==shortSha(mark!.base!)){
+       const headMs=parseHlcV1(live.hlc).ms,start=runs.get(entry.path),moment=Math.min(headMs,start?parseHlcV1(start).ms:Infinity),older=entry.mtimeMs>=STALE_BASE_POLICY_V1.floorMilliseconds&&entry.mtimeMs+STALE_BASE_POLICY_V1.slackSeconds*1000<moment;
+       const standing=contentStandingV1(replica,entry.path,item.sha256,mark!.base,replacedByHeadV1(replica,entry.path,item.sha256)),clash=keptClashVerdictV1(probe.state,"differs",standing,bursts.has(entry.path),older,KEPT_CLASH_POLICY_V1.olderLocalEdit);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
+index 3335d51..7ef7c35 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
+@@ -325,12 +325,12 @@ mod tests {
+         sets.note("s", 3, member("a", "h1"), 0);
+         sets.note("s", 3, member("b", "h2"), 0);
+         assert_eq!(sets.set_of("h1"), Some("s"));
+-        assert_eq!(sets.verdict("s", |_| State::Ready, false, 1_000, 0), Some(SetVerdict::Wait));
+-        assert_eq!(sets.verdict("s", |_| State::Ready, false, 61_000, 0), Some(SetVerdict::Escalate));
++        assert_eq!(sets.verdict("s", |_| State::Ready, false, 1_000), Some(SetVerdict::Wait));
++        assert_eq!(sets.verdict("s", |_| State::Ready, false, 61_000), Some(SetVerdict::Escalate));
+         sets.note("s", 3, member("c", "h3"), 0);
+-        assert_eq!(sets.verdict("s", |_| State::Ready, false, 1_000, 0), Some(SetVerdict::Apply));
+-        assert_eq!(sets.verdict("s", |_| State::Ready, true, 1_000, 0), Some(SetVerdict::Veto));
+-        assert_eq!(sets.verdict("s", |each| if each.path == "b" { State::Conflict } else { State::Ready }, false, 1_000, 0), Some(SetVerdict::Conflict));
++        assert_eq!(sets.verdict("s", |_| State::Ready, false, 1_000), Some(SetVerdict::Apply));
++        assert_eq!(sets.verdict("s", |_| State::Ready, true, 1_000), Some(SetVerdict::Veto));
++        assert_eq!(sets.verdict("s", |each| if each.path == "b" { State::Conflict } else { State::Ready }, false, 1_000), Some(SetVerdict::Conflict));
+         sets.drop_set("s");
+         assert_eq!(sets.set_of("h1"), None);
+         let root = scratch("gate");

@@ -216,7 +216,7 @@ fn uls_governing_combination_is_chosen_by_unit_free_demand() {
     let actions = [
         CharacteristicAction::permanent_area("G", semio_s_artifact_norm_en1994_model::ActionStage::Composite, "self", 4000.0),
         CharacteristicAction::imposed_area("Q1", semio_s_artifact_norm_en1994_model::ActionStage::Composite, "B", 5000.0),
-        CharacteristicAction::imposed_area("Q2", semio_s_artifact_norm_en1994_model::ActionStage::Composite, "B", 2000.0),
+        CharacteristicAction::imposed_area("Q2", semio_s_artifact_norm_en1994_model::ActionStage::Composite, "C", 2000.0),
     ];
     for annex in [AnnexChoice::En, AnnexChoice::De] {
         let e = part_en1990::uls_composite(&actions, 8.0, 8.0, semio_s_artifact_norm_en1994_model::SupportCondition::SimplySupported, 3.0, annex, semio_s_plugin_norm_compliance::ReliabilityClass::RC2);
@@ -231,7 +231,7 @@ fn shear_connection_degree_follows_the_resistance_of_the_weaker_half_span() {
     let beam = sample_beam();
     let (b_eff, f_y) = (part_1_1::effective_width_m(beam.span_m, beam.steel.width_m, beam.spacing_m), 355e6);
     let n_cf = part_1_1::n_cf_n(&beam, b_eff, f_y, AnnexChoice::En);
-    let degree = |count: u32| part_1_1::declared_shear_connection_degree(&part_studs::of(&beam, &uniform_studs(&beam, count), AnnexChoice::En), n_cf);
+    let degree = |count: u32| part_1_1::declared_shear_connection_degree(&part_studs::of(&beam, &uniform_studs(&beam, count), AnnexChoice::En), &part_studs::SupportForces::default(), n_cf);
     let (full, partial, single) = (degree(80), degree(40), degree(2));
     assert!(partial <= full, "{partial} {full}");
     assert!(single < partial, "{single} {partial}");
@@ -319,5 +319,196 @@ fn reliability_class_rc3_raises_the_governing_design_effect_by_k_fi() {
         assert!((k_fi - 1.1).abs() < 1e-9, "registry K_FI of RC3 (unverified) is {k_fi}");
         let ratio = governing(ReliabilityClass::RC3) / governing(ReliabilityClass::RC2);
         assert!((ratio - k_fi / ReliabilityClass::RC2.k_fi(annex)).abs() < 1e-9, "governing design effect ratio {ratio}");
+    }
+}
+
+/// 📈️ Simple span 8 m, 5 kN/m (M 40 kNm, V 20 kN) and 40 kN at 1 m (M 35 kNm, V 35 kN), both ψ₀ 0.7: the line load governs the moment, 1.5 · (40 + 0.7 · 35) = 96.75 kNm, the force the shear, 1.5 · (35 + 0.7 · 20) = 73.5 kN; one leading action for both gave 94.5 kNm.
+#[test]
+fn every_effect_takes_its_own_leading_action() {
+    use semio_s_artifact_norm_en1994_model::{ActionKind, ActionStage, CharacteristicAction, ColumnAction, SupportCondition};
+    let line = CharacteristicAction::imposed_area("line", ActionStage::Composite, "B", 5_000.0);
+    let force = CharacteristicAction { x_m: 1.0, ..CharacteristicAction::point_force("force", ActionStage::Composite, ActionKind::Imposed, "C", 40_000.0) };
+    for actions in [[line.clone(), force.clone()], [force, line]] {
+        let e = part_en1990::uls_composite(&actions, 8.0, 0.0, SupportCondition::SimplySupported, 1.0, AnnexChoice::En, ReliabilityClass::RC2);
+        assert!((e.m_nm - 96_750.0).abs() < 1e-6 * 96_750.0, "{}", e.m_nm);
+        assert!((e.v_n - 73_500.0).abs() < 1e-6 * 73_500.0, "{}", e.v_n);
+    }
+    let column = |id: &str, n: f64, m: f64| ColumnAction::forces(id, ActionStage::Composite, ActionKind::Imposed, "B", n, m);
+    let e = part_en1990::uls_column(&[column("axial", 1e6, 0.0), column("bending", 0.0, 50e3)], AnnexChoice::En, ReliabilityClass::RC2);
+    assert!((e.n_n - 1.5e6).abs() < 1e-3 && (e.m_nm - 75e3).abs() < 1e-3, "N {} M {}", e.n_n, e.m_nm);
+}
+
+/// 📐️ Cantilever 2 m without span moment, 5 kN/m and 1 kN/m, ψ₀ 0.7: the characteristic support moment is 10 + 0.7 · 2 = 11.4 kNm for every order of the actions; ranking by the span moment let the last action lead (9.0 kNm).
+#[test]
+fn the_support_moment_of_a_cantilever_has_its_own_leading_action() {
+    use semio_s_artifact_norm_en1994_model::{ActionStage, CharacteristicAction, SupportCondition};
+    let (large, small) = (CharacteristicAction::imposed_area("large", ActionStage::Composite, "B", 5_000.0), CharacteristicAction::imposed_area("small", ActionStage::Composite, "C", 1_000.0));
+    for actions in [[large.clone(), small.clone()], [small, large]] {
+        let e = part_en1990::sls_characteristic(&actions, 2.0, 6.0, SupportCondition::Cantilever, 1.0, AnnexChoice::En, ReliabilityClass::RC2);
+        assert!((e.m_hog_nm.abs() - 11_400.0).abs() < 1e-3 * 11_400.0, "{}", e.m_hog_nm);
+    }
+}
+
+/// 🔨️ 40 kN permanent and 60 kN imposed on one loaded area: 1.35 · 40 + 1.5 · 60 = 144 kN, not 1.5 · 60 = 90 kN; 70 kN one metre away stands alone with 105 kN.
+#[test]
+fn slab_forces_on_one_loaded_area_punch_together() {
+    use semio_s_artifact_norm_en1994_model::{ActionKind, ActionStage, CharacteristicAction, SlabAction};
+    let force = |id: &str, kind: ActionKind, f: f64, x: f64| SlabAction::from(&CharacteristicAction { x_m: x, ..CharacteristicAction::point_force(id, ActionStage::Composite, kind, "B", f) });
+    let mut slab = semio_s_artifact_norm_en1994_model::En1994Snapshot::example(AnnexChoice::En).slabs[0].clone();
+    let x = slab.span_m / 2.0;
+    slab.actions = vec![force("G", ActionKind::Permanent, 40e3, 0.0), force("Q", ActionKind::Imposed, 60e3, x), force("apart", ActionKind::Imposed, 70e3, x - 1.0)];
+    let f_ed = |slab: &semio_s_artifact_norm_en1994_model::CompositeSlab| part_en1990::concentrated_force_n(slab, 0.2, AnnexChoice::En, ReliabilityClass::RC2);
+    assert!((f_ed(&slab) - 144e3).abs() < 1e-3, "{}", f_ed(&slab));
+    slab.actions.remove(0);
+    assert!((f_ed(&slab) - 105e3).abs() < 1e-3, "{}", f_ed(&slab));
+}
+
+/// 🏗️ Span 3 m, wet concrete 3 kPa: (1.35 · 3 + 1.5 · 0.75) · 9 / 8 = 5.821875 kNm/m; a construction force of 1 kN at mid-span adds 1.5 · 1 · 3 / 4 = 1.125 kNm/m, 0.5 kPa of permanent construction-stage load 1.35 · 0.5 · 9 / 8 = 0.759375 kNm/m, and an entered wet-concrete row nothing.
+#[test]
+fn the_sheeting_carries_every_construction_stage_action_once() {
+    use semio_s_artifact_norm_en1994_model::{ActionKind, ActionStage, CharacteristicAction, SlabAction};
+    let mut slab = semio_s_artifact_norm_en1994_model::En1994Snapshot::example(AnnexChoice::En).slabs[0].clone();
+    slab.span_m = 3.0;
+    slab.actions.clear();
+    let moment = |slab: &semio_s_artifact_norm_en1994_model::CompositeSlab| part_en1990::sheeting_construction_moment_nm_per_m(slab, 3_000.0, AnnexChoice::En, ReliabilityClass::RC2);
+    assert!((moment(&slab) - 5_821.875).abs() < 1e-6, "{}", moment(&slab));
+    slab.actions.push(SlabAction::permanent_area("wet", ActionStage::Construction, "wet_concrete", 3_000.0));
+    assert!((moment(&slab) - 5_821.875).abs() < 1e-6, "{}", moment(&slab));
+    slab.actions.push(SlabAction::permanent_area("deck", ActionStage::Construction, "self_steel", 500.0));
+    slab.actions.push(SlabAction::from(&CharacteristicAction::point_force("worker", ActionStage::Construction, ActionKind::Construction, "construction", 1_000.0)));
+    assert!((moment(&slab) - 7_706.25).abs() < 1e-6, "{}", moment(&slab));
+}
+
+/// 🌬️ Simple span 8 m, G 3 kN/m, Q 2 kN/m, wind uplift 6 kN/m: downward the wind is left out, 1.35 · 24 + 1.5 · 16 = 56.4 kNm; upward Q is left out and G relieves with γ_G,inf, 1.5 · 48 − 1.0 · 24 = 48 kNm; characteristic 40 and 24 kNm.
+#[test]
+fn relieving_actions_are_left_out_and_net_uplift_is_reported() {
+    use semio_s_artifact_norm_en1994_model::{ActionKind, ActionStage, CharacteristicAction, SupportCondition};
+    let wind = CharacteristicAction { kind: ActionKind::Wind, ..CharacteristicAction::imposed_area("W", ActionStage::Composite, "wind", -6_000.0) };
+    let permanent = CharacteristicAction { kind: ActionKind::Permanent, ..CharacteristicAction::imposed_area("G", ActionStage::Composite, "slab", 3_000.0) };
+    let actions = [permanent, CharacteristicAction::imposed_area("Q", ActionStage::Composite, "B", 2_000.0), wind];
+    let uls = part_en1990::uls_composite(&actions, 8.0, 0.0, SupportCondition::SimplySupported, 1.0, AnnexChoice::En, ReliabilityClass::RC2);
+    let sls = part_en1990::sls_characteristic(&actions, 8.0, 0.0, SupportCondition::SimplySupported, 1.0, AnnexChoice::En, ReliabilityClass::RC2);
+    for (value, expected) in [(uls.m_nm, 56_400.0), (uls.m_rev_nm, 48_000.0), (uls.v_n, 28_200.0), (sls.m_nm, 40_000.0), (sls.m_rev_nm, 24_000.0)] {
+        assert!((value - expected).abs() < 1e-6 * expected, "{value} {expected}");
+    }
+}
+
+/// 🏛️ N in kN and M in kNm: G (1200, 20), Q (400, 60), wind (−3200, 0). Net tension 1.0 · 1200 − 1.5 · 3200 = −3600 kN against N_t,Rd = 8400 mm² · 355 MPa + 1200 mm² · 434.78 MPa = 3503.7 kN gives 1.0275; every pair comes from one combination, so −3600 kN never meets the moment of Q without its axial force.
+#[test]
+fn a_column_in_net_tension_is_not_checked_as_compression() {
+    use semio_s_artifact_norm_en1994_model::{ActionKind, ActionStage, ColumnAction};
+    let mut column = semio_s_artifact_norm_en1994_model::En1994Snapshot::example(AnnexChoice::En).columns[0].clone();
+    (column.steel_a_m2, column.steel_f_y_pa, column.reinforcement_as_m2, column.reinforcement_f_yk_pa) = (0.0084, 355e6, 0.0012, 500e6);
+    let action = |id: &str, kind, category: &str, n: f64, m: f64| ColumnAction::forces(id, ActionStage::Composite, kind, category, n, m);
+    column.actions = vec![action("G", ActionKind::Permanent, "self", 1200e3, 20e3), action("Q", ActionKind::Imposed, "B", 400e3, 60e3), action("W", ActionKind::Wind, "wind", -3200e3, 0.0)];
+    let (axial, _) = part_column::governing(&column, AnnexChoice::En, ReliabilityClass::RC2);
+    assert!((axial.forces.n_n + 3600e3).abs() < 1e-3 && (axial.forces.m_nm - 20e3).abs() < 1e-3, "{axial:?}");
+    assert!((axial.axial - 1.027_473_75).abs() < 1e-6, "{}", axial.axial);
+    let pairs = part_en1990::column_combinations(&column.actions, AnnexChoice::En, ReliabilityClass::RC2, "uls");
+    assert!(pairs.iter().filter(|c| c.m_nm > 60e3).all(|c| c.n_n > -3600e3 + 1.0), "{pairs:?}");
+}
+
+/// 🧱️ Two spans of 3 m with 3.5 and 2 kN/m²: support moment (1.35 · 3.5 + 1.5 · 2) · 9 / 8 = 8.6906 kNm/m against A_s·f_sd·(d − x/2) = 108.70 · (0.11 − 0.1087 / 13.6) = 11.088 kNm/m, utilisation 0.7838; the same bars do not count in the span as well.
+#[test]
+fn a_continuous_slab_is_checked_over_its_support() {
+    let mut slab = semio_s_artifact_norm_en1994_model::En1994Snapshot::example(AnnexChoice::En).slabs[0].clone();
+    slab.support = semio_s_artifact_norm_en1994_model::SupportCondition::Continuous2Span;
+    let effects = part_en1990::uls_composite(&slab.statics_actions(), slab.span_m, slab.span_m, slab.support, 1.0, AnnexChoice::En, ReliabilityClass::RC2);
+    let (m_ed, m_rd, tension_on_top) = part_slab::governing_bending(&slab, AnnexChoice::En, &effects);
+    assert!(tension_on_top && (m_ed / m_rd - 0.783_801).abs() < 1e-3, "{m_ed} {m_rd}");
+    let sagging = part_slab::bending_resistance_nm_per_m(&slab, AnnexChoice::En);
+    slab.as_m2_per_m *= 2.0;
+    assert_eq!(part_slab::bending_resistance_nm_per_m(&slab, AnnexChoice::En), sagging);
+}
+
+/// 👥️ Two imposed loads of one category are one action and lead together: 1.5 · (40 + 35) = 112.5 kNm instead of 1.5 · (40 + 0.7 · 35) = 96.75 kNm.
+#[test]
+fn imposed_loads_of_one_category_lead_together() {
+    use semio_s_artifact_norm_en1994_model::{ActionKind, ActionStage, CharacteristicAction, SupportCondition};
+    let force = CharacteristicAction { x_m: 1.0, ..CharacteristicAction::point_force("force", ActionStage::Composite, ActionKind::Imposed, "B", 40_000.0) };
+    let actions = [CharacteristicAction::imposed_area("line", ActionStage::Composite, "B", 5_000.0), force];
+    let e = part_en1990::uls_composite(&actions, 8.0, 0.0, SupportCondition::SimplySupported, 1.0, AnnexChoice::En, ReliabilityClass::RC2);
+    assert!((e.m_nm - 112_500.0).abs() < 1e-6 * 112_500.0, "{}", e.m_nm);
+}
+
+/// 🧾️ The shared vector document of `📇️registry/🧮️combination-vectors`.
+const COMBINATION_VECTORS: &str = include_str!("../../../../../../../../../📇️registry/🧮️combination-vectors/🧫️fixtures/🔣️.json");
+
+/// 🔢️ Largest and smallest values of the vector situations that EN 1994 can form.
+const VECTOR_EXTREMES: usize = 52;
+
+/// 🧮️ The shared EN 1990 combination vectors (`📇️registry/🧮️combination-vectors`) through the combination of this norm: both extremes and the utilisation of every effect. Accidental and seismic situations have no action kind in the EN 1994 document and are left out. Permanent loads of one source share one factor except for equilibrium; one row of this document always is one source.
+#[test]
+fn the_shared_combination_vectors_hold_for_the_member_combination() {
+    use part_en1990::{combination_totals, PermanentAction, VariableAction};
+    let vectors: serde_json::Value = serde_json::from_str(COMBINATION_VECTORS).expect("vectors");
+    let number = |v: &serde_json::Value| v.as_f64().expect("number");
+    let mut compared = 0;
+    for case in vectors["cases"].as_array().expect("cases") {
+        let loads = |class: &str| -> Vec<&serde_json::Value> { case["loads"].as_array().expect("loads").iter().filter(|l| l["class"] == class).collect() };
+        for expected in case["situations"].as_array().expect("situations") {
+            let situation = expected["situation"].as_str().expect("situation");
+            let mode = match situation {
+                "fundamental" | "equilibrium" => "uls",
+                "characteristic" => "sls_char",
+                "frequent" => "sls_freq",
+                "quasiPermanent" => "sls_qp",
+                _ => continue,
+            };
+            let factor = |name: &str| if mode == "uls" { number(&vectors["factors"][situation][name]) } else { 1.0 };
+            for effect in case["effects"].as_array().expect("effects") {
+                let id = effect["id"].as_str().expect("id");
+                let share = |load: &serde_json::Value| number(&effect["characteristic"][load["id"].as_str().expect("load")]);
+                let mut sources: std::collections::BTreeMap<&str, f64> = std::collections::BTreeMap::new();
+                for load in loads("permanent") {
+                    *sources.entry(load[if situation == "equilibrium" { "id" } else { "source" }].as_str().expect("source")).or_default() += share(load);
+                }
+                let permanent: Vec<PermanentAction> = sources.values().map(|g| PermanentAction { unfavourable: [factor("permanentSup") * g; 4], relieving: [factor("permanentInf") * g; 4] }).collect();
+                let variable: Vec<VariableAction<'_>> = loads("variable").into_iter().map(|q| VariableAction { id: q["id"].as_str().expect("id"), source: q["source"].as_str().expect("source").into(), psi: (number(&q["psi"][0]), number(&q["psi"][1]), number(&q["psi"][2])), known: true, effects: [share(q); 4] }).collect();
+                let extreme = |sign: f64| sign * combination_totals(&permanent, &variable, factor("variable"), mode, sign).iter().map(|(_, e)| sign * e[0]).fold(f64::NEG_INFINITY, f64::max);
+                let (max, min) = (extreme(1.0), extreme(-1.0));
+                for (side, value) in [("max", max), ("min", min)] {
+                    let hand = number(&expected["effects"][id][side]["value"]);
+                    assert!((value - hand).abs() < 1e-9 * hand.abs().max(1.0), "{} {situation} {id} {side}: {value} instead of {hand}", case["id"]);
+                    compared += 1;
+                }
+                if let Some(limit) = expected["resistances"].get(id) {
+                    let (value, hand) = ((max / number(&limit["positive"])).max(-min / number(&limit["negative"])), number(&expected["utilisations"][id]));
+                    assert!((value - hand).abs() < 1e-9, "{} {situation} {id}: utilisation {value} instead of {hand}", case["id"]);
+                }
+            }
+        }
+    }
+    assert_eq!(compared, VECTOR_EXTREMES);
+}
+
+/// 🏛️ The interactions of the shared column vectors through [`part_en1990::column_combinations`]: the largest weighted sum over pairs that come from one combination.
+#[test]
+fn the_shared_interaction_vectors_hold_for_columns() {
+    use semio_s_artifact_norm_en1994_model::{ActionKind, ActionStage, ColumnAction};
+    let vectors: serde_json::Value = serde_json::from_str(COMBINATION_VECTORS).expect("vectors");
+    let case = vectors["cases"].as_array().expect("cases").iter().find(|c| c["id"] == "column-interaction").expect("column-interaction");
+    let share = |effect: usize, load: &serde_json::Value| 1e3 * case["effects"][effect]["characteristic"][load["id"].as_str().expect("id")].as_f64().expect("number");
+    let actions: Vec<ColumnAction> = case["loads"]
+        .as_array()
+        .expect("loads")
+        .iter()
+        .map(|load| {
+            let (kind, category) = match load["source"].as_str().expect("source") {
+                "dead" => (ActionKind::Permanent, "self"),
+                "office" => (ActionKind::Imposed, "B"),
+                "wind" => (ActionKind::Wind, "wind"),
+                other => panic!("unmapped source {other}"),
+            };
+            ColumnAction::forces(load["id"].as_str().expect("id"), ActionStage::Composite, kind, category, share(0, load), share(1, load))
+        })
+        .collect();
+    let pairs = part_en1990::column_combinations(&actions, AnnexChoice::En, ReliabilityClass::RC2, "uls");
+    let expected = case["situations"].as_array().expect("situations").iter().find(|s| s["situation"] == "fundamental").expect("fundamental");
+    for interaction in case["interactions"].as_array().expect("interactions") {
+        let weight = |effect: &str| interaction["weights"][effect].as_f64().expect("weight") / 1e3;
+        let value = pairs.iter().map(|c| weight("N-base") * c.n_n + weight("M-base") * c.m_nm).fold(f64::NEG_INFINITY, f64::max);
+        let hand = expected["interactions"][interaction["id"].as_str().expect("id")]["value"].as_f64().expect("value");
+        assert!((value - hand).abs() < 1e-9, "{}: {value} instead of {hand}", interaction["id"]);
     }
 }

@@ -1,6 +1,6 @@
 //! 🧰️ Scene kit: the mesh builder, the entity spec, the append-only accumulator, the entity-kind registry and the global scene parts.
 
-use super::layout::Pose;
+use super::layout::{Pose, Roundness};
 use super::model::part_2::solid::{Primitive, Shape};
 use super::scene::*;
 pub(crate) use scene::projection_kit::{self, base_id, loc, v3, binding_of_subjects as binding};
@@ -120,53 +120,51 @@ impl MeshBuilder {
     }
 
     /// 🧱️ One primitive in its world frame (rotation about the local origin, then translation), drawn with the shared axis convention of [`model::part_2::solid`].
-    pub(crate) fn primitive(&mut self, pose: &Pose, p: &Primitive) {
+    pub(crate) fn primitive(&mut self, pose: &Pose, p: &Primitive, roundness: Roundness) {
         let at = |q: [f64; 3]| {
             let w = [0, 1, 2].map(|i| p.rot[i][0] * q[0] + p.rot[i][1] * q[1] + p.rot[i][2] * q[2] + p.origin[i]);
             pose.at(w[0], w[1], w[2])
         };
         match p.shape {
             Shape::Box(size) => self.cuboid_with(&at, [0.0; 3], size),
-            Shape::Cylinder(radius, height) => self.cylinder_with(&|u, v, level| at([u, level, 2.0 * radius - v]), [radius, radius], radius, (0.0, height)),
-            Shape::Sphere(radius) => self.sphere_with(&at, [radius; 3], radius),
+            Shape::Cylinder(radius, height) => self.cylinder_with(&|u, v, level| at([u, level, 2.0 * radius - v]), [radius, radius], radius, (0.0, height), roundness.cylinder_sides),
+            Shape::Sphere(radius) => self.sphere_with(&at, [radius; 3], radius, roundness),
         }
     }
 
-    fn cylinder_with(&mut self, at: &dyn Fn(f64, f64, f64) -> Vec3, centre: [f64; 2], radius: f64, z: (f64, f64)) {
-        const SIDES: u32 = 16;
+    fn cylinder_with(&mut self, at: &dyn Fn(f64, f64, f64) -> Vec3, centre: [f64; 2], radius: f64, z: (f64, f64), sides: u32) {
         let base = self.vertices.len() as u32;
         for level in [z.0, z.1] {
-            for k in 0..SIDES {
-                let a = std::f64::consts::TAU * f64::from(k) / f64::from(SIDES);
+            for k in 0..sides {
+                let a = std::f64::consts::TAU * f64::from(k) / f64::from(sides);
                 self.vertices.push(at(centre[0] + radius * a.cos(), centre[1] + radius * a.sin(), level));
             }
         }
-        for k in 0..SIDES {
-            let n = (k + 1) % SIDES;
-            self.triangles.push(Triangle { a: base + k, b: base + n, c: base + SIDES + n });
-            self.triangles.push(Triangle { a: base + k, b: base + SIDES + n, c: base + SIDES + k });
+        for k in 0..sides {
+            let n = (k + 1) % sides;
+            self.triangles.push(Triangle { a: base + k, b: base + n, c: base + sides + n });
+            self.triangles.push(Triangle { a: base + k, b: base + sides + n, c: base + sides + k });
         }
-        for k in 1..SIDES - 1 {
+        for k in 1..sides - 1 {
             self.triangles.push(Triangle { a: base, b: base + k + 1, c: base + k });
-            self.triangles.push(Triangle { a: base + SIDES, b: base + SIDES + k, c: base + SIDES + k + 1 });
+            self.triangles.push(Triangle { a: base + sides, b: base + sides + k, c: base + sides + k + 1 });
         }
     }
 
-    fn sphere_with(&mut self, at: &dyn Fn([f64; 3]) -> Vec3, centre: [f64; 3], radius: f64) {
-        const RINGS: u32 = 6;
-        const SIDES: u32 = 12;
+    fn sphere_with(&mut self, at: &dyn Fn([f64; 3]) -> Vec3, centre: [f64; 3], radius: f64, roundness: Roundness) {
+        let (rings, sides) = (roundness.sphere_rings, roundness.sphere_sides);
         let base = self.vertices.len() as u32;
-        for r in 0..=RINGS {
-            let phi = std::f64::consts::PI * f64::from(r) / f64::from(RINGS);
-            for k in 0..SIDES {
-                let a = std::f64::consts::TAU * f64::from(k) / f64::from(SIDES);
+        for r in 0..=rings {
+            let phi = std::f64::consts::PI * f64::from(r) / f64::from(rings);
+            for k in 0..sides {
+                let a = std::f64::consts::TAU * f64::from(k) / f64::from(sides);
                 self.vertices.push(at([centre[0] + radius * phi.sin() * a.cos(), centre[1] + radius * phi.sin() * a.sin(), centre[2] + radius * phi.cos()]));
             }
         }
-        for r in 0..RINGS {
-            for k in 0..SIDES {
-                let n = (k + 1) % SIDES;
-                let (a, b, c, d) = (base + r * SIDES + k, base + r * SIDES + n, base + (r + 1) * SIDES + n, base + (r + 1) * SIDES + k);
+        for r in 0..rings {
+            for k in 0..sides {
+                let n = (k + 1) % sides;
+                let (a, b, c, d) = (base + r * sides + k, base + r * sides + n, base + (r + 1) * sides + n, base + (r + 1) * sides + k);
                 self.triangles.push(Triangle { a, b, c });
                 self.triangles.push(Triangle { a, b: c, c: d });
             }
@@ -186,9 +184,8 @@ impl MeshBuilder {
     }
 }
 
-/// 🧱️ Everything one scene entity needs before sealing.
+/// 🧱️ Everything one scene entity needs before sealing; its kind is the kind of its geometry.
 pub(crate) struct Spec {
-    pub kind: EntityKind,
     pub id: String,
     pub path: String,
     pub geometry: Geometry,
@@ -201,15 +198,15 @@ pub(crate) struct Spec {
 }
 
 impl Spec {
-    pub(crate) fn new(kind: EntityKind, id: impl Into<String>, path: String, geometry: Geometry, role: MaterialRole, layer: &'static str, name: LocalizedCopy) -> Self {
-        Self { kind, id: id.into(), path, geometry, role, binding: None, detail: name.clone(), name, layer, opacity: 1.0 }
+    pub(crate) fn new(id: impl Into<String>, path: String, geometry: Geometry, role: MaterialRole, layer: &'static str, name: LocalizedCopy) -> Self {
+        Self { id: id.into(), path, geometry, role, binding: None, detail: name.clone(), name, layer, opacity: 1.0 }
     }
 
     pub(crate) fn build(self) -> SceneEntity {
         let (more_en, more_de) = projection_kit::utilisation_words(&self.binding);
         let failing = self.binding.as_ref().is_some_and(|b| b.status == scene::CheckStatus::Fail);
         SceneEntity {
-            entity: sub_ref(self.kind, &self.id, self.path),
+            entity: sub_ref(self.geometry.kind(), &self.id, self.path),
             geometry: self.geometry,
             appearance: Appearance {
                 role: self.role,

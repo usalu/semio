@@ -1,0 +1,7 @@
+case	plant_m3_h	required_m3_h	infiltration_m3_h	recovery	hv_w_k
+plant-below-requirement	90	180	90	0.8	67.32
+plant-below-requirement-without-recovery	90	180	90	0	91.8
+no-plant-ignores-recovery	0	180	90	0.8	91.8
+plant-covers-requirement	240	180	90	0.8	46.92
+plant-covers-requirement-without-recovery	240	180	90	0	112.2
+full-recovery	180	180	90	1	30.6

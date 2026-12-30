@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {readStoredUiKeybindingOverrides,writeStoredUiKeybindingOverrides} from '../../../../../../../🧰️framework/🔨️modules/🖱️ui/🔨️modules/💾️keybinding-persistence/🟦️.ts';
+import {routeAppKeybindingV1} from '../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️window-scope/🟦️.ts';
+import {isHotkeyFormTarget} from '../../../../../../../🧰️framework/🔨️modules/🖱️ui/🔨️modules/🕹️control-keybinding-context/🟦️.tsx';
+import cases from './pdf-plus-policy-cases.json';
+const base=resolve(import.meta.dir,'../../../../../../..'),read=(path:string)=>readFileSync(resolve(base,path),'utf8');
+const shell=read('🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts');
+const owned=read('🧰️framework/🔨️modules/🖱️ui/🔨️modules/🕹️control-keybinding-context/🟦️.tsx');
+const settings=read('🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/⌨️settings-keybindings/🟦️.tsx');
+function extract(source:string,name:string){const start=source.indexOf('export function '+name+'('),end=source.indexOf('\n}',start);assert.ok(start>=0&&end>start,'missing function '+name);return source.slice(start,end+2).replace('export function ','function ')}
+function replaceOnce(source:string,old:string,change:string){assert.equal(source.split(old).length,2,'anchor must be unique');return source.replace(old,change)}
+const shared=read('🧰️framework/🔨️modules/🖱️ui/🔨️modules/🔤️keybinding-text-interpretation/🟦️.ts'),common=extract(shared,'canonicalLogicalKeyV1'),shellOriginal=extract(shell,'keyboardEventMatchesChord'),shellProposed=shellOriginal;
+const norm=extract(owned,'normalizeHotkeyKey'),normProposed=norm;
+const parser=extract(owned,'parseOwnedHotkeyChords'),eventKey=extract(owned,'hotkeyEventKey'),ownedMatch=extract(owned,'keyboardEventMatchesOwnedHotkey');
+const captureOriginal=extract(settings,'keybindingCaptureStepV1'),captureProposed=captureOriginal;
+const transpiler=new Bun.Transpiler({loader:'ts'});function load(source:string,names:string[]){const js=transpiler.transformSync(source);return Function(js+'\nreturn {'+names.join(',')+'}')()}
+const candidate=load(common+'\n'+shellProposed+'\n'+normProposed+'\n'+parser+'\n'+eventKey+'\n'+ownedMatch+'\n'+captureProposed,['keyboardEventMatchesChord','parseOwnedHotkeyChords','keyboardEventMatchesOwnedHotkey','keybindingCaptureStepV1']);
+const original=load(common+'\n'+shellOriginal+'\n'+norm+'\n'+parser+'\n'+eventKey+'\n'+ownedMatch+'\n'+captureOriginal,['keyboardEventMatchesChord','parseOwnedHotkeyChords','keyboardEventMatchesOwnedHotkey','keybindingCaptureStepV1']);
+for(const row of cases){const event={key:row.key,code:'',ctrlKey:row.ctrl,metaKey:row.meta,altKey:row.alt,shiftKey:row.shift};const suppressed=routeAppKeybindingV1({kinds:[],mounted:[],focusedWindowId:null,actionId:'zoom-in',isCommand:false,editableFocused:row.editable}).kind==='suppressed';assert.equal(!suppressed&&candidate.keyboardEventMatchesChord(event,row.chord),row.match,row.id+' shell');assert.equal(!suppressed&&candidate.parseOwnedHotkeyChords(row.chord,false).some((c:unknown)=>candidate.keyboardEventMatchesOwnedHotkey(event,c)),row.match,row.id+' owned');}
+const plus={key:'+',code:'Equal',ctrlKey:true,metaKey:false,altKey:false,shiftKey:true};assert.equal(original.keyboardEventMatchesChord(plus,'mod+shift+plus'),true);assert.equal(candidate.keyboardEventMatchesChord(plus,'mod+shift+plus'),true);assert.deepEqual(candidate.keybindingCaptureStepV1(plus),{kind:'chord',chord:'ctrl+shift+plus'});assert.deepEqual(original.keybindingCaptureStepV1(plus),{kind:'chord',chord:'ctrl+shift+plus'});
+const mac={...plus,ctrlKey:false,metaKey:true};assert.equal(candidate.parseOwnedHotkeyChords('mod+shift+plus',true).some((c:unknown)=>candidate.keyboardEventMatchesOwnedHotkey(mac,c)),true);assert.equal(candidate.parseOwnedHotkeyChords('mod+shift+plus',true).some((c:unknown)=>candidate.keyboardEventMatchesOwnedHotkey(plus,c)),false);
+const priorElement=globalThis.Element;class TestElement{constructor(readonly editing:boolean){} matches(selector:string){assert.equal(selector,"input,textarea,select,[contenteditable]:not([contenteditable='false'])");return this.editing}};(globalThis as any).Element=TestElement;try{assert.equal(isHotkeyFormTarget(new TestElement(true) as any),true);assert.equal(isHotkeyFormTarget(new TestElement(false) as any),false)}finally{(globalThis as any).Element=priorElement}
+const memory=new Map<string,string>(),storage={get:(k:string)=>memory.get(k),set:(k:string,v:string)=>memory.set(k,v),remove:(k:string)=>memory.delete(k)};writeStoredUiKeybindingOverrides(storage,{zoom:'ctrl+shift+plus'});assert.deepEqual(readStoredUiKeybindingOverrides(storage),{zoom:'ctrl+shift+plus'});
+const rustMatch=read('🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/🧰️window-actions-and-commands/🦀️.rs'),rustCapture=read('🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🧰️window-actions-and-commands/🦀️.rs');
+assert.equal(rustMatch.split('KeyAction::Char(c) => c.eq_ignore_ascii_case(if key_token == "plus" { "+" } else { &key_token })').length,2);assert.equal(rustCapture.split('let key = key.trim().to_ascii_lowercase();').length,2);
+console.log(JSON.stringify({vectors:cases.length,realFunctions:'mounted functions extracted at runtime',capture:true,stored:true,editable:true,productEdits:false}));

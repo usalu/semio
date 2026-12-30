@@ -1,0 +1,25 @@
+{
+  "width": 257,
+  "height": 11,
+  "filterTypes": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "budgets": [
+    1,
+    37,
+    4096
+  ],
+  "fallbackModes": [
+    "RGB",
+    "L",
+    "P"
+  ],
+  "adam7Fallback": [
+    "adam7-37x33.png",
+    "adam7-indexed.png"
+  ]
+}

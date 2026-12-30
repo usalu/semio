@@ -1,0 +1,322 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🟦️.ts
+@@ -3,6 +3,8 @@
+  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
+  */
+ 
++import type { ContextMenuItem } from "@semio-tech/ui-react";
++
+ export type GraphKeyPress = { readonly key: string; readonly code?: string; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean; readonly altKey: boolean };
+ 
+ export type GraphKeyIntent =
+@@ -17,6 +19,7 @@
+   | { readonly kind: "rename" }
+   | { readonly kind: "tidy" }
+   | { readonly kind: "preview" }
++  | { readonly kind: "disable" }
+   | { readonly kind: "search" }
+   | { readonly kind: "menu" }
+   | { readonly kind: "help" };
+@@ -33,8 +36,45 @@
+   return { ids: targets, value: !targets.every((id) => off.has(id)) };
+ }
+ 
++/** 📴️ Whether a document widget is turned off; `null` for one that cannot be: only operators, calls and clusters hold the `$disabled` parameter. */
++export function widgetDisabled(widget: unknown): boolean | null {
++  const { kind, neuronKind, params } = (widget ?? {}) as { readonly kind?: unknown; readonly neuronKind?: unknown; readonly params?: { readonly $disabled?: unknown } };
++  if (kind !== "cluster" && (kind !== "neuron" || neuronKind === "input" || neuronKind === "output")) return null;
++  return params?.$disabled === true;
++}
++
++/** 📴️ The `nodeGraphEdit` rows that turn the `targets` which can be off, or all of them on again when every one already is. */
++export function disableToggleRows(hostSnapshotJson: string | null | undefined, targets: readonly string[]): readonly Record<string, unknown>[] {
++  const widgets = (JSON.parse(hostSnapshotJson || "{}") as { readonly widgets?: readonly { readonly id?: unknown }[] }).widgets ?? [];
++  const states = targets.flatMap((nodeId) => {
++    const off = widgetDisabled(widgets.find((widget) => widget.id === nodeId));
++    return off === null ? [] : [{ nodeId, off }];
++  });
++  const value = String(!states.every((state) => state.off));
++  return states.map(({ nodeId }) => ({ operation: "setNodeParam", nodeId, key: "disabled", value }));
++}
++
++/** 🍔️ The app's context menu with its disable row replaced by the one for `operations` ({@link disableToggleRows} of the level the canvas shows), so the row acts inside clusters too; without operations no such row is offered. */
++export function withDisableRow(items: readonly ContextMenuItem[], operations: readonly Record<string, unknown>[], labels: { readonly disable: ContextMenuItem["label"]; readonly enable: ContextMenuItem["label"] }, run: () => void): ContextMenuItem[] {
++  const off = operations[0]?.value === "false";
++  const row: ContextMenuItem | null = operations.length === 0 ? null : { id: "toggle-disabled", label: off ? labels.enable : labels.disable, checked: off, onSelect: run };
++  let placed = false;
++  const place = (list: readonly ContextMenuItem[]): ContextMenuItem[] =>
++    list.flatMap((item) => {
++      if (item.id === "toggle-disabled") {
++        placed = true;
++        return row ? [row] : [];
++      }
++      if (!item.children) return [item];
++      const children = place(item.children);
++      return children.length ? [{ ...item, children }] : [];
++    });
++  const next = place(items);
++  return row && !placed ? [...next, row] : next;
++}
++
+ /** 🎛️ The rows the keyboard help lists, one per thing a key does. */
+-export type GraphKeyRow = "focus" | "select" | "selectMore" | "clear" | "cancelEvaluation" | "move" | "moveFine" | "zoomIn" | "zoomOut" | "fitAll" | "fitSelection" | "delete" | "selectAll" | "duplicate" | "group" | "ungroup" | "rename" | "tidy" | "preview" | "search" | "menu" | "help";
++export type GraphKeyRow = "focus" | "select" | "selectMore" | "clear" | "cancelEvaluation" | "move" | "moveFine" | "zoomIn" | "zoomOut" | "fitAll" | "fitSelection" | "delete" | "selectAll" | "duplicate" | "disable" | "group" | "ungroup" | "rename" | "tidy" | "preview" | "search" | "menu" | "help";
+ 
+ /** 🗝️ One press the graph answers. `key` is compared without regard to case, `code` names a physical key, an absent `shift` accepts both; `shown` is the chord the help writes, absent for another spelling of a listed one. */
+ export type GraphKeyBinding = { readonly row: GraphKeyRow; readonly key?: string; readonly code?: string; readonly mod?: true; readonly alt?: true; readonly shift?: boolean; readonly shown?: string; readonly intent: GraphKeyIntent };
+@@ -53,6 +93,7 @@
+   { row: "ungroup", key: "g", mod: true, shift: true, shown: "mod+shift+g", intent: { kind: "ungroup" } },
+   { row: "selectAll", key: "a", mod: true, shift: false, shown: "mod+a", intent: { kind: "selectAll" } },
+   { row: "duplicate", key: "d", mod: true, shift: false, shown: "mod+d", intent: { kind: "duplicate" } },
++  { row: "disable", key: "e", mod: true, shift: false, shown: "mod+e", intent: { kind: "disable" } },
+   { row: "menu", key: "ContextMenu", shown: "contextmenu", intent: { kind: "menu" } },
+   { row: "menu", key: "F10", shift: true, shown: "shift+f10", intent: { kind: "menu" } },
+   { row: "fitSelection", code: "Digit0", shift: true, shown: "shift+0", intent: fit("selection") },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️flow-keys/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️flow-keys/🟦️.ts
+@@ -10,7 +10,7 @@
+ import { dagContentBounds, dagFitCamera, dagWorldToScreen, parseDagMinimapWidgetOccluder } from "../🖼️dag-overlays/🟦️.tsx";
+ import { flowJsonText, nodeGraphInputDecodeControl, publishNodeGraphSelection, type GraphKeyboardPort } from "../🧰️graph-core/🟦️.ts";
+ import { observeFlowTask, readFlowTask, setFlowSessionHover } from "../🔄️flow-session-sync/🟦️.ts";
+-import { previewToggleArgs, type GraphKeyIntent } from "../⌨️keymap/🟦️.ts";
++import { disableToggleRows, previewToggleArgs, type GraphKeyIntent } from "../⌨️keymap/🟦️.ts";
+ import { tidyFlowSelection } from "../🪟️view-tools/🟦️.ts";
+ import { renamableWidget, type RenamableWidgetKind } from "../🏷️rename/🟦️.ts";
+ import type { FlowCoreAfterFlowPickAndSpotlight } from "../🎯️flow-pick-spotlight/🟦️.ts";
+@@ -153,6 +153,12 @@
+           dispatch("setPreviewOff", toggle);
+           return true;
+         }
++        case "disable": {
++          const operations = editable ? disableToggleRows(scene.hostSnapshotJson, targets) : [];
++          if (operations.length === 0) return false;
++          dispatch(nodeGraphActions.edit, { operations });
++          return true;
++        }
+         case "help":
+           return false;
+         case "delete":
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️key-help/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️key-help/🟦️.tsx
+@@ -12,7 +12,7 @@
+ 
+ export type GraphKeyHelpRow = { readonly row: GraphKeyHelpRowId; readonly keys: string };
+ 
+-const EDITING_ROWS: ReadonlySet<GraphKeyHelpRowId> = new Set<GraphKeyHelpRowId>(["select", "selectMore", "clear", "move", "moveFine", "delete", "duplicate", "group", "ungroup", "rename", "tidy", "search", "cut", "paste", "undo", "redo"]);
++const EDITING_ROWS: ReadonlySet<GraphKeyHelpRowId> = new Set<GraphKeyHelpRowId>(["select", "selectMore", "clear", "move", "moveFine", "delete", "duplicate", "disable", "group", "ungroup", "rename", "tidy", "search", "cut", "paste", "undo", "redo"]);
+ 
+ /** 🔤️ One chord as the platform writes it; a single character stands for itself. */
+ export function graphChordText(chord: string): string {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx
+@@ -9,8 +9,9 @@
+ import { type AppCatalogueTranslation, type NodeGraphScene } from "@semio-tech/framework";
+ import { catalogueText } from "../🧩️extension-texts/🟦️.ts";
+ import { portHandleId, portLabel } from "../🧰️graph-core/🟦️.ts";
++import { widgetDisabled } from "../⌨️keymap/🟦️.ts";
+ 
+-export type GraphNodeState = "ok" | "queued" | "computing" | "error" | "blocked" | "skipped";
++export type GraphNodeState = "ok" | "queued" | "computing" | "error" | "blocked" | "skipped" | "disabled";
+ 
+ export type GraphOutlinePort = { readonly name: string; readonly direction: "in" | "out"; readonly peers: readonly string[] };
+ /** 📊️ One computed output: the first values, how many items a list holds (`null` for one value) and the type with its unit. */
+@@ -20,6 +21,8 @@
+   readonly name: string;
+   readonly kind: string;
+   readonly calls?: true;
++  /** 📴️ Set for a node that can be turned off: whether it is. */
++  readonly off?: boolean;
+   readonly operator: string | null;
+   readonly value: string | null;
+   readonly results: readonly GraphOutlineResult[];
+@@ -124,13 +127,15 @@
+   const nodes = records.map((node): GraphOutlineNode => {
+     const widget = widgets.get(node.id);
+     const status = statuses[node.id];
+-    const reported: GraphNodeState = status?.status === "queued" || status?.status === "computing" || status?.status === "error" || status?.status === "blocked" ? status.status : "ok";
+-    const state: GraphNodeState = halted && (reported === "queued" || reported === "computing") ? "skipped" : reported;
++    const reported: GraphNodeState = status?.status === "queued" || status?.status === "computing" || status?.status === "error" || status?.status === "blocked" || status?.status === "disabled" ? status.status : "ok";
++    const off = widgetDisabled(widget);
++    const state: GraphNodeState = off ? "disabled" : halted && (reported === "queued" || reported === "computing") ? "skipped" : reported;
+     const outputs = state === "ok" ? Object.entries(rows[node.id]?.out ?? {}) : [];
+     return {
+       id: node.id,
+       name: names.get(node.id)!,
+       kind: typeof widget?.kind === "string" ? widget.kind : "node",
++      ...(off === null ? {} : { off }),
+       ...((widget as { readonly neuronKind?: unknown } | undefined)?.neuronKind === "call" ? { calls: true as const } : {}),
+       operator: translation(node.id)?.name && texts ? catalogueText(translation(node.id)!.name!, texts.language) : null,
+       value: widgetValue(widget),
+@@ -182,7 +187,7 @@
+ 
+ /** ✍️ The editing actions the outline offers beside each node; `onEdit` carries `nodeGraphEdit` rows. */
+ export type GraphOutlineActions = {
+-  readonly labels: { readonly duplicate: string; readonly group: string; readonly ungroup: string; readonly rename: string; readonly openCluster: string; readonly openDefinition: string };
++  readonly labels: { readonly duplicate: string; readonly group: string; readonly ungroup: string; readonly disable: string; readonly enable: string; readonly rename: string; readonly openCluster: string; readonly openDefinition: string };
+   readonly editable: boolean;
+   readonly onOpen: (nodeId: string) => void;
+   readonly onRename: (nodeId: string) => void;
+@@ -195,6 +200,7 @@
+   return [
+     ...(cluster ? [{ label: labels.openCluster, run: () => onOpen(node.id) }] : []),
+     ...(node.calls ? [{ label: labels.openDefinition, run: () => onOpen(node.id) }] : []),
++    ...(editable && node.off !== undefined ? [{ label: node.off ? labels.enable : labels.disable, run: () => onEdit([{ operation: "setNodeParam", nodeId: node.id, key: "disabled", value: String(!node.off) }]) }] : []),
+     ...(editable ? [{ label: labels.duplicate, run: () => onEdit([{ operation: "duplicate", nodeIds: [node.id] }]) }] : []),
+     ...(editable && isRenamableKind(node.kind) ? [{ label: labels.rename, run: () => onRename(node.id) }] : []),
+     ...(editable && cluster ? [{ label: labels.ungroup, run: () => onEdit([{ operation: "dissolveCluster", nodeId: node.id }]) }] : [])
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -67,7 +67,7 @@
+ import { useFlowViewTools } from "./🪟️view-tools/🟦️.ts";
+ import { graphClipboardMenuItems, type GraphClipboardVerb } from "./📋️clipboard/🟦️.ts";
+ import { GraphKeyHelp } from "./⌨️key-help/🟦️.tsx";
+-import { graphKeyIntent } from "./⌨️keymap/🟦️.ts";
++import { disableToggleRows, graphKeyIntent, withDisableRow } from "./⌨️keymap/🟦️.ts";
+ import { useAppCatalogue } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
+ import { catalogueProblems, catalogueTranslations, localizeCatalogueSections } from "./🧩️extension-texts/🟦️.ts";
+ import { droppedNodeRows } from "./🧲️placement/🟦️.ts";
+@@ -286,9 +286,9 @@
+   const outlineLabels: GraphOutlineLabels = {
+     nodes: useLabel("ui.nodeGraph.nodes"), wires: useLabel("ui.nodeGraph.wires"), problems: useLabel("ui.nodeGraph.problems"), input: useLabel("ui.nodeGraph.input"), output: useLabel("ui.nodeGraph.output"), open: useLabel("ui.nodeGraph.unconnected"), value: useLabel("ui.nodeGraph.value"), result: useLabel("ui.nodeGraph.result"), items: useLabel("ui.nodeGraph.items"), more: useLabel("ui.nodeGraph.more"), previous: useLabel("ui.nodeGraph.previousEntries"), next: useLabel("ui.nodeGraph.nextEntries"), of: useLabel("ui.nodeGraph.entriesOf"), all: useLabel("ui.nodeGraph.allConnections"), waiting: useLabel("ui.nodeGraph.waitingFor"),
+     kinds: { node: useLabel("ui.nodeGraph.kind.node"), neuron: useLabel("ui.nodeGraph.kind.neuron"), inputSlider: useLabel("ui.nodeGraph.kind.inputSlider"), inputNote: useLabel("ui.nodeGraph.kind.inputNote"), inputImage: useLabel("ui.nodeGraph.kind.inputImage"), variable: useLabel("ui.nodeGraph.kind.variable"), outputPreview: useLabel("ui.nodeGraph.kind.outputPreview"), outputAction: useLabel("ui.nodeGraph.kind.outputAction"), outputExport: useLabel("ui.nodeGraph.kind.outputExport"), cluster: useLabel("ui.nodeGraph.kind.cluster") },
+-    states: { ok: useLabel("ui.nodeGraph.state.ok"), queued: useLabel("ui.nodeGraph.state.queued"), computing: useLabel("ui.nodeGraph.state.computing"), error: useLabel("ui.nodeGraph.state.error"), blocked: useLabel("ui.nodeGraph.state.blocked"), skipped: useLabel("ui.nodeGraph.state.skipped") },
++    states: { ok: useLabel("ui.nodeGraph.state.ok"), queued: useLabel("ui.nodeGraph.state.queued"), computing: useLabel("ui.nodeGraph.state.computing"), error: useLabel("ui.nodeGraph.state.error"), blocked: useLabel("ui.nodeGraph.state.blocked"), skipped: useLabel("ui.nodeGraph.state.skipped"), disabled: useLabel("ui.nodeGraph.state.disabled") },
+   };
+-  const outlineActionLabels = { duplicate: useLabel("ui.nodeGraph.duplicate"), group: useLabel("ui.nodeGraph.group"), ungroup: useLabel("ui.nodeGraph.ungroup"), rename: useLabel("ui.nodeGraph.renameCluster"), openCluster: useLabel("ui.nodeGraph.openCluster"), openDefinition: useLabel("ui.nodeGraph.openDefinition") };
++  const outlineActionLabels = { duplicate: useLabel("ui.nodeGraph.duplicate"), group: useLabel("ui.nodeGraph.group"), ungroup: useLabel("ui.nodeGraph.ungroup"), rename: useLabel("ui.nodeGraph.renameCluster"), openCluster: useLabel("ui.nodeGraph.openCluster"), openDefinition: useLabel("ui.nodeGraph.openDefinition"), disable: useLabel("ui.nodeGraph.disable"), enable: useLabel("ui.nodeGraph.enable") };
+   const connectionLabels = { open: useLabel("ui.nodeGraph.connectPorts"), sourceNode: useLabel("ui.nodeGraph.sourceNode"), sourcePort: useLabel("ui.nodeGraph.sourcePort"), targetNode: useLabel("ui.nodeGraph.targetNode"), targetPort: useLabel("ui.nodeGraph.targetPort"), choose: useLabel("ui.nodeGraph.choosePort"), connect: useLabel("ui.nodeGraph.connect"), cancel: useLabel("ui.nodeGraph.cancelConnection"), input: useLabel("ui.nodeGraph.input"), output: useLabel("ui.nodeGraph.output"), connections: useLabel("ui.nodeGraph.connections"), disconnect: useLabel("ui.nodeGraph.disconnect"), connected: useLabel("ui.nodeGraph.connected"), disconnected: useLabel("ui.nodeGraph.disconnected"), cancelled: useLabel("ui.nodeGraph.connectionCancelled") };
+   const evaluationLabels: GraphEvaluationLabels = { computing: useLabel("ui.nodeGraph.evaluationProgress"), of: useLabel("ui.nodeGraph.evaluationOf"), cancel: useLabel("ui.nodeGraph.cancelEvaluation"), skipped: useLabel("ui.nodeGraph.state.skipped"), run: useLabel("ui.nodeGraph.evaluateAgain") };
+   const graphNodesLabel = useLabel("ui.diagram.nodes");
+@@ -450,6 +450,7 @@
+   const language = useUiTranslation().i18n.language;
+   const keyHelpLabel = useLabel("ui.nodeGraph.keys.title");
+   const viewTools = useFlowViewTools(core, language, useLabel("ui.nodeGraph.tidySelection"));
++  const disableLabels = { disable: useLabel("ui.nodeGraph.disable"), enable: useLabel("ui.nodeGraph.enable") };
+   const clipboardLabels = { copy: useLabel("ui.nodeGraph.copy"), cut: useLabel("ui.nodeGraph.cut"), paste: useLabel("ui.nodeGraph.paste") };
+   const runClipboard = async (verb: GraphClipboardVerb, nodeIds: readonly string[]) => {
+     if (verb !== "paste" && nodeIds.some((id) => !(scene.selection ?? []).includes(id))) await publishNodeGraphSelection(dispatch, scene.interactionDomain, { nodeIds: [...nodeIds] });
+@@ -545,7 +546,9 @@
+           const bounds = containerRef.current!.getBoundingClientRect();
+           const added = additions.menuItems({ x: event.clientX - bounds.left, y: event.clientY - bounds.top }, domains.nodes);
+           const clipboard = graphClipboardMenuItems({ keys: flowMenuKeysByActionId, selected: domains.nodes.length, labels: clipboardLabels, run: (verb) => void runClipboard(verb, domains.nodes) });
+-          setContextMenu({ x: event.clientX, y: event.clientY, widgetId, ...menu, items: [...menu.items, ...clipboard, ...(tidy ? [tidy] : []), ...added, ...(props.onShowKeys ? [{ id: "nodeGraph.keyboardShortcuts", label: keyHelpLabel, shortcut: "?", onSelect: props.onShowKeys }] : [])] });
++          const toggled = editable ? disableToggleRows(scene.hostSnapshotJson, domains.nodes) : [];
++          const offered = withDisableRow(menu.items, toggled, disableLabels, () => dispatch(nodeGraphActions.edit, { operations: toggled }));
++          setContextMenu({ x: event.clientX, y: event.clientY, widgetId, ...menu, items: [...offered, ...clipboard, ...(tidy ? [tidy] : []), ...added, ...(props.onShowKeys ? [{ id: "nodeGraph.keyboardShortcuts", label: keyHelpLabel, shortcut: "?", onSelect: props.onShowKeys }] : [])] });
+           paintOverlays();
+         })();
+       }}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🗂️cluster-level/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🗂️cluster-level/🟦️.ts
+@@ -4,6 +4,7 @@
+  */
+ 
+ import { type NodeGraphEdgeRecord, type NodeGraphNodeRecord, type NodeGraphOperatorRecord, type NodeGraphPortRecord, type NodeGraphScene } from "@semio-tech/framework";
++import { widgetDisabled } from "../⌨️keymap/🟦️.ts";
+ 
+ type Json = Record<string, unknown>;
+ type Neuron = { readonly id: string; readonly kind: string; readonly params?: Json; readonly tree?: Tree | null };
+@@ -205,14 +206,20 @@
+   const edges = wires.map((wire): NodeGraphEdgeRecord => ({ id: wire.id, sourceNodeId: wire.from, sourcePortId: wire.fromPort, targetNodeId: wire.to, targetPortId: wire.toPort }));
+   const hostSnapshot = { ...root, camera: { x: 0, y: 0, zoom: 1 }, widgets, synapses: wires, layout: Object.fromEntries(places) };
+   const { rows, page } = levelRows(scene, path);
+-  const faults = Object.entries(rows).flatMap(([id, row]) => (typeof (row as Json).error === "string" ? [[id, { status: "error", message: (row as Json).error }]] : []));
+-  const values = Object.keys(rows).length ? { evalJson: JSON.stringify(rows), statusJson: JSON.stringify(Object.fromEntries(faults)) } : {};
++  const off = new Set(widgets.flatMap((widget) => (widgetDisabled(widget) ? [String((widget as Json).id)] : [])));
++  const inactive = Object.entries(rows).flatMap(([id, row]) => ((row as Json).disabled === true && !off.has(id) ? [id] : []));
++  const marks = [...off, ...inactive].map((target) => ({ target, tone: "muted" as const }));
++  const faults = [
++    ...Object.entries(rows).flatMap(([id, row]) => (typeof (row as Json).error === "string" ? [[id, { status: "error", message: (row as Json).error }]] : [])),
++    ...[...off, ...inactive].map((id) => [id, { status: "disabled" }]),
++  ];
++  const values = { ...(Object.keys(rows).length ? { evalJson: JSON.stringify(rows) } : {}), ...(faults.length ? { statusJson: JSON.stringify(Object.fromEntries(faults)) } : {}) };
+   const capabilities = parseObject(scene.capabilitiesJson);
+   const provisional = Object.entries(rows).flatMap(([id, row]) => ((row as Json).provisional === true ? [id] : []));
+   const marked = { capabilitiesJson: JSON.stringify({ ...capabilities, evaluation: { ...(capabilities.evaluation as Json | undefined), provisional } }) };
+-  const { interactionDomain: domain, evalJson: _eval, statusJson: _status, computingJson: _computing, previewOffJson, ...rest } = scene;
++  const { interactionDomain: domain, evalJson: _eval, statusJson: _status, computingJson: _computing, previewOffJson, marks: _marks, ...rest } = scene;
+   const hidden = JSON.parse(previewOffJson || "[]") as readonly string[];
+   const level = path.map((id) => `${id}${CLUSTER_LEVEL_SEPARATOR}`).join("");
+   const interaction = domain ? { interactionDomain: { ...domain, nodeTargetPrefix: `${domain.nodeTargetPrefix}${level}`, edgeTargetPrefix: `${domain.edgeTargetPrefix}${level}`, handleTargetPrefix: `${domain.handleTargetPrefix}${level}` } } : {};
+-  return { crumbs, page, ports: { inputs: boundaryPorts(tree, "input"), outputs: boundaryPorts(tree, "output") }, scene: { ...rest, ...marked, ...interaction, ...values, selection: levelSelection(scene.selection, path), previewOffJson: JSON.stringify(levelSelection(hidden, path)), nodes, edges, hostSnapshotJson: JSON.stringify(hostSnapshot), viewport: { x: 0, y: 0, zoom: 1 } } };
++  return { crumbs, page, ports: { inputs: boundaryPorts(tree, "input"), outputs: boundaryPorts(tree, "output") }, scene: { ...rest, ...marked, ...interaction, ...values, marks, selection: levelSelection(scene.selection, path), previewOffJson: JSON.stringify(levelSelection(hidden, path)), nodes, edges, hostSnapshotJson: JSON.stringify(hostSnapshot), viewport: { x: 0, y: 0, zoom: 1 } } };
+ }
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
+@@ -256,6 +256,8 @@
+     clusterValuesLoading: { label: { normal: "Werte werden geladen", beginner: "Die Werte werden geladen" } },
+     clusterValuesCancel: { label: { normal: "Abbrechen", beginner: "Bei den angezeigten Werten bleiben" } },
+     duplicate: { label: { normal: "Duplizieren", beginner: "Knoten duplizieren" } },
++    disable: { label: { normal: "Deaktivieren", beginner: "Deaktivieren" } },
++    enable: { label: { normal: "Aktivieren", beginner: "Aktivieren" } },
+     group: { label: { normal: "Gruppieren", beginner: "Auswahl zu einem Cluster gruppieren" } },
+     ungroup: { label: { normal: "Auflösen", beginner: "Cluster auflösen" } },
+     renameCluster: { label: { normal: "Umbenennen", beginner: "Knoten umbenennen" } },
+@@ -305,6 +307,7 @@
+       delete: { label: { normal: "Löschen", beginner: "Löschen" } },
+       selectAll: { label: { normal: "Alles auswählen", beginner: "Alles auswählen" } },
+       duplicate: { label: { normal: "Duplizieren", beginner: "Duplizieren" } },
++      disable: { label: { normal: "Auswahl deaktivieren oder aktivieren", beginner: "Auswahl deaktivieren oder aktivieren" } },
+       group: { label: { normal: "Zu einem Cluster gruppieren", beginner: "Zu einem Cluster gruppieren" } },
+       ungroup: { label: { normal: "Cluster auflösen", beginner: "Cluster auflösen" } },
+       rename: { label: { normal: "Umbenennen", beginner: "Umbenennen" } },
+@@ -338,6 +341,7 @@
+       error: { label: { normal: "Fehler", beginner: "Fehler" } },
+       blocked: { label: { normal: "blockiert", beginner: "blockiert" } },
+       skipped: { label: { normal: "nicht berechnet", beginner: "nicht berechnet" } },
++      disabled: { label: { normal: "deaktiviert", beginner: "deaktiviert" } },
+     },
+     align: {
+       left: { label: { normal: "Links ausrichten", beginner: "Links ausrichten" } },
+@@ -615,6 +619,8 @@
+     clusterValuesLoading: { label: { normal: "Loading values", beginner: "The values are loading" } },
+     clusterValuesCancel: { label: { normal: "Cancel", beginner: "Keep the values shown" } },
+     duplicate: { label: { normal: "Duplicate", beginner: "Duplicate node" } },
++    disable: { label: { normal: "Disable", beginner: "Disable" } },
++    enable: { label: { normal: "Enable", beginner: "Enable" } },
+     group: { label: { normal: "Group", beginner: "Group selection into a cluster" } },
+     ungroup: { label: { normal: "Ungroup", beginner: "Ungroup cluster" } },
+     renameCluster: { label: { normal: "Rename", beginner: "Rename node" } },
+@@ -664,6 +670,7 @@
+       delete: { label: { normal: "Delete", beginner: "Delete" } },
+       selectAll: { label: { normal: "Select all", beginner: "Select all" } },
+       duplicate: { label: { normal: "Duplicate", beginner: "Duplicate" } },
++      disable: { label: { normal: "Turn the selection off or on", beginner: "Turn the selection off or on" } },
+       group: { label: { normal: "Group into a cluster", beginner: "Group into a cluster" } },
+       ungroup: { label: { normal: "Dissolve the cluster", beginner: "Dissolve the cluster" } },
+       rename: { label: { normal: "Rename", beginner: "Rename" } },
+@@ -697,6 +704,7 @@
+       error: { label: { normal: "error", beginner: "error" } },
+       blocked: { label: { normal: "blocked", beginner: "blocked" } },
+       skipped: { label: { normal: "not computed", beginner: "not computed" } },
++      disabled: { label: { normal: "disabled", beginner: "disabled" } },
+     },
+     align: {
+       left: { label: { normal: "Align left", beginner: "Align left" } },
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -726,6 +726,8 @@
+       readonly clusterValuesLoading: UiLabelValue;
+       readonly clusterValuesCancel: UiLabelValue;
+       readonly duplicate: UiLabelValue;
++      readonly disable: UiLabelValue;
++      readonly enable: UiLabelValue;
+       readonly group: UiLabelValue;
+       readonly ungroup: UiLabelValue;
+       readonly renameCluster: UiLabelValue;
+@@ -769,6 +771,7 @@
+         readonly delete: UiLabelValue;
+         readonly selectAll: UiLabelValue;
+         readonly duplicate: UiLabelValue;
++        readonly disable: UiLabelValue;
+         readonly group: UiLabelValue;
+         readonly ungroup: UiLabelValue;
+         readonly rename: UiLabelValue;
+@@ -802,6 +805,7 @@
+         readonly error: UiLabelValue;
+         readonly blocked: UiLabelValue;
+         readonly skipped: UiLabelValue;
++        readonly disabled: UiLabelValue;
+       };
+       readonly align: {
+         readonly left: UiLabelValue;

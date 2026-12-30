@@ -1,0 +1,223 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Proposed native Ink asset delivery lifecycle fixtures",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "owners",
+    "assets",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "owners": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/owner"
+      }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/asset"
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/case"
+      }
+    }
+  },
+  "definitions": {
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controller",
+        "instance",
+        "document",
+        "revision",
+        "generation"
+      ],
+      "properties": {
+        "controller": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instance": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "filename",
+        "mime",
+        "hex",
+        "base64",
+        "extent",
+        "sourceDataUri"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mime": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hex": {
+          "type": "string",
+          "pattern": "^(?:[0-9a-f]{2})*$"
+        },
+        "base64": {
+          "type": "string"
+        },
+        "extent": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sourceDataUri": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event"
+      ],
+      "properties": {
+        "event": {
+          "enum": [
+            "activate",
+            "picker-accept",
+            "picker-cancel",
+            "open",
+            "page",
+            "terminal",
+            "cancel",
+            "replace",
+            "close-document",
+            "reply",
+            "write-error",
+            "decode-unsupported",
+            "play"
+          ]
+        },
+        "owner": {
+          "type": "string"
+        },
+        "asset": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hex": {
+          "type": "string",
+          "pattern": "^(?:[0-9a-f]{2})*$"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "events",
+        "expect"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "save",
+            "playback"
+          ]
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/event"
+          }
+        },
+        "expect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "committedHex",
+            "sourceClosed",
+            "temporaryFiles",
+            "activePlayback"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "delivered",
+                "cancelled",
+                "rejected",
+                "failed",
+                "playing",
+                "unsupported"
+              ]
+            },
+            "committedHex": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sourceClosed": {
+              "type": "boolean"
+            },
+            "temporaryFiles": {
+              "const": 0
+            },
+            "activePlayback": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,418 @@
+diff -ruN a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock	2026-12-22 11:24:54
++++ b/Cargo.lock	2026-12-22 11:24:54
+@@ -8468,6 +8468,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-capacity-run-request",
++ "semio-framework-hash",
+  "semio-framework-process-identity",
+  "semio-framework-repo-cargo-growth",
+  "serde",
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📦️packages/🦀️rust/Cargo.toml	2026-12-22 11:24:54
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📦️packages/🦀️rust/Cargo.toml	2026-12-22 11:24:54
+@@ -28,3 +28,4 @@
+ semio-framework-capacity-run-request = { path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust" }
+ serde = { workspace = true, features = ["derive"] }
+ serde_json.workspace = true
++semio-framework-hash = { path = "../../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🥇️first-asks/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🥇️first-asks/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🥇️first-asks/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🥇️first-asks/🦀️.rs	2026-12-22 11:24:54
+@@ -0,0 +1,70 @@
++//! 🥇️ The first ask of a compiler unit within its parent grant, shared by the brokers of that grant.
++//! @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🥇️first-asks/🟦️.ts (`firstAsksV1`)
++
++use serde_json::Value;
++use std::collections::BTreeMap;
++use std::io::{Read, Write};
++use std::path::{Path, PathBuf};
++use std::sync::{LazyLock, Mutex};
++
++static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🥇️first-asks/🧬️schema/🔣️.json")).expect("first ask schema"));
++
++fn rule(name: &str) -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"][name] }
++
++fn number(name: &str) -> u64 { rule(name).as_u64().expect("first ask number") }
++
++/// 📒️ First ask instants in memory and, with a directory and a grant scope, one file per unit under `directory`.
++pub struct FirstAsks { storage: Option<(PathBuf, String)>, keep_milliseconds: u64, rows: Mutex<BTreeMap<String, u64>> }
++
++impl FirstAsks {
++    pub fn new(directory: Option<&Path>, keep_milliseconds: u64, scope: Option<&str>) -> Self {
++        let storage = directory.zip(scope).map(|(directory, scope)| (directory.join(rule("directory").as_str().expect("first ask directory")), scope.to_owned()));
++        Self { storage, keep_milliseconds, rows: Mutex::default() }
++    }
++
++    fn recent(&self, at: u64, now: u64) -> bool { at <= now && now - at < self.keep_milliseconds }
++
++    fn path(&self, key: &str) -> Option<PathBuf> {
++        let (directory, scope) = self.storage.as_ref()?;
++        let digest = semio_framework_hash::sha256_hex(serde_json::to_string(&(scope, key)).ok()?.as_bytes());
++        Some(directory.join(format!("{}.json", &digest[..32])))
++    }
++
++    fn read(path: &Path) -> Option<u64> {
++        if !std::fs::symlink_metadata(path).ok()?.is_file() { return None; }
++        let (mut bytes, limit) = (Vec::new(), number("maximumBytes"));
++        std::fs::File::open(path).ok()?.take(limit + 1).read_to_end(&mut bytes).ok()?;
++        if bytes.len() as u64 > limit { return None; }
++        let row: Value = serde_json::from_slice(&bytes).ok()?;
++        (row.as_object()?.len() == 2 && row["version"] == *rule("version")).then(|| row["atMs"].as_u64())?
++    }
++
++    fn persisted(&self, path: &Path, now: u64) -> Option<u64> {
++        if let Some(at) = Self::read(path).filter(|&at| self.recent(at, now)) { return Some(at); }
++        std::fs::create_dir_all(path.parent()?).ok()?;
++        let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
++        let row = serde_json::json!({"version": rule("version"), "atMs": now}).to_string();
++        std::fs::OpenOptions::new().write(true).create(true).truncate(true).open(&temporary).and_then(|mut file| file.write_all(row.as_bytes())).ok()?;
++        let renamed = std::fs::rename(&temporary, path);
++        let _ = std::fs::remove_file(&temporary);
++        renamed.ok().map(|()| now)
++    }
++
++    /// 🔖️ The instant the unit first asked: the recorded one while it is recent, else `now`.
++    pub fn take(&self, key: &str, now: u64) -> u64 {
++        let persisted = self.path(key).and_then(|path| self.persisted(&path, now));
++        let mut rows = self.rows.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
++        let at = persisted.or_else(|| rows.get(key).copied().filter(|&at| self.recent(at, now))).unwrap_or(now);
++        rows.insert(key.to_owned(), at);
++        if rows.len() as u64 > number("maximumMemoryEntries") {
++            if let Some(oldest) = rows.iter().min_by_key(|row| *row.1).map(|row| row.0.clone()) { rows.remove(&oldest); }
++        }
++        at
++    }
++
++    /// 🔓️ Forgets an admitted unit.
++    pub fn release(&self, key: &str) {
++        self.rows.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).remove(key);
++        if let Some(path) = self.path(key) { let _ = std::fs::remove_file(path); }
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs	2026-12-22 11:24:54
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs	2026-12-22 11:24:54
+@@ -15,6 +15,7 @@
+ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+ 
+ static NATIVE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("native schema"));
++static ADMISSION_BOUNDS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json")).expect("admission schema"));
+ static WARDEN: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json")).expect("warden schema"));
+ 
+ #[path = "🛡️warden/🦀️.rs"]
+@@ -27,9 +28,13 @@
+ mod tree_peak;
+ #[path = "⏳️unit-waits/🦀️.rs"]
+ mod unit_waits;
++#[path = "🥇️first-asks/🦀️.rs"]
++pub mod first_asks;
+ 
+ fn policy() -> &'static Value { &NATIVE["definitions"]["Admission"]["const"] }
+ fn number(name: &str) -> f64 { policy()[name].as_f64().expect("admission policy number") }
++fn broker_rule_of_admission(name: &str) -> u64 { ADMISSION_BOUNDS["definitions"]["Policy"]["const"]["bounds"][name].as_u64().expect("admission bound") }
++
+ fn broker_rule(name: &str) -> u64 { NATIVE["definitions"]["Protocol"]["const"]["broker"][name].as_u64().expect("broker rule") }
+ 
+ pub use semio_framework_repo_cargo_growth as growth;
+@@ -155,6 +160,8 @@
+     pub remaining_ms: u64,
+     pub arrival: u64,
+     #[serde(default)]
++    pub first_asked_ms: Option<u64>,
++    #[serde(default)]
+     pub serial: bool,
+     #[serde(default)]
+     pub heavy: bool,
+@@ -176,14 +183,22 @@
+     pub running: Vec<Running>,
+ }
+ 
+-/// 🥇️ Waiter priority: longest recorded remaining path first, then the largest predicted peak, then arrival order.
+-pub fn admission_order(waiters: &[Waiter]) -> Vec<usize> {
++/// 🥇️ Waiter priority: a unit whose first ask is a full tempfail round old goes first, oldest first ask first; among the others longest recorded remaining path first, then the largest predicted peak, then arrival order.
++pub fn admission_order(waiters: &[Waiter], now_ms: u64) -> Vec<usize> {
+     let mut order: Vec<usize> = (0..waiters.len()).collect();
+-    order.sort_by(|&left, &right| compare_waiters(&waiters[left], &waiters[right]));
++    let aged_after = broker_rule_of_admission("tempfailMilliseconds");
++    order.sort_by(|&left, &right| compare_waiters(&waiters[left], &waiters[right], now_ms, aged_after));
+     order
+ }
+ 
+-fn compare_waiters(left:&Waiter,right:&Waiter)->WaitOrder {
++fn compare_waiters(left:&Waiter,right:&Waiter,now_ms:u64,aged_after:u64)->WaitOrder {
++    let aged = |waiter: &Waiter| waiter.first_asked_ms.filter(|&at| now_ms.saturating_sub(at) >= aged_after);
++    match (aged(left), aged(right)) {
++        (Some(mine), Some(theirs)) => return mine.cmp(&theirs).then(left.arrival.cmp(&right.arrival)),
++        (Some(_), None) => return WaitOrder::Less,
++        (None, Some(_)) => return WaitOrder::Greater,
++        (None, None) => {}
++    }
+     right.remaining_ms.cmp(&left.remaining_ms).then(right.predicted_bytes.cmp(&left.predicted_bytes)).then(left.arrival.cmp(&right.arrival))
+ }
+ 
+@@ -241,7 +256,7 @@
+ pub fn admission_would_wait(state: &State, waiting: &[Waiter], candidate: Waiter) -> bool {
+     let mut all = waiting.to_vec();
+     all.push(candidate);
+-    let order = admission_order(&all);
++    let order = admission_order(&all, state.now_ms);
+     let ordered: Vec<Waiter> = order.iter().map(|&index| all[index]).collect();
+     let position = order.iter().position(|&index| index == all.len() - 1).expect("candidate");
+     !admit_waiters(state, &ordered).contains(&position)
+@@ -587,6 +602,8 @@
+     pub growth: Option<growth::Growth>,
+     /// 📝 The capacity directory a refused or grown unit leaves its peak hint in (`cargo::write_peak_hint`).
+     pub hint_directory: Option<PathBuf>,
++    /// 🎟️ The id of the parent grant; brokers of one grant share first asks.
++    pub parent_grant_scope: Option<String>,
+ }
+ 
+ enum Schedule { Settled(bool), ObserveWarden }
+@@ -602,6 +619,7 @@
+     stop: Arc<AtomicBool>,
+     account: Arc<growth::Account>,
+     attempts: attempt::Attempts,
++    first_asks: first_asks::FirstAsks,
+     owned_growth: attempt::growth::Pending,
+     owned_port: OnceLock<(attempt::ParentBook, Arc<dyn attempt::growth::ParentPort>)>,
+ }
+@@ -612,7 +630,8 @@
+         let publication = unit_waits::Publisher::new(&config).map(Mutex::new);
+         let stop = Arc::new(AtomicBool::new(false));
+         let account = growth::Account::new(config.parent_allowance_bytes, config.growth.clone(), stop.clone());
+-        Arc::new(Self { book: Mutex::new(Book::default()), warden_read: Mutex::new(()), publication, changed: Condvar::new(), config, history: Mutex::new(history), sizes: Mutex::new(Default::default()), owned_growth: attempt::growth::Pending::new(stop.clone()), owned_port: OnceLock::new(), stop, account, attempts: attempt::Attempts::default() })
++        let first_asks = first_asks::FirstAsks::new(config.hint_directory.as_deref(), broker_rule_of_admission("queueMilliseconds"), config.parent_grant_scope.as_deref());
++        Arc::new(Self { first_asks, book: Mutex::new(Book::default()), warden_read: Mutex::new(()), publication, changed: Condvar::new(), config, history: Mutex::new(history), sizes: Mutex::new(Default::default()), owned_growth: attempt::growth::Pending::new(stop.clone()), owned_port: OnceLock::new(), stop, account, attempts: attempt::Attempts::default() })
+     }
+ 
+     fn allowance(&self) -> Option<u64> { self.account.allowance() }
+@@ -673,7 +692,7 @@
+         };
+         let waiting: Vec<(u64, Waiter)> = book.entries.iter().filter(|(id, entry)| !entry.running && owned.is_none_or(|(exact, _)| exact == **id)).map(|(&id, entry)| (id, entry.waiter)).collect();
+         let waiters: Vec<Waiter> = waiting.iter().map(|row| row.1).collect();
+-        let order = admission_order(&waiters);
++        let order = admission_order(&waiters, now);
+         let ordered: Vec<Waiter> = order.iter().map(|&index| waiters[index]).collect();
+         let candidates = admit_waiters(&state, &ordered);
+         if candidates.is_empty() { return Schedule::Settled(false); }
+@@ -768,7 +787,7 @@
+         predicted.max(recorded.map_or_else(|| unit_ceiling::budget_bytes(&key).unwrap_or(0), |peak| predict_peak_bytes(&[peak], &Cold::default())))
+     } else { predicted };
+     let heavy = key_parts(&key).is_some_and(|parts| parts[0].split_once('@').is_some_and(|(_, name)| unit_ceiling::carved(name, parts[1])));
+-    (key, Waiter { predicted_bytes: predicted, expected_wall_ms: expected_wall_ms(&walls), remaining_ms, arrival: 0, serial: false, heavy }, lines, cold_unit)
++    (key, Waiter { predicted_bytes: predicted, expected_wall_ms: expected_wall_ms(&walls), remaining_ms, arrival: 0, first_asked_ms: None, serial: false, heavy }, lines, cold_unit)
+ }
+ 
+ type Reading = Box<dyn std::io::Read + Send>;
+@@ -930,6 +949,7 @@
+     }
+     waiter.predicted_bytes = predicted;
+     waiter.serial = stage.serial;
++    waiter.first_asked_ms = Some(shared.first_asks.take(&key, wall_ms()));
+     let require_room = owned_extra.is_some() || strict || (allowance.is_some() && admit.target != "host" && admit.crate_types.iter().any(|kind| kind == "cdylib"));
+     let id = {
+         let mut book = shared.lock();
+@@ -947,7 +967,7 @@
+     let funded_live = || owned_funding.as_ref().is_none_or(|(_, revoked)| matches!(revoked.try_recv(), Err(mpsc::TryRecvError::Empty)));
+     let mut book = shared.lock();
+     loop {
+-        if book.entries.get(&id).is_some_and(|entry| entry.running) { break; }
++        if book.entries.get(&id).is_some_and(|entry| entry.running) { shared.first_asks.release(&key); break; }
+         let stranded = book.entries.get(&id).filter(|entry| !entry.waiter.serial).map(|entry| entry.predicted_bytes).zip(shared.allowance()).filter(|&(predicted, allowance)| owned_extra.is_none() && predicted > allowance);
+         if let Some((predicted, allowance)) = stranded {
+             drop(book);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/contracts.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/contracts.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/contracts.rs	2026-12-22 11:24:54
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/contracts.rs	2026-12-22 11:24:54
+@@ -46,7 +46,7 @@
+     }
+     for row in fixture["order"].as_array().unwrap() {
+         let waiters: Vec<Waiter> = list(&row["waiters"]);
+-        let names: Vec<&str> = broker::admission_order(&waiters).into_iter().map(|index| row["waiters"][index]["id"].as_str().unwrap()).collect();
++        let names: Vec<&str> = broker::admission_order(&waiters, 0).into_iter().map(|index| row["waiters"][index]["id"].as_str().unwrap()).collect();
+         assert_eq!(serde_json::json!(names), row["expected"]);
+     }
+     for row in fixture["decisions"].as_array().unwrap() {
+@@ -79,7 +79,7 @@
+ #[test]
+ fn waiting_units_wait_exactly_when_the_law_says() {
+     let state = State { budget_bytes: 10, parent_memory_allowance_bytes: None, frozen: false, now_ms: 0, running: vec![Running { predicted_bytes: 8, expected_end_ms: None, heavy: false }] };
+-    let waiter = |bytes| Waiter { predicted_bytes: bytes, expected_wall_ms: None, remaining_ms: 0, arrival: 0, serial: false, heavy: false };
++    let waiter = |bytes| Waiter { predicted_bytes: bytes, expected_wall_ms: None, remaining_ms: 0, arrival: 0, first_asked_ms: None, serial: false, heavy: false };
+     assert!(broker::admission_would_wait(&state, &[], waiter(4)));
+     assert!(!broker::admission_would_wait(&state, &[], waiter(2)));
+ }
+@@ -147,7 +147,7 @@
+     fn a_final_link_above_a_grant_that_cannot_grow_is_refused_as_not_retryable() {
+         let directory = scratch("final-refusal");
+         let endpoint = directory.join("b.sock");
+-        let broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 64 << 30, parent_allowance_bytes: Some(1 << 30), store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: Some(directory.join("hints")) }).unwrap();
++        let broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 64 << 30, parent_allowance_bytes: Some(1 << 30), store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: Some(directory.join("hints")), parent_grant_scope: None }).unwrap();
+         let mut request = json(&ADMISSION)["requests"]["valid"][0].clone();
+         request["crate"] = "repo".into();
+         request["package"] = "semio-hinted-repo".into();
+@@ -175,7 +175,7 @@
+     fn a_cold_final_link_of_an_authored_unit_is_priced_by_its_authored_peak_not_the_flat_ceiling() {
+         let directory = scratch("authored-peak");
+         let endpoint = directory.join("b.sock");
+-        let broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 64 << 30, parent_allowance_bytes: Some(1 << 30), store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None }).unwrap();
++        let broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 64 << 30, parent_allowance_bytes: Some(1 << 30), store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None, parent_grant_scope: None }).unwrap();
+         let mut request = json(&ADMISSION)["requests"]["valid"][0].clone();
+         request["package"] = "semio-framework-repo-cli".into();
+         request["crate"] = "repo".into();
+@@ -200,7 +200,7 @@
+     fn the_broker_admits_what_fits_queues_the_rest_and_learns_from_done_reports() {
+         let directory = scratch("broker");
+         let endpoint = directory.join("b.sock");
+-        let broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 2 << 30, parent_allowance_bytes: None, store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None }).unwrap();
++        let broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 2 << 30, parent_allowance_bytes: None, store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None, parent_grant_scope: None }).unwrap();
+         let mut units = Vec::new();
+         for (count, name) in ["one", "two", "three"].into_iter().enumerate() {
+             units.push(admit(&endpoint, name));
+@@ -361,4 +361,33 @@
+             row["external"].as_bool().unwrap()).into_iter().map(|sample| sample.peak_rss_bytes).collect();
+         assert_eq!(serde_json::json!(peaks), row["expected"], "{}", row["name"]);
+     }
++}
++
++#[test]
++fn a_unit_that_waited_a_round_keeps_its_place_as_in_the_shared_cases() {
++    let shared: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🥇️keep-place/🔣️.json")).unwrap();
++    for row in shared["order"].as_array().unwrap() {
++        let waiters: Vec<Waiter> = row["waiters"].as_array().unwrap().iter().map(|waiter| {
++            let mut waiter = waiter.clone();
++            waiter["expectedWallMs"] = serde_json::Value::Null;
++            serde_json::from_value(waiter).unwrap()
++        }).collect();
++        let names: Vec<&str> = broker::admission_order(&waiters, row["nowMs"].as_u64().unwrap()).into_iter().map(|index| row["waiters"][index]["id"].as_str().unwrap()).collect();
++        assert_eq!(serde_json::json!(names), row["expected"], "{}", row["name"]);
++    }
++}
++
++#[test]
++fn brokers_of_one_grant_share_first_asks_as_in_the_shared_cases() {
++    let shared: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🥇️first-asks/🧪️tests/🔣️.json")).unwrap();
++    let directory = std::env::temp_dir().join(format!("semio-first-asks-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&directory);
++    for step in shared["steps"].as_array().unwrap() {
++        let asks = broker::first_asks::FirstAsks::new(Some(&directory), shared["keepMilliseconds"].as_u64().unwrap(), step["scope"].as_str());
++        let (key, at) = (step["key"].as_str().unwrap(), step["at"].as_u64().unwrap());
++        if step["op"] == "release" { asks.release(key); } else { assert_eq!(Some(asks.take(key, at)), step["first"].as_u64(), "{step}"); }
++        let stored = step["file"].as_str().and_then(|file| std::fs::read(directory.join("first-asks").join(file)).ok()).map(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).unwrap()["atMs"].clone());
++        assert_eq!(stored.unwrap_or(serde_json::Value::Null), step["stored"], "{step}");
++    }
++    let _ = std::fs::remove_dir_all(&directory);
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs	2026-12-22 11:24:54
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs	2026-12-22 11:24:54
+@@ -84,7 +84,7 @@
+     let (sink, notes, gate) = (logs.clone(), revoked.clone(), fake.clone());
+     let growth = wired.then(|| growth::Growth::new(Arc::new(Wrapper(fake.clone()))).with_policy(policy).with_log(move |line| sink.lock().unwrap().push(line.to_owned())).on_revoked(move |reason| { notes.lock().unwrap().push(reason.to_owned()); while gate.hold.load(Ordering::Acquire) { std::thread::sleep(Duration::from_millis(10)); } }));
+     let endpoint = directory.join("g.sock");
+-    let broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 32 * GIB, parent_allowance_bytes: parent, store: directory, profile: "dev".into(), warden_directory: None, holds: false, growth, hint_directory: None }).unwrap();
++    let broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 32 * GIB, parent_allowance_bytes: parent, store: directory, profile: "dev".into(), warden_directory: None, holds: false, growth, hint_directory: None, parent_grant_scope: None }).unwrap();
+     Rig { broker, endpoint, logs, revoked, fake }
+ }
+ 
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs	2026-12-22 11:24:54
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs	2026-12-22 11:24:54
+@@ -18,10 +18,10 @@
+     std::fs::write(warden.join(policy["lockFile"].as_str().unwrap()), serde_json::json!({"pid": process, "start": "test"}).to_string()).unwrap();
+     let shared = broker::Shared::new(broker::Config {
+         endpoint: directory.join("unused.sock"), physical_bytes: 16 << 30, parent_allowance_bytes: Some(1 << 30),
+-        store: directory, profile: "dev".into(), warden_directory: Some(warden), holds: true, growth: None, hint_directory: None,
++        store: directory, profile: "dev".into(), warden_directory: Some(warden), holds: true, growth: None, hint_directory: None, parent_grant_scope: None,
+     });
+     let mut book = shared.lock();
+-    let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, serial: false, heavy: false };
++    let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, first_asked_ms: None, serial: false, heavy: false };
+     book.entries.insert(0, broker::Entry {
+         waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false,
+         request_ms: 0, strict: false, require_room: false, held: None, unit: None, grown: None, owned_extra: None,
+@@ -52,11 +52,11 @@
+     let directory = scratch("warden-candidates");
+     let shared = broker::Shared::new(broker::Config {
+         endpoint: directory.join("unused.sock"), physical_bytes: 16 << 30, parent_allowance_bytes: Some(1 << 30),
+-        store: directory.clone(), profile: "dev".into(), warden_directory: Some(directory.join("warden")), holds: true, growth: None, hint_directory: None,
++        store: directory.clone(), profile: "dev".into(), warden_directory: Some(directory.join("warden")), holds: true, growth: None, hint_directory: None, parent_grant_scope: None,
+     });
+     let mut book = shared.lock();
+     assert!(matches!(shared.reschedule_locked(&mut book, None), broker::Schedule::Settled(false)));
+-    let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, serial: false, heavy: false };
++    let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, first_asked_ms: None, serial: false, heavy: false };
+     book.entries.insert(0, broker::Entry {
+         waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false,
+         request_ms: 0, strict: false, require_room: false, held: None, unit: None, grown: None, owned_extra: None,
+@@ -69,10 +69,10 @@
+ #[test]
+ fn scheduling_reports_only_actual_starts() {
+     let directory = scratch("schedule-wake");
+-    let shared = broker::Shared::new(broker::Config { endpoint: directory.join("unused.sock"), physical_bytes: 2 << 30, parent_allowance_bytes: None, store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None });
++    let shared = broker::Shared::new(broker::Config { endpoint: directory.join("unused.sock"), physical_bytes: 2 << 30, parent_allowance_bytes: None, store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None, parent_grant_scope: None });
+     assert!(!shared.schedule(shared.lock()));
+     let mut book = shared.lock();
+-    let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, serial: false, heavy: false };
++    let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, first_asked_ms: None, serial: false, heavy: false };
+     book.entries.insert(0, broker::Entry { waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false, request_ms: 0, strict: false, require_room: false, held: None, unit: None, grown: None, owned_extra: None });
+     assert!(shared.schedule(book));
+     assert!(!shared.schedule(shared.lock()));
+@@ -82,9 +82,9 @@
+ fn the_owned_supplement_does_not_increase_another_units_allowance() {
+     let directory = scratch("private-supplement");
+     let base = 1 << 30;
+-    let shared = broker::Shared::new(broker::Config { endpoint: directory.join("unused.sock"), physical_bytes: 4 << 30, parent_allowance_bytes: Some(base), store: directory, profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None });
++    let shared = broker::Shared::new(broker::Config { endpoint: directory.join("unused.sock"), physical_bytes: 4 << 30, parent_allowance_bytes: Some(base), store: directory, profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None, parent_grant_scope: None });
+     let entry = |id, predicted_bytes, running, owned_extra| broker::Entry {
+-        waiter: Waiter { arrival: id, predicted_bytes, expected_wall_ms: None, remaining_ms: 0, serial: false, heavy: false },
++        waiter: Waiter { arrival: id, predicted_bytes, expected_wall_ms: None, remaining_ms: 0, first_asked_ms: None, serial: false, heavy: false },
+         predicted_bytes, charged_bytes: 0, expected_end_ms: None, running, heavy: false, request_ms: 0, strict: false, require_room: false, held: None, unit: None, grown: None, owned_extra,
+     };
+     let mut book = shared.lock();
+@@ -191,7 +191,7 @@
+     let name=format!("semio-cargo-{pid}-0123456789ab");
+     let endpoint=if cfg!(windows) { directory.join(name) } else { directory.join(name).join("broker.sock") };
+     let config=||broker::Config { endpoint:endpoint.clone(),physical_bytes:16<<30,parent_allowance_bytes:Some(4<<30),
+-        store:directory.clone(),profile:"dev".into(),warden_directory:None,holds:true,growth:None,hint_directory:Some(directory.clone()) };
++        store:directory.clone(),profile:"dev".into(),warden_directory:None,holds:true,growth:None,hint_directory:Some(directory.clone()), parent_grant_scope: None };
+     let first=broker::Shared::new(config());
+     let second=broker::Shared::new(config());
+     let fixture=json(include_str!("unit-wait-publication.json"));
+@@ -200,7 +200,7 @@
+         for (index,row) in fixture.as_array().unwrap().iter().enumerate() {
+             let arrival=index as u64;
+             let peak=(400+arrival*100)<<20;
+-            let waiter=Waiter { predicted_bytes:peak,expected_wall_ms:None,remaining_ms:0,arrival,serial:false,heavy:false };
++            let waiter=Waiter { predicted_bytes:peak,expected_wall_ms:None,remaining_ms:0,arrival,first_asked_ms: None, serial:false,heavy:false };
+             book.entries.insert(arrival,broker::Entry {waiter,predicted_bytes:peak,charged_bytes:0,expected_end_ms:None,
+                 running:false,heavy:false,request_ms:broker::wall_ms(),strict:false,require_room:false,
+                 held:row["observed"].as_str().and_then(broker::unit_waits::Reason::observed),unit:Some(format!("unit{index}")),grown:None,owned_extra:None});
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs	2026-12-22 11:24:54
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs	2026-12-22 11:24:54
+@@ -89,6 +89,13 @@
+ }
+ 
+ /// 🌱️ The growth wiring of a launch: the native port over the registered `repo` executable and the environment the child will run in, so a unit above the grant grows it through the capacity gate. The policy is the one of the bound checkout, else the one this binary was built with: a launch from an unpaired root, a snapshot or a checkout whose policy this binary does not admit yet still has a port (the ledger-less one grows on this machine's free memory), never none. Only a missing executable is an internal fault (`no-executable`).
++/// 🎟️ The id of the parent grant the child runs under.
++fn grant_scope_of(child: &Command) -> Option<String> {
++    let name = crate::repo_cli::host_capacity::SCHEMA["definitions"]["Protocol"]["const"]["planEnvironment"].as_str()?;
++    let plan: serde_json::Value = serde_json::from_str(&launch_environment(&|name: &str| child_environment(child, name), name)?).ok()?;
++    plan["id"].as_str().map(str::to_owned)
++}
++
+ fn growth_of(child: &Command) -> Result<broker::growth::Growth, &'static str> { growth_for(child, crate::repo_cli::capacity_observation::checkout::bound()) }
+ 
+ fn growth_for(child: &Command, bound: Option<Arc<serde_json::Value>>) -> Result<broker::growth::Growth, &'static str> {
+@@ -809,7 +816,7 @@
+             let capacity = launch_environment(&|name: &str| child_environment(child, name), "SEMIO_HOST_CAPACITY_DIRECTORY").map(PathBuf::from);
+             let warden = capacity.as_ref().map(|directory| directory.join("warden"));
+             let growth = growth_of(child).map_err(|reason| std::io::Error::other(message("growthUnavailable", &[("reason", reason.to_owned())])))?;
+-            let config = broker::Config { endpoint: if cfg!(windows) { PathBuf::from(format!(r"\\.\pipe\{}", directory.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()))) } else { directory.join("broker.sock") }, physical_bytes: broker::host_total_bytes().unwrap_or_else(|| physical_for_allowance(allowance)), parent_allowance_bytes: Some(allowance), store: self.store.clone(), profile: self.profile.clone(), warden_directory: warden, holds: true, growth: Some(growth), hint_directory: capacity };
++            let config = broker::Config { endpoint: if cfg!(windows) { PathBuf::from(format!(r"\\.\pipe\{}", directory.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()))) } else { directory.join("broker.sock") }, physical_bytes: broker::host_total_bytes().unwrap_or_else(|| physical_for_allowance(allowance)), parent_allowance_bytes: Some(allowance), store: self.store.clone(), profile: self.profile.clone(), warden_directory: warden, holds: true, growth: Some(growth), hint_directory: capacity, parent_grant_scope: grant_scope_of(child) };
+             let started = broker::Broker::start(config).map_err(|error| std::io::Error::other(message("brokerUnavailable", &[("reason", error.to_string())])))?;
+             diagnostic_line(&message("pool", &[("tokens", tokens.to_string()), ("budget", format!("{:.1}", started.stats().budget_bytes as f64 / (1u64 << 30) as f64))]));
+             Ok(started)

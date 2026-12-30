@@ -1,0 +1,19 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
++++ b/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
+@@ -7393,10 +7393,14 @@
+   padding-block-start: 0;
+   padding-block-end: 0;
+ }
+-/* 🧱️ A column that stacks other columns or surfaces keeps its content height and the window scrolls it. A column of rows alone stays bounded, so its tree scrolls itself, and a 3D world keeps filling its window. */
++/* 🧱️ A column of several parts, other columns or surfaces keeps its content height and the window scrolls it; its trees take their own height instead of equal shares. A tree alone stays bounded and scrolls itself, and a 3D world keeps filling its window. */
+ [data-slot="window-dead-line-scroll"] [data-ui-stack="hug"] [data-ui-stack="hug"],
+-[data-slot="window-dead-line-scroll"] > [data-ui-stack="hug"]:has(> [data-ui-stack], > [data-window-content-layout]):not(:has(> [data-ui-surface-kind="world-3d"])) {
++[data-slot="window-dead-line-scroll"] > [data-ui-stack="hug"]:has(> :nth-child(2), > [data-ui-stack], > [data-window-content-layout]):not(:has(> [data-ui-surface-kind="world-3d"])) {
+   flex-shrink: 0;
++}
++[data-slot="window-dead-line-scroll"] > [data-ui-stack="hug"]:has(> :nth-child(2), > [data-ui-stack], > [data-window-content-layout]):not(:has(> [data-ui-surface-kind="world-3d"])) > [data-slot="tree"],
++[data-slot="window-dead-line-scroll"] > [data-ui-stack="hug"]:has(> :nth-child(2), > [data-ui-stack], > [data-window-content-layout]):not(:has(> [data-ui-surface-kind="world-3d"])) > * > [data-slot="tree"] {
++  flex: none;
+ }
+ /* The dock owns the tab overlays. Its active window fills the frame, while the window body
+  * gives anchored controls a safe area between the two rows. Scroll and scene hosts extend

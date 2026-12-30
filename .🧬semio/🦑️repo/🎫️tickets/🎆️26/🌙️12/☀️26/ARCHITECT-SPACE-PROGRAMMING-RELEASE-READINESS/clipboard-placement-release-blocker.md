@@ -1,0 +1,7 @@
+# Clipboard placement release blocker
+
+The first managed Architect release capture failed in `semio-plugin-decl-surface` with Rust E0599. The shared clipboard dispatcher handled a refusal from `ArtifactEditor::paste_placement`, while the trait still returned a bare `PastePlacement`. The current XLSX base, strict and transitional editors already return a typed result because unavailable placement can be refused. Forms and DWG were the remaining bare-result overrides.
+
+The trait now returns the typed result and wraps its default requested placement in success. Forms and DWG wrap their existing resolved destinations. The dispatcher still propagates a refusal before emitting any paste writes. Three neutral cases passed an independent SQLite decision and an isolated Rust compile and execution of the actual default hook and dispatch lines (`20261228T045931877Z-86188-qmc2u5`). They cover the default destination, a selection override, and a typed refusal with zero writes. This is separate from linking the full workspace.
+
+The queued successor started a current-source release under `20261228T045702592Z-79778-valrd2`. The edits were written at 04:57:56 UTC while its initial driver preparation was still underway, before the next snapshot was sealed. The managed snapshot step reclaimed the failed cut `07ae4b738679`. The successor's actual sealed input and native result still need verification.

@@ -1,0 +1,4 @@
+[
+  { "title": "retired request stops before native admission", "current": false, "expected": "document-archive.owner-retired", "nativeCalls": 0 },
+  { "title": "current request reaches native admission", "current": true, "expected": "fixture-native-boundary", "nativeCalls": 1 }
+]

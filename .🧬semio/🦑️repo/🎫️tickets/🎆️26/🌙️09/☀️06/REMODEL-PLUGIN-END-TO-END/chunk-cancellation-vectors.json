@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed TakeMediaExportChunk cancellation lifecycle vectors",
+  "contractStatus": "proposed; no existing wire provides the terminal receipt",
+  "authority": {
+    "command": [
+      "actorActivation",
+      "owner",
+      "generation",
+      "commandIndex",
+      "commandCount",
+      "instance",
+      "sequence",
+      "kind",
+      "pageIndex",
+      "pageCount",
+      "itemCount",
+      "metadata"
+    ],
+    "media": [
+      "appInstanceId",
+      "parentDocumentId",
+      "operationId",
+      "baseRevision",
+      "generation"
+    ],
+    "retirementSource": [
+      "operation",
+      "generation",
+      "sourceIdentity"
+    ],
+    "guestLifetime": [
+      "activationGeneration",
+      "instanceId",
+      "guestLifetime",
+      "internalAllocationIdentity"
+    ]
+  },
+  "cases": [
+    {
+      "id": "cancel-before-page-pop",
+      "point": "owned command pending before page transfer",
+      "expect": [
+        "host stops crossings after the in-flight turn settles",
+        "all admitted effects and acknowledgements settle",
+        "exact command owner and media handle are cancelled",
+        "queued output and ingress retire on original source",
+        "terminal cancelled receipt arrives once",
+        "next command succeeds with unchanged document identity and content"
+      ]
+    },
+    {
+      "id": "cancel-after-page-pop",
+      "point": "page is owned by decoded command and no reply published",
+      "expect": [
+        "page closes exactly once on original source",
+        "remaining output retires",
+        "terminal cancelled receipt arrives only after both retirements",
+        "next command succeeds with unchanged document identity and content"
+      ]
+    },
+    {
+      "id": "cancel-during-reply",
+      "point": "response or its receipt is in flight",
+      "expect": [
+        "admitted response and acknowledgement settle exactly once",
+        "result is either completed or cancelled, never both",
+        "remaining owned resources retire on original source",
+        "terminal receipt follows settlement and retirement",
+        "next command succeeds with unchanged document identity and content"
+      ]
+    },
+    {
+      "id": "cancel-after-completion",
+      "point": "completion is already committed",
+      "expect": [
+        "report already completed",
+        "never deliver duplicate data or terminal receipt",
+        "document identity and content remain unchanged"
+      ]
+    },
+    {
+      "id": "foreign-authority",
+      "point": "cursor, activation, handle or source does not match",
+      "expect": [
+        "refuse without changing either owner",
+        "emit no successful terminal receipt"
+      ]
+    },
+    {
+      "id": "denied-retirement-grant",
+      "point": "retirement cannot yet pay its next demand",
+      "expect": [
+        "retain all owners",
+        "remain pending",
+        "resume under original source when funded",
+        "never emit terminal before retirement"
+      ]
+    },
+    {
+      "id": "retirement-failure",
+      "point": "ingress or output close reports a failure",
+      "expect": [
+        "preserve the original failure and any retained owner",
+        "emit failure rather than successful cancellation",
+        "never claim retirement while ownership remains"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-22 09:31:52
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-22 09:31:52
+@@ -202,12 +202,13 @@
+     let mut ratios = Vec::new();
+     for (index, (product, found)) in rows.iter().enumerate() {
+         let x = index as f64;
+-        let ratio = found.as_ref().map_or(0.0, |b| b.ratio).max(0.0);
+-        let ratio = if ratio.is_finite() { ratio } else { 0.0 };
++        let rated = found.as_ref().and_then(|b| b.ratio).filter(|ratio| ratio.is_finite()).map(|ratio| ratio.max(0.0));
++        let ratio = rated.unwrap_or(0.0);
++        let (value_en, value_de) = rated.map_or_else(Default::default, |ratio| (format!(": {ratio:.2}"), format!(": {ratio:.2}")));
+         ratios.push(ratio);
+-        series.push(Series::Polygon { id: format!("bar:{}", product.id), label: loc(&format!("Utilisation of {}: {ratio:.2}", product.id), &format!("Ausnutzung von {}: {ratio:.2}", product.id)), ring: vec![p(x + 0.1, 0.0), p(x + 0.9, 0.0), p(x + 0.9, ratio), p(x + 0.1, ratio)], fill: Fill { tone: tone_of(found), opacity: 0.6 }, hatch: None });
++        series.push(Series::Polygon { id: format!("bar:{}", product.id), label: loc(&format!("Utilisation of {}{value_en}", product.id), &format!("Ausnutzung von {}{value_de}", product.id)), ring: vec![p(x + 0.1, 0.0), p(x + 0.9, 0.0), p(x + 0.9, ratio), p(x + 0.1, ratio)], fill: Fill { tone: tone_of(found), opacity: 0.6 }, hatch: None });
+         let check = found.as_ref().map(|b| b.check_id.clone());
+-        markers.push(Marker { id: checked_marker_id(&format!("pick:{}", product.id), &check), at: p(x + 0.5, ratio), shape: MarkerShape::Circle, tone: tone_of(found), label: loc(&format!("Select {}", product.id), &format!("{} wählen", product.id)), utilisation: Some(ratio), bound_check: check, binding: None });
++        markers.push(Marker { id: checked_marker_id(&format!("pick:{}", product.id), &check), at: p(x + 0.5, ratio), shape: MarkerShape::Circle, tone: tone_of(found), label: loc(&format!("Select {}", product.id), &format!("{} wählen", product.id)), utilisation: rated, bound_check: check, binding: None });
+     }
+     let index: Vec<f64> = (0..rows.len()).map(|i| i as f64).collect();
+     Some(Diagram2d {

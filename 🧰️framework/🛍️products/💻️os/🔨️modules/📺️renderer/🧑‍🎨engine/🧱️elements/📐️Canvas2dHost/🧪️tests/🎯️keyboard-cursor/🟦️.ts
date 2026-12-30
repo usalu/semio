@@ -2,11 +2,23 @@
  * rate of its speech, and the hook that binds it to a surface. */
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { ticks } from "d3-array";
-import { createElement } from "react";
+import Ajv from "ajv";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
+import drawEscape from "../🧫️fixtures/🎯️keyboard-cursor/draw-escape.json" with { type: "json" };
+import { createElement, useEffect } from "react";
+import { cancelCapturedCanvasGestureV1 } from "../../🔶️scene/🟦️.tsx";
+import capturedEscape from "../🧫️fixtures/🎯️keyboard-cursor/captured-escape.json" with { type: "json" };
+import capturedEscapeSchema from "../🧫️fixtures/🎯️keyboard-cursor/captured-escape.schema.json" with { type: "json" };
+import windowBlur from "../🧫️fixtures/🎯️keyboard-cursor/window-blur.json" with { type: "json" };
+import windowBlurSchema from "../🧫️fixtures/🎯️keyboard-cursor/window-blur.schema.json" with { type: "json" };
 import { afterEach, describe, expect, it, vi } from "vitest";
 import fixture from "../🧫️fixtures/🎯️keyboard-cursor/🔣️.json" with { type: "json" };
 import { canvasKeyboardCursorRecordV1, canvasKeyboardCursorStepV1, createCanvasKeyboardAnnouncerV1, useCanvasKeyboardCursorV1, type CanvasKeyboardCursorV1 } from "../../🎯️keyboard-cursor/🟦️.tsx";
 import { observedCameraRefV1 } from "../../📷️camera-math/🟦️.ts";
+import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 import { canvasInteractionV1 } from "../../🧾️meta/🟦️.ts";
 import metadata from "../🧫️fixtures/🎯️keyboard-cursor/meta.json" with { type: "json" };
 import windows from "../🧫️fixtures/🎯️keyboard-cursor/windows.json" with { type: "json" };
@@ -29,6 +41,24 @@ const expanded = (keys: readonly string[]) => keys.flatMap((spec) => {
 });
 
 const round = (value: number) => Math.round(value * 1e9) / 1e9 + 0;
+
+const drawCursorMeta = () => {
+  let directory = dirname(fileURLToPath(import.meta.url));
+  while (!existsSync(join(directory, "✏️s", "🔌️plugins", "🖍️draw"))) { const parent=dirname(directory);if(parent===directory)throw new Error("Draw source root unavailable");directory=parent; }
+  const source = readFileSync(join(directory,"✏️s","🔌️plugins","🖍️draw","🗿️artifacts","🖍️drawing","🏅️standards","🔖️1","🪆️subsets","✳️any","✏️editor","🎭️modes","✏️edit","🪟️windows","🖼️canvas","🦀️.rs"),"utf8");
+  const metadata = /if\s+let\s+Some\(mode\)\s*=\s*keyboard_cursor_mode\(active_utility\)[\s\S]*?(?=let\s+selection_outline)/u.exec(source)?.[0];
+  if (!metadata) throw new Error("Draw keyboard cursor metadata unavailable");
+  const escape = /\("escape"\.to_string\(\),\s*DslValue::String\("([^"]+)"\.to_string\(\)\)\)/u.exec(metadata)?.[1];
+  const finish = /\("finish"\.to_string\(\),\s*DslValue::String\("([^"]+)"\.to_string\(\)\)\)/u.exec(metadata)?.[1];
+  const manifest = readFileSync(join(directory,"✏️s","🔌️plugins","🖍️draw","🗿️artifacts","🖍️drawing","🏅️standards","🔖️1","🪆️subsets","✳️any","✏️editor","🛂️manifest","🦀️.rs"),"utf8");
+  return {mode:"click",...(escape === undefined ? {} : {escape}),finish,manifest};
+};
+
+it("Draw emits Escape ownership for keyboard drafts", () => {
+  const meta = drawCursorMeta();
+  expect([meta.escape,meta.finish]).toEqual([drawEscape.escape,drawEscape.finish]);
+  expect(meta.manifest).toContain(`.keybinding("escape", "${drawEscape.action}")`);
+});
 
 describe("canvas keyboard cursor", () => {
   let carried: CanvasKeyboardCursorV1 | null = null;
@@ -110,13 +140,14 @@ describe("the keyboard cursor bound to a surface", () => {
 
   const layers = (meta: object, utility = "wall", gesture = false) => JSON.stringify([{ role: "meta", utility, gesture, keyboardCursor: { mode: "click", finish: "canvasCommitDraft", step: { minimum: 0.001 }, ...meta } }]);
 
-  function harness(meta: object = {}) {
+  function harness(meta: object = {}, captureEscape = false) {
     const camera = observedCameraRefV1({ x: 0, y: 0, zoom: 100 });
     const log: unknown[] = [];
     const pointer = {
       pointerDown: (x: number, y: number, _button: number, extend: boolean) => log.push(["down", x, y, extend, canvasSpaceHeldV1(surface)]),
       pointerMove: (x: number, y: number) => log.push(["move", x, y]),
       pointerUp: (x: number, y: number) => log.push(["up", x, y]),
+      pointerInterrupted: () => log.push(["interrupt"]),
       moveCamera: (next: { x: number; y: number; zoom: number }) => {
         log.push(["camera", next.x, next.y]);
         camera.current = next;
@@ -124,6 +155,11 @@ describe("the keyboard cursor bound to a surface", () => {
     };
     function Canvas({ layersJson }: { layersJson: string }) {
       const cursor = useCanvasKeyboardCursorV1({ layersJson, camera, pointer: () => pointer, onFinish: (action) => log.push(["finish", action]) });
+      useEffect(() => {
+        if (!captureEscape) return;
+        const listener = (event: KeyboardEvent) => { if (event.key === "Escape") cancelCapturedCanvasGestureV1({ cancelGesture: () => { log.push(["cancel"]); return true; } }, cursor.cancelHeld, event); };
+        window.addEventListener("keydown", listener, true); return () => window.removeEventListener("keydown", listener, true);
+      }, []);
       return createElement("div", { tabIndex: 0, "data-surface": "", onKeyDown: cursor.onKeyDown }, cursor.crosshair);
     }
     const view = render(createElement(Canvas, { layersJson: layers(meta) }));
@@ -174,6 +210,102 @@ describe("the keyboard cursor bound to a surface", () => {
     release();
   });
 
+  it("interrupts one held keyboard gesture when the window loses focus", () => {
+    expect(new Ajv().validate(windowBlurSchema, windowBlur)).toBe(true);
+    const { log, press, crosshair } = harness({ mode: "drag", escape: "app" });
+    press(windowBlur.keys[0]!); press(windowBlur.keys[1]!); expect(crosshair()!.dataset.canvasKeyboardCursor).toBe(windowBlur.states[0]);
+    act(() => window.dispatchEvent(new Event("blur"))); expect(crosshair()!.dataset.canvasKeyboardCursor).toBe(windowBlur.states[1]);
+    act(() => window.dispatchEvent(new Event("blur"))); press(windowBlur.keys[2]!); expect(crosshair()!.dataset.canvasKeyboardCursor).toBe(windowBlur.states[2]);
+    const actions = log.map(entry => (entry as unknown[])[0]); expect(actions).toEqual(windowBlur.actions);
+    using sqlite = new DatabaseSync(":memory:"); const expected = sqlite.prepare("select count(*) as n from json_each(?) where value='interrupt'").get(JSON.stringify(windowBlur.actions)) as { n: number };
+    expect(actions.filter(action => action === "interrupt")).toHaveLength(expected.n);
+  });
+
+  it("interrupts only once when visibility and window blur both fire", () => {
+    const { log, press, crosshair } = harness({ mode: "drag" }); press("ArrowRight"); press("Enter");
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    try { act(() => document.dispatchEvent(new Event("visibilitychange"))); act(() => window.dispatchEvent(new Event("blur")));
+      expect(crosshair()!.dataset.canvasKeyboardCursor).toBe("up"); expect(log.filter(entry => (entry as unknown[])[0] === "interrupt")).toHaveLength(1);
+    } finally { visibility.mockRestore(); }
+  });
+
+  it("settles the real pencil lane on keyboard window interruption", async () => {
+    const meta = layers({ mode: "drag", step: undefined }, "pencil"), calls: Array<{ action: string; args: Record<string, unknown> }> = [];
+    const camera = observedCameraRefV1({ x: 0, y: 0, zoom: 1 });
+    const session = new JsonLayersCanvasSession(() => meta, camera.current, () => {}, (action, args = {}) => { calls.push({ action, args }); });
+    session.setSize(800, 600, 1);
+    function Canvas() { const cursor = useCanvasKeyboardCursorV1({ layersJson: meta, camera, pointer: () => session, onFinish: () => {} }); return createElement("div", { tabIndex: 0, onKeyDown: cursor.onKeyDown }, cursor.crosshair); }
+    const view = render(createElement(Canvas)), surface = view.container.firstElementChild as HTMLElement;
+    surface.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, toJSON: () => ({}) });
+    fireEvent.keyDown(surface, { key: "ArrowRight" }); fireEvent.keyDown(surface, { key: "Enter" }); fireEvent.keyDown(surface, { key: "ArrowRight" });
+    const lane = session.gestureLane()!; expect(lane.held()).not.toBeNull(); act(() => window.dispatchEvent(new Event("blur")));
+    expect(lane.held()).toBeNull(); await act(async () => { await Promise.resolve(); });
+    expect(calls.filter(call => call.action === "canvasPointerUp")).toHaveLength(1);
+    const end = calls.find(call => call.action === "canvasPointerUp")!; expect([end.args.x, end.args.y, end.args.cancelled]).toEqual([408, 300, false]);
+  });
+
+  it.each(["shapeRect", "selectDirect"])("settles a held keyboard pencil stroke when its tool changes to %s", async (utility) => {
+    let meta = layers({ mode: "drag", step: undefined }, "pencil");
+    const calls: Array<{ action: string; args: Record<string, unknown> }> = [];
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const camera = observedCameraRefV1({ x: 0, y: 0, zoom: 1 });
+    const session = new JsonLayersCanvasSession(() => meta, camera.current, () => {}, (action, args = {}) => {
+      calls.push({ action, args });
+      if (action === "canvasPointerDown") return pending;
+    });
+    session.setSize(800, 600, 1);
+    function Canvas({ json }: { json: string }) {
+      const cursor = useCanvasKeyboardCursorV1({ layersJson: json, camera, pointer: () => session, onFinish: () => {} });
+      return createElement("div", { tabIndex: 0, onKeyDown: cursor.onKeyDown }, cursor.crosshair);
+    }
+    const view = render(createElement(Canvas, { json: meta })), surface = view.container.firstElementChild as HTMLElement;
+    surface.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, toJSON: () => ({}) });
+    fireEvent.keyDown(surface, { key: "ArrowRight" }); fireEvent.keyDown(surface, { key: "Enter" }); fireEvent.keyDown(surface, { key: "ArrowRight" });
+    const lane = session.gestureLane()!;
+    expect(lane.held()).not.toBeNull();
+    meta = utility === "selectDirect" ? JSON.stringify([{ role: "meta", utility }]) : layers({ mode: "drag", step: undefined }, utility);
+    act(() => view.rerender(createElement(Canvas, { json: meta })));
+    expect(lane.held()).toBeNull();
+    await act(async () => { release(); await pending; for (let i = 0; i < 10 && lane.pending(); i++) await Promise.resolve(); });
+    const ends = calls.filter(call => call.action === "canvasPointerUp");
+    expect(ends).toHaveLength(1);
+    expect([ends[0]!.args.x, ends[0]!.args.y, ends[0]!.args.cancelled]).toEqual([408, 300, false]);
+    expect(lane.pending()).toBe(false);
+    if (utility === "shapeRect") {
+      fireEvent.keyDown(surface, { key: "Enter" });
+      expect(lane.activeGesture()).not.toBeNull();
+      expect(calls.filter(call => call.action === "canvasPointerDown")).toHaveLength(2);
+      fireEvent.keyDown(surface, { key: "Enter" });
+      expect(lane.activeGesture()).toBeNull();
+    }
+  });
+
+  it("does not interrupt a keyboard cursor that is merely hovering", () => {
+    const { log, press } = harness({ mode: "drag" }); press("ArrowRight"); act(() => window.dispatchEvent(new Event("blur")));
+    expect(log.map(entry => (entry as unknown[])[0])).toEqual(["move"]);
+  });
+
+  it("clears a held keyboard cursor when captured Escape cancels the session", () => {
+    expect(new Ajv().validate(capturedEscapeSchema, capturedEscape)).toBe(true);
+    const { log, press, crosshair } = harness({ mode: "drag", escape: "app" }, true);
+    press(capturedEscape.keys[0]!); press(capturedEscape.keys[1]!);
+    expect(crosshair()!.dataset.canvasKeyboardCursor).toBe(capturedEscape.states[0]);
+    expect(press(capturedEscape.keys[2]!)).toBe(false);
+    expect(crosshair()!.dataset.canvasKeyboardCursor).toBe(capturedEscape.states[1]);
+    press(capturedEscape.keys[3]!); expect(crosshair()!.dataset.canvasKeyboardCursor).toBe(capturedEscape.states[2]);
+    const actions = log.map(entry => (entry as unknown[])[0]); expect(actions).toEqual(capturedEscape.actions);
+    using sqlite = new DatabaseSync(":memory:");
+    const expected = sqlite.prepare("select count(*) as n from json_each(?) where value='down'").get(JSON.stringify(capturedEscape.actions)) as { n: number };
+    expect(actions.filter(action => action === "down")).toHaveLength(expected.n);
+  });
+
+  it("leaves Escape alone when there is no held session gesture", () => {
+    const cancel = vi.fn(), event = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    expect(cancelCapturedCanvasGestureV1({ cancelGesture: () => false }, cancel, event)).toBe(false);
+    expect(cancel).not.toHaveBeenCalled(); expect(event.defaultPrevented).toBe(false);
+  });
+
   it("forgets the held button when it leaves Escape to the app", () => {
     const meta = { escape: "app", mode: "drag" };
     const { log, press, update } = harness(meta);
@@ -183,6 +315,21 @@ describe("the keyboard cursor bound to a surface", () => {
     expect(press("Escape")).toBe(true);
     press("Enter");
     expect(log.slice(-2).map((entry) => (entry as unknown[])[0])).toEqual(["down", "down"]);
+  });
+
+  it("lets Draw cancel a keyboard draft instead of committing it", () => {
+    const {manifest: _manifest, ...meta} = drawCursorMeta();
+    const { log, press, update } = harness(meta);
+    const routed: string[] = [];const route = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented) routed.push(drawEscape.action); };
+    document.addEventListener("keydown",route);
+    try {
+      press("ArrowRight");press("Enter");act(() => update(meta,"pen",true));
+      expect(press("Escape")).toBe(true);
+      expect(log.filter(entry => (entry as unknown[])[0] === "finish")).toEqual([]);
+      using sqlite = new DatabaseSync(":memory:");
+      const expected = sqlite.prepare("select case when ? = 'app' then ? else ? end as action").get(meta.escape ?? "finish",drawEscape.action,drawEscape.finish) as {action:string};
+      expect(expected.action).toBe(drawEscape.action);expect(routed).toEqual([expected.action]);
+    } finally { document.removeEventListener("keydown",route); }
   });
 
   it("speaks the app's announcement, at most once per 700 ms and at once after Enter", () => {

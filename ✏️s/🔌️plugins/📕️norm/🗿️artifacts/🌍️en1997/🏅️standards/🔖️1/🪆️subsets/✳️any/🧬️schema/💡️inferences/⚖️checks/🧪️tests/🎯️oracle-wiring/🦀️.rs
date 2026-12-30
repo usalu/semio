@@ -8,7 +8,7 @@ use semio_s_plugin_norm_mechanics::geotechnics::earth_pressure::{critical_wedge,
 
 /// 🧾️ Catalogue case of the entry `id` with unity partial factors.
 fn unfactored(id: &str) -> Case {
-    Case::new(id, AnnexChoice::En).with_s("situation", "bsA")
+    Case::new(id, AnnexChoice::En).with_s("approach", if id.starts_with("SLOPE-") { "geo3" } else { "da2" }).with_s("situation", "bsA")
 }
 
 /// 🔎️ Value of the outcome `key` of the catalogue entry `entry` (info value, or utilisation of a limit outcome).
@@ -25,7 +25,7 @@ fn outcome(entry: &str, case: &Case, key: &str) -> f64 {
 fn rectangle_settlement(b: f64, l: f64, q: f64, e_m: f64, z_max: f64) -> f64 {
     const LAYERS: usize = 64;
     let h = z_max / LAYERS as f64;
-    let case = (1..=LAYERS).fold(unfactored("SLS-01").with_n("sigma0", q).with_s("shape", "rect").with_n("b", b).with_n("l", l), |case, k| case.with_n(&format!("h{k}"), h).with_n(&format!("e{k}"), e_m));
+    let case = (1..=LAYERS).fold(unfactored("SLS-01").with_n("sigma0", q).with_s("shape", "rect").with_n("b", b).with_n("l", l).with_n("z_start", 0.0).with_n("rigid_factor", 1.0), |case, k| case.with_n(&format!("h{k}"), h).with_n(&format!("e{k}"), e_m));
     outcome("SLS-01", &case, "s")
 }
 
@@ -105,7 +105,7 @@ fn settlement_interaction(i: &Inputs) -> Outputs {
 }
 
 fn oedometer_settlement(i: &Inputs) -> Outputs {
-    let case = unfactored("SLS-02").with_n("h", i.num("H0")).with_n("cc", i.num("C_c")).with_n("e0", i.num("e0")).with_n("sigma0", i.num("sigma_v0")).with_n("dsigma", i.num("d_sigma"));
+    let case = unfactored("SLS-02").with_n("h", i.num("H0")).with_n("cc", i.num("C_c")).with_n("e0", i.num("e0")).with_n("sigma0", i.num("sigma_v0")).with_n("sigma_p", i.num("sigma_v0")).with_n("dsigma", i.num("d_sigma"));
     let s = outcome("SLS-02", &case, "s_c");
     Outputs::default().with("s", s).with("delta_e", s * (1.0 + i.num("e0")) / i.num("H0"))
 }
@@ -121,12 +121,12 @@ fn embedded_wall(i: &Inputs) -> Outputs {
         .with_n("delta_p_deg", delta_p)
         .with_n("q", i.num("q"))
         .with_n("prop_depth", i.opt("prop_depth").unwrap_or(0.0))
-        .with_s("kind", i.text("kind"));
+        .with_s("kind", if i.text("kind") == "propped" { "free_earth" } else { i.text("kind") });
     Outputs::default().with("K_ah", k_ah).with("K_ph", k_ph).with("t", outcome("RW-07", &case, "t0"))
 }
 
 fn pile_group(i: &Inputs) -> Outputs {
-    let case = unfactored("PILE-06").with_n("m", i.num("m")).with_n("n", i.num("n")).with_n("s", i.num("s")).with_n("d", i.num("d"));
+    let case = unfactored("PILE-06").with_n("m", i.num("m")).with_n("n", i.num("n")).with_n("s", i.num("s")).with_n("sx", i.num("s")).with_n("sy", i.num("s")).with_n("d", i.num("d")).with_n("v", 0.0).with_n("mx", 0.0).with_n("my", 0.0);
     let eta = outcome("PILE-06", &case, "eta");
     Outputs::default().with("E_g", eta).with("R_group", eta * i.num("m") * i.num("n") * i.num("R_c"))
 }
@@ -146,7 +146,7 @@ fn anchor_resistance(i: &Inputs) -> Outputs {
 }
 
 fn anchor_elongation(i: &Inputs) -> Outputs {
-    let case = unfactored("ANC-04").with_n("a_d", i.num("a_d")).with_n("p_t_k", 1.0e12).with_n("l_free", i.num("l_free")).with_n("e_t", i.num("E")).with_n("a_t", i.num("A_t"));
+    let case = unfactored("ANC-04").with_n("a_d", i.num("a_d")).with_n("p_t_k", 1.0e12).with_s("tendon", "strand").with_n("l_min", 4.5).with_n("l_free", i.num("l_free")).with_n("e_t", i.num("E")).with_n("a_t", i.num("A_t"));
     Outputs::default().with("delta", outcome("ANC-04", &case, "elongation")).with("N", i.num("a_d"))
 }
 
@@ -185,7 +185,7 @@ fn cpt_undrained_strength(i: &Inputs) -> Outputs {
 }
 
 fn cpt_behaviour_index(i: &Inputs) -> Outputs {
-    let case = unfactored("GI-02").with_n("qc", i.num("qt")).with_n("fs", i.num("fs")).with_n("sigma_v0", i.num("sigma_v0")).with_n("sigma_v0_eff", i.num("sigma_v0_eff"));
+    let case = unfactored("GI-02").with_n("qc", i.num("qt")).with_n("fs", i.num("fs")).with_n("sigma_v0", i.num("sigma_v0")).with_n("sigma_v0_eff", i.num("sigma_v0_eff")).with_n("u2", 0.0);
     Outputs::default().with("Ic", outcome("GI-02", &case, "ic"))
 }
 
@@ -211,12 +211,12 @@ fn designed(entry: &str, i: &Inputs) -> Case {
 fn bearing_case(i: &Inputs) -> Case {
     const STRIP: f64 = 1.0e6;
     let case = designed("GEO-F01", i);
-    let v_d = case.factors().gamma_g * i.num("V_k") * STRIP;
-    case.with_n("b", i.num("B")).with_n("l", STRIP).with_n("d", i.num("D")).with_n("v_d", v_d).with_n("phi_k_deg", i.num("phi")).with_n("c_k", i.num("c")).with_n("gamma1", i.num("gamma_below")).with_n("gamma2", i.num("gamma_above"))
+    let v_d = case.factors().expect("factors").gamma_g * i.num("V_k") * STRIP;
+    case.with_n("b", i.num("B")).with_n("l", STRIP).with_n("d", i.num("D")).with_n("v_d", v_d).with_n("alpha_deg", 0.0).with_n("hb_d", 0.0).with_n("hl_d", 0.0).with_n("mb_d", 0.0).with_n("ml_d", 0.0).with_n("include_depth", 0.0).with_n("phi_k_deg", i.num("phi")).with_n("c_k", i.num("c")).with_n("gamma1", i.num("gamma_below")).with_n("gamma2", i.num("gamma_above"))
 }
 
 fn bearing_design(i: &Inputs) -> Outputs {
-    let (case, p) = (bearing_case(i), designed("GEO-F01", i).factors());
+    let (case, p) = (bearing_case(i), designed("GEO-F01", i).factors().expect("factors"));
     Outputs::default()
         .with("gamma_g", p.gamma_g)
         .with("gamma_phi", p.gamma_phi)
@@ -234,12 +234,12 @@ fn rankine_thrust(i: &Inputs, gamma_phi: f64) -> (f64, f64) {
 /// 🧱️ RW-06 sliding of a gravity wall against the characteristic thrust and weight.
 fn wall_case(i: &Inputs) -> Case {
     let case = designed("RW-06", i);
-    let (_, thrust) = rankine_thrust(i, case.factors().gamma_phi);
-    case.with_n("b", 1.0).with_n("w", i.num("W")).with_n("x_w", 0.5).with_n("eah_g", thrust).with_n("arm_g", i.num("H") / 3.0).with_n("phi_base_deg", i.num("delta_base"))
+    let (_, thrust) = rankine_thrust(i, case.factors().expect("factors").gamma_phi);
+    case.with_n("b", 1.0).with_n("w", i.num("W")).with_n("x_w", 0.5).with_n("eah_g", thrust).with_n("arm_g", i.num("H") / 3.0).with_n("eah_q", 0.0).with_n("eav", 0.0).with_n("phi_base_deg", i.num("delta_base"))
 }
 
 fn wall_sliding_design(i: &Inputs) -> Outputs {
-    let (case, p) = (wall_case(i), designed("RW-06", i).factors());
+    let (case, p) = (wall_case(i), designed("RW-06", i).factors().expect("factors"));
     let (k_a, thrust) = rankine_thrust(i, p.gamma_phi);
     Outputs::default()
         .with("gamma_g", p.gamma_g)
@@ -253,7 +253,7 @@ fn wall_sliding_design(i: &Inputs) -> Outputs {
 /// 📉️ SLS-02 of the layer with the Boussinesq stress increase under the centre of the rectangle at mid-layer depth.
 fn settlement_case(i: &Inputs) -> (Case, f64) {
     let d_sigma = settlement::sigma_z_rect_centre(i.num("q"), i.num("B"), i.num("L"), i.num("z_top") + i.num("thickness") / 2.0);
-    (unfactored("SLS-02").with_n("h", i.num("thickness")).with_n("cc", i.num("C_c")).with_n("e0", i.num("e0")).with_n("sigma0", i.num("sigma_v0")).with_n("dsigma", d_sigma), d_sigma)
+    (unfactored("SLS-02").with_n("h", i.num("thickness")).with_n("cc", i.num("C_c")).with_n("e0", i.num("e0")).with_n("sigma0", i.num("sigma_v0")).with_n("sigma_p", i.num("sigma_v0")).with_n("dsigma", d_sigma), d_sigma)
 }
 
 fn settlement_primary(i: &Inputs) -> Outputs {
@@ -273,11 +273,14 @@ fn slope_case(i: &Inputs) -> Case {
         .with_n("gamma", i.num("gamma"))
         .with_n("phi_k_deg", i.num("phi"))
         .with_n("c_k", i.num("c"))
+        .with_s("water_table", "none")
+        .with_n("ru", 0.0)
+        .with_n("q", 0.0)
         .with_n("slices", 400.0)
 }
 
 fn slope_bishop_design(i: &Inputs) -> Outputs {
-    let (case, p) = (slope_case(i), designed("SLOPE-01", i).factors());
+    let (case, p) = (slope_case(i), designed("SLOPE-01", i).factors().expect("factors"));
     Outputs::default().with("gamma_phi", p.gamma_phi).with("gamma_c", p.gamma_c).with("factor", outcome("SLOPE-01", &case, "f")).with("utilization", outcome("SLOPE-01", &case, "bishop"))
 }
 
@@ -338,9 +341,9 @@ fn pile_settlement_resistance(i: &Inputs) -> Outputs {
 /// 🏛️ GEO-F03 of a rectangular footing under V_d = gamma_G V_k, H_d = gamma_G H_k along B and M_d = gamma_G M_k about the L axis.
 fn bearing_din4017(i: &Inputs) -> Outputs {
     let case = designed("GEO-F03", i);
-    let p = case.factors();
+    let p = case.factors().expect("factors");
     let g = p.gamma_g;
-    let case = case.with_n("b", i.num("B")).with_n("l", i.num("L")).with_n("d", i.num("D")).with_n("v_d", g * i.num("V_k")).with_n("hb_d", g * i.num("H_k")).with_n("mb_d", g * i.num("M_k")).with_n("phi_k_deg", i.num("phi")).with_n("c_k", i.num("c")).with_n("gamma1", i.num("gamma_below")).with_n("gamma2", i.num("gamma_above"));
+    let case = case.with_n("b", i.num("B")).with_n("l", i.num("L")).with_n("d", i.num("D")).with_n("v_d", g * i.num("V_k")).with_n("hb_d", g * i.num("H_k")).with_n("hl_d", 0.0).with_n("mb_d", g * i.num("M_k")).with_n("ml_d", 0.0).with_n("phi_k_deg", i.num("phi")).with_n("c_k", i.num("c")).with_n("gamma1", i.num("gamma_below")).with_n("gamma2", i.num("gamma_above"));
     Outputs::default()
         .with("gamma_g", g)
         .with("gamma_phi", p.gamma_phi)
@@ -351,7 +354,7 @@ fn bearing_din4017(i: &Inputs) -> Outputs {
 
 /// 🧱️ RW-03 passive coefficients of the logarithmic-spiral failure surface with the Rankine and plane Coulomb coefficients beside it.
 fn passive_curved(i: &Inputs) -> Outputs {
-    let case = unfactored("RW-03").with_n("gamma", 18_000.0).with_n("t", 1.0).with_n("phi_deg", i.num("phi")).with_n("delta_deg", i.num("delta"));
+    let case = unfactored("RW-03").with_n("gamma", 18_000.0).with_n("t", 1.0).with_n("phi_deg", i.num("phi")).with_n("delta_deg", i.num("delta")).with_n("c", 0.0).with_n("q", 0.0).with_n("mobilisation", 1.0);
     Outputs::default().with("kp_rankine", outcome("RW-03", &case, "kp_rankine")).with("kp_coulomb", outcome("RW-03", &case, "kp_coulomb")).with("kp", outcome("RW-03", &case, "kp"))
 }
 
@@ -368,7 +371,7 @@ fn negative_skin_friction(i: &Inputs) -> Outputs {
         (Some(f_cd), Some(r_c_d)) => case.with_n("f_cd", f_cd).with_n("r_c_d", r_c_d),
         _ => case,
     };
-    let out = Outputs::default().with("gamma_g", case.factors().gamma_g).with("f_neg_k", outcome("PILE-05", &case, "f_neg_k")).with("f_neg_d", outcome("PILE-05", &case, "f_neg_d"));
+    let out = Outputs::default().with("gamma_g", case.factors().expect("factors").gamma_g).with("f_neg_k", outcome("PILE-05", &case, "f_neg_k")).with("f_neg_d", outcome("PILE-05", &case, "f_neg_d"));
     if i.opt("f_cd").is_some() { out.with("downdrag", outcome("PILE-05", &case, "downdrag")) } else { out }
 }
 
@@ -384,7 +387,7 @@ fn pile_dynamic_tests(i: &Inputs) -> Outputs {
         Some(f_cd) => case.with_n("f_cd", f_cd),
         None => case,
     };
-    let out = ["xi5", "xi6", "r_c_k", "r_c_d", "r_driving"].into_iter().fold(Outputs::default().with("gamma_t", case.factors().gamma_t), |out, key| out.with(key, outcome("PILE-08", &case, key)));
+    let out = ["xi5", "xi6", "r_c_k", "r_c_d", "r_driving"].into_iter().fold(Outputs::default().with("gamma_t", case.factors().expect("factors").gamma_t), |out, key| out.with(key, outcome("PILE-08", &case, key)));
     if i.opt("f_cd").is_some() { out.with("compression", outcome("PILE-08", &case, "compression")) } else { out }
 }
 
@@ -396,7 +399,7 @@ fn reinforced_soil(i: &Inputs) -> Outputs {
 
 /// 💧 DEW-01 single-well discharge with the Sichardt radius.
 fn single_well(i: &Inputs) -> Outputs {
-    let case = unfactored("DEW-01").with_n("k", i.num("k")).with_n("h_aquifer", i.num("h_aquifer")).with_n("h_well", i.num("h_well")).with_n("r_well", i.num("r_well")).with_n("thickness", i.num("thickness")).with_s("aquifer", i.text("aquifer"));
+    let case = unfactored("DEW-01").with_n("k", i.num("k")).with_n("h_aquifer", i.num("h_aquifer")).with_n("h_well", i.num("h_well")).with_n("r_well", i.num("r_well")).with_n("thickness", i.num("thickness")).with_s("aquifer", i.text("aquifer")).with_s("radius", "sichardt");
     Outputs::default().with("radius", outcome("DEW-01", &case, "radius")).with("q", outcome("DEW-01", &case, "q"))
 }
 
@@ -420,8 +423,8 @@ fn hydraulic_heave(i: &Inputs) -> Outputs {
 
 /// ⛰️ SLOPE-03 infinite slope utilisation and characteristic factor with unit partial factors.
 fn infinite_slope(i: &Inputs) -> Outputs {
-    let base = unfactored("SLOPE-03").with_n("beta_deg", i.num("beta_deg")).with_n("phi_k_deg", i.num("phi_k_deg")).with_n("gamma", i.num("gamma")).with_n("z", i.num("z")).with_n("gamma_w", i.num("gamma_w"));
-    let case = [("c_k", i.opt("c_k")), ("gamma_sat", i.opt("gamma_sat")), ("seepage", i.opt("seepage"))].into_iter().fold(base, |case, (key, value)| match value { Some(value) => case.with_n(key, value), None => case });
+    let base = unfactored("SLOPE-03").with_n("beta_deg", i.num("beta_deg")).with_n("phi_k_deg", i.num("phi_k_deg")).with_n("gamma", i.num("gamma")).with_n("z", i.num("z")).with_n("gamma_w", i.num("gamma_w")).with_n("c_k", i.opt("c_k").unwrap_or(0.0)).with_n("seepage", i.opt("seepage").unwrap_or(0.0));
+    let case = match i.opt("gamma_sat") { Some(value) => base.with_n("gamma_sat", value), None => base };
     Outputs::default().with("infinite_slope_util", outcome("SLOPE-03", &case, "infinite_slope")).with("f_k", outcome("SLOPE-03", &case, "f_k"))
 }
 
@@ -432,7 +435,7 @@ fn with_present(id: &str, i: &Inputs, keys: &[&str]) -> Case {
 
 /// ⛰️ SLOPE-02 Janbu simplified utilisation and factor of safety on a fixed slip circle with unit partial factors.
 fn slope_janbu(i: &Inputs) -> Outputs {
-    let case = with_present("SLOPE-02", i, &["h", "beta_deg", "xc", "yc", "r", "gamma", "phi_k_deg", "c_k", "gamma_w", "gamma_sat", "gwl_level"]).with_n("slices", 400.0);
+    let case = with_present("SLOPE-02", i, &["h", "beta_deg", "xc", "yc", "r", "gamma", "phi_k_deg", "c_k", "gamma_w", "gamma_sat", "gwl_level"]).with_s("water_table", if i.opt("gwl_level").is_some() { "standing" } else { "none" }).with_n("ru", 0.0).with_n("q", 0.0).with_n("slices", 400.0);
     Outputs::default().with("janbu", outcome("SLOPE-02", &case, "janbu")).with("f", outcome("SLOPE-02", &case, "f"))
 }
 
@@ -452,7 +455,7 @@ fn footing_tilt(i: &Inputs) -> Outputs {
 fn drawdown_superposition(i: &Inputs) -> Outputs {
     let series: Vec<String> = (1..=64).flat_map(|n| ["x", "y", "qw"].map(|prefix| format!("{prefix}{n}"))).collect();
     let keys: Vec<&str> = ["area", "h_aquifer", "h_well", "k", "r_influence", "r_well", "thickness", "px", "py"].into_iter().chain(series.iter().map(String::as_str)).collect();
-    let case = with_present("DEW-02", i, &keys);
+    let case = with_present("DEW-02", i, &keys).with_s("radius", "sichardt");
     let out = Outputs::default().with("r_eq", outcome("DEW-02", &case, "r_eq")).with("q", outcome("DEW-02", &case, "q"));
     if i.opt("x1").is_some() { out.with("drawdown", outcome("DEW-02", &case, "drawdown")) } else { out }
 }

@@ -16,6 +16,19 @@ async fn op_text_binary_roundtrip_law() {
 }
 
 #[test]
+fn selection_constraint_identity_roundtrips_through_both_codecs() {
+    use semio_s_artifact_norm_iso16757_mut_selection::remove_selection_constraint::mutation::RemoveSelectionConstraint;
+    for id in ["constraint-1", "constraint \"ä\""] {
+        let mutation = Iso16757Mutation::RemoveSelectionConstraint(RemoveSelectionConstraint { index: 3, expected_id: id.into() });
+        assert_eq!(Iso16757Mutation::parse_op(&mutation.print_op()).unwrap(), mutation);
+        assert_eq!(Iso16757Mutation::decode_op(&mutation.encode_op().unwrap()).unwrap(), mutation);
+    }
+    let empty = Iso16757Mutation::RemoveSelectionConstraint(RemoveSelectionConstraint { index: 3, expected_id: String::new() });
+    assert!(Iso16757Mutation::parse_op(&empty.print_op()).is_err());
+    assert!(Iso16757Mutation::decode_op(&empty.encode_op().unwrap()).is_err());
+}
+
+#[test]
 fn type5_evidence_and_clear_roundtrip_through_both_codecs() {
     use semio_s_artifact_norm_iso16757_mut_products::set_product_type5_evidence::mutation::SetProductType5Evidence;
     use semio_s_artifact_norm_iso16757_model::part_1::Type5Evidence;

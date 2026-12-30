@@ -1,0 +1,17 @@
+# IFC editor R223 release evidence
+
+R223 is staged and byte-verified in the local Pages checkout. The eight payloads total 6,535,405 bytes. Inventory SHA-256 is `578fc38570b574906f05ef4a65d4c25b2658e0db5582e84ee338f41ab849203a`. The user retains commit and push. The runnable proof was staged December 27 at 04:26 Europe/Berlin.
+
+IFC4.3 opening refinement keeps an explicit retry available while a Boolean work-limit finding remains. Each admission is bounded at 8, 16 or 32 million work units and runs cooperatively on the retained revision. The editor checks that previously successful host cuts remain present before publishing. Cancellation keeps the last visible result and source. At the final cap, unfinished findings remain visible and the disabled control explains the limit in both locales. A malformed-only finding offers no retry. In the exact two-slab case the first and second retries took approximately 2.06 and 2.87 seconds; in the six-slab cap case, the three attempts took about 1.93, 3.58 and 7.18 seconds. The older close-on-success behavior for isolated views remains and has a dedicated follow-up. For original slab #303, IfcOpenShell 0.8.4 independently measured 1.2029776466 m³ and the editor's chord-sampled refined surface measured 1.1990564516 m³. [Refine history, source case and geometry evidence](ifc-refine-budget-plan.md)
+
+Directly selecting official IfcColumnType #207 now shows type ownership for its actual material relation #206 and set #205. The occurrence #210 keeps its direct material first and inherited type material separate. Browser traces retain the original IFC bytes, and WebIFC independently verified the source ownership and relationship roles. Unsupported selected owners return a finding without inferring an ownership scope. [Material inspection evidence](ifc-material-direct-type-report.md)
+
+| Verification | Run |
+| --- | --- |
+| Composed strict TypeScript and two-build authentication | `20261229T181133113Z-82763-pb3vov`, `20261229T181142636Z-85282-lnclse` |
+| Exact Chromium, eight tests and 81 assertions | `20261229T181157672Z-89425-apm989` |
+| Guarded install, ordinary build and ordinary TypeScript | `20261229T181241056Z-1422-05h3su`, `20261229T181247128Z-3099-2y1xbf`, `20261229T181247129Z-3100-ix1sxu` |
+| Ordinary build byte match | `20261229T181252933Z-4531-lh5nzx` |
+| Stage and independent installed byte comparison | `20261229T181257196Z-5743-2feydt`, `20261229T181304708Z-7874-if07yv` |
+
+Exact R223 passed 130 tests and 1,276 assertions across 105 browser files in eight sequential slices (`20261229T181241056Z-1423-207q7j`). Independent receipt verification matched the case code SHA `db3e77ba6cc765cca8cf0e80856d12974c2345e7ee31bffb684292850e024bc4` (`20261229T181621554Z-63677-0tfwtp`). Stock Firefox 162.0.1 independently confirmed English and German labels for direct type ownership, preserved occurrence precedence, and downloaded the original column IFC byte for byte. The same run verified signal focusing and native opening editing (`20261229T181446903Z-37038-zvvnjc`). A separate post-sweep keyboard workflow showed focus returned to the document body after partial refinement; follow-up active (`20261229T181614771Z-61527-zuw8ib`). Managed native compilation and authenticated shared editing are open. [R222 browser evidence](ifc-r222-release.md) · [Large source performance](ifc-r222-viewport-profile.md) · [Production gates](ifc-production-gates.md)

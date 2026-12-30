@@ -1,0 +1,37 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/👓️local-site/🟦️.ts
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/👓️local-site/🟦️.ts
+@@ -1,3 +1,5 @@
++import {withFrozenLocalSiteHeldModelsV1,requirePinnedLocalSiteSelectionV1,type PinnedLocalSiteSourceV1} from "../../../📦️model/📸️local-site-proof/🧊️held.ts";
++import {requireIssuedResourceControlDescendantV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import {createHash,timingSafeEqual} from "node:crypto";
+ import {verifyRetainedFactoryTranspileV1} from "../👓️retained-factory/🟦️.ts";
+ import {finalizePluginDescriptor} from "../../🛂️descriptor/🟦️.ts";
+@@ -15,7 +17,7 @@
+ import {join} from "node:path";
+ import type {ScriptInvocation} from "@semio-tech/process/routing";
+ import type {ResourceLeaseControl} from "@semio-tech/process/leases";
+-import {readNativeCallerAuthorityV1,artifactsStorageSchema,withRepositoryArtifactGroupV1,withRepositoryArtifactGroupTaskV1,type RepositoryArtifactRequestV1} from "@semio-tech/repo-lib/artifacts";
++import {artifactsStorageSchema,withRepositoryArtifactGroupV1,withRepositoryArtifactGroupTaskV1,type RepositoryArtifactRequestV1} from "@semio-tech/repo-lib/artifacts";
+ import {withRepositoryCacheStoreV1} from "@semio-tech/repo-lib/storage";
+ import {withComponentModelV1,type ComponentModelV1} from "../../../📦️model/👓️reading/🟦️.ts";
+ import {withLocalSiteSourceProofV1} from "../../../📦️model/📸️local-site-proof/🟦️.ts";
+@@ -45,8 +47,8 @@
+  return Object.freeze([{path:join(modules,PREVIEW2_VENDOR_RELATIVE),owner:"browser-support:preview2"},{path:join(modules,MODULE_SHARD_DIRECTORY),owner:"browser-support:shard"}].map(row=>Object.freeze({version:1 as const,...row,maximumBytes:policy.maximumOutputBytes,maximumFiles:policy.maximumFiles})));
+ }
+ /** 🔐️ Holds the exact selected ordinary release models and browser artifacts through a site publication. */
+-export async function withLocalSiteBrowserGroupV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,entries:readonly DeployedRegistryEntryV1[],selected:readonly string[],body:(recheck:()=>Promise<void>,control:ResourceLeaseControl,requests:readonly RepositoryArtifactRequestV1[])=>Promise<T>,withSupport?:LocalSiteSupportScopeV1<T>,pinned?:unknown):Promise<T>{
+- if(pinned!==undefined||readNativeCallerAuthorityV1(invocation.capabilities).original.arguments.includes("browser-site"))throw Error("Native browser-site generation is unavailable");
++export async function withLocalSiteBrowserGroupV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,entries:readonly DeployedRegistryEntryV1[],selected:readonly string[],body:(recheck:()=>Promise<void>,control:ResourceLeaseControl,requests:readonly RepositoryArtifactRequestV1[])=>Promise<T>,withSupport?:LocalSiteSupportScopeV1<T>,pinned?:PinnedLocalSiteSourceV1):Promise<T>{
++ requirePinnedLocalSiteSelectionV1(invocation,pinned);if(pinned)requireIssuedResourceControlDescendantV1(pinned.control,control);
+  if(!selected.length||new Set(selected).size!==selected.length||typeof body!=="function")throw Error("Exact local-site browser selection required");
+  const owners=selected.map(id=>{const found=entries.filter(row=>row.pluginId===id);if(found.length!==1)throw Error("Unique selected browser owner required");return found[0]!;});
+  const inventory=registryModuleDirectories(entries),models:ComponentModelV1[]=[];
+@@ -69,7 +71,7 @@
+     verifyOrdinaryBrowserBindingV1({pluginId:row.owner.pluginId,receipt:Buffer.from(encodeComponentReceiptV1(model.receipt)),sources:await readArtifactBytesV1(join(model.root,COMPONENT_SOURCES_FILE),maximumEvidenceBytes,held.control.signal),descriptor:await readArtifactBytesV1(model.descriptor,maximumEvidenceBytes,held.control.signal),pack:await readArtifactBytesV1(model.descriptorPack,maximumEvidenceBytes,held.control.signal),rawComponentSha256:model.receipt.wasmSha256,base},{receipt:await read(COMPONENT_RECEIPT_FILE),sources:await read(COMPONENT_SOURCES_FILE),descriptor:await read("🔣️.json"),pack:await read("🛂️.descriptor.semio")},transpile,cores.map(path=>({path,bytes:artifact.fileBytes![path]!,sha256:artifact.fileDigests![path]!})));
+    }
+    for(const owner of ["browser-support:preview2","browser-support:shard"])if(!held.artifacts.some(item=>item.owner===owner&&item.files.length>0))throw Error("Complete local-site browser support required");
+-   const withProof=(body:(recheck:()=>Promise<void>)=>Promise<T>)=>withLocalSiteSourceProofV1(workspace,models,process.env.SEMIO_LOCAL_SITE_SOURCE_SNAPSHOT,held.control.signal,body);
++   const withProof=pinned?(body:(recheck:()=>Promise<void>)=>Promise<T>)=>withFrozenLocalSiteHeldModelsV1(invocation,held.control,pinned.lane,models,body):(body:(recheck:()=>Promise<void>)=>Promise<T>)=>withLocalSiteSourceProofV1(workspace,models,process.env.SEMIO_LOCAL_SITE_SOURCE_SNAPSHOT,held.control.signal,body);
+    return withProof(async sourceRecheck=>{
+     const recheck=async()=>{await held.recheck();await sourceRecheck();};
+     await recheck();const result=await body(recheck,held.control,requests);await recheck();return result;

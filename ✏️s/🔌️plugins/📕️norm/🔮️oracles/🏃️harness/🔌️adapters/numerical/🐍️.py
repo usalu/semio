@@ -450,8 +450,8 @@ def snow_guard_force(i):
 
 
 def rail_derailment_load(i):
-    """🚆 EN 1991-2 6.7.1 derailment line loads: situation I 45 kN/m, situation II 1.4 alpha q_vk with q_vk = 80 kN/m, loaded length 20 m and the offset limit 1.5 s with s = 1.435 m, by `numpy.multiply`."""
-    return {"q_i": 45000.0, "q_ii": float(np.multiply(1.4, np.multiply(i["alpha"], 80000.0))), "length": 20.0, "offset_limit": float(np.multiply(1.5, 1.435))}
+    """🚆 EN 1991-2 6.7.1 derailment line loads: situations I and II 1.4 alpha q_vk with q_vk = 80 kN/m, loaded length 20 m and the offset limit 1.5 s with s = 1.435 m, by `numpy.multiply`."""
+    return {"q_i": float(np.multiply(1.4, np.multiply(i["alpha"], 80000.0))), "q_ii": float(np.multiply(1.4, np.multiply(i["alpha"], 80000.0))), "length": 20.0, "offset_limit": float(np.multiply(1.5, 1.435))}
 
 
 def rail_group_bases(i):
@@ -1273,10 +1273,11 @@ def special_vehicle_footprint(i):
 
 
 def roof_step_drift(i):
-    """❄️ EN 1991-1-3 5.3.6 roof step: mu_w = (b_1 + b_2) / (2 h) limited by gamma h / s_k and then to [0.8, cap]; mu_s the registry share of mu_1 of the upper pitch above 15 degrees; l_s = 2 h within [5, 15] m."""
+    """❄️ EN 1991-1-3 5.3.6 roof step: mu_w = (b_1 + b_2) / (2 h) limited by gamma h / s_k and then to [0.8, cap]; mu_s above 15 degrees the peak of a triangle over l_s that holds the registry share of the snow 0.8 b_1 of the upper slope (`integrate.trapezoid` of the unit triangle); l_s = 2 h within [5, 15] m."""
     mu_w = float(np.clip(min((i["b1"] + i["b2"]) / (2.0 * i["h"]), i["gamma"] * i["h"] / i["s_k"]), 0.8, i["cap"]))
-    mu_1 = float(interpolate.interp1d((0.0, 30.0, 60.0, 90.0), (0.8, 0.8, 0.0, 0.0))(i["pitch_upper"]))
-    return {"mu_w": mu_w, "mu_s": i["share"] * mu_1 if i["pitch_upper"] > 15.0 else 0.0, "l_s": float(np.clip(2.0 * i["h"], 5.0, 15.0))}
+    l_s = float(np.clip(2.0 * i["h"], 5.0, 15.0))
+    unit_triangle = float(integrate.trapezoid((1.0, 0.0), (0.0, l_s)))
+    return {"mu_w": mu_w, "mu_s": i["share"] * 0.8 * i["b1"] / unit_triangle if i["pitch_upper"] > 15.0 else 0.0, "l_s": l_s}
 
 
 def tandem_travel_envelope(i):

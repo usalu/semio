@@ -1,0 +1,81 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "captureSha256",
+    "receiptSha256",
+    "receiptFile",
+    "siteName",
+    "siteSha256",
+    "componentSha256",
+    "sourceTreeSha256",
+    "provenanceSha256",
+    "profile"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.test.portable-cargo-binding/v1"
+    },
+    "captureSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "receiptSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "receiptFile": {
+      "const": "receipt.json"
+    },
+    "siteName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,14}$"
+    },
+    "siteSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "componentSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "sourceTreeSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "provenanceSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "optLevel",
+        "codegenUnits",
+        "lto",
+        "target"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "optLevel": {
+          "type": "string"
+        },
+        "codegenUnits": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lto": {
+          "type": "string"
+        },
+        "target": {
+          "const": "wasm32-wasip2"
+        }
+      }
+    }
+  }
+}

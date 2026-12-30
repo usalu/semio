@@ -1,0 +1,18 @@
+# Current-view input seam
+
+## Verified transport
+
+The React shell's `dispatchDirectBrowserActorCommand` in `🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/🟦️.ts` captures the live actor, surface revision, instance, activation generation and scope and sends a catalog `ActionInvocation | CommandInvocation` and view state through `BrowserActorActionMailboxV1.dispatchCommand`. That method constructs an ordinary app-command payload from the invocation. This proves an owning actor and an ordered request, not that any argument came from the renderer. The generic guest bridge converts action arguments from `DslValue`; it must continue to drop/refuse current-view capture.
+
+The existing `WorkerWindowSelectionReceiverV1` is a guest-to-host selected-text result: it is issued for a negotiated app command and validates a child typed-operation page and ACK. The commit-witness receiver likewise handles a guest output. Neither is a host-origin capture input or proves a rendered pose. The retained decoder's source-turn witness protects original decoding custody, not renderer provenance.
+
+WGPU's `Ui::seal_presented_input_candidate` seals presented UI interaction revisions under a presenter witness, and `admit_presented_tree_source` retains the presented UI tree. These identify UI presentation, but the inspected APIs do not establish the rendered perspective camera or bind it to a selected photo. A WGPU producer must separately bind a presented world-camera sample to the same live surface and publication generation.
+
+## Minimum executable route after native retry
+
+1. Define a closed, bounded first-class host-capture input alongside, not inside, generic action/command arguments. It needs the complete existing scoped perspective sample, the exact selected object and photo interaction identity, destination control/window, operation sequence and original session/document/instance/activation ownership. A host-owned one-shot issuance object must bind those fields to the live mounted control, selection revision and current rendered camera. The value alone is not authority.
+2. React: mount the existing `📷️current-view-owner` lease at the actual control and provide real live selection/owner readers. Retain the lease through queue admission and revalidate immediately before consuming its single use. Extend the mailbox and worker ingress with a distinct negotiated capture payload and an owner-bound issuance/consumption mechanism; never accept an equivalent value from generic args. Recheck after each async wait and at the final guest admission.
+3. WGPU: issue the same semantic capture only after proving the world-camera sample was presented for the exact surface, source generation and subject. Bind that witness and the selected control/interaction to the native host input route. The presented UI-tree witness alone is insufficient.
+4. Guest: add a dedicated typed app input producer that can only be constructed by that admitted host lane and reaches the retained command with the live singleton row/photo selection. Recheck operation/document ownership and selection at the mutation boundary. Preserve declared-action, read-only and stale-owner gates. Reject missing or reused issuance and never let generic command deserialization mint it.
+
+No queued patch is supplied: the exact cross-process issuance lifetime and WGPU world-camera presentation binding have not been verified. A JSON token or a new enum variant alone would be forgeable. Existing neutral host-lease fixture covers local stale control, selection, pose, owner and viewport changes, but is not a wire/authentication test.

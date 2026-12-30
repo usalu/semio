@@ -1,0 +1,658 @@
+diff -urN a/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🏗️builder/🪟️windows/🏗️builder/🦀️.rs b/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🏗️builder/🪟️windows/🏗️builder/🦀️.rs
+--- a/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🏗️builder/🪟️windows/🏗️builder/🦀️.rs	2026-12-23 21:04:13
++++ b/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🏗️builder/🪟️windows/🏗️builder/🦀️.rs	2026-12-23 21:04:13
+@@ -4,7 +4,7 @@
+ use crate::{PlaybookSpec, PLAYBOOK_BUILTIN_KINDS};
+ use semio_framework::parse_contributions;
+ use semio_plugin::BlockPaletteEntry;
+-use semio_ui_locale::LocalizedLabel;
++use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
+ use semio_plugin::SurfaceKind;
+ use semio_plugin::WindowKindDefinition;
+ use semio_plugin::WindowOptions;
+@@ -47,35 +47,35 @@
+ #[value(rename_all = "camelCase")]
+ struct PlaybookBlockKindTopicPayload {
+     block_kind: String,
+-    label: String,
++    label: LocalizedLabel,
+     icon_id: String,
+ }
+ 
+ const PLAYBOOK_BLOCK_KIND_TOPIC: &str = "playbook.blockKind";
+ 
+ /// 🗂️ Reads the open `TopicContribution` (`"playbook.blockKind"` topic) shape per entry.
+-fn extension_palette_entries(config: &PlaybookConfig) -> Vec<(String, String, String)> {
++fn extension_palette_entries(config: &PlaybookConfig, terminology: Terminology, locale: Locale) -> Vec<(String, String, String)> {
+     parse_contributions(&config.contributions_json)
+         .into_iter()
+         .filter_map(|entry| {
+             let topic_contribution = entry.topic_contribution.as_ref().filter(|topic_contribution| topic_contribution.topic == PLAYBOOK_BLOCK_KIND_TOPIC)?;
+             let payload = topic_contribution.decode::<PlaybookBlockKindTopicPayload>().ok()?;
+-            Some((payload.block_kind, payload.label, payload.icon_id))
++            Some((payload.block_kind, payload.label.resolve(terminology, locale).to_string(), payload.icon_id))
+         })
+         .collect()
+ }
+ 
+-pub fn build_palette(config: &PlaybookConfig) -> Vec<BlockPaletteEntry> {
++pub fn build_palette(config: &PlaybookConfig, terminology: Terminology, locale: Locale) -> Vec<BlockPaletteEntry> {
+     let builtins = builtin_palette_tuples();
+-    crate::playbook::build_palette(&builtins, &extension_palette_entries(config))
++    crate::playbook::build_palette(&builtins, &extension_palette_entries(config, terminology, locale))
+ }
+ 
+ /// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: `ArtifactEditor::render` carries no
+ /// `InteractionView` (a known SDK gap — matches `forms`'/`note`'s render-surface precedent), so this
+ /// block-list surface's own selected-card highlight (`render_playbook_builder`'s `selected_id`) can no
+ /// longer be driven from live framework selection — it always renders with none highlighted now.
+-pub fn render(spec: &PlaybookSpec, config: &PlaybookConfig, labels: &crate::editor::playbook::terminology::PlaybookPlayLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+-    semio_plugin::scene_surface(PLAYBOOK_PLAY_SURFACE_BUILDER, semio_ui_contract::SurfaceKind::BlockList, &crate::playbook::build_playbook_list_scene(spec, &build_palette(config), None), labels.window_builder.as_str(), None)
++pub fn render(spec: &PlaybookSpec, config: &PlaybookConfig, labels: &crate::editor::playbook::terminology::PlaybookPlayLabels, terminology: Terminology, locale: Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
++    semio_plugin::scene_surface(PLAYBOOK_PLAY_SURFACE_BUILDER, semio_ui_contract::SurfaceKind::BlockList, &crate::playbook::build_playbook_list_scene(spec, &build_palette(config, terminology, locale), None), labels.window_builder.as_str(), None)
+ }
+ //#endregion 🔖️Render
+ 
+diff -urN a/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🏗️builder/🪟️windows/🏗️builder/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🏗️builder/🪟️windows/🏗️builder/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🏗️builder/🪟️windows/🏗️builder/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:04:13
++++ b/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🏗️builder/🪟️windows/🏗️builder/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:04:13
+@@ -26,14 +26,16 @@
+             "playbook.blockKind",
+             semio_framework_value::DslValue::object([
+                 ("blockKind".to_string(), semio_framework_value::DslValue::String("buildingComponent".to_string())),
+-                ("label".to_string(), semio_framework_value::DslValue::String("Building Component".to_string())),
++                ("label".to_string(), semio_framework_value::ToValue::to_value(&semio_ui_locale::LocalizedLabel::native("Building Component", "Bauteil"))),
+                 ("iconId".to_string(), semio_framework_value::DslValue::String("building".to_string())),
+             ]),
+         )),
+     };
+     config.contributions_json = semio_framework_pack_json::to_json_string(&vec![entry]);
+-    let palette = build_palette(&config);
+-    assert!(palette.iter().any(|entry| entry.block_kind == "buildingComponent"));
++    for (locale, label) in [(semio_ui_locale::Locale::En, "Building Component"), (semio_ui_locale::Locale::De, "Bauteil")] {
++        let palette = build_palette(&config, semio_ui_locale::Terminology::Native, locale);
++        assert!(palette.iter().any(|entry| entry.block_kind == "buildingComponent" && entry.label == label));
++    }
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+diff -urN a/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- a/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-23 21:04:13
++++ b/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-23 21:04:13
+@@ -513,7 +513,7 @@
+         let spec = || playbook_composed_spec(doc.snapshot, &doc.children).map_err(|fault| semio_plugin::PluginAssemblyError::new(fault.code.0, fault.message));
+         match body_key {
+             PLAYBOOK_PLAY_BODY_ARTIFACT => Ok(semio_plugin::built_to_component_tree(artifact_panel::render(&spec()?, crate::editor::playbook::terminology::playbook_play_labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, PLAYBOOK_PLAY_BODY_ARTIFACT))?)),
+-            PLAYBOOK_PLAY_BODY_BUILDER => Ok(semio_plugin::built_to_component_tree(builder_window::render(&spec()?, cfg.snapshot, crate::editor::playbook::terminology::playbook_play_labels(view_state))?)),
++            PLAYBOOK_PLAY_BODY_BUILDER => Ok(semio_plugin::built_to_component_tree(builder_window::render(&spec()?, cfg.snapshot, crate::editor::playbook::terminology::playbook_play_labels(view_state), view_state.terminology, view_state.locale)?)),
+             PLAYBOOK_PLAY_BODY_CHANGES => Ok(semio_plugin::built_to_component_tree(changes_window::render(&spec()?, crate::editor::playbook::terminology::playbook_play_labels(view_state))?)),
+             PLAYBOOK_PLAY_BODY_STEPS => Ok(semio_plugin::built_to_component_tree(steps_window::render(&spec()?, crate::editor::playbook::terminology::playbook_play_labels(view_state))?)),
+             PLAYBOOK_PLAY_BODY_ACTIVITY => Ok(semio_plugin::built_to_component_tree(activity_window::render(&spec()?, crate::editor::playbook::terminology::playbook_play_labels(view_state))?)),
+diff -urN a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🌊️embedded-flow/🦀️.rs b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🌊️embedded-flow/🦀️.rs
+--- a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🌊️embedded-flow/🦀️.rs	2026-12-23 21:04:13
++++ b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🌊️embedded-flow/🦀️.rs	2026-12-23 21:04:13
+@@ -107,7 +107,7 @@
+         question.label = label.into();
+         question.kind = kind.into();
+         if let Some((min, max, step)) = range { question.min = Some(min); question.max = Some(max); question.step = Some(step); }
+-        body = ui_admit(body.try_child(render_question_control(&question, initial.get(id).unwrap(), payload, parent_window, Some(&initial))?))?;
++        body = ui_admit(body.try_child(render_question_control(&question, initial.get(id).unwrap(), payload, parent_window, Some(&initial), labels)?))?;
+     }
+     snapshot.retire_cold();
+     ui_admit(body.try_build())
+diff -urN a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/👁️preview-and-params-body/🦀️.rs b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/👁️preview-and-params-body/🦀️.rs
+--- a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/👁️preview-and-params-body/🦀️.rs	2026-12-23 21:04:13
++++ b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/👁️preview-and-params-body/🦀️.rs	2026-12-23 21:04:13
+@@ -79,7 +79,7 @@
+ pub(super) fn render_preview_body(owner: &mut ModuleGeometryOwner, payload: &ModuleRenderPayload, labels: &ModuleLabels) -> UiAssemblyResult<BuiltNode> {
+     let slug = payload.example_id.as_str();
+     let Some(snapshot_json) = learning_program_json(slug) else {
+-        return text_node(format!("Unknown learning example: {slug}"));
++        return text_node(format!("{}: {slug}", labels.unknown_example.as_str()));
+     };
+     let host_snapshot: FlowHostSnapshot = semio_framework_pack_json::from_json_str(snapshot_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| FlowHostSnapshot::default());
+     let params = effective_params(payload);
+@@ -132,7 +132,7 @@
+     )
+ }
+ 
+-pub(super) fn render_question_control(question: &PlaybookBlock, value: &Value, payload: &ModuleRenderPayload, parent_window: Option<(&str, &str)>, initial: Option<&Value>) -> UiAssemblyResult<BuiltNode> {
++pub(super) fn render_question_control(question: &PlaybookBlock, value: &Value, payload: &ModuleRenderPayload, parent_window: Option<(&str, &str)>, initial: Option<&Value>, labels: &ModuleLabels) -> UiAssemblyResult<BuiltNode> {
+     let key = question.id.as_str();
+     let mut ids = UiListBuilder::try_new().ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "procedural question ids admission failed"))?;
+     ui_admit(ids.push(value_text(&payload.question_id)?))?;
+@@ -160,7 +160,7 @@
+         }
+         "slider" => slider(json_f64_value(value)).min(question.min.unwrap_or(0.0)).max(question.max.unwrap_or(100.0)).step(question.step.unwrap_or(1.0)).into(),
+         "boolean" => toggle(value.as_bool().unwrap_or(false)).icon(ui_text("check")?).into(),
+-        _ => return text_node(format!("Unsupported param kind: {}", question.kind)),
++        _ => return text_node(format!("{}: {}", labels.unsupported_param_kind.as_str(), question.kind)),
+     };
+     let control = bind_control(control, &format!("playbook-module.{key}.input"), &question.label, payload, if blueprint { "patchQuestions" } else { "setTryValue" }, args, Trigger::Change)?;
+     let field = ui_admit(field(ui_label(&question.label)?).try_id(format!("playbook-module.{key}")))?;
+@@ -170,7 +170,7 @@
+ pub(super) fn render_params_body(payload: &ModuleRenderPayload, labels: &ModuleLabels, parent_window: Option<(&str, &str)>, embedded: bool) -> UiAssemblyResult<BuiltNode> {
+     let slug = payload.example_id.as_str();
+     let Some(snapshot_json) = learning_program_json(slug) else {
+-        return text_node(format!("Unknown learning example: {slug}"));
++        return text_node(format!("{}: {slug}", labels.unknown_example.as_str()));
+     };
+     let host_snapshot: FlowHostSnapshot = semio_framework_pack_json::from_json_str(snapshot_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| PluginAssemblyError::new("procedural.learning-program", error.to_string()))?;
+     let spec = flow_host_snapshot_to_form_spec(&host_snapshot, &PlaybookFlowFormProducer);
+@@ -189,7 +189,7 @@
+     }
+     for question in visible {
+         let value = values.get(&question.id).cloned().unwrap_or_else(|| question.default.as_ref().map(json_from_dsl_value).unwrap_or(Value::Null));
+-        column = ui_admit(column.try_child(render_question_control(question, &value, payload, parent_window, Some(&initial))?))?;
++        column = ui_admit(column.try_child(render_question_control(question, &value, payload, parent_window, Some(&initial), labels)?))?;
+     }
+     for format in SOLID_MEDIA_FORMATS.into_iter().filter(|_| !embedded) {
+         column = ui_admit(column.try_child(media_button(payload, format, false)?))?;
+diff -urN a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/💾️media-export-and-command/🦀️.rs b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/💾️media-export-and-command/🦀️.rs
+--- a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/💾️media-export-and-command/🦀️.rs	2026-12-23 21:04:13
++++ b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/💾️media-export-and-command/🦀️.rs	2026-12-23 21:04:13
+@@ -2,47 +2,89 @@
+ 
+ use super::*;
+ 
++//#region 🔖️Faults
++const FAULT_EXPORT_PROGRAM_MISSING: &str = "playbook.module.procedural.export-program-missing";
++const FAULT_EXPORT_PROGRAM_INVALID: &str = "playbook.module.procedural.export-program-invalid";
++const FAULT_EXPORT_NO_SOLID: &str = "playbook.module.procedural.export-no-solid";
++const FAULT_EXPORT_FAILED: &str = "playbook.module.procedural.export-failed";
++const FAULT_FORMAT_UNSUPPORTED: &str = "playbook.module.procedural.format-unsupported";
++const FAULT_IMPORT_NO_DATA: &str = "playbook.module.procedural.import-no-data";
++const FAULT_IMPORT_FAILED: &str = "playbook.module.procedural.import-failed";
++
++fn module_fault(code: &'static str, message: impl Into<String>) -> Fault {
++    Fault::new(FaultOrigin::App, FaultCode::new(code), message)
++}
++
++/// 📣️ The localized notice of every refusal of the solid export and import.
++pub(super) fn module_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
++    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 7]> = std::sync::LazyLock::new(|| {
++        [
++            (FAULT_EXPORT_PROGRAM_MISSING, LocalizedLabel::native("The learning example “{example}” is not available, so there is no solid to export.", "Das Lernbeispiel „{example}“ ist nicht verfügbar, deshalb gibt es keinen Volumenkörper zum Exportieren.")),
++            (FAULT_EXPORT_PROGRAM_INVALID, LocalizedLabel::native("The learning example cannot be read, so nothing was exported.", "Das Lernbeispiel kann nicht gelesen werden, deshalb wurde nichts exportiert.")),
++            (FAULT_EXPORT_NO_SOLID, LocalizedLabel::native("There is no solid geometry to export with these parameters.", "Mit diesen Parametern gibt es keine Volumengeometrie zum Exportieren.")),
++            (FAULT_EXPORT_FAILED, LocalizedLabel::native("The solid could not be exported.", "Der Volumenkörper konnte nicht exportiert werden.")),
++            (FAULT_FORMAT_UNSUPPORTED, LocalizedLabel::native("The format “{format}” is not supported. Choose STEP, OBJ, STL or GLB.", "Das Format „{format}“ wird nicht unterstützt. STEP, OBJ, STL oder GLB wählen.")),
++            (FAULT_IMPORT_NO_DATA, LocalizedLabel::native("There is nothing to import. Choose a file first.", "Es gibt nichts zu importieren. Zuerst eine Datei wählen.")),
++            (FAULT_IMPORT_FAILED, LocalizedLabel::native("The solid geometry could not be imported. Check the file and its format.", "Die Volumengeometrie konnte nicht importiert werden. Datei und Format prüfen.")),
++        ]
++    });
++    &*NOTICES
++}
++
++/// 🚦️ Refuses a format outside [`SOLID_MEDIA_FORMATS`] before it reaches the geometry kernel.
++pub(super) fn require_solid_format(format: &str) -> Result<(), Fault> {
++    if SOLID_MEDIA_FORMATS.contains(&format) {
++        return Ok(());
++    }
++    Err(module_fault(FAULT_FORMAT_UNSUPPORTED, format!("unsupported solid format {format:?}")).with_param("format", format))
++}
++//#endregion 🔖️Faults
++
+ //#region 🔖️MediaExport
+-/// 📤️ Handles `Command::ExportSolid`: re-evaluates the active host_snapshot, exports every preview geometry handle through `flow` brep geometry session's STEP/OBJ/STL kernel codecs (GLB bridges through mesh tessellation), and stashes the JSON result on `params.__solidExport` for the host shell to read back.
+-pub(super) fn handle_export_solid(owner: &mut ModuleGeometryOwner, payload: &mut ModuleRenderPayload, format: &str) {
+-    let slug = if payload.example_id.is_empty() { "hexagonal-mushroom-column" } else { payload.example_id.as_str() };
+-    let Some(snapshot_json) = learning_program_json(slug) else {
+-        return;
+-    };
+-    let host_snapshot: FlowHostSnapshot = semio_framework_pack_json::from_json_str(snapshot_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| FlowHostSnapshot::default());
++fn stash_param(payload: &mut ModuleRenderPayload, key: &'static str, value: Value) {
++    let mut object = params_as_json(&payload.params).as_object().cloned().unwrap_or_default();
++    object.insert(key, value);
++    payload.params = json_to_dsl_value(&Value::Object(object));
++}
++
++/// 📤️ Handles `Command::ExportSolid`: re-evaluates the example's program, exports every preview and imported geometry handle through the `flow` brep geometry session's STEP/OBJ/STL kernel codecs (GLB bridges through mesh tessellation), and stashes the JSON result on `params.__solidExport` for the host shell to read back.
++pub(super) fn handle_export_solid(owner: &mut ModuleGeometryOwner, payload: &mut ModuleRenderPayload, format: &str) -> Result<(), Fault> {
++    require_solid_format(format)?;
++    let slug = payload.example_id.as_str();
++    let snapshot_json = learning_program_json(slug).ok_or_else(|| module_fault(FAULT_EXPORT_PROGRAM_MISSING, format!("no learning program for example {slug:?}")).with_param("example", slug))?;
++    let host_snapshot: FlowHostSnapshot = semio_framework_pack_json::from_json_str(snapshot_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| module_fault(FAULT_EXPORT_PROGRAM_INVALID, error.to_string()))?;
+     let params = params_as_json(&payload.params);
+     let mut handles = evaluated_preview_geometry_handles(owner, &host_snapshot, &params);
+-    if let Ok(imported) = imported_geometry_handles(owner, &params) {
+-        for handle in imported { if !handles.contains(&handle) { handles.push(handle); } }
+-    }
+     host_snapshot.retire_cold();
++    for handle in imported_geometry_handles(owner, &params).map_err(|fault| module_fault(FAULT_IMPORT_FAILED, fault.message))? {
++        if !handles.contains(&handle) {
++            handles.push(handle);
++        }
++    }
+     owner.retain_current(&handles);
+-    let result_json =
+-        if handles.is_empty() { semio_framework_pack_json::json!({ "error": "no procedural solid geometry to export" }) } else { parse_json(&owner.session.export_solid_json(&handles, format, SOLID_EXPORT_DEFLECTION), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or(semio_framework_pack_json::json!({ "error": "export failed" })) };
+-    let mut object = params_as_json(&payload.params);
+-    let Some(map) = object.as_object_mut() else {
+-        return;
+-    };
+-    map.insert("__solidExport", result_json);
+-    payload.params = json_to_dsl_value(&object);
++    if handles.is_empty() {
++        return Err(module_fault(FAULT_EXPORT_NO_SOLID, "no procedural solid geometry to export"));
++    }
++    let exported = owner.session.export_solid_json(&handles, format, SOLID_EXPORT_DEFLECTION);
++    let result = parse_json(&exported, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| module_fault(FAULT_EXPORT_FAILED, "unreadable export result"))?;
++    if let Some(reason) = result.get("error").and_then(Value::as_str) {
++        return Err(module_fault(FAULT_EXPORT_FAILED, reason));
++    }
++    stash_param(payload, "__solidExport", result);
++    Ok(())
+ }
+ 
+ /// 📥️ Handles `Command::ImportSolid`: imports `data` (UTF-8 text for STEP/OBJ, base64 for STL/GLB) as `format` through `flow` brep geometry session's in-process kernel (GLB bridges through mesh tessellation into an OBJ ingestion) and persists the replayable interchange source on `params.__solidImport`.
+-pub(super) fn handle_import_solid(owner: &mut ModuleGeometryOwner, payload: &mut ModuleRenderPayload, format: &str, data: &str) {
++pub(super) fn handle_import_solid(owner: &mut ModuleGeometryOwner, payload: &mut ModuleRenderPayload, format: &str, data: &str) -> Result<(), Fault> {
++    require_solid_format(format)?;
++    if data.is_empty() {
++        return Err(module_fault(FAULT_IMPORT_NO_DATA, "no import data provided"));
++    }
+     let source = semio_framework_pack_json::json!({ "format": format, "data": data, "tolerance": SOLID_IMPORT_TOLERANCE });
+     let params = semio_framework_pack_json::json!({ "__solidImport": source });
+-    let result_json = if data.is_empty() { semio_framework_pack_json::json!({ "error": "no import data provided" }) } else {
+-        match imported_geometry_handles(owner, &params) {
+-            Ok(_) => source,
+-            Err(_) => semio_framework_pack_json::json!({ "error": "import failed" }),
+-        }
+-    };
+-    let mut object = params_as_json(&payload.params);
+-    let Some(map) = object.as_object_mut() else {
+-        return;
+-    };
+-    map.insert("__solidImport", result_json);
+-    payload.params = json_to_dsl_value(&object);
++    imported_geometry_handles(owner, &params).map_err(|fault| module_fault(FAULT_IMPORT_FAILED, fault.message))?;
++    stash_param(payload, "__solidImport", source);
++    Ok(())
+ }
+ 
+ pub(super) fn imported_geometry_handles(owner: &mut ModuleGeometryOwner, params: &Value) -> Result<Vec<String>, Fault> {
+diff -urN a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🦀️.rs b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🦀️.rs
+--- a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🦀️.rs	2026-12-23 21:04:13
++++ b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🦀️.rs	2026-12-23 21:04:13
+@@ -112,7 +112,7 @@
+ #[path = "🧱️learning-program-and-geometry/🦀️.rs"]
+ mod learning_program_and_geometry;
+ #[cfg(test)]
+-use learning_program_and_geometry::HEX_COLUMN_LEARNING_PROGRAM_JSON;
++use learning_program_and_geometry::{HEX_COLUMN_LEARNING_PROGRAM_JSON, LEARNING_PROGRAMS};
+ use learning_program_and_geometry::{
+     apply_flow_params, bind_control, geometry_handle_for_widget, is_brep_geometry_handle, json_f64_value, json_string_value, learning_program_json, text_node, ui_admit, ui_label, ui_text, value_map, value_text, widget_id, ModuleGeometryOwner,
+     ModuleImportedGeometry,
+@@ -133,7 +133,7 @@
+ 
+ #[path = "💾️media-export-and-command/🦀️.rs"]
+ mod media_export_and_command;
+-use media_export_and_command::{handle_export_solid, handle_import_solid, imported_geometry_handles};
++use media_export_and_command::{handle_export_solid, handle_import_solid, imported_geometry_handles, module_fault_notices, require_solid_format};
+ pub use media_export_and_command::Command;
+ 
+ //#endregion 🔖️Constants
+@@ -159,6 +159,8 @@
+         flow_document_hint: native_en "Enter an authored flow.host_snapshot JSON document in Design.", native_de "Im Entwurf ein flow.host_snapshot JSON-Dokument eingeben.", reuse_en "Enter an authored flow.host_snapshot JSON document in Design.", reuse_de "Im Entwurf ein flow.host_snapshot JSON-Dokument eingeben.";
+         no_flow_inputs: native_en "No flow inputs.", native_de "Keine Flow-Eingaben.", reuse_en "No flow inputs.", reuse_de "Keine Flow-Eingaben.";
+         no_procedural_parameters: native_en "No procedural parameters.", native_de "Keine prozeduralen Parameter.", reuse_en "No procedural parameters.", reuse_de "Keine prozeduralen Parameter.";
++        unknown_example: native_en "Unknown learning example", native_de "Unbekanntes Lernbeispiel", reuse_en "Unknown learning example", reuse_de "Unbekanntes Lernbeispiel";
++        unsupported_param_kind: native_en "Unsupported parameter kind", native_de "Nicht unterstützte Parameterart", reuse_en "Unsupported parameter kind", reuse_de "Nicht unterstützte Parameterart";
+     }
+ }
+ 
+@@ -286,8 +288,8 @@
+         self.instance_owner.with_mut::<ModuleGeometryOwner, _>(|owner| {
+             let mut payload = input.snapshot.clone();
+             match input.command {
+-                Command::ExportSolid { format } => handle_export_solid(owner, &mut payload, format),
+-                Command::ImportSolid { format, data } => handle_import_solid(owner, &mut payload, format, data),
++                Command::ExportSolid { format } => handle_export_solid(owner, &mut payload, format)?,
++                Command::ImportSolid { format, data } => handle_import_solid(owner, &mut payload, format, data)?,
+                 Command::EvaluateEmbeddedFlow { .. } => return Err(Fault::from("embedded flow requires its retained evaluator")),
+                 Command::ExportPreviewGlb => return Err(Fault::from("GLB download requires its retained exporter")),
+             }
+@@ -529,13 +531,17 @@
+                 let body_key = args.and_then(|value| value.get("bodyKey")).and_then(DslValue::as_str).ok_or_else(|| Fault::from("embedded flow body is required"))?.into();
+                 Ok(Command::EvaluateEmbeddedFlow { payload_json, body_key })
+             }
+-            ACTION_EXPORT_SOLID => Ok(Command::ExportSolid { format }),
++            ACTION_EXPORT_SOLID => {
++                require_solid_format(&format)?;
++                Ok(Command::ExportSolid { format })
++            }
+             ACTION_EXPORT_PREVIEW_GLB => Ok(Command::ExportPreviewGlb),
+             ACTION_IMPORT_SOLID => {
++                require_solid_format(&format)?;
+                 let data = args.and_then(|value| value.get("data")).and_then(DslValue::as_str).unwrap_or("").to_string();
+                 Ok(Command::ImportSolid { format, data })
+             }
+-            other => Err(Fault::from(format!("action '{other}' is not supported by {MODULE_APP_ID}"))),
++            other => Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("action '{other}' is not supported by {MODULE_APP_ID}"))),
+         }
+     }
+ 
+@@ -551,6 +557,10 @@
+         Err(Fault::from("playbook.module.procedural.geometry-instance-owner-required"))
+     }
+ 
++    fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
++        module_fault_notices()
++    }
++
+     fn build_instance_operation_owner() -> Box<dyn ArtifactInstanceOperationOwner> {
+         Box::new(ModuleGeometryOwner::new())
+     }
+@@ -649,7 +659,7 @@
+         bundle = bundle.contributes_topic(topic, DslValue::object([
+             ("appId".to_string(), DslValue::String(MODULE_APP_ID.to_string())),
+             (kind_key.to_string(), DslValue::String("buildingComponent".to_string())),
+-            ("label".to_string(), if topic == "forms.questionKind" { semio_framework_value::ToValue::to_value(&LocalizedLabel::native("Building Component", "Bauteil")) } else { DslValue::String("Building Component".to_string()) }),
++            ("label".to_string(), semio_framework_value::ToValue::to_value(&LocalizedLabel::native("Building Component", "Bauteil"))),
+             ("iconId".to_string(), DslValue::String("building".to_string())),
+             ("defaultValueJson".to_string(), DslValue::String(r#"{"height":6,"radius":0.5,"sides":6}"#.to_string())),
+             ("paramsBodyKey".to_string(), DslValue::String(BODY_PARAMS.to_string())),
+@@ -657,7 +667,7 @@
+         ]));
+     }
+     for (kind, label, icon, params, preview) in [
+-        ("flow", LocalizedLabel::native("Flow", "Flow"), "workflow", BODY_FLOW_PARAMS, BODY_FLOW_PREVIEW),
++        ("flow", LocalizedLabel::native("Flow", "Fluss"), "workflow", BODY_FLOW_PARAMS, BODY_FLOW_PREVIEW),
+         ("procedural3d", LocalizedLabel::native("Procedural 3D", "Prozedurales 3D"), "box", BODY_PROCEDURAL_PARAMS, BODY_PROCEDURAL_PREVIEW),
+     ] {
+         bundle = bundle.contributes_topic("forms.questionKind", DslValue::object([
+diff -urN a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:04:13
++++ b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:04:13
+@@ -70,6 +70,7 @@
+     assert_eq!(topic["topic"], fixture["topic"]);
+     assert_eq!(topic["payload"]["appId"], fixture["appId"]);
+     assert_eq!(topic["payload"]["blockKind"], fixture["blockKind"]);
++    assert_eq!(topic["payload"]["label"], fixture["formsLabels"]);
+     let forms_topic = descriptor["contributions"]["topicContributions"].as_array().expect("topics").iter().find(|topic| topic["topic"] == fixture["formsTopic"]).expect("Forms question provider");
+     assert_eq!(forms_topic["payload"]["questionKind"], fixture["blockKind"]);
+     assert_eq!(forms_topic["payload"]["appId"], fixture["appId"]);
+@@ -79,6 +80,70 @@
+ }
+ 
+ #[test]
++fn solid_export_and_import_match_the_shared_vectors() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📤️solid-export/🔣️.json")).expect("independent export vectors");
++    let owned = |value: &serde_json::Value| parse_json(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("owned vector");
++    let notices = semio_framework::fault_notice_definitions(<ModuleApp as ArtifactApp>::fault_notices());
++    assert!(semio_framework::validate_fault_notices(&notices).is_empty());
++    let offered: Vec<&str> = LEARNING_PROGRAMS.iter().map(|(id, _)| *id).collect();
++    assert_eq!(offered, fixture["examples"].as_array().expect("examples").iter().map(|row| row["id"].as_str().unwrap()).collect::<Vec<_>>(), "every offered example has an export vector");
++    let mut owner = ModuleGeometryOwner::new();
++    for example in fixture["examples"].as_array().unwrap() {
++        for format in SOLID_MEDIA_FORMATS {
++            let mut payload = ModuleRenderPayload { example_id: example["id"].as_str().unwrap().into(), params: json_to_dsl_value(&owned(&example["parameters"])), ..default_payload() };
++            handle_export_solid(&mut owner, &mut payload, format).unwrap_or_else(|fault| panic!("{format}: {}", fault.describe()));
++            let exported: serde_json::Value = serde_json::from_str(&json_to_string(params_as_json(&payload.params).get("__solidExport").expect("export result"))).unwrap();
++            assert_eq!(exported["format"], format);
++            let data = exported["data"].as_str().filter(|data| !data.is_empty()).expect("exported geometry");
++            if format == "obj" {
++                let heights: Vec<f64> = data.lines().filter_map(|line| line.strip_prefix("v ")).map(|vertex| vertex.split_whitespace().nth(2).and_then(|z| z.parse().ok()).expect("vertex height")).collect();
++                let extent = heights.iter().copied().fold(f64::NEG_INFINITY, f64::max) - heights.iter().copied().fold(f64::INFINITY, f64::min);
++                assert!((extent - example["height"].as_f64().unwrap()).abs() < 1e-5, "exported height {extent}");
++            }
++        }
++    }
++    for row in fixture["refusals"].as_array().expect("refusals") {
++        let mut payload = ModuleRenderPayload { example_id: row["exampleId"].as_str().unwrap().into(), ..default_payload() };
++        let before = payload.clone();
++        let format = row["format"].as_str().unwrap();
++        let fault = match row["data"].as_str() {
++            Some(data) => handle_import_solid(&mut owner, &mut payload, format, data),
++            None => handle_export_solid(&mut owner, &mut payload, format),
++        }.expect_err("refused");
++        assert_eq!(fault.code.0.to_string(), row["code"].as_str().unwrap());
++        assert_eq!(payload, before, "a refusal leaves the payload untouched");
++        for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
++            let text = semio_framework::fault_notice_text(&notices, row["code"].as_str().unwrap(), fault.params.as_deref(), Terminology::Native, locale);
++            assert_eq!(text.as_deref(), row[key].as_str());
++        }
++    }
++    for _ in 0..1_000_000 {
++        let grant = quoted_close_grant(&owner, 65_536);
++        if matches!(close_turn(&mut owner, grant), PluginLifecycleStep::Complete(_)) { break; }
++    }
++    assert!(owner.terminal_is_empty());
++}
++
++#[semio_framework_async_macros::async_test]
++async fn solid_actions_refuse_an_unsupported_format_before_dispatch() {
++    for action in [ACTION_EXPORT_SOLID, ACTION_IMPORT_SOLID] {
++        let mut args = Some(json_to_dsl_value(&semio_framework_pack_json::json!({ "format": "dwg", "data": "x" })));
++        let fault = <ModuleApp as ArtifactApp>::command_from_action(action, &mut args, &mut None).await.expect_err("refused");
++        assert_eq!(fault.code.0.to_string(), "playbook.module.procedural.format-unsupported");
++    }
++}
++
++#[test]
++fn unsupported_param_kinds_are_named_in_the_shell_language() {
++    let question: PlaybookBlock = semio_framework_pack_json::from_json_str(r#"{"id":"when","label":"When","kind":"date"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("owned block decoder");
++    for (locale, expected) in [(Locale::En, "Unsupported parameter kind: date"), (Locale::De, "Nicht unterstützte Parameterart: date")] {
++        let node = render_question_control(&question, &Value::Null, &default_payload(), None, None, ModuleLabels::labels(locale, Terminology::Native)).expect("notice");
++        let rendered = artifact_app_laws::project_and_retire_fixture_tree(built_to_component_tree(node)).expect("retire notice tree");
++        assert!(rendered.contains(expected), "{rendered}");
++    }
++}
++
++#[test]
+ fn procedural_parameter_controls_match_the_json_oracle() {
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎚️controls.json")).expect("independent control vectors");
+     for row in fixture["cases"].as_array().expect("controls") {
+@@ -93,7 +158,7 @@
+             interactive: row["interactive"].as_bool().expect("interactive"),
+             ..default_payload()
+         };
+-        let node = render_question_control(&question, &value, &payload, None, None).expect("semantic control");
++        let node = render_question_control(&question, &value, &payload, None, None, ModuleLabels::labels(Locale::En, Terminology::Native)).expect("semantic control");
+         let rendered = artifact_app_laws::project_and_retire_fixture_tree(built_to_component_tree(node)).expect("retire control tree");
+         let tree: serde_json::Value = serde_json::from_str(&rendered).expect("independent semantic JSON oracle");
+         let actual = &tree["children"][0];
+@@ -220,6 +285,7 @@
+     assert_eq!(topic.topic, "playbook.blockKind");
+     assert!(topic.payload.as_object().is_some());
+     assert_eq!(topic.payload.get("blockKind").and_then(DslValue::as_str), Some("buildingComponent"));
++    assert_eq!(topic.payload.get("label"), manifest.topic_contributions[1].payload.get("label"), "both hosts receive the same localized label");
+     assert_eq!(topic.payload.get("paramsBodyKey").and_then(DslValue::as_str), Some(BODY_PARAMS));
+     assert_eq!(topic.payload.get("previewBodyKey").and_then(DslValue::as_str), Some(BODY_PREVIEW));
+ 
+@@ -280,17 +346,6 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+-async fn import_solid_action_reports_error_when_no_data_given() {
+-    let mut app = new_app().await;
+-    let import_args = json_to_dsl_value(&semio_framework_pack_json::json!({ "format": "obj" }));
+-    act(&mut app, ACTION_IMPORT_SOLID, Some(&import_args)).await;
+-    let payload = app.snapshot().expect("projection");
+-    let import = payload.params.get("__solidImport").expect("import result present");
+-    assert!(import.get("error").is_some());
+-    artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
+-}
+-
+-#[semio_framework_async_macros::async_test]
+ async fn export_solid_declares_only_format_arg_and_materializes_default() {
+     use semio_plugin::app::AppActionRegistry;
+     let definition = create_module_app().await.expect("MODULE_APP_ID must be a canonical surface id").definition;
+@@ -445,7 +500,7 @@
+     let mut second = ModuleGeometryOwner::new();
+     for source in fixture["imports"].as_array().expect("durable imports") {
+         let mut payload = default_payload();
+-        handle_import_solid(&mut first, &mut payload, source["format"].as_str().unwrap(), source["data"].as_str().unwrap());
++        handle_import_solid(&mut first, &mut payload, source["format"].as_str().unwrap(), source["data"].as_str().unwrap()).expect("durable import");
+         let stored = params_as_json(&payload.params);
+         assert_eq!(serde_json::from_str::<serde_json::Value>(&json_to_string(stored.get("__solidImport").expect("source"))).unwrap(), *source);
+         let handles = imported_geometry_handles(&mut first, &stored).expect("first authority");
+@@ -460,7 +515,7 @@
+         assert_eq!(original_data, reopened_data, "durable replay preserves geometry rather than ephemeral handles");
+         assert_eq!(imported_geometry_handles(&mut second, &stored).unwrap(), replayed, "same live source reuses the instance cache");
+         let before = json_to_string(&params_as_json(&payload.params));
+-        handle_export_solid(&mut second, &mut payload, "obj");
++        handle_export_solid(&mut second, &mut payload, "obj").expect("export of the replayed source");
+         assert!(!params_as_json(&payload.params).get("__solidExport").unwrap().get("error").is_some());
+         assert_eq!(json_to_string(&stored), before);
+     }
+@@ -753,7 +808,7 @@
+     assert_ne!(changed_settings["editArguments"]["initialValueJsonChunks"], settings["editArguments"]["initialValueJsonChunks"]);
+     assert!(blueprint_settings.get("editIdentityArguments").is_none());
+     drop(args);
+-    let node = render_question_control(&question, &value, &owner_payload, Some(("fill-a", "forms-try")), Some(&initial)).unwrap();
++    let node = render_question_control(&question, &value, &owner_payload, Some(("fill-a", "forms-try")), Some(&initial), ModuleLabels::labels(Locale::En, Terminology::Native)).unwrap();
+     let rendered = artifact_app_laws::project_and_retire_fixture_tree(built_to_component_tree(node)).unwrap();
+     let tree: serde_json::Value = serde_json::from_str(&rendered).unwrap();
+     assert_eq!(carrier_text(&tree["children"][0]), text);
+@@ -761,7 +816,7 @@
+         let mut question = question.clone();
+         question.kind = row["kind"].as_str().unwrap().into();
+         let value = Value::from(row["value"].as_str().unwrap());
+-        let node = render_question_control(&question, &value, &owner_payload, Some(("fill-a", "forms-try")), Some(&semio_framework_pack_json::json!({ "message": "" }))).unwrap();
++        let node = render_question_control(&question, &value, &owner_payload, Some(("fill-a", "forms-try")), Some(&semio_framework_pack_json::json!({ "message": "" })), ModuleLabels::labels(Locale::En, Terminology::Native)).unwrap();
+         let rendered = artifact_app_laws::project_and_retire_fixture_tree(built_to_component_tree(node)).unwrap();
+         let tree: serde_json::Value = serde_json::from_str(&rendered).unwrap();
+         assert_eq!(tree["children"][0]["component"]["kind"], "text-editor");
+diff -urN a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🚧️declared-action-law/🦀️.rs b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🚧️declared-action-law/🦀️.rs
+--- a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🚧️declared-action-law/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🚧️declared-action-law/🦀️.rs	2026-12-23 21:04:13
+@@ -0,0 +1,9 @@
++//! 🚧️ The declared-action law of this app.
++
++use super::*;
++
++/// 🚧️ No declared action of this editor leads nowhere.
++#[semio_framework_async_macros::async_test]
++async fn every_declared_action_has_a_handler() {
++    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<ModuleApp>(|| semio_framework_async::poll::resolve_ready(create_module_app()).expect("module app").definition).await;
++}
+diff -urN a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🧫️fixtures/📤️solid-export/🔣️.json b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🧫️fixtures/📤️solid-export/🔣️.json
+--- a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🧫️fixtures/📤️solid-export/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🧫️fixtures/📤️solid-export/🔣️.json	2026-12-23 21:04:13
+@@ -0,0 +1,44 @@
++{
++  "examples": [
++    { "id": "hexagonal-mushroom-column", "parameters": { "height": 4, "radius": 0.5, "sides": 6 }, "height": 4 }
++  ],
++  "refusals": [
++    {
++      "exampleId": "ä",
++      "format": "obj",
++      "code": "playbook.module.procedural.export-program-missing",
++      "en": "The learning example “ä” is not available, so there is no solid to export.",
++      "de": "Das Lernbeispiel „ä“ ist nicht verfügbar, deshalb gibt es keinen Volumenkörper zum Exportieren."
++    },
++    {
++      "exampleId": "",
++      "format": "step",
++      "code": "playbook.module.procedural.export-program-missing",
++      "en": "The learning example “” is not available, so there is no solid to export.",
++      "de": "Das Lernbeispiel „“ ist nicht verfügbar, deshalb gibt es keinen Volumenkörper zum Exportieren."
++    },
++    {
++      "exampleId": "hexagonal-mushroom-column",
++      "format": "dwg",
++      "code": "playbook.module.procedural.format-unsupported",
++      "en": "The format “dwg” is not supported. Choose STEP, OBJ, STL or GLB.",
++      "de": "Das Format „dwg“ wird nicht unterstützt. STEP, OBJ, STL oder GLB wählen."
++    },
++    {
++      "exampleId": "hexagonal-mushroom-column",
++      "format": "obj",
++      "data": "",
++      "code": "playbook.module.procedural.import-no-data",
++      "en": "There is nothing to import. Choose a file first.",
++      "de": "Es gibt nichts zu importieren. Zuerst eine Datei wählen."
++    },
++    {
++      "exampleId": "hexagonal-mushroom-column",
++      "format": "stl",
++      "data": "%",
++      "code": "playbook.module.procedural.import-failed",
++      "en": "The solid geometry could not be imported. Check the file and its format.",
++      "de": "Die Volumengeometrie konnte nicht importiert werden. Datei und Format prüfen."
++    }
++  ]
++}
+diff -urN a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧱️learning-program-and-geometry/🦀️.rs b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧱️learning-program-and-geometry/🦀️.rs
+--- a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧱️learning-program-and-geometry/🦀️.rs	2026-12-23 21:04:13
++++ b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧱️learning-program-and-geometry/🦀️.rs	2026-12-23 21:04:13
+@@ -40,11 +40,11 @@
+ //#endregion 🔖️Constants
+ 
+ //#region 🔖️Payload
++/// 📚️ Every learning example this module offers, with its authored program; preview, parameters, evaluation and export all resolve through it.
++pub(super) const LEARNING_PROGRAMS: &[(&str, &str)] = &[("hexagonal-mushroom-column", HEX_COLUMN_LEARNING_PROGRAM_JSON)];
++
+ pub(super) fn learning_program_json(slug: &str) -> Option<&'static str> {
+-    match slug {
+-        "hexagonal-mushroom-column" => Some(HEX_COLUMN_LEARNING_PROGRAM_JSON),
+-        _ => None,
+-    }
++    LEARNING_PROGRAMS.iter().find(|(id, _)| *id == slug).map(|(_, program)| *program)
+ }
+ 
+ pub(super) fn json_f64_value(value: &Value) -> f64 {
+diff -urN a/🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🦀️.rs	2026-12-23 21:04:13
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🦀️.rs	2026-12-23 21:04:13
+@@ -775,20 +775,20 @@
+     #[value(rename_all = "camelCase")]
+     struct BlockKindPayload {
+         block_kind: String,
+-        label: String,
++        label: semio_ui_locale::LocalizedLabel,
+         icon_id: String,
+     }
+ 
+     /// 🧩️ Resolves a plugin's playbook block-kind palette entries from its manifest contributions'
+     /// open `topic_contributions` entries tagged `"playbook.blockKind"` — decodes into the same
+-    /// `(block_kind, label, icon_id)` triple [`build_palette`]'s `extensions` parameter expects.
+-    pub fn resolve_block_kind_extensions(contributions: &[ProgramContributionEntry]) -> Vec<(String, String, String)> {
++    /// `(block_kind, label, icon_id)` triple [`build_palette`]'s `extensions` parameter expects, the label in the shell's axes.
++    pub fn resolve_block_kind_extensions(contributions: &[ProgramContributionEntry], terminology: semio_ui_locale::Terminology, locale: semio_ui_locale::Locale) -> Vec<(String, String, String)> {
+         contributions
+             .iter()
+             .filter_map(|entry| {
+                 let topic = entry.topic_contribution.as_ref().filter(|topic| topic.topic == "playbook.blockKind")?;
+                 let payload = topic.decode::<BlockKindPayload>().ok()?;
+-                Some((payload.block_kind, payload.label, payload.icon_id))
++                Some((payload.block_kind, payload.label.resolve(terminology, locale).to_string(), payload.icon_id))
+             })
+             .collect()
+     }
+diff -urN a/🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🧪️tests/🔬️builder-kit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🧪️tests/🔬️builder-kit/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🧪️tests/🔬️builder-kit/🦀️.rs	2026-12-23 21:04:13
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🧪️tests/🔬️builder-kit/🦀️.rs	2026-12-23 21:04:13
+@@ -24,7 +24,7 @@
+                 DslValue::object([
+                     ("appId".to_string(), DslValue::String("playbook-module-procedural".to_string())),
+                     ("blockKind".to_string(), DslValue::String("buildingComponent".to_string())),
+-                    ("label".to_string(), DslValue::String("Building Component".to_string())),
++                    ("label".to_string(), semio_framework_value::ToValue::to_value(&semio_ui_locale::LocalizedLabel::native("Building Component", "Bauteil"))),
+                     ("iconId".to_string(), DslValue::String("building".to_string())),
+                     ("defaultValueJson".to_string(), DslValue::String("{}".to_string())),
+                     ("paramsBodyKey".to_string(), DslValue::String("params".to_string())),
+@@ -36,15 +36,17 @@
+ 
+     #[test]
+     fn resolve_block_kind_extensions_reads_open_topic_contribution() {
+-        let extensions = resolve_block_kind_extensions(&[open_topic_entry()]);
+-        assert_eq!(extensions, vec![("buildingComponent".to_string(), "Building Component".to_string(), "building".to_string())]);
++        for (locale, label) in [(semio_ui_locale::Locale::En, "Building Component"), (semio_ui_locale::Locale::De, "Bauteil")] {
++            let extensions = resolve_block_kind_extensions(&[open_topic_entry()], semio_ui_locale::Terminology::Native, locale);
++            assert_eq!(extensions, vec![("buildingComponent".to_string(), label.to_string(), "building".to_string())]);
++        }
+     }
+ 
+     #[test]
+     fn resolve_block_kind_extensions_ignores_unrelated_topics() {
+         let mut entry = open_topic_entry();
+         entry.topic_contribution = Some(semio_framework::TopicContribution::new("cad.computer", DslValue::object([("unrelated".to_string(), DslValue::Bool(true))])));
+-        let extensions = resolve_block_kind_extensions(&[entry]);
++        let extensions = resolve_block_kind_extensions(&[entry], semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En);
+         assert!(extensions.is_empty());
+     }
+ }

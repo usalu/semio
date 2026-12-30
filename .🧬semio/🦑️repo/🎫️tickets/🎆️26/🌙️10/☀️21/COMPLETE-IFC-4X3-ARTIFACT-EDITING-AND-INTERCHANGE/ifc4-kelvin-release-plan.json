@@ -1,0 +1,74 @@
+[
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "before": "d7a4af56e7f68f38e584ee52fa8219f02da95e6ec8c0add898e6ecca6fe5f87e",
+    "after": "94fbf0f7d2042cc9fdaf8df92bbe7deef03288789110a3943ee8e47b854373a0",
+    "bytes": 36989
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/numeric-source.ts",
+    "before": "d6f63ca832d464629d9e158b8c6f279f95a23287c50fa725d5790b7fb348edaf",
+    "after": "6562fe76baa69ee67931ae04b341140e04968b0d172c30a262092383a80e28c6",
+    "bytes": 5862
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🔎️details/✏️edit/private_label.ts",
+    "before": "c74d42ac2a6e0f6bb04944372be978c9ac290a612d561530efa2df3be80df4ba",
+    "after": "28cff29dcbac934832016ff2e6be2db1d07ea5b64dd364241f43ac421d9cc143",
+    "bytes": 20234
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "before": "bbca7e8843502f965af88b9ef0fdec2c61f55dc4bc6fd3c2a8594e292dd40fa7",
+    "after": "edb3371e14b76d2acf2fe410141b4e5e124b12f147dfb81ccb17b826561b262c",
+    "bytes": 39923
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-source.ts",
+    "before": "08325252c8870c08a66b6745a2e36606dfd075847be3195f0e778d964e12d629",
+    "after": "6d72d6af3cbac8264523a1feebfe686bfc96c5caa5a01dc4cd11dc20701bfbcf",
+    "bytes": 10441
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "681cdce3806706530a939ced714b3b213349ab63b70caec7a388a86f0ed321fb",
+    "after": "d3023dd9d624f1e71043c68bb4eb363b3c5aa2bebe1e55bacff91ea7a63a5bf2",
+    "bytes": 31911
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-replay.ts",
+    "before": "9a93a7dd5ea2f8875820af219afa18e0e15990806c684736b4af237d9cc36bbb",
+    "after": "991baabfe41258123bf71ea080f730476accb1fa2285247e80926b805b47b23c",
+    "bytes": 8503
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-panel.ts",
+    "before": "8302195c1da483dd1b67db8ff93814231901d270401d1dd8693bc09c85047ce2",
+    "after": "9a776849f67ab3e744c50c10f7ab846f32abdb489986a6222ec1e8ed417fe9ed",
+    "bytes": 34888
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-scalar-ui.ts",
+    "before": "2a4b457b5f9a7d10578a0ec749961c6d6e6af5683f8b4b66a1b3ce44cd6e5f2a",
+    "after": "2fd8972d84d2b9b03d9c92b07a88a32fc977c39df808a9e624276f7c036596d5",
+    "bytes": 3430
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts",
+    "before": "b3945a502acee6b193941124f918c98d3772ae4c6b182d333543b1d988774f53",
+    "after": "9f3b896accd440e14012f15c29a6c4c36856b36e5d10675263ef929095209c9c",
+    "bytes": 34026
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/project-measure-unit.ts",
+    "before": "4aa84633f52a504d7b9ca38a7bdad66bcf95ceb5a0cf5d82674a7fa024bae4fd",
+    "after": "5139aef42053aeba5e2dd31506a384010dc444a8c683c28745e9bab1a23532f5",
+    "bytes": 4150
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🔎️details/✏️edit/earlier_property_query.ts",
+    "before": "8cc6920882070356119e188f1991e48a5d8a5864cebb5e2ca1577acd13c5a502",
+    "after": "be43a6d344083eb389b00337fa59ec1c160a63591f84600a3b64714d5d86840f",
+    "bytes": 21726
+  }
+]

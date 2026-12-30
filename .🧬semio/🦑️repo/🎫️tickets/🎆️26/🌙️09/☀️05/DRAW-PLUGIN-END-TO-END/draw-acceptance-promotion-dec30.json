@@ -1,0 +1,56 @@
+[
+  {
+    "id": "running",
+    "sameRun": true,
+    "sameCommand": true,
+    "state": "running",
+    "exitCode": null,
+    "samePins": false,
+    "result": "waiting"
+  },
+  {
+    "id": "verified",
+    "sameRun": true,
+    "sameCommand": true,
+    "state": "finished",
+    "exitCode": 0,
+    "samePins": true,
+    "result": "ready"
+  },
+  {
+    "id": "different-bytes",
+    "sameRun": true,
+    "sameCommand": true,
+    "state": "finished",
+    "exitCode": 0,
+    "samePins": false,
+    "result": "refused"
+  },
+  {
+    "id": "wrong-command",
+    "sameRun": true,
+    "sameCommand": false,
+    "state": "finished",
+    "exitCode": 0,
+    "samePins": true,
+    "result": "refused"
+  },
+  {
+    "id": "wrong-run",
+    "sameRun": false,
+    "sameCommand": true,
+    "state": "finished",
+    "exitCode": 0,
+    "samePins": true,
+    "result": "refused"
+  },
+  {
+    "id": "failed-browser",
+    "sameRun": true,
+    "sameCommand": true,
+    "state": "finished",
+    "exitCode": 1,
+    "samePins": true,
+    "result": "refused"
+  }
+]

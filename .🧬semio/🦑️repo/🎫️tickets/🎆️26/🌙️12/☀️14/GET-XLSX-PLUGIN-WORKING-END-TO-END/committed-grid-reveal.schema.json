@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.ui.committed-grid-reveal.v1",
+  "title": "Proposed committed grid reveal receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "kind",
+    "token",
+    "instanceId",
+    "documentRevision",
+    "windowId",
+    "windowKind",
+    "domain",
+    "pick"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "committed-grid-reveal"
+    },
+    "token": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receiver",
+        "operation",
+        "generation",
+        "sequence",
+        "attempt"
+      ],
+      "properties": {
+        "receiver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "operation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      }
+    },
+    "instanceId": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "documentRevision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "windowId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "windowKind": {
+      "const": "framework.window.table"
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "pick": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    }
+  }
+}

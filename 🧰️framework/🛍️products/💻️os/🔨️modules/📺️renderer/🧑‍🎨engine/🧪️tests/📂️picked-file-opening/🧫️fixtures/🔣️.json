@@ -19,7 +19,8 @@
           "enum": [
             "accepted",
             "failed",
-            "cancelled"
+            "cancelled",
+            "adopted-cancelled"
           ]
         },
         "outcome": {
@@ -53,6 +54,12 @@
       "commit": "cancelled",
       "outcome": "cancelled",
       "destroy": true
+    },
+    {
+      "name": "cancellation after adoption retains the published instance",
+      "commit": "adopted-cancelled",
+      "outcome": "opened",
+      "destroy": false
     }
   ]
 }

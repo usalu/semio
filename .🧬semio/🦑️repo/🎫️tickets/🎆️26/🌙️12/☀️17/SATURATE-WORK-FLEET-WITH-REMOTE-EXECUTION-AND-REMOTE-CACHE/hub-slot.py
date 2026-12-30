@@ -1,5 +1,5 @@
 """🎟️ Runs one heavy command on the hub when one of the shared slots is free, so that several sessions together cannot starve the replica daemon. The session that holds the fewest slots comes first, then first come first served; the last slot opens only while the hub has EXTRA_FREE_MB to spare.
-Usage: python3 -I hub-slot.py <session> <command> [arguments...]    Status: python3 -I hub-slot.py status    HUB_SLOT_FIRST=1 puts a command in front of all waiting ones, only on the word of the main session; the last slot is kept for such a command while one is waiting, otherwise anybody may use it. While the file `quiet` exists nothing starts, except with HUB_SLOT_QUIET_OK=1, also only on that word; the others keep their places and are skipped."""
+Usage: python3 -I hub-slot.py <session> <command> [arguments...]    Status: python3 -I hub-slot.py status    HUB_SLOT_FIRST=1 puts a command in front of all waiting ones, only on the word of the main session; the last slot is kept for such a command while one is waiting, otherwise anybody may use it. While the file `quiet` exists nothing starts, except with HUB_SLOT_QUIET_OK=1, also only on that word; the others keep their places and are skipped. The file `width` holds how many slots may be used at once (main session; without it all)."""
 import fcntl,json,os,signal,subprocess,sys,time
 os.environ['SEMIO_REPO_SELF_REINSTALL']='off'
 D=os.environ.get("HUB_SLOT_DIRECTORY") or os.path.expanduser("~/.local/share/semio/hub-slots");Q=D+"/queue";os.makedirs(Q,exist_ok=True);SLOTS=4;LONGEST=45;EXTRA_FREE_MB=8192;EXTRA_LOAD=float(os.environ.get('HUB_SLOT_EXTRA_LOAD') or 60)
@@ -45,6 +45,9 @@ def startable():
             if json.loads(open(Q+"/"+name).read()).get("quiet"): allowed.append(name)
         except (FileNotFoundError,ValueError): pass
     return allowed
+def width():
+    try: return max(1,min(SLOTS,int(open(D+"/width").read().split()[0])))
+    except (OSError,ValueError,IndexError): return SLOTS
 def held(index):
     handle=open(f"{D}/slot-{index}","a+")
     try: fcntl.flock(handle,fcntl.LOCK_EX|fcntl.LOCK_NB);return handle
@@ -52,6 +55,8 @@ def held(index):
 def held_minutes(index): return (time.time()-os.path.getmtime(f"{D}/slot-{index}"))/60
 def status():
     print(RULE)
+    if os.path.exists(D+"/quiet"): print("QUIET, nothing starts:",open(D+"/quiet").read().strip())
+    if width()<SLOTS: print(f"WIDTH: {width()} of {SLOTS} slots in use")
     for index in range(SLOTS):
         handle=held(index)
         if handle: handle.close();continue
@@ -72,7 +77,7 @@ open(Q+"/."+me,"w").write(note);os.rename(Q+"/."+me,Q+"/"+me);slot=None;told=0
 try:
     while slot is None:
         if startable()[:1]==[me]:
-            for index in range(SLOTS if os.environ.get("HUB_SLOT_FIRST") or not any(n.startswith("0-") for n in waiting()) else SLOTS-1):
+            for index in range(min(width(),SLOTS if os.environ.get("HUB_SLOT_FIRST") or not any(n.startswith("0-") for n in waiting()) else SLOTS-1)):
                 if index==SLOTS-1 and not spare(): break
                 slot=held(index)
                 if slot: break

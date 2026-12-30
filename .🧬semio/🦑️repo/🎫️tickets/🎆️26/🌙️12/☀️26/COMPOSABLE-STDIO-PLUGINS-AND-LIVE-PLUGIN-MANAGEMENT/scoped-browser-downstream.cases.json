@@ -1,0 +1,29 @@
+[
+  [
+    "✏️s/🧑‍💻dev/📜️script.ts",
+    "stdio-format-claims"
+  ],
+  [
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts",
+    "channel-version",
+    "check-descriptors"
+  ],
+  [
+    "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/📜️script.ts",
+    "generate"
+  ],
+  [
+    "✏️s/🧑‍💻dev/📜️script.ts",
+    "stdio-format-claims",
+    "check"
+  ],
+  [
+    "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/📜️script.ts",
+    "check"
+  ],
+  [
+    "🌎️hub/📦️packages/🦀️rust/📜️script.ts",
+    "live-trusted-catalog-check",
+    "--mounted-all"
+  ]
+]

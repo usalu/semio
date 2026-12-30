@@ -1,0 +1,7 @@
+# Archive Replacement Identity Audit
+
+The active archive stores a five-field mounted_archive tuple; the replacement stores a four-field tuple. The envelope copies the full original authority under a charge calculated with size_of_val and compares it exactly on re-entry. Replacement cancellation and commit currently check the replacement handle, picker source and publication lease; neither authenticates the fifth decoder identity. A replacement should preserve the full tuple and compare against the linked live archive authority, rather than equating a later maintenance turn with the original decoder.
+
+A complete live Rust search finds no producer setting active.mounted_archive to Some. The actual picker admission in envelope-jobs accepts a separate four-field picker_authority, verifies source.matches(cx), and sets only picker_authority; the typed operation checks that field on receipt. Therefore preserving the five-field replacement tuple alone does not make its authority path reachable. Its original decoder binding needs genuine admission and paid custody at that producer seam.
+
+Existing mounted-grant-archive-publication and folder-reload cancellation and round-trip tests exercise archive routes but do not mention either mounted_archive or decoder identity. A focused identity substitution and cancellation law is needed to verify that authority chain. This audit used live sources and did not execute a compiler.

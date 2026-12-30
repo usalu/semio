@@ -107,17 +107,27 @@ pub fn binding(document: &model::Din16798Snapshot, report: &norm::CheckReport, i
     projection_kit::binding_where(report, |check| owner_entity(document, check).is_some_and(|owner| ids.contains(&owner.as_str())))
 }
 
-/// 📶️ The governing binding of every document row that owns a check, in one pass over the report and equal to [`binding`] of that row alone; the projection reads it per row instead of scanning the report once per row.
+/// 📶️ The governing binding of every document row that owns a check, in one pass over the report and equal to [`binding`] of that row alone: an open row without a ratio gives the status and never hides the worst ratio; the projection reads it per row instead of scanning the report once per row.
 pub fn bindings(document: &model::Din16798Snapshot, report: &norm::CheckReport) -> std::collections::HashMap<String, UtilisationBinding> {
     let rows: std::collections::HashSet<&str> = document.zones.iter().map(|e| e.id.as_str()).chain(document.vent_systems.iter().map(|e| e.id.as_str())).collect();
-    let mut governing: std::collections::HashMap<&str, &norm::CheckResult> = std::collections::HashMap::new();
+    let mut governing: std::collections::HashMap<&str, (&norm::CheckResult, Option<&norm::CheckResult>)> = std::collections::HashMap::new();
     for check in report.checks.iter().filter(|c| c.status != norm::CheckStatus::NotApplicable && c.utilization.is_finite()) {
         let owner = base_id(&check.subject.entity_id);
-        if rows.contains(owner) && governing.get(owner).is_none_or(|known| check.utilization.total_cmp(&known.utilization).is_ge()) {
-            governing.insert(owner, check);
+        if !rows.contains(owner) {
+            continue;
+        }
+        let (worst, rated) = governing.entry(owner).or_insert((check, None));
+        if check.verdict_cmp(worst).is_gt() {
+            *worst = check;
+        }
+        if check.rated_utilisation().is_some() && rated.is_none_or(|known| check.verdict_cmp(known).is_gt()) {
+            *rated = Some(check);
         }
     }
-    governing.into_iter().map(|(owner, check)| (owner.to_owned(), projection_kit::binding_of_check(check))).collect()
+    governing.into_iter().map(|(owner, (worst, rated))| {
+        let ratio = rated.and_then(norm::CheckResult::rated_utilisation).map(|ratio| ratio.max(0.0));
+        (owner.to_owned(), UtilisationBinding { ratio, ..projection_kit::binding_of_check(worst) })
+    }).collect()
 }
 
 /// 🧱️ Everything one scene entity needs before sealing; `channel` is the colour channel the entity is drawn with.
@@ -243,6 +253,11 @@ pub(crate) fn finish(scene: &mut StructuralScene, description: LocalizedCopy) {
     scene.description = description;
 }
 
+/// 🔢️ A count with its noun in the singular or plural form.
+pub(crate) fn counted(count: usize, one: &str, many: &str) -> String {
+    format!("{count} {}", if count == 1 { one } else { many })
+}
+
 /// 🎨️ The role a comfort category is drawn with: I glass, II aluminium, III timber, IV masonry; a ventilation system is steel.
 pub(crate) fn category_role(category: u8) -> MaterialRole {
     match category {
@@ -256,10 +271,10 @@ pub(crate) fn category_role(category: u8) -> MaterialRole {
 fn role_legend(entities: &[SceneEntity]) -> Vec<LegendRole> {
     projection_kit::legends::role_legend(entities, |role| {
         let label = match role {
-            MaterialRole::Glass => ("Category I (highest expectation)", "Kategorie I (höchstes Anspruchsniveau)"),
-            MaterialRole::Aluminium => ("Category II (normal expectation)", "Kategorie II (normales Anspruchsniveau)"),
-            MaterialRole::Timber => ("Category III (moderate expectation)", "Kategorie III (mäßiges Anspruchsniveau)"),
-            MaterialRole::Masonry => ("Category IV (outside the categories)", "Kategorie IV (außerhalb der Kategorien)"),
+            MaterialRole::Glass => ("Category I (high expectation)", "Kategorie I (hohe Erwartung)"),
+            MaterialRole::Aluminium => ("Category II (normal expectation)", "Kategorie II (normale Erwartung)"),
+            MaterialRole::Timber => ("Category III (moderate expectation)", "Kategorie III (mäßige Erwartung)"),
+            MaterialRole::Masonry => ("Category IV (low expectation)", "Kategorie IV (geringe Erwartung)"),
             MaterialRole::Steel => ("Ventilation system", "Lüftungsanlage"),
             _ => return None,
         };

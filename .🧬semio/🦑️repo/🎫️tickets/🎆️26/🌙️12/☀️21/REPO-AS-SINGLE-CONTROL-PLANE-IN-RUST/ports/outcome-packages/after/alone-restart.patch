@@ -1,0 +1,31 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
+index 1b2a301d8b591f9e006cc443c3de40fd9a2e11e0..93446e9eb156108d6a49ecc7ff6d7c1f94b96200 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
+@@ -250,3 +250,3 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
+    const slotState={phase:"starting"};let ownsSlot=false,queuedSince,alone,announcedAlone=false,cuts=0,killsAtLevel=new Map(),regrants=0,peakSeen=0,capSeen=0,readmitMegabytes=0,heavyHandoffs=0,recycles=0,carried,totalRestarts=0,quietSpent=0,churnSince,streak=0,lastCause="",sameCause=0;const drifted=new Set(),refreshed=new Set(),expiredBookings=new Set();
+-   const releaseSlot=()=>{if(ownsSlot){if(aloneBy===me)aloneBy=undefined;ownsSlot=false;release(slotState);}};
++   const releaseSlot=()=>{if(ownsSlot){ownsSlot=false;release(slotState);}},yieldAlone=()=>{if(aloneBy===me)aloneBy=undefined;};
+    let level=learnedLevel??Math.min(cutPolicy.levels,graphCutStartLevelV1({limitMegabytes:planLimitMegabytes},cutPolicy));const startLevel=level;let carriedLevel=level,fitCut=false;
+@@ -402,2 +402,3 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
+     if(missing!==undefined){
++     yieldAlone();
+      const fromImporter=missing.importer!==undefined,importer=implementationPathShownV1(request.root,missing.importer),target=implementationPathShownV1(request.root,missing.target),budget=Math.max(0,restartPolicy.settleMilliseconds-importSpent);
+@@ -420,2 +421,3 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
+     if(drifted.size>0&&!signal?.aborted){
++     yieldAlone();
+      const settlePolicy=quietBudgetV1(quietPolicy,quietSpent);
+@@ -436,3 +438,3 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
+    }
+-   }}finally{releaseSlot();}
++   }}finally{releaseSlot();yieldAlone();}
+   })();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪦️slice-slot-leak/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪦️slice-slot-leak/🟦️.ts
+index 3402a9bb2ebbe36786b3956c4c8ec4c3db562cb7..b6f73c4bc2495d82857fe8cc12f88684a5b5110b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪦️slice-slot-leak/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪦️slice-slot-leak/🟦️.ts
+@@ -19,3 +19,3 @@ const harness=(options:{maximum:number;alone?:typeof fixture.alone}) => {
+   hostMegabytes:options.alone?.hostMegabytes??8192,elasticity:HOST_POLICY_V1.sliceHostElasticity,unlearnedMegabytes:options.alone===undefined?0:2048,planGuard:{...HOST_POLICY_V1.slicePlanGuard,settleWaitMilliseconds:20},
+-  restartPolicy:{backoffMilliseconds:[10],settleMilliseconds:100000,progressMilliseconds:1000,totalMaximum:20,sameCauseMaximum:5},
++  restartPolicy:{backoffMilliseconds:[60],settleMilliseconds:100000,progressMilliseconds:1000,totalMaximum:20,sameCauseMaximum:5},
+   pressure:()=>({sample:()=>({tripped:false})}),reaper:{reap:async()=>0,killNow:()=>undefined},claims:{claim:()=>undefined,release:()=>undefined},

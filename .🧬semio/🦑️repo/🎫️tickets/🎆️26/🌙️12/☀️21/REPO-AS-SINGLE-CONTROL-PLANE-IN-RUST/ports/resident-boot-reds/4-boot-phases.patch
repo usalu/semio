@@ -1,0 +1,54 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/👷️worker.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/👷️worker.ts
+@@ -1,5 +1,6 @@
+ import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
+ /** 👷 One slice load in its own process (`🧵️process`): the body of the host service's `loadSlice` (the graph of one request's selection under the service's own birth) so that its synchronous phases never block the service's event loop. */
++import{sliceBootImportV1}from"./🧱️boot/🟦️.ts";
+ import{endWithPoolV1,errorMessageV1,onSliceWorkerMessageV1,parentPort,workerData}from"./🧵️process/🟨️.mjs";
+ import{exitIfStaleImplementationV1,isHalfEditedModuleLoadV1}from"../../../../🧷️format-stamps/🟨️.mjs";
+ import{heapStats}from"bun:jsc";
+@@ -14,11 +15,11 @@
+  * @see ./🧵️process/🟨️.mjs `endWithPoolV1` */
+ endWithPoolV1();
+ if(process.env.SEMIO_SLICE_NATIVE_CHANNEL==="1"){
+- const{attachHostCapacityProcessV1}=await import("../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts");
++ const{attachHostCapacityProcessV1}=await sliceBootImportV1(parentPort!,"capacity",()=>import("../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts"));
+  if(!attachHostCapacityProcessV1(process.env,process.pid))throw refuseBuildV1("failed","resident.graph-worker-attachment-refused");
+  parentPort.postMessage({type:"started",pid:process.pid});
+ }
+-const{sliceDetailedDiagnosticsV1,useSliceCeilingGateV1,readProcessFootprintBytesV1,readTreeFootprintBytesV1}=await import("../../../../🧠️memory/🦶️footprint/🟨️.mjs"),detailedHeap=sliceDetailedDiagnosticsV1();
++const{sliceDetailedDiagnosticsV1,useSliceCeilingGateV1,readProcessFootprintBytesV1,readTreeFootprintBytesV1}=await sliceBootImportV1(parentPort!,"footprint",()=>import("../../../../🧠️memory/🦶️footprint/🟨️.mjs")),detailedHeap=sliceDetailedDiagnosticsV1();
+ /** 🫀 The heap statistics walk every object of the heap, which cost an eighth of the time of a load (21 s of 173 s) when taken every heartbeat at gigabytes of heap: the next sample waits for `SAMPLE_SHARE` times the time the last one took, never less than a heartbeat. The opt-in heap summary (declared environment or control file) is checked by its own cheap timer on `process.memoryUsage()`, not by this walk, whose pace stretches with the heap and would miss a fast growth.
+  * @see ../../../../🧠️memory/📸️heap-snapshot/🟨️.mjs */
+ const MiB=1048576,SAMPLE_SHARE=200,pace=workerData.heartbeatMilliseconds??2000,sample=():number=>{const started=performance.now(),heap=heapStats();parentPort!.postMessage({type:"memory",heapMb:Math.round(heap.heapSize/MiB*10)/10,extraMb:Math.round(heap.extraMemorySize/MiB*10)/10,objectCount:heap.objectCount,objectTypes:Object.entries(heap.objectTypeCounts).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([type,count])=>({type,count}))});return performance.now()-started;},schedule=(cost:number):void=>{setTimeout(()=>schedule(sample()),Math.max(pace,cost*SAMPLE_SHARE)).unref();};
+@@ -32,20 +33,20 @@
+  try{process.stderr.write("[slice-heap] "+writeHeapSummaryV1({directory:snapshot.directory,extra:{heapMegabytes:snapshot.heapMegabytes,thresholdMegabytes:snapshot.thresholdMegabytes,heapUsedMegabytes:Math.round(usage.heapUsed/MiB),externalMegabytes:Math.round(usage.external/MiB),rssMegabytes:Math.round(usage.rss/MiB)}})+"\n");}catch(error){process.stderr.write("[slice-heap] failed: "+String((error as Error)?.message??error)+"\n");}
+ },pace).unref();
+ try{
+-const{useProcessWideImplementationPinV1,withImplementationPinV1}=await import("../../../../📥️inputs/🔏️revision/🟨️.mjs");
++const{useProcessWideImplementationPinV1,withImplementationPinV1}=await sliceBootImportV1(parentPort!,"implementation-pin",()=>import("../../../../📥️inputs/🔏️revision/🟨️.mjs"));
+ useProcessWideImplementationPinV1();
+-const report=await import("../../../../🧠️memory/📋️slice-report/🟨️.mjs"),leaveBoot=report.openSliceReadStepV1("worker-boot");
++const report=await sliceBootImportV1(parentPort!,"slice-report",()=>import("../../../../🧠️memory/📋️slice-report/🟨️.mjs")),leaveBoot=report.openSliceReadStepV1("worker-boot");
+ report.startSliceProgressV1({emit:(event:{phase:string;done:number;total:number})=>{report.noteSliceReportPhaseV1(event);parentPort!.postMessage({type:"progress",...event});},onInference:(inference:unknown)=>parentPort!.postMessage({type:"inference-status",inference})});
+-const{finishOnLoadedImplementationV1}=await import("../../../../👁️observation/🟨️.mjs");
++const{finishOnLoadedImplementationV1}=await sliceBootImportV1(parentPort!,"observation",()=>import("../../../../👁️observation/🟨️.mjs"));
+ finishOnLoadedImplementationV1();
+-const routing=await import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+-const{loadBuildInvocationGraphV1}=await import("../../../../🧭️invocation/🕸️graph/🟦️.ts");
+-const{hostImplementationV1}=await import("../../../../🧭️invocation/🛰️plan/🟦️.ts"),{withRepositoryCacheStoreV1}=await import("../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts"),{generationFilesV1}=await import("../../../../🕸️graph/🛑️custody/🟦️.ts"),{fleetTreesOfStoreV1}=await import("../../../../🕸️graph/🕰️generations/🧾️owner-records/🛰️fleet-exchange/🗺️plan-slices/🟨️.mjs"),{workerFleetSliceV1}=await import("./🛰️fleet/🟦️.ts"),{join}=await import("node:path");
+-const{withRepositoryCompilerRuntimeEntriesV1}=await import("../../../../📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts");
++const routing=await sliceBootImportV1(parentPort!,"routing",()=>import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"));
++const{loadBuildInvocationGraphV1}=await sliceBootImportV1(parentPort!,"invocation",()=>import("../../../../🧭️invocation/🕸️graph/🟦️.ts"));
++const{hostImplementationV1}=await import("../../../../🧭️invocation/🛰️plan/🟦️.ts"),{withRepositoryCacheStoreV1}=await sliceBootImportV1(parentPort!,"cache-store",()=>import("../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts")),{generationFilesV1}=await import("../../../../🕸️graph/🛑️custody/🟦️.ts"),{fleetTreesOfStoreV1}=await import("../../../../🕸️graph/🕰️generations/🧾️owner-records/🛰️fleet-exchange/🗺️plan-slices/🟨️.mjs"),{workerFleetSliceV1}=await import("./🛰️fleet/🟦️.ts"),{join}=await import("node:path");
++const{withRepositoryCompilerRuntimeEntriesV1}=await sliceBootImportV1(parentPort!,"compiler-runtime",()=>import("../../../../📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts"));
+ const{withResidentSliceNativeRecheckV1}=await import("./🪟️recheck/🟦️.ts");
+-const{publishBuildBootstrapSourcesV1}=await import("../../../../🚀️bootstrap/🟦️.ts");
+-const{buildBackendCompactGraphV1,buildBackendDefaultIdV1}=await import("../../../../🔌️backends/🟦️.ts"),{loadBuildBackendV1}=await import("../../../../🔌️backends/🚚️loading/🟦️.ts");
+-const{sealedGenerationPinV1,layerVerdictCountsV1,closureCollectionsV1,closureEntryCountsV1,flushClosureGraphsV1}=await import("../../../../🕸️graph/🟦️.ts"),{onGenerationProgressV1}=await import("../../../../🕸️graph/🕰️generations/🔌️load/🟨️.mjs");
++const{publishBuildBootstrapSourcesV1}=await sliceBootImportV1(parentPort!,"bootstrap",()=>import("../../../../🚀️bootstrap/🟦️.ts"));
++const{buildBackendCompactGraphV1,buildBackendDefaultIdV1}=await sliceBootImportV1(parentPort!,"backends",()=>import("../../../../🔌️backends/🟦️.ts")),{loadBuildBackendV1}=await import("../../../../🔌️backends/🚚️loading/🟦️.ts");
++const{sealedGenerationPinV1,layerVerdictCountsV1,closureCollectionsV1,closureEntryCountsV1,flushClosureGraphsV1}=await sliceBootImportV1(parentPort!,"graph",()=>import("../../../../🕸️graph/🟦️.ts")),{onGenerationProgressV1}=await import("../../../../🕸️graph/🕰️generations/🔌️load/🟨️.mjs");
+ const{inferenceCacheSizesV1,observationCollectionsV1}=await import("../../../../👁️observation/🟨️.mjs");
+ const{snapshotTextV1}=await import("../../../../📸️snapshot/📖️texts/🟦️.ts");
+ const{boundedCacheStatsV1}=await import("../../../../🧊️bounded/🟨️.mjs"),{graphStringInternerV1}=await import("../../../../🧠️memory/🟨️.mjs");

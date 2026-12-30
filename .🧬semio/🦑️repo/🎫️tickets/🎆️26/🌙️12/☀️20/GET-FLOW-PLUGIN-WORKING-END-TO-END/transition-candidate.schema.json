@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.ticket.transition-replay-candidate/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "transition",
+          "mode",
+          "mutation",
+          "extraDuplicate",
+          "cancelled",
+          "invalidated",
+          "zeroCopyBlocked",
+          "beforeClose",
+          "result"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "transition": {
+            "enum": [
+              "undo",
+              "redo"
+            ]
+          },
+          "mode": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "mutation": {
+            "enum": [
+              "none",
+              "actor",
+              "payload",
+              "missing"
+            ]
+          },
+          "extraDuplicate": {
+            "type": "boolean"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "invalidated": {
+            "type": "boolean"
+          },
+          "zeroCopyBlocked": {
+            "const": true
+          },
+          "beforeClose": {
+            "type": "null"
+          },
+          "result": {
+            "enum": [
+              "Exact",
+              "Different",
+              "Absent",
+              "Ambiguous",
+              "Cancelled"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

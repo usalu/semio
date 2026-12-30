@@ -188,9 +188,17 @@ class BrowserAcceptanceScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     const { repoCacheDirectory } = await import("@semio-tech/process/execution");
     const oracle = segments.length === 1 && segments[0] === "oracle";
+    const release = segments[0] === "release";
+    const args = release ? segments.slice(1) : segments;
+    if (release) {
+      const pin = args.indexOf("--release-version");
+      if (pin < 0 || !/^[a-f0-9]{64}$/u.test(args[pin + 1] ?? "")) throw new Error("Draw release acceptance requires --release-version with the staged manifest version");
+      if (!args.includes("--blank-start")) args.push("--blank-start");
+    }
+    const test = oracle ? "🔮️check.mjs" : release ? "🧭️journeys.mjs" : "🟦️.mjs";
     const timeoutMs = (oracle ? 5 : 15) * 60_000;
     const control = createIssuedResourceControlV1(this.invocation, "draw-browser-acceptance", timeoutMs);
-    await runOwnedCommand(process.execPath, [resolve(this.root, oracle ? "../../🧪️tests/🌐️browser/🔮️check.mjs" : "../../🧪️tests/🌐️browser/🟦️.mjs"), ...(oracle ? [] : segments)], this.repoRoot, "draw-browser-acceptance", timeoutMs, { control, signal: control.signal, env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ?? repoCacheDirectory(this.repoRoot, "tools", "ms-playwright") } });
+    await runOwnedCommand(process.execPath, [resolve(this.root, "../../🧪️tests/🌐️browser", test), ...(oracle ? [] : args)], this.repoRoot, "draw-browser-acceptance", timeoutMs, { control, signal: control.signal, env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ?? repoCacheDirectory(this.repoRoot, "tools", "ms-playwright") } });
   }
 }
 const router = new ScriptRouter(import.meta.dir).register("test", TestScript).register("publication-authority-audit", PublicationAuthorityAuditScript).register("utility-action-policy",UtilityActionPolicyScript).register("browser-acceptance", BrowserAcceptanceScript);

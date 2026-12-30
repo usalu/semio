@@ -1,0 +1,18 @@
+{
+  "name": "split-idat-expansion",
+  "width": 1025,
+  "height": 1023,
+  "pixel": [
+    37,
+    91,
+    173,
+    255
+  ],
+  "pixels": 1048575,
+  "rgbaBytes": 4194300,
+  "rawScanlineBytes": 4195323,
+  "compressedBytes": 5654,
+  "pngBytes": 14915,
+  "idatChunks": 768,
+  "rgbaSha256": "d2d2c90e6cc544b86fb7ddd1567368c65ddbe8b7b0f027818419c9a54c0fad30"
+}

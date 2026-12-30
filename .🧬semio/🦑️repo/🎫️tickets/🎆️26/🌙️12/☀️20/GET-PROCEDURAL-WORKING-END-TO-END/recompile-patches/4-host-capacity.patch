@@ -1,0 +1,314 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts
+@@ -78,7 +78,7 @@
+ }
+ 
+ /** 🛰️ What a Cargo invocation books while the fleet takes its compiler units: the orchestrating process (`fixedMegabytes`), a wrapper footprint per job (`perJobMegabytes`), the jobs the fleet carries and how many units may compile here at once. */
+-export type CargoOffloadGrantV1=Readonly<{jobs:number;fixedMegabytes:number;perJobMegabytes:number;localSlots:number}>;
++export type CargoOffloadGrantV1=Readonly<{jobs:number;fixedMegabytes:number;localUnitMegabytes:number;perJobMegabytes:number;localSlots:number}>;
+ 
+ /** 🧮️ The jobs a command line names itself with `-j`/`--jobs` (never the environment: the fleet decides the width of an offloaded build); `undefined` when it names none. */
+ export function cargoExplicitJobsV1(args:readonly string[]):number|undefined{
+@@ -97,26 +97,27 @@
+  const parsed=Number(environment[policy.offload.fleetSlotsEnvironment]);return Number.isSafeInteger(parsed)&&parsed>0?parsed:undefined;
+ }
+ 
+-/** 🛰️ Sizes an invocation whose compiler units the fleet can take: its jobs follow the fleet (cores plus the free slots, at most `offload.jobsMaximum`, at most an explicit `-j`), and it books `fixedMegabytes` for the orchestrator plus `offload.wrapperMegabytes` per job instead of a compiler unit per job. `undefined` (the local formula applies) for a subcommand that runs a binary here or when no free fleet slot is known. Pure.
++/** 🛰️ Sizes an invocation whose compiler units the fleet can take: its jobs follow the fleet (cores plus the free slots, at most `offload.jobsMaximum`, at most an explicit `-j`), and it books `fixedMegabytes` for the orchestrator, one compiler unit of the subcommand for the units that compile here after all and `offload.wrapperMegabytes` per job instead of a compiler unit per job. `undefined` (the local formula applies) for a subcommand that runs a binary here or when no free fleet slot is known. Pure.
+  * @see ./🧪️tests/🛰️offload-grant/🟦️.ts
+  * @see ./🦀️.rs (`offload_grant`) */
+ export function cargoOffloadGrantV1(args:readonly string[],environment:Readonly<Record<string,string|undefined>>,cores:number,fixedMegabytes:number):CargoOffloadGrantV1|undefined{
+  const rule=policy.offload,slots=cargoFleetSlotsV1(environment);
+  if(slots===undefined||!rule.subcommands.includes(cargoSubcommandV1(args)??""))return undefined;
+  const own=Math.max(1,cores),carried=Math.min(rule.jobsMaximum,own+slots),asked=cargoExplicitJobsV1(args),jobs=asked===undefined?carried:Math.min(asked,carried);
+- return Object.freeze({jobs,fixedMegabytes,perJobMegabytes:rule.wrapperMegabytes,localSlots:Math.max(1,Math.min(jobs,Math.floor(own*rule.localSlotShareBasisPoints/10000)))});
++ return Object.freeze({jobs,fixedMegabytes,localUnitMegabytes:cargoUnitMegabytesV1(cargoSubcommandV1(args)),perJobMegabytes:rule.wrapperMegabytes,localSlots:Math.max(1,Math.min(jobs,Math.floor(own*rule.localSlotShareBasisPoints/10000)))});
+ }
+ 
+-/** 🛰️ The jobs an offloaded launch carries for the memory it was granted: one per wrapper above the orchestrator, at least one, at most the `asked` jobs of the whole booking (a host that gave less than the whole carries fewer jobs).
++/** 🛰️ The jobs an offloaded launch carries for the memory it was granted: one per wrapper above the orchestrator and the one unit that compiles here, at least one, at most the `asked` jobs of the whole booking (a host that gave less than the whole carries fewer jobs).
+  * @see ./🦀️.rs (`offload_jobs`) */
+-export function cargoOffloadJobsV1(asked:number,orchestrationMegabytes:number,wrapperMegabytes:number,reservedMegabytes:number):number{
+- return Math.max(1,Math.min(Math.max(1,asked),Math.floor(Math.max(0,reservedMegabytes-orchestrationMegabytes)/Math.max(1,wrapperMegabytes))));
++export function cargoOffloadJobsV1(asked:number,orchestrationMegabytes:number,localUnitMegabytes:number,wrapperMegabytes:number,reservedMegabytes:number):number{
++ return Math.max(1,Math.min(Math.max(1,asked),Math.floor(Math.max(0,reservedMegabytes-orchestrationMegabytes-localUnitMegabytes)/Math.max(1,wrapperMegabytes))));
+ }
+ 
+-/** 🛰️ The whole memory an offloaded grant asks for and the least it starts with: the orchestrator plus a wrapper for every job, and the orchestrator plus the wrappers of `offload.minimumJobs`.
++/** 🛰️ The whole memory an offloaded grant asks for and the least it starts with: the orchestrator and the local unit plus a wrapper for every job, and both plus the wrappers of `offload.minimumJobs`.
+  * @see ./🦀️.rs (`offloaded_cargo`) */
+ export function cargoOffloadBookingV1(grant:CargoOffloadGrantV1):Readonly<{wholeMegabytes:number;leastMegabytes:number}>{
+- return Object.freeze({wholeMegabytes:grant.fixedMegabytes+grant.jobs*grant.perJobMegabytes,leastMegabytes:grant.fixedMegabytes+Math.min(grant.jobs,policy.offload.minimumJobs)*grant.perJobMegabytes});
++ const held=grant.fixedMegabytes+grant.localUnitMegabytes;
++ return Object.freeze({wholeMegabytes:held+grant.jobs*grant.perJobMegabytes,leastMegabytes:held+Math.min(grant.jobs,policy.offload.minimumJobs)*grant.perJobMegabytes});
+ }
+ 
+ /** 🔒️ Caps the jobs a command line names itself at the granted jobs, so an explicit flag can never exceed the grant; a line without such a flag is limited through the environment alone. */
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🦀️.rs
+@@ -207,9 +207,9 @@
+     lineage.get(1).and_then(|name|name.strip_prefix("cargo:")).and_then(|subcommand|POLICY["subcommandUnitMegabytes"][subcommand].as_u64()).unwrap_or_else(typical_megabytes)
+ }
+ 
+-/// 🛰 What a Cargo invocation books while the fleet takes its compiler units (the rule of the portable `cargoOffloadGrantV1`): the orchestrator, a wrapper footprint per job, the jobs the fleet carries and the units that may compile here at once.
++/// 🛰 What a Cargo invocation books while the fleet takes its compiler units (the rule of the portable `cargoOffloadGrantV1`): the orchestrator, one compiler unit for the units that compile here after all, a wrapper footprint per job, the jobs the fleet carries and the units that may compile here at once.
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+-pub struct OffloadGrant { pub jobs: u64, pub fixed_megabytes: u64, pub per_job_megabytes: u64, pub local_slots: u64 }
++pub struct OffloadGrant { pub jobs: u64, pub fixed_megabytes: u64, pub local_unit_megabytes: u64, pub per_job_megabytes: u64, pub local_slots: u64 }
+ 
+ /// 🛰 The environment variable the fleet probe exports the free fleet slots in.
+ pub fn fleet_slots_variable() -> &'static str { POLICY["offload"]["fleetSlotsEnvironment"].as_str().expect("Cargo offload slots variable") }
+@@ -240,12 +240,13 @@
+     let own = cores.max(1);
+     let carried = number("jobsMaximum").min(own + slots);
+     let jobs = explicit_jobs(args).map_or(carried, |asked| asked.min(carried));
+-    Some(OffloadGrant { jobs, fixed_megabytes, per_job_megabytes: number("wrapperMegabytes"), local_slots: offload_local_slots(jobs, cores) })
++    let local_unit_megabytes = subcommand(head).and_then(|name| POLICY["subcommandUnitMegabytes"][name].as_u64()).unwrap_or_else(typical_megabytes);
++    Some(OffloadGrant { jobs, fixed_megabytes, local_unit_megabytes, per_job_megabytes: number("wrapperMegabytes"), local_slots: offload_local_slots(jobs, cores) })
+ }
+ 
+-/// 🛰 The jobs an offloaded launch carries for the memory it was granted (the rule of the portable `cargoOffloadJobsV1`): one per wrapper above the orchestrator, at least one, at most the `asked` jobs of the whole booking.
+-pub fn offload_jobs(asked: u64, orchestration_megabytes: u64, wrapper_megabytes: u64, reserved_megabytes: u64) -> u64 {
+-    (reserved_megabytes.saturating_sub(orchestration_megabytes) / wrapper_megabytes.max(1)).clamp(1, asked.max(1))
++/// 🛰 The jobs an offloaded launch carries for the memory it was granted (the rule of the portable `cargoOffloadJobsV1`): one per wrapper above the orchestrator and the one unit that compiles here, at least one, at most the `asked` jobs of the whole booking.
++pub fn offload_jobs(asked: u64, orchestration_megabytes: u64, local_unit_megabytes: u64, wrapper_megabytes: u64, reserved_megabytes: u64) -> u64 {
++    (reserved_megabytes.saturating_sub(orchestration_megabytes.saturating_add(local_unit_megabytes)) / wrapper_megabytes.max(1)).clamp(1, asked.max(1))
+ }
+ 
+ /// 🛰 How many compiler units may compile here at once while the fleet takes the others: the share of the cores the policy names, at most the jobs, at least one.
+@@ -474,12 +475,12 @@
+         for row in cases["cases"].as_array().unwrap() {
+             let args: Vec<String> = serde_json::from_value(row["arguments"].clone()).unwrap();
+             let granted = offload_grant(&args, row["environment"][fleet_slots_variable()].as_str(), row["cores"].as_u64().unwrap(), row["fixed"].as_u64().unwrap());
+-            let expected = granted.map(|grant| serde_json::json!({"jobs": grant.jobs, "fixedMegabytes": grant.fixed_megabytes, "perJobMegabytes": grant.per_job_megabytes, "localSlots": grant.local_slots}));
++            let expected = granted.map(|grant| serde_json::json!({"jobs": grant.jobs, "fixedMegabytes": grant.fixed_megabytes, "localUnitMegabytes": grant.local_unit_megabytes, "perJobMegabytes": grant.per_job_megabytes, "localSlots": grant.local_slots}));
+             assert_eq!(expected.unwrap_or(Value::Null), row["grant"], "{}", row["name"]);
+         }
+         for row in cases["reserved"].as_array().unwrap() {
+             let number = |name: &str| row[name].as_u64().unwrap();
+-            assert_eq!(offload_jobs(number("asked"), number("orchestration"), number("wrapper"), number("reserved")), number("jobs"), "{}", row["name"]);
++            assert_eq!(offload_jobs(number("asked"), number("orchestration"), row["localUnit"].as_u64().unwrap_or(0), number("wrapper"), number("reserved")), number("jobs"), "{}", row["name"]);
+         }
+     }
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs
+@@ -113,19 +113,20 @@
+         Ok(SizedCargo {base,request})
+     }
+ 
+-    /// 🛰 Prices a Cargo invocation whose compiler units the fleet takes (`fleet_slots` free slots were probed): one job that books the orchestrator plus a wrapper footprint for every job the fleet carries, so the jobs follow the fleet and not the memory of one compiler unit each. A host with less memory than the whole is admitted with the reduced start (the orchestrator and the wrapper of the least jobs) and its launch carries as many jobs as it was granted wrappers for. `None` when the local formula applies (no free slot, a subcommand that runs a binary here).
++    /// 🛰 Prices a Cargo invocation whose compiler units the fleet takes (`fleet_slots` free slots were probed): one job that books the orchestrator, one compiler unit for the units that compile here after all and a wrapper footprint for every job the fleet carries, so the jobs follow the fleet and not the memory of one compiler unit each. A host with less memory than the whole is admitted with the reduced start (the orchestrator and the wrapper of the least jobs) and its launch carries as many jobs as it was granted wrappers for. `None` when the local formula applies (no free slot, a subcommand that runs a binary here).
+     /// @see ../../🦀️cargo-grant/🦀️.rs (`offload_grant`)
+     pub fn offloaded_cargo(&self, id: &str, priority: Option<&OsStr>, args: &[String], fleet_slots: Option<&str>, cores: u64) -> Option<SizedCargo> {
+         let mut request = self.request(id, "cargo", Priority::from_environment(priority), 1).ok()?;
+         if request.per_job_megabytes == 0 { return None; }
+         let orchestration = cargo::orchestration_floor(request.fixed_megabytes, None);
+         let grant = cargo::offload_grant(args, fleet_slots, cores, orchestration)?;
+-        let whole = grant.fixed_megabytes.checked_add(grant.jobs.checked_mul(grant.per_job_megabytes)?)?;
+-        let least = grant.fixed_megabytes + grant.jobs.min(cargo::offload_minimum_jobs()) * grant.per_job_megabytes;
++        let held = grant.fixed_megabytes.checked_add(grant.local_unit_megabytes)?;
++        let whole = held.checked_add(grant.jobs.checked_mul(grant.per_job_megabytes)?)?;
++        let least = held + grant.jobs.min(cargo::offload_minimum_jobs()) * grant.per_job_megabytes;
+         request.fixed_megabytes = whole;
+         request.per_job_megabytes = 0;
+         request.minimum_megabytes = (least < whole).then_some(least);
+-        request.offload = Some(Offload { orchestration_megabytes: grant.fixed_megabytes, wrapper_megabytes: grant.per_job_megabytes });
++        request.offload = Some(Offload { orchestration_megabytes: grant.fixed_megabytes, local_unit_megabytes: grant.local_unit_megabytes, wrapper_megabytes: grant.per_job_megabytes });
+         request.verify().ok()?;
+         Some(SizedCargo { base: request.clone(), request })
+     }
+@@ -193,7 +194,7 @@
+ 
+ /// 🛰 What a Cargo booking of an offloaded build is made of: the orchestrator and the wrapper footprint of every job. It is not part of the wire; the launch derives its jobs from the memory it was granted.
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+-pub struct Offload { pub orchestration_megabytes: u64, pub wrapper_megabytes: u64 }
++pub struct Offload { pub orchestration_megabytes: u64, pub local_unit_megabytes: u64, pub wrapper_megabytes: u64 }
+ 
+ /// 🧮 The declared request used for learning and the forecasted request used for admission.
+ pub struct SizedCargo { pub base: Request, pub request: Request }
+@@ -372,8 +373,8 @@
+     /// 🛰 The jobs an offloaded Cargo launch carries for `reserved_megabytes` of granted memory: one per wrapper above the orchestrator, at most the jobs asked for; `None` for every other request.
+     pub fn offload_jobs(&self, reserved_megabytes: u64) -> Option<u64> {
+         let offload = self.offload?;
+-        let asked = self.fixed_megabytes.saturating_sub(offload.orchestration_megabytes) / offload.wrapper_megabytes.max(1);
+-        Some(cargo::offload_jobs(asked, offload.orchestration_megabytes, offload.wrapper_megabytes, reserved_megabytes))
++        let asked = self.fixed_megabytes.saturating_sub(offload.orchestration_megabytes + offload.local_unit_megabytes) / offload.wrapper_megabytes.max(1);
++        Some(cargo::offload_jobs(asked, offload.orchestration_megabytes, offload.local_unit_megabytes, offload.wrapper_megabytes, reserved_megabytes))
+     }
+ 
+     /// 🧱️ Returns the full booking for a selected job count.
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/🦀️.rs
+@@ -355,8 +355,8 @@
+         offloaded+=1;
+         let sized=sized.expect("an offloadable ask is sized");
+         let wire:Value=serde_json::from_str(&sized.request.wire().unwrap()).unwrap();
+-        let whole=orchestration+grant.jobs*grant.per_job_megabytes;
+-        let least=orchestration+grant.jobs.min(cargo::offload_minimum_jobs())*grant.per_job_megabytes;
++        let whole=orchestration+grant.local_unit_megabytes+grant.jobs*grant.per_job_megabytes;
++        let least=orchestration+grant.local_unit_megabytes+grant.jobs.min(cargo::offload_minimum_jobs())*grant.per_job_megabytes;
+         assert_eq!((wire["minimumJobs"].as_u64(),wire["preferredJobs"].as_u64(),wire["perJobMegabytes"].as_u64(),wire["fixedMegabytes"].as_u64()),(Some(1),Some(1),Some(0),Some(whole)),"{}",row["name"]);
+         assert_eq!(wire["minimumMegabytes"].as_u64(),(least<whole).then_some(least),"{}",row["name"]);
+         assert_eq!(sized.request.offload_jobs(whole),Some(grant.jobs),"{}",row["name"]);
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🛰️offload-grant/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🛰️offload-grant/🟦️.ts
+@@ -10,7 +10,7 @@
+ /** 🛰️ Contract: while the fleet takes the compiler units, a Cargo build books its orchestrator plus a wrapper per job and its jobs follow the fleet; a subcommand that runs a binary, an unknown or empty fleet keeps the local formula. Equal to an independent Python model.
+  * @see ./🐍️oracle.py */
+ test("the offloaded cargo grant equals the vectors and the independent model",()=>{
+- const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️oracle.py")],{input:JSON.stringify({...vectors,rule:policy.offload,globalValueFlags:policy.globalValueFlags}),encoding:"utf8"});
++ const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️oracle.py")],{input:JSON.stringify({...vectors,rule:{...policy.offload,unitMegabytes:policy.subcommandUnitMegabytes,typicalUnitMegabytes:policy.typicalUnitMegabytes},globalValueFlags:policy.globalValueFlags}),encoding:"utf8"});
+  expect(run.status,run.stderr).toBe(0);
+  const model=JSON.parse(run.stdout) as {grants:unknown[];jobs:number[];booking:{whole:number;least:number}[]};
+  vectors.cases.forEach((row,at)=>{
+@@ -19,11 +19,11 @@
+   expect(model.grants[at],row.name).toEqual(row.grant);
+  });
+  vectors.reserved.forEach((row,at)=>{
+-  expect(cargoOffloadJobsV1(row.asked,row.orchestration,row.wrapper,row.reserved),row.name).toBe(row.jobs);
++  expect(cargoOffloadJobsV1(row.asked,row.orchestration,row.localUnit??0,row.wrapper,row.reserved),row.name).toBe(row.jobs);
+   expect(model.jobs[at],row.name).toBe(row.jobs);
+  });
+  vectors.booking.forEach((row,at)=>{
+-  const booked=cargoOffloadBookingV1({jobs:row.jobs,fixedMegabytes:row.fixed,perJobMegabytes:row.wrapper,localSlots:1});
++  const booked=cargoOffloadBookingV1({jobs:row.jobs,fixedMegabytes:row.fixed,localUnitMegabytes:row.localUnit??0,perJobMegabytes:row.wrapper,localSlots:1});
+   expect({whole:booked.wholeMegabytes,least:booked.leastMegabytes},row.name).toEqual({whole:row.whole,least:row.least});
+   expect(model.booking[at],row.name).toEqual({whole:row.whole,least:row.least});
+  });
+@@ -33,6 +33,6 @@
+  const grant=cargoOffloadGrantV1(["check"],{[policy.offload.fleetSlotsEnvironment]:"105"},10,514)!;
+  const local=514+10*policy.typicalUnitMegabytes;
+  expect(grant.jobs).toBeGreaterThan(20);
+- expect(grant.fixedMegabytes+grant.jobs*grant.perJobMegabytes).toBeLessThan(local);
++ expect(cargoOffloadBookingV1(grant).wholeMegabytes).toBeLessThan(local);
+  expect(cargoFleetSlotsV1({})).toBeUndefined();
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🛰️offload-grant/🧫️cases.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🛰️offload-grant/🧫️cases.json
+@@ -1,27 +1,37 @@
+-{"cases":[
+- {"name":"a check on a healthy fleet follows the fleet: cores plus free slots","arguments":["check","--manifest-path","x/Cargo.toml"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"105"},"cores":10,"fixed":514,"grant":{"jobs":64,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":5}},
+- {"name":"a small fleet carries fewer jobs than the maximum","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"14"},"cores":10,"fixed":1024,"grant":{"jobs":24,"fixedMegabytes":1024,"perJobMegabytes":112,"localSlots":5}},
+- {"name":"an explicit -j below the fleet width caps the jobs","arguments":["check","-j","3","-p","x"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"105"},"cores":10,"fixed":514,"grant":{"jobs":3,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":3}},
+- {"name":"an explicit --jobs above the fleet width is cut to it","arguments":["build","--jobs=200"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"30"},"cores":10,"fixed":600,"grant":{"jobs":40,"fixedMegabytes":600,"perJobMegabytes":112,"localSlots":5}},
+- {"name":"CARGO_BUILD_JOBS of the environment never caps an offloaded build","arguments":["clippy"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"30","CARGO_BUILD_JOBS":"3"},"cores":8,"fixed":514,"grant":{"jobs":38,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":4}},
+- {"name":"a global flag before the subcommand is skipped","arguments":["--color","never","check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"20"},"cores":10,"fixed":514,"grant":{"jobs":30,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":5}},
+- {"name":"a single core host keeps one local slot","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"7"},"cores":1,"fixed":514,"grant":{"jobs":8,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":1}},
+- {"name":"a test run executes binaries here and keeps the local formula","arguments":["test"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"105"},"cores":10,"fixed":514,"grant":null},
+- {"name":"a run keeps the local formula","arguments":["run"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"105"},"cores":10,"fixed":514,"grant":null},
+- {"name":"no probe answer keeps the local formula","arguments":["check"],"environment":{},"cores":10,"fixed":514,"grant":null},
+- {"name":"an empty fleet keeps the local formula","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"0"},"cores":10,"fixed":514,"grant":null},
+- {"name":"a malformed answer keeps the local formula","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"many"},"cores":10,"fixed":514,"grant":null},
+- {"name":"a negative answer keeps the local formula","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"-4"},"cores":10,"fixed":514,"grant":null},
+- {"name":"a -j after the delimiter belongs to the program and caps nothing","arguments":["check","--","-j","2"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"10"},"cores":10,"fixed":514,"grant":{"jobs":20,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":5}}
+-],
+-"reserved":[
++{
++ "cases": [
++  {"name": "a check on a healthy fleet follows the fleet: cores plus free slots", "arguments": ["check", "--manifest-path", "x/Cargo.toml"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "105"}, "cores": 10, "fixed": 514, "grant": {"jobs": 64, "fixedMegabytes": 514, "localUnitMegabytes": 640, "perJobMegabytes": 112, "localSlots": 5}},
++  {"name": "a small fleet carries fewer jobs than the maximum", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "14"}, "cores": 10, "fixed": 1024, "grant": {"jobs": 24, "fixedMegabytes": 1024, "localUnitMegabytes": 640, "perJobMegabytes": 112, "localSlots": 5}},
++  {"name": "an explicit -j below the fleet width caps the jobs", "arguments": ["check", "-j", "3", "-p", "x"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "105"}, "cores": 10, "fixed": 514, "grant": {"jobs": 3, "fixedMegabytes": 514, "localUnitMegabytes": 640, "perJobMegabytes": 112, "localSlots": 3}},
++  {"name": "an explicit --jobs above the fleet width is cut to it", "arguments": ["build", "--jobs=200"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "30"}, "cores": 10, "fixed": 600, "grant": {"jobs": 40, "fixedMegabytes": 600, "localUnitMegabytes": 1088, "perJobMegabytes": 112, "localSlots": 5}},
++  {"name": "CARGO_BUILD_JOBS of the environment never caps an offloaded build", "arguments": ["clippy"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "30", "CARGO_BUILD_JOBS": "3"}, "cores": 8, "fixed": 514, "grant": {"jobs": 38, "fixedMegabytes": 514, "localUnitMegabytes": 1088, "perJobMegabytes": 112, "localSlots": 4}},
++  {"name": "a global flag before the subcommand is skipped", "arguments": ["--color", "never", "check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "20"}, "cores": 10, "fixed": 514, "grant": {"jobs": 30, "fixedMegabytes": 514, "localUnitMegabytes": 640, "perJobMegabytes": 112, "localSlots": 5}},
++  {"name": "a single core host keeps one local slot", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "7"}, "cores": 1, "fixed": 514, "grant": {"jobs": 8, "fixedMegabytes": 514, "localUnitMegabytes": 640, "perJobMegabytes": 112, "localSlots": 1}},
++  {"name": "a test run executes binaries here and keeps the local formula", "arguments": ["test"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "105"}, "cores": 10, "fixed": 514, "grant": null},
++  {"name": "a run keeps the local formula", "arguments": ["run"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "105"}, "cores": 10, "fixed": 514, "grant": null},
++  {"name": "no probe answer keeps the local formula", "arguments": ["check"], "environment": {}, "cores": 10, "fixed": 514, "grant": null},
++  {"name": "an empty fleet keeps the local formula", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "0"}, "cores": 10, "fixed": 514, "grant": null},
++  {"name": "a malformed answer keeps the local formula", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "many"}, "cores": 10, "fixed": 514, "grant": null},
++  {"name": "a negative answer keeps the local formula", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "-4"}, "cores": 10, "fixed": 514, "grant": null},
++  {"name": "a -j after the delimiter belongs to the program and caps nothing", "arguments": ["check", "--", "-j", "2"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "10"}, "cores": 10, "fixed": 514, "grant": {"jobs": 20, "fixedMegabytes": 514, "localUnitMegabytes": 640, "perJobMegabytes": 112, "localSlots": 5}}
++ ],
++ "reserved": [
+  {"name":"the whole booking carries every asked job","asked":64,"orchestration":514,"wrapper":112,"reserved":7682,"jobs":64},
+  {"name":"a reduced start carries the jobs it has wrappers for","asked":64,"orchestration":514,"wrapper":112,"reserved":1410,"jobs":8},
+  {"name":"more memory than asked never carries more jobs than asked","asked":20,"orchestration":514,"wrapper":112,"reserved":9000,"jobs":20},
+  {"name":"a grant below the orchestrator still carries one job","asked":64,"orchestration":514,"wrapper":112,"reserved":400,"jobs":1},
+- {"name":"a partial wrapper is not a job","asked":64,"orchestration":514,"wrapper":112,"reserved":1185,"jobs":5}
+-],
+-"booking":[
++ {"name":"a partial wrapper is not a job","asked":64,"orchestration":514,"wrapper":112,"reserved":1185,"jobs":5},
++  {"name": "the whole booking carries every asked job with a unit compiling here", "asked": 64, "orchestration": 514, "wrapper": 112, "reserved": 8322, "jobs": 64, "localUnit": 640},
++  {"name": "a reduced start carries the jobs it has wrappers for with a unit compiling here", "asked": 64, "orchestration": 514, "wrapper": 112, "reserved": 2050, "jobs": 8, "localUnit": 640},
++  {"name": "more memory than asked never carries more jobs than asked with a unit compiling here", "asked": 20, "orchestration": 514, "wrapper": 112, "reserved": 9640, "jobs": 20, "localUnit": 640},
++  {"name": "a grant below the orchestrator still carries one job with a unit compiling here", "asked": 64, "orchestration": 514, "wrapper": 112, "reserved": 1040, "jobs": 1, "localUnit": 640},
++  {"name": "a partial wrapper is not a job with a unit compiling here", "asked": 64, "orchestration": 514, "wrapper": 112, "reserved": 1825, "jobs": 5, "localUnit": 640},
++  {"name": "a reduced start keeps room for one unit that compiles here: the observed 2803 MB carry 10 jobs, not 15 and a 99 MB unit", "asked": 64, "orchestration": 1024, "localUnit": 640, "wrapper": 112, "reserved": 2803, "jobs": 10}
++ ],
++ "booking": [
+  {"name":"64 jobs","jobs":64,"fixed":514,"wrapper":112,"whole":7682,"least":1410},
+- {"name":"fewer jobs than the minimum start","jobs":3,"fixed":514,"wrapper":112,"whole":850,"least":850}
+-]}
++ {"name":"fewer jobs than the minimum start","jobs":3,"fixed":514,"wrapper":112,"whole":850,"least":850},
++  {"name": "64 jobs with a unit compiling here", "jobs": 64, "fixed": 514, "wrapper": 112, "whole": 8322, "least": 2050, "localUnit": 640},
++  {"name": "fewer jobs than the minimum start with a unit compiling here", "jobs": 3, "fixed": 514, "wrapper": 112, "whole": 1490, "least": 1490, "localUnit": 640}
++ ]
++}
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🛰️offload-grant/🐍️oracle.py
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🛰️offload-grant/🐍️oracle.py
+@@ -51,15 +51,16 @@
+     carried = min(rule["jobsMaximum"], cores + int(text))
+     asked = explicit(case["arguments"])
+     jobs = carried if asked is None else min(asked, carried)
+-    return {"jobs": jobs, "fixedMegabytes": case["fixed"], "perJobMegabytes": rule["wrapperMegabytes"], "localSlots": max(1, min(jobs, cores * rule["localSlotShareBasisPoints"] // 10000))}
++    return {"jobs": jobs, "fixedMegabytes": case["fixed"], "localUnitMegabytes": rule["unitMegabytes"].get(subcommand(case["arguments"]), rule["typicalUnitMegabytes"]), "perJobMegabytes": rule["wrapperMegabytes"], "localSlots": max(1, min(jobs, cores * rule["localSlotShareBasisPoints"] // 10000))}
+ 
+ 
+ def jobs(row):
+-    return max(1, min(max(1, row["asked"]), max(0, row["reserved"] - row["orchestration"]) // max(1, row["wrapper"])))
++    return max(1, min(max(1, row["asked"]), max(0, row["reserved"] - row["orchestration"] - row.get("localUnit", 0)) // max(1, row["wrapper"])))
+ 
+ 
+ def booking(row):
+-    return {"whole": row["fixed"] + row["jobs"] * row["wrapper"], "least": row["fixed"] + min(row["jobs"], rule["minimumJobs"]) * row["wrapper"]}
++    held = row["fixed"] + row.get("localUnit", 0)
++    return {"whole": held + row["jobs"] * row["wrapper"], "least": held + min(row["jobs"], rule["minimumJobs"]) * row["wrapper"]}
+ 
+ 
+ json.dump({"grants": [grant(case) for case in data["cases"]], "jobs": [jobs(row) for row in data["reserved"]], "booking": [booking(row) for row in data["booking"]]}, sys.stdout)
+--- a/🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts
+@@ -86,7 +86,7 @@
+     const control = Object.freeze({ signal: controller.signal, remainingMilliseconds: () => null, publish: () => undefined, yieldContinuation: () => new Promise<void>(done => setImmediate(done)) });
+     try {
+       return await withHostCapacityV1({ ...ports.gate, directory, policy, request, control, environment, ...learn === undefined ? {} : { learn }, ...ports.write === undefined ? {} : { write: ports.write } }, async handle => {
+-        const jobs = offload === undefined ? handle.jobs : cargoOffloadJobsV1(offload.jobs, offload.fixedMegabytes, offload.perJobMegabytes, handle.reservedMegabytes);
++        const jobs = offload === undefined ? handle.jobs : cargoOffloadJobsV1(offload.jobs, offload.fixedMegabytes, offload.localUnitMegabytes, offload.perJobMegabytes, handle.reservedMegabytes);
+         const result = await body({ environment: cargo ? { ...handle.environment, ...cargoGrantEnvironmentV1(jobs, environment, ask.cwd ?? process.cwd()), ...offload === undefined ? {} : { [CARGO_GRANT_POLICY_V1.offload.localSlotsEnvironment]: String(Math.min(offload.localSlots, jobs)) } } : handle.environment, jobs });
+         const outcome = result as { status?: number | null; signal?: string | null } | undefined;
+         failed = typeof outcome === "object" && outcome !== null && (outcome.status !== undefined && outcome.status !== 0 || typeof outcome.signal === "string");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🩹️readmission/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🩹️readmission/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {readFileSync} from "node:fs";
++import { readmissionDescribeSegmentsV1 } from "../../🏗️build/🧩️driver-stages/📸️plan/🧭️closure/🟦️.ts";
+ import {join} from "node:path";
+ import type {ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+@@ -46,5 +47,5 @@
+   import("../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟦️.ts"),
+  ]);
+  const {codeRoot}=readNativeCallerAuthorityV1(invocation.capabilities);
+- await withRepositoryCompilerRuntimeEntriesV1(codeRoot,invocation,control as never,()=>describeComponentsV1(workspace,invocation,pluginIds,control as never,repositoryCargoNetworkV1(invocation,workspace)));
++ await withRepositoryCompilerRuntimeEntriesV1(codeRoot,invocation,control as never,()=>describeComponentsV1(workspace,invocation,readmissionDescribeSegmentsV1(pluginIds),control as never,repositoryCargoNetworkV1(invocation,workspace)));
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts
+@@ -27,6 +27,7 @@
+ import { nativePlaygroundRunArgumentsV1, rootDevPlaygroundRequestV1, type PlaygroundServeRequestV1 } from "../🌱️birth/📨️playground-request/🟦️.ts";
+ import { playgroundPhysicalKindV1, selectPlaygroundCatalogProviderV1 } from "./🗂️catalog/🏭️provider/🟦️.ts";
+ import { runPlaygroundStageV1 } from "./🧱️stages/🟦️.ts";
++import {runSnapshotStepV1} from "../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧭️closure/🟦️.ts";
+ import {describeWorkspaceComponentsV1,readmitPlaygroundClosureV1} from "../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🩹️readmission/🟦️.ts";
+ import { selectRendererDeliveriesV1, runRendererDeliveryStagesV1, produceRendererDeliveryV1 } from "./🧱️stages/🕸️renderer/🟦️.ts";
+ import { browserWasmToolingRequiredV1, prepareBrowserWasmToolingV1 } from "./🕸️tooling/🟦️.ts";
+@@ -750,6 +751,7 @@
+       const { preflightExistingRepositoryCompilerV1 } = await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📥️preflight.ts");
+       await preflightExistingRepositoryCompilerV1(workspace, invocation, createIssuedResourceControlV1(invocation, "playground:compiler-preflight", 0));
+     }
++    Object.assign(process.env, runSnapshotStepV1(process.env, process.pid));
+     const stage = { invocation };
+     const projectCatalog = async () => String((await runPlaygroundStageV1(workspace, "catalog", {}, stage)).root);
+     process.env.SEMIO_PLUGIN_CATALOG = await readmitPlaygroundClosureV1(workspace, await projectCatalog(), request.variant, { describe: ids => describeWorkspaceComponentsV1(workspace, invocation, createIssuedResourceControlV1(invocation, "playground:readmission", 0), ids), regenerate: projectCatalog });

@@ -1,0 +1,16 @@
+[
+  {
+    "results": [
+      false,
+      true
+    ],
+    "notice": "stalled"
+  },
+  {
+    "results": [
+      false,
+      false
+    ],
+    "notice": "savedWithoutImages"
+  }
+]

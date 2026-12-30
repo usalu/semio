@@ -1,0 +1,5 @@
+# Viewer Copy release acceptance
+
+The Pages release harness now runs an independent desktop browser journey in English and German, each in a fresh browser context. It opens Viewer using the declared navbar control, checks the empty preview, invokes the actual Edit/Copy command, presses Editor once, and waits for both the empty-selection fault notice and the Editor pressed state. It records both locale verdicts separately from the other journeys and requires them in the staging receipt. Polls are bound to observable UI states, with bounded timeouts; no browser-side command injection or synthetic success is used.
+
+The disposable staging test first rejected the missing gate as expected, then passed with the gate in place. It rejects missing locale, missing fault and failed first-click evidence. The browser profile collection tests pass all six scenarios, including independent continuation after a locale fails. The actual Playwright journey has not run: it awaits the coordinated candidate build.

@@ -1,0 +1,72 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🟦️.ts
+@@ -7,7 +7,7 @@
+ /** 📸️ Projects source-cut product DATA beneath the mounted product root; it does not issue custody. */
+ export function sourceCutProductsRootV1(productsRoot: string, value: unknown): string {
+   if (!isAbsolute(productsRoot) || resolve(productsRoot) !== productsRoot || validateJsonSchemaSubset(schema, value).length) throw Error("Canonical products root and exact source cut required");
+-  const path = join(productsRoot, "c", (value as { sourceDigest: string }).sourceDigest);
++  const path = join(productsRoot, "c", (value as { sourceDigest: string }).sourceDigest.slice(0, 32));
+   if (path.length > 176) throw Error("Bounded source-cut products root required");
+   return path;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🧪️tests/🟦️.ts
+@@ -14,14 +14,14 @@
+ 
+ test("source-cut product data projects distinct bounded roots", () => {
+   const valid = new Ajv().compile(schema); const db = new Database(":memory:");
+-  try { const roots = fixture.valid.map(row => { expect(valid(row)).toBe(true); const actual = sourceCutProductsRootV1("/products",row); expect(actual).toBe(join("/products", "c", row.sourceDigest)); return actual; }); expect((db.query("select ? <> ? distinct_roots").get(...roots) as any).distinct_roots).toBe(1); for (const row of fixture.invalid) { expect(valid(row)).toBe(false); expect(() => sourceCutProductsRootV1("/products",row)).toThrow(); } expect(() => sourceCutProductsRootV1("relative",fixture.valid[0])).toThrow(); } finally { db.close(); }
++  try { const roots = fixture.valid.map(row => { expect(valid(row)).toBe(true); const actual = sourceCutProductsRootV1("/products",row); expect(actual).toBe(join("/products", "c", row.sourceDigest.slice(0, 32))); return actual; }); expect((db.query("select ? <> ? distinct_roots").get(...roots) as any).distinct_roots).toBe(1); for (const row of fixture.invalid) { expect(valid(row)).toBe(false); expect(() => sourceCutProductsRootV1("/products",row)).toThrow(); } expect(() => sourceCutProductsRootV1("relative",fixture.valid[0])).toThrow(); } finally { db.close(); }
+ });
+ 
+ test("browser module session and runtime roots share the exact isolated cut", () => {
+   const live = browserProductRootsV1(process.cwd(), "prototype");
+   const first = browserProductRootsV1(process.cwd(), "prototype", fixture.valid[0]);
+   const second = browserProductRootsV1(process.cwd(), "prototype", fixture.valid[1]);
+-  for (const key of ["modules", "sessions", "runtime"] as const) { expect(first[key]).toContain(fixture.valid[0]!.sourceDigest); expect(second[key]).toContain(fixture.valid[1]!.sourceDigest); expect(first[key]).not.toBe(live[key]); expect(first[key]).not.toBe(second[key]); }
++  for (const key of ["modules", "sessions", "runtime"] as const) { expect(first[key]).toContain(fixture.valid[0]!.sourceDigest.slice(0, 32)); expect(second[key]).toContain(fixture.valid[1]!.sourceDigest.slice(0, 32)); expect(first[key]).not.toBe(live[key]); expect(first[key]).not.toBe(second[key]); }
+ });
+ 
+ test("activation and Vite instance agree on the same cut", () => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/sourcing-paths.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/sourcing-paths.test.ts
+@@ -6,7 +6,7 @@
+ 
+ test("cut scoped Sourcing instance and staging paths fit both path budgets",()=>{
+  const previous=process.env.SEMIO_MACHINE_STATE_DIRECTORY,scope=process.env.SEMIO_MACHINE_STATE_SCOPE;
+- process.env.SEMIO_MACHINE_STATE_DIRECTORY="/Users/ueli/Library/Caches/semio/state/3f08bbea";process.env.SEMIO_MACHINE_STATE_SCOPE="products";
++ process.env.SEMIO_MACHINE_STATE_DIRECTORY=fixture.machineStateDirectory;process.env.SEMIO_MACHINE_STATE_SCOPE="products";
+  try{
+   const workspace=process.cwd(),cut={version:1 as const,sourceDigest:fixture.sourceDigest};
+   const instance=serveInstanceLayoutV1(workspace,"actual-sourcing-owner","sourcing","prototype",cut);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/sourcing-paths.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/sourcing-paths.json
+@@ -1,5 +1,6 @@
+ {
+   "sourceDigest": "aa8a1153afa309fa54203085c63d5d59e14383331bda82f953890c0db6a60af5",
++  "machineStateDirectory": "/Users/example-user-with-a-long-name/Library/Caches/semio/state/3f08bbea",
+   "relativePaths": [
+     "🪟️sourcing-module-windows/semio_s_plugin_sourcing_windows_component.core3.wasm",
+     "🧇️sourcing-module-slabs/semio_s_plugin_sourcing_slabs_component.core2.wasm",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/cad-path-policy.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/cad-path-policy.test.ts
+@@ -9,8 +9,8 @@
+ test("authored source-cut Structure paths fit the inventory limit",()=>{
+  const schema={type:"object",required:["workspace","owner","variant","digest","component","file","maximum"],additionalProperties:false,properties:{workspace:{type:"string"},owner:{type:"string"},variant:{type:"string"},digest:{type:"string",pattern:"^[a-f0-9]{64}$"},component:{type:"string"},file:{type:"string"},maximum:{const:256}}};
+  expect(new Ajv().validate(schema,fixture)).toBe(true);
+- const p=instance.definitions.Policy.const, base=join(fixture.workspace,".cache/b/p/m/c",fixture.digest,products.definitions.Protocol.const.directory,"prototype",p.directory,"0".repeat(p.ownerKeyLength),fixture.variant);
++ const p=instance.definitions.Policy.const, base=join(fixture.workspace,".cache/b/p/m/c",fixture.digest.slice(0,32),products.definitions.Protocol.const.directory,"prototype",p.directory,"0".repeat(p.ownerKeyLength),fixture.variant);
+  const db=new Database(":memory:"); db.run("PRAGMA encoding = \"UTF-16le\"");
+- for(const [part,length] of [[p.modules,250],[p.extensions,253]] as const){const path=join(base,part,fixture.component,fixture.file);const row=db.query("select length(cast(? as blob))/2 as n").get(path) as {n:number};expect(row.n).toBe(length);expect(row.n).toBeLessThanOrEqual(fixture.maximum);expect(path.length).toBe(row.n);const former=path.replace("/"+p.directory+"/","/instances/");const before=db.query("select length(cast(? as blob))/2 as n").get(former) as {n:number};expect(before.n).toBe(length+8);expect(before.n).toBeGreaterThan(fixture.maximum);}
++ for(const [part,length] of [[p.modules,218],[p.extensions,221]] as const){const path=join(base,part,fixture.component,fixture.file);const row=db.query("select length(cast(? as blob))/2 as n").get(path) as {n:number};expect(row.n).toBe(length);expect(row.n).toBeLessThanOrEqual(fixture.maximum);expect(path.length).toBe(row.n);const former=path.replace("/"+p.directory+"/","/instances/").replace(fixture.digest.slice(0,32),fixture.digest);const before=db.query("select length(cast(? as blob))/2 as n").get(former) as {n:number};expect(before.n).toBe(length+40);expect(before.n).toBeGreaterThan(fixture.maximum);}
+  db.close();
+ });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/🧫️fixtures/cad-path-bound.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/🧫️fixtures/cad-path-bound.json
+@@ -1,5 +1,5 @@
+ {
+-  "workspace": "/Users/ueli/Documents/semio",
++  "workspace": "/Users/user/Documents/semio",
+   "owner": "cad-path-test",
+   "variant": "cad",
+   "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

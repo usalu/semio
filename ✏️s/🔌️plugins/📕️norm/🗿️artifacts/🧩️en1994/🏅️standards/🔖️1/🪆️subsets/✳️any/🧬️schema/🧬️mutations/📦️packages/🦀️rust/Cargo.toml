@@ -67,7 +67,7 @@ semio-s-artifact-norm-en1994-mut-column-action-rows = { workspace = true }
 semio-s-artifact-norm-en1994-mut-slab-action-rows = { workspace = true }
 semio-s-artifact-norm-en1994-mut-placements = { workspace = true }
 semio-s-artifact-norm-en1994-mutations-edit-rules = { workspace = true }
-semio-s-plugin-norm-app-surface = { workspace = true }
+semio-s-plugin-norm-app-surface-live-core = { path = "../../../../../../../../../../📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { workspace = true }
 
 [dev-dependencies]

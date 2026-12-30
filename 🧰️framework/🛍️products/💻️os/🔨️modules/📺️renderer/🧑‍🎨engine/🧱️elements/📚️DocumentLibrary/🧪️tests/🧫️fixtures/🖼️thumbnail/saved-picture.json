@@ -1,0 +1,13 @@
+{
+  "artifact": "authored-model",
+  "visible": 41,
+  "detached": 97,
+  "app": "sample:editor",
+  "port": "image:out",
+  "pack": [83, 69, 77],
+  "history": [[11, 12], [21, 22]],
+  "drawings": [
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\"><rect width=\"20\" height=\"10\"/></svg>",
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\"><rect width=\"30\" height=\"25\"/></svg>"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "semio.test.separate-proof/v1",
+  "rows": [
+    {
+      "capture": "rel28",
+      "site": "out22",
+      "proof": null,
+      "existing": [],
+      "accept": true
+    },
+    {
+      "capture": "rel28",
+      "site": "gz9",
+      "proof": "rel28gz9",
+      "existing": [
+        "rel28-coreproof.json",
+        "rel28-site-seal.json"
+      ],
+      "accept": true
+    },
+    {
+      "capture": "rel28",
+      "site": "gz9",
+      "proof": "rel28gz9",
+      "existing": [
+        "rel28gz9-coreproof.json"
+      ],
+      "accept": false
+    },
+    {
+      "capture": "rel28",
+      "site": "gz9",
+      "proof": "rel28gz9",
+      "existing": [
+        "gz9"
+      ],
+      "accept": false
+    },
+    {
+      "capture": "rel28",
+      "site": "gz9",
+      "proof": "rel28gz9",
+      "existing": [
+        "rel28gz9.json"
+      ],
+      "accept": false
+    },
+    {
+      "capture": "rel28",
+      "site": "gz9",
+      "proof": "../bad",
+      "existing": [],
+      "accept": false
+    }
+  ]
+}

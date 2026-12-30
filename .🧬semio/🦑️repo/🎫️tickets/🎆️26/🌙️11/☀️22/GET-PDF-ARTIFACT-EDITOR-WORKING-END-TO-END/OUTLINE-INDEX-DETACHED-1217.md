@@ -1,0 +1,21 @@
+# Detached compact outline index control
+
+outline-index-vectors.json, outline-index-check.mjs and outline-index-oracle.py model parent/ordinal pairs only, deterministic preorder, reconstructed paths, 4097 entries and truthful 4098 truncation. Independent Python materializes paths separately; lightweight Node run passed flat 4097, limited 4098, and 33-level cases. The modeled 8 bytes per row assumes explicit u32 parent/ordinal, not Rust Vec capacity or grant accounting. 4097 rows/32776 bytes and 4097 work are test bounds, not claimed product policy; parser admits depth through 32 but no total row ceiling was proven.
+
+Mounted ui contract builder/🔧️builder-traits/🦀️.rs try_id uses UiText::try_from_str; contract/📏️budget/🧬️schema/🔣️.json textMaxBytes is 512 bytes, documentNodes 128, treeFixedHeadroom 24. Control IDs for sampled flat/deep paths measure 22/83 bytes. This check is not a full exact worst-case proof for all legal 4096-row slot distributions, action arguments or edit suffixes; add exhaustive constrained path-length vectors and native UI boundary test before mounting.
+
+Production integration requires original funded row-page allocation, incrementally advanced traversal with an owned frontier and declared complete/limited state; a cache keyed by full actor/instance/document/revision and rebuilt or retired on change, no stored references to snapshot. Reader and editor must borrow current matching owner and show true omission, with explicit policy-approved byte/work limits; exact parser and tree-window budgets need joint schema authority. Current detached model is not a product implementation, no Rust/native or browser run.
+
+## Rust draft and natural fixture
+
+outline-owned-index.rs is a detached actual Rust draft with u32 parent/slot, sentinel, preorder temporary borrowed stack, fallible row/stack growth, explicit limited bit and current-snapshot lookup. It is not safe to reuse on another revision: lookup must be guarded by exact actor/instance/document/full revision before use; a separate page index module avoids tying panel source to DocumentIndex ownership. Production needs paid incremental construction/retirement and a bounded stack; this cold draft is not that implementation. The requested pinned rustc check queued for a 3584 MiB Cargo capacity grant behind active jobs, so the owned attempt was cancelled without bypassing admission; Rust has not compiled or run.
+
+outline-4097-fixture.py generated 🗑️generated/outline-4097.pdf, 828490 bytes. Existing oracle-venv: strict pypdf and MuPDF each enumerated all 4097 entries and resolved final Bookmark 4096 to page 2. This confirms natural fixture validity, not product opening or panel behavior.
+
+At 12:29 UTC the repository-managed light Node check invoked pinned rustc for this small detached file. Native tests `preorder_and_empty` and `flat_and_limit` passed in `20261228T122952039Z-73512-h9si98`. This verifies the actual ticket-local Rust, including exact endpoint lookup and limit, while leaving package admission, mounted caching, and product navigation to the full implementation.
+
+## Bounded cursor witness at 13:07 UTC
+
+The second detached Rust control owns a fixed-size preorder frontier, compact parent/ordinal rows, and a document-plus-revision witness. It checks the work grant before looking up tree slots, reports spent work if a byte grant is insufficient, reserves before appending, and reports when one more row exists beyond the row or depth limit. The mounted reader and editor continue to use their existing bounded outline traversal. Actual integration still needs the full actor/instance/document/revision owner, measured effect custody and retirement, and a browser navigation run.
+
+Six neutral vectors passed a recursive Python oracle (`20261228T130717402Z-70178-0di949`). Pinned native and Wasip2 compilers accepted the Rust control (`20261228T130717397Z-70177-0ridbj`), and the native test separately covered one-unit-short work, one-byte-short memory, allocation refusal with a successful retry, and revision mismatches. An exact flat 4,097-row outline consumes 4,098 slot inspections including completion. A 4,098-row outline gives the same visible rows and a truthful truncation marker. The fixed frontier bounds lookup work per turn at 34 slot reads.

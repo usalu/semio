@@ -1,0 +1,495 @@
+{
+ "readers": ["row", "shear_row", "t52", "fire_row", "fatigue", "frequent_factor", "ndp_common"],
+ "withoutNumber": ["ndp.en1993.v-371.1"],
+ "checks": [
+  {"check": "en1993.1-1.5.2.member", "rows": ["ndp.en1993.1-1.6.3.1.plateau"], "oneOf": ["ndp.en1993.1-1.annex-b.k.", "ndp.en1993.1-1.t52."], "outcome": true},
+  {"check": "en1993.1-1.5.2.second-order", "rows": [], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": true},
+  {"check": "en1993.1-1.5.5.hybrid", "rows": ["ndp.en1993.1-1.t52.internal.combined-low.1", "ndp.en1993.1-1.t52.internal.combined-low.2", "ndp.en1993.1-1.t52.internal.compression.1", "ndp.en1993.1-1.t52.internal.compression.2", "ndp.en1993.1-1.t52.internal.compression.3", "ndp.en1993.1-1.t52.internal.psi-low", "ndp.en1993.1-1.t52.internal.psi.constant", "ndp.en1993.1-1.t52.internal.psi.slope", "ndp.en1993.1-1.t52.outstand.1", "ndp.en1993.1-1.t52.outstand.2", "ndp.en1993.1-1.t52.outstand.3"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-1.6.3.2.mcrfe", "rows": ["ndp.en1993.1-1.6.3.1.plateau"], "oneOf": ["ndp.en1993.1-1.6.3.1.alpha.", "ndp.en1993.1-1.t52."], "outcome": true},
+  {"check": "en1993.1-1.6.3.4.general", "rows": ["ndp.en1993.1-1.6.3.1.plateau"], "oneOf": ["ndp.en1993.1-1.6.3.1.alpha.", "ndp.en1993.1-1.t52."], "outcome": true},
+  {"check": "en1993.1-1.6.3.5.lm", "rows": ["ndp.en1993.1-1.6.3.5.3.axial", "ndp.en1993.1-1.6.3.5.3.bending", "ndp.en1993.1-1.6.3.5.3.i-z"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-1.6.4.4.spacing", "rows": [], "oneOf": ["ndp.en1993.1-1.6.4.4.spacing."], "outcome": false},
+  {"check": "en1993.1-1.6.4.chord", "rows": ["ndp.en1993.1-1.6.3.1.alpha.c", "ndp.en1993.1-1.6.3.1.plateau"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-11.6.2.cable", "rows": ["ndp.en1993.v-860.1"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-11.tc", "rows": ["ndp.en1993.v-860.1"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-12.hss", "rows": [], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": false},
+  {"check": "en1993.1-2.4.2.3.int", "rows": ["ndp.en1993.1-2.3.2.2.density", "ndp.en1993.1-2.4.2.3.2.alpha", "ndp.en1993.1-2.4.2.5.time-step", "ndp.en1993.1-2.standard-fire.factor", "ndp.en1993.1-2.standard-fire.start", "ndp.en1993.1-2.standard-fire.time"], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": false},
+  {"check": "en1993.1-2.4.2.3.ltb", "rows": ["ndp.en1993.1-2.3.2.2.density", "ndp.en1993.1-2.4.2.3.2.alpha", "ndp.en1993.1-2.4.2.5.time-step", "ndp.en1993.1-2.standard-fire.factor", "ndp.en1993.1-2.standard-fire.start", "ndp.en1993.1-2.standard-fire.time"], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": false},
+  {"check": "en1993.1-2.nfi", "rows": ["ndp.en1993.1-2.3.2.2.density", "ndp.en1993.1-2.4.2.3.2.alpha", "ndp.en1993.1-2.4.2.5.time-step", "ndp.en1993.1-2.standard-fire.factor", "ndp.en1993.1-2.standard-fire.start", "ndp.en1993.1-2.standard-fire.time"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-2.prot", "rows": ["ndp.en1993.1-2.3.2.2.density", "ndp.en1993.1-2.4.2.5.time-step", "ndp.en1993.1-2.standard-fire.convection", "ndp.en1993.1-2.standard-fire.factor", "ndp.en1993.1-2.standard-fire.start", "ndp.en1993.1-2.standard-fire.stefan-boltzmann", "ndp.en1993.1-2.standard-fire.time"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-2.theta", "rows": ["ndp.en1993.1-2.3.2.2.density", "ndp.en1993.1-2.4.2.5.time-step", "ndp.en1993.1-2.standard-fire.factor", "ndp.en1993.1-2.standard-fire.start", "ndp.en1993.1-2.standard-fire.time"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-3.5.5.dist", "rows": ["ndp.en1993.1-5.4.4.lambda-p", "ndp.en1993.1-5.4.4.rho-internal.limit", "ndp.en1993.1-5.4.4.rho-internal.limit-root", "ndp.en1993.1-5.4.4.rho-internal.psi", "ndp.en1993.1-5.4.4.rho-outstand.limit"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-3.6.1.9", "rows": ["ndp.en1993.1-5.4.4.lambda-p"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-3.cf", "rows": ["ndp.en1993.1-5.4.4.lambda-p", "ndp.en1993.1-5.4.4.rho-internal.limit", "ndp.en1993.1-5.4.4.rho-internal.limit-root", "ndp.en1993.1-5.4.4.rho-internal.psi"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-4.5.5", "rows": ["ndp.en1993.1-4.5.1.gamma-m1", "ndp.en1993.1-5.4.4.lambda-p"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-4.ss", "rows": ["ndp.en1993.1-4.5.1.gamma-m0"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-5.10", "rows": ["ndp.en1993.1-5.4.4.rho-internal.limit", "ndp.en1993.1-5.4.4.rho-internal.limit-root", "ndp.en1993.1-5.4.4.rho-internal.psi"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-5.4.5", "rows": ["ndp.en1993.1-1.6.3.1.plateau", "ndp.en1993.1-5.4.4.lambda-p", "ndp.en1993.1-5.4.4.rho-internal.limit", "ndp.en1993.1-5.4.4.rho-internal.limit-root", "ndp.en1993.1-5.4.4.rho-internal.psi"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-5.5.panel", "rows": ["ndp.en1993.1-5.5.chi-w.numerator", "ndp.en1993.1-5.5.k-tau.main", "ndp.en1993.1-5.5.k-tau.side", "ndp.en1993.1-5.5.k-tau.stiffener", "ndp.en1993.1-5.5.k-tau.stiffener-min", "ndp.en1993.1-5.5.lambda-w"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-5.5.vbw", "rows": ["ndp.en1993.1-5.5.chi-w.numerator", "ndp.en1993.1-5.5.chi-w.rigid-limit"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-5.6.a", "rows": ["ndp.en1993.1-5.6.chi-f", "ndp.en1993.1-5.6.f-cr", "ndp.en1993.1-5.6.k-f.a.constant", "ndp.en1993.1-5.6.k-f.a.slope", "ndp.en1993.1-5.6.m2.limit"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-5.6.b", "rows": ["ndp.en1993.1-5.6.chi-f", "ndp.en1993.1-5.6.f-cr", "ndp.en1993.1-5.6.m2.limit"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-5.6.c", "rows": ["ndp.en1993.1-5.6.chi-f", "ndp.en1993.1-5.6.f-cr", "ndp.en1993.1-5.6.m2.limit"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-5.7.1", "rows": ["ndp.en1993.1-5.5.chi-w.numerator", "ndp.en1993.1-5.5.k-tau.main", "ndp.en1993.1-5.5.k-tau.side", "ndp.en1993.1-5.5.k-tau.stiffener", "ndp.en1993.1-5.5.k-tau.stiffener-min", "ndp.en1993.1-5.5.lambda-w"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-5.7.2", "rows": ["ndp.en1993.1-5.6.chi-f", "ndp.en1993.1-5.6.f-cr", "ndp.en1993.1-5.6.m2.limit", "ndp.en1993.1-5.7.2.bending-factor", "ndp.en1993.1-5.7.2.limit", "ndp.en1993.v-371.1"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-5.8", "rows": ["ndp.en1993.1-5.8.k.elastic-moment", "ndp.en1993.1-5.8.k.plastic-moment", "ndp.en1993.1-5.8.k.plastic-rotation"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-5.9.2", "rows": ["ndp.en1993.1-5.9.2.1.torsion"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-5.plate", "rows": ["ndp.en1993.1-5.4.4.lambda-p", "ndp.en1993.1-5.4.4.rho-internal.limit", "ndp.en1993.1-5.4.4.rho-internal.limit-root", "ndp.en1993.1-5.4.4.rho-internal.psi"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-6.8.thin", "rows": ["ndp.en1993.1-6.1.1.thin-shell"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-8.3.12.ic", "rows": ["ndp.en1993.1-8.3.6.bearing.k1-cap", "ndp.en1993.1-8.3.6.bearing.k1-constant", "ndp.en1993.1-8.3.6.bearing.k1-edge"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": false},
+  {"check": "en1993.1-8.3.13.pin", "rows": ["ndp.en1993.1-8.3.13.pin-bearing-ser", "ndp.en1993.1-8.3.13.pin-bending", "ndp.en1993.1-8.3.13.pin-shear"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-8.3.13.pinb", "rows": ["ndp.en1993.1-8.3.13.pin-bearing"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-8.3.5.e1,max", "rows": ["ndp.en1993.1-8.3.5.e-max.constant", "ndp.en1993.1-8.3.5.e-max.t-factor"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-8.3.5.e1,min", "rows": ["ndp.en1993.1-8.3.5.e1-min"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-8.3.5.e2,max", "rows": ["ndp.en1993.1-8.3.5.e-max.constant", "ndp.en1993.1-8.3.5.e-max.t-factor"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-8.3.5.e2,min", "rows": ["ndp.en1993.1-8.3.5.e2-min"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-8.3.5.p1,max", "rows": ["ndp.en1993.1-8.3.5.p-max.cap", "ndp.en1993.1-8.3.5.p-max.t-factor"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-8.3.5.p1,min", "rows": ["ndp.en1993.1-8.3.5.p1-min"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-8.3.5.p2,max", "rows": ["ndp.en1993.1-8.3.5.p-max.cap", "ndp.en1993.1-8.3.5.p-max.t-factor"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-8.3.5.p2,min", "rows": ["ndp.en1993.1-8.3.5.p2-min"], "oneOf": [], "outcome": false},
+  {"check": "en1993.1-8.3.6.bearing", "rows": ["ndp.en1993.1-8.3.6.bearing.inner-constant", "ndp.en1993.1-8.3.6.bearing.k1-cap", "ndp.en1993.1-8.3.6.bearing.k1-constant", "ndp.en1993.1-8.3.6.bearing.k1-edge", "ndp.en1993.1-8.3.6.bearing.k1-inner"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": true},
+  {"check": "en1993.1-8.3.6.interaction", "rows": ["ndp.en1993.1-8.3.6.interaction", "ndp.en1993.1-8.3.6.k2"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": true},
+  {"check": "en1993.1-8.3.6.plate", "rows": ["ndp.en1993.1-8.3.6.bearing.k1-cap", "ndp.en1993.1-8.3.6.bearing.k1-constant", "ndp.en1993.1-8.3.6.bearing.k1-edge"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": true},
+  {"check": "en1993.1-8.3.6.punching", "rows": ["ndp.en1993.1-8.3.6.punching"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-8.3.6.rod", "rows": ["ndp.en1993.1-8.3.6.k2", "ndp.en1993.1-8.3.6.k2.countersunk"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-8.3.6.shear", "rows": [], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": true},
+  {"check": "en1993.1-8.3.6.tension", "rows": ["ndp.en1993.1-8.3.6.k2"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": true},
+  {"check": "en1993.1-8.3.9.slip", "rows": ["ndp.en1993.1-8.3.9.preload", "ndp.en1993.1-8.3.9.tension-relief"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": true},
+  {"check": "en1993.1-8.4.5.directional", "rows": ["ndp.en1993.1-8.4.5.normal-stress"], "oneOf": ["ndp.en1993.1-8.4.5.beta-w."], "outcome": true},
+  {"check": "en1993.1-8.4.5.plateweld", "rows": ["ndp.en1993.1-8.4.5.normal-stress"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-8.4.5.simplified", "rows": [], "oneOf": ["ndp.en1993.1-8.4.5.beta-w."], "outcome": true},
+  {"check": "en1993.1-8.5.2.sj", "rows": ["ndp.en1993.1-8.3.6.k2"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": true},
+  {"check": "en1993.1-8.6.2.anchort", "rows": ["ndp.en1993.1-8.3.6.k2"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": true},
+  {"check": "en1993.1-8.6.2.anchorv", "rows": [], "oneOf": ["ndp.en1993.1-8.3.1.f-ub.", "ndp.en1993.1-8.3.1.f-yb."], "outcome": true},
+  {"check": "en1993.1-8.6.2.base", "rows": ["ndp.en1993.1-8.3.6.k2"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": false},
+  {"check": "en1993.1-8.6.2.grout", "rows": ["ndp.en1993.1-8.6.2.5.grout-strength", "ndp.en1993.1-8.6.2.5.grout-thickness"], "oneOf": [], "outcome": true},
+  {"check": "en1993.1-8.6.2.mjrd", "rows": ["ndp.en1993.1-8.3.6.k2"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": true},
+  {"check": "en1993.1-8.6.2.row", "rows": ["ndp.en1993.1-8.3.6.k2"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": true},
+  {"check": "en1993.1-8.6.2.tbend", "rows": ["ndp.en1993.1-8.3.6.k2"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": true},
+  {"check": "en1993.1-8.6.3.mj", "rows": ["ndp.en1993.1-8.3.6.k2"], "oneOf": ["ndp.en1993.1-8.3.1.f-ub."], "outcome": true},
+  {"check": "en1993.3-1.tower.nm", "rows": [], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": true},
+  {"check": "en1993.5.2.class", "rows": [], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": false},
+  {"check": "en1993.5.2.plastic", "rows": [], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": false},
+  {"check": "en1993.5.3.2.bow", "rows": [], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": false},
+  {"check": "en1993.5.6.plastic", "rows": [], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": false},
+  {"check": "en1993.6.2.4.n", "rows": [], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": true},
+  {"check": "en1993.6.2.5.my", "rows": [], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": true},
+  {"check": "en1993.6.2.5.mz", "rows": [], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": false},
+  {"check": "en1993.6.2.9.mn", "rows": [], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": true},
+  {"check": "en1993.6.3.1.nb", "rows": ["ndp.en1993.1-1.6.3.1.plateau"], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": true},
+  {"check": "en1993.6.3.1.tf", "rows": ["ndp.en1993.1-1.6.3.1.plateau"], "oneOf": ["ndp.en1993.1-1.6.3.1.alpha.", "ndp.en1993.1-1.t52."], "outcome": false},
+  {"check": "en1993.6.3.2.3.rolled", "rows": [], "oneOf": ["ndp.en1993.1-1.6.3.1.alpha.", "ndp.en1993.1-1.t52."], "outcome": false},
+  {"check": "en1993.6.3.2.4.cf", "rows": [], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": false},
+  {"check": "en1993.6.3.2.mb", "rows": ["ndp.en1993.1-1.6.3.1.plateau"], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": true},
+  {"check": "en1993.6.3.3.inta", "rows": ["ndp.en1993.1-1.6.3.1.plateau", "ndp.en1993.1-1.annex-a.k.coupling", "ndp.en1993.1-1.annex-a.lambda-0"], "oneOf": ["ndp.en1993.1-1.t52."], "outcome": false},
+  {"check": "en1993.6.3.3.intb", "rows": ["ndp.en1993.1-1.6.3.1.plateau"], "oneOf": ["ndp.en1993.1-1.annex-b.k.", "ndp.en1993.1-1.t52."], "outcome": true},
+  {"check": "en1993.6.5.7.vm", "rows": ["ndp.en1993.6.5.7.1.l-eff"], "oneOf": [], "outcome": true}
+ ],
+ "designCases": [
+  {"fixture": "table-8-1.json", "entry": "C93-31", "rows": ["ndp.en1993.1-9.8.frequent-range"], "oneOf": ["ndp.en1993.1-9.t81."]},
+  {"fixture": "table-8-2.json", "entry": "C93-30", "rows": ["ndp.en1993.1-9.8.frequent-range"], "oneOf": ["ndp.en1993.1-9.t82."]},
+  {"fixture": "table-8-3.json", "entry": "C93-29", "rows": ["ndp.en1993.1-9.8.frequent-range"], "oneOf": ["ndp.en1993.1-9.t83."], "referred": {"choice": "weld83_cross_reference", "table84": ["ndp.en1993.1-9.t84."], "table85": ["ndp.en1993.1-9.t85."]}},
+  {"fixture": "table-8-4.json", "entry": "C93-28", "rows": ["ndp.en1993.1-9.8.frequent-range"], "oneOf": ["ndp.en1993.1-9.t84."]},
+  {"fixture": "table-8-5.json", "entry": "C93-27", "rows": ["ndp.en1993.1-9.8.frequent-range"], "oneOf": ["ndp.en1993.1-9.t85."]},
+  {"fixture": "table-8-6.json", "entry": "C93-26", "rows": ["ndp.en1993.1-9.8.frequent-range"], "oneOf": ["ndp.en1993.1-9.t86."]},
+  {"fixture": "table-8-7.json", "entry": "C93-25", "rows": ["ndp.en1993.1-9.8.frequent-range"], "oneOf": ["ndp.en1993.1-9.t87."]}
+ ],
+ "functions": {
+  "🌀️ltb-modes/🦀️.rs": {
+   "moments": [0, 1, 4, 8],
+   "restraint_count": [0, 1e-06, 1],
+   "solve": [0, 1, 2, 32]
+  },
+  "📇️catalogue/🧮️evaluators/angle-one-leg.rs": {
+   "angle_resistance": [0, 0.5, 1, 2],
+   "row": []
+  },
+  "📇️catalogue/🧮️evaluators/restrained-fire-bar.rs": {
+   "prescribed_flux_history": [0, 2, 50, 60, 1200]
+  },
+  "📇️catalogue/🧮️evaluators/🔩️plain-fastened/🦀️.rs": {
+   "clearance": [0],
+   "plain_and_fastened_fatigue": [],
+   "shear_rows": [3, 1000000.0]
+  },
+  "📇️catalogue/🧮️evaluators/🛞️hollow-section/🦀️.rs": {
+   "hollow_section_fatigue": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 45, 100, 180, 1000000.0]
+  },
+  "📇️catalogue/🧮️evaluators/🛠️built-up-weld/🦀️.rs": {
+   "built_up_weld_fatigue": [],
+   "cope_category": [],
+   "repaired_category": []
+  },
+  "📇️catalogue/🧮️evaluators/🦀️.rs": {
+   "closed_stringer_cutout_fatigue": [],
+   "closed_stringer_deck_weld_fatigue": [2, 6, 7, 8],
+   "closed_stringer_fatigue": [1, 2, 3, 4],
+   "closed_stringer_splice_fatigue": [],
+   "continuous_open_stringer_fatigue": [0.5, 2, 3, 1000000.0],
+   "critical_temperature": [60],
+   "fatigue": [],
+   "frequent_factor": [],
+   "hot_spot_fatigue": [0, 1, 1000000.0],
+   "lattice_factor": [0.25, 0.3, 0.4, 0.6, 1, 4, 6.25, 12, 12.5, 30, 60],
+   "nominal_direct_checks": [1000000.0],
+   "open_stringer_fatigue": [],
+   "restrained_fire_bar_case": [1, 2, 5, 50],
+   "runway_junction_fatigue": [1, 1000000.0],
+   "thermal_plate_case": [0, 1, 2, 3, 4, 8, 40],
+   "transient_restrained_bar_case": [0, 1, 5, 273.15]
+  },
+  "📇️catalogue/🧮️evaluators/🧱️attachment-fatigue/🦀️.rs": {
+   "attachment_fatigue": [0, 50, 80, 100],
+   "edge_gusset_category": [1, 3, 6],
+   "longitudinal_category": [50, 80, 100]
+  },
+  "📇️catalogue/🧮️evaluators/🧱️lattice-node/🦀️.rs": {
+   "lattice_node_fatigue": [0, 0.25, 0.5, 1, 1.1, 2, 3, 4]
+  },
+  "📇️catalogue/🧮️evaluators/🪡️transverse-butt-weld/🦀️.rs": {
+   "continuous_flange": [0, 1],
+   "offset_factor": [1],
+   "transverse_butt_weld_fatigue": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  },
+  "📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs": {
+   "cover_category": [20, 30, 50, 300],
+   "end_distance": [],
+   "load_carrying_weld_fatigue": [0, 1, 100],
+   "root_rows": [0, 3, 5, 1000000.0],
+   "shear_rows": [3, 1000000.0],
+   "toe_and_root_alignment": [0, 100],
+   "toe_category": [0, 2, 20, 30, 50, 80, 100, 120, 200, 300]
+  },
+  "📏️parts/🦀️.rs": {
+   "bending_modulus_y": [1, 2, 3],
+   "bending_modulus_z": [1e-12, 1, 2, 3],
+   "chi": [0, 0.5, 1],
+   "e_n_y_class4": [0, 1e-06, 0.001, 0.43, 1, 1000, 1000000.0],
+   "effective_area_class4": [0, 1e-12, 1e-09, 1e-06, 0.43, 1, 2, 3, 4],
+   "mn_interaction_eta": [0, 1e-12, 1e-09, 0.5, 1, 2, 3],
+   "section_class_for_action": [0, 1e-12, 1, 2, 3, 1000, 1000000.0],
+   "section_class_rolled_i": [0, 0.5, 1, 1000, 1000000.0, 1000000000000.0],
+   "section_mn_eta": [0, 1e-12, 1, 2, 3],
+   "web_class": [0.5, 1]
+  },
+  "🔗️special-checks/⏳️fatigue-fire-and-thin-walled-checks/🦀️.rs": {
+   "check_fatigue_and_fire": [0, 1e-09, 1e-06, 1, 2, 2.6, 3, 80, 90, 100, 112, 125, 140, 160, 1000, 10000, 1000000.0, 355000000.0, 210000000000.0]
+  },
+  "🔗️special-checks/⏳️stress-range-checks/🦀️.rs": {
+   "check_stress_ranges": [0.999, 1, 1000000.0]
+  },
+  "🔗️special-checks/🏛️annex-block-checks/🦀️.rs": {
+   "check_deck": [0, 0.8, 1, 1000, 500000],
+   "e_mpa": [],
+   "nu": [],
+   "purlin": [0, 1, 2, 8, 1000, 1000000.0],
+   "stiffened_critical": [0, 1, 3, 1000, 1000000.0, 1000000000000.0],
+   "stiffened_plate_check": [0, 1, 2, 8, 1000, 1000000.0]
+  },
+  "🔗️special-checks/🏛️shell-and-structure-checks/🦀️.rs": {
+   "check_shell_and_member_properties": [0, 1, 1.01, 1000, 1000000.0, 460000000.0, 210000000000.0]
+  },
+  "🔗️special-checks/📐️parametric-checks/🦀️.rs": {
+  },
+  "🔗️special-checks/🔩️bolt-group-ic-checks/🦀️.rs": {
+   "eccentricity_limit": [0, 0.5, 1, 40],
+   "ic_case": [0, 0.999, 1, 1000]
+  },
+  "🔗️special-checks/🔩️joint-checks/🦀️.rs": {
+   "check_joints": [0, 1e-09, 1e-06, 0.1, 1, 2, 3, 1000, 1000000.0]
+  },
+  "🔗️special-checks/🔩️joint-row-checks/🦀️.rs": {
+   "check_joint_rows": [0, 60, 1000]
+  },
+  "🔗️special-checks/🔩️joint-row-model/🦀️.rs": {
+   "e_mpa": [],
+   "joint_row_summary": [0, 0.5, 1, 8, 25, 1000, 1000000000000.0],
+   "psi_end_plate": []
+  },
+  "🔗️special-checks/🔭️special-parts-checks/🦀️.rs": {
+   "alpha_t": [],
+   "check_bridge": [0, 1, 160, 1000, 500000, 1000000.0],
+   "check_cold_formed": [0, 1e-06, 0.6, 1, 1000, 1000000.0],
+   "check_crane": [0, 1, 160, 1000, 1000000.0, 1000000000000.0],
+   "check_joint": [0, 0.5, 1, 8, 25, 60, 80, 1000, 1000000000.0, 1000000000000.0],
+   "check_member": [0, 0.4, 0.43, 0.6, 1, 2, 4, 7, 1000, 1000000.0, 1000000000.0, 1000000000000.0],
+   "check_plated": [0, 1, 1.5, 2, 235, 1000, 1000000.0, 1000000000000.0, 1e+18],
+   "check_shell": [0, 1e-09, 0.999, 1, 2, 1000, 1000000.0],
+   "check_tension": [0, 1e-09, 1, 2, 3, 4, 32, 1000, 2000, 1000000.0],
+   "check_tower": [0, 0.35, 0.7, 0.9, 1, 1.25, 2, 120, 180, 250, 1000, 7850, 160000, 1000000.0, 31557600.0, 210000000000.0],
+   "e_mpa": [],
+   "nu": [],
+   "plate_toughness": [0, 0.75, 1000]
+  },
+  "🔗️special-checks/🕳️hollow-joint-checks/🦀️.rs": {
+   "gamma_m5": []
+  },
+  "🔗️special-checks/🕸️frame-checks/🦀️.rs": {
+   "interaction": [0, 0.01, 1, 4],
+   "member_buckling": [0, 1e-12, 1, 2, 4, 1000]
+  },
+  "🔗️special-checks/🥫️forming-gain-checks/🦀️.rs": {
+   "average_yield": [],
+   "bends_counted": [0],
+   "check_forming_gains": [0, 1000, 1000000.0, 2000000.0]
+  },
+  "🔗️special-checks/🥫️thin-walled-section-checks/🦀️.rs": {
+   "check_cold_formed_section": [0, 90, 1000, 1000000.0, 1000000000000.0, 1e+18]
+  },
+  "🔗️special-checks/🧩️plate-checks/🦀️.rs": {
+   "base_normal_remedy": [0, 0.5, 1, 10, 60, 100, 400, 1000],
+   "check_foundation_blocks": [0, 0.0003, 0.44, 1, 1000, 1000000.0],
+   "check_joint_plates": [0, 0.9, 1, 2, 3, 1000, 1000000.0]
+  },
+  "🔗️special-checks/🧱️plastic-gate-checks/🦀️.rs": {
+   "rule": []
+  },
+  "🔗️special-checks/🧷️restraint-checks/🦀️.rs": {
+   "check_general": [0, 1, 4, 1000, 1000000.0, 1000000000.0, 1000000000000.0],
+   "check_mcr": [0, 1, 1.6, 1000, 1000000.0, 1000000000000.0, 1e+18],
+   "mcr_run": [0, 1, 2, 8, 1000, 1000000.0, 1000000000000.0, 1e+18]
+  },
+  "🔗️special-checks/🪛️fastener-checks/🦀️.rs": {
+   "spacing_checks": [0, 1, 2, 3, 1000]
+  },
+  "🔗️special-checks/🪜️built-up-checks/🦀️.rs": {
+   "chord_check": [0, 0.05, 0.5, 1, 2, 93.9, 235, 1000, 1000000.0, 1000000000000.0]
+  },
+  "🕸️frame-eigen/⛓️kinematics/🦀️.rs": {
+   "mechanism": [0, 1e-09, 1e-06, 1, 2, 3]
+  },
+  "🕸️frame-eigen/🦀️.rs": {
+   "connector": [0, 1e-12, 0.25, 2],
+   "profiles": [0, 2, 4, 6, 8, 10, 12],
+   "second_order_with": [0, 0.5, 1, 6, 12]
+  },
+  "🕸️frame-envelope/🦀️.rs": {
+   "columns_in_a_row": [0, 1e-06, 0.5]
+  },
+  "🧮️clauses/⏳️fatigue-fire/🦀️.rs": {
+   "chi_fi": [0, 1e-09, 0.5, 1, 235],
+   "critical_temperature_rows": [4],
+   "endurance_shear": [0.457],
+   "fire_row": [],
+   "interp": [0, 1, 20, 1200],
+   "k_e_theta": [3],
+   "protected_temperature": [0, 1e-09, 1, 60],
+   "rainflow": [0, 0.5, 1, 2, 3],
+   "sn": [],
+   "specific_heat": [0, 1, 2, 3, 600, 735, 900],
+   "steel_density": [],
+   "standard_fire": [1],
+   "table_3_1": [1, 2],
+   "theta_critical": [1, 20],
+   "stainless_specific_heat": [0, 1, 2, 3], "emissivity": [], "unprotected_temperature": [0, 1e-09, 4, 60, 273]
+  },
+  "🧮️clauses/⏳️stress-range/🦀️.rs": {
+   "reduced": [0]
+  },
+  "🧮️clauses/❄️cold-stainless/🦀️.rs": {
+   "stainless_buckling_params": [],
+   "stainless_eps": [235],
+   "stainless_grade": [],
+   "stiffener_spring": [0.5, 1, 2, 3, 4]
+  },
+  "🧮️clauses/🌀️warping-torsion/🦀️.rs": {
+   "warping_torsion": [0, 0.001, 0.5, 1, 2, 3, 4, 8, 9]
+  },
+  "🧮️clauses/🌉️bridge-fatigue/🦀️.rs": {
+   "category_ladder": [14, 36, 40, 45, 50, 56, 63, 71, 80, 90, 100, 112, 125, 140, 160],
+   "orthotropic_detail": [],
+   "size_effect": [1]
+  },
+  "🧮️clauses/🌐️global/🦀️.rs": {
+   "alpha_cr_limit": [],
+   "alpha_cr_min": [],
+   "bow_ratio": [1, 5],
+   "bracing_qd": [0.5, 1, 8],
+   "sway_phi": []
+  },
+  "🧮️clauses/🏗️parts-2-6/🦀️.rs": {
+   "crane_l_eff": []
+  },
+  "🧮️clauses/🏷️classification/🦀️.rs": {
+   "angle_class": [2, 3, 4],
+   "chs_class": [1, 2, 3, 4],
+   "classify_i_section": [0, 1e-12, 1e-09, 0.5, 1, 2],
+   "classify_rhs": [1, 3],
+   "epsilon_stainless": [235],
+   "internal_part_class": [1e-12, 1e-09, 0.5, 1, 2, 3, 4],
+   "outstand_class": [1e-12, 1e-09, 0.07, 0.21, 0.57, 1, 2, 3, 4],
+   "t52": []
+  },
+  "🧮️clauses/📐️parametric-sections/🦀️.rs": {
+   "angle": [0, 0.5, 1, 2, 3, 12, 24],
+   "plastic_modulus": [0, 0.5, 2, 200]
+  },
+  "🧮️clauses/🔗️joint-components/🦀️.rs": {
+   "component_rows": [0, 0.25, 1, 1.6, 1.9]
+  },
+  "🧮️clauses/🔩️bolt-group-ic/🦀️.rs": {
+   "law": [],
+   "solve": [0, 1e-09, 1e-07, 1e-06, 0.0001, 0.5, 1, 2, 3, 40, 200, 1000]
+  },
+  "🧮️clauses/🔩️joints/🦀️.rs": {
+   "alpha_b": [1, 3],
+   "alpha_v": [],
+   "angle_beta": [0, 1, 2],
+   "angle_net_resistance": [0.5, 1, 2],
+   "beta_w": [],
+   "bolt_fub": [],
+   "bolt_fyb": [],
+   "bp_rd": [],
+   "fp_c": [],
+   "ft_rd": [],
+   "fv_rd": [4],
+   "inner_bolt_constant": [],
+   "interaction_divisor": [],
+   "k1_bearing": [],
+   "k1_edge": [],
+   "k2": [],
+   "mu_class_a": [],
+   "normal_stress_factor": [],
+   "row": [],
+   "spacing_checks": [],
+   "tension_relief": [],
+   "weld_directional_criteria": [3]
+  },
+  "🧮️clauses/🔬️stainless/🦀️.rs": {
+   "pair": [],
+   "rho_internal_stainless": [1],
+   "rho_outstand_stainless": [1]
+  },
+  "🧮️clauses/🕳️hollow-joints/🦀️.rs": {
+   "validity_violations": [0.35, 0.5, 1, 1.5, 15, 35]
+  },
+  "🧮️clauses/🥫️cold-formed/🦀️.rs": {
+   "distortional_edge_stiffener": [0, 1e-09, 1, 30],
+   "stiffener_state": [0.5, 1, 2, 3, 4, 12, 235],
+   "web_crippling_alpha": [1]
+  },
+  "🧮️clauses/🧩️plated-ext/🦀️.rs": {
+   "chi_f": [1],
+   "f_cr": [3],
+   "flange_hinge_distance": [],
+   "k_f": [2, 3.5, 6],
+   "k_f_longitudinal": [0, 0.21, 0.3, 3, 5.44, 10.9, 13, 210],
+   "k_tau_stiffened": [0.75, 1, 2, 3],
+   "panel_shear": [0, 235],
+   "patch_bending_numbers": [],
+   "patch_resistance": [0, 1, 2],
+   "row": [],
+   "stiffener_torsion_factor": []
+  },
+  "🧮️clauses/🧮️resistance/🦀️.rs": {
+   "biaxial_exponents": [0, 1, 1.13, 1.66, 2, 6],
+   "chi_w": [0.7, 1.37],
+   "k_tau": [1],
+   "lambda_w": [],
+   "m_n_y_rd_i": [1],
+   "row": [],
+   "shear_rho": [0, 1, 2],
+   "shear_row": []
+  },
+  "🧮️clauses/🧰️misc/🦀️.rs": {
+   "built_up_member": [0.5, 1, 2],
+   "closely_spaced_max_spacing": [],
+   "spangler_ovalisation": [3]
+  },
+  "🧮️clauses/🧱️stability/🦀️.rs": {
+   "alpha": [],
+   "chi_flexural": [1],
+   "chi_lt_general": [1],
+   "cm_distributed": [0, 1, 2],
+   "cm_linear": [],
+   "e_steel": [],
+   "g_steel": [],
+   "interaction_annex_a": [0, 0.25, 1, 2, 4, 5],
+   "interaction_annex_b": [1e-06, 1, 2],
+   "plastic_hinge_stable_length": [1, 2, 235],
+   "plateau": [],
+   "row": [],
+   "stable_length_rows": [3]
+  },
+  "🧮️clauses/🪛️fasteners/🦀️.rs": {
+   "bearing": [1, 3],
+   "pull_out": [],
+   "pull_over": [],
+   "row": [],
+   "spacing": [4]
+  },
+  "🧮️clauses/🪟️effective-width/🦀️.rs": {
+   "effective_internal": [0, 0.4, 0.5, 0.6, 1, 2, 5, 235],
+   "effective_outstand": [235],
+   "i_section_bending": [1, 2, 3, 12, 235],
+   "i_section_compression_shift": [0, 1e-06, 0.43, 1, 2, 4, 235],
+   "lambda_p": [],
+   "rho_internal": [0, 1, 3],
+   "rho_outstand": [1],
+   "row": []
+  },
+  "🧮️clauses/🪢️tension-components/🦀️.rs": {
+   "pin_bearing_factor": [],
+   "pin_bearing_ser": [],
+   "pin_moment_rd": [],
+   "pin_shear_rd": [],
+   "row": []
+  },
+  "🧮️clauses/🫙️shell-stability/🦀️.rs": {
+   "axial_design": [0.2, 0.6, 1],
+   "e_shell": [],
+   "hoop_design": [0.4, 0.6, 1],
+   "shear_design": [0.4, 0.6, 1, 3],
+   "sigma_theta_rcr": [0.92],
+   "sigma_x_rcr": [0.605],
+   "tau_rcr": [0.75, 1],
+   "thin_shell_limit_inverse": []
+  },
+  "🧮️combinations/🦀️.rs": {
+   "combine_explicit_member_actions": [0, 1, 2, 3, 4, 5]
+  },
+  "🧮️units/🦀️.rs": {
+   "units": [460000000.0]
+  },
+  "🧰️structure-helpers/🦀️.rs": {
+   "toughness_stress_ratio": [0, 1, 2, 3, 4],
+   "tower_design_points": [0, 1, 2, 3, 4],
+   "tower_section_eta": [4]
+  },
+  "🧱️member-checks/🏷️section-class-checks/🦀️.rs": {
+   "check_hybrid_class": [0, 1, 2, 3, 4, 1000, 1000000.0, 1000000000000.0],
+   "check_section_class": [1, 3, 4]
+  },
+  "🧱️member-checks/🦀️.rs": {
+   "check_entity": [],
+   "check_scoped": [0, 1e-12, 1, 2, 4]
+  },
+  "🧱️member-checks/🧮️action-resistance-checks/🦀️.rs": {
+   "check_sls_deflection": [0, 1e-12, 1, 1.01, 1000],
+   "check_uls_buckling": [0, 1000],
+   "check_uls_interaction": [0, 1e-06, 0.1, 1, 1.01, 4],
+   "check_uls_mz_and_torsion": [0, 0.02, 0.05, 0.45, 0.5, 1, 2, 3, 4, 86.4, 200, 400, 1000, 1000000.0, 100000000.0],
+   "check_uls_shear_and_axial_bending": [0, 1, 3, 1000, 10000],
+   "check_uls_tension_and_compression": [0, 0.9, 1.01, 2, 1000, 10000],
+   "length_for": [0, 0.1, 0.5, 1, 40]
+  },
+  "🧱️member-checks/🧾️vid-checks/🧪️fatigue-fire-vids/🦀️.rs": {
+   "check_constants": [0.01, 0.3, 1, 2, 2.6, 100, 1000000.0, 210000000000.0],
+   "check_ductility": [1e-09, 1000000.0],
+   "curling": [0.05, 0.25, 2, 1000, 1000000.0],
+   "fatigue_limit": [0, 1, 80, 90, 100, 112, 125, 140, 160, 1000000.0],
+   "fire_remedy": [0, 0.08, 0.5, 10, 20, 60, 1000, 100000],
+   "fire_summary_at": [0, 1e-09, 1, 1.1, 1.3, 2, 3, 20, 50]
+  },
+  "🧱️member-checks/🧾️vid-checks/🧱️member-vids/🦀️.rs": {
+   "check_bow": [0.5, 1, 1000],
+   "check_frequency": [0, 8, 9.81, 1000],
+   "check_members": [0, 3],
+   "check_rolled_ltb": [0, 1e-09, 0.001, 0.4, 0.5, 0.75, 1000],
+   "check_shear_area": [0, 0.03, 2, 1000, 10000, 1000000.0],
+   "check_simplified_ltb": [0, 0.1, 0.4, 1, 2, 3, 6, 12, 1000, 1000000.0],
+   "check_torsional": [0, 0.001, 0.5, 1000],
+   "class_and_area": [4]
+  }
+ }
+}

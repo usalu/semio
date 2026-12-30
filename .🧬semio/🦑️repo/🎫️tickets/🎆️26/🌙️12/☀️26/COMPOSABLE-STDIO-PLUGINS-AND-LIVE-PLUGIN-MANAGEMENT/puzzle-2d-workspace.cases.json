@@ -1,0 +1,34 @@
+{
+  "workspace": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.toml",
+  "outer": "✏️s/🔌️plugins/🧩️puzzle/Cargo.toml",
+  "owners": [
+    {
+      "name": "semio-s-artifact-puzzle-2d-node-preparation",
+      "manifest": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟢️node/🎮️prepare/📦️packages/🦀️rust/Cargo.toml"
+    },
+    {
+      "name": "semio-s-artifact-puzzle-2d-edge-preparation",
+      "manifest": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔌️handle/🪢️connect-handles/🎮️prepare/🪢️edge/📦️packages/🦀️rust/Cargo.toml"
+    },
+    {
+      "name": "semio-s-artifact-puzzle-2d-mutations",
+      "manifest": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧪️tests/🧬️retained-clone/📦️packages/🦀️rust/Cargo.toml"
+    },
+    {
+      "name": "semio-s-artifact-puzzle-2d-mutation-core",
+      "manifest": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧪️tests/🧬️retained-clone/🧬️core/📦️packages/🦀️rust/Cargo.toml"
+    },
+    {
+      "name": "semio-s-artifact-puzzle-2d-row-algebra",
+      "manifest": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/📐️rows/🧮️algebra/📦️packages/🦀️rust/Cargo.toml"
+    },
+    {
+      "name": "semio-s-artifact-puzzle-2d-board-import",
+      "manifest": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤️text/📥️board-import/📦️packages/🦀️rust/Cargo.toml"
+    },
+    {
+      "name": "semio-s-artifact-puzzle-2d-recorder",
+      "manifest": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤️text/📼️recorder/📦️packages/🦀️rust/Cargo.toml"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Target dispatch and graph-independent route
+
+In `✏️s/🧑‍💻dev/📋️project.json`, `generate` executes `repo ./🧩️catalog/📣️publication/📜️script.ts generate` from `✏️s/🧑‍💻dev` and depends on `generate-stdio-format-claims` and `@semio-tech/framework-os-dev:channel-version-descriptors-check`. The former executes `repo ./📜️script.ts stdio-format-claims` there. `check-generated` runs the publication script with `check` and depends on `check-stdio-format-claims`, which invokes `repo ./📜️script.ts stdio-format-claims check`. `verify-catalog` invokes publication script `verify`.
+
+In `🌎️hub/📦️packages/🦀️rust/📋️project.json`, `live-trusted-catalog-check` executes `repo ./📜️script.ts live-trusted-catalog-check` in that package directory, forwards arguments, and has no explicit target dependency. Its router lazily invokes the live catalog owner; that owner acquires its own retained Hub build and publication custody.
+
+These are real script entrypoints under `repo`, but invoking one directly does not execute the target graph prerequisites. The publication router consumes the issued invocation and dispatches the same generate/check implementations; this alone does not establish that independent direct calls preserve prerequisite identities, compiler placement, source freshness and release custody. The native mounted runner itself requires generated catalog and managed renderer test executable. No official graph-independent complete equivalent with verified Rust image placement was established. No build, dry-run, or mutation was performed in this source trace.

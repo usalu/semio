@@ -17,7 +17,7 @@ impl<Op> protocol::MutationKind<Vdi3805Snapshot, Op> for AddCurve where Op: prot
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "add", entity: "curve", kind: "add-curve", record: "AddedCurve" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Create curve \"{}\"", self.curve.id), &format!("Kurve \"{}\" erstellen", self.curve.id))
+        semio_ui_locale::LocalizedLabel::native(&format!("Create curve \"{}\"", self.curve.id), &format!("Kennlinie \"{}\" erstellen", self.curve.id))
     }
     fn target(&self) -> Vec<String> {
         vec![self.curve.id.clone()]

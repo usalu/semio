@@ -1,0 +1,39 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🏛️norm-error-and-family/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🏛️norm-error-and-family/🦀️.rs
+@@ -94,6 +94,11 @@
+     fn family_id() -> NormFamilyId;
+     fn evaluate(document: &Self::Document) -> CheckReport;
+ 
++    /// 🫧️ Completes `preview`, the committed `document` with provisional leaf writes laid over it, by what the edit of a written leaf changes besides that leaf (a chosen catalogue section brings its numbers), so a preview shows what the release commits.
++    fn complete_preview(document: &Self::Document, preview: &mut Self::Document) {
++        let _ = (document, preview);
++    }
++
+     /// 📐️ Converts an SI remedy value to the named snapshot field's native unit.
+     fn remedy_snapshot_value(_path: &str, value: f64) -> f64 {
+         value
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🦀️.rs
+@@ -207,7 +207,8 @@
+         writes.clone()
+     };
+     crate::direct_manipulation::overlay_writes(&mut memo.preview_value, &patch).ok()?;
+-    let typed = <F::Document as semio_framework_value::FromValue>::from_value(memo.preview_value.clone()).ok()?;
++    let mut typed = <F::Document as semio_framework_value::FromValue>::from_value(memo.preview_value.clone()).ok()?;
++    F::complete_preview(document, &mut typed);
+     memo.applied = writes;
+     memo.preview = Box::new(typed.clone());
+     *guard = Some(memo);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️family/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️family/🦀️.rs
+@@ -41,6 +41,10 @@
+         <En1994Family as semio_s_plugin_norm_compliance::IncrementalNormFamily>::evaluate_incrementally(document)
+     }
+ 
++    fn complete_preview(document: &En1994Snapshot, preview: &mut En1994Snapshot) {
++        semio_s_artifact_norm_en1994_mutations::complete_sections(document, preview);
++    }
++
+     fn live_report(document: &En1994Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest) -> std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport> {
+         semio_s_artifact_norm_en1994_inferences::live::report(document, request)
+     }

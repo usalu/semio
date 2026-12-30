@@ -15,7 +15,7 @@ pub struct InsertZone {
     pub zone: semio_s_artifact_norm_din18599_model::ThermalZone,
 }
 
-impl<Op> protocol::MutationKind<Din18599Snapshot, Op> for InsertZone where Op: protocol::Mutation<Din18599Snapshot, Diff = semio_s_artifact_norm_din18599_diff::Din18599Diff> + From<crate::remove_zone::RemoveZone> {
+impl<Op> protocol::MutationKind<Din18599Snapshot, Op> for InsertZone where Op: protocol::Mutation<Din18599Snapshot, Diff = semio_s_artifact_norm_din18599_diff::Din18599Diff> + From<crate::remove_zone::RemoveZone> + From<semio_s_artifact_norm_din18599_mut_building_more::change_stated_zero::ChangeStatedZero> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "insert",
         entity: "zone",
@@ -28,7 +28,7 @@ impl<Op> protocol::MutationKind<Din18599Snapshot, Op> for InsertZone where Op: p
     }
 }
 
-impl<Op> protocol::ColdMutationKind<Din18599Snapshot, Op> for InsertZone where Op: protocol::ColdMutation<Din18599Snapshot, ReferenceDiff = semio_s_artifact_norm_din18599_diff::Din18599Diff> + From<crate::remove_zone::RemoveZone> {
+impl<Op> protocol::ColdMutationKind<Din18599Snapshot, Op> for InsertZone where Op: protocol::ColdMutation<Din18599Snapshot, ReferenceDiff = semio_s_artifact_norm_din18599_diff::Din18599Diff> + From<crate::remove_zone::RemoveZone> + From<semio_s_artifact_norm_din18599_mut_building_more::change_stated_zero::ChangeStatedZero> {
     fn diff(&self, base: &Din18599Snapshot) -> protocol::MutationOutcome<Din18599Diff> {
         crate::insert_zone::diff::diff(self, base)
     }

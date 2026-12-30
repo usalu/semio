@@ -31,8 +31,8 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
         let base = -f.embedment;
         let t = mech::footing_thickness(f);
         let overall = ctx.binding(&f.id, &[]);
-        let case = mech::governing_case(f);
-        let actions = case.map(mech::actions);
+        let case = mech::governing_case(f, d.annex);
+        let actions = case.map(|case| mech::actions(case, d.annex));
         let e_b = actions.as_ref().map_or(0.0, mech::ecc);
         let (cx, b_eff) = mech::effective_strip(f.width, e_b);
         let origin = pose.at(0.0, 0.0, base);
@@ -49,7 +49,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
                 LAYER_FOOTINGS,
             )
             .bound(overall.clone())
-            .detail(format!("{:.2} x {:.2} m, embedment {:.2} m", f.width, f.length, f.embedment), format!("{:.2} x {:.2} m, Einbindetiefe {:.2} m", f.width, f.length, f.embedment))
+            .detail(format!("{:.2} x {:.2} m, embedment {:.2} m", f.width, f.length, f.embedment), format!("{} x {} m, Einbindetiefe {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.width)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.length)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.embedment))))
             .handles(ctx.handles_of(&f.id)),
             &[origin.clone(), pose.at(f.width / 2.0, f.length / 2.0, base), pose.at(-f.width / 2.0, -f.length / 2.0, base + t)],
         );
@@ -58,7 +58,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
         if let Some(clause) = overall.as_ref().and_then(|b| clause_of(report, &b.check_id)) {
             out.annotate(Annotation::Clause { id: format!("{}:clause", f.id), anchor: entity.clone(), clause }, &top);
         }
-        let ecc_binding = ctx.binding(&f.id, &["en1997.6.5.4"]).or_else(|| overall.clone());
+        let ecc_binding = ctx.binding(&f.id, &["en1997.6.5.4", "en1997.a6.6.5"]).or_else(|| overall.clone());
         let plate_origin = pose.at(cx, 0.0, base - PLATE_THICKNESS);
         out.push(
             Spec::new(
@@ -71,7 +71,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
                 LAYER_FOOTINGS,
             )
             .bound(ecc_binding)
-            .detail(format!("B' = {:.2} m, e_B = {:.3} m", b_eff, e_b), format!("B' = {:.2} m, e_B = {:.3} m", b_eff, e_b))
+            .detail(format!("B' = {:.2} m, e_B = {:.3} m", b_eff, e_b), format!("B' = {} m, e_B = {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", b_eff)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", e_b))))
             .opacity(0.8),
             &[plate_origin],
         );
@@ -91,11 +91,11 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
                 load(out, format!("{}:load-m", f.id), loc(&format!("Moment on {}", f.id), &format!("Moment auf {}", f.id)), LoadGlyph::Moment { at: top.clone(), axis: dir_y, magnitude: Quantity::new(QuantityKind::Moment, a.m.abs()), case: load_case(lc, LoadKind::Variable) }, &top);
             }
         }
-        if let Some(lc) = case {
-            for (tag, value, kind, en, de, shift) in [("g", lc.vertical_permanent, LoadKind::Permanent, "permanent", "ständig", -0.2), ("q", lc.vertical_variable, LoadKind::Variable, "variable", "veränderlich", 0.2)] {
+        if let Some((lc, a_v)) = case.map(|lc| (lc, mech::actions(lc, d.annex).v)) {
+            for (tag, value, kind, en, de, shift) in [("g", lc.vertical_permanent, LoadKind::Permanent, "permanent", "Ständige", -0.2), ("q", a_v - lc.vertical_permanent, LoadKind::Variable, "variable", "Veränderliche", 0.2)] {
                 if value > 1.0 {
                     let at = pose.at(0.0, shift, PEDESTAL_ABOVE_GROUND);
-                    load(out, format!("{}:load-v-{tag}", f.id), loc(&format!("Vertical {en} load on {}", f.id), &format!("Vertikale {de} Last auf {}", f.id)), LoadGlyph::Point { at: at.clone(), direction: Vec3::new(0.0, 0.0, -1.0), magnitude: force(value), case: load_case(&lc.id, kind) }, &at);
+                    load(out, format!("{}:load-v-{tag}", f.id), loc(&format!("Vertical {en} load on {}", f.id), &format!("{de} Vertikallast auf {}", f.id)), LoadGlyph::Point { at: at.clone(), direction: Vec3::new(0.0, 0.0, -1.0), magnitude: force(value), case: load_case(&lc.id, kind) }, &at);
                 }
             }
         }
@@ -108,10 +108,10 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
 fn mechanism(ctx: &Ctx, f: &super::model::SpreadFoundation, b_eff: f64, cx: f64, out: &mut Out) {
     let (d, report) = (ctx.input.document, ctx.input.report);
     let pose = ctx.layout.pose(&f.id);
-    let phi = mech::layer_at(&d.layers, f.embedment).map_or(30.0, |l| l.phi_prime_deg);
+    let phi = super::checks::layer_below(&d.layers, f.embedment).map_or(30.0, |l| l.phi_prime_deg);
     let m = mech::mechanism(b_eff, phi);
     let binding = ctx.binding(&f.id, &["en1997.6.5.bearing"]);
-    let strong = binding.as_ref().is_some_and(|b| b.ratio >= MECHANISM_FROM);
+    let strong = binding.as_ref().is_some_and(|b| b.ratio.is_some_and(|ratio| ratio >= MECHANISM_FROM));
     let at = |p: &[f64; 2]| pose.at(cx + p[0], 0.0, -f.embedment + p[1]);
     let parts: [(&str, &str, &str, &Vec<[f64; 2]>); 5] = [
         ("wedge-active", "Active wedge", "Aktiver Keil", &m.active),
@@ -134,14 +134,14 @@ fn mechanism(ctx: &Ctx, f: &super::model::SpreadFoundation, b_eff: f64, cx: f64,
             )
             .bound(binding.clone())
             .opacity(if strong { 0.55 } else { 0.25 })
-            .detail(format!("phi' {phi:.1} deg, depth {:.2} m", m.depth), format!("phi' {phi:.1} Grad, Tiefe {:.2} m", m.depth)),
+            .detail(format!("phi' {phi:.1} deg, depth {:.2} m", m.depth), format!("phi' {} Grad, Tiefe {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{phi:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", m.depth)))),
             &ring,
         );
     }
-    if let Some(b) = binding.filter(|b| matches!(b.status, scene::CheckStatus::Fail | scene::CheckStatus::Warning)) {
+    if let Some(b) = binding.filter(|b| b.status == scene::CheckStatus::Fail || strong && b.status == scene::CheckStatus::Warning) {
         let anchor = at(&[0.0, -m.depth / 2.0]);
         out.annotate(Annotation::FailureGlyph { id: format!("{}:failure-bearing", f.id), at: entity_ref(EntityKind::Solid, &f.id, "footings"), mode: FailureMode::Other, extent: None }, &anchor);
-        out.annotate(Annotation::Label { id: format!("{}:failure-label", f.id), anchor: anchor.clone(), text: loc(&format!("Bearing resistance utilisation {:.2}", b.ratio), &format!("Grundbruch-Ausnutzung {:.2}", b.ratio)), tone: if b.status == scene::CheckStatus::Fail { Tone::Error } else { Tone::Warning } }, &anchor);
+        out.annotate(Annotation::Label { id: format!("{}:failure-label", f.id), anchor: anchor.clone(), text: b.ratio.map_or_else(|| loc("Bearing resistance", "Grundbruch"), |ratio| loc(&format!("Bearing resistance utilisation {ratio:.2}"), &format!("Grundbruch-Ausnutzung {}", semio_s_plugin_norm_compliance::german_number(format_args!("{ratio:.2}"))))), tone: if b.status == scene::CheckStatus::Fail { Tone::Error } else { Tone::Warning } }, &anchor);
     }
 }
 
@@ -197,7 +197,7 @@ fn dimensions(ctx: &Ctx, f: &super::model::SpreadFoundation, b_eff: f64, out: &m
 /// 🌡️ Contact pressure under the footing base as a utilisation field on a grid, sampled from the `soil-pressure` stations of the governing bearing check.
 fn contact_pressure(ctx: &Ctx, f: &super::model::SpreadFoundation, out: &mut Out) {
     let prefix = format!("en1997.6.5.bearing.{}.", f.id);
-    let Some(check) = ctx.input.report.checks.iter().filter(|c| c.id.starts_with(&prefix) && c.station_field == "soil-pressure" && !c.stations.is_empty()).max_by(|a, b| a.utilization.total_cmp(&b.utilization)) else { return };
+    let Some(check) = projection_kit::worst_where(ctx.input.report, |c| c.id.starts_with(&prefix) && c.station_field == "soil-pressure" && !c.stations.is_empty()) else { return };
     let pose = ctx.layout.pose(&f.id);
     let (columns, rows) = (17_u32, 5_u32);
     let mut local = Vec::new();
@@ -207,13 +207,14 @@ fn contact_pressure(ctx: &Ctx, f: &super::model::SpreadFoundation, out: &mut Out
         }
     }
     let values = projection_kit::field_at_points(check, &local);
+    let peak = projection_kit::compared_text([check], check.utilization, |u| format!("{u:.2}"));
     let points: Vec<Vec3> = local.iter().map(|p| pose.at(p[0], p[1], -f.embedment - 0.03)).collect();
     out.push(
         Spec::new(EntityKind::Surface, format!("{}:contact-pressure", f.id), "footings", Geometry::Surface(SurfaceGeometry { shape: SurfaceShape::Grid { grid: PointGrid { rows, columns, points: points.clone() } } }), soil("mechanism"), loc(&format!("Contact pressure under {}", f.id), &format!("Sohldruck unter {}", f.id)), LAYER_FOOTINGS)
             .bound(Some(projection_kit::binding_of_check(check)))
             .channel(ColourChannel::Fields { active: "contact-pressure".into(), fields: vec![ScalarField { id: "contact-pressure".into(), unit: QuantityKind::Dimensionless, samples: FieldSamples::Vertex { values } }] })
             .opacity(0.9)
-            .detail(format!("peak utilisation {:.2} at the loaded edge", check.utilization), format!("Spitzenausnutzung {:.2} am belasteten Rand", check.utilization)),
+            .detail(format!("peak utilisation {peak} at the loaded edge"), format!("Spitzenausnutzung {} am belasteten Rand", semio_s_plugin_norm_compliance::german_number(&peak))),
         &points,
     );
     if !out.legends.iter().any(|l| l.id == "contact-pressure") {
@@ -243,27 +244,27 @@ fn pressure_bulb(ctx: &Ctx, f: &super::model::SpreadFoundation, q: f64, out: &mu
                 "footings",
                 Geometry::Solid(SolidGeometry { shape: SolidShape::Mesh { vertices: vertices.clone(), triangles: triangles.iter().map(|t| Triangle { a: t[0], b: t[1], c: t[2] }).collect() } }),
                 soil("mechanism"),
-                loc(&format!("Pressure bulb {ratio} q of {}", f.id), &format!("Druckzwiebel {ratio} q von {}", f.id)),
+                loc(&format!("Pressure bulb {ratio} q of {}", f.id), &format!("Druckzwiebel {} q von {}", semio_s_plugin_norm_compliance::german_number(ratio), f.id)),
                 LAYER_MECHANISMS,
             )
             .channel(ColourChannel::Role)
             .opacity(opacity)
-            .detail(format!("sigma_z = {ratio} q reaches {depth:.2} m below the base"), format!("sigma_z = {ratio} q reicht {depth:.2} m unter die Sohle")),
+            .detail(format!("sigma_z = {ratio} q reaches {depth:.2} m below the base"), format!("sigma_z = {} q reicht {} m unter die Sohle", semio_s_plugin_norm_compliance::german_number(ratio), semio_s_plugin_norm_compliance::german_number(format_args!("{depth:.2}")))),
             &vertices,
         );
         if tag == "20" {
             let anchor = pose.at(0.0, 0.0, base - depth);
-            out.annotate(Annotation::Label { id: format!("{}:bulb-label", f.id), anchor: anchor.clone(), text: loc(&format!("0.2 q at {depth:.2} m below the base"), &format!("0,2 q bei {depth:.2} m unter der Sohle")), tone: Tone::Info }, &anchor);
+            out.annotate(Annotation::Label { id: format!("{}:bulb-label", f.id), anchor: anchor.clone(), text: loc(&format!("0.2 q at {depth:.2} m below the base"), &format!("0,2 q bei {} m unter der Sohle", semio_s_plugin_norm_compliance::german_number(format_args!("{depth:.2}")))), tone: Tone::Info }, &anchor);
         }
     }
 }
 
-/// 🕳️ Ghost column of the required ground investigation z_a ≥ max(6 m, 2 B) below a footing (EN 1997-2 Annex B.3, GI-01), coloured by the utilisation of the investigation check `en1997.2.4.2.investigation.<footing>`; it passes when an investigation point reaches z_a (the declared depth of the document only counts without investigation points) and the detail names the points that do.
+/// 🕳️ Ghost column of the required ground investigation z_a ≥ max(6 m, 3 b_F) below a footing (EN 1997-2 Annex B.3, GI-01), coloured by the utilisation of the investigation check `en1997.2.4.2.investigation.<footing>`; it passes when an investigation point reaches z_a (the declared depth of the document only counts without investigation points) and the detail names the points that do.
 fn investigation_ghost(ctx: &Ctx, f: &super::model::SpreadFoundation, out: &mut Out) {
     let (layout, d, report) = (ctx.layout, ctx.input.document, ctx.input.report);
-    let required = super::checks::part_2::min_investigation_depth_for_gk(f.width.max(f.length), d.geotechnical_category);
+    let required = super::checks::part_2::min_investigation_depth_for_gk(f.width.min(f.length), d.geotechnical_category);
     let pose = layout.pose(&f.id);
-    let label = loc(&format!("Required investigation depth {required:.2} m"), &format!("Erforderliche Aufschlusstiefe {required:.2} m"));
+    let label = loc(&format!("Required investigation depth {required:.2} m"), &format!("Erforderliche Aufschlusstiefe {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{required:.2}"))));
     let reached = super::checks::ground_derivation::reached_depth(d);
     let covered = reached >= required;
     let reaching: Vec<&str> = d.investigations.iter().filter(|i| i.depth >= required).map(|i| i.id.as_str()).collect();
@@ -283,7 +284,7 @@ fn investigation_ghost(ctx: &Ctx, f: &super::model::SpreadFoundation, out: &mut 
         .opacity(0.18)
         .detail(
             format!("z_a = {required:.2} m below the surface; investigation depth {reached:.2} m ({}{})", if covered { "covered" } else { "too shallow" }, if by.is_empty() { String::new() } else { format!(" by {by}") }),
-            format!("z_a = {required:.2} m unter Gelände; Aufschlusstiefe {reached:.2} m ({}{})", if covered { "abgedeckt" } else { "zu gering" }, if by.is_empty() { String::new() } else { format!(" durch {by}") }),
+            format!("z_a = {} m unter Gelände; Aufschlusstiefe {} m ({}{})", semio_s_plugin_norm_compliance::german_number(format_args!("{required:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{reached:.2}")), if covered { "abgedeckt" } else { "zu gering" }, if by.is_empty() { String::new() } else { format!(" durch {by}") }),
         ),
         &[pose.at(0.0, 0.0, 0.0), pose.at(0.0, 0.0, -required)],
     );

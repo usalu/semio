@@ -62,12 +62,12 @@ pub fn section_x(index: usize) -> f64 {
 pub fn dynamic_values(d: &En1991Snapshot, row: &DynamicElement) -> Option<(f64, f64, f64)> {
     let vb = part_1_4::design_vb(d.annex, d.wind_zone, d.en_vb)?;
     let terrain = part_1_4::TerrainCategory::from_u8(d.terrain_category)?;
-    if !(row.height > 0.0 && row.width > 0.0 && row.log_decrement > 0.0 && row.strouhal > 0.0) {
+    if !(row.height > 0.0 && row.width > 0.0 && row.log_decrement > 0.0 && row.strouhal > 0.0 && d.orography_factor >= 0.0) {
         return None;
     }
     let n1 = if row.first_frequency > 0.0 { row.first_frequency } else { 46.0 / row.height };
     let required = if part_1_4::cscd_simplified(row.height) { 1.0 } else { part_1_4::structural_factor(row.height, row.width, terrain, vb, row.log_decrement, n1)[8] };
-    Some((required, part_1_4::vortex_critical_velocity(row.width, n1, row.strouhal), part_1_4::mean_wind_velocity(row.height, terrain, vb, d.orography_factor)))
+    Some((required, part_1_4::vortex_critical_velocity(row.width, n1, row.strouhal), part_1_4::mean_wind_velocity(row.height, terrain, vb, part_1_4::site_orography(d.orography_factor))))
 }
 
 fn area(out: &mut Out, report: &norm::CheckReport, id: String, collection: &str, points: &[Vec3], direction: Vec3, intensity: f64, name: LocalizedCopy, check: &str, layer: &'static str, grips: &[String]) {
@@ -78,7 +78,7 @@ fn area(out: &mut Out, report: &norm::CheckReport, id: String, collection: &str,
 }
 
 /// 🚛 LM3 special vehicles: the footprint on the deck and one axle line load per axle line, bound to the vehicle check.
-pub fn vehicles(ctx: &Ctx, out: &mut Out) {
+pub fn vehicles(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.bridge;
     for vehicle in &d.special_vehicles {
@@ -112,7 +112,7 @@ pub fn vehicles(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 🌉 Bridge wind cases: the loaded side face with a pressure map q_p(z) c_f,x over the span and the depth d_tot, and the uplift on the soffit.
-pub fn bridge_wind(ctx: &Ctx, out: &mut Out) {
+pub fn bridge_wind(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.bridge;
     for row in &d.wind_bridges {
@@ -143,7 +143,7 @@ pub fn bridge_wind(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 〰️ Slender elements: the tower, the windward pressure profile q_p(z) c_s c_d in bands and the label with the structural factor and the critical velocity.
-pub fn dynamic(ctx: &Ctx, out: &mut Out) {
+pub fn dynamic(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.building;
     for (index, row) in d.dynamic_elements.iter().enumerate() {
@@ -176,7 +176,7 @@ pub fn dynamic(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 💥 Impacts: the point load in the direction of travel at its height and the impact patch on the member.
-pub fn impacts(ctx: &Ctx, out: &mut Out) {
+pub fn impacts(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.building;
     for row in d.impact_actions.iter().filter(|r| r.kind <= 2) {
@@ -202,7 +202,7 @@ fn impact_name(row: &ImpactAction) -> LocalizedCopy {
 }
 
 /// 🏠 Internal gas explosions: the room, the design pressure on its walls and roof and the vent on the end wall.
-pub fn explosions(ctx: &Ctx, out: &mut Out) {
+pub fn explosions(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.building;
     for (index, row) in d.internal_explosions.iter().enumerate() {
@@ -212,7 +212,7 @@ pub fn explosions(ctx: &Ctx, out: &mut Out) {
         let (x0, y0) = room_origin(d, index);
         let (x1, y1) = (x0 + length, y0 + depth);
         let (check, grips) = (format!("en1991.1-7.gas-explosion.{}", row.id), handles::ids(d, layout, &row.id));
-        let required = part_1_7::gas_explosion_governing_kn_m2(row.vent_pressure / 1000.0, row.vent_area / row.volume) * 1000.0;
+        let required = part_1_7::gas_explosion_required_kn_m2(row.vent_pressure / 1000.0, row.vent_area / row.volume) * 1000.0;
         out.push(
             Spec::new(EntityKind::Solid, row.id.clone(), "internalExplosions", Geometry::Solid(SolidGeometry { shape: SolidShape::Prism { frame: pose.upright([x0, y0, 0.0]), base: polygon2(&rect2(0.0, 0.0, length, depth)), height: ROOM_HEIGHT } }), MaterialRole::Concrete, bi(|de| format!("{} {}", if de { "Innere Explosion" } else { "Internal explosion" }, row.id)), LAYER_EXPLOSION).bound(binding_where(report, |c| c.id == check)).opacity(0.25).detail(bi(|de| format!("V = {} m³, A_v = {} m², p_d = {} kN/m²", num(row.volume, 1, de), num(row.vent_area, 2, de), num(required / 1000.0, 2, de)))).handles(grips.clone()),
             &[pose.at(x0, y0, 0.0), pose.at(x1, y1, ROOM_HEIGHT)],
@@ -238,7 +238,7 @@ pub fn explosions(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 🌡️ Bridge sections: the cross-section slice at the abutment with the linear temperature profile in bands (heating, top warmer).
-pub fn thermal_sections(ctx: &Ctx, out: &mut Out) {
+pub fn thermal_sections(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.bridge;
     let width = deck_width(d);
@@ -259,7 +259,7 @@ pub fn thermal_sections(ctx: &Ctx, out: &mut Out) {
             let anchor = pose.at(x0 - LIFT, width / 2.0, bottom + fraction * row.depth);
             let id = format!("{}:band-{k}", row.id);
             out.push(
-                Spec::new(EntityKind::Load, id.clone(), "thermalSections", Geometry::Load(LoadGlyph::Thermal { target: entity_ref(EntityKind::Solid, &row.id, "thermalSections"), delta_t: Quantity::new(QuantityKind::Temperature, value), case: case(&id, LoadKind::Thermal) }), load(LoadKind::Thermal), loc("Linear temperature difference band", "Band der linearen Temperaturdifferenz"), LAYER_THERMAL_SECTIONS).bound(binding_where(report, |c| c.id == check)).detail(bi(|de| format!("ΔT = {} K", num(value, 1, de)))).handles(grips.clone()),
+                Spec::new(EntityKind::Load, id.clone(), "thermalSections", Geometry::Load(LoadGlyph::Thermal { target: entity_ref(EntityKind::Solid, &row.id, "thermalSections"), delta_t: Quantity::new(QuantityKind::TemperatureDifference, value), case: case(&id, LoadKind::Thermal) }), load(LoadKind::Thermal), loc("Linear temperature difference band", "Band der linearen Temperaturdifferenz"), LAYER_THERMAL_SECTIONS).bound(binding_where(report, |c| c.id == check)).detail(bi(|de| format!("ΔT = {} K", num(value, 1, de)))).handles(grips.clone()),
                 &[anchor],
             );
         }

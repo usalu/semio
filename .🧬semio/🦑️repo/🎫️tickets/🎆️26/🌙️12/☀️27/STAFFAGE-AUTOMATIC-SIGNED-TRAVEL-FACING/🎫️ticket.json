@@ -1,0 +1,78 @@
+{
+  "title": "Staffage automatic signed travel facing",
+  "emoji": "🧭️",
+  "status": "closed",
+  "description": "Draft automatic route and phase facing defaults from unambiguous signed motion, preserving explicit overrides, mixed phases, dwell inheritance and unknown/lateral fallbacks. Hold runtime edits until current package verification.",
+  "summary": "Implement automatic facing from unambiguous signed motion with explicit route and phase overrides, dwell inheritance, localized fallback and independently decoded export coverage.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2892"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 06:35:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Draft automatic route and phase facing defaults from unambiguous signed motion, preserving explicit overrides, mixed phases, dwell inheritance and unknown/lateral fallbacks. Hold runtime edits until current package verification."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:47:29",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Implement automatic facing from unambiguous signed motion with explicit route and phase overrides, dwell inheritance, localized fallback and independently decoded export coverage.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🚶️route/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/💾️persistence/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🗺️routing/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🖼️panel/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎛️asset/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🏭️prepare/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧭️automatic-facing/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧭️automatic-facing/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-AUTOMATIC-SIGNED-TRAVEL-FACING/contract.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-AUTOMATIC-SIGNED-TRAVEL-FACING/automatic.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-AUTOMATIC-SIGNED-TRAVEL-FACING/facing.schema.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-AUTOMATIC-SIGNED-TRAVEL-FACING/automatic.test-draft.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-AUTOMATIC-SIGNED-TRAVEL-FACING/browser.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-AUTOMATIC-SIGNED-TRAVEL-FACING/verification.md"
+        }
+      ]
+    }
+  ]
+}

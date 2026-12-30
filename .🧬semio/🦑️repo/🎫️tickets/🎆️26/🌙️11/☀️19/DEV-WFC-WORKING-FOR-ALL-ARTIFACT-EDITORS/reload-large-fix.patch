@@ -1,0 +1,148 @@
+diff --git a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/📦️document/🦀️.rs b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/📦️document/🦀️.rs
+index cf44843..51411ba 100644
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/📦️document/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/📦️document/🦀️.rs
+@@ -40,7 +40,7 @@ impl RecordCursor{
+   Self::Body(cursor)=>{
+    let mut work=0;let result=(||{
+     if cursor.ingress_ready(){if *position<range.1-range.0{work=1;let byte=source.byte_at(range.0+*position).ok_or_else(||PackRefusal::from(invalid("original record source byte is absent")))?;cursor.admit_byte(*position as u64,byte).map_err(|_|PackRefusal::from(invalid("original Record ingress handback refused")))?;*position+=1;}else if !*sealed{work=1;cursor.seal(*position as u64)?;*sealed=true;}else{return Err(PackRefusal::from(invalid("original Record lexer did not complete")))}}
+-    else if maximum>0{work=1;cursor.reserve_allocation(maximum,effect).map_err(|error|error.fault)?;}
++    else if maximum>0{if effect.remaining_work_units().map_err(PackRefusal::from)?>0{work=1;if !cursor.reserve_allocation(maximum,effect).map_err(|error|error.fault)?.progressed{return Err(PackRefusal::from(invalid("original Record allocation was refused under its own quote")))}}}
+     else{if cursor.fault.is_some(){return cursor.grant().map(|_|None)}work=1;if let Some(RetainedRecordBodyToken::Value(token))=cursor.grant()?{return Ok(Some(token))}}
+     Ok(None)
+    })();RetainedWorkOutcome{result,work}
+diff --git a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🦀️.rs b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🦀️.rs
+index 06a40e2..cf6cdd3 100644
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🦀️.rs
+@@ -182,7 +182,7 @@ impl RetainedRecordReceiving{
+     let before=text.len();let consumed=if maximum>1{self.cursor.text_run(source,self.range,&mut self.position,maximum,|character|{text.push(character);work+=1})}else{0};
+     if consumed>0{work+=2*consumed as u128;copied_bytes=consumed;self.copy=CopyPhase::Inline(remaining-(text.len()-before));return Ok(())}
+    }
+-   let parser_before=self.cursor.allocated_bytes();let turn=self.cursor.advance(source,self.range,&mut self.position,&mut self.sealed,demand.capacity_bytes,&mut effect.nested(grant));work=turn.work;let after=self.cursor.allocated_bytes();self.add_capacity(parser_before,after)?;if turn.result.is_ok(){copied_bytes=demand.copy_bytes}if let Some(token)=turn.result.map_err(pack)?{self.pending=Some(token)}Ok(())})();
++   let parser_before=self.cursor.allocated_bytes();let turn=self.cursor.advance(source,self.range,&mut self.position,&mut self.sealed,demand.capacity_bytes,&mut effect.nested(grant));work=turn.work;let after=self.cursor.allocated_bytes();self.add_capacity(parser_before,after)?;if turn.result.is_ok()&&work>0{copied_bytes=demand.copy_bytes}if let Some(token)=turn.result.map_err(pack)?{self.pending=Some(token)}Ok(())})();
+   let born=self.allocated-before;let progress=RetainedCloneProgress{copied_items:usize::from(result.is_ok()&&work>0||born>0||copied_bytes>0),copied_bytes,retained_capacity_bytes:born,..Default::default()};
+   let owed=work.saturating_sub(effect.performed_work()-recorded);
+   let recorded_owed=match u64::try_from(owed){Ok(0)=>Ok(true),Ok(owed)=>effect.performed(owed),Err(_)=>Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original Record work does not fit one effect"))};
+diff --git a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧪️tests/🟦️.ts
+index 518fd27..8b29733 100644
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧪️tests/🟦️.ts
+@@ -24,3 +24,8 @@ test("document driver range contract preserves indexed pages and explicit nonzer
+  const db=new Database(":memory:");try{expect(db.query("select substr(?1,?2+1,?3-?2) as selected").get(original,...range)).toEqual({selected:indexed});}finally{db.close();}
+  const driver=read("../../🎮️driver/🦀️.rs");expect(driver).toContain("fn one<S:RetainedWireByteSource+?Sized>(&mut self,input:&S,range:(usize,usize),maximum:usize,effect:&mut RetainedAllocationEffect<'_>)");
+ });
++
++test("catalog page law holds one distinct symbol per authored text",()=>{
++ const law=JSON.parse(read("🧫️fixtures/📚️catalog-pages.json"));expect(new AjvDraft07().compile(JSON.parse(read("../🧬️schema/📚️catalog-pages.json")))(law)).toBe(true);
++ const db=new Database(":memory:");try{for(const count of law.symbolCounts){const texts=Array.from({length:count},(_,index)=>law.textPrefix+String(index).padStart(5,"0"));expect(db.query("select count(distinct value) as symbols from json_each(?1)").get(JSON.stringify(texts))).toEqual({symbols:count});}}finally{db.close();}
++});
+diff --git a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧪️tests/🦀️.rs
+index f7b8d0f..f13ef1b 100644
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧪️tests/🦀️.rs
+@@ -256,3 +256,53 @@ fn settled<T,E>(poll:semio_framework_value::RetainedWorkPoll<T,E>)->RetainedWork
+ fn closed(bank:&mut EffectBank,receiving:&mut RetainedRecordReceiving,grant:RetainedCloneGrant)->RetainedWorkOutcome<RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>{settled(lend(bank,grant,|effect|receiving.close_step(grant.maximum_copy_bytes,effect)))}
+ /// 🗑️ Runs one controlled retirement poll at the grant, its copy grant serving as the selected body.
+ fn retire<T:semio_framework_value::retirement::RetireOwned>(bank:&mut EffectBank,owner:&mut ControlledRetirement<T>,grant:RetainedCloneGrant)->Result<RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>{settled(lend(bank,grant,|effect|owner.step(grant.maximum_copy_bytes,effect))).result}
++
++#[test]
++fn original_record_receiving_exact_quotes_cross_every_symbol_page(){let mut bank=bank();
++ use semio_framework_dsl_record::Shape;
++ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/📚️catalog-pages.json")).unwrap();
++ let declared=RecordSpec::new(None,RecordLayout::Lines,vec![FieldSpec::new(1,"value",Shape::List(Box::new(Shape::Text)))]);
++ static FIELDS:[BorrowedFieldSpec;1]=[BorrowedFieldSpec::new(1,"value",BorrowedShape::List(||BorrowedShape::Text))];
++ for count in law["symbolCounts"].as_array().unwrap(){
++  let count=count.as_u64().unwrap();let prefix=law["textPrefix"].as_str().unwrap();
++  let texts:Vec<String>=serde_json::from_value((0..count).map(|index|serde_json::Value::String(format!("{prefix}{index:05}"))).collect()).unwrap();let expected=FieldValue::List(texts.into_iter().map(FieldValue::Text).collect());
++  let mut record=RecordValue::default();record.fields.insert(1,expected.clone());
++  let source=semio_framework_pack_record::encode_record_body(&declared,&record,&Default::default()).unwrap();
++  let symbols=source.iter().enumerate().scan(true,|more,(at,byte)|std::mem::replace(more,byte&128!=0).then(||u64::from(byte&127)<<(7*at))).sum::<u64>();assert!(symbols>=count,"{symbols} symbols for {count} texts");
++  let(mut receiving,_)=RetainedRecordReceiving::admit(&source,(0,source.len()),BorrowedRecordSpec{keyword:None,layout:RecordLayout::Lines,fields:&FIELDS},PackLimits::default(),grant()).result.unwrap().unwrap();
++  let mut callback=|_|true;let mut native=NativeDecodeControl::new(1<<26,&mut callback);
++  with_record_native_work(&mut native,|mut native|{
++   let ceiling=source.len()as u64*law["turnsPerSourceByte"].as_u64().unwrap();let mut turns=0;
++   while !receiving.is_ready(){
++    assert!(turns<ceiling,"{count} texts stood still at byte {} of {}",receiving.diagnostic_position(),source.len());
++    let demand=receiving.demands(&source).unwrap();
++    let exact=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
++    let progress=lend(&mut bank,exact,|e|receiving.step(&source,&mut native,e)).result.unwrap();
++    assert_ne!(progress,Default::default(),"{count} texts refused the exact quote {demand:?} at byte {}",receiving.diagnostic_position());
++    turns+=1;
++   }
++   let mut output=None;receiving.take_into(&mut output,full()).result.unwrap();
++   assert_eq!(output.as_ref().and_then(|record|record.get(1)),Some(&expected));
++   let mut output=ControlledRetirement::new(output).ok().unwrap();while !output.terminal_is_empty(){retire(&mut bank,&mut output,full()).unwrap();}
++   while !receiving.terminal_is_empty(){closed(&mut bank,&mut receiving,full()).result.unwrap();}
++  });
++ }
++}
++
++#[test]
++fn original_symbol_table_exact_quotes_cross_the_page_boundary(){let mut bank=bank();
++ use semio_framework_pack_format_catalog::RetainedPackSymbolTable;
++ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/📚️catalog-pages.json")).unwrap();
++ for count in law["symbolCounts"].as_array().unwrap(){
++  let count=count.as_u64().unwrap()as usize;let mut table=RetainedPackSymbolTable::try_new(count,count,count,1<<24).unwrap();let mut turns=0;
++  while table.symbol_capacity()<count{
++   assert!(turns<count+64,"{count} symbols stood still at capacity {}",table.symbol_capacity());
++   let demand=table.source_reserve_demands(true,count,0).unwrap();
++   let exact=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
++   let step=lend(&mut bank,exact,|effect|table.reserve_symbol_capacity(count,effect,0)).unwrap();
++   assert!(step.progressed,"{count} symbols: the exact quote {demand:?} was refused at capacity {}",table.symbol_capacity());
++   turns+=1;
++  }
++  while !table.terminal_is_empty(){lend(&mut bank,full(),|effect|table.close_step(1,effect)).unwrap();}
++ }
++}
+diff --git b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧪️tests/🧫️fixtures/📚️catalog-pages.json b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧪️tests/🧫️fixtures/📚️catalog-pages.json
+new file mode 100644
+index 0000000..fba15c0
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧪️tests/🧫️fixtures/📚️catalog-pages.json
+@@ -0,0 +1,6 @@
++{
++  "textPrefix": "slot-",
++  "symbolCounts": [1, 170, 171, 508, 1200],
++  "turnsPerSourceByte": 8,
++  "grant": "exactQuote"
++}
+diff --git b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧬️schema/📚️catalog-pages.json b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧬️schema/📚️catalog-pages.json
+new file mode 100644
+index 0000000..75e4288
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧬️schema/📚️catalog-pages.json
+@@ -0,0 +1,14 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "semio:framework:pack:original-record-receiving-catalog-pages",
++  "title": "Original Record Receiving Catalog Pages",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["textPrefix", "symbolCounts", "turnsPerSourceByte", "grant"],
++  "properties": {
++    "textPrefix": { "type": "string", "minLength": 1 },
++    "symbolCounts": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1 } },
++    "turnsPerSourceByte": { "type": "integer", "minimum": 1 },
++    "grant": { "const": "exactQuote" }
++  }
++}
+diff --git a/🧰️framework/🔨️modules/🎒️pack/📐️format/🗂️catalog/🗃️symbol-table/🦀️.rs b/🧰️framework/🔨️modules/🎒️pack/📐️format/🗂️catalog/🗃️symbol-table/🦀️.rs
+index 58769ae..4d17fb2 100644
+--- a/🧰️framework/🔨️modules/🎒️pack/📐️format/🗂️catalog/🗃️symbol-table/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/📐️format/🗂️catalog/🗃️symbol-table/🦀️.rs
+@@ -127,10 +127,11 @@ impl RetainedPackSymbolTable {
+         if self.closed||self.closing{return Err(RetainedPackCatalogFault::refusal(ValueRefusalKind::InvariantViolated,"retained-pack.source-reserve",offset))}
+         if target>if symbol{self.maximum_symbols}else{self.maximum_scalars}{return Err(RetainedPackCatalogFault::refusal(ValueRefusalKind::WorkLimit,"retained-pack.source-reserve",offset))}
+         let error=|error|RetainedPackCatalogFault::from_paged_refusal(error,"retained-pack.source-reserve",offset);
+-        let capacity=if symbol{self.symbols.next_capacity_allocation_bytes(target)}else{self.scalars.next_capacity_allocation_bytes(if target>self.scalars.capacity(){self.maximum_scalars}else{target})}.map_err(error)?.unwrap_or(0);
++        let goal=if symbol||target<=self.scalars.capacity(){target}else{self.maximum_scalars};
++        let capacity=if symbol{self.symbols.next_capacity_allocation_bytes(goal)}else{self.scalars.next_capacity_allocation_bytes(goal)}.map_err(error)?.unwrap_or(0);
+         if self.allocated_bytes_checked().and_then(|owned|owned.checked_add(capacity)).is_none_or(|next|next>self.maximum_allocation_bytes){return Err(RetainedPackCatalogFault::refusal(ValueRefusalKind::OwnershipLimit,"retained-pack.source-reserve",offset))}
+-        let depth=if symbol{self.symbols.next_reserve_depth_demand()}else{self.scalars.next_reserve_depth_demand()}.map_err(error)?;
+-        let copy_bytes=if capacity==0{0}else{if symbol{self.symbols.next_capacity_copy_byte_demand(target)}else{self.scalars.next_capacity_copy_byte_demand(if target>self.scalars.capacity(){self.maximum_scalars}else{target})}.map_err(error)?};
++        let depth=if symbol{self.symbols.next_capacity_depth_demand(goal)}else{self.scalars.next_capacity_depth_demand(goal)}.map_err(error)?;
++        let copy_bytes=if capacity==0{0}else{if symbol{self.symbols.next_capacity_copy_byte_demand(goal)}else{self.scalars.next_capacity_copy_byte_demand(goal)}.map_err(error)?};
+         Ok(RetirementDemand{copy_bytes,capacity_bytes:capacity,depth,..Default::default()})
+     }
+     /// ✍️ Native original char writes consume payload copy while symbol spans move semantic metadata.

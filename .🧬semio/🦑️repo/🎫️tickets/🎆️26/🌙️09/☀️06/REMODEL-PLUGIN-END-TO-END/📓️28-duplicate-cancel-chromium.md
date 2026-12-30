@@ -1,0 +1,7 @@
+# Browser Library Duplicate cancellation
+
+A managed Chromium fixture mounts the production DocumentLibrary and BrowserLibrary with the production IndexedDB catalogue and blob cache. Its Duplicate callback uses the same library duplicate and remint functions as the shell, while its native program is an explicit test double with identity `copy-instance-42`. The 7-byte input is within the existing native command limit and has production archive framing; its synthetic parent bytes are not asserted to be a loadable native document.
+
+The fixture clicks Duplicate and waits until the double receives the exact source payload. A separately reopened IndexedDB catalogue shows only the original row while the real blob cache shows both source and provisional copy holders. Clicking the Library Cancel button aborts the same signal, retires the program, and removes the copy holder. A second catalogue connection observes only the original row and unchanged source bytes, references and pinned blob. No canonical output or copy row was published. Managed Chromium passed.
+
+After the shared PanelGhost repair, the fixture was rerun through the normal production UI barrel; all of the same cancellation, identity, holder and source assertions passed in managed Chromium. The actor remains a test double and the 7-byte parent is synthetic, so this is neither a native guest Duplicate nor a greater-than-8-MiB release proof. The focused fixture does not establish that the authored full product links. No product build or Pages mutation was performed.

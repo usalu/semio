@@ -1,0 +1,5 @@
+# Native Preflight Failure
+
+The 23:06–23:36 native install captured source snapshot `b2f92d661577` and failed its held release Cargo preflight with exit 101. Cargo reported the compiler wrapper for `semio-framework-pack-intrinsic` exited 1. The supervisor records stdout and stderr as complete, but the stage log has no Rust diagnostic of error severity for that crate. An earlier check invocation of that crate emitted a compiler artifact successfully.
+
+The observed unit event in lane `p44f480` records a successful offloaded unit at 23:24; it does not identify the later failed wrapper invocation or explain its exit. The wrapper source frozen in the run ordinarily streams a local compiler’s captured stdout and stderr and prints remote results, so missing diagnostics alone do not prove a specific suppression bug. The log also contains earlier `xcrun` cache permission warnings, but does not establish a causal relationship with this later exit. A targeted reproduction must preserve the frozen arguments and execution route and capture the wrapper’s own failure details.

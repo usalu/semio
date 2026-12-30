@@ -1,0 +1,239 @@
+diff -ruN a/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🦀️.rs b/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🦀️.rs
+--- a/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🦀️.rs	2026-12-23 21:41:52
++++ b/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🦀️.rs	2026-12-23 21:41:52
+@@ -1,9 +1,9 @@
+-//! 🫧️ The blob frames of one document socket and the admission of envelopes that name images: a socket reads and writes
+-//! the blobs of its document's space only, and a batch that names an image the space does not hold whole is refused
+-//! before any of it reaches the engine.
++//! 🫧️ The blob frames of one document socket and the admission of envelopes that name images and byte files: a socket
++//! reads and writes the blobs of its document's space only, and a batch that names one the space does not hold whole is
++//! refused before any of it reaches the engine.
+ 
+ use directory::os_directory::{ArtifactHash, DocumentScope};
+-use protocol::{BlobAddress, BlobEncoding, BlobReply, BlobRequest, MutationEnvelope, BLOB_GET_MAXIMUM};
++use protocol::{byte_link, byte_links, BlobAddress, BlobEncoding, BlobReply, BlobRequest, ByteTreeKind, ByteTreeLink, MutationEnvelope, StoredReference, BLOB_GET_MAXIMUM, BYTE_CHUNK_BYTES};
+ use semio_framework_pixels_tiles::{blob_links, image_link, unwrap_blob, wrap_blob, TileBlobKind, TileEncoding, TileLink, TiledImageRef};
+ use semio_hub_artifact_authority::chunk_cas::{ArtifactBlobFault, ArtifactBlobGrant, ArtifactBlobService, ArtifactChunkCasStores, ARTIFACT_CAS_BLOB_DEFAULT_SPACE_QUOTA_BYTES, ARTIFACT_CAS_BLOB_QUERY_MAX};
+ use semio_hub_artifact_authority::{AuthorityLimits, AuthorityOperationControl, AuthorityProgress, OperationContext};
+@@ -14,7 +14,7 @@
+ 
+ /// ⏱️ Longest one blob operation may go without progress.
+ const BLOB_STALL_BOUND_MS: u64 = 10_000;
+-/// 🧠️ Roots and nodes one socket remembers as whole.
++/// 🧠️ Read blobs one socket remembers as whole.
+ const VALIDATED_LINKS_MAXIMUM: usize = 4_096;
+ 
+ struct SocketControl;
+@@ -29,12 +29,12 @@
+     fn report(&self, _progress: AuthorityProgress) {}
+ }
+ 
+-/// 🚫️ Why a batch that names images is not admitted.
++/// 🚫️ Why a batch that names images or byte files is not admitted.
+ #[derive(Debug)]
+ pub(crate) enum ReferenceRefusal {
+     /// 📭️ A blob is not held yet: the sender uploads and sends the batch again.
+     Missing(String),
+-    /// 🧨️ A named blob is not what an image tree holds there: sending it again cannot help.
++    /// 🧨️ A named blob is not what its tree holds there: sending it again cannot help.
+     Invalid(String),
+     /// 🗄️ The store did not answer.
+     Store(String),
+@@ -45,15 +45,59 @@
+     space_id: String,
+     may_read: bool,
+     may_write: bool,
+-    validated: Mutex<HashSet<(BlobAddress, u64)>>,
++    validated: Mutex<HashSet<Link>>,
+ }
+ 
+-fn kind_key(kind: TileBlobKind) -> u64 {
+-    match kind {
+-        TileBlobKind::Root { width, height } => u64::from(width) << 32 | u64::from(height),
+-        TileBlobKind::Node { width, height, block } => (u64::from(width) << 40 | u64::from(height) << 20 | u64::from(block)) ^ 1 << 63,
+-        TileBlobKind::Tile { bytes } => u64::from(bytes) | 1 << 62,
++/// 🔗️ One blob a reference leads to: a blob of an image tree or of a byte file.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++enum Link {
++    Image(TileLink),
++    Bytes(ByteTreeLink),
++}
++
++/// 🧭️ The walk over the trees a batch names, without IO: [`Self::next`] names the blob to read and [`Self::accept`] takes
++/// its bytes; tiles and full chunks are only collected, to be asked about together.
++#[derive(Default)]
++struct ReferenceWalk {
++    pending: Vec<Link>,
++    seen: HashSet<Link>,
++    walked: Vec<Link>,
++    leaves: Vec<BlobAddress>,
++}
++
++impl ReferenceWalk {
++    fn name(&mut self, references: Vec<StoredReference>) -> Result<(), ReferenceRefusal> {
++        for reference in references {
++            self.pending.push(match reference {
++                StoredReference::Image(image) => Link::Image(image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root })),
++                StoredReference::Bytes(file) => Link::Bytes(byte_link(&file).map_err(|error| ReferenceRefusal::Invalid(format!("a byte file is inadmissible: {error:?}")))?),
++            });
++        }
++        Ok(())
+     }
++
++    fn next(&mut self) -> Option<(Link, BlobAddress)> {
++        while let Some(link) = self.pending.pop() {
++            if !self.seen.insert(link) {
++                continue;
++            }
++            match link {
++                Link::Image(TileLink { hash, kind: TileBlobKind::Tile { .. } }) => self.leaves.push(hash),
++                Link::Bytes(ByteTreeLink { hash, kind: ByteTreeKind::Chunk { bytes } }) if bytes as usize == BYTE_CHUNK_BYTES => self.leaves.push(hash),
++                Link::Image(TileLink { hash, .. }) | Link::Bytes(ByteTreeLink { hash, .. }) => return Some((link, hash)),
++            }
++        }
++        None
++    }
++
++    fn accept(&mut self, link: Link, bytes: &[u8]) -> Result<(), ReferenceRefusal> {
++        match link {
++            Link::Image(image) => self.pending.extend(blob_links(&image, bytes).map_err(|error| ReferenceRefusal::Invalid(format!("an image tree is malformed: {error:?}")))?.into_iter().map(Link::Image)),
++            Link::Bytes(file) => self.pending.extend(byte_links(&file, bytes).map_err(|error| ReferenceRefusal::Invalid(format!("a byte tree is malformed: {error:?}")))?.into_iter().map(Link::Bytes)),
++        }
++        self.walked.push(link);
++        Ok(())
++    }
+ }
+ 
+ impl SocketBlobs {
+@@ -112,48 +156,40 @@
+         }
+     }
+ 
+-    /// 🔎️ Whether the space holds every image `envelopes` name: each root and node is read and checked, each tile is
+-    /// present. A batch that names none reads nothing.
++    /// 🔎️ Whether the space holds every image and byte file `envelopes` name: each node and each short last chunk is read
++    /// and checked, each tile and full chunk is present. A batch that names none reads nothing.
+     pub(crate) async fn admit_references(&self, state: &HubState, envelopes: &[MutationEnvelope]) -> Result<(), ReferenceRefusal> {
+-        let mut pending = Vec::new();
++        let mut walk = ReferenceWalk::default();
+         for envelope in envelopes {
+-            let references = envelope.image_references().ok_or_else(|| ReferenceRefusal::Invalid("image references are not canonical".into()))?;
+-            pending.extend(references.into_iter().map(|reference| image_link(&TiledImageRef { width: reference.width, height: reference.height, root: reference.root })));
++            walk.name(envelope.stored_references().ok_or_else(|| ReferenceRefusal::Invalid("stored references are not canonical".into()))?)?;
+         }
+-        if pending.is_empty() {
++        if walk.pending.is_empty() {
+             return Ok(());
+         }
+         let control = SocketControl;
+         let context = OperationContext::stall_bounded(BLOB_STALL_BOUND_MS, AuthorityLimits::maximum(), &control).map_err(|error| ReferenceRefusal::Store(error.to_string()))?;
+         let service = Self::service(state);
+         let reader = ArtifactBlobGrant { space_id: &self.space_id, may_read: true, may_write: false };
+-        let mut seen = self.validated.lock().unwrap_or_else(PoisonError::into_inner).clone();
+-        let mut walked: Vec<(BlobAddress, u64)> = Vec::new();
+-        let mut tiles = Vec::new();
+-        while let Some(link) = pending.pop() {
+-            let TileLink { hash, kind } = link;
+-            if !seen.insert((hash, kind_key(kind))) {
+-                continue;
+-            }
+-            if let TileBlobKind::Tile { .. } = kind {
+-                tiles.push(ArtifactHash(hash));
+-                continue;
+-            }
++        walk.seen = self.validated.lock().unwrap_or_else(PoisonError::into_inner).clone();
++        while let Some((link, hash)) = walk.next() {
+             let bytes = service.get(reader, ArtifactHash(hash), &context).await.map_err(|fault| ReferenceRefusal::Store(fault.code().into()))?;
+-            let bytes = bytes.ok_or_else(|| ReferenceRefusal::Missing("an image node is not uploaded".into()))?;
+-            pending.extend(blob_links(&link, &bytes).map_err(|error| ReferenceRefusal::Invalid(format!("an image tree is malformed: {error:?}")))?);
+-            walked.push((hash, kind_key(kind)));
++            walk.accept(link, &bytes.ok_or_else(|| ReferenceRefusal::Missing("a node of a named file is not uploaded".into()))?)?;
+         }
+-        for chunk in tiles.chunks(ARTIFACT_CAS_BLOB_QUERY_MAX) {
++        let leaves: Vec<ArtifactHash> = walk.leaves.iter().map(|hash| ArtifactHash(*hash)).collect();
++        for chunk in leaves.chunks(ARTIFACT_CAS_BLOB_QUERY_MAX) {
+             if !service.missing(reader, chunk, &context).await.map_err(|fault| ReferenceRefusal::Store(fault.code().into()))?.is_empty() {
+-                return Err(ReferenceRefusal::Missing("image tiles are not uploaded".into()));
++                return Err(ReferenceRefusal::Missing("leaves of a named file are not uploaded".into()));
+             }
+         }
+         let mut validated = self.validated.lock().unwrap_or_else(PoisonError::into_inner);
+-        if validated.len() + walked.len() > VALIDATED_LINKS_MAXIMUM {
++        if validated.len() + walk.walked.len() > VALIDATED_LINKS_MAXIMUM {
+             validated.clear();
+         }
+-        validated.extend(walked.into_iter().take(VALIDATED_LINKS_MAXIMUM));
++        validated.extend(walk.walked.into_iter().take(VALIDATED_LINKS_MAXIMUM));
+         Ok(())
+     }
+ }
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🦀️.rs b/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🦀️.rs
+--- a/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🦀️.rs	2026-12-23 21:41:52
+@@ -0,0 +1,46 @@
++//! 🧪️ The admission walk over byte files, against a space modelled as a map.
++
++use super::*;
++use protocol::ByteTreeWriter;
++use std::collections::BTreeMap;
++
++type Blobs = BTreeMap<BlobAddress, Vec<u8>>;
++
++fn admit(line: &str, held: &Blobs) -> Result<usize, ReferenceRefusal> {
++    let mut walk = ReferenceWalk::default();
++    walk.name(StoredReference::parse(line).expect("canonical line"))?;
++    while let Some((link, hash)) = walk.next() {
++        walk.accept(link, held.get(&hash).ok_or_else(|| ReferenceRefusal::Missing("node".into()))?)?;
++    }
++    if walk.leaves.iter().any(|hash| !held.contains_key(hash)) {
++        return Err(ReferenceRefusal::Missing("leaf".into()));
++    }
++    Ok(walk.walked.len() + walk.leaves.len())
++}
++
++#[test]
++fn a_byte_file_is_admitted_only_whole_and_as_long_as_it_says() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️byte-files.json")).expect("fixture");
++    let case = &fixture["file"];
++    let size = case["size"].as_u64().unwrap();
++    let file: Vec<u8> = (0..size).map(|at| (at % 251) as u8).collect();
++    let mut held = Blobs::new();
++    let mut writer = ByteTreeWriter::default();
++    writer.push(&file, &mut |hash, blob| drop(held.insert(hash, blob))).unwrap();
++    writer.finish(&mut |hash, blob| drop(held.insert(hash, blob))).unwrap();
++    let root = case["root"].as_str().unwrap();
++    let line = format!("{root}:{size}b");
++    assert_eq!(admit(&line, &held).unwrap(), case["blobs"].as_u64().unwrap() as usize);
++    for hash in held.keys() {
++        let mut lacking = held.clone();
++        lacking.remove(hash);
++        assert!(matches!(admit(&line, &lacking), Err(ReferenceRefusal::Missing(_))));
++    }
++    assert!(matches!(admit(&format!("{root}:{}b", size + 1), &held), Err(ReferenceRefusal::Invalid(_))));
++    let single = &fixture["single"];
++    let short = &file[..single["size"].as_u64().unwrap() as usize];
++    held.insert(*semio_framework_hash::hash(short).as_bytes(), short.to_vec());
++    let short_root = single["root"].as_str().unwrap();
++    assert_eq!(admit(&format!("{short_root}:{}b", short.len()), &held).unwrap(), 1);
++    assert!(matches!(admit(&format!("{short_root}:{}b", short.len() - 1), &held), Err(ReferenceRefusal::Invalid(_))));
++}
+diff -ruN a/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🧫️fixtures/🔣️byte-files.json b/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🧫️fixtures/🔣️byte-files.json
+--- a/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🧫️fixtures/🔣️byte-files.json	1970-01-01 01:00:00
++++ b/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🧫️fixtures/🔣️byte-files.json	2026-12-23 21:41:52
+@@ -0,0 +1,12 @@
++{
++ "comment": "A file of 196708 bytes whose byte at offset i is i mod 251: four chunks and the node naming them; its first 100 bytes are a file of one chunk. The roots are BLAKE3 as @noble/hashes computes it.",
++ "file": {
++  "size": 196708,
++  "root": "52b746c67b7c163d0985241f32a2c29015064e5651e0efb289e696929d764aa5",
++  "blobs": 5
++ },
++ "single": {
++  "size": 100,
++  "root": "8e2eb1bba3040b8f611a1240a0e111c74b45cfc9caed10b95f6372db1c40b8b5"
++ }
++}

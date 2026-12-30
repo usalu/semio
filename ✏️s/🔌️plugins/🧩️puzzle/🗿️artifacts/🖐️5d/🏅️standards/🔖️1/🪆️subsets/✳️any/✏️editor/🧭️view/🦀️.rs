@@ -149,19 +149,12 @@ pub fn puzzle5d_fill_tool_active(view_state: Option<&semio_plugin::ViewModel>) -
     view_state.and_then(|state| state.active_tool_id.as_deref()) == Some(PUZZLE5D_FILL_TOOL_ID)
 }
 
-/// 🧰️ Resolves the host-owned armed gesture for a concrete window: the mode-level tool first (a tool and a
-/// utility are mutually exclusive in the shell, and fill wins), then that window's utility, then the surface's.
+/// 🪟️ Resolve the addressed window utility before the app-wide Fill tool.
 pub fn puzzle5d_scene_active_utility(view_state: Option<&semio_plugin::ViewModel>, window_id: Option<&str>) -> String {
-    if puzzle5d_fill_tool_active(view_state) {
-        return PUZZLE5D_FILL_TOOL_ID.to_string();
-    }
-    window_id
-        .and_then(|window_id| view_state.and_then(|state| state.active_utility_by_window_id.get(window_id)))
-        .map(Option::as_ref)
-        .unwrap_or_else(|| view_state.and_then(|state| state.active_utility_id.as_ref()))
-        .filter(|utility| !utility.is_empty())
-        .cloned()
-        .unwrap_or_else(|| PUZZLE5D_DEFAULT_UTILITY.to_string())
+    view_state.and_then(|view| view.window_utility(window_id))
+        .or_else(|| puzzle5d_fill_tool_active(view_state).then_some(PUZZLE5D_FILL_TOOL_ID))
+        .unwrap_or(PUZZLE5D_DEFAULT_UTILITY)
+        .to_string()
 }
 
 /// 🧭️ The select/brush/fill/volume-brush interaction mode the world engine reads, derived from the flat

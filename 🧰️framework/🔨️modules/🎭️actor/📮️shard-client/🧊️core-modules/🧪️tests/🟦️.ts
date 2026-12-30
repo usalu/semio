@@ -89,6 +89,53 @@ describe("ShardCoreModules", () => {
     expect(modules.seeds()).toEqual([[url, uncapped]]);
   });
 
+  for (const testCase of fixture.cancellationCases) {
+    it(testCase.id, async () => {
+      let signal!: AbortSignal;
+      const modules = new ShardCoreModules((_url: string, _grant: number | null, current: AbortSignal) => {
+        signal = current;
+        return new Promise<WebAssembly.Module>((_resolve, reject) => current.addEventListener("abort", () => reject(current.reason), { once: true }));
+      });
+      const pending = testCase.holders.map(holder => modules.acquire(holder, "core.wasm").catch(() => undefined));
+      const observed = testCase.releases.map(holder => { modules.release(holder); return signal.aborted; });
+      expect(observed).toEqual(testCase.aborted);
+      await Promise.all(pending);
+    });
+  }
+
+  it("keeps a replacement compilation when an abandoned generation settles late", async () => {
+    const pending: ((module: WebAssembly.Module) => void)[] = [];
+    const modules = new ShardCoreModules(() => new Promise<WebAssembly.Module>(resolve => pending.push(resolve)));
+    const abandoned = modules.acquire("actor#1", "core.wasm");
+    modules.release("actor#1");
+    const current = modules.acquire("actor#2", "core.wasm");
+    const seed = await WebAssembly.compile(bytes);
+    pending[0]!(seed);
+    await abandoned;
+    expect(modules.holders("core.wasm")).toBe(1);
+    expect(modules.seeds()).toEqual([]);
+    pending[1]!(seed);
+    await current;
+    expect(modules.seeds()).toEqual([["core.wasm", seed]]);
+  });
+
+  it("keeps bootstrap and deferred compilation ownership separate", async () => {
+    const pending = new Map<string, { signal: AbortSignal; resolve: (value: WebAssembly.Module) => void }>();
+    const modules = new ShardCoreModules((_url: string, _grant: number | null, signal: AbortSignal, mode: string) => new Promise<WebAssembly.Module>(resolve => pending.set(mode, { signal, resolve })));
+    const normal = modules.acquire("bootstrap#1", "core.wasm", undefined, null, "normal");
+    const deferred = modules.acquire("optional#2", "core.wasm", undefined, null, "deferred");
+    const sibling = modules.acquire("optional#3", "core.wasm", undefined, null, "deferred");
+    expect([...pending.keys()].sort()).toEqual([...fixture.recoveryModes].sort());
+    modules.release("optional#2");
+    expect(pending.get("deferred")!.signal.aborted).toBe(false);
+    modules.release("optional#3");
+    expect(pending.get("deferred")!.signal.aborted).toBe(true);
+    expect(pending.get("normal")!.signal.aborted).toBe(false);
+    const seed = await WebAssembly.compile(bytes);
+    pending.get("normal")!.resolve(seed); pending.get("deferred")!.resolve(seed);
+    await Promise.all([normal, deferred, sibling]);
+  });
+
   it("is self-contained, so the generated shard worker can embed its source text", async () => {
     const embedded = evaluateGeneratedSourceV1(ShardCoreModules.toString(), "ShardCoreModules") as typeof ShardCoreModules;
     const modules = new embedded((_url: string) => WebAssembly.compile(bytes));

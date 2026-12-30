@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio://ticket/close-prepare/v1",
+  "title": "Draft Close Prepare",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/prepared"
+    },
+    {
+      "$ref": "#/$defs/refused"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "version",
+        "expected"
+      ],
+      "properties": {
+        "kind": {
+          "const": "prepare"
+        },
+        "version": {
+          "const": 1
+        },
+        "expected": {
+          "$ref": "semio://framework/app-document-witness/v1"
+        }
+      }
+    },
+    "prepared": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "version",
+        "witness",
+        "lease"
+      ],
+      "properties": {
+        "kind": {
+          "const": "prepared"
+        },
+        "version": {
+          "const": 1
+        },
+        "witness": {
+          "$ref": "semio://framework/app-document-witness/v1"
+        },
+        "lease": {
+          "$ref": "semio://framework/app-document-witness/v1#/$defs/PositiveU64",
+          "description": "Actor-issued handle scoped to authenticated live channel owner; not bearer authorization."
+        }
+      }
+    },
+    "refused": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "version",
+        "reason"
+      ],
+      "properties": {
+        "kind": {
+          "const": "refused"
+        },
+        "version": {
+          "const": 1
+        },
+        "reason": {
+          "enum": [
+            "stale",
+            "busy",
+            "document-unavailable",
+            "not-owner",
+            "resource-exhausted"
+          ]
+        }
+      }
+    }
+  }
+}

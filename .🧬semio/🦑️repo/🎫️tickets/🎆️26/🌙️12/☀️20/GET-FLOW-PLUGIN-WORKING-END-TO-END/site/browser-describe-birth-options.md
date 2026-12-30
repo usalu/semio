@@ -1,0 +1,5 @@
+# Browser descriptor birth option admission
+
+The root browser birth owner validated every argument as a component ID, so valid `--snapshot-root` and `--compiler-placement=repository` requests failed before reaching the browser descriptor parser. The birth owner now invokes `browserDescribeArgumentsV1` for the same complete request and retains the original argv when issuing release capabilities. The parser continues to reject unknown flags, relative or repeated snapshot roots and invalid placements.
+
+Before the change the existing focused descriptor suite reproduced the retained-source and placement failures (5 pass, 2 fail; run 20261228T060658912Z-78495-351g7y). Afterward the descriptor and browser-birth suites passed together (11 tests, 121 assertions; run 20261228T060739809Z-80849-pvzl53). The additional regression checks inherited authority for the exact retained request and rejects malformed options and altered inherited requests. Existing neutral fixtures are independently checked by AJV and SQLite in those suites. No real descriptor command, native compiler or storage operation was started.

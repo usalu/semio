@@ -1,0 +1,15 @@
+# XLSX host disk admission, 29 December 2026
+
+The native site capture initially ran its snapshot pressure guard before disk admission. That ordering let capture fail before the Repo reclaim path ran. Moving the guard inside admission exposed a second edge. Admission passed when available bytes met the raw hard watermark plus requested growth, while the snapshot guard still rejected writes because the enforced controller had not left hard pressure.
+
+The site now asks for `requireNonHard` when admitting a checkout capture. The shared wait checks published enforced hard pressure and includes the configured byte and inode hysteresis. Default build waits keep their original headroom conditions. Capture keeps its original write guard and still obtains and releases the owned disk admission.
+
+The eight neutral scenarios have an independent Python replay. The new test reproduced premature clearance before the change. The focused file then passed all five tests. The broader two-file run passed 35 and failed two controller and reclaim-backing cases. An in-memory test preload read the earlier managed snapshot's watermark source and reproduced both failures independently of the new admission option. It did not copy tracked sources.
+
+The live retry admitted after 54 seconds of memory queueing and reported 15.04 GiB free against the enforced 18 GiB threshold. It waited for automatic reclaim and refused at 14.99 GiB after the pass found nothing eligible. Scoped product, source-snapshot/Cargo and CAS collection previews established no eligible multi-gigabyte removals. The cache report's estimated product overage was not an eviction plan.
+
+The native Rust law test is also held by its separate Cargo lane quota. Its reported estimate was 4,096 MiB for a new lane and 1,580 MiB still to be written in running lanes, with no idle lane eligible. This is a resource admission result, not a Rust test result.
+
+The owned checkout collector removed one staging tree after its owner PID was confirmed gone and its backing matched the workspace volume. APFS available blocks increased from 15,429,664 to 16,683,760 KiB during the command, about 1.20 GiB. Subsequent samples remained below 18 GiB. The production reclaim audit found the existing stage collector had no mounted cache-command call site, and that the warden child omitted its measured backing. That path is now covered by focused custody tests for explicit source-snapshot collection. The hard pressure caller still needs a scoped subphase for that collection.
+
+The earlier diagnostic site command, pinned to source `0efa8d33e4f0054bfbfca7b343b18224c13df52e24b4cb7fe28373afa12a919a`, ended with code 1. Its managed Cargo log independently records the native release compiler finishing in 59m 36s. A separately managed `semio-plugin-describe` release receipt appeared at 12:44. The later component-run timeline has no admitted pipeline stage, and no Vite site receipt appeared. The command's redirected log was unlinked while running, so the exact final refusal is unavailable from it. This evidence establishes the earlier native compiler stage only.

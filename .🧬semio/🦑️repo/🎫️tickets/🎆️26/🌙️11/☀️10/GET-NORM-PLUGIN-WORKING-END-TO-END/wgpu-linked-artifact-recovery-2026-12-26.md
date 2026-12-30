@@ -1,0 +1,9 @@
+# WGPU linked artifact source recovery
+
+The live frame worker imported an absent linked-artifacts module. The retained replica search returned no candidate. The existing Energy ticket documents the intended source behavior; the shared source, typed actor operations, folder host door, guest blob store, and request-owner implementation remain authoritative.
+
+The restored worker adapter registers the shared source with the page's current local catalog, on-demand plugin activation, the shared live instance roster, bounded folder reads, typed WGPU identity and archive conversion, and the shared guest blob store. The shared source owns snapshot identity/revision validation and awaits the temporary actor's destruction. Host catalog and folder requests now receive the source cancellation signal. Folder responses still traverse the page door's existing base64 representation before the adapter enforces the archive bound.
+
+The live plugin loader also lacked the surviving linked-read owner's construction and admission connection: effect handlers consumed `link-resolve` without a server. It now owns that server per plugin handle, admits and retires each instance through the existing lifecycle seam, and publishes completed guest effects to the ordinary operation publication lane. The roster used by the source derives from those same owners.
+
+The neutral fixture uses Ajv for schema validation and verifies folder request identity and payload against Buffer's independent base64 decoder, cancellation of a held folder request, and typed actor identity/archive conversion. The WGPU owner suite passes five tests including roster and retirement (`20261226T203913759Z-41587-m2ysy9`); the final shared source and adapter rerun passed 19 tests and 52 assertions (`20261226T203957531Z-43147-y67oo2`). No renderer build, static TypeScript check, or real browser end-to-end run was performed.

@@ -1,0 +1,7 @@
+# Mixed-opening mutation representations
+
+[The wire draft](door-compound-wire.patch) adds the opening family and nullable geometry scalars to Protobuf and GraphQL, updates the neutral window-only move payload, and supplies explicit family and scalar fields to its native test and the paged value test. Deploy this draft with the JSON Schema, typed native and editor changes. The existing window-only fixture retains its two coincident outlines and existing mutation result.
+
+The Protobuf record preserves existing field numbers 1 and 2. Family uses field 3 and reserves zero as unspecified so wire omission never identifies a real opening family. Fields 4 through 6 use scalar presence to distinguish a specified zero sill from an unchanged field. GraphQL exposes a required family and nullable dimensions. JSON requires the family and each scalar member, using explicit null for unchanged fields.
+
+[The independent tests](door-compound-wire.test.ts) apply the drafts to the actual schema and committed vector in memory. The baseline lacked the typed JSON payload, lost the geometry changes in Protobuf, and had no GraphQL family in run `20261229T173423493Z-74655-hhru2r`. After the draft, all three tests and nine assertions passed in `20261229T173551741Z-78085-ivlo2r` with Ajv, protobufjs and GraphQL's schema builder. Protobuf preserved a window and door with the same numeric identifier, explicit zero sill, missing height and nonempty ordered coordinates. Native canonical bytes and mutation publication still need their own tests.

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Detached PDF picked-source admission cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "maximum",
+    "cases"
+  ],
+  "properties": {
+    "maximum": {
+      "const": 16777216
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "extent",
+          "owner",
+          "revision",
+          "operation",
+          "sealed",
+          "active",
+          "unspent",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "extent": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "owner": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "boolean"
+          },
+          "operation": {
+            "type": "boolean"
+          },
+          "sealed": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "unspent": {
+            "type": "boolean"
+          },
+          "expected": {
+            "enum": [
+              "admit",
+              "refuse"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

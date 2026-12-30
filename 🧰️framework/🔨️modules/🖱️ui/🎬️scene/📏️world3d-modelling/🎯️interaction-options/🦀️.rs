@@ -27,12 +27,62 @@ impl World3dPickGranularity {
     }
 }
 
+/// 🎨 A validated, authored six-digit RGB color.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct World3dCapColor([u8; 7]);
+
+impl World3dCapColor {
+    pub fn parse(value: &str) -> Option<Self> {
+        let bytes: [u8; 7] = value.as_bytes().try_into().ok()?;
+        (bytes[0] == b'#' && bytes[1..].iter().all(u8::is_ascii_hexdigit)).then_some(Self(bytes))
+    }
+
+    pub fn as_str(&self) -> &str {
+        std::str::from_utf8(&self.0).expect("validated ASCII color")
+    }
+
+    pub fn rgba(self) -> [f32; 4] {
+        let text = self.as_str();
+        let channel = |start| u8::from_str_radix(&text[start..start + 2], 16).expect("validated hex color") as f32 / 255.0;
+        [channel(1), channel(3), channel(5), 1.0]
+    }
+}
+
+impl Serialize for World3dCapColor {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for World3dCapColor {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Self::parse(&value).ok_or_else(|| serde::de::Error::custom("expected #RRGGBB"))
+    }
+}
+
+fn deserialize_cap_color<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<World3dCapColor>, D::Error> {
+    World3dCapColor::deserialize(deserializer).map(Some)
+}
+
+impl ToValue for World3dCapColor {
+    fn to_value(&self) -> DslValue { DslValue::String(self.as_str().to_string()) }
+}
+
+impl FromValue for World3dCapColor {
+    fn from_value(value: DslValue) -> Result<Self, ValueError> {
+        Self::parse(&String::from_value(value)?).ok_or_else(|| refuse("expected #RRGGBB"))
+    }
+}
+
 /// ✂️ How a section plane closes the cut.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct World3dSectionCap {
     #[serde(default)]
     pub tone: World3dTone,
+    #[serde(default, deserialize_with = "deserialize_cap_color", skip_serializing_if = "Option::is_none")]
+    pub color: Option<World3dCapColor>,
 }
 
 /// 📑️ A section plane through `origin`; geometry on the side `normal` points to is removed. `cap` closes the cut with a solid face.
@@ -51,7 +101,12 @@ impl World3dSection {
     }
 
     pub fn capped(mut self, tone: World3dTone) -> Self {
-        self.cap = Some(World3dSectionCap { tone });
+        self.cap = Some(World3dSectionCap { tone, color: None });
+        self
+    }
+
+    pub fn capped_color(mut self, color: Option<&str>) -> Self {
+        if let Some(cap) = &mut self.cap { cap.color = color.and_then(World3dCapColor::parse); }
         self
     }
 
@@ -73,14 +128,15 @@ impl ToValue for World3dSectionCap {
     fn to_value(&self) -> DslValue {
         let mut entries = Vec::new();
         push(&mut entries, "tone", &self.tone);
+        push_option(&mut entries, "color", &self.color);
         DslValue::Object(entries)
     }
 }
 
 impl FromValue for World3dSectionCap {
     fn from_value(value: DslValue) -> Result<Self, ValueError> {
-        let mut fields = Fields::read(value, &["tone"])?;
-        Ok(Self { tone: fields.or("tone", World3dTone::Neutral)? })
+        let mut fields = Fields::read(value, &["tone", "color"])?;
+        Ok(Self { tone: fields.or("tone", World3dTone::Neutral)?, color: fields.option("color")? })
     }
 }
 

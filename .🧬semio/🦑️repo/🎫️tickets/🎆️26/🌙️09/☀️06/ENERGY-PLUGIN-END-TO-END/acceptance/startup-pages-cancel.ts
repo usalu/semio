@@ -31,6 +31,18 @@ const proxy = Bun.serve({
   },
 });
 try {
+  const unsupported = await browser.newContext({locale: "en-GB", serviceWorkers: "block"});
+  try {
+    const page = await unsupported.newPage();
+    const engineRequests: string[] = [];
+    page.on("request", request => {if (decodeURIComponent(new URL(request.url()).pathname) === engine) engineRequests.push(request.url());});
+    await page.addInitScript(() => Object.defineProperty(WebAssembly, "Suspending", {value: undefined}));
+    await page.goto(`${url}?plugin=energy`);
+    await page.getByRole("alert").filter({hasText: /Browser/u}).waitFor({timeout: 10_000});
+    assert.deepEqual(engineRequests, []);
+    assert.equal(await page.locator("[data-semio-os-ready]").count(), 0);
+    console.log("PASS the staged site explains an unsupported browser before requesting the engine");
+  } finally {await unsupported.close();}
   const session = await browser.newContext({locale: "en-GB", viewport: {width: 1600, height: 1000}});
   const page = await session.newPage();
   const context = siteContext(page, `${proxy.url.href}?plugin=energy`, output, "startup-pages-cancel", {count: 0});

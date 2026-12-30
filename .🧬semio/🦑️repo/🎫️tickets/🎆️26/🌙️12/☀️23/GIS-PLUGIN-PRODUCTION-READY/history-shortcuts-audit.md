@@ -1,0 +1,7 @@
+# History shortcut resolution audit
+
+Live and held `847d65bab3ca` both have only `history-shortcuts.tsx` at the tree-windows owner; no same-basename `.ts` shadows the extensionless imports. Their `.tsx` bytes match and export `historyShortcutAriaV1`. Existing advertisement and mounted React tests cover user-cleared shortcuts, active history-controller ownership and unowned controls. No implementation was changed; no test or Vite build was run.
+
+Verification: standalone Bun advertisement suite passed 7/7 in `20261230T044907601Z-32811-vjhj5q`. A narrowly scoped registered Vitest run using jsdom and one worker passed 4/4 in `20261230T045036516Z-39195-34whwc`. `repo test-file --dry-run` refused this file as Vitest-unowned because the declared OS DOM config only includes `🧪️tests/🧩️component/🟦️.tsx`; the direct Vitest result does not resolve that discovery gap. The prior co-invocation through Bun was not a valid runner for this Vitest test.
+
+Registered the exact history shortcut test in the existing OS DOM Vitest configuration. `repo test-file --dry-run` now resolves it to that configuration (`20261230T045138228Z-43711-syebf0`), and the Bun advertisement test remains routed plain (`20261230T045225912Z-47426-2yx3ka`). The routed test run `20261230T045146369Z-44299-0hc4r2` was cancelled while waiting on memory capacity, to avoid delaying the active release; the earlier direct Vitest/jsdom run passed 4/4.

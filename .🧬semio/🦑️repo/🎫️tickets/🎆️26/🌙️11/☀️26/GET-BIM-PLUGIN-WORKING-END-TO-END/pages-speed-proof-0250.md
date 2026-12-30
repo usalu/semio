@@ -1,0 +1,13 @@
+# Candidate speed evidence
+
+The full candidate speed proof uses the five identity fields of the Pages browser proof and SHA-256 digests of the exact House, Office and empty report bytes. The browser proof must be supplied with its digest, and its release and component identities are checked against the sealed candidate before and after the benchmark. The runner serves that pinned candidate, runs all three default profiles, checks the reports, verifies the proof, and atomically links the final proof only after success. No benchmark or proof has been produced for an actual candidate.
+
+Run from the repository root with absolute paths and a new directory inside this ticket:
+
+`repo tools exec --light bun -- ./<ticket>/bim-speed-run.ts --candidate <candidate> --browser-proof <pages-browser-proof.json> --browser-proof-pin <sha256> --out <new-directory>`
+
+The installer can use `verifyBimSpeedProofV1(proofBytes, expectedIdentity, reportRoot)` under its publication lock; it must separately pin the proof bytes. The verifier checks the canonical closed proof, all five expected identity values, report bytes, required observations and budgets. The measurement now retains raw observations, so a rounded displayed p95 cannot hide an overrun. It requires the complete eight-sample profile, expected counts, valid opening frames, no functional failures, no blank measured frames, all nonempty-model observations visible, per-action 16/100 ms p95 targets and 16.7 ms frame-interval p95. Empty-model no-change observations retain their existing nonapplicable interpretation. These conditions are deliberately strict and may expose actual failures. The frame interval metric is not a dropped-frame count; there is no long-task instrument or established dropped-frame or long-task release threshold in this speed gate, so neither is claimed.
+
+The unit and prior probe tests passed: 9 tests, 37 assertions, run `20261230T024915614Z-85345-6qkmtf`. Language-neutral p95 boundary vectors passed the independent SQLite window-function oracle in `20261230T024915612Z-85344-w5kua1`. Tests use synthetic data for verification only and produce no release proof. The first attempted test invocation was refused by the repo tool because its Bun paths lacked the required `./` prefix; the corrected run passed. The runner's missing-arguments invocation rejected before any browser or candidate access.
+
+As with the browser proof, this is local operator evidence and not a signed external attestation. Actual measured results, source provenance and the browser proof must exist before speed evidence can pass. The installer integration and real candidate run remain separate work.

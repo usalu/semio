@@ -1,9 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/mutation/change-curve-points/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/mutation/change-curve-points/schema.json",
   "title": "ChangeCurvePoints",
   "type": "object",
   "additionalProperties": false,
+  "x-semio-inverse-rows": {
+    "bounded": 256
+  },
   "required": [
     "id",
     "newPoints"
@@ -32,7 +35,7 @@
     "newPoints": {
       "type": "array",
       "items": {
-        "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/CurvePoint"
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/CurvePoint"
       },
       "x-semio-ui": {
         "role": "value",

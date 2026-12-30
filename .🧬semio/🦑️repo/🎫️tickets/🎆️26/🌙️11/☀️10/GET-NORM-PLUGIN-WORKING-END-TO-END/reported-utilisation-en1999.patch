@@ -1,0 +1,24 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🎨️visual-pass/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🎨️visual-pass/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🎨️visual-pass/🦀️.rs	2026-12-22 09:31:51
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🎨️visual-pass/🦀️.rs	2026-12-22 09:31:51
+@@ -66,7 +66,7 @@
+         for id in ids {
+             let worst = norm::governing_check(report.checks.iter().filter(|c| finite_applicable(c) && rows.owner(c).as_deref() == Some(id))).map(|c| c.utilization.max(0.0));
+             let binding = scene.entities.iter().find(|e| e.entity.id == id).unwrap_or_else(|| panic!("{id} is not drawn")).utilisation.clone();
+-            let bound = binding.as_ref().map(|b| b.ratio);
++            let bound = binding.as_ref().and_then(|b| b.ratio);
+             match (worst, bound) {
+                 (Some(w), Some(b)) => assert!((w - b).abs() < 1e-9, "{id}: bound {b} ({:?}) vs worst routed {w}: {:?}", binding.as_ref().map(|x| &x.check_id), report.checks.iter().filter(|c| finite_applicable(c) && rows.owner(c).as_deref() == Some(id)).map(|c| (c.id.as_str(), c.utilization, c.status)).collect::<Vec<_>>()),
+                 (None, None) => {}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:51
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:51
+@@ -102,7 +102,7 @@
+     let member = entity(&scene, "purlin-1");
+     let binding = member.utilisation.as_ref().expect("binding");
+     let expected = norm::governing_check(report.checks.iter().filter(|c| c.status != norm::CheckStatus::NotApplicable && c.utilization.is_finite()).filter(|c| ["purlin-1", "fat-1", "fire-1"].contains(&c.subject.entity_id.as_str()))).expect("a check").utilization;
+-    assert!((binding.ratio - expected).abs() < 1e-12);
++    assert!((binding.ratio.expect("rated") - expected).abs() < 1e-12);
+     assert_eq!(member.appearance.channel, scene::ColourChannel::Utilisation);
+ }
+ 

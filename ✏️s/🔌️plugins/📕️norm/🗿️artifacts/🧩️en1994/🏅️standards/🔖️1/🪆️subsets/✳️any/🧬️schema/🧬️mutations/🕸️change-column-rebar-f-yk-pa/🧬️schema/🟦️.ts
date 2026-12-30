@@ -8,4 +8,4 @@ export interface ChangeColumnRebarFYkPa {
   newReinforcementFYkPa: number;
 }
 
-export const parseChangeColumnRebarFYkPa: NormWireReader<ChangeColumnRebarFYkPa> = normWireObject<ChangeColumnRebarFYkPa>({ id: normWireRequired(normWireString), newReinforcementFYkPa: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeColumnRebarFYkPa: NormWireReader<ChangeColumnRebarFYkPa> = normWireObject<ChangeColumnRebarFYkPa>({ id: normWireRequired(normWireString), newReinforcementFYkPa: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

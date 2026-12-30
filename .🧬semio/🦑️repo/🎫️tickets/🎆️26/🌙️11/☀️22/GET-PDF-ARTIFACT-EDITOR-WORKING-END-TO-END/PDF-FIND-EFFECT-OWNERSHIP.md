@@ -1,0 +1,28 @@
+# PDF Find effect ownership trace
+
+## Browser path
+
+* The PDF producer in `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs` writes both `windowId` and `windowKindId` as the controls window kind. It does not capture an actual window instance or Find generation.
+* `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts` schedules the callback, checking the captured owner before re-entry. `🛠️ShellHelpers/🎞️media-import/🟦️.ts::scheduleDispatchAction` passes the action and arbitrary arguments intact to a continuation scheduler. The returned cancellation handle is not retained by this caller.
+* `🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts::makeEffectDispatchOne` closes over the emitting session and invokes `handleAction(baseSession.instanceId, ...)`; the app instance is not selected by the effect window argument. It rechecks owner currency after the reply. Its causal order is inherited when an input sequence is present. This ordering is not a substitute for a Find generation.
+* `🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts` captures the loaded plugin handle, source session and mount; `isCurrentEffectOwner` checks the same plugin handle and calls the owner rule in `🏛️ShellHost/🗨️dialog-origin/🟦️.ts`. That rule requires the same presenting origin and a still-live exact primary or spawned source. Origin comparison includes plugin, app, controller, instance, runtime key, client mount ID and document scope. A replacement plugin instance or changed mount is refused at that check. These claims apply to this browser effect path; they do not establish native-host parity or prove that every close/reopen path mints a fresh identity.
+
+Paths in these three bullets beginning with `🏛️ShellHost` or `🛠️ShellHelpers` are relative to `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/`.
+
+## Window identity and admission
+
+`🧰️framework/🔨️modules/🛂️manifest/🔁️host-effects-choices-and-fault-notices/🟦️.ts::hostEffectInvocationV1` uses an explicit nonempty `windowId` as the literal `windowInstanceId`; it looks up its kind in the live window list and otherwise falls back to the explicit `windowKindId`. It does not select a window by kind. A kind-as-ID is therefore a real address only if that exact ID is admitted, not a way to request any window of the kind.
+
+`🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📥️staging/🔌️reactor-app/🛠️runtime-helpers/🦀️.rs::addressed_action_view` requires the addressed kind to equal the active kind and calls `ViewModel::is_bound_to`. In `🧰️framework/🔨️modules/🛂️manifest/🖼️view-model/🦀️.rs`, the latter requires the exact active window ID and kind, a corresponding window instance, and matching utility. An arbitrary app-instance identifier in `windowId` does not satisfy this contract. The resolved view passed to the guest must be projected to the target window as well.
+
+The retained step has `ArtifactCommandInputs.context`, and `ArtifactOwnedToolJobContext` exposes `app_instance_id`, optional `view_state`, `window_config` and `window_transient` in `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎯️completion-and-owned-context/🦀️.rs`. Window snapshots expose window ID and kind. The exact context populated for each PDF entry path, and whether it is the controls window rather than a different invoking window, still require an integration test. The browser resolver at `🏛️ShellHost/🎮️focus-and-input/⌨️registers-and-context-menu/🟦️.tsx::resolvedTargetViewState` supplies live window instances but derives the rest from the target session; `makeEffectDispatchOne` does not visibly project that view using the explicit window ID. A change to ID alone cannot establish successful guest admission.
+
+## Minimal safe direction
+
+Use a distinct declared continuation action with a required, strictly decoded generation preserved by `edit_from_action`, as described in PDF-FIND-CONTINUATION-SERIALIZATION.md. Retain the Find epoch in the transient lane, increment for explicit query and case changes, compare before accessing the index, and fail closed on missing, malformed or overflowed values. Keep a single generation on subsequent valid chunks. The browser scheduler already carries arbitrary generation arguments and binds to the emitting program instance.
+
+For window routing, either capture the exact admitted originating window and ensure the continuation is declared on that window kind, or implement an explicitly owned window target and project its view before guest admission. Check that the exact target is still live at callback time and do not route by current focus or by window kind alone. The Find state is currently app-transient: if multiple windows need independent Find sessions, its ownership must also be keyed per window; a single app generation means the latest query supersedes the other window. Tie lifecycle to the captured app/mount and handle a closed-and-reopened window with a new lifetime token if its ID can be reused. Prove native and browser routing independently before claiming a complete fix.
+
+## Characterization
+
+Ticket-local `pdf-find-effect-ownership.test.ts` imports the real host address builder and owner predicate. Four Bun tests passed through `repo tools exec --light bun -- test`: explicit target and generation survive host construction, kind-as-ID stays literal, replaced app/mount is rejected, and replacement of a spawned instance is rejected. This is a pure host-seam test: it does not schedule an actual delayed callback, execute guest admission, prove window-ID minting, or prove close/reopen end-to-end.

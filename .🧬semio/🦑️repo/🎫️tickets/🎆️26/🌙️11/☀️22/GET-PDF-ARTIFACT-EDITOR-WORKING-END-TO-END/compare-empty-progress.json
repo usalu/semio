@@ -1,0 +1,44 @@
+[
+  {
+    "id": "idle blank",
+    "pending": false,
+    "stale": false,
+    "report": null,
+    "section": "pdf-compare-empty"
+  },
+  {
+    "id": "first compare active",
+    "pending": true,
+    "stale": false,
+    "report": null,
+    "section": null
+  },
+  {
+    "id": "new compare active after document edit",
+    "pending": true,
+    "stale": true,
+    "report": null,
+    "section": null
+  },
+  {
+    "id": "source changed while idle",
+    "pending": false,
+    "stale": true,
+    "report": null,
+    "section": "pdf-compare-stale"
+  },
+  {
+    "id": "old same-text report stays visible while comparing",
+    "pending": true,
+    "stale": false,
+    "report": "same",
+    "section": "pdf-compare-same"
+  },
+  {
+    "id": "old differences stay visible while comparing",
+    "pending": true,
+    "stale": false,
+    "report": "changed",
+    "section": "pdf-compare-entries"
+  }
+]

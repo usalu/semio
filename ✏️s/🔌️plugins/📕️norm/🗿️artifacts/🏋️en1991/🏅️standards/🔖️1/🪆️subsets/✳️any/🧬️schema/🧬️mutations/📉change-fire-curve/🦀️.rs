@@ -13,7 +13,7 @@ pub struct ChangeFireCurve {
     pub new_fire_curve: semio_s_artifact_norm_en1991_model::part_1_2::FireCurve,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFireCurve where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_fire_curve::ChangeFireCurve> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFireCurve where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeFireCurve> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "fire-curve",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFireCurve where Op
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeFireCurve where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_fire_curve::ChangeFireCurve> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeFireCurve where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeFireCurve> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_fire_curve::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_fire_curve::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

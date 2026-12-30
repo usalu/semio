@@ -24,6 +24,26 @@
   "semio-artifacts": [
     "stdio-semio"
   ],
+  "norm": [
+    "norm-energy",
+    "norm-eurocode",
+    "norm-eurocode-ground",
+    "norm-eurocode-materials",
+    "norm-eurocode-structural",
+    "norm-product-data"
+  ],
+  "eurocodes": [
+    "norm-eurocode",
+    "norm-eurocode-ground",
+    "norm-eurocode-materials",
+    "norm-eurocode-structural"
+  ],
+  "building-energy": [
+    "norm-energy"
+  ],
+  "product-data": [
+    "norm-product-data"
+  ],
   "3d-artifacts": [
     "bim",
     "block",

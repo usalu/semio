@@ -15,7 +15,7 @@
       ],
       "license": "AGPL-3.0-only",
       "testOnly": true,
-      "rationale": "🐍️ No third-party library in any ecosystem reads or writes `s.norm-energy.din18599` — checked against PyPI, which serves no `din18599`, `eurocode`, `vdi3805` or `iso16757` distribution, and whose nearest real packages (`structuralcodes`, `concreteproperties`, `anastruct`) implement design-code formulae and speak no interchange format — so this subset's reference is a SECOND IMPLEMENTATION rather than a third-party distribution. That is why `package` is empty: the entry links no external library and contributes nothing to the dependency ratchet. The implementation is `../🧪️tests/⚡️mutate-din18599-1/🐍️.py` (engine `✏️s/🔌️plugins/📕️norm/🔮️oracles/🏃️execution/🐍️.py`), all 19 kinds of `Din18599Mutation` written in Python from `26/08/12/SEMANTIC-MUTATIONS-OVERHAUL`'s `📓️taxonomy.md` (verb table, the `new_<field>` naming mechanic, the addressing convention) and `📓️derivation-rules.md` (shape rules), plus this manifest's own catalog for the closed list of kinds. It imports nothing from the Rust it judges and transliterates none of it — the field a `new*` argument names is resolved by normalised spelling against the document's own keys, exactly as the naming mechanic states. Its reading is pinned by reaching every committed handcrafted `(before, mutation, after, outcome)` vector and by re-emitting the committed `.dsl.semio` artifact byte for byte, neither of which a misreading could do.\n\nUNDER PROTOCOL V2 this registration is classified `cross-semio-implementation` — a required SUPPLEMENTAL oracle that does not discharge `din18599-1-mutate`'s external-oracle requirement for its 19-kind mutation vocabulary; a qualifying third-party reference (`third-party-library` / `third-party-cli` / `standards-reference-tool`) is still owed.\n\n[2026-09-02, D1 — SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION] Promoted from cross-semio-implementation to verified-native-second-implementation: this artifact is semio-native (isSemioNativeArtifact), this reference's own third-party survey above (kept verbatim) already names what was checked and declined, its python implementation differs from the Rust subject, and it covers 100% of this manifest's 1 capability/capabilities with 23 committed fixture vector(s). See .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️02/SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION/📓️d1-native-oracle-discharge.md.",
+      "rationale": "🐍️ No third-party library in any ecosystem reads or writes `s.norm-energy.din18599` — checked against PyPI, which serves no `din18599`, `eurocode`, `vdi3805` or `iso16757` distribution, and whose nearest real packages (`structuralcodes`, `concreteproperties`, `anastruct`) implement design-code formulae and speak no interchange format — so this subset's reference is a SECOND IMPLEMENTATION rather than a third-party distribution. That is why `package` is empty: the entry links no external library and contributes nothing to the dependency ratchet. The implementation is `../🧪️tests/⚡️mutate-din18599-1/🐍️.py` (engine `✏️s/🔌️plugins/📕️norm/🔮️oracles/🏃️execution/🐍️.py`), all 49 kinds of `Din18599Mutation` written in Python from `26/08/12/SEMANTIC-MUTATIONS-OVERHAUL`'s `📓️taxonomy.md` (verb table, the `new_<field>` naming mechanic, the addressing convention) and `📓️derivation-rules.md` (shape rules), plus this manifest's own catalog for the closed list of kinds. It imports nothing from the Rust it judges and transliterates none of it — the field a `new*` argument names is resolved by normalised spelling against the document's own keys, exactly as the naming mechanic states. Its reading is pinned by reaching every committed handcrafted `(before, mutation, after, outcome)` vector and by re-emitting the committed `.dsl.semio` artifact byte for byte, neither of which a misreading could do.\n\nUNDER PROTOCOL V2 this registration is classified `cross-semio-implementation` — a required SUPPLEMENTAL oracle that does not discharge `din18599-1-mutate`'s external-oracle requirement for its 49-kind mutation vocabulary; a qualifying third-party reference (`third-party-library` / `third-party-cli` / `standards-reference-tool`) is still owed.\n\n[2026-09-02, D1 — SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION] Promoted from cross-semio-implementation to verified-native-second-implementation: this artifact is semio-native (isSemioNativeArtifact), this reference's own third-party survey above (kept verbatim) already names what was checked and declined, its python implementation differs from the Rust subject, and it covers 100% of this manifest's 1 capability/capabilities with 128 committed fixture vector(s). See .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️02/SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION/📓️d1-native-oracle-discharge.md.",
       "kind": "verified-native-second-implementation",
       "engine": {
         "family": "none",
@@ -49,7 +49,7 @@
         "secondImplementationLanguage": "python",
         "specificationSource": "📓️taxonomy.md; 📓️derivation-rules.md; .dsl.semio",
         "fixtureCoverage": {
-          "vectors": 23,
+          "vectors": 128,
           "capabilitiesCovered": [
             "din18599-1-mutate"
           ]
@@ -76,6 +76,28 @@
         "family": "mpmath",
         "implementation": "mpmath arbitrary-precision arithmetic (50 digits) on NumPy closed forms",
         "version": "1.3.0"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
+    },
+    {
+      "id": "din18599-1-check-outcome",
+      "kind": "cross-semio-implementation",
+      "ecosystem": "python",
+      "package": "",
+      "capabilities": [
+        "din18599-1-evaluate"
+      ],
+      "comparisonProfiles": [
+        "numerical-v1"
+      ],
+      "license": "AGPL-3.0-only",
+      "testOnly": true,
+      "rationale": "🚦️ Independent formulation of the DIN V 18599 balance: `⚖️compliance/🐍️.py` computes value and limit of a check from the committed document (mpmath arithmetic) and imports nothing from the Rust it judges. An independent formulation, not a third-party validation.",
+      "engine": {
+        "family": "none",
+        "implementation": "in-repository independent formulation",
+        "version": "0"
       },
       "productionReachable": false,
       "networkDuringExecution": false
@@ -223,6 +245,10 @@
             {
               "id": "apply",
               "directoryName": "✅apply"
+            },
+            {
+              "id": "specify-dhw-system-stated-zero",
+              "directoryName": "0️⃣️stated-zero"
             }
           ]
         },
@@ -282,6 +308,10 @@
             {
               "id": "insert-zone-dupe",
               "directoryName": "⛔dupe"
+            },
+            {
+              "id": "insert-zone-stated-zero",
+              "directoryName": "0️⃣️stated-zero"
             }
           ]
         },
@@ -297,6 +327,10 @@
             {
               "id": "remove-zone-gone",
               "directoryName": "❓gone"
+            },
+            {
+              "id": "remove-zone-stated-zero",
+              "directoryName": "0️⃣️stated-zero"
             }
           ]
         },
@@ -381,6 +415,29 @@
           ]
         },
         {
+          "mutationId": "change-zone-occupancy-profile",
+          "sourceMutationDirectoryName": "🕰change-zone-occupancy-profile",
+          "mutationDirectoryName": "🕰change-zone-occupancy-profile",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-zone-occupancy-profile-clear",
+              "directoryName": "🧹clear"
+            },
+            {
+              "id": "change-zone-occupancy-profile-noop",
+              "directoryName": "🟰noop"
+            },
+            {
+              "id": "change-zone-occupancy-profile-gone",
+              "directoryName": "❓gone"
+            }
+          ]
+        },
+        {
           "mutationId": "change-zone-occupants",
           "sourceMutationDirectoryName": "🔵change-zone-occupants",
           "mutationDirectoryName": "🔵change-zone-occupants",
@@ -400,6 +457,10 @@
             {
               "id": "change-zone-occupants-rule",
               "directoryName": "🚫rule"
+            },
+            {
+              "id": "change-zone-occupants-stated-zero",
+              "directoryName": "0️⃣️stated-zero"
             }
           ]
         },
@@ -538,6 +599,10 @@
             {
               "id": "change-zone-lighting-power-wm2-rule",
               "directoryName": "🚫rule"
+            },
+            {
+              "id": "change-zone-lighting-power-wm2-stated-zero",
+              "directoryName": "0️⃣️stated-zero"
             }
           ]
         },
@@ -848,8 +913,8 @@
           "mutationDirectoryName": "🌦️update-climate",
           "scenarios": [
             {
-              "id": "rule",
-              "directoryName": "🚫rule"
+              "id": "noop",
+              "directoryName": "🟰noop"
             }
           ]
         },
@@ -868,6 +933,85 @@
           "mutationId": "change-air-treatment-evidence",
           "sourceMutationDirectoryName": "🌬change-air-treatment-evidence",
           "mutationDirectoryName": "🌬change-air-treatment-evidence",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-zone-facade-daylight",
+          "sourceMutationDirectoryName": "☀️change-zone-facade-daylight",
+          "mutationDirectoryName": "☀️change-zone-facade-daylight",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-zone-facade-daylight-clear",
+              "directoryName": "🧹clear"
+            },
+            {
+              "id": "change-zone-facade-daylight-noop",
+              "directoryName": "🟰noop"
+            },
+            {
+              "id": "change-zone-facade-daylight-gone",
+              "directoryName": "❓gone"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-zone-lighting-room-index",
+          "sourceMutationDirectoryName": "💡️change-zone-lighting-room-index",
+          "mutationDirectoryName": "💡️change-zone-lighting-room-index",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-zone-lighting-room-index-clear",
+              "directoryName": "🧹clear"
+            },
+            {
+              "id": "change-zone-lighting-room-index-noop",
+              "directoryName": "🟰noop"
+            },
+            {
+              "id": "change-zone-lighting-room-index-gone",
+              "directoryName": "❓gone"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-construction-state",
+          "sourceMutationDirectoryName": "🏗️change-construction-state",
+          "mutationDirectoryName": "🏗️change-construction-state",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-stated-zero",
+          "sourceMutationDirectoryName": "0️⃣️change-stated-zero",
+          "mutationDirectoryName": "0️⃣️change-stated-zero",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "remove-stated-zero",
+          "sourceMutationDirectoryName": "🕳️remove-stated-zero",
+          "mutationDirectoryName": "🕳️remove-stated-zero",
           "scenarios": [
             {
               "id": "apply",
@@ -898,6 +1042,7 @@
         "change-zone-label-de",
         "change-zone-usage-profile",
         "change-zone-fan-schedule",
+        "change-zone-occupancy-profile",
         "change-zone-occupants",
         "change-zone-area-m2",
         "change-zone-volume-m3",
@@ -922,7 +1067,12 @@
         "change-element-u",
         "update-climate",
         "change-thermal-bridge-correction",
-        "change-air-treatment-evidence"
+        "change-air-treatment-evidence",
+        "change-zone-facade-daylight",
+        "change-zone-lighting-room-index",
+        "change-construction-state",
+        "change-stated-zero",
+        "remove-stated-zero"
       ]
     }
   ],
@@ -1111,6 +1261,26 @@
             "operation": "change-automation-class",
             "bridgeVersion": 1,
             "variant": "ChangeAutomationClass"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din18599-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-construction-state",
+          "capability": "din18599-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-construction-state",
+            "bridgeVersion": 1,
+            "variant": "ChangeConstructionState"
           },
           "oracleRequirements": [
             {
@@ -1334,6 +1504,27 @@
             "operation": "change-zone-usage-profile",
             "bridgeVersion": 1,
             "variant": "ChangeZoneUsageProfile"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din18599-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-zone-fan-schedule",
+          "capability": "din18599-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-zone-fan-schedule",
+            "bridgeVersion": 1,
+            "variant": "ChangeZoneFanSchedule"
           },
           "oracleRequirements": [
             {
@@ -1808,8 +1999,7 @@
           "payloadSchema": "🧬️.schema.json",
           "outcomes": [
             "applied",
-            "no-op",
-            "rejected"
+            "no-op"
           ],
           "productionDispatch": {
             "operation": "update-climate",
@@ -1862,6 +2052,109 @@
               "qualifyingKind": "verified-native-second-implementation"
             }
           ]
+        },
+        {
+          "id": "change-zone-facade-daylight",
+          "capability": "din18599-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-zone-facade-daylight",
+            "bridgeVersion": 1,
+            "variant": "ChangeZoneFacadeDaylight"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din18599-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-zone-lighting-room-index",
+          "capability": "din18599-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-zone-lighting-room-index",
+            "bridgeVersion": 1,
+            "variant": "ChangeZoneLightingRoomIndex"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din18599-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-zone-occupancy-profile",
+          "capability": "din18599-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-zone-occupancy-profile",
+            "bridgeVersion": 1,
+            "variant": "ChangeZoneOccupancyProfile"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din18599-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-stated-zero",
+          "capability": "din18599-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-stated-zero",
+            "bridgeVersion": 1,
+            "variant": "ChangeStatedZero"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din18599-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "remove-stated-zero",
+          "capability": "din18599-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "remove-stated-zero",
+            "bridgeVersion": 1,
+            "variant": "RemoveStatedZero"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din18599-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
         }
       ]
     }
@@ -1878,6 +2171,21 @@
       "package": "semio-s-artifact-norm-din18599-model",
       "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
       "rationale": "🧱️ The balance takes the snapshot documents the model crate owns."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-din18599-io",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
+      "rationale": "🚪️ The check-outcome case decodes the committed snapshot with the production reader."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-plugin-norm-compliance",
+      "path": "✏️s/🔌️plugins/📕️norm/⚖️compliance/📦️packages/🦀️rust",
+      "rationale": "⚖️ The check-outcome case reads the status of a report row.",
+      "features": [
+        "compliance-testing"
+      ]
     }
   ]
 }

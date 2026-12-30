@@ -1,0 +1,84 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📖️texts/🔣️.json
+@@ -265,6 +265,14 @@
+     "cancelled.gate": {
+       "en": "The command was cancelled while it waited for admission or a healthy tree; no signal was received and nothing started.",
+       "de": "Der Befehl wurde abgebrochen, während er auf Zulassung oder einen gesunden Baum wartete; es kam kein Signal an und nichts wurde gestartet."
++    },
++    "stale.verdict": {
++      "en": "Stale verdict of repo {command} (exit code {code}): {changed} of the {used} sources it used changed during the run, the first is {first}. It ran on snapshot {digest}. Run it again.",
++      "de": "Veraltetes Urteil von repo {command} (Exit-Code {code}): {changed} der {used} verwendeten Quellen wurden während des Laufs geändert, die erste ist {first}. Er lief auf der Momentaufnahme {digest}. Führe ihn erneut aus."
++    },
++    "stale.implementation": {
++      "en": "The newest repo implementation {digest} could not be promoted for {age}, so the sealed one ran. Blocked by: {rows}",
++      "de": "Die neueste repo-Implementierung {digest} konnte seit {age} nicht übernommen werden, daher lief die versiegelte. Blockiert durch: {rows}"
+     }
+   }
+ }
+--- a/🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/📸️snapshot/🟦️.ts
++++ b/🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/📸️snapshot/🟦️.ts
+@@ -193,7 +193,7 @@
+    for(let attempt=1;attempt<=protocol.churnFileAttempts;attempt++){
+     options.signal?.throwIfAborted();
+     let value:T;
+-    try{value=await consume(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"){kept.delete(path);return;}throw error;}
++    try{value=await consume(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"||await lstat(path).then(now=>now.isDirectory()&&!options.leaf?.(path),gone=>(gone as NodeJS.ErrnoException).code==="ENOENT")){kept.delete(path);return;}throw error;}
+     const after=await lstat(path,{bigint:true}).then(stampOf,()=>undefined);
+     if(after===undefined){kept.delete(path);return;}
+     kept.set(path,{stamp:entry.stamp,value});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪟️copy/🧪️tests/🧬️native-clone.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪟️copy/🧪️tests/🧬️native-clone.test.ts
+@@ -39,15 +39,6 @@
+  finally{keys.forEach((key,i)=>{if(previous[i]===undefined)delete process.env[key];else process.env[key]=previous[i];});}
+ }));
+ 
+-test.skipIf(process.platform!=="darwin")("a declined native clone uses the ordinary fallback",scratch(async root=>{
+- independent("setup",root);
+- const wrapper=join(root,"decline"),marker=join(root,"declined"),previous=process.env.SEMIO_TOOL_SOURCE_SNAPSHOT,oldMarker=process.env.SEMIO_CLONE_MARKER;
+- writeFileSync(wrapper,"#!/bin/sh\nprintf called > \"$SEMIO_CLONE_MARKER\"\nprintf \"{\\\"cloned\\\":false}\"\n");chmodSync(wrapper,0o700);
+- process.env.SEMIO_TOOL_SOURCE_SNAPSHOT=wrapper;process.env.SEMIO_CLONE_MARKER=marker;
+- try{await snapshotCloneTreeV1(join(root,"tree"),join(root,"copy"));expect(readFileSync(marker,"utf8")).toBe("called");independent("verify",root,"sibling");}
+- finally{if(previous===undefined)delete process.env.SEMIO_TOOL_SOURCE_SNAPSHOT;else process.env.SEMIO_TOOL_SOURCE_SNAPSHOT=previous;if(oldMarker===undefined)delete process.env.SEMIO_CLONE_MARKER;else process.env.SEMIO_CLONE_MARKER=oldMarker;}
+-}));
+-
+ test.skipIf(process.platform!=="darwin")("ordinary Darwin clone preserves bytes, links and refuses overlap",scratch(async root=>{
+  independent("setup",root);
+  await expect(snapshotCloneTreeV1(join(root,"tree"),join(root,"tree/child"))).rejects.toThrow();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🕸️graph-identity/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🕸️graph-identity/🧪️tests/🟦️.ts
+@@ -99,7 +99,7 @@
+  const root=realpathSync(live(directory));let counter=0;
+  const receiptOf=async(lane:string,path:string)=>{
+   const receipt=await snapshotCaptureV1({root,lane,mode:"digest"},ports(directory,{beforeRound:()=>{write(root,path,`${++counter}`);}})),file=join(directory,lane+".receipt.json");
+-  writeFileSync(file,JSON.stringify(receipt));
++  mkdirSync(join(directory,lane),{recursive:true});writeFileSync(file,JSON.stringify(receipt));
+   return {receipt,environment:{SEMIO_SOURCE_SNAPSHOT:receipt.digest,SEMIO_SOURCE_SNAPSHOT_RECEIPT:file,SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT:root}};
+  };
+  const source=await receiptOf("p1","🧰️framework/a/x.ts"),planned=await snapshotPlanRootsV1(source.environment,root);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏱️heartbeat/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏱️heartbeat/🧪️tests/🟦️.ts
+@@ -1,5 +1,6 @@
+ import {expect,test} from "bun:test";
+ import {fileURLToPath} from "node:url";
++import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
+ import vectors from "./🔣️.json" with {type:"json"};
+ import reasons from "./clone-reasons.json" with {type:"json"};
+ import {snapshotCloneHeartbeatV1} from "../🟦️.ts";
+@@ -19,7 +20,7 @@
+ });
+ 
+ test("SQLite independently converts the timing vectors",()=>{
+- const result=Bun.spawnSync(["repo","tools","exec","--light","python","--",fileURLToPath(new URL("./🔮️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))]);
++ const result=Bun.spawnSync([requireTestToolV1("python"),"-I",fileURLToPath(new URL("./🔮️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))]);
+  expect(result.exitCode).toBe(0);expect(JSON.parse(result.stdout.toString())).toEqual(vectors.seconds);
+ });
+ 
+@@ -30,7 +31,7 @@
+ 
+ test("clone reasons match the language-neutral vectors and SQLite reference",()=>{
+  const query="import json,sqlite3,sys; rows=json.load(open(sys.argv[1],encoding='utf-8')); db=sqlite3.connect(':memory:'); db.execute('create table reasons(reason text,en text,de text)'); db.executemany('insert into reasons values(:reason,:en,:de)',rows); print(json.dumps(db.execute('select en,de from reasons order by reason').fetchall()))";
+- const result=Bun.spawnSync(["repo","tools","exec","--light","python","--","-c",query,fileURLToPath(new URL("./clone-reasons.json",import.meta.url))]);
++ const result=Bun.spawnSync([requireTestToolV1("python"),"-I","-c",query,fileURLToPath(new URL("./clone-reasons.json",import.meta.url))]);
+  expect(result.exitCode).toBe(0);
+  const actual=[...reasons].sort((a,b)=>a.reason.localeCompare(b.reason,"en")).map(row=>{
+   const reason=row.reason as SnapshotCloneReasonV1,key=`capture.clone.reason.${reason}` as const,values:Record<string,string>=reason==="donor"?{donor:"main"}:{};

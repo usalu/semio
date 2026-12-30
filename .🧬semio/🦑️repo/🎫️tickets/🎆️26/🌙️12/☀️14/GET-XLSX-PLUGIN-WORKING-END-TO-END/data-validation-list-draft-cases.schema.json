@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "drafts",
+    "refusals"
+  ],
+  "properties": {
+    "drafts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "input",
+          "current",
+          "candidate",
+          "storedKind",
+          "stored"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "current": {
+            "type": "string"
+          },
+          "candidate": {
+            "type": "string"
+          },
+          "storedKind": {
+            "enum": [
+              "text",
+              "blank",
+              "number",
+              "boolean",
+              "formula"
+            ]
+          },
+          "stored": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "refusals": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "outcome",
+          "code"
+        ],
+        "properties": {
+          "outcome": {
+            "enum": [
+              "not-applicable",
+              "accept",
+              "no-alert",
+              "reject",
+              "warning",
+              "indeterminate"
+            ]
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

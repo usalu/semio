@@ -73,6 +73,40 @@ impl PackageRootPolicy {
         }
         self.compared += 1; Ok(Some((progress(demand), false)))
     }
+    /// 🧮️ Quotes the original candidate page read and one lexical comparison.
+    pub fn candidate_comparison_demand(
+        &self, candidate: &super::intake::PackagePathScratch, best: Option<u8>,
+    ) -> Result<(RetirementDemand, u64, usize), ValueError> {
+        if self.phase != RootPolicyPhase::Compare || candidate.len() != self.len || best.is_some() != (self.compared < self.best_len) {
+            return Err(invalid("root comparison source length changed"));
+        }
+        let action = Self::action_demand();
+        if self.compared == candidate.len() { return Ok((action, 1, 1)); }
+        let (read, work) = candidate.read_demand(self.compared)?;
+        let demand = RetirementDemand {
+            copy_bytes: action.copy_bytes.checked_add(read.copy_bytes).ok_or_else(|| invalid("root comparison copy overflow"))?,
+            depth: action.depth.max(read.depth),
+            ..Default::default()
+        };
+        Ok((demand, work.checked_add(1).ok_or_else(|| invalid("root comparison work overflow"))?, 2))
+    }
+
+    /// 🎯️ Compares a retained candidate byte with the streamed winner byte.
+    pub fn compare_candidate_scratch(&mut self, candidate: &super::intake::PackagePathScratch, best: Option<u8>, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<(RetainedCloneProgress, bool)>, ValueError> {
+        let (demand, work, items) = self.candidate_comparison_demand(candidate, best)?;
+        if effect.grant().maximum_items < items || !effect.funds(demand, work)? { return Ok(None); }
+        let (prefix, byte) = if self.compared < candidate.len() {
+            let (progress, byte) = candidate.read(self.compared, effect)?.ok_or_else(|| invalid("funded scratch read was denied"))?;
+            (progress, Some(byte))
+        } else {
+            (RetainedCloneProgress::default(), None)
+        };
+        let (progress, done) = self.compare(byte, best, effect).map_err(|error| {
+            let receipt = prefix.saturating_add(error.retained_progress());
+            error.with_retained_progress(receipt)
+        })?.ok_or_else(|| invalid("funded comparison was denied").with_retained_progress(prefix))?;
+        Ok(Some((prefix.checked_add(progress)?, done)))
+    }
     /// 📐️ Quotes disposal of the fixed policy frame after completion or cancellation.
     pub fn close_demand() -> RetirementDemand { RetirementDemand { copy_bytes: 2 * std::mem::size_of::<Self>(), depth: 1, ..Default::default() } }
     /// ♻️ Closes the fixed frame without retaining any source or allocation.
@@ -82,6 +116,9 @@ impl PackageRootPolicy {
         pay(effect)?; *self = Self::default(); self.phase = RootPolicyPhase::Closed; Ok(Some(progress(demand)))
     }
 }
+
+#[path = "selector.rs"]
+pub(super) mod selector;
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

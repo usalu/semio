@@ -34,7 +34,7 @@ use semio_s_artifact_norm_en1993_model::En1993Snapshot;
 #[value(wire_variants)]
 pub enum TensionMutation {
     ChangeTensionFUk(change_tension_f_uk::ChangeTensionFUk),
-    ChangeTensionFK(change_tension_f_k::ChangeTensionFK),
+    ChangeTensionFk(change_tension_f_k::ChangeTensionFk),
     ChangeTensionPartialFactor(change_tension_partial_factor::ChangeTensionPartialFactor),
     ChangeTensionCableLength(change_tension_cable_length::ChangeTensionCableLength),
 }

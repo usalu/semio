@@ -1,0 +1,354 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -171,7 +171,7 @@
+     let inserted = false;
+     try {
+       const choose = held ? async () => [held.file] : () => requestFileSelectionV1(filter);
+-      const pixels = declaredRasterLimitsV1(baseSession.app.controllerId);
++      const pixels = filter === "*/*" ? undefined : declaredRasterLimitsV1(baseSession.app.controllerId);
+       const fitted = pixels === undefined ? choose : async () => (await Promise.all((await choose()).map(async (file) => {
+         const task = transfers.trackDocumentTransfer(file.name, baseSession.pluginId);
+         try {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/text-source-selector-test.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/text-source-selector-test.rs
+@@ -53,6 +53,7 @@
+             payload.extend(word.to_le_bytes());
+         }
+         payload.extend(u16::try_from(document.len()).unwrap().to_le_bytes());
++        payload.extend(0u16.to_le_bytes());
+         payload.extend(document.as_bytes());
+         let effect = Effect::RequestFileOpen {
+             req: RequestId(1), accept: String::new(), read_as: None, import_action: ORIGINAL_TEXT_DRAFT_ACTION.into(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🎟️loan.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🎟️loan.rs
+@@ -1,6 +1,42 @@
+ //! 🧾️ Defines the original picker loan and fixed page extent.
+ 
+ pub const ORIGINAL_MEDIA_PAGE_BYTES: usize = 4096;
++/// 🔤️ The 255 characters a picked file's name may have, as UTF-8.
++pub const ORIGINAL_MEDIA_NAME_BYTES: usize = 255 * 4;
++/// 🗒️ What a picker may remember for its format owner beside its target words.
++pub const ORIGINAL_MEDIA_NOTE_BYTES: usize = 256;
++
++/// 🔖️ One short text of a picked file or its picker, held inline so that no owner of it has a backing to release.
++#[derive(Clone, Copy, Debug)]
++pub struct OriginalMediaText<const N: usize> {
++    bytes: [u8; N],
++    length: usize,
++}
++
++impl<const N: usize> Default for OriginalMediaText<N> {
++    fn default() -> Self { Self { bytes: [0; N], length: 0 } }
++}
++
++impl<const N: usize> OriginalMediaText<N> {
++    pub fn new(text: &str) -> Result<Self, semio_framework_value::ValueError> {
++        let mut held = Self::default();
++        held.bytes.get_mut(..text.len())
++            .ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "Original media text exceeds its bound"))?
++            .copy_from_slice(text.as_bytes());
++        held.length = text.len();
++        Ok(held)
++    }
++
++    pub fn as_str(&self) -> &str { std::str::from_utf8(&self.bytes[..self.length]).expect("captured UTF-8 text") }
++}
++
++/// 🏷️ What travels with the picked bytes: the file's name and declared media type, and the picker's own note.
++#[derive(Clone, Copy, Debug, Default)]
++pub struct OriginalMediaLabel {
++    pub name: OriginalMediaText<ORIGINAL_MEDIA_NAME_BYTES>,
++    pub media_type: OriginalMediaText<255>,
++    pub note: OriginalMediaText<ORIGINAL_MEDIA_NOTE_BYTES>,
++}
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub struct OriginalMediaLoan<'a> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📥️command-owner.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📥️command-owner.rs
+@@ -1,6 +1,6 @@
+ //! 📥️ Retains the exact picker command through paid guest ingress and source handoff.
+ 
+-use super::{bridge::OriginalMediaCommandBinding, ingress::OriginalMediaLoan, receiver::{MediaOrigin, OriginalMediaPagedReceiver}};
++use super::{bridge::OriginalMediaCommandBinding, ingress::{OriginalMediaLabel, OriginalMediaLoan}, receiver::{MediaOrigin, OriginalMediaPagedReceiver}};
+ use semio_framework_replication_command_ingress::{CommandPageCursor, FixedCommandPage, COMMAND_MAXIMUM_BYTES};
+ use semio_framework_value::{
+     OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneProgress, RetirementDemand,
+@@ -19,6 +19,7 @@
+ pub struct OriginalMediaCommand<T, const N: usize> {
+     transport: (u64, u64, u8, u32),
+     target: T,
++    label: OriginalMediaLabel,
+     receiver: OriginalMediaPagedReceiver<N>,
+     page: Option<PendingPage>,
+     cancelled: bool,
+@@ -30,6 +31,8 @@
+     #[value(retire_with = "std::mem::drop")]
+     origin: MediaOrigin,
+     pub target: T,
++    #[value(retire_with = "std::mem::drop")]
++    pub label: OriginalMediaLabel,
+     pub bytes: ControlledRetirement<PagedBytes<N>>,
+ }
+ 
+@@ -37,7 +40,7 @@
+     pub fn loan(&self) -> OriginalMediaLoan<'_> { self.origin.loan() }
+     pub fn admits_origin(&self, current: OriginalMediaLoan<'_>) -> bool { self.origin.matches(current) }
+     #[cfg(test)]
+-    pub(crate) fn fixture(loan:OriginalMediaLoan<'_>,target:T,bytes:ControlledRetirement<PagedBytes<N>>)->Result<Self,ValueError>{Ok(Self{origin:MediaOrigin::capture(loan)?,target,bytes})}
++    pub(crate) fn fixture(loan:OriginalMediaLoan<'_>,target:T,bytes:ControlledRetirement<PagedBytes<N>>)->Result<Self,ValueError>{Ok(Self{origin:MediaOrigin::capture(loan)?,target,label:Default::default(),bytes})}
+ }
+ 
+ pub(crate) fn paid(effect: &mut RetainedAllocationEffect<'_>, demand: RetirementDemand, work: u64) -> Result<bool, ValueError> {
+@@ -63,11 +66,11 @@
+         issued: &OriginalMediaCommandBinding<'_>, current: OriginalMediaLoan<'_>, target: T, maximum: usize,
+         recipient: &mut Option<Self>, effect: &mut RetainedAllocationEffect<'_>,
+     ) -> Result<RetainedCloneProgress, ValueError> {
+-        Self::admit_with_metadata(issued, current, target, maximum, recipient, 0, effect)
++        Self::admit_with_metadata(issued, current, target, Default::default(), maximum, recipient, 0, effect)
+     }
+ 
+     pub(crate) fn admit_with_metadata(
+-        issued: &OriginalMediaCommandBinding<'_>, current: OriginalMediaLoan<'_>, target: T, maximum: usize,
++        issued: &OriginalMediaCommandBinding<'_>, current: OriginalMediaLoan<'_>, target: T, label: OriginalMediaLabel, maximum: usize,
+         recipient: &mut Option<Self>, envelope_bytes: usize, effect: &mut RetainedAllocationEffect<'_>,
+     ) -> Result<RetainedCloneProgress, ValueError> {
+         if issued.loan != current || issued.owner == 0 || issued.seq == 0 || issued.kind == 0 {
+@@ -85,7 +88,7 @@
+         let receiver = OriginalMediaPagedReceiver::new(issued.loan, issued.declared as usize, maximum)
+             .map_err(|error| error.with_retained_progress(progress))?;
+         *recipient = Some(Self { transport: (issued.owner, issued.seq, issued.kind, issued.declared),
+-            target, receiver, page: None, cancelled: false });
++            target, label, receiver, page: None, cancelled: false });
+         Ok(progress)
+     }
+ 
+@@ -192,7 +195,7 @@
+         let Some((bytes, progress)) = self.receiver.take_with_output(current, output_bytes, effect)? else {
+             return Ok(Default::default());
+         };
+-        *output = Some(OriginalMediaFormatInput { origin: *self.receiver.origin(), target: self.target, bytes });
++        *output = Some(OriginalMediaFormatInput { origin: *self.receiver.origin(), target: self.target, label: self.label, bytes });
+         Ok(progress)
+     }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📨️issue.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📨️issue.rs
+@@ -1,13 +1,13 @@
+ //! 🧷️ Carries the typed original picker between the retained job and reactor-only effect publisher.
+ 
+-use super::{OriginalMediaLoan, RawMediaIntent, RawMediaTarget, ORIGINAL_MEDIA_COMMAND_KIND};
++use super::{OriginalMediaLoan, RawMediaIntent, RawMediaTarget, ORIGINAL_MEDIA_COMMAND_KIND, ORIGINAL_MEDIA_NOTE_BYTES};
+ use semio_framework::kernel::Effect;
+ use semio_framework_job::{OriginalTurnFailure, StepContext};
+ use semio_framework_value::{DslValue, RetainedCloneProgress, ValueError, ValueRefusalKind};
+ 
+ const KEY: &str = "semio:original-media-issue";
+ const TAG: &[u8; 4] = b"OMI1";
+-const HEADER: usize = 127;
++const HEADER: usize = 129;
+ 
+ pub fn pending_picker_effect(effect: &Effect) -> bool {
+     matches!(effect, Effect::RequestFileOpen { args: Some(args), .. } if args.get(KEY).is_some())
+@@ -16,7 +16,7 @@
+ /// ✉️ Projects only the trusted typed intent into the retained command's internal custody lane.
+ pub fn issue_args(intent: &RawMediaIntent, cx: &mut StepContext<'_>) -> Result<Option<DslValue>, OriginalTurnFailure> {
+     let loan = intent.loan();
+-    let bytes = HEADER + loan.document_id.len();
++    let bytes = HEADER + loan.document_id.len() + intent.note().len();
+     let progress = RetainedCloneProgress {
+         copied_items: 1,
+         copied_bytes: bytes + KEY.len() + size_of::<(String, DslValue)>(),
+@@ -29,6 +29,7 @@
+         return Ok(None);
+     }
+     let document_length = u16::try_from(loan.document_id.len()).map_err(|_| invalid())?;
++    let note_length = u16::try_from(intent.note().len()).map_err(|_| invalid())?;
+     let maximum = u32::try_from(intent.maximum()).map_err(|_| invalid())?;
+     let mut payload = Vec::new();
+     payload.try_reserve_exact(bytes).map_err(|_| invalid())?;
+@@ -43,7 +44,9 @@
+         payload.extend_from_slice(&word.to_le_bytes());
+     }
+     payload.extend_from_slice(&document_length.to_le_bytes());
++    payload.extend_from_slice(&note_length.to_le_bytes());
+     payload.extend_from_slice(loan.document_id.as_bytes());
++    payload.extend_from_slice(intent.note().as_bytes());
+     let marker = DslValue::object([(KEY.to_owned(), DslValue::Bytes(payload))]);
+     let capacity = picker_args_capacity(&marker);
+     cx.consume_retained(RetainedCloneProgress { retained_capacity_bytes: capacity, ..progress })?;
+@@ -58,6 +61,7 @@
+     document: &'a str,
+     revision: [u8; 32],
+     target: RawMediaTarget,
++    note: &'a str,
+     maximum: usize,
+ }
+ 
+@@ -69,14 +73,18 @@
+ 
+     /// 🎫️ Places the typed issue in the actor’s Source, before it can be admitted to the runtime slot.
+     pub fn prepare(&self, target: &mut Option<RawMediaIntent>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+-        RawMediaIntent::issue(self.loan(), self.target, ORIGINAL_MEDIA_COMMAND_KIND, self.maximum, target, cx)
++        let issued = RawMediaIntent::issue(self.loan(), self.target, ORIGINAL_MEDIA_COMMAND_KIND, self.maximum, target, cx)?;
++        if let Some(intent) = target.as_mut().filter(|_| issued) {
++            intent.annotate(self.note)?;
++        }
++        Ok(issued)
+     }
+ }
+ 
+ pub fn decode_picker_effect(effect: &Effect) -> Result<DecodedIssue<'_>, ValueError> {
+     let Effect::RequestFileOpen { args: Some(DslValue::Object(rows)), multiple: false, .. } = effect else { return Err(invalid()); };
+     let [(key, DslValue::Bytes(payload))] = rows.as_slice() else { return Err(invalid()); };
+-    if key != KEY || payload.len() < HEADER || payload.len() > HEADER + 1024 { return Err(invalid()); }
++    if key != KEY || payload.len() < HEADER || payload.len() > HEADER + 1024 + ORIGINAL_MEDIA_NOTE_BYTES { return Err(invalid()); }
+     let mut wire = payload.as_slice();
+     if take::<4>(&mut wire)? != *TAG { return Err(invalid()); }
+     let operation = u64::from_le_bytes(take(&mut wire)?);
+@@ -88,14 +96,17 @@
+     let mut target = [0; 8];
+     for word in &mut target { *word = u64::from_le_bytes(take(&mut wire)?); }
+     let length = usize::from(u16::from_le_bytes(take(&mut wire)?));
++    let note_length = usize::from(u16::from_le_bytes(take(&mut wire)?));
+     if kind != ORIGINAL_MEDIA_COMMAND_KIND || operation == 0 || maximum == 0 ||
+-        maximum > super::RAW_MEDIA_BYTES || length != wire.len()
++        maximum > super::RAW_MEDIA_BYTES || note_length > ORIGINAL_MEDIA_NOTE_BYTES || length + note_length != wire.len()
+     {
+         return Err(invalid());
+     }
+-    let document = std::str::from_utf8(wire).map_err(|_| invalid())?;
++    let (document, note) = wire.split_at(length);
++    let document = std::str::from_utf8(document).map_err(|_| invalid())?;
++    let note = std::str::from_utf8(note).map_err(|_| invalid())?;
+     if document.is_empty() || document.chars().take(257).count() > 256 { return Err(invalid()); }
+-    Ok(DecodedIssue { operation, generation, instance, document, revision, target, maximum })
++    Ok(DecodedIssue { operation, generation, instance, document, revision, target, note, maximum })
+ }
+ 
+ pub fn picker_args_capacity(args: &DslValue) -> usize {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🛂️guest.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🛂️guest.rs
+@@ -1,6 +1,9 @@
+ //! 🔐 Binds paid guest media ingress and its format input to the caller's Original source.
+ 
+-use super::{bridge::OriginalMediaCommandBinding, command_owner::{OriginalMediaCommand, OriginalMediaFormatInput}, ingress::OriginalMediaLoan, receiver::MediaOrigin};
++use super::{
++    bridge::OriginalMediaCommandBinding, command_owner::{OriginalMediaCommand, OriginalMediaFormatInput},
++    ingress::{OriginalMediaLabel, OriginalMediaLoan, OriginalMediaText, ORIGINAL_MEDIA_NOTE_BYTES}, receiver::MediaOrigin,
++};
+ use semio_framework_job::{
+     InteractiveJobCloseStep, OriginalSourceBinding, OriginalTurnFailure, StepContext, close_original_effect_step,
+ };
+@@ -16,6 +19,7 @@
+ pub struct OriginalMediaPickerIntent<T> {
+     revision: MediaOrigin,
+     target: T,
++    note: OriginalMediaText<ORIGINAL_MEDIA_NOTE_BYTES>,
+     kind: u8,
+     maximum: usize,
+     spent: bool,
+@@ -66,6 +70,13 @@
+     pub fn kind(&self) -> u8 { self.kind }
+     pub fn maximum(&self) -> usize { self.maximum }
+     pub fn target(&self) -> T { self.target }
++    pub fn note(&self) -> &str { self.note.as_str() }
++
++    /// 🗒️ Remembers what the target words cannot hold; the format owner reads it from its input's label.
++    pub fn annotate(&mut self, note: &str) -> Result<(), ValueError> {
++        self.note = OriginalMediaText::new(note)?;
++        Ok(())
++    }
+ 
+     /// 🗃️ Captures the editor's trusted placement before publishing the picker request.
+     pub fn issue(
+@@ -86,7 +97,7 @@
+             }
+             let receipt = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() };
+             let revision = MediaOrigin::capture(live).map_err(|error| error.with_retained_progress(receipt))?;
+-            *slot = Some(Self { revision, target, kind, maximum, spent: false });
++            *slot = Some(Self { revision, target, note: Default::default(), kind, maximum, spent: false });
+             Ok((true, receipt))
+         }).map(|value| value.unwrap_or(false))
+     }
+@@ -95,6 +106,9 @@
+ impl<T, const N: usize> OriginalGuestMediaInput<T, N> {
+     /// 🪪 Lends the immutable request coordinates while its format owner holds the source.
+     pub fn loan(&self) -> OriginalMediaLoan<'_> { self.input.loan() }
++
++    /// 🎯️ The words the picker captured, by which a format owner chooses its work.
++    pub fn target(&self) -> T where T: Copy { self.input.target }
+ 
+     /// 🧬 Rechecks the full live PDF revision and Original source before a format job borrows the input.
+     pub fn current_input(
+@@ -130,7 +144,7 @@
+     /// 🌱 Opens one paid receiver before any command page is taken from the Original input.
+     pub fn begin(
+         intent: &mut OriginalMediaPickerIntent<T>, offered: &OriginalMediaCommandBinding<'_>, current: OriginalMediaLoan<'_>,
+-        slot: &mut Option<Self>, cx: &mut StepContext<'_>,
++        name: &str, media_type: &str, slot: &mut Option<Self>, cx: &mut StepContext<'_>,
+     ) -> Result<bool, OriginalTurnFailure> {
+         let source = OriginalSourceBinding::borrow(cx);
+         validate_source(source, cx)?;
+@@ -139,9 +153,10 @@
+         if intent.spent || intent.kind != offered.kind {
+             return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "Original media begin changed or reused its issued picker").into());
+         }
++        let label = OriginalMediaLabel { name: OriginalMediaText::new(name)?, media_type: OriginalMediaText::new(media_type)?, note: intent.note };
+         run(cx, |effect| {
+             let mut command = None;
+-            let receipt = OriginalMediaCommand::admit_with_metadata(offered, current, intent.target, intent.maximum, &mut command,
++            let receipt = OriginalMediaCommand::admit_with_metadata(offered, current, intent.target, label, intent.maximum, &mut command,
+                 size_of::<Option<Self>>() + size_of::<bool>(), effect)?;
+             let Some(command) = command else { return Ok((false, receipt)); };
+             *slot = Some(Self { source, command });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs
+@@ -22,7 +22,7 @@
+ 
+ pub use command_owner::OriginalMediaFormatInput;
+ pub use guest::{OriginalGuestMediaInput, OriginalMediaPickerIntent, PickerPagedRead};
+-pub use ingress::{OriginalMediaLoan, ORIGINAL_MEDIA_PAGE_BYTES};
++pub use ingress::{OriginalMediaLabel, OriginalMediaLoan, OriginalMediaText, ORIGINAL_MEDIA_NAME_BYTES, ORIGINAL_MEDIA_NOTE_BYTES, ORIGINAL_MEDIA_PAGE_BYTES};
+ pub use raw_picker::{Ack, Control, FormatReceipt, FormatResult, Phase, RawPicker, ResultCode, Transport};
+ pub use raw_picker_pack::{DecodedLoan, picker_args};
+ pub const RAW_MEDIA_BYTES: usize = semio_framework_replication_command_ingress::COMMAND_MAXIMUM_BYTES;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
+@@ -228,7 +228,7 @@
+                 }
+                 let binding = command_binding(offered, transport);
+                 let intent = self.intent.as_mut().expect("matched picker loan");
+-                if !OriginalMediaGuest::begin(intent, &binding, current, &mut self.ingress, cx)? {
++                if !OriginalMediaGuest::begin(intent, &binding, current, name, media_type, &mut self.ingress, cx)? {
+                     return Ok(reject(ResultCode::Retry));
+                 }
+                 self.active = Some(transport);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+@@ -533,10 +533,11 @@
+                     let outbound=self.stores.store.backbone_ref().is_some();
+                     let picked = self.media.original_picker.as_ref().is_some_and(|owner|
+                         owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx));
+-                    if picked && (!emit.artifact_mutations.is_empty() || emit.transaction.is_some() || streams) {
+-                        return Err(plugin_sdk_fault("Original picker requires one internally qualified paged edit").into());
+-                    }
+-                    let admitted = if picked && self.stores.store.operation_wire().is_some_and(|wire| wire.original_message_admission.is_some()) {
++                    let original = picked && self.stores.store.operation_wire().is_some_and(|wire| wire.original_message_admission.is_some());
++                    if picked && (emit.transaction.is_some() || streams) || original && !emit.artifact_mutations.is_empty() {
++                        return Err(plugin_sdk_fault("Original picker requires one internally qualified edit").into());
++                    }
++                    let admitted = if original {
+                         self.stores.store.admit_original_media_batch_with_pages(
+                             mounted.operation.operation, mounted.artifact_generation, mounted.canonical_revision,
+                             &mut mounted.actor_capture, &mut emit.artifact_mutation_pages, self.stores.artifact_one_item_factory.as_ref(),
+@@ -587,6 +588,9 @@
+                 } else {
+                     MediaTransfers::<A>::mint_extension_invocations(mounted.meta.instance_id, emit)?;
+                     if !emit.effects.is_empty(){
++                        if let Some(owner)=self.media.original_picker.as_mut().filter(|owner|owner.committed.is_none()&&owner.mount_id==Some(mounted.operation.operation)&&owner.source.matches(cx)){
++                            owner.mark_committed(mounted.operation.operation.0,u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().expect("revision lane width")));
++                        }
+                         let typed_load=matches!(emit.effects.last(),Some(Effect::LoadDocument{..}));
+                         let origin_bytes=if typed_load{token.operation.checked_ilog10().unwrap_or(0) as usize+token.generation.checked_ilog10().unwrap_or(0) as usize+2}else{0};
+                         let d=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Effect>()+std::mem::size_of::<semio_plugin_instance_jobs::jobs_components::OwnedHostEffect>()+std::mem::size_of::<Option<PublicationPagePlan>>()+2*std::mem::size_of::<bool>()+origin_bytes,capacity_bytes:if typed_load{40}else{0},depth:1,..Default::default()};

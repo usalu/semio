@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+const max = 1024 * 1024;
+const nodes = Array.from({length: 2048}, (_, index) => ({name: "x".repeat(600) + "🧊" + index}));
+const snapshot = {schema:"stdio.gltf", document:{asset:{version:"2.0"}, nodes}, buffers:[], sourceForm:"json"};
+const metadataBytes = nodes.reduce((sum,node)=>sum+Buffer.byteLength(node.name,"utf8"),0);
+const visibleGate = snapshot.buffers.reduce((sum,row)=>sum+row.length,0) < max / 2;
+const pretty = JSON.stringify(snapshot,null,2);
+assert.equal(visibleGate,true);
+assert.ok(metadataBytes>max);
+assert.ok(Buffer.byteLength(pretty,"utf8")>metadataBytes);
+console.log(JSON.stringify({nodes:nodes.length,bufferBytes:0,metadataBytes,prettyBytes:Buffer.byteLength(pretty,"utf8"),visibleGate}));

@@ -1,0 +1,1611 @@
+{
+  "document": "../🧬️mutations/🚦️change-script-limits/✅apply/🔣️.before.json",
+  "cases": [
+    {
+      "id": "overall-exact-fit",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 0.1,
+              "height": 0.1,
+              "depth": 0.1
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.1,
+                  0.1,
+                  0.1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "pass",
+          "path": "geometry.objects.geom-valve-50.spaces"
+        }
+      ]
+    },
+    {
+      "id": "overall-too-small",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 0.1,
+              "height": 0.1,
+              "depth": 0.1
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.1,
+                  0.1,
+                  0.09
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "fail",
+          "path": "geometry.objects.geom-valve-50.spaces"
+        }
+      ]
+    },
+    {
+      "id": "overall-negative-part-hidden-in-a-union",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "boolean",
+            "operator": "Union",
+            "children": [
+              {
+                "node": "primitive",
+                "kind": "box",
+                "parameters": {
+                  "width": 0.1,
+                  "height": 0.1,
+                  "depth": 0.1
+                }
+              },
+              {
+                "node": "primitive",
+                "kind": "box",
+                "parameters": {
+                  "width": -0.2,
+                  "height": 0.1,
+                  "depth": 0.1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.1,
+                  0.1,
+                  0.1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.shape.children[1].parameters.width"
+        }
+      ]
+    },
+    {
+      "id": "overall-forgotten-part-hidden-in-a-union",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "boolean",
+            "operator": "Union",
+            "children": [
+              {
+                "node": "primitive",
+                "kind": "box",
+                "parameters": {
+                  "width": 0.1,
+                  "height": 0.1,
+                  "depth": 0.1
+                }
+              },
+              {
+                "node": "primitive",
+                "kind": "box",
+                "parameters": {
+                  "width": 0.0,
+                  "height": 0.1,
+                  "depth": 0.1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.1,
+                  0.1,
+                  0.1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.shape.children[1].parameters.width"
+        }
+      ]
+    },
+    {
+      "id": "overall-forgotten-dimension-of-one-body",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 0.1,
+              "height": 0.1,
+              "depth": 0.0
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.1,
+                  0.1,
+                  0.1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.shape.parameters.depth"
+        }
+      ]
+    },
+    {
+      "id": "overall-shifted-body-outside",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "transform",
+            "translation": [
+              0.05,
+              0.0,
+              0.0
+            ],
+            "rotationDeg": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 0.1,
+                "height": 0.1,
+                "depth": 0.1
+              }
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.1,
+                  0.1,
+                  0.1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "fail",
+          "path": "geometry.objects.geom-valve-50.spaces"
+        }
+      ]
+    },
+    {
+      "id": "overall-shifted-body-inside",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "transform",
+            "translation": [
+              0.05,
+              0.0,
+              0.0
+            ],
+            "rotationDeg": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 0.1,
+                "height": 0.1,
+                "depth": 0.1
+              }
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.15,
+                  0.1,
+                  0.1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "pass",
+          "path": "geometry.objects.geom-valve-50.spaces"
+        }
+      ]
+    },
+    {
+      "id": "overall-cut-body-outside-before-the-cut",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "boolean",
+            "operator": "Difference",
+            "children": [
+              {
+                "node": "primitive",
+                "kind": "box",
+                "parameters": {
+                  "width": 0.2,
+                  "height": 0.1,
+                  "depth": 0.1
+                }
+              },
+              {
+                "node": "transform",
+                "translation": [
+                  0.1,
+                  0.0,
+                  0.0
+                ],
+                "rotationDeg": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "child": {
+                  "node": "primitive",
+                  "kind": "box",
+                  "parameters": {
+                    "width": 0.1,
+                    "height": 0.1,
+                    "depth": 0.1
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.1,
+                  0.1,
+                  0.1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.shape"
+        }
+      ]
+    },
+    {
+      "id": "overall-without-a-shape",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": null
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.1,
+                  0.1,
+                  0.1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.shape"
+        }
+      ]
+    },
+    {
+      "id": "overall-bound-width-fits",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 0.15,
+              "height": 0.2,
+              "depth": 0.1
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.2,
+                  0.2,
+                  0.1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {
+            "width": "prop-dn"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "pass",
+          "path": "geometry.objects.geom-valve-50.spaces"
+        }
+      ]
+    },
+    {
+      "id": "overall-bound-width-of-a-variant-outside",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 0.15,
+              "height": 0.2,
+              "depth": 0.1
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.2,
+                  0.2,
+                  0.1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {
+            "width": "prop-dn"
+          }
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "decimal",
+            "value": 250.0
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "fail",
+          "path": "geometry.objects.geom-valve-50.spaces"
+        }
+      ]
+    },
+    {
+      "id": "overall-bound-width-not-entered",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 0.15,
+              "height": 0.2,
+              "depth": 0.1
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.2,
+                  0.2,
+                  0.1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {
+            "width": "prop-dn"
+          }
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "null",
+            "state": "Unknown"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.parameterBindings.width"
+        }
+      ]
+    },
+    {
+      "id": "overall-bound-to-an-unknown-property",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 0.15,
+              "height": 0.2,
+              "depth": 0.1
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces",
+          "value": [
+            {
+              "id": "overall",
+              "kind": "Overall",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.2,
+                  0.2,
+                  0.1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {
+            "width": "prop-x"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.3.1.overall.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.parameterBindings.width"
+        }
+      ]
+    },
+    {
+      "id": "symbol-flat",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/symbolic",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 0.1,
+              "height": 0.1,
+              "depth": 0.0
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.geometry.symbolicPlane.geom-valve-50",
+          "status": "pass",
+          "path": "geometry.objects.geom-valve-50.symbolic"
+        }
+      ]
+    },
+    {
+      "id": "symbol-nothing-entered",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/symbolic",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 0.0,
+              "height": 0.0,
+              "depth": 0.0
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.geometry.symbolicPlane.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.symbolic"
+        }
+      ]
+    },
+    {
+      "id": "symbol-one-side-forgotten",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/symbolic",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 0.0,
+              "height": 0.1,
+              "depth": 0.0
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.geometry.symbolicPlane.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.symbolic"
+        }
+      ]
+    },
+    {
+      "id": "symbol-thick",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/symbolic",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 0.1,
+              "height": 0.1,
+              "depth": 0.01
+            }
+          }
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {}
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.geometry.symbolicPlane.geom-valve-50",
+          "status": "fail",
+          "path": "geometry.objects.geom-valve-50.symbolic"
+        }
+      ]
+    },
+    {
+      "id": "static-value-not-entered",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "text",
+            "value": " "
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.4.5.runtimeValue.variant.product-cv.variant-50.0",
+          "status": "unverifiedBasis",
+          "path": "catalogue.products[id=product-cv].variants[id=variant-50].propertyValues[0]"
+        }
+      ]
+    },
+    {
+      "id": "listed-value",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "controlled",
+            "value": "50",
+            "listId": "dn-list"
+          }
+        },
+        {
+          "at": "/dictionary/controlledLists",
+          "value": [
+            {
+              "id": "dn-list",
+              "values": [
+                "50",
+                ""
+              ],
+              "contextSubjectIds": []
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.6.3.2.explicitValue.variant.product-cv.variant-50.0",
+          "status": "pass",
+          "path": "catalogue.products[id=product-cv].variants[id=variant-50].propertyValues[0]"
+        }
+      ]
+    },
+    {
+      "id": "blank-value-in-a-list-with-a-blank-item",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "controlled",
+            "value": "",
+            "listId": "dn-list"
+          }
+        },
+        {
+          "at": "/dictionary/controlledLists",
+          "value": [
+            {
+              "id": "dn-list",
+              "values": [
+                "50",
+                ""
+              ],
+              "contextSubjectIds": []
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.6.3.2.explicitValue.variant.product-cv.variant-50.0",
+          "status": "unverifiedBasis",
+          "path": "catalogue.products[id=product-cv].variants[id=variant-50].propertyValues[0]"
+        },
+        {
+          "check": "iso16757.4.4.5.runtimeValue.variant.product-cv.variant-50.0",
+          "status": "unverifiedBasis",
+          "path": "catalogue.products[id=product-cv].variants[id=variant-50].propertyValues[0]"
+        }
+      ]
+    },
+    {
+      "id": "larger-unit-above-the-maximum",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "quantity",
+            "value": 5.0,
+            "unit": {
+              "symbol": "cm",
+              "dimension": {
+                "length": 1,
+                "mass": 0,
+                "time": 0,
+                "temperature": 0
+              },
+              "siFactor": 0.01
+            }
+          }
+        },
+        {
+          "at": "/dictionary/properties/0/valueConstraints",
+          "value": [
+            {
+              "min": 10.0,
+              "max": 40.0,
+              "allowedValues": []
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.3.max.variant:variant-50.prop-dn",
+          "status": "fail"
+        }
+      ]
+    },
+    {
+      "id": "larger-unit-within-the-limits",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "quantity",
+            "value": 5.0,
+            "unit": {
+              "symbol": "cm",
+              "dimension": {
+                "length": 1,
+                "mass": 0,
+                "time": 0,
+                "temperature": 0
+              },
+              "siFactor": 0.01
+            }
+          }
+        },
+        {
+          "at": "/dictionary/properties/0/valueConstraints",
+          "value": [
+            {
+              "min": 50.0,
+              "max": 50.0,
+              "allowedValues": []
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.3.values",
+          "status": "info",
+          "path": "catalogue"
+        }
+      ]
+    },
+    {
+      "id": "smaller-unit-below-the-minimum",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "decimal",
+            "value": 5.0
+          }
+        },
+        {
+          "at": "/dictionary/properties/0/unit",
+          "value": {
+            "symbol": "m",
+            "dimension": {
+              "length": 1,
+              "mass": 0,
+              "time": 0,
+              "temperature": 0
+            },
+            "siFactor": 1.0
+          }
+        },
+        {
+          "at": "/dictionary/properties/0/valueConstraints",
+          "value": [
+            {
+              "min": 0.015,
+              "max": 0.3,
+              "allowedValues": []
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.3.min.variant:variant-50.prop-dn",
+          "status": "fail"
+        }
+      ]
+    },
+    {
+      "id": "units-of-another-dimension",
+      "edits": [
+        {
+          "at": "/dictionary/properties/0/unit",
+          "value": {
+            "symbol": "kg",
+            "dimension": {
+              "length": 0,
+              "mass": 1,
+              "time": 0,
+              "temperature": 0
+            },
+            "siFactor": 1.0
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.3.values.variant:variant-50.prop-dn",
+          "status": "unverifiedBasis",
+          "path": "catalogue.propertyDefinitions[id=prop-dn].unit"
+        }
+      ]
+    },
+    {
+      "id": "range-beyond-the-maximum",
+      "edits": [
+        {
+          "at": "/catalogue/propertyDefinitions/0/unit",
+          "value": null
+        },
+        {
+          "at": "/dictionary/properties/0/unit",
+          "value": null
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "range",
+            "min": 20.0,
+            "max": 400.0,
+            "unit": null
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.3.max.variant:variant-50.prop-dn",
+          "status": "fail"
+        }
+      ]
+    },
+    {
+      "id": "text-outside-the-allowed-list",
+      "edits": [
+        {
+          "at": "/catalogue/propertyDefinitions/0/unit",
+          "value": null
+        },
+        {
+          "at": "/dictionary/properties/0/unit",
+          "value": null
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "text",
+            "value": "Brass"
+          }
+        },
+        {
+          "at": "/dictionary/properties/0/valueConstraints",
+          "value": [
+            {
+              "min": null,
+              "max": null,
+              "allowedValues": [
+                "Steel"
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.3.enum.variant:variant-50.prop-dn",
+          "status": "fail"
+        }
+      ]
+    },
+    {
+      "id": "text-in-the-allowed-list",
+      "edits": [
+        {
+          "at": "/catalogue/propertyDefinitions/0/unit",
+          "value": null
+        },
+        {
+          "at": "/dictionary/properties/0/unit",
+          "value": null
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "text",
+            "value": "Steel"
+          }
+        },
+        {
+          "at": "/dictionary/properties/0/valueConstraints",
+          "value": [
+            {
+              "min": null,
+              "max": null,
+              "allowedValues": [
+                "Steel"
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.3.values",
+          "status": "info",
+          "path": "catalogue"
+        }
+      ]
+    },
+    {
+      "id": "series-value-above-the-maximum",
+      "edits": [
+        {
+          "at": "/catalogue/productSeries/0/sharedPropertyValues",
+          "value": {
+            "prop-dn": {
+              "kind": "decimal",
+              "value": 400.0
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.3.max.series:series-cv.prop-dn",
+          "status": "fail"
+        }
+      ]
+    },
+    {
+      "id": "not-equal-to-the-same-length",
+      "edits": [
+        {
+          "at": "/selection/constraints/0/operator",
+          "value": "NotEqual"
+        },
+        {
+          "at": "/selection/constraints/0/value",
+          "value": {
+            "kind": "quantity",
+            "value": 0.05,
+            "unit": {
+              "symbol": "m",
+              "dimension": {
+                "length": 1,
+                "mass": 0,
+                "time": 0,
+                "temperature": 0
+              },
+              "siFactor": 1.0
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.4.2.selection.empty",
+          "status": "info",
+          "path": "selection"
+        }
+      ]
+    },
+    {
+      "id": "equal-to-the-same-length",
+      "edits": [
+        {
+          "at": "/selection/constraints/0/value",
+          "value": {
+            "kind": "quantity",
+            "value": 0.05,
+            "unit": {
+              "symbol": "m",
+              "dimension": {
+                "length": 1,
+                "mass": 0,
+                "time": 0,
+                "temperature": 0
+              },
+              "siFactor": 1.0
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.4.2.selection",
+          "status": "info",
+          "path": "selection"
+        }
+      ]
+    },
+    {
+      "id": "not-equal-needs-an-entry",
+      "edits": [
+        {
+          "at": "/selection/constraints/0/operator",
+          "value": "NotEqual"
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "null",
+            "state": "Unknown"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.4.2.selection.empty",
+          "status": "info",
+          "path": "selection"
+        }
+      ]
+    },
+    {
+      "id": "the-variant-value-counts",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/staticProperties",
+          "value": [
+            {
+              "definitionId": "prop-dn",
+              "value": {
+                "kind": "decimal",
+                "value": 50.0
+              },
+              "functionId": null
+            }
+          ]
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "decimal",
+            "value": 80.0
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.4.2.selection.empty",
+          "status": "info",
+          "path": "selection"
+        }
+      ]
+    },
+    {
+      "id": "no-lists-hide-no-findings",
+      "edits": [
+        {
+          "at": "/dictionary/controlledLists",
+          "value": []
+        },
+        {
+          "at": "/dictionary/relationships",
+          "value": [
+            {
+              "id": "rel",
+              "kind": "IsSubtypeOf",
+              "sourceId": "subject-valve",
+              "targetId": "subject-valve",
+              "cardinality": {
+                "min": 3,
+                "max": 1
+              }
+            }
+          ]
+        },
+        {
+          "at": "/catalogue/descriptiveObjects",
+          "value": [
+            {
+              "id": "sheet",
+              "uri": "",
+              "mediaType": "application/pdf",
+              "language": null,
+              "checksum": null
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.4.relCard.rel",
+          "status": "fail",
+          "path": "dictionary.relationships[id=rel].cardinality.max"
+        },
+        {
+          "check": "iso16757.4.media.sheet",
+          "status": "fail",
+          "path": "catalogue.descriptiveObjects[id=sheet].uri"
+        }
+      ]
+    },
+    {
+      "id": "surface-with-swapped-bounds",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/surfaces",
+          "value": [
+            {
+              "id": "front",
+              "purpose": "maintenance",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.1
+                ],
+                "max": [
+                  0.1,
+                  0.1,
+                  0.0
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.4.surface.geom-valve-50.front",
+          "status": "fail",
+          "path": "geometry.objects.geom-valve-50.surfaces[id=front].bounds"
+        }
+      ]
+    },
+    {
+      "id": "two-part-numbers-for-one-input",
+      "edits": [
+        {
+          "at": "/partNumberRule",
+          "value": {
+            "kind": "table",
+            "outputColumn": "code",
+            "rows": [
+              {
+                "dn": "50",
+                "code": "CV50"
+              },
+              {
+                "dn": "50",
+                "code": "CV50B"
+              }
+            ]
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "status": "fail",
+          "path": "partNumberRule"
+        }
+      ]
+    },
+    {
+      "id": "bound-width-as-entered",
+      "edits": [],
+      "expect": [
+        {
+          "check": "iso16757.2.6.2.substitute.geom-valve-50",
+          "status": "info",
+          "path": "geometry.objects.geom-valve-50.parameterBindings"
+        }
+      ]
+    },
+    {
+      "id": "width-bound-to-the-nominal-diameter",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {
+            "width": "prop-dn"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.6.2.substitute.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.parameterBindings.width"
+        }
+      ]
+    },
+    {
+      "id": "entered-width-changed-alone",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape/parameters/width",
+          "value": 0.3
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.6.2.substitute.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.parameterBindings.width"
+        }
+      ]
+    },
+    {
+      "id": "bound-value-changed-alone",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/1/value/value",
+          "value": 200.0
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.6.2.substitute.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.parameterBindings.width"
+        }
+      ]
+    },
+    {
+      "id": "bound-value-not-a-length",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/1/value",
+          "value": {
+            "kind": "text",
+            "value": "wide"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.6.2.substitute.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.parameterBindings.width"
+        }
+      ]
+    },
+    {
+      "id": "second-value-of-one-property",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues",
+          "value": [
+            {
+              "definitionId": "prop-dn",
+              "value": {
+                "kind": "decimal",
+                "value": 50.0
+              },
+              "functionId": null
+            },
+            {
+              "definitionId": "prop-width",
+              "value": {
+                "kind": "decimal",
+                "value": 150.0
+              },
+              "functionId": null
+            },
+            {
+              "definitionId": "prop-dn",
+              "value": {
+                "kind": "decimal",
+                "value": 500.0
+              },
+              "functionId": null
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.3.max.variant:variant-50@catalogue.products[id=product-cv].variants[id=variant-50].propertyValues[2].value.prop-dn",
+          "status": "fail"
+        }
+      ]
+    },
+    {
+      "id": "relationship-with-exactly-one-part",
+      "edits": [
+        {
+          "at": "/dictionary/relationships",
+          "value": [
+            {
+              "id": "rel",
+              "kind": "HasPart",
+              "sourceId": "subject-valve",
+              "targetId": "subject-valve",
+              "cardinality": {
+                "min": 1,
+                "max": 1
+              }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.4.4.relationship.rel",
+          "status": "info",
+          "path": "dictionary.relationships[id=rel].targetId"
+        }
+      ]
+    },
+    {
+      "id": "relationship-to-an-unknown-subject",
+      "edits": [
+        {
+          "at": "/dictionary/relationships",
+          "value": [
+            {
+              "id": "rel",
+              "kind": "HasPart",
+              "sourceId": "subject-valve",
+              "targetId": "subject-missing",
+              "cardinality": {
+                "min": 1,
+                "max": 1
+              }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.4.4.relationship.rel",
+          "status": "fail",
+          "path": "dictionary.relationships[id=rel].targetId"
+        }
+      ]
+    }
+  ]
+}

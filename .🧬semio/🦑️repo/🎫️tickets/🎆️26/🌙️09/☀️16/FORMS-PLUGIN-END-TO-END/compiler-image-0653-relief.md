@@ -1,0 +1,5 @@
+# Compiler image relief at 06:53
+
+The owner-managed native cargo-unit-hashes dry plan on the exact image returned zero eligible bytes; q29ad75 was running and p545de2/p547e14 were held or locked. No cache mutation was made.
+
+The TypeScript Rust-image pressure owner separately invokes reclaimSealedModulesV1 on the same unit store after other relief if demand remains (20261228T065329549Z-21448-kiu1ha). The sealed owner excludes pinned, live-leased and recently used generations and rechecks before retirement (20261228T065343059Z-22262-d6xaow). The direct native dry plan does not independently establish that sealed-wrapper phase has zero eligible bytes; no current eligible candidate or independently supported direct CLI was established. The previously documented higher-level preview is repo cache gc --area=unit-cache --dry-run --reclaim=1GiB, but can enter tooling promotion and was not launched. Online image growth requires exclusive custody and is not eligible while the compiler holds the image. No collector, resize or build was run.

@@ -1,0 +1,273 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/🏃️execution/🟦️.ts	2026-12-20 15:53:35
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/🏃️execution/🟦️.ts	2026-12-23 09:39:57
+@@ -4,6 +4,7 @@
+ import {advanceScriptInvocation,checkScriptInvocation,type ScriptInvocation} from "../../../🧭️routing/📥️invocation/🟦️.ts";
+ import {scriptInvocationEnvironment} from "../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+ import {isDeepStrictEqual} from "node:util";
++import {resolve} from "node:path";
+ 
+ /** 🦀️ Selects tests without granting compiler, storage, environment or policy authority. */
+ export type CargoExecutionRequestV1=Readonly<{version:1;kind:"tests";manifest:string;cwd:string;packages:readonly string[];arguments:readonly string[]}>|Readonly<{version:1;kind:"exact-laws";manifest:string;cwd:string;groups:readonly Readonly<{package:string;target:Readonly<{kind:"lib"}|{kind:"test"|"bin";name:string}>;laws:readonly string[]}>[]}>;
+@@ -30,7 +31,8 @@
+ export function selectCargoExecutionOperationV1(declaration:CargoExecutionDeclarationV1,command:CargoExecutionContinuationV1,workspaceRoot:string):Readonly<{request:CargoExecutionRequestV1;continuation:CargoExecutionContinuationV1|null}>|undefined {
+   readCargoExecutionContractV1("declaration",declaration);
+   const argument=(value:string):string=>value.startsWith("{workspaceRoot}/")?workspaceRoot.replaceAll("\\","/")+value.slice("{workspaceRoot}".length):value;
+-  const selected=declaration.operations.filter(row=>row.command.program===command.program&&row.command.cwd===command.cwd&&row.command.arguments.every((value,index)=>command.arguments[index]===argument(value))&&(row.command.tail==="test-arguments"?command.arguments.length>=row.command.arguments.length:command.arguments.length===row.command.arguments.length));
++  const names=(declared:string,given:string|undefined):boolean=>given===argument(declared)||given!==undefined&&declared.startsWith("{workspaceRoot}/")&&resolve(workspaceRoot,command.cwd,given)===resolve(argument(declared));
++  const selected=declaration.operations.filter(row=>row.command.program===command.program&&row.command.cwd===command.cwd&&row.command.arguments.every((value,index)=>names(value,command.arguments[index]))&&(row.command.tail==="test-arguments"?command.arguments.length>=row.command.arguments.length:command.arguments.length===row.command.arguments.length));
+   if(selected.length>1)throw Error("Ambiguous Cargo execution declaration");
+   const row=selected[0];if(!row)return;
+   const tail=command.arguments.slice(row.command.arguments.length);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-run.test.ts	2026-12-23 09:39:57
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-run.test.ts	2026-12-23 09:30:35
+@@ -23,7 +23,7 @@
+ }
+ 
+ /** 🎁️ The definition without the owner-command wrapper, whose process envelope a direct run issues itself. */
+-function unwrapped(definition:Row,root:string):{definition:Row;wrapped:boolean}{
++function unwrapped(definition:Row):{definition:Row;wrapped:boolean}{
+  const command=definition.execution?.command as string|undefined,found=command?.match(/^repo ("[^"]+") owner-command --cwd ("[^"]+") -- repo ("[^"]+")(.*)$/u);
+  if(!found)return{definition,wrapped:false};
+  const[,wrapper,cwd,script,rest]=found,directory=JSON.parse(cwd!) as string;
+@@ -31,7 +31,7 @@
+  const {ownerArguments,...execution}=definition.execution;
+  expect(ownerArguments).toBe(true);
+  expect(execution.cwd).toBe(".");
+- return{definition:{...definition,execution:{...execution,cwd:directory,command:"repo ./"+(JSON.parse(script!) as string).slice(join(root,directory).length+1)+rest}},wrapped:true};
++ return{definition:{...definition,execution:{...execution,cwd:directory,command:"repo "+(JSON.parse(script!) as string)+rest}},wrapped:true};
+ }
+ 
+ async function answered(root:string,task:string,invocation:Parameters<typeof inferReadOnlyBuildProjectSourcesV1>[3]):Promise<Row>{
+@@ -56,7 +56,7 @@
+  const plan=buildDryRunPlanV1(planBuildTasksV1(graph,{tasks:[request.task!],configuration:request.configuration,excludeDependencies:false})) as Row;
+  const definitions:Row={},wraps:string[]=[];
+  for(const id of Object.keys(plan.tasks.dependencies).sort()){
+-  const[project,target]=id.split(":") as [string,string],held=unwrapped(projects[project].targets[target],root);
++  const[project,target]=id.split(":") as [string,string],held=unwrapped(projects[project].targets[target]);
+   if(held.wrapped)wraps.push(id);
+   definitions[id]=Object.fromEntries(data.compared.filter(field=>held.definition[field]!==undefined).map(field=>[field,held.definition[field]]));
+  }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts	2026-12-23 09:39:57
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts	2026-12-23 09:39:57
+@@ -101,10 +101,12 @@
+ }
+ /** 🧭️ Projects only the already-admitted runtime script, leaving every literal owner argument and machine path intact: a script baked into the declaration below a source snapshot lane of the caller's original checkout is read as the same script of that checkout first, so it runs in the caller's own source and never in a lane another run holds.
+  * @see ./🧪️tests/🏠️source-path/🟦️.ts */
+-export function callerSourceCommandArgumentsV1(value:unknown,program:string,args:readonly string[]):string[]{
++export function callerSourceCommandArgumentsV1(value:unknown,program:string,args:readonly string[],cwd?:string):string[]{
+  const result=[...args],repo=/(?:^|[\\/])repo(?:\.exe)?$/u.test(program),bun=/(?:^|[\\/])bun(?:\.exe)?$/u.test(program),node=/(?:^|[\\/])node(?:\.exe)?$/u.test(program);if(!repo&&!bun&&!node)return result;
+  let index=bun&&result[0]==="run"?1:0;if(repo)while(index<result.length){if(result[index]==="--watch"||result[index]!.startsWith("--cwd="))index++;else if(result[index]==="--cwd")index+=2;else break;}
+- const path=result[index];if(path&&isAbsolute(path)&&path.endsWith("📜️script.ts"))result[index]=callerSourcePathV1(value,laneHeldPathV1(callerOriginalRootV1(value),path));return result;
++ const word=result[index];if(!word?.endsWith("📜️script.ts"))return result;
++ const path=isAbsolute(word)?word:cwd===undefined?undefined:resolve(cwd,word);if(path===undefined)return result;
++ const source=callerSourcePathV1(value,laneHeldPathV1(callerOriginalRootV1(value),path));if(isAbsolute(word)||source!==path)result[index]=source;return result;
+ }
+ /** 🪞️ Whether `path` is the checkout of the caller: its issued repository root (command snapshot or live checkout) or the original checkout that snapshot copies, read from the issued capabilities and never from the environment. The single law behind every "this workspace belongs to the caller" check; foreign checkouts, parents and paths below the root are refused. */
+ export function sameCallerCheckoutV1(value:unknown,path:string):boolean{return sameCheckoutRootsV1({root:callerRepositoryRootV1(value),original:callerOriginalRootV1(value)},path);}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🟦️.ts	2026-12-23 09:39:57
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🟦️.ts	2026-12-23 09:39:57
+@@ -124,7 +124,7 @@
+       if (process.env.SEMIO_WASM_BUILD_REQUIRED === "1") Object.assign(env,ownerEnvironmentV1(cwd,["wasm"],undefined,callerEnvironment));
+       const childControl=createRenewableIssuedResourceControlV1(scriptCompilerAdmissionControlV1(this.invocation,"native:owner-command",0),nativeChildDeadlinePolicyV1(original.child),0);
+       retain();
+-      await runOwnedCommand(request.command,callerSourceCommandArgumentsV1(original,request.command,arguments_),cwd,"native:owner-command",0,{env:scriptInvocationEnvironment(this.invocation,env),output:original.transport,signal:childControl.signal,onProgress:async line=>{retain();await advanceScriptInvocation(this.invocation,"native:owner-command","running");retain();if(env.SEMIO_NATIVE_OWNER_PROGRESS!=="delegated")process.stderr.write(`${line}\n`);}});
++      await runOwnedCommand(request.command,callerSourceCommandArgumentsV1(original,request.command,arguments_,cwd),cwd,"native:owner-command",0,{env:scriptInvocationEnvironment(this.invocation,env),output:original.transport,signal:childControl.signal,onProgress:async line=>{retain();await advanceScriptInvocation(this.invocation,"native:owner-command","running");retain();if(env.SEMIO_NATIVE_OWNER_PROGRESS!=="delegated")process.stderr.write(`${line}\n`);}});
+       retain();
+       return;
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🟨️.d.mts	2026-12-20 16:26:29
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🟨️.d.mts	2026-12-23 09:39:57
+@@ -10,6 +10,10 @@
+ export interface BuildCommandBindingV1 {readonly command:string;readonly workspaceRoot:string;readonly workingDirectory:string;readonly projectRoot:string;readonly arguments:readonly string[]}
+ /** 📜️ Resolves the first runtime script while retaining all remaining literal arguments. */
+ export function bindBuildCommandV1(command:string,workspaceRoot:string,workingDirectory:string,projectRoot:string,arguments_?:readonly string[]):BoundBuildCommandV1;
++/** 🧳️ Spells one script word the same in every checkout. */
++export function portableScriptWordV1(word:string,workspaceRoot:string,workingDirectory:string,projectRoot:string):string;
++/** 🧺️ Writes a bound command with the portable spelling of its script. */
++export function portableBuildCommandV1(command:string,workspaceRoot:string,workingDirectory:string,projectRoot:string):string;
+ /** 📜️ Parses one discovered literal native command into its schema-owned authority. */
+ export function declaredNativeOwnerCommandV1(manifest:string,workingDirectory:string,command:string):NativeOwnerCapabilities["command"];
+ /** 📤️ Encodes the closed literal argument envelope. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🟨️.mjs	2026-12-20 16:26:29
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🟨️.mjs	2026-12-23 09:39:57
+@@ -64,6 +64,21 @@
+  if(!conformsOwnerContractV1(schema.$defs.BoundBuildCommandV1,result))throw Error("Bound build command required");return result;
+ }
+ 
++/** 🧳️ Spells one script word the same in every checkout: a word with a root token or an absolute path is named from the working directory. A `{workspaceRoot}/` spelling is no choice, Nx refuses the token anywhere but at the start of an option. */
++export function portableScriptWordV1(word,workspaceRoot,workingDirectory,projectRoot){
++ const root=resolve(workspaceRoot),expand=value=>value.replace(/\{workspaceRoot\}|\{projectRoot\}/gu,token=>token==="{workspaceRoot}"?root:projectRoot),expanded=expand(word);
++ if(expanded===word&&!isAbsolute(word))return word.replaceAll("\\","/");
++ const cwd=resolve(root,expand(workingDirectory)),local=relative(cwd,resolve(cwd,expanded)).replaceAll("\\","/");
++ return local.startsWith("../")?local:"./"+local;
++}
++
++/** 🧺️ Binds a command as `bindBuildCommandV1` does and writes it with the portable spelling of its script. */
++export function portableBuildCommandV1(command,workspaceRoot,workingDirectory,projectRoot){
++ const bound=bindBuildCommandV1(command,workspaceRoot,workingDirectory,projectRoot),words=literalCommandTokensV1(command);
++ if(bound.script){const at=bound.arguments.indexOf(bound.script.replaceAll("\\","/"))+1;words[at]=portableScriptWordV1(words[at],workspaceRoot,workingDirectory,projectRoot);}
++ return words.map(value=>JSON.stringify(value)).join(" ");
++}
++
+ /** 📜️ Binds one discovered literal native child command without shell evaluation. */
+ export function declaredNativeOwnerCommandV1(manifest,workingDirectory,command){
+  const tokens=literalCommandTokensV1(command),result={kind:"native-owner-command",manifest,workingDirectory,program:tokens[0],arguments:tokens.slice(1)};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧪️tests/🧳️two-checkouts/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧪️tests/🧳️two-checkouts/🔣️.json	2026-12-23 09:39:57
+@@ -0,0 +1,29 @@
++{
++ "title": "An owner-wrapped task has one text and one action key in every checkout",
++ "checkouts": ["checkouts/first", "other/place/second"],
++ "wrappers": {
++  "native": "repo \"made-up/driver/📜️script.ts\" native owner-command --manifest crates/app/Cargo.toml --cwd crates/app --",
++  "process": "repo \"made-up/driver/📜️script.ts\" owner-command --cwd \"crates/app\" --"
++ },
++ "workingDirectory": "crates/app",
++ "projectRoot": "crates/app",
++ "scripts": [
++  {"name": "beside the owner", "authored": "repo ./📜️script.ts test", "word": "./📜️script.ts", "script": "crates/app/📜️script.ts"},
++  {"name": "shared script above the owner", "authored": "repo '../../tools/📜️script.ts' native cargo check", "word": "../../tools/📜️script.ts", "script": "tools/📜️script.ts"},
++  {"name": "project token", "authored": "repo {projectRoot}/📜️script.ts test", "word": "./crates/app/📜️script.ts", "script": "crates/app/📜️script.ts", "cwd": "."},
++  {"name": "workspace token", "authored": "repo \"{workspaceRoot}/tools/📜️script.ts\" build", "word": "../../tools/📜️script.ts", "script": "tools/📜️script.ts"},
++  {"name": "launcher option before the script", "authored": "repo --watch \"./📜️script.ts\" dev", "word": "./📜️script.ts", "script": "crates/app/📜️script.ts"}
++ ],
++ "declaration": {
++  "version": 1,
++  "operations": [
++   {"command": {"program": "repo", "cwd": "crates/app", "arguments": ["{workspaceRoot}/crates/app/📜️script.ts", "test"], "tail": "none"}, "request": {"version": 1, "kind": "tests", "manifest": "crates/app/Cargo.toml", "cwd": "crates/app", "packages": ["app"], "arguments": []}, "continuation": null}
++  ]
++ },
++ "selection": [
++  {"word": "./📜️script.ts", "selected": true},
++  {"word": "{checkout}/crates/app/📜️script.ts", "selected": true},
++  {"word": "../📜️script.ts", "selected": false},
++  {"word": "./other/📜️script.ts", "selected": false}
++ ]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧪️tests/🧳️two-checkouts/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧪️tests/🧳️two-checkouts/🟦️.ts	2026-12-23 09:39:57
+@@ -0,0 +1,61 @@
++/** 🧳️ Contract: the words an owner wrapper is given name its script from the working directory, so two checkouts hash one action key and every reader still finds the same script. */
++import {expect,test} from "bun:test";
++import {join,resolve} from "node:path";
++import {tmpdir} from "node:os";
++import {resolveNxTokensInOptions} from "../../../../../../../../../node_modules/nx/dist/src/project-graph/utils/project-configuration/target-merging.js";
++import corpus from "./🔣️.json" with {type:"json"};
++import {bindBuildCommandV1,declaredNativeOwnerCommandV1,literalCommandTokensV1,portableBuildCommandV1,portableScriptWordV1} from "../../🟨️.mjs";
++import {projectSnapshotExecutionV1} from "../../../📸️snapshot/🏃️execution/🟨️.mjs";
++import {rebaseGraphScriptsV1} from "../../../🕸️graph/📥️load/🔁️root-rebase/🟦️.ts";
++import {semioActionKeyV1} from "../../../🔧️tools/🐙️semio/🟦️.ts";
++import {callerSourceCommandArgumentsV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
++import {selectCargoExecutionOperationV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🦀️cargo/🏃️execution/🟦️.ts";
++
++const checkouts=corpus.checkouts.map(name=>resolve(tmpdir(),name)),cwd=corpus.workingDirectory,root=corpus.projectRoot;
++const at=(row:object)=>(row as {cwd?:string}).cwd??cwd;
++const executionOf=(kind:"native"|"process",child:string)=>({kind:"command",cwd:".",command:`${corpus.wrappers[kind]} ${child}`,ownerArguments:true,...kind==="native"?{nativeOwnerCommand:declaredNativeOwnerCommandV1("crates/app/Cargo.toml",cwd,child)}:{}});
++const keyOf=(execution:object)=>semioActionKeyV1({task:"app:check",execution,args:[],outputs:[],files:[],environment:[],dependencies:[]} as unknown as Parameters<typeof semioActionKeyV1>[0]);
++
++test("one command text and one action key in two checkouts, where the absolute spelling has two",()=>{
++ for(const row of corpus.scripts)for(const kind of ["native","process"] as const){
++  const portable=checkouts.map(checkout=>executionOf(kind,portableBuildCommandV1(row.authored,checkout,at(row),root))),absolute=checkouts.map(checkout=>executionOf(kind,bindBuildCommandV1(row.authored,checkout,at(row),root).command));
++  expect(portable[0],row.name).toEqual(portable[1]);
++  expect(literalCommandTokensV1(portable[0]!.command),row.name).toContain(row.word);
++  expect(keyOf(portable[0]!),row.name).toBe(keyOf(portable[1]!));
++  expect(keyOf(absolute[0]!),row.name).not.toBe(keyOf(absolute[1]!));
++  for(const checkout of checkouts)expect(resolve(checkout,at(row),row.word),row.name).toBe(resolve(checkout,row.script));
++  expect(portableScriptWordV1(row.word,checkouts[0]!,at(row),root),row.name).toBe(row.word);
++ }
++});
++
++test("Nx admits the portable text and refuses a workspace token inside an option",()=>{
++ const project={root,name:"app"};
++ for(const row of corpus.scripts){
++  const command=executionOf("native",portableBuildCommandV1(row.authored,checkouts[0]!,at(row),root)).command;
++  expect(resolveNxTokensInOptions({command},project as never,"app:check"),row.name).toEqual({command});
++ }
++ expect(()=>resolveNxTokensInOptions({command:`${corpus.wrappers.native} repo "{workspaceRoot}/tools/📜️script.ts"`},project as never,"app:check")).toThrow();
++});
++
++test("the snapshot projection and the lane rebase leave portable words as they are",()=>{
++ for(const row of corpus.scripts)for(const kind of ["native","process"] as const){
++  const execution=executionOf(kind,portableBuildCommandV1(row.authored,checkouts[0]!,at(row),root)),graph={projects:{app:{name:"app",root,targets:{check:{execution,options:execution}}}}};
++  expect(projectSnapshotExecutionV1(graph,{source:checkouts[0]!,live:checkouts[1]!}),row.name).toBe(graph);
++  expect(rebaseGraphScriptsV1(graph,checkouts[1]!,[checkouts[0]!]),row.name).toBe(graph);
++ }
++});
++
++test("a declared Cargo operation selects the script by the file its word names",()=>{
++ for(const checkout of checkouts)for(const row of corpus.selection){
++  const word=row.word.replace("{checkout}",checkout.replaceAll("\\","/"));
++  const selected=selectCargoExecutionOperationV1(corpus.declaration as never,{program:"repo",cwd,arguments:[word,"test"]},checkout);
++  expect(selected!==undefined,row.word).toBe(row.selected);
++ }
++});
++
++test("the native wrapper runs a portable script from the caller's source and leaves it where the caller is live",()=>{
++ const [live,snapshot]=checkouts as [string,string],owner=join(live,cwd),args=["./📜️script.ts","test"];
++ expect(callerSourceCommandArgumentsV1({workspaceRoot:live},"repo",args,owner)).toEqual(args);
++ expect(callerSourceCommandArgumentsV1({workspaceRoot:snapshot,originalRoot:live},"repo",args,owner)).toEqual([join(snapshot,cwd,"📜️script.ts"),"test"]);
++ expect(callerSourceCommandArgumentsV1({workspaceRoot:snapshot,originalRoot:live},"repo",args,join(snapshot,cwd))).toEqual(args);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧱️project-assembly/🟨️.mjs	2026-12-23 07:11:42
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧱️project-assembly/🟨️.mjs	2026-12-23 09:39:57
+@@ -10,7 +10,7 @@
+ import { advanceScriptInvocation } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import { checkResourceLeaseControl } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import { checkScriptInvocation, requireIssuedResourceControlInvocationV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+-import { declaredNativeOwnerCommandV1, bindBuildCommandV1 } from "../../../../🏗️build/📤️arguments/🟨️.mjs";
++import { declaredNativeOwnerCommandV1, portableBuildCommandV1, portableScriptWordV1 } from "../../../../🏗️build/📤️arguments/🟨️.mjs";
+ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+ import { memoizedObservedComputationV1, observedSourceAnalysisV1, observedFs } from "../../../../🏗️build/👁️observation/🟨️.mjs";
+ import { storeReceiptOutputV1 } from "../../../🧾️store-receipt/🟨️.mjs";
+@@ -429,7 +429,7 @@
+       if(typeof command!=="string"||!command.startsWith("repo "))throw Error(`Cargo owner test requires one script command: ${json.name}:${name}`);
+       const driver=buildPath(relative(workspaceRoot,projectSourcePathV1(join(LIBRARY_ROOT,"⚡️caching/🦀️cargo/📜️script.ts"))));
+       const ownerCwd=policy.options?.cwd??root;
+-      const boundCommand=bindBuildCommandV1(command,workspaceRoot,ownerCwd,root,[]).command;
++      const boundCommand=portableBuildCommandV1(command,workspaceRoot,ownerCwd,root);
+       policy.executor="repo:script";
+       let nativeOwnerCommand;try{nativeOwnerCommand=declaredNativeOwnerCommandV1(nativeManifest,ownerCwd,boundCommand);}catch(error){throw new Error(`Original discovered native command owner ${json.name}:${name}: ${error.message}`,{cause:error});}
+       policy.options={...policy.options,ownerArguments:true,cwd:".",nativeOwnerCommand,command:`repo ${JSON.stringify(driver)} native owner-command --manifest ${JSON.stringify(nativeManifest)} --cwd ${JSON.stringify(ownerCwd)} -- ${boundCommand}`};
+@@ -444,7 +444,7 @@
+       const command=policy.options?.command,ownerCwd=policy.options?.cwd??root;
+       if(typeof command!=="string"||!command.startsWith("repo "))throw Error(`Process owner requires one script command: ${json.name}:${name}`);
+       const driver=buildPath(relative(workspaceRoot,projectSourcePathV1(join(LIBRARY_ROOT,"🏃️process/🧭️routing/📥️owner-command/📜️script.ts"))));
+-      const bound=command.replace(/^repo\s+("[^"\n]+"|'[^'\n]+'|[^\s]+)/u,(_,source)=>`repo ${JSON.stringify(buildPath(resolve(workspaceRoot,ownerCwd,source.replace(/^["']|["']$/g,""))))}`);
++      const bound=command.replace(/^repo\s+("[^"\n]+"|'[^'\n]+'|[^\s]+)/u,(_,source)=>`repo ${JSON.stringify(portableScriptWordV1(source.replace(/^["']|["']$/g,""),workspaceRoot,ownerCwd,root))}`);
+       policy.executor="repo:script";
+       policy.options={...policy.options,ownerArguments:true,cwd:".",command:`repo ${JSON.stringify(driver)} owner-command --cwd ${JSON.stringify(ownerCwd)} -- ${bound}`};
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.json	2026-12-23 09:39:57
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.json	2026-12-23 09:39:57
+@@ -8,15 +8,15 @@
+   "made-up/script.ts": "export {};\n"
+  },
+  "task": {"id": "app:check", "project": "app", "target": "check", "root": "crates/app"},
+- "execution": {"kind": "command", "cwd": ".", "command": "repo \"made-up/script.ts\" native owner-command --manifest crates/app/Cargo.toml --cwd crates/app -- \"repo\" \"{root}/made-up/script.ts\" \"native\" \"cargo\" \"check\" \"--manifest\" crates/app/Cargo.toml", "ownerArguments": true, "nativeOwnerCommand": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"]}},
+- "wrapper": ["--manifest", "crates/app/Cargo.toml", "--cwd", "crates/app", "--", "repo", "{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"],
++ "execution": {"kind": "command", "cwd": ".", "command": "repo \"made-up/script.ts\" native owner-command --manifest crates/app/Cargo.toml --cwd crates/app -- \"repo\" \"../../made-up/script.ts\" \"native\" \"cargo\" \"check\" \"--manifest\" crates/app/Cargo.toml", "ownerArguments": true, "nativeOwnerCommand": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["../../made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"]}},
++ "wrapper": ["--manifest", "crates/app/Cargo.toml", "--cwd", "crates/app", "--", "repo", "../../made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"],
+  "run": ["run", "app:check"],
+  "cases": [
+-  {"name": "a check without words", "mode": "prototype", "environment": {}, "execution": {}, "words": [], "handed": [], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {"version": 1, "buildMode": "prototype", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": false}}}},
+-  {"name": "the words of the run are handed to the wrapper", "mode": "prototype", "environment": {}, "execution": {}, "words": ["quick", "two words", "--features=a b"], "handed": ["quick", "two words", "--features=a b"], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {"version": 1, "buildMode": "prototype", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml", "quick", "two words", "--features=a b"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": false}}}},
+-  {"name": "declared words come first", "mode": "prototype", "environment": {}, "execution": {"args": ["--all-features"]}, "words": ["quick"], "handed": ["--all-features", "quick"], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {"version": 1, "buildMode": "prototype", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml", "--all-features", "quick"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": false}}}},
+-  {"name": "a command that forwards nothing hands nothing", "mode": "prototype", "environment": {}, "execution": {"args": ["--all-features"], "forwardAllArgs": false}, "words": ["quick"], "handed": [], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {"version": 1, "buildMode": "prototype", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": false}}}},
+-  {"name": "a release run offline within a budget", "mode": "release", "environment": {"CARGO_NET_OFFLINE": "true", "SEMIO_BUILD_BUDGET_MS": "60000"}, "execution": {}, "words": [], "handed": [], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 60000}, "deadlineEpochMilliseconds": "{deadline}", "capabilities": {"version": 1, "buildMode": "release", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": true}}}}
++  {"name": "a check without words", "mode": "prototype", "environment": {}, "execution": {}, "words": [], "handed": [], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {"version": 1, "buildMode": "prototype", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["../../made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": false}}}},
++  {"name": "the words of the run are handed to the wrapper", "mode": "prototype", "environment": {}, "execution": {}, "words": ["quick", "two words", "--features=a b"], "handed": ["quick", "two words", "--features=a b"], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {"version": 1, "buildMode": "prototype", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["../../made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml", "quick", "two words", "--features=a b"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": false}}}},
++  {"name": "declared words come first", "mode": "prototype", "environment": {}, "execution": {"args": ["--all-features"]}, "words": ["quick"], "handed": ["--all-features", "quick"], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {"version": 1, "buildMode": "prototype", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["../../made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml", "--all-features", "quick"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": false}}}},
++  {"name": "a command that forwards nothing hands nothing", "mode": "prototype", "environment": {}, "execution": {"args": ["--all-features"], "forwardAllArgs": false}, "words": ["quick"], "handed": [], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {"version": 1, "buildMode": "prototype", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["../../made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": false}}}},
++  {"name": "a release run offline within a budget", "mode": "release", "environment": {"CARGO_NET_OFFLINE": "true", "SEMIO_BUILD_BUDGET_MS": "60000"}, "execution": {}, "words": [], "handed": [], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 60000}, "deadlineEpochMilliseconds": "{deadline}", "capabilities": {"version": 1, "buildMode": "release", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["../../made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": true}}}}
+  ],
+  "environment": {"set": {"SEMIO_BUILD_MODE": "{mode}", "CARGO_NET_OFFLINE": "{offline}", "CARGO_TARGET_DIR": "{artifactDirectory}", "SEMIO_WORKSPACE_ROOT": "{root}", "SEMIO_BUILD_TOOL": "semio"}, "removed": ["SEMIO_SCRIPT_CAPABILITIES", "SEMIO_BUILD_GENERATION_PIN"]},
+  "unissued": [
+@@ -36,7 +36,7 @@
+   {"code": 1, "status": "failed", "run": 1},
+   {"code": 101, "status": "failed", "run": 1}
+  ],
+- "key": {"root": "/checkout", "mode": "prototype", "declared": [{"kind": "environment", "name": "SEMIO_BUILD_MODE"}, {"kind": "runtime", "command": "repo tools exec --light node -- -p \"process.platform.concat(process.arch)\""}, {"kind": "runtime", "command": "repo tools exec --light bun -- --version"}], "answers": {"repo tools exec --light node -- -p \"process.platform.concat(process.arch)\"": "linuxx64", "repo tools exec --light bun -- --version": "1.0.0"}, "key": "504e946ca75e9aa34e9243db565aeb343c4df4bec7560276ca046b6187c6c951"},
++ "key": {"root": "/checkout", "mode": "prototype", "declared": [{"kind": "environment", "name": "SEMIO_BUILD_MODE"}, {"kind": "runtime", "command": "repo tools exec --light node -- -p \"process.platform.concat(process.arch)\""}, {"kind": "runtime", "command": "repo tools exec --light bun -- --version"}], "answers": {"repo tools exec --light node -- -p \"process.platform.concat(process.arch)\"": "linuxx64", "repo tools exec --light bun -- --version": "1.0.0"}, "key": "5c30e21afe0cecb969ec430e0d5a103b4eb5528315212b63b14572671e2d5a9e"},
+  "claims": {"runs": 2, "executions": 1, "command": "echo run >> executions.log; sleep 1"},
+  "cancel": {"exit": 130},
+  "answers": [{"line": "repo tools exec --light node -- -p \"process.platform.concat(process.arch)\"", "overrides": ["SEMIO_TOOL_NODE", "SEMIO_RUNTIME"], "printed": {"darwin arm64": "darwinarm64\n", "darwin x64": "darwinx64\n", "linux arm64": "linuxarm64\n", "linux x64": "linuxx64\n", "win32 arm64": "win32arm64\n", "win32 x64": "win32x64\n"}}, {"line": "repo tools exec --light bun -- --version", "overrides": ["SEMIO_TOOL_BUN", "SEMIO_RUNTIME"], "printed": "{pin}\n"}, {"line": "repo tools exec --light bun -- --version --revision", "overrides": null, "printed": null}],

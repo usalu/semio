@@ -1,0 +1,139 @@
+diff -ru a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json	2026-12-25 03:35:05
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json	2026-12-25 03:35:05
+@@ -49914,20 +49914,20 @@
+    "id": "ndp.en1993.1-3.fastener.rivet.bearing-thick",
+    "code": "EN 1993",
+    "part": "1-3",
+-   "clause": "8.3 Table 8.4",
++   "clause": "8.3 Table 8.1",
+    "symbol": "bearing coefficient of a blind rivet, t_2 >= 2.5 t_1",
+-   "recommended": 3.6,
+-   "naDe": 3.6,
++   "recommended": 2.1,
++   "naDe": 2.1,
+    "unit": "",
+    "source": {
+-    "document": "EN 1993-1-3:2006",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8.4"
++    "document": "DIN EN 1993-1-3",
++    "edition": "2010-12",
++    "locator": "Table 8.1, page 72; print, reprint Nds. MBl. 37h/2012 page 292"
+    },
+    "status": "unverified",
+    "specRef": "en1993-target.md (W3-EN1993-NORM)",
+    "asWritten": "F_b,Rd = c t_1 d f_u,1/gamma_M2 for t_2 >= 2.5 t_1, linear interpolation in between",
+-   "evidence": "Written from memory by the W3-EN1993-NORM agent; NOT double-keyed from the print edition. Only a human verification against the cited document may flip the status."
++   "evidence": "First reading of the reprint in Nds. MBl. 37h/2012 by the EN 1993 session, 25 Dec 2026. A second independent reading is outstanding. The program used 3.6 before."
+   },
+   {
+    "id": "ndp.en1993.1-3.fastener.rivet.e1-min",
+@@ -50030,18 +50030,18 @@
+    "part": "1-3",
+    "clause": "8.3 Table 8.2",
+    "symbol": "bearing coefficient of a screw, t_2 >= 2.5 t_1",
+-   "recommended": 3.2,
+-   "naDe": 3.2,
++   "recommended": 2.1,
++   "naDe": 2.1,
+    "unit": "",
+    "source": {
+-    "document": "EN 1993-1-3:2006",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8.2"
++    "document": "DIN EN 1993-1-3",
++    "edition": "2010-12",
++    "locator": "Table 8.2, page 73; print, reprint Nds. MBl. 37h/2012 page 293"
+    },
+    "status": "unverified",
+    "specRef": "en1993-target.md (W3-EN1993-NORM)",
+    "asWritten": "F_b,Rd = c t_1 d f_u,1/gamma_M2 for t_2 >= 2.5 t_1, linear interpolation in between",
+-   "evidence": "Written from memory by the W3-EN1993-NORM agent; NOT double-keyed from the print edition. Only a human verification against the cited document may flip the status."
++   "evidence": "First reading of the reprint in Nds. MBl. 37h/2012 by the EN 1993 session, 25 Dec 2026. A second independent reading is outstanding. The program used 3.2 before."
+   },
+   {
+    "id": "ndp.en1993.1-3.fastener.screw.e1-min",
+@@ -50142,20 +50142,20 @@
+    "id": "ndp.en1993.1-3.fastener.screw.pull-over",
+    "code": "EN 1993",
+    "part": "1-3",
+-   "clause": "8.3 Table 8.3",
+-   "symbol": "pull-over coefficient of a screw",
+-   "recommended": 1.5,
+-   "naDe": 1.5,
++   "clause": "8.3 Table 8.2",
++   "symbol": "pull-over coefficient of a screw under static load; half of it under wind",
++   "recommended": 1.0,
++   "naDe": 1.0,
+    "unit": "",
+    "source": {
+-    "document": "EN 1993-1-3:2006",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8.3"
++    "document": "DIN EN 1993-1-3",
++    "edition": "2010-12",
++    "locator": "Table 8.2, page 73; print, reprint Nds. MBl. 37h/2012 page 293"
+    },
+    "status": "unverified",
+    "specRef": "en1993-target.md (W3-EN1993-NORM)",
+    "asWritten": "F_p,Rd = c d_w t_1 f_u,1/gamma_M2",
+-   "evidence": "Written from memory by the W3-EN1993-NORM agent; NOT double-keyed from the print edition. Only a human verification against the cited document may flip the status."
++   "evidence": "First reading of the reprint in Nds. MBl. 37h/2012 by the EN 1993 session, 25 Dec 2026. A second independent reading is outstanding. The program used 1.5 before."
+   },
+   {
+    "id": "ndp.en1993.1-3.fastener.thickness-ratio",
+@@ -52010,14 +52010,14 @@
+    "part": "1-8",
+    "clause": "3.12",
+    "symbol": "mu (instantaneous centre load-deformation law)",
+-   "recommended": 10.0,
+-   "naDe": 10.0,
++   "recommended": 0.39370078740157477,
++   "naDe": 0.39370078740157477,
+    "unit": "1/mm",
+    "source": {
+     "basis": "ownAssumption",
+     "reason": {
+-     "en": "EN 1993-1-8 3.12 prescribes no load-deformation law for a bolt; this repository uses the curve R = R_ult (1 - exp(-mu delta))^lambda of Crawford and Kulak (1971) with mu = 10 per mm.",
+-     "de": "EN 1993-1-8 3.12 schreibt kein Last-Verformungs-Gesetz für eine Schraube vor; dieses Repository verwendet die Kurve R = R_ult (1 - exp(-mu delta))^lambda nach Crawford und Kulak (1971) mit mu = 10 je mm."
++     "en": "EN 1993-1-8 3.12 prescribes no load-deformation law for a bolt; this repository uses the curve R = R_ult (1 - exp(-mu delta))^lambda of Crawford and Kulak (1971) with mu = 10 per inch = 0.394 per mm (recalled).",
++     "de": "EN 1993-1-8 3.12 schreibt kein Last-Verformungs-Gesetz für eine Schraube vor; dieses Repository verwendet die Kurve R = R_ult (1 - exp(-mu delta))^lambda nach Crawford und Kulak (1971) mit mu = 10 je Zoll = 0,394 je mm (aus dem Gedächtnis)."
+     }
+    },
+    "status": "unverified",
+diff -ru a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1993/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1993/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1993/🦀️.rs	2026-12-25 03:35:05
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1993/🦀️.rs	2026-12-25 03:35:05
+@@ -840,19 +840,19 @@
+     c("ndp.en1993.1-2.t31.ky.800", S0, "Table 3.1", "k_y,theta 800 C", Number(0.11), "", S1),
+     c("ndp.en1993.1-2.t31.ky.900", S0, "Table 3.1", "k_y,theta 900 C", Number(0.06), "", S1),
+     c("ndp.en1993.1-3.fastener.rivet.bearing-equal", S0, "8.3 Table 8.4", "bearing coefficient of a blind rivet, t_2 = t_1", Number(3.6), "", S11).at("Table 8.4"),
+-    c("ndp.en1993.1-3.fastener.rivet.bearing-thick", S0, "8.3 Table 8.4", "bearing coefficient of a blind rivet, t_2 >= 2.5 t_1", Number(3.6), "", S11).at("Table 8.4"),
++    c("ndp.en1993.1-3.fastener.rivet.bearing-thick", S0, "8.3 Table 8.1", "bearing coefficient of a blind rivet, t_2 >= 2.5 t_1", Number(2.1), "", S11).at("DIN EN 1993-1-3:2010-12, Table 8.1, page 72; print, reprint Nds. MBl. 37h/2012 page 292"),
+     c("ndp.en1993.1-3.fastener.rivet.e1-min", S0, "8.3 Table 8.1", "e_1 / d of a blind rivet", Number(1.5), "", S11).at("Table 8.1"),
+     c("ndp.en1993.1-3.fastener.rivet.e2-min", S0, "8.3 Table 8.1", "e_2 / d of a blind rivet", Number(1.5), "", S11).at("Table 8.1"),
+     c("ndp.en1993.1-3.fastener.rivet.p1-min", S0, "8.3 Table 8.1", "p_1 / d of a blind rivet", Number(3.0), "", S11).at("Table 8.1"),
+     c("ndp.en1993.1-3.fastener.rivet.p2-min", S0, "8.3 Table 8.1", "p_2 / d of a blind rivet", Number(3.0), "", S11).at("Table 8.1"),
+     c("ndp.en1993.1-3.fastener.screw.bearing-equal", S0, "8.3 Table 8.2", "bearing coefficient of a screw, t_2 = t_1", Number(3.2), "", S11).at("Table 8.2"),
+-    c("ndp.en1993.1-3.fastener.screw.bearing-thick", S0, "8.3 Table 8.2", "bearing coefficient of a screw, t_2 >= 2.5 t_1", Number(3.2), "", S11).at("Table 8.2"),
++    c("ndp.en1993.1-3.fastener.screw.bearing-thick", S0, "8.3 Table 8.2", "bearing coefficient of a screw, t_2 >= 2.5 t_1", Number(2.1), "", S11).at("DIN EN 1993-1-3:2010-12, Table 8.2, page 73; print, reprint Nds. MBl. 37h/2012 page 293"),
+     c("ndp.en1993.1-3.fastener.screw.e1-min", S0, "8.3 Table 8.1", "e_1 / d of a screw", Number(3.0), "", S11).at("Table 8.1"),
+     c("ndp.en1993.1-3.fastener.screw.e2-min", S0, "8.3 Table 8.1", "e_2 / d of a screw", Number(1.5), "", S11).at("Table 8.1"),
+     c("ndp.en1993.1-3.fastener.screw.p1-min", S0, "8.3 Table 8.1", "p_1 / d of a screw", Number(3.0), "", S11).at("Table 8.1"),
+     c("ndp.en1993.1-3.fastener.screw.p2-min", S0, "8.3 Table 8.1", "p_2 / d of a screw", Number(3.0), "", S11).at("Table 8.1"),
+     c("ndp.en1993.1-3.fastener.screw.pull-out", S0, "8.3 Table 8.3", "pull-out coefficient of a screw", Number(0.45), "", S11).at("Table 8.3"),
+-    c("ndp.en1993.1-3.fastener.screw.pull-over", S0, "8.3 Table 8.3", "pull-over coefficient of a screw", Number(1.5), "", S11).at("Table 8.3"),
++    c("ndp.en1993.1-3.fastener.screw.pull-over", S0, "8.3 Table 8.2", "pull-over coefficient of a screw under static load; half of it under wind", Number(1.0), "", S11).at("DIN EN 1993-1-3:2010-12, Table 8.2, page 73; print, reprint Nds. MBl. 37h/2012 page 293"),
+     c("ndp.en1993.1-3.fastener.thickness-ratio", S0, "8.3 Table 8.2", "t_2/t_1 upper end of the interpolation", Number(2.5), "", S11).at("Table 8.2"),
+     c("ndp.en1993.1-3.fya.k-other", S0, "3.2.2", "k of other forming", Number(5.0), "", S11).at("3.2.2(3)"),
+     c("ndp.en1993.1-3.fya.k-roll", S0, "3.2.2", "k of cold roll forming", Number(7.0), "", S11).at("3.2.2(3)"),
+@@ -950,7 +950,7 @@
+     c("ndp.en1993.1-8.3.10.3.pitch", S0, "Table 3.8", "p_1/d_0 at the start of the interpolation, and its length", Number(2.5), "", S5),
+     own("ndp.en1993.1-8.3.12.ic.delta-max", S0, "3.12", "delta_max of the farthest bolt", Number(8.64), Number(8.64), "mm", "EN 1993-1-8 3.12 prescribes no load-deformation law for a bolt; this repository uses the curve R = R_ult (1 - exp(-mu delta))^lambda of Crawford and Kulak (1971) with a deformation of 8.64 mm at the farthest bolt.", "EN 1993-1-8 3.12 schreibt kein Last-Verformungs-Gesetz für eine Schraube vor; dieses Repository verwendet die Kurve R = R_ult (1 - exp(-mu delta))^lambda nach Crawford und Kulak (1971) mit einer Verformung von 8,64 mm an der äußersten Schraube."),
+     own("ndp.en1993.1-8.3.12.ic.lambda", S0, "3.12", "lambda (instantaneous centre load-deformation law)", Number(0.55), Number(0.55), "", "EN 1993-1-8 3.12 prescribes no load-deformation law for a bolt; this repository uses the curve R = R_ult (1 - exp(-mu delta))^lambda of Crawford and Kulak (1971) with lambda = 0.55.", "EN 1993-1-8 3.12 schreibt kein Last-Verformungs-Gesetz für eine Schraube vor; dieses Repository verwendet die Kurve R = R_ult (1 - exp(-mu delta))^lambda nach Crawford und Kulak (1971) mit lambda = 0,55."),
+-    own("ndp.en1993.1-8.3.12.ic.mu", S0, "3.12", "mu (instantaneous centre load-deformation law)", Number(10.0), Number(10.0), "1/mm", "EN 1993-1-8 3.12 prescribes no load-deformation law for a bolt; this repository uses the curve R = R_ult (1 - exp(-mu delta))^lambda of Crawford and Kulak (1971) with mu = 10 per mm.", "EN 1993-1-8 3.12 schreibt kein Last-Verformungs-Gesetz für eine Schraube vor; dieses Repository verwendet die Kurve R = R_ult (1 - exp(-mu delta))^lambda nach Crawford und Kulak (1971) mit mu = 10 je mm."),
++    own("ndp.en1993.1-8.3.12.ic.mu", S0, "3.12", "mu (instantaneous centre load-deformation law)", Number(10.0 / 25.4), Number(10.0 / 25.4), "1/mm", "EN 1993-1-8 3.12 prescribes no load-deformation law for a bolt; this repository uses the curve R = R_ult (1 - exp(-mu delta))^lambda of Crawford and Kulak (1971) with mu = 10 per inch = 0.394 per mm (recalled).", "EN 1993-1-8 3.12 schreibt kein Last-Verformungs-Gesetz für eine Schraube vor; dieses Repository verwendet die Kurve R = R_ult (1 - exp(-mu delta))^lambda nach Crawford und Kulak (1971) mit mu = 10 je Zoll = 0,394 je mm (aus dem Gedächtnis)."),
+     c("ndp.en1993.1-8.3.13.pin-bearing", S0, "Table 3.10", "factor of F_b,Rd of a pin", Number(1.5), "", S5),
+     c("ndp.en1993.1-8.3.13.pin-bearing-ser", S0, "Table 3.10", "factor of F_b,Rd,ser of a pin", Number(0.6), "", S5),
+     c("ndp.en1993.1-8.3.13.pin-bending", S0, "Table 3.10", "factor of M_Rd of a pin", Number(1.5), "", S5),

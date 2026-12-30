@@ -1,7 +1,8 @@
 /** 🚪️ The loading card goes once the shell can be used or its boot failed, checked in a jsdom page. */
+import { describe, expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
 import failures from "./🔣️.json" with { type: "json" };
-import { describe, expect, it } from "vitest";
+import handoffs from "./handoffs.json" with { type: "json" };
 import { BOOT_PROGRESS_LANGUAGES, BOOT_READY_SHELL, bootLanguages, bootProgressRuntime, bootProgressTotals, missingBootRequirements } from "../../🟦️.ts";
 
 const settled = () => new Promise<void>((done) => setTimeout(done, 0));
@@ -36,6 +37,28 @@ describe("boot card", () => {
     ["a failed document restore", `<section role="alert" data-semio-bootstrap-status="d">x</section>`],
   ])("goes away for %s", async (_name, markup) => {
     expect(await boot(markup)).toBeNull();
+  });
+
+  it.each(handoffs)("hands off to $name outside the root", async ({ markup }) => {
+    const overlay = await boot("<div></div>", (window) => window.document.body.insertAdjacentHTML("beforeend", markup));
+    expect(overlay?.style.display).toBe("none");
+    expect(overlay?.ownerDocument.querySelector("body > section[data-semio=packed-load]")).not.toBeNull();
+    const asset = overlay!.ownerDocument.createElement("script");
+    overlay!.ownerDocument.head.append(asset);
+    asset.dispatchEvent(new overlay!.ownerDocument.defaultView!.Event("error"));
+    expect(overlay?.getAttribute("role")).toBe("alert");
+    expect(overlay?.style.display).not.toBe("none");
+  });
+
+  it("keeps the previous progress hidden after the packed notice closes until the shell is ready", async () => {
+    const overlay = await boot("<div></div>", (window) => window.document.body.insertAdjacentHTML("beforeend", handoffs[0]!.markup));
+    const page = overlay!.ownerDocument;
+    page.querySelector("body > section[data-semio=packed-load]")!.remove();
+    await settled();
+    expect(overlay?.style.display).toBe("none");
+    page.getElementById("root")!.innerHTML = `<div data-ui-node-id="1"></div>`;
+    await settled();
+    expect(page.getElementById("semio-boot")).toBeNull();
   });
 
   it.each([

@@ -22,7 +22,7 @@ pub fn definition() -> PanelTabDefinition {
 
 /// 📚️ Normative reference tables — same NA.1 / NA.4 consts `evaluate()` reads via `na_de`.
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1998_field_meta));
     tables.extend([table_na1_plateau(), table_na4_ground_combos()]);
     tables
 }
@@ -104,11 +104,40 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rupture_alignment_trace_exposes_an_addable_case() {
+    fn buried_pipeline_trace_exposes_addable_screening_orientation_and_alignment_cases() {
         let tables = reference_tables();
-        let row = tables.iter().find(|table| table.id == "spec-trace-silos-tanks-pipelines").unwrap().rows.iter().find(|row| row.id == "ST-10").unwrap();
+        let table = tables.iter().find(|table| table.id == "spec-trace-buried-pipelines").unwrap();
+        assert_eq!(table.rows[1].id, "ST-38");
+        assert_eq!(table.rows[2].id, "ST-32");
+        assert_eq!(table.rows[3].id, "ST-36");
+        assert_eq!(table.rows[4].id, "ST-40");
+        assert_eq!(table.rows[5].id, "ST-34");
+        assert_eq!(table.rows[6].id, "ST-41");
+        assert_eq!(table.rows[7].id, "ST-42");
+        assert_eq!(table.rows[9].id, "ST-43");
+        for (row_id, case_id) in [("ST-38", "C98-60"), ("ST-32", "C98-53"), ("ST-36", "C98-58"), ("ST-40", "C98-61"), ("ST-34", "C98-55"), ("ST-41", "C98-62"), ("ST-42", "C98-63"), ("ST-43", "C98-64"), ("ST-35", "C98-57"), ("ST-37", "C98-59"), ("ST-33", "C98-54")] {
+            let row = table.rows.iter().find(|row| row.id == row_id).unwrap();
+            assert!(row.cells.iter().any(|cell| matches!(cell, CatalogueCell::DesignCase(id) if *id == case_id)));
+            assert!(semio_s_plugin_norm_app_surface::insert_case_edit::<semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(&[], case_id, 0).is_ok());
+        }
+        let row = table.rows.iter().find(|row| row.id == "ST-10").unwrap();
         assert!(row.cells.iter().any(|cell| matches!(cell, CatalogueCell::DesignCase("C98-28"))));
         assert!(semio_s_plugin_norm_app_surface::insert_case_edit::<semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(&[], "C98-28", 0).is_ok());
+    }
+
+    #[test]
+    fn part_four_overview_has_separate_tank_silo_and_pipeline_sections() {
+        let tables = reference_tables();
+        for (section, first, last) in [
+            ("spec-trace-silos", "ST-01", "ST-12"),
+            ("spec-trace-tank-systems", "ST-13", "ST-18"),
+            ("spec-trace-above-ground-pipelines", "ST-31", "ST-25"),
+            ("spec-trace-buried-pipelines", "ST-03", "ST-10"),
+        ] {
+            let table = tables.iter().find(|table| table.id == section).unwrap();
+            assert_eq!(table.rows.first().unwrap().id, first);
+            assert_eq!(table.rows.last().unwrap().id, last);
+        }
     }
 
     #[test]
@@ -118,7 +147,7 @@ mod tests {
         assert!(tables[0].rows.iter().any(|row| row.id == "GE-01"));
         assert!(tables[1].rows.iter().any(|row| row.id == "BR-11"));
         assert!(tables[2].rows.iter().any(|row| row.id == "BR-11"));
-        assert_eq!(tables[5].id, "spec-trace-towers");
+        assert!(tables.windows(2).any(|pair| pair[0].id == "spec-trace-buried-pipelines" && pair[1].id == "spec-trace-towers"));
     }
 }
 //#endregion 🧪️Tests

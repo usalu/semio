@@ -1,0 +1,11 @@
+# DWG production browser capability preflight
+
+Source-only audit; no browser or compiler was run. `🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts:247` configures WebAssembly, JSPI, Workers, DecompressionStream, WebGL2 and secure-context as required for the release boot. `🧰️framework/🔨️modules/🚥️boot-progress/🟦️.ts` probes WebAssembly.Suspending and promising, creates a WebGL2 canvas, and uses crypto.subtle as secure-context proxy. Missing checks produce a visible `role=alert` listing localized EN/DE requirement names and suggested browser versions, and set `data-semio-browser-support=none`. This is actionable for a user, though those suggested version numbers were not verified in this source-only audit. The check tests API presence, not a complete successful component instantiation or usable GPU rendering.
+
+The fixture suite in `🚥️boot-progress/🧪️tests/🟦️.ts` checks the missing-feature list against synthetic scopes and locale selection; it does not prove a packed DWG browser. The DWG Chromium proof's `start` calls `awaitBeacon`, whose shared `🧑‍💻dev/🧪️tests/🧮️program-matrix/🎛️ui.ts` checks only semioOsReady/error/notFound. It does not check the unsupported-browser marker, so a missing required capability can wait for the full five-minute beacon deadline and fail as a null readiness assertion instead of surfacing the specific missing capability in test output. Add a fixture simulating missing JSPI or WebGL2 to require immediate marker detection and report the localized alert.
+
+No in-browser fallback for a missing required capability is present in this boot path: the unsupported overlay returns before entering its progress handler. Native renderer/source variants exist elsewhere in the repository, but no supported native DWG launch or automatic routing from this Pages app was established here. Loopback proof is a secure context and its static host sends no isolation headers, as recorded in `dwg-static-origin-headers-20261228.md`.
+
+## Focused DWG beacon update
+
+The active native-browser suite now calls its scoped awaitDwgBeacon helper in boot.ts. It reports the localized unsupported-browser alert before waiting for a shell readiness signal. The previous five-minute ambiguity applies to the older shared helper. The installed Chromium still needs to boot the real packed application to establish runtime compatibility.

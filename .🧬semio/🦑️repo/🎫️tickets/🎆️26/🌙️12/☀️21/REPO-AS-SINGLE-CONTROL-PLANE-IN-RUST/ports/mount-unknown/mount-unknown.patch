@@ -1,0 +1,1680 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🗻️mount-table/🟦️.ts
+@@ -0,0 +1,102 @@
++/** 🗻️ The one reading of the mount table: `read` with every row, or `unknown` with the reason. No caller may take a failed, slow, empty or cut-off reading for "not mounted".
++ * @see ./🧬️schema/🔣️.json */
++import { spawnSync } from "node:child_process";
++import { realpathSync } from "node:fs";
++import { basename, dirname, join } from "node:path";
++import schema from "./🧬️schema/🔣️.json" with { type: "json" };
++
++export type MountReasonV1 = "platform" | "failed" | "timeout" | "empty" | "cut-off" | "no-root" | "unresolved";
++export type MountRowV1 = Readonly<{ device: string; path: string; type: string }>;
++export type MountTableV1 = Readonly<{ kind: "read"; rows: readonly MountRowV1[] }> | Readonly<{ kind: "unknown"; reason: MountReasonV1 }>;
++export type MountStateV1 = Readonly<{ kind: "mounted" }> | Readonly<{ kind: "not-mounted" }> | Readonly<{ kind: "unknown"; reason: MountReasonV1 }>;
++export type MountsBelowV1 = Readonly<{ kind: "listed"; paths: readonly string[] }> | Readonly<{ kind: "unknown"; reason: MountReasonV1 }>;
++export type MountRunV1 = Readonly<{ status: number | null; signal?: string | null; stdout?: string | null; error?: Readonly<{ code?: string }> }>;
++export type MountCommandV1 = Readonly<{ program: string; args: readonly string[]; platform: string; milliseconds?: number }>;
++
++const policy = schema.definitions.Policy.const;
++const lines: Readonly<Record<string, RegExp>> = { darwin: /^(.+?) on (.+) \(([^(),]+)[^()]*\)$/u, linux: /^(.+?) on (.+) type (\S+) \([^()]*\)$/u };
++
++/** 🪟️ The volumes of a `mountvol` listing and the folders each is mounted at; only the `\\?\Volume{…}\` lines and the paths under them are read, so the language of the help text does not matter.
++ * @see https://learn.microsoft.com/windows-server/administration/windows-commands/mountvol */
++function mountvolRowsV1(text: string): readonly MountRowV1[] | undefined {
++  const rows: MountRowV1[] = [];
++  let volume: string | undefined, answered = true;
++  for (const line of text.split("\n").map(row => row.replace(/\r$/u, ""))) {
++    const named = /^\s*(\\\\\?\\Volume\{[0-9a-fA-F-]{36}\}\\)\s*$/u.exec(line);
++    if (named) { if (!answered) return undefined; volume = named[1]; answered = false; continue; }
++    if (volume === undefined || !/^\s+\S/u.test(line)) continue;
++    answered = true;
++    const folder = /^\s+([A-Za-z]:\\.*?)\s*$/u.exec(line)?.[1];
++    if (folder !== undefined) rows.push({ device: volume, path: folder.length > 3 ? folder.replace(/\\+$/u, "") : folder, type: "volume" });
++  }
++  return volume === undefined || !answered ? undefined : rows;
++}
++
++/** 🔑️ The spelling two paths are compared by: a drive path ignores case, the slash direction and a trailing slash. */
++const keyOf = (path: string): string => /^[A-Za-z]:/u.test(path) ? path.normalize("NFC").replaceAll("\\", "/").replace(/\/+$/u, "").toLowerCase() : path.normalize("NFC");
++
++/** ⚖️ Reads one finished `mount` or `mountvol` run. */
++export function judgeMountTableV1(run: MountRunV1, platform: string): MountTableV1 {
++  const unknown = (reason: MountReasonV1): MountTableV1 => ({ kind: "unknown", reason });
++  const line = lines[platform];
++  if (line === undefined && platform !== "win32") return unknown("platform");
++  if (run.error?.code === "ETIMEDOUT" || (run.signal ?? null) !== null) return unknown("timeout");
++  if (run.error !== undefined || run.status !== 0) return unknown("failed");
++  const text = run.stdout ?? "";
++  if (text === "") return unknown("empty");
++  if (!text.endsWith("\n")) return unknown("cut-off");
++  if (line === undefined) {
++    const volumes = mountvolRowsV1(text);
++    if (volumes === undefined) return unknown(text.includes("\\\\?\\Volume{") ? "cut-off" : "no-root");
++    return volumes.some(row => /^[A-Za-z]:\\$/u.test(row.path)) ? { kind: "read", rows: volumes } : unknown("no-root");
++  }
++  const found = text.slice(0, -1).split("\n").map(row => line.exec(row));
++  if (found.some(match => match === null)) return unknown("cut-off");
++  const rows = found.map(match => ({ device: match![1]!, path: match![2]!, type: match![3]!.trim() }));
++  return rows.some(row => row.path === "/") ? { kind: "read", rows } : unknown("no-root");
++}
++
++/** 📖️ Asks this machine for its mount table, bounded in time. */
++export function readMountTableSyncV1(milliseconds: number = policy.milliseconds, command?: MountCommandV1): MountTableV1 {
++  const program = (policy.programs as Readonly<Record<string, string>>)[process.platform];
++  const asked = command ?? (program === undefined ? undefined : { program, args: [], platform: process.platform });
++  if (asked === undefined) return { kind: "unknown", reason: "platform" };
++  const run = spawnSync(asked.program, [...asked.args], { encoding: "utf8", timeout: asked.milliseconds ?? milliseconds, killSignal: "SIGKILL", maxBuffer: policy.maximumBytes, windowsHide: true });
++  return judgeMountTableV1(run as MountRunV1, asked.platform);
++}
++
++/** 🧭️ `path` as the volume spells it. A missing tail is appended to its nearest existing parent; `undefined` when the volume does not answer. */
++const resolvedOf = (path: string, real: (path: string) => string): string | undefined => {
++  const rest: string[] = [];
++  for (let at = path; ; ) {
++    try { const found = real(at); return rest.length === 0 ? found : join(found, ...rest); } catch (error) {
++      const code = (error as { code?: string }).code;
++      if (code !== "ENOENT" && code !== "ENOTDIR") return undefined;
++      const up = dirname(at);
++      if (up === at) return path;
++      rest.unshift(basename(at));
++      at = up;
++    }
++  }
++};
++
++const spelled = (path: string, real: (path: string) => string): readonly string[] | undefined => {
++  const resolved = resolvedOf(path, real);
++  return resolved === undefined ? undefined : [...new Set([keyOf(path), keyOf(resolved)])];
++};
++
++/** 📌️ Whether a volume is mounted exactly at `path`, however the path is spelled. */
++export function mountStateV1(table: MountTableV1, path: string, real: (path: string) => string = realpathSync.native): MountStateV1 {
++  if (table.kind === "unknown") return table;
++  const names = spelled(path, real);
++  if (names === undefined) return { kind: "unknown", reason: "unresolved" };
++  return { kind: table.rows.some(row => names.includes(keyOf(row.path))) ? "mounted" : "not-mounted" };
++}
++
++/** 🪆️ The mount points strictly inside `path`, deepest first. */
++export function mountsBelowV1(table: MountTableV1, path: string, real: (path: string) => string = realpathSync.native): MountsBelowV1 {
++  if (table.kind === "unknown") return table;
++  const names = spelled(path, real);
++  if (names === undefined) return { kind: "unknown", reason: "unresolved" };
++  return { kind: "listed", paths: table.rows.map(row => row.path).filter(found => names.some(name => keyOf(found) !== name && keyOf(found).startsWith(`${name === "/" ? "" : name}/`))).sort((left, right) => right.length - left.length) };
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🗻️mount-table/🧪️tests/🐍️.py
+@@ -0,0 +1,99 @@
++"""Independent answer for the mount table cases."""
++import json
++import posixpath
++import re
++import sys
++
++
++def row_of(line, platform):
++    device, on, rest = line.partition(" on ")
++    body, opening, options = rest.rpartition(" (")
++    if not on or not device or not opening or not options.endswith(")") or "(" in options or options[:-1].find(")") >= 0:
++        return None
++    if platform == "darwin":
++        path, kind = body, options[:-1].split(",")[0]
++    else:
++        path, separator, kind = body.rpartition(" type ")
++        if not separator or " " in kind:
++            return None
++    return {"device": device, "path": path, "type": kind.strip()} if path and kind else None
++
++
++def volumes_of(text):
++    blocks = re.split(r"(?m)^[ \t]*(\\\\\?\\Volume\{[0-9a-fA-F-]{36}\}\\)[ \t]*\r?$", text)
++    if len(blocks) == 1:
++        return "no-root"
++    rows = []
++    for device, body in zip(blocks[1::2], blocks[2::2]):
++        entries = [line.strip() for line in body.split("\n") if line[:1] in (" ", "\t") and line.strip()]
++        if not entries:
++            return "cut-off"
++        for entry in entries:
++            if re.match(r"[A-Za-z]:\\", entry):
++                rows.append({"device": device, "path": entry if len(entry) <= 3 else entry.rstrip("\\"), "type": "volume"})
++    return rows
++
++
++def key_of(path):
++    return path.replace("\\", "/").rstrip("/").lower() if re.match(r"[A-Za-z]:", path) else path
++
++
++def resolved_of(query):
++    fails, links = query.get("fails", {}), query.get("links", {})
++    at, rest = query["path"], []
++    while True:
++        code = fails.get(at)
++        if code is None:
++            found = links.get(at, query["real"] if at == query["path"] else at)
++            return posixpath.join(found, *rest) if rest else found
++        if code not in ("ENOENT", "ENOTDIR"):
++            return None
++        up = posixpath.dirname(at)
++        if up == at:
++            return query["path"]
++        rest.insert(0, posixpath.basename(at))
++        at = up
++
++
++def table_of(run, platform):
++    if platform not in ("darwin", "linux", "win32"):
++        return {"kind": "unknown", "reason": "platform"}
++    if run.get("error", {}).get("code") == "ETIMEDOUT" or run["signal"] is not None:
++        return {"kind": "unknown", "reason": "timeout"}
++    if "error" in run or run["status"] != 0:
++        return {"kind": "unknown", "reason": "failed"}
++    text = run["stdout"] or ""
++    if not text:
++        return {"kind": "unknown", "reason": "empty"}
++    if platform == "win32":
++        found = volumes_of(text)
++        if isinstance(found, str):
++            return {"kind": "unknown", "reason": found}
++        if not any(re.fullmatch(r"[A-Za-z]:\\", row["path"]) for row in found):
++            return {"kind": "unknown", "reason": "no-root"}
++        return {"kind": "read", "rows": found}
++    rows = [row_of(line, platform) for line in text[:-1].split("\n")]
++    if not text.endswith("\n") or None in rows:
++        return {"kind": "unknown", "reason": "cut-off"}
++    if not any(row["path"] == "/" for row in rows):
++        return {"kind": "unknown", "reason": "no-root"}
++    return {"kind": "read", "rows": rows}
++
++
++vectors = json.load(sys.stdin)
++tables = [table_of(case["run"], case["platform"]) for case in vectors["cases"]]
++answers = []
++for query in vectors["queries"]:
++    table = tables[query["case"]]
++    if table["kind"] == "unknown":
++        answers.append({"state": table, "below": None})
++        continue
++    resolved = resolved_of(query)
++    if resolved is None:
++        answers.append({"state": {"kind": "unknown", "reason": "unresolved"}, "below": None})
++        continue
++    names = {key_of(query["path"]), key_of(resolved)}
++    paths = [row["path"] for row in table["rows"]]
++    below = sorted((path for path in paths if any(key_of(path) != name and key_of(path).startswith(name.rstrip("/") + "/") for name in names)), key=len, reverse=True)
++    answers.append({"state": {"kind": "mounted" if names & {key_of(path) for path in paths} else "not-mounted"}, "below": below})
++print(json.dumps({"tables": tables, "answers": answers}))
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🗻️mount-table/🧪️tests/🔣️.json
+@@ -0,0 +1,475 @@
++{
++ "cases": [
++  {
++   "name": "a whole macOS table",
++   "platform": "darwin",
++   "run": {
++    "status": 0,
++    "signal": null,
++    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n/dev/disk9s1 on /x/b/r/m (apfs, local, nodev, nosuid, journaled)\n/dev/disk10s1 on /x/b/r/m/in (one) (hfs, local)\n"
++   },
++   "table": {
++    "kind": "read",
++    "rows": [
++     {
++      "device": "/dev/disk3s1s1",
++      "path": "/",
++      "type": "apfs"
++     },
++     {
++      "device": "/dev/disk9s1",
++      "path": "/x/b/r/m",
++      "type": "apfs"
++     },
++     {
++      "device": "/dev/disk10s1",
++      "path": "/x/b/r/m/in (one)",
++      "type": "hfs"
++     }
++    ]
++   }
++  },
++  {
++   "name": "a whole Linux table",
++   "platform": "linux",
++   "run": {
++    "status": 0,
++    "signal": null,
++    "stdout": "/dev/sda1 on / type ext4 (rw,relatime)\n"
++   },
++   "table": {
++    "kind": "read",
++    "rows": [
++     {
++      "device": "/dev/sda1",
++      "path": "/",
++      "type": "ext4"
++     }
++    ]
++   }
++  },
++  {
++   "name": "mount fails",
++   "platform": "darwin",
++   "run": {
++    "status": 1,
++    "signal": null,
++    "stdout": ""
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "failed"
++   }
++  },
++  {
++   "name": "mount fails after printing a table",
++   "platform": "darwin",
++   "run": {
++    "status": 1,
++    "signal": null,
++    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n"
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "failed"
++   }
++  },
++  {
++   "name": "mount is not there",
++   "platform": "linux",
++   "run": {
++    "status": null,
++    "signal": null,
++    "stdout": null,
++    "error": {
++     "code": "ENOENT"
++    }
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "failed"
++   }
++  },
++  {
++   "name": "mount times out",
++   "platform": "darwin",
++   "run": {
++    "status": null,
++    "signal": "SIGKILL",
++    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n",
++    "error": {
++     "code": "ETIMEDOUT"
++    }
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "timeout"
++   }
++  },
++  {
++   "name": "mount prints nothing",
++   "platform": "darwin",
++   "run": {
++    "status": 0,
++    "signal": null,
++    "stdout": ""
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "empty"
++   }
++  },
++  {
++   "name": "the table is cut off inside a line",
++   "platform": "darwin",
++   "run": {
++    "status": 0,
++    "signal": null,
++    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n/dev/disk9s1 on /x/b/r/m (apfs"
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "cut-off"
++   }
++  },
++  {
++   "name": "a line is torn",
++   "platform": "darwin",
++   "run": {
++    "status": 0,
++    "signal": null,
++    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n/dev/disk9s1 on /x/b\n"
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "cut-off"
++   }
++  },
++  {
++   "name": "the table has no root",
++   "platform": "darwin",
++   "run": {
++    "status": 0,
++    "signal": null,
++    "stdout": "/dev/disk9s1 on /x/b/r/m (apfs, local, nodev, nosuid, journaled)\n"
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "no-root"
++   }
++  },
++  {
++   "name": "a Windows listing",
++   "platform": "win32",
++   "run": {
++    "status": 0,
++    "signal": null,
++    "stdout": "Creates, deletes, or lists a volume mount point.\r\n\r\nMOUNTVOL [drive:]path VolumeName\r\n\r\nPossible values for VolumeName along with current mount points are:\r\n\r\n    \\\\?\\Volume{00000001-0000-0000-0000-100000000000}\\\r\n        C:\\\r\n\r\n    \\\\?\\Volume{00000002-0000-0000-0000-100000000000}\\\r\n        C:\\x\\b\\r\\m\\\r\n        D:\\\r\n\r\n    \\\\?\\Volume{00000003-0000-0000-0000-100000000000}\\\r\n        *** NO MOUNT POINTS ***\r\n\r\n"
++   },
++   "table": {
++    "kind": "read",
++    "rows": [
++     {
++      "device": "\\\\?\\Volume{00000001-0000-0000-0000-100000000000}\\",
++      "path": "C:\\",
++      "type": "volume"
++     },
++     {
++      "device": "\\\\?\\Volume{00000002-0000-0000-0000-100000000000}\\",
++      "path": "C:\\x\\b\\r\\m",
++      "type": "volume"
++     },
++     {
++      "device": "\\\\?\\Volume{00000002-0000-0000-0000-100000000000}\\",
++      "path": "D:\\",
++      "type": "volume"
++     }
++    ]
++   }
++  },
++  {
++   "name": "a German Windows listing",
++   "platform": "win32",
++   "run": {
++    "status": 0,
++    "signal": null,
++    "stdout": "Creates, deletes, or lists a volume mount point.\r\n\r\nMOUNTVOL [drive:]path VolumeName\r\n\r\nMögliche Werte für VolumeName mit aktuellen Bereitstellungspunkten:\r\n\r\n    \\\\?\\Volume{00000001-0000-0000-0000-100000000000}\\\r\n        C:\\\r\n\r\n    \\\\?\\Volume{00000002-0000-0000-0000-100000000000}\\\r\n        C:\\x\\b\\r\\m\\\r\n        D:\\\r\n\r\n    \\\\?\\Volume{00000003-0000-0000-0000-100000000000}\\\r\n        *** KEINE BEREITSTELLUNGSPUNKTE ***\r\n\r\n"
++   },
++   "table": {
++    "kind": "read",
++    "rows": [
++     {
++      "device": "\\\\?\\Volume{00000001-0000-0000-0000-100000000000}\\",
++      "path": "C:\\",
++      "type": "volume"
++     },
++     {
++      "device": "\\\\?\\Volume{00000002-0000-0000-0000-100000000000}\\",
++      "path": "C:\\x\\b\\r\\m",
++      "type": "volume"
++     },
++     {
++      "device": "\\\\?\\Volume{00000002-0000-0000-0000-100000000000}\\",
++      "path": "D:\\",
++      "type": "volume"
++     }
++    ]
++   }
++  },
++  {
++   "name": "a Windows listing without a volume line",
++   "platform": "win32",
++   "run": {
++    "status": 0,
++    "signal": null,
++    "stdout": "Creates, deletes, or lists a volume mount point.\r\n\r\nMOUNTVOL [drive:]path VolumeName\r\n\r\nPossible values for VolumeName along with current mount points are:\r\n\r\n"
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "no-root"
++   }
++  },
++  {
++   "name": "a Windows listing cut off after a volume line",
++   "platform": "win32",
++   "run": {
++    "status": 0,
++    "signal": null,
++    "stdout": "Creates, deletes, or lists a volume mount point.\r\n\r\nMOUNTVOL [drive:]path VolumeName\r\n\r\nPossible values for VolumeName along with current mount points are:\r\n\r\n    \\\\?\\Volume{00000001-0000-0000-0000-100000000000}\\\r\n"
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "cut-off"
++   }
++  },
++  {
++   "name": "a Windows listing without a drive root",
++   "platform": "win32",
++   "run": {
++    "status": 0,
++    "signal": null,
++    "stdout": "Creates, deletes, or lists a volume mount point.\r\n\r\nMOUNTVOL [drive:]path VolumeName\r\n\r\nPossible values for VolumeName along with current mount points are:\r\n\r\n    \\\\?\\Volume{00000003-0000-0000-0000-100000000000}\\\r\n        *** NO MOUNT POINTS ***\r\n\r\n"
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "no-root"
++   }
++  },
++  {
++   "name": "mountvol fails",
++   "platform": "win32",
++   "run": {
++    "status": 1,
++    "signal": null,
++    "stdout": ""
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "failed"
++   }
++  },
++  {
++   "name": "nothing can ask on another system",
++   "platform": "aix",
++   "run": {
++    "status": 0,
++    "signal": null,
++    "stdout": "x\n"
++   },
++   "table": {
++    "kind": "unknown",
++    "reason": "platform"
++   }
++  }
++ ],
++ "queries": [
++  {
++   "name": "mounted",
++   "case": 0,
++   "path": "/x/b/r/m",
++   "real": "/x/b/r/m",
++   "state": {
++    "kind": "mounted"
++   },
++   "below": [
++    "/x/b/r/m/in (one)"
++   ]
++  },
++  {
++   "name": "not mounted",
++   "case": 0,
++   "path": "/x/b/u/m",
++   "real": "/x/b/u/m",
++   "state": {
++    "kind": "not-mounted"
++   },
++   "below": []
++  },
++  {
++   "name": "mounted under the resolved spelling",
++   "case": 0,
++   "path": "/link/m",
++   "real": "/x/b/r/m",
++   "state": {
++    "kind": "mounted"
++   },
++   "below": [
++    "/x/b/r/m/in (one)"
++   ]
++  },
++  {
++   "name": "deepest first",
++   "case": 0,
++   "path": "/x",
++   "real": "/x",
++   "state": {
++    "kind": "not-mounted"
++   },
++   "below": [
++    "/x/b/r/m/in (one)",
++    "/x/b/r/m"
++   ]
++  },
++  {
++   "name": "an unread table answers nothing",
++   "case": 7,
++   "path": "/x/b/r/m",
++   "real": "/x/b/r/m",
++   "state": {
++    "kind": "unknown",
++    "reason": "cut-off"
++   },
++   "below": null
++  },
++  {
++   "name": "a mounted Windows folder, any case and slash",
++   "case": 10,
++   "path": "c:/X/B/R/M/",
++   "real": "c:/X/B/R/M/",
++   "state": {
++    "kind": "mounted"
++   },
++   "below": []
++  },
++  {
++   "name": "a folder above a Windows mount",
++   "case": 10,
++   "path": "C:\\x",
++   "real": "C:\\x",
++   "state": {
++    "kind": "not-mounted"
++   },
++   "below": [
++    "C:\\x\\b\\r\\m"
++   ]
++  },
++  {
++   "name": "a volume that answers EIO is not known to be unmounted",
++   "case": 0,
++   "path": "/x/b/r/m",
++   "real": "/x/b/r/m",
++   "fails": {
++    "/x/b/r/m": "EIO"
++   },
++   "links": {},
++   "state": {
++    "kind": "unknown",
++    "reason": "unresolved"
++   },
++   "below": null
++  },
++  {
++   "name": "a volume that answers ENXIO is not known to be unmounted",
++   "case": 0,
++   "path": "/x/b/r/m",
++   "real": "/x/b/r/m",
++   "fails": {
++    "/x/b/r/m": "ENXIO"
++   },
++   "links": {},
++   "state": {
++    "kind": "unknown",
++    "reason": "unresolved"
++   },
++   "below": null
++  },
++  {
++   "name": "a volume that answers EACCES is not known to be unmounted",
++   "case": 0,
++   "path": "/x/b/r/m",
++   "real": "/x/b/r/m",
++   "fails": {
++    "/x/b/r/m": "EACCES"
++   },
++   "links": {},
++   "state": {
++    "kind": "unknown",
++    "reason": "unresolved"
++   },
++   "below": null
++  },
++  {
++   "name": "a symlinked parent with a missing last part",
++   "case": 0,
++   "path": "/link/m",
++   "real": "/link/m",
++   "fails": {
++    "/link/m": "ENOENT"
++   },
++   "links": {
++    "/link": "/x/b/r"
++   },
++   "state": {
++    "kind": "mounted"
++   },
++   "below": [
++    "/x/b/r/m/in (one)"
++   ]
++  },
++  {
++   "name": "a missing folder is not mounted",
++   "case": 0,
++   "path": "/x/b/u/m",
++   "real": "/x/b/u/m",
++   "fails": {
++    "/x/b/u/m": "ENOENT",
++    "/x/b/u": "ENOENT"
++   },
++   "links": {},
++   "state": {
++    "kind": "not-mounted"
++   },
++   "below": []
++  },
++  {
++   "name": "a path through a file is not mounted",
++   "case": 0,
++   "path": "/x/b/file/m",
++   "real": "/x/b/file/m",
++   "fails": {
++    "/x/b/file/m": "ENOTDIR"
++   },
++   "links": {},
++   "state": {
++    "kind": "not-mounted"
++   },
++   "below": []
++  },
++  {
++   "name": "a parent that does not answer is unknown",
++   "case": 0,
++   "path": "/x/dead/m",
++   "real": "/x/dead/m",
++   "fails": {
++    "/x/dead/m": "ENOENT",
++    "/x/dead": "EIO"
++   },
++   "links": {},
++   "state": {
++    "kind": "unknown",
++    "reason": "unresolved"
++   },
++   "below": null
++  }
++ ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🗻️mount-table/🧪️tests/🟦️.ts
+@@ -0,0 +1,65 @@
++/** 🧪️ Contract: every run of `mount` gives the frozen table, the independent table and a schema-valid one; a made-up `mount` that fails, hangs, prints nothing or stops in the middle never says "not mounted".
++ * @see ./🔣️.json */
++import { expect, test } from "bun:test";
++import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import Ajv from "ajv";
++import vectors from "./🔣️.json" with { type: "json" };
++import schema from "../🧬️schema/🔣️.json" with { type: "json" };
++import { judgeMountTableV1, mountsBelowV1, mountStateV1, readMountTableSyncV1, type MountRunV1, type MountTableV1 } from "../🟦️.ts";
++
++const tables = () => vectors.cases.map(row => judgeMountTableV1(row.run as MountRunV1, row.platform));
++
++test("every case equals the frozen table, the independent table and the schema", () => {
++  const oracle = Bun.spawnSync(["python3", "-I", join(import.meta.dirname, "🐍️.py")], { stdin: Buffer.from(JSON.stringify(vectors)) });
++  expect(oracle.exitCode, oracle.stderr.toString()).toBe(0);
++  const valid = new Ajv({ strict: true }).compile({ definitions: schema.definitions, $ref: "#/definitions/Table" });
++  const found = tables();
++  vectors.cases.forEach((row, index) => { expect(found[index], row.name).toEqual(row.table as MountTableV1); expect(valid(found[index]), row.name).toBe(true); });
++  const answers = vectors.queries.map(query => {
++    const made = query as { fails?: Record<string, string>; links?: Record<string, string> };
++    const real = (path: string) => {
++      const code = made.fails?.[path];
++      if (code !== undefined) throw Object.assign(Error(code), { code });
++      return made.links?.[path] ?? (path === query.path ? query.real : path);
++    }, below = mountsBelowV1(found[query.case]!, query.path, real);
++    return { state: mountStateV1(found[query.case]!, query.path, real), below: below.kind === "listed" ? below.paths : null };
++  });
++  expect(answers).toEqual(vectors.queries.map(query => ({ state: query.state, below: query.below })) as never);
++  expect(JSON.parse(oracle.stdout.toString())).toEqual({ tables: found, answers });
++});
++
++test.each([
++  ["fails", "process.exit(1)", "failed"],
++  ["times out", "setTimeout(()=>{},30000)", "timeout"],
++  ["prints nothing", "process.exit(0)", "empty"],
++  ["prints a cut-off table", "process.stdout.write('/dev/a on / (apfs, local)\\n/dev/b on /x (ap')", "cut-off"],
++])("a made-up mount that %s leaves the state unknown", (_name, script, reason) => {
++  const table = readMountTableSyncV1(2000, { program: process.execPath, args: ["-e", script], platform: "darwin" });
++  expect(mountStateV1(table, "/x")).toEqual({ kind: "unknown", reason: reason as never });
++});
++
++const tableWith = (path: string): MountTableV1 => ({ kind: "read", rows: [{ device: "x", path: "/", type: "apfs" }, { device: "y", path, type: "apfs" }] });
++
++test.skipIf(process.platform === "win32")("a mount point is found through a symlinked parent when its last part is missing", () => {
++  const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), "semio-mounts-")));
++  try {
++    mkdirSync(join(scratch, "real"));
++    symlinkSync(join(scratch, "real"), join(scratch, "link"));
++    expect(mountStateV1(tableWith(join(scratch, "real", "m")), join(scratch, "link", "m"))).toEqual({ kind: "mounted" });
++  } finally { rmSync(scratch, { recursive: true, force: true }); }
++});
++
++test.skipIf(process.platform !== "darwin")("another case of the same folder is the same mount point", () => {
++  const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), "semio-mounts-")));
++  try {
++    mkdirSync(join(scratch, "Volume"));
++    expect(mountStateV1(tableWith(join(scratch, "Volume")), join(scratch, "vOLUME"))).toEqual({ kind: "mounted" });
++    expect(mountsBelowV1(tableWith(join(scratch, "Volume")), scratch.toUpperCase())).toEqual({ kind: "listed", paths: [join(scratch, "Volume")] });
++  } finally { rmSync(scratch, { recursive: true, force: true }); }
++});
++
++test.skipIf(process.platform === "win32")("this machine's table is read and has its root", () => {
++  expect(mountStateV1(readMountTableSyncV1(), "/")).toEqual({ kind: "mounted" });
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🗻️mount-table/🧬️schema/🔣️.json
+@@ -0,0 +1,27 @@
++{
++ "$schema": "http://json-schema.org/draft-07/schema#",
++ "$id": "semio:framework:process:mount-table",
++ "title": "The one reading of the mount table: read or unknown with the reason. A reading that is not trustworthy never means \"not mounted\".",
++ "definitions": {
++  "Policy": {
++   "const": {
++    "programs": { "darwin": "/sbin/mount", "linux": "mount", "win32": "mountvol" },
++    "milliseconds": 10000,
++    "maximumBytes": 4194304
++   }
++  },
++  "Reason": { "enum": ["platform", "failed", "timeout", "empty", "cut-off", "no-root", "unresolved"] },
++  "Row": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["device", "path", "type"],
++   "properties": { "device": { "type": "string", "minLength": 1 }, "path": { "type": "string", "minLength": 1 }, "type": { "type": "string", "minLength": 1 } }
++  },
++  "Table": {
++   "oneOf": [
++    { "type": "object", "additionalProperties": false, "required": ["kind", "rows"], "properties": { "kind": { "const": "read" }, "rows": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/Row" } } } },
++    { "type": "object", "additionalProperties": false, "required": ["kind", "reason"], "properties": { "kind": { "const": "unknown" }, "reason": { "$ref": "#/definitions/Reason" } } }
++   ]
++  }
++ }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts
+@@ -1,3 +1,4 @@
++import type{MountTableV1}from"../../../../../../../../🔨️modules/🏃️process/🗻️mount-table/🟦️.ts";
+ import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../../📥️caller/🚪️command/🟦️.ts";
+ import {spawn} from "node:child_process";
+ import {INODE_PRESSURE_V1,inodePressureFactsV1,type InodePressureV1} from "../../../🧹️cache-gc/🔢️inode-pressure/🟦️.ts";
+@@ -47,7 +48,7 @@
+  return false;
+ }
+ 
+-export type RealDiskContextV1=Readonly<{workspace:string;home:string;tmp:string;uid:number;environment:Readonly<Record<string,string|undefined>>;now?:()=>number;alive?:(pid:number)=>boolean;dryRun?:boolean;background?:boolean;ledger?:(signal?:AbortSignal,reclaimBytes?:number,areas?:string,dryRun?:boolean)=>Promise<void>;inodeFacts?:(target:InodePressureV1)=>number|null;inodeLedger?:(target:InodePressureV1,signal?:AbortSignal)=>Promise<void>;imageBacked?:boolean;language?:DiskLanguageV1;report?:(line:string)=>void;pressure?:VolumePressureV1;reclaimPressure?:VolumePressureV1&Readonly<{freeBytes:()=>number|undefined}>;compact?:(storeRoot:string,originId:string,signal?:AbortSignal)=>Promise<ReplicaCompactionV1>;free?:()=>number|undefined}>;
++export type RealDiskContextV1=Readonly<{mountTable?:()=>MountTableV1;workspace:string;home:string;tmp:string;uid:number;environment:Readonly<Record<string,string|undefined>>;now?:()=>number;alive?:(pid:number)=>boolean;dryRun?:boolean;background?:boolean;ledger?:(signal?:AbortSignal,reclaimBytes?:number,areas?:string,dryRun?:boolean)=>Promise<void>;inodeFacts?:(target:InodePressureV1)=>number|null;inodeLedger?:(target:InodePressureV1,signal?:AbortSignal)=>Promise<void>;imageBacked?:boolean;language?:DiskLanguageV1;report?:(line:string)=>void;pressure?:VolumePressureV1;reclaimPressure?:VolumePressureV1&Readonly<{freeBytes:()=>number|undefined}>;compact?:(storeRoot:string,originId:string,signal?:AbortSignal)=>Promise<ReplicaCompactionV1>;free?:()=>number|undefined}>;
+ 
+ /** 💽️ The volume path and required free bytes of a recovery request. */
+ type VolumePressureV1=Readonly<{path:string;requiredFreeBytes:number}>;
+@@ -227,9 +228,9 @@
+    }};}
+    case "worktree-cache-sweep":return{...base,collect:async({signal})=>{
+     if(dryRun)return 0;
+-    const {emergencyPortsV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs"),{meshCollectLedgerV1,meshCollectUndeclaredV1,meshDirectoryV1,meshPolicyV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs"),policy=meshPolicyV1.disk;
++    const {emergencyPortsV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs"),{meshCollectLedgerV1,meshCollectUndeclaredV1,meshDirectoryV1,meshImagePortsV1,meshPolicyV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs"),policy=meshPolicyV1.disk;
+     const free=context.free??context.reclaimPressure?.freeBytes??(()=>freeSpaceSyncV1(context.workspace)?.availableBytes),pressure=context.pressure??context.reclaimPressure,target=pressure?.requiredFreeBytes,measure=()=>free()??null,environment=context.environment as Record<string,string|undefined>;
+-    const reach=emergencyPortsV1(policy.emergency,measure,environment),mounts=():readonly{path:string}[]=>(reach.mounts()??[]) as readonly{path:string}[],ports={free:measure,mounted:(path:string)=>mounts().some(mount=>mount.path===path),nested:(path:string)=>mounts().map(mount=>mount.path).filter((mount:string)=>mount.startsWith(path+"/")).sort((first:string,second:string)=>second.length-first.length),emergency:reach},cancelled=()=>signal?.aborted===true,now=Date.now(),deadline=now+DISK_RECOVERY_POLICY_V1.collectorBudgetMilliseconds,directory=meshDirectoryV1(environment);
++    const reach=emergencyPortsV1(policy.emergency,measure,environment),{mounted,nested}=meshImagePortsV1(policy,environment,context.mountTable),ports={free:measure,mounted,nested,emergency:reach},cancelled=()=>signal?.aborted===true,now=Date.now(),deadline=now+DISK_RECOVERY_POLICY_V1.collectorBudgetMilliseconds,directory=meshDirectoryV1(environment);
+     const before=measure()??0,ledger=meshCollectLedgerV1(directory,context.workspace,now,deadline,ports,cancelled,true);
+     if(ledger.note===undefined)meshCollectUndeclaredV1(directory,context.workspace,now,deadline,ports,cancelled,true,()=>target!==undefined&&(measure()??0)>=target,environment);
+     return Math.max(0,(measure()??before)-before);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧪️tests/🧺️worktree-sweep.test.ts
+@@ -0,0 +1,37 @@
++/** 🧪️ The recovery sweep of the worktree cache takes no mounted volume, and nothing at all while the mount table is unread. */
++import { expect, test } from "bun:test";
++import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { dirname, join } from "node:path";
++import { realDiskWritersV1 } from "../🔌️real/🟦️.ts";
++import { DISK_WRITERS_V1, requireDiskWritersV1 } from "../🟦️.ts";
++import { meshPolicyV1 } from "../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs";
++import type { MountTableV1 } from "../../../../../../../../🔨️modules/🏃️process/🗻️mount-table/🟦️.ts";
++
++const rows = requireDiskWritersV1(DISK_WRITERS_V1).filter(row => row.id === "worktree-cache-sweep");
++
++test.skipIf(process.platform === "win32")("a mounted folder stays, an unread table keeps every folder, an idle one goes", async () => {
++  const workspace = realpathSync(mkdtempSync(join(tmpdir(), "semio-sweep-")));
++  try {
++    const ledger = join(workspace, ...meshPolicyV1.disk.cacheLedger);
++    mkdirSync(dirname(ledger), { recursive: true });
++    writeFileSync(ledger, JSON.stringify({ roots: { native: { directory: ".cache", undeclaredUnusedAgeMs: 60_000, undeclaredQuietMs: 0, ignored: [] } }, areas: [] }));
++    const old = new Date(Date.now() - 30 * 86_400_000);
++    for (const name of ["mounted", "idle"]) {
++      const file = join(workspace, ".cache", name, "data");
++      mkdirSync(dirname(file), { recursive: true });
++      writeFileSync(file, "x");
++      utimesSync(file, old, old);
++      utimesSync(dirname(file), old, old);
++    }
++    const sweep = async (mountTable: () => MountTableV1) => {
++      const [writer] = realDiskWritersV1({ workspace, home: workspace, tmp: workspace, uid: 0, environment: { HOME: workspace }, free: () => 1, mountTable }, rows);
++      await writer!.collect!({ signal: new AbortController().signal } as never);
++      return ["mounted", "idle"].map(name => existsSync(join(workspace, ".cache", name)));
++    };
++    expect(await sweep(() => ({ kind: "unknown", reason: "timeout" }))).toEqual([true, true]);
++    expect(await sweep(() => ({ kind: "read", rows: ["/", join(workspace, ".cache", "mounted")].map(path => ({ device: "x", path, type: "apfs" })) }))).toEqual([true, false]);
++  } finally {
++    rmSync(workspace, { recursive: true, force: true });
++  }
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🌳️worktree-cache/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🌳️worktree-cache/🟦️.ts
+@@ -1,8 +1,9 @@
+ import{formatDiskBytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
+ import{fleetCollectBothV1,type FleetCollectClassOutcomeV1,type FleetCollectItemV1,type FleetCollectKeptV1}from"../🟦️.ts";
++import type{MountTableV1}from"../../../../../../../🔨️modules/🏃️process/🗻️mount-table/🟦️.ts";
+ import{emergencyPortsV1}from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs";
+ import type{EmergencyPortsV1}from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.d.mts";
+-import{meshCollectLedgerV1,meshCollectUndeclaredV1,meshDirectoryV1,meshPolicyV1,meshReclaimV1}from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs";
++import{meshCollectLedgerV1,meshCollectUndeclaredV1,meshDirectoryV1,meshImagePortsV1,meshPolicyV1,meshReclaimV1}from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs";
+ 
+ const DISK=meshPolicyV1.disk;
+ 
+@@ -19,8 +20,8 @@
+ const taken=(state:string)=>state==="removed"||state==="ledger-removed"||state==="ledger-truncated"||state==="would-remove"||state==="would-truncate";
+ const reasonOf=(row:Readonly<{name:string;state:string;code?:string}>):string=>row.state==="kept"?`cache-${row.code??"idle"}`:row.state.includes("truncat")?"cache-runaway-file":row.name==="undeclared-cache"?"cache-undeclared":"cache-aged";
+ 
+-/** 🔌️ What the class asks of the machine: the free bytes of the volume of the checkout (`null` = unreadable) and the emergency ports (open files, mounts, process table); tests replace both. */
+-export type WorktreeCachePortsV1=Readonly<{free():number|null;emergency?:Partial<EmergencyPortsV1>}>;
++/** 🔌️ What the class asks of the machine: the free bytes of the volume of the checkout (`null` = unreadable) and the emergency ports (open files, process table) and the reading of the mount table; tests replace them. */
++export type WorktreeCachePortsV1=Readonly<{free():number|null;emergency?:Partial<EmergencyPortsV1>;table?():MountTableV1}>;
+ 
+ /** 🔌️ The real ports of this machine for a checkout: the free bytes of its volume and the emergency ports of the mesh. */
+ export const realWorktreeCachePortsV1=(free:()=>number|null,environment:NodeJS.ProcessEnv=process.env):WorktreeCachePortsV1=>({free,emergency:emergencyPortsV1(DISK.emergency,free,environment as Record<string,string|undefined>) as EmergencyPortsV1});
+@@ -35,18 +36,18 @@
+  if(free>=reclaim.trigger){const row={path:"worktree-cache",bytes:0,reason:"cache-above-trigger"};options.report?.(fleetCollectBothV1("item.kept",{path:row.path,bytes:"0 MiB",reason:fleetCollectBothV1("reason.cache-above-trigger")}));return{bytes:0,kept:group([row]),keptItems:[row],items:[]};}
+  const nowMs=options.nowMs??Date.now(),deadline=options.deadlineMs??nowMs+policy.collectMilliseconds,emergency=free<policy.floorBytes,items:FleetCollectItemV1[]=[],keptItems:FleetCollectItemV1[]=[];
+  const directory=options.directory??meshDirectoryV1(environment),cancelled=()=>options.signal.aborted;
+- const reach=ports.emergency===undefined?emergencyPortsV1(policy.emergency,ports.free,environment):ports.emergency,mounts=()=>(reach.mounts?.()??[]) as readonly{path:string}[];
+- const meshPorts={free:ports.free,mounted:(path:string)=>mounts().some(mount=>mount.path===path),nested:(path:string)=>mounts().map(mount=>mount.path).filter(mount=>mount.startsWith(path+"/")),emergency:reach};
++ const reach=ports.emergency===undefined?emergencyPortsV1(policy.emergency,ports.free,environment):ports.emergency;
++ const{mounted,nested}=meshImagePortsV1(policy,environment,ports.table),meshPorts={free:ports.free,mounted,nested,emergency:reach};
+  const say=(row:{name:string;state:string;path:string;bytes:number;code?:string}):void=>{
+   const reason=reasonOf(row),entry={path:`${row.name}/${row.path}`,bytes:row.bytes,reason},values={path:entry.path,bytes:formatDiskBytesV1(entry.bytes),reason:fleetCollectBothV1(`reason.${reason}`)};
+   if(taken(row.state)){items.push(entry);options.report?.(fleetCollectBothV1(options.dryRun?"item.would-remove":"item.remove",values));}
+   else{keptItems.push(entry);options.report?.(fleetCollectBothV1("item.kept",values));}
+   options.advance?.();
+  };
+- const ledger=meshCollectLedgerV1(directory,root,nowMs,deadline,meshPorts as never,cancelled,emergency,options.dryRun,say as never);
++ const ledger=meshCollectLedgerV1(directory,root,nowMs,deadline,meshPorts,cancelled,emergency,options.dryRun,say as never);
+  options.signal.throwIfAborted();
+  const target=reclaim.target,gained=()=>items.reduce((sum,row)=>sum+row.bytes,0);
+- if(ledger.note===undefined)meshCollectUndeclaredV1(directory,root,nowMs,deadline,meshPorts as never,cancelled,emergency,()=>options.dryRun?free+gained()>=target:(ports.free()??0)>=target,environment,policy,options.dryRun,say as never);
++ if(ledger.note===undefined)meshCollectUndeclaredV1(directory,root,nowMs,deadline,meshPorts,cancelled,emergency,()=>options.dryRun?free+gained()>=target:(ports.free()??0)>=target,environment,policy,options.dryRun,say as never);
+  options.signal.throwIfAborted();
+  return{bytes:gained(),kept:group(keptItems),keptItems:biggest(keptItems),items:biggest(items)};
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧪️tests/🌳️worktree-cache/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧪️tests/🌳️worktree-cache/🟦️.ts
+@@ -20,10 +20,11 @@
+  for(const entry of entries){const folder=join(root,".cache",entry.name),file=join(folder,"data");mkdirSync(folder,{recursive:true});writeFileSync(file,Buffer.alloc(entry.bytes,1));const at=new Date(now-entry.idleMinutes*60_000);utimesSync(file,at,at);utimesSync(folder,at,at);if(entry.held)held.push(file);if(entry.mounted)mounted.push(folder);}
+  const journal=join(root,".cache","t","history.journal");
+  if(journalBytes!==undefined){mkdirSync(dirname(journal),{recursive:true});writeFileSync(journal,"x");truncateSync(journal,journalBytes);}
+- const reach={open:()=>held.map(path=>({pid:2_000_000_000,command:"holder",fd:"3",path})),mounts:()=>mounted.map(path=>({device:"x",path}))};
+- return{root,journal,now,reach,directory:temporary()};
++ const reach={open:()=>held.map(path=>({pid:2_000_000_000,command:"holder",fd:"3",path}))};
++ const table=()=>({kind:"read" as const,rows:["/",...mounted].map(path=>({device:"x",path,type:"apfs"}))});
++ return{root,journal,now,reach,table,directory:temporary()};
+ };
+-const run=(w:ReturnType<typeof world>,free:number,dryRun:boolean)=>collectWorktreeCacheV1(w.root,{free:()=>free,emergency:w.reach as never},{dryRun,signal:new AbortController().signal,nowMs:w.now,directory:w.directory,policy});
++const run=(w:ReturnType<typeof world>,free:number,dryRun:boolean)=>collectWorktreeCacheV1(w.root,{free:()=>free,emergency:w.reach as never,table:w.table},{dryRun,signal:new AbortController().signal,nowMs:w.now,directory:w.directory,policy});
+ 
+ test("the class is a routine class, declared before the cache-images class that depends on repo cache gc",()=>{
+  expect(FLEET_COLLECT_POLICY_V1.classes).toContain("worktree-cache");
+@@ -59,7 +60,7 @@
+ 
+ test("the signal ends the class before anything is taken",async()=>{
+  const w=world([{name:"old",bytes:5000,idleMinutes:60_000}]),controller=new AbortController();controller.abort();
+- await expect(collectWorktreeCacheV1(w.root,{free:()=>1,emergency:w.reach as never},{dryRun:false,signal:controller.signal,nowMs:w.now,directory:w.directory,policy})).rejects.toThrow();
++ await expect(collectWorktreeCacheV1(w.root,{free:()=>1,emergency:w.reach as never,table:w.table},{dryRun:false,signal:controller.signal,nowMs:w.now,directory:w.directory,policy})).rejects.toThrow();
+  expect(existsSync(join(w.root,".cache","old"))).toBe(true);
+ });
+ 
+@@ -74,3 +75,13 @@
+  expect(outcome.items!.some(item=>item.path.includes("old"))).toBe(true);
+  for(const name of ["current","previous"])expect(existsSync(join(serving,name))).toBe(true);
+ });
++
++test("a folder that is a mounted volume stays, and so does every folder when the mount table is unread",async()=>{
++ const w=world([{name:"mounted",bytes:5000,idleMinutes:60_000,mounted:true},{name:"idle",bytes:5000,idleMinutes:60_000}]);
++ const unread=await collectWorktreeCacheV1(w.root,{free:()=>1,emergency:w.reach as never,table:()=>({kind:"unknown",reason:"timeout"})},{dryRun:false,signal:new AbortController().signal,nowMs:w.now,directory:w.directory,policy});
++ expect(unread.items).toEqual([]);
++ for(const name of ["mounted","idle"])expect(existsSync(join(w.root,".cache",name))).toBe(true);
++ await run(w,1,false);
++ expect(existsSync(join(w.root,".cache","mounted"))).toBe(true);
++ expect(existsSync(join(w.root,".cache","idle"))).toBe(false);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🗻️mount-table/🟨️.d.mts
+@@ -0,0 +1,2 @@
++/** 🗻️ The standalone gate copy of the mount table reader. */
++export * from "../../../../../../../../🔨️modules/🏃️process/🗻️mount-table/🟦️.ts";
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🗻️mount-table/🟨️.mjs
+@@ -0,0 +1,139 @@
++/* 🧰️framework/🔨️modules/🏃️process/🗻️mount-table/🟦️.ts */
++import { spawnSync } from "node:child_process";
++import { realpathSync } from "node:fs";
++import { basename, dirname, join } from "node:path";
++/* 🧰️framework/🔨️modules/🏃️process/🗻️mount-table/🧬️schema/🔣️.json */
++var __️_default = {
++  $schema: "http://json-schema.org/draft-07/schema#",
++  $id: "semio:framework:process:mount-table",
++  title: 'The one reading of the mount table: read or unknown with the reason. A reading that is not trustworthy never means "not mounted".',
++  definitions: {
++    Policy: {
++      const: {
++        programs: { darwin: "/sbin/mount", linux: "mount", win32: "mountvol" },
++        milliseconds: 1e4,
++        maximumBytes: 4194304
++      }
++    },
++    Reason: { enum: ["platform", "failed", "timeout", "empty", "cut-off", "no-root", "unresolved"] },
++    Row: {
++      type: "object",
++      additionalProperties: false,
++      required: ["device", "path", "type"],
++      properties: { device: { type: "string", minLength: 1 }, path: { type: "string", minLength: 1 }, type: { type: "string", minLength: 1 } }
++    },
++    Table: {
++      oneOf: [
++        { type: "object", additionalProperties: false, required: ["kind", "rows"], properties: { kind: { const: "read" }, rows: { type: "array", minItems: 1, items: { $ref: "#/definitions/Row" } } } },
++        { type: "object", additionalProperties: false, required: ["kind", "reason"], properties: { kind: { const: "unknown" }, reason: { $ref: "#/definitions/Reason" } } }
++      ]
++    }
++  }
++};
++
++/* 🧰️framework/🔨️modules/🏃️process/🗻️mount-table/🟦️.ts */
++var policy = __️_default.definitions.Policy.const;
++var lines = { darwin: /^(.+?) on (.+) \(([^(),]+)[^()]*\)$/u, linux: /^(.+?) on (.+) type (\S+) \([^()]*\)$/u };
++function mountvolRowsV1(text) {
++  const rows = [];
++  let volume, answered = true;
++  for (const line of text.split(`
++`).map((row) => row.replace(/\r$/u, ""))) {
++    const named = /^\s*(\\\\\?\\Volume\{[0-9a-fA-F-]{36}\}\\)\s*$/u.exec(line);
++    if (named) {
++      if (!answered)
++        return;
++      volume = named[1];
++      answered = false;
++      continue;
++    }
++    if (volume === undefined || !/^\s+\S/u.test(line))
++      continue;
++    answered = true;
++    const folder = /^\s+([A-Za-z]:\\.*?)\s*$/u.exec(line)?.[1];
++    if (folder !== undefined)
++      rows.push({ device: volume, path: folder.length > 3 ? folder.replace(/\\+$/u, "") : folder, type: "volume" });
++  }
++  return volume === undefined || !answered ? undefined : rows;
++}
++var keyOf = (path) => /^[A-Za-z]:/u.test(path) ? path.normalize("NFC").replaceAll("\\", "/").replace(/\/+$/u, "").toLowerCase() : path.normalize("NFC");
++function judgeMountTableV1(run, platform) {
++  const unknown = (reason) => ({ kind: "unknown", reason });
++  const line = lines[platform];
++  if (line === undefined && platform !== "win32")
++    return unknown("platform");
++  if (run.error?.code === "ETIMEDOUT" || (run.signal ?? null) !== null)
++    return unknown("timeout");
++  if (run.error !== undefined || run.status !== 0)
++    return unknown("failed");
++  const text = run.stdout ?? "";
++  if (text === "")
++    return unknown("empty");
++  if (!text.endsWith(`
++`))
++    return unknown("cut-off");
++  if (line === undefined) {
++    const volumes = mountvolRowsV1(text);
++    if (volumes === undefined)
++      return unknown(text.includes("\\\\?\\Volume{") ? "cut-off" : "no-root");
++    return volumes.some((row) => /^[A-Za-z]:\\$/u.test(row.path)) ? { kind: "read", rows: volumes } : unknown("no-root");
++  }
++  const found = text.slice(0, -1).split(`
++`).map((row) => line.exec(row));
++  if (found.some((match) => match === null))
++    return unknown("cut-off");
++  const rows = found.map((match) => ({ device: match[1], path: match[2], type: match[3].trim() }));
++  return rows.some((row) => row.path === "/") ? { kind: "read", rows } : unknown("no-root");
++}
++function readMountTableSyncV1(milliseconds = policy.milliseconds, command) {
++  const program = policy.programs[process.platform];
++  const asked = command ?? (program === undefined ? undefined : { program, args: [], platform: process.platform });
++  if (asked === undefined)
++    return { kind: "unknown", reason: "platform" };
++  const run = spawnSync(asked.program, [...asked.args], { encoding: "utf8", timeout: asked.milliseconds ?? milliseconds, killSignal: "SIGKILL", maxBuffer: policy.maximumBytes, windowsHide: true });
++  return judgeMountTableV1(run, asked.platform);
++}
++var resolvedOf = (path, real) => {
++  const rest = [];
++  for (let at = path;; ) {
++    try {
++      const found = real(at);
++      return rest.length === 0 ? found : join(found, ...rest);
++    } catch (error) {
++      const code = error.code;
++      if (code !== "ENOENT" && code !== "ENOTDIR")
++        return;
++      const up = dirname(at);
++      if (up === at)
++        return path;
++      rest.unshift(basename(at));
++      at = up;
++    }
++  }
++};
++var spelled = (path, real) => {
++  const resolved = resolvedOf(path, real);
++  return resolved === undefined ? undefined : [...new Set([keyOf(path), keyOf(resolved)])];
++};
++function mountStateV1(table, path, real = realpathSync.native) {
++  if (table.kind === "unknown")
++    return table;
++  const names = spelled(path, real);
++  if (names === undefined)
++    return { kind: "unknown", reason: "unresolved" };
++  return { kind: table.rows.some((row) => names.includes(keyOf(row.path))) ? "mounted" : "not-mounted" };
++}
++function mountsBelowV1(table, path, real = realpathSync.native) {
++  if (table.kind === "unknown")
++    return table;
++  const names = spelled(path, real);
++  if (names === undefined)
++    return { kind: "unknown", reason: "unresolved" };
++  return { kind: "listed", paths: table.rows.map((row) => row.path).filter((found) => names.some((name) => keyOf(found) !== name && keyOf(found).startsWith(`${name === "/" ? "" : name}/`))).sort((left, right) => right.length - left.length) };
++}
++export {
++  judgeMountTableV1,
++  mountStateV1,
++  mountsBelowV1,
++  readMountTableSyncV1
++};
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🗻️mount-table/🧪️tests/🟦️.ts
+@@ -0,0 +1,14 @@
++/** 🧪️ The standalone gate copy of the mount table reader equals the build of its source and imports nothing but node built-ins. */
++import { expect, test } from "bun:test";
++import { spawnSync } from "node:child_process";
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++
++const root = join(import.meta.dir, "../../../../../../../../../..");
++
++test("the standalone mount table reader equals the build of the port and imports nothing but node built-ins", () => {
++  const built = spawnSync(process.execPath, ["build", join(root, "🧰️framework/🔨️modules/🏃️process/🗻️mount-table/🟦️.ts"), "--target=node", "--format=esm"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 }).stdout;
++  const copy = readFileSync(join(import.meta.dir, "../🟨️.mjs"), "utf8");
++  expect(copy).toBe(built);
++  expect([...copy.matchAll(/^import .* from "([^"]+)";$/gmu)].map(match => match[1]).filter(name => !name!.startsWith("node:"))).toEqual([]);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs
+@@ -1,6 +1,7 @@
+ /** 🚨️ Reclaims unheld rebuildable caches below the emergency floor. Mounted partitions are released without force before being moved, and remain at their original path if release fails. Node built-ins allow the same collector to run in the mesh and repository gate.
+  * @see ../🧬️schema/🔣️.json
+  * @see ../../../../../📚️library/🏗️build/🧺️fleet-collect/🧱️repository-partitions/🟦️.ts */
++import {readMountTableSyncV1} from "../🗻️mount-table/🟨️.mjs";
+ import {spawnSync} from "node:child_process";
+ import {createHash} from "node:crypto";
+ import {existsSync,lstatSync,readFileSync,readdirSync,realpathSync,renameSync,rmdirSync,statSync,unlinkSync} from "node:fs";
+@@ -97,7 +98,7 @@
+   const ran=run("lsof",["-n","-P","-Fpcfn"],policy.holdersMilliseconds);
+   return cache=ran.error!==undefined||(ran.status!==0&&ran.status!==1)||String(ran.stdout??"").length===0?null:emergencyParseOpenV1(ran.stdout);
+  };
+- const mounts=()=>{const ran=run(process.platform==="win32"?"cmd":"mount",process.platform==="win32"?["/c","exit","0"]:[],policy.holdersMilliseconds);return ran.status!==0||process.platform==="win32"?null:ran.stdout.split("\n").map(line=>/^(\S+) on (.+?) (?:\(|type )/u.exec(line)).filter(match=>match!==null).map(match=>({device:match[1],path:match[2]}));};
++ const mounts=()=>{const table=readMountTableSyncV1(policy.holdersMilliseconds);return table.kind==="read"?table.rows.map(({device,path})=>({device,path})):null;};
+  return {
+   free,
+   fresh:()=>{cache=undefined;},
+@@ -224,7 +225,7 @@
+   const safe=(afterRelease=false)=>{
+    ports.fresh();
+    if(!item.stamp||ports.stamp(item.path)!==item.stamp)return false;
+-   if(item.kind!=="tree"){const observed=ports.mounts();if(observed===null||(!item.mounted||afterRelease)&&observed.some(mount=>item.names.some(name=>under(mount.path,name))))return false;if(!item.mounted||afterRelease){const attached=ports.attachments();if(attached===null||attached.some(path=>item.names.some(name=>under(path,name)||under(ports.realpath(path),ports.realpath(name)))))return false;}}
++   if(item.kind!=="tree"){const observed=ports.mounts();if(!Array.isArray(observed)||(!item.mounted||afterRelease)&&observed.some(mount=>item.names.some(name=>under(mount.path,name))))return false;if(!item.mounted||afterRelease){const attached=ports.attachments();if(attached===null||attached.some(path=>item.names.some(name=>under(path,name)||under(ports.realpath(path),ports.realpath(name)))))return false;}}
+    const fresh=ports.open(),currentLeases=emergencyLeasesV1(worktree,policy,ports,Date.now());
+    if(fresh===null||currentLeases===null)return false;
+    const relevant=fresh.filter(row=>row.fd==="cwd"||!policy.releaseCommands.includes(row.command));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs
+@@ -2,6 +2,7 @@
+  * @see ../../🧬️schema/🔣️.json
+  * @see ../🟨️.mjs
+  * @see ./🧪️tests/🟦️.ts */
++import {readMountTableSyncV1} from "../../🗻️mount-table/🟨️.mjs";
+ import {spawnSync} from "node:child_process";
+ import {chmodSync,closeSync,lstatSync,openSync,readFileSync,readSync,readdirSync,statSync,unlinkSync} from "node:fs";
+ import {join} from "node:path";
+@@ -40,7 +41,7 @@
+  isLink:path=>{try{return lstatSync(path).isSymbolicLink();}catch{return false;}},
+  machine:worktree=>{try{return JSON.parse(readFileSync(join(worktree,".cache","f","machine.json"),"utf8"));}catch{return null;}},
+  thin:args=>{const ran=spawnSync(policy.snapshots.command,args,{encoding:"utf8",timeout:policy.snapshots.milliseconds,windowsHide:true});return {status:ran.status,error:String(ran.stderr||ran.error?.message||"").trim().slice(0,200)};},
+- mountsOf:()=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8",timeout:policy.overlayVolume.milliseconds,windowsHide:true});return ran.status===0?String(ran.stdout).split("\n").map(line=>/^(\S+) on (.+?) \(/u.exec(line)).filter(match=>match!==null).map(match=>({device:match[1],path:match[2]})):null;},
++ mountsOf:()=>{const table=readMountTableSyncV1(policy.overlayVolume.milliseconds);return table.kind==="read"?table.rows.map(({device,path})=>({device,path})):null;},
+  unlink:path=>unlinkSync(path),
+  published:(worktree,wanted,deadline)=>reclaimPublishedV1(worktree,wanted,policy.lostProof,deadline),
+  allocated:path=>{try{const info=lstatSync(path);return info.blocks===undefined?info.size:info.blocks*512;}catch{return 0;}},
+@@ -262,14 +263,14 @@
+  const open=ports.open(),ghosts=open===null?[]:names.filter(name=>!ports.exists(name)&&open.some(item=>item.path===name&&rule.helpers.includes(item.command)));
+  const present=ports.exists(mount)||images.length>0||ghosts.length>0;
+  if(!present)return {...result,active:false};
+- const bytes=images.reduce((sum,image)=>sum+ports.allocated(image),0),mounts=ports.mountsOf(),mounted=mounts===null?null:mounts.some(item=>item.path===mount||item.path===ports.realpath(mount));
++ const bytes=images.reduce((sum,image)=>sum+ports.allocated(image),0),mounts=ports.mountsOf(),mounted=!Array.isArray(mounts)?null:mounts.some(item=>item.path===mount||item.path===ports.realpath(mount));
+  const holders=open===null?null:reclaimOverlayHoldersV1(open,[mount,ports.realpath(mount)],ports.self),pid=ports.exists(lock)?ports.lockPid(lock):0,verdict=reclaimOverlayVerdictV1({present,mounted,identified:mounted===true&&rule.identities.some(name=>ports.exists(join(mount,name))),holders,landLive:pid>0&&!ports.self.includes(pid)&&ports.alive(pid)});
+  if(verdict==="holders-unknown")return row("kept",bytes,0,"mesh.emergency-holders-unknown",{});
+  if(verdict==="foreign")return row("kept",bytes,0,"mesh.emergency-overlay-foreign",{});
+  if(verdict==="land-active")return row("kept",bytes,0,"mesh.emergency-overlay-land",{pid:String(pid)});
+  if(verdict==="held")return row("kept",bytes,0,"mesh.emergency-overlay-held",{holders:holders.map(holder=>`${holder} ${open.find(item=>item.pid===holder)?.command??""}`.trim()).join(", ")});
+  if(request.dryRun===true)return row("would-remove",bytes,0,"mesh.emergency-overlay-would",{count:String(images.length)});
+- if(mounted&&!ports.umount(mount)&&(ports.mountsOf()??[]).some(item=>item.path===mount||item.path===ports.realpath(mount)))return row("failed",bytes,0,"mesh.emergency-overlay-unmount-failed",{error:"umount refused"});
++ if(mounted&&!ports.umount(mount)&&(ports.mountsOf()?.some(item=>item.path===mount||item.path===ports.realpath(mount))??true))return row("failed",bytes,0,"mesh.emergency-overlay-unmount-failed",{error:"umount refused"});
+  ports.fresh();
+  const after=ports.open();
+  if(after===null)return row("kept",bytes,0,"mesh.emergency-holders-unknown",{});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
+@@ -1,4 +1,5 @@
+ /** 🕸️ Declares the mesh script for its TypeScript consumers (tests, healer and the sidecar host); the script itself stays a plain `.mjs` so it runs without a type step. */
++import type { MountsBelowV1, MountStateV1, MountTableV1 } from "./🗻️mount-table/🟨️.mjs";
+ import type { BuildOutputsPortsV1 } from "./🧹️build-outputs/🟨️.mjs";
+ import type { ServiceReportV1, ServiceRunV1 } from "./🩺️service/🟨️.mjs";
+ export type { ServiceReportV1, ServiceRunV1 } from "./🩺️service/🟨️.mjs";
+@@ -188,12 +189,13 @@
+   outputs?: Partial<BuildOutputsPortsV1>;
+   emergency?: Partial<import("./🚨️emergency/🟨️.mjs").EmergencyPortsV1>;
+   free?(): number | null;
+-  mounted?(mount: string): boolean;
++  mounted?(mount: string): MountStateV1;
++  nested?(mount: string): MountsBelowV1;
++  mountsOf?(image: string): MountsBelowV1 | Readonly<{ kind: "unknown"; reason: "image-list" }>;
+   open?(mount: string): readonly number[];
+   detach?(mount: string): boolean;
+   cancelled?(): boolean;
+   spent?(): boolean;
+-  nested?(mount: string): readonly string[];
+   alive?(pid: number): boolean;
+ }
+ /** 🎯️ The reclaim thresholds derived from the hard floor: collect retires images and ledger trees below `trigger` until `target`. */
+@@ -208,6 +210,10 @@
+ export function meshCollectUndeclaredV1(directory: string, worktree: string, nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean, emergency?: boolean, until?: () => boolean, environment?: Record<string, string | undefined>, policy?: MeshRowV1, dryRun?: boolean, say?: (row: MeshRowV1) => void): Readonly<{ bytes: number; files: number; note?: string }>;
+ /** 🗑️ Removes the `birth-*` partitions the cache opener set aside once they are unmounted and quiet for the declared age. */
+ export function meshCollectRetainedBirthsV1(directory: string, roots: readonly string[], nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean): Readonly<{ bytes: number; files: number; note?: string }>;
++/** 💽️ The real image ports of this machine; `table` reads the mount table. */
++export function meshImagePortsV1(policy?: Readonly<Record<string, unknown>>, environment?: Readonly<Record<string, string | undefined>>, table?: () => MountTableV1): Required<Pick<MeshImagePortsV1, "free" | "mounted" | "nested" | "mountsOf" | "open" | "detach">>;
++/** 🔓️ Lets go of a mounted image; `null` only when the mount table was read and nothing is mounted. */
++export function meshReleaseImageV1(mount: string, image: string | undefined, ports: MeshImagePortsV1): string | null;
+ /** 🖼️ Retires build images below the reclaim trigger, least recently written first, never a held or recently written one. */
+ export function meshRetireImagesV1(directory: string, category: Readonly<{ roots: readonly string[] }>, floorBytes: number, nowMs: number, deadline: number, ports: MeshImagePortsV1): MeshImageRowV1[];
+ /** 🗑️ Collects the disk of this machine. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+@@ -13,6 +13,7 @@
+ import {lostEntriesV1,lostFilesReadV1,lostListV1,lostReadJsonV1,lostReadV1,lostRoundReadV1,lostRoundsV1,lostSweepV1,lostTreeV1} from "./🧺️lost/🟨️.mjs";
+ import {gateClosureRowsV1,gateClosureV1,healGateClosureV1,installGateClosureV1} from "./🧩️gate-closure/🟨️.mjs";
+ import {serviceReportV1} from "./🩺️service/🟨️.mjs";
++import {mountsBelowV1,mountStateV1,readMountTableSyncV1} from "./🗻️mount-table/🟨️.mjs";
+ import {meshAddressUnionV1,meshBannerOkV1,meshClosureMissingPathsV1,meshConnectTimeoutV1,meshEnrolPlanV1,meshEntryAdmittedV1,meshEntryBodyV1,meshEntrySignV1,meshEntryVerifyV1,meshProbeNextV1,meshReachCauseV1,meshReachMatrixV1,meshSelfCheckStepV1,meshServicePriorityV1} from "./🧭️reach/🟨️.mjs";
+ import {connect as netConnect} from "node:net";
+ import {createHash,createPrivateKey,createPublicKey,randomBytes} from "node:crypto";
+@@ -186,7 +187,7 @@
+  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
+ };
+ /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
+-export const meshGateVersionV1=39;
++export const meshGateVersionV1=40;
+ 
+ /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
+ export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
+@@ -876,14 +877,10 @@
+ /** 🗂️ The mount table below the home folder, the worktree and `/Volumes`, from `mount` run in a killable child of its own (it reads the kernel table and never touches a mount); `null` when it did not answer in `mountsMilliseconds`, ended badly or the platform has no `mount`. */
+ export function meshMountsV1(platform=meshPlatformV1(),worktree){
+  if(platform==="windows")return null;
+- const run=spawnSync("mount",[],{encoding:"utf8",timeout:meshPolicyV1.disk.mountsMilliseconds,killSignal:"SIGKILL",windowsHide:true,maxBuffer:4*1024*1024});
+- if(run.status!==0||typeof run.stdout!=="string")return null;
++ const table=readMountTableSyncV1(meshPolicyV1.disk.mountsMilliseconds);
++ if(table.kind!=="read")return null;
+  const roots=[homedir(),"/Volumes","/",...worktree===undefined?[]:[worktree]],rows=[];
+- for(const line of run.stdout.split("\n")){
+-  const match=/^(.+?) on (.+?) (?:\(([^,)]+)[,)]|type (\S+))/u.exec(line);if(match===null)continue;
+-  const path=match[2],type=(match[3]??match[4]??"").trim();
+-  if(path==="/"||roots.some(root=>root!=="/"&&(path===root||path.startsWith(`${root}/`))))rows.push({device:match[1].slice(0,120),path:path.slice(0,240),type:type.slice(0,40)});
+- }
++ for(const {device,path,type} of table.rows)if(path==="/"||roots.some(root=>root!=="/"&&(path===root||path.startsWith(`${root}/`))))rows.push({device:device.slice(0,120),path:path.slice(0,240),type:type.slice(0,40)});
+  return rows.slice(0,64);
+ }
+ 
+@@ -1289,11 +1286,11 @@
+  return {level,sinceMs,passes,nextMs,helpKind,helpBytes,notice:meshNoticeV1("mesh.disk-stuck",{level,passes,help})};
+ }
+ 
+-const meshImagePortsV1=(policy=meshPolicyV1.disk,environment=process.env)=>({
++export const meshImagePortsV1=(policy=meshPolicyV1.disk,environment=process.env,table=()=>readMountTableSyncV1(policy.mountsMilliseconds))=>({
+  free:()=>meshFreeBytesV1(environment),
+- mounted:mount=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8",timeout:policy.mountsMilliseconds});return ran.status===0&&ran.stdout.split("\n").some(line=>line.includes(` on ${mount} (`));},
+- nested:mount=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8",timeout:policy.mountsMilliseconds});return ran.status!==0?[]:ran.stdout.split("\n").map(line=>/ on (.+?) \(/u.exec(line)?.[1]).filter(path=>typeof path==="string"&&path.startsWith(`${mount}/`)).sort((left,right)=>right.length-left.length);},
+- mountsOf:image=>{const rows=listDiskImagesV1();if(rows===undefined)return [];const real=realPathV1(image).normalize("NFC");return rows.filter(row=>row.image.normalize("NFC")===real).flatMap(row=>row.mounts);},
++ mounted:mount=>mountStateV1(table(),mount),
++ nested:mount=>mountsBelowV1(table(),mount),
++ mountsOf:image=>{const rows=listDiskImagesV1();if(rows===undefined)return {kind:"unknown",reason:"image-list"};const real=realPathV1(image).normalize("NFC");return {kind:"listed",paths:rows.filter(row=>row.image.normalize("NFC")===real).flatMap(row=>row.mounts)};},
+  open:mount=>{const ran=spawnSync("/usr/sbin/lsof",["-n","-P","-Fp","--",mount],{encoding:"utf8",timeout:policy.imageDetachMilliseconds});return ran.status===0?ran.stdout.split("\n").filter(line=>/^p\d+$/u.test(line)).map(line=>Number(line.slice(1))):ran.error===undefined?[]:[0];},
+  detach:(mount,image)=>{const run=(program,args)=>{const ran=spawnSync(program,args,{encoding:"utf8",timeout:policy.imageDetachMilliseconds});return{status:ran.status,stdout:String(ran.stdout??""),message:String(ran.stderr||ran.error?.message||"").trim().split("\n")[0]??""};},expected=image??listDiskImagesV1({run})?.find(row=>row.mounts.includes(mount))?.image;return expected!==undefined&&detachDiskImageV1({image:expected,mount,force:"never"},{run}).detached;}
+ });
+@@ -1315,11 +1312,14 @@
+  };
+ }
+ 
+-/** 🔓️ Lets go of the volume an image has mounted at `mount`, the one way every retirement takes: volumes mounted inside it (`ports.nested`, deepest first) are detached first, then the image itself, each only when no process has an open file on it (`ports.open`) and a plain, never forced detach is accepted. Answers `null` when the image is not mounted (any more), else the reason it stays as words for the notice.
++/** 🔓️ Lets go of the volume an image has mounted at `mount`, the one way every retirement takes: volumes mounted inside it (`ports.nested`, deepest first) are detached first, then the image itself, each only when no process has an open file on it (`ports.open`) and a plain, never forced detach is accepted. Answers `null` only when the mount table was read and the image is not mounted (any more); an unread table keeps the image. Else the reason it stays as words for the notice.
+  * @see ./🛡️detach/🟨️.mjs */
+ export function meshReleaseImageV1(mount,image,ports){
+- if(!ports.mounted(mount))return null;
+- for(const volume of ports.nested?.(mount)??[]){
++ const state=ports.mounted(mount);
++ if(state?.kind==="not-mounted")return null;
++ const below=ports.nested?.(mount);
++ if(state?.kind!=="mounted"||below?.kind!=="listed")return `the mount table cannot be read (${state?.reason??below?.reason??"unanswered"})`;
++ for(const volume of below.paths){
+   const inside=ports.open(volume);
+   if(inside.length>0||!ports.detach(volume))return inside.some(pid=>pid>0)?`process ${inside.filter(pid=>pid>0).join(", ")} on the nested volume ${volume}`:`the nested volume ${volume} (${inside.length>0?"an unreadable holder":"detach refused"})`;
+  }
+@@ -1328,6 +1328,21 @@
+  return ports.detach(mount,image)?null:"the mounted volume (detach refused)";
+ }
+ 
++/** 🕳️ Why the mounts of an image cannot be told (`undefined` when every question was answered). */
++const meshImageUnreadV1=(paths,images,ports)=>{
++ if(images?.kind!=="listed")return images?.reason??"unanswered";
++ for(const path of paths){const state=ports.mounted?.(path);if(state?.kind!=="mounted"&&state?.kind!=="not-mounted")return state?.reason??"unanswered";}
++ return undefined;
++};
++
++/** 🧭️ Whether `path` neither is nor holds a mount point: `free` only on exactly `not-mounted` and an empty list; `busy` or `unknown` keep. */
++const meshMountFreeV1=(path,ports,at=path)=>{
++ const state=ports.mounted?.(at),below=ports.nested?.(path);
++ if(state?.kind==="not-mounted"&&below?.kind==="listed"&&below.paths?.length===0)return {kind:"free"};
++ if(state?.kind==="mounted"||below?.kind==="listed"&&below.paths?.length>0)return {kind:"busy"};
++ return {kind:"unknown",reason:state?.reason??below?.reason??"unanswered"};
++};
++
+ /** 🖼️ Retires the build images (`.cache/b/<partition>/fixed.dmg`, caches that are rebuilt or fetched again) of this worktree while the free space is below the reclaim trigger (`meshReclaimV1`: the floor plus `reclaimTriggerMarginBytes`) and until it is back at the reclaim target (the floor plus `reclaimTargetMarginBytes`): least recently written first; an image written within `imageQuietMilliseconds`, one a process has open files on, or one that refuses a plain (never forced) detach is kept; volumes mounted inside an image (`ports.nested`, deepest first) are detached the same way first, because a parent image never detaches while a child volume is mounted on it. Each image takes the image, its record and its empty mount directory; every step is appended in both languages to `<mesh>/collect.jsonl`, the loop ends between images when `ports.cancelled()` (default: `<mesh>/collect.cancel` newer than the run) or `ports.spent()` says so, and the rows (`images` of `CollectResult`) carry the size and the bytes each freed. */
+ export function meshRetireImagesV1(directory,category,floorBytes,nowMs,deadline,ports,policy=meshPolicyV1.disk){
+  const rows=[],log=join(directory,"collect.jsonl"),started=Date.now();
+@@ -1346,10 +1361,12 @@
+   if(policy.repositoryOwnedImages.includes(category.name==="placed-images"?row.name.split("-")[0]:row.name)){say(row,"held","mesh.image-repo-managed",{name:row.name,size});continue;}
+   if(age<policy.imageQuietMilliseconds){say(row,"quiet","mesh.image-quiet",{name:row.name,size,age:Math.floor(age/60_000)});continue;}
+   const base=dirname(row.image),mount=join(base,"m");
+-  const holder=[mount,...ports.mountsOf?.(row.image)??[]].filter((path,index,all)=>all.indexOf(path)===index).map(path=>meshReleaseImageV1(path,row.image,ports)).find(why=>why!==null)??null;
++  const images=ports.mountsOf?.(row.image),paths=[...new Set([mount,...images?.kind==="listed"?images.paths:[]])],unread=meshImageUnreadV1(paths,images,ports);
++  if(unread!==undefined){say(row,"held","mesh.image-mounts-unknown",{name:row.name,size,reason:unread});continue;}
++  const holder=paths.map(path=>meshReleaseImageV1(path,row.image,ports)).find(why=>why!==null)??null;
+   if(holder!==null){say(row,"held","mesh.image-held",{name:row.name,size,holder});continue;}
+   appendLine(log,{atMs:Date.now(),name:row.name,state:"removing",bytes:row.bytes,...meshNoticeV1("mesh.image-removing",{name:row.name,size,age:Math.floor(age/3_600_000),free:gib(free()===Infinity?0:free()),floor:gib(trigger)})});
+-  try{const idle=()=>{try{return readdirSync(mount).length===0&&!ports.mounted(mount);}catch{return true;}};rmSync(row.image,{force:true});rmSync(join(base,"image.json"),{force:true});if(category.name==="placed-images"&&idle())rmSync(base,{recursive:true,force:true});else{try{rmdirSync(mount);}catch{}if(!existsSync(row.image)&&!existsSync(mount)&&readdirSync(base).every(name=>policy.imageRemnantNames.includes(name)))rmSync(base,{recursive:true,force:true});}}catch(error){say(row,"failed","mesh.image-failed",{name:row.name,size,error:String(error?.code??error?.message??error)});continue;}
++  try{const idle=()=>{try{return ports.mounted(mount)?.kind==="not-mounted"&&readdirSync(mount).length===0;}catch(error){return error?.code==="ENOENT";}};rmSync(row.image,{force:true});rmSync(join(base,"image.json"),{force:true});if(category.name==="placed-images"&&idle())rmSync(base,{recursive:true,force:true});else{try{rmdirSync(mount);}catch{}if(!existsSync(row.image)&&!existsSync(mount)&&readdirSync(base).every(name=>policy.imageRemnantNames.includes(name)))rmSync(base,{recursive:true,force:true});}}catch(error){say(row,"failed","mesh.image-failed",{name:row.name,size,error:String(error?.code??error?.message??error)});continue;}
+   if(existsSync(row.image)){say(row,"failed","mesh.image-failed",{name:row.name,size,error:"the image file is still there"});continue;}
+   say(row,"removed","mesh.image-removed",{name:row.name,size},row.bytes);
+  }
+@@ -1394,7 +1411,7 @@
+     if(size>area.budgetBytes){try{if(!dryRun)truncateSync(path,0);bytes+=allocated;files++;emit({atMs:Date.now(),name:area.id,state:dryRun?"would-truncate":"ledger-truncated",path:item.name,bytes:size,...meshNoticeV1("mesh.ledger-truncated",{path:item.name,area:area.id,size:`${Math.round(size/2**20)} MiB`,budget:`${Math.round(area.budgetBytes/2**20)} MiB`})});}catch{}continue;}
+    }
+    if(pattern!==undefined){const pid=Number(pattern.exec(item.name)?.groups?.pid);if(!Number.isSafeInteger(pid)||pid<=0||alive(pid))continue;}
+-   if(area.guard==="mounts"&&(ports.mounted(path)||(ports.nested?.(path)??[]).length>0))continue;
++   if(area.guard==="mounts"){const free=meshMountFreeV1(path,ports);if(free.kind==="unknown")emit({atMs:Date.now(),name:area.id,state:"kept",code:"mounts-unknown",path:item.name,bytes:0,...meshNoticeV1("mesh.ledger-mounts-unknown",{path:item.name,area:area.id,reason:free.reason})});if(free.kind!=="free")continue;}
+    let hurry=false;
+    if(meshTouchedSinceV1(path,cutoff,deadline)){
+     if(!emergency||meshTouchedSinceV1(path,nowMs-rule.worktreeCacheAgeMilliseconds,deadline))continue;
+@@ -1444,7 +1461,8 @@
+   const keep=(code,reason)=>emit({atMs:Date.now(),name:"undeclared-cache",state:"kept",code,path:row.name,bytes:row.bytes,...meshNoticeV1("mesh.undeclared-cache-kept",{path:row.name,size:size(row.bytes),reason})});
+   const old=row.idleMs>=normalAge||emergency&&row.idleMs>=hard.worktreeCacheAgeMilliseconds&&row.bytes>=hard.worktreeCacheMinimumBytes;
+   if(!old){keep("idle",emergency&&row.idleMs>=hard.worktreeCacheAgeMilliseconds?`it holds ${size(row.bytes)}, less than the ${size(hard.worktreeCacheMinimumBytes)} below which only the ledger age of ${Math.floor(normalAge/60_000)} min applies, and something inside was written ${Math.floor(row.idleMs/60_000)} min ago`:`something inside was written ${Math.floor(row.idleMs/60_000)} min ago, less than the ${Math.floor((emergency?hard.worktreeCacheAgeMilliseconds:normalAge)/60_000)} min it must be idle`);continue;}
+-  if(ports.mounted(row.path)||(ports.nested?.(row.path)??[]).length>0){keep("mount","it is a mount point");continue;}
++  const free=meshMountFreeV1(row.path,ports);
++  if(free.kind!=="free"){keep(free.kind==="busy"?"mount":"mounts-unknown",free.kind==="busy"?"it is a mount point":`the mount table cannot be read (${free.reason})`);continue;}
+   const names=[...new Set([row.path,(()=>{try{return realpathSync(row.path);}catch{return row.path;}})()])],open=holders();
+   if(open===null){keep("holders-unknown","the open files of the machine cannot be read");continue;}
+   if(emergencyHoldersV1(open,names,[process.pid,process.ppid]).length>0){keep("held","a live process holds a file in it");continue;}
+@@ -1467,7 +1485,7 @@
+    const path=join(root,item.name),mount=join(path,"m");let device,inner;
+    try{device=lstatSync(path).dev;inner=lstatSync(mount,{throwIfNoEntry:false})?.dev;}catch{continue;}
+    const size=meshTreeSizeV1(path,deadline),text=`${Math.round(size.bytes/2**30*100)/100} GiB`;
+-   const reason=(inner!==undefined&&inner!==device)||ports.mounted(mount)||(ports.nested?.(path)??[]).length>0?"it is still a mount point until the next restart":meshTouchedSinceV1(path,cutoff,deadline)?"something inside was written within the last hour":undefined;
++   const free=meshMountFreeV1(path,ports,mount),reason=(inner!==undefined&&inner!==device)||free.kind==="busy"?"it is still a mount point until the next restart":free.kind==="unknown"?`the mount table cannot be read (${free.reason})`:meshTouchedSinceV1(path,cutoff,deadline)?"something inside was written within the last hour":undefined;
+    if(reason!==undefined){appendLine(log,{atMs:Date.now(),name:"retained-births",state:"kept",path:item.name,bytes:size.bytes,...meshNoticeV1("mesh.retained-birth-kept",{name:item.name,size:text,reason})});continue;}
+    const row=meshRemoveV1(path,deadline);bytes+=row.bytes;files+=row.files;
+    appendLine(log,{atMs:Date.now(),name:"retained-births",state:"retained-birth-removed",path:item.name,bytes:row.bytes,...meshNoticeV1("mesh.retained-birth-removed",{name:item.name,size:text})});
+@@ -1492,7 +1510,7 @@
+ 
+ /** 🧹️ Removes what a retired build image leaves of its folder (`.cache/b/<name>`): an image is retired whole, so every reader finds the folder as it is on a machine that never built the image (no receipt, no backing: the image is born again by the first opener) and not a half folder with `usage` and `v` whose receipt (`image.json`) is gone (`lstat .cache/b/o/image.json: ENOENT`). A folder is a remnant when it holds no backing and no receipt, only names of `policy.imageRemnantNames`, and its mount directory is empty and not mounted; `birth-` folders, the repository-owned images and anything else are never touched. Answers the removed folder names, never throws.
+  * @see ../../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts */
+-export function meshRemoveImageRemnantsV1(worktree,mounted=()=>false,policy=meshPolicyV1.disk){
++export function meshRemoveImageRemnantsV1(worktree,mounted=meshImagePortsV1().mounted,policy=meshPolicyV1.disk){
+  const removed=[];
+  try{
+   if(typeof worktree!=="string"||!Array.isArray(policy.imagesDirectory)||!Array.isArray(policy.imageRemnantNames))return removed;
+@@ -1503,7 +1521,7 @@
+     const directory=join(base,item.name),names=readdirSync(directory);
+     if(names.some(name=>!policy.imageRemnantNames.includes(name)))continue;
+     const mount=join(directory,"m");
+-    if(names.includes("m")){if(!lstatSync(mount).isDirectory()||readdirSync(mount).length>0||mounted(mount))continue;}
++    if(names.includes("m")){if(!lstatSync(mount).isDirectory()||readdirSync(mount).length>0||mounted(mount)?.kind!=="not-mounted")continue;}
+     rmSync(directory,{recursive:true,force:true});removed.push(item.name);
+    }catch{}
+   }
+@@ -1513,7 +1531,7 @@
+ 
+ /** 🧨️ Retires a build image whose state cannot be recovered: a cache folder (`.cache/b/<name>`) holding a backing (`policy.imageBackingNames`) but no receipt (`image.json`: an interrupted publication or a receipt the collector removed first), or a receipt that is not JSON, has no positive integer `size` or still carries the retired `format` member (`/size is required`, `/format is not allowed`). Every reader crashes on such a folder (`lstat .cache/b/o/image.json: ENOENT`, `Exact canonical persistent Native publication required`), and an image is a cache that is rebuilt or fetched again, so the whole folder goes and the first opener births the image again. Kept: `birth-` folders, the repository-owned images, a folder whose mounted volume a process holds or that refuses a plain detach (a `release` port lets go of an unheld volume first, as `meshReleaseImageV1` does for every retirement; without it a mounted folder stays), one whose backing or receipt is younger than `policy.imageQuietMilliseconds` (a publication may be in flight; the `usage` and `v` entries that every retry of a failing command touches do not count) and every folder with a readable receipt. Answers the removed folder names, never throws.
+  * @see ../../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts */
+-export function meshRemoveUnrecoverableImagesV1(worktree,mounted=()=>false,nowMs=Date.now(),policy=meshPolicyV1.disk,release=undefined){
++export function meshRemoveUnrecoverableImagesV1(worktree,mounted=meshImagePortsV1().mounted,nowMs=Date.now(),policy=meshPolicyV1.disk,release=undefined,kept=()=>{}){
+  const removed=[];
+  try{
+   if(typeof worktree!=="string"||!Array.isArray(policy.imagesDirectory)||!Array.isArray(policy.imageBackingNames)||typeof policy.imageQuietMilliseconds!=="number")return removed;
+@@ -1526,7 +1544,10 @@
+     if(names.includes("image.json")){try{const value=JSON.parse(readFileSync(receipt,"utf8"));broken=value===null||typeof value!=="object"||Array.isArray(value)||!Number.isSafeInteger(value.size)||value.size<1||"format" in value;}catch{broken=true;}}
+     else broken=names.some(name=>policy.imageBackingNames.includes(name));
+     const mount=join(directory,"m");
+-    if(!broken||(release===undefined&&mounted(mount)))continue;
++    if(!broken)continue;
++    const state=mounted(mount);
++    if(state?.kind!=="mounted"&&state?.kind!=="not-mounted"){kept(item.name,state?.reason??"unanswered");continue;}
++    if(release===undefined&&state.kind!=="not-mounted")continue;
+     const newest=Math.max(0,...names.filter(name=>name==="image.json"||policy.imageBackingNames.includes(name)).map(name=>lstatSync(join(directory,name)).mtimeMs));
+     if(nowMs-newest<policy.imageQuietMilliseconds)continue;
+     if(release!==undefined&&release(mount,join(directory,"fixed.dmg"))!==null)continue;
+@@ -1559,7 +1580,7 @@
+  let stopped=false;
+  const plan=meshDiskPlanV1(platform,environment,outputPorts,imagePorts.only!==undefined&&!imagePorts.only.includes("build-outputs")?1:before!==null&&before<floorBytes?policy.emergency.discoverMilliseconds:undefined).filter(category=>category.tier!==null&&(imagePorts.only===undefined||imagePorts.only.includes(category.name))).sort((left,right)=>left.tier-right.tier);
+  const images=[],outputs=[],emergencyRows=[],entry=meshEntryDirectoryV1(environment,platform),protectedDigest=readJson(join(entry,"state.json"))?.digest;
+- const heal=()=>{const worktree=readJson(join(entry,"entry.json"))?.worktree;for(const name of meshRemoveUnrecoverableImagesV1(worktree,ports.mounted,Date.now(),policy,(mount,image)=>meshReleaseImageV1(mount,image,ports))){const notice=meshNoticeV1("mesh.image-unrecoverable-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"unrecoverable-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}for(const name of meshRemoveImageRemnantsV1(worktree,ports.mounted,policy)){const notice=meshNoticeV1("mesh.image-remnant-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"remnant-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}const healed=meshHealDependencyLinkV1(worktree,policy);if(healed===null)return;const notice=meshNoticeV1("mesh.dependency-link-retired",{link:healed.link,target:healed.target});appendLine(log,{atMs:Date.now(),name:"node_modules",state:"retired",path:healed.link,bytes:0,freedBytes:0,en:notice.en,de:notice.de});};
++ const heal=()=>{const worktree=readJson(join(entry,"entry.json"))?.worktree;for(const name of meshRemoveUnrecoverableImagesV1(worktree,ports.mounted,Date.now(),policy,(mount,image)=>meshReleaseImageV1(mount,image,ports),(name,reason)=>{const notice=meshNoticeV1("mesh.image-mounts-unknown",{name,size:"?",reason});appendLine(log,{atMs:Date.now(),name,state:"held",bytes:0,freedBytes:0,en:notice.en,de:notice.de});})){const notice=meshNoticeV1("mesh.image-unrecoverable-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"unrecoverable-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}for(const name of meshRemoveImageRemnantsV1(worktree,ports.mounted,policy)){const notice=meshNoticeV1("mesh.image-remnant-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"remnant-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}const healed=meshHealDependencyLinkV1(worktree,policy);if(healed===null)return;const notice=meshNoticeV1("mesh.dependency-link-retired",{link:healed.link,target:healed.target});appendLine(log,{atMs:Date.now(),name:"node_modules",state:"retired",path:healed.link,bytes:0,freedBytes:0,en:notice.en,de:notice.de});};
+  heal();
+  for(const category of plan){
+   if((satisfied()&&category.mode!=="retired")||Date.now()>=stop)break;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🖼️placed-images.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🖼️placed-images.test.ts
+@@ -8,6 +8,8 @@
+ import{dirname,join}from"node:path";
+ import{meshPlacedImagesV1,meshRetireImagesV1}from"../🟨️.mjs";
+ 
++const mountedIs=(mounted:boolean)=>({kind:mounted?"mounted" as const:"not-mounted" as const}),mountList=(paths:string[]=[])=>({kind:"listed" as const,paths});
++
+ const scratch:string[]=[];
+ afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
+ const layout=["home/.sr/aaaa/fixed.dmg","home/.sr/bbbb/fixed.dmg","home/.l/3f08/x/p-16c1dec9/fixed.dmg","home/.l/3f08/x/q/fixed.dmg","home/cache/state/h1/rust-substrate/compiler-volume/r/fixed.dmg"];
+@@ -34,7 +36,7 @@
+  for(const image of images)age(image,24*60);
+  age(join(home,".sr","bbbb","fixed.dmg"),1);
+  const holderMount=join(home,".l","3f08","x","q","m");
+- const ports={free:()=>0,mounted:(mount:string)=>mount===holderMount,mountsOf:(image:string)=>image.includes(`${join("x","q")}`)?[holderMount]:[],open:()=>[4242],nested:()=>[],detach:()=>true,cancelled:()=>false,spent:()=>false};
++ const ports={free:()=>0,mounted:(mount:string)=>mountedIs(mount===holderMount),mountsOf:(image:string)=>mountList(image.includes(`${join("x","q")}`)?[holderMount]:[]),open:()=>[4242],nested:()=>mountList(),detach:()=>true,cancelled:()=>false,spent:()=>false};
+  const rows=meshRetireImagesV1(directory,{name:"placed-images",roots:images},0,Date.now(),Date.now()+60_000,ports);
+  const states=Object.fromEntries(rows.map(row=>[row.name,row.state]));
+  expect(states).toEqual({aaaa:"removed",bbbb:"quiet","p-16c1dec9":"held",q:"held",r:"removed"});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🗑️retained.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🗑️retained.test.ts
+@@ -10,6 +10,8 @@
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import fixture from "./🧫️fixtures/🗑️retained.json" with {type:"json"};
+ 
++const mountedIs=(mounted:boolean)=>({kind:mounted?"mounted" as const:"not-mounted" as const}),mountList=(paths:string[]=[])=>({kind:"listed" as const,paths});
++
+ const pattern=schema.definitions.Policy.const.disk.retainedNamePattern;
+ 
+ test("the declared name pattern decides every fixture row",()=>{
+@@ -25,6 +27,6 @@
+ test("quiet retained partitions are removed and live partitions stay",()=>{
+  const root=mkdtempSync(join(tmpdir(),"mesh-retained-")),directory=mkdtempSync(join(tmpdir(),"mesh-retained-log-")),old=new Date(Date.now()-86_400_000);
+  for(const row of fixture.rows){const path=join(root,row.name);mkdirSync(path);writeFileSync(join(path,"payload"),"x");utimesSync(join(path,"payload"),old,old);utimesSync(path,old,old);}
+- meshCollectRetainedBirthsV1(directory,[root],Date.now(),Date.now()+60_000,{mounted:()=>false},()=>false);
++ meshCollectRetainedBirthsV1(directory,[root],Date.now(),Date.now()+60_000,{mounted:()=>mountedIs(false),nested:()=>mountList()},()=>false);
+  expect(fixture.rows.map(row=>!existsSync(join(root,row.name)))).toEqual(fixture.rows.map(row=>row.retained));
+ });
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🗻️mounts-unread.test.ts
+@@ -0,0 +1,31 @@
++/** 🧪️ A `mount` that fails, hangs, prints nothing or stops in the middle keeps a build image and says so in both languages. */
++import { expect, test } from "bun:test";
++import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { meshImagePortsV1, meshPolicyV1, meshReleaseImageV1, meshRetireImagesV1 } from "../🟨️.mjs";
++import { readMountTableSyncV1 } from "../🗻️mount-table/🟨️.mjs";
++
++test.each([
++  ["fails", "process.exit(1)", "failed"],
++  ["times out", "setTimeout(()=>{},30000)", "timeout"],
++  ["prints nothing", "process.exit(0)", "empty"],
++  ["prints a cut-off table", "process.stdout.write('/dev/a on / (apfs, local)\\n/dev/b on /x (ap')", "cut-off"],
++])("a mount program that %s keeps the image and never detaches", (_name, script, reason) => {
++  const worktree = realpathSync(mkdtempSync(join(tmpdir(), "semio-unread-"))), base = join(worktree, "b", "unread"), image = join(base, "fixed.dmg"), directory = join(worktree, "mesh");
++  try {
++    mkdirSync(join(base, "m"), { recursive: true }); mkdirSync(directory);
++    writeFileSync(image, "x"); writeFileSync(join(base, "image.json"), '{"size":1}');
++    const old = new Date(Date.now() - 86_400_000); utimesSync(image, old, old);
++    const detached: string[] = [], made = meshImagePortsV1(meshPolicyV1.disk, {}, () => readMountTableSyncV1(2000, { program: process.execPath, args: ["-e", script], platform: "darwin" }));
++    const ports = { ...made, free: () => 0, mountsOf: () => ({ kind: "listed" as const, paths: [] }), detach: (mount: string) => { detached.push(mount); return true; }, cancelled: () => false, spent: () => false };
++    expect(meshReleaseImageV1(join(base, "m"), image, ports)).toContain(reason);
++    const rows = meshRetireImagesV1(directory, { roots: [image] }, 0, Date.now(), Date.now() + 60_000, ports);
++    expect(rows.map(row => [row.state, row.notice.key])).toEqual([["held", "mesh.image-mounts-unknown"]]);
++    expect(rows[0]!.notice.en).toContain("cannot be read");
++    expect(rows[0]!.notice.de).toContain("nicht lesen");
++    expect(rows[0]!.notice.en).toContain(reason);
++    expect(existsSync(image)).toBe(true);
++    expect(detached).toEqual([]);
++  } finally { rmSync(worktree, { recursive: true, force: true }); }
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts
+@@ -13,6 +13,8 @@
+ import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
+ import {meshAclArgumentsV1,meshBinaryCandidatesV1,meshBinaryV1 as meshBinaryResolveV1,meshEnsureToolV1,meshHardenWindowsV1,meshManagedDirectoryReadV1,meshManagedDirectoryV1,meshRepoCandidatesV1,meshSshdConfigV1 as meshSshdConfigWindowsV1} from "../🟨️.mjs";
++
++const mountedIs=(mounted:boolean)=>({kind:mounted?"mounted" as const:"not-mounted" as const}),mountList=(paths:string[]=[])=>({kind:"listed" as const,paths});
+ 
+ const here=import.meta.dir,readerSource=join(import.meta.dir,"..","..","..","..","..","..","..","..","🔨️modules","🏃️process","🆓️free-space","📖️statfs-reader","🟨️.mjs"),fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[],children:ChildProcess[]=[];
+ afterEach(()=>{for(const child of children.splice(0))try{child.kill("SIGKILL");}catch{}for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
+@@ -424,7 +426,7 @@
+  const GIB=2**30,images:Record<string,number>={held:5,mid:3,mounted:2,quiet:0};
+  for(const [name,days] of Object.entries(images)){const base=join(worktree,".cache","b",name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x".repeat(100_000));writeFileSync(join(base,"image.json"),"{}");const at=new Date(Date.now()-days*DAY);utimesSync(join(base,"fixed.dmg"),at,at);}
+  const image=(name:string)=>join(worktree,".cache","b",name,"fixed.dmg"),detached:string[]=[];
+- const ports=(start:number)=>({free:()=>start+8*GIB*Object.keys(images).filter(name=>!existsSync(image(name))).length,mounted:(mount:string)=>mount.includes("/held/")||mount.includes("/mounted/"),open:(mount:string)=>mount.includes("/held/")?[4242]:[],detach:(mount:string)=>{detached.push(mount);return true;}});
++ const ports=(start:number)=>({free:()=>start+8*GIB*Object.keys(images).filter(name=>!existsSync(image(name))).length,mounted:(mount:string)=>mountedIs(mount.includes("/held/")||mount.includes("/mounted/")),open:(mount:string)=>mount.includes("/held/")?[4242]:[],detach:(mount:string)=>{detached.push(mount);return true;}});
+  const above=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),ports(30*GIB));
+  expect(above.images).toEqual([]);expect(Object.keys(images).every(name=>existsSync(image(name)))).toBe(true);
+  expect(above.blocked).toEqual([]);
+@@ -454,7 +456,7 @@
+  const base=(name:string)=>join(worktree,".cache","b",name),detached:string[]=[];
+  const now=Date.now(),old=new Date(now-2*DAY);
+  for(const {name} of images){mkdirSync(join(base(name),"m"),{recursive:true});writeFileSync(join(base(name),"fixed.dmg"),"image");writeFileSync(join(base(name),"image.json"),"{}");utimesSync(join(base(name),"fixed.dmg"),old,old);}
+- const result=meshCollectV1(directory,"macos",environment,24*2**30,now,{free:()=>10*2**30,mounted:mount=>images.some(row=>row.mounted&&mount===join(base(row.name),"m")),open:()=>[],emergency:{open:()=>null},detach:mount=>{detached.push(mount);return true;}});
++ const result=meshCollectV1(directory,"macos",environment,24*2**30,now,{free:()=>10*2**30,mounted:mount=>mountedIs(images.some(row=>row.mounted&&mount===join(base(row.name),"m"))),open:()=>[],emergency:{open:()=>null},detach:mount=>{detached.push(mount);return true;}});
+  expect(validate("CollectResult",result)).toBe(true);
+  expect(result.images.map(row=>[row.name,row.state])).toEqual(images.map(row=>[row.name,row.retain?"held":"removed"]));
+  expect(detached).toEqual(images.filter(row=>row.mounted&&!row.retain).map(row=>join(base(row.name),"m")));
+@@ -468,7 +470,7 @@
+  for(const [name,days] of [["busy",5],["refuse",4],["parent",3]] as const){const base=join(worktree,".cache","b",name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x".repeat(100_000));writeFileSync(join(base,"image.json"),'{"version":1,"size":100000}');const at=new Date(Date.now()-days*DAY);utimesSync(join(base,"fixed.dmg"),at,at);}
+  const GIB=2**30,detached:string[]=[],image=(name:string)=>join(worktree,".cache","b",name,"fixed.dmg"),mount=(name:string)=>join(worktree,".cache","b",name,"m");
+  const inner=(name:string)=>[join(mount(name),"a","b","m"),join(mount(name),"a","m")];
+- const result=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),{free:()=>10*GIB+(existsSync(image("parent"))?0:20*GIB),mounted:()=>true,nested:volume=>inner(["busy","refuse","parent"].find(name=>volume.startsWith(mount(name)))??"parent"),open:volume=>volume.startsWith(mount("busy"))&&volume.endsWith(join("a","b","m"))?[77]:[],detach:volume=>{detached.push(volume);return !volume.startsWith(mount("refuse"))}});
++ const result=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),{free:()=>10*GIB+(existsSync(image("parent"))?0:20*GIB),mounted:()=>mountedIs(true),nested:volume=>mountList(inner(["busy","refuse","parent"].find(name=>volume.startsWith(mount(name)))??"parent")),open:volume=>volume.startsWith(mount("busy"))&&volume.endsWith(join("a","b","m"))?[77]:[],detach:volume=>{detached.push(volume);return !volume.startsWith(mount("refuse"))}});
+  expect(validate("CollectResult",result)).toBe(true);
+  expect(result.images.map(row=>[row.name,row.state])).toEqual([["busy","held"],["refuse","held"],["parent","removed"]]);
+  expect(result.images[0]!.notice.en).toContain("process 77 on the nested volume");expect(result.images[1]!.notice.en).toContain("detach refused");
+@@ -480,7 +482,7 @@
+  const home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),directory=join(home,"mesh"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
+  mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
+  for(const name of ["a","b"]){const base=join(worktree,".cache","b",name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x".repeat(100_000));writeFileSync(join(base,"image.json"),'{"version":1,"size":100000}');const at=new Date(Date.now()-3*DAY);utimesSync(join(base,"fixed.dmg"),at,at);}
+- const base={free:()=>2**30,mounted:()=>false,open:()=>[],detach:()=>true};
++ const base={free:()=>2**30,mounted:()=>mountedIs(false),open:()=>[],detach:()=>true};
+  const cancelled=meshCollectV1(directory,"macos",environment,24*2**30,Date.now(),{...base,cancelled:()=>true});
+  expect(cancelled.images.map(row=>row.state)).toEqual(["cancelled"]);
+  expect(existsSync(join(worktree,".cache","b","a","fixed.dmg"))&&existsSync(join(worktree,".cache","b","b","fixed.dmg"))).toBe(true);
+@@ -504,7 +506,7 @@
+   const days:Record<string,number>={held:6,a:5,b:4,c:3,quiet:0},image=(name:string)=>join(worktree,".cache","b",name,"fixed.dmg");
+   for(const [name,age] of Object.entries(days)){const base=join(worktree,".cache","b",name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x".repeat(100_000));writeFileSync(join(base,"image.json"),'{"version":1,"size":100000}');const at=new Date(Date.now()-age*DAY);utimesSync(join(base,"fixed.dmg"),at,at);}
+   const free=(start:number,step:number)=>()=>start+step*Object.keys(days).filter(name=>!existsSync(image(name))).length;
+-  return {directory,environment,image,ports:(start:number,step:number)=>({free:free(start,step),mounted:(mount:string)=>mount.includes("/held/"),open:(mount:string)=>mount.includes("/held/")?[4242]:[],detach:()=>true})};
++  return {directory,environment,image,ports:(start:number,step:number)=>({free:free(start,step),mounted:(mount:string)=>mountedIs(mount.includes("/held/")),open:(mount:string)=>mount.includes("/held/")?[4242]:[],detach:()=>true})};
+  };
+  const between=build(),result=meshCollectV1(between.directory,"macos",between.environment,floor,Date.now(),between.ports(floor+GIB,2*GIB));
+  expect(floor+GIB).toBeLessThan(trigger);
+@@ -538,7 +540,7 @@
+  const cache=join(worktree,".cache"),made:string[]=[];
+  const put=(relative:string,age:number,fresh=false)=>{const path=join(cache,relative);mkdirSync(path,{recursive:true});const file=join(path,"data");writeFileSync(file,"x".repeat(50_000));const at=new Date(Date.now()-age*DAY);utimesSync(file,fresh?new Date():at,fresh?new Date():at);utimesSync(path,at,at);made.push(relative);return path;};
+  const gone=[put("scratch/111-dead",3),put("command/old",10)],kept=[put("scratch/222-live",3),put("scratch/nopid",3),put("scratch/333-young",0),put("command/busy",10,true),put("locked/old",30),put("indexed/old",30),put("b/x/old",30),put("f/old",30),put("never/old",30)];
+- const ports={free:()=>10*GIB,mounted:()=>false,open:()=>[],detach:()=>true,alive:(pid:number)=>pid===222};
++ const ports={free:()=>10*GIB,mounted:()=>mountedIs(false),open:()=>[],detach:()=>true,alive:(pid:number)=>pid===222};
+  expect(meshLedgerTreesV1(worktree).map(row=>row.id)).toEqual(["scratch","command-store"]);
+  const result=meshCollectV1(directory,"macos",environment,floor,Date.now(),ports);
+  expect(validate("CollectResult",result)).toBe(true);
+@@ -559,7 +561,7 @@
+  writeFileSync(ledger,JSON.stringify({roots:{native:{directory:".cache"}},areas:[{id:"todo-index",root:"native",kind:"tree",directory:"t",budget:{bytes:65_536},collect:{unusedAgeMs:DAY,quietMs:600_000,custody:"quiet"}}]}));
+  const folder=join(worktree,".cache","t");mkdirSync(folder,{recursive:true});
+  const big=join(folder,"history.journal"),small=join(folder,"tickets-x.json");writeFileSync(big,"m\tf\tx\n".repeat(50_000));writeFileSync(small,"{}");
+- const ports={free:()=>10*GIB,mounted:()=>false,open:()=>[],detach:()=>true};
++ const ports={free:()=>10*GIB,mounted:()=>mountedIs(false),open:()=>[],detach:()=>true};
+  const result=meshCollectV1(directory,"macos",environment,floor,Date.now(),ports);
+  expect(validate("CollectResult",result)).toBe(true);
+  expect(lstatSync(big).size).toBe(0);expect(readFileSync(small,"utf8")).toBe("{}");
+@@ -573,7 +575,7 @@
+  mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
+  const bin=join(worktree,".cache","b"),put=(name:string,age:number)=>{const path=join(bin,name);mkdirSync(join(path,"m"),{recursive:true});const file=join(path,"m","data"),at=new Date(Date.now()-age*3_600_000);writeFileSync(file,"x".repeat(50_000));for(const item of [file,join(path,"m"),path])utimesSync(item,at,at);return path;};
+  const gone=put("birth-aaaa",5),young=put("birth-bbbb",0),mounted=put("birth-cccc",5),live=put("l",5),foreign=put("birth",5);
+- const ports={free:()=>10*GIB,mounted:(mount:string)=>mount===join(mounted,"m"),open:()=>[],emergency:{open:()=>null},detach:()=>true};
++ const ports={free:()=>10*GIB,mounted:(mount:string)=>mountedIs(mount===join(mounted,"m")),open:()=>[],emergency:{open:()=>null},detach:()=>true};
+  const result=meshCollectV1(directory,"macos",environment,floor,Date.now(),ports);
+  expect(validate("CollectResult",result)).toBe(true);
+  expect([gone,young,mounted,live,foreign].map(path=>existsSync(path))).toEqual([false,true,true,true,true]);
+@@ -589,7 +591,7 @@
+  const ledger=join(worktree,...meshPolicyV1.disk.cacheLedger);mkdirSync(join(ledger,".."),{recursive:true});
+  writeFileSync(ledger,JSON.stringify({roots:{native:{directory:".cache"}},areas:[{id:"command-store",root:"native",kind:"tree",directory:"command",collect:{unusedAgeMs:DAY,quietMs:1000,custody:"quiet"}}]}));
+  const old=join(worktree,".cache","command","old");mkdirSync(old,{recursive:true});writeFileSync(join(old,"data"),"x");const at=new Date(Date.now()-5*DAY);utimesSync(join(old,"data"),at,at);utimesSync(old,at,at);
+- const ports={free:()=>10*GIB,mounted:()=>false,open:()=>[],detach:()=>true};
++ const ports={free:()=>10*GIB,mounted:()=>mountedIs(false),open:()=>[],detach:()=>true};
+  const result=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),{...ports,cancelled:()=>true});
+  expect(result.cancelled).toBe(true);expect(result.steps.map(step=>[step.name,step.note])).toEqual([["worktree-cache","cancelled"]]);expect(existsSync(old)).toBe(true);
+  expect(validate("CollectResult",result)).toBe(true);
+@@ -997,9 +999,9 @@
+  const worktree=join(temporary(),"wt"),images=join(worktree,...meshPolicyV1.disk.imagesDirectory),now=Date.now();
+  for(const row of rows){const base=join(images,row.name);mkdirSync(base,{recursive:true});for(const [file,content] of Object.entries(row.files)){if(content===null)mkdirSync(join(base,file),{recursive:true});else{mkdirSync(dirname(join(base,file)),{recursive:true});writeFileSync(join(base,file),content);}}
+   const time=new Date(now-row.ageMinutes*60_000);for(const entry of readdirSync(base))utimesSync(join(base,entry),time,time);utimesSync(base,time,time);if(row.touched!==undefined){mkdirSync(join(base,row.touched),{recursive:true});}}
+- expect(meshRemoveUnrecoverableImagesV1(worktree,mount=>mount.includes(`${sep}q${sep}`),now).sort()).toEqual(rows.filter(row=>row.removed&&row.name!=="q").map(row=>row.name).sort());
++ expect(meshRemoveUnrecoverableImagesV1(worktree,mount=>mountedIs(mount.includes(`${sep}q${sep}`)),now).sort()).toEqual(rows.filter(row=>row.removed&&row.name!=="q").map(row=>row.name).sort());
+  for(const row of rows)expect(existsSync(join(images,row.name)),row.id).toBe(!row.removed||row.name==="q");
+- expect(meshRemoveUnrecoverableImagesV1(worktree,()=>false,now)).toEqual(["q"]);
++ expect(meshRemoveUnrecoverableImagesV1(worktree,()=>mountedIs(false),now)).toEqual(["q"]);
+  expect(meshRemoveUnrecoverableImagesV1(join(worktree,"absent"))).toEqual([]);
+  expect(meshNoticeV1("mesh.image-unrecoverable-removed",{name:"o"}).de).toContain("o");
+ });
+@@ -1007,7 +1009,7 @@
+ test("an unrecoverable image that is still mounted goes once nothing holds it and the volume lets go on a plain detach, a held one or one that refuses stays",()=>{
+  const worktree=join(temporary(),"wt"),images=join(worktree,...meshPolicyV1.disk.imagesDirectory),now=Date.now(),old=new Date(now-3_600_000);
+  for(const name of ["r","h","d","f"]){const base=join(images,name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x");writeFileSync(join(base,"image.json"),"{\"version\":1,\"format\":\"UDIF\"}");for(const entry of ["fixed.dmg","image.json"])utimesSync(join(base,entry),old,old);}
+- const detached:string[]=[],ports=(opens:Record<string,number[]>,refuse:string[])=>({mounted:(mount:string)=>!detached.includes(mount),nested:()=>[] as string[],open:(mount:string)=>opens[basename(dirname(mount))]??[],detach:(mount:string)=>{if(refuse.includes(basename(dirname(mount))))return false;detached.push(mount);return true;}});
++ const detached:string[]=[],ports=(opens:Record<string,number[]>,refuse:string[])=>({mounted:(mount:string)=>mountedIs(!detached.includes(mount)),nested:()=>mountList(),open:(mount:string)=>opens[basename(dirname(mount))]??[],detach:(mount:string)=>{if(refuse.includes(basename(dirname(mount))))return false;detached.push(mount);return true;}});
+  const given=ports({h:[4242],d:[0]},["f"]);
+  expect(meshRemoveUnrecoverableImagesV1(worktree,given.mounted,now,meshPolicyV1.disk,(mount,image)=>meshReleaseImageV1(mount,image,given))).toEqual(["r"]);
+  expect(readdirSync(images).sort()).toEqual(["d","f","h"]);
+@@ -1025,10 +1027,10 @@
+  const removed=meshRemoveImageRemnantsV1(worktree);
+  expect(removed.sort()).toEqual(rows.filter(row=>row.removed).map(row=>row.name).sort());
+  for(const row of rows)expect(existsSync(join(images,row.name)),row.id).toBe(!row.removed);
+- expect(meshRemoveImageRemnantsV1(worktree,()=>true)).toEqual([]);
++ expect(meshRemoveImageRemnantsV1(worktree,()=>mountedIs(true))).toEqual([]);
+  expect(meshRemoveImageRemnantsV1(join(worktree,"absent"))).toEqual([]);
+  const mounted=join(temporary(),"wt");mkdirSync(join(mounted,".cache","b","o","m"),{recursive:true});
+- expect(meshRemoveImageRemnantsV1(mounted,()=>true)).toEqual([]);expect(existsSync(join(mounted,".cache","b","o"))).toBe(true);
++ expect(meshRemoveImageRemnantsV1(mounted,()=>mountedIs(true))).toEqual([]);expect(existsSync(join(mounted,".cache","b","o"))).toBe(true);
+  expect(meshNoticeV1("mesh.image-remnant-removed",{name:"o"}).en).toContain("remnant");
+ });
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧰️schema-lag.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧰️schema-lag.test.ts
+@@ -18,10 +18,12 @@
+ import {join} from "node:path";
+ import {meshRetireImagesV1} from "../🟨️.mjs";
+ 
++const mountedIs=(mounted:boolean)=>({kind:mounted?"mounted" as const:"not-mounted" as const}),mountList=(paths:string[]=[])=>({kind:"listed" as const,paths});
++
+ test("a lagging disk policy retires no image and does not throw",()=>{
+  const directory=mkdtempSync(join(tmpdir(),"mesh-image-lag-")),image=join(directory,"l","fixed.dmg");
+  mkdirSync(join(directory,"l"));writeFileSync(image,"x");
+- const ports={free:()=>0,mounted:()=>false,cancelled:()=>false,spent:()=>false};
++ const ports={free:()=>0,mounted:()=>mountedIs(false),cancelled:()=>false,spent:()=>false};
+  const lagging=Object.fromEntries(Object.entries(meshPolicyV1.disk).filter(([key])=>!["repositoryOwnedImages","imageQuietMilliseconds"].includes(key)));
+  expect(meshRetireImagesV1(directory,{roots:[image]},0,Date.now(),Date.now()+60_000,ports,lagging)).toEqual([]);
+  expect(existsSync(image)).toBe(true);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧹️worktree-cache.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧹️worktree-cache.test.ts
+@@ -9,6 +9,8 @@
+ import {meshCollectLedgerV1,meshCollectUndeclaredV1,meshPolicyV1,meshUndeclaredCacheV1} from "../🟨️.mjs";
+ import fixture from "./🧫️fixtures/🧹️worktree-cache.json" with {type:"json"};
+ 
++const mountedIs=(mounted:boolean)=>({kind:mounted?"mounted" as const:"not-mounted" as const}),mountList=(paths:string[]=[])=>({kind:"listed" as const,paths});
++
+ const scratch:string[]=[];
+ afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
+ const temporary=()=>{const path=mkdtempSync(join(tmpdir(),"mesh-worktree-cache-"));scratch.push(path);return path;};
+@@ -45,7 +47,7 @@
+   if((entry as {held?:boolean}).held)held.push(file);if((entry as {mounted?:boolean}).mounted)mounted.push(folder);
+  }
+  const removed=()=>existsSync(join(directory,"collect.jsonl"))?lines(directory).filter(line=>line.state==="removed").reduce((sum,line)=>sum+line.bytes,0):0;
+- const ports={free:()=>0,mounted:(path:string)=>mounted.includes(path),emergency:{open:()=>held.map(path=>({pid:2_000_000_000,command:"holder",fd:"3",path}))}};
++ const ports={free:()=>0,mounted:(path:string)=>mountedIs(mounted.includes(path)),nested:()=>mountList(),emergency:{open:()=>held.map(path=>({pid:2_000_000_000,command:"holder",fd:"3",path}))}};
+  const answer=meshCollectUndeclaredV1(directory,worktree,now,now+60_000,ports as never,()=>false,row.emergency,()=>row.targetBytes!==null&&removed()>=row.targetBytes,process.env,policy);
+  const gone=row.entries.filter(entry=>!existsSync(join(worktree,".cache",entry.name))).map(entry=>entry.name);
+  expect(gone.sort()).toEqual([...row.expect.removed].sort());
+@@ -60,7 +62,7 @@
+ test("the sweep stops at the deadline and on cancellation and removes nothing then",()=>{
+  const worktree=temporary(),directory=temporary(),now=Date.now(),file=join(worktree,".cache","old","data");
+  ledgerOf(worktree,[]);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,"x");const at=new Date(now-30*86_400_000);utimesSync(file,at,at);utimesSync(dirname(file),at,at);
+- const ports={free:()=>0,mounted:()=>false,emergency:{open:()=>[]}};
++ const ports={free:()=>0,mounted:()=>mountedIs(false),nested:()=>mountList(),emergency:{open:()=>[]}};
+  expect(meshCollectUndeclaredV1(directory,worktree,now,now+60_000,ports as never,()=>true,false).note).toBe("cancelled");
+  expect(existsSync(dirname(file))).toBe(true);
+  expect(meshCollectUndeclaredV1(directory,worktree,now,now+60_000,ports as never,()=>false,false).bytes).toBeGreaterThan(0);
+@@ -72,7 +74,7 @@
+  ledgerOf(worktree,[{id:"todo-index",root:"native",kind:"tree",directory:"t",budget:{bytes:fixture.oversize.budgetBytes},collect:{unusedAgeMs:86_400_000,quietMs:600_000,custody:"quiet"}}]);
+  const folder=join(worktree,".cache","t");mkdirSync(folder,{recursive:true});
+  for(const row of fixture.oversize.rows){const file=join(folder,row.name);writeFileSync(file,row.sparse?"x":Buffer.alloc(row.apparentBytes,1));if(row.sparse)truncateSync(file,row.apparentBytes);}
+- const answer=meshCollectLedgerV1(directory,worktree,Date.now(),Date.now()+60_000,{mounted:()=>false} as never,()=>false,true);
++ const answer=meshCollectLedgerV1(directory,worktree,Date.now(),Date.now()+60_000,{mounted:()=>mountedIs(false)} as never,()=>false,true);
+  for(const row of fixture.oversize.rows)expect(lstatSync(join(folder,row.name)).size===0,row.name).toBe(row.expect==="emptied");
+  expect(lines(directory).filter(line=>line.state==="ledger-truncated").map(line=>line.path).sort()).toEqual(fixture.oversize.rows.filter(row=>row.expect==="emptied").map(row=>row.name).sort());
+  expect(answer.files).toBe(2);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+@@ -49,7 +49,7 @@
+   "Policy": {
+    "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes (`none`, `pids`, `cancel-word`, `digest`) and whether it is allowed (`enabled: false` is the kill switch that turns one verb off, refused as `verb-refused`, without a new gate); a word outside the set is an unknown verb and there is no shell verb; `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`, `lost`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `serviceReport` names everything the read-only verb `service` reads, which takes no argument and no request; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), `serviceReport` alles, was das lesende Verb `service` liest (ohne Argument und ohne Anfrage), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
+    "const": {
+-    "gateVersion": 39,
++    "gateVersion": 40,
+     "adoptLease": {
+      "prefix": ".lease-",
+      "ttlMilliseconds": 120000,
+@@ -2365,6 +2365,14 @@
+     "mesh.image-held": {
+      "en": "Kept build image {name} ({size}): {holder} holds it.",
+      "de": "Build-Image {name} ({size}) behalten: {holder} hält es."
++    },
++    "mesh.image-mounts-unknown": {
++     "en": "Kept build image {name} ({size}): what is mounted cannot be read ({reason}).",
++     "de": "Build-Image {name} ({size}) behalten: Was eingehängt ist, lässt sich nicht lesen ({reason})."
++    },
++    "mesh.ledger-mounts-unknown": {
++     "en": "Kept {path} of {area}: what is mounted cannot be read ({reason}).",
++     "de": "{path} aus {area} behalten: Was eingehängt ist, lässt sich nicht lesen ({reason})."
+     },
+     "mesh.image-repo-managed": {
+      "en": "Kept build image {name} ({size}) for the repository cache owner and its leases.",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🟨️.mjs
+@@ -191,10 +191,10 @@
+   const attachment=row.kind!=="image"||ports.attachment===undefined?"detached":ports.attachment(row.path);
+   let outcome;
+   if(info.isSymbolicLink())outcome=keep("link");
+-  else if(attachment===null)outcome=keep("attachment-unknown");
++  else if(attachment!=="detached"&&attachment!=="attached")outcome=keep("attachment-unknown");
+   else if(attachment==="attached"){
+    const why=pressure&&ports.release!==undefined?ports.release(row.path,dryRun):"the disk image is mounted and the free space is above its floor";
+-   outcome=why!==null&&why!==undefined?keep("attached",{error:why}):dryRun?{rel:row.rel,kind:row.kind,bytes:size.bytes,files:size.files,state:"would-remove"}:erase();
++   outcome=why!==null?keep("attached",{error:why??"the release gave no answer"}):dryRun?{rel:row.rel,kind:row.kind,bytes:size.bytes,files:size.files,state:"would-remove"}:erase();
+   }
+   else if(info.isDirectory()?buildOutputsTouchedV1(row.path,cutoff,Math.min(deadline,Date.now()+policy.sizeMilliseconds)):info.mtimeMs>cutoff)outcome=keep("young");
+   else if(holders===null&&ports.tryRemove===undefined)outcome=keep("holders-unknown");

@@ -31,6 +31,7 @@
     },
     "newIntermediatePosition": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Intermediate lateral support at x (0 = none)",

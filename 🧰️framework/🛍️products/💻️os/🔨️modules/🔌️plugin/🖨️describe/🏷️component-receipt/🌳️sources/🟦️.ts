@@ -2,7 +2,8 @@
  * @see ./🧬️schema/🔣️.json
  * @see ../🧬️schema/🔣️.json — `ComponentReceiptV1.sourceTreeDigest` */
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync } from "node:fs";
+import { createReadStream, lstatSync, readFileSync } from "node:fs";
+import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { orderedCargoProvenanceRowsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
@@ -121,6 +122,63 @@ export function readComponentSourceVerdictV1(moduleDirectory: string, repoRoot: 
   if (text === undefined) sources = "missing";
   else try { sources = parseComponentSourcesV1(text); } catch { sources = "unreadable"; }
   return componentSourceVerdictV1(receiptDigest, sources, (source) => liveSourceSha256V1(judged, source));
+}
+
+/** 🌳️ Reads and judges component sources with bounded streaming concurrency and cancellation. */
+export async function readComponentSourceVerdictAsyncV1(moduleDirectory: string, repoRoot: string, environment: Readonly<Record<string, string | undefined>> = process.env, signal?: AbortSignal, progress?: (done: number, total: number) => void): Promise<ComponentSourceVerdictV1> {
+  signal?.throwIfAborted();
+  const judged = judgedSourceRootV1(repoRoot, environment);
+  let receiptDigest: string | undefined;
+  try {
+    const path = join(moduleDirectory, COMPONENT_RECEIPT_FILE), info = await lstat(path);
+    if (info.isFile() && info.size <= COMPONENT_RECEIPT_MAX_BYTES) receiptDigest = parseComponentReceiptV1(await readFile(path, { encoding: "utf8", signal })).sourceTreeDigest;
+  } catch { signal?.throwIfAborted(); }
+  let sources: ComponentSourcesV1 | "missing" | "unreadable";
+  const path = join(moduleDirectory, COMPONENT_SOURCES_FILE);
+  let text: string | undefined;
+  try { text = (await lstat(path)).isFile() ? await readFile(path, { encoding: "utf8", signal }) : undefined; } catch { signal?.throwIfAborted(); text = undefined; }
+  if (text === undefined) sources = "missing";
+  else try { sources = parseComponentSourcesV1(text); } catch { sources = "unreadable"; }
+  signal?.throwIfAborted();
+  if (receiptDigest === undefined || typeof sources === "string" || sources.sourceTreeDigest !== receiptDigest) return componentSourceVerdictV1(receiptDigest, sources, () => undefined);
+  const rows = sources.rows, values: Array<string | null | undefined> = new Array(rows.length);
+  const stop = new AbortController();
+  const relay = () => stop.abort(signal?.reason);
+  signal?.addEventListener("abort", relay, { once: true });
+  if (signal?.aborted) relay();
+  const active = stop.signal;
+  let next = 0, done = 0, failed = false, failure: unknown;
+  const digest = async (name: string): Promise<string | null | undefined> => {
+    active.throwIfAborted();
+    const absolute = join(judged, name);
+    try { if (!(await lstat(absolute)).isFile()) return undefined; } catch (error) { active.throwIfAborted(); return (error as NodeJS.ErrnoException).code === "ENOENT" ? null : undefined; }
+    try {
+      const hash = createHash("sha256");
+      for await (const chunk of createReadStream(absolute, { signal: active })) hash.update(chunk);
+      active.throwIfAborted();
+      return hash.digest("hex");
+    } catch { active.throwIfAborted(); return undefined; }
+  };
+  const worker = async () => {
+    try {
+      for (;;) {
+        active.throwIfAborted();
+        const index = next++;
+        if (index >= rows.length) return;
+        values[index] = await digest(rows[index]![0]);
+        done += 1;
+        if (done % 256 === 0 || done === rows.length) progress?.(done, rows.length);
+      }
+    } catch (error) {
+      if (!failed) { failed = true; failure = error; stop.abort(error); }
+    }
+  };
+  try { await Promise.all(Array.from({ length: Math.min(8, rows.length) }, worker)); }
+  finally { signal?.removeEventListener("abort", relay); }
+  if (failed) throw failure;
+  signal?.throwIfAborted();
+  let index = 0;
+  return componentSourceVerdictV1(receiptDigest, sources, () => values[index++]);
 }
 
 /** 🆕️ The components whose live sources are newer than what their staged module was built from. */

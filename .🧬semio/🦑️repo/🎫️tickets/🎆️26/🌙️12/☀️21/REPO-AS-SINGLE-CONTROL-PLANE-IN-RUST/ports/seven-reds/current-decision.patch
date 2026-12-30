@@ -1,0 +1,103 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🔁️current-decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🔁️current-decision/🟦️.ts
+@@ -8,7 +8,9 @@
+ /** 🔁️ What one admission evaluation reads: data only (the policy, the host sample, the ledger, the queue with the arrival time of every waiter, and the clock), so any process of any code version decides the same verdict from the same facts and a waiter keeps its place and age whoever evaluates. */
+ export type HostDecisionInputV1=Readonly<{policy:HostCapacityPolicyV1;host:HostSampleV1;ledger:readonly HostGrantV1[];waiters:readonly HostWaiterV1[];nowMs:number}>;
+ /** 🔁️ Who evaluates: the loaded code of this process (`local`, identified by `loaded`), or a fresh evaluator that runs the decision code of the sealed snapshot that is current (`fresh`, `undefined` when it could not answer); `current` is the digest of that snapshot now, `undefined` when there is none (a process that does not run sealed, an unreadable pointer). */
+-export type HostCurrentDecisionPortsV1=Readonly<{loaded:string;current:()=>string|undefined;local:(input:HostDecisionInputV1)=>HostEvaluationV1;fresh:(input:HostDecisionInputV1)=>Promise<HostEvaluationV1|undefined>}>;
++export type HostCurrentDecisionPortsV1=Readonly<{loaded:string;current:()=>string|undefined;local:(input:HostDecisionInputV1)=>HostEvaluationV1;fresh:(input:HostDecisionInputV1)=>Promise<HostEvaluationV1|undefined>;close:()=>void}>;
++/** 🔁️ One fresh evaluator: `close` ends its child process now instead of after the idle time; a later request starts a new one. */
++export type HostFreshEvaluatorV1=((input:HostDecisionInputV1)=>Promise<HostEvaluationV1|undefined>)&Readonly<{close:()=>void}>;
+ 
+ /** 🔁️ Whether a waiter keeps deciding with the code it loaded (`keep`: the sealed snapshot is the one it loaded or there is none) or asks a fresh evaluator (`fresh`): the rule of the vectors shared with the Python oracle and the Rust twin.
+  * @see ../../🧪️tests/🔁️current-decision/🐍️oracle/🐍️.py
+@@ -24,7 +26,7 @@
+ }
+ 
+ /** 🔁️ One fresh evaluator: a child process that loads the decision code once and answers one JSON line per request (the same child serves every poll of the snapshot, so a promotion costs one process start, not one per poll); it ends itself when idle, is started again on the next request, and after a failure or a timeout it is not started again for `retryMilliseconds` (the caller decides with its own code meanwhile). */
+-export function freshHostEvaluatorV1(spec:Readonly<{execPath?:string;program:string;entry:string;timeoutMilliseconds?:number;idleMilliseconds?:number;retryMilliseconds?:number;onSpawn?:()=>void;nowMs?:()=>number;schedule?:HostScheduleV1}>):(input:HostDecisionInputV1)=>Promise<HostEvaluationV1|undefined>{
++export function freshHostEvaluatorV1(spec:Readonly<{execPath?:string;program:string;entry:string;timeoutMilliseconds?:number;idleMilliseconds?:number;retryMilliseconds?:number;onSpawn?:()=>void;nowMs?:()=>number;schedule?:HostScheduleV1}>):HostFreshEvaluatorV1{
+  let child:ChildProcess|undefined,pending:((line:string|undefined)=>void)|undefined,buffer="",failedAt=-Infinity,chain:Promise<unknown>=Promise.resolve();
+  const schedule=spec.schedule??realHostScheduleV1,now=spec.nowMs??schedule.now,answer=(line:string|undefined)=>{const done=pending;pending=undefined;done?.(line);};
+  const start=():ChildProcess=>{
+@@ -49,7 +51,7 @@
+   };
+   running.stdin!.write(JSON.stringify(input)+"\n");
+  });
+- return input=>{const next=chain.then(()=>once(input),()=>once(input));chain=next;return next;};
++ return Object.assign((input:HostDecisionInputV1)=>{const next=chain.then(()=>once(input),()=>once(input));chain=next;return next;},{close:()=>{const running=child;child=undefined;running?.kill("SIGKILL");}});
+ }
+ 
+ const HOST_CAPACITY="🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity",DECISION_RELATIVE=HOST_CAPACITY+"/📏️decision/🟦️.ts";
+@@ -57,14 +59,14 @@
+ /** 🔁️ The ports of this process: it runs from the sealed snapshot its command line names (`loaded`), the current snapshot is the one the pointer of its store names now (a promotion moves it, an edit of the live tree never does, so a waiter asks a fresh evaluator at most once per promotion), and the fresh evaluator runs the decision code taken out of that snapshot. A process that does not run from a sealed loader never asks. */
+ export function defaultCurrentDecisionPortsV1(argv:readonly string[]=process.argv,hooks:Readonly<{onSpawn?:()=>void}>={}):HostCurrentDecisionPortsV1{
+  const local=(input:HostDecisionInputV1)=>evaluateHostCapacityV1(input.policy,input.host,input.ledger,input.waiters,input.nowMs),run=sealedRunOfV1(argv);
+- if(run===undefined)return Object.freeze({loaded:"",current:()=>undefined,local,fresh:async()=>undefined});
+- const evaluators=new Map<string,(input:HostDecisionInputV1)=>Promise<HostEvaluationV1|undefined>>();
+- return Object.freeze({loaded:run.digest,current:()=>sealedCurrentDigestV1(run.directory),local,fresh:async(input:HostDecisionInputV1)=>{
++ if(run===undefined)return Object.freeze({loaded:"",current:()=>undefined,local,fresh:async()=>undefined,close:()=>{}});
++ const evaluators=new Map<string,HostFreshEvaluatorV1>(),close=()=>{for(const evaluator of evaluators.values())evaluator.close();evaluators.clear();};
++ return Object.freeze({loaded:run.digest,close,current:()=>sealedCurrentDigestV1(run.directory),local,fresh:async(input:HostDecisionInputV1)=>{
+   const digest=sealedCurrentDigestV1(run.directory);if(digest===undefined)return undefined;
+   let evaluate=evaluators.get(digest);
+   if(evaluate===undefined){
+    const code=materializeSealedDecisionV1(run.directory,digest,DECISION_RELATIVE);if(code===undefined)return undefined;
+-   evaluate=freshHostEvaluatorV1({program:code.program,entry:code.entry,...hooks});evaluators.clear();evaluators.set(digest,evaluate);
++   evaluate=freshHostEvaluatorV1({program:code.program,entry:code.entry,...hooks});close();evaluators.set(digest,evaluate);
+   }
+   return evaluate(input);
+  }});
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔁️current-decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔁️current-decision/🟦️.ts
+@@ -72,9 +72,10 @@
+ 
+ test("An edit of the live tree alone starts no process; a new sealed snapshot is adopted at the next poll for the same place and age, with one process for every poll after it",async()=>{
+  const sealed=store(),liveTree=mkdtempSync(join(tmpdir(),"live-"));
++ const closers:(()=>void)[]=[];
+  try{
+   const first=sealed.promote({[DECISION]:verdict("wait")},"one");
+-  let spawned=0;const ports=defaultCurrentDecisionPortsV1(sealed.argv(first),{onSpawn:()=>{spawned++;}});
++  let spawned=0;const ports=defaultCurrentDecisionPortsV1(sealed.argv(first),{onSpawn:()=>{spawned++;}});closers.push(ports.close);
+   const poll=()=>evaluateCurrentHostCapacityV1(input,ports);
+   expect((await poll()).decisions.map(row=>row.verdict)).toEqual(["wait","wait"]);
+   for(let edit=0;edit<20;edit++){writeFileSync(join(liveTree,"decision.ts"),verdict("admit",`// half-edited ${edit}\n`));expect((await poll()).decisions[1]!.verdict,`edit ${edit} of the live tree`).toBe("wait");}
+@@ -89,30 +90,31 @@
+   expect((await poll()).decisions[1]!.verdict,"the next promotion is adopted as well").toBe("wait");
+   expect(spawned).toBe(2);
+   expect(second).not.toBe(first);
+- }finally{rmSync(sealed.root,{recursive:true,force:true});rmSync(liveTree,{recursive:true,force:true});}
++ }finally{for(const close of closers)close();rmSync(sealed.root,{recursive:true,force:true});rmSync(liveTree,{recursive:true,force:true});}
+ });
+ 
+ test("A snapshot whose decision code cannot run leaves the waiter with its own verdict and is not started again at every poll",async()=>{
+  const sealed=store();
++ const closers:(()=>void)[]=[];
+  try{
+   const first=sealed.promote({[DECISION]:verdict("wait")},"one");
+-  let spawned=0;const ports=defaultCurrentDecisionPortsV1(sealed.argv(first),{onSpawn:()=>{spawned++;}});
++  let spawned=0;const ports=defaultCurrentDecisionPortsV1(sealed.argv(first),{onSpawn:()=>{spawned++;}});closers.push(ports.close);
+   sealed.promote({[DECISION]:"throw new Error('broken snapshot');"},"broken");
+   for(let poll=0;poll<5;poll++)expect((await evaluateCurrentHostCapacityV1(input,ports)).decisions[1]!.verdict).toBe("wait");
+   expect(spawned,"the retry delay holds the next start").toBe(1);
+-  const unreadable=defaultCurrentDecisionPortsV1(sealed.argv(first));
++  const unreadable=defaultCurrentDecisionPortsV1(sealed.argv(first));closers.push(unreadable.close);
+   rmSync(join(sealed.directory,"current.json"));
+   expect(await evaluateCurrentHostCapacityV1(input,unreadable)).toMatchObject({decisions:[{verdict:"wait"},{verdict:"wait"}]});
+   expect(defaultCurrentDecisionPortsV1(["bun","/live/tree/entry.ts"]).current(),"not a sealed run: nothing to adopt").toBeUndefined();
+- }finally{rmSync(sealed.root,{recursive:true,force:true});}
++ }finally{for(const close of closers)close();rmSync(sealed.root,{recursive:true,force:true});}
+ });
+ 
+ test("The request that starved 40 minutes under stale code is admitted by the fresh evaluator of the real decision code, with the very queue it waited in",async()=>{
+- const folder=mkdtempSync(join(tmpdir(),"evaluator-"));
++ const folder=mkdtempSync(join(tmpdir(),"evaluator-"));let close=()=>{};
+  try{
+   const program=join(folder,"evaluator.mjs");writeFileSync(program,FRESH_EVALUATOR_SOURCE_V1);
+-  const evaluate=freshHostEvaluatorV1({program,entry:REAL_ENTRY});
++  const evaluate=freshHostEvaluatorV1({program,entry:REAL_ENTRY});close=evaluate.close;
+   const answer=await evaluate({policy,host:live.host as unknown as HostSampleV1,ledger:live.grants as unknown as readonly HostGrantV1[],waiters:live.waiters as unknown as readonly HostWaiterV1[],nowMs:(live.host as {atMs:number}).atMs});
+   expect(answer!.decisions[0]).toMatchObject({id:live.waiters[0]!.request.id,verdict:"admit"});
+- }finally{rmSync(folder,{recursive:true,force:true});}
++ }finally{close();rmSync(folder,{recursive:true,force:true});}
+ });

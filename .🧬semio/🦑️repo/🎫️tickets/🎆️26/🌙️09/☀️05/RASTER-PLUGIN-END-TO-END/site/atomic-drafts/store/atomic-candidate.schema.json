@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Atomic group candidate identity vectors",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "originalEdit",
+          "committedEdit",
+          "originalIds",
+          "committedIds",
+          "forwards",
+          "scope",
+          "current",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "originalEdit": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "committedEdit": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "originalIds": {
+            "type": "array",
+            "maxItems": 8192,
+            "items": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          "committedIds": {
+            "type": "array",
+            "maxItems": 8192,
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "forwards": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8192
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "issuance",
+              "authority",
+              "revision"
+            ],
+            "properties": {
+              "issuance": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "authority": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "current": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "issuance",
+              "authority",
+              "revision"
+            ],
+            "properties": {
+              "issuance": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "authority": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "expected": {
+            "enum": [
+              "match",
+              "different",
+              "stale"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

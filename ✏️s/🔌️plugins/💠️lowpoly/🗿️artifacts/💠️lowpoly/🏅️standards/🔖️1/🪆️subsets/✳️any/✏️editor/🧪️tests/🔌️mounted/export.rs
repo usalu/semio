@@ -1,4 +1,4 @@
-//! 📤️ Public export dispatch publishes exact downloads without changing document or history.
+//! 📤️ Exports produce downloads and shell events without modifying the document or its edit history.
 use super::{context, effects::collect};
 use semio_framework::kernel::Effect;
 use semio_plugin::{PluginApp, artifact_app_laws};
@@ -11,14 +11,14 @@ async fn hidden_objects_are_omitted_from_geometry_but_preserved_in_document_expo
     let contract: Value = serde_json::from_str(include_str!("export-visibility.json")).unwrap();
     let mut app = context::app_with_registry().await;
     let hidden = app.snapshot().unwrap().objects[0].id.clone();
-    context::act(&mut app, "addPrimitive", serde_json::json!({"kind": contract["primitive"]})).await;
-    context::act(&mut app, "toggleObjectHidden", serde_json::json!({"objectId": hidden})).await;
+    context::command(&mut app, "addPrimitive", serde_json::json!({"kind": contract["primitive"]})).await;
+    context::command(&mut app, "toggleObjectHidden", serde_json::json!({"objectId": hidden})).await;
     let before = app.snapshot().unwrap();
     let edits = context::committed_edits(&mut app).await;
     for case in contract["formats"].as_array().unwrap() {
         let format = case["format"].as_str().unwrap();
         let arguments = semio_framework_value::DslValue::object([("format".to_string(), semio_framework_value::DslValue::String(format.into()))]);
-        artifact_app_laws::dispatch_fixture_action(&mut app.0, "exportMesh", Some(arguments), &context::action_meta(), &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
+        artifact_app_laws::dispatch_fixture_app_command(&mut app.0, "exportMesh", Some(arguments), &context::action_meta(), &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
         let effects = collect(&mut app).await;
         let (filename, data, encoding) = effects.iter().find_map(|effect| match effect {
             Effect::DownloadMediaExport { filename, data, encoding, .. } => Some((filename, data, encoding)),
@@ -44,12 +44,12 @@ async fn public_mesh_exports_publish_exact_downloads_and_preserve_document_and_h
     let fixture: Value = serde_json::from_str(include_str!("export.json")).unwrap();
     let mut app = context::app_with_registry().await;
     let original_id = app.snapshot().unwrap().objects[0].id.clone();
-    context::act(&mut app, "addPrimitive", serde_json::json!({"kind": fixture["setup"]["primitive"]})).await;
+    context::command(&mut app, "addPrimitive", serde_json::json!({"kind": fixture["setup"]["primitive"]})).await;
     let export_id = app.snapshot().unwrap().objects.last().unwrap().id.clone();
     let original_row = semio_s_artifact_lowpoly_lowpoly_view::document_object_row_id(&original_id);
     context::select(&mut app, &[("object", &original_row)]).await;
-    context::act(&mut app, "deleteSelection", serde_json::json!({})).await;
-    context::act(&mut app, "patchObject", serde_json::json!({"objectId": export_id, "field": "name", "value": fixture["setup"]["name"]})).await;
+    context::command(&mut app, "deleteSelection", serde_json::json!({})).await;
+    context::command(&mut app, "patchObject", serde_json::json!({"objectId": export_id, "field": "name", "value": fixture["setup"]["name"]})).await;
     let before = app.snapshot().unwrap();
     assert_eq!(before.objects.len(), 1);
     assert_eq!(before.objects[0].name, fixture["setup"]["name"].as_str().unwrap());
@@ -59,10 +59,15 @@ async fn public_mesh_exports_publish_exact_downloads_and_preserve_document_and_h
     expected.sort_by(|a,b| a.partial_cmp(b).unwrap());
     for format in fixture["formats"].as_array().unwrap() {
         let arguments = semio_framework_value::DslValue::object([("format".to_string(), semio_framework_value::DslValue::String(format["format"].as_str().unwrap().to_string()))]);
-        artifact_app_laws::dispatch_fixture_action(&mut app.0, "exportMesh", Some(arguments), &context::action_meta(), &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
+        artifact_app_laws::dispatch_fixture_app_command(&mut app.0, "exportMesh", Some(arguments), &context::action_meta(), &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
         let effects = collect(&mut app).await;
-        assert_eq!(effects.len(), 1, "export publishes one host download");
-        let Effect::DownloadMediaExport {filename, mime_type, data, encoding} = &effects[0] else { panic!("expected exact DownloadMediaExport"); };
+        let mut downloads = effects.iter().filter_map(|effect| match effect {
+            Effect::DownloadMediaExport { filename, mime_type, data, encoding } => Some((filename, mime_type, data, encoding)),
+            Effect::Notify { message } if message.contains(format["filename"].as_str().unwrap()) => None,
+            _ => panic!("unexpected export effect"),
+        });
+        let (filename, mime_type, data, encoding) = downloads.next().expect("export publishes a host download");
+        assert!(downloads.next().is_none(), "export publishes exactly one download");
         let metadata = serde_json::json!({"filename":filename,"mimeType":mime_type,"encoding":encoding});
         assert_eq!(metadata, serde_json::json!({"filename":format["filename"],"mimeType":format["mimeType"],"encoding":format["encoding"]}));
         assert!(!data.is_empty());
@@ -93,6 +98,9 @@ async fn public_mesh_exports_publish_exact_downloads_and_preserve_document_and_h
         assert!((area-fixture["expected"]["area"].as_f64().unwrap()).abs()<1e-6);
         assert_eq!(app.snapshot().unwrap(), before);
         assert_eq!(context::committed_edits(&mut app).await, edits);
-        assert_eq!(app.0.history_snapshot().await.unwrap(), history);
+        let after = app.0.history_snapshot().await.unwrap();
+        let kind = fixture["expected"]["historyKind"].as_str().unwrap();
+        assert!(after.upserts.iter().any(|entry| entry.action_id == "exportMesh"));
+        super::effects::assert_unchanged_edits(&history, after, "exportMesh", kind);
     }
 }

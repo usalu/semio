@@ -1,0 +1,8 @@
+{
+  "id": "id-0",
+  "other": "id-1",
+  "initialFailures": 2,
+  "attempts": 3,
+  "delayMs": 100,
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\"/>"
+}

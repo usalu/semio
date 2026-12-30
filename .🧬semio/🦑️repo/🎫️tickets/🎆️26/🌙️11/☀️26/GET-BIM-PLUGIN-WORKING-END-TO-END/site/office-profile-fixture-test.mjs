@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { officeProfileFailures } from "./office-profile-gate.mjs";
+const vector = JSON.parse(await readFile(new URL("./office-profile-vectors.json", import.meta.url)));
+const spec = JSON.parse(await readFile(new URL("./office-profile-spec.json", import.meta.url)));
+const ifc = JSON.parse(await readFile(process.argv[2]));
+const source = structuredClone(vector.source);
+source.beams = Object.fromEntries(ifc.first.tags.map(id => [id, source.beams[id] ?? { beam_type: "unexamined" }]));
+const input = { spec, source, reopened: structuredClone(source), saved: structuredClone(source), ifc };
+assert.deepEqual(officeProfileFailures(input), []);
+input.ifc.saved.targets[spec.targets[0]].volume = 0; assert.notEqual(officeProfileFailures(input).length, 0);
+console.log("PASS: retained Office IFC evidence agrees with profile gate and rejects changed volume");

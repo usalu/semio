@@ -13,6 +13,8 @@ extern crate semio_framework_value_derive as value_derive;
 pub mod add_product;
 #[path = "../🧾️change-product-records/🦀️.rs"]
 pub mod change_product_records;
+#[path = "../🪪️change-record-extensions/🦀️.rs"]
+pub mod change_record_extensions;
 #[path = "../🎛️change-product-configuration/🦀️.rs"]
 pub mod change_product_configuration;
 #[path = "../🗑️remove-product/🦀️.rs"]

@@ -1,0 +1,1 @@
+export default { test: { environment: "jsdom", include: ["🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🧪️tests/gesture-abort.test.tsx", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🎯️drawing-surface/🟦️.tsx"] } };

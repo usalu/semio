@@ -58,3 +58,75 @@
 | six older stages (unit-timeline, cargo-need, gate-submitted, remote-lock-schema, cargo-handover, live-reds-remote) | to be rebased on `refusal-reason-stage` once it is live |
 
 **20:50:50: `refusal-reason-stage` is live** (43 files). To do: time of the scheduler's renewal (`watch-scheduler.py`), table one hour later (`refusals-table.py`; before, 17:00 to 20:50: free 3 of 13 ran, tied 1 of 26, nobody waited in the queue), repeat of the two test files (in the membership check).
+# Stages to come (from 29 December, afternoon)
+
+| What | Why | First test |
+|---|---|---|
+| Marks per machine AND class | a class is held for all machines or none: m10's swap closed all of m10 | a class held on one machine leaves the others open and that machine open for compile jobs |
+| `--by` compulsory for marks, with the session's name | the default is the account name; "set by ueli" on m14 could not be told from the user's own | a mark without `--by` is refused, in both languages |
+| Only the process with the cache's role cleans up the shared store, or it hands over on new code | pid 20428 cleaned by the rules of 08:14 until 12:55 | a second process with an older rules file on the same store removes nothing |
+| One mark for free disk | 28 GiB (cache limit) and 6 % = 55.58 GiB (upkeep `relieve-volume`, about 50 starts a day, frees almost nothing) contradict each other | on a volume between both marks no upkeep starts |
+| Kind of request in the timeout counter (question, download, upload, "already there?") | 1.4 to 3.9 timeouts for 100 questions, kind unknown | each kind raises its own count |
+| One waiting question instead of one every 600 ms for a test's live output | suspected source of about 13,000 empty questions an hour through the scheduler; NOT proved | a silent test of 60 s asks fewer than ten times |
+| `younger-record-wins-stage` (written, 121f04df84a0) | an older agent overwrites the code record of the younger | in the stage |
+| One index file for the local unit cache | 3,639 small files are read one by one at each start | the same entries from one file |
+
+## Written on 29 December, afternoon
+
+| Stage | Files | Checksum | State |
+|---|---|---|---|
+| `relieved-agent-ends-stage` | 2 | 1cff0eaf41af | tests green; types in the joint run; next tool batch |
+| `younger-record-wins-stage` | 2 | 121f04df84a0 | waits until `📇️code-record` changes for another reason |
+| `one-host-cleans-stage` | 6 | b6a6b92c1f44 | tests green; types not run; after `store-counts-blocks`; target 30 December |
+
+**Old weakness under load:** `🛰️sidecar/🧪️tests/💓️supervised` (5 tests with short real times). Ten runs each, alternating, load 42 to 62: today's text 3 of 10 fully green, the stage 6 of 10. Three of its five tests turn red. `🗄️cas/✂️slice` "the automatic host collection…" was red once in four runs.
+
+## Keep what was dear to build (question of the main session, 29 December, 15:15)
+
+- **Today:** `planRemoteCacheBlobBoundV1` drops by tier (stale, undeclared, declared), then by `keepValueV1`: weight (reused or not), halved for every half-life since the last read, divided by the bytes. The compile time is not used.
+- **Proposal:** the upload carries the measured compile time; the weight becomes seconds saved per megabyte; reuse and half-life stay.
+- **Before building it:** replay today's evictions (`.retention/evictions.jsonl`: key, size, reason) with the compile times of the units from the machines' own event logs, and compare the seconds lost under both orders.
+- **Why now:** from 14:00 to 15:00 the cache dropped 27,422 entries for lack of room; 16 of 100 misses had once been stored (2 of 100 at noon).
+- **Found 15:15:** `costMs` stands in the manifest of every compiled unit (first output of the action result); the server never reads it. 1,805 units hold 3.6 of 4.1 GiB; median life 14 minutes; seconds per MiB 0.25 / 1.26 / 9.2 (5, 50, 95 %).
+- **Trace** for the replay: `cache-trace.py`, 29 December 15:15 to 30 December 10:00, `rce-logs/20261228/cache-trace.jsonl`.
+
+## The bound of the index and the count of the store (29 December, 15:40)
+- **Refuted:** "what the index drops counts as held until the next clean-up". `remoteCacheBoundV1` leaves unreferenced and expired bytes out; the written bound equals cap − fixed − max(25 % of the cap, young) within 0.2 GiB (four readings, 15:36–15:38; fixed 5.98 = 5.74 held by the hub's unit cache + 0.24 leased).
+- **Measured once:** the cap is `usage.json` + free disk − 28 GiB. `usage.json` is taken at the end of a scan and does not grow with writes, the free disk is read fresh. 15:39:51: counted 8.11, really 9.06 GiB (all 43,891 objects). So 0.95 GiB missing in the cap, about 0.7 GiB in the bound (it was 3.2).
+- **Not the cure as it stands:** the guard's own figure (base + admitted) was too HIGH at 15:32 (11.75 against about 10.4 by the scan: 8.11 left + 1.21 freed + 1.12 born during it).
+- **Next:** `store-truth.txt` (five full counts, every 15 minutes), then a red test with writes AND deletions between two scans.
+
+## The hub's own unit cache against the fleet's (29 December, 15:47)
+- 3,484 entries, 5.75 GiB; 0.03 GiB of it also in the fleet's index. Rule: at most 6,000 live entries and 7 days unused; NO bound in bytes, nothing about the free disk.
+- A read rewrites the entry (file time = last use, checked on 1,961 entries). Last use at all: 12:46.
+- Unused for 3 h: 5.72 GiB, 6 h: 4.85, 15.8 h: 2.19, 24 h: 1.62, 48 h: 1.61.
+- Unused for 8 h 4.55 GiB, for 12 h 3.34. Cost of a stricter age, replayed over today's 4,866 hits: 12 h → 12 hits, 123 s; 6 h → 345 hits, 7,716 s; 3 h → 1,089 hits, 20,946 s (compile time known for most).
+- **Proposed stage A:** under squeeze (fleet bound below its declared share) 12 h instead of 7 days. Open: 2,416 of 3,484 entries are "grace" and outside the age rule.
+- "Grace" explained: units no live unit consumes stay 24 h after their last use, then go (28 December 13:20–20:02: 1,304 → 214). No fault.
+- **Stage A written, NOT RUN:** `hub-units-yield-stage`, 9 files, da533a2b6313. Squeeze = cap in force below `casRoleFloorBytesV1` of a serving role (60 GiB for the cache host); then both periods 12 h (`squeezedUnusedMilliseconds`). To do: red on old and green on new text, neighbours (schedule, supersession, maintenance), types.
+
+## A held class does not hold `repo fleet run` (29 December, 16:20)
+`checkoutTestPlatformV1` gets no gate class from the client of the remote operations, so `heldClassV1` never sees `cargo check`, `cargo build` or `typecheck` started through `repo fleet run`; only the mark of a machine stops them. To decide with "marks per machine AND class".
+- **Stage A proven 16:41** (`yield-proof.txt`): old red, new green; main lands it after the graph on 29 December.
+- **To repair:** build-script runs carry no `slot`, so `claimUnitV1` never refreshes them on a hit (245 entries). Red with old and new text: "a hit on a key refreshes its stored time (claim)" in `🪢️supersession/🧪️tests/🟦️.ts`, fails at the first lookup of its fixture.
+- **Count of the store, five readings** (15:40–16:38): really 9.55/9.93/10.06/10.36/7.51, counted 8.11/8.11/9.44/8.68/6.12 GiB: 0.6–1.8 too low.
+- Cause of that red: the fixture has `outputs: []`, the schema `Entry` demands `minItems: 1`; the lookup skips it as invalid. One stage tomorrow: refresh runs on a hit, repair the fixture, same test for a run.
+| `draining-row-is-not-a-second-worker-stage` (30 December, 06:05) | the Rust twin of `placementRegistrationsV1` ignores `draining`, so a restarted worker counts as ambiguous beside its old process (found by worker-readiness). Rust filtered like TypeScript, one shared set of 9 cases for both. TypeScript test queued; Rust NOT compiled; takes effect only with the next native release |
+
+## Added 30 December, about 10:45
+
+- **After the four landing stages, read-only first:** why `repo capacity run --memory=128` on g1-m18 (process 921, wrapper of `🛡️hold-recovery.py`) holds about 720 MB and 13 % of a core for a child of about 8 MB, and which other long-lived processes on the workers go through the same wrapper. Only this one: a line in the ticket. Many: a small stage. The guard itself stays; the user decides about it.
+  - **Looked at, 30 December 12:43:** only this one; no stage. See `report-2026-12-30.md`, 6p.
+- **`mcp-light-front-r2-stage`:** switched off by default (`SEMIO_MCP_LIGHT_FRONT=on` turns it on). The switch is temporary: after a good trial it goes and the light front is the only way; after a bad one the stage goes. **Date of removal: 6 January 2027** (agreed with the main session): by then the switch goes, or the stage goes. It lands alone, when the official run is green, the types are checked, and either the user has said no to switching the server "semio" off, or the main session says so. No further work on it until then. State 30 December, 11:30, run by remote-cache-exec on the repaired text: publication 56 passed, exchange 10, revalidate 18, observe 29, the front's own file 38; none failed (exit codes not recorded in that pass). Byte comparison with the switch off: standard output and exit status identical, 1,821 bytes. Official run taken out of the queue at 11:31 on the main session's word; it goes in again when the main session writes.
+- **For the next native release:** `spec-outer-booking-is-read-2026-12-30.md`, `draining-row-is-not-a-second-worker-stage`, `repo remote-cache status`.
+- **Open question, no work now:** the memory guard on g1-m18 read "danger" at 10:51 with about 3.5 GB available, although its published limit (`dangerMegabytes`) is 819 MB. Which other sign raises the level (pressure, swap, a tool of 3.8 GB)?
+
+## Ended stages of this ticket (30 December 2026)
+
+Set aside on the word of the main session; nothing deleted, none of them may be landed: all stand on an older `👷️worker/🟦️.ts`.
+
+- `unit-timeline-stage` and its test copy `unit-timeline-test-stage`
+- `cargo-need-stage`
+- the test copies `rce-check-stage` and `rce-check-first-replaced`
+
+Whoever takes up the idea of the first two starts again from live.

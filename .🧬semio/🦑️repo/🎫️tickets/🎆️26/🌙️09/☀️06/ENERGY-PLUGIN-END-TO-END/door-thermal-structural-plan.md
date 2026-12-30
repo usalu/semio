@@ -1,0 +1,33 @@
+# Door thermal structural plan
+
+Reviewed current engine and ticket interface; no product edits or simulation runs. Recheck source when integrating.
+
+## Current behavior
+
+The staged precompute builder reserves and visits only surfaces and fenestrations. It builds gross wall faces, places windows among window siblings, subtracts window polygon area and stores window IDs on the host. A door added only to Model contributes no load. Host openings are consumed separately in sky shading, exterior direct solar and interior beam overlap: area subtraction alone double-counts energy. The opaque interzone boundary reads a partner surface state, while glazing uses outdoor weather unconditionally. The detached scene door helper counts windows and doors but mounted window placement counts only windows. Current sizing scans gross model surface polygons and applies an area estimate, independent of construction and thermal records.
+
+## First supported slice
+
+Support exterior-wall opaque doors with valid opaque construction and inherited host exposure. Require finite positive dimensions, host and construction, unique IDs, coplanar simple contained polygons, polygon/declared area agreement, and no overlap across windows and doors. Area sum alone is insufficient. Validate final parametric placements, refusing unsupported geometry before simulation rather than silently clamping net area. Reject ground, adiabatic, other-side-temperature and interzone doors until independently implemented. Wire refusals into every simulation entry point, including incremental validation; capability coverage must describe the restriction.
+
+Refactor glazing stack resolution for both families. The existing layered pane/gas system and its rated coefficient adjustment provide the established window semantics; do not invent scalar U or SHGC values or fall back when a door stack fails. Refuse glazed doors in the first slice until independent exterior equivalence tests pass, and refuse interzone glazed doors until paired boundaries and solar transport exist.
+
+## Patch sequence
+
+1. Model owner provides Model.doors, stable IDs, construction classification, reference and geometry validation and incremental refusals. Define a shared opening geometry view carrying family, identity, host, dimensions and ring. Order windows then doors in model order, matching the detached scene helper. Use the same placement in precompute, mounted scene, interaction and export. Validate the final polygons together.
+2. Add staged capacity admissions, progress and cursor iteration for doors. Construct an opaque surface record with the door polygon and construction, inheriting host zone, normal, class, boundary, exposure and applicable multiplier semantics. Refactor chain creation so wall and door use identical material resolution and discretization. Extend surface order, state allocation, enclosure membership, result rows and work budgets; preserve public door identity. Check every allocation and reject atomically.
+3. Replace host window-only opening lists with typed family-neutral references or a collision-free internal polygon table. Subtract each validated opening area once from the host. Iterate all openings in sky shading, direct solar and beam overlap. The door is both a cutout and its own opaque receiving face. Compute its shading and enclosure absorption. Keep window projection generation restricted to windows that own those fields. Preserve gross zone geometry, including envelope area.
+4. Extend the mounted scene read trait, rendering, cache hash, picking and budget. Both window and door polygons must use the same sibling ordering as the thermal path. Scene currently overlays a raised opening on an uncut host, not a cut mesh; implement robust hole triangulation if a real hole is required, without claiming it already exists.
+5. Preserve gross surface area for the current sizing heuristic and test equal-construction invariance. Declare that different-construction doors do not affect that heuristic; construction-aware sizing requires a separate design and reference test.
+
+## Interzone prerequisite
+
+Represent each physical opening as two collision-free internal face keys carrying zone, outward normal, reversed ring and reversed construction orientation. One authored door retains public identity with explicit side/aggregate results. Subtract matching area once from each host; validate reciprocal, congruent host pairs and one-authored-side rule. Link opaque partner states to the corresponding door face, not the gross host. Glazed pairs need a partner-face boundary and explicit interzone solar transport, with reversed directional optical properties and conservation tests. Reserve staged capacity for both faces. Until supported, refuse rather than synthesize public IDs, read outdoor weather or silently drop solar.
+
+## Test-first verification
+
+Use a language-neutral fixture with a rectangular exterior wall, explicit non-overlapping door polygon, known area, identical construction and controlled constant boundaries. Independently calculate A_net = A_wall - A_door, R = R_out + sum(thickness/conductivity) + R_in and Q = A_wall * deltaT / R = (A_net + A_door) * deltaT / R. Compare split and unsplit steady flux and zone energy under identical boundary coefficients, no solar or wind and matched initial conditions. Local convection, height-dependent wind, shading, discretization and enclosure radiation can make unrestricted dynamic equality false; test those separately against explicit tolerances or independent reference.
+
+Compare the same steady physical case with EnergyPlus 25.2 FenestrationSurface:Detailed Door, recording units, film conventions, timestep and tolerance. No third-party run has yet occurred. Add a different opaque stack and independent parallel-conductance oracle; test transient storage against a reference. Exercise door plus window and occluder for sky, beam and area conservation; authored and parametric rings, rotated sites, sibling ordering and allocation; missing host, invalid stack, overlap, out-of-host, inconsistent area, duplicate ID and unsupported boundary must refuse atomically.
+
+Separately test layered glazed door against identical exterior layered window with no frame or shading, including directional optics and no scalar fallback. Future interzone tests need two-zone energy conservation and asymmetric layers. Compare gross sizing area and result for baseline and equal-stack split, and show that different constructions do not change the current heuristic. After the held build ends, run targeted schema, model, geometry, precompute, kernel, scene and sizing tests through repo, followed by browser acceptance of the exact released component. None were run in this analysis.

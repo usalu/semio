@@ -437,6 +437,12 @@ fn release_crop(ctx: &mut DrawingToolContext, _event: Option<&canvas_tool::Event
     }
 }
 
+fn cancel_crop(ctx: &mut DrawingToolContext, _event: Option<&canvas_tool::Event>, _sink: &mut Vec<Command<canvas_tool::CanvasTool>>) {
+    if let Some(crop) = ctx.crop.as_mut() {
+        crop.cancel();
+    }
+}
+
 /// ✅️ Finishes the crop as one transaction; an unchanged image yields nothing.
 fn commit_crop(ctx: &mut DrawingToolContext, _event: Option<&canvas_tool::Event>, sink: &mut Vec<Command<canvas_tool::CanvasTool>>) {
     let leaves = ctx.crop.take().map(|crop| crop.leaves()).unwrap_or_default();
@@ -504,7 +510,7 @@ machine::statechart! {
             on CropPress => cropping do press_crop;
             on PointerMove => cropping do drag_crop;
             on CropRelease => cropping do release_crop;
-            on PressLost => cropping do release_crop;
+            on PressLost => cropping do cancel_crop;
             on CommitCrop => idle do commit_crop;
             on Escape => idle do discard_crop;
         }

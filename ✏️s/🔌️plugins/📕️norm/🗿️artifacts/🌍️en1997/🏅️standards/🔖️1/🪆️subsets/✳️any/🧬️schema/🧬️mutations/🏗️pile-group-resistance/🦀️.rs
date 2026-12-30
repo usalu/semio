@@ -15,6 +15,8 @@ pub mod change_pile_group_single_res;
 pub mod change_pile_group_shaft_coh_sum;
 #[path = "../🏗️change-pile-group-base-cohesion/🦀️.rs"]
 pub mod change_pile_group_base_cohesion;
+#[path = "../🏗️change-pile-group-block-factor/🦀️.rs"]
+pub mod change_pile_group_block_factor;
 //#endregion 🪢️Mounts
 
 //#region 🔖️Group
@@ -33,5 +35,6 @@ pub enum PileGroupResistanceMutation {
     ChangePileGroupSingleRes(change_pile_group_single_res::ChangePileGroupSingleRes),
     ChangePileGroupShaftCohSum(change_pile_group_shaft_coh_sum::ChangePileGroupShaftCohSum),
     ChangePileGroupBaseCohesion(change_pile_group_base_cohesion::ChangePileGroupBaseCohesion),
+    ChangePileGroupBlockFactor(change_pile_group_block_factor::ChangePileGroupBlockFactor),
 }
 //#endregion 🔖️Group

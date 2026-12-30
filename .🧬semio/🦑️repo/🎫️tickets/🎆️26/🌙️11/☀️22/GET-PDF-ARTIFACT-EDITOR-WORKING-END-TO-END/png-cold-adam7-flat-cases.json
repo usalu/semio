@@ -1,0 +1,137 @@
+{
+  "cases": [
+    {
+      "name": "rgba-adam7",
+      "width": 37,
+      "height": 33,
+      "depth": 8,
+      "color": 6,
+      "interlace": 1
+    },
+    {
+      "name": "single-pixel",
+      "width": 1,
+      "height": 1,
+      "depth": 8,
+      "color": 6,
+      "interlace": 1
+    },
+    {
+      "name": "palette-adam7",
+      "width": 17,
+      "height": 13,
+      "depth": 2,
+      "color": 3,
+      "interlace": 1
+    },
+    {
+      "name": "rgba-regular",
+      "width": 37,
+      "height": 33,
+      "depth": 8,
+      "color": 6,
+      "interlace": 0
+    },
+    {
+      "name": "gray-trns-1",
+      "width": 17,
+      "height": 13,
+      "depth": 1,
+      "color": 0,
+      "interlace": 1
+    },
+    {
+      "name": "gray-trns-2",
+      "width": 17,
+      "height": 13,
+      "depth": 2,
+      "color": 0,
+      "interlace": 1
+    },
+    {
+      "name": "gray-trns-4",
+      "width": 17,
+      "height": 13,
+      "depth": 4,
+      "color": 0,
+      "interlace": 1
+    },
+    {
+      "name": "gray-trns-8",
+      "width": 17,
+      "height": 13,
+      "depth": 8,
+      "color": 0,
+      "interlace": 1
+    },
+    {
+      "name": "rgb-trns",
+      "width": 17,
+      "height": 13,
+      "depth": 8,
+      "color": 2,
+      "interlace": 1
+    },
+    {
+      "name": "gray-alpha",
+      "width": 17,
+      "height": 13,
+      "depth": 8,
+      "color": 4,
+      "interlace": 1
+    },
+    {
+      "name": "rgba",
+      "width": 17,
+      "height": 13,
+      "depth": 8,
+      "color": 6,
+      "interlace": 1
+    },
+    {
+      "name": "rgb-16",
+      "width": 9,
+      "height": 7,
+      "depth": 16,
+      "color": 2,
+      "interlace": 1
+    },
+    {
+      "name": "rgba-16",
+      "width": 9,
+      "height": 7,
+      "depth": 16,
+      "color": 6,
+      "interlace": 1
+    },
+    {
+      "name": "rgba-split-idat",
+      "width": 37,
+      "height": 33,
+      "depth": 8,
+      "color": 6,
+      "interlace": 1
+    },
+    {
+      "name": "palette-split-idat",
+      "width": 17,
+      "height": 13,
+      "depth": 2,
+      "color": 3,
+      "interlace": 1
+    }
+  ],
+  "corrupt": [
+    "palette",
+    "truncated",
+    "crc",
+    "short-raw",
+    "long-raw",
+    "filter"
+  ],
+  "budgets": [
+    1,
+    37,
+    4096
+  ]
+}

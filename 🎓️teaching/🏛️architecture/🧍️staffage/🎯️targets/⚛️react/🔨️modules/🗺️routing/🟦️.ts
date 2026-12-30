@@ -3,6 +3,7 @@
  * Route: `#/` overview · `#/all` · `#/<category>` · `#/<category>/<asset>` · `#/collections[/<id>]` · `#/compare` · `#/playground` (the section playground) · `#/playground/plan` (the floor plan playground) · `#/playground/3d` (the 3D playground).
  * Parameters carry only what differs from the default, in a stable order, so `format(parse(x))` is canonical and a link reproduces the state: filters (`q cat an sty h root done sort dir`, `sty` the styles an asset must offer),
  * the viewer (`view st vp cam vl scale pose|clip t zoom pan bg th tq fq range pat fl dg rate loop xs xf xd`, then the air: `env` the reference environment preset, `air mrt sky gnd rh wind wdir sun dif hpa` the values set by hand (°C, per cent, m/s, the bearing the air moves towards in degrees with 0 ahead and 90 to the asset's left, W/m², hPa), `wp z0 zr ti tf tt life seed` the conditions of the flow (`wp=log` the logarithmic wind profile with roughness length and reference height in m, turbulence intensity in per cent, its floor in m/s and its Lagrangian time in s, parcel life in s, seed) and `fsp fst fpe fex ftr fsw` the detail of the flow marks (spacing and shortest streak in paper mm, tracer period and exposure in s, the fading trail of the parcel paths in s, the width of the widest stream in paper mm); `fl` lists the air flow layers of the thermal view, `s` streams, `t` tracers, `m` moisture, `f` fog, `p` parcel paths, `0` none; `st` the style (`realistic` unless named: `goofy`, `aquarell`, `manga`, `futuristic`, `retro`), `vp` is `elevation`, `front`, `plan`, `axonometric` or `model`, `dw` one architectural drawing (it replaces `vp` and `vl`), `vl` is `all` (three views) or `set` (every drawing sheet), `cam` the camera preset of the 3D model), the comparison (`p` per pane: `asset~view~selection~viewpoint~air~style`, the air of that pane as `name:value` pairs joined by `;`, the names of the viewer's air, and the style of that pane as in `st`) and the playground (`p` per placement, `len`, `dep`, `tl`, `cam`, `vp` of its section tab).
+ * The conditions of the season — place, day and weather — are kept by every page in its address (`at day dt rain cl ws snow irr shel wx`, see {@link ../🌍️conditions/🟦️.ts}).
  * The reader's own preferences — language, theme — are never part of a link.
  *
  * @see ../🔎️search/🟦️.ts — filter parameters
@@ -137,6 +138,7 @@ export type ViewerState = {
   readonly viewpoint: ViewpointKey;
   readonly drawing: Slug | null;
   readonly camera: CameraPresetName;
+  readonly siteOutlook?: boolean;
   readonly layout: "single" | "all" | "set";
   readonly scale: number;
   readonly selection: Selection | null;
@@ -226,6 +228,7 @@ export function viewerFromParams(params: URLSearchParams, base: ViewerState = DE
     viewpoint: dw === null && isViewpointKey(viewpoint) ? viewpoint : base.viewpoint,
     drawing: dw,
     camera: isCameraPreset(camera) ? camera : base.camera,
+    ...(params.get("look") === "site" && { siteOutlook: true }),
     layout: dw === null && (vl === "all" || vl === "set") ? vl : base.layout,
     scale: scale !== null && scale >= 1 && scale <= 100000 ? scale : base.scale,
     selection: isSlug(pose ?? undefined) ? { kind: "pose", pose: pose as Slug } : isSlug(clip ?? undefined) ? { kind: "clip", clip: clip as Slug } : null,
@@ -255,6 +258,7 @@ export function viewerToParams(viewer: ViewerState, into: URLSearchParams = new 
   if (viewer.drawing === null && viewer.viewpoint !== base.viewpoint) into.set("vp", viewer.viewpoint);
   if (viewer.drawing !== base.drawing) into.set("dw", viewer.drawing!);
   if (viewer.camera !== base.camera) into.set("cam", viewer.camera);
+  if (viewer.siteOutlook && viewer.viewpoint === "model" && viewer.drawing === null) into.set("look", "site");
   if (viewer.drawing === null && viewer.layout !== base.layout) into.set("vl", viewer.layout);
   if (viewer.scale !== base.scale) into.set("scale", String(round(viewer.scale, 2)));
   if (viewer.selection?.kind === "pose") into.set("pose", viewer.selection.pose);

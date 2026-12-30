@@ -1,0 +1,5 @@
+# Ordered selected-effect attribution
+
+`SELECTED-MEDIA-WGPU-ORDERED-OWNER-ANCHOR.mjs` supersedes the older whole-batch action-owner anchor; the two are alternatives and must not both be applied. It splits the already ordered effects into contiguous selected and ordinary runs. Selected runs carry the exact session that handled the action, while ordinary runs retain the original optional action owner. Runs are queued in original order: the existing queue parks later runs behind a pending load or held effect. The separate selected-only deferred gate checks a unique live owner; immediate delivery still requires the selected handler to perform that check itself. No fallback is introduced.
+
+Six neutral vectors passed a detached Rust witness using the staged code, with minimal mocked effect and queue types: empty, alternating, repeated runs, ordinary-only, selected-only and a load preceding selected and ordinary effects. This proves flattening and ownership for the runs, not actual async load execution, duplicate-session refusal or a package build. Those checks remain separate in the deferred-owner witness and integration. No production source was mounted.

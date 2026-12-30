@@ -1,0 +1,18 @@
+[
+  {
+    "event": "pointerdown",
+    "bubbles": false
+  },
+  {
+    "event": "dblclick",
+    "bubbles": false
+  },
+  {
+    "event": "wheel",
+    "bubbles": false
+  },
+  {
+    "event": "click",
+    "bubbles": true
+  }
+]

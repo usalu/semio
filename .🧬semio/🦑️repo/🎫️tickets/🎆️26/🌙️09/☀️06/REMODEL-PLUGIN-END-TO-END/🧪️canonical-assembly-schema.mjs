@@ -1,0 +1,5 @@
+import fs from 'node:fs/promises';import path from 'node:path';import {createRequire} from 'node:module';import {fileURLToPath} from 'node:url';
+const ticket=path.dirname(fileURLToPath(import.meta.url)),repo=ticket.slice(0,ticket.indexOf('/.🧬semio/')),root=path.join(repo,'✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any'),require=createRequire(path.join(repo,'package.json')),Ajv=require('ajv');
+const schema=JSON.parse(await fs.readFile(path.join(root,'🧬️schema/🔣️.json'))), fixture=JSON.parse(await fs.readFile(path.join(root,'🧬️schema/🧩️component-assembly/🧪️tests/🔗️durable.json')));
+if(!schema.$defs.RemodelingComponentAssembly)throw Error('canonical assembly definition missing');
+const ajv=new Ajv({strict:false,validateFormats:false});const validate=ajv.compile({$schema:schema.$schema,$defs:schema.$defs,$ref:'#/$defs/RemodelingComponentAssembly'});if(!validate(fixture))throw Error(JSON.stringify(validate.errors));const bad=structuredClone(fixture);delete bad.components[0].mesh;if(validate(bad))throw Error('missing mesh accepted');console.log('canonical schema accepts real-reference fixture and rejects missing mesh');

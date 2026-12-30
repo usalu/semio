@@ -32,7 +32,7 @@ pub fn scene_of(document: &En1991Snapshot, report: &CheckReport) -> StructuralSc
 
 /// 🧱️ The scene projected from scratch (no retained fragments): the baseline of the incremental-rebuild gate of the latency bench.
 pub fn full_scene_of(document: &En1991Snapshot, report: &CheckReport) -> StructuralScene {
-    let placements = semio_s_plugin_norm_structural_scene::projection_kit::placements_of(document);
+    let placements = placements_of(document);
     let revision = semio_s_plugin_norm_structural_scene::projection_kit::revision_of(document, &placements, report);
     semio_s_artifact_norm_en1991_scene::project(&semio_s_artifact_norm_en1991_scene::SceneInput { document, report, placements: &placements, revision })
 }
@@ -62,7 +62,7 @@ pub fn render(document: &En1991Snapshot, report: &CheckReport, selection: &NormS
 }
 
 /// 🎞️ The same window at an explicit view: the persisted local-only configuration and the ephemeral playback state, with the field picker and playback toolbar above the surface; the grips of the selection are resolved here from the projected scene.
-pub fn render_with(document: &En1991Snapshot, report: &CheckReport, selection: &NormSelection, view: &ViewportView, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+pub fn render_with(document: &En1991Snapshot, report: &CheckReport, selection: &NormSelection, view: &ViewportView<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let scene = scene_of(document, report);
     let selected = selection.highlights(scene.entities.iter().map(|e| (e.entity.kind, e.entity.id.as_str())));
     let picked: Vec<EntityRef> = scene.entities.iter().filter(|e| selection.contains(&e.entity.id)).map(|e| e.entity.clone()).collect();

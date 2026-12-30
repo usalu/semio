@@ -1,0 +1,9 @@
+# Rel10 warm retry source and cache inputs
+
+The snapshot-2 cache journal in lane `p46878` recorded the unit's capacity failure at 21:28:00.440 UTC. The next attempt kept the same warm lane. At 21:33:02 UTC, a comparison joined each of the 86 new miss keys to all matching-crate prior lookup variants and to the exact set of already published keys in the lane. Zero repeat misses had an earlier identical published key. The closest prior variants for 84 misses differ solely in one or more extern digests. Two variants of `semio_framework_pack_json_core` differ in the source digest. No closest match changed toolchain identity, and all had prior comparisons.
+
+The first chain begins with the pack JSON core, then `semio_framework_pack_json`, `semio_framework_diagnostic`, and the DSL token, lexical and syntax packages. The current pack JSON core root directly mounts the lexer and borrowed JSON modules; the lexer and part of the borrowed reader were modified between 21:05 and 21:08 UTC, after the earlier compile of those inputs, and the grammar cursor changed again at 21:31 UTC. The source-digest evidence shows that the retry brought a different shared-source cut forward. The recorded file modification times corroborate live changes; they do not prove which exact byte delta caused the first key change.
+
+The current exact stage checks every source digest recorded in the successful compiler receipt both before and during staging. A file changed after linking will refuse the stage. There is no reason to replace the journal, restore another worker's sources, or start a duplicate compile for these newly keyed misses.
+
+This audit reads only the native Cargo lane journal and its lookup journals. It neither changed the build nor assumed that a later cache miss is attributable to the same cause.

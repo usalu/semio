@@ -1,0 +1,7 @@
+# Grid3D rule action preserves omitted fields
+
+The change-rule form now presents bilingual Keep/Beibehalten options for direction and permission. The action command carries optional values, resolves them against the addressed current rule in the existing reducer and emits the same atomic `change_rule` mutation; existing mutation validation, history and inverse are unchanged. Explicit unknown direction or permission values are refused. The existing inspector uses a boolean toggle and continues to be parsed as a boolean.
+
+The language-neutral `rule-keep.csv` covers TOP/forbidden preservation, explicit override and independent keep/forbid selection; Rust tests additionally cover absent fields, inspector boolean updates and unknown option refusal. Python CSV oracle independently matched all three cases. Existing JSON action-argument fixture now uses the form's `forbid` token; its existing Rust test compares native serialization to serde_json. Rust tests were authored but not compiled or executed. The normalized wasm32/WASI p2 + test source evaluator resolved the editor closure (34 files). No Cargo build was started.
+
+Earlier source-check scripts in this ticket passed quoted cfg values, which the evaluator did not normalize. They were corrected and rerun: glTF editor production/test now resolve 13/27 files (not the earlier 44/79), model 9/10, snapshot 23/25, Draco test 7; SQLite, Energy and SPR counts remain as reported. These are source closures only.

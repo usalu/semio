@@ -7,7 +7,7 @@ import {nativeImageRootV1} from "../../../../../../../../../../../🔨️modules
 import {type HostCommitmentHolderV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🚧️refusal.ts";
 import {readProcessStartV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {systemWindowsMemoryPortV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪟️native-memory/🟦️.ts";
-import {compilerStoreProcessAliveV1} from "./🔒️usage.ts";
+import {compilerStoreLockOwnerV1,compilerStoreProcessAliveV1} from "./🔒️usage.ts";
 import {compilerImageMountedV1} from "./🩻️image.ts";
 
 const OPEN_FILE_SCAN_MILLISECONDS=60000;
@@ -48,7 +48,7 @@ export const realHolderPortsV1:CompilerHolderPortsV1=Object.freeze({
   const locks=join(directory,"m","u","k"),pids:number[]=[];
   try{
    for(const name of readdirSync(locks).filter(entry=>entry.endsWith(".lock"))){
-    try{const pid=(JSON.parse(readFileSync(join(locks,name),"utf8")) as {pid?:unknown}).pid;if(typeof pid==="number")pids.push(pid);}catch{}
+    try{const {pid,startMs}=JSON.parse(readFileSync(join(locks,name),"utf8")) as {pid?:unknown;startMs?:unknown};if(typeof pid==="number"&&compilerStoreLockOwnerV1(pid,typeof startMs==="number"?startMs:undefined))pids.push(pid);}catch{}
    }
   }catch{}
   return pids;

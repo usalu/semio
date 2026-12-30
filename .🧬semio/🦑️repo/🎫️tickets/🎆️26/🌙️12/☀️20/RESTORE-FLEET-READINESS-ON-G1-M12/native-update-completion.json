@@ -1,0 +1,51 @@
+[
+  {
+    "name": "a waiting replacement prevents acceptance of the old installed marker",
+    "installed": "requested",
+    "job": "waiting",
+    "passed": false,
+    "pending": true
+  },
+  {
+    "name": "a previous completion cannot admit the current request",
+    "installed": "previous",
+    "job": "completed-previous",
+    "passed": false,
+    "pending": false
+  },
+  {
+    "name": "completion without its persisted digest is not installed",
+    "installed": "absent",
+    "job": "completed-requested",
+    "passed": false,
+    "pending": false
+  },
+  {
+    "name": "a matching settled installation passes",
+    "installed": "requested",
+    "job": "completed-requested",
+    "passed": true,
+    "pending": false
+  },
+  {
+    "name": "a settled previous job leaves a separately current installation eligible",
+    "installed": "requested",
+    "job": "completed-previous",
+    "passed": true,
+    "pending": false
+  },
+  {
+    "name": "the installed request with no concurrent install is eligible",
+    "installed": "requested",
+    "job": "none",
+    "passed": true,
+    "pending": false
+  },
+  {
+    "name": "a missing installation with no job remains retryable",
+    "installed": "absent",
+    "job": "none",
+    "passed": false,
+    "pending": false
+  }
+]

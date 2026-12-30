@@ -1,0 +1,5 @@
+# CSG primitive type preview regression
+
+Ticket fixture appends an authored shifted-origin boiler type/map #4003/#4002 to the unchanged official csg-primitive.ifc Body #1020 → IfcCsgSolid #1021 → IfcBlock #1022 (1×1×2 m). Its original occurrence #1000 remains unchanged. Baseline 20261229T122931837Z-21745-ioifal returned zero type meshes; invalid root, budget, cancellation and Ajv schema passed. Candidate 20261229T123124404Z-28362-mq6kpf passed 7 tests / 25 assertions: local bounds, map origin, volume, source immutability, invalid and Boolean root refusal, budget/cancel, schema and nested reflected x/winding. Boolean result support is deliberately not claimed.
+
+WebIFC 0.0.81 independently rendered occurrence #1000 using the same Body, with 12 triangles and volume 1.9999999999999998 m³ (20261229T122948873Z-22493-ad5v62), matching analytical and candidate 2 m³. Its output axes differ from represented-local type space; this is aggregate geometry comparison, not vertex or type-map interpretation parity. No browser or production edit was made.

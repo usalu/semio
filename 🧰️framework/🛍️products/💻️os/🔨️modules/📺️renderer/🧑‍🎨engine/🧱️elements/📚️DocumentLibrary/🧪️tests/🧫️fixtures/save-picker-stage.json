@@ -1,0 +1,10 @@
+[
+  {
+    "outcome": "success",
+    "alert": false
+  },
+  {
+    "outcome": "failure",
+    "alert": true
+  }
+]

@@ -56,6 +56,24 @@ impl UtilityDefinition {
 //#endregion 🔖️Utilities
 
 //#region 🔖️Commands
+/// 🚪️ A host ingress that a command requires for its current mounted owner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
+#[serde(rename_all = "kebab-case")]
+#[value(rename_all = "kebab-case")]
+pub enum HostIngress { OriginalMedia }
+
+/// 🪪️ The host ingress capabilities of one signed, current mounted owner.
+pub struct HostIngressAvailability<'a> {
+    pub signed: bool,
+    pub current: bool,
+    pub ingresses: &'a [HostIngress],
+}
+
+/// ✅️ Checks a command requirement against the exact mounted owner.
+pub fn command_host_ingress_available(required: Option<HostIngress>, owner: Option<&HostIngressAvailability<'_>>) -> bool {
+    required.is_none_or(|required| owner.is_some_and(|owner| owner.signed && owner.current && owner.ingresses.contains(&required)))
+}
+
 /// 🎛️ Declares one command: a categorized verb offered in the footer command panel.
 /// Its owner and availability are derived from the containing OS, plugin, app, or mode definition.
 /// Handling a command may emit VCS-tracked operations exactly like an operation-kind action — see
@@ -80,6 +98,10 @@ pub struct CommandDefinition {
     #[serde(default)]
     #[value(default)]
     pub in_palette: bool,
+    /// 🚪️ Host ingress required by this command, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub required_host_ingress: Option<HostIngress>,
     /// 🎯️ See `ActionDefinition.semantics` — same D6/§3.1 field, same defaulting/inheritance story.
     #[serde(default)]
     #[value(default)]
@@ -87,8 +109,14 @@ pub struct CommandDefinition {
 }
 
 impl CommandDefinition {
+    /// 🚪️ Requires the declared host ingress for this command.
+    pub fn with_required_host_ingress(mut self, ingress: HostIngress) -> Self {
+        self.required_host_ingress = Some(ingress);
+        self
+    }
+
     pub fn new(id: impl Into<String>, label: impl Into<LocalizedLabel>, category: impl Into<String>, icon_id: impl Into<IconName>, kind: ActionKind) -> Self {
-        Self { id: id.into(), label: label.into(), category: category.into(), icon_id: icon_id.into(), kind, args: Vec::new(), keybindings: Vec::new(), in_palette: true, semantics: ActionSemantics::for_kind(kind) }
+        Self { id: id.into(), label: label.into(), category: category.into(), icon_id: icon_id.into(), kind, args: Vec::new(), keybindings: Vec::new(), in_palette: true, required_host_ingress: None, semantics: ActionSemantics::for_kind(kind) }
     }
 
     /// 📚️ Declares a command with the neutral icon for its action kind.

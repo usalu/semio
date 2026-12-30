@@ -1,0 +1,82 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/➰️curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/➰️curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/➰️curves/🦀️.rs	2026-12-23 06:25:18
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/➰️curves/🦀️.rs	2026-12-23 06:25:48
+@@ -1,15 +1,18 @@
+ //! ➰️ Stepped plans behind the curve, surface, intersection, evaluation and convex hull operators. Keys: Interpolate, Approximate, Polyline, Helix, NurbsGrid, Coons, ConvexHull, CurveCurve, CurveSurface, SurfaceSurface, Point, Tangent, Domain, Curvature, SurfacePoint, SurfaceNormal, CurveClosestParameter, SurfaceClosestUv.
+ 
+ use neural_engine::{Dictionary, EvalError};
+-use semio_s_spatial_kernel_semio_session::{read_channel_number, read_geometry};
++use semio_framework_3d_brep_engine::BrepOperation;
++use semio_s_spatial_kernel_semio_session::{read_channel_number, read_geometry, read_point_list};
+ 
+ use super::super::staged::{Plan, Stages};
++use super::operation::operated;
+ use super::query::queried;
+ 
+ /// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call. Curve/curve and curve/surface
+ /// hits are closed forms of fixed size and stay one call.
+ pub(super) fn plan(operation: &str) -> Option<Plan> {
+     match operation {
++        "ConvexHull" => Some(convex_hull as Plan),
+         "SurfaceSurface" => Some(surface_surface as Plan),
+         _ => None,
+     }
+@@ -20,4 +23,9 @@
+     let b = read_geometry(input, "b")?;
+     let tolerance = read_channel_number(input, "tolerance")?;
+     Ok(queried("wires", move |kernel| kernel.surface_intersection_job_sync(&a, &b, tolerance)))
++}
++
++fn convex_hull(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let points = read_point_list(input, "points")?;
++    Ok(operated("solid", BrepOperation::ConvexHull { points }))
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-hull.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-hull.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-hull.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-hull.test.ts	2026-12-23 06:25:34
+@@ -0,0 +1,13 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import fixture from "./🔣️stepped-hull.json";
++
++const manifold = await loadManifold();
++manifold.setup();
++const { Manifold } = manifold;
++
++test("manifold reproduces the volume of every hull", () => {
++  for (const row of fixture.cases) {
++    expect(Manifold.hull(row.inputs.points.list as [number, number, number][]).volume()).toBeCloseTo(row.expected, 6);
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-curves.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-curves.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-curves.json	2026-12-23 06:25:18
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-curves.json	2026-12-23 06:25:34
+@@ -5,7 +5,7 @@
+  {"operator":"brep.curve.helix","key":"Helix","stepped":false,"inputs":{"origin":[0,0,0],"axis":[0,0,1],"radius":1,"pitch":1,"turns":200}},
+  {"operator":"brep.surf.nurbsGrid","key":"NurbsGrid","stepped":false,"inputs":{"points":{"list":[[0,0,0],[0,1,0],[0,2,0],[0,3,0],[0,4,0],[0,5,0],[0,6,0],[0,7,0],[0,8,0],[0,9,0],[1,0,0],[1,1,1],[1,2,2],[1,3,0],[1,4,1],[1,5,2],[1,6,0],[1,7,1],[1,8,2],[1,9,0],[2,0,0],[2,1,2],[2,2,1],[2,3,0],[2,4,2],[2,5,1],[2,6,0],[2,7,2],[2,8,1],[2,9,0],[3,0,0],[3,1,0],[3,2,0],[3,3,0],[3,4,0],[3,5,0],[3,6,0],[3,7,0],[3,8,0],[3,9,0],[4,0,0],[4,1,1],[4,2,2],[4,3,0],[4,4,1],[4,5,2],[4,6,0],[4,7,1],[4,8,2],[4,9,0],[5,0,0],[5,1,2],[5,2,1],[5,3,0],[5,4,2],[5,5,1],[5,6,0],[5,7,2],[5,8,1],[5,9,0],[6,0,0],[6,1,0],[6,2,0],[6,3,0],[6,4,0],[6,5,0],[6,6,0],[6,7,0],[6,8,0],[6,9,0],[7,0,0],[7,1,1],[7,2,2],[7,3,0],[7,4,1],[7,5,2],[7,6,0],[7,7,1],[7,8,2],[7,9,0],[8,0,0],[8,1,2],[8,2,1],[8,3,0],[8,4,2],[8,5,1],[8,6,0],[8,7,2],[8,8,1],[8,9,0],[9,0,0],[9,1,0],[9,2,0],[9,3,0],[9,4,0],[9,5,0],[9,6,0],[9,7,0],[9,8,0],[9,9,0]]},"rows":10,"degreeU":3,"degreeV":3}},
+  {"operator":"brep.surf.coons","key":"Coons","stepped":false,"inputs":{"curves":{"list":[{"list":[[0.0,0,0],[0.2,0,0],[0.4,0,0],[0.6,0,0],[0.8,0,0],[1.0,0,0]]},{"list":[[1,0.0,0],[1,0.2,0],[1,0.4,0],[1,0.6,0],[1,0.8,0],[1,1.0,0]]},{"list":[[1.0,1,0],[0.8,1,0],[0.6,1,0],[0.4,1,0],[0.19999999999999996,1,0],[0.0,1,0]]},{"list":[[0,1.0,0],[0,0.8,0],[0,0.6,0],[0,0.4,0],[0,0.19999999999999996,0],[0,0.0,0]]}]}}},
+- {"operator":"brep.prim3d.convexHull","key":"ConvexHull","stepped":false,"inputs":{"points":{"wavy":24,"radius":2.0}}},
++ {"operator":"brep.prim3d.convexHull","key":"ConvexHull","stepped":true,"inputs":{"points":{"wavy":24,"radius":2.0}}},
+  {"operator":"brep.intersect.curveCurve","key":"CurveCurve","stepped":false,"inputs":{"a":{"shape":"spline"},"b":{"shape":"chord"},"tolerance":1e-06}},
+  {"operator":"brep.intersect.curveSurface","key":"CurveSurface","stepped":false,"inputs":{"curve":{"shape":"chord"},"surface":{"shape":"saddle"},"tolerance":1e-06}},
+  {"operator":"brep.intersect.surfaceSurface","key":"SurfaceSurface","stepped":true,"inputs":{"a":{"shape":"saddle"},"b":{"shape":"sheet"},"tolerance":1e-06}},
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-hull.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-hull.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-hull.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-hull.json	2026-12-23 06:25:34
+@@ -0,0 +1,3 @@
++{"cancelAfter":3,"stock":[],"cases":[
++ {"name":"hull of a cube with interior points","operator":"brep.prim3d.convexHull","inputs":{"points":{"list":[[0,0,0],[2,0,0],[2,2,0],[0,2,0],[0,0,2],[2,0,2],[2,2,2],[0,2,2],[1,1,1],[0.5,1,1.5],[1.5,0.5,0.5],[1,1.5,0.5]]}},"measure":"volume","expected":8,"minimumTurns":12}
++]}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 06:25:18
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 06:25:34
+@@ -630,3 +630,9 @@
+     let _direct = semio_s_plugin_flow_brep::direct_routes_only();
+     staged(include_str!("🔣️stepped-placements.json"), 97224);
+ }
++
++#[test]
++fn a_convex_hull_runs_one_engine_unit_per_turn() {
++    let _direct = semio_s_plugin_flow_brep::direct_routes_only();
++    staged(include_str!("🔣️stepped-hull.json"), 97225);
++}

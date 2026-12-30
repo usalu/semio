@@ -1,0 +1,349 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs
+index 4c053da..912a26d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs
+@@ -40,7 +40,7 @@ pub mod targets;
+ 
+ use semio_framework_repo_cargo_unit_hashes_policy::{area, number, policy, say, size, stage_name, word, words};
+ 
+-/// 🧱️ One unit directory as the planner sees it: `kind` is the sorted `dep-*` names of its fingerprint, `fingerprint` the hash Cargo wrote for it and `deps` the fingerprints of the units it was built from.
++/// 🧱️ One unit directory as the planner sees it: `kind` is the sorted `dep-*` names of its fingerprint, `configuration` what it was compiled as (features, target, profile, path, flags), `fingerprint` the hash Cargo wrote for it and `deps` the fingerprints of the units it was built from.
+ #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+ #[serde(rename_all = "camelCase")]
+ pub struct Unit {
+@@ -48,6 +48,8 @@ pub struct Unit {
+     #[serde(rename = "crate")]
+     pub krate: String,
+     pub kind: String,
++    #[serde(default)]
++    pub configuration: String,
+     pub valid: bool,
+     pub used_ms: u64,
+     pub fingerprint: Option<String>,
+@@ -55,6 +57,11 @@ pub struct Unit {
+     pub leased: bool,
+ }
+ 
++impl Unit {
++    /// 🗄️ What a newer unit must share with this one to supersede it.
++    fn slot(&self) -> (&str, &str, &str) { (&self.krate, &self.kind, &self.configuration) }
++}
++
+ /// 📥️ What the planner decides on: the clock, the age guard, when the latest build of the lane began and its units.
+ #[derive(Debug, Clone, Deserialize)]
+ #[serde(rename_all = "camelCase")]
+@@ -74,11 +81,11 @@ pub struct Plan {
+ 
+ fn newer(unit: &Unit, best: &Unit) -> bool { unit.used_ms > best.used_ms || unit.used_ms == best.used_ms && unit.path < best.path }
+ 
+-/// 🧮️ Plans which unit hashes of one profile stay: a leased one, one inside the age guard, one written since the latest build of its lane began, the newest of its crate and kind, and every unit a kept one was built from (by fingerprint). All others go: a unit with a fingerprint is `superseded`, a directory without one `orphan`. Pure and deterministic; the Python oracle of the tests agrees.
++/// 🧮️ Plans which unit hashes of one profile stay: a leased one, one inside the age guard, one written since the latest build of its lane began, the newest of its crate, kind and configuration, and every unit a kept one was built from (by fingerprint). All others go: a unit with a fingerprint is `superseded`, a directory without one `orphan`. Pure and deterministic; the Python oracle of the tests agrees.
+ pub fn plan(input: &Input) -> Plan {
+-    let mut best: HashMap<(&str, &str), &Unit> = HashMap::new();
++    let mut best: HashMap<(&str, &str, &str), &Unit> = HashMap::new();
+     for unit in input.units.iter().filter(|unit| unit.valid) {
+-        let slot = best.entry((unit.krate.as_str(), unit.kind.as_str())).or_insert(unit);
++        let slot = best.entry(unit.slot()).or_insert(unit);
+         if newer(unit, slot) { *slot = unit; }
+     }
+     let mut why: HashMap<&str, &'static str> = HashMap::new();
+@@ -86,7 +93,7 @@ pub fn plan(input: &Input) -> Plan {
+         let reason = if unit.leased { "leased" }
+             else if input.now_ms.saturating_sub(unit.used_ms) < input.age_guard_ms { "recent" }
+             else if unit.valid && input.build_start_ms.is_some_and(|start| unit.used_ms >= start) { "latest-plan" }
+-            else if unit.valid && best.get(&(unit.krate.as_str(), unit.kind.as_str())).is_some_and(|top| top.path == unit.path) { "newest" }
++            else if unit.valid && best.get(&unit.slot()).is_some_and(|top| top.path == unit.path) { "newest" }
+             else { continue };
+         why.insert(unit.path.as_str(), reason);
+     }
+@@ -120,18 +127,23 @@ fn subdirectories(path: &Path) -> Vec<PathBuf> {
+ 
+ fn is_hash(name: &str) -> bool { name.len() == 16 && name.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) }
+ 
+-fn fingerprint_of(directory: &Path, names: &[String]) -> (Option<String>, Vec<String>) {
++fn fingerprint_of(directory: &Path, names: &[String]) -> (Option<String>, Vec<String>, String) {
+     let suffix = word("fingerprintSuffix");
+     for name in names.iter().filter(|name| name.ends_with(suffix)) {
+         let stem = &name[..name.len() - suffix.len()];
+         let own = std::fs::read_to_string(directory.join(stem)).ok().map(|text| text.trim().to_owned()).filter(|text| is_hash(text));
+-        let row: Option<Value> = std::fs::read(directory.join(name)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());
+-        let deps = row.as_ref().and_then(|row| row["deps"].as_array()).map(|list| list.iter().filter_map(|dependency| dependency[3].as_u64()).map(|value| format!("{value:016x}")).collect()).unwrap_or_default();
+-        if own.is_some() { return (own, deps); }
++        let row: Value = std::fs::read(directory.join(name)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
++        let deps = row["deps"].as_array().map(|list| list.iter().filter_map(|dependency| dependency[3].as_u64()).map(written).collect()).unwrap_or_default();
++        let configuration = words("configuration").into_iter().map(|field| row[field].to_string()).collect::<Vec<_>>().join(" ");
++        if own.is_some() { return (own, deps, configuration); }
+     }
+-    (None, Vec::new())
++    (None, Vec::new(), String::new())
+ }
+ 
++/// 🔢️ A dependency fingerprint as Cargo writes the fingerprint file of the unit it names: the hex of its little-endian bytes.
++/// @see https://github.com/rust-lang/cargo/blob/master/src/cargo/util/hex.rs
++fn written(fingerprint: u64) -> String { format!("{:016x}", fingerprint.swap_bytes()) }
++
+ /// 🔭️ Reads one unit directory: valid with a fingerprint directory, whose files give the kind, the fingerprint, the dependency fingerprints and the last write; a directory without one is an orphan whose last write is its own and its output's.
+ pub fn read_unit(path: &Path, krate: &str) -> Unit {
+     let marker = path.join(word("marker"));
+@@ -140,8 +152,8 @@ pub fn read_unit(path: &Path, krate: &str) -> Unit {
+     let valid = marker.is_dir();
+     let prefix = word("dependencyPrefix");
+     let used_ms = if valid { names.iter().map(|name| modified_ms(&marker.join(name))).max().unwrap_or_else(|| modified_ms(&marker)) } else { modified_ms(path).max(modified_ms(&path.join("out"))) };
+-    let (fingerprint, deps) = if valid { fingerprint_of(&marker, &names) } else { (None, Vec::new()) };
+-    Unit { path: path.to_string_lossy().into_owned(), krate: krate.to_owned(), kind: names.iter().filter(|name| name.starts_with(prefix)).cloned().collect::<Vec<_>>().join("|"), valid, used_ms, fingerprint, deps, leased: false }
++    let (fingerprint, deps, configuration) = if valid { fingerprint_of(&marker, &names) } else { (None, Vec::new(), String::new()) };
++    Unit { path: path.to_string_lossy().into_owned(), krate: krate.to_owned(), kind: names.iter().filter(|name| name.starts_with(prefix)).cloned().collect::<Vec<_>>().join("|"), configuration, valid, used_ms, fingerprint, deps, leased: false }
+ }
+ 
+ #[allow(dead_code)]
+@@ -326,9 +338,28 @@ fn profile_units(profile: &Path) -> Vec<Unit> {
+             units.push(unit);
+         }
+     }
++    inherit(&mut units);
+     units
+ }
+ 
++/// 🧬️ Gives every unit the use time of the newest unit built from it: Cargo rewrites nothing of a fresh unit, so its own files only say when it was compiled.
++pub fn inherit(units: &mut [Unit]) {
++    let mut made: HashMap<String, Vec<usize>> = HashMap::new();
++    for (index, unit) in units.iter().enumerate() { if let Some(fingerprint) = &unit.fingerprint { made.entry(fingerprint.clone()).or_default().push(index); } }
++    let mut newest: Vec<usize> = (0..units.len()).collect();
++    newest.sort_by_key(|index| std::cmp::Reverse(units[*index].used_ms));
++    let mut seen = vec![false; units.len()];
++    for root in newest {
++        let used = units[root].used_ms;
++        let mut queue = vec![root];
++        while let Some(index) = queue.pop() {
++            if std::mem::replace(&mut seen[index], true) { continue; }
++            units[index].used_ms = units[index].used_ms.max(used);
++            queue.extend(units[index].deps.iter().filter_map(|fingerprint| made.get(fingerprint)).flatten().filter(|&&dependency| !seen[dependency]));
++        }
++    }
++}
++
+ /// 🎛️ How a reclaim runs: only plan or remove, the clock, the cancellation probe and the progress report `(done, total, path)`.
+ pub struct Options<'a> {
+     pub dry_run: bool,
+@@ -631,13 +662,13 @@ pub fn reclaim_budget(u_root: &Path, need_bytes: u64, options: &Options<'_>) ->
+         for profile in profiles(&base, &excluded) {
+             if words("compilerLocks").into_iter().any(|name| matches!(grip(&profile.join(name)), Grip::Held)) { continue; }
+             let units = profile_units(&profile);
+-            let mut best: HashMap<(&str, &str), &Unit> = HashMap::new();
++            let mut best: HashMap<(&str, &str, &str), &Unit> = HashMap::new();
+             for unit in units.iter().filter(|unit| unit.valid) {
+-                let slot = best.entry((unit.krate.as_str(), unit.kind.as_str())).or_insert(unit);
++                let slot = best.entry(unit.slot()).or_insert(unit);
+                 if newer(unit, slot) { *slot = unit; }
+             }
+             for unit in &units {
+-                let newest = unit.valid && best.get(&(unit.krate.as_str(), unit.kind.as_str())).is_some_and(|top| top.path == unit.path);
++                let newest = unit.valid && best.get(&unit.slot()).is_some_and(|top| top.path == unit.path);
+                 let hash = Path::new(&unit.path).file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+                 let bytes = allocated(Path::new(&unit.path)) + siblings(&profile, &hash).iter().map(|path| allocated(path)).sum::<u64>();
+                 candidates.push((BudgetUnit { path: unit.path.clone(), used_ms: unit.used_ms, bytes, leased: unit.leased, newest }, profile.clone(), id.clone().unwrap_or_else(|| base.display().to_string())));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🐍️.py
+index b986921..dbded1a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🐍️.py
+@@ -1,5 +1,8 @@
+ import json,sys
+ 
++def slot(unit):
++    return (unit["crate"],unit["kind"],unit.get("configuration",""))
++
+ def plan(case):
+     units=case["units"]
+     now,guard,start=case["nowMs"],case["ageGuardMs"],case["buildStartMs"]
+@@ -8,7 +11,7 @@ def plan(case):
+         return (-unit["usedMs"],unit["path"])
+     top={}
+     for unit in sorted(valid,key=rank):
+-        top.setdefault((unit["crate"],unit["kind"]),unit["path"])
++        top.setdefault(slot(unit),unit["path"])
+     why={}
+     for unit in units:
+         if unit["leased"]:
+@@ -17,7 +20,7 @@ def plan(case):
+             why[unit["path"]]="recent"
+         elif unit["valid"] and start is not None and unit["usedMs"]>=start:
+             why[unit["path"]]="latest-plan"
+-        elif unit["valid"] and top[(unit["crate"],unit["kind"])]==unit["path"]:
++        elif unit["valid"] and top[slot(unit)]==unit["path"]:
+             why[unit["path"]]="newest"
+     builders={}
+     for unit in valid:
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
+index f313305..32ab7f5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
+@@ -126,7 +126,7 @@ fn make_unit(profile: &Path, krate: &str, hash: &str, ago_ms: u64, fingerprint:
+     std::fs::write(unit.join(".lock"), "").unwrap();
+     let marker = unit.join("fingerprint");
+     std::fs::write(marker.join(format!("dep-lib-{krate}")), "d").unwrap();
+-    std::fs::write(marker.join(format!("lib-{krate}")), format!("{fingerprint:016x}")).unwrap();
++    std::fs::write(marker.join(format!("lib-{krate}")), fingerprint.to_le_bytes().map(|byte| format!("{byte:02x}")).concat()).unwrap();
+     let rows: Vec<Value> = deps.iter().map(|dep| json!([1, "x", false, dep])).collect();
+     std::fs::write(marker.join(format!("lib-{krate}.json")), json!({"deps": rows}).to_string()).unwrap();
+     std::fs::write(marker.join("invoked.timestamp"), "t").unwrap();
+@@ -1639,3 +1639,57 @@ fn a_fresh_recorded_size_is_reused_without_walking_the_lane_and_a_stale_one_is_m
+     assert!(apply::list_lanes(&root, now + fresh + 1).remove(0).bytes >= first + 100_000);
+     std::fs::remove_dir_all(&root).unwrap();
+ }
++
++/// 🧾️ Writes the units of the fingerprint vectors Cargo itself wrote, `ago_ms` old per unit, and answers their directories.
++fn cargo_units(profile: &Path, ago_ms: &dyn Fn(&str) -> u64) -> HashMap<String, PathBuf> {
++    fixture("cargo-fingerprints.json")["units"].as_array().unwrap().iter().map(|row| {
++        let (krate, hash) = (row["crate"].as_str().unwrap(), row["unit"].as_str().unwrap());
++        let unit = profile.join("build").join(krate).join(hash);
++        let marker = unit.join("fingerprint");
++        std::fs::create_dir_all(&marker).unwrap();
++        std::fs::write(unit.join(".lock"), "").unwrap();
++        for (name, text) in row["files"].as_object().unwrap() {
++            std::fs::write(marker.join(name), text.as_str().unwrap()).unwrap();
++            age(&marker.join(name), ago_ms(&format!("{krate}/{hash}")));
++        }
++        (format!("{krate}/{hash}"), unit)
++    }).collect()
++}
++
++#[test]
++fn a_dependency_of_cargos_own_fingerprint_files_resolves_to_the_unit_it_names() {
++    let _serial = serial();
++    let store = scratch("cargo-fingerprints");
++    let units = cargo_units(&store.join("debug"), &|_| 10 * HOUR);
++    for row in fixture("cargo-fingerprints.json")["builtFrom"].as_array().unwrap() {
++        let built = read_unit(&units[row["of"].as_str().unwrap()], "serde");
++        for name in row["on"].as_array().unwrap() {
++            let dependency = read_unit(&units[name.as_str().unwrap()], "serde_core");
++            assert!(built.deps.contains(dependency.fingerprint.as_ref().unwrap()), "{} was built from {name}", row["of"]);
++        }
++        assert_eq!(row["on"].as_array().unwrap().len(), 1);
++    }
++}
++
++#[test]
++fn feature_variants_and_the_units_they_were_built_from_do_not_supersede_each_other() {
++    let _serial = serial();
++    let store = scratch("cargo-variants");
++    let u_root = store.join("u");
++    let profile = u_root.join("l").join("p1abc").join("debug");
++    let order: Vec<String> = fixture("cargo-fingerprints.json")["units"].as_array().unwrap().iter().map(|row| format!("{}/{}", row["crate"].as_str().unwrap(), row["unit"].as_str().unwrap())).collect();
++    let units = cargo_units(&profile, &|name| (10 + order.iter().position(|row| row == name).unwrap() as u64) * HOUR);
++    let (never, nothing) = (|| false, |_: usize, _: usize, _: &str| {});
++    let report = reclaim(&u_root, &options(false, &never, &nothing));
++    assert_eq!((report.removed, report.kept), (0, units.len()));
++    assert!(units.values().all(|unit| unit.exists()));
++}
++
++#[test]
++fn a_unit_is_as_recently_used_as_the_newest_unit_built_from_it() {
++    let _serial = serial();
++    let unit = |path: &str, used_ms: u64, fingerprint: &str, deps: &[&str]| Unit { path: path.into(), krate: path.into(), kind: "lib".into(), configuration: String::new(), valid: true, used_ms, fingerprint: Some(fingerprint.into()), deps: deps.iter().map(|dep| (*dep).to_owned()).collect(), leased: false };
++    let mut units = [unit("base", 1, "a", &[]), unit("middle", 2, "b", &["a"]), unit("top", 9, "c", &["b"]), unit("apart", 3, "d", &[])];
++    inherit(&mut units);
++    assert_eq!(units.map(|unit| unit.used_ms), [9, 9, 9, 3]);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🧫️fixtures/cargo-fingerprints.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🧫️fixtures/cargo-fingerprints.json
+new file mode 100644
+index 0000000..c9615e5
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🧫️fixtures/cargo-fingerprints.json
+@@ -0,0 +1,59 @@
++{
++ "source": "fingerprint folders Cargo itself wrote (build-dir layout): two feature variants of serde and the serde_core unit each was built from",
++ "units": [
++  {
++   "crate": "serde",
++   "unit": "3b31a567dc0a2237",
++   "files": {
++    "dep-lib-serde": "",
++    "invoked.timestamp": "This file has an mtime of when this was started.",
++    "lib-serde": "b884102886515e6e",
++    "lib-serde.json": "{\"rustc\":16403054836846821436,\"features\":\"[\\\"default\\\", \\\"derive\\\", \\\"serde_derive\\\", \\\"std\\\"]\",\"declared_features\":\"[\\\"alloc\\\", \\\"default\\\", \\\"derive\\\", \\\"rc\\\", \\\"serde_derive\\\", \\\"std\\\", \\\"unstable\\\"]\",\"target\":11327258112168116673,\"profile\":15200641462840923308,\"path\":16077292244403100517,\"deps\":[[3051629642231505422,\"serde_derive\",false,15221425861590510056],[11899261697793765154,\"serde_core\",false,14254563133057934401],[13548984313718623784,\"build_script_build\",false,10524385060947905972]],\"local\":[{\"CheckDepInfo\":{\"dep_info\":\"debug/build/serde/3b31a567dc0a2237/fingerprint/dep-lib-serde\",\"checksum\":true}}],\"rustflags\":[\"-Z\",\"threads=0\"],\"config\":8362119626465528914,\"compile_kind\":0}"
++   }
++  },
++  {
++   "crate": "serde",
++   "unit": "54ca4b286ecb5a4b",
++   "files": {
++    "dep-lib-serde": "",
++    "invoked.timestamp": "This file has an mtime of when this was started.",
++    "lib-serde": "c4f5cc0bf2d9b574",
++    "lib-serde.json": "{\"rustc\":16403054836846821436,\"features\":\"[\\\"alloc\\\", \\\"default\\\", \\\"derive\\\", \\\"serde_derive\\\", \\\"std\\\"]\",\"declared_features\":\"[\\\"alloc\\\", \\\"default\\\", \\\"derive\\\", \\\"rc\\\", \\\"serde_derive\\\", \\\"std\\\", \\\"unstable\\\"]\",\"target\":11327258112168116673,\"profile\":15200641462840923308,\"path\":16077292244403100517,\"deps\":[[3051629642231505422,\"serde_derive\",false,15221425861590510056],[11899261697793765154,\"serde_core\",false,9183578175088604879],[13548984313718623784,\"build_script_build\",false,1893761114147111911]],\"local\":[{\"CheckDepInfo\":{\"dep_info\":\"debug/build/serde/54ca4b286ecb5a4b/fingerprint/dep-lib-serde\",\"checksum\":true}}],\"rustflags\":[\"-Z\",\"threads=0\"],\"config\":8362119626465528914,\"compile_kind\":0}"
++   }
++  },
++  {
++   "crate": "serde_core",
++   "unit": "891585d99a8d6ad1",
++   "files": {
++    "dep-lib-serde_core": "",
++    "invoked.timestamp": "This file has an mtime of when this was started.",
++    "lib-serde_core": "41244c46a561d2c5",
++    "lib-serde_core.json": "{\"rustc\":16403054836846821436,\"features\":\"[\\\"result\\\", \\\"std\\\"]\",\"declared_features\":\"[\\\"alloc\\\", \\\"default\\\", \\\"rc\\\", \\\"result\\\", \\\"std\\\", \\\"unstable\\\"]\",\"target\":6810695588070812737,\"profile\":8378823585564974145,\"path\":4212854760967636553,\"deps\":[[11899261697793765154,\"build_script_build\",false,3667300557531358987]],\"local\":[{\"CheckDepInfo\":{\"dep_info\":\"debug/build/serde_core/891585d99a8d6ad1/fingerprint/dep-lib-serde_core\",\"checksum\":true}}],\"rustflags\":[\"-Z\",\"threads=0\"],\"config\":8362119626465528914,\"compile_kind\":0}"
++   }
++  },
++  {
++   "crate": "serde_core",
++   "unit": "5d925991ca47fd02",
++   "files": {
++    "dep-lib-serde_core": "",
++    "invoked.timestamp": "This file has an mtime of when this was started.",
++    "lib-serde_core": "cfb62f8db19f727f",
++    "lib-serde_core.json": "{\"rustc\":16403054836846821436,\"features\":\"[\\\"alloc\\\", \\\"result\\\", \\\"std\\\"]\",\"declared_features\":\"[\\\"alloc\\\", \\\"default\\\", \\\"rc\\\", \\\"result\\\", \\\"std\\\", \\\"unstable\\\"]\",\"target\":6810695588070812737,\"profile\":8378823585564974145,\"path\":4212854760967636553,\"deps\":[[11899261697793765154,\"build_script_build\",false,6028955208854950138]],\"local\":[{\"CheckDepInfo\":{\"dep_info\":\"debug/build/serde_core/5d925991ca47fd02/fingerprint/dep-lib-serde_core\",\"checksum\":true}}],\"rustflags\":[\"-Z\",\"threads=0\"],\"config\":8362119626465528914,\"compile_kind\":0}"
++   }
++  }
++ ],
++ "builtFrom": [
++  {
++   "of": "serde/3b31a567dc0a2237",
++   "on": [
++    "serde_core/891585d99a8d6ad1"
++   ]
++  },
++  {
++   "of": "serde/54ca4b286ecb5a4b",
++   "on": [
++    "serde_core/5d925991ca47fd02"
++   ]
++  }
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🧫️fixtures/🔣️.json
+index 6bd32a1..a292fc7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1036,6 +1036,7 @@
+      }
+     ]
+    }
+-  }
+- ]
+-}
+\ No newline at end of file
++  },
++    {"name": "a feature variant is not superseded by a newer unit of another configuration", "input": {"nowMs": 100000000, "ageGuardMs": 1000, "buildStartMs": null, "units": [{"path": "l/plain", "crate": "value", "kind": "dep-lib-value", "configuration": "features=[]", "valid": true, "usedMs": 10, "fingerprint": "0000000000000001", "deps": [], "leased": false}, {"path": "l/testkit", "crate": "value", "kind": "dep-lib-value", "configuration": "features=[testkit]", "valid": true, "usedMs": 5, "fingerprint": "0000000000000002", "deps": [], "leased": false}, {"path": "l/testkit-before", "crate": "value", "kind": "dep-lib-value", "configuration": "features=[testkit]", "valid": true, "usedMs": 1, "fingerprint": "0000000000000003", "deps": [], "leased": false}]}, "expect": {"keep": [{"path": "l/plain", "why": "newest"}, {"path": "l/testkit", "why": "newest"}], "remove": [{"path": "l/testkit-before", "reason": "superseded"}]}}
++  ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json
+index 9ad2288..128b911 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json
+@@ -40,6 +40,7 @@
+         ],
+         "dependencyPrefix": "dep-",
+         "fingerprintSuffix": ".json",
++        "configuration": ["features", "target", "profile", "path", "compile_kind", "rustflags", "config"],
+         "hashPattern": "^[0-9a-f]{16}$",
+         "siblings": [
+           "deps",
+@@ -449,6 +450,9 @@
+         "kind": {
+           "type": "string"
+         },
++        "configuration": {
++          "type": "string"
++        },
+         "valid": {
+           "type": "boolean"
+         },

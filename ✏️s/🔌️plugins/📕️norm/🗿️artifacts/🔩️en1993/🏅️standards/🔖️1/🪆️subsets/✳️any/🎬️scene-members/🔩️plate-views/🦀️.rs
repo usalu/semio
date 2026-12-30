@@ -21,12 +21,14 @@ fn plates(out: &mut Out, p: &JointPlate, pose: &PlatePose, binding: &Option<Util
     for (i, frame) in pose.frames.iter().enumerate() {
         let id = format!("{}:plate-{}", p.id, i + 1);
         out.push(
-            part(EntityKind::Plate, id.clone(), "jointPlates", Geometry::Plate(PlateGeometry { frame: frame.clone(), outline: rect(p.plate_height, p.plate_width), thickness: pose.thickness, offset: 0.0, stiffeners: Vec::new() }), MaterialRole::Steel, binding, loc(&format!("Plate {} of {}", i + 1, p.label), &format!("Blech {} von {}", i + 1, p.label)), loc(&format!("{:.0} × {:.0} × {:.0} mm, {}", p.plate_height * 1e3, p.plate_width * 1e3, p.plate_thickness * 1e3, p.role), &format!("{:.0} × {:.0} × {:.0} mm, {}", p.plate_height * 1e3, p.plate_width * 1e3, p.plate_thickness * 1e3, p.role))),
+            part(EntityKind::Plate, id.clone(), "jointPlates", Geometry::Plate(PlateGeometry { frame: frame.clone(), outline: rect(p.plate_height, p.plate_width), thickness: pose.thickness, offset: 0.0, stiffeners: Vec::new() }), MaterialRole::Steel, binding, loc(&format!("Plate {} of {}", i + 1, p.label), &format!("Blech {} von {}", i + 1, p.label)), loc(&format!("{:.0} × {:.0} × {:.0} mm, {}", p.plate_height * 1e3, p.plate_width * 1e3, p.plate_thickness * 1e3, super::checks::plate_role(&p.role).0), &format!("{:.0} × {:.0} × {:.0} mm, {}", p.plate_height * 1e3, p.plate_width * 1e3, p.plate_thickness * 1e3, super::checks::plate_role(&p.role).1))),
             &[frame.origin.clone()],
         );
         members.push(entity_ref(EntityKind::Plate, &id, "jointPlates"));
     }
-    for (i, at) in bolt_positions(pose, p).into_iter().enumerate() {
+    let bolts = bolt_positions(pose, p);
+    let undrawn = left_out(bolts.len(), BOLTS_DRAWN, ("bolts", "Schrauben"));
+    for (i, at) in bolts.into_iter().take(BOLTS_DRAWN).enumerate() {
         let id = format!("{}:bolt-{}", p.id, i + 1);
         let (from, to) = (along(&at, &pose.normal, pose.top), along(&at, &pose.normal, -pose.bottom));
         out.push(
@@ -44,8 +46,9 @@ fn plates(out: &mut Out, p: &JointPlate, pose: &PlatePose, binding: &Option<Util
         );
         members.push(entity_ref(EntityKind::Fastener, &id, "jointPlates"));
     }
+    let rest = left_out(p.plate_count as usize, pose.frames.len(), ("plates", "Blechen"));
     out.push(
-        Spec { handles: handle_ids, ..part(EntityKind::Group, p.id.clone(), "jointPlates", Geometry::Group { members }, MaterialRole::Steel, binding, loc(&p.label, &p.label), loc(&format!("{} of {}", p.role, p.joint_id), &format!("{} von {}", p.role, p.joint_id))) },
+        Spec { handles: handle_ids, ..part(EntityKind::Group, p.id.clone(), "jointPlates", Geometry::Group { members }, MaterialRole::Steel, binding, loc(&p.label, &p.label), loc(&format!("{} of {}{}{}", super::checks::plate_role(&p.role).0, p.joint_id, rest.0, undrawn.0), &format!("{} von {}{}{}", super::checks::plate_role(&p.role).1, p.joint_id, rest.1, undrawn.1))) },
         &[pose.bolt_centre.clone()],
     );
 }
@@ -53,7 +56,7 @@ fn plates(out: &mut Out, p: &JointPlate, pose: &PlatePose, binding: &Option<Util
 fn block(out: &mut Out, b: &FoundationBlock, pose: &BlockPose, diameter: f64, binding: &Option<UtilisationBinding>, handle_ids: Vec<String>, zones: &Zones) {
     let solid = |frame: &Frame, size: &Vec3| Geometry::Solid(SolidGeometry { shape: SolidShape::Box { frame: frame.clone(), size: size.clone() } });
     let (block_id, grout_id) = (format!("{}:block", b.id), format!("{}:grout", b.id));
-    out.push(part(EntityKind::Solid, block_id.clone(), "foundationBlocks", solid(&pose.block, &pose.size), MaterialRole::Concrete, binding, loc("Concrete block", "Betonblock"), loc(&format!("{:.2} × {:.2} × {:.2} m, f_ck {:.0} MPa", b.block_length, b.block_width, b.block_depth, b.concrete_fck / 1e6), &format!("{:.2} × {:.2} × {:.2} m, f_ck {:.0} MPa", b.block_length, b.block_width, b.block_depth, b.concrete_fck / 1e6))), &[pose.block.origin.clone()]);
+    out.push(part(EntityKind::Solid, block_id.clone(), "foundationBlocks", solid(&pose.block, &pose.size), MaterialRole::Concrete, binding, loc("Concrete block", "Betonblock"), loc(&format!("{:.2} × {:.2} × {:.2} m, f_ck {:.0} MPa", b.block_length, b.block_width, b.block_depth, b.concrete_fck / 1e6), &format!("{} × {} × {} m, f_ck {:.0} MPa", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", b.block_length)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", b.block_width)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", b.block_depth)), b.concrete_fck / 1e6))), &[pose.block.origin.clone()]);
     out.push(part(EntityKind::Solid, grout_id.clone(), "foundationBlocks", solid(&pose.grout, &pose.grout_size), MaterialRole::Neutral, binding, loc("Grout layer", "Vergussschicht"), loc(&format!("t_g {:.0} mm, f_ck {:.0} MPa", b.grout_thickness * 1e3, b.grout_fck / 1e6), &format!("t_g {:.0} mm, f_ck {:.0} MPa", b.grout_thickness * 1e3, b.grout_fck / 1e6))), &[pose.grout.origin.clone()]);
     let mut members = vec![entity_ref(EntityKind::Solid, &block_id, "foundationBlocks"), entity_ref(EntityKind::Solid, &grout_id, "foundationBlocks")];
     for (i, (from, to)) in pose.anchors.iter().enumerate() {
@@ -74,7 +77,8 @@ fn block(out: &mut Out, b: &FoundationBlock, pose: &BlockPose, diameter: f64, bi
         members.push(entity_ref(EntityKind::Fastener, &id, "foundationBlocks"));
     }
     members.extend(zones.push(out, b, pose, diameter));
-    out.push(Spec { handles: handle_ids, ..part(EntityKind::Group, b.id.clone(), "foundationBlocks", Geometry::Group { members }, MaterialRole::Concrete, binding, loc(&b.label, &b.label), loc(&format!("under {}", b.joint_id), &format!("unter {}", b.joint_id))) }, &[pose.plate_top.clone()]);
+    let rest = left_out(b.anchor_count as usize, pose.anchors.len(), ("anchors", "Ankern"));
+    out.push(Spec { handles: handle_ids, ..part(EntityKind::Group, b.id.clone(), "foundationBlocks", Geometry::Group { members }, MaterialRole::Concrete, binding, loc(&b.label, &b.label), loc(&format!("under {}{}", b.joint_id, rest.0), &format!("unter {}{}", b.joint_id, rest.1))) }, &[pose.plate_top.clone()]);
 }
 
 const RING: u32 = 16;

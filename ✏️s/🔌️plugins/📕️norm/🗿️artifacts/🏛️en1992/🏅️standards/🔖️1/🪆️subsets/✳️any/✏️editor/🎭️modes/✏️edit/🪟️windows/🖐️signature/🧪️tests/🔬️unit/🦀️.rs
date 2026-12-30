@@ -16,8 +16,9 @@ pub(crate) fn report_of(document: &En1992Snapshot) -> CheckReport {
 }
 
 pub(crate) fn render_text(render: impl Fn(&TreeWindows<'_>, Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>, locale: Locale) -> String {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = ViewModel::new(locale, Terminology::Native);
-    format!("{:?}", render(&TreeWindows::for_body(&view, "norm.en1992.test"), locale).expect("the window renders"))
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(render(&TreeWindows::for_body(&view, "norm.en1992.test"), locale).expect("the window renders"))).expect("the window projects")
 }
 
 fn two_layer_member() -> RcMember {
@@ -39,6 +40,20 @@ fn bar_count_gestures_emit_set_field_on_the_layer_count() {
     assert_eq!((more.action, more.path.as_str(), more.value.clone()), ("setField", format!("members[id={}].longitudinal[id=L1].count", member.id).as_str(), Some(Value::Number(5.0))));
     assert_eq!(find(&gestures, "fewer-bars.L1").value, Some(Value::Number(3.0)));
     assert!(gestures.iter().all(|gesture| gesture.id != "fewer-bars.L2"), "a layer never drops below one bar");
+}
+
+/// 🔢️ The largest count a document can hold offers fewer bars but no further one, in both scopes.
+#[test]
+fn a_layer_with_the_largest_count_offers_no_further_bar() {
+    let mut member = two_layer_member();
+    for (count, more) in [(u32::MAX, None), (u32::MAX - 1, Some(Value::Number(f64::from(u32::MAX)))), (0, Some(Value::Number(1.0)))] {
+        member.longitudinal[0].count = count;
+        for scope in [Scope::Layout, Scope::Tension] {
+            let gestures = gestures(&member, scope);
+            assert_eq!(gestures.iter().find(|gesture| gesture.id == "more-bars.L1").and_then(|gesture| gesture.value.clone()), more, "{count} {scope:?}");
+            assert_eq!(gestures.iter().any(|gesture| gesture.id == "fewer-bars.L1"), count > 1, "{count} {scope:?}");
+        }
+    }
 }
 
 #[test]
@@ -82,19 +97,24 @@ fn gestures_are_labelled_in_english_and_german() {
     assert_eq!(find(&gestures, "remove-layer.L1").de, "Lage L1 entfernen");
 }
 
+/// 🫙️ A document without members; the default document is the worked example.
+fn memberless() -> En1992Snapshot {
+    En1992Snapshot { members: Vec::new(), ..En1992Snapshot::default() }
+}
+
 #[test]
 fn the_member_in_focus_is_named_by_the_focus_or_is_the_first() {
     let document = document();
     let last = document.members.last().expect("a member").id.clone();
     assert_eq!(member_of(&document, Some(&format!("{last}:bar-0"))).map(|m| m.id.clone()), Some(last));
     assert_eq!(member_of(&document, Some("unknown")).map(|m| m.id.clone()), document.members.first().map(|m| m.id.clone()));
-    assert!(member_of(&En1992Snapshot::default(), None).is_none());
+    assert!(member_of(&memberless(), None).is_none());
 }
 
 #[test]
 fn an_empty_document_shows_the_hint_in_both_languages() {
-    let empty = En1992Snapshot::default();
-    for (locale, text) in [(Locale::En, "no reinforced concrete member"), (Locale::De, "kein Stahlbetonbauteil")] {
+    let empty = memberless();
+    for (locale, text) in [(Locale::En, "no reinforced concrete member"), (Locale::De, "kein stahlbetonbauteil")] {
         let shown = render_text(|windows, locale| render("norm.en1992.test", &["rc-section"], Some(Scope::Layout), &empty, &CheckReport::default(), None, windows, locale, Some(crate::CONTROLLER_ID)), locale);
         assert!(shown.to_lowercase().contains(text), "{locale:?}: {shown}");
     }

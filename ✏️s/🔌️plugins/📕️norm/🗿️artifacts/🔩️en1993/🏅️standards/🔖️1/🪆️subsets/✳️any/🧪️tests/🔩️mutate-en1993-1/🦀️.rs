@@ -1,4 +1,4 @@
-//! 🦀️ EN 1993 exhaustive mutation case — the Rust SUBJECT adapter over the current 685-kind `En1993Mutation`
+//! 🦀️ EN 1993 exhaustive mutation case — the Rust SUBJECT adapter over the current 701-kind `En1993Mutation`
 //! vocabulary. Every kind applies its committed vector (`../../🧫️fixtures/🧬️mutations/<leaf>/<scenario>`) through the
 //! subset's production bridges and asserts, in role, the committed after-snapshot, that the document moved and that
 //! its own inverse restores the before-snapshot; `identity-round-trip` re-emits the committed carrier through the DSL,
@@ -63,6 +63,13 @@ const KINDS: &[&str] = &[
     "remove-hollow-joint",
     "insert-joint-row",
     "remove-joint-row",
+    "insert-case",
+    "remove-case",
+    "change-case-number",
+    "change-case-text",
+    "change-case-label-en",
+    "change-case-label-de",
+    "change-case-entry-id",
     "change-material-grade",
     "change-material-fy",
     "change-material-fu",
@@ -1087,6 +1094,13 @@ const FIXTURE_TEXTS: &[(&str, (&str, &str, &str, &str))] = &[
     ("remove-hollow-joint", fixture!("➖️remove-hollow-joint")),
     ("insert-joint-row", fixture!("➕️insert-joint-row")),
     ("remove-joint-row", fixture!("➖️remove-joint-row")),
+    ("insert-case", fixture!("➕️insert-case")),
+    ("remove-case", fixture!("➖️remove-case")),
+    ("change-case-number", fixture!("🔢️change-case-number")),
+    ("change-case-text", fixture!("🔤️change-case-text")),
+    ("change-case-label-en", fixture!("🏷️change-case-label-en")),
+    ("change-case-label-de", fixture!("🏷️change-case-label-de")),
+    ("change-case-entry-id", fixture!("📇️change-case-entry-id")),
     ("change-material-grade", fixture!("⚗️change-material-grade")),
     ("change-material-fy", fixture!("⚗️change-material-fy")),
     ("change-material-fu", fixture!("⚗️change-material-fu")),
@@ -1950,7 +1964,7 @@ pub fn adapter() -> Adapter {
     #[cfg(feature = "sut")]
     {
         for kind in KINDS {
-            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind).expect("valid retained mutation inverse fixture"));
+            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind));
         }
         for row in ROWS {
             built = built.subject(&format!("mutate-{row}"), subject::mutate(row));

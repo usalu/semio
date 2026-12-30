@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 6,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "case",
+      "selection",
+      "draft",
+      "dialog"
+    ],
+    "properties": {
+      "case": {
+        "type": "string"
+      },
+      "selection": {
+        "type": "string"
+      },
+      "draft": {
+        "type": "string"
+      },
+      "dialog": {
+        "type": "boolean"
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+[
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🦀️.rs",
+  "replace": [
+   [
+    "#[path = \"🪪️identity/🦀️.rs\"]\nmod identity;\n",
+    "#[path = \"🪪️identity/🦀️.rs\"]\nmod identity;\n#[path = \"../🛑️stop/🦀️.rs\"]\npub(super) mod stop;\n"
+   ]
+  ]
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🦀️.rs",
+  "replace": [
+   [
+    "pub use status::try_run as run_status;\n",
+    "pub use status::try_run as run_status;\npub use status::stop::try_run as run_stop;\n"
+   ]
+  ]
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust/Cargo.toml",
+  "replace": [
+   [
+    "semio-framework-agent-sessions = {",
+    "semio-framework-repo-outcome = { path = \"../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust\" }\nsemio-framework-process-owned-child = { path = \"../../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust\" }\nsemio-framework-repo-resident-drain = { path = \"../../../🛡️drain/📦️packages/🦀️rust\" }\nsemio-framework-agent-sessions = {"
+   ]
+  ]
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json",
+  "replace": [
+   [
+    "\"nativeHandlers\": [\"resident::run_status\"],",
+    "\"nativeHandlers\": [\"resident::run_status\", \"resident::run_stop\"],"
+   ]
+  ]
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+  "replace": [
+   [
+    "semio-framework-repo-cli-resident-client = { path = \"../../../📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust\" }\n",
+    "semio-framework-repo-cli-resident-client = { path = \"../../../📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust\" }\nsemio-framework-repo-resident-drain = { path = \"../../../📚️library/🏗️build/🏡️resident/🛡️drain/📦️packages/🦀️rust\" }\n"
+   ]
+  ]
+ }
+]

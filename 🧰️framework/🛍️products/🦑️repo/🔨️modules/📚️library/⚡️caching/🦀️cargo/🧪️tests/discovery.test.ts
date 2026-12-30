@@ -19,5 +19,9 @@ test("component discovery identifies malformed Cargo manifests and retains the p
     expect((failure as Error).message).toContain(manifest);
     expect((failure as Error).cause).toBeInstanceOf(Error);
     expect((failure as Error).message).toContain(((failure as Error).cause as Error).message);
+    const { name, texts } = failure as Error & { texts: Record<"en" | "de", string> };
+    expect(name).toBe("CargoManifestRefused");
+    for (const text of [texts.en, texts.de]) { expect(text).toContain(manifest); expect(text).toContain(((failure as Error).cause as Error).message); }
+    expect(texts.de).toContain("Cargo-Manifest nicht lesbar");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

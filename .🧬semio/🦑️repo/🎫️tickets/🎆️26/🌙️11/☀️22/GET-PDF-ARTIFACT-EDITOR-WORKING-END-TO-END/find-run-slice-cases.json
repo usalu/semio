@@ -1,0 +1,67 @@
+[
+  {
+    "name": "overlapping prefix across turns",
+    "query": "aaa",
+    "matchCase": true,
+    "text": "baaaaabaaaab",
+    "budget": 2
+  },
+  {
+    "name": "folded expansion and late match",
+    "query": "i̇",
+    "matchCase": false,
+    "text": "xİ=i̇=i xİ",
+    "budget": 1
+  },
+  {
+    "name": "no hit inside folded scalar",
+    "query": "i",
+    "matchCase": false,
+    "text": "İİiİi",
+    "budget": 1
+  },
+  {
+    "name": "astral and byte versus scalar",
+    "query": "🪿A",
+    "matchCase": false,
+    "text": "𐐀🪿ab🪿a🪿A",
+    "budget": 2
+  },
+  {
+    "name": "dense hits with shared address",
+    "query": "a",
+    "matchCase": true,
+    "text": "aaaaaaaaaaaaaa",
+    "budget": 3
+  },
+  {
+    "name": "long first page no extra scanning",
+    "query": "Needle",
+    "matchCase": true,
+    "text": "Needle",
+    "padding": 35000,
+    "budget": 4096
+  },
+  {
+    "name": "exact slice-end completion",
+    "query": "z",
+    "matchCase": true,
+    "text": "abz",
+    "budget": 3
+  },
+  {
+    "name": "empty run completes without scanning",
+    "query": "z",
+    "matchCase": true,
+    "text": "",
+    "budget": 2
+  },
+  {
+    "name": "separate runs cannot match across objects",
+    "query": "aa",
+    "matchCase": true,
+    "text": "a",
+    "following": "a",
+    "budget": 1
+  }
+]

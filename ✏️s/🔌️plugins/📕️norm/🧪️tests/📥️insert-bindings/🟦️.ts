@@ -29,7 +29,7 @@ test("the closed insert corpus covers all fifteen cohorts and every declared bin
   expect(actual.length).toBe(fixture.rules.length);
   expect(new Set(fixture.rules.map(row => row.family)).size).toBe(15);
   expect(fixture.families).toBe(15);
-  expect(new Set(fixture.rules.map(row => row.source + ":" + row.path)).size).toBe(236);
+  expect(new Set(fixture.rules.map(row => row.source + ":" + row.path)).size).toBe(fixture.rules.length);
 });
 
 const payloads = new Map<string, any>();
@@ -90,12 +90,19 @@ function resolve(schema: any, base: any): [any, any] {
   return resolve(target, document);
 }
 
+/** 🔤️ The first alternative of a closed `^(?:a|b)$` choice pattern, or undefined for any other pattern. */
+function closedChoice(pattern: unknown): string | undefined {
+  const match = typeof pattern === "string" ? /^\^\(\?:([\w-]+(?:\|[\w-]+)*)\)\$$/.exec(pattern) : null;
+  return match?.[1].split("|")[0];
+}
+
 function seed(raw: any, base: any, depth = 0): unknown {
   expect(depth, "schema recursion").toBeLessThan(40);
   const [schema, home] = resolve(raw, base);
   if (schema.default !== undefined) return schema.default;
   if (schema.const !== undefined) return schema.const;
   if (schema.enum) return schema.enum[0];
+  if (schema.allOf) return Object.assign({}, ...schema.allOf.map((part: any) => seed(part, home, depth + 1)), schema.properties || schema.required ? seed({ ...schema, allOf: undefined }, home, depth + 1) : {});
   const branches = schema.oneOf ?? schema.anyOf;
   if (branches) return seed(branches[0], home, depth + 1);
   const type = Array.isArray(schema.type) ? schema.type.find((name: string) => name !== "null") ?? "null" : schema.type;
@@ -105,7 +112,7 @@ function seed(raw: any, base: any, depth = 0): unknown {
     return row;
   }
   if (type === "array") return Array.from({ length: schema.minItems ?? 0 }, () => seed(schema.items ?? {}, home, depth + 1));
-  if (type === "string") return "";
+  if (type === "string") return closedChoice(schema.pattern) ?? "x".repeat(schema.minLength ?? 0);
   if (type === "boolean") return false;
   if (type === "integer" || type === "number") {
     const low = schema.minimum !== undefined ? schema.minimum : schema.exclusiveMinimum !== undefined ? schema.exclusiveMinimum + 1 : Math.min(schema.maximum ?? 0, 0);

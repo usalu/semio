@@ -1,0 +1,19 @@
+# Simulation-session test-owner split
+
+The detached `session-variation-queue-split.ts` creates an in-memory production/test overlay and a review patch that registers `variation-queue-laws` as a normal Cargo integration target. Its small target imports the existing public `variation` and `run_queue` APIs and mounts the two existing test modules directly; it removes their original `cfg(test)` mounts from the session library. The four variation and two queue tests and their neutral JSON fixtures are unchanged, with hashes recorded by the script. It does not duplicate or stub the implementation, add a dependency, alter production behavior, or change a live file. The same source and fixture ownership is used once by the named target.
+
+After the separately mounted test namespace correction, the current overlay check (`20261230T081753704Z-73607-j66vwh`) measured:
+
+| Target | Source bytes | Active lines | Default limit |
+| --- | ---: | ---: | --- |
+| Current session library test | 325,451 | 4,760 | 262,144 bytes / 4,000 lines |
+| Session library test after this split | 316,059 | 4,545 | 262,144 bytes / 4,000 lines |
+| `variation-queue-laws` | 9,764 | 226 | 262,144 bytes / 4,000 lines |
+
+The new target and overlay Rust syntax pass the in-memory source reader and tree-sitter parser. Both existing fixture files parse, and all six original test names are retained; this does not execute the tests or prove Rust types. The generated review patch has SHA-256 `9ddf1699ca7f2257d22e3bd3be91706fd80649568e1f61f6914acf7e6e85d61b`. The current Repo patch reader rejects its new target-file section (`patch section headers changed`), so this is not yet a mountable exact stage. A supported multi-file creation route or coordinated explicit new-file ownership is needed before native verification. The live session root test file's independent schema-constant fix is preserved; this overlay does not edit it.
+
+This split is useful but **does not resolve the session test overflow**. A diagnostic-only in-memory measurement that also suppresses the nested linked-weather, station and publication test modules leaves the private root suite alone at 295,787 bytes / 4,414 lines. That probe is not part of the patch and does not remove any test. The root suite includes direct use of `CaptureCensus` and `ModelCapture` internals, `EnergyRunCursor`, publication internals and the run job's private numerical owner. Moving that entire suite to a conventional external integration target would fail privacy or require test-only exposure of implementation details; simply dropping tests, increasing the source limit, or silently skipping them is not a solution.
+
+For a complete split, separate the private capture, publication and run-job law ownership along their actual source owners or define a narrowly owned test interface with explicitly selected test feature and an always-invoked registered test plan. The 799-line retained-input owner is a promising boundary but currently depends on the session's `Construction`, capture limits and crate aliases, and its tests inspect internal state; extracting it safely requires resolving that ownership and paid-retirement contract, not just changing a path. Public run/weather/definition scenarios can be migrated to an integration target with shared test support, but the per-surface and final-ledger tests also access the job's private numerical state. All original selectors and fixtures must remain in the resulting test plan.
+
+Once the new-file stage route and full owner split exist, the focused command for this target is `repo stage cargo <stage> --store=shared --configuration=prototype -- test -p semio-s-artifact-energy-model-session --test variation-queue-laws`. Run the remaining library and all new named private/public targets as well. No Cargo or browser job was started here; no production or manifest edit was mounted.

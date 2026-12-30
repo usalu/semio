@@ -1,0 +1,9 @@
+# Indexed glTF data in multipart mesh exports
+
+Multipart GLB and glTF now preserve each source's GPU instance attributes, punctual lights and material variants. The writer moves accessors, light definitions, variant definitions and material references to their correct indices in the combined document. It preserves application extras without interpreting their keys as texture bindings. The single unposed GLB route retains its original byte-for-byte contract.
+
+The neutral fixture describes two parts with distinct instance transforms, lights, material overrides, sampler wrap, UV1 binding and texture transforms. glTF Transform generated the valid inputs and independently loaded the two output formats. Before the repair, both new tests lost the light record after merging (`20261230T071016110Z-29406-b2fjx3`). The managed full suite passed 27/27 in `20261230T071111824Z-43003-ggjnor`. The refined fixture typing reran the new round trips and both single-source preservation cases, 4/4 in `20261230T071259834Z-68576-lia98v`.
+
+This is verification of the production mesh writer against supplied source bytes. The browser Store download path and mounted Puzzle handoff still need their own tests. The retained-byte export effect also needs an exact authored document revision before it can enforce byte authority through publication. See `📓️mesh-export-authority-boundary.md`.
+
+Khronos defines the indexed data and required relationships for [GPU instancing](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Vendor/EXT_mesh_gpu_instancing/README.md), [punctual lights](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_lights_punctual/README.md) and [material variants](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_variants/README.md).

@@ -289,6 +289,18 @@ fn misses_after(change: fn(&mut En1991Snapshot)) -> usize {
     projector.cache().misses()
 }
 
+/// 📌️ An entry that makes a row undrawable, and its correction, change only that row: the mark comes and goes in the retained scene as in the full one.
+#[test]
+fn a_mark_comes_and_goes_with_the_entry_that_cannot_be_drawn() {
+    let mut document = counted();
+    let (mut projector, mut held) = (SceneProjector::new(Kit::<En1991Kit>::default()), norm_index::Held::default());
+    for designation in ["600/150", "SV600", "900/150"] {
+        document.special_vehicles[0].designation = designation.into();
+        let report = report_of(&document);
+        assert_eq!(incremental(&mut projector, &mut held, &document, &report), full(&document, &report), "{designation}");
+    }
+}
+
 /// 🔢️ A fragment rebuilds when its row, a scalar it owns, a declared dependency or its stamp changes: the expected count is the edited entity, its transitive dependents and the merged global part (one more miss).
 #[test]
 fn one_leaf_edit_rebuilds_exactly_the_dependent_fragments() {
@@ -298,8 +310,8 @@ fn one_leaf_edit_rebuilds_exactly_the_dependent_fragments() {
         ("top self-weight layer", |d| d.self_weight_elements[1].thickness = 0.08, 3),
         ("bottom self-weight layer", |d| d.self_weight_elements[0].thickness = 0.30, 4),
         ("later roof pitch", |d| d.roofs[1].pitch_deg = 5.0, 3),
-        ("first roof pitch", |d| d.roofs[0].pitch_deg = 25.0, 10),
-        ("second face of a zone", |d| d.wind_faces[2].c_s = 0.9, 5),
+        ("first roof pitch", |d| d.roofs[0].pitch_deg = 25.0, 11),
+        ("second face of a zone", |d| d.wind_faces[2].c_s = 0.9, 4),
         ("face of a lone zone", |d| d.wind_faces[3].c_s = 0.9, 4),
         ("roof surface", |d| d.roof_surfaces[0].extent = 6.0, 3),
         ("stage duration", |d| d.construction_stages[0].duration_days = 45.0, 3),
@@ -314,11 +326,11 @@ fn one_leaf_edit_rebuilds_exactly_the_dependent_fragments() {
         ("bridge span", |d| d.bridge_span = 30.0, 9),
         ("carriageway width", |d| d.bridge_lane_width = 9.0, 10),
         ("scalar no projection reads", |d| d.assumed_bridge_udl = 1.0, 2),
-        ("wind site", |d| d.en_vb = 27.0, 11),
+        ("wind site", |d| d.en_vb = 27.0, 12),
         ("snow site", |d| d.en_sk = 1_000.0, 6),
-        ("annex", |d| d.annex = norm::AnnexChoice::En, 22),
-        ("building depth", |d| d.depth = 30.0, 24),
-        ("building drag", |d| place(d, "building".into(), 3.0, 0.0), 23),
+        ("annex", |d| d.annex = norm::AnnexChoice::En, 23),
+        ("building depth", |d| d.depth = 30.0, 25),
+        ("building drag", |d| place(d, "building".into(), 3.0, 0.0), 24),
         ("silo height", |d| d.silo_height = 15.0, 2),
         ("crane position", |d| d.crane_x = 10.0, 2),
         ("fire duration", |d| d.fire_duration = 1800.0, 2),

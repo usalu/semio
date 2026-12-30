@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "intent-only-unproved",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "missing",
+        "commit": "missing",
+        "displaced": "absent",
+        "snapshot": "missing",
+        "target": "original",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-path",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "intent-only-proved",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "missing",
+        "commit": "missing",
+        "displaced": "absent",
+        "snapshot": "missing",
+        "target": "original",
+        "unmovedProved": true
+      },
+      "expected": {
+        "decision": "record-cancel",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "displaced-only",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "missing",
+        "commit": "missing",
+        "displaced": "verified",
+        "snapshot": "missing",
+        "target": "absent",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "restore-no-replace",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "displaced-target-recreated",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "missing",
+        "commit": "missing",
+        "displaced": "verified",
+        "snapshot": "missing",
+        "target": "other",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-path",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "displaced-target-retained",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "missing",
+        "commit": "missing",
+        "displaced": "verified",
+        "snapshot": "missing",
+        "target": "retained",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "record-restored",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "committed-verified",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "valid",
+        "commit": "valid",
+        "displaced": "verified",
+        "snapshot": "verified",
+        "target": "peer",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "retain-continue",
+        "scope": "none"
+      }
+    },
+    {
+      "id": "commit-without-intent",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "missing",
+        "custody": "valid",
+        "commit": "valid",
+        "displaced": "verified",
+        "snapshot": "verified",
+        "target": "peer",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-root",
+        "scope": "root"
+      }
+    },
+    {
+      "id": "commit-torn",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "valid",
+        "commit": "torn",
+        "displaced": "verified",
+        "snapshot": "verified",
+        "target": "peer",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-path",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "custody-torn",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "torn",
+        "commit": "missing",
+        "displaced": "verified",
+        "snapshot": "missing",
+        "target": "absent",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-path",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "snapshot-mismatch",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "valid",
+        "commit": "valid",
+        "displaced": "verified",
+        "snapshot": "invalid",
+        "target": "peer",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-path",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "peer-without-commit",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "valid",
+        "commit": "missing",
+        "displaced": "verified",
+        "snapshot": "verified",
+        "target": "peer",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-path",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "unpinned-root",
+      "facts": {
+        "rootPinned": false,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "missing",
+        "commit": "missing",
+        "displaced": "verified",
+        "snapshot": "missing",
+        "target": "absent",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-root",
+        "scope": "root"
+      }
+    },
+    {
+      "id": "unfenced-owner",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": false,
+        "intent": "valid",
+        "custody": "missing",
+        "commit": "missing",
+        "displaced": "verified",
+        "snapshot": "missing",
+        "target": "absent",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-path",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "unsupported-displaced",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "missing",
+        "commit": "missing",
+        "displaced": "unsupported",
+        "snapshot": "missing",
+        "target": "absent",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-path",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "unknown-target",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "missing",
+        "commit": "missing",
+        "displaced": "verified",
+        "snapshot": "missing",
+        "target": "unknown",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-path",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "custody-missing-snapshot",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "valid",
+        "custody": "valid",
+        "commit": "missing",
+        "displaced": "verified",
+        "snapshot": "missing",
+        "target": "absent",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-path",
+        "scope": "path"
+      }
+    },
+    {
+      "id": "intent-torn",
+      "facts": {
+        "rootPinned": true,
+        "ownerFenced": true,
+        "intent": "torn",
+        "custody": "missing",
+        "commit": "missing",
+        "displaced": "absent",
+        "snapshot": "missing",
+        "target": "absent",
+        "unmovedProved": false
+      },
+      "expected": {
+        "decision": "park-root",
+        "scope": "root"
+      }
+    }
+  ]
+}

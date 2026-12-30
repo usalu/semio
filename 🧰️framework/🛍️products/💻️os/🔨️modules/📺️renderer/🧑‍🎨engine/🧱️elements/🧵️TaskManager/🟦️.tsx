@@ -736,7 +736,7 @@ function TaskManagerTaskRow({ task, nowMs, controls }: { readonly task: TaskMana
       </div>
       <div data-slot="task-manager-task-footer" className="flex min-w-0 flex-wrap items-stretch">
         <span data-slot="task-manager-task-progress-text" className="min-w-0 flex-1 basis-40 break-words px-single py-single text-2xs tabular-nums text-muted-foreground">{progressText}</span>
-        <div data-slot="task-manager-task-actions" className="ms-auto flex shrink-0 items-stretch">
+        <SharedBorderRow wrap data-slot="task-manager-task-actions" className="ms-auto max-w-full">
           {task.suspendable && !suspended ? (
             <Button type="button" variant="ghost" icon="pause" id={`os.task-manager.suspend.${task.id}`} data-semio-task-manager-suspend={task.id} aria-label={suspendTaskLabel} title={suspendTaskLabel} text={suspendLabel} disabled={cancelling} onClick={() => controls.onSuspend(task)} />
           ) : null}
@@ -744,7 +744,7 @@ function TaskManagerTaskRow({ task, nowMs, controls }: { readonly task: TaskMana
             <Button type="button" variant="ghost" icon="play" id={`os.task-manager.resume.${task.id}`} data-semio-task-manager-resume={task.id} aria-label={resumeTaskLabel} title={resumeTaskLabel} text={resumeLabel} disabled={cancelling} onClick={() => controls.onResume(task)} />
           ) : null}
           {task.cancellable !== false ? <Button type="button" variant="ghost" icon="square" id={`os.task-manager.cancel.${task.id}`} data-semio-task-manager-cancel={task.id} aria-label={cancelTaskLabel} title={cancelTaskLabel} text={cancelLabel} disabled={cancelling} onClick={() => controls.onCancel(task)} /> : null}
-        </div>
+        </SharedBorderRow>
       </div>
     </li>
   );
@@ -763,7 +763,7 @@ export function TaskManagerTasksPanel({ tasks, controls }: { readonly tasks: rea
     return () => window.clearInterval(ticker);
   }, [tasks.length]);
   return (
-    <section aria-label={title} data-semio-task-manager-tasks={tasks.length} className="flex min-w-0 flex-col">
+    <section data-shared-border-cell="" aria-label={title} data-semio-task-manager-tasks={tasks.length} className="flex min-w-0 flex-col">
       <h3 className="px-single py-single text-2xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
       {tasks.length === 0 ? (
         <p data-semio-task-manager-tasks-empty="" className="px-single pb-single text-xs text-muted-foreground">
@@ -787,16 +787,21 @@ export function TaskManagerTasksPanel({ tasks, controls }: { readonly tasks: rea
 export function TaskManagerWindow({ sources }: { readonly sources: TaskManagerSourcesV1 }): ReactElement {
   useSyncExternalStore(sources.subscribe, () => sources.tasks());
   const registry = sources.registry();
-  const rows = useRuntimeMetricsRows(registry);
+  const [expanded, setExpanded] = useState(true);
+  const rows = useRuntimeMetricsRows(expanded ? registry : null);
   const actorsTitle = useLabel(taskManagerUiLabel("os.taskManager.actorsTitle"));
   return (
-    <div data-semio-task-manager-window="" className="flex min-w-0 flex-col gap-double py-single">
+    <SharedBorderRow scrollable={{ frameClassName: "w-full" }} orientation="vertical" data-semio-task-manager-window="">
       <TaskManagerTasksPanel tasks={sources.tasks()} controls={{ onCancel: sources.cancel, onSuspend: sources.suspend, onResume: sources.resume }} />
-      <section aria-label={actorsTitle} className="flex min-w-0 flex-col gap-single">
-        <h3 className="px-single text-2xs font-semibold uppercase tracking-wide text-muted-foreground">{actorsTitle}</h3>
-        <TaskManagerPanel rows={rows} runtimeAttached={Boolean(registry)} onAction={registry ? createTaskManagerDispatcher(registry) : () => undefined} />
-      </section>
-    </div>
+      <SharedBorderRow as="section" data-shared-border-cell="" framed={false} aria-label={actorsTitle} orientation="vertical">
+        <h3 data-shared-border-cell="">
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="flex min-h-6 w-full items-center justify-between px-single text-2xs font-semibold uppercase tracking-wide hover:bg-muted focus-visible:-outline-offset-2 pointer-coarse:min-h-11">
+            {actorsTitle}<span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
+          </button>
+        </h3>
+        {expanded && <TaskManagerPanel rows={rows} runtimeAttached={Boolean(registry)} onAction={registry ? createTaskManagerDispatcher(registry) : () => undefined} />}
+      </SharedBorderRow>
+    </SharedBorderRow>
   );
 }
 //#endregion 🔖️RunningTasks

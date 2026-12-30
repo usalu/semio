@@ -1,0 +1,54 @@
+[
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "sha256": "d7a4af56e7f68f38e584ee52fa8219f02da95e6ec8c0add898e6ecca6fe5f87e"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/numeric-source.ts",
+    "sha256": "d6f63ca832d464629d9e158b8c6f279f95a23287c50fa725d5790b7fb348edaf"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🔎️details/✏️edit/private_label.ts",
+    "sha256": "c74d42ac2a6e0f6bb04944372be978c9ac290a612d561530efa2df3be80df4ba"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "sha256": "bbca7e8843502f965af88b9ef0fdec2c61f55dc4bc6fd3c2a8594e292dd40fa7"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-source.ts",
+    "sha256": "08325252c8870c08a66b6745a2e36606dfd075847be3195f0e778d964e12d629"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "sha256": "681cdce3806706530a939ced714b3b213349ab63b70caec7a388a86f0ed321fb"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-replay.ts",
+    "sha256": "9a93a7dd5ea2f8875820af219afa18e0e15990806c684736b4af237d9cc36bbb"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-panel.ts",
+    "sha256": "8302195c1da483dd1b67db8ff93814231901d270401d1dd8693bc09c85047ce2"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-scalar-ui.ts",
+    "sha256": "2a4b457b5f9a7d10578a0ec749961c6d6e6af5683f8b4b66a1b3ce44cd6e5f2a"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts",
+    "sha256": "b3945a502acee6b193941124f918c98d3772ae4c6b182d333543b1d988774f53"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/project-measure-unit.ts",
+    "sha256": "4aa84633f52a504d7b9ca38a7bdad66bcf95ceb5a0cf5d82674a7fa024bae4fd"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🔎️details/✏️edit/signed_real.ts",
+    "sha256": "3314ad0ad843a0b2ca9fb845d225a417df23a93438db1044694209d9fb3556b6"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🔎️details/✏️edit/earlier_property_query.ts",
+    "sha256": "8cc6920882070356119e188f1991e48a5d8a5864cebb5e2ca1577acd13c5a502"
+  }
+]

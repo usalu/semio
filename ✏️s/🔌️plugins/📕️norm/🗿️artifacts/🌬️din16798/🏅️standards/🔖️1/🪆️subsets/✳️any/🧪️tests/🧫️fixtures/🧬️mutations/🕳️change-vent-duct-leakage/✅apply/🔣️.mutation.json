@@ -1,6 +1,6 @@
 {
   "ChangeVentDuctLeakage": {
     "ventId": "vent-central",
-    "newDuctLeakageM3SM2": 0.0000625
+    "newDuctLeakageM3SM2": 6.25e-05
   }
 }

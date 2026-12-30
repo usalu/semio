@@ -1,0 +1,13 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+index 3451a46..f6340d5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -634,7 +634,7 @@ impl PublishSteps for Replica {
+                     }
+                     base_verdict = publish_base_verdict(Some(&head_sha), base_sha.as_deref(), &sha256, &earlier, head_applied, before, state);
+                     if content_wins && before_raw && !kept_row && matches!(publish_base_verdict(Some(&head_sha), base_sha.as_deref(), &sha256, &earlier, head_applied, true, state), "old-file" | "hold") { stamp_override = true; }
+-                    if base_verdict == "hold" && base_sha.is_some() && (kept_row || hlc_origin(&head_hlc) == self.settings.origin) { base_verdict = "publish"; }
++                    if base_verdict == "hold" && (hlc_origin(&head_hlc) == self.settings.origin || kept_row && base_sha.is_some()) { base_verdict = "publish"; }
+                     if kept_row && self.kept_marks.get(path.as_str()).is_some_and(|(mark, base)| *mark == mtime_ms as u64 && base.is_none()) && sha256 != head_sha && hlc_origin(&head_hlc) != self.settings.origin && mtime_ms as u64 >= stale_base_floor_milliseconds() && (mtime_ms as u64) + stale_base_slack_seconds() * 1000 < head_ms as u64 {
+                         let (journal, _) = history::path_journal(&self.settings.store, &mut path_history, path);
+                         let rows: Vec<(String, Option<String>)> = journal.into_iter().map(|event| (event.0, event.1)).collect();

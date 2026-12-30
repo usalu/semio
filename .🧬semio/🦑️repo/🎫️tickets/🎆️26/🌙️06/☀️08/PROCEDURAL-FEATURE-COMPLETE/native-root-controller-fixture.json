@@ -1,0 +1,68 @@
+{
+  "origin": "http://127.0.0.1:47600",
+  "mount": "/candidate/",
+  "files": [
+    {
+      "path": "index.html",
+      "text": "<!doctype html><title>Fixture</title>",
+      "type": "document"
+    },
+    {
+      "path": "assets/main.js",
+      "text": "export const ok = true;\n",
+      "type": "script"
+    },
+    {
+      "path": "assets/main.css",
+      "text": "body{color:black}\n",
+      "type": "stylesheet"
+    }
+  ],
+  "cases": [
+    {
+      "name": "all files",
+      "initial": "/sw.js",
+      "expected": "pass"
+    },
+    {
+      "name": "uncontrolled entry",
+      "initial": null,
+      "expected": "pass"
+    },
+    {
+      "name": "wrong js",
+      "initial": "/sw.js",
+      "corrupt": "assets/main.js",
+      "expected": "differs"
+    },
+    {
+      "name": "missing css",
+      "initial": "/sw.js",
+      "omit": "assets/main.css",
+      "expected": "JavaScript and CSS"
+    },
+    {
+      "name": "wrong worker",
+      "initial": "/else.js",
+      "expected": "unexpected initial worker"
+    },
+    {
+      "name": "foreign worker",
+      "initial": "https://other.invalid/sw.js",
+      "expected": "unexpected initial worker"
+    },
+    {
+      "name": "error status",
+      "initial": "/sw.js",
+      "statusFile": "assets/main.js",
+      "status": 404,
+      "expected": "status"
+    },
+    {
+      "name": "missing document",
+      "initial": "/sw.js",
+      "omit": "index.html",
+      "expected": "document response"
+    }
+  ]
+}

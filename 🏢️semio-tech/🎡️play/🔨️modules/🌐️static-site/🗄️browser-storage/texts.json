@@ -58,6 +58,10 @@
     }
   },
   "download": {
+    "unavailable": {
+      "en": "The document library could not be read. You can still download the copies listed below.",
+      "de": "Die Dokumentbibliothek konnte nicht gelesen werden. Sie können die unten aufgeführten Fassungen weiterhin herunterladen."
+    },
     "title": {
       "en": "Documents saved in this browser",
       "de": "In diesem Browser gespeicherte Dokumente"

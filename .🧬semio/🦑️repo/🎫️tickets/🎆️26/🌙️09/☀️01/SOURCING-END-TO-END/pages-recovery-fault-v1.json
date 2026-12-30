@@ -1,0 +1,67 @@
+{
+  "database": "semio-local-documents",
+  "documentId": "fixture-document",
+  "revision": 7,
+  "cases": [
+    {
+      "store": "heads",
+      "database": "semio-local-documents",
+      "key": [
+        "fixture-document",
+        7
+      ],
+      "fault": false,
+      "mode": "readonly"
+    },
+    {
+      "store": "checkpoints",
+      "database": "foreign",
+      "key": [
+        "fixture-document",
+        7
+      ],
+      "fault": false,
+      "mode": "readonly"
+    },
+    {
+      "store": "checkpoints",
+      "database": "semio-local-documents",
+      "key": [
+        "other-document",
+        7
+      ],
+      "fault": false,
+      "mode": "readonly"
+    },
+    {
+      "store": "checkpoints",
+      "database": "semio-local-documents",
+      "key": [
+        "fixture-document",
+        8
+      ],
+      "fault": false,
+      "mode": "readonly"
+    },
+    {
+      "store": "checkpoints",
+      "database": "semio-local-documents",
+      "key": [
+        "fixture-document",
+        7
+      ],
+      "mode": "readwrite",
+      "fault": false
+    },
+    {
+      "store": "checkpoints",
+      "database": "semio-local-documents",
+      "key": [
+        "fixture-document",
+        7
+      ],
+      "fault": true,
+      "mode": "readonly"
+    }
+  ]
+}

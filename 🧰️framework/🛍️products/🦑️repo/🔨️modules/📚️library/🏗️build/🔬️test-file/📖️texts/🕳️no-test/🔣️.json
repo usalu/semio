@@ -1,0 +1,8 @@
+{
+  "messages": {
+    "nothing.ran": {
+      "en": "[test-file] NO TEST RAN, this is no pass: {count} named path(s) led to no test (exit {exit}). `repo test <changed file>` looks for the tests a change affects; to run a test file itself: repo test-file <test file>. Not found: {absent}",
+      "de": "[test-file] KEIN TEST LIEF, das ist kein Bestehen: {count} genannte(r) Pfad(e) führten zu keinem Test (Exit {exit}). `repo test <geänderte Datei>` sucht die Tests, die eine Änderung betrifft; eine Testdatei selbst startet: repo test-file <Testdatei>. Nicht gefunden: {absent}"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Physical gesture and keyboard ownership
+
+When a mouse, pen or deferred touch already owned a canvas, keyboard arrows and Enter could still send move/down into the same JsonLayersCanvasSession. The second down replaced the physical gesture lane; the mounted real-session regression reproduced extra move/down events for all three devices (red run 20261230T030819985Z-31274-xoefjh).
+
+WasmCanvas now reports its accepted physical-contact state to its own host. Canvas2dHost suppresses keyboard cursor arrows, Enter and Space while that canvas has physical contacts, and allows them again after the last release, cancellation, context loss or teardown. Pinch retains ownership until both contacts end. Escape, Tab and Ctrl-modified arrows remain available. A contact in another canvas does not block this one.
+
+The neutral fixture is schema validated and SQLite independently checks the expected press count. The renderer mounted suites passed 25 tests (20261230T031022083Z-18046-q1m6wj), including real sessions for mouse, pen and deferred touch, independent canvases, pinch and cancellation. The host/gesture-bar mounted suites passed 11 tests (20261230T031132580Z-67700-g7j67d), including host wiring and unblocked Escape, Tab and Ctrl+Arrow. Synthetic pointer events do not prove browser/device behavior, durable publication or owner replacement. No browser, heavyweight build, library/store or distribution changes were made.

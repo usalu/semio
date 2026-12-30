@@ -1,0 +1,13 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { InkCanvasHost } from '../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/🟦️.tsx';
+import fixture from '../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/🧩️ink-canvas-surface/🔣️.json';
+import law from '../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖋️ink-canvas-surface/📎️connector-keys.json';
+import { uiI18nInstance } from '@semio-tech/ui-react/i18n';
+await uiI18nInstance.changeLanguage('en');
+const mode=new URLSearchParams(location.search).get('mode');const source=fixture.document.blocks.find((b:any)=>b.id==='wire') as any;
+const connector={...source,x:law.from.x,y:law.from.y,width:law.to.x-law.from.x,height:law.to.y-law.from.y,state:JSON.stringify({...JSON.parse(source.state),from:law.from,to:law.to}),preview:{...source.preview,from:law.from,to:law.to}};
+const block={...fixture.document.blocks[0],...law.attach.block,visible:true};
+const doc={...fixture.document,camera:{x:0,y:0,zoom:1},snapEnabled:false,blocks:mode==='attach'?[block,connector]:[connector]};
+const node={type:'componentScene',...fixture.scene,inkCanvas:{documentJson:JSON.stringify(doc),selectionJson:JSON.stringify(['wire']),activeUtility:'selectDirect',viewMode:'composite',interactive:mode!=='readonly'}};
+(globalThis as any).connectorActions=[];createRoot(document.getElementById('root')!).render(React.createElement(InkCanvasHost,{node,onAction:(a:unknown)=>(globalThis as any).connectorActions.push(a)} as any));

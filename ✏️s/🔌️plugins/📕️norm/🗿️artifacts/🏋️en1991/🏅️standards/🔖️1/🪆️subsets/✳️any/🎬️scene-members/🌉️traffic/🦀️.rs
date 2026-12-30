@@ -72,7 +72,7 @@ impl Deck<'_> {
 
     fn centrifugal(&self, out: &mut Out, y: f64) {
         let (d, widths) = (self.ctx.input.document, self.ctx.input.document.bridge_lanes.iter().map(|l| l.width).collect::<Vec<_>>());
-        let lanes = part_2::lane_layout(d.bridge_lane_width.max(0.0), &widths).0;
+        let lanes = part_2::loaded_lanes(d.bridge_lane_width, &widths);
         let n = part_2::centrifugal_force_kn(d.annex, part_2::tandem_weight_kn(d.annex, lanes), d.bridge_curve_radius) * 1000.0;
         if n <= 0.0 {
             return;
@@ -91,7 +91,7 @@ impl Deck<'_> {
     }
 }
 
-pub fn bridge(ctx: &Ctx, out: &mut Out) {
+pub fn bridge(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout) = (ctx.input.document, ctx.layout);
     if d.structure_kind != StructureKind::Bridge || !(out.wants(global::BRIDGE_DECK) || d.bridge_lanes.iter().any(|l| out.wants(&l.id))) {
         return;
@@ -113,7 +113,13 @@ pub fn bridge(ctx: &Ctx, out: &mut Out) {
         lane(&deck, out, band);
     }
     if remaining > 1e-6 && out.own(global::BRIDGE_DECK) {
-        deck.area(out, "bridge:lm1-remaining", (remaining_y0, remaining_y0 + remaining), part_2::remaining_area_udl_pa(d.annex), loc("LM1 remaining area", "LM1 Restfläche"), &["en1991.2.lm1-remaining"], LAYER_TRAFFIC);
+        let rest = if d.bridge_lanes.is_empty() && part_2::lanes_beyond_model(carriageway, 0) {
+            let most = part_2::MOST_NOTIONAL_LANES;
+            loc(&format!("Rest of the carriageway: only the first {most} lanes are drawn"), &format!("Rest der Fahrbahn: nur die ersten {most} Fahrstreifen sind gezeichnet"))
+        } else {
+            loc("LM1 remaining area", "LM1 Restfläche")
+        };
+        deck.area(out, "bridge:lm1-remaining", (remaining_y0, remaining_y0 + remaining), part_2::remaining_area_udl_pa(d.annex), rest, &["en1991.2.lm1-remaining"], LAYER_TRAFFIC);
     }
     for (n, (fraction, layer, ..)) in TANDEM_STOPS.iter().enumerate() {
         let at = if n == 0 { d.bridge_tandem_x.clamp(0.0, span) } else { span * fraction };
@@ -168,7 +174,7 @@ pub fn bridge(ctx: &Ctx, out: &mut Out) {
     out.annotate(Annotation::Dimension { id: "bridge:width".into(), from: c.clone(), to: pose.at(-1.0, FOOTWAY + carriageway, DECK_Z), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, carriageway), binding: Some(FieldBinding::new("bridgeLaneWidth", Affine::IDENTITY, "m")) }, &c);
 }
 
-fn deck_body(deck: &Deck, out: &mut Out, span: f64, deck_w: f64, carriageway: f64) {
+fn deck_body(deck: &Deck<'_>, out: &mut Out, span: f64, deck_w: f64, carriageway: f64) {
     let (d, layout, report) = (deck.ctx.input.document, deck.ctx.layout, deck.ctx.input.report);
     let pose = &layout.bridge;
     let corners = [pose.at(0.0, 0.0, DECK_Z - DECK_THICKNESS), pose.at(span, deck_w, DECK_Z)];
@@ -199,7 +205,7 @@ fn deck_body(deck: &Deck, out: &mut Out, span: f64, deck_w: f64, carriageway: f6
     }
 }
 
-fn lane(deck: &Deck, out: &mut Out, band: &Band) {
+fn lane(deck: &Deck<'_>, out: &mut Out, band: &Band) {
     let (d, layout, span, pose) = (deck.ctx.input.document, deck.ctx.layout, deck.span, &deck.ctx.layout.bridge);
     let points = deck.strip(band.y0, band.y1);
     let label = |de| band.name(de);
@@ -216,7 +222,7 @@ fn lane(deck: &Deck, out: &mut Out, band: &Band) {
     deck.area(out, &band.sub("lm1-udl", ""), (band.y0, band.y1), part_2::lm1_udl_pa(d.annex, band.number), bi(|de| format!("LM1 UDL, {}", band.name(de))), &[udl_check.as_str()], LAYER_TRAFFIC);
 }
 
-fn tandem(deck: &Deck, out: &mut Out, band: &Band, n: usize, at: f64, layer: &'static str) {
+fn tandem(deck: &Deck<'_>, out: &mut Out, band: &Band, n: usize, at: f64, layer: &'static str) {
     let (d, span) = (deck.ctx.input.document, deck.span);
     let centre = (band.y0 + band.y1) / 2.0;
     let check = if band.derived { "en1991.2.lm1-tandem".to_string() } else { format!("en1991.2.lm1-lane.{}", band.id) };
@@ -228,7 +234,7 @@ fn tandem(deck: &Deck, out: &mut Out, band: &Band, n: usize, at: f64, layer: &'s
     }
 }
 
-fn rail(deck: &Deck, d: &En1991Snapshot, out: &mut Out, centre: f64) {
+fn rail(deck: &Deck<'_>, d: &En1991Snapshot, out: &mut Out, centre: f64) {
     let (pose, span) = (&deck.ctx.layout.bridge, deck.span);
     let mid = span / 2.0;
     let segment = |out: &mut Out, id: String, (x0, x1): (f64, f64), q: f64, check: &str, name: LocalizedCopy| {
@@ -257,7 +263,7 @@ fn rail(deck: &Deck, d: &En1991Snapshot, out: &mut Out, centre: f64) {
 }
 
 /// 🪝 Crane hoists: the rated hoist load Q_H hanging from the trolley at the crane position and the static test load Q_T beside it, one pair per hoist row in a line across the runway, bound to the test-load checks of the row.
-pub fn hoists(ctx: &Ctx, out: &mut Out) {
+pub fn hoists(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     if !d.crane_claimed {
         return;
@@ -288,7 +294,7 @@ pub fn hoists(ctx: &Ctx, out: &mut Out) {
     }
 }
 
-pub fn crane(ctx: &Ctx, out: &mut Out) {
+pub fn crane(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     if !out.own(global::CRANE) || !d.crane_claimed {
         return;

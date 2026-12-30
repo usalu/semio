@@ -1,0 +1,49 @@
+[
+  {
+    "name": "same launch recovers",
+    "observations": [
+      "building",
+      "would-block",
+      "ready"
+    ],
+    "result": 0,
+    "observed": 3
+  },
+  {
+    "name": "changed generation refuses",
+    "observations": [
+      "would-block",
+      "foreign",
+      "ready"
+    ],
+    "result": 1,
+    "observed": 2
+  },
+  {
+    "name": "invalid custody refuses",
+    "observations": [
+      "denied",
+      "ready"
+    ],
+    "result": 1,
+    "observed": 1
+  },
+  {
+    "name": "missing custody refuses",
+    "observations": [
+      "missing",
+      "ready"
+    ],
+    "result": 1,
+    "observed": 1
+  },
+  {
+    "name": "unproved through deadline",
+    "observations": [
+      "would-block",
+      "would-block"
+    ],
+    "result": 3,
+    "observed": 2
+  }
+]

@@ -26,3 +26,6 @@ semio-s-plugin-norm-compliance = { workspace = true }
 
 [features]
 test-support = ["dep:serde", "semio-s-plugin-norm-compliance/test-support"]
+
+[dev-dependencies]
+serde = { workspace = true }

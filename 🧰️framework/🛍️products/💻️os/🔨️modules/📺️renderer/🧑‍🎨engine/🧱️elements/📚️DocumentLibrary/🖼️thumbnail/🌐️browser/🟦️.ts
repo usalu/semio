@@ -25,21 +25,22 @@ const unpictured = (error: unknown): null => {
 
 type Open = Readonly<{ id: string; handle: PluginWasmHandle; port: string; instanceId: number; app: AppDefinition }>;
 /** 🖼️ Schedules previews only for the document visible in the owning shell. A document that is left keeps the picture it
- * had already drawn, which the keeper's settled turn may not have reached yet. */
+ * had verified against its saved revision before leaving. */
 export function createDocumentPictureTrackerV1(documentLibraryViewV1: { snapshot(): Readonly<{ activeId: string | null; failure?: unknown; unsaved?: boolean }>; captureRevision(handle: PluginWasmHandle, app: AppDefinition, instanceId: number, key: string): Promise<() => boolean> }, openStore: () => Promise<BrowserStoreV1>, paint: PicturePainterV1 = paintPictureV1) {
   let open: Open | null = null;
-  let started: Promise<Readonly<{ keeper: ReturnType<typeof createThumbnailKeeperV1>; begin(id: string): Promise<void>; leave(id: string, drawn: Uint8Array): Promise<void> }>> | null = null;
+  let activeKeeper: ReturnType<typeof createThumbnailKeeperV1> | null = null;
+  let proof: Readonly<{ shown: Open; head: BrowserSavedHeadV1; current: () => boolean; source: Uint8Array }> | null = null;
+  let started: Promise<Readonly<{ keeper: ReturnType<typeof createThumbnailKeeperV1>; begin(id: string): Promise<void>; leave(id: string, head: BrowserSavedHeadV1, source: Uint8Array): Promise<void> }>> | null = null;
 
   const start = () => started ??= (async () => {
     const store = await openStore();
-    let authority: Readonly<{ shown: Open; head: BrowserSavedHeadV1; current: () => boolean }> | null = null;
     const keeper = createThumbnailKeeperV1({
       async picture(id, signal, revision) {
-        authority = null;
+        proof = null;
         const view = documentLibraryViewV1.snapshot(), shown = open;
         if (shown?.id !== id || view.activeId !== id || view.failure) return null;
         if (view.unsaved) return "later";
-        const saved = await store.savedSnapshot(id);
+        const saved = await store.savedSnapshot(id, { unpictured: true });
         if (signal.aborted || saved === null || saved.head.revision !== revision || open !== shown) return null;
         const revisionCurrent = await documentLibraryViewV1.captureRevision(shown.handle, shown.app, shown.instanceId, id);
         const current = () => { const view = documentLibraryViewV1.snapshot(); return open === shown && view.activeId === id && !view.failure && !view.unsaved && revisionCurrent(); };
@@ -48,33 +49,40 @@ export function createDocumentPictureTrackerV1(documentLibraryViewV1: { snapshot
         const source = await guardedPictureV1(current, async () => drawn ?? (await shown.handle.exportAppMedia!(shown.instanceId, shown.port).catch(unpictured))?.data ?? null, signal);
         const after = documentLibraryViewV1.snapshot();
         if (signal.aborted || open !== shown || after.activeId !== id || after.failure || after.unsaved || !current()) return null;
-        authority = { shown, head: saved.head, current };
+        if (source !== null) proof = { shown, head: saved.head, current, source };
         return source;
       },
       paint,
-      keep: (id, thumbnail) => {
-        const view = documentLibraryViewV1.snapshot(), captured = authority;
-        if (captured === null || open !== captured.shown || view.activeId !== id || view.failure || view.unsaved || !captured.current()) return Promise.resolve(false);
-        return store.setThumbnailForHead(id, captured.head, thumbnail);
+      keep: async (id, thumbnail) => {
+        const view = documentLibraryViewV1.snapshot(), captured = proof;
+        if (captured === null || open !== captured.shown || view.activeId !== id || view.failure || view.unsaved || !captured.current()) return false;
+        const kept = await store.setThumbnailForHead(id, captured.head, thumbnail);
+        if (kept && proof === captured) proof = null;
+        return kept;
       },
       schedule: whenIdle,
       report: (error) => console.warn("[os-shell] no thumbnail of the document", error),
     });
-    store.subscribe((change) => { if (change.revision !== null && change.id === open?.id) keeper.saved(change.id, change.revision); });
-    const leave = async (id: string, drawn: Uint8Array): Promise<void> => {
-      const saved = await store.savedSnapshot(id);
-      const thumbnail = saved === null ? null : await thumbnailV1(drawn, paint, new AbortController().signal);
-      if (thumbnail !== null) await store.setThumbnailForHead(id, saved!.head, thumbnail);
+    activeKeeper = keeper;
+    store.subscribe((change) => { if (change.revision !== null && change.id === open?.id) keeper.saved(change.id, change.revision); }, { local: true });
+    const leave = async (id: string, head: BrowserSavedHeadV1, source: Uint8Array): Promise<void> => {
+      const thumbnail = await thumbnailV1(source, paint, new AbortController().signal);
+      if (thumbnail !== null) await store.setThumbnailForHead(id, head, thumbnail);
     };
-    return { keeper, leave, begin: async (id: string) => { const saved = await store.savedSnapshot(id); if (open?.id === id && saved !== null) keeper.saved(id, saved.head.revision); } };
+    return { keeper, leave, begin: async (id: string) => { const saved = await store.savedSnapshot(id, { unpictured: true }); if (open?.id === id && saved !== null) keeper.saved(id, saved.head.revision); } };
   })();
 
   /** 👀️ Names the program that shows the kept document `id`, so its saves give the library a picture. An app without a picture export gives none. */
   function trackDocumentPictureV1(id: string, document: Pick<Open, "handle" | "app" | "instanceId"> | null): void {
     const port = document?.handle.exportAppMedia ? pictureOutputV1(document.app)?.port : undefined;
-    const left = open, drawn = left && left.id !== id ? drawnPictureV1(String(left.instanceId)) : null;
-    open = document && port ? { id, handle: document.handle, app: document.app, instanceId: document.instanceId, port } : null;
-    if (drawn !== null && drawn !== "later") void started?.then(({ leave }) => leave(left!.id, drawn)).catch((error: unknown) => console.warn("[os-shell] no thumbnail of the document that was left", error));
+    const left = open, captured = proof;
+    const departure = left && left.id !== id && captured?.shown === left && captured.current() ? captured : null;
+    const next = document && port ? { id, handle: document.handle, app: document.app, instanceId: document.instanceId, port } : null;
+    const same = left !== null && next !== null && left.id === next.id && left.handle === next.handle && left.app === next.app && left.instanceId === next.instanceId && left.port === next.port;
+    if (!same) activeKeeper?.cancel();
+    open = same ? left : next;
+    if (!same) proof = null;
+    if (departure !== null) void started?.then(({ leave }) => leave(left!.id, departure.head, departure.source)).catch((error: unknown) => console.warn("[os-shell] no thumbnail of the document that was left", error));
     if (!open && !started) return;
     void start().then(({ keeper, begin }) => { if (open === null) keeper.cancel(); else if (open.id === id) void begin(id).catch((error: unknown) => console.warn("[os-shell] thumbnail head is unavailable", error)); }, (error: unknown) => { started = null; console.warn("[os-shell] thumbnails are unavailable", error); });
   }

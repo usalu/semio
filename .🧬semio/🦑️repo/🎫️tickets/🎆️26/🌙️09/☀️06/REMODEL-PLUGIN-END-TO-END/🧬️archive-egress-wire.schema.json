@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed archive media egress wire vectors",
+  "description": "Existing media command wire vectors and expected consumer outcomes for a proposed archive port; this does not assert producer availability.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "status",
+    "port",
+    "identity",
+    "archiveHex",
+    "commands",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "status": {
+      "const": "proposal-not-a-registered-port"
+    },
+    "port": {
+      "const": "semio.document.archive"
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "app_instance_id",
+        "parent_document_id",
+        "operation_id",
+        "base_revision",
+        "generation"
+      ],
+      "properties": {
+        "app_instance_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parent_document_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operation_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "archiveHex": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{2})*$"
+    },
+    "commands": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "seq",
+          "hex"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "submit",
+              "poll",
+              "take",
+              "cancel"
+            ]
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "hex": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{2})*$"
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "pages",
+          "terminal",
+          "outcome",
+          "handleGeneration",
+          "expectedTotal"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^([0-9a-f]{2})*$"
+            }
+          },
+          "terminal": {
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            }
+          },
+          "outcome": {
+            "enum": [
+              "publish",
+              "retire",
+              "refuse"
+            ]
+          },
+          "handleGeneration": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expectedTotal": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

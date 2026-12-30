@@ -1,0 +1,898 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/0️⃣️stated-zeros/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/0️⃣️stated-zeros/🦀️.rs
+@@ -148,7 +148,10 @@
+     if statement.reason.trim().is_empty() {
+         return Some(LocalizedCopy::new("A stated 0 needs a reason.", "Eine bestätigte 0 braucht eine Begründung."));
+     }
+-    statement_faults(std::slice::from_ref(statement), paths, root).first().map(|(_, fault)| fault_copy(*fault, &statement.path))
++    statement_faults(std::slice::from_ref(statement), paths, root).first().map(|(_, fault)| {
++        let (en, de) = fault_words(*fault);
++        LocalizedCopy::new(format!("This entry: {en}."), format!("Dieser Eintrag: {de}."))
++    })
+ }
+ 
+ /// ✏️ What an editor writes at [`STATED_ZERO_FIELD`] of an entry.
+@@ -265,7 +268,7 @@
+     }
+     let pair = statements.windows(2).find(|pair| pair[0].path >= pair[1].path)?;
+     Some(if statements.iter().filter(|statement| statement.path == pair[0].path).count() > 1 {
+-        fault_copy(StatementFault::Repeated, &pair[0].path)
++        fault_copy(StatementFault::Repeated, &LocalizedCopy::new(format!("`{}`", pair[0].path), format!("`{}`", pair[0].path)))
+     } else {
+         LocalizedCopy::new(format!("Stated zeros are sorted by path; `{}` comes too late.", pair[1].path), format!("Bestätigte Nullen sind nach Pfad sortiert; `{}` steht zu weit hinten.", pair[1].path))
+     })
+@@ -274,14 +277,19 @@
+ 
+ //#region 🔖️Copy
+ /// 🗣️ A contradicting statement in words.
+-pub fn fault_copy(fault: StatementFault, path: &str) -> LocalizedCopy {
+-    let (en, de) = match fault {
++pub fn fault_copy(fault: StatementFault, name: &LocalizedCopy) -> LocalizedCopy {
++    let (en, de) = fault_words(fault);
++    LocalizedCopy::new(format!("Stated 0 at {}: {en}.", name.en), format!("Bestätigte 0 bei {}: {de}.", name.de))
++}
++
++/// 🗣️ Why a statement is contradicted, in English and German.
++fn fault_words(fault: StatementFault) -> (&'static str, &'static str) {
++    match fault {
+         StatementFault::NotAccepted => ("a 0 there is never meant", "eine 0 ist dort nie gemeint"),
+         StatementFault::Repeated => ("the 0 is stated twice", "die 0 ist zweimal bestätigt"),
+         StatementFault::Missing => ("there is no such entry", "diesen Eintrag gibt es nicht"),
+         StatementFault::NotZero => ("the entry is not 0", "der Eintrag ist nicht 0"),
+-    };
+-    LocalizedCopy::new(format!("Stated 0 at `{path}`: {en}."), format!("Bestätigte 0 bei `{path}`: {de}."))
++    }
+ }
+ 
+ /// 0️⃣ Lets a check rest on `entries` that are 0. A stated entry counts and the row quotes its reason; every other one leaves the check open and is named, also where the 0 made it not applicable. A failure stays a failure.
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/📚️catalogue-and-inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/📚️catalogue-and-inspection/🦀️.rs
+@@ -88,8 +88,13 @@
+     pub settled: bool,
+ }
+ 
+-/// 🧭️ The spec trace of an artifact as the uniform reference table of its catalogue panel: spec id, clause, entity, realisation kind, realisation and description.
+-pub fn spec_trace_section_tables(trace: &SpecTraceTable, sections: &[SpecTraceSection]) -> Vec<CatalogueTable> {
++/// 🧭️ The spec trace of an artifact as the uniform reference table of its catalogue panel: spec id, clause, entity, realisation kind, realisation and description. With `field_meta` a list or data path is named by its label, and one without a label is left empty.
++pub fn spec_trace_section_tables(trace: &SpecTraceTable, sections: &[SpecTraceSection], field_meta: Option<crate::NormFieldMetaFn>) -> Vec<CatalogueTable> {
++    let named = |path: &str| match field_meta {
++        _ if path.is_empty() => CatalogueCell::Empty,
++        Some(meta) => meta(path).map_or(CatalogueCell::Empty, |spec| CatalogueCell::localized(spec.label.en, spec.label.de)),
++        None => CatalogueCell::text(path),
++    };
+     let kind = |realisation: &Realisation| match realisation {
+         Realisation::Check(_) => CatalogueCell::localized("Check", "Prüfung"),
+         Realisation::Data(_) => CatalogueCell::localized("Data", "Daten"),
+@@ -118,14 +123,14 @@
+                 cells: vec![
+                     CatalogueCell::text(item.id),
+                     CatalogueCell::localized(item.clause, semio_s_plugin_norm_compliance::designator(item.clause, &Locale::De)),
+-                    if item.entity.is_empty() { CatalogueCell::Empty } else { CatalogueCell::text(item.entity) },
++                    named(item.entity),
+                     kind(&item.realisation),
+                     match item.realisation {
+                         Realisation::Check(fragments) => CatalogueCell::Checks(fragments),
+                         Realisation::DesignCase(entry) => CatalogueCell::DesignCase(entry),
+                         Realisation::NotModelled(reason) => CatalogueCell::Unmodelled(reason),
+                         Realisation::OutOfScope { edition, source, reason } => CatalogueCell::localized(format!("{edition} · {source} · {}", reason.en), format!("{edition} · {source} · {}", reason.de)),
+-                        Realisation::Data(path) => CatalogueCell::text(path),
++                        Realisation::Data(path) => named(path),
+                     },
+                     CatalogueCell::SpecDescription { en: item.description.en, de: item.description.de },
+                 ],
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🖐️handcrafted-windows/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🖐️handcrafted-windows/🦀️.rs
+@@ -138,8 +138,8 @@
+ //#region 🔖️Render
+ impl StandardWindows {
+     /// ✅️ The checks window of the read-only viewer: the settled report with the check the view lane selected, without any controller so no row dispatches a command.
+-    pub fn render_viewer_checks(report: &PaintedReport, selected: Option<usize>, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+-        render_checks_with(report, &ChecksViewState { selected, pending: report.pending(), ..ChecksViewState::default() }, &ChecksWindowSpec::default(), windows, locale)
++    pub fn render_viewer_checks(report: &PaintedReport, selected: Option<usize>, windows: &TreeWindows<'_>, locale: Locale, field_meta: Option<crate::NormFieldMetaFn>) -> UiAssemblyResult<BuiltNode> {
++        render_checks_with(report, &ChecksViewState { selected, pending: report.pending(), ..ChecksViewState::default() }, &ChecksWindowSpec { field_meta, ..ChecksWindowSpec::default() }, windows, locale)
+     }
+ 
+     /// 🌲️ The outliner window: entity kinds first (registry order), then every other list of entities of the document, marking the selection the mirror resolved.
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs
+@@ -726,7 +726,7 @@
+         let expected = fields.next().unwrap();
+         let items: &'static [SpecTrace] = vec![SpecTrace::new(id, "EN 1997 7.6.2", "Footing", Realisation::Check(fragments), SpecText::new("Assessment evidence", "Nachweise zur Bewertung"))].leak();
+         let trace = SpecTraceTable { code: "en1997", standard: "EN 1997", spec: "", spec_ids: &[], items };
+-        let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "clauses", designation: None, title: SpecText::new("Clauses", "Abschnitte"), rows: &[0] }]);
++        let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "clauses", designation: None, title: SpecText::new("Clauses", "Abschnitte"), rows: &[0] }], None);
+         let request = |node_key: String| TreeWindowRequest { body_key: BODY.into(), node_key, open: Some(true), offset: 0, rows: 8 };
+         for locale in [Locale::En, Locale::De] {
+             let view = ViewModel {
+@@ -1145,7 +1145,7 @@
+     }
+     let items: &'static [SpecTrace] = vec![SpecTrace::new("CASE", "EN DEMO §1", "Beam", Realisation::DesignCase("beam"), SpecText::new("Beam design", "Balkenbemessung"))].leak();
+     let trace = SpecTraceTable { code: "demo", standard: "EN DEMO", spec: "", spec_ids: &[], items };
+-    let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "cases", designation: None, title: SpecText::new("Cases", "Fälle"), rows: &[0] }]);
++    let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "cases", designation: None, title: SpecText::new("Cases", "Fälle"), rows: &[0] }], None);
+     for locale in [Locale::En, Locale::De] {
+         let request = |node_key: String, offset| TreeWindowRequest { body_key: BODY.into(), node_key, open: Some(true), offset, rows: 8 };
+         let path = format!("{SECTION}{TREE_WINDOW_PATH_SEPARATOR}{SECTION}.CASE");
+@@ -1170,7 +1170,7 @@
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/out-of-scope.json")).unwrap();
+     let items = [SpecTrace::new("T-01", "Clause", "", Realisation::OutOfScope { edition: "2024", source: "Annex A", reason: SpecText::new("Excluded from this edition", "In dieser Ausgabe ausgeschlossen") }, SpecText::new("Description", "Beschreibung"))];
+     let trace = SpecTraceTable { code: "fixture", standard: "Fixture", spec: "", spec_ids: &[], items: Box::leak(Box::new(items)) };
+-    let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "scope", designation: None, title: SpecText::new("Scope", "Umfang"), rows: &[0] }]);
++    let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "scope", designation: None, title: SpecText::new("Scope", "Umfang"), rows: &[0] }], None);
+     let cells = &tables[0].rows[0].cells;
+     for (locale, kind, reason) in [(Locale::En, "kindEn", "reasonEn"), (Locale::De, "kindDe", "reasonDe")] {
+         assert_eq!(cells[3].display(locale), fixture[kind].as_str().unwrap());
+@@ -1205,4 +1205,22 @@
+     let mut found = Vec::new();
+     named(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../🗿️artifacts"), &mut found);
+     assert!(found.is_empty(), "identifiers in text: {found:#?}");
++}
++
++/// 🏷️ With field metadata the coverage table names a list and a data path by their labels and leaves an unnamed one empty.
++#[test]
++fn the_coverage_table_prints_no_list_name_or_data_path() {
++    fn meta(path: &str) -> Option<crate::FieldSpec> {
++        matches!(path, "members").then(|| crate::FieldSpec::new("Members", "Bauteile"))
++    }
++    use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
++    let items: &'static [SpecTrace] = vec![SpecTrace::new("x.1", "EN 1993 1", "members", Realisation::Data("members[].secretPath"), SpecText::new("Text", "Text"))].leak();
++    let trace = SpecTraceTable { code: "x", standard: "EN 1993", spec: "", spec_ids: &[], items };
++    let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "rows", designation: None, title: SpecText::new("Rows", "Zeilen"), rows: &[0] }], Some(meta));
++    for locale in [Locale::En, Locale::De] {
++        let cells: Vec<String> = tables[0].rows[0].cells.iter().map(|cell| cell.display(locale)).collect();
++        assert!(cells.contains(&if locale == Locale::De { "Bauteile".to_string() } else { "Members".to_string() }), "{cells:?}");
++        assert!(!cells.iter().any(|cell| cell.contains("secretPath") || cell == "members"), "{cells:?}");
++    }
+ }
++
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🦀️.rs
+@@ -325,8 +325,8 @@
+     }
+ 
+     /// ✅️ The checks window of this live view: its pending progress, its selected check and the list narrowed to the entities picked in the viewport of the interaction `domain`.
+-    pub fn render_checks(&self, windows: &TreeWindows<'_>, locale: Locale, controller_id: &'static str, domain: &'static str) -> UiAssemblyResult<BuiltNode> {
+-        render_checks_with(self.host.report(), &self.checks_view(ChecksViewState::default()), &ChecksWindowSpec { controller_id: Some(controller_id), interaction_domain: Some(domain), ..ChecksWindowSpec::default() }, windows, locale)
++    pub fn render_checks(&self, windows: &TreeWindows<'_>, locale: Locale, controller_id: &'static str, domain: &'static str, field_meta: crate::NormFieldMetaFn) -> UiAssemblyResult<BuiltNode> {
++        render_checks_with(self.host.report(), &self.checks_view(ChecksViewState::default()), &ChecksWindowSpec { controller_id: Some(controller_id), interaction_domain: Some(domain), field_meta: Some(field_meta), ..ChecksWindowSpec::default() }, windows, locale)
+     }
+ 
+     /// 🛑️ Supersedes the evaluation in flight (the checks window cancel action); finished units are kept, the rest re-run on the next paint.
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
+@@ -168,6 +168,8 @@
+     pub controller_id: Option<&'static str>,
+     pub interaction_domain: Option<&'static str>,
+     pub actions: ChecksActions,
++    /// 🏷️ The artifact's field metadata, by which a remedy names a choice as the Properties select does.
++    pub field_meta: Option<crate::NormFieldMetaFn>,
+ }
+ //#endregion 🔖️ViewState
+ 
+@@ -378,7 +380,7 @@
+     } else {
+         rows.push(tree_item_desc(format!("{id}.clause"), norm_ui_label(chrome("Clause", "Klausel", locale))?, Some(clause_text(&check.clause, locale)))?);
+     }
+-    rows.extend(remedy_chip_rows(id, check, locale, spec.controller_id.filter(|controller| !controller.ends_with("#viewer")))?);
++    rows.extend(remedy_chip_rows(id, check, locale, spec.controller_id.filter(|controller| !controller.ends_with("#viewer")), spec.field_meta)?);
+     Ok(rows)
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs
+@@ -416,4 +416,30 @@
+     assert!(open.contains("? ULS") && open.contains("? Compliance unverified") && open.contains("✓1 ⚠0 ✗0 ?1 ∅0"), "{open}");
+     let running = shown(&[("ULS", CheckStatus::Pass)], Some(ChecksPending { completed: 1, total: 4 }));
+     assert!(running.contains("? Not all checks computed yet") && !running.contains("✓ Complies"), "{running}");
++}
++
++/// 🏷️ A choice remedy of a live editor names its options and its target in words; the stored keys stay in the action arguments only.
++#[test]
++fn a_choice_remedy_shows_labels_instead_of_the_stored_keys_and_the_path() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    const SYSTEMS: &[crate::NormFieldChoice] = &[crate::NormFieldChoice { value: "fixed_hvac", label_en: "Fixed system", label_de: "Feste Anlage" }];
++    fn meta(path: &str) -> Option<crate::FieldSpec> {
++        (path == "zones[].system").then(|| crate::FieldSpec::choice("System", "Anlage", SYSTEMS))
++    }
++    let target = SubjectRef::new("z1", "zones[id=z1].system".to_string(), LocalizedCopy::new("Ventilation system", "Lüftungsanlage"));
++    let check = CheckResult::assess("x.1", "ULS", ClauseId::new("EN 1993", "1-1", "6"), target.clone(), LocalizedCopy::new("System", "Anlage"))
++        .status(CheckStatus::Fail)
++        .annex(AnnexChoice::De)
++        .remedy(Remedy::one_of(target, vec!["fixed_hvac".to_string()], LocalizedCopy::new("Choose a fixed system", "Feste Anlage wählen")))
++        .build();
++    for (locale, label, subject) in [(Locale::En, "Fixed system", "Ventilation system"), (Locale::De, "Feste Anlage", "Lüftungsanlage")] {
++        let rows = crate::remedy_chip_rows("row", &check, locale, None, Some(meta)).expect("chips");
++        let shown: String = rows.into_iter().map(|row| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(row))).collect();
++        assert!(shown.contains(label) && shown.contains(subject), "{shown}");
++        assert!(!shown.contains("fixed_hvac") && !shown.contains("zones["), "{shown}");
++        let unnamed = crate::remedy_chip_rows("row", &check, locale, None, None).expect("chips");
++        let unnamed: String = unnamed.into_iter().map(|row| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(row))).collect();
++        assert!(unnamed.contains(subject) && !unnamed.contains("fixed_hvac") && !unnamed.contains("zones["), "{unnamed}");
++    }
+ }
++
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🩹️remedy-chips/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🩹️remedy-chips/🦀️.rs
+@@ -46,8 +46,8 @@
+     matches!(remedy.bound, RemedyBound::AtLeast | RemedyBound::AtMost | RemedyBound::Exactly) && remedy.options.first().is_some_and(|first| *first != remedy.target.path)
+ }
+ 
+-/// 🩹️ Chip rows of one check, a joint plan as one chip: choice remedies yield one `setField` row per option, applicable remedies an `applyRemedy` row, the rest a read-only row.
+-pub fn remedy_chip_rows(id: &str, check: &CheckResult, locale: Locale, controller_id: Option<&'static str>) -> UiAssemblyResult<Vec<BuiltNode>> {
++/// 🩹️ Chip rows of one check, a joint plan as one chip: choice remedies yield one `setField` row per option (a read-only window without a label for every option says the remedy alone, never a stored key), applicable remedies an `applyRemedy` row, the rest a read-only row.
++pub fn remedy_chip_rows(id: &str, check: &CheckResult, locale: Locale, controller_id: Option<&'static str>, field_meta: Option<crate::NormFieldMetaFn>) -> UiAssemblyResult<Vec<BuiltNode>> {
+     let protocol = protocol_locale(locale);
+     let mut rows = Vec::new();
+     for (remedy_index, remedy) in check.remedies.iter().enumerate().filter(|(_, remedy)| !shown_by_its_plan(remedy)) {
+@@ -57,9 +57,18 @@
+             if remedy.options.is_empty() {
+                 rows.push(tree_item_desc(&chip_id, norm_ui_label(format!("🩹 {action}"))?, Some(chrome("No options", "Keine Optionen", locale)))?);
+             }
++            let choices = match crate::resolve_field_meta(&remedy.target.path, field_meta).map(|spec| spec.kind) {
++                Some(crate::FieldKind::Choice(choices)) => choices,
++                _ => &[],
++            };
++            if controller_id.is_none() && !remedy.options.is_empty() && !remedy.options.iter().all(|option| choices.iter().any(|choice| choice.value == option.as_str())) {
++                rows.push(tree_item_desc(&chip_id, norm_ui_label(format!("🩹 {action}"))?, Some(remedy.target.label.resolve(&protocol).to_string()))?);
++                continue;
++            }
+             for (option_index, option) in remedy.options.iter().enumerate() {
+-                let label = norm_ui_label(format!("🩹 {} — {option}", chrome("Choose", "Wählen", locale)))?;
+-                let description = Some(format!("{action} · {}", remedy.target.path));
++                let shown = choices.iter().find(|choice| choice.value == option.as_str()).map_or_else(|| option.clone(), |choice| chrome(choice.label_en, choice.label_de, locale));
++                let label = norm_ui_label(format!("🩹 {} — {shown}", chrome("Choose", "Wählen", locale)))?;
++                let description = Some(format!("{action} · {}", remedy.target.label.resolve(&protocol)));
+                 rows.push(match controller_id {
+                     Some(controller_id) => {
+                         let args = action_args_map(vec![("path", ui_value_text(&remedy.target.path)?), ("value", ui_value_text(option)?)])?;
+@@ -68,7 +77,7 @@
+                     None => tree_item_desc(format!("{chip_id}.option-{option_index}"), label, description)?,
+                 });
+                 if let Some(controller_id) = controller_id.filter(|controller_id| controller_is_live(controller_id)) {
+-                    rows.push(preview_row(format!("{chip_id}.option-{option_index}.preview"), &check.id, remedy_index, option_index, option, controller_id, locale)?);
++                    rows.push(preview_row(format!("{chip_id}.option-{option_index}.preview"), &check.id, remedy_index, option_index, &shown, controller_id, locale)?);
+                 }
+             }
+             continue;
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -20,7 +20,7 @@
+ 
+ /// 📚️ Normative reference tables beside examples (EN 1990 A1.1 / DIN EN 1990/NA ψ + EN 1998-1 γ_I).
+ pub fn reference_tables() -> Vec<CatalogueTable> {
+-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
++    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1990_field_meta));
+     tables.extend([psi_table_en(), psi_table_de(), importance_gamma_i()]);
+     tables
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -249,7 +249,7 @@
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1990Family, semio_s_artifact_norm_en1990_checks::catalogue::En1990Cases>(host, selection, Some(crate::field_meta::en1990_field_meta), view_state.locale, CONTROLLER_ID, &windows),
+         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, combination.as_deref(), frame, view_state),
+         diagrams::BODY_DIAGRAMS => handcrafted::within_window_bytes(|| semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), |windows| diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), combination.as_deref(), windows, view_state.locale)),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1990_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => {
+             let windows = semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -146,7 +146,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => handcrafted::within_window_bytes(|| semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), |windows| diagrams::render(doc.snapshot, &request, windows, view_state.locale)).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("en1990").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1990_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1990_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("en1990").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1990_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1990_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, None).map(semio_plugin::built_to_component_tree),
+             key if handcrafted::is_body(key) => {
+                 let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1990_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1990_inferences::live::progress(request.owner()));
+                 handcrafted::within_window_bytes(|| semio_plugin::TreeWindows::for_body(view_state, key), |windows| handcrafted::render(key, &handcrafted::Cx { controller: None, locale: view_state.locale }, doc.snapshot, &report, windows)).map(semio_plugin::built_to_component_tree)
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -27,7 +27,7 @@
+ //#region 🔖️Tables
+ /// 📚️ Normative reference tables beside examples (GEG § 16 and Anlagen 1 and 4, DIN V 18599-4/-10, Potsdam TRY).
+ pub fn reference_tables() -> Vec<CatalogueTable> {
+-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
++    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::din18599_field_meta));
+     tables.extend([
+         primary_energy_factors(),
+         ht_prime_limits(),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -264,7 +264,7 @@
+         },
+         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
+         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::din18599_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Din18599PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
+         inspection_panel::BODY_INSPECTION => {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -150,7 +150,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("din18599").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din18599_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_din18599_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("din18599").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din18599_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_din18599_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, None).map(semio_plugin::built_to_component_tree),
+             _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/⛓️system-chain/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/⛓️system-chain/🦀️.rs
+@@ -98,7 +98,7 @@
+         info_row("system-chain.check.explanation", check.explanation.resolve(&ctx.locale).as_ref(), None)?,
+     ];
+     if ctx.editor {
+-        rows.extend(remedy_chip_rows("system-chain.check", check, ctx.locale, Some(ctx.controller()))?);
++        rows.extend(remedy_chip_rows("system-chain.check", check, ctx.locale, Some(ctx.controller()), Some(crate::field_meta::din18599_field_meta))?);
+     }
+     Ok(rows)
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🗺️zone-tree/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🗺️zone-tree/🦀️.rs
+@@ -49,7 +49,7 @@
+         let id = format!("zone-tree.{}.check-{index}", zone.id);
+         rows.push(info_row(&id, &format!("{} · {}", status_word(check.status, ctx.locale), check.title.resolve(&ctx.locale)), check.rated_utilisation().map(|ratio| format!("{} %", ctx.num(ratio * 100.0, 0))))?);
+         if ctx.editor && index == 0 {
+-            rows.extend(remedy_chip_rows(&id, check, ctx.locale, Some(ctx.controller()))?);
++            rows.extend(remedy_chip_rows(&id, check, ctx.locale, Some(ctx.controller()), Some(crate::field_meta::din18599_field_meta))?);
+         }
+     }
+     Ok(rows)
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🕳️zero-entries/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🕳️zero-entries/🦀️.rs
+@@ -123,6 +123,21 @@
+     report.push(check.build());
+ }
+ 
++/// 🏷️ The name of an entry a stated zero can point to, with its zone where the path has one.
++pub(super) fn stated_entry_name(path: &str) -> semio_s_plugin_norm_compliance::LocalizedCopy {
++    let zone = path.split_once("zones[id=").and_then(|(_, rest)| rest.split_once(']')).map(|(id, _)| id);
++    let (en, de) = match path.rsplit('.').next().unwrap_or(path) {
++        "storageLossKwhA" => ("hot-water storage loss", "Speicherverlust Warmwasser"),
++        "distributionLossKwhA" => ("hot-water distribution loss", "Verteilverlust Warmwasser"),
++        "specificDemandKwhPersonA" => ("hot-water demand per person", "Warmwasserbedarf je Person"),
++        "occupants" => ("number of occupants", "Personenzahl"),
++        "lightingPowerWM2" => ("lighting power", "Beleuchtungsleistung"),
++        _ => ("this entry", "diesem Eintrag"),
++    };
++    let zone_of = |word: &str| zone.map_or_else(String::new, |id| format!(" ({word} {id})"));
++    semio_s_plugin_norm_compliance::LocalizedCopy::new(format!("{en}{}", zone_of("zone")), format!("{de}{}", zone_of("Zone")))
++}
++
+ /// 🚫️ One failed row for each statement the document contradicts.
+ pub(super) fn check_stated_zeros(doc: &Din18599Snapshot, report: &mut CheckReport, annex: AnnexChoice) {
+     let statements = doc.stated();
+@@ -131,12 +146,13 @@
+     }
+     for (index, fault) in statement_faults(statements, doc.zero_paths(), &doc.zero_entries()) {
+         let path = &statements[index].path;
+-        let subject = SubjectRef::new("statedZeros", path.clone(), copy(&format!("Stated 0 at {path}"), &format!("Bestätigte 0 bei {path}")));
++        let name = stated_entry_name(path);
++        let subject = SubjectRef::new("statedZeros", path.clone(), copy(&format!("Stated 0 at {}", name.en), &format!("Bestätigte 0 bei {}", name.de)));
+         report.push(CheckResult::assess(
+             format!("din18599.1.statedZero.{}", index + 1), "DIN V 18599 integrity",
+             ClauseId::new("DIN V 18599", "1", "statedZeros"),
+             subject.clone(), copy("Stated 0", "Bestätigte 0"),
+-        ).annex(annex).status(CheckStatus::Fail).explanation(fault_copy(fault, path)).remedy(Remedy::advisory(
++        ).annex(annex).status(CheckStatus::Fail).explanation(fault_copy(fault, &name)).remedy(Remedy::advisory(
+             subject,
+             copy("Withdraw the statement, or correct the entry.", "Bestätigung zurücknehmen oder den Eintrag berichtigen."),
+         )).build());
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -24,7 +24,7 @@
+ 
+ /// 📚️ Normative reference tables (partial factors, UPL/HYD, Annex D bearing factors).
+ pub fn reference_tables() -> Vec<CatalogueTable> {
+-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
++    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1997_field_meta));
+     tables.extend([partial_factors_table(), upl_hyd_factors_table(), bearing_n_factors_table()]);
+     tables
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -260,7 +260,7 @@
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => semio_s_plugin_norm_app_surface::render_inspector_projected(host, view_state.locale, CONTROLLER_ID, Some(field_meta::en1997_field_meta), &semio_plugin::TreeWindows::for_body(view_state, key), &selection.inspector_options(), |tree| handcrafted::empty_fields::window_tree(&tree)),
+         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
+         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1997_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => {
+             let windows = semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -146,7 +146,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("en1997").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1997_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1997_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("en1997").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1997_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1997_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::en1997_field_meta)).map(semio_plugin::built_to_component_tree),
+             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+         }
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -28,7 +28,7 @@
+ //#region 🔖️Tables
+ /// 📚️ Normative reference tables beside examples (EN 16798-3 §9.5 SFP, ISO 7730 DR, Annex B.6/B.7, annex CO₂).
+ pub fn reference_tables() -> Vec<CatalogueTable> {
+-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
++    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::din16798_field_meta));
+     tables.extend([local_thermal_comfort_design(), draught_rate_limits(), co2_design_deltas(), table_b6_b7_outdoor_air(), sfp_class_bounds()]);
+     tables
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -259,7 +259,7 @@
+         },
+         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
+         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::din16798_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Din16798PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
+         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -141,7 +141,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("din16798").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din16798_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_din16798_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("din16798").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din16798_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_din16798_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::din16798_field_meta)).map(semio_plugin::built_to_component_tree),
+             _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -122,7 +122,7 @@
+ pub fn verdict_rows(cx: &Cx<'_>, base: &str, check: &CheckResult) -> UiAssemblyResult<Vec<BuiltNode>> {
+     let id = format!("{base}.verdict.{}", check.id);
+     let mut rows = vec![semio_s_plugin_norm_app_surface::signature_table_row(id.clone(), &check.title.resolve(&cx.locale), &[cx.check_line(check)])?];
+-    rows.extend(semio_s_plugin_norm_app_surface::remedy_chip_rows(&id, check, cx.locale, cx.controller)?);
++    rows.extend(semio_s_plugin_norm_app_surface::remedy_chip_rows(&id, check, cx.locale, cx.controller, cx.meta_fn)?);
+     Ok(rows)
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -22,7 +22,7 @@
+ 
+ /// 📚️ Normative reference tables shared with `evaluate()` (Table 6.1 / NA, snow zones, DE NA B.3 q_p).
+ pub fn reference_tables() -> Vec<CatalogueTable> {
+-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
++    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1991_field_meta));
+     tables.extend([imposed_qk_de(), imposed_qk_en(), snow_zone_map(), wind_qp_na_b3()]);
+     tables
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -265,7 +265,7 @@
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1991Family, semio_s_artifact_norm_en1991_checks::catalogue::En1991Cases>(host, selection, Some(field_meta::en1991_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
+         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
+         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1991_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => {
+             let windows = semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -137,7 +137,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("en1991").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1991_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1991_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("en1991").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1991_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1991_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::en1991_field_meta)).map(semio_plugin::built_to_component_tree),
+             key if handcrafted::is_body(key) => {
+                 let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1991_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1991_inferences::live::progress(request.owner()));
+                 handcrafted::render(key, &handcrafted::Cx { controller: None, locale: view_state.locale }, doc.snapshot, &report, &semio_plugin::TreeWindows::for_body(view_state, key)).map(semio_plugin::built_to_component_tree)
+@@ -189,6 +189,8 @@
+ //#endregion 🧪️Tests
+ 
+ //#region 🪢️Mounts
++#[path = "../✏️editor/🏷️field-meta/🦀️.rs"]
++pub mod field_meta;
+ #[path = "."]
+ pub mod config {
+     #[path = "🎚️config/🧬️schema/🦀️.rs"]
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -122,7 +122,7 @@
+             ],
+         })
+         .collect();
+-    spec_trace_section_tables(&SPEC_TRACE, SECTIONS).into_iter().chain([
++    spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1992_field_meta)).into_iter().chain([
+         CatalogueTable {
+             id: "table-3-1-concrete",
+             title_en: "Table 3.1 — Concrete strength classes",
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -242,7 +242,7 @@
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1992Family, semio_s_artifact_norm_en1992_checks::En1992Cases>(host, selection, Some(crate::field_meta::en1992_field_meta), view_state.locale, CONTROLLER_ID, &windows),
+         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
+         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), &viewport::dragged_report(host.document(), host.report(), frame), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1992_field_meta),
+         section::BODY_SECTION => section::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, section::BODY_SECTION), view_state.locale),
+         strain::BODY_STRAIN => strain::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, strain::BODY_STRAIN), view_state.locale),
+         interaction::BODY_INTERACTION => interaction::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, interaction::BODY_INTERACTION), view_state.locale),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -139,7 +139,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("en1992").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1992_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1992_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("en1992").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1992_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1992_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, None).map(semio_plugin::built_to_component_tree),
+             _ if signature::of_body(body_key).is_some() => {
+                 let window = signature::of_body(body_key).expect("a signature body");
+                 let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1992_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1992_inferences::live::progress(request.owner()));
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -148,7 +148,7 @@
+ 
+ /// 📚️ Normative reference tables shown beside examples.
+ pub fn catalogue_tables() -> Vec<CatalogueTable> {
+-    let mut tables = semio_s_plugin_norm_app_surface::spec_trace_section_tables(&spec_trace::TABLE, spec_trace::SECTIONS);
++    let mut tables = semio_s_plugin_norm_app_surface::spec_trace_section_tables(&spec_trace::TABLE, spec_trace::SECTIONS, Some(crate::field_meta::vdi3805_field_meta));
+     tables.extend([
+         pipe_functions_table(),
+         connection_type_table(),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -252,7 +252,7 @@
+     match body_key {
+         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
+         key if Surface::Play.role_of(key).is_some() => crate::handcrafted::render(Surface::Play.role_of(key).unwrap_or_default(), &HandcraftedContext { surface: Surface::Play, document: host.document(), report: host.report(), picked, locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, key) }),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::vdi3805_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Vdi3805PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
+         inspection_panel::BODY_INSPECTION => {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -141,7 +141,7 @@
+         let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("vdi3805").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(doc.snapshot, &request)), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("vdi3805").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(doc.snapshot, &request)), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, None).map(semio_plugin::built_to_component_tree),
+             _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️document-checks/🗃️catalog/0️⃣️stated-zero-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️document-checks/🗃️catalog/0️⃣️stated-zero-checks/🦀️.rs
+@@ -9,12 +9,13 @@
+     }
+     out.extend(statement_faults(statements, ZERO_PATHS, &document.zero_entries()).into_iter().map(|(index, fault)| {
+         let path = &statements[index].path;
+-        let (name, told, stored) = (semio_s_artifact_norm_vdi3805_checks::names::field_name(path), fault_copy(fault, path), format!("`{path}`"));
++        let name = semio_s_artifact_norm_vdi3805_checks::names::field_name(path);
++        let told = fault_copy(fault, &semio_s_plugin_norm_compliance::LocalizedCopy::new(name.en.clone(), name.de.clone()));
+         let subject = SubjectRef::new("statedZeros", path.clone(), copy(format!("Stated 0 at {}", name.en), format!("Bestätigte 0 bei {}", name.de)));
+         CheckResult::assess(format!("vdi3805.1.statedZero.{}", index + 1), part_label(1), clause("1", "4.1"), subject.clone(), copy("Stated 0", "Bestätigte 0"))
+             .annex(ANNEX)
+             .status(CheckStatus::Fail)
+-            .explanation(copy(told.en.replacen(&stored, &name.en, 1), told.de.replacen(&stored, &name.de, 1)))
++            .explanation(told)
+             .remedy(Remedy::advisory(subject, copy("Withdraw the statement, or correct the entry.", "Bestätigung zurücknehmen oder den Eintrag berichtigen.")))
+             .build()
+     }));
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -25,7 +25,7 @@
+ //#region 🔖️Tables
+ /// 📚️ Normative reference tables beside examples — same consts `evaluate()` reads.
+ pub fn reference_tables() -> Vec<CatalogueTable> {
+-    let mut tables = semio_s_plugin_norm_app_surface::spec_trace_section_tables(&spec_trace::TABLE, spec_trace::SECTIONS);
++    let mut tables = semio_s_plugin_norm_app_surface::spec_trace_section_tables(&spec_trace::TABLE, spec_trace::SECTIONS, Some(crate::field_meta::iso16757_field_meta));
+     tables.extend([
+         edition_profile_table(),
+         exchange_process_table(),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -283,7 +283,7 @@
+                 _ => Ok(tree),
+             }
+         },
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::iso16757_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Iso16757PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
+         inspection_panel::BODY_INSPECTION => inspection_panel::render(host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -142,7 +142,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("iso16757").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_iso16757_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_iso16757_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("iso16757").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_iso16757_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_iso16757_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::iso16757_field_meta)).map(semio_plugin::built_to_component_tree),
+             _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+@@ -196,6 +196,8 @@
+ //#endregion 🧪️Tests
+ 
+ //#region 🪢️Mounts
++#[path = "../✏️editor/🏷️field-meta/🦀️.rs"]
++pub mod field_meta;
+ #[path = "."]
+ pub mod config {
+     #[path = "🎚️config/🧬️schema/🦀️.rs"]
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -26,7 +26,7 @@
+ 
+ /// 📚️ Normative reference tables — same γ_M and rolled HEB properties `evaluate()` reads.
+ pub fn reference_tables(locale: semio_ui_locale::Locale) -> Vec<CatalogueTable> {
+-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
++    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1993_field_meta));
+     tables.extend([partial_factor_table(), section_property_table(), verification_catalogue_table::<En1993Cases>("EN 1993", AnnexChoice::En, "", locale)]);
+     tables
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -252,7 +252,7 @@
+         profile::BODY_PROFILE => profile::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, profile::BODY_PROFILE), view_state.locale),
+         buckling::BODY_BUCKLING => buckling::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, buckling::BODY_BUCKLING), view_state.locale),
+         connection::BODY_CONNECTION => connection::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, connection::BODY_CONNECTION), view_state.locale),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1993_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(En1993PlayApp::examples(), view_state.locale, CONTROLLER_ID, &windows, &host.document().cases, Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
+         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -139,7 +139,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("en1993").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1993_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1993_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("en1993").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1993_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1993_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::en1993_field_meta)).map(semio_plugin::built_to_component_tree),
+             _ if signature::of_body(body_key).is_some() => {
+                 let window = signature::of_body(body_key).expect("a signature body");
+                 let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1993_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1993_inferences::live::progress(request.owner()));
+@@ -194,6 +194,8 @@
+ //#endregion 🧪️Tests
+ 
+ //#region 🪢️Mounts
++#[path = "../✏️editor/🏷️field-meta/🦀️.rs"]
++pub mod field_meta;
+ #[path = "."]
+ pub mod config {
+     #[path = "🎚️config/🧬️schema/🦀️.rs"]
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -23,7 +23,7 @@
+ 
+ /// 📚️ Normative reference tables (γ_G/γ_Q, ψ factors, stud spacing limits) shared with `evaluate()`.
+ pub fn reference_tables() -> Vec<CatalogueTable> {
+-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
++    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1994_field_meta));
+     tables.extend([partial_factors_gamma(), psi_factors_table(), stud_spacing_limits_table()]);
+     tables
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -236,7 +236,7 @@
+         composite::BODY_COMPOSITE => composite::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, composite::BODY_COMPOSITE), view_state.locale),
+         studs::BODY_STUDS => studs::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, studs::BODY_STUDS), view_state.locale),
+         slab::BODY_SLAB => slab::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, slab::BODY_SLAB), view_state.locale),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1994_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => {
+             let windows = semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -139,7 +139,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("en1994").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_en1994_inferences::live::report(doc.snapshot, &request)), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("en1994").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_en1994_inferences::live::report(doc.snapshot, &request)), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, None).map(semio_plugin::built_to_component_tree),
+             _ if signature::of_body(body_key).is_some() => {
+                 let window = signature::of_body(body_key).expect("a signature body");
+                 let report = semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_en1994_inferences::live::report(doc.snapshot, &request));
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -26,7 +26,7 @@
+ //#region 🔖️Tables
+ /// 📚️ Normative reference tables beside examples (DIN 4108-4 λ, DIN 4108-2 Table 3, DIN 4108-10 Table 1).
+ pub fn reference_tables() -> Vec<CatalogueTable> {
+-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
++    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::din4108_field_meta));
+     tables.extend([design_lambda_table(), table3_r_min_table(), application_property_table()]);
+     tables
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -241,7 +241,7 @@
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<Din4108Family, semio_s_artifact_norm_din4108_checks::design_cases::Din4108Cases>(host, selection, Some(field_meta::din4108_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
+         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
+         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::din4108_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render_with_cases(Din4108PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), &host.document().cases, Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
+         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -179,7 +179,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("din4108").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report::<crate::Din4108ViewFamily>(doc.snapshot, &request), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("din4108").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report::<crate::Din4108ViewFamily>(doc.snapshot, &request), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::din4108_field_meta)).map(semio_plugin::built_to_component_tree),
+             _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🧱️layer-stack/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🧱️layer-stack/🦀️.rs
+@@ -98,7 +98,7 @@
+     if let Some(check) = element.and_then(|element| insulation_check(cx.report, &element.id)) {
+         let id = format!("{body_key}.verdict");
+         let mut rows = vec![signature_table_row(id.clone(), &check.title.resolve(&cx.locale), &[cx.check_line(check)])?];
+-        rows.extend(remedy_chip_rows(&id, check, cx.locale, cx.controller)?);
++        rows.extend(remedy_chip_rows(&id, check, cx.locale, cx.controller, cx.meta_fn)?);
+         sections.push(SignatureGroup { key: format!("{id}.group"), title: cx.say("Verification of the insulation and its remedies", "Nachweis der Dämmung und seine Abhilfen"), rows }.into());
+     }
+     if let Some(element) = element {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -27,7 +27,7 @@
+ 
+ /// 📚️ Normative reference tables (the browser table of the design-case catalogue is appended by [`render`]) sourced from the same helpers `evaluate()` reads.
+ pub fn reference_tables() -> Vec<CatalogueTable> {
+-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
++    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1996_field_meta));
+     tables.extend([
+         gamma_m_de_table(),
+         fk_factors_table(),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -255,7 +255,7 @@
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1996Family, semio_s_artifact_norm_en1996_schema::checks::masonry::En1996Cases>(host, selection, Some(field_meta::en1996_field_meta), view_state.locale, CONTROLLER_ID, &windows),
+         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
+         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1996_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => {
+             let windows = semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -147,7 +147,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("en1996").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1996_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1996_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("en1996").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1996_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1996_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::en1996_field_meta)).map(semio_plugin::built_to_component_tree),
+             _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -215,7 +215,7 @@
+ 
+ /// 📚️ Normative reference tables for the timber subject, localized to `locale`.
+ pub fn reference_tables(locale: Locale) -> Vec<CatalogueTable> {
+-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
++    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1995_field_meta));
+     tables.extend([strength_class_table(locale), k_mod_table(locale), fastener_table(locale), role_table(locale), semio_s_plugin_norm_app_surface::verification_catalogue_table::<semio_s_artifact_norm_en1995_schema::checks::timber::En1995Cases>("EN 1995", semio_s_plugin_norm_compliance::AnnexChoice::En, "", locale)]);
+     tables
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -250,7 +250,7 @@
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1995Family, semio_s_artifact_norm_en1995_schema::checks::timber::En1995Cases>(host, selection, Some(field_meta::en1995_field_meta), view_state.locale, CONTROLLER_ID, &windows),
+         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
+         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1995_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => {
+             let windows = semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -146,7 +146,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("en1995").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&paint_report(doc.snapshot, &request), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("en1995").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&paint_report(doc.snapshot, &request), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::en1995_field_meta)).map(semio_plugin::built_to_component_tree),
+             _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -23,7 +23,7 @@
+ //#region 📚️AlloyCatalogue
+ /// 🧪 EN 1999-1-1 Table 3.2 alloy/temper reference rows (designation, f_o, f_u, ρ_o,haz, ρ_u,haz).
+ pub fn reference_tables() -> Vec<CatalogueTable> {
+-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
++    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1999_field_meta));
+     tables.push(alloy_table_3_2());
+     tables
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -250,7 +250,7 @@
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties::<En1999Family>(host, selection, Some(field_meta::en1999_field_meta), view_state.locale, CONTROLLER_ID, &windows),
+         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
+         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&windows, view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1999_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(En1999PlayApp::examples(), view_state.locale, CONTROLLER_ID, &windows, Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
+         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -141,7 +141,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("en1999").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1999_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1999_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("en1999").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1999_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1999_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::en1999_field_meta)).map(semio_plugin::built_to_component_tree),
+             _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -22,7 +22,7 @@
+ 
+ /// 📚️ Normative reference tables — same NA.1 / NA.4 consts `evaluate()` reads via `na_de`.
+ pub fn reference_tables() -> Vec<CatalogueTable> {
+-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
++    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1998_field_meta));
+     tables.extend([table_na1_plateau(), table_na4_ground_combos()]);
+     tables
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -289,7 +289,7 @@
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1998Family, semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(host, selection, Some(en1998_properties_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
+         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
+         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
+-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
++        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1998_field_meta),
+         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
+         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(En1998PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), &host.document().cases, Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
+         inspection_panel::BODY_INSPECTION => {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -146,7 +146,7 @@
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if StandardWindows::viewer("en1998").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1998_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1998_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
++            key if StandardWindows::viewer("en1998").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1998_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1998_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::en1998_field_meta)).map(semio_plugin::built_to_component_tree),
+             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+         }
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌍️full-seismic-check/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌍️full-seismic-check/🦀️.rs
+@@ -34,12 +34,13 @@
+     let statements = document.stated();
+     report.extend(statement_faults(statements, zero_paths(annex), &document.zero_entries()).into_iter().map(|(index, fault)| {
+         let path = &statements[index].path;
+-        let (name, copy, quoted) = (semio_s_artifact_norm_en1998_schema::inputs::names::field(path), fault_copy(fault, path), format!("`{path}`"));
++        let name = semio_s_artifact_norm_en1998_schema::inputs::names::field(path);
++        let copy = fault_copy(fault, &LocalizedCopy::new(name.en.clone(), name.de.clone()));
+         let subject = SubjectRef::new("", path.clone(), lc(&format!("Stated 0: {}", name.en), &format!("Bestätigte 0: {}", name.de)));
+         CheckResult::assess(format!("en1998.statedZero.{}", index + 1), "DIN EN 1998-1/NA", ClauseId::new("EN 1998-1", "1", "3.2.1"), subject.clone(), lc("Stated 0", "Bestätigte 0"))
+             .status(CheckStatus::Fail)
+             .annex(annex)
+-            .explanation(LocalizedCopy::new(copy.en.replace(&quoted, &name.en), copy.de.replace(&quoted, &name.de)))
++            .explanation(copy)
+             .remedy(Remedy::advisory(subject, lc("Withdraw the statement, or correct the entry.", "Bestätigung zurücknehmen oder den Eintrag berichtigen.")))
+             .build()
+     }));

@@ -12,7 +12,7 @@ import { type AppCommandValue, type AppFrameValue } from "../../🪢️wire-cont
  * had moved to 10, so the pin exists to make a half-done bump fail a test instead of a session.
  * Channel v12 retired the `Hello`/`Welcome` handshake this constant used to be carried on; since v21 every host admits a guest
  * against it through {@link admitGuestChannelVersion} before any frame. */
-export const APP_CHANNEL_VERSION = 28;
+export const APP_CHANNEL_VERSION = 29;
 
 /** 🤝️ Fault code of a guest compiled for another app-channel version than its host — TS twin of Rust `CHANNEL_MISMATCH_CODE`. */
 export const CHANNEL_MISMATCH_CODE = "plugin.channel-mismatch";
@@ -71,7 +71,7 @@ export function appChannelReplySequence(frame: AppFrameValue): number | null {
 export function appChannelFrameBelongsTo(frame: AppFrameValue, sequence: number, transaction: AppChannelTransactionReply | null): boolean {
   const replySequence = appChannelReplySequence(frame);
   if (replySequence !== null) return replySequence === sequence;
-  if ("DocumentIdentity" in frame || "MediaExportSubmitted" in frame || "MediaExportStatus" in frame || "MediaExportChunk" in frame) return false;
+  if ("ReplayCoverage" in frame || "DocumentIdentity" in frame || "MediaExportSubmitted" in frame || "MediaExportStatus" in frame || "MediaExportChunk" in frame) return false;
   if ("transactionPrepared" in frame) return transaction?.kind === "prepared" && transaction.id === frame.transactionPrepared.txn_id;
   if ("transactionCommitted" in frame) return transaction?.kind === "committed" && transaction.id === frame.transactionCommitted.txn_id;
   if ("transactionRolledBack" in frame) return transaction?.kind === "rolledBack" && transaction.id === frame.transactionRolledBack.txn_id;

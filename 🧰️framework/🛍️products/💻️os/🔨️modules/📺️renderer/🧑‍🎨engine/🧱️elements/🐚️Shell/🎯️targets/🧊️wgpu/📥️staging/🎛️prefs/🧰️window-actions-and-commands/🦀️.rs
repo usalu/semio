@@ -10,7 +10,7 @@ impl PrefsState {
     /// has a "framework" `dispatch_action` arm, else a plain (non-interactive) label — see
     /// `build_command_panel_ui`'s doc comment for why `os.resetDock` and any future arg-carrying
     /// Plugin/App/Mode command fall into that last case.
-    pub fn build_command_panel_row(&self, entry: &ResolvedCommand) -> UiTreeItemNode {
+    pub fn build_command_panel_row(&self, entry: &ResolvedCommand, draft_generation: &str) -> UiTreeItemNode {
         let definition = &entry.definition;
         let key = command_address_stable_key(&entry.address);
         let arg_carrying = semio_framework::args_require_staged_form(&definition.args);
@@ -20,7 +20,7 @@ impl PrefsState {
             description: definition.semantics.description.as_ref().map(|description| description.resolve(self.active_terminology(), self.active_locale()).to_string()),
             icon_id: Some(if arg_carrying { IconName::ChevronUp } else { definition.icon_id.clone() }),
             thumbnail: None,
-            action: Some(ActionDescriptor { controller_id: "framework".into(), action: if arg_carrying { "setCommandExpanded" } else { "executeResolvedCommand" }.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "value": key }) }),
+            action: Some(ActionDescriptor { controller_id: "framework".into(), action: if arg_carrying { "setCommandExpanded" } else { "executeResolvedCommand" }.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "value": key, "draftGeneration": draft_generation }) }),
             ..UiTreeItemNode::base(String::new(), Label::data(String::new()))
         }
     }

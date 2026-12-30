@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "mutation",
+          "current"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mutation": {
+            "enum": [
+              "same",
+              "unrelated-owner",
+              "replacement-same-values",
+              "client-change",
+              "document-change",
+              "scope-change",
+              "focus-plugin",
+              "focus-app",
+              "focus-controller",
+              "focus-instance",
+              "handle-change",
+              "ambiguous-instance",
+              "entry-removed",
+              "scope-document-change",
+              "entry-controller-change",
+              "entry-app-change",
+              "entry-instance-change",
+              "entry-plugin-change",
+              "runtime-rename",
+              "duplicate-other-handle"
+            ]
+          },
+          "current": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

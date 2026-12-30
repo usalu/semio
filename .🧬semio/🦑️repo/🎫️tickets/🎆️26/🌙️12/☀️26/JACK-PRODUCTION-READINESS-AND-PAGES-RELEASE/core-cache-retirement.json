@@ -1,0 +1,34 @@
+[
+  {
+    "name": "same-grant acquisition waits for the old compiler",
+    "cancelQueued": false,
+    "parallelGrant": false,
+    "seeded": false,
+    "callsBefore": 1,
+    "callsAfter": 2
+  },
+  {
+    "name": "a replacement cancelled in the queue never compiles",
+    "cancelQueued": true,
+    "parallelGrant": false,
+    "seeded": false,
+    "callsBefore": 1,
+    "callsAfter": 2
+  },
+  {
+    "name": "another memory grant compiles independently",
+    "cancelQueued": false,
+    "parallelGrant": true,
+    "seeded": false,
+    "callsBefore": 2,
+    "callsAfter": 3
+  },
+  {
+    "name": "short-lived module seed does not remove another transfer's retirement",
+    "cancelQueued": false,
+    "parallelGrant": false,
+    "seeded": true,
+    "callsBefore": 1,
+    "callsAfter": 2
+  }
+]

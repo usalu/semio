@@ -1,6 +1,7 @@
 /** 🖱️ Mounted Canvas2d input oracle: the real host owns catalogue DOM events while the
  * installed infinite-canvas session seam owns pointer/cancel/double-click events. Both must publish
  * the shared language-neutral fixture without changing MIME text, coordinates, or modifiers. */
+import focusCases from "../../../../🧪️tests/🎛️editor-controls/surface-focus.json";
 import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { createElement, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,7 @@ import fixture from "../🧫️fixtures/🖱️input-contract/🔣️.json" with
 import cameraProvenance from "../🧫️fixtures/🖱️input-contract/📷️provenance.json" with { type: "json" };
 import cameraOwnership from "../🧫️fixtures/🖱️input-contract/📷️ownership.json" with { type: "json" };
 import panFixture from "../🧫️fixtures/🖱️input-contract/🎥️pan.json" with { type: "json" };
+import rasterReplacement from "../../../🗣️Interpreter/🧪️tests/🚚️surface-scene-lanes/🔣️raster-replacement.json" with { type: "json" };
 import surfaceBehavior from "@semio-tech/framework-os/modules/renderer/engine/testing/fixtures/surface-behavior.json";
 
 import Ajv2020 from "ajv/dist/2020";
@@ -55,6 +57,42 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     vi.unstubAllGlobals();
   });
 
+  it("cancels a held surface gesture only when focus leaves the surface", async () => {
+    const { host, canvas, actions } = mountedHost();
+    const inside = document.createElement("button"), outside = document.createElement("button");
+    host.append(inside); document.body.append(outside);
+    try {
+      host.focus();
+      fireEvent.pointerDown(canvas, { clientX: 20, clientY: 20, button: 0 });
+      await settle();
+      inside.focus();
+      await settle();
+      expect(actions.filter(row => row.action === "canvasPointerUp")).toHaveLength(0);
+      outside.focus();
+      await settle();
+      expect(actions.at(-1)).toMatchObject({ action: "canvasPointerUp", args: { cancelled: true } });
+      const count = actions.length;
+      fireEvent.pointerUp(canvas, { clientX: 30, clientY: 30, button: 0 });
+      await settle();
+      expect(actions).toHaveLength(count);
+    } finally { outside.remove(); inside.remove(); }
+  });
+
+  it.each(focusCases)("resolves $target for a held surface in another document", async ({ target, cancel }) => {
+    const { host, canvas, actions } = mountedHost();
+    const frame = document.createElement("iframe"); document.body.append(frame);
+    const frameDocument = frame.contentDocument!, container = host.parentElement!, parent = container.parentNode!;
+    frameDocument.body.append(container);
+    const inside = frameDocument.createElement("button"); host.append(inside);
+    try {
+      fireEvent.pointerDown(canvas, { clientX: 20, clientY: 20, button: 0 });
+      await settle();
+      fireEvent.blur(host, { relatedTarget: target === "none" ? null : target === "inside" ? inside : frameDocument.body });
+      await settle();
+      expect(actions.filter(row => row.action === "canvasPointerUp")).toHaveLength(Number(cancel));
+    } finally { parent.appendChild(container); frame.remove(); }
+  });
+
   it.each(boundaryRelease.cases)("routes $id through the shared view release", async (row) => {
     const actions: HostAction[] = [];
     const view = render(createElement(Canvas2dHost, {
@@ -87,6 +125,60 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     await vi.waitFor(() => expect(actions.filter(({ action }) => action === "setCamera")).toHaveLength(1));
     expect(actions.find(({ action }) => action === "setCamera")?.args?.camera).toEqual({ x: bounds.width / 20, y: 0, zoom: 2 });
   });
+
+  it("repaints the same Canvas2d session when only its raster lane changes", async () => {
+    const requested: string[] = [];
+    const painted: string[] = [];
+    const complete = new Map<string, () => void>();
+    vi.stubGlobal("Image", class {
+      src = "";
+      complete = true;
+      naturalWidth = 1;
+      naturalHeight = 1;
+      decode(): Promise<void> {
+        requested.push(this.src);
+        return new Promise(resolve => complete.set(this.src, resolve));
+      }
+    });
+    const layersJson = JSON.stringify([
+      { id: "meta:utility", role: "meta", rasterOwner: rasterReplacement.owner },
+      { id: "image", image: { assetId: rasterReplacement.asset, width: 10, height: 10 } },
+    ]);
+    const update = () => undefined;
+    const host = (source: string) => createElement(Canvas2dHost, {
+      node: {
+        type: "componentScene", surfaceId: rasterReplacement.surface, controllerId: "owner", componentKind: "canvas-2d",
+        canvas2d: { cameraX: 0, cameraY: 0, zoom: 1, layersJson, rasterSourcesJson: JSON.stringify([[rasterReplacement.asset, source]]) },
+      },
+      onAction: update,
+    } as never);
+    const baseline = rasterReplacement.baseline;
+    const sharp = rasterReplacement.detail + "AQ==";
+    const view = render(host(baseline));
+    const [session] = canvasInputSessions() as JsonLayersCanvasSession[];
+    const context = new Proxy({
+      drawImage(image: HTMLImageElement) { if (typeof image.src === "string") painted.push(image.src); },
+      getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+    }, { get: (target, key) => Reflect.get(target, key) ?? (() => {}) });
+    const canvas = { width: 100, height: 100, ownerDocument: { defaultView: null }, getContext: () => context } as unknown as HTMLCanvasElement;
+    try {
+      await session!.attachCanvas(canvas, 100, 100, 1);
+      expect(requested).toEqual([baseline]);
+      complete.get(baseline)!();
+      await vi.waitFor(() => expect(painted).toContain(baseline));
+      painted.length = 0;
+      view.rerender(host(sharp));
+      expect(canvasInputSessions()).toEqual([session]);
+      expect(requested).toEqual([baseline, sharp]);
+      expect(painted).toEqual([baseline]);
+      complete.get(sharp)!();
+      await vi.waitFor(() => expect(painted.at(-1)).toBe(sharp));
+    } finally {
+      session?.detachGpu();
+      view.unmount();
+    }
+  });
+
   it("cancels the focused canvas gesture on Escape", async () => {
     const { actions, canvas } = mountedHost();
     fireEvent.pointerDown(canvas, { clientX: fixture.pointer.down.x, clientY: fixture.pointer.down.y, button: 0 });
@@ -309,6 +401,29 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     expect(wheelCameraAtScreen(initialCamera, anchor.x, anchor.y, zoomOutDeltaY, width, height).zoom).toBe(initialCamera.zoom * zoomOutFactor);
     expect(wheelCameraAtScreen({ ...initialCamera, zoom: zoomMinimum }, anchor.x, anchor.y, zoomOutDeltaY, width, height).zoom).toBe(zoomMinimum);
     expect(wheelCameraAtScreen({ ...initialCamera, zoom: zoomMaximum }, anchor.x, anchor.y, zoomInDeltaY, width, height).zoom).toBe(zoomMaximum);
+  });
+
+  it("does not publish wheel turns beyond either zoom limit", async () => {
+    vi.useFakeTimers();
+    try {
+      const { zoomMinimum, zoomMaximum, zoomInDeltaY, zoomOutDeltaY, expectedAction } = cameraGestures.wheel;
+      for (const [zoom, clampedDelta, otherDelta] of [[zoomMinimum, zoomOutDeltaY, zoomInDeltaY], [zoomMaximum, zoomInDeltaY, zoomOutDeltaY]] as const) {
+        const surface = cameraGestures.surface;
+        const initialCamera = { x: 0.123456789123, y: 0.987654321234, zoom };
+        const { actions, canvas, unmount } = mountedHost(surface, undefined, undefined, initialCamera);
+        const session = canvasInputSessions().at(-1) as JsonLayersCanvasSession;
+        session.setSize(surface.width, surface.height, 1);
+        const turn = (deltaY: number) => canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 31, clientY: 33, deltaY }));
+        for (let count = 0; count < 10; count++) turn(clampedDelta);
+        await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
+        expect(actions.filter(({ action }) => action === expectedAction)).toEqual([]);
+        expect(wheelCameraAtScreen(initialCamera, 31, 33, clampedDelta, surface.width, surface.height)).toEqual(initialCamera);
+        turn(otherDelta);
+        await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
+        expect(actions.filter(({ action }) => action === expectedAction)).toHaveLength(1);
+        unmount();
+      }
+    } finally { vi.useRealTimers(); }
   });
 
   it("publishes the mounted host's exact cursor-anchored wheel camera once after settling", async () => {

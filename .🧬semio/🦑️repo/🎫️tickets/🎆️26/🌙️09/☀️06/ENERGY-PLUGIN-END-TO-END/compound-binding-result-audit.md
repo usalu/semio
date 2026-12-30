@@ -1,0 +1,5 @@
+# Compound geometry binding return mismatch
+
+The compound lifecycle check returns Result<(), ValueError> but its last expression original.check_binding returns Result<bool, ValueError>. In the owned retained-clone source, check_binding maps binding_demand to demand.is_none(): Ok(false) means the source is not yet bound, Ok(true) means the exact source/projection is already bound, and Err denotes a changed or closing binding. CompoundGeometryValidation::new starts both bindings empty; quote phase 0 requests the original binding and phase 1 requests the input binding. False is expected in these initial phases.
+
+The smallest correction is to propagate the last check error with ? and then return Ok(()), exactly like the existing input check. Turning false into an error would prevent the first binding. Cover initial unbound quotes and funded phases 0/1, exact repeat, different input or original lease/projection rejection without progression, cancellation and recovery of retained owners. No product file was changed and no Cargo job was started in this audit.

@@ -12,7 +12,8 @@ import { sharedDocumentRoleSwitchRefusedV1 } from "../../🧭️opening/🟦️.
 import { actionStageAddress, actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { supersedeGateV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts";
 import { buildActiveExampleAction, appOffersRegisteredExamples, examplesForLanguageV1, exampleOptionIconV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
-import { commandAddressKey, commandCategories, resolveCommands } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+import { browserCommandHostIngressV1, commandHostIngressAvailableV1 } from "../../📨️program-invocation/required-host-ingress.ts";
+import { commandAddressKey, commandCategories, commandOwnerPluginId, resolveCommands } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { resolveAppLabel, resolveManifestLabel, surfaceRoleGroupText, appModeGroupText, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { isMutationKindDefinition } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
@@ -195,10 +196,19 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
     );
   }, [focusedProgram, focusedApp, roleDocument, sessionRoleApps, surfaceSwitchBusy, switchToSessionRole, controlKeybindings, uiTerminology, uiLocale, sharedSpaceAccessVersion, mobile]);
 
-  const resolvedCommands = useMemo(() => {
-    const resolved = resolveCommands(osCommands, focusedPluginManifest, focusedApp, focusedModeId, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds);
-    return focusedApp?.role === "viewer" ? resolved.filter((entry) => !isMutationKindDefinition(entry.definition)) : resolved;
-  }, [osCommands, focusedPluginManifest, focusedApp, focusedModeId, appLabelsOverlay, uiTerminology, uiLocale, localPrograms, selectedSpaceArtifactKinds]);
+  const commandDefinitions = useMemo(() =>
+    resolveCommands(osCommands, focusedPluginManifest, focusedApp, focusedModeId, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds),
+    [osCommands, focusedPluginManifest, focusedApp, focusedModeId, appLabelsOverlay, uiTerminology, uiLocale, localPrograms, selectedSpaceArtifactKinds]);
+  const needsHostIngress = useMemo(() =>
+    commandDefinitions.some(entry => !commandHostIngressAvailableV1(entry.definition, null)), [commandDefinitions]);
+  const commandTarget = needsHostIngress ? resolveSyncTargetSession() : null;
+  const ingress = browserCommandHostIngressV1(() => commandTarget === null ? null : directBrowserActorForSession(commandTarget));
+  const commandPluginId = commandTarget?.pluginId;
+  const resolvedCommands = useMemo(() => commandDefinitions.filter(entry =>
+    (focusedApp?.role !== "viewer" || !isMutationKindDefinition(entry.definition)) &&
+    commandHostIngressAvailableV1(entry.definition,
+      entry.address.owner !== "os" && commandOwnerPluginId(entry.address.owner) === commandPluginId ? ingress : null)),
+    [commandDefinitions, focusedApp?.role, commandPluginId, ingress]);
 
   useLayoutEffect(() => {
     const revision = selectedSpaceArtifactCreationCatalog?.choiceRevision;

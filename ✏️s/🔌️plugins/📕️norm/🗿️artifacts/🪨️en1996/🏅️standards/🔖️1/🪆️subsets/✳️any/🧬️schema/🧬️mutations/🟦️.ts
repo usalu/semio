@@ -58,6 +58,7 @@ import { type ChangeStoreys, parseChangeStoreys } from "./🏢️change-storeys/
 import { type ChangeMasonryClass, parseChangeMasonryClass } from "./🏭️change-masonry-class/🧬️schema/🟦️.ts";
 import { type ChangeCaseLabelDe, parseChangeCaseLabelDe } from "./🏷️change-case-label-de/🧬️schema/🟦️.ts";
 import { type ChangeCaseLabelEn, parseChangeCaseLabelEn } from "./🏷️change-case-label-en/🧬️schema/🟦️.ts";
+import { type ChangeConcentratedAction, parseChangeConcentratedAction } from "./🏷️change-concentrated-action/🧬️schema/🟦️.ts";
 import { type ChangeImposedCategory, parseChangeImposedCategory } from "./🏷️change-imposed-category/🧬️schema/🟦️.ts";
 import { type ChangeWallLabelDe, parseChangeWallLabelDe } from "./🏷️change-wall-label-de/🧬️schema/🟦️.ts";
 import { type ChangeWallLabelEn, parseChangeWallLabelEn } from "./🏷️change-wall-label-en/🧬️schema/🟦️.ts";
@@ -289,7 +290,8 @@ export type En1996Mutation =
   | { ChangeMovementJointPosition: ChangeMovementJointPosition }
   | { InsertMovementJoint: InsertMovementJoint }
   | { RemoveMovementJoint: RemoveMovementJoint }
-  | { ChangeWallWebSpacingM: ChangeWallWebSpacingM };
+  | { ChangeWallWebSpacingM: ChangeWallWebSpacingM }
+  | { ChangeConcentratedAction: ChangeConcentratedAction };
 
 export const parseEn1996Mutation: NormWireReader<En1996Mutation> = normWireExternal<En1996Mutation>({
   ChangeConcentratedBearingLength: parseChangeConcentratedBearingLength,
@@ -435,4 +437,5 @@ export const parseEn1996Mutation: NormWireReader<En1996Mutation> = normWireExter
   InsertMovementJoint: parseInsertMovementJoint,
   RemoveMovementJoint: parseRemoveMovementJoint,
   ChangeWallWebSpacingM: parseChangeWallWebSpacingM,
+  ChangeConcentratedAction: parseChangeConcentratedAction,
 });

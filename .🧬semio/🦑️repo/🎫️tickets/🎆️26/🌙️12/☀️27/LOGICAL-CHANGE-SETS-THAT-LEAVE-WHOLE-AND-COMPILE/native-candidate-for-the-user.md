@@ -1,13 +1,12 @@
 # New program for the file sync: decision
 
-29 December 2026, 11:40. **Not ready for a yes yet.** Everything compiles, but five of the new tests are red. The finished proposal is expected on 30 December, not today. This page shows what you would decide. The older page `new-daemon-binary.md` has the details of the trial and of the way back.
+29 December 2026, 14:05. **Not ready for a yes yet.** Everything compiles, but of 304 long scenarios 22 are red. The date gives way, not the proof; 30 December holds only if the causes turn out to be few. This page shows what you would decide. The older page `new-daemon-binary.md` has the details of the trial and of the way back.
 
 ## What you would decide
 1. **May one worker run the new sync program for one hour, installed by hand?**
-2. **What happens to the old unsent work, and who may release it?**
-   - *What is being built:* the new program keeps everything that was unsent when it first starts. It stays in its place, stands in a list, and is sent only when somebody releases it, for a whole machine or for single files. Later edits are sent as usual. A later edit that needs one of the kept files waits with it, so that nothing half goes out.
-   - *Instead you may choose:* the program sends the old work by itself and holds back only what clashes with newer versions. The authors would not be asked.
-   - *Open either way:* who may release, you or the author on that machine?
+2. **Old unsent work: does the new program wait with it, or send it by itself?** You said on 29 December that all machines are yours and that changes should reach the others as fast as possible. So we now bring the old work to live through the hub, checked, and need not wait for the new program.
+   - *What is being built:* what was unsent at the first start stays in its place, stands in a list and is sent only when released. Later edits are sent at once. Once the old work is live, the list is nearly empty, and this costs nothing.
+   - *Instead you may choose:* it sends the old work by itself and holds back only what clashes. The numbers below speak against it.
 3. **May old copies of our program code be deleted from the shared store?** See below.
 
 ## Why it is needed
@@ -19,6 +18,8 @@ How it happens:
 - **One long round makes the next one long.** After it the program checks many older files anew, and for new files it asks the whole history of the repository, with a limit of 10 seconds that is too short on a busy machine. On m18 the rounds went from under a second to 12 minutes in one hour. That the one causes the other is our reading of the code, not measured.
 
 **A restart is therefore no cure to try on the others.** m18 came back able to send at 06:46 and sent about 900 waiting files by itself; by 07:10 it was stuck again, with rounds of 8 to 12 minutes. When it sent again after 09:12, about 20 of its old files replaced newer work of others on live; one of them broke every action in the app from 09:55 to 10:42, judged by the code. All are put back.
+
+**Old work that leaves late is also what drives the machines apart.** Counted on 29 December from midnight to 13:41: 43 times a machine replaced another machine's version without knowing it. **39 of the 43 were old edits, sent 7 to 48 hours late; only 4 were two people working at the same time.** In 26 of the files live lacked lines of the earlier version afterwards. The new program holds back exactly such edits.
 
 What it costs:
 - **Other people's work breaks.** On 29 December at 07:12, 70 files that the shared code already names were missing there and lay only on the machines that wrote them. By 07:45 we had added them by hand, with what they need: 80 files.
@@ -40,12 +41,19 @@ What it costs:
 
 All of this is written. The trial looks first at the edits that were never sent, and at the reset.
 
+## What it still cannot do
+- **A slow wave of put-backs goes out.** If a machine puts many files back to older states (on 17 December one did that with 903 files in 8 minutes), the program stops only fast waves, three files or more within two seconds of each other. Slower ones are sent file by file; the wave of 17 December, about two files a second, would go out again (by reading, not tried). Example: a machine that takes back five files a minute is not stopped, and each of the five replaces the newer version everywhere. Today's alarm for overwritten work on the hub does not ring for that either, because such a machine names the version it replaces correctly; a second alarm on the hub for this is being proposed. The version after this one treats them as one question to you.
+- **A confirmed reset still sets old unsent edits back.** If you confirm the reset of a machine, a text there that is older than the fleet's newest is replaced, with a copy in the machine's backup folder. **While a machine still shows unsent work, do not confirm its reset, whatever the message says.** That is what emptied g1-m03 in the night of 27 December (by the times and origins; about 830 files were moved away). For the machines that carry the order now (m02, m08, m12, m22) that is what we are doing.
+- **There is no program for Windows.** g1-m05 stays off until one has been built and tried; whether it can be built is not known yet.
+- **"Everything fine" can still stand beside a held file.** The program reports each held file at once, with both texts. But the short state of a machine still says "ok". The version after this one shows there how many files differ.
+
 ## State
 | | |
 |---|---|
 | Compiling | the whole program, tests included, without an error (11:33) |
-| Older tests | 185 of 187 passed this morning; one red one was a fault of the test's own git call, the other a real fault, repaired since. The 296 long scenarios have run only in part |
-| New tests | five are red. One shows a fault of a rule added today: a file the program had merged cleanly would be held for ever. The others are being sorted into faults of the program and faults of the test |
+| Older tests | all 304 long scenarios have run: 270 green, 22 red, 12 left out on purpose. 18 of the red ones came with changes of last night. Each is judged before anything is repaired: an older test changes only where a decision made it outdated |
+| New tests | one is red: a released old edit goes to the backup folder instead of staying in place |
+| Known open fault | a new file is not sent while git cannot read the newest commit; today's program sends it |
 | Counter-proofs (does each new test turn red without its rule?) | not run yet |
 | Two programs side by side in a scratch folder, memory | not run yet |
 | On a real worker | never run |

@@ -1,0 +1,42 @@
+{
+  "placement": {
+    "x": 0.3,
+    "rx": 30,
+    "scale": 1.5
+  },
+  "rows": [
+    {
+      "pointCloud": true,
+      "scale": 1.5,
+      "matches": true
+    },
+    {
+      "pointCloud": true,
+      "scale": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "matches": false
+    },
+    {
+      "pointCloud": true,
+      "scale": 1.51,
+      "matches": false
+    },
+    {
+      "pointCloud": false,
+      "scale": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "matches": true
+    },
+    {
+      "pointCloud": false,
+      "scale": 1.5,
+      "matches": false
+    }
+  ]
+}

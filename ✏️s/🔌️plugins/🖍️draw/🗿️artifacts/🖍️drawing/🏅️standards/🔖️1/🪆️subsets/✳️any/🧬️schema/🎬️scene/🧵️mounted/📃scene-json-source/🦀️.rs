@@ -8,23 +8,8 @@ use semio_framework_value::paged::Utf8Text;
 #[derive(semio_framework_value::RetireOwned)]
 pub(super) struct RasterText {
     pub(super) index: usize,
-    pub(super) uri: PagedPngDataUri,
-}
-
-/// 🧵️ Offers small ASCII text loans without whole-URI validation or copying.
-impl Utf8Text for RasterText {
-    fn text_bytes(&self) -> usize {
-        self.uri.len()
-    }
-
-    fn text_chunk_count(&self) -> usize {
-        self.uri.len().div_ceil(self.uri.bytes().retained_bytes().whole_page_extent(1))
-    }
-
-    fn text_chunk(&self, index: usize) -> Option<&str> {
-        let page = self.uri.bytes().retained_bytes().whole_page_extent(1);
-        std::str::from_utf8(self.uri.bytes().contiguous_at(index.checked_mul(page)?)?).ok()
-    }
+    pub(super) uri: Option<PagedPngDataUri>,
+    pub(super) baseline: Option<usize>,
 }
 
 /// 🔠️ Borrowed scalar or exact semantic object keys in scene schema order.
@@ -57,7 +42,7 @@ use semio_s_artifact_draw_drawing_model::fill_rule::FillRule;
 use semio_s_artifact_draw_drawing_scene::preparation::{DocumentSceneContent, DocumentSceneNode};
 
 use super::scene_bindings::SceneBindings;
-use super::DocumentScenePlan;
+use super::{DocumentScenePlan, PublicationPlan};
 
 #[path = "🎨️paint-fields/🦀️.rs"]
 mod paint_fields;
@@ -74,19 +59,24 @@ const FRAME_FILL: [f64; 4] = [0.969, 0.953, 0.890, 1.0];
 const FRAME_STROKE: [f64; 4] = [0.198, 0.223, 0.205, 0.55];
 
 pub(super) struct SceneJsonSource<'a> {
-    plan: &'a DocumentScenePlan,
+    plan: PublicationPlan<'a>,
     assets: &'a [RasterText],
+    baseline: Option<(&'a DocumentScenePlan, &'a [RasterText])>,
     bindings: &'a SceneBindings,
     frame: Option<&'a SceneFrame>,
     assets_only: bool,
 }
 
 impl<'a> SceneJsonSource<'a> {
-    pub(super) fn new(plan: &'a DocumentScenePlan, assets: &'a [RasterText], bindings: &'a SceneBindings, frame: Option<&'a SceneFrame>, assets_only: bool) -> Result<Self, ValueError> {
+    pub(super) fn new(plan: PublicationPlan<'a>, assets: &'a [RasterText], bindings: &'a SceneBindings, frame: Option<&'a SceneFrame>, assets_only: bool) -> Result<Self, ValueError> {
+        Self::new_reusing(plan, assets, bindings, frame, assets_only, None)
+    }
+
+    pub(super) fn new_reusing(plan: PublicationPlan<'a>, assets: &'a [RasterText], bindings: &'a SceneBindings, frame: Option<&'a SceneFrame>, assets_only: bool, baseline: Option<(&'a DocumentScenePlan, &'a [RasterText])>) -> Result<Self, ValueError> {
         if !assets_only && frame.is_none() {
             return Err(ValueError::invariant("drawing.viewer.json-frame-missing"));
         }
-        Ok(Self { plan, assets, bindings, frame, assets_only })
+        Ok(Self { plan, assets, baseline, bindings, frame, assets_only })
     }
 
     fn raster(&self, index: usize) -> Result<&'a RasterText, ValueError> {
@@ -109,7 +99,16 @@ impl<'a> SceneJsonSource<'a> {
             return match field {
                 [] => Ok(SceneJsonValue::Node(JsonWriteNode::Array(2))),
                 [0] => scalar(JsonWriteNode::String(&asset.id)),
-                [1] => scalar(JsonWriteNode::NativeString(resource)),
+                [1] => {
+                    let uri = if let Some(uri) = resource.uri.as_ref() { uri } else {
+                        let (base, texts) = self.baseline.ok_or_else(source_refused)?;
+                        let previous = texts.get(resource.baseline.ok_or_else(source_refused)?).ok_or_else(source_refused)?;
+                        let original = base.assets.get(previous.index).ok_or_else(source_refused)?;
+                        if previous.index != resource.index || original.id != asset.id || !std::sync::Arc::ptr_eq(&original.image, &asset.image) { return Err(source_refused()); }
+                        previous.uri.as_ref().ok_or_else(source_refused)?
+                    };
+                    scalar(JsonWriteNode::NativeString(uri))
+                },
                 _ => Err(source_refused()),
             };
         }

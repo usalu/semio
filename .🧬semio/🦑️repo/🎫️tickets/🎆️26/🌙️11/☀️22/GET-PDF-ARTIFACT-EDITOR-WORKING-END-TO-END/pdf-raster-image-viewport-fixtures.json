@@ -1,0 +1,222 @@
+[
+  {
+    "name": "inside",
+    "rect": [
+      1,
+      1,
+      2,
+      2
+    ],
+    "frame": [
+      0,
+      0,
+      10,
+      10
+    ],
+    "clips": [],
+    "opacity": 1,
+    "expected": true
+  },
+  {
+    "name": "touches left edge",
+    "rect": [
+      -2,
+      2,
+      2,
+      3
+    ],
+    "frame": [
+      0,
+      0,
+      10,
+      10
+    ],
+    "clips": [],
+    "opacity": 1,
+    "expected": false
+  },
+  {
+    "name": "crop clips entire image",
+    "rect": [
+      2,
+      2,
+      3,
+      3
+    ],
+    "frame": [
+      0,
+      0,
+      10,
+      10
+    ],
+    "clips": [
+      [
+        5,
+        0,
+        10,
+        10
+      ]
+    ],
+    "opacity": 1,
+    "expected": false
+  },
+  {
+    "name": "multiple clips cross viewport",
+    "rect": [
+      1,
+      1,
+      7,
+      7
+    ],
+    "frame": [
+      0,
+      0,
+      10,
+      10
+    ],
+    "clips": [
+      [
+        4,
+        0,
+        10,
+        10
+      ],
+      [
+        0,
+        2,
+        6,
+        9
+      ]
+    ],
+    "opacity": 1,
+    "expected": true
+  },
+  {
+    "name": "clips have no common coverage bounds",
+    "rect": [
+      1,
+      1,
+      9,
+      9
+    ],
+    "frame": [
+      0,
+      0,
+      10,
+      10
+    ],
+    "clips": [
+      [
+        0,
+        0,
+        5,
+        10
+      ],
+      [
+        5,
+        0,
+        10,
+        10
+      ]
+    ],
+    "opacity": 1,
+    "expected": false
+  },
+  {
+    "name": "subpixel exposed inside",
+    "rect": [
+      -1,
+      2,
+      1.25,
+      2
+    ],
+    "frame": [
+      0,
+      0,
+      10,
+      10
+    ],
+    "clips": [],
+    "opacity": 1,
+    "expected": true
+  },
+  {
+    "name": "hidden alpha",
+    "rect": [
+      1,
+      1,
+      9,
+      9
+    ],
+    "frame": [
+      0,
+      0,
+      10,
+      10
+    ],
+    "clips": [],
+    "opacity": 0,
+    "expected": false
+  },
+  {
+    "name": "image dimension zero",
+    "rect": [
+      1,
+      1,
+      0,
+      5
+    ],
+    "frame": [
+      0,
+      0,
+      10,
+      10
+    ],
+    "clips": [],
+    "opacity": 1,
+    "expected": false
+  },
+  {
+    "name": "origin translated outside clip",
+    "rect": [
+      2,
+      11,
+      3,
+      3
+    ],
+    "frame": [
+      0,
+      0,
+      10,
+      10
+    ],
+    "clips": [],
+    "opacity": 1,
+    "expected": false
+  },
+  {
+    "name": "only one side across crop",
+    "rect": [
+      2,
+      2,
+      6,
+      6
+    ],
+    "frame": [
+      0,
+      0,
+      10,
+      10
+    ],
+    "clips": [
+      [
+        6,
+        0,
+        10,
+        10
+      ]
+    ],
+    "opacity": 1,
+    "expected": true
+  }
+]

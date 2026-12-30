@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {resolve} from "node:path";
+import {updates as sources} from "./ifc-standalone-r177-portable.ts";
+const ts:typeof import("typescript")=createRequire(import.meta.url)("typescript");
+const options={target:ts.ScriptTarget.ES2024,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,allowImportingTsExtensions:true,skipLibCheck:true,strict:true,noEmit:true};
+const host=ts.createCompilerHost(options),read=host.getSourceFile.bind(host);
+host.getSourceFile=(name,language,onError,createNew)=>{const src=sources.get(resolve(name));return src===undefined?read(name,language,onError,createNew):ts.createSourceFile(name,src,language,true);};
+const app=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts");
+const errors=ts.getPreEmitDiagnostics(ts.createProgram([app,...[...sources.keys()].filter(file=>file.endsWith('.ts'))],options,host));
+assert.equal(errors.length,0,ts.formatDiagnosticsWithColorAndContext(errors,{getCurrentDirectory:process.cwd,getCanonicalFileName:name=>name,getNewLine:()=>"\n"}));
+console.log(JSON.stringify({kind:"standalone-r177-strict",errors:0}));

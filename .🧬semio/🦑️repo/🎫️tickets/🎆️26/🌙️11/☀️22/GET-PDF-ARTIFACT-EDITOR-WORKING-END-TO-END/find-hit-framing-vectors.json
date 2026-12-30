@@ -1,0 +1,134 @@
+[
+  {
+    "name": "later page in column",
+    "page": [
+      0,
+      850,
+      600,
+      800
+    ],
+    "hit": [
+      25,
+      1450,
+      180,
+      22
+    ],
+    "expected": [
+      25,
+      600,
+      205,
+      622
+    ]
+  },
+  {
+    "name": "right-hand page in spread",
+    "page": [
+      620,
+      850,
+      600,
+      800
+    ],
+    "hit": [
+      1034,
+      1268,
+      96,
+      12
+    ],
+    "expected": [
+      414,
+      418,
+      510,
+      430
+    ]
+  },
+  {
+    "name": "left and top crop clip",
+    "page": [
+      40,
+      30,
+      200,
+      100
+    ],
+    "hit": [
+      20,
+      20,
+      80,
+      40
+    ],
+    "expected": [
+      0,
+      0,
+      60,
+      30
+    ]
+  },
+  {
+    "name": "right and bottom crop clip",
+    "page": [
+      40,
+      30,
+      200,
+      100
+    ],
+    "hit": [
+      200,
+      100,
+      80,
+      40
+    ],
+    "expected": [
+      160,
+      70,
+      200,
+      100
+    ]
+  },
+  {
+    "name": "fully outside crop",
+    "page": [
+      40,
+      30,
+      200,
+      100
+    ],
+    "hit": [
+      300,
+      100,
+      80,
+      40
+    ],
+    "expected": null
+  },
+  {
+    "name": "touching edge has no visible hit",
+    "page": [
+      40,
+      30,
+      200,
+      100
+    ],
+    "hit": [
+      240,
+      100,
+      80,
+      40
+    ],
+    "expected": null
+  },
+  {
+    "name": "degenerate runs have no anchor",
+    "page": [
+      40,
+      30,
+      200,
+      100
+    ],
+    "hit": [
+      100,
+      100,
+      0,
+      40
+    ],
+    "expected": null
+  }
+]

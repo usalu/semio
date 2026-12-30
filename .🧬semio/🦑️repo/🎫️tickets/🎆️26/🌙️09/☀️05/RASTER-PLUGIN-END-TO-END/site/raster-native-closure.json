@@ -1,0 +1,111 @@
+{
+  "targets": [
+    {
+      "target": "native",
+      "cfg": [
+        "unix",
+        "target_os=macos",
+        "target_arch=aarch64"
+      ]
+    },
+    {
+      "target": "wasip2",
+      "cfg": [
+        "debug_assertions",
+        "fmt_debug=full",
+        "overflow_checks",
+        "panic=abort",
+        "relocation_model=pic",
+        "target_abi=",
+        "target_arch=wasm32",
+        "target_endian=little",
+        "target_env=p2",
+        "target_family=wasm",
+        "target_feature=bulk-memory",
+        "target_feature=crt-static",
+        "target_feature=multivalue",
+        "target_feature=mutable-globals",
+        "target_feature=nontrapping-fptoint",
+        "target_feature=reference-types",
+        "target_feature=sign-ext",
+        "target_has_atomic",
+        "target_has_atomic=16",
+        "target_has_atomic=32",
+        "target_has_atomic=64",
+        "target_has_atomic=8",
+        "target_has_atomic=ptr",
+        "target_has_atomic_load_store",
+        "target_has_atomic_load_store=16",
+        "target_has_atomic_load_store=32",
+        "target_has_atomic_load_store=64",
+        "target_has_atomic_load_store=8",
+        "target_has_atomic_load_store=ptr",
+        "target_has_atomic_primitive_alignment=16",
+        "target_has_atomic_primitive_alignment=32",
+        "target_has_atomic_primitive_alignment=64",
+        "target_has_atomic_primitive_alignment=8",
+        "target_has_atomic_primitive_alignment=ptr",
+        "target_has_reliable_f128",
+        "target_has_reliable_f16",
+        "target_has_reliable_f16_math",
+        "target_object_format=wasm",
+        "target_os=wasi",
+        "target_pointer_width=32",
+        "target_thread_local",
+        "target_vendor=unknown",
+        "ub_checks"
+      ]
+    }
+  ],
+  "units": [
+    {
+      "path": "🏪️store/⚙️engine/🦀️.rs",
+      "ownedSources": []
+    },
+    {
+      "path": "🏪️store/⚙️engine/🔭️derived-replay/🦀️.rs",
+      "ownedSources": [
+        "/🔏️replay-probe/🦀️.rs"
+      ]
+    },
+    {
+      "path": "🔌️plugin/🧵️instance/📄️docs/🦠️envelope/🦀️.rs",
+      "ownedSources": [
+        "/📥️staging/replay-ingress.rs",
+        "/📥️staging/replay-channel.rs"
+      ]
+    },
+    {
+      "path": "📡️spr/🧵️channel/🦀️.rs",
+      "ownedSources": []
+    },
+    {
+      "path": "📡️spr/🧵️channel/📦️archive/🦀️.rs",
+      "ownedSources": [
+        "/📜️replay-coverage-wire/🦀️.rs"
+      ]
+    },
+    {
+      "path": "🏪️store/⚙️engine/🧱️store-components/🦀️.rs",
+      "ownedSources": [
+        "/📒️store-log-operations/🦀️.rs"
+      ]
+    },
+    {
+      "path": "🔌️plugin/🧵️instance/🦀️.rs",
+      "ownedSources": []
+    },
+    {
+      "path": "🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🦀️.rs",
+      "ownedSources": [
+        "/🔀️plugin-exchange/🧾️replay/🦀️.rs"
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/📡️replication/🔗️causal/📦️packages/🦀️rust/🦀️.rs",
+      "ownedSources": [
+        "/🔗️causal/transition-row-comparison.rs"
+      ]
+    }
+  ]
+}

@@ -1,88 +1,98 @@
 import { ephemeralBox, ephemeralSet } from "@semio-tech/framework-transient";
 
-/** 🎯️ Which registered shell root most recently received a `pointerdown`/`focusin` — generalizes
- * the `🪟️WindowChrome` region's `surfaceActiveRoots` tracker (which does the same thing for
- * panel/pane/window activity within ONE page) to the shell level, so a page hosting several mounted
- * shells can tell which one the user is actually interacting with. */
-const shellActivityRoots = ephemeralSet<HTMLElement>("framework.modules.ui.elements.core.ShellScope.component.tsx.shellActivityRoots");
-const shellSubscribers = ephemeralBox("framework.ui.shell.rootRegistrations", new WeakMap<HTMLElement, number>());
-const activeShellRootValue = ephemeralBox<HTMLElement | null>("framework.modules.ui.elements.core.ShellScope.component.tsx.activeShellRootValue", null);
-const shellActivitySubscribers = ephemeralSet<() => void>("framework.modules.ui.elements.core.ShellScope.component.tsx.shellActivitySubscribers");
-const shellActivityListenersInstalled = ephemeralBox("framework.modules.ui.elements.core.ShellScope.component.tsx.shellActivityListenersInstalled", false);
-
-function setActiveShellRoot(next: HTMLElement | null): void {
-  if (activeShellRootValue.current === next) return;
-  activeShellRootValue.current = next;
-  shellActivitySubscribers.forEach((notify) => notify());
+interface ShellPage {
+  readonly roots: Map<HTMLElement, number>;
+  active: HTMLElement | null;
 }
 
-function resolveActiveShellRoot(target: EventTarget | null): HTMLElement | null {
-  let node: Node | null = target instanceof Node ? target : null;
-  while (node) {
-    if (node instanceof HTMLElement && shellActivityRoots.has(node)) return node;
-    node = node.parentNode;
+const pages = ephemeralBox("framework.ui.shell.pages", new WeakMap<Document, ShellPage>());
+const shellActivitySubscribers = ephemeralSet<() => void>("framework.modules.ui.elements.core.ShellScope.component.tsx.shellActivitySubscribers");
+
+function pageOf(target: EventTarget | null): Document | null {
+  if (!target) return null;
+  if ((target as Node).nodeType === 9) return target as Document;
+  return (target as Node).ownerDocument ?? (target as Window).document ?? null;
+}
+
+function pageTarget(page: Document, target: EventTarget): boolean {
+  return target === page.body || target === page.documentElement || target === page || (target as Window).document === page;
+}
+
+function setActiveShellRoot(state: ShellPage, next: HTMLElement | null): void {
+  if (state.active === next) return;
+  state.active = next;
+  shellActivitySubscribers.forEach(notify => notify());
+}
+
+function resolveActiveShellRoot(target: EventTarget | null, state: ShellPage | undefined): HTMLElement | null {
+  if (!state) return null;
+  for (let node = target as HTMLElement | null; node; node = node.parentElement) {
+    if (state.roots.has(node)) return node;
   }
   return null;
 }
 
-function installShellActivityListeners(): void {
-  if (shellActivityListenersInstalled.current || typeof document === "undefined") return;
-  shellActivityListenersInstalled.current = true;
-  const onActivity = (event: Event) => {
-    const root = resolveActiveShellRoot(event.target);
-    if (root) setActiveShellRoot(root);
-  };
-  document.addEventListener("pointerdown", onActivity, true);
-  document.addEventListener("focusin", onActivity, true);
+function onActivity(event: Event): void {
+  const state = pages.current.get(event.currentTarget as Document);
+  const root = resolveActiveShellRoot(event.target, state);
+  if (state && root) setActiveShellRoot(state, root);
 }
 
-/** 📌️ Registers `root` as a candidate "active shell" — called once per mounted `FrameworkOsShell`.
- * The first (and, on a single-shell page, only) registered root starts active so keyboard dispatch works
- * immediately, before any pointer/focus activity. Returns an unregister function. */
+/** 📌️ Keep one pair of activity listeners per document while its shells are mounted. */
 export function registerShellActivityRoot(root: HTMLElement): () => void {
-  installShellActivityListeners();
-  const counts = shellSubscribers.current;
-  counts.set(root, (counts.get(root) ?? 0) + 1);
-  shellActivityRoots.add(root);
-  if (activeShellRootValue.current === null) setActiveShellRoot(root);
+  const page = root.ownerDocument;
+  let state = pages.current.get(page);
+  if (!state) {
+    state = { roots: new Map(), active: null };
+    pages.current.set(page, state);
+    page.addEventListener("pointerdown", onActivity, true);
+    page.addEventListener("focusin", onActivity, true);
+  }
+  const { roots } = state;
+  roots.set(root, (roots.get(root) ?? 0) + 1);
+  if (!state.active) setActiveShellRoot(state, root);
   let registered = true;
   return () => {
     if (!registered) return;
     registered = false;
-    const remaining = (counts.get(root) ?? 1) - 1;
-    if (remaining > 0) {
-      counts.set(root, remaining);
+    const count = roots.get(root) ?? 0;
+    if (count > 1) {
+      roots.set(root, count - 1);
       return;
     }
-    counts.delete(root);
-    shellActivityRoots.delete(root);
-    if (activeShellRootValue.current === root) setActiveShellRoot(shellActivityRoots.values().next().value ?? null);
+    roots.delete(root);
+    if (!roots.size) {
+      page.removeEventListener("pointerdown", onActivity, true);
+      page.removeEventListener("focusin", onActivity, true);
+      pages.current.delete(page);
+    }
+    if (state.active === root) setActiveShellRoot(state, roots.keys().next().value ?? null);
   };
 }
 
-/** 👑️ The shell root most recently interacted with, among registered roots — `null` before any
- * shell has registered. */
-export function activeShellRoot(): HTMLElement | null {
-  return activeShellRootValue.current;
+/** 👑️ Most recently active registered shell on a page. */
+export function activeShellRoot(page: Document | undefined = globalThis.document): HTMLElement | null {
+  return page ? pages.current.get(page)?.active ?? null : null;
 }
 
 /** 🎯️ The innermost editor owns a direct event. Page-level shortcuts follow the active shell. */
 export function shellOwnsInputV1(root: HTMLElement | null, target: EventTarget | null): boolean {
-  if (!root || !target) return false;
+  if (!root || !target || pageOf(target) !== root.ownerDocument) return false;
   const page = root.ownerDocument;
-  if (target === page.defaultView || target === page || target === page.body || target === page.documentElement) return activeShellRoot() === root;
-  const owner = resolveActiveShellRoot(target);
+  if (pageTarget(page, target)) return activeShellRoot(page) === root;
+  const owner = resolveActiveShellRoot(target, pages.current.get(page));
   if (owner) return owner === root;
-  if (!(target instanceof Element)) return false;
-  const scope = target.closest("[data-shell-id]");
-  return scope ? scope === root.closest("[data-shell-id]") : root.contains(target);
+  if ((target as Node).nodeType !== 1) return false;
+  const scope = (target as Element).closest("[data-shell-id]");
+  return scope ? scope === root.closest("[data-shell-id]") : root.contains(target as Node);
 }
 
 /** 🧭️ Resolve a direct target before falling back to the active editor for page-level events. */
 export function shellInputRootV1(target: EventTarget | null): HTMLElement | null {
-  if (!target || typeof document === "undefined") return null;
-  if (target === document || target === document.body || target === document.documentElement || target === document.defaultView) return activeShellRoot();
-  return resolveActiveShellRoot(target) ?? (target instanceof Element ? target.closest<HTMLElement>("[data-shell-id]") : null);
+  const page = pageOf(target);
+  if (!page || !target) return null;
+  if (pageTarget(page, target)) return activeShellRoot(page);
+  return resolveActiveShellRoot(target, pages.current.get(page)) ?? ((target as Node).nodeType === 1 ? (target as Element).closest<HTMLElement>("[data-shell-id]") : null);
 }
 
 /** 🪟️ Observe which editor receives page-level input. */
@@ -95,7 +105,7 @@ export function subscribeShellActivityV1(listener: () => void): () => void {
 export function shellInputLayersV1(target: EventTarget | null, selector: string): HTMLElement[] {
   if (typeof document === "undefined") return [];
   const root = shellInputRootV1(target);
-  const page = root?.ownerDocument ?? (target instanceof Node ? target.ownerDocument : null) ?? document;
+  const page = root?.ownerDocument ?? pageOf(target) ?? document;
   const local: HTMLElement[] = [];
   const global: HTMLElement[] = [];
   for (const layer of page.querySelectorAll<HTMLElement>(selector)) {

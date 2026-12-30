@@ -580,6 +580,7 @@ impl<'ctx> SessionCtx<'ctx> {
         self.dock.dock_override = load_dock_skeleton_from_store(app_id.as_deref());
         self.sync_dock_tabs();
         if let Some(state) = load_dock_ui_from_store(app_id.as_deref()) {
+            self.docs.revoke_native_window_scopes();
             self.dock.apply_dock_ui(&state);
             self.sync_dock_tabs();
         }

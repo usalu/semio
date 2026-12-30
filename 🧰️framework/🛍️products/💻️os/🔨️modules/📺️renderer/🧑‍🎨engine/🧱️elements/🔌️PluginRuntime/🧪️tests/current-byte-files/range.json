@@ -1,0 +1,8 @@
+{
+  "chunkBytes": 65536,
+  "untouchedFill": 239,
+  "tail": [33, 2, 17, 29, 1],
+  "range": [65537, 65540],
+  "maximumBytes": 3,
+  "expected": [2, 17, 29]
+}

@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "ops",
+          "edits",
+          "kinds",
+          "resources",
+          "refused"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ops": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "k"
+              ],
+              "properties": {
+                "k": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "word": {
+                  "type": "number"
+                },
+                "char": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "edits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "at",
+                "text",
+                "oldFont",
+                "font",
+                "size",
+                "scale",
+                "advance",
+                "line"
+              ],
+              "properties": {
+                "at": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "text": {
+                  "type": "string"
+                },
+                "oldFont": {
+                  "type": "string"
+                },
+                "font": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "number"
+                },
+                "scale": {
+                  "type": "number"
+                },
+                "advance": {
+                  "type": "number"
+                },
+                "line": {
+                  "type": "string"
+                },
+                "directional": {
+                  "type": "boolean"
+                },
+                "singular": {
+                  "type": "boolean"
+                },
+                "failFont": {
+                  "type": "boolean"
+                },
+                "fontMutation": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "refused": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

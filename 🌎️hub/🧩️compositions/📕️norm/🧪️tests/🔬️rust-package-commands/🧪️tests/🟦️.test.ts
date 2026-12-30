@@ -25,7 +25,7 @@ test("taxonomy uniqueness agrees with independent SQLite constraints", () => {
 });
 
 test("taxonomy generation tracks its generator and output schema", () => {
-  const project = JSON.parse(readFileSync(resolve("🌎️hub/🧩️compositions/📕️norm/📦️packages/🦀️rust/📋️project.json"), "utf8"));
+  const project = JSON.parse(readFileSync(resolve("🌎️hub/🧩️compositions/📕️norm/📦️packages/🟦️typescript/📋️project.json"), "utf8"));
   const inputs = project.targets["mutation-leaf-taxonomy-generate"].inputs;
   expect(inputs).toContain("{workspaceRoot}/🌎️hub/🧩️compositions/📕️norm/🧪️tests/🔬️rust-package-commands/🟦️.ts");
   expect(inputs).toContain("{workspaceRoot}/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2/🧬️schema/🔣️.json");

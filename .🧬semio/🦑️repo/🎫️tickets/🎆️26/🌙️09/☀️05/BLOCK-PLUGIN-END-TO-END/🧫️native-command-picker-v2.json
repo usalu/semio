@@ -1,0 +1,212 @@
+{
+  "contract": "native-command-picker-custody-proposal-v2",
+  "cases": [
+    {
+      "name": "matching",
+      "expectedOwner": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "page": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "ownerLive": true,
+      "issuerIssued": true,
+      "alreadyAcknowledged": false,
+      "accept": true
+    },
+    {
+      "name": "wrong-generation",
+      "expectedOwner": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "page": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "4",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "ownerLive": true,
+      "issuerIssued": true,
+      "alreadyAcknowledged": false,
+      "accept": false
+    },
+    {
+      "name": "wrong-instance",
+      "expectedOwner": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "page": {
+        "instance": 8,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "ownerLive": true,
+      "issuerIssued": true,
+      "alreadyAcknowledged": false,
+      "accept": false
+    },
+    {
+      "name": "wrong-effect-sequence",
+      "expectedOwner": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "page": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 5,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "ownerLive": true,
+      "issuerIssued": true,
+      "alreadyAcknowledged": false,
+      "accept": false
+    },
+    {
+      "name": "wrong-attempt",
+      "expectedOwner": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "page": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 2,
+        "request": "1311"
+      },
+      "ownerLive": true,
+      "issuerIssued": true,
+      "alreadyAcknowledged": false,
+      "accept": false
+    },
+    {
+      "name": "wrong-request",
+      "expectedOwner": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "page": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1312"
+      },
+      "ownerLive": true,
+      "issuerIssued": true,
+      "alreadyAcknowledged": false,
+      "accept": false
+    },
+    {
+      "name": "cancelled",
+      "expectedOwner": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "page": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "ownerLive": false,
+      "issuerIssued": true,
+      "alreadyAcknowledged": false,
+      "accept": false
+    },
+    {
+      "name": "unissued-guest-copy",
+      "expectedOwner": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "page": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "ownerLive": true,
+      "issuerIssued": false,
+      "alreadyAcknowledged": false,
+      "accept": false
+    },
+    {
+      "name": "replay",
+      "expectedOwner": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "page": {
+        "instance": 7,
+        "operation": "42",
+        "generation": "3",
+        "effectSequence": 4,
+        "attempt": 1,
+        "request": "1311"
+      },
+      "ownerLive": true,
+      "issuerIssued": true,
+      "alreadyAcknowledged": true,
+      "accept": false
+    }
+  ]
+}

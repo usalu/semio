@@ -446,7 +446,7 @@ test("the macOS group server exports with nfsd, mounts the peers by LaunchDaemon
  expect(Object.keys(parts)).toEqual(["prepare","provision","start","exports-target","exports","nfs-conf-target","nfs-conf","peer-mount-target","peer-mount-unit","relay-peers","replica-unit","relay-target","relay-unit"]);
  expect(parts["exports-target"]).toBe("/etc/exports");
  expect(parts["exports"]).toBe("/Users/Shared/store-b -mapall=__WORKER_USER__ -network 10.2.0.0 -mask 255.255.0.0\n/Users/Shared/store-b -ro -mapall=__WORKER_USER__ nfs.a1.example.test nfs.c3.example.test");
- expect(parts["nfs-conf"]).toBe("nfs.server.mount.port = 892");
+ expect(parts["nfs-conf"]).toBe("nfs.server.mount.port = 892\nnfs.server.nfsd_threads = 32");
  expect(parts["peer-mount-unit"]).toContain("/sbin/mount_nfs -o vers=4,ro,hard,nobrowse,acregmin=1,acregmax=1,acdirmin=0,acdirmax=0,nonegnamecache nfs.a1.example.test:/srv/store-a /Volumes/semio-peers/a1");
  expect(parts["peer-mount-unit"]).toContain("/sbin/mount_nfs -o vers=3,ro,hard,nobrowse,acregmin=1,acregmax=1,acdirmin=0,acdirmax=0,nonegnamecache,nolocks nfs.c3.example.test:/store-c /Volumes/semio-peers/c3");
  expect(parts["relay-unit"]).toContain(`<string>./${SCRIPT}</string><string>relay</string><string>--peers</string><string>a1=/Volumes/semio-peers/a1,c3=/Volumes/semio-peers/c3</string>`);

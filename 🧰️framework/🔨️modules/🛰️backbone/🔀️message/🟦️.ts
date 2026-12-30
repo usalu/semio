@@ -185,8 +185,15 @@ export type DocumentBackboneTransportMessage =
   | (DocumentBackboneMessage & Readonly<{ kind: "batch" }>)
   | Readonly<{ kind: "atomic-part"; message: Uint8Array; part: Uint8Array }>;
 
-/** 🧵️ Checks the original outer envelope and selects atomic custody before ordinary batch decoding. This is the port between
- * a program and its own device, so it admits operations too large to be shared. */
+/** 🧷️ Selects ordinary mutations for archive proof without copying the payload. */
+export function documentBackboneHasOrdinaryMutationsV1(message: Uint8Array): boolean {
+  const parsed = borrowBackboneMessage(message);
+  if (parsed.kind === "retract") return false;
+  if (parsed.kind !== "mutations") throw new Error("document backbone: mutations required");
+  return atomicBackbonePart(parsed.envelopes) === undefined;
+}
+
+/** 🧵️ Checks the original outer envelope and selects atomic custody before ordinary batch decoding. */
 export function parseDocumentBackboneTransportMessage(message: Uint8Array): DocumentBackboneTransportMessage {
   const parsed = borrowBackboneMessage(message);
   if (parsed.kind !== "mutations") throw new Error("document backbone: mutations required");

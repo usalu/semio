@@ -1,0 +1,9 @@
+[
+  {"type":"setActionPaneFolded","windowId":"","folded":true},
+  {"type":"setActionPaneExpanded","windowId":" ","actionId":"move"},
+  {"type":"setActiveUtility","windowId":"","utilityId":"draw"},
+  {"type":"stageActionArg","windowId":" ","actionId":"move","argId":"x","value":3},
+  {"type":"resetActionArgs","windowId":"left","actionId":""},
+  {"type":"resetActionArgs","windowId":"","actionId":"move"},
+  {"type":"resetCommandArgs","commandId":" "}
+]

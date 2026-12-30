@@ -1,0 +1,719 @@
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🦀️.rs
+@@ -0,0 +1,279 @@
++//! 📥️ Binary STL read from stored content, one page per turn. The importer answers a reference with the triangle count and
++//! the bounds; a modelling operator collects the same triangles under its own, smaller limit.
++//! @see ../../../../../../../🧰️framework/🔨️modules/🚚️content-feed
++
++use super::{invalid, LIMIT};
++use neural_engine::{channel_output, Atom, Dictionary, EvalError, Value};
++use semio_framework_mesh_engine::MeshData;
++use semio_s_spatial_kernel_semio_session::*;
++use semio_plugin_extension::extension_runtime_lift::with_content_store;
++
++/// 🔢️ Version of this reader, part of the evaluation cache key of the importer.
++pub const STL_DECODER_VERSION: f64 = 1.0;
++/// 📏️ Most triangles an imported file holds.
++pub const IMPORT_TRIANGLE_LIMIT: u64 = 1_500_000;
++const HEADER: usize = 84;
++const FACET: usize = 50;
++
++/// 🗂️ The stored file a `content` value names.
++#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
++pub struct ContentFile {
++    pub root: String,
++    pub byte_size: u64,
++    pub media_type: String,
++}
++
++impl ContentFile {
++    /// 🔎️ Reads a `content` value; `None` for anything else.
++    pub fn of(value: Option<&Value>) -> Option<Self> {
++        let value = value.and_then(Value::as_dictionary).filter(|value| value.schema() == Some("content"))?;
++        let atom = |key: &str| value.get(key).and_then(Value::as_atom);
++        Some(Self {
++            root: atom("root").and_then(Atom::as_str)?.to_string(),
++            byte_size: atom("byteSize").and_then(Atom::as_f64)? as u64,
++            media_type: atom("mediaType").and_then(Atom::as_str)?.to_string(),
++        })
++    }
++
++    /// 📦️ The `content` value again, so that the host feeds whatever extension reads the mesh next.
++    pub fn dictionary(&self) -> Dictionary {
++        Dictionary::with_schema("content")
++            .insert("root", Value::Atom(Atom::String(self.root.clone())))
++            .insert("byteSize", Value::Atom(Atom::Decimal(self.byte_size as f64)))
++            .insert("mediaType", Value::Atom(Atom::String(self.media_type.clone())))
++    }
++}
++
++/// 📏️ The refusal of a file with more triangles than an import takes.
++pub fn import_limit_message(triangles: u64) -> String {
++    format!("The file has {triangles} triangles; STL import takes at most {IMPORT_TRIANGLE_LIMIT}. Reduce or split the file. | Die Datei hat {triangles} Dreiecke; der STL-Import nimmt höchstens {IMPORT_TRIANGLE_LIMIT} an. Verkleinere oder teile die Datei.")
++}
++
++/// 📏️ The refusal of an imported mesh with more triangles than modelling takes. Preview and export of the file stay.
++pub fn modelling_limit_message(triangles: u64) -> String {
++    format!("The imported mesh has {triangles} triangles; modelling takes at most {LIMIT}. Decimate it in your modelling tool. | Das importierte Netz hat {triangles} Dreiecke; Modellieren nimmt höchstens {LIMIT} an. Reduziere sie in deinem Modellierwerkzeug.")
++}
++
++/// 🎯️ What a scan reads for, which decides the words of its triangle limit.
++#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
++pub enum StlUse {
++    Import,
++    Modelling,
++}
++
++impl StlUse {
++    fn refusal(self, triangles: u64) -> String {
++        match self {
++            Self::Import => import_limit_message(triangles),
++            Self::Modelling => modelling_limit_message(triangles),
++        }
++    }
++}
++
++/// 🚶️ A binary STL taken apart page by page.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct StlScan {
++    file: ContentFile,
++    offset: u64,
++    carry: Vec<u8>,
++    triangles: Option<u64>,
++    read: u64,
++    maximum: u64,
++    purpose: StlUse,
++}
++
++impl StlScan {
++    /// 🌱️ A scan that refuses more than `maximum` triangles in the words of `purpose`.
++    pub fn new(file: ContentFile, maximum: u64, purpose: StlUse) -> Self {
++        Self { file, offset: 0, carry: Vec::new(), triangles: None, read: 0, maximum, purpose }
++    }
++
++    pub fn file(&self) -> &ContentFile {
++        &self.file
++    }
++
++    pub fn offset(&self) -> u64 {
++        self.offset
++    }
++
++    pub fn triangles(&self) -> u64 {
++        self.triangles.unwrap_or(0)
++    }
++
++    /// 📈️ Bytes read and bytes of the file.
++    pub fn progress(&self) -> (usize, usize) {
++        (self.offset as usize, self.file.byte_size as usize)
++    }
++
++    /// 👣️ Takes the next bytes of the file and hands every whole facet to `facet`; answers whether all facets are read.
++    pub fn step(&mut self, page: &[u8], facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<bool, EvalError> {
++        if page.is_empty() {
++            return Err(truncated());
++        }
++        self.offset += page.len() as u64;
++        let mut rest = page;
++        if self.triangles.is_none() {
++            let take = (HEADER - self.carry.len()).min(rest.len());
++            self.carry.extend_from_slice(&rest[..take]);
++            rest = &rest[take..];
++            if self.carry.len() < HEADER {
++                return if self.offset < self.file.byte_size { Ok(false) } else { Err(truncated()) };
++            }
++            let count = u64::from(u32::from_le_bytes([self.carry[80], self.carry[81], self.carry[82], self.carry[83]]));
++            if count * FACET as u64 + HEADER as u64 > self.file.byte_size {
++                return Err(if self.carry.starts_with(b"solid") { text_stl() } else { truncated() });
++            }
++            if count > self.maximum {
++                return Err(invalid(self.purpose.refusal(count)));
++            }
++            if count == 0 {
++                return Err(invalid("The file holds no triangles. | Die Datei enthält keine Dreiecke."));
++            }
++            self.triangles = Some(count);
++            self.carry.clear();
++        }
++        let total = self.triangles();
++        if !self.carry.is_empty() {
++            let take = (FACET - self.carry.len()).min(rest.len());
++            self.carry.extend_from_slice(&rest[..take]);
++            rest = &rest[take..];
++            if self.carry.len() == FACET {
++                facet(corners(&self.carry)?);
++                self.read += 1;
++                self.carry.clear();
++            }
++        }
++        while self.read < total && rest.len() >= FACET {
++            facet(corners(&rest[..FACET])?);
++            self.read += 1;
++            rest = &rest[FACET..];
++        }
++        if self.read == total {
++            return Ok(true);
++        }
++        self.carry.extend_from_slice(rest);
++        if self.offset < self.file.byte_size { Ok(false) } else { Err(truncated()) }
++    }
++
++    /// 📄️ One stored page through [`Self::step`].
++    fn step_stored(&mut self, facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<bool, EvalError> {
++        with_content_store(|store| match store.read(&self.file.root, self.offset) {
++            Some(page) => self.step(page, facet),
++            None => Err(invalid("The file is not held yet. | Die Datei liegt noch nicht vor.")),
++        })
++    }
++}
++
++fn truncated() -> EvalError {
++    invalid("The file is not a whole binary STL file. | Die Datei ist keine vollständige binäre STL-Datei.")
++}
++
++fn text_stl() -> EvalError {
++    invalid("This is a text STL file; save it as binary STL. | Dies ist eine Text-STL-Datei; speichere sie als binäre STL.")
++}
++
++fn corners(facet: &[u8]) -> Result<[[f32; 3]; 3], EvalError> {
++    let mut corners = [[0.0f32; 3]; 3];
++    for (corner, point) in corners.iter_mut().enumerate() {
++        for (axis, value) in point.iter_mut().enumerate() {
++            let at = 12 + corner * 12 + axis * 4;
++            *value = f32::from_le_bytes([facet[at], facet[at + 1], facet[at + 2], facet[at + 3]]);
++            if !value.is_finite() {
++                return Err(invalid("The file holds a coordinate that is not a number. | Die Datei enthält eine Koordinate, die keine Zahl ist."));
++            }
++        }
++    }
++    Ok(corners)
++}
++
++/// 🧾️ The importer: count and bounds of the file, answered as a mesh reference of a few hundred bytes.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct StlImportState {
++    scan: StlScan,
++    minimum: [f32; 3],
++    maximum: [f32; 3],
++}
++
++impl StlImportState {
++    pub fn new(input: &Dictionary) -> Result<Self, EvalError> {
++        let file = ContentFile::of(input.get("data")).ok_or_else(|| invalid("data must be an imported file | data muss eine importierte Datei sein"))?;
++        Ok(Self { scan: StlScan::new(file, IMPORT_TRIANGLE_LIMIT, StlUse::Import), minimum: [f32::INFINITY; 3], maximum: [f32::NEG_INFINITY; 3] })
++    }
++
++    pub fn estimate(&self) -> usize {
++        self.scan.progress().1 / semio_framework_content_feed::CONTENT_PAGE_BYTES as usize + 1
++    }
++
++    /// 👣️ One page per call; the answer once the last facet is read.
++    pub fn advance(&mut self) -> Result<Option<Dictionary>, EvalError> {
++        let Self { scan, minimum, maximum } = self;
++        let done = scan.step_stored(&mut |facet| widen(minimum, maximum, facet))?;
++        Ok(done.then(|| self.answer()))
++    }
++
++    fn answer(&self) -> Dictionary {
++        let point = |values: [f32; 3]| Value::Dictionary(point_dictionary(values.map(f64::from)));
++        let mesh = Dictionary::with_schema("mesh")
++            .insert("source", Value::Dictionary(self.scan.file().dictionary()))
++            .insert("format", Value::Atom(Atom::String("stl".into())))
++            .insert("triangles", Value::Atom(Atom::Integer(self.scan.triangles() as i64)))
++            .insert("bounds", Value::Dictionary(Dictionary::new().insert("minimum", point(self.minimum)).insert("maximum", point(self.maximum))));
++        channel_output("meshOut", mesh)
++    }
++}
++
++/// 📐️ Grows the box of `minimum` and `maximum` around a facet.
++pub fn widen(minimum: &mut [f32; 3], maximum: &mut [f32; 3], facet: [[f32; 3]; 3]) {
++    for point in facet {
++        for axis in 0..3 {
++            minimum[axis] = minimum[axis].min(point[axis]);
++            maximum[axis] = maximum[axis].max(point[axis]);
++        }
++    }
++}
++
++/// 🧱️ The triangles of a referenced mesh for a modelling operator; coincident corners are joined by the reconstruction.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct StlMeshSource {
++    scan: StlScan,
++    positions: Vec<f32>,
++    indices: Vec<u32>,
++}
++
++impl StlMeshSource {
++    /// 🔎️ `None` for a mesh that carries its own data; a referenced mesh over the modelling limit is refused before a byte
++    /// is read.
++    pub fn of(mesh: Option<&Value>) -> Result<Option<Self>, EvalError> {
++        let Some(mesh) = mesh.and_then(Value::as_dictionary).filter(|mesh| mesh.schema() == Some("mesh")) else { return Ok(None) };
++        let Some(source) = mesh.get("source") else { return Ok(None) };
++        let file = ContentFile::of(Some(source)).ok_or_else(|| invalid("mesh source must be an imported file"))?;
++        if mesh.get("format").and_then(Value::as_atom).and_then(Atom::as_str) != Some("stl") {
++            return Err(invalid("mesh source format is not readable"));
++        }
++        let triangles = mesh.get("triangles").and_then(Value::as_atom).and_then(Atom::as_f64).ok_or_else(|| invalid("mesh source has no triangle count"))? as u64;
++        if triangles > LIMIT as u64 {
++            return Err(invalid(modelling_limit_message(triangles)));
++        }
++        Ok(Some(Self { scan: StlScan::new(file, LIMIT as u64, StlUse::Modelling), positions: Vec::new(), indices: Vec::new() }))
++    }
++
++    pub fn progress(&self) -> (usize, usize) {
++        self.scan.progress()
++    }
++
++    /// 👣️ One page per call; the triangles once the last facet is read.
++    pub fn step(&mut self) -> Result<Option<MeshData>, EvalError> {
++        let Self { scan, positions, indices } = self;
++        let done = scan.step_stored(&mut |facet| {
++            for point in facet {
++                indices.push(indices.len() as u32);
++                positions.extend_from_slice(&point);
++            }
++        })?;
++        Ok(done.then(|| MeshData { positions: std::mem::take(&mut self.positions), indices: std::mem::take(&mut self.indices), ..Default::default() }))
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🧪️tests/🦀️.rs
+@@ -0,0 +1,92 @@
++//! 🧪️ The shared STL cases (`🧫️fixtures/🔣️.json`, also run by `🟦️.test.ts` against a third-party reader): files are built
++//! here from their description and read in pieces of several sizes.
++
++use super::*;
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap()
++}
++
++fn triangles(case: &serde_json::Value) -> Vec<[[f32; 3]; 3]> {
++    if let Some(grid) = case.get("grid") {
++        let (columns, rows, step) = (grid["columns"].as_u64().unwrap(), grid["rows"].as_u64().unwrap(), grid["step"].as_f64().unwrap() as f32);
++        return (0..rows)
++            .flat_map(|row| (0..columns).map(move |column| (column as f32 * step, row as f32 * step)))
++            .flat_map(|(x, y)| [[[x, y, 0.0], [x + step, y, 0.0], [x + step, y + step, 0.0]], [[x, y, 0.0], [x + step, y + step, 0.0], [x, y + step, 0.0]]])
++            .collect();
++    }
++    case["triangles"].as_array().unwrap().iter().map(|triangle| std::array::from_fn(|corner| std::array::from_fn(|axis| triangle[corner][axis].as_f64().unwrap() as f32))).collect()
++}
++
++fn file(case: &serde_json::Value) -> Vec<u8> {
++    let triangles = triangles(case);
++    let mut bytes = case["header"].as_str().unwrap().as_bytes().to_vec();
++    bytes.resize(80, 0);
++    bytes.extend((case["declared"].as_u64().unwrap_or(triangles.len() as u64) as u32).to_le_bytes());
++    for triangle in triangles {
++        bytes.extend([0; 12]);
++        for value in triangle.into_iter().flatten() {
++            bytes.extend(value.to_le_bytes());
++        }
++        bytes.extend([0; 2]);
++    }
++    bytes.extend(std::iter::repeat(0).take(case["trailing"].as_u64().unwrap_or(0) as usize));
++    bytes
++}
++
++fn read(case: &serde_json::Value, piece: usize) -> Result<(u64, [f32; 3], [f32; 3]), String> {
++    let bytes = file(case);
++    let content = ContentFile { root: "0".repeat(64), byte_size: bytes.len() as u64, media_type: "model/stl".into() };
++    let mut scan = StlScan::new(content, case["maximum"].as_u64().unwrap_or(IMPORT_TRIANGLE_LIMIT), StlUse::Import);
++    let (mut minimum, mut maximum) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
++    for page in bytes.chunks(piece) {
++        if scan.step(page, &mut |facet| widen(&mut minimum, &mut maximum, facet)).map_err(|error| error.to_string())? {
++            return Ok((scan.triangles(), minimum, maximum));
++        }
++    }
++    Err("unfinished".into())
++}
++
++#[test]
++fn every_file_reads_the_same_in_pieces_of_any_size() {
++    let fixture = fixture();
++    for case in fixture["files"].as_array().unwrap() {
++        for piece in fixture["chunks"].as_array().unwrap() {
++            let (count, minimum, maximum) = read(case, piece.as_u64().unwrap() as usize).unwrap_or_else(|error| panic!("{}: {error}", case["name"]));
++            let expect = &case["expect"];
++            let point = |value: &serde_json::Value| std::array::from_fn::<f32, 3, _>(|axis| value[axis].as_f64().unwrap() as f32);
++            assert_eq!((count, minimum, maximum), (expect["triangles"].as_u64().unwrap(), point(&expect["minimum"]), point(&expect["maximum"])), "{}", case["name"]);
++        }
++    }
++}
++
++#[test]
++fn every_refused_file_says_why() {
++    let fixture = fixture();
++    for case in fixture["refusals"].as_array().unwrap() {
++        for piece in fixture["chunks"].as_array().unwrap() {
++            let error = read(case, piece.as_u64().unwrap() as usize).expect_err("refused");
++            assert!(error.contains(case["expect"].as_str().unwrap()), "{}: {error}", case["name"]);
++        }
++    }
++}
++
++#[test]
++fn the_limits_match_the_fixture_and_their_messages_carry_the_counts() {
++    let limits = &fixture()["limits"];
++    assert_eq!(limits["import"].as_u64(), Some(IMPORT_TRIANGLE_LIMIT));
++    assert_eq!(limits["modelling"].as_u64(), Some(LIMIT as u64));
++    for message in [import_limit_message(1_500_001), modelling_limit_message(100_001)] {
++        let (en, de) = message.split_once(" | ").expect("two languages");
++        assert!(en.contains("001") && de.contains("001"), "{message}");
++    }
++}
++
++#[test]
++fn a_referenced_mesh_over_the_modelling_limit_is_refused_before_it_is_read() {
++    let file = ContentFile { root: "0".repeat(64), byte_size: 5_000_134, media_type: "model/stl".into() };
++    let mesh = Dictionary::with_schema("mesh").insert("source", Value::Dictionary(file.dictionary())).insert("format", Value::Atom(Atom::String("stl".into()))).insert("triangles", Value::Atom(Atom::Integer(100_001)));
++    let error = StlMeshSource::of(Some(&Value::Dictionary(mesh))).err().expect("refused").to_string();
++    assert!(error.contains("100001"), "{error}");
++    assert!(StlMeshSource::of(Some(&Value::Dictionary(Dictionary::with_schema("mesh")))).unwrap().is_none());
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,37 @@
++/** 🧪️ The shared STL cases read by three's `STLLoader`: the counts and bounds `🦀️.rs` expects are what a third-party reader finds. */
++import { expect, test } from "bun:test";
++import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
++import fixture from "../🧫️fixtures/🔣️.json";
++
++type Point = [number, number, number];
++type Case = { name: string; header: string; triangles?: Point[][]; grid?: { columns: number; rows: number; step: number }; trailing?: number; declared?: number; expect: { triangles: number; minimum: number[]; maximum: number[] } };
++
++function triangles(row: Case): Point[][] {
++  if (!row.grid) return row.triangles ?? [];
++  const { columns, rows, step } = row.grid;
++  return Array.from({ length: rows * columns }, (_, index) => [(index % columns) * step, Math.floor(index / columns) * step] as const).flatMap(([x, y]): Point[][] => [
++    [[x, y, 0], [x + step, y, 0], [x + step, y + step, 0]],
++    [[x, y, 0], [x + step, y + step, 0], [x, y + step, 0]],
++  ]);
++}
++
++/** 🧱️ The bytes of a case, the same layout the Rust test writes. */
++function file(row: Case): ArrayBuffer {
++  const list = triangles(row);
++  const bytes = new ArrayBuffer(84 + list.length * 50 + (row.trailing ?? 0));
++  const view = new DataView(bytes);
++  new Uint8Array(bytes).set(new TextEncoder().encode(row.header));
++  view.setUint32(80, row.declared ?? list.length, true);
++  list.forEach((triangle, index) => triangle.flat().forEach((value, at) => view.setFloat32(84 + index * 50 + 12 + at * 4, value, true)));
++  return bytes;
++}
++
++for (const row of fixture.files as Case[]) {
++  test(`STLLoader reads ${row.name} as the fixture says`, () => {
++    const geometry = new STLLoader().parse(file(row));
++    geometry.computeBoundingBox();
++    expect(geometry.getAttribute("position").count / 3).toBe(row.expect.triangles);
++    expect(geometry.boundingBox!.min.toArray()).toEqual(row.expect.minimum);
++    expect(geometry.boundingBox!.max.toArray()).toEqual(row.expect.maximum);
++  });
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🧫️fixtures/🔣️.json
+@@ -0,0 +1,15 @@
++{
++  "files": [
++    { "name": "one triangle", "header": "semio", "triangles": [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]], "expect": { "triangles": 1, "minimum": [0, 0, 0], "maximum": [1, 1, 0] } },
++    { "name": "grid larger than two pages", "header": "semio", "grid": { "columns": 40, "rows": 40, "step": 0.5 }, "expect": { "triangles": 3200, "minimum": [0, 0, 0], "maximum": [20, 20, 0] } },
++    { "name": "trailing bytes after the last facet", "header": "semio", "triangles": [[[-2, -3, -4], [1, 0, 0], [0, 1, 0]]], "trailing": 7, "expect": { "triangles": 1, "minimum": [-2, -3, -4], "maximum": [1, 1, 0] } }
++  ],
++  "refusals": [
++    { "name": "count beyond the bytes", "header": "semio", "triangles": [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]], "declared": 2, "expect": "whole binary STL" },
++    { "name": "text STL", "header": "solid cube", "triangles": [], "declared": 100, "expect": "binary STL" },
++    { "name": "no triangles", "header": "semio", "triangles": [], "expect": "no triangles" },
++    { "name": "over the limit of the caller", "header": "semio", "grid": { "columns": 2, "rows": 2, "step": 1 }, "maximum": 7, "expect": "at most" }
++  ],
++  "limits": { "import": 1500000, "modelling": 100000 },
++  "chunks": [1, 49, 83, 85, 4096, 65536]
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🦀️.rs
+@@ -21,6 +21,9 @@
+ pub use mesh_operator_io::*;
+ #[path = "🚪️interchange/🦀️.rs"]
+ mod interchange;
++#[path = "📥️content-stl/🦀️.rs"]
++mod content_stl;
++pub use content_stl::*;
+ #[path = "🧮️operator-core/🦀️.rs"]
+ mod operator_core;
+ pub use operator_core::*;
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs
+@@ -41,6 +41,7 @@
+ use combine_source::CombineSource;
+ use semio_framework_value::{ErasedSnapshotRetirement,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll,OriginalRetirementPoll};
+ use super::interchange::{BinaryMeshFormat, BinaryMeshSource, BinaryMeshWriter};
++use super::content_stl::{StlImportState, StlMeshSource};
+ use super::{LIMIT, settled, add_progress, affine_matrix, analyze, bridge_anchors, component_pivot, component_vertices, count, decode_mesh, drive_job, encode_mesh, invalid, mesh_error, mesh_output, modeling_slice, operator_progress, positive, read_mesh, scalar, selection, sync_grant, tessellation_slice, turn_grant, value_error, vector};
+ 
+ 
+@@ -136,6 +137,7 @@
+     Obj(ObjSourceCursor),
+     Combine(CombineSource),
+     Binary(BinaryMeshSource),
++    Content(StlMeshSource),
+ }
+ 
+ impl MeshSourcePreparation {
+@@ -145,12 +147,13 @@
+             Self::Obj(_) => "mesh-source-obj",
+             Self::Combine(source) => source.phase(),
+             Self::Binary(source) => source.phase(),
++            Self::Content(_) => "mesh-source-content",
+         }
+     }
+ }
+ 
+ #[derive(semio_framework_value::RetireOwned)]
+-pub enum MeshJobOutput { Mesh(MeshOutputState), Analysis(MeshAnalysisState), Inspection(MeshInspectionState) }
++pub enum MeshJobOutput { Mesh(MeshOutputState), Analysis(MeshAnalysisState), Inspection(MeshInspectionState), Import(StlImportState) }
+ pub struct MeshImportState {
+     pub session: Option<Session>,
+     pub tessellation: Option<MeshTessellationJob>,
+@@ -161,9 +164,9 @@
+     pub fault: Option<EvalError>,
+ }
+ impl MeshJobOutput {
+-    pub fn phase(&self)->&'static str { match self { Self::Mesh(value)=>value.phase(),Self::Analysis(value)=>value.phase(),Self::Inspection(_)=>"mesh-inspect" } }
+-    pub fn estimate(&self)->usize { match self { Self::Mesh(value)=>value.estimate(),Self::Analysis(value)=>value.estimate(),Self::Inspection(value)=>value.estimate() } }
+-    pub fn advance(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Dictionary>,EvalError> { match self { Self::Mesh(value)=>value.advance(cx),Self::Analysis(value)=>value.advance(cx),Self::Inspection(value)=>value.advance() } }
++    pub fn phase(&self)->&'static str { match self { Self::Mesh(value)=>value.phase(),Self::Analysis(value)=>value.phase(),Self::Inspection(_)=>"mesh-inspect",Self::Import(_)=>"mesh-import-stl" } }
++    pub fn estimate(&self)->usize { match self { Self::Mesh(value)=>value.estimate(),Self::Analysis(value)=>value.estimate(),Self::Inspection(value)=>value.estimate(),Self::Import(value)=>value.estimate() } }
++    pub fn advance(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Dictionary>,EvalError> { match self { Self::Mesh(value)=>value.advance(cx),Self::Analysis(value)=>value.advance(cx),Self::Inspection(value)=>value.advance(),Self::Import(value)=>value.advance() } }
+ }
+ 
+ enum MeshInspectionKind { Vertex(VertexId), Edge(EdgeId), Face(FaceId) }
+@@ -535,17 +538,20 @@
+     }
+     pub fn preparation(operation:&'static str,session:Session,input:&Dictionary)->Result<Self,EvalError> {
+         Self::source_text(operation,input)?;
+-        if matches!(operation,"combine"|"intersect"|"difference"|"union") {Self::named_mesh_text("other",input)?;}
++        let referenced=if uses_source_text(operation) {None} else {StlMeshSource::of(input.get("mesh"))?};
++        if matches!(operation,"combine"|"intersect"|"difference"|"union") {
++            if referenced.is_some()||StlMeshSource::of(input.get("other"))?.is_some() {return Err(invalid("This operator cannot read an imported file directly; add Triangulate between them. | Dieser Operator kann eine importierte Datei nicht direkt lesen; füge Triangulieren dazwischen ein."));}
++            Self::named_mesh_text("other",input)?;
++        }
+         let progress=neural_engine::OperatorProgress {phase:"mesh-source-parse",units_done:0,units_total:1};
+-        Ok(Self {job:None,surface:None,brep_job:None,import:None,preparation:Some(MeshPreparation {operation,session:Some(session),input:None,source:Some(match operation {
++        Ok(Self {job:None,surface:None,brep_job:None,import:None,preparation:Some(MeshPreparation {operation,session:Some(session),input:None,source:Some(match referenced {Some(source)=>MeshSourcePreparation::Content(source),None=>match operation {
+             "importObj" => MeshSourcePreparation::Obj(ObjSourceCursor::new()),
+             "combine"|"intersect"|"difference"|"union" => MeshSourcePreparation::Combine(CombineSource::new(operation)),
+-            "importStl" => MeshSourcePreparation::Binary(BinaryMeshSource::new(BinaryMeshFormat::Stl)),
+-            "importGlb" => MeshSourcePreparation::Binary(BinaryMeshSource::new(BinaryMeshFormat::Glb)),
++            "importGlb" => MeshSourcePreparation::Binary(BinaryMeshSource::new()),
+             _ => MeshSourcePreparation::Polygon(PolygonSourcePreparation::new()),
+-        }),reconstruction:None,next:None,input_retirement:Default::default(),retire_input:false}),retirement:None,decimation:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,progress,cancelled:false})
++        }}),reconstruction:None,next:None,input_retirement:Default::default(),retire_input:false}),retirement:None,decimation:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,progress,cancelled:false})
+     }
+-    pub fn source_text<'a>(operation:&str,input:&'a Dictionary)->Result<&'a str,EvalError> {if uses_source_text(operation) {return input.get("data").and_then(Value::as_dictionary).and_then(|text|text.get("value")).and_then(Value::as_atom).and_then(Atom::as_str).ok_or_else(||invalid("data must be text"));}Self::named_mesh_text("mesh",input)}
++    pub fn source_text<'a>(operation:&str,input:&'a Dictionary)->Result<&'a str,EvalError> {if uses_source_text(operation) {return input.get("data").and_then(Value::as_dictionary).and_then(|text|text.get("value")).and_then(Value::as_atom).and_then(Atom::as_str).ok_or_else(||invalid("data must be text"));}if input.get("mesh").and_then(Value::as_dictionary).is_some_and(|mesh|mesh.get("source").is_some()) {return Ok("");}Self::named_mesh_text("mesh",input)}
+     fn named_mesh_text<'a>(channel:&str,input:&'a Dictionary)->Result<&'a str,EvalError> {
+         let mesh=input.get(channel).and_then(Value::as_dictionary).filter(|mesh|mesh.schema()==Some("mesh")).ok_or_else(||invalid(format!("{channel} requires a mesh")))?;
+         mesh.get("data").and_then(Value::as_atom).and_then(Atom::as_str).ok_or_else(||invalid(format!("{channel} data is missing")))
+@@ -653,6 +659,11 @@
+                         }
+                     }
+                     MeshSourcePreparation::Binary(source) => source.step(text).and_then(|mesh| mesh.map(reconstruct_binary).transpose()),
++                    MeshSourcePreparation::Content(source) => {
++                        let mesh = source.step().and_then(|mesh| mesh.map(reconstruct_binary).transpose());
++                        (self.progress.units_done, self.progress.units_total) = source.progress();
++                        mesh
++                    }
+                 };
+                 match prepared {
+                     Ok(Some(job))=>{state.reconstruction=Some(job);self.retirement=Some(MeshRetirement::Source(state.source.take().unwrap()));self.progress.phase="mesh-source-capture";},
+@@ -778,6 +789,9 @@
+     pub fn analysis(mesh:HalfedgeMesh)->Result<Self,EvalError> {
+         Ok(Self::with_output(MeshJobOutput::Analysis(MeshAnalysisState::new(mesh)?)))
+     }
++    pub fn content_import(input:&Dictionary)->Result<Self,EvalError> {
++        Ok(Self::with_output(MeshJobOutput::Import(StlImportState::new(input)?)))
++    }
+     fn with_output(output: MeshJobOutput) -> Self {
+         Self { job: None, surface: None, brep_job: None, import: None, preparation: None, retirement: None, decimation: None,pending_output: None, value_retirement: Default::default(), receipt: Default::default(), pending_input: None, fault: None, modeling_base: 0, progress: neural_engine::OperatorProgress { units_done: 0, units_total: output.estimate(), phase: output.phase() }, output: Some(output), cancelled: false }
+     }
+@@ -1026,7 +1040,7 @@
+ }
+ 
+ fn uses_source_text(operation: &str) -> bool {
+-    matches!(operation, "construct" | "importObj" | "importStl" | "importGlb")
++    matches!(operation, "construct" | "importObj" | "importGlb")
+ }
+ 
+ fn surface_flag(input: &Dictionary, field: &str) -> Result<bool, EvalError> {
+@@ -1042,6 +1056,7 @@
+ impl MeshOperation {
+     pub fn plan_job(&self, input: &Dictionary) -> Result<Option<MeshOperatorJob>, EvalError> {
+         if self.0=="transform" {HalfedgeMesh::validate_affine_matrix(affine_matrix(input)?).map_err(mesh_error)?;}
++        if self.0=="importStl" {return Ok(Some(MeshOperatorJob::content_import(input)?));}
+         if uses_source_text(self.0) {return Ok(Some(MeshOperatorJob::preparation(self.0,self.1.clone(),input)?));}
+         let primitive=match self.0 {
+             "box"=>Some(HalfedgeMesh::box_primitive_job(positive(input,"width")?,positive(input,"height")?,positive(input,"depth")?)),
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📇️registration/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📇️registration/🦀️.rs
+@@ -86,7 +86,11 @@
+         if matches!(operation,"combine"|"intersect"|"difference"|"union") { inputs.push(ChannelSpec::requires("other", &[&id]).with_value_types(&["mesh"])); }
+         if operation == "construct" { inputs.push(ChannelSpec::text_default("data", r#"{"vertices":[[0,0,0],[1,0,0],[0,1,0]],"faces":[[0,1,2]]}"#, &[&id])); }
+         if operation == "importObj" { inputs.push(ChannelSpec::text_default("data", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", &[&id])); }
+-        if matches!(operation, "importStl" | "importGlb") { inputs.push(ChannelSpec::requires("data", &[&id]).with_value_types(&["text"])); }
++        if operation == "importGlb" { inputs.push(ChannelSpec::requires("data", &[&id]).with_value_types(&["text"])); }
++        if operation == "importStl" {
++            inputs.push(ChannelSpec::requires("data", &[&id]).with_value_types(&["content"]));
++            inputs.push(number_channel(semio_framework_content_feed::DECODER_VERSION_CHANNEL, &id, super::STL_DECODER_VERSION));
++        }
+         if operation == "fromBrep" { inputs.push(geometry_channel("geometry", &id)); }
+         if matches!(operation, "extrude" | "inset" | "subdivide" | "flip" | "deleteFaces" | "moveVertices" | "loopCut" | "bevel" | "dissolveEdges") {
+             inputs.push(ChannelSpec::requires(match operation { "moveVertices" => "vertices", "loopCut" | "bevel" | "dissolveEdges" => "edges", _ => "faces" }, &[&id]).with_value_types(&["text"]).with_default(Value::Dictionary(text_dictionary("[0]"))));
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🚪️interchange/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🚪️interchange/🦀️.rs
+@@ -1,11 +1,11 @@
+ //! 📼️ Binary mesh interchange inside the Flow mesh job.
+ use semio_os_flow_mesh::decode_base64;
+ use neural_engine::EvalError;
+-use semio_framework_mesh_engine::{MeshData, io::binary::{BinaryStlReader, BinaryStlWriter, glb_document::GlbDocumentReader, stream::GlbCursor}};
++use semio_framework_mesh_engine::{MeshData, io::binary::{BinaryStlWriter, glb_document::GlbDocumentReader, stream::GlbCursor}};
+ use super::{LIMIT, invalid};
+ use semio_framework_value::{RetainedAllocationEffect, retained_clone::RetainedCloneProgress};
+ 
+-/// 🗃️ Binary mesh formats use typed text channels carrying standard base64.
++/// 🗃️ Binary mesh formats; their text channels carry standard base64.
+ #[derive(Clone, Copy, semio_framework_value::RetireOwned)]
+ pub enum BinaryMeshFormat { Stl, Glb }
+ 
+@@ -54,22 +54,20 @@
+     }
+ }
+ 
+-/// 🧵️ Captures a bounded base64 chunk per turn before the format codec reads the binary document.
++/// 🧵️ Captures a bounded base64 chunk of a GLB per turn before its codec reads the binary document.
+ #[derive(semio_framework_value::RetireOwned)]
+ pub struct BinaryMeshSource {
+-    format: BinaryMeshFormat,
+     offset: usize,
+     carry: [u8; 3],
+     carry_len: usize,
+     padded: bool,
+     bytes: Vec<u8>,
+-    stl: Option<BinaryStlReader>,
+     glb: Option<GlbDocumentReader>,
+ }
+ 
+ impl BinaryMeshSource {
+-    pub fn new(format: BinaryMeshFormat) -> Self {
+-        Self { format, offset: 0, carry: [0; 3], carry_len: 0, padded: false, bytes: Vec::new(), stl: None, glb: None }
++    pub fn new() -> Self {
++        Self { offset: 0, carry: [0; 3], carry_len: 0, padded: false, bytes: Vec::new(), glb: None }
+     }
+ 
+     pub fn phase(&self) -> &'static str {
+@@ -81,8 +79,7 @@
+     }
+ 
+     pub fn needs_glb_effect(&self, text: &str) -> bool {
+-        matches!(self.format, BinaryMeshFormat::Glb) && self.offset == text.len()
+-            && self.carry_len == 0
++        self.offset == text.len() && self.carry_len == 0
+     }
+ 
+     pub fn step_glb(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<MeshData>, EvalError> {
+@@ -98,15 +95,7 @@
+         if text.len() > 16_000_000 { return Err(invalid("binary mesh input exceeds 16 MB of text")); }
+         if self.offset == text.len() {
+             if self.carry_len != 0 { return Err(invalid("base64 mesh input has an incomplete final group")); }
+-            return match self.format {
+-                BinaryMeshFormat::Stl => {
+-                    if self.stl.is_none() {
+-                        self.stl = Some(BinaryStlReader::new(&self.bytes, LIMIT).map_err(invalid)?);
+-                    }
+-                    self.stl.as_mut().unwrap().step(&self.bytes, 64).map_err(invalid)
+-                }
+-                BinaryMeshFormat::Glb => Err(invalid("GLB requires an original decode turn")),
+-            };
++            return Err(invalid("GLB requires an original decode turn"));
+         }
+         let mut chunk = [0u8; 4099];
+         chunk[..self.carry_len].copy_from_slice(&self.carry[..self.carry_len]);
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📦️packages/🦀️rust/Cargo.toml
+@@ -29,6 +29,8 @@
+ semio-os-flow-mesh = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎒️mesh/📦️packages/🦀️rust" }
+ neural_engine = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
+ semio-plugin = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
++semio-plugin-extension = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/📦️packages/🦀️rust" }
++semio-framework-content-feed = { path = "../../../../../../../../🧰️framework/🔨️modules/🚚️content-feed/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+ serde_json.workspace = true
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json
+@@ -84,7 +84,7 @@
+   "brep.mesh.fromBrep": {"group": {"en": "Mesh Conversion", "de": "Netzumwandlung"}, "name": {"en": "Mesh from B-Rep", "de": "Netz aus B-Rep"}, "summary": {"en": "Tessellates geometry into a mesh.", "de": "Zerlegt Geometrie in ein Netz."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "deflection": {"en": "Deflection", "de": "Abweichung"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.importGlb": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from GLB", "de": "Netz aus GLB"}, "summary": {"en": "Reads a mesh from GLB data.", "de": "Liest ein Netz aus GLB-Daten."}, "channels": {"data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.importObj": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from OBJ", "de": "Netz aus OBJ"}, "summary": {"en": "Reads a mesh from OBJ text.", "de": "Liest ein Netz aus OBJ-Text."}, "channels": {"data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+-  "brep.mesh.importStl": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from STL", "de": "Netz aus STL"}, "summary": {"en": "Reads a mesh from STL data.", "de": "Liest ein Netz aus STL-Daten."}, "channels": {"data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
++  "brep.mesh.importStl": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from STL", "de": "Netz aus STL"}, "summary": {"en": "Reads a mesh from an imported binary STL file.", "de": "Liest ein Netz aus einer importierten binären STL-Datei."}, "channels": {"decoderVersion": {"en": "Reader Version", "de": "Leserversion"}, "data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.inset": {"group": {"en": "Mesh Editing", "de": "Netzbearbeitung"}, "name": {"en": "Inset Mesh Faces", "de": "Netzflächen einrücken"}, "summary": {"en": "Adds smaller faces inside chosen faces.", "de": "Setzt kleinere Flächen in gewählte Flächen."}, "channels": {"mesh": {"en": "Mesh", "de": "Netz"}, "faces": {"en": "Faces", "de": "Flächen"}, "amount": {"en": "Amount", "de": "Betrag"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.inspectEdge": {"group": {"en": "Mesh Analysis", "de": "Netzanalyse"}, "name": {"en": "Inspect Mesh Edge", "de": "Netzkante ansehen"}, "summary": {"en": "The ends and length of one edge.", "de": "Enden und Länge einer Kante."}, "channels": {"mesh": {"en": "Mesh", "de": "Netz"}, "index": {"en": "Index", "de": "Nummer"}, "start": {"en": "Start", "de": "Anfang"}, "end": {"en": "End", "de": "Ende"}, "length": {"en": "Length", "de": "Länge"}}},
+   "brep.mesh.inspectFace": {"group": {"en": "Mesh Analysis", "de": "Netzanalyse"}, "name": {"en": "Inspect Mesh Face", "de": "Netzfläche ansehen"}, "summary": {"en": "The corners, normal and center of one face.", "de": "Ecken, Normale und Mitte einer Fläche."}, "channels": {"mesh": {"en": "Mesh", "de": "Netz"}, "index": {"en": "Index", "de": "Nummer"}, "vertices": {"en": "Vertices", "de": "Ecken"}, "normal": {"en": "Normal", "de": "Normale"}, "center": {"en": "Center", "de": "Mittelpunkt"}}},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🏷️catalogue/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🏷️catalogue/🔣️.json
+@@ -229,6 +229,7 @@
+     "d2": {"code": "D2", "abbreviation": "d2"},
+     "data": {"code": "Da", "abbreviation": "data"},
+     "dataOut": {"code": "Da", "abbreviation": "Da"},
++    "decoderVersion": {"code": "RV", "abbreviation": "RV"},
+     "deflection": {"code": "Df", "abbreviation": "Df"},
+     "degenerateTriangles": {"code": "DT", "abbreviation": "DT"},
+     "degree": {"code": "Dg", "abbreviation": "Dg"},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🪪️channels/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🪪️channels/🔣️.json
+@@ -397,7 +397,7 @@
+       "expected": {
+         "data": {
+           "valueTypes": [
+-            "text"
++            "content"
+           ],
+           "cardinality": "!"
+         }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json
+@@ -56,7 +56,6 @@
+     "meshOther": {"operator": "brep.mesh.translate", "input": {"mesh": {"ref": "meshBox.meshOut"}, "offset": [0.5, 0, 0]}},
+     "meshFar": {"operator": "brep.mesh.translate", "input": {"mesh": {"ref": "meshBox.meshOut"}, "offset": [5, 0, 0]}},
+     "meshPlane": {"operator": "brep.mesh.plane", "input": {}},
+-    "meshStl": {"operator": "brep.mesh.exportStl", "input": {"mesh": {"ref": "meshBox.meshOut"}}},
+     "meshGlb": {"operator": "brep.mesh.exportGlb", "input": {"mesh": {"ref": "meshBox.meshOut"}}}
+   },
+   "cases": [
+@@ -283,7 +282,7 @@
+     {"name": "mesh.union", "operator": "brep.mesh.union", "input": {"mesh": {"ref": "meshBox.meshOut"}, "other": {"ref": "meshOther.meshOut"}}},
+     {"name": "mesh.fromBrep", "operator": "brep.mesh.fromBrep", "input": {"geometry": {"ref": "box.solid"}}},
+     {"name": "mesh.importGlb", "operator": "brep.mesh.importGlb", "input": {"data": {"ref": "meshGlb.glb"}}},
+-    {"name": "mesh.importStl", "operator": "brep.mesh.importStl", "input": {"data": {"ref": "meshStl.stl"}}},
++    {"name": "mesh.importStl refuses a file the extension does not hold", "operator": "brep.mesh.importStl", "input": {"data": {"content": {"root": "0000000000000000000000000000000000000000000000000000000000000000", "byteSize": 134, "mediaType": "model/stl"}}}, "refusal": "not held"},
+     {"name": "prim3d.convexHull", "operator": "brep.prim3d.convexHull", "input": {"points": {"list": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]}}, "expect": [{"channel": "solid", "volume": 0.16666666666666666}]},
+     {"name": "solid.chamfer", "operator": "brep.solid.chamfer", "input": {"geometry": {"ref": "box.solid"}}},
+     {"name": "solid.chamferAsymmetric", "operator": "brep.solid.chamferAsymmetric", "input": {"geometry": {"ref": "box.solid"}}},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧭️modelling.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧭️modelling.rs
+@@ -47,6 +47,11 @@
+             serde_json::Value::Bool(flag) => Value::Dictionary(Dictionary::with_schema("boolean").insert("value", Value::Atom(neural_engine::Atom::Boolean(*flag)))),
+             serde_json::Value::Array(_) => Value::Dictionary(point_dictionary(xyz(value))),
+             object if object.get("ref").is_some() => self.reference(object["ref"].as_str().unwrap()),
++            object if object.get("content").is_some() => {
++                let file = &object["content"];
++                let content = semio_s_plugin_flow_brep_mesh::ContentFile { root: file["root"].as_str().unwrap().into(), byte_size: file["byteSize"].as_u64().unwrap(), media_type: file["mediaType"].as_str().unwrap().into() };
++                Value::Dictionary(content.dictionary())
++            }
+             object if object.get("list").is_some() => {
+                 let items: Vec<Value> = object["list"].as_array().unwrap().iter().map(|item| self.value(item)).collect();
+                 listed(items)

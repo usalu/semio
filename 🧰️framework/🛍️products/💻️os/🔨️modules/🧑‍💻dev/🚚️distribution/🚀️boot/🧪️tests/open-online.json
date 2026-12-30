@@ -1,0 +1,21 @@
+[
+  {
+    "mode": "pending",
+    "locale": "en",
+    "button": "Open online",
+    "starting": "Starting the editor"
+  },
+  {
+    "mode": "cancelled",
+    "locale": "de",
+    "button": "Online öffnen",
+    "cancel": "Abbrechen",
+    "starting": "Editor wird gestartet"
+  },
+  {
+    "mode": "failed",
+    "locale": "en",
+    "button": "Open online",
+    "starting": "Starting the editor"
+  }
+]

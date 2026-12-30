@@ -26,7 +26,7 @@ pub fn definition() -> PanelTabDefinition {
 
 /// 📚️ Normative reference tables — same γ_M and rolled HEB properties `evaluate()` reads.
 pub fn reference_tables(locale: semio_ui_locale::Locale) -> Vec<CatalogueTable> {
-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1993_field_meta));
     tables.extend([partial_factor_table(), section_property_table(), verification_catalogue_table::<En1993Cases>("EN 1993", AnnexChoice::En, "", locale)]);
     tables
 }

@@ -1,5 +1,12 @@
 //! 🧪️ Construction thresholds against their shared neutral fixture.
 use semio_s_artifact_norm_din4108_checks::part_3::construction_cases::*;
+use semio_s_plugin_norm_compliance::ndp_common;
+
+#[path = "../../../🧪️tests/📎️registry-rows/🦀️.rs"]
+mod registry_rows;
+
+#[path = "../../../🧪️tests/🔽️offered-choices/🦀️.rs"]
+mod offered_choices;
 
 #[test]
 fn drying_reserve_balance_reaches_design_catalogue() {
@@ -14,8 +21,34 @@ fn drying_reserve_balance_reaches_design_catalogue() {
         for key in ["panel", "condensation", "basis", "plane"] { case.values.texts.insert(format!("reserve_{key}"), row[key].as_str().unwrap().into()); }
         for key in ["mc", "mev"] { case.values.numbers.insert(format!("reserve_{key}"), row[key].as_f64().unwrap()); }
         let expected = match row["expected"].as_str().unwrap() { "Pass" => CheckStatus::Pass, "Fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
-        assert_eq!(Din4108Cases::evaluate(&entry, AnnexChoice::De, &case)[0].status, expected, "{row}");
+        assert_eq!(Din4108Cases::compared(&entry, AnnexChoice::De, &case)[0].status, expected, "{row}");
     }
+}
+
+#[test]
+fn a_met_limit_that_only_the_program_knows_stays_open() {
+    use semio_s_artifact_norm_din4108_checks::design_cases::Din4108Cases;
+    use semio_s_plugin_norm_compliance::design_case::{seed, CaseCatalogue};
+    use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
+    let mut opened = 0;
+    for entry in Din4108Cases::entries() {
+        let case = seed::<Din4108Cases>(&entry, "seeded");
+        let compared = Din4108Cases::compared(&entry, AnnexChoice::De, &case);
+        let judged = Din4108Cases::evaluate(&entry, AnnexChoice::De, &case);
+        assert_eq!(compared.len(), judged.len(), "{}", entry.id);
+        for (before, after) in compared.iter().zip(&judged) {
+            if before.status == CheckStatus::Pass && !Din4108Cases::rests_on_a_known_limit(entry.id) {
+                opened += 1;
+                assert_eq!(after.status, CheckStatus::UnverifiedBasis, "{}", entry.id);
+                for text in [&after.explanation.en, &after.explanation.de] {
+                    assert!(text.contains(entry.clause) || (!after.ndps().is_empty() && after.ndps().iter().all(|id| text.contains(id.as_str()))), "{}: {text}", entry.id);
+                }
+            } else {
+                assert_eq!((before.status, before.utilization, &before.explanation), (after.status, after.utilization, &after.explanation), "{}", entry.id);
+            }
+        }
+    }
+    assert!(opened > 0, "no seeded case meets a limit");
 }
 
 #[test]
@@ -30,7 +63,7 @@ fn masonry_cladding_case_matches_neutral_boundaries() {
         for (index, key) in [(1, "route"), (2, "basis"), (3, "evidence")] { case.values.texts.insert(format!("masonry_cladding_{key}"), fields[index].into()); }
         for (index, key) in [(4, "joint"), (5, "opening")] { if let Ok(value) = fields[index].parse() { case.values.numbers.insert(format!("masonry_cladding_{key}"), value); } }
         let expected = match fields[6] { "true" => CheckStatus::Pass, "false" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
-        assert_eq!(Din4108Cases::evaluate(&entry, AnnexChoice::De, &case)[0].status, expected, "{row}");
+        assert_eq!(Din4108Cases::compared(&entry, AnnexChoice::De, &case)[0].status, expected, "{row}");
     }
 }
 
@@ -55,7 +88,7 @@ fn roof_diffusion_exception_is_available_in_the_case_catalogue() {
                 case.values.numbers.insert(format!("diffusion_{key}_sd"), value);
             }
         }
-        let result = Din4108Cases::evaluate(entry, AnnexChoice::De, &case);
+        let result = Din4108Cases::compared(entry, AnnexChoice::De, &case);
         assert_eq!(result.len(), 1, "{row}");
         let expected = if row["expected"] == true { CheckStatus::Info } else { CheckStatus::UnverifiedBasis };
         assert_eq!(result[0].status, expected, "{row}");
@@ -67,7 +100,7 @@ fn construction_thresholds_match_neutral_fixtures() {
     let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/📐annex-a-constructions/🔣️.json")).unwrap();
     for case in cases["attic"].as_array().unwrap() {
         let [area, openings, upper, insulation, air_seal, fraction] = serde_json::from_value::<[f64; 6]>(case["inputs"].clone()).unwrap();
-        let outcome = attic_ceiling_limits(AtticCeiling {
+        let outcome = attic_ceiling_limits(ndp_common, AtticCeiling {
             attic_area_m2: area,
             ventilation_openings_m2: openings,
             upper_sd_m: upper,
@@ -78,18 +111,18 @@ fn construction_thresholds_match_neutral_fixtures() {
         assert_eq!(outcome, case["outcome"].as_bool(), "{case}");
     }
     for case in cases["perimeter"].as_array().unwrap() {
-        assert_eq!(perimeter_slab_limit(case[0].as_f64().unwrap()), case[1].as_bool(), "{case}");
+        assert_eq!(perimeter_slab_limit(ndp_common, case[0].as_f64().unwrap()), case[1].as_bool(), "{case}");
     }
     for case in cases["wall"].as_array().unwrap() {
         let sd = case[1].as_f64().unwrap_or(f64::NAN);
-        assert_eq!(interior_wall_limit(case[0].as_f64().unwrap(), sd), case[2].as_bool(), "{case}");
+        assert_eq!(interior_wall_limit(ndp_common, case[0].as_f64().unwrap(), sd), case[2].as_bool(), "{case}");
     }
     for case in cases["roof_table3"].as_array().unwrap() {
         let [outboard, inboard, fraction] = serde_json::from_value::<[f64; 3]>(case["inputs"].clone()).unwrap();
-        assert_eq!(unventilated_roof_limit(outboard, inboard, fraction), case["outcome"].as_bool(), "{case}");
+        assert_eq!(unventilated_roof_limit(ndp_common, outboard, inboard, fraction), case["outcome"].as_bool(), "{case}");
     }
     for row in cases["slab"].as_array().unwrap() {
-        assert_eq!(internal_slab_sd_recommendation(row[0].as_f64().unwrap()), row[1].as_bool(), "{row}");
+        assert_eq!(internal_slab_sd_recommendation(ndp_common, row[0].as_f64().unwrap()), row[1].as_bool(), "{row}");
     }
 }
 
@@ -100,7 +133,7 @@ fn variable_vapour_control_roofs_have_independent_evidence_results() {
     use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
 
     let entry = Din4108Cases::entries().into_iter().find(|entry| entry.id == "DINA-12").unwrap();
-    let status = |key| match key { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
+    let status = |key: &str| match key { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
     for row in include_str!("../variable-roof-sd.tsv").lines().skip(1) {
         let c: Vec<_> = row.split('\t').collect();
         let mut case = Din4108Cases::new_document_case(&entry, "roof");
@@ -109,10 +142,10 @@ fn variable_vapour_control_roofs_have_independent_evidence_results() {
         for (index, key) in ["wet_rh", "wet_sd", "dry_rh", "dry_sd", "room_r", "total_r"].into_iter().enumerate() {
             if let Ok(value) = c[index + 1].parse() { case.values.numbers.insert(format!("variable_roof_{key}"), value); }
         }
-        let without_report = Din4108Cases::evaluate(&entry, AnnexChoice::De, &case);
+        let without_report = Din4108Cases::compared(&entry, AnnexChoice::De, &case);
         assert!(without_report.iter().all(|result| result.status == CheckStatus::UnverifiedBasis));
         case.values.texts.insert("variable_roof_report".into(), "Roof design and lab test".into());
-        let results = Din4108Cases::evaluate(&entry, AnnexChoice::De, &case);
+        let results = Din4108Cases::compared(&entry, AnnexChoice::De, &case);
         let expected = c[7..].iter().filter(|value| **value != "-").map(|value| status(*value)).collect::<Vec<_>>();
         assert_eq!(results.iter().map(|result| result.status).collect::<Vec<_>>(), expected, "{row}");
     }
@@ -132,7 +165,7 @@ fn inverted_roof_resistance_is_scoped_to_documented_light_construction() {
         for (index, key) in ["inverted_roof_mass", "inverted_roof_resistance"].into_iter().enumerate() {
             if let Ok(value) = c[index].parse() { case.values.numbers.insert(key.into(), value); }
         }
-        let status = |case| Din4108Cases::evaluate(&entry, AnnexChoice::De, case)[0].status;
+        let status = |case: &semio_s_plugin_norm_compliance::design_case::DesignCase| Din4108Cases::compared(&entry, AnnexChoice::De, case)[0].status;
         assert_eq!(status(&case), CheckStatus::UnverifiedBasis);
         case.values.texts.insert("inverted_roof_record".into(), "Roof assembly evidence".into());
         let expected = match c[2] {
@@ -152,7 +185,7 @@ fn figure14_height_and_cavity_share_remain_separate() {
     use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
 
     let entry = Din4108Cases::entries().into_iter().find(|entry| entry.id == "DINA-14").unwrap();
-    let status = |key| match key {
+    let status = |key: &str| match key {
         "pass" => CheckStatus::Pass,
         "fail" => CheckStatus::Fail,
         _ => CheckStatus::UnverifiedBasis,
@@ -166,10 +199,10 @@ fn figure14_height_and_cavity_share_remain_separate() {
             if let Ok(value) = c[index].parse() { case.values.numbers.insert(key.into(), value); }
         }
         case.values.texts.insert("joist_roof_layer3_record".into(), c[7].into());
-        let without_record = Din4108Cases::evaluate(&entry, AnnexChoice::De, &case);
+        let without_record = Din4108Cases::compared(&entry, AnnexChoice::De, &case);
         assert!(without_record.iter().all(|result| result.status == CheckStatus::UnverifiedBasis));
         case.values.texts.insert("joist_roof_record".into(), "Roof assembly evidence".into());
-        let assessments = Din4108Cases::evaluate(&entry, AnnexChoice::De, &case);
+        let assessments = Din4108Cases::compared(&entry, AnnexChoice::De, &case);
         assert_eq!(assessments.iter().map(|result| result.status).collect::<Vec<_>>(), [status(c[8]), status(c[9]), status(c[10]), status(c[11])], "{row}");
     }
 }
@@ -188,7 +221,7 @@ fn figure12_roof_limits_require_assembly_evidence() {
         for (index, key) in ["under_rafter_outboard_sd", "under_rafter_insulation_sd", "under_rafter_room_share"].into_iter().enumerate() {
             if let Ok(value) = c[index].parse() { case.values.numbers.insert(key.into(), value); }
         }
-        let status = |case| Din4108Cases::evaluate(&entry, AnnexChoice::De, case)[0].status;
+        let status = |case: &semio_s_plugin_norm_compliance::design_case::DesignCase| Din4108Cases::compared(&entry, AnnexChoice::De, case)[0].status;
         assert_eq!(status(&case), CheckStatus::UnverifiedBasis);
         case.values.texts.insert("under_rafter_record".into(), "Roof assembly evidence".into());
         let expected = match c[3] {
@@ -218,7 +251,7 @@ fn figure11_fixed_layer_and_cover_limits_require_documented_retrofit() {
         for (index, key) in ["underlay_sd", "boards", "wool", "rafters"].into_iter().enumerate() {
             if let Ok(value) = c[index].parse() { case.values.numbers.insert(format!("retrofit_roof_{key}"), value); }
         }
-        let status = |case| Din4108Cases::evaluate(&entry, AnnexChoice::De, case)[0].status;
+        let status = |case: &semio_s_plugin_norm_compliance::design_case::DesignCase| Din4108Cases::compared(&entry, AnnexChoice::De, case)[0].status;
         assert_eq!(status(&case), CheckStatus::UnverifiedBasis);
         case.values.texts.insert("retrofit_roof_record".into(), "Roof assembly evidence".into());
         let expected = match c[8] {
@@ -237,7 +270,7 @@ fn figure13_above_structure_criteria_and_vapour_routes() {
     use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
 
     let entry = Din4108Cases::entries().into_iter().find(|entry| entry.id == "DINA-17").unwrap();
-    let status = |key| match key { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail,
+    let status = |key: &str| match key { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail,
         "warning" => CheckStatus::Warning,
         "not-applicable" => CheckStatus::NotApplicable, _ => CheckStatus::UnverifiedBasis };
     for row in include_str!("../above-structure-roof.tsv").lines().skip(1) {
@@ -249,10 +282,10 @@ fn figure13_above_structure_criteria_and_vapour_routes() {
         for (index, key) in [(1, "sd"), (2, "insulation_sd"), (4, "share"), (6, "waterproofing_sd")] {
             if let Ok(value) = c[index].parse() { case.values.numbers.insert(format!("above_roof_{key}"), value); }
         }
-        let without_record = Din4108Cases::evaluate(&entry, AnnexChoice::De, &case);
+        let without_record = Din4108Cases::compared(&entry, AnnexChoice::De, &case);
         assert!(without_record.iter().all(|result| result.status == CheckStatus::UnverifiedBasis));
         case.values.texts.insert("above_roof_record".into(), "Roof assembly evidence".into());
-        let assessments = Din4108Cases::evaluate(&entry, AnnexChoice::De, &case);
+        let assessments = Din4108Cases::compared(&entry, AnnexChoice::De, &case);
         assert_eq!(assessments.iter().map(|result| result.status).collect::<Vec<_>>(), [status(c[7]), status(c[8]), status(c[9]), status(c[10])], "{row}");
     }
 }
@@ -273,7 +306,7 @@ fn fibre_rafter_figures_have_distinct_documented_limits() {
         for (index, key) in ["underlay_sd", "above_r", "airtight_sd", "cavity", "inside_r", "inside_sd"].into_iter().enumerate() {
             if let Ok(value) = c[index + 2].parse() { case.values.numbers.insert(format!("fibre_roof_{key}"), value); }
         }
-        let status = |case| Din4108Cases::evaluate(&entry, AnnexChoice::De, case)[0].status;
+        let status = |case: &semio_s_plugin_norm_compliance::design_case::DesignCase| Din4108Cases::compared(&entry, AnnexChoice::De, case)[0].status;
         assert_eq!(status(&case), CheckStatus::UnverifiedBasis);
         case.values.texts.insert("fibre_roof_record".into(), "Roof assembly evidence".into());
         let expected = match c[9] {
@@ -292,7 +325,7 @@ fn rigid_foam_figures_apply_material_and_roof_colour_branches() {
     use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
 
     let entry = Din4108Cases::entries().into_iter().find(|entry| entry.id == "DINA-19").unwrap();
-    let status = |key| match key { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
+    let status = |key: &str| match key { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
     for row in include_str!("../foam-rafter-roof.tsv").lines().skip(1) {
         let c: Vec<_> = row.split('\t').collect();
         let mut case = Din4108Cases::new_document_case(&entry, "roof");
@@ -302,10 +335,10 @@ fn rigid_foam_figures_apply_material_and_roof_colour_branches() {
         for (index, key) in ["exterior_sd", "foam_sd", "thickness", "cavity_r", "cavity_share"].into_iter().enumerate() {
             if let Ok(value) = c[index + 2].parse() { case.values.numbers.insert(format!("foam_roof_{key}"), value); }
         }
-        let without_record = Din4108Cases::evaluate(&entry, AnnexChoice::De, &case);
+        let without_record = Din4108Cases::compared(&entry, AnnexChoice::De, &case);
         assert!(without_record.iter().all(|result| result.status == CheckStatus::UnverifiedBasis));
         case.values.texts.insert("foam_roof_record".into(), "Roof assembly evidence".into());
-        let assessments = Din4108Cases::evaluate(&entry, AnnexChoice::De, &case);
+        let assessments = Din4108Cases::compared(&entry, AnnexChoice::De, &case);
         assert_eq!(assessments.iter().map(|result| result.status).collect::<Vec<_>>(), [status(c[9]), status(c[10]), status(c[11]), status(c[12])], "{row}");
     }
 }
@@ -317,7 +350,7 @@ fn rigid_foam_diffusion_distinguishes_variable_layer_and_room_share() {
     use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
 
     let entry = Din4108Cases::entries().into_iter().find(|entry| entry.id == "DINA-20").unwrap();
-    let status = |key| match key {
+    let status = |key: &str| match key {
         "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, "info" => CheckStatus::Info, _ => CheckStatus::UnverifiedBasis,
     };
     for row in include_str!("../foam-roof-diffusion.tsv").lines().skip(1) {
@@ -329,10 +362,10 @@ fn rigid_foam_diffusion_distinguishes_variable_layer_and_room_share() {
         for (index, key) in ["air_sd", "lining_sd", "room_share"].into_iter().enumerate() {
             if let Ok(value) = c[index + 2].parse() { case.values.numbers.insert(format!("foam_diffusion_{key}"), value); }
         }
-        let without_record = Din4108Cases::evaluate(&entry, AnnexChoice::De, &case);
+        let without_record = Din4108Cases::compared(&entry, AnnexChoice::De, &case);
         assert!(without_record.iter().all(|result| result.status == CheckStatus::UnverifiedBasis));
         case.values.texts.insert("foam_diffusion_record".into(), "Roof assembly evidence".into());
-        let results = Din4108Cases::evaluate(&entry, AnnexChoice::De, &case);
+        let results = Din4108Cases::compared(&entry, AnnexChoice::De, &case);
         let expected = c[5..].iter().filter(|value| **value != "-").map(|value| status(*value)).collect::<Vec<_>>();
         assert_eq!(results.iter().map(|result| result.status).collect::<Vec<_>>(), expected, "{row}");
     }
@@ -354,7 +387,7 @@ fn timber_frame_wall_routes_require_documented_matching_layers() {
         for (index, key) in [(4, "r"), (5, "sd")] {
             if let Ok(value) = c[index].parse() { case.values.numbers.insert(format!("timber_wall_{key}"), value); }
         }
-        let status = |case| Din4108Cases::evaluate(&entry, AnnexChoice::De, case)[0].status;
+        let status = |case: &semio_s_plugin_norm_compliance::design_case::DesignCase| Din4108Cases::compared(&entry, AnnexChoice::De, case)[0].status;
         assert_eq!(status(&case), CheckStatus::UnverifiedBasis);
         case.values.texts.insert("timber_wall_evidence".into(), "Wall construction evidence".into());
         let expected = match c[6] {
@@ -382,7 +415,7 @@ fn aerated_concrete_roof_lists_only_the_documented_assembly() {
         for (index, key) in ["build_up", "waterproofing", "no_vapour", "no_insulation"].into_iter().enumerate() {
             case.values.texts.insert(format!("aac_roof_{key}"), c[index].into());
         }
-        let status = |case| Din4108Cases::evaluate(&entry, AnnexChoice::De, case)[0].status;
+        let status = |case: &semio_s_plugin_norm_compliance::design_case::DesignCase| Din4108Cases::compared(&entry, AnnexChoice::De, case)[0].status;
         assert_eq!(status(&case), CheckStatus::UnverifiedBasis);
         case.values.texts.insert("aac_roof_record".into(), "Aerated-concrete roof assessment".into());
         let expected = match c[4] {
@@ -410,7 +443,7 @@ fn timber_wall_cladding_and_etics_routes_preserve_distinct_layer_limits() {
         for (index, key) in ["inboard_sd", "outboard_sd", "protection_sd"].into_iter().enumerate() {
             if let Ok(value) = c[index + 2].parse() { case.values.numbers.insert(format!("timber_layers_{key}"), value); }
         }
-        let status = |case| Din4108Cases::evaluate(&entry, AnnexChoice::De, case)[0].status;
+        let status = |case: &semio_s_plugin_norm_compliance::design_case::DesignCase| Din4108Cases::compared(&entry, AnnexChoice::De, case)[0].status;
         assert_eq!(status(&case), CheckStatus::UnverifiedBasis);
         case.values.texts.insert("timber_layers_evidence".into(), "Wall construction evidence".into());
         let expected = match c[6] {

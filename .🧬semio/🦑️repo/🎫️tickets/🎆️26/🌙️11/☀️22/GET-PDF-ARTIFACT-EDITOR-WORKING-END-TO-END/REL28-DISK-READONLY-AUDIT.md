@@ -1,0 +1,7 @@
+# Rel28 disk audit
+
+No additional multi-GB physically reclaimable space is established. Earlier `POC-DISK-RETENTION-0346.md` measured ticket scratch logical sums: out3 129 MB (retained PoC), guest-memory 115 MB, oracle-venv 94 MB (used by acceptance), fixtures 90 MB and p 89 MB. They require current owner and liveness confirmation; APFS sharing makes logical sums unreliable as physical recovery. The legacy 1.94 GB witness spill in `📓️legacy-witness-scratch-reclaim-1211.md` was already removed and is not a current candidate.
+
+`REL11-DISK-RECOVERY-BOUNDED-AUDIT.md` records 12–14 GB logical Cargo lanes but explicitly did not prove them idle or reclaimable. Active, queued and recently used units, shared extents, source and compiler volumes must remain under their owners and lease-aware collector. `NATIVE-DISK-RECOVERY-BOUNDARIES.md` records about 546 MB installer generations protected by installer lock, dispatch holds and grace, and a roughly 530 MB mounted Nx backing whose retirement precheck was unreadable; neither is an established safe candidate. `📓️ephemeral-cache-reclaim-2100.md` records only about 39 MB typecheck allocations, including an active namespace, without an established retirement owner.
+
+A current `repo cache status` attempt waited for capacity and was cancelled; these earlier numbers are leads, not live lease or free-space measurements. No GC, deletion, mount action, remote work or heavy scan was performed. Recheck owner custody and actual free bytes before any supported collection.

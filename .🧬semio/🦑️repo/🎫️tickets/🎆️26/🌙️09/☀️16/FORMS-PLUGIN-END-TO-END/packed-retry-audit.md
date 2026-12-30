@@ -1,0 +1,5 @@
+# Packed browser retry failure
+
+Receipt 20261226T161209083Z-22153-rzw4ir times out on the second Try again click. The test increments failures by request (browser/🟦️.ts:258-267), not by boot attempt. Boot downloads with two concurrent workers (🚀️boot/🟦️.ts:85-106), so the 503 and corrupted response can both be consumed during the first attempt before its abort; one click can then boot successfully. The timeout alone does not establish a product defect. The part verifier (🛰️routes/🟦️.ts:28-49) refuses non-OK or checksum mismatch before caching; boot catches the error and exposes retry (🚀️boot/🟦️.ts:160-163).
+
+Fix the test by isolating the two failure scenarios in separate fresh contexts, or explicitly gate each failure to a separate reload attempt and record that the intended 503/checksum failure occurred before each click. Assert error/retry visible after each controlled fault and startup after the final retry; do not simply remove the second click if retaining checksum-retry coverage.

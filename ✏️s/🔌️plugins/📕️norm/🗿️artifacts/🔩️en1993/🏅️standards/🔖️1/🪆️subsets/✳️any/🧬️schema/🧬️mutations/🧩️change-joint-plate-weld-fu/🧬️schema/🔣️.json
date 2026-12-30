@@ -31,6 +31,7 @@
     },
     "newWeldFu": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Weld reference tensile strength f_u",

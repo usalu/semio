@@ -18,6 +18,16 @@ test("a declaration with browser storage builds the shell with the browser libra
   expect(JSON.stringify(inputs)).toContain(SITE_STATIC_LOCAL_STORAGE_V1);
 });
 
+test("the actual Block Pages declaration selects the browser data folder", async () => {
+  const file = new URL("../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🧱️block/🌐️site/🔣️.json", import.meta.url);
+  const declaration = await Bun.file(file).json();
+  const environment = siteShellEnvironmentV1(declaration, {});
+  expect(siteStorageDefinesV1("build", undefined, { ...environment, SEMIO_STATIC_SITE: "1" })).toEqual({
+    "import.meta.env.VITE_S_DATA_DIR": '"/@browser"',
+    "import.meta.env.VITE_S_BROWSER_STORE": '"1"',
+  });
+});
+
 test("a field nobody routed stops the build", () => {
   expect(() => siteShellEnvironmentV1({ offline: true }, {})).toThrow("offline");
 });

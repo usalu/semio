@@ -22,7 +22,9 @@ async fn report_out_exports_the_computed_check_report() {
     let checks = value.get("checks").and_then(|c| c.as_array()).expect("checks array");
     assert!(!checks.is_empty());
     let summary = value.get("summary").expect("summary");
-    assert_eq!(summary.get("complies").and_then(|v| v.as_bool()), Some(true));
+    let count = |key: &str| summary.get(key).and_then(|v| v.as_u64()).expect("summary count");
+    assert_eq!((count("fail"), summary.get("complies").and_then(|v| v.as_bool())), (0, Some(false)), "nothing fails, and open rows keep the report from complying");
+    assert!(count("unverified") > 0);
     let ids: Vec<&str> = checks.iter().filter_map(|c| c.get("id").and_then(|v| v.as_str())).collect();
     assert!(ids.iter().any(|id| *id == "din18599.geg.ht-prime"), "ids={ids:?}");
     assert!(ids.iter().any(|id| *id == "din18599.geg.qp"), "ids={ids:?}");

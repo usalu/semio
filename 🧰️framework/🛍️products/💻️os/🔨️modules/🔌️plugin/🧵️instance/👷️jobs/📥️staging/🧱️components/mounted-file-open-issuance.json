@@ -1,0 +1,49 @@
+{
+  "instance": 7,
+  "operation": 42,
+  "generation": 3,
+  "sequence": 9,
+  "attempt": 2,
+  "cases": [
+    {
+      "name": "issued picker",
+      "mounted": true,
+      "issued": true,
+      "picker": true,
+      "request": 11,
+      "expected": true
+    },
+    {
+      "name": "other request",
+      "mounted": true,
+      "issued": true,
+      "picker": true,
+      "request": 12,
+      "expected": true
+    },
+    {
+      "name": "unowned picker",
+      "mounted": false,
+      "issued": true,
+      "picker": true,
+      "request": 11,
+      "expected": false
+    },
+    {
+      "name": "unissued picker",
+      "mounted": true,
+      "issued": false,
+      "picker": true,
+      "request": 11,
+      "expected": false
+    },
+    {
+      "name": "issued non-picker",
+      "mounted": true,
+      "issued": true,
+      "picker": false,
+      "request": 11,
+      "expected": false
+    }
+  ]
+}

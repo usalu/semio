@@ -2,8 +2,6 @@
 
 #![allow(async_fn_in_trait)]
 
-extern crate semio_os_kernel as dsl;
-extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
@@ -114,6 +112,9 @@ pub struct En1991Snapshot {
     #[dsl(unit = "m")]
     #[state(artifact)]
     pub fire_compartment_height: f64,
+    #[dsl(unit = "m2")]
+    #[state(artifact)]
+    pub fire_enclosing_area: f64,
     #[state(artifact)]
     pub fire_opening_factor: f64,
     #[state(artifact)]
@@ -385,13 +386,14 @@ impl En1991Snapshot {
             thermal_bridge_type: 1,
             delta_t_m: 0.0,
             storey_count: 3,
-            fire_mode: crate::FireMode::None,
-            fire_curve: crate::part_1_2::FireCurve::Standard,
+            fire_mode: FireMode::None,
+            fire_curve: part_1_2::FireCurve::Standard,
             fire_duration: 3600.0,
             assumed_gas_temperature: 1200.0,
             assumed_h_net: 25_000.0,
             fire_compartment_area: 100.0,
             fire_compartment_height: 3.0,
+            fire_enclosing_area: 320.0,
             fire_opening_factor: 0.04,
             fire_thermal_inertia: 1160.0,
             fire_occupancy: FireOccupancy::Office,
@@ -399,7 +401,7 @@ impl En1991Snapshot {
             assumed_qf_d: 420.0e6,
             construction_activity: "scaffolding".into(),
             assumed_construction_qk: 1500.0,
-            structure_kind: crate::StructureKind::Building,
+            structure_kind: StructureKind::Building,
             bridge_lane: 1,
             bridge_span: 20.0,
             bridge_lane_width: 3.0,
@@ -439,7 +441,7 @@ impl En1991Snapshot {
             silo_eccentricity: 0.0,
             silo_hopper_angle_deg: 60.0,
             bridge_curve_radius: 0.0,
-            fire_load_basis: crate::FireLoadBasis::OccupancyTable,
+            fire_load_basis: FireLoadBasis::OccupancyTable,
 floors: vec![FloorArea {
     id: "office-l1".into(),
     category: if annex == semio_s_plugin_norm_compliance::AnnexChoice::De { "B1" } else { "B" }.into(),
@@ -526,7 +528,7 @@ snow_guards: vec![],
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: semio_s_artifact_norm_en1991_model_typescript::LEAF, graphql: semio_s_artifact_norm_en1991_model_graphql::LEAF, json_schema: semio_s_artifact_norm_en1991_model_json_schema::LEAF, proto: semio_s_artifact_norm_en1991_model_proto::LEAF };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
 
 pub mod part_1_2 {
     /// 🔥️ Fire exposure curve family (EN 1991-1-2 §3.2 nominal / Annex A parametric).

@@ -1,0 +1,9 @@
+# Mouse hover exit during a keyboard stroke
+
+Draw's keyboard cursor sends its press directly to JsonLayersCanvasSession. A mouse hovering out of WasmCanvas while that keyboard stroke was held previously entered the renderer's pointerleave interruption path even though the renderer held no physical pointer. The session interpreted it as an interruption of the keyboard pencil lane, prematurely ended the sampled stroke and released its hold. A mounted WasmCanvas over the real Draw session reproduced that mismatch (red run 20261230T022811070Z-5917-hag02d).
+
+WasmCanvas now distinguishes an idle hover exit from interruption of its owned pointer. Draw's session implements a hover-only callback that clears ruler and hover feedback without terminating a different input's gesture. Idle stale pointer terminal events are ignored; owned pointer cancellation, pinch and interruption use their existing paths. Other sessions that do not supply a hover-only callback retain their existing hover-exit behavior.
+
+The neutral fixture is schema validated, and SQLite checks the expected one release. The mounted regression verifies that a mouse hover exit leaves the real pencil lane held until the keyboard release, which sends one up. The full renderer gesture-abort and pointer-identity suites passed eight tests in run 20261230T022847278Z-32458-skr6d1. A later expanded stale-event fixture run (20261230T022917247Z-55303-y85uxf) was terminated by the host memory warden at its swap danger ceiling before tests ran; the fixture was restored to the exact last-green form and no retry was attempted under pressure. Stale non-hover terminal events do not have a dedicated new assertion.
+
+No actual browser, device, full build, distribution or archive store was used. This confirms session-lane behavior, not durable publication or owner replacement across a real tab.

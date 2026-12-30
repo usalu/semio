@@ -1,0 +1,51 @@
+{
+  "title": "Staffage animal coarse scale validation",
+  "emoji": "🦔",
+  "status": "closed",
+  "description": "Fix strict authored volume findings at coarse scales for hedgehog, domestic cat, herring gull and mallard duck while preserving fine scale geometry.",
+  "summary": "Fixed coarse-scale validation for hedgehog, domestic cat, herring gull and mallard duck. All four pass catalog validation and independent Ajv schema; added feature and two passing tests. Cat rig stress sections derive from existing shaft geometry and change structural solver inputs. Details in summary.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:23:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Fix strict authored volume findings at coarse scales for hedgehog, domestic cat, herring gull and mallard duck while preserving fine scale geometry."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:36:22",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Fixed coarse-scale validation for hedgehog, domestic cat, herring gull and mallard duck. All four pass catalog validation and independent Ajv schema; added feature and two passing tests. Cat rig stress sections derive from existing shaft geometry and change structural solver inputs. Details in summary.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/hedgehog/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/domestic-cat/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/herring-gull/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🐕️animals/mallard-duck/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🦔️coarse-animal-scales/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🦔️coarse-animal-scales/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ANIMAL-COARSE-SCALE-VALIDATION/📝️summary.md"
+        }
+      ]
+    }
+  ]
+}

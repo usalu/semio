@@ -4,7 +4,7 @@
 use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfBuffer, GltfDocument, GltfSourceForm};
 use crate::standards::v2_0::subsets::any::schema::snapshot_root::GltfSnapshot;
 use crate::standards::v2_0::subsets::any::schema::snapshot_root::STDIO_GLTF_DOCUMENT_SCHEMA;
-use crate::standards::v2_0::subsets::any::io::{CHUNK_TYPE_BIN, CHUNK_TYPE_JSON, GLB_MAGIC, GLB_VERSION, decode_data_uri, encode_data_uri, validate_document};
+use crate::standards::v2_0::subsets::any::io::{CHUNK_TYPE_BIN, CHUNK_TYPE_JSON, GLB_MAGIC, GLB_VERSION, data_uri, decode_data_uri, encode_data_uri, validate_document};
 
 //#region 🔖️DocumentCodec
 /// 🧭️ Borrows a buffer's asset address without allocating or resolving its contents.
@@ -20,7 +20,7 @@ impl<'a> BufferSource<'a> {
     /// 🔗️ Only a URI-free first buffer can take bytes from the GLB BIN chunk.
     pub fn for_buffer(buffer: &'a GltfBuffer, ordinal: usize) -> Self {
         match buffer.uri.as_deref() {
-            Some(uri) if uri.starts_with("data:") => Self::DataUri(uri),
+            Some(uri) if data_uri::has_scheme(uri) => Self::DataUri(uri),
             Some(uri) => Self::External(uri),
             None if ordinal == 0 => Self::GlbBin,
             None => Self::Missing,
@@ -84,7 +84,7 @@ pub struct GltfFileSetLimits {
 
 /// 🧺️ Parses a bounded glTF file set, resolves external buffers and embeds external images.
 pub fn parse_gltf_file_set(bytes: &[u8], files: &[GltfCompanionFile<'_>], limits: GltfFileSetLimits) -> Result<GltfSnapshot, String> {
-    use crate::standards::v2_0::subsets::any::io::resolve_relative_uri;
+    use crate::standards::v2_0::subsets::any::io::{is_literal_resource_path, resolve_relative_uri};
     if files.len().checked_add(1).is_none_or(|count| count > limits.maximum_files) {
         return Err("glTF file set exceeds the file count limit".into());
     }
@@ -93,7 +93,7 @@ pub fn parse_gltf_file_set(bytes: &[u8], files: &[GltfCompanionFile<'_>], limits
     for file in files {
         total = total.checked_add(file.path.len()).and_then(|n| n.checked_add(file.bytes.len())).ok_or("glTF file set byte count overflow")?;
         if total > limits.maximum_total_bytes { return Err("glTF file set exceeds the byte limit".into()); }
-        if resolve_relative_uri(file.path)? != file.path || !names.insert(file.path) {
+        if !is_literal_resource_path(file.path) || !names.insert(file.path) {
             return Err(format!("glTF file set has an invalid or duplicate path: {}", file.path));
         }
     }
@@ -102,6 +102,10 @@ pub fn parse_gltf_file_set(bytes: &[u8], files: &[GltfCompanionFile<'_>], limits
     let mut resolved = 0usize;
     let mut sources = Vec::with_capacity(snapshot.document.buffers.len());
     for (index, buffer) in snapshot.document.buffers.iter().enumerate() {
+        if crate::standards::v2_0::subsets::any::io::export::is_absent_required_meshopt_fallback(&snapshot, index) {
+            sources.push(None);
+            continue;
+        }
         let source = match BufferSource::for_buffer(buffer, index) {
             BufferSource::External(uri) => {
                 let path = resolve_relative_uri(uri)?;
@@ -118,7 +122,7 @@ pub fn parse_gltf_file_set(bytes: &[u8], files: &[GltfCompanionFile<'_>], limits
     }
     let mut images = Vec::new();
     for (index, image) in snapshot.document.images.iter().enumerate() {
-        let Some(uri) = image.uri.as_deref().filter(|uri| !uri.starts_with("data:")) else { continue };
+        let Some(uri) = image.uri.as_deref().filter(|uri| !data_uri::has_scheme(uri)) else { continue };
         let path = resolve_relative_uri(uri)?;
         let file = files.iter().find(|file| file.path == path).ok_or_else(|| format!("glTF image {uri:?} is missing"))?;
         let lower = path.to_ascii_lowercase();
@@ -146,6 +150,14 @@ pub fn parse_gltf_file_set(bytes: &[u8], files: &[GltfCompanionFile<'_>], limits
     Ok(snapshot)
 }
 
+/// 📦️ Resolves only supplied companions and encodes the resulting document as a bounded GLB.
+pub fn encode_gltf_file_set(bytes: &[u8], files: &[GltfCompanionFile<'_>], limits: GltfFileSetLimits, maximum_output_bytes: usize) -> Result<Vec<u8>, String> {
+    let snapshot = parse_gltf_file_set(bytes, files, limits)?;
+    let glb = crate::standards::v2_0::subsets::any::io::export::encode_glb(&snapshot)?;
+    if glb.len() > maximum_output_bytes { return Err("the normalized part exceeds the size limit".into()); }
+    Ok(glb)
+}
+
 //#endregion 🔖️DocumentCodec
 //#region 🔖️GlbContainer
 #[path = "📏️glb-layout/🦀️.rs"]
@@ -170,26 +182,25 @@ pub fn read_glb_document(bytes: &[u8]) -> Result<(GltfDocument, Option<&[u8]>), 
     let document: GltfDocument = semio_framework_pack_json::from_json_str(json_text.trim_end_matches(['\0', ' ', '\t', '\n', '\r']), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|e| format!("glb: JSON chunk parse error: {e}"))?;
     validate_document(&document)?;
 
-    let bin_content = match (document.buffers.first(), ranges.bin) {
-        (Some(buffer), Some(range)) if buffer.uri.is_none() => {
-            let chunk = &bytes[range];
-            let padding = chunk.len().checked_sub(buffer.byte_length)
-                .ok_or_else(|| "glb: BIN chunk is shorter than the first buffer's declared byteLength".to_string())?;
-            if padding > 3 {
-                return Err("glb: BIN chunk exceeds the first buffer's declared byteLength by more than three padding bytes".to_string());
-            }
-            Some(&chunk[..buffer.byte_length])
-        }
-        (Some(buffer), None) if buffer.uri.is_none() => {
-            return Err("glb: the first buffer has no URI and the BIN chunk is missing".to_string());
-        }
-        (_, Some(range)) => Some(&bytes[range]),
-        (_, None) => None,
-    };
+    let length = glb_bin_payload_length(&document, ranges.bin.as_ref().map(|range| range.len()))?;
+    let bin_content = ranges.bin.zip(length).map(|(range, length)| &bytes[range.start..range.start + length]);
 
     Ok((document, bin_content))
 }
+
+/// 📐️ Validates the first buffer against its BIN chunk and returns the unpadded payload length.
+pub fn glb_bin_payload_length(document: &GltfDocument, chunk_length: Option<usize>) -> Result<Option<usize>, &'static str> {
+    let Some(buffer) = document.buffers.first().filter(|buffer| buffer.uri.is_none()) else { return Ok(chunk_length); };
+    let length = chunk_length.ok_or("glb: the first buffer has no URI and the BIN chunk is missing")?;
+    let padding = length.checked_sub(buffer.byte_length)
+        .ok_or("glb: BIN chunk is shorter than the first buffer's declared byteLength")?;
+    if padding > 3 {
+        return Err("glb: BIN chunk exceeds the first buffer's declared byteLength by more than three padding bytes");
+    }
+    Ok(Some(buffer.byte_length))
+}
 //#endregion 🔖️GlbContainer
+
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

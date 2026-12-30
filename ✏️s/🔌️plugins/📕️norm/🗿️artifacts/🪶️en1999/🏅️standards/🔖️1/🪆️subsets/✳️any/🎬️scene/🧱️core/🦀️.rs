@@ -121,16 +121,16 @@ pub fn live_scene_of(document: &En1999Snapshot, report: &CheckReport) -> Structu
     let placements = projection_kit::placements_of(document);
     let revision = projection_kit::revision_of(document, &placements, report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let worst = projection_kit::worst_percent(input.report);
     let counts = (d.members.len(), d.connections.len(), d.cold_formed.len() + d.shells.len());
     LocalizedCopy::new(
-        format!("EN 1999 aluminium model with {} members, {} connections and {} further elements; worst utilisation {:.0} %.", counts.0, counts.1, counts.2, worst * 100.0),
-        format!("EN-1999-Aluminiummodell mit {} Bauteilen, {} Anschlüssen und {} weiteren Elementen; größte Ausnutzung {:.0} %.", counts.0, counts.1, counts.2, worst * 100.0),
+        format!("EN 1999 aluminium model with {} members, {} connections and {} further elements; worst utilisation {worst}.", counts.0, counts.1, counts.2),
+        format!("EN-1999-Aluminiummodell mit {} Bauteilen, {} Anschlüssen und {} weiteren Elementen; größte Ausnutzung {worst}.", counts.0, counts.1, counts.2),
     )
 }
 

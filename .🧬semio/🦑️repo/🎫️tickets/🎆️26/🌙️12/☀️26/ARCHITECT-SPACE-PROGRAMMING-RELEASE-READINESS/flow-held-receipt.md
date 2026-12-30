@@ -1,0 +1,9 @@
+# Held Flow publication receipt
+
+A focused private-repository fixture uses the real snapshot capture, held snapshot lease, issued Flow grant, admitted retained build graph, child invocation, real stageArtifacts callback and Flow publication receipt. The artifact is small fixture data; no Wasm build or fabricated publication proof is used.
+
+The first run (20261228T100052416Z-42153-z6x4j5) failed before publication with Closed graph projection required. The exact closed schema requires generation but the graph projection owner did not issue it; a diagnostic with the real identities isolated /generation as the missing member (20261228T100213557Z-53728-789011). The shared projection now obtains the actual issued queued-reader ticket and claim generation, includes the lease directory in its exact binding, rechecks parent custody and independently checks the exact queue and claim paths/identities and live shared-claim lock in the receiver.
+
+The final controlled round trip passed 11 assertions (20261228T100738903Z-28988-3lid5r). It published real fixture bytes through the real onPublished callback, returned the exact graph generation, refused a foreign publication and returned no generation for a failed child. The child also temporarily renamed its private queue ticket, verified that its actual scoped source rejects missing custody, restored it, and then published normally. No live graph or job was modified.
+
+A separate attempted same-scope successful child without publication caused the expected “Successful Flow producer did not publish its generation” first failure, which permanently closes that Original admission even when caught (20261228T100619311Z-48471-dzckcs); it was removed from the combined positive law instead of weakening the owner. The final passing law retains the foreign and failed-child checks. Every receiver recheck currently performs a nonblocking exclusive claim probe; its production graph per-chunk cost is unmeasured.

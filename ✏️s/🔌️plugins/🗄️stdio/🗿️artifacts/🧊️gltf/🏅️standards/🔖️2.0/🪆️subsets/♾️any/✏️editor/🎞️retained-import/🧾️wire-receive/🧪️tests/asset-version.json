@@ -1,0 +1,113 @@
+[
+  {
+    "name": "normal",
+    "prefix": "",
+    "repeat": 0,
+    "suffix": "2.0",
+    "accept": true,
+    "validatorCodes": []
+  },
+  {
+    "name": "later minor with no minimum",
+    "prefix": "",
+    "repeat": 0,
+    "suffix": "2.1",
+    "accept": true,
+    "validatorCodes": [
+      "UNKNOWN_ASSET_MINOR_VERSION"
+    ]
+  },
+  {
+    "name": "compatible explicit minimum",
+    "prefix": "",
+    "repeat": 0,
+    "suffix": "3.0",
+    "minimum": "2.0",
+    "accept": true,
+    "validatorCodes": [
+      "UNKNOWN_ASSET_MAJOR_VERSION"
+    ]
+  },
+  {
+    "name": "unsupported target major",
+    "prefix": "",
+    "repeat": 0,
+    "suffix": "3.0",
+    "accept": false,
+    "validatorCodes": [
+      "UNKNOWN_ASSET_MAJOR_VERSION"
+    ]
+  },
+  {
+    "name": "unsupported explicit minimum",
+    "prefix": "",
+    "repeat": 0,
+    "suffix": "2.3",
+    "minimum": "2.1",
+    "accept": false,
+    "validatorCodes": [
+      "UNKNOWN_ASSET_MINOR_VERSION"
+    ]
+  },
+  {
+    "name": "supported minimum exceeds target",
+    "prefix": "",
+    "repeat": 0,
+    "suffix": "1.7",
+    "minimum": "2.0",
+    "accept": false,
+    "validatorCodes": [
+      "ASSET_MIN_VERSION_GREATER_THAN_VERSION",
+      "UNKNOWN_ASSET_MAJOR_VERSION"
+    ]
+  },
+  {
+    "name": "empty",
+    "prefix": "",
+    "repeat": 0,
+    "suffix": "",
+    "accept": false,
+    "validatorCodes": [
+      "PATTERN_MISMATCH"
+    ]
+  },
+  {
+    "name": "malformed minimum",
+    "prefix": "",
+    "repeat": 0,
+    "suffix": "2.0",
+    "minimum": "v2",
+    "accept": false,
+    "validatorCodes": [
+      "PATTERN_MISMATCH"
+    ]
+  },
+  {
+    "name": "surrounding Unicode whitespace",
+    "prefix": "",
+    "repeat": 0,
+    "suffix": "\u20032.0",
+    "accept": false,
+    "validatorCodes": [
+      "PATTERN_MISMATCH"
+    ]
+  },
+  {
+    "name": "content after two pages of numeric padding",
+    "prefix": "0",
+    "repeat": 270,
+    "suffix": "2.0",
+    "accept": true,
+    "validatorCodes": []
+  },
+  {
+    "name": "invalid separator after two pages",
+    "prefix": "0",
+    "repeat": 270,
+    "suffix": "2:0",
+    "accept": false,
+    "validatorCodes": [
+      "PATTERN_MISMATCH"
+    ]
+  }
+]

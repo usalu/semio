@@ -1,6 +1,6 @@
 //! 🧭️ The `setField` / `insertItem` / `removeItem` / `applyRemedy` vocabulary of the EN1990 editor: which value-tree path raises which concrete kind.
 
-use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule};
+use semio_s_plugin_norm_app_surface_live_core::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule};
 use semio_s_artifact_norm_en1990_model::En1990Snapshot;
 use semio_framework_value::{DslValue, ToValue};
 use semio_s_artifact_norm_en1990_mutations::En1990Mutation;
@@ -33,6 +33,10 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "members[].labelDe", kind: "change-member-label-de", selectors: &[SelectorKey::Id("id")], value: "newLabelDe" },
         SetFieldRule { path: "members[].rdStr", kind: "change-member-rd-str", selectors: &[SelectorKey::Id("id")], value: "newRdStr" },
         SetFieldRule { path: "members[].rdGeo", kind: "change-member-rd-geo", selectors: &[SelectorKey::Id("id")], value: "newRdGeo" },
+        SetFieldRule { path: "members[].rdStrAccidental", kind: "change-member-rd-str-accidental", selectors: &[SelectorKey::Id("id")], value: "newRdStrAccidental" },
+        SetFieldRule { path: "members[].rdGeoAccidental", kind: "change-member-rd-geo-accidental", selectors: &[SelectorKey::Id("id")], value: "newRdGeoAccidental" },
+        SetFieldRule { path: "members[].rdStrSeismic", kind: "change-member-rd-str-seismic", selectors: &[SelectorKey::Id("id")], value: "newRdStrSeismic" },
+        SetFieldRule { path: "members[].rdGeoSeismic", kind: "change-member-rd-geo-seismic", selectors: &[SelectorKey::Id("id")], value: "newRdGeoSeismic" },
         SetFieldRule { path: "members[].rdEquStab", kind: "change-member-rd-equ-stab", selectors: &[SelectorKey::Id("id")], value: "newRdEquStab" },
         SetFieldRule { path: "members[].rdEquDestab", kind: "change-member-rd-equ-destab", selectors: &[SelectorKey::Id("id")], value: "newRdEquDestab" },
         SetFieldRule { path: "members[].rdFat", kind: "change-member-rd-fat", selectors: &[SelectorKey::Id("id")], value: "newRdFat" },

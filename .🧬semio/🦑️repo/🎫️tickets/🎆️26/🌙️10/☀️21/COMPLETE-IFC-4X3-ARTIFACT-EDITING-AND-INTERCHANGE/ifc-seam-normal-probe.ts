@@ -1,0 +1,2 @@
+/** 🔬 Tests the native seam normal ownership candidate against retained official sources. */
+import {dirname} from "node:path";import {plugin} from "bun";import {file,candidate} from "./ifc-seam-normal-overlay.ts";plugin({name:"seam-normal",setup(b){b.onLoad({filter:/triangulated[.]ts$/},()=>({contents:candidate,loader:"ts",resolveDir:dirname(file)}));}});await import("./ifc-cert-geometry-census.ts");

@@ -8,10 +8,11 @@ use super::checks::{na_de, part_1_2, part_1_3, part_1_4_1_5, part_en1990};
 use super::facts;
 use super::checks;
 use super::model::{AluminiumMaterial, AluminiumMember, AluminiumSection, AluminiumShell, En1999Snapshot, FatigueDetail, FireScenario, PatchLoad, WeldRun};
-use super::norm::{CheckReport, CheckResult, UnitId};
+use super::norm::{CheckReport, CheckResult};
 use super::scene::diagram_kit::{curves, interaction_polygon, Xy};
 use super::scene::*;
 use super::scene::projection_kit::diagram_parts::{column, stroke, axis};
+use super::scene::projection_kit::{binding_of_check, tone_of, worst_of_subject};
 
 const LAMBDA_MAX: f64 = 3.0;
 const SAMPLES: usize = 60;
@@ -25,24 +26,22 @@ fn p(point: Xy) -> Vec2 {
     Vec2::new(point[0], point[1])
 }
 
-fn utilisation_tone(ratio: f64) -> Tone {
-    super::scene::utilisation_tone(ratio)
+/// 🎨️ The tone of a marker that stands for the whole `check`: [`verdict_tone`], but never red while the check does not fail (a class 4 plate is reduced, not refused); neutral without a check, so a bare number never looks like a verdict.
+fn check_tone(check: Option<&CheckResult>) -> Tone {
+    match check {
+        Some(c) if c.status != crate::norm::CheckStatus::Fail && !crate::norm::within_limit(c.utilization) => tone_of(&Some(binding_of_check(c))),
+        Some(c) => verdict_tone(c.status, c.utilization),
+        None => Tone::Neutral,
+    }
 }
 
-fn worst<'a>(report: &'a CheckReport, entity: &str, prefix: &str) -> Option<&'a CheckResult> {
-    report.checks.iter().filter(|c| c.subject.entity_id == entity && c.id.starts_with(prefix) && c.utilization.is_finite()).max_by(|a, b| a.utilization.total_cmp(&b.utilization))
+/// 🎨️ The tone of one part of `check` with its own `ratio`; neutral without a check.
+fn sample_tone(check: Option<&CheckResult>, ratio: f64) -> Tone {
+    check.map_or(Tone::Neutral, |c| part_tone(c.status, ratio))
 }
 
 fn exact<'a>(report: &'a CheckReport, id: &str) -> Option<&'a CheckResult> {
     report.checks.iter().find(|c| c.id == id && c.utilization.is_finite())
-}
-
-fn k_support(member: &AluminiumMember) -> f64 {
-    match member.support {
-        super::model::SupportCondition::Continuous => 0.7,
-        super::model::SupportCondition::Cantilever => 2.0,
-        super::model::SupportCondition::SimplySupported => 1.0,
-    }
 }
 
 fn member_focus(id: &str) -> Option<EntityRef> {
@@ -54,6 +53,7 @@ struct Ctx<'a> {
     member: &'a AluminiumMember,
     section: &'a AluminiumSection,
     designation: &'a str,
+    form: super::model::ProductForm,
     alloy: AlloyProps,
     params: na_de::AnnexParams,
     reliability_class: semio_s_plugin_norm_compliance::ReliabilityClass,
@@ -96,7 +96,7 @@ fn chi_series(prefix: &str, name: &str, alpha: f64, lambda_0: f64, tone: Tone, w
     let lambdas: Vec<f64> = (0..=SAMPLES).map(|i| LAMBDA_MAX * i as f64 / SAMPLES as f64).collect();
     let values: Vec<f64> = lambdas.iter().map(|l| part_1_1::chi_from_lambda(*l, alpha, lambda_0)).collect();
     let points = lambdas.iter().zip(&values).map(|(x, y)| Vec2::new(*x, *y)).collect();
-    (Series::Polyline { id: format!("{prefix}-{name}"), label: loc(&format!("Class {name}: α = {alpha:.2}, λ̄₀ = {lambda_0:.2}"), &format!("Klasse {name}: α = {alpha:.2}, λ̄₀ = {lambda_0:.2}")), points, style: stroke(tone, width, Dash::Solid) }, values)
+    (Series::Polyline { id: format!("{prefix}-{name}"), label: loc(&format!("Class {name}: α = {alpha:.2}, λ̄₀ = {lambda_0:.2}"), &format!("Klasse {name}: α = {}, λ̄₀ = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{alpha:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{lambda_0:.2}")))), points, style: stroke(tone, width, Dash::Solid) }, values)
 }
 
 fn lambda_column(en: &str, de: &str) -> DataColumn {
@@ -106,32 +106,31 @@ fn lambda_column(en: &str, de: &str) -> DataColumn {
 fn buckling(c: &Ctx) -> Option<Diagram2d> {
     let (alpha, lambda_0) = part_1_1::buckling_curve(c.alloy.buckling_class_a);
     let a_loc = part_1_1::props(c.section, &c.base()).a;
-    let (_, i_y, i_z, ..) = part_1_1::section_geometry(c.section);
-    let k = k_support(c.member);
+    let [(i_y, l_y), (i_z, l_z)] = checks::flexure(c.member, c.section);
     let fo = c.alloy.f_o_pa;
     let mut markers = Vec::new();
-    for (axis_name, length, inertia, field, id) in [("y", c.member.buckling_length_y, i_y, "bucklingLengthY", format!("en1999.6.3.1.fb.{}", c.member.id)), ("z", c.member.buckling_length_z, i_z, "bucklingLengthZ", format!("en1999.6.3.1.fb.z.{}", c.member.id))] {
-        let l_cr = k * if length > 0.0 { length } else { c.member.length };
+    for (axis_name, mode, inertia, l_cr, id) in [("y", checks::BucklingMode::Y, i_y, l_y, format!("en1999.6.3.1.fb.{}", c.member.id)), ("z", checks::BucklingMode::Z, i_z, l_z, format!("en1999.6.3.1.fb.z.{}", c.member.id))] {
         let lambda = part_1_1::lambda_bar(l_cr, inertia, a_loc, fo);
         let chi = part_1_1::chi_from_lambda(lambda, alpha, lambda_0);
-        let per_metre = part_1_1::lambda_bar(1.0, inertia, a_loc, fo) * k;
+        let per_metre = part_1_1::lambda_bar(1.0, inertia, a_loc, fo);
         let check = exact(c.report, &id);
-        let mut binding = FieldBinding::new(format!("members[id={}].{field}", c.member.id), Affine { base: 0.0, k: if per_metre > 1e-12 { 1.0 / per_metre } else { 1.0 } }, "m");
+        let mut binding = FieldBinding::new(format!("members[id={}].{}", c.member.id, mode.field()), Affine { base: 0.0, k: if per_metre > 1e-12 { 1.0 / per_metre } else { 1.0 } }, "m");
         binding.quantise = Some(Quantise::Round { step: 0.05 });
         let utilisation = check.map(|x| x.utilization);
         markers.push(Marker {
             id: format!("marker-{axis_name}"),
             at: Vec2::new(lambda.min(LAMBDA_MAX), part_1_1::chi_from_lambda(lambda.min(LAMBDA_MAX), alpha, lambda_0)),
             shape: MarkerShape::Circle,
-            tone: utilisation.map_or(Tone::Neutral, utilisation_tone),
-            label: loc(&format!("{axis_name}–{axis_name}: λ̄ = {lambda:.2}, χ = {chi:.3}"), &format!("{axis_name}–{axis_name}: λ̄ = {lambda:.2}, χ = {chi:.3}")),
+            tone: check_tone(check),
+            label: assumed_marked(loc(&format!("{axis_name}–{axis_name}: λ̄ = {lambda:.2}, χ = {chi:.3}"), &format!("{axis_name}–{axis_name}: λ̄ = {}, χ = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{lambda:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{chi:.3}")))), c.member, mode),
             utilisation,
             bound_check: check.map(|x| x.id.clone()),
             binding: (per_metre > 1e-12).then_some(binding),
         });
     }
-    let (series_a, values_a) = chi_series("chi", "A", 0.20, 0.10, if c.alloy.buckling_class_a { Tone::Info } else { Tone::Neutral }, if c.alloy.buckling_class_a { 2.5 } else { 1.0 });
-    let (series_b, values_b) = chi_series("chi", "B", 0.32, 0.0, if c.alloy.buckling_class_a { Tone::Neutral } else { Tone::Info }, if c.alloy.buckling_class_a { 1.0 } else { 2.5 });
+    let [(alpha_a, lambda_a), (alpha_b, lambda_b)] = [true, false].map(part_1_1::buckling_curve);
+    let (series_a, values_a) = chi_series("chi", "A", alpha_a, lambda_a, if c.alloy.buckling_class_a { Tone::Info } else { Tone::Neutral }, if c.alloy.buckling_class_a { 2.5 } else { 1.0 });
+    let (series_b, values_b) = chi_series("chi", "B", alpha_b, lambda_b, if c.alloy.buckling_class_a { Tone::Neutral } else { Tone::Info }, if c.alloy.buckling_class_a { 1.0 } else { 2.5 });
     let mut series = vec![series_a, series_b];
     series.push(Series::Polyline { id: "euler".into(), label: loc("Euler hyperbola 1/λ̄²", "Euler-Hyperbel 1/λ̄²"), points: curves::sample(|l| 1.0 / (l * l), 1.0, LAMBDA_MAX, SAMPLES).into_iter().map(p).collect(), style: stroke(Tone::Neutral, 1.0, Dash::Dashed) });
     Some(Diagram2d {
@@ -148,8 +147,9 @@ fn buckling(c: &Ctx) -> Option<Diagram2d> {
     })
 }
 
-fn ltb_length(c: &Ctx) -> f64 {
-    if c.member.ltb_length > 0.0 { c.member.ltb_length } else { c.member.length }
+/// ❔ `label` with the remark that the length of `mode` is not entered but assumed.
+fn assumed_marked(label: LocalizedCopy, member: &AluminiumMember, mode: checks::BucklingMode) -> LocalizedCopy {
+    if mode.is_assumed(member) { loc(&format!("{} (length assumed)", label.en), &format!("{} (Länge angenommen)", label.de)) } else { label }
 }
 
 fn ltb(c: &Ctx) -> Option<Vec<Diagram2d>> {
@@ -159,7 +159,7 @@ fn ltb(c: &Ctx) -> Option<Vec<Diagram2d>> {
     }
     let check = exact(c.report, &format!("en1999.6.3.2.ltb.{}", c.member.id));
     let utilisation = check.map(|x| x.utilization);
-    let l_lt = ltb_length(c);
+    let l_lt = checks::buckling_length(c.member, checks::BucklingMode::Lateral);
     let (alpha_lt, lambda_0_lt) = part_1_1::ltb_curve(c.class());
     let g1 = c.params.gamma_m1;
     let m_cr_at = |l: f64| part_1_1::m_cr_of(c.section, c.member.c1, l);
@@ -174,7 +174,7 @@ fn ltb(c: &Ctx) -> Option<Vec<Diagram2d>> {
         description: loc("Reduction factor χ_LT over λ̄_LT for the section classes 1/2 (α = 0.10, λ̄₀ = 0.6) and 3/4 (α = 0.20, λ̄₀ = 0.4) of EN 1999-1-1, 6.3.2.2; the marker is this member.", "Abminderungsfaktor χ_LT über λ̄_LT für die Querschnittsklassen 1/2 (α = 0,10, λ̄₀ = 0,6) und 3/4 (α = 0,20, λ̄₀ = 0,4) nach EN 1999-1-1, 6.3.2.2; der Marker ist dieses Bauteil."),
         axes: vec![axis("Relative slenderness λ̄_LT", "Bezogener Schlankheitsgrad λ̄_LT", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, LAMBDA_MAX))), axis("Reduction factor χ_LT", "Abminderungsfaktor χ_LT", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, 1.1)))],
         series: vec![series_12, series_34],
-        markers: vec![Marker { id: "marker-ltb".into(), at: Vec2::new(lambda_lt.min(LAMBDA_MAX), part_1_1::chi_from_lambda(lambda_lt.min(LAMBDA_MAX), alpha_lt, lambda_0_lt)), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, utilisation_tone), label: loc(&format!("λ̄_LT = {lambda_lt:.2}, χ_LT = {chi_lt:.3}"), &format!("λ̄_LT = {lambda_lt:.2}, χ_LT = {chi_lt:.3}")), utilisation, bound_check: check.map(|x| x.id.clone()), binding: None }],
+        markers: vec![Marker { id: "marker-ltb".into(), at: Vec2::new(lambda_lt.min(LAMBDA_MAX), part_1_1::chi_from_lambda(lambda_lt.min(LAMBDA_MAX), alpha_lt, lambda_0_lt)), shape: MarkerShape::Diamond, tone: check_tone(check), label: assumed_marked(loc(&format!("λ̄_LT = {lambda_lt:.2}, χ_LT = {chi_lt:.3}"), &format!("λ̄_LT = {}, χ_LT = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{lambda_lt:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{chi_lt:.3}")))), c.member, checks::BucklingMode::Lateral), utilisation, bound_check: check.map(|x| x.id.clone()), binding: None }],
         annotations: Vec::new(),
         focus: member_focus(&c.member.id),
         legend: true,
@@ -195,7 +195,7 @@ fn ltb(c: &Ctx) -> Option<Vec<Diagram2d>> {
             description: loc("M_b,Rd over the unrestrained length L_LT with the design moment as limit; drag the marker to change L_LT.", "M_b,Rd über der Gabellagerungslänge L_LT mit dem Bemessungsmoment als Grenze; den Marker ziehen, um L_LT zu ändern."),
             axes: vec![axis("Unrestrained length L_LT", "Gabellagerungslänge L_LT", QuantityKind::Length, "m", AxisScale::Linear, None), axis("Resistance M_b,Rd", "Widerstand M_b,Rd", QuantityKind::Moment, "kN·m", AxisScale::Linear, None)],
             series: [Series::Polyline { id: "mb-rd".into(), label: loc("M_b,Rd", "M_b,Rd"), points: points.iter().copied().map(p).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) }].into_iter().chain((demand > 0.0).then(|| Series::Limit { id: "m-ed".into(), label: loc("Design moment M_y,Ed", "Bemessungsmoment M_y,Ed"), axis: AxisRef::Y, value: demand, style: stroke(Tone::Warning, 1.5, Dash::Dashed) })).collect(),
-            markers: vec![Marker { id: "marker-spacing".into(), at: Vec2::new(l_lt, now), shape: MarkerShape::Circle, tone: utilisation.map_or(Tone::Neutral, utilisation_tone), label: loc(&format!("L_LT = {l_lt:.2} m, M_b,Rd = {now:.2} kN·m"), &format!("L_LT = {l_lt:.2} m, M_b,Rd = {now:.2} kN·m")), utilisation, bound_check: check.map(|x| x.id.clone()), binding: Some(binding) }],
+            markers: vec![Marker { id: "marker-spacing".into(), at: Vec2::new(l_lt, now), shape: MarkerShape::Circle, tone: check_tone(check), label: assumed_marked(loc(&format!("L_LT = {l_lt:.2} m, M_b,Rd = {now:.2} kN·m"), &format!("L_LT = {} m, M_b,Rd = {} kN·m", semio_s_plugin_norm_compliance::german_number(format_args!("{l_lt:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{now:.2}")))), c.member, checks::BucklingMode::Lateral), utilisation, bound_check: check.map(|x| x.id.clone()), binding: Some(binding) }],
             annotations: Vec::new(),
             focus: member_focus(&c.member.id),
             legend: true,
@@ -215,13 +215,14 @@ fn interaction(c: &Ctx) -> Option<Diagram2d> {
     let haz_o = part_1_1::props(c.section, &EffCtx { local: false, haz_rho: Some(c.alloy.rho_o_haz), ..c.base() });
     let haz_u = part_1_1::props(c.section, &EffCtx { local: false, haz_rho: Some(c.alloy.rho_u_haz), ..c.base() });
     let (g1, g2) = (c.params.gamma_m1, c.params.gamma_m2);
-    let n_t = (haz_o.a * fo / g1).min((if has_haz { haz_u.a } else { 0.9 * gross.a }) * c.alloy.f_u_pa / g2) / 1.0e3;
-    let n_c = eff_o.a * fo / g1 / 1.0e3;
+    let weld_bound = if c.member.transverse_weld { part_1_1::props(c.section, &c.base()).a * checks::local_weld(c.member, &c.alloy, &c.params) * fo / g1 } else { f64::INFINITY };
+    let n_t = (haz_o.a * fo / g1).min((if has_haz { haz_u.a } else { part_1_1::net_section_factor() * gross.a }) * c.alloy.f_u_pa / g2).min(weld_bound) / 1.0e3;
+    let n_c = (eff_o.a * fo / g1).min(weld_bound) / 1.0e3;
     if n_t <= 0.0 || n_c <= 0.0 || m_rd <= 0.0 {
         return None;
     }
     let linear = c.class() >= part_1_1::SectionClass::Class3 || has_haz;
-    let (psi, eta_y, _) = part_1_1::section_interaction_exponents(c.section.kind);
+    let (psi, eta_y, _) = part_1_1::section_interaction_exponents(c.section.kind, part_1_1::shape_factor(part_1_1::SectionClass::Class2, part_1_1::plastic_moduli(c.section).0, gross.wy, 0.0, [0.0; 3]));
     let m_at = |n: f64| {
         let r = n.abs() / if n >= 0.0 { n_t } else { n_c };
         (if linear { m_rd * (1.0 - r) } else { m_rd * (1.0 - r.powf(psi)).max(0.0).powf(1.0 / eta_y) }).max(0.0)
@@ -237,9 +238,10 @@ fn interaction(c: &Ctx) -> Option<Diagram2d> {
         interaction_polygon::utilisation_ray(&ring, [0.0, 0.0], demand).map(|hit| (hit.utilisation, hit.boundary, demand, g))
     }).max_by(|a, b| a.0.total_cmp(&b.0));
     if let Some((ratio, boundary, demand, g)) = best {
+        let tone = check.map_or(Tone::Neutral, |c| verdict_tone(c.status, ratio));
         series.push(Series::Ray { id: "ray".into(), label: loc("Utilisation ray", "Ausnutzungsstrahl"), origin: Vec2::ZERO, through: Vec2::new(demand[0], demand[1]), to_boundary: true, style: stroke(Tone::Warning, 1.5, Dash::Dotted) });
-        notes.push(DiagramNote { id: "ray-ratio".into(), at: Vec2::new(boundary[0], boundary[1]), text: loc(&format!("|OA|/|OB| = {ratio:.2}"), &format!("|OA|/|OB| = {ratio:.2}")), tone: utilisation_tone(ratio) });
-        markers.push(Marker { id: "demand".into(), at: Vec2::new(demand[0], demand[1]), shape: MarkerShape::Diamond, tone: utilisation_tone(ratio), label: loc(&format!("N_Ed = {:.1} kN, M_y,Ed = {:.2} kN·m ({})", demand[0], demand[1], g.combination), &format!("N_Ed = {:.1} kN, M_y,Ed = {:.2} kN·m ({})", demand[0], demand[1], g.combination)), utilisation: Some(ratio), bound_check: check.map(|x| x.id.clone()), binding: None });
+        notes.push(DiagramNote { id: "ray-ratio".into(), at: Vec2::new(boundary[0], boundary[1]), text: loc(&format!("|OA|/|OB| = {ratio:.2}"), &format!("|OA|/|OB| = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{ratio:.2}")))), tone });
+        markers.push(Marker { id: "demand".into(), at: Vec2::new(demand[0], demand[1]), shape: MarkerShape::Diamond, tone, label: loc(&format!("N_Ed = {:.1} kN, M_y,Ed = {:.2} kN·m ({})", demand[0], demand[1], g.combination), &format!("N_Ed = {} kN, M_y,Ed = {} kN·m ({})", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", demand[0])), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", demand[1])), g.combination)), utilisation: Some(ratio), bound_check: check.map(|x| x.id.clone()), binding: None });
     }
     Some(Diagram2d {
         id: format!("mn:{}", c.member.id),
@@ -259,12 +261,7 @@ fn classification(c: &Ctx) -> Option<Vec<Diagram2d>> {
     if c.section.elements.is_empty() {
         return None;
     }
-    let rows: Vec<(usize, facts::Classified, bool, bool)> = c.section.elements.iter().enumerate().map(|(i, e)| (i, facts::classify(e, &c.alloy, c.eta), e.outstand, e.welded)).collect();
-    let tone_of_class = |class: part_1_1::SectionClass| match class {
-        part_1_1::SectionClass::Class1 | part_1_1::SectionClass::Class2 => Tone::Info,
-        part_1_1::SectionClass::Class3 => Tone::Warning,
-        part_1_1::SectionClass::Class4 => Tone::Error,
-    };
+    let rows: Vec<(usize, facts::Classified, bool, bool)> = c.section.elements.iter().enumerate().map(|(i, e)| (i, facts::classify(&part_1_1::judged_plate(c.section, e), &c.alloy, c.eta), e.outstand, e.welded)).collect();
     let at = |i: usize| (i + 1) as f64;
     let limit_points = |k: usize| -> Vec<ScatterPoint> { rows.iter().map(|(i, r, ..)| ScatterPoint { at: Vec2::new(at(*i), r.limits[k]), tone: Tone::Neutral, label: None }).collect() };
     let series = vec![
@@ -274,7 +271,8 @@ fn classification(c: &Ctx) -> Option<Vec<Diagram2d>> {
     ];
     let markers: Vec<Marker> = rows.iter().map(|(i, r, ..)| {
         let element = &c.section.elements[*i];
-        Marker { id: format!("element-{}", element.id), at: Vec2::new(at(*i), r.beta_over_eps), shape: MarkerShape::Square, tone: tone_of_class(r.class), label: loc(&format!("{}: β/ε = {:.2}, class {}", element.id, r.beta_over_eps, r.class as u8), &format!("{}: β/ε = {:.2}, Klasse {}", element.id, r.beta_over_eps, r.class as u8)), utilisation: Some(r.beta_over_eps / r.limits[2]), bound_check: exact(c.report, &format!("en1999.6.1.4.class.{}.{}", c.member.id, element.id)).map(|x| x.id.clone()), binding: None }
+        let check = exact(c.report, &format!("en1999.6.1.4.class.{}.{}", c.member.id, element.id));
+        Marker { id: format!("element-{}", element.id), at: Vec2::new(at(*i), r.beta_over_eps), shape: MarkerShape::Square, tone: check_tone(check), label: loc(&format!("{}: β/ε = {:.2}, class {}", element.id, r.beta_over_eps, r.class as u8), &format!("{}: β/ε = {}, Klasse {}", element.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", r.beta_over_eps)), r.class as u8)), utilisation: Some(r.beta_over_eps / r.limits[2]), bound_check: check.map(|x| x.id.clone()), binding: None }
     }).collect();
     let top = rows.iter().map(|(_, r, ..)| r.beta_over_eps.max(r.limits[2])).fold(1.0_f64, f64::max) * 1.15;
     let classification = Diagram2d {
@@ -307,7 +305,8 @@ fn classification(c: &Ctx) -> Option<Vec<Diagram2d>> {
     }).collect();
     let rho_markers: Vec<Marker> = rows.iter().map(|(i, r, ..)| {
         let element = &c.section.elements[*i];
-        Marker { id: format!("rho-{}", element.id), at: Vec2::new(r.beta_over_eps.min(x_max), r.rho), shape: MarkerShape::Circle, tone: if r.rho < 1.0 { Tone::Warning } else { Tone::Info }, label: loc(&format!("{}: ρ_c = {:.3}", element.id, r.rho), &format!("{}: ρ_c = {:.3}", element.id, r.rho)), utilisation: None, bound_check: exact(c.report, &format!("en1999.6.1.4.class.{}.{}", c.member.id, element.id)).map(|x| x.id.clone()), binding: None }
+        let check = exact(c.report, &format!("en1999.6.1.4.class.{}.{}", c.member.id, element.id));
+        Marker { id: format!("rho-{}", element.id), at: Vec2::new(r.beta_over_eps.min(x_max), r.rho), shape: MarkerShape::Circle, tone: check_tone(check), label: loc(&format!("{}: ρ_c = {:.3}", element.id, r.rho), &format!("{}: ρ_c = {}", element.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", r.rho)))), utilisation: None, bound_check: check.map(|x| x.id.clone()), binding: None }
     }).collect();
     let mut twin = vec![column("Slenderness β/ε", "Schlankheit β/ε", "1", xs.clone())];
     twin.extend(rho_series.iter().zip(types).map(|((_, values), (_, _, en, de))| column(&format!("ρ_c {en}"), &format!("ρ_c {de}"), "1", values.clone())));
@@ -331,21 +330,20 @@ fn haz(c: &Ctx) -> Option<Vec<Diagram2d>> {
     if welded.is_empty() {
         return None;
     }
-    let ts: Vec<f64> = (2..=60).map(|i| i as f64 * 0.5).collect();
-    let bands: Vec<AlloyProps> = ts.iter().filter_map(|t| part_1_1::resolve_alloy_for_thickness(c.designation, t / 1000.0)).collect();
-    if bands.len() != ts.len() {
+    let (ts, bands): (Vec<f64>, Vec<AlloyProps>) = (2..=60).map(|i| i as f64 * 0.5).filter_map(|t| part_1_1::resolve_alloy_for_thickness(c.designation, c.form, t / 1000.0).map(|band| (t, band))).unzip();
+    if ts.is_empty() {
         return None;
     }
     let rho_o: Vec<Vec2> = ts.iter().zip(&bands).map(|(t, b)| Vec2::new(*t, b.rho_o_haz)).collect();
     let rho_u: Vec<Vec2> = ts.iter().zip(&bands).map(|(t, b)| Vec2::new(*t, b.rho_u_haz)).collect();
     let b_haz: Vec<f64> = ts.iter().map(|t| facts::haz_extent(t / 1000.0) * 1000.0).collect();
-    let marker = |e: &super::model::PlateElement, id_prefix: &str, value: f64, label: String| {
+    let marker = |e: &super::model::PlateElement, id_prefix: &str, value: f64, label: LocalizedCopy| {
         let mut binding = FieldBinding::new(format!("sections[id={}].elements[id={}].thickness", c.section.id, e.id), Affine { base: 0.0, k: 1.0e-3 }, "m");
         binding.quantise = Some(Quantise::Round { step: 0.0005 });
-        Marker { id: format!("reference:{id_prefix}-{}", e.id), at: Vec2::new((e.thickness * 1000.0).clamp(1.0, 30.0), value), shape: MarkerShape::Circle, tone: Tone::Warning, label: loc(&label, &label), utilisation: None, bound_check: None, binding: Some(binding) }
+        Marker { id: format!("reference:{id_prefix}-{}", e.id), at: Vec2::new((e.thickness * 1000.0).clamp(1.0, 30.0), value), shape: MarkerShape::Circle, tone: Tone::Warning, label, utilisation: None, bound_check: None, binding: Some(binding) }
     };
-    let rho_markers: Vec<Marker> = welded.iter().filter_map(|e| part_1_1::resolve_alloy_for_thickness(c.designation, e.thickness).map(|a| marker(e, "rho", a.rho_o_haz, format!("{}: t = {:.1} mm, ρ_o,haz = {:.2}, ρ_u,haz = {:.2}", e.id, e.thickness * 1e3, a.rho_o_haz, a.rho_u_haz)))).collect();
-    let width_markers: Vec<Marker> = welded.iter().map(|e| marker(e, "bhaz", facts::haz_extent(e.thickness) * 1000.0, format!("{}: t = {:.1} mm, b_haz = {:.0} mm", e.id, e.thickness * 1e3, facts::haz_extent(e.thickness) * 1000.0))).collect();
+    let rho_markers: Vec<Marker> = welded.iter().filter_map(|e| part_1_1::resolve_alloy_for_thickness(c.designation, c.form, e.thickness).map(|a| marker(e, "rho", a.rho_o_haz, loc(&format!("{}: t = {:.1} mm, ρ_o,haz = {:.2}, ρ_u,haz = {:.2}", e.id, e.thickness * 1e3, a.rho_o_haz, a.rho_u_haz), &format!("{}: t = {} mm, ρ_o,haz = {}, ρ_u,haz = {}", e.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", e.thickness * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", a.rho_o_haz)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", a.rho_u_haz))))))).collect();
+    let width_markers: Vec<Marker> = welded.iter().map(|e| marker(e, "bhaz", facts::haz_extent(e.thickness) * 1000.0, loc(&format!("{}: t = {:.1} mm, b_haz = {:.0} mm", e.id, e.thickness * 1e3, facts::haz_extent(e.thickness) * 1000.0), &format!("{}: t = {} mm, b_haz = {:.0} mm", e.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", e.thickness * 1e3)), facts::haz_extent(e.thickness) * 1000.0)))).collect();
     let factors = Diagram2d {
         id: format!("haz:{}", c.member.id),
         title: loc(&format!("HAZ strength factors – {} ({})", c.member.id, c.designation), &format!("WEZ-Festigkeitsfaktoren – {} ({})", c.member.id, c.designation)),
@@ -390,7 +388,8 @@ fn fatigue(d: &En1999Snapshot, report: &CheckReport, group: &[&FatigueDetail], g
     let detail = *group.first()?;
     let params = na_de::AnnexParams::for_choice(d.annex);
     let own = part_1_3::detail_category_delta_sigma_c(&detail.detail_category).unwrap_or(detail.delta_sigma_c);
-    let (m1, m2) = (detail.m1, if detail.m2 > 0.0 { detail.m2 } else { detail.m1 + 2.0 });
+    let (m1, m2) = (detail.m1, part_1_3::second_slope(detail.m2, detail.m1));
+    let (assumed_en, assumed_de) = if detail.m2 > 0.0 { ("", "") } else { (" (not entered, our assumption)", " (nicht eingegeben, unsere Annahme)") };
     if own <= 0.0 || m1 <= 0.0 {
         return None;
     }
@@ -410,17 +409,17 @@ fn fatigue(d: &En1999Snapshot, report: &CheckReport, group: &[&FatigueDetail], g
         let demand = g.delta_sigma_ed * params.gamma_ff / 1.0e6;
         let mut binding = FieldBinding::new(format!("fatigueDetails[id={}].nCycles", g.id), Affine::IDENTITY, "1");
         binding.quantise = Some(Quantise::Round { step: 1.0e4 });
-        Marker { id: if group.len() > 1 { format!("block-{}", g.id) } else { "demand".into() }, at: Vec2::new(g.n_cycles.clamp(1.0e4, 1.0e8), demand.clamp(5.0, 300.0)), shape: MarkerShape::Diamond, tone: utilisation_tone(ratio), label: loc(&format!("{}: γ_Ff·Δσ_Ed = {demand:.1} MPa, n = {:.2e}, D_i = {share:.3}", g.id, g.n_cycles), &format!("{}: γ_Ff·Δσ_Ed = {demand:.1} MPa, n = {:.2e}, D_i = {share:.3}", g.id, g.n_cycles)), utilisation: Some(ratio), bound_check: check.map(|c| c.id.clone()), binding: Some(binding) }
+        Marker { id: if group.len() > 1 { format!("block-{}", g.id) } else { "demand".into() }, at: Vec2::new(g.n_cycles.clamp(1.0e4, 1.0e8), demand.clamp(5.0, 300.0)), shape: MarkerShape::Diamond, tone: check_tone(check), label: loc(&format!("{}: γ_Ff·Δσ_Ed = {demand:.1} MPa, n = {:.2e}, D_i = {share:.3}", g.id, g.n_cycles), &format!("{}: γ_Ff·Δσ_Ed = {} MPa, n = {}, D_i = {}", g.id, semio_s_plugin_norm_compliance::german_number(format_args!("{demand:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2e}", g.n_cycles)), semio_s_plugin_norm_compliance::german_number(format_args!("{share:.3}")))), utilisation: Some(ratio), bound_check: check.map(|c| c.id.clone()), binding: Some(binding) }
     }).collect();
     let tag = |en: bool| match (governing, en) { (true, true) => " – governing detail", (true, false) => " – maßgebendes Detail", _ => "" };
     Some(Diagram2d {
         id: format!("sn:{}", detail.id),
         title: loc(&format!("S–N curves by detail category – {}{}", detail.id, tag(true)), &format!("Wöhlerlinien nach Kerbfall – {}{}", detail.id, tag(false))),
-        description: loc(&format!("Fatigue strength Δσ_R over the cycles N in log–log scale (EN 1999-1-3, Annex J) with slopes m₁ = {m1:.1}, m₂ = {m2:.1}; one marker per spectrum block (γ_Ff·Δσ_Ed at n), Miner damage D = {damage:.2} over {} block(s).", group.len()), &format!("Ermüdungsfestigkeit Δσ_R über den Lastspielen N doppeltlogarithmisch (EN 1999-1-3, Anhang J) mit den Neigungen m₁ = {m1:.1}, m₂ = {m2:.1}; je Kollektivblock ein Marker (γ_Ff·Δσ_Ed bei n), Miner-Schädigung D = {damage:.2} über {} Block/Blöcke.", group.len())),
+        description: loc(&format!("Fatigue strength Δσ_R over the cycles N in log–log scale (EN 1999-1-3, Annex J) with slopes m₁ = {m1:.1}, m₂ = {m2:.1}{assumed_en}; one marker per spectrum block (γ_Ff·Δσ_Ed at n), Miner damage D = {damage:.2} over {} block(s).", group.len()), &format!("Ermüdungsfestigkeit Δσ_R über den Lastspielen N doppeltlogarithmisch (EN 1999-1-3, Anhang J) mit den Neigungen m₁ = {}, m₂ = {}{assumed_de}; je Kollektivblock ein Marker (γ_Ff·Δσ_Ed bei n), Miner-Schädigung D = {} über {} Block/Blöcke.", semio_s_plugin_norm_compliance::german_number(format_args!("{m1:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{m2:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{damage:.2}")), group.len())),
         axes: vec![axis("Cycles N", "Lastspiele N", QuantityKind::Dimensionless, "1", AxisScale::Log10, Some((1.0e4, 1.0e8))), axis("Stress range Δσ", "Spannungsschwingbreite Δσ", QuantityKind::Stress, "MPa", AxisScale::Log10, Some((5.0, 300.0)))],
         series,
         markers,
-        annotations: vec![DiagramNote { id: "damage".into(), at: Vec2::new(2.0e4, 200.0), text: loc(&format!("D = {damage:.2}{}", tag(true)), &format!("D = {damage:.2}{}", tag(false))), tone: utilisation_tone(ratio) }],
+        annotations: vec![DiagramNote { id: "damage".into(), at: Vec2::new(2.0e4, 200.0), text: loc(&format!("D = {damage:.2}{}", tag(true)), &format!("D = {}{}", semio_s_plugin_norm_compliance::german_number(format_args!("{damage:.2}")), tag(false))), tone: check_tone(check) }],
         focus: Some(EntityRef::new(EntityKind::Group, &detail.id, format!("fatigueDetails[id={}]", detail.id))),
         legend: true,
         table_twin: DataTable { columns: vec![column("Cycles N", "Lastspiele N", "1", own_points.iter().map(|q| q.x).collect()), column("Strength Δσ_R", "Festigkeit Δσ_R", "MPa", own_points.iter().map(|q| q.y).collect())] },
@@ -435,15 +434,18 @@ fn fire(d: &En1999Snapshot, report: &CheckReport, fire: &FireScenario) -> Option
     let section = d.sections.iter().find(|s| s.id == member.section_id)?;
     let a_m_v = part_1_2::section_factor(section);
     let cover = d.fire_insulations.iter().find(|i| i.fire_id == fire.id).map(part_1_2::Insulation::from);
+    if !part_1_2::duration_is_covered(fire.duration_s) {
+        return None;
+    }
     let end_min = (fire.duration_s / 60.0 * 1.25).max(5.0);
     let times: Vec<f64> = (0..=30).map(|i| end_min * i as f64 / 30.0).collect();
     let gas: Vec<Vec2> = times.iter().map(|t| Vec2::new(*t, part_1_2::gas_temperature_c(t * 60.0))).collect();
     let metal: Vec<Vec2> = times.iter().map(|t| Vec2::new(*t, part_1_2::member_temperature_c(fire.theta_a, a_m_v, t * 60.0, cover.as_ref()))).collect();
     let theta_end = part_1_2::member_temperature_c(fire.theta_a, a_m_v, fire.duration_s.max(0.0), cover.as_ref());
     let check = exact(report, &format!("en1999.1-2.fire.theta-cr.{}", fire.id));
-    let theta_cr = check.map_or(550.0, |c| UnitId::Celsius.from_si(c.limit.value));
+    let theta_cr = check.map_or(550.0, |c| semio_s_plugin_norm_compliance::UnitId::Celsius.from_si(c.limit.value));
     let focus = Some(EntityRef::new(EntityKind::Load, &fire.id, format!("fireScenarios[id={}]", fire.id)));
-    let tone = if theta_end > theta_cr { Tone::Error } else { Tone::Info };
+    let tone = check_tone(check);
     let mut binding = FieldBinding::new(format!("fireScenarios[id={}].durationS", fire.id), Affine { base: 0.0, k: 60.0 }, "s");
     binding.quantise = Some(Quantise::Round { step: 60.0 });
     let temperature = Diagram2d {
@@ -456,7 +458,7 @@ fn fire(d: &En1999Snapshot, report: &CheckReport, fire: &FireScenario) -> Option
             Series::Polyline { id: "aluminium".into(), label: loc("Aluminium θ_a", "Aluminium θ_a"), points: metal.clone(), style: stroke(Tone::Info, 2.5, Dash::Solid) },
             Series::Limit { id: "theta-cr".into(), label: loc("Critical θ_cr", "Kritisch θ_cr"), axis: AxisRef::Y, value: theta_cr, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
-        markers: vec![Marker { id: "duration".into(), at: Vec2::new((fire.duration_s / 60.0).clamp(0.0, end_min), theta_end.clamp(0.0, 1100.0)), shape: MarkerShape::Circle, tone, label: loc(&format!("θ_a = {theta_end:.0} °C after {:.0} min", fire.duration_s / 60.0), &format!("θ_a = {theta_end:.0} °C nach {:.0} min", fire.duration_s / 60.0)), utilisation: Some(UnitId::Celsius.to_si(theta_end) / UnitId::Celsius.to_si(theta_cr.max(1.0))), bound_check: check.map(|c| c.id.clone()), binding: Some(binding) }],
+        markers: vec![Marker { id: "duration".into(), at: Vec2::new((fire.duration_s / 60.0).clamp(0.0, end_min), theta_end.clamp(0.0, 1100.0)), shape: MarkerShape::Circle, tone, label: loc(&format!("θ_a = {theta_end:.0} °C after {:.0} min", fire.duration_s / 60.0), &format!("θ_a = {theta_end:.0} °C nach {:.0} min", fire.duration_s / 60.0)), utilisation: Some(theta_end / theta_cr.max(1.0)), bound_check: check.map(|c| c.id.clone()), binding: Some(binding) }],
         annotations: Vec::new(),
         focus: focus.clone(),
         legend: true,
@@ -474,17 +476,18 @@ fn fire(d: &En1999Snapshot, report: &CheckReport, fire: &FireScenario) -> Option
             Series::Polyline { id: "k-e-theta".into(), label: loc("k_E,θ", "k_E,θ"), points: thetas.iter().map(|t| Vec2::new(*t, part_1_2::k_e_theta(*t))).collect(), style: stroke(Tone::Neutral, 2.0, Dash::Dashed) },
             Series::Limit { id: "theta-cr".into(), label: loc("Critical θ_cr", "Kritisch θ_cr"), axis: AxisRef::X, value: theta_cr.clamp(20.0, 550.0), style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
-        markers: vec![Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id("k-at-end", &check.map(|c| c.id.clone())), at: Vec2::new(theta_end.clamp(20.0, 550.0), k_now), shape: MarkerShape::Circle, tone, label: loc(&format!("k_0.2proof,θ = {k_now:.2} at {theta_end:.0} °C"), &format!("k_0,2proof,θ = {k_now:.2} bei {theta_end:.0} °C")), utilisation: None, bound_check: check.map(|c| c.id.clone()), binding: None }],
+        markers: vec![Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id("k-at-end", &check.map(|c| c.id.clone())), at: Vec2::new(theta_end.clamp(20.0, 550.0), k_now), shape: MarkerShape::Circle, tone, label: loc(&format!("k_0.2proof,θ = {k_now:.2} at {theta_end:.0} °C"), &format!("k_0,2proof,θ = {} bei {theta_end:.0} °C", semio_s_plugin_norm_compliance::german_number(format_args!("{k_now:.2}")))), utilisation: None, bound_check: check.map(|c| c.id.clone()), binding: None }],
         annotations: Vec::new(),
         focus,
         legend: true,
         table_twin: DataTable { columns: vec![column("Member temperature θ_a", "Bauteiltemperatur θ_a", "°C", thetas.clone()), column("k_0.2proof,θ", "k_0,2proof,θ", "1", thetas.iter().map(|t| part_1_2::k_theta(*t)).collect()), column("k_E,θ", "k_E,θ", "1", thetas.iter().map(|t| part_1_2::k_e_theta(*t)).collect())] },
     };
     let mut out = vec![temperature, reduction];
-    out.extend(fire_diagrams::proof_strength_and_resistance(d, fire, member, section, theta_end, theta_cr, check.map(|c| c.id.clone())));
-    if let Some((_, alloy)) = facts::member_parts(d, member) {
+    out.extend(fire_diagrams::proof_strength_and_resistance(d, fire, member, section, theta_end, theta_cr, check));
+    let bare = facts::member_parts(d, member).filter(|_| !super::fire_and_fatigue::is_insulated(d, fire));
+    if let Some((_, alloy)) = &bare {
         if let Some(field) = part_1_2::temperature_field(section, alloy.f_o_pa, alloy.buckling_class_a, fire.theta_a, fire.duration_s.max(0.0), theta_end) {
-            let mut strips: Vec<(f64, f64)> = facts::gross_bands(section, &alloy).iter().zip(&field.thetas).map(|(b, t)| (b.z * 1.0e3, *t)).collect();
+            let mut strips: Vec<(f64, f64)> = facts::gross_bands(section, alloy).iter().zip(&field.thetas).map(|(b, t)| (b.z * 1.0e3, *t)).collect();
             strips.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
             let (z_lo, z_hi) = (strips.first().map_or(0.0, |s| s.0), strips.last().map_or(1.0, |s| s.0));
             let hottest = strips.iter().map(|s| s.1).fold(0.0, f64::max);
@@ -497,7 +500,7 @@ fn fire(d: &En1999Snapshot, report: &CheckReport, fire: &FireScenario) -> Option
                     Series::Polyline { id: "strips".into(), label: loc("Strip temperature", "Streifentemperatur"), points: strips.iter().map(|s| Vec2::new(s.0, s.1)).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) },
                     Series::Limit { id: "theta-cr".into(), label: loc("Critical θ_cr", "Kritisch θ_cr"), axis: AxisRef::Y, value: theta_cr, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
                 ],
-                markers: vec![Marker { id: "hottest".into(), at: Vec2::new(strips.iter().find(|s| s.1 == hottest).map_or(z_lo, |s| s.0), hottest.clamp(0.0, 1100.0)), shape: MarkerShape::Circle, tone: if hottest > theta_cr { Tone::Error } else { Tone::Info }, label: loc(&format!("Hottest strip {hottest:.0} °C"), &format!("Heißester Streifen {hottest:.0} °C")), utilisation: Some(UnitId::Celsius.to_si(hottest) / UnitId::Celsius.to_si(theta_cr.max(1.0))), bound_check: check.map(|c| c.id.clone()), binding: None }],
+                markers: vec![Marker { id: "hottest".into(), at: Vec2::new(strips.iter().find(|s| s.1 == hottest).map_or(z_lo, |s| s.0), hottest.clamp(0.0, 1100.0)), shape: MarkerShape::Circle, tone: sample_tone(check, hottest / theta_cr.max(1.0)), label: loc(&format!("Hottest strip {hottest:.0} °C"), &format!("Heißester Streifen {hottest:.0} °C")), utilisation: Some(hottest / theta_cr.max(1.0)), bound_check: check.map(|c| c.id.clone()), binding: None }],
                 annotations: Vec::new(),
                 focus: Some(EntityRef::new(EntityKind::Load, &fire.id, format!("fireScenarios[id={}]", fire.id))),
                 legend: true,
@@ -505,7 +508,7 @@ fn fire(d: &En1999Snapshot, report: &CheckReport, fire: &FireScenario) -> Option
             });
         }
     }
-    if let Some((_, alloy)) = facts::member_parts(d, member) {
+    if let Some((_, alloy)) = &bare {
         let history = part_1_2::strip_history(section, alloy.f_o_pa, alloy.buckling_class_a, fire.theta_a, &times.iter().map(|m| m * 60.0).collect::<Vec<_>>());
         if !history.is_empty() {
             let hottest = history.iter().enumerate().max_by(|a, b| a.1.last().unwrap_or(&0.0).total_cmp(b.1.last().unwrap_or(&0.0))).map_or(0, |(i, _)| i);
@@ -537,7 +540,7 @@ fn fire(d: &En1999Snapshot, report: &CheckReport, fire: &FireScenario) -> Option
 
 fn shell(d: &En1999Snapshot, report: &CheckReport, shell: &AluminiumShell) -> Option<Diagram2d> {
     let material = d.materials.iter().find(|m| m.id == shell.material_id)?;
-    let alloy = part_1_1::resolve_alloy_for_thickness(&material.designation, shell.thickness)?;
+    let alloy = part_1_1::resolve_alloy_for_thickness(&material.designation, material.product_form, shell.thickness)?;
     let (r, t, l) = (shell.radius, shell.thickness, shell.length);
     let alpha = part_1_4_1_5::alpha_x(r, t, part_1_4_1_5::shell_quality_q(super::model::FabricationClass::B));
     let lambda = (alloy.f_o_pa / part_1_4_1_5::sigma_x_rcr(r, t, l)).sqrt();
@@ -549,10 +552,10 @@ fn shell(d: &En1999Snapshot, report: &CheckReport, shell: &AluminiumShell) -> Op
     Some(Diagram2d {
         id: format!("shell:{}", shell.id),
         title: loc(&format!("Shell buckling reduction – {}", shell.id), &format!("Schalenbeul-Abminderung – {}", shell.id)),
-        description: loc(&format!("Reduction χ_x over the relative shell slenderness λ̄_x (EN 1999-1-5, 5.3) with α_x = {alpha:.3} (fabrication class B), β = 0.60, η = 1.0, λ̄₀ = 0.20."), &format!("Abminderung χ_x über dem bezogenen Schalenschlankheitsgrad λ̄_x (EN 1999-1-5, 5.3) mit α_x = {alpha:.3} (Ausführungsklasse B), β = 0,60, η = 1,0, λ̄₀ = 0,20.")),
+        description: loc(&format!("Reduction χ_x over the relative shell slenderness λ̄_x (EN 1999-1-5, 5.3) with α_x = {alpha:.3} (fabrication class B), β = 0.60, η = 1.0, λ̄₀ = 0.20."), &format!("Abminderung χ_x über dem bezogenen Schalenschlankheitsgrad λ̄_x (EN 1999-1-5, 5.3) mit α_x = {} (Ausführungsklasse B), β = 0,60, η = 1,0, λ̄₀ = 0,20.", semio_s_plugin_norm_compliance::german_number(format_args!("{alpha:.3}")))),
         axes: vec![axis("Relative slenderness λ̄_x", "Bezogener Schlankheitsgrad λ̄_x", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, LAMBDA_MAX))), axis("Reduction factor χ_x", "Abminderungsfaktor χ_x", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, 1.1)))],
         series: vec![Series::Polyline { id: "chi-x".into(), label: loc("χ_x", "χ_x"), points: xs.iter().zip(&ys).map(|(x, y)| Vec2::new(*x, *y)).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) }],
-        markers: vec![Marker { id: "shell".into(), at: Vec2::new(lambda.min(LAMBDA_MAX), chi(lambda)), shape: MarkerShape::Circle, tone: utilisation.map_or(Tone::Neutral, utilisation_tone), label: loc(&format!("λ̄_x = {lambda:.2}, χ_x = {:.3}", chi(lambda)), &format!("λ̄_x = {lambda:.2}, χ_x = {:.3}", chi(lambda))), utilisation, bound_check: check.map(|c| c.id.clone()), binding: None }],
+        markers: vec![Marker { id: "shell".into(), at: Vec2::new(lambda.min(LAMBDA_MAX), chi(lambda)), shape: MarkerShape::Circle, tone: check_tone(check), label: loc(&format!("λ̄_x = {lambda:.2}, χ_x = {:.3}", chi(lambda)), &format!("λ̄_x = {}, χ_x = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{lambda:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", chi(lambda))))), utilisation, bound_check: check.map(|c| c.id.clone()), binding: None }],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Shell, &shell.id, format!("shells[id={}]", shell.id))),
         legend: true,
@@ -563,14 +566,14 @@ fn shell(d: &En1999Snapshot, report: &CheckReport, shell: &AluminiumShell) -> Op
 fn width_marker(section: &AluminiumSection, y: f64, z: f64) -> Marker {
     let mut binding = FieldBinding::new(format!("sections[id={}].width", section.id), Affine { base: 0.0, k: 2.0 }, "m");
     binding.quantise = Some(Quantise::Round { step: 0.001 });
-    Marker { id: "reference:width".into(), at: Vec2::new(y, z), shape: MarkerShape::Diamond, tone: Tone::Warning, label: loc(&format!("Width b = {:.1} mm", 2e3 * y), &format!("Breite b = {:.1} mm", 2e3 * y)), utilisation: None, bound_check: None, binding: Some(binding) }
+    Marker { id: "reference:width".into(), at: Vec2::new(y, z), shape: MarkerShape::Diamond, tone: Tone::Warning, label: loc(&format!("Width b = {:.1} mm", 2e3 * y), &format!("Breite b = {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", 2e3 * y)))), utilisation: None, bound_check: None, binding: Some(binding) }
 }
 
 fn web_marker(section: &AluminiumSection, outer: f64, inner: f64) -> Marker {
     let (map, thickness) = if outer == 0.0 { (Affine { base: 0.0, k: 2.0 }, 2.0 * inner) } else { (Affine { base: outer, k: -1.0 }, outer - inner) };
     let mut binding = FieldBinding::new(format!("sections[id={}].webThickness", section.id), map, "m");
     binding.quantise = Some(Quantise::Round { step: 0.0005 });
-    Marker { id: "reference:web-thickness".into(), at: Vec2::new(inner, 0.0), shape: MarkerShape::Circle, tone: Tone::Warning, label: loc(&format!("Web thickness t_w = {:.1} mm", 1e3 * thickness), &format!("Stegdicke t_w = {:.1} mm", 1e3 * thickness)), utilisation: None, bound_check: None, binding: Some(binding) }
+    Marker { id: "reference:web-thickness".into(), at: Vec2::new(inner, 0.0), shape: MarkerShape::Circle, tone: Tone::Warning, label: loc(&format!("Web thickness t_w = {:.1} mm", 1e3 * thickness), &format!("Stegdicke t_w = {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", 1e3 * thickness)))), utilisation: None, bound_check: None, binding: Some(binding) }
 }
 
 fn outline_diagram(d: &En1999Snapshot, section: &AluminiumSection) -> Option<Diagram2d> {
@@ -596,15 +599,15 @@ fn outline_diagram(d: &En1999Snapshot, section: &AluminiumSection) -> Option<Dia
             ys.push(q.0);
             zs.push(q.1);
         }
-        series.push(Series::Polyline { id: format!("ring-{name}"), label: loc(&format!("Ring {name}"), &format!("Ring {name}")), points, style: stroke(if name == "outer" { Tone::Info } else { Tone::Warning }, 2.0, Dash::Solid) });
+        series.push(Series::Polyline { id: format!("ring-{name}"), label: loc(&if name == "outer" { "Outer boundary".to_owned() } else { name.replace("hole-", "Hole ").replace("hole", "Hole") }, &if name == "outer" { "Außenkontur".to_owned() } else { name.replace("hole-", "Loch ").replace("hole", "Loch") }), points, style: stroke(if name == "outer" { Tone::Info } else { Tone::Warning }, 2.0, Dash::Solid) });
     }
     let extent = |v: &[f64]| (v.iter().cloned().fold(f64::INFINITY, f64::min), v.iter().cloned().fold(f64::NEG_INFINITY, f64::max));
     let (y0, y1) = extent(&ys);
     let (z0, z1) = extent(&zs);
     let pad = 0.1 * (y1 - y0).max(z1 - z0).max(1e-3);
-    let mut markers = vec![Marker { id: "reference:centroid".into(), at: Vec2::new(props.yg, props.zg), shape: MarkerShape::Circle, tone: Tone::Info, label: loc(&format!("Centroid ({:.1}, {:.1}) mm", props.yg * 1e3, props.zg * 1e3), &format!("Schwerpunkt ({:.1}, {:.1}) mm", props.yg * 1e3, props.zg * 1e3)), utilisation: None, bound_check: None, binding: None }];
+    let mut markers = vec![Marker { id: "reference:centroid".into(), at: Vec2::new(props.yg, props.zg), shape: MarkerShape::Circle, tone: Tone::Info, label: loc(&format!("Centroid ({:.1}, {:.1}) mm", props.yg * 1e3, props.zg * 1e3), &format!("Schwerpunkt ({}; {}) mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", props.yg * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", props.zg * 1e3)))), utilisation: None, bound_check: None, binding: None }];
     if free_outline {
-        markers.extend(d.outline_vertices.iter().filter(|v| v.section_id == section.id).map(|v| Marker { id: format!("reference:vertex-{}", v.id), at: Vec2::new(v.y, v.z), shape: MarkerShape::Diamond, tone: Tone::Neutral, label: loc(&format!("Vertex {}: ({:.1}, {:.1}) mm", v.id, v.y * 1e3, v.z * 1e3), &format!("Punkt {}: ({:.1}, {:.1}) mm", v.id, v.y * 1e3, v.z * 1e3)), utilisation: None, bound_check: None, binding: None }));
+        markers.extend(d.outline_vertices.iter().filter(|v| v.section_id == section.id).map(|v| Marker { id: format!("reference:vertex-{}", v.id), at: Vec2::new(v.y, v.z), shape: MarkerShape::Diamond, tone: Tone::Neutral, label: loc(&format!("Vertex {}: ({:.1}, {:.1}) mm", v.id, v.y * 1e3, v.z * 1e3), &format!("Punkt {}: ({}; {}) mm", v.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", v.y * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", v.z * 1e3)))), utilisation: None, bound_check: None, binding: None }));
     } else if section.kind != SectionKind::Chs {
         markers.push(width_marker(section, y1, z0));
         match section.kind {
@@ -616,7 +619,7 @@ fn outline_diagram(d: &En1999Snapshot, section: &AluminiumSection) -> Option<Dia
     Some(Diagram2d {
         id: format!("outline:{}", section.id),
         title: loc(&format!("Section outline – {}", section.id), &format!("Querschnittsumriss – {}", section.id)),
-        description: loc(&format!("Polygon with holes of section {} ({}): A = {:.1} mm², I_y = {:.3e} mm⁴, I_z = {:.3e} mm⁴; the centroid is marked{}.", section.id, if free_outline { "outline vertices" } else { "parametric profile" }, props.a * 1e6, props.iy * 1e12, props.iz * 1e12, if free_outline { ", the diamonds are the outline vertices" } else { ", the markers drag the width and the web thickness" }), &format!("Polygon mit Löchern des Querschnitts {} ({}): A = {:.1} mm², I_y = {:.3e} mm⁴, I_z = {:.3e} mm⁴; der Schwerpunkt ist markiert{}.", section.id, if free_outline { "Umrisspunkte" } else { "parametrisches Profil" }, props.a * 1e6, props.iy * 1e12, props.iz * 1e12, if free_outline { ", die Rauten sind die Umrisspunkte" } else { ", die Marker ändern Breite und Stegdicke" })),
+        description: loc(&format!("Polygon with holes of section {} ({}): A = {:.1} mm², I_y = {:.3e} mm⁴, I_z = {:.3e} mm⁴; the centroid is marked{}.", section.id, if free_outline { "outline vertices" } else { "parametric profile" }, props.a * 1e6, props.iy * 1e12, props.iz * 1e12, if free_outline { ", the diamonds are the outline vertices" } else { ", the markers drag the width and the web thickness" }), &format!("Polygon mit Löchern des Querschnitts {} ({}): A = {} mm², I_y = {} mm⁴, I_z = {} mm⁴; der Schwerpunkt ist markiert{}.", section.id, if free_outline { "Umrisspunkte" } else { "parametrisches Profil" }, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", props.a * 1e6)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", props.iy * 1e12)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", props.iz * 1e12)), if free_outline { ", die Rauten sind die Umrisspunkte" } else { ", die Marker ändern Breite und Stegdicke" })),
         axes: vec![axis("Coordinate y", "Koordinate y", QuantityKind::Length, "m", AxisScale::Linear, Some((y0 - pad, y1 + pad))), axis("Coordinate z", "Koordinate z", QuantityKind::Length, "m", AxisScale::Linear, Some((z0 - pad, z1 + pad)))],
         series,
         markers,
@@ -661,7 +664,7 @@ fn weld_run_diagram(d: &En1999Snapshot, member: &AluminiumMember, section: &Alum
 
 /// 📈️ Every diagram of the document; with `focus` set to an entity id only the diagrams of that entity (and, for a member, those of its fatigue and fire details).
 pub fn diagrams(document: &En1999Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1999, document.annex))
+    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(document, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1999, document.annex))
 }
 
 fn diagrams_unbased(document: &En1999Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
@@ -678,8 +681,9 @@ fn diagrams_unbased(document: &En1999Snapshot, report: &CheckReport, focus: Opti
         if focus.is_none_or(|f| f == member.id) {
             out.extend(document.sections.iter().find(|s| s.id == member.section_id).and_then(|s| weld_run_diagram(document, member, s)));
             if let Some((section, alloy)) = facts::member_parts(document, member).filter(|(s, _)| !checks::is_free(s)) {
-                let designation = document.materials.iter().find(|m| m.id == member.material_id).map_or("", |m| m.designation.as_str());
-                let c = Ctx { report, member, section, designation, alloy, params: na_de::AnnexParams::for_choice(document.annex), reliability_class: document.reliability_class, eta: facts::eta_of(report, &member.id, section, &alloy), haz: checks::haz_overrides(&checks::runs_of(&document.weld_runs, &member.id)) };
+                let section = &section;
+                let (designation, form) = document.materials.iter().find(|m| m.id == member.material_id).map_or(("", super::model::ProductForm::ExtrudedProfile), |m| (m.designation.as_str(), m.product_form));
+                let c = Ctx { report, member, section, designation, form, alloy, params: na_de::AnnexParams::for_choice(document.annex), reliability_class: document.reliability_class, eta: facts::eta_of(report, &member.id, section, &alloy), haz: checks::haz_overrides(&checks::runs_of(&document.weld_runs, &member.id)) };
                 out.extend(buckling(&c));
                 out.extend(torsion::torsional(&c));
                 out.extend(torsion::welded(&c));

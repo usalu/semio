@@ -1,0 +1,197 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -2564,7 +2564,8 @@
+         "pausedClass",
+         "resumedClass",
+         "queueWaited",
+-        "nestedLease"
++        "nestedLease",
++        "directoryRefused"
+       ],
+       "properties": {
+         "waiting": {
+@@ -3115,6 +3116,9 @@
+           "type": "string"
+         },
+         "nestedLease": {
++          "type": "string"
++        },
++        "directoryRefused": {
+           "type": "string"
+         }
+       }
+@@ -3276,7 +3280,8 @@
+           "pausedClass": "[capacity] the {operation} grant is paused (SIGSTOP) after {seconds} s because a request of class {class} waits for a core ({by}): it continues by itself when that request ran or after {limit} s at the latest",
+           "resumedClass": "[capacity] the {operation} grant continues (SIGCONT) after {seconds} s of pause: {reason}",
+           "queueWaited": "[capacity] {operation} waited {seconds} s in the machine queue for memory before it started; that time is not part of the work that follows",
+-          "nestedLease": "[capacity] {operation} runs inside the grant of {holder}: {reserved} of its {granted} MB, {jobs} job(s); the machine budget is not charged again"
++          "nestedLease": "[capacity] {operation} runs inside the grant of {holder}: {reserved} of its {granted} MB, {jobs} job(s); the machine budget is not charged again",
++          "directoryRefused": "[capacity] {command} unavailable: the capacity folder {folder} is refused because {blocker} is a link or not a folder. Set {variable} to a path without links (the resolved path), or replace {blocker} with a real folder."
+         },
+         "de": {
+           "waiting": "[capacity] wartet seit {seconds} s auf {operation}: {reason} (benötigt {need} MB; {spare} MB frei = {available} MB verfügbar{lane}{charge} - {floor} MB Untergrenze - {held} MB reserviert, aber noch nicht belegt - {taken} MB davor zugelassen{budget}{short}; Last {load}; {running} laufen, {ahead} davor); hinter {behind}",
+@@ -3433,7 +3438,8 @@
+           "pausedClass": "[capacity] die Zusage {operation} ist nach {seconds} s angehalten (SIGSTOP), weil eine Anfrage der Klasse {class} auf einen Kern wartet ({by}): sie läuft von selbst weiter, sobald diese Anfrage gelaufen ist, spätestens nach {limit} s",
+           "resumedClass": "[capacity] die Zusage {operation} läuft nach {seconds} s Pause weiter (SIGCONT): {reason}",
+           "queueWaited": "[capacity] {operation} wartete {seconds} s in der Maschinenwarteschlange auf Speicher, bevor es begann; diese Zeit gehört nicht zur folgenden Arbeit",
+-          "nestedLease": "[capacity] {operation} läuft in der Zusage von {holder}: {reserved} MB von deren {granted} MB, {jobs} Job(s); der Speicher des Rechners wird nicht erneut belastet"
++          "nestedLease": "[capacity] {operation} läuft in der Zusage von {holder}: {reserved} MB von deren {granted} MB, {jobs} Job(s); der Speicher des Rechners wird nicht erneut belastet",
++          "directoryRefused": "[capacity] {command} nicht verfügbar: Der Kapazitätsordner {folder} wird abgelehnt, weil {blocker} ein Link oder kein Ordner ist. {variable} auf einen Pfad ohne Links setzen (den aufgelösten Pfad) oder {blocker} durch einen echten Ordner ersetzen."
+         }
+       }
+     },
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
+@@ -33,25 +33,34 @@
+     if cfg!(windows){named}else{named.canonicalize().unwrap_or(named)}
+ }
+ 
+-/// 🗂️ Resolves the shared gate directory for this user, including a declared override.
+-pub fn directory(env:&dyn Fn(&str)->Option<String>)->Option<PathBuf>{
++/// 🗂️ The shared gate directory this user names, including a declared override, before the gate judges it.
++fn named(env:&dyn Fn(&str)->Option<String>)->Option<PathBuf>{
+     let configured=env(text(protocol(),"directoryEnvironment")).filter(|value|!value.is_empty());
+     let root=configured.map(PathBuf::from).unwrap_or_else(||session_store::cache(env).join("host-capacity"));
+     let root=std::path::absolute(root).ok()?;
+     let live=std::path::absolute(session_store::cache(&|name:&str|std::env::var(name).ok()).join("host-capacity")).ok()?;
+     let root=hermetic(root,&live,std::env::current_exe().ok().as_deref(),&temporary().join(format!("semio-test-{}",std::process::id())));
+-    if root.components().any(|part|matches!(part,std::path::Component::ParentDir)){return None;}
+-    for path in root.ancestors(){
+-        match fs::symlink_metadata(path){
+-            Ok(metadata) if !metadata.is_dir()=>return None,
+-            Ok(_)=>{},
+-            Err(error) if error.kind()==std::io::ErrorKind::NotFound=>{},
+-            Err(_)=>return None,
+-        }
+-    }
+     Some(root)
+ }
+ 
++/// 🧱️ The outermost part of a path that exists and is a symbolic link or not a folder, or cannot be read.
++fn blocker(root:&Path)->Option<&Path>{
++    root.ancestors().filter(|path|match fs::symlink_metadata(path){Ok(metadata)=>!metadata.is_dir(),Err(error)=>error.kind()!=std::io::ErrorKind::NotFound}).last()
++}
++
++/// 🚧️ The named gate directory and what in its path makes the gate refuse it, for a report that names both.
++pub fn refusal(env:&dyn Fn(&str)->Option<String>)->Option<(PathBuf,PathBuf)>{
++    let root=named(env)?;
++    let blocker=blocker(&root)?.to_owned();
++    Some((root,blocker))
++}
++
++/// 🗂️ Resolves the shared gate directory for this user, including a declared override.
++pub fn directory(env:&dyn Fn(&str)->Option<String>)->Option<PathBuf>{
++    let root=named(env)?;
++    (!root.components().any(|part|matches!(part,std::path::Component::ParentDir))&&blocker(&root).is_none()).then_some(root)
++}
++
+ pub fn declared(env:&dyn Fn(&str)->Option<String>,key:&str,min:usize)->Option<u64>{
+     let value=env(text(protocol(),key))?;
+     let bytes=value.as_bytes();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🚦️native-startup/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🚦️native-startup/🔣️.json
+@@ -16,5 +16,9 @@
+   {"id": "leases-status", "arguments": ["leases", "status", "--json"], "mark": {"phase": "cli.native.handler", "detail": "leases::try_run"}, "output": "json", "programs": ["/usr/sbin/sysctl", "/usr/bin/vm_stat", "/bin/ps"]},
+   {"id": "capacity-status", "arguments": ["capacity", "status", "--json"], "mark": {"phase": "cli.native.handler", "detail": "capacity_observation::try_run"}, "output": "json", "programs": ["/usr/sbin/sysctl", "/usr/bin/vm_stat", "/bin/ps"]},
+   {"id": "fleet-status", "arguments": ["fleet", "status", "--json"], "mark": {"phase": "cli.native.handler", "detail": "fleet::try_run"}, "output": "json", "programs": ["/usr/sbin/sysctl", "/usr/bin/vm_stat", "/bin/ps"]}
++ ],
++ "refused": [
++  {"id": "capacity-linked", "arguments": ["capacity", "status", "--json"], "language": "en", "exit": 69, "says": "capacity status unavailable"},
++  {"id": "leases-linked", "arguments": ["leases", "status", "--json"], "language": "de", "exit": 69, "says": "leases status nicht verfügbar"}
+  ]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🚦️native-startup/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🚦️native-startup/🦀️.rs
+@@ -62,6 +62,35 @@
+     }
+ }
+ 
++#[cfg(unix)]
++#[test]
++fn a_linked_capacity_folder_is_named_and_starts_no_script_runtime() {
++    let (root, fixture) = fixture();
++    for row in fixture["refused"].as_array().expect("refusals") {
++        let mut command = Command::new(env!("CARGO_BIN_EXE_repo"));
++        command.args(texts(&row["arguments"])).current_dir(root)
++            .env("SEMIO_WORKSPACE_ROOT", root).env("SEMIO_LANGUAGE", row["language"].as_str().expect("language"))
++            .env("SEMIO_REPO_PROFILE", "1").env("SEMIO_REPO_SELF_REINSTALL", "off");
++        for name in texts(&fixture["removedEnvironment"]) {
++            command.env_remove(name);
++        }
++        let home = confine(&mut command);
++        let link = home.join("link");
++        std::fs::create_dir_all(home.join("real")).expect("real folder");
++        std::os::unix::fs::symlink(home.join("real"), &link).expect("linked folder");
++        let output = command.env("SEMIO_HOST_CAPACITY_DIRECTORY", link.join("capacity")).output().expect("start");
++        let _ = std::fs::remove_dir_all(&home);
++        let diagnostics = String::from_utf8_lossy(&output.stderr);
++        let id = row["id"].as_str().expect("row id");
++        assert_eq!(output.status.code().map(i64::from), row["exit"].as_i64(), "{id}: {diagnostics}");
++        assert!(output.stdout.is_empty(), "{id} printed a report: {diagnostics}");
++        for named in [row["says"].as_str().expect("message"), link.to_str().expect("link path")] {
++            assert!(diagnostics.contains(named), "{id} does not say {named}: {diagnostics}");
++        }
++        assert!(!diagnostics.contains("door.runtime"), "{id} entered the script runtime: {diagnostics}");
++    }
++}
++
+ #[cfg(target_os = "macos")]
+ #[test]
+ fn the_operating_system_confirms_reads_and_processes() {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs
+@@ -237,6 +237,16 @@
+ mod status_arguments;
+ use status_arguments::{Mode,status_arguments};
+ 
++/// 🚧️ Says on the error stream why the gate refuses the capacity directory, so that a public report ends unavailable instead of entering the script runtime.
++pub fn refused_directory(command:&str,language:&str)->Option<i32>{
++    let (folder,blocker)=host_capacity::refusal(&|name|std::env::var(name).ok())?;
++    let variable=host_capacity::SCHEMA["definitions"]["Protocol"]["const"]["directoryEnvironment"].as_str()?;
++    let message=host_capacity::SCHEMA["definitions"]["Messages"]["const"][language]["directoryRefused"].as_str()?
++        .replace("{command}",command).replace("{variable}",variable).replace("{folder}",&folder.display().to_string()).replace("{blocker}",&blocker.display().to_string());
++    eprintln!("{message}");
++    Some(semio_framework_repo_outcome::Outcome::Unavailable.exit().into())
++}
++
+ /// 📋️ Renders the public, read-only host capacity report directly from Rust.
+ pub fn try_run(args:&[String])->Option<i32> {
+     let mode=status_arguments(args)?;
+@@ -253,6 +263,7 @@
+     let registry=version::registry(root).ok()?;
+     let protocol=version::language_protocol(root,&registry).ok()?;
+     let language=version::language(&protocol,registry["languages"].as_array()?,args,&env,version::system_languages).ok()?;
++    if let Some(code)=refused_directory("capacity status",&language){return Some(code);}
+     let directory=host_capacity::directory(&env)?;
+     let start=Instant::now();
+     let progressed=std::cell::Cell::new(false);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔒️leases/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔒️leases/⌨️command/🦀️.rs
+@@ -86,6 +86,7 @@
+     let registry=version::registry(root).ok()?;
+     let protocol=version::language_protocol(root,&registry).ok()?;
+     let language=version::language(&protocol,registry["languages"].as_array()?,args,&env,version::system_languages).ok()?;
++    if let Some(code)=semio_framework_repo_capacity_command::refused_directory("leases status",&language){return Some(code);}
+     let default=machine_state::path(root,[".cache","b","l","m","data"],&env);
+     let default=absolute(default.to_str()?)?;
+     let registry=lease_status::snapshot::registry_root(&env);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📦️packages/🦀️rust/Cargo.toml
+@@ -28,6 +28,7 @@
+ semio-framework-filesystem-workspace = { workspace = true }
+ semio-framework-repo-sealed-status = { path = "../../../../🏛️sealed/📊️status/📦️packages/🦀️rust" }
+ semio-framework-repo-fleet-status-readers = { path = "../../../../🚢️fleet-status/📥️readers/📦️packages/🦀️rust" }
++semio-framework-repo-outcome = { path = "../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust" }
+ semio-framework-repo-profile = { path = "../../../../⏱️profile/📦️packages/🦀️rust" }
+ semio-framework-repo-preflight = { path = "../../../../🩺️preflight/📦️packages/🦀️rust" }
+ machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -8458,6 +8458,7 @@
+  "semio-framework-repo-cli-launcher-context",
+  "semio-framework-repo-disk-admission",
+  "semio-framework-repo-fleet-status-readers",
++ "semio-framework-repo-outcome",
+  "semio-framework-repo-preflight",
+  "semio-framework-repo-profile",
+  "semio-framework-repo-run-record",

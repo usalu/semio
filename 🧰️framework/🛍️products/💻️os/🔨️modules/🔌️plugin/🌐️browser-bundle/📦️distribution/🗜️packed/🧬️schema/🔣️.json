@@ -184,6 +184,152 @@
           "const": "cancel"
         }
       }
+    },
+    "PackedDeferredLoadEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "operationId",
+        "attempt",
+        "revision",
+        "file",
+        "stage",
+        "loadedBytes",
+        "totalBytes",
+        "unpackedBytes",
+        "sizeBytes"
+      ],
+      "properties": {
+        "kind": {
+          "const": "deferred-load"
+        },
+        "operationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stage": {
+          "enum": [
+            "loading",
+            "unpacking",
+            "preparing",
+            "paused",
+            "ready",
+            "cancelled",
+            "failed"
+          ]
+        },
+        "loadedBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "totalBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "unpackedBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "code": {
+          "$ref": "#/$defs/PackedLoadCode"
+        },
+        "part": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "stage": {
+                "enum": [
+                  "paused",
+                  "failed"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "enum": [
+                  "missing",
+                  "corrupt",
+                  "incomplete",
+                  "network",
+                  "insecure",
+                  "compile"
+                ]
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "code"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "PackedDeferredLoadCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "operationId",
+        "attempt",
+        "action"
+      ],
+      "properties": {
+        "kind": {
+          "const": "deferred-load-command"
+        },
+        "operationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "action": {
+          "enum": [
+            "retry",
+            "cancel"
+          ]
+        }
+      }
     }
   }
 }

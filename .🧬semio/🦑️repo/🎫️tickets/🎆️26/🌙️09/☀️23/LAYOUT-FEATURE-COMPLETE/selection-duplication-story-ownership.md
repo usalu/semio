@@ -1,0 +1,9 @@
+# Selection duplication story ownership
+
+Keyboard Duplicate and Blueprint Alt-drag both used the selection-copy command. Their new frames previously referenced the original Story, so editing the new text could edit the source. The command now emits a fresh Story with the original content and style runs before emitting frames that depend on it. Copied frames sharing one source Story share one new Story. Copied threads within each page and copied groups follow their corresponding frames. A thread outside the copied frames ends on the copy. Existing placement and repeat offsets apply to the generated frames.
+
+Each keyboard duplicate publishes its Story, frame and group mutations together. The Alt-drag press and move remain transient, and release publishes the same mutation bundle at the drag position. Keyboard IDs use the existing typed operation identity. The drag keeps the existing copy naming convention and checks document frames, groups, and stories before allocating a suffix.
+
+The [language-neutral fixture](/Users/ueli/Documents/semio/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/👯️duplicate-selection/🧪️tests/story-ownership.json) covers a shared Unicode Story and style range, a separate caption, an external thread target, a protected frame, a copied group and a drag Story ID collision. The focused Rust command test applies the generated batch, verifies the inverse restores the original document, then edits the copied Story. The gesture test checks for zero mutations before release and verifies the released Story identity, thread and drag offset.
+
+SQLite independently verified the selected copy graph, Story isolation, undo and drag position in run `20261227T080510784Z-23921-jxok59`. All seven edited Rust files parsed with the repository-pinned Tree-sitter grammar in run `20261227T080510785Z-23922-ii8h86`. The native tests await execution. The frozen POC source was untouched.

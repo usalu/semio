@@ -1,0 +1,1 @@
+export default { test: { include: ["🧱️elements/🚦️input-order/🖱️viewport/🧪️tests/window-utility-source.test.ts", "🧱️elements/🚦️input-order/🖱️viewport/🧪️tests/window-utility-dom.test.ts"], environment: "jsdom", maxWorkers: 1 } };

@@ -79,3 +79,39 @@ fn snapshot_read_staging_projects_and_releases_the_exact_store_read() {
     }
 }
 
+
+#[test]
+fn original_snapshot_read_matches_only_its_current_store_authority() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️authority-cases.json")).unwrap();
+    let generation=fixture["generation"].as_u64().unwrap();
+    let revision=[fixture["revisionByte"].as_u64().unwrap() as u8;32];
+    for case in fixture["cases"].as_array().unwrap() {
+        let name=case["case"].as_str().unwrap();
+        let registry=SnapshotReadRegistryHandle::new();
+        let sibling=SnapshotReadRegistryHandle::new();
+        assert!(registry.publish_authority(generation,revision));
+        assert!(sibling.publish_authority(generation,revision));
+        let original=Arc::new(String::from("committed source"));
+        let lease=registry.try_issue(original.clone()).unwrap();
+        let read=ErasedSnapshotRead::new_captured(original.clone(),lease,generation,revision).try_into_typed::<String>().ok().unwrap();
+        let (_,index,lease_generation)=read.lease_identity().unwrap();
+        let mut requested_generation=generation;
+        let mut requested_revision=revision;
+        match name {
+            "current" | "foreign-issuer" => (),
+            "wrong-generation" => requested_generation+=1,
+            "wrong-revision" => requested_revision[0]^=1,
+            "replaced-generation" => assert!(registry.publish_authority(generation+1,revision)),
+            "replaced-revision" => { let mut changed=revision;changed[0]^=1;assert!(registry.publish_authority(generation,changed)); },
+            "revoked" => registry.revoke_authority(),
+            _ => panic!("unknown case: {name}"),
+        }
+        let issuer=if name=="foreign-issuer" { &sibling } else { &registry };
+        let matches=read.belongs_to(issuer) && read.commit_authority_matches(requested_generation,requested_revision);
+        assert_eq!(matches,case["expected"].as_bool().unwrap(),"{name}");
+        assert!(read.return_to_registry());
+        let returned=registry.try_take(index,lease_generation).unwrap().downcast::<String>().ok().unwrap();
+        assert!(Arc::ptr_eq(&original,&returned));
+        assert!(registry.terminal_is_empty());
+    }
+}

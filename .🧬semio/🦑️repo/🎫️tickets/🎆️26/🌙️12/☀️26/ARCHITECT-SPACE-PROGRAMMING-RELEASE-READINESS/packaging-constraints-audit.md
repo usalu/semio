@@ -1,0 +1,3 @@
+# Programming packaging constraints
+
+The destination checkout currently contains CNAME, README and .git, with no deployable bundle. The previously missing `required-publication.json` fixture is present. Required Programming fixture files under the destination’s versioned `.publishing/new/r/<12 hex>/` path are at most 157 UTF-16 code units, below the 256-unit installation limit; this does not cover additional files in the eventual cohort. Static-site rules limit individual files to 100,000,000 bytes and total output to 1,000,000,000 bytes, and reject mapped forbidden content. No current Architect cohort was available to verify actual file sizes, complete path set, notices, or asset routes. The installer and browser smoke must check the built cohort.

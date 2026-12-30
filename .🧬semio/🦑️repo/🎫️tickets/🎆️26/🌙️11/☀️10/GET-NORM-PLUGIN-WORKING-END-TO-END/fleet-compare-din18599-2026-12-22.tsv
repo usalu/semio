@@ -1,0 +1,23 @@
+path	decision	reason
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/Cargo.lock	theirs	two dependency lines; theirs matches both local manifests, ours was stale; edited by hand
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	ours	ours adds the vectors of three kinds; counts 23/19 corrected to 128/49, rationale otherwise unchanged
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/⚡️mutate-din18599-1/🐍️.py	ours	theirs only repeats dictionary keys; every key is in ours with the same value; standard name and nullable handling replaced on purpose
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/⚡️mutate-din18599-1/🥒️.feature	ours	ours adds missing rows; theirs only repeats a paragraph and says 41 kinds
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json	ours	ours adds the u32 bounds
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌉change-thermal-bridge-correction/🧬️schema/🔣️.json	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌬change-air-treatment-evidence/🧬️schema/🔣️.json	ours	schema-sync rewrite on purpose: named records, Rust field order and types; no field of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	ours	theirs describes a removed document shape plus three mutations; ours has all 49
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	ours	ours adds three missing mutation references; nothing removed
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	ours	theirs describes a removed document shape plus three mutations; ours has all 49

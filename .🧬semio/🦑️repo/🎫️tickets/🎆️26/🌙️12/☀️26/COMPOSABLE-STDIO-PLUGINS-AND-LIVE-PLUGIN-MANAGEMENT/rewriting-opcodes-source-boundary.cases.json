@@ -1,0 +1,17 @@
+{
+  "directory": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any",
+  "owners": [
+    {
+      "directory": "",
+      "package": "semio-s-artifact-trinity-rewriting-model"
+    },
+    {
+      "directory": "🚪️io/💾️binary/🧬️mutations",
+      "package": "semio-s-artifact-trinity-rewriting-binary-opcodes"
+    },
+    {
+      "directory": "🚪️io/📝️text/🧬️mutations",
+      "package": "semio-s-artifact-trinity-rewriting-text-opcodes"
+    }
+  ]
+}

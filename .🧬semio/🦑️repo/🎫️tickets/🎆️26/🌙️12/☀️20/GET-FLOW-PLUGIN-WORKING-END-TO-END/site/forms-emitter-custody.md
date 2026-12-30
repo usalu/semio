@@ -1,0 +1,7 @@
+# Forms emitter lane custody check
+
+Live lease status showed Forms PID 75085 holding shared build/store and exclusive custody for pc67e98, with its source admission at 816/816; no holder or waiter for qf505c9 appeared in the inspected lease directories. The pc67e98 lane names semio-hub-forms-component and the same retained cut 8ae399a24338. The qf505c9 log ends with the semio-plugin-describe release build finished and cargoExit code 0 (20261228T052320792Z-37119-3z1yss).
+
+The qf executable and canonical managed release emitter both hash to a1d1b042cf13bc6bd8daf70bf7e482afb5d3257a1977caba0c6da9a11b09cec3, 5159824 bytes. The canonical compiler receipt records the other qe3531f/Note source origin (20261228T052407061Z-38927-vp4xw6). On the Forms cut, the actual staleDescriptorEmitterInputsV1 owner found zero stale among 2216 recorded source inputs (20261228T052429478Z-39894-pjrxuo), and staleDescriptorEmitterCargoInputsV1 found zero stale in its 620-unit, 6059-invocation-input receipt evaluation (20261228T052450220Z-40779-sv0xy3). The driver checks emitter capability before entering a component lane and stages descriptions through the managed emitter reader.
+
+Together these are strong evidence the qf lane is finished repopulatable compiler scratch and Forms has advanced using the managed emitter. The read-only probe did not hold artifact custody and is not an authoritative guarantee that no process can open a file; eligibility and safe retirement remain the collector's own just-in-time decision. No file or process was modified.

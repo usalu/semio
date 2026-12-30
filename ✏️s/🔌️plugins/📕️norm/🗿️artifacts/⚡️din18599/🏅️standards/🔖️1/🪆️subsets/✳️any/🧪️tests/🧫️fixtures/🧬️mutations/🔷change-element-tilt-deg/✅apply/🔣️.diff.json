@@ -8,7 +8,9 @@
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
   "thermalBridgeCorrection": null,
+  "airTreatmentEvidence": null,
   "automationClass": null,
+  "constructionState": null,
   "zones": null,
   "elements": {
     "removed": [],
@@ -25,7 +27,7 @@
           "areaM2": null,
           "uValueWM2k": null,
           "orientationDeg": null,
-          "tiltDeg": 80,
+          "tiltDeg": 80.0,
           "gValue": null,
           "fc": null,
           "transparentAreaRatio": null,
@@ -40,6 +42,5 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null,
-  "airTreatmentEvidence": null
+  "climate": null
 }

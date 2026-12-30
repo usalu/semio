@@ -1,0 +1,94 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪜️phases/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪜️phases/🟦️.ts
+@@ -17,7 +17,7 @@
+ /** 🧮️ The estimate of a run by phase: the usual ratio and ramp of its execution class (`HostEstimateV1`, the ramp being that of the phase that decides the reservation; its ratio is bounded by the measured or declared peak of the class and, once the class learned anything, by the generic fallback), the ratio a quiet reservation grows into (`growRatioBasisPoints`: always bounded by the class bound, so an unknown class keeps the conservative default for its first admission and still never grows into more than the fallback), the megabytes the learned `assembly` and `plan` phases need whatever the job count (`floorMegabytes`), and the learned sizes per phase. */
+ export type HostPhaseEstimateV1=HostEstimateV1&Readonly<{growRatioBasisPoints:number;floorMegabytes:number;phases:Readonly<Partial<Record<HostPhaseV1,HostPhaseSizeV1>>>}>;
+ /** 🌐️ What a finished run reports to be learned by phase (`HostRunV1` of the gate without its status). */
+-export type HostPhasedRunV1=Readonly<{jobs:number;peakMegabytes:number;activeMilliseconds:number;peakAtMilliseconds:number;endedAtMs:number;phases?:readonly HostPhaseSegmentV1[];keepPeak?:boolean;ceilingMegabytes?:number;rebuildCeilingMegabytes?:number}>;
++export type HostPhasedRunV1=Readonly<{jobs:number;peakMegabytes:number;activeMilliseconds:number;peakAtMilliseconds:number;endedAtMs:number;phases?:readonly HostPhaseSegmentV1[];keepPeak?:boolean;ceilingMegabytes?:number;rebuildCeilingMegabytes?:number;cancelledUnit?:boolean}>;
+ 
+ const UNIT=1_000_000,SCALE=10000,round=(value:number):number=>Math.floor(value+0.5),clamp=(low:number,value:number,high:number):number=>Math.max(low,Math.min(high,value));
+ 
+@@ -46,7 +46,8 @@
+ /** ✍️ Records one finished run (a reading above `ceilingMegabytes`, the memory the host has above its floor, is no evidence: a tree reading of a thrashing process counts shared and compressed pages many times, so every peak is clamped to the ceiling before it is learned, and the store's half-life decays what was learned): a run without phases is recorded exactly as `recordHostOutcomeV1` records it (one class lineage, the whole tree peak), a phased run records its execution segment under the class lineage of its task, against the default size of the request (a run that never started a tool did its work in its plan phase, which then counts as its execution too; the plan stretch that directly follows a graph build is not learned, because the builder still holds its memory until it exits), and its assembly, plan and rebuild segments under their global classes, in megabytes against `phaseReferenceMegabytes`; the clock the execution and global segments are measured on leaves out the time the run spent building the graph, so a run that happened to rebuild teaches the same as one served by coverage, and the graph build teaches only the rebuild class (time to peak counted from its own start). */
+ export function recordHostPhasesV1(policy:HostCapacityPolicyV1,store:HostEstimateStoreV1,lineage:readonly string[],operation:string,defaultMegabytes:number,reading:HostPhasedRunV1):HostEstimateStoreV1{
+  const ceiling=reading.ceilingMegabytes,cap=(megabytes:number)=>ceiling===undefined?megabytes:Math.min(megabytes,Math.max(0,ceiling)),share=reading.rebuildCeilingMegabytes,capRow=(row:HostPhaseSegmentV1)=>row.phase==="rebuild"&&share!==undefined?Math.min(cap(row.peakMegabytes),Math.max(0,share)):cap(row.peakMegabytes),run:HostPhasedRunV1={...reading,peakMegabytes:cap(reading.peakMegabytes),...reading.phases?{phases:reading.phases.map(row=>({...row,peakMegabytes:capRow(row)}))}:{}},phases=run.phases??[];
+- if(phases.length===0)return recordHostOutcomeV1(policy,store,lineage,{operation,jobs:run.jobs,peakMegabytes:run.peakMegabytes,defaultMegabytes,activeMilliseconds:run.activeMilliseconds,peakAtMilliseconds:run.peakAtMilliseconds,endedAtMs:run.endedAtMs,...run.keepPeak===true?{keepPeak:true}:{}});
++ const bound=run.cancelledUnit===true&&lineage.length>1;
++ if(phases.length===0)return recordHostOutcomeV1(policy,store,bound?lineage.slice(-1):lineage,{operation,jobs:run.jobs,peakMegabytes:run.peakMegabytes,defaultMegabytes,activeMilliseconds:run.activeMilliseconds,peakAtMilliseconds:run.peakAtMilliseconds,endedAtMs:run.endedAtMs,...run.keepPeak===true?{keepPeak:true}:{},...bound?{atLeast:true}:{}});
+  const reference=policy.estimates.phaseReferenceMegabytes,own=run.activeMilliseconds-rebuilt(phases,run.activeMilliseconds);
+  let next=store;
+  const record=(classes:readonly string[],segment:HostPhaseSegmentV1,default_:number,active:(peakAt:number)=>number,keepPeak:boolean=false)=>{const peakAt=Math.max(0,segment.peakAtMilliseconds-rebuilt(phases,segment.peakAtMilliseconds));next=recordHostOutcomeV1(policy,next,classes,{operation,jobs:run.jobs,peakMegabytes:segment.peakMegabytes,defaultMegabytes:default_,activeMilliseconds:active(peakAt),peakAtMilliseconds:peakAt,endedAtMs:run.endedAtMs,...keepPeak?{keepPeak:true}:{}});};
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts
+@@ -9,7 +9,7 @@
+ /** 🗃️ The learned peaks of every class (`EstimateStore` of the schema); a class is a key of the lineage `operation` ← `operation:kind` ← `operation:project:target`. */
+ export type HostEstimateStoreV1=Readonly<{version:1;classes:Readonly<Record<string,Readonly<{samples:readonly HostEstimateSampleV1[]}>>>}>;
+ /** 🏁️ What a finished grant reports: its peak megabytes against the default megabytes of the size it was admitted at. */
+-export type HostOutcomeV1=Readonly<{operation:string;jobs:number;peakMegabytes:number;defaultMegabytes:number;activeMilliseconds:number;peakAtMilliseconds:number;endedAtMs:number;keepPeak?:boolean}>;
++export type HostOutcomeV1=Readonly<{operation:string;jobs:number;peakMegabytes:number;defaultMegabytes:number;activeMilliseconds:number;peakAtMilliseconds:number;endedAtMs:number;keepPeak?:boolean;atLeast?:boolean}>;
+ /** 🎯️ The learned size of one class: a share of its default size, how long its runs need to reach their peak (the time their reservation must count in full), the effective samples behind it and whether it is a quick, interactive rebuild. */
+ export type HostEstimateV1=Readonly<{ratioBasisPoints:number;rampMilliseconds:number;samples:number;quick:boolean;expectedMilliseconds?:number;durationMilliseconds?:number;priorDurationMilliseconds?:number}>;
+ /** 🚦️ How a run ended: it completed, it failed, or it was cancelled. */
+@@ -125,7 +125,7 @@
+  for(const [key,value] of Object.entries(store.classes))classes[key]={samples:[...value.samples]};
+  for(const key of lineage){
+   const rows=(classes[key]??={samples:[]}).samples;
+-  rows.push({atMs:outcome.endedAtMs,ratioBasisPoints:ratio,activeMilliseconds:outcome.activeMilliseconds,peakAtMilliseconds:Math.min(outcome.peakAtMilliseconds,outcome.activeMilliseconds),...outcome.keepPeak===true?{peakMegabytes:Math.max(1,round(outcome.peakMegabytes))}:{}});
++  rows.push({atMs:outcome.endedAtMs,ratioBasisPoints:ratio,activeMilliseconds:outcome.activeMilliseconds,peakAtMilliseconds:Math.min(outcome.peakAtMilliseconds,outcome.activeMilliseconds),...outcome.keepPeak===true?{peakMegabytes:Math.max(1,round(outcome.peakMegabytes))}:{},...outcome.atLeast===true?{atLeast:true as const}:{}});
+   rows.sort((left,right)=>right.atMs-left.atMs||left.ratioBasisPoints-right.ratioBasisPoints||left.activeMilliseconds-right.activeMilliseconds||(left.peakAtMilliseconds??left.activeMilliseconds)-(right.peakAtMilliseconds??right.activeMilliseconds));
+   rows.length=Math.min(rows.length,rules.maximumSamples);
+  }
+@@ -160,10 +160,10 @@
+  return (evidence.pressured!==true||evidence.overran===true)&&(status==="ok"||evidence.limited===true);
+ }
+ 
+-/** 🪜️ Whether a finished Cargo run may teach a lineage of classes: a completed `cargo` run whose lineage starts at `cargo` and whose every class extends the one before it by `:<name>`, measured without phases or a declared need (the same rule as the Rust owner in `✍️outcome/🦀️.rs`).
++/** 🪜️ Whether a finished Cargo run may teach a lineage of classes: a completed `cargo` run, or the cancelled unit of one (`cancelledUnit`, which bounds only its own class from below), whose lineage starts at `cargo` and whose every class extends the one before it by `:<name>`, measured without phases or a declared need (the same rule as the Rust owner in `✍️outcome/🦀️.rs`).
+  * @see ../✍️outcome/🧪️tests/🔣️.json */
+-export function learnableHostLineageV1(operation:string,status:HostRunStatusV1,lineage:readonly string[],declared:Readonly<{phases?:unknown;needMegabytes?:number}>={}):boolean{
+- return operation==="cargo"&&status==="ok"&&lineage[0]===operation&&declared.phases===undefined&&declared.needMegabytes===undefined&&lineage.every((name,index)=>index===0||(name.startsWith(lineage[index-1]!+":")&&name.length>lineage[index-1]!.length+1));
++export function learnableHostLineageV1(operation:string,status:HostRunStatusV1,lineage:readonly string[],declared:Readonly<{phases?:unknown;needMegabytes?:number;cancelledUnit?:boolean}>={}):boolean{
++ return operation==="cargo"&&(status==="ok"||declared.cancelledUnit===true)&&lineage[0]===operation&&declared.phases===undefined&&declared.needMegabytes===undefined&&lineage.every((name,index)=>index===0||(name.startsWith(lineage[index-1]!+":")&&name.length>lineage[index-1]!.length+1));
+ }
+ 
+ /** 📣️ The run a grant reports to the learned estimates once the run declared what it needs (`needMegabytes`, see `declareHostCapacityNeedV1`): whatever its end, it taught its class at least that need, so a run that failed or was refused for lack of memory can never leave the class sized below what it asked for (`limited`: the declared need is a fact the run itself established, like the breach of a limit, and the learn rule accepts it for a failed or cancelled run alike); a run without a declaration, or one that held at least its need, stays as measured; a pure function that every language ports as written.
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/✍️outcome/🧪️tests/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/✍️outcome/🧪️tests/🔣️.json
+@@ -481,5 +481,35 @@
+     },
+     "samples": {}
+   },
+-  {"name": "a cancelled cargo unit bounds only its own class from below", "event": {"operation": "cargo", "jobs": 1, "defaultMegabytes": 6144, "peakMegabytes": 6144, "activeMilliseconds": 0, "peakAtMilliseconds": 0, "endedAtMs": 4600, "status": "failed", "pressured": false, "limited": true, "cancelledUnit": true, "ceilingMegabytes": 12000, "rebuildCeilingMegabytes": 12000, "overran": true, "lineage": ["cargo", "cargo:check", "cargo:check:demo"]}, "samples": {"cargo:check:demo": [{"atMs": 4600, "ratioBasisPoints": 10000, "activeMilliseconds": 0, "peakAtMilliseconds": 0, "peakMegabytes": 6144, "atLeast": true}]}}
++  {"name": "a cancelled cargo unit bounds only its own class from below", "event": {"operation": "cargo", "jobs": 1, "defaultMegabytes": 6144, "peakMegabytes": 6144, "activeMilliseconds": 0, "peakAtMilliseconds": 0, "endedAtMs": 4600, "status": "failed", "pressured": false, "limited": true, "cancelledUnit": true, "ceilingMegabytes": 12000, "rebuildCeilingMegabytes": 12000, "overran": true, "lineage": ["cargo", "cargo:check", "cargo:check:demo"]}, "samples": {"cargo:check:demo": [{"atMs": 4600, "ratioBasisPoints": 10000, "activeMilliseconds": 0, "peakAtMilliseconds": 0, "peakMegabytes": 6144, "atLeast": true}]}},
++  {
++    "name": "a cancelled unit flag without a lineage teaches its operation as measured, with no lower bound",
++    "event": {
++      "operation": "cargo",
++      "jobs": 1,
++      "defaultMegabytes": 6144,
++      "peakMegabytes": 6144,
++      "activeMilliseconds": 0,
++      "peakAtMilliseconds": 0,
++      "endedAtMs": 4600,
++      "status": "failed",
++      "pressured": false,
++      "limited": true,
++      "cancelledUnit": true,
++      "ceilingMegabytes": 12000,
++      "rebuildCeilingMegabytes": 12000,
++      "overran": true
++    },
++    "samples": {
++      "cargo": [
++        {
++          "atMs": 4600,
++          "ratioBasisPoints": 10000,
++          "activeMilliseconds": 0,
++          "peakAtMilliseconds": 0,
++          "peakMegabytes": 6144
++        }
++      ]
++    }
++  }
+ ]

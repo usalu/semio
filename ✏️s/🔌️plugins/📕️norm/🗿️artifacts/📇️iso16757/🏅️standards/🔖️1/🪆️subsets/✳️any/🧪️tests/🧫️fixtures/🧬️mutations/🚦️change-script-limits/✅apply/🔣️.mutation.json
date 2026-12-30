@@ -1,7 +1,7 @@
 {
   "ChangeScriptLimits": {
-    "newMaxSteps": 20000,
-    "newMaxRecursion": 128,
-    "newTimeoutMs": 250
+    "newMaxSteps": 10000,
+    "newMaxRecursion": 1200,
+    "newTimeoutMs": 50
   }
 }

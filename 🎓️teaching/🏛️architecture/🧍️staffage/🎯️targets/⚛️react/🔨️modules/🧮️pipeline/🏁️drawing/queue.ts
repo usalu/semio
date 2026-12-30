@@ -1,5 +1,6 @@
 import type { Asset, DepictionOptions, EvaluationQuery, Styling } from "@teaching/staffage";
 import { packedAsset } from "../../📚️catalog/🗜️payload/🟦️.ts";
+import { originOf } from "../../🌍️conditions/🧬️origin/🟦️.ts";
 import { drawFigure, type Drawing, type DrawingReply, type DrawingRequest } from "./🟦️.ts";
 
 type AssetReference = { readonly id: number; count: number };
@@ -68,8 +69,11 @@ export class DrawingQueue {
   #ship(slot: Slot, asset: Asset, reference: AssetReference): void {
     if (slot.shipped.has(reference.id)) return;
     slot.shipped.add(reference.id);
-    const packed = packedAsset(asset);
-    slot.port.postMessage(packed === undefined ? { kind: "asset", id: reference.id, asset } : { kind: "packed", id: reference.id, packed });
+    const origin = originOf(asset);
+    const source = origin?.base ?? asset;
+    const packed = packedAsset(source);
+    const shipped = packed === undefined ? { kind: "asset" as const, id: reference.id, asset: source } : { kind: "packed" as const, id: reference.id, packed };
+    slot.port.postMessage(origin === undefined ? shipped : { kind: "season", source: shipped, season: origin.season, state: origin.state });
   }
 
   retain(asset: Asset, options: DepictionOptions, wrapLoops: boolean, receive: Lease["receive"], fail: Lease["fail"], rank: () => number = () => 0, styling?: Styling): DrawingLease {

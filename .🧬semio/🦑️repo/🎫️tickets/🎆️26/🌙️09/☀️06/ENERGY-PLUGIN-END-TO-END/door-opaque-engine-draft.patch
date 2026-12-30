@@ -1,0 +1,175 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧾️records-and-precomputed-model/🦀️.rs
+@@
+-    pub windows: Vec<EntityId>,
++    pub windows: Vec<EntityId>,
++    pub doors: Vec<EntityId>,
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🏗️precompute-builder/🦀️.rs
+@@
+-use super::*;
++use super::*;
++
++#[path = "🚪️opaque-door/🦀️.rs"]
++mod opaque_door;
+@@
+-    Windows,
+-    ShadingSurfaces,
++    Windows,
++    Doors,
++    ShadingSurfaces,
+@@
+-pub const P7C1_PRECOMPUTE_STAGES: [PrecomputeStage; 17] = [
++pub const P7C1_PRECOMPUTE_STAGES: [PrecomputeStage; 18] = [
+@@
+-    PrecomputeStage::Windows,
+-    PrecomputeStage::ShadingSurfaces,
++    PrecomputeStage::Windows,
++    PrecomputeStage::Doors,
++    PrecomputeStage::ShadingSurfaces,
+@@
+-                    self.advance(PrecomputeStage::ShadingSurfaces);
+-                }
+-            }
+-            PrecomputeStage::ShadingSurfaces => {
++                    self.advance(if model.doors.is_empty() { PrecomputeStage::ShadingSurfaces } else { PrecomputeStage::Doors });
++                }
++            }
++            PrecomputeStage::Doors => {
++                if self.cursor < model.doors.len() { self.step_door(model); } else { self.advance(PrecomputeStage::ShadingSurfaces); }
++            }
++            PrecomputeStage::ShadingSurfaces => {
+@@
+-    fn step_reserve(&mut self, model: &Model) {
++    fn step_reserve(&mut self, model: &Model) {
++        let Some(opaque_count)=model.surfaces.len().checked_add(model.doors.len()) else { return self.reject() };
+@@
+-            1 => self.output.surfaces.admit(model.surfaces.len()).is_err(),
++            1 => self.output.surfaces.admit(opaque_count).is_err(),
+@@
+-            13 => self.output.surface_order.try_reserve_exact(model.surfaces.len()).is_err(),
++            13 => self.output.surface_order.try_reserve_exact(opaque_count).is_err(),
+@@
+-            windows: Vec::new(),
++            windows: Vec::new(),
++            doors: Vec::new(),
+@@
+-                let openings: Vec<&[[f64; 3]]> = surface.windows.iter().filter_map(|window| self.output.windows.get(window)).map(|window| window.polygon.as_slice()).collect();
++                let openings: Vec<&[[f64; 3]]> = surface.windows.iter().filter_map(|id| self.output.windows.get(id).map(|window| window.polygon.as_slice())).chain(surface.doors.iter().filter_map(|id| self.output.surfaces.get(id).map(|door| door.polygon.as_slice()))).collect();
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌰️kernel/🧮️zone-balance/🦀️.rs
+@@
+-                let absorbed_w = beam_w_m2 * overlap.max(0.0);
++                for hosted in &surface.doors {
++                    if let Some(opening) = pre.surfaces.get(hosted) {
++                        overlap -= beam_overlap_m2(&window.polygon, window.normal, &opening.polygon, opening.normal, sun);
++                    }
++                }
++                let absorbed_w = beam_w_m2 * overlap.max(0.0);
+@@
+-                            let openings = surface.windows.iter().filter_map(|window| pre.windows.get(window)).map(|window| window.polygon.as_slice());
++                            let openings = surface.windows.iter().filter_map(|id| pre.windows.get(id).map(|window| window.polygon.as_slice())).chain(surface.doors.iter().filter_map(|id| pre.surfaces.get(id).map(|door| door.polygon.as_slice())));
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🏃️run/🦀️.rs
+@@
+-        if self.initialize_backing_stage == 2 {
+-            if self.state.as_mut().expect("state exists while reserving surfaces").surfaces.admit(self.model.surfaces.len()).is_err() {
++        if self.initialize_backing_stage == 2 {
++            let Some(opaque_count)=self.model.surfaces.len().checked_add(self.model.doors.len()) else { return self.begin_fault() };
++            if self.state.as_mut().expect("state exists while reserving surfaces").surfaces.admit(opaque_count).is_err() {
+@@
+-            if self.state.as_mut().expect("state exists while reserving surfaces").per_surface.admit(self.model.surfaces.len(), self.model.fenestrations.len()).is_err() {
++            if self.state.as_mut().expect("state exists while reserving surfaces").per_surface.admit(opaque_count, self.model.fenestrations.len()).is_err() {
+@@
+-            if let Some(surface) = self.model.surfaces.get(self.initialize_cursor) {
+-                if let Some(nodes) = self.pre.as_ref().and_then(|pre| pre.surfaces.get(&surface.id)).map(|precomputed| precomputed.chain.nodes()) {
++            let opaque_id=self.model.surfaces.get(self.initialize_cursor).map(|surface|surface.id).or_else(||self.initialize_cursor.checked_sub(self.model.surfaces.len()).and_then(|index|self.model.doors.get(index)).map(|door|door.id));
++            if let Some(id) = opaque_id {
++                if let Some(nodes) = self.pre.as_ref().and_then(|pre| pre.surfaces.get(&id)).map(|precomputed| precomputed.chain.nodes()) {
+@@
+-                    if self.state.as_mut().expect("state exists while initializing").surfaces.insert(surface.id, SurfaceState { temperatures_c, inside_convection_w_m2k: 0.0 }).is_err() {
++                    if self.state.as_mut().expect("state exists while initializing").surfaces.insert(id, SurfaceState { temperatures_c, inside_convection_w_m2k: 0.0 }).is_err() {
+@@
+-                    if self.state.as_mut().expect("state exists while initializing").per_surface.insert_opaque(surface.id).is_err() {
++                    if self.state.as_mut().expect("state exists while initializing").per_surface.insert_opaque(id).is_err() {
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🔍️pipeline/🦀️.rs
+@@
+-            if let Some((_, energy)) = state.per_surface.publication_entry(self.ledger_cursor) {
+-                ledger.record_face(self.ledger_cursor, [energy.conduction_loss_j, energy.conduction_gain_j, energy.solar_transmitted_j, energy.solar_absorbed_j]);
+-                let surface = match self.ledger_cursor.checked_sub(self.model.surfaces.len()) {
+-                    None => self.model.surfaces.get(self.ledger_cursor),
+-                    Some(window) => self.model.fenestrations.get(window).and_then(|window| pre.surface_indices.get(&window.surface_id)).and_then(|index| self.model.surfaces.get(*index)),
+-                };
+-                if let Some(zone) = surface.and_then(|surface| pre.zone_indices.get(&surface.zone_id)) {
+-                    ledger.add_envelope(*zone, energy.conduction_loss_j, energy.conduction_gain_j, energy.solar_transmitted_j);
+-                }
+-            }
++            if let Some((id, energy)) = state.per_surface.publication_entry(self.ledger_cursor) {
++                ledger.record_face(self.ledger_cursor, [energy.conduction_loss_j, energy.conduction_gain_j, energy.solar_transmitted_j, energy.solar_absorbed_j]);
++                let zone_id = if self.model.doors.is_empty() {
++                    let surface = match self.ledger_cursor.checked_sub(self.model.surfaces.len()) {
++                        None => self.model.surfaces.get(self.ledger_cursor),
++                        Some(window) => self.model.fenestrations.get(window).and_then(|window| pre.surface_indices.get(&window.surface_id)).and_then(|index| self.model.surfaces.get(*index)),
++                    };
++                    surface.map(|surface| surface.zone_id)
++                } else {
++                    pre.surfaces.get(&id).map(|surface| surface.zone_id).or_else(|| pre.windows.get(&id).map(|window| window.zone_id))
++                };
++                if let Some(zone) = zone_id.and_then(|id| pre.zone_indices.get(&id)) {
++                    ledger.add_envelope(*zone, energy.conduction_loss_j, energy.conduction_gain_j, energy.solar_transmitted_j);
++                }
++            }
+*** Add File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🏗️precompute-builder/🚪️opaque-door/🦀️.rs
++//! 🚪 One prevalidated exterior opaque door becomes a heat-balance face and a host cutout.
++
++use super::*;
++
++impl PrecomputeBuilder {
++    pub(super) fn step_door(&mut self, model: &Model) {
++        let door=&model.doors[self.cursor];
++        let Some(host)=self.output.surfaces.get(&door.surface_id) else { return self.reject() };
++        if host.class!=SurfaceClass::ExteriorWall || !matches!(host.boundary,OutsideBoundary::OutdoorAir) || !host.windows.is_empty() || !host.doors.is_empty() { return self.reject(); }
++        let Some(construction)=self.output.construction_indices.get(&door.construction_id).and_then(|index|model.constructions.get(*index)) else { return self.reject() };
++        if construction.layer_material_ids.is_empty() { return self.reject(); }
++        let mut layers=Vec::new();
++        if layers.try_reserve_exact(construction.layer_material_ids.len()).is_err() { return self.reject(); }
++        for id in &construction.layer_material_ids {
++            let Some(material)=self.output.material_indices.get(id).and_then(|index|model.materials.get(*index)) else { return self.reject() };
++            layers.push(material);
++        }
++        let mut own=Vec::new();
++        if own.try_reserve_exact(door.vertices_m.len()).is_err() { return self.reject(); }
++        own.extend(door.vertices_m.iter().map(|vertex|rotate(*vertex,model.site.north_axis_deg)));
++        let polygon=place_aperture(&host.polygon,&own,door.area_m2,door.height_m,door.sill_height_m,0,1);
++        let area=surface_area_m2(&polygon);
++        if !area.is_finite() || area<=0.0 || (area-door.area_m2).abs()>1e-6 || area>=host.area_m2 { return self.reject(); }
++        let mut conduction=Vec::new();
++        if conduction.try_reserve_exact(layers.len()).is_err() { return self.reject(); }
++        conduction.extend(layers.iter().map(|material|ConductionLayer { thickness_m:material.thickness_m,conductivity_w_m_k:material.conductivity_w_m_k,volumetric_heat_capacity_j_m3k:material.density_kg_m3*material.specific_heat_j_kg_k }));
++        let step_s=self.output.balance_step_s();
++        let nodes=NodeChain::node_count(&conduction,step_s);
++        let mut chain=NodeChain::default();
++        if chain.conductance_w_m2k.try_reserve_exact(nodes.saturating_sub(1)).is_err() || chain.capacitance_j_m2k.try_reserve_exact(nodes).is_err() { return self.reject(); }
++        for layer in &conduction { chain.push_layer(layer,step_s); }
++        if chain.nodes()<2 { return self.reject(); }
++        let outside=layers[0]; let inside=layers[layers.len()-1];
++        let record=SurfacePrecompute {
++            zone_id:host.zone_id,class:host.class,boundary:host.boundary,
++            centroid_height_m:polygon.iter().map(|vertex|vertex[2]).sum::<f64>()/polygon.len() as f64,
++            polygon,normal:host.normal,gross_area_m2:area,area_m2:area,tilt_deg:host.tilt_deg,azimuth_deg:host.azimuth_deg,
++            sun_exposed:host.sun_exposed,wind_exposed:host.wind_exposed,chain,
++            outside_solar_absorptance:outside.solar_absorptance,outside_emissivity:outside.thermal_absorptance,
++            inside_solar_absorptance:inside.solar_absorptance,inside_emissivity:inside.thermal_absorptance,
++            roughness_multiplier:outside.roughness.forced_convection_multiplier(),
++            sky_isotropic_ratio:1.0,sky_horizon_ratio:1.0,casters:Vec::new(),windows:Vec::new(),doors:Vec::new(),
++        };
++        let nodes=record.chain.nodes();
++        let Some(host)=self.output.surfaces.get_mut(&door.surface_id) else { return self.reject() };
++        if host.doors.try_reserve(1).is_err() { return self.reject(); }
++        match self.output.surfaces.insert(door.id,record) { Ok(None)=>{},_=>return self.reject() }
++        self.output.maximum_nodes=self.output.maximum_nodes.max(nodes);
++        self.output.surface_order.push(door.id);
++        let Some(host)=self.output.surfaces.get_mut(&door.surface_id) else { return self.reject() };
++        host.area_m2-=area;
++        host.doors.push(door.id);
++        self.cursor+=1;
++    }
++}
+*** End Patch

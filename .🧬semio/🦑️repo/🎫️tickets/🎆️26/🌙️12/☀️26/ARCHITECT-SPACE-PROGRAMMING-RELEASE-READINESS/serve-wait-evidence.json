@@ -1,0 +1,129 @@
+{
+  "graceMilliseconds": 8000,
+  "cases": [
+    {
+      "name": "transient loss recovers",
+      "samples": [
+        [
+          0,
+          "building"
+        ],
+        [
+          1000,
+          "unknown"
+        ],
+        [
+          2900,
+          "building"
+        ],
+        [
+          3000,
+          "ready"
+        ]
+      ],
+      "returned": 3
+    },
+    {
+      "name": "real terminal stays immediate",
+      "samples": [
+        [
+          0,
+          "building"
+        ],
+        [
+          1000,
+          "unknown"
+        ],
+        [
+          1500,
+          "terminal"
+        ]
+      ],
+      "returned": 2
+    },
+    {
+      "name": "continuous observation confirms loss",
+      "samples": [
+        [
+          0,
+          "unknown"
+        ],
+        [
+          7999,
+          "unknown"
+        ],
+        [
+          8000,
+          "unknown"
+        ]
+      ],
+      "returned": 2
+    },
+    {
+      "name": "recovery resets the loss interval",
+      "samples": [
+        [
+          0,
+          "unknown"
+        ],
+        [
+          7900,
+          "building"
+        ],
+        [
+          8100,
+          "unknown"
+        ],
+        [
+          15000,
+          "unknown"
+        ],
+        [
+          16100,
+          "unknown"
+        ]
+      ],
+      "returned": 4
+    },
+    {
+      "name": "missing journal is not confirmation",
+      "samples": [
+        [
+          0,
+          "unknown"
+        ],
+        [
+          7950,
+          "missing"
+        ],
+        [
+          8000,
+          "unknown"
+        ],
+        [
+          16000,
+          "unknown"
+        ]
+      ],
+      "returned": 3
+    },
+    {
+      "name": "ready is never inferred",
+      "samples": [
+        [
+          0,
+          "building"
+        ],
+        [
+          1000,
+          "unknown"
+        ],
+        [
+          2000,
+          "building"
+        ]
+      ],
+      "returned": null
+    }
+  ]
+}

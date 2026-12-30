@@ -1,0 +1,45 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+index f6340d5..31e1355 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -132,9 +132,9 @@ fn record_on_top(replica: &Replica, path: &str, head_hlc: &str, head_sha: &str,
+ 
+ /// 📣️ Records the local file that the head of another origin is about to replace without a clash verdict (an earlier version of the head that no write after the last sync proves): the bytes are a verified blob in the store and the record is in the ledger before anything is replaced.
+ /// @see ../../📣️conflicts/🦀️.rs
+-fn record_replaced_local(replica: &Replica, path: &str, target: &Path, sha256: &str, bytes: u64, head_hlc: &str, head_sha: &str, base: Option<&str>) -> Result<(), conflicts::Error> {
++fn record_replaced_local(replica: &Replica, path: &str, target: &Path, sha256: &str, bytes: u64, head_hlc: &str, head_sha: &str, base: Option<&str>, reason: conflicts::Reason) -> Result<(), conflicts::Error> {
+     let head_origin = hlc_origin(head_hlc);
+-    conflicts::record_conflict(&ledger_home(replica), &conflicts::Input { path, loser_origin: &replica.settings.origin, loser_sha256: sha256, loser_bytes: bytes, winner_origin: &head_origin, winner_hlc: head_hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(head_sha), base_sha256: base, reason: conflicts::Reason::StaleFile, losing: conflicts::Losing::File(target) }).map(|_| ())
++    conflicts::record_conflict(&ledger_home(replica), &conflicts::Input { path, loser_origin: &replica.settings.origin, loser_sha256: sha256, loser_bytes: bytes, winner_origin: &head_origin, winner_hlc: head_hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(head_sha), base_sha256: base, reason, losing: conflicts::Losing::File(target) }).map(|_| ())
+ }
+ 
+ /// 🧱️ The outcome of `keep_then_replace`.
+@@ -472,7 +472,7 @@ impl PublishSteps for Replica {
+                 let unproven = head.is_some() && unproven_revert_is_stale(head_sha, &sha256, by_others, register, mtime_ms as u64, (mtime_ms as u64) < self.watching_ms) && history::history_holds(&self.settings.store, path, &sha256);
+                 if applied_digest && unproven && !self.kept_marks.get(path.as_str()).is_some_and(|(mark, _)| *mark == mtime_ms as u64) { stamp_override = true; }
+                 if let Some(head) = head.as_ref().filter(|_| !applied_digest && unproven) {
+-                    if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &head.hlc, head_sha.unwrap_or_default(), None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
++                    if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &head.hlc, head_sha.unwrap_or_default(), None, conflicts::Reason::StaleFile) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+                     if keep_for_head(self, path, &target, &head.hlc, wall_ms as u64).is_none() { report.retry.push(path.clone()); continue; }
+                     let reason = format!("{} content {} (origin {}) is an earlier version of head {} (origin {}) that no write after the last sync proves, the head stays", path, &sha256[..12.min(sha256.len())], self.settings.origin, &head_sha.unwrap_or_default()[..12.min(head_sha.unwrap_or_default().len())], hlc_origin(&head.hlc));
+                     self.note_stale_write(path, &sha256, head_sha.unwrap_or_default(), &head.hlc, reason, wall_ms as u64);
+@@ -497,7 +497,7 @@ impl PublishSteps for Replica {
+                             stale_base_is_stale(moment, mtime_ms as u64, stale_base_slack_seconds(), stale_base_floor_milliseconds())
+                     };
+                     if *held != sha256 && ((jump_leftover(self.jump_ms, mtime_ms as u64) && published_before()) || self.echoes.get(path).is_some_and(|record| record.applied == sha256) || (!continuous && stale_by_stamp)) {
+-                        if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &known.entry.hlc, held, None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
++                        if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &known.entry.hlc, held, None, conflicts::Reason::StaleFile) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+                         if keep_for_head(self, path, &target, &known.entry.hlc, wall_ms as u64).is_none() { report.retry.push(path.clone()); continue; }
+                         let reason = format!("content {} predates its base {}", &sha256[..12.min(sha256.len())], &held[..12.min(held.len())]);
+                         self.note_stale_write(path, &sha256, held, &known.entry.hlc, reason, wall_ms as u64);
+@@ -721,7 +721,9 @@ impl PublishSteps for Replica {
+             }
+             if base_verdict == "old-file" || base_verdict == "hold" {
+                 if let (Some((head_hlc, head_sha)), Some(entry)) = (base_head.clone(), self.manifest.get(path).cloned()) {
+-                    if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &head_hlc, &head_sha, None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
++                    let newer = base_verdict == "hold" && hlc::parse_hlc(&head_hlc).is_ok_and(|head| mtime_ms as u64 > head.ms);
++                    let lost_as = if newer { conflicts::Reason::Clash } else { conflicts::Reason::StaleFile };
++                    if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &head_hlc, &head_sha, None, lost_as) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+                     if keep_for_head(self, path, &target, &head_hlc, wall_ms as u64).is_none() { report.retry.push(path.clone()); continue; }
+                     let (mine, theirs) = (&sha256[..12.min(sha256.len())], &head_sha[..12.min(head_sha.len())]);
+                     let reason = if base_verdict == "old-file" { format!("{path}: {mine} is an earlier version of the head {theirs}, not an edit; it is not published, the bytes are kept under lost/ and the head is applied / {path}: {mine} ist ein früherer Stand des aktuellen Stands {theirs}, keine Änderung; er wird nicht veröffentlicht, die Bytes liegen unter lost/ und der aktuelle Stand wird angewendet") } else { format!("{path}: {mine} was written on an unknown or older base and clashes with the head {theirs}; it is not published, the bytes are kept under lost/ and the head stays (conflict) / {path}: {mine} wurde auf einer unbekannten oder älteren Basis geschrieben und widerspricht dem aktuellen Stand {theirs}; er wird nicht veröffentlicht, die Bytes liegen unter lost/ und der Stand bleibt (Konflikt)") };

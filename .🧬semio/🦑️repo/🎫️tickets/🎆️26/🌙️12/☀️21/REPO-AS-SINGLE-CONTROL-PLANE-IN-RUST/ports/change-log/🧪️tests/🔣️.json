@@ -1,0 +1,12 @@
+{
+ "rows": [
+  {"name": "files and folders", "paths": ["a/b.rs", "a/c/", "a/b.rs"], "rows": [["a/b.rs", false], ["a/c", true]]},
+  {"name": "one row per folder of build output", "paths": ["x/target/debug/one.o", "x/target/debug/two.o", "node_modules/p/i.js", ".git/index"], "rows": [[".git", false], ["node_modules/p", false], ["x/target/debug", false]]},
+  {"name": "the log folder never logs itself", "paths": [".cache/f/changes/log.jsonl", ".cache/f/other.json"], "rows": [[".cache/f", false]]}
+ ],
+ "replay": [
+  {"name": "kept and live changes", "kept": [["a.rs"]], "live": ["b.rs"], "everything": false, "changes": ["a.rs", "b.rs"]},
+  {"name": "the source forgot while keeping", "kept": [null], "live": [], "everything": true, "changes": []},
+  {"name": "the source forgot at the question", "kept": [["a.rs"]], "live": null, "everything": true, "changes": ["a.rs"]}
+ ]
+}

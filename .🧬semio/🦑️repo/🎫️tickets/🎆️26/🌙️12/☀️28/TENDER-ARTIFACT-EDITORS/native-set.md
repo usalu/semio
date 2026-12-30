@@ -1,0 +1,17 @@
+# Mixed-rate tenders across the desktop and Pages
+
+Choose the SIA 451 editor for CRBX by VAT rate to open a Semio .sia.zip package. In another editor choose Export tender copy to produce that package. Preview groups the amounts by VAT rate and shows the net, VAT and gross totals in English or German. A package includes the original tender in its manifest. Review the prices and client data before sharing it. Send an individual CRBX to recipients who only read a single SIA document.
+
+The host accepts files and document projections up to 128 KiB. The [codec](sia-set-native.md) has a separate 32 MiB limit. It preserves untouched members, checks bidder revisions and rejects unsupported changes. See [interop checks](sia-set-interop.md) and [browser workflow](sia-set-release.md). These are tested implementations of specific exchange profiles. There is no claim of CRB certification or universal lossless conversion.
+
+## Checks on this Mac
+
+- The component passed 32 tests, including the neutral SIA set fixture, initial CHF currency, original retention, preview, export choice, native edit, reopen and both descriptor files. The standalone model and three standards suites passed 66 tests. Strict browser TypeScript and 512 Node checks passed. The development catalog and receipt were current. A fresh static build matched all 13 files in the Pages directory.
+- [Desktop routing tests](native-picker.rs) used the actual WGPU declaration resolver with the assembled component. All nine editor declarations exposed a matching native output port, format, media type, Open and Save. Checks rejected a missing port, conflicting arguments, invalid extension segments, an unrelated ZIP, a suffix without a stem and a disguised executable. Full suffix matching is ASCII case-insensitive. OS pickers can filter by the final segment and the shell validates the full suffix before file access. [Independent verification](verify-native-profiles.py) also checked the declared filename and ten copy options.
+- [Offline round trip](verify-sia-offline.mjs) ran with the staged site directory and --native. A native component edit became a German mobile import in offline Chrome. The preview showed three VAT groups and CHF 2,539.22 gross. The downloaded SIA set, PDF with SIA enclosure, Layout, Excel, CSV, Tendering and GAEB X80, X81 and X82 each reopened with identical tender data. The [Rust reader](site-set.rs) checked the browser ZIP against the native document.
+- The same fixture contains 0.375 units. ÖNORM ONLV export blocked the download until the test explicitly approved a rounded export copy. The resulting 0.38 units were the only change. A second Tendering export recovered the original 0.375 units. This is a material format limit even when the affected unit price is zero.
+- The component tests exercise the editor and codecs directly. No installed desktop GUI or Windows or Linux machine was exercised. The shared renderer is separate from the staged Pages files.
+
+## Follow-up browser launches
+
+The additional native-to-offline test passed twice on installed Chrome. Playwright Firefox 157 could not open its profile folder on the extra run. Playwright WebKit 27.2 stalled before the test and timed out with a separate profile. Those two runs did not verify this particular native edit offline. The earlier completed general browser suites used the same staged asset hashes. See [desktop checks](desktop-routing.md).

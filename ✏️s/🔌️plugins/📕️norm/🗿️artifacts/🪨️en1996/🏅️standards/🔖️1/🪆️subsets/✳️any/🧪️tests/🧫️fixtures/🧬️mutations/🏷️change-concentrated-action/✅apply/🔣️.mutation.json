@@ -1,0 +1,8 @@
+{
+  "ChangeConcentratedAction": {
+    "wallId": "wall-north",
+    "loadCaseId": "ulsinz",
+    "id": "beam-A",
+    "newAction": "Imposed"
+  }
+}

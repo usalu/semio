@@ -1,0 +1,642 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml	2026-12-23 00:14:29
+@@ -17,6 +17,7 @@
+ 
+ [dependencies]
+ semio-framework-job = { workspace = true }
++semio-framework-diagnostic = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+ semio-s-artifact-procedural-3d-mode-generate = { workspace = true }
+ semio-s-artifact-procedural-3d-export-document = { workspace = true }
+ semio-framework-artifact-flow-flow = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-23 00:14:29
+@@ -71,6 +71,12 @@
+     PanelTreeBuilder::new("procedural-play-inspector")?.section("procedural-play-inspector.widget", Some(semio_s_procedural_core_semantic_ui::ui_label(labels.widget_group.as_str())?), true, fields)?.build()
+ }
+ 
++/// 📣️ What one node's evaluation adjusted, as the line of its footer in `locale`.
++fn notice_text(entry: &semio_framework_pack_json::Value, locale: &str) -> Option<String> {
++    let notices = entry.get("out")?.get(semio_framework_diagnostic::notice::NOTICES_KEY)?;
++    semio_framework_diagnostic::notice::notice_line(&semio_framework_diagnostic::notice::read_notices(&semio_framework_pack_json::to_dsl_value(notices)), locale)
++}
++
+ fn highlight_inspector_node(mut node: semio_plugin::BuiltNode, highlighted: bool) -> semio_plugin::BuiltNode {
+     node.style.highlighted = highlighted;
+     node
+@@ -198,6 +204,11 @@
+             if let Some(message) = error {
+                 let message = semio_framework_pack_json::Value::String(message.into());
+                 let row = reflected_output(windows, locale, &format!("{prefix}.error"), labels.mesh_output_error.as_str(), &message, 0, labels, None, false)?;
++                fields.try_push(row).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.outputs", "fixed UI output admission failed"))?;
++            }
++            if let Some(line) = entry.and_then(|entry| notice_text(entry, locale.as_str())).filter(|_| error.is_none()) {
++                let line = semio_framework_pack_json::Value::String(line);
++                let row = reflected_output(windows, locale, &format!("{prefix}.notice"), labels.mesh_output_adjusted.as_str(), &line, 0, labels, None, false)?;
+                 fields.try_push(row).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.outputs", "fixed UI output admission failed"))?;
+             }
+             for port in &info.outputs {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 00:14:29
+@@ -561,3 +561,11 @@
+     }
+     snapshot.retire_cold();
+ }
++
++#[test]
++fn an_adjusted_evaluation_has_its_notice_line_in_english_and_german() {
++    let entry = semio_framework_pack_json::parse(r#"{"out":{"$notices":{"$schema":"notices","0":{"code":"blend.amount-clamped","params":{},"text":{"en":"Clamped","de":"Begrenzt"}}}}}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++    assert_eq!(notice_text(&entry, "en").as_deref(), Some("Clamped"));
++    assert_eq!(notice_text(&entry, "de").as_deref(), Some("Begrenzt"));
++    assert_eq!(notice_text(&entry, "fr"), None);
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 00:14:29
+@@ -372,6 +372,7 @@
+         mesh_outputs: native_en "Outputs", native_de "Ausgaben", reuse_en "Outputs", reuse_de "Ausgaben";
+         mesh_output_stale: native_en "Value is stale", native_de "Wert ist veraltet", reuse_en "Value is stale", reuse_de "Wert ist veraltet";
+         mesh_output_error: native_en "Evaluation failed", native_de "Auswertung fehlgeschlagen", reuse_en "Evaluation failed", reuse_de "Auswertung fehlgeschlagen";
++        mesh_output_adjusted: native_en "Adjusted", native_de "Angepasst", reuse_en "Adjusted", reuse_de "Angepasst";
+         mesh_source: native_en "Mesh source", native_de "Netzquelle", reuse_en "Mesh source", reuse_de "Netzquelle";
+         mesh_attributes: native_en "Attributes", native_de "Attribute", reuse_en "Attributes", reuse_de "Attribute";
+         mesh_domain: native_en "Domain", native_de "Zuordnung", reuse_en "Domain", reuse_de "Zuordnung";
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/💡️inferences/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/💡️inferences/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/💡️inferences/🟦️.ts	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/💡️inferences/🟦️.ts	2026-12-23 00:14:29
+@@ -133,6 +133,18 @@
+     quality: proceduralGeneration3dInferenceGuardMember(row["quality"], `${at}.quality`, generation3dGeometryQualities),
+     fault: row["fault"] === null ? null : parseGeneration3dFaultRecord(row["fault"], `${at}.fault`),
+     outputs: proceduralGeneration3dInferenceGuardArray(row["outputs"], `${at}.outputs`).map((item, index) => parseGeneration3dOutputRecord(item, `${at}.outputs[${index}]`)),
++    ...(row["notices"] === undefined ? {} : { notices: proceduralGeneration3dInferenceGuardArray(row["notices"], `${at}.notices`).map((item, index) => parseGeneration3dNoticeRecord(item, `${at}.notices[${index}]`)) }),
++  };
++}
++
++export function parseGeneration3dNoticeRecord(value: unknown, at = "$"): NonNullable<Generation3dWidgetRecord["notices"]>[number] {
++  const row = proceduralGeneration3dInferenceGuardObject(value, at);
++  const params = proceduralGeneration3dInferenceGuardObject(row["params"], `${at}.params`);
++  const text = proceduralGeneration3dInferenceGuardObject(row["text"], `${at}.text`);
++  return {
++    code: proceduralGeneration3dInferenceGuardString(row["code"], `${at}.code`),
++    params: Object.fromEntries(Object.entries(params).map(([name, param]) => [name, proceduralGeneration3dInferenceGuardString(param, `${at}.params.${name}`)])),
++    text: { en: proceduralGeneration3dInferenceGuardString(text["en"], `${at}.text.en`), de: proceduralGeneration3dInferenceGuardString(text["de"], `${at}.text.de`) },
+   };
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json	2026-12-23 00:14:29
+@@ -2173,6 +2173,12 @@
+       "reuseEn": "Evaluation failed",
+       "reuseDe": "Auswertung fehlgeschlagen"
+     },
++    "mesh_output_adjusted": {
++      "nativeEn": "Adjusted",
++      "nativeDe": "Angepasst",
++      "reuseEn": "Adjusted",
++      "reuseDe": "Angepasst"
++    },
+     "mesh_import_texture": {
+       "nativeEn": "Import texture",
+       "nativeDe": "Textur importieren",
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/⚙️compute/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/⚙️compute/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/⚙️compute/🦀️.rs	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/⚙️compute/🦀️.rs	2026-12-23 00:14:29
+@@ -3,6 +3,7 @@
+ 
+ use semio_s_artifact_procedural_3d_geometry_inputs::WidgetInputs;
+ use semio_s_artifact_procedural_3d_geometry_value::kernel_fault;
++use semio_s_artifact_procedural_3d_geometry_value::Notice;
+ use semio_s_artifact_procedural_3d_geometry_value::Outputs;
+ use semio_s_artifact_procedural_3d_geometry_value::WidgetEvaluation;
+ use semio_s_artifact_procedural_3d_geometry_value::WidgetFault;
+@@ -115,6 +116,14 @@
+ /// 💼️ An already-finished job from a compute result, at the catalogue quality of `kind`.
+ pub fn finish(kind: &Kind, result: Result<Outputs, WidgetFault>) -> Box<dyn WidgetJob> {
+     finish_with_quality(kind, result.map(|outputs| (outputs, kind.quality)))
++}
++
++/// 📣️ [`finish`] for a compute that also says what it adjusted.
++pub fn finish_noticed(kind: &Kind, result: Result<(Outputs, Vec<Notice>), WidgetFault>) -> Box<dyn WidgetJob> {
++    Box::new(ReadyJob::new(match result {
++        Ok((outputs, notices)) => WidgetEvaluation::ok(outputs, kind.quality).with_notices(notices),
++        Err(fault) => WidgetEvaluation::faulted(fault, kind.quality),
++    }))
+ }
+ 
+ /// 🌀️ An already-finished job whose quality the compute decided itself.
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/✂️brep-intersect/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/✂️brep-intersect/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/✂️brep-intersect/🦀️.rs	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/✂️brep-intersect/🦀️.rs	2026-12-23 00:14:29
+@@ -20,7 +20,7 @@
+ use semio_s_artifact_procedural_3d_geometry_value::GeometryValue;
+ use semio_s_artifact_procedural_3d_geometry_value::Outputs;
+ use semio_s_artifact_procedural_3d_geometry_value::WidgetFault;
+-use semio_framework_3d_brep_engine::{BrepOperation, GeometryKind, ShapeRoot, ShapeValue, ShapeWire};
++use semio_framework_3d_brep_engine::{BooleanAdjustment, BrepOperation, GeometryKind, ShapeRoot, ShapeValue, ShapeWire};
+ use semio_framework_3d_brep_construction::euler::{make_edge, make_vertex};
+ use semio_framework_3d_brep_intersect::{intersect_curve_curve, intersect_curve_surface, intersect_surface_surface};
+ use semio_framework_3d_brep_curve::Curve3;
+@@ -49,7 +49,12 @@
+             let members = if compound { work.session.brep().explode_sync(&handle).map_err(|error| kernel_fault(&error))? } else { vec![handle] };
+             Ok(members.into_iter().map(|member| operation(member, plane.origin, plane.normal)).collect())
+         }).export_groups().finish(move |work| {
+-            let mut values = work.values.first().cloned().unwrap_or_default().into_iter();
++            let found = work.values.first().cloned().unwrap_or_default();
++            let missed = if sides { found.iter().any(empty_side) } else { found.is_empty() };
++            if missed {
++                work.notices.push(BooleanAdjustment::PlaneBesideSolid.notice());
++            }
++            let mut values = found.into_iter();
+             if !sides {
+                 return Ok(outputs([("faces", GeometryValue::List(values.collect()))]));
+             }
+@@ -59,6 +64,11 @@
+             }
+         }))
+     })
++}
++
++/// 🫙️ Whether a split left this side without any solid.
++fn empty_side(side: &GeometryValue) -> bool {
++    matches!(side, GeometryValue::Shape(shape) if matches!(&shape.root, ShapeRoot::Compound { solids, .. } if solids.is_empty()))
+ }
+ 
+ fn section(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/✂️brep-intersect/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/✂️brep-intersect/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/✂️brep-intersect/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/✂️brep-intersect/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 00:14:29
+@@ -87,3 +87,15 @@
+         KernelSession::new().import(wire).expect("importable");
+     }
+ }
++
++#[test]
++fn a_plane_beside_the_solid_is_reported_and_a_cutting_plane_is_not() {
++    for (offset, expected) in [(5.0, vec!["split.plane-beside-solid"]), (1.0, vec![])] {
++        let plane = GeometryValue::Plane(PlaneValue { origin: [offset, 0.0, 0.0], normal: [1.0, 0.0, 0.0] });
++        for id in ["brep.intersect.section", "brep.intersect.split"] {
++            let (_, evaluation) = run(id, vec![("solid", GeometryValue::Shape(cube(2.0))), ("plane", plane.clone())], usize::MAX);
++            let codes: Vec<&str> = evaluation.notices.0.iter().map(|notice| notice.code.as_str()).collect();
++            assert_eq!(codes, expected, "{id} at {offset}: {:?}", evaluation.fault);
++        }
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/〰️brep-curve/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/〰️brep-curve/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/〰️brep-curve/🦀️.rs	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/〰️brep-curve/🦀️.rs	2026-12-23 00:14:29
+@@ -6,6 +6,7 @@
+ use semio_s_artifact_procedural_3d_model::catalogue::Kind;
+ use semio_s_artifact_procedural_3d_geometry_compute::failed;
+ use semio_s_artifact_procedural_3d_geometry_compute::finish;
++use semio_s_artifact_procedural_3d_geometry_compute::finish_noticed;
+ use semio_s_artifact_procedural_3d_geometry_compute::ComputeEntry;
+ use semio_s_artifact_procedural_3d_geometry_compute::KernelSession;
+ use semio_s_artifact_procedural_3d_geometry_compute::WidgetJob;
+@@ -13,6 +14,7 @@
+ use semio_s_artifact_procedural_3d_geometry_value::kernel_fault;
+ use semio_s_artifact_procedural_3d_geometry_value::outputs;
+ use semio_s_artifact_procedural_3d_geometry_value::GeometryValue;
++use semio_s_artifact_procedural_3d_geometry_value::Notice;
+ use semio_s_artifact_procedural_3d_geometry_value::Outputs;
+ use semio_s_artifact_procedural_3d_geometry_value::WidgetFault;
+ use semio_s_artifact_procedural_3d_geometry_value::FAULT_PREFIX;
+@@ -123,6 +125,17 @@
+     let handle = make(session.brep()).map_err(|error| kernel_fault(&error))?;
+     export_shape(&session, &handle)
+ }
++
++/// 📣️ [`build`] for a constructor that also says what it adjusted.
++fn build_noticed(make: impl FnOnce(&mut Brep) -> Result<(GeometryHandle, Vec<Notice>), BrepError>) -> Result<(Outputs, Vec<Notice>), WidgetFault> {
++    let mut notices = Vec::new();
++    let outputs = build(|brep| {
++        let (handle, found) = make(brep)?;
++        notices = found;
++        Ok(handle)
++    })?;
++    Ok((outputs, notices))
++}
+ //#endregion 🔖️Vocabulary
+ 
+ //#region 🔖️Wires
+@@ -257,13 +270,13 @@
+     Ok(fitted)
+ }
+ 
+-fn interpolate_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
++fn interpolate_outputs(inputs: &WidgetInputs) -> Result<(Outputs, Vec<Notice>), WidgetFault> {
+     let degree = inputs.integer("degree")?;
+     let fitted = distinct_points(inputs, 2)?;
+     if degree < 1 || degree as usize >= fitted.len() {
+         return Err(refusal("degree-points", format!("A spline of degree {degree} needs at least {} points.", degree.max(1) + 1), format!("Ein Spline vom Grad {degree} braucht mindestens {} Punkte.", degree.max(1) + 1)).at("degree"));
+     }
+-    build(|brep| brep.interpolate_curve_sync(&fitted, degree as usize))
++    build_noticed(|brep| brep.interpolate_curve_fit_sync(&fitted, degree as usize).map(|(handle, adjustments)| (handle, adjustments.into_iter().map(|adjustment| adjustment.notice()).collect())))
+ }
+ 
+ fn approximate_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
+@@ -275,7 +288,7 @@
+     build(|brep| brep.approximate_curve_sync(&fitted, degree as usize, controls as usize))
+ }
+ 
+-fn helix_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
++fn helix_outputs(inputs: &WidgetInputs) -> Result<(Outputs, Vec<Notice>), WidgetFault> {
+     let (origin, axis) = (inputs.point("origin")?, direction(inputs.vector("axis")?, "axis", "axis", "Die Achse")?);
+     let radius = positive(inputs.number("radius")?, "radius", "radius", "Der Radius")?;
+     let pitch = positive(inputs.number("pitch")?, "pitch", "pitch", "Die Steigung")?;
+@@ -283,7 +296,7 @@
+     if turns > 1000.0 {
+         return Err(refusal("degenerate-size", "A helix has at most 1000 turns.", "Eine Schraubenlinie hat höchstens 1000 Windungen.").at("turns"));
+     }
+-    build(|brep| brep.helix_curve_sync(origin, axis, radius, pitch, turns))
++    build_noticed(|brep| brep.helix_curve_fit_sync(origin, axis, radius, pitch, turns).map(|(handle, adjustments)| (handle, adjustments.into_iter().map(|adjustment| adjustment.notice()).collect())))
+ }
+ 
+ macro_rules! cheap {
+@@ -302,9 +315,27 @@
+     polyline => polyline_outputs,
+     rectangle => rectangle_outputs,
+     polygon => polygon_outputs,
+-    interpolate => interpolate_outputs,
+     approximate => approximate_outputs,
+-    helix => helix_outputs,
++}
++
++fn interpolate(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
++    noticed(kind, || interpolate_outputs(&inputs))
++}
++
++fn helix(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
++    noticed(kind, || helix_outputs(&inputs))
++}
++
++/// 🛡️ A noticed compute behind the same panic guard as [`unwound`].
++fn noticed(kind: &Kind, compute: impl FnOnce() -> Result<(Outputs, Vec<Notice>), WidgetFault>) -> Box<dyn WidgetJob> {
++    let mut notices = Vec::new();
++    match unwound(|| compute().map(|(outputs, found)| {
++        notices = found;
++        outputs
++    })) {
++        Ok(outputs) => finish_noticed(kind, Ok((outputs, notices))),
++        Err(fault) => finish(kind, Err(fault)),
++    }
+ }
+ 
+ /// 📚️ This facet's catalogue category: its slug and its schema-first definition.
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🏳️brep-surface/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🏳️brep-surface/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🏳️brep-surface/🦀️.rs	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🏳️brep-surface/🦀️.rs	2026-12-23 00:14:29
+@@ -17,6 +17,7 @@
+ use semio_s_artifact_procedural_3d_phased_job::Pipeline;
+ use semio_s_artifact_procedural_3d_phased_job::Work;
+ use semio_s_artifact_procedural_3d_geometry_compute::finish;
++use semio_s_artifact_procedural_3d_geometry_compute::finish_noticed;
+ use semio_s_artifact_procedural_3d_geometry_compute::ComputeEntry;
+ use semio_s_artifact_procedural_3d_geometry_compute::KernelSession;
+ use semio_s_artifact_procedural_3d_geometry_compute::WidgetJob;
+@@ -24,6 +25,7 @@
+ use semio_s_artifact_procedural_3d_geometry_value::kernel_fault;
+ use semio_s_artifact_procedural_3d_geometry_value::outputs;
+ use semio_s_artifact_procedural_3d_geometry_value::GeometryValue;
++use semio_s_artifact_procedural_3d_geometry_value::Notice;
+ use semio_s_artifact_procedural_3d_geometry_value::Outputs;
+ use semio_s_artifact_procedural_3d_geometry_value::WidgetFault;
+ use semio_framework_3d_brep_engine::{BrepOperation, GeometryHandle, ShapeRoot, ShapeValue};
+@@ -135,7 +137,7 @@
+     export(&session, &handle)
+ }
+ 
+-fn planar_face_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
++fn planar_face_outputs(inputs: &WidgetInputs) -> Result<(Outputs, Vec<Notice>), WidgetFault> {
+     let mut corners = points(inputs, "points")?;
+     if corners.len() >= 4 && coincide(corners[0], corners[corners.len() - 1]) {
+         corners.pop();
+@@ -148,8 +150,8 @@
+     }
+     fit_plane(&corners, POINTS).map_err(|fault| fault.at("points"))?;
+     let mut session = KernelSession::new();
+-    let handle = session.brep().planar_face_from_points_sync(&corners).map_err(|error| kernel_fault(&error))?;
+-    export(&session, &handle)
++    let (handle, adjustments) = session.brep().planar_face_from_points_fit_sync(&corners).map_err(|error| kernel_fault(&error))?;
++    Ok((export(&session, &handle)?, adjustments.into_iter().map(|adjustment| adjustment.notice()).collect()))
+ }
+ 
+ fn nurbs_grid_outputs(inputs: &WidgetInputs) -> Result<Outputs, WidgetFault> {
+@@ -231,9 +233,12 @@
+ 
+ cheap! {
+     plane => plane_outputs,
+-    planar_face => planar_face_outputs,
+     nurbs_grid => nurbs_grid_outputs,
+     coons => coons_outputs,
++}
++
++fn planar_face(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
++    finish_noticed(kind, planar_face_outputs(&inputs))
+ }
+ 
+ /// 📚️ This facet's catalogue category: its slug and its schema-first definition.
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/📏️analysis-measure/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/📏️analysis-measure/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/📏️analysis-measure/🦀️.rs	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/📏️analysis-measure/🦀️.rs	2026-12-23 00:14:29
+@@ -25,6 +25,7 @@
+ use semio_s_artifact_procedural_3d_geometry_value::kernel_fault;
+ use semio_s_artifact_procedural_3d_geometry_value::outputs;
+ use semio_s_artifact_procedural_3d_geometry_value::GeometryValue;
++use semio_s_artifact_procedural_3d_geometry_value::Notice;
+ use semio_s_artifact_procedural_3d_geometry_value::Outputs;
+ use semio_s_artifact_procedural_3d_geometry_value::SelectionKind;
+ use semio_s_artifact_procedural_3d_geometry_value::WidgetEvaluation;
+@@ -32,7 +33,7 @@
+ use {semio_framework_3d_brep_engine::{BrepError, GeometryHandle, ShapeRoot, ShapeValue}, semio_framework_3d_brep_representation::contract::PointClassification};
+ use semio_framework_3d_brep_analysis::{bounding_box, edge_table, face_table, mass_properties, point_distance, CurveKind, ShapeScope, SurfaceKind};
+ use semio_framework_3d_brep_queries::classification::point_in_solid;
+-use semio_framework_3d_brep_queries::mass_properties::{face_area, solid_mass_properties, solid_volume};
++use semio_framework_3d_brep_queries::mass_properties::{face_area, solid_mass_properties, solid_volume_oriented, INSIDE_OUT};
+ use semio_framework_3d_brep_representation::arena::{FaceId, SolidId};
+ use semio_framework_3d_brep_representation::error::KernelError;
+ use semio_framework_3d_brep_vector::Pnt3;
+@@ -91,6 +92,7 @@
+ //#region 🔖️Job
+ type Work<S> = fn(&mut S, usize) -> Result<(), WidgetFault>;
+ type Conclude<S> = fn(S, Quality) -> Result<(Outputs, Quality), WidgetFault>;
++type Adjusted<S> = fn(&S) -> Vec<Notice>;
+ 
+ /// 🪜️ A widget job of `total` independent units over one state: each call to `step` runs units while the caller's `StepContext` funds them, the last one concludes into outputs.
+ ///
+@@ -101,15 +103,16 @@
+     total: usize,
+     done: usize,
+     work: Work<S>,
++    adjusted: Adjusted<S>,
+     conclude: Conclude<S>,
+     finished: Option<WidgetEvaluation>,
+ }
+ 
+ impl<S: Send> UnitJob<S> {
+-    fn end(&mut self, result: Result<(Outputs, Quality), WidgetFault>) -> WidgetStep {
++    fn end(&mut self, result: Result<(Outputs, Quality), WidgetFault>, notices: Vec<Notice>) -> WidgetStep {
+         self.state = None;
+         let evaluation = match result {
+-            Ok((outputs, quality)) => WidgetEvaluation::ok(outputs, quality),
++            Ok((outputs, quality)) => WidgetEvaluation::ok(outputs, quality).with_notices(notices),
+             Err(fault) => WidgetEvaluation::faulted(fault, self.quality),
+         };
+         self.finished = Some(evaluation.clone());
+@@ -127,9 +130,9 @@
+         }
+         while self.done < self.total {
+             let (work, index) = (self.work, self.done);
+-            let Some(state) = self.state.as_mut() else { return Ok(Some(self.end(Err(lost_state())))) };
++            let Some(state) = self.state.as_mut() else { return Ok(Some(self.end(Err(lost_state()), Vec::new()))) };
+             if let Err(fault) = catch_unwind(AssertUnwindSafe(|| work(state, index))).unwrap_or_else(|_| Err(panicked())) {
+-                return Ok(Some(self.end(Err(fault))));
++                return Ok(Some(self.end(Err(fault), Vec::new())));
+             }
+             self.done += 1;
+             spend(cx, 1);
+@@ -141,22 +144,28 @@
+             return Ok(Some(WidgetStep::Working { progress: (self.done as f32 / self.total as f32).min(0.999) }));
+         }
+         let (conclude, quality) = (self.conclude, self.quality);
+-        let Some(state) = self.state.take() else { return Ok(Some(self.end(Err(lost_state())))) };
++        let Some(state) = self.state.take() else { return Ok(Some(self.end(Err(lost_state()), Vec::new()))) };
++        let notices = (self.adjusted)(&state);
+         let result = catch_unwind(AssertUnwindSafe(|| conclude(state, quality))).unwrap_or_else(|_| Err(panicked()));
+-        Ok(Some(self.end(result)))
++        Ok(Some(self.end(result, notices)))
+     }
+ 
+     fn cancel(&mut self) {
+         if self.finished.is_none() {
+-            self.end(Err(cancelled()));
++            self.end(Err(cancelled()), Vec::new());
+         }
+     }
+ }
+ 
+ /// 🚀️ Starts a [`UnitJob`] over `prepared` (the state and its unit count), or answers with the fault that stopped it from being prepared.
+ pub fn staged<S: Send + 'static>(kind: &Kind, prepared: Result<(S, usize), WidgetFault>, work: Work<S>, conclude: Conclude<S>) -> Box<dyn WidgetJob> {
++    staged_noticed(kind, prepared, work, |_| Vec::new(), conclude)
++}
++
++/// 📣️ [`staged`] for a job whose finished state says what was adjusted.
++fn staged_noticed<S: Send + 'static>(kind: &Kind, prepared: Result<(S, usize), WidgetFault>, work: Work<S>, adjusted: Adjusted<S>, conclude: Conclude<S>) -> Box<dyn WidgetJob> {
+     match prepared {
+-        Ok((state, total)) => Box::new(UnitJob { quality: kind.quality, state: Some(state), total, done: 0, work, conclude, finished: None }),
++        Ok((state, total)) => Box::new(UnitJob { quality: kind.quality, state: Some(state), total, done: 0, work, adjusted, conclude, finished: None }),
+         Err(fault) => failed(fault, kind.quality),
+     }
+ }
+@@ -193,23 +202,32 @@
+     shape: Arc<ShapeValue>,
+     solids: Vec<SolidId>,
+     total: f64,
++    inside_out: bool,
+ }
+ 
++/// 🙃️ The notice of a measure that met an inside-out solid.
++fn inside_out_notices(inside_out: bool) -> Vec<Notice> {
++    inside_out.then(|| INSIDE_OUT.notice()).into_iter().collect()
++}
++
+ /// 🧊️ The enclosed volume, one solid per unit; the volumes of a compound's solids are added, overlaps are not merged.
+ fn volume(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
+     let prepared = (|| {
+         let shape = inputs.shape("solid")?.clone();
+         let solids = solids_of(&shape, "solid")?;
+         let total = solids.len();
+-        Ok((Volume { shape, solids, total: 0.0 }, total))
++        Ok((Volume { shape, solids, total: 0.0, inside_out: false }, total))
+     })();
+-    staged(
++    staged_noticed(
+         kind,
+         prepared,
+         |state, index| {
+-            state.total += solid_volume(&state.shape.body, nth(&state.solids, index)?, TOLERANCE).map_err(query_fault)?;
++            let (volume, inside_out) = solid_volume_oriented(&state.shape.body, nth(&state.solids, index)?, TOLERANCE).map_err(query_fault)?;
++            state.total += volume;
++            state.inside_out |= inside_out;
+             Ok(())
+         },
++        |state| inside_out_notices(state.inside_out),
+         |state, quality| Ok((outputs([("volume", GeometryValue::Number(finite(state.total)?))]), quality)),
+     )
+ }
+@@ -291,6 +309,7 @@
+     shape: Arc<ShapeValue>,
+     solids: Vec<SolidId>,
+     pieces: Vec<InertiaPiece>,
++    inside_out: bool,
+ }
+ 
+ /// 📊️ The state of a mass sum over the solids of `shape`, one solid per unit.
+@@ -300,12 +319,13 @@
+         return Err(unsupported(port, "The shape holds no solid, so it has no volume.", "Die Form enthält keinen Körper und hat damit kein Volumen."));
+     }
+     let total = solids.len();
+-    Ok((Pieces { shape: shape.clone(), solids, pieces: Vec::new() }, total))
++    Ok((Pieces { shape: shape.clone(), solids, pieces: Vec::new(), inside_out: false }, total))
+ }
+ 
+ /// 📛️ Integrates the solid a unit names into one rigid piece at unit density.
+ fn add_piece(state: &mut Pieces, index: usize) -> Result<(), WidgetFault> {
+     let mass = solid_mass_properties(&state.shape.body, nth(&state.solids, index)?, TOLERANCE).map_err(query_fault)?;
++    state.inside_out |= mass.inside_out;
+     state.pieces.push(InertiaPiece { mass: mass.volume, centroid: [mass.centroid.x, mass.centroid.y, mass.centroid.z], about_centroid: mass.inertia });
+     Ok(())
+ }
+@@ -327,10 +347,11 @@
+         Err(fault) => return failed(fault, kind.quality),
+     };
+     match &shape.root {
+-        ShapeRoot::Solid(_) | ShapeRoot::Compound { .. } => staged(
++        ShapeRoot::Solid(_) | ShapeRoot::Compound { .. } => staged_noticed(
+             kind,
+             pieces_state(&shape, "shape"),
+             add_piece,
++            |state| inside_out_notices(state.inside_out),
+             |state, quality| {
+                 let whole = combined(&state, "shape")?;
+                 Ok((outputs([("centroid", GeometryValue::Point(whole.centroid))]), quality))
+@@ -364,10 +385,11 @@
+         let (pieces, total) = pieces_state(inputs.shape("solid")?, "solid")?;
+         Ok((Massive { pieces, density }, total))
+     })();
+-    staged(
++    staged_noticed(
+         kind,
+         prepared,
+         |state, index| add_piece(&mut state.pieces, index),
++        |state| inside_out_notices(state.pieces.inside_out),
+         |state, quality| {
+             let whole = combined(&state.pieces, "solid")?;
+             let mut tensor = whole.about_centroid;
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🔀️mesh-convert/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🔀️mesh-convert/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🔀️mesh-convert/🦀️.rs	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🔀️mesh-convert/🦀️.rs	2026-12-23 00:14:29
+@@ -25,6 +25,7 @@
+ use semio_s_artifact_procedural_3d_geometry_value::kernel_fault;
+ use semio_s_artifact_procedural_3d_geometry_value::outputs;
+ use semio_s_artifact_procedural_3d_geometry_value::GeometryValue;
++use semio_s_artifact_procedural_3d_geometry_value::Notice;
+ use semio_s_artifact_procedural_3d_geometry_value::WidgetFault;
+ use semio_framework_3d_brep_engine::{MeshImportCursor, ShapeTessellationJob, ShapeValue};
+ use semio_framework_3d_brep_tessellation::TessellationStep;
+@@ -35,6 +36,7 @@
+ struct FromBrep {
+     tessellation: Option<ShapeTessellationJob>,
+     job: Option<MeshModelingJob>,
++    notices: Vec<Notice>,
+ }
+ 
+ impl Machine for FromBrep {
+@@ -45,7 +47,8 @@
+                 TessellationStep::Working(progress) => Ok(Flow::Working(0.5 * progress.units_done as f32 / progress.units_total.max(1) as f32)),
+                 TessellationStep::Cancelled(_) => Err(cancelled_fault()),
+                 TessellationStep::Done(_) => {
+-                    let Some((transfer, _)) = self.tessellation.take().and_then(ShapeTessellationJob::into_mesh) else { return Err(cancelled_fault()) };
++                    let Some((transfer, report)) = self.tessellation.take().and_then(ShapeTessellationJob::into_mesh) else { return Err(cancelled_fault()) };
++                    self.notices = report.adjustments().into_iter().map(|adjustment| adjustment.notice()).collect();
+                     let triangles = transfer.index.len() / 3;
+                     if triangles > FACE_LIMIT {
+                         return Err(capacity_fault(("The tessellation", "Die Triangulierung"), triangles, FACE_LIMIT, "deflection"));
+@@ -73,13 +76,17 @@
+         self.tessellation = None;
+         self.job = None;
+     }
++
++    fn notices(&self) -> Vec<Notice> {
++        self.notices.clone()
++    }
+ }
+ 
+ fn from_brep(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
+     run(kind, move || {
+         let shape: &ShapeValue = inputs.shape("shape")?;
+         let tessellation = shape.tessellate_job(inputs.number("deflection")?).map_err(|error| kernel_fault(&error))?;
+-        Ok(Box::new(FromBrep { tessellation: Some(tessellation), job: None }) as Box<dyn Machine>)
++        Ok(Box::new(FromBrep { tessellation: Some(tessellation), job: None, notices: Vec::new() }) as Box<dyn Machine>)
+     })
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛰️service/📤️result.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛰️service/📤️result.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛰️service/📤️result.json	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛰️service/📤️result.json	2026-12-23 00:14:29
+@@ -66,6 +66,24 @@
+             }
+           ]
+         },
++        "notices": {
++          "type": "array",
++          "items": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": ["code", "params", "text"],
++            "properties": {
++              "code": { "type": "string" },
++              "params": { "type": "object", "additionalProperties": { "type": "string" } },
++              "text": {
++                "type": "object",
++                "additionalProperties": false,
++                "required": ["en", "de"],
++                "properties": { "en": { "type": "string" }, "de": { "type": "string" } }
++              }
++            }
++          }
++        },
+         "outputs": {
+           "type": "array",
+           "items": {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛰️service/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛰️service/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛰️service/🦀️.rs	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛰️service/🦀️.rs	2026-12-23 00:14:29
+@@ -33,6 +33,8 @@
+     pub quality: Quality,
+     pub fault: Option<Generation3dFaultRecord>,
+     pub outputs: Vec<Generation3dOutputRecord>,
++    #[value(default, skip_serializing_if = "Vec::is_empty")]
++    pub notices: Vec<semio_s_artifact_procedural_3d_geometry_value::Notice>,
+ }
+ 
+ /// 🔄️ A geometry result. Handing it back as `previous_state` resumes the run it describes.
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/📐️geometry-service/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/📐️geometry-service/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/📐️geometry-service/🦀️.rs	2026-12-23 00:14:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/📐️geometry-service/🦀️.rs	2026-12-23 00:14:29
+@@ -198,7 +198,7 @@
+         .evaluations()
+         .map(|(id, evaluation)| {
+             let record = Generation3dWidgetRecord::of(evaluation);
+-            GeometryWidgetResult { id: id.clone(), dep: engine.dependency_hash(id).unwrap_or_default(), quality: record.quality, fault: record.fault, outputs: record.outputs }
++            GeometryWidgetResult { id: id.clone(), dep: engine.dependency_hash(id).unwrap_or_default(), quality: record.quality, fault: record.fault, outputs: record.outputs, notices: record.notices }
+         })
+         .collect();
+     widgets.sort_unstable_by(|left, right| left.id.cmp(&right.id));
+@@ -306,11 +306,23 @@
+             Some(WireArtifactInferenceDiagnostic { code: fault.code.clone(), message: fault.en.clone(), severity: "error".to_string(), parameters })
+         })
+         .collect();
++    let invalid_widgets = !diagnostics.is_empty();
++    let diagnostics: Vec<WireArtifactInferenceDiagnostic> = diagnostics
++        .into_iter()
++        .chain(result.widgets.iter().flat_map(|widget| {
++            widget.notices.iter().map(|notice| WireArtifactInferenceDiagnostic {
++                code: notice.code.as_str().to_string(),
++                message: notice.text.en.clone(),
++                severity: "warning".to_string(),
++                parameters: BTreeMap::from([("widget".to_string(), widget.id.clone()), ("de".to_string(), notice.text.de.clone())]),
++            })
++        }))
++        .collect();
+     let quality = quality_name(weakest(result.widgets.iter().map(|widget| widget.quality)));
+     Ok(ArtifactInferenceExecution {
+         retirement_progress: receipt_since(before, cx.retained_progress()),
+         canonical_payload: Some(semio_framework_pack_json::to_json_string(&result).into_bytes()),
+-        validity: if diagnostics.is_empty() { "valid" } else { "invalid" }.to_string(),
++        validity: if invalid_widgets { "invalid" } else { "valid" }.to_string(),
+         diagnostics,
+         quality,
+         complete: step.done,

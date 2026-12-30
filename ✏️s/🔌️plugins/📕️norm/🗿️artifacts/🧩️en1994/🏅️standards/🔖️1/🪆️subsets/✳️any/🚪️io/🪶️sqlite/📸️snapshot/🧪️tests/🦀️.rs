@@ -82,7 +82,7 @@ fn sqlite_snapshot_en1994_genuine_output_admits_exact_row_and_file_frontiers(){
  }
 }
 
-fn norm_complete_source(case:&serde_json::Value)->En1994Snapshot{let mut source=fixture();if case["id"]=="emptyCollections"{source.beams.clear();source.columns.clear();source.slabs.clear();}source}
+fn norm_complete_source(case:&serde_json::Value)->En1994Snapshot{let mut source=fixture();if case["id"]=="emptyCollections"{source.beams.clear();source.columns.clear();source.slabs.clear();source.placements.clear();source.studs.clear();source.cases.clear();}source}
 fn norm_independent_complete_extent(source:&En1994Snapshot)->serde_json::Value{
  use store::{os_store::serialization::ArtifactSqliteSnapshotHost as _,sqlite_snapshot::*};use std::{io::Write,process::{Command,Stdio}};let database=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|source.to_sqlite_database(sqlite_control)).unwrap();let bytes=export_sqlite_database(&database,SqliteDatabaseLimits::default(),&mut |_|true).unwrap();let script=concat!(include_str!("../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🧪️tests/🔮️semantic-extent/🟦️.ts"),"\nawait Bun.write(Bun.stdout,JSON.stringify(independentSqliteExtent(new Uint8Array(await Bun.stdin.arrayBuffer()))));");let mut child=Command::new("bun").args(["-e",script]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();child.stdin.take().unwrap().write_all(&bytes).unwrap();let output=child.wait_with_output().unwrap();assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));serde_json::from_slice(&output.stdout).unwrap()
 }

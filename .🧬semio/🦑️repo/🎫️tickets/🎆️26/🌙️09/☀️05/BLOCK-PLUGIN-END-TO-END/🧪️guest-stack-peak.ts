@@ -14,9 +14,9 @@
  *
  * Run: `repo capacity run --memory=1536 --cpu=2 -- bun 🧪️guest-stack-peak.ts <site folder> <block2d|block3d|block5d> [boot]`
  */
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { chromium, type Page } from "playwright";
 
@@ -24,6 +24,8 @@ const site = resolve(process.argv[2] ?? "");
 const only = process.argv[3];
 const bootOnly = process.argv[4] === "boot";
 const probe = process.env.SEMIO_STACK_PROBE ?? "paint";
+const rawBrep = process.env.SEMIO_STACK_BREP === "1";
+if (rawBrep && (bootOnly || probe !== "paint" || !["block3d", "block5d"].includes(only ?? ""))) throw new Error("SEMIO_STACK_BREP requires block3d or block5d, painted full run");
 const LIMIT = 4 * 1024 * 1024;
 const STACK = 8 * 1024 * 1024;
 const out = join(import.meta.dirname, "🗑️generated", "guest-stack-peak");
@@ -39,7 +41,7 @@ if (editors.length !== 1 || !["paint", "watch", "off"].includes(probe)) throw ne
 const hook = `;(() => {
   if (self.__semioStackProbe) return;
   self.__semioStackProbe = true;
-  const PAINTS = ${probe === "paint"};
+  const PAINTS = ${probe === "paint"}, HASH = ${rawBrep};
   const PAINT = 0xa5a5a5a5, SAFE = 4096, NAME = "__semio_stack_pointer";
   const held = [], known = new WeakMap();
   const channel = new BroadcastChannel("semio-stack-probe");
@@ -90,18 +92,23 @@ const hook = `;(() => {
     return entry.top - at * 4;
   };
   const keep = (module, instance) => {
-    const top = known.get(module);
+    const meta = known.get(module);
     const pointer = instance.exports[NAME];
-    if (!top || !pointer) return;
+    if (!meta || !pointer) return;
+    const { top, digest } = meta;
     for (const value of Object.values(instance.exports)) {
       if (!(value instanceof WebAssembly.Memory) || value.buffer.byteLength < top || held.some((entry) => entry.memory === value)) continue;
-      const entry = { memory: value, top, pointer };
+      const entry = { memory: value, top, pointer, digest };
       held.push(entry);
       paint(entry);
     }
   };
   const compile = WebAssembly.compile.bind(WebAssembly);
-  const build = async (source) => { const { bytes, top } = instrument(source); const module = await compile(bytes); if (top) known.set(module, top); return module; };
+  const build = async (source) => {
+    const original = source instanceof Uint8Array ? source : ArrayBuffer.isView(source) ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength) : new Uint8Array(source);
+    const digest = HASH ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", Uint8Array.from(original))), byte => byte.toString(16).padStart(2, "0")).join("") : null;
+    const { bytes, top } = instrument(original); const module = await compile(bytes); if (top) known.set(module, { top, digest }); return module;
+  };
   WebAssembly.compile = build;
   WebAssembly.compileStreaming = async (source) => build(await (await source).arrayBuffer());
   const instantiate = WebAssembly.instantiate.bind(WebAssembly);
@@ -115,7 +122,7 @@ const hook = `;(() => {
   WebAssembly.Instance = new Proxy(WebAssembly.Instance, { construct(target, args) { const instance = Reflect.construct(target, args); keep(args[0], instance); return instance; } });
   channel.onmessage = (event) => {
     if (event.data === "fill") held.forEach(paint);
-    if (event.data === "fill" || event.data === "read") channel.postMessage({ peaks: event.data === "read" ? held.map((entry) => ({ peak: peak(entry), top: entry.top, memory: entry.memory.buffer.byteLength })) : [] });
+    if (event.data === "fill" || event.data === "read") channel.postMessage({ peaks: event.data === "read" ? held.map((entry) => ({ peak: peak(entry), top: entry.top, memory: entry.memory.buffer.byteLength, digest: entry.digest })) : [] });
   };
 })();
 `;
@@ -123,6 +130,7 @@ const hook = `;(() => {
 const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".wasm": "application/wasm", ".ico": "image/x-icon", ".png": "image/png", ".woff2": "font/woff2" };
 const WORKER = "/🔌️plugin-modules/🧵️shard/🟨️shard-worker.js";
 let hooked = 0;
+const servedWasm: Record<string, string> = {};
 
 /** 🏠️ The site folder on a loopback port, with the hook in front of the delivered shard worker. */
 async function serve(): Promise<{ url: URL; close: () => void }> {
@@ -133,6 +141,7 @@ async function serve(): Promise<{ url: URL; close: () => void }> {
       const file = normalize(join(site, path));
       if (!file.startsWith(site + sep)) throw new Error("outside the site");
       let body: Buffer | string = await readFile(file);
+      if (rawBrep && path.endsWith(".wasm")) servedWasm[path] = createHash("sha256").update(body).digest("hex");
       if (path === WORKER && probe !== "off") {
         hooked++;
         body = hook + body.toString("utf8");
@@ -148,7 +157,7 @@ async function serve(): Promise<{ url: URL; close: () => void }> {
   return { url: new URL(`http://127.0.0.1:${(server.address() as { port: number }).port}/`), close: () => server.close() };
 }
 
-type Reading = { peak: number; top: number; memory: number };
+type Reading = { peak: number; top: number; memory: number; digest: string | null };
 
 /** 📟️ Asks every hooked worker to paint (`fill`) or to report its peaks (`read`). */
 async function ask(page: Page, question: "fill" | "read"): Promise<Reading[]> {
@@ -263,11 +272,56 @@ function wavyObj(grid: number): string {
   return `${lines.join("\n")}\n`;
 }
 
-const scratch = await mkdtemp(join(tmpdir(), "semio-stack-peak-"));
+const tetraPath = "✏️s/🔌️plugins/🧱️block/🧪️tests/🧫️fixtures/🧊️brep-solid/🎒️.pack.semio";
+const tetraHash = "f36e76ceac0f3fe7aa688f7f2ec3adfdb6e7286c6de4eb470538bc5d0c81be20";
+const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+const brepEvidence: Record<string, unknown> = {};
+async function importTetra(page: Page, editor: (typeof editors)[number]): Promise<void> {
+  const pack = await readFile(tetraPath);
+  if (pack.length !== 968 || sha256(pack) !== tetraHash) throw new Error("tetra Pack does not match the fixed test receipt");
+  const name = Buffer.from("Tetra", "utf8"), header = Buffer.alloc(13);
+  header.write("SBRP", 0, "ascii"); header.set([1, 2, 2], 4); header.writeUInt16LE(name.length, 7); header.writeUInt32LE(pack.length, 9);
+  const carrier = Buffer.concat([header, name, pack]);
+  const tab = page.getByRole("tab", { name: "World", exact: true }); if (await tab.isVisible()) await tab.click();
+  const { surface } = await surfaceBox(page, editor);
+  const old = JSON.parse((await surface.getAttribute("data-meshes-json")) ?? "[]") as {url: string}[];
+  await surface.focus(); await page.keyboard.press("ControlOrMeta+P");
+  const dialog = page.getByRole("dialog").filter({ has: page.getByRole("combobox") });
+  await dialog.getByRole("combobox").fill("Import Semio BRep");
+  const command = dialog.locator('[data-command-item-id$=".openImportBrep"]');
+  await command.waitFor({ timeout: 15_000 }).catch(() => { throw new Error("candidate lacks the capability-qualified openImportBrep command"); });
+  const chooser = page.waitForEvent("filechooser", { timeout: 20_000 });
+  const blocked = page.getByText("The browser did not open the file chooser. Select “Try again” to pick a file.", { exact: true }).waitFor({ state: "visible", timeout: 8_000 }).then(() => true, () => false);
+  await command.click();
+  const first = await Promise.race([chooser.then(value => ({ value })), blocked.then(retry => ({ retry }))]);
+  if ("retry" in first && first.retry) await page.getByRole("button", { name: "Try again", exact: true }).click();
+  const picked = "value" in first ? first.value : await chooser;
+  if (!/(^|,)\.sbrep(,|$)/u.test((await picked.element().getAttribute("accept")) ?? "")) throw new Error("picker does not accept .sbrep");
+  await picked.setFiles({ name: "Tetra.sbrep", mimeType: "application/octet-stream", buffer: carrier });
+  const selector = `[data-surface-id="window:${editor.route}-world"]`;
+  await page.waitForFunction(({ selector, old }) => {
+    const node = document.querySelector(selector); const meshes = JSON.parse(node?.getAttribute("data-meshes-json") ?? "[]");
+    const instances = JSON.parse(node?.getAttribute("data-instances-json") ?? "[]");
+    return meshes.some((mesh: {id:string,url:string}) => !old.includes(mesh.url) && mesh.url.startsWith("data:model/gltf-binary;base64,") && instances.some((instance: {meshId:string}) => instance.meshId === mesh.id));
+  }, { selector, old: old.map(row => row.url) }, { timeout: 90_000 });
+  const rows = JSON.parse((await surface.getAttribute("data-meshes-json")) ?? "[]") as {url: string}[];
+  const added = rows.filter(row => !old.some(prior => prior.url === row.url) && row.url.startsWith("data:model/gltf-binary;base64,"));
+  if (added.length !== 1) throw new Error(`expected one new GLB, received ${added.length}`);
+  const bytes = Buffer.from(added[0].url.split(",")[1], "base64");
+  if (bytes.toString("ascii", 0, 4) !== "glTF" || bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) throw new Error("preview has invalid GLB header");
+  const end = 20 + bytes.readUInt32LE(12); const gltf = JSON.parse(bytes.toString("utf8", 20, end));
+  const view = gltf.bufferViews[gltf.extensions?.SEMIO_brep?.bufferView];
+  if (!gltf.extensionsUsed?.includes("SEMIO_brep") || !view || view.buffer !== 0 || bytes.toString("ascii", end + 4, end + 8) !== "BIN\0" || gltf.accessors[gltf.meshes[0].primitives[0].indices].count !== 12) throw new Error("preview has no four-triangle SEMIO_brep attachment");
+  const at = end + 8 + (view.byteOffset ?? 0);
+  if (at + view.byteLength > bytes.length || !bytes.subarray(at, at + view.byteLength).equals(carrier)) throw new Error("preview attachment differs from the original carrier");
+  brepEvidence[editor.route] = { stage: "original-picker-published", packBytes: pack.length, packSha256: sha256(pack), carrierBytes: carrier.length, carrierSha256: sha256(carrier), glbBytes: bytes.length, glbSha256: sha256(bytes), triangles: 4 };
+}
+
+const scratch = await mkdtemp(join(out, "scratch-"));
 const obj = join(scratch, "wavy.obj");
 if (only === "block3d" && !bootOnly) await writeFile(obj, wavyObj(520));
 const mebibytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(2)} MiB`;
-const report: { editor: string; step: string; peak: number | null; note: string }[] = [];
+const report: { editor: string; step: string; peak: number | null; note: string; measurements?: Reading[] }[] = [];
 const failures: string[] = [];
 const methods: Record<string, string> = {};
 try {
@@ -301,7 +355,9 @@ try {
         const wrongStack = readings.filter((entry) => entry.top !== STACK);
         if (wrongStack.length) note += ` stack top ${wrongStack.map((entry) => entry.top).join(", ")} instead of ${STACK}`;
         if (traps.length) note += ` trap: ${traps[0]}`;
-        report.push({ editor: editor.route, step: name, peak, note: note.trim() });
+        if (rawBrep && name === "raw tetra BRep picker" && readings.some(entry => !entry.digest)) note = `step not done: measured module lacks original digest. ${note}`;
+        if (rawBrep && name === "raw tetra BRep picker" && brepEvidence[editor.route]) Object.assign(brepEvidence[editor.route] as object, { measuredMemories: readings });
+        report.push({ editor: editor.route, step: name, peak, note: note.trim(), ...(rawBrep ? { measurements: readings } : {}) });
         const failed = traps.length > 0 || note.startsWith("step not done") || (!absent && probe === "paint" && peak === null) || (peak !== null && peak > LIMIT);
         console.log(`${failed ? "FAIL" : absent ? "SKIP" : "PASS"} ${editor.route} ${name}: ${peak === null ? "not measured" : mebibytes(peak)}${note ? ` (${note.trim()})` : ""}`);
         if (failed) failures.push(`${editor.route} ${name}`);
@@ -312,6 +368,7 @@ try {
         if (!response?.ok()) throw new Error(`HTTP ${response?.status()}`);
         await ready(page);
       });
+      if (rawBrep) await step("raw tetra BRep picker", () => importTetra(page, editor));
       await step("switch example", () => switchExample(page, editor.other));
       await step("switch back", () => switchExample(page, "Hexagonal Cut Concrete Forest Left"));
       if (editor.surface === "world") await step("hover 10 s with the surface brush", () => hover(page, editor, 10_000));
@@ -355,7 +412,9 @@ try {
 } finally {
   await rm(scratch, { recursive: true, force: true });
 }
-await writeFile(join(out, `${only}-${probe}.json`), JSON.stringify({ site, limit: LIMIT, methods, report, failures }, null, 2));
+const receiptSha256 = process.env.SEMIO_STACK_RECEIPT ? sha256(await readFile(process.env.SEMIO_STACK_RECEIPT)) : null;
+const reportName = [only, probe, receiptSha256?.slice(0, 12)].filter(Boolean).join("-") + ".json";
+await writeFile(join(out, reportName), JSON.stringify({ site, siteIndexSha256: sha256(await readFile(join(site, only!, "index.html"))), receiptSha256, servedWasm, brepEvidence, limit: LIMIT, methods, report, failures }, null, 2));
 console.log(JSON.stringify(methods, null, 2));
 console.log(failures.length ? `FAILED: ${failures.join("; ")}` : "all steps within 4 MiB without a trap");
 process.exit(failures.length ? 1 : 0);

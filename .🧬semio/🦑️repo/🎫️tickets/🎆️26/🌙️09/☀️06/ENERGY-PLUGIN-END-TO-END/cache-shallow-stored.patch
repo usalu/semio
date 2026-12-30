@@ -1,0 +1,12 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+@@ -66,7 +66,8 @@
+ export function diagnosticStoredOnlyV1(argv:readonly string[],mode:ImplementationModeV1,environment:Readonly<Record<string,string|undefined>>={}):boolean{
+  if(mode!=="sealed")return false;
+  const separator=argv.indexOf("--"),repo=separator<0?argv:argv.slice(0,separator),words=repo.filter(word=>!word.startsWith("--")),args=words[0]==="repo"?words.slice(1):words;
+- return args[0]==="tools"&&args[1]==="exec"&&repo.slice(repo.indexOf("exec")+1).includes("--light")||args[0]==="scheduler"&&(args[1]==="status"||args[1]==="prioritize"||args[1]==="cancel")
++ return args.length===2&&args[0]==="cache"&&args[1]==="status"&&separator<0&&repo.every(word=>!word.startsWith("--")||word==="--json"||/^--(?:language|tool|workers)=[^=]+$/u.test(word))
++  ||args[0]==="tools"&&args[1]==="exec"&&repo.slice(repo.indexOf("exec")+1).includes("--light")||args[0]==="scheduler"&&(args[1]==="status"||args[1]==="prioritize"||args[1]==="cancel")
+   ||args[0]==="fleet"&&(args[1]==="status"||args[1]==="why-not-ready")
+   ||!sealedStageCommandV1(environment)&&recoveryV1.commands.some(row=>row.every((word,index)=>args[index]===word));
+ }

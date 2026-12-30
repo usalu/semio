@@ -5,7 +5,7 @@ use semio_s_artifact_norm_en1995_schema::checks::timber::{catalogue_demo_documen
 use semio_s_plugin_norm_compliance::incremental_evaluation::UnitSource;
 
 pub(super) fn documents() -> Vec<En1995Snapshot> {
-    vec![En1995Snapshot::compliant_building_beam(), En1995Snapshot::noncompliant_building(), En1995Snapshot::compliant_bridge(), En1995Snapshot::noncompliant_bridge(), En1995Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), entity_demo_document(), catalogue_demo_document()]
+    vec![En1995Snapshot::compliant_building_beam(), En1995Snapshot::noncompliant_building(), En1995Snapshot::compliant_bridge(), En1995Snapshot::noncompliant_bridge(), En1995Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), entity_demo_document(), catalogue_demo_document(), En1995Snapshot::full_showcase(), En1995Snapshot::empty(semio_s_plugin_norm_compliance::AnnexChoice::De)]
 }
 
 semio_s_plugin_norm_compliance::incremental_laws!(source = En1995Family, full = evaluate, live = semio_s_artifact_norm_en1995_inferences::live::report, documents = documents());

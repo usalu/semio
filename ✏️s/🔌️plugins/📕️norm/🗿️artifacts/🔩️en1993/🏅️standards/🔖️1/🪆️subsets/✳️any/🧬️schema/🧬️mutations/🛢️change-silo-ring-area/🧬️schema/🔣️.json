@@ -31,6 +31,7 @@
     },
     "newRingArea": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Ring stiffener area A_r",

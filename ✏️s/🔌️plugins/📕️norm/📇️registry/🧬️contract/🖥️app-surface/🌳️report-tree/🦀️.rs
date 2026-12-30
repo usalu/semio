@@ -27,6 +27,23 @@ pub fn render_text(value: impl Into<String>) -> UiAssemblyResult<BuiltNode> {
     ui::text(label).try_build().map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "norm UI text build failed"))
 }
 
+/// 🫙️ A window body that does not fit its limits becomes a short notice with the reason: the turn succeeds and the next selection draws the window again.
+pub fn contained_body(rendered: UiAssemblyResult<semio_plugin::ComponentTree>, locale: semio_ui_locale::Locale) -> UiAssemblyResult<semio_plugin::ComponentTree> {
+    rendered.or_else(|error| {
+        let notice = match locale {
+            semio_ui_locale::Locale::De => "Dieses Fenster hat zu viel Inhalt. Wählen Sie einen kleineren Teil aus.",
+            _ => "This window has too much to show. Select a smaller part.",
+        };
+        let mut text = format!("{notice} ({}: {})", error.code, error.message);
+        let mut end = text.len().min(ui::UI_TEXT_MAX_BYTES);
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        text.truncate(end);
+        render_text(text).map(semio_plugin::built_to_component_tree)
+    })
+}
+
 pub fn norm_ui_label(value: impl Into<String>) -> UiAssemblyResult<ui::Label> {
     ui::Label::try_from(value.into()).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "norm UI label admission failed"))
 }

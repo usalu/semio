@@ -5,10 +5,15 @@ import{compileIgnoreV1,sharedV1}from"../../../../🤝️shared-worktree/🚧️b
 import meshSchema from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json"with{type:"json"};
 import{buildOutputsCollectV1,buildOutputsListV1,buildOutputsPortsV1}from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🟨️.mjs";
 import type{BuildOutputsPolicyV1,BuildOutputsPortsV1}from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🟨️.mjs";
+import pressure from"../🧯️pressure/🔣️.json"with{type:"json"};
 
 /** 🏗️ The declared rule of the build-output class: the output names, the age, the log size and the bounds, read from the mesh schema (`Policy.disk.buildOutputs`) that the disk collector of the fleet gate reads too, so one declaration drives both.
  * @see ../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json */
 export const BUILD_OUTPUTS_POLICY_V1:BuildOutputsPolicyV1=meshSchema.definitions.Policy.const.disk.buildOutputs;
+
+/** ⏳️ The rule of one run: a run a person asked for takes the declared age, a run the machine started itself waits the longer age of the pressure rule, so an output somebody still reads is not built anew.
+ * @see ../🧯️pressure/🔣️.json */
+export const buildOutputsPolicyV1=(unattended:boolean):BuildOutputsPolicyV1=>unattended?{...BUILD_OUTPUTS_POLICY_V1,ageMilliseconds:Math.max(BUILD_OUTPUTS_POLICY_V1.ageMilliseconds,pressure.buildOutputsAgeMilliseconds)}:BUILD_OUTPUTS_POLICY_V1;
 
 /** 🏗️ The ports of this machine for the class: the replica boundary decides what is shared (`sharedV1` of the compiled root `.gitignore`, the very matcher the replica scanner uses), git says what is tracked, `lsof` or `/proc` what a process holds, `remove` deletes a tree. */
 export function realBuildOutputsPortsV1(root:string):BuildOutputsPortsV1{

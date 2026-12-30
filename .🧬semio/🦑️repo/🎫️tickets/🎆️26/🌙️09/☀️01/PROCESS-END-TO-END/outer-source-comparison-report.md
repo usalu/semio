@@ -1,0 +1,17 @@
+# Outer source comparison helper
+
+`outer-source-comparison.ts` compares the five explicitly supplied Release model source lists with a held outer snapshot lane. It requires the complete recorded digest and a separately retained original root-mode snapshot receipt. The original receipt must be supplied from genuine run evidence; this helper validates its schema and equality with the current lane receipt but cannot authenticate where the supplied file came from. The operator must establish that provenance and the official run identity independently.
+
+Usage (model directories in Process, concrete, metal, robotic, wood order):
+
+`repo tools exec --light bun -- <ticket>/outer-source-comparison.ts --base <absolute-snapshot-base> --lane <lane-name> --digest sha256:<64-lowercase-hex> --run-receipt <independently-retained-run-receipt.json> <process-model-dir> <concrete-model-dir> <metal-model-dir> <robotic-model-dir> <wood-model-dir>`
+
+Each directory must contain the genuine model's `🧾️receipt.json` and `🧾️sources.json`. It validates identities and canonical source-row digests, obtains the actual lane lease, pins the manifest, verifies the full snapshot digest and physical extent in selections of at most 32 non-overlapping rows, and rechecks receipt, evidence bytes and lease throughout. Unsupported selections and mismatches fail instead of being treated as matches. SIGINT and SIGTERM cancel at asynchronous boundaries. A busy or changed lane cannot produce a positive result.
+
+This compares supplied bytes only: path access and repeated reads do not issue artifact custody or establish the actual producer, run relationship, or what Stage consumed. Those are independent prerequisites and must come from genuine held evidence. A copied, invented or later receipt does not establish an authentic run. The comparison does not issue custody, publish, or stage anything.
+
+Verification: the no-argument invocation through `repo tools exec --light bun` loaded the repository imports and correctly rejected missing required arguments without touching a lane. No candidate was available, so no successful or negative physical extent case was run and no live Release claim is made. The installed repo wrapper reported a contract/schema mismatch and a failed background reinstall; it served this lightweight call with its installed contract.
+
+## Focused provenance test
+
+The repository component checkout provenance fixture was run with `repo tools exec --light bun -- test ./🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️model/📸️provenance/🧪️tests/🟦️.ts`: 2 passed, 0 failed, 9 assertions. It exercises matching, missing, changed, duplicate and wrong-digest rows and present/absent probes against synthetic checkout and live fixtures; its test-side digest implementation independently sorts and hashes rows. It does not exercise the ticket helper, outer manifest physicalExtent, lane lease, genuine artifact custody, or Stage. The repository test-file MCP attempt had not returned after approximately 52 seconds and was cancelled to avoid competing with active Release authoring. The first lightweight invocation without `./` was refused before execution because Bun would interpret the path as a filter; the corrected invocation passed. The installed wrapper again reported its contract/schema mismatch. No direct physicalExtent test was located in the snapshot subtree; constructing a managed source capture for it would exceed the requested lightweight fixture scope.

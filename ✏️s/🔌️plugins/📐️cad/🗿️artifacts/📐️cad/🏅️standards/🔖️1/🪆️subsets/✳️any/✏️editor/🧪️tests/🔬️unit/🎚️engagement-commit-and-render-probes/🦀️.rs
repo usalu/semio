@@ -174,7 +174,6 @@ async fn world_scene_render_cost_probe() {
 /// OBJ/STL loaders) judge them live in `verify io`.
 #[semio_framework_async_macros::async_test]
 async fn current_pane_exports_its_real_solids() {
-    
     let view = forest_view();
     let mut kernel = cad_brep_kernel();
     assert!(!collect_pane_solids(&mut kernel, &view, CadPaneId::Building).is_empty(), "the Building pane has solids");
@@ -233,6 +232,73 @@ async fn a_hundred_pointer_moves_publish_no_catalogue_row_again() {
         }
     }
     assert_eq!(again, 0, "a pointer move asks for no window measures");
+}
+
+/// 🖱️ Pointer preview leaves authored parameter collection to the inspector that renders those fields.
+#[semio_framework_async_macros::async_test]
+async fn pointer_preview_leaves_authored_shape_parameters_to_inspection() {
+    use semio_s_artifact_cad_cad_editor_fixture_view::render_registered_fixture_app;
+    use semio_s_artifact_cad_cad_kit::{cad_authored_shapes_built, element_shape, entry_text};
+    use semio_ui_locale::{Locale, Terminology};
+
+    let mut app = new_app().await;
+    let before = pane_model(&app, CadPaneId::Shape).await;
+    let meta = window_meta("cad-window-shape", shape::WINDOW_KIND_ID);
+    let view_state = meta.view_state.as_deref().expect("view for the addressed Shape window");
+    async fn step(app: &mut CadFixtureApp, meta: &semio_plugin::ActionMeta, action: &str, args: Value) {
+        let command = command_from_action(action, Some(&args));
+        dispatch_original_fixture_command(&mut app.0, &command, meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+        settle(app).await;
+    }
+    let fixture: Value = semio_framework_pack_json::from_json_str(include_str!("authored-shape-preview.instances.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("shared pointer fixture");
+    let box_case = &fixture["box"];
+    let cone_case = &fixture["cone"];
+    let point = |position: &Value| json!({"pane": "shape", "position": position, "unitsPerPixel": fixture["unitsPerPixel"]});
+    step(&mut app, &meta, "engagementPossibleSelect", json!({"pane": "shape", "possibleId": "primitive.box"})).await;
+    step(&mut app, &meta, "worldPointerDown", point(&box_case["anchor"])).await;
+    let initial_shape_collections = cad_authored_shapes_built();
+    let mut previews = Vec::new();
+    for position in box_case["moves"].as_array().expect("box moves") {
+        step(&mut app, &meta, "worldPointerMove", point(position)).await;
+        let tree = render_registered_fixture_app(&mut app.0, shape::BODY_KEY, view_state, app.1.cx()).await.expect("render the addressed world body");
+        let world: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes(&tree).expect("decode the Shape world");
+        previews.push(world.engagement_preview_json.expect("world pointer move publishes a preview"));
+    }
+    assert!(previews.iter().all(|preview| preview.contains("box-preview")), "{previews:?}");
+    assert_ne!(previews[0], previews[1], "the pointer changes the box preview before committing");
+    assert_eq!(cad_authored_shapes_built() - initial_shape_collections, box_case["expectedShapeReads"].as_u64().unwrap() as usize, "world pointer renders do not collect inspector parameters");
+    assert_eq!(pane_model(&app, CadPaneId::Shape).await, before, "pointer previews leave the model child unchanged");
+
+    step(&mut app, &meta, "engagementAbort", json!({"pane": "shape"})).await;
+    step(&mut app, &meta, "engagementPossibleSelect", json!({"pane": "shape", "possibleId": "solid.cone"})).await;
+    for position in cone_case["points"].as_array().expect("cone points") {
+        step(&mut app, &meta, "worldPointerDown", point(position)).await;
+    }
+    let after = pane_model(&app, CadPaneId::Shape).await;
+    assert_eq!(after.elements.len(), before.elements.len() + 1, "one cone was committed");
+    let authored = after.elements.iter().find(|element| before.elements.iter().all(|prior| prior.id != element.id)).expect("new cone element");
+    assert!(element_shape(authored).is_some(), "the cone records its authored parameters on the live model child");
+
+    let panel = {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let selection = selecting(&[authored.id.as_str()]);
+        let view = CadPlayView::of(&app.snapshot().expect("snapshot"), &app.test_child_content_view(), CadPlayRuntime::default(), selection).with_axes(Terminology::Native, Locale::En);
+        let before_inspection = cad_authored_shapes_built();
+        let panel = inspection::build_properties_panel(&view, cad_labels(view_state), None, &semio_plugin::TreeWindows::unhosted()).expect("render selected cone properties");
+        assert_eq!(cad_authored_shapes_built() - before_inspection, cone_case["expectedShapeReads"].as_u64().unwrap() as usize, "inspection reads the authored map once");
+        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(panel)).expect("project the inspector")
+    };
+    close(&mut app);
+    let projected: Value = semio_framework_pack_json::from_json_str(&panel, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("decode the inspector tree");
+    let mut nodes = vec![&projected];
+    let input = loop {
+        let node = nodes.pop().expect("the selected cone shows its top radius input");
+        if node["key"].as_str() == Some("cad-play-inspector.object.shape.topRadius.input") {
+            break node;
+        }
+        nodes.extend(node["children"].as_array().into_iter().flatten());
+    };
+    assert_eq!(input["component"]["value"].as_str(), Some(entry_text(cone_case["expectedTopRadius"].as_f64().unwrap(), 3, "m", Locale::En).as_str()));
 }
 
 /// 🖱️ LAW: a click is never dropped. Three clicks of the cone with no pointer move between them — centre, radius, height,

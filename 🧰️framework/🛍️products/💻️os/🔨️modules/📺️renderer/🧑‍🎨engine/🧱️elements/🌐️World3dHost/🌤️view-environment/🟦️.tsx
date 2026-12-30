@@ -24,6 +24,7 @@ export function WorldImageLight({ lighting, generation }: { readonly lighting: W
   const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
   useLayoutEffect(() => {
+    if (gl.getContext().isContextLost()) return;
     const generator = new PMREMGenerator(gl);
     const source = worldLightingScene(lighting);
     const target = generator.fromScene(source.scene, 0.04);
@@ -31,10 +32,18 @@ export function WorldImageLight({ lighting, generation }: { readonly lighting: W
     scene.environment = target.texture;
     source.dispose();
     generator.dispose();
+    let retired = false;
+    const retire = () => {
+      if (retired) return;
+      retired = true;
+      if (scene.environment === target.texture) scene.environment = previous;
+      target.dispose();
+    };
+    const unwatch = watchWorldContext(gl.domElement, lost => { if (lost) retire(); });
     invalidate();
     return () => {
-      scene.environment = previous;
-      target.dispose();
+      unwatch();
+      retire();
       invalidate();
     };
   }, [generation, gl, invalidate, lighting, scene]);

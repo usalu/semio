@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "pan-mouse-tap",
+      "pan": true,
+      "pointer": "mouse",
+      "button": 0,
+      "shift": false,
+      "gesture": "tap",
+      "picks": 1
+    },
+    {
+      "id": "pan-touch-tap",
+      "pan": true,
+      "pointer": "touch",
+      "button": 0,
+      "shift": false,
+      "gesture": "tap",
+      "picks": 1
+    },
+    {
+      "id": "orbit-mouse-tap",
+      "pan": false,
+      "pointer": "mouse",
+      "button": 0,
+      "shift": false,
+      "gesture": "tap",
+      "picks": 1
+    },
+    {
+      "id": "pan-shift-click",
+      "pan": true,
+      "pointer": "mouse",
+      "button": 0,
+      "shift": true,
+      "gesture": "tap",
+      "picks": 0
+    },
+    {
+      "id": "shift-click",
+      "pan": false,
+      "pointer": "mouse",
+      "button": 0,
+      "shift": true,
+      "gesture": "tap",
+      "picks": 0
+    },
+    {
+      "id": "middle-click",
+      "pan": true,
+      "pointer": "mouse",
+      "button": 1,
+      "shift": false,
+      "gesture": "tap",
+      "picks": 0
+    },
+    {
+      "id": "pan-drag",
+      "pan": true,
+      "pointer": "mouse",
+      "button": 0,
+      "shift": false,
+      "gesture": "drag",
+      "picks": 0
+    },
+    {
+      "id": "touch-drag",
+      "pan": true,
+      "pointer": "touch",
+      "button": 0,
+      "shift": false,
+      "gesture": "drag",
+      "picks": 0
+    },
+    {
+      "id": "release-over-threshold",
+      "pan": true,
+      "pointer": "mouse",
+      "button": 0,
+      "shift": false,
+      "gesture": "release",
+      "picks": 0
+    },
+    {
+      "id": "cancel",
+      "pan": true,
+      "pointer": "touch",
+      "button": 0,
+      "shift": false,
+      "gesture": "cancel",
+      "picks": 0
+    },
+    {
+      "id": "pinch",
+      "pan": true,
+      "pointer": "touch",
+      "button": 0,
+      "shift": false,
+      "gesture": "pinch",
+      "picks": 0
+    }
+  ]
+}

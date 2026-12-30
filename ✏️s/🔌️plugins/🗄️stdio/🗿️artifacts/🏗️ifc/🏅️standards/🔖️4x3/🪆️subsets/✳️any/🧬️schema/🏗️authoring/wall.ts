@@ -8,18 +8,20 @@ import { LengthUnitWork } from "../../../../../../📐️geometry/📏️units/�
 import { Ifc4GeometryGraph } from "../../../../../4️⃣4/🪆️subsets/✳️any/🧬️schema/📐️geometry/📖️reader/🟦️.ts";
 import { IfcGeometryGraph } from "../../🚪️io/geometry.ts";
 
-export type Ifc4x3PrismKind = "wall" | "slab" | "column" | "beam";
-interface WallDimensions { name: string; length: number; thickness: number; height: number; kind?: Ifc4x3PrismKind }
+export type Ifc4x3PrismKind = "wall" | "slab" | "column" | "beam" | "round-column";
+type RectangularDimensions = { name: string; length: number; thickness: number; height: number; kind?: Exclude<Ifc4x3PrismKind,"round-column"> };
+type RoundColumnDimensions = { name: string; radius: number; height: number; kind: "round-column" };
+type WallDimensions = RectangularDimensions | RoundColumnDimensions;
 interface WallPosition { x: number; y: number }
 type SpatialNames = { project: string; site: string; building: string; storey: string };
 const guidKeys = ["project", "site", "building", "storey", "wall", "projectSite", "siteBuilding", "buildingStorey", "containment"] as const;
-export interface Ifc4x3WallAuthoring extends WallDimensions {
+export type Ifc4x3WallAuthoring = WallDimensions & {
   firstId: bigint;
   position?: WallPosition;
   spatialNames?: SpatialNames;
   guids: Record<typeof guidKeys[number], string>;
 }
-export interface Ifc4x3WallInsertion extends WallDimensions {
+export type Ifc4x3WallInsertion = WallDimensions & {
   position: WallPosition;
   guid: string;
   containmentGuid?: string;
@@ -62,9 +64,10 @@ function label(value: unknown): value is string {
 }
 
 function checkDimensions(value: WallDimensions, position: WallPosition): void {
-  if (Object.hasOwn(value, "kind") && value.kind !== "wall" && value.kind !== "slab" && value.kind !== "column" && value.kind !== "beam") throw Error("wall.kind");
+  if (Object.hasOwn(value, "kind") && value.kind !== "wall" && value.kind !== "slab" && value.kind !== "column" && value.kind !== "beam" && value.kind !== "round-column") throw Error("wall.kind");
   if (!label(value.name)) throw Error("wall.name");
-  if ([value.length, value.thickness, value.height].some(number => !Number.isFinite(number) || number <= 0)) throw Error("wall.input");
+  const dimensions=value.kind==="round-column"?[value.radius,value.height]:[value.length,value.thickness,value.height];
+  if (dimensions.some(number => !Number.isFinite(number) || number <= 0)) throw Error("wall.input");
   if (!plain(position, ["x", "y"]) || !Number.isFinite(position.x) || !Number.isFinite(position.y)) throw Error("wall.position");
 }
 
@@ -97,7 +100,7 @@ function positionedAxis(add: AddEntity, position: WallPosition): IfcValue {
   return add("IFCAXIS2PLACEMENT3D", { Location: point });
 }
 
-function positionedBeamAxis(add: AddEntity, value: WallDimensions, position: WallPosition): IfcValue {
+function positionedBeamAxis(add: AddEntity, value: RectangularDimensions, position: WallPosition): IfcValue {
   const start = position.x - value.length / 2, end = position.x + value.length / 2, centreZ = value.height / 2;
   const left = position.y - value.thickness / 2, right = position.y + value.thickness / 2;
   if (![start, end, centreZ, left, right].every(Number.isFinite) || !(start < position.x && end > position.x && left < position.y && right > position.y && centreZ > 0 && start + value.length > start)) throw Error("wall.input");
@@ -113,18 +116,21 @@ function verticalDirection(add: AddEntity): IfcValue {
 function addWall(add: AddEntity, value: WallDimensions, guid: string, context: IfcValue, placement: IfcValue, direction: IfcValue, axis?: IfcValue): IfcValue {
   const point = add("IFCCARTESIANPOINT", { Coordinates: agg([ifcReal(0), ifcReal(0)]) });
   const profileAxis = add("IFCAXIS2PLACEMENT2D", { Location: point });
-  const profile = add("IFCRECTANGLEPROFILEDEF", { ProfileType: en("AREA"), Position: profileAxis, XDim: ifcReal(value.kind === "beam" ? value.thickness : value.length), YDim: ifcReal(value.kind === "beam" ? value.height : value.thickness) });
-  const solid = add("IFCEXTRUDEDAREASOLID", { SweptArea: profile, ...(axis ? { Position: axis } : {}), ExtrudedDirection: direction, Depth: ifcReal(value.kind === "beam" ? value.length : value.height) });
+  const profile = value.kind === "round-column"
+    ? add("IFCCIRCLEPROFILEDEF", { ProfileType: en("AREA"), Position: profileAxis, Radius: ifcReal(value.radius) })
+    : add("IFCRECTANGLEPROFILEDEF", { ProfileType: en("AREA"), Position: profileAxis, XDim: ifcReal(value.kind === "beam" ? value.thickness : value.length), YDim: ifcReal(value.kind === "beam" ? value.height : value.thickness) });
+  const solid = add("IFCEXTRUDEDAREASOLID", { SweptArea: profile, ...(axis && value.kind !== "round-column" ? { Position: axis } : {}), ExtrudedDirection: direction, Depth: ifcReal(value.kind === "beam" ? value.length : value.height) });
   const representation = add("IFCSHAPEREPRESENTATION", { ContextOfItems: context, RepresentationIdentifier: txt("Body"), RepresentationType: txt("SweptSolid"), Items: agg([solid]) });
   const shape = add("IFCPRODUCTDEFINITIONSHAPE", { Representations: agg([representation]) });
-  const entity = value.kind === "slab" ? "IFCSLAB" : value.kind === "column" ? "IFCCOLUMN" : value.kind === "beam" ? "IFCBEAM" : "IFCWALL";
+  const entity = value.kind === "slab" ? "IFCSLAB" : (value.kind === "column" || value.kind === "round-column") ? "IFCCOLUMN" : value.kind === "beam" ? "IFCBEAM" : "IFCWALL";
   return add(entity, { GlobalId: txt(guid), Name: txt(value.name), ObjectPlacement: placement, Representation: shape, PredefinedType: en("NOTDEFINED") });
 }
 
 /** 🏗️ Initialize a metre project and storey together with its first wall. */
 export function createIfc4x3WallDiff(snapshot: IfcSnapshot, input: Ifc4x3WallAuthoring): IfcDiff {
   if (snapshot.entities.length || !isIfc4x3(snapshot)) throw Error("wall.empty-ifc4x3-required");
-  if (!plain(input, ["firstId", "name", "length", "thickness", "height", "guids", ...(Object.hasOwn(input, "spatialNames") ? ["spatialNames"] : []),
+  const round = !!input && Object.getOwnPropertyDescriptor(input,"kind")?.value === "round-column";
+  if (!plain(input, ["firstId", "name", ...(round ? ["radius"] : ["length","thickness"]), "height", "guids", ...(Object.hasOwn(input, "spatialNames") ? ["spatialNames"] : []),
       ...(Object.hasOwn(input, "position") ? ["position"] : []), ...(Object.hasOwn(input, "kind") ? ["kind"] : [])]) || typeof input.firstId !== "bigint" || input.firstId < 1n) throw Error("wall.input");
   if (Object.hasOwn(input, "position") && input.position === undefined) throw Error("wall.position");
   const position = input.position ?? origin;
@@ -294,9 +300,10 @@ export function* canAuthorIfc4x3WallSteps(snapshot: IfcSnapshot): IfcIoSteps<boo
 
 /** ➕️ Append a wall and put it in its storey in the same revision. */
 export function insertIfc4x3WallSteps(snapshot: IfcSnapshot, input: Ifc4x3WallInsertion): IfcIoSteps<IfcDiff> {
-  if (input && Object.getOwnPropertyDescriptor(input, "kind")?.value === "beam") {
+  if (input && ["beam","round-column"].includes(Object.getOwnPropertyDescriptor(input, "kind")?.value)) {
     try {
-      const keys = ["name", "length", "thickness", "height", "position", "guid", "kind", ...(Object.hasOwn(input, "containmentGuid") ? ["containmentGuid"] : []), ...(Object.hasOwn(input, "storeyId") ? ["storeyId"] : [])];
+      const round = Object.getOwnPropertyDescriptor(input,"kind")?.value === "round-column";
+      const keys = ["name", ...(round ? ["radius"] : ["length","thickness"]), "height", "position", "guid", "kind", ...(Object.hasOwn(input, "containmentGuid") ? ["containmentGuid"] : []), ...(Object.hasOwn(input, "storeyId") ? ["storeyId"] : [])];
       if (!plain(input, keys)) throw Error("wall.input");
       checkDimensions(input, input.position);
       return insertIfc4x3WallCapturedSteps(snapshot, { ...input, position: { ...input.position } });
@@ -307,7 +314,8 @@ export function insertIfc4x3WallSteps(snapshot: IfcSnapshot, input: Ifc4x3WallIn
 function* beamInputFailure(error: unknown): IfcIoSteps<IfcDiff> { throw error; }
 function* insertIfc4x3WallCapturedSteps(snapshot: IfcSnapshot, input: Ifc4x3WallInsertion): IfcIoSteps<IfcDiff> {
   const hasContainmentGuid = Object.hasOwn(input, "containmentGuid"), hasStoreyId = Object.hasOwn(input, "storeyId");
-  if (!plain(input, ["name", "length", "thickness", "height", "position", "guid", ...(hasContainmentGuid ? ["containmentGuid"] : []), ...(hasStoreyId ? ["storeyId"] : []), ...(Object.hasOwn(input, "kind") ? ["kind"] : [])]) ||
+  const round = !!input && Object.getOwnPropertyDescriptor(input,"kind")?.value === "round-column";
+  if (!plain(input, ["name", ...(round ? ["radius"] : ["length","thickness"]), "height", "position", "guid", ...(hasContainmentGuid ? ["containmentGuid"] : []), ...(hasStoreyId ? ["storeyId"] : []), ...(Object.hasOwn(input, "kind") ? ["kind"] : [])]) ||
       (hasStoreyId && (typeof input.storeyId !== "bigint" || input.storeyId < 1n)) ||
       typeof input.guid !== "string" || !guidShape.test(input.guid)) throw Error("wall.input");
   const containmentGuid = input.containmentGuid;
@@ -321,8 +329,10 @@ function* insertIfc4x3WallCapturedSteps(snapshot: IfcSnapshot, input: Ifc4x3Wall
     if (!Number.isFinite(converted) || (value !== 0 && converted === 0)) throw Error("wall.unit-conversion");
     return converted;
   };
-  const wallInput = { ...input, length: sourceUnit(input.length), thickness: sourceUnit(input.thickness), height: sourceUnit(input.height),
-    position: { x: sourceUnit(input.position.x), y: sourceUnit(input.position.y) } };
+  const position = { x: sourceUnit(input.position.x), y: sourceUnit(input.position.y) };
+  const wallInput = input.kind === "round-column"
+    ? { ...input, radius: sourceUnit(input.radius), height: sourceUnit(input.height), position }
+    : { ...input, length: sourceUnit(input.length), thickness: sourceUnit(input.thickness), height: sourceUnit(input.height), position };
 
   const { add, added } = entityBuilder(target.nextId, snapshot.entities.length);
   const axis = wallInput.kind === "beam" ? positionedBeamAxis(add, wallInput, wallInput.position) : positionedAxis(add, wallInput.position);

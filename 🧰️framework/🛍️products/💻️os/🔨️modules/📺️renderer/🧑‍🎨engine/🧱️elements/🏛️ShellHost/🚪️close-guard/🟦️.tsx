@@ -1,4 +1,4 @@
-import { SharedBorderRow, Surface, useSharedBorderFrameRef } from "@semio-tech/ui-react";
+import { Dialog, DialogContent, DialogOverlay, DialogPortal, SharedBorderRow, useShellScopeOptional } from "@semio-tech/ui-react";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import { isUnsavedV1, saveFailureTextV1, type SavedStateV1 } from "../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
@@ -22,41 +22,80 @@ export function closeGuardTextV1(key: keyof typeof CLOSE_GUARD_LABELS_V1, locale
 }
 
 /** 🚪️ Shown when the store has not confirmed a document that is about to be left: stay (the default, and what Escape does), try writing again, or save it as a file. Discarding is offered only once that file exists. */
-export function DocumentCloseDialog(props: Readonly<{ name: string; locale: string; failure: Readonly<{ code: string }> | null; saving?: boolean; onKeep(): void; onRetry(): void; onSaveFile(): Promise<boolean>; onDiscard(): void }>): React.ReactElement {
-  const [filed, setFiled] = React.useState(false);
+export function DocumentCloseDialog(props: Readonly<{ name: string; locale: string; failure: Readonly<{ code: string }> | null; failureMessage?: string | null; saving?: boolean; onKeep(): void; onRetry(): void; onSaveFile(signal: AbortSignal): Promise<boolean>; onDiscard(): void }>): React.ReactElement | null {
+  const scope = useShellScopeOptional();
+  const [exportState, setExportState] = React.useState<{ owner: typeof props.onSaveFile; status: "pending" | "saved" | "failed" } | null>(null);
+  const status = exportState?.owner === props.onSaveFile ? exportState.status : undefined;
+  const flight = React.useRef<{ owner: typeof props.onSaveFile; abort: AbortController } | null>(null);
+  const cancelExport = (): void => {
+    const running = flight.current;
+    flight.current = null;
+    running?.abort.abort();
+    setExportState(null);
+  };
+  React.useEffect(() => {
+    const owner = props.onSaveFile;
+    return () => { if (flight.current?.owner === owner) { flight.current.abort.abort(); flight.current = null; } };
+  }, [props.onSaveFile]);
+  const saveFile = async () => {
+    if (flight.current !== null) return;
+    const running = { owner: props.onSaveFile, abort: new AbortController() };
+    flight.current = running;
+    const attempt = { owner: props.onSaveFile, status: "pending" } as const;
+    setExportState(attempt);
+    let saved = false;
+    try {
+      saved = await attempt.owner(running.abort.signal);
+    } catch {
+      saved = false;
+    }
+    if (flight.current !== running) return;
+    flight.current = null;
+    setExportState(current => current === attempt ? { owner: attempt.owner, status: saved ? "saved" : "failed" } : current);
+  };
   const keepRef = React.useRef<HTMLButtonElement>(null);
-  const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
   const uid = React.useId();
   const titleId = `${uid}-title`;
   const bodyId = `${uid}-body`;
-  React.useEffect(() => keepRef.current?.focus(), []);
+  React.useEffect(() => keepRef.current?.focus(), [props.onSaveFile, props.saving]);
+  const portal = scope?.portalLayerRef.current;
+  if (scope && !portal) return null;
   return (
-    <Surface
-      overlay level="dialog" fill="glass" ref={frameRef} data-glass-chip=""
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      aria-describedby={bodyId}
-      data-semio-close-guard=""
-      data-shared-border-frame=""
-      data-shared-border-edges="top right bottom left"
-      onKeyDown={(event) => { if (event.key === "Escape") props.onKeep(); }}
-      className="pointer-events-auto absolute left-1/2 top-1/3 z-50 -translate-x-1/2 text-sm"
-    >
-      <div className="p-double">
-        <p id={titleId} className="font-semibold">{closeGuardTextV1("title", props.locale)}</p>
-        <p id={bodyId} aria-busy={props.saving === true}>
-          {props.saving === true ? closeGuardTextV1("saving", props.locale, props.name) : closeGuardTextV1("body", props.locale, props.name)}
-          {props.failure === null || props.saving === true ? null : ` ${saveFailureTextV1(props.failure, props.locale)}`}
-        </p>
-      </div>
-      <SharedBorderRow edges={["top"]}>
-        <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" ref={keepRef} onClick={props.onKeep}>{closeGuardTextV1(props.saving === true ? "cancel" : "keep", props.locale)}</button>
-        {props.saving === true ? null : <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" onClick={props.onRetry}>{closeGuardTextV1("tryAgain", props.locale)}</button>}
-        {props.saving === true ? null : <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" onClick={() => void props.onSaveFile().then(setFiled, () => setFiled(false))}>{closeGuardTextV1("saveFile", props.locale)}</button>}
-        {props.saving === true || !filed ? null : <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" onClick={props.onDiscard}>{closeGuardTextV1("discard", props.locale)}</button>}
-      </SharedBorderRow>
-    </Surface>
+    <Dialog open isolationRoot={scope?.rootRef.current ?? null} onOpenChange={open => { if (!open) { cancelExport(); props.onKeep(); } }}>
+      <DialogPortal container={portal}>
+        <DialogOverlay />
+        <DialogContent
+          data-glass-chip=""
+          role="alertdialog"
+          aria-labelledby={titleId}
+          aria-describedby={bodyId}
+          data-semio-close-guard=""
+          data-shared-border-frame=""
+          data-shared-border-edges="top right bottom left"
+          showCloseButton={false}
+          onOpenAutoFocus={event => { if (keepRef.current) { event.preventDefault(); keepRef.current.focus(); } }}
+          onPointerDownOutside={event => event.preventDefault()}
+          className="pointer-events-auto absolute left-1/2 top-1/2 z-50 flex max-h-full w-full max-w-md -translate-x-1/2 -translate-y-1/2 flex-col text-sm [overflow-wrap:anywhere]"
+        >
+          <div className="min-h-0 overflow-y-auto overscroll-contain">
+            <div className="p-double">
+              <p id={titleId} className="font-semibold">{closeGuardTextV1("title", props.locale)}</p>
+              <p id={bodyId} aria-busy={props.saving === true}>
+                {props.saving === true ? closeGuardTextV1("saving", props.locale, props.name) : closeGuardTextV1("body", props.locale, props.name)}
+                {props.failure === null || props.saving === true ? null : ` ${saveFailureTextV1(props.failure, props.locale)}`}
+              </p>
+              {props.failureMessage == null || props.saving === true ? null : <p role="alert">{props.failureMessage}</p>}
+            </div>
+            <SharedBorderRow wrap edges={["top"]} className="shrink-0 [&>button]:basis-32 [&>button]:min-w-0 [&>button]:whitespace-normal">
+              <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" ref={keepRef} onClick={() => { cancelExport(); props.onKeep(); }}>{closeGuardTextV1(props.saving === true ? "cancel" : "keep", props.locale)}</button>
+              {props.saving === true ? null : <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" onClick={() => { cancelExport(); props.onRetry(); }}>{closeGuardTextV1("tryAgain", props.locale)}</button>}
+              {props.saving === true ? null : <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" disabled={status === "pending"} aria-busy={status === "pending"} onClick={saveFile}>{closeGuardTextV1("saveFile", props.locale)}</button>}
+              {props.saving === true || status !== "saved" ? null : <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" onClick={props.onDiscard}>{closeGuardTextV1("discard", props.locale)}</button>}
+            </SharedBorderRow>
+          </div>
+        </DialogContent>
+      </DialogPortal>
+    </Dialog>
   );
 }
 
@@ -105,7 +144,7 @@ export function useBeforeUnloadGuardV1(unsaved: boolean): void {
 export const DOCUMENT_CLOSE_FLUSH_TIMEOUT_MS_V1 = 10_000;
 
 /** 🚪️ The close prompt the shell is showing: waiting for the save, or asking before a discard. */
-export type ClosePromptV1 = Readonly<{ runtimeKey: string; name: string; phase: "saving" | "confirm"; failure: Readonly<{ code: string }> | null; onKeep(): void; onRetry(): void; onSaveFile(): Promise<boolean>; onDiscard(): void }>;
+export type ClosePromptV1 = Readonly<{ runtimeKey: string; name: string; phase: "saving" | "confirm"; failure: Readonly<{ code: string }> | null; onKeep(): void; onRetry(): void; onSaveFile(signal: AbortSignal): Promise<boolean>; onDiscard(): void }>;
 
 export type UnsavedMarkerContextValueV1 = Readonly<{ saved: SavedStateV1; locale: string; onRetry?: () => void }>;
 

@@ -1,6 +1,6 @@
 [
   {
-    "id": "keeps first visit order and no duplicate",
+    "id": "revisiting rows leaves one contiguous range",
     "sequence": [
       "b",
       "a",
@@ -44,5 +44,41 @@
     ],
     "end": "pointerup",
     "expected": []
+  },
+  {
+    "id": "disabled endpoints cannot enlarge a sweep",
+    "sequence": [
+      "b",
+      "disabled"
+    ],
+    "end": "pointerup",
+    "expected": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "id": "skips unavailable actions within the range",
+    "sequence": [
+      "c"
+    ],
+    "end": "pointerup",
+    "expected": [
+      "a",
+      "b",
+      "c"
+    ]
+  },
+  {
+    "id": "dragging back shrinks the range",
+    "sequence": [
+      "c",
+      "b"
+    ],
+    "end": "pointerup",
+    "expected": [
+      "a",
+      "b"
+    ]
   }
 ]

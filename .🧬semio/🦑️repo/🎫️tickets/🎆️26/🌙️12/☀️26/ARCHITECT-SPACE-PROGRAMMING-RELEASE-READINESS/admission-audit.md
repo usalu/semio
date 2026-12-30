@@ -1,0 +1,3 @@
+# Release admission audit
+
+At the current capacity sample, `workspace:components:release` PID 8777 held 640 MB and queued for an upgrade with minimum 2304 MB, behind tooling freshness (2048 MB, memory), cargo PID 6286 (1136 MB), and stage:catalog (1792 MB). The host had 14 grants, six waiters and -1483 MB headroom. The tooling request itself held a live 256 MB grant. `repo leases status` reported no wait-for cycles or lease waiters. The flow descriptor owner had completed source admission and was silent for 65 seconds; that does not establish a stale owner. No demonstrably reclaimable grant or safe funding command was established. These observations are time-sensitive.

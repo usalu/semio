@@ -33,12 +33,12 @@ pub fn check_forming_gains(document: &En1993Snapshot, annex: AnnexChoice, scope:
             .utilization(stress_pa(used), stress_pa(fya.max(m.fy)))
             .explanation(loc(
                 &format!("f_ya={:.1} MPa from f_yb={:.0} MPa, f_u={:.0} MPa, {} bends, t={:.2} mm, A_g={:.0} mm² (limit (f_u+f_yb)/2={:.1} MPa); the design uses {:.1} MPa. Valid for fully effective cross-sections only.", fya / 1e6, m.fy / 1e6, g.ultimate_strength / 1e6, g.bends, m.thickness * 1e3, g.gross_area * 1e6, (g.ultimate_strength + m.fy) / 2e6, used / 1e6),
-                &format!("f_ya={:.1} MPa aus f_yb={:.0} MPa, f_u={:.0} MPa, {} Biegungen, t={:.2} mm, A_g={:.0} mm² (Grenze (f_u+f_yb)/2={:.1} MPa); angesetzt sind {:.1} MPa. Nur für voll wirksame Querschnitte zulässig.", fya / 1e6, m.fy / 1e6, g.ultimate_strength / 1e6, g.bends, m.thickness * 1e3, g.gross_area * 1e6, (g.ultimate_strength + m.fy) / 2e6, used / 1e6),
+                &format!("f_ya={} MPa aus f_yb={:.0} MPa, f_u={:.0} MPa, {} Biegungen, t={} mm, A_g={:.0} mm² (Grenze (f_u+f_yb)/2={} MPa); angesetzt sind {} MPa. Nur für voll wirksame Querschnitte zulässig.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", fya / 1e6)), m.fy / 1e6, g.ultimate_strength / 1e6, g.bends, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", m.thickness * 1e3)), g.gross_area * 1e6, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", (g.ultimate_strength + m.fy) / 2e6)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", used / 1e6))),
             ))
             .ndp_reads();
         if used > fya.max(m.fy) {
-            b = b.remedy(Remedy::at_most(target, stress_pa(used), stress_pa(fya.max(m.fy)), loc(&format!("Use at most f_ya={:.1} MPa.", fya.max(m.fy) / 1e6), &format!("Höchstens f_ya={:.1} MPa ansetzen.", fya.max(m.fy) / 1e6))));
+            b = b.remedy(Remedy::at_most(target, stress_pa(used), stress_pa(fya.max(m.fy)), loc(&format!("Use at most f_ya={:.1} MPa.", fya.max(m.fy) / 1e6), &format!("Höchstens f_ya={} MPa ansetzen.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", fya.max(m.fy) / 1e6))))));
         }
-        report.push(b.build());
+        report.push(forgotten_entries::open(b, used <= fya.max(m.fy), &[forgotten_entries::corner(document, m)]).build());
     }
 }

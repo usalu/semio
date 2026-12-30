@@ -29,7 +29,8 @@ import { startedTypedOperationV1, typedOperationCancellationActionV1, operationD
 import { beginDispatchedOperationTaskV1 } from "../../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 import { documentLoadRefusalDetailV1 } from "../../../⏳️document-load-gate/🟦️.ts";
 import { windowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
-import { browserMediaInvocationV1 } from "../../../📨️program-invocation/download-negotiation.ts";
+import { commandHostIngressAvailableV1 } from "../../../📨️program-invocation/required-host-ingress.ts";
+import { browserInvocationDefinitionV1, browserMediaInvocationV1 } from "../../../📨️program-invocation/download-negotiation.ts";
 import { invokeProgramInputV1, programInputResultV1, settledProgramOutputV1 } from "../../../📨️program-invocation/🟦️.ts";
 import { OBSERVED_INTERACTION_ACTION_IDS } from "../../../🎬️tutorial-recorder/🟦️.tsx";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
@@ -84,7 +85,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
           : windowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision),
         dispatchViewState,
         inputSeq,
-        operationLifecycle?.lifecycle?.taskTitle !== undefined,
+        operationLifecycle?.lifecycle?.taskTitle !== undefined || operationLifecycle?.lifecycle?.awaitCompletion === true,
       );
       const guestRefusal = result.outcome === "rejected" ? guestRefusalFaultV1(result.reason) : null;
       if (guestRefusal !== null) {
@@ -102,11 +103,12 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
         const cancel = () => operationLifecycle.cancel(started);
         const title = operationLifecycle.lifecycle?.taskTitle;
         let terminal: Promise<BrowserActorOperationCompletionV1> | undefined;
+        let stopSilent: (() => void) | undefined;
         if (title !== undefined) {
           let resolveTerminal!: (completion: BrowserActorOperationCompletionV1) => void;
           terminal = new Promise(resolve => { resolveTerminal = resolve; });
           const task = beginDispatchedOperationTaskV1({
-            title, actionId: action.commandAddress?.commandId ?? action.action, owner: targetSession.pluginId, instanceId: targetSession.instanceId,
+            scope: core.documentTransferRef, title, actionId: action.commandAddress?.commandId ?? action.action, owner: targetSession.pluginId, instanceId: targetSession.instanceId,
             current: operationLifecycle.current,
             subscribe: listener => directBrowserActor.retained.actions.watchOperationCompletion(result, completion => {
               listener({ instanceId: targetSession.instanceId, operation: started.operation });
@@ -114,26 +116,32 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
             }),
           });
           task.admit(started.operation, cancel, started.generationValue);
-        }
-        operationLifecycle.lifecycle?.started({ operationId: started.operationId, generation: started.generation, cancel });
-        if (terminal !== undefined) {
-          const completion = await new Promise<BrowserActorOperationCompletionV1 | null>(resolve => {
-            let done = false;
-            const lane = `actor:${targetSession.instanceId}`;
-            const finish = (value: BrowserActorOperationCompletionV1 | null) => { if (done) return; done = true; stop(); if (value !== null) operationProgressedV1(lane, started.operation); clearInterval(ownerCheck); resolve(value); };
-            const stop = watchOperationStallV1(lane, started.operation, () => finish(null));
-            const ownerCheck = setInterval(() => { if (!operationLifecycle.current()) finish(null); }, 1000);
-            void terminal!.then(finish);
+        } else if (operationLifecycle.lifecycle?.awaitCompletion === true) {
+          terminal = new Promise(resolve => {
+            stopSilent = directBrowserActor.retained.actions.watchOperationCompletion(result, resolve);
           });
-          if (!operationLifecycle.current()) return refuse("owner-mismatch", "typed operation owner is no longer current");
-          if (completion === null) return refuse("completion-unconfirmed");
-          if (completion.fault !== undefined) {
-            const fault = typedOperationFaultError(completion.fault);
-            const notice = settledFaultNoticeV1(fault.fault, targetSession.app, uiTerminologyRef.current);
-            if (inputActionNotifiesV1(inputOrigin, action.action)) core.showTransientNotice(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
-            return refuse("dispatch-failed", fault.fault.code, true, inputDiagnosticV1(fault.fault));
-          }
         }
+        try {
+          operationLifecycle.lifecycle?.started({ operationId: started.operationId, generation: started.generation, cancel });
+          if (terminal !== undefined) {
+            const completion = await new Promise<BrowserActorOperationCompletionV1 | null>(resolve => {
+              let done = false;
+              const lane = `actor:${targetSession.instanceId}`;
+              const finish = (value: BrowserActorOperationCompletionV1 | null) => { if (done) return; done = true; stop(); if (value !== null) operationProgressedV1(lane, started.operation); clearInterval(ownerCheck); resolve(value); };
+              const stop = watchOperationStallV1(lane, started.operation, () => finish(null));
+              const ownerCheck = setInterval(() => { if (!operationLifecycle.current()) finish(null); }, 1000);
+              void terminal!.then(finish);
+            });
+            if (!operationLifecycle.current()) return refuse("owner-mismatch", "typed operation owner is no longer current");
+            if (completion === null) return refuse("completion-unconfirmed");
+            if (completion.fault !== undefined) {
+              const fault = typedOperationFaultError(completion.fault);
+              const notice = settledFaultNoticeV1(fault.fault, targetSession.app, uiTerminologyRef.current);
+              if (inputActionNotifiesV1(inputOrigin, action.action)) core.showTransientNotice(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
+              return refuse("dispatch-failed", fault.fault.code, true, inputDiagnosticV1(fault.fault));
+            }
+          }
+        } finally { stopSilent?.(); }
       }
       return applied(result.commit ?? undefined);
     } catch (actionError) {
@@ -212,6 +220,10 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
   readonly refusalReasonForError: (error: unknown) => { readonly reason: InputRefusalReasonV1; readonly detail?: string; readonly diagnostic?: InputDiagnosticV1; readonly draftDisposition?: InputDraftDispositionV1; };
   readonly propagateFailure: boolean;
 }) {
+  if (action.commandAddress) {
+    const command = browserInvocationDefinitionV1({ address: action.commandAddress, arguments: {} }, targetSession);
+    if (!commandHostIngressAvailableV1(command, null)) return refuse("not-applied", "command.host-ingress-unavailable");
+  }
   const releaseActionWork = sessionWorkRef.current.begin(targetSession.pluginId, targetSession.instanceId, "typed-operation");
   let releaseSourceWork = holdSourceRevision(core, targetSession, plugin);
   const releaseClipboard = isWorkspaceClipboardAction(action, { pluginId: targetSession.pluginId, appId: targetSession.app.id }) && (action.action === "copy" || action.action === "cut")
@@ -253,7 +265,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       let atWork: (() => void) | undefined;
       try {
       task = lifecycle?.taskTitle === undefined ? undefined : beginDispatchedOperationTaskV1({
-        title: lifecycle.taskTitle, actionId: action.commandAddress?.commandId ?? action.action, owner: targetSession.pluginId, instanceId: targetSession.instanceId,
+        scope: core.documentTransferRef, title: lifecycle.taskTitle, actionId: action.commandAddress?.commandId ?? action.action, owner: targetSession.pluginId, instanceId: targetSession.instanceId,
         current: () => isCurrentEffectOwner(actionOwner),
         subscribe: listener => plugin.subscribeOperationCompletions(targetSession.instanceId, listener),
       });

@@ -35,6 +35,16 @@ async fn change_script_limits_round_trips() {
     assert_eq!(after.script_limits, part_5::ScriptLimits { max_steps: 1, max_recursion: 2, timeout_ms: 3 });
 }
 
+/// 🏷️ An undo step names its choice and its limits in words, never as they are stored.
+#[test]
+fn the_labels_of_process_and_limits_are_words() {
+    let process = Iso16757Mutation::ChangeExchangeProcess(change_exchange_process::mutation::ChangeExchangeProcess { new_exchange_process: part_5::ExchangeProcess::IntegrateIntoSystem });
+    let limits = Iso16757Mutation::ChangeScriptLimits(change_script_limits::mutation::ChangeScriptLimits { new_max_steps: 1, new_max_recursion: 2, new_timeout_ms: 3 });
+    let shown = |mutation: &Iso16757Mutation| [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De].map(|locale| mutation.label().resolve(semio_ui_locale::Terminology::Native, locale).to_string());
+    assert_eq!(shown(&process), ["Change exchange process to \"Integrate into system\"", "Austauschprozess auf \"In System einbinden\" ändern"]);
+    assert_eq!(shown(&limits), ["Change script limits to 1 steps, 2 levels and 3 ms", "Skriptgrenzen auf 1 Schritte, 2 Ebenen und 3 ms ändern"]);
+}
+
 #[semio_framework_async_macros::async_test]
 async fn change_and_remove_part_number_input_round_trip() {
     let base = Iso16757Snapshot::reference_fixture();
@@ -62,7 +72,7 @@ async fn selection_class_and_constraints_round_trip() {
     let after = round_trip(&base, &change_class);
     assert_eq!(after.selection.class_id, "class-other");
 
-    let constraint = part_1::SelectionConstraint { id: "constraint-default".into(), property_id: "prop-other".into(), operator: part_1::ConstraintOperator::NotEqual, value: semio_s_artifact_norm_iso16757_model::CatalogueValue::Text { value: "x".into() } };
+    let constraint = part_1::SelectionConstraint { id: "constraint-other".into(), property_id: "prop-other".into(), operator: part_1::ConstraintOperator::NotEqual, value: semio_s_artifact_norm_iso16757_model::CatalogueValue::Text { value: "x".into() } };
     let add = Iso16757Mutation::AddSelectionConstraint(add_selection_constraint::mutation::AddSelectionConstraint { constraint, index: None });
     let after_add = round_trip(&base, &add);
     assert_eq!(after_add.selection.constraints.len(), base.selection.constraints.len() + 1);
@@ -70,6 +80,51 @@ async fn selection_class_and_constraints_round_trip() {
     let remove = Iso16757Mutation::RemoveSelectionConstraint(remove_selection_constraint::mutation::RemoveSelectionConstraint { index: 0, expected_id: base.selection.constraints[0].id.clone() });
     let after_remove = round_trip(&base, &remove);
     assert_eq!(after_remove.selection.constraints.len(), base.selection.constraints.len() - 1);
+}
+
+/// 🚫️ The admission refuses `operation`, and applying its outcome leaves the document as it was; `apply_mutation` itself reports no refusal.
+fn assert_refused(base: &Iso16757Snapshot, operation: &Iso16757Mutation) {
+    assert!(matches!(operation.diff(base).admit(), protocol::MutationAdmission::Refused(_)));
+    assert_eq!(&protocol::apply_mutation(base, operation).expect("unchanged document").0, base);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn selection_constraint_removal_refuses_stale_or_ambiguous_identity() {
+    let base = Iso16757Snapshot::reference_fixture();
+    let id = base.selection.constraints[0].id.clone();
+    for (index, expected_id) in [(0, "wrong".to_owned()), (base.selection.constraints.len(), id.clone())] {
+        let remove = Iso16757Mutation::RemoveSelectionConstraint(remove_selection_constraint::mutation::RemoveSelectionConstraint { index, expected_id });
+        assert_refused(&base, &remove);
+        assert!(remove.inverse(&base).expect("refused inverse").is_empty());
+    }
+    let mut duplicate = base.clone();
+    duplicate.selection.constraints.push(duplicate.selection.constraints[0].clone());
+    let remove = Iso16757Mutation::RemoveSelectionConstraint(remove_selection_constraint::mutation::RemoveSelectionConstraint { index: 0, expected_id: id });
+    assert_refused(&duplicate, &remove);
+    assert!(remove.inverse(&duplicate).expect("ambiguous inverse").is_empty());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn selection_constraint_removal_resolves_position_and_identity() {
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let mut base = Iso16757Snapshot::reference_fixture();
+    let mut second = base.selection.constraints[0].clone();
+    second.id = "constraint-second".into();
+    base.selection.constraints.push(second);
+    let last = base.selection.constraints.len() - 1;
+    let remove = |document: &Iso16757Snapshot, path: &str, index: usize| resolve_edit(document, &NormEdit::RemoveItem { path: path.into(), index });
+    for (path, index) in [("selection.constraints".to_owned(), last), (format!("selection.constraints[{last}]"), 0), ("selection.constraints[id=constraint-second]".to_owned(), 0)] {
+        let resolved = remove(&base, &path, index).expect("resolved removal");
+        let [Iso16757Mutation::RemoveSelectionConstraint(payload)] = resolved.as_slice() else { panic!("{path}: {resolved:?}") };
+        assert_eq!((payload.index, payload.expected_id.as_str()), (last, "constraint-second"), "{path}");
+        assert!(round_trip(&base, &resolved[0]).selection.constraints.iter().all(|row| row.id != "constraint-second"));
+        assert!(can_remove_item(&path));
+    }
+    for (path, index) in [("selection.constraints", last + 1), ("selection.constraints[id=missing]", 0), ("selection.constraints[x]", 0)] {
+        assert!(remove(&base, path, index).is_err(), "{path}");
+    }
+    base.selection.constraints[last].id = base.selection.constraints[0].id.clone();
+    assert!(remove(&base, "selection.constraints", last).is_err(), "ambiguous identity");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -285,5 +340,22 @@ async fn primitive_dimension_and_placement_leaves_are_editable_atomic_pairs() {
     if let Some(semio_s_artifact_norm_iso16757_model::part_2::GeometryNode::Primitive { parameters, .. }) = expected.geometry.objects.get_mut("geom-valve-50").and_then(|o| o.shape.as_mut()) {
         parameters.cold_insert("width".into(), 0.3);
     }
+    assert_eq!(after, expected);
+}
+
+/// 🔓️ The value of a selection condition is one undoable edit that keeps the place of the condition, so the offered values of the checks can be chosen.
+#[test]
+fn the_value_of_a_selection_condition_is_set_in_place() {
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let mut base = Iso16757Snapshot::reference_fixture();
+    let mut second = base.selection.constraints[0].clone();
+    second.id = "constraint-second".into();
+    base.selection.constraints.push(second);
+    let path = format!("selection.constraints[id={}].value.value", base.selection.constraints[0].id);
+    assert!(can_set_field(&path) && !can_set_field(&format!("selection.constraints[id={}].id", base.selection.constraints[0].id)));
+    let edit = NormEdit::SetField { path, value: semio_framework_value::DslValue::float(80.0) };
+    let after = applied(&base, &edit);
+    let mut expected = base.clone();
+    expected.selection.constraints[0].value = semio_s_artifact_norm_iso16757_model::CatalogueValue::Decimal { value: 80.0 };
     assert_eq!(after, expected);
 }

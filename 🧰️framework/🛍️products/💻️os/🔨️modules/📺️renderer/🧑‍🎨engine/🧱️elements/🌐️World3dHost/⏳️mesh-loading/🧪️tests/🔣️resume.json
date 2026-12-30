@@ -1,0 +1,16 @@
+{
+  "url": "mesh-resume",
+  "expectedReaders": 1,
+  "locales": [
+    {
+      "id": "en",
+      "cancel": "Cancel mesh loading",
+      "resume": "Resume mesh loading"
+    },
+    {
+      "id": "de",
+      "cancel": "Laden der Netze abbrechen",
+      "resume": "Laden der Netze fortsetzen"
+    }
+  ]
+}

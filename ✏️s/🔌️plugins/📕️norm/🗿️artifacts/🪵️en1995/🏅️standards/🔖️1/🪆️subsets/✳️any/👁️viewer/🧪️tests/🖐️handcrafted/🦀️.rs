@@ -112,3 +112,51 @@ fn every_signature_window_speaks_both_languages_and_raises_no_document_command()
         }
     }
 }
+
+/// 🖱️ The app sends its selection as encoded addresses (`scope:1:…`): the signature windows show the selected member or connection, the owner of a selected part, notch and check, and the first ones without a selection.
+#[test]
+fn the_signature_windows_follow_a_selection_sent_as_an_encoded_address() {
+    use semio_s_plugin_norm_app_surface::{blocks, check_address, selection_law, viewport3d::picking, NormViewerSurface};
+    use semio_s_plugin_norm_structural_scene::EntityKind;
+    let mut document = En1995Snapshot::full_showcase();
+    let (first_member, first_connection) = (document.members[0].id.clone(), document.connections[0].id.clone());
+    let (second_member, second_connection) = ("second-member", "second-connection");
+    let mut member = document.members[0].clone();
+    member.id = second_member.into();
+    document.members.push(member);
+    let mut connection = document.connections[0].clone();
+    connection.id = second_connection.into();
+    document.connections.push(connection);
+    let notch = document.cutouts.last_mut().expect("a cutout");
+    notch.member_id = second_member.into();
+    let notch = notch.id.clone();
+    selection_law::settle_viewer::<En1995Viewer>(&document);
+    let report = En1995Viewer::view_report(&document, &semio_s_plugin_norm_compliance::LiveRequest::painting(selection_law::law_view().window_id.as_deref()));
+    let check = |owner: &str| {
+        let found = report.checks.iter().find(|check| check.subject.entity_id == owner && check.status != semio_s_plugin_norm_compliance::CheckStatus::NotApplicable).unwrap_or_else(|| panic!("a check of {owner}"));
+        (picking::GRANULARITY_CHECK, check_address(&found.id).expect("address"))
+    };
+    let entity = |kind: EntityKind, id: &str| (picking::granularity(kind), picking::entity_address(kind, id).expect("address"));
+    let members = [handcrafted::ROLE_KMOD, handcrafted::ROLE_NOTCH, handcrafted::ROLE_CHARRING];
+    let connections = [handcrafted::ROLE_FASTENERS];
+    let picks = [
+        (None, &members[..], format!("Member {first_member}: ")),
+        (Some(entity(EntityKind::Member, &first_member)), &members[..], format!("Member {first_member}: ")),
+        (Some(entity(EntityKind::Member, second_member)), &members[..], format!("Member {second_member}: ")),
+        (Some(entity(EntityKind::Support, &format!("{second_member}:support-a"))), &members[..], format!("Member {second_member}: ")),
+        (Some(entity(EntityKind::Group, &notch)), &members[..], format!("Member {second_member}: ")),
+        (Some(check(second_member)), &members[..], format!("Member {second_member}: ")),
+        (None, &connections[..], format!("Connection {first_connection}: ")),
+        (Some(entity(EntityKind::Group, second_connection)), &connections[..], format!("Connection {second_connection}: ")),
+        (Some(entity(EntityKind::Fastener, &format!("{second_connection}:fasteners"))), &connections[..], format!("Connection {second_connection}: ")),
+        (Some(check(second_connection)), &connections[..], format!("Connection {second_connection}: ")),
+    ];
+    for (pick, roles, expected) in &picks {
+        let picked: Vec<String> = pick.iter().map(|(_, address)| address.clone()).collect();
+        assert!(picked.iter().all(|address| address.starts_with("scope:")), "{pick:?} is no encoded address");
+        for role in *roles {
+            let text = selection_law::viewer_window::<En1995Viewer>(&document, &blocks::body_key(handcrafted::VARIANT, true, role), &picked);
+            assert!(text.contains(expected.as_str()), "{role} with {pick:?} does not show {expected}: {text}");
+        }
+    }
+}

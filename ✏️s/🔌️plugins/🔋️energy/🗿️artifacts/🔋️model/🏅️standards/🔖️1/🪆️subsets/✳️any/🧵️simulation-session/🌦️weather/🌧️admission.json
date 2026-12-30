@@ -1,0 +1,9 @@
+[
+  { "name": "hourly Denver records", "line": null, "column": null, "value": null, "accept": true },
+  { "name": "malformed coordinates", "line": 0, "column": 6, "value": "NaN", "accept": false },
+  { "name": "invalid reporting rate", "line": 7, "column": 2, "value": "4", "accept": false },
+  { "name": "duplicate hour", "line": 9, "column": 3, "value": "1", "accept": false },
+  { "name": "non-finite dry bulb", "line": 8, "column": 6, "value": "Infinity", "accept": false },
+  { "name": "missing hourly column", "line": 8, "column": null, "value": null, "columns": 34, "accept": false },
+  { "name": "extra hourly column", "line": 8, "column": null, "value": null, "columns": 36, "accept": false }
+]

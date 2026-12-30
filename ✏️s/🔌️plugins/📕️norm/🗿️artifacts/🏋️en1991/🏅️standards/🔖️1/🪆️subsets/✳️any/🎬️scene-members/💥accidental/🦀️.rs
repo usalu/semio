@@ -9,7 +9,7 @@ pub(crate) const IMPACT_HEIGHT: f64 = 1.2;
 pub(crate) const BLAST_HEIGHT: f64 = 1.0;
 pub(crate) const IMPACT_SPACING: f64 = 0.8;
 
-pub fn project(ctx: &Ctx, out: &mut Out) {
+pub fn project(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout) = (ctx.input.document, ctx.layout);
     let pose = &layout.building;
     let count = d.accidental_cases.len();

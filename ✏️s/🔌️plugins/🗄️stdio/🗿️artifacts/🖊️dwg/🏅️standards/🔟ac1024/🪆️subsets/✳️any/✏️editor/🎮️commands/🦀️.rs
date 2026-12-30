@@ -87,8 +87,8 @@ macro_rules! tools {
     };
 }
 
-const DOCUMENT_LANES: &[ArtifactToolPublicationLane] = &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Transient, ArtifactToolPublicationLane::Interaction, ArtifactToolPublicationLane::HostOnly];
-const VIEW_LANES: &[ArtifactToolPublicationLane] = &[ArtifactToolPublicationLane::Transient, ArtifactToolPublicationLane::Interaction, ArtifactToolPublicationLane::HostOnly];
+const DOCUMENT_LANES: &[ArtifactToolPublicationLane] = &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient, ArtifactToolPublicationLane::Interaction, ArtifactToolPublicationLane::HostOnly];
+const VIEW_LANES: &[ArtifactToolPublicationLane] = &[ArtifactToolPublicationLane::WindowTransient, ArtifactToolPublicationLane::Interaction, ArtifactToolPublicationLane::HostOnly];
 
 tools! {
     writing: ["canvasPointerDown", "canvasPointerUp", "canvasDoubleClick", "canvasEscape", "canvasCommitDraft", "canvasDraftBackspace", "engagementSubmit", "enter-input", "erase-selection", "duplicate-selection", "explode-selection", "join-selection", "reverse-selection", "bring-to-front", "send-to-back", "hide-selection", "match-properties", "array-rectangular", "array-polar", "set-selection-layer", "set-selection-color", "set-selection-linetype", "set-selection-linetype-scale", "set-selection-lineweight", "set-selection-property", "add-layer", "rename-layer", "delete-layer", "set-current-layer", "set-layer-color", "set-layer-linetype", "set-layer-lineweight", "toggle-layer-on", "toggle-layer-frozen", "toggle-layer-locked", "toggle-layer-plottable", "create-block", "rename-block", "delete-block", "purge-unused", "add-layout", "rename-layout", "delete-layout", "move-layout", "show-all-hidden", "isolate-selection"],
@@ -196,16 +196,24 @@ pub fn document_of(snapshot: &DwgSnapshot) -> u64 {
     snapshot.version.bytes().chain(strings.fingerprint_guid.bytes()).chain(strings.version_guid.bytes()).fold(0xcbf2_9ce4_8422_2325u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3))
 }
 
-/// 🪟️ The canvas window a command concerns: the window it came from when that is a canvas, else the first canvas.
+/// 🪟️ The attached caller canvas, then the focused canvas, then the first canvas.
 pub fn canvas_window(view: &semio_plugin::ViewModel) -> Option<&str> {
     let canvases = || view.window_instances.iter().filter(|window| window.window_kind_id == WINDOW_KIND_ID).map(|window| window.id.as_str());
-    let asked = view.window_id.as_deref().or(view.focused_window_id.as_deref());
-    asked.and_then(|id| canvases().find(|canvas| *canvas == id)).or_else(|| canvases().next()).or(asked)
+    if view.window_id.as_deref().is_some_and(|id| !view.window_instances.iter().any(|window| window.id == id)) { return None; }
+    view.window_id.as_deref().and_then(|id| canvases().find(|canvas| *canvas == id))
+        .or_else(|| view.focused_window_id.as_deref().and_then(|id| canvases().find(|canvas| *canvas == id)))
+        .or_else(|| canvases().next())
 }
 
-/// 🧰️ The utility armed on that canvas.
-pub fn active_tool(view: &semio_plugin::ViewModel) -> Option<String> {
-    canvas_window(view).and_then(|id| view.active_utility_by_window_id.get(id).cloned().flatten()).or_else(|| view.active_utility_id.clone())
+/// 🧰️ The canvas utility, or the shared app tool when the window has none.
+pub fn active_gesture(view: &semio_plugin::ViewModel) -> Option<String> {
+    let id = canvas_window(view)?;
+    let utility = match view.active_utility_by_window_id.get(id) {
+        Some(utility) => utility.clone(),
+        None if view.window_id.as_deref() == Some(id) || (view.window_id.is_none() && view.focused_window_id.as_deref() == Some(id)) => view.active_utility_id.clone(),
+        None => None,
+    };
+    utility.filter(|id| UTILITY_IDS.contains(&id.as_str())).or_else(|| view.active_tool_id.clone().filter(|id| is_app_tool(id)))
 }
 
 /// 📤️ The emission of an outcome.
@@ -224,6 +232,10 @@ pub fn emission<Mutation>(outcome: DwgOutcome, window_id: Option<&str>, into: im
     }
     for request in outcome.requests {
         match request {
+            DwgHostRequest::ArmTool(tool) if is_app_tool(tool) => {
+                emit.effects.push(Effect::SetActiveTool { tool_id: tool.into() });
+                if let Some(window_id) = window_id { emit.effects.push(Effect::SetActiveUtility { window_id: window_id.into(), utility_id: String::new() }); }
+            }
             DwgHostRequest::ArmTool(tool) => {
                 if let Some(window_id) = window_id { emit.effects.push(Effect::SetActiveUtility { window_id: window_id.into(), utility_id: tool.into() }); }
             }
@@ -273,7 +285,7 @@ pub trait DwgCommandCarrier: ArtifactEditor<Snapshot = DwgSnapshot> {
 
 impl<E> ArtifactCommandWork<EditorApp<E>> for DwgEditorWork<E>
 where
-    E: DwgCommandCarrier<ConfigMutation = semio_plugin::NoConfigMutation, DraftMutation = semio_plugin::NoDraftMutation, Transient = transient::DwgCanvasTransient, TransientMutation = transient::DwgCanvasTransientMutation> + 'static,
+    E: DwgCommandCarrier<ConfigMutation = semio_plugin::NoConfigMutation, DraftMutation = semio_plugin::NoDraftMutation, Transient = semio_plugin::NoTransient, TransientMutation = semio_plugin::NoTransientMutation> + 'static,
 {
     fn tool_id(&self) -> &'static str {
         self.tool_id
@@ -301,7 +313,16 @@ where
                 return Err(Fault::from("stdio-dwg-work-repeated"));
             }
             let command = E::dwg_command(input.command).ok_or_else(|| Fault::from("stdio-dwg-route-mismatch"))?;
-            let session_text = input.context.map_or("", |context| context.transient.as_ref().session.as_str());
+            let view = input.context.and_then(|context| context.view_state.as_deref());
+            let window = input.context.and_then(|context| context.window_transient.as_ref())
+                .filter(|window| window.get::<transient::DwgCanvasTransientOwner>().is_some());
+            if view.and_then(canvas_window).is_some() && window.is_none() {
+                return Err(Fault::from("stdio-dwg-canvas-transient-unavailable"));
+            }
+            let session_text = window.and_then(|window| window.get::<transient::DwgCanvasTransientOwner>()).map_or("", |state| state.session.as_str());
+            let window_write = |session: &DwgSession| window.map(|window| semio_plugin::WindowTransientMutation::of::<transient::DwgCanvasTransientOwner>(
+                window.window_id(), transient::DwgCanvasTransientMutation::Snapshot { transient: transient::DwgCanvasTransient { session: session.encode() } }
+            )).into_iter().collect();
             if let Some(kind) = DwgExportKind::of(&command.action) {
                 let space = DwgSession::decode(session_text).space;
                 let job = self.export.get_or_insert_with(|| DwgExportJob::new(kind));
@@ -324,12 +345,10 @@ where
                 let mut emit: Emit<E::Mutation> = Emit { effects: E::dwg_example(&id), ..Default::default() };
                 emit.interaction_writes = emission::<E::Mutation>(DwgOutcome { selection: Some((DwgMerge::Replace, Vec::new())), ..DwgOutcome::default() }, None, E::dwg_mutation).interaction_writes;
                 emit.interaction_writes.push(space_write(0));
-                let transient = vec![transient::DwgCanvasTransientMutation::Snapshot { transient: transient::DwgCanvasTransient { session: session.encode() } }];
-                return Ok(ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: EphemeralEmit { transient, ..Default::default() } });
+                return Ok(ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: EphemeralEmit { window_transient: window_write(&session), ..Default::default() } });
             }
-            let view = input.context.and_then(|context| context.view_state.as_deref());
-            let window_id = view.and_then(canvas_window);
-            let active_tool = view.and_then(active_tool);
+            let window_id = window.map(|window| window.window_id());
+            let active_tool = view.map(|view| active_gesture(view).unwrap_or_else(|| "select".into()));
             let mut session = DwgSession::decode(session_text);
             let selection: Vec<u64> = input.interaction.selection.get(DOMAIN).map_or_else(Vec::new, |selection| selection.ids.iter().filter_map(|id| id.parse().ok()).collect());
             let shown = session.space;
@@ -338,8 +357,7 @@ where
             let mut emit = emission(outcome, window_id, E::dwg_mutation);
             if session.space != shown { emit.interaction_writes.push(space_write(session.space)); }
             emit.ui_scope = if canvas_only { canvas_scope() } else { semio_plugin::kernel::UiDirtyScope::Full };
-            let transient = vec![transient::DwgCanvasTransientMutation::Snapshot { transient: transient::DwgCanvasTransient { session: session.encode() } }];
-            Ok(ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: EphemeralEmit { transient, ..Default::default() } })
+            Ok(ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: EphemeralEmit { window_transient: window_write(&session), ..Default::default() } })
         })();
         settled.map_err(semio_plugin::__job::OriginalTurnFailure::from)
     }
@@ -462,9 +480,25 @@ pub fn commands() -> Vec<CommandDefinition> {
     ]
 }
 
-/// 🧰️ The tool utilities of the canvas, in rail order.
+/// 🧰️ Window-local navigation and measurement modes.
+pub const UTILITY_IDS: &[&str] = &["select", "pan", "zoom-window", "measure-distance", "measure-area", "measure-angle"];
+
+/// 🛠️ Drawing and modification tools belong to the app.
+pub fn is_app_tool(id: &str) -> bool {
+    interaction::TOOLS.contains(&id) && !UTILITY_IDS.contains(&id)
+}
+
+/// 🛠️ App tools in rail order.
+pub fn tools() -> Vec<semio_plugin::ToolDefinition> {
+    interaction::TOOLS.iter().copied().filter(|id| is_app_tool(id)).map(|id| {
+        let (en, de, icon, keys) = labels::tool(id);
+        semio_plugin::ToolDefinition { id: id.into(), label: label(en, de), icon_id: icon.into(), keys: keys.map(str::to_string), run: None }
+    }).collect()
+}
+
+/// 🧰️ The canvas utilities in rail order.
 pub fn utilities() -> Vec<semio_plugin::UtilityDefinition> {
-    interaction::TOOLS.iter().map(|&id| {
+    UTILITY_IDS.iter().map(|&id| {
         let (en, de, icon, keys) = labels::tool(id);
         let (group, category) = match id {
             "select" | "pan" | "zoom-window" => ("Select", semio_plugin::UtilityCategory::Selection),
@@ -483,3 +517,7 @@ pub const KEYBINDINGS: &[(&str, &str)] = &[
     ("shift+1", "zoom-extents"), ("shift+2", "zoom-selection"), ("f3", "toggle-object-snap"), ("f7", "toggle-grid"), ("f8", "toggle-ortho"), ("f9", "toggle-grid-snap"), ("f10", "toggle-polar"),
     ("mod+shift+]", "bring-to-front"), ("mod+shift+[", "send-to-back"),
 ];
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

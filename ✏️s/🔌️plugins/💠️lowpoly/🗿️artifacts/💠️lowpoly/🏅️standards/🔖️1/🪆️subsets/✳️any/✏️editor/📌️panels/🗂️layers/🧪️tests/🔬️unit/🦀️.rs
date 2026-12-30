@@ -60,6 +60,42 @@ fn request(open: Option<bool>, offset: u32, rows: u32) -> TreeWindowRequest {
     TreeWindowRequest { body_key: LOWPOLY_PLAY_BODY_LAYERS.into(), node_key: "lowpoly-play-layers.paint".into(), open, offset, rows }
 }
 
+#[test]
+fn an_object_can_add_a_first_layer_and_an_empty_document_cannot() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/empty-stack.json")).expect("empty stack fixture");
+    for row in rows.as_array().expect("cases") {
+        let (mut snapshot, mut config) = oversized(row["layers"].as_u64().unwrap() as usize);
+        if row["object"] == false { snapshot.objects.clear(); }
+        config.active_paint_layer = row["active"].as_u64().unwrap() as u32;
+        let body = window_body(&snapshot, &config, Vec::new());
+        assert_eq!(body.matches("\"key\":\"lowpoly-layer-op:add\"").count(), row["addCount"].as_u64().unwrap() as usize, "{}", row["name"]);
+    }
+}
+
+#[test]
+fn only_the_active_layer_row_is_selected() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/layer-selection.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let (snapshot, mut config) = oversized(2);
+        config.active_paint_layer = case["active"].as_u64().unwrap() as u32;
+        let tree: serde_json::Value = serde_json::from_str(&window_body(&snapshot, &config, Vec::new())).unwrap();
+        let mut nodes = vec![&tree];
+        let mut selected = [false; 2];
+        let mut found = [false; 2];
+        while let Some(node) = nodes.pop() {
+            for index in 0..2 {
+                if node["key"] == format!("lowpoly-layer:{index}") {
+                    found[index] = true;
+                    selected[index] = node["component"]["selected"].as_bool().expect("each layer row declares its choice state");
+                }
+            }
+            nodes.extend(node["children"].as_array().into_iter().flatten());
+        }
+        assert_eq!(found, [true, true]);
+        assert_eq!(selected.to_vec(), case["selected"].as_array().unwrap().iter().map(|value| value.as_bool().unwrap()).collect::<Vec<_>>());
+    }
+}
+
 /// 🪟️ Law (a): the paint section stamps its full extent and materialises at most one viewport — no
 /// `+N`, and nothing truncated away.
 #[test]

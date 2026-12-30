@@ -336,8 +336,13 @@ static ADAPTERS: [Adapter; 36] = [
     Adapter { check: "en1993.6.21.tau-i", evaluator: "crate::clauses::resistance::tau_ed_i", run: tau_ed_i },
 ];
 
-/// ⚠️ No quantity of OUR evaluators differs from its blessed value; the one known difference of EN 1993 lies between two blessed methods and is asserted by [`eq_5_2_overestimates_the_eigenvalue_for_a_documented_reason`].
-static KNOWN: [KnownDifference; 0] = [];
+/// ⚠️ The one quantity of OUR evaluators that differs from its blessed value; the difference between two blessed methods is asserted by [`eq_5_2_overestimates_the_eigenvalue_for_a_documented_reason`].
+static KNOWN: [KnownDifference; 1] = [KnownDifference {
+    case: "en1993.mechanics.thin-channel",
+    quantity: "iz",
+    reason: "the kernel adds the inertia h t^3 / 12 of the web about its own centreline (0.189 m x (8.5 mm)^3 / 12 = 9.67e-9 m^4); the reference is extrapolated to walls of zero thickness and leaves it out, 0.504 % of I_z",
+    request: "none: the kernel value is the one of the drawn section",
+}];
 
 /// 🧭️ The EN 1993 registry.
 static REGISTRY: Registry = Registry { artifact: "en1993", adapters: &ADAPTERS, known_differences: &KNOWN };

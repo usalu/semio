@@ -12,6 +12,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
     let links = EnergyModelLinkSlots {
         referenced_model: Some(store::ArtifactLink { target: semio_framework_artifact_reference::ArtifactRef::parse_uri("doc-2!s.stdio.semio@v1/model").expect("valid link ref uri"), pin: store::LinkPin::Head, role: "model".into() }),
         weather_link: Some(store::ArtifactLink { target: semio_framework_artifact_reference::ArtifactRef::parse_uri("denver-tmy!s.stdio.semio@v1/value").expect("valid link ref uri"), pin: store::LinkPin::Head, role: "weather".into() }),
+        portable_weather: None,
     };
     let carried = energy_snapshot_with_links(&model, &links);
     assert_eq!(EnergyModelLinkSlots::of(&carried), links);

@@ -1,0 +1,89 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "hosts",
+          "windows",
+          "doors",
+          "cancelAt",
+          "replaceAt",
+          "expected",
+          "door",
+          "rank"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          },
+          "windows": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          },
+          "doors": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          },
+          "cancelAt": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "replaceAt": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "expected": {
+            "enum": [
+              "complete",
+              "orphan",
+              "ambiguous",
+              "cancelled",
+              "changed"
+            ]
+          },
+          "door": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

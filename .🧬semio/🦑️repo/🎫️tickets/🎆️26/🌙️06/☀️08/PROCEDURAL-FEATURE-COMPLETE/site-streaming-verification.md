@@ -1,0 +1,8 @@
+# Streaming static site verification
+
+The site build ID previously read each asset into one synchronous buffer. The same calculation ran when the stage was listed and when the site was checked. The verifier now reads each binary asset in chunks of at most 1 MiB, preserves the sorted path and file digest format, and accepts the owning script's abort signal. The site command displays byte progress during the digest and awaits verification before applying a release. The text checks use asynchronous reads. The file inventory and the text parsers remain synchronous.
+
+- A lightweight reproduction before the change failed because the digest never reported progress, repo receipt `20261227T054647263Z-5063-kvkyf0`.
+- The language-neutral fixture covers an empty file, an unsorted input list, Unicode paths and text, a binary header and an asset crossing the chunk boundary. Noble Hashes independently produced the reference `57fa3af12da6c290`, repo receipt `20261227T054855810Z-10189-ajbnzp`.
+- Focused Vitest ran 63 tests across the digest and site suites. The new fixture verifies monotonic byte progress, successful completion, cancellation during a stream and pre-aborted input, receipt `20261227T054935222Z-12024-ofo2jy`. Repo source limits passed for the four edited TypeScript files.
+- The previous compact trial verified all 214,824,889 inventoried bytes with the original build ID `42267b15785bab00`, repo receipt `20261227T054855765Z-10190-quc3ai`. The real site check also displayed both ends of byte progress and refused release acceptance for the intentional trial marker. It separately reported the established advisory warning for the 54,882,520-byte Flow core. This validates verification and its integration, not the editor in that trial.

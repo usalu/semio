@@ -4,7 +4,7 @@ use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, 
 #[path = "../../../🧭️spec-trace/🦀️.rs"]
 mod spec_trace;
 use spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
-use semio_s_artifact_norm_din18599_checks::{annex2_reference_values, annex3_limit, Annex3EnvelopeClass,din_v_18599_10_dhw_specific, din_v_18599_10_fan_hours, din_v_18599_10_lighting_hours, din_v_18599_4_lighting_power_density, geg_anlage1_reference_u, GEG_ANLAGE1_DELTA_U_WB_REF, GEG_SECTION_16_HT_PRIME_RATIO, geg_anlage4_primary_energy_factors};
+use semio_s_artifact_norm_din18599_checks::{annex2_reference_values, annex3_limit, Annex3EnvelopeClass,din_v_18599_10_dhw_specific, din_v_18599_10_fan_hours, din_v_18599_10_lighting_hours, own_lighting_power_density, geg_anlage1_reference_u, GEG_ANLAGE1_DELTA_U_WB_REF, GEG_SECTION_16_HT_PRIME_RATIO, geg_anlage4_primary_energy_factors};
 use semio_s_plugin_norm_compliance::ClauseId;
 use semio_s_artifact_norm_din18599_model::{Adjacency, ElementKind, MonthlyClimate};
 use semio_ui_locale::LocalizedLabel;
@@ -27,7 +27,7 @@ pub fn definition() -> PanelTabDefinition {
 //#region 🔖️Tables
 /// 📚️ Normative reference tables beside examples (GEG § 16 and Anlagen 1 and 4, DIN V 18599-4/-10, Potsdam TRY).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::din18599_field_meta));
     tables.extend([
         primary_energy_factors(),
         ht_prime_limits(),
@@ -171,15 +171,15 @@ fn residential_reference_u() -> CatalogueTable {
 }
 
 fn lighting_power_density() -> CatalogueTable {
-    use din_v_18599_4_lighting_power_density as p;
+    use own_lighting_power_density as p;
     CatalogueTable {
         id: "din18599-4-lpd",
-        title_en: "Lighting power density p_LX",
-        title_de: "spezifische Beleuchtungsleistung p_LX",
+        title_en: "Lighting power density: own comparison values, not from the standard",
+        title_de: "Spezifische Beleuchtungsleistung: eigene Vergleichswerte, nicht aus der Norm",
         clause: ClauseId::new("DIN V 18599", "4", "p_LX"),
         columns: vec![
             CatalogueColumn { id: "profile", label_en: "Usage profile", label_de: "Nutzungsprofil", unit: None },
-            CatalogueColumn { id: "lpd", label_en: "p_LX max", label_de: "p_LX max", unit: Some("W/m²") },
+            CatalogueColumn { id: "lpd", label_en: "Comparison value", label_de: "Vergleichswert", unit: Some("W/m²") },
         ],
         rows: vec![
             CatalogueRow { id: "residential".into(), cells: vec![CatalogueCell::text("Residential / Wohnen"), CatalogueCell::number(p::RESIDENTIAL, 0)] },

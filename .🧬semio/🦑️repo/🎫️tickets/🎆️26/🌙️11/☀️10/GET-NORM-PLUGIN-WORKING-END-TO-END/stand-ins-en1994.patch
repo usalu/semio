@@ -1,0 +1,1626 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🏛️columns/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🏛️columns/🐍️.py
+index fdd5b56..df87e52 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🏛️columns/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🏛️columns/🐍️.py
+@@ -20,6 +20,11 @@ ALPHA_CURVE = {"a": 0.21, "b": 0.34, "c": 0.49}
+ WALL_LIMIT = {kind: ROWS.value("1-1.local-buckling.column", name) for kind, name in (("concreteFilled", "filled"), ("partiallyEncased", "partially-encased"), ("encased", "otherwise"))}
+ 
+ 
++def bar_axis(col):
++    """📏 The axis distance of the bars from the surface: the entry, or the assumed 50 mm where it is 0."""
++    return col.get("rebarCoverM", 0.0) if col.get("rebarCoverM", 0.0) > 1e-6 else EDGE
++
++
+ def ecm_pa(fck):
+     return 22e9 * ((fck / 1e6 + 8.0) / 10.0) ** 0.3
+ 
+@@ -99,7 +104,7 @@ def tube(col, fyd, fcd, fsd):
+     wall = np.abs(ys) >= b / 2 - t
+     steel_w = np.where(wall, b, 2 * t)
+     conc_w = np.where(wall, 0.0, b - 2 * t)
+-    return Section(ys, steel_w, conc_w, col["reinforcementAsM2"], max(b / 2 - EDGE, 0.0), fyd, fcd, fsd), t
++    return Section(ys, steel_w, conc_w, col["reinforcementAsM2"], max(b / 2 - bar_axis(col), 0.0), fyd, fcd, fsd), t
+ 
+ 
+ def encased(col, fyd, fcd, fsd):
+@@ -120,7 +125,7 @@ def encased(col, fyd, fcd, fsd):
+     area_steel = 2 * w * tf + (h - 2 * tf) * tw
+     gross_area = bc * hc - area_steel if full else (w - tw) * (h - 2 * tf)
+     net = max(gross_area - col["reinforcementAsM2"], 0.0) / max(gross_area, 1e-12)
+-    cover = col["rebarCoverM"] if col["rebarCoverM"] > 0 else EDGE
++    cover = bar_axis(col)
+     limit = ext / 2 if full else ext / 2 - tf
+     return Section(ys, steel_w, conc_w * net, col["reinforcementAsM2"], min(max(ext / 2 - cover, 0.0), max(limit, 0.0)), fyd, fcd, fsd)
+ 
+@@ -218,7 +223,7 @@ def checks(doc, col):
+     n_pl = col["steelAM2"] * fyd + col["concreteAM2"] * fcd + col["reinforcementAsM2"] * fsd
+     n_pl_rk = col["steelAM2"] * fy + factor * col["concreteAM2"] * col["concreteFCkPa"] + col["reinforcementAsM2"] * fyk
+     ecm = ecm_pa(col["concreteFCkPa"])
+-    i_s = col["reinforcementAsM2"] * max(b / 2 - EDGE, 0.0) ** 2
++    i_s = col["reinforcementAsM2"] * max(b / 2 - bar_axis(col), 0.0) ** 2
+     i_c = (b - 2 * t) ** 4 / 12 if filled else max(b ** 4 / 12 - col["iM4"], 1e-9)
+     length = max(col["lengthM"], 0.1)
+     true = encased(col, fyd, fcd, fsd)
+@@ -250,7 +255,8 @@ def checks(doc, col):
+     slender = b / col["wallThicknessM"] / (WALL_LIMIT.get(col["kind"], WALL_LIMIT["encased"]) * math.sqrt(235e6 / fy)) if col["wallThicknessM"] > 0 else math.inf
+     npl = max(f[0] for f in found)
+     beyond = not 0.2 <= col["steelAM2"] * fyd / n_pl <= 0.9 or math.sqrt(n_pl_rk / max(ncr(ecm, 0.6), 1.0)) > 2.0 or fy > 460e6
+-    return [(f"en1994.6.7.3.npl.{col['id']}", max(npl, slender) if slender > 1 else npl, beyond), (f"en1994.6.7.3.mn.{col['id']}", max(f[1] for f in found), beyond)] + notices
++    beyond = beyond or col["reinforcementAsM2"] > 0 and col["rebarCoverM"] <= 1e-6
++    return [(f"en1994.6.7.3.npl.{col['id']}", max(npl, slender) if slender > 1 else npl, beyond), (f"en1994.6.7.3.mn.{col['id']}", max(f[1] for f in found), beyond or true is None and not filled)] + notices
+ 
+ 
+ def self_check():
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index a22cba2..90e84fb 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -480,7 +480,7 @@ def slab_checks(slab):
+     f_ed = concentrated_force(slab)
+     if f_ed > 0.0:
+         q = SLABS.Slab(slab)
+-        return [(f"en1994.9.7.6.punching.{slab['id']}", FAMILIES.punching(slab, f_ed, GAMMA["c"], q.dp, q.ap, q.bo, max(slab["concreteThicknessM"] - slab["sheeting"]["heightM"], 0.04)))]
++        return [(f"en1994.9.7.6.punching.{slab['id']}", FAMILIES.punching(slab, f_ed, GAMMA["c"], q.dp, q.ap, q.bo, max(slab["concreteThicknessM"] - slab["sheeting"]["heightM"], 0.04)), bool(unplaced(slab["actions"])) and sum(abs(a["fKN"]) > 1.0 and a["kind"] != "fatigue" for a in slab["actions"]) > 1)]
+     strip = {"spanM": slab["spanM"], "spacingM": 1.0, "support": support, "adjacentSpanM": 0.0, "actions": slab["actions"]}
+     if support != "simplySupported" and support not in CONTINUOUS.LAYOUTS or any(beam_internals(a, strip) is None or abs(a["fKN"]) > 1.0 for a in slab["actions"]):
+         return []
+@@ -642,6 +642,14 @@ WEB_SHEAR = ("6.2.2.vpl", "6.2.2.4.vm-sagging", "6.2.2.4.vm", "2.lm1")
+ STUDS = ("6.2.1.3.mrd", "6.2.1.3.linear", "6.6.3.1.prd", "6.6.2.perstud", "6.6.1.2.etamin", "2.6.8.3.stud")
+ 
+ 
++SUPPORT = ("5.4.2.3.cracked", "6.2.1.2.hogging", "6.2.1.construction", "6.2.1.reversal", "6.4.ltb", "7.3.1.deflection", "7.3.1.deflection-variable", "7.4.crack", "7.4.3.tension-stiffening", "2.5.4.1.shear-lag")
++
++
++def unplaced(actions):
++    """📍 The concentrated forces without a position; mid-span can be too favourable for shear and at supports."""
++    return [a for a in actions if a["kind"] != "fatigue" and abs(a["fKN"]) > 1.0 and not a["qAreaPa"] and a.get("xM", 0.0) <= 0]
++
++
+ def connection_degree(doc, beam):
+     """🔗 The stud resistance of the weaker half of the span over the concrete force of full connection, at most 1."""
+     rows = FAMILIES.beam_studs(doc, beam)
+@@ -669,6 +677,11 @@ def beyond_model(doc, beam):
+         held.update(("5.4.2.3.cracked", "6.2.1.4.mkappa", "6.2.2.4.vm-sagging", "2.lm1"))
+     if degree < 0.5:
+         held.update(("7.2.2.stress", "7.3.1.deflection", "7.3.1.deflection-variable"))
++    if beam["steel"].get("rM", 0.0) <= 0:
++        sharp = FAMILIES.section_class({**beam["steel"], "aM2": plate_limits(beam["steel"])["aM2"]}, fy)
++        held.update(PLASTIC + FULL_SECTION if sharp > max(section, 3) else PLASTIC if sharp == 3 > section else ())
++    if unplaced(beam["actions"]):
++        held.update(WEB_SHEAR if beam["support"] == "simplySupported" else WEB_SHEAR + SUPPORT)
+     if beam["support"] != "simplySupported":
+         held.add("2.lm1")
+         spans = sorted((beam["spanM"], beam.get("adjacentSpanM") or beam["spanM"]))
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧱️slabs/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧱️slabs/🐍️.py
+index 20e4720..0afe8f1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧱️slabs/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧱️slabs/🐍️.py
+@@ -72,17 +72,24 @@ def formwork(slab):
+     """🏗 The sheeting as formwork on a simple span (9.3): wet concrete 25 kN/m3 and its own weight 78.5 kN/m3 with 1.35, the construction area loads (at least 0.75 kN/m2 when none is entered) with 1.5, against the sheeting moment and L/180 under own weight and wet concrete; None with point loads."""
+     if any(abs(a["fKN"]) > 1.0 for a in slab["actions"]):
+         return None
++    placed = lambda name: [a for a in slab["actions"] if a["category"] == name and a["kind"] == "permanent" and a["stage"] in ("construction", "any") and a["qAreaPa"] > 0]
++    wet, deck = placed("wet_concrete"), sum(a["qAreaPa"] for a in placed("self_sheeting"))
+     q, span, sheeting = Slab(slab), slab["spanM"], slab["sheeting"]
+     fill = min((1.25 if sheeting["profile"] == "reEntrant" else 1.0) * q.bo, 1.0)
+-    own = 25e3 * (max(q.h - q.hp, 0.04) + q.hp * fill) + (0.0 if any(a["category"] == "self_sheeting" for a in slab["actions"]) else 78.5e3 * q.ap)
+-    early = [a for a in slab["actions"] if a["category"] != "wet_concrete" and (a["stage"] in ("construction", "any") or a["kind"] == "construction")]
++    own = max(25e3 * (max(q.h - q.hp, 0.04) + q.hp * fill), sum(a["qAreaPa"] for a in wet)) + (0.0 if deck else 78.5e3 * q.ap)
++    early = [a for a in slab["actions"] if a not in wet and (a["stage"] in ("construction", "any") or a["kind"] == "construction")]
+     fixed = sum(max(1.35 * a["qAreaPa"], a["qAreaPa"]) for a in early if a["kind"] == "permanent")
+     loads = [a["qAreaPa"] for a in early if a["kind"] not in ("permanent", "fatigue")]
+     moving = sum(max(p, 0.0) for p in loads) if any(loads) else 750.0
+-    sag = against(5 * own * span ** 4, 384 * 210e9 * q.ap * q.hp ** 2 / 4)
++    sag = against(5 * (own + deck) * span ** 4, 384 * 210e9 * q.ap * q.hp ** 2 / 4)
+     return max(against((1.35 * own + fixed + 1.5 * moving) * span ** 2 / 8, q.mpa), sag / (span / ROWS.number("1-1.sheeting.deflection-divisor")))
+ 
+ 
++def unloaded(slab):
++    """👷 Whether no variable area load acts while the concrete is placed, so that the formwork row rests on the assumed 0.75 kN/m2."""
++    return not any(a["qAreaPa"] and a["kind"] not in ("permanent", "fatigue") and (a["stage"] in ("construction", "any") or a["kind"] == "construction") for a in slab["actions"])
++
++
+ def rib_fill(slab):
+     """🧱 Share of the rib height filled with concrete: b_o over the pitch, 1.25 times as much for re-entrant ribs."""
+     return min((1.25 if slab["sheeting"]["profile"] == "reEntrant" else 1.0) * Slab(slab).bo, 1.0)
+@@ -121,7 +128,7 @@ def checks(slab, m_ed, m_top, v_ed):
+     m_top_rd = q.mpa if simple else pull * (d - pull / block / 2)
+     casting = formwork(slab)
+     sid = slab["id"]
+-    return ([] if casting is None else [(f"en1994.9.3.sheeting.{sid}", casting)]) + [
++    return ([] if casting is None else [(f"en1994.9.3.sheeting.{sid}", casting, unloaded(slab))]) + [
+         (f"en1994.9.7.2.mrd.{sid}", max(against(m_ed, m_rd), against(m_top, m_top_rd))),
+         (f"en1994.9.7.3.mk.{sid}", against(v_ed, q.longitudinal_shear())),
+         (f"en1994.9.7.5.vrd.{sid}", against(v_ed, q.vertical_shear())),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1994-1/🥒️.feature b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1994-1/🥒️.feature
+index ab20755..12badb5 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1994-1/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1994-1/🥒️.feature
+@@ -166,3 +166,6 @@ Feature: EN 1994 check outcome of committed documents
+       | fail-v37-13 | shared://📄️oracle-documents/bridge-fatigue-vehicle-end-span/🔣️.json | en1994.2.6.8.3.stud.beam-B1 | fail | 2.38154629 | 1e-2 |
+       | fail-v37-14 | shared://📄️oracle-documents/bridge-fatigue-vehicle-interior-span/🔣️.json | en1994.2.6.8.2.delta-sigma.beam-B1 | fail | 1.80560037 | 1e-2 |
+       | fail-v37-15 | shared://📄️oracle-documents/bridge-fatigue-vehicle-interior-span/🔣️.json | en1994.2.6.8.3.stud.beam-B1 | fail | 2.52241785 | 1e-2 |
++      | fail-v38-1 | shared://📄️oracle-documents/slab-sheeting-weight-stage-fail/🔣️.json | en1994.9.3.sheeting.slab-S1 | fail | 1.01821871 | 1e-2 |
++      | fail-v38-2 | shared://📄️oracle-documents/column-rebar-axis-fail/🔣️.json | en1994.6.7.3.mn.col-C1 | fail | 1.02515697 | 1e-2 |
++      | open-v38-3 | shared://📄️oracle-documents/column-rebar-axis-fail/🔣️.json | en1994.6.7.3.npl.col-C1 | unverifiedBasis | 0.382070527 | 1e-2 |
+diff --git b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/column-rebar-axis-fail/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/column-rebar-axis-fail/🔣️.json
+new file mode 100644
+index 0000000..c71d1dd
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/column-rebar-axis-fail/🔣️.json
+@@ -0,0 +1,547 @@
++{
++  "annex": "De",
++  "reliabilityClass": "RC2",
++  "cases": [],
++  "structureKind": "building",
++  "steelFYPa": 355000000.0,
++  "beams": [
++    {
++      "id": "beam-B1",
++      "spanM": 10.0,
++      "spacingM": 3.0,
++      "support": "endSpan",
++      "construction": "propped",
++      "steel": {
++        "designation": "HEB300",
++        "heightM": 0.3,
++        "widthM": 0.3,
++        "twM": 0.011,
++        "tfM": 0.019,
++        "aM2": 0.0149,
++        "wPlYM3": 0.001867,
++        "iYM4": 0.0002517,
++        "aVM2": 0.0045,
++        "rM": 0.027
++      },
++      "slabThicknessM": 0.14,
++      "concreteFCkPa": 30000000.0,
++      "concreteECmPa": 33000000000.0,
++      "sheeting": {
++        "profile": "trapezoidal",
++        "heightM": 0.055,
++        "ribWidthM": 0.1,
++        "thicknessM": 0.0009,
++        "ribsParallelToBeam": false
++      },
++      "transverseAsM2PerM": 0.00025,
++      "ltbLengthM": 4.0,
++      "asHoggingM2PerM": 0.0005,
++      "barSpacingM": 0.15,
++      "wkLimitM": 0.0003,
++      "nCycles": 2000000.0,
++      "adjacentSpanM": 0.0,
++      "patchBearingLengthM": 0.1,
++      "bridgeLanes": 0,
++      "crackedLengthFraction": 0.15,
++      "studTransverseSpacingM": 0.0,
++      "studEdgeDistanceM": 0.0,
++      "transverseAsTopM2PerM": 0.0,
++      "endPlateWidthM": 0.0,
++      "endPlateHeightM": 0.0,
++      "endZoneLengthM": 0.0,
++      "reinforcementProduct": "hotRolled",
++      "actions": [
++        {
++          "id": "G-steel",
++          "kind": "permanent",
++          "category": "self_steel",
++          "stage": "construction",
++          "qAreaPa": 382.47555000000006,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        },
++        {
++          "id": "G-wet",
++          "kind": "permanent",
++          "category": "wet_concrete",
++          "stage": "construction",
++          "qAreaPa": 2125.0000000000005,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        },
++        {
++          "id": "Q-constr",
++          "kind": "construction",
++          "category": "construction",
++          "stage": "construction",
++          "qAreaPa": 1000.0,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        },
++        {
++          "id": "G-steel-comp",
++          "kind": "permanent",
++          "category": "self_steel",
++          "stage": "composite",
++          "qAreaPa": 382.47555000000006,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        },
++        {
++          "id": "G-slab",
++          "kind": "permanent",
++          "category": "slab",
++          "stage": "composite",
++          "qAreaPa": 1912.5000000000005,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        },
++        {
++          "id": "G-finishes",
++          "kind": "permanent",
++          "category": "finishes",
++          "stage": "composite",
++          "qAreaPa": 1000.0,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        },
++        {
++          "id": "Q-office",
++          "kind": "imposed",
++          "category": "B",
++          "stage": "composite",
++          "qAreaPa": 2000.0,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        }
++      ]
++    }
++  ],
++  "columns": [
++    {
++      "id": "col-C1",
++      "kind": "concreteFilled",
++      "lengthM": 3.5,
++      "outerSizeM": 0.3,
++      "wallThicknessM": 0.01,
++      "steelAM2": 0.0084,
++      "steelFYPa": 355000000.0,
++      "concreteAM2": 0.072,
++      "concreteFCkPa": 30000000.0,
++      "reinforcementAsM2": 0.004,
++      "reinforcementFYkPa": 500000000.0,
++      "iM4": 0.000162,
++      "bucklingCurve": "a",
++      "introducedForceN": 0.0,
++      "sectionHeightM": 0.0,
++      "sectionWidthM": 0.0,
++      "sectionTwM": 0.0,
++      "sectionTfM": 0.0,
++      "rebarCoverM": 0.105,
++      "reinforcementProduct": "hotRolled",
++      "actions": [
++        {
++          "id": "G-col",
++          "kind": "permanent",
++          "category": "self",
++          "stage": "composite",
++          "nKN": 1200000.0,
++          "mKNm": 119000.0
++        },
++        {
++          "id": "Q-col",
++          "kind": "imposed",
++          "category": "B",
++          "stage": "composite",
++          "nKN": 400000.0,
++          "mKNm": 89000.0
++        }
++      ]
++    }
++  ],
++  "slabs": [
++    {
++      "id": "slab-S1",
++      "spanM": 3.0,
++      "support": "simplySupported",
++      "sheeting": {
++        "profile": "trapezoidal",
++        "heightM": 0.055,
++        "ribWidthM": 0.1,
++        "thicknessM": 0.0009,
++        "ribsParallelToBeam": false
++      },
++      "concreteThicknessM": 0.14,
++      "fCkPa": 30000000.0,
++      "mFactor": 180.0,
++      "kFactor": 0.05,
++      "asM2PerM": 0.00025,
++      "actions": [
++        {
++          "id": "G-slab",
++          "kind": "permanent",
++          "category": "self",
++          "stage": "composite",
++          "qAreaPa": 3500.0,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0,
++          "yM": 0.0
++        },
++        {
++          "id": "Q-slab",
++          "kind": "imposed",
++          "category": "B",
++          "stage": "composite",
++          "qAreaPa": 2000.0,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0,
++          "yM": 0.0
++        }
++      ]
++    }
++  ],
++  "placements": [],
++  "fireRating": "r60",
++  "insulationThicknessM": 0.025,
++  "fatigueDetail": "studWelded",
++  "studs": [
++    {
++      "id": "beam-B1-stud-0",
++      "beamId": "beam-B1",
++      "xM": 1.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-1",
++      "beamId": "beam-B1",
++      "xM": 1.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-2",
++      "beamId": "beam-B1",
++      "xM": 1.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-3",
++      "beamId": "beam-B1",
++      "xM": 1.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-4",
++      "beamId": "beam-B1",
++      "xM": 1.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-5",
++      "beamId": "beam-B1",
++      "xM": 2.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-6",
++      "beamId": "beam-B1",
++      "xM": 2.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-7",
++      "beamId": "beam-B1",
++      "xM": 2.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-8",
++      "beamId": "beam-B1",
++      "xM": 2.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-9",
++      "beamId": "beam-B1",
++      "xM": 2.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-10",
++      "beamId": "beam-B1",
++      "xM": 3.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-11",
++      "beamId": "beam-B1",
++      "xM": 3.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-12",
++      "beamId": "beam-B1",
++      "xM": 3.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-13",
++      "beamId": "beam-B1",
++      "xM": 3.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-14",
++      "beamId": "beam-B1",
++      "xM": 3.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-15",
++      "beamId": "beam-B1",
++      "xM": 4.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-16",
++      "beamId": "beam-B1",
++      "xM": 4.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-17",
++      "beamId": "beam-B1",
++      "xM": 4.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-18",
++      "beamId": "beam-B1",
++      "xM": 4.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-19",
++      "beamId": "beam-B1",
++      "xM": 4.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-20",
++      "beamId": "beam-B1",
++      "xM": 5.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-21",
++      "beamId": "beam-B1",
++      "xM": 5.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-22",
++      "beamId": "beam-B1",
++      "xM": 5.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-23",
++      "beamId": "beam-B1",
++      "xM": 5.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-24",
++      "beamId": "beam-B1",
++      "xM": 5.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-25",
++      "beamId": "beam-B1",
++      "xM": 6.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-26",
++      "beamId": "beam-B1",
++      "xM": 6.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-27",
++      "beamId": "beam-B1",
++      "xM": 6.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-28",
++      "beamId": "beam-B1",
++      "xM": 6.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-29",
++      "beamId": "beam-B1",
++      "xM": 6.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-30",
++      "beamId": "beam-B1",
++      "xM": 7.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-31",
++      "beamId": "beam-B1",
++      "xM": 7.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-32",
++      "beamId": "beam-B1",
++      "xM": 7.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-33",
++      "beamId": "beam-B1",
++      "xM": 7.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-34",
++      "beamId": "beam-B1",
++      "xM": 7.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-35",
++      "beamId": "beam-B1",
++      "xM": 8.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-36",
++      "beamId": "beam-B1",
++      "xM": 8.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-37",
++      "beamId": "beam-B1",
++      "xM": 8.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-38",
++      "beamId": "beam-B1",
++      "xM": 8.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-39",
++      "beamId": "beam-B1",
++      "xM": 8.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    }
++  ]
++}
+diff --git b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/slab-sheeting-weight-stage-fail/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/slab-sheeting-weight-stage-fail/🔣️.json
+new file mode 100644
+index 0000000..ce15569
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/slab-sheeting-weight-stage-fail/🔣️.json
+@@ -0,0 +1,559 @@
++{
++  "annex": "De",
++  "reliabilityClass": "RC2",
++  "cases": [],
++  "structureKind": "building",
++  "steelFYPa": 355000000.0,
++  "beams": [
++    {
++      "id": "beam-B1",
++      "spanM": 10.0,
++      "spacingM": 3.0,
++      "support": "endSpan",
++      "construction": "propped",
++      "steel": {
++        "designation": "HEB300",
++        "heightM": 0.3,
++        "widthM": 0.3,
++        "twM": 0.011,
++        "tfM": 0.019,
++        "aM2": 0.0149,
++        "wPlYM3": 0.001867,
++        "iYM4": 0.0002517,
++        "aVM2": 0.0045,
++        "rM": 0.027
++      },
++      "slabThicknessM": 0.14,
++      "concreteFCkPa": 30000000.0,
++      "concreteECmPa": 33000000000.0,
++      "sheeting": {
++        "profile": "trapezoidal",
++        "heightM": 0.055,
++        "ribWidthM": 0.1,
++        "thicknessM": 0.0009,
++        "ribsParallelToBeam": false
++      },
++      "transverseAsM2PerM": 0.00025,
++      "ltbLengthM": 4.0,
++      "asHoggingM2PerM": 0.0005,
++      "barSpacingM": 0.15,
++      "wkLimitM": 0.0003,
++      "nCycles": 2000000.0,
++      "adjacentSpanM": 0.0,
++      "patchBearingLengthM": 0.1,
++      "bridgeLanes": 0,
++      "crackedLengthFraction": 0.15,
++      "studTransverseSpacingM": 0.0,
++      "studEdgeDistanceM": 0.0,
++      "transverseAsTopM2PerM": 0.0,
++      "endPlateWidthM": 0.0,
++      "endPlateHeightM": 0.0,
++      "endZoneLengthM": 0.0,
++      "reinforcementProduct": "hotRolled",
++      "actions": [
++        {
++          "id": "G-steel",
++          "kind": "permanent",
++          "category": "self_steel",
++          "stage": "construction",
++          "qAreaPa": 382.47555000000006,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        },
++        {
++          "id": "G-wet",
++          "kind": "permanent",
++          "category": "wet_concrete",
++          "stage": "construction",
++          "qAreaPa": 2125.0000000000005,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        },
++        {
++          "id": "Q-constr",
++          "kind": "construction",
++          "category": "construction",
++          "stage": "construction",
++          "qAreaPa": 1000.0,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        },
++        {
++          "id": "G-steel-comp",
++          "kind": "permanent",
++          "category": "self_steel",
++          "stage": "composite",
++          "qAreaPa": 382.47555000000006,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        },
++        {
++          "id": "G-slab",
++          "kind": "permanent",
++          "category": "slab",
++          "stage": "composite",
++          "qAreaPa": 1912.5000000000005,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        },
++        {
++          "id": "G-finishes",
++          "kind": "permanent",
++          "category": "finishes",
++          "stage": "composite",
++          "qAreaPa": 1000.0,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        },
++        {
++          "id": "Q-office",
++          "kind": "imposed",
++          "category": "B",
++          "stage": "composite",
++          "qAreaPa": 2000.0,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0
++        }
++      ]
++    }
++  ],
++  "columns": [
++    {
++      "id": "col-C1",
++      "kind": "concreteFilled",
++      "lengthM": 3.5,
++      "outerSizeM": 0.3,
++      "wallThicknessM": 0.01,
++      "steelAM2": 0.0084,
++      "steelFYPa": 355000000.0,
++      "concreteAM2": 0.072,
++      "concreteFCkPa": 30000000.0,
++      "reinforcementAsM2": 0.0012,
++      "reinforcementFYkPa": 500000000.0,
++      "iM4": 0.000162,
++      "bucklingCurve": "a",
++      "introducedForceN": 0.0,
++      "sectionHeightM": 0.0,
++      "sectionWidthM": 0.0,
++      "sectionTwM": 0.0,
++      "sectionTfM": 0.0,
++      "rebarCoverM": 0.0,
++      "reinforcementProduct": "hotRolled",
++      "actions": [
++        {
++          "id": "G-col",
++          "kind": "permanent",
++          "category": "self",
++          "stage": "composite",
++          "nKN": 1200000.0,
++          "mKNm": 20000.0
++        },
++        {
++          "id": "Q-col",
++          "kind": "imposed",
++          "category": "B",
++          "stage": "composite",
++          "nKN": 400000.0,
++          "mKNm": 15000.0
++        }
++      ]
++    }
++  ],
++  "slabs": [
++    {
++      "id": "slab-S1",
++      "spanM": 3.0,
++      "support": "simplySupported",
++      "sheeting": {
++        "profile": "trapezoidal",
++        "heightM": 0.055,
++        "ribWidthM": 0.1,
++        "thicknessM": 0.0009,
++        "ribsParallelToBeam": false
++      },
++      "concreteThicknessM": 0.14,
++      "fCkPa": 30000000.0,
++      "mFactor": 180.0,
++      "kFactor": 0.05,
++      "asM2PerM": 0.00025,
++      "actions": [
++        {
++          "id": "G-slab",
++          "kind": "permanent",
++          "category": "self",
++          "stage": "composite",
++          "qAreaPa": 3500.0,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0,
++          "yM": 0.0
++        },
++        {
++          "id": "Q-slab",
++          "kind": "imposed",
++          "category": "B",
++          "stage": "composite",
++          "qAreaPa": 2000.0,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0,
++          "yM": 0.0
++        },
++        {
++          "id": "G-sheeting",
++          "kind": "permanent",
++          "category": "self_sheeting",
++          "stage": "composite",
++          "qAreaPa": 110.0,
++          "fKN": 0.0,
++          "deltaSigmaKPa": 0.0,
++          "deltaTauKPa": 0.0,
++          "xM": 0.0,
++          "yM": 0.0
++        }
++      ]
++    }
++  ],
++  "placements": [],
++  "fireRating": "r60",
++  "insulationThicknessM": 0.025,
++  "fatigueDetail": "studWelded",
++  "studs": [
++    {
++      "id": "beam-B1-stud-0",
++      "beamId": "beam-B1",
++      "xM": 1.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-1",
++      "beamId": "beam-B1",
++      "xM": 1.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-2",
++      "beamId": "beam-B1",
++      "xM": 1.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-3",
++      "beamId": "beam-B1",
++      "xM": 1.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-4",
++      "beamId": "beam-B1",
++      "xM": 1.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-5",
++      "beamId": "beam-B1",
++      "xM": 2.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-6",
++      "beamId": "beam-B1",
++      "xM": 2.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-7",
++      "beamId": "beam-B1",
++      "xM": 2.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-8",
++      "beamId": "beam-B1",
++      "xM": 2.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-9",
++      "beamId": "beam-B1",
++      "xM": 2.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-10",
++      "beamId": "beam-B1",
++      "xM": 3.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-11",
++      "beamId": "beam-B1",
++      "xM": 3.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-12",
++      "beamId": "beam-B1",
++      "xM": 3.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-13",
++      "beamId": "beam-B1",
++      "xM": 3.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-14",
++      "beamId": "beam-B1",
++      "xM": 3.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-15",
++      "beamId": "beam-B1",
++      "xM": 4.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-16",
++      "beamId": "beam-B1",
++      "xM": 4.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-17",
++      "beamId": "beam-B1",
++      "xM": 4.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-18",
++      "beamId": "beam-B1",
++      "xM": 4.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-19",
++      "beamId": "beam-B1",
++      "xM": 4.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-20",
++      "beamId": "beam-B1",
++      "xM": 5.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-21",
++      "beamId": "beam-B1",
++      "xM": 5.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-22",
++      "beamId": "beam-B1",
++      "xM": 5.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-23",
++      "beamId": "beam-B1",
++      "xM": 5.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-24",
++      "beamId": "beam-B1",
++      "xM": 5.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-25",
++      "beamId": "beam-B1",
++      "xM": 6.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-26",
++      "beamId": "beam-B1",
++      "xM": 6.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-27",
++      "beamId": "beam-B1",
++      "xM": 6.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-28",
++      "beamId": "beam-B1",
++      "xM": 6.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-29",
++      "beamId": "beam-B1",
++      "xM": 6.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-30",
++      "beamId": "beam-B1",
++      "xM": 7.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-31",
++      "beamId": "beam-B1",
++      "xM": 7.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-32",
++      "beamId": "beam-B1",
++      "xM": 7.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-33",
++      "beamId": "beam-B1",
++      "xM": 7.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-34",
++      "beamId": "beam-B1",
++      "xM": 7.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-35",
++      "beamId": "beam-B1",
++      "xM": 8.1,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-36",
++      "beamId": "beam-B1",
++      "xM": 8.3,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-37",
++      "beamId": "beam-B1",
++      "xM": 8.5,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-38",
++      "beamId": "beam-B1",
++      "xM": 8.7,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    },
++    {
++      "id": "beam-B1-stud-39",
++      "beamId": "beam-B1",
++      "xM": 8.9,
++      "diameterM": 0.019,
++      "heightM": 0.095,
++      "fUPa": 450000000.0
++    }
++  ]
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+index ad97422..100ddd9 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+@@ -330,13 +330,30 @@ pub mod part_en1990 {
+             .fold(0.0, f64::max)
+     }
+ 
+-    /// 🏗️ Design moment [N·m/m] of the sheeting as formwork on a simple span (EN 1994-1-1 9.3.2): the own weight and the permanent construction-stage actions with γ_G, the construction loads with γ_Q, at least 0.75 kN/m² where no area load is entered; relieving permanent actions take γ_G,inf and relieving variable ones are left out. `own_pa` is the computed weight of wet concrete and sheeting. Entered rows of category `wet_concrete` are the computed wet concrete and count once.
++    /// 🧊️ Whether an action is an entered own weight of `category` that acts while the concrete is placed.
++    fn is_placed_weight(a: &semio_s_artifact_norm_en1994_model::SlabAction, category: &str) -> bool {
++        use semio_s_artifact_norm_en1994_model::{ActionKind, ActionStage};
++        a.category == category && a.kind == ActionKind::Permanent && matches!(a.stage, ActionStage::Construction | ActionStage::Any) && a.q_area_pa > 1e-12
++    }
++
++    /// 🧊️ Entered own weight [N/m²] of `category` (`wet_concrete`, `self_sheeting`) that acts while the concrete is placed.
++    pub fn placed_weight_pa(slab: &semio_s_artifact_norm_en1994_model::CompositeSlab, category: &str) -> f64 {
++        slab.actions.iter().filter(|a| is_placed_weight(a, category)).map(|a| a.q_area_pa).sum()
++    }
++
++    /// 👷️ Whether a variable area load acts while the concrete is placed.
++    pub fn has_construction_load(slab: &semio_s_artifact_norm_en1994_model::CompositeSlab) -> bool {
++        use semio_s_artifact_norm_en1994_model::{ActionKind, ActionStage};
++        slab.actions.iter().any(|a| !matches!(a.kind, ActionKind::Permanent | ActionKind::Fatigue) && (matches!(a.stage, ActionStage::Construction | ActionStage::Any) || a.kind == ActionKind::Construction) && a.q_area_pa.abs() > 1e-12)
++    }
++
++    /// 🏗️ Design moment [N·m/m] of the sheeting as formwork on a simple span (EN 1994-1-1 9.3.2): the own weight and the permanent construction-stage actions with γ_G, the construction loads with γ_Q, an assumed 0.75 kN/m² where no area load is entered; relieving permanent actions take γ_G,inf and relieving variable ones are left out. `own_pa` is the computed weight of wet concrete and sheeting. Entered rows of category `wet_concrete` are the computed wet concrete and count once.
+     pub fn sheeting_construction_moment_nm_per_m(slab: &semio_s_artifact_norm_en1994_model::CompositeSlab, own_pa: f64, annex: AnnexChoice, reliability_class: semio_s_plugin_norm_compliance::ReliabilityClass) -> f64 {
+         use semio_s_artifact_norm_en1994_model::{ActionKind, ActionStage, SupportCondition};
+         let simple = |a: &CharacteristicAction| action_internals(a, slab.span_m, 0.0, SupportCondition::SimplySupported, 1.0).0;
+-        let staged: Vec<CharacteristicAction> = slab.statics_actions().into_iter().filter(|a| a.kind != ActionKind::Fatigue && a.category != "wet_concrete" && (matches!(a.stage, ActionStage::Construction | ActionStage::Any) || a.kind == ActionKind::Construction)).collect();
++        let staged: Vec<CharacteristicAction> = slab.actions.iter().filter(|a| !is_placed_weight(a, "wet_concrete")).map(CharacteristicAction::from).filter(|a| a.kind != ActionKind::Fatigue && (matches!(a.stage, ActionStage::Construction | ActionStage::Any) || a.kind == ActionKind::Construction)).collect();
+         let (permanent, variable): (Vec<_>, Vec<_>) = staged.into_iter().partition(|a| a.kind == ActionKind::Permanent);
+-        let floor = if variable.iter().any(|a| a.q_area_pa.abs() > 1e-12) { 0.0 } else { 750.0 * slab.span_m.powi(2) / 8.0 };
++        let floor = if has_construction_load(slab) { 0.0 } else { crate::catalogue::constants::ASSUMED_CONSTRUCTION_LOAD_PA * slab.span_m.powi(2) / 8.0 };
+         let fac = factors(annex, reliability_class);
+         let fixed = permanent.iter().map(simple).map(|m| (fac.gamma_g_sup() * m).max(fac.gamma_g_inf() * m)).sum::<f64>();
+         fac.gamma_g_sup() * own_pa * slab.span_m.powi(2) / 8.0 + fixed + fac.gamma_q_building() * (floor + variable.iter().map(simple).map(|m| m.max(0.0)).sum::<f64>())
+@@ -816,6 +833,11 @@ pub mod part_column {
+         ]
+     }
+ 
++    /// 📏️ Axis distance [m] of the longitudinal bars from the surface: the entry, or the own assumption where it is 0.
++    pub fn rebar_axis_m(col: &CompositeColumn) -> f64 {
++        if col.rebar_cover_m > 1e-6 { col.rebar_cover_m } else { cat::constants::COLUMN_REBAR_EDGE_M }
++    }
++
+     fn steel_area_m2(col: &CompositeColumn) -> f64 {
+         section_values(col)[0].governing()
+     }
+@@ -834,7 +856,7 @@ pub mod part_column {
+         let b = col.outer_size_m.max(1e-3);
+         let t = ((b - (b * b - steel_area_m2(col)).max(0.0).sqrt()) / 2.0).clamp(1e-4, b / 4.0);
+         let factor = if col.kind == semio_s_artifact_norm_en1994_model::ColumnKind::ConcreteFilled { 1.0 } else { cat::constants::CONCRETE_BEAM_FACTOR };
+-        cat::ColSection { b, t, as_m2: col.reinforcement_as_m2, yr: (b / 2.0 - cat::constants::COLUMN_REBAR_EDGE_M).max(0.0), fyd: col.steel_f_y_pa / p.gamma_m0, fcd: factor * col.concrete_f_ck_pa / p.gamma_c, fsd: col.reinforcement_f_yk_pa / p.gamma_s }
++        cat::ColSection { b, t, as_m2: col.reinforcement_as_m2, yr: (b / 2.0 - rebar_axis_m(col)).max(0.0), fyd: col.steel_f_y_pa / p.gamma_m0, fcd: factor * col.concrete_f_ck_pa / p.gamma_c, fsd: col.reinforcement_f_yk_pa / p.gamma_s }
+     }
+ 
+     /// 📐️ N_pl,Rd [N] from the stored areas (§6.7.3.2): filled A_a·f_yd + A_c·f_cd + A_s·f_sd; encased kinds with 0.85·f_cd.
+@@ -879,7 +901,7 @@ pub mod part_column {
+             semio_s_artifact_norm_en1994_model::ColumnKind::PartiallyEncased => cat::encased::Encasement::BetweenFlanges,
+             _ => return None,
+         };
+-        set.then(|| cat::encased::EncasedI { kind, b_c: col.outer_size_m, h_c: col.outer_size_m, h: col.section_height_m, b: col.section_width_m, tw: col.section_tw_m, tf: col.section_tf_m, as_m2: col.reinforcement_as_m2, cover: if col.rebar_cover_m > 1e-6 { col.rebar_cover_m } else { cat::constants::COLUMN_REBAR_EDGE_M } })
++        set.then(|| cat::encased::EncasedI { kind, b_c: col.outer_size_m, h_c: col.outer_size_m, h: col.section_height_m, b: col.section_width_m, tw: col.section_tw_m, tf: col.section_tf_m, as_m2: col.reinforcement_as_m2, cover: rebar_axis_m(col) })
+     }
+ 
+     fn polygon_abs(col: &CompositeColumn, annex: AnnexChoice) -> [(f64, f64); 4] {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🦀️.rs
+index d34e4b8..0ca4bcc 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🦀️.rs
+@@ -29,6 +29,8 @@ pub mod constants {
+     pub const RIB_PITCH_M: f64 = 0.25;
+     pub const HOGGING_REBAR_DEPTH_M: f64 = 0.04;
+     pub const COLUMN_REBAR_EDGE_M: f64 = 0.05;
++    /// 👷️ Construction load on the sheeting where none is entered [N/m²]: an own assumption, source not yet found, below the 1.0 kN/m² of personnel in `ndp.en1991.1-6.construction-load`.
++    pub const ASSUMED_CONSTRUCTION_LOAD_PA: f64 = 750.0;
+     pub const PUNCHING_FOOTPRINT_M: f64 = 0.2;
+     pub const STEEL_DENSITY: f64 = 7850.0;
+     /// 🏋️ Weight density of structural steel [N/m³] for own weights (EN 1991-1-1 Table A.4, recalled value, unverified).
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
+index 6e23671..e4fe83e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
+@@ -574,3 +574,74 @@ fn a_limit_of_the_model_hides_no_failure() {
+         assert!(check.explanation.en.contains("f_y above 460 MPa") && check.explanation.de.contains("f_y über 460 MPa"), "{id}: {}", check.explanation.en);
+     }
+ }
++
++/// 🕳️ A value the checks put in place of a missing entry never proves anything: the row stays open and names the field in both languages, and a complete entry removes the reason.
++#[test]
++fn a_stand_in_for_a_missing_entry_leaves_the_row_open_and_names_the_field() {
++    use semio_s_artifact_norm_en1994_model::{ActionKind, ActionStage, CharacteristicAction, ColumnKind, SlabAction, SteelSection, SupportCondition};
++    use semio_s_plugin_norm_compliance::CheckStatus;
++    fn force(x_m: f64) -> CharacteristicAction {
++        CharacteristicAction { x_m, ..CharacteristicAction::point_force("P", ActionStage::Composite, ActionKind::Imposed, "B", 5e3) }
++    }
++    fn plate(d: &mut En1994Snapshot, r_m: f64) {
++        let steel = SteelSection { tw_m: 0.010, tf_m: 0.010, r_m, ..SteelSection::custom_plate() };
++        d.beams[0].steel = SteelSection { a_m2: 1.09 * steel.plate_values()[0].2, ..steel };
++    }
++    type Edit = fn(&mut En1994Snapshot);
++    let cases: [(&str, &str, &[&str], Edit, Edit); 7] = [
++        ("concentrated force P is not entered (field xM)", "Einzellast P ist nicht eingegeben (Feld xM)", &["6.2.2.vpl.beam-B1", "6.2.2.4.vm-sagging.beam-B1"], |d| d.beams[0].actions.push(force(0.0)), |d| d.beams[0].actions.push(force(1.0))),
++        ("concentrated force P is not entered (field xM)", "Einzellast P ist nicht eingegeben (Feld xM)", &["6.2.1.2.hogging.beam-B1", "7.4.crack.beam-B1"], |d| {
++            d.beams[0].support = SupportCondition::EndSpan;
++            d.beams[0].actions.push(force(0.0));
++        }, |d| {
++            d.beams[0].support = SupportCondition::EndSpan;
++            d.beams[0].actions.push(force(1.0));
++        }),
++        ("concentrated force P is not entered (field xM)", "Einzellast P ist nicht eingegeben (Feld xM)", &["9.7.3.mk.slab-S1", "9.7.5.vrd.slab-S1"], |d| d.slabs[0].actions.push(SlabAction::from(&force(0.0))), |d| d.slabs[0].actions.push(SlabAction::from(&force(1.0)))),
++        ("(field rebarCoverM)", "(Feld rebarCoverM)", &["6.7.1.scope.col-C1", "6.7.3.npl.col-C1", "6.7.3.mn.col-C1"], |d| d.columns[0].rebar_cover_m = 0.0, |d| d.columns[0].rebar_cover_m = 0.05),
++        ("(fields sectionHeightM,", "(Felder sectionHeightM,", &["6.7.3.mn.col-C1"], |d| d.columns[0].kind = ColumnKind::Encased, |_| {}),
++        ("(field actions); 0.75 kN/m² are an own assumption", "(Feld actions); 0.75 kN/m² sind eine eigene Annahme", &["9.3.sheeting.slab-S1"], |d| d.slabs[0].span_m = 2.0, |d| {
++            d.slabs[0].span_m = 2.0;
++            let work = SlabAction { kind: ActionKind::Construction, ..SlabAction::imposed_area("Q-work", ActionStage::Construction, "construction", 1.0e3) };
++            d.slabs[0].actions.push(work);
++        }),
++        ("(field steel.rM)", "(Feld steel.rM)", &["6.2.1.4.mkappa.beam-B1"], |d| plate(d, 0.0), |d| plate(d, 0.001)),
++    ];
++    let example = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
++    for (en, de, rows, missing, complete) in cases {
++        let (mut without, mut with) = (example.clone(), example.clone());
++        missing(&mut without);
++        complete(&mut with);
++        for family in rows {
++            let id = format!("en1994.{family}");
++            let (open, entered) = (row(&without, &id), row(&with, &id));
++            assert_eq!(open.status, CheckStatus::UnverifiedBasis, "{id} {}", open.utilization);
++            assert!(open.explanation.en.contains(en) && open.explanation.de.contains(de), "{id}: {} | {}", open.explanation.en, open.explanation.de);
++            assert!(!entered.explanation.en.contains(en) && !entered.explanation.de.contains(de), "{id}: {}", entered.explanation.en);
++        }
++    }
++}
++
++/// 📏️ The entered axis distance of the bars counts for every kind of column, and an own weight that acts in another stage does not relieve the sheeting.
++#[test]
++fn entered_bars_and_weights_count_where_they_act() {
++    use semio_s_artifact_norm_en1994_model::{ActionStage, SlabAction};
++    let example = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
++    let axis = |axis_m: f64| {
++        let mut doc = example.clone();
++        (doc.columns[0].reinforcement_as_m2, doc.columns[0].rebar_cover_m) = (0.004, axis_m);
++        row(&doc, "en1994.6.7.3.mn.col-C1").utilization
++    };
++    assert_eq!(axis(0.0), axis(0.05));
++    assert!(axis(0.105) > 1.1 * axis(0.05), "{} {}", axis(0.105), axis(0.05));
++    let sheeting = |category: &str, stage: ActionStage, q_area_pa: f64| {
++        let mut doc = example.clone();
++        doc.slabs[0].actions.push(SlabAction::permanent_area("G-extra", stage, category, q_area_pa));
++        row(&doc, "en1994.9.3.sheeting.slab-S1").utilization
++    };
++    let plain = row(&example, "en1994.9.3.sheeting.slab-S1").utilization;
++    assert_eq!(sheeting("self_sheeting", ActionStage::Composite, 110.0), plain);
++    assert!(sheeting("self_sheeting", ActionStage::Construction, 200.0) > plain);
++    assert_eq!(sheeting("wet_concrete", ActionStage::Construction, 100.0), plain);
++    assert!(sheeting("wet_concrete", ActionStage::Construction, 6.0e3) > plain);
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🏛️columns/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🏛️columns/🦀️.rs
+index b9eb9d5..0ce729e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🏛️columns/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🏛️columns/🦀️.rs
+@@ -11,6 +11,19 @@ fn taken_as_none(col: &CompositeColumn, leaf: &str, zero: impl Fn(&semio_s_artif
+     col.actions.iter().filter(|x| zero(x)).map(|x| (format!(" Action {} has {leaf} = 0 beside other values; 0 is taken as none.", x.id), format!(" Einwirkung {} hat {leaf} = 0 neben anderen Werten; 0 gilt als keine.", x.id))).unzip()
+ }
+ 
++/// 🕳️ Names the axis distance of the bars where it is not entered; the stiffness, the moment resistance and the fire resistance rest on it.
++pub(crate) fn unplaced_bars(col: &CompositeColumn) -> Option<LocalizedCopy> {
++    (col.reinforcement_as_m2 > 0.0 && col.rebar_cover_m <= 1e-6).then(|| {
++        let assumed = part_column::rebar_axis_m(col) * 1e3;
++        lc(format!("The axis distance of the longitudinal bars is not entered (field rebarCoverM); {assumed:.0} mm are an own assumption."), format!("Der Achsabstand der Längsbewehrung ist nicht eingegeben (Feld rebarCoverM); {assumed:.0} mm sind eine eigene Annahme."))
++    })
++}
++
++/// 🕳️ Names the dimensions of an encased I-section that are not entered: the equivalent tube puts its steel at the outer faces, which raises the moment resistance.
++fn equivalent_tube(col: &CompositeColumn) -> Option<LocalizedCopy> {
++    (col.kind != semio_s_artifact_norm_en1994_model::ColumnKind::ConcreteFilled && part_column::true_geometry(col).is_none()).then(|| lc("The dimensions of the encased I-section are not entered (fields sectionHeightM, sectionWidthM, sectionTwM, sectionTfM); the equivalent tube used instead has its steel at the outer faces and can be too favourable.", "Die Abmessungen des einbetonierten I-Profils sind nicht eingegeben (Felder sectionHeightM, sectionWidthM, sectionTwM, sectionTfM); das ersatzweise verwendete Rohr hat seinen Stahl an den Außenflächen und kann zu günstig sein."))
++}
++
+ pub(crate) fn evaluate_column(report: &mut CheckReport, doc: &En1994Snapshot, col: &CompositeColumn) {
+     let a = doc.annex;
+     let ((axial, bending), combination) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_column::governing(col, a, doc.reliability_class));
+@@ -46,7 +59,8 @@ pub(crate) fn evaluate_column(report: &mut CheckReport, doc: &En1994Snapshot, co
+             format!("Außerhalb des Anwendungsbereichs des vereinfachten Verfahrens: {de}. Die Tragfähigkeitsnachweise dieser Stütze sind dadurch nicht gedeckt."),
+         ));
+     }
+-    report.push(scope.build());
++    let bars = unplaced_bars(col);
++    report.push(model_limits::opened(scope.build(), &bars));
+     let beyond = violation.map(|(en, de)| lc(format!("Outside the scope of the simplified method: {en}."), format!("Außerhalb des Anwendungsbereichs des vereinfachten Verfahrens: {de}.")));
+ 
+     let mut nchk = head(a, format!("en1994.6.7.3.npl.{}", col.id), "1994-1-1", "6.7.3", cref(col, "actions"), "Composite column axial resistance", "Normalkrafttragfähigkeit Verbundstütze").ndps(&combination)
+@@ -57,7 +71,7 @@ pub(crate) fn evaluate_column(report: &mut CheckReport, doc: &En1994Snapshot, co
+         nchk = nchk.remedy(Remedy::at_least(cref(col, "wallThicknessM"), length(col.wall_thickness_m), length(col.wall_thickness_m * ratio * 1.05), lc("Increase the wall thickness.", "Wanddicke erhöhen.")));
+         nchk = nchk.remedy(Remedy::at_least(cref(col, "concreteFCkPa"), stress(col.concrete_f_ck_pa), stress((col.concrete_f_ck_pa * ratio).min(60e6)), lc("Use a higher concrete class.", "Höhere Betonfestigkeitsklasse wählen.")));
+     }
+-    report.push(model_limits::opened(nchk.build(), &beyond));
++    report.push(model_limits::opened(nchk.build(), beyond.iter().chain(&bars)));
+ 
+     let (n_mn, m1, k, m_ed, util) = (bending.forces.n_n, bending.forces.m_nm.abs(), bending.k, bending.m_ed_nm, bending.interaction);
+     let poly = part_column::interaction_polygon(col, a);
+@@ -82,5 +96,5 @@ pub(crate) fn evaluate_column(report: &mut CheckReport, doc: &En1994Snapshot, co
+         }
+         mn = mn.remedy(Remedy::at_least(cref(col, "wallThicknessM"), length(col.wall_thickness_m), length(col.wall_thickness_m * util * 1.1), lc("Increase the wall thickness.", "Wanddicke erhöhen.")));
+     }
+-    report.push(model_limits::opened(mn.build(), &beyond));
++    report.push(model_limits::opened(mn.build(), beyond.iter().chain(&bars).chain(&equivalent_tube(col))));
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🔥️fire-and-bridge/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🔥️fire-and-bridge/🦀️.rs
+index b416828..01d5ec5 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🔥️fire-and-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🔥️fire-and-bridge/🦀️.rs
+@@ -204,7 +204,7 @@ fn column_fire(report: &mut CheckReport, doc: &En1994Snapshot, col: &CompositeCo
+         chk = chk.status(CheckStatus::Warning);
+     }
+     let cited: Vec<String> = FIRE_NDPS.iter().map(|id| (*id).to_string()).chain(product.ndp_ids()).collect();
+-    report.push(chk.ndps(&cited.iter().map(String::as_str).collect::<Vec<_>>()).build());
++    report.push(model_limits::opened(chk.ndps(&cited.iter().map(String::as_str).collect::<Vec<_>>()).build(), &columns::unplaced_bars(col)));
+ }
+ 
+ /// 🔁️ The stress range at `n` cycles that does the damage of `equivalent_pa` at the reference cycles of `curve`.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🚧️model-limits/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🚧️model-limits/🦀️.rs
+index 1ce26d0..9553adc 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🚧️model-limits/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🚧️model-limits/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🚧️ Limits of the calculation model: where a beam lies outside what a resistance or stiffness formula covers, the rows that rest on it stay open with the reason. A failure the numbers prove stays a failure.
+ 
+ use super::*;
+-use semio_s_artifact_norm_en1994_model::SupportCondition;
++use semio_s_artifact_norm_en1994_model::{ActionKind, SupportCondition};
+ use std::collections::BTreeMap;
+ 
+ /// 📏️ The cracked length at each internal support as a share of the span, for which EN 1994-1-1 5.4.2.3 gives a simplified rule.
+@@ -26,6 +26,18 @@ const NO_SLIP: &[&str] = &["7.2.2.stress", "7.3.1.deflection", "7.3.1.deflection
+ /// 📉️ Rows whose deflection depends on the cracked length.
+ const DEFLECTION: &[&str] = &["7.3.1.deflection", "7.3.1.deflection-variable"];
+ 
++/// 📍️ Rows at a support or of a cantilever, where a concentrated force beside mid-span can be worse than at mid-span.
++const SUPPORT: &[&str] = &["5.4.2.3.cracked", "6.2.1.2.hogging", "6.2.1.construction", "6.2.1.reversal", "6.4.ltb", "7.3.1.deflection", "7.3.1.deflection-variable", "7.4.crack", "7.4.3.tension-stiffening", "2.5.4.1.shear-lag", "1-2.4.3.theta", "1-2.4.3.mfi"];
++
++/// 📍️ Names the concentrated forces without a position: they count at mid-span, which halves the shear force of a load at a support.
++pub(crate) fn unplaced_force(actions: &[CharacteristicAction]) -> Option<LocalizedCopy> {
++    let ids: Vec<&str> = actions.iter().filter(|a| a.kind != ActionKind::Fatigue && a.f_k_n.abs() > 1.0 && a.q_area_pa.abs() <= 1e-12 && a.x_m <= 0.0).map(|a| a.id.as_str()).collect();
++    (!ids.is_empty()).then(|| {
++        let ids = ids.join(", ");
++        lc(format!("The position of the concentrated force {ids} is not entered (field xM); mid-span is an own assumption that can be too favourable here."), format!("Die Lage der Einzellast {ids} ist nicht eingegeben (Feld xM); Feldmitte ist eine eigene Annahme, die hier zu günstig sein kann."))
++    })
++}
++
+ /// 🚧️ One reason why the model does not cover some rows of a beam.
+ pub(crate) struct Limitation {
+     families: &'static [&'static [&'static str]],
+@@ -87,6 +99,12 @@ fn of_beam(document: &En1994Snapshot, beam_in: &CompositeBeam) -> Vec<Limitation
+     } else if class == 3 {
+         add(&[PLASTIC], lc("The steel section is of class 3, so it cannot reach the plastic moment this row uses.", "Der Stahlquerschnitt hat Klasse 3 und erreicht das plastische Moment dieser Zeile nicht."));
+     }
++    let sharp = part_1_1::section_class(&SteelSection { a_m2: beam.steel.plate_values()[0].2, ..beam.steel.clone() }, f_y);
++    if sharp > class && sharp > 2 {
++        let families: &'static [&'static [&'static str]] = if sharp > 3 { &[PLASTIC, GROSS] } else { &[PLASTIC] };
++        let radius = beam.steel.root_radius_m() * 1e3;
++        add(families, lc(format!("The root radius is not entered (field steel.rM); {radius:.0} mm follow from the entered area. Without fillets the section is of class {sharp} instead of {class}."), format!("Der Ausrundungsradius ist nicht eingegeben (Feld steel.rM); {radius:.0} mm folgen aus der eingegebenen Fläche. Ohne Ausrundung hat der Querschnitt Klasse {sharp} statt {class}.")));
++    }
+     if part_1_1::shear_buckling_util(&beam.steel, f_y) > 1.0 {
+         add(&[SHEAR], lc("The web is so slender that it can buckle in shear; the resistance V_b,Rd of EN 1993-1-5 is not implemented.", "Der Steg ist so schlank, dass er unter Schub beulen kann; der Widerstand V_b,Rd nach EN 1993-1-5 ist nicht umgesetzt."));
+     }
+@@ -97,6 +115,9 @@ fn of_beam(document: &En1994Snapshot, beam_in: &CompositeBeam) -> Vec<Limitation
+     if degree < SLIP_FREE_DEGREE {
+         add(&[NO_SLIP], lc(format!("The degree of shear connection is {degree:.2}; the slip in the joint is not in this model."), format!("Der Verdübelungsgrad beträgt {degree:.2}; der Schlupf in der Verbundfuge ist in diesem Modell nicht enthalten.")));
+     }
++    if let Some(reason) = unplaced_force(&beam.actions) {
++        add(if beam.has_hogging() { &[SHEAR, SUPPORT] } else { &[SHEAR] }, reason);
++    }
+     match cracked_rule(&beam) {
+         CrackedRule::Broken(reason) => add(&[&["5.4.2.3.cracked"], DEFLECTION], reason),
+         CrackedRule::NotUsed if beam.has_hogging() => add(&[DEFLECTION], lc("The cracked length is 0, so the deflection leaves out the cracked concrete at the supports.", "Die gerissene Länge ist 0, daher lässt die Durchbiegung den gerissenen Beton an den Stützen weg.")),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🧱️slabs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🧱️slabs/🦀️.rs
+index b30c5d6..99284ef 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🧱️slabs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🧱️slabs/🦀️.rs
+@@ -25,23 +25,31 @@ pub(crate) fn evaluate_slab(report: &mut CheckReport, doc: &En1994Snapshot, slab
+     let hp = slab.sheeting.height_m;
+     let hc = (slab.concrete_thickness_m - hp).max(0.04);
+ 
+-    let wet = cat::constants::CONCRETE_DENSITY_N_M3 * (hc + hp * part_slab::rib_fill_fraction(slab));
+-    let entered = slab.actions.iter().any(|x| x.category == "self_sheeting");
++    let wet = (cat::constants::CONCRETE_DENSITY_N_M3 * (hc + hp * part_slab::rib_fill_fraction(slab))).max(part_en1990::placed_weight_pa(slab, "wet_concrete"));
++    let entered_sheet = part_en1990::placed_weight_pa(slab, "self_sheeting");
++    let entered = entered_sheet > 0.0;
+     let g_sheet = if entered { 0.0 } else { cat::constants::STEEL_WEIGHT_N_M3 * sec.ap };
+-    let (own_en, own_de) = if entered { (String::new(), String::new()) } else { (format!(" The own weight of the sheeting is not entered (category self_sheeting); {:.2} kN/m² are computed from its thickness and 78.5 kN/m³ (unverified) and included.", g_sheet / 1e3), format!(" Das Eigengewicht des Blechs ist nicht eingegeben (Kategorie self_sheeting); {:.2} kN/m² sind aus der Dicke und 78,5 kN/m³ (ungeprüft) berechnet und enthalten.", g_sheet / 1e3)) };
++    let (own_en, own_de) = if entered { (String::new(), String::new()) } else { (format!(" The own weight of the sheeting is not entered for the construction stage (category self_sheeting); {:.2} kN/m² are computed from its thickness and 78.5 kN/m³ (unverified) and included.", g_sheet / 1e3), format!(" Das Eigengewicht des Blechs ist für den Bauzustand nicht eingegeben (Kategorie self_sheeting); {:.2} kN/m² sind aus der Dicke und 78,5 kN/m³ (ungeprüft) berechnet und enthalten.", g_sheet / 1e3)) };
+     let m_constr = part_en1990::sheeting_construction_moment_nm_per_m(slab, wet + g_sheet, a, doc.reliability_class);
+     let m_sheet = part_1_1::sheeting_construction_mrd_nm_per_m(&slab.sheeting, cat::constants::SHEETING_FYP / cat::constants::gamma_ap());
+-    let (_, defl) = cat::sheeting_formwork(sec.ap, hp, cat::constants::SHEETING_FYP, wet + g_sheet, slab.span_m);
++    let (_, defl) = cat::sheeting_formwork(sec.ap, hp, cat::constants::SHEETING_FYP, wet + g_sheet + entered_sheet, slab.span_m);
++    let loaded = part_en1990::has_construction_load(slab);
++    let assumed = cat::constants::ASSUMED_CONSTRUCTION_LOAD_PA / 1e3;
++    let (work_en, work_de) = if loaded { (String::new(), String::new()) } else { (format!(" No construction load is entered (field actions); {assumed:.2} kN/m² are an own assumption, source not yet found, and no proof."), format!(" Keine Einwirkung im Bauzustand eingegeben (Feld actions); {assumed:.2} kN/m² sind eine eigene Annahme, Quelle noch nicht gefunden, und kein Nachweis.")) };
+     let div_sheet = cat::registry_rows::number(cat::registry_rows::SHEETING_DEFLECTION);
+     let u_sh = (m_constr / m_sheet.max(1.0)).max(defl / (slab.span_m / div_sheet));
+     let mut sh = head(a, format!("en1994.9.3.sheeting.{}", slab.id), "1994-1-1", "9.3", sref(slab, "sheeting.thicknessM"), "Sheeting as formwork at construction stage", "Profilblech als Schalung im Bauzustand")
+         .utilization(dim(u_sh), dim(1.0))
+-        .explanation(lc(format!("M_Ed = {:.2} kNm/m, M_Rd,sheeting = {:.2} kNm/m, wet-concrete deflection {:.1} mm ≤ L/{div_sheet:.0} = {:.1} mm.{own_en}", m_constr / 1e3, m_sheet / 1e3, defl * 1e3, slab.span_m / div_sheet * 1e3), format!("M_Ed = {:.2} kNm/m, M_Rd,Blech = {:.2} kNm/m, Durchbiegung Frischbeton {:.1} mm ≤ L/{div_sheet:.0} = {:.1} mm.{own_de}", m_constr / 1e3, m_sheet / 1e3, defl * 1e3, slab.span_m / div_sheet * 1e3)));
++        .explanation(lc(format!("M_Ed = {:.2} kNm/m, M_Rd,sheeting = {:.2} kNm/m, wet-concrete deflection {:.1} mm ≤ L/{div_sheet:.0} = {:.1} mm.{own_en}{work_en}", m_constr / 1e3, m_sheet / 1e3, defl * 1e3, slab.span_m / div_sheet * 1e3), format!("M_Ed = {:.2} kNm/m, M_Rd,Blech = {:.2} kNm/m, Durchbiegung Frischbeton {:.1} mm ≤ L/{div_sheet:.0} = {:.1} mm.{own_de}{work_de}", m_constr / 1e3, m_sheet / 1e3, defl * 1e3, slab.span_m / div_sheet * 1e3)));
+     if u_sh > 1.0 {
+         sh = sh.remedy(Remedy::at_least(sref(slab, "sheeting.thicknessM"), length(slab.sheeting.thickness_m), length(slab.sheeting.thickness_m * u_sh * 1.05), lc("Increase the sheeting thickness.", "Profilblechdicke erhöhen.")));
+         sh = sh.remedy(Remedy::at_most(sref(slab, "spanM"), length(slab.span_m), length(slab.span_m / u_sh.sqrt() * 0.95), lc("Shorten the span or prop the sheeting.", "Spannweite verkürzen oder Profilblech unterstützen.")));
+     }
+-    report.push(sh.build());
++    let gap = [inputs::Gap::new("actions", "variable area load on the sheeting while the concrete is placed", "veränderliche Flächenlast auf dem Profilblech beim Betonieren")];
++    report.push(inputs::open(sh, !loaded && u_sh <= 1.0, |leaf| sref(slab, leaf), &gap).build());
++    let unplaced = model_limits::unplaced_force(&slab.statics_actions());
++    let shared = unplaced.as_ref().filter(|_| slab.actions.iter().filter(|x| x.f_k_n.abs() > 1.0 && x.kind != semio_s_artifact_norm_en1994_model::ActionKind::Fatigue).count() > 1);
++    let supported = unplaced.as_ref().filter(|_| slab.support != semio_s_artifact_norm_en1994_model::SupportCondition::SimplySupported);
+ 
+     let nc = part_slab::bond_force_n_per_m(slab, a, slab.span_m / 2.0);
+     let ncf = sec.ap * sec.fyp_d;
+@@ -60,7 +68,7 @@ pub(crate) fn evaluate_slab(report: &mut CheckReport, doc: &En1994Snapshot, slab
+         }
+         mb = mb.remedy(Remedy::at_least(sref(slab, "concreteThicknessM"), length(slab.concrete_thickness_m), length(slab.concrete_thickness_m * (m_ed / m_rd.max(1.0)).sqrt() * 1.05), lc("Increase the slab thickness.", "Plattendicke erhöhen.")));
+     }
+-    report.push(mb.build());
++    report.push(model_limits::opened(mb.build(), supported));
+ 
+     let ls = part_slab::shear_span_m(slab);
+     let v_l = part_slab::longitudinal_shear_mk_n_per_m(slab);
+@@ -73,7 +81,7 @@ pub(crate) fn evaluate_slab(report: &mut CheckReport, doc: &En1994Snapshot, slab
+             mk = mk.remedy(rem);
+         }
+     }
+-    report.push(mk.build());
++    report.push(model_limits::opened(mk.build(), &unplaced));
+ 
+     let v_rd = part_slab::vertical_shear_resistance_n_per_m(slab, a);
+     let mut vv = head(a, format!("en1994.9.7.5.vrd.{}", slab.id), "1994-1-1", "9.7.5", sref(slab, "concreteThicknessM"), "Composite slab vertical shear", "Querkraft Verbunddecke").ndps(&combination)
+@@ -82,7 +90,7 @@ pub(crate) fn evaluate_slab(report: &mut CheckReport, doc: &En1994Snapshot, slab
+     if v_ed > v_rd {
+         vv = vv.remedy(Remedy::at_least(sref(slab, "concreteThicknessM"), length(slab.concrete_thickness_m), length(slab.concrete_thickness_m * v_ed / v_rd.max(1.0) * 1.05), lc("Increase the slab thickness.", "Plattendicke erhöhen.")));
+     }
+-    report.push(vv.build());
++    report.push(model_limits::opened(vv.build(), &unplaced));
+ 
+     let f_ed = part_en1990::concentrated_force_n(slab, cat::constants::PUNCHING_FOOTPRINT_M, a, doc.reliability_class);
+     if f_ed > 0.0 {
+@@ -93,7 +101,7 @@ pub(crate) fn evaluate_slab(report: &mut CheckReport, doc: &En1994Snapshot, slab
+         if f_ed > v_p {
+             pc = pc.remedy(Remedy::at_least(sref(slab, "concreteThicknessM"), length(slab.concrete_thickness_m), length(slab.concrete_thickness_m * (f_ed / v_p.max(1.0)).sqrt() * 1.1), lc("Increase the slab thickness.", "Plattendicke erhöhen.")));
+         }
+-        report.push(pc.build());
++        report.push(model_limits::opened(pc.build(), shared));
+     } else {
+         report.push(head(a, format!("en1994.9.7.6.punching.{}", slab.id), "1994-1-1", "9.7.6", sref(slab, "actions"), "Composite slab punching shear", "Durchstanzen Verbunddecke").not_applicable(lc("No concentrated force acts on the slab.", "Auf die Decke wirkt keine Einzellast.")).build());
+     }
+@@ -122,5 +130,5 @@ pub(crate) fn evaluate_slab(report: &mut CheckReport, doc: &En1994Snapshot, slab
+             sls = sls.remedy(Remedy::at_least(sref(slab, "asM2PerM"), area(slab.as_m2_per_m), area(as_floor * 1.05), lc("Provide the minimum support reinforcement.", "Mindest-Stützbewehrung vorsehen.")));
+         }
+     }
+-    report.push(sls.build());
++    report.push(model_limits::opened(sls.build(), supported));
+ }

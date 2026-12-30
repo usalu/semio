@@ -1,0 +1,621 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/📐️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/📐️geometry/🦀️.rs
+@@ -66,6 +66,42 @@
+     let top = vertices.iter().map(|vertex| dot(*vertex, v)).fold(f64::NEG_INFINITY, f64::max);
+     let start = (0..vertices.len()).filter(|index| top - dot(vertices[*index], v) <= VERTEX_HEIGHT_TIE_M).min_by(|a, b| dot(vertices[*a], u).total_cmp(&dot(vertices[*b], u))).unwrap_or(0);
+     vertices[start..].iter().chain(&vertices[..start]).copied().collect()
++}
++
++
++/// 📐️ Width of a planar, upright, host-aligned rectangular aperture in the host basis.
++pub fn rectangular_aperture_width(host: &[Vec3], corners: &[Vec3]) -> Option<f64> {
++    rectangular_aperture_dimensions(host, corners, true).map(|(width, _)| width)
++}
++
++/// 📏️ Height of a planar host-aligned rectangular aperture in the host basis.
++pub fn rectangular_aperture_height(host: &[Vec3], corners: &[Vec3]) -> Option<f64> {
++    rectangular_aperture_dimensions(host, corners, false).map(|(_, height)| height)
++}
++
++fn rectangular_aperture_dimensions(host: &[Vec3], corners: &[Vec3], vertical: bool) -> Option<(f64, f64)> {
++    if corners.len() != 4 || host.iter().chain(corners).flatten().any(|value| !value.is_finite()) { return None; }
++    let normal = surface_normal(host)?;
++    if !normal.iter().all(|value| value.is_finite()) || (vertical && normal[2].abs() > 1e-8) || norm(cross([0.0, 0.0, 1.0], normal)) <= 1e-12 { return None; }
++    let (u, v) = surface_basis(normal);
++    let origin = *host.first()?;
++    let projected: [(f64, f64); 4] = std::array::from_fn(|index| {
++        let p = sub(corners[index], origin);
++        (dot(p, u), dot(p, v))
++    });
++    let tolerance = 1e-8;
++    if host.iter().chain(corners).any(|point| !(dot(sub(*point, origin), normal).abs() <= tolerance)) || projected.iter().any(|(x, y)| !x.is_finite() || !y.is_finite()) { return None; }
++    let (xmin, xmax, ymin, ymax) = projected.iter().fold((f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY), |(xmin, xmax, ymin, ymax), (x, y)| (xmin.min(*x), xmax.max(*x), ymin.min(*y), ymax.max(*y)));
++    let (width, height) = (xmax - xmin, ymax - ymin);
++    if !width.is_finite() || !height.is_finite() || width <= tolerance || height <= tolerance { return None; }
++    let mut labels = [0u8; 4];
++    for (index, (x, y)) in projected.into_iter().enumerate() {
++        let horizontal = if (x - xmin).abs() <= tolerance { 0u8 } else if (x - xmax).abs() <= tolerance { 1u8 } else { return None };
++        let vertical = if (y - ymin).abs() <= tolerance { 0u8 } else if (y - ymax).abs() <= tolerance { 2u8 } else { return None };
++        labels[index] = horizontal | vertical;
++    }
++    if (0..4).any(|i| (labels[i] ^ labels[(i + 1) % 4]).count_ones() != 1) || (0..4).any(|i| (i + 1..4).any(|j| labels[i] == labels[j])) { return None; }
++    Some((width, height))
+ }
+ 
+ /// 🪟️ Declared convention #2 — the polygon of window `index` of `count` on `host`: the aperture's
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs
+@@ -3,6 +3,9 @@
+ use super::*;
+ use crate::report::notice;
+ use semio_framework_diagnostic::notice::Notice;
++
++#[path = "💨️ventilation/🦀️.rs"]
++mod ventilation;
+ 
+ //#region 🔖️Encoder
+ /// 📤️ Encodes one [`Model`] as an EnergyPlus 25.2 epJSON document, together with everything the
+@@ -95,6 +98,7 @@
+     encode_zones(model, &mut document);
+     encode_surfaces(model, &mut document, &zone_name_of, &construction_name_of, &mut diagnostics);
+     encode_gains(model, &mut document, &zone_name_of, &mut diagnostics);
++    ventilation::encode(model, &mut document, &mut diagnostics);
+     encode_hvac(model, &mut document, &zone_name_of, &mut diagnostics);
+     encode_shading(model, &mut document);
+     encode_outputs(model, &mut document);
+@@ -397,13 +401,6 @@
+             "hat in diesem EnergyPlus-Export keine Entsprechung. Speichern Sie das Energiemodell als JSON, um die zentrale Lüftungsauslegung zu behalten",
+         ));
+     }
+-    for ventilation in &model.mechanical_ventilations {
+-        diagnostics.push(notice(
+-            "epjson.mechanical-ventilation-unsupported", "MechanicalVentilation", &ventilation.id.0.to_string(),
+-            "has no equivalent in this EnergyPlus export. Save the Energy model as JSON to keep its ventilation settings",
+-            "hat in diesem EnergyPlus-Export keine Entsprechung. Speichern Sie das Energiemodell als JSON, um die Lüftungseinstellungen zu behalten",
+-        ));
+-    }
+     let mut unwritten = |kind: &str, names: Vec<String>| {
+         for name in names {
+             diagnostics.push(notice("epjson.entity.not-written", kind, &name, "is not written to the EnergyPlus file", "wird nicht in die EnergyPlus-Datei geschrieben"));
+@@ -502,21 +499,28 @@
+                 fields.push(field(&format!("vertex_{}_z_coordinate", corner + 1), vertex[2]));
+             }
+             apertures.push(entry(name.clone(), fields));
+-            if window.overhang_depth_m > 0.0 {
+-                overhangs.push(entry(
+-                    format!("{name} Overhang"),
+-                    [
+-                        field("window_or_door_name", name.clone()),
+-                        field("height_above_window_or_door", window.overhang_offset_m),
+-                        field("tilt_angle_from_window_door", 90.0),
+-                        field("left_extension_from_window_door_width", 0.0),
+-                        field("right_extension_from_window_door_width", 0.0),
+-                        field("depth_as_fraction_of_window_door_height", window.overhang_depth_m / if window.height_m > 0.0 { window.height_m } else { (window.area_m2 / APERTURE_ASPECT).sqrt() }),
+-                    ],
+-                ));
+-            }
+-            if window.fin_depth_m > 0.0 {
+-                let height = if window.height_m > 0.0 { window.height_m } else { (window.area_m2 / APERTURE_ASPECT).sqrt() };
++            if window.overhang_depth_m != 0.0 {
++                if let Some(height) = rectangular_aperture_height(&surface.vertices_m, &rectangle).filter(|height| window.overhang_depth_m.is_finite() && window.overhang_depth_m > 0.0 && window.overhang_offset_m.is_finite() && window.overhang_offset_m >= 0.0 && (window.overhang_depth_m / height).is_finite()) {
++                    overhangs.push(entry(
++                        format!("{name} Overhang"),
++                        [
++                            field("window_or_door_name", name.clone()),
++                            field("height_above_window_or_door", window.overhang_offset_m),
++                            field("tilt_angle_from_window_door", 90.0),
++                            field("left_extension_from_window_door_width", 0.0),
++                            field("right_extension_from_window_door_width", 0.0),
++                            field("depth_as_fraction_of_window_door_height", window.overhang_depth_m / height),
++                        ],
++                    ));
++                } else {
++                    diagnostics.push(notice("epjson.shading.overhang-unsupported", "Shading:Overhang:Projection", &name, "a planar rectangular aperture and supported overhang parameters are required", "für den Überstand sind ein ebenes rechteckiges Fenster und unterstützte Parameter erforderlich"));
++                }
++            }
++            if window.fin_depth_m != 0.0 {
++                let Some(width) = rectangular_aperture_width(&surface.vertices_m, &rectangle).filter(|width| window.fin_depth_m.is_finite() && window.fin_depth_m > 0.0 && window.fin_offset_m.is_finite() && window.fin_offset_m >= 0.0 && (window.fin_depth_m / width).is_finite()) else {
++                    diagnostics.push(notice("epjson.shading.fin-unsupported", "Shading:Fin:Projection", &name, "a vertical planar rectangular aperture and supported fin parameters are required", "für Seitenlamellen sind ein senkrechtes ebenes rechteckiges Fenster und unterstützte Parameter erforderlich"));
++                    continue;
++                };
+                 fins.push(entry(
+                     format!("{name} Fins"),
+                     [
+@@ -525,12 +529,12 @@
+                         field("left_distance_above_top_of_window", 0.0),
+                         field("left_distance_below_bottom_of_window", 0.0),
+                         field("left_tilt_angle_from_window_door", 90.0),
+-                        field("left_depth_as_fraction_of_window_door_width", window.fin_depth_m / height),
++                        field("left_depth_as_fraction_of_window_door_width", window.fin_depth_m / width),
+                         field("right_extension_from_window_door", window.fin_offset_m),
+                         field("right_distance_above_top_of_window", 0.0),
+                         field("right_distance_below_bottom_of_window", 0.0),
+                         field("right_tilt_angle_from_window_door", 90.0),
+-                        field("right_depth_as_fraction_of_window_door_width", window.fin_depth_m / height),
++                        field("right_depth_as_fraction_of_window_door_width", window.fin_depth_m / width),
+                     ],
+                 ));
+             }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs
+@@ -22,7 +22,7 @@
+ //! @see https://energyplus.readthedocs.io/en/latest/schema.html
+ //! @see ../../../../../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/📓️w6-epjson-io.md
+ use crate::air_exchange::InfiltrationMethod;
+-use crate::export::epjson::{glazing_material_name, surface_basis, surface_normal, CONSTANT_DESIGN_FLOW_COEFFICIENTS, CONTRACT_OUTPUT_METERS, CONTRACT_OUTPUT_VARIABLES, DUAL_SETPOINT_CONTROL_SCHEDULE};
++use crate::export::epjson::{glazing_material_name, rectangular_aperture_height, rectangular_aperture_width, surface_basis, surface_normal, CONSTANT_DESIGN_FLOW_COEFFICIENTS, CONTRACT_OUTPUT_METERS, CONTRACT_OUTPUT_VARIABLES, DUAL_SETPOINT_CONTROL_SCHEDULE};
+ use crate::export::report::notice;
+ use semio_framework_diagnostic::notice::{Notice, Noticed};
+ use crate::model::{
+@@ -38,6 +38,9 @@
+ mod field_audit;
+ pub use field_audit::known_object_types;
+ use field_audit::audit;
++
++#[path = "💨️ventilation/🦀️.rs"]
++mod ventilation_decoder;
+ 
+ #[path = "🗓️schedules/🦀️.rs"]
+ mod schedule_decoder;
+@@ -134,9 +137,6 @@
+     corners
+ }
+ 
+-fn distance(a: [f64; 3], b: [f64; 3]) -> f64 {
+-    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+-}
+ //#endregion 🔖️Readers
+ 
+ //#region 🔖️Decoder
+@@ -197,6 +197,7 @@
+     decode_shading(root, &mut model, &schedules, &geometry, &mut diagnostics);
+     let targets = Targets::of(root, &zone_names);
+     decode_gains(root, &mut model, &targets, &schedules, &mut diagnostics);
++    ventilation_decoder::decode(root, &mut model, &zone_names, &schedules)?;
+     decode_hvac(root, &mut model, &targets, &schedules, &mut diagnostics);
+     decode_outputs(root, &mut model, &mut diagnostics);
+     Ok(EpJsonImport { model, diagnostics })
+@@ -549,9 +550,44 @@
+             }
+             None => (0.0, 0.0),
+         };
+-        let area = if corners.len() == 4 { distance(corners[0], corners[1]) * distance(corners[1], corners[2]) } else { crate::geometry::surface_area_m2(&corners) };
+-        let overhang = overhangs.iter().find(|(_, shade)| text(shade, "window_or_door_name") == Some(name));
+-        let fin = fins.iter().find(|(_, shade)| text(shade, "window_or_door_name") == Some(name));
++        let area = crate::geometry::surface_area_m2(&corners);
++        let mut associated_overhangs = overhangs.iter().filter(|(_, shade)| name_matches(name, text(shade, "window_or_door_name")));
++        let first_overhang = associated_overhangs.next();
++        let overhang = first_overhang.and_then(|(_, shade)| {
++            let aperture_height = rectangular_aperture_height(&host.vertices_m, &corners)?;
++            let depth = number(shade, "depth_as_fraction_of_window_door_height")? * aperture_height;
++            let offset = number(shade, "height_above_window_or_door")?;
++            let tilt = shade.get("tilt_angle_from_window_door").map_or(Some(90.0), Value::as_f64)?;
++            (depth.is_finite() && depth > 0.0 && offset.is_finite() && offset >= 0.0 && tilt == 90.0
++                && number(shade, "left_extension_from_window_door_width") == Some(0.0)
++                && number(shade, "right_extension_from_window_door_width") == Some(0.0)
++                && associated_overhangs.next().is_none()).then_some((depth, offset))
++        });
++        if first_overhang.is_some() && overhang.is_none() {
++            diagnostics.push(notice("epjson.shading.overhang-unsupported", "Shading:Overhang:Projection", name, "overhang skipped because its geometry or fields are unsupported", "der Überstand wurde wegen nicht unterstützter Geometrie oder Felder übersprungen"));
++        }
++        let mut matching_fins = fins.iter().filter(|(_, shade)| name_matches(name, text(shade, "window_or_door_name")));
++        let fin_shape = matching_fins.next();
++        let duplicate_fin = matching_fins.next().is_some();
++        let fin_width = fin_shape.and_then(|_| rectangular_aperture_width(&host.vertices_m, &corners));
++        let fin = fin_shape.filter(|(_, shade)| {
++            let Some(left) = number(shade, "left_depth_as_fraction_of_window_door_width") else { return false };
++            let Some(right) = number(shade, "right_depth_as_fraction_of_window_door_width") else { return false };
++            let Some(left_offset) = number(shade, "left_extension_from_window_door") else { return false };
++            let Some(right_offset) = number(shade, "right_extension_from_window_door") else { return false };
++            let Some(above_left) = number(shade, "left_distance_above_top_of_window") else { return false };
++            let Some(below_left) = number(shade, "left_distance_below_bottom_of_window") else { return false };
++            let Some(above_right) = number(shade, "right_distance_above_top_of_window") else { return false };
++            let Some(below_right) = number(shade, "right_distance_below_bottom_of_window") else { return false };
++            let tilt = |key| match shade.get(key) { Some(value) => value.as_f64(), None => Some(90.0) };
++            [left, right, left_offset, right_offset, above_left, below_left, above_right, below_right].iter().all(|value| value.is_finite())
++                && left >= 0.0 && left == right && left_offset >= 0.0 && left_offset == right_offset && [above_left, below_left, above_right, below_right].iter().all(|value| *value == 0.0)
++                && tilt("left_tilt_angle_from_window_door") == Some(90.0) && tilt("right_tilt_angle_from_window_door") == Some(90.0)
++                && fin_width.is_some_and(|width| (left * width).is_finite()) && !duplicate_fin
++        });
++        if fin_shape.is_some() && fin.is_none() {
++            diagnostics.push(notice("epjson.shading.fin-unsupported", "Shading:Fin:Projection", name, "fin projection skipped because its geometry or fields are unsupported", "Seitenlamellen wurden wegen nicht unterstützter Geometrie oder Felder übersprungen"));
++        }
+         model.fenestrations.push(Fenestration {
+             id: EntityId(FENESTRATION_BASE + index as u32),
+             name: name.to_string(),
+@@ -564,17 +600,17 @@
+             sill_height_m: sill,
+             frame_conductance_w_k: 0.0,
+             divider_conductance_w_k: 0.0,
+-            overhang_depth_m: overhang.map_or(0.0, |(_, shade)| number_or(shade, "depth_as_fraction_of_window_door_height", 0.0) * height),
+-            overhang_offset_m: overhang.map_or(0.0, |(_, shade)| number_or(shade, "height_above_window_or_door", 0.0)),
+-            fin_depth_m: fin.map_or(0.0, |(_, shade)| number_or(shade, "left_depth_as_fraction_of_window_door_width", 0.0) * height),
+-            fin_offset_m: fin.map_or(0.0, |(_, shade)| number_or(shade, "left_extension_from_window_door", 0.0)),
++            overhang_depth_m: overhang.map_or(0.0, |(depth, _)| depth),
++            overhang_offset_m: overhang.map_or(0.0, |(_, offset)| offset),
++            fin_depth_m: fin.zip(fin_width).map_or(0.0, |((_, shade), width)| number_or(shade, "left_depth_as_fraction_of_window_door_width", 0.0) * width),
++            fin_offset_m: fin.filter(|_| fin_width.is_some()).map_or(0.0, |(_, shade)| number_or(shade, "left_extension_from_window_door", 0.0)),
+             glazing_construction_id,
+             vertices_m: corners,
+         });
+     }
+     for kind in ["Shading:Overhang:Projection", "Shading:Fin:Projection"] {
+         for (name, fields) in objects(root, kind) {
+-            if !model.fenestrations.iter().any(|window| text(fields, "window_or_door_name") == Some(window.name.as_str())) {
++            if !model.fenestrations.iter().any(|window| name_matches(&window.name, text(fields, "window_or_door_name"))) {
+                 diagnostics.push(notice("epjson.shading.unknown-window", kind, name, "skipped, its window is not imported", "übersprungen, sein Fenster wurde nicht übernommen"));
+             }
+         }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧪️tests/🔆️shading-interchange/🦀️.rs
+@@ -0,0 +1,127 @@
++use semio_s_artifact_energy_model_export as export;
++use semio_s_artifact_energy_model_import as import;
++use semio_framework_pack_json::Value;
++use import::epjson::decode_model;
++
++#[test]
++fn bestest_fin_width_matches_energyplus_and_reimports() {
++    for source in [
++        include_str!("../../../../🧪️tests/🧫️fixtures/🏛️bestest-630/🔋️model.json"),
++        include_str!("../../../../🧪️tests/🧫️fixtures/🏛️bestest-930/🔋️model.json"),
++    ] {
++        let encoded = export::epjson::epjson_from_model_json(source).expect("BESTEST fin export");
++        let value = semio_framework_pack_json::parse(&encoded, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++        let fins = value.get("Shading:Fin:Projection").and_then(Value::as_object).unwrap();
++        for name in ["East Window Fins", "West Window Fins"] {
++            let fin = fins.get(name).unwrap();
++            for field in ["left_depth_as_fraction_of_window_door_width", "right_depth_as_fraction_of_window_door_width"] {
++                assert!((fin.get(field).and_then(Value::as_f64).unwrap() - 1.0 / 3.0).abs() < 1e-10);
++            }
++        }
++        for (field, number) in [
++            ("right_depth_as_fraction_of_window_door_width", 0.5),
++            ("left_distance_above_top_of_window", 1.0),
++            ("left_distance_below_bottom_of_window", 1.0),
++            ("right_distance_above_top_of_window", 1.0),
++            ("right_distance_below_bottom_of_window", 1.0),
++            ("left_tilt_angle_from_window_door", 89.0),
++            ("right_tilt_angle_from_window_door", 91.0),
++        ] {
++            let mut changed = value.clone();
++            let fin = changed.as_object_mut().unwrap().get_mut("Shading:Fin:Projection").unwrap().as_object_mut().unwrap().get_mut("East Window Fins").unwrap().as_object_mut().unwrap();
++            fin.insert(field, Value::from(number));
++            let rejected = decode_model(&changed).expect("import unrepresentable fin");
++            assert!(rejected.diagnostics.iter().any(|n| n.code.as_str() == "epjson.shading.fin-unsupported"), "{field}");
++            assert_eq!(rejected.model.fenestrations.iter().find(|w| w.name == "East Window").unwrap().fin_depth_m, 0.0, "{field}");
++        }
++        let mut negative = value.clone();
++        let fin = negative.as_object_mut().unwrap().get_mut("Shading:Fin:Projection").unwrap().as_object_mut().unwrap().get_mut("East Window Fins").unwrap().as_object_mut().unwrap();
++        fin.insert("left_extension_from_window_door", Value::from(-0.2)); fin.insert("right_extension_from_window_door", Value::from(-0.2));
++        assert!(decode_model(&negative).unwrap().diagnostics.iter().any(|n| n.code.as_str() == "epjson.shading.fin-unsupported"));
++        let mut negative_model = semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++        negative_model.as_object_mut().unwrap().get_mut("fenestrations").unwrap().as_array_mut().unwrap()[0].as_object_mut().unwrap().insert("fin_offset_m", Value::from(-0.2));
++        assert!(export::epjson::epjson_from_model_json(&semio_framework_pack_json::to_string(&negative_model)).is_err());
++        let mut overflow = value.clone();
++        let fin = overflow.as_object_mut().unwrap().get_mut("Shading:Fin:Projection").unwrap().as_object_mut().unwrap().get_mut("East Window Fins").unwrap().as_object_mut().unwrap();
++        fin.insert("left_depth_as_fraction_of_window_door_width", Value::from(1e308));
++        fin.insert("right_depth_as_fraction_of_window_door_width", Value::from(1e308));
++        let rejected = decode_model(&overflow).unwrap();
++        assert!(rejected.diagnostics.iter().any(|n| n.code.as_str() == "epjson.shading.fin-unsupported"));
++        let mut duplicate = value.clone();
++        let fins = duplicate.as_object_mut().unwrap().get_mut("Shading:Fin:Projection").unwrap().as_object_mut().unwrap();
++        let mut copied = fins.get("East Window Fins").unwrap().clone();
++        copied.as_object_mut().unwrap().insert("window_or_door_name", Value::from("EAST WINDOW"));
++        fins.insert("Duplicate East Fin", copied);
++        let rejected = decode_model(&duplicate).unwrap();
++        assert!(rejected.diagnostics.iter().any(|n| n.code.as_str() == "epjson.shading.fin-unsupported"));
++        let mut defaults = value.clone();
++        let fin = defaults.as_object_mut().unwrap().get_mut("Shading:Fin:Projection").unwrap().as_object_mut().unwrap().get_mut("East Window Fins").unwrap().as_object_mut().unwrap();
++        fin.remove("left_tilt_angle_from_window_door");
++        fin.remove("right_tilt_angle_from_window_door");
++        let accepted = decode_model(&defaults).unwrap();
++        assert!((accepted.model.fenestrations.iter().find(|w| w.name == "East Window").unwrap().fin_depth_m - 1.0).abs() < 1e-10);
++        let mut skewed = value.clone();
++        let opening = skewed.as_object_mut().unwrap().get_mut("FenestrationSurface:Detailed").unwrap().as_object_mut().unwrap().get_mut("East Window").unwrap().as_object_mut().unwrap();
++        let ring = [[8.0,2.0,2.2],[8.0,1.0,0.2],[8.0,4.0,0.2],[8.0,3.0,2.2]];
++        for (index, point) in ring.into_iter().enumerate() {
++            for (axis, coordinate) in ["x", "y", "z"].into_iter().zip(point) {
++                opening.insert(format!("vertex_{}_{axis}_coordinate", index + 1), Value::from(coordinate));
++            }
++        }
++        let skewed = decode_model(&skewed).unwrap();
++        assert!((skewed.model.fenestrations.iter().find(|w| w.name == "East Window").unwrap().area_m2 - 4.0).abs() < 1e-10);
++        let mut resized = semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++        let window = resized.as_object_mut().unwrap().get_mut("fenestrations").unwrap().as_array_mut().unwrap()[0].as_object_mut().unwrap();
++        let ring = [[8.0,1.5,0.2],[8.0,4.5,0.2],[8.0,4.5,2.6],[8.0,1.5,2.6]];
++        window.insert("vertices_m", Value::Array(ring.into_iter().map(|point| Value::Array(point.into_iter().map(Value::from).collect())).collect()));
++        let resized = export::epjson::epjson_from_model_json(&semio_framework_pack_json::to_string(&resized)).unwrap();
++        let resized = semio_framework_pack_json::parse(&resized, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++        let fraction = resized.get("Shading:Overhang:Projection").unwrap().get("East Window Overhang").unwrap().get("depth_as_fraction_of_window_door_height").and_then(Value::as_f64).unwrap();
++        assert!((fraction - 1.0 / 2.4).abs() < 1e-10);
++        let rebuilt = decode_model(&resized).unwrap();
++        assert!((rebuilt.model.fenestrations.iter().find(|w| w.name == "East Window").unwrap().overhang_depth_m - 1.0).abs() < 1e-10);
++        for (field, invalid) in [("left_extension_from_window_door_width", 0.2), ("right_extension_from_window_door_width", 0.3), ("tilt_angle_from_window_door", 45.0), ("height_above_window_or_door", -0.2)] {
++            let mut altered = value.clone();
++            let shade = altered.as_object_mut().unwrap().get_mut("Shading:Overhang:Projection").unwrap().as_object_mut().unwrap().get_mut("East Window Overhang").unwrap().as_object_mut().unwrap();
++            shade.insert(field, Value::from(invalid));
++            let rejected = decode_model(&altered).unwrap();
++            assert!(rejected.diagnostics.iter().any(|n| n.code.as_str() == "epjson.shading.overhang-unsupported"), "{field}");
++            assert_eq!(rejected.model.fenestrations.iter().find(|w| w.name == "East Window").unwrap().overhang_depth_m, 0.0, "{field}");
++        }
++        let mut mixed = value.clone();
++        let overhang = mixed.as_object_mut().unwrap().get_mut("Shading:Overhang:Projection").unwrap().as_object_mut().unwrap().get_mut("East Window Overhang").unwrap().as_object_mut().unwrap();
++        overhang.insert("window_or_door_name", Value::from("EAST WINDOW"));
++        let imported = decode_model(&mixed).unwrap();
++        assert!((imported.model.fenestrations.iter().find(|w| w.name == "East Window").unwrap().overhang_depth_m - 1.0).abs() < 1e-10);
++        assert!(!imported.diagnostics.iter().any(|n| n.code.as_str() == "epjson.shading.unknown-window"));
++        let decoded = decode_model(&value).expect("import corrected fins");
++        assert_eq!(decoded.model.fenestrations.len(), 2);
++        for window in &decoded.model.fenestrations { assert!((window.fin_depth_m - 1.0).abs() < 1e-10); }
++        let mut malformed = semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++        let windows = malformed.as_object_mut().unwrap().get_mut("fenestrations").unwrap().as_array_mut().unwrap();
++        let triangle = [[8.0, 1.0, 0.2], [8.0, 4.0, 0.2], [8.0, 2.0, 2.2]];
++        windows[0].as_object_mut().unwrap().insert("vertices_m", Value::Array(triangle.into_iter().map(|p| Value::Array(p.into_iter().map(Value::from).collect())).collect()));
++        let malformed_json = semio_framework_pack_json::to_string(&malformed);
++        let notices = export::epjson::epjson_diagnostics_json(&malformed_json).unwrap();
++        assert!(notices.contains("epjson.shading.fin-unsupported"));
++        assert!(export::epjson::epjson_from_model_json(&malformed_json).is_err());
++    }
++}
++
++#[test]
++fn fin_width_uses_host_oriented_rectangle() {
++    use export::epjson::rectangular_aperture_width;
++    let host = [[0.0, 0.0, 0.0], [4.0, 3.0, 0.0], [4.0, 3.0, 3.0], [0.0, 0.0, 3.0]];
++    let rectangle = [[0.8, 0.6, 0.2], [3.2, 2.4, 0.2], [3.2, 2.4, 2.2], [0.8, 0.6, 2.2]];
++    assert!((rectangular_aperture_width(&host, &rectangle).unwrap() - 3.0).abs() < 1e-10);
++    assert!(rectangular_aperture_width(&host, &rectangle[..3]).is_none());
++    let mut warped = rectangle; warped[2][0] += 0.2;
++    assert!(rectangular_aperture_width(&host, &warped).is_none());
++    let sloped_host = [[0.0,0.0,0.0],[4.0,0.0,0.0],[4.0,1.0,3.0],[0.0,1.0,3.0]];
++    let sloped_window = [[1.0,0.2,0.6],[3.0,0.2,0.6],[3.0,0.8,2.4],[1.0,0.8,2.4]];
++    assert!(rectangular_aperture_width(&sloped_host, &sloped_window).is_none());
++    let mut warped_host = host; warped_host[3][0] += 0.2;
++    assert!(rectangular_aperture_width(&warped_host, &rectangle).is_none());
++    let huge_host = [[1e308,0.0,0.0],[-1e308,0.0,0.0],[-1e308,0.0,2.0],[1e308,0.0,2.0]];
++    assert!(rectangular_aperture_width(&huge_host, &rectangle).is_none());
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/💨️ventilation/🦀️.rs
+@@ -0,0 +1,43 @@
++//! 💨️ Export of the exact daily-schedule authored ventilation subset.
++
++use super::*;
++
++pub(super) fn encode(model: &Model, document: &mut Object, diagnostics: &mut Vec<Notice>) {
++    if model.mechanical_ventilations.is_empty() { return; }
++    let vent = &model.mechanical_ventilations[0];
++    let count = model.schedules.constants.iter().filter(|s| s.id == vent.schedule_id).count()
++        + model.schedules.daily.iter().filter(|s| s.id == vent.schedule_id).count()
++        + model.schedules.weekly.iter().filter(|s| s.id == vent.schedule_id).count()
++        + model.schedules.annual.iter().filter(|s| s.id == vent.schedule_id).count()
++        + model.schedules.time_series.iter().filter(|s| s.id == vent.schedule_id).count();
++    let daily = model.schedules.daily.iter().find(|s| s.id == vent.schedule_id);
++    let supported = model.mechanical_ventilations.len() == 1 && model.zones.len() == 1 && model.zones[0].id.0 == 1
++        && vent.zone_id == model.zones[0].id && model.spaces.is_empty() && model.space_lists.is_empty() && model.airflow_network.is_none()
++        && count == 1 && daily.is_some_and(|s| matches!(s.interpolation, crate::schedule::ScheduleInterpolation::Discrete)
++            && s.limits.is_none() && s.hourly_values.iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v)))
++        && vent.design_flow_m3_s.is_finite() && vent.design_flow_m3_s >= 0.0
++        && vent.fan_delta_pressure_pa.is_finite() && vent.fan_delta_pressure_pa >= 0.0
++        && vent.fan_total_efficiency.is_finite() && vent.fan_total_efficiency > 0.0 && vent.fan_total_efficiency <= 1.0;
++    if !supported {
++        for item in &model.mechanical_ventilations {
++            diagnostics.push(notice("epjson.mechanical-ventilation-unsupported", "MechanicalVentilation", &item.id.0.to_string(),
++                "cannot be represented by the supported EnergyPlus ventilation subset; save as Energy JSON",
++                "kann mit der unterstützten EnergyPlus-Lüftung nicht dargestellt werden; als Energy JSON speichern"));
++        }
++        return;
++    }
++    let name = format!("MechanicalVentilation {}", vent.id.0);
++    let zone = entity_name("Zone", model.zones[0].id, &model.zones[0].name);
++    let fields = [
++        field("zone_or_zonelist_or_space_or_spacelist_name", zone), field("schedule_name", schedule_name(vent.schedule_id)),
++        field("design_flow_rate_calculation_method", "Flow/Zone"), field("design_flow_rate", vent.design_flow_m3_s),
++        field("ventilation_type", "Exhaust"), field("fan_pressure_rise", vent.fan_delta_pressure_pa), field("fan_total_efficiency", vent.fan_total_efficiency),
++        field("constant_term_coefficient", 1.0), field("temperature_term_coefficient", 0.0), field("velocity_term_coefficient", 0.0), field("velocity_squared_term_coefficient", 0.0),
++        field("minimum_indoor_temperature", -100.0), field("maximum_indoor_temperature", 100.0), field("delta_temperature", -100.0),
++        field("minimum_outdoor_temperature", -100.0), field("maximum_outdoor_temperature", 100.0), field("maximum_wind_speed", 40.0), field("density_basis", "Outdoor"),
++    ];
++    document.insert("ZoneVentilation:DesignFlowRate", Value::Object(Object::from_iter([entry(name.clone(), fields)])));
++    diagnostics.push(notice("epjson.mechanical-ventilation-approximation", "MechanicalVentilation", &name,
++        "EnergyPlus uses exhaust ventilation and finite weather and temperature cutoffs; simulation results can differ",
++        "EnergyPlus verwendet Abluft sowie begrenzte Wetter- und Temperaturschwellen; Simulationsergebnisse können abweichen"));
++}
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🔎️audit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🔎️audit/🦀️.rs
+@@ -39,6 +39,7 @@
+     FieldRule { kind: "Shading:Overhang:Projection", read: &["window_or_door_name", "height_above_window_or_door", "depth_as_fraction_of_window_door_height"], neutral: &[("tilt_angle_from_window_door", "90"), ("left_extension_from_window_door_width", "0"), ("right_extension_from_window_door_width", "0")] },
+     FieldRule { kind: "Shading:Fin:Projection", read: &["window_or_door_name", "left_extension_from_window_door", "left_depth_as_fraction_of_window_door_width", "right_extension_from_window_door", "right_depth_as_fraction_of_window_door_width"], neutral: &[("left_distance_above_top_of_window", "0"), ("left_distance_below_bottom_of_window", "0"), ("left_tilt_angle_from_window_door", "90"), ("right_distance_above_top_of_window", "0"), ("right_distance_below_bottom_of_window", "0"), ("right_tilt_angle_from_window_door", "90")] },
+     FieldRule { kind: "ZoneList", read: &["zones"], neutral: &[] },
++    FieldRule { kind: "ZoneVentilation:DesignFlowRate", read: &["zone_or_zonelist_or_space_or_spacelist_name", "schedule_name", "design_flow_rate_calculation_method", "design_flow_rate", "ventilation_type", "fan_pressure_rise", "fan_total_efficiency", "constant_term_coefficient", "temperature_term_coefficient", "velocity_term_coefficient", "velocity_squared_term_coefficient", "minimum_indoor_temperature", "maximum_indoor_temperature", "delta_temperature", "minimum_outdoor_temperature", "maximum_outdoor_temperature", "maximum_wind_speed", "density_basis"], neutral: &[] },
+     FieldRule { kind: "ZoneInfiltration:DesignFlowRate", read: &["zone_or_zonelist_or_space_or_spacelist_name", "schedule_name", "design_flow_rate_calculation_method", "air_changes_per_hour", "flow_rate_per_exterior_surface_area", "constant_term_coefficient", "temperature_term_coefficient", "velocity_term_coefficient", "velocity_squared_term_coefficient"], neutral: &[("density_basis", "Outdoor")] },
+     FieldRule { kind: "People", read: &["zone_or_zonelist_or_space_or_spacelist_name", "number_of_people_schedule_name", "number_of_people_calculation_method", "number_of_people", "people_per_floor_area", "floor_area_per_person", "fraction_radiant", "sensible_heat_fraction", "activity_level_schedule_name"], neutral: &[] },
+     FieldRule { kind: "Lights", read: &["zone_or_zonelist_or_space_or_spacelist_name", "schedule_name", "design_level_calculation_method", "lighting_level", "watts_per_floor_area", "watts_per_person", "return_air_fraction", "fraction_radiant", "fraction_visible"], neutral: &[("fraction_replaceable", "1")] },
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/💨️ventilation/🦀️.rs
+@@ -0,0 +1,53 @@
++//! 💨️ Strict import of the exact daily-schedule authored ventilation subset.
++
++use super::*;
++
++pub(super) fn decode(root: &Object, model: &mut Model, zones: &[String], schedules: &ScheduleNames) -> Result<(), String> {
++    const KIND: &str = "ZoneVentilation:DesignFlowRate";
++    if root.iter().any(|(kind, _)| kind.to_ascii_lowercase().starts_with("zoneventilation:") && !kind.eq_ignore_ascii_case(KIND)) { return Err("epJSON: unsupported mechanical ventilation; the model was not imported".to_string()); }
++    let Some((kind, value)) = root.iter().find(|(kind, _)| kind.eq_ignore_ascii_case(KIND)) else { return Ok(()) };
++    let fail = || "epJSON: unsupported mechanical ventilation; the model was not imported".to_string();
++    if kind != KIND || root.iter().filter(|(other, _)| other.eq_ignore_ascii_case(KIND)).count() != 1 { return Err(fail()); }
++    let group = value.as_object().ok_or_else(fail)?;
++    if group.len() != 1 || zones.len() != 1 || model.zones.len() != 1 || !model.spaces.is_empty() { return Err(fail()); }
++    if root.iter().any(|(key, _)| { let key = key.to_ascii_lowercase(); key.starts_with("energymanagementsystem:") || key.starts_with("airflownetwork:") || key == "zoneairbalance:outdoorair" || key == "zonelist" || key == "spacelist" }) { return Err(fail()); }
++    let (name, value) = group.iter().next().ok_or_else(fail)?;
++    let fields = value.as_object().ok_or_else(fail)?;
++    let (prefix, id) = name.rsplit_once(' ').ok_or_else(fail)?;
++    if !prefix.eq_ignore_ascii_case("MechanicalVentilation") { return Err(fail()); }
++    let parsed_id = id.parse::<u32>().map_err(|_| fail())?;
++    if id != parsed_id.to_string() { return Err(fail()); }
++    let id = parsed_id;
++    const KEYS: &[&str] = &["zone_or_zonelist_or_space_or_spacelist_name", "schedule_name", "design_flow_rate_calculation_method", "design_flow_rate", "ventilation_type", "fan_pressure_rise", "fan_total_efficiency", "constant_term_coefficient", "temperature_term_coefficient", "velocity_term_coefficient", "velocity_squared_term_coefficient", "minimum_indoor_temperature", "maximum_indoor_temperature", "delta_temperature", "minimum_outdoor_temperature", "maximum_outdoor_temperature", "maximum_wind_speed", "density_basis"];
++    if fields.iter().any(|(key, _)| !KEYS.contains(&key)) || KEYS.iter().any(|key| fields.get(key).is_none()) { return Err(fail()); }
++    let eq = |key: &str, expected: &str| text(fields, key).is_some_and(|v| v.eq_ignore_ascii_case(expected));
++    if !eq("zone_or_zonelist_or_space_or_spacelist_name", &zones[0]) || !eq("design_flow_rate_calculation_method", "Flow/Zone") || !eq("ventilation_type", "Exhaust") || !eq("density_basis", "Outdoor") { return Err(fail()); }
++    for (key, expected) in [("constant_term_coefficient", 1.0), ("temperature_term_coefficient", 0.0), ("velocity_term_coefficient", 0.0), ("velocity_squared_term_coefficient", 0.0), ("minimum_indoor_temperature", -100.0), ("maximum_indoor_temperature", 100.0), ("delta_temperature", -100.0), ("minimum_outdoor_temperature", -100.0), ("maximum_outdoor_temperature", 100.0), ("maximum_wind_speed", 40.0)] {
++        if number(fields, key) != Some(expected) { return Err(fail()); }
++    }
++    let flow = number(fields, "design_flow_rate").ok_or_else(fail)?;
++    let pressure = number(fields, "fan_pressure_rise").ok_or_else(fail)?;
++    let efficiency = number(fields, "fan_total_efficiency").ok_or_else(fail)?;
++    if !flow.is_finite() || flow < 0.0 || !pressure.is_finite() || pressure < 0.0 || !efficiency.is_finite() || efficiency <= 0.0 || efficiency > 1.0 { return Err(fail()); }
++    let schedule_name = text(fields, "schedule_name").ok_or_else(fail)?;
++    let schedule_id = schedule_id_from_name(schedule_name).ok_or_else(fail)?;
++    if schedules.find(schedule_name) != Some(schedule_id) { return Err(fail()); }
++    let matches = root.iter().filter(|(kind, _)| kind.to_ascii_lowercase().starts_with("schedule:")).flat_map(|(kind, _)| objects(root, kind)).filter(|(name, _)| name.eq_ignore_ascii_case(schedule_name)).count();
++    if matches != 1 { return Err(fail()); }
++    let compact = objects(root, "Schedule:Compact").into_iter().find(|(name, _)| name.eq_ignore_ascii_case(schedule_name)).ok_or_else(fail)?.1;
++    if compact.iter().any(|(key, _)| key != "schedule_type_limits_name" && key != "data") || text(compact, "schedule_type_limits_name") != Some("semio Any Number") { return Err(fail()); }
++    let limits = objects(root, "ScheduleTypeLimits").into_iter().filter(|(name, _)| name.eq_ignore_ascii_case("semio Any Number")).collect::<Vec<_>>();
++    if limits.len() != 1 || text(limits[0].1, "numeric_type") != Some("Continuous") || text(limits[0].1, "unit_type") != Some("Dimensionless") || limits[0].1.iter().any(|(key, _)| key != "numeric_type" && key != "unit_type") { return Err(fail()); }
++    let data = compact.get("data").and_then(Value::as_array).ok_or_else(fail)?;
++    if data.iter().any(|value| value.as_object().is_none_or(|item| item.len() != 1 || item.get("field").is_none())) { return Err(fail()); }
++    let row = |index: usize| data.get(index).and_then(Value::as_object).and_then(|item| item.get("field")).and_then(Value::as_str);
++    if data.len() != 50 || !row(0).is_some_and(|v| v.eq_ignore_ascii_case("Through: 12/31")) || !row(1).is_some_and(|v| v.eq_ignore_ascii_case("For: AllDays")) { return Err(fail()); }
++    let daily = model.schedules.daily.iter().find(|s| s.id == schedule_id).ok_or_else(fail)?;
++    for hour in 0..24 {
++        let until = format!("Until: {:02}:00", hour + 1);
++        let value = row(3 + 2 * hour).and_then(|s| s.parse::<f64>().ok()).ok_or_else(fail)?;
++        if !row(2 + 2 * hour).is_some_and(|v| v.eq_ignore_ascii_case(&until)) || !value.is_finite() || !(0.0..=1.0).contains(&value) || daily.hourly_values[hour] != value { return Err(fail()); }
++    }
++    model.mechanical_ventilations.push(crate::model::MechanicalVentilation { id: EntityId(id), zone_id: model.zones[0].id, schedule_id, design_flow_m3_s: flow, fan_total_efficiency: efficiency, fan_delta_pressure_pa: pressure });
++    Ok(())
++}
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/⚡️idf/📚️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/⚡️idf/📚️.rs
+@@ -54,4 +54,5 @@
+     IdfObject { kind: "ZoneHVAC:EquipmentList", fields: &[IdfField { name: "name", numeric: false, choices: &[] }, IdfField { name: "load_distribution_scheme", numeric: false, choices: &["", "SequentialLoad", "SequentialUniformPLR", "UniformLoad", "UniformPLR"] }], extension: "equipment", extensibles: &[IdfField { name: "zone_equipment_object_type", numeric: false, choices: &["AirLoopHVAC:UnitarySystem", "Fan:ZoneExhaust", "HeatExchanger:AirToAir:FlatPlate", "WaterHeater:HeatPump:PumpedCondenser", "WaterHeater:HeatPump:WrappedCondenser", "ZoneHVAC:AirDistributionUnit", "ZoneHVAC:Baseboard:Convective:Electric", "ZoneHVAC:Baseboard:Convective:Water", "ZoneHVAC:Baseboard:RadiantConvective:Electric", "ZoneHVAC:Baseboard:RadiantConvective:Steam", "ZoneHVAC:Baseboard:RadiantConvective:Water", "ZoneHVAC:CoolingPanel:RadiantConvective:Water", "ZoneHVAC:Dehumidifier:DX", "ZoneHVAC:EnergyRecoveryVentilator", "ZoneHVAC:EvaporativeCoolerUnit", "ZoneHVAC:ForcedAir:UserDefined", "ZoneHVAC:FourPipeFanCoil", "ZoneHVAC:HighTemperatureRadiant", "ZoneHVAC:HybridUnitaryHVAC", "ZoneHVAC:IdealLoadsAirSystem", "ZoneHVAC:LowTemperatureRadiant:ConstantFlow", "ZoneHVAC:LowTemperatureRadiant:Electric", "ZoneHVAC:LowTemperatureRadiant:VariableFlow", "ZoneHVAC:OutdoorAirUnit", "ZoneHVAC:PackagedTerminalAirConditioner", "ZoneHVAC:PackagedTerminalHeatPump", "ZoneHVAC:RefrigerationChillerSet", "ZoneHVAC:TerminalUnit:VariableRefrigerantFlow", "ZoneHVAC:UnitHeater", "ZoneHVAC:UnitVentilator", "ZoneHVAC:VentilatedSlab", "ZoneHVAC:WaterToAirHeatPump", "ZoneHVAC:WindowAirConditioner"] }, IdfField { name: "zone_equipment_name", numeric: false, choices: &[] }, IdfField { name: "zone_equipment_cooling_sequence", numeric: true, choices: &[] }, IdfField { name: "zone_equipment_heating_or_no_load_sequence", numeric: true, choices: &[] }, IdfField { name: "zone_equipment_sequential_cooling_fraction_schedule_name", numeric: false, choices: &[] }, IdfField { name: "zone_equipment_sequential_heating_fraction_schedule_name", numeric: false, choices: &[] }] },
+     IdfObject { kind: "ZoneHVAC:IdealLoadsAirSystem", fields: &[IdfField { name: "name", numeric: false, choices: &[] }, IdfField { name: "availability_schedule_name", numeric: false, choices: &[] }, IdfField { name: "zone_supply_air_node_name", numeric: false, choices: &[] }, IdfField { name: "zone_exhaust_air_node_name", numeric: false, choices: &[] }, IdfField { name: "system_inlet_air_node_name", numeric: false, choices: &[] }, IdfField { name: "maximum_heating_supply_air_temperature", numeric: true, choices: &[] }, IdfField { name: "minimum_cooling_supply_air_temperature", numeric: true, choices: &[] }, IdfField { name: "maximum_heating_supply_air_humidity_ratio", numeric: true, choices: &[] }, IdfField { name: "minimum_cooling_supply_air_humidity_ratio", numeric: true, choices: &[] }, IdfField { name: "heating_limit", numeric: false, choices: &["", "LimitCapacity", "LimitFlowRate", "LimitFlowRateAndCapacity", "NoLimit"] }, IdfField { name: "maximum_heating_air_flow_rate", numeric: true, choices: &["Autosize"] }, IdfField { name: "maximum_sensible_heating_capacity", numeric: true, choices: &["Autosize"] }, IdfField { name: "cooling_limit", numeric: false, choices: &["", "LimitCapacity", "LimitFlowRate", "LimitFlowRateAndCapacity", "NoLimit"] }, IdfField { name: "maximum_cooling_air_flow_rate", numeric: true, choices: &["Autosize"] }, IdfField { name: "maximum_total_cooling_capacity", numeric: true, choices: &["Autosize"] }, IdfField { name: "heating_availability_schedule_name", numeric: false, choices: &[] }, IdfField { name: "cooling_availability_schedule_name", numeric: false, choices: &[] }, IdfField { name: "dehumidification_control_type", numeric: false, choices: &["", "ConstantSensibleHeatRatio", "ConstantSupplyHumidityRatio", "Humidistat", "None"] }, IdfField { name: "cooling_sensible_heat_ratio", numeric: true, choices: &[] }, IdfField { name: "humidification_control_type", numeric: false, choices: &["", "ConstantSupplyHumidityRatio", "Humidistat", "None"] }, IdfField { name: "design_specification_outdoor_air_object_name", numeric: false, choices: &[] }, IdfField { name: "outdoor_air_inlet_node_name", numeric: false, choices: &[] }, IdfField { name: "demand_controlled_ventilation_type", numeric: false, choices: &["", "CO2Setpoint", "None", "OccupancySchedule"] }, IdfField { name: "outdoor_air_economizer_type", numeric: false, choices: &["", "DifferentialDryBulb", "DifferentialEnthalpy", "NoEconomizer"] }, IdfField { name: "heat_recovery_type", numeric: false, choices: &["", "Enthalpy", "None", "Sensible"] }, IdfField { name: "sensible_heat_recovery_effectiveness", numeric: true, choices: &[] }, IdfField { name: "latent_heat_recovery_effectiveness", numeric: true, choices: &[] }, IdfField { name: "design_specification_zonehvac_sizing_object_name", numeric: false, choices: &[] }, IdfField { name: "heating_fuel_efficiency_schedule_name", numeric: false, choices: &[] }, IdfField { name: "heating_fuel_type", numeric: false, choices: &["", "Coal", "Diesel", "DistrictCooling", "DistrictHeatingSteam", "DistrictHeatingWater", "Electricity", "FuelOilNo1", "FuelOilNo2", "Gasoline", "NaturalGas", "OtherFuel1", "OtherFuel2", "Propane"] }, IdfField { name: "cooling_fuel_efficiency_schedule_name", numeric: false, choices: &[] }, IdfField { name: "cooling_fuel_type", numeric: false, choices: &["", "Coal", "Diesel", "DistrictCooling", "DistrictHeatingSteam", "DistrictHeatingWater", "Electricity", "FuelOilNo1", "FuelOilNo2", "Gasoline", "NaturalGas", "OtherFuel1", "OtherFuel2", "Propane"] }], extension: "", extensibles: &[] },
+     IdfObject { kind: "ZoneInfiltration:DesignFlowRate", fields: &[IdfField { name: "name", numeric: false, choices: &[] }, IdfField { name: "zone_or_zonelist_or_space_or_spacelist_name", numeric: false, choices: &[] }, IdfField { name: "schedule_name", numeric: false, choices: &[] }, IdfField { name: "design_flow_rate_calculation_method", numeric: false, choices: &["", "AirChanges/Hour", "Flow/Area", "Flow/ExteriorArea", "Flow/ExteriorWallArea", "Flow/Zone"] }, IdfField { name: "design_flow_rate", numeric: true, choices: &[] }, IdfField { name: "flow_rate_per_floor_area", numeric: true, choices: &[] }, IdfField { name: "flow_rate_per_exterior_surface_area", numeric: true, choices: &[] }, IdfField { name: "air_changes_per_hour", numeric: true, choices: &[] }, IdfField { name: "constant_term_coefficient", numeric: true, choices: &[] }, IdfField { name: "temperature_term_coefficient", numeric: true, choices: &[] }, IdfField { name: "velocity_term_coefficient", numeric: true, choices: &[] }, IdfField { name: "velocity_squared_term_coefficient", numeric: true, choices: &[] }, IdfField { name: "density_basis", numeric: false, choices: &["", "Indoor", "Outdoor", "Standard"] }], extension: "", extensibles: &[] },
++    IdfObject { kind: "ZoneVentilation:DesignFlowRate", fields: &[IdfField { name: "name", numeric: false, choices: &[] }, IdfField { name: "zone_or_zonelist_or_space_or_spacelist_name", numeric: false, choices: &[] }, IdfField { name: "schedule_name", numeric: false, choices: &[] }, IdfField { name: "design_flow_rate_calculation_method", numeric: false, choices: &["", "AirChanges/Hour", "Flow/Area", "Flow/Person", "Flow/Zone"] }, IdfField { name: "design_flow_rate", numeric: true, choices: &[] }, IdfField { name: "flow_rate_per_floor_area", numeric: true, choices: &[] }, IdfField { name: "flow_rate_per_person", numeric: true, choices: &[] }, IdfField { name: "air_changes_per_hour", numeric: true, choices: &[] }, IdfField { name: "ventilation_type", numeric: false, choices: &["", "Balanced", "Exhaust", "Intake", "Natural"] }, IdfField { name: "fan_pressure_rise", numeric: true, choices: &[] }, IdfField { name: "fan_total_efficiency", numeric: true, choices: &[] }, IdfField { name: "constant_term_coefficient", numeric: true, choices: &[] }, IdfField { name: "temperature_term_coefficient", numeric: true, choices: &[] }, IdfField { name: "velocity_term_coefficient", numeric: true, choices: &[] }, IdfField { name: "velocity_squared_term_coefficient", numeric: true, choices: &[] }, IdfField { name: "minimum_indoor_temperature", numeric: true, choices: &[] }, IdfField { name: "minimum_indoor_temperature_schedule_name", numeric: false, choices: &[] }, IdfField { name: "maximum_indoor_temperature", numeric: true, choices: &[] }, IdfField { name: "maximum_indoor_temperature_schedule_name", numeric: false, choices: &[] }, IdfField { name: "delta_temperature", numeric: true, choices: &[] }, IdfField { name: "delta_temperature_schedule_name", numeric: false, choices: &[] }, IdfField { name: "minimum_outdoor_temperature", numeric: true, choices: &[] }, IdfField { name: "minimum_outdoor_temperature_schedule_name", numeric: false, choices: &[] }, IdfField { name: "maximum_outdoor_temperature", numeric: true, choices: &[] }, IdfField { name: "maximum_outdoor_temperature_schedule_name", numeric: false, choices: &[] }, IdfField { name: "maximum_wind_speed", numeric: true, choices: &[] }, IdfField { name: "density_basis", numeric: false, choices: &["", "Indoor", "Outdoor", "Standard"] }], extension: "", extensibles: &[] },
+ ];
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/⚡️idf/🧬️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/⚡️idf/🧬️.rs
+@@ -164,6 +164,22 @@
+         assert!(parse_records("; ").is_err());
+         assert!(write_records(&[IdfRecord { kind: "Zone".into(), fields: vec!["A!B".into()] }]).is_err());
+     }
++
++    #[test]
++    fn zone_ventilation_keeps_official_positions_and_values() {
++        let source = "ZoneVentilation:DesignFlowRate, MechanicalVentilation 64, Zone, Schedule 7, Flow/Zone, 0.4731, , , , Exhaust, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, -100.0, , 100.0, , -100.0, , -100.0, , 100.0, , 40.0, Outdoor;";
++        let records = parse_records(source).unwrap();
++        assert_eq!(records[0].fields.len(), 27);
++        let converted = records_to_epjson(&records, DICTIONARY).unwrap();
++        assert!(converted.notices.is_empty());
++        let fields = converted.value.as_object().unwrap().get("ZoneVentilation:DesignFlowRate").unwrap().as_object().unwrap().get("MechanicalVentilation 64").unwrap().as_object().unwrap();
++        assert_eq!(fields.get("design_flow_rate").and_then(Value::as_f64), Some(0.4731));
++        assert_eq!(fields.get("ventilation_type").and_then(Value::as_str), Some("Exhaust"));
++        assert_eq!(fields.get("density_basis").and_then(Value::as_str), Some("Outdoor"));
++        let written = epjson_to_records(&converted.value, DICTIONARY).unwrap();
++        assert_eq!(records_to_epjson(&written, DICTIONARY).unwrap().value, converted.value);
++        assert_eq!(parse_records(&write_records(&written).unwrap()).unwrap(), written);
++    }
+ }
+ 
+ #[path = "📚️.rs"]
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/⚡️idf/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/⚡️idf/🦀️.rs
+@@ -7,6 +7,13 @@
+ pub fn import_bytes(bytes: &[u8]) -> Result<crate::epjson::EpJsonImport, String> {
+     let text = std::str::from_utf8(bytes).map_err(|error| format!("IDF: invalid UTF-8: {error}"))?;
+     let records = crate::export::idf::parse_records(text)?;
++    let has_ventilation = records.iter().any(|record| record.kind.eq_ignore_ascii_case("ZoneVentilation:DesignFlowRate"));
++    if records.iter().any(|record| {
++        let kind = record.kind.to_ascii_lowercase();
++        (kind.starts_with("zoneventilation:") && kind != "zoneventilation:designflowrate")
++            || (has_ventilation && (kind.starts_with("energymanagementsystem:") || kind.starts_with("airflownetwork:")
++                || kind == "zoneairbalance:outdoorair" || kind == "zonelist" || kind == "spacelist" || (kind.starts_with("schedule:") && kind != "schedule:compact" && kind != "schedule:constant")))
++    }) { return Err("IDF: unsupported mechanical ventilation; the model was not imported".to_string()); }
+     let converted = crate::export::idf::records_to_epjson(&records, crate::export::idf::DICTIONARY)?;
+     let mut notices = converted.notices;
+     let mut import = crate::epjson::decode_model(&converted.value).map_err(|error| if notices.is_empty() { error } else { format!("{error} ({})", notices.iter().map(|notice| line(notice, false)).collect::<Vec<_>>().join("; ")) })?;
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
+@@ -41,3 +41,11 @@
+ csv = "1"
+ semio-framework-async-macros = { workspace = true }
+ semio-s-plugin-energy-engine-bestest = { workspace = true }
++
++[[test]]
++name = "ventilation-interchange"
++path = "../../🧪️tests/💨️ventilation/🦀️.rs"
++
++[[test]]
++name = "shading-interchange"
++path = "../../🧪️tests/🔆️shading-interchange/🦀️.rs"
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧪️tests/💨️ventilation/🦀️.rs
+@@ -0,0 +1,65 @@
++use semio_framework_pack_json::{Object, Value};
++use semio_s_artifact_energy_model_export as export;
++use semio_s_artifact_energy_model_import as import;
++use semio_s_plugin_energy_engine_bestest as bestest;
++use import::epjson::decode_model;
++
++#[test]
++fn mechanical_ventilation_bestest_authored_roundtrip_and_refusal() {
++    for case in ["650", "950"] {
++        let model = bestest::model(case).expect("case");
++        let (document, notices) = export::epjson::encode_model_with_diagnostics(&model);
++        assert!(!notices.iter().any(|notice| notice.code.as_str() == "epjson.mechanical-ventilation-unsupported"));
++        let imported = decode_model(&document).expect("epJSON").model;
++        let before = &model.mechanical_ventilations[0];
++        let after = &imported.mechanical_ventilations[0];
++        assert_eq!((after.id, after.zone_id, after.schedule_id), (before.id, before.zone_id, before.schedule_id));
++        assert_eq!((after.design_flow_m3_s, after.fan_delta_pressure_pa, after.fan_total_efficiency), (before.design_flow_m3_s, before.fan_delta_pressure_pa, before.fan_total_efficiency));
++        assert_eq!(imported.schedules.daily.iter().find(|s| s.id == after.schedule_id).unwrap().hourly_values, model.schedules.daily.iter().find(|s| s.id == before.schedule_id).unwrap().hourly_values);
++        let records = export::idf::epjson_to_records(&document, export::idf::DICTIONARY).expect("IDF records");
++        let text = export::idf::write_records(&records).expect("IDF text");
++        let idf = import::idf::import_bytes(text.as_bytes()).expect("IDF import").model;
++        let unsupported_idf = text.replace("ZoneVentilation:DesignFlowRate", "ZoneVentilation:WindandStackOpenArea");
++        assert!(import::idf::import_bytes(unsupported_idf.as_bytes()).is_err());
++        assert_eq!(idf.mechanical_ventilations[0].design_flow_m3_s, before.design_flow_m3_s);
++        assert_eq!(idf.mechanical_ventilations[0].schedule_id, before.schedule_id);
++        assert_eq!((idf.mechanical_ventilations[0].id, idf.mechanical_ventilations[0].zone_id), (before.id, before.zone_id));
++        assert_eq!((idf.mechanical_ventilations[0].fan_delta_pressure_pa, idf.mechanical_ventilations[0].fan_total_efficiency), (before.fan_delta_pressure_pa, before.fan_total_efficiency));
++        assert_eq!(idf.schedules.daily.iter().find(|s| s.id == before.schedule_id).unwrap().hourly_values, model.schedules.daily.iter().find(|s| s.id == before.schedule_id).unwrap().hourly_values);
++        let mut fan_model = model.clone();
++        fan_model.mechanical_ventilations[0].fan_delta_pressure_pa = 300.0;
++        fan_model.mechanical_ventilations[0].fan_total_efficiency = 0.6;
++        let (fan_doc, _) = export::epjson::encode_model_with_diagnostics(&fan_model);
++        let fan_result = decode_model(&fan_doc).expect("fan").model;
++        assert_eq!((fan_result.mechanical_ventilations[0].fan_delta_pressure_pa, fan_result.mechanical_ventilations[0].fan_total_efficiency), (300.0, 0.6));
++        let mut duplicate = model.clone();
++        duplicate.mechanical_ventilations.push(before.clone());
++        let (refused, diagnostics) = export::epjson::encode_model_with_diagnostics(&duplicate);
++        assert!(diagnostics.iter().any(|n| n.code.as_str() == "epjson.mechanical-ventilation-unsupported"));
++        assert!(refused.as_object().unwrap().get("ZoneVentilation:DesignFlowRate").is_none());
++        for (field, value) in [("ventilation_type", Value::String("Balanced".into())), ("delta_temperature", Value::from(2.0))] {
++            let mut changed = document.clone();
++            let Value::Object(root) = &mut changed else { unreachable!() };
++            let Some(Value::Object(group)) = root.get_mut("ZoneVentilation:DesignFlowRate") else { unreachable!() };
++            let Some(Value::Object(vent)) = group.get_mut("MechanicalVentilation 64") else { unreachable!() };
++            vent.insert(field, value);
++            assert!(decode_model(&changed).is_err(), "{field}");
++        }
++        let mut changed = document.clone();
++        let Value::Object(root) = &mut changed else { unreachable!() };
++        let Some(Value::Object(group)) = root.get_mut("ZoneVentilation:DesignFlowRate") else { unreachable!() };
++        let duplicate = group.get("MechanicalVentilation 64").unwrap().clone();
++        group.insert("mechanicalventilation 64", duplicate);
++        assert!(decode_model(&changed).is_err());
++        let mut changed = document.clone();
++        let Value::Object(root) = &mut changed else { unreachable!() };
++        let Some(Value::Object(group)) = root.get_mut("Schedule:Compact") else { unreachable!() };
++        let duplicate = group.get("Schedule 7").unwrap().clone();
++        group.insert("SCHEDULE 7", duplicate);
++        assert!(decode_model(&changed).is_err());
++        let mut changed = document.clone();
++        let Value::Object(root) = &mut changed else { unreachable!() };
++        root.insert("ZoneVentilation:WindandStackOpenArea", Value::Object(Object::new()));
++        assert!(decode_model(&changed).is_err());
++    }
++}

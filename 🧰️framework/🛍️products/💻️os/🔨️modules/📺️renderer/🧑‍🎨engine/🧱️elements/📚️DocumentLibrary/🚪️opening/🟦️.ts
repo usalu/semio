@@ -1,4 +1,4 @@
-import type { BrowserEntryV1, BrowserStoreV1 } from "../../../../../🏪️store/🌐️browser-store/🟦️.ts";
+import type { BrowserEntryV1, BrowserStoreV1, BrowserWriteV1 } from "../../../../../🏪️store/🌐️browser-store/🟦️.ts";
 import type { BrowserBlobsV1, BrowserLibraryV1 } from "../../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
 import type { BrowserBlobStore } from "../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
 
@@ -7,7 +7,7 @@ export const browserLibraryBlobsV1 = (cache: BrowserBlobStore): BrowserBlobsV1 =
   get: cache.get,
   hold: cache.hold,
   acknowledge: cache.acknowledge,
-  pin: (holder, blobs) => cache.pin(holder, blobs as Parameters<BrowserBlobStore["pin"]>[1]),
+  pin: (holder, blobs, options) => cache.pin(holder, blobs as Parameters<BrowserBlobStore["pin"]>[1], options),
 });
 
 /** 📇️ The documents this page's programs created and kept in the browser, by the identity their maker answers with: the
@@ -25,7 +25,7 @@ export function createCreatedDocumentsV1(): Readonly<{ keep(documentId: string, 
 
 /** 🧩️ One fresh program instance the shell started for a stored document, not yet shown. */
 export type BrowserDocumentProgramV1 = Readonly<{
-  load(archive: Uint8Array, signal: AbortSignal): Promise<void>;
+  load(archive: Uint8Array, signal: AbortSignal, revision: number): Promise<void>;
   archive(): Promise<Uint8Array>;
   identity(): Promise<string | null>;
   attach(documentId: string, key: string): Promise<boolean>;
@@ -33,7 +33,8 @@ export type BrowserDocumentProgramV1 = Readonly<{
   discard(): Promise<void>;
 }>;
 export type BrowserDocumentOpeningPortV1 = Readonly<{
-  store: Pick<BrowserStoreV1, "read" | "write">;
+  store: Pick<BrowserStoreV1, "read">;
+  writeInitial(id: string, archive: Uint8Array, schema: string): Promise<BrowserWriteV1>;
   start(schema: string): Promise<BrowserDocumentProgramV1 | null>;
   /** 🩹️ Called when the drawing shown is an earlier save, the last one being unreadable. */
   recovered?(): void;
@@ -47,9 +48,9 @@ export async function openBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, 
   try {
     signal.throwIfAborted();
     const stored = await port.store.read(entry.id);
-    if (stored !== null) await program.load(stored.bytes, signal);
+    if (stored !== null) await program.load(stored.bytes, signal, stored.revision);
     else {
-      const written = await port.store.write(entry.id, await program.archive(), null, { schema: entry.schema });
+      const written = await port.writeInitial(entry.id, await program.archive(), entry.schema);
       if (!written.ok) throw Object.assign(new Error("browser-document.not-stored"), { name: written.reason === "quota" ? "QuotaExceededError" : "Error" });
     }
     signal.throwIfAborted();

@@ -31,8 +31,9 @@ fn annual_fan_input_is_information_when_above_the_old_reference() {
     let report = check_full_environment(&document);
     let estimate = report.checks.iter().find(|check| check.id == check_id).unwrap();
     assert_eq!(estimate.status, CheckStatus::Info);
+    assert!((estimate.computed.value - semio_s_plugin_norm_compliance::Quantity::energy_kwh(1400.0).value).abs() < 1e-3, "the row shows the energy it explains");
     assert!(estimate.explanation.en.starts_with("1400.0 kWh/a"));
-    assert!(estimate.explanation.de.starts_with("1400.0 kWh/a"));
+    assert!(estimate.explanation.de.starts_with("1400,0 kWh/a"));
     assert!(estimate.remedies.is_empty());
 
     document.vent_systems[0].fan_t_run_h = 8785.0;
@@ -49,6 +50,130 @@ fn slovenian_monthly_neutral_vectors() {
         let actual = vent_and_envelope_evaluation::slovenia_monthly::monthly_energy_kwh(fields[1], fields[2], fields[3].parse().unwrap(), fields[4].parse().unwrap(), fields[5].parse().ok(), fields[6].parse().ok(), fields[7].parse().ok(), fields[8].parse().ok());
         if fields[9] == "invalid" { assert_eq!(actual, None, "{}", fields[0]); } else { close(actual.unwrap(), fields[9].parse().unwrap(), 1e-8, fields[0]); }
     }
+}
+
+#[test]
+fn recorded_effectiveness_changes_both_outdoor_air_verdicts() {
+    use semio_s_artifact_norm_din16798_model::Din16798Snapshot;
+    let mut document = Din16798Snapshot::compliant_office();
+    document.annex = AnnexChoice::En;
+    document.zones.truncate(1);
+    document.vent_systems.truncate(1);
+    let system_id = document.vent_systems[0].id.clone();
+    document.vent_systems[0].system_type = "central_mech".into();
+    let zone = &mut document.zones[0];
+    zone.vent_system_id = system_id.clone();
+    zone.usage_type = "office".into();
+    zone.vent_method = "method_1_perceived_air_quality".into();
+    zone.pollution_class = "low".into();
+    zone.comfort_category = "II".into();
+    zone.floor_area_m2 = 20.0;
+    zone.occupants = 4;
+    let zone_id = format!("din16798-1.vent.{}", zone.id);
+    let capacity_id = format!("din16798-3.capacity.{system_id}");
+    let baseline = check_full_environment(&document);
+    let unadjusted = baseline.checks.iter().find(|row| row.id == zone_id).unwrap().limit.value;
+    let hygienic = part_1::hygienic_outdoor_air_minimum_m3_h(4, OccupancyType::Office);
+    assert!(unadjusted > hygienic);
+    document.zones[0].outdoor_air_supplied_m3_h = unadjusted;
+    document.vent_systems[0].design_airflow_m3_h = unadjusted;
+    document.zones[0].ventilation_effectiveness = Some(0.5);
+    document.zones[0].ventilation_effectiveness_reference = Some("Commissioning measurement VE-1".into());
+    let report = check_full_environment(&document);
+    let room = report.checks.iter().find(|row| row.id == zone_id).unwrap();
+    let capacity = report.checks.iter().find(|row| row.id == capacity_id).unwrap();
+    assert_eq!(room.limit.value, unadjusted * 2.0);
+    assert_eq!(capacity.computed.value, room.limit.value);
+    assert_eq!((room.status, capacity.status), (CheckStatus::Fail, CheckStatus::Fail));
+
+    document.zones[0].ventilation_effectiveness = Some(4.0);
+    let report = check_full_environment(&document);
+    let room = report.checks.iter().find(|row| row.id == zone_id).unwrap();
+    assert_eq!(room.limit.value, hygienic);
+    assert_eq!((room.status, room.remedies.len()), (if room.unverified_basis() { CheckStatus::UnverifiedBasis } else { CheckStatus::Pass }, 0));
+
+    document.zones[0].ventilation_effectiveness_reference = Some(" ".into());
+    let report = check_full_environment(&document);
+    for id in [&zone_id, &capacity_id] {
+        assert_eq!(report.checks.iter().find(|row| &row.id == id).unwrap().status, CheckStatus::UnverifiedBasis);
+    }
+    document.zones[0].ventilation_effectiveness_reference = Some("Commissioning measurement VE-1".into());
+    document.vent_systems[0].system_type = "natural".into();
+    let report = check_full_environment(&document);
+    for id in [&zone_id, &capacity_id] {
+        assert_eq!(report.checks.iter().find(|row| &row.id == id).unwrap().status, CheckStatus::UnverifiedBasis);
+    }
+}
+
+#[test]
+fn limit_concentration_airflow_stays_unverified_until_the_co2_emission_is_confirmed() {
+    use semio_s_artifact_norm_din16798_model::Din16798Snapshot;
+    const EMISSION: &str = "ndp.en16798-1.co2-emission.person";
+    let mut document = Din16798Snapshot::compliant_office();
+    document.zones.truncate(1);
+    document.vent_systems.truncate(1);
+    let system_id = document.vent_systems[0].id.clone();
+    document.vent_systems[0].system_type = "central_mech".into();
+    document.vent_systems[0].design_airflow_m3_h = 1000.0;
+    let zone = &mut document.zones[0];
+    zone.vent_system_id = system_id.clone();
+    zone.usage_type = "office".into();
+    zone.vent_method = "method_2_limit_concentration".into();
+    zone.comfort_category = "II".into();
+    zone.occupants = 4;
+    let zone_id = format!("din16798-1.vent.{}", zone.id);
+    let capacity_id = format!("din16798-3.capacity.{system_id}");
+    for (annex, required) in [(AnnexChoice::En, 100.0), (AnnexChoice::De, 80_000.0 / 550.0)] {
+        document.annex = annex;
+        for (supplied, status) in [(200.0, CheckStatus::UnverifiedBasis), (80.0, CheckStatus::UnverifiedBasis), (50.0, CheckStatus::Fail)] {
+            document.zones[0].outdoor_air_supplied_m3_h = supplied;
+            let report = check_full_environment(&document);
+            let room = report.checks.iter().find(|row| row.id == zone_id).unwrap();
+            assert_eq!(room.status, status, "{annex:?} {supplied}: only the hygienic minimum decides on its own");
+            close(room.limit.value, required, 1e-9, "the airflow requirement stays visible");
+            assert_eq!(*room.ndps(), ["ndp.en16798-1.co2-emission.person", "ndp.en16798-1.co2.category-ii", "ndp.en16798-1.outdoor-air.hygienic-min"]);
+            assert_eq!(room.remedies.is_empty(), status != CheckStatus::Fail);
+        }
+    }
+    document.annex = AnnexChoice::En;
+    document.zones[0].outdoor_air_supplied_m3_h = 100.0;
+    document.zones[0].ventilation_effectiveness = Some(0.5);
+    document.zones[0].ventilation_effectiveness_reference = Some("Commissioning measurement VE-1".into());
+    for (capacity, status) in [(250.0, CheckStatus::UnverifiedBasis), (150.0, CheckStatus::UnverifiedBasis), (90.0, CheckStatus::Fail)] {
+        document.vent_systems[0].design_airflow_m3_h = capacity;
+        let report = check_full_environment(&document);
+        let row = report.checks.iter().find(|row| row.id == capacity_id).unwrap();
+        assert_eq!(row.status, status, "{capacity}: the assigned airflow decides on its own");
+        close(row.computed.value, 200.0, 1e-9, "the capacity requirement stays visible");
+        assert!(row.ndps().iter().any(|id| id == EMISSION));
+    }
+}
+
+/// 🏢️ Method 2 sizes the air for the persons alone; while method 1 asks for more than is supplied, the row stays open and names both flows.
+#[test]
+fn a_flow_for_the_persons_alone_stays_open_while_the_building_asks_for_more() {
+    let mut document = semio_s_artifact_norm_din16798_model::Din16798Snapshot { annex: AnnexChoice::En, ..semio_s_artifact_norm_din16798_model::Din16798Snapshot::compliant_office() };
+    document.zones[0].vent_method = "method_2_limit_concentration".into();
+    document.zones[0].occupants = 1;
+    for (effectiveness, persons, building) in [(None, 25.0, 529.2), (Some(0.5), 50.0, 1058.4)] {
+        document.zones[0].ventilation_effectiveness = effectiveness;
+        document.zones[0].ventilation_effectiveness_reference = effectiveness.map(|_| "commissioning record".into());
+        close(part_3::perceived_air_beside_dilution_m3_h(&document, &document.zones[0]).unwrap(), building, 1e-9, "method 1");
+        for (supplied, asks) in [(persons, true), (building + 0.1, false)] {
+            document.zones[0].outdoor_air_supplied_m3_h = supplied;
+            let report = check_full_environment(&document);
+            let row = report.checks.iter().find(|row| row.id == "din16798-1.vent.zone-office").unwrap();
+            assert_eq!(row.status, CheckStatus::UnverifiedBasis, "{supplied}");
+            close(row.limit.value, persons, 1e-9, "method 2");
+            for flow in [persons, building] {
+                let shown = format!("{flow:.1}");
+                assert!(row.explanation.en.contains(&shown) && row.explanation.de.contains(&shown.replace('.', ",")), "{supplied}: {shown}");
+            }
+            assert_eq!((row.explanation.en.contains("Confirm that the building"), row.explanation.de.contains("Bestätigen, dass das Gebäude")), (asks, asks), "{supplied}");
+        }
+    }
+    document.zones[0].vent_method = "method_1_perceived_air_quality".into();
+    assert_eq!(part_3::perceived_air_beside_dilution_m3_h(&document, &document.zones[0]), None);
 }
 
 #[test]
@@ -118,6 +243,38 @@ fn the_predicted_mean_vote_and_dissatisfied_equal_the_oracle() {
 fn the_predicted_mean_vote_reproduces_the_published_iso_7730_table() {
     for row in section("iso7730_table_d1") {
         close(part_1::pmv_iso7730(number(&row, "t_op"), number(&row, "rh"), number(&row, "v"), number(&row, "met"), number(&row, "clo")), number(&row, "pmv"), 0.011, &format!("{row}"));
+    }
+}
+
+#[test]
+fn a_vote_exactly_at_its_limit_is_not_met() {
+    use ComfortCategory::{I, II, III, IV};
+    let quantity = |value| Quantity::new(QuantityKind::Dimensionless, value);
+    for category in [I, II, III, IV] {
+        for limit in [part_1::pmv_limit(category), part_1::ppd_limit(category)] {
+            for (value, missed) in [(limit.next_down(), false), (limit, true), (limit.next_up(), true)] {
+                let check = CheckResult::assess("din16798-1.pmv.test", "DIN EN 16798-1", ClauseId::new("EN 16798-1", "§7.2.2", "PMV"), SubjectRef::new("", "zones", loc("Zone", "Zone")), loc("Vote", "Votum")).annex(AnnexChoice::De);
+                let row = vote_basis(check.utilization(quantity(value), quantity(limit)), 0.1, value, limit).build();
+                assert_eq!(row.status == CheckStatus::Fail, missed, "{category:?}: {value} against {limit}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_vote_that_does_not_settle_is_open_and_never_graded() {
+    assert!(part_1::pmv_iso7730(24.5, 45.0, 0.0, 1.2, 20.0).is_nan(), "20 clo in still air swings between two clothing temperatures");
+    assert!(part_1::invert_t_op_for_pmv(45.0, 0.0, 1.2, 20.0, 0.5, true).is_none());
+    assert!(part_1::pmv_iso7730(24.5, 45.0, 0.0, 1.2, 3.0).is_finite());
+    let mut document = semio_s_artifact_norm_din16798_model::Din16798Snapshot::compliant_office();
+    document.zones[0].air_speed_m_s = 0.0001;
+    document.zones[0].clothing_clo = 20.0;
+    let report = check_full_environment(&document);
+    for key in ["pmv", "ppd"] {
+        let row = report.checks.iter().find(|row| row.id == format!("din16798-1.{key}.summer.zone-office")).unwrap();
+        assert_eq!((row.status, row.rated_utilisation(), row.remedies.is_empty()), (CheckStatus::UnverifiedBasis, None, true), "{key}");
+        assert!(row.explanation.en.contains("Outside the range of our model") && row.explanation.en.contains("clothing"), "{key}");
+        assert!(row.explanation.de.contains("Außerhalb des Bereichs unseres Modells") && row.explanation.de.contains("Bekleidung"), "{key}");
     }
 }
 
@@ -292,6 +449,82 @@ fn lighting_and_equipment_noise_reproduce_the_published_profile_values() {
         let usage = parse_usage(columns[1]);
         let cat = parse_category(columns[2]);
         assert_eq!(part_1::illuminance_min_lx(usage), columns[3].parse().ok(), "{line}");
-        assert_eq!(part_1::acoustic_limit_db(annex, usage, cat), columns[4].parse().ok(), "{line}");
+        assert_eq!(part_1::acoustic_limit_for_room(annex, columns[1], cat), columns[4].parse().ok(), "{line}");
+    }
+}
+
+#[test]
+fn residential_co2_room_types_match_neutral_table() {
+    for row in include_str!("../../🏠️zone-evaluation/residential-co2.tsv").lines().skip(1) {
+        let c: Vec<_> = row.split('\t').collect();
+        let cat = parse_category(c[1]);
+        let airflow = part_1::required_outdoor_air_for_room(AnnexChoice::En, VentMethod::Method2LimitConcentration, 1, 25.0, cat, OccupancyType::Residential, PollutionClass::Low, c[0]);
+        let expected = c[2].parse::<f64>().ok();
+        assert_eq!(part_1::residential_co2_above_outdoor_ppm(c[0], cat), expected, "{row}");
+        let gap = if expected.is_some() { part_1::OutdoorAirBasisGap::ResidentialEmissionRate } else { part_1::OutdoorAirBasisGap::ResidentialRoomType };
+        assert_eq!(airflow, Err(gap), "{row}");
+    }
+}
+
+#[test]
+fn residential_supply_requires_a_documented_supply_room() {
+    for row in include_str!("../../🏠️zone-evaluation/residential-supply.tsv").lines().skip(1) {
+        let c: Vec<_> = row.split('\t').collect();
+        let method = VentMethod::parse(c[0]);
+        let result = part_1::required_outdoor_air_for_room(AnnexChoice::En, method, 2, 20.0, ComfortCategory::II, OccupancyType::Residential, PollutionClass::Low, c[1]);
+        if c[2] == "unverified" {
+            assert_eq!(result, Err(part_1::OutdoorAirBasisGap::ResidentialRoomType), "{row}");
+        } else {
+            assert!((result.unwrap() - c[2].parse::<f64>().unwrap()).abs() < 1e-10, "{row}");
+        }
+    }
+}
+
+#[test]
+fn german_residential_temperature_requires_the_unit_scope() {
+    for row in include_str!("../../🏠️zone-evaluation/german-residential-temperature.tsv").lines().skip(1) {
+        let c: Vec<_> = row.split('\t').collect();
+        let mut document = semio_s_artifact_norm_din16798_model::Din16798Snapshot::residential_method3();
+        let zone = &mut document.zones[0];
+        zone.usage_type = c[0].into();
+        zone.comfort_model = c[2].into();
+        zone.metabolic_rate_met = c[3].parse().unwrap();
+        zone.comfort_category = c[4].into();
+        zone.air_speed_m_s = c[7].parse().unwrap();
+        zone.clothing_clo = c[8].parse().unwrap();
+        if c[1] == "missing" { zone.unoccupied_ventilation = None; }
+        else { zone.unoccupied_ventilation.as_mut().unwrap().assessed_area_m2 = c[1].parse().unwrap(); }
+        let actual = part_1::seasonal_design_temperatures_for_zone(AnnexChoice::De, zone, parse_category(c[4]));
+        if c[5] == "unverified" { assert_eq!(actual, None, "{row}"); }
+        else { assert_eq!(actual, Some((c[5].parse().unwrap(), c[6].parse().unwrap())), "{row}"); }
+    }
+}
+
+#[test]
+fn german_large_dwelling_method1_matches_neutral_vectors() {
+    for row in include_str!("../../🏠️zone-evaluation/german-dwelling-airflow.tsv").lines().skip(1) {
+        let c: Vec<_> = row.split('\t').collect();
+        let mut document = semio_s_artifact_norm_din16798_model::Din16798Snapshot::residential_method3();
+        let zone = &mut document.zones[0];
+        zone.usage_type = c[0].into(); zone.comfort_category = c[2].into(); zone.vent_method = c[3].into(); zone.pollution_class = c[4].into();
+        zone.occupants = c[5].parse().unwrap(); zone.floor_area_m2 = c[6].parse().unwrap();
+        if c[1] == "missing" { zone.unoccupied_ventilation = None; } else { zone.unoccupied_ventilation.as_mut().unwrap().assessed_area_m2 = c[1].parse().unwrap(); }
+        let result = part_1::required_outdoor_air_for_zone(AnnexChoice::De, zone);
+        if c[7] == "unverified" { assert!(result.is_err(), "{row}"); } else { assert!((result.unwrap() - c[7].parse::<f64>().unwrap()).abs() < 1e-9, "{row}"); }
+    }
+}
+
+#[test]
+fn german_personal_fan_correction_matches_neutral_vectors() {
+    for row in include_str!("../../🏠️zone-evaluation/personal-fan.tsv").lines().skip(1) {
+        let c: Vec<_> = row.split('\t').collect();
+        let mut document = semio_s_artifact_norm_din16798_model::Din16798Snapshot::compliant_office();
+        let zone = &mut document.zones[0];
+        zone.usage_type = c[1].into(); zone.comfort_category = c[2].into(); zone.comfort_model = c[3].into();
+        zone.t_op_summer_c = c[4].parse().unwrap(); zone.metabolic_rate_met = c[5].parse().unwrap();
+        zone.clothing_clo = c[6].parse().unwrap(); zone.air_speed_m_s = c[7].parse().unwrap();
+        let annex = if c[0] == "De" { AnnexChoice::De } else { AnnexChoice::En };
+        let correction = part_1::personal_fan_temperature_correction(annex, zone);
+        assert_eq!(correction, c[8].parse().ok(), "{row}");
     }
 }

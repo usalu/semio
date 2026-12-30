@@ -5,7 +5,6 @@ use super::checks::{self, Sec};
 use super::layout::{class_of, Class};
 use super::model::{En1992Snapshot, RcMember, SupportCondition};
 use super::norm::ActionFactors;
-use super::reinforcement::is_top;
 use std::f64::consts::PI;
 
 const MM: f64 = 1.0e-3;
@@ -31,6 +30,7 @@ pub struct Effects {
 /// 🪨️ Crack-control state of a bending member (EN 1992-1-1 7.3.4).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CrackState {
+    pub hogging: bool,
     pub x: f64,
     pub hc_eff: f64,
     pub rho_p_eff: f64,
@@ -131,8 +131,16 @@ fn depth_along(sec: &Sec, theta: f64) -> f64 {
     hi - lo
 }
 
+/// 🎨️ Compression strips of a drawn capacity curve; the moments differ from those of the checks by about 1e-6.
+const DRAWN_STRIPS: usize = 120;
+
+fn drawn(sec: &Sec) -> Sec {
+    Sec { steps: DRAWN_STRIPS, ..sec.clone() }
+}
+
 /// 🕸️ The N-My-Mz capacity surface by strain compatibility on the polygon: one row per neutral-axis depth of [`X_LADDER`] (the first row is centric tension), `angles + 1` columns around the section (the last repeats the first); `mz = Σ F y`.
 pub fn surface(sec: &Sec, angles: usize) -> Vec<Vec<Resultant>> {
+    let sec = &drawn(sec);
     let mut rows = vec![vec![tension(sec); angles + 1]];
     for rel in X_LADDER {
         rows.push((0..=angles).map(|k| {
@@ -145,6 +153,7 @@ pub fn surface(sec: &Sec, angles: usize) -> Vec<Vec<Resultant>> {
 
 /// ⭕️ The `(My, Mz)` capacity ring at normal force `n` (N, compression positive) around the section, convex-hull ready.
 pub fn slice(sec: &Sec, n: f64, angles: usize) -> Vec<[f64; 2]> {
+    let sec = &drawn(sec);
     (0..angles)
         .filter_map(|k| {
             let theta = 2.0 * PI * k as f64 / angles as f64;
@@ -160,15 +169,13 @@ pub fn deflection(sec: &Sec, member: &RcMember, xi: f64) -> f64 {
     characteristic_line_load(member) * member.span.powi(4) / ei * deflection_coefficient(member.support, xi)
 }
 
-/// 🪨️ Crack spacing of EN 1992-1-1 7.3.4 for the elastic cracked state of the general section under the quasi-permanent moment and normal force of the member: the neutral axis from [`Sec::elastic`], A_c,eff from the outline, k1 = 0,8, k2 = 0,5 and k3, k4 from the registry of the annex.
-pub fn crack_state(sec: &Sec, member: &RcMember, factors: &ActionFactors) -> Option<CrackState> {
-    let annex = factors.annex();
-    let effects = checks::combine_member_actions(member, factors);
-    let qp = checks::governing(&effects, "sls_qp")?;
-    let state = sec.elastic(qp.m_ed.abs() * 1.0e3, -qp.n_ed, false)?;
-    let phi = member.longitudinal.iter().filter(|l| !is_top(l.position)).map(|l| l.diameter).fold(0.0, f64::max);
-    let (hc, ac) = sec.crack_zone(state.x);
-    let rho_p_eff = sec.tension_area() / ac.max(1e-9);
-    (phi > 0.0 && rho_p_eff > 0.0).then(|| CrackState { x: state.x * MM, hc_eff: hc * MM, rho_p_eff, sr_max: checks::ndp(annex, "ndp.en1992.k3-crack") * member.cover + 0.8 * 0.5 * checks::ndp(annex, "ndp.en1992.k4-crack") * phi / rho_p_eff })
+/// 🪨️ Crack spacing of EN 1992-1-1 7.3.4 for the elastic cracked state of the general section in the quasi-permanent combination that governs the crack width: the numbers of the crack-width check itself, see [`checks::crack_width_after`].
+pub fn crack_state(document: &En1992Snapshot, member: &RcMember) -> Option<CrackState> {
+    let annex = document.annex;
+    let (concrete, steel) = (document.concrete(&member.concrete_grade_id)?, document.reinforcement(&member.reinforcement_grade_id)?);
+    let (effects, sections) = checks::member_design(document, member)?;
+    let (qp, _) = checks::governing_crack(member, &sections, annex, concrete.f_ck, steel.e_s, &effects)?;
+    let checks::Face { hogging, .. } = sections.at(qp);
+    let crack = checks::crack_width_after(&checks::crack_case(member, sections.at(qp), annex, concrete.f_ck, steel.e_s, qp.m_ed, qp.n_ed), |_| Some(true)).ok()?;
+    (crack.rho_p > 0.0).then(|| CrackState { hogging: *hogging, x: crack.x * MM, hc_eff: crack.hc_eff * MM, rho_p_eff: crack.rho_p, sr_max: crack.sr_max * MM })
 }
-

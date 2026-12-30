@@ -1,0 +1,27 @@
+const preimage='{"stagePreimage":true}';
+const results=[];
+for(const [i,test] of cases.entries()){
+ const entry=join(root,`case-${i}`),native=join(entry,"native"),file=join(native,"repo"),trace=join(entry,"trace"),pending=join(native,"stage.pending"),gate=join(native,"gate.json");
+ await mkdir(native,{recursive:true});
+ await writeFile(file,script,{mode:0o755});
+ await writeFile(gate,preimage);
+ const before=await lstat(gate);
+ const args:Parameters<typeof witnessedResume>=[checkpointText,checkpointSignature,expectedCheckpoint,store,witness,witnessSignature,()=>pin,()=>now];
+ const token=await scratchFiveAuthority(args,document,signature,files,30000,signal,()=>now);assert(token);
+ testNativeAuthorityV1(entry,token);
+ const report={version:1,ok:true,digest:source,nativeReadinessPolicy:{version:2,policies:{...policies,storeGate:test.valid?policies.storeGate:"0".repeat(64)}}};
+ const ok=await gateNativeV1(entry,undefined,{TRACE:trace,PENDING:pending,SELF_REPORT:JSON.stringify(report)},{gateMs:2000,gateRetryMs:60000});
+ const after=await lstat(gate);
+ const preserved=before.ino===after.ino&&await readFile(gate,"utf8")===preimage;
+ const marker=await readFile(pending,"utf8")==="custody";
+ const selected=Boolean(nativeEngineV1(entry,entry,{}));
+ const count=(await readFile(trace)).length;
+ results.push({step:test.step,ok,preserved,marker,selected,count});
+}
+store.close();
+await writeFile(join(root,"results.json"),JSON.stringify({results,mode:MODE,preimage,binary,synthetic:true}),{flag:"wx"});
+console.log(JSON.stringify({root,mode:MODE,results}));
+for(const [i,outcome] of results.entries()){
+ const {valid,...expected}=cases[i]!;
+ assert.deepEqual(outcome,expected,expected.step);
+}

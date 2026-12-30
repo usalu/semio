@@ -24,6 +24,7 @@ semio-s-plugin-norm-mechanics = { workspace = true }
 semio-s-plugin-norm-structural-scene = { workspace = true }
 
 [dev-dependencies]
+semio-s-artifact-norm-en1999-model = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1999-mutations = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true, features = ["compliance-testing"] }
 serde_json = { workspace = true }

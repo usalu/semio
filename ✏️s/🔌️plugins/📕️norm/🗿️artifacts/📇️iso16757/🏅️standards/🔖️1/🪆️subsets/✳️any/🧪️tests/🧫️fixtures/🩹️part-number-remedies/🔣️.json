@@ -1,0 +1,280 @@
+{
+  "document": "../🧬️mutations/🚦️change-script-limits/✅apply/🔣️.before.json",
+  "check": "iso16757.5.6.10.partNumber",
+  "cases": [
+    {
+      "id": "step-limit",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn + 1"
+        },
+        {
+          "at": "/scriptLimits/maxSteps",
+          "value": 2
+        }
+      ],
+      "remedies": [
+        {
+          "path": "scriptLimits.maxSteps",
+          "applicable": true,
+          "required": 10000
+        }
+      ]
+    },
+    {
+      "id": "recursion-limit",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "(((dn)))"
+        },
+        {
+          "at": "/scriptLimits/maxRecursion",
+          "value": 2
+        }
+      ],
+      "remedies": [
+        {
+          "path": "scriptLimits.maxRecursion",
+          "applicable": true,
+          "required": 64
+        }
+      ]
+    },
+    {
+      "id": "recursion-limit-above-the-default",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "(((dn + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1)))"
+        }
+      ],
+      "remedies": [
+        {
+          "path": "scriptLimits.maxRecursion",
+          "applicable": true,
+          "required": 128
+        }
+      ]
+    },
+    {
+      "id": "recursion-limit-behind-a-first-input",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn + ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((dn))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
+        }
+      ],
+      "remedies": [
+        {
+          "path": "scriptLimits.maxRecursion",
+          "applicable": true,
+          "required": 256
+        }
+      ]
+    },
+    {
+      "id": "recursion-deeper-than-the-application-allows",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1"
+        },
+        {
+          "at": "/scriptLimits/maxRecursion",
+          "value": 1000
+        }
+      ],
+      "remedies": [
+        {
+          "path": "partNumberRule.source",
+          "applicable": false
+        }
+      ]
+    },
+    {
+      "id": "timeout",
+      "edits": [
+        {
+          "at": "/scriptLimits/timeoutMs",
+          "value": 0
+        }
+      ],
+      "remedies": [
+        {
+          "path": "scriptLimits.timeoutMs",
+          "applicable": true,
+          "required": 50
+        }
+      ]
+    },
+    {
+      "id": "division-by-a-zero-input",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "100 / dn"
+        },
+        {
+          "at": "/partNumberInputs",
+          "value": {
+            "dn": {
+              "kind": "decimal",
+              "value": 0.0
+            }
+          }
+        }
+      ],
+      "remedies": [
+        {
+          "path": "partNumberInputs.dn",
+          "applicable": false
+        },
+        {
+          "path": "partNumberRule.source",
+          "applicable": false
+        }
+      ]
+    },
+    {
+      "id": "division-by-a-difference",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn / (dn - 50)"
+        }
+      ],
+      "remedies": [
+        {
+          "path": "partNumberRule.source",
+          "applicable": false
+        }
+      ]
+    },
+    {
+      "id": "unknown-name",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn + width"
+        }
+      ],
+      "remedies": [
+        {
+          "path": "partNumberInputs",
+          "applicable": false
+        },
+        {
+          "path": "partNumberRule.source",
+          "applicable": false
+        }
+      ]
+    },
+    {
+      "id": "input-without-a-number",
+      "edits": [
+        {
+          "at": "/partNumberInputs",
+          "value": {
+            "dn": {
+              "kind": "text",
+              "value": "wide"
+            }
+          }
+        }
+      ],
+      "remedies": [
+        {
+          "path": "partNumberInputs.dn",
+          "applicable": false
+        }
+      ]
+    },
+    {
+      "id": "no-calculation",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn % 3"
+        }
+      ],
+      "remedies": [
+        {
+          "path": "partNumberRule.source",
+          "applicable": false
+        }
+      ]
+    },
+    {
+      "id": "refused-call",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "fetch(dn)"
+        }
+      ],
+      "remedies": [
+        {
+          "path": "partNumberRule.source",
+          "applicable": false
+        }
+      ]
+    },
+    {
+      "id": "no-matching-row",
+      "edits": [
+        {
+          "at": "/partNumberRule",
+          "value": {
+            "kind": "table",
+            "rows": [
+              {
+                "dn": "999",
+                "code": "CV999"
+              }
+            ],
+            "outputColumn": "code"
+          }
+        }
+      ],
+      "remedies": [
+        {
+          "path": "partNumberInputs",
+          "applicable": false
+        },
+        {
+          "path": "partNumberRule.rows",
+          "applicable": false
+        }
+      ]
+    },
+    {
+      "id": "no-output-in-the-matching-row",
+      "edits": [
+        {
+          "at": "/partNumberRule",
+          "value": {
+            "kind": "table",
+            "rows": [
+              {
+                "dn": "50"
+              }
+            ],
+            "outputColumn": "code"
+          }
+        }
+      ],
+      "remedies": [
+        {
+          "path": "partNumberRule.outputColumn",
+          "applicable": false
+        },
+        {
+          "path": "partNumberRule.rows",
+          "applicable": false
+        }
+      ]
+    }
+  ]
+}

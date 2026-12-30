@@ -64,177 +64,1031 @@ message En1991Diff {
   // @state artifact
   optional double fire_compartment_height = 31;
   // @state artifact
-  optional double fire_opening_factor = 32;
+  optional double fire_enclosing_area = 32;
   // @state artifact
-  optional double fire_thermal_inertia = 33;
+  optional double fire_opening_factor = 33;
   // @state artifact
-  optional string fire_occupancy = 34;
+  optional double fire_thermal_inertia = 34;
   // @state artifact
-  optional double fire_load_density_qf = 35;
+  optional string fire_occupancy = 35;
   // @state artifact
-  optional double assumed_qf_d = 36;
+  optional double fire_load_density_qf = 36;
   // @state artifact
-  optional string construction_activity = 37;
+  optional double assumed_qf_d = 37;
   // @state artifact
-  optional double assumed_construction_qk = 38;
+  optional string construction_activity = 38;
   // @state artifact
-  optional string structure_kind = 39;
+  optional double assumed_construction_qk = 39;
   // @state artifact
-  optional uint32 bridge_lane = 40;
+  optional string structure_kind = 40;
   // @state artifact
-  optional double bridge_span = 41;
+  optional uint32 bridge_lane = 41;
   // @state artifact
-  optional double bridge_lane_width = 42;
+  optional double bridge_span = 42;
   // @state artifact
-  optional double assumed_bridge_tandem = 43;
+  optional double bridge_lane_width = 43;
   // @state artifact
-  optional double assumed_bridge_udl = 44;
+  optional double assumed_bridge_tandem = 44;
   // @state artifact
-  optional double assumed_bridge_lm2 = 45;
+  optional double assumed_bridge_udl = 45;
   // @state artifact
-  optional double assumed_bridge_footway = 46;
+  optional double assumed_bridge_lm2 = 46;
   // @state artifact
-  optional double assumed_bridge_lm3 = 47;
+  optional double assumed_bridge_footway = 47;
   // @state artifact
-  optional double assumed_bridge_lm4 = 48;
+  optional double assumed_bridge_lm3 = 48;
   // @state artifact
-  optional string bridge_load_group = 49;
+  optional double assumed_bridge_lm4 = 49;
   // @state artifact
-  optional bool crane_claimed = 50;
+  optional string bridge_load_group = 50;
   // @state artifact
-  optional string crane_class = 51;
+  optional bool crane_claimed = 51;
   // @state artifact
-  optional string hoist_class = 52;
+  optional string crane_class = 52;
   // @state artifact
-  optional double hoisting_speed = 53;
+  optional string hoist_class = 53;
   // @state artifact
-  optional double assumed_crane_wheel = 54;
+  optional double hoisting_speed = 54;
   // @state artifact
-  optional double assumed_crane_horizontal = 55;
+  optional double assumed_crane_wheel = 55;
   // @state artifact
-  optional bool silo_claimed = 56;
+  optional double assumed_crane_horizontal = 56;
   // @state artifact
-  optional string silo_kind = 57;
+  optional bool silo_claimed = 57;
   // @state artifact
-  optional double silo_bulk_density = 58;
+  optional string silo_kind = 58;
   // @state artifact
-  optional double silo_height = 59;
+  optional double silo_bulk_density = 59;
   // @state artifact
-  optional double silo_hydraulic_radius = 60;
+  optional double silo_height = 60;
   // @state artifact
-  optional double silo_mu = 61;
+  optional double silo_hydraulic_radius = 61;
   // @state artifact
-  optional double silo_k = 62;
+  optional double silo_mu = 62;
   // @state artifact
-  optional double assumed_silo_pressure = 63;
+  optional double silo_k = 63;
   // @state artifact
-  optional double assumed_silo_patch = 64;
+  optional double assumed_silo_pressure = 64;
   // @state artifact
-  optional double assumed_silo_wall_friction = 65;
+  optional double assumed_silo_patch = 65;
   // @state artifact
-  optional double bridge_tandem_x = 66;
+  optional double assumed_silo_wall_friction = 66;
   // @state artifact
-  optional double rail_alpha = 67;
+  optional double bridge_tandem_x = 67;
   // @state artifact
-  optional double assumed_rail_lm71 = 68;
+  optional double rail_alpha = 68;
   // @state artifact
-  optional double assumed_rail_lm71_udl = 69;
+  optional double assumed_rail_lm71 = 69;
   // @state artifact
-  optional double assumed_rail_sw0 = 70;
+  optional double assumed_rail_lm71_udl = 70;
   // @state artifact
-  optional double assumed_rail_sw2 = 71;
+  optional double assumed_rail_sw0 = 71;
   // @state artifact
-  optional double crane_x = 72;
+  optional double assumed_rail_sw2 = 72;
   // @state artifact
-  optional double crane_runway_length = 73;
+  optional double crane_x = 73;
   // @state artifact
-  optional double crane_wheel_base = 74;
+  optional double crane_runway_length = 74;
   // @state artifact
-  optional double silo_diameter = 75;
+  optional double crane_wheel_base = 75;
   // @state artifact
-  optional double silo_eccentricity = 76;
+  optional double silo_diameter = 76;
   // @state artifact
-  optional double silo_hopper_angle_deg = 77;
+  optional double silo_eccentricity = 77;
   // @state artifact
-  optional double bridge_curve_radius = 78;
+  optional double silo_hopper_angle_deg = 78;
   // @state artifact
-  optional string fire_load_basis = 79;
+  optional double bridge_curve_radius = 79;
   // @state artifact
-  En1991FloorDelta floors = 80;
+  optional string fire_load_basis = 80;
   // @state artifact
-  En1991SelfWeightElementDelta self_weight_elements = 81;
+  En1991FloorDelta floors = 81;
   // @state artifact
-  En1991RoofDelta roofs = 82;
+  En1991SelfWeightElementDelta self_weight_elements = 82;
   // @state artifact
-  En1991WindFaceDelta wind_faces = 83;
+  En1991RoofDelta roofs = 83;
   // @state artifact
-  En1991AccidentalCaseDelta accidental_cases = 84;
+  En1991WindFaceDelta wind_faces = 84;
   // @state artifact
-  En1991BridgeLaneDelta bridge_lanes = 85;
+  En1991AccidentalCaseDelta accidental_cases = 85;
   // @state artifact
-  En1991ConstructionStageDelta construction_stages = 86;
+  En1991BridgeLaneDelta bridge_lanes = 86;
   // @state artifact
-  En1991RoofSurfaceDelta roof_surfaces = 87;
+  En1991ConstructionStageDelta construction_stages = 87;
   // @state artifact
-  En1991PlacementDelta placements = 88;
+  En1991RoofSurfaceDelta roof_surfaces = 88;
   // @state artifact
-  En1991SpecialVehicleDelta special_vehicles = 89;
+  En1991PlacementDelta placements = 89;
   // @state artifact
-  En1991WindBridgeDelta wind_bridges = 90;
+  En1991SpecialVehicleDelta special_vehicles = 90;
   // @state artifact
-  En1991DynamicElementDelta dynamic_elements = 91;
+  En1991WindBridgeDelta wind_bridges = 91;
   // @state artifact
-  En1991ImpactActionDelta impact_actions = 92;
+  En1991DynamicElementDelta dynamic_elements = 92;
   // @state artifact
-  En1991InternalExplosionDelta internal_explosions = 93;
+  En1991ImpactActionDelta impact_actions = 93;
   // @state artifact
-  En1991ThermalSectionDelta thermal_sections = 94;
+  En1991InternalExplosionDelta internal_explosions = 94;
   // @state artifact
-  CaseRowDelta cases = 95;
+  En1991ThermalSectionDelta thermal_sections = 95;
   // @state artifact
-  En1991HelicopterLandingDelta helicopter_landings = 96;
+  CaseRowDelta cases = 96;
   // @state artifact
-  En1991TieRunDelta tie_runs = 97;
+  En1991HelicopterLandingDelta helicopter_landings = 97;
   // @state artifact
-  En1991ConstructionLoadDelta construction_loads = 98;
-  // @state artifact
-  En1991FallingLoadDelta falling_loads = 99;
-  // @state artifact
-  En1991ExecutionImperfectionDelta execution_imperfections = 100;
-  // @state artifact
-  En1991DerailmentCaseDelta derailment_cases = 101;
-  // @state artifact
-  En1991CraneHoistDelta crane_hoists = 102;
-  // @state artifact
-  En1991FootbridgeDelta footbridges = 103;
-  // @state artifact
-  En1991RailDynamicDelta rail_dynamics = 104;
-  // @state artifact
-  En1991LoadDispersalDelta load_dispersals = 105;
-  // @state artifact
-  En1991BulkSolidDelta bulk_solids = 106;
-  // @state artifact
-  En1991RotatingMachineDelta rotating_machines = 107;
-  // @state artifact
-  En1991DustExplosionDelta dust_explosions = 108;
-  // @state artifact
-  En1991RailLoadGroupDelta rail_load_groups = 109;
-  // @state artifact
-  En1991RailDerailmentDelta rail_derailments = 110;
-  // @state artifact
-  En1991FatigueModelDelta fatigue_models = 111;
-  // @state artifact
-  En1991SupportCollisionDelta support_collisions = 112;
-  // @state artifact
-  En1991LocalFireDelta local_fires = 113;
-  // @state artifact
-  En1991SnowGuardDelta snow_guards = 114;
+  En1991TieRunDelta tie_runs = 98;
+  // @state artifact
+  En1991ConstructionLoadDelta construction_loads = 99;
+  // @state artifact
+  En1991FallingLoadDelta falling_loads = 100;
+  // @state artifact
+  En1991ExecutionImperfectionDelta execution_imperfections = 101;
+  // @state artifact
+  En1991DerailmentCaseDelta derailment_cases = 102;
+  // @state artifact
+  En1991CraneHoistDelta crane_hoists = 103;
+  // @state artifact
+  En1991FootbridgeDelta footbridges = 104;
+  // @state artifact
+  En1991RailDynamicDelta rail_dynamics = 105;
+  // @state artifact
+  En1991LoadDispersalDelta load_dispersals = 106;
+  // @state artifact
+  En1991BulkSolidDelta bulk_solids = 107;
+  // @state artifact
+  En1991RotatingMachineDelta rotating_machines = 108;
+  // @state artifact
+  En1991DustExplosionDelta dust_explosions = 109;
+  // @state artifact
+  En1991RailLoadGroupDelta rail_load_groups = 110;
+  // @state artifact
+  En1991RailDerailmentDelta rail_derailments = 111;
+  // @state artifact
+  En1991FatigueModelDelta fatigue_models = 112;
+  // @state artifact
+  En1991SupportCollisionDelta support_collisions = 113;
+  // @state artifact
+  En1991LocalFireDelta local_fires = 114;
+  // @state artifact
+  En1991SnowGuardDelta snow_guards = 115;
+}
+message En1991FloorPatch {
+  optional string category = 1;
+  optional double area = 2;
+  optional double assumed_qk = 3;
+  optional double assumed_qk_concentrated = 4;
+  optional double assumed_partitions = 5;
+}
+message En1991FloorRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991FloorInsertion {
+  uint64 index = 1;
+  FloorArea row = 2;
+}
+message En1991FloorRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991FloorModification {
+  string id = 1;
+  En1991FloorPatch patch = 2;
+}
+message En1991FloorDelta {
+  repeated En1991FloorRemoval removed = 1;
+  repeated En1991FloorInsertion inserted = 2;
+  repeated En1991FloorRelocation moved = 3;
+  repeated En1991FloorModification modified = 4;
+}
+message En1991SelfWeightElementPatch {
+  optional string material = 1;
+  optional double thickness = 2;
+  optional double assumed_gk = 3;
+}
+message En1991SelfWeightElementRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991SelfWeightElementInsertion {
+  uint64 index = 1;
+  SelfWeightElement row = 2;
+}
+message En1991SelfWeightElementRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991SelfWeightElementModification {
+  string id = 1;
+  En1991SelfWeightElementPatch patch = 2;
+}
+message En1991SelfWeightElementDelta {
+  repeated En1991SelfWeightElementRemoval removed = 1;
+  repeated En1991SelfWeightElementInsertion inserted = 2;
+  repeated En1991SelfWeightElementRelocation moved = 3;
+  repeated En1991SelfWeightElementModification modified = 4;
+}
+message En1991RoofPatch {
+  optional string roof_type = 1;
+  optional double pitch_deg = 2;
+  optional double c_e = 3;
+  optional double c_t = 4;
+  optional bool has_parapet = 5;
+  optional double parapet_height = 6;
+  optional double drift_obstruction_height = 7;
+  optional bool multi_span = 8;
+  optional double assumed_sk = 9;
+}
+message En1991RoofRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991RoofInsertion {
+  uint64 index = 1;
+  RoofArea row = 2;
+}
+message En1991RoofRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991RoofModification {
+  string id = 1;
+  En1991RoofPatch patch = 2;
+}
+message En1991RoofDelta {
+  repeated En1991RoofRemoval removed = 1;
+  repeated En1991RoofInsertion inserted = 2;
+  repeated En1991RoofRelocation moved = 3;
+  repeated En1991RoofModification modified = 4;
+}
+message En1991WindFacePatch {
+  optional string zone = 1;
+  optional double z = 2;
+  optional double c_pe10 = 3;
+  optional double c_pe1 = 4;
+  optional double c_pi = 5;
+  optional double c_s = 6;
+  optional double c_d = 7;
+  optional double loaded_area = 8;
+  optional double assumed_wp = 9;
+}
+message En1991WindFaceRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991WindFaceInsertion {
+  uint64 index = 1;
+  WindFace row = 2;
+}
+message En1991WindFaceRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991WindFaceModification {
+  string id = 1;
+  En1991WindFacePatch patch = 2;
+}
+message En1991WindFaceDelta {
+  repeated En1991WindFaceRemoval removed = 1;
+  repeated En1991WindFaceInsertion inserted = 2;
+  repeated En1991WindFaceRelocation moved = 3;
+  repeated En1991WindFaceModification modified = 4;
+}
+message En1991AccidentalCasePatch {
+  optional bytes impact = 1;
+  optional bytes explosion = 2;
+}
+message En1991AccidentalCaseRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991AccidentalCaseInsertion {
+  uint64 index = 1;
+  AccidentalCase row = 2;
+}
+message En1991AccidentalCaseRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991AccidentalCaseModification {
+  string id = 1;
+  En1991AccidentalCasePatch patch = 2;
+}
+message En1991AccidentalCaseDelta {
+  repeated En1991AccidentalCaseRemoval removed = 1;
+  repeated En1991AccidentalCaseInsertion inserted = 2;
+  repeated En1991AccidentalCaseRelocation moved = 3;
+  repeated En1991AccidentalCaseModification modified = 4;
+}
+message En1991BridgeLanePatch {
+  optional double width = 1;
+  optional double offset = 2;
+  optional uint32 lm1_lane = 3;
+}
+message En1991BridgeLaneRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991BridgeLaneInsertion {
+  uint64 index = 1;
+  BridgeLane row = 2;
+}
+message En1991BridgeLaneRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991BridgeLaneModification {
+  string id = 1;
+  En1991BridgeLanePatch patch = 2;
+}
+message En1991BridgeLaneDelta {
+  repeated En1991BridgeLaneRemoval removed = 1;
+  repeated En1991BridgeLaneInsertion inserted = 2;
+  repeated En1991BridgeLaneRelocation moved = 3;
+  repeated En1991BridgeLaneModification modified = 4;
+}
+message En1991ConstructionStagePatch {
+  optional string activity = 1;
+  optional double duration_days = 2;
+  optional double return_years = 3;
+  optional double assumed_qk = 4;
+}
+message En1991ConstructionStageRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991ConstructionStageInsertion {
+  uint64 index = 1;
+  ConstructionStage row = 2;
+}
+message En1991ConstructionStageRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991ConstructionStageModification {
+  string id = 1;
+  En1991ConstructionStagePatch patch = 2;
+}
+message En1991ConstructionStageDelta {
+  repeated En1991ConstructionStageRemoval removed = 1;
+  repeated En1991ConstructionStageInsertion inserted = 2;
+  repeated En1991ConstructionStageRelocation moved = 3;
+  repeated En1991ConstructionStageModification modified = 4;
+}
+message En1991RoofSurfacePatch {
+  optional string face = 1;
+  optional string shape = 2;
+  optional double pitch_deg = 3;
+  optional double extent = 4;
+}
+message En1991RoofSurfaceRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991RoofSurfaceInsertion {
+  uint64 index = 1;
+  RoofSurface row = 2;
+}
+message En1991RoofSurfaceRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991RoofSurfaceModification {
+  string id = 1;
+  En1991RoofSurfacePatch patch = 2;
+}
+message En1991RoofSurfaceDelta {
+  repeated En1991RoofSurfaceRemoval removed = 1;
+  repeated En1991RoofSurfaceInsertion inserted = 2;
+  repeated En1991RoofSurfaceRelocation moved = 3;
+  repeated En1991RoofSurfaceModification modified = 4;
+}
+message En1991PlacementPatch {
+  optional double x = 1;
+  optional double y = 2;
+  optional double z = 3;
+  optional double yaw = 4;
+}
+message En1991PlacementRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991PlacementInsertion {
+  uint64 index = 1;
+  Placement row = 2;
+}
+message En1991PlacementRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991PlacementModification {
+  string id = 1;
+  En1991PlacementPatch patch = 2;
+}
+message En1991PlacementDelta {
+  repeated En1991PlacementRemoval removed = 1;
+  repeated En1991PlacementInsertion inserted = 2;
+  repeated En1991PlacementRelocation moved = 3;
+  repeated En1991PlacementModification modified = 4;
+}
+message En1991SpecialVehiclePatch {
+  optional string designation = 1;
+  optional double x = 2;
+  optional double y = 3;
+}
+message En1991SpecialVehicleRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991SpecialVehicleInsertion {
+  uint64 index = 1;
+  SpecialVehicle row = 2;
+}
+message En1991SpecialVehicleRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991SpecialVehicleModification {
+  string id = 1;
+  En1991SpecialVehiclePatch patch = 2;
+}
+message En1991SpecialVehicleDelta {
+  repeated En1991SpecialVehicleRemoval removed = 1;
+  repeated En1991SpecialVehicleInsertion inserted = 2;
+  repeated En1991SpecialVehicleRelocation moved = 3;
+  repeated En1991SpecialVehicleModification modified = 4;
+}
+message En1991WindBridgePatch {
+  optional double deck_width = 1;
+  optional double deck_depth = 2;
+  optional uint32 parapet_kind = 3;
+  optional double parapet_height = 4;
+  optional uint32 traffic_kind = 5;
+  optional double height_above_ground = 6;
+  optional double span = 7;
+  optional double assumed_force = 8;
+}
+message En1991WindBridgeRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991WindBridgeInsertion {
+  uint64 index = 1;
+  WindBridge row = 2;
+}
+message En1991WindBridgeRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991WindBridgeModification {
+  string id = 1;
+  En1991WindBridgePatch patch = 2;
+}
+message En1991WindBridgeDelta {
+  repeated En1991WindBridgeRemoval removed = 1;
+  repeated En1991WindBridgeInsertion inserted = 2;
+  repeated En1991WindBridgeRelocation moved = 3;
+  repeated En1991WindBridgeModification modified = 4;
+}
+message En1991DynamicElementPatch {
+  optional double height = 1;
+  optional double width = 2;
+  optional double first_frequency = 3;
+  optional double log_decrement = 4;
+  optional double mass_per_length = 5;
+  optional double strouhal = 6;
+  optional double assumed_cscd = 7;
+}
+message En1991DynamicElementRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991DynamicElementInsertion {
+  uint64 index = 1;
+  DynamicElement row = 2;
+}
+message En1991DynamicElementRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991DynamicElementModification {
+  string id = 1;
+  En1991DynamicElementPatch patch = 2;
+}
+message En1991DynamicElementDelta {
+  repeated En1991DynamicElementRemoval removed = 1;
+  repeated En1991DynamicElementInsertion inserted = 2;
+  repeated En1991DynamicElementRelocation moved = 3;
+  repeated En1991DynamicElementModification modified = 4;
+}
+message En1991ImpactActionPatch {
+  optional uint32 kind = 1;
+  optional double mass = 2;
+  optional double speed = 3;
+  optional double stiffness = 4;
+  optional double height = 5;
+  optional double x = 6;
+  optional double y = 7;
+  optional double assumed_force = 8;
+}
+message En1991ImpactActionRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991ImpactActionInsertion {
+  uint64 index = 1;
+  ImpactAction row = 2;
+}
+message En1991ImpactActionRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991ImpactActionModification {
+  string id = 1;
+  En1991ImpactActionPatch patch = 2;
+}
+message En1991ImpactActionDelta {
+  repeated En1991ImpactActionRemoval removed = 1;
+  repeated En1991ImpactActionInsertion inserted = 2;
+  repeated En1991ImpactActionRelocation moved = 3;
+  repeated En1991ImpactActionModification modified = 4;
+}
+message En1991InternalExplosionPatch {
+  optional double volume = 1;
+  optional double vent_area = 2;
+  optional double vent_pressure = 3;
+  optional double assumed_pressure = 4;
+}
+message En1991InternalExplosionRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991InternalExplosionInsertion {
+  uint64 index = 1;
+  InternalExplosion row = 2;
+}
+message En1991InternalExplosionRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991InternalExplosionModification {
+  string id = 1;
+  En1991InternalExplosionPatch patch = 2;
+}
+message En1991InternalExplosionDelta {
+  repeated En1991InternalExplosionRemoval removed = 1;
+  repeated En1991InternalExplosionInsertion inserted = 2;
+  repeated En1991InternalExplosionRelocation moved = 3;
+  repeated En1991InternalExplosionModification modified = 4;
+}
+message En1991ThermalSectionPatch {
+  optional uint32 deck_type = 1;
+  optional uint32 surfacing = 2;
+  optional double length = 3;
+  optional double depth = 4;
+  optional double alpha_micro = 5;
+  optional double assumed_range = 6;
+}
+message En1991ThermalSectionRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991ThermalSectionInsertion {
+  uint64 index = 1;
+  ThermalSection row = 2;
+}
+message En1991ThermalSectionRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991ThermalSectionModification {
+  string id = 1;
+  En1991ThermalSectionPatch patch = 2;
+}
+message En1991ThermalSectionDelta {
+  repeated En1991ThermalSectionRemoval removed = 1;
+  repeated En1991ThermalSectionInsertion inserted = 2;
+  repeated En1991ThermalSectionRelocation moved = 3;
+  repeated En1991ThermalSectionModification modified = 4;
+}
+message En1991HelicopterLandingPatch {
+  optional double mass = 1;
+  optional double x = 2;
+  optional double y = 3;
+  optional double height = 4;
+  optional double assumed_force = 5;
+}
+message En1991HelicopterLandingRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991HelicopterLandingInsertion {
+  uint64 index = 1;
+  HelicopterLanding row = 2;
+}
+message En1991HelicopterLandingRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991HelicopterLandingModification {
+  string id = 1;
+  En1991HelicopterLandingPatch patch = 2;
+}
+message En1991HelicopterLandingDelta {
+  repeated En1991HelicopterLandingRemoval removed = 1;
+  repeated En1991HelicopterLandingInsertion inserted = 2;
+  repeated En1991HelicopterLandingRelocation moved = 3;
+  repeated En1991HelicopterLandingModification modified = 4;
+}
+message En1991TieRunPatch {
+  optional uint32 kind = 1;
+  optional double spacing = 2;
+  optional double span = 3;
+  optional double dead_load = 4;
+  optional double imposed_load = 5;
+  optional double psi = 6;
+  optional double x = 7;
+  optional double y = 8;
+  optional double provided_force = 9;
+}
+message En1991TieRunRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991TieRunInsertion {
+  uint64 index = 1;
+  TieRun row = 2;
+}
+message En1991TieRunRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991TieRunModification {
+  string id = 1;
+  En1991TieRunPatch patch = 2;
+}
+message En1991TieRunDelta {
+  repeated En1991TieRunRemoval removed = 1;
+  repeated En1991TieRunInsertion inserted = 2;
+  repeated En1991TieRunRelocation moved = 3;
+  repeated En1991TieRunModification modified = 4;
+}
+message En1991ConstructionLoadPatch {
+  optional string stage = 1;
+  optional uint32 kind = 2;
+  optional double magnitude = 3;
+}
+message En1991ConstructionLoadRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991ConstructionLoadInsertion {
+  uint64 index = 1;
+  ConstructionLoad row = 2;
+}
+message En1991ConstructionLoadRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991ConstructionLoadModification {
+  string id = 1;
+  En1991ConstructionLoadPatch patch = 2;
+}
+message En1991ConstructionLoadDelta {
+  repeated En1991ConstructionLoadRemoval removed = 1;
+  repeated En1991ConstructionLoadInsertion inserted = 2;
+  repeated En1991ConstructionLoadRelocation moved = 3;
+  repeated En1991ConstructionLoadModification modified = 4;
+}
+message En1991FallingLoadPatch {
+  optional double mass = 1;
+  optional double drop_height = 2;
+  optional double stopping_distance = 3;
+  optional double x = 4;
+  optional double y = 5;
+  optional double assumed_force = 6;
+}
+message En1991FallingLoadRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991FallingLoadInsertion {
+  uint64 index = 1;
+  FallingLoad row = 2;
+}
+message En1991FallingLoadRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991FallingLoadModification {
+  string id = 1;
+  En1991FallingLoadPatch patch = 2;
+}
+message En1991FallingLoadDelta {
+  repeated En1991FallingLoadRemoval removed = 1;
+  repeated En1991FallingLoadInsertion inserted = 2;
+  repeated En1991FallingLoadRelocation moved = 3;
+  repeated En1991FallingLoadModification modified = 4;
+}
+message En1991ExecutionImperfectionPatch {
+  optional double height = 1;
+  optional double tolerance = 2;
+  optional double vertical_load = 3;
+  optional double x = 4;
+  optional double y = 5;
+  optional double assumed_force = 6;
+}
+message En1991ExecutionImperfectionRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991ExecutionImperfectionInsertion {
+  uint64 index = 1;
+  ExecutionImperfection row = 2;
+}
+message En1991ExecutionImperfectionRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991ExecutionImperfectionModification {
+  string id = 1;
+  En1991ExecutionImperfectionPatch patch = 2;
+}
+message En1991ExecutionImperfectionDelta {
+  repeated En1991ExecutionImperfectionRemoval removed = 1;
+  repeated En1991ExecutionImperfectionInsertion inserted = 2;
+  repeated En1991ExecutionImperfectionRelocation moved = 3;
+  repeated En1991ExecutionImperfectionModification modified = 4;
+}
+message En1991DerailmentCasePatch {
+  optional double distance = 1;
+  optional double design_force_x = 2;
+  optional double design_force_y = 3;
+  optional double x = 4;
+  optional double y = 5;
+  optional double assumed_force = 6;
+}
+message En1991DerailmentCaseRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991DerailmentCaseInsertion {
+  uint64 index = 1;
+  DerailmentCase row = 2;
+}
+message En1991DerailmentCaseRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991DerailmentCaseModification {
+  string id = 1;
+  En1991DerailmentCasePatch patch = 2;
+}
+message En1991DerailmentCaseDelta {
+  repeated En1991DerailmentCaseRemoval removed = 1;
+  repeated En1991DerailmentCaseInsertion inserted = 2;
+  repeated En1991DerailmentCaseRelocation moved = 3;
+  repeated En1991DerailmentCaseModification modified = 4;
+}
+message En1991CraneHoistPatch {
+  optional double rated_load = 1;
+  optional double release_fraction = 2;
+  optional string release_device = 3;
+}
+message En1991CraneHoistRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991CraneHoistInsertion {
+  uint64 index = 1;
+  CraneHoist row = 2;
+}
+message En1991CraneHoistRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991CraneHoistModification {
+  string id = 1;
+  En1991CraneHoistPatch patch = 2;
+}
+message En1991CraneHoistDelta {
+  repeated En1991CraneHoistRemoval removed = 1;
+  repeated En1991CraneHoistInsertion inserted = 2;
+  repeated En1991CraneHoistRelocation moved = 3;
+  repeated En1991CraneHoistModification modified = 4;
+}
+message En1991FootbridgePatch {
+  optional double loaded_length = 1;
+  optional double deck_width = 2;
+  optional double natural_frequency = 3;
+  optional double assumed_service_axle = 4;
+}
+message En1991FootbridgeRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991FootbridgeInsertion {
+  uint64 index = 1;
+  Footbridge row = 2;
+}
+message En1991FootbridgeRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991FootbridgeModification {
+  string id = 1;
+  En1991FootbridgePatch patch = 2;
+}
+message En1991FootbridgeDelta {
+  repeated En1991FootbridgeRemoval removed = 1;
+  repeated En1991FootbridgeInsertion inserted = 2;
+  repeated En1991FootbridgeRelocation moved = 3;
+  repeated En1991FootbridgeModification modified = 4;
+}
+message En1991RailDynamicPatch {
+  optional double determinant_length = 1;
+  optional string maintenance = 2;
+}
+message En1991RailDynamicRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991RailDynamicInsertion {
+  uint64 index = 1;
+  RailDynamic row = 2;
+}
+message En1991RailDynamicRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991RailDynamicModification {
+  string id = 1;
+  En1991RailDynamicPatch patch = 2;
+}
+message En1991RailDynamicDelta {
+  repeated En1991RailDynamicRemoval removed = 1;
+  repeated En1991RailDynamicInsertion inserted = 2;
+  repeated En1991RailDynamicRelocation moved = 3;
+  repeated En1991RailDynamicModification modified = 4;
+}
+message En1991LoadDispersalPatch {
+  optional double wheel_length = 1;
+  optional double wheel_width = 2;
+  optional double pavement_thickness = 3;
+  optional double slab_thickness = 4;
+}
+message En1991LoadDispersalRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991LoadDispersalInsertion {
+  uint64 index = 1;
+  LoadDispersal row = 2;
+}
+message En1991LoadDispersalRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991LoadDispersalModification {
+  string id = 1;
+  En1991LoadDispersalPatch patch = 2;
+}
+message En1991LoadDispersalDelta {
+  repeated En1991LoadDispersalRemoval removed = 1;
+  repeated En1991LoadDispersalInsertion inserted = 2;
+  repeated En1991LoadDispersalRelocation moved = 3;
+  repeated En1991LoadDispersalModification modified = 4;
+}
+message En1991BulkSolidPatch {
+  optional double internal_friction = 1;
+}
+message En1991BulkSolidRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991BulkSolidInsertion {
+  uint64 index = 1;
+  BulkSolid row = 2;
+}
+message En1991BulkSolidRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991BulkSolidModification {
+  string id = 1;
+  En1991BulkSolidPatch patch = 2;
+}
+message En1991BulkSolidDelta {
+  repeated En1991BulkSolidRemoval removed = 1;
+  repeated En1991BulkSolidInsertion inserted = 2;
+  repeated En1991BulkSolidRelocation moved = 3;
+  repeated En1991BulkSolidModification modified = 4;
+}
+message En1991RotatingMachinePatch {
+  optional double mass = 1;
+  optional double eccentricity = 2;
+  optional double frequency = 3;
+}
+message En1991RotatingMachineRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991RotatingMachineInsertion {
+  uint64 index = 1;
+  RotatingMachine row = 2;
+}
+message En1991RotatingMachineRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991RotatingMachineModification {
+  string id = 1;
+  En1991RotatingMachinePatch patch = 2;
+}
+message En1991RotatingMachineDelta {
+  repeated En1991RotatingMachineRemoval removed = 1;
+  repeated En1991RotatingMachineInsertion inserted = 2;
+  repeated En1991RotatingMachineRelocation moved = 3;
+  repeated En1991RotatingMachineModification modified = 4;
+}
+message En1991FatigueModelRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991FatigueModelInsertion {
+  uint64 index = 1;
+  FatigueModel row = 2;
+}
+message En1991FatigueModelRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991FatigueModelModification {
+  string id = 1;
+  En1991FatigueModelPatch patch = 2;
+}
+message En1991FatigueModelDelta {
+  repeated En1991FatigueModelRemoval removed = 1;
+  repeated En1991FatigueModelInsertion inserted = 2;
+  repeated En1991FatigueModelRelocation moved = 3;
+  repeated En1991FatigueModelModification modified = 4;
 }
 message En1991FatigueModelPatch {
   optional string model = 1;
   optional uint32 lane = 2;
   optional double assumed_axle_load = 3;
   optional double assumed_udl = 4;
+}
+message En1991SupportCollisionRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991SupportCollisionInsertion {
+  uint64 index = 1;
+  SupportCollision row = 2;
+}
+message En1991SupportCollisionRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991SupportCollisionModification {
+  string id = 1;
+  En1991SupportCollisionPatch patch = 2;
+}
+message En1991SupportCollisionDelta {
+  repeated En1991SupportCollisionRemoval removed = 1;
+  repeated En1991SupportCollisionInsertion inserted = 2;
+  repeated En1991SupportCollisionRelocation moved = 3;
+  repeated En1991SupportCollisionModification modified = 4;
 }
 message En1991SupportCollisionPatch {
   optional string location = 1;
@@ -243,6 +1097,29 @@ message En1991SupportCollisionPatch {
   optional double height = 4;
   optional double position_x = 5;
 }
+message En1991LocalFireRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991LocalFireInsertion {
+  uint64 index = 1;
+  LocalFire row = 2;
+}
+message En1991LocalFireRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991LocalFireModification {
+  string id = 1;
+  En1991LocalFirePatch patch = 2;
+}
+message En1991LocalFireDelta {
+  repeated En1991LocalFireRemoval removed = 1;
+  repeated En1991LocalFireInsertion inserted = 2;
+  repeated En1991LocalFireRelocation moved = 3;
+  repeated En1991LocalFireModification modified = 4;
+}
 message En1991LocalFirePatch {
   optional double fire_diameter = 1;
   optional double heat_release_rate = 2;
@@ -250,16 +1127,85 @@ message En1991LocalFirePatch {
   optional double horizontal_distance = 4;
   optional double assumed_flux = 5;
 }
+message En1991SnowGuardRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991SnowGuardInsertion {
+  uint64 index = 1;
+  SnowGuard row = 2;
+}
+message En1991SnowGuardRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991SnowGuardModification {
+  string id = 1;
+  En1991SnowGuardPatch patch = 2;
+}
+message En1991SnowGuardDelta {
+  repeated En1991SnowGuardRemoval removed = 1;
+  repeated En1991SnowGuardInsertion inserted = 2;
+  repeated En1991SnowGuardRelocation moved = 3;
+  repeated En1991SnowGuardModification modified = 4;
+}
 message En1991SnowGuardPatch {
   optional string roof_id = 1;
   optional double slope_length = 2;
   optional double assumed_force = 3;
+}
+message En1991RailDerailmentRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991RailDerailmentInsertion {
+  uint64 index = 1;
+  RailDerailment row = 2;
+}
+message En1991RailDerailmentRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991RailDerailmentModification {
+  string id = 1;
+  En1991RailDerailmentPatch patch = 2;
+}
+message En1991RailDerailmentDelta {
+  repeated En1991RailDerailmentRemoval removed = 1;
+  repeated En1991RailDerailmentInsertion inserted = 2;
+  repeated En1991RailDerailmentRelocation moved = 3;
+  repeated En1991RailDerailmentModification modified = 4;
 }
 message En1991RailDerailmentPatch {
   optional string situation = 1;
   optional double assumed_line_load = 2;
   optional double loaded_length = 3;
   optional double offset = 4;
+}
+message En1991RailLoadGroupRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991RailLoadGroupInsertion {
+  uint64 index = 1;
+  RailLoadGroup row = 2;
+}
+message En1991RailLoadGroupRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991RailLoadGroupModification {
+  string id = 1;
+  En1991RailLoadGroupPatch patch = 2;
+}
+message En1991RailLoadGroupDelta {
+  repeated En1991RailLoadGroupRemoval removed = 1;
+  repeated En1991RailLoadGroupInsertion inserted = 2;
+  repeated En1991RailLoadGroupRelocation moved = 3;
+  repeated En1991RailLoadGroupModification modified = 4;
 }
 message En1991RailLoadGroupPatch {
   optional string load_group = 1;
@@ -270,6 +1216,29 @@ message En1991RailLoadGroupPatch {
   optional double assumed_udl = 6;
   optional double assumed_longitudinal = 7;
   optional double assumed_lateral = 8;
+}
+message En1991DustExplosionRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1991DustExplosionInsertion {
+  uint64 index = 1;
+  DustExplosion row = 2;
+}
+message En1991DustExplosionRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1991DustExplosionModification {
+  string id = 1;
+  En1991DustExplosionPatch patch = 2;
+}
+message En1991DustExplosionDelta {
+  repeated En1991DustExplosionRemoval removed = 1;
+  repeated En1991DustExplosionInsertion inserted = 2;
+  repeated En1991DustExplosionRelocation moved = 3;
+  repeated En1991DustExplosionModification modified = 4;
 }
 message En1991DustExplosionPatch {
   optional double kst = 1;

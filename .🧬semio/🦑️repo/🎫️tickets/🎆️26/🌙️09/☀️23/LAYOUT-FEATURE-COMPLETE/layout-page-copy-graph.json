@@ -1,0 +1,52 @@
+[
+  {
+    "frames": [
+      [
+        "head",
+        "a",
+        "tail"
+      ],
+      [
+        "tail",
+        "a",
+        "external"
+      ],
+      [
+        "third",
+        "ä",
+        "head"
+      ],
+      [
+        "shape",
+        "",
+        ""
+      ]
+    ],
+    "groups": [
+      [
+        "third",
+        "head",
+        "absent",
+        "shape"
+      ],
+      []
+    ],
+    "stories": [
+      [
+        "a",
+        "first"
+      ],
+      [
+        "a",
+        "ignored duplicate"
+      ],
+      [
+        "ä",
+        "second"
+      ]
+    ]
+  },
+  {
+    "count": 8192
+  }
+]

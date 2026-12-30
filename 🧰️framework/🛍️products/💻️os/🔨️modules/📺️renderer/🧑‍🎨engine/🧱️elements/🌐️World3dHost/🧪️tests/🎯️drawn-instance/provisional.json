@@ -1,0 +1,59 @@
+[
+  {
+    "name": "provisional only",
+    "instances": [
+      {
+        "id": "preview",
+        "meshId": "face",
+        "provisional": true,
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "provisional unknown in front of real",
+    "instances": [
+      {
+        "id": "preview",
+        "meshId": "pending",
+        "provisional": true,
+        "position": [
+          0,
+          0,
+          5
+        ]
+      },
+      {
+        "id": "real",
+        "meshId": "face",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "expected": "real"
+  },
+  {
+    "name": "disabled retains fallback behavior",
+    "instances": [
+      {
+        "id": "locked",
+        "meshId": "face",
+        "disabled": true,
+        "position": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "expected": "locked"
+  }
+]

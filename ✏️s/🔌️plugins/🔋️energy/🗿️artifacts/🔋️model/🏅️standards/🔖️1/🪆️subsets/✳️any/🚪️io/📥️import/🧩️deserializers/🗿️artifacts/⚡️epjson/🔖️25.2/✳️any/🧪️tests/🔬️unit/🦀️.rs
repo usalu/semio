@@ -136,3 +136,34 @@ async fn a_foreign_document_is_converted_and_every_loss_is_named() {
         assert!(about.contains(&wanted), "{wanted:?} is missing from {about:?}");
     }
 }
+
+#[test]
+fn aperture_area_preserves_skew_and_far_origin() {
+    let skewed = [[8.0, 2.0, 2.2], [8.0, 1.0, 0.2], [8.0, 4.0, 0.2], [8.0, 3.0, 2.2]];
+    let far = [[100_000_000.0, 0.0, 0.0], [100_000_001.0, 0.0, 0.0], [100_000_001.0, 2.0, 0.0], [100_000_000.0, 2.0, 0.0]];
+    assert!((aperture_area(&skewed) - 4.0).abs() < 1e-10);
+    assert!((aperture_area(&far) - 2.0).abs() < 1e-10);
+    assert!((aperture_area(&[far[3], far[2], far[1], far[0]]) - 2.0).abs() < 1e-10);
+    assert!((aperture_area(&far[..3]) - 1.0).abs() < 1e-10);
+}
+
+#[test]
+fn imported_skewed_window_uses_aperture_area() {
+    let source = include_str!("../../../../../../../../../🧪️tests/🧫️fixtures/🏛️bestest-630/🔋️model.json");
+    let encoded = crate::export::epjson::epjson_from_model_json(source).expect("case 630 export");
+    let mut document = semio_framework_pack_json::parse(&encoded, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("epJSON");
+    let name = "East Window";
+    let ring = [[8.0, 2.0, 2.2], [8.0, 1.0, 0.2], [8.0, 4.0, 0.2], [8.0, 3.0, 2.2]];
+    assert_eq!(document.get("FenestrationSurface:Detailed").unwrap().get(name).unwrap().get("building_surface_name").and_then(Value::as_str), Some("East Wall"));
+    let host = document.get("BuildingSurface:Detailed").unwrap().get("East Wall").unwrap().get("vertices").and_then(Value::as_array).unwrap();
+    assert!(host.iter().all(|vertex| vertex.get("vertex_x_coordinate").and_then(Value::as_f64) == Some(8.0)) && ring.iter().all(|point| point[0] == 8.0));
+    let opening = document.as_object_mut().unwrap().get_mut("FenestrationSurface:Detailed").unwrap().as_object_mut().unwrap().get_mut(name).unwrap().as_object_mut().unwrap();
+    for (index, point) in ring.into_iter().enumerate() {
+        for (axis, coordinate) in ["x", "y", "z"].into_iter().zip(point) {
+            opening.insert(format!("vertex_{}_{axis}_coordinate", index + 1), Value::from(coordinate));
+        }
+    }
+    let imported = decode_model(&document).expect("import");
+    let window = imported.model.fenestrations.iter().find(|window| window.name == name).expect("window");
+    assert!((window.area_m2 - 4.0).abs() < 1e-10);
+}

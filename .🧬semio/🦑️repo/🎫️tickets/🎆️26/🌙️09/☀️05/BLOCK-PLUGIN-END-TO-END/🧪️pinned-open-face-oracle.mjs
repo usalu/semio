@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { validateBytes } from "gltf-validator";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { Vector3 } from "three";
+const root=new URL("./🗑️generated/",import.meta.url), glb=await readFile(new URL("pinned-open-face.glb",root)), source=await readFile(new URL("pinned-open-face.sbrep",root));
+const report=await validateBytes(glb,{uri:"open.glb"});assert.equal(report.issues.numErrors,0,JSON.stringify(report.issues.messages));
+const n=glb.readUInt32LE(12),doc=JSON.parse(glb.toString("utf8",20,20+n)),view=doc.bufferViews[doc.extensions.SEMIO_brep.bufferView],start=28+n+(view.byteOffset??0);
+assert.deepEqual(glb.subarray(start,start+view.byteLength),source);
+const scene=await new GLTFLoader().parseAsync(Uint8Array.from(glb).buffer,""),mesh=scene.scene.getObjectsByProperty("isMesh",true)[0];assert.ok(mesh);
+const geometry=mesh.geometry,positions=geometry.getAttribute("position"),normals=geometry.getAttribute("normal"),indices=geometry.index;
+assert.equal(positions.count,3);assert.equal(normals.count,3);assert.equal(indices.count,3);
+const points=[0,1,2].map(i=>new Vector3().fromBufferAttribute(positions,indices.getX(i)));
+const normal=points[1].clone().sub(points[0]).cross(points[2].clone().sub(points[0])).normalize();assert.ok(normal.distanceTo(new Vector3(0,1,0))<1e-6);
+for(let i=0;i<3;i++)assert.ok(new Vector3().fromBufferAttribute(normals,i).distanceTo(normal)<1e-6);
+assert.ok(Math.abs(points[1].clone().sub(points[0]).cross(points[2].clone().sub(points[0])).length()/2-0.000001)<1e-10);
+console.log("Three.js and gltf-validator confirm one oriented open face and exact embedded carrier");

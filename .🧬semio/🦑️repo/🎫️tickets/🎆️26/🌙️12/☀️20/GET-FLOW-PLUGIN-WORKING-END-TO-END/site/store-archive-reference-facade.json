@@ -1,0 +1,7 @@
+{
+  "package": "semio-framework-replication",
+  "lib": "protocol",
+  "facade": "semio-os-spr",
+  "type": "ByteReference",
+  "store": "semio-os-store-text-io"
+}

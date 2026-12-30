@@ -21,7 +21,11 @@ fn the_scene_of_every_fixture_obeys_the_scene_laws() {
     for document in documents() {
         let (scene, _) = scene_of(&document);
         assert_scene_laws(&scene);
-        assert_eq!(scene.entities.len(), document.zones.len() + document.elements.len());
+        let mut drawn: Vec<&str> = scene.entities.iter().map(|entity| entity.entity.id.as_str()).collect();
+        let mut expected: Vec<&str> = document.zones.iter().map(|zone| zone.id.as_str()).chain(document.elements.iter().map(|element| element.id.as_str())).chain([scene::projection::SITE_ENTITY]).collect();
+        drawn.sort_unstable();
+        expected.sort_unstable();
+        assert_eq!(drawn, expected);
     }
 }
 
@@ -53,6 +57,75 @@ fn live_scene_equals_the_full_projection() {
         live.revision = full.revision.clone();
         assert_eq!(canonical_json(&live), canonical_json(&full));
     }
+}
+
+#[test]
+fn an_emptied_document_is_drawn_without_a_legend_of_building_parts() {
+    for full in documents() {
+        for (zones, elements) in [(false, false), (false, true), (true, false)] {
+            let mut document = full.clone();
+            document.zones.retain(|_| zones);
+            document.elements.retain(|_| elements);
+            let settled = checks::evaluate_document(&document);
+            let mut unchecked = settled.clone();
+            unchecked.checks.clear();
+            for report in [settled, unchecked] {
+                let scene = project(&SceneInput { document: &document, report: &report, revision: revision() });
+                assert_scene_laws(&scene);
+                let live = live_scene_of(&document, &report);
+                assert!(live.annotations.iter().all(|note| note.id() != scene::projection::refusal::REFUSAL_NOTE_ID), "{:?}", live.description);
+                assert_eq!(live.legends.iter().any(|legend| legend.id == "roles"), zones);
+                assert_eq!(live.legends, scene.legends);
+            }
+        }
+    }
+}
+
+fn vertices_of(scene: &StructuralScene) -> usize {
+    use scene::tessellation::{Lod, Tessellate, Tolerance};
+    scene.entities.iter().map(|entity| entity.geometry.mesh(Tolerance::default(), Lod::Lod2).positions.len()).sum()
+}
+
+/// 🧊️ What a browser tab holds: the largest shipped building has 288 vertices, extreme sizes add none, and every further component adds one box of 24.
+#[test]
+fn the_largest_shipped_building_has_288_vertices_and_a_component_adds_24() {
+    let largest = documents().iter().map(|document| vertices_of(&scene_of(document).0)).max();
+    assert_eq!(largest, Some(288));
+    let mut document = model::subjects::compliant_two_zone_house();
+    for size in [0.0, 1e9, f64::MAX] {
+        document.zones[0].area_m2 = size;
+        document.elements[0].area_m2 = size;
+        assert_eq!(vertices_of(&scene_of(&document).0), 288, "{size}");
+    }
+    let document = many_walls(300);
+    assert_eq!(vertices_of(&scene_of(&document).0), 24 * (document.zones.len() + document.elements.len() + 1));
+}
+
+fn many_walls(count: usize) -> Din18599Snapshot {
+    let mut document = model::subjects::compliant_detached_house();
+    let wall = document.elements[0].clone();
+    document.elements.extend((0..count).map(|index| model::EnvelopeElement { id: format!("wall-{index}"), u_value_w_m2k: 0.2 + index as f64 * 1e-3, ..wall.clone() }));
+    document
+}
+
+/// ✂️ A long list of components never makes a U-value diagram longer than its bound: the component itself and the highest U-values stay, and the title says how many are shown.
+#[test]
+fn a_u_value_diagram_is_bounded_and_says_so_in_its_title() {
+    use scene::{Diagram2d, Series};
+    let (document, short) = (many_walls(300), model::subjects::compliant_detached_house());
+    let of = |document: &Din18599Snapshot| diagrams(document, &checks::evaluate_document(document), None).into_iter().filter(|diagram| diagram.id.starts_with("element-u:")).collect::<Vec<_>>();
+    let points = |diagram: &Diagram2d| diagram.series.iter().map(|series| if let Series::Scatter { points, .. } = series { points.len() } else { 0 }).sum::<usize>();
+    let long = of(&document);
+    assert_diagram_laws(&long);
+    assert_eq!(long.len(), document.elements.len());
+    let limit = diagrams::ELEMENT_POINTS_MAX;
+    assert!(long.iter().all(|diagram| points(diagram) <= limit && diagram.table_twin.columns.iter().all(|column| column.values.len() == points(diagram))));
+    let first = long.iter().find(|diagram| diagram.id == "element-u:wall-n").expect("north wall");
+    assert_eq!(points(first), limit);
+    assert!(first.title.en.contains("(64 of 304 components shown)") && first.title.de.contains("(64 von 304 Bauteilen gezeigt)"), "{:?}", first.title);
+    let shown = &first.table_twin.columns[1].values;
+    assert!(shown.contains(&0.2) && shown.contains(&(0.2 + 299.0 * 1e-3)) && !shown.contains(&(0.2 + 100.0 * 1e-3)), "{shown:?}");
+    assert!(of(&short).iter().all(|diagram| !diagram.title.en.contains("shown") && !diagram.title.de.contains("gezeigt")));
 }
 
 #[test]
@@ -185,4 +258,45 @@ fn the_monthly_balance_matches_the_independent_numpy_oracle() {
             }
         }
     }
+}
+
+#[test]
+fn extreme_counts_and_sizes_are_drawn_with_finite_numbers() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../../🧬️schema/🧪️tests/🔢️extremes/🔣️.json")).expect("vectors");
+    let started = std::time::Instant::now();
+    let mut drawn = Vec::new();
+    for case in vectors["counts"].as_array().expect("counts") {
+        let mut document = model::subjects::compliant_two_zone_house();
+        let each = u32::try_from(case["each"].as_u64().expect("count")).expect("unsigned");
+        document.zones.iter_mut().for_each(|zone| zone.occupants = each);
+        document.dhw.dwelling_count = each;
+        drawn.push((format!("{each} occupants"), document));
+    }
+    let sizes = vectors["sizes"].as_array().expect("sizes").iter().map(|size| size.as_f64().expect("number"));
+    for size in sizes.chain([f64::MAX, f64::INFINITY, f64::NAN]) {
+        let mut document = model::subjects::compliant_two_zone_house();
+        document.zones[0].area_m2 = size;
+        document.zones[0].volume_m3 = size;
+        document.elements[0].area_m2 = size;
+        document.elements[0].u_value_w_m2k = size;
+        drawn.push((format!("size {size}"), document));
+    }
+    for (name, document) in drawn {
+        let (scene, report) = scene_of(&document);
+        assert_scene_laws(&scene);
+        let live = live_scene_of(&document, &report);
+        assert!(live.annotations.iter().all(|note| note.id() != scene::projection::refusal::REFUSAL_NOTE_ID), "{name}: {:?}", live.description);
+        assert_eq!(live.entities.len(), scene.entities.len(), "{name}");
+        let said = entity(&scene, &document.zones[0].id).accessible_detail.clone();
+        let off_scale = !(1.0..=layout::MAX_AREA).contains(&document.zones[0].area_m2);
+        assert_eq!((said.en.contains("Not drawn to scale"), said.de.contains("Nicht maßstäblich gezeichnet")), (off_scale, off_scale), "{name}");
+        for handle in handles(&document, &selection(&document)) {
+            let limits = handle.limits.as_ref().expect("limits");
+            assert!(limits.min <= limits.max && handle.anchor.x.is_finite() && handle.anchor.y.is_finite() && handle.anchor.z.is_finite(), "{name}: {}", handle.id);
+        }
+        for diagram in diagrams(&document, &report, None) {
+            assert!(diagram.table_twin.columns.iter().flat_map(|column| &column.values).all(|value| value.is_finite()), "{name}: {}", diagram.id);
+        }
+    }
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "{:?}", started.elapsed());
 }

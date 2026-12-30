@@ -1,0 +1,11 @@
+{
+  "mutation": "insertPileAction",
+  "pileId": "pile-P1",
+  "index": 1,
+  "pileAction": {
+    "id": "wind-load",
+    "category": "wind",
+    "compression": 80000.0,
+    "tension": 30000.0
+  }
+}

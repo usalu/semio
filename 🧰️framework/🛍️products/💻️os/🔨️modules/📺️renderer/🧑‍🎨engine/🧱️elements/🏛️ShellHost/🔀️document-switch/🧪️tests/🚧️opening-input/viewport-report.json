@@ -1,0 +1,5 @@
+{
+  "action": "canvasViewport",
+  "waits": true,
+  "confirmsCamera": false
+}

@@ -1,0 +1,290 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gesture-reduce/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gesture-reduce/🦀️.rs	
+@@ -5,9 +5,11 @@
+ use crate::editor_interaction::catalogue;
+ use crate::snapshot::state::{EnergyModelView, ProjectionFault};
+ use super::model_window::gestures::building::{upright, Aperture, Boundary, Building, Edit, Face, Refusal, NEW_ID};
+ use super::model_window::gestures::plan::{self, Targets};
+-use super::model_window::gestures::doors;
++use super::model_window::gestures::doors::{self, OpeningKey};
++#[path = "🚪️bridge/🦀️.rs"]
++pub(super) mod bridge;
+ use super::model_window::gestures::session::{self, Phase, Pointer, Tool};
+ use super::model_window::transient::EnergyModelWindowTransient as State;
+ use semio_ui_locale::Locale;
+ use std::collections::{HashMap, HashSet};
+@@ -71,53 +73,32 @@
+     chosen: Vec<(u32, SurfaceClass, EntityId)>,
+     fallback: Option<EntityId>,
+ }
+ 
+-/// 🪟️ Selects authored aperture ring changes that remain on the same edited host.
+-pub(super) fn compound_apertures(before: &Building, after: &Building, face: u32) -> Vec<crate::surface_mutations::CompoundApertureVertices> {
+-    let mut apertures = Vec::new();
+-    for window in after.apertures.iter().filter(|window| window.surface == face) {
+-        let Some(old) = before.aperture(window.id) else { continue };
+-        if old.surface != face || !window.authored { continue; }
+-        let edited = old.ring != window.ring || old.area != window.area || old.height != window.height || old.sill != window.sill;
+-        if edited && (old.ring != window.ring || !old.authored) { apertures.push(crate::surface_mutations::CompoundApertureVertices { id: EntityId(window.id), new_vertices_m: window.ring.clone() }); }
+-    }
+-    apertures
+-}
+-
+-/// 🧩️ Finds unchanged authored apertures moved onto a co-planar child of an edited host.
+-pub(super) fn coincident_split_rehosts(before: &Building, after: &Building, face: u32) -> Vec<(u32, u32)> {
+-    let (Some(old_host), Some(new_host)) = (before.face(face), after.face(face)) else { return Vec::new() };
+-    before.apertures.iter().filter(|window| window.surface == face && window.authored && window.ring.len() >= 3).filter_map(|window| {
+-        let next = after.aperture(window.id)?;
+-        if next.surface < NEW_ID || next.ring != window.ring || !next.authored { return None; }
+-        let child = after.face(next.surface)?;
+-        if child.like != Some(face) { return None; }
+-        let frame = super::model_window::gestures::geometry::Frame::of(&child.ring)?;
+-        let same_plane = old_host.ring.iter().chain(&new_host.ring).chain(&window.ring).all(|point| {
+-            let distance = frame.height(*point);
+-            distance.is_finite() && distance.abs() <= crate::model::FENESTRATION_PLANE_TOLERANCE_M
+-        });
+-        same_plane.then_some((window.id, next.surface))
+-    }).collect()
+-}
+-
+-/// 🧾️ Moves eligible split rehosts between child creation and the original host reduction.
+-pub(super) fn ordered_edits(before: &Building, after: &Building) -> Vec<Edit> {
++/// 🧩️ Places co-planar split rehosts after their new faces and before the original host event.
++pub(super) fn ordered_edits(before: &Building, after: &Building) -> Result<Vec<Edit>, Fault> {
+     let mut created = HashSet::new();
+     let mut rehosted = HashSet::new();
+     let mut ordered = Vec::new();
+     for edit in after.edits(before) {
+         if let Edit::CreateFace(face) = &edit { created.insert(face.id); }
+         if let Edit::Vertices { face, .. } = &edit {
+-            for (window, child) in coincident_split_rehosts(before, after, *face) {
+-                if created.contains(&child) && rehosted.insert(window) { ordered.push(Edit::Rehost { window, surface: child }); }
++            let (Some(old_host), Some(new_host)) = (before.face(*face), after.face(*face)) else { return Err(invalid("The host disappeared.", "Die Wand ist verschwunden.")) };
++            for previous in before.apertures.iter().filter(|row| row.surface == *face && row.authored && row.ring.len() >= 3) {
++                let key = OpeningKey::of(previous);
++                let Some(next) = bridge::opening(after, key)? else { continue };
++                if next.surface == *face || next.ring != previous.ring || !next.authored { continue; }
++                let Some(child) = after.face(next.surface) else { continue };
++                if child.id >= NEW_ID && (child.like != Some(*face) || !created.contains(&child.id)) { continue; }
++                let Some(frame) = super::model_window::gestures::geometry::Frame::of(&child.ring) else { continue };
++                let same = old_host.ring.iter().chain(&new_host.ring).chain(&previous.ring).all(|point| { let distance = frame.height(*point); distance.is_finite() && distance.abs() <= crate::model::FENESTRATION_PLANE_TOLERANCE_M });
++                if same && rehosted.insert(key) { ordered.push(Edit::Rehost { window: key, surface: child.id }); }
+             }
+         }
+         if let Edit::Rehost { window, .. } = &edit { if rehosted.contains(window) { continue; } }
+         ordered.push(edit);
+     }
+-    ordered
++    Ok(ordered)
+ }
+ 
+ impl Constructions {
+     fn of(rows: &crate::snapshot::state::EnergyRowsView<'_>) -> Self {
+@@ -144,80 +125,80 @@
+     }
+ }
+ 
+ /// 🧾️ The mutations of the edits between `before` and `after`, with document ids for provisional ones.
+-fn mutations(before: &Building, after: &Building, view: &EnergyModelView<'_>, rows: &crate::snapshot::state::EnergyRowsView<'_>, locale: Locale) -> Vec<EnergyModelMutation> {
++fn mutations(before: &Building, after: &Building, view: &EnergyModelView<'_>, rows: &crate::snapshot::state::EnergyRowsView<'_>, locale: Locale) -> Result<Vec<EnergyModelMutation>, Fault> {
+     let mut next = catalogue::next_entity_id(view);
+     let mut ids: HashMap<u32, EntityId> = HashMap::new();
+     let mut constructions = Constructions::of(rows);
+     let glazed = rows.fenestrations.get(0);
+     let mut steps: Vec<EnergyModelMutation> = Vec::new();
+     let mut compound_windows = HashSet::new();
++    let mut emitted_hosts = HashSet::new();
+     let mut early_removed = HashSet::new();
+-    let mint = |provisional: u32, next: &mut u32, ids: &mut HashMap<u32, EntityId>| {
+-        let id = EntityId(*next);
+-        *next += 1;
+-        ids.insert(provisional, id);
+-        id
+-    };
+-    let known = |id: u32, ids: &HashMap<u32, EntityId>| if id >= NEW_ID { ids.get(&id).copied().unwrap_or(EntityId(id)) } else { EntityId(id) };
+-    let polygon = |window: u32, ring: Vec<[f64; 3]>| -> EnergyModelMutation { crate::fenestration_geometry_mutations::replace_fenestration_vertices(EntityId(window), ring) };
+-    for edit in ordered_edits(before, after) {
++    let mut created_faces = HashMap::new();
++    let mint = |provisional: u32, next: &mut u32, ids: &mut HashMap<u32, EntityId>| bridge::allocate(provisional, next, ids, view, rows);
++    let known = |id: u32, ids: &HashMap<u32, EntityId>| bridge::resolve(id, ids);
++    for edit in ordered_edits(before, after)? {
+         match edit {
+             Edit::CreateZone(zone) => {
+-                let id = mint(zone.id, &mut next, &mut ids);
++                let id = mint(zone.id, &mut next, &mut ids)?;
+                 steps.push(crate::zone_mutations::create_zone(id, zone.name, zone.volume, 1, true, true, None));
+             }
+             Edit::CreateFace(face) => {
+                 let construction = constructions.pick(&face, rows, &mut next, locale, &mut steps);
+-                let zone = known(face.zone, &ids);
+-                let id = mint(face.id, &mut next, &mut ids);
++                let zone = known(face.zone, &ids)?;
++                let id = mint(face.id, &mut next, &mut ids)?;
++                created_faces.insert(face.id, id);
+                 let kind = match face.boundary { Boundary::Ground => OutsideBoundary::Ground, Boundary::OtherSide => OutsideBoundary::OtherSideTemperature, Boundary::Adiabatic => OutsideBoundary::Adiabatic, Boundary::Outdoor | Boundary::Interzone(_) => OutsideBoundary::OutdoorAir };
+                 steps.push(crate::surface_mutations::create_surface(id, face.name, zone, face.class, face.ring, construction, kind.kind(), None, face.sun, face.wind, 1, None));
+             }
+-            Edit::Vertices { face, ring } => {
+-                for window in before.apertures.iter().filter(|window| window.surface == face && after.aperture(window.id).is_none()) {
+-                    if early_removed.insert(window.id) { steps.push(crate::fenestration_mutations::delete_fenestration(EntityId(window.id))); }
+-                }
+-                let apertures = compound_apertures(before, after, face);
+-                compound_windows.extend(apertures.iter().map(|window| window.id.0));
+-                steps.push(crate::surface_mutations::ReplaceSurfaceWithApertures { id: known(face, &ids), new_vertices_m: ring, apertures: apertures.into_iter().collect() }.into());
++            Edit::Vertices { face, .. } => {
++                if emitted_hosts.insert(face) { bridge::flush_host(before, after, face, &mut early_removed, &mut compound_windows, &mut steps)?; }
+             },
+-            Edit::RemoveWindow(window) => { if !early_removed.contains(&window) { steps.push(crate::fenestration_mutations::delete_fenestration(EntityId(window))); } },
+-            Edit::Rehost { window, surface } => steps.push(crate::fenestration_mutations::change_fenestration_surface(EntityId(window), known(surface, &ids))),
+-            Edit::Window { id, ring, area, height, sill } => {
+-                if let Some(old) = before.aperture(id) {
+-                    if (old.area - area).abs() > 1e-9 { steps.push(crate::fenestration_geometry_mutations::change_fenestration_area(EntityId(id), area)); }
+-                    if (old.height - height).abs() > 1e-9 { steps.push(crate::fenestration_geometry_mutations::change_fenestration_height(EntityId(id), height)); }
+-                    if (old.sill - sill).abs() > 1e-9 { steps.push(crate::fenestration_geometry_mutations::change_fenestration_sill_height(EntityId(id), sill)); }
+-                    if (old.ring != ring || !old.authored) && !compound_windows.contains(&id) { steps.push(polygon(id, ring)); }
++            Edit::RemoveWindow(key) => { if !early_removed.contains(&key) { steps.push(bridge::delete(key)?); } },
++            Edit::Rehost { window: key, surface } => {
++                let host = bridge::resolve_host(surface, after, &created_faces, rows)?;
++                steps.push(bridge::rehost(key, host)?);
++            },
++            Edit::Window { id: key, .. } => {
++                if !compound_windows.contains(&key) {
++                    let previous = bridge::opening(before, key)?.ok_or_else(|| invalid("The opening disappeared.", "Die Öffnung ist verschwunden."))?;
++                    if emitted_hosts.insert(previous.surface) {
++                        bridge::flush_host(before, after, previous.surface, &mut early_removed, &mut compound_windows, &mut steps)?;
++                    }
+                 }
+             }
+-            Edit::CreateWindow(Aperture { id: provisional, surface, name, ring, area, height, sill, .. }) => {
+-                let host = known(surface, &ids);
+-                let id = mint(provisional, &mut next, &mut ids);
+-                let (u_value, shgc, vlt, frame, divider, glazing) = glazed.as_ref().map_or((2.7, 0.7, 0.78, 0.0, 0.0, None), |window| (window.u_value_w_m2k, window.shgc, window.vlt, window.frame_conductance_w_k, window.divider_conductance_w_k, window.glazing_construction_id));
+-                steps.push(crate::fenestration_mutations::create_fenestration(id, name, host, u_value, shgc, vlt, area, height, sill, frame, divider, 0.0, 0.0, 0.0, 0.0, glazing, None));
+-                steps.push(polygon(id.0, ring));
++            Edit::CreateWindow(opening) => {
++                let host = bridge::resolve_host(opening.surface, after, &created_faces, rows)?;
++                if opening.kind == doors::ApertureKind::Door {
++                    steps.push(bridge::create_door(&opening, host, opening.id, &mut next, &mut ids, view, rows)?);
++                } else {
++                    let host = known(opening.surface, &ids)?;
++                    let id = mint(opening.id, &mut next, &mut ids)?;
++                    let (u_value, shgc, vlt, frame, divider, glazing) = glazed.as_ref().map_or((2.7, 0.7, 0.78, 0.0, 0.0, None), |window| (window.u_value_w_m2k, window.shgc, window.vlt, window.frame_conductance_w_k, window.divider_conductance_w_k, window.glazing_construction_id));
++                    steps.push(crate::fenestration_mutations::create_fenestration(id, opening.name, host, u_value, shgc, vlt, opening.area, opening.height, opening.sill, frame, divider, 0.0, 0.0, 0.0, 0.0, glazing, None));
++                    steps.push(crate::fenestration_geometry_mutations::replace_fenestration_vertices(id, opening.ring));
++                }
+             }
+-            Edit::Disconnect(a, b) => steps.push(crate::boundary_mutations::disconnect_surfaces(known(a, &ids), known(b, &ids))),
+-            Edit::Connect(a, b) => steps.push(crate::boundary_mutations::connect_surfaces(known(a, &ids), known(b, &ids), None)),
++            Edit::Disconnect(a, b) => steps.push(crate::boundary_mutations::disconnect_surfaces(known(a, &ids)?, known(b, &ids)?)),
++            Edit::Connect(a, b) => steps.push(crate::boundary_mutations::connect_surfaces(known(a, &ids)?, known(b, &ids)?, None)),
+             Edit::Boundary { face, boundary } => {
+-                let (kind, partner) = match boundary { Boundary::Outdoor => (OutsideBoundary::OutdoorAir, None), Boundary::Ground => (OutsideBoundary::Ground, None), Boundary::OtherSide => (OutsideBoundary::OtherSideTemperature, None), Boundary::Adiabatic => (OutsideBoundary::Adiabatic, None), Boundary::Interzone(other) => { let other = known(other, &ids); (OutsideBoundary::Interzone(other), Some(other)) } };
+-                steps.push(crate::boundary_mutations::change_surface_boundary_condition(known(face, &ids), kind.kind(), partner));
++                let (kind, partner) = match boundary { Boundary::Outdoor => (OutsideBoundary::OutdoorAir, None), Boundary::Ground => (OutsideBoundary::Ground, None), Boundary::OtherSide => (OutsideBoundary::OtherSideTemperature, None), Boundary::Adiabatic => (OutsideBoundary::Adiabatic, None), Boundary::Interzone(other) => { let other = known(other, &ids)?; (OutsideBoundary::Interzone(other), Some(other)) } };
++                steps.push(crate::boundary_mutations::change_surface_boundary_condition(known(face, &ids)?, kind.kind(), partner));
+             }
+-            Edit::Class { face, class } => steps.push(crate::surface_properties_mutations::change_surface_class(known(face, &ids), class)),
++            Edit::Class { face, class } => steps.push(crate::surface_properties_mutations::change_surface_class(known(face, &ids)?, class)),
+             Edit::Exposure { face, sun, wind } => {
+-                let id = known(face, &ids);
++                let id = known(face, &ids)?;
+                 if let Some(old) = before.face(face) {
+                     if old.sun != sun { steps.push(crate::boundary_mutations::change_surface_sun_exposed(id, sun)); }
+                     if old.wind != wind { steps.push(crate::boundary_mutations::change_surface_wind_exposed(id, wind)); }
+                 }
+             }
+             Edit::Volume { zone, volume } => steps.push(crate::zone_mutations::change_zone_volume(EntityId(zone), volume)),
+         }
+     }
+-    steps
++    Ok(steps)
+ }
+ 
+ fn footprint(text: &str, x: f64, y: f64, width: f64, depth: f64) -> Result<Vec<[f64; 2]>, Fault> {
+     if text.trim().is_empty() {
+@@ -342,9 +323,9 @@
+             let (after, message) = typed(command, &before, &selection, view)?;
+             (Some(after), None, message)
+         }
+     };
+-    let artifact_mutations = after.map_or_else(Vec::new, |after| mutations(&before, &after, &model, &rows, locale));
++    let artifact_mutations = match after { Some(after) => mutations(&before, &after, &model, &rows, locale)?, None => Vec::new() };
+     latch.finish().map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("energy.model.projection"), error.to_string()))?;
+     let mut emit = Output { artifact_mutations, ..Default::default() };
+     if emit.artifact_mutations.is_empty() && state.is_some() { emit.ui_scope = quiet(!matches!(command, Command::WorldPointerMove { .. })); }
+     emit.effects.extend(message.map(|message| semio_plugin::kernel::Effect::Notify { message }));
+@@ -354,9 +335,9 @@
+ #[cfg(test)]
+ mod compound_tests {
+     use super::*;
+ 
+-    fn aperture(id: u32, authored: bool) -> Aperture { Aperture { id, surface: 1, name: String::new(), ring: vec![[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 1.0]], area: 1.0, height: 1.0, sill: 0.0, authored } }
++    fn aperture(id: u32, authored: bool) -> Aperture { Aperture { kind: doors::ApertureKind::Window, id, surface: 1, name: String::new(), ring: vec![[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 1.0]], area: 1.0, height: 1.0, sill: 0.0, authored } }
+ 
+     #[test]
+     fn compound_host_includes_only_changed_authored_rings_still_on_that_host() {
+         let before = Building { apertures: vec![aperture(2, true), aperture(3, false), aperture(4, true), aperture(5, true)], ..Default::default() };
+@@ -364,13 +345,15 @@
+         after.apertures[0].ring[0][0] = 1.0;
+         after.apertures[1].ring[0][0] = 1.0;
+         after.apertures[2].surface = 2;
+         after.apertures[3].area = 2.0;
+-        let selected = compound_apertures(&before, &after, 1);
+-        assert_eq!(selected.len(), 1);
++        let selected = bridge::compound(&before, &after, 1).unwrap();
++        assert_eq!(selected.len(), 2);
+         assert_eq!(selected[0].id.0, 2);
+         assert_eq!(selected[0].new_vertices_m, after.apertures[0].ring);
+-        assert!(compound_apertures(&before, &after, 2).is_empty());
++        assert_eq!(selected[1].id.0, 5);
++        assert_eq!(selected[1].new_area_m2, Some(2.0));
++        assert!(bridge::compound(&before, &after, 2).unwrap().is_empty());
+     }
+ 
+     #[test]
+     fn split_rehost_is_once_between_child_creation_and_host_reduction() {
+@@ -382,19 +365,19 @@
+         after.faces[0].ring = vec![[0.0, 0.0, 0.0], [0.0, 4.0, 0.0], [0.0, 4.0, 3.0], [0.0, 0.0, 3.0]];
+         let child = Face { id: NEW_ID, ring: vec![[0.0, 4.0, 0.0], [0.0, 8.0, 0.0], [0.0, 8.0, 3.0], [0.0, 4.0, 3.0]], like: Some(1), ..host };
+         after.faces.push(child);
+         after.apertures[0].surface = NEW_ID;
+-        let edits = ordered_edits(&before, &after);
++        let edits = ordered_edits(&before, &after).unwrap();
+         let created = edits.iter().position(|edit| matches!(edit, Edit::CreateFace(face) if face.id == NEW_ID)).unwrap();
+-        let rehost = edits.iter().position(|edit| matches!(edit, Edit::Rehost { window: 2, surface } if *surface == NEW_ID)).unwrap();
++        let rehost = edits.iter().position(|edit| matches!(edit, Edit::Rehost { window: OpeningKey::Window(2), surface } if *surface == NEW_ID)).unwrap();
+         let reduced = edits.iter().position(|edit| matches!(edit, Edit::Vertices { face: 1, .. })).unwrap();
+         assert!(created < rehost && rehost < reduced);
+-        assert_eq!(edits.iter().filter(|edit| matches!(edit, Edit::Rehost { window: 2, .. })).count(), 1);
++        assert_eq!(edits.iter().filter(|edit| matches!(edit, Edit::Rehost { window: OpeningKey::Window(2), .. })).count(), 1);
+         assert!(edits.len() - 1 - reduced < edits.len() - 1 - rehost);
+         assert!(edits.len() - 1 - rehost < edits.len() - 1 - created);
+         for point in &mut after.faces[1].ring { point[0] = 1.0; }
+-        let off_plane = ordered_edits(&before, &after);
+-        let rehost = off_plane.iter().position(|edit| matches!(edit, Edit::Rehost { window: 2, .. })).unwrap();
++        let off_plane = ordered_edits(&before, &after).unwrap();
++        let rehost = off_plane.iter().position(|edit| matches!(edit, Edit::Rehost { window: OpeningKey::Window(2), .. })).unwrap();
+         let reduced = off_plane.iter().position(|edit| matches!(edit, Edit::Vertices { face: 1, .. })).unwrap();
+         assert!(reduced < rehost);
+     }
+ 
+@@ -406,14 +389,14 @@
+         window.ring = vec![[0.0, 6.0, 0.5], [0.0, 7.0, 0.5], [0.0, 7.0, 2.0], [0.0, 6.0, 2.0]];
+         let before = Building { faces: vec![host, mate], apertures: vec![window], ..Default::default() };
+         let matched = plan::match_zones(&before);
+         assert_eq!(matched.paired, 1);
+-        let child = matched.building.aperture(2).unwrap().surface;
++        let child = matched.building.aperture_key(OpeningKey::Window(2)).unwrap().surface;
+         assert!(child >= NEW_ID);
+-        let edits = ordered_edits(&before, &matched.building);
++        let edits = ordered_edits(&before, &matched.building).unwrap();
+         let created = edits.iter().position(|edit| matches!(edit, Edit::CreateFace(face) if face.id == child)).unwrap();
+-        let rehost = edits.iter().position(|edit| matches!(edit, Edit::Rehost { window: 2, surface } if *surface == child)).unwrap();
++        let rehost = edits.iter().position(|edit| matches!(edit, Edit::Rehost { window: OpeningKey::Window(2), surface } if *surface == child)).unwrap();
+         let reduced = edits.iter().position(|edit| matches!(edit, Edit::Vertices { face: 1, .. })).unwrap();
+         assert!(created < rehost && rehost < reduced);
+-        assert_eq!(edits.iter().filter(|edit| matches!(edit, Edit::Rehost { window: 2, .. })).count(), 1);
++        assert_eq!(edits.iter().filter(|edit| matches!(edit, Edit::Rehost { window: OpeningKey::Window(2), .. })).count(), 1);
+     }
+ }

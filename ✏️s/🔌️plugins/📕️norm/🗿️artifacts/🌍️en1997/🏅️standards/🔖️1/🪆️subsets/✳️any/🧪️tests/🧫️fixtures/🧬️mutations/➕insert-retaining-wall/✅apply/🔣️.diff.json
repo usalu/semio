@@ -34,7 +34,12 @@
           "seismicKv": 0.0,
           "reinforcementSpacing": 0.0,
           "reinforcementWidth": 0.0,
-          "reinforcementFriction": 0.0
+          "reinforcementFriction": 0.0,
+          "backfillSlopeDeg": null,
+          "backBatterDeg": null,
+          "baseFrictionDeg": null,
+          "backfillSaturatedGamma": null,
+          "weightArm": null
         }
       }
     ],

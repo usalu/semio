@@ -1,0 +1,5 @@
+# Document editor cover recovery
+
+Real Forms React prelink 20261227T142700187Z-47298-3getrc failed on the missing input-order/🪟️cover/🟦️.ts. Four signed peers g1-m02/m11/m14/m20 agree on child SHA 06744d69464be77d908d11edbaf6bbf6ca077e06a7d41fe49608f711b13325e4; caller hashes differ from live in document session wiring, but both retain the same useEditorCoverV1 import and invocation, and the current focus-return owner exists (20261227T142733265Z-48931-zbxr50, 20261227T142750929Z-49750-vofe8k, 20261227T142804613Z-50502-b1ts0f). Verified bytes restored create-only 20261227T142823467Z-51461-vcumsp. Narrowed EventTarget to Element before the current shellOwnsInputV1 API call, preserving the body fallback.
+
+Actual module import and hook export succeeded (20261227T142903746Z-53796-mzuvej). The related document-switch suite passed 5 tests including focus return (20261227T142856668Z-53424-clw16a). Mounted cover behavior and full prelink were not independently executed here; no product build started.

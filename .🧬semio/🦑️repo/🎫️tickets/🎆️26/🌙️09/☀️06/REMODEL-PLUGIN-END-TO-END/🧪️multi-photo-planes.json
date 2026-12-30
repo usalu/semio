@@ -1,0 +1,6 @@
+{
+  "minimum": 2,
+  "maximum": 8,
+  "instanceSuffix": "#picture",
+  "meshPrefix": "remodeling-picture-"
+}

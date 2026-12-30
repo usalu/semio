@@ -1,0 +1,65 @@
+{
+  "open": {
+    "instance": 1,
+    "purpose": {
+      "tag": "ordinary"
+    },
+    "activationGeneration": 1,
+    "requestSequence": 1,
+    "appId": "s.tender.tendering@1/*#editor",
+    "actor": "tender-mount-probe",
+    "assets": [],
+    "capabilities": []
+  },
+  "viewState": {
+    "activeModeId": "edit",
+    "locale": "en",
+    "terminology": "native"
+  },
+  "shape": {
+    "maxEffects": 32,
+    "maxPatchBytes": 1048576,
+    "maxFrames": 16
+  },
+  "source": {
+    "title": "",
+    "number": "",
+    "client": "",
+    "currency": "EUR",
+    "date": "",
+    "tax": 0,
+    "items": []
+  },
+  "controls": {
+    "readOnly": false,
+    "commit": "explicit",
+    "editAction": "set-page",
+    "applyLabel": "Apply",
+    "discardLabel": "Discard"
+  },
+  "windows": {
+    "source": {
+      "id": "tender-source",
+      "bodyKey": "framework.window.document"
+    },
+    "positions": {
+      "id": "tender-positions",
+      "bodyKey": "framework.window.table",
+      "label": "Positions",
+      "columnPrefix": [
+        "Type",
+        "Code",
+        "Title",
+        "Description",
+        "Unit",
+        "Quantity",
+        "Unit price"
+      ]
+    },
+    "preview": {
+      "id": "tender-preview",
+      "bodyKey": "tender.preview",
+      "text": "Bill of quantities\n · \n · \n\nNet EUR 0.00\nVAT EUR 0.00\nTotal EUR 0.00\n"
+    }
+  }
+}

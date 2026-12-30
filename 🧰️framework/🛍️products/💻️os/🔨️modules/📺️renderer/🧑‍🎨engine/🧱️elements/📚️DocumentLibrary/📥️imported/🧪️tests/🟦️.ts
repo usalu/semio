@@ -1,25 +1,28 @@
 /** 📥️ An import at the level of the stored entries: its own library id and a free name even where the archive carries the open document's internal id, and nothing left behind where it cannot be stored. */
 import { describe, expect, it } from "vitest";
 import { createBrowserStoreV1, memoryRecordStoreV1 } from "../../../../../../🏪️store/🌐️browser-store/🟦️.ts";
+import { withActiveBrowserCustodyV1 } from "../../../../../../🏪️store/🌐️browser-store/🔒️custody/🧱️active/🟦️.ts";
 import { browserLibraryV1 } from "../../../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
 import { importedDocumentNameV1, keepShownProgramV1, storeImportedDocumentV1, type ImportedDocumentPortsV1 } from "../🟦️.ts";
 import law from "./🔣️.json" with { type: "json" };
+
+const locks = { request: async (name: string, _options: unknown, run: (lock: unknown) => Promise<unknown>) => run({ name, mode: "exclusive" }) } as unknown as Pick<LockManager, "request">;
 
 const bytes = (content: string) => new TextEncoder().encode(JSON.stringify({ documentId: law.documentId, content }));
 
 async function shell() {
   let next = 0;
   const store = await createBrowserStoreV1(memoryRecordStoreV1(), {});
-  const library = browserLibraryV1(store, { hold: async () => {}, release: async () => {}, acknowledge: async () => {} } as never, () => `id-${next++}`);
+  const library = browserLibraryV1(store, { hold: async () => {}, release: async () => {}, acknowledge: async () => ({released:0,retained:0}) } as never, () => `id-${next++}`, locks);
   const open = await library.create(law.open.name, law.schema);
-  await store.write(open, bytes(law.open.content), null, { schema: law.schema, references: [] });
+  await withActiveBrowserCustodyV1(store, locks, open, (scope) => store.write(open, bytes(law.open.content), null, { schema: law.schema, references: [], custody: scope.custody }));
   let published = 0;
   const ports = (over: Partial<ImportedDocumentPortsV1> = {}): ImportedDocumentPortsV1 => ({
     list: () => library.list(),
     create: (name) => library.create(name, law.schema),
     archive: async () => bytes(law.imported.content),
     references: async () => [],
-    write: (key, archive, references) => store.write(key, archive, null, { schema: law.schema, references }),
+    write: (key, archive, references) => withActiveBrowserCustodyV1(store, locks, key, (scope) => store.write(key, archive, null, { schema: law.schema, references, custody: scope.custody })),
     publish: async () => ((published += 1), true),
     discard: async (key) => { await library.remove(key); await library.purge(key); },
     ...over,

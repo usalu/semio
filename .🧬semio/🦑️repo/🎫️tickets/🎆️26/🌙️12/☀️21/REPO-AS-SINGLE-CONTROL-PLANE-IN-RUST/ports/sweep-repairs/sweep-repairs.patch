@@ -1,0 +1,131 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🩺️diagnosis/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🩺️diagnosis/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 🩺️ Contract: the diagnosis of a checkout without an interpreter names every synchronized environment of the project that the finder does not take and why; an independent Python model of the same table agrees.
+  * @see ../../🟦️.ts */
+ import {afterAll,expect,test} from "bun:test";
++import {requireTestToolV1} from "../../../../🧪️testing/🧰️toolchain/🟦️.ts";
+ import {spawnSync} from "node:child_process";
+ import {createHash} from "node:crypto";
+ import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+@@ -21,7 +22,7 @@
+   const receipt={project:"workspace",manifestSha256:digest(join(workspace,"pyproject.toml")),lockSha256:digest(join(workspace,"uv.lock")),host:toolchainHostV1(),...row.receipt};
+   mkdirSync(directory,{recursive:true});writeFileSync(join(directory,".semio-ready.json"),JSON.stringify(receipt));
+   if("interpreter" in row){const interpreter=pythonEnvironmentInterpreterV1(plan);mkdirSync(dirname(interpreter),{recursive:true});writeFileSync(interpreter,"");}
+-  const oracle=spawnSync("python3",["-I","-c",`import json,sys
++  const oracle=spawnSync(requireTestToolV1("python"),["-I","-c",`import json,sys
+ v=json.load(sys.stdin);r=v["receipt"];w=v["wanted"]
+ if r["project"]!=w["project"]: print("null");sys.exit()
+ for key,name in (("manifestSha256","manifest"),("lockSha256","lock"),("host","host")):
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🛟️guarded-detach/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🛟️guarded-detach/🟦️.ts
+@@ -1,5 +1,8 @@
+ /** 🧪️ An image with open writers is never force-detached. */
+ import { expect, test } from "bun:test";
++import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
+ import { detachDiskImageGuardedV1 } from "../../🖼️images/🟦️.ts";
+ 
+ const script = (rows: Record<string, { status: number | null; stdout?: string; error?: Error }>) => {
+@@ -17,18 +20,23 @@
+   expect(calls).toEqual([`hdiutil detach ${MOUNT}`]);
+ });
+ test("a busy image with an open writer is not forced", () => {
+-  const { calls, run } = script({ [`hdiutil detach ${MOUNT}`]: { status: 16 }, [`lsof -F pc +f -- ${MOUNT}`]: { status: 0, stdout: "p4242\ncrustc\n" } });
++  const { calls, run } = script({ [`hdiutil detach ${MOUNT}`]: { status: 16 }, [`lsof -n -P -F pc +f -- ${MOUNT}`]: { status: 0, stdout: "p4242\ncrustc\n" } });
+   expect(detachDiskImageGuardedV1(MOUNT, expected(), run)).toBe(false);
++  expect(calls).toContain(`lsof -n -P -F pc +f -- ${MOUNT}`);
+   expect(calls.some(call => call.includes("-force"))).toBe(false);
+ });
+ test("a busy image nobody holds (lsof answers 1: nothing found) is forced by its mount", () => {
+-  const { calls, run } = script({ [`hdiutil detach ${MOUNT}`]: { status: 16 }, [`lsof -F pc +f -- ${MOUNT}`]: { status: 1, stdout: "" }, [`hdiutil detach -force ${MOUNT}`]: { status: 0 } });
+-  expect(detachDiskImageGuardedV1(MOUNT, expected(), run)).toBe(true);
+-  expect(calls).toContain(`hdiutil detach -force ${MOUNT}`);
++  const root = realpathSync(mkdtempSync(join(tmpdir(), "guarded-detach-"))), mount = join(root, "m"), image = join(root, "fixed.dmg");
++  mkdirSync(mount);
++  try {
++    const { calls, run } = script({ [`hdiutil detach ${mount}`]: { status: 16 }, [`lsof -n -P -F pc +f -- ${mount}`]: { status: 1, stdout: "" }, [`hdiutil detach -force ${mount}`]: { status: 0 } });
++    expect(detachDiskImageGuardedV1(mount, { image, root, list: listing([{ image, target: mount }]) }, run)).toBe(true);
++    expect(calls).toContain(`hdiutil detach -force ${mount}`);
++  } finally { rmSync(root, { recursive: true, force: true }); }
+ });
+ test("holders that cannot be read are not a licence to force", () => {
+-  expect(detachDiskImageGuardedV1(MOUNT, expected(), script({ [`hdiutil detach ${MOUNT}`]: { status: 16 }, [`lsof -F pc +f -- ${MOUNT}`]: { status: null, error: new Error("ENOENT") } }).run)).toBe(false);
+-  expect(detachDiskImageGuardedV1(MOUNT, expected(), script({ [`hdiutil detach ${MOUNT}`]: { status: 16 }, [`lsof -F pc +f -- ${MOUNT}`]: { status: 2 } }).run)).toBe(false);
++  expect(detachDiskImageGuardedV1(MOUNT, expected(), script({ [`hdiutil detach ${MOUNT}`]: { status: 16 }, [`lsof -n -P -F pc +f -- ${MOUNT}`]: { status: null, error: new Error("ENOENT") } }).run)).toBe(false);
++  expect(detachDiskImageGuardedV1(MOUNT, expected(), script({ [`hdiutil detach ${MOUNT}`]: { status: 16 }, [`lsof -n -P -F pc +f -- ${MOUNT}`]: { status: 2 } }).run)).toBe(false);
+ });
+ test("a mount now backed by another image is never detached (the device number of an earlier listing may have been reused)", () => {
+   const { calls, run } = script({});
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🧪️tests/🔒️existing/published-backing.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🧪️tests/🔒️existing/published-backing.test.ts
+@@ -1,3 +1,4 @@
++import {hermeticInvocationEnvironmentV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+ import {expect, test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import {existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
+@@ -6,7 +7,7 @@
+ import cases from "./published-backing.json" with {type:"json"};
+ 
+ test("fixed partition inspection distinguishes a cold birth from missing published backing", async () => {
+-    const artifacts = process.env.SEMIO_TEST_ARTIFACT_DIR;
++    const artifacts = hermeticInvocationEnvironmentV1().SEMIO_TEST_ARTIFACT_DIR;
+     if (!artifacts) throw Error("Test artifact directory required");
+     const scratch = mkdtempSync(join(artifacts, "fixed-state-"));
+     const db = new Database(":memory:");
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🧪️tests/🔒️existing/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🧪️tests/🔒️existing/🟦️.ts
+@@ -1,3 +1,4 @@
++import {hermeticInvocationEnvironmentV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import {mkdirSync,mkdtempSync,existsSync,rmSync} from "node:fs";
+@@ -9,7 +10,7 @@
+ 
+ /** 🚀️ Needs `SEMIO_TEST_ARTIFACT_DIR`, which `repo test-file <this file>` sets; the expected refusal runs in a contained scope, or it would refuse the whole invocation. */
+ test("existing directory requires a published retained owner and never births a missing directory",async()=>{
+- const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Test artifact directory required");mkdirSync(base,{recursive:true});const area=mkdtempSync(join(base,"existing-")),db=new Database(":memory:");
+- try{await receiveOrOpenScriptProcessInvocationV1(process.env,"test:existing-directory",async original=>{const control=createIssuedResourceControlV1(original,"native:existing-directory",30000);await withRepositoryRuntimeEntriesV1(process.cwd(),original,control,async()=>{for(const row of fixture.cases){const directory=join(area,row.id),options={directory,leaseDirectory:area,filesystemBytes:33554432,maximumPhysicalBytes:34603008,control};const expected=db.query("SELECT ? = 1 AS admitted").get(Number(row.create)) as {admitted:number};expect(Boolean(expected.admitted),row.id).toBe(row.admitted);if(!row.admitted){const refused=await withContainedScriptInvocationV1(original,async attempt=>await openExistingNativeFixedPlatformV1({...options,control:createIssuedResourceControlV1(attempt,"native:existing-directory",30000)}));expect(refused.status==="failed"&&String((refused.error as Error).message),row.id).toBe("Existing active directory partition required");expect(existsSync(directory),row.id).toBe(false);continue;}const born=await openNativeFixedPlatformV1(options);await born.close();const image=await openExistingNativeFixedPlatformV1(options);try{await image.recheck();}finally{await image.close();}}});});}finally{db.close();rmSync(area,{recursive:true,force:true});}
++ const base=hermeticInvocationEnvironmentV1().SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Test artifact directory required");mkdirSync(base,{recursive:true});const area=mkdtempSync(join(base,"existing-")),db=new Database(":memory:");
++ try{await receiveOrOpenScriptProcessInvocationV1(hermeticInvocationEnvironmentV1(),"test:existing-directory",async original=>{const control=createIssuedResourceControlV1(original,"native:existing-directory",30000);await withRepositoryRuntimeEntriesV1(process.cwd(),original,control,async()=>{for(const row of fixture.cases){const directory=join(area,row.id),options={directory,leaseDirectory:area,filesystemBytes:33554432,maximumPhysicalBytes:34603008,control};const expected=db.query("SELECT ? = 1 AS admitted").get(Number(row.create)) as {admitted:number};expect(Boolean(expected.admitted),row.id).toBe(row.admitted);if(!row.admitted){const refused=await withContainedScriptInvocationV1(original,async attempt=>await openExistingNativeFixedPlatformV1({...options,control:createIssuedResourceControlV1(attempt,"native:existing-directory",30000)}));expect(refused.status==="failed"&&String((refused.error as Error).message),row.id).toBe("Existing active directory partition required");expect(existsSync(directory),row.id).toBe(false);continue;}const born=await openNativeFixedPlatformV1(options);await born.close();const image=await openExistingNativeFixedPlatformV1(options);try{await image.recheck();}finally{await image.close();}}});});}finally{db.close();rmSync(area,{recursive:true,force:true});}
+ });
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🧪️tests/🧱️room.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🧪️tests/🧱️room.test.ts
+@@ -1,6 +1,7 @@
+ /** 🧱️ Contract: the canary needs room on the host and inside the image, and a volume list that cannot be read is refused before anything is written. An independent Python computation decides the same room cases.
+  * @see ../🟦️.ts */
+ import {expect,test} from "bun:test";
++import {requireTestToolV1} from "../../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
+ import {spawnSync} from "node:child_process";
+ import {existsSync} from "node:fs";
+ import {basename,join} from "node:path";
+@@ -14,7 +15,7 @@
+ const owner=plist("<dict><key>images</key><array><dict><key>image-path</key><string>/i</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk7</string></dict></array></dict></array></dict>");
+ 
+ test("the canary fits only with room on both sides, as an independent computation says",()=>{
+- const oracle=spawnSync("python3",["-I","-c",`import json,sys
++ const oracle=spawnSync(requireTestToolV1("python"),["-I","-c",`import json,sys
+ need=${canaryBytes}*${canaryHostFreeMultiplier}
+ print(json.dumps([all(v is not None and v>=need for v in (r["host"],r["volume"])) for r in json.load(sys.stdin)]))`],{input:JSON.stringify(rows.room),encoding:"utf8"});
+  expect(oracle.status,oracle.stderr).toBe(0);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🔁️kick-repeat.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🔁️kick-repeat.test.ts
+@@ -1,6 +1,7 @@
+ /** 🔁️ Contract: one image is kicked by one process at a time and not again inside its interval or back-off, whichever process asks; an unreadable memory waits. An independent Python model gives the same verdicts.
+  * @see ../🧰️maintenance/🟦️.ts */
+ import {expect,test} from "bun:test";
++import {requireTestToolV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
+ import {spawnSync} from "node:child_process";
+ import {mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+@@ -27,7 +28,7 @@
+    if(first!==undefined&&"release" in first)first.release();
+   }finally{rmSync(directory,{recursive:true,force:true});}
+  }
+- const oracle=spawnSync("python3",["-I","-c",`import json,sys
++ const oracle=spawnSync(requireTestToolV1("python"),["-I","-c",`import json,sys
+ interval=${NATIVE_IMAGE_KICK_V1.minimumIntervalMilliseconds}
+ def verdict(row):
+   state=row["state"]

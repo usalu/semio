@@ -1,0 +1,1 @@
+{"owner":"fixture/flow:browser","files":[{"path":"flow_core.js","bytes":3,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"path":"flow_core_bg.wasm","bytes":8,"sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}],"invalid":["duplicate","traversal","negative","badDigest","empty"]}

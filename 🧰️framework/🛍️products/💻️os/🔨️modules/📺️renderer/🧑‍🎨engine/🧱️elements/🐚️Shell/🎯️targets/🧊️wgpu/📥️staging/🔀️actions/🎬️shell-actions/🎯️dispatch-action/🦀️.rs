@@ -41,6 +41,15 @@ use semio_renderer_wgpu_shell_session::LiveViewState;
 
 //#region ShellActions
 impl<'ctx> ActionsCtx<'ctx> {
+    /// 🧹️ Delivers retirement while the owner and window are still in the live roster.
+    pub async fn dispatch_dock_window_retirement(&mut self, close: &semio_renderer_wgpu_shell_surfaces::DeferredWindowClose) -> bool {
+        let Some(event) = self.as_session().dock_window_retirement_event(close) else { return false };
+        if let Err(error) = self.dispatch_action_for_owner(event, Some((close.owner.0.clone(), close.owner.1))).await {
+            debug_log(&format!("[TRACE] window retirement refused: {error}"));
+        }
+        self.as_session().dock_window_retirement_event(close).is_some()
+    }
+
     /** 🪪️ One action a live ENGINE SURFACE derived from raw pointer/wheel input — the world pane's
      * hover, pick, navigation note and camera report, the board's and the map's twins. Identical to
      * [`Self::dispatch_action`] except for the provenance the chrome ledger records, which is what
@@ -100,6 +109,9 @@ impl<'ctx> ActionsCtx<'ctx> {
 
         shell_turn(async move {
             self.chrome.chrome_build.refused_guest_fault = None;
+            if matches!(action.action.as_str(), "setCommandExpanded" | "stageCommandArg" | "resetStagedCommand" | "executeStagedCommand" | "executeResolvedCommand") {
+                self.as_session().sync_command_drafts();
+            }
             if self.chrome.chrome_build.agent.replacement_guard.current().is_some() && semio_renderer_wgpu_shell_surfaces::loads_outside_effects(&action.controller_id, &action.action) {
                 if let Some((plugin, instance)) = action_owner.clone().or_else(|| self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id))) {
                     let locale = self.prefs.active_locale();
@@ -154,15 +166,15 @@ impl<'ctx> ActionsCtx<'ctx> {
                 return result;
             }
             #[cfg(not(target_arch = "wasm32"))]
-            if action.action == semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID {
-                return self.start_native_open(&action);
+            if matches!(action.action.as_str(), semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID | semio_framework::manifest::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID) {
+                return self.start_native_open(&action, action_owner.as_ref().map(|(plugin, instance)| (plugin.as_str(), *instance)), None);
             }
             #[cfg(target_arch = "wasm32")]
             if action.action == semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID {
                 return self.start_browser_open(&action).await;
             }
             #[cfg(not(target_arch = "wasm32"))]
-            if matches!(action.action.as_str(), semio_framework::manifest::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::manifest::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID) {
+            if matches!(action.action.as_str(), semio_framework::manifest::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::manifest::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::manifest::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID) {
                 let session = self.docs.action_session_for_owner(&action, &self.plugins, action_owner.as_ref().map(|(plugin, instance)| (plugin.as_str(), *instance))).ok_or("media-export.document-owner")?;
                 let natural_save = action.action == semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID;
                 let primary = self.docs.is_primary_session(session);
@@ -177,6 +189,12 @@ impl<'ctx> ActionsCtx<'ctx> {
                 }
                 let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id)
                     .cloned().ok_or("media-export.program-unavailable")?;
+                if action.action == semio_framework::manifest::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID {
+                    if !self.opening.start_archive_save(program, session.app.id.clone(), session.instance_id) {
+                        return Err("media-export.transfer-busy".into());
+                    }
+                    return Ok(());
+                }
                 if let Some(declaration) = program.declared_native_media_save(&session.app.id, &action.action) {
                     if !self.opening.start_media_save(program, session.app.id.clone(), session.instance_id, declaration, natural_save) {
                         return Err("media-export.transfer-busy".into());
@@ -343,11 +361,20 @@ impl<'ctx> ActionsCtx<'ctx> {
             } else if action.action == semio_framework::SET_ACTIVE_UTILITY_ACTION_ID {
                 let args = action.args.as_ref().ok_or("utility activation needs arguments")?;
                 let utility_id = args.get("utilityId").and_then(|value| value.as_str()).ok_or("utility activation needs a utility id")?;
-                let window_id = args.get("windowId").and_then(|value| value.as_str())
-                    .or(self.windows.active_window_id.as_deref())
-                    .or(session.view_state.window_id.as_deref())
-                    .ok_or("utility activation needs a window")?.to_owned();
-                if let Some(expected) = args.get("expectedGeneration") {
+                let window_id = match args.get("windowId") {
+                    Some(value) => match value.as_str().ok_or("utility window must be a string")? {
+                        "spawned" => session.view_state.window_id.as_deref(),
+                        id => Some(id),
+                    },
+                    None => self.windows.active_window_id.as_deref(),
+                }.ok_or("utility activation needs a window")?.to_owned();
+                let mount = args.get("windowMount");
+                let expected_generation = args.get("expectedGeneration");
+                if (mount.is_some() || expected_generation.is_some())
+                    && !self.windows.window_control_mounts.accepts(&window_id, mount.and_then(DslValue::as_str)) {
+                    return Ok(());
+                }
+                if let Some(expected) = expected_generation {
                     let generation = expected.as_u64().ok_or("utility generation must be an unsigned integer")?;
                     if self.windows.utility_generation(&window_id) != generation {
                         return Ok(());
@@ -357,12 +384,14 @@ impl<'ctx> ActionsCtx<'ctx> {
                 let (_, kind) = self.dock.utility_owner(self.docs, self.plugins, &window_id, utility)
                     .filter(|(owner, _)| same_session(owner, &session))
                     .ok_or_else(|| format!("window {window_id} does not own utility {utility_id}"))?;
-                activation_scope = DocumentState::activation_refresh_scope(&session, Some(kind.id.as_str()));
-                if args.get("select").and_then(|value| value.as_bool()) == Some(true) {
-                    self.windows.set_active_utility(&window_id, utility, &mut self.chrome, &mut self.docs);
-                } else {
-                    self.windows.toggle_active_utility(&window_id, utility_id, &mut self.chrome, &mut self.docs);
+                let select = args.get("select").and_then(|value| value.as_bool()) == Some(true);
+                let current = self.windows.active_utility_for_window(&window_id);
+                let next = WindowState::resolve_utility_activation(current, utility_id, select);
+                if current != next {
+                    activation_scope = DocumentState::activation_refresh_scope(&session, Some(kind.id.as_str()));
                 }
+                self.windows.set_active_utility(&window_id, next, &mut self.chrome, &mut self.docs);
+                action.args = semio_renderer_wgpu_host_base::action_args_json!({ "windowId": window_id, "utilityId": next });
             }
             let mut cancelled_handoff = None;
             if action.action == "cancelTypedOperation" {

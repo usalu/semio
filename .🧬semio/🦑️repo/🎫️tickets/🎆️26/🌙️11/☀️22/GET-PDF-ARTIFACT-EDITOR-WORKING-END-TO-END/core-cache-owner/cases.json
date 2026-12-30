@@ -1,0 +1,66 @@
+[
+  {
+    "name": "eligible",
+    "url": "https://example.test/a.wasm?h=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "header": "public, max-age=60",
+    "declared": 4,
+    "actual": 4,
+    "stored": true
+  },
+  {
+    "name": "no-store token",
+    "url": "https://example.test/a.wasm?h=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "header": "private, No-Store",
+    "declared": 4,
+    "actual": 4,
+    "stored": false
+  },
+  {
+    "name": "quoted text is not directive",
+    "url": "https://example.test/a.wasm?h=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "header": "private=\"no-store, x\"",
+    "declared": 4,
+    "actual": 4,
+    "stored": true
+  },
+  {
+    "name": "missing length",
+    "url": "https://example.test/a.wasm?h=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "header": "",
+    "declared": null,
+    "actual": 4,
+    "stored": false
+  },
+  {
+    "name": "short body",
+    "url": "https://example.test/a.wasm?h=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "header": "",
+    "declared": 5,
+    "actual": 4,
+    "stored": false
+  },
+  {
+    "name": "oversized body",
+    "url": "https://example.test/a.wasm?h=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "header": "",
+    "declared": 3,
+    "actual": 4,
+    "stored": false
+  },
+  {
+    "name": "bad revision",
+    "url": "https://example.test/a.wasm?h=wrong",
+    "header": "",
+    "declared": 4,
+    "actual": 4,
+    "stored": false
+  },
+  {
+    "name": "cross origin",
+    "url": "https://else.test/a.wasm?h=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "header": "",
+    "declared": 4,
+    "actual": 4,
+    "stored": false
+  }
+]

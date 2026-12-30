@@ -1,0 +1,38 @@
+[
+  {
+    "name": "equal payload",
+    "result": "equal",
+    "refusal": "ArchiveAuthorityUnavailable",
+    "close": [
+      "comparison",
+      "input",
+      "source",
+      "issuer",
+      "factory"
+    ]
+  },
+  {
+    "name": "different payload",
+    "result": "different",
+    "refusal": "PayloadMismatch",
+    "close": [
+      "comparison",
+      "input",
+      "source",
+      "issuer",
+      "factory"
+    ]
+  },
+  {
+    "name": "cancel",
+    "result": "cancel",
+    "refusal": "Cancelled",
+    "close": [
+      "comparison",
+      "input",
+      "source",
+      "issuer",
+      "factory"
+    ]
+  }
+]

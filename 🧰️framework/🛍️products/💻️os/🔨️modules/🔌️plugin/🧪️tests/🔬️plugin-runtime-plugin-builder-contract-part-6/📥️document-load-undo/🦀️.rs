@@ -5,6 +5,8 @@ async fn a_whole_document_load_is_one_undoable_step() {
     let mut caller = semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original composition caller input");
     let mut cx = caller.context();
     let mut app = Box::pin(VcsArtifactApp::<SingleDocumentApp, TestMembers>::new(SingleDocumentApp, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), artifact_app_laws::fixture_mounted_policy(), &mut artifact_app_laws::fixture_identity())).await.expect("the reference snapshot births");
+    PluginApp::bind_instance_id(&mut app, meta().instance_id).await;
+    PluginApp::bind_actor(&mut app, protocol::LOCAL_ACTOR_ID).await;
     let shown = |app: &VcsArtifactApp<SingleDocumentApp, TestMembers>| {
         let snapshot = app.snapshot().expect("projection");
         (u64::try_from(snapshot.count).expect("count"), snapshot.label.clone())

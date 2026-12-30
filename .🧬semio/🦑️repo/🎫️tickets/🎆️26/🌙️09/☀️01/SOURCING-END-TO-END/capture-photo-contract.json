@@ -1,0 +1,60 @@
+{
+  "proposal": {
+    "kind": "capture-photo-proposal-v1",
+    "owner": {
+      "scope": {
+        "spaceId": "space",
+        "documentId": "document"
+      },
+      "clientInstanceId": "client",
+      "verifiedSurfaceId": "surface",
+      "appChannelVersion": 29,
+      "activationGeneration": "2",
+      "instanceId": 0,
+      "surfaceRevision": 3,
+      "actionSequence": 4
+    },
+    "stamp": {
+      "documentRevision": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "interactionRevision": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+      "interactionGeneration": "0000000000000001"
+    },
+    "photo": {
+      "objectId": "object-a",
+      "imageId": "photo-a",
+      "sha256": "abababababababababababababababababababababababababababababababab",
+      "byteLength": 12,
+      "width": 2,
+      "height": 3
+    }
+  },
+  "receipt": {
+    "kind": "capture-photo-published-v1",
+    "owner": {
+      "scope": {
+        "spaceId": "space",
+        "documentId": "document"
+      },
+      "clientInstanceId": "client",
+      "verifiedSurfaceId": "surface",
+      "appChannelVersion": 29,
+      "activationGeneration": "2",
+      "instanceId": 0,
+      "surfaceRevision": 3,
+      "actionSequence": 4
+    },
+    "storeGeneration": "0000000000000001",
+    "documentRevision": "9898989898989898989898989898989898989898989898989898989898989898",
+    "photo": {
+      "objectId": "object-a",
+      "imageId": "photo-a",
+      "sha256": "abababababababababababababababababababababababababababababababab",
+      "byteLength": 12,
+      "width": 2,
+      "height": 3
+    },
+    "operationId": "0000000000000007",
+    "baseGeneration": "0000000000000000",
+    "baseRevision": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+  }
+}

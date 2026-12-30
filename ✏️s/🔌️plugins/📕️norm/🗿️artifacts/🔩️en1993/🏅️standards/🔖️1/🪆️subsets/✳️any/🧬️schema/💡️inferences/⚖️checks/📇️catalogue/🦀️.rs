@@ -1,7 +1,8 @@
 //! 📇️ Design-case catalogue of the EN 1993 clause functions that no snapshot entity reaches: each entry turns an existing pure function into an editable, evaluated case through the shared [`CaseCatalogue`] bridge. See [`super`] and `./📚️inputs/🔣️.json`.
 
 use semio_s_plugin_norm_compliance::design_case::{self, CaseCatalogue, CaseEntry, CaseRow, DesignCase, InputSpec};
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, ClauseId, LocalizedCopy, Quantity, SubjectRef};
+use semio_s_plugin_norm_compliance::{record_ndp_reads, AnnexChoice, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, Refusal, SubjectRef, UnitId};
+pub use semio_s_artifact_norm_en1993_clauses as clauses;
 
 #[path = "📚️inputs/🦀️.rs"]
 pub mod case_inputs;
@@ -66,10 +67,25 @@ fn case_entry(e: &'static Entry) -> CaseEntry {
     CaseEntry { id: e.id, part: e.part, clause: e.clause, en: e.en, de: e.de, inputs: e.inputs, geometry: None }
 }
 
-fn to_results(e: &Entry, annex: AnnexChoice, case: &DesignCase, outcome: Outcome) -> Vec<CheckResult> {
+/// 🕳️ Loads and factors that enter the verification of every case that lists them; at zero they take the demand away.
+const LOADS_AND_FACTORS: &[&str] = &["p_plate", "lambda_1", "lambda_2", "lambda_3", "lambda_4", "lambda_max", "phi_2", "delta_sigma_p", "delta_sigma", "delta_tau", "m_ed", "f_ed", "fz_ed", "v_ed", "e_fi_d", "k_sh", "eps_m", "eps_f", "p_int", "w_line"];
+
+/// 🕳️ Endings of the inputs that give the stress of one detail; they matter only where the verification then has no demand.
+const STRESS_ENDINGS: &[&str] = &["_range", "_frequent", "_moment", "_shear", "_direct", "_force", "_utilization", "_equivalence"];
+
+/// 🕳️ The inputs of the case that are entered as zero although the row with this demand needs them.
+fn forgotten(e: &Entry, case: &DesignCase, demand: f64) -> Vec<&'static InputSpec> {
+    let zero = |key: &str| case.values.numbers.get(key) == Some(&0.0);
+    case_inputs::VOCABULARY.iter().filter(|spec| e.inputs.contains(&spec.key) && zero(spec.key) && (LOADS_AND_FACTORS.contains(&spec.key) || demand == 0.0 && STRESS_ENDINGS.iter().any(|ending| spec.key.ends_with(ending)))).collect()
+}
+
+/// 🔖️ The checks of one case, each citing the registry rows its evaluator read; a case whose evaluator reads none stays open for want of an entry.
+fn to_results(e: &Entry, annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> {
+    let (outcome, reads) = record_ndp_reads(|| (e.eval)(&Inputs(case)));
     let subject = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), LocalizedCopy::new(&case.label_en, &case.label_de));
     let clause = ClauseId::new(e.part, e.clause.split('.').next().unwrap_or(e.clause), e.clause);
-    let base = |key: &str, en: String, de: String| CheckResult::assess(format!("en1993.{}.{key}.{}", e.id.to_ascii_lowercase(), case.id), e.part, clause.clone(), subject.clone(), LocalizedCopy::new(en, de)).annex(annex);
+    let base = |key: &str, en: String, de: String| CheckResult::assess(format!("en1993.{}.{key}.{}", e.id.to_ascii_lowercase(), case.id), e.part, clause.clone(), subject.clone(), LocalizedCopy::new(en, de)).annex(annex).ndps(&reads);
+    let refused = |refusal: Refusal| vec![refusal.row::<En1993Cases>(base("input", e.en.into(), e.de.into()), e.id, Some(&case.id))];
     if e.id == "C93-35" {
         return match outcome {
             Ok(rows) => rows.into_iter().map(|row| base(row.key, row.en.into(), row.de.into())
@@ -77,11 +93,7 @@ fn to_results(e: &Entry, annex: AnnexChoice, case: &DesignCase, outcome: Outcome
                     "Uniform steel temperature and uniaxial compression in equilibrium with the entered axial spring. The model covers the monotonic material response. Fire resistance and stability require separate verification.",
                     "Gleichmäßige Stahltemperatur und einachsiger Druck im Gleichgewicht mit der eingegebenen axialen Feder. Das Modell erfasst das monotone Werkstoffverhalten. Feuerwiderstand und Stabilität sind gesondert nachzuweisen.",
                 )).build()).collect(),
-            Err(_) => vec![base("input", e.en.into(), e.de.into()).status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis)
-                .explanation(LocalizedCopy::new(
-                    "Enter a documented uniformly heated prismatic carbon-steel bar and restraint with a heating rate from 2 to 50 K/min and valid material and geometry inputs.",
-                    "Einen nachgewiesenen, gleichmäßig erwärmten prismatischen Stab aus unlegiertem Stahl mit Lagerfeder, einer Aufheizrate von 2 bis 50 K/min und gültigen Werkstoff- und Geometriedaten angeben.",
-                )).build()],
+            Err(refusal) => refused(refusal),
         };
     }
     if e.id == "C93-36" {
@@ -91,11 +103,7 @@ fn to_results(e: &Entry, annex: AnnexChoice, case: &DesignCase, outcome: Outcome
                     "The fully exposed convex carbon-steel section heats uniformly under the prescribed constant net flux. Axial equilibrium uses the ascending material curve independently at each sample, every five seconds and at the end. Fire resistance and stability require separate verification.",
                     "Der vollständig beflammte konvexe Querschnitt aus unlegiertem Stahl erwärmt sich bei vorgegebenem konstantem Netto-Wärmestrom gleichmäßig. Das axiale Gleichgewicht wird alle fünf Sekunden und am Ende unabhängig mit dem ansteigenden Ast der Werkstoffkurve berechnet. Feuerwiderstand und Stabilität sind gesondert nachzuweisen.",
                 )).build()).collect(),
-            Err(_) => vec![base("input", e.en.into(), e.de.into()).status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis)
-                .explanation(LocalizedCopy::new(
-                    "Enter a documented fully exposed convex section, constant inward net flux, design section factor of at least 10 per metre, and valid carbon-steel and restraint inputs. Heating must stay within 2–50 K/min and below 1200 °C.",
-                    "Einen nachgewiesenen vollständig beflammten konvexen Querschnitt, einen konstanten einwärts gerichteten Netto-Wärmestrom, einen Bemessungsprofilfaktor von mindestens 10 je Meter und gültige Stahl- und Lagerdaten angeben. Die Aufheizrate muss zwischen 2 und 50 K/min und die Temperatur unter 1200 °C liegen.",
-                )).build()],
+            Err(refusal) => refused(refusal),
         };
     }
     if e.id == "C93-34" {
@@ -104,23 +112,33 @@ fn to_results(e: &Entry, annex: AnnexChoice, case: &DesignCase, outcome: Outcome
                 .status(semio_s_plugin_norm_compliance::CheckStatus::Info)
                 .explanation(LocalizedCopy::new(
                     format!("Calculated temperature {:.2} K at the entered position using a 40 × 8 constant-property grid and prescribed face fluxes. Thermal calculation only; no fire resistance or advanced structural verification is established.", row.demand),
-                    format!("Berechnete Temperatur {:.2} K an der eingegebenen Position für ein 40 × 8-Raster mit konstanten Stoffwerten und vorgegebenen Randwärmeströmen. Nur thermische Berechnung; kein Feuerwiderstand und kein erweiterter Tragwerksnachweis.", row.demand),
+                    format!("Berechnete Temperatur {} K an der eingegebenen Position für ein 40 × 8-Raster mit konstanten Stoffwerten und vorgegebenen Randwärmeströmen. Nur thermische Berechnung; kein Feuerwiderstand und kein erweiterter Tragwerksnachweis.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", row.demand))),
                 )).build()).collect(),
-            Err(_) => vec![base("input", e.en.into(), e.de.into()).status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis)
-                .explanation(LocalizedCopy::new("Enter finite physical inputs within the bounded thermal calculation budget.", "Endliche physikalische Eingaben innerhalb der begrenzten thermischen Berechnung angeben.")).build()],
+            Err(refusal) => refused(refusal),
         };
     }
     match outcome {
-        Err(reason) if e.id == "C93-33" => vec![base("input", e.en.into(), e.de.into()).status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis).explanation(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
-        Err(reason) => vec![base("input", e.en.into(), e.de.into()).not_applicable(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
+        Err(refusal) => refused(refusal),
         Ok(rows) => rows
             .into_iter()
             .map(|row| {
-                base(row.key, format!("{} – {}", e.en, row.en), format!("{} – {}", e.de, row.de))
-                    .explanation(LocalizedCopy::new(row.steps.clone(), row.steps))
+                let open = if row.demand <= row.capacity { forgotten(e, case, row.demand) } else { Vec::new() };
+                let check = base(row.key, format!("{} – {}", e.en, row.en), format!("{} – {}", e.de, row.de))
+                    .explanation(row.steps)
                     .remedies_attached_by("evaluate_case")
-                    .utilization(Quantity::new(row.kind, row.demand), Quantity::new(row.kind, row.capacity))
-                    .build()
+                    .utilization(Quantity::new(row.kind, row.demand), Quantity::new(row.kind, row.capacity));
+                let check = open.into_iter()
+                    .fold(check, |check, spec| {
+                        let target = SubjectRef::new(&case.id, design_case::input_path(&case.id, spec.key, true), LocalizedCopy::new(spec.en, spec.de));
+                        let action = LocalizedCopy::new(format!("Zero may be meant or forgotten: check the input {}.", spec.en), format!("Null kann gemeint oder vergessen sein, bitte prüfen: {}.", spec.de));
+                        check.status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis).remedy(semio_s_plugin_norm_compliance::Remedy::advisory(target, action))
+                    })
+                    .build();
+                let check = if row.kind == QuantityKind::Temperature { semio_s_plugin_norm_compliance::rated_in_celsius(check, UnitId::Celsius.from_si(row.demand), UnitId::Celsius.from_si(row.capacity)) } else { check };
+                if !reads.is_empty() {
+                    return check;
+                }
+                semio_s_artifact_norm_en1993_checks_domain::forgotten_entries::unregistered(check, "coefficients and tabulated values of this design case", "Beiwerte und Tabellenwerte dieses Bemessungsfalls")
             })
             .collect(),
     }
@@ -150,7 +168,7 @@ impl CaseCatalogue for En1993Cases {
 
     fn evaluate(entry: &CaseEntry, annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> {
         match ENTRIES.iter().find(|e| e.id == entry.id) {
-            Some(e) => to_results(e, annex, case, (e.eval)(&Inputs(case))),
+            Some(e) => to_results(e, annex, case),
             None => Vec::new(),
         }
     }

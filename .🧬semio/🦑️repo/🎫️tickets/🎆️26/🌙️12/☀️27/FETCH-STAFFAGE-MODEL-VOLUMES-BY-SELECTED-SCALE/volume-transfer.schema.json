@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semio.tech/schemas/staffage/volume-transfer-v1.json",
+  "$defs": {
+    "revision": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "denominator": { "type": "integer", "enum": [50, 100, 200, 500] },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "denominator", "codec", "data"],
+      "properties": {
+        "revision": { "$ref": "#/$defs/revision" },
+        "denominator": { "$ref": "#/$defs/denominator" },
+        "codec": { "const": "deflate-base64" },
+        "data": { "type": "string", "minLength": 1 }
+      }
+    },
+    "indexEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["denominator", "status"],
+      "properties": {
+        "denominator": { "$ref": "#/$defs/denominator" },
+        "status": { "enum": ["authored", "unavailable"] }
+      }
+    },
+    "index": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "volumes"],
+      "properties": {
+        "revision": { "$ref": "#/$defs/revision" },
+        "volumes": { "type": "array", "items": { "$ref": "#/$defs/indexEntry" }, "uniqueItems": true }
+      }
+    }
+  },
+  "oneOf": [{ "$ref": "#/$defs/index" }, { "$ref": "#/$defs/part" }]
+}

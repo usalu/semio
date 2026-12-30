@@ -1,0 +1,453 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [],
+      "baseline": 600000000,
+      "expected": 600000000
+    },
+    {
+      "name": "qualified interrupted attempt",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 7000000000
+    },
+    {
+      "name": "baseline already higher",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 8000000000,
+      "expected": 8000000000
+    },
+    {
+      "name": "largest qualified observation",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        },
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-b",
+          "observedAttempt": "pass-b",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7500000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 7500000000
+    },
+    {
+      "name": "reject unit",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-b",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 600000000
+    },
+    {
+      "name": "reject source",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-b",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 600000000
+    },
+    {
+      "name": "reject profile",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "debug",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 600000000
+    },
+    {
+      "name": "reject observedAttempt",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-b",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 600000000
+    },
+    {
+      "name": "reject observedPid",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 43,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 600000000
+    },
+    {
+      "name": "reject observedStart",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-b",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 600000000
+    },
+    {
+      "name": "reject observedBoot",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-b",
+          "exit": 143,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 600000000
+    },
+    {
+      "name": "reject exit",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 0,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 600000000
+    },
+    {
+      "name": "reject pressure",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": false,
+          "metric": "owned-backing",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 600000000
+    },
+    {
+      "name": "reject metric",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": true,
+          "metric": "rss",
+          "owner": "qualified-warden-adapter",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 600000000
+    },
+    {
+      "name": "reject owner",
+      "unit": {
+        "key": "unit-a",
+        "source": "digest-a",
+        "profile": "wasm-release"
+      },
+      "samples": [
+        {
+          "unit": "unit-a",
+          "source": "digest-a",
+          "profile": "wasm-release",
+          "attempt": "pass-a",
+          "observedAttempt": "pass-a",
+          "pid": 42,
+          "observedPid": 42,
+          "start": "birth-a",
+          "observedStart": "birth-a",
+          "boot": "boot-a",
+          "observedBoot": "boot-a",
+          "exit": 143,
+          "pressure": true,
+          "metric": "owned-backing",
+          "owner": "unknown",
+          "bytes": 7000000000
+        }
+      ],
+      "baseline": 600000000,
+      "expected": 600000000
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "schemaBytes": 18215,
+  "schemaBytes": 28960,
   "tableWidths": {
     "en1999_bolt_group": 19,
     "en1999_cold_formed_sheet": 15,
@@ -24,14 +24,14 @@
     "en1999_shell": 16,
     "en1999_shell_action": 34,
     "en1999_transverse_stiffener": 15,
-    "en1999_weld_group": 14,
+    "en1999_weld_group": 15,
     "en1999_weld_run": 24
   },
   "cases": [
     {
       "id": "full",
       "rows": 28,
-      "valueBytes": 4067
+      "valueBytes": 4077
     },
     {
       "id": "emptyCollections",

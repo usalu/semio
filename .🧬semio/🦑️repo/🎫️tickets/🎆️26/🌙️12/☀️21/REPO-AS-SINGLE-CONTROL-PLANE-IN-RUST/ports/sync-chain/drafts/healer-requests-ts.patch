@@ -1,0 +1,1993 @@
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md	2026-12-23 06:27:57
++++ h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md	2026-12-23 06:27:55
+@@ -248,6 +248,10 @@
+ 
+ The TypeScript engine has no one-step swap: between moving the old file aside and installing the new one the name is free for a moment, which the recovery covers. Windows is not run.
+ 
++## Requests of side processes
++
++A side process never writes the shared tree. The held-release healers decide and write one request per round under `.cache/f/requests/tree/`; the daemon takes it in its follow loop, checks every row against the file and the journals, carries it out through the replace primitive and writes the answer beside it, which the healer reads in its next round (`🔁️replica/🧾️requests`, shared cases in its `🧪️tests`). While synchronisation is off a request is left lying; an old one is refused.
++
+ ## Local state and warm restart
+ 
+ The replica keeps its local state in `.cache/f/` as binary files (`🔁️replica/💾️state`, layout in `🧬️schema/🔣️.json`, independent reader `🧪️tests/🐍️.py`):
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts	2026-12-23 06:27:57
++++ h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts	2026-12-23 06:27:55
+@@ -63,6 +63,7 @@
+ import {createReplicaClaimNotifierV1,type ReplicaClaimNotifierV1} from "./🏷️claims/🟦️.ts";
+ import {type HeldFoldV1,storeHeldFoldV1,foldInto,foldStoreV1,autoCompactV1,autoLagSnapshotV1,verifyV1,previewRepairOfV1,statusV1,pendingTextV1,createAdmissionStateV1,admitCodeV1} from "./🧮️operations/🟦️.ts";
+ export {seedV1,foldInto,foldStoreV1,storeHeldFoldV1,type HeldFoldV1,joinV1,snapshotV1,compactV1,type FleetCompactResultV1,fleetCompactV1,autoCompactV1,autoLagSnapshotV1,verifyV1,previewRepairOfV1,statusV1,pendingTextV1,dryOpenStateV1,authoredCodeV1,type AdmissionStateV1,createAdmissionStateV1,admitCodeV1,dryOpenReplicaV1,smokeBootV1} from "./🧮️operations/🟦️.ts";
++import {serveTreeRequestsV1} from "./🧾️requests/🟦️.ts";
+ import {replaceTarget,contentStandingV1,retrying,keepLost,tendConflictsV1,prune,stagedPuts,stagedPutCurrent,materialise,editedAfterRebaselineV1,keepsUnpublishedV1,keptEditV1,keptBaseV1,wanted,tendBlobsV1,stranded,abandonBlob,durabilityOf,restoreTornV1,tornFindingsV1,type Outcome} from "./🛬️materialise/🟦️.ts";
+ import {tornVerdictV1,zeroFileV1} from "./⚓️durable/🟦️.ts";
+ export {tendConflictsV1,tendBlobsV1} from "./🛬️materialise/🟦️.ts";
+@@ -4258,6 +4259,7 @@
+   signal?.throwIfAborted();
+   if(!await syncEnabledV1(replica.settings.worktree))return {events:0,applied:0,dropped:0,kept:0,queued:replica.queue.size};
+   await retireReplacedV1(replica.settings.worktree);
++  await phased(replica,"follow:requests",()=>serveTreeRequestsV1({worktree:replica.settings.worktree,storeRoot,now:replica.settings.now,enabled:()=>syncEnabledV1(replica.settings.worktree)}));
+   await phased(replica,"follow:ignore",()=>refreshIgnore(replica));
+   const origins=(await phased(replica,"follow:origins",()=>reuse?originsOf(replica):listOriginsV1(storeRoot))).filter(origin=>origin!==originId),heads=await phased(replica,"follow:heads",()=>followHeads(replica,origins,signal));
+   await phased(replica,"follow:jump",()=>jumpIfFar(replica,heads));
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/↩️restore/🟨️.mjs h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/↩️restore/🟨️.mjs
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/↩️restore/🟨️.mjs	2026-12-23 06:27:57
++++ h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/↩️restore/🟨️.mjs	2026-12-23 06:27:55
+@@ -3,10 +3,10 @@
+  * @see ../🟨️.mjs
+  */
+ import {randomBytes} from "node:crypto";
+-import {chmodSync,closeSync,existsSync,fstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
++import {closeSync,existsSync,fstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+ import {dirname,join} from "node:path";
+ import {pendingAuthorityRequestsV1,writeAuthorityBatchV1} from "../../../../🏛️authority/🟨️.mjs";
+-import {heldReleaseBlobFileV1,heldReleaseCurrentV1,heldReleaseExcludedV1,heldReleaseHashV1,heldReleaseHlcCompareV1,heldReleaseIgnoredV1,heldReleaseNoticeV1,heldReleaseSwitchV1,heldReleasePolicyV1} from "../🟨️.mjs";
++import {heldReleaseAnswersV1,heldReleaseAskV1,heldReleaseBlobFileV1,heldReleaseCurrentV1,heldReleaseExcludedV1,heldReleaseHlcCompareV1,heldReleaseIgnoredV1,heldReleaseNoticeV1,heldReleaseSwitchV1,heldReleasePolicyV1} from "../🟨️.mjs";
+ 
+ const isSha=value=>typeof value==="string"&&/^[0-9a-f]{64}$/u.test(value);
+ const readJson=file=>{try{return JSON.parse(readFileSync(file,"utf8"));}catch{return undefined;}};
+@@ -138,6 +138,12 @@
+  }
+  const history=first.length===0?new Map():(input.history??heldRestoreHistoryV1)(input.storeRoot,first.map(item=>item.base.path));
+  let restored=0;
++ const asked=[],replies=input.dryRun===true?{answered:[],open:[]}:heldReleaseAnswersV1(input,state?.version===1&&Array.isArray(state.requested)?state.requested:[],nowMs,policy);
++ for(const row of replies.answered){
++  const name=row.path.slice(row.path.lastIndexOf("/")+1),detail={path:row.path,sha256:row.coming,from:row.judged,hlc:row.hlc};
++  if(row.outcome==="carried"){stats.released++;count(row.origin,"released");planned.push({origin:row.origin,path:row.path,sha256:row.coming,from:row.judged,hlc:row.hlc});audit(row,"done",heldReleaseNoticeV1("heal.restore-reasserted",{peer:row.origin,name,bytes:row.bytes}),detail);}
++  else audit(row,"failed",heldReleaseNoticeV1("heal.restore-reasserted-failed",{peer:row.origin,name,error:row.outcome}),{...detail,reason:{en:row.outcome,de:row.outcome}});
++ }
+  const requests=[],waitingBefore=first.length===0?0:pendingAuthorityRequestsV1(input.worktree);
+  for(const item of first){
+   const {row}=item,proof=heldRestoreProofV1(row.blind===true?{...row,newer:item.base.current}:row,history.get(row.path),input.self),verdict=row.blind===true?heldRestoreBlindVerdictV1({...item.base,...proof},policy):heldRestoreVerdictV1({...item.base,...proof},policy);
+@@ -159,25 +165,12 @@
+   if(restored>=policy.maximumRestores||input.signal?.aborted||Date.now()-started>policy.deadlineMilliseconds){keep.push({...row,firstMs:firstOf.get(row.hlc)??nowMs});stats.deferred++;count(row.origin,"deferred");continue;}
+   const file=join(input.worktree,row.path),name=row.path.slice(row.path.lastIndexOf("/")+1),blob=heldReleaseBlobFileV1(input.storeRoot,row.newer);
+   if(input.dryRun===true){planned.push({origin:row.origin,path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc});restored++;count(row.origin,"released");audit(row,"planned",heldReleaseNoticeV1("heal.restore-reasserted",{peer:row.origin,name,bytes:statSync(blob).size}),{path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc,dry:true});continue;}
+-  const stage=join(input.worktree,policy.stageDirectory,`${process.pid}.${randomBytes(6).toString("hex")}.tmp`);
+-  try{
+-   const content=readFileSync(blob);
+-   if(heldReleaseHashV1(content)!==row.newer)throw Error("the blob does not match its hash");
+-   if(heldReleaseCurrentV1(file,policy)!==row.sha256)throw Error("the file changed since it was judged");
+-   mkdirSync(dirname(stage),{recursive:true});
+-   writeFileSync(stage,content);
+-   chmodSync(stage,statSync(file).mode&0o777);
+-   if(heldReleaseCurrentV1(file,policy)!==row.sha256)throw Error("the file changed since it was judged");
+-   const off=heldReleaseSwitchV1(input.worktree);
+-   if(off!==undefined){rmSync(stage,{force:true});blocked=off;keep.push({...row,firstMs:firstOf.get(row.hlc)??nowMs});stats.deferred++;count(row.origin,"deferred");continue;}
+-   renameSync(stage,file);
+-   restored++;stats.released++;count(row.origin,"released");planned.push({origin:row.origin,path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc});
+-   audit(row,"done",heldReleaseNoticeV1("heal.restore-reasserted",{peer:row.origin,name,bytes:content.length}),{path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc});
+-  }catch(error){
+-   rmSync(stage,{force:true});
+-   const text=String(error.message??error).slice(0,200);
+-   audit(row,"failed",heldReleaseNoticeV1("heal.restore-reasserted-failed",{peer:row.origin,name,error:text}),{path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc,reason:{en:text,de:text}});
+-  }
++  const off=heldReleaseSwitchV1(input.worktree);
++  if(off!==undefined){blocked=off;keep.push({...row,firstMs:firstOf.get(row.hlc)??nowMs});stats.deferred++;count(row.origin,"deferred");continue;}
++  restored++;stats.requested++;count(row.origin,"requested");
++  const bytes=statSync(blob).size;
++  asked.push({path:row.path,judged:row.sha256,coming:row.newer,origin:row.origin,hlc:row.hlc,bytes});
++  audit(row,"requested",heldReleaseNoticeV1("heal.restore-reasserted",{peer:row.origin,name,bytes}),{path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc});
+  }
+  if(input.dryRun===true)stats.released=planned.length;
+  else if(requests.length>0)writeAuthorityBatchV1(input.worktree,requests);
+@@ -189,7 +182,8 @@
+   for(const [origin,row] of Object.entries(stats.perOrigin))if(row.released>0)totals[origin]=(totals[origin]??0)+row.released;
+   const temporary=`${stateFile}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+   mkdirSync(dirname(stateFile),{recursive:true});
+-  try{writeFileSync(temporary,`${JSON.stringify({version:1,cursors:fresh.cursors,pending:keep.slice(-policy.maximumRestorePending),restored:totals,log,atMs:nowMs})}\n`);renameSync(temporary,stateFile);}catch(error){rmSync(temporary,{force:true});throw error;}
++  const requested=asked.length===0?replies.open:[...replies.open,heldReleaseAskV1(input,"held-restore",asked,nowMs)];
++  try{writeFileSync(temporary,`${JSON.stringify({version:1,cursors:fresh.cursors,requested,pending:keep.slice(-policy.maximumRestorePending),restored:totals,log,atMs:nowMs})}\n`);renameSync(temporary,stateFile);}catch(error){rmSync(temporary,{force:true});throw error;}
+  }
+  return {idle:false,...stats,planned,rows,...blocked===undefined?{}:{blocked}};
+ }
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🟨️.mjs h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🟨️.mjs
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🟨️.mjs	2026-12-23 06:27:57
++++ h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🟨️.mjs	2026-12-23 06:27:55
+@@ -3,12 +3,15 @@
+  * @see ../🟨️.mjs
+  */
+ import {createHash,randomBytes} from "node:crypto";
+-import {chmodSync,closeSync,existsSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
++import {closeSync,existsSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+ import {spawnSync} from "node:child_process";
+ import {dirname,join} from "node:path";
+ import {meshSyncSwitchV1} from "../../🕸️mesh/🟨️.mjs";
+ import schemaDocument from "./🧬️schema/🔣️.json" with {type:"json"};
++import requestDocument from "../../../🧾️requests/🧬️schema/🔣️.json" with {type:"json"};
+ 
++const requestPolicy=requestDocument.definitions.Policy.const;
++
+ /** 🧬️ The held release schema. */
+ export const heldReleaseSchemaV1=schemaDocument;
+ 
+@@ -146,6 +149,28 @@
+ 
+ export const heldReleaseBlobFileV1=(storeRoot,sha)=>join(storeRoot,"v1","blobs",sha.slice(0,2),sha);
+ 
++/** ✉️ Writes the one request of a round for the daemon, the only writer of the tree, whole or not at all, and returns what the state file keeps to read its answer. A side process writes nothing into the shared tree.
++ * @see ../../../🧾️requests/🧬️schema/🔣️.json
++ */
++export function heldReleaseAskV1(input,reason,asked,nowMs){
++ const id=`${reason}-${nowMs}-${randomBytes(6).toString("hex")}`,directory=join(input.worktree,...requestPolicy.directory.split("/")),file=join(directory,`${id}${requestPolicy.requestSuffix}`),temporary=`${file}.tmp`;
++ mkdirSync(directory,{recursive:true});
++ try{writeFileSync(temporary,JSON.stringify({version:1,id,healer:input.self,reason,atMs:nowMs,expiresMs:nowMs+requestPolicy.maximumAgeMilliseconds,rows:asked.map(({path,judged,coming,origin,hlc})=>({path,judged,coming,origin,hlc}))}));renameSync(temporary,file);}finally{rmSync(temporary,{force:true});}
++ return {id,atMs:nowMs,rows:asked};
++}
++
++/** 📬️ Reads the answers the daemon wrote: `answered` are the asked rows with their outcome, whose request and answer files are removed; `open` are the requests still waiting. A request that stayed unanswered for `deferMilliseconds` is withdrawn. */
++export function heldReleaseAnswersV1(input,requested,nowMs,policy){
++ const directory=join(input.worktree,...requestPolicy.directory.split("/")),answered=[],open=[];
++ for(const request of requested){
++  const asked=join(directory,`${request.id}${requestPolicy.requestSuffix}`),file=join(directory,`${request.id}${requestPolicy.answerSuffix}`),answer=readJson(file);
++  if(answer===undefined&&nowMs-request.atMs<=policy.deferMilliseconds){open.push(request);continue;}
++  request.rows.forEach((row,index)=>answered.push({...row,outcome:answer?.rows?.[index]?.outcome??"expired"}));
++  rmSync(asked,{force:true});rmSync(file,{force:true});
++ }
++ return {answered,open};
++}
++
+ /** 🩹️ One round: reads the new rows, judges them and writes the accepted contents. `input`: `worktree`, `storeRoot`, `self`, `roster` (usable roster entries), `call` (mesh call), `directory`, `audit(row)`, `nowMs`, `dryRun`, `signal`, `ignored(paths)`, `listing(origin,paths)`, `log`, `policy`. Resolves to `{idle:true}` on a machine that is no coordinator, else `{idle:false,read,released,deferred,skipped,pending,perOrigin,reasons,planned,rows,refused}` (`refused`: the held puts that stay refused for good, `{origin,path,hlc,sha256,newer}` with `newer` the coordinator's content, which the restore round answers with an authority republish when the held put is the newest event of its path). A dry run changes nothing (no write, no cursor, no audit). */
+ export async function heldReleaseRoundV1(input){
+  const policy=input.policy??heldReleasePolicyV1,nowMs=input.nowMs??Date.now(),started=Date.now();
+@@ -156,8 +181,8 @@
+  const fresh=heldReleaseReadRowsV1(join(input.worktree,".cache","f","held-stale.jsonl"),cursor,nowMs,policy);
+  const deferred=(state?.version===1&&Array.isArray(state.deferred)?state.deferred:[]).filter(row=>nowMs-row.firstMs<=policy.deferMilliseconds&&isSha(row.sha256)&&typeof row.path==="string");
+  const firstOf=new Map(deferred.map(row=>[`${row.origin}\0${row.path}\0${row.hlc}`,row.firstMs]));
+- const candidates=heldReleaseCandidatesV1([...deferred,...fresh.rows]),stats={read:fresh.rows.length,released:0,deferred:0,skipped:0,pending:fresh.pending,perOrigin:{},reasons:{}},planned=[],rows=[],keep=[],refused=[];
+- const count=(origin,field)=>{const row=stats.perOrigin[origin]??={released:0,deferred:0,skipped:0};row[field]++;};
++ const candidates=heldReleaseCandidatesV1([...deferred,...fresh.rows]),stats={read:fresh.rows.length,released:0,requested:0,deferred:0,skipped:0,pending:fresh.pending,perOrigin:{},reasons:{}},planned=[],rows=[],keep=[],refused=[];
++ const count=(origin,field)=>{const row=stats.perOrigin[origin]??={released:0,requested:0,deferred:0,skipped:0};row[field]++;};
+  const skip=(row,reason)=>{stats.skipped++;stats.reasons[reason]=(stats.reasons[reason]??0)+1;count(row.origin,"skipped");};
+  const audit=(row,outcome,notice,detail)=>{const entry={version:1,atMs:Date.now(),healer:input.self,peer:row.origin,action:policy.action,outcome,notice,detail};if(input.dryRun!==true)input.audit?.(entry);rows.push(entry);input.log?.(entry);};
+  let ignoredSet;
+@@ -178,6 +203,12 @@
+   sizes.set(origin,await (input.listing??((name,paths)=>heldReleaseListingV1(input,name,paths,policy)))(origin,items.map(item=>item.row.path)));
+  }
+  let released=0;
++ const asked=[],replies=input.dryRun===true?{answered:[],open:[]}:heldReleaseAnswersV1(input,state?.version===1&&Array.isArray(state.requested)?state.requested:[],nowMs,policy);
++ for(const row of replies.answered){
++  const name=row.path.slice(row.path.lastIndexOf("/")+1),detail={path:row.path,sha256:row.coming,head:row.judged,hlc:row.hlc};
++  if(row.outcome==="carried"){stats.released++;count(row.origin,"released");planned.push({origin:row.origin,path:row.path,sha256:row.coming,hlc:row.hlc});audit(row,"done",heldReleaseNoticeV1("heal.release-held",{peer:row.origin,name,bytes:row.bytes}),detail);}
++  else audit(row,"failed",heldReleaseNoticeV1("heal.release-held-failed",{peer:row.origin,name,error:row.outcome}),{...detail,reason:{en:row.outcome,de:row.outcome}});
++ }
+  for(const item of judged){
+   const {row}=item,listing=sizes.get(row.origin),size=listing===undefined||listing===null?undefined:listing.get(row.path.normalize("NFC")),event=events.get(row.origin)?.get(row.hlc),expected=event?.bytes??-1;
+   const sender=listing===undefined||listing===null?"unknown":size===expected?"has":"changed",blobBytes=existsSync(item.blob)?statSync(item.blob).size:-1;
+@@ -186,24 +217,11 @@
+   if(verdict!=="release"){if(heldReleaseRefusedV1.has(verdict))refused.push({origin:row.origin,path:row.path,hlc:row.hlc,sha256:row.sha256,newer:row.head});skip(row,verdict);continue;}
+   const name=row.path.slice(row.path.lastIndexOf("/")+1);
+   if(input.dryRun===true){planned.push({origin:row.origin,path:row.path,sha256:row.sha256,hlc:row.hlc});released++;count(row.origin,"released");audit(row,"planned",heldReleaseNoticeV1("heal.release-held",{peer:row.origin,name,bytes:expected}),{path:row.path,sha256:row.sha256,head:row.head,hlc:row.hlc,dry:true});continue;}
+-  const stage=join(input.worktree,policy.stageDirectory,`${process.pid}.${randomBytes(6).toString("hex")}.tmp`);
+-  try{
+-   const content=readFileSync(item.blob);
+-   if(sha256Of(content)!==row.sha256)throw Error("the blob does not match its hash");
+-   if(heldReleaseCurrentV1(item.file,policy)!==row.head)throw Error("the file changed since it was judged");
+-   mkdirSync(dirname(stage),{recursive:true});
+-   writeFileSync(stage,content);
+-   {const mode=statSync(item.file).mode&0o777;chmodSync(stage,event.executable?mode|0o111:mode&~0o111);}
+-   if(heldReleaseCurrentV1(item.file,policy)!==row.head)throw Error("the file changed since it was judged");
+-   const off=heldReleaseSwitchV1(input.worktree);
+-   if(off!==undefined){rmSync(stage,{force:true});blocked=off;keep.push({...row,firstMs:firstOf.get(`${row.origin}\0${row.path}\0${row.hlc}`)??nowMs});stats.deferred++;count(row.origin,"deferred");continue;}
+-   renameSync(stage,item.file);
+-   released++;stats.released++;count(row.origin,"released");planned.push({origin:row.origin,path:row.path,sha256:row.sha256,hlc:row.hlc});
+-   audit(row,"done",heldReleaseNoticeV1("heal.release-held",{peer:row.origin,name,bytes:content.length}),{path:row.path,sha256:row.sha256,head:row.head,hlc:row.hlc});
+-  }catch(error){
+-   rmSync(stage,{force:true});
+-   audit(row,"failed",heldReleaseNoticeV1("heal.release-held-failed",{peer:row.origin,name,error:String(error.message??error).slice(0,200)}),{path:row.path,sha256:row.sha256,head:row.head,hlc:row.hlc,reason:{en:String(error.message??error).slice(0,200),de:String(error.message??error).slice(0,200)}});
+-  }
++  const off=heldReleaseSwitchV1(input.worktree);
++  if(off!==undefined){blocked=off;keep.push({...row,firstMs:firstOf.get(`${row.origin}\0${row.path}\0${row.hlc}`)??nowMs});stats.deferred++;count(row.origin,"deferred");continue;}
++  released++;count(row.origin,"requested");stats.requested++;
++  asked.push({path:row.path,judged:row.head,coming:row.sha256,origin:row.origin,hlc:row.hlc,bytes:expected});
++  audit(row,"requested",heldReleaseNoticeV1("heal.release-held",{peer:row.origin,name,bytes:expected}),{path:row.path,sha256:row.sha256,head:row.head,hlc:row.hlc});
+  }
+  if(input.dryRun===true)stats.released=planned.length;
+  if(input.dryRun!==true){
+@@ -211,7 +229,8 @@
+   for(const [origin,row] of Object.entries(stats.perOrigin))if(row.released>0)totals[origin]=(totals[origin]??0)+row.released;
+   const file=join(input.worktree,policy.stateFile),temporary=`${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+   mkdirSync(dirname(file),{recursive:true});
+-  try{writeFileSync(temporary,`${JSON.stringify({version:1,offset:fresh.offset,deferred:keep.slice(-policy.maximumDeferred),released:totals,atMs:nowMs})}\n`);renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
++  const requested=asked.length===0?replies.open:[...replies.open,heldReleaseAskV1(input,"held-release",asked,nowMs)];
++  try{writeFileSync(temporary,`${JSON.stringify({version:1,offset:fresh.offset,requested,deferred:keep.slice(-policy.maximumDeferred),released:totals,atMs:nowMs})}\n`);renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
+  }
+  return {idle:false,...stats,planned,rows,refused,...blocked===undefined?{}:{blocked}};
+ }
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/↩️restore.ts h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/↩️restore.ts
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/↩️restore.ts	2026-12-23 06:27:57
++++ h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/↩️restore.ts	2026-12-23 06:27:55
+@@ -7,6 +7,7 @@
+ import {authorityDirectoryV1,takeAuthorityRequestsV1} from "../../../../🏛️authority/🟨️.mjs";
+ import {healRebaselineOffendersV1,healAuditFileV1} from "../../🟨️.mjs";
+ import {heldRestoreBlindVerdictV1,heldRestoreHistoryV1,heldRestoreJournalV1,heldRestoreProofV1,heldRestoreRoundV1,heldRestoreVerdictV1} from "../↩️restore/🟨️.mjs";
++import {serveTreeRequestsV1} from "../../../../🧾️requests/🟦️.ts";
+ import {compileJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ 
+ const here=import.meta.dir,fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[];
+@@ -25,9 +26,10 @@
+   const dir=join(storeRoot,"v1","origins",origin,"segments");mkdirSync(dir,{recursive:true});
+   const hlc=`${clock++}-000000-${origin}`;appendFileSync(join(dir,"000000000001.jsonl"),`${JSON.stringify({version:1,hlc,operation:"put",path,sha256:sha(text),bytes:text.length,executable:false,kind:"file",...extra})}\n`);return hlc;
+  };
++ const serve=()=>serveTreeRequestsV1({worktree,storeRoot,enabled:async()=>true});
+  const audited:any[]=[],input=(extra:object={})=>({worktree,storeRoot,self:"g1-server",audit:(entry:any)=>audited.push(entry),ignored:(paths:string[])=>new Set(paths.filter(path=>path.startsWith("ignored/"))),...extra});
+  const regress=(path:string,older:string,newer:string,by="g1-m07",head="g1-m08")=>{file(path,older);put("g1-m03",path,older);put(head,path,newer,{base:sha(older)});blob(newer);return put(by,path,older,{reassert:true,base:sha(newer)});};
+- return {worktree,storeRoot,blob,file,put,audited,input,regress,syncSwitch};
++ return {worktree,storeRoot,blob,file,put,audited,input,regress,syncSwitch,serve};
+ };
+ 
+ test("the restore cases of the fixture are valid against the schema and the verdict gives every expectation",()=>{
+@@ -78,14 +80,16 @@
+  t.regress("src/moved.ts","old m","new m");t.file("src/moved.ts","someone edited");
+  t.regress("src/later.ts","old l","new l");t.put("g1-m02","src/later.ts","even newer",{base:sha("old l")});
+  const round=await heldRestoreRoundV1(t.input());
+- expect(round.idle).toBe(false);expect(round.read).toBe(6);expect(round.released).toBe(2);
++ expect(round.idle).toBe(false);expect(round.read).toBe(6);expect(round.requested).toBe(2);expect(round.released).toBe(0);
++ expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("old a");
++ expect((await t.serve()).flatMap(answer=>answer.rows.map(row=>row.outcome))).toEqual(["carried","carried"]);
+  expect(round.reasons).toEqual({excluded:1,ignored:1,moved:1,superseded:1});
+  expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("new a");expect(readFileSync(join(t.worktree,"src/b.ts"),"utf8")).toBe("new b");
+  expect(readFileSync(join(t.worktree,"Cargo.lock"),"utf8")).toBe("old lock");expect(readFileSync(join(t.worktree,"src/moved.ts"),"utf8")).toBe("someone edited");expect(readFileSync(join(t.worktree,"src/later.ts"),"utf8")).toBe("old l");
+- expect(t.audited.map(entry=>[entry.peer,entry.action,entry.outcome,entry.detail.path]).sort()).toEqual([["g1-m07","restore-reasserted","done","src/a.ts"],["g1-m17","restore-reasserted","done","src/b.ts"]]);
++ expect(t.audited.map(entry=>[entry.peer,entry.action,entry.outcome,entry.detail.path]).sort()).toEqual([["g1-m07","restore-reasserted","requested","src/a.ts"],["g1-m17","restore-reasserted","requested","src/b.ts"]]);
+  expect(t.audited[0].notice.en).toContain("a.ts");expect(t.audited[0].notice.de).toContain("a.ts");
+  const before=statSync(join(t.worktree,"src/a.ts")),again=await heldRestoreRoundV1(t.input());
+- expect(again.read).toBe(0);expect(again.released).toBe(0);expect(t.audited.length).toBe(2);
++ expect(again.read).toBe(0);expect(again.released).toBe(2);expect(t.audited.map(entry=>entry.outcome)).toEqual(["requested","requested","done","done"]);
+  expect(statSync(join(t.worktree,"src/a.ts")).ino).toBe(before.ino);expect(statSync(join(t.worktree,"src/a.ts")).mtimeMs).toBe(before.mtimeMs);
+  expect(JSON.parse(readFileSync(join(t.worktree,heldReleasePolicyV1.restoreStateFile),"utf8")).restored).toEqual({"g1-m07":1,"g1-m17":1});
+ });
+@@ -98,11 +102,10 @@
+  expect(await heldRestoreRoundV1(t.input({self:"g1-m03"}))).toEqual({idle:true});
+  const controller=new AbortController();controller.abort();
+  const cancelled=await heldRestoreRoundV1(t.input({signal:controller.signal}));
+- expect(cancelled.released).toBe(0);expect(cancelled.deferred).toBe(5);expect(t.audited).toEqual([]);
+- expect((await heldRestoreRoundV1(t.input({policy}))).released).toBe(2);
+- expect((await heldRestoreRoundV1(t.input({policy}))).released).toBe(2);
++ expect(cancelled.requested).toBe(0);expect(cancelled.deferred).toBe(5);expect(t.audited).toEqual([]);
++ for(const asked of [2,2,1]){expect((await heldRestoreRoundV1(t.input({policy}))).requested).toBe(asked);await t.serve();}
+  expect((await heldRestoreRoundV1(t.input({policy}))).released).toBe(1);
+- expect(t.audited.length).toBe(5);
++ expect(t.audited.filter(entry=>entry.outcome==="done").length).toBe(5);
+  for(let index=0;index<5;index++)expect(readFileSync(join(t.worktree,`src/n${index}.ts`),"utf8")).toBe(`n${index}`);
+ });
+ 
+@@ -110,7 +113,9 @@
+  const t=setup();t.regress("src/t.ts","old t","new t");
+  const digest=sha("new t");writeFileSync(join(t.storeRoot,"v1","blobs",digest.slice(0,2),digest),"tampered");
+  const failed=await heldRestoreRoundV1(t.input());
+- expect(failed.released).toBe(0);expect(t.audited.map(entry=>entry.outcome)).toEqual(["failed"]);expect(readFileSync(join(t.worktree,"src/t.ts"),"utf8")).toBe("old t");
++ expect(failed.requested).toBe(1);expect((await t.serve()).flatMap(answer=>answer.rows.map(row=>row.outcome))).toEqual(["no-blob"]);
++ await heldRestoreRoundV1(t.input());
++ expect(t.audited.map(entry=>entry.outcome)).toEqual(["requested","failed"]);expect(readFileSync(join(t.worktree,"src/t.ts"),"utf8")).toBe("old t");
+  const u=setup();u.regress("src/u.ts","old u","new u");
+  const refused=await heldRestoreRoundV1(u.input({ignored:()=>{throw Error("git is gone");}}));
+  expect(refused.released).toBe(0);expect(refused.reasons).toEqual({ignored:1});
+@@ -260,5 +265,5 @@
+  const during=await heldRestoreRoundV1(t.input({history:(store:string,paths:string[])=>{t.syncSwitch(false);return heldRestoreHistoryV1(store,paths);}}));
+  expect(during.released).toBe(0);expect(during.deferred).toBe(1);expect(during.blocked?.key).toBe("heal.release-switch-off");expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("old a");
+  t.syncSwitch(true);
+- expect((await heldRestoreRoundV1(t.input())).released).toBe(1);expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("new a");
++ expect((await heldRestoreRoundV1(t.input())).requested).toBe(1);await t.serve();expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("new a");
+ });
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/🟦️.ts h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/🟦️.ts
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/🟦️.ts	2026-12-23 06:27:57
++++ h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/🟦️.ts	2026-12-23 06:27:55
+@@ -5,6 +5,7 @@
+ import {join} from "node:path";
+ import {createHash} from "node:crypto";
+ import {heldReleaseCandidatesV1,heldReleaseEventsV1,heldReleaseExcludedV1,heldReleaseNoticeV1,heldReleasePolicyV1,heldReleaseReadRowsV1,heldReleaseRoundV1,heldReleaseSchemaV1,heldReleaseVerdictV1} from "../🟨️.mjs";
++import {serveTreeRequestsV1} from "../../../../🧾️requests/🟦️.ts";
+ import {compileJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ 
+ const here=import.meta.dir,fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[];
+@@ -21,10 +22,10 @@
+  syncSwitch('{"version":1,"enabled":true}');
+  const blob=(text:string)=>{const digest=sha(text),dir=join(storeRoot,"v1","blobs",digest.slice(0,2));mkdirSync(dir,{recursive:true});writeFileSync(join(dir,digest),text);return digest;};
+  const file=(path:string,text:string)=>{mkdirSync(join(worktree,path,".."),{recursive:true});writeFileSync(join(worktree,path),text);return sha(text);};
+- const row=(origin:string,path:string,next:string,head:string|null,sequence:number,extra:object={})=>{const line={version:1,wallMs:Date.now(),origin,hlc:`${Date.now()}-${String(sequence).padStart(6,"0")}-${origin}`,path,operation:"put",sha256:next,base:null,head,reason:"publish-held",...extra};appendFileSync(held,`${JSON.stringify(line)}\n`);try{events.set(line.hlc,{reassert:false,executable:false,bytes:statSync(join(storeRoot,"v1","blobs",next.slice(0,2),next)).size});}catch{}return line.hlc;};
+- const audited:any[]=[],events=new Map<string,any>(),input=(extra:object={})=>({events:(_store:string,_origin:string,hlcs:string[])=>new Map(hlcs.filter(hlc=>events.has(hlc)).map(hlc=>[hlc,events.get(hlc)])),worktree,storeRoot,self:"g1-server",roster:[{originId:"g1-m17"}],call:async()=>({status:1}),directory:"unused",audit:(entry:any)=>audited.push(entry),ignored:(paths:string[])=>new Set(paths.filter(path=>path.startsWith("ignored/"))),listing:async(origin:string,paths:string[])=>new Map(paths.map(path=>[path,sizes.get(`${origin}/${path}`)??-1])),...extra});
++ const row=(origin:string,path:string,next:string,head:string|null,sequence:number,extra:object={})=>{const line:any={version:1,wallMs:Date.now(),origin,hlc:`${Date.now()}-${String(sequence).padStart(6,"0")}-${origin}`,path,operation:"put",sha256:next,base:null,head,reason:"publish-held",...extra};appendFileSync(held,`${JSON.stringify(line)}\n`);try{journal.push({path,origin,hlc:line.hlc,operation:"put",sha256:next,get reassert(){return events.get(line.hlc)?.reassert===true;},get executable(){return events.get(line.hlc)?.executable===true;}},...head===null?[]:[{path,origin:"base",hlc:"1-000000-base",operation:"put",sha256:head}]);events.set(line.hlc,{reassert:false,executable:false,bytes:statSync(join(storeRoot,"v1","blobs",next.slice(0,2),next)).size});}catch{}return line.hlc;};
++ const audited:any[]=[],events=new Map<string,any>(),journal:any[]=[],serve=()=>serveTreeRequestsV1({worktree,storeRoot,enabled:async()=>true,events:async()=>journal}),input=(extra:object={})=>({events:(_store:string,_origin:string,hlcs:string[])=>new Map(hlcs.filter(hlc=>events.has(hlc)).map(hlc=>[hlc,events.get(hlc)])),worktree,storeRoot,self:"g1-server",roster:[{originId:"g1-m17"}],call:async()=>({status:1}),directory:"unused",audit:(entry:any)=>audited.push(entry),ignored:(paths:string[])=>new Set(paths.filter(path=>path.startsWith("ignored/"))),listing:async(origin:string,paths:string[])=>new Map(paths.map(path=>[path,sizes.get(`${origin}/${path}`)??-1])),...extra});
+  const sizes=new Map<string,number>();
+- return {worktree,storeRoot,held,blob,file,row,audited,input,sizes,events,syncSwitch};
++ return {worktree,storeRoot,held,blob,file,row,audited,input,sizes,events,syncSwitch,serve};
+ };
+ 
+ test("the fixture is valid against the schema and the verdict gives its expectation for every case",()=>{
+@@ -80,19 +81,21 @@
+  const hlcA=t.row("g1-m17","src/a.ts",next,head,1);t.events.set(hlcA,{...t.events.get(hlcA),executable:true});t.row("g1-m17","src/moved.ts",movedNext,sha("stale head"),2);t.row("g1-m17","Cargo.lock",lockBlob,lockHead,3);t.row("g1-m17","ignored/x.ts",ignoredNext,ignoredHead,4);t.row("g1-m17","src/changed.ts",changedNext,changedHead,5);t.row("g1-m17","src/noblob.ts",sha("absent"),t.file("src/noblob.ts","n"),6);
+  t.sizes.set("g1-m17/src/a.ts",newText.length);t.sizes.set("g1-m17/src/changed.ts",1);t.sizes.set("g1-m17/src/noblob.ts",6);
+  const round=await heldReleaseRoundV1(t.input());
+- expect(round.idle).toBe(false);expect(round.read).toBe(6);expect(round.released).toBe(1);
++ expect(round.idle).toBe(false);expect(round.read).toBe(6);expect(round.requested).toBe(1);expect(round.released).toBe(0);
++ expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe(oldText);
++ expect((await t.serve()).flatMap(answer=>answer.rows)).toEqual([{path:"src/a.ts",outcome:"carried"}]);
+  expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe(newText);expect(statSync(join(t.worktree,"src/a.ts")).mode&0o777).toBe(0o755);
+  for(const [path,text] of [["src/moved.ts","moved by someone"],["Cargo.lock",lockOld],["ignored/x.ts","i"],["src/changed.ts","c"],["src/noblob.ts","n"]])expect(readFileSync(join(t.worktree,path as string),"utf8"),path as string).toBe(text);
+  expect(round.reasons).toEqual({"head-moved":1,excluded:1,ignored:1,"sender-changed":1,"no-blob":1});
+- expect(t.audited.map(entry=>[entry.peer,entry.action,entry.outcome,entry.detail.path])).toEqual([["g1-m17","release-held","done","src/a.ts"]]);
++ expect(t.audited.map(entry=>[entry.peer,entry.action,entry.outcome,entry.detail.path])).toEqual([["g1-m17","release-held","requested","src/a.ts"]]);
+  expect(t.audited[0].notice.en).toContain("a.ts");expect(t.audited[0].notice.de).toContain("a.ts");
+  expect(moved).toBeString();expect(movedNext).toBeString();
+  const before=statSync(join(t.worktree,"src/a.ts")),again=await heldReleaseRoundV1(t.input());
+- expect(again.read).toBe(0);expect(again.released).toBe(0);expect(t.audited.length).toBe(1);
++ expect(again.read).toBe(0);expect(again.released).toBe(1);expect(t.audited.map(entry=>entry.outcome)).toEqual(["requested","done"]);
+  const after=statSync(join(t.worktree,"src/a.ts"));expect(after.ino).toBe(before.ino);expect(after.mtimeMs).toBe(before.mtimeMs);
+  t.row("g1-m17","src/a.ts",next,head,7);
+  const replay=await heldReleaseRoundV1(t.input());
+- expect(replay.read).toBe(1);expect(replay.released).toBe(0);expect(replay.reasons).toEqual({applied:1});expect(t.audited.length).toBe(1);
++ expect(replay.read).toBe(1);expect(replay.released).toBe(0);expect(replay.reasons).toEqual({applied:1});expect(t.audited.length).toBe(2);
+  expect(JSON.parse(readFileSync(join(t.worktree,heldReleasePolicyV1.stateFile),"utf8")).released).toEqual({"g1-m17":1});
+ });
+ 
+@@ -104,7 +107,8 @@
+  expect(JSON.parse(readFileSync(join(t.worktree,heldReleasePolicyV1.stateFile),"utf8")).deferred.length).toBe(1);
+  t.sizes.set("g1-m17/src/b.ts",2);
+  const retry=await heldReleaseRoundV1(t.input());
+- expect(retry.read).toBe(0);expect(retry.released).toBe(1);expect(readFileSync(join(t.worktree,"src/b.ts"),"utf8")).toBe("b1");
++ await t.serve();
++ expect(retry.read).toBe(0);expect(retry.requested).toBe(1);expect(readFileSync(join(t.worktree,"src/b.ts"),"utf8")).toBe("b1");
+  expect(JSON.parse(readFileSync(join(t.worktree,heldReleasePolicyV1.stateFile),"utf8")).deferred).toEqual([]);
+ });
+ 
+@@ -114,7 +118,8 @@
+  const dry=await heldReleaseRoundV1(t.input({dryRun:true}));
+  expect(dry.released).toBe(1);expect(dry.planned.map((row:any)=>row.path)).toEqual(["src/c.ts"]);expect(readFileSync(join(t.worktree,"src/c.ts"),"utf8")).toBe("c0");expect(t.audited).toEqual([]);expect(() => statSync(join(t.worktree,heldReleasePolicyV1.stateFile))).toThrow();
+  const real=await heldReleaseRoundV1(t.input());
+- expect(real.released).toBe(1);expect(readFileSync(join(t.worktree,"src/c.ts"),"utf8")).toBe("c1");
++ await t.serve();
++ expect(real.requested).toBe(1);expect(readFileSync(join(t.worktree,"src/c.ts"),"utf8")).toBe("c1");
+ });
+ 
+ test("the work per round is bounded and a cancelled round writes nothing but keeps every row for later",async()=>{
+@@ -122,13 +127,16 @@
+  for(let index=0;index<5;index++){const head=t.file(`src/n${index}.ts`,`o${index}`),next=t.blob(`n${index}`);t.row("g1-m17",`src/n${index}.ts`,next,head,index+1);t.sizes.set(`g1-m17/src/n${index}.ts`,2);}
+  const controller=new AbortController();controller.abort();
+  const cancelled=await heldReleaseRoundV1(t.input({signal:controller.signal}));
+- expect(cancelled.released).toBe(0);expect(cancelled.deferred).toBe(5);expect(t.audited).toEqual([]);
++ expect(cancelled.requested).toBe(0);expect(cancelled.deferred).toBe(5);expect(t.audited).toEqual([]);
+  const first=await heldReleaseRoundV1(t.input({policy}));
+- expect(first.released).toBe(2);expect(first.deferred).toBe(3);
++ await t.serve();
++ expect(first.requested).toBe(2);expect(first.deferred).toBe(3);
+  const second=await heldReleaseRoundV1(t.input({policy}));
+- expect(second.released).toBe(2);
++ await t.serve();
++ expect(second.requested).toBe(2);expect(second.released).toBe(2);
+  const third=await heldReleaseRoundV1(t.input({policy}));
+- expect(third.released).toBe(1);expect(t.audited.length).toBe(5);
++ await t.serve();
++ expect(third.requested).toBe(1);expect((await heldReleaseRoundV1(t.input({policy}))).released).toBe(1);expect(t.audited.filter(entry=>entry.outcome==="done").length).toBe(5);
+  for(let index=0;index<5;index++)expect(readFileSync(join(t.worktree,`src/n${index}.ts`),"utf8")).toBe(`n${index}`);
+ });
+ 
+@@ -145,12 +153,15 @@
+  t.row("g1-m17","src/e.ts",older,head,1);t.row("g1-m14","src/e.ts",newer,head,2);
+  t.sizes.set("g1-m17/src/e.ts",2);t.sizes.set("g1-m14/src/e.ts",2);
+  const round=await heldReleaseRoundV1(t.input({roster:[{originId:"g1-m17"},{originId:"g1-m14"}]}));
++ await t.serve();
+  expect(round.reasons).toEqual({superseded:1});expect(readFileSync(join(t.worktree,"src/e.ts"),"utf8")).toBe("e2");
+  const f=setup(),fhead=f.file("src/f.ts","f0"),good=f.blob("f1");
+  writeFileSync(join(f.storeRoot,"v1","blobs",good.slice(0,2),good),"tampered");
+  f.row("g1-m17","src/f.ts",good,fhead,1);f.sizes.set("g1-m17/src/f.ts",8);
+  const failed=await heldReleaseRoundV1(f.input());
+- expect(failed.released).toBe(0);expect(f.audited.map(entry=>entry.outcome)).toEqual(["failed"]);expect(readFileSync(join(f.worktree,"src/f.ts"),"utf8")).toBe("f0");
++ expect(failed.requested).toBe(1);expect((await f.serve()).flatMap(answer=>answer.rows)).toEqual([{path:"src/f.ts",outcome:"no-blob"}]);
++ await heldReleaseRoundV1(f.input());
++ expect(f.audited.map(entry=>entry.outcome)).toEqual(["requested","failed"]);expect(readFileSync(join(f.worktree,"src/f.ts"),"utf8")).toBe("f0");
+ });
+ 
+ test("a re-assertion of older disk content and a put without a plain file event are never released, the executable bit follows the event",async()=>{
+@@ -160,7 +171,8 @@
+  const hlcI=t.row("g1-m17","src/i.sh",execNext,exec,3);t.events.set(hlcI,{...t.events.get(hlcI),executable:true});
+  t.sizes.set("g1-m17/src/g.ts",5);t.sizes.set("g1-m17/src/h.ts",2);t.sizes.set("g1-m17/src/i.sh",2);
+  const round=await heldReleaseRoundV1(t.input());
+- expect(round.reasons).toEqual({reassert:1,"no-event":1});expect(round.released).toBe(1);
++ await t.serve();
++ expect(round.reasons).toEqual({reassert:1,"no-event":1});expect(round.requested).toBe(1);
+  expect(round.refused.map((item:any)=>[item.path,item.newer]).sort()).toEqual([["src/g.ts",head],["src/h.ts",other]]);
+  expect(readFileSync(join(t.worktree,"src/g.ts"),"utf8")).toBe("g0");expect(readFileSync(join(t.worktree,"src/h.ts"),"utf8")).toBe("h0");
+  expect(statSync(join(t.worktree,"src/i.sh")).mode&0o111).toBe(0o111);
+@@ -187,13 +199,13 @@
+   expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("old");expect(existsSync(join(t.worktree,heldReleasePolicyV1.stateFile))).toBe(false);
+  }
+  t.syncSwitch('{"version":1,"enabled":true}');
+- expect((await heldReleaseRoundV1(t.input())).released).toBe(1);expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("new content");
++ expect((await heldReleaseRoundV1(t.input())).requested).toBe(1);await t.serve();expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("new content");
+ });
+ 
+ test("switched off while a release round runs, the file stays and the row is deferred",async()=>{
+  const t=setup(),head=t.file("src/a.ts","old"),next=t.blob("new content");t.row("g1-m17","src/a.ts",next,head,1);
+  const round=await heldReleaseRoundV1(t.input({listing:async()=>{t.syncSwitch('{"version":1,"enabled":false}');return new Map([["src/a.ts",11]]);}}));
+- expect(round.released).toBe(0);expect(round.deferred).toBe(1);expect(round.blocked?.key).toBe("heal.release-switch-off");expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("old");
++ expect(round.requested).toBe(0);expect(round.deferred).toBe(1);expect(round.blocked?.key).toBe("heal.release-switch-off");expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("old");
+  t.syncSwitch('{"version":1,"enabled":true}');t.sizes.set("g1-m17/src/a.ts",11);
+- expect((await heldReleaseRoundV1(t.input())).released).toBe(1);
++ expect((await heldReleaseRoundV1(t.input())).requested).toBe(1);
+ });
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧬️schema/🔣️.json h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧬️schema/🔣️.json
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧬️schema/🔣️.json	2026-12-23 06:27:57
++++ h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧬️schema/🔣️.json	2026-12-23 06:27:55
+@@ -35,7 +35,6 @@
+     "rebaselineAfterRegressions": 20,
+     "rebaselineWindowMilliseconds": 3600000,
+     "maximumRestoreLog": 5000,
+-    "stageDirectory": ".cache/f/held-release",
+     "republishAgeMilliseconds": 604800000,
+     "republishFirstSegments": 16,
+     "maximumRepublishes": 200,
+@@ -113,6 +112,7 @@
+     "version": {"const": 1},
+     "offset": {"type": "integer", "minimum": 0},
+     "deferred": {"type": "array", "items": {"type": "object"}},
++    "requested": {"type": "array", "items": {"type": "object"}},
+     "released": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+     "atMs": {"type": "integer"}
+    }
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🟦️.ts h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🟦️.ts
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🟦️.ts	1970-01-01 01:00:00
++++ h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🟦️.ts	2026-12-23 06:27:55
+@@ -0,0 +1,117 @@
++/** 🧾️ Requests of the side processes to change the shared tree: a side process writes one file under `.cache/f/requests/tree/`, the daemon, the only writer of the tree, checks every row against the journals, carries it out through `replaceJudgedV1` and writes the answer beside it. While synchronisation is off a request is left lying.
++ * @see ./🧬️schema/🔣️.json
++ */
++import {randomBytes} from "node:crypto";
++import {chmod,copyFile,lstat,mkdir,readdir,readFile,rename,rm,writeFile} from "node:fs/promises";
++import {join} from "node:path";
++import {blobPathV1,listOriginsV1} from "../../📒️journal/🟦️.ts";
++import {replaceJudgedV1,stateOfV1,type ReplaceStateV1} from "../🧱️replace/🟦️.ts";
++import schemaDocument from "./🧬️schema/🔣️.json" with {type:"json"};
++
++export const treeRequestPolicyV1=Object.freeze(schemaDocument.definitions.Policy.const);
++
++export type TreeRequestRowV1=Readonly<{path:string;judged:string;coming:string;origin:string;hlc:string}>;
++export type TreeRequestV1=Readonly<{version:1;id:string;healer:string;reason:"held-release"|"held-restore";atMs:number;expiresMs:number;rows:readonly TreeRequestRowV1[]}>;
++export type TreeRowOutcomeV1="carried"|"state-changed"|"expired"|"not-in-journal"|"superseded"|"excluded"|"no-blob"|"refused-by-system"|"malformed";
++export type TreeAnswerV1=Readonly<{version:1;id:string;atMs:number;rows:readonly Readonly<{path:string;outcome:TreeRowOutcomeV1;code?:string|null}>[]}>;
++/** 🧾️ One journal event of a requested path, as the check needs it. */
++export type TreeEventV1=Readonly<{path:string;origin:string;hlc:string;operation:"put"|"delete";sha256?:string;reassert?:boolean;executable?:boolean}>;
++
++const directoryOf=(worktree:string):string=>join(worktree,...treeRequestPolicyV1.directory.split("/"));
++const sha=/^[0-9a-f]{64}$/u;
++
++async function writeAtomic(file:string,value:unknown):Promise<void>{
++ const temporary=`${file}.${randomBytes(4).toString("hex")}.tmp`;
++ try{await writeFile(temporary,JSON.stringify(value));await rename(temporary,file);}finally{await rm(temporary,{force:true});}
++}
++
++const order=(hlc:string):readonly [number,number]=>{const [ms,sequence]=hlc.split("-");return [Number(ms),Number(sequence)];};
++const after=(left:string,right:string):boolean=>{const a=order(left),b=order(right);return a[0]>b[0]||a[0]===b[0]&&a[1]>b[1];};
++
++/** 📚️ The events the journals of the store hold for `paths`, the newest segments of every origin up to the byte limit. */
++export async function treeEventsV1(storeRoot:string,paths:ReadonlySet<string>):Promise<readonly TreeEventV1[]>{
++ const found:TreeEventV1[]=[];
++ for(const origin of await listOriginsV1(storeRoot)){
++  const directory=join(storeRoot,"v1","origins",origin,"segments"),names=(await readdir(directory).catch(()=>[] as string[])).filter(name=>name.endsWith(".jsonl")).sort().reverse();
++  let budget=treeRequestPolicyV1.maximumJournalBytes;
++  for(const name of names){
++   if(budget<=0)break;
++   const text=await readFile(join(directory,name),"utf8").catch(()=>"");
++   budget-=text.length;
++   for(const line of text.split("\n")){
++    let row;try{row=JSON.parse(line);}catch{continue;}
++    if(typeof row?.path==="string"&&paths.has(row.path)&&typeof row.hlc==="string")found.push({path:row.path,origin,hlc:row.hlc,operation:row.operation,sha256:row.sha256,reassert:row.reassert===true,executable:row.executable===true});
++   }
++  }
++ }
++ return found;
++}
++
++const excluded=(path:string):boolean=>path.startsWith("/")||path.includes("\\")||path.includes("\0")||path.split("/").some(part=>part===""||part==="."||part===".."||part.toLowerCase()===".git"||part.toLowerCase()===".cache");
++
++/** ⚖️ Why the journals do not bear a row out, or `undefined` when they do. A release installs a put of its origin that is no re-assertion, over content that was published for the path before; a restore installs an older put of another origin over the re-assertion that reverted it. Nothing newer with other content may exist. */
++export function treeRowRefusalV1(reason:TreeRequestV1["reason"],row:TreeRequestRowV1,events:readonly TreeEventV1[]):"not-in-journal"|"superseded"|undefined{
++ const all=events.filter(event=>event.path===row.path),event=all.find(item=>item.origin===row.origin&&item.hlc===row.hlc&&item.operation==="put");
++ if(event===undefined)return "not-in-journal";
++ if(all.some(item=>after(item.hlc,row.hlc)&&item.sha256!==row.coming))return "superseded";
++ if(reason==="held-release")return event.sha256===row.coming&&!event.reassert&&all.some(item=>item.sha256===row.judged&&!after(item.hlc,row.hlc))?undefined:"not-in-journal";
++ return event.sha256===row.judged&&all.some(item=>item.operation==="put"&&item.sha256===row.coming&&item.origin!==row.origin&&after(row.hlc,item.hlc))?undefined:"not-in-journal";
++}
++
++async function carry(worktree:string,storeRoot:string,reason:TreeRequestV1["reason"],row:TreeRequestRowV1,events:readonly TreeEventV1[],hook?:()=>Promise<void>):Promise<Readonly<{path:string;outcome:TreeRowOutcomeV1;code?:string|null}>>{
++ const answer=(outcome:TreeRowOutcomeV1,code:string|null=null)=>({path:row.path,outcome,...code===null?{}:{code}});
++ if(excluded(row.path))return answer("excluded");
++ const target=join(worktree,...row.path.split("/")),judged:ReplaceStateV1=await stateOfV1(target).catch(()=>({kind:"absent"}));
++ if(judged.kind==="file"&&judged.sha256===row.coming)return answer("carried");
++ if(judged.kind!=="file"||judged.sha256!==row.judged)return answer("state-changed");
++ const refused=treeRowRefusalV1(reason,row,events);
++ if(refused!==undefined)return answer(refused);
++ const staging=join(worktree,".cache","f","tmp"),temporary=join(staging,`request-${randomBytes(8).toString("hex")}`),blob=blobPathV1(storeRoot,row.coming);
++ const info=await lstat(blob).catch(()=>undefined);
++ if(info===undefined||info.size>treeRequestPolicyV1.maximumFileBytes)return answer("no-blob");
++ await mkdir(staging,{recursive:true});
++ try{
++  await copyFile(blob,temporary);
++  const mode=(await lstat(target)).mode&0o777,event=events.find(item=>item.hlc===row.hlc&&item.origin===row.origin);
++  await chmod(temporary,reason==="held-release"?event!.executable?mode|0o111:mode&~0o111:mode);
++  const coming=await stateOfV1(temporary);
++  if(coming.kind!=="file"||coming.sha256!==row.coming)return answer("no-blob");
++  const ended=await replaceJudgedV1(worktree,{id:randomBytes(8).toString("hex"),kind:"single",members:[{path:row.path,action:"put",judged,coming,source:temporary}]});
++  if(ended.outcome!=="done")return ended.reason==="changed"?answer("state-changed"):answer("refused-by-system",ended.code);
++  await hook?.();
++  return answer("carried");
++ }finally{await rm(temporary,{force:true});}
++}
++
++/** 🛎️ Serves every unanswered request, oldest first. `enabled` is asked before each write: once it says no, the remaining requests stay as they are. Resolves to the answers written. */
++export async function serveTreeRequestsV1(options:Readonly<{worktree:string;storeRoot:string;enabled:()=>Promise<boolean>;now?:()=>number;events?:(paths:ReadonlySet<string>)=>Promise<readonly TreeEventV1[]>;afterReplace?:()=>Promise<void>}>):Promise<readonly TreeAnswerV1[]>{
++ const {worktree,storeRoot}=options,now=options.now??Date.now,directory=directoryOf(worktree),{requestSuffix,answerSuffix}=treeRequestPolicyV1;
++ const names=await readdir(directory).catch(()=>[] as string[]),answered=new Set(names.filter(name=>name.endsWith(answerSuffix)).map(name=>name.slice(0,-answerSuffix.length))),answers:TreeAnswerV1[]=[];
++ for(const name of names.filter(item=>item.endsWith(requestSuffix)).sort()){
++  const id=name.slice(0,-requestSuffix.length);
++  if(answered.has(id))continue;
++  if(!await options.enabled())break;
++  let request:TreeRequestV1|undefined;
++  try{
++   const info=await lstat(join(directory,name));
++   if(info.size<=treeRequestPolicyV1.maximumRequestBytes)request=JSON.parse(await readFile(join(directory,name),"utf8"));
++  }catch{}
++  const rows:TreeAnswerV1["rows"][number][]=[];
++  const shaped=request?.version===1&&request.id===id&&(request.reason==="held-release"||request.reason==="held-restore")&&Number.isSafeInteger(request.atMs)&&Number.isSafeInteger(request.expiresMs)&&Array.isArray(request.rows)&&request.rows.length<=treeRequestPolicyV1.maximumRows&&request.rows.every(row=>typeof row?.path==="string"&&typeof row.origin==="string"&&typeof row.hlc==="string"&&sha.test(row.judged)&&sha.test(row.coming));
++  if(!shaped)rows.push({path:"",outcome:"malformed"});
++  else if(now()>Math.min(request!.expiresMs,request!.atMs+treeRequestPolicyV1.maximumAgeMilliseconds))rows.push(...request!.rows.map(row=>({path:row.path,outcome:"expired" as const})));
++  else{
++   const wanted=new Set(request!.rows.map(row=>row.path)),events=await(options.events??(paths=>treeEventsV1(storeRoot,paths)))(wanted);
++   let stopped=false;
++   for(const row of request!.rows){
++    if(!await options.enabled()){stopped=true;break;}
++    rows.push(await carry(worktree,storeRoot,request!.reason,row,events,options.afterReplace));
++   }
++   if(stopped)break;
++  }
++  const answer:TreeAnswerV1={version:1,id,atMs:now(),rows};
++  await writeAtomic(join(directory,`${id}${answerSuffix}`),answer);
++  answers.push(answer);
++ }
++ return answers;
++}
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🐍️oracle/🐍️.py h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🐍️oracle/🐍️.py
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🐍️oracle/🐍️.py	1970-01-01 01:00:00
++++ h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🐍️oracle/🐍️.py	2026-12-23 06:27:55
+@@ -0,0 +1,71 @@
++"""🐍️ Independent oracle of the tree request cases: the answer every case must give, derived from its files, events, blobs, rows and steps, and the table checked against its schema by `jsonschema`."""
++import json, sys
++from pathlib import Path
++
++import jsonschema
++
++
++def order(hlc):
++    ms, sequence = hlc.split("-")[:2]
++    return int(ms), int(sequence)
++
++
++def verdict(case, row):
++    path = row["path"]
++    parts = path.split("/")
++    if path.startswith("/") or "\\" in path or any(part in ("", ".", "..") or part.lower() in (".git", ".cache") for part in parts):
++        return "excluded"
++    here = case["files"].get(path)
++    if here == row["coming"]:
++        return "carried"
++    if here != row["judged"]:
++        return "state-changed"
++    events = [event for event in case["events"] if event["path"] == path]
++    named = [event for event in events if event["origin"] == row["origin"] and event["hlc"] == row["hlc"] and event["operation"] == "put"]
++    if not named:
++        return "not-in-journal"
++    if any(order(event["hlc"]) > order(row["hlc"]) and event.get("text") != row["coming"] for event in events):
++        return "superseded"
++    if case["reason"] == "held-release":
++        borne = named[0].get("text") == row["coming"] and not named[0].get("reassert") and any(event.get("text") == row["judged"] and order(event["hlc"]) <= order(row["hlc"]) for event in events)
++    else:
++        borne = named[0].get("text") == row["judged"] and any(event["operation"] == "put" and event.get("text") == row["coming"] and event["origin"] != row["origin"] and order(event["hlc"]) < order(row["hlc"]) for event in events)
++    if not borne:
++        return "not-in-journal"
++    return "carried" if row["coming"] in case["blobs"] else "no-blob"
++
++
++def expected(case):
++    enabled, answer, files = True, None, dict(case["files"])
++    for step in case["steps"]:
++        if step in ("off", "on"):
++            enabled = step == "on"
++        elif step == "ask-again":
++            answer = None
++        elif enabled and answer is None:
++            if step == "serve-later":
++                answer = ["expired" for _ in case["rows"]]
++                continue
++            answer = [verdict({**case, "files": files}, row) for row in case["rows"]]
++            for row, outcome in zip(case["rows"], answer):
++                if outcome == "carried":
++                    files[row["path"]] = row["coming"]
++            if step == "die-after-replace":
++                answer = None
++    return {"files": {path: files.get(path) for path in case["expect"]["files"] if path in files}, "answer": answer, "left": answer is None}
++
++
++here = Path(__file__).resolve().parent
++table = json.loads((here.parent / "🧫️fixtures" / "🔣️.json").read_text("utf-8"))
++jsonschema.Draft7Validator(json.loads((here.parent.parent / "🧬️schema" / "🔣️.json").read_text("utf-8"))).validate(table)
++wrong = []
++for case in table["cases"]:
++    want = expected(case)
++    have = dict(case["expect"])
++    have["files"] = {path: text for path, text in have["files"].items() if path in want["files"]}
++    if have != want:
++        wrong.append((case["id"], want))
++print("mismatches", len(wrong), "cases", len(table["cases"]))
++for row in wrong:
++    print(row)
++sys.exit(1 if wrong else 0)
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🟦️.ts h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🟦️.ts
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🟦️.ts	2026-12-23 06:27:55
+@@ -0,0 +1,53 @@
++import {afterAll,expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {createHash} from "node:crypto";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {compileJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
++import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import {serveTreeRequestsV1,treeEventsV1,treeRequestPolicyV1,type TreeEventV1} from "../🟦️.ts";
++
++const scratch:string[]=[];
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
++const temp=()=>{const root=mkdtempSync(join(tmpdir(),"tree-request-"));scratch.push(root);return root;};
++const put=(file:string,text:string)=>{mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);};
++
++test("the table and the policy hold against their schema",()=>{
++ expect(compileJsonSchemaSubset({$ref:"#/definitions/ServeTable"},schema).validate(fixture)).toEqual([]);
++});
++
++test("the independent Python oracle gives every case the same answer",()=>{
++ const run=spawnSync(process.env.SEMIO_TEST_PYTHON_BINARY??"python3",[join(import.meta.dir,"🐍️oracle","🐍️.py")],{encoding:"utf8"});
++ expect(run.stdout+run.stderr).toContain("mismatches 0");expect(run.status).toBe(0);
++});
++
++for(const row of fixture.cases)
++ test(`tree request: ${row.id}`,async()=>{
++  const root=temp(),worktree=join(root,"tree"),storeRoot=join(root,"store"),directory=join(worktree,...treeRequestPolicyV1.directory.split("/"));
++  for(const [path,text] of Object.entries(row.files as Record<string,string>))if(!path.startsWith(".."))put(join(worktree,...path.split("/")),text);
++  for(const text of row.blobs)put(join(storeRoot,"v1","blobs",sha(text).slice(0,2),sha(text)),text);
++  for(const event of row.events as readonly {path:string;origin:string;hlc:string;operation:"put"|"delete";text?:string;reassert?:boolean}[]){
++   const file=join(storeRoot,"v1","origins",event.origin,"segments","00000001.jsonl"),{text,origin,...line}=event;
++   mkdirSync(dirname(file),{recursive:true});writeFileSync(file,`${existsSync(file)?readFileSync(file,"utf8"):""}${JSON.stringify({...line,...text===undefined?{}:{sha256:sha(text)}})}\n`);
++  }
++  const ids:string[]=[],ask=()=>{
++   const id=`release-${ids.length}`;ids.push(id);
++   put(join(directory,`${id}${treeRequestPolicyV1.requestSuffix}`),JSON.stringify({version:1,id,healer:"g1-server",reason:row.reason,atMs:fixture.nowMs,expiresMs:fixture.nowMs+treeRequestPolicyV1.maximumAgeMilliseconds,rows:row.rows.map(item=>({...item,judged:sha(item.judged),coming:sha(item.coming)}))}));
++  };
++  ask();
++  let enabled=true;
++  for(const step of row.steps){
++   if(step==="off"||step==="on"){enabled=step==="on";continue;}
++   if(step==="ask-again"){ask();continue;}
++   const served=serveTreeRequestsV1({worktree,storeRoot,enabled:async()=>enabled,now:()=>fixture.nowMs+(step==="serve-later"?treeRequestPolicyV1.maximumAgeMilliseconds+1:0),...step==="die-after-replace"?{afterReplace:async()=>{throw Error("gone");}}:{}});
++   if(step==="die-after-replace")await expect(served).rejects.toThrow("gone");else await served;
++  }
++  for(const [path,text] of Object.entries(row.expect.files as Record<string,string>))if(!path.startsWith(".."))expect(readFileSync(join(worktree,...path.split("/")),"utf8"),path).toBe(text);
++  const answer=join(directory,`${ids.at(-1)}${treeRequestPolicyV1.answerSuffix}`);
++  expect(existsSync(answer)?JSON.parse(readFileSync(answer,"utf8")).rows.map((item:{outcome:string})=>item.outcome):null).toEqual(row.expect.answer);
++  expect(!existsSync(answer)).toBe(row.expect.left);
++  expect(readdirSync(directory).filter(name=>name.endsWith(".tmp"))).toEqual([]);
++ });
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🧫️fixtures/🔣️.json h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🧫️fixtures/🔣️.json
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 06:27:55
+@@ -0,0 +1,936 @@
++{
++ "version": 1,
++ "nowMs": 1000000,
++ "cases": [
++  {
++   "id": "release-carried-out",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "held\n"
++    },
++    "answer": [
++     "carried"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "state-changed",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "mine\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "mine\n"
++    },
++    "answer": [
++     "state-changed"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "sync-off-leaves-the-request",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "off",
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "head\n"
++    },
++    "answer": null,
++    "left": true
++   }
++  },
++  {
++   "id": "sync-on-again-carries-it",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "off",
++    "serve",
++    "on",
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "held\n"
++    },
++    "answer": [
++     "carried"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "asked-twice",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve",
++    "ask-again",
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "held\n"
++    },
++    "answer": [
++     "carried"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "already-in-place",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "held\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "held\n"
++    },
++    "answer": [
++     "carried"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "daemon-gone-between-replace-and-answer",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "die-after-replace",
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "held\n"
++    },
++    "answer": [
++     "carried"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "expired",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve-later"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "head\n"
++    },
++    "answer": [
++     "expired"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "expired-after-off",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "off",
++    "serve",
++    "on",
++    "serve-later"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "head\n"
++    },
++    "answer": [
++     "expired"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "event-not-in-journal",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "head\n"
++    },
++    "answer": [
++     "not-in-journal"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "event-is-a-reassertion",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n",
++     "reassert": true
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "head\n"
++    },
++    "answer": [
++     "not-in-journal"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "judged-never-published",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "head\n"
++    },
++    "answer": [
++     "not-in-journal"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "newer-event-of-another-origin",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "x",
++     "hlc": "300-000000-x",
++     "operation": "put",
++     "text": "third\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "head\n"
++    },
++    "answer": [
++     "superseded"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "blob-missing",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "head\n"
++    },
++    "answer": [
++     "no-blob"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "closed-prefix",
++   "reason": "held-release",
++   "files": {
++    ".git/config": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": ".git/config",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     ".git/config": "head\n"
++    },
++    "answer": [
++     "excluded"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "path-escapes",
++   "reason": "held-release",
++   "files": {
++    "a.txt": "head\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "head\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "held\n"
++    }
++   ],
++   "blobs": [
++    "head\n",
++    "held\n"
++   ],
++   "rows": [
++    {
++     "path": "../a.txt",
++     "judged": "head\n",
++     "coming": "held\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "head\n"
++    },
++    "answer": [
++     "excluded"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "restore-carried-out",
++   "reason": "held-restore",
++   "files": {
++    "a.txt": "stale\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "50-000000-s",
++     "operation": "put",
++     "text": "stale\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "newer\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "stale\n",
++     "reassert": true
++    }
++   ],
++   "blobs": [
++    "stale\n",
++    "newer\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "stale\n",
++     "coming": "newer\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "newer\n"
++    },
++    "answer": [
++     "carried"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "restore-without-newer-put",
++   "reason": "held-restore",
++   "files": {
++    "a.txt": "stale\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "50-000000-s",
++     "operation": "put",
++     "text": "stale\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "stale\n",
++     "reassert": true
++    }
++   ],
++   "blobs": [
++    "stale\n",
++    "newer\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "stale\n",
++     "coming": "newer\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "stale\n"
++    },
++    "answer": [
++     "not-in-journal"
++    ],
++    "left": false
++   }
++  },
++  {
++   "id": "restore-state-changed",
++   "reason": "held-restore",
++   "files": {
++    "a.txt": "mine\n"
++   },
++   "events": [
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "50-000000-s",
++     "operation": "put",
++     "text": "stale\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "s",
++     "hlc": "100-000000-s",
++     "operation": "put",
++     "text": "newer\n"
++    },
++    {
++     "path": "a.txt",
++     "origin": "w",
++     "hlc": "200-000000-w",
++     "operation": "put",
++     "text": "stale\n",
++     "reassert": true
++    }
++   ],
++   "blobs": [
++    "stale\n",
++    "newer\n"
++   ],
++   "rows": [
++    {
++     "path": "a.txt",
++     "judged": "stale\n",
++     "coming": "newer\n",
++     "origin": "w",
++     "hlc": "200-000000-w"
++    }
++   ],
++   "steps": [
++    "serve"
++   ],
++   "expect": {
++    "files": {
++     "a.txt": "mine\n"
++    },
++    "answer": [
++     "state-changed"
++    ],
++    "left": false
++   }
++  }
++ ]
++}
+\ No newline at end of file
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧬️schema/🔣️.json h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧬️schema/🔣️.json
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ h/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧬️schema/🔣️.json	2026-12-23 06:27:55
+@@ -0,0 +1,346 @@
++{
++ "$schema": "http://json-schema.org/draft-07/schema#",
++ "$ref": "#/definitions/ServeTable",
++ "definitions": {
++  "Sha256": {
++   "type": "string",
++   "pattern": "^[0-9a-f]{64}$"
++  },
++  "Policy": {
++   "const": {
++    "version": 1,
++    "directory": ".cache/f/requests/tree",
++    "requestSuffix": ".request.json",
++    "answerSuffix": ".answer.json",
++    "maximumAgeMilliseconds": 900000,
++    "maximumRows": 400,
++    "maximumRequestBytes": 1048576,
++    "maximumFileBytes": 33554432,
++    "maximumJournalBytes": 33554432
++   }
++  },
++  "Reason": {
++   "enum": [
++    "held-release",
++    "held-restore"
++   ]
++  },
++  "RequestRow": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "path",
++    "judged",
++    "coming",
++    "origin",
++    "hlc"
++   ],
++   "properties": {
++    "path": {
++     "type": "string",
++     "minLength": 1
++    },
++    "judged": {
++     "$ref": "#/definitions/Sha256"
++    },
++    "coming": {
++     "$ref": "#/definitions/Sha256"
++    },
++    "origin": {
++     "type": "string",
++     "minLength": 1
++    },
++    "hlc": {
++     "type": "string",
++     "pattern": "^[0-9]+-[0-9]+-.+$"
++    }
++   }
++  },
++  "Request": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "version",
++    "id",
++    "healer",
++    "reason",
++    "atMs",
++    "expiresMs",
++    "rows"
++   ],
++   "properties": {
++    "version": {
++     "const": 1
++    },
++    "id": {
++     "type": "string",
++     "pattern": "^[A-Za-z0-9_-]{1,96}$"
++    },
++    "healer": {
++     "type": "string",
++     "minLength": 1
++    },
++    "reason": {
++     "$ref": "#/definitions/Reason"
++    },
++    "atMs": {
++     "type": "integer",
++     "minimum": 0
++    },
++    "expiresMs": {
++     "type": "integer",
++     "minimum": 0
++    },
++    "rows": {
++     "type": "array",
++     "minItems": 1,
++     "maxItems": 400,
++     "items": {
++      "$ref": "#/definitions/RequestRow"
++     }
++    }
++   }
++  },
++  "RowOutcome": {
++   "enum": [
++    "carried",
++    "state-changed",
++    "expired",
++    "not-in-journal",
++    "superseded",
++    "excluded",
++    "no-blob",
++    "refused-by-system",
++    "malformed"
++   ]
++  },
++  "AnswerRow": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "path",
++    "outcome"
++   ],
++   "properties": {
++    "path": {
++     "type": "string"
++    },
++    "outcome": {
++     "$ref": "#/definitions/RowOutcome"
++    },
++    "code": {
++     "type": [
++      "string",
++      "null"
++     ]
++    }
++   }
++  },
++  "Answer": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "version",
++    "id",
++    "atMs",
++    "rows"
++   ],
++   "properties": {
++    "version": {
++     "const": 1
++    },
++    "id": {
++     "type": "string"
++    },
++    "atMs": {
++     "type": "integer",
++     "minimum": 0
++    },
++    "rows": {
++     "type": "array",
++     "items": {
++      "$ref": "#/definitions/AnswerRow"
++     }
++    }
++   }
++  },
++  "Event": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "path",
++    "origin",
++    "hlc",
++    "operation"
++   ],
++   "properties": {
++    "path": {
++     "type": "string"
++    },
++    "origin": {
++     "type": "string"
++    },
++    "hlc": {
++     "type": "string"
++    },
++    "operation": {
++     "enum": [
++      "put",
++      "delete"
++     ]
++    },
++    "text": {
++     "type": "string"
++    },
++    "reassert": {
++     "type": "boolean"
++    },
++    "executable": {
++     "type": "boolean"
++    }
++   }
++  },
++  "Row": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "path",
++    "judged",
++    "coming",
++    "origin",
++    "hlc"
++   ],
++   "properties": {
++    "path": {
++     "type": "string"
++    },
++    "judged": {
++     "type": "string"
++    },
++    "coming": {
++     "type": "string"
++    },
++    "origin": {
++     "type": "string"
++    },
++    "hlc": {
++     "type": "string"
++    }
++   }
++  },
++  "Step": {
++   "enum": [
++    "serve",
++    "off",
++    "on",
++    "ask-again",
++    "die-after-replace",
++    "serve-later"
++   ]
++  },
++  "ServeCase": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "id",
++    "reason",
++    "files",
++    "events",
++    "blobs",
++    "rows",
++    "steps",
++    "expect"
++   ],
++   "properties": {
++    "id": {
++     "type": "string"
++    },
++    "reason": {
++     "$ref": "#/definitions/Reason"
++    },
++    "files": {
++     "type": "object",
++     "additionalProperties": {
++      "type": "string"
++     }
++    },
++    "events": {
++     "type": "array",
++     "items": {
++      "$ref": "#/definitions/Event"
++     }
++    },
++    "blobs": {
++     "type": "array",
++     "items": {
++      "type": "string"
++     }
++    },
++    "rows": {
++     "type": "array",
++     "items": {
++      "$ref": "#/definitions/Row"
++     }
++    },
++    "steps": {
++     "type": "array",
++     "items": {
++      "$ref": "#/definitions/Step"
++     }
++    },
++    "expect": {
++     "type": "object",
++     "additionalProperties": false,
++     "required": [
++      "files",
++      "answer",
++      "left"
++     ],
++     "properties": {
++      "files": {
++       "type": "object",
++       "additionalProperties": {
++        "type": "string"
++       }
++      },
++      "answer": {
++       "type": [
++        "array",
++        "null"
++       ],
++       "items": {
++        "$ref": "#/definitions/RowOutcome"
++       }
++      },
++      "left": {
++       "type": "boolean"
++      }
++     }
++    }
++   }
++  },
++  "ServeTable": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "version",
++    "nowMs",
++    "cases"
++   ],
++   "properties": {
++    "version": {
++     "const": 1
++    },
++    "nowMs": {
++     "type": "integer"
++    },
++    "cases": {
++     "type": "array",
++     "items": {
++      "$ref": "#/definitions/ServeCase"
++     }
++    }
++   }
++  }
++ }
++}
+\ No newline at end of file

@@ -118,12 +118,13 @@ export function rigGrowBox(out: RigBox, box: ArrayLike<number>, m: ArrayLike<num
 }
 
 /** 🦵️ For every joint the box of the vertices it moves. */
-export function rigJointBoxes(positions: ArrayLike<number>, joints: ArrayLike<number>, weights: ArrayLike<number>, count: number): RigBox[] {
+export function rigJointBoxes(positions: ArrayLike<number>, joints: ArrayLike<number>, weights: ArrayLike<number>, count: number, stride = 4): RigBox[] {
   const boxes = Array.from({ length: count }, rigEmptyBox);
   for (let vertex = 0; vertex * 3 < positions.length; vertex += 1) {
-    for (let slot = 0; slot < 4; slot += 1) {
-      const box = boxes[joints[vertex * 4 + slot]!];
-      if (!box || !(weights[vertex * 4 + slot]! > 0)) continue;
+    for (let slot = 0; slot < stride; slot += 1) {
+      const influence = vertex * stride + slot;
+      const box = boxes[joints[influence]!];
+      if (!box || !(weights[influence]! > 0)) continue;
       for (let axis = 0; axis < 3; axis += 1) {
         const value = positions[vertex * 3 + axis]!;
         box[axis] = Math.min(box[axis]!, value);

@@ -20,7 +20,7 @@ use semio_plugin::tree_item;
 use semio_plugin::tree_item_desc;
 use semio_plugin::tree_item_with_action;
 use semio_plugin::BuiltNode;
-use semio_ui_locale::LocalizedLabel;
+use semio_ui_locale::{Locale, LocalizedLabel};
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
 use semio_plugin::PanelTabKind;
@@ -226,11 +226,12 @@ pub(crate) fn selected_objects(envelope: &CadPlayView) -> Vec<(CadPaneId, CadObj
 fn parameter_fields(envelope: &CadPlayView, labels: &CadLabels, selected: &[(CadPaneId, CadObject)]) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let mut fields = UiFixedList::default();
     let Some((terminology, _)) = envelope.axes else { return Ok(fields) };
+    let shapes = envelope.authored_shapes();
     let held: Vec<Vec<(&str, f64)>> = selected
         .iter()
         .map(|(pane, object)| {
             let computed = object.solid_handle.as_ref().is_some_and(|handle| envelope.panes.pane(*pane).geometry(*pane).is_some_and(|geometry| geometry.owned_breps.contains_key(handle)));
-            parameters(object, envelope.shapes.get(&object.id).map(String::as_str), computed)
+            parameters(object, shapes.get(&object.id).map(String::as_str), computed)
         })
         .collect();
     let locale = labels.locale();

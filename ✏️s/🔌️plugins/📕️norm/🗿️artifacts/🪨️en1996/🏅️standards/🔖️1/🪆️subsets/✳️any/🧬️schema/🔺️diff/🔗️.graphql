@@ -12,3 +12,467 @@ type En1996Diff {
   movementJoints: En1996JointDelta!
   reliabilityClass: JSON
 }
+type En1996OpeningPatch {
+  widthM: JSON
+  heightM: JSON
+  sillHeightM: JSON
+  positionM: JSON
+}
+type En1996OpeningRemoval {
+  id: String!
+  index: Int!
+}
+type En1996OpeningInsertion {
+  index: Int!
+  row: WallOpening!
+}
+type En1996OpeningRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996OpeningModification {
+  id: String!
+  patch: En1996OpeningPatch!
+}
+type En1996OpeningDelta {
+  removed: [En1996OpeningRemoval!]!
+  inserted: [En1996OpeningInsertion!]!
+  moved: [En1996OpeningRelocation!]!
+  modified: [En1996OpeningModification!]!
+}
+type En1996ConcentratedPatch {
+  forceN: JSON
+  bearingAreaM2: JSON
+  bearingLengthM: JSON
+  distanceA1M: JSON
+  positionM: JSON
+  action: JSON
+}
+type En1996ConcentratedRemoval {
+  id: String!
+  index: Int!
+}
+type En1996ConcentratedInsertion {
+  index: Int!
+  row: ConcentratedLoad!
+}
+type En1996ConcentratedRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996ConcentratedModification {
+  id: String!
+  patch: En1996ConcentratedPatch!
+}
+type En1996ConcentratedDelta {
+  removed: [En1996ConcentratedRemoval!]!
+  inserted: [En1996ConcentratedInsertion!]!
+  moved: [En1996ConcentratedRelocation!]!
+  modified: [En1996ConcentratedModification!]!
+}
+type En1996LoadCasePatch {
+  designSituation: JSON
+  imposedCategory: JSON
+  gKSlabN: JSON
+  qKImposedPa: JSON
+  tributaryAreaM2: JSON
+  slabSpanM: JSON
+  qKSnowPa: JSON
+  qPWindPa: JSON
+  cPe: JSON
+  hKEarthN: JSON
+  concentrated: En1996ConcentratedDelta
+}
+type En1996LoadCaseRemoval {
+  id: String!
+  index: Int!
+}
+type En1996LoadCaseInsertion {
+  index: Int!
+  row: WallLoadCase!
+}
+type En1996LoadCaseRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996LoadCaseModification {
+  id: String!
+  patch: En1996LoadCasePatch!
+}
+type En1996LoadCaseDelta {
+  removed: [En1996LoadCaseRemoval!]!
+  inserted: [En1996LoadCaseInsertion!]!
+  moved: [En1996LoadCaseRelocation!]!
+  modified: [En1996LoadCaseModification!]!
+}
+type En1996WallPatch {
+  labelEn: JSON
+  labelDe: JSON
+  wallType: JSON
+  thicknessM: JSON
+  heightM: JSON
+  lengthM: JSON
+  supportSides: JSON
+  slabBearingDepthM: JSON
+  eccentricityTopM: JSON
+  eccentricityBottomM: JSON
+  unitGroup: JSON
+  unitMaterial: JSON
+  fBPa: JSON
+  unitLengthM: JSON
+  unitWidthM: JSON
+  unitHeightM: JSON
+  mortarType: JSON
+  mortarClass: JSON
+  mortarStrengthPa: JSON
+  bedJointThicknessM: JSON
+  reinforced: JSON
+  asVerticalM2: JSON
+  asHorizontalM2: JSON
+  fYdPa: JSON
+  fireReiMin: JSON
+  exposure: JSON
+  mu: JSON
+  densityKgM3: JSON
+  phiInfinity: JSON
+  isBasement: JSON
+  openings: En1996OpeningDelta
+  loadCases: En1996LoadCaseDelta
+  piers: En1996PierDelta
+  lintels: En1996LintelDelta
+  ties: En1996TieDelta
+  prestress: En1996PrestressDelta
+  confined: En1996ConfinedDelta
+  flanges: En1996FlangeDelta
+  bars: En1996BarDelta
+  frostClass: JSON
+  coverM: JSON
+  deflectionLimit: JSON
+  soilHeightM: JSON
+  soilDensityKgM3: JSON
+  isothermDepthM: JSON
+  planXM: JSON
+  planYM: JSON
+  planAngleDeg: JSON
+  inPlaneShearN: JSON
+  inPlaneMomentNm: JSON
+  bracingSystem: JSON
+  diaphragmStiffnessNPerM: JSON
+  webSpacingM: JSON
+}
+type En1996WallRemoval {
+  id: String!
+  index: Int!
+}
+type En1996WallInsertion {
+  index: Int!
+  row: MasonryWall!
+}
+type En1996WallRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996WallModification {
+  id: String!
+  patch: En1996WallPatch!
+}
+type En1996WallDelta {
+  removed: [En1996WallRemoval!]!
+  inserted: [En1996WallInsertion!]!
+  moved: [En1996WallRelocation!]!
+  modified: [En1996WallModification!]!
+}
+type En1996PlacementPatch {
+  x: Float
+  y: Float
+  z: Float
+  yaw: Float
+}
+type En1996PlacementRemoval {
+  id: String!
+  index: Int!
+}
+type En1996PlacementInsertion {
+  index: Int!
+  row: Placement!
+}
+type En1996PlacementRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996PlacementModification {
+  id: String!
+  patch: En1996PlacementPatch!
+}
+type En1996PlacementDelta {
+  removed: [En1996PlacementRemoval!]!
+  inserted: [En1996PlacementInsertion!]!
+  moved: [En1996PlacementRelocation!]!
+  modified: [En1996PlacementModification!]!
+}
+type En1996ChasePatch {
+  wallId: String
+  kind: JSON
+  xM: Float
+  yM: Float
+  widthM: Float
+  lengthM: Float
+  depthM: Float
+}
+type En1996ChaseRemoval {
+  id: String!
+  index: Int!
+}
+type En1996ChaseInsertion {
+  index: Int!
+  row: WallChase!
+}
+type En1996ChaseRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996ChaseModification {
+  id: String!
+  patch: En1996ChasePatch!
+}
+type En1996ChaseDelta {
+  removed: [En1996ChaseRemoval!]!
+  inserted: [En1996ChaseInsertion!]!
+  moved: [En1996ChaseRelocation!]!
+  modified: [En1996ChaseModification!]!
+}
+type En1996JointPatch {
+  wallId: String
+  positionM: Float
+}
+type En1996JointRemoval {
+  id: String!
+  index: Int!
+}
+type En1996JointInsertion {
+  index: Int!
+  row: MovementJoint!
+}
+type En1996JointRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996JointModification {
+  id: String!
+  patch: En1996JointPatch!
+}
+type En1996JointDelta {
+  removed: [En1996JointRemoval!]!
+  inserted: [En1996JointInsertion!]!
+  moved: [En1996JointRelocation!]!
+  modified: [En1996JointModification!]!
+}
+type En1996PierPatch {
+  positionM: JSON
+  widthM: JSON
+}
+type En1996PierRemoval {
+  id: String!
+  index: Int!
+}
+type En1996PierInsertion {
+  index: Int!
+  row: WallPier!
+}
+type En1996PierRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996PierModification {
+  id: String!
+  patch: En1996PierPatch!
+}
+type En1996PierDelta {
+  removed: [En1996PierRemoval!]!
+  inserted: [En1996PierInsertion!]!
+  moved: [En1996PierRelocation!]!
+  modified: [En1996PierModification!]!
+}
+type En1996LintelPatch {
+  positionM: JSON
+  spanM: JSON
+  depthM: JSON
+  bearingLengthM: JSON
+}
+type En1996LintelRemoval {
+  id: String!
+  index: Int!
+}
+type En1996LintelInsertion {
+  index: Int!
+  row: WallLintel!
+}
+type En1996LintelRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996LintelModification {
+  id: String!
+  patch: En1996LintelPatch!
+}
+type En1996LintelDelta {
+  removed: [En1996LintelRemoval!]!
+  inserted: [En1996LintelInsertion!]!
+  moved: [En1996LintelRelocation!]!
+  modified: [En1996LintelModification!]!
+}
+type En1996TiePatch {
+  kind: JSON
+  positionM: JSON
+  levelM: JSON
+  capacityN: JSON
+}
+type En1996TieRemoval {
+  id: String!
+  index: Int!
+}
+type En1996TieInsertion {
+  index: Int!
+  row: WallTie!
+}
+type En1996TieRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996TieModification {
+  id: String!
+  patch: En1996TiePatch!
+}
+type En1996TieDelta {
+  removed: [En1996TieRemoval!]!
+  inserted: [En1996TieInsertion!]!
+  moved: [En1996TieRelocation!]!
+  modified: [En1996TieModification!]!
+}
+type En1996PrestressPatch {
+  forceN: JSON
+  areaM2: JSON
+  fPkPa: JSON
+  positionM: JSON
+  eccentricityM: JSON
+  lossRatio: JSON
+}
+type En1996PrestressRemoval {
+  id: String!
+  index: Int!
+}
+type En1996PrestressInsertion {
+  index: Int!
+  row: WallPrestress!
+}
+type En1996PrestressRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996PrestressModification {
+  id: String!
+  patch: En1996PrestressPatch!
+}
+type En1996PrestressDelta {
+  removed: [En1996PrestressRemoval!]!
+  inserted: [En1996PrestressInsertion!]!
+  moved: [En1996PrestressRelocation!]!
+  modified: [En1996PrestressModification!]!
+}
+type En1996ConfinedPatch {
+  positionM: JSON
+  widthM: JSON
+  depthM: JSON
+  asM2: JSON
+}
+type En1996ConfinedRemoval {
+  id: String!
+  index: Int!
+}
+type En1996ConfinedInsertion {
+  index: Int!
+  row: ConfinedElement!
+}
+type En1996ConfinedRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996ConfinedModification {
+  id: String!
+  patch: En1996ConfinedPatch!
+}
+type En1996ConfinedDelta {
+  removed: [En1996ConfinedRemoval!]!
+  inserted: [En1996ConfinedInsertion!]!
+  moved: [En1996ConfinedRelocation!]!
+  modified: [En1996ConfinedModification!]!
+}
+type En1996FlangePatch {
+  lengthM: JSON
+  thicknessM: JSON
+  positionM: JSON
+}
+type En1996FlangeRemoval {
+  id: String!
+  index: Int!
+}
+type En1996FlangeInsertion {
+  index: Int!
+  row: ShearFlange!
+}
+type En1996FlangeRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996FlangeModification {
+  id: String!
+  patch: En1996FlangePatch!
+}
+type En1996FlangeDelta {
+  removed: [En1996FlangeRemoval!]!
+  inserted: [En1996FlangeInsertion!]!
+  moved: [En1996FlangeRelocation!]!
+  modified: [En1996FlangeModification!]!
+}
+type En1996BarPatch {
+  kind: JSON
+  diameterM: JSON
+  lengthM: JSON
+  spacingM: JSON
+}
+type En1996BarRemoval {
+  id: String!
+  index: Int!
+}
+type En1996BarInsertion {
+  index: Int!
+  row: WallBar!
+}
+type En1996BarRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1996BarModification {
+  id: String!
+  patch: En1996BarPatch!
+}
+type En1996BarDelta {
+  removed: [En1996BarRemoval!]!
+  inserted: [En1996BarInsertion!]!
+  moved: [En1996BarRelocation!]!
+  modified: [En1996BarModification!]!
+}

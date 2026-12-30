@@ -106,7 +106,7 @@ fn every_command() -> Vec<Block5dCommand> {
         Block5dCommand::RemoveGrip(remove_grip::RemoveGrip { id: "g0".into() }),
         Block5dCommand::SetActiveExample(set_active_example::SetActiveExample { id: "forest".into() }),
         Block5dCommand::Edit(edit::Edit { text: "{}".into() }),
-        Block5dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: "glb".into() }),
+        Block5dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: "glb".into(), retained_zip_transport: None }),
         Block5dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {}),
         Block5dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: "part.glb".into(), payload: "data:model/gltf-binary;base64,Z2xURg==".into() }),
         Block5dCommand::ExportPuzzleCatalog(export_puzzle_catalog::ExportPuzzleCatalog { retained_zip_transport: None }),
@@ -123,7 +123,9 @@ fn every_command() -> Vec<Block5dCommand> {
         Block5dCommand::RotateSelection(rotate_selection::RotateSelection { mode: "grip".into(), ids: vec!["grip:g0".into()], ax: 0.0, ay: 0.0, az: 1.0, angle: 0.5 }),
         Block5dCommand::FocusSelection(focus_selection::FocusSelection { ids: vec!["grip:g0".into()] }),
         Block5dCommand::OpenImportMesh(open_import_mesh::OpenImportMesh {}),
+        Block5dCommand::OpenImportBrep(open_import_brep::OpenImportBrep {}),
         Block5dCommand::ImportMesh(import_mesh::ImportMesh { name: "part.glb".into(), payload: "data:model/gltf-binary;base64,Z2xURg==".into() }),
+        Block5dCommand::ExportBrepSource(export_brep_source::ExportBrepSource { retained_byte_range_transport: Some(export_brep_source::TRANSPORT.into()) }),
     ]
 }
 
@@ -135,7 +137,11 @@ async fn command_ids_are_unique_and_cover_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids, BLOCK5D_RETAINED_TOOL_IDS, "every Block5dCommand row has a retained owner in wire order");
+    let mut retained = BLOCK5D_RETAINED_TOOL_IDS.to_vec();
+    let import = retained.iter().position(|id| *id == "importMesh").expect("importMesh owns a retained route");
+    retained.splice(import..import, Block5dBrepPickerJobFactory::TOOL_IDS.iter().copied());
+    retained.extend_from_slice(export_brep_source::ExportFactory::TOOL_IDS);
+    assert_eq!(ids, retained, "every Block5dCommand row has a retained owner in wire order");
 }
 
 #[semio_framework_async_macros::async_test]

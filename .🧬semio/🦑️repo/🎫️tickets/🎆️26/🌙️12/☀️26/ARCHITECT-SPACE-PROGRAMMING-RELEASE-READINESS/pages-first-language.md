@@ -1,0 +1,7 @@
+# Programming first-run language acceptance
+
+The current Programming Play configuration selects the single Architect pane with the authored demo as a brand default and local persistence enabled. Importing the actual selection and brand owners under `SEMIO_PLAY_SITE=programming` verified those values (`20261228T155037083Z-12898-d4m1bz`). Its current browser root derives language from stored UI preference or ordered navigator languages. Without either supported language it presents the bilingual choice before mounting the shell. Choosing one initializes the document language and writes the same browser storage key the next boot reads.
+
+The staged production verifier now opens the real packed site in a new `fr-CH` browser context. It requires the two radio choices to show their own names and language attributes, no chosen radio, and no mounted Architect shell. It selects German by keyboard and waits for the real localized demo relationship. The same browser context must return to the German workbench after reload with no second prompt. This runs only in the production gate, after the separate proof.
+
+Both verifier entrypoints bundled successfully without writing artifacts (`20261228T155300686Z-17818-sb94dh`). The existing framework LanguageChoice Vitest run passed 15 tests across the matching suites in jsdom (`20261228T155300688Z-17819-mlqqfr`). The packed first-run scenario is awaiting the current release.

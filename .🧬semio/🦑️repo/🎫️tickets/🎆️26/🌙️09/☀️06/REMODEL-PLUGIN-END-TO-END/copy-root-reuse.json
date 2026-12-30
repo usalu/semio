@@ -1,0 +1,8 @@
+{
+  "donorA": "donor-a",
+  "donorB": "donor-b",
+  "target": "target-b",
+  "generation": 7,
+  "bothLocalRootsAdmitted": true,
+  "oneBirthMayBeConsumedTwice": false
+}

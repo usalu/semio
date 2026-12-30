@@ -15,6 +15,11 @@ export async function boundedAdmissionWalkV1<T>(initial:readonly T[],limit:numbe
  if(failure)throw failure.error;
 }
 
+const inventoryProtocol=admissionSchema.definitions.InventoryProtocol.const;
+
+/** 🗂️ Restricts indexed inventory to the checkout outside the already excluded repository-control root. */
+export function collectionIndexedGitArgumentsV1():string[]{return ["ls-files","-z","--cached","--",".",`:(top,exclude,literal)${inventoryProtocol.excludedRoot}`];}
+
 type AdmissionPolicy = { generatedDirectories: readonly string[]; manifestBasenames: readonly string[] };
 type CollectionPolicy = { names: readonly string[]; moduleMember: string };
 
@@ -30,7 +35,7 @@ export function moduleCollectionAncestry(parts: readonly string[], collections: 
 /** 🧫️ Admits exact module collection ancestry independently of version-control tracking. */
 export function collectionManifestCandidate(path: string, policy: AdmissionPolicy, collections: CollectionPolicy): boolean {
   const parts = path.split("/");
-  if (isAbsolute(path) || parts.some(part => !part || part === "." || part === ".." || part === ".🧬semio" || ["🤖️generated", "pkg", ...policy.generatedDirectories].includes(part))) return false;
+  if (isAbsolute(path) || parts.some(part => !part || part === "." || part === ".." || part === inventoryProtocol.excludedRoot || ["🤖️generated", "pkg", ...policy.generatedDirectories].includes(part))) return false;
   const ancestry = moduleCollectionAncestry(parts, collections);
   if (ancestry.invalid || !ancestry.inside) return false;
   return policy.manifestBasenames.some(name => name === "*.patch" ? parts.at(-1)!.endsWith(".patch") : parts.at(-1) === name);
@@ -44,13 +49,13 @@ export async function gitCollectionManifests(root: string, policy: AdmissionPoli
     const chunks: Buffer[] = []; let bytes = 0;
     const abort = (): void => { child.kill(); reject(signal?.reason ?? Error("Nx admission cancelled")); };
     signal?.addEventListener("abort", abort, { once: true });
-    child.stdout.on("data", chunk => { bytes += chunk.length; if (bytes > 64 * 1024 * 1024) { child.kill(); reject(Error("Nx collection inventory exceeds its bounded source budget")); } else chunks.push(chunk); });
+    child.stdout.on("data", chunk => { bytes += chunk.length; if (bytes > inventoryProtocol.maximumBytes) { child.kill(); reject(Error("Nx collection inventory exceeds its bounded source budget")); } else chunks.push(chunk); });
     child.once("error", () => { signal?.removeEventListener("abort", abort); accept(undefined); });
     child.once("close", code => { signal?.removeEventListener("abort", abort); if (signal?.aborted) reject(signal.reason); else accept(code === 0 ? Buffer.concat(chunks).toString("utf8") : undefined); });
   });
   const top = await read(["rev-parse", "--show-toplevel"]);
   if (top === undefined || resolve(top.trim()) !== resolve(root)) return undefined;
-  const indexed = await read(["ls-files", "-z", "--cached"]);
+  const indexed = await read(collectionIndexedGitArgumentsV1());
   if (indexed === undefined) return undefined;
   const ordinary = await untrackedStructuralModules(root, indexed, policy, collections, signal);
 
@@ -65,7 +70,7 @@ export async function collectionManifestsFromInventory(root: string, inventory: 
     const parts = path.split("/");
     for (let index = 0; index < parts.length; index++) if (parts[index] === collections.moduleMember) modules.add(parts.slice(0, index + 1).join("/"));
   }
-  const found = new Set<string>(), excluded = new Set([".🧬semio", "🤖️generated", "pkg", ...policy.generatedDirectories]);
+  const found = new Set<string>(), excluded = new Set([inventoryProtocol.excludedRoot, "🤖️generated", "pkg", ...policy.generatedDirectories]);
   const roots=[...modules].flatMap(module=>collections.names.map(collection=>`${module}/${collection}`));
   await boundedAdmissionWalkV1(roots,64,async(path,enqueue)=>{
     signal?.throwIfAborted();
@@ -87,14 +92,14 @@ async function untrackedStructuralModules(root: string, indexed: string, policy:
   const indexedDirectories = new Set<string>(), observed = new Set<string>([""]), modules = new Set<string>();
   for (const path of indexed.split("\0")) {
     const parts = path.split("/");
-    if (parts.some(part => [".🧬semio", ".codex", ".claude", "compose", "temp", "🤖️generated", "pkg", ...policy.generatedDirectories].includes(part))) continue;
+    if (parts.some(part => [inventoryProtocol.excludedRoot, ".codex", ".claude", "compose", "temp", "🤖️generated", "pkg", ...policy.generatedDirectories].includes(part))) continue;
     if (moduleCollectionAncestry(parts, collections).invalid) continue;
     for (let index = 1; index < parts.length; index++) indexedDirectories.add(parts.slice(0, index).join("/"));
     for (let index = 0; index < parts.length; index++) if (parts[index] === collections.moduleMember) {
       for (let ancestor = 1; ancestor <= index + 2 && ancestor < parts.length; ancestor++) observed.add(parts.slice(0, ancestor).join("/"));
     }
   }
-  const excluded = new Set([".🧬semio", ".codex", ".claude", "compose", "temp", "🤖️generated", "pkg", ...policy.generatedDirectories]);
+  const excluded = new Set([inventoryProtocol.excludedRoot, ".codex", ".claude", "compose", "temp", "🤖️generated", "pkg", ...policy.generatedDirectories]);
   let inspected = 0;
   await boundedAdmissionWalkV1([...observed].map(directory=>({directory,fresh:false})),64,async({directory,fresh},enqueue)=>{
     if (++inspected % 1024 === 0) console.log(`[nx] Admitting structural source membership (${inspected} directories)`);

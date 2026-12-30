@@ -36,6 +36,9 @@ use document_and_child_commands::{arm_local_interaction_query, arm_context_menu,
 mod document_archive_commands;
 use document_archive_commands::{arm_load_document_archive, arm_merge_document_archive, arm_poll_document_archive_load, arm_cancel_document_archive_load, arm_acknowledge_document_archive_load, arm_read_document_identity, arm_read_document_archive};
 
+#[path = "🧾️replay/🦀️.rs"]
+mod replay_coverage;
+
 #[path = "📸️projection-commands/🦀️.rs"]
 mod projection_commands;
 use projection_commands::{arm_begin_projection_capture, arm_poll_projection_capture, arm_read_projection_capture_page, arm_close_projection_capture};
@@ -437,6 +440,12 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             protocol::AppCommand::ReadChildHeads { .. } => arm_read_child_heads(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::LoadDocumentArchive { .. } | protocol::AppCommand::CopyDocumentArchive { .. } | protocol::AppCommand::InspectDocumentArchive { .. } => {if !arm_load_document_archive(runtime, instance_id, &mut frames, command, owner.archive_parent_pages_mut(), &mut state.archive_admission, cx).await?{cx.note_silent_gate("exchange#load-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
             protocol::AppCommand::MergeDocumentArchive { .. } => {if !arm_merge_document_archive(runtime,instance_id,&mut frames,command,&mut state.archive_admission,cx).await?{cx.note_silent_gate("exchange#merge-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
+            protocol::AppCommand::ReplayCoverage { seq, body } => {
+                if !replay_coverage::advance(runtime, instance_id, &mut frames, *seq, body, cx).await? {
+                    cx.note_silent_gate("exchange#replay-coverage-pending", None);
+                    return Ok(PluginExchangeOutput::default());
+                }
+            }
             protocol::AppCommand::PollDocumentArchiveLoad { .. } => arm_poll_document_archive_load(runtime, instance_id, identity, cx, &mut frames, &mut flags, command).await?,
             protocol::AppCommand::CancelDocumentArchiveLoad { .. } => arm_cancel_document_archive_load(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::AcknowledgeDocumentArchiveLoad { .. } => arm_acknowledge_document_archive_load(runtime, instance_id, &mut frames, command).await?,

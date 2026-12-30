@@ -4,27 +4,31 @@ use super::model::{En1998Foundation, En1998Slope, En1998Snapshot};
 use super::norm::{ndp_number, CheckReport};
 use super::response::{annex_params, site, Site};
 use super::scene::projection_kit::diagram_parts::{self, column, stroke};
-use super::scene::projection_kit::loc;
+use super::scene::projection_kit::{check_with, loc};
+use super::structure_views::check_tone;
 use super::scene::*;
 use super::schema::{liquefaction_hazard as hazard, part_5};
 
 const FACTOR_MAX: f64 = 4.0;
 const RATIO_MAX: f64 = 1.0;
 const DEPTH_STEP: f64 = 0.5;
+const MOST_DEPTHS: usize = 400;
 const SURFACE_STEPS: usize = 40;
 const SLOPE_STEPS: usize = 24;
+
+/// 🪜️ The sampled depths down to `bottom_m`: one per [`DEPTH_STEP`], evenly wider below a profile that would need more than [`MOST_DEPTHS`], so that the whole depth is always drawn.
+pub fn sampled_depths(bottom_m: f64) -> Vec<f64> {
+    let step = DEPTH_STEP.max(bottom_m / MOST_DEPTHS as f64);
+    (1..=((bottom_m / step).ceil() as usize).min(MOST_DEPTHS)).map(|i| (i as f64 * step).min(bottom_m)).collect()
+}
 
 fn axis(en: &str, de: &str, quantity: QuantityKind, unit: &str, domain: Option<(f64, f64)>) -> Axis {
     diagram_parts::axis(en, de, quantity, unit, AxisScale::Linear, domain)
 }
 
-fn tone(ratio: f64) -> Tone {
-    super::scene::utilisation_tone(ratio)
-}
-
-fn check_of(report: &CheckReport, id: &str) -> (Option<f64>, Option<String>) {
-    let found = report.checks.iter().find(|c| c.id == id);
-    (found.map(|c| c.utilization).filter(|u| u.is_finite()), found.map(|c| c.id.clone()))
+fn check_of(report: &CheckReport, id: &str) -> (Option<f64>, Option<String>, Tone) {
+    let found = check_with(report, id);
+    (found.map(|c| c.utilization).filter(|u| u.is_finite()), found.map(|c| c.id.clone()), check_tone(found))
 }
 
 fn focus(f: &En1998Foundation) -> Option<EntityRef> {
@@ -48,23 +52,23 @@ pub fn liquefaction_profile(document: &En1998Snapshot, report: &CheckReport, sit
     let half = 0.5 * f.liq_layer_thickness_m.max(0.0);
     let band = ((f.liq_depth_m - half).max(0.1), f.liq_depth_m + half);
     let bottom = (band.1 + 3.0).max(10.0);
-    let depths: Vec<f64> = (1..=(bottom / DEPTH_STEP) as usize).map(|i| i as f64 * DEPTH_STEP).collect();
+    let depths = sampled_depths((bottom / DEPTH_STEP).floor() * DEPTH_STEP);
     let clip = |v: f64| v.clamp(0.0, FACTOR_MAX);
     let point = |z: f64, value: f64| Vec2::new(clip(value), -z);
     let extended: Vec<Vec2> = depths.iter().map(|z| point(*z, layer.factor_annex_b(*z))).collect();
     let in_band = |z: &&f64| **z >= band.0 - 1e-9 && **z <= band.1 + 1e-9;
     let annex_band: Vec<Vec2> = depths.iter().filter(in_band).map(|z| point(*z, layer.factor_annex_b(*z))).collect();
     let youd_band: Vec<Vec2> = depths.iter().filter(in_band).map(|z| point(*z, layer.factor_youd(*z))).collect();
-    let (utilisation, check) = check_of(report, &format!("en1998.5.{}.liquefaction", f.id));
+    let (utilisation, check, tone) = check_of(report, &format!("en1998.5.{}.liquefaction", f.id));
     let mut series = vec![Series::Polyline { id: "annex-b-extended".into(), label: loc("F_L Annex B, layer resistance extrapolated", "F_L Anhang B, Schichtwiderstand extrapoliert"), points: extended, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) }];
     if annex_band.len() >= 2 {
         series.push(Series::Polyline { id: "annex-b-layer".into(), label: loc("F_L Annex B in the layer", "F_L Anhang B in der Schicht"), points: annex_band, style: stroke(Tone::Info, 2.0, Dash::Solid) });
         series.push(Series::Polyline { id: "youd-layer".into(), label: loc("F_L Youd et al. 2001 (with r_d)", "F_L Youd et al. 2001 (mit r_d)"), points: youd_band, style: stroke(Tone::Warning, 1.5, Dash::Dashed) });
     }
-    series.push(Series::Limit { id: "required".into(), label: loc(&format!("Required F_L = {required}"), &format!("Erforderlich F_L = {required}")), axis: AxisRef::X, value: required, style: stroke(Tone::Error, 1.5, Dash::Dashed) });
+    series.push(Series::Limit { id: "required".into(), label: loc(&format!("Required F_L = {required}"), &format!("Erforderlich F_L = {required}", required = semio_s_plugin_norm_compliance::german_number(required))), axis: AxisRef::X, value: required, style: stroke(Tone::Error, 1.5, Dash::Dashed) });
     series.push(Series::Limit { id: "unity".into(), label: loc("F_L = 1", "F_L = 1"), axis: AxisRef::X, value: 1.0, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) });
     let at_layer = layer.factor_annex_b(f.liq_depth_m);
-    let markers = vec![Marker { id: "layer".into(), at: point(f.liq_depth_m, at_layer), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, tone), label: loc(&format!("Layer at {:.1} m: F_L = {at_layer:.2}, (N1)60 = {:.1}", f.liq_depth_m, f.liq_n1_60), &format!("Schicht in {:.1} m: F_L = {at_layer:.2}, (N1)60 = {:.1}", f.liq_depth_m, f.liq_n1_60)), utilisation, bound_check: check, binding: None }];
+    let markers = vec![Marker { id: "layer".into(), at: point(f.liq_depth_m, at_layer), shape: MarkerShape::Diamond, tone: tone.clone(), label: loc(&format!("Layer at {:.1} m: F_L = {at_layer:.2}, (N1)60 = {:.1}", f.liq_depth_m, f.liq_n1_60), &format!("Schicht in {} m: F_L = {}, (N1)60 = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f.liq_depth_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{at_layer:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f.liq_n1_60)))), utilisation, bound_check: check, binding: None }];
     let columns = vec![
         column("Depth z", "Tiefe z", "m", depths.clone()),
         column("F_L Annex B", "F_L Anhang B", "1", depths.iter().map(|z| clip(layer.factor_annex_b(*z))).collect()),
@@ -102,21 +106,21 @@ pub fn soil_profile_diagram(document: &En1998Snapshot, report: &CheckReport, sit
     let annex = annex_params(document).choice();
     let required = ndp_number("ndp.en1998.en5.liquefaction.min-safety-factor", annex);
     let total = profile.depth_m();
-    let depths: Vec<f64> = (1..=((total / DEPTH_STEP).ceil() as usize)).map(|i| (i as f64 * DEPTH_STEP).min(total)).collect();
+    let depths = sampled_depths(total);
     let clip = |v: f64| v.clamp(0.0, FACTOR_MAX);
     let point = |z: f64, value: f64| Vec2::new(clip(value), -z);
     let curve: Vec<Vec2> = depths.iter().map(|z| point(*z, profile.factor(*z))).collect();
     let mut series = vec![Series::Polyline { id: "profile".into(), label: loc("F_L Annex B over all layers", "F_L Anhang B \u{fc}ber alle Schichten"), points: curve, style: stroke(Tone::Info, 2.0, Dash::Solid) }];
     for (index, bottom) in profile.bottoms().iter().enumerate() {
-        series.push(Series::Limit { id: format!("interface-{}", rows[index].id), label: loc(&format!("Base of layer {} at {bottom:.1} m", rows[index].id), &format!("Unterkante Schicht {} in {bottom:.1} m", rows[index].id)), axis: AxisRef::Y, value: -*bottom, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) });
+        series.push(Series::Limit { id: format!("interface-{}", rows[index].id), label: loc(&format!("Base of layer {} at {bottom:.1} m", rows[index].id), &format!("Unterkante Schicht {} in {} m", rows[index].id, semio_s_plugin_norm_compliance::german_number(format_args!("{bottom:.1}")))), axis: AxisRef::Y, value: -*bottom, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) });
     }
-    series.push(Series::Limit { id: "required".into(), label: loc(&format!("Required F_L = {required}"), &format!("Erforderlich F_L = {required}")), axis: AxisRef::X, value: required, style: stroke(Tone::Error, 1.5, Dash::Dashed) });
+    series.push(Series::Limit { id: "required".into(), label: loc(&format!("Required F_L = {required}"), &format!("Erforderlich F_L = {required}", required = semio_s_plugin_norm_compliance::german_number(required))), axis: AxisRef::X, value: required, style: stroke(Tone::Error, 1.5, Dash::Dashed) });
     series.push(Series::Limit { id: "unity".into(), label: loc("F_L = 1", "F_L = 1"), axis: AxisRef::X, value: 1.0, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) });
     let mut markers = Vec::new();
     for (index, row) in rows.iter().enumerate().filter(|(i, _)| profile.layers[*i].n1_60 > 0.0) {
         let (z, f_l) = profile.layer_governing(index);
-        let (utilisation, check) = check_of(report, &format!("en1998.5.{}.layer.{}.liquefaction", f.id, row.id));
-        markers.push(Marker { id: format!("layer-{}", row.id), at: point(z, f_l), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, tone), label: loc(&format!("Layer {} at {z:.1} m: F_L = {f_l:.2}, (N1)60 = {:.1}", row.id, row.n1_60), &format!("Schicht {} in {z:.1} m: F_L = {f_l:.2}, (N1)60 = {:.1}", row.id, row.n1_60)), utilisation, bound_check: check, binding: None });
+        let (utilisation, check, tone) = check_of(report, &format!("en1998.5.{}.layer.{}.liquefaction", f.id, row.id));
+        markers.push(Marker { id: format!("layer-{}", row.id), at: point(z, f_l), shape: MarkerShape::Diamond, tone: tone.clone(), label: loc(&format!("Layer {} at {z:.1} m: F_L = {f_l:.2}, (N1)60 = {:.1}", row.id, row.n1_60), &format!("Schicht {} in {} m: F_L = {}, (N1)60 = {}", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{z:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{f_l:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", row.n1_60)))), utilisation, bound_check: check, binding: None });
     }
     let layer_number = |z: f64| (profile.layer_at(z) + 1) as f64;
     let columns = vec![
@@ -147,7 +151,7 @@ pub fn liquefaction_ratios(document: &En1998Snapshot, report: &CheckReport, site
     let annex = annex_params(document).choice();
     let (alpha, exponent) = (ndp_number("ndp.en1998.en5.liquefaction.ru.alpha", annex), ndp_number("ndp.en1998.en5.liquefaction.ru.cycle-exponent", annex));
     let total = profile.depth_m();
-    let depths: Vec<f64> = (1..=((total / DEPTH_STEP).ceil() as usize)).map(|i| (i as f64 * DEPTH_STEP).min(total)).collect();
+    let depths = sampled_depths(total);
     let clip = |v: f64| v.clamp(0.0, RATIO_MAX);
     let point = |z: f64, value: f64| Vec2::new(clip(value), -z);
     let stress_ratio = |z: f64| {
@@ -168,7 +172,7 @@ pub fn liquefaction_ratios(document: &En1998Snapshot, report: &CheckReport, site
         line("r-u", "Excess pore pressure ratio r_u", "Porenwasserüberdruckverhältnis r_u", &pore_ratio, Tone::Error, Dash::Dotted),
     ];
     for (index, bottom) in profile.bottoms().iter().enumerate() {
-        series.push(Series::Limit { id: format!("interface-{}", rows[index].id), label: loc(&format!("Base of layer {} at {bottom:.1} m", rows[index].id), &format!("Unterkante Schicht {} in {bottom:.1} m", rows[index].id)), axis: AxisRef::Y, value: -*bottom, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) });
+        series.push(Series::Limit { id: format!("interface-{}", rows[index].id), label: loc(&format!("Base of layer {} at {bottom:.1} m", rows[index].id), &format!("Unterkante Schicht {} in {} m", rows[index].id, semio_s_plugin_norm_compliance::german_number(format_args!("{bottom:.1}")))), axis: AxisRef::Y, value: -*bottom, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) });
     }
     let mut markers = Vec::new();
     for (index, row) in rows.iter().enumerate().filter(|(i, _)| profile.layers[*i].n1_60 > 0.0) {
@@ -176,8 +180,8 @@ pub fn liquefaction_ratios(document: &En1998Snapshot, report: &CheckReport, site
         if !f_l.is_finite() {
             continue;
         }
-        let (utilisation, check) = check_of(report, &format!("en1998.5.{}.layer.{}.liquefaction", f.id, row.id));
-        markers.push(Marker { id: format!("layer-{}", row.id), at: point(z, stress_ratio(z)), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, tone), label: loc(&format!("Layer {} at {z:.1} m: CSR {:.3}, CRR\u{b7}MSF {:.3}, F_L = {f_l:.2}, r_u = {:.2}", row.id, stress_ratio(z), resistance(z), pore_ratio(z)), &format!("Schicht {} in {z:.1} m: CSR {:.3}, CRR\u{b7}MSF {:.3}, F_L = {f_l:.2}, r_u = {:.2}", row.id, stress_ratio(z), resistance(z), pore_ratio(z))), utilisation, bound_check: check, binding: None });
+        let (utilisation, check, tone) = check_of(report, &format!("en1998.5.{}.layer.{}.liquefaction", f.id, row.id));
+        markers.push(Marker { id: format!("layer-{}", row.id), at: point(z, stress_ratio(z)), shape: MarkerShape::Diamond, tone: tone.clone(), label: loc(&format!("Layer {} at {z:.1} m: CSR {:.3}, CRR\u{b7}MSF {:.3}, F_L = {f_l:.2}, r_u = {:.2}", row.id, stress_ratio(z), resistance(z), pore_ratio(z)), &format!("Schicht {} in {} m: CSR {}, CRR\u{b7}MSF {}, F_L = {}, r_u = {}", row.id, semio_s_plugin_norm_compliance::german_number(format_args!("{z:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", stress_ratio(z))), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", resistance(z))), semio_s_plugin_norm_compliance::german_number(format_args!("{f_l:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", pore_ratio(z))))), utilisation, bound_check: check, binding: None });
     }
     let columns = vec![
         column("Depth z", "Tiefe z", "m", depths.clone()),
@@ -215,7 +219,7 @@ pub fn annex_f_surface(document: &En1998Snapshot, report: &CheckReport, site: &S
     let levels: Vec<f64> = (1..SURFACE_STEPS).map(|i| bound * i as f64 / SURFACE_STEPS as f64).collect();
     let horizontal: Vec<f64> = levels.iter().map(|l| k.horizontal_limit(*l, f_bar)).collect();
     let moment: Vec<f64> = levels.iter().map(|l| k.moment_limit(*l, f_bar)).collect();
-    let (utilisation, check) = check_of(report, &format!("en1998.5.{}.annexF", f.id));
+    let (utilisation, check, tone) = check_of(report, &format!("en1998.5.{}.annexF", f.id));
     let path = format!("foundations[id={}]", f.id);
     let mut shear_binding = FieldBinding::new(format!("{path}.bearingShearN"), Affine { base: 0.0, k: f.bearing_n_max_n / k.gamma_rd }, "N");
     shear_binding.quantise = Some(Quantise::Round { step: 1000.0 });
@@ -230,11 +234,11 @@ pub fn annex_f_surface(document: &En1998Snapshot, report: &CheckReport, site: &S
         series: vec![
             Series::Polyline { id: "surface-v".into(), label: loc("Surface, M\u{304} = 0", "Fl\u{e4}che, M\u{304} = 0"), points: horizontal.iter().zip(&levels).map(|(x, y)| Vec2::new(*x, *y)).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) },
             Series::Polyline { id: "surface-m".into(), label: loc("Surface, V\u{304} = 0", "Fl\u{e4}che, V\u{304} = 0"), points: moment.iter().zip(&levels).map(|(x, y)| Vec2::new(*x, *y)).collect(), style: stroke(Tone::Warning, 2.0, Dash::Dashed) },
-            Series::Limit { id: "vertical-bound".into(), label: loc(&format!("Vertical bound {bound:.2}"), &format!("Vertikale Grenze {bound:.2}")), axis: AxisRef::Y, value: bound, style: stroke(Tone::Error, 1.0, Dash::Dashed) },
+            Series::Limit { id: "vertical-bound".into(), label: loc(&format!("Vertical bound {bound:.2}"), &format!("Vertikale Grenze {}", semio_s_plugin_norm_compliance::german_number(format_args!("{bound:.2}")))), axis: AxisRef::Y, value: bound, style: stroke(Tone::Error, 1.0, Dash::Dashed) },
         ],
         markers: vec![
-            Marker { id: "design-v".into(), at: Vec2::new(v, n), shape: MarkerShape::Circle, tone: utilisation.map_or(Tone::Neutral, tone), label: loc(&format!("Design V\u{304} = {v:.3}, N\u{304} = {n:.3}"), &format!("Bemessung V\u{304} = {v:.3}, N\u{304} = {n:.3}")), utilisation, bound_check: check.clone(), binding: Some(shear_binding) },
-            Marker { id: "design-m".into(), at: Vec2::new(m, n), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, tone), label: loc(&format!("Design M\u{304} = {m:.3}, N\u{304} = {n:.3}"), &format!("Bemessung M\u{304} = {m:.3}, N\u{304} = {n:.3}")), utilisation, bound_check: check, binding: Some(moment_binding) },
+            Marker { id: "design-v".into(), at: Vec2::new(v, n), shape: MarkerShape::Circle, tone: tone.clone(), label: loc(&format!("Design V\u{304} = {v:.3}, N\u{304} = {n:.3}"), &format!("Bemessung V\u{304} = {}, N\u{304} = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{v:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{n:.3}")))), utilisation, bound_check: check.clone(), binding: Some(shear_binding) },
+            Marker { id: "design-m".into(), at: Vec2::new(m, n), shape: MarkerShape::Diamond, tone: tone.clone(), label: loc(&format!("Design M\u{304} = {m:.3}, N\u{304} = {n:.3}"), &format!("Bemessung M\u{304} = {}, N\u{304} = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{m:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{n:.3}")))), utilisation, bound_check: check, binding: Some(moment_binding) },
         ],
         annotations: Vec::new(),
         focus: focus(f),
@@ -254,15 +258,15 @@ pub fn pile_profile(document: &En1998Snapshot, report: &CheckReport, site: &Site
     let reach = f.pile_length_m.min(6.0 / inertial.beta.max(1e-6));
     let depths: Vec<f64> = (0..=40).map(|i| reach * i as f64 / 40.0).collect();
     let moments: Vec<f64> = depths.iter().map(|z| part_5::pile_inertial_moment_at(&inertial, f.pile_head_shear_n, fixed, *z) / 1000.0).collect();
-    let (utilisation, check) = check_of(report, &format!("en1998.5.{}.pile.moment", f.id));
+    let (utilisation, check, tone) = check_of(report, &format!("en1998.5.{}.pile.moment", f.id));
     let peak_depth = if fixed { 0.0 } else { std::f64::consts::FRAC_PI_4 / inertial.beta };
-    let mut markers = vec![Marker { id: "inertial".into(), at: Vec2::new(inertial.max_moment_nm / 1000.0, -peak_depth), shape: MarkerShape::Circle, tone: utilisation.map_or(Tone::Neutral, tone), label: loc(&format!("Inertial M = {:.0} kN\u{b7}m at {peak_depth:.1} m", inertial.max_moment_nm / 1000.0), &format!("Tr\u{e4}gheit M = {:.0} kN\u{b7}m in {peak_depth:.1} m", inertial.max_moment_nm / 1000.0)), utilisation, bound_check: check, binding: None }];
+    let mut markers = vec![Marker { id: "inertial".into(), at: Vec2::new(inertial.max_moment_nm / 1000.0, -peak_depth), shape: MarkerShape::Circle, tone: tone.clone(), label: loc(&format!("Inertial M = {:.0} kN\u{b7}m at {peak_depth:.1} m", inertial.max_moment_nm / 1000.0), &format!("Tr\u{e4}gheit M = {:.0} kN\u{b7}m in {} m", inertial.max_moment_nm / 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{peak_depth:.1}")))), utilisation, bound_check: check, binding: None }];
     let contrast = part_5::stiffness_contrast(f.pile_upper_vs_m_s, f.pile_lower_vs_m_s);
     if f.pile_interface_depth_m > 0.0 && f.pile_upper_vs_m_s > 0.0 && f.pile_lower_vs_m_s > 0.0 && f.liq_unit_weight_n_m3 > 0.0 && contrast >= ndp_number("ndp.en1998.en5.pile.stiffness-contrast", annex) {
         let tau = part_5::interface_shear_stress_pa(site.gamma_i * site.a_gr * site.s, f.liq_unit_weight_n_m3, f.pile_interface_depth_m);
         let e_1 = part_5::soil_young_modulus_pa(f.liq_unit_weight_n_m3, f.pile_upper_vs_m_s);
         let kinematic = part_5::pile_kinematic_moment_nm(&part_5::Nikolaou::from_registry(annex), tau, f.pile_diameter_m, f.pile_length_m, f.pile_modulus_pa, e_1, f.pile_upper_vs_m_s, f.pile_lower_vs_m_s);
-        markers.push(Marker { id: "reference:kinematic".into(), at: Vec2::new(kinematic / 1000.0, -f.pile_interface_depth_m), shape: MarkerShape::Diamond, tone: Tone::Warning, label: loc(&format!("Kinematic M = {:.0} kN\u{b7}m at {:.1} m", kinematic / 1000.0, f.pile_interface_depth_m), &format!("Kinematik M = {:.0} kN\u{b7}m in {:.1} m", kinematic / 1000.0, f.pile_interface_depth_m)), utilisation: None, bound_check: None, binding: None });
+        markers.push(Marker { id: "reference:kinematic".into(), at: Vec2::new(kinematic / 1000.0, -f.pile_interface_depth_m), shape: MarkerShape::Diamond, tone: Tone::Warning, label: loc(&format!("Kinematic M = {:.0} kN\u{b7}m at {:.1} m", kinematic / 1000.0, f.pile_interface_depth_m), &format!("Kinematik M = {:.0} kN\u{b7}m in {} m", kinematic / 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f.pile_interface_depth_m)))), utilisation: None, bound_check: None, binding: None });
     }
     let columns = vec![column("Depth below the head z", "Tiefe unter dem Kopf z", "m", depths.clone()), column("Inertial moment", "Tr\u{e4}gheitsmoment", "kN\u{b7}m", moments.clone())];
     Some(Diagram2d {
@@ -296,8 +300,8 @@ pub fn slope_factor_curve(document: &En1998Snapshot, report: &CheckReport, site:
     if points.len() < 2 {
         return None;
     }
-    let (utilisation, check) = check_of(report, &format!("en1998.5.{}.slope", sl.id));
-    let marker = Marker { id: format!("slope-design-{}", sl.id), at: Vec2::new(design, at_design.min(FACTOR_MAX)), shape: MarkerShape::Circle, tone: utilisation.map_or(Tone::Info, tone), label: loc(&format!("Design: F_H/W = {design:.3}, F_s = {at_design:.2}"), &format!("Bemessung: F_H/W = {design:.3}, F_s = {at_design:.2}")), utilisation, bound_check: check, binding: None };
+    let (utilisation, check, tone) = check_of(report, &format!("en1998.5.{}.slope", sl.id));
+    let marker = Marker { id: format!("slope-design-{}", sl.id), at: Vec2::new(design, at_design.min(FACTOR_MAX)), shape: MarkerShape::Circle, tone: tone.clone(), label: loc(&format!("Design: F_H/W = {design:.3}, F_s = {at_design:.2}"), &format!("Bemessung: F_H/W = {}, F_s = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{design:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{at_design:.2}")))), utilisation, bound_check: check, binding: None };
     Some(Diagram2d {
         id: format!("slope-factor:{}", sl.id),
         title: loc(&format!("Slope factor of safety \u{2013} {}", sl.id), &format!("Böschungssicherheit \u{2013} {}", sl.id)),

@@ -1,0 +1,221 @@
+{
+  "title": "Reduce Staffage cold startup work",
+  "emoji": "🏁️",
+  "status": "closed",
+  "description": "Measure and reduce cold startup work using the current Staffage release as the baseline. Preserve direct asset navigation and verified intent preloading, then test and stage the release when appropriate.",
+  "summary": "Compared live GitHub Pages entry and custom 404 with local staged checkout without deploying.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 02:05:10",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Measure and reduce cold startup work using the current Staffage release as the baseline. Preserve direct asset navigation and verified intent preloading, then test and stage the release when appropriate."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 02:29:38",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Compressed the catalog manifest and deferred workspace code and offscreen palette previews. Restored a clean Staffage React typecheck and corrected phone asset link names. Validated all 465 authored assets, passed 572 React tests, verified the static candidate in Chromium, WebKit and Firefox, and byte-checked 2,911 staged GitHub Pages files. Measurements, coverage, and hardware limitations are in the release report.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🗃️browse/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/🦥️pages/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧱️core.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧱️core.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/📦️packages/🟦️typescript/📚️app/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/📦️packages/🟦️typescript/tsconfig.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️mount-archive/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️mount-archive/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🗜️catalog-payload/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🗜️catalog-payload/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-tabs/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-tabs/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/catalog-proofs.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/workspace-intent.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/startup-budget.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/palette-visibility.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/static-journal.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/phone-links.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/📝️release.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTENT-PRELOADING/scene-probe.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 03:47:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Integrate the next round of source-level startup dependency cuts, verify the release against the staged phone startup split, and check full React regressions with the shared edits frozen."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:22:20",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Integrated deferred phone catalog, routing leaves, exact selected-scale/mode model preparation, camera preservation and the browser MP4 duration fix. Verified all 465 authored revisions, 65 React suites with 605 passes and one skip, responsive Chromium/WebKit, Firefox WebGL2 and Chromium software fallback. Byte-checked all 2,939 files in the staged GitHub Pages checkout. The measured phone overview improved from 5.085 to 2.185 seconds; deployed and physical-device validation remains open.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🏗️builder/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/🧊️model-split/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/🧊️model-split/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTENT-PRELOADING/firefox-probe.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/entry-domain-budget.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/validator-bundle-probe.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/asset-waterfall.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/model-startup.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/responsive-controls.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/📝️routing-release.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 06:22:12",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Verify opt-in authored archive CatalogStore loading test before schema split"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:29:31",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Recorded bounded opt-in full authored archive test attempt and timing/resource limitation.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/archive-long-test.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 06:33:13",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit recoverable asset imports versus stale chunk page recovery"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:35:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Documented error-identity arbitration boundary for recoverable catalog imports and stale chunks.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/recovery-arbitration.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 06:45:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Compare public Pages deployment fingerprint and 404 against local staged checkout"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:46:27",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Compared live GitHub Pages entry and custom 404 with local staged checkout without deploying.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/REDUCE-STAFFAGE-COLD-STARTUP-WORK/public-pages-evidence.md"
+        }
+      ]
+    }
+  ]
+}

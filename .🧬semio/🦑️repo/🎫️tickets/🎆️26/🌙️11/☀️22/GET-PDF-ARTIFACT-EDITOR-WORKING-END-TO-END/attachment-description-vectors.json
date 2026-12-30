@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "unit": "",
+      "repeat": 0,
+      "editable": true
+    },
+    {
+      "id": "small",
+      "unit": "x",
+      "repeat": 20,
+      "editable": true
+    },
+    {
+      "id": "ascii-exact",
+      "unit": "x",
+      "repeat": 512,
+      "editable": true
+    },
+    {
+      "id": "ascii-over",
+      "unit": "x",
+      "repeat": 513,
+      "editable": false
+    },
+    {
+      "id": "utf8-exact",
+      "unit": "é",
+      "repeat": 256,
+      "editable": true
+    },
+    {
+      "id": "utf8-over",
+      "unit": "é",
+      "repeat": 257,
+      "editable": false
+    },
+    {
+      "id": "astral-exact",
+      "unit": "🙂",
+      "repeat": 128,
+      "editable": true
+    },
+    {
+      "id": "astral-over",
+      "unit": "🙂",
+      "repeat": 129,
+      "editable": false
+    }
+  ]
+}

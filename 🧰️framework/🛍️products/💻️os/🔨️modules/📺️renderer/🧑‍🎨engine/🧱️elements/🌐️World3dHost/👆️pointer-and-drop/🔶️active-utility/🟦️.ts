@@ -1,5 +1,5 @@
 /** 🔶️ The active utility phase of useWorldPointerAndDrop. */
-import { capturePointerIfDownV1, editorOwnsEscape } from "../../../⌨️editor-input/🟦️.ts";
+import { capturePointerIfDownV1, editorOwnsEscape, surfaceKeepsFocusV1 } from "../../../⌨️editor-input/🟦️.ts";
 import { Ray, Vector3 } from "three";
 import { raycastSurfaces } from "../../📐️working-plane/🧱️surface/🟦️.ts";
 import { world3dSectionPlane } from "../../📏️modelling/🟦️.tsx";
@@ -22,49 +22,94 @@ import { WORLD_SURFACE_BRUSH_UTILITY_V1 } from "../../🖌️surface-brush/🟦�
 
 type EngagementPointer = Pick<World3dPlanePick, "unitsPerPixel"> & { readonly position: readonly number[]; readonly rayOrigin?: readonly number[]; readonly rayDirection?: readonly number[]; readonly revision: number; readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly altKey: boolean; readonly metaKey: boolean; readonly camera: ReturnType<typeof world3dPointerCamera> };
 
-/** 🌫️ Watches one open marquee for the window facts that end it without a trace — the host losing focus (the OS window or focus moving outside it), the host's own pointer capture taken away before the release (`lostpointercapture` with no `pointerup`/`pointercancel` first, as the shell's `hostEvent` classifies them) and Escape — and calls `abort` once. Returns the disposer; the owner runs it when the marquee ends on its own. */
-export function watchWorldMarqueeAbort(host: HTMLElement, abort: () => void): () => void {
+/** 🌫️ Resolves a marquee once for its pointer and document. Paint handles its own release. */
+export function watchWorldMarqueeAbort(host: HTMLElement, pointerId: number, abort: (released: boolean) => void, finish?: () => void): () => void {
   let released = false;
   let ended = false;
   const end = (): void => {
     if (ended) return;
     ended = true;
-    abort();
+    abort(released);
   };
-  const onRelease = (): void => { released = true; };
-  const onFocusOut = (event: FocusEvent): void => { if (!(event.relatedTarget instanceof Node && host.contains(event.relatedTarget))) end(); };
-  const onLostCapture = (event: Event): void => { if (!released && event.target === host) end(); };
+  const onRelease = (event: PointerEvent): void => {
+    if (event.pointerId !== pointerId || ended || released) return;
+    released = true;
+    if (!finish) return;
+    if (event.type === "pointercancel") {
+      event.stopPropagation();
+      end();
+    } else if (event.button === 0) {
+      ended = true;
+      finish();
+    }
+  };
+  const owner = host.ownerDocument.defaultView;
+  const onFocusOut = (event: FocusEvent): void => { if (!surfaceKeepsFocusV1(host, event.relatedTarget)) end(); };
+  const onLostCapture = (event: PointerEvent): void => { if (event.pointerId === pointerId && !released && event.target === host) end(); };
   const onKey = (event: KeyboardEvent): void => { if (editorOwnsEscape(host, event)) end(); };
-  window.addEventListener("pointerup", onRelease, true);
-  window.addEventListener("pointercancel", onRelease, true);
-  window.addEventListener("blur", end);
-  window.addEventListener("keydown", onKey, true);
+  owner?.addEventListener("pointerup", onRelease, true);
+  owner?.addEventListener("pointercancel", onRelease, true);
+  owner?.addEventListener("blur", end);
+  owner?.addEventListener("keydown", onKey, true);
   host.addEventListener("focusout", onFocusOut);
   host.addEventListener("lostpointercapture", onLostCapture);
   return () => {
-    window.removeEventListener("pointerup", onRelease, true);
-    window.removeEventListener("pointercancel", onRelease, true);
-    window.removeEventListener("blur", end);
-    window.removeEventListener("keydown", onKey, true);
+    owner?.removeEventListener("pointerup", onRelease, true);
+    owner?.removeEventListener("pointercancel", onRelease, true);
+    owner?.removeEventListener("blur", end);
+    owner?.removeEventListener("keydown", onKey, true);
     host.removeEventListener("focusout", onFocusOut);
     host.removeEventListener("lostpointercapture", onLostCapture);
   };
 }
 
 /** 🤫 Swallows the one release (or cancel) that still follows an aborted marquee, so it picks, clears and commits nothing; the next press ends the wait. */
-export function swallowWorldMarqueeRelease(): void {
+export function swallowWorldMarqueeRelease(owner: Window, pointerId: number): void {
   const events = ["pointerup", "pointercancel", "pointerdown"] as const;
-  const swallow = (event: Event): void => {
-    for (const type of events) window.removeEventListener(type, swallow, true);
+  const swallow = (event: PointerEvent): void => {
+    if (event.pointerId !== pointerId) return;
+    for (const type of events) owner.removeEventListener(type, swallow, true);
     if (event.type !== "pointerdown") event.stopPropagation();
   };
-  for (const type of events) window.addEventListener(type, swallow, true);
+  for (const type of events) owner.addEventListener(type, swallow, true);
 }
 
 /** 🔷 Builds activeUtility, beginRelocateDrag, cameraRef, cameraState of useWorldPointerAndDrop. */
 export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
   const { activeUtility, beginHandleDrag, beginRelocateDrag, cameraRef, cameraState, catalogueDragDepthRef, catalogueDragEncodedRef, connectDropConsumedRef, contextMenu, dismissContextMenu, dispatch, dispatchSettled, endHandleDrag, endRelocateDrag, engagementPreview, faceDragSession, gestureRecognizer, gridFactor, gridSnapEnabled, handleConnectDragCancel, handleInstancePointerDown, handleSuggestionClose, handleVoxelPlace, hostRef, hoveredInstanceInteractionTargetRef, instances, instancesRef, interaction, interactionDomainId, interactionGranularity, marqueeDown, marqueeDragActiveRef, marqueeFinalizeOnceRef, projectMarqueeSelection, marqueeStartRef, meshesRef, method, modellingOptions, node, paintMode, persistentSelectionMode, publishWorldPresenceView, relocateMode, scene, selection, selectionMode, setFaceDragSession, setMarqueeCommitHold, setMarqueeModifiers, setMarqueePath, setVortexPointerArm, setVoxelHoverOrigin, stepPaintGesture, toLocalPoint, updateHandleDrag, updateRelocateDrag, volumeBrushMode, voxelGroundOriginAt, wasMarqueeDragRef, windowInstanceId, yieldToPinch } = core;
-  const marqueeInput = useRef<{ path: SelectionMarqueePoint[]; modifiers: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean } } | null>(null);
+  const marqueeInput = useRef<{ readonly pointerId: number; path: SelectionMarqueePoint[]; modifiers: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean } } | null>(null);
+  const orbitReleases = useRef(new Map<number, () => void>());
+  const watchOrbitRelease = useCallback((pointerId: number, start: SelectionMarqueePoint | null, onRetired?: () => void) => {
+    const host = hostRef.current, owner = host?.ownerDocument.defaultView;
+    if (!host || !owner) return;
+    orbitReleases.current.get(pointerId)?.();
+    const clear = () => {
+      owner.removeEventListener("pointerup", onRelease, true);
+      owner.removeEventListener("pointercancel", onRelease, true);
+      owner.removeEventListener("blur", onBlur);
+      orbitReleases.current.delete(pointerId);
+    };
+    const retire = () => {
+      gestureRecognizer.up(pointerId);
+      if (start !== null && marqueeStartRef.current === start) marqueeStartRef.current = null;
+      onRetired?.();
+      clear();
+    };
+    const onRelease = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return;
+      if (!event.composedPath().includes(host)) return retire();
+      queueMicrotask(() => {
+        if (orbitReleases.current.get(pointerId) !== clear) return;
+        if (gestureRecognizer.pointers.some((pointer) => pointer.pointerId === pointerId)) retire(); else clear();
+      });
+    };
+    const onBlur = () => retire();
+    orbitReleases.current.set(pointerId, clear);
+    owner.addEventListener("pointerup", onRelease, true);
+    owner.addEventListener("pointercancel", onRelease, true);
+    owner.addEventListener("blur", onBlur);
+  }, [gestureRecognizer, hostRef, marqueeStartRef]);
+  useEffect(() => () => { for (const clear of orbitReleases.current.values()) clear(); }, []);
   const marqueeFrame = useMemo(() => createFrameCoalescer(() => {
     const input = marqueeInput.current;
     if (!input) return;
@@ -161,6 +206,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>, claim?: () => boolean) => {
       if (event.button !== 0) return;
+      orbitReleases.current.get(event.pointerId)?.();
       const verdict = gestureRecognizer.down({ pointerId: event.pointerId, x: event.clientX, y: event.clientY });
       if (verdict.kind === "pinchBegin") {
         clearMarqueeInput();
@@ -187,7 +233,10 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
           return;
         }
       }
-      if (engagementOrbit.current) return;
+      if (engagementOrbit.current) {
+        if (event.pointerType === "mouse") watchOrbitRelease(event.pointerId, null, () => { engagementOrbit.current = false; });
+        return;
+      }
       if (selection.engagementSessionActive && hostRef.current && cameraRef.current && world3dPressEngages(event, selection, instancesRef.current, meshesRef.current, hostRef.current.getBoundingClientRect(), cameraRef.current)) {
         const pointer = engagementPointer(event);
         if (pointer) {
@@ -206,15 +255,18 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
       const start = toLocalPoint(event);
       marqueeStartRef.current = start;
       wasMarqueeDragRef.current = false;
-      if (world3dLeftPressOrbits(event, { activeUtility: interaction.activeUtility, paintMode, paintOnModel: paintMode && !!hostRef.current && !!cameraRef.current ? world3dPressHitsModel(event, instancesRef.current, meshesRef.current, hostRef.current.getBoundingClientRect(), cameraRef.current) : undefined, engagementSessionActive: selection.engagementSessionActive })) return;
+      if (world3dLeftPressOrbits(event, { activeUtility: interaction.activeUtility, paintMode, paintOnModel: paintMode && !!hostRef.current && !!cameraRef.current ? world3dPressHitsModel(event, instancesRef.current, meshesRef.current, hostRef.current.getBoundingClientRect(), cameraRef.current) : undefined, engagementSessionActive: selection.engagementSessionActive })) {
+        if (event.pointerType === "mouse") watchOrbitRelease(event.pointerId, start);
+        return;
+      }
       if (interaction.activeUtility === WORLD_SURFACE_BRUSH_UTILITY_V1) return;
       const modifiers = { shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey };
-      marqueeInput.current = { path: [start], modifiers };
+      marqueeInput.current = { pointerId: event.pointerId, path: [start], modifiers };
       setMarqueeModifiers(modifiers);
       marqueeFinalizeOnceRef.current = false;
       setMarqueePath([start]);
     },
-    [interaction.activeUtility, wasMarqueeDragRef, beginHandleDrag, beginRelocateDrag, clearMarqueeInput, dispatch, dropEngagementPress, gestureRecognizer, handleVoxelPlace, node.surfaceId, paintMode, pressHeldEngagement, relocateMode, selection, engagementPointer, touchPlacementPreview, sendEngagementPointerMove, stepPaintGesture, toLocalPoint, volumeBrushMode, voxelGroundOriginAt, yieldToPinch],
+    [interaction.activeUtility, wasMarqueeDragRef, beginHandleDrag, beginRelocateDrag, clearMarqueeInput, dispatch, dropEngagementPress, gestureRecognizer, handleVoxelPlace, node.surfaceId, paintMode, pressHeldEngagement, relocateMode, selection, engagementPointer, touchPlacementPreview, sendEngagementPointerMove, stepPaintGesture, toLocalPoint, volumeBrushMode, voxelGroundOriginAt, yieldToPinch, watchOrbitRelease],
   );
 
   const handlePointerMove = useCallback(
@@ -261,28 +313,22 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
     [gestureRecognizer, cameraState.position, cameraState.target, marqueeFrame, publishWorldPresenceView, selection, engagementPointer, touchPlacementPreview, pressHeldEngagement, sendEngagementPointerMove, toLocalPoint, updateHandleDrag, updateRelocateDrag, volumeBrushMode, voxelGroundOriginAt],
   );
 
-  const abortMarquee = useCallback(() => {
+  const abortMarquee = useCallback((released: boolean) => {
+    const input = marqueeInput.current;
+    if (!input) return;
     clearMarqueeInput();
     const host = hostRef.current;
-    for (const tracked of [...gestureRecognizer.pointers]) {
-      if (host?.hasPointerCapture?.(tracked.pointerId)) host.releasePointerCapture(tracked.pointerId);
-      gestureRecognizer.up(tracked.pointerId);
-    }
+    if (host?.hasPointerCapture?.(input.pointerId)) host.releasePointerCapture(input.pointerId);
+    gestureRecognizer.up(input.pointerId);
     setMarqueePath([]);
     marqueeStartRef.current = null;
     marqueeFinalizeOnceRef.current = true;
     wasMarqueeDragRef.current = true;
-    swallowWorldMarqueeRelease();
+    if (!released && host?.ownerDocument.defaultView) swallowWorldMarqueeRelease(host.ownerDocument.defaultView, input.pointerId);
   }, [clearMarqueeInput, gestureRecognizer, hostRef, marqueeFinalizeOnceRef, marqueeStartRef, setMarqueePath, wasMarqueeDragRef]);
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!marqueeDown || !host) return undefined;
-    return watchWorldMarqueeAbort(host, abortMarquee);
-  }, [abortMarquee, hostRef, marqueeDown]);
-
   const cancelMarqueeSelection = useCallback(() => {
     if (!marqueeInput.current) return false;
-    abortMarquee();
+    abortMarquee(true);
     return true;
   }, [abortMarquee]);
 
@@ -354,7 +400,15 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
   }, [clearMarqueeInput, dispatch, interactionDomainId, interactionGranularity, method, persistentSelectionMode, core.marqueeMarkerTargets, projectMarqueeSelection, selection.activeObjectId, selection.componentIds, selection.ids, selection.selectionMergeMode, selectionMode, setMarqueePath]);
   const holdTouchPress = useCallback((): void => {
     dropEngagementPress();
-    abortMarquee();
+    abortMarquee(true);
   }, [abortMarquee, dropEngagementPress]);
-  return { holdTouchPress, releaseEngagement, engagementDragged, gestureRecognizer, setMarqueePath, marqueeStartRef, endHandleDrag, endRelocateDrag, faceDragSession, setFaceDragSession, hostRef, cameraRef, dispatch, node, finalizeMarqueeSelection, cancelMarqueeSelection, marqueeDragActiveRef, paintMode, selection, activeUtility, toLocalPoint, instancesRef, meshesRef, handleInstancePointerDown, setVortexPointerArm, connectDropConsumedRef, handleConnectDragCancel, interactionDomainId, interactionGranularity, persistentSelectionMode, selectionMode, marqueeDown, wasMarqueeDragRef, contextMenu, dismissContextMenu, interaction, handleSuggestionClose, hoveredInstanceInteractionTargetRef, catalogueDragEncodedRef, catalogueDragDepthRef, gridSnapEnabled, gridFactor, instances, modellingOptions, scene, windowInstanceId, handlePointerDown, handlePointerMove };
+  const marqueePointerId = marqueeDown ? marqueeInput.current?.pointerId : undefined;
+  useEffect(() => {
+    const host = hostRef.current;
+    if (marqueePointerId === undefined || !host) return undefined;
+    const finish = paintMode || world3dEngagedEverywhere(selection) ? undefined : finalizeMarqueeSelection;
+    return watchWorldMarqueeAbort(host, marqueePointerId, abortMarquee, finish);
+  }, [abortMarquee, finalizeMarqueeSelection, hostRef, marqueePointerId, paintMode, selection]);
+
+  return { holdTouchPress, releaseEngagement, engagementDragged, gestureRecognizer, setMarqueePath, marqueeStartRef, endHandleDrag, endRelocateDrag, faceDragSession, setFaceDragSession, hostRef, cameraRef, dispatch, node, finalizeMarqueeSelection, cancelMarqueeSelection, marqueeDragActiveRef, paintMode, selection, activeUtility, toLocalPoint, instancesRef, meshesRef, handleInstancePointerDown, setVortexPointerArm, connectDropConsumedRef, handleConnectDragCancel, interactionDomainId, interactionGranularity, persistentSelectionMode, selectionMode, marqueePointerId, wasMarqueeDragRef, contextMenu, dismissContextMenu, interaction, handleSuggestionClose, hoveredInstanceInteractionTargetRef, catalogueDragEncodedRef, catalogueDragDepthRef, gridSnapEnabled, gridFactor, instances, modellingOptions, scene, windowInstanceId, handlePointerDown, handlePointerMove };
 }

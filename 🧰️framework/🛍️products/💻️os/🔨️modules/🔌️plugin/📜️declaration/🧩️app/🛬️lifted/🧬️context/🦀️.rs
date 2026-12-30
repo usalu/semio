@@ -1,9 +1,7 @@
-//! 🧬️ Lift file: 13 item(s), about 38 lines, of `🧵️retained-command/🧬️context/🦀️.rs` that belong to crate `decl-app` (WP2).
-//!
-//! WP3 owns the source file and cuts the items here (mod original_fields;, Source, ArtifactOwnedContextHandle, impl ArtifactOwnedContextHandle, impl Deref for ArtifactOwnedContextHandle, impl AsRef for ArtifactOwnedContextHandle, ...); WP2 wires this file with one `mod` line in the crate root. Until `decl-app` exists, the source module re-exports the items with `pub use`.
+//! 🔐️ Exact admission, borrowing and retirement of an owned tool context.
 use crate::ArtifactApp;
 use crate::tool_contract::ArtifactOwnedToolJobContext;
-use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll,retirement::{RetirementCursor,RetirementStep,RetireOwned,controlled::ControlledRetirement},shared_issuance::{SealedShared,SharedIssuer},retained_clone::{RetainedCloneGrant,RetainedCloneProgress}};
+use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll,retirement::{RetirementCursor,RetirementStep,RetireOwned,controlled::ControlledRetirement},shared_issuance::{SealedShared,SharedIssuer},retained_clone::RetainedCloneProgress};
 use semio_framework_job::StepContext;
 use std::mem::ManuallyDrop;
 #[path="../📸️fields/🦀️.rs"]
@@ -13,45 +11,52 @@ pub use original_fields::{ContextViewLease,ContextOwnedFields,ContextOriginalRes
 #[path="../../../👷️job/🎯️completion-and-owned-context/📥️provisional/🦀️.rs"]
 mod original_provisional;
 
-enum Source<A:ArtifactApp>{Admitted(SealedShared<ArtifactOwnedToolJobContext<A>>),Refused{original:ArtifactOwnedToolJobContext<A>,fault:ValueError}}
-
 /// 🔐️ No raw Arc, Weak or infallible alias cloning escapes the original context issuer.
-pub struct ArtifactOwnedContextHandle<A:ArtifactApp>{source:ManuallyDrop<Option<Source<A>>>}
+pub struct ArtifactOwnedContextHandle<A:ArtifactApp>{
+ source:ManuallyDrop<Option<SealedShared<ArtifactOwnedToolJobContext<A>>>>,
+}
 impl<A:ArtifactApp> ArtifactOwnedContextHandle<A>{
- pub fn admit(original:ArtifactOwnedToolJobContext<A>,grant:RetainedCloneGrant,cx:&mut StepContext<'_>)->(Self,RetainedCloneProgress){
-  let mut input=Some(original);let mut output=None;
-  let outcome=match cx.with_original_effect(grant,|_,effect|SealedShared::admit_from(&mut input,SharedIssuer::owned(),&mut output,effect)){Ok(Some((turn,_)))=>turn.result.map(|step|step.progress()),Ok(None)=>Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original context admission is not funded")),Err(error)=>Err(error)};
-  let(source,progress)=match(output,outcome){(Some(source),outcome)=>(Source::Admitted(source),outcome.unwrap_or_default()),(None,outcome)=>(Source::Refused{original:input.take().expect("refused context admission retains its original"),fault:outcome.err().unwrap_or_else(unadmitted)},Default::default())};
-  (Self{source:ManuallyDrop::new(Some(source))},progress)
+ pub fn get(&self)->&ArtifactOwnedToolJobContext<A>{
+  self.source.as_ref().expect("original context already transferred").get()
  }
- /// 🚫️ A refused admission surrenders its untouched original and returns the refusal, so the handle never drops holding a payload and the denied turn charges nothing.
- pub fn admitted(mut self)->Result<Self,ValueError>{match self.source.as_ref(){Some(Source::Refused{..})=>match self.source.take(){Some(Source::Refused{fault,..})=>Err(fault),_=>unreachable!()},_=>Ok(self)}}
- pub fn get(&self)->&ArtifactOwnedToolJobContext<A>{match self.source.as_ref().expect("original context already transferred"){Source::Admitted(source)=>source.get(),Source::Refused{original,..}=>original}}
  /// 🪜️ Stages the captured original context into its sealed handle under the paid Source grant, handing the untouched original back while the grant is short.
  pub fn stage_original_step(original:&mut Option<ArtifactOwnedToolJobContext<A>>,sealed:&mut Option<Self>,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-  if sealed.is_some(){return Ok(true)}
-  if original.is_none()||cx.should_yield()||cx.fuel_remaining()==0{return Ok(false)}
-  if !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(),SealedShared::<ArtifactOwnedToolJobContext<A>>::source_admission_demand()?){return Ok(false)}
-  let(mut handle,progress)=Self::admit(original.take().expect("staged original context is present"),cx.retained_grant(),cx);
-  if matches!(handle.source.as_ref(),Some(Source::Refused{..})){
-   let Some(Source::Refused{original:returned,fault})=handle.source.take()else{unreachable!()};
-   *original=Some(returned);
-   return if matches!(fault.kind,ValueRefusalKind::WorkLimit){Ok(false)}else{Err(fault.into())}
+  if sealed.is_some() {
+   return Ok(true);
   }
-  cx.consume_retained(progress)?;
-  cx.consume_fuel(1);
-  *sealed=Some(handle);
-  Ok(true)
+  if original.is_none() || cx.should_yield() || cx.fuel_remaining() < SealedShared::<ArtifactOwnedToolJobContext<A>>::source_admission_work_demand() {
+   return Ok(false);
+  }
+  let grant = cx.retained_grant();
+  let demand = SealedShared::<ArtifactOwnedToolJobContext<A>>::source_admission_demand()?;
+  if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) {
+   return Ok(false);
+  }
+  cx.original_source_parent()?.validate_borrowed_context(cx)?;
+  let turn = cx.with_original_effect(grant, |_, effect| {
+   let mut output = None;
+   let mut turn = SealedShared::<ArtifactOwnedToolJobContext<A>>::admit_from(original, SharedIssuer::owned(), &mut output, effect);
+   if let Some(source) = output {
+    *sealed = Some(Self { source: ManuallyDrop::new(Some(source)) });
+   } else if let Err(error) = &turn.result {
+    if error.kind == ValueRefusalKind::WorkLimit {
+     turn.result = Ok(semio_framework_value::RetainedCloneStep::Progress(error.retained_progress()));
+    }
+   }
+   turn
+  })?;
+  let Some((turn, _)) = turn else { return Ok(false) };
+  semio_framework_job::receive_original_retained_work(cx, turn)?;
+  Ok(sealed.is_some())
  }
  /// 🪪️ Completes admission once the sealed handle holds every original source issuer.
  pub fn advance_admission(&mut self,_cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-  if self.source_issuers_ready(){Ok(true)}else{Err(self.admission_fault().cloned().unwrap_or_else(unadmitted).into())}
+  if self.source_issuers_ready(){Ok(true)}else{Err(unadmitted().into())}
  }
- pub fn admission_fault(&self)->Option<&ValueError>{match self.source.as_ref()?{Source::Admitted(_)=>None,Source::Refused{fault,..}=>Some(fault)}}
- pub fn source_issuers_ready(&self)->bool{self.admission_fault().is_none()&&self.get().source_issuers_ready()}
+ pub fn source_issuers_ready(&self)->bool{self.get().source_issuers_ready()}
  pub fn try_duplicate(&self,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<(Self,RetainedCloneProgress)>{
   match self.source.as_ref(){
-   Some(Source::Admitted(source))=>{let turn=source.try_duplicate(effect);RetainedWorkOutcome{result:turn.result.map(|(source,progress)|(Self{source:ManuallyDrop::new(Some(Source::Admitted(source)))},progress)),work:turn.work}},
+   Some(source)=>{let turn=source.try_duplicate(effect);RetainedWorkOutcome{result:turn.result.map(|(source,progress)|(Self{source:ManuallyDrop::new(Some(source))},progress)),work:turn.work}},
    _=>RetainedWorkOutcome{result:Err(unadmitted()),work:0}
   }
  }
@@ -62,14 +67,14 @@ impl<A:ArtifactApp> Drop for ArtifactOwnedContextHandle<A>{fn drop(&mut self){as
 
 fn unadmitted()->ValueError{ValueError::literal(ValueRefusalKind::UnsupportedOwner,"captured context retains original child, peer, tool-run and gesture issuers")}
 pub struct Cursor<A:ArtifactApp>{source:ArtifactOwnedContextHandle<A>,owner:Option<ControlledRetirement<SealedShared<ArtifactOwnedToolJobContext<A>>>>}
-impl<A:ArtifactApp> Cursor<A>{fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{match self.source.source.as_ref(){Some(Source::Refused{..})=>Err(unadmitted()),Some(Source::Admitted(_))=>Ok(RetirementDemand{depth:1,..Default::default()}),None=>self.owner.as_ref().map_or(Ok(Default::default()),|owner|owner.next_demand(body))}}}
+impl<A:ArtifactApp> Cursor<A>{fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{match self.source.source.as_ref(){Some(_)=>Ok(RetirementDemand{depth:1,..Default::default()}),None=>self.owner.as_ref().map_or(Ok(Default::default()),|owner|owner.next_demand(body))}}}
 impl<A:ArtifactApp> RetireOwned for ArtifactOwnedContextHandle<A>{type RetirementCursor=Cursor<A>;fn retirement_seed(self)->Self::RetirementCursor{Cursor{source:self,owner:None}}fn controlled_retirement_supported()->bool{true}}
 impl<A:ArtifactApp> Cursor<A>{
  fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetirementStep{
   let grant=effect.grant();
   if self.terminal_is_empty(){return RetirementStep::Complete(0);}
   if grant.maximum_items==0{return RetirementStep::BudgetExhausted;}
-  match self.source.source.as_ref(){Some(Source::Refused{..})=>return RetirementStep::Failure(unadmitted().into(),0),Some(Source::Admitted(_))=>{if grant.maximum_depth==0{return RetirementStep::BudgetExhausted;}if let Err(error)=semio_plugin_ownership::bounded_ownership::plugin_pay_unit(effect){return RetirementStep::Failure(error.into(),effect.performed_work())}let Some(Source::Admitted(source))=self.source.source.take()else{unreachable!()};self.owner=Some(ControlledRetirement::retain(source));return RetirementStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()},effect.performed_work());},None=>{}}
+  match self.source.source.as_ref(){Some(_)=>{if grant.maximum_depth==0{return RetirementStep::BudgetExhausted;}if let Err(error)=semio_plugin_ownership::bounded_ownership::plugin_pay_unit(effect){return RetirementStep::Failure(error.into(),effect.performed_work())}let Some(source)=self.source.source.take()else{unreachable!()};self.owner=Some(ControlledRetirement::retain(source));return RetirementStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()},effect.performed_work());},None=>{}}
   let Some(owner)=self.owner.as_mut()else{return RetirementStep::Failure(ValueError::literal(ValueRefusalKind::InvariantViolated,"captured context owner is absent").into(),0)};
   let step=match owner.step(body,effect){RetainedWorkPoll::Pending{work}=>RetirementStep::Pending(work),RetainedWorkPoll::Complete(turn)=>match turn.result{Ok(step)=>RetirementStep::Progress(step.progress(),turn.work),Err(error)=>RetirementStep::Failure(error,turn.work)}};
   if owner.terminal_is_empty(){self.owner.take();}

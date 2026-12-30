@@ -1,0 +1,15 @@
+{
+  "base": "fixture",
+  "cores": [
+    {
+      "name": "fixture.core.wasm",
+      "rawHex": "0061736d01000000000100",
+      "selectedHex": "0061736d01000000"
+    },
+    {
+      "name": "fixture.core2.wasm",
+      "rawHex": "0061736d0100000000020100",
+      "selectedHex": "0061736d01000000000100"
+    }
+  ]
+}

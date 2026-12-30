@@ -1,0 +1,5 @@
+[
+  { "name": "perf-import-100k", "fallback": 240000, "override": "perf-import-100k:1800", "expected": 1800000 },
+  { "name": "boot", "fallback": 240000, "override": "perf-import-100k:1800", "expected": 240000 },
+  { "name": "perf-import-100k", "fallback": 12000, "expected": 12000 }
+]

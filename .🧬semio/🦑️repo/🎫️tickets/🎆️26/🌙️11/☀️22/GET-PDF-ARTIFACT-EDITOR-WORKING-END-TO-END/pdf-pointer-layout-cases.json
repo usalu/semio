@@ -1,0 +1,101 @@
+[
+  [
+    "idle motion",
+    "canvasPointerMove",
+    "",
+    false,
+    false,
+    false,
+    0
+  ],
+  [
+    "idle release",
+    "canvasPointerUp",
+    "",
+    false,
+    false,
+    false,
+    0
+  ],
+  [
+    "object drag",
+    "canvasPointerMove",
+    "",
+    true,
+    false,
+    false,
+    0
+  ],
+  [
+    "object revision changed",
+    "canvasPointerMove",
+    "",
+    true,
+    true,
+    false,
+    0
+  ],
+  [
+    "object release",
+    "canvasPointerUp",
+    "",
+    true,
+    false,
+    false,
+    1
+  ],
+  [
+    "regular object press",
+    "canvasPointerDown",
+    "",
+    false,
+    false,
+    false,
+    1
+  ],
+  [
+    "presenting advance",
+    "canvasPointerDown",
+    "",
+    false,
+    false,
+    true,
+    0
+  ],
+  [
+    "presenting motion",
+    "canvasPointerMove",
+    "",
+    true,
+    false,
+    true,
+    0
+  ],
+  [
+    "placed text selection move",
+    "canvasPointerMove",
+    "text",
+    true,
+    false,
+    false,
+    1
+  ],
+  [
+    "placed crop drag",
+    "canvasPointerMove",
+    "crop",
+    true,
+    false,
+    false,
+    1
+  ],
+  [
+    "placed ink press",
+    "canvasPointerDown",
+    "ink",
+    false,
+    false,
+    false,
+    1
+  ]
+]

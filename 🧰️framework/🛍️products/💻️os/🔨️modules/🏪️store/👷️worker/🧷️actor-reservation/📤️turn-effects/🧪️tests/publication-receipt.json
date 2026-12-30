@@ -6,7 +6,7 @@
     },
     "clientInstanceId": "29e2ed17-f23f-43fc-90ea-98dfa2215eac",
     "verifiedSurfaceId": "surface",
-    "appChannelVersion": 28,
+    "appChannelVersion": 29,
     "activationGeneration": "2",
     "instanceId": 0,
     "surfaceRevision": 3,
@@ -21,5 +21,37 @@
     "before": 29999,
     "deadline": 30000,
     "nextSequence": 5
-  }
+  },
+  "expiryCases": [
+    {
+      "name": "both before deadline",
+      "postedAt": 0,
+      "receiptAt": 29999,
+      "accepted": true
+    },
+    {
+      "name": "receipt at deadline",
+      "postedAt": 0,
+      "receiptAt": 30000,
+      "accepted": false
+    },
+    {
+      "name": "receipt after deadline",
+      "postedAt": 0,
+      "receiptAt": 30001,
+      "accepted": false
+    },
+    {
+      "name": "post at deadline",
+      "postedAt": 30000,
+      "receiptAt": 30000,
+      "accepted": false
+    },
+    {
+      "name": "post after deadline",
+      "postedAt": 30001,
+      "receiptAt": 30001,
+      "accepted": false
+    }
+  ]
 }

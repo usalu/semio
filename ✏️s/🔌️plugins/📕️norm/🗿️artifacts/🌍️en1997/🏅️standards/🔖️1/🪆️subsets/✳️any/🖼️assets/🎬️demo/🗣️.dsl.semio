@@ -4,29 +4,33 @@ layers [id:TEXT soil-type:ENUM depth-top:QTY depth-bottom:QTY gamma:NUM gamma-pr
   layer-sand sand 0m 8m 19000 10000 32 0Pa 0Pa 40000000Pa 0.3 8000000Pa 18 0
   layer-gravel gravel 8m 20m 20000 11000 35 0Pa 0Pa 60000000Pa 0.28 12000000Pa 28 0
 }
-footings [id:TEXT width:QTY length:QTY embedment:QTY base-inclination-deg:NUM settlement-limit:QTY load-cases:TABLE] {
-  footing-F1 2.5m 2.5m 1.5m 0 0.025m [ {id=lc-bsP design-situation=persistent vertical-permanent=400000N vertical-variable=150000N horizontal-permanent=20000N horizontal-variable=40000N moment-permanent=30000J moment-variable=50000J} ]
+footings [id:TEXT width:QTY length:QTY embedment:QTY base-inclination-deg:NUM settlement-limit:QTY base-interface-friction-deg:NUM base-interface-reference:TEXT load-cases:TABLE] {
+  footing-F1 2.5m 2.5m 1.5m 0 0.025m _ _ [ {id=lc-bsP design-situation=persistent vertical-permanent=400000N horizontal-permanent=20000N moment-permanent=30000J precaution-reference="Foundation design note 3" precaution-assessment="Construction tolerance of 0.10 m covered by the footing width" precaution-conclusion=adequate
+  variable-actions [id:TEXT category:ENUM vertical:QTY horizontal:QTY moment:QTY horizontal-lengthwise:QTY moment-lengthwise:QTY] {
+    live-load office 150000N 40000N 50000J _ _
+  }
+  } ]
 }
-piles [id:TEXT pile-type:ENUM diameter:QTY length:QTY count:UINT alpha-s:NUM unit-shaft-resistance:QTY unit-base-resistance:QTY compression-permanent:QTY compression-variable:QTY tension-permanent:QTY tension-variable:QTY bending-stiffness-ei:NUM horizontal-subgrade-modulus:NUM lateral-head-load:QTY elastic-modulus:QTY settling-thickness:QTY negative-friction-beta:NUM dynamic-test-count:NUM dynamic-resistance-mean:QTY dynamic-resistance-min:QTY hammer-weight:QTY drop-height:QTY set-per-blow:QTY elastic-compression:QTY hammer-efficiency:NUM concrete-class:ENUM test-profiles:TABLE] {
-  pile-P1 bored 0.6m 14m 1 0.7 90000Pa 3000000Pa 500000N 100000N 0N 0N 197200000 20000000 50000N 0Pa 0m 0 0 0N 0N 0N 0m 0m 0m 0 c3037 [ {id=test-1 shaft-resistance=1600000N base-resistance=850000N} {id=test-2 shaft-resistance=1550000N base-resistance=820000N} {id=test-3 shaft-resistance=1650000N base-resistance=880000N} ]
+piles [id:TEXT pile-type:ENUM diameter:QTY length:QTY count:UINT alpha-s:NUM unit-shaft-resistance:QTY unit-base-resistance:QTY compression-permanent:QTY tension-permanent:QTY variable-actions:TABLE bending-stiffness-ei:NUM horizontal-subgrade-modulus:NUM lateral-head-load:QTY elastic-modulus:QTY settling-thickness:QTY negative-friction-beta:NUM dynamic-test-count:NUM dynamic-resistance-mean:QTY dynamic-resistance-min:QTY hammer-weight:QTY drop-height:QTY set-per-blow:QTY elastic-compression:QTY hammer-efficiency:NUM concrete-class:ENUM test-profiles:TABLE shaft-mobilisation-settlement:QTY] {
+  pile-P1 bored 0.6m 14m 1 0.7 90000Pa 3000000Pa 500000N 0N [ {id=live-load category=office compression=100000N tension=0N} ] 197200000 20000000 50000N 0Pa 0m 0 0 0N 0N 0N 0m 0m 0m 0 c3037 [ {id=test-1 shaft-resistance=1600000N base-resistance=850000N} {id=test-2 shaft-resistance=1550000N base-resistance=820000N} {id=test-3 shaft-resistance=1650000N base-resistance=880000N} ] _
 }
-retaining-walls [id:TEXT height:QTY embedment:QTY base-width:QTY stem-thickness:QTY backfill-phi-deg:NUM backfill-gamma:NUM wall-friction-deg:NUM earth-pressure-mode:ENUM wall-movement:ENUM ocr:NUM concrete-gamma:NUM surcharge:QTY vertical-permanent:QTY horizontal-permanent:QTY seismic-kh:NUM seismic-kv:NUM reinforcement-spacing:QTY reinforcement-width:QTY reinforcement-friction:NUM] {
-  wall-W1 4m 1.2m 2.5m 0.35m 30 18000 20 active free 1 25000 10000Pa 320000N 40000N 0.15 0.05 0m 0m 0
+retaining-walls [id:TEXT height:QTY embedment:QTY base-width:QTY stem-thickness:QTY backfill-phi-deg:NUM backfill-gamma:NUM wall-friction-deg:NUM earth-pressure-mode:ENUM wall-movement:ENUM ocr:NUM concrete-gamma:NUM surcharge:QTY vertical-permanent:QTY horizontal-permanent:QTY seismic-kh:NUM seismic-kv:NUM reinforcement-spacing:QTY reinforcement-width:QTY reinforcement-friction:NUM backfill-slope-deg:NUM back-batter-deg:NUM base-friction-deg:NUM backfill-saturated-gamma:NUM weight-arm:QTY] {
+  wall-W1 4m 1.2m 2.5m 0.35m 30 18000 20 active free 1 25000 10000Pa 320000N 40000N 0.15 0.05 0m 0m 0 _ _ _ _ _
 }
-slopes [id:TEXT angle-deg:NUM height:QTY length:QTY governing-layer-id:TEXT circle-centre-x:QTY circle-centre-z:QTY circle-radius:QTY width:QTY] {
-  slope-S1 25 6m 14m layer-sand 0m 0m 0m 0m
+slopes [id:TEXT angle-deg:NUM height:QTY length:QTY governing-layer-id:TEXT circle-centre-x:QTY circle-centre-z:QTY circle-radius:QTY width:QTY crest-load:QTY] {
+  slope-S1 25 4m 14m layer-sand 0m 0m 0m 0m _
 }
-uplift-cases [id:TEXT permanent-stabilizing:QTY permanent-destabilizing:QTY variable-destabilizing:QTY pore-pressure:QTY total-stress:QTY] {
-  upl-U1 900000N 500000N 50000N 40000Pa 120000Pa
+uplift-cases [id:TEXT permanent-stabilizing:QTY permanent-destabilizing:QTY variable-actions:TABLE pore-pressure:QTY total-stress:QTY] {
+  upl-U1 900000N 500000N [ {id=variable-uplift category=other destabilizing=50000N} ] 40000Pa 120000Pa
 }
-anchors [id:TEXT wall-id:TEXT tendon:ENUM head-depth:QTY inclination-deg:NUM free-length:QTY fixed-length:QTY fixed-diameter:QTY bond-stress:QTY design-force:QTY tendon-yield-force:QTY min-free-length:QTY test-factor:NUM tests:TABLE] {
-  anchor-A1 ewall-E1 strand 1m 15 8m 6m 0.15m 200000Pa 300000N 700000N 4.5m 1.1 [ {id=atest-1 pull-out-resistance=650000N} {id=atest-2 pull-out-resistance=640000N} {id=atest-3 pull-out-resistance=660000N} ]
+anchors [id:TEXT wall-id:TEXT tendon:ENUM head-depth:QTY inclination-deg:NUM free-length:QTY fixed-length:QTY fixed-diameter:QTY bond-stress:QTY design-force:QTY tendon-yield-force:QTY min-free-length:QTY test-factor:NUM tests:TABLE spacing:QTY] {
+  anchor-A1 ewall-E1 strand 1m 15 8m 6m 0.15m 200000Pa 300000N 700000N 4.5m 1.1 [ {id=atest-1 pull-out-resistance=650000N} {id=atest-2 pull-out-resistance=640000N} {id=atest-3 pull-out-resistance=660000N} ] _
 }
-embedded-walls [id:TEXT kind:ENUM retained-height:QTY embedment:QTY prop-depth:QTY thickness:QTY backfill-gamma:NUM phi-deg:NUM delta-active-deg:NUM delta-passive-deg:NUM surcharge:QTY undrained-strength:QTY] {
-  ewall-E1 free-earth 6m 6m 1m 0.6m 19000 32 16 10 10000Pa 0Pa
+embedded-walls [id:TEXT kind:ENUM retained-height:QTY embedment:QTY prop-depth:QTY thickness:QTY backfill-gamma:NUM phi-deg:NUM delta-active-deg:NUM delta-passive-deg:NUM surcharge:QTY undrained-strength:QTY passive-mobilisation:NUM] {
+  ewall-E1 free-earth 6m 6m 1m 0.6m 19000 32 16 10 10000Pa 0Pa _
 }
-pile-groups [id:TEXT pile-id:TEXT rows:UINT columns:UINT spacing:QTY cap-vertical:QTY cap-moment-x:QTY cap-moment-y:QTY single-resistance:QTY shaft-cohesion-sum:QTY base-cohesion:QTY] {
-  group-G1 pile-P1 2 2 1.8m 1800000N 100000J 60000J 1400000N 400000Pa 120000Pa
+pile-groups [id:TEXT pile-id:TEXT rows:UINT columns:UINT spacing:QTY cap-vertical:QTY cap-moment-x:QTY cap-moment-y:QTY single-resistance:QTY shaft-cohesion-sum:QTY base-cohesion:QTY block-bearing-factor:NUM] {
+  group-G1 pile-P1 2 2 1.8m 1800000N 100000J 60000J 1400000N 400000Pa 120000Pa _
 }
 lab-tests [id:TEXT layer-id:TEXT kind:ENUM void-ratio:NUM preload-stress:QTY drainage-height:QTY consolidation-time:NUM compression-index:NUM swelling-index:NUM stress-increment:QTY secondary-compression-index:NUM design-life:NUM points:TABLE] {
   lab-T1 layer-sand direct-shear 0.65 100000Pa 0.01m 120 0 0 0Pa 0 0 [ {id=pt-1 normal-stress=50000Pa shear-stress=32500Pa} {id=pt-2 normal-stress=100000Pa shear-stress=65000Pa} {id=pt-3 normal-stress=200000Pa shear-stress=130000Pa} ]

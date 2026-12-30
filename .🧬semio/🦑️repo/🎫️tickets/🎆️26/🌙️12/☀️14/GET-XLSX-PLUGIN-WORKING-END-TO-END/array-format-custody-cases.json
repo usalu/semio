@@ -1,0 +1,349 @@
+[
+  {
+    "id": "exact styled array",
+    "packet": {
+      "version": 1,
+      "firstRow": 1,
+      "firstColumn": 0,
+      "lastRow": 2,
+      "lastColumn": 0,
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "state": {
+            "explicit": "1"
+          }
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "state": {
+            "explicit": "0"
+          }
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "keep": true
+        },
+        {
+          "row": 2,
+          "keep": false
+        }
+      ],
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          0
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0000000000000000"
+      }
+    },
+    "valid": true
+  },
+  {
+    "id": "missing coordinate",
+    "packet": {
+      "version": 1,
+      "firstRow": 1,
+      "firstColumn": 0,
+      "lastRow": 2,
+      "lastColumn": 0,
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "state": {
+            "explicit": "1"
+          }
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "keep": true
+        },
+        {
+          "row": 2,
+          "keep": false
+        }
+      ],
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          0
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0000000000000000"
+      }
+    },
+    "valid": false
+  },
+  {
+    "id": "duplicate coordinate",
+    "packet": {
+      "version": 1,
+      "firstRow": 1,
+      "firstColumn": 0,
+      "lastRow": 2,
+      "lastColumn": 0,
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "state": "inherit"
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "state": "absent"
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "keep": true
+        },
+        {
+          "row": 2,
+          "keep": false
+        }
+      ],
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          0
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0000000000000000"
+      }
+    },
+    "valid": false
+  },
+  {
+    "id": "unknown row custody",
+    "packet": {
+      "version": 1,
+      "firstRow": 1,
+      "firstColumn": 0,
+      "lastRow": 2,
+      "lastColumn": 0,
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "state": "inherit"
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "state": "absent"
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "keep": true
+        }
+      ],
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          0
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0000000000000000"
+      }
+    },
+    "valid": false
+  },
+  {
+    "id": "array formula witness",
+    "packet": {
+      "version": 1,
+      "firstRow": 1,
+      "firstColumn": 0,
+      "lastRow": 2,
+      "lastColumn": 0,
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "state": {
+            "explicit": "1"
+          }
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "state": {
+            "explicit": "1"
+          }
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "keep": true
+        },
+        {
+          "row": 2,
+          "keep": false
+        }
+      ],
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          0
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0000000000000000"
+      }
+    },
+    "valid": true,
+    "formula": "=1+1",
+    "ref": "A1:A2"
+  },
+  {
+    "id": "preserve leading zeros",
+    "packet": {
+      "version": 1,
+      "firstRow": 1,
+      "firstColumn": 0,
+      "lastRow": 2,
+      "lastColumn": 0,
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "state": {
+            "explicit": "00000000001"
+          }
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "state": "inherit"
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "keep": true
+        },
+        {
+          "row": 2,
+          "keep": false
+        }
+      ],
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          0
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0000000000000000"
+      }
+    },
+    "valid": true
+  },
+  {
+    "id": "style index overflow",
+    "packet": {
+      "version": 1,
+      "firstRow": 1,
+      "firstColumn": 0,
+      "lastRow": 2,
+      "lastColumn": 0,
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "state": {
+            "explicit": "4294967296"
+          }
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "state": "inherit"
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "keep": true
+        },
+        {
+          "row": 2,
+          "keep": false
+        }
+      ],
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          0
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0000000000000000"
+      }
+    },
+    "valid": false
+  },
+  {
+    "id": "reversed bounds",
+    "packet": {
+      "version": 1,
+      "firstRow": 2,
+      "firstColumn": 0,
+      "lastRow": 1,
+      "lastColumn": 0,
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "state": {
+            "explicit": "1"
+          }
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "state": {
+            "explicit": "0"
+          }
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "keep": true
+        },
+        {
+          "row": 2,
+          "keep": false
+        }
+      ],
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          0
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0000000000000000"
+      }
+    },
+    "valid": false
+  }
+]

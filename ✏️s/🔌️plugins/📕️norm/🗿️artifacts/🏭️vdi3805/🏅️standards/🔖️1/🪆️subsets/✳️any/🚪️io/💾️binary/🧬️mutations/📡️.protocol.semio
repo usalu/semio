@@ -46,3 +46,13 @@ record change-curve-points tag=17
 field payload bytes
 record change-limits tag=18
 field payload bytes
+record change-product-records tag=19
+field payload bytes
+record change-catalog-extensions tag=20
+field payload bytes
+record change-record-extensions tag=21
+field payload bytes
+record change-stated-zero tag=22
+field payload bytes
+record remove-stated-zero tag=23
+field payload bytes

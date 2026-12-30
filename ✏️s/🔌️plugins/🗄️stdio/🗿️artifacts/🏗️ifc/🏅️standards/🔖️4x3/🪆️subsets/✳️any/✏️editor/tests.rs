@@ -200,6 +200,68 @@ fn editor_uses_the_distinct_4x3_dialect() {
     assert_eq!(create_ifc4x3_any_editor().role, semio_plugin::AppRole::Editor);
 }
 
+/// 🧱 Carries one Express ID through retained Details insertion and IFC wall retyping.
+#[test]
+fn blank_details_retained_edits_preserve_wall_identity() {
+    use protocol::command::ColdDiffAlgebra;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("tests.json")).unwrap();
+    let case = &fixture["blankWallSeed"];
+    let blank = Ifc4x3AnyEditor::reference_birth().unwrap()().unwrap();
+    assert!(blank.entities.is_empty());
+
+    let apply = |event: editing::SnapshotEditEvent, base: &IfcSnapshot| {
+        assert!(<Ifc4x3AnyEditor as editing::SnapshotEditingEditor>::snapshot_edit_is_admitted(&event, base));
+        let (emit, _, _) = retained_edit_control_case(&event, base, None, None, None);
+        let mutations = emit.unwrap().artifact_mutations;
+        assert!(!mutations.is_empty());
+        let mut next = base.clone();
+        let mut inverse = Vec::new();
+        for mutation in mutations {
+            let outcome = protocol::ColdMutation::diff(&mutation, &next);
+            inverse.push(outcome.diff().inverse(&next));
+            next = protocol::apply_diff_cold(outcome.diff(), &next).unwrap();
+        }
+        let restored = inverse.iter().rev().fold(next.clone(), |current, diff| {
+            protocol::apply_diff_cold(diff, &current).unwrap()
+        });
+        assert_eq!(&restored, base);
+        next
+    };
+
+    let entities = [P::Key("entities".into())];
+    let detail = Ifc4x3DetailsProvider::new(&blank);
+    assert!(detail.allows_collection_insert(&entities));
+    let template = detail.creation_template(&entities, true).expect("empty entity collection template");
+    let inserted = apply(editing::SnapshotEditEvent::InsertValue { path: case["insert"].as_str().unwrap().into(), value: template }, &blank);
+    assert_eq!(inserted.entities.len(), 1);
+    let point = &inserted.entities[0];
+    assert!(point.id > 0);
+    assert_eq!(point.name, case["templateType"].as_str().unwrap());
+
+    let target = case["wallType"].as_str().unwrap();
+    let path = [P::Key("entities".into()), P::Index(0)];
+    let detail = Ifc4x3DetailsProvider::new(&inserted);
+    let wall = (0..detail.variant_count(&path, Locale::En))
+        .filter_map(|index| detail.variant(&path, Locale::En, index))
+        .find(|variant| variant.label == target)
+        .expect("catalogued IFC wall variant");
+    let result = apply(editing::SnapshotEditEvent::SetValue { path: case["retype"].as_str().unwrap().into(), value: wall.value }, &inserted);
+    assert_eq!(result.entities.len(), 1);
+    let wall = &result.entities[0];
+    assert_eq!(wall.id, point.id);
+    assert_eq!(wall.name, target);
+    let global_id = wall.args.first().and_then(IfcValue::as_str).expect("wall has a GlobalId");
+    let alphabet = case["guidAlphabet"].as_str().unwrap();
+    assert_eq!(global_id.len() as u64, case["guidLength"].as_u64().unwrap());
+    assert!(global_id.bytes().all(|byte| alphabet.as_bytes().contains(&byte)));
+    assert!(global_id.as_bytes()[0] <= b'3');
+    let encoded = Ifc4x3AnyEditor::encode_natural_file(&result).expect("export the authored wall");
+    let reopened = Ifc4x3AnyEditor::decode_natural_file(&encoded).expect("reopen the authored wall");
+    let actual = reopened.entities.iter().find(|entity| entity.id == wall.id).expect("authored wall identity");
+    assert_eq!(actual.name, wall.name);
+    assert_eq!(actual.args.first().and_then(IfcValue::as_str), Some(global_id));
+}
+
 #[test]
 fn entity_ids_use_an_available_positive_u64_even_when_unsorted_or_exhausted_at_the_top() {
     let entity = |id| IfcEntity { id, name: "IFCCARTESIANPOINT".into(), args: vec![IfcValue::Aggregate(vec![IfcValue::Real(0.0)])], complex: Vec::new() };

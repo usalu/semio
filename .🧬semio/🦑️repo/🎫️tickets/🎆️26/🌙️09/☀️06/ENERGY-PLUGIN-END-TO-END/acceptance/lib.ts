@@ -2,10 +2,12 @@
 import {execFileSync} from "node:child_process";
 import {writeFileSync} from "node:fs";
 import {join} from "node:path";
+import type {newTimingMetadata} from "./timing-metadata.ts";
 
 export type Check = {scenario: string; id: string; ok: boolean; detail: string; missing?: boolean};
 export type Context = {
   page: any; url: string; out: string; downloads: string[];
+  candidate?: string;
   errors: string[];
   check(id: string, ok: unknown, detail?: string): boolean;
   pending(id: string, ok: unknown, detail?: string): boolean;
@@ -213,9 +215,9 @@ export async function memory(context: Context, label: string): Promise<void> {
 }
 
 /** 🧾️ Writes the report pair of one run. */
-export function report(out: string, url: string, checks: Check[], measures: {name: string; value: number; unit: string}[], errors: string[]): void {
+export function report(out: string, url: string, checks: Check[], measures: {name: string; value: number; unit: string}[], errors: string[], execution: ReturnType<typeof newTimingMetadata>): void {
   const count = (result: string) => checks.filter(check => verdict(check) === result).length;
-  writeFileSync(join(out, "report.json"), JSON.stringify({url, passed: count("pass"), failed: count("FAIL"), missing: count("missing"), checks: checks.map(check => ({...check, result: verdict(check)})), measures, errors}, null, 2));
+  writeFileSync(join(out, "report.json"), JSON.stringify({url, execution, passed: count("pass"), failed: count("FAIL"), missing: count("missing"), checks: checks.map(check => ({...check, result: verdict(check)})), measures, errors}, null, 2));
   writeFileSync(join(out, "report.md"), [`# Energy browser acceptance`, ``, `${count("pass")} of ${checks.length} checks passed, ${count("FAIL")} failed, ${count("missing")} missing at ${url}.`, ``, `| scenario | check | result | detail |`, `| --- | --- | --- | --- |`,
     ...checks.map(check => `| ${check.scenario} | ${check.id} | ${verdict(check)} | ${check.detail.replace(/\|/gu, "/").slice(0, 300)} |`), ``, `| measure | value |`, `| --- | --- |`,
     ...measures.map(measure => `| ${measure.name} | ${measure.value.toFixed(0)} ${measure.unit} |`), ``, `## Console errors (${errors.length})`, ``, ...errors.slice(0, 50).map(error => `- ${error.slice(0, 500)}`)].join("\n") + "\n");

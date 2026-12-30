@@ -1,0 +1,5 @@
+{
+  "contract": "native-guarded-file-read-v1",
+  "bytes": 131073,
+  "cancelAfterChecks": 2
+}

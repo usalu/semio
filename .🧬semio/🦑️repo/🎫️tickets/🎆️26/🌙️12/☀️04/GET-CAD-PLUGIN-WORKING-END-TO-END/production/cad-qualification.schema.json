@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CAD production browser qualification receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "host",
+    "release",
+    "gates",
+    "coreSha256",
+    "indexSha256",
+    "manifestSha256",
+    "packedReceiptSha256"
+  ],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "host": {
+      "const": "cad.semio-tech.com"
+    },
+    "release": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    },
+    "gates": {
+      "const": [
+        "unsupported",
+        "pointer",
+        "material",
+        "save",
+        "offline",
+        "camera",
+        "workspace",
+        "preview",
+        "responsive",
+        "keyboard",
+        "step",
+        "formats",
+        "pictures",
+        "cancel",
+        "cancel-active",
+        "obj-copy",
+        "large",
+        "stress",
+        "brep-artifact",
+        "building-step",
+        "extension-runtime",
+        "extension-inspector",
+        "startup",
+        "startup-cache-pause",
+        "action-inventory",
+        "tool-starts",
+        "german-tool-starts",
+        "boolean-preview",
+        "isolated-select-all"
+      ]
+    },
+    "coreSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "indexSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "manifestSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "packedReceiptSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

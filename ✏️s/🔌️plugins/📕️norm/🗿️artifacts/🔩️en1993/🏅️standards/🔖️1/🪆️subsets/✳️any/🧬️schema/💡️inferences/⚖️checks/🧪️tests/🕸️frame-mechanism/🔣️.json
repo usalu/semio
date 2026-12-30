@@ -1,0 +1,15 @@
+{
+  "note": "Planar frames given by geometry, supports and bar ends. moves lists the joints that may be named as the one that moves most, empty when the frame has no mechanism; direction is null when several independent motions exist. The Python side checks the rank with a singular value decomposition.",
+  "cases": [
+    {"name": "portal-with-fixed-bases", "nodes": [["a", 0, 0, "Fixed"], ["b", 0, 4, "Free"], ["c", 6, 4, "Free"], ["d", 6, 0, "Fixed"]], "bars": [["1", "a", "b", "Rigid", "Rigid"], ["2", "b", "c", "Rigid", "Rigid"], ["3", "d", "c", "Rigid", "Rigid"]], "moves": [], "direction": null},
+    {"name": "portal-with-pinned-bases-and-rigid-corners", "nodes": [["a", 0, 0, "Pinned"], ["b", 0, 4, "Free"], ["c", 6, 4, "Free"], ["d", 6, 0, "Pinned"]], "bars": [["1", "a", "b", "Rigid", "Rigid"], ["2", "b", "c", "Rigid", "Rigid"], ["3", "d", "c", "Rigid", "Rigid"]], "moves": [], "direction": null},
+    {"name": "portal-without-supports", "nodes": [["a", 0, 0, "Free"], ["b", 0, 4, "Free"], ["c", 6, 4, "Free"], ["d", 6, 0, "Free"]], "bars": [["1", "a", "b", "Rigid", "Rigid"], ["2", "b", "c", "Rigid", "Rigid"], ["3", "d", "c", "Rigid", "Rigid"]], "moves": ["a", "b", "c", "d"], "direction": null},
+    {"name": "sway-frame-with-hinges-everywhere", "nodes": [["a", 0, 0, "Pinned"], ["b", 0, 4, "Free"], ["c", 6, 4, "Free"], ["d", 6, 0, "Pinned"]], "bars": [["1", "a", "b", "Rigid", "Rigid"], ["2", "b", "c", "Pinned", "Pinned"], ["3", "d", "c", "Rigid", "Rigid"]], "moves": ["b", "c"], "direction": "horizontal"},
+    {"name": "column-on-a-pinned-base", "nodes": [["a", 0, 0, "Pinned"], ["b", 0, 4, "Free"]], "bars": [["1", "a", "b", "Rigid", "Rigid"]], "moves": ["b"], "direction": "horizontal"},
+    {"name": "beam-on-two-rollers", "nodes": [["a", 0, 0, "Roller"], ["b", 6, 0, "Roller"]], "bars": [["1", "a", "b", "Rigid", "Rigid"]], "moves": ["a", "b"], "direction": "horizontal"},
+    {"name": "three-hinges-in-one-line", "nodes": [["a", 0, 0, "Pinned"], ["b", 5, 0, "Free"], ["c", 10, 0, "Pinned"]], "bars": [["1", "a", "b", "Rigid", "Rigid"], ["2", "b", "c", "Pinned", "Rigid"]], "moves": ["b"], "direction": "vertical"},
+    {"name": "three-hinges-nearly-in-one-line", "nodes": [["a", 0, 0, "Pinned"], ["b", 5, 0.00001, "Free"], ["c", 10, 0, "Pinned"]], "bars": [["1", "a", "b", "Rigid", "Rigid"], ["2", "b", "c", "Pinned", "Rigid"]], "moves": [], "direction": null},
+    {"name": "triangle-of-hinged-bars", "nodes": [["a", 0, 0, "Pinned"], ["b", 3, 4, "Free"], ["c", 6, 0, "Roller"]], "bars": [["1", "a", "b", "Pinned", "Pinned"], ["2", "b", "c", "Pinned", "Pinned"], ["3", "a", "c", "Pinned", "Pinned"]], "moves": [], "direction": null},
+    {"name": "portal-with-semi-rigid-corners", "nodes": [["a", 0, 0, "Pinned"], ["b", 0, 4, "Free"], ["c", 6, 4, "Free"], ["d", 6, 0, "Pinned"]], "bars": [["1", "a", "b", "Rigid", "Rigid"], ["2", "b", "c", "SemiRigid", "SemiRigid"], ["3", "d", "c", "Rigid", "Rigid"]], "moves": [], "direction": null}
+  ]
+}

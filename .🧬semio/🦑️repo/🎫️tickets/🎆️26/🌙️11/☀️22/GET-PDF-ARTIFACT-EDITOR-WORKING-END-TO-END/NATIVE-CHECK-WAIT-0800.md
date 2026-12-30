@@ -1,0 +1,5 @@
+# Native check wait, 08:00 UTC
+
+At 07:59:22 UTC a read-only ps query found PID 62697 already absent; no parent/child wait state remained to attribute. The reported roughly two-minute wrapper pauses and phase count alone do not distinguish remote offload, unit-cache locking, capacity admission or another wait. Shared offload.jsonl is not an operation-correlated receipt. No per-unit event with this PID, unit key and time was established in this bounded read. Therefore no offload cause or local-only Cargo fallback is asserted.
+
+The fleet-run --local policy and SEMIO_TEST_FILE_OFFLOAD=never concern fleet command/test-file routing and are not evidence of a rustc-unit offload switch; do not apply them as a claimed fix. A discriminating next observation is the current unit wrapper PID plus its native repo unit event/receipt carrying the same operation/unit key and timestamps, alongside its exact child and lock/admission state, collected during a pause. No process signal, build or source change was performed.

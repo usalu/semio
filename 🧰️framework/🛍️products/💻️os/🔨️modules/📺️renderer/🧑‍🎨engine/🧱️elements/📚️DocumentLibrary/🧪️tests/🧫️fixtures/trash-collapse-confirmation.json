@@ -1,0 +1,12 @@
+[
+  {
+    "action": "escape",
+    "closeCalls": 1,
+    "dialog": false
+  },
+  {
+    "action": "reopen",
+    "closeCalls": 0,
+    "dialog": false
+  }
+]

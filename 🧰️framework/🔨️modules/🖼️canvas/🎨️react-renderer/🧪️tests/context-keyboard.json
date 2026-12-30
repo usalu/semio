@@ -1,0 +1,15 @@
+{
+  "first": 21,
+  "second": 22,
+  "initial": [
+    400,
+    300
+  ],
+  "end": [
+    408,
+    300
+  ],
+  "ups": 1,
+  "interruptions": 1,
+  "overlapId": 31
+}

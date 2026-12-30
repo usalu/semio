@@ -1,0 +1,18 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🏗️build-surface/native-commands.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🏗️build-surface/native-commands.test.ts
+index d220a15..94e0ab1 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🏗️build-surface/native-commands.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🏗️build-surface/native-commands.test.ts
+@@ -5,11 +5,12 @@ import { join } from "node:path";
+ import { createInterface } from "node:readline";
+ import { Readable } from "node:stream";
+ import { parseArgs } from "node:util";
++import { surfacePolicy } from "../../../⌨️cli/📇️commands/🟦️.ts";
+ 
+ const modules = join(import.meta.dir, "../../..");
+ const read = (...segments: string[]): any => JSON.parse(readFileSync(join(modules, ...segments), "utf8"));
+ const catalogue = read("📚️library", "🏗️build", "⚙️operations", "🔣️catalog.json");
+-const policy = read("🔌️mcp", "🖼️assets", "🏗️build-surface.json");
++const policy = surfacePolicy(catalogue, read("🔌️mcp", "🖼️assets", "🏗️build-surface.json"));
+ const backends: string[] = read("📚️library", "🏗️build", "🔌️backends", "📋️registry", "🔣️.json").backends.map((row: any) => row.id);
+ const marker: string = read("📚️library", "🏗️build", "🔣️policy.json").directRun.marker;
+ const { cases, heartbeats } = read("🔌️mcp", "🧪️tests", "🧫️fixtures", "🏗️native-commands.json");

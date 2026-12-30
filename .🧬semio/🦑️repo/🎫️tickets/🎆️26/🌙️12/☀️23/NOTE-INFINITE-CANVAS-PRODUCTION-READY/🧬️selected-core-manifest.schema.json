@@ -1,0 +1,91 @@
+{
+  "type": "object",
+  "required": [
+    "version",
+    "generation",
+    "profiles",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "generation": {
+      "type": "object",
+      "required": [
+        "id",
+        "sha256"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "profiles": {
+      "type": "object",
+      "required": [
+        "prototype",
+        "release"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "core",
+          "raw"
+        ],
+        "properties": {
+          "core": {
+            "type": "string",
+            "minLength": 1
+          },
+          "raw": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "profile",
+          "kind"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "enum": [
+              "prototype",
+              "release"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "ok",
+              "profile",
+              "sha",
+              "length",
+              "compressed-cap",
+              "decoded-cap",
+              "malformed",
+              "truncated",
+              "cancel"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

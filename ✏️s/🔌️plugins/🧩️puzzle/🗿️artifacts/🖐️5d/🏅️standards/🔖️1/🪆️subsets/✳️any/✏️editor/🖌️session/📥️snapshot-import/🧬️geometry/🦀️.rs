@@ -29,6 +29,13 @@ pub struct GeometryCatalogImport {
     merge: Option<GeometryCatalogMerge>,
     output: Option<Puzzle5dKindCatalogs>,
     rule_mutations: Vec<Puzzle5dMutation>,
+    rope_grip: usize,
+    rope_cursor: usize,
+    rope_match: Option<usize>,
+    fastener_cursor: usize,
+    fastener_offset: usize,
+    fastener_matches: usize,
+    checking_fastener: bool,
 }
 
 impl GeometryCatalogImport {
@@ -47,9 +54,6 @@ impl GeometryCatalogImport {
         self.base = Some(base);
         let incoming = self.incoming.as_ref().ok_or("puzzle5d geometry import lost its decoded catalog")?;
         let base = self.base.as_ref().expect("base installed");
-        if incoming.grips.iter().any(|grip| !grip.default_rope_kind.is_empty() && !base.ropes.iter().any(|rope| rope.id == grip.default_rope_kind)) {
-            return Err("puzzle5d geometry catalog refers to an unavailable rope kind");
-        }
         let kinds = |id: &str| incoming.grips.iter().chain(&base.grips).any(|kind| kind.id == id);
         let rules = incoming.parts.iter().filter_map(|part| part.block_source.as_ref()).flat_map(|source| &source.compatibility);
         for rule in rules {
@@ -68,6 +72,43 @@ impl GeometryCatalogImport {
         Ok(())
     }
 
+    fn validate_rope_turn(&mut self) -> Result<bool, &'static str> {
+        let incoming = self.incoming.as_ref().ok_or("missing geometry catalog")?;
+        let base = self.base.as_ref().ok_or("missing geometry authority")?;
+        let Some(grip) = incoming.grips.get(self.rope_grip) else { return Ok(true); };
+        if grip.default_rope_kind.is_empty() { self.rope_grip += 1; return Ok(false); }
+        if grip.default_rope_kind.len() > 2048 || grip.default_rope_kind.chars().count() > 512 { return Err("rope-kind-limit"); }
+        if !self.checking_fastener {
+            if let Some(rope) = base.ropes.get(self.rope_cursor) {
+                if rope.id == grip.default_rope_kind {
+                    if self.rope_match.replace(self.rope_cursor).is_some() { return Err("ambiguous-rope-kind"); }
+                }
+                self.rope_cursor += 1;
+                return Ok(false);
+            }
+            let index = self.rope_match.ok_or("unresolved-rope-kind")?;
+            if base.ropes[index].default_fastener_kind.is_empty() {
+                self.rope_grip += 1; self.rope_cursor = 0; self.rope_match = None;
+            } else { self.checking_fastener = true; }
+            return Ok(false);
+        }
+        let reference = &base.ropes[self.rope_match.expect("matched rope")].default_fastener_kind;
+        if let Some(fastener) = base.fasteners.get(self.fastener_cursor) {
+            let candidate = &fastener.id;
+            let end = self.fastener_offset.saturating_add(1024).min(reference.len());
+            let matched = reference.len() == candidate.len() && reference.as_bytes()[self.fastener_offset..end] == candidate.as_bytes()[self.fastener_offset..end];
+            if matched && end < reference.len() { self.fastener_offset = end; }
+            else {
+                if matched { self.fastener_matches += 1; if self.fastener_matches > 1 { return Err("ambiguous-fastener-kind"); } }
+                self.fastener_cursor += 1; self.fastener_offset = 0;
+            }
+            return Ok(false);
+        }
+        if self.fastener_matches != 1 { return Err("unresolved-fastener-kind"); }
+        self.rope_grip += 1; self.rope_cursor = 0; self.rope_match = None; self.fastener_cursor = 0; self.fastener_matches = 0; self.checking_fastener = false;
+        Ok(false)
+    }
+
     /// 💾️ Quotes the next allocation before advancing the merge.
     pub fn next_capacity_bytes(&self) -> usize { self.merge.as_ref().map_or(0, GeometryCatalogMerge::next_capacity_bytes) }
 
@@ -75,6 +116,10 @@ impl GeometryCatalogImport {
     pub fn advance(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(bool, bool), semio_framework_job::OriginalTurnFailure> {
         use semio_framework_value::{RetainedCloneStep, RetainedWorkOutcome, ValueError};
         if cx.should_yield() { return Ok((false, false)); }
+        if self.merge.is_none() && !self.validate_rope_turn().map_err(|error| semio_framework_job::OriginalTurnFailure::from(ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error)))? {
+            cx.consume_fuel(1);
+            return Ok((false, true));
+        }
         let grant = cx.retained_grant();
         let mut complete = false;
         let Some((result, work)) = cx.with_original_source_effect(grant, |_, effect| -> Result<_, ValueError> {
@@ -288,6 +333,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn geometry_rope_authority_matches_neutral_vectors() {
+        use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dCatalogFastenerKind, Puzzle5dCatalogRopeKind};
+        let fixture = semio_framework_pack_json::parse(include_str!("../🧪️tests/rope-admission.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let mut job = GeometryCatalogImport::default();
+            let grip = Puzzle5dCatalogGripKind { default_rope_kind: row["reference"].as_str().unwrap().into(), ..Default::default() };
+            job.set_input(Puzzle5dKindCatalogs { grips: vec![grip], ..Default::default() });
+            let ropes = row["ropes"].as_array().unwrap().iter().map(|value| Puzzle5dCatalogRopeKind { id: value["id"].as_str().unwrap().into(), default_fastener_kind: value["defaultFastenerKind"].as_str().unwrap().into(), ..Default::default() }).collect();
+            let fasteners = row["fasteners"].as_array().unwrap().iter().map(|value| Puzzle5dCatalogFastenerKind { id: value["id"].as_str().unwrap().into(), ..Default::default() }).collect();
+            job.set_base(Puzzle5dKindCatalogs { ropes, fasteners, ..Default::default() }, &[]).unwrap();
+            let result = loop { match job.validate_rope_turn() { Ok(false) => (), result => break result } };
+            assert_eq!(result.is_ok(), row["accepted"].as_bool().unwrap(), "{row}");
+        }
+    }
+
+    #[test]
     fn staged_catalog_binds_only_canonical_owned_asset_ordinals() {
         let (catalog, _, _) = geometry_bundle_fixture(1);
         let url = format!("semio-blob:{}:1440388b", "a".repeat(64));
@@ -346,8 +407,8 @@ mod tests {
     }
 }
 
-#[cfg(test)]
-pub(crate) fn geometry_bundle_fixture(slot: usize) -> (String, Vec<u8>, Vec<u8>) {
+#[cfg(any(test, feature = "testkit"))]
+pub fn geometry_bundle_fixture(slot: usize) -> (String, Vec<u8>, Vec<u8>) {
     let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../../../../🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let mut wire = fixture["wire"].clone();
     let representations = wire.as_object_mut().unwrap().get_mut("representations").unwrap().as_array_mut().unwrap();

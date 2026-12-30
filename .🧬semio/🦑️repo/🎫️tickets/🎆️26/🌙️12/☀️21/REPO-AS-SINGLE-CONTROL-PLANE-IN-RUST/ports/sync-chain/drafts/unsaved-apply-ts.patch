@@ -1,0 +1,800 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -34,6 +34,7 @@
+ import {takeBackGateV1} from "./🪃️take-back/🟦️.ts";
+ import {BLIND_PUT_POLICY_V1,fileBeforeApplyV1,gitBlobIdOfFileV1,KEPT_CLASH_POLICY_V1,keptBurstV1,keptReapplyV1,appliedRunContinuousV1,putBaseVerdictV1,keptClashVerdictV1,keptEditVerdictV1,publishBaseVerdictV1,replayVerdictV1} from "../🎣️tiers/🟦️.ts";
+ import {committedBlobsV1,historyPathsV1,historyProgressV1,type CommittedBlobsV1} from "../🌿️git/🟦️.ts";
++import {behindV1,keepAwakeV1,markBehindV1} from "./🐢️behind/🟦️.ts";
+ import {WaitingV1} from "./🧩️change-set/🟦️.ts";
+ import {mergeBytesLimitV1,mergeFileV1} from "./🔀️merge/🟦️.ts";
+ import {unprovenRevertIsStaleV1,unpublishedEditVerdictV1,UNPUBLISHED_EDIT_POLICY_V1,breachAuthorityVerdictV1,REBASELINE_POLICY_V1,REGISTER_LAG_POLICY_V1,registerLagVerdictV1,publishGroundVerdictV1,PUBLISH_GROUND_POLICY_V1,type PublishGroundReasonV1,rebaselineVerdictV1,liftResyncVerdictV1,type PathAncestryV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,type ProbationObservationV1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,JUMP_POLICY_V1,ringPushV1,ringVerdictV1,staleWriterVerdictV1,STALE_WRITER_POLICY_V1,deletedPutVerdictV1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,jumpPublishVerdictV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,publishGateVerdictV1,type PublishGateVerdictV1,type PublishObservationV1,type EchoRecordV1,type EventDaemonGenerationV1,type EventSourcePolicyV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,EVENT_SOURCE_POLICY_V1,eventSourceStartV1,eventSourceStepV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,recencyOrderV1,recentDirectoriesV1,scanResumeV1,ensureHintsV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
+@@ -1580,6 +1581,7 @@
+   if(hot!==undefined)for(const path of Buffer.from(hot).toString("utf8").split("\0"))if(path!=="")replica.hot.note(path,settings.now());
+   requeue(replica);
+   await replayOwnTail(replica,store,later);
++  await adoptApplyingV1(replica);
+   if(stalled!==undefined){catchUps.set(replica,[...later,async()=>{const again=await readHome(settings.storeRoot,settings.originId);if(again?.key!==undefined&&again.key!==replica.key)throw new OriginTakenV1(settings.originId);}]);}
+   if(local.machine!==undefined&&corrupt===undefined&&(local.source==="takeover"||local.mixed)){
+    try{const count=await takeOverRegistersV1(replica);if(count>0)replica.say({event:"repaired",count,reason:"state-takeover"});}catch{}
+@@ -1755,9 +1757,53 @@
+  for(const [name,value] of [["clock",{ms:replica.clock.ms,counter:replica.clock.counter}],["cursors",replica.cursors],["sets.open",setsOf(replica)]] as const){
+   const bytes=name==="sets.open"?Buffer.from((value as ReturnType<typeof setsOf>).export()):Buffer.from(JSON.stringify(value)),held=replica.memo.get(name);
+   if(held===undefined||Buffer.compare(held,bytes)!==0){replica.memo.set(name,bytes);replica.memoDirty.add(name);}
++ }
++}
++
++/** ✍️ Records, before any file of an apply batch is written, which entries are about to reach the tree: one durable write per batch. A process that ends before the applied rows are saved would otherwise take what it wrote for local edits. The mark goes with the save that holds the rows. */
++async function markApplyingV1(replica:ReplicaV1,ids:readonly number[]):Promise<void>{
++ const marked:[string,FleetManifestEntryV1][]=[];
++ for(const id of ids){
++  const path=replica.book.name(id);
++  if(await untouchedV1(replica,path,replica.files.get(path)))marked.push([path,replica.manifest.entryAt(id)]);
+  }
++ if(marked.length===0)return;
++ rememberV1(replica,"applying",encoder.encode(JSON.stringify(marked)));
++ await persist(replica,true);
+ }
+ 
++async function untouchedV1(replica:ReplicaV1,path:string,row:StateEntry|undefined):Promise<boolean>{
++ const info=await lstat(join(replica.settings.worktree,path)).catch(()=>undefined);
++ if(row===undefined||row.operation==="delete")return info===undefined;
++ return info!==undefined&&info.mtimeMs===row.mtimeMs&&(info.isSymbolicLink()||info.size===row.bytes);
++}
++
++async function diskHoldsV1(replica:ReplicaV1,path:string,entry:StateEntry|FleetManifestEntryV1|undefined):Promise<number|undefined>{
++ const file=join(replica.settings.worktree,path),info=await lstat(file).catch(()=>undefined);
++ if(entry===undefined||entry.operation==="delete")return info===undefined?0:undefined;
++ if(info===undefined)return undefined;
++ const holds=entry.kind==="link"?info.isSymbolicLink()&&await readlink(file)===entry.target:info.isFile()&&(await hashFileV1(file)).sha256===entry.sha256;
++ return holds?info.mtimeMs:undefined;
++}
++
++/** 🧷️ After a start: a path of the mark whose disk no longer holds its saved row was written by the batch, so the marked entry is its base. A person's change on top of it is then an edit of what was applied, and an untouched file is no edit at all. */
++async function adoptApplyingV1(replica:ReplicaV1):Promise<void>{
++ const record=recallV1(replica,"applying");
++ if(record===undefined)return;
++ const marked=JSON.parse(Buffer.from(record).toString("utf8")) as [string,FleetManifestEntryV1][],sets=setsOf(replica),written:[string,FleetManifestEntryV1][]=[],partial=new Set<string>();
++ for(const [path,entry] of marked){
++  const missing=entry.operation!=="delete"&&await lstat(join(replica.settings.worktree,path)).catch(()=>undefined)===undefined;
++  if(!missing&&await diskHoldsV1(replica,path,replica.files.get(path))===undefined)written.push([path,entry]);
++  else{const set=sets.setOf(entry.hlc);if(set!==undefined)partial.add(set);}
++ }
++ for(const [path,entry] of written){
++  if(partial.has(sets.setOf(entry.hlc)??""))continue;
++  setFile(replica,path,{...entry,mtimeMs:await diskHoldsV1(replica,path,entry)??0});
++  if(replica.manifest.get(path)?.hlc===entry.hlc)dequeue(replica,path);
++ }
++ rememberV1(replica,"applying",undefined);
++}
++
+ /** 🧠️ Keeps a named blob (at most 18 characters of `a-z0-9.-`) with the local state: it joins the delta log on the next persist and the next checkpoint, and is back after a restart; `undefined` forgets it. */
+ export function rememberV1(replica:ReplicaV1,name:string,value:Uint8Array|undefined):void{
+  if(!/^[a-z0-9.-]{1,18}$/u.test(name))throw Error(`Closed replica memo name required: ${name}`);
+@@ -2321,7 +2367,7 @@
+   if(started-parseHlcV1(read.events[0]!.hlc).ms>concurrentEditMilliseconds)stale=true;
+   for(const event of read.events)touched.add(event.path);
+  }
+- if(!stale)return {level:true,touched:new Set(),truncated:false};
++ if(!stale)return {level:false,touched,truncated:false};
+  while(replica.settings.now()-started<catchUpMilliseconds){
+   const slice=await ingestFollowSlice(replica,origins,heads,signal);
+   if(!slice.more||replica.queue.has(".gitignore"))break;
+@@ -2747,6 +2793,7 @@
+ 
+ /** 📤️ One publish round: walks the shared tree (or only the given touched paths), compares by size and mtime and then by hash, writes blobs before events, appends batched events with `base` = the previous sha256, and updates state and clock; deletions are paths in state that are gone from disk. A `walked` result from `walkLocalV1` replaces the walk. A round that published or deleted something counts as progress for the apply-stall watchdog. With `onlyNewPaths` the round publishes only the first put of paths without head and tombstone (`publishNewPathsV1`). */
+ export async function publishOnceV1(replica:ReplicaV1,signal?:AbortSignal,paths?:readonly string[],walked?:WalkV1,flat?:readonly string[],cold?:boolean,large?:LargePublishV1,durableHint=false,onlyNewPaths=false):Promise<PublishResultV1>{
++ if(await behindV1(replica,signal))return {scanned:0,published:0,deleted:0,touched:0,bytes:0,retry:[...paths??[]]};
+  const result=await publishRoundV1(replica,signal,paths,walked,flat,cold,large,durableHint,onlyNewPaths);
+  if(result.published+result.deleted>0)publishRounds.set(replica,publishRoundsV1(replica)+1);
+  if(paths!==undefined)await watchUnpublishedV1(replica,paths,result);
+@@ -3463,6 +3510,7 @@
+   items=applyOrderV1(items,id=>replica.book.name(id),replica.manifest.ms,replica.manifest.counter,APPLY_TAKE_V1);
+  }
+  const taken=items.length;
++ await phased(replica,"apply:mark",()=>markApplyingV1(replica,[...items]));
+  verifiedDirectories(replica).clear();
+  const kept:string[]=[],appliedPaths:string[]=[];
+  await phased(replica,"apply:resolutions",()=>tendResolutionsV1(replica)).catch(error=>{if(signal?.aborted)throw error;noteOnce(replica,`error:resolve:${messageOf(error)}`,{event:"error",stage:"resolve",message:messageOf(error)});});
+@@ -3535,6 +3583,7 @@
+  if(worktree.creations.length===0||!(await phased(replica,"apply:disk",()=>diskGuard.check())).short)await phased(replica,"apply:creations",async()=>{const {fresh,edits}=createdBeforeEditsV1(worktree.creations,id=>replica.files.get(replica.book.name(id)));await pool(fresh,concurrency,guardedWork,signal);await pool(edits,concurrency,guardedWork,signal);});
+  else noteOnce(replica,"blocked:disk-short",{event:"blocked",reason:"disk-short",message:(await diskGuard.check()).message,count:worktree.creations.length});
+  if(largeWork.length>0&&performance.now()-turnStarted<replica.settings.applyMilliseconds)await phased(replica,"apply:large",()=>pool(largeWork.slice(0,1),1,item=>item.run(item.id),signal));
++ if(replica.memo.has("applying"))rememberV1(replica,"applying",undefined);
+  if(stage!==undefined)replica.say({event:"progress",stage,done:items.length,total:items.length});
+  if(applied>0){replica.activity++;replica.hot.noteMany(appliedPaths,applied,replica.settings.now());noteClaimsV1(replica,"applied",appliedPaths);replica.say({event:"applied",count:applied});}
+  return {applied:applied+takeSetsAppliedV1(replica),dropped,kept,full:cut||taken>=APPLY_TAKE_V1};
+@@ -4746,16 +4795,18 @@
+  const pulse=setInterval(()=>{const last=lastHealth,next=last===undefined?undefined:healthPulseV1(last,Date.now(),holding,pulseMilliseconds);if(next===undefined)return;lastHealth=next;void writeHealthV1(settings.worktree,lastHealth).catch(()=>{});},pulseMilliseconds);
+  heartbeat.unref?.();
+  try{
++  markBehindV1(replica);
+   while(!signal.aborted&&!restart){
++   keepAwakeV1(replica);
+    try{
+     const enabled=await boundApplyStepV1(applyPhaseOf(replica),"loop:switch",()=>switchOn.get(),loopStepMilliseconds,options.stepScheduler);syncOn=enabled;
+     if(!enabled){large.reset();sidecarsAdmitted=true;if(!suspended){suspended=true;replica.say({event:"sync",reason:"off"});}}
+     else{
+-    if(suspended){suspended=false;full=true;replica.say({event:"sync",reason:"on"});}
++    if(suspended){suspended=false;full=true;markBehindV1(replica);replica.say({event:"sync",reason:"on"});}
+     if(!await boundApplyStepV1(applyPhaseOf(replica),"loop:reachable",()=>reachable.get(outage),loopStepMilliseconds,options.stepScheduler))down();
+     else{
+      everUp=true;
+-     if(outage){outage=false;replica.say({event:"store-reachable"});if(fullWalkDueV1(replica.dirs.size,settings.now()-outageSince,walkGap)){full=true;nextWalk=0;}}
++     if(outage){outage=false;markBehindV1(replica);replica.say({event:"store-reachable"});if(fullWalkDueV1(replica.dirs.size,settings.now()-outageSince,walkGap)){full=true;nextWalk=0;}}
+      const turn=await abandonable(guard.turn(async signal=>{
+      await phased(replica,"turn:gate",async()=>options.storeGate?.());
+      await named("turn:catch-up",()=>catchUpReplicaV1(replica)).catch(error=>{if(error instanceof OriginTakenV1)throw error;if(!signal.aborted&&!(error instanceof StoreStalledV1))noteOnce(replica,`catch-up:${messageOf(error)}`,{event:"error",stage:"open",message:messageOf(error)});});
+@@ -4778,7 +4829,7 @@
+       catch(inbound){if(inbound instanceof OriginTakenV1)throw inbound;if(!signal.aborted)noteOnce(replica,`follow:${messageOf(inbound)}`,{event:"error",stage:"follow",message:messageOf(inbound)});}
+      }
+      else{
+-     if(parked){parked=false;full=true;replica.say({event:"sync",reason:"on"});}
++     if(parked){parked=false;full=true;markBehindV1(replica);replica.say({event:"sync",reason:"on"});}
+      const retry:string[]=[];
+      let followed=false;
+      const follow=async():Promise<void>=>{followed=true;act("follow");await named("turn:follow",()=>followOnceV1(replica,signal,true));};
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🐢️catch-up/🟦️.ts
+@@ -0,0 +1,30 @@
++/** 🐢️ Catching up before publishing: after every start and every pause nothing is published until follow reached the end of every journal once. Twin of `🦀️.rs`.
++ * @see ./🧬️schema/🔣️.json */
++export type CatchUpEndV1=Readonly<{segment:number;bytes:number}>;
++export type CatchUpJournalV1=Readonly<{origin:string;head:CatchUpEndV1|"unreadable";cursor:CatchUpEndV1|null}>;
++export type CatchUpWaitV1=Readonly<{origin:string;unreadable:boolean}>;
++export type CatchUpV1=Readonly<{sinceMs:number|null;waiting:readonly CatchUpWaitV1[]}>;
++export const CAUGHT_UP_V1:CatchUpV1=Object.freeze({sinceMs:null,waiting:Object.freeze([])});
++
++/** 🔔️ A start or the end of a pause: publishing waits, since the first such moment that is not yet settled. */
++export const catchUpMarkV1=(state:CatchUpV1,nowMs:number):CatchUpV1=>({sinceMs:state.sinceMs??nowMs,waiting:state.waiting});
++
++const reached=({head,cursor}:CatchUpJournalV1):boolean=>head!=="unreadable"&&cursor!==null&&(cursor.segment>head.segment||cursor.segment===head.segment&&cursor.bytes>=head.bytes);
++
++/** 🚦️ The wait after one turn of follow: `journals` is `null` when they cannot be listed. Publishing may go on once `sinceMs` is `null`. */
++export function catchUpTurnV1(state:CatchUpV1,openQueue:boolean,journals:readonly CatchUpJournalV1[]|null):CatchUpV1{
++ if(state.sinceMs===null)return CAUGHT_UP_V1;
++ const waiting=(journals??[]).filter(journal=>!reached(journal)).map(journal=>({origin:journal.origin,unreadable:journal.head==="unreadable"})).sort((left,right)=>Buffer.compare(Buffer.from(left.origin),Buffer.from(right.origin)));
++ return journals!==null&&!openQueue&&waiting.length===0?CAUGHT_UP_V1:{sinceMs:state.sinceMs,waiting};
++}
++
++/** 💾️ The record `.cache/f/behind.json`. */
++export const catchUpTextV1=(state:CatchUpV1):string=>JSON.stringify({version:1,sinceMs:state.sinceMs,waiting:state.waiting});
++
++/** 📖️ Reads the record; a record that cannot be read still holds publishing, since the oldest time. */
++export function catchUpParseV1(text:string):CatchUpV1{
++ let value:{sinceMs?:unknown;waiting?:unknown}={};
++ try{value=JSON.parse(text)??{};}catch{}
++ const waiting=(Array.isArray(value.waiting)?value.waiting:[]).flatMap((row:{origin?:unknown;unreadable?:unknown})=>typeof row?.origin==="string"?[{origin:row.origin,unreadable:row.unreadable===true}]:[]);
++ return {sinceMs:Number.isInteger(value.sinceMs)?value.sinceMs as number:0,waiting};
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🐢️behind/🟦️.ts
+@@ -0,0 +1,60 @@
++/** 🐢️ The replica side of catching up before publishing: the record of this machine, the occasions that arm the wait and the journal ends it is judged by.
++ * @see ../../🎣️tiers/🐢️catch-up/🟦️.ts
++ * @see ./🧪️tests/🟦️.ts */
++import {existsSync,mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import {listOriginsV1,readHeadV1} from "../../📒️journal/🟦️.ts";
++import {CAUGHT_UP_V1,catchUpMarkV1,catchUpParseV1,catchUpTextV1,catchUpTurnV1,type CatchUpJournalV1,type CatchUpV1} from "../../🎣️tiers/🐢️catch-up/🟦️.ts";
++import daemon from "../🏃️daemon/🧬️schema/🔣️.json" with {type:"json"};
++import {refreshV1,type ReplicaV1} from "../🟦️.ts";
++
++const beats=new WeakMap<ReplicaV1,number>();
++const fileOf=(directory:string):string=>join(directory,"behind.json");
++
++/** 📖️ The wait recorded below the state folder `directory`. */
++export function readBehindV1(directory:string):CatchUpV1{
++ const file=fileOf(directory);
++ return existsSync(file)?catchUpParseV1(readFileSync(file,"utf8")):CAUGHT_UP_V1;
++}
++
++function write(directory:string,state:CatchUpV1):void{
++ const file=fileOf(directory);
++ if(state.sinceMs===null)return rmSync(file,{force:true});
++ mkdirSync(directory,{recursive:true});
++ writeFileSync(`${file}.tmp`,catchUpTextV1(state));
++ renameSync(`${file}.tmp`,file);
++}
++
++/** 🔔️ A start, a sync switched on again or a store reachable again: publishing waits until the replica caught up. */
++export function markBehindV1(replica:ReplicaV1):void{write(replica.paths.directory,catchUpMarkV1(readBehindV1(replica.paths.directory),Math.floor(replica.settings.now())));}
++
++/** ⏰️ The loop says that it runs now; a later silence of `resumeGapMilliseconds` or more is a sleep or a jump of the clock, after which publishing waits again even in the middle of a turn. */
++export function keepAwakeV1(replica:ReplicaV1):void{
++ const now=replica.settings.now(),last=beats.get(replica);
++ beats.set(replica,Math.max(now,last??now));
++ if(last!==undefined&&now-last>=daemon.definitions.Pace.const.resumeGapMilliseconds)markBehindV1(replica);
++}
++
++async function journalEnds(replica:ReplicaV1,signal?:AbortSignal):Promise<CatchUpJournalV1[]|null>{
++ let origins:string[];
++ try{await refreshV1(replica,signal);origins=await listOriginsV1(replica.settings.storeRoot);}
++ catch{signal?.throwIfAborted();return null;}
++ const ends:CatchUpJournalV1[]=[];
++ for(const origin of origins){
++  if(origin===replica.settings.originId||(replica.held.get(origin)??0)>replica.settings.now())continue;
++  const cursor=replica.cursors[origin]??null;
++  try{const head=await readHeadV1(replica.settings.storeRoot,origin);if(head!==undefined)ends.push({origin,head,cursor});}
++  catch{ends.push({origin,head:"unreadable",cursor});}
++ }
++ return ends;
++}
++
++/** 🐢️ Whether publishing still waits for follow to reach the end of every journal; the record goes once it has. */
++export async function behindV1(replica:ReplicaV1,signal?:AbortSignal):Promise<boolean>{
++ if(beats.has(replica))keepAwakeV1(replica);
++ const before=readBehindV1(replica.paths.directory);
++ if(before.sinceMs===null)return false;
++ const journals=await journalEnds(replica,signal),state=catchUpTurnV1(before,replica.queue.size>0,journals);
++ write(replica.paths.directory,state);
++ return state.sinceMs!==null;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🐢️behind/🧪️tests/🟦️.ts
+@@ -0,0 +1,62 @@
++/** 🧪️ Two replicas, the second one in its running loop: after a start and after a jump of the clock it publishes nothing before it has the files of the first one. */
++import {afterAll,expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {existsSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {blobPathV1} from "../../../📒️journal/🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,runV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../../🟦️.ts";
++import {dropBlindJournalV1} from "../../🕳️blind-journal/🟦️.ts";
++import {readBehindV1} from "../🟦️.ts";
++
++const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-behind-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const until=async(done:()=>boolean,label:string):Promise<void>=>{const end=Date.now()+30_000;while(!done()){if(Date.now()>end)throw Error(`timed out: ${label}`);await Bun.sleep(20);}};
++
++test("a replica that was away publishes nothing before it has the newer files, after a start and after a jump of the clock",async()=>{
++ const store=temp("store"),first=temp("a"),second=temp("b");
++ let jumped=0;
++ const options=(originId:string,worktree:string):ReplicaOptionsV1=>({worktree,storeRoot:store,originId,groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:1,debounceMilliseconds:5,persistMilliseconds:0});
++ const a=await openReplicaV1(options("a",first)),put=(tree:string,path:string,text:string)=>writeFileSync(join(tree,path),text);
++ const read=(tree:string,path:string):string=>existsSync(join(tree,path))?readFileSync(join(tree,path),"utf8"):"";
++ const journalOfSecond=():string=>{const file=join(store,"v1","origins","b","segments","000000000000.jsonl");return existsSync(file)?readFileSync(file,"utf8"):"";};
++ const publishFirst=async(text:string):Promise<()=>void>=>{
++  put(first,"shared.txt",text);
++  expect((await publishOnceV1(a,undefined,["shared.txt"])).published).toBe(1);
++  const blob=blobPathV1(store,createHash("sha256").update(text).digest("hex"));
++  renameSync(blob,`${blob}.late`);
++  return ()=>renameSync(`${blob}.late`,blob);
++ };
++ const waits=async(path:string):Promise<void>=>{
++  put(second,path,`written by the second machine before it has the newer files: ${path}\n`);
++  await until(()=>readBehindV1(join(second,".cache","f")).sinceMs!==null,"the wait is recorded");
++  await Bun.sleep(2500);
++  expect(journalOfSecond()).not.toContain(path);
++ };
++ const controller=new AbortController(),events:ReplicaEventV1[]=[];
++ let running:Promise<unknown>=Promise.resolve();
++ try{
++  put(first,"shared.txt","the version both machines had\n");
++  await publishOnceV1(a,undefined,["shared.txt"]);
++  const joined=await openReplicaV1(options("b",second));
++  await followOnceV1(joined);
++  await closeReplicaV1(joined);
++  expect(read(second,"shared.txt")).toBe("the version both machines had\n");
++
++  let arrive=await publishFirst("published while the second machine was away\n");
++  running=runV1({...options("b",second),now:()=>Date.now()+jumped},controller.signal,event=>events.push(event));
++  await until(()=>events.some(event=>event.event==="started"),"started");
++  await waits("after-start.txt");
++  arrive();
++  await until(()=>journalOfSecond().includes("after-start.txt"),"published after catching up");
++  expect(read(second,"shared.txt")).toBe("published while the second machine was away\n");
++  expect(readBehindV1(join(second,".cache","f")).sinceMs).toBeNull();
++
++  arrive=await publishFirst("published while the clock of the second machine stood still\n");
++  jumped=600_000;
++  await waits("after-jump.txt");
++  arrive();
++  await until(()=>journalOfSecond().includes("after-jump.txt"),"published after catching up again");
++  expect(read(second,"shared.txt")).toBe("published while the clock of the second machine stood still\n");
++ }finally{controller.abort();await running;await closeReplicaV1(a);dropBlindJournalV1(store);}
++},120_000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/💥️killpoints.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/💥️killpoints.ts
+@@ -12,7 +12,7 @@
+ 
+ const mutating=["rename","writeFile","appendFile","unlink","rm","rmdir","truncate","copyFile","mkdir","symlink","link","chmod","utimes"],handleMutating=new Set(["write","writeFile","appendFile","truncate","chmod","utimes","sync"]);
+ 
+-/** 💥️ Replaces `node:fs/promises` for every module imported afterwards with a copy whose mutating functions (and the mutating methods of the file handles that `open` returns for writing) are numbered, so that a test can abort a replica operation at the n-th mutation, before or after it, reopen the replica and check that every kill point leaves a state that converges. The caller must import the code under test dynamically after this call: the mock applies only to later imports. */
++/** 💥️ Replaces `node:fs/promises` and the synchronous mutators of `node:fs` for every module imported afterwards with copies whose mutating functions (and the mutating methods of the file handles that `open` returns for writing) are numbered, so that a test can abort a replica operation at the n-th mutation, before or after it, reopen the replica and check that every kill point leaves a state that converges. The caller must import the code under test dynamically after this call: the mock applies only to later imports. */
+ export async function installKillPointsV1():Promise<KillPointsV1>{
+  const real={...await import("node:fs/promises")} as unknown as Record<string,(...args:unknown[])=>Promise<unknown>>;
+  let armed:Readonly<{index:number;mode:"before"|"after";transient:boolean}>|undefined,counter=0,attempts=0,dead=false,names:string[]=[];
+@@ -39,6 +39,21 @@
+   }});
+  };
+  mock.module("node:fs/promises",()=>({...wrapped,default:wrapped}));
++ const sync={...await import("node:fs")} as unknown as Record<string,(...args:unknown[])=>unknown>,now:Record<string,unknown>={...sync};
++ const pointSync=(name:string,run:()=>unknown):unknown=>{
++  attempts++;
++  if(dead)throw new KillPointV1(-1,"before",name);
++  const index=counter++;
++  names.push(name);
++  if(armed?.index===index&&armed.mode==="before"){dead=!armed.transient;armed=undefined;throw new KillPointV1(index,"before",name);}
++  const value=run();
++  if(armed?.index===index&&armed.mode==="after"){dead=!armed.transient;armed=undefined;if(name==="openSync")sync.closeSync!(value);throw new KillPointV1(index,"after",name);}
++  return value;
++ };
++ for(const name of mutating)now[`${name}Sync`]=(...args:unknown[])=>pointSync(`${name}Sync`,()=>sync[`${name}Sync`]!(...args));
++ for(const name of ["writeSync","ftruncateSync","fsyncSync"])now[name]=(...args:unknown[])=>pointSync(name,()=>sync[name]!(...args));
++ now.openSync=(...args:unknown[])=>{const open=()=>sync.openSync!(...args);return /[wa+x]/u.test(String(args[1]??"r"))?pointSync("openSync",open):open();};
++ mock.module("node:fs",()=>({...now,default:now}));
+  return {
+   reset:()=>{counter=0;attempts=0;dead=false;names=[];armed=undefined;},
+   arm:(index,mode,transient=false)=>{armed={index,mode,transient};},
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🧒️children/🟦️.ts
+@@ -0,0 +1,77 @@
++import {spawn,spawnSync,type ChildProcess} from "node:child_process";
++import {join} from "node:path";
++
++/** 🧒️ How one child of a test ended: by itself (`exit`), by its own deadline, because its parent was gone, because its group grew too big, or by the test's cleanup. */
++export type ChildEndV1=Readonly<{reason:"exit"|"deadline"|"orphaned"|"crowd"|"cleanup";code:number|null;stdout:string;stderr:string}>;
++export type ChildV1=Readonly<{pid:number;ended:Promise<ChildEndV1>;output:()=>string;stop:()=>void}>;
++export type StartV1=(command:readonly string[],options?:Readonly<{deadlineMs?:number;most?:number;environment?:NodeJS.ProcessEnv;cwd?:string}>)=>Promise<ChildV1>;
++
++export const childLimitsV1=Object.freeze({atOnce:4,deadlineMs:5_000,most:8,goneMs:5_000});
++
++const warden=join(import.meta.dirname,"🧬️warden.ts");
++
++const killGroup=(leader:number):void=>{
++ if(process.platform==="win32"){spawnSync("taskkill",["/t","/f","/pid",String(leader)]);return;}
++ try{process.kill(-leader,"SIGKILL");}catch{}
++};
++
++/** 🔎️ The processes still alive that are in one of `groups` or name `mark` on their command line; on Windows only the leaders themselves. */
++export function leftOverV1(groups:ReadonlySet<number>,mark:string):number[]{
++ if(process.platform==="win32")return [...groups].filter(pid=>{try{process.kill(pid,0);return true;}catch{return false;}});
++ const rows=spawnSync("ps",["-A","-ww","-o","pid=,pgid=,stat=,command="],{encoding:"utf8",maxBuffer:16*1024*1024});
++ if(rows.status!==0)throw Error("cannot list the processes, so nothing proves that no child is left");
++ return rows.stdout.split("\n").flatMap(line=>{
++  const row=/^\s*(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/u.exec(line);
++  if(row===null||row[3]!.startsWith("Z")||Number(row[1])===process.pid)return [];
++  return groups.has(Number(row[2]))||row[4]!.includes(mark)?[Number(row[1])]:[];
++ });
++}
++
++/** 🧒️ Runs `body` with the only allowed way to start a child process in a test: at most `childLimitsV1.atOnce` at once, each in a process group of its own under a warden that ends the whole group at its deadline or when this process is gone. Every child is ended and awaited when `body` leaves; a process left over after that fails the test.
++ * @see ./🧬️warden.ts
++ * @see ./🚼️orphans.ts */
++export async function withChildrenV1<T>(mark:string,body:(start:StartV1)=>Promise<T>):Promise<T>{
++ const live=new Map<ChildProcess,Promise<ChildEndV1>>(),groups=new Set<number>(),waiting:(()=>void)[]=[],crowded:number[]=[];
++ let free:number=childLimitsV1.atOnce,closed=false;
++ const start:StartV1=async(command,options={})=>{
++  while(free===0&&!closed)await new Promise<void>(next=>waiting.push(next));
++  if(closed)throw Error("the test is over, no further child starts");
++  free--;
++  const spawned=spawn(process.execPath,[warden,String(options.deadlineMs??childLimitsV1.deadlineMs),String(options.most??childLimitsV1.most),...command],{detached:true,stdio:["pipe","pipe","pipe"],env:options.environment??process.env,cwd:options.cwd});
++  let stdout="",stderr="",asked=false;
++  spawned.stdout!.on("data",chunk=>{stdout+=String(chunk);});
++  spawned.stderr!.on("data",chunk=>{stderr+=String(chunk);});
++  spawned.stdin!.on("error",()=>{});
++  const ended=new Promise<ChildEndV1>(done=>{
++   const finish=(code:number|null):void=>{
++    if(!live.delete(spawned))return;
++    const said=/\nwarden:(exit|deadline|orphaned|crowd) (-?\d+|null)\n/u.exec(stdout),reason=(said?.[1]??(asked||closed?"cleanup":"exit")) as ChildEndV1["reason"];
++    if(reason==="crowd")crowded.push(spawned.pid!);
++    free++;waiting.shift()?.();
++    done({reason,code:said===null?code:said[2]==="null"?null:Number(said[2]),stdout:said===null?stdout:stdout.slice(0,said.index),stderr});
++   };
++   spawned.on("close",finish);
++   spawned.on("error",error=>{stderr+=error.message;finish(null);});
++  });
++  live.set(spawned,ended);
++  if(spawned.pid!==undefined)groups.add(spawned.pid);
++  return {pid:spawned.pid!,ended,output:()=>stdout,stop:()=>{asked=true;killGroup(spawned.pid!);}};
++ };
++ let result:T,left:number[]=[];
++ try{result=await body(start);}
++ finally{
++  closed=true;
++  for(const next of waiting.splice(0))next();
++  const all=[...live.values()];
++  for(const child of live.keys())if(child.pid!==undefined)killGroup(child.pid);
++  let timer:ReturnType<typeof setTimeout>|undefined;
++  await Promise.race([Promise.all(all),new Promise<void>(done=>{timer=setTimeout(done,childLimitsV1.goneMs);})]);
++  clearTimeout(timer);
++  const until=Date.now()+childLimitsV1.goneMs;
++  while((left=leftOverV1(groups,mark)).length>0&&Date.now()<until)await new Promise(done=>setTimeout(done,50));
++  for(const pid of left)try{process.kill(pid,"SIGKILL");}catch{}
++  if(left.length>0)throw Error(`${left.length} child processes were left over (pids ${left.join(", ")})`);
++  if(crowded.length>0)throw Error(`a child started more processes than allowed (groups ${crowded.join(", ")})`);
++ }
++ return result;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🧒️children/🧬️warden.ts
+@@ -0,0 +1,32 @@
++import {spawn,spawnSync} from "node:child_process";
++
++const [deadline,most,...command]=process.argv.slice(2),parent=process.ppid;
++const worker=spawn(process.execPath,command,{stdio:["ignore","inherit","inherit"]});
++let over=false;
++
++/** 🪓️ Says why and ends the warden's whole process group, itself included; the worker never runs this, so a busy or hung worker cannot put it off. */
++function end(reason:"exit"|"deadline"|"orphaned"|"crowd",code:number|null):void{
++ if(over)return;
++ over=true;
++ const last=():void=>{
++  if(process.platform==="win32"){spawnSync("taskkill",["/t","/f","/pid",String(worker.pid)]);process.exit(0);}
++  try{process.kill(-process.pid,"SIGKILL");}catch{}
++  process.exit(1);
++ };
++ try{process.stdout.write(`\nwarden:${reason} ${code}\n`,last);}catch{last();}
++ setTimeout(last,500);
++}
++
++worker.on("exit",code=>end("exit",code));
++worker.on("error",()=>end("exit",null));
++process.stdout.on("error",()=>end("orphaned",null));
++process.stdin.on("end",()=>end("orphaned",null));
++process.stdin.on("error",()=>end("orphaned",null));
++process.stdin.resume();
++setTimeout(()=>end("deadline",null),Number(deadline));
++setInterval(()=>{
++ if(process.ppid!==parent)return end("orphaned",null);
++ if(process.platform==="win32")return;
++ const rows=spawnSync("ps",["-A","-o","pgid="],{encoding:"utf8",timeout:1000});
++ if(rows.status===0&&rows.stdout.split("\n").filter(line=>Number(line)===process.pid).length>Number(most))end("crowd",null);
++},250);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🧒️children/🧬️child.ts
+@@ -0,0 +1,11 @@
++import {spawn} from "node:child_process";
++
++const [mode,mark,count]=process.argv.slice(2),safety=()=>setTimeout(()=>process.exit(9),20_000);
++const grandchild=(detached:boolean)=>{const child=spawn(process.execPath,[import.meta.path,"idle",mark!],{detached,stdio:"ignore"});child.unref();return child.pid;};
++
++if(mode==="idle")safety();
++if(mode==="family"){console.log(`pids ${process.pid} ${grandchild(false)}`);safety();}
++if(mode==="crowd"){for(let at=0;at<Number(count);at++)grandchild(false);safety();}
++if(mode==="escape"){console.log(`pids ${grandchild(true)}`);}
++if(mode==="busy"){const until=Date.now()+20_000;while(Date.now()<until){}}
++if(mode==="brief")setTimeout(()=>{console.log("done");},300);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🧒️children/🧬️parent.ts
+@@ -0,0 +1,11 @@
++import {join} from "node:path";
++import {withChildrenV1} from "./🟦️.ts";
++
++const mark=process.argv[2]!;
++setTimeout(()=>process.exit(9),20_000);
++await withChildrenV1(mark,async start=>{
++ const child=await start([join(import.meta.dirname,"🧬️child.ts"),"family",mark],{deadlineMs:15_000});
++ while(!/pids \d+ \d+/u.test(child.output()))await new Promise(done=>setTimeout(done,20));
++ console.log(`${child.pid} ${/pids (\d+ \d+)/u.exec(child.output())![1]}`);
++ await child.ended;
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🧒️children/🚼️orphans.ts
+@@ -0,0 +1,59 @@
++import {afterAll,expect,test} from "bun:test";
++import {spawn} from "node:child_process";
++import {mkdtempSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {childLimitsV1,leftOverV1,withChildrenV1} from "./🟦️.ts";
++
++const mark=mkdtempSync(join(tmpdir(),"children-")),child=join(import.meta.dirname,"🧬️child.ts");
++const alive=()=>leftOverV1(new Set(),mark);
++const gone=async(within:number)=>{const until=Date.now()+within;while(alive().length>0&&Date.now()<until)await new Promise(done=>setTimeout(done,50));return alive();};
++afterAll(()=>{for(const pid of alive())try{process.kill(pid,"SIGKILL");}catch{}rmSync(mark,{recursive:true,force:true});});
++
++test("a killed parent takes its children and grandchildren with it, long before their deadline",async()=>{
++ const parent=spawn(process.execPath,[join(import.meta.dirname,"🧬️parent.ts"),mark],{stdio:["ignore","pipe","inherit"]});
++ let said="";
++ try{
++  parent.stdout!.on("data",chunk=>{said+=String(chunk);});
++  const until=Date.now()+8_000;
++  while(!/^\d+ \d+ \d+$/mu.test(said)&&Date.now()<until)await new Promise(done=>setTimeout(done,20));
++  const pids=/^(\d+) (\d+) (\d+)$/mu.exec(said)!.slice(1).map(Number);
++  for(const pid of pids)expect(()=>process.kill(pid,0)).not.toThrow();
++  parent.kill("SIGKILL");
++  expect(await gone(5_000)).toEqual([]);
++ }finally{parent.kill("SIGKILL");}
++},20_000);
++
++test("a child ends at its own deadline, even while it blocks",async()=>{
++ await withChildrenV1(mark,async start=>{
++  for(const mode of ["idle","busy"])expect((await (await start([child,mode,mark],{deadlineMs:1_000})).ended).reason).toBe("deadline");
++ });
++ expect(alive()).toEqual([]);
++},20_000);
++
++test("never more children at once than the limit",async()=>{
++ let running=0,most=0;
++ await withChildrenV1(mark,start=>Promise.all(Array.from({length:10},async()=>{
++  const one=await start([child,"brief",mark]);
++  most=Math.max(most,++running);
++  const end=await one.ended;
++  running--;
++  expect([end.reason,end.code,end.stdout]).toEqual(["exit",0,"done\n"]);
++ })));
++ expect(most).toBe(childLimitsV1.atOnce);
++},30_000);
++
++test("children still running when the test leaves are ended and counted",async()=>{
++ await expect(withChildrenV1(mark,async start=>{await start([child,"family",mark],{deadlineMs:10_000});throw Error("the test failed");})).rejects.toThrow("the test failed");
++ expect(alive()).toEqual([]);
++},20_000);
++
++test.skipIf(process.platform==="win32")("a child that multiplies is ended and fails the test",async()=>{
++ await expect(withChildrenV1(mark,async start=>{await (await start([child,"crowd",mark,"6"],{deadlineMs:8_000,most:4})).ended;})).rejects.toThrow("more processes than allowed");
++ expect(alive()).toEqual([]);
++},20_000);
++
++test.skipIf(process.platform==="win32")("a process that left its group is found and fails the test",async()=>{
++ await expect(withChildrenV1(mark,async start=>{await (await start([child,"escape",mark])).ended;})).rejects.toThrow("left over");
++ expect(await gone(2_000)).toEqual([]);
++},20_000);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔌️unsaved-apply.ts
+@@ -0,0 +1,77 @@
++import {afterAll,expect,test} from "bun:test";
++import {readFileSync,renameSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import {blobPathV1,readEventSpansV1,storePathsV1} from "../../📒️journal/🟦️.ts";
++import {listConflictsV1} from "../📣️conflicts/🟦️.ts";
++import {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
++import {changeV1,deadLockV1,hashV1,keepStateV1,removeTemporaryV1,sharedV1,startedV1,temporaryV1,textsV1,type RowV1,type StepV1} from "./🔌️unsaved-apply-world.ts";
++import cases from "./🧫️fixtures/🔌️unsaved-apply.json" with {type:"json"};
++
++type Who={name:string;options:ReplicaOptionsV1;replica?:ReplicaV1};
++type Order="publish-first"|"follow-first";
++type Age="young"|"old";
++const fast={pollMilliseconds:10,scanSeconds:1,debounceMilliseconds:5,persistMilliseconds:0,restartJitterMilliseconds:0,minimumUptimeMilliseconds:0,logFiles:[] as string[]},weeks=21*86_400_000,youngMilliseconds=600_000,oldMilliseconds=20;
++afterAll(removeTemporaryV1);
++
++async function damage(store:string,fault:string,rows:readonly StepV1[]):Promise<()=>void>{
++ if(fault==="blob-missing"){const blob=blobPathV1(store,hashV1(rows.filter(step=>step.text!==undefined).at(-1)!.text!));renameSync(blob,`${blob}.away`);return ()=>renameSync(`${blob}.away`,blob);}
++ if(fault==="journal-cut"){const segment=join(storePathsV1(store).origins,"a","segments","000000000000.jsonl"),whole=readFileSync(segment);writeFileSync(segment,whole.subarray(0,whole.length-40));return ()=>writeFileSync(segment,whole);}
++ return ()=>{};
++}
++
++async function run(row:RowV1,order:Order,age:Age){
++ const store=temporaryV1(),make=(name:string):Who=>({name,options:{worktree:temporaryV1(),storeRoot:store,originId:name,groupId:"g1",...fast,concurrentEditMilliseconds:age==="young"?youngMilliseconds:oldMilliseconds}}),a=make("a"),b=make("b");
++ let past=row.weeks?weeks:0;
++ a.options={...a.options,now:()=>Date.now()-past};
++ for(const [path,text] of [[".gitignore",".cache/\n"],["edit.txt","edit v1\n"],["gone.txt","gone\n"]])changeV1(a.options.worktree,{write:path,text});
++ await seedV1(a.options);await joinV1(b.options);
++ for(const who of [a,b])who.replica=await openReplicaV1(who.options);
++ const settle=async()=>{for(let round=0;round<(row.backlog>0?8:4);round++){for(const who of [a,b])await publishOnceV1(who.replica!);for(const who of [a,b])await followOnceV1(who.replica!);}};
++ await settle();
++ const restores=[keepStateV1(b.options.worktree)];
++ let heal=()=>{};
++ for(const [round,steps] of row.apply.entries()){
++  for(const step of steps)changeV1(a.options.worktree,step);
++  if(steps.length===0)for(let index=0;index<row.backlog;index++)changeV1(a.options.worktree,{write:`bulk/${index}`,text:`${index}\n`});
++  await publishOnceV1(a.replica!);
++  if(round===row.apply.length-1)heal=await damage(store,row.fault,steps);
++  if(round<row.followed)await followOnceV1(b.replica!);
++ }
++ if(row.applyB.length>0){
++  restores.push(keepStateV1(a.options.worktree));
++  for(const steps of row.applyB){for(const step of steps)changeV1(b.options.worktree,step);await publishOnceV1(b.replica!);await followOnceV1(a.replica!);}
++ }
++ const restarted=row.applyB.length>0?[a,b]:[b];
++ for(const restore of restores)restore();
++ for(const who of restarted)deadLockV1(who.options.worktree,who.name);
++ past=0;
++ if(row.again.length>0){for(const step of row.again)changeV1(a.options.worktree,step);await publishOnceV1(a.replica!);}
++ for(const step of row.person)changeV1(b.options.worktree,step);
++ if(age==="old")await Bun.sleep(oldMilliseconds*4);
++ const events=(origin:string)=>readEventSpansV1(store,origin,undefined).then(read=>read.events,()=>[]),before={a:(await events("a")).length,b:(await events("b")).length};
++ for(const who of restarted){who.replica=await openReplicaV1(row.stalled&&who===b?{...who.options,catchUpMilliseconds:0}:who.options);await startedV1(who.replica);}
++ const published:Record<string,unknown[]>={};
++ for(const who of restarted){
++  if(order==="follow-first")await followOnceV1(who.replica!);
++  await publishOnceV1(who.replica!);
++  if(order==="publish-first"){await followOnceV1(who.replica!);await publishOnceV1(who.replica!);}
++  published[who.name]=(await events(who.name)).slice(before[who.name as "a"|"b"]).map(event=>({[event.operation]:event.path,base:(event as {base?:string|null}).base??null}));
++ }
++ heal();
++ await settle();
++ const texts=[...textsV1(a.options.worktree),...textsV1(b.options.worktree)],conflicts=(await listConflictsV1(store)).length>0;
++ const seen={published:row.publishedByB===null?"any":published.b,publishedByA:row.applyB.length>0?published.a:[],a:sharedV1(a.options.worktree),b:sharedV1(b.options.worktree),missing:row.kept.filter(text=>!texts.includes(text)),conflicts};
++ for(const who of [a,b])await closeReplicaV1(who.replica!);
++ return seen;
++}
++
++for(const order of ["publish-first","follow-first"] as Order[])for(const age of ["young","old"] as Age[])for(const row of cases as RowV1[]){
++ if(row.weeks&&age==="young")continue;
++ test(`[${order} ${age}] ${row.name}`,async()=>{
++  const seen=await run(row,order,age),shared=row.shared??seen.b;
++  if(row.backlog>0)for(const tree of [seen.a,seen.b])delete tree.bulk;
++  const expected={published:row.publishedByB===null?"any":row.publishedByB.map(event=>({put:event.put,base:hashV1(event.base)})),publishedByA:[],a:shared,b:shared,missing:[],conflicts:row.conflict};
++  if(JSON.stringify(seen)!==JSON.stringify(expected))console.log(`SEEN [${order} ${age}] ${row.name} :: ${JSON.stringify(seen).slice(0,600)}`);
++  expect(seen).toEqual(expected);
++ },120_000);
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔌️unsaved-apply-world.ts
+@@ -0,0 +1,42 @@
++import {cpSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++
++/** 🔌️ One change a person or a test makes to a worktree. */
++export type StepV1=Readonly<{write?:string;text?:string;remove?:string;link?:string;target?:string}>;
++/** 🔌️ One row of the shared table `🧫️fixtures/🔌️unsaved-apply.json`: what a publishes and b applies (`apply`, one entry per round; `applyB` the other way), what a changes while b is down (`again`), what a person changes on b before the start (`person`), and what has to hold afterwards. */
++export type RowV1=Readonly<{name:string;apply:StepV1[][];applyB:StepV1[][];again:StepV1[];person:StepV1[];followed:number;backlog:number;stalled:boolean;weeks:boolean;fault:string;shared:Record<string,string>|null;publishedByB:Readonly<{put:string;base:string}>[]|null;kept:string[];conflict:boolean}>;
++
++const scratch:string[]=[];
++let tick=1_700_000_000;
++export const temporaryV1=():string=>{const path=mkdtempSync(join(tmpdir(),"unsaved-"));scratch.push(path);return path;};
++export const removeTemporaryV1=():void=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});};
++export const hashV1=(text:string):string=>new Bun.CryptoHasher("sha256").update(text).digest("hex");
++
++export function changeV1(worktree:string,step:StepV1):void{
++ const at=(path:string)=>join(worktree,path);
++ if(step.remove!==undefined)rmSync(at(step.remove));
++ if(step.link!==undefined)symlinkSync(step.target!,at(step.link));
++ if(step.write!==undefined){mkdirSync(dirname(at(step.write)),{recursive:true});writeFileSync(at(step.write),step.text!);utimesSync(at(step.write),tick,tick++);}
++}
++
++export const sharedV1=(worktree:string):Record<string,string>=>Object.fromEntries(readdirSync(worktree).filter(name=>name!==".cache"&&name!==".gitignore").sort().map(name=>{const path=join(worktree,name),kind=lstatSync(path);return [name,kind.isSymbolicLink()?`-> ${readlinkSync(path)}`:kind.isDirectory()?`${readdirSync(path).length} files`:readFileSync(path,"utf8")];}));
++
++/** 🧺️ The text of every file below `directory`, the copies set aside included. */
++export const textsV1=(directory:string):string[]=>existsSync(directory)?readdirSync(directory,{withFileTypes:true}).flatMap(item=>item.isDirectory()?textsV1(join(directory,item.name)):item.isFile()?[readFileSync(join(directory,item.name),"utf8")]:[]):[];
++
++/** 💾️ Copies the local state of `worktree` and answers how to put it back, as a crash that saved nothing since would leave it. */
++export function keepStateV1(worktree:string):()=>void{
++ const state=join(worktree,".cache","f"),saved=join(temporaryV1(),"state");
++ cpSync(state,saved,{recursive:true,preserveTimestamps:true});
++ return ()=>{rmSync(state,{recursive:true,force:true});cpSync(saved,state,{recursive:true,preserveTimestamps:true});};
++}
++
++/** 🪦️ Leaves the lock of a daemon that is gone. */
++export const deadLockV1=(worktree:string,originId:string):void=>writeFileSync(join(worktree,".cache","f","daemon.lock"),JSON.stringify({version:1,pid:2147483646,startMs:1,originId}));
++
++/** 🔔️ Arms the wait for a complete follow as the daemon does after a start; an engine without that wait has nothing to arm. */
++export const startedV1=async(replica:unknown):Promise<void>=>{const module=await import("../🐢️behind/🟦️.ts" as string).catch(()=>undefined);module?.markBehindV1(replica);};
++
++/** 🧮️ The shared tree with the files of a backlog counted instead of listed. */
++export const summaryV1=(tree:Record<string,string>):Record<string,string>=>Object.fromEntries(Object.entries(tree).map(([name,text])=>[name,name==="bulk"?"…":text]));
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔌️unsaved-apply-crash.ts
+@@ -0,0 +1,47 @@
++import {afterAll,expect,test} from "bun:test";
++import {join} from "node:path";
++import {withChildrenV1} from "../../🛡️resilience/🧪️tests/🧒️children/🟦️.ts";
++import {readEventSpansV1} from "../../📒️journal/🟦️.ts";
++import {listConflictsV1} from "../📣️conflicts/🟦️.ts";
++import {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
++import {changeV1,hashV1,removeTemporaryV1,sharedV1,startedV1,temporaryV1,textsV1,type RowV1} from "./🔌️unsaved-apply-world.ts";
++import cases from "./🧫️fixtures/🔌️unsaved-apply.json" with {type:"json"};
++
++type Who={name:string;options:ReplicaOptionsV1;replica?:ReplicaV1};
++const fast={pollMilliseconds:10,scanSeconds:1,debounceMilliseconds:5,persistMilliseconds:0,restartJitterMilliseconds:0,minimumUptimeMilliseconds:0,logFiles:[] as string[]};
++afterAll(removeTemporaryV1);
++const rows=(cases as RowV1[]).filter(row=>row.applyB.length===0&&row.apply.length===1&&row.followed===1&&row.fault==="none");
++
++for(const order of ["publish-first","follow-first"])for(const row of rows)test(`real process death [${order}] ${row.name}`,async()=>{
++ const store=temporaryV1(),make=(name:string):Who=>({name,options:{worktree:temporaryV1(),storeRoot:store,originId:name,groupId:"g1",...fast}}),a=make("a"),b=make("b");
++ for(const [path,text] of [[".gitignore",".cache/\n"],["edit.txt","edit v1\n"],["gone.txt","gone\n"]])changeV1(a.options.worktree,{write:path,text});
++ await seedV1(a.options);await joinV1(b.options);
++ for(const who of [a,b])who.replica=await openReplicaV1(who.options);
++ const settle=async()=>{for(let round=0;round<4;round++){for(const who of [a,b])await publishOnceV1(who.replica!);for(const who of [a,b])await followOnceV1(who.replica!);}};
++ await settle();
++ await closeReplicaV1(b.replica!);
++ for(const step of row.apply[0]!)changeV1(a.options.worktree,step);
++ await publishOnceV1(a.replica!);
++ await withChildrenV1(b.options.worktree,async start=>{
++  const child=await start([join(import.meta.dirname,"🧬️unsaved-follow.ts"),JSON.stringify(b.options)],{deadlineMs:15_000});
++  let ended=false;void child.ended.then(()=>{ended=true;});
++  while(!child.output().includes("applied")&&!ended)await new Promise(done=>setTimeout(done,20));
++  expect(child.output()).toContain("applied");
++  child.stop();await child.ended;
++ });
++ if(row.again.length>0){for(const step of row.again)changeV1(a.options.worktree,step);await publishOnceV1(a.replica!);}
++ for(const step of row.person)changeV1(b.options.worktree,step);
++ const events=()=>readEventSpansV1(store,"b",undefined).then(read=>read.events,()=>[]),before=(await events()).length;
++ b.replica=await openReplicaV1(b.options);await startedV1(b.replica);
++ if(order==="follow-first")await followOnceV1(b.replica);
++ await publishOnceV1(b.replica);
++ if(order==="publish-first"){await followOnceV1(b.replica);await publishOnceV1(b.replica);}
++ const published=(await events()).slice(before).map(event=>({[event.operation]:event.path,base:(event as {base?:string|null}).base??null}));
++ await settle();
++ const shared=row.shared??sharedV1(b.options.worktree),texts=[...textsV1(a.options.worktree),...textsV1(b.options.worktree)];
++ const seen={published:row.publishedByB===null?"any":published,a:sharedV1(a.options.worktree),b:sharedV1(b.options.worktree),missing:row.kept.filter(text=>!texts.includes(text)),conflicts:(await listConflictsV1(store)).length>0};
++ const expected={published:row.publishedByB===null?"any":row.publishedByB.map(event=>({put:event.put,base:hashV1(event.base)})),a:shared,b:shared,missing:[] as string[],conflicts:row.conflict};
++ for(const who of [a,b])await closeReplicaV1(who.replica!);
++ if(!Bun.deepEquals(seen,expected))console.log(`SEEN [${order}] ${row.name} :: ${JSON.stringify(seen).slice(0,500)}`);
++ expect(seen).toEqual(expected);
++},30_000);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔌️unsaved-apply-set.ts
+@@ -0,0 +1,55 @@
++import {afterAll,expect,test} from "bun:test";
++import {installKillPointsV1,KillPointV1} from "../../🛡️resilience/🧪️tests/💥️killpoints.ts";
++import {changeV1,deadLockV1,removeTemporaryV1,sharedV1,startedV1,temporaryV1,type RowV1} from "./🔌️unsaved-apply-world.ts";
++import cases from "./🧫️fixtures/🔌️unsaved-apply.json" with {type:"json"};
++
++const kill=await installKillPointsV1();
++const {readEventSpansV1}=await import("../../📒️journal/🟦️.ts");
++const {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1}=await import("../🟦️.ts");
++type ReplicaV1=import("../🟦️.ts").ReplicaV1;
++const row=(cases as RowV1[]).find(entry=>entry.name==="a set of several files is not published again")!;
++const fast={pollMilliseconds:10,scanSeconds:1,debounceMilliseconds:5,persistMilliseconds:0,restartJitterMilliseconds:0,minimumUptimeMilliseconds:0,logFiles:[] as string[]};
++afterAll(async()=>{await kill.disarm();removeTemporaryV1();});
++
++async function trial(index:number,order:string):Promise<Readonly<{state:"past"|"untouched"|"partial"|"written";wrong?:string}>>{
++ kill.reset();
++ const store=temporaryV1(),options=(name:string)=>({worktree:temporaryV1(),storeRoot:store,originId:name,groupId:"g1",...fast}),a=options("a"),b=options("b");
++ for(const [path,text] of [[".gitignore",".cache/\n"],["edit.txt","edit v1\n"],["gone.txt","gone\n"]])changeV1(a.worktree,{write:path,text});
++ await seedV1(a);await joinV1(b);
++ const one=await openReplicaV1(a);let two:ReplicaV1=await openReplicaV1(b);
++ const settle=async()=>{for(let round=0;round<3;round++){for(const who of [one,two])await publishOnceV1(who);for(const who of [one,two])await followOnceV1(who);}};
++ await settle();
++ const old=sharedV1(b.worktree);
++ for(const step of row.apply[0]!)changeV1(a.worktree,step);
++ await publishOnceV1(one);
++ kill.reset();kill.arm(index,"before");
++ let died=false;
++ try{await followOnceV1(two);}catch(error){if(!(error instanceof KillPointV1))throw error;died=true;}
++ const reached=kill.count()>index;
++ await kill.disarm();
++ const found=sharedV1(b.worktree),names=new Set([...Object.keys(old),...Object.keys(row.shared!)]),changed=[...names].filter(name=>old[name]!==row.shared![name]),written=changed.filter(name=>found[name]===row.shared![name]).length;
++ const state=!reached&&!died?"past":written===0?"untouched":written<changed.length?"partial":"written";
++ let wrong:string|undefined;
++ if(state==="partial"){
++  deadLockV1(b.worktree,"b");
++  const events=()=>readEventSpansV1(store,"b",undefined).then(read=>read.events,()=>[]),before=(await events()).length;
++  two=await openReplicaV1(b);await startedV1(two);
++  if(order==="follow-first")await followOnceV1(two);
++  await publishOnceV1(two);
++  await settle();
++  const published=(await events()).slice(before).map(event=>`${event.operation} ${event.path}`);
++  const seen={published,a:sharedV1(a.worktree),b:sharedV1(b.worktree)},expected={published:[],a:row.shared!,b:row.shared!};
++  if(!Bun.deepEquals(seen,expected))wrong=`kill ${index}: ${JSON.stringify(seen)}`;
++ }
++ await closeReplicaV1(one).catch(()=>{});await closeReplicaV1(two).catch(()=>{});
++ return {state,wrong};
++}
++
++for(const order of ["publish-first","follow-first"])test(`[${order}] a crash in the middle of a set: the set completes and nothing of it is published`,async()=>{
++ let partial=0;
++ const wrong:string[]=[];
++ for(let index=0;index<400;index++){const result=await trial(index,order);if(result.state==="past")break;if(result.state==="partial")partial++;if(result.wrong!==undefined)wrong.push(result.wrong);}
++ console.log(`SET [${order}] partial=${partial} wrong=${wrong.length} ${wrong[0]?.slice(0,300)??""}`);
++ expect(partial).toBeGreaterThan(0);
++ expect(wrong).toEqual([]);
++},250_000);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧬️unsaved-follow.ts
+@@ -0,0 +1,7 @@
++import {followOnceV1,openReplicaV1} from "../🟦️.ts";
++
++const options=JSON.parse(process.argv[2]!) as Parameters<typeof openReplicaV1>[0];
++const replica=await openReplicaV1({...options,persistMilliseconds:Number.MAX_SAFE_INTEGER});
++await followOnceV1(replica);
++console.log("applied");
++setInterval(()=>{},1_000);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔌️unsaved-apply.json
+@@ -0,0 +1,20 @@
++[
++ {"name": "an applied edit is not published again", "apply": [[{"write": "edit.txt", "text": "edit v3\n"}]], "applyB": [], "again": [], "person": [], "weeks": false, "fault": "none", "shared": {"edit.txt": "edit v3\n", "gone.txt": "gone\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 1, "backlog": 0, "stalled": false},
++ {"name": "an applied new file is not published again", "apply": [[{"write": "new.txt", "text": "new\n"}]], "applyB": [], "again": [], "person": [], "weeks": false, "fault": "none", "shared": {"edit.txt": "edit v1\n", "gone.txt": "gone\n", "new.txt": "new\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 1, "backlog": 0, "stalled": false},
++ {"name": "an applied delete is not published again", "apply": [[{"remove": "gone.txt"}]], "applyB": [], "again": [], "person": [], "weeks": false, "fault": "none", "shared": {"edit.txt": "edit v1\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 1, "backlog": 0, "stalled": false},
++ {"name": "an applied link is not published again", "apply": [[{"link": "pointer", "target": "edit.txt"}]], "applyB": [], "again": [], "person": [], "weeks": false, "fault": "none", "shared": {"edit.txt": "edit v1\n", "gone.txt": "gone\n", "pointer": "-> edit.txt"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 1, "backlog": 0, "stalled": false},
++ {"name": "a newer edit survives a restart that never saved the older apply", "apply": [[{"write": "edit.txt", "text": "edit v3\n"}]], "applyB": [], "again": [{"write": "edit.txt", "text": "edit v4\n"}], "person": [], "weeks": false, "fault": "none", "shared": {"edit.txt": "edit v4\n", "gone.txt": "gone\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 1, "backlog": 0, "stalled": false},
++ {"name": "a recreated file survives a restart that never saved its delete", "apply": [[{"remove": "gone.txt"}]], "applyB": [], "again": [{"write": "gone.txt", "text": "gone again\n"}], "person": [], "weeks": false, "fault": "none", "shared": {"edit.txt": "edit v1\n", "gone.txt": "gone again\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 1, "backlog": 0, "stalled": false},
++ {"name": "a newer delete and a newer edit survive too", "apply": [[{"write": "edit.txt", "text": "edit v3\n"}, {"write": "new.txt", "text": "new\n"}]], "applyB": [], "again": [{"remove": "edit.txt"}, {"write": "new.txt", "text": "newer\n"}], "person": [], "weeks": false, "fault": "none", "shared": {"gone.txt": "gone\n", "new.txt": "newer\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 1, "backlog": 0, "stalled": false},
++ {"name": "an edit a person made after the crash is theirs, on top of what was applied", "apply": [[{"write": "edit.txt", "text": "edit v3\n"}]], "applyB": [], "again": [], "person": [{"write": "edit.txt", "text": "mine on v3\n"}], "weeks": false, "fault": "none", "shared": {"edit.txt": "mine on v3\n", "gone.txt": "gone\n"}, "publishedByB": [{"put": "edit.txt", "base": "edit v3\n"}], "kept": [], "conflict": false, "followed": 1, "backlog": 0, "stalled": false},
++ {"name": "a set of several files is not published again", "apply": [[{"write": "edit.txt", "text": "edit v3\n"}, {"write": "new.txt", "text": "new\n"}, {"remove": "gone.txt"}, {"write": "extra.txt", "text": "extra\n"}]], "applyB": [], "again": [], "person": [], "weeks": false, "fault": "none", "shared": {"edit.txt": "edit v3\n", "new.txt": "new\n", "extra.txt": "extra\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 1, "backlog": 0, "stalled": false},
++ {"name": "a set with a missing content publishes nothing old and completes later", "apply": [[{"write": "edit.txt", "text": "edit v3\n"}, {"write": "new.txt", "text": "new\n"}]], "applyB": [], "again": [], "person": [], "weeks": false, "fault": "blob-missing", "shared": {"edit.txt": "edit v3\n", "gone.txt": "gone\n", "new.txt": "new\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 1, "backlog": 0, "stalled": false},
++ {"name": "a journal that ends early publishes nothing old and completes later", "apply": [[{"write": "edit.txt", "text": "edit v3\n"}, {"write": "new.txt", "text": "new\n"}]], "applyB": [], "again": [], "person": [], "weeks": false, "fault": "journal-cut", "shared": {"edit.txt": "edit v3\n", "gone.txt": "gone\n", "new.txt": "new\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 1, "backlog": 0, "stalled": false},
++ {"name": "two machines that restart together publish nothing of each other", "apply": [[{"write": "edit.txt", "text": "edit v3\n"}]], "applyB": [[{"write": "theirs.txt", "text": "from b\n"}]], "again": [], "person": [], "weeks": false, "fault": "none", "shared": {"edit.txt": "edit v3\n", "gone.txt": "gone\n", "theirs.txt": "from b\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 1, "backlog": 0, "stalled": false},
++ {"name": "a state that is weeks behind the files it applied publishes nothing old", "apply": [[{"write": "edit.txt", "text": "edit v2\n"}, {"write": "new.txt", "text": "new 1\n"}], [{"remove": "gone.txt"}, {"write": "edit.txt", "text": "edit v3\n"}], [{"write": "gone.txt", "text": "gone back\n"}, {"remove": "new.txt"}], [{"write": "new.txt", "text": "new 2\n"}]], "applyB": [], "again": [], "person": [], "weeks": true, "fault": "none", "shared": {"edit.txt": "edit v3\n", "gone.txt": "gone back\n", "new.txt": "new 2\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 4, "backlog": 0, "stalled": false},
++ {"name": "a machine that was away for weeks publishes nothing old", "apply": [[{"write": "edit.txt", "text": "edit v2\n"}, {"write": "new.txt", "text": "new 1\n"}], [{"remove": "gone.txt"}, {"write": "edit.txt", "text": "edit v3\n"}], [{"write": "gone.txt", "text": "gone back\n"}, {"remove": "new.txt"}], [{"write": "new.txt", "text": "new 2\n"}]], "applyB": [], "again": [], "person": [], "weeks": true, "fault": "none", "shared": {"edit.txt": "edit v3\n", "gone.txt": "gone back\n", "new.txt": "new 2\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 0, "backlog": 0, "stalled": false},
++ {"name": "a state weeks behind with files from the middle of the history publishes nothing old", "apply": [[{"write": "edit.txt", "text": "edit v2\n"}, {"write": "new.txt", "text": "new 1\n"}], [{"remove": "gone.txt"}, {"write": "edit.txt", "text": "edit v3\n"}], [{"write": "gone.txt", "text": "gone back\n"}, {"remove": "new.txt"}], [{"write": "new.txt", "text": "new 2\n"}]], "applyB": [], "again": [], "person": [], "weeks": true, "fault": "none", "shared": {"edit.txt": "edit v3\n", "gone.txt": "gone back\n", "new.txt": "new 2\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 2, "backlog": 0, "stalled": false},
++ {"name": "a backlog above the probe limit behind a state from the middle of the history publishes nothing old", "apply": [[{"write": "edit.txt", "text": "edit v2\n"}, {"write": "new.txt", "text": "new 1\n"}], [{"remove": "gone.txt"}, {"write": "edit.txt", "text": "edit v3\n"}], [], [{"write": "gone.txt", "text": "gone back\n"}, {"remove": "new.txt"}], [{"write": "new.txt", "text": "new 2\n"}]], "applyB": [], "again": [], "person": [], "weeks": true, "fault": "none", "shared": {"edit.txt": "edit v3\n", "gone.txt": "gone back\n", "new.txt": "new 2\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 2, "backlog": 5200, "stalled": false},
++ {"name": "a backlog the fence cannot take in within one round hides nothing old", "apply": [[{"write": "edit.txt", "text": "edit v2\n"}, {"write": "new.txt", "text": "new 1\n"}], [{"remove": "gone.txt"}, {"write": "edit.txt", "text": "edit v3\n"}], [], [{"write": "gone.txt", "text": "gone back\n"}, {"remove": "new.txt"}], [{"write": "new.txt", "text": "new 2\n"}]], "applyB": [], "again": [], "person": [], "weeks": true, "fault": "none", "shared": {"edit.txt": "edit v3\n", "gone.txt": "gone back\n", "new.txt": "new 2\n"}, "publishedByB": [], "kept": [], "conflict": false, "followed": 2, "backlog": 5200, "stalled": true},
++ {"name": "an edit of a person and a newer edit from elsewhere are a conflict that keeps both", "apply": [[{"write": "edit.txt", "text": "edit v3\n"}]], "applyB": [], "again": [{"write": "edit.txt", "text": "edit v4\n"}], "person": [{"write": "edit.txt", "text": "mine on v3\n"}], "weeks": false, "fault": "none", "shared": null, "publishedByB": null, "kept": ["edit v4\n", "mine on v3\n"], "conflict": true, "followed": 1, "backlog": 0, "stalled": false}
++]

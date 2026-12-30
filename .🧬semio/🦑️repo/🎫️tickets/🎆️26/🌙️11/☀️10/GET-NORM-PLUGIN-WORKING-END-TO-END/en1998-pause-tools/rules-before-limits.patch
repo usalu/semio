@@ -1,0 +1,2259 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/README.md b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/README.md
+index 690f0f4..a0f33f9 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/README.md
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/README.md
+@@ -15,7 +15,7 @@ Partial. The TypeScript twins and codecs are tested, and an independent Python r
+ 
+ ### What is covered
+ 
+-Part 1 building checks: design spectrum (all four branches, beta = 0.2) and damping correction, vertical spectrum, base shear F_b with gamma_I, q and lambda, force distribution F_i, fundamental period (C_t, given, Rayleigh), accidental torsion delta = 1 + 0.6 x/L_e (simplified procedure only if the plan is regular), elevation regularity (soft storey below 0.70 of the storey above, q reduced by 20 %), drift d_r nu / (theta h), P-delta tiers, radiation damping k_f/k_s of at least 1.5, component combination E_x + 0.3 E_y, masonry simplified rule. Parts 2 to 6 simplified checks: bridges (isolated or fixed, bearing displacement), assessment (return-period factor, knowledge levels), silos and tanks (Housner), towers and chimneys, foundations, retaining walls. A zero resistance with a positive demand now fails. The NA-DE plateau acceleration S_aP,R and the ground combination are model inputs.
++Part 1 building checks: design spectrum (all four branches, beta = 0.2) and damping correction, vertical spectrum, base shear F_b with gamma_I, q and lambda, force distribution F_i, fundamental period (C_t, given, Rayleigh), accidental torsion delta = 1 + 0.6 x/L_e for a symmetric plan, left with an unverified basis because EN 1998-1 4.3.3.2.4(2) may ask for 1.2, and 1 + 1.2 x/L_e when the centres of mass and stiffness are apart (shown as information, the storey shears are checked; an irregular plan leaves them open), elevation regularity (soft storey below 0.70 of the storey above, q reduced by 20 %), drift d_r nu / (theta h), P-delta tiers, radiation damping k_f/k_s of at least 1.5, component combination E_x + 0.3 E_y, masonry simplified rule. Parts 2 to 6 simplified checks: bridges (isolated or fixed, bearing displacement), assessment (return-period factor, knowledge levels), silos and tanks (Housner), towers and chimneys, foundations, retaining walls. A zero resistance with a positive demand now fails. The NA-DE plateau acceleration S_aP,R and the ground combination are model inputs.
+ 
+ Checks on further model inputs:
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+index 1d4f677..13d8955 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+@@ -436,7 +436,7 @@ fn torsion_uses_the_plan_dimension_perpendicular_to_the_action() {
+         building.systems[0].direction = if direction == "y" { semio_s_artifact_norm_en1998_model::AnalysisDirection::Y } else { semio_s_artifact_norm_en1998_model::AnalysisDirection::X };
+         let r = respond(&site, building);
+         let (perpendicular, offset) = if direction == "y" { (30.0, 2.0) } else { (18.0, 1.0) };
+-        near(r.systems[0].delta, 1.0 + 0.6 * (0.5 * perpendicular + offset) / perpendicular, "torsion factor");
++        near(r.systems[0].delta, 1.0 + 1.2 * (0.5 * perpendicular + offset) / perpendicular, "torsion factor");
+     }
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️response/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️response/🦀️.rs
+index 41d2a33..6651580 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️response/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️response/🦀️.rs
+@@ -84,16 +84,7 @@ fn system_response(site: &Site, building: &En1998Building, system: &super::model
+     let base = part_1::design_base_shear(Some(system), building.elevation_regular, building.storeys.len(), total_mass, t1, site.a_gr, site.gamma_i, site.s, site.tb, site.tc, site.td);
+     let effects = building_effects::of(building, Some(system), &base, masses, heights, GroundMotion { a_g: site.a_gr, gamma_i: site.gamma_i, s: site.s, tb: site.tb, tc: site.tc, td: site.td });
+     let (f_b, forces, shears) = effects.map_or_else(|| (0.0, vec![0.0; masses.len()], vec![0.0; masses.len()]), |e| (e.base_shear_n, e.forces_n, e.shears_n));
+-    let plan = if along_y { building.plan_width_m } else { building.plan_length_m };
+-    let delta = if building.plan_width_m > 0.0 && building.plan_length_m > 0.0 {
+-        let e0 = building.storeys.iter().map(|s| {
+-            let (cs_x, cs_y, _) = wall_plan::stiffness_centre_of(&building.members, s);
+-            if along_y { (s.centre_of_mass_x_m - cs_x).abs() } else { (s.centre_of_mass_y_m - cs_y).abs() }
+-        }).fold(0.0_f64, f64::max);
+-        part_1::torsion_amplification(0.5 * plan.max(1e-9) + e0, plan.max(1e-9))
+-    } else {
+-        1.0
+-    };
++    let delta = wall_plan::plan_torsion(building, along_y).map_or(1.0, |torsion| torsion.delta());
+     let twisted = |values: Vec<f64>| values.into_iter().map(|v| v * delta).collect();
+     SystemResponse { id: system.id.clone(), along_y, q: base.q_design.max(1.0), s_d: base.s_d, f_b, delta, forces: twisted(forces), shears: twisted(shears) }
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+index 144c964..eb34c32 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -930,6 +930,7 @@ def formulas() -> dict[str, float]:
+         "sve_t0_5": sve(0.5),
+         "sve_t2": sve(2.0),
+         "delta_x5_le10": 1 + 0.6 * 5 / 10,
++        "delta_planar_x5_le10": 1 + 1.2 * 5 / 10,
+         "drift_util": 0.012 * 0.5 / (0.0075 * 3.5),
+         "cqc_rho_0_9": rho(0.05, 1.0, 0.9),
+         "srss_3_4": 5.0,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌍️site-and-structures/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌍️site-and-structures/🐍️.py
+index 420cfc2..3174b77 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌍️site-and-structures/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌍️site-and-structures/🐍️.py
+@@ -99,7 +99,8 @@ def building_rows(doc, main, cite, out):
+         bid = b["id"]
+         gamma = main.GAMMA_I[doc["site"]["importanceClass"].strip().upper()]
+         row(out, f"en1998.1.{bid}.importance", 0.0, "info", gamma)
+-        row(out, f"en1998.1.{bid}.regularity.claim", 0.0, "pass" if b["planRegular"] and b["elevationRegular"] else "unverifiedBasis")
++        banned = (not b["elevationRegular"] and b["analysisMethod"] == "lf") or (not b["planRegular"] and b["structuralModel"] == "planar")
++        row(out, f"en1998.1.{bid}.regularity.claim", 1.0 if banned else 0.0, "fail" if banned else "pass" if b["planRegular"] and b["elevationRegular"] else "unverifiedBasis")
+         lx, ly = b["planWidthM"], b["planLengthM"]
+         slender = max(lx, ly) / min(lx, ly) / 4.0 if lx > 0 and ly > 0 else 0.0
+         recess = max(b.get("planEnvelopeGapRatio", 0.0), 0.0) / 0.05 if lx > 0 and ly > 0 else 0.0
+@@ -136,6 +137,11 @@ def assessment_rows(doc, main, cite, a_gr, s, tb, tc, td, gamma_i, out):
+         used = "ns" if (method == "derived" and pushover) or method == "pushover" else "nlth" if method == "nlth" else "lf" if method in ("derived", "lf") else "mrs"
+         ok = kl != "kl1" or used in ("lf", "mrs")
+         row(out, f"en1998.3.{a['id']}.analysisMethod", 0.0, "pass" if ok else "warning")
++        retrofit = a["retrofitChordRotationYieldRad" if limit_state == "dl" else "retrofitChordRotationUltimateRad"]
++        demand = abs(a["chordRotationDemandRad"])
++        if demand > 0 and retrofit > 0 and a["retrofitCapacitySource"].strip():
++            util = ratio(demand, retrofit / (cf * a["gammaEl"]) * (0.75 if limit_state == "sd" else 1.0))
++            row(out, f"en1998.3.{a['id']}.chordRotation", util, verdict(util, True), demand)
+ 
+ 
+ def housner(h_over_r):
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🕳️missing-inputs/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🕳️missing-inputs/🐍️.py
+index e843a9c..af46c13 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🕳️missing-inputs/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🕳️missing-inputs/🐍️.py
+@@ -127,7 +127,6 @@ def open_unless_failed(doc):
+         if b["nonstructuralWeightN"] > 0:
+             out(f"{key}.nonstructural.force", b["nonstructuralHeightM"], b["nonstructuralPeriodS"])
+         for s in b["systems"]:
+-            out(f"{key}.{s['id']}.torsion", covered(b["accidentalEccentricityRatio"]))
+             for st in b["storeys"]:
+                 out(f"{key}.{s['id']}.drift.{st['id']}", b["nu"])
+                 out(f"{key}.{s['id']}.storeyForces.{st['id']}", covered(b["accidentalEccentricityRatio"]), abs(st["driftYM" if s["direction"].lower() == "y" else "driftXM"]))
+@@ -184,7 +183,7 @@ def rows(doc):
+             out(f"en1998.2.{b['id']}.totalShear", FAIL)
+     for a in doc.get("assessments", []):
+         section = [a[k] for k in ("sectionDepthM", "sectionWidthM", "effectiveDepthM", "shearSpanM", "tensionSteelAreaM2", "steelYieldMpa", "concreteStrengthMpa")]
+-        capacities = [a["chordRotationYieldRad"], a["chordRotationUltimateRad"]]
++        capacities = [a[k] for k in ("chordRotationYieldRad", "chordRotationUltimateRad", "retrofitChordRotationYieldRad", "retrofitChordRotationUltimateRad")]
+         if a["chordRotationDemandRad"] == 0:
+             out(f"en1998.3.{a['id']}.chordRotation", OPEN if max(section[:5]) > 0 or max(capacities) > 0 else NONE)
+         if a["shearForceDemandN"] == 0:
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index 0fd1123..2db56eb 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -161,6 +161,13 @@ def gravity(storey):
+     return min(sums), max(sums)
+ 
+ 
++def centres_beyond_plan(doc):
++    """🎯️ One failing row per storey and direction whose centres of mass and stiffness are more than half the plan side apart, so that the edge lies farther from the centre of mass than the plan is long."""
++    sides = lambda b: (("X", b["planWidthM"]), ("Y", b["planLengthM"])) if min(b["planWidthM"], b["planLengthM"]) > 0 else ()
++    return [{"id": f"en1998.integrity.centre.buildings[id={b['id']}].storeys[id={st['id']}].centreOfMass{axis}M", "utilization": 1.0, "status": "fail"}
++            for b in doc.get("buildings", []) for st in b["storeys"] for axis, side in sides(b) if 2 * abs(st[f"centreOfMass{axis}M"] - st[f"centreOfStiffness{axis}M"]) > side * (1 + 1e-9)]
++
++
+ def load_categories(doc):
+     """🚦 One failing row for every variable action that takes psi_2 from the table of the other kind of structure: bridge traffic on a building, tower or silo, a building category on a bridge."""
+     storeys = [(f"buildings[id={x['id']}].storeys[id={st['id']}].variables[id={v['id']}].category", v["category"], False) for x in doc.get("buildings", []) for st in x["storeys"] for v in st.get("variables", [])]
+@@ -222,6 +229,11 @@ def amplification(theta):
+     return 1.0 if theta <= 0.1 else (1 / (1 - theta) if theta <= 0.3 else 1 / 0.7)
+ 
+ 
++def basis_of_delta(row, doubtful):
++    """🌀 EN 1998-1 4.3.3.2.4(2): a symmetric plan takes the factor 0.6, but whether 1.2 holds for two planar models is not confirmed, and an irregular plan needs a spatial model (4.2.3.1), so a passing row has an unverified basis; a failing one fails."""
++    return {**row, "status": "unverifiedBasis"} if doubtful and row["status"] == "pass" else row
++
++
+ CF = {"kl1": 1.35, "kl2": 1.20, "kl3": 1.00}
+ GAMMA_C, GAMMA_S, E_S = 1.5, 1.15, 200000.0
+ SHEAR = {"axial": 0.55, "cap": 5.0, "slope": 0.05, "base": 0.16, "rho_min": 0.5, "lv_slope": 0.16, "lv_cap": 5.0}
+@@ -581,12 +593,13 @@ def evaluate(doc):
+         out(f"en1998.1.{bid}.planDims", min(0.01 / smaller, 1e6) if smaller > 0 else 1e6)
+         types = {sy["systemType"].lower() for sy in b["systems"]}
+         has_frame, has_wall = bool(types & {"frame", "dual"}), bool(types & {"wall", "dual"})
+-        if b.get("multipleResistingSystems", False) and not (has_frame and has_wall and b["planRegular"]):
++        if b.get("multipleResistingSystems", False) and not (has_frame and has_wall and (b["planRegular"] or b["structuralModel"] == "spatial")):
+             rows.append({"id": f"en1998.1.{bid}.multipleSystems", "utilization": 1.0, "status": "fail"})
+         else:
+             out(f"en1998.1.{bid}.multipleSystems", 0.0)
+         applicable = b["elevationRegular"] and t1 <= 4.0 * tc and t1 <= 2.0
+-        rows.append({"id": f"en1998.1.{bid}.lfm", "utilization": 0.0, "status": "unverifiedBasis" if geotechnics.unverified([ground_ids(doc)[2]] + period_ids(b), annex) else "pass" if applicable else "warning"})
++        method = b["analysisMethod"]
++        rows.append({"id": f"en1998.1.{bid}.lfm", "utilization": 1.0, "status": "fail"} if method == "lf" and not applicable else {"id": f"en1998.1.{bid}.lfm", "utilization": 0.0, "status": "notApplicable" if method == "mrs" else "unverifiedBasis" if geotechnics.unverified([ground_ids(doc)[2]] + period_ids(b), annex) else "pass" if applicable else "warning"})
+         if lx > 0 and ly > 0:
+             for st in storeys:
+                 e0x, e0y = abs(st["centreOfMassXM"] - st["centreOfStiffnessXM"]), abs(st["centreOfMassYM"] - st["centreOfStiffnessYM"])
+@@ -645,12 +658,14 @@ def evaluate(doc):
+             demand = action + shear_ids(b, sy) + ([MODAL_RATIO] + stiffness_ids(b) if mass_share is not None else [])
+             directional.append((sid, direction, f_b, sy["baseShearResistanceN"], demand))
+             out(f"en1998.1.{bid}.{sid}.baseShear", f_b / max(sy["baseShearResistanceN"], 1e-9), demand)
+-            delta = 1.0
++            delta, symmetric = 1.0, False
+             if lx > 0 and ly > 0:
++                symmetric = all(abs(st[f"centreOfMass{axis}M"] - st[f"centreOfStiffness{axis}M"]) <= 1e-6 for st in storeys for axis in "XY")
+                 across = lx if direction == "y" else ly
+                 e0 = max(abs((st["centreOfMassXM"] - st["centreOfStiffnessXM"]) if direction == "y" else (st["centreOfMassYM"] - st["centreOfStiffnessYM"])) for st in storeys)
+-                delta = 1 + 0.6 * (0.5 * across + e0) / max(across, 1e-9)
+-                out(f"en1998.1.{bid}.{sid}.torsion", delta / 1.6, ["ndp.en1998.en.torsion.simplified-bound"])
++                edge = (0.5 * across + e0) / max(across, 1e-9)
++                delta = 1 + (0.6 if symmetric else 1.2) * edge
++                rows.append({"id": f"en1998.1.{bid}.{sid}.torsion", "utilization": 0.0, "status": "info", "value": delta})
+             limit_class = b.get("driftLimitClass", "ductile").lower()
+             theta_lim = DRIFT_THETA.get(limit_class, DRIFT_THETA["ductile"])
+             weights_above = [sum(gravity(st)[1] for st in storeys[i:]) for i in range(n)]
+@@ -659,6 +674,7 @@ def evaluate(doc):
+                 theta = weights_above[i] * drift / (shear[i] * st["heightM"]) if abs(shear[i]) > 1e-12 else math.inf
+                 v_amplified = shear[i] * delta * amplification(theta)
+                 out(f"en1998.1.{bid}.{sid}.storeyForces.{st['id']}", v_amplified / max(st["shearResistanceN"], 1e-9), demand)
++                rows[-1] = basis_of_delta(rows[-1], symmetric or not b["planRegular"])
+                 out(f"en1998.1.{bid}.{sid}.drift.{st['id']}", min(drift * b["nu"] / (theta_lim * st["heightM"]), 1e9), [f"ndp.en1998.en1.drift-theta.{limit_class if limit_class in DRIFT_THETA else 'ductile'}"])
+                 out(f"en1998.1.{bid}.{sid}.pdelta.{st['id']}", min(theta / 0.2, 1e9), demand)
+             if m_ov > 0:
+@@ -705,7 +721,7 @@ def evaluate(doc):
+             for own, other in ((x, y), (y, x)):
+                 envelope = max(own[2] + 0.3 * other[2], 0.3 * own[2] + other[2])
+                 out(f"en1998.1.{bid}.{own[0]}.componentCombination", envelope / max(own[3], 1e-9), own[4] + other[4])
+-    rows.extend(load_categories(doc))
++    rows.extend(load_categories(doc) + centres_beyond_plan(doc))
+     for a in doc.get("assessments", []):
+         ratio = cyclic_shear_utilisation(a)
+         if ratio is not None:
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1998-1/🥒️.feature b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1998-1/🥒️.feature
+index 8e58249..6652ca1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1998-1/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1998-1/🥒️.feature
+@@ -20,10 +20,10 @@ Feature: EN 1998 check outcome of committed documents
+       | pass-03 | shared://🧬️mutations/➖️remove-building/🔬️middle-row/🔣️.after.json | en1998.1.pad-2.sys-x.baseShear | unverifiedBasis | 0.129162421 | 1e-6 |
+       | pass-04 | shared://🧬️mutations/➖️remove-building/🔬️middle-row/🔣️.before.json | en1998.1.pad-1.sys-x.baseShear | unverifiedBasis | 0.129162421 | 1e-6 |
+       | pass-05 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | unverifiedBasis | 0.126 | 1e-6 |
+-      | pass-06 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | unverifiedBasis | 0.205462196 | 1e-6 |
++      | pass-06 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | unverifiedBasis | 0.252876549 | 1e-6 |
+       | pass-07 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.drift.s3 | unverifiedBasis | 0.19047619 | 1e-6 |
+       | pass-08 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.pdelta.s1 | unverifiedBasis | 0.801094388 | 1e-6 |
+-      | pass-09 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.torsion | unverifiedBasis | 0.8125 | 1e-6 |
++      | pass-09 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.torsion | info | 0 | 1e-6 |
+       | pass-10 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.storey.s1.planRegularity | pass | 0.577350269 | 1e-6 |
+       | pass-11 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.elevationRegularity.s1-s2 | unverifiedBasis | 0.661111111 | 1e-6 |
+       | pass-12 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.plan.slenderness | pass | 0.375 | 1e-6 |
+@@ -38,10 +38,10 @@ Feature: EN 1998 check outcome of committed documents
+       | pass-30 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.capacityDesign.joint.joint-2 | pass | 0.693333333 | 1e-6 |
+       | pass-32 | shared://🚦️check-outcome/seismic-rayleigh-gross/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | unverifiedBasis | 0.286057692 | 1e-6 |
+       | pass-33 | shared://🚦️check-outcome/seismic-rayleigh-cracked/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | unverifiedBasis | 0.206508743 | 1e-6 |
+-      | pass-34 | shared://🚦️check-outcome/seismic-rayleigh-gross/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | unverifiedBasis | 0.397441407 | 1e-6 |
+-      | pass-35 | shared://🚦️check-outcome/seismic-rayleigh-cracked/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | unverifiedBasis | 0.286918085 | 1e-6 |
++      | pass-34 | shared://🚦️check-outcome/seismic-rayleigh-gross/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | unverifiedBasis | 0.489158654 | 1e-6 |
++      | pass-35 | shared://🚦️check-outcome/seismic-rayleigh-cracked/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | unverifiedBasis | 0.35312995 | 1e-6 |
+       | fail-20 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | fail | 1.512 | 1e-6 |
+-      | fail-21 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | fail | 1.9558125 | 1e-6 |
++      | fail-21 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | fail | 2.629125 | 1e-6 |
+       | fail-22 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.sys-x.pdelta.s2 | fail | 3.28808211 | 1e-6 |
+       | fail-23 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.elevationRegularity.s3-s4 | fail | 2.625 | 1e-6 |
+       | fail-24 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.elevation.setback | fail | 1.5 | 1e-6 |
+@@ -61,7 +61,11 @@ Feature: EN 1998 check outcome of committed documents
+       | fail-44 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.plan.envelope | fail | 1.6 | 1e-6 |
+       | fail-45 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.plan.slenderness | fail | 1.5 | 1e-6 |
+       | fail-46 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.nonstructural.force | fail | 1.44886999 | 1e-6 |
+-      | fail-47 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-y.torsion | fail | 1.328125 | 1e-6 |
++      | fail-47 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-y.torsion | info | 0 | 1e-6 |
++      | centre-01 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.integrity.centre.buildings[id=bldg-office].storeys[id=s1].centreOfMassXM | fail | 1 | 1e-6 |
++      | centre-02 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.integrity.centre.buildings[id=bldg-office].storeys[id=s2].centreOfMassXM | fail | 1 | 1e-6 |
++      | centre-03 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.integrity.centre.buildings[id=bldg-office].storeys[id=s3].centreOfMassXM | fail | 1 | 1e-6 |
++      | centre-04 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.integrity.centre.buildings[id=bldg-office].storeys[id=s4].centreOfMassXM | fail | 1 | 1e-6 |
+       | fail-48 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-x.drift.s2 | fail | 1.14285714 | 1e-6 |
+       | fail-49 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-x.overturning | fail | 3.56044253 | 1e-6 |
+       | fail-50 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-x.member.beam-b1.rc.omegaWdBeam | fail | 1.66666667 | 1e-6 |
+@@ -292,9 +296,9 @@ Feature: EN 1998 check outcome of committed documents
+       | forgotten-03 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.sys-x.drift.s1 | unverifiedBasis | 0 | 1e-6 |
+       | forgotten-04 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.nonstructural.force | unverifiedBasis | 0 | 1e-6 |
+       | forgotten-05 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.joint.gap | unverifiedBasis | 0 | 1e-6 |
+-      | forgotten-06 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-masonry-house.sys-x.torsion | unverifiedBasis | 0 | 1e-6 |
++      | forgotten-06 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-masonry-house.sys-x.torsion | info | 0 | 1e-6 |
+       | forgotten-07 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-masonry-house.sys-x.storeyForces.m1 | unverifiedBasis | 0 | 1e-6 |
+-      | eccentricity-01 | shared://🚦️check-outcome/seismic-larger-eccentricity/🔣️.json | en1998.1.bldg-office.sys-x.torsion | unverifiedBasis | 0 | 1e-6 |
++      | eccentricity-01 | shared://🚦️check-outcome/seismic-larger-eccentricity/🔣️.json | en1998.1.bldg-office.sys-x.torsion | info | 0 | 1e-6 |
+       | eccentricity-02 | shared://🚦️check-outcome/seismic-larger-eccentricity/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | unverifiedBasis | 0 | 1e-6 |
+       | forgotten-08 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.capacityDesign.joint.joint-1 | unverifiedBasis | 0 | 1e-6 |
+       | forgotten-09 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.region.cr-1.length | unverifiedBasis | 0 | 1e-6 |
+@@ -320,3 +324,13 @@ Feature: EN 1998 check outcome of committed documents
+       | bound-02 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.integrity.bound.tankShellAssessments[id=shell-1].heightM | fail | 1 | 1e-6 |
+       | bound-03 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.integrity.bound.tankShellAssessments[id=shell-1].sections[id=lower].topM | fail | 1 | 1e-6 |
+       | bound-04 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.integrity.bound.tankShellAssessments[id=shell-1].sections[id=lower].thicknessM | fail | 1 | 1e-6 |
++      | declared-01 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-office.regularity.claim | unverifiedBasis | 0 | 1e-6 |
++      | declared-02 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-office.lfm | notApplicable | 0 | 1e-6 |
++      | declared-03 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-steel-hall.regularity.claim | unverifiedBasis | 0 | 1e-6 |
++      | declared-04 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-steel-hall.sys-x.torsion | info | 0 | 1e-6 |
++      | declared-05 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-masonry-house.regularity.claim | fail | 1 | 1e-6 |
++      | declared-06 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-masonry-house.lfm | fail | 1 | 1e-6 |
++      | declared-07 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-timber-hall.regularity.claim | fail | 1 | 1e-6 |
++      | declared-08 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-timber-hall.sys-x.torsion | info | 0 | 1e-6 |
++      | declared-09 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.3.as-1.chordRotation | fail | 1.0666666667 | 1e-6 |
++      | declared-10 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.3.as-2.chordRotation | unverifiedBasis | 0.6666666667 | 1e-6 |
+diff --git b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/seismic-declared-methods/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/seismic-declared-methods/🔣️.json
+new file mode 100644
+index 0000000..6136715
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/seismic-declared-methods/🔣️.json
+@@ -0,0 +1,1162 @@
++{
++  "annex": "De",
++  "site": {
++    "sApR": 1.5,
++    "aGr": 0.6,
++    "deGroundCombo": "C-T",
++    "enGroundType": "c",
++    "enSpectrumType": "type1",
++    "importanceClass": "ii",
++    "vS30MS": 285.0,
++    "nSpt": 0.0,
++    "cUKpa": 0.0,
++    "softClayThicknessM": 0.0,
++    "softClayPi": 0.0,
++    "liquefiableLayer": false,
++    "alluviumThicknessM": 0.0,
++    "alluviumVSMS": 0.0,
++    "belowAlluviumVSMS": 0.0
++  },
++  "buildings": [
++    {
++      "id": "bldg-office",
++      "name": "Office RC frame",
++      "planWidthM": 24.0,
++      "planLengthM": 16.0,
++      "systems": [
++        {
++          "id": "sys-x",
++          "direction": "x",
++          "systemType": "frame",
++          "material": "rc",
++          "ductilityClass": "dch",
++          "q0": 4.5,
++          "alphaUOverAlpha1": 1.3,
++          "kW": 1.0,
++          "baseShearResistanceN": 1200000.0
++        },
++        {
++          "id": "sys-y",
++          "direction": "y",
++          "systemType": "frame",
++          "material": "rc",
++          "ductilityClass": "dch",
++          "q0": 4.5,
++          "alphaUOverAlpha1": 1.3,
++          "kW": 1.0,
++          "baseShearResistanceN": 1200000.0
++        }
++      ],
++      "storeys": [
++        {
++          "id": "s1",
++          "heightM": 3.5,
++          "permanentGkN": 2334780.0,
++          "correlatedOccupancy": true,
++          "variables": [
++            {
++              "id": "s1-q",
++              "category": "b",
++              "qkN": 1716750.0
++            }
++          ],
++          "stiffnessX": 180000000.0,
++          "stiffnessY": 180000000.0,
++          "centreOfMassXM": 12.0,
++          "centreOfMassYM": 8.0,
++          "centreOfStiffnessXM": 12.0,
++          "centreOfStiffnessYM": 8.0,
++          "driftXM": 0.008,
++          "driftYM": 0.008,
++          "shearResistanceN": 400000.0
++        },
++        {
++          "id": "s2",
++          "heightM": 3.5,
++          "permanentGkN": 2251395.0,
++          "correlatedOccupancy": true,
++          "variables": [
++            {
++              "id": "s2-q",
++              "category": "b",
++              "qkN": 1655437.5
++            }
++          ],
++          "stiffnessX": 170000000.0,
++          "stiffnessY": 170000000.0,
++          "centreOfMassXM": 12.0,
++          "centreOfMassYM": 8.0,
++          "centreOfStiffnessXM": 12.0,
++          "centreOfStiffnessYM": 8.0,
++          "driftXM": 0.009,
++          "driftYM": 0.009,
++          "shearResistanceN": 400000.0
++        },
++        {
++          "id": "s3",
++          "heightM": 3.5,
++          "permanentGkN": 2168010.0,
++          "correlatedOccupancy": true,
++          "variables": [
++            {
++              "id": "s3-q",
++              "category": "b",
++              "qkN": 1594125.0
++            }
++          ],
++          "stiffnessX": 160000000.0,
++          "stiffnessY": 160000000.0,
++          "centreOfMassXM": 12.0,
++          "centreOfMassYM": 8.0,
++          "centreOfStiffnessXM": 12.0,
++          "centreOfStiffnessYM": 8.0,
++          "driftXM": 0.01,
++          "driftYM": 0.01,
++          "shearResistanceN": 400000.0
++        },
++        {
++          "id": "s4",
++          "heightM": 3.5,
++          "permanentGkN": 2001240.0,
++          "correlatedOccupancy": true,
++          "variables": [
++            {
++              "id": "s4-q",
++              "category": "b",
++              "qkN": 1177200.0
++            }
++          ],
++          "stiffnessX": 150000000.0,
++          "stiffnessY": 150000000.0,
++          "centreOfMassXM": 12.0,
++          "centreOfMassYM": 8.0,
++          "centreOfStiffnessXM": 12.0,
++          "centreOfStiffnessYM": 8.0,
++          "driftXM": 0.011,
++          "driftYM": 0.011,
++          "shearResistanceN": 400000.0
++        }
++      ],
++      "members": [
++        {
++          "id": "col-c1",
++          "material": "rc",
++          "role": "column",
++          "detailingCompatibleWithQ": true,
++          "minDimensionM": 0.35,
++          "rho": 0.012,
++          "rhoPrime": 0.0,
++          "omegaWd": 0.12,
++          "steelSectionClass": 0,
++          "fastenerDiameterMm": 0.0,
++          "timberThicknessMm": 0.0,
++          "wallThicknessM": 0.0,
++          "wallEffectiveHeightM": 0.0,
++          "wallLengthM": 0.0,
++          "wallDirectionRad": 0.0,
++          "wallStoreyId": "",
++          "wallStartXM": 0.0,
++          "wallStartYM": 0.0,
++          "wallPoissonRatio": 0.25,
++          "effectiveStiffnessBasis": "declared",
++          "effectiveStiffnessRatio": 1.0
++        },
++        {
++          "id": "beam-b1",
++          "material": "rc",
++          "role": "beam",
++          "detailingCompatibleWithQ": true,
++          "minDimensionM": 0.3,
++          "rho": 0.01,
++          "rhoPrime": 0.005,
++          "omegaWd": 0.08,
++          "steelSectionClass": 0,
++          "fastenerDiameterMm": 0.0,
++          "timberThicknessMm": 0.0,
++          "wallThicknessM": 0.0,
++          "wallEffectiveHeightM": 0.0,
++          "wallLengthM": 0.0,
++          "wallDirectionRad": 0.0,
++          "wallStoreyId": "",
++          "wallStartXM": 0.0,
++          "wallStartYM": 0.0,
++          "wallPoissonRatio": 0.25,
++          "effectiveStiffnessBasis": "declared",
++          "effectiveStiffnessRatio": 1.0
++        }
++      ],
++      "planRegular": true,
++      "elevationRegular": false,
++      "t1Method": "ct",
++      "t1GivenS": 0.0,
++      "ct": 0.075,
++      "driftLimitClass": "ductile",
++      "nu": 0.5,
++      "multipleResistingSystems": false,
++      "claimsSimpleMasonry": false,
++      "masonryWallAreaRatio": 0.0,
++      "accidentalEccentricityRatio": 0.05,
++      "setbackRatio": 0.0,
++      "planEnvelopeGapRatio": 0.0,
++      "jointGapM": 0.15,
++      "nonstructuralWeightN": 30000.0,
++      "nonstructuralHeightM": 14.0,
++      "nonstructuralPeriodS": 0.2,
++      "nonstructuralQ": 2.0,
++      "nonstructuralResistanceN": 25000.0,
++      "columnMomentSumNm": 1800000.0,
++      "beamMomentSumNm": 1200000.0,
++      "overturningBaseXM": 0.0,
++      "overturningBaseYM": 0.0,
++      "tieDownMomentNm": 2000000.0,
++      "storeyStiffnessBasis": "declared",
++      "storeyStiffnessRatio": 1.0,
++      "nonstructuralGammaA": 1.0,
++      "analysisMethod": "mrs",
++      "structuralModel": "unstated"
++    },
++    {
++      "id": "bldg-steel-hall",
++      "name": "Steel braced hall",
++      "planWidthM": 30.0,
++      "planLengthM": 20.0,
++      "systems": [
++        {
++          "id": "sys-x",
++          "direction": "x",
++          "systemType": "frame",
++          "material": "steel",
++          "ductilityClass": "dcm",
++          "q0": 3.5,
++          "alphaUOverAlpha1": 1.0,
++          "kW": 1.0,
++          "baseShearResistanceN": 1000000.0
++        },
++        {
++          "id": "sys-y",
++          "direction": "y",
++          "systemType": "frame",
++          "material": "steel",
++          "ductilityClass": "dcm",
++          "q0": 3.5,
++          "alphaUOverAlpha1": 1.0,
++          "kW": 1.0,
++          "baseShearResistanceN": 1000000.0
++        }
++      ],
++      "storeys": [
++        {
++          "id": "h1",
++          "heightM": 3.5,
++          "permanentGkN": 1400868.0,
++          "correlatedOccupancy": true,
++          "variables": [
++            {
++              "id": "h1-q",
++              "category": "b",
++              "qkN": 1030050.0
++            }
++          ],
++          "stiffnessX": 180000000.0,
++          "stiffnessY": 180000000.0,
++          "centreOfMassXM": 12.0,
++          "centreOfMassYM": 8.0,
++          "centreOfStiffnessXM": 12.0,
++          "centreOfStiffnessYM": 8.0,
++          "driftXM": 0.008,
++          "driftYM": 0.008,
++          "shearResistanceN": 400000.0
++        },
++        {
++          "id": "h2",
++          "heightM": 3.5,
++          "permanentGkN": 1350837.0,
++          "correlatedOccupancy": true,
++          "variables": [
++            {
++              "id": "h2-q",
++              "category": "b",
++              "qkN": 993262.5
++            }
++          ],
++          "stiffnessX": 170000000.0,
++          "stiffnessY": 170000000.0,
++          "centreOfMassXM": 12.0,
++          "centreOfMassYM": 8.0,
++          "centreOfStiffnessXM": 12.0,
++          "centreOfStiffnessYM": 8.0,
++          "driftXM": 0.009,
++          "driftYM": 0.009,
++          "shearResistanceN": 400000.0
++        }
++      ],
++      "members": [
++        {
++          "id": "col-st1",
++          "material": "steel",
++          "role": "column",
++          "detailingCompatibleWithQ": true,
++          "minDimensionM": 0.0,
++          "rho": 0.0,
++          "rhoPrime": 0.0,
++          "omegaWd": 0.0,
++          "steelSectionClass": 1,
++          "fastenerDiameterMm": 0.0,
++          "timberThicknessMm": 0.0,
++          "wallThicknessM": 0.0,
++          "wallEffectiveHeightM": 0.0,
++          "wallLengthM": 0.0,
++          "wallDirectionRad": 0.0,
++          "wallStoreyId": "",
++          "wallStartXM": 0.0,
++          "wallStartYM": 0.0,
++          "wallPoissonRatio": 0.25,
++          "effectiveStiffnessBasis": "declared",
++          "effectiveStiffnessRatio": 1.0
++        },
++        {
++          "id": "beam-st1",
++          "material": "steel",
++          "role": "beam",
++          "detailingCompatibleWithQ": true,
++          "minDimensionM": 0.0,
++          "rho": 0.0,
++          "rhoPrime": 0.0,
++          "omegaWd": 0.0,
++          "steelSectionClass": 1,
++          "fastenerDiameterMm": 0.0,
++          "timberThicknessMm": 0.0,
++          "wallThicknessM": 0.0,
++          "wallEffectiveHeightM": 0.0,
++          "wallLengthM": 0.0,
++          "wallDirectionRad": 0.0,
++          "wallStoreyId": "",
++          "wallStartXM": 0.0,
++          "wallStartYM": 0.0,
++          "wallPoissonRatio": 0.25,
++          "effectiveStiffnessBasis": "declared",
++          "effectiveStiffnessRatio": 1.0
++        }
++      ],
++      "planRegular": false,
++      "elevationRegular": true,
++      "t1Method": "given",
++      "t1GivenS": 0.5,
++      "ct": 0.085,
++      "driftLimitClass": "ductile",
++      "nu": 0.5,
++      "multipleResistingSystems": false,
++      "claimsSimpleMasonry": false,
++      "masonryWallAreaRatio": 0.0,
++      "accidentalEccentricityRatio": 0.05,
++      "setbackRatio": 0.0,
++      "planEnvelopeGapRatio": 0.0,
++      "jointGapM": 0.0,
++      "nonstructuralWeightN": 0.0,
++      "nonstructuralHeightM": 0.0,
++      "nonstructuralPeriodS": 0.0,
++      "nonstructuralQ": 2.0,
++      "nonstructuralResistanceN": 0.0,
++      "columnMomentSumNm": 0.0,
++      "beamMomentSumNm": 0.0,
++      "overturningBaseXM": 0.0,
++      "overturningBaseYM": 0.0,
++      "tieDownMomentNm": 0.0,
++      "storeyStiffnessBasis": "declared",
++      "storeyStiffnessRatio": 1.0,
++      "nonstructuralGammaA": 1.0,
++      "analysisMethod": "derived",
++      "structuralModel": "spatial"
++    },
++    {
++      "id": "bldg-masonry-house",
++      "name": "Confined masonry house",
++      "planWidthM": 12.0,
++      "planLengthM": 10.0,
++      "systems": [
++        {
++          "id": "sys-x",
++          "direction": "x",
++          "systemType": "masonry",
++          "material": "masonry",
++          "ductilityClass": "dcl",
++          "q0": 1.5,
++          "alphaUOverAlpha1": 1.0,
++          "kW": 1.0,
++          "baseShearResistanceN": 600000.0
++        },
++        {
++          "id": "sys-y",
++          "direction": "y",
++          "systemType": "masonry",
++          "material": "masonry",
++          "ductilityClass": "dcl",
++          "q0": 1.5,
++          "alphaUOverAlpha1": 1.0,
++          "kW": 1.0,
++          "baseShearResistanceN": 600000.0
++        }
++      ],
++      "storeys": [
++        {
++          "id": "m1",
++          "heightM": 3.5,
++          "permanentGkN": 186782.4,
++          "correlatedOccupancy": true,
++          "variables": [
++            {
++              "id": "m1-q",
++              "category": "b",
++              "qkN": 137340.0
++            }
++          ],
++          "stiffnessX": 180000000.0,
++          "stiffnessY": 180000000.0,
++          "centreOfMassXM": 12.0,
++          "centreOfMassYM": 8.0,
++          "centreOfStiffnessXM": 12.0,
++          "centreOfStiffnessYM": 8.0,
++          "driftXM": 0.008,
++          "driftYM": 0.008,
++          "shearResistanceN": 400000.0
++        },
++        {
++          "id": "m2",
++          "heightM": 3.5,
++          "permanentGkN": 180111.6,
++          "correlatedOccupancy": true,
++          "variables": [
++            {
++              "id": "m2-q",
++              "category": "b",
++              "qkN": 132435.0
++            }
++          ],
++          "stiffnessX": 170000000.0,
++          "stiffnessY": 170000000.0,
++          "centreOfMassXM": 12.0,
++          "centreOfMassYM": 8.0,
++          "centreOfStiffnessXM": 12.0,
++          "centreOfStiffnessYM": 8.0,
++          "driftXM": 0.009,
++          "driftYM": 0.009,
++          "shearResistanceN": 400000.0
++        },
++        {
++          "id": "m3",
++          "heightM": 3.5,
++          "permanentGkN": 173440.80000000002,
++          "correlatedOccupancy": true,
++          "variables": [
++            {
++              "id": "m3-q",
++              "category": "b",
++              "qkN": 127530.0
++            }
++          ],
++          "stiffnessX": 160000000.0,
++          "stiffnessY": 160000000.0,
++          "centreOfMassXM": 12.0,
++          "centreOfMassYM": 8.0,
++          "centreOfStiffnessXM": 12.0,
++          "centreOfStiffnessYM": 8.0,
++          "driftXM": 0.01,
++          "driftYM": 0.01,
++          "shearResistanceN": 400000.0
++        }
++      ],
++      "members": [
++        {
++          "id": "wall-m1",
++          "material": "masonry",
++          "role": "wall",
++          "detailingCompatibleWithQ": true,
++          "minDimensionM": 0.3,
++          "rho": 0.0,
++          "rhoPrime": 0.0,
++          "omegaWd": 0.0,
++          "steelSectionClass": 0,
++          "fastenerDiameterMm": 0.0,
++          "timberThicknessMm": 0.0,
++          "wallThicknessM": 0.3,
++          "wallEffectiveHeightM": 2.8,
++          "wallLengthM": 0.0,
++          "wallDirectionRad": 0.0,
++          "wallStoreyId": "",
++          "wallStartXM": 0.0,
++          "wallStartYM": 0.0,
++          "wallPoissonRatio": 0.25,
++          "effectiveStiffnessBasis": "declared",
++          "effectiveStiffnessRatio": 1.0
++        }
++      ],
++      "planRegular": true,
++      "elevationRegular": false,
++      "t1Method": "ct",
++      "t1GivenS": 0.0,
++      "ct": 0.05,
++      "driftLimitClass": "brittle",
++      "nu": 0.5,
++      "multipleResistingSystems": false,
++      "claimsSimpleMasonry": true,
++      "masonryWallAreaRatio": 0.1,
++      "accidentalEccentricityRatio": 0.05,
++      "setbackRatio": 0.0,
++      "planEnvelopeGapRatio": 0.0,
++      "jointGapM": 0.0,
++      "nonstructuralWeightN": 0.0,
++      "nonstructuralHeightM": 0.0,
++      "nonstructuralPeriodS": 0.0,
++      "nonstructuralQ": 2.0,
++      "nonstructuralResistanceN": 0.0,
++      "columnMomentSumNm": 0.0,
++      "beamMomentSumNm": 0.0,
++      "overturningBaseXM": 0.0,
++      "overturningBaseYM": 0.0,
++      "tieDownMomentNm": 0.0,
++      "storeyStiffnessBasis": "declared",
++      "storeyStiffnessRatio": 1.0,
++      "nonstructuralGammaA": 1.0,
++      "analysisMethod": "lf",
++      "structuralModel": "unstated"
++    },
++    {
++      "id": "bldg-timber-hall",
++      "name": "Timber frame hall",
++      "planWidthM": 20.0,
++      "planLengthM": 12.0,
++      "systems": [
++        {
++          "id": "sys-x",
++          "direction": "x",
++          "systemType": "frame",
++          "material": "timber",
++          "ductilityClass": "dcm",
++          "q0": 2.5,
++          "alphaUOverAlpha1": 1.0,
++          "kW": 1.0,
++          "baseShearResistanceN": 300000.0
++        },
++        {
++          "id": "sys-y",
++          "direction": "y",
++          "systemType": "frame",
++          "material": "timber",
++          "ductilityClass": "dcm",
++          "q0": 2.5,
++          "alphaUOverAlpha1": 1.0,
++          "kW": 1.0,
++          "baseShearResistanceN": 300000.0
++        }
++      ],
++      "storeys": [
++        {
++          "id": "t1",
++          "heightM": 3.5,
++          "permanentGkN": 233478.0,
++          "correlatedOccupancy": true,
++          "variables": [
++            {
++              "id": "t1-q",
++              "category": "b",
++              "qkN": 171675.0
++            }
++          ],
++          "stiffnessX": 20000000.0,
++          "stiffnessY": 20000000.0,
++          "centreOfMassXM": 12.0,
++          "centreOfMassYM": 8.0,
++          "centreOfStiffnessXM": 12.0,
++          "centreOfStiffnessYM": 8.0,
++          "driftXM": 0.008,
++          "driftYM": 0.008,
++          "shearResistanceN": 400000.0
++        }
++      ],
++      "members": [
++        {
++          "id": "beam-t1",
++          "material": "timber",
++          "role": "beam",
++          "detailingCompatibleWithQ": true,
++          "minDimensionM": 0.0,
++          "rho": 0.0,
++          "rhoPrime": 0.0,
++          "omegaWd": 0.0,
++          "steelSectionClass": 0,
++          "fastenerDiameterMm": 12.0,
++          "timberThicknessMm": 90.0,
++          "wallThicknessM": 0.0,
++          "wallEffectiveHeightM": 0.0,
++          "wallLengthM": 0.0,
++          "wallDirectionRad": 0.0,
++          "wallStoreyId": "",
++          "wallStartXM": 0.0,
++          "wallStartYM": 0.0,
++          "wallPoissonRatio": 0.25,
++          "effectiveStiffnessBasis": "declared",
++          "effectiveStiffnessRatio": 1.0
++        }
++      ],
++      "planRegular": false,
++      "elevationRegular": true,
++      "t1Method": "rayleigh",
++      "t1GivenS": 0.0,
++      "ct": 0.05,
++      "driftLimitClass": "ductile",
++      "nu": 0.5,
++      "multipleResistingSystems": false,
++      "claimsSimpleMasonry": false,
++      "masonryWallAreaRatio": 0.0,
++      "accidentalEccentricityRatio": 0.05,
++      "setbackRatio": 0.0,
++      "planEnvelopeGapRatio": 0.0,
++      "jointGapM": 0.0,
++      "nonstructuralWeightN": 0.0,
++      "nonstructuralHeightM": 0.0,
++      "nonstructuralPeriodS": 0.0,
++      "nonstructuralQ": 2.0,
++      "nonstructuralResistanceN": 0.0,
++      "columnMomentSumNm": 0.0,
++      "beamMomentSumNm": 0.0,
++      "overturningBaseXM": 0.0,
++      "overturningBaseYM": 0.0,
++      "tieDownMomentNm": 0.0,
++      "storeyStiffnessBasis": "declared",
++      "storeyStiffnessRatio": 1.0,
++      "nonstructuralGammaA": 1.0,
++      "analysisMethod": "derived",
++      "structuralModel": "planar"
++    }
++  ],
++  "bridges": [
++    {
++      "id": "br-1",
++      "periodRatio": 2.0,
++      "fundamentalPeriodS": 1.2,
++      "vRdN": 2000000.0,
++      "bearingDRdM": 0.4,
++      "permanentGkN": 8000000.0,
++      "variables": [
++        {
++          "id": "br-q1",
++          "category": "trafficRoadSevere",
++          "qkN": 1500000.0
++        }
++      ],
++      "pierHeightM": 0.0,
++      "pierMomentRdNm": 0.0,
++      "pierShearRdN": 0.0,
++      "deckLengthM": 60.0,
++      "deckEiNm2": 500000000000.0,
++      "importanceClass": 2.0,
++      "verticalPeriodS": 0.3,
++      "pierCrackedInertiaRatio": 0.5,
++      "bearingOffsetDisplacementM": 0.0
++    }
++  ],
++  "assessments": [
++    {
++      "id": "as-1",
++      "knowledgeLevel": "kl2",
++      "limitState": "sd",
++      "supportedBuildingId": "bldg-office",
++      "rKN": 500000.0,
++      "gammaEl": 1.0,
++      "chordRotationDemandRad": 0.02,
++      "chordRotationUltimateRad": 0.0,
++      "chordRotationYieldRad": 0.0,
++      "sectionDepthM": 0.0,
++      "sectionWidthM": 0.0,
++      "effectiveDepthM": 0.0,
++      "shearSpanM": 0.0,
++      "axialForceN": 0.0,
++      "tensionSteelAreaM2": 0.0,
++      "compressionSteelAreaM2": 0.0,
++      "barDiameterMm": 0.0,
++      "steelYieldMpa": 0.0,
++      "concreteStrengthMpa": 0.0,
++      "stirrupLegAreaM2": 0.0,
++      "stirrupSpacingM": 0.0,
++      "stirrupYieldMpa": 0.0,
++      "coreWidthM": 0.0,
++      "coreDepthM": 0.0,
++      "restrainedBarCount": 0.0,
++      "restrainedBarSpacingM": 0.0,
++      "diagonalReinforcementRatio": 0.0,
++      "shearCrackingBeforeYield": 0.0,
++      "shearForceDemandN": 0.0,
++      "intermediateSteelAreaM2": 0.0,
++      "analysisMethod": "derived",
++      "retrofitChordRotationYieldRad": 0.0,
++      "retrofitChordRotationUltimateRad": 0.03,
++      "retrofitCapacitySource": "Test report 17/2026"
++    },
++    {
++      "id": "as-2",
++      "knowledgeLevel": "kl3",
++      "limitState": "nc",
++      "supportedBuildingId": "bldg-office",
++      "rKN": 500000.0,
++      "gammaEl": 1.0,
++      "chordRotationDemandRad": 0.06,
++      "chordRotationUltimateRad": 0.035,
++      "chordRotationYieldRad": 0.005,
++      "sectionDepthM": 0.5,
++      "sectionWidthM": 0.3,
++      "effectiveDepthM": 0.46,
++      "shearSpanM": 1.75,
++      "axialForceN": 300000.0,
++      "tensionSteelAreaM2": 0.0012,
++      "compressionSteelAreaM2": 0.0008,
++      "barDiameterMm": 20.0,
++      "steelYieldMpa": 500.0,
++      "concreteStrengthMpa": 30.0,
++      "stirrupLegAreaM2": 0.0001,
++      "stirrupSpacingM": 0.1,
++      "stirrupYieldMpa": 500.0,
++      "coreWidthM": 0.22,
++      "coreDepthM": 0.42,
++      "restrainedBarCount": 6.0,
++      "restrainedBarSpacingM": 0.15,
++      "diagonalReinforcementRatio": 0.0,
++      "shearCrackingBeforeYield": 0.0,
++      "shearForceDemandN": 100000.0,
++      "intermediateSteelAreaM2": 0.0,
++      "analysisMethod": "derived",
++      "retrofitChordRotationYieldRad": 0.0,
++      "retrofitChordRotationUltimateRad": 0.09,
++      "retrofitCapacitySource": "Test report 18/2026"
++    },
++    {
++      "id": "as-3",
++      "knowledgeLevel": "kl1",
++      "limitState": "dl",
++      "supportedBuildingId": "bldg-office",
++      "rKN": 500000.0,
++      "gammaEl": 1.0,
++      "chordRotationDemandRad": 0.004,
++      "chordRotationUltimateRad": 0.035,
++      "chordRotationYieldRad": 0.005,
++      "sectionDepthM": 0.5,
++      "sectionWidthM": 0.3,
++      "effectiveDepthM": 0.46,
++      "shearSpanM": 1.75,
++      "axialForceN": 300000.0,
++      "tensionSteelAreaM2": 0.0012,
++      "compressionSteelAreaM2": 0.0008,
++      "barDiameterMm": 20.0,
++      "steelYieldMpa": 500.0,
++      "concreteStrengthMpa": 30.0,
++      "stirrupLegAreaM2": 0.0001,
++      "stirrupSpacingM": 0.1,
++      "stirrupYieldMpa": 500.0,
++      "coreWidthM": 0.22,
++      "coreDepthM": 0.42,
++      "restrainedBarCount": 6.0,
++      "restrainedBarSpacingM": 0.15,
++      "diagonalReinforcementRatio": 0.0,
++      "shearCrackingBeforeYield": 0.0,
++      "shearForceDemandN": 80000.0,
++      "intermediateSteelAreaM2": 0.0,
++      "analysisMethod": "derived",
++      "retrofitChordRotationYieldRad": 0.0,
++      "retrofitChordRotationUltimateRad": 0.0,
++      "retrofitCapacitySource": ""
++    }
++  ],
++  "silos": [
++    {
++      "id": "si-1",
++      "heightM": 12.0,
++      "radiusM": 4.0,
++      "permanentGkN": 1200000.0,
++      "contentQkN": 4000000.0,
++      "contentCategory": "e",
++      "fillingRatio": 0.85,
++      "nRdN": 6000000.0,
++      "vRdN": 1500000.0,
++      "qNominal": 1.2
++    }
++  ],
++  "tanks": [
++    {
++      "id": "tk-1",
++      "heightM": 10.0,
++      "radiusM": 5.0,
++      "permanentGkN": 800000.0,
++      "contentQkN": 5000000.0,
++      "contentCategory": "e",
++      "fillingRatio": 0.9,
++      "vRdN": 3000000.0,
++      "shellStrengthMpa": 235.0,
++      "shellThicknessM": 0.012
++    }
++  ],
++  "foundations": [
++    {
++      "id": "fd-1",
++      "supportedBuildingId": "bldg-office",
++      "areaM2": 200.0,
++      "pRdPa": 400000.0,
++      "passiveResistanceN": 500000.0,
++      "kFoundation": 800000.0,
++      "kSoil": 300000.0,
++      "liqN160": 12.0,
++      "liqFinesPercent": 10.0,
++      "liqDepthM": 6.0,
++      "liqWaterDepthM": 2.0,
++      "liqUnitWeightNM3": 18000.0,
++      "liqMagnitude": 6.5,
++      "liqLayerThicknessM": 3.0,
++      "footingWidthM": 14.0,
++      "bearingAxialN": 20000000.0,
++      "bearingShearN": 800000.0,
++      "bearingMomentNm": 6000000.0,
++      "bearingNMaxN": 40000000.0,
++      "soilFrictionAngleDeg": 32.0,
++      "pileDiameterM": 0.6,
++      "pileLengthM": 18.0,
++      "pileModulusPa": 30000000000.0,
++      "pileSubgradeModulusNM3": 20000000.0,
++      "pileHeadShearN": 150000.0,
++      "pileHeadFixed": 1.0,
++      "pileInterfaceDepthM": 8.0,
++      "pileUpperVsMS": 150.0,
++      "pileLowerVsMS": 300.0,
++      "pileMomentRdNm": 400000.0,
++      "baseFrictionAngleDeg": 25.0,
++      "basePorePressurePa": 10000.0,
++      "pileAxialLoadN": 0.0
++    },
++    {
++      "id": "fd-2",
++      "supportedBuildingId": "bldg-steel-hall",
++      "areaM2": 60.0,
++      "pRdPa": 300000.0,
++      "passiveResistanceN": 150000.0,
++      "kFoundation": 300000.0,
++      "kSoil": 100000.0,
++      "liqN160": 12.0,
++      "liqFinesPercent": 10.0,
++      "liqDepthM": 6.0,
++      "liqWaterDepthM": 2.0,
++      "liqUnitWeightNM3": 18000.0,
++      "liqMagnitude": 6.5,
++      "liqLayerThicknessM": 3.0,
++      "footingWidthM": 8.0,
++      "bearingAxialN": 3000000.0,
++      "bearingShearN": 150000.0,
++      "bearingMomentNm": 800000.0,
++      "bearingNMaxN": 8000000.0,
++      "soilFrictionAngleDeg": 32.0,
++      "pileDiameterM": 0.0,
++      "pileLengthM": 0.0,
++      "pileModulusPa": 0.0,
++      "pileSubgradeModulusNM3": 0.0,
++      "pileHeadShearN": 0.0,
++      "pileHeadFixed": 0.0,
++      "pileInterfaceDepthM": 0.0,
++      "pileUpperVsMS": 0.0,
++      "pileLowerVsMS": 0.0,
++      "pileMomentRdNm": 0.0,
++      "baseFrictionAngleDeg": 25.0,
++      "basePorePressurePa": 10000.0,
++      "pileAxialLoadN": 0.0
++    }
++  ],
++  "retainingWalls": [
++    {
++      "id": "rw-1",
++      "heightM": 4.5,
++      "phiDeg": 32.0,
++      "soilGamma": 18000.0,
++      "r": 1.5,
++      "hRdNPerM": 250000.0,
++      "waterHeightM": 1.5,
++      "saturatedGamma": 20000.0,
++      "permeabilityMS": 1e-06
++    }
++  ],
++  "towers": [
++    {
++      "id": "tw-1",
++      "heightM": 45.0,
++      "mRdNm": 2400000.0,
++      "isChimney": false,
++      "qNominal": 2.5,
++      "permanentGkN": 1000000.0,
++      "correlatedOccupancy": true,
++      "variables": [
++        {
++          "id": "tw-q1",
++          "category": "e",
++          "qkN": 50000.0
++        }
++      ],
++      "eiNm2": 57000000000.0,
++      "baseRotationalStiffnessNm": 0.0
++    }
++  ],
++  "joints": [
++    {
++      "id": "joint-1",
++      "buildingId": "bldg-office",
++      "storeyId": "s1",
++      "columnId": "col-c1",
++      "beamId": "beam-b1",
++      "xM": 6.0,
++      "yM": 4.0,
++      "columnMomentRdNm": 9000000.0,
++      "beamMomentRdNm": 4000000.0
++    },
++    {
++      "id": "joint-2",
++      "buildingId": "bldg-office",
++      "storeyId": "s2",
++      "columnId": "col-c1",
++      "beamId": "beam-b1",
++      "xM": 12.0,
++      "yM": 4.0,
++      "columnMomentRdNm": 7500000.0,
++      "beamMomentRdNm": 4000000.0
++    },
++    {
++      "id": "joint-3",
++      "buildingId": "bldg-office",
++      "storeyId": "s3",
++      "columnId": "col-c1",
++      "beamId": "beam-b1",
++      "xM": 18.0,
++      "yM": 4.0,
++      "columnMomentRdNm": 6000000.0,
++      "beamMomentRdNm": 3500000.0
++    }
++  ],
++  "bearings": [
++    {
++      "id": "brg-a",
++      "bridgeId": "br-1",
++      "pierId": "",
++      "device": "elastomeric",
++      "xM": 0.0,
++      "stiffnessNPerM": 20000000.0,
++      "dRdM": 0.2,
++      "seatLengthM": 0.6,
++      "minSupportLengthM": 0.4,
++      "offsetDisplacementM": 0.0
++    },
++    {
++      "id": "brg-1",
++      "bridgeId": "br-1",
++      "pierId": "pier-1",
++      "device": "elastomeric",
++      "xM": 0.0,
++      "stiffnessNPerM": 100000000.0,
++      "dRdM": 0.2,
++      "seatLengthM": 0.6,
++      "minSupportLengthM": 0.4,
++      "offsetDisplacementM": 0.0
++    },
++    {
++      "id": "brg-2",
++      "bridgeId": "br-1",
++      "pierId": "pier-2",
++      "device": "elastomeric",
++      "xM": 0.0,
++      "stiffnessNPerM": 100000000.0,
++      "dRdM": 0.2,
++      "seatLengthM": 0.6,
++      "minSupportLengthM": 0.4,
++      "offsetDisplacementM": 0.0
++    },
++    {
++      "id": "brg-b",
++      "bridgeId": "br-1",
++      "pierId": "",
++      "device": "elastomeric",
++      "xM": 60.0,
++      "stiffnessNPerM": 20000000.0,
++      "dRdM": 0.2,
++      "seatLengthM": 0.6,
++      "minSupportLengthM": 0.4,
++      "offsetDisplacementM": 0.0
++    }
++  ],
++  "piers": [
++    {
++      "id": "pier-1",
++      "bridgeId": "br-1",
++      "xM": 20.0,
++      "heightM": 8.0,
++      "sectionBM": 2.0,
++      "sectionHM": 1.5,
++      "modulusMpa": 33000.0,
++      "momentRdNm": 18000000.0,
++      "shearRdN": 4000000.0,
++      "reinforcementRatio": 0.01,
++      "coverM": 0.08,
++      "concreteFckMpa": 30.0,
++      "steelFykMpa": 500.0,
++      "axialLoadN": 7000000.0,
++      "stiffnessBasis": "declared"
++    },
++    {
++      "id": "pier-2",
++      "bridgeId": "br-1",
++      "xM": 40.0,
++      "heightM": 8.0,
++      "sectionBM": 2.0,
++      "sectionHM": 1.5,
++      "modulusMpa": 33000.0,
++      "momentRdNm": 18000000.0,
++      "shearRdN": 4000000.0,
++      "reinforcementRatio": 0.008,
++      "coverM": 0.08,
++      "concreteFckMpa": 30.0,
++      "steelFykMpa": 500.0,
++      "axialLoadN": 8000000.0,
++      "stiffnessBasis": "computed"
++    }
++  ],
++  "accelerograms": [
++    {
++      "id": "rec-0",
++      "buildingId": "bldg-office",
++      "label": "Synthetic ground motion 1",
++      "samples": "0.0000 0.0052 0.0107 0.0206 0.0344 0.0465 0.0514 0.0494 0.0485 0.0596 0.0879 0.1267 0.1581 0.1635 0.1353 0.0844 0.0370 0.0204 0.0477 0.1102 0.1827 0.2388 0.2668 0.2762 0.2884 0.3194 0.3647 0.3970 0.3809 0.2954 0.1503 -0.0140 -0.1462 -0.2113 -0.2100 -0.1781 -0.1651 -0.2055 -0.2987 -0.4116 -0.5003 -0.5389 -0.5353 -0.5253 -0.5463 -0.6089 -0.6848 -0.7189 -0.6623 -0.5041 -0.2835 -0.0736 0.0561 0.0748 0.0050 -0.0940 -0.1628 -0.1755 -0.1512 -0.1357 -0.1660 -0.2405 -0.3149 -0.3276 -0.2389 -0.0606 0.1448 0.2964 0.3396 0.2781 0.1726 0.1074 0.1431 0.2844 0.4815 0.6625 0.7780 0.8278 0.8553 0.9125 1.0181 1.1375 1.1974 1.1282 0.9094 0.5885 0.2617 0.0252 -0.0735 -0.0575 -0.0017 0.0135 -0.0502 -0.1713 -0.2875 -0.3407 -0.3178 -0.2611 -0.2419 -0.3123 -0.4671 -0.6402 -0.7390 -0.6982 -0.5210 -0.2809 -0.0851 -0.0169 -0.0947 -0.2671 -0.4493 -0.5747 -0.6321 -0.6642 -0.7310 -0.8614 -1.0246 -1.1419 -1.1308 -0.9575 -0.6627 -0.3451 -0.1106 -0.0158 -0.0396 -0.0995 -0.1011 0.0067 0.2067 0.4288 0.5981 0.6824 0.7107 0.7499 0.8563 1.0314 1.2117 1.3012 1.2269 0.9852 0.6503 0.3382 0.1477 0.1115 0.1860 0.2846 0.3328 0.3108 0.2592 0.2448 0.3100 0.4375 0.5557 0.5800 0.4665 0.2439 0.0025 -0.1538 -0.1658 -0.0528 0.0992 0.1852 0.1395 -0.0321 -0.2630 -0.4710 -0.6096 -0.6929 -0.7793 -0.9249 -1.1375 -1.3608 -1.5000 -1.4758 -1.2730 -0.9549 -0.6327 -0.4086 -0.3238 -0.3426 -0.3808 -0.3592 -0.2504 -0.0904 0.0498 0.1146 0.1022 0.0680 0.0884 0.2099 0.4134 0.6188 0.7275 0.6788 0.4868 0.2351 0.0330 -0.0419 0.0195 0.1613 0.3039 0.3943 0.4363 0.4811 0.5864 0.7695 0.9867 1.1517 1.1843 1.0584 0.8218 0.5726 0.4068 0.3676 0.4241 0.4941 0.4934 0.3844 0.1934 -0.0118 -0.1676 -0.2562 -0.3146 -0.4070 -0.5778 -0.8146 -1.0469 -1.1812 -1.1538 -0.9688 -0.6993 -0.4498 -0.3019 -0.2756 -0.3269 -0.3817 -0.3851 -0.3336 -0.2731 -0.2634 -0.3339 -0.4587 -0.5674 -0.5863 -0.4848 -0.2974 -0.1082 -0.0051 -0.0309 -0.1593 -0.3112 -0.3991 -0.3744 -0.2495 -0.0825 0.0636 0.1618 0.2354 0.3386 0.5143 0.7579 1.0103 1.1857 1.2184 1.1014 0.8923 0.6832 0.5520 0.5228 0.5593 0.5920 0.5632 0.4615 0.3248 0.2120 0.1623 0.1673 0.1750 0.1236 -0.0170 -0.2208 -0.4147 -0.5175 -0.4850 -0.3354 -0.1400 0.0157 0.0763 0.0415 -0.0423 -0.1174 -0.1530 -0.1641 -0.1980 -0.2989 -0.4724 -0.6749 -0.8330 -0.8845 -0.8147 -0.6668 -0.5191 -0.4418 -0.4598 -0.5417 -0.6209 -0.6366 -0.5670 -0.4386 -0.3042 -0.2061 -0.1482 -0.0941 0.0073 0.1842 0.4174 0.6440 0.7887 0.8049 0.7004 0.5337 0.3823 0.3016 0.2991 0.3376 0.3641 0.3454 0.2892 0.2366 0.2325 0.2932 0.3916 0.4704 0.4756 0.3905 0.2485 0.1163 0.0579 0.0993 0.2151 0.3436 0.4228 0.4224 0.3565 0.2683 0.1982 0.1563 0.1162 0.0345 -0.1174 -0.3289 -0.5489 -0.7109 -0.7680 -0.7192 -0.6097 -0.5055 -0.4579 -0.4769 -0.5308 -0.5691 -0.5553 -0.4883 -0.4005 -0.3345 -0.3129 -0.3223 -0.3203 -0.2627 -0.1334 0.0411 0.2027 0.2918 0.2797 0.1836 0.0563 -0.0436 -0.0819 -0.0639 -0.0239 0.0012 -0.0022 -0.0149 0.0012 0.0765 0.2100 0.3646 0.4856 0.5303 0.4931 0.4088 0.3336 0.3137 0.3608 0.4476 0.5262 0.5568 0.5295 0.4665 0.4039 0.3660 0.3479 0.3180 0.2394 0.0959 -0.0926 -0.2767 -0.4019 -0.4374 -0.3917 -0.3068 -0.2342 -0.2072 -0.2252 -0.2596 -0.2753 -0.2553 -0.2113 -0.1757 -0.1790 -0.2280 -0.2988 -0.3491 -0.3432 -0.2742 -0.1704 -0.0805 -0.0475 -0.0857 -0.1738 -0.2690 -0.3309 -0.3437 -0.3202 -0.2898 -0.2754 -0.2767 -0.2695 -0.2214 -0.1147 0.0389 0.2001 0.3221 0.3746 0.3601 0.3113 0.2720 0.2728 0.3152 0.3744 0.4162 0.4195 0.3882 0.3469 0.3234 0.3284 0.3476 0.3489 0.3028 0.2021 0.0697 -0.0518 -0.1220 -0.1235 -0.0704 0.0017 0.0557 0.0735 0.0623 0.0460 0.0467 0.0676 0.0907 0.0876 0.0389 -0.0513 -0.1547 -0.2335 -0.2611 -0.2371 -0.1880 -0.1517 -0.1565 -0.2065 -0.2807 -0.3470 -0.3817 -0.3816 -0.3637 -0.3509 -0.3551 -0.3674 -0.3629 -0.3161 -0.2185 -0.0870 0.0428 0.1344 0.1687 0.1537 0.1175 0.0922 0.0957 0.1234 0.1546 0.1676 0.1547 0.1277 0.1099 0.1202 0.1599 0.2099 0.2407 0.2302 0.1772 0.1034 0.0426 0.0221 0.0490 0.1074 0.1695 0.2113 0.2259 0.2241 0.2246 0.2393 0.2632 0.2764 0.2563 0.1922 0.0947 -0.0086 -0.0867 -0.1218 -0.1177 -0.0971 -0.0877 -0.1064 -0.1509 -0.2029 -0.2410 -0.2537 -0.2465 -0.2366 -0.2409 -0.2631 -0.2900 -0.2985 -0.2697 -0.2015 -0.1113 -0.0284 0.0212 0.0278 0.0018 -0.0338 -0.0577 -0.0612 -0.0519 -0.0459 -0.0553 -0.0789 -0.1018 -0.1044 -0.0751 -0.0188 0.0443 0.0895 0.1012 0.0818 0.0501 0.0308 0.0405 0.0796 0.1332 0.1812 0.2104 0.2213 0.2261 0.2386 0.2633 0.2911 0.3032 0.2827 0.2256 0.1445 0.0636 0.0061 -0.0175 -0.0136 -0.0004 0.0031 -0.0115 -0.0390 -0.0648 -0.0761 -0.0704 -0.0573 -0.0527 -0.0674 -0.1000 -0.1359 -0.1556 -0.1458 -0.1079 -0.0577 -0.0173 -0.0034 -0.0190 -0.0532 -0.0889 -0.1129 -0.1232 -0.1285 -0.1405 -0.1643 -0.1941 -0.2148 -0.2113 -0.1777 -0.1221 -0.0632 -0.0201 -0.0029 -0.0071 -0.0177 -0.0179 0.0012 0.0362 0.0746 0.1034 0.1173 0.1214 0.1273 0.1445 0.1731 0.2021 0.2158 0.2024 0.1616 0.1060 0.0549 0.0238 0.0179 0.0297 0.0452 0.0525 0.0488 0.0405 0.0380 0.0479 0.0673 0.0850 0.0883 0.0707 0.0368 0.0004 -0.0230 -0.0246 -0.0078 0.0146 0.0271 0.0203 -0.0047 -0.0380 -0.0677 -0.0873 -0.0987 -0.1105 -0.1306 -0.1599 -0.1905 -0.2091 -0.2048 -0.1759 -0.1314 -0.0867 -0.0558 -0.0440 -0.0464 -0.0513 -0.0482 -0.0335 -0.0120 0.0066 0.0151 0.0135 0.0089 0.0115 0.0273 0.0536 0.0799 0.0935 0.0870 0.0621 0.0299 0.0042 -0.0053 0.0024 0.0202 0.0380 0.0491 0.0541 0.0594 0.0722 0.0944 0.1206 0.1403 0.1438 0.1281 0.0991 0.0688 0.0487 0.0439 0.0505 0.0586 0.0583 0.0453 0.0227 -0.0014 -0.0196 -0.0298 -0.0365 -0.0471 -0.0666 -0.0936 -0.1200 -0.1350 -0.1314 -0.1100 -0.0792 -0.0508 -0.0340 -0.0309 -0.0366 -0.0426 -0.0428 -0.0370 -0.0302 -0.0291 -0.0367 -0.0503 -0.0621 -0.0640 -0.0527 -0.0323 -0.0117 -0.0006 -0.0033 -0.0171 -0.0333 -0.0426 -0.0399 -0.0265 -0.0087 0.0067 0.0170 0.0247 0.0355 0.0538 0.0790 0.1051 0.1230 0.1261 0.1137 0.0919 0.0702 0.0566 0.0534 0.0570 0.0602 0.0572 0.0467 0.0328 0.0214 0.0163 0.0168 0.0175 0.0123 -0.0017 -0.0219 -0.0411 -0.0512 -0.0479 -0.0330 -0.0138 0.0015 0.0075 0.0041 -0.0041 -0.0114 -0.0148 -0.0159 -0.0191 -0.0288 -0.0454 -0.0647 -0.0797 -0.0845 -0.0777 -0.0634 -0.0493 -0.0419 -0.0435 -0.0511 -0.0585 -0.0598 -0.0532 -0.0411 -0.0284 -0.0192 -0.0138 -0.0087 0.0007 0.0170 0.0385 0.0593 0.0725 0.0739 0.0641 0.0488 0.0349 0.0275 0.0272 0.0306 0.0330 0.0312 0.0261 0.0213 0.0209 0.0263 0.0351 0.0421 0.0424 0.0348 0.0221 0.0103 0.0051 0.0088 0.0190 0.0303 0.0372 0.0371 0.0313 0.0235 0.0173 0.0136 0.0101 0.0030 -0.0102 -0.0285 -0.0475 -0.0614 -0.0662 -0.0619 -0.0524 -0.0434 -0.0392 -0.0408 -0.0453 -0.0485 -0.0472 -0.0415 -0.0340 -0.0283 -0.0265 -0.0272 -0.0270 -0.0221 -0.0112 0.0034 0.0170 0.0244 0.0234 0.0153 0.0047 -0.0036 -0.0068 -0.0053 -0.0020 0.0001 -0.0002 -0.0012 0.0001 0.0063 0.0172 0.0299 0.0397 0.0433 0.0402 0.0333 0.0271 0.0255 0.0292 0.0362 0.0425 0.0449 0.0427 0.0375 0.0325 0.0294 0.0279 0.0255 0.0191 0.0077 -0.0074 -0.0220 -0.0320 -0.0347 -0.0311 -0.0243 -0.0185 -0.0164 -0.0178 -0.0204 -0.0217 -0.0201 -0.0166 -0.0138 -0.0140 -0.0178 -0.0233 -0.0272 -0.0267 -0.0213 -0.0132 -0.0062 -0.0037 -0.0066 -0.0134 -0.0208 -0.0255 -0.0264 -0.0246 -0.0222 -0.0211 -0.0212 -0.0206 -0.0169 -0.0087 0.0030 0.0152 0.0245 0.0284 0.0273 0.0236 0.0206 0.0206 0.0238 0.0282 0.0313 0.0316 0.0292 0.0260 0.0242 0.0246 0.0260 0.0261 0.0226 0.0151 0.0052 -0.0039 -0.0091 -0.0092 -0.0052 0.0001 0.0041 0.0054 0.0046 0.0034 0.0034 0.0050 0.0067 0.0064 0.0029 -0.0038 -0.0113 -0.0171 -0.0191 -0.0173 -0.0137 -0.0110 -0.0114 -0.0150 -0.0204 -0.0251 -0.0276 -0.0276 -0.0263 -0.0253 -0.0256 -0.0265 -0.0261 -0.0227 -0.0157 -0.0062 0.0031 0.0096 0.0121 0.0110",
++      "dtS": 0.02,
++      "scaleFactor": 1.0
++    },
++    {
++      "id": "rec-1",
++      "buildingId": "bldg-office",
++      "label": "Synthetic ground motion 2",
++      "samples": "0.0000 0.0128 0.0273 0.0449 0.0613 0.0701 0.0686 0.0604 0.0536 0.0537 0.0581 0.0554 0.0328 -0.0146 -0.0760 -0.1270 -0.1412 -0.1052 -0.0299 0.0508 0.0943 0.0696 -0.0267 -0.1675 -0.3086 -0.4100 -0.4549 -0.4546 -0.4381 -0.4318 -0.4423 -0.4525 -0.4332 -0.3640 -0.2498 -0.1214 -0.0198 0.0292 0.0342 0.0386 0.0995 0.2562 0.5036 0.7872 1.0242 1.1400 1.1030 0.9381 0.7127 0.5031 0.3577 0.2788 0.2302 0.1655 0.0594 -0.0759 -0.1996 -0.2701 -0.2750 -0.2432 -0.2323 -0.2940 -0.4403 -0.6289 -0.7788 -0.8109 -0.6908 -0.4527 -0.1878 -0.0034 0.0275 -0.1002 -0.3241 -0.5468 -0.6847 -0.7045 -0.6304 -0.5198 -0.4228 -0.3513 -0.2740 -0.1419 0.0742 0.3553 0.6355 0.8332 0.8963 0.8357 0.7249 0.6656 0.7338 0.9367 1.2031 1.4141 1.4593 1.2892 0.9366 0.4980 0.0847 -0.2288 -0.4315 -0.5660 -0.6906 -0.8359 -0.9837 -1.0797 -1.0714 -0.9485 -0.7596 -0.5933 -0.5318 -0.6034 -0.7605 -0.8988 -0.9084 -0.7316 -0.3965 -0.0071 0.3051 0.4430 0.3877 0.2027 -0.0035 -0.1332 -0.1442 -0.0599 0.0574 0.1526 0.2142 0.2794 0.4060 0.6270 0.9174 1.1951 1.3571 1.3337 1.1297 0.8286 0.5548 0.4126 0.4333 0.5589 0.6713 0.6513 0.4378 0.0552 -0.4026 -0.8216 -1.1221 -1.2894 -1.3656 -1.4101 -1.4553 -1.4829 -1.4367 -1.2635 -0.9561 -0.5734 -0.2204 0.0008 0.0449 -0.0497 -0.1758 -0.2102 -0.0755 0.2198 0.5851 0.8923 1.0389 0.9948 0.8110 0.5873 0.4177 0.3458 0.3525 0.3805 0.3790 0.3405 0.3063 0.3389 0.4757 0.6945 0.9115 1.0169 0.9307 0.6472 0.2444 -0.1498 -0.4173 -0.5061 -0.4517 -0.3558 -0.3311 -0.4450 -0.6879 -0.9845 -1.2368 -1.3754 -1.3895 -1.3205 -1.2268 -1.1408 -1.0460 -0.8883 -0.6151 -0.2180 0.2454 0.6685 0.9426 1.0104 0.8978 0.7030 0.5507 0.5314 0.6590 0.8678 1.0496 1.1094 1.0122 0.7945 0.5388 0.3265 0.1961 0.1312 0.0809 0.0006 -0.1137 -0.2194 -0.2524 -0.1707 0.0106 0.2150 0.3357 0.2873 0.0519 -0.3079 -0.6755 -0.9339 -1.0194 -0.9472 -0.7975 -0.6699 -0.6317 -0.6874 -0.7839 -0.8458 -0.8199 -0.7021 -0.5337 -0.3698 -0.2411 -0.1323 0.0092 0.2375 0.5678 0.9536 1.2990 1.5000 1.4953 1.2980 0.9926 0.6956 0.5020 0.4436 0.4805 0.5284 0.5068 0.3801 0.1716 -0.0557 -0.2374 -0.3444 -0.3940 -0.4327 -0.5012 -0.6029 -0.6974 -0.7223 -0.6326 -0.4343 -0.1921 -0.0036 0.0461 -0.0723 -0.3154 -0.5860 -0.7781 -0.8253 -0.7276 -0.5441 -0.3572 -0.2289 -0.1721 -0.1521 -0.1140 -0.0197 0.1291 0.2931 0.4219 0.4883 0.5076 0.5313 0.6163 0.7871 1.0135 1.2171 1.3061 1.2201 0.9614 0.5970 0.2285 -0.0538 -0.2090 -0.2573 -0.2609 -0.2858 -0.3659 -0.4889 -0.6100 -0.6826 -0.6883 -0.6472 -0.6040 -0.5973 -0.6324 -0.6737 -0.6628 -0.5531 -0.3415 -0.0777 0.1543 0.2747 0.2473 0.0976 -0.0985 -0.2508 -0.2963 -0.2246 -0.0761 0.0848 0.2060 0.2719 0.3052 0.3457 0.4206 0.5246 0.6219 0.6679 0.6387 0.5492 0.4489 0.3955 0.4220 0.5138 0.6116 0.6383 0.5370 0.3006 -0.0226 -0.3508 -0.6054 -0.7450 -0.7779 -0.7494 -0.7127 -0.6988 -0.7036 -0.6969 -0.6470 -0.5446 -0.4121 -0.2922 -0.2219 -0.2088 -0.2229 -0.2109 -0.1259 0.0445 0.2664 0.4722 0.5921 0.5877 0.4711 0.2982 0.1425 0.0600 0.0669 0.1378 0.2250 0.2875 0.3112 0.3120 0.3194 0.3534 0.4072 0.4489 0.4392 0.3565 0.2134 0.0544 -0.0649 -0.1072 -0.0745 -0.0092 0.0257 -0.0220 -0.1668 -0.3782 -0.5952 -0.7549 -0.8208 -0.7952 -0.7115 -0.6118 -0.5232 -0.4459 -0.3596 -0.2425 -0.0907 0.0734 0.2108 0.2872 0.2933 0.2541 0.2173 0.2293 0.3100 0.4404 0.5698 0.6408 0.6169 0.5004 0.3309 0.1653 0.0508 0.0050 0.0129 0.0402 0.0560 0.0490 0.0313 0.0256 0.0469 0.0884 0.1217 0.1118 0.0380 -0.0913 -0.2386 -0.3541 -0.3999 -0.3697 -0.2923 -0.2178 -0.1925 -0.2357 -0.3317 -0.4379 -0.5072 -0.5100 -0.4462 -0.3402 -0.2246 -0.1212 -0.0312 0.0605 0.1705 0.3010 0.4327 0.5317 0.5674 0.5303 0.4402 0.3389 0.2705 0.2598 0.2995 0.3544 0.3790 0.3407 0.2355 0.0894 -0.0558 -0.1630 -0.2161 -0.2245 -0.2129 -0.2045 -0.2078 -0.2132 -0.2025 -0.1642 -0.1043 -0.0475 -0.0252 -0.0578 -0.1416 -0.2473 -0.3325 -0.3616 -0.3235 -0.2364 -0.1386 -0.0694 -0.0500 -0.0746 -0.1153 -0.1382 -0.1205 -0.0612 0.0222 0.1056 0.1727 0.2235 0.2712 0.3304 0.4041 0.4773 0.5222 0.5125 0.4383 0.3145 0.1761 0.0626 0.0003 -0.0100 0.0083 0.0201 -0.0028 -0.0684 -0.1616 -0.2534 -0.3167 -0.3393 -0.3275 -0.2999 -0.2743 -0.2568 -0.2395 -0.2074 -0.1504 -0.0733 0.0032 0.0519 0.0528 0.0056 -0.0680 -0.1336 -0.1594 -0.1316 -0.0602 0.0267 0.0974 0.1319 0.1299 0.1092 0.0936 0.0999 0.1298 0.1707 0.2053 0.2224 0.2237 0.2218 0.2306 0.2548 0.2837 0.2954 0.2672 0.1889 0.0704 -0.0610 -0.1720 -0.2380 -0.2537 -0.2342 -0.2062 -0.1937 -0.2067 -0.2382 -0.2693 -0.2814 -0.2663 -0.2292 -0.1845 -0.1459 -0.1178 -0.0929 -0.0581 -0.0039 0.0672 0.1390 0.1886 0.1976 0.1630 0.0999 0.0354 -0.0033 -0.0015 0.0369 0.0924 0.1406 0.1642 0.1603 0.1395 0.1185 0.1094 0.1137 0.1225 0.1230 0.1080 0.0803 0.0516 0.0355 0.0377 0.0516 0.0597 0.0428 -0.0099 -0.0933 -0.1877 -0.2667 -0.3091 -0.3082 -0.2733 -0.2244 -0.1814 -0.1548 -0.1423 -0.1324 -0.1129 -0.0786 -0.0341 0.0093 0.0414 0.0593 0.0698 0.0851 0.1149 0.1592 0.2062 0.2378 0.2378 0.2016 0.1388 0.0703 0.0183 -0.0030 0.0063 0.0333 0.0601 0.0725 0.0665 0.0484 0.0296 0.0185 0.0159 0.0151 0.0066 -0.0150 -0.0465 -0.0771 -0.0946 -0.0924 -0.0744 -0.0540 -0.0477 -0.0663 -0.1089 -0.1623 -0.2067 -0.2250 -0.2103 -0.1682 -0.1132 -0.0610 -0.0212 0.0062 0.0281 0.0525 0.0828 0.1151 0.1408 0.1521 0.1475 0.1336 0.1216 0.1215 0.1354 0.1557 0.1683 0.1597 0.1241 0.0672 0.0040 -0.0478 -0.0762 -0.0791 -0.0647 -0.0461 -0.0344 -0.0336 -0.0403 -0.0470 -0.0479 -0.0430 -0.0378 -0.0399 -0.0535 -0.0759 -0.0978 -0.1084 -0.1008 -0.0769 -0.0468 -0.0241 -0.0191 -0.0337 -0.0598 -0.0831 -0.0906 -0.0756 -0.0412 0.0026 0.0440 0.0753 0.0957 0.1096 0.1228 0.1375 0.1508 0.1559 0.1472 0.1238 0.0917 0.0611 0.0415 0.0366 0.0419 0.0467 0.0398 0.0151 -0.0251 -0.0706 -0.1084 -0.1286 -0.1287 -0.1137 -0.0932 -0.0757 -0.0648 -0.0586 -0.0523 -0.0418 -0.0278 -0.0149 -0.0094 -0.0150 -0.0294 -0.0453 -0.0530 -0.0460 -0.0244 0.0046 0.0302 0.0429 0.0397 0.0249 0.0085 0.0004 0.0064 0.0252 0.0503 0.0733 0.0885 0.0952 0.0968 0.0974 0.0990 0.0992 0.0928 0.0753 0.0462 0.0102 -0.0239 -0.0474 -0.0561 -0.0524 -0.0443 -0.0410 -0.0486 -0.0672 -0.0905 -0.1093 -0.1162 -0.1088 -0.0903 -0.0675 -0.0466 -0.0307 -0.0186 -0.0067 0.0075 0.0236 0.0375 0.0441 0.0401 0.0271 0.0109 -0.0003 -0.0002 0.0121 0.0321 0.0513 0.0619 0.0602 0.0484 0.0330 0.0214 0.0185 0.0241 0.0340 0.0425 0.0458 0.0435 0.0383 0.0335 0.0307 0.0281 0.0215 0.0070 -0.0162 -0.0445 -0.0710 -0.0882 -0.0921 -0.0837 -0.0688 -0.0549 -0.0479 -0.0491 -0.0550 -0.0597 -0.0576 -0.0468 -0.0293 -0.0097 0.0075 0.0203 0.0295 0.0379 0.0477 0.0586 0.0674 0.0697 0.0629 0.0476 0.0286 0.0125 0.0049 0.0077 0.0181 0.0300 0.0369 0.0354 0.0259 0.0128 0.0015 -0.0045 -0.0048 -0.0018 0.0005 -0.0005 -0.0047 -0.0099 -0.0134 -0.0139 -0.0128 -0.0136 -0.0199 -0.0327 -0.0498 -0.0659 -0.0752 -0.0739 -0.0621 -0.0441 -0.0256 -0.0118 -0.0048 -0.0028 -0.0018 0.0019 0.0100 0.0213 0.0329 0.0416 0.0462 0.0478 0.0487 0.0511 0.0547 0.0573 0.0553 0.0462 0.0303 0.0109 -0.0066 -0.0174 -0.0194 -0.0141 -0.0059 0.0003 0.0011 -0.0036 -0.0114 -0.0186 -0.0223 -0.0223 -0.0201 -0.0184 -0.0188 -0.0212 -0.0237 -0.0240 -0.0209 -0.0157 -0.0112 -0.0105 -0.0151 -0.0239 -0.0329 -0.0378 -0.0351 -0.0246 -0.0089 0.0075 0.0204 0.0278 0.0303 0.0306 0.0313 0.0339 0.0377 0.0407 0.0411 0.0382 0.0331 0.0282 0.0252 0.0243 0.0238 0.0209 0.0132 0.0006 -0.0148 -0.0290 -0.0381 -0.0399 -0.0353 -0.0272 -0.0195 -0.0150 -0.0145 -0.0164 -0.0184 -0.0185 -0.0165 -0.0133 -0.0109 -0.0104 -0.0114 -0.0124 -0.0113 -0.0071 -0.0008 0.0055 0.0090 0.0081 0.0032 -0.0031 -0.0073 -0.0066 -0.0004 0.0098 0.0207 0.0291 0.0334 0.0336 0.0315 0.0290 0.0273 0.0260 0.0239 0.0197 0.0133 0.0057 -0.0010 -0.0053 -0.0067",
++      "dtS": 0.02,
++      "scaleFactor": 1.0
++    },
++    {
++      "id": "rec-2",
++      "buildingId": "bldg-office",
++      "label": "Synthetic ground motion 3",
++      "samples": "0.0000 0.0056 0.0114 0.0150 0.0110 -0.0042 -0.0298 -0.0596 -0.0861 -0.1044 -0.1147 -0.1211 -0.1275 -0.1330 -0.1316 -0.1157 -0.0821 -0.0376 0.0011 0.0141 -0.0107 -0.0684 -0.1350 -0.1747 -0.1560 -0.0669 0.0760 0.2320 0.3526 0.4024 0.3761 0.3009 0.2244 0.1924 0.2265 0.3132 0.4092 0.4603 0.4257 0.2953 0.0927 -0.1369 -0.3474 -0.5093 -0.6179 -0.6864 -0.7312 -0.7579 -0.7562 -0.7070 -0.5969 -0.4319 -0.2403 -0.0621 0.0702 0.1499 0.2016 0.2702 0.3965 0.5911 0.8209 1.0170 1.1013 1.0224 0.7817 0.4389 0.0900 -0.1700 -0.2861 -0.2640 -0.1645 -0.0736 -0.0626 -0.1576 -0.3302 -0.5151 -0.6419 -0.6683 -0.5959 -0.4649 -0.3303 -0.2348 -0.1902 -0.1791 -0.1712 -0.1450 -0.1016 -0.0625 -0.0517 -0.0744 -0.1055 -0.0951 0.0068 0.2210 0.5195 0.8277 1.0516 1.1173 1.0053 0.7622 0.4819 0.2647 0.1721 0.1985 0.2733 0.2947 0.1766 -0.1094 -0.5196 -0.9543 -1.2998 -1.4731 -1.4516 -1.2739 -1.0151 -0.7494 -0.5192 -0.3262 -0.1434 0.0580 0.2854 0.5167 0.7123 0.8388 0.8894 0.8892 0.8808 0.8974 0.9382 0.9626 0.9073 0.7194 0.3913 -0.0241 -0.4264 -0.7059 -0.7903 -0.6783 -0.4433 -0.2033 -0.0711 -0.1062 -0.2905 -0.5395 -0.7416 -0.8087 -0.7137 -0.4980 -0.2487 -0.0561 0.0265 0.0018 -0.0795 -0.1481 -0.1512 -0.0734 0.0633 0.2195 0.3639 0.4899 0.6138 0.7560 0.9171 1.0647 1.1408 1.0871 0.8771 0.5379 0.1459 -0.2008 -0.4244 -0.5030 -0.4812 -0.4495 -0.5007 -0.6833 -0.9742 -1.2836 -1.4917 -1.5000 -1.2741 -0.8585 -0.3577 0.1073 0.4466 0.6310 0.6927 0.6995 0.7156 0.7714 0.8539 0.9210 0.9293 0.8595 0.7256 0.5639 0.4104 0.2789 0.1550 0.0083 -0.1829 -0.4093 -0.6251 -0.7640 -0.7711 -0.6346 -0.4003 -0.1589 -0.0096 -0.0170 -0.1801 -0.4296 -0.6564 -0.7585 -0.6848 -0.4566 -0.1564 0.1102 0.2615 0.2737 0.1877 0.0857 0.0514 0.1319 0.3198 0.5612 0.7834 0.9285 0.9736 0.9319 0.8351 0.7100 0.5625 0.3790 0.1422 -0.1473 -0.4591 -0.7377 -0.9252 -0.9887 -0.9393 -0.8305 -0.7337 -0.7039 -0.7498 -0.8256 -0.8497 -0.7428 -0.4676 -0.0522 0.4157 0.8215 1.0692 1.1186 0.9982 0.7891 0.5868 0.4605 0.4279 0.4550 0.4800 0.4464 0.3309 0.1507 -0.0489 -0.2197 -0.3335 -0.3919 -0.4184 -0.4388 -0.4630 -0.4789 -0.4611 -0.3910 -0.2749 -0.1491 -0.0670 -0.0732 -0.1775 -0.3433 -0.4979 -0.5616 -0.4836 -0.2668 0.0308 0.3188 0.5130 0.5716 0.5115 0.3984 0.3157 0.3249 0.4382 0.6138 0.7761 0.8495 0.7904 0.6027 0.3316 0.0398 -0.2197 -0.4219 -0.5708 -0.6859 -0.7825 -0.8585 -0.8950 -0.8687 -0.7702 -0.6146 -0.4385 -0.2843 -0.1779 -0.1140 -0.0573 0.0397 0.2099 0.4494 0.7114 0.9221 1.0106 0.9413 0.7316 0.4477 0.1784 -0.0011 -0.0587 -0.0152 0.0684 0.1212 0.0948 -0.0174 -0.1806 -0.3380 -0.4386 -0.4591 -0.4109 -0.3299 -0.2562 -0.2143 -0.2052 -0.2115 -0.2120 -0.1971 -0.1742 -0.1614 -0.1730 -0.2052 -0.2322 -0.2151 -0.1217 0.0538 0.2820 0.5054 0.6612 0.7077 0.6436 0.5093 0.3687 0.2810 0.2728 0.3265 0.3883 0.3931 0.2950 0.0884 -0.1887 -0.4707 -0.6912 -0.8085 -0.8180 -0.7481 -0.6417 -0.5348 -0.4431 -0.3598 -0.2675 -0.1527 -0.0173 0.1211 0.2391 0.3209 0.3679 0.3978 0.4333 0.4867 0.5490 0.5908 0.5750 0.4770 0.3009 0.0832 -0.1181 -0.2472 -0.2738 -0.2074 -0.0935 0.0058 0.0384 -0.0154 -0.1363 -0.2755 -0.3781 -0.4070 -0.3582 -0.2597 -0.1562 -0.0879 -0.0732 -0.1035 -0.1505 -0.1820 -0.1776 -0.1353 -0.0683 0.0060 0.0771 0.1470 0.2258 0.3210 0.4277 0.5245 0.5804 0.5691 0.4828 0.3396 0.1784 0.0431 -0.0369 -0.0601 -0.0538 -0.0614 -0.1207 -0.2448 -0.4136 -0.5806 -0.6913 -0.7066 -0.6185 -0.4527 -0.2568 -0.0801 0.0455 0.1148 0.1460 0.1675 0.2018 0.2550 0.3162 0.3655 0.3862 0.3739 0.3371 0.2913 0.2484 0.2094 0.1647 0.1013 0.0133 -0.0902 -0.1853 -0.2431 -0.2435 -0.1871 -0.0982 -0.0163 0.0200 -0.0097 -0.0977 -0.2107 -0.3038 -0.3401 -0.3060 -0.2167 -0.1083 -0.0210 0.0188 0.0088 -0.0295 -0.0626 -0.0606 -0.0107 0.0792 0.1857 0.2817 0.3483 0.3803 0.3844 0.3709 0.3462 0.3080 0.2482 0.1607 0.0483 -0.0739 -0.1828 -0.2573 -0.2882 -0.2837 -0.2662 -0.2614 -0.2850 -0.3337 -0.3847 -0.4050 -0.3668 -0.2613 -0.1046 0.0675 0.2128 0.3000 0.3196 0.2864 0.2310 0.1851 0.1683 0.1810 0.2071 0.2241 0.2145 0.1741 0.1120 0.0454 -0.0104 -0.0486 -0.0720 -0.0894 -0.1078 -0.1275 -0.1412 -0.1395 -0.1174 -0.0805 -0.0446 -0.0291 -0.0477 -0.0999 -0.1688 -0.2267 -0.2468 -0.2150 -0.1370 -0.0362 0.0559 0.1134 0.1270 0.1072 0.0790 0.0695 0.0957 0.1564 0.2334 0.2998 0.3314 0.3168 0.2603 0.1781 0.0898 0.0100 -0.0561 -0.1116 -0.1622 -0.2106 -0.2528 -0.2804 -0.2853 -0.2658 -0.2285 -0.1866 -0.1527 -0.1325 -0.1208 -0.1034 -0.0648 0.0034 0.0955 0.1928 0.2691 0.3023 0.2839 0.2231 0.1435 0.0730 0.0331 0.0297 0.0524 0.0803 0.0920 0.0755 0.0324 -0.0236 -0.0743 -0.1053 -0.1120 -0.1003 -0.0820 -0.0683 -0.0648 -0.0695 -0.0764 -0.0799 -0.0788 -0.0773 -0.0813 -0.0940 -0.1117 -0.1239 -0.1175 -0.0833 -0.0219 0.0547 0.1273 0.1768 0.1925 0.1773 0.1456 0.1175 0.1088 0.1241 0.1540 0.1798 0.1815 0.1475 0.0790 -0.0100 -0.0986 -0.1680 -0.2076 -0.2184 -0.2095 -0.1928 -0.1767 -0.1631 -0.1482 -0.1264 -0.0949 -0.0557 -0.0153 0.0195 0.0451 0.0635 0.0808 0.1031 0.1321 0.1624 0.1834 0.1833 0.1562 0.1053 0.0440 -0.0099 -0.0406 -0.0416 -0.0182 0.0142 0.0376 0.0384 0.0138 -0.0279 -0.0713 -0.1010 -0.1083 -0.0946 -0.0696 -0.0463 -0.0351 -0.0391 -0.0541 -0.0711 -0.0816 -0.0809 -0.0698 -0.0525 -0.0331 -0.0132 0.0092 0.0375 0.0729 0.1125 0.1483 0.1705 0.1720 0.1517 0.1163 0.0779 0.0482 0.0338 0.0326 0.0350 0.0280 0.0022 -0.0438 -0.1019 -0.1570 -0.1936 -0.2020 -0.1816 -0.1411 -0.0941 -0.0531 -0.0253 -0.0100 -0.0014 0.0082 0.0237 0.0451 0.0680 0.0866 0.0968 0.0984 0.0944 0.0886 0.0834 0.0777 0.0679 0.0504 0.0245 -0.0055 -0.0320 -0.0466 -0.0445 -0.0275 -0.0039 0.0148 0.0186 0.0034 -0.0267 -0.0611 -0.0876 -0.0968 -0.0871 -0.0642 -0.0387 -0.0210 -0.0166 -0.0244 -0.0372 -0.0456 -0.0422 -0.0249 0.0029 0.0345 0.0631 0.0843 0.0976 0.1050 0.1087 0.1091 0.1045 0.0920 0.0701 0.0404 0.0079 -0.0209 -0.0405 -0.0496 -0.0515 -0.0528 -0.0599 -0.0758 -0.0977 -0.1179 -0.1271 -0.1182 -0.0900 -0.0484 -0.0037 0.0330 0.0542 0.0590 0.0522 0.0423 0.0368 0.0394 0.0488 0.0600 0.0669 0.0657 0.0562 0.0415 0.0261 0.0135 0.0047 -0.0016 -0.0076 -0.0146 -0.0218 -0.0265 -0.0263 -0.0206 -0.0116 -0.0043 -0.0040 -0.0136 -0.0320 -0.0534 -0.0702 -0.0756 -0.0669 -0.0466 -0.0218 -0.0005 0.0112 0.0123 0.0067 0.0015 0.0035 0.0159 0.0373 0.0618 0.0824 0.0930 0.0915 0.0797 0.0618 0.0424 0.0245 0.0085 -0.0066 -0.0221 -0.0380 -0.0525 -0.0630 -0.0674 -0.0658 -0.0602 -0.0542 -0.0507 -0.0502 -0.0503 -0.0469 -0.0359 -0.0160 0.0103 0.0374 0.0581 0.0671 0.0631 0.0492 0.0320 0.0184 0.0130 0.0162 0.0246 0.0324 0.0347 0.0292 0.0173 0.0029 -0.0093 -0.0164 -0.0178 -0.0154 -0.0123 -0.0110 -0.0122 -0.0150 -0.0178 -0.0196 -0.0206 -0.0223 -0.0260 -0.0322 -0.0392 -0.0438 -0.0424 -0.0330 -0.0165 0.0035 0.0218 0.0340 0.0379 0.0351 0.0297 0.0267 0.0294 0.0381 0.0493 0.0580 0.0592 0.0505 0.0329 0.0105 -0.0115 -0.0287 -0.0392 -0.0436 -0.0444 -0.0440 -0.0440 -0.0442 -0.0432 -0.0397 -0.0332 -0.0247 -0.0158 -0.0082 -0.0022 0.0029 0.0088 0.0169 0.0270 0.0372 0.0441 0.0451 0.0389 0.0269 0.0129 0.0015 -0.0037 -0.0017 0.0053 0.0134 0.0181 0.0166 0.0089 -0.0023 -0.0132 -0.0200 -0.0214 -0.0181 -0.0130 -0.0091 -0.0085 -0.0116 -0.0169 -0.0221 -0.0254 -0.0260 -0.0242 -0.0211 -0.0175 -0.0132 -0.0075 0.0005 0.0108 0.0223 0.0328 0.0395 0.0410 0.0373 0.0305 0.0236 0.0191 0.0183 0.0198 0.0210 0.0186 0.0106 -0.0027 -0.0187 -0.0335 -0.0435 -0.0464 -0.0427 -0.0348 -0.0258 -0.0184 -0.0139 -0.0116 -0.0099 -0.0072 -0.0026 0.0036 0.0100 0.0152 0.0185 0.0201 0.0206 0.0210 0.0215 0.0214 0.0197 0.0157 0.0095 0.0023 -0.0036 -0.0063 -0.0048 -0.0002 0.0055 0.0092 0.0088 0.0037 -0.0047 -0.0135 -0.0198 -0.0219 -0.0196 -0.0148 -0.0100 -0.0075 -0.0083 -0.0116 -0.0155 -0.0176 -0.0165 -0.0120 -0.0050 0.0028",
++      "dtS": 0.02,
++      "scaleFactor": 1.0
++    }
++  ],
++  "diaphragms": [
++    {
++      "id": "dia-1",
++      "buildingId": "bldg-office",
++      "storeyId": "s2",
++      "material": "concrete",
++      "thicknessM": 0.2,
++      "spanM": 24.0,
++      "depthM": 16.0,
++      "openingWidthM": 2.4,
++      "shearStrengthMpa": 1.0,
++      "chordAreaM2": 0.01,
++      "chordStrengthMpa": 435.0,
++      "gammaD": 1.3
++    }
++  ],
++  "soilLayers": [
++    {
++      "id": "l1",
++      "foundationId": "fd-1",
++      "thicknessM": 3.0,
++      "unitWeightNM3": 18000.0,
++      "shearWaveVelocityMS": 180.0,
++      "n160": 18.0,
++      "finesPercent": 10.0
++    },
++    {
++      "id": "l2",
++      "foundationId": "fd-1",
++      "thicknessM": 4.0,
++      "unitWeightNM3": 17500.0,
++      "shearWaveVelocityMS": 150.0,
++      "n160": 8.0,
++      "finesPercent": 20.0
++    },
++    {
++      "id": "l3",
++      "foundationId": "fd-1",
++      "thicknessM": 5.0,
++      "unitWeightNM3": 19000.0,
++      "shearWaveVelocityMS": 260.0,
++      "n160": 32.0,
++      "finesPercent": 8.0
++    },
++    {
++      "id": "l4",
++      "foundationId": "fd-1",
++      "thicknessM": 18.0,
++      "unitWeightNM3": 20000.0,
++      "shearWaveVelocityMS": 420.0,
++      "n160": 50.0,
++      "finesPercent": 5.0
++    },
++    {
++      "id": "l5",
++      "foundationId": "fd-2",
++      "thicknessM": 4.0,
++      "unitWeightNM3": 18000.0,
++      "shearWaveVelocityMS": 170.0,
++      "n160": 16.0,
++      "finesPercent": 12.0
++    },
++    {
++      "id": "l6",
++      "foundationId": "fd-2",
++      "thicknessM": 20.0,
++      "unitWeightNM3": 20000.0,
++      "shearWaveVelocityMS": 400.0,
++      "n160": 45.0,
++      "finesPercent": 5.0
++    }
++  ],
++  "placements": [
++    {
++      "id": "bldg-office",
++      "x": 0.0,
++      "y": 0.0,
++      "z": 0.0,
++      "yaw": 0.0
++    }
++  ],
++  "tieBeams": [
++    {
++      "id": "tb-1",
++      "foundationAId": "fd-1",
++      "foundationBId": "fd-2",
++      "span": 12.0,
++      "width": 0.4,
++      "depth": 0.6,
++      "steelArea": 0.0012,
++      "steelDesignStrength": 434800000.0,
++      "relativeDisplacement": 0.01,
++      "displacementLimit": 0.03
++    }
++  ],
++  "slopes": [
++    {
++      "id": "sl-1",
++      "governingLayerId": "l1",
++      "height": 8.0,
++      "angle": 30.0,
++      "frictionAngle": 32.0,
++      "cohesion": 5000.0,
++      "topographicAmplification": 1.2,
++      "circleCentreX": 4.0,
++      "circleCentreZ": 12.0,
++      "circleRadius": 13.0
++    }
++  ],
++  "isolationSystems": [],
++  "pierBases": [],
++  "criticalRegions": [],
++  "cases": [],
++  "tankShellAssessments": []
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️part-evaluators/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️part-evaluators/🦀️.rs
+index 51ea926..e70c5ec 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️part-evaluators/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️part-evaluators/🦀️.rs
+@@ -158,6 +158,7 @@ fn push_load_categories(report: &mut CheckReport, document: &En1998Snapshot, ann
+ 
+ pub(super) fn push_referential_integrity(report: &mut CheckReport, document: &En1998Snapshot, annex: AnnexChoice) {
+     semio_s_artifact_norm_en1998_schema::inputs::bounds::out_of_bounds(document, annex).into_iter().for_each(|check| report.push(check));
++    semio_s_artifact_norm_en1998_schema::inputs::bounds::centres_beyond_plan(document, annex).into_iter().for_each(|check| report.push(check));
+     push_duplicate_ids(report, annex, "buildings", &document.buildings.iter().map(|b| b.id.clone()).collect::<Vec<_>>(), &|id| format!("buildings[id={id}].id"));
+     push_duplicate_ids(report, annex, "bridges", &document.bridges.iter().map(|b| b.id.clone()).collect::<Vec<_>>(), &|id| format!("bridges[id={id}].id"));
+     push_duplicate_ids(report, annex, "assessments", &document.assessments.iter().map(|a| a.id.clone()).collect::<Vec<_>>(), &|id| format!("assessments[id={id}].id"));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌍️full-seismic-check/🏢️building-regularity-and-base-shear-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌍️full-seismic-check/🏢️building-regularity-and-base-shear-checks/🦀️.rs
+index 6ed9b94..0b6a7ba 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌍️full-seismic-check/🏢️building-regularity-and-base-shear-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌍️full-seismic-check/🏢️building-regularity-and-base-shear-checks/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🏢️ Building regularity and base shear checks: the building mass, period, regularity and lateral force method checks of the full seismic check. See [`super`].
+ 
+ use super::*;
++use semio_s_artifact_norm_en1998_model::{AnalysisMethodChoice, StructuralModel};
+ use semio_s_plugin_norm_compliance::record_ndp_reads;
+ 
+ /// 🧱 The two stiffnesses the regularity checks need of one storey.
+@@ -118,16 +119,42 @@ pub(super) fn check_building_base_shear(
+         )
+         .annex(annex);
+         let (q_factor, q_ndps) = record_ndp_reads(|| part_1::elevation_irregularity_q_factor(building.elevation_regular));
++        let (method, model) = (building.analysis_method, building.structural_model);
++        let method_fault = !building.elevation_regular && method == AnalysisMethodChoice::Lf;
++        let model_fault = !building.plan_regular && model == StructuralModel::Planar;
++        let (method_en, method_de) = match method {
++            AnalysisMethodChoice::Lf => ("The lateral force method is declared, which is not allowed here.", "Angegeben ist das Ersatzkraftverfahren, das hier nicht zulässig ist."),
++            AnalysisMethodChoice::Mrs => ("Modal response spectrum analysis is declared, and the program computes the forces with it.", "Angegeben ist die Modalanalyse, und das Programm berechnet die Kräfte mit ihr."),
++            AnalysisMethodChoice::Pushover | AnalysisMethodChoice::Nlth => ("A nonlinear analysis is declared; the forces here still come from the lateral force method.", "Angegeben ist eine nichtlineare Berechnung; die Kräfte hier stammen weiterhin aus dem Ersatzkraftverfahren."),
++            AnalysisMethodChoice::Derived => ("No method is declared; the forces here come from the lateral force method.", "Es ist kein Verfahren angegeben; die Kräfte hier stammen aus dem Ersatzkraftverfahren."),
++        };
++        let (model_en, model_de) = match model {
++            StructuralModel::Planar => ("Two planar models are declared, which are not allowed here.", "Angegeben sind zwei ebene Modelle, die hier nicht zulässig sind."),
++            StructuralModel::Spatial => ("A spatial model is declared; the program itself computes with a planar one and cannot check it.", "Angegeben ist ein räumliches Modell; das Programm selbst rechnet mit einem ebenen und kann es nicht prüfen."),
++            StructuralModel::Unstated => ("No model is declared.", "Es ist kein Modell angegeben."),
++        };
+         let (en, de) = match (building.plan_regular, building.elevation_regular) {
+             (true, true) => ("Declared regular in plan and elevation: a planar model, the lateral force method and the reference q are allowed; regularity.derived compares the declaration with the geometry.".to_string(), "Im Grund- und Aufriss als regelmässig angegeben: ebenes Modell, Ersatzkraftverfahren und Referenzwert von q sind zulässig; regularity.derived vergleicht die Angabe mit der Geometrie.".to_string()),
+-            (false, true) => ("Declared irregular in plan (planRegular=false): allowed, but a spatial model is required. The document has no entry for the model, so its use is not verified.".to_string(), "Im Grundriss als unregelmässig angegeben (planRegular=false): zulässig, verlangt aber ein räumliches Modell. Das Dokument hat keine Angabe zum Modell, seine Verwendung ist nicht nachgewiesen.".to_string()),
++            (false, true) => (format!("Declared irregular in plan (planRegular=false): allowed, but a spatial model is required. {model_en}"), format!("Im Grundriss als unregelmässig angegeben (planRegular=false): zulässig, verlangt aber ein räumliches Modell. {model_de}")),
+             (plan, false) => (
+-                format!("Declared irregular in elevation (elevationRegular=false{}): allowed, but modal response spectrum analysis{} and a reduced q are required. q is reduced to {q_factor:.1} q here; the registry holds this factor as unverified, and the forces come from the lateral force method, because the document has no entry for the method.", if plan { "" } else { ", planRegular=false" }, if plan { "" } else { " on a spatial model" }),
+-                format!("Im Aufriss als unregelmässig angegeben (elevationRegular=false{}): zulässig, verlangt aber eine Modalanalyse{} und ein abgemindertes q. q ist hier auf {q_factor:.1} q abgemindert; dieser Faktor steht im Register als ungeprüft, und die Kräfte stammen aus dem Ersatzkraftverfahren, weil das Dokument keine Angabe zum Verfahren hat.", if plan { "" } else { ", planRegular=false" }, if plan { "" } else { " am räumlichen Modell" }),
++                format!("Declared irregular in elevation (elevationRegular=false{}): allowed, but modal response spectrum analysis{} and a reduced q are required. q is reduced to {q_factor:.1} q here; the registry holds this factor as unverified. {method_en}{}", if plan { "" } else { ", planRegular=false" }, if plan { "" } else { " on a spatial model" }, if plan { String::new() } else { format!(" {model_en}") }),
++                format!("Im Aufriss als unregelmässig angegeben (elevationRegular=false{}): zulässig, verlangt aber eine Modalanalyse{} und ein abgemindertes q. q ist hier auf {q_factor:.1} q abgemindert; dieser Faktor steht im Register als ungeprüft. {method_de}{}", if plan { "" } else { ", planRegular=false" }, if plan { "" } else { " am räumlichen Modell" }, if plan { String::new() } else { format!(" {model_de}") }),
+             ),
+         };
+         let regular = building.plan_regular && building.elevation_regular;
+-        let judged = if regular { base.status(semio_s_plugin_norm_compliance::CheckStatus::Pass) } else { base.evidence_only(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis) };
++        let mut judged = if regular {
++            base.status(semio_s_plugin_norm_compliance::CheckStatus::Pass)
++        } else if method_fault || model_fault {
++            base.status(semio_s_plugin_norm_compliance::CheckStatus::Fail)
++        } else {
++            base.evidence_only(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis)
++        };
++        if !building.elevation_regular && matches!(method, AnalysisMethodChoice::Lf | AnalysisMethodChoice::Derived) {
++            judged = judged.remedy(analysis_method_remedy(bid, bpath));
++        }
++        if !building.plan_regular && model != StructuralModel::Spatial {
++            judged = judged.remedy(structural_model_remedy(bid, bpath));
++        }
+         judged.explanation(lc(&en, &de)).ndps(&q_ndps).build()
+     });
+ 
+@@ -279,7 +306,7 @@ pub(super) fn check_building_base_shear(
+         let has_frame = building.systems.iter().any(|s| matches!(s.system_type, semio_s_artifact_norm_en1998_model::SystemType::Frame | semio_s_artifact_norm_en1998_model::SystemType::Dual));
+         let has_wall = building.systems.iter().any(|s| matches!(s.system_type, semio_s_artifact_norm_en1998_model::SystemType::Wall | semio_s_artifact_norm_en1998_model::SystemType::Dual));
+         let dual_ok = has_frame && has_wall;
+-        let tor_ok = building.plan_regular;
++        let tor_ok = building.plan_regular || building.structural_model == StructuralModel::Spatial;
+         let claimed = building.multiple_resisting_systems;
+         let ok = if claimed { dual_ok && tor_ok } else { true };
+         let mut c = CheckResult::assess(
+@@ -292,8 +319,8 @@ pub(super) fn check_building_base_shear(
+         .status(if ok { semio_s_plugin_norm_compliance::CheckStatus::Pass } else { semio_s_plugin_norm_compliance::CheckStatus::Fail })
+         .annex(annex)
+         .explanation(lc(
+-            &format!("multipleResistingSystems={claimed}, frame={has_frame}, wall={has_wall}, planRegular={}", building.plan_regular),
+-            &format!("mehrere Aussteifungssysteme={claimed}, Rahmen={has_frame}, Wand={has_wall}, Grundrissregelmässigkeit={}", building.plan_regular),
++            &format!("multipleResistingSystems={claimed}, frame={has_frame}, wall={has_wall}, planRegular={}, structuralModel={}", building.plan_regular, building.structural_model.token()),
++            &format!("mehrere Aussteifungssysteme={claimed}, Rahmen={has_frame}, Wand={has_wall}, Grundrissregelmässigkeit={}, Tragwerksmodell={}", building.plan_regular, building.structural_model.token()),
+         ));
+         if claimed && !dual_ok {
+             c = c.remedy(Remedy::exactly(
+@@ -309,7 +336,7 @@ pub(super) fn check_building_base_shear(
+                 q_dim(0.0),
+                 q_dim(1.0),
+                 lc("Restore plan regularity for multi-system torsional flexibility (§4.2.3.1).", "Grundrissregelmässigkeit für Torsion bei Mehrfachsystemen herstellen (§4.2.3.1)."),
+-            ));
++            )).remedy(structural_model_remedy(bid, bpath));
+         }
+         report.push(c.build());
+     }
+@@ -322,13 +349,20 @@ pub(super) fn check_building_base_shear(
+         SubjectRef::new(bid, format!("{bpath}.elevationRegular"), blabel.clone()),
+         lc("Lateral force method applicability", "Anwendbarkeit des Kraftgrössenverfahrens"),
+     )
+-    .status(if lfm_ok { semio_s_plugin_norm_compliance::CheckStatus::Pass } else { semio_s_plugin_norm_compliance::CheckStatus::Warning })
++    .status(match (lfm_ok, building.analysis_method) {
++        (true, _) => semio_s_plugin_norm_compliance::CheckStatus::Pass,
++        (false, AnalysisMethodChoice::Lf) => semio_s_plugin_norm_compliance::CheckStatus::Fail,
++        (false, _) => semio_s_plugin_norm_compliance::CheckStatus::Warning,
++    })
+     .annex(annex)
+     .explanation(lc(
+         &format!("T1={t1:.3}s (method={}, t1Given={:.3}s), TC={tc:.3}s, elevationRegular={}", building.t1_method.as_str(), building.t1_given_s, building.elevation_regular),
+         &format!("T1={t1:.3}s (Verfahren={}, t1Given={:.3}s), TC={tc:.3}s, Aufrissregelmässigkeit={}", building.t1_method.as_str(), building.t1_given_s, building.elevation_regular),
+     ));
+-    if !lfm_ok {
++    if building.analysis_method == AnalysisMethodChoice::Mrs {
++        lfm = lfm.not_applicable(lc("The building declares a modal response spectrum analysis: the lateral force method is not used.", "Das Gebäude gibt eine Modalanalyse an: das Ersatzkraftverfahren wird nicht verwendet."));
++    } else if !lfm_ok {
++        lfm = lfm.remedy(analysis_method_remedy(bid, bpath));
+         let subject = SubjectRef::new(bid, format!("{bpath}.elevationRegular"), blabel.clone());
+         lfm = lfm.remedy(if building.elevation_regular {
+             Remedy { applicable: false, ..Remedy::one_of(subject, Vec::new(), lc("Stiffen the structure so that T1 does not exceed 4 TC and 2.0 s, or use the modal response spectrum analysis instead of the lateral force method.", "Das Tragwerk so aussteifen, dass T1 weder 4 TC noch 2,0 s überschreitet, oder statt des Kraftgrössenverfahrens das multimodale Antwortspektrenverfahren verwenden.")) }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🏬️storey-forces-and-drift/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🏬️storey-forces-and-drift/🦀️.rs
+index 92c3bd4..0235e66 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🏬️storey-forces-and-drift/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🏬️storey-forces-and-drift/🦀️.rs
+@@ -14,7 +14,7 @@ fn eccentricity_need(building: &semio_s_artifact_norm_en1998_model::En1998Buildi
+     Need::new(bid, bpath, "accidentalEccentricityRatio", "accidental eccentricity e_ai / L_i", "zufällige Exzentrizität e_ai / L_i", building.accidental_eccentricity_ratio)
+ }
+ 
+-/// 🌀 Leaves a `check` that does not fail open when the entered accidental eccentricity exceeds the 0.05 L that the factor 0.6 of δ covers.
++/// 🌀 Leaves a `check` that does not fail open when the entered accidental eccentricity exceeds the 0.05 L that δ covers.
+ fn within_covered_eccentricity(check: semio_s_plugin_norm_compliance::CheckBuilder, building: &semio_s_artifact_norm_en1998_model::En1998Building, bid: &str, bpath: &str) -> semio_s_plugin_norm_compliance::CheckBuilder {
+     let entered = building.accidental_eccentricity_ratio;
+     if entered <= part_1::ACCIDENTAL_ECCENTRICITY_RATIO + 1e-9 {
+@@ -23,8 +23,8 @@ fn within_covered_eccentricity(check: semio_s_plugin_norm_compliance::CheckBuild
+     check
+         .evidence_only(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis)
+         .explanation(lc(
+-            &format!("The factor δ = 1 + 0.6·x/L_e covers an accidental eccentricity of 0.05·L; {entered} is entered."),
+-            &format!("Der Faktor δ = 1 + 0.6·x/L_e deckt eine zufällige Exzentrizität von 0.05·L ab; eingetragen ist {entered}."),
++            &format!("The torsion factor δ covers an accidental eccentricity of 0.05·L; {entered} is entered."),
++            &format!("Der Torsionsfaktor δ deckt eine zufällige Exzentrizität von 0.05·L ab; eingetragen ist {entered}."),
+         ))
+         .remedy(Remedy::advisory(
+             SubjectRef::new(bid, format!("{bpath}.accidentalEccentricityRatio"), lc("Accidental eccentricity ratio", "Zufällige Exzentrizität")),
+@@ -32,6 +32,12 @@ fn within_covered_eccentricity(check: semio_s_plugin_norm_compliance::CheckBuild
+         ))
+ }
+ 
++/// 🌀 Why a symmetric plan leaves the basis of δ unverified.
++const SYMMETRIC_BASIS: (&str, &str) = (
++    "Unverified basis: EN 1998-1 4.3.3.2.4(2), factor 0.6 or 1.2. The plan is symmetric and each direction is analysed with its own planar model; it is not confirmed in the printed standard which factor holds.",
++    "Ungeprüfte Grundlage: EN 1998-1 4.3.3.2.4(2), Faktor 0.6 oder 1.2. Der Grundriss ist symmetrisch, und jede Richtung wird an einem eigenen ebenen Modell berechnet; welcher Faktor gilt, ist nicht am gedruckten Normtext bestätigt.",
++);
++
+ /// 🏬 Checks the accidental torsion amplified storey forces and storey shears against the resistances.
+ pub fn check_storey_forces(
+     annex: AnnexChoice,
+@@ -44,51 +50,40 @@ pub fn check_storey_forces(
+     effects: &LateralEffects,
+     shear_ndps: &[&'static str],
+ ) {
+-    let plan_w = if system.direction == semio_s_artifact_norm_en1998_model::AnalysisDirection::Y { building.plan_width_m } else { building.plan_length_m };
+-    let delta_torsion = if building.plan_width_m > 0.0 && building.plan_length_m > 0.0 {
+-        let ((e0, worst_storey), centre_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| building.storeys.iter().map(|s| {
+-            let cm = if system.direction == semio_s_artifact_norm_en1998_model::AnalysisDirection::Y { s.centre_of_mass_x_m } else { s.centre_of_mass_y_m };
+-            let (cs_x, cs_y, _) = wall_plan::stiffness_centre_of(&building.members, s);
+-            let cs = if system.direction == semio_s_artifact_norm_en1998_model::AnalysisDirection::Y { cs_x } else { cs_y };
+-            ((cm - cs).abs(), s.id.as_str())
+-        }).fold((0.0_f64, ""), |worst, next| if next.0 > worst.0 { next } else { worst }));
+-        let l_e = plan_w.max(1e-9);
+-        let x = 0.5 * l_e + e0;
+-        let delta = part_1::torsion_amplification(x, l_e);
+-        let (limit, limit_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(part_1::torsion_amplification_simplified_limit);
+-        let mut tor = CheckResult::assess(
+-            format!("en1998.1.{bid}.{}.torsion", system.id),
+-            "DIN EN 1998-1",
+-            ClauseId::new("EN 1998-1", "1", "4.3.3.2.4"),
+-            SubjectRef::new(bid, format!("{bpath}.accidentalEccentricityRatio"), blabel.clone()),
+-            lc("Accidental torsion amplification δ = 1 + 0.6·x/L_e", "Zufällige Torsion δ = 1 + 0.6·x/L_e"),
+-        )
+-        .utilization(q_dim(delta), q_dim(limit))
+-        .annex(annex)
+-        .explanation(lc(
+-            &format!("e0(max over storeys)={e0:.3} m, x=L_e/2+e0={x:.3} m; the factor 0.6 contains e_ai=0.05·L, L_e={l_e:.1} m, δ={delta:.3} (simplified-procedure bound {limit:.2}), simplified procedure allowed only for planRegular={}", building.plan_regular),
+-            &format!("e0 (Maximum über Geschosse)={e0:.3} m, x=L_e/2+e0={x:.3} m; der Faktor 0.6 enthält e_ai=0.05·L, L_e={l_e:.1} m, δ={delta:.3} (Grenze vereinfachtes Verfahren {limit:.2}), vereinfachtes Verfahren nur bei planRegular={}", building.plan_regular),
+-        ));
+-        if delta > limit + 1e-12 {
+-            tor = tor.status(semio_s_plugin_norm_compliance::CheckStatus::Fail).remedy(Remedy::advisory(
+-                SubjectRef::new(bid, format!("{bpath}.storeys[id={worst_storey}].{}", if system.direction == semio_s_artifact_norm_en1998_model::AnalysisDirection::Y { "centreOfMassXM" } else { "centreOfMassYM" }), lc("Centre of mass", "Massenmittelpunkt")),
+-                lc("Align centre of mass and stiffness (reduce e₀) and restore plan regularity, or use a spatial model with torsional moments.", "Massen- und Steifigkeitsmittelpunkt angleichen (e₀ → 0) und Grundrissregelmässigkeit herstellen oder räumliches Modell mit Torsionsmomenten verwenden."),
+-            ));
+-        } else if !building.plan_regular {
+-            tor = tor.status(semio_s_plugin_norm_compliance::CheckStatus::Fail).remedy(Remedy::exactly(
+-                SubjectRef::new(bid, format!("{bpath}.planRegular"), lc("Plan regularity", "Regelmässigkeit im Grundriss")),
+-                q_dim(0.0),
+-                q_dim(1.0),
+-                lc("The simplified torsion procedure needs a regular plan: restore plan regularity or use a spatial model with torsional moments.", "Das vereinfachte Torsionsverfahren braucht einen regelmässigen Grundriss: Regelmässigkeit herstellen oder räumliches Modell mit Torsionsmomenten verwenden."),
+-            ));
++    let along_y = system.direction == semio_s_artifact_norm_en1998_model::AnalysisDirection::Y;
++    let (torsion, centre_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| wall_plan::plan_torsion(building, along_y));
++    let symmetric = torsion.is_some_and(|t| t.symmetric);
++    if let Some(torsion) = torsion {
++        let (e0, l_e, x, worst_storey) = (torsion.offset_m, torsion.l_e_m, torsion.x_m(), torsion.worst_storey);
++        let (single, planar) = (torsion.delta_with(part_1::TORSION_FACTOR), torsion.delta_with(part_1::TORSION_FACTOR_PLANAR));
++        let place = if worst_storey.is_empty() { String::new() } else { format!(" ({worst_storey})") };
++        let (basis_en, basis_de) = if torsion.symmetric {
++            (format!("δ={single:.3} with the factor 0.6 (used), δ={planar:.3} with 1.2. {}", SYMMETRIC_BASIS.0), format!("δ={single:.3} mit dem Faktor 0.6 (verwendet), δ={planar:.3} mit 1.2. {}", SYMMETRIC_BASIS.1))
+         } else {
+-            tor = open(within_covered_eccentricity(tor, building, bid, bpath), &[eccentricity_need(building, bid, bpath)]);
+-        }
+-        report.push(tor.ndps(&limit_ndps).ndps(&centre_ndps).build());
+-        delta
+-    } else {
+-        1.0
+-    };
++            (
++                format!("δ={planar:.3} with the factor 1.2 of 4.3.3.2.4(2) (used), because the centres of mass and stiffness are apart; δ={single:.3} with 0.6."),
++                format!("δ={planar:.3} mit dem Faktor 1.2 nach 4.3.3.2.4(2) (verwendet), weil Massen- und Steifigkeitsmittelpunkt auseinanderliegen; δ={single:.3} mit 0.6."),
++            )
++        };
++        report.push(
++            CheckResult::assess(
++                format!("en1998.1.{bid}.{}.torsion", system.id),
++                "DIN EN 1998-1",
++                ClauseId::new("EN 1998-1", "1", "4.3.3.2.4"),
++                SubjectRef::new(bid, format!("{bpath}.accidentalEccentricityRatio"), blabel.clone()),
++                lc("Accidental torsion factor δ (information)", "Faktor δ der zufälligen Torsion (Angabe)"),
++            )
++            .informative(q_dim(torsion.delta()))
++            .annex(annex)
++            .explanation(lc(
++                &format!("L_e={l_e:.1} m, e0(max over storeys)={e0:.3} m{place}, x=L_e/2+e0={x:.3} m; {basis_en} δ multiplies the storey shears V_i, which are checked in the storeyForces rows, and the drawn storey forces."),
++                &format!("L_e={l_e:.1} m, e0 (Maximum über Geschosse)={e0:.3} m{place}, x=L_e/2+e0={x:.3} m; {basis_de} δ vergrössert die Geschossquerkräfte V_i, die in den Zeilen storeyForces nachgewiesen werden, und die gezeichneten Geschosskräfte."),
++            ))
++            .ndps(&centre_ndps)
++            .build(),
++        );
++    }
++    let (delta_torsion, delta_planar) = torsion.map_or((1.0, 1.0), |t| (t.delta(), t.delta_with(part_1::TORSION_FACTOR_PLANAR)));
+     let modal = modal_needs(building, Some(system));
+     for (sti, storey) in building.storeys.iter().enumerate() {
+         let (fi, v_i) = (effects.forces_n[sti], effects.shears_n[sti]);
+@@ -108,9 +103,28 @@ pub fn check_storey_forces(
+         .utilization(q_force(v_i), q_force(v_rd.max(1e-9)))
+         .annex(annex)
+         .explanation(lc(
+-        &format!("Fi={fi:.0} N, Vi={v_i:.0} N, VRd,i={v_rd:.0} N",),
+-        &format!("Fi={fi:.0} N, Vi={v_i:.0} N, V_Rd,i={v_rd:.0} N",),
+-    ));
++            &format!("Fi={fi:.0} N, Vi={v_i:.0} N with δ={delta_torsion:.3}, VRd,i={v_rd:.0} N"),
++            &format!("Fi={fi:.0} N, Vi={v_i:.0} N mit δ={delta_torsion:.3}, V_Rd,i={v_rd:.0} N"),
++        ));
++        if symmetric {
++            let v_planar = v_i * delta_planar / delta_torsion;
++            let (ratio_used, ratio) = (v_i / v_rd.max(1e-9), v_planar / v_rd.max(1e-9));
++            if semio_s_plugin_norm_compliance::within_limit(ratio_used) {
++                sc = sc.status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis);
++            }
++            sc = sc.explanation(lc(
++                &format!("Fi={fi:.0} N, VRd,i={v_rd:.0} N; Vi={v_i:.0} N with δ={delta_torsion:.3} (factor 0.6, used), Vi={v_planar:.0} N with δ={delta_planar:.3} (factor 1.2), utilisation then {ratio:.3}. {}", SYMMETRIC_BASIS.0),
++                &format!("Fi={fi:.0} N, V_Rd,i={v_rd:.0} N; Vi={v_i:.0} N mit δ={delta_torsion:.3} (Faktor 0.6, verwendet), Vi={v_planar:.0} N mit δ={delta_planar:.3} (Faktor 1.2), Ausnutzung dann {ratio:.3}. {}", SYMMETRIC_BASIS.1),
++            ));
++        } else if !building.plan_regular && semio_s_plugin_norm_compliance::within_limit(v_i / v_rd.max(1e-9)) {
++            sc = sc.status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis);
++        }
++        if !building.plan_regular {
++            sc = sc.explanation(lc(
++                &format!("Fi={fi:.0} N, Vi={v_i:.0} N with δ={delta_torsion:.3}, VRd,i={v_rd:.0} N. The plan is irregular, so EN 1998-1 4.2.3.1 asks for a spatial model; these forces come from planar models and hold no torsional effects of a spatial one."),
++                &format!("Fi={fi:.0} N, Vi={v_i:.0} N mit δ={delta_torsion:.3}, V_Rd,i={v_rd:.0} N. Der Grundriss ist unregelmässig, EN 1998-1 4.2.3.1 verlangt daher ein räumliches Modell; diese Kräfte stammen aus ebenen Modellen und enthalten keine Torsionswirkungen eines räumlichen."),
++            ));
++        }
+         sc = sc.field("storey-shear", vec![semio_s_plugin_norm_compliance::Station::ratio_of(&[storey_station(building, sti)], q_force(v_i), q_force(v_rd.max(1e-9)))]);
+         if v_i > v_rd {
+             sc = sc.remedy(Remedy::at_least(
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️seismic-helpers/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️seismic-helpers/🦀️.rs
+index ffab214..5d1d33b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️seismic-helpers/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️seismic-helpers/🦀️.rs
+@@ -94,3 +94,13 @@ pub fn modal_needs(building: &En1998Building, system: Option<&En1998System>) ->
+ pub fn ndps_ending(ids: &[&'static str], suffixes: &[&str]) -> Vec<&'static str> {
+     ids.iter().copied().filter(|id| suffixes.iter().any(|suffix| id.ends_with(suffix))).collect()
+ }
++
++/// 🧭 The remedy that declares a method allowed for a building irregular in elevation or with a long period.
++pub fn analysis_method_remedy(bid: &str, bpath: &str) -> Remedy {
++    Remedy::one_of(SubjectRef::new(bid, format!("{bpath}.analysisMethod"), lc("Analysis method", "Berechnungsverfahren")), vec!["mrs".into(), "pushover".into(), "nlth".into()], lc("Use and declare a modal response spectrum analysis or a nonlinear analysis.", "Modalanalyse oder nichtlineare Berechnung verwenden und angeben."))
++}
++
++/// 🧊 The remedy that declares the spatial model a building irregular in plan needs.
++pub fn structural_model_remedy(bid: &str, bpath: &str) -> Remedy {
++    Remedy::one_of(SubjectRef::new(bid, format!("{bpath}.structuralModel"), lc("Structural model", "Tragwerksmodell")), vec!["spatial".into()], lc("Use and declare a spatial model.", "Räumliches Modell verwenden und angeben."))
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪨️part-details/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪨️part-details/🦀️.rs
+index a82d613..24b46b1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪨️part-details/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪨️part-details/🦀️.rs
+@@ -39,37 +39,64 @@ pub fn tower_period(report: &mut CheckReport, annex: AnnexChoice, t: &semio_s_ar
+     period
+ }
+ 
+-/// 🔧 Design chord rotation capacities of an assessment, the smaller of the entered and the derived value each (`part_3::design_capacities`), with the coefficients and the confidence factor they rest on.
++/// 🔧 Design chord rotation capacities of an assessment, the one after a retrofit with a source or the smaller of the entered and the derived value each (`part_3::design_capacities`), with the coefficients and the confidence factor they rest on.
+ pub struct ChordCapacity {
+     pub yield_rad: f64,
+     pub ultimate_rad: f64,
+     pub yield_entered: bool,
+     pub ultimate_entered: bool,
++    pub yield_retrofit: bool,
++    pub ultimate_retrofit: bool,
+     pub member: Option<part_3::RcMember>,
+     pub coefficients: part_3::AnnexA,
+     pub cf: f64,
+ }
+ 
+ impl ChordCapacity {
++    /// 🔧 Whether the capacity of the limit state is the one after the retrofit.
++    fn retrofitted(&self, ls: &str) -> bool {
++        if limits_damage(ls) { self.yield_retrofit } else { self.ultimate_retrofit }
++    }
++
+     /// 📐️ The capacity of the limit state from the section alone, which an entered value cannot raise; `None` without a section.
+     fn of_section(&self, ls: &str, gamma_el: f64, sd_factor: f64) -> Option<f64> {
+         self.member.and_then(|m| part_3::chord_rotation_capacity_rad(ls, part_3::chord_rotation_yield_rad(&m, &self.coefficients), part_3::chord_rotation_ultimate_rad(&m, gamma_el, &self.coefficients), sd_factor))
+     }
+ }
+ 
++/// 🟢 Whether the limit state is damage limitation, whose capacity is the yield chord rotation.
++fn limits_damage(ls: &str) -> bool {
++    ls.starts_with("dl") || ls.starts_with("damage")
++}
++
++/// 🔧 The entry after the retrofit that the limit state needs: its field and its value.
++fn retrofit_entry(a: &semio_s_artifact_norm_en1998_model::En1998Assessment, ls: &str) -> (&'static str, f64) {
++    if limits_damage(ls) { ("retrofitChordRotationYieldRad", a.retrofit_chord_rotation_yield_rad) } else { ("retrofitChordRotationUltimateRad", a.retrofit_chord_rotation_ultimate_rad) }
++}
++
++/// 🧾 The retrofit remedy: the source while a value after the retrofit has none, else the value itself.
++fn retrofit_remedy(a: &semio_s_artifact_norm_en1998_model::En1998Assessment, path: &str, ls: &str) -> Remedy {
++    let (field, value) = retrofit_entry(a, ls);
++    if value > 0.0 && a.retrofit_capacity_source.trim().is_empty() {
++        Remedy::advisory(SubjectRef::new(&a.id, format!("{path}.retrofitCapacitySource"), lc("Source of the capacity after the retrofit", "Quelle der Tragfähigkeit nach der Ertüchtigung")), lc("Name the source of the chord rotation after the retrofit (test report, approval or calculation); without it the value does not count.", "Quelle des Sehnendrehwinkels nach der Ertüchtigung angeben (Prüfbericht, Zulassung oder Berechnung); ohne sie zählt der Wert nicht."))
++    } else {
++        Remedy::advisory(SubjectRef::new(&a.id, format!("{path}.{field}"), lc("Chord rotation capacity after the retrofit", "Sehnendrehwinkel-Kapazität nach der Ertüchtigung")), lc("Retrofit the member (jacket, FRP) and enter its chord rotation capacity after the retrofit together with the source.", "Bauteil ertüchtigen (Mantel, FRP) und seine Sehnendrehwinkel-Kapazität nach der Ertüchtigung mit der Quelle eingeben."))
++    }
++}
++
+ pub fn chord_capacity(annex: AnnexChoice, a: &semio_s_artifact_norm_en1998_model::En1998Assessment) -> ChordCapacity {
+     let ls = a.limit_state.token();
+     let cf = if part_3::limit_state_applies_cf(&ls) { part_3::confidence_factor(a.knowledge_level) } else { 1.0 };
+     let coefficients = part_3::AnnexA::from_registry(annex);
+-    let part_3::DesignCapacities { yield_rad, ultimate_rad, yield_entered, ultimate_entered, member } = part_3::design_capacities(a, &coefficients, cf);
+-    ChordCapacity { yield_rad, ultimate_rad, yield_entered, ultimate_entered, member, coefficients, cf }
++    let part_3::DesignCapacities { yield_rad, ultimate_rad, yield_entered, ultimate_entered, yield_retrofit, ultimate_retrofit, member } = part_3::design_capacities(a, &coefficients, cf);
++    ChordCapacity { yield_rad, ultimate_rad, yield_entered, ultimate_entered, yield_retrofit, ultimate_retrofit, member, coefficients, cf }
+ }
+ 
+-/// 🔧 Checks the chord rotation demand of an assessment against the capacity of the limit state, the smaller of the entered one and the one derived from the member section by EN 1998-3 Annex A.
++/// 🔧 Checks the chord rotation demand of an assessment against the capacity of the limit state: the one after a retrofit with a source, which is never verified beyond an unverified basis, else the smaller of the entered one and the one derived from the member section by EN 1998-3 Annex A.
+ pub fn check_chord_rotation(report: &mut CheckReport, annex: AnnexChoice, a: &semio_s_artifact_norm_en1998_model::En1998Assessment) {
+     let (capacity, capacity_ndps) = record_ndp_reads(|| chord_capacity(annex, a));
+     let section_entered = [a.section_depth_m, a.section_width_m, a.effective_depth_m, a.shear_span_m, a.tension_steel_area_m2].iter().any(|v| *v > 0.0);
+-    if a.chord_rotation_demand_rad == 0.0 && !section_entered && a.chord_rotation_yield_rad <= 0.0 && a.chord_rotation_ultimate_rad <= 0.0 {
++    if a.chord_rotation_demand_rad == 0.0 && !section_entered && [a.chord_rotation_yield_rad, a.chord_rotation_ultimate_rad, a.retrofit_chord_rotation_yield_rad, a.retrofit_chord_rotation_ultimate_rad].iter().all(|rad| *rad <= 0.0) {
+         report.push(
+             CheckResult::assess(format!("en1998.3.{}.chordRotation", a.id), "DIN EN 1998-3", ClauseId::new("EN 1998-3", "3", "2.3"), SubjectRef::new(&a.id, format!("{}.chordRotationDemandRad", id_sel("assessments", &a.id)), lc(&a.id, &a.id)), lc("Chord rotation demand against the capacity of the limit state", "Sehnendrehwinkel-Einwirkung gegen die Kapazität des Grenzzustands"))
+                 .not_applicable(lc("Neither a chord rotation demand nor a member section or capacity is entered: the ductile mechanism is not verified.", "Weder eine Sehnendrehwinkel-Einwirkung noch ein Bauteilquerschnitt oder eine Kapazität ist eingegeben: der duktile Mechanismus ist nicht nachgewiesen."))
+@@ -82,16 +109,18 @@ pub fn check_chord_rotation(report: &mut CheckReport, annex: AnnexChoice, a: &se
+     let sd_factor = ndp_number("ndp.en1998.en3.chord-rotation.sd-factor", annex);
+     let Some(design) = part_3::chord_rotation_capacity_rad(&ls, capacity.yield_rad, capacity.ultimate_rad, sd_factor) else { return };
+     let path = id_sel("assessments", &a.id);
+-    let dl = ls.starts_with("dl") || ls.starts_with("damage");
++    let (dl, retrofitted) = (limits_damage(&ls), capacity.retrofitted(&ls));
+     let direct = if dl { capacity.yield_entered } else { capacity.ultimate_entered };
+     let entered = if dl { a.chord_rotation_yield_rad > 0.0 } else { a.chord_rotation_ultimate_rad > 0.0 };
+     let (basis_en, basis_de) = match (capacity.member.is_some(), direct, entered) {
+-        (true, true, _) => ("entered value, smaller than the one derived from the section", "eingegebener Wert, kleiner als der aus dem Querschnitt abgeleitete"),
+-        (true, false, true) => ("derived from the section by Annex A, smaller than the entered value", "aus dem Querschnitt nach Anhang A abgeleitet, kleiner als der eingegebene Wert"),
+-        (true, false, false) => ("derived from the section by Annex A", "aus dem Querschnitt nach Anhang A abgeleitet"),
+-        _ => ("direct input", "direkte Eingabe"),
++        _ if retrofitted => (format!("value after the retrofit, source “{}”, which the program cannot check", a.retrofit_capacity_source.trim()), format!("Wert nach der Ertüchtigung, Quelle „{}“, die das Programm nicht prüfen kann", a.retrofit_capacity_source.trim())),
++        (true, true, _) => ("entered value, smaller than the one derived from the section".to_owned(), "eingegebener Wert, kleiner als der aus dem Querschnitt abgeleitete".to_owned()),
++        (true, false, true) => ("derived from the section by Annex A, smaller than the entered value".to_owned(), "aus dem Querschnitt nach Anhang A abgeleitet, kleiner als der eingegebene Wert".to_owned()),
++        (true, false, false) => ("derived from the section by Annex A".to_owned(), "aus dem Querschnitt nach Anhang A abgeleitet".to_owned()),
++        _ => ("direct input".to_owned(), "direkte Eingabe".to_owned()),
+     };
+-    let field = if direct { if dl { "chordRotationYieldRad" } else { "chordRotationUltimateRad" } } else { "chordRotationDemandRad" };
++    let (basis_en, basis_de) = if !retrofitted && retrofit_entry(a, &ls).1 > 0.0 { (format!("{basis_en}; the value after the retrofit has no source and does not count"), format!("{basis_de}; der Wert nach der Ertüchtigung hat keine Quelle und zählt nicht")) } else { (basis_en, basis_de) };
++    let field = if retrofitted { retrofit_entry(a, &ls).0 } else if direct { if dl { "chordRotationYieldRad" } else { "chordRotationUltimateRad" } } else { "chordRotationDemandRad" };
+     let demand = a.chord_rotation_demand_rad.abs();
+     let base = CheckResult::assess(
+         format!("en1998.3.{}.chordRotation", a.id),
+@@ -112,6 +141,11 @@ pub fn check_chord_rotation(report: &mut CheckReport, annex: AnnexChoice, a: &se
+     };
+     if demand > design {
+         check = chord_rotation_remedies(check, a, &capacity, &path, &ls, sd_factor);
++        if !retrofitted {
++            check = check.remedy(retrofit_remedy(a, &path, &ls));
++        }
++    } else if retrofitted {
++        check = check.status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis);
+     }
+     report.push(check.ndp("ndp.en1998.en3.chord-rotation.sd-factor").ndps(&capacity_ndps).build());
+     if let Some(member) = capacity.member {
+@@ -120,9 +154,19 @@ pub fn check_chord_rotation(report: &mut CheckReport, annex: AnnexChoice, a: &se
+ }
+ 
+ fn chord_rotation_remedies(check: semio_s_plugin_norm_compliance::CheckBuilder, a: &semio_s_artifact_norm_en1998_model::En1998Assessment, capacity: &ChordCapacity, path: &str, ls: &str, sd_factor: f64) -> semio_s_plugin_norm_compliance::CheckBuilder {
+-    let dl = ls.starts_with("dl") || ls.starts_with("damage");
++    let dl = limits_damage(ls);
+     let direct = if dl { capacity.yield_entered } else { capacity.ultimate_entered };
+     let demand = a.chord_rotation_demand_rad.abs();
++    let required = demand * capacity.cf * a.gamma_el / if ls.starts_with("sd") || ls.starts_with("significant") { sd_factor } else { 1.0 };
++    if capacity.retrofitted(ls) {
++        let (field, current) = retrofit_entry(a, ls);
++        return check.remedy(Remedy::at_least(
++            SubjectRef::new(&a.id, format!("{path}.{field}"), lc("Chord rotation capacity after the retrofit", "Sehnendrehwinkel-Kapazität nach der Ertüchtigung")),
++            q_dim(current),
++            q_dim(required),
++            lc("Strengthen the retrofit until its chord rotation capacity reaches the demand, or reduce the demand.", "Ertüchtigung verstärken, bis ihre Sehnendrehwinkel-Kapazität die Einwirkung erreicht, oder die Einwirkung verringern."),
++        ));
++    }
+     if let (Some(member), false, false) = (capacity.member, direct, dl) {
+         let reach = |m: &part_3::RcMember| part_3::chord_rotation_capacity_rad(ls, capacity.yield_rad, part_3::chord_rotation_ultimate_rad(m, a.gamma_el, &capacity.coefficients), sd_factor).unwrap_or(0.0);
+         let tighter = |spacing: f64| part_3::RcMember { s_h: spacing, ..member };
+@@ -159,11 +203,9 @@ fn chord_rotation_remedies(check: semio_s_plugin_norm_compliance::CheckBuilder,
+             SubjectRef::new(&a.id, format!("{path}.chordRotationDemandRad"), lc("Chord rotation demand", "Sehnendrehwinkel-Einwirkung")),
+             q_dim(demand),
+             q_dim(limit),
+-            lc("Reduce the demand (stiffen, isolate or lighten the building), or retrofit the member and enter the section after the retrofit; an entered capacity above the one of the section does not count.", "Einwirkung verringern (Gebäude aussteifen, isolieren oder erleichtern) oder das Bauteil ertüchtigen und den Querschnitt nach der Ertüchtigung eingeben; eine eingegebene Kapazität über der des Querschnitts zählt nicht."),
++            lc("Reduce the demand: stiffen, isolate or lighten the building.", "Einwirkung verringern: Gebäude aussteifen, isolieren oder erleichtern."),
+         ));
+     }
+-    let factor = if ls.starts_with("sd") || ls.starts_with("significant") { sd_factor } else { 1.0 };
+-    let required = demand * capacity.cf * a.gamma_el / factor;
+     let (field, current) = if dl { ("chordRotationYieldRad", a.chord_rotation_yield_rad) } else { ("chordRotationUltimateRad", a.chord_rotation_ultimate_rad) };
+     check.remedy(Remedy::at_least(
+         SubjectRef::new(&a.id, format!("{path}.{field}"), lc("Chord rotation capacity", "Sehnendrehwinkel-Kapazität")),
+@@ -183,13 +225,14 @@ fn chord_rotation_derivation(report: &mut CheckReport, annex: AnnexChoice, a: &s
+     let alpha = part_3::confinement_effectiveness(member);
+     let rho_sx = part_3::transverse_ratio(member);
+     let subject = || SubjectRef::new(&a.id, format!("{path}.sectionDepthM"), lc(&a.id, &a.id));
++    let (yield_rad, ultimate_rad) = (part_3::chord_rotation_yield_rad(member, k), part_3::chord_rotation_ultimate_rad(member, a.gamma_el, k));
+     report.push(
+         CheckResult::assess(format!("en1998.3.{}.chordRotation.derivation", a.id), "DIN EN 1998-3", ClauseId::new("EN 1998-3", "3", "A.3.2"), subject(), lc("Chord rotation capacity derived from the member section", "Aus dem Bauteilquerschnitt abgeleitete Sehnendrehwinkel-Kapazität"))
+-            .informative(q_dim(capacity.ultimate_rad))
++            .informative(q_dim(ultimate_rad))
+             .annex(annex)
+             .explanation(lc(
+-                &format!("ξ_y {xi:.3}, φ_y {phi:.5} 1/m, M_y {:.1} kNm, φ_u {:.5} 1/m, M_u {:.1} kNm, θ_y {:.5} rad, α {alpha:.3}, ρ_sx {rho_sx:.5}, θ_um {:.5} rad (strengths over CF {:.2}, γ_el {:.2})", m_y, phi_u, m_u, capacity.yield_rad, capacity.ultimate_rad, capacity.cf, a.gamma_el),
+-                &format!("ξ_y {xi:.3}, φ_y {phi:.5} 1/m, M_y {:.1} kNm, φ_u {:.5} 1/m, M_u {:.1} kNm, θ_y {:.5} rad, α {alpha:.3}, ρ_sx {rho_sx:.5}, θ_um {:.5} rad (Festigkeiten über CF {:.2}, γ_el {:.2})", m_y, phi_u, m_u, capacity.yield_rad, capacity.ultimate_rad, capacity.cf, a.gamma_el),
++                &format!("ξ_y {xi:.3}, φ_y {phi:.5} 1/m, M_y {:.1} kNm, φ_u {:.5} 1/m, M_u {:.1} kNm, θ_y {:.5} rad, α {alpha:.3}, ρ_sx {rho_sx:.5}, θ_um {:.5} rad (strengths over CF {:.2}, γ_el {:.2})", m_y, phi_u, m_u, yield_rad, ultimate_rad, capacity.cf, a.gamma_el),
++                &format!("ξ_y {xi:.3}, φ_y {phi:.5} 1/m, M_y {:.1} kNm, φ_u {:.5} 1/m, M_u {:.1} kNm, θ_y {:.5} rad, α {alpha:.3}, ρ_sx {rho_sx:.5}, θ_um {:.5} rad (Festigkeiten über CF {:.2}, γ_el {:.2})", m_y, phi_u, m_u, yield_rad, ultimate_rad, capacity.cf, a.gamma_el),
+             ))
+             .ndps(&["ndp.en1998.en3.annex-a.theta-y.base", "ndp.en1998.en3.annex-a.theta-y.slenderness", "ndp.en1998.en3.annex-a.theta-y.bar-slip", "ndp.en1998.en3.annex-a.theta-um.base", "ndp.en1998.en3.annex-a.theta-um.axial", "ndp.en1998.en3.annex-a.theta-um.reinforcement", "ndp.en1998.en3.annex-a.theta-um.shear-span", "ndp.en1998.en3.annex-a.theta-um.confinement", "ndp.en1998.en3.annex-a.theta-um.diagonal", "ndp.en1998.en3.annex-a.steel-modulus-mpa", "ndp.en1998.en3.annex-a.section.eps-c2-permille", "ndp.en1998.en3.annex-a.section.eps-cu-permille", "ndp.en1998.en3.annex-a.section.parabola-exponent", "ndp.en1998.en3.annex-a.section.eps-su-permille", "ndp.en1998.en3.annex-a.section.max-concrete-mpa"])
+             .ndps(capacity_ndps)
+@@ -405,19 +448,20 @@ pub fn check_n2_performance(report: &mut CheckReport, annex: AnnexChoice, docume
+             &format!("d_t = {:.1} mm against d_cap = {:.1} mm in direction {direction} (T* {:.3} s, q_u {:.2}, d_y {:.1} mm, weakest storey {} with h {:.2} m and capacity θ = {theta:.5} rad; the other storeys stay at their plateau drift)", worst.assessment.target_roof_m * 1000.0, worst.capacity_m * 1000.0, worst.assessment.target.t_star, worst.assessment.target.q_u, worst.assessment.yield_displacement * 1000.0, weakest.id, worst.storey_height_m),
+             &format!("d_t = {:.1} mm gegen d_cap = {:.1} mm in Richtung {direction} (T* {:.3} s, q_u {:.2}, d_y {:.1} mm, schwächstes Geschoss {} mit h {:.2} m und Kapazität θ = {theta:.5} rad; die übrigen Geschosse bleiben bei ihrer Plateau-Verschiebung)", worst.assessment.target_roof_m * 1000.0, worst.capacity_m * 1000.0, worst.assessment.target.t_star, worst.assessment.target.q_u, worst.assessment.yield_displacement * 1000.0, weakest.id, worst.storey_height_m),
+         ));
++        let retrofitted = capacity.retrofitted(state);
++        if worst.utilisation <= 1.0 && retrofitted {
++            check = check.status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis);
++        }
+         if worst.utilisation > 1.0 {
+             let required_theta = part_1::n2_required_drift_capacity_rad(&worst.assessment, worst.storey_height_m);
+             let factor = if state == "sd" { sd_factor } else { 1.0 };
+-            if let Some(limit) = capacity.of_section(state, a.gamma_el, sd_factor).filter(|limit| *limit < required_theta) {
+-                check = check.remedy(Remedy { applicable: false, ..Remedy::one_of(
+-                    SubjectRef::new(&a.id, format!("{path}.sectionDepthM"), lc("Member section", "Bauteilquerschnitt")),
+-                    Vec::new(),
+-                    lc(&format!("The section reaches {limit:.5} rad, {required_theta:.5} rad are needed: retrofit the critical members and enter the section after the retrofit; an entered capacity above the one of the section does not count."), &format!("Der Querschnitt erreicht {limit:.5} rad, nötig sind {required_theta:.5} rad: maßgebende Bauteile ertüchtigen und den Querschnitt nach der Ertüchtigung eingeben; eine eingegebene Kapazität über der des Querschnitts zählt nicht.")),
+-                ) });
++            if capacity.of_section(state, a.gamma_el, sd_factor).is_some_and(|limit| limit < required_theta) && !retrofitted {
++                check = check.remedy(retrofit_remedy(a, &path, state));
+             } else if required_theta.is_finite() && factor > 0.0 {
++                let (field, current) = if retrofitted { retrofit_entry(a, state) } else { ("chordRotationUltimateRad", a.chord_rotation_ultimate_rad) };
+                 check = check.remedy(Remedy::at_least(
+-                    SubjectRef::new(&a.id, format!("{path}.chordRotationUltimateRad"), lc("Chord rotation capacity θ_um", "Sehnendrehwinkel-Kapazität θ_um")),
+-                    q_dim(a.chord_rotation_ultimate_rad),
++                    SubjectRef::new(&a.id, format!("{path}.{field}"), lc("Chord rotation capacity θ_um", "Sehnendrehwinkel-Kapazität θ_um")),
++                    q_dim(current),
+                     q_dim(required_theta * capacity.cf * a.gamma_el / factor),
+                     lc("Retrofit the critical members (jacket, FRP) until the chord rotation capacity lets the weakest storey follow the target displacement.", "Maßgebende Bauteile ertüchtigen (Mantel, FRP), bis die Sehnendrehwinkel-Kapazität dem schwächsten Geschoss die Zielverschiebung erlaubt."),
+                 ));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/🦀️.rs
+index 3846371..afaee35 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/🦀️.rs
+@@ -444,14 +444,15 @@ pub mod part_1 {
+     /// 🌀 Accidental eccentricity e_ai / L_i (EN 1998-1 §4.3.2) that the factor 0.6 of [`torsion_amplification`] already contains.
+     pub const ACCIDENTAL_ECCENTRICITY_RATIO: f64 = 0.05;
+ 
+-    /// 🌀 Accidental torsion amplification δ = 1 + 0.6·x/L_e (EN 1998-1 §4.3.3.2.4(1)); x = distance of the element from the centre of mass without e_ai, L_e = distance of the outermost resisting elements.
+-    pub fn torsion_amplification(x_m: f64, l_e_m: f64) -> f64 {
+-        1.0 + 0.6 * x_m.abs() / l_e_m.max(1e-6)
+-    }
++    /// 🌀 Factor of δ for a plan symmetric in stiffness and mass (EN 1998-1 §4.3.3.2.4(1)).
++    pub const TORSION_FACTOR: f64 = 0.6;
++
++    /// 🌀 Factor of δ with the doubled accidental eccentricity of two planar models (EN 1998-1 §4.3.3.2.4(2)); whether it also holds for a symmetric plan is not compared with the print.
++    pub const TORSION_FACTOR_PLANAR: f64 = 1.2;
+ 
+-    /// 🌀 Upper bound of δ for the simplified procedure: x ≤ L_e (structural eccentricity e₀ ≤ L_e/2) gives 1.6.
+-    pub fn torsion_amplification_simplified_limit() -> f64 {
+-        semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.en.torsion.simplified-bound")
++    /// 🌀 Accidental torsion amplification δ = 1 + factor·x/L_e (EN 1998-1 §4.3.3.2.4); x = distance of the element from the centre of mass without e_ai, L_e = distance of the outermost resisting elements.
++    pub fn torsion_amplification(factor: f64, x_m: f64, l_e_m: f64) -> f64 {
++        1.0 + factor * x_m.abs() / l_e_m.max(1e-6)
+     }
+ 
+     /// 📏 Damage limitation utilisation d_r·ν / (θ·h) (EN 1998-1 §4.4.3.2(1)); a non-positive limit yields infinity.
+@@ -1348,13 +1349,15 @@ pub mod part_3 {
+         chord_rotation_yield_of_curvature_rad(m, k, phi)
+     }
+ 
+-    /// 🔧 Design chord rotation capacities of an assessment for the confidence factor `cf`: the smaller of the entered value over CF and γ_el and the Annex A value of the section with the strengths over CF; `yield_entered` and `ultimate_entered` tell which of the two governs, `member` is the section of the derived values.
++    /// 🔧 Design chord rotation capacities of an assessment for the confidence factor `cf`: the capacity after a retrofit with a source, else the smaller of the entered value over CF and γ_el and the Annex A value of the section with the strengths over CF; `yield_entered` and `ultimate_entered` tell which of the two governs, `yield_retrofit` and `ultimate_retrofit` whether the retrofit replaces both, `member` is the section of the derived values.
+     #[derive(Clone, Copy, Debug, PartialEq)]
+     pub struct DesignCapacities {
+         pub yield_rad: f64,
+         pub ultimate_rad: f64,
+         pub yield_entered: bool,
+         pub ultimate_entered: bool,
++        pub yield_retrofit: bool,
++        pub ultimate_retrofit: bool,
+         pub member: Option<RcMember>,
+     }
+ 
+@@ -1370,9 +1373,11 @@ pub mod part_3 {
+     pub fn design_capacities(a: &super::En1998Assessment, k: &AnnexA, cf: f64) -> DesignCapacities {
+         let member = RcMember::of(a).map(|m| m.over_cf(cf));
+         let entered = |rad: f64| (rad > 0.0).then(|| design_capacity_n(rad, cf, a.gamma_el));
+-        let (yield_rad, yield_entered) = governing_capacity(entered(a.chord_rotation_yield_rad), member.map(|m| chord_rotation_yield_rad(&m, k)));
+-        let (ultimate_rad, ultimate_entered) = governing_capacity(entered(a.chord_rotation_ultimate_rad), member.map(|m| chord_rotation_ultimate_rad(&m, a.gamma_el, k)));
+-        DesignCapacities { yield_rad, ultimate_rad, yield_entered, ultimate_entered, member }
++        let retrofitted = |rad: f64| entered(rad).filter(|_| !a.retrofit_capacity_source.trim().is_empty());
++        let (yield_retrofit, ultimate_retrofit) = (retrofitted(a.retrofit_chord_rotation_yield_rad), retrofitted(a.retrofit_chord_rotation_ultimate_rad));
++        let (yield_rad, yield_entered) = yield_retrofit.map_or_else(|| governing_capacity(entered(a.chord_rotation_yield_rad), member.map(|m| chord_rotation_yield_rad(&m, k))), |rad| (rad, false));
++        let (ultimate_rad, ultimate_entered) = ultimate_retrofit.map_or_else(|| governing_capacity(entered(a.chord_rotation_ultimate_rad), member.map(|m| chord_rotation_ultimate_rad(&m, a.gamma_el, k))), |rad| (rad, false));
++        DesignCapacities { yield_rad, ultimate_rad, yield_entered, ultimate_entered, yield_retrofit: yield_retrofit.is_some(), ultimate_retrofit: ultimate_retrofit.is_some(), member }
+     }
+ 
+     /// 🏛️ Confinement effectiveness α = (1 − s_h/2b_0)(1 − s_h/2h_0)(1 − Σb_i²/6b_0h_0) (EN 1998-3 A.3.2.2) with Σb_i² = n·b_i².
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕳️inputs/📏️bounds/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕳️inputs/📏️bounds/🦀️.rs
+index 804c951..407ab69 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕳️inputs/📏️bounds/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕳️inputs/📏️bounds/🦀️.rs
+@@ -1,5 +1,6 @@
+ //! 📏️ Numeric bounds of the snapshot schema: mutations and readers accept every number, so a value the schema forbids is reported by the evaluation under the name of its field.
+ 
++use super::super::wall_plan;
+ use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+ use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Remedy, SubjectRef};
+ 
+@@ -89,3 +90,32 @@ pub fn out_of_bounds(document: &En1998Snapshot, annex: AnnexChoice) -> Vec<Check
+     };
+     bounded(document).into_iter().filter(|bound| !bound.range.admits(bound.value)).map(violation).collect()
+ }
++
++/// 🎯️ One failing check per storey and direction whose centres of mass and stiffness lie more than half the plan side apart: the edge element would then lie farther from the centre of mass than the plan is long (x > L_e).
++pub fn centres_beyond_plan(document: &En1998Snapshot, annex: AnnexChoice) -> Vec<CheckResult> {
++    let mut out = Vec::new();
++    for building in document.buildings.iter().filter(|b| b.plan_width_m > 0.0 && b.plan_length_m > 0.0) {
++        for storey in &building.storeys {
++            let (cs_x, cs_y, _) = wall_plan::stiffness_centre_of(&building.members, storey);
++            for (field, side, offset) in [("centreOfMassXM", building.plan_width_m, (storey.centre_of_mass_x_m - cs_x).abs()), ("centreOfMassYM", building.plan_length_m, (storey.centre_of_mass_y_m - cs_y).abs())] {
++                if offset <= 0.5 * side * (1.0 + 1e-9) {
++                    continue;
++                }
++                let path = format!("buildings[id={}].storeys[id={}].{field}", building.id, storey.id);
++                let subject = SubjectRef::new(&building.id, &path, LocalizedCopy::new("Centre of mass", "Massenmittelpunkt"));
++                out.push(
++                    CheckResult::assess(format!("en1998.integrity.centre.{path}"), "EN 1998 integrity", ClauseId::new("EN 1998", "§2", "centre"), subject.clone(), LocalizedCopy::new("Centres of mass and stiffness within the plan", "Massen- und Steifigkeitsmittelpunkt innerhalb des Grundrisses"))
++                        .annex(annex)
++                        .evidence_only(CheckStatus::Fail)
++                        .explanation(LocalizedCopy::new(
++                            format!("The centres of mass and stiffness are {offset:.3} m apart, more than half the plan side of {side:.3} m."),
++                            format!("Massen- und Steifigkeitsmittelpunkt liegen {offset:.3} m auseinander, mehr als die halbe Grundrissseite von {side:.3} m."),
++                        ))
++                        .remedy(Remedy::advisory(subject, LocalizedCopy::new("Correct the centre of mass, the centre of stiffness or the plan dimensions.", "Massenmittelpunkt, Steifigkeitsmittelpunkt oder Grundrissabmessungen berichtigen.")))
++                        .build(),
++                );
++            }
++        }
++    }
++    out
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+index 9ba683d..5115b27 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -122,6 +122,61 @@ async fn a_declared_irregularity_is_open_and_only_a_false_regularity_claim_fails
+     assert_ne!(find(&inferences::evaluate(&document), &format!("{id}.regularity.derived")).status, CheckStatus::Fail);
+ }
+ 
++#[semio_framework_async_macros::async_test]
++async fn a_declared_method_or_model_the_irregularity_excludes_fails_and_an_allowed_one_stays_open() {
++    use semio_s_artifact_norm_en1998_model::{AnalysisMethodChoice, StructuralModel};
++    let mut document = En1998Snapshot::compliant_de_office();
++    let id = document.buildings[0].id.clone();
++    let mut row_of = |plan: bool, elevation: bool, method: AnalysisMethodChoice, model: StructuralModel, row: &str| {
++        let building = &mut document.buildings[0];
++        (building.plan_regular, building.elevation_regular, building.analysis_method, building.structural_model) = (plan, elevation, method, model);
++        find(&inferences::evaluate(&document), &format!("{id}.{row}")).clone()
++    };
++    for (plan, elevation, method, model, status, field) in [
++        (true, false, AnalysisMethodChoice::Lf, StructuralModel::Unstated, CheckStatus::Fail, Some(".analysisMethod")),
++        (true, false, AnalysisMethodChoice::Mrs, StructuralModel::Planar, CheckStatus::UnverifiedBasis, None),
++        (false, true, AnalysisMethodChoice::Lf, StructuralModel::Planar, CheckStatus::Fail, Some(".structuralModel")),
++        (false, true, AnalysisMethodChoice::Lf, StructuralModel::Spatial, CheckStatus::UnverifiedBasis, None),
++        (true, true, AnalysisMethodChoice::Lf, StructuralModel::Planar, CheckStatus::Pass, None),
++    ] {
++        let claim = row_of(plan, elevation, method, model, "regularity.claim");
++        assert_eq!(claim.status, status, "{}", claim.explanation.en);
++        assert_eq!(claim.remedies.first().map(|remedy| remedy.target.path.rsplit_once('.').expect("field").1.to_owned()), field.map(|field| field[1..].to_owned()));
++    }
++    assert_eq!(row_of(true, false, AnalysisMethodChoice::Lf, StructuralModel::Unstated, "lfm").status, CheckStatus::Fail);
++    assert_eq!(row_of(true, false, AnalysisMethodChoice::Derived, StructuralModel::Unstated, "lfm").status, CheckStatus::Warning);
++    assert_eq!(row_of(true, false, AnalysisMethodChoice::Mrs, StructuralModel::Unstated, "lfm").status, CheckStatus::NotApplicable);
++    assert_eq!(row_of(false, true, AnalysisMethodChoice::Derived, StructuralModel::Unstated, "sys-x.torsion").status, CheckStatus::Info);
++    for model in [StructuralModel::Unstated, StructuralModel::Spatial] {
++        let shear = row_of(false, true, AnalysisMethodChoice::Derived, model, "sys-x.storeyForces.s1");
++        assert_eq!(shear.status, CheckStatus::UnverifiedBasis, "{}", shear.explanation.en);
++        assert!(shear.explanation.en.contains("4.2.3.1") && shear.explanation.de.contains("räumliches Modell"), "{}", shear.explanation.en);
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_capacity_after_a_retrofit_counts_only_with_its_source_and_is_never_verified() {
++    let mut document = En1998Snapshot::full_showcase();
++    let row = document.assessments.iter().position(|a| a.id == "as-2").expect("as-2");
++    let mut check_of = |demand: f64, retrofit: f64, source: &str| {
++        let a = &mut document.assessments[row];
++        (a.chord_rotation_demand_rad, a.retrofit_chord_rotation_ultimate_rad, a.retrofit_capacity_source) = (demand, retrofit, source.into());
++        find(&inferences::evaluate(&document), "as-2.chordRotation").clone()
++    };
++    let targets = |check: &semio_s_plugin_norm_compliance::CheckResult, field: &str| check.remedies.iter().any(|remedy| remedy.target.path.ends_with(field));
++    let without = check_of(0.06, 0.0, "");
++    assert!(without.status == CheckStatus::Fail && targets(&without, ".retrofitChordRotationUltimateRad"), "{}", without.explanation.en);
++    let unsourced = check_of(0.06, 0.09, "  ");
++    assert!(unsourced.status == CheckStatus::Fail && targets(&unsourced, ".retrofitCapacitySource"), "{}", unsourced.explanation.en);
++    assert!((unsourced.utilization - without.utilization).abs() < 1.0e-12);
++    let sourced = check_of(0.06, 0.09, "Test report 18/2026");
++    assert_eq!(sourced.status, CheckStatus::UnverifiedBasis, "{}", sourced.explanation.en);
++    assert!((sourced.utilization - 0.06 / 0.09).abs() < 1.0e-12);
++    assert!(sourced.explanation.en.contains("Test report 18/2026") && sourced.explanation.de.contains("Test report 18/2026"));
++    let weak = check_of(0.06, 0.05, "Test report 18/2026");
++    assert!(weak.status == CheckStatus::Fail && targets(&weak, ".retrofitChordRotationUltimateRad"), "{}", weak.explanation.en);
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn compliant_example_evaluates_clean() {
+     let snap = En1998Snapshot::compliant_de_office();
+@@ -731,7 +786,6 @@ async fn torsion_irregular_examples_evaluate_expected_verdicts() {
+     let fails = bad.checks.iter().filter(|c| c.status == CheckStatus::Fail).count();
+     assert!(fails >= 2, "torsion-irregular fail_count={fails}");
+     assert!(bad.checks.iter().any(|c| c.id.contains("planRegularity") && c.status == CheckStatus::Fail)
+-        || bad.checks.iter().any(|c| c.id.contains(".torsion") && c.status == CheckStatus::Fail)
+         || bad.checks.iter().any(|c| c.id.contains("elevationRegularity") && c.status == CheckStatus::Fail));
+ }
+ 
+@@ -849,7 +903,8 @@ async fn python_oracle_formula_table_matches_rust_part_1() {
+     for (key, t) in [("sve_t0_03", 0.03), ("sve_t0_1", 0.1), ("sve_t0_5", 0.5), ("sve_t2", 2.0)] {
+         close("vertical spectrum", key, part_1::vertical_elastic_spectrum(a_g, 0.9, t));
+     }
+-    close("torsion", "delta_x5_le10", part_1::torsion_amplification(5.0, 10.0));
++    close("torsion", "delta_x5_le10", part_1::torsion_amplification(part_1::TORSION_FACTOR, 5.0, 10.0));
++    close("torsion", "delta_planar_x5_le10", part_1::torsion_amplification(part_1::TORSION_FACTOR_PLANAR, 5.0, 10.0));
+     close("drift", "drift_util", part_1::drift_utilization(0.012, 0.5, 0.0075, 3.5));
+     close("cqc", "cqc_rho_0_9", part_1::cqc_correlation(0.05, 1.0, 0.9));
+     close("srss", "srss_3_4", part_1::srss_combine(&[3.0, 4.0]));
+@@ -1105,7 +1160,7 @@ async fn member_and_masonry_check_ids_are_unique() {
+ async fn drift_limit_multiplies_nu_on_the_demand_side() {
+     assert!((part_1::drift_utilization(0.012, 0.5, 0.0075, 3.5) - 0.012 * 0.5 / (0.0075 * 3.5)).abs() < 1e-12);
+     assert!(part_1::drift_utilization(0.001, 0.5, 0.0, 3.5).is_infinite());
+-    assert!((part_1::torsion_amplification(5.0, 10.0) - 1.3).abs() < 1e-12);
++    assert!((part_1::torsion_amplification(part_1::TORSION_FACTOR, 5.0, 10.0) - 1.3).abs() < 1e-12);
+     assert!(part_1::soft_storey_utilization(1.0e6, 2.0e6) > 1.0);
+     assert!(part_1::soft_storey_utilization(2.0e6, 1.0e6) < 1.0);
+     assert_eq!((part_1::soft_storey_utilization(0.0, 1.0e6), part_1::soft_storey_utilization(1.0e6, 0.0)), (0.0, 0.0));
+@@ -1197,17 +1252,62 @@ async fn torsion_le_is_the_plan_side_perpendicular_to_the_action() {
+     assert!(explanation(".sys-x.torsion").contains("L_e=10.0"), "{}", explanation(".sys-x.torsion"));
+     assert!(explanation(".sys-y.torsion").contains("L_e=30.0"), "{}", explanation(".sys-y.torsion"));
+     for id in [".sys-x.torsion", ".sys-y.torsion"] {
+-        assert!((find(&report, id).computed.value - 1.3).abs() < 1e-12, "δ at the edge of a symmetric plan is 1 + 0.6·0.5, without e_ai");
++        let row = find(&report, id);
++        assert!((row.computed.value - 1.3).abs() < 1e-12, "δ at the edge of a symmetric plan is 1 + 0.6·0.5, without e_ai");
++        assert_eq!((row.status, row.utilization, row.limit.value, row.rated_utilisation()), (CheckStatus::Info, 0.0, 0.0, None), "δ is shown, not checked");
++        assert!(row.explanation.en.contains("storeyForces") && row.explanation.de.contains("storeyForces"), "{}", row.explanation.en);
+     }
+     for building in &mut snap.buildings {
+         building.accidental_eccentricity_ratio = 0.1;
+     }
+     let larger = inferences::evaluate(&snap);
+-    for check in larger.checks.iter().filter(|check| check.id.ends_with(".torsion") || check.id.contains(".storeyForces.")) {
++    for check in larger.checks.iter().filter(|check| check.id.contains(".storeyForces.")) {
+         assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{}: δ covers 0.05·L only", check.id);
+     }
+ }
+ 
++#[semio_framework_async_macros::async_test]
++async fn a_symmetric_plan_names_both_torsion_factors_and_stays_open_and_an_offset_takes_the_larger() {
++    let mut snap = En1998Snapshot::compliant_de_office();
++    snap.buildings.truncate(1);
++    for storey in &mut snap.buildings[0].storeys {
++        (storey.centre_of_stiffness_x_m, storey.centre_of_stiffness_y_m) = (storey.centre_of_mass_x_m, storey.centre_of_mass_y_m);
++    }
++    let id = format!(".{}.storeyForces.{}", snap.buildings[0].systems[0].id, snap.buildings[0].storeys[0].id);
++    let base = find(&inferences::evaluate(&snap), &id).computed.value;
++    let mut judged = |resistance: f64| {
++        snap.buildings[0].storeys[0].shear_resistance_n = resistance;
++        find(&inferences::evaluate(&snap), &id).clone()
++    };
++    let between = judged(base * 1.1);
++    assert_eq!(between.status, CheckStatus::UnverifiedBasis, "passes with 0.6 only");
++    assert!((between.utilization - 1.0 / 1.1).abs() < 1e-9, "{}", between.utilization);
++    for text in [&between.explanation.en, &between.explanation.de] {
++        assert!(text.contains("4.3.3.2.4(2)") && text.contains("1.600") && text.contains(&format!("{:.3}", 1.6 / 1.3 / 1.1)), "{text}");
++    }
++    assert_eq!(judged(base * 2.0).status, CheckStatus::UnverifiedBasis, "passes with both factors");
++    assert_eq!(judged(base * 0.9).status, CheckStatus::Fail, "fails with 0.6");
++    snap.buildings[0].storeys[0].shear_resistance_n = base * 2.0;
++    snap.buildings[0].storeys[0].centre_of_stiffness_x_m += 1e-3;
++    let shifted = find(&inferences::evaluate(&snap), &id).computed.value;
++    assert!((shifted / base - 1.6 / 1.3).abs() < 1e-3, "the edge of a plan with an offset takes 1.2: {shifted} {base}");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn centres_farther_apart_than_half_the_plan_are_an_input_error() {
++    let mut snap = En1998Snapshot::compliant_de_office();
++    let (width, building, storey) = (snap.buildings[0].plan_width_m, snap.buildings[0].id.clone(), snap.buildings[0].storeys[0].id.clone());
++    let id = format!("en1998.integrity.centre.buildings[id={building}].storeys[id={storey}].centreOfMassXM");
++    for (share, reported) in [(0.0, false), (0.5, false), (0.51, true), (-0.51, true)] {
++        let row = &mut snap.buildings[0].storeys[0];
++        row.centre_of_stiffness_x_m = row.centre_of_mass_x_m + share * width;
++        let report = inferences::evaluate(&snap);
++        let found: Vec<_> = report.checks.iter().filter(|c| c.id.starts_with("en1998.integrity.centre.")).collect();
++        assert_eq!(found.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), if reported { vec![id.as_str()] } else { vec![] }, "{share}");
++        assert!(found.iter().all(|c| c.status == CheckStatus::Fail && !c.remedies.is_empty()));
++    }
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn review_regressions_match_the_python_oracle() {
+     let script = family_any_dir().join("🔮️oracles/⚖️compliance/🐍️.py");
+@@ -2569,7 +2669,6 @@ async fn a_forgotten_entry_leaves_the_check_open_and_hides_no_proven_failure() {
+         ("en1998.1.bldg-office.sys-x.drift.s1", "nu"),
+         ("en1998.1.bldg-office.nonstructural.force", "nonstructuralPeriodS"),
+         ("en1998.1.bldg-office.joint.gap", "driftXM"),
+-        ("en1998.1.bldg-masonry-house.sys-x.torsion", "accidentalEccentricityRatio"),
+         ("en1998.1.bldg-masonry-house.sys-x.storeyForces.m1", "accidentalEccentricityRatio"),
+         ("en1998.1.bldg-office.capacityDesign.joint.joint-1", "beamMomentRdNm"),
+         ("en1998.1.bldg-office.region.cr-1.length", "clearLengthM"),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🏗️structures/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🏗️structures/🦀️.rs
+index 32149d5..c45935b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🏗️structures/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🏗️structures/🦀️.rs
+@@ -357,6 +357,9 @@ async fn accidental_torsion_amplifies_the_storey_shear() {
+     let sid = snap.buildings[0].systems[0].id.clone();
+     let storey = snap.buildings[0].storeys[1].id.clone();
+     let suffix = format!(".{sid}.storeyForces.{storey}");
++    for row in &mut snap.buildings[0].storeys {
++        (row.centre_of_stiffness_x_m, row.centre_of_stiffness_y_m) = (row.centre_of_mass_x_m, row.centre_of_mass_y_m);
++    }
+     snap.buildings[0].storeys[1].centre_of_stiffness_x_m += 2.0;
+     snap.buildings[0].storeys[1].centre_of_stiffness_y_m += 2.0;
+     let skewed = inferences::evaluate(&snap);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️wall-plan/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️wall-plan/🦀️.rs
+index 306f728..ce49f28 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️wall-plan/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️wall-plan/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🧱️ Wall plan of a storey: the stiffness centre and the torsional radii that follow from the positioned wall rows of `buildings[].members[]` (EN 1998-1 4.2.3.2, 4.3.3.2.4).
+ 
+-use super::cracked_stiffness;
+-use semio_s_artifact_norm_en1998_model::{En1998Member, En1998Storey, MemberKind};
++use super::{cracked_stiffness, part_1};
++use semio_s_artifact_norm_en1998_model::{En1998Building, En1998Member, En1998Storey, MemberKind};
+ 
+ /// 🧪 Ratio G/E of the shear to the Young modulus of an isotropic material, `1 / (2 (1 + ν))`; ν is the member's `wallPoissonRatio` (ν = 0.25 gives the 0.4 of EN 1996-1-1 3.7.3, ν = 0.2 the 1/2.4 of EN 1992-1-1; both values are entered data and unverified here).
+ pub fn shear_to_young_ratio(poisson_ratio: f64) -> f64 {
+@@ -130,3 +130,48 @@ pub fn stiffness_centre_of(members: &[En1998Member], storey: &En1998Storey) -> (
+         None => (storey.centre_of_stiffness_x_m, storey.centre_of_stiffness_y_m, false),
+     }
+ }
++
++/// 🌀 Torsion of a building under an action in one direction (EN 1998-1 4.3.3.2.4): the plan side across it, the largest offset of the centres across it with its storey, and whether the centres of mass and stiffness coincide in both directions in every storey.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct PlanTorsion<'a> {
++    pub l_e_m: f64,
++    pub offset_m: f64,
++    pub worst_storey: &'a str,
++    pub symmetric: bool,
++}
++
++impl PlanTorsion<'_> {
++    /// 📏 Distance x of the edge element, without e_ai.
++    pub fn x_m(&self) -> f64 {
++        0.5 * self.l_e_m + self.offset_m
++    }
++
++    /// 🌀 δ of the edge element with `factor`.
++    pub fn delta_with(&self, factor: f64) -> f64 {
++        part_1::torsion_amplification(factor, self.x_m(), self.l_e_m)
++    }
++
++    /// 🌀 Factor of the forces: 0.6 for a symmetric plan, else the 1.2 of two planar models, one per direction.
++    pub fn factor(&self) -> f64 {
++        if self.symmetric { part_1::TORSION_FACTOR } else { part_1::TORSION_FACTOR_PLANAR }
++    }
++
++    /// 🌀 δ of the forces.
++    pub fn delta(&self) -> f64 {
++        self.delta_with(self.factor())
++    }
++}
++
++/// 🌀 The torsion of `building` under an action along y or x; `None` without plan dimensions.
++pub fn plan_torsion(building: &En1998Building, along_y: bool) -> Option<PlanTorsion<'_>> {
++    if building.plan_width_m <= 0.0 || building.plan_length_m <= 0.0 {
++        return None;
++    }
++    let offsets = building.storeys.iter().map(|s| {
++        let (cs_x, cs_y, _) = stiffness_centre_of(&building.members, s);
++        let (e_x, e_y) = ((s.centre_of_mass_x_m - cs_x).abs(), (s.centre_of_mass_y_m - cs_y).abs());
++        if along_y { (e_x, e_y, s.id.as_str()) } else { (e_y, e_x, s.id.as_str()) }
++    });
++    let (offset_m, other_m, worst_storey) = offsets.fold((0.0_f64, 0.0_f64, ""), |(across, along, worst), (e, other, id)| if e > across { (e, along.max(other), id) } else { (across, along.max(other), worst) });
++    Some(PlanTorsion { l_e_m: if along_y { building.plan_width_m } else { building.plan_length_m }, offset_m, worst_storey, symmetric: offset_m.max(other_m) <= 1e-6 })
++}

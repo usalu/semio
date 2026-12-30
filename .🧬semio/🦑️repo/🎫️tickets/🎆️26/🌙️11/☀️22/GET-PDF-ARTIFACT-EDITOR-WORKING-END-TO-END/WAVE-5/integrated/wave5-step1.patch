@@ -1,0 +1,1263 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
+@@ -176,6 +176,7 @@
+         self.graph.loan(snapshot, revision).map_err(|_| invalid("current PDF graph has another original revision"))?;
+         if cx.should_yield() || cx.is_cancelled() { return Ok(PlanDecision::Pending); }
+         if self.writer.is_some() || self.sealed.is_some() { return Ok(PlanDecision::Ready); }
++        if snapshot.objects.iter().any(|object| object.value.pending().is_some()) { return Ok(PlanDecision::ReferenceRequired(SaveCause::Incomplete)); }
+         if self.route == Route::Undecided {
+             self.signature = signature::inspect(&snapshot.objects);
+             self.route = if snapshot.encryption.is_some() { self.reference_wanted = true; Route::Sealed } else { match (self.original.clone(), self.document.clone()) {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧵️decode.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧵️decode.rs
+@@ -91,7 +91,7 @@
+             check_image_file(bytes.len(), MAX_FILE_BYTES as usize, |at| bytes.get(at).copied())?;
+             let artwork = place_jpeg(input.snapshot, placement, &bytes)?;
+             cx.consume_fuel(encoded.len() as u64);
+-            return Ok(ArtifactCommandWorkStep::Complete(Emit { artifact_mutations: artwork, ..Default::default() }));
++            return Ok(ArtifactCommandWorkStep::Complete(Emit { artifact_mutations: semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::in_pieces(input.snapshot, artwork, semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::PDF_PIECE_BYTES), ..Default::default() }));
+         }
+         if self.decoder.is_none() {
+             check_image_placement(input.snapshot, placement)?;
+@@ -126,7 +126,7 @@
+                 SampledRgba { width: raster.width, height: raster.height, pixels: &raster.pixels },
+             )?;
+             cx.consume_fuel(extent as u64);
+-            return Ok(ArtifactCommandWorkStep::Complete(Emit { artifact_mutations: artwork, ..Default::default() }));
++            return Ok(ArtifactCommandWorkStep::Complete(Emit { artifact_mutations: semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::in_pieces(input.snapshot, artwork, semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::PDF_PIECE_BYTES), ..Default::default() }));
+         }
+         while !cx.should_yield() && !job.progress().done {
+             let remaining = cx.retained_grant();
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
+@@ -50,6 +50,8 @@
+     SaveRewritesDocument,
+     SaveRewritesOriginal,
+     SaveDeclinedRedaction,
++    SaveDeclinedIncomplete,
++    SignIncomplete,
+     UnknownField,
+     GlyphsMissing,
+     ContentPreserved,
+@@ -75,7 +77,7 @@
+ }
+ 
+ impl PdfFault {
+-    pub const ALL: [PdfFault; 64] = [
++    pub const ALL: [PdfFault; 66] = [
+         PdfFault::PageEdit,
+         PdfFault::UnhandledAction,
+         PdfFault::ArgumentMissing,
+@@ -118,6 +120,8 @@
+         PdfFault::SaveRewritesDocument,
+         PdfFault::SaveRewritesOriginal,
+         PdfFault::SaveDeclinedRedaction,
++        PdfFault::SaveDeclinedIncomplete,
++        PdfFault::SignIncomplete,
+         PdfFault::UnknownField,
+         PdfFault::GlyphsMissing,
+         PdfFault::ContentPreserved,
+@@ -186,6 +190,8 @@
+             PdfFault::SaveRewritesDocument => "stdio.pdf.save-rewrites-document",
+             PdfFault::SaveRewritesOriginal => "stdio.pdf.save-rewrites-original",
+             PdfFault::SaveDeclinedRedaction => "stdio.pdf.save-declined-redaction",
++            PdfFault::SaveDeclinedIncomplete => "stdio.pdf.save-declined-incomplete",
++            PdfFault::SignIncomplete => "stdio.pdf.sign-incomplete",
+             PdfFault::UnknownField => "stdio.pdf.unknown-field",
+             PdfFault::GlyphsMissing => "stdio.pdf.glyphs-missing",
+             PdfFault::ContentPreserved => "stdio.pdf.content-preserved",
+@@ -255,6 +261,8 @@
+             PdfFault::SaveDeclinedRedaction => "Nothing was written. Areas are marked for redaction but not applied, so the marked content would still be in the file. Run “Apply Redactions”, or delete the marks, then save again.",
+             PdfFault::SaveRewritesOriginal => "Nothing was written yet. The originally opened file is no longer available, so saving writes a new file without its earlier bytes. Save again to do that, or open the original file again.",
+             PdfFault::PasswordUnusable => "This password holds characters a PDF password cannot use. Choose other characters. The protection was not changed.",
++            PdfFault::SaveDeclinedIncomplete => "Part of this document has not arrived completely, so nothing was written. Delete the incomplete part or reload the document, then save again.",
++            PdfFault::SignIncomplete => "Part of this document has not arrived completely, so it was not signed. Delete the incomplete part or reload the document, then sign again.",
+             PdfFault::UnknownField => "The document has no field {field}.",
+             PdfFault::GlyphsMissing => "The font {font} has no glyph for the character {character}, for example because the document embeds only the glyphs it already uses. Nothing was changed.",
+             PdfFault::ContentPreserved => "This content on page {page} is preserved in the document but cannot be displayed or edited here. Nothing was changed.",
+@@ -324,6 +332,8 @@
+             PdfFault::SaveDeclinedRedaction => "Es wurde nichts geschrieben. Bereiche sind zum Schwärzen markiert, aber nicht angewendet, deshalb stünde der markierte Inhalt noch in der Datei. Führen Sie „Schwärzungen anwenden“ aus oder löschen Sie die Markierungen, und speichern Sie dann erneut.",
+             PdfFault::SaveRewritesOriginal => "Es wurde noch nichts geschrieben. Die ursprünglich geöffnete Datei ist nicht mehr verfügbar, deshalb schreibt das Speichern eine neue Datei ohne deren frühere Bytes. Speichern Sie erneut, um das zu tun, oder öffnen Sie die Originaldatei erneut.",
+             PdfFault::PasswordUnusable => "Dieses Passwort enthält Zeichen, die ein PDF-Passwort nicht verwenden kann. Wählen Sie andere Zeichen. Der Schutz wurde nicht geändert.",
++            PdfFault::SaveDeclinedIncomplete => "Ein Teil dieses Dokuments ist nicht vollständig angekommen, deshalb wurde nichts geschrieben. Löschen Sie den unvollständigen Teil oder laden Sie das Dokument neu und speichern Sie dann erneut.",
++            PdfFault::SignIncomplete => "Ein Teil dieses Dokuments ist nicht vollständig angekommen, deshalb wurde nicht signiert. Löschen Sie den unvollständigen Teil oder laden Sie das Dokument neu und signieren Sie dann erneut.",
+             PdfFault::UnknownField => "Das Dokument hat kein Feld {field}.",
+             PdfFault::GlyphsMissing => "Die Schrift {font} enthält keine Glyphe für das Zeichen {character}, zum Beispiel weil das Dokument nur die bereits verwendeten Glyphen einbettet. Es wurde nichts geändert.",
+             PdfFault::ContentPreserved => "Dieser Inhalt auf Seite {page} bleibt im Dokument erhalten, kann hier aber nicht angezeigt oder bearbeitet werden. Es wurde nichts geändert.",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
+@@ -1851,7 +1851,7 @@
+             }
+             match self.job.as_mut().expect("authoring job") {
+                 Job::Import(job) => match job.advance(snapshot, UNITS, Some(&mut *cx))? {
+-                    Some(mutations) => Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit { artifact_mutations: mutations, ..Default::default() })),
++                    Some(mutations) => Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit { artifact_mutations: semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::in_pieces(snapshot, mutations, semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::PDF_PIECE_BYTES), ..Default::default() })),
+                     None => Ok(ArtifactCommandWorkStep::Progress { stage: job.stage(), preview: b"" }),
+                 },
+                 Job::Extract { groups, current, files } => {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔏️signatures/🖊️signing/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔏️signatures/🖊️signing/🦀️.rs
+@@ -66,6 +66,9 @@
+         let field = |key: &str| value.get(key).and_then(Value::as_str).unwrap_or("");
+         let number = |key: &str| value.get(key).and_then(Value::as_f64).unwrap_or(0.0);
+         let page = value.get("page").and_then(Value::as_u64).unwrap_or(1).max(1);
++        if snapshot.objects.iter().any(|object| object.value.pending().is_some()) {
++            return Err(refuse(PdfFault::SignIncomplete, "the document holds an incomplete object"));
++        }
+         let effects = |effects| Ok(semio_plugin::Emit { effects, ..Default::default() });
+         let file = field("text");
+         if file.is_empty() && field("object").is_empty() {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
+@@ -285,6 +285,7 @@
+             semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Edit(event) => <Self as semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor>::snapshot_edit_emit(event, doc.snapshot),
+         };
+         emit.map(|mut emit| {
++            emit.artifact_mutations = crate::standards::v1_7::subsets::base::schema::mutations::in_pieces(doc.snapshot, emit.artifact_mutations, crate::standards::v1_7::subsets::base::schema::mutations::PDF_PIECE_BYTES);
+             if let Some(view) = view_state.filter(|_| !emit.artifact_mutations.is_empty()) {
+                 emit.effects.extend(crate::standards::v1_7::subsets::base::schema::snapshot::signature::uncovered_notice(&doc.snapshot.objects, view.locale));
+             }
+@@ -422,7 +423,11 @@
+     reduce: |command, snapshot| {
+         match command {
+             semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Native(command) => emit_page_command(command, snapshot)
+-                .unwrap_or_else(|| Err(Fault::from("stdio-pdf-native-edit-command-mismatch"))),
++                .unwrap_or_else(|| Err(Fault::from("stdio-pdf-native-edit-command-mismatch")))
++                .map(|mut emit| {
++                    emit.artifact_mutations = crate::standards::v1_7::subsets::base::schema::mutations::in_pieces(snapshot, emit.artifact_mutations, crate::standards::v1_7::subsets::base::schema::mutations::PDF_PIECE_BYTES);
++                    emit
++                }),
+             _ => Err(Fault::from("stdio-pdf-native-edit-command-mismatch")),
+         }
+     },
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧭️save-cause/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧭️save-cause/🦀️.rs
+@@ -46,17 +46,20 @@
+     RewriteOriginal,
+     /// ⬛️ Areas are marked for redaction and not applied, so a saved file would still hold their content.
+     Redaction,
++    /// 🚧️ A part of the document holds only some of its bytes, so no file can be appended to the opened one.
++    Incomplete,
+ }
+ 
+ impl SaveCause {
+     /// 🚨️ Every code a declined Save can carry, in variant order.
+-    pub const CODES: [&'static str; 21] = [
++    pub const CODES: [&'static str; 22] = [
+         "stdio.pdf.save-declined", "stdio.pdf.save-declined-control", "stdio.pdf.save-declined-original", "stdio.pdf.save-declined-encrypted",
+         "stdio.pdf.save-declined-root", "stdio.pdf.save-declined-baseline", "stdio.pdf.save-declined-retained", "stdio.pdf.save-declined-tree",
+         "stdio.pdf.save-declined-document", "stdio.pdf.save-declined-page", "stdio.pdf.save-declined-resources", "stdio.pdf.save-declined-extent", "stdio.pdf.save-declined-stream",
+         "stdio.pdf.save-declined-security", "stdio.pdf.save-declined-signed", "stdio.pdf.save-declined-signed-original",
+         "stdio.pdf.save-declined-certified", "stdio.pdf.save-rewrites-pages", "stdio.pdf.save-rewrites-document", "stdio.pdf.save-rewrites-original",
+         "stdio.pdf.save-declined-redaction",
++        "stdio.pdf.save-declined-incomplete",
+     ];
+ 
+     /// 🚨️ The fault code of this cause; the English developer detail never reaches the user.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
+@@ -210,6 +210,7 @@
+             semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Edit(event) => <Self as semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor>::snapshot_edit_emit(event, doc.snapshot),
+         };
+         emit.map(|mut emit| {
++            emit.artifact_mutations = crate::standards::v1_7::subsets::base::schema::mutations::in_pieces(doc.snapshot, emit.artifact_mutations, crate::standards::v1_7::subsets::base::schema::mutations::PDF_PIECE_BYTES);
+             if let Some(view) = view_state.filter(|_| !emit.artifact_mutations.is_empty()) {
+                 emit.effects.extend(crate::standards::v1_7::subsets::base::schema::snapshot::signature::uncovered_notice(&doc.snapshot.objects, view.locale));
+             }
+@@ -310,7 +311,10 @@
+                 Ok(Emit { artifact_mutations, ..Default::default() })
+             }
+             semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Native($command::PageEdit { action, payload }) => {
+-                crate::editor::page::emit_page_edit(snapshot, action, payload)
++                crate::editor::page::emit_page_edit(snapshot, action, payload).map(|mut emit| {
++                    emit.artifact_mutations = crate::standards::v1_7::subsets::base::schema::mutations::in_pieces(snapshot, emit.artifact_mutations, crate::standards::v1_7::subsets::base::schema::mutations::PDF_PIECE_BYTES);
++                    emit
++                })
+             }
+             _ => Err(Fault::from("stdio-pdf-native-edit-command-mismatch")),
+         }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -67,6 +67,8 @@
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::move_page;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_stream_bytes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::remove_content;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_annotation;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/💾️binary/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/💾️binary/🧬️mutations/🦀️.rs
+@@ -23,8 +23,8 @@
+ dsl::original_pack_value_operation_receiving!(PdfMutation);
+ 
+ impl store::ArtifactPersistedOperation for PdfMutation {
+-    /// 🎒️ Persisted PDF operations are Pack Values whose conflict segments and original edit message the document's own Store catalog and its replacements share.
++    /// 🎒️ Persisted PDF operations are Pack Values whose conflict segments the document's own Store catalog and its replacements share; an edit is announced split into backbone batches.
+     fn install_persisted_receiving(wire: store::ArtifactOperationWire<Self>) -> store::ArtifactOperationWire<Self> {
+-        store::original_edit::with_original_edit_message(wire.with_original_pack_value_receiving().with_original_target(Self::original_conflict_target))
++        wire.with_original_pack_value_receiving().with_original_target(Self::original_conflict_target)
+     }
+ }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/✂️truncate-stream-bytes/🦀️.rs
+@@ -0,0 +1,16 @@
++//! ✂️ Direct text identity for `truncate-stream-bytes`.
++
++pub const OPCODE: &str = "truncate-stream-bytes";
++pub const TEXT_OPCODE: &str = OPCODE;
++
++use crate::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes::TruncateStreamBytes;
++
++/// 🖨️ Prints this direct payload through its schema-derived JSON representation.
++pub fn print(payload: &TruncateStreamBytes) -> Result<String, String> {
++    Ok(semio_framework_pack_json::to_json_string(payload))
++}
++
++/// 📥️ Parses this direct payload through its schema-derived JSON representation.
++pub fn parse(text: &str) -> Result<TruncateStreamBytes, String> {
++    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🦀️.rs
+@@ -71,6 +71,8 @@
+     ("RemoveCatalogEntry", remove_catalog_entry::TEXT_OPCODE),
+     ("ReplacePage", replace_page::TEXT_OPCODE),
+     ("SetPageAttributes", set_page_attributes::TEXT_OPCODE),
++    ("AppendStreamBytes", append_stream_bytes::TEXT_OPCODE),
++    ("TruncateStreamBytes", truncate_stream_bytes::TEXT_OPCODE),
+ ];
+ //#endregion 🧾️DerivedRegistry
+ 
+@@ -141,6 +143,10 @@
+ 
+ pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::set_page_attributes;
+ 
++pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::truncate_stream_bytes;
++
++pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::append_stream_bytes;
++
+ pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::move_page;
+ 
+ pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::set_open_action;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🧵️append-stream-bytes/🦀️.rs
+@@ -0,0 +1,16 @@
++//! 🧵️ Direct text identity for `append-stream-bytes`.
++
++pub const OPCODE: &str = "append-stream-bytes";
++pub const TEXT_OPCODE: &str = OPCODE;
++
++use crate::standards::v1_7::subsets::base::schema::mutations::append_stream_bytes::AppendStreamBytes;
++
++/// 🖨️ Prints this direct payload through its schema-derived JSON representation.
++pub fn print(payload: &AppendStreamBytes) -> Result<String, String> {
++    Ok(semio_framework_pack_json::to_json_string(payload))
++}
++
++/// 📥️ Parses this direct payload through its schema-derived JSON representation.
++pub fn parse(text: &str) -> Result<AppendStreamBytes, String> {
++    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧬️encode-and-reconcile/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧬️encode-and-reconcile/🦀️.rs
+@@ -27,12 +27,22 @@
+ /// snapshot carries beyond the writer's own bookkeeping is written back.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn encode_pdf_with(snapshot: &PdfSnapshot, options: &EncodeOptions) -> PResult<Vec<u8>> {
+-    PreparedPdfGraph::from_snapshot(snapshot, options)?.serialize()
++    PreparedPdfGraph::from_snapshot(&settled(snapshot), options)?.serialize()
+ }
+ /// 🧼️ Writes the typed lanes alone: a reference in verbatim content to an object no lane writes becomes `null`, so nothing of the retained graph travels with it.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn encode_pdf_forgetting(snapshot: &PdfSnapshot, options: &EncodeOptions) -> PResult<Vec<u8>> {
+-    PreparedPdfGraph::prepare(snapshot, options, false)?.serialize()
++    PreparedPdfGraph::prepare(&settled(snapshot), options, false)?.serialize()
++}
++
++/// 🚧️ The snapshot a file is written from: an object whose bytes are not all there is not part of the document.
++fn settled(snapshot: &PdfSnapshot) -> Cow<'_, PdfSnapshot> {
++    if !snapshot.objects.iter().any(|object| object.value.pending().is_some()) {
++        return Cow::Borrowed(snapshot);
++    }
++    let mut settled = snapshot.clone();
++    settled.objects.retain(|object| object.value.pending().is_none());
++    Cow::Owned(settled)
+ }
+ 
+ pub struct PreparedPdfGraph<'a> {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust/Cargo.toml
+@@ -20,6 +20,8 @@
+   "standards::v1_7::subsets::base::io::text::mutations::set_language",
+   "standards::v1_7::subsets::base::io::text::mutations::set_open_action",
+   "standards::v1_7::subsets::base::io::text::mutations::set_page_attributes",
++  "standards::v1_7::subsets::base::io::text::mutations::append_stream_bytes",
++  "standards::v1_7::subsets::base::io::text::mutations::truncate_stream_bytes",
+   "standards::v1_7::subsets::base::io::text::mutations::set_page_crop_box",
+   "standards::v1_7::subsets::base::io::text::mutations::set_page_media_box",
+   "standards::v1_7::subsets::base::io::text::mutations::set_page_rotation",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust/🦀️.rs
+@@ -25,6 +25,8 @@
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_content;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_stream_bytes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_box;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::insert_content;
+@@ -63,6 +65,10 @@
+                             pub mod set_page_rotation;
+                             #[path = "../../📝️text/🧬️mutations/🧷️set-page-attributes/🦀️.rs"]
+                             pub mod set_page_attributes;
++                            #[path = "../../📝️text/🧬️mutations/✂️truncate-stream-bytes/🦀️.rs"]
++                            pub mod truncate_stream_bytes;
++                            #[path = "../../📝️text/🧬️mutations/🧵️append-stream-bytes/🦀️.rs"]
++                            pub mod append_stream_bytes;
+                             #[path = "../../📝️text/🧬️mutations/🔀️move-page/🦀️.rs"]
+                             pub mod move_page;
+                             #[path = "../../📝️text/🧬️mutations/🚪️set-open-action/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🔗️object-model/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🔗️object-model/🦀️.rs
+@@ -327,6 +327,21 @@
+     }
+ }
+ 
++impl PdfObject {
++    /// 🚧️ The private stream entry that marks a stream whose bytes are not all there yet; while it is held the object counts as absent.
++    pub const PENDING_KEY: &'static str = "SemioPending";
++
++    /// 📏️ The complete length and SHA-256 an incomplete stream is waiting for.
++    pub fn pending(&self) -> Option<(usize, &[u8])> {
++        let PdfObject::Stream { dict, .. } = self else { return None };
++        let PdfObject::Dict(mark) = &dict.iter().find(|entry| entry.key == Self::PENDING_KEY)?.value else { return None };
++        match (mark.iter().find(|entry| entry.key == "Length").map(|entry| &entry.value), mark.iter().find(|entry| entry.key == "Digest").map(|entry| &entry.value)) {
++            (Some(PdfObject::Int(length)), Some(PdfObject::Str(digest))) => usize::try_from(*length).ok().map(|length| (length, digest.as_slice())),
++            _ => None,
++        }
++    }
++}
++
+ /// 🗄️ One `N G obj ... endobj` indirect object, keyed by its `id`.
+ #[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🧪️tests/🔬️pdf-snapshot-value/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🧪️tests/🔬️pdf-snapshot-value/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -56,6 +56,8 @@
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_content;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_stream_bytes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_box;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_annotation;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✂️truncate-stream-bytes/🔗️.graphql
+@@ -0,0 +1,5 @@
++# ✂️ Direct truncate-stream-bytes GraphQL payload.
++input TruncateStreamBytesMutationInput {
++  id: ObjRefInput
++  length: Int
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✂️truncate-stream-bytes/🔣️.json
+@@ -0,0 +1,27 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✂️truncate-stream-bytes",
++  "semanticKind": "truncate-stream-bytes",
++  "displayName": "Truncate Stream Bytes",
++  "emoji": "✂️",
++  "aggregateVariant": "TruncateStreamBytes",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": "truncate-stream-bytes",
++  "binaryTag": 63,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "detect",
++  "outcomeClasses": [
++    "applied",
++    "rejected"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "typescript",
++    "graphql",
++    "protobuf",
++    "json-schema",
++    "text",
++    "binary"
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✂️truncate-stream-bytes/🛰️.proto
+@@ -0,0 +1,10 @@
++syntax = "proto3";
++package semio.s_stdio_pdf_1_7.mutation.truncate_stream_bytes;
++
++import "../../📸️snapshot/🛰️.proto";
++
++// ✂️ Direct truncate-stream-bytes protobuf payload.
++message TruncateStreamBytesMutation {
++  ObjRef id = 1;
++  uint64 length = 2;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✂️truncate-stream-bytes/🟦️.ts
+@@ -0,0 +1,7 @@
++/** ✂️ Direct truncate-stream-bytes TypeScript payload. */
++import type { ObjRef } from '../../📸️snapshot/🧩️cos/🟦️.ts';
++export interface TruncateStreamBytesMutation {
++  mutation: 'truncateStreamBytes';
++  id: ObjRef;
++  length: number;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✂️truncate-stream-bytes/🦀️.rs
+@@ -0,0 +1,68 @@
++//! ✂️ Authoritative PDF mutation payload, diff, inverse, and tests for `truncate-stream-bytes`.
++
++use crate::standards::v1_7::subsets::base::schema::diff::{self, PdfDiff};
++use crate::standards::v1_7::subsets::base::schema::snapshot::*;
++use protocol::{MutationKind, MutationOutcome, SemanticDescriptor};
++use super::append_stream_bytes::{stream_digest, stream_holding, AppendStreamBytes};
++
++//#region 🔖️Mutation
++/// ✂️ Keeps the first `length` bytes of object `id`'s stream and marks it incomplete, so the object counts as absent from the first cut on.
++#[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[mutation_leaf(contract = ::protocol)]
++#[value(rename_all = "camelCase")]
++pub struct TruncateStreamBytes {
++    pub id: ObjRef,
++    pub length: usize,
++}
++
++impl TruncateStreamBytes {
++    /// 🪓️ The held value, the cut value and the bytes cut off, `Ok(None)` when the stream already ends there.
++    fn applied(&self, base: &PdfSnapshot) -> Result<Option<(PdfObject, Vec<u8>)>, (&'static str, &'static str)> {
++        let Some(object) = base.objects.iter().find(|object| object.id == self.id) else { return Err(("mutation.target-missing", "does not exist")) };
++        let PdfObject::Stream { data, .. } = &object.value else { return Err(("mutation.target-mismatch", "holds no stream")) };
++        let mut held = data.to_vec_owner();
++        if self.length >= held.len() {
++            return if self.length == held.len() { Ok(None) } else { Err(("mutation.target-mismatch", "is shorter than the cut")) };
++        }
++        let mark = object.value.pending().map_or_else(|| (held.len(), stream_digest(&held)), |(length, digest)| (length, digest.to_vec()));
++        let tail = held.split_off(self.length);
++        stream_holding(&object.value, &held, Some(mark)).map(|next| Some((next, tail))).ok_or(("mutation.target-mismatch", "holds no stream"))
++    }
++}
++
++impl<Op> MutationKind<PdfSnapshot, Op> for TruncateStreamBytes
++where
++    Op: protocol::Mutation<PdfSnapshot, Diff = PdfDiff> + From<TruncateStreamBytes> + From<crate::standards::v1_7::subsets::base::schema::mutations::append_stream_bytes::AppendStreamBytes>,
++{
++    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "truncate", entity: "stream-bytes", kind: "truncate-stream-bytes", record: "Truncate" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        semio_ui_locale::LocalizedLabel::native(&format!("Truncate bytes of object {} {}", self.id.num, self.id.gen), &format!("Bytes von Objekt kürzen {} {}", self.id.num, self.id.gen))
++    }
++
++    fn target(&self) -> Vec<String> {
++        vec![format!("{} {}", self.id.num, self.id.gen)]
++    }
++}
++
++impl<Op> protocol::ColdMutationKind<PdfSnapshot, Op> for TruncateStreamBytes
++where
++    Op: protocol::ColdMutation<PdfSnapshot, ReferenceDiff = PdfDiff> + From<TruncateStreamBytes> + From<AppendStreamBytes>,
++{
++    fn diff(&self, base: &PdfSnapshot) -> MutationOutcome<PdfDiff> {
++        match self.applied(base) {
++            Ok(Some((next, _))) => diff::outcome_over(base, diff::diff_set_object_value(base, self.id, next, None)),
++            Ok(None) => diff::outcome_over(base, PdfDiff::default()),
++            Err((code, detail)) => MutationOutcome::error(code, format!("Object {} {} {detail}.", self.id.num, self.id.gen), [format!("{} {}", self.id.num, self.id.gen)]),
++        }
++    }
++    fn inverse(&self, base: &PdfSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++        Ok(match self.applied(base) {
++            Ok(Some((_, bytes))) => vec![Op::from(AppendStreamBytes { id: self.id, offset: self.length, bytes })],
++            _ => Vec::new(),
++        })
++    }
++}
++
++//#endregion 🔖️Mutation
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✂️truncate-stream-bytes/🧬️schema/🔣️.json
+@@ -0,0 +1,52 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/truncate-stream-bytes/schema.json",
++  "title": "TruncateStreamBytes",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "mutation",
++    "id",
++    "length"
++  ],
++  "properties": {
++    "mutation": {
++      "const": "truncateStreamBytes",
++      "description": "Aggregate discriminator spliced in by PdfMutation; absent when the payload stands alone."
++    },
++    "id": {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/snapshot.json#/$defs/ObjRef",
++      "x-semio-ui": {
++        "label": {
++          "en": "Object",
++          "de": "Objekt"
++        },
++        "description": {
++          "en": "Object and generation number of the indirect object.",
++          "de": "Objekt- und Generationsnummer des indirekten Objekts."
++        },
++        "group": "target",
++        "order": 10
++      }
++    },
++    "length": {
++      "type": "integer",
++      "minimum": 0,
++      "x-semio-ui": {
++        "widget": "stepper",
++        "label": {
++          "en": "Length",
++          "de": "Länge"
++        },
++        "description": {
++          "en": "Number of bytes the stream keeps.",
++          "de": "Anzahl der Bytes, die der Strom behält."
++        },
++        "step": 1,
++        "precision": 0,
++        "group": "value",
++        "order": 20
++      }
++    }
++  }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml
+@@ -31,6 +31,8 @@
+   "standards::v1_7::subsets::base::schema::mutations::set_font",
+   "standards::v1_7::subsets::base::schema::mutations::set_form",
+   "standards::v1_7::subsets::base::schema::mutations::set_image",
++  "standards::v1_7::subsets::base::schema::mutations::append_stream_bytes",
++  "standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes",
+   "standards::v1_7::subsets::base::schema::mutations::set_page_attributes",
+   "standards::v1_7::subsets::base::schema::mutations::set_page_box",
+   "standards::v1_7::subsets::base::schema::mutations::set_page_content",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs
+@@ -32,6 +32,10 @@
+                         pub mod set_page_content;
+                         #[path = "../../🧷️set-page-attributes/🦀️.rs"]
+                         pub mod set_page_attributes;
++                        #[path = "../../✂️truncate-stream-bytes/🦀️.rs"]
++                        pub mod truncate_stream_bytes;
++                        #[path = "../../🧵️append-stream-bytes/🦀️.rs"]
++                        pub mod append_stream_bytes;
+                         #[path = "../../🔄️set-page-rotation/🦀️.rs"]
+                         pub mod set_page_rotation;
+                         #[path = "../../🖼️set-page-box/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔗️.graphql
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔗️.graphql
+@@ -62,4 +62,6 @@
+   removeCatalogEntry: RemoveCatalogEntryMutationInput
+   replacePage: ReplacePageMutationInput
+   setPageAttributes: SetPageAttributesMutationInput
++  appendStreamBytes: AppendStreamBytesMutationInput
++  truncateStreamBytes: TruncateStreamBytesMutationInput
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔣️.json
+@@ -189,6 +189,12 @@
+     },
+     {
+       "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-attributes/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/append-stream-bytes/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/truncate-stream-bytes/schema.json"
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🛰️.proto
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🛰️.proto
+@@ -4,6 +4,8 @@
+ import "📥️insert-page/🛰️.proto";
+ import "🪄️replace-page/🛰️.proto";
+ import "🧷️set-page-attributes/🛰️.proto";
++import "🧵️append-stream-bytes/🛰️.proto";
++import "✂️truncate-stream-bytes/🛰️.proto";
+ import "🗑️remove-page/🛰️.proto";
+ import "📐️set-page-media-box/🛰️.proto";
+ import "✂️set-page-crop-box/🛰️.proto";
+@@ -128,5 +130,7 @@
+     RemoveCatalogEntryMutation remove_catalog_entry = 60;
+     ReplacePageMutation replace_page = 61;
+     SetPageAttributesMutation set_page_attributes = 62;
++    AppendStreamBytesMutation append_stream_bytes = 63;
++    TruncateStreamBytesMutation truncate_stream_bytes = 64;
+   }
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🟦️.ts
+@@ -3,6 +3,8 @@
+ import type { InsertPageMutation } from './📥️insert-page/🟦️.ts';
+ import type { ReplacePageMutation } from './🪄️replace-page/🟦️.ts';
+ import type { SetPageAttributesMutation } from './🧷️set-page-attributes/🟦️.ts';
++import type { AppendStreamBytesMutation } from './🧵️append-stream-bytes/🟦️.ts';
++import type { TruncateStreamBytesMutation } from './✂️truncate-stream-bytes/🟦️.ts';
+ import type { RemovePageMutation } from './🗑️remove-page/🟦️.ts';
+ import type { SetPageMediaBoxMutation } from './📐️set-page-media-box/🟦️.ts';
+ import type { SetPageCropBoxMutation } from './✂️set-page-crop-box/🟦️.ts';
+@@ -125,4 +127,6 @@
+   | SetCatalogEntryMutation
+   | RemoveCatalogEntryMutation
+   | ReplacePageMutation
+-  | SetPageAttributesMutation;
++  | SetPageAttributesMutation
++  | AppendStreamBytesMutation
++  | TruncateStreamBytesMutation;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
+@@ -8,7 +8,7 @@
+ //! with the retained COS lanes' object/dict/trailer edits kept as they were.
+ 
+ use crate::standards::v1_7::subsets::base::schema::diff::{PdfDiff, PdfPageBox};
+-use crate::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfPage, PdfSnapshot};
++use crate::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfObject, PdfPage, PdfSnapshot};
+ use semio_framework_value::{DslValue, FromValue, ToValue};
+ use semio_plugin::{Fault, FaultCode, FaultOrigin};
+ use semio_s_artifact_stdio_contract::editing::{EditRules, EntityRule, InsertRule, RemoveRule, Selector, SnapshotEditEvent};
+@@ -34,6 +34,8 @@
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_content;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
++pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes;
++pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_stream_bytes;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_box;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::insert_content;
+@@ -95,6 +97,8 @@
+ pub use remove_trailer_entry::RemoveTrailerEntry;
+ pub use move_page::MovePage;
+ pub use set_page_content::{PdfContentSplice, SetPageContent};
++pub use truncate_stream_bytes::TruncateStreamBytes;
++pub use append_stream_bytes::AppendStreamBytes;
+ pub use set_page_rotation::SetPageRotation;
+ pub use set_page_box::SetPageBox;
+ pub use set_page_user_unit::SetPageUserUnit;
+@@ -212,6 +216,8 @@
+     RemoveCatalogEntry(RemoveCatalogEntry),
+     ReplacePage(ReplacePage),
+     SetPageAttributes(SetPageAttributes),
++    AppendStreamBytes(AppendStreamBytes),
++    TruncateStreamBytes(TruncateStreamBytes),
+ }
+ mod history_target {
+ //! 🎯 Exact borrowed Store conflict paths for the PDF mutation vocabulary.
+@@ -275,7 +281,7 @@
+         store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<super::PdfSnapshot, Self>,
+     > {
+         semio_plugin::cold_replay_document_store_owners::<super::PdfSnapshot, Self>(grant).map(|(mut owners, progress)| {
+-            owners.operation_wire = store::original_edit::with_original_edit_message(owners.operation_wire.with_original_pack_value_receiving().with_original_target(Self::original_conflict_target));
++            owners.operation_wire = owners.operation_wire.with_original_pack_value_receiving().with_original_target(Self::original_conflict_target);
+             (owners, progress)
+         })
+     }
+@@ -348,6 +354,8 @@
+             Self::SetCatalogEntry(operation) => [Some(Text(&operation.key)), None],
+             Self::RemoveCatalogEntry(operation) => [Some(Text(&operation.key)), None],
+             Self::ReplacePage(operation) => [Some(Index(operation.index)), None],
++            Self::TruncateStreamBytes(operation) => [Some(Reference(operation.id.num, operation.id.gen)), None],
++            Self::AppendStreamBytes(operation) => [Some(Reference(operation.id.num, operation.id.gen)), None],
+             Self::SetPageAttributes(operation) => [Some(Index(operation.index)), None],
+         }
+     }
+@@ -622,6 +630,67 @@
+     Ok(page_edits(index, held, &decode(value)?))
+ }
+ 
++/// 📏️ The largest run of stream bytes one operation carries; with its inverse it stays below the backbone bound.
++pub const PDF_PIECE_BYTES: usize = 110_000;
++
++/// 🧩️ `mutations` against `snapshot` with every stream above `piece` bytes travelling as several operations of the same edit: an insertion
++/// creates the object with its first piece and appends the rest, a removal cuts the pieces from the end and removes what is left. Object
++/// removals come after every other operation of the edit, so whatever drops a reference has done so before the first byte is cut.
++pub fn in_pieces(snapshot: &PdfSnapshot, mutations: Vec<PdfMutation>, piece: usize) -> Vec<PdfMutation> {
++    let held = |id: ObjRef| snapshot.objects.iter().position(|object| object.id == id);
++    let mut pieces = Vec::with_capacity(mutations.len());
++    let mut removals = Vec::new();
++    for mutation in mutations {
++        match mutation {
++            PdfMutation::InsertObject(insert) => insert_in_pieces(&mut pieces, insert, piece),
++            PdfMutation::RemoveObject(remove) => {
++                if let Some(at) = held(remove.id) {
++                    cut_in_pieces(&mut removals, remove.id, &snapshot.objects[at].value, piece);
++                }
++                removals.push(PdfMutation::RemoveObject(remove));
++            }
++            PdfMutation::SetObjectValue(set) if stream_length(&set.value) > piece || held(set.id).is_some_and(|at| stream_length(&snapshot.objects[at].value) > piece) => {
++                let at = held(set.id);
++                if let Some(at) = at {
++                    cut_in_pieces(&mut pieces, set.id, &snapshot.objects[at].value, piece);
++                    pieces.push(PdfMutation::RemoveObject(RemoveObject { id: set.id, admitted_stream_roles: None }));
++                }
++                insert_in_pieces(&mut pieces, InsertObject { id: set.id, value: set.value, index: at.or(set.index), admitted_stream_roles: set.admitted_stream_roles }, piece);
++            }
++            other => pieces.push(other),
++        }
++    }
++    pieces.extend(removals);
++    pieces
++}
++
++fn stream_length(value: &PdfObject) -> usize {
++    match value {
++        PdfObject::Stream { data, .. } => data.to_vec_owner().len(),
++        _ => 0,
++    }
++}
++
++fn insert_in_pieces(pieces: &mut Vec<PdfMutation>, insert: InsertObject, piece: usize) {
++    let PdfObject::Stream { data, .. } = &insert.value else { return pieces.push(PdfMutation::InsertObject(insert)) };
++    let data = data.to_vec_owner();
++    if data.len() <= piece || insert.value.pending().is_some() {
++        return pieces.push(PdfMutation::InsertObject(insert));
++    }
++    let Some(value) = append_stream_bytes::stream_holding(&insert.value, &data[..piece], Some((data.len(), append_stream_bytes::stream_digest(&data)))) else { return };
++    let id = insert.id;
++    pieces.push(PdfMutation::InsertObject(InsertObject { value, ..insert }));
++    pieces.extend(data[piece..].chunks(piece).enumerate().map(|(part, bytes)| PdfMutation::AppendStreamBytes(AppendStreamBytes { id, offset: piece * (part + 1), bytes: bytes.to_vec() })));
++}
++
++fn cut_in_pieces(pieces: &mut Vec<PdfMutation>, id: ObjRef, value: &PdfObject, piece: usize) {
++    let mut length = stream_length(value);
++    while length > piece {
++        length -= (length - piece).min(piece);
++        pieces.push(PdfMutation::TruncateStreamBytes(TruncateStreamBytes { id, length }));
++    }
++}
++
+ /// 🏷️ A keyed document lane edited at `/<index>/<key field>` or as a whole row: an item whose key changed keeps its position under the new key,
+ /// so the edit is the removal of the old key plus the set of the renamed item at the same position; an unchanged key is one set.
+ macro_rules! rename_in_place {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+@@ -41,7 +41,7 @@
+ #[test]
+ fn every_kind_is_declared_once_in_declaration_order() {
+     let kinds = pdf_mutation_kinds();
+-    assert_eq!(kinds.len(), 62);
++    assert_eq!(kinds.len(), 64);
+     assert_eq!(kinds.len(), text::TEXT_OPCODE_REGISTRY.len());
+     let mut seen = std::collections::HashSet::new();
+     for (descriptor, (pascal, _)) in kinds.iter().zip(text::TEXT_OPCODE_REGISTRY) {
+@@ -184,3 +184,140 @@
+     assert!(renamed.pages.is_empty(), "a trailer without its Root has no pages");
+     assert_eq!(renamed.trailer[0].key, "Edited");
+ }
++
++fn piece_name(mutation: &PdfMutation) -> String {
++    match mutation {
++        PdfMutation::AppendStreamBytes(append) => format!("append-stream-bytes:{}:{}", append.offset, append.bytes.len()),
++        PdfMutation::TruncateStreamBytes(cut) => format!("truncate-stream-bytes:{}", cut.length),
++        PdfMutation::InsertObject(_) => "insert-object".into(),
++        PdfMutation::RemoveObject(_) => "remove-object".into(),
++        other => panic!("unexpected piece {other:?}"),
++    }
++}
++
++fn stream_object(length: usize) -> InsertObject {
++    let data: Vec<u8> = (0..length).map(|at| (at * 31 % 251) as u8).collect();
++    InsertObject { id: ObjRef { num: 900, gen: 0 }, value: PdfObject::Stream { dict: vec![PdfDictEntry::new("Kind", PdfObject::Name("Test".into()))], data: stream_bytes(&data), filters: Vec::new() }, index: None, admitted_stream_roles: None }
++}
++
++/// ▶️ Applies one edit operation by operation, keeping each inverse as the store does.
++fn run(snapshot: &mut PdfSnapshot, edit: &[PdfMutation]) -> Vec<PdfMutation> {
++    use protocol::{ColdMutation, OpBinary};
++    let mut inverses = Vec::new();
++    for mutation in edit {
++        let inverse = ColdMutation::inverse(mutation, snapshot).expect("inverse");
++        let stored: usize = mutation.encode_op().expect("forward").len() + inverse.iter().map(|undo| undo.encode_op().expect("inverse").len()).sum::<usize>();
++        assert!(stored < 255 * 1024, "{} stores {stored} bytes", piece_name(mutation));
++        apply_pdf_mutation(snapshot, mutation);
++        inverses.extend(inverse.into_iter().rev());
++    }
++    inverses.reverse();
++    inverses
++}
++
++#[test]
++fn the_piece_corpus_names_the_operations_of_an_edit() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧵️pieces.json")).expect("piece corpus");
++    let piece = corpus["piece"].as_u64().expect("piece") as usize;
++    let names = |value: &serde_json::Value| value.as_array().expect("names").iter().map(|name| name.as_str().expect("name").to_string()).collect::<Vec<_>>();
++    for case in corpus["cases"].as_array().expect("cases") {
++        let insert = stream_object(case["length"].as_u64().expect("length") as usize);
++        let id = insert.id;
++        let inserted = in_pieces(&PdfSnapshot::default(), vec![PdfMutation::InsertObject(insert)], piece);
++        assert_eq!(inserted.iter().map(piece_name).collect::<Vec<_>>(), names(&case["insert"]), "{}", case["id"]);
++        let mut held = PdfSnapshot::default();
++        run(&mut held, &inserted);
++        let removed = in_pieces(&held, vec![PdfMutation::RemoveObject(RemoveObject { id, admitted_stream_roles: None })], piece);
++        assert_eq!(removed.iter().map(piece_name).collect::<Vec<_>>(), names(&case["remove"]), "{}", case["id"]);
++    }
++}
++
++#[test]
++fn large_streams_are_stored_undone_and_redone_byte_for_byte() {
++    for length in [600 * 1024, 1 << 20, 3 << 20] {
++        let base = text_document(&[(200.0, 100.0, "Semio")]);
++        let insert = stream_object(length);
++        let id = insert.id;
++        let value = insert.value.clone();
++        let edit = in_pieces(&base, vec![PdfMutation::InsertObject(insert)], PDF_PIECE_BYTES);
++        let mut done = base.clone();
++        let undo = run(&mut done, &edit);
++        assert_eq!(done.objects.iter().find(|object| object.id == id).map(|object| &object.value), Some(&value));
++        let mut undone = done.clone();
++        run(&mut undone, &undo);
++        assert_eq!(undone, base, "undo of {length} bytes");
++        run(&mut undone, &edit);
++        assert_eq!(undone, done, "redo of {length} bytes");
++        let removal = in_pieces(&done, vec![PdfMutation::RemoveObject(RemoveObject { id, admitted_stream_roles: None })], PDF_PIECE_BYTES);
++        let mut removed = done.clone();
++        let restore = run(&mut removed, &removal);
++        assert_eq!(removed, base, "removal of {length} bytes");
++        run(&mut removed, &restore);
++        assert_eq!(removed, done, "undo of the removal of {length} bytes");
++    }
++}
++
++/// 🚧️ LAW: an object whose bytes are not all there is written to no file.
++#[test]
++fn a_document_with_a_pending_object_exports_the_bytes_of_one_without_it() {
++    use crate::standards::v1_7::subsets::base::io::export::encode_pdf;
++    let base = text_document(&[(200.0, 100.0, "Semio")]);
++    let edit = in_pieces(&base, vec![PdfMutation::InsertObject(stream_object(3 * PDF_PIECE_BYTES))], PDF_PIECE_BYTES);
++    let mut torn = base.clone();
++    for mutation in &edit[..edit.len() - 1] {
++        apply_pdf_mutation(&mut torn, mutation);
++        assert!(torn.objects.iter().any(|object| object.value.pending().is_some()));
++        assert_eq!(encode_pdf(&torn).expect("export"), encode_pdf(&base).expect("export"));
++    }
++}
++
++/// ⚖️ LAW of one removal path: at every prefix of the edit the object is whole, incomplete and written to no file, or gone.
++fn every_prefix_keeps_the_object_whole_absent_or_unwritten(path: &str, edit: Vec<PdfMutation>, held: &PdfSnapshot) {
++    use crate::standards::v1_7::subsets::base::io::export::encode_pdf;
++    let id = ObjRef { num: 900, gen: 0 };
++    let whole = held.objects.iter().find(|object| object.id == id).map(|object| object.value.clone());
++    let edit = in_pieces(held, edit, PDF_PIECE_BYTES);
++    let mut torn = held.clone();
++    for (step, mutation) in edit.iter().enumerate() {
++        apply_pdf_mutation(&mut torn, mutation);
++        let Some(object) = torn.objects.iter().find(|object| object.id == id) else { continue };
++        if object.value.pending().is_some() {
++            let mut without = torn.clone();
++            without.objects.retain(|object| object.id != id);
++            assert_eq!(encode_pdf(&torn).expect("export"), encode_pdf(&without).expect("export"), "{path} step {step}");
++        } else {
++            assert!(Some(&object.value) == whole.as_ref() || !matches!(mutation, PdfMutation::TruncateStreamBytes(_)), "{path} step {step} cut without a mark");
++        }
++    }
++}
++
++fn document_with_heavy_object() -> PdfSnapshot {
++    let mut held = text_document(&[(200.0, 100.0, "Semio")]);
++    for mutation in in_pieces(&held.clone(), vec![PdfMutation::InsertObject(stream_object(3 * PDF_PIECE_BYTES))], PDF_PIECE_BYTES) {
++        apply_pdf_mutation(&mut held, &mutation);
++    }
++    held
++}
++
++/// 🗑️ The object editor's removal and the details pane's object row are the two paths that remove an object.
++#[test]
++fn every_removal_path_marks_before_it_cuts() {
++    let held = document_with_heavy_object();
++    let id = ObjRef { num: 900, gen: 0 };
++    let remove = PdfMutation::RemoveObject(RemoveObject { id, admitted_stream_roles: None });
++    every_prefix_keeps_the_object_whole_absent_or_unwritten("object-editor", vec![remove.clone()], &held);
++    let at = held.objects.iter().position(|object| object.id == id).expect("held");
++    let row = resolved(&SnapshotEditEvent::RemoveValue { path: format!("/objects/{at}") }, &held).expect("details removal");
++    every_prefix_keeps_the_object_whole_absent_or_unwritten("details-pane", row, &held);
++    let replaced = vec![PdfMutation::SetObjectValue(SetObjectValue { id, value: PdfObject::Name("Gone".into()), index: None, admitted_stream_roles: None })];
++    every_prefix_keeps_the_object_whole_absent_or_unwritten("replacement", replaced, &held);
++}
++
++/// 🔗️ LAW: what drops a reference in the same edit is applied before the object is cut.
++#[test]
++fn a_reference_is_dropped_before_the_object_is_cut() {
++    let held = document_with_heavy_object();
++    let edit = in_pieces(&held, vec![PdfMutation::RemoveObject(RemoveObject { id: ObjRef { num: 900, gen: 0 }, admitted_stream_roles: None }), PdfMutation::SetLanguage(SetLanguage { language: Some("de-CH".into()) })], PDF_PIECE_BYTES);
++    assert!(matches!(edit.first(), Some(PdfMutation::SetLanguage(_))));
++    assert!(matches!(edit.last(), Some(PdfMutation::RemoveObject(_))));
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🧫️fixtures/📜️pieces-oracle.py
+@@ -0,0 +1,21 @@
++# 📜️ Third-party check of the piece corpus: cutting the bytes by the listed operations and putting them back gives the stream, and hashlib agrees on its digest.
++import hashlib
++import json
++import pathlib
++
++corpus = json.loads((pathlib.Path(__file__).parent / "🧵️pieces.json").read_text(encoding="utf-8"))
++piece = corpus["piece"]
++for case in corpus["cases"]:
++    stream = bytes(range(case["length"]))
++    held = stream[:piece]
++    for operation in case["insert"][1:]:
++        _, offset, count = operation.split(":")
++        assert int(offset) == len(held), case["id"]
++        held += stream[int(offset) : int(offset) + int(count)]
++    assert hashlib.sha256(held).digest() == hashlib.sha256(stream).digest(), case["id"]
++    for operation in case["remove"][:-1]:
++        length = int(operation.split(":")[1])
++        assert len(held) - length <= piece, case["id"]
++        held = held[:length]
++    assert len(held) <= piece, case["id"]
++print(f"{len(corpus['cases'])} piece cases agree")
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🧫️fixtures/🧵️pieces.json
+@@ -0,0 +1,43 @@
++{
++  "piece": 4,
++  "cases": [
++    {
++      "id": "a-stream-within-one-piece-travels-whole",
++      "length": 4,
++      "insert": [
++        "insert-object"
++      ],
++      "remove": [
++        "remove-object"
++      ]
++    },
++    {
++      "id": "the-last-piece-may-be-short",
++      "length": 10,
++      "insert": [
++        "insert-object",
++        "append-stream-bytes:4:4",
++        "append-stream-bytes:8:2"
++      ],
++      "remove": [
++        "truncate-stream-bytes:6",
++        "truncate-stream-bytes:4",
++        "remove-object"
++      ]
++    },
++    {
++      "id": "a-whole-number-of-pieces",
++      "length": 12,
++      "insert": [
++        "insert-object",
++        "append-stream-bytes:4:4",
++        "append-stream-bytes:8:4"
++      ],
++      "remove": [
++        "truncate-stream-bytes:8",
++        "truncate-stream-bytes:4",
++        "remove-object"
++      ]
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes/🔗️.graphql
+@@ -0,0 +1,6 @@
++# 🧵️ Direct append-stream-bytes GraphQL payload.
++input AppendStreamBytesMutationInput {
++  id: ObjRefInput
++  offset: Int
++  bytes: String
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes/🔣️.json
+@@ -0,0 +1,27 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes",
++  "semanticKind": "append-stream-bytes",
++  "displayName": "Append Stream Bytes",
++  "emoji": "🧵️",
++  "aggregateVariant": "AppendStreamBytes",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": "append-stream-bytes",
++  "binaryTag": 62,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "detect",
++  "outcomeClasses": [
++    "applied",
++    "rejected"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "typescript",
++    "graphql",
++    "protobuf",
++    "json-schema",
++    "text",
++    "binary"
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes/🛰️.proto
+@@ -0,0 +1,11 @@
++syntax = "proto3";
++package semio.s_stdio_pdf_1_7.mutation.append_stream_bytes;
++
++import "../../📸️snapshot/🛰️.proto";
++
++// 🧵️ Direct append-stream-bytes protobuf payload.
++message AppendStreamBytesMutation {
++  ObjRef id = 1;
++  uint64 offset = 2;
++  bytes bytes = 3;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes/🟦️.ts
+@@ -0,0 +1,8 @@
++/** 🧵️ Direct append-stream-bytes TypeScript payload. */
++import type { ObjRef } from '../../📸️snapshot/🧩️cos/🟦️.ts';
++export interface AppendStreamBytesMutation {
++  mutation: 'appendStreamBytes';
++  id: ObjRef;
++  offset: number;
++  bytes: Uint8Array;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes/🦀️.rs
+@@ -0,0 +1,97 @@
++//! 🧵️ Authoritative PDF mutation payload, diff, inverse, and tests for `append-stream-bytes`.
++
++use crate::standards::v1_7::subsets::base::schema::diff::{self, PdfDiff};
++use crate::standards::v1_7::subsets::base::schema::snapshot::*;
++use protocol::{MutationKind, MutationOutcome, SemanticDescriptor};
++
++//#region 🔖️Mutation
++/// 🔏️ The SHA-256 of a stream's bytes.
++pub fn stream_digest(bytes: &[u8]) -> Vec<u8> {
++    let mut hash = semio_framework_hash::Sha256::new();
++    hash.update(bytes);
++    hash.finalize().to_vec()
++}
++
++/// 🚧️ `value` holding `data`, waiting for a stream of `length` bytes with `digest` when one is given and complete otherwise.
++pub fn stream_holding(value: &PdfObject, data: &[u8], mark: Option<(usize, Vec<u8>)>) -> Option<PdfObject> {
++    let PdfObject::Stream { dict, filters, .. } = value else { return None };
++    let mut dict: Vec<PdfDictEntry> = dict.iter().filter(|entry| entry.key != PdfObject::PENDING_KEY).cloned().collect();
++    if let Some((length, digest)) = mark {
++        dict.push(PdfDictEntry::new(PdfObject::PENDING_KEY, PdfObject::Dict(vec![PdfDictEntry::new("Length", PdfObject::Int(length as i64)), PdfDictEntry::new("Digest", PdfObject::Str(digest))])));
++    }
++    Some(PdfObject::Stream { dict, data: stream_bytes(data), filters: filters.clone() })
++}
++
++/// 🧵️ The next piece of an incomplete stream: `bytes` go to the end of the `offset` bytes object `id` holds. The piece that completes the
++/// stream checks its digest and takes the mark away.
++#[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[mutation_leaf(contract = ::protocol)]
++#[value(rename_all = "camelCase")]
++pub struct AppendStreamBytes {
++    pub id: ObjRef,
++    pub offset: usize,
++    #[value(with="pack::value::bytes", serialize_controlled_with="pack::value::bytes::to_value_controlled", deserialize_controlled_with="pack::value::bytes::from_value_controlled", retire_with="std::mem::drop")]
++    pub bytes: Vec<u8>,
++}
++
++impl AppendStreamBytes {
++    /// 🪡️ The value object `id` holds after this piece, `Ok(None)` when it already holds it.
++    fn applied(&self, base: &PdfSnapshot) -> Result<Option<PdfObject>, (&'static str, &'static str)> {
++        let Some(object) = base.objects.iter().find(|object| object.id == self.id) else { return Err(("mutation.target-missing", "does not exist")) };
++        let PdfObject::Stream { data, .. } = &object.value else { return Err(("mutation.target-mismatch", "holds no stream")) };
++        let mut held = data.to_vec_owner();
++        if held.get(self.offset..self.offset.saturating_add(self.bytes.len())) == Some(self.bytes.as_slice()) {
++            return Ok(None);
++        }
++        let Some((length, digest)) = object.value.pending() else { return Err(("mutation.target-mismatch", "is complete")) };
++        if held.len() != self.offset {
++            return Err(("mutation.target-mismatch", "changed since this piece was made"));
++        }
++        held.extend_from_slice(&self.bytes);
++        let mark = if held.len() < length {
++            Some((length, digest.to_vec()))
++        } else if held.len() == length && stream_digest(&held) == digest {
++            None
++        } else {
++            return Err(("mutation.target-mismatch", "does not complete to the announced bytes"));
++        };
++        stream_holding(&object.value, &held, mark).map(Some).ok_or(("mutation.target-mismatch", "holds no stream"))
++    }
++}
++
++impl<Op> MutationKind<PdfSnapshot, Op> for AppendStreamBytes
++where
++    Op: protocol::Mutation<PdfSnapshot, Diff = PdfDiff> + From<AppendStreamBytes> + From<crate::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes::TruncateStreamBytes>,
++{
++    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "append", entity: "stream-bytes", kind: "append-stream-bytes", record: "Append" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        semio_ui_locale::LocalizedLabel::native(&format!("Append bytes to object {} {}", self.id.num, self.id.gen), &format!("Bytes an Objekt anhängen {} {}", self.id.num, self.id.gen))
++    }
++
++    fn target(&self) -> Vec<String> {
++        vec![format!("{} {}", self.id.num, self.id.gen)]
++    }
++}
++
++impl<Op> protocol::ColdMutationKind<PdfSnapshot, Op> for AppendStreamBytes
++where
++    Op: protocol::ColdMutation<PdfSnapshot, ReferenceDiff = PdfDiff> + From<AppendStreamBytes> + From<crate::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes::TruncateStreamBytes>,
++{
++    fn diff(&self, base: &PdfSnapshot) -> MutationOutcome<PdfDiff> {
++        match self.applied(base) {
++            Ok(Some(next)) => diff::outcome_over(base, diff::diff_set_object_value(base, self.id, next, None)),
++            Ok(None) => diff::outcome_over(base, PdfDiff::default()),
++            Err((code, detail)) => MutationOutcome::error(code, format!("Object {} {} {detail}.", self.id.num, self.id.gen), [format!("{} {}", self.id.num, self.id.gen)]),
++        }
++    }
++    fn inverse(&self, base: &PdfSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++        Ok(match self.applied(base) {
++            Ok(Some(_)) => vec![Op::from(crate::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes::TruncateStreamBytes { id: self.id, length: self.offset })],
++            _ => Vec::new(),
++        })
++    }
++}
++
++//#endregion 🔖️Mutation
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes/🧬️schema/🔣️.json
+@@ -0,0 +1,70 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/append-stream-bytes/schema.json",
++  "title": "AppendStreamBytes",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "mutation",
++    "id",
++    "offset",
++    "bytes"
++  ],
++  "properties": {
++    "mutation": {
++      "const": "appendStreamBytes",
++      "description": "Aggregate discriminator spliced in by PdfMutation; absent when the payload stands alone."
++    },
++    "id": {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/snapshot.json#/$defs/ObjRef",
++      "x-semio-ui": {
++        "label": {
++          "en": "Object",
++          "de": "Objekt"
++        },
++        "description": {
++          "en": "Object and generation number of the indirect object.",
++          "de": "Objekt- und Generationsnummer des indirekten Objekts."
++        },
++        "group": "target",
++        "order": 10
++      }
++    },
++    "offset": {
++      "type": "integer",
++      "minimum": 0,
++      "x-semio-ui": {
++        "widget": "stepper",
++        "label": {
++          "en": "Offset",
++          "de": "Versatz"
++        },
++        "description": {
++          "en": "Number of bytes the stream already holds.",
++          "de": "Anzahl der Bytes, die der Strom bereits enthält."
++        },
++        "step": 1,
++        "precision": 0,
++        "group": "value",
++        "order": 20
++      }
++    },
++    "bytes": {
++      "type": "string",
++      "contentEncoding": "base64",
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Bytes",
++          "de": "Bytes"
++        },
++        "description": {
++          "en": "The next piece of the stream.",
++          "de": "Das nächste Stück des Stroms."
++        },
++        "group": "value",
++        "order": 30
++      }
++    }
++  }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧾️vt/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧾️vt/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -28,6 +28,8 @@
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_content;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_stream_bytes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_box;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_annotation;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/📜️artifact-definition.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/📜️artifact-definition.json
+@@ -432,6 +432,16 @@
+     },
+     {
+       "id": "s.stdio.pdf.mutation.set-page-attributes.v1",
++      "status": "implemented",
++      "executable_registration": false
++    },
++    {
++      "id": "s.stdio.pdf.mutation.append-stream-bytes.v1",
++      "status": "implemented",
++      "executable_registration": false
++    },
++    {
++      "id": "s.stdio.pdf.mutation.truncate-stream-bytes.v1",
+       "status": "implemented",
+       "executable_registration": false
+     },
+@@ -981,6 +991,8 @@
+       "s.stdio.pdf.mutation.remove-catalog-entry.v1",
+       "s.stdio.pdf.mutation.replace-page.v1",
+       "s.stdio.pdf.mutation.set-page-attributes.v1",
++      "s.stdio.pdf.mutation.append-stream-bytes.v1",
++      "s.stdio.pdf.mutation.truncate-stream-bytes.v1",
+       "s.stdio.pdf.mutation.pdf14-insert-page.v1",
+       "s.stdio.pdf.mutation.pdf14-remove-page.v1",
+       "s.stdio.pdf.mutation.pdf14-move-page.v1",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🗄️stdio.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🗄️stdio.json
+@@ -692,6 +692,8 @@
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-outlines/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📑️set-outlines/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-output-intents/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🏳️set-output-intents/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-attributes/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/append-stream-bytes/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/truncate-stream-bytes/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✂️truncate-stream-bytes/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-box/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🖼️set-page-box/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-content/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-crop-box/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✂️set-page-crop-box/🧬️schema/🔣️.json",

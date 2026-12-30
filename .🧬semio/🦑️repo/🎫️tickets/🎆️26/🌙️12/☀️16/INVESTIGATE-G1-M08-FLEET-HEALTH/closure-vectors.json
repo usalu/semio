@@ -1,0 +1,4 @@
+[
+  {"name":"literal import","source":"import './asset.json';","asset":"./asset.json"},
+  {"name":"physical source URL","source":"new URL('./asset.json', physicalSourceOriginV1(import.meta.url, import.meta.semioPhysicalSourceURL));","asset":"./asset.json"}
+]

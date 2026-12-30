@@ -39,16 +39,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// ordinary typed operation that is never a history row of its own. An event the app ignores queues nothing.
     fn queue_host_event(&mut self, event: HostEvent) {
         self.as_render().end_window_gesture(&event);
-        if A::host_event_demands(&event).is_some() {
+        if matches!(event, HostEvent::Retiring { .. }) || A::host_event_demands(&event).is_some() {
             self.host_events.queue.push_back(event);
         }
     }
 
-    /// 🪟️ The metadata a queued fact is delivered under: `meta` retargeted at the view of the fact's window, `None` when no view holds it.
-
     /// 🧰️ Queues one [`HostEvent::ToolChanged`] when the app tool `meta`'s view shows moved since a dispatch last showed it,
     /// after [`HostEvent::UtilityChanged`] for every window whose utility the view moved since a dispatch
-    /// last showed it — the targeted window reads the per-call overlay, every other one the view's map, and a window
+    /// last showed it — the map takes precedence over the targeted window’s projection, and a window
     /// the view names no utility for is unknown, never a switch — and remembers the view's window roster.
     pub fn queue_utility_host_events(&mut self, meta: &ActionMeta) {
         let Some(view) = meta.view_state.as_deref() else { return };
@@ -60,6 +58,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         for window in &view.window_instances {
             let utility = view.active_utility_by_window_id.get(&window.id).map(Option::as_deref).or_else(|| (view.window_id.as_deref() == Some(window.id.as_str())).then_some(view.active_utility_id.as_deref()));
             let Some(utility) = utility else { continue };
+            let utility = utility.filter(|id| !id.is_empty());
             match self.host_events.host_event_utilities.get_mut(&window.id) {
                 Some(previous) if previous.as_deref() == utility => {}
                 Some(previous) => {
@@ -71,10 +70,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 }
             }
         }
-        let tool = view.active_tool_id.clone();
-        match self.host_events.host_event_tool.replace(tool.clone()) {
-            Some(from) if from != tool => switched.push(HostEvent::ToolChanged { from, to: tool }),
-            _ => {}
+        let tool = view.active_tool_id.as_deref().filter(|id| !id.is_empty());
+        if self.host_events.host_event_tool.as_ref().map(Option::as_deref) != Some(tool) {
+            if let Some(from) = self.host_events.host_event_tool.replace(tool.map(str::to_owned)) {
+                switched.push(HostEvent::ToolChanged { from, to: tool.map(str::to_owned) });
+            }
         }
         for event in switched {
             self.queue_host_event(event);
@@ -143,6 +143,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             self.host_events.routes.reset_lookup(&mut self.host_events.action_event_complete,&mut self.host_events.action_event_removed,cx)?;return Ok(false)
         }
         let Some(event)=self.host_events.queue.front()else{if source.pending(){cx.with_original_retirement(|cx|source.close_step(cx))?;return Ok(false)}self.host_events.delivering=false;return Ok(true)};
+        if let HostEvent::Retiring { window_id } = event {
+            if cx.is_cancelled() || cx.should_yield() || cx.fuel_remaining() == 0 { return Ok(false); }
+            if !self.tools.instance_operation_owner.retire_window(meta.instance_id, window_id)? { return Ok(false); }
+            cx.consume_fuel(1);
+        }
         match self.prepare_host_event_typed_command(source,event,cx).await.inspect_err(|_|self.host_events.action_event_complete=true)?{None=>return Ok(false),Some(false)=>{let p=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<bool>(),..Default::default()};if !cx.is_cancelled()&&!cx.should_yield()&&cx.fuel_remaining()>=1&&p.fits(cx.retained_grant()){cx.consume_retained(p)?;cx.consume_fuel(1);self.host_events.action_event_complete=true;}return Ok(false)},Some(true)=>{}}
         if source.metadata.is_none()&&source.receipt.is_none(){
             if self.host_events.action_delivery.metadata.is_none(){let held=meta.view_state.as_deref().and_then(|view|view.window_id.as_deref());let target=event.window_id().filter(|target|held!=Some(*target));if target.is_none(){meta.admit_routing_alias(&mut self.host_events.action_delivery.construction,&mut self.host_events.action_delivery.metadata,cx)?;}else{match self.host_events.routes.prepare_window_alias(target.unwrap_or_default(),&mut self.host_events.action_delivery.metadata,cx)?{Some(false)=>{self.host_events.action_event_complete=true;},_=>{}}}return Ok(false)}

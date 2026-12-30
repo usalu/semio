@@ -13544,8 +13544,8 @@
             "de": "Keine Schraffur."
           },
           "styles": {
-            "en": "Outline 0.13 mm.",
-            "de": "Kontur 0,13 mm."
+            "en": "The basic outline is 0.13 mm. The terminal box uses 0.16 mm and the flange and motor outlines in elevation use 0.23 mm.",
+            "de": "Die Grundkontur misst 0,13 mm. Der Anschlusskasten erhält 0,16 mm, die Flansch- und Motorkonturen in der Seitenansicht 0,23 mm."
           },
           "overlays": {
             "en": "Casing, lantern, motor, terminal box and pallet are separate cells; the blanking plates share the flange bar.",

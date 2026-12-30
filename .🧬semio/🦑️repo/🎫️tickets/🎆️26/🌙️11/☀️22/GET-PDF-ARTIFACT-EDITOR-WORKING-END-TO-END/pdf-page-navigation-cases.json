@@ -1,0 +1,29 @@
+[
+  {
+    "control": "pdf-view-next",
+    "page": 2,
+    "rotate": 90
+  },
+  {
+    "control": "pdf-thumbnail-3",
+    "page": 4,
+    "rotate": 180
+  },
+  {
+    "control": "pdf-view-previous",
+    "page": 3,
+    "rotate": null
+  },
+  {
+    "control": "pdf-view-page",
+    "page": 1,
+    "rotate": null,
+    "commit": "Enter"
+  },
+  {
+    "control": "pdf-view-page",
+    "page": 2,
+    "rotate": null,
+    "commit": "Tab"
+  }
+]

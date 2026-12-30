@@ -1,0 +1,173 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🟦️.ts
+@@ -15,15 +15,15 @@
+ type Platform="darwin"|"linux"|"win32";
+ 
+ /** 🔌️ The seams of a machine's answer to the needs of a test file: which managed tools match their pin (`present`), the repository tool setup that provisions missing ones (`provision`), a system tool (`system`) and a condition of the machine (`condition`). Tests replace them with a fake fleet; production asks the machine itself. `unusable` names why the machine cannot answer at all (its `repo` tool could not run, which is not the same as a tool that is missing): then nothing is provisioned and every managed need is unmet at once. */
+-export type TestFileNeedsPortsV1=Readonly<{platform:NodeJS.Platform;present:(ids:readonly string[],signal:AbortSignal)=>Promise<readonly string[]>;provision:(ids:readonly string[],signal:AbortSignal)=>Promise<void>;system:(name:string,args:readonly string[],signal?:AbortSignal)=>Promise<boolean>;condition:(name:string,rule:Condition,signal?:AbortSignal)=>Promise<boolean>;unusable?:()=>string|undefined}>;
++export type TestFileNeedsPortsV1=Readonly<{platform:NodeJS.Platform;present:(ids:readonly string[],signal:AbortSignal)=>Promise<readonly string[]>;provision:(ids:readonly string[],signal:AbortSignal)=>Promise<void>;system:(name:string,args:readonly string[],signal?:AbortSignal)=>Promise<boolean>;condition:(name:string,rule:Condition,signal?:AbortSignal)=>Promise<boolean>;unusable?:()=>string|undefined;waiting?:()=>string|undefined;expired?:()=>number|undefined}>;
+ 
+-export type ManagedToolProgressV1=Readonly<{phase:"verify"|"provision";state:"started"|"waiting"|"unusable";tools:readonly string[];detail?:string}>;
++export type ManagedToolProgressV1=Readonly<{phase:"verify"|"provision";state:"started"|"waiting"|"unusable"|"expired";tools:readonly string[];detail?:string;seconds?:number}>;
+ export type ManagedToolProgressPortV1=Readonly<{report:(event:ManagedToolProgressV1)=>void;intervalMilliseconds?:number}>;
+ 
+-async function managedToolPhaseV1<T>(phase:ManagedToolProgressV1["phase"],tools:readonly string[],port:ManagedToolProgressPortV1|undefined,work:()=>Promise<T>):Promise<T>{
++async function managedToolPhaseV1<T>(phase:ManagedToolProgressV1["phase"],tools:readonly string[],port:ManagedToolProgressPortV1|undefined,waiting:TestFileNeedsPortsV1["waiting"],work:()=>Promise<T>):Promise<T>{
+  if(!port)return work();
+  port.report({phase,state:"started",tools});let count=0;
+- const timer=setInterval(()=>{if(++count<=8)port.report({phase,state:"waiting",tools});if(count>=8)clearInterval(timer);},port.intervalMilliseconds??15000);
++ const timer=setInterval(()=>{const detail=waiting?.();if(++count<=8||detail!==undefined&&count%4===0)port.report({phase,state:"waiting",tools,...detail===undefined?{}:{detail}});},port.intervalMilliseconds??15000);
+  try{return await work();}finally{clearInterval(timer);}
+ }
+ 
+@@ -47,16 +47,17 @@
+  }
+  const wanted=need.managed??[];
+  if(wanted.length>0){
+-  const have=new Set(await managedToolPhaseV1("verify",wanted,progress,()=>ports.present(wanted,signal))),missing=wanted.filter(id=>!have.has(id));
++  const have=new Set(await managedToolPhaseV1("verify",wanted,progress,ports.waiting,()=>ports.present(wanted,signal))),missing=wanted.filter(id=>!have.has(id));
+   signal.throwIfAborted();
+   const broken=missing.length>0?ports.unusable?.():undefined;
+   if(broken!==undefined){
+-   progress?.report({phase:"verify",state:"unusable",tools:missing,detail:broken});
++   const seconds=ports.expired?.();
++   progress?.report({phase:"verify",state:seconds===undefined?"unusable":"expired",tools:missing,detail:broken,...seconds===undefined?{}:{seconds}});
+    for(const id of missing)unmet.push({kind:"managed",id});
+   }else if(missing.length>0){
+-   await managedToolPhaseV1("provision",missing,progress,()=>ports.provision(missing,signal)).catch(()=>undefined);
++   await managedToolPhaseV1("provision",missing,progress,ports.waiting,()=>ports.provision(missing,signal)).catch(()=>undefined);
+    signal.throwIfAborted();
+-   const after=new Set(await managedToolPhaseV1("verify",missing,progress,()=>ports.present(missing,signal)));
++   const after=new Set(await managedToolPhaseV1("verify",missing,progress,ports.waiting,()=>ports.present(missing,signal)));
+    signal.throwIfAborted();
+    for(const id of missing){if(after.has(id))provisioned.push(id);else unmet.push({kind:"managed",id});}
+   }
+@@ -126,16 +127,24 @@
+ }
+ 
+ /** 🏭️ The needs ports of this machine: managed tools are verified and provisioned by the `repo` binary (`repo tools verify <id>`, `repo tools setup toolchains <ids>`), system tools by running them, the conditions by looking at the temporary volume of the machine and at the source roots the checkout declares. Without a `repo` binary no managed tool is present and none can be provisioned. */
+-export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;toolRoot?:string;repo:string|undefined;environment:Readonly<Record<string,string|undefined>>;platform?:NodeJS.Platform}>):TestFileNeedsPortsV1{
++export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;toolRoot?:string;repo:string|undefined;environment:Readonly<Record<string,string|undefined>>;platform?:NodeJS.Platform;verifyWaitMilliseconds?:number}>):TestFileNeedsPortsV1{
+  const environment=Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined));
+- async function status(program:string|undefined,args:readonly string[],folder:string,signal?:AbortSignal,timeout?:number):Promise<number|null>{
++ let line:string|undefined,named:string|undefined,expired:number|undefined;
++ const heard=(chunk:unknown):void=>{for(const text of String(chunk).split("\n").map(row=>row.trim()).filter(row=>row!=="")){line=text;if(text.startsWith("[capacity]"))named=text;}};
++ async function status(program:string|undefined,args:readonly string[],folder:string,signal?:AbortSignal,timeout?:number,watch=false):Promise<number|null>{
+   signal?.throwIfAborted();
+   if(program===undefined)return null;
++  line=named=undefined;
++  let bound:ReturnType<typeof setTimeout>|undefined;
+   const code=await new Promise<number|null>(done=>{
+-   const child=spawn(program,[...args],{cwd:folder,env:environment,stdio:"ignore",signal,timeout});
++   const child=spawn(program,[...args],{cwd:folder,env:environment,stdio:watch?["ignore","pipe","pipe"]:"ignore",signal,...watch?{}:{timeout}});
++   child.stdout?.on("data",heard);child.stderr?.on("data",heard);
++   if(watch&&timeout!==undefined)bound=setTimeout(()=>{expired=Math.ceil(timeout/1000);child.kill();},timeout);
+    child.on("error",()=>undefined);
++   child.once("exit",code=>{child.stdout?.destroy();child.stderr?.destroy();done(code);});
+    child.once("close",done);
+   });
++  clearTimeout(bound);
+   signal?.throwIfAborted();
+   return code;
+  }
+@@ -146,14 +155,17 @@
+   async present(ids,signal){
+    const present:string[]=[];
+    for(const id of ids){
+-    const code=await status(input.repo,["tools","verify",id],toolFolder,signal);
++    const code=await status(input.repo,["tools","verify",id],toolFolder,signal,input.verifyWaitMilliseconds??toolPolicy.needs.verifyWaitMilliseconds,true);
++    if(expired!==undefined){broken=named??line??"";break;}
+     if(code===0)present.push(id);
+     else if(code!==1){broken=input.repo===undefined?"no repo binary":"exit "+String(code);break;}
+    }
+    return present;
+   },
+-  async provision(ids,signal){signal?.throwIfAborted();if(broken===undefined)await status(input.repo,["tools","setup","toolchains",...ids],toolFolder,signal);},
++  async provision(ids,signal){signal?.throwIfAborted();if(broken===undefined)await status(input.repo,["tools","setup","toolchains",...ids],toolFolder,signal,undefined,true);},
+   unusable(){return broken;},
++  waiting(){return named??line;},
++  expired(){return expired;},
+   async system(name,args,signal){return command(name,args,signal,10000);},
+   async condition(_name,rule,signal){
+    signal?.throwIfAborted();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🧪️tests/🟦️.ts
+@@ -250,3 +250,20 @@
+  const run=ensureTestFileNeedsV1({file:managedProgress.file,managed:managedProgress.tools},ports,signal,rules,{intervalMilliseconds:5,report:event=>{events.push(event.state);if(events.length===9)wake.done?.();}});
+  try{await Promise.race([ready,Bun.sleep(1000).then(()=>{throw Error("bounded notices did not arrive");})]);await Bun.sleep(20);expect(events).toEqual(["started",...Array(8).fill("waiting")]);}finally{release.done?.();await run;}
+ });
++
++test("a managed tool check that waits shows who it waits for and ends at its bound, in both languages",async()=>{
++ const directory=mkdtempSync(join(tmpdir(),"semio-verify-wait-")),line="[capacity] waiting 5s for command: not enough free memory; behind cargo 54d335 (running, 1 job(s), 2178 MB)";
++ writeFileSync(join(directory,"tools"),`process.stderr.write(${JSON.stringify(line+"\nWaiting for capacity ledger.\n")});setTimeout(()=>{},20000);`);
++ const ports=machineTestFileNeedsPortsV1({root:directory,repo:process.execPath,environment:process.env,verifyWaitMilliseconds:1500}),events:{state:string;detail?:string;seconds?:number}[]=[];
++ try{
++  const outcome=await ensureTestFileNeedsV1({file:managedProgress.file,managed:managedProgress.tools},ports,signal,rules,{intervalMilliseconds:100,report:event=>{events.push(event);}});
++  expect(outcome).toEqual({met:false,unmet:[{kind:"managed",id:"go"}],provisioned:[]});
++  expect(events.filter(event=>event.state==="waiting").at(-1)?.detail).toBe(line);
++  expect(events.at(-1)).toMatchObject({state:"expired",seconds:2,detail:line});
++  for(const[language,word]of[["en","no answer"],["de","nicht geantwortet"]]as const){
++   const text=testFileTextV1(language,"run.needs-expired",{file:managedProgress.file,tools:"go",seconds:2,detail:line});
++   expect(text).toContain(word);expect(text).toContain("behind cargo 54d335");
++   expect(testFileTextV1(language,"run.needs-verify-holder",{file:managedProgress.file,tools:"go",detail:line})).toContain("behind cargo 54d335");
++  }
++ }finally{rmSync(directory,{recursive:true,force:true});}
++},8000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🟦️.ts
+@@ -266,7 +266,7 @@
+    }
+    const need=testFileNeedV1(route.file,rules,testFileSourceV1(root,route.file));
+    if(need!==undefined){
+-    if(!needed.has(route.file))needed.set(route.file,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env,ports.toolRoot)),ports.capacitySignal??new AbortController().signal,rules,{report:event=>{const key=event.state==="unusable"?"run.needs-unusable":event.phase==="verify"?(event.state==="started"?"run.needs-verify":"run.needs-verify-waiting"):(event.state==="started"?"run.needs-provision":"run.needs-provision-waiting");laneNotice(testFileTextV1(options.language,key,{file:route.file,tools:event.tools.join(", "),...event.state==="unusable"?{detail:event.detail??""}:{}}));}}))());
++    if(!needed.has(route.file))needed.set(route.file,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env,ports.toolRoot)),ports.capacitySignal??new AbortController().signal,rules,{report:event=>{const key=event.state==="unusable"?"run.needs-unusable":event.state==="expired"?"run.needs-expired":event.phase==="verify"?(event.state==="started"?"run.needs-verify":event.detail===undefined?"run.needs-verify-waiting":"run.needs-verify-holder"):(event.state==="started"?"run.needs-provision":"run.needs-provision-waiting");laneNotice(testFileTextV1(options.language,key,{file:route.file,tools:event.tools.join(", "),...event.detail===undefined?{}:{detail:event.detail},...event.seconds===undefined?{}:{seconds:event.seconds}}));}}))());
+     const checked=await needed.get(route.file)!;
+     if(checked.provisioned.length>0&&!announced.has(route.file)){announced.add(route.file);notice(testFileTextV1(options.language,"run.provisioned",{file:route.file,tools:checked.provisioned.join(", ")}));}
+     if(!checked.met){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📖️texts/🔣️.json
+@@ -114,6 +114,14 @@
+       "en": "[test-file] {file}: still checking managed tools {tools}",
+       "de": "[test-file] {file}: verwaltete Werkzeuge {tools} werden weiterhin geprüft"
+     },
++    "run.needs-verify-holder": {
++      "en": "[test-file] {file}: still checking managed tools {tools}: {detail}",
++      "de": "[test-file] {file}: verwaltete Werkzeuge {tools} werden weiterhin geprüft: {detail}"
++    },
++    "run.needs-expired": {
++      "en": "[test-file] {file}: checking managed tools {tools} got no answer within {seconds} s, not verified; last report: {detail}",
++      "de": "[test-file] {file}: die Prüfung der verwalteten Werkzeuge {tools} hat in {seconds} s nicht geantwortet, nicht verifiziert; letzte Meldung: {detail}"
++    },
+     "run.needs-provision": {
+       "en": "[test-file] {file}: preparing managed tools {tools}",
+       "de": "[test-file] {file}: verwaltete Werkzeuge {tools} werden bereitgestellt"
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🔣️.json
+@@ -136,6 +136,7 @@
+   "result": {"variable": "SEMIO_TEST_FILE_RESULT"},
+   "prerequisites": {"testTargetPattern": "^test(-|$)"},
+   "needs": {
++    "verifyWaitMilliseconds": 1800000,
+     "system": {
+       "sw_vers": {"arguments": ["-productVersion"], "platforms": ["darwin"]}
+     },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧬️schema/🔣️.json
+@@ -689,12 +689,17 @@
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
++            "verifyWaitMilliseconds",
+             "system",
+             "conditions",
+             "sources",
+             "files"
+           ],
+           "properties": {
++            "verifyWaitMilliseconds": {
++              "type": "integer",
++              "minimum": 1
++            },
+             "system": {
+               "type": "object",
+               "additionalProperties": {

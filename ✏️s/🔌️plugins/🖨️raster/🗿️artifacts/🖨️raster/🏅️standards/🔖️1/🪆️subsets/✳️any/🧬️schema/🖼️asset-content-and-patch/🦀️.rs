@@ -38,10 +38,20 @@ pub fn image_asset_child_handle(asset_id: &str, asset: &RasterImageAsset) -> Ras
 /// `decode → cache → re-encode → decode` idempotent at the handle level, which `add-layer-asset`'s
 /// inverse (`🧬️mutations/🖇️add-layer-asset/↩️inverse`) depends on to restore the exact prior handle.
 pub fn image_content_child_handle(asset_id: &str, image: &SemioImageSnapshot) -> RasterAssetChild {
-    let child_id = raster_image_content_id("raster-asset", image);
+    image_content_child_handle_with(asset_id, image, &mut || Ok::<(), std::convert::Infallible>(())).unwrap()
+}
+
+/// ⏱️ Mints the same content child while checking cancellation between bounded canonical hash turns.
+pub fn image_content_child_handle_with<E>(asset_id: &str, image: &SemioImageSnapshot, checkpoint: &mut dyn FnMut() -> Result<(), E>) -> Result<RasterAssetChild, E> {
+    let mut hash = RasterImageContentHash::new();
+    loop {
+        checkpoint()?;
+        if hash.advance(image, 32_768).expect("fixed image hash grant is valid").done { break; }
+    }
+    let child_id = raster_image_child_id(hash.finish().expect("canonical image hash completed"));
     let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "image".into() };
     let target = semio_framework_artifact_reference::ArtifactRef { artifact_id: format!("{asset_id}-image"), dialect };
-    store::os_store::artifact_child::ArtifactChild::new(child_id, target)
+    Ok(store::os_store::artifact_child::ArtifactChild::new(child_id, target))
 }
 
 /// 🪆 Carries one asset child's immutable materialization onto another handle for the SAME asset —

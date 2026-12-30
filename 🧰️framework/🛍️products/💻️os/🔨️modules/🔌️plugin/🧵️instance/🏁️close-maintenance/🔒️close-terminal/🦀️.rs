@@ -94,6 +94,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
             && self.ingest.envelope_ingress.is_empty()
             && self.ingest.envelope_decode_jobs.is_empty()
             && self.ingest.store_replacement_jobs.is_empty()
+            && self.ingest.replay_ingress_terminal_is_empty()
             && self.ingest.document_archive_loads.is_empty()
             && self.ingest.document_archive_loads.empty_backing_byte_demand()==Some(0)
             && self.ingest.envelope_field_decoder_retirements.is_empty()
@@ -182,6 +183,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
             self.ingest.envelope_ingress.is_empty(),
             self.ingest.envelope_decode_jobs.is_empty(),
             self.ingest.store_replacement_jobs.is_empty(),
+            self.ingest.replay_ingress_terminal_is_empty(),
             self.ingest.document_archive_loads.is_empty(),
             self.ingest.document_archive_loads.empty_backing_byte_demand()==Some(0),
             self.ingest.envelope_field_decoder_retirements.is_empty(),

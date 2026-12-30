@@ -1,6 +1,7 @@
 //! 🌡️ Local thermal comfort design limits from DIN EN 16798-1:2022-03 Table NA.4.
 
-use super::ComfortCategory;
+use super::{ComfortCategory, part_1};
+use semio_s_plugin_norm_compliance::{AnnexChoice, ndp_cell};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LocalComfortDesign {
@@ -17,13 +18,19 @@ pub struct LocalComfortDesign {
 
 /// 📋️ Reference rows for the published categories. NA.2 establishes the German Category II basis.
 pub fn german_local_comfort_design(category: ComfortCategory) -> Option<LocalComfortDesign> {
-    let (draught_limit_percent, winter_speed_limit_m_s, summer_speed_limit_m_s, vertical_discomfort_percent, vertical_difference_limit_k, floor_discomfort_percent, floor_range_c, radiant_discomfort_percent, radiant_limits_k) = match category {
-        ComfortCategory::I => (10.0, 0.10, 0.15, 3.0, 2.0, 10.0, [19.0, 29.0], 5.0, [5.0, 10.0, 14.0, 23.0]),
-        ComfortCategory::II => (15.0, 0.13, 0.20, 5.0, 3.0, 10.0, [19.0, 29.0], 5.0, [5.0, 10.0, 14.0, 23.0]),
-        ComfortCategory::III => (30.0, 0.21, 0.34, 10.0, 4.0, 15.0, [17.0, 31.0], 10.0, [7.0, 13.0, 18.0, 35.0]),
-        ComfortCategory::IV => return None,
-    };
-    Some(LocalComfortDesign { draught_limit_percent, winter_speed_limit_m_s, summer_speed_limit_m_s, vertical_discomfort_percent, vertical_difference_limit_k, floor_discomfort_percent, floor_range_c, radiant_discomfort_percent, radiant_limits_k })
+    let draught_limit_percent = part_1::draught_limit_percent(AnnexChoice::De, category)?;
+    let cell = |key| ndp_cell("ndp.en16798-1.local", &[category.key(), key], AnnexChoice::De);
+    Some(LocalComfortDesign {
+        draught_limit_percent,
+        winter_speed_limit_m_s: cell("winter-speed-max"),
+        summer_speed_limit_m_s: cell("summer-speed-max"),
+        vertical_discomfort_percent: cell("vertical-discomfort"),
+        vertical_difference_limit_k: cell("vertical-max"),
+        floor_discomfort_percent: cell("floor-discomfort"),
+        floor_range_c: ["floor-min", "floor-max"].map(cell),
+        radiant_discomfort_percent: cell("radiant-discomfort"),
+        radiant_limits_k: ["radiant-warm-ceiling-max", "radiant-cool-wall-max", "radiant-cool-ceiling-max", "radiant-warm-wall-max"].map(cell),
+    })
 }
 
 /// 🧮️ Outcome for one documented NA.4 measurement.

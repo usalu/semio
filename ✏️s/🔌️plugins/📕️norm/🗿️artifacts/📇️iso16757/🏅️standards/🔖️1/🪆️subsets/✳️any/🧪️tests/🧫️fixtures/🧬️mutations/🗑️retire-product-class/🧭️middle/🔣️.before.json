@@ -135,7 +135,8 @@
         },
         "parameterDomains": [],
         "variants": [],
-        "staticProperties": []
+        "staticProperties": [],
+        "type5": null
       }
     ],
     "productIndexes": [],

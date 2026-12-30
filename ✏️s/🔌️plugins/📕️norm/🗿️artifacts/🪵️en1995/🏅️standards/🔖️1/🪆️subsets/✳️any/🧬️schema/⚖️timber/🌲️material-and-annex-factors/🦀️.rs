@@ -44,10 +44,14 @@ impl AnnexParams {
     pub fn gamma_m(&self, product: TimberProduct) -> f64 {
         gamma_m_for(self.annex, product_key(product), false).unwrap_or(f64::NAN)
     }
-    pub fn gamma_m_connection(&self) -> f64 {
-        gamma_m_for(self.annex, "connection", false).unwrap_or(f64::NAN)
+    /// 🛡️ γ_M of a product for the design situation of a combination: 1.0 in accidental combinations (EN 1995-1-1 Table 2.3).
+    pub fn gamma_m_in(&self, product: TimberProduct, kind: ComboKind) -> f64 {
+        gamma_m_for(self.annex, product_key(product), kind == ComboKind::Accidental).unwrap_or(f64::NAN)
     }
-    /// 🪵 k_cr of EN 1995-1-1 6.1.7 (2): 0.67 (EN) or 2.5/f_v,k (NA-DE) for solid timber and glulam, 1.0 for every other product.
+    /// 🛡️ γ_M of a connection for the design situation of a combination.
+    pub fn gamma_m_connection_in(&self, kind: ComboKind) -> f64 {
+        gamma_m_for(self.annex, "connection", kind == ComboKind::Accidental).unwrap_or(f64::NAN)
+    }
     /// 🪵 k_cr of EN 1995-1-1 6.1.7 (2) (see [`k_cr_value`]).
     pub fn k_cr(&self, product: TimberProduct, f_v_k_pa: f64) -> f64 {
         k_cr_value(self.annex, product, f_v_k_pa)
@@ -85,15 +89,17 @@ pub enum ServiceClass {
     Sc3,
 }
 
-pub fn parse_service_class(v: u8) -> ServiceClass {
+/// 🌧️ The service class of its number; `None` for a number other than 1, 2 or 3.
+pub fn parse_service_class(v: u8) -> Option<ServiceClass> {
     match v {
-        2 => ServiceClass::Sc2,
-        3 => ServiceClass::Sc3,
-        _ => ServiceClass::Sc1,
+        1 => Some(ServiceClass::Sc1),
+        2 => Some(ServiceClass::Sc2),
+        3 => Some(ServiceClass::Sc3),
+        _ => None,
     }
 }
 
-/// 📉️ ψ₀/ψ₁/ψ₂ of an action from the registry rows `ndp.en1990.psi.*` of the annex of `factors`: snow by kind and category (above 1000 m a.s.l. the row `snow_high`), wind by kind, imposed actions by category letter A–H, any other kind or an unknown category follows offices; permanent and accidental actions carry no ψ (1, 1, 1).
+/// 📉️ ψ₀/ψ₁/ψ₂ of an action from the registry rows `ndp.en1990.psi.*` of the annex of `factors`: snow by kind and category (above 1000 m a.s.l. the row `snow_high`), wind by kind, imposed actions by category letter A–H, an imposed action without a load category carries the unfavourable (1, 1, 1); permanent and accidental actions carry no ψ (1, 1, 1).
 pub fn psi_factors(factors: &semio_s_plugin_norm_compliance::ActionFactors, kind: semio_s_artifact_norm_en1995_model::ActionKind, category: semio_s_artifact_norm_en1995_model::ImposedCategory) -> (f64, f64, f64) {
     use semio_s_artifact_norm_en1995_model::{ActionKind as K, ImposedCategory as C};
     let key = match kind {
@@ -104,7 +110,7 @@ pub fn psi_factors(factors: &semio_s_plugin_norm_compliance::ActionFactors, kind
         },
         K::Wind => "wind",
         K::Imposed => match category {
-            C::NotImposed | C::SnowHigh => "office",
+            C::NotImposed | C::SnowLow | C::SnowHigh => return semio_s_plugin_norm_compliance::action_factors::PsiRow::UNITY.as_tuple(),
             C::A => "A",
             C::B => "B",
             C::C => "C",
@@ -115,7 +121,7 @@ pub fn psi_factors(factors: &semio_s_plugin_norm_compliance::ActionFactors, kind
             C::H => "H",
         },
     };
-    factors.psi_known(key).or_else(|| factors.psi_known("office")).map_or((1.0, 1.0, 1.0), semio_s_plugin_norm_compliance::action_factors::PsiRow::as_tuple)
+    factors.psi(key).as_tuple()
 }
 
 pub fn k_mod(service: ServiceClass, duration: LoadDuration) -> f64 {
@@ -132,7 +138,7 @@ pub fn k_def(service: ServiceClass, product: TimberProduct) -> f64 {
 }
 
 pub fn k_h(h_m: f64, product: TimberProduct, rho_k: f64) -> f64 {
-    size_factor_kh(product, rho_k, h_m * 1000.0, 0.12)
+    size_factor_kh(product, rho_k, h_m * 1000.0, default_size_exponent(product))
 }
 
 pub fn k_crit(lambda_rel_m: f64) -> f64 {
@@ -147,12 +153,48 @@ pub fn lambda_rel_m(w_m3: f64, f_m_k: f64, m_crit_nm: f64) -> f64 {
     }
 }
 
-/// 🪢 Critical moment M_crit in N·m computed as σ_m,crit·W_y from the torsional-flexural eigenvalue of EN 1995-1-1 6.31 with l_ef = restraint spacing or the span.
-pub fn effective_m_crit_nm(m: &TimberMember, e_0_05: f64) -> f64 {
-    let span = m.span_m.max(1e-6);
-    let lef = if m.lateral_restraint_spacing_m > 0.0 { m.lateral_restraint_spacing_m.min(span) } else { span };
-    sigma_m_crit_exact(m.b_m * 1e3, m.h_m * 1e3, lef * 1e3, e_0_05 / 1e6) * 1e6 * w_m3(m)
+/// 📏️ The length in metres of a member over all its spans.
+pub(super) fn member_length_m(m: &TimberMember) -> f64 {
+    if m.support == SupportType::ContinuousTwoSpan { 2.0 * m.span_m } else { m.span_m }
 }
+
+/// 📏️ The effective length in metres of a member against lateral buckling: the restraint spacing, without an entered one or beyond the span the span.
+pub(super) fn lateral_length_m(m: &TimberMember) -> f64 {
+    let span = m.span_m.max(1e-6);
+    if m.lateral_restraint_spacing_m > 0.0 { m.lateral_restraint_spacing_m.min(span) } else { span }
+}
+
+/// 🪢 Critical moment in N·m of a rectangle `b` × `h` of the material `props` over the effective length `lef` (metres): σ_m,crit·W_y from the torsional-flexural eigenvalue of EN 1995-1-1 6.31.
+pub(super) fn m_crit_nm(b: f64, h: f64, lef: f64, props: &TimberProperties) -> f64 {
+    sigma_m_crit_exact(b * 1e3, h * 1e3, lef * 1e3, props.e_0_05 / 1e6, shear_modulus_05(props.e_0_mean, props.e_0_05, props.g_mean) / 1e6) * 1e6 * b * h * h / 6.0
+}
+
+/// 🪢 Critical moment M_crit in N·m of a member with l_ef = restraint spacing or the span (see [`m_crit_nm`]).
+pub fn effective_m_crit_nm(m: &TimberMember, props: &TimberProperties) -> f64 {
+    m_crit_nm(m.b_m, m.h_m, lateral_length_m(m), props)
+}
+
+/// 📏️ The effective length in metres of a member without lateral restraints under a load on its top edge, by EN 1995-1-1 Table 6.1 ([`lef_ltb`]) and not less than the span.
+pub(super) fn unrestrained_length_m(m: &TimberMember) -> f64 {
+    let case = if m.support == SupportType::Cantilever { "cantilever_point" } else { "udl" };
+    (lef_ltb(m.span_m * 1e3, m.h_m * 1e3, case, "top") / 1e3).max(m.span_m)
+}
+
+/// 📏️ The larger effective length in metres the document leaves possible: the spacing of the restraints within the span, otherwise [`unrestrained_length_m`].
+pub(super) fn possible_length_m(m: &TimberMember) -> f64 {
+    if lateral_length_m(m) < m.span_m { lateral_length_m(m) } else { unrestrained_length_m(m) }
+}
+
+/// 🧷️ Whether the document leaves open a load position that lowers k_crit: the member has no restraint within its span and a load on the top edge makes l_ef longer than the span.
+pub(super) fn load_position_matters(m: &TimberMember, props: &TimberProperties) -> bool {
+    let factor = |lef: f64| k_crit(lambda_rel_m(w_m3(m), props.f_m_k, m_crit_nm(m.b_m, m.h_m, lef, props)));
+    lateral_length_m(m) >= m.span_m && factor(unrestrained_length_m(m)) < factor(m.span_m) - 1e-12
+}
+
+pub(super) const LOAD_POSITION: (&str, &str) = (
+    "the document does not say where the load acts or whether the supports hold the member against twisting; l_ef = span assumes held supports and a load at the centroid, and a load on the top edge makes l_ef up to 2h longer (Table 6.1, read from two secondary sources); a smaller spacing of lateral restraints l_ef decides it",
+    "das Dokument nennt den Lastangriffspunkt nicht und auch nicht, ob die Auflager das Bauteil gegen Verdrehen halten; l_ef = Stützweite setzt gehaltene Auflager und eine Last im Schwerpunkt voraus, eine Last am oberen Rand macht l_ef bis zu 2h größer (Tabelle 6.1, aus zwei Sekundärquellen); ein kleinerer Abstand der seitlichen Halterungen l_ef entscheidet es",
+);
 
 pub fn lambda_rel_compression(lambda: f64, f_c_0_k: f64, e_0_05: f64) -> f64 {
     if e_0_05 <= 0.0 {

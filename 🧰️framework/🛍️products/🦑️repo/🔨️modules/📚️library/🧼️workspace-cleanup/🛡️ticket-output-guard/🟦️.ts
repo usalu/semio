@@ -4,6 +4,7 @@ import{existsSync,mkdirSync,readdirSync,readFileSync,renameSync,rmSync,statSync,
 import{dirname,join,relative}from"node:path";
 import{bindCatalogV1,handleTextV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import{ownProcessIdentityV1,parseProcessIdentityV1,processIdentityDeadV1,type ProcessIdentityV1}from"../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import {gitQuietEnvironmentV1} from "../../../../../../🔨️modules/🏃️process/🧰️tools/🌿️git/🔕️monitor/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 /** 🛡️ The ownership table of a ticket's `🗑️generated` folder and the limits of its guards.
@@ -49,7 +50,7 @@ export const gitTrackedBelowV1:TrackedPortV1=(root,folder,signal)=>new Promise(r
  for(const[name,value]of Object.entries(process.env))if(!name.toUpperCase().startsWith("GIT_"))environment[name]=value;
  environment.GIT_OPTIONAL_LOCKS="0";environment.GIT_CEILING_DIRECTORIES=dirname(root);
  const relativeFolder=relative(root,folder).split("\\").join("/");
- execFile("git",["--literal-pathspecs","-c","core.quotepath=off","ls-files","-z","--cached","--",relativeFolder],{cwd:root,env:environment,encoding:"utf8",timeout:TICKET_OUTPUT_GUARD_POLICY_V1.gitTimeoutMilliseconds,maxBuffer:TICKET_OUTPUT_GUARD_POLICY_V1.maximumTrackedListBytes,signal,windowsHide:true},(error,stdout)=>resolve(error===null?stdout.split("\0").filter(entry=>entry!==""):null));
+ execFile("git",["--literal-pathspecs","-c","core.quotepath=off","ls-files","-z","--cached","--",relativeFolder],{cwd:root,env:gitQuietEnvironmentV1(environment),encoding:"utf8",timeout:TICKET_OUTPUT_GUARD_POLICY_V1.gitTimeoutMilliseconds,maxBuffer:TICKET_OUTPUT_GUARD_POLICY_V1.maximumTrackedListBytes,signal,windowsHide:true},(error,stdout)=>resolve(error===null?stdout.split("\0").filter(entry=>entry!==""):null));
 });
 
 const key=(root:string,ticketFolder:string):string=>createHash("sha256").update(relative(root,ticketFolder).split("\\").join("/").normalize("NFC")).digest("hex").slice(0,24);

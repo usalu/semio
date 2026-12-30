@@ -1,0 +1,184 @@
+diff -ruN -x .DS_Store a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🐘️clone/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🐘️clone/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🐘️clone/🦀️.rs	2026-12-23 07:43:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🐘️clone/🦀️.rs	2026-12-23 07:43:39
+@@ -39,11 +39,11 @@
+ #[cfg(not(unix))]
+ fn same_volume(_: &Path, _: &Path) -> io::Result<bool> { Ok(false) }
+ 
+-/// 🐘️ Clones `source` to the new file `target` when it is at least `LARGE_BLOB_BYTES` and lies on the volume of the target directory; `Ok(false)` when no clone was made (the target is removed again).
++/// 🐘️ Clones `source` to the new file `target` when it is at least `LARGE_BLOB_BYTES` and lies on the volume of the target directory; `Ok(false)` when no clone was made (what this call created is removed again, an existing target stays).
+ pub fn try_clone(source: &Path, target: &Path, size: u64) -> io::Result<bool> {
+     if size < LARGE_BLOB_BYTES || !same_volume(source, target.parent().unwrap_or(Path::new(".")))? { return Ok(false); }
+     match clone_file(source, target) {
+         Ok(()) => Ok(true),
+-        Err(error) => { let _ = fs::remove_file(target); if error.raw_os_error().is_some_and(clone_unsupported) { Ok(false) } else { Err(error) } }
++        Err(error) => { if error.kind() != io::ErrorKind::AlreadyExists { let _ = fs::remove_file(target); } if error.raw_os_error().is_some_and(clone_unsupported) { Ok(false) } else { Err(error) } }
+     }
+ }
+diff -ruN -x .DS_Store a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🛢️blob/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🛢️blob/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🛢️blob/🦀️.rs	2026-12-23 07:43:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🛢️blob/🦀️.rs	2026-12-23 07:43:39
+@@ -101,11 +101,12 @@
+     open.open(target)
+ }
+ 
+-fn pass(source: &Path, target: &Path, options: &mut CopyOptions<'_>, input: &mut fs::File, before: &fs::Metadata) -> Result<(String, u64), Error> {
++fn pass(source: &Path, target: &Path, options: &mut CopyOptions<'_>, input: &mut fs::File, before: &fs::Metadata, made: &mut bool) -> Result<(String, u64), Error> {
+     check(options.cancelled)?;
+     let (mut hash, mut buffer, mut bytes, size) = (Sha256::new(), vec![0u8; COPY_CHUNK], 0u64, before.len());
+     let mut cloned = None;
+     if options.clone && try_clone(source, target, size)? {
++        *made = true;
+         chmod(target, 0o600)?;
+         let mut copy = fs::OpenOptions::new().read(true).write(true).open(target)?;
+         loop {
+@@ -124,6 +125,7 @@
+         Some(copy) => copy,
+         None => {
+             let mut output = create_new(target, options.mode)?;
++            *made = true;
+             let mut unflushed = 0u64;
+             loop {
+                 check(options.cancelled)?;
+@@ -147,11 +149,13 @@
+     Ok((digest, bytes))
+ }
+ 
+-/// 🧫️ Copies `source` to the new file `target` in one pass (read once in 1 MiB chunks, hashed while written) and answers the sha256 of exactly what was written with the stability verdict; a failed, cancelled or unstable copy removes the target; a missing source is an `Io` error of kind `NotFound`.
++/// 🧫️ Copies `source` to the new file `target` in one pass (read once in 1 MiB chunks, hashed while written) and answers the sha256 of exactly what was written with the stability verdict; an existing target is refused as `AlreadyExists` before anything is opened; a failed, cancelled or unstable copy removes only the file this call created; a missing source is an `Io` error of kind `NotFound`.
+ pub fn copy_hashed(source: &Path, target: &Path, options: &mut CopyOptions<'_>) -> Result<Copied, Error> {
++    if target.symlink_metadata().is_ok() { return Err(Error::Io(io::Error::new(io::ErrorKind::AlreadyExists, format!("The target already exists and stays untouched / Das Ziel gibt es bereits und bleibt unverändert: {}", target.display())))); }
+     let mut input = fs::File::open(source)?;
+     let before = input.metadata()?;
+-    let (sha256, bytes) = match pass(source, target, options, &mut input, &before) { Ok(done) => done, Err(error) => { if !matches!(&error, Error::Io(io) if io.kind() == io::ErrorKind::AlreadyExists) { let _ = fs::remove_file(target); } return Err(error); } };
++    let mut made = false;
++    let (sha256, bytes) = match pass(source, target, options, &mut input, &before, &mut made) { Ok(done) => done, Err(error) => { if made { let _ = fs::remove_file(target); } return Err(error); } };
+     let after = input.metadata()?;
+     let stable = before.len() == after.len() && before.modified()? == after.modified()? && bytes == after.len();
+     if !stable { let _ = fs::remove_file(target); }
+diff -ruN -x .DS_Store a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts	2026-12-23 07:43:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts	2026-12-23 07:43:39
+@@ -328,26 +328,30 @@
+  if(size<largeBlobBytesV1)return false;
+  try{
+   if((await stat(source)).dev!==(await stat(dirname(target))).dev)return false;
+-  await copyFile(source,target,constants.COPYFILE_FICLONE_FORCE);
++  await copyFile(source,target,constants.COPYFILE_FICLONE_FORCE|constants.COPYFILE_EXCL);
+   return true;
+  }catch(error){
+-  await unlink(target).catch(()=>{});
++  if((error as {code?:string}).code!=="EEXIST")await unlink(target).catch(()=>{});
+   if(cloneUnsupported.has((error as {code?:string}).code??""))return false;
+   throw error;
+  }
+ }
+ 
+-/** 🧫️ Copies `source` to the new file `target` (every 16 MiB the copy yields to the event loop with a macrotask, so that a multi-gigabyte copy never starves timers, the heartbeat or the watchdog's wake-ups) (created exclusively; a failed or unstable copy removes it) in one pass: the bytes are read once in 1 MiB chunks, hashed while they are written (reads and writes overlap), and the sha256 of exactly what was written comes back with the stability verdict. A file that is missing throws `ENOENT`. Memory is two chunks whatever the size. */
++/** 🧫️ Copies `source` to the new file `target` (every 16 MiB the copy yields to the event loop with a macrotask, so that a multi-gigabyte copy never starves timers, the heartbeat or the watchdog's wake-ups) (an existing `target` is refused with `EEXIST` before anything is opened; a failed or unstable copy removes only the file this call created) in one pass: the bytes are read once in 1 MiB chunks, hashed while they are written (reads and writes overlap), and the sha256 of exactly what was written comes back with the stability verdict. A file that is missing throws `ENOENT`. Memory is two chunks whatever the size. */
+ export async function copyHashedV1(source:string,target:string,options:FleetCopyOptionsV1={}):Promise<FleetCopyResultV1>{
+- const {signal,progress,sync=false,mode=0o644,flushBytes}=options,input=await open(source,"r");
++ const {signal,progress,sync=false,mode=0o644,flushBytes}=options;
++ if(await lstat(target).then(()=>true,()=>false))throw Object.assign(Error(`The target already exists and stays untouched / Das Ziel gibt es bereits und bleibt unverändert: ${target}`),{code:"EEXIST"});
++ const input=await open(source,"r");
+  try{
+   const before=await input.stat(),hash=createHash("sha256");
+   let bytes=0,digest="",turn=0;
+   const breathe=async():Promise<void>=>{if(++turn%16===0)await new Promise<void>(done=>setImmediate(done));};
+   const settle=async(handle:Awaited<ReturnType<typeof open>>):Promise<void>=>{digest=hash.copy().digest("hex");if(typeof sync==="function"?await sync(digest):sync)await handle.sync();};
++  let made=false;
+   try{
+    signal?.throwIfAborted();
+    if(options.clone===true&&await cloneFile(source,target,before.size)){
++    made=true;
+     await chmod(target,0o600);
+     const copy=await open(target,"r+");
+     try{
+@@ -364,6 +368,7 @@
+     const now=new Date();await utimes(target,now,now);
+    }else{
+     const output=await open(target,"wx",mode);
++    made=true;
+     try{
+      const buffers=[Buffer.allocUnsafe(copyChunk),Buffer.allocUnsafe(copyChunk)];
+      let flip=0,pending:Promise<void>=Promise.resolve(),unflushed=0;
+@@ -384,7 +389,7 @@
+      await settle(output);
+     }finally{await output.close();}
+    }
+-  }catch(error){await unlink(target).catch(()=>{});throw error;}
++  }catch(error){if(made)await unlink(target).catch(()=>{});throw error;}
+   const after=await input.stat(),stable=before.size===after.size&&before.mtimeMs===after.mtimeMs&&bytes===after.size;
+   if(!stable)await unlink(target).catch(()=>{});
+   return {sha256:digest,bytes,stable};
+diff -ruN -x .DS_Store a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🎯️copy-target.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🎯️copy-target.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🎯️copy-target.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🎯️copy-target.ts	2026-12-23 07:43:39
+@@ -0,0 +1,25 @@
++import {afterAll,expect,test} from "bun:test";
++import {existsSync,mkdtempSync,readFileSync,rmSync,truncateSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {copyHashedV1} from "../🟦️.ts";
++import cases from "./🧫️fixtures/🎯️copy-target.json" with {type:"json"};
++
++const scratch:string[]=[];
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++
++for(const row of cases)test(row.name,async()=>{
++ const root=mkdtempSync(join(tmpdir(),"copy-target-"));scratch.push(root);
++ const source=join(root,"source"),target=join(root,"target"),neighbour=join(root,"neighbour"),stop=new AbortController();
++ writeFileSync(source,"");truncateSync(source,row.bytes);writeFileSync(neighbour,"neighbour");
++ if(row.existing!==null)writeFileSync(target,row.existing);
++ if(row.abort==="before")stop.abort();
++ const result=await copyHashedV1(source,target,{clone:row.clone,signal:stop.signal,progress:row.abort==="midway"?()=>stop.abort():undefined}).then(()=>"copied",error=>{
++  if(error.code==="EEXIST")return "exists";
++  if(error.name==="AbortError")return "cancelled";
++  throw error;
++ });
++ expect(result).toBe(row.expect);
++ expect(existsSync(target)?readFileSync(target,"utf8"):null).toBe(row.after);
++ expect(readFileSync(neighbour,"utf8")).toBe("neighbour");
++});
+diff -ruN -x .DS_Store a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs	2026-12-23 07:43:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs	2026-12-23 07:43:39
+@@ -249,3 +249,28 @@
+     let _ = fs::remove_dir_all(&root);
+ }
+ 
++
++#[test]
++fn a_copy_removes_only_the_file_it_made_and_leaves_an_existing_target_alone() {
++    let cases: Value = serde_json::from_str(include_str!("🧫️fixtures/🎯️copy-target.json")).unwrap();
++    for case in cases.as_array().unwrap() {
++        let root = scratch("copy-target");
++        let (source, target, neighbour) = (root.join("source"), root.join("target"), root.join("neighbour"));
++        fs::File::create(&source).unwrap().set_len(case["bytes"].as_u64().unwrap()).unwrap();
++        fs::write(&neighbour, "neighbour").unwrap();
++        if let Some(existing) = case["existing"].as_str() { fs::write(&target, existing).unwrap(); }
++        let abort = case["abort"].as_str().unwrap();
++        let stop = Cell::new(abort == "before");
++        let mut progress = |_: u64, _: u64| { if abort == "midway" { stop.set(true); } };
++        let result = match copy_hashed(&source, &target, &mut CopyOptions { clone: case["clone"].as_bool().unwrap(), progress: Some(&mut progress), ..CopyOptions::plain(&|| stop.get()) }) {
++            Ok(_) => "copied",
++            Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::AlreadyExists => "exists",
++            Err(Error::Cancelled) => "cancelled",
++            Err(error) => panic!("{error:?}"),
++        };
++        assert_eq!(result, case["expect"].as_str().unwrap(), "{}", case["name"]);
++        assert_eq!(fs::read_to_string(&target).ok().as_deref(), case["after"].as_str(), "{}", case["name"]);
++        assert_eq!(fs::read_to_string(&neighbour).unwrap(), "neighbour");
++        let _ = fs::remove_dir_all(root);
++    }
++}
+diff -ruN -x .DS_Store a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🧫️fixtures/🎯️copy-target.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🧫️fixtures/🎯️copy-target.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🧫️fixtures/🎯️copy-target.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🧫️fixtures/🎯️copy-target.json	2026-12-23 07:43:39
+@@ -0,0 +1,6 @@
++[
++ { "name": "an existing target is refused and keeps its bytes", "bytes": 3145728, "clone": false, "existing": "mine\n", "abort": "never", "expect": "exists", "after": "mine\n" },
++ { "name": "an existing target with an already aborted signal keeps its bytes", "bytes": 3145728, "clone": false, "existing": "mine\n", "abort": "before", "expect": "exists", "after": "mine\n" },
++ { "name": "a large copy that may clone does not replace an existing target", "bytes": 67108864, "clone": true, "existing": "mine\n", "abort": "never", "expect": "exists", "after": "mine\n" },
++ { "name": "a failure in the middle removes only the file the call made", "bytes": 3145728, "clone": false, "existing": null, "abort": "midway", "expect": "cancelled", "after": null }
++]

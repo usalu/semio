@@ -1,0 +1,34 @@
+[
+  {
+    "name": "one-page-denied",
+    "page": 4096,
+    "capacity": 4095,
+    "release": 4096,
+    "bytes": 0,
+    "admitted": false
+  },
+  {
+    "name": "release-not-funded",
+    "page": 4096,
+    "capacity": 4096,
+    "release": 4095,
+    "bytes": 0,
+    "admitted": false
+  },
+  {
+    "name": "one-page-cancel",
+    "page": 4096,
+    "capacity": 4096,
+    "release": 4096,
+    "bytes": 109,
+    "admitted": true
+  },
+  {
+    "name": "empty-owner",
+    "page": 4096,
+    "capacity": 0,
+    "release": 0,
+    "bytes": 0,
+    "admitted": false
+  }
+]

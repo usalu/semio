@@ -1,10 +1,15 @@
-"""🧭 Independent EN 1994-1-1 check families of a composite beam and slab that had no Python twin: section class (5.5, EN 1993-1-1 Table 5.2), stud spacing (6.6.5.5) and layout (6.6.1.1), longitudinal shear of the slab (6.6.6, EN 1992-1-1 6.2.4), bending-shear interaction (6.2.2.4, reduced web strength (1 - rho) f_yd integrated over strips, not the closed web term), SLS stress limitation (7.2.2, staged elastic stresses) and composite slab punching (9.7.6, EN 1992-1-1 6.2.2). Every function takes plain numbers or the strip arrays of the caller's section. SI throughout."""
+"""🧭 Independent EN 1994-1-1 check families of a composite beam and slab that had no Python twin: section class (5.5, EN 1993-1-1 Table 5.2), stud spacing (6.6.5.5), longitudinal shear of the slab (6.6.6, EN 1992-1-1 6.2.4), bending-shear interaction (6.2.2.4, reduced web strength (1 - rho) f_yd integrated over strips, not the closed web term), SLS stress limitation (7.2.2, staged elastic stresses) and composite slab punching (9.7.6, EN 1992-1-1 6.2.2). Every function takes plain numbers or the strip arrays of the caller's section. SI throughout."""
 
+import importlib.util
 import math
+import pathlib
 
 import numpy as np
 
-STUD_MIN_FACTOR, STUD_MAX_FACTOR, STUD_MAX_ABS = 5.0, 6.0, 0.8
+_SPEC = importlib.util.spec_from_file_location("en1994_registry_rows", pathlib.Path(__file__).resolve().parents[2] / "🔖️registry-rows" / "🐍️.py")
+ROWS = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(ROWS)
+STUD_MIN_FACTOR, STUD_MAX_FACTOR, STUD_MAX_ABS = 5.0, ROWS.value("1-1.stud.max-spacing", "slab-factor"), ROWS.value("1-1.stud.max-spacing", "limit") / 1e3
 REBAR_FSK, PUNCHING_FOOTPRINT = 500e6, 0.2
 
 
@@ -20,11 +25,37 @@ def root_radius(steel, area_catalogue, r_given):
 
 def section_class(steel, fy):
     """🏷️ Class of the flange outstand (9, 10, 14 eps) and the web in bending (72, 83, 124 eps), c = (b - t_w) / 2 - r and c_w = h - 2 t_f - 2 r."""
-    eps = math.sqrt(235e6 / fy)
+    eps = [math.sqrt(235e6 / steel.get(key, fy)) for key in ("flangeFy", "webFy")]
     r = root_radius(steel, steel["aM2"], steel.get("rM", 0.0))
     ratios = (max((steel["widthM"] - steel["twM"]) / 2 - r, 1e-6) / steel["tfM"], max(steel["heightM"] - 2 * steel["tfM"] - 2 * r, 1e-6) / steel["twM"])
     limits = ((9, 10, 14), (72, 83, 124))
-    return max(next((i + 1 for i, lim in enumerate(lims) if ratio <= lim * eps), 4) for ratio, lims in zip(ratios, limits))
+    return max(next((i + 1 for i, lim in enumerate(lims) if ratio <= lim * e), 4) for ratio, lims, e in zip(ratios, limits, eps))
+
+
+def web_over_support(beam, fy, pull):
+    """🏷️ Class of the web over a support, EN 1993-1-1 Table 5.2 for bending and compression: the part alpha in compression balances half the web and the pull of the bars; class 3 with the elastic stresses of steel and bars."""
+    steel, eps = beam["steel"], math.sqrt(235e6 / beam["steel"].get("webFy", fy))
+    r = root_radius(steel, steel["aM2"], steel.get("rM", 0.0))
+    c, t = steel["heightM"] - 2 * steel["tfM"] - 2 * r, steel["twM"]
+    alpha = min((c * t * fy + pull) / (2 * c * t * fy), 1.0)
+    for name, number in ((1, 396), (2, 456)):
+        if c / t <= number * eps / (13 * alpha - 1):
+            return name
+    bars, middle = pull * 1.15 / 500e6, beam["slabThicknessM"] + steel["heightM"] / 2
+    axis = (steel["aM2"] * middle + bars * 0.04) / (steel["aM2"] + bars)
+    psi = (middle - c / 2 - axis) / (middle + c / 2 - axis)
+    return 3 if c / t <= (42 * eps / (0.67 + 0.33 * psi) if psi > -1 else 62 * eps * (1 - psi) * math.sqrt(-psi)) else 4
+
+
+def stress_after_cracking(beam, fct):
+    """🧵 EN 1994-1-1 Table 7.1: the stress whose largest bar diameter is that of the entered bars, for the entered crack width."""
+    stresses = np.array([160.0, 200, 240, 280, 320, 360, 400, 450])
+    table = {0.4: [40, 32, 20, 16, 12, 10, 8, 6], 0.3: [32, 25, 16, 12, 10, 8, 6, 5], 0.2: [25, 16, 12, 8, 6, 5, 4, 4]}
+    width = beam["wkLimitM"] * 1e3
+    column = np.array(table[next((w for w in table if width >= w - 1e-6), 0.2)], dtype=float)
+    phi = 2e3 * math.sqrt(beam["asHoggingM2PerM"] * beam["barSpacingM"] / math.pi) * 2.9e6 / fct
+    stress = 160 * math.sqrt(column[0] / phi) if phi >= column[0] else float(np.interp(-phi, -column, stresses))
+    return stress * math.sqrt(min(width / 0.2, 1.0)) * 1e6
 
 
 STATION_TOLERANCE, MID_TOLERANCE, EDGE_TOLERANCE = 1e-3, 1e-3, 1e-6
@@ -78,16 +109,15 @@ def stud_spacing(beam, hc, rows):
     return max(worst) if worst else None
 
 
-def stud_layout(beam, rows):
-    """🧱 (all studs, studs inside the span): the layout holds while no stud lies outside the span."""
-    return len(rows), sum(1 for r in rows if in_span(beam, r))
+def stud_geometry(beam, stud):
+    """📏 The worst of h_sc >= h_p + 2 d, h_sc >= 3 d, 16 mm <= d <= 25 mm and the sheeting thickness up to 1.25 mm (6.6.5, 6.6.3.1) for one stud."""
+    d, high, sheeting = stud["diameterM"], stud["heightM"], beam["sheeting"]
+    return max((sheeting["heightM"] + 2 * d) / high, 3 * d / high, 0.016 / d, d / 0.025, sheeting["thicknessM"] / 0.00125)
 
 
-def per_stud_utilisation(beam, rows, resistance, flow, samples=20000):
-    """⚖️ The largest P_Ed / P_Rd of the studs for the uniform shear flow `flow` [N/m] on each half span, by sampling: every point of a half belongs to the nearest stud station of that half, the station shares the force of its points between its studs in proportion to w * P_Rd. None without studs inside the span."""
+def stud_forces(beam, rows, resistance, flow, samples=20000):
+    """⚖️ The force of every stud inside the span for the shear flow `flow(x)` [N/m] on each half span, by sampling: every point of a half belongs to the nearest stud station of that half, the station shares the force of its points between its studs in proportion to w * P_Rd. None without studs inside the span."""
     inside = [r for r in rows if in_span(beam, r)]
-    if not inside:
-        return None
     lo, hi = design_origin(beam), design_origin(beam) + beam["spanM"]
     mid = (lo + hi) / 2
     force = {r["id"]: 0.0 for r in inside}
@@ -100,16 +130,22 @@ def per_stud_utilisation(beam, rows, resistance, flow, samples=20000):
         points = a + (np.arange(samples) + 0.5) * (b - a) / samples
         owner = np.abs(points[:, None] - xs[None, :]).argmin(axis=1)
         for k, group in enumerate(stations):
-            share = flow * float((owner == k).sum()) * (b - a) / samples
+            share = float(flow(points[owner == k]).sum()) * (b - a) / samples
             total = sum(weight(r) * resistance(r) for r in group)
             for r in group:
                 force[r["id"]] += share * weight(r) * resistance(r) / total if total > 1e-9 else 0.0
-    return max(force[r["id"]] / resistance(r) for r in inside)
+    return force
 
 
-def slab_longitudinal_shear(n_req, equivalent_span, hf, fck, gamma_c, gamma_s, a_sf_provided):
-    """🪢 EN 1992-1-1 6.2.4 for the two shear planes at 2 h_f: v_Ed = (N_c,req / (L_e / 2)) / (2 h_f), v_Rd,max = nu f_cd sin(theta) cos(theta), A_sf f_yd / s_f >= v_Ed h_f cot(theta); theta = 45 degrees. Utilisation = the larger of the strut and the reinforcement ratio."""
-    flow = n_req / max(equivalent_span / 2, 1e-9)
+def per_stud_utilisation(beam, rows, resistance, flow):
+    """⚖️ The largest P_Ed / P_Rd of the studs inside the span for the shear flow `flow(x)` [N/m] at an array of positions; None without a stud."""
+    force = stud_forces(beam, rows, resistance, flow)
+    use = lambda r: force[r["id"]] / resistance(r) if resistance(r) > 0 else math.inf if force[r["id"]] > 0 else 0.0
+    return max((use(r) for r in rows if r["id"] in force), default=None)
+
+
+def slab_longitudinal_shear(flow, hf, fck, gamma_c, gamma_s, a_sf_provided):
+    """🪢 EN 1992-1-1 6.2.4 for the two shear planes at 2 h_f: v_Ed = `flow` / (2 h_f), v_Rd,max = nu f_cd sin(theta) cos(theta), A_sf f_yd / s_f >= v_Ed h_f cot(theta); theta = 45 degrees. Utilisation = the larger of the strut and the reinforcement ratio."""
     v_ed = flow / (2 * hf)
     nu = 0.6 * (1 - fck / 1e6 / 250)
     v_rd = nu * fck / gamma_c * math.sin(math.pi / 4) * math.cos(math.pi / 4)
@@ -147,8 +183,13 @@ def reduced_sagging(steel, fyd, beff, hc, fcc, red):
     """📐 Full-connection sagging moment with the reduced web strength: the concrete force is min(A_a f_yd, f_cc b_eff h_c) of the unreduced section, capped by the reduced steel force."""
     strength = web_strength(steel, fyd, red)
     nc = min(steel.area * fyd, fcc * beff * hc, float(np.sum(steel.area_strip * strength)))
-    x = nc / (fcc * beff)
-    return _axis_moment(steel, strength, nc, nc=nc, x=x, sagging=True)
+    moment = _axis_moment(steel, strength, nc, nc=nc, x=nc / (fcc * beff), sagging=True)
+    if fyd <= 355.1e6:
+        return moment
+    edges, force = np.cumsum(steel.area_strip * strength), float(np.sum(steel.area_strip * strength))
+    axis = float(np.interp((force - nc) / 2, edges, steel.depth))
+    beta = float(np.interp(axis / (steel.ys + steel.h), (0.15, 0.40), (1.0, 0.85)))
+    return max(beta * moment, min(moment, _axis_moment(steel, strength, 0.0, sagging=True)))
 
 
 def reduced_hogging(steel, fyd, as_total, fsd, y_rebar, red):
@@ -184,24 +225,24 @@ def stress_limit(steel, ys, beff, hc, n0, nl, m_a, m_g, m_q, fy, fck, transforme
 def punching(slab, f_ed, gamma_c, d_p, a_p, b_o, hc):
     """🔨 EN 1994-1-1 9.7.6 with EN 1992-1-1 6.2.2: V_p,Rd = C_crit h_c v_Rd,c, C_crit the perimeter at 2 d_p around the 200 mm square footprint (4 a + 2 pi 2 d_p), v_Rd,c = max((0.18 / gamma_c) k (100 rho f_ck)^(1/3), 0.035 k^(3/2) sqrt(f_ck)), k = min(2, 1 + sqrt(200 / d_p[mm])), rho = min(A_p / (b_o d_p), 0.02)."""
     fck = slab["fCkPa"] / 1e6
-    k = min(1 + math.sqrt(200 / (d_p * 1e3)), 2.0)
-    rho_l = min(a_p / (b_o * d_p), 0.02)
-    v_c = max(0.18 / gamma_c * k * (100 * rho_l * fck) ** (1 / 3), 0.035 * k ** 1.5 * math.sqrt(fck))
-    c_crit = 4 * PUNCHING_FOOTPRINT + 2 * math.pi * 2 * d_p
+    row = {name: numbers[0] for name, numbers in ROWS.table("1-1.slab.punching").items()}
+    k = min(1 + math.sqrt(row["size"] / (d_p * 1e3)), row["size-limit"])
+    rho_l = min(a_p / (b_o * d_p), row["ratio-limit"]) if b_o > 0 else row["ratio-limit"]
+    v_c = max(row["strength"] / gamma_c * k * (100 * rho_l * fck) ** (1 / 3), row["minimum"] * k ** 1.5 * math.sqrt(fck))
+    c_crit = 4 * PUNCHING_FOOTPRINT + 2 * math.pi * row["perimeter"] * d_p
     return f_ed / (c_crit * hc * v_c * 1e6)
 
 
 def stud_self_check():
-    """🧪 The per-stud twin against closed forms: ten equally spaced studs carry flow * L / 10 each, a stud on the middle belongs to both halves with half its resistance, the spacing and layout rows follow the stations (numpy is the third-party sampler)."""
+    """🧪 The per-stud twin against closed forms: ten equally spaced studs carry flow * L / 10 each, a stud on the middle belongs to both halves with half its resistance, the spacing row follows the stations (numpy is the third-party sampler)."""
     beam = {"id": "b", "support": "simplySupported", "spanM": 8.0}
     rows = [{"id": f"s{k}", "beamId": "b", "xM": (k + 0.5) * 0.8, "diameterM": 0.019, "heightM": 0.095, "fUPa": 450e6} for k in range(10)]
     unit = lambda r: 1.0
-    u = per_stud_utilisation(beam, rows, unit, 1000.0)
+    u = per_stud_utilisation(beam, rows, unit, lambda x: np.full(x.shape, 1000.0))
     assert abs(u - 1000.0 * 0.8) < 1e-6 * 800, u
     middle = [dict(rows[0], xM=2.0), dict(rows[1], xM=4.0), dict(rows[2], xM=6.0)]
     assert half_resistances(beam, middle, unit) == (1.5, 1.5)
     assert abs(stud_spacing(beam, 0.085, rows) - max(0.8 / 0.51, 0.095 / 0.8)) < 1e-9
-    assert stud_layout(beam, rows + [dict(rows[0], id="out", xM=9.0)]) == (11, 10)
     assert station_groups([dict(r, xM=0.5) for r in rows[:2]] + rows[2:3]) and [len(g) for g in station_groups(sorted([dict(rows[0], xM=0.5), dict(rows[1], xM=0.5004), dict(rows[2], xM=1.0)], key=lambda r: r["xM"]))] == [2, 1]
     return {"uniformForceN": u, "middleHalves": 1.5}
 

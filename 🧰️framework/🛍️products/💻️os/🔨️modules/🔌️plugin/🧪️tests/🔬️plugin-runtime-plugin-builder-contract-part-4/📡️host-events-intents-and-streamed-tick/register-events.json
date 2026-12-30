@@ -1,0 +1,8 @@
+[
+  {"window":"main-1","utility":"brush","tool":"fill","events":[]},
+  {"window":"main-2","utility":"pan","tool":"fill","events":[]},
+  {"window":"main-1","utility":"","tool":"","events":["main-1:brush:","app:fill:"]},
+  {"window":"main-1","utility":null,"tool":null,"events":[]},
+  {"window":"main-2","utility":"pan","tool":null,"events":[]},
+  {"window":"main-2","utility":"zoom","tool":"fill","events":["main-2:pan:zoom","app::fill"]}
+]

@@ -1,0 +1,112 @@
+[
+  {
+    "title": "live scan",
+    "active": "19:1",
+    "incoming": "19:1",
+    "source": "same",
+    "complete": false,
+    "scanned": 32,
+    "expectedScanned": 64,
+    "expectedActive": "19:2"
+  },
+  {
+    "title": "replayed previous slice",
+    "active": "19:2",
+    "incoming": "19:1",
+    "source": "same",
+    "complete": false,
+    "scanned": 64,
+    "expectedScanned": 64,
+    "expectedActive": "19:2"
+  },
+  {
+    "title": "A B A old effect",
+    "active": "21:1",
+    "incoming": "19:1",
+    "source": "same",
+    "complete": false,
+    "scanned": 32,
+    "expectedScanned": 32,
+    "expectedActive": "21:1"
+  },
+  {
+    "title": "other source with equal query",
+    "active": "22:1",
+    "incoming": "19:1",
+    "source": "different document",
+    "complete": false,
+    "scanned": 32,
+    "expectedScanned": 32,
+    "expectedActive": "22:1"
+  },
+  {
+    "title": "new canonical revision",
+    "active": "23:1",
+    "incoming": "19:1",
+    "source": "different revision",
+    "complete": false,
+    "scanned": 32,
+    "expectedScanned": 32,
+    "expectedActive": "23:1"
+  },
+  {
+    "title": "navigation advanced the live frontier",
+    "active": "19:1",
+    "incoming": "19:1",
+    "source": "same",
+    "complete": false,
+    "scanned": 47,
+    "expectedScanned": 79,
+    "expectedActive": "19:2"
+  },
+  {
+    "title": "completed scan retires its continuation",
+    "active": "19:2",
+    "incoming": "19:2",
+    "source": "same",
+    "complete": true,
+    "scanned": 64,
+    "expectedScanned": 96,
+    "expectedActive": null
+  },
+  {
+    "title": "cold preview index has no owner",
+    "active": null,
+    "incoming": "19:1",
+    "source": "same",
+    "complete": false,
+    "scanned": 0,
+    "expectedScanned": 0,
+    "expectedActive": null
+  },
+  {
+    "title": "noncanonical epoch",
+    "active": "19:1",
+    "incoming": "019:1",
+    "source": "same",
+    "complete": false,
+    "scanned": 32,
+    "expectedScanned": 32,
+    "expectedActive": "19:1"
+  },
+  {
+    "title": "noncanonical sequence",
+    "active": "19:1",
+    "incoming": "19:01",
+    "source": "same",
+    "complete": false,
+    "scanned": 32,
+    "expectedScanned": 32,
+    "expectedActive": "19:1"
+  },
+  {
+    "title": "missing arguments",
+    "active": "19:1",
+    "incoming": null,
+    "source": "same",
+    "complete": false,
+    "scanned": 32,
+    "expectedScanned": 32,
+    "expectedActive": "19:1"
+  }
+]

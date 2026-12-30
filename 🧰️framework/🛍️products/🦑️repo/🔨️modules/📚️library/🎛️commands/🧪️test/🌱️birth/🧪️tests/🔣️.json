@@ -565,5 +565,107 @@
     ],
     "received": true,
     "expected": "received"
+  },
+  {
+    "name": "closed release component export",
+    "argv": [
+      "components",
+      "export-model",
+      "cad",
+      "hub/components/cad",
+      "/private/models"
+    ],
+    "received": false,
+    "expected": "build",
+    "environment": {
+      "SEMIO_BUILD_MODE": "release"
+    }
+  },
+  {
+    "name": "component export without a release mode",
+    "argv": [
+      "components",
+      "export-model",
+      "cad",
+      "hub/components/cad",
+      "/private/models"
+    ],
+    "received": false,
+    "expected": "workspace"
+  },
+  {
+    "name": "prototype component export",
+    "argv": [
+      "components",
+      "export-model",
+      "cad",
+      "hub/components/cad",
+      "/private/models"
+    ],
+    "received": false,
+    "expected": "workspace",
+    "environment": {
+      "SEMIO_BUILD_MODE": "prototype"
+    }
+  },
+  {
+    "name": "component export missing parent",
+    "argv": [
+      "components",
+      "export-model",
+      "cad",
+      "hub/components/cad"
+    ],
+    "received": false,
+    "expected": "workspace",
+    "environment": {
+      "SEMIO_BUILD_MODE": "release"
+    }
+  },
+  {
+    "name": "component export additional flags",
+    "argv": [
+      "components",
+      "export-model",
+      "cad",
+      "hub/components/cad",
+      "/private/models",
+      "--extra"
+    ],
+    "received": false,
+    "expected": "workspace",
+    "environment": {
+      "SEMIO_BUILD_MODE": "release"
+    }
+  },
+  {
+    "name": "component export rejects a flag as path",
+    "argv": [
+      "components",
+      "export-model",
+      "cad",
+      "hub/components/cad",
+      "--other"
+    ],
+    "received": false,
+    "expected": "workspace",
+    "environment": {
+      "SEMIO_BUILD_MODE": "release"
+    }
+  },
+  {
+    "name": "received component export retains authority",
+    "argv": [
+      "components",
+      "export-model",
+      "cad",
+      "hub/components/cad",
+      "/private/models"
+    ],
+    "received": true,
+    "expected": "received",
+    "environment": {
+      "SEMIO_BUILD_MODE": "release"
+    }
   }
 ]

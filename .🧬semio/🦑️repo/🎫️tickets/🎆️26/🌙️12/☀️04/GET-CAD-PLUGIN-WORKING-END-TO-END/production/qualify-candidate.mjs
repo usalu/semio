@@ -1,7 +1,17 @@
-import { join } from "node:path";
+import { lstat, realpath } from "node:fs/promises";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { createQualificationReceipt, productionGates, publishQualificationReceipt } from "./cad-qualification-receipt.mjs";
+import { qualificationChild } from "./qualification-child-environment.mjs";
 import { serveStaticSite } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts";
 
-const [stage, release, core, ...selected] = process.argv.slice(2);
+const [stage, release, core, ...options] = process.argv.slice(2);
+const receiptFlag = "--qualification-receipt=";
+const outputs = options.filter(option => option.startsWith(receiptFlag));
+const selected = options.filter(option => !option.startsWith(receiptFlag));
+const strict = selected.length === 1 && selected[0] === "production";
+if (selected.includes("production") !== strict || outputs.length !== Number(strict)) {
+  throw Error("Production requires exactly: production --qualification-receipt=<new generated path>");
+}
 if (!stage || !/^[0-9a-f]{12}$/.test(release) || !/^[0-9a-f]{64}$/.test(core)) {
   throw new Error("Usage: qualify-candidate.mjs stage release core-sha256 [gate ...]");
 }
@@ -21,6 +31,35 @@ const pins = {
   CAD_EXPECTED_INDEX_SHA256: await sha256("index.html"),
   CAD_EXPECTED_PACKED_SHA256: await sha256(manifestName),
 };
+let output;
+if (strict) {
+  const path = resolve(outputs[0].slice(receiptFlag.length));
+  const folder = await realpath(dirname(path));
+  const generated = await realpath(join(ticket, "🗑️generated"));
+  const distance = relative(generated, folder);
+  output = join(folder, basename(path));
+  const canonicalStage = await realpath(stage);
+  if (distance === ".." || distance.startsWith(".." + sep) || resolve(generated, distance) !== folder ||
+      output === canonicalStage || output.startsWith(canonicalStage + sep) || output.length > 256) {
+    throw Error("Use a new receipt path under the ticket generated folder outside the stage");
+  }
+  const prior = await lstat(output).catch(error => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  if (prior) throw Error("The qualification receipt path already exists");
+}
+const receiptName = ".static-site.json";
+const receiptSha = strict ? await sha256(receiptName) : null;
+async function verifyPackedFiles() {
+  const checker = Bun.spawn(["repo", "tools", "exec", "--light", "python", "--", "-I",
+    join(ticket, "production/verify-cad-native-site.py"), stage, "--require-extensions"], {
+    stdout: "inherit", stderr: "inherit",
+  });
+  if (await checker.exited !== 0 || await sha256(receiptName) !== receiptSha) {
+    throw new Error("The candidate files differ from the production release receipt");
+  }
+}
+if (strict) await verifyPackedFiles();
 const {server, origin} = await serveStaticSite(stage);
 const web = new URL("/", origin).href;
 const cad = new URL("/?plugin=cad&role=editor&example=default", origin).href;
@@ -50,35 +89,51 @@ const optionalGates = {
   "extension-runtime": ["production/cad-extension-runtime-gate.mjs", [cad], {...pins, CAD_REQUIRE_EXTENSIONS: "1", CAD_REQUIRE_EXTENSION_AUTOLOAD: "1"}],
   "extension-inspector": ["production/native-extension-inspector-run.mjs", [cad], pins],
   startup: ["production/cad-startup-resources.mjs", [cad], pins],
+  "startup-cache-pause": ["production/cad-startup-cache-pause-run.mjs", [cad], pins],
   "action-inventory": ["production/actions-run.mjs", [cad], { ...pins, LIST: "1", PANEL: "1" }],
   "tool-starts": ["production/cad-tool-starts-run.mjs", [cad], pins],
+  "german-tool-starts": ["production/cad-tool-starts-run.mjs", [cad, "--german"], pins],
   "boolean-preview": ["production/cad-boolean-preview-run.mjs", [cad], pins],
   "isolated-select-all": ["production/cad-isolated-select-all-run.mjs", [cad], pins],
 };
 const fullRelease = [...Object.keys(gates), ...Object.keys(optionalGates)];
-const names = selected.length ? [...new Set(selected.flatMap(name => name === "production" ? fullRelease : [name]))] : Object.keys(gates);
-const production = selected.includes("production")
-  ? { CAD_REQUIRE_EMPTY_NEW: "1", CAD_PREVIEW_HOPS: "0", CAD_PREVIEW_CONFIRM_DIAGNOSTIC: "0" }
-  : {};
-let failures = 0;
+const names = strict ? productionGates : selected.length ? [...new Set(selected)] : Object.keys(gates);
+const results = [];
+let postVerified = false;
 try {
+  if (strict && (fullRelease.length !== productionGates.length ||
+      fullRelease.some((name, index) => name !== productionGates[index]))) {
+    throw Error("Production gate policy differs from the runner catalogue");
+  }
   for (const name of names) {
     const catalogue = Object.hasOwn(optionalGates, name) ? optionalGates : gates;
     if (!Object.hasOwn(catalogue, name)) throw new Error("Unknown gate " + name);
     const [script, args, env] = catalogue[name];
     console.log("Browser gate", release, name, "starting");
-    const child = Bun.spawn([process.execPath, join(ticket, script), ...args], {
-      env: {...process.env, ...production, ...env}, stdout: "inherit", stderr: "inherit",
-    });
+    const invocation = qualificationChild([process.execPath, join(ticket, script), ...args], process.env, strict, env);
+    const child = Bun.spawn(invocation.command, {env: invocation.env, stdout: "inherit", stderr: "inherit"});
     const code = await child.exited;
     console.log("Browser gate", release, name, "exit", code);
-    if (code !== 0) failures++;
+    results.push({name, exit: code});
   }
   if (await sha256("index.html") !== pins.CAD_EXPECTED_INDEX_SHA256 || await sha256(manifestName) !== pins.CAD_EXPECTED_PACKED_SHA256) {
     throw new Error("The candidate changed during browser qualification");
   }
+  if (strict) {
+    await verifyPackedFiles();
+    postVerified = true;
+  }
 } finally {
   server.closeAllConnections();
-  await new Promise(resolve => server.close(resolve));
+  await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 }
-process.exitCode = failures ? 1 : 0;
+const failed = results.some(({exit}) => exit !== 0);
+if (output && !failed) {
+  const receipt = createQualificationReceipt({
+    release, coreSha256: core, indexSha256: pins.CAD_EXPECTED_INDEX_SHA256,
+    manifestSha256: pins.CAD_EXPECTED_PACKED_SHA256, packedReceiptSha256: receiptSha,
+  }, results, strict, postVerified);
+  await publishQualificationReceipt(output, receipt);
+  console.log("CAD production qualification receipt", output);
+}
+process.exitCode = failed ? 1 : 0;

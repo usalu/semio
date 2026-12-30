@@ -1,0 +1,11 @@
+# Scoped Receiving Native Selector
+
+The direct schema-backed unit `component::work::tests::scoped_receiving_has_typed_non_retirement_ownership` belongs to package `semio-framework-job-receiving` and verifies only classification of `ReceiveScoped`. Its narrow public selector after the native CLI is current is:
+
+```sh
+SEMIO_UNIT_CACHE=off SEMIO_REPO_SELF_REINSTALL=off repo cargo --configuration=prototype --offload=never --parallelism=1 --store=shared -- test --offline --locked --manifest-path '🧰️framework/🔨️modules/🧵️job/🛬️receiving/📦️packages/🦀️rust/Cargo.toml' -p semio-framework-job-receiving --lib 'component::work::tests::scoped_receiving_has_typed_non_retirement_ownership' -- --exact
+```
+
+The genuine Source fixture `🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/receiving-floor.rs` contains `receiving_floor::typed_receiving_values_use_the_actual_original_scope_and_exact_quote` and `receiving_floor::scoped_typed_observation_reports_actual_receipt_and_retains_refusal`, mounted in the `semio-framework-job-context` integration target `original-native-progress`. The former exercises actual Source and quote for the two typed value entry points; the latter intends to assert actual charged Work/progress, output retention and call/observer refusal ordering. The live Source now includes `with_native_receiving_scoped_test` and the restored schema-backed test values. The native verdict is pending. Its selection is `repo cargo --configuration=prototype --offload=never --parallelism=1 --store=shared -- test --offline --locked --manifest-path '🧰️framework/🔨️modules/🧵️job/⏱️context/📦️packages/🦀️rust/Cargo.toml' -p semio-framework-job-context --test original-native-progress --features testkit receiving_floor::scoped_typed_observation_reports_actual_receipt_and_retains_refusal -- --exact`.
+
+No currently identified test directly drives `ReceiveScoped` through the real dispatcher and then attempts stale or foreign Source use while asserting observation cannot run. Add a genuine issuer-backed integration case for that boundary and post-`finish_scope` result ordering after the current Base repair; the classification unit and mock/neutral vectors do not establish it. This note is read-only research: no compiler was started.

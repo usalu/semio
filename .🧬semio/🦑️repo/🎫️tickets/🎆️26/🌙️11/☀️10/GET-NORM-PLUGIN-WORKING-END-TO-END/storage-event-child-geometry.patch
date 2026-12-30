@@ -1,0 +1,11 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🦀️.rs
+@@ -54,6 +54,7 @@ static CONTRACT: LazyLock<Contract> = LazyLock::new(|| {
+     let subset = schema.as_object_mut().unwrap().get_mut("definitions").unwrap().as_object_mut().unwrap();
+     subset.insert("Allocation", allocation);
+     subset.insert("State", definitions["State"].clone());
++    subset.insert("ChildGeometry", definitions["ChildGeometry"].clone());
+     subset.insert("Event", event);
+     let mut receipt = decode(RECEIPT_SCHEMA, RECEIPT_SCHEMA.len(), &|| false).expect("cache charge schema");
+     receipt.as_object_mut().unwrap().remove("definitions");

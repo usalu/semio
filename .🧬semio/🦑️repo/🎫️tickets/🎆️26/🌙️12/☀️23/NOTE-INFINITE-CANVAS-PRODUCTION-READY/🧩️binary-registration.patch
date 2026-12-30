@@ -1,0 +1,150 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/📦️packages/🦀️rust/Cargo.toml
+@@ -15,14 +15,17 @@
+ [lib]
+ path = "../../🦀️.rs"
+ 
++[features]
++registration = ["dep:semio-s-artifact-stdio-binary-editor", "dep:semio-s-artifact-stdio-binary-io-registry"]
++
+ [dependencies]
+ semio-framework-value-native-decoding = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+-semio-s-artifact-stdio-binary-editor = { path = "../../🏅️standards/🔖️raw/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-binary-editor = { path = "../../🏅️standards/🔖️raw/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust", optional = true }
+ semio-os-command = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-binary-snapshot = { path = "../../🏅️standards/🔖️raw/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-binary-schema = { path = "../../🏅️standards/🔖️raw/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-binary-mutations = { path = "../../🏅️standards/🔖️raw/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust" }
+-semio-s-artifact-stdio-binary-io-registry = { path = "../../🏅️standards/🔖️raw/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-binary-io-registry = { path = "../../🏅️standards/🔖️raw/📦️packages/🦀️rust", optional = true }
+ semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+ semio-framework-artifact-reference = { workspace = true }
+ semio-framework-dsl-record-derive = { path = "../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/🦀️.rs
+@@ -10,6 +10,7 @@
+ 
+ pub use semio_s_artifact_stdio_contract::{apply_mutation, apply_mutation_checked, mutation_from_payload_json, mutation_inverse, mutation_payload_json, MutationRefusal};
+ 
++#[cfg(feature = "registration")]
+ pub use semio_s_artifact_stdio_binary_io_registry::BinaryApps;
+ 
+ pub use schema::diff::BinaryDiff;
+@@ -31,10 +32,13 @@
+ 
+ pub use semio_s_artifact_stdio_binary_snapshot::{native_codecs};
+ 
++#[cfg(feature = "registration")]
+ pub use semio_s_artifact_stdio_binary_io_registry::{contribution};
+ 
++#[cfg(feature = "registration")]
+ pub use semio_s_artifact_stdio_binary_io_registry::{artifact, artifact_kind, assembly, declaration};
+ //#region 🚪️DerivedIoRegistry
++#[cfg(feature = "registration")]
+ pub use semio_s_artifact_stdio_binary_io_registry::io_registry;
+ //#endregion 🚪️DerivedIoRegistry
+ 
+@@ -44,6 +48,7 @@
+     pub mod v_raw {
+         // 🌳️ Standard root (ticket 26/08/17/CLEAN-ARTIFACT-STANDARD-SUBSET-MECHANISM, W2-P
+         // pilot): `standard() -> StandardDeclaration`, mounts subset `any` below.
++        #[cfg(feature = "registration")]
+         pub use semio_s_artifact_stdio_binary_io_registry::standards::v_raw::*;
+         
+ 
+@@ -58,6 +63,7 @@
+         // via this artifact's own top-level `engine` re-export below) — left callable at
+         // this exact path via a pure re-export of `subsets::any::io::register` (itself
+         // unchanged).
++        #[cfg(feature = "registration")]
+         pub use semio_s_artifact_stdio_binary_io_registry::standards::v_raw::engine;
+         #[path = "."]
+         pub mod subsets {
+@@ -68,6 +74,7 @@
+                 // viewer/editor/examples children mounted below (and `crate::editor::binary`/
+                 // `crate::viewer::binary`, mounted at the plugin's top-level `editor`/`viewer`
+                 // modules, not here — see that file's own doc comment).
++                #[cfg(feature = "registration")]
+                 pub use semio_s_artifact_stdio_binary_io_registry::standards::v_raw::subsets::any::*;
+                 
+ 
+@@ -82,12 +89,15 @@
+                 }
+                 #[path = "."]
+                 pub mod io {
++                    #[cfg(feature = "registration")]
+                     pub use semio_s_artifact_stdio_binary_io_registry::standards::v_raw::subsets::any::io::*;
+ pub mod binary {
++    #[cfg(feature = "registration")]
+     pub use semio_s_artifact_stdio_binary_io_registry::standards::v_raw::subsets::any::io::binary::*;
+     pub use semio_s_artifact_stdio_binary_snapshot::standards::v_raw::subsets::any::io::binary::inferences;
+ }
+ pub mod text {
++    #[cfg(feature = "registration")]
+     pub use semio_s_artifact_stdio_binary_io_registry::standards::v_raw::subsets::any::io::text::*;
+     pub use semio_s_artifact_stdio_binary_snapshot::standards::v_raw::subsets::any::io::text::inferences;
+ }
+@@ -104,12 +114,14 @@
+ pub mod schema {
+     pub use super::standards::v_raw::subsets::any::schema::*;
+ }
++#[cfg(feature = "registration")]
+ pub mod engine {
+     pub use super::standards::v_raw::engine::*;
+ }
+ 
+ pub use semio_s_artifact_stdio_binary_snapshot::examples;
+ 
++#[cfg(feature = "registration")]
+ #[path = "."]
+ pub mod editor {
+     #[path = "."]
+@@ -131,6 +143,7 @@
+     }
+ }
+ 
++#[cfg(feature = "registration")]
+ #[path = "."]
+ pub mod viewer {
+     #[path = "."]
+@@ -151,6 +164,7 @@
+     }
+ }
+ 
++#[cfg(feature = "registration")]
+ pub use crate::standards::v_raw::subsets::any::io::{BinaryBuilderConstruction, BinaryParts, BinaryAnalyzerAnalysis, BinaryBuilderFacets, BinaryBuilder, BinaryAnalyzer, BinaryComposer};
+ 
+ #[cfg(test)]
+--- a/🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust/Cargo.toml
++++ b/🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust/Cargo.toml
+@@ -72,7 +72,7 @@
+ semio-hub-stdio-semio = { workspace = true }
+ semio-hub-stdio-binary = { workspace = true }
+ # 🧩️ Composition Test Dependencies
+-semio-s-artifact-stdio-binary = { workspace = true }
++semio-s-artifact-stdio-binary = { workspace = true, features = ["registration"] }
+ semio-s-artifact-stdio-txt = { workspace = true }
+ semio-s-artifact-stdio-xml = { workspace = true }
+ semio-s-artifact-stdio-deflate = { workspace = true }
+--- a/🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔢️binary/📦️packages/🦀️rust/Cargo.toml
++++ b/🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔢️binary/📦️packages/🦀️rust/Cargo.toml
+@@ -21,7 +21,7 @@
+ semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+ semio-framework-value-derive-root = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
+ # 🧩️ Composition Dependencies
+-semio-s-artifact-stdio-binary = { workspace = true }
++semio-s-artifact-stdio-binary = { workspace = true, features = ["registration"] }
+ semio-s-artifact-stdio-deflate = { workspace = true }
+ semio-s-artifact-stdio-zip = { workspace = true }
+ semio-s-artifact-stdio-epw = { workspace = true }
+--- a/🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📦️packages/🦀️rust/Cargo.toml
++++ b/🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📦️packages/🦀️rust/Cargo.toml
+@@ -34,7 +34,7 @@
+ semio-s-artifact-stdio-contract = { workspace = true }
+ pack = { workspace = true }
+ # 🧩️ Composition Dependencies
+-semio-s-artifact-stdio-binary = { workspace = true }
++semio-s-artifact-stdio-binary = { workspace = true, features = ["registration"] }
+ semio-s-artifact-stdio-txt = { workspace = true }
+ semio-s-artifact-stdio-xml = { workspace = true }
+ semio-s-artifact-stdio-deflate = { workspace = true }

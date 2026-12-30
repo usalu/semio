@@ -1,3 +1,4 @@
+use super::unit::report_of;
 use super::*;
 use scene::projection::{ProjectionContext, SceneProjector};
 use scene::projection_kit::placements_of;
@@ -44,10 +45,6 @@ mod norm_index {
             Evaluation { report_seq: self.1, reports: self.0.clone(), ..Evaluation::default() }
         }
     }
-}
-
-fn report_of(document: &En1998Snapshot) -> CheckReport {
-    semio_s_artifact_norm_en1998_inferences::check_full_seismic(document)
 }
 
 fn start() -> En1998Snapshot {
@@ -136,6 +133,21 @@ fn an_unrelated_edit_rebuilds_only_the_edited_fragment() {
     place(&mut document, "many-19".into(), 7.0, 0.5);
     incremental(&mut projector, &mut held, &document, &report);
     assert!(projector.cache().misses() <= 4, "misses {}", projector.cache().misses());
+}
+
+/// 🌍️ Under the EN annex the ground type follows the soil layers of the foundations: a softer profile redraws every fragment that shows a spectrum, also while the report still is the one before the edit.
+#[test]
+fn a_softer_soil_layer_redraws_every_spectrum_under_the_en_annex() {
+    let mut document = En1998Snapshot::full_showcase();
+    document.annex = semio_s_plugin_norm_compliance::AnnexChoice::En;
+    document.soil_layers.iter_mut().for_each(|layer| layer.shear_wave_velocity_m_s = 900.0);
+    let report = report_of(&document);
+    let (mut projector, mut held) = (SceneProjector::new(Kit::<En1998Kit>::default()), norm_index::Held::default());
+    incremental(&mut projector, &mut held, &document, &report);
+    let firm = response::site(&document);
+    document.soil_layers.iter_mut().for_each(|layer| layer.shear_wave_velocity_m_s = 150.0);
+    assert_ne!(firm.s, response::site(&document).s, "the softer profile changes the soil factor");
+    assert_eq!(incremental(&mut projector, &mut held, &document, &report), full(&document, &report));
 }
 
 /// ⏱️ Sorts one scenario's timings, prints its `[latency] <code>/scene-<scenario>` line (p50, p95 and the budget) and asserts the p95 against it in release builds only (the documented rule of the latency gates; the figure is still printed); `cold` is the first projection of a fresh projector (one sample, its own budget), `drag` a placement that changes every step, `commit` a real edit followed by its checks and projection.

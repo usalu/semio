@@ -1,0 +1,1009 @@
+[
+ {
+  "id": "ndp.en1990.working-life.category-1.min",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table 2.1",
+  "symbol": "min working life, category 1",
+  "recommended": 10.0,
+  "naDe": 10.0,
+  "unit": "a",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table 2.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.working-life.category-1.max",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table 2.1",
+  "symbol": "max working life, category 1",
+  "recommended": 10.0,
+  "naDe": 10.0,
+  "unit": "a",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table 2.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.working-life.category-2.min",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table 2.1",
+  "symbol": "min working life, category 2",
+  "recommended": 10.0,
+  "naDe": 10.0,
+  "unit": "a",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table 2.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.working-life.category-2.max",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table 2.1",
+  "symbol": "max working life, category 2",
+  "recommended": 30.0,
+  "naDe": 30.0,
+  "unit": "a",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table 2.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.working-life.category-3.min",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table 2.1",
+  "symbol": "min working life, category 3",
+  "recommended": 15.0,
+  "naDe": 15.0,
+  "unit": "a",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table 2.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.working-life.category-3.max",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table 2.1",
+  "symbol": "max working life, category 3",
+  "recommended": 30.0,
+  "naDe": 30.0,
+  "unit": "a",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table 2.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.working-life.category-4.min",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table 2.1",
+  "symbol": "min working life, category 4",
+  "recommended": 50.0,
+  "naDe": 50.0,
+  "unit": "a",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table 2.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.working-life.category-4.max",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table 2.1",
+  "symbol": "max working life, category 4",
+  "recommended": 50.0,
+  "naDe": 50.0,
+  "unit": "a",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table 2.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.working-life.category-5.min",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table 2.1",
+  "symbol": "min working life, category 5",
+  "recommended": 100.0,
+  "naDe": 100.0,
+  "unit": "a",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table 2.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.working-life.category-5.max",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table 2.1",
+  "symbol": "max working life, category 5",
+  "recommended": 100.0,
+  "naDe": 100.0,
+  "unit": "a",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table 2.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.a2.working-life",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "A2.1(1)",
+  "symbol": "working life of a bridge",
+  "recommended": 100.0,
+  "naDe": 100.0,
+  "unit": "a",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "A2.1(1)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-b.dsl.rc1",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table B4",
+  "symbol": "DSL for RC1",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table B4"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-b.dsl.rc2",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table B4",
+  "symbol": "DSL for RC2",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table B4"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-b.dsl.rc3",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table B4",
+  "symbol": "DSL for RC3",
+  "recommended": 3.0,
+  "naDe": 3.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table B4"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-b.il.rc1",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table B5",
+  "symbol": "IL for RC1",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table B5"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-b.il.rc2",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table B5",
+  "symbol": "IL for RC2",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table B5"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-b.il.rc3",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table B5",
+  "symbol": "IL for RC3",
+  "recommended": 3.0,
+  "naDe": 3.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table B5"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-b.rc-of-cc.rc1",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "B3.2",
+  "symbol": "RC for CC1",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "B3.2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-b.rc-of-cc.rc2",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "B3.2",
+  "symbol": "RC for CC2",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "B3.2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-b.rc-of-cc.rc3",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "B3.2",
+  "symbol": "RC for CC3",
+  "recommended": 3.0,
+  "naDe": 3.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "B3.2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-known.n-1",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V known, n = 1",
+  "recommended": 2.31,
+  "naDe": 2.31,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-known.n-2",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V known, n = 2",
+  "recommended": 2.01,
+  "naDe": 2.01,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-known.n-3",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V known, n = 3",
+  "recommended": 1.89,
+  "naDe": 1.89,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-known.n-4",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V known, n = 4",
+  "recommended": 1.83,
+  "naDe": 1.83,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-known.n-5",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V known, n = 5",
+  "recommended": 1.8,
+  "naDe": 1.8,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-known.n-6",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V known, n = 6",
+  "recommended": 1.77,
+  "naDe": 1.77,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-known.n-8",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V known, n = 8",
+  "recommended": 1.74,
+  "naDe": 1.74,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-known.n-10",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V known, n = 10",
+  "recommended": 1.72,
+  "naDe": 1.72,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-known.n-20",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V known, n = 20",
+  "recommended": 1.68,
+  "naDe": 1.68,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-known.n-30",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V known, n = 30",
+  "recommended": 1.67,
+  "naDe": 1.67,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-known.n-inf",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V known, n = inf",
+  "recommended": 1.64,
+  "naDe": 1.64,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-unknown.n-3",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V unknown, n = 3",
+  "recommended": 3.37,
+  "naDe": 3.37,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-unknown.n-4",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V unknown, n = 4",
+  "recommended": 2.63,
+  "naDe": 2.63,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-unknown.n-5",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V unknown, n = 5",
+  "recommended": 2.33,
+  "naDe": 2.33,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-unknown.n-6",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V unknown, n = 6",
+  "recommended": 2.18,
+  "naDe": 2.18,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-unknown.n-8",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V unknown, n = 8",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-unknown.n-10",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V unknown, n = 10",
+  "recommended": 1.92,
+  "naDe": 1.92,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-unknown.n-20",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V unknown, n = 20",
+  "recommended": 1.76,
+  "naDe": 1.76,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-unknown.n-30",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V unknown, n = 30",
+  "recommended": 1.73,
+  "naDe": 1.73,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-n.v-unknown.n-inf",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D1",
+  "symbol": "k_n, V unknown, n = inf",
+  "recommended": 1.64,
+  "naDe": 1.64,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-d-n.v-known.n-1",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D2",
+  "symbol": "k_d,n, V known, n = 1",
+  "recommended": 4.36,
+  "naDe": 4.36,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-d-n.v-known.n-2",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D2",
+  "symbol": "k_d,n, V known, n = 2",
+  "recommended": 3.77,
+  "naDe": 3.77,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-d-n.v-known.n-3",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D2",
+  "symbol": "k_d,n, V known, n = 3",
+  "recommended": 3.56,
+  "naDe": 3.56,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-d-n.v-known.n-4",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D2",
+  "symbol": "k_d,n, V known, n = 4",
+  "recommended": 3.44,
+  "naDe": 3.44,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-d-n.v-known.n-5",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D2",
+  "symbol": "k_d,n, V known, n = 5",
+  "recommended": 3.37,
+  "naDe": 3.37,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-d-n.v-known.n-6",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D2",
+  "symbol": "k_d,n, V known, n = 6",
+  "recommended": 3.33,
+  "naDe": 3.33,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-d-n.v-known.n-8",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D2",
+  "symbol": "k_d,n, V known, n = 8",
+  "recommended": 3.27,
+  "naDe": 3.27,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-d-n.v-known.n-10",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D2",
+  "symbol": "k_d,n, V known, n = 10",
+  "recommended": 3.23,
+  "naDe": 3.23,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-d-n.v-known.n-20",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D2",
+  "symbol": "k_d,n, V known, n = 20",
+  "recommended": 3.16,
+  "naDe": 3.16,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-d-n.v-known.n-30",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D2",
+  "symbol": "k_d,n, V known, n = 30",
+  "recommended": 3.13,
+  "naDe": 3.13,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.annex-d.k-d-n.v-known.n-inf",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "Table D2",
+  "symbol": "k_d,n, V known, n = inf",
+  "recommended": 3.04,
+  "naDe": 3.04,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "Table D2"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.form.alpha_dominant",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "C.7",
+  "symbol": "alpha of the dominant variable outside the range",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "C.7"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1990.form.alpha_other",
+  "code": "EN 1990",
+  "part": "",
+  "clause": "C.7",
+  "symbol": "alpha of the other variable outside the range",
+  "recommended": 0.4,
+  "naDe": 0.4,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1990",
+   "edition": "to be recorded at verification",
+   "locator": "C.7"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ }
+]

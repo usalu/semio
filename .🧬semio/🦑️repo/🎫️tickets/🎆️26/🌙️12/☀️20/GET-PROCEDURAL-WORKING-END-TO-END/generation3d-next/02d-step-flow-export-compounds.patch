@@ -1,0 +1,473 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-22 23:53:54
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-22 23:56:02
+@@ -648,7 +648,8 @@
+     }
+ 
+     fn source_depth(self, session: &Session, input: &Dictionary) -> Result<usize, ValueError> {
+-        if matches!(self, Self::ExportObj | Self::ExportStl | Self::ExportStep) { return session.certified_solid_depth(geometry_handle(input, "geometry")?); }
++        if matches!(self, Self::ExportStep) { return session.original_exchange_depth(geometry_handle(input, "geometry")?); }
++        if matches!(self, Self::ExportObj | Self::ExportStl) { return session.certified_solid_depth(geometry_handle(input, "geometry")?); }
+         if matches!(self, Self::CompoundCut) {
+             return Ok(session.certified_solid_depth(geometry_handle(input, "target")?)?.max(dictionary_depth(input)));
+         }
+@@ -1972,8 +1973,8 @@
+ 
+ fn step_export_source<T>(session: &Session, input: &Dictionary, read: impl FnOnce(StepWriteSource<'_>) -> Result<T, ValueError>) -> Result<T, ValueError> {
+     let handle = geometry_handle(input, "geometry")?;
+-    session.with_original_certified_solid(handle, |body, solid, revision, depth| {
+-        read(StepWriteSource { body, solid, revision, handle, depth })
++    session.with_original_exchange_solids(handle, |body, solids, revision, depth| {
++        read(StepWriteSource { body, solids, revision, handle, depth })
+     })
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/iso-box-paid.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/iso-box-paid.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/iso-box-paid.rs	2026-12-22 23:56:02
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/iso-box-paid.rs	2026-12-22 23:56:02
+@@ -135,7 +135,7 @@
+     let close_cases = include_str!("iso-step-close.tsv").lines().map(|line| line.split_once('\t').unwrap()).collect::<Vec<_>>();
+     assert_eq!(close_cases, [("before-allocation", "0"), ("allocated-before-ready", "owned"), ("transferred", "0"), ("repeated-close", "0")]);
+     let make_writer = || capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| {
+-        Ok(StepWrite::new(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, StepLengthUnit::Metres))
++        Ok(StepWrite::new(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, StepLengthUnit::Metres))
+     }).unwrap();
+     let mut before = make_writer();
+     assert_eq!(before.output_capacity(), 0);
+@@ -151,7 +151,7 @@
+         let step = caller.turn(grant, |cx| {
+             let (step, work) = cx.with_original_effect(cx.retained_grant(), |_, effect| {
+                 capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| {
+-                    partial.step(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, effect)
++                    partial.step(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, effect)
+                 })
+             })?.unwrap();
+             let progress = step?;
+@@ -173,20 +173,20 @@
+     assert_eq!(paid_writer_close(&mut partial, &mut caller, grant), RetainedCloneProgress::default());
+     drop(partial);
+     use semio_s_artifact_stdio_step_geometry::geometry::{StepDelivery, StepDeliveryStep};
+-    let mut delivery = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, StepLengthUnit::Metres, 1 << 19))).unwrap();
++    let mut delivery = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, StepLengthUnit::Metres, 1 << 19))).unwrap();
+     let mut saw_denied = false;
+     let mut measured = 0;
+     for _ in 0..1_000_000 {
+-        let demand = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.demand(StepWriteSource { body, solid, revision, handle: &writer_key, depth })).unwrap();
++        let demand = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.demand(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth })).unwrap();
+         if demand.capacity_bytes > 0 && !saw_denied {
+             measured = demand.capacity_bytes;
+             let loan = RetainedCloneGrant { maximum_release_bytes: 0, ..grant };
+-            let denied = caller.turn(loan, |cx| { let (result, work) = cx.with_original_effect(loan, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.step(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }).unwrap();
++            let denied = caller.turn(loan, |cx| { let (result, work) = cx.with_original_effect(loan, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.step(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }).unwrap();
+             assert_eq!(denied.progress(), RetainedCloneProgress::default());
+             assert_eq!(delivery.output_capacity(), 0);
+             saw_denied = true;
+         }
+-        let (turn, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.step(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }));
++        let (turn, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.step(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }));
+         let turn = turn.unwrap(); assert_eq!((heap.requested_bytes, heap.released_bytes), (turn.progress().retained_capacity_bytes, turn.progress().released_bytes));
+         match turn { StepDeliveryStep::Ready(_) => break, StepDeliveryStep::Refused(_) => panic!("box must fit"), _ => {} }
+     }
+@@ -196,9 +196,9 @@
+     assert_eq!(delivery_capacity, measured);
+     let mut bridge_output = None;
+     let denied = RetainedCloneGrant { maximum_copy_bytes: 0, ..grant };
+-    let progress = caller.turn(denied, |cx| { let (result, work) = cx.with_original_effect(denied, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.transfer(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, &mut bridge_output, effect)))?.unwrap(); cx.consume_work(work); let progress = result?; cx.consume_retained(progress)?; Ok(progress) }).unwrap();
++    let progress = caller.turn(denied, |cx| { let (result, work) = cx.with_original_effect(denied, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.transfer(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, &mut bridge_output, effect)))?.unwrap(); cx.consume_work(work); let progress = result?; cx.consume_retained(progress)?; Ok(progress) }).unwrap();
+     assert_eq!(progress, RetainedCloneProgress::default()); assert!(bridge_output.is_none()); assert_eq!(delivery.output_capacity(), delivery_capacity);
+-    let progress = caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.transfer(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, &mut bridge_output, effect)))?.unwrap(); cx.consume_work(work); let progress = result?; cx.consume_retained(progress)?; Ok(progress) }).unwrap();
++    let progress = caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| delivery.transfer(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, &mut bridge_output, effect)))?.unwrap(); cx.consume_work(work); let progress = result?; cx.consume_retained(progress)?; Ok(progress) }).unwrap();
+     assert_eq!(progress.copied_items, 1);
+     assert_eq!(bridge_output.as_ref().unwrap().capacity(), delivery_capacity);
+     assert_eq!(delivery.output_capacity(), 0);
+@@ -206,10 +206,10 @@
+     caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| delivery.close_step(effect))?.unwrap(); cx.consume_work(work); let progress = result?.progress(); cx.consume_retained(progress)?; Ok(progress) }).unwrap();
+     assert!(delivery.terminal_is_empty());
+     drop(delivery);
+-    let mut cancelled = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, StepLengthUnit::Metres, 1 << 19))).unwrap();
++    let mut cancelled = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, StepLengthUnit::Metres, 1 << 19))).unwrap();
+     for _ in 0..1_000_000 {
+         if cancelled.output_capacity() > 0 { break; }
+-        caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| cancelled.step(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }).unwrap();
++        caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| cancelled.step(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }).unwrap();
+     }
+     let cancelled_capacity = cancelled.output_capacity(); assert!(cancelled_capacity > 0 && !cancelled.ready());
+     cancelled.begin_close();
+@@ -222,11 +222,11 @@
+     assert_eq!(progress, RetainedCloneProgress::default()); drop(cancelled);
+     let cases = include_str!("iso-step-delivery.tsv").lines().map(|line| line.split_once('\t').unwrap()).collect::<Vec<_>>();
+     assert_eq!(cases, [("release-denied", "pending"), ("limit-exceeded", "refused"), ("complete", "transferred"), ("cancel", "closed")]);
+-    let mut limited = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, StepLengthUnit::Metres, 1))).unwrap();
++    let mut limited = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, StepLengthUnit::Metres, 1))).unwrap();
+     let mut refused = false;
+     for _ in 0..1_000_000 {
+-        let demand = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| limited.demand(StepWriteSource { body, solid, revision, handle: &writer_key, depth })).unwrap();
+-        let result = caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| limited.step(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }).unwrap();
++        let demand = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| limited.demand(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth })).unwrap();
++        let result = caller.turn(grant, |cx| { let (result, work) = cx.with_original_effect(grant, |_, effect| capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| limited.step(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, effect)))?.unwrap(); cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?; Ok(result) }).unwrap();
+         if matches!(result, StepDeliveryStep::Refused(_)) { assert_eq!((demand.capacity_bytes, demand.release_bytes), (0, 0)); refused = true; break; }
+     }
+     assert!(refused); assert_eq!(limited.output_capacity(), 0);
+@@ -238,7 +238,7 @@
+         let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| caller.turn(grant, |cx| {
+             let (step, work) = cx.with_original_effect(cx.retained_grant(), |_, effect| {
+                 capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| {
+-                    writer.step(StepWriteSource { body, solid, revision, handle: &writer_key, depth }, effect)
++                    writer.step(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth }, effect)
+                 })
+             })?.unwrap();
+             let progress = step?;
+@@ -254,7 +254,7 @@
+     }
+     assert!(writer.ready());
+     let mut output = capture.with_original_certified_solid(&writer_key, |body, solid, revision, depth| {
+-        writer.take_output(StepWriteSource { body, solid, revision, handle: &writer_key, depth })
++        writer.take_output(StepWriteSource { body, solids: &[solid], revision, handle: &writer_key, depth })
+     }).unwrap();
+     assert_eq!(bridge_output.as_ref().unwrap(), &output);
+     assert!(output.contains("FILE_SCHEMA(('CONFIG_CONTROL_DESIGN'))"));
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📂️original-exchange.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📂️original-exchange.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📂️original-exchange.rs	2026-12-22 23:53:54
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📂️original-exchange.rs	2026-12-22 23:56:02
+@@ -82,6 +82,26 @@
+     let shape = session.with_kernel_read(|kernel| kernel.export_shape(&handle).map_err(|error| map_kernel_error(&error))).unwrap();
+     assert!(matches!(shape.root, semio_framework_3d_brep_engine::ShapeRoot::Compound { ref solids, .. } if solids.len() == 2));
+     assert_eq!(handles().len(), before.len() + 1);
++    let export_input = Dictionary::new().insert("geometry", output.get("geometry").unwrap().clone());
++    let before = handles();
++    let mut export = Some(admit_live_job(&registry, "brep.io.exportStep", export_input));
++    let mut text = None;
++    for _ in 0..40000 {
++        let copy = export.as_ref().unwrap().next_step_copy_byte_demand().unwrap().max(128);
++        run(&mut caller, Grant { maximum_items: 1, maximum_copy_bytes: copy, ..stock() }, &mut born, &mut free, |cx| {
++            if let neural_engine::OperatorJobStep::Done(value) = export.as_mut().unwrap().step(cx).unwrap().0 { text = Some(value); }
++            Ok(())
++        });
++        if text.is_some() { break; }
++    }
++    close_live_job(&mut export, &mut caller, &mut born, &mut free);
++    let text = neural_engine::ColdOwner::new(text.expect("STEP compound output"));
++    let document = semio_s_spatial_kernel_semio_session::read_text(&text, "step").unwrap();
++    for entity in ["PRODUCT", "MANIFOLD_SOLID_BREP", "SHAPE_DEFINITION_REPRESENTATION"] {
++        let marker = format!(" = {entity}(");
++        assert_eq!(document.lines().filter(|line| line.contains(&marker)).count(), 2, "{entity}");
++    }
++    assert_eq!(handles(), before);
+     let before = handles();
+     let mut job = Some(admit_live_job(&registry, "brep.io.importStep", input(authored[1])));
+     let mut allocated = false;
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📝️retained-write/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📝️retained-write/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📝️retained-write/🦀️.rs	2026-12-22 23:56:02
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📝️retained-write/🦀️.rs	2026-12-22 23:56:02
+@@ -1,4 +1,4 @@
+-//! ✍️ Retained STEP Part 21 emission over one original solid boundary.
++//! ✍️ Retained STEP Part 21 emission over original solid boundaries, one product per solid.
+ 
+ use std::fmt::{self, Write};
+ use semio_framework_3d_brep_curve::Curve3;
+@@ -47,6 +47,8 @@
+ const MAX_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
+ const INDEX_SIZE: usize = 2048;
+ const INDEX_PROBES: usize = 32;
++const MAX_MEMBERS: usize = 64;
++const MEMBER_IDS: u64 = 2_000_000_000;
+ 
+ fn unsupported(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::UnsupportedOwner, message) }
+ fn missing() -> ValueError { ValueError::invariant("certified STEP source lost its native boundary") }
+@@ -94,6 +96,7 @@
+     LoopOpen(FaceId, usize),
+     LoopMember { face: FaceId, index: usize, ring: LoopId, first: CoedgeId, current: CoedgeId, count: usize },
+     LoopRecords { face: FaceId, index: usize, ring: LoopId, first: CoedgeId, current: CoedgeId },
++    Member,
+     Suffix,
+     Done,
+ }
+@@ -108,11 +111,11 @@
+     fn prefix(self)->&'static str { match self { Self::Millimetres=>".MILLI.", Self::Metres=>"$" } }
+ }
+ 
+-/// 🆔 One certified original native solid borrowed under its session lock.
++/// 🆔 The certified original native solid, or the solids of one compound, borrowed under its session lock.
+ #[derive(Clone, Copy)]
+ pub struct StepWriteSource<'a> {
+     pub body: &'a Body,
+-    pub solid: SolidId,
++    pub solids: &'a [SolidId],
+     pub revision: u64,
+     pub handle: &'a str,
+     pub depth: usize,
+@@ -121,7 +124,11 @@
+ /// 🧾 Original STEP writer with exact source revision and reversible output custody.
+ pub struct StepWrite {
+     source: (usize, usize),
+-    solid: SolidId,
++    members: [SolidId; MAX_MEMBERS],
++    count: usize,
++    member: usize,
++    authored: usize,
++    excess: bool,
+     revision: u64,
+     unit: StepLengthUnit,
+     closing: bool,
+@@ -138,11 +145,19 @@
+ }
+ 
+ impl StepWrite {
+-    /// 🧷 Binds one original Solid and the exact borrowed source handle to this cursor.
+-    pub fn new(StepWriteSource { body, solid, revision, handle, .. }: StepWriteSource<'_>, unit: StepLengthUnit) -> Self {
++    /// 🧷 Binds the original solids, each taken once, and the exact borrowed source handle to this cursor.
++    pub fn new(StepWriteSource { body, solids, revision, handle, .. }: StepWriteSource<'_>, unit: StepLengthUnit) -> Self {
++        let mut members = [SolidId::from_raw(0, 0); MAX_MEMBERS];
++        let (mut count, mut excess) = (0, solids.is_empty());
++        for &solid in solids {
++            if members[..count].contains(&solid) { continue; }
++            if count == MAX_MEMBERS { excess = true; break; }
++            members[count] = solid;
++            count += 1;
++        }
+         Self {
+             source: (std::ptr::from_ref(body) as usize, handle.as_ptr() as usize),
+-            solid, revision, unit, closing: false, terminal: false, pass: Pass::Measure, walk: Walk::Prefix, shell_index: 0,
++            members, count, member: 0, authored: solids.len(), excess, revision, unit, closing: false, terminal: false, pass: Pass::Measure, walk: Walk::Prefix, shell_index: 0,
+             seen: [0; INDEX_SIZE], cylinder: None, piece: Piece { bytes: [0; MAX_RECORD_BYTES], len: 0 }, offset: 0, measured: 0, output: None,
+         }
+     }
+@@ -217,8 +232,9 @@
+         self.output.take().ok_or_else(|| ValueError::invariant("STEP output was already transferred"))
+     }
+ 
+-    fn check(&self, StepWriteSource { body, solid, revision, handle, .. }: StepWriteSource<'_>) -> Result<(), ValueError> {
+-        if self.solid != solid || self.revision != revision || handle.len() != 64
++    fn check(&self, StepWriteSource { body, solids, revision, handle, .. }: StepWriteSource<'_>) -> Result<(), ValueError> {
++        if self.excess { return Err(unsupported("STEP export retains between one and 64 solids")); }
++        if self.authored != solids.len() || solids.first() != Some(&self.members[0]) || self.revision != revision || handle.len() != 64
+             || self.source != (std::ptr::from_ref(body) as usize, handle.as_ptr() as usize) {
+             return Err(ValueError::invariant("original STEP export source changed"));
+         }
+@@ -240,6 +256,8 @@
+                 self.output = Some(output);
+                 self.walk = Walk::Prefix;
+                 self.shell_index = 0;
++                self.member = 0;
++                self.cylinder = None;
+                 self.piece.len = 0;
+                 self.pass = Pass::Write;
+             }
+@@ -265,7 +283,7 @@
+ 
+     fn source_copy_bytes(&self) -> usize {
+         match self.walk {
+-            Walk::Prefix => std::mem::size_of::<CylinderExchange>(),
++            Walk::Prefix | Walk::Member => std::mem::size_of::<CylinderExchange>(),
+             Walk::Suffix | Walk::Done => 0,
+             Walk::FaceOpen(_) | Walk::LoopRecords { .. } => 160,
+             _ => 32,
+@@ -280,7 +298,7 @@
+     }
+ 
+     fn shell<'a>(&self, body: &'a Body) -> Result<(semio_framework_3d_brep_representation::arena::ShellId, &'a [FaceId]), ValueError> {
+-        let solid = body.solids.get(self.solid).ok_or_else(missing)?;
++        let solid = body.solids.get(self.members[self.member]).ok_or_else(missing)?;
+         if !solid.inners.is_empty() { return Err(unsupported("STEP export requires one outer solid shell")); }
+         let shell = body.shells.get(solid.outer).ok_or_else(missing)?;
+         if shell.faces.is_empty() || shell.faces.len() > MAX_FACES { return Err(unsupported("STEP shell exceeds its retained face limit")); }
+@@ -288,7 +306,7 @@
+     }
+ 
+     fn walk_depth(&self, body: &Body) -> Result<usize, ValueError> {
+-        let mut depth = body.solids.next_remove_depth_demand(self.solid)?;
++        let mut depth = body.solids.next_remove_depth_demand(self.members[self.member])?;
+         let (shell, faces) = self.shell(body)?;
+         depth = depth.max(body.shells.next_remove_depth_demand(shell)?);
+         macro_rules! include_depth { ($store:ident, $id:expr) => { depth = depth.max(body.$store.next_remove_depth_demand($id)?); }; }
+@@ -296,6 +314,14 @@
+             Walk::Prefix if faces.len() == 3 && self.cylinder.is_none() => {
+                 depth = depth.max(CylinderExchange::read(body,faces)?.1);
+             }
++            Walk::Member => {
++                let id = self.members[self.member + 1];
++                depth = depth.max(body.solids.next_remove_depth_demand(id)?);
++                let shell = body.solids.get(id).ok_or_else(missing)?.outer;
++                depth = depth.max(body.shells.next_remove_depth_demand(shell)?);
++                let faces = &body.shells.get(shell).ok_or_else(missing)?.faces;
++                if faces.len() == 3 { depth = depth.max(CylinderExchange::read(body,faces)?.1); }
++            }
+             Walk::FaceOpen(index) => {
+                 let id = faces[index];
+                 include_depth!(faces, id);
+@@ -408,8 +434,21 @@
+                     Walk::LoopOpen(face,index+1)
+                 } else if self.shell_index + 1 < shell_faces.len() {
+                     Walk::FaceOpen(self.shell_index+1)
+-                } else { Walk::Suffix }
++                } else if self.member + 1 < self.count { Walk::Member }
++                else { Walk::Suffix }
+             }
++            Walk::Member => {
++                self.member += 1;
++                let (_, faces) = self.shell(body)?;
++                self.cylinder = if faces.len() == 3 { Some(CylinderExchange::read(body,faces)?.0) } else { None };
++                let base = MEMBER_IDS + self.member as u64 * 8;
++                let [product, formation, definition, shape, relation, representation, brep, shell] = std::array::from_fn(|field| base + field as u64);
++                let number = self.member + 1;
++                self.piece.put(format_args!("#{product} = PRODUCT('semio_solid_{number}','semio_solid_{number}','',(#7));\n#{formation} = PRODUCT_DEFINITION_FORMATION_WITH_SPECIFIED_SOURCE('','',#{product},.NOT_KNOWN.);\n#{definition} = PRODUCT_DEFINITION('design','',#{formation},#11);\n"))?;
++                self.piece.put(format_args!("#{shape} = PRODUCT_DEFINITION_SHAPE('','',#{definition});\n#{relation} = SHAPE_DEFINITION_REPRESENTATION(#{shape},#{representation});\n#{representation} = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#16,#{brep}),#5);\n"))?;
++                self.piece.put(format_args!("#{brep} = MANIFOLD_SOLID_BREP('',#{shell});\n#{shell} = CLOSED_SHELL('',("))?;
++                Walk::ShellFace(0)
++            }
+             Walk::Suffix => {
+                 self.piece.put(format_args!("{SUFFIX}"))?;
+                 Walk::Done
+@@ -485,7 +524,7 @@
+ 
+ fn row(id: impl ArenaId, field: u64) -> Result<u64, ValueError> {
+     let base = u64::from(id.raw_index()) * 24 + 100;
+-    if base + 24 > i32::MAX as u64 { return Err(unsupported("STEP original arena exceeds the exchange identifier range")); }
++    if base + 24 > MEMBER_IDS { return Err(unsupported("STEP original arena exceeds the exchange identifier range")); }
+     Ok(base + field)
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📤️session-delivery/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📤️session-delivery/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📤️session-delivery/🦀️.rs	2026-12-22 23:56:02
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📤️session-delivery/🦀️.rs	2026-12-22 23:56:02
+@@ -15,7 +15,7 @@
+         if release_limit == 0 || release_limit > cx.original_source_total_grant().maximum_release_bytes { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "STEP session writer exceeds original release authority").into()); }
+         let demand = RetirementDemand { copy_bytes: std::mem::size_of::<Self>() + std::mem::size_of::<Option<SessionCapture>>() + std::mem::size_of::<Option<String>>() + std::mem::size_of::<Option<BoxSessionSource>>(), depth: 1, ..Default::default() };
+         if cx.is_cancelled() || !cx.retained_work_can_enter(demand) || !cx.charge_work_unit() { return Ok(None); }
+-        let writer = session.with_original_certified_solid(handle, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solid, revision, handle, depth }, StepLengthUnit::Metres, release_limit)))?;
++        let writer = session.with_original_certified_solid(handle, |body, solid, revision, depth| Ok(StepDelivery::new(StepWriteSource { body, solids: &[solid], revision, handle, depth }, StepLengthUnit::Metres, release_limit)))?;
+         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
+         Ok(Some(Self { capture: capture.take(), key: key.take().unwrap(), source: source.take(), writer: Some(writer), closing: false, done: false }))
+     }
+@@ -24,7 +24,7 @@
+     pub fn next_demand(&self) -> Result<RetirementDemand, ValueError> {
+         let session = self.capture.as_ref().ok_or_else(|| ValueError::invariant("STEP session is closed"))?;
+         let writer = self.writer.as_ref().ok_or_else(|| ValueError::invariant("STEP writer is closed"))?;
+-        session.with_original_certified_solid(&self.key, |body, solid, revision, depth| writer.demand(StepWriteSource { body, solid, revision, handle: &self.key, depth }))
++        session.with_original_certified_solid(&self.key, |body, solid, revision, depth| writer.demand(StepWriteSource { body, solids: &[solid], revision, handle: &self.key, depth }))
+     }
+     /// ⏭️ Drives one measured original writer turn and reports completion.
+     pub fn step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+@@ -32,7 +32,7 @@
+         if self.closing || cx.is_cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "STEP session delivery cancelled").into()); }
+         let demand = self.next_demand()?; if !cx.retained_work_can_enter(demand) { return Ok(false); }
+         let session = self.capture.as_ref().unwrap(); let key = &self.key; let writer = self.writer.as_mut().unwrap();
+-        let Some((result, work)) = cx.with_original_effect(cx.retained_grant(), |_, effect| session.with_original_certified_solid(key, |body, solid, revision, depth| writer.step(StepWriteSource { body, solid, revision, handle: key, depth }, effect)))? else { return Ok(false); };
++        let Some((result, work)) = cx.with_original_effect(cx.retained_grant(), |_, effect| session.with_original_certified_solid(key, |body, solid, revision, depth| writer.step(StepWriteSource { body, solids: &[solid], revision, handle: key, depth }, effect)))? else { return Ok(false); };
+         cx.consume_work(work); let result = result?; cx.consume_retained(result.progress())?;
+         match result { StepDeliveryStep::Ready(_) => Ok(true), StepDeliveryStep::Refused(_) => Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "STEP output exceeds its original release limit").into()), _ => Ok(false) }
+     }
+@@ -41,7 +41,7 @@
+         self.validate(cx)?; if self.closing || cx.is_cancelled() || output.is_some() { return Err(ValueError::invariant("STEP session output receiver is unavailable").into()); }
+         let session = self.capture.as_ref().unwrap(); let key = &self.key; let writer = self.writer.as_mut().unwrap();
+         if !writer.ready() { return Ok(false); }
+-        let Some((result, work)) = cx.with_original_effect(cx.retained_grant(), |_, effect| session.with_original_certified_solid(key, |body, solid, revision, depth| writer.transfer(StepWriteSource { body, solid, revision, handle: key, depth }, output, effect)))? else { return Ok(false); };
++        let Some((result, work)) = cx.with_original_effect(cx.retained_grant(), |_, effect| session.with_original_certified_solid(key, |body, solid, revision, depth| writer.transfer(StepWriteSource { body, solids: &[solid], revision, handle: key, depth }, output, effect)))? else { return Ok(false); };
+         cx.consume_work(work); let progress = result?; cx.consume_retained(progress)?; Ok(output.is_some())
+     }
+     /// 🛑 Begins writer, key and session retirement.
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/retained-units.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/retained-units.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/retained-units.rs	2026-12-22 23:56:15
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/retained-units.rs	2026-12-22 23:56:15
+@@ -8,7 +8,7 @@
+     let mut recorder = semio_framework_3d_brep_representation::topology::history::OpRecorder::new();
+     let solid = semio_framework_3d_brep_construction::primitives::make_box(&mut body, 2.0, 3.0, 4.0, &mut recorder).unwrap();
+     let handle = "a".repeat(64);
+-    let source = StepWriteSource { body: &body, solid, revision: 1, handle: &handle, depth: 1 };
++    let source = StepWriteSource { body: &body, solids: &[solid], revision: 1, handle: &handle, depth: 1 };
+     let mut outputs = Vec::new();
+     for row in include_str!("units.tsv").lines() {
+         let (name, prefix) = row.split_once('\t').unwrap();
+@@ -31,4 +31,32 @@
+     }
+     assert_eq!(outputs.len(), 2);
+     assert_eq!(outputs[0].replace("SI_UNIT(.MILLI.,.METRE.)", "SI_UNIT($,.METRE.)"), outputs[1]);
++}
++
++#[test]
++fn retained_compounds_write_one_product_per_solid_and_shared_solids_once() {
++    for row in include_str!("import-solids.tsv").lines() {
++        let (sizes, _) = row.split_once('\t').unwrap();
++        let mut body = Body::new();
++        let mut recorder = semio_framework_3d_brep_representation::topology::history::OpRecorder::new();
++        let mut solids: Vec<_> = sizes.split(';').map(|size| {
++            let [w, d, h] = size.split(' ').map(|value| value.parse::<f64>().unwrap()).collect::<Vec<_>>()[..] else { panic!("malformed fixture size") };
++            semio_framework_3d_brep_construction::primitives::make_box(&mut body, w, d, h, &mut recorder).unwrap()
++        }).collect();
++        let count = solids.len();
++        solids.push(solids[0]);
++        let handle = "a".repeat(64);
++        let source = StepWriteSource { body: &body, solids: &solids, revision: 1, handle: &handle, depth: 1 };
++        let mut writer = StepWrite::new(source, StepLengthUnit::Millimetres);
++        for _ in 0..100_000 {
++            if writer.ready() { break; }
++            let demand = writer.demand(source).unwrap();
++            writer.advance(&body, demand, &mut Progress::default()).unwrap();
++        }
++        let text = writer.take_output(source).unwrap();
++        for entity in ["= PRODUCT(", "= MANIFOLD_SOLID_BREP(", "= SHAPE_DEFINITION_REPRESENTATION("] {
++            assert_eq!(text.matches(entity).count(), count, "{sizes}: {entity}");
++        }
++        assert_eq!(super::super::read_step(&text).unwrap().solids.len(), count, "{sizes}");
++    }
+ }
+diff -ruN a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs	2026-12-22 23:53:54
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs	2026-12-22 23:56:02
+@@ -441,6 +441,23 @@
+     self.with_original_geometry_query(|kernel| kernel.certified_solid_depth(handle))
+ }
+ 
++/// 🪜️ Quotes the live lookup an exact exchange of a solid or a compound starts from.
++pub fn original_exchange_depth(&self, handle: &str) -> Result<usize, ValueError> {
++    self.with_original_geometry_query(|kernel| match kernel.original_exchange_solids(handle)? {
++        [_] if kernel.original_validation_is_certified(handle)? => kernel.certified_solid_depth(handle),
++        _ => Ok(kernel.tessellation_source_depth_demand(handle)?.max(1)),
++    })
++}
++
++/// 📦️ Borrows the solids of one exchangeable shape and their native topology under the session lock.
++pub fn with_original_exchange_solids<T>(&self, handle: &str, read: impl FnOnce(
++    &semio_framework_3d_brep_representation::topology::Body,
++    &[semio_framework_3d_brep_representation::arena::SolidId], u64, usize,
++) -> Result<T, ValueError>) -> Result<T, ValueError> {
++    let depth = self.original_exchange_depth(handle)?;
++    self.with_original_geometry_query(|kernel| read(kernel.representation(), kernel.original_exchange_solids(handle)?, kernel.preview_validation_revision(), depth))
++}
++
+ /// 📐 Borrows one live certified solid and its original native topology under the session lock.
+ pub fn with_original_certified_solid<T>(&self, handle: &str, read: impl FnOnce(
+     &semio_framework_3d_brep_representation::topology::Body,
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs	2026-12-22 23:53:54
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs	2026-12-22 23:56:02
+@@ -607,6 +607,10 @@
+         self.native.publish_compound(plan,key,grant)
+     }
+ 
++    pub fn original_exchange_solids(&self,handle:&str)->Result<&[SolidId],ValueError>{
++        self.native.original_exchange_solids(handle)
++    }
++
+     pub fn plan_solid_group(&mut self,count:usize)->Result<SolidGroupPublication,ValueError>{
+         self.native.plan_solid_group(count)
+     }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🗃️session-state/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🗃️session-state/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🗃️session-state/🦀️.rs	2026-12-22 23:53:54
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🗃️session-state/🦀️.rs	2026-12-22 23:56:02
+@@ -132,6 +132,15 @@
+         }
+     }
+ 
++    /// 📦️ Borrows what an exact exchange writes: the certified solid, or the solids of a compound.
++    pub fn original_exchange_solids(&self, handle: &str) -> Result<&[SolidId], ValueError> {
++        match self.original_query_entity(handle)? {
++            Entity::Solid(id, Some(_)) => Ok(std::slice::from_ref(id)),
++            Entity::Compound(solids, _) if !solids.is_empty() => Ok(solids),
++            _ => Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "original exchange requires a certified solid or a compound of solids")),
++        }
++    }
++
+     /// 🪜️ Quotes the registered handle and any edge and supporting curve arena paths.
+     pub fn original_intersection_curve_depth(&self, handle: &str) -> Result<usize, ValueError> {
+         let depth = self.tessellation_source_depth_demand(handle)?;

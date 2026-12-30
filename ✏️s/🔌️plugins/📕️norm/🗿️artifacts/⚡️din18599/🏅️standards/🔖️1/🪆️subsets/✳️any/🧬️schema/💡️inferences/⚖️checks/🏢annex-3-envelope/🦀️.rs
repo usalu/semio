@@ -79,6 +79,19 @@ impl Annex3EnvelopeGroup<'_> {
         annex3_limit(self.class, self.setpoint_c).expect("Annex 3 group has a heating setpoint in scope")
     }
 
+    /// 🔖️ The registry rows that carry the limit and, where a component faces ground or an unheated room, its weight.
+    pub fn ndps(&self) -> Vec<&'static str> {
+        let normal = self.setpoint_c >= 19.0;
+        let limit = match self.class {
+            Annex3EnvelopeClass::Opaque => if normal { "ndp.din18599.gmodg.annex3.opaque.normal" } else { "ndp.din18599.gmodg.annex3.opaque.reduced" },
+            Annex3EnvelopeClass::Transparent => if normal { "ndp.din18599.gmodg.annex3.transparent.normal" } else { "ndp.din18599.gmodg.annex3.transparent.reduced" },
+            Annex3EnvelopeClass::CurtainWall => if normal { "ndp.din18599.gmodg.annex3.curtain-wall.normal" } else { "ndp.din18599.gmodg.annex3.curtain-wall.reduced" },
+            Annex3EnvelopeClass::RoofGlazing => if normal { "ndp.din18599.gmodg.annex3.roof-glazing.normal" } else { "ndp.din18599.gmodg.annex3.roof-glazing.reduced" },
+        };
+        let weighted = self.elements.iter().any(|e| matches!(e.adjacency, Adjacency::Unheated | Adjacency::Ground));
+        std::iter::once(limit).chain(weighted.then_some("ndp.din18599.gmodg.annex3.weight")).collect()
+    }
+
     pub fn mean_u(&self) -> Option<f64> {
         let rows = self.elements.iter().map(|e| {
             let adjacent_factor = match e.adjacency {

@@ -1,0 +1,1 @@
+{"cases":[{"id":"absent","marker":"none","pixels":100,"expected":null},{"id":"boolean","marker":"boolean","pixels":100,"expected":100},{"id":"wrong-schema","marker":"string","pixels":100,"expected":null},{"id":"missing-pixel-bound","marker":"boolean","pixels":null,"expected":0}]}

@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-materials/en1995/mutation/change-panel-service-class/schema.json",
+  "title": "ChangePanelServiceClass",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "panelId",
+    "newValue"
+  ],
+  "properties": {
+    "panelId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Panel",
+          "de": "Tafel"
+        },
+        "description": {
+          "en": "The panel this mutation addresses.",
+          "de": "Das Element, das diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "panel"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newValue": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Service class",
+          "de": "Nutzungsklasse"
+        },
+        "description": {
+          "en": "Service class 1, 2 or 3 (EN 1995-1-1 §2.3.1.3).",
+          "de": "Nutzungsklasse 1, 2 oder 3 (EN 1995-1-1 §2.3.1.3)."
+        },
+        "step": 1,
+        "precision": 0,
+        "group": "fields",
+        "order": 20
+      }
+    }
+  }
+}

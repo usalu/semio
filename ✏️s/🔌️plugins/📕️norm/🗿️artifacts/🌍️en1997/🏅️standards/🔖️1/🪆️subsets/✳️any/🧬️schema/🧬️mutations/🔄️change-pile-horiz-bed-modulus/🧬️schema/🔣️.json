@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-pile-horiz-bed-modulus/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-pile-horiz-bed-modulus/schema.json",
   "title": "ChangePileHorizBedModulus",
   "type": "object",
   "additionalProperties": false,
@@ -35,6 +35,7 @@
     },
     "newHorizontalSubgradeModulus": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Horizontal subgrade modulus k_h (0 = not given)",

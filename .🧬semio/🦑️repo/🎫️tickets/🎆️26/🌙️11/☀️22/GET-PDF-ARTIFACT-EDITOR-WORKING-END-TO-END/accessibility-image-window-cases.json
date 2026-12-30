@@ -1,0 +1,44 @@
+[
+  {
+    "name": "first window",
+    "count": 70,
+    "start": 0,
+    "end": 3,
+    "wanted": [
+      0,
+      1,
+      2
+    ]
+  },
+  {
+    "name": "after hidden sixty four",
+    "count": 70,
+    "start": 64,
+    "end": 70,
+    "wanted": [
+      64,
+      65,
+      66,
+      67,
+      68,
+      69
+    ]
+  },
+  {
+    "name": "last window clips to tree length",
+    "count": 70,
+    "start": 68,
+    "end": 90,
+    "wanted": [
+      68,
+      69
+    ]
+  },
+  {
+    "name": "fully outside returns no rows",
+    "count": 70,
+    "start": 90,
+    "end": 100,
+    "wanted": []
+  }
+]

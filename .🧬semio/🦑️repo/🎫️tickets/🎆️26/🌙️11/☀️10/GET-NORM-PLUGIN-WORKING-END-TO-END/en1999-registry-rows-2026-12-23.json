@@ -1,0 +1,1410 @@
+{
+  "buildPause": [
+    {
+      "id": "ndp.en1999.class-limit.a.internal.unwelded.beta-1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β1/ε, class A, internal, unwelded",
+      "recommended": 11,
+      "naDe": 11,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β1/ε, class A, internal, unwelded = 11",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.a.internal.unwelded.beta-2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β2/ε, class A, internal, unwelded",
+      "recommended": 16,
+      "naDe": 16,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β2/ε, class A, internal, unwelded = 16",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.a.internal.unwelded.beta-3",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β3/ε, class A, internal, unwelded",
+      "recommended": 22,
+      "naDe": 22,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β3/ε, class A, internal, unwelded = 22",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.a.internal.unwelded.c1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C1, class A, internal, unwelded",
+      "recommended": 32,
+      "naDe": 32,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C1, class A, internal, unwelded = 32",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.a.internal.unwelded.c2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C2, class A, internal, unwelded",
+      "recommended": 220,
+      "naDe": 220,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C2, class A, internal, unwelded = 220",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.a.internal.welded.beta-1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β1/ε, class A, internal, welded",
+      "recommended": 9,
+      "naDe": 9,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β1/ε, class A, internal, welded = 9",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.a.internal.welded.beta-2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β2/ε, class A, internal, welded",
+      "recommended": 13,
+      "naDe": 13,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β2/ε, class A, internal, welded = 13",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.a.internal.welded.beta-3",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β3/ε, class A, internal, welded",
+      "recommended": 18,
+      "naDe": 18,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β3/ε, class A, internal, welded = 18",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.a.internal.welded.c1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C1, class A, internal, welded",
+      "recommended": 29,
+      "naDe": 29,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C1, class A, internal, welded = 29",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.a.internal.welded.c2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C2, class A, internal, welded",
+      "recommended": 198,
+      "naDe": 198,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C2, class A, internal, welded = 198",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.a.outstand.unwelded.beta-1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β1/ε, class A, outstand, unwelded",
+      "recommended": 3,
+      "naDe": 3,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β1/ε, class A, outstand, unwelded = 3",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.a.outstand.unwelded.beta-2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β2/ε, class A, outstand, unwelded",
+      "recommended": 4.5,
+      "naDe": 4.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β2/ε, class A, outstand, unwelded = 4.5",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.a.outstand.unwelded.beta-3",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β3/ε, class A, outstand, unwelded",
+      "recommended": 6,
+      "naDe": 6,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β3/ε, class A, outstand, unwelded = 6",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.a.outstand.unwelded.c1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C1, class A, outstand, unwelded",
+      "recommended": 10,
+      "naDe": 10,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C1, class A, outstand, unwelded = 10",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.a.outstand.unwelded.c2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C2, class A, outstand, unwelded",
+      "recommended": 24,
+      "naDe": 24,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C2, class A, outstand, unwelded = 24",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.a.outstand.welded.beta-1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β1/ε, class A, outstand, welded",
+      "recommended": 2.5,
+      "naDe": 2.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β1/ε, class A, outstand, welded = 2.5",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.a.outstand.welded.beta-2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β2/ε, class A, outstand, welded",
+      "recommended": 4,
+      "naDe": 4,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β2/ε, class A, outstand, welded = 4",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.a.outstand.welded.beta-3",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β3/ε, class A, outstand, welded",
+      "recommended": 5,
+      "naDe": 5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β3/ε, class A, outstand, welded = 5",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.a.outstand.welded.c1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C1, class A, outstand, welded",
+      "recommended": 9,
+      "naDe": 9,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C1, class A, outstand, welded = 9",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.a.outstand.welded.c2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C2, class A, outstand, welded",
+      "recommended": 20,
+      "naDe": 20,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C2, class A, outstand, welded = 20",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.b.internal.unwelded.beta-1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β1/ε, class B, internal, unwelded",
+      "recommended": 13,
+      "naDe": 13,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β1/ε, class B, internal, unwelded = 13",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.b.internal.unwelded.beta-2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β2/ε, class B, internal, unwelded",
+      "recommended": 16.5,
+      "naDe": 16.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β2/ε, class B, internal, unwelded = 16.5",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.b.internal.unwelded.beta-3",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β3/ε, class B, internal, unwelded",
+      "recommended": 18,
+      "naDe": 18,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β3/ε, class B, internal, unwelded = 18",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.b.internal.unwelded.c1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C1, class B, internal, unwelded",
+      "recommended": 29,
+      "naDe": 29,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C1, class B, internal, unwelded = 29",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.b.internal.unwelded.c2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C2, class B, internal, unwelded",
+      "recommended": 198,
+      "naDe": 198,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C2, class B, internal, unwelded = 198",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.b.internal.welded.beta-1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β1/ε, class B, internal, welded",
+      "recommended": 10,
+      "naDe": 10,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β1/ε, class B, internal, welded = 10",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.b.internal.welded.beta-2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β2/ε, class B, internal, welded",
+      "recommended": 13.5,
+      "naDe": 13.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β2/ε, class B, internal, welded = 13.5",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.b.internal.welded.beta-3",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β3/ε, class B, internal, welded",
+      "recommended": 15,
+      "naDe": 15,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β3/ε, class B, internal, welded = 15",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.b.internal.welded.c1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C1, class B, internal, welded",
+      "recommended": 25,
+      "naDe": 25,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C1, class B, internal, welded = 25",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.b.internal.welded.c2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C2, class B, internal, welded",
+      "recommended": 150,
+      "naDe": 150,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C2, class B, internal, welded = 150",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.b.outstand.unwelded.beta-1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β1/ε, class B, outstand, unwelded",
+      "recommended": 3.5,
+      "naDe": 3.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β1/ε, class B, outstand, unwelded = 3.5",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.b.outstand.unwelded.beta-2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β2/ε, class B, outstand, unwelded",
+      "recommended": 4.5,
+      "naDe": 4.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β2/ε, class B, outstand, unwelded = 4.5",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.b.outstand.unwelded.beta-3",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β3/ε, class B, outstand, unwelded",
+      "recommended": 5,
+      "naDe": 5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β3/ε, class B, outstand, unwelded = 5",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.b.outstand.unwelded.c1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C1, class B, outstand, unwelded",
+      "recommended": 9,
+      "naDe": 9,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C1, class B, outstand, unwelded = 9",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.b.outstand.unwelded.c2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C2, class B, outstand, unwelded",
+      "recommended": 20,
+      "naDe": 20,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C2, class B, outstand, unwelded = 20",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.b.outstand.welded.beta-1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β1/ε, class B, outstand, welded",
+      "recommended": 3,
+      "naDe": 3,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β1/ε, class B, outstand, welded = 3",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.b.outstand.welded.beta-2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β2/ε, class B, outstand, welded",
+      "recommended": 3.5,
+      "naDe": 3.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β2/ε, class B, outstand, welded = 3.5",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.class-limit.b.outstand.welded.beta-3",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "symbol": "β3/ε, class B, outstand, welded",
+      "recommended": 4,
+      "naDe": 4,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4, Table 6.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4, Table 6.2",
+      "asWritten": "β3/ε, class B, outstand, welded = 4",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::class_limits) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.b.outstand.welded.c1",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C1, class B, outstand, welded",
+      "recommended": 8,
+      "naDe": 8,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C1, class B, outstand, welded = 8",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.local-buckling.b.outstand.welded.c2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.5, Table 6.3",
+      "symbol": "C2, class B, outstand, welded",
+      "recommended": 16,
+      "naDe": 16,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.5, Table 6.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.5, Table 6.3",
+      "asWritten": "C2, class B, outstand, welded = 16",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::rho_constants) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.buckling-curve.a.alpha",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.3.1.2, Table 6.6",
+      "symbol": "α, class A",
+      "recommended": 0.2,
+      "naDe": 0.2,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.3.1.2, Table 6.6"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.3.1.2, Table 6.6",
+      "asWritten": "α, class A = 0.2",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::buckling_curve) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.buckling-curve.a.lambda-0",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.3.1.2, Table 6.6",
+      "symbol": "λ̄0, class A",
+      "recommended": 0.1,
+      "naDe": 0.1,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.3.1.2, Table 6.6"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.3.1.2, Table 6.6",
+      "asWritten": "λ̄0, class A = 0.1",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::buckling_curve) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.buckling-curve.b.alpha",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.3.1.2, Table 6.6",
+      "symbol": "α, class B",
+      "recommended": 0.32,
+      "naDe": 0.32,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.3.1.2, Table 6.6"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.3.1.2, Table 6.6",
+      "asWritten": "α, class B = 0.32",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::buckling_curve) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.buckling-curve.b.lambda-0",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.3.1.2, Table 6.6",
+      "symbol": "λ̄0, class B",
+      "recommended": 0.0,
+      "naDe": 0.0,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.3.1.2, Table 6.6"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.3.1.2, Table 6.6",
+      "asWritten": "λ̄0, class B = 0.0",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::buckling_curve) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.torsional-curve.lambda-0",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.3.1.4",
+      "symbol": "λ̄0 of torsional buckling",
+      "recommended": 0.2,
+      "naDe": 0.2,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.3.1.4"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.3.1.4",
+      "asWritten": "λ̄0 of torsional buckling = 0.2",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::torsional_curve) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.ltb-curve.class-1-2.alpha",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.3.2.2",
+      "symbol": "α_LT, class-1-2",
+      "recommended": 0.1,
+      "naDe": 0.1,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.3.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.3.2.2",
+      "asWritten": "α_LT, class-1-2 = 0.1",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ltb_curve) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.ltb-curve.class-1-2.lambda-0",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.3.2.2",
+      "symbol": "λ̄0,LT, class-1-2",
+      "recommended": 0.6,
+      "naDe": 0.6,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.3.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.3.2.2",
+      "asWritten": "λ̄0,LT, class-1-2 = 0.6",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ltb_curve) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.ltb-curve.class-3-4.alpha",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.3.2.2",
+      "symbol": "α_LT, class-3-4",
+      "recommended": 0.2,
+      "naDe": 0.2,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.3.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.3.2.2",
+      "asWritten": "α_LT, class-3-4 = 0.2",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ltb_curve) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.ltb-curve.class-3-4.lambda-0",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.3.2.2",
+      "symbol": "λ̄0,LT, class-3-4",
+      "recommended": 0.4,
+      "naDe": 0.4,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.3.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.3.2.2",
+      "asWritten": "λ̄0,LT, class-3-4 = 0.4",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ltb_curve) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.bolt.alpha-v",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5, Table 8.5",
+      "symbol": "α_v",
+      "recommended": 0.6,
+      "naDe": 0.6,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5, Table 8.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5, Table 8.5",
+      "asWritten": "α_v = 0.6",
+      "evidence": "UNVERIFIED: found in the code (joints::alpha_v) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.bolt.alpha-v-10-9",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5, Table 8.5",
+      "symbol": "α_v, class 10.9",
+      "recommended": 0.5,
+      "naDe": 0.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5, Table 8.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5, Table 8.5",
+      "asWritten": "α_v, class 10.9 = 0.5",
+      "evidence": "UNVERIFIED: found in the code (joints::alpha_v) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.bolt.k2",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5, Table 8.5",
+      "symbol": "k2 of the tension resistance",
+      "recommended": 0.9,
+      "naDe": 0.9,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5, Table 8.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5, Table 8.5",
+      "asWritten": "k2 of the tension resistance = 0.9",
+      "evidence": "UNVERIFIED: found in the code (joints::tension_resistance) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.bolt.punching-factor",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5, Table 8.5",
+      "symbol": "factor of B_p,Rd",
+      "recommended": 0.6,
+      "naDe": 0.6,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5, Table 8.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5, Table 8.5",
+      "asWritten": "factor of B_p,Rd = 0.6",
+      "evidence": "UNVERIFIED: found in the code (joints::punching_resistance) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.bolt.shear-tension-factor",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5, Table 8.5",
+      "symbol": "factor of F_t,Rd in shear with tension",
+      "recommended": 1.4,
+      "naDe": 1.4,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5, Table 8.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5, Table 8.5",
+      "asWritten": "factor of F_t,Rd in shear with tension = 1.4",
+      "evidence": "UNVERIFIED: found in the code (joints::bolted_checks) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.bolt.alpha-b-divisor",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5, Table 8.5",
+      "symbol": "divisor of e1/d0 and p1/d0 in α_b",
+      "recommended": 3,
+      "naDe": 3,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5, Table 8.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5, Table 8.5",
+      "asWritten": "divisor of e1/d0 and p1/d0 in α_b = 3",
+      "evidence": "UNVERIFIED: found in the code (joints::bearing_resistance) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.bolt.alpha-b-offset",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5, Table 8.5",
+      "symbol": "offset of p1/(3·d0) in α_b",
+      "recommended": 0.25,
+      "naDe": 0.25,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5, Table 8.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5, Table 8.5",
+      "asWritten": "offset of p1/(3·d0) in α_b = 0.25",
+      "evidence": "UNVERIFIED: found in the code (joints::bearing_resistance) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.bolt.k1-slope",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5, Table 8.5",
+      "symbol": "slope of k1 in e2/d0",
+      "recommended": 2.8,
+      "naDe": 2.8,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5, Table 8.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5, Table 8.5",
+      "asWritten": "slope of k1 in e2/d0 = 2.8",
+      "evidence": "UNVERIFIED: found in the code (joints::bearing_resistance) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.bolt.k1-offset",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5, Table 8.5",
+      "symbol": "offset of k1",
+      "recommended": 1.7,
+      "naDe": 1.7,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5, Table 8.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5, Table 8.5",
+      "asWritten": "offset of k1 = 1.7",
+      "evidence": "UNVERIFIED: found in the code (joints::bearing_resistance) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.bolt.k1-max",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5, Table 8.5",
+      "symbol": "largest k1",
+      "recommended": 2.5,
+      "naDe": 2.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5, Table 8.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5, Table 8.5",
+      "asWritten": "largest k1 = 2.5",
+      "evidence": "UNVERIFIED: found in the code (joints::bearing_resistance) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.bolt.mean-diameter-ratio",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5, Table 8.5",
+      "symbol": "d_m/d",
+      "recommended": 1.5,
+      "naDe": 1.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5, Table 8.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5, Table 8.5",
+      "asWritten": "d_m/d = 1.5",
+      "evidence": "UNVERIFIED: found in the code (joints::punching_resistance) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.long-joint.start",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.7",
+      "symbol": "L_j/d from which β_Lf applies",
+      "recommended": 15,
+      "naDe": 15,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.7",
+      "asWritten": "L_j/d from which β_Lf applies = 15",
+      "evidence": "UNVERIFIED: found in the code (joints::long_joint_factor) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.long-joint.divisor",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.7",
+      "symbol": "divisor of β_Lf",
+      "recommended": 200,
+      "naDe": 200,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.7",
+      "asWritten": "divisor of β_Lf = 200",
+      "evidence": "UNVERIFIED: found in the code (joints::long_joint_factor) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.long-joint.minimum",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.7",
+      "symbol": "least β_Lf",
+      "recommended": 0.75,
+      "naDe": 0.75,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.7",
+      "asWritten": "least β_Lf = 0.75",
+      "evidence": "UNVERIFIED: found in the code (joints::long_joint_factor) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.net-section.factor",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.2.3",
+      "symbol": "factor of A_net·f_u",
+      "recommended": 0.9,
+      "naDe": 0.9,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.2.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.2.3",
+      "asWritten": "factor of A_net·f_u = 0.9",
+      "evidence": "UNVERIFIED: found in the code (joints::plate_tension_resistances) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.weld.min-length-per-throat",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.6.3.3",
+      "symbol": "least L_w/a",
+      "recommended": 8,
+      "naDe": 8,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.6.3.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.6.3.3",
+      "asWritten": "least L_w/a = 8",
+      "evidence": "UNVERIFIED: found in the code (joints::min_weld_length) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.pin.shear-factor",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.10",
+      "symbol": "factor of F_v,Rd of a pin",
+      "recommended": 0.6,
+      "naDe": 0.6,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.10",
+      "asWritten": "factor of F_v,Rd of a pin = 0.6",
+      "evidence": "UNVERIFIED: found in the code (joints::pin_shear_resistance) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.pin.bending-factor",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.10",
+      "symbol": "factor of M_Rd of a pin",
+      "recommended": 1.5,
+      "naDe": 1.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.10",
+      "asWritten": "factor of M_Rd of a pin = 1.5",
+      "evidence": "UNVERIFIED: found in the code (joints::pin_bending_resistance) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.pin.bearing-factor",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.10",
+      "symbol": "factor of F_b,Rd at a pin",
+      "recommended": 1.5,
+      "naDe": 1.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.10",
+      "asWritten": "factor of F_b,Rd at a pin = 1.5",
+      "evidence": "UNVERIFIED: found in the code (joints::pin_bearing_resistance) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.weld.min-length",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.6.3.3",
+      "symbol": "least L_w",
+      "recommended": 0.04,
+      "naDe": 0.04,
+      "unit": "m",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.6.3.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.6.3.3",
+      "asWritten": "least L_w = 0.04",
+      "evidence": "UNVERIFIED: found in the code (joints::min_weld_length) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.filler.4043.f-w",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.6.3.1, Table 8.8",
+      "symbol": "f_w, filler 4043",
+      "recommended": 190000000.0,
+      "naDe": 190000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.6.3.1, Table 8.8"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.6.3.1, Table 8.8",
+      "asWritten": "f_w, filler 4043 = 190000000.0",
+      "evidence": "UNVERIFIED: found in the code (joints::filler_fw_pa) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.filler.5356.f-w",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.6.3.1, Table 8.8",
+      "symbol": "f_w, filler 5356",
+      "recommended": 240000000.0,
+      "naDe": 240000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.6.3.1, Table 8.8"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.6.3.1, Table 8.8",
+      "asWritten": "f_w, filler 5356 = 240000000.0",
+      "evidence": "UNVERIFIED: found in the code (joints::filler_fw_pa) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.filler.5183.f-w",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.6.3.1, Table 8.8",
+      "symbol": "f_w, filler 5183",
+      "recommended": 270000000.0,
+      "naDe": 270000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.6.3.1, Table 8.8"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.6.3.1, Table 8.8",
+      "asWritten": "f_w, filler 5183 = 270000000.0",
+      "evidence": "UNVERIFIED: found in the code (joints::filler_fw_pa) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shell-regime.short",
+      "code": "EN 1999",
+      "part": "1-5",
+      "clause": "EN 1999-1-5 A.1.2",
+      "symbol": "ω below which a cylinder is short",
+      "recommended": 1.7,
+      "naDe": 1.7,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-5",
+        "edition": "to be recorded at verification",
+        "locator": "A.1.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-5 A.1.2",
+      "asWritten": "ω below which a cylinder is short = 1.7",
+      "evidence": "UNVERIFIED: found in the code (thin-wall::sigma_x_rcr) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shell-regime.long-per-r-over-t",
+      "code": "EN 1999",
+      "part": "1-5",
+      "clause": "EN 1999-1-5 A.1.2",
+      "symbol": "ω per r/t above which a cylinder is long",
+      "recommended": 0.5,
+      "naDe": 0.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-5",
+        "edition": "to be recorded at verification",
+        "locator": "A.1.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-5 A.1.2",
+      "asWritten": "ω per r/t above which a cylinder is long = 0.5",
+      "evidence": "UNVERIFIED: found in the code (thin-wall::sigma_x_rcr) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    }
+  ]
+}

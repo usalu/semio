@@ -1,0 +1,237 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🦀️.rs	2026-12-23 21:51:28
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🦀️.rs	2026-12-23 22:10:37
+@@ -78,6 +78,18 @@
+             }
+         }
+         #[path = "."]
++        pub mod three_mf {
++            #[path = "."]
++            pub mod v1_3 {
++                #[path = "."]
++                pub mod any {
++                    #[path = "🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs"]
++                    mod component;
++                    pub use component::*;
++                }
++            }
++        }
++        #[path = "."]
+         pub mod stl {
+             #[path = "."]
+             pub mod v_ascii {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs	2026-12-23 21:51:28
+@@ -0,0 +1,13 @@
++//! 🖨️ generation3d → 3MF: the prepared surfaces as one print package in millimetres, written by the semio mesh subset's codec.
++//!
++//! @see ../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io — the codec.
++
++use semio_s_artifact_procedural_3d_mesh_bridge::io_error;
++use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMeshSnapshot;
++use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::three_mf::v1_3::any::encode_3mf;
++pub use semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::three_mf::v1_3::any::formats;
++
++/// 📦️ The package bytes of one materialized mesh document.
++pub fn serialize_mesh_bytes(mesh: &SemioMeshSnapshot) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
++    encode_3mf(mesh).map_err(|error| io_error(format!("generation3d→3mf: {error}")))
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🦀️.rs	2026-12-23 21:51:28
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🦀️.rs	2026-12-23 22:10:37
+@@ -54,6 +54,18 @@
+             }
+         }
+         #[path = "."]
++        pub mod three_mf {
++            #[path = "."]
++            pub mod v1_3 {
++                #[path = "."]
++                pub mod any {
++                    #[path = "🧩️deserializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs"]
++                    mod component;
++                    pub use component::*;
++                }
++            }
++        }
++        #[path = "."]
+         pub mod stl {
+             #[path = "."]
+             pub mod v_ascii {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs	2026-12-23 21:51:28
+@@ -0,0 +1,16 @@
++//! 🖨️ generation3d ← 3MF: every build item becomes an editable polygon surface in millimetres with its own preview.
++
++use semio_s_artifact_procedural_3d_mesh_bridge::{import_semio_mesh, io_error};
++use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
++use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMeshSnapshot;
++use semio_s_artifact_stdio_semio_mesh_import::deserializers::artifacts::three_mf::v1_3::any::decode_3mf;
++
++/// 🔺️ The geometry half: the placed surfaces of one package in millimetres.
++pub fn mesh_from_bytes(bytes: &[u8]) -> Result<SemioMeshSnapshot, semio_framework_diagnostic::TextError> {
++    decode_3mf(bytes).map_err(|error| io_error(format!("This 3MF file cannot be read ({error}) | Diese 3MF-Datei kann nicht gelesen werden ({error})")))
++}
++
++/// 📥️ The source widgets of one package.
++pub fn deserialize_bytes(bytes: &[u8]) -> Result<Generation3dSnapshot, semio_framework_diagnostic::TextError> {
++    import_semio_mesh(&mesh_from_bytes(bytes)?)
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs	2026-12-23 21:51:28
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs	2026-12-23 21:51:28
+@@ -54,12 +54,13 @@
+     }
+ 
+     /// 📤️ Every format `exportDocument` offers, in menu order.
+-    pub const EXPORT_FORMATS: [Generation3dFormatRow; 11] = [
++    pub const EXPORT_FORMATS: [Generation3dFormatRow; 12] = [
+         Generation3dFormatRow { id: "stl", label_en: "STL Mesh", label_de: "STL-Netz", kind_id: "s.stdio.stl.standard.ascii.representation.document", descriptors: semio_s_artifact_stdio_stl::formats },
+         Generation3dFormatRow { id: "obj", label_en: "OBJ Mesh", label_de: "OBJ-Netz", kind_id: "s.stdio.obj.standard.3-0.representation.document", descriptors: semio_s_artifact_stdio_obj::formats },
+         Generation3dFormatRow { id: "ply", label_en: "PLY Mesh", label_de: "PLY-Netz", kind_id: "s.stdio.ply.standard.1-0.representation.document", descriptors: semio_s_artifact_stdio_ply::formats },
+         Generation3dFormatRow { id: "gltf", label_en: "glTF Mesh", label_de: "glTF-Netz", kind_id: "s.stdio.gltf.standard.2-0.representation.document", descriptors: semio_s_artifact_stdio_gltf::formats },
+         Generation3dFormatRow { id: "glb", label_en: "GLB Mesh (binary glTF)", label_de: "GLB-Netz (binäres glTF)", kind_id: "s.stdio.gltf.standard.2-0.representation.binary", descriptors: semio_s_artifact_stdio_gltf::formats },
++        Generation3dFormatRow { id: "3mf", label_en: "3MF Print Package (mm)", label_de: "3MF-Druckpaket (mm)", kind_id: "s.stdio.3mf.standard.1-3.representation.document", descriptors: export_leaves::three_mf::v1_3::any::formats },
+         Generation3dFormatRow { id: "las", label_en: "LAS Point Cloud", label_de: "LAS-Punktwolke", kind_id: "s.stdio.las.standard.1-0.representation.document", descriptors: semio_s_artifact_stdio_las::formats },
+         Generation3dFormatRow { id: "dwg", label_en: "DWG Drawing", label_de: "DWG-Zeichnung", kind_id: "s.stdio.dwg.standard.ac1024.representation.document", descriptors: semio_s_artifact_stdio_dwg::formats },
+         Generation3dFormatRow { id: "png", label_en: "PNG Image", label_de: "PNG-Bild", kind_id: "s.stdio.png.standard.1-2.representation.document", descriptors: semio_s_artifact_stdio_png::formats },
+@@ -69,13 +70,14 @@
+     ];
+ 
+     /// 📥️ Every format `importDocument` accepts, in picker order.
+-    pub const IMPORT_FORMATS: [Generation3dFormatRow; 9] = [
++    pub const IMPORT_FORMATS: [Generation3dFormatRow; 10] = [
+         Generation3dFormatRow { id: "step", label_en: "STEP Solid", label_de: "STEP-Körper", kind_id: "s.stdio.step.standard.ap214.representation.document", descriptors: semio_s_artifact_stdio_step::formats },
+         Generation3dFormatRow { id: "stl", label_en: "STL Mesh", label_de: "STL-Netz", kind_id: "s.stdio.stl.standard.ascii.representation.document", descriptors: semio_s_artifact_stdio_stl::formats },
+         Generation3dFormatRow { id: "obj", label_en: "OBJ Mesh", label_de: "OBJ-Netz", kind_id: "s.stdio.obj.standard.3-0.representation.document", descriptors: semio_s_artifact_stdio_obj::formats },
+         Generation3dFormatRow { id: "ply", label_en: "PLY Mesh", label_de: "PLY-Netz", kind_id: "s.stdio.ply.standard.1-0.representation.document", descriptors: semio_s_artifact_stdio_ply::formats },
+         Generation3dFormatRow { id: "gltf", label_en: "glTF Mesh", label_de: "glTF-Netz", kind_id: "s.stdio.gltf.standard.2-0.representation.document", descriptors: semio_s_artifact_stdio_gltf::formats },
+         Generation3dFormatRow { id: "glb", label_en: "GLB Mesh (binary glTF)", label_de: "GLB-Netz (binäres glTF)", kind_id: "s.stdio.gltf.standard.2-0.representation.binary", descriptors: semio_s_artifact_stdio_gltf::formats },
++        Generation3dFormatRow { id: "3mf", label_en: "3MF Print Package (mm)", label_de: "3MF-Druckpaket (mm)", kind_id: "s.stdio.3mf.standard.1-3.representation.document", descriptors: export_leaves::three_mf::v1_3::any::formats },
+         Generation3dFormatRow { id: "dwg", label_en: "DWG Drawing", label_de: "DWG-Zeichnung", kind_id: "s.stdio.dwg.standard.ac1024.representation.document", descriptors: semio_s_artifact_stdio_dwg::formats },
+         Generation3dFormatRow { id: "json", label_en: "Generation JSON", label_de: "Generation-JSON", kind_id: "s.stdio.json.standard.rfc8259.representation.document", descriptors: semio_s_artifact_stdio_json::formats },
+         Generation3dFormatRow { id: "txt", label_en: "Semio Text (whole artifact)", label_de: "Semio-Text (ganzes Artefakt)", kind_id: "s.stdio.txt.standard.utf-8.representation.document", descriptors: semio_s_artifact_stdio_txt::formats },
+@@ -234,6 +236,7 @@
+     pub fn export_mesh_bytes(mesh: &SemioMeshSnapshot, format: &str) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {
+         match format {
+             "stl" => export_leaves::stl::v_ascii::any::serialize_mesh_bytes(mesh),
++            "3mf" => export_leaves::three_mf::v1_3::any::serialize_mesh_bytes(mesh),
+             "obj" => export_leaves::obj::v3_0::any::serialize_mesh_bytes(mesh),
+             "ply" => export_leaves::ply::v1_0::any::serialize_mesh_bytes(mesh),
+             "gltf" => export_leaves::gltf::v2_0::any::serialize_mesh_bytes(mesh),
+@@ -402,6 +405,7 @@
+                 Ok(semio_s_artifact_procedural_3d_mesh_bridge::import_document("brep.io.importStep", text.to_string()))
+             }
+             "stl" => import_leaves::stl::v_ascii::any::deserialize_bytes(bytes),
++            "3mf" => import_leaves::three_mf::v1_3::any::deserialize_bytes(bytes),
+             "obj" => import_leaves::obj::v3_0::any::deserialize_bytes(bytes),
+             "ply" => import_leaves::ply::v1_0::any::deserialize_bytes(bytes),
+             "gltf" | "glb" => import_leaves::gltf::v2_0::any::deserialize_bytes(bytes),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🗿️artifact-surface/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🗿️artifact-surface/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🗿️artifact-surface/🦀️.rs	2026-12-23 21:51:28
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🗿️artifact-surface/🦀️.rs	2026-12-23 21:51:28
+@@ -137,6 +137,18 @@
+     }
+ }
+ 
++/// ⚖️ LAW: an exported 3MF package imports again as editable polygons, and a broken one is refused in both languages.
++#[test]
++fn an_exported_3mf_package_imports_as_an_editable_surface() {
++    let bytes = document_io::export_mesh_bytes(&unit_cube_semio_mesh(), "3mf").expect("the cube writes as 3mf");
++    let payload = format!("data:model/3mf;base64,{}", mesh_bridge::base64_encode(&bytes));
++    let document = document_io::import_document("cube.3mf", &payload).expect("the written package imports");
++    assert!(document.host_snapshot.widgets.iter().any(|widget| matches!(widget, semio_framework_artifact_flow_flow::Widget::Neuron { neuron_kind, .. } if neuron_kind == "brep.mesh.construct")));
++    retire_document(document);
++    let error = document_io::import_document("cube.3mf", "data:model/3mf;base64,aGVsbG8=").expect_err("not a package").to_string();
++    assert!(error.contains("cannot be read") && error.contains("nicht gelesen"), "{error}");
++}
++
+ /// ⚖️ LAW: the per-format `geometry:<id>` OUT ports are generated from the one export table — exactly the fixture's textual geometry rows, in table order — and the generic `geometry:out` names no format row.
+ #[test]
+ fn geometry_ports_are_generated_from_the_export_table() {
+@@ -216,6 +228,7 @@
+             "obj" => import_leaves::obj::v3_0::any::mesh_from_bytes(&bytes),
+             "ply" => import_leaves::ply::v1_0::any::mesh_from_bytes(&bytes),
+             "gltf" | "glb" => import_leaves::gltf::v2_0::any::mesh_from_bytes(&bytes),
++            "3mf" => import_leaves::three_mf::v1_3::any::mesh_from_bytes(&bytes),
+             "las" => semio_s_artifact_stdio_semio_mesh_import::decode_mesh(&bytes, semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat::Las).map_err(|error| mesh_bridge::io_error(error.to_string())),
+             "dwg" => import_leaves::dwg::v_ac1024::any::mesh_from_bytes(&bytes),
+             other => panic!("{other}: the fixture calls this a geometry row but no import leaf is named"),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json	2026-12-23 21:51:28
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json	2026-12-23 21:51:28
+@@ -3,7 +3,7 @@
+   "note": "The USER-FACING law of this artifact's IO. `📓️io-codecs-2026-09-09.md` proved the nine leaves round-trip; `📓️audit-user-journey-gaps-2026-09-13.md` §6 found that nothing in the editor or the viewer named them, so a user could not import or export anything. This fixture states what the surface must offer: which formats the export picker lists, which extensions the file picker accepts, what filename and MIME each download carries, which leaves are deliberately withheld from import and why, and the one size refusal an import answers with (the framework reassembles a picked file's chunks before the import runs). Language-agnostic: an implementation in any language must publish the same roster, build the same download envelope and refuse the same sizes. Rust drives these rows against the real `document_io` module and the real app manifests; the TypeScript twin re-derives every one of them from this file's own prose without importing the Rust implementation.",
+   "registryText": { "source": "imported-unit-cube", "sourceKinds": ["native", "json-bridge"], "target": "s.stdio.txt", "preserveGraph": true },
+   "mergeGeometry": { "translation": [2, 0, 0], "vertexCount": 16, "triangleCount": 24, "volume": 2, "min": [0, 0, 0], "max": [3, 1, 1] },
+-  "exportInputs": { "document": ["json", "txt"], "component": ["step"], "preparedGeometry": ["stl", "obj", "ply", "gltf", "glb", "las", "dwg", "png"], "rejectGeometryAsDocument": "obj", "rejectDocumentAsGeometry": "txt" },
++  "exportInputs": { "document": ["json", "txt"], "component": ["step"], "preparedGeometry": ["stl", "obj", "ply", "gltf", "glb", "3mf", "las", "dwg", "png"], "rejectGeometryAsDocument": "obj", "rejectDocumentAsGeometry": "txt" },
+   "artifactKind": "s.procedural.generation3d",
+   "exportFormats": [
+     { "id": "stl", "labelEn": "STL Mesh", "labelDe": "STL-Netz", "kindId": "s.stdio.stl.standard.ascii.representation.document", "extension": ".stl", "mime": "model/stl", "binary": true, "filename": "generation3d.stl", "geometry": true },
+@@ -11,6 +11,7 @@
+     { "id": "ply", "labelEn": "PLY Mesh", "labelDe": "PLY-Netz", "kindId": "s.stdio.ply.standard.1-0.representation.document", "extension": ".ply", "mime": "model/ply", "binary": false, "filename": "generation3d.ply", "geometry": true },
+     { "id": "gltf", "labelEn": "glTF Mesh", "labelDe": "glTF-Netz", "kindId": "s.stdio.gltf.standard.2-0.representation.document", "extension": ".gltf", "mime": "model/gltf+json", "binary": false, "filename": "generation3d.gltf", "geometry": true },
+     { "id": "glb", "labelEn": "GLB Mesh (binary glTF)", "labelDe": "GLB-Netz (binäres glTF)", "kindId": "s.stdio.gltf.standard.2-0.representation.binary", "extension": ".glb", "mime": "model/gltf-binary", "binary": true, "filename": "generation3d.glb", "geometry": true },
++    { "id": "3mf", "labelEn": "3MF Print Package (mm)", "labelDe": "3MF-Druckpaket (mm)", "kindId": "s.stdio.3mf.standard.1-3.representation.document", "extension": ".3mf", "mime": "model/3mf", "binary": true, "filename": "generation3d.3mf", "geometry": true },
+     { "id": "las", "labelEn": "LAS Point Cloud", "labelDe": "LAS-Punktwolke", "kindId": "s.stdio.las.standard.1-0.representation.document", "extension": ".las", "mime": "application/vnd.las", "binary": true, "filename": "generation3d.las", "geometry": true },
+     { "id": "dwg", "labelEn": "DWG Drawing", "labelDe": "DWG-Zeichnung", "kindId": "s.stdio.dwg.standard.ac1024.representation.document", "extension": ".dwg", "mime": "image/vnd.dwg", "binary": true, "filename": "generation3d.dwg", "geometry": true },
+     { "id": "png", "labelEn": "PNG Image", "labelDe": "PNG-Bild", "kindId": "s.stdio.png.standard.1-2.representation.document", "extension": ".png", "mime": "image/png", "binary": true, "filename": "generation3d.png", "geometry": true },
+@@ -25,11 +26,12 @@
+     { "id": "ply", "extension": ".ply" },
+     { "id": "gltf", "extension": ".gltf" },
+     { "id": "glb", "extension": ".glb" },
++    { "id": "3mf", "extension": ".3mf" },
+     { "id": "dwg", "extension": ".dwg" },
+     { "id": "json", "extension": ".json" },
+     { "id": "txt", "extension": ".txt" }
+   ],
+-  "acceptFilter": ".step,.stp,.stl,.obj,.ply,.gltf,.glb,.dwg,.json,.txt",
++  "acceptFilter": ".step,.stp,.stl,.obj,.ply,.gltf,.glb,.3mf,.dwg,.json,.txt",
+   "editorActions": [
+     { "id": "importDocumentRequest", "kind": "Shell", "inPalette": true, "labelEn": "Import File…", "labelDe": "Datei importieren…", "chord": "mod+o" },
+     { "id": "exportDocument", "kind": "Shell", "inPalette": true, "labelEn": "Export Model", "labelDe": "Modell exportieren", "chord": "mod+shift+e" },
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	2026-12-23 21:51:28
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	2026-12-23 21:51:28
+@@ -1817,6 +1817,7 @@
+             "ply",
+             "gltf",
+             "glb",
++            "3mf",
+             "las",
+             "dwg",
+             "png",
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs	2026-12-23 21:51:28
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs	2026-12-23 21:51:28
+@@ -300,9 +300,9 @@
+ 
+ //#region 🔖️ArtifactKind
+ /// 📥️ Every stdio format a generation3d document is imported from; `gltf` covers `.gltf` and `.glb`.
+-pub const GENERATION3D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.step", "stdio.stl", "stdio.txt"];
++pub const GENERATION3D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.3mf", "stdio.dwg", "stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.step", "stdio.stl", "stdio.txt"];
+ /// 📤️ Every stdio format a generation3d document is exported to; `gltf` covers `.gltf` and `.glb`.
+-pub const GENERATION3D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.step", "stdio.stl", "stdio.txt"];
++pub const GENERATION3D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.3mf", "stdio.dwg", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.step", "stdio.stl", "stdio.txt"];
+ 
+ /// 🗂️ This artifact's `ArtifactKindSpec` — stitched into the app manifest by
+ /// `crate::editor::generation3d::create_generation3d_app`'s `🔖️Manifest` region.
+diff -ruN a/✏️s/🧪️tests/🏘️plugin-composition/🌀️procedural-formats/🗿️artifact-surface/🟦️.ts b/✏️s/🧪️tests/🏘️plugin-composition/🌀️procedural-formats/🗿️artifact-surface/🟦️.ts
+--- a/✏️s/🧪️tests/🏘️plugin-composition/🌀️procedural-formats/🗿️artifact-surface/🟦️.ts	2026-12-23 21:51:28
++++ b/✏️s/🧪️tests/🏘️plugin-composition/🌀️procedural-formats/🗿️artifact-surface/🟦️.ts	2026-12-23 21:51:28
+@@ -129,8 +129,11 @@
+   testGeneration3dGltfSceneImport();
+   testGeneration3dDocumentCapacity();
+ 
+-  const representations = stdioRepresentations(`${here}/../../../../../../../../../../🗄️stdio/🗿️artifacts`);
++  const stdioArtifacts = `${here}/../../../../../../../../../../🗄️stdio/🗿️artifacts`;
++  const representations = stdioRepresentations(stdioArtifacts);
+   assert.ok(representations.size > 0, "the stdio artifacts' own definitions were found on disk");
++  const printPackage = JSON.parse(readFileSync(`${stdioArtifacts}/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/📜️representation.json`, "utf8")) as { representations: readonly StdioRepresentation[] };
++  for (const representation of printPackage.representations) representations.set(representation.id, representation);
+ 
+   for (const row of fixture.exportFormats) {
+     const representation = representations.get(row.kindId ?? "");

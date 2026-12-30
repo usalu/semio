@@ -1,0 +1,9 @@
+# Draw JSON export shape
+
+The `exportDocument` action’s manifest builds its format options from `DRAWING_EXPORT_STDIO_KINDS`, strips `stdio.` for the wire value and uses `format.to_uppercase()` as both English and German label. The JSON value is `json` and the accessible option name is exactly `JSON` in both locales. The existing browser command helper can use `openCommandForm(page, "exportDocument")`, `form.arg("format").click()`, `getByRole("option", {name:"JSON", exact:true}).click()`, and register the download listener before `form.execute.click()`. The existing pinned journey’s `saved()` uses the same command flow and parses the download directly with `JSON.parse`.
+
+Owned JSON export calls `drawing_snapshot_json_text` on the captured `DrawingSnapshot` and emits those bytes as the raw result. The source-neutral `scene/📋️prepare` shared fixture demonstrates the object: an image entry in `document.layers` has `kind: "image"` and `imageKey`; its asset is `document.assets[layer.imageKey]`, with intrinsic `width`, `height`, `mediaType`, and `source: {kind:"inline", hash, data}`. `source.data` is base64 for admitted original bytes. The browser crop journey independently expects exactly one image layer in the parsed saved document.
+
+The import AdmissionJob removes metadata before storing and hashes the resulting bytes. Decode the JSON asset’s `source.data` to compare with the SVG image data URI; do not assume raw uploaded bytes are identical. Check the image layer and key exist, enforce inline kind, PNG media type and expected dimensions, and require nonempty base64 before comparing. If more than one asset exists, follow the imported layer’s key rather than taking the first map value.
+
+These are source and authored-fixture observations; no new Draw browser download, compiler or test run was performed.

@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "raw",
+    "compressed",
+    "rawSha256",
+    "compressedSha256",
+    "chunkBytes",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "raw": {
+      "type": "string"
+    },
+    "compressed": {
+      "type": "string"
+    },
+    "rawSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "compressedSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "chunkBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1024
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 9,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "input",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "enum": [
+              "valid",
+              "wrong-label",
+              "wrong-compressed-label",
+              "truncated",
+              "malformed",
+              "decoded-overrun",
+              "compressed-overrun",
+              "source-error",
+              "cancel",
+              "cancel-cleanup-failure"
+            ]
+          },
+          "expected": {
+            "enum": [
+              "published",
+              "rejected"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

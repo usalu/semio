@@ -25,6 +25,7 @@ use semio_s_artifact_norm_en1998_mut_silos_tanks::change_tank_shell_t_m::ChangeT
 use semio_s_artifact_norm_en1998_mut_silos_tanks::change_tank_shell_str_mpa::ChangeTankShellStrMpa;
 use semio_s_artifact_norm_en1998_mut_silos_tanks::remove_silo::RemoveSilo;
 use semio_s_artifact_norm_en1998_mut_silos_tanks::remove_tank::RemoveTank;
+use semio_s_artifact_norm_en1998_mut_silos_tanks::shell_events::{DocumentTankShellSection, OpenTankShellAssessment, RecordTankShellBasis, RecordTankShellRosterEvidence, WithdrawTankShellAssessment, WithdrawTankShellSection};
 
 /// ✍️ Prints `insert-silo` as an op-text line.
 pub fn print_insert_silo(p: &InsertSilo) -> String {
@@ -266,4 +267,70 @@ pub fn print_remove_tank(p: &RemoveTank) -> String {
 pub fn parse_remove_tank(args: &Args) -> Result<RemoveTank, String> {
     let arg = |k: &str| required(args, "remove-tank", k);
     Ok(RemoveTank { id: dec_json(&arg("id")?)? })
+}
+
+/// ✍️ Prints `open-tank-shell-assessment` as an op-text line.
+pub fn print_open_tank_shell_assessment(p: &OpenTankShellAssessment) -> String {
+    format!("open-tank-shell-assessment index={} assessment={}", enc_json(&p.index), enc_json(&p.assessment))
+}
+
+/// 📖 Parses the arguments of `open-tank-shell-assessment`.
+pub fn parse_open_tank_shell_assessment(args: &Args) -> Result<OpenTankShellAssessment, String> {
+    let arg = |k: &str| required(args, "open-tank-shell-assessment", k);
+    Ok(OpenTankShellAssessment { index: opt_index(args)?, assessment: dec_json(&arg("assessment")?)? })
+}
+
+/// ✍️ Prints `withdraw-tank-shell-assessment` as an op-text line.
+pub fn print_withdraw_tank_shell_assessment(p: &WithdrawTankShellAssessment) -> String {
+    format!("withdraw-tank-shell-assessment assessment-id={}", enc_json(&p.assessment_id))
+}
+
+/// 📖 Parses the arguments of `withdraw-tank-shell-assessment`.
+pub fn parse_withdraw_tank_shell_assessment(args: &Args) -> Result<WithdrawTankShellAssessment, String> {
+    let arg = |k: &str| required(args, "withdraw-tank-shell-assessment", k);
+    Ok(WithdrawTankShellAssessment { assessment_id: dec_json(&arg("assessment-id")?)? })
+}
+
+/// ✍️ Prints `document-tank-shell-section` as an op-text line.
+pub fn print_document_tank_shell_section(p: &DocumentTankShellSection) -> String {
+    format!("document-tank-shell-section assessment-id={} index={} section={}", enc_json(&p.assessment_id), enc_json(&p.index), enc_json(&p.section))
+}
+
+/// 📖 Parses the arguments of `document-tank-shell-section`.
+pub fn parse_document_tank_shell_section(args: &Args) -> Result<DocumentTankShellSection, String> {
+    let arg = |k: &str| required(args, "document-tank-shell-section", k);
+    Ok(DocumentTankShellSection { assessment_id: dec_json(&arg("assessment-id")?)?, index: opt_index(args)?, section: dec_json(&arg("section")?)? })
+}
+
+/// ✍️ Prints `withdraw-tank-shell-section` as an op-text line.
+pub fn print_withdraw_tank_shell_section(p: &WithdrawTankShellSection) -> String {
+    format!("withdraw-tank-shell-section assessment-id={} section-id={}", enc_json(&p.assessment_id), enc_json(&p.section_id))
+}
+
+/// 📖 Parses the arguments of `withdraw-tank-shell-section`.
+pub fn parse_withdraw_tank_shell_section(args: &Args) -> Result<WithdrawTankShellSection, String> {
+    let arg = |k: &str| required(args, "withdraw-tank-shell-section", k);
+    Ok(WithdrawTankShellSection { assessment_id: dec_json(&arg("assessment-id")?)?, section_id: dec_json(&arg("section-id")?)? })
+}
+
+/// ✍️ Prints `record-tank-shell-basis` as an op-text line.
+pub fn print_record_tank_shell_basis(p: &RecordTankShellBasis) -> String {
+    format!("record-tank-shell-basis assessment-id={} tank-id={} scope={} height-m={}", enc_json(&p.assessment_id), enc_json(&p.tank_id), enc_json(&p.scope), enc_json(&p.height_m))
+}
+
+/// 📖 Parses the arguments of `record-tank-shell-basis`.
+pub fn parse_record_tank_shell_basis(args: &Args) -> Result<RecordTankShellBasis, String> {
+    let arg = |k: &str| required(args, "record-tank-shell-basis", k);
+    Ok(RecordTankShellBasis { assessment_id: dec_json(&arg("assessment-id")?)?, tank_id: dec_json(&arg("tank-id")?)?, scope: dec_json(&arg("scope")?)?, height_m: dec_json(&arg("height-m")?)? })
+}
+
+/// ✍️ Prints `record-tank-shell-roster-evidence` as an op-text line.
+pub fn print_record_tank_shell_roster_evidence(p: &RecordTankShellRosterEvidence) -> String {
+    format!("record-tank-shell-roster-evidence assessment-id={} source={}", enc_json(&p.assessment_id), enc_json(&p.source))
+}
+
+/// 📖 Parses the arguments of `record-tank-shell-roster-evidence`.
+pub fn parse_record_tank_shell_roster_evidence(args: &Args) -> Result<RecordTankShellRosterEvidence, String> {
+    let arg = |k: &str| required(args, "record-tank-shell-roster-evidence", k);
+    Ok(RecordTankShellRosterEvidence { assessment_id: dec_json(&arg("assessment-id")?)?, source: dec_json(&arg("source")?)? })
 }

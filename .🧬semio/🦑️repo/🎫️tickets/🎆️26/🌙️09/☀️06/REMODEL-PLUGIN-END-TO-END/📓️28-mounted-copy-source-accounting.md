@@ -1,0 +1,9 @@
+# Mounted Copy source refusal accounting
+
+The active Copy `DecodeHead` path captured a destination root, constructed a receipt for copying the donor ID, allocating the replacement ID and releasing the donor string, and debited that receipt before `ArchiveCopyRoot::bind_source` rejected equal, empty, oversized or already-bound donor identity. On that refusal none of the described copy, allocation or release occurred. This could debit retained physical stock for work that did not happen.
+
+`ArchiveCopyRoot::can_bind_source` now performs the same bounded, side-effect-free check. The mounted ladder invokes it after the existing grant check and before the retained receipt; a refusal consumes the one comparison fuel and leaves both identity and root unchanged. A valid input continues through the existing paid bind and remint. This does not claim that a captured target is a one-use birth authority, change an archive ceiling, or make large Copy available.
+
+The shared neutral `copy-root-accounting.json` corpus and JSON schema cover distinct, identical, empty, over-limit and already-bound donors. `copy-root-accounting-hunk.py` compiles the actual `ArchiveCopyRoot` and actual ladder accounting fragment against a small mocked context, comparing identity decisions to SQLite and checking copy/capacity/release/fuel, unchanged rejected input, and zero-grant no-progress. It first failed on the equal-ID false debit and then passed all five cases. Ajv validated the corpus schema; native predicate assertions were also added. The full crate, real allocator/worker and mounted browser were not run.
+
+The >8 MiB feature still requires a paid staged Copy sender and exact recipient ownership, a one-use target birth role bound through original Store construction, exact donor/schema validation before remint, and bounded cancellation and terminal retirement. The existing ordinary tag-52 cap remains in force.

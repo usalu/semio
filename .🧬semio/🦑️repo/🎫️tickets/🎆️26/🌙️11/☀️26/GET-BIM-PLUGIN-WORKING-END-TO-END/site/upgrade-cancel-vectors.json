@@ -1,0 +1,18 @@
+[
+  {
+    "abortAfter": 0,
+    "reads": 0
+  },
+  {
+    "abortAfter": 1,
+    "reads": 1
+  },
+  {
+    "abortAfter": 2,
+    "reads": 2
+  },
+  {
+    "abortAfter": 3,
+    "reads": 3
+  }
+]

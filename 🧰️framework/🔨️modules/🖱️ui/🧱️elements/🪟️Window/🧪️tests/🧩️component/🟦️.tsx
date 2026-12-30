@@ -437,7 +437,7 @@ describe("Window Actions and Window Options panes", () => {
   it.each(mobileSearchClearance)("reserves the mobile Search row at $width px", ({ width, mobile, search, reserved }) => {
     const { app, done } = mounted(width, search, mobile);
     try {
-      expect(app.querySelector<HTMLElement>('[data-slot="window-mobile-content"]')?.style.marginBlockStart ?? "").toBe(reserved ? "var(--chip-row-height)" : "");
+      expect(app.querySelector<HTMLElement>('[data-slot="window-mobile-content"]')?.style.marginBlockStart ?? "").toBe(reserved ? "calc(var(--chip-row-height) + var(--window-frame-top-clearance, 0px))" : "");
     } finally { done(); }
   });
 

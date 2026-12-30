@@ -1,0 +1,21 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs	2026-12-25 00:37:26
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs	2026-12-25 00:37:26
+@@ -105,7 +105,7 @@
+ }
+ 
+ /// 🔐️ The fields of the protection dialog.
+-fn protection_args() -> Vec<ActionArgDef> {
++pub(super) fn protection_args() -> Vec<ActionArgDef> {
+     let algorithms = [("aes256", "AES 256"), ("aes128", "AES 128"), ("rc4-128", "RC4 128"), ("rc4-40", "RC4 40")].map(|(value, label)| semio_plugin::ActionArgOption::new(value, LocalizedLabel::native(label, label))).to_vec();
+     let mut args = vec![
+         ActionArgDef::select("text", LocalizedLabel::native("Algorithm", "Algorithmus"), algorithms).default_value(&"aes256"),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🫥️removal/🦀️.rs	2026-12-25 00:37:26
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🫥️removal/🦀️.rs	2026-12-25 00:37:26
+@@ -15,6 +15,7 @@
+ pub fn protection_dialog() -> DialogDefinition {
+     DialogDefinition::new(PROTECTION_DIALOG, LocalizedLabel::native("Protect document", "Dokument schützen"), ActionRef::new(PROTECTION_DIALOG))
+         .body(LocalizedLabel::native("A password to open the file, a password to change its permissions, or both. The passwords are kept only on this device and are not part of the history or the shared document.", "Ein Kennwort zum Öffnen der Datei, eines zum Ändern der Berechtigungen oder beide. Die Kennwörter bleiben nur auf diesem Gerät und sind weder Teil des Verlaufs noch des geteilten Dokuments."))
++        .args(super::windows::protection_args())
+         .submit_label(LocalizedLabel::native("Protect", "Schützen"))
+ }
+ 

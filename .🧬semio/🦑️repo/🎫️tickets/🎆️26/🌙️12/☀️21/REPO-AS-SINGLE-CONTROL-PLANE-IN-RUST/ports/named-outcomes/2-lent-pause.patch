@@ -1,0 +1,59 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
+@@ -227,23 +227,24 @@
+ 
+ const serviceCapacityCoordinatorsV1=new WeakMap();
+ 
+-/** 🛎️ Shares the service grant across startup and every concurrent plan: no plan runs before the grant answered `booked`. A rebuild answers where the grant stands: `lent` waits for the memory again, `released` books anew, anything else refuses that plan with the answer as its reason, and the next plan asks afresh. A wait longer than `noticeMilliseconds` is reported as the `capacity` phase of the plan until it ends or is cancelled.
++/** 🛎️ Shares the service grant across startup and every concurrent plan: no plan runs before the grant answered `booked`. A rebuild answers where the grant stands: `lent` waits for the memory again (asked again after `lentAskMilliseconds`, so an answer that comes at once never spins), `released` books anew, anything else refuses that plan with the answer as its reason, and the next plan asks afresh. A wait longer than `noticeMilliseconds` is reported as the `capacity` phase of the plan until it ends or is cancelled.
+  * @see ../../🧪️tests/🛎️service-capacity/🟦️.ts */
+-export function serviceCapacityCoordinatorV1(capacity,{noticeMilliseconds=1000}={}){
++export function serviceCapacityCoordinatorV1(capacity,{noticeMilliseconds=HOST_POLICY_V1.serviceCapacityNoticeMilliseconds,lentAskMilliseconds=HOST_POLICY_V1.serviceCapacityLentAskMilliseconds}={}){
+  let current=serviceCapacityCoordinatorsV1.get(capacity);if(current)return current;
+  let active=0,state="booked",serial=Promise.resolve(),rebuilding;
+  const ready=Promise.resolve(capacity.ready).then(value=>{if(value&&typeof value==="object"&&!value.SEMIO_HOST_CAPACITY_GRANT)state="bypassed";});
+  const enqueue=work=>{const next=serial.then(work,work);serial=next.catch(()=>{});return next;};
+  const serving=()=>enqueue(async()=>{await ready;if(active!==0||state!=="booked")return;state="unknown";if(await capacity.serve()==="booked")state="booked";});
+  const refused=(answer,cause)=>Object.assign(refuseBuildV1("refused","resident.service-capacity-refused",{answer},cause===undefined?undefined:{cause}),{serviceCapacity:answer});
++ const pause=signal=>new Promise((resolve,reject)=>{const stop=()=>{clearTimeout(timer);reject(signal.reason);},timer=setTimeout(()=>{signal.removeEventListener("abort",stop);resolve();},lentAskMilliseconds);signal.addEventListener("abort",stop,{once:true});if(signal.aborted)stop();});
+  const takeBack=async signal=>{
+   for(let booked=false;;){
+    const answer=await capacity.rebuild(signal);
+    if(answer==="booked")return;
+    signal.throwIfAborted();
+-   if(answer==="released"&&!booked&&capacity.book!==undefined){booked=true;try{await capacity.book(signal);}catch(error){signal.throwIfAborted();throw refused(answer,error);}}
+-   else if(answer!=="lent")throw refused(String(answer));
+-   await new Promise(done=>setImmediate(done));
++   if(answer==="released"&&!booked&&capacity.book!==undefined){booked=true;try{await capacity.book(signal);}catch(error){signal.throwIfAborted();throw refused(answer,error);}continue;}
++   if(answer!=="lent")throw refused(String(answer));
++   await pause(signal);
+   }
+  };
+  const wait=(promise,signal)=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧬️schema/🔣️.json
+@@ -2008,6 +2008,8 @@
+     "sliceRestartExitCode": 75,
+     "sliceRestartBackoffMilliseconds": [250, 1000, 4000, 12000, 30000],
+     "sliceRestartSettleMilliseconds": 900000,
++    "serviceCapacityNoticeMilliseconds": 1000,
++    "serviceCapacityLentAskMilliseconds": 250,
+     "sliceRestartProgressMilliseconds": 60000,
+     "sliceRestartTotalMaximum": 120,
+     "sliceGrantGrowth": {"waitMilliseconds": 90000, "cooldownMilliseconds": 120000, "standingBasisPoints": 11500, "minimumMegabytes": 256, "headroomBasisPoints": 12500, "triggerBasisPoints": 9000, "overGrantBasisPoints": 11500, "maximum": 6, "patientDenials": 3, "cutsBeforeReadmit": 2},
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🟦️.ts
+@@ -123,3 +123,13 @@
+   const texts=renderTextV1(refusal.key,refusal.fields,["en","de"])!;expect(texts.en).toContain("serving");expect(texts.de).toContain("serving");expect(texts.de).not.toBe(texts.en);
+  }
+ });
++
++test("a grant that stays lent is asked at the pause of the policy, not in a spin, and the wait is cancellable",async()=>{
++ let asks=0;const controller=new AbortController(),capacity={ready:Promise.resolve(),serve:async()=>"lent" as const,rebuild:async()=>{asks++;return "lent" as const;}};
++ serviceCapacityCoordinatorV1(capacity,{lentAskMilliseconds:50});await startServiceCapacityV1(capacity);
++ const pending=withServiceCapacityV1({plan:async(_input:{signal?:AbortSignal})=>1},capacity).plan({signal:controller.signal}),began=Date.now();
++ setTimeout(()=>controller.abort(new Error(cancellation.cancelReason)),275);
++ await expect(pending).rejects.toThrow(cancellation.cancelReason);
++ const most=Math.floor((Date.now()-began)/50)+1,stopped=asks;expect(stopped).toBeGreaterThanOrEqual(2);expect(stopped).toBeLessThanOrEqual(most);
++ await new Promise(done=>setTimeout(done,150));expect(asks).toBe(stopped);
++});

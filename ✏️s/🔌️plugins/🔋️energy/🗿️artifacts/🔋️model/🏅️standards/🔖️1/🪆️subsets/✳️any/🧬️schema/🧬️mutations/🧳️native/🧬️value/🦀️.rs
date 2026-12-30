@@ -154,4 +154,3 @@ impl<S:OwnedRowPath> RowFieldPreparation for OwnedRowPreparation<S>{
 
 #[path="🔀️permutation/🦀️.rs"]mod permutation;pub use permutation::{OriginalPermutationPath,PermutationValidation};
 
-#[path="🌐️plane/🦀️.rs"]mod plane;pub use plane::{point_on_plane,CandidateHostPlane,CompoundGeometryInput,CompoundGeometryValidation,OriginalFenestrationPlane,FenestrationPlaneValidation};

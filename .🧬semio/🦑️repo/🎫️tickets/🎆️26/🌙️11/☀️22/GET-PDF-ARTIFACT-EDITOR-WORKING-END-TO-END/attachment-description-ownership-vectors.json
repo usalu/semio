@@ -1,0 +1,172 @@
+{
+  "cases": [
+    {
+      "id": "unchanged prior",
+      "captured": {
+        "id": "a",
+        "gen": 1,
+        "prior": "old"
+      },
+      "current": {
+        "id": "a",
+        "gen": 1,
+        "prior": "old"
+      },
+      "value": "new",
+      "accept": true
+    },
+    {
+      "id": "remote update",
+      "captured": {
+        "id": "a",
+        "gen": 1,
+        "prior": "old"
+      },
+      "current": {
+        "id": "a",
+        "gen": 2,
+        "prior": "remote"
+      },
+      "value": "new",
+      "accept": false
+    },
+    {
+      "id": "null prior",
+      "captured": {
+        "id": "a",
+        "gen": 1,
+        "prior": null
+      },
+      "current": {
+        "id": "a",
+        "gen": 1,
+        "prior": null
+      },
+      "value": "",
+      "accept": true,
+      "noop": true
+    },
+    {
+      "id": "empty differs from null",
+      "captured": {
+        "id": "a",
+        "gen": 1,
+        "prior": ""
+      },
+      "current": {
+        "id": "a",
+        "gen": 1,
+        "prior": null
+      },
+      "value": "new",
+      "accept": false
+    },
+    {
+      "id": "reorder other file",
+      "captured": {
+        "id": "a",
+        "gen": 1,
+        "prior": "old"
+      },
+      "current": {
+        "id": "b",
+        "gen": 1,
+        "prior": "old"
+      },
+      "value": "new",
+      "accept": false
+    },
+    {
+      "id": "delete and recreate ABA",
+      "captured": {
+        "id": "a",
+        "gen": 1,
+        "prior": "old"
+      },
+      "current": {
+        "id": "a",
+        "gen": 3,
+        "prior": "old"
+      },
+      "value": "new",
+      "accept": false
+    },
+    {
+      "id": "description ABA",
+      "captured": {
+        "id": "a",
+        "gen": 1,
+        "prior": "old"
+      },
+      "current": {
+        "id": "a",
+        "gen": 3,
+        "prior": "old"
+      },
+      "value": "new",
+      "accept": false
+    },
+    {
+      "id": "lost generation",
+      "captured": {
+        "id": "a",
+        "gen": null,
+        "prior": "old"
+      },
+      "current": {
+        "id": "a",
+        "gen": 1,
+        "prior": "old"
+      },
+      "value": "new",
+      "accept": false
+    },
+    {
+      "id": "missing target",
+      "captured": {
+        "id": "a",
+        "gen": 1,
+        "prior": "old"
+      },
+      "current": null,
+      "value": "new",
+      "accept": false
+    },
+    {
+      "id": "remote between admission and diff",
+      "captured": {
+        "id": "a",
+        "gen": 1,
+        "prior": "old"
+      },
+      "current": {
+        "id": "a",
+        "gen": 1,
+        "prior": "old"
+      },
+      "beforeApply": {
+        "id": "a",
+        "gen": 2,
+        "prior": "remote"
+      },
+      "value": "new",
+      "accept": false
+    },
+    {
+      "id": "idempotent no-op",
+      "captured": {
+        "id": "a",
+        "gen": 1,
+        "prior": "old"
+      },
+      "current": {
+        "id": "a",
+        "gen": 1,
+        "prior": "old"
+      },
+      "value": "old",
+      "accept": true,
+      "noop": true
+    }
+  ]
+}

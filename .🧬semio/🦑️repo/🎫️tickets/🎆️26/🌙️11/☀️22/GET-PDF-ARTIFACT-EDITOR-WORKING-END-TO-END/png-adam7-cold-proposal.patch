@@ -1,0 +1,244 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🔬️unit/🦀️.rs
+@@ -275,3 +275,20 @@
+     assert_eq!(decompressed, payload);
+ }
+ //#endregion OracleDifferential
++
++#[test]
++fn owned_png_respects_parsed_pixel_limit_and_unique_header() {
++    let image = gradient_checkerboard(2, 2);
++    let png = encode_png(&image).unwrap();
++    assert_eq!(decode_png_owned(png.clone(), 4).unwrap(), image);
++    assert!(decode_png_owned(png.clone(), 3).is_err());
++    let mut duplicate = png[..33].to_vec();
++    duplicate.extend_from_slice(&png[8..33]);
++    duplicate.extend_from_slice(&png[33..]);
++    assert!(decode_png_owned(duplicate, 4).is_err());
++    let end = png.len() - 12;
++    let mut late = png[..end].to_vec();
++    late.extend_from_slice(&png[8..33]);
++    late.extend_from_slice(&png[end..]);
++    assert!(decode_png_owned(late, 4).is_err());
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖼️page-picture/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖼️page-picture/🦀️.rs
+@@ -687,7 +687,7 @@
+     let pixels = side(16)? * side(20)?;
+     if pixels == 0 || pixels > PICTURE_SOURCE_PIXELS { return None; }
+     let data = semio_framework_io_base64::base64_standard_decode(encoded).ok()?;
+-    semio_framework_pixels::decode_png_owned(data).ok()
++    semio_framework_pixels::decode_png_owned(data, PICTURE_SOURCE_PIXELS as usize).ok()
+ }
+ 
+ /// 🖼️ Draws a complete page thumbnail within the paint-layer budget.
+--- a/🧰️framework/🔨️modules/🔲️pixels/🔄️scanline-decoder/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🔄️scanline-decoder/🦀️.rs
+@@ -128,6 +128,20 @@
+     }
+ }
+ 
++fn png_adam7_raw_extent(ihdr: &Ihdr) -> Result<usize, RasterError> {
++    let overflow = || RasterError::Codec("PNG Adam7 raw extent overflow".into());
++    let mut total = 0usize;
++    for pass in 0..7 {
++        let (width, height) = adam7_pass_dims(ihdr.width, ihdr.height, pass);
++        if width == 0 || height == 0 { continue; }
++        let bits = (width as usize).checked_mul(samples_per_pixel(ihdr.color_type)).and_then(|n| n.checked_mul(ihdr.bit_depth as usize)).ok_or_else(overflow)?;
++        let row = bits.checked_add(7).ok_or_else(overflow)? / 8;
++        let bytes = row.checked_add(1).and_then(|n| n.checked_mul(height as usize)).ok_or_else(overflow)?;
++        total = total.checked_add(bytes).ok_or_else(overflow)?;
++    }
++    Ok(total)
++}
++
+ impl PngScanlineDecoder {
+     /// 🌱️ Copies `data` and starts a decoder over it (see [`Self::from_vec`]).
+     pub fn new(data: &[u8]) -> Result<Self, RasterError> {
+@@ -137,6 +151,10 @@
+     /// ✅️ Walks the chunk headers, verifies and parses IHDR/PLTE/tRNS, and positions the stream at
+     /// the first `IDAT` byte. Only an interlaced image is decoded here, eagerly.
+     pub fn from_vec(data: Vec<u8>) -> Result<Self, RasterError> {
++        Self::from_vec_with_pixel_limit(data, usize::MAX)
++    }
++
++    pub(super) fn from_vec_with_pixel_limit(data: Vec<u8>, maximum_pixels: usize) -> Result<Self, RasterError> {
+         if data.len() < 8 || data[0..8] != PNG_SIGNATURE {
+             return Err(RasterError::Codec("png: bad signature".into()));
+         }
+@@ -160,6 +178,8 @@
+             if end.checked_add(4).is_none_or(|crc_end| crc_end > data.len()) {
+                 return Err(RasterError::Codec("png: truncated chunk data or crc".into()));
+             }
++            if pos == 8 && ty != *b"IHDR" { return Err(RasterError::Codec("png: IHDR must be first".into())); }
++            if ty == *b"IHDR" && (pos != 8 || ihdr.is_some()) { return Err(RasterError::Codec("png: duplicate IHDR".into())); }
+             if ty == *b"IDAT" {
+                 if after_idat.is_some() {
+                     return Err(RasterError::Codec("png: IDAT chunks are not consecutive".into()));
+@@ -205,6 +225,7 @@
+             }
+         }
+         let ihdr = ihdr.ok_or_else(|| RasterError::Codec("png: missing IHDR".into()))?;
++        (ihdr.width as usize).checked_mul(ihdr.height as usize).filter(|pixels| *pixels <= maximum_pixels).ok_or_else(|| RasterError::Codec("PNG pixel limit exceeded".into()))?;
+         let (Some(first_idat), Some(after_idat)) = (first_idat, after_idat) else { return Err(RasterError::Codec("png: missing IDAT".into())) };
+         if ihdr.color_type == 3 && palette.is_empty() {
+             return Err(RasterError::Codec("png: color type 3 requires PLTE".into()));
+@@ -212,7 +233,8 @@
+         let width = ihdr.width;
+         let height = ihdr.height;
+         if ihdr.interlace != 0 {
+-            return Self::interlaced(&data, ihdr, &palette, &palette_alpha, gray_trans, rgb_trans);
++            let raw_extent = png_adam7_raw_extent(&ihdr)?;
++            return Self::interlaced(&data, ihdr, &palette, &palette_alpha, gray_trans, rgb_trans, raw_extent);
+         }
+         if zlib_len < 6 {
+             return Err(RasterError::Codec("png: zlib stream too short".into()));
+@@ -257,7 +279,7 @@
+         Ok(Self { width, height, rows: PngScanlineSource::Streamed(Box::new(stream)) })
+     }
+ 
+-    fn interlaced(data: &[u8], ihdr: Ihdr, palette: &[[u8; 3]], palette_alpha: &[u8], gray_trans: Option<u32>, rgb_trans: Option<(u32, u32, u32)>) -> Result<Self, RasterError> {
++    fn interlaced(data: &[u8], ihdr: Ihdr, palette: &[[u8; 3]], palette_alpha: &[u8], gray_trans: Option<u32>, rgb_trans: Option<(u32, u32, u32)>, raw_extent: usize) -> Result<Self, RasterError> {
+         let chunks = read_chunks(data).map_err(RasterError::Codec)?;
+         let mut idat = Vec::new();
+         for &(ty, chunk) in &chunks {
+@@ -265,7 +287,8 @@
+                 idat.extend_from_slice(chunk);
+             }
+         }
+-        let raw = deflate::zlib_decompress(&idat).map_err(RasterError::Codec)?;
++        let raw = deflate::zlib_decompress_bounded(&idat, raw_extent).map_err(RasterError::Codec)?;
++        if raw.len() != raw_extent { return Err(RasterError::Codec("PNG Adam7 raw extent mismatch".into())); }
+         let (width, height) = (ihdr.width, ihdr.height);
+         let spp = samples_per_pixel(ihdr.color_type);
+         let bpp = bpp_bytes(&ihdr);
+--- a/🧰️framework/🔨️modules/🔲️pixels/🗜️deflate/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🗜️deflate/🦀️.rs
+@@ -381,7 +381,7 @@
+ //#endregion Compress
+ 
+ //#region Decompress
+-fn inflate_block_stored(br: &mut BitReader<'_>, out: &mut Vec<u8>) -> Result<(), String> {
++fn inflate_block_stored(br: &mut BitReader<'_>, out: &mut Vec<u8>, maximum: usize) -> Result<(), String> {
+     br.align_byte();
+     if br.pos + 4 > br.data.len() {
+         return Err("truncated stored block".into());
+@@ -396,15 +396,19 @@
+     if end > br.data.len() {
+         return Err("truncated stored payload".into());
+     }
++    if (len as usize) > maximum.saturating_sub(out.len()) { return Err("DEFLATE output exceeds limit".into()); }
++    out.try_reserve(len as usize).map_err(|_| "DEFLATE output allocation refused")?;
+     out.extend_from_slice(&br.data[br.pos..end]);
+     br.pos = end;
+     Ok(())
+ }
+ 
+-fn inflate_codes(br: &mut BitReader<'_>, out: &mut Vec<u8>, lit: &HuffDecoder, dist: &HuffDecoder) -> Result<(), String> {
++fn inflate_codes(br: &mut BitReader<'_>, out: &mut Vec<u8>, lit: &HuffDecoder, dist: &HuffDecoder, maximum: usize) -> Result<(), String> {
+     loop {
+         let sym = lit.decode(br)? as usize;
+         if sym < 256 {
++            if out.len() >= maximum { return Err("DEFLATE output exceeds limit".into()); }
++    out.try_reserve(1).map_err(|_| "DEFLATE output allocation refused")?;
+             out.push(sym as u8);
+         } else if sym == 256 {
+             break;
+@@ -430,6 +434,8 @@
+             if distance == 0 || distance > out.len() {
+                 return Err("invalid backreference".into());
+             }
++            if length > maximum.saturating_sub(out.len()) { return Err("DEFLATE output exceeds limit".into()); }
++    out.try_reserve(length).map_err(|_| "DEFLATE output allocation refused")?;
+             for _ in 0..length {
+                 let b = out[out.len() - distance];
+                 out.push(b);
+@@ -480,25 +486,25 @@
+     Ok((lit, dist))
+ }
+ 
+-fn inflate_dynamic(br: &mut BitReader<'_>, out: &mut Vec<u8>) -> Result<(), String> {
++fn inflate_dynamic(br: &mut BitReader<'_>, out: &mut Vec<u8>, maximum: usize) -> Result<(), String> {
+     let (lit, dist) = dynamic_decoders(br)?;
+-    inflate_codes(br, out, &lit, &dist)
+-}
+-
+-fn inflate_raw(data: &[u8]) -> Result<Vec<u8>, String> {
++    inflate_codes(br, out, &lit, &dist, maximum)
++}
++
++fn inflate_raw(data: &[u8], maximum: usize) -> Result<Vec<u8>, String> {
+     let mut br = BitReader::new(data);
+     let mut out = Vec::new();
+     loop {
+         let bfinal = br.read_bits(1)?;
+         let btype = br.read_bits(2)?;
+         match btype {
+-            0 => inflate_block_stored(&mut br, &mut out)?,
++            0 => inflate_block_stored(&mut br, &mut out, maximum)?,
+             1 => {
+                 let lit = HuffDecoder::from_lengths(&fixed_lit_lengths())?;
+                 let dist = HuffDecoder::from_lengths(&fixed_dist_lengths())?;
+-                inflate_codes(&mut br, &mut out, &lit, &dist)?;
+-            }
+-            2 => inflate_dynamic(&mut br, &mut out)?,
++                inflate_codes(&mut br, &mut out, &lit, &dist, maximum)?;
++            }
++            2 => inflate_dynamic(&mut br, &mut out, maximum)?,
+             _ => return Err("reserved BTYPE".into()),
+         }
+         if bfinal == 1 {
+@@ -531,6 +537,10 @@
+ 
+ /// ✅️ Zlib unwrap + inflate + Adler32 verify.
+ pub fn zlib_decompress(data: &[u8]) -> Result<Vec<u8>, String> {
++    zlib_decompress_bounded(data, usize::MAX)
++}
++
++pub fn zlib_decompress_bounded(data: &[u8], maximum: usize) -> Result<Vec<u8>, String> {
+     if data.len() < 6 {
+         return Err("zlib stream too short".into());
+     }
+@@ -548,7 +558,7 @@
+     let adler_bytes = &data[data.len() - 4..];
+     let expect = u32::from_be_bytes([adler_bytes[0], adler_bytes[1], adler_bytes[2], adler_bytes[3]]);
+     let raw = &data[2..data.len() - 4];
+-    let out = inflate_raw(raw)?;
++    let out = inflate_raw(raw, maximum)?;
+     let got = adler32(&out);
+     if got != expect {
+         return Err(format!("adler32 mismatch: expected {expect:#010x}, got {got:#010x}"));
+--- a/🧰️framework/🔨️modules/🔲️pixels/📤️png-encoding-core/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📤️png-encoding-core/🦀️.rs
+@@ -77,22 +77,26 @@
+ /// 🧱️ The maximum compressed input size for blocking PNG decoding.
+ pub const MAXIMUM_BLOCKING_PNG_INPUT_BYTES: usize = 64 * 1024 * 1024;
+ 
++/// 🖼️ The maximum pixel count for blocking PNG decoding.
++const MAXIMUM_BLOCKING_PNG_PIXELS: usize = 16_777_216;
++
+ /// 📥️ Reconstructs cold synchronous callers through the existing scanline codec.
+ /// Caller-scheduled image preparation uses [png_decoding::PngDecodeJob] with explicit grants.
+ pub fn decode_png(data: &[u8]) -> Result<RasterImage, RasterError> {
+-    decode_png_input(data.len(), || PngScanlineDecoder::new(data))
++    decode_png_input(data.len(), MAXIMUM_BLOCKING_PNG_PIXELS, || PngScanlineDecoder::from_vec_with_pixel_limit(data.to_vec(), MAXIMUM_BLOCKING_PNG_PIXELS))
+ }
+ 
+ /// 📦️ Moves owned compressed bytes into cold PNG decoding without duplicating them.
+-pub fn decode_png_owned(data: Vec<u8>) -> Result<RasterImage, RasterError> {
+-    decode_png_input(data.len(), || PngScanlineDecoder::from_vec(data))
++pub fn decode_png_owned(data: Vec<u8>, maximum_pixels: usize) -> Result<RasterImage, RasterError> {
++    let maximum_pixels = maximum_pixels.min(MAXIMUM_BLOCKING_PNG_PIXELS);
++    decode_png_input(data.len(), maximum_pixels, || PngScanlineDecoder::from_vec_with_pixel_limit(data, maximum_pixels))
+ }
+ 
+-fn decode_png_input(length: usize, open: impl FnOnce() -> Result<PngScanlineDecoder, RasterError>) -> Result<RasterImage, RasterError> {
++fn decode_png_input(length: usize, maximum_pixels: usize, open: impl FnOnce() -> Result<PngScanlineDecoder, RasterError>) -> Result<RasterImage, RasterError> {
+     if length > MAXIMUM_BLOCKING_PNG_INPUT_BYTES { return Err(RasterError::Codec("PNG byte limit exceeded".into())); }
+     let mut source = open()?;
+     let (width, height) = (source.width(), source.height());
+-    let extent = (width as usize).checked_mul(height as usize).filter(|pixels| *pixels <= 16_777_216).and_then(|pixels| pixels.checked_mul(4))
++    let extent = (width as usize).checked_mul(height as usize).filter(|pixels| *pixels <= maximum_pixels).and_then(|pixels| pixels.checked_mul(4))
+         .ok_or_else(|| RasterError::Codec("PNG pixel limit exceeded".into()))?;
+     let mut pixels = Vec::new();
+     pixels.try_reserve_exact(extent).map_err(|_| RasterError::Codec("PNG output buffer could not be allocated".into()))?;

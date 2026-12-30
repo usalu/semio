@@ -1,4 +1,4 @@
-"""🐍️ EN 1996 check outcome, oracle role: the independent per-wall utilisations of `../../🔮️oracles/🚦️check-outcome/🐍️.py --json`. The status and utilisation of one check id of a committed document, through the shared norm step layer."""
+"""🐍️ EN 1996 check outcome, oracle role: the independent per-wall utilisations and statuses of `../../🔮️oracles/🚦️check-outcome/🐍️.py --json`. The status and utilisation of one check id of a committed document, through the shared norm step layer."""
 
 import functools
 import json
@@ -22,12 +22,7 @@ def _layer():
 
 def outcomes(steps, path):
     answers = steps.run_oracle(ORACLE, ["--json"], json.load(open(path, encoding="utf8")))
-    def status(row):
-        verdict = steps.pass_or_fail(row["utilization"])
-        advisory = ".6.1.3.area." in row["id"] or any(f".8.6.chase-{kind}." in row["id"] for kind in ("depth", "width", "distance", "cumulative"))
-        return "warning" if verdict == "fail" and advisory else verdict
-
-    return {row["id"]: (status(row), row["utilization"]) for row in answers["checks"]}
+    return {row["id"]: (row["status"], row["utilization"]) for row in answers["checks"]}
 
 
 def adapter():

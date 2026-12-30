@@ -1,5 +1,7 @@
 /** 🗃️ Ticket-only append-only IFC draft revisions, separate from the existing single draft database. */
-export type Draft = Readonly<{version:1;edition:"IFC4X3_ADD2"|"IFC4"|"IFC2X3";source:Blob;filename:string;commands:readonly unknown[]}>;
+import type { StoredIfcDraft } from "./draft-store.ts";
+
+export type Draft = Readonly<StoredIfcDraft>;
 export type Metadata = Readonly<{documentId:string;revision:number;createdAtMs:number;filename:string;edition:Draft["edition"]}>;
 export type DocumentCursor = Readonly<{createdAtMs:number;documentId:string}>;
 export class DraftConflict extends Error { constructor(){super("IFC draft history head changed");this.name="DraftConflict";} }

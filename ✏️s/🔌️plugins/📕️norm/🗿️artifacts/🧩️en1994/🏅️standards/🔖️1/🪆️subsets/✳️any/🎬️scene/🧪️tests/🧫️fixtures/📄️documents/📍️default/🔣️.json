@@ -142,14 +142,14 @@
       "concreteFCkPa": 30000000.0,
       "reinforcementAsM2": 0.0012,
       "reinforcementFYkPa": 500000000.0,
-      "iM4": 0.00021,
+      "iM4": 0.000162,
       "bucklingCurve": "a",
       "introducedForceN": 0.0,
       "sectionHeightM": 0.0,
       "sectionWidthM": 0.0,
       "sectionTwM": 0.0,
       "sectionTfM": 0.0,
-      "rebarCoverM": 0.0,
+      "rebarCoverM": 0.05,
       "reinforcementProduct": "hotRolled",
       "actions": [
         {
@@ -157,7 +157,7 @@
           "kind": "permanent",
           "category": "self",
           "stage": "composite",
-          "nKN": 1200000.0,
+          "nKN": 320000.0,
           "mKNm": 20000.0
         },
         {
@@ -165,7 +165,7 @@
           "kind": "imposed",
           "category": "B",
           "stage": "composite",
-          "nKN": 400000.0,
+          "nKN": 120000.0,
           "mKNm": 15000.0
         }
       ]
@@ -207,6 +207,18 @@
           "category": "B",
           "stage": "composite",
           "qAreaPa": 2000.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0,
+          "yM": 0.0
+        },
+        {
+          "id": "Q-constr",
+          "kind": "construction",
+          "category": "construction_load",
+          "stage": "construction",
+          "qAreaPa": 1000.0,
           "fKN": 0.0,
           "deltaSigmaKPa": 0.0,
           "deltaTauKPa": 0.0,

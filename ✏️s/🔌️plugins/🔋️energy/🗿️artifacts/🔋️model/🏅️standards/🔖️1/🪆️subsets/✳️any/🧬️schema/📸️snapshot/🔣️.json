@@ -8,7 +8,8 @@
     "schema",
     "model",
     "referencedModel",
-    "weatherLink"
+    "weatherLink",
+    "portableWeather"
   ],
   "properties": {
     "schema": {
@@ -39,6 +40,13 @@
       "type": [
         "object",
         "null"
+      ]
+    },
+    "portableWeather": {
+      "x-semio-state": "artifact",
+      "oneOf": [
+        {"type": "null"},
+        {"$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/snapshot/portable-weather/schema.json"}
       ]
     }
   }

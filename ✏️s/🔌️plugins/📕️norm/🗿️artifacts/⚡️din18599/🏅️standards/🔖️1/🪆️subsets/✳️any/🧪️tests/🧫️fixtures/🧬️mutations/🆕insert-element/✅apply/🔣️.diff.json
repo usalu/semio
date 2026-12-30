@@ -8,7 +8,9 @@
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
   "thermalBridgeCorrection": null,
+  "airTreatmentEvidence": null,
   "automationClass": null,
+  "constructionState": null,
   "zones": null,
   "elements": {
     "removed": [],
@@ -21,14 +23,14 @@
           "labelDe": "Zusatz",
           "kind": "Wall",
           "zoneId": "zone-living",
-          "areaM2": 42,
+          "areaM2": 42.0,
           "uValueWM2k": 0.2,
-          "orientationDeg": 0,
-          "tiltDeg": 90,
+          "orientationDeg": 0.0,
+          "tiltDeg": 90.0,
           "gValue": 0.6,
-          "fc": 1,
-          "adjacency": "Outdoor",
-          "transparentAreaRatio": null
+          "fc": 1.0,
+          "transparentAreaRatio": null,
+          "adjacency": "Outdoor"
         }
       }
     ],
@@ -41,6 +43,5 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null,
-  "airTreatmentEvidence": null
+  "climate": null
 }

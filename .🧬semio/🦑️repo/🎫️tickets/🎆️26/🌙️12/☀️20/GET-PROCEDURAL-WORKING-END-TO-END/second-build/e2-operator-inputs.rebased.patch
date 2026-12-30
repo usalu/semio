@@ -1,0 +1,747 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs
+@@ -14,15 +14,16 @@
+ use semio_os_flow::{FlowHostClusters as _, FlowHostGhostWidgets as _, FlowHostGumball as _, FlowHostPorts as _};
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+-/// 🎛️ The operator input patch a typed number, text or boolean means.
++/// 🎛️ The operator input patch a typed number, text, boolean or `list` dictionary means.
+ pub fn param_patch(key: &str, value: &DslValue) -> Result<String, String> {
+     let schema = match value {
+-        DslValue::Bool(_) => "boolean",
+-        DslValue::String(_) => "text",
+-        _ if value.as_f64().is_some() => "number",
++        DslValue::Bool(_) => Some("boolean"),
++        DslValue::String(_) => Some("text"),
++        _ if value.as_f64().is_some() => Some("number"),
++        _ if value.get("$schema").and_then(DslValue::as_str) == Some("list") => None,
+         _ => return Err("an operator input cannot be reset here; type a value or wire a source / ein Operator-Eingang lässt sich hier nicht zurücksetzen; Wert eingeben oder Quelle verbinden".into()),
+     };
+-    let literal = DslValue::object([("$schema".to_string(), DslValue::String(schema.into())), ("value".to_string(), value.clone())]);
++    let literal = schema.map_or_else(|| value.clone(), |schema| DslValue::object([("$schema".to_string(), DslValue::String(schema.into())), ("value".to_string(), value.clone())]));
+     Ok(semio_framework_pack_json::to_json_string(&DslValue::object([(key.to_string(), literal)])))
+ }
+ 
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
+@@ -337,9 +337,33 @@
+     ("draw.shape.dimension", "family", &FAMILIES),
+ ];
+ 
+-/// 🎛️ One choice control for each word input with a fixed set of values.
++/// 🎚️ The control an input without a fixed set of values asks for, by its value types; numbers need none and an imported scene is not typed by hand.
++fn typed_control(input: &ChannelSpec) -> Option<FlowControlKind> {
++    let holds = |types: &[String], wanted: &[&str]| types.iter().map(String::as_str).eq(wanted.iter().copied());
++    if holds(&input.value_types, &["boolean"]) {
++        Some(FlowControlKind::Toggle)
++    } else if holds(&input.value_types, &["color"]) {
++        Some(FlowControlKind::Color)
++    } else if holds(&input.value_types, &["text"]) {
++        (input.name != "scene").then_some(FlowControlKind::Text)
++    } else {
++        (holds(&input.value_types, &["list"]) && holds(&input.item_types, &["point", "vector"])).then_some(FlowControlKind::Points)
++    }
++}
++
++/// 🎛️ The controls of every operator input a person can set on the node, in the order of the operator table.
+ fn controls() -> Vec<FlowControl> {
+-    CHOICES.iter().map(|(operator, channel, choices)| FlowControl { operator: (*operator).into(), channel: (*channel).into(), kind: FlowControlKind::Choice, min: None, max: None, step: None, choices: choices.iter().map(|choice| (*choice).into()).collect(), accept: Vec::new() }).collect()
++    table()
++        .into_iter()
++        .flat_map(|row| {
++            let operator = row.id;
++            row.inputs.into_iter().filter_map(move |input| {
++                let choices = CHOICES.iter().find(|(id, channel, _)| *id == operator && *channel == input.name).map(|(_, _, choices)| *choices);
++                let kind = if choices.is_some() { FlowControlKind::Choice } else { typed_control(&input)? };
++                Some(FlowControl { operator: operator.into(), channel: input.name.clone(), kind, min: None, max: None, step: None, choices: choices.into_iter().flatten().map(|choice| (*choice).into()).collect(), accept: Vec::new() })
++            })
++        })
++        .collect()
+ }
+ 
+ /// 📦️ Flow extension manifest JSON contributed to host catalogues.
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️oracle/🎛️controls.test.ts
+@@ -0,0 +1,40 @@
++/** 🎛️ The node controls of the draw operators: the shared table against the registry source, the translations and the manifest schema (ajv), and the typed hex colours against d3-color. */
++
++import Ajv from "ajv"
++import { expect, test } from "bun:test"
++import { color } from "d3-color"
++import { readFileSync } from "node:fs"
++import translations from "../../🌐️translations/🔣️.json"
++import schema from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🧬️schema/🔣️.json"
++import fixture from "../🧫️fixtures/🎛️controls/🔣️.json"
++
++const source = readFileSync(new URL("../../🦀️.rs", import.meta.url), "utf8")
++const registered = [...source.matchAll(/^\s*row\(\w+, \["(draw\.[^"]+)"/gm)].map((match) => match[1])
++const texts = translations as unknown as Record<string, { channels?: Record<string, { en: string; de: string }> }>
++
++test("every declared control names a registered operator and a channel translated into both languages", () => {
++  for (const [operator, channel] of fixture.controls) {
++    expect(registered).toContain(operator)
++    expect(texts[operator].channels?.[channel]?.en).toBeTruthy()
++    expect(texts[operator].channels?.[channel]?.de).toBeTruthy()
++  }
++})
++
++test("the controls of every kind are valid manifest members", () => {
++  const controls = (schema as any).properties.contributes.properties.controls
++  const validate = new Ajv({ strict: false }).compile(controls)
++  const rows = fixture.controls.map(([operator, channel, kind]) => ({ operator, channel, kind, ...(kind === "choice" ? { choices: ["a"] } : {}) }))
++  expect(validate(rows) ? [] : validate.errors).toEqual([])
++  expect(validate([{ operator: "draw.text", channel: "text", kind: "paragraph" }])).toBe(false)
++})
++
++test("typed hex colours mean what d3-color reads", () => {
++  for (const { text, rgba } of fixture.colors) {
++    const read = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(text) ? color(text)!.rgb() : null
++    if (!rgba) expect(read).toBeNull()
++    else {
++      const parts = [read!.r / 255, read!.g / 255, read!.b / 255, read!.opacity]
++      parts.forEach((part, index) => expect(part).toBeCloseTo(rgba[index], 12))
++    }
++  }
++})
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️oracle/🧾️descriptor.test.ts
+@@ -0,0 +1,23 @@
++/** 🧾️ Freshness law: the packaged component descriptor lists exactly the operators the draw registry registers. A stale descriptor fails until it is packaged again. */
++
++import Ajv from "ajv"
++import { expect, test } from "bun:test"
++import { readFileSync } from "node:fs"
++import descriptor from "../../🧩️component/🔣️.json"
++import schema from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🧬️schema/🔣️.json"
++
++const source = readFileSync(new URL("../../🦀️.rs", import.meta.url), "utf8")
++const rows = [...source.matchAll(/^\s*row\(\w+, \["(draw\.[^"]+)"/gm)].map((match) => match[1])
++const schemaComponents = [...source.matchAll(/^\s*id: "(draw\.\w+)"\.into\(\),/gm)].map((match) => `draw.${match[1]}`)
++const registered = [...rows, ...schemaComponents].sort()
++const manifest = JSON.parse(descriptor.manifest.topicContributions[0].payload.manifestJson)
++
++test("the descriptor lists every registered operator and no other", () => {
++  expect(registered.length).toBeGreaterThan(0)
++  expect(manifest.contributes.operators.map((operator: { id: string }) => operator.id).sort()).toEqual(registered)
++})
++
++test("the packaged manifest is a valid flow extension manifest", () => {
++  const validate = new Ajv({ strict: false }).compile(schema)
++  expect(validate(manifest) ? [] : validate.errors).toEqual([])
++})
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
+@@ -657,4 +657,44 @@
+     }
+     assert!(owner.terminal_is_empty());
+     assert_eq!(held, 0);
++}
++
++const CONTROLS: &str = include_str!("../🧫️fixtures/🎛️controls/🔣️.json");
++
++#[test]
++fn every_word_flag_color_and_point_list_input_declares_its_control() {
++    let fixture = json(CONTROLS);
++    let expected: Vec<String> = fixture.get("controls").and_then(Json::as_array).expect("controls").iter().map(|row| row.as_array().expect("row").iter().map(|cell| cell.as_str().expect("cell")).collect::<Vec<_>>().join(" ")).collect();
++    let declared: Vec<String> = controls().iter().map(|control| format!("{} {} {}", control.operator, control.channel, semio_framework_pack_json::to_json_string(&control.kind).trim_matches('"'))).collect();
++    assert_eq!(declared, expected);
++}
++
++#[test]
++fn typed_hex_colors_read_as_the_shared_parts() {
++    for case in json(CONTROLS).get("colors").and_then(Json::as_array).expect("colors") {
++        let text = case.get("text").and_then(Json::as_str).expect("text");
++        let input = Dictionary::new().insert("color", value_of(&Json::from(text)));
++        let read = values::color(&input, "color", "color", [0.5, 0.5, 0.5, 0.5]);
++        match case.get("rgba").and_then(Json::as_array) {
++            Some(expected) => {
++                for (part, expected) in read.expect(text).iter().zip(expected) {
++                    assert!((part - expected.as_f64().expect("part")).abs() < 1e-12, "{text}");
++                }
++            }
++            None => assert!(read.is_err(), "{text}"),
++        }
++    }
+ }
++
++#[test]
++fn packaged_descriptor_lists_the_registered_operators() {
++    let descriptor = json(include_str!("../../🧩️component/🔣️.json"));
++    let topic = descriptor.get("manifest").and_then(|manifest| manifest.get("topicContributions")).and_then(Json::as_array).and_then(|topics| topics.first()).expect("topic");
++    let packaged = json(topic.get("payload").and_then(|payload| payload.get("manifestJson")).and_then(Json::as_str).expect("manifest"));
++    let mut listed: Vec<&str> = packaged.get("contributes").and_then(|contributes| contributes.get("operators")).and_then(Json::as_array).expect("operators").iter().map(|operator| operator.get("id").and_then(Json::as_str).expect("id")).collect();
++    let registry = neural_engine::ColdOwner::new(module_registry());
++    let mut registered: Vec<&str> = registry.operator_infos().map(|info| info.id.as_str()).collect();
++    listed.sort_unstable();
++    registered.sort_unstable();
++    assert_eq!(listed, registered, "the descriptor is stale: run `repo run @semio-tech/flow-extension-draw-rust:package`");
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/🎛️controls/🔣️.json
+@@ -0,0 +1,43 @@
++{
++  "schema": "s.flow.draw.controls.laws",
++  "controls": [
++    ["draw.shape.polygon", "points", "points"],
++    ["draw.shape.dimension", "label", "text"],
++    ["draw.shape.dimension", "family", "choice"],
++    ["draw.path.polyline", "points", "points"],
++    ["draw.path.spline", "points", "points"],
++    ["draw.path.spline", "closed", "toggle"],
++    ["draw.path.svg", "data", "text"],
++    ["draw.style.fill", "color", "color"],
++    ["draw.style.stroke", "color", "color"],
++    ["draw.style.stroke", "cap", "choice"],
++    ["draw.style.stroke", "join", "choice"],
++    ["draw.style.fillRule", "rule", "choice"],
++    ["draw.gradient.linear", "startColor", "color"],
++    ["draw.gradient.linear", "endColor", "color"],
++    ["draw.gradient.radial", "startColor", "color"],
++    ["draw.gradient.radial", "endColor", "color"],
++    ["draw.xform.fit", "proportional", "toggle"],
++    ["draw.arrange.align", "horizontal", "choice"],
++    ["draw.arrange.align", "vertical", "choice"],
++    ["draw.arrange.distribute", "axis", "choice"],
++    ["draw.array.polar", "turn", "toggle"],
++    ["draw.group.named", "name", "text"],
++    ["draw.text", "text", "text"],
++    ["draw.text", "family", "choice"],
++    ["draw.text", "align", "choice"],
++    ["draw.text.size", "text", "text"]
++  ],
++  "colors": [
++    {"text": "#000000", "rgba": [0, 0, 0, 1]},
++    {"text": "#FFFFFF", "rgba": [1, 1, 1, 1]},
++    {"text": "#1e90ff", "rgba": [0.11764705882352941, 0.5647058823529412, 1, 1]},
++    {"text": "#1E90FF80", "rgba": [0.11764705882352941, 0.5647058823529412, 1, 0.5019607843137255]},
++    {"text": "#ff000001", "rgba": [1, 0, 0, 0.00392156862745098]},
++    {"text": "#abc", "rgba": null},
++    {"text": "1e90ff", "rgba": null},
++    {"text": "#12345g", "rgba": null},
++    {"text": "#1234567", "rgba": null},
++    {"text": "red", "rgba": null}
++  ]
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧰️values/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧰️values/🦀️.rs
+@@ -78,14 +78,32 @@
+     items.into_iter().enumerate().map(|(index, value)| point_of(value, &format!("{key}[{index}]"))).collect()
+ }
+ 
+-/// 🎨️ Reads a color: the `color` value when connected, else the four channel numbers. All parts lie in 0..1.
++/// #️⃣ Reads `#rrggbb` or `#rrggbbaa`, in either letter case, into red, green, blue and alpha in 0..1.
++///
++/// [CSS hex colors](https://www.w3.org/TR/css-color-4/#hex-notation)
++pub fn hex_color(text: &str) -> Option<[f64; 4]> {
++    let digits = text.strip_prefix('#').filter(|digits| matches!(digits.len(), 6 | 8) && digits.bytes().all(|byte| byte.is_ascii_hexdigit()))?;
++    let mut parts = [1.0; 4];
++    for (index, part) in parts.iter_mut().enumerate().take(digits.len() / 2) {
++        *part = f64::from(u8::from_str_radix(&digits[index * 2..index * 2 + 2], 16).ok()?) / 255.0;
++    }
++    Some(parts)
++}
++
++/// 🎨️ Reads a color: the `color` value or typed hex text when set, else the four channel numbers. All parts lie in 0..1.
+ pub fn color(input: &Dictionary, value_key: &str, prefix: &str, fallback: [f64; 4]) -> Result<[f64; 4], EvalError> {
+     let mut parts = fallback;
+-    match optional(input, value_key) {
++    let typed = |value: &'_ Value| atom_of(value).and_then(Atom::as_str).map(str::to_string);
++    let refused = || refuse(format!("{value_key} expects a color such as #1e90ff or #1e90ff80"), format!("{value_key} erwartet eine Farbe wie #1e90ff oder #1e90ff80"));
++    match optional(input, value_key).filter(|value| typed(value).as_deref() != Some("")) {
+         Some(value) => {
+-            let dictionary = value.as_dictionary().ok_or_else(|| refuse(format!("{value_key} expects a color"), format!("{value_key} erwartet eine Farbe")))?;
+-            for (part, name) in parts.iter_mut().zip(["red", "green", "blue", "alpha"]) {
+-                *part = field(dictionary, name).ok_or_else(|| refuse(format!("{value_key} expects a color"), format!("{value_key} erwartet eine Farbe")))?;
++            if let Some(text) = typed(value) {
++                parts = hex_color(&text).ok_or_else(refused)?;
++            } else {
++                let dictionary = value.as_dictionary().ok_or_else(refused)?;
++                for (part, name) in parts.iter_mut().zip(["red", "green", "blue", "alpha"]) {
++                    *part = field(dictionary, name).ok_or_else(refused)?;
++                }
+             }
+         }
+         None => {
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
+@@ -193,6 +193,10 @@
+     resetInput: { label: { normal: "Zurücksetzen", beginner: "Auf den Standardwert zurücksetzen" } },
+     applyInput: { label: { normal: "Übernehmen", beginner: "Wert übernehmen" } },
+     inputTooLarge: { label: { normal: "Datei zu groß", beginner: "Die Datei ist zu groß für einen Eingang" } },
++    pickInputColor: { label: { normal: "Farbe für {{name}} wählen", beginner: "Farbe für den Eingang {{name}} auswählen" } },
++    inputPoint: { label: { normal: "Punkt {{index}}", beginner: "Punkt Nummer {{index}}" } },
++    addInputPoint: { label: { normal: "Punkt hinzufügen", beginner: "Einen Punkt hinzufügen" } },
++    removeInputPoint: { label: { normal: "Punkt entfernen", beginner: "Diesen Punkt entfernen" } },
+     clusterPath: { label: { normal: "Cluster-Pfad", beginner: "Wo du in den Clustern bist" } },
+     clusterRoot: { label: { normal: "Dokument", beginner: "Ganzes Dokument" } },
+     clusterReadOnly: { label: { normal: "Nur ansehen", beginner: "Hier nur ansehen; Esc geht zurück" } },
+@@ -472,6 +476,10 @@
+     resetInput: { label: { normal: "Reset", beginner: "Reset to the default value" } },
+     applyInput: { label: { normal: "Apply", beginner: "Use this value" } },
+     inputTooLarge: { label: { normal: "File too large", beginner: "The file is too large for an input" } },
++    pickInputColor: { label: { normal: "Pick a color for {{name}}", beginner: "Choose a color for the input {{name}}" } },
++    inputPoint: { label: { normal: "Point {{index}}", beginner: "Point number {{index}}" } },
++    addInputPoint: { label: { normal: "Add point", beginner: "Add one more point" } },
++    removeInputPoint: { label: { normal: "Remove point", beginner: "Remove this point" } },
+     clusterPath: { label: { normal: "Cluster path", beginner: "Where you are in the clusters" } },
+     clusterRoot: { label: { normal: "Document", beginner: "Whole document" } },
+     clusterReadOnly: { label: { normal: "Read only", beginner: "View only here; Esc goes back" } },
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🕸️node-graph/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🕸️node-graph/🟦️.ts
+@@ -130,7 +130,7 @@
+ };
+ 
+ /** 🧩️ The part of one installed flow extension a node-graph surface reads — mirrors the Rust `FlowExtensionSurface`. */
+-export type AppCatalogueControlKind = "slider" | "number" | "toggle" | "text" | "choice" | "color" | "date" | "button" | "file";
++export type AppCatalogueControlKind = "slider" | "number" | "toggle" | "text" | "choice" | "color" | "date" | "button" | "file" | "points";
+ 
+ /** 🕹️ The control one operator input declares — mirrors the Rust `FlowControl`. */
+ export type AppCatalogueControl = {
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -655,6 +655,10 @@
+       readonly resetInput: UiLabelValue;
+       readonly applyInput: UiLabelValue;
+       readonly inputTooLarge: UiLabelValue;
++      readonly pickInputColor: UiLabelValue;
++      readonly inputPoint: UiLabelValue;
++      readonly addInputPoint: UiLabelValue;
++      readonly removeInputPoint: UiLabelValue;
+       readonly clusterPath: UiLabelValue;
+       readonly clusterRoot: UiLabelValue;
+       readonly clusterReadOnly: UiLabelValue;
+--- a/🧰️framework/🔨️modules/🛠️tool-machine/🧬️schema/🔣️node-graph-edit-rows/🔣️.json
++++ b/🧰️framework/🔨️modules/🛠️tool-machine/🧬️schema/🔣️node-graph-edit-rows/🔣️.json
+@@ -408,7 +408,8 @@
+             { "type": "null" },
+             { "type": "boolean" },
+             { "type": "number" },
+-            { "type": "string" }
++            { "type": "string" },
++            { "type": "object", "required": ["$schema"], "properties": { "$schema": { "const": "list" } } }
+           ]
+         }
+       }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🦀️.rs
+@@ -67,8 +67,8 @@
+     }
+ }
+ 
+-fn control_kind(kind: FlowControlKind) -> DagControlKind {
+-    match kind {
++fn control_kind(kind: FlowControlKind) -> Option<DagControlKind> {
++    Some(match kind {
+         FlowControlKind::Slider => DagControlKind::Slider,
+         FlowControlKind::Number | FlowControlKind::Text => DagControlKind::Text,
+         FlowControlKind::Toggle => DagControlKind::Toggle,
+@@ -76,7 +76,8 @@
+         FlowControlKind::Color => DagControlKind::Colour,
+         FlowControlKind::Date => DagControlKind::Date,
+         FlowControlKind::Button | FlowControlKind::File => DagControlKind::Button,
+-    }
++        FlowControlKind::Points => return None,
++    })
+ }
+ 
+ /// 🧩️ What the graph itself and the installed extensions say about nodes.
+@@ -129,10 +130,11 @@
+         facts.inputs = ports(node.inputs(), operator.map(|info| info.inputs.as_slice()));
+         facts.outputs = ports(node.outputs(), operator.map(|info| info.outputs.as_slice()));
+         let wired: BTreeSet<&str> = self.wires.inbound(id).map(|synapse| synapse.to_port.as_str()).collect();
+-        facts.control = self.surfaces.iter().flat_map(|surface| &surface.controls).find(|control| control.operator == *neuron_kind && !wired.contains(control.channel.as_str())).map(|control| {
+-            let held = params.get(&control.channel).and_then(Value::as_atom).and_then(flow_atom_text);
++        facts.control = self.surfaces.iter().flat_map(|surface| &surface.controls).filter(|control| control.operator == *neuron_kind && !wired.contains(control.channel.as_str())).find_map(|control| {
++            let kind = control_kind(control.kind)?;
++            let held = params.get(&control.channel).and_then(|value| value.as_atom().or_else(|| value.as_dictionary()?.get("value")?.as_atom())).and_then(flow_atom_text);
+             let fallback = || facts.inputs.get(&control.channel).and_then(|port| port.default.clone());
+-            DagControlFact { kind: control_kind(control.kind), value: held.or_else(fallback).unwrap_or_default() }
++            Some(DagControlFact { kind, value: held.or_else(fallback).unwrap_or_default() })
+         });
+         if neuron_kind == neural_engine::CALL_KIND {
+             facts.mode = self.mode_word(params);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🧬️schema/🔣️.json
+@@ -93,7 +93,8 @@
+                   "color",
+                   "date",
+                   "button",
+-                  "file"
++                  "file",
++                  "points"
+                 ]
+               },
+               "min": {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🧬️schema/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🧬️schema/🦀️.rs
+@@ -56,6 +56,7 @@
+     Date,
+     Button,
+     File,
++    Points,
+ }
+ 
+ /// 🕹️ The control of one input channel, with its range, choices or accepted file types.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🖱️editors/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🖱️editors/🟦️.tsx
+@@ -4,9 +4,9 @@
+  */
+ 
+ import { useState } from "../../../⚛️react-port/🟦️.ts";
+-import { OPERATOR_INPUT_FILE_LIMIT, operatorInputPress, operatorInputValue, type OperatorInputEditor, type OperatorInputValue } from "../🟦️.ts";
++import { OPERATOR_INPUT_FILE_LIMIT, operatorInputPicked, operatorInputPoints, operatorInputPress, operatorInputReset, operatorInputSwatch, operatorInputValue, type OperatorInputEditor, type OperatorInputValue } from "../🟦️.ts";
+ 
+-export type OperatorInputLabels = { readonly edit: string; readonly reset: string; readonly apply: string; readonly tooLarge: string };
++export type OperatorInputLabels = { readonly edit: string; readonly reset: string; readonly apply: string; readonly tooLarge: string; readonly pickColor: string; readonly point: string; readonly addPoint: string; readonly removePoint: string };
+ 
+ export function OperatorInputEditors({ editors, labels, onSet }: { readonly editors: readonly OperatorInputEditor[]; readonly labels: OperatorInputLabels; readonly onSet: (nodeId: string, port: string, value: OperatorInputValue | null) => void }) {
+   const [openKey, setOpenKey] = useState<string | null>(null);
+@@ -14,7 +14,7 @@
+     <div className="pointer-events-none absolute inset-0 z-45" onKeyDown={(event) => event.stopPropagation()}>
+       {editors.map((editor) => {
+         const name = labels.edit.replace("{{name}}", editor.name);
+-        const shown = editor.choices.find((choice) => choice.value === editor.value)?.label ?? (editor.value === null || editor.kind === "file" ? "" : String(editor.value));
++        const shown = editor.kind === "toggle" ? "" : editor.points ? String(editor.points.length) : (editor.choices.find((choice) => choice.value === editor.value)?.label ?? (editor.value === null || editor.kind === "file" ? "" : String(editor.value)));
+         const press = () => {
+           const value = operatorInputPress(editor);
+           if (value === null) setOpenKey(openKey === editor.key ? null : editor.key);
+@@ -22,7 +22,7 @@
+         };
+         const close = (value?: OperatorInputValue | null) => {
+           setOpenKey(null);
+-          if (value !== undefined && value !== editor.value) onSet(editor.nodeId, editor.port, value);
++          if (value !== undefined && JSON.stringify(value) !== JSON.stringify(editor.value)) onSet(editor.nodeId, editor.port, value);
+         };
+         return (
+           <div key={editor.key} className="pointer-events-auto absolute" style={{ left: editor.left, top: editor.top }} onPointerDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+@@ -46,8 +46,17 @@
+ }
+ 
+ function OperatorInputControl({ editor, name, labels, onClose }: { readonly editor: OperatorInputEditor; readonly name: string; readonly labels: OperatorInputLabels; readonly onClose: (value?: OperatorInputValue | null) => void }) {
+-  const [text, setText] = useState(editor.value === null || editor.kind === "file" ? "" : String(editor.value));
++  const [text, setText] = useState(editor.value === null || editor.kind === "file" || editor.kind === "points" ? "" : String(editor.value));
++  const [points, setPoints] = useState<readonly (readonly [string, string])[]>(() => (editor.points ?? []).map(([x, y]) => [String(x), String(y)] as const));
+   const [refusal, setRefusal] = useState(false);
++  const typed = (next: string) => {
++    setText(next);
++    setRefusal(false);
++  };
++  const place = (next: readonly (readonly [string, string])[]) => {
++    setPoints(next);
++    setRefusal(false);
++  };
+   const commit = (next: string) => {
+     const value = operatorInputValue(editor, next);
+     if (value === undefined) setRefusal(true);
+@@ -67,7 +76,11 @@
+       className="absolute left-0 top-full z-50 mt-1 flex items-center gap-1 rounded border border-accent bg-background p-1"
+       onSubmit={(event) => {
+         event.preventDefault();
+-        if (editor.kind !== "file") commit(text);
++        if (editor.kind === "file") return;
++        if (editor.kind !== "points") return commit(text);
++        const value = operatorInputPoints(points);
++        if (value === undefined) setRefusal(true);
++        else onClose(value);
+       }}
+       onKeyDown={(event) => {
+         if (event.key !== "Escape") return;
+@@ -86,19 +99,63 @@
+         </select>
+       ) : editor.kind === "file" ? (
+         <input {...common} type="file" accept={editor.accept.join(",")} onChange={(event) => read(event.currentTarget.files?.[0])} />
++      ) : editor.kind === "text" ? (
++        <textarea
++          {...common}
++          rows={2}
++          value={text}
++          onChange={(event) => typed(event.currentTarget.value)}
++          onKeyDown={(event) => {
++            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
++            event.preventDefault();
++            commit(event.currentTarget.value);
++          }}
++        />
++      ) : editor.kind === "color" ? (
++        <>
++          <input {...common} type="text" spellCheck={false} placeholder="#rrggbbaa" value={text} onChange={(event) => typed(event.currentTarget.value)} />
++          <input type="color" aria-label={labels.pickColor.replace("{{name}}", editor.name)} value={operatorInputSwatch(text)} onChange={(event) => typed(operatorInputPicked(event.currentTarget.value, text))} />
++        </>
++      ) : editor.kind === "points" ? (
++        <fieldset className="flex max-h-48 flex-col gap-1 overflow-auto" aria-label={name} aria-invalid={refusal}>
++          {points.map((point, index) => {
++            const row = labels.point.replace("{{index}}", String(index + 1));
++            return (
++              <div key={index} className="flex items-center gap-1">
++                {(["X", "Y"] as const).map((axis, side) => (
++                  <input
++                    key={axis}
++                    autoFocus={index === 0 && side === 0}
++                    aria-label={`${row} ${axis}`}
++                    className="w-16 rounded border border-border bg-background px-1 text-sm text-foreground"
++                    inputMode="decimal"
++                    value={point[side]}
++                    onChange={(event) => {
++                      const next = event.currentTarget.value;
++                      place(points.map<readonly [string, string]>((held, at) => (at === index ? (side === 0 ? [next, held[1]] : [held[0], next]) : held)));
++                    }}
++                  />
++                ))}
++                <button type="button" className="rounded border border-border px-1 text-sm" aria-label={`${labels.removePoint}: ${row}`} title={labels.removePoint} onClick={() => place(points.filter((_, at) => at !== index))}>
++                  −
++                </button>
++              </div>
++            );
++          })}
++          <button type="button" className="rounded border border-border px-1 text-sm" onClick={() => place([...points, points[points.length - 1] ?? ["0", "0"]])}>
++            {labels.addPoint}
++          </button>
++        </fieldset>
+       ) : (
+         <input
+           {...common}
+-          type={editor.kind === "slider" ? "range" : editor.kind === "color" || editor.kind === "date" ? editor.kind : "text"}
++          type={editor.kind === "slider" ? "range" : editor.kind === "date" ? editor.kind : "text"}
+           inputMode={editor.kind === "number" ? "decimal" : undefined}
+           min={editor.min}
+           max={editor.max}
+           step={editor.step}
+           value={text}
+-          onChange={(event) => {
+-            setText(event.currentTarget.value);
+-            setRefusal(false);
+-          }}
++          onChange={(event) => typed(event.currentTarget.value)}
+         />
+       )}
+       {editor.kind === "slider" ? <output className="text-sm tabular-nums">{text}</output> : null}
+@@ -107,7 +164,7 @@
+           {labels.apply}
+         </button>
+       )}
+-      <button type="button" className="rounded border border-border px-1 text-sm" onClick={() => onClose(null)}>
++      <button type="button" className="rounded border border-border px-1 text-sm" onClick={() => onClose(operatorInputReset(editor))}>
+         {labels.reset}
+       </button>
+       {refusal && editor.kind === "file" ? (
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🟦️.ts
+@@ -1,4 +1,4 @@
+-/** 🎛️ Which unwired operator inputs of the drawn graph a person can edit in place, with which control, on which published port row, and what a typed text means. A numeric port without a declared control gets a number field.
++/** 🎛️ Which unwired operator inputs of the drawn graph a person can edit in place, with which control, on which published port row, and what a typed text means. A numeric port without a declared control gets a number field, and an unset input shows the default its operator declares.
+  *
+  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}. Controls come from the installed extensions' manifests.
+  */
+@@ -8,8 +8,12 @@
+ import { catalogueText, catalogueTranslations } from "../🧩️extension-texts/🟦️.ts";
+ import { portHandleId, portValueTypes } from "../🧰️graph-core/🟦️.ts";
+ 
+-export type OperatorInputValue = string | number | boolean;
++export type OperatorInputList = { readonly $schema: "list" } & Readonly<Record<string, unknown>>;
+ 
++export type OperatorInputValue = string | number | boolean | OperatorInputList;
++
++export type OperatorInputPoint = readonly [number, number];
++
+ export type OperatorInputEditor = {
+   readonly key: string;
+   readonly nodeId: string;
+@@ -17,6 +21,8 @@
+   readonly kind: AppCatalogueControlKind;
+   readonly name: string;
+   readonly value: OperatorInputValue | null;
++  readonly fallback?: OperatorInputValue;
++  readonly points?: readonly OperatorInputPoint[];
+   readonly min?: number;
+   readonly max?: number;
+   readonly step?: number;
+@@ -45,12 +51,48 @@
+   }
+ }
+ 
+-/** 🔣️ The literal a stored param holds, whether it is stored bare or as a `{ $schema, value }` dictionary. */
++/** 🔣️ The literal a stored param holds, whether it is stored bare or as a `{ $schema, value }` dictionary; a `list` dictionary is its own literal. */
+ function storedValue(stored: unknown): OperatorInputValue | null {
++  if (stored && typeof stored === "object" && (stored as { readonly $schema?: unknown }).$schema === "list") return stored as OperatorInputList;
+   const value = stored && typeof stored === "object" ? (stored as { readonly value?: unknown }).value : stored;
+   return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? value : null;
+ }
+ 
++/** 📍️ The points a `list` dictionary of point dictionaries holds, in index order. */
++export function operatorInputPointsOf(value: unknown): readonly OperatorInputPoint[] {
++  if (!value || typeof value !== "object") return [];
++  return Object.entries(value)
++    .filter(([key]) => /^\d+$/.test(key))
++    .sort(([left], [right]) => Number(left) - Number(right))
++    .flatMap(([, point]): OperatorInputPoint[] => {
++      const { x, y } = (point ?? {}) as { readonly x?: unknown; readonly y?: unknown };
++      const [first, second] = [storedValue(x), storedValue(y)];
++      return typeof first === "number" && typeof second === "number" ? [[first, second]] : [];
++    });
++}
++
++/** 📍️ The `list` dictionary typed coordinate rows mean; `undefined` refuses a row that is not two finite numbers. */
++export function operatorInputPoints(rows: readonly (readonly [string, string])[]): OperatorInputList | undefined {
++  const points = rows.map((row) => row.map((text) => (text.trim() === "" ? Number.NaN : Number(text.trim().replace(",", ".")))));
++  if (!points.every((point) => point.every(Number.isFinite))) return undefined;
++  return { $schema: "list", ...Object.fromEntries(points.map(([x, y], index) => [String(index), { $schema: "point", x, y, z: 0 }])) };
++}
++
++/** 🎨️ The `#rrggbb` a colour picker shows for a typed hex colour; black while the text is none. */
++export function operatorInputSwatch(text: string): string {
++  return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(text) ? text.slice(0, 7).toLowerCase() : "#000000";
++}
++
++/** 🎨️ A picked `#rrggbb` that keeps the alpha digits already typed. */
++export function operatorInputPicked(picked: string, typed: string): string {
++  return `${picked.toLowerCase()}${/^#[0-9a-f]{8}$/i.test(typed) ? typed.slice(7).toLowerCase() : ""}`;
++}
++
++/** ↩️ What resetting an input writes: the operator's declared default, an empty colour (the channel numbers count again), else `null`. */
++export function operatorInputReset(editor: Pick<OperatorInputEditor, "kind" | "fallback">): OperatorInputValue | null {
++  return editor.fallback ?? (editor.kind === "color" ? "" : null);
++}
++
+ /** 🗂️ One editor per published input port row whose operator declares a control, or whose port takes a number, and which no wire feeds. */
+ export function operatorInputEditors(frame: CanvasLabelFrame, size: { readonly w: number; readonly h: number }, hostSnapshotJson: string | null | undefined, catalogue: AppCatalogue | undefined, language: string, nodes: NonNullable<NodeGraphScene["nodes"]> = []): readonly OperatorInputEditor[] {
+   const controls = new Map((catalogue?.extensions ?? []).flatMap((extension) => extension.controls ?? []).map((control) => [`${control.operator}\n${control.channel}`, control]));
+@@ -60,6 +102,7 @@
+   const widgets = new Map((snapshot.widgets ?? []).map((widget) => [widget.id, widget]));
+   const wired = new Set((snapshot.synapses ?? []).map((wire) => `${wire.to}\n${wire.toPort}`));
+   const translations = catalogueTranslations(catalogue);
++  const operators = new Map((catalogue?.operators ?? []).map((operator) => [operator.id, operator]));
+   const { camera } = frame;
+   return frame.labels.flatMap((row): OperatorInputEditor[] => {
+     const widget = widgets.get(row.id);
+@@ -70,6 +113,8 @@
+     const translation = translations.get(control.operator);
+     const channel = translation?.channels?.[row.port];
+     const stored = widget.params?.[row.port];
++    const fallback = storedValue(operators.get(control.operator)?.inputs.find((input) => input.name === row.port)?.default);
++    const value = storedValue(stored) ?? fallback;
+     const anchor = (row.x - camera.x) * camera.zoom + size.w / 2;
+     return [{
+       key: `${row.id}/${row.port}`,
+@@ -77,7 +122,9 @@
+       port: row.port,
+       kind: control.kind,
+       name: channel ? catalogueText(channel, language) : row.text,
+-      value: storedValue(stored),
++      value,
++      ...(fallback === null ? {} : { fallback }),
++      ...(control.kind === "points" ? { points: operatorInputPointsOf(value) } : {}),
+       ...(control.min === undefined ? {} : { min: control.min }),
+       ...(control.max === undefined ? {} : { max: control.max }),
+       ...(control.step === undefined ? {} : { step: control.step }),
+@@ -99,7 +146,7 @@
+     const value = Number(text.trim().replace(",", "."));
+     return Number.isFinite(value) ? Math.min(editor.max ?? value, Math.max(editor.min ?? value, value)) : undefined;
+   }
+-  if (editor.kind === "color") return /^#[0-9a-f]{6}$/i.test(text) ? text.toLowerCase() : undefined;
++  if (editor.kind === "color") return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(text.trim()) ? text.trim().toLowerCase() : undefined;
+   if (editor.kind === "date") return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : undefined;
+   if (editor.kind === "choice") return editor.choices.some((choice) => choice.value === text) ? text : undefined;
+   return undefined;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🧪️tests/🟦️.test.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🧪️tests/🟦️.test.tsx
+@@ -2,13 +2,14 @@
+ /** 🧪️ The in-place editors against the shared case: which port rows get one, what typed texts mean, and keyboard use of the buttons and fields. */
+ 
+ import { cleanup, fireEvent, render } from "@testing-library/react";
++import { colord } from "colord";
+ import { afterEach, describe, expect, it } from "vitest";
+ import fixture from "../🧫️fixtures/🔣️.json";
+-import { operatorInputEditors, operatorInputPress, operatorInputValue, type OperatorInputEditor } from "../🟦️.ts";
++import { operatorInputEditors, operatorInputPicked, operatorInputPointsOf, operatorInputPress, operatorInputSwatch, operatorInputValue, type OperatorInputEditor } from "../🟦️.ts";
+ import { OperatorInputEditors } from "../🖱️editors/🟦️.tsx";
+ 
+ const editors = () => operatorInputEditors(fixture.frame as never, fixture.size, JSON.stringify(fixture.hostSnapshot), fixture.catalogue as never, "de");
+-const labels = { edit: "{{name}} bearbeiten", reset: "Zurücksetzen", apply: "Übernehmen", tooLarge: "Datei zu groß" };
++const labels = { edit: "{{name}} bearbeiten", reset: "Zurücksetzen", apply: "Übernehmen", tooLarge: "Datei zu groß", pickColor: "Farbe für {{name}} wählen", point: "Punkt {{index}}", addPoint: "Punkt hinzufügen", removePoint: "Punkt entfernen" };
+ 
+ afterEach(cleanup);
+ 
+@@ -55,4 +56,42 @@
+     expect(view.queryByRole("textbox")).toBeNull();
+     expect(set).toEqual([["n", "round", true], ["n", "a", 4.5], ["n", "mode", "down"]]);
+   });
++
++  const typedEditors = () => {
++    const { nodes, hostSnapshot, catalogue } = fixture.typed;
++    return operatorInputEditors({ camera: fixture.frame.camera, labels: nodes.map((port, index) => ({ ...fixture.frame.labels[0], key: `s/in/${port}`, id: "s", port, text: port, y: index * 20 })) } as never, fixture.size, JSON.stringify(hostSnapshot), catalogue as never, "de");
++  };
++
++  it("shows the declared default of an unset typed input", () => {
++    expect(typedEditors().map(({ port, kind, value, points }) => ({ port, kind, value: points ?? value }))).toEqual(fixture.typed.editors);
++  });
++
++  it("types text, toggles a flag, types and picks a colour and edits points by keyboard", () => {
++    const set: unknown[] = [];
++    const view = render(<OperatorInputEditors editors={typedEditors()} labels={labels} onSet={(_, port, value) => set.push([port, value])} />);
++    fireEvent.click(view.getByRole("button", { name: "Text bearbeiten: Text" }));
++    const text = view.getByRole("textbox", { name: "Text bearbeiten" });
++    fireEvent.change(text, { target: { value: "Grüße\nZwei" } });
++    fireEvent.keyDown(text, { key: "Enter" });
++    fireEvent.click(view.getByRole("switch", { name: "Geschlossen bearbeiten" }));
++    fireEvent.click(view.getByRole("button", { name: "Farbe bearbeiten" }));
++    fireEvent.change(view.getByRole("textbox", { name: "Farbe bearbeiten" }), { target: { value: "#00000080" } });
++    fireEvent.change(view.getByLabelText("Farbe für Farbe wählen"), { target: { value: "#1e90ff" } });
++    fireEvent.submit(view.getByRole("textbox", { name: "Farbe bearbeiten" }).closest("form")!);
++    fireEvent.click(view.getByRole("button", { name: "Punkte bearbeiten: 2" }));
++    fireEvent.click(view.getByRole("button", { name: "Punkt hinzufügen" }));
++    fireEvent.change(view.getByRole("textbox", { name: "Punkt 3 Y" }), { target: { value: "7,5" } });
++    fireEvent.click(view.getByRole("button", { name: "Punkt entfernen: Punkt 1" }));
++    fireEvent.submit(view.getByRole("textbox", { name: "Punkt 1 X" }).closest("form")!);
++    expect(set).toEqual(fixture.typed.sent);
++    expect(operatorInputPointsOf((set[3] as [string, unknown])[1])).toEqual([[10, 0], [10, 7.5]]);
++  });
++
++  it.each(fixture.typed.picked)("keeps the alpha of $typed when $picked is picked", ({ picked, typed, value, swatch }) => {
++    expect(operatorInputPicked(picked, typed)).toBe(value);
++    expect(operatorInputSwatch(value)).toBe(swatch);
++    expect(colord(value).isValid()).toBe(true);
++    const { r, g, b } = colord(swatch).toRgb();
++    expect(colord(value).toRgb()).toMatchObject({ r, g, b });
++  });
+ });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🧫️fixtures/🔣️.json
+@@ -298,9 +298,19 @@
+       "kind": "color",
+       "text": "#AABBCC",
+       "value": "#aabbcc"
++    },
++    {
++      "kind": "color",
++      "text": " #1E90FF80 ",
++      "value": "#1e90ff80"
+     },
+     {
+       "kind": "color",
++      "text": "#abc",
++      "refused": true
++    },
++    {
++      "kind": "color",
+       "text": "red",
+       "refused": true
+     },
+@@ -352,5 +362,6 @@
+       "next": null
+     }
+   ],
+-  "numeric": {"nodes": [{"id": "n", "inputs": [{"id": "n@plain", "valueType": "number"}, {"id": "n@round", "valueType": "boolean"}], "outputs": []}], "params": {"plain": {"$schema": "number", "value": 30}}, "editor": {"key": "n/plain", "kind": "number", "name": "PLAIN", "value": 30, "choices": [], "left": 300, "top": 412, "width": 20, "height": 16}, "typed": "45,5", "sent": 45.5}
++  "numeric": {"nodes": [{"id": "n", "inputs": [{"id": "n@plain", "valueType": "number"}, {"id": "n@round", "valueType": "boolean"}], "outputs": []}], "params": {"plain": {"$schema": "number", "value": 30}}, "editor": {"key": "n/plain", "kind": "number", "name": "PLAIN", "value": 30, "choices": [], "left": 300, "top": 412, "width": 20, "height": 16}, "typed": "45,5", "sent": 45.5},
++  "typed": {"nodes": ["text", "closed", "color", "points"], "hostSnapshot": {"widgets": [{"kind": "neuron", "id": "s", "neuronKind": "draw.sample", "params": {}}], "synapses": []}, "catalogue": {"operators": [{"id": "draw.sample", "inputs": [{"code": "text", "abbreviation": "text", "name": "text", "fullName": "text", "cardinality": "!", "default": {"$schema": "text", "value": "Text"}}, {"code": "closed", "abbreviation": "closed", "name": "closed", "fullName": "closed", "cardinality": "!", "default": {"$schema": "boolean", "value": false}}, {"code": "color", "abbreviation": "color", "name": "color", "fullName": "color", "cardinality": "!"}, {"code": "points", "abbreviation": "points", "name": "points", "fullName": "points", "cardinality": "!", "default": {"$schema": "list", "0": {"$schema": "point", "x": 0, "y": 0, "z": 0}, "1": {"$schema": "point", "x": 10, "y": 0, "z": 0}}}]}], "extensions": [{"id": "draw", "name": "Draw", "translations": {"draw.sample": {"channels": {"text": {"en": "Text", "de": "Text"}, "closed": {"en": "Closed", "de": "Geschlossen"}, "color": {"en": "Color", "de": "Farbe"}, "points": {"en": "Points", "de": "Punkte"}}}}, "controls": [{"operator": "draw.sample", "channel": "text", "kind": "text"}, {"operator": "draw.sample", "channel": "closed", "kind": "toggle"}, {"operator": "draw.sample", "channel": "color", "kind": "color"}, {"operator": "draw.sample", "channel": "points", "kind": "points"}]}]}, "editors": [{"port": "text", "kind": "text", "value": "Text"}, {"port": "closed", "kind": "toggle", "value": false}, {"port": "color", "kind": "color", "value": null}, {"port": "points", "kind": "points", "value": [[0, 0], [10, 0]]}], "sent": [["text", "Grüße\nZwei"], ["closed", true], ["color", "#1e90ff80"], ["points", {"$schema": "list", "0": {"$schema": "point", "x": 10, "y": 0, "z": 0}, "1": {"$schema": "point", "x": 10, "y": 7.5, "z": 0}}]], "picked": [{"picked": "#1E90FF", "typed": "#00000080", "value": "#1e90ff80", "swatch": "#1e90ff"}, {"picked": "#ff0000", "typed": "#000000", "value": "#ff0000", "swatch": "#ff0000"}, {"picked": "#00ff00", "typed": "red", "value": "#00ff00", "swatch": "#00ff00"}]}
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -412,7 +412,7 @@
+       if (rect) applyWheel({ deltaX: event.deltaX, deltaY: event.deltaY, deltaMode: event.deltaMode, ctrlKey: event.ctrlKey, metaKey: event.metaKey, timeStamp: event.timeStamp, wheelDeltaY: (event.nativeEvent as { readonly wheelDeltaY?: number }).wheelDeltaY }, { x: event.clientX - rect.left, y: event.clientY - rect.top });
+     },
+   });
+-  const operatorInputLabels: OperatorInputLabels = { edit: useLabel("ui.nodeGraph.editInput"), reset: useLabel("ui.nodeGraph.resetInput"), apply: useLabel("ui.nodeGraph.applyInput"), tooLarge: useLabel("ui.nodeGraph.inputTooLarge") };
++  const operatorInputLabels: OperatorInputLabels = { edit: useLabel("ui.nodeGraph.editInput"), reset: useLabel("ui.nodeGraph.resetInput"), apply: useLabel("ui.nodeGraph.applyInput"), tooLarge: useLabel("ui.nodeGraph.inputTooLarge"), pickColor: useLabel("ui.nodeGraph.pickInputColor"), point: useLabel("ui.nodeGraph.inputPoint"), addPoint: useLabel("ui.nodeGraph.addInputPoint"), removePoint: useLabel("ui.nodeGraph.removeInputPoint") };
+ 
+   return (
+     <div

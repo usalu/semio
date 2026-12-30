@@ -36,9 +36,13 @@ pub fn parabola_rectangle(strength: f64, eps_peak: f64, n: f64, eps: f64) -> f64
     }
 }
 
-/// 🔩 Elastic perfectly plastic stress σ(ε) = clamp(E ε, ±f_y) for ε in permille and E in MPa.
+/// 🔩 Elastic perfectly plastic stress σ(ε) = clamp(E ε, ±f_y) for ε in permille and E in MPa; a negative or undefined f_y has no law and yields NaN.
 pub fn elastic_plastic(yield_stress: f64, modulus: f64, eps: f64) -> f64 {
-    (modulus * eps / 1000.0).clamp(-yield_stress, yield_stress)
+    if yield_stress >= 0.0 {
+        (modulus * eps / 1000.0).clamp(-yield_stress, yield_stress)
+    } else {
+        f64::NAN
+    }
 }
 
 /// ⛓️ Lumped reinforcement: a fibre with its own law; `displaces` removes the concrete stress it replaces while it is compressed.

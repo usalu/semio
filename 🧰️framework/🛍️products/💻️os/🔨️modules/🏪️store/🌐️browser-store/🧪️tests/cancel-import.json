@@ -1,0 +1,7 @@
+{
+  "publishedRows": 0,
+  "stages": [
+    "blob-retention",
+    "publication"
+  ]
+}

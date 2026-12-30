@@ -5,6 +5,7 @@ import {isRepoErrorV1,renderRepoErrorV1,type RepoErrorV1} from "../../../../../.
 import {planTypecheckV1,renderTypecheckPlanV1,renderTypecheckResultV1,resolveTypecheckPathsV1,runTypecheckV1,typecheckArgumentsV1,typecheckCacheDirectoryV1,typecheckSetFlagsV1,validateTypecheckDocumentV1,type TypecheckPortsV1,type TypecheckRanV1,type TypecheckResultV1,type TypecheckTouchedV1} from "../🟦️.ts";
 import {fleetRanLineV1,fleetRouteV1,readFleetRunPolicyV1,typecheckViaFleetV1} from "../../🛰️fleet-run/🟦️.ts";
 import {refuseTypecheckV1,type TypecheckLanguageV1} from "../📖️texts/🟦️.ts";
+import {typecheckNativeCompileV1} from "../🔷️native-program/🟦️.ts";
 import {readdirSync,realpathSync} from "node:fs";
 import {join} from "node:path";
 import {spawn} from "node:child_process";
@@ -132,13 +133,12 @@ export async function runTypecheckCliV1(root:string,args:readonly string[],envir
     ...liveRoot===root?{}:{generatorCacheDirectory:typecheckCacheDirectoryV1(realpathSync(liveRoot),environment)},
     ensureCompiler:signal=>ensureTypecheckCompilerV1(root,environment,signal),
     liveRoot,
+    compile:typecheckNativeCompileV1,
     produceInputs:(targets,signal,settled)=>produceTypecheckInputsV1(liveRoot,environment,targets,signal,settled,undefined,root),
     ...ports.run,
     signal,
    };
-   const native=await (await import("../🏃️local/🟦️.ts")).nativeLocalTypecheckV1(root,directory,options,shown,local);
-   if(native&&"refusal" in native){notice(native.refusal);return 2;}
-   outcome=native?.result??await runTypecheckV1(root,touched(),options,shown,local);
+   outcome=await runTypecheckV1(root,touched(),options,shown,local);
   }
   const result:TypecheckResultV1={...outcome,ran},problems=validateTypecheckDocumentV1("Result",result);
   if(problems.length)throw refuseTypecheckV1("failed","result.invalid",{details:problems.slice(0,3).join("; ")});

@@ -1,0 +1,1086 @@
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🔤️picked-text/🦀️.rs
+@@ -0,0 +1,50 @@
++//! 🔤️ Picked text typed by the mutation input it writes: a picker sends the wire token of an option, the declared input schema decides whether that is text, a number or a yes/no value.
++
++use super::{mutation_inputs, parse_path, NormEditRules, PathSegment};
++use semio_framework::ArgSchema;
++use semio_framework_value::DslValue;
++
++/// 🧬️ The declared schema and nullability of the leaf `segments` addresses below one input.
++pub(super) fn leaf_of(schema: ArgSchema, nullable: bool, segments: &[PathSegment]) -> Option<(ArgSchema, bool)> {
++    let Some((segment, rest)) = segments.split_first() else { return Some((schema, nullable)) };
++    match (schema, segment) {
++        (ArgSchema::Object { fields }, PathSegment::Field(name)) => {
++            let field = fields.into_iter().find(|field| field.key() == *name)?;
++            leaf_of(field.schema, field.nullable, rest)
++        }
++        (ArgSchema::Array { items, .. }, PathSegment::Index(_) | PathSegment::Id(_)) => leaf_of(*items, false, rest),
++        _ => None,
++    }
++}
++
++/// 🔤️ `text` as the value `schema` declares: a JSON number for a number, a whole one for an integer, `true` or `false` for a yes/no value, the text itself for every other schema; a text that is no clean value of the declared type is refused naming `path`.
++pub fn typed_text(schema: &ArgSchema, path: &str, text: &str) -> Result<DslValue, String> {
++    let wanted = match schema {
++        ArgSchema::Number { integer: true, .. } => "a whole number",
++        ArgSchema::Number { .. } => "a number",
++        ArgSchema::Boolean => "true or false",
++        _ => return Ok(DslValue::String(text.to_owned())),
++    };
++    let read = if text.trim() == text { semio_framework_pack_json::from_json_str::<DslValue>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok() } else { None };
++    match (schema, read) {
++        (ArgSchema::Number { integer: true, .. }, Some(DslValue::Number(number))) if number.is_integer() => Ok(DslValue::Number(number)),
++        (ArgSchema::Number { integer: false, .. }, Some(DslValue::Number(number))) if number.as_f64().is_finite() => Ok(DslValue::float(number.as_f64())),
++        (ArgSchema::Boolean, Some(DslValue::Bool(on))) => Ok(DslValue::Bool(on)),
++        _ => Err(format!("'{path}' takes {wanted}, not '{text}'")),
++    }
++}
++
++impl NormEditRules {
++    /// 🧬️ The schema and nullability the mutation input declares for the leaf at `path`, whatever the document holds there; `None` where no setter or no declared input reaches it.
++    pub fn declared_leaf<D, M: protocol::Mutation<D>>(&self, path: &str) -> Option<(ArgSchema, bool)> {
++        let binding = self.setter_binding(path)?;
++        let input = mutation_inputs::<D, M>(binding.rule.kind).ok()?.into_iter().find(|input| input.key() == binding.rule.value)?;
++        let relative = if binding.relative.is_empty() { Vec::new() } else { parse_path(&binding.relative).ok()? };
++        leaf_of(input.schema, input.nullable, &relative)
++    }
++
++    /// 🔤️ The value a picked `text` writes at `path`, typed by [`NormEditRules::declared_leaf`]; only this one leaf is read, never the document.
++    pub fn picked_value<D, M: protocol::Mutation<D>>(&self, path: &str, text: &str) -> Result<DslValue, String> {
++        self.declared_leaf::<D, M>(path).map_or_else(|| Ok(DslValue::String(text.to_owned())), |(schema, _)| typed_text(&schema, path, text))
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🦀️.rs
+@@ -11,6 +11,10 @@
+ mod default_row;
+ pub use default_row::mutation_inputs;
+ 
++#[path = "🔤️picked-text/🦀️.rs"]
++mod picked_text;
++pub use picked_text::typed_text;
++
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
+@@ -407,18 +411,19 @@
+     }
+ 
+     /// 🆔 Resolves like [`NormEditRules::resolve`], where an insertion without a value places the [`NormEditRules::seeded_row`] of its collection, except that a `removeItem` on a path of `id_removals` raises the kind that removes the
+-    /// row by its id, nested rows included (`members[].actions` carries the `memberId` selector).
++    /// row by its id, nested rows included (`members[].actions` carries the `memberId` selector), and a text written by `setField` is typed by the mutation input it lands in ([`NormEditRules::picked_value`]).
+     pub fn resolve_with_id_removals<D, M>(&self, id_removals: &[IdRemoval], document: &D, edit: &NormEdit) -> Result<Vec<M>, String>
+     where
+         D: semio_framework_value::ToValue,
+         M: protocol::Mutation<D>,
+     {
+         let tree = semio_framework_value::ToValue::to_value(document);
+-        let seeded = match edit {
++        let prepared = match edit {
+             NormEdit::InsertItem { path, index, value: None } => Some(NormEdit::InsertItem { path: path.clone(), index: *index, value: Some(self.seeded_row::<D, M>(&tree, path)?) }),
++            NormEdit::SetField { path, value: semio_framework_value::DslValue::String(text) } => Some(NormEdit::SetField { path: path.clone(), value: self.picked_value::<D, M>(path, text)? }),
+             _ => None,
+         };
+-        let (kind, entries) = self.payload(id_removals, &tree, seeded.as_ref().unwrap_or(edit))?;
++        let (kind, entries) = self.payload(id_removals, &tree, prepared.as_ref().unwrap_or(edit))?;
+         M::from_payload_value(kind, semio_framework_value::DslValue::object(entries)).map(|mutation| vec![mutation]).map_err(|error| error.to_string())
+     }
+ }
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🧪️tests/🦀️.rs
+@@ -173,3 +173,25 @@
+     }));
+     assert_eq!(tree, DslValue::from(&case["tree"]));
+ }
++
++/// 🔤️ Every picked text becomes the value its declared input schema names, below an object or a list row too, and a text that is no clean value is refused naming the field.
++#[test]
++fn a_picked_text_is_typed_by_the_declared_input_schema() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🪆️nested-edit/🧫️cases/🔣️.json")).expect("language-neutral cases");
++    for case in fixture["pickedText"].as_array().expect("picked text cases") {
++        let name = case["name"].as_str().expect("name");
++        let mut input = case["schema"].clone();
++        input["x-semio-ui"] = serde_json::json!({ "label": { "en": "Value", "de": "Wert" } });
++        let schema = serde_json::json!({ "type": "object", "additionalProperties": false, "required": ["value"], "properties": { "value": input } }).to_string();
++        let input = semio_framework::mutation_input_defs(&schema, &|_: &str| None::<DslValue>).unwrap_or_else(|error| panic!("{name}: {error}")).into_iter().next().expect("one input");
++        let (path, text) = (case["path"].as_str().expect("path"), case["text"].as_str().expect("text"));
++        let segments = if path.is_empty() { Vec::new() } else { parse_path(path).expect("path") };
++        let (leaf, nullable) = picked_text::leaf_of(input.schema, input.nullable, &segments).unwrap_or_else(|| panic!("{name}: the schema declares the leaf"));
++        assert_eq!(nullable, case["nullable"].as_bool().unwrap_or_default(), "{name}");
++        match (typed_text(&leaf, "field", text), case.get("value")) {
++            (Ok(value), Some(expected)) => assert_eq!(value, DslValue::from(expected), "{name}"),
++            (Err(error), None) => assert!(error.contains("'field'") && error.contains(text), "{name}: {error}"),
++            (result, expected) => panic!("{name}: {result:?} instead of {expected:?}"),
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/🦀️.rs
+@@ -66,6 +66,10 @@
+ #[path = "../🧪️tests/🔬️live-acceptance/🦀️.rs"]
+ mod live_acceptance;
+ 
++#[cfg(any(test, feature = "compliance-testing"))]
++#[path = "../🧪️tests/🔬️picker-choices/🦀️.rs"]
++pub mod picker_choices;
++
+ 
+ pub use semio_s_plugin_norm_inspector_forms::*;
+ 
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️live-acceptance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️live-acceptance/🦀️.rs
+@@ -3,13 +3,13 @@
+ /// 🧪️ Declares the `live_acceptance` test module of an editor; `entities` is `fn(&Snapshot) -> Vec<EntityRef>` over the default document.
+ #[macro_export]
+ macro_rules! norm_live_acceptance {
+-    ($app:ty, entities = $entities:path) => {
+-        $crate::norm_live_acceptance!(@stamp $app, $entities, placed);
++    ($app:ty, entities = $entities:path $(, picker_documents = [$($document:expr),+ $(,)?])?) => {
++        $crate::norm_live_acceptance!(@stamp $app, $entities, placed, [$($($document),+)?]);
+     };
+-    ($app:ty, entities = $entities:path, layout = derived) => {
+-        $crate::norm_live_acceptance!(@stamp $app, $entities, derived);
++    ($app:ty, entities = $entities:path, layout = derived $(, picker_documents = [$($document:expr),+ $(,)?])?) => {
++        $crate::norm_live_acceptance!(@stamp $app, $entities, derived, [$($($document),+)?]);
+     };
+-    (@stamp $app:ty, $entities:path, $layout:tt) => {
++    (@stamp $app:ty, $entities:path, $layout:tt, [$($document:expr),*]) => {
+         #[cfg(test)]
+         mod live_acceptance {
+             use super::*;
+@@ -241,6 +241,35 @@
+                     asked += 1;
+                 }
+                 assert!(asked > 0, "the default document has an entity row to ask the menu about");
++            }
++
++            #[test]
++            fn every_offered_choice_of_every_picker_is_stored_typed_and_shown_with_its_label() {
++                use semio_framework_value::FromValue;
++                let seed = Doc::default();
++                let tree = seed.to_value();
++                let placements = semio_s_plugin_norm_structural_scene::projection_kit::PLACEMENTS_FIELD;
++                let apply = |document: &Doc, mutation: &Mut| {
++                    let raised = <Mut as protocol::ColdMutation<Doc>>::diff(mutation, document);
++                    protocol::apply_diff_cold(raised.diff(), document).map_err(|error| format!("{error:?}"))
++                };
++                let mut seen = std::collections::BTreeSet::new();
++                let mut findings = $crate::picker_choices::document_findings::<$app>(&seed, &mut seen, apply);
++                let documents: Vec<Doc> = vec![$($document),*];
++                for (index, document) in documents.iter().enumerate() {
++                    let reached = seen.len();
++                    findings.extend($crate::picker_choices::document_findings::<$app>(document, &mut seen, apply));
++                    assert!(seen.len() > reached, "picker document {index} holds no picker the documents before it lack");
++                }
++                for spec in <$app as $crate::NormLiveEditor>::live_palette().iter().filter(|spec| spec.collection != placements) {
++                    if rows_at(&tree, &spec.collection).is_none_or(|rows| rows.is_empty()) {
++                        let grown = <Doc as FromValue>::from_value(with_first_row(spec, &tree)).unwrap_or_else(|error| panic!("kind '{}': the document with a first row does not load: {error:?}", spec.id));
++                        findings.extend($crate::picker_choices::document_findings::<$app>(&grown, &mut seen, apply));
++                    }
++                }
++                findings.extend($crate::picker_choices::schema_findings::<$app>(&seen));
++                assert!(!seen.is_empty(), "the editor offers pickers");
++                assert!(findings.is_empty(), "{}", findings.join("\n"));
+             }
+ 
+             #[test]
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️picker-choices/🦀️.rs
+@@ -0,0 +1,99 @@
++//! 🎚️ The picker law of the norm editors: every choice a picker offers goes through the real `setField` command, and the document and the properties window are read back.
++
++use super::*;
++use semio_framework_value::{DslValue, ToValue};
++use std::collections::BTreeSet;
++
++/// 🍃️ The scalar leaves of a document tree as inspector paths; rows without an id are alike, so the first one stands for all of them.
++fn leaves(value: &DslValue, path: &str, into: &mut Vec<String>) {
++    match value {
++        DslValue::Object(entries) => entries.iter().for_each(|(key, child)| leaves(child, &if path.is_empty() { key.clone() } else { format!("{path}.{key}") }, into)),
++        DslValue::Array(rows) => {
++            for (index, row) in rows.iter().enumerate() {
++                match object_id_field(row).filter(|id| validate_path_element_id(id).is_ok()) {
++                    Some(id) => leaves(row, &format!("{path}[id={id}]"), into),
++                    None if index == 0 => leaves(row, &format!("{path}[0]"), into),
++                    None => {}
++                }
++            }
++        }
++        DslValue::Null | DslValue::Bool(_) | DslValue::Number(_) | DslValue::String(_) | DslValue::Bytes(_) => into.push(path.to_owned()),
++    }
++}
++
++/// 🏷️ A path without its row selectors: `walls[id=W1].use` is `walls[].use`.
++fn template(path: &str) -> String {
++    path.split('[').enumerate().map(|(at, part)| if at == 0 { part.to_owned() } else { format!("[]{}", part.split_once(']').map_or("", |(_, rest)| rest)) }).collect()
++}
++
++/// 🎛️ The options the editor `A` offers at `path`, unless the field is no picker or cannot be edited.
++fn offered<A: NormRetainedEditor>(path: &str) -> Option<&'static [NormFieldChoice]> {
++    resolve_field_meta(path, Some(A::inspector_field_meta())).filter(|spec| !spec.read_only)?.choices()
++}
++
++/// 🖱️ The document tree after a click on the option `choice` of the picker at `path`.
++fn pick<A: NormRetainedEditor>(document: &A::Snapshot, path: &str, choice: &str, apply: &impl Fn(&A::Snapshot, &A::Mutation) -> Result<A::Snapshot, String>) -> Result<DslValue, String> {
++    let mut args = Some(DslValue::object([("path".to_owned(), DslValue::String(path.to_owned())), ("value".to_owned(), DslValue::String(choice.to_owned()))]));
++    let command = A::command_from_action("setField", &mut args, &mut None).map_err(|fault| format!("{fault:?}"))?;
++    let (history, config) = (semio_plugin::HistoryView::empty(), NoConfig::default());
++    let emitted = A::dispatch_retained(&command, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map_err(|fault| format!("{fault:?}"))?;
++    let mut held: Option<A::Snapshot> = None;
++    for mutation in &emitted.artifact_mutations {
++        held = Some(apply(held.as_ref().unwrap_or(document), mutation)?);
++    }
++    Ok(held.as_ref().unwrap_or(document).to_value())
++}
++
++/// 🔎️ What is wrong with the pickers of `document` not yet in `seen`: a refused choice, a stored value that is not the picked one, or a window that does not show the label of the stored value. One choice of an optional field may clear it.
++pub fn document_findings<A: NormRetainedEditor>(document: &A::Snapshot, seen: &mut BTreeSet<(String, Vec<&'static str>)>, apply: impl Fn(&A::Snapshot, &A::Mutation) -> Result<A::Snapshot, String>) -> Vec<String> {
++    let (mut paths, mut findings) = (Vec::new(), Vec::new());
++    leaves(&document.to_value(), "", &mut paths);
++    for path in paths {
++        let Some(choices) = offered::<A>(&path) else { continue };
++        if !seen.insert((template(&path), choices.iter().map(|choice| choice.value).collect())) {
++            continue;
++        }
++        let mut clearing = Vec::new();
++        for choice in choices {
++            let after = match pick::<A>(document, &path, choice.value, &apply) {
++                Ok(after) => after,
++                Err(error) => {
++                    findings.push(format!("{path} refuses '{}': {error}", choice.value));
++                    continue;
++                }
++            };
++            let stored = get_value_at_path(&after, &path).cloned().unwrap_or(DslValue::Null);
++            if stored == DslValue::Null {
++                clearing.push(choice.value);
++                continue;
++            }
++            for (locale, label) in [(Locale::En, choice.label_en), (Locale::De, choice.label_de)] {
++                let view = field_view(&path, &stored, &after, locale, Some(A::inspector_field_meta()), UnitSystem::Si);
++                let shown = picked_label(&view, &stored);
++                if shown.as_deref() != Some(label) {
++                    findings.push(format!("{path} = '{}' is stored as {stored:?} and shown as {shown:?} instead of '{label}'", choice.value));
++                }
++            }
++        }
++        if clearing.len() > 1 {
++            findings.push(format!("{path} is cleared by {clearing:?}"));
++        }
++    }
++    findings
++}
++
++/// 🧬️ What is wrong with the pickers of typed fields no document in `seen` holds, judged by the declared mutation input: every choice must be a clean value of it, except one that clears an optional field.
++pub fn schema_findings<A: NormRetainedEditor>(seen: &BTreeSet<(String, Vec<&'static str>)>) -> Vec<String> {
++    let rules = A::inspector_rules();
++    let mut findings = Vec::new();
++    for rule in rules.set_field.iter().filter(|rule| !rule.value.is_empty() && !seen.iter().any(|(path, _)| path == rule.path)) {
++        let path = rule.path.replace("[]", "[0]");
++        let Some(choices) = offered::<A>(&path) else { continue };
++        let optional = rules.declared_leaf::<A::Snapshot, A::Mutation>(&path).is_some_and(|(_, nullable)| nullable) || rules.set_field.iter().any(|other| other.path == rule.path && other.value.is_empty());
++        let refused: Vec<String> = choices.iter().filter_map(|choice| rules.picked_value::<A::Snapshot, A::Mutation>(&path, choice.value).err()).collect();
++        if refused.len() > usize::from(optional) {
++            findings.extend(refused);
++        }
++    }
++    findings
++}
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧵️retained-commands/🦀️.rs
+@@ -117,6 +117,9 @@
+     /// 🪺️ The exact native edit vocabulary used by inspector form preparation.
+     fn inspector_rules() -> &'static NormEditRules;
+ 
++    /// 🏷️ The field table whose labels, units and pickers the windows of this editor show.
++    fn inspector_field_meta() -> NormFieldMetaFn;
++
+     /// 🧭️ The family resolver retains its typed semantic admission and special handlers.
+     fn inspector_resolve(document: &Self::Snapshot, edit: &NormEdit) -> Result<Vec<Self::Mutation>, String>;
+ 
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🎛️controls/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🎛️controls/🦀️.rs
+@@ -1,5 +1,6 @@
+ //! 🎛️ Typed controls of the norm inspector: unit tables, locale-aware number parsing and one control per field kind. See [`super`].
+ 
++use super::scalar_text;
+ use crate::*;
+ 
+ //#region 📏️Units
+@@ -299,19 +300,29 @@
+         select = select.try_item(ui_text(&option.value)?, norm_ui_label(&option.label)?).map_err(|_| ui_error("ui.select.item"))?;
+     }
+     if !seen && !value.is_empty() {
+-        select = select.try_item(ui_text(value)?, norm_ui_label(value)?).map_err(|_| ui_error("ui.select.item"))?;
++        let label = options.iter().find(|option| option.value == value).map_or(value, |option| option.label.as_str());
++        select = select.try_item(ui_text(value)?, norm_ui_label(label)?).map_err(|_| ui_error("ui.select.item"))?;
+     }
+     finish(bind_change(select, controller_id, field.verb(), field.args()?)?, name)
+ }
+ 
++/// 🔤️ The label a picker shows for the current `value`, whether the leaf stores text, a number or a yes/no value; `None` for an unset leaf, a value no option names and every other control.
++pub fn picked_label(field: &FieldView, value: &semio_framework_value::DslValue) -> Option<String> {
++    let (FieldControl::Choice(options) | FieldControl::EntityRef { options, .. }) = &field.control else { return None };
++    let token = scalar_text(value);
++    options.iter().find(|option| !token.is_empty() && option.value == token).map(|option| option.label.clone())
++}
++
+ fn readonly_value(field: &FieldView, value: &semio_framework_value::DslValue, locale: Locale) -> String {
+     use semio_framework_value::DslValue;
++    if let Some(label) = picked_label(field, value) {
++        return label;
++    }
+     match (&field.control, value) {
+         (_, DslValue::Null) if field.bulk.is_some() => mixed_label(matches!(locale, Locale::De)).to_owned(),
+         (_, DslValue::Null) => chrome("empty", "leer", locale),
+         (FieldControl::Quantity { unit }, DslValue::Number(number)) => format_quantity_text(number.as_f64(), unit, field.precision, locale),
+         (FieldControl::Int, DslValue::Number(number)) => format_number(number.as_f64(), 0, locale),
+-        (FieldControl::Choice(options) | FieldControl::EntityRef { options, .. }, DslValue::String(raw)) => options.iter().find(|option| option.value == *raw).map(|option| option.label.clone()).unwrap_or_else(|| raw.clone()),
+         (_, DslValue::String(raw)) => raw.clone(),
+         (_, DslValue::Bool(on)) => if *on { chrome("Yes", "Ja", locale) } else { chrome("No", "Nein", locale) },
+         (_, DslValue::Number(number)) => format_number(number.as_f64(), field.precision, locale),
+@@ -355,8 +366,7 @@
+             nodes.push(finish(bind_change(toggle, controller_id, field.verb(), field.args()?)?, &name)?);
+         }
+         (FieldControl::Choice(options), value) | (FieldControl::EntityRef { options, .. }, value) => {
+-            let current = if let DslValue::String(raw) = value { raw.as_str() } else { "" };
+-            nodes.push(select_of(current, options, row_id, &name, field, controller_id)?);
++            nodes.push(select_of(&scalar_text(value), options, row_id, &name, field, controller_id)?);
+         }
+         (FieldControl::Text, value) => {
+             let current = if let DslValue::String(raw) = value { raw.as_str() } else { "" };
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🗃️bulk-inspector/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🗃️bulk-inspector/🦀️.rs
+@@ -28,7 +28,7 @@
+         view.read_only |= ids.iter().any(|id| resolve_field_meta(&format!("{collection}[id={id}].{}", line.field), meta_fn).is_none_or(|spec| spec.read_only));
+         view.bulk = Some(BulkTarget { collection: collection.to_string(), ids: ids.to_vec(), field: line.field.clone() });
+         let mut item = ui::tree_item(norm_ui_label(view.labelled())?).try_id(&row_id).map_err(|_| ui_error("ui.node.id"))?;
+-        item = item.description(ui_text(if line.mixed { mixed_label(german).to_string() } else { line.text.clone() })?);
++        item = item.description(ui_text(if line.mixed { mixed_label(german).to_string() } else { picked_label(&view, sample).unwrap_or_else(|| line.text.clone()) })?);
+         for control in field_controls(&view, &current, &row_id, controller_id, locale)? {
+             item = item.try_child(control).map_err(|_| ui_error("ui.node.child"))?;
+         }
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
+@@ -250,6 +250,25 @@
+ //#endregion ✅️Feedback
+ 
+ //#region 🪟️Inspector
++/// 🔢️ A picker over a number or a yes/no leaf shows the chosen option exactly like one over a text leaf, editable and read-only, also past the options a select holds.
++#[test]
++fn a_picker_shows_the_label_of_the_chosen_option_whatever_the_leaf_stores() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let options: Vec<FieldOption> = (1..=40).map(|zone| zone.to_string()).chain(["true".to_string(), "false".to_string()]).map(|token| FieldOption { label: format!("Option {token}"), value: token }).collect();
++    for read_only in [false, true] {
++        let mut view = FieldView::new("windZone", "Wind zone", FieldControl::Choice(options.clone()));
++        view.read_only = read_only;
++        let shown = |value: DslValue| field_controls(&view, &value, "row", "norm", Locale::En).expect("controls").into_iter().map(project).collect::<String>();
++        for (stored, token) in [(DslValue::uint(2), "2"), (DslValue::uint(40), "40"), (DslValue::Bool(true), "true"), (DslValue::Bool(false), "false")] {
++            assert_eq!(picked_label(&view, &stored), Some(format!("Option {token}")));
++            assert_eq!(shown(stored.clone()), shown(text(token)), "{token}, read-only {read_only}");
++            assert!(shown(stored).contains(&format!("Option {token}")), "{token}, read-only {read_only}");
++        }
++        assert_ne!(shown(DslValue::uint(2)), shown(DslValue::uint(1)), "read-only {read_only}");
++        assert_eq!(picked_label(&view, &DslValue::Null), None, "an unset leaf picks nothing");
++    }
++}
++
+ #[test]
+ fn the_inspector_commits_every_control_through_set_field_with_unit_scaling_and_labels() {
+     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -292,6 +292,8 @@
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1990PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1990_mutations_edit_rules::EDIT_RULES }
+ 
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::en1990_field_meta }
++
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_en1990_mutations_edit_rules::resolve_edit(document, edit)
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -327,7 +327,7 @@
+ 
+ semio_s_plugin_norm_app_surface::norm_live_editor!(Din18599PlayApp, Din18599Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_din18599_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
+ #[cfg(test)]
+-semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din18599PlayApp, entities = live_entities, layout = derived);
++semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din18599PlayApp, entities = live_entities, layout = derived, picker_documents = [semio_s_artifact_norm_din18599_model::subjects::cooled_office_building()]);
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(Din18599PlayApp, variant = "din18599", seed = semio_s_artifact_norm_din18599_model::Din18599Snapshot::default(), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor
+@@ -337,6 +337,8 @@
+ 
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for Din18599PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_din18599_mutations::EDIT_RULES }
++
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::din18599_field_meta }
+ 
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_din18599_mutations::resolve_edit(document, edit)
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -300,6 +300,8 @@
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1997PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1997_mutations::EDIT_RULES }
+ 
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::en1997_field_meta }
++
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_en1997_mutations::resolve_edit(document, edit)
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -281,9 +281,18 @@
+ }
+ 
+ semio_s_plugin_norm_app_surface::norm_live_editor!(Din16798PlayApp, Din16798Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_din16798_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
++/// 🗂️ The dwelling with a reduced unoccupied ventilation, an open inspection record and an open monthly fan record: the pickers the default office does not hold.
+ #[cfg(test)]
+-semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din16798PlayApp, entities = live_entities, layout = derived);
++fn documented_ventilation() -> Din16798Snapshot {
++    let mut document = Din16798Snapshot::residential_method3();
++    document.vent_systems[0].inspection_evidence = Some(Default::default());
++    document.vent_systems[0].monthly_fan_evidence = Some(Default::default());
++    document
++}
++
+ #[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din16798PlayApp, entities = live_entities, layout = derived, picker_documents = [documented_ventilation()]);
++#[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(Din16798PlayApp, variant = "din16798", seed = semio_s_artifact_norm_din16798_model::Din16798Snapshot::default(), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor
+ 
+@@ -292,6 +301,8 @@
+ 
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for Din16798PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_din16798_mutations::EDIT_RULES }
++
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::din16798_field_meta }
+ 
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_din16798_mutations::resolve_edit(document, edit)
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -308,6 +308,8 @@
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1991PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1991_mutations::EDIT_RULES }
+ 
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::en1991_field_meta }
++
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_en1991_mutations::resolve_edit(document, edit)
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -341,6 +341,8 @@
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1992PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1992_mutations::EDIT_RULES }
+ 
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::en1992_field_meta }
++
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_en1992_mutations::resolve_edit(document, edit)
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -273,7 +273,7 @@
+ 
+ semio_s_plugin_norm_app_surface::norm_live_editor!(Vdi3805PlayApp, Vdi3805Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_vdi3805_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| semio_s_plugin_norm_structural_scene::projection::memo_diagrams(VARIANT, d, r, "\u{0}", || semio_s_artifact_norm_vdi3805_scene::diagrams(d, r, None)).to_vec());
+ #[cfg(test)]
+-semio_s_plugin_norm_app_surface::norm_live_acceptance!(Vdi3805PlayApp, entities = live_entities, layout = derived);
++semio_s_plugin_norm_app_surface::norm_live_acceptance!(Vdi3805PlayApp, entities = live_entities, layout = derived, picker_documents = [semio_s_artifact_norm_vdi3805_model::conforming_heat_generator_dataset()]);
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(Vdi3805PlayApp, variant = "vdi3805", seed = semio_s_artifact_norm_vdi3805_model::scaled_valve_dataset(220), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor
+@@ -283,6 +283,8 @@
+ 
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for Vdi3805PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_vdi3805_mutations::EDIT_RULES }
++
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::vdi3805_field_meta }
+ 
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_vdi3805_mutations::resolve_edit(document, edit)
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -336,6 +336,8 @@
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for Iso16757PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_iso16757_mutations::EDIT_RULES }
+ 
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::iso16757_field_meta }
++
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_iso16757_mutations::resolve_edit(document, edit)
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -273,7 +273,7 @@
+ 
+ semio_s_plugin_norm_app_surface::norm_live_editor!(En1993PlayApp, En1993Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_en1993_mutations::resolve, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
+ #[cfg(test)]
+-semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1993PlayApp, entities = live_entities);
++semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1993PlayApp, entities = live_entities, picker_documents = [En1993Snapshot::frame_cases_showcase()]);
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(En1993PlayApp, variant = "en1993", seed = semio_s_artifact_norm_en1993_model::En1993Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor
+@@ -283,6 +283,8 @@
+ 
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1993PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1993_mutations::EDIT_RULES }
++
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::en1993_field_meta }
+ 
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_en1993_mutations::resolve(document, edit)
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -271,6 +271,8 @@
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1994PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1994_mutations::EDIT_RULES }
+ 
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::en1994_field_meta }
++
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_en1994_mutations::resolve_edit(document, edit)
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -286,6 +286,8 @@
+ 
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_din4108_mutations::EDIT_RULES }
+ 
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::din4108_field_meta }
++
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_din4108_mutations::resolve(document, edit)
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -293,6 +293,8 @@
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1996PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1996_mutations_edit_rules::EDIT_RULES }
+ 
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::en1996_field_meta }
++
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_en1996_mutations_edit_rules::resolve_edit(document, edit)
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -288,6 +288,8 @@
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1995PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1995_mutations_edit_rules::EDIT_RULES }
+ 
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::en1995_field_meta }
++
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_en1995_mutations_edit_rules::resolve_edit(document, edit)
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -285,6 +285,8 @@
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1999PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1999_mutations::EDIT_RULES }
+ 
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::en1999_field_meta }
++
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_en1999_mutations::resolve_edit(document, edit)
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -309,9 +309,19 @@
+ }
+ 
+ semio_s_plugin_norm_app_surface::norm_live_editor!(En1998PlayApp, En1998Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_en1998_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
++/// 🛢️ The showcase with one documented shell course on its first tank: the pickers of the tank shell assessment.
+ #[cfg(test)]
+-semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1998PlayApp, entities = live_entities);
++fn documented_tank_shell() -> En1998Snapshot {
++    use semio_s_artifact_norm_en1998_model::{En1998TankShellAssessment, En1998TankShellSection};
++    let mut document = En1998Snapshot::full_showcase();
++    let course = En1998TankShellSection { id: "course-1".into(), bottom_m: 0.0, top_m: 10.0, source: "analysis".into(), radius_m: 5.0, thickness_m: 0.012, modulus_pa: 210e9, yield_pa: 235e6, min_pressure_pa: 0.0, max_pressure_pa: 50_000.0, quality: "normal".into(), elastic_demand_pa: 10e6, plastic_demand_pa: 15e6, elastic_coverage_source: "full height".into() };
++    document.tank_shell_assessments.push(En1998TankShellAssessment { id: "shell-1".into(), tank_id: document.tanks[0].id.clone(), scope: "cylindrical-steel".into(), height_m: 10.0, roster_source: "drawing".into(), sections: vec![course] });
++    document
++}
++
+ #[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1998PlayApp, entities = live_entities, picker_documents = [documented_tank_shell()]);
++#[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(En1998PlayApp, variant = "en1998", seed = semio_s_artifact_norm_en1998_model::En1998Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor
+ 
+@@ -320,6 +330,8 @@
+ 
+ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1998PlayApp {
+     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1998_mutations::EDIT_RULES }
++
++    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { en1998_properties_field_meta }
+ 
+     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
+         semio_s_artifact_norm_en1998_mutations::resolve_edit(document, edit)
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🪆️nested-edit/🧫️cases/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🪆️nested-edit/🧫️cases/🔣️.json
+@@ -246,5 +246,340 @@
+       "value": "6",
+       "accept": false
+     }
++  ],
++  "pickedText": [
++    {
++      "name": "digits become the integer of a class field",
++      "schema": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "path": "",
++      "text": "2",
++      "value": 2
++    },
++    {
++      "name": "zero stays an integer",
++      "schema": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "path": "",
++      "text": "0",
++      "value": 0
++    },
++    {
++      "name": "a negative whole number is an integer",
++      "schema": {
++        "type": "integer"
++      },
++      "path": "",
++      "text": "-1",
++      "value": -1
++    },
++    {
++      "name": "an optional class is typed by its schema while the document holds nothing",
++      "schema": {
++        "type": [
++          "integer",
++          "null"
++        ],
++        "minimum": 0
++      },
++      "path": "",
++      "text": "3",
++      "nullable": true,
++      "value": 3
++    },
++    {
++      "name": "a decimal becomes the number of a number field",
++      "schema": {
++        "type": "number"
++      },
++      "path": "",
++      "text": "2.5",
++      "value": 2.5
++    },
++    {
++      "name": "true becomes a yes/no value",
++      "schema": {
++        "type": "boolean"
++      },
++      "path": "",
++      "text": "true",
++      "value": true
++    },
++    {
++      "name": "false becomes a yes/no value",
++      "schema": {
++        "type": "boolean"
++      },
++      "path": "",
++      "text": "false",
++      "value": false
++    },
++    {
++      "name": "an optional yes/no field is typed by its schema",
++      "schema": {
++        "type": [
++          "boolean",
++          "null"
++        ]
++      },
++      "path": "",
++      "text": "true",
++      "nullable": true,
++      "value": true
++    },
++    {
++      "name": "digits stay text in a text field",
++      "schema": {
++        "type": "string"
++      },
++      "path": "",
++      "text": "2",
++      "value": "2"
++    },
++    {
++      "name": "true stays text in a text field",
++      "schema": {
++        "type": "string"
++      },
++      "path": "",
++      "text": "true",
++      "value": "true"
++    },
++    {
++      "name": "a leaf below a replaced object is typed by its own schema",
++      "schema": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "count",
++          "open"
++        ],
++        "properties": {
++          "count": {
++            "type": "integer",
++            "minimum": 0,
++            "x-semio-ui": {
++              "label": {
++                "en": "Field",
++                "de": "Feld"
++              }
++            }
++          },
++          "open": {
++            "type": "boolean",
++            "x-semio-ui": {
++              "label": {
++                "en": "Field",
++                "de": "Feld"
++              }
++            }
++          }
++        }
++      },
++      "path": "count",
++      "text": "4",
++      "value": 4
++    },
++    {
++      "name": "a yes/no leaf below a replaced object is typed by its own schema",
++      "schema": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "count",
++          "open"
++        ],
++        "properties": {
++          "count": {
++            "type": "integer",
++            "minimum": 0,
++            "x-semio-ui": {
++              "label": {
++                "en": "Field",
++                "de": "Feld"
++              }
++            }
++          },
++          "open": {
++            "type": "boolean",
++            "x-semio-ui": {
++              "label": {
++                "en": "Field",
++                "de": "Feld"
++              }
++            }
++          }
++        }
++      },
++      "path": "open",
++      "text": "false",
++      "value": false
++    },
++    {
++      "name": "a leaf of a list row is typed by the item schema",
++      "schema": {
++        "type": "array",
++        "items": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "count",
++            "open"
++          ],
++          "properties": {
++            "count": {
++              "type": "integer",
++              "minimum": 0,
++              "x-semio-ui": {
++                "label": {
++                  "en": "Field",
++                  "de": "Feld"
++                }
++              }
++            },
++            "open": {
++              "type": "boolean",
++              "x-semio-ui": {
++                "label": {
++                  "en": "Field",
++                  "de": "Feld"
++                }
++              }
++            }
++          }
++        }
++      },
++      "path": "[0].count",
++      "text": "4",
++      "value": 4
++    },
++    {
++      "name": "a fraction is no whole number",
++      "schema": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "path": "",
++      "text": "2.5",
++      "refused": true
++    },
++    {
++      "name": "a decimal point is no whole number",
++      "schema": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "path": "",
++      "text": "2.0",
++      "refused": true
++    },
++    {
++      "name": "a word is no whole number",
++      "schema": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "path": "",
++      "text": "two",
++      "refused": true
++    },
++    {
++      "name": "a blank is no whole number",
++      "schema": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "path": "",
++      "text": " 2",
++      "refused": true
++    },
++    {
++      "name": "a leading zero is no clean number",
++      "schema": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "path": "",
++      "text": "02",
++      "refused": true
++    },
++    {
++      "name": "a plus sign is no clean number",
++      "schema": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "path": "",
++      "text": "+2",
++      "refused": true
++    },
++    {
++      "name": "nothing is no whole number",
++      "schema": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "path": "",
++      "text": "",
++      "refused": true
++    },
++    {
++      "name": "a word is no number",
++      "schema": {
++        "type": "number"
++      },
++      "path": "",
++      "text": "NaN",
++      "refused": true
++    },
++    {
++      "name": "a unit is no number",
++      "schema": {
++        "type": "number"
++      },
++      "path": "",
++      "text": "2.5 m",
++      "refused": true
++    },
++    {
++      "name": "a yes/no value is no number",
++      "schema": {
++        "type": "number"
++      },
++      "path": "",
++      "text": "true",
++      "refused": true
++    },
++    {
++      "name": "a capital is no yes/no value",
++      "schema": {
++        "type": "boolean"
++      },
++      "path": "",
++      "text": "True",
++      "refused": true
++    },
++    {
++      "name": "a digit is no yes/no value",
++      "schema": {
++        "type": "boolean"
++      },
++      "path": "",
++      "text": "1",
++      "refused": true
++    },
++    {
++      "name": "null is no yes/no value",
++      "schema": {
++        "type": "boolean"
++      },
++      "path": "",
++      "text": "null",
++      "refused": true
++    }
+   ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🪆️nested-edit/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🪆️nested-edit/🧬️schema/🔣️.json
+@@ -10,7 +10,8 @@
+     "bundle",
+     "access",
+     "cases",
+-    "typedAdmission"
++    "typedAdmission",
++    "pickedText"
+   ],
+   "properties": {
+     "schemaVersion": {
+@@ -99,6 +100,13 @@
+       "items": {
+         "$ref": "#/$defs/TypedAdmission"
+       }
++    },
++    "pickedText": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "$ref": "#/$defs/PickedText"
++      }
+     }
+   },
+   "$defs": {
+@@ -228,6 +236,56 @@
+             "properties": {
+               "count": {}
+             }
++          }
++        }
++      ]
++    },
++    "PickedText": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "name",
++        "schema",
++        "path",
++        "text"
++      ],
++      "properties": {
++        "name": {
++          "type": "string",
++          "minLength": 1
++        },
++        "schema": {
++          "type": "object"
++        },
++        "path": {
++          "type": "string"
++        },
++        "text": {
++          "type": "string"
++        },
++        "nullable": {
++          "const": true
++        },
++        "value": {},
++        "refused": {
++          "const": true
++        }
++      },
++      "oneOf": [
++        {
++          "required": [
++            "value"
++          ],
++          "properties": {
++            "value": {}
++          }
++        },
++        {
++          "required": [
++            "refused"
++          ],
++          "properties": {
++            "refused": {}
+           }
+         }
+       ]
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🪆️nested-edit/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🪆️nested-edit/🟦️.ts
+@@ -26,10 +26,32 @@
+   expect(validate({ ...fixture, typedAdmission: [{ name: "contradictory", value: 1, accept: false, count: 1 }] })).toBe(false);
+ });
+ 
++/** 🔤️ The value a clean JSON text denotes, `undefined` for a text JSON refuses or pads. */
++const read = (text: string): unknown => {
++  try {
++    return text.trim() === text ? JSON.parse(text) : undefined;
++  } catch {
++    return undefined;
++  }
++};
++
++test("picked text cases agree with the schema oracle on the typed value or the refusal", () => {
++  const ajv = semioSchemaAjvV1({ strict: false, allErrors: true });
++  for (const row of fixture.pickedText as readonly { name: string; schema: Record<string, any>; path: string; text: string; value?: unknown }[]) {
++    const leaf = row.path.split(/[.[\]]+/).filter(Boolean).reduce((node, key) => (/^\d+$/.test(key) ? node.items : node.properties[key]), row.schema);
++    const accepts = ajv.compile(leaf);
++    const parsed = read(row.text);
++    const whole = [leaf.type].flat().includes("integer") && !/^-?\d+$/.test(row.text);
++    const typed = [leaf.type].flat().includes("string") ? row.text : parsed;
++    expect(typed !== undefined && !whole && accepts(typed), row.name).toBe("value" in row);
++    if ("value" in row) expect(typed, row.name).toBe(row.value as never);
++  }
++});
++
+ export default defineTestAdapter({
+   implementation: "typescript",
+   scenarios: {
+-    "child-input-uses-the-nearest-value-boundary": { subject: () => runLaws(["nested edit cases"]) },
++    "child-input-uses-the-nearest-value-boundary": { subject: () => runLaws(["nested edit cases", "picked text cases"]) },
+     "several-child-inputs-change-in-one-interaction": { subject: () => runLaws(["typed admission"]) },
+   },
+ });

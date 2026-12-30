@@ -1,10 +1,10 @@
 {
   "status": "rejected",
-  "code": "mutation.invalid-evidence",
+  "code": "mutation.duplicate-id",
   "messages": [
     {
-      "level": "error",
-      "code": "mutation.invalid-evidence"
+      "level": "fatal",
+      "code": "mutation.duplicate-id"
     }
   ]
 }

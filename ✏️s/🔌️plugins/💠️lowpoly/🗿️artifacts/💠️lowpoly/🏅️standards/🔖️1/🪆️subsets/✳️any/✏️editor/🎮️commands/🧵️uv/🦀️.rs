@@ -2,7 +2,8 @@
 //! transforms, snapping, alignment and the pointer of the UV window. Every edit is one history step that changes only texture
 //! coordinates and seam marks, so topology and paint stay.
 
-use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetUtilityParamsEdit};
+use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation};
+use semio_s_artifact_lowpoly_lowpoly_kit::uv_settings::UvSettings;
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::session::{lowpoly_fit_leaves, LowpolyScratch, LowpolyUvDrag};
 use semio_s_artifact_lowpoly_lowpoly_view::{utility_param_bool, utility_param_f32, utility_params_value};
 use semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh;
@@ -24,9 +25,6 @@ type Edit = Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault>;
 
 /// 📐️ How far from a vertex or edge a click still takes it, in texture units.
 const PICK_DISTANCE: f32 = 4.0 / LOWPOLY_UV_CANVAS_EXTENT;
-
-/// 🎚️ The utility params that hold the typed transform shown as a preview until it is applied.
-pub const UV_PENDING_PARAMS: [&str; 5] = ["uvMoveU", "uvMoveV", "uvAngle", "uvScaleU", "uvScaleV"];
 
 /// 🧵️ Whether a utility of the UV window edits texture coordinates with the pointer.
 pub fn is_uv_utility(utility: &str) -> bool {
@@ -188,13 +186,17 @@ pub mod project_uv {
     #[dsl(keyword = "project-uv")]
     pub struct ProjectUv {
         pub kind: Option<String>,
+        pub model_window_id: Option<String>,
     }
 
     /// 📽️ The projection a kind names: `x`/`y`/`z` (planar along an axis), `view` (planar along the camera), `camera` (the camera's
     /// perspective), `box`, `cylinderX`/`cylinderY`/`cylinder`.
-    pub fn projection(kind: &str, config: &LowpolyConfig) -> Result<UvProjection, Fault> {
+    pub fn projection(kind: &str, camera: Option<&semio_s_artifact_lowpoly_lowpoly_config::ModelCamera>) -> Result<UvProjection, Fault> {
         let narrow = |value: [f64; 3]| value.map(|component| component as f32);
-        let camera = || UvView::camera(narrow(config.world_camera_position), narrow(config.world_camera_target), [0.0, 0.0, 1.0], config.world_camera_fov as f32).ok_or_else(|| LowpolyFaultKind::UvBehindCamera.fault("the camera has no view direction"));
+        let camera = || {
+            let camera = camera.ok_or_else(|| Fault::from("lowpoly.model.source-required"))?;
+            UvView::camera(narrow(camera.position), narrow(camera.target), [0.0, 0.0, 1.0], camera.fov as f32).ok_or_else(|| LowpolyFaultKind::UvBehindCamera.fault("the camera has no view direction"))
+        };
         Ok(match kind {
             "x" => UvProjection::Planar(UvView::along(UvAxis::X)),
             "y" => UvProjection::Planar(UvView::along(UvAxis::Y)),
@@ -210,7 +212,7 @@ pub mod project_uv {
     }
 
     pub fn handle(payload: &ProjectUv, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        let projection = projection(payload.kind.as_deref().unwrap_or("box"), cfg.snapshot)?;
+        let projection = projection(payload.kind.as_deref().unwrap_or("box"), ctx.model_camera())?;
         let everything = ctx.current_selection().ids.is_empty();
         rechart(doc, cfg, ctx, |mesh, selection| {
             let faces: Vec<FaceId> = if everything { (0..mesh.face_count() as u32).map(FaceId).collect() } else { operations::selected_faces(mesh, selection).map_err(|fault| LowpolyFaultKind::of_mesh(fault).fault(fault.code()))?.into_iter().map(FaceId).collect() };
@@ -309,12 +311,9 @@ pub mod transform_uv {
     }
 
     /// 👁️ The typed transform held in the utility params, `None` while they are all at rest.
-    pub fn pending(config: &LowpolyConfig) -> Option<TransformUv> {
-        let params = utility_params_value(config);
-        let value = |key: &str| params.get(key).and_then(serde_json::Value::as_f64).map(|value| value as f32);
-        let [translate_u, translate_v, angle, scale_u, scale_v] = UV_PENDING_PARAMS.map(value);
-        let moved = [translate_u, translate_v, angle].into_iter().flatten().any(|value| value != 0.0) || [scale_u, scale_v].into_iter().flatten().any(|value| value != 1.0);
-        moved.then_some(TransformUv { translate_u, translate_v, angle, scale_u, scale_v, mirror: None })
+    pub fn pending(settings: &UvSettings) -> Option<TransformUv> {
+        let moved = settings.move_u != 0.0 || settings.move_v != 0.0 || settings.angle != 0.0 || settings.scale_u != 1.0 || settings.scale_v != 1.0;
+        moved.then_some(TransformUv { translate_u: Some(settings.move_u as f32), translate_v: Some(settings.move_v as f32), angle: Some(settings.angle as f32), scale_u: Some(settings.scale_u as f32), scale_v: Some(settings.scale_v as f32), mirror: None })
     }
 
     /// 👁️ `mesh` with the transform applied to the selection, the same call for the preview and the confirmed edit.
@@ -326,18 +325,8 @@ pub mod transform_uv {
 
     pub fn handle(payload: &TransformUv, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
         let typed = payload.translate_u.is_some() || payload.translate_v.is_some() || payload.angle.is_some() || payload.scale_u.is_some() || payload.scale_v.is_some() || payload.mirror.is_some();
-        let values = if typed { payload.clone() } else { pending(cfg.snapshot).ok_or_else(|| LowpolyFaultKind::NothingChanged.fault("no transform value is set"))? };
-        let mut emit = rechart(doc, cfg, ctx, |mesh, selection| transformed(mesh, selection, cfg.snapshot, &values))?;
-        if !typed {
-            let mut params = utility_params_value(cfg.snapshot);
-            if let Some(object) = params.as_object_mut() {
-                for key in UV_PENDING_PARAMS {
-                    object.remove(key);
-                }
-            }
-            emit.config_mutations.push(LowpolyConfigMutation::SetUtilityParams(SetUtilityParamsEdit { json: params.to_string() }));
-        }
-        Ok(emit)
+        if !typed { return Err(LowpolyFaultKind::NothingChanged.fault("no transform value is set")); }
+        rechart(doc, cfg, ctx, |mesh, selection| transformed(mesh, selection, cfg.snapshot, payload))
     }
 }
 //#endregion 🔖️TransformUv
@@ -567,13 +556,12 @@ fn leaf_to(object: &LowpolyObject, next: HalfedgeMesh) -> Result<Option<LowpolyM
 
 /// 🖱️ Advances the window's UV gesture by one pointer sample against the committed document: a box or lasso ends in a
 /// selection shared with the model view, a move, rotate or scale previews on every sample and ends in one history step.
-pub fn pointer(event: &UvPointer, object: &LowpolyObject, config: &LowpolyConfig, selection: &LowpolySelection, granularity: &str, drag: Option<&LowpolyUvDrag>) -> Result<UvOutcome, Fault> {
+pub fn pointer(event: &UvPointer, object: &LowpolyObject, config: &LowpolyConfig, settings: &UvSettings, selection: &LowpolySelection, granularity: &str, drag: Option<&LowpolyUvDrag>) -> Result<UvOutcome, Fault> {
     if event.cancelled {
         return Ok(UvOutcome { emit: Emit::default(), drag: Some(None) });
     }
     let selecting = matches!(event.utility.as_str(), "uvSelect" | "uvLasso");
-    let params = utility_params_value(config);
-    let whole = utility_param_bool(&params, "uvSelectIsland", false);
+    let whole = settings.select_island;
     let granularity = match granularity {
         "vertex" | "edge" if !whole => granularity,
         _ => "face",
@@ -626,7 +614,7 @@ pub fn pointer(event: &UvPointer, object: &LowpolyObject, config: &LowpolyConfig
     if let (Some(&grab), Some(&at)) = (next.path.first(), next.path.last()) {
         let mesh = cached_mesh(object)?;
         let pivot = mesh.halfedge.uv_centre(&next.corners).map_err(kernel)?;
-        let transform = dragged(&next.mode, pivot, grab, at, utility_param_bool(&params, "uvPixelSnap", false).then(|| object.texture_side()), !utility_param_bool(&params, "uvScaleAxes", false));
+        let transform = dragged(&next.mode, pivot, grab, at, settings.pixel_snap.then(|| object.texture_side()), !settings.scale_axes);
         let moved = written(&mesh.halfedge, mesh.halfedge.transform_uv_corners(&next.corners, &transform))?;
         next.path = vec![grab, at];
         next.leaf = leaf_to(object, moved)?.map(|leaf| semio_framework_value::ToValue::to_value(&leaf));

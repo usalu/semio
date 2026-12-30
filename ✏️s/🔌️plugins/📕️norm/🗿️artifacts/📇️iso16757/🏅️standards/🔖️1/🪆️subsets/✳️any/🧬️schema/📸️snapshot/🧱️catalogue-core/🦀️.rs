@@ -56,6 +56,8 @@ impl DimensionSignature {
     pub const LENGTH: Self = Self { length: 1, mass: 0, time: 0, temperature: 0 };
     pub const LENGTH_2: Self = Self { length: 2, mass: 0, time: 0, temperature: 0 };
     pub const LENGTH_3: Self = Self { length: 3, mass: 0, time: 0, temperature: 0 };
+    pub const TEMPERATURE: Self = Self { length: 0, mass: 0, time: 0, temperature: 1 };
+    pub const PRESSURE: Self = Self { length: -1, mass: 1, time: -2, temperature: 0 };
 
     pub fn compatible(self, other: Self) -> bool {
         self == other

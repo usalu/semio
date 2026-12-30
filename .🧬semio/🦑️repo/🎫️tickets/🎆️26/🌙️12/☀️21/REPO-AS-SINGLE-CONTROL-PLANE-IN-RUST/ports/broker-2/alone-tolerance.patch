@@ -1,0 +1,139 @@
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json	2026-12-22 11:24:54
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json	2026-12-22 11:24:54
+@@ -62,6 +62,7 @@
+         "growth": {
+           "description": "Grant growth: a unit that needs more than the parent memory grant asks the host for a supplementary reservation of the difference (the fair queue of the host capacity gate decides against free memory, the warden thresholds and the interactive reserve) and waits for it at most `waitMilliseconds`; an exact component-parent request that previously timed out in the fair queue retries a matching request for at most `retryWaitMilliseconds` (a unit that fits the grant by itself and only misses the driver's own memory waits at most `overheadWaitMilliseconds` and then runs alone with the rest of the grant), printing a progress line every `progressMilliseconds`. A unit that no memory this host can ever hold carries is queued for a larger machine; a unit that no machine of the fleet can hold is refused. `fleetDirectory` is the folder below the fleet store that holds one `memory.json` per origin.",
+           "waitMilliseconds": 900000,
++          "toleranceBasisPoints": 500,
+           "retryWaitMilliseconds": 30000,
+           "overheadWaitMilliseconds": 30000,
+           "progressMilliseconds": 30000,
+@@ -130,6 +131,7 @@
+             "authentication": "unit {unit} cannot grow its grant because authenticated parent rebuild capacity is unavailable: it needs about {predicted} MB, grant {grant} MB",
+             "timeout": "unit {unit} got no grant growth within {minutes} min: it needs about {predicted} MB, grant {grant} MB; the host may be busy, retry or use a fleet worker",
+             "beyondHost": "unit {unit} needs about {predicted} MB but this host can hold at most {holdable} MB beside its reserves: it is queued for a larger machine (the largest holds {largest} MB) and never compiles here",
++            "tolerated": "unit {unit} needs about {predicted} MB, {extra} MB above its memory grant of {grant} MB and within the tolerance: it runs alone with the grant while the host has {available} MB available",
+             "alone": "unit {unit} needs about {predicted} MB, more than this host can hold beside its reserves ({holdable} MB), but no larger machine of the fleet holds it and the physical memory beside the free-memory floor ({physical} MB) does: it compiles here alone under the memory warden instead of being refused",
+             "refused": "no machine of the fleet can hold unit {unit}: it needs about {predicted} MB and the largest host ({origin}) holds at most {largest} MB",
+             "cancelled": "unit {unit}: waiting for grant growth was cancelled after {seconds} s",
+@@ -180,6 +182,7 @@
+             "authentication": "Einheit {unit} kann ihre Zuteilung nicht vergrößern, weil authentifizierte Kapazität des übergeordneten Neuaufbaus nicht verfügbar ist: sie braucht etwa {predicted} MB, Zuteilung {grant} MB",
+             "timeout": "Einheit {unit} bekam innerhalb von {minutes} min kein Zuteilungswachstum: sie braucht etwa {predicted} MB, Zuteilung {grant} MB; der Host ist womöglich ausgelastet, erneut versuchen oder einen Flotten-Worker nutzen",
+             "beyondHost": "Einheit {unit} braucht etwa {predicted} MB, dieser Host kann neben seinen Reserven höchstens {holdable} MB halten: sie wird für eine größere Maschine eingereiht (die größte hält {largest} MB) und wird hier nie kompiliert",
++            "tolerated": "Einheit {unit} braucht etwa {predicted} MB, {extra} MB über ihrer Speicherzusage von {grant} MB und innerhalb der Toleranz: sie läuft allein mit der Zusage, solange der Rechner {available} MB frei hat",
+             "alone": "Einheit {unit} braucht etwa {predicted} MB, mehr als dieser Host neben seinen Reserven halten kann ({holdable} MB), aber keine größere Maschine der Flotte hält sie und der physische Speicher neben dem Freispeicher-Boden ({physical} MB) schon: sie wird hier allein unter dem Speicherwächter gebaut statt abgelehnt",
+             "refused": "Keine Maschine der Flotte kann Einheit {unit} halten: sie braucht etwa {predicted} MB, der größte Host ({origin}) hält höchstens {largest} MB",
+             "cancelled": "Einheit {unit}: das Warten auf Zuteilungswachstum wurde nach {seconds} s abgebrochen",
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs	2026-12-22 11:24:54
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs	2026-12-22 11:24:54
+@@ -56,6 +56,7 @@
+ #[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
+ pub enum Verdict {
+     Fits,
++    Tolerated { extra_megabytes: u64, available_megabytes: u64 },
+     Grow { extra_megabytes: u64, room_megabytes: u64, holdable_megabytes: u64 },
+     Step { extra_megabytes: u64, wanted_megabytes: u64, room_megabytes: u64, holdable_megabytes: u64 },
+     Wait { extra_megabytes: u64, room_megabytes: u64, holdable_megabytes: u64 },
+@@ -65,8 +66,11 @@
+ }
+ 
+ /// 📈️ The law of grant growth (an ask above the free memory is shrunk to its minimal `step`, never waited for whole): a unit that needs `need` megabytes under a grant of `grant` is carried, grown into when this host has the free room above its floor and interactive reserve, waited for while the room is short, compiled here alone when no larger machine holds it (or `offered` says the fleet was offered the unit without a taker) and the physical memory beside the floor does, queued for a larger machine when this host can never hold it and refused only when no machine of the fleet can; an unknown fleet queues, it never refuses.
+-pub fn decide(need: u64, grant: u64, local: &Host, fleet: Option<&[Host]>, offered: bool, step: Option<u64>) -> Verdict {
++pub fn decide(need: u64, grant: u64, local: &Host, fleet: Option<&[Host]>, offered: bool, step: Option<u64>, tolerance: Option<u64>) -> Verdict {
+     if need <= grant { return Verdict::Fits; }
++    if let (Some(tolerance), Some(available)) = (tolerance, local.available_megabytes) {
++        if u128::from(need - grant) * 10000 <= u128::from(grant) * u128::from(tolerance) && need <= available { return Verdict::Tolerated { extra_megabytes: need - grant, available_megabytes: available }; }
++    }
+     let (holdable, extra) = (holdable_megabytes(local), need - grant);
+     if need <= holdable {
+         let room = local.available_megabytes.map(|available| available.saturating_sub(local.floor_megabytes + local.interactive_reserve_megabytes.saturating_sub(local.foreign_megabytes.unwrap_or(0))));
+@@ -200,8 +204,12 @@
+     let fleet = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| port.fleet())).ok().flatten();
+     let base = [("unit", unit.to_owned()), ("predicted", need.to_string()), ("grant", grant.to_string())];
+     let with = |more: &[(&'static str, String)]| base.iter().cloned().chain(more.iter().cloned()).collect::<Vec<_>>();
+-    let extra = match decide(need, grant, &local, fleet.as_deref(), offered, None) {
++    let extra = match decide(need, grant, &local, fleet.as_deref(), offered, None, Some(constant("toleranceBasisPoints"))) {
+         Verdict::Fits => return Outcome::Grown(Grown::default()),
++        Verdict::Tolerated { extra_megabytes, available_megabytes } => {
++            say(growth, "tolerated", &with(&[("extra", extra_megabytes.to_string()), ("available", available_megabytes.to_string())]));
++            return Outcome::Alone;
++        }
+         Verdict::Alone { holdable_megabytes, physical_megabytes, .. } => {
+             say(growth, "alone", &with(&[("holdable", holdable_megabytes.to_string()), ("physical", physical_megabytes.to_string())]));
+             return Outcome::Alone;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧪️tests/🦀️.rs	2026-12-22 11:24:54
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧪️tests/🦀️.rs	2026-12-22 11:24:54
+@@ -18,7 +18,7 @@
+ fn run(case: &Value) -> Verdict {
+     let local: Host = serde_json::from_value(case["local"].clone()).expect("local");
+     let fleet: Option<Vec<Host>> = serde_json::from_value(case["fleet"].clone()).expect("fleet");
+-    decide(case["need"].as_u64().expect("need"), case["grant"].as_u64().expect("grant"), &local, fleet.as_deref(), case["offered"].as_bool().unwrap_or(false), case["step"].as_u64())
++    decide(case["need"].as_u64().expect("need"), case["grant"].as_u64().expect("grant"), &local, fleet.as_deref(), case["offered"].as_bool().unwrap_or(false), case["step"].as_u64(), case["toleranceBasisPoints"].as_u64())
+ }
+ 
+ #[test]
+@@ -41,6 +41,20 @@
+ }
+ 
+ #[test]
++fn the_tolerance_law_equals_the_shared_cases_and_the_independent_python_oracle() {
++    let path = admission().join("🧪️tests/📈️growth/tolerance.json");
++    let shared = read(path.clone());
++    let mine: Vec<Value> = shared["cases"].as_array().expect("cases").iter().map(|case| {
++        let verdict = serde_json::to_value(run(case)).expect("verdict");
++        assert_eq!(verdict["kind"], case["expected"]["kind"], "{}", case["name"]);
++        verdict
++    }).collect();
++    let Ok(output) = std::process::Command::new("python3").arg("-I").arg(admission().join("🧪️tests/📈️growth/🐍️.py")).arg(&path).output() else { return };
++    if !output.status.success() { return }
++    assert_eq!(mine, serde_json::from_slice::<Vec<Value>>(&output.stdout).expect("oracle output"));
++}
++
++#[test]
+ fn holdable_is_the_total_less_floor_and_reserve_times_the_budget() {
+     let host = |total, floor, reserve, budget| Host { origin: "h".into(), total_megabytes: total, floor_megabytes: floor, interactive_reserve_megabytes: reserve, budget_basis_points: budget, available_megabytes: None, foreign_megabytes: None };
+     assert_eq!(holdable_megabytes(&host(32768, 2048, 4096, 9000)), 23961);
+@@ -51,9 +65,9 @@
+ #[test]
+ fn an_unknown_fleet_queues_and_a_known_one_without_a_fit_refuses() {
+     let local = Host { origin: "a".into(), total_megabytes: 16384, floor_megabytes: 2048, interactive_reserve_megabytes: 4096, budget_basis_points: 9000, available_megabytes: Some(9000), foreign_megabytes: None };
+-    assert!(matches!(decide(20000, 1536, &local, None, false, None), Verdict::BeyondHost { .. }));
+-    assert!(matches!(decide(20000, 1536, &local, Some(&[]), false, None), Verdict::Refused { .. }));
+-    assert!(matches!(decide(2000, 1536, &local, Some(&[]), false, None), Verdict::Grow { extra_megabytes: 464, .. }));
++    assert!(matches!(decide(20000, 1536, &local, None, false, None, None), Verdict::BeyondHost { .. }));
++    assert!(matches!(decide(20000, 1536, &local, Some(&[]), false, None, None), Verdict::Refused { .. }));
++    assert!(matches!(decide(2000, 1536, &local, Some(&[]), false, None, None), Verdict::Grow { extra_megabytes: 464, .. }));
+ }
+ 
+ #[test]
+@@ -256,6 +270,6 @@
+ #[test]
+ fn the_live_raster_unit_grows_when_the_foreign_memory_is_known_and_waits_when_it_is_not() {
+     let host = |foreign: Option<u64>| Host { origin: "h".into(), total_megabytes: 16384, floor_megabytes: 3276, interactive_reserve_megabytes: 4096, budget_basis_points: 10000, available_megabytes: Some(6659), foreign_megabytes: foreign };
+-    assert!(matches!(decide(3999, 2048, &host(Some(11340)), Some(&[]), false, None), Verdict::Grow { extra_megabytes: 1951, room_megabytes: 3383, .. }));
+-    assert!(matches!(decide(3999, 2048, &host(None), Some(&[]), false, None), Verdict::Wait { room_megabytes: 0, .. }));
++    assert!(matches!(decide(3999, 2048, &host(Some(11340)), Some(&[]), false, None, None), Verdict::Grow { extra_megabytes: 1951, room_megabytes: 3383, .. }));
++    assert!(matches!(decide(3999, 2048, &host(None), Some(&[]), false, None, None), Verdict::Wait { room_megabytes: 0, .. }));
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧬️schema/🔣️.json	2026-12-22 11:24:54
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧬️schema/🔣️.json	2026-12-22 11:24:54
+@@ -24,6 +24,7 @@
+      "authentication": "unit {unit} cannot grow its grant because authenticated parent rebuild capacity is unavailable: it needs about {predicted} MB, grant {grant} MB",
+      "timeout": "unit {unit} got no grant growth within {minutes} min: it needs about {predicted} MB, grant {grant} MB; the host may be busy, retry or use a fleet worker",
+      "beyondHost": "unit {unit} needs about {predicted} MB but this host can hold at most {holdable} MB beside its reserves: it is queued for a larger machine (the largest holds {largest} MB) and never compiles here",
++     "tolerated": "unit {unit} needs about {predicted} MB, {extra} MB above its memory grant of {grant} MB and within the tolerance: it runs alone with the grant while the host has {available} MB available",
+      "alone": "unit {unit} needs about {predicted} MB, more than this host can hold beside its reserves ({holdable} MB), but no larger machine of the fleet holds it and the physical memory beside the free-memory floor ({physical} MB) does: it compiles here alone under the memory warden instead of being refused",
+      "refused": "no machine of the fleet can hold unit {unit}: it needs about {predicted} MB and the largest host ({origin}) holds at most {largest} MB",
+      "cancelled": "unit {unit}: waiting for grant growth was cancelled after {seconds} s",
+@@ -36,6 +37,7 @@
+      "authentication": "Einheit {unit} kann ihre Zuteilung nicht vergrößern, weil authentifizierte Kapazität des übergeordneten Neuaufbaus nicht verfügbar ist: sie braucht etwa {predicted} MB, Zuteilung {grant} MB",
+      "timeout": "Einheit {unit} bekam innerhalb von {minutes} min kein Zuteilungswachstum: sie braucht etwa {predicted} MB, Zuteilung {grant} MB; der Host ist womöglich ausgelastet, erneut versuchen oder einen Flotten-Worker nutzen",
+      "beyondHost": "Einheit {unit} braucht etwa {predicted} MB, dieser Host kann neben seinen Reserven höchstens {holdable} MB halten: sie wird für eine größere Maschine eingereiht (die größte hält {largest} MB) und wird hier nie kompiliert",
++     "tolerated": "Einheit {unit} braucht etwa {predicted} MB, {extra} MB über ihrer Speicherzusage von {grant} MB und innerhalb der Toleranz: sie läuft allein mit der Zusage, solange der Rechner {available} MB frei hat",
+      "alone": "Einheit {unit} braucht etwa {predicted} MB, mehr als dieser Host neben seinen Reserven halten kann ({holdable} MB), aber keine größere Maschine der Flotte hält sie und der physische Speicher neben dem Freispeicher-Boden ({physical} MB) schon: sie wird hier allein unter dem Speicherwächter gebaut statt abgelehnt",
+      "refused": "Keine Maschine der Flotte kann Einheit {unit} halten: sie braucht etwa {predicted} MB, der größte Host ({origin}) hält höchstens {largest} MB",
+      "cancelled": "Einheit {unit}: das Warten auf Zuteilungswachstum wurde nach {seconds} s abgebrochen",

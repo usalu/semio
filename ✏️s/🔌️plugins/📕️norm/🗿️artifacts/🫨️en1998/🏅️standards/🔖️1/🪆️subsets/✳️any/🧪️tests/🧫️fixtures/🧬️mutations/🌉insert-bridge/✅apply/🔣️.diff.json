@@ -19,11 +19,10 @@
           "vRdN": 2400000.0,
           "bearingDRdM": 0.4,
           "permanentGkN": 8000000.0,
-          "correlatedOccupancy": true,
           "variables": [
             {
               "id": "br-2-q1",
-              "category": "f",
+              "category": "trafficRoadSevere",
               "qkN": 1500000.0
             }
           ],
@@ -34,7 +33,8 @@
           "deckEiNm2": 0.0,
           "importanceClass": 2.0,
           "verticalPeriodS": 0.0,
-          "pierCrackedInertiaRatio": 1.0
+          "pierCrackedInertiaRatio": 1.0,
+          "bearingOffsetDisplacementM": 0.0
         }
       }
     ],
@@ -150,6 +150,12 @@
     "modified": []
   },
   "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "tankShellAssessments": {
     "removed": [],
     "inserted": [],
     "moved": [],

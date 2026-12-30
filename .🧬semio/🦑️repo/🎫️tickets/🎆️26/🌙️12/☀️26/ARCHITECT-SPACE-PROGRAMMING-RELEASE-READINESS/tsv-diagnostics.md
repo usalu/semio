@@ -1,0 +1,3 @@
+# TSV exchange diagnostics
+
+The registered TSV serializer discarded the exporter diagnostics when tabs and line breaks in cells were replaced with spaces. The registered deserializer likewise discarded diagnostics for skipped rows. The route now returns the detailed per-row/per-column diagnostics in addition to its existing generic fidelity warning. A neutral fixture covers a replaced name and unknown register. A Rust route test uses the independent CSV reader to verify the sanitized TSV and asserts both warnings; it has not been run because native Cargo was excluded during descriptor work. A lightweight Bun test passed using Ajv and independent SQLite queries to validate fixture shape, rejected register and text replacement (run 20261226T210934704Z-29778-q04yhg).

@@ -1,0 +1,5 @@
+# Checks lazy entry lookup
+
+The Checks panel previously built its register/name lookup before asking the tree window to render entry groups. The lookup scans the relevant program registers for all wanted IDs even if the host has closed the entry findings section or no entry row fits its window. The existing lookup now initializes on the first materialized entry group and is shared by all groups in that render. A closed section therefore performs zero register lookup scans; an open section performs one, preserving the existing collision and register-hint logic. Finding grouping and saved-result decoding remain synchronous.
+
+The neutral fixture specifies 2,001 findings and zero versus one lookup for closed and open sections. The hosted Rust regression instruments the actual lookup but was not compiled or run under the current compiler hold. The independent Bun/SQLite/Ajv fixture oracle passed (1 test, 3 assertions); this validates the fixture, not mounted runtime performance. No mounted run or timing is claimed.

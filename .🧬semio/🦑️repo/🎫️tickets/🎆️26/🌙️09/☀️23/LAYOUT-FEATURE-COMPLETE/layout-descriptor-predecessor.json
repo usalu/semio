@@ -1,0 +1,54 @@
+{
+  "nonce": "19b2331fae62809e5eabd8a59f636789",
+  "foreignNonce": "aa3e75cf7c0d0374672344e5be0f2890",
+  "cases": [
+    {
+      "id": "exact-old-publication",
+      "shape": true,
+      "predecessor": true,
+      "direct": true
+    },
+    {
+      "id": "foreign-executable-caller",
+      "mutation": "caller",
+      "shape": true,
+      "predecessor": true,
+      "direct": false
+    },
+    {
+      "id": "swapped-nonce",
+      "mutation": "nonce",
+      "shape": true,
+      "predecessor": false,
+      "direct": false
+    },
+    {
+      "id": "cross-platform",
+      "mutation": "platform",
+      "shape": true,
+      "predecessor": false,
+      "direct": false
+    },
+    {
+      "id": "evidence-platform-disagrees",
+      "mutation": "evidence-platform",
+      "shape": true,
+      "predecessor": false,
+      "direct": false
+    },
+    {
+      "id": "unknown-field",
+      "mutation": "unknown",
+      "shape": false,
+      "predecessor": false,
+      "direct": false
+    },
+    {
+      "id": "malformed-compiler-pin",
+      "mutation": "digest",
+      "shape": false,
+      "predecessor": false,
+      "direct": false
+    }
+  ]
+}

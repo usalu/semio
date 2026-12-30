@@ -89,7 +89,7 @@ type Din4108LayerPatch {
   waterClass: String
   tensileClass: String
   acousticClass: String
-  segments: String
+  segments: [Din4108LayerSegment!]
 }
 
 type Din4108ZoneDelta {

@@ -10,8 +10,8 @@ fn run(scope: Scope<'static>) -> impl Fn(&semio_s_artifact_norm_din16798_model::
     move |document| check_scoped(document, scope).checks
 }
 
-/// 📖️ The document leaves the envelope verdicts read: the envelope scalars, the night set-back and the usage of the first zone.
-const ENVELOPE_READS: [&str; 10] = ["annex", "envelopeN50HInv", "envelopeVolumeM3", "cellarAreaM2", "cellarVentilationM3H", "nightSetbackK", "zones", "envelopePressureTest", "siteWind", "steadyPressure"];
+/// 📖️ The document leaves the envelope verdicts read: the envelope scalars, the night set-back, and of every zone its id (the zone of the recorded pressure condition) and its usage (the reference of the set-back).
+const ENVELOPE_READS: [&str; 11] = ["annex", "envelopeN50HInv", "envelopeVolumeM3", "cellarAreaM2", "cellarVentilationM3H", "nightSetbackK", "zones.*.id", "zones.*.usageType", "envelopePressureTest", "siteWind", "steadyPressure"];
 
 impl UnitSource for Din16798Units {
     type Document = semio_s_artifact_norm_din16798_model::Din16798Snapshot;
@@ -25,8 +25,12 @@ impl UnitSource for Din16798Units {
             rows = rows.row("zones", "zones", index, &zone.id, CostTier::T1, &["ventSystems"], move |d| check_scoped(d, Scope::Row("zones", index)).checks);
         }
         for (index, vent) in document.vent_systems.iter().enumerate() {
-            rows = rows.row("ventSystems", "ventSystems", index, &vent.id, CostTier::T0, &["zones"], move |d| check_scoped(d, Scope::Row("ventSystems", index)).checks);
+            rows = rows.row("ventSystems", "ventSystems", index, &vent.id, CostTier::T0, &["zones", "ventSystems.*.id"], move |d| check_scoped(d, Scope::Row("ventSystems", index)).checks);
         }
         rows.part_reading("envelope", &ENVELOPE_READS, run(Scope::Part("envelope"))).finish()
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod unit;

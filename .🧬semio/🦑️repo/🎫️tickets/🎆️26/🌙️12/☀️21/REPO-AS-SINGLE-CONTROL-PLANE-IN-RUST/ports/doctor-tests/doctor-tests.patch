@@ -1,0 +1,142 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
+index bc7b38a..51d5e2e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
+@@ -120,7 +120,7 @@
+         },
+         "command": {
+           "type": "string",
+-          "pattern": "^repo [a-z]"
++          "pattern": "^(repo [a-z]|\\{command\\}$)"
+         },
+         "repair": {
+           "$ref": "#/definitions/RepairId"
+@@ -662,6 +662,7 @@
+               "description": "EN: The command that publishes the missing partition images, per platform (`default` for any other); `repo setup native` only supports Linux and Windows, macOS provisions through the tool setup that births its compiler partition. DE: Der Befehl, der die fehlenden Partitions-Images veröffentlicht, je Plattform (`default` für jede andere); `repo setup native` unterstützt nur Linux und Windows, macOS richtet über das Werkzeug-Setup ein, das seine Compiler-Partition anlegt.",
+               "type": "object",
+               "required": ["default"],
++              "properties": {"default": {"type": "string", "pattern": "^repo "}},
+               "additionalProperties": {"type": "string", "pattern": "^repo "}
+             }
+           }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json
+index 6e708b8..49a474e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json
+@@ -19,7 +19,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "storage": {
+@@ -143,7 +143,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         }
+       },
+@@ -188,7 +188,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         }
+       },
+@@ -233,7 +233,7 @@
+           "swapOutMegabytesPerSecond": 63.9,
+           "load": 19.99,
+           "openFiles": 196607,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         }
+       },
+@@ -267,7 +267,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 20,
+           "openFiles": 196608,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "off"
+         }
+       },
+@@ -322,7 +322,7 @@
+           "swapOutMegabytesPerSecond": 64,
+           "load": 40,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         }
+       },
+@@ -367,7 +367,7 @@
+           "swapOutMegabytesPerSecond": null,
+           "load": null,
+           "openFiles": null,
+-          "openFilesMaximum": null,"attachedImages": null,
++          "openFilesMaximum": null,
+           "governor": "on"
+         }
+       },
+@@ -573,7 +573,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "storage": {
+@@ -2005,7 +2005,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "capacity": {
+@@ -4073,7 +4073,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "storage": {
+@@ -4326,7 +4326,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "storage": {
+@@ -4593,7 +4593,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "storage": {
+@@ -4839,7 +4839,7 @@
+           "swapOutMegabytesPerSecond": 0,
+           "load": 2,
+           "openFiles": 8000,
+-          "openFilesMaximum": 245760,"attachedImages": null,
++          "openFilesMaximum": 245760,
+           "governor": "on"
+         },
+         "storage": {

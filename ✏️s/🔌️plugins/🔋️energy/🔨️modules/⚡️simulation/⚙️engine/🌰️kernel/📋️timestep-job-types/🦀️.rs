@@ -7,6 +7,7 @@ use super::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
 pub enum TimestepStage {
     Zone,
+    Air,
     Balance,
     ZoneCommit,
     SecondaryPlant,
@@ -74,6 +75,14 @@ pub(crate) struct ZoneLoads {
     pub(super) radiant_w: f64,
     pub(super) latent_w: f64,
     pub(super) outdoor_air_m3_s: f64,
+    pub(super) supply_conductance_w_k: f64,
+    pub(super) supply_source_w: f64,
+    pub(super) supply_mass_flow_kg_s: f64,
+    pub(super) supply_humidity_source_kg_s: f64,
+    pub(super) air_fan_w: f64,
+    pub(super) air_heating_electric_w: f64,
+    pub(super) air_heating_gas_w: f64,
+    pub(super) air_cooling_electric_w: f64,
     pub(super) ventilation_fan_w: f64,
     pub(super) heating_setpoint_c: f64,
     pub(super) cooling_setpoint_c: f64,
@@ -103,6 +112,7 @@ pub enum BalanceStage {
     DiffuseSolar,
     Faces,
     Solve,
+    AirReheat,
     IdealLoad,
     Fault,
     ApplyIdealLoad,
@@ -111,8 +121,9 @@ pub enum BalanceStage {
     Commit,
 }
 
-pub const P7C1_TIMESTEP_STAGES: [TimestepStage; 10] = [
+pub const P7C1_TIMESTEP_STAGES: [TimestepStage; 11] = [
     TimestepStage::Zone,
+    TimestepStage::Air,
     TimestepStage::Balance,
     TimestepStage::ZoneCommit,
     TimestepStage::SecondaryPlant,
@@ -142,7 +153,7 @@ pub const P7C1_ZONE_PREPARATION_STAGES: [ZonePreparationStage; 15] = [
     ZonePreparationStage::Publish,
 ];
 
-pub const P7C1_BALANCE_STAGES: [BalanceStage; 13] = [
+pub const P7C1_BALANCE_STAGES: [BalanceStage; 14] = [
     BalanceStage::Weather,
     BalanceStage::Clear,
     BalanceStage::WindowSolar,
@@ -150,6 +161,7 @@ pub const P7C1_BALANCE_STAGES: [BalanceStage; 13] = [
     BalanceStage::DiffuseSolar,
     BalanceStage::Faces,
     BalanceStage::Solve,
+    BalanceStage::AirReheat,
     BalanceStage::IdealLoad,
     BalanceStage::Fault,
     BalanceStage::ApplyIdealLoad,
@@ -231,6 +243,7 @@ pub(super) struct BalanceWork {
     pub(super) fault_cursor: usize,
     pub(super) equipment_cursor: usize,
     pub(super) selected_ideal: Option<usize>,
+    pub(super) air_reheat_cursor: usize,
     pub(super) delivered: DeliveredEnergy,
 }
 
@@ -259,6 +272,7 @@ impl BalanceWork {
             fault_cursor: 0,
             equipment_cursor: 0,
             selected_ideal: None,
+            air_reheat_cursor: 0,
             delivered: DeliveredEnergy::default(),
         }
     }
@@ -298,6 +312,7 @@ pub struct TimestepWork {
     pub(super) zone_loads: Vec<ZoneLoads>,
     pub(super) zone_preparation: Option<ZonePreparationWork>,
     pub(super) balance: Option<BalanceWork>,
+    pub(super) air_work: Option<super::air_timestep::AirTimestepWork>,
     pub(super) plant_work: Option<PlantWork>,
     pub(super) battery_work: Option<BatteryWork>,
     pub(super) schedule_lookup: Option<ScheduleLookupWork>,
@@ -374,6 +389,7 @@ impl TimestepBuilder {
                     zone_loads: std::mem::take(&mut self.zone_loads),
                     zone_preparation: None,
                     balance: None,
+                    air_work: None,
                     plant_work: None,
                     battery_work: None,
                     schedule_lookup: None,
@@ -429,8 +445,10 @@ impl TimestepWork {
             signature[17]=work.thermal_cursor as u64;
             signature[18]=work.dense.is_some() as u64;
             if let Some(cursor)=work.dense.as_ref() {signature[19..31].copy_from_slice(&cursor.snapshot());}
+            if work.stage==BalanceStage::AirReheat {signature[19]=work.air_reheat_cursor as u64;}
             signature[31]=work.required_w.to_bits();
         }
+        if self.stage==TimestepStage::Air {if let Some(work)=self.air_work.as_ref(){signature[19..31].copy_from_slice(&work.signature());}}
         signature
     }
 
@@ -504,6 +522,7 @@ impl TimestepWork {
         }
         self.zone_preparation = None;
         self.balance = None;
+        self.air_work = None;
         self.plant_work = None;
         self.battery_work = None;
         true
@@ -511,7 +530,7 @@ impl TimestepWork {
 
     #[cfg(test)]
     pub(crate) fn step(&mut self,model:&Model,config:&SimulationConfig,pre:&PrecomputedModel,state:&mut SimulationModel)->Result<(),Error>{
-        let turn=self.step_funded(model,config,pre,state,RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:512,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1});
+        let turn=self.step_funded(model,config,pre,state,RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:8});
         turn.fault.map_or(Ok(()),|fault|Err(Error::severe(format!("energy heat-balance {}",fault.name()))))
     }
 
@@ -524,6 +543,7 @@ impl TimestepWork {
         let budget=DenseSolveBudget {items:grant.maximum_items as u64,copy_bytes:grant.maximum_copy_bytes as u64,depth:grant.maximum_depth.min(u32::MAX as usize) as u32,capacity_bytes:grant.maximum_capacity_bytes as u64};
         match self.stage {
             TimestepStage::Zone=>self.step_zone_preparation(model,config,pre,state),
+            TimestepStage::Air=>return self.step_air(model,config,pre,state,grant),
             TimestepStage::Balance=>return self.step_balance(model,pre,state,budget),
             TimestepStage::ZoneCommit=>self.step_zone_commit(pre,state),
             TimestepStage::SecondaryPlant=>self.step_plant_bounded(model,pre,state),

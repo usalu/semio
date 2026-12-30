@@ -1,0 +1,7 @@
+# Fleet admission for a focused Rust test
+
+The focused window-kits Rust test route resolved the intended library package. The first remote request `20261227T071639877Z-39402-r4xu51` refused before scheduling because its five-second replica divergence observation timed out without a recent complete judgment.
+
+A read-only probe used the same live divergence implementation against the same mounted store under a 256 MiB admission. In `20261227T072232472Z-59771-jg10il`, it returned zero divergent origins in 3,006 ms. A separate bounded pass read 22 published attestation records in 1,119 ms. These are later timings; they establish that the gate can recover and do not identify which read delayed the failed request. The source has a fast path for consistent attestations and a complete judgment when holding or head differences warrant it, including journal evidence for checkpoint settlement. The observed gate deadlines and trust rules were sufficient to explain the refusal and remain in effect.
+
+The focused retry `20261227T072251383Z-60429-x6oygf` advanced through replica observation and refused on worker capacity. The five eligible workers reported admission headroom of 770, 536, 0, 0 and 0 MB, below the requested 4,096 MB. No package test was dispatched. The local pinned Rust owner and independent SQLite oracle passed all nine neutral cases and one Rust overflow case in `20261227T071159159Z-29154-cw30ug`. The admitted local release route remains the available build path.

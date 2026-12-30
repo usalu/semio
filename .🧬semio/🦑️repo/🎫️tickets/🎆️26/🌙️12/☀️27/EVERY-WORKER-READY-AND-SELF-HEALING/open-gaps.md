@@ -59,3 +59,9 @@ Written by `gap-round.py`. A missing file is asked for again only when its impor
 | `🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/s.json` | `🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🚪️gate.ts:125` | g1-m10 | 27 Dec 04:29 | no real gap: example inside a text or a built file |
 | `🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/three.mjs` | `🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🚪️gate.ts:125` | g1-m10 | 27 Dec 04:29 | no real gap: example inside a text or a built file |
 | `🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/💽️statfs/🟨️.mjs` | `🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🚪️gate.ts:127` | g1-m10 | 27 Dec 04:29 | no real gap: example inside a text or a built file |
+
+## From the set-aside edits of our tools (29 December, 16:55; by reading, nothing run)
+
+- `🛰️fleet/🟦️.ts`, `obtainFleetUnitV1`: `redirect` calls the function again with a new clock, so a unit whose key changes more than once can wait its limit more than once. m08's text f8079213 is not the cure (it takes live's own limits out). Cure: hand `started` and `deadline` on to the call after a redirect; test with a redirect that answers twice.
+- `🧯️failure/🟨️.mjs`: a capacity request refused because the asking process has ended counts as a repeated cause. m03's text 6c16cc5e has the answer side (`requesterGoneOfV1`), the capacity side (`refusal: "abandoned"`) exists nowhere.
+- Landing tool: one hint file above 1 MiB or 5,000 paths is dropped unread and without a word. Cure in the sync: say it in the log and look at the whole tree once; the tool already hands over portions of 600.

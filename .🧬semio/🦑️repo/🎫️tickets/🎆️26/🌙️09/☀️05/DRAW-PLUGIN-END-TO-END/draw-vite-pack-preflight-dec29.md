@@ -1,0 +1,7 @@
+# Draw Vite source pack preflight
+
+The standalone browser-pack/🧾️vite-source/🟦️.ts helper verifies the private Vite witness against the exact four source paths and the complete assets/ set, checking schema, hashes, byte lengths, order, regular files, bounded count/depth and source containment. It does not import Vite at runtime. The held artifact reader must surround the verification, and the caller should run it before and after staging so changes during the stage are detected. The root coordinator owns the canonical packer call site and production-vs-preview gate.
+
+The focused fixture was red before the helper existed, then passed 1 test / 8 assertions (run 20261229T202657479Z-17557-fwbugi), including missing, malformed, wrong-owner and stale inputs, changed/extra assets and symlink rejection on non-Windows. A read-only direct invocation against the existing canonical Vite output refused its missing witness. No full pack or build was run.
+
+The held Vite asset set at inspection was 79 files and 26,578,242 bytes; two preflight passes read about 53.2 MB of asset data in addition to artifact reader checks. The helper now accepts an AbortSignal and passes it to file reads/streams, with checks during traversal. A red/green fixture also covers a symlinked assets root; final run 20261229T202818578Z-59996-tc0dj5 passed 1 test / 10 assertions. Cancellation was tested for an already-aborted signal, not interruption of an active stream.

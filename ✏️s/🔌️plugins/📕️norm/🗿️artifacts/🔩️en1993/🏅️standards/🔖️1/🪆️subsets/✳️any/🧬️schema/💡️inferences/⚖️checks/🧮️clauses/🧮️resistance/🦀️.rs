@@ -2,6 +2,16 @@
 
 use std::f64::consts::PI;
 
+/// 🔖️ Number of the registry row `ndp.en1993.1-1.6.2.<key>`.
+fn row(key: &str) -> f64 {
+    semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1993.1-1.6.2.{key}"))
+}
+
+/// 🔖️ Number of the registry row `ndp.en1993.1-5.5.<key>`.
+fn shear_row(key: &str) -> f64 {
+    semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1993.1-5.5.{key}"))
+}
+
 pub fn n_pl_rd(a: f64, fy: f64, gm0: f64) -> f64 {
     a * fy / gm0
 }
@@ -56,9 +66,14 @@ pub fn v_pl_rd(av: f64, fy: f64, gm0: f64) -> f64 {
     av * fy / 3.0_f64.sqrt() / gm0
 }
 
-/// ✂️ ρ = (2 V_Ed/V_Rd − 1)² when V_Ed > 0.5 V_Rd, else 0 (§6.2.8).
+/// ✂️ ρ = (2 V_Ed/V_Rd − 1)² above the share `6.2.shear.neglect` of V_Rd, else 0 (§6.2.8).
 pub fn shear_rho(v_ed: f64, v_rd: f64) -> f64 {
-    if v_ed <= 0.5 * v_rd { 0.0 } else { (2.0 * v_ed / v_rd - 1.0).powi(2) }
+    if v_ed <= row("shear.neglect") * v_rd { 0.0 } else { (2.0 * v_ed / v_rd - 1.0).powi(2) }
+}
+
+/// ✂️ The share 1 − ρ a shear force leaves to bending and axial force; at least 0.01, so that a section whose shear resistance is used up shows a very high utilisation instead of none.
+pub fn beside_shear(v_ed: f64, v_rd: f64) -> f64 {
+    if v_rd > 0.0 { (1.0 - shear_rho(v_ed.abs(), v_rd)).max(0.01) } else { 1.0 }
 }
 
 /// ✂️ M_y,V,Rd of a doubly symmetric I (§6.2.8(5)), capped at M_y,c,Rd.
@@ -82,7 +97,7 @@ pub fn neglect_axial_effect_y(n_ed: f64, n_pl_rd: f64, hw: f64, tw: f64, fy: f64
 
 /// 🔗️ M_N,y,Rd of a doubly symmetric I/H (Eq. 6.36).
 pub fn m_n_y_rd_i(m_pl_y: f64, n: f64, a_web: f64) -> f64 {
-    (m_pl_y * (1.0 - n) / (1.0 - 0.5 * a_web)).min(m_pl_y)
+    (m_pl_y * (1.0 - n) / (1.0 - row("axial.web-share") * a_web)).min(m_pl_y)
 }
 
 pub fn m_n_z_rd_i(m_pl_z: f64, n: f64, a_web: f64) -> f64 {
@@ -117,7 +132,7 @@ pub fn m_n_rd_rhs(m_pl: f64, n: f64, a_fraction: f64) -> f64 {
 /// 🔗️ Exponents (α, β) of Eq. 6.41. `kind`: 0 = I/H, 1 = CHS, 2 = RHS, 3 = other.
 pub fn biaxial_exponents(kind: u8, n: f64) -> (f64, f64) {
     match kind {
-        0 => (2.0, (5.0 * n).max(1.0)),
+        0 => (row("biaxial.alpha"), (row("biaxial.beta-slope") * n).max(row("biaxial.beta-min"))),
         1 => (2.0, 2.0),
         2 => {
             let e = (1.66 / (1.0 - 1.13 * n * n)).min(6.0);
@@ -191,7 +206,8 @@ pub fn warping_torsion_fork(l: f64, ei_w: f64, g_it: f64, mt: f64, xa: f64, udl:
 
 /// 🛡️ k_τ of an unstiffened-to-stiffened web panel (EN 1993-1-5 Annex A.3) with panel aspect a/hw.
 pub fn k_tau(a_over_hw: f64) -> f64 {
-    if a_over_hw >= 1.0 { 5.34 + 4.0 / (a_over_hw * a_over_hw) } else { 4.0 + 5.34 / (a_over_hw * a_over_hw) }
+    let (main, side) = (shear_row("k-tau.main"), shear_row("k-tau.side"));
+    if a_over_hw >= 1.0 { main + side / (a_over_hw * a_over_hw) } else { side + main / (a_over_hw * a_over_hw) }
 }
 
 pub fn shear_buckling_check_required(hw: f64, tw: f64, eps: f64, eta: f64, k_tau: Option<f64>) -> bool {
@@ -201,21 +217,20 @@ pub fn shear_buckling_check_required(hw: f64, tw: f64, eps: f64, eta: f64, k_tau
     }
 }
 
-/// 🛡️ Web slenderness λ̄_w = hw/(37.4 tw ε √k_τ) (Eq. 5.6, stiffened web).
+/// 🛡️ Web slenderness λ̄_w = hw/(k tw ε √k_τ) (Eq. 5.6, stiffened web, k of `5.lambda-w`).
 pub fn lambda_w(hw: f64, tw: f64, eps: f64, k_tau: f64) -> f64 {
-    hw / (37.4 * tw * eps * k_tau.sqrt())
+    hw / (shear_row("lambda-w") * tw * eps * k_tau.sqrt())
 }
 
 /// 🛡️ χ_w of Table 5.1; `rigid_end_post` selects the rigid or non-rigid row.
 pub fn chi_w(lambda_w: f64, eta: f64, rigid_end_post: bool) -> f64 {
-    if lambda_w < 0.83 / eta {
+    let numerator = shear_row("chi-w.numerator");
+    if lambda_w < numerator / eta {
         eta
-    } else if lambda_w < 1.08 {
-        0.83 / lambda_w
-    } else if rigid_end_post {
+    } else if rigid_end_post && lambda_w >= shear_row("chi-w.rigid-limit") {
         1.37 / (0.7 + lambda_w)
     } else {
-        0.83 / lambda_w
+        numerator / lambda_w
     }
 }
 

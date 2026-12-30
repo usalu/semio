@@ -1,0 +1,17 @@
+# Optional sealed runner
+
+This standalone ticket tool plans only the requested indexed cases by default. It does not alter the required or supplemental release gates, their receipts, or their watchers. It does not select the gated visible JPEG case. Consult OPTIONAL-SEALED-INDEX.md for each case's scope and limitations.
+
+From the repository root, substitute an actual sealed release and a fresh run prefix:
+
+```sh
+repo tools exec --light bun -- './.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/optional-sealed-runner.ts' --release rel7 --site out4 --run opt261228 --cases empty-export,svg-task
+```
+
+The command prints the plan; append `--execute` only when browser capacity and that exact release are authorized. Cases run sequentially under their existing wrappers and browser reservations, in distinct fresh generated directories. Append `--verify` instead to recheck an existing run without launching a browser. Use the same release, site, prefix and ordered case list. Names cannot contain paths, duplicate cases are refused, and existing case/summary output is never reused for execution. The wrapper's own PNG/PDF/SVG and journey oracles remain authoritative; the runner additionally binds physical receipt and artifact bytes.
+
+Admission uses `readStaticRelease` on `🗑️generated/<release>.json`, `<release>-coreproof.json`, `<release>-site-seal.json` and the physical `<site>` directory. It verifies successful capture, core ownership, complete site inventory and receipt stability before and after each job and at completion. Supplying an inventory hash alone cannot authorize this runner. This establishes local provenance among supplied files; it is not publisher authentication. It does not replace required release handoff checks.
+
+Each generated `<run>-summary` contains an immutable plan, per-case results with timestamps and digests, and a terminal report. Failed or unrun cases cannot become a pass. SVG task timing that the child reports as inconclusive remains inconclusive even when its artifact passed. The narrowly recognized touch-native capability failure remains inconclusive and explicitly lacks artifact custody proof. Both yield nonzero process status and remain distinct from passing cases. Terminal and journey hashes plus physical artifact digests are rechecked by `--verify`; a missing or malformed receipt fails verification. The wrapper validates each journey when it is produced; the aggregate verifier rechecks custody and does not independently rerun every wrapper-specific semantic oracle. These local unsigned receipts do not defend against an actor rewriting the whole run. In the case of a wrapper crash with no terminal receipt, verification cannot certify that failed case.
+
+Light checks: `optional-sealed-runner.test.ts` passed 4 tests and 34 assertions, run 20261228T171036966Z-14537-s47jvk (duplicate/traversal, invalid index, mismatched identities, changed artifacts, symlinks, timing and capability cases). Existing `static-release-authority.test.mjs` passed 10 tests, run 20261228T170934619Z-8176-za6gt7. A no-execution plan was parsed in run 20261228T170934627Z-8175-4643r0. A simulated local release exercised the actual verification CLI and refused changed artifact and capture bytes (run 20261228T171138431Z-20827-jmzno8); see `optional-sealed-verify.test.ts`. It uses synthetic receipts solely to test orchestration, not the underlying journey semantics. No browser, build, real execution or completed-run verification against a fresh exact candidate was performed.

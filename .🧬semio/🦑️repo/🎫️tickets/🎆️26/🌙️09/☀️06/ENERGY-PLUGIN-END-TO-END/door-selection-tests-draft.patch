@@ -1,0 +1,140 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🧪️tests/🔬️unit/🦀️.rs	
+@@ -1,6 +1,7 @@
+ use super::building::{Boundary, Building, Edit, Refusal};
+ use super::geometry::{self, P2};
++use super::doors::{ApertureKind, OpeningKey, SelectionKey};
+ use super::plan::{self, Targets};
+ use super::session::{self, Phase, Pointer, Tool};
+ use crate::model::SurfaceClass;
+ use crate::transient::EnergyModelWindowTransient as State;
+@@ -144,17 +145,17 @@
+ #[test]
+ fn a_corner_drag_keeps_every_face_flat_and_refuses_a_crossing() {
+     let building = zone(&Building::default(), &law()["draw"][0]["footprint"], 0.0, 3.0);
+     let wall = building.faces[0].id;
+-    let after = plan::move_corner(&building, wall, 1, [1.0, -1.0, 0.0]).expect("a corner moves");
++    let after = plan::move_corner(&building, SelectionKey::Entity(wall), 1, [1.0, -1.0, 0.0]).expect("a corner moves");
+     for face in &after.faces {
+         let frame = geometry::Frame::of(&face.ring).unwrap();
+         assert!(face.ring.iter().all(|point| frame.height(*point).abs() < 1e-9), "{} stays flat", face.name);
+     }
+-    assert_eq!(plan::move_corner(&building, wall, 1, [-3.0, 6.0, 0.0]), Err(Refusal::SelfIntersecting));
+-    assert_eq!(plan::move_corner(&building, wall, 9, [1.0, 0.0, 0.0]), Err(Refusal::NoSuchCorner));
++    assert_eq!(plan::move_corner(&building, SelectionKey::Entity(wall), 1, [-3.0, 6.0, 0.0]), Err(Refusal::SelfIntersecting));
++    assert_eq!(plan::move_corner(&building, SelectionKey::Entity(wall), 9, [1.0, 0.0, 0.0]), Err(Refusal::NoSuchCorner));
+     assert_eq!(plan::move_by(&building, &Targets { faces: vec![building.faces[1].id], ..Targets::default() }, [-7.0, 0.0, 0.0]), Err(Refusal::SelfIntersecting), "a wall pushed through the opposite one turns the zone inside out");
+-    let raised = plan::move_corner(&building, wall, 2, [0.0, 0.0, 1.0]).expect("the roof level rises");
++    let raised = plan::move_corner(&building, SelectionKey::Entity(wall), 2, [0.0, 0.0, 1.0]).expect("the roof level rises");
+     assert!(close(raised.enclosed(raised.zones[0].id), 80.0));
+ }
+ 
+ #[test]
+@@ -164,9 +165,9 @@
+     let glazed = plan::window_at(&building, wall, 2.0, 1.0, 1.0, None, Locale::En).unwrap();
+     let window = glazed.apertures[0].id;
+     let moved = plan::move_by(&glazed, &Targets { zones: vec![glazed.zones[0].id], ..Targets::default() }, [2.0, 1.0, 0.0]).unwrap();
+     assert!(close(moved.apertures[0].ring[0][0], glazed.apertures[0].ring[0][0] + 2.0) && close(moved.apertures[0].ring[0][1], 1.0));
+-    let slid = plan::move_by(&glazed, &Targets { windows: vec![window], ..Targets::default() }, [40.0, 0.0, 0.0]).unwrap();
++    let slid = plan::move_by(&glazed, &Targets { windows: vec![OpeningKey::Window(window)], ..Targets::default() }, [40.0, 0.0, 0.0]).unwrap();
+     let right = slid.apertures[0].ring.iter().map(|point| point[0]).fold(f64::NEG_INFINITY, f64::max);
+     assert!(close(right, 5.0), "a window stops at its wall's edge, got {right}");
+ }
+ 
+@@ -197,12 +198,13 @@
+     Pointer { at: [x, y, z], units_per_pixel: 0.01, free: false }
+ }
+ 
+ fn drive(state: &State, building: &Building, tool: Tool, selection: &[u32], events: &[(Phase, [f64; 3])]) -> (State, Option<Building>) {
++    let selection: Vec<_> = selection.iter().copied().map(SelectionKey::Entity).collect();
+     let mut state = state.clone();
+     let mut commit = None;
+     for (phase, at) in events {
+-        let step = session::advance(&state, building, tool, selection, *phase, pointer(at[0], at[1], at[2]), Locale::En);
++        let step = session::advance(&state, building, tool, &selection, *phase, pointer(at[0], at[1], at[2]), Locale::En);
+         state = step.state;
+         commit = commit.or(step.commit);
+     }
+     (state, commit)
+@@ -241,9 +243,9 @@
+     let wall = building.faces[0].id;
+     let drag = [(Phase::Down, [1.0, 0.0, 1.0]), (Phase::Move, [3.0, 0.0, 2.0]), (Phase::Up, [3.0, 0.0, 2.0])];
+     assert!(drive(&State::default(), &building, Tool::DrawWindow, &[], &drag).1.is_none());
+     assert_eq!(session::engagement(&State::default(), &building, Tool::DrawWindow, &[]), session::Engagement::None);
+-    assert!(matches!(session::engagement(&State::default(), &building, Tool::DrawWindow, &[wall]), session::Engagement::OnSelection { .. }));
++    assert!(matches!(session::engagement(&State::default(), &building, Tool::DrawWindow, &[SelectionKey::Entity(wall)]), session::Engagement::OnSelection { .. }));
+     let after = drive(&State::default(), &building, Tool::DrawWindow, &[wall], &drag).1.expect("a window");
+     assert!(close(after.apertures[0].area, 2.0) && close(after.apertures[0].sill, 1.0));
+ }
+ 
+@@ -283,4 +285,14 @@
+     let drawn = session::commit(&open, &empty, Locale::En).commit.expect("three corners draw a zone");
+     let (late, again) = drive(&open, &drawn, Tool::DrawZone, &[], &[(Phase::Move, [9.0, 9.0, 0.0])]);
+     assert!(again.is_none() && late.points.is_empty() && !late.held);
+ }
++
++#[test]
++fn equal_numeric_ids_in_different_opening_families_stay_distinct() {
++    use super::building::Aperture;
++    let make = |kind| Aperture { kind, id: 7, surface: 1, name: String::new(), ring: Vec::new(), area: 1.0, height: 1.0, sill: 0.0, authored: false };
++    let building = Building { apertures: vec![make(ApertureKind::Window), make(ApertureKind::Door)], ..Default::default() };
++    let selected = Targets::of(&building, [SelectionKey::Opening(OpeningKey::Door(7))]);
++    assert_eq!(selected.windows, vec![OpeningKey::Door(7)]);
++    assert_eq!(building.aperture_key(selected.windows[0]).unwrap().kind, ApertureKind::Door);
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🚪️doors/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🚪️doors/🧪️tests/🔬️unit/🦀️.rs	
+@@ -110,10 +110,10 @@
+     let tool = Tool::of(Some(DRAW_DOOR_UTILITY));
+     assert_eq!(tool, Tool::DrawDoor);
+     let gesture = |from: &Value, to: &Value| {
+         let sample = |local: &Value| Pointer { at: point(&building, wall, local), units_per_pixel: 0.001, free: true };
+-        let down = session::advance(&State::default(), &building, tool, &[wall], Phase::Down, sample(from), Locale::En);
+-        session::advance(&down.state, &building, tool, &[wall], Phase::Up, sample(to), Locale::En).commit.expect("a door")
++        let down = session::advance(&State::default(), &building, tool, &[super::SelectionKey::Entity(wall)], Phase::Down, sample(from), Locale::En);
++        session::advance(&down.state, &building, tool, &[super::SelectionKey::Entity(wall)], Phase::Up, sample(to), Locale::En).commit.expect("a door")
+     };
+     let clicked = &law["clicked"][0];
+     assert_rect(rect_of(&gesture(&clicked["at"], &clicked["at"]), wall, ApertureKind::Door), &clicked["rect"], &clicked["name"]);
+     let dragged = &law["dragged"][1];
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/👁️visibility/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/👁️visibility/🧪️tests/🔬️unit/🦀️.rs	
+@@ -47,8 +47,9 @@
+     }
+     fn fenestrations(&self) -> impl Iterator<Item = EnergySceneWindow<'_>> {
+         self.windows.iter().map(|(id, surface, ring)| EnergySceneWindow { id: EntityId(*id), surface_id: EntityId(*surface), name: "window", area_m2: 1.0, height_m: 1.0, sill_height_m: 1.0, vertices_m: ring })
+     }
++    fn doors(&self) -> impl Iterator<Item = EnergySceneDoor<'_>> { std::iter::empty() }
+     fn shading_surfaces(&self) -> impl Iterator<Item = EnergySceneShading<'_>> {
+         self.shading.iter().map(|(id, ring)| EnergySceneShading { id: EntityId(*id), name: "shading", vertices_m: ring })
+     }
+     fn zones(&self) -> impl Iterator<Item = EnergySceneZone<'_>> {
+@@ -65,21 +66,22 @@
+     let source = source();
+     let model = fixture(&source);
+     for case in source["cases"].as_array().expect("cases") {
+         let name = case["name"].as_str().expect("name");
+-        let selected = selected_zones(&model, &ids(&case["selection"]));
++        let keys = |value: &Value| -> Vec<SelectionKey> { ids(value).into_iter().map(|id| if model.windows.iter().any(|row| row.0 == id) { SelectionKey::Opening(OpeningKey::Window(id)) } else { SelectionKey::Entity(id) }).collect() };
++        let selected = selected_zones(&model, &keys(&case["selection"]));
+         let hidden = ids(&case["hidden"]);
+         match hidden_after(verb(case["verb"].as_str().expect("verb")), &model.zones, &selected, &hidden) {
+             Err(refused) => assert_eq!(Some(refused.code()), case["expect"]["refusal"].as_str(), "{name}"),
+             Ok(next) => {
+                 assert_eq!(next, ids(&case["expect"]["hidden"]), "{name}");
+                 let visible = Visible::new(&model, &next);
+                 let (_, instances) = energy_model_scene_parts(&visible, &EnergySceneStyle::default());
+                 let instances: Value = serde_json::from_str(&instances).expect("instances");
+-                let mut drawn: Vec<u32> = instances.as_array().expect("instances").iter().map(|row| row["id"].as_str().expect("id").parse().expect("number")).collect();
++                let mut drawn: Vec<u32> = instances.as_array().expect("instances").iter().map(|row| row["id"].as_str().expect("id").rsplit_once(':').map_or(row["id"].as_str().unwrap(), |(_, raw)| raw).parse().expect("number")).collect();
+                 drawn.sort_unstable();
+                 assert_eq!(drawn, ids(&case["expect"]["drawn"]), "{name}");
+-                assert_eq!(visible.selection(&ids(&case["selection"])), ids(&case["expect"]["grabbable"]), "{name}");
++                assert_eq!(visible.selection(&keys(&case["selection"])), keys(&case["expect"]["grabbable"]), "{name}");
+                 for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+                     assert_eq!(visible.notice(locale).as_deref(), case["expect"]["notice"][key].as_str(), "{name}");
+                 }
+             }

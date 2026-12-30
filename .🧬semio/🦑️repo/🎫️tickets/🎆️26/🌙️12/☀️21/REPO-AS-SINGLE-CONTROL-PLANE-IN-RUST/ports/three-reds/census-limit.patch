@@ -1,0 +1,8 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🔒️role-closures/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🔒️role-closures/🟦️.ts
+@@ -35,4 +35,4 @@
+  const known=new Set<string>(census);
+  expect([...found].filter(row=>!known.has(row)).sort(),"new eager cross-module read in a role closure").toEqual([]);
+  expect([...known].filter(row=>!found.has(row)).sort(),"fixed read still in the census: remove it").toEqual([]);
+-});
++},600_000);

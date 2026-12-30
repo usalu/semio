@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name","mode","status"],"properties":{"name":{"type":"string"},"mode":{"enum":["success","nonzero","multiline","oversize","held-pipe"]},"status":{"enum":["accepted","refused","oversize","timeout"]}}}}

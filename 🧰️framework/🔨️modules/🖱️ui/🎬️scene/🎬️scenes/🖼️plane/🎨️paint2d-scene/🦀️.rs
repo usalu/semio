@@ -157,8 +157,14 @@ pub struct Paint2dEditingOptions {
     pub image_grid:Paint2dImageGrid,
     #[serde(default,skip_serializing_if="Paint2dViewAids::is_default")]
     pub view_aids:Paint2dViewAids,
-    #[serde(default,skip_serializing_if="Paint2dPaintTools::is_default")]
+    #[serde(default,deserialize_with="read_paint_tools",skip_serializing_if="Paint2dPaintTools::is_default")]
     pub paint_tools:Paint2dPaintTools,
+}
+
+fn read_paint_tools<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Paint2dPaintTools, D::Error> {
+    let tools = Paint2dPaintTools::deserialize(input)?;
+    if !tools.valid() { return Err(serde::de::Error::custom("invalid paint tool options")); }
+    Ok(tools)
 }
 
 fn filter_supported(value:&str)->bool{matches!(value,"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise"|"gaussianBlur"|"unsharpMask"|"decontaminate"|"exposure"|"vibrance"|"lut")}

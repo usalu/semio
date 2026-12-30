@@ -1,0 +1,315 @@
+[
+  {
+    "name": "first page",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0"
+    },
+    "valid": true
+  },
+  {
+    "name": "last representable page",
+    "input": {
+      "page": 4294967295,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0"
+    },
+    "valid": true
+  },
+  {
+    "name": "zero page",
+    "input": {
+      "page": 0,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0"
+    },
+    "valid": false
+  },
+  {
+    "name": "one page too many",
+    "input": {
+      "page": 4294967296,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0"
+    },
+    "valid": false
+  },
+  {
+    "name": "fractional page",
+    "input": {
+      "page": 1.5,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0"
+    },
+    "valid": false
+  },
+  {
+    "name": "numeric page string",
+    "input": {
+      "page": "1",
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0"
+    },
+    "valid": false
+  },
+  {
+    "name": "maximum exact source generation",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "18446744073709551615",
+      "sourceEpoch": "0"
+    },
+    "valid": true
+  },
+  {
+    "name": "generation overflow",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "18446744073709551616",
+      "sourceEpoch": "0"
+    },
+    "valid": false
+  },
+  {
+    "name": "near epoch exhaustion",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "18446744073709551614"
+    },
+    "valid": true
+  },
+  {
+    "name": "epoch exhausted",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "18446744073709551615"
+    },
+    "valid": false
+  },
+  {
+    "name": "numeric epoch rounded by browser",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": 9007199254740992
+    },
+    "valid": false
+  },
+  {
+    "name": "decimal high exact epoch",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "9007199254740993"
+    },
+    "valid": true
+  },
+  {
+    "name": "exponent epoch",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "1e5"
+    },
+    "valid": false
+  },
+  {
+    "name": "noncanonical leading zero",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "00"
+    },
+    "valid": false
+  },
+  {
+    "name": "negative epoch",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "-1"
+    },
+    "valid": false
+  },
+  {
+    "name": "plus prefixed epoch",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "+1"
+    },
+    "valid": false
+  },
+  {
+    "name": "epoch trailing line",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "1\n"
+    },
+    "valid": false
+  },
+  {
+    "name": "empty generation",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "",
+      "sourceEpoch": "0"
+    },
+    "valid": false
+  },
+  {
+    "name": "whitespace prefix",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": " 1",
+      "sourceEpoch": "0"
+    },
+    "valid": false
+  },
+  {
+    "name": "uppercase digest",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "A000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0"
+    },
+    "valid": false
+  },
+  {
+    "name": "truncated digest",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0"
+    },
+    "valid": false
+  },
+  {
+    "name": "full same-prefix distinct digest",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000001",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0"
+    },
+    "valid": true
+  },
+  {
+    "name": "empty document",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0"
+    },
+    "valid": false
+  },
+  {
+    "name": "unicode 512-byte document",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0"
+    },
+    "valid": true
+  },
+  {
+    "name": "over 512 UTF-8 bytes",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0"
+    },
+    "valid": false
+  },
+  {
+    "name": "extra field",
+    "input": {
+      "page": 1,
+      "sourceInstance": 7,
+      "sourceDocument": "Document",
+      "sourceRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceGeneration": "0",
+      "sourceEpoch": "0",
+      "action": "set-page-rotation"
+    },
+    "valid": false
+  }
+]

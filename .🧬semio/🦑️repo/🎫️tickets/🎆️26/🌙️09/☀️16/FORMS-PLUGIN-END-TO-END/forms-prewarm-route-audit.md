@@ -1,0 +1,5 @@
+# Forms guest prewarm route
+
+The canonical `components describe forms` builds its selected plan through `componentPassPlanV1`, which returns component Cargo passes without jobs. In `🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts:283–301`, absent an exact retained/pinned emitter or a declared emitter job, the driver awaits `ensureFreshDescriptorEmitterV1` before entering the compiler store and executing the guest pass. The browser facet additionally ensures the native transpiler first. This selected route cannot independently prewarm the guest before its emitter is ready.
+
+The full product pipeline can declare an emitter job and use `stageAfter.describe`; its documented stage ordering permits component compilation to overlap that job. But starting that pipeline while the existing descriptor owner is running would duplicate emitter ownership, and its own preparation, source cut and admission are still required. The installed native Cargo launcher has already rejected the new workspace profile owner; no supported independent lower-overhead prewarm path was established. No build or source edit was made in this audit.

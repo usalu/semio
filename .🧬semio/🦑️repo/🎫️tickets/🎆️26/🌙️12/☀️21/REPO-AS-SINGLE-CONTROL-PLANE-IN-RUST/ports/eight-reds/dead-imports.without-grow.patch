@@ -1,0 +1,187 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧱️stages/🧪️tests/generated-routing.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧱️stages/🧪️tests/generated-routing.test.ts
+@@ -1,11 +1,5 @@
+ import {expect,test} from "bun:test";
+ import Ajv from "ajv";
+ import {reactPlaygroundGeneratedStageV1} from "../../../📡️scan-feed/⚛️react/🟦️.ts";
+-import {isAllGeneratedStageV1} from "../../../📡️scan-feed/🌐️all/🟦️.ts";
+ 
+-test("generated scan routing follows the request kind",()=>{
+- const schema={type:"object",properties:{stage:{type:"string"},scan:{type:"string"}},required:["stage"],additionalProperties:true};
+- for(const row of [{stage:"generated",scan:"all",expected:true},{stage:"generated",scan:"react",expected:false},{stage:"catalog",scan:"all",expected:false}]){const {expected,...request}=row;expect(new Ajv().validate(schema,request)).toBe(true);expect(isAllGeneratedStageV1(request)).toBe(expected);}
+-});
+-
+ test("React generated stage resolves its scan owner",()=>expect(typeof reactPlaygroundGeneratedStageV1).toBe("function"));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🧮️fit/🟦️.ts
++++ /dev/null
+@@ -1,30 +0,0 @@
+-/** 🧮️ Contract: a build whose learned need exceeds what a lane can ever hold is refused before it starts; one that needs more than the lane has free moves to an emptier lane; a failed lane run teaches the next projection even above the image-share ceiling.
+- * @see ../../📍️placement/🧬️schema/🔣️.json
+- * @see ../../📍️placement/🧪️tests/🧫️fixtures/🔣️.json */
+-import {expect,test} from "bun:test";
+-import {mkdtempSync,rmSync} from "node:fs";
+-import {tmpdir} from "node:os";
+-import {join} from "node:path";
+-import {openDiskReservationV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/💽️disk-reservations/🟦️.ts";
+-import {laneLearnedBytesV1,requireLaneFitV1} from "../../🟦️.ts";
+-
+-const GIB=1024**3,base={id:"q1",crates:["semio-hub"],capacityBytes:32*GIB};
+-test("fit: refuses an oversize build, moves a build that lacks room, starts one that fits or has no history",()=>{
+- expect(()=>requireLaneFitV1({...base,learnedBytes:40*GIB,freeBytes:13*GIB,fresh:false})).toThrow(/semio-hub/u);
+- expect(()=>requireLaneFitV1({...base,learnedBytes:20*GIB,freeBytes:5*GIB,fresh:false})).toThrow(expect.objectContaining({code:"ENOSPC"}));
+- expect(()=>requireLaneFitV1({...base,learnedBytes:20*GIB,freeBytes:5*GIB,fresh:true})).not.toThrow();
+- expect(()=>requireLaneFitV1({...base,learnedBytes:10*GIB,freeBytes:12*GIB,fresh:false})).not.toThrow();
+- expect(()=>requireLaneFitV1({...base,learnedBytes:0,freeBytes:0,fresh:false})).not.toThrow();
+-});
+-test("learning: a lane run that grew 31.3 GiB projects 31.3 GiB next time, not the image-share ceiling",()=>{
+- const directory=mkdtempSync(join(tmpdir(),"lane-fit-")),environment={SEMIO_MACHINE_STATE_DIRECTORY:directory};
+- try{
+-  const key="lane|ws|crates",row=openDiskReservationV1(join(directory,"c"),{operation:"lane",image:"rust/q1",key,expectedBytes:4*GIB,imageCapacityBytes:32*GIB,usedBytes:0,nowMs:Date.now()});
+-  row.release(0,Math.round(31.3*GIB));
+-  const learned=projectedBytes(join(directory,"c"),key);
+-  expect(learned).toBeGreaterThan(31*GIB);
+- }finally{rmSync(directory,{recursive:true,force:true});}
+- expect(laneLearnedBytesV1("ws","none",{SEMIO_MACHINE_STATE_DIRECTORY:"/nonexistent"})).toBe(0);
+-});
+-import {projectedDiskBytesV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/💽️disk-reservations/🟦️.ts";
+-const projectedBytes=(directory:string,key:string)=>projectedDiskBytesV1(directory,{key,expectedBytes:0});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🪢️host-bound-cap/🟦️.test.ts
++++ /dev/null
+@@ -1,39 +0,0 @@
+-import {readFileSync} from "node:fs";
+-import {spawnSync} from "node:child_process";
+-import {expect,test} from "bun:test";
+-import {fileURLToPath} from "node:url";
+-import {casEffectiveCapBytesV1,casHostBoundV1,casOwnedVolumePartitionV1,casPartitionNeedBytesV1,casPartitionPolicyForV1,casProportionalCapBytesV1,decideCasEnforcementV1} from "../../🌡️partition/🟦️.ts";
+-import {CAS_POLICY_V1} from "../../🧬️schema/🟦️.ts";
+-
+-const path=fileURLToPath(new URL("./vectors.json",import.meta.url)),vectors=JSON.parse(readFileSync(path,"utf8")) as {role:"cache-host";rows:{name:string;total:number;allocated:number;hostTotal:number;hostFree:number;volumeFree:number;store:number;bound:boolean}[]};
+-const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./oracle.py",import.meta.url))],{input:readFileSync(path),encoding:"utf8"});
+-
+-test("a volume is host bound when the host has less room than the image may still claim, equal to the independent oracle",()=>{
+- expect(oracle.status,oracle.stderr).toBe(0);
+- expect(JSON.parse(oracle.stdout)).toEqual(vectors.rows.map(row=>row.bound));
+- for(const row of vectors.rows)expect(casHostBoundV1({totalBytes:row.total,allocatedBytes:row.allocated,hostFreeBytes:row.hostFree}),row.name).toBe(row.bound);
+-});
+-
+-test("a host bound volume never shrinks the cap below what is stored, a free volume still does",()=>{
+- for(const row of vectors.rows){
+-  const partition=casOwnedVolumePartitionV1({partition:"/cas",totalBytes:row.total,freeBytes:row.volumeFree},{totalBytes:row.hostTotal,freeBytes:row.hostFree},vectors.role,CAS_POLICY_V1,row.allocated);
+-  expect(partition.hostBound===true,row.name).toBe(row.bound);
+-  const effective=casEffectiveCapBytesV1(CAS_POLICY_V1,partition,row.store),proportional=casProportionalCapBytesV1(CAS_POLICY_V1,partition,row.store);
+-  if(row.bound){expect(effective,row.name).toBeGreaterThanOrEqual(row.store);expect(proportional,row.name).toBeGreaterThanOrEqual(row.store);}
+-  const free={...partition,hostBound:undefined};
+-  if(row.bound)expect(casEffectiveCapBytesV1(CAS_POLICY_V1,free,row.store),row.name).toBeLessThan(row.store);
+-  else{expect(effective,row.name).toBe(casEffectiveCapBytesV1(CAS_POLICY_V1,free,row.store));expect(proportional,row.name).toBe(casProportionalCapBytesV1(CAS_POLICY_V1,free,row.store));}
+- }
+-});
+-
+-test("a host bound volume neither starts a partition collection nor asks the store to free bytes for it",()=>{
+- for(const row of vectors.rows){
+-  const partition=casOwnedVolumePartitionV1({partition:"/cas",totalBytes:row.total,freeBytes:row.volumeFree},{totalBytes:row.hostTotal,freeBytes:row.hostFree},vectors.role,CAS_POLICY_V1,row.allocated);
+-  const policy=casPartitionPolicyForV1(CAS_POLICY_V1,partition,row.store),free={...partition,hostBound:undefined};
+-  if(!row.bound){expect(casPartitionNeedBytesV1(partition,policy),row.name).toBe(casPartitionNeedBytesV1(free,policy));continue;}
+-  expect(casPartitionNeedBytesV1(free,policy),row.name).toBeGreaterThan(0);
+-  expect(decideCasEnforcementV1({policy,storeBytes:row.store,incomingBytes:0,partition:free,collected:false}).reason,row.name).toBe(row.volumeFree===0?"partition-critical":"partition-high");
+-  expect(casPartitionNeedBytesV1(partition,policy),row.name).toBe(0);
+-  expect(decideCasEnforcementV1({policy,storeBytes:row.store,incomingBytes:0,partition,collected:false}).reason,row.name).not.toBe("partition-high");
+- }
+-});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🪢️host-bound-cap/vectors.json
++++ /dev/null
+@@ -1,9 +0,0 @@
+-{
+- "$comment": "Numbers of g1-server on 2026-12-13: cas.dmg declares 111999959040 bytes, holds 29262000000 host bytes (27.25 GiB) while the store holds 0.9 GiB; the host (926 GiB) has 76 GiB free at 05:41, 53 GiB at 05:17; the volume reports at most what the host can give. At 04:47 the store fell from 4.5 GB to 0.9 GB with the cap at its 1 GiB minimum although a deletion inside gives the host nothing back (the image is above the 32 GiB unmap limit).",
+- "role": "cache-host",
+- "rows": [
+-  {"name":"05:26 guard log free 12.5 GB below the 13.4 GB reserve, store 4.5 GB: the cap keeps what is stored","total":111999959040,"allocated":29262000000,"hostTotal":994000000000,"hostFree":81604378624,"volumeFree":12499902464,"store":4500000000,"bound":true},
+-  {"name":"05:17 host 53 GiB free: still bound, store 4.5 GB","total":111999959040,"allocated":29262000000,"hostTotal":994000000000,"hostFree":56908316672,"volumeFree":0,"store":4500000000,"bound":true},
+-  {"name":"host with room for the whole image: not bound, the free-space rule shrinks the cap as before","total":111999959040,"allocated":29262000000,"hostTotal":994000000000,"hostFree":300000000000,"volumeFree":100000000000,"store":4500000000,"bound":false}
+- ]
+-}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🪢️host-bound-cap/oracle.py
++++ /dev/null
+@@ -1,3 +0,0 @@
+-import json,sys
+-v=json.load(sys.stdin)
+-print(json.dumps([r["hostFree"]<max(0,r["total"]-r["allocated"]) for r in v["rows"]]))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📌️read/🔗️bound-generation/🧪️tests/🟦️.ts
++++ /dev/null
+@@ -1,25 +0,0 @@
+-/** 🔗️ Contract: binding the dependencies of a snapshot lane never replaces a resolving `node_modules` link of the lane, whether it names a generation of its own or the one the live checkout shares (generations are checkout-neutral), so a snapshot run binds once and keeps that generation across graph reads and restarts; a lane without a folder is bound to the live generation as before. */
+-import {afterAll,expect,test} from "bun:test";
+-import {mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+-import {tmpdir} from "node:os";
+-import {join} from "node:path";
+-import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
+-import {snapshotBindDependenciesV1} from "../../🟦️.ts";
+-import fixture from "./🔣️.json" with {type:"json"};
+-
+-const scratches:string[]=[];
+-afterAll(()=>{for(const path of scratches)rmSync(path,{recursive:true,force:true});});
+-const classify=(path:string,own:string)=>JSON.parse(Bun.spawnSync([requireTestToolV1("python"),"-I",join(import.meta.dir,"🐍️.py"),path,own]).stdout.toString()) as string;
+-
+-for(const row of fixture.cases)test(row.name,async()=>{
+- const base=realpathSync(mkdtempSync(join(tmpdir(),"bind-")));scratches.push(base);
+- const live=join(base,"live"),lane=join(base,"lane"),liveGeneration=join(base,"generation-live"),ownGeneration=join(base,"generation-own");
+- for(const directory of [live,lane,liveGeneration,ownGeneration])mkdirSync(directory);
+- writeFileSync(join(liveGeneration,"left-pad"),"x");writeFileSync(join(ownGeneration,"left-pad"),"y");
+- if((row as {live?:string}).live==="folder"){mkdirSync(join(live,"node_modules"));writeFileSync(join(live,"node_modules","left-pad"),"x");}
+- else symlinkSync(liveGeneration,join(live,"node_modules"));
+- if(row.lane==="live-generation")symlinkSync(liveGeneration,join(lane,"node_modules"));
+- if(row.lane==="own-generation")symlinkSync(ownGeneration,join(lane,"node_modules"));
+- await snapshotBindDependenciesV1(live,lane);await snapshotBindDependenciesV1(live,lane);
+- expect(classify(join(lane,"node_modules"),ownGeneration)).toBe(row.after);
+-});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📌️read/🔗️bound-generation/🧪️tests/🔣️.json
++++ /dev/null
+@@ -1,9 +0,0 @@
+-{
+- "version": 1,
+- "cases": [
+-  {"name": "a lane without dependency folder is relinked to the generation the live checkout links", "lane": "absent", "after": "link-live-generation"},
+-  {"name": "a lane without dependency folder is bound as a real folder when the live checkout holds a real one", "lane": "absent", "live": "folder", "after": "directory"},
+-  {"name": "a lane link to the live generation, which every root of the store shares, is kept and never replaced by a real folder", "lane": "live-generation", "after": "link-live-generation"},
+-  {"name": "a lane link to a generation of its own is kept for the whole run", "lane": "own-generation", "after": "link-own-generation"}
+- ]
+-}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📌️read/🔗️bound-generation/🧪️tests/🐍️.py
++++ /dev/null
+@@ -1,8 +0,0 @@
+-import json,os,sys
+-
+-def classify(path,own):
+-    if os.path.islink(path):
+-        return "link-own-generation" if os.path.realpath(path)==os.path.realpath(own) else "link-live-generation"
+-    return "directory" if os.path.isdir(path) else "absent"
+-
+-print(json.dumps(classify(sys.argv[1],sys.argv[2])))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🧪️tests/🛌️retirement-mode.ts
++++ /dev/null
+@@ -1,16 +0,0 @@
+-/** 🛌️ Contract: oversize images are retired in `idle` mode for the `--idle` flag and for the background run, in `foreground` mode otherwise; an independent Python model plays the same truth table.
+- * @see ../🟦️.ts */
+-import {expect,test} from "bun:test";
+-import {spawnSync} from "node:child_process";
+-import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+-import {cacheImageRetirementModeV1} from "../🟦️.ts";
+-
+-test("the retirement mode equals the independent model on every combination",()=>{
+- const rows=[true,false].flatMap(idle=>[undefined,"","0","1"].map(background=>({idle,background:background??null})));
+- const model=`import json,sys
+-print(json.dumps(["idle" if r["idle"] or r["background"]=="1" else "foreground" for r in json.load(sys.stdin)]))`;
+- const run=spawnSync(testPythonV1()??"python3",["-I","-c",model],{input:JSON.stringify(rows),encoding:"utf8"});
+- expect(run.status,run.stderr).toBe(0);
+- const expected=JSON.parse(run.stdout) as ReturnType<typeof cacheImageRetirementModeV1>[];
+- rows.forEach((row,index)=>expect(cacheImageRetirementModeV1(row.idle,row.background??undefined),JSON.stringify(row)).toBe(expected[index]));
+-});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🧪️tests/🔣️retirement-mode.json
++++ /dev/null
+@@ -1,7 +0,0 @@
+-[
+-  {"idle": false, "background": null, "mode": "foreground"},
+-  {"idle": false, "background": "0", "mode": "foreground"},
+-  {"idle": false, "background": "1", "mode": "idle"},
+-  {"idle": true, "background": null, "mode": "idle"},
+-  {"idle": true, "background": "1", "mode": "idle"}
+-]

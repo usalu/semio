@@ -1,0 +1,107 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "loops": [],
+      "designs": [],
+      "expected": []
+    },
+    {
+      "name": "loop only",
+      "loops": [
+        400
+      ],
+      "designs": [],
+      "expected": [
+        {
+          "code": "epjson.entity.not-written",
+          "kind": "AirLoop",
+          "name": "Central 400"
+        }
+      ]
+    },
+    {
+      "name": "design only",
+      "loops": [],
+      "designs": [
+        401
+      ],
+      "expected": [
+        {
+          "code": "epjson.air-system-design-unsupported",
+          "kind": "AirSystemDesign",
+          "name": "401"
+        }
+      ]
+    },
+    {
+      "name": "both",
+      "loops": [
+        400
+      ],
+      "designs": [
+        401
+      ],
+      "expected": [
+        {
+          "code": "epjson.entity.not-written",
+          "kind": "AirLoop",
+          "name": "Central 400"
+        },
+        {
+          "code": "epjson.air-system-design-unsupported",
+          "kind": "AirSystemDesign",
+          "name": "401"
+        }
+      ]
+    },
+    {
+      "name": "distinct designs",
+      "loops": [
+        400
+      ],
+      "designs": [
+        401,
+        402
+      ],
+      "expected": [
+        {
+          "code": "epjson.entity.not-written",
+          "kind": "AirLoop",
+          "name": "Central 400"
+        },
+        {
+          "code": "epjson.air-system-design-unsupported",
+          "kind": "AirSystemDesign",
+          "name": "401"
+        },
+        {
+          "code": "epjson.air-system-design-unsupported",
+          "kind": "AirSystemDesign",
+          "name": "402"
+        }
+      ]
+    },
+    {
+      "name": "same numeric id different kinds",
+      "loops": [
+        401
+      ],
+      "designs": [
+        401
+      ],
+      "expected": [
+        {
+          "code": "epjson.entity.not-written",
+          "kind": "AirLoop",
+          "name": "Central 401"
+        },
+        {
+          "code": "epjson.air-system-design-unsupported",
+          "kind": "AirSystemDesign",
+          "name": "401"
+        }
+      ]
+    }
+  ]
+}

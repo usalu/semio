@@ -1,0 +1,220 @@
+[
+ {
+  "name": "the same snapshot",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "next": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "failing": false,
+   "idle": true,
+   "room": true
+  },
+  "verdict": "same"
+ },
+ {
+  "name": "another snapshot with the same service code",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "next": {
+    "snapshot": "b",
+    "revision": "1"
+   },
+   "failing": false,
+   "idle": true,
+   "room": true
+  },
+  "verdict": "same"
+ },
+ {
+  "name": "other service code, nobody there",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "next": {
+    "snapshot": "b",
+    "revision": "2"
+   },
+   "failing": false,
+   "idle": true,
+   "room": true
+  },
+  "verdict": "renew"
+ },
+ {
+  "name": "other service code, a client is connected",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "next": {
+    "snapshot": "b",
+    "revision": "2"
+   },
+   "failing": false,
+   "idle": false,
+   "room": true
+  },
+  "verdict": "waiting"
+ },
+ {
+  "name": "a service that keeps failing takes any newer snapshot",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "next": {
+    "snapshot": "b",
+    "revision": "1"
+   },
+   "failing": true,
+   "idle": true,
+   "room": true
+  },
+  "verdict": "renew"
+ },
+ {
+  "name": "a failing service with a client waits too",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "next": {
+    "snapshot": "b",
+    "revision": "1"
+   },
+   "failing": true,
+   "idle": false,
+   "room": true
+  },
+  "verdict": "waiting"
+ },
+ {
+  "name": "a failing service on the newest snapshot has nothing to take",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "next": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "failing": true,
+   "idle": true,
+   "room": true
+  },
+  "verdict": "same"
+ },
+ {
+  "name": "the receipt of the running snapshot is gone",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": null
+   },
+   "next": {
+    "snapshot": "b",
+    "revision": "2"
+   },
+   "failing": false,
+   "idle": true,
+   "room": true
+  },
+  "verdict": "renew"
+ },
+ {
+  "name": "both receipts are gone: never taken for equal",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": null
+   },
+   "next": {
+    "snapshot": "b",
+    "revision": null
+   },
+   "failing": false,
+   "idle": true,
+   "room": true
+  },
+  "verdict": "renew"
+ },
+ {
+  "name": "no room for a second service: the old one goes on",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "next": {
+    "snapshot": "b",
+    "revision": "2"
+   },
+   "failing": false,
+   "idle": true,
+   "room": false
+  },
+  "verdict": "crowded"
+ },
+ {
+  "name": "a client and no room: the client is the reason named",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "next": {
+    "snapshot": "b",
+    "revision": "2"
+   },
+   "failing": false,
+   "idle": false,
+   "room": false
+  },
+  "verdict": "waiting"
+ },
+ {
+  "name": "no room does not matter when nothing is newer",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "next": {
+    "snapshot": "b",
+    "revision": "1"
+   },
+   "failing": false,
+   "idle": true,
+   "room": false
+  },
+  "verdict": "same"
+ },
+ {
+  "name": "nothing is published",
+  "facts": {
+   "running": {
+    "snapshot": "a",
+    "revision": "1"
+   },
+   "next": null,
+   "failing": false,
+   "idle": true,
+   "room": true
+  },
+  "verdict": "incomplete"
+ }
+]

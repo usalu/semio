@@ -20,7 +20,28 @@ impl Shell {
         Some(Self { radius_to_thickness, critical_stress, yield_stress })
     }
 
-    /// 🫧️ Takes the minimum interior pressure and the documented fabrication class.
+    /// 📏️ The smallest wall thickness, from the given one upwards, whose section satisfies `holds`; none when no thickness below the radius does. Both limits grow with the thickness.
+    pub fn least_thickness(radius: f64, thickness: f64, modulus: f64, yield_stress: f64, holds: impl Fn(&Self) -> bool) -> Option<f64> {
+        if !(thickness > 0.0 && thickness < radius) {
+            return None;
+        }
+        let passes = |value: f64| Self::new(radius, value, modulus, yield_stress).is_some_and(|shell| holds(&shell));
+        let thickest = radius * 0.999;
+        let (mut low, mut high) = (thickness, thickness);
+        while !passes(high) {
+            if high >= thickest {
+                return None;
+            }
+            (low, high) = (high, (2.0 * high).min(thickest));
+        }
+        for _ in 0..50 {
+            let middle = 0.5 * (low + high);
+            if passes(middle) { high = middle } else { low = middle }
+        }
+        Some(high)
+    }
+
+    /// 🫧️ Takes the minimum interior pressure and the documented fabrication class; the limit never exceeds the yield stress, which a thick wall reaches before it buckles.
     pub fn elastic_limit(&self, minimum_pressure: f64, quality: &str) -> Option<f64> {
         let fabrication = match quality {
             "normal" => 1.0,
@@ -43,10 +64,10 @@ impl Shell {
         };
         let remaining = (1.0 - pressure_ratio / 5.0) * (1.0 - zero_pressure_stress / self.critical_stress);
         let pressure_stress = ((1.0 - remaining) * (1.0 + remaining)).sqrt();
-        Some(self.critical_stress * (0.19 + 0.81 * pressure_stress))
+        Some((self.critical_stress * (0.19 + 0.81 * pressure_stress)).min(self.yield_stress))
     }
 
-    /// 🪵️ Takes the maximum interior pressure for elastic-plastic collapse.
+    /// 🪵️ Takes the maximum interior pressure for elastic-plastic collapse; the limit never exceeds the yield stress.
     pub fn plastic_limit(&self, maximum_pressure: f64) -> Option<f64> {
         let hoop_ratio = maximum_pressure * self.radius_to_thickness / self.yield_stress;
         if !(0.0..=1.0).contains(&hoop_ratio) {
@@ -56,6 +77,6 @@ impl Shell {
         let shell_factor = 1.0 - 1.0 / (1.12 + r.powf(1.15));
         let yield_factor = (r + self.yield_stress / 250_000_000.0) / (r + 1.0);
         let limit = self.critical_stress * (1.0 - hoop_ratio.powi(2)) * shell_factor * yield_factor;
-        limit.is_finite().then_some(limit)
+        limit.is_finite().then_some(limit.min(self.yield_stress))
     }
 }

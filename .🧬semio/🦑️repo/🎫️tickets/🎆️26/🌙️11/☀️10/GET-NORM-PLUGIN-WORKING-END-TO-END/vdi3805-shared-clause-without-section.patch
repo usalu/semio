@@ -1,0 +1,22 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🦀️.rs
+@@ -168,6 +168,9 @@
+     /// 🔗️ The clause as one line in a locale, `EN 1993 1-1 §6.2.5` / `EN 1993 1-1 Abschn. 6.2.5`, with annex and table words translated.
+     pub fn text(&self, locale: &semio_ui_locale::Locale) -> String {
+         let (family, part, section) = (designator(&self.family, locale), designator(&self.part, locale), designator(&self.section, locale));
++        if part.is_empty() && section.is_empty() {
++            return family;
++        }
+         match locale {
+             semio_ui_locale::Locale::En => format!("{family} {part} §{section}"),
+             semio_ui_locale::Locale::De => format!("{family} {part} Abschn. {section}"),
+@@ -186,6 +189,9 @@
+ 
+ impl fmt::Display for ClauseId {
+     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        if self.part.is_empty() && self.section.is_empty() {
++            return f.write_str(&self.family);
++        }
+         write!(f, "{} {} §{}", self.family, self.part, self.section)
+     }
+ }

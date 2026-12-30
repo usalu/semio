@@ -1,0 +1,86 @@
+--- /dev/null
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🔏️coverage-custody.ts
+@@ -0,0 +1,46 @@
++/** 🔐️ Keeps exact backbone charges until an archive capture releases its custody. */
++import type { MutationEnvelope } from "@semio-tech/framework-replication";
++import type { ArtifactState } from "./🟦️.ts";
++
++type ReleaseV1 = (state: ArtifactState, envelopes: readonly MutationEnvelope[]) => void;
++type CustodyV1 = { permit: symbol; release: ReleaseV1; deferred: Set<MutationEnvelope>; draining: boolean; cleanup?: () => void };
++const custody = new WeakMap<ArtifactState, CustodyV1>();
++
++/** 🧷️ Reserves one exact capture for the lifetime of the current document state. */
++export function beginCoverageCustodyV1(state: ArtifactState, release: ReleaseV1): symbol | null {
++  if (state.closed || state.docAbort.signal.aborted || custody.has(state)) return null;
++  const permit = Symbol("folder coverage");
++  custody.set(state, { permit, release, deferred: new Set(), draining: false });
++  return permit;
++}
++
++/** ⏳️ Holds original charged envelopes while their capture is live. */
++export function deferCoverageReleaseV1(state: ArtifactState, envelopes: readonly MutationEnvelope[]): readonly MutationEnvelope[] {
++  const held = custody.get(state);
++  if (!held || held.draining) return envelopes;
++  const immediate: MutationEnvelope[] = [];
++  for (const envelope of envelopes) {
++    if (state.exactLocalEnvelopes.has(envelope)) held.deferred.add(envelope);
++    else immediate.push(envelope);
++  }
++  return immediate;
++}
++
++/** 🧹️ Runs ledger teardown after the retained capture has completed. */
++export function afterCoverageCustodyV1(state: ArtifactState, cleanup: () => void): void {
++  const held = custody.get(state);
++  if (held) { if (held.cleanup) throw new Error("folder coverage cleanup already registered"); held.cleanup = cleanup; }
++  else cleanup();
++}
++
++/** ✅️ Releases the exact retained rows once, then completes any pending teardown. */
++export function finishCoverageCustodyV1(state: ArtifactState, permit: symbol): boolean {
++  const held = custody.get(state);
++  if (!held || held.permit !== permit || held.draining) return false;
++  held.draining = true;
++  try { held.release(state, [...held.deferred]); }
++  catch (error) { held.draining = false; throw error; }
++  custody.delete(state);
++  held.cleanup?.();
++  return true;
++}
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts
+@@ -1,3 +1,4 @@
++import { deferCoverageReleaseV1 } from "../🧾️document-state/🔏️coverage-custody.ts";
+ import { equalByteArrays } from "../../🧮️bytes/🟦️.ts";
+ import { DOCUMENT_BACKBONE_BATCH_LIMITS, DOCUMENT_BACKBONE_RETENTION_LIMITS, isShareableOperation } from "@semio-tech/framework-replication";
+ import type { MutationEnvelope, ExactWireMutationEnvelope, WireFrontierSummary } from "@semio-tech/framework-replication";
+@@ -173,6 +174,8 @@
+ }
+ 
+ export function releaseDocumentBackboneOwnership(state: ArtifactState, envelopes: readonly MutationEnvelope[]): void {
++  envelopes = deferCoverageReleaseV1(state, envelopes);
++  if (envelopes.length === 0) return;
+   durableWriters.get(state)?.remove(envelopes.map((envelope) => operationId(state, envelope)).filter((id) => !state.localOnly.has(id)));
+   let releasedBytes = 0;
+   let releasedMessages = 0;
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛑️session-teardown/🟦️.ts
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛑️session-teardown/🟦️.ts
+@@ -1,3 +1,4 @@
++import { afterCoverageCustodyV1 } from "../🧾️document-state/🔏️coverage-custody.ts";
+ import { retireAtomicHubDocument } from "../📦️atomic-hub-group/🟦️.ts";
+ import { retireLocalAtomicDocumentFrames } from "../🧩️atomic-document-relay/🟦️.ts";
+ import type { ArtifactBootstrapWorkerEvent, BackboneWorkerRequest, BackboneWorkerResponse } from "../../../../🟦️";
+@@ -131,8 +132,10 @@
+   if (state.transientRefusal?.timer != null) clearTimeout(state.transientRefusal.timer);
+   state.transientRefusal = null;
+   state.channel.close();
+-  state.exactLocalEnvelopes = new WeakMap();
+-  state.pendingDocumentBackboneBytes = 0;
+-  state.pendingDocumentBackboneMessages = 0;
++  afterCoverageCustodyV1(state, () => {
++    state.exactLocalEnvelopes = new WeakMap();
++    state.pendingDocumentBackboneBytes = 0;
++    state.pendingDocumentBackboneMessages = 0;
++  });
+   artifacts.delete(runtimeKey);
+ }

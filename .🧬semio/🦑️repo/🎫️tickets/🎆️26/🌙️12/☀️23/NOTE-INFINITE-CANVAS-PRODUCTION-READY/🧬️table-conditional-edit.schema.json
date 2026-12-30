@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Candidate conditional Note table cell edit; unregistered",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operation",
+    "table",
+    "cell",
+    "expectedVersion",
+    "content"
+  ],
+  "properties": {
+    "operation": {
+      "const": "editTableCellIfCurrent"
+    },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "blockId",
+        "incarnation"
+      ],
+      "properties": {
+        "blockId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "incarnation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      }
+    },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rowId",
+        "columnId"
+      ],
+      "properties": {
+        "rowId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "columnId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      }
+    },
+    "expectedVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "content": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "query": "Needle",
+  "pages": 96,
+  "shown": [
+    3,
+    6
+  ],
+  "objects": [
+    {
+      "id": "p0:t0",
+      "page": 0,
+      "text": "Needle",
+      "hidden": false
+    },
+    {
+      "id": "p3:t0",
+      "page": 3,
+      "text": "Needle Needle Needle",
+      "hidden": false
+    },
+    {
+      "id": "p4:t0",
+      "page": 4,
+      "text": "Needle",
+      "hidden": true
+    },
+    {
+      "id": "p4:t1",
+      "page": 4,
+      "text": "No match",
+      "hidden": false
+    },
+    {
+      "id": "p5:t0",
+      "page": 5,
+      "text": "Needle",
+      "hidden": false
+    },
+    {
+      "id": "p80:t0",
+      "page": 80,
+      "text": "Needle",
+      "hidden": false
+    }
+  ],
+  "expected": [
+    "p3:t0",
+    "p5:t0"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "valid": true,
+      "expected": "detail",
+      "reads": 1
+    },
+    {
+      "valid": false,
+      "expected": "unavailable",
+      "reads": 0
+    }
+  ]
+}

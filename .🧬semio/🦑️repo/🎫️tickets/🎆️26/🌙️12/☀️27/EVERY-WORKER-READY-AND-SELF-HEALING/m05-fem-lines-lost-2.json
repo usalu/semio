@@ -1,0 +1,1016 @@
+[
+[
+63,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🖼️assets/🏠️house/🗣️.dsl.semio",
+"g1-m14",
+"23.12. 03:09",
+[
+"s0_0 f0_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s1_0 f1_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s2_0 f2_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s3_0 f3_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s4_0 f4_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s5_0 f5_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s6_0 f6_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s0_1 f0_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s1_1 f1_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s2_1 f2_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s3_1 f3_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s4_1 f4_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s5_1 f5_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s6_1 f6_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s0_2 f0_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s1_2 f1_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s2_2 f2_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s3_2 f3_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s4_2 f4_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s5_2 f5_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s6_2 f6_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s0_3 f0_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s1_3 f1_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s2_3 f2_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s3_3 f3_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s4_3 f4_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s5_3 f5_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s6_3 f6_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s0_4 f0_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s1_4 f1_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s2_4 f2_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s3_4 f3_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s4_4 f4_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s5_4 f5_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s6_4 f6_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s0_5 f0_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s1_5 f1_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s2_5 f2_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s3_5 f3_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s4_5 f4_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s5_5 f5_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s6_5 f6_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s0_6 f0_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s1_6 f1_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s2_6 f2_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s3_6 f3_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s4_6 f4_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s5_6 f5_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s6_6 f6_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s0_7 f0_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s1_7 f1_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s2_7 f2_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s3_7 f3_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s4_7 f4_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s5_7 f5_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s6_7 f6_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s0_8 f0_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s1_8 f1_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s2_8 f2_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s3_8 f3_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s4_8 f4_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s5_8 f5_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s6_8 f6_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}"
+]
+],
+[
+35,
+"✏️s/🔌️plugins/🏗️fem/⚙️engine/🖥️app-surface/🧬️schema/🔣️results-animation/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"/// 🎛️ Durable playback settings of ONE results window; the phase, play/pause and direction of the clock are ephemeral and never stored here.",
+"/// 🩹️ Sparse change of [`FemPlaybackSettings`]: exactly the settings an edit names. `speed` stays positive in every loop mode.",
+"/// 🧺️ The patch that sets every setting.",
+"pub fn replacing(settings: &FemPlaybackSettings) -> Self {",
+"Self { speed: Some(settings.speed), loop_mode: Some(settings.loop_mode), waveform: Some(settings.waveform) }",
+"/// 🔎️ This patch reduced to the settings that differ from `base`.",
+"pub fn against(&self, base: &FemPlaybackSettings) -> Self {",
+"/// 🫙️ Whether no setting is named.",
+"*self == Self::default()",
+"/// 🔄️ Swaps every named setting with the one `settings` holds, so the patch carries the replaced values.",
+"pub fn exchange(&mut self, settings: &mut FemPlaybackSettings) {",
+"if let Some(value) = self.speed.as_mut() { std::mem::swap(value, &mut settings.speed); }",
+"if let Some(value) = self.loop_mode.as_mut() { std::mem::swap(value, &mut settings.loop_mode); }",
+"if let Some(value) = self.waveform.as_mut() { std::mem::swap(value, &mut settings.waveform); }",
+"/// ✍️ Writes every named setting into `settings`.",
+"pub fn apply_to(mut self, settings: &mut FemPlaybackSettings) {",
+"self.exchange(settings);",
+"/// 🧲️ Folds a later patch over this one.",
+"self.speed = later.speed.or(self.speed);",
+"self.loop_mode = later.loop_mode.or(self.loop_mode);",
+"self.waveform = later.waveform.or(self.waveform);",
+"/// ↩️ The patch that restores `base` for every setting this one names.",
+"pub fn inverse(&self, base: &FemPlaybackSettings) -> Self {",
+"mod sparse_laws {",
+"/// 🧫️ LAW: a sparse patch changes only what it names and its inverse restores the base.",
+"fn a_sparse_patch_keeps_the_unnamed_settings() {",
+"let fixture: serde_json::Value = serde_json::from_str(include_str!(\"🧪️tests/sparse-playback.json\")).unwrap();",
+"let read = |value: &serde_json::Value| semio_framework_pack_json::from_json_str::<FemPlaybackSettings>(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();",
+"let (before, after) = (read(&fixture[\"before\"]), read(&fixture[\"after\"]));",
+"let patch = semio_framework_pack_json::from_json_str::<FemPlaybackPatch>(&fixture[\"patch\"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();",
+"let mut settings = before;",
+"patch.apply_to(&mut settings);",
+"assert_eq!(settings, after);",
+"patch.inverse(&before).apply_to(&mut settings);",
+"assert_eq!(settings, before);"
+]
+],
+[
+23,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts",
+"g1-m14",
+"23.12. 03:09",
+[
+"import type { FemElementOrder, FemSingularityMode, FemMeshSize, FemMeshTarget } from \"../📸️snapshot/🟦️.ts\";",
+"import type {FemNode,FemDof,FemElement,FemMaterial,FemSection,FemSupport,FemSupportSpring,FemSupportEdge,FemLoad,FemLoadCase,FemRegion,FemCombinationTerm,FemCombination,FemAnalysisSettings} from \"../📸️snapshot/🟦️.ts\";",
+"export type {FemNode,FemDof,FemElement,FemMaterial,FemSection,FemSupport,FemSupportSpring,FemSupportEdge,FemLoad,FemLoadCase,FemRegion,FemCombinationTerm,FemCombination,FemAnalysisSettings} from \"../📸️snapshot/🟦️.ts\";",
+"/** ⚙️ Mirrors Rust `ChangeAnalysisSettings`. */",
+"export interface ChangeAnalysisSettings {",
+"patch: Fem2dAnalysisPatch;",
+"/** 🎛️ Mirrors Rust `ChangeMeshSettings`. */",
+"export interface ChangeMeshSettings {",
+"patch: {",
+"order?: FemElementOrder;",
+"singularities?: { mode?: FemSingularityMode; cornerAngle?: number; sizeRatio?: number; pointLoads?: boolean; pointSupports?: boolean; radius?: number; clearRadius?: boolean };",
+"adaptive?: { enabled?: boolean; targetError?: number; maxIterations?: number; singularReach?: number; passGrowth?: number };",
+"/** 🧩️ Mirrors Rust `CreateMeshSize`. */",
+"export interface CreateMeshSize {",
+"meshSize: FemMeshSize;",
+"index?: number;",
+"/** 🩹️ Mirrors Rust `ChangeMeshSize`. */",
+"export interface ChangeMeshSize {",
+"patch: { size?: number; radius?: number; clearRadius?: boolean; target?: FemMeshTarget; pointX?: number; pointY?: number };",
+"/** 🗑️ Mirrors Rust `DeleteMeshSize`. */",
+"export interface DeleteMeshSize {",
+"| ({ mutation: \"changeMeshSettings\" } & ChangeMeshSettings)",
+"| ({ mutation: \"deleteMeshSize\" } & DeleteMeshSize);"
+]
+],
+[
+22,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-mesh-size/🦀️.rs",
+"g1-m14",
+"23.12. 19:44",
+[
+"use super::add_mesh_size::{point_value, resolve_target};",
+"use super::set_mesh_settings::{admitted_size, refuse};",
+"let before = doc.snapshot.mesh.as_ref().and_then(|mesh| mesh.sizes.iter().find(|size| size.id == payload.id)).ok_or_else(|| refuse(\"fem3d.mesh-size.missing\", format!(\"the mesh size '{}' does not exist\", payload.id), &[(\"id\", payload.id.as_str())]))?;",
+"let mut size = before.clone();",
+"\"nodeTarget\" => {",
+"kind = \"node\".to_string();",
+"id = Some(payload.value.trim().to_string());",
+"\"elementTarget\" => {",
+"kind = \"element\".to_string();",
+"\"solidTarget\" => {",
+"kind = \"solid\".to_string();",
+"kind = \"point\".to_string();",
+"at = Some(point_value(&payload.value)?);",
+"if payload.field.ends_with(\"Target\") || matches!(payload.field.as_str(), \"targetKind\" | \"targetId\" | \"x\" | \"y\" | \"z\") {",
+"if size == *before {",
+"let size = admitted_size(size)?;",
+"let patch = Fem3dMeshSizePatch {",
+"size: (size.size != before.size).then_some(size.size)",
+"radius: size.radius.filter(|_| size.radius != before.radius)",
+"clear_radius: size.radius.is_none() && before.radius.is_some()",
+"target: (size.target != before.target).then(|| size.target.as_ref().clone())",
+"Ok(Emit::mutations(vec![Fem3dMutation::ChangeMeshSize(ChangeMeshSize { id: size.id, patch })]))"
+]
+],
+[
+22,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-mesh-size/🦀️.rs",
+"g1-m14",
+"23.12. 19:44",
+[
+"use super::add_mesh_size::{point_value, resolve_target};",
+"use super::set_mesh_settings::{admitted_size, refuse};",
+"let before = doc.snapshot.mesh.as_ref().and_then(|mesh| mesh.sizes.iter().find(|size| size.id == payload.id)).ok_or_else(|| refuse(\"fem2d.mesh-size.missing\", format!(\"the mesh size '{}' does not exist\", payload.id), &[(\"id\", payload.id.as_str())]))?;",
+"let mut size = before.clone();",
+"\"nodeTarget\" => {",
+"kind = \"node\".to_string();",
+"id = Some(payload.value.trim().to_string());",
+"\"elementTarget\" => {",
+"kind = \"element\".to_string();",
+"\"regionTarget\" => {",
+"kind = \"region\".to_string();",
+"kind = \"point\".to_string();",
+"at = Some(point_value(&payload.value)?);",
+"if payload.field.ends_with(\"Target\") || matches!(payload.field.as_str(), \"targetKind\" | \"targetId\" | \"x\" | \"y\") {",
+"if size == *before {",
+"let size = admitted_size(size)?;",
+"let patch = Fem2dMeshSizePatch {",
+"size: (size.size != before.size).then_some(size.size)",
+"radius: size.radius.filter(|_| size.radius != before.radius)",
+"clear_radius: size.radius.is_none() && before.radius.is_some()",
+"target: (size.target != before.target).then(|| size.target.as_ref().clone())",
+"Ok(Emit::mutations(vec![Fem2dMutation::ChangeMeshSize(ChangeMeshSize { id: size.id, patch })]))"
+]
+],
+[
+20,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts",
+"g1-m14",
+"23.12. 03:09",
+[
+"import type { FemElementOrder, FemSingularityMode, FemMeshSize, FemMeshTarget } from \"../📸️snapshot/🟦️.ts\";",
+"/** ⚙️ Mirrors Rust `ChangeAnalysisSettings`. */",
+"export interface ChangeAnalysisSettings {",
+"patch: Fem3dAnalysisPatch;",
+"/** 🎛️ Mirrors Rust `ChangeMeshSettings`. */",
+"export interface ChangeMeshSettings {",
+"patch: {",
+"order?: FemElementOrder;",
+"singularities?: { mode?: FemSingularityMode; cornerAngle?: number; sizeRatio?: number; pointLoads?: boolean; pointSupports?: boolean; radius?: number; clearRadius?: boolean };",
+"adaptive?: { enabled?: boolean; targetError?: number; maxIterations?: number; singularReach?: number; passGrowth?: number };",
+"/** 🧩️ Mirrors Rust `CreateMeshSize`. */",
+"export interface CreateMeshSize {",
+"meshSize: FemMeshSize;",
+"index?: number;",
+"/** 🩹️ Mirrors Rust `ChangeMeshSize`. */",
+"export interface ChangeMeshSize {",
+"patch: { size?: number; radius?: number; clearRadius?: boolean; target?: FemMeshTarget; pointX?: number; pointY?: number; pointZ?: number };",
+"/** 🗑️ Mirrors Rust `DeleteMeshSize`. */",
+"export interface DeleteMeshSize {",
+"| ({ mutation: \"changeMeshSettings\" } & ChangeMeshSettings)"
+]
+],
+[
+20,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-region/🧪️tests/🔬️unit/🦀️.rs",
+"g1-m14",
+"23.12. 02:36",
+[
+"/// 📍️ A boundary point edit moves exactly the aimed vertex, is refused once its neighbourhood drifted, and inverts exactly.",
+"fn boundary_point_edits_follow_committed_vectors() {",
+"let mut base = semio_framework_pack_json::from_json_str::<Fem2dSnapshotValue>(include_str!(\"../../../../../🧪️tests/🧫️fixtures/🧬️mutations/🩹️change-region/📐️geometry/📸️snapshot/⬅️before/🔣️.json\"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect(\"before snapshot\");",
+"let mut region = base.regions[0].clone();",
+"region.id = \"r1\".into();",
+"region.outline = vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]];",
+"region.holes = vec![semio_framework_pack_json::from_json_str(include_str!(\"🔣️opening-loop.json\"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect(\"opening loop\")];",
+"base.regions = vec![region];",
+"let vectors: Vec<DslValue> = semio_framework_pack_json::from_json_str(include_str!(\"🔣️boundary-point.json\"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect(\"vectors\");",
+"let text = |key: &str| semio_framework_pack_json::to_json_string(row.get(key).expect(\"vector member\"));",
+"let operation = semio_framework_pack_json::from_json_str::<Fem2dMutation>(&text(\"operation\"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect(\"boundary intent\");",
+"let expected: Option<Vec<f64>> = semio_framework_pack_json::from_json_str(&text(\"expected\"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect(\"expected point\");",
+"let (after, _) = semio_s_artifact_fem_2d_mutations::cold_laws::apply_cold_mutation(&base, &operation).expect(\"central applier\");",
+"let Some(expected) = expected else {",
+"assert_eq!(after, base, \"{}\", text(\"id\"));",
+"assert!(after.regions[0].outline.iter().chain(after.regions[0].holes.iter().flatten()).any(|point| point.as_slice() == expected), \"{}\", text(\"id\"));",
+"let mut restored = after;",
+"for inverse in operation.inverse(&base).expect(\"inverse\").iter().rev() {",
+"restored = semio_s_artifact_fem_2d_mutations::cold_laws::apply_cold_mutation(&restored, inverse).expect(\"central inverse\").0;",
+"assert_eq!(restored, base, \"{}\", text(\"id\"));"
+]
+],
+[
+16,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🛡️create-support/🧬️schema/🔣️.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"\"widget\": \"number\"",
+"\"en\": \"Spring Tx\"",
+"\"de\": \"Feder Tx\"",
+"\"en\": \"Spring Ty\"",
+"\"de\": \"Feder Ty\"",
+"\"en\": \"Spring Tz\"",
+"\"de\": \"Feder Tz\"",
+"\"en\": \"Spring Rx\"",
+"\"de\": \"Feder Rx\"",
+"\"en\": \"Spring Ry\"",
+"\"de\": \"Feder Ry\"",
+"\"en\": \"Spring Rz\"",
+"\"de\": \"Feder Rz\"",
+"\"en\": \"Spring stiffness\"",
+"\"de\": \"Federsteifigkeit\"",
+"\"de\": \"Volumenkörperfläche\""
+]
+],
+[
+16,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🔁️replace-support/🧬️schema/🔣️.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"\"widget\": \"number\"",
+"\"en\": \"Spring Tx\"",
+"\"de\": \"Feder Tx\"",
+"\"en\": \"Spring Ty\"",
+"\"de\": \"Feder Ty\"",
+"\"en\": \"Spring Tz\"",
+"\"de\": \"Feder Tz\"",
+"\"en\": \"Spring Rx\"",
+"\"de\": \"Feder Rx\"",
+"\"en\": \"Spring Ry\"",
+"\"de\": \"Feder Ry\"",
+"\"en\": \"Spring Rz\"",
+"\"de\": \"Feder Rz\"",
+"\"en\": \"Spring stiffness\"",
+"\"de\": \"Federsteifigkeit\"",
+"\"de\": \"Volumenkörperfläche\""
+]
+],
+[
+13,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🧬️schema/🔣️.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"\"widget\": \"number\"",
+"\"en\": \"Spring Tx\"",
+"\"de\": \"Feder Tx\"",
+"\"en\": \"Spring Ty\"",
+"\"de\": \"Feder Ty\"",
+"\"en\": \"Spring Tz\"",
+"\"de\": \"Feder Tz\"",
+"\"en\": \"Spring Rx\"",
+"\"de\": \"Feder Rx\"",
+"\"en\": \"Spring Ry\"",
+"\"de\": \"Feder Ry\"",
+"\"en\": \"Spring Rz\"",
+"\"de\": \"Feder Rz\""
+]
+],
+[
+13,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🛡️create-support/🧬️schema/🔣️.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"\"widget\": \"number\"",
+"\"en\": \"Spring Tx\"",
+"\"de\": \"Feder Tx\"",
+"\"en\": \"Spring Ty\"",
+"\"de\": \"Feder Ty\"",
+"\"en\": \"Spring Rz\"",
+"\"de\": \"Feder Rz\"",
+"\"en\": \"Spring stiffness\"",
+"\"de\": \"Federsteifigkeit\"",
+"\"en\": \"Edge\"",
+"\"de\": \"Kante\"",
+"\"en\": \"Supported line\"",
+"\"de\": \"Gelagerte Linie\""
+]
+],
+[
+13,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🔁️replace-support/🧬️schema/🔣️.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"\"widget\": \"number\"",
+"\"en\": \"Spring Tx\"",
+"\"de\": \"Feder Tx\"",
+"\"en\": \"Spring Ty\"",
+"\"de\": \"Feder Ty\"",
+"\"en\": \"Spring Rz\"",
+"\"de\": \"Feder Rz\"",
+"\"en\": \"Spring stiffness\"",
+"\"de\": \"Federsteifigkeit\"",
+"\"en\": \"Edge\"",
+"\"de\": \"Kante\"",
+"\"en\": \"Supported line\"",
+"\"de\": \"Gelagerte Linie\""
+]
+],
+[
+13,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧶️add-mesh-size/🦀️.rs",
+"g1-m14",
+"23.12. 19:44",
+[
+"use super::set_mesh_settings::{admitted_size, refuse};",
+"/// 🎛️ The panel control's single scalar: the target id, or `[x, y, z]` for a point target.",
+"/// 🎛️ The coordinates a point control typed, such as `[1, 2, 3]`.",
+"pub fn point_value(value: &str) -> Result<[f64; 3], Fault> {",
+"let numbers: Option<Vec<f64>> = value.trim().trim_start_matches('[').trim_end_matches(']').split(',').map(|part| part.trim().parse::<f64>().ok().filter(|number| number.is_finite())).collect();",
+"numbers.and_then(|numbers| <[f64; 3]>::try_from(numbers).ok()).ok_or_else(|| refuse(\"fem3d.mesh-size.point\", format!(\"'{value}' is not a point\"), &[(\"value\", value)]))",
+"fn typed_value(payload: &AddMeshSize) -> Option<&str> {",
+"payload.value.as_deref().filter(|value| !value.is_empty())",
+"let point = match typed_value(payload) {",
+"Some(value) if payload.target_kind == \"point\" => Some(point_value(value)?)",
+"let target_id = payload.target_id.as_deref().or_else(|| typed_value(payload));",
+"let target = resolve_target(doc.snapshot, &payload.target_kind, target_id, point.map(|at| at[0]).or(payload.x), point.map(|at| at[1]).or(payload.y), point.map(|at| at[2]).or(payload.z))?;",
+"let mesh_size = admitted_size(FemMeshSize { id, target: Box::new(target), size: payload.size, radius: payload.radius })?;"
+]
+],
+[
+10,
+"✏️s/🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🔁️pcg/🏁️run-and-entry/🦀️.rs",
+"g1-m14",
+"23.12. 02:36",
+[
+"pcg_preconditioned(a, b, x0, tol_rel, max_iter, PcgPreconditioner::Jacobi)",
+"/// 🧮️ [`pcg`] under a chosen preconditioner.",
+"pub fn pcg_preconditioned(a: &Csr, b: &VecD, x0: &mut VecD, tol_rel: f64, max_iter: usize, preconditioner: PcgPreconditioner) -> PcgStats {",
+"/// 📡️ [`pcg_preconditioned`] reporting every finished iteration and its residual norm; `None` when `observe` cancelled by returning `false`.",
+"pub fn pcg_observed(a: &Csr, b: &VecD, x0: &mut VecD, tol_rel: f64, max_iter: usize, preconditioner: PcgPreconditioner, observe: &mut dyn FnMut(usize, f64) -> bool) -> Option<PcgStats> {",
+"let mut reported = 0;",
+"if state.iteration != reported {",
+"reported = state.iteration;",
+"if !observe(reported, state.residual_norm) { return None; }",
+"Some(stats)"
+]
+],
+[
+9,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🧬️schema/🔣️.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"\"widget\": \"number\"",
+"\"en\": \"Spring Tx\"",
+"\"de\": \"Feder Tx\"",
+"\"en\": \"Spring Ty\"",
+"\"de\": \"Feder Ty\"",
+"\"en\": \"Spring Rz\"",
+"\"de\": \"Feder Rz\"",
+"\"en\": \"Edge\"",
+"\"de\": \"Kante\""
+]
+],
+[
+9,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🖼️assets/🎬️demo/🗣️.dsl.semio",
+"g1-m14",
+"23.12. 03:09",
+[
+"steel \"Steel S235\" 210000000000 80770000000 0.3 7850 0",
+"s_00 n00_g [ Tx Ty Tz Rx Ry Rz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s_20 n20_g [ Tx Ty Tz Rx Ry Rz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s_02 n02_g [ Tx Ty Tz Rx Ry Rz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"s_22 n22_g [ Tx Ty Tz Rx Ry Rz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"ss_0 sc0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"ss_1 sc1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"ss_2 sc2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}",
+"ss_3 sc3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id=\"\" index=0}"
+]
+],
+[
+8,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🦀️.rs",
+"g1-m21,g1-m18",
+"27.12. 01:08",
+[
+"//#region 🔖️StdioKinds",
+"/// 📥️ The stdio artifacts a 3D model is read from.",
+"pub const FEM3D_IMPORT_STDIO_KINDS: &[&str] = &[\"stdio.csv\", \"stdio.dwg\", \"stdio.dxf\", \"stdio.ifc\", \"stdio.json\", \"stdio.txt\", \"stdio.xlsx\"];",
+"/// 📤️ The stdio artifacts a 3D model is written to.",
+"pub const FEM3D_EXPORT_STDIO_KINDS: &[&str] = &[\"stdio.csv\", \"stdio.dwg\", \"stdio.dxf\", \"stdio.gltf\", \"stdio.ifc\", \"stdio.json\", \"stdio.obj\", \"stdio.ply\", \"stdio.png\", \"stdio.stl\", \"stdio.txt\", \"stdio.xlsx\"];",
+"//#endregion 🔖️StdioKinds",
+"#[path = \"🧪️tests/🕸️mesh-state/🦀️.rs\"]",
+"mod mesh_state_tests;"
+]
+],
+[
+8,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/⚙️engine/◻️2d/🗺️mesh-preview/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"use crate::fem2d_engine::meshing::mesh_region;",
+"use crate::fem2d_engine::meshing::resolve_geometry;",
+"/// 📄️ Triangulates every `FemRegion` in `doc` (same [`mesh_region`] as",
+"let tri_mesh = mesh_region(doc, region)?.mesh;",
+"fem2d_nodal_stress(doc, result, semio_s_fem_analyses::StressScalar::VonMises)",
+"/// 🌡️ Nodal-averaged values of any recovered stress quantity of an already solved result, keyed by node id.",
+"pub fn fem2d_nodal_stress(doc: &Fem2dSnapshot, result: &StaticResult, scalar: semio_s_fem_analyses::StressScalar) -> Result<HashMap<String, f64>, Fem2dError> {",
+"let (nodes, elements, _regions, supports) = resolve_geometry(doc)?;"
+]
+],
+[
+7,
+"✏️s/🔌️plugins/🏗️fem/⚙️engine/🧱️material/🧬️schema/🧊️3d/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"/// `nu` (dimensionless, drives `Tet4` solid elements), density `rho` (kg/m³, drives self-weight via",
+"/// `Bar3`/`Frame3`/`Tet4`'s `mass()`), and the thermal expansion coefficient `alpha` in 1/K, zero meaning no expansion.",
+"#[value(default, skip_serializing_if = \"self::is_inert\")]",
+"super::native_material_row!(FemMaterial,FemMaterialValue,5,{e:2,g:3,nu:4,rho:5,alpha:6});",
+"/// 🫙️ `true` for a material without thermal expansion, the form the wire omits.",
+"fn is_inert(alpha: &f64) -> bool {",
+"*alpha == 0.0"
+]
+],
+[
+7,
+"✏️s/🔌️plugins/🏗️fem/⚙️engine/🧱️material/🧬️schema/◻️2d/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"/// in kg/m³ (the latter two required for continuum `FemRegion` elements and self-weight), and the thermal",
+"/// expansion coefficient `alpha` in 1/K, zero meaning the material does not expand.",
+"#[value(default, skip_serializing_if = \"self::is_inert\")]",
+"super::native_material_row!(FemMaterial,FemMaterialValue,4,{e:2,nu:3,rho:4,alpha:5});",
+"/// 🫙️ `true` for a material without thermal expansion, the form the wire omits.",
+"fn is_inert(alpha: &f64) -> bool {",
+"*alpha == 0.0"
+]
+],
+[
+7,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🖼️assets/🎬️demo/🗣️.dsl.semio",
+"g1-m14",
+"23.12. 03:11",
+[
+"steel \"Steel S235\" 210000000000Pa 0.3 7850kg/m3 0",
+"timber \"C24 Timber\" 11000000000Pa 0.3 450kg/m3 0",
+"concrete \"C30/37 Concrete\" 33000000000Pa 0.2 2400kg/m3 0",
+"s1 n1 [ Tx Ty ] {tx=0 ty=0 rz=0} {region-id=\"\" index=0 end-node-id=\"\"}",
+"s2 p8 [ Ty ] {tx=0 ty=0 rz=0} {region-id=\"\" index=0 end-node-id=\"\"}",
+"s3 rc0 [ Tx Ty ] {tx=0 ty=0 rz=0} {region-id=\"\" index=0 end-node-id=\"\"}",
+"s4 rc1 [ Tx Ty ] {tx=0 ty=0 rz=0} {region-id=\"\" index=0 end-node-id=\"\"}"
+]
+],
+[
+6,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🦀️.rs",
+"g1-m21,g1-server",
+"26.12. 09:56",
+[
+"//#region 🔖️StdioKinds",
+"/// 📥️ The stdio artifacts a 2D model is read from.",
+"pub const FEM2D_IMPORT_STDIO_KINDS: &[&str] = &[\"stdio.csv\", \"stdio.dxf\", \"stdio.json\", \"stdio.txt\", \"stdio.xlsx\"];",
+"/// 📤️ The stdio artifacts a 2D model is written to.",
+"pub const FEM2D_EXPORT_STDIO_KINDS: &[&str] = &[\"stdio.csv\", \"stdio.dwg\", \"stdio.dxf\", \"stdio.json\", \"stdio.obj\", \"stdio.pdf\", \"stdio.png\", \"stdio.stl\", \"stdio.svg\", \"stdio.txt\", \"stdio.xlsx\"];",
+"//#endregion 🔖️StdioKinds"
+]
+],
+[
+5,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🕸️set-mesh-settings/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::{FemElementOrder, FemMeshSettings, FemMeshSize, FemSingularityMode};",
+"/// 🛡️ The mesh size row, or the refusal that names why it is inadmissible.",
+"pub fn admitted_size(size: FemMeshSize) -> Result<FemMeshSize, Fault> {",
+"match size.violation() {",
+"None => Ok(size)"
+]
+],
+[
+5,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_analysis_settings;",
+"use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_settings;",
+"use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::create_mesh_size;",
+"use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_size;",
+"use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::delete_mesh_size;"
+]
+],
+[
+4,
+"✏️s/🔨️modules/🏗️fem/⚙️engine/📏️elements2d/🔺️tri6-quadratic/🦀️.rs",
+"g1-m14",
+"23.12. 02:36",
+[
+"/// 🌡️ The loads `t·∫Bᵀ·[p, p, 0] dA` of the restrained thermal stress `p` over the stiffness rule.",
+"pub(super) fn thermal_load(&self, positions: &[[f64; 3]], stress: f64) -> Option<VecD> {",
+"for (node, gradient) in point.gradients.iter().enumerate() {",
+"loads.add_at(2 * node + axis, stress * gradient[axis] * point.weight.abs() * self.thickness);"
+]
+],
+[
+4,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-region/🔺️diff/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"let patch = match payload.effective_patch(existing) {",
+"Ok(patch) => patch",
+"Err((code, reason)) => return protocol::MutationOutcome::error(code, format!(\"Region \\\"{}\\\" {reason}.\", payload.id), [payload.id.clone()])",
+"protocol::MutationOutcome::new(Fem2dDiff { regions: Some(Fem2dRegionsDelta { modified: vec![Fem2dRegionsModification { id: payload.id.clone(), patch }], ..Default::default() }), ..Default::default() })"
+]
+],
+[
+4,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/⚙️engine/🧊️3d/🧪️tests/🔗️conforming/🦀️.rs",
+"g1-m14",
+"23.12. 19:44",
+[
+"FemSolid { id: id.into(), name: id.into(), outline: vec![[x0, y0], [x1, y0], [x1, y1], [x0, y1]], holes: vec![], base_z, height, layers, mesh_size: mesh_size, material_id: \"m\".into(), axis: FemAxis::Z }",
+"let coarse = |solid: FemSolid| FemSolid { mesh_size: 10.0, ..solid };",
+"let wall = FemSolid { id: \"wall\".into(), name: \"wall\".into(), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.5, height: 0.5, layers: 1, mesh_size: 0.3, material_id: \"m\".into(), axis: FemAxis::X };",
+"let wall = FemSolid { id: \"wall\".into(), name: \"wall\".into(), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 0.5, layers: 1, mesh_size: 0.5, material_id: \"m\".into(), axis: FemAxis::X };"
+]
+],
+[
+4,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/📚️examples/🏠️house/🦀️.rs",
+"g1-m14",
+"23.12. 03:09",
+[
+"FemMaterialValue { id: \"concrete\".into(), name: \"C30/37 Concrete\".into(), e: 33e9, g: 13.75e9, nu: 0.2, rho: 2400.0 , alpha: 0.0}",
+"FemMaterialValue { id: \"masonry\".into(), name: \"Clay Brick Masonry\".into(), e: 5e9, g: 2e9, nu: 0.25, rho: 1800.0 , alpha: 0.0}",
+"FemMaterialValue { id: \"timber\".into(), name: \"C24 Timber Roof\".into(), e: 11e9, g: 0.69e9, nu: 0.3, rho: 420.0 , alpha: 0.0}",
+"analysis: FemAnalysisSettings { modal_count: 3, buckling_count: 3, deformation_scale: 500.0, ..Default::default() }, mesh: None"
+]
+],
+[
+3,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/⚙️engine/🧊️3d/🧪️tests/🔟️tet10/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"solids: vec![FemSolid { id: \"b\".into(), name: \"b\".into(), outline: vec![[0.0, 0.0], [length, 0.0], [length, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 1.0, layers, mesh_size: size, material_id: \"m\".into(), axis: FemAxis::Z }]",
+"let edges = mesh.tets.iter().flat_map(|tet| semio_s_fem_elements3d::TET10_EDGES.iter().map(move |[a, b]| (tet[*a].min(tet[*b]), tet[*a].max(tet[*b])))).collect::<std::collections::BTreeSet<_>>().len();",
+"for (slot, [a, b]) in semio_s_fem_elements3d::TET10_EDGES.iter().enumerate() {"
+]
+],
+[
+3,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-region/↩️inverse/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+".and_then(|row| Some((row, payload.effective_patch(row).ok()?)))",
+".filter(|(row, patch)| patch.candidate(row) != **row)",
+".map(|(row, patch)| vec![Op::from(ChangeRegion::fields(payload.id.clone(), patch.inverse(row)))])"
+]
+],
+[
+3,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🔁️replace-support/🔺️diff/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"//! `mutation.target-mismatch` (Error) when the replacement renames it, the SAME support resolution",
+"//! `create-support` runs, and finally `mutation.no-op`.",
+"if let Some(rejection) = guards::resolve_support(base, &payload.new_support) {"
+]
+],
+[
+2,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🕸️mesh/🧪️tests/🔬️unit/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"let node = render(&doc, reports, labels, &semio_plugin::TreeWindows::for_body(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), BODY_KEY)).expect(\"mesh panel admission\");",
+"let node = render_with_adaptive(&doc, reports, adaptive, labels, &semio_plugin::TreeWindows::for_body(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), BODY_KEY)).expect(\"mesh panel admission\");"
+]
+],
+[
+2,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🛡️create-support/🔺️diff/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"//! `guards::resolve_support` admission and reference resolution.",
+"if let Some(rejection) = guards::resolve_support(base, &payload.support) {"
+]
+],
+[
+2,
+"✏️s/🔌️plugins/🏗️fem/⚙️engine/🖥️app-surface/🤝️analysis-observer/observer.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"if !semio_plugin_tool_run::original_tick_payload::close_original_tick_payload(cursor, &mut self.payload, &mut self.position, cx)? { return Ok(false); }",
+"if !semio_plugin_tool_run::original_tick_payload::advance_original_tick_payload(self.writer.original().expect(\"live observer writer\"), None, self.cursor.as_mut().unwrap(), &mut self.payload, &mut self.position, cx)? { return Ok(None); }"
+]
+],
+[
+2,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/⚙️engine/🧊️3d/🗺️mesh-preview/🧪️tests/🔬️unit/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"materials: vec![FemMaterialValue { id: \"concrete\".into(), name: \"Concrete\".into(), e: 30e9, g: 12.5e9, nu: 0.2, rho: 2400.0 , alpha: 0.0}]",
+"analysis: FemAnalysisSettings::default(), mesh: None"
+]
+],
+[
+2,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧹️remove-mesh-size/🦀️.rs",
+"g1-m14",
+"23.12. 19:44",
+[
+"use super::set_mesh_settings::{refuse};",
+"doc.snapshot.mesh.as_ref().and_then(|mesh| mesh.sizes.iter().find(|size| size.id == payload.id)).ok_or_else(|| refuse(\"fem2d.mesh-size.missing\", format!(\"the mesh size '{}' does not exist\", payload.id), &[(\"id\", payload.id.as_str())]))?;"
+]
+],
+[
+2,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧹️remove-mesh-size/🦀️.rs",
+"g1-m14",
+"23.12. 19:44",
+[
+"use super::set_mesh_settings::{refuse};",
+"doc.snapshot.mesh.as_ref().and_then(|mesh| mesh.sizes.iter().find(|size| size.id == payload.id)).ok_or_else(|| refuse(\"fem3d.mesh-size.missing\", format!(\"the mesh size '{}' does not exist\", payload.id), &[(\"id\", payload.id.as_str())]))?;"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🛡️create-support/🔺️diff/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"if let Some(refusal) = semio_s_artifact_fem_3d_guards::standards::v1::subsets::any::schema::guards::resolve_support(base, &payload.support) { return refusal; }"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🔁️replace-support/🔺️diff/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"if let Some(refusal) = semio_s_artifact_fem_3d_guards::standards::v1::subsets::any::schema::guards::resolve_support(base, &payload.new_support) { return refusal; }"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧪️tests/diff-tests.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"let material = semio_s_fem_material::volumetric::FemMaterialValue { id: \"steel\".into(), name: \"Steel\".into(), e: 210e9, g: 80e9, nu: 0.3, rho: 7850.0 , alpha: 0.0};"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️semio-protocol-conformance/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"let operation = Fem3dMutation::UpdateAnalysisSettings(semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::update_analysis_settings::UpdateAnalysisSettings { settings: semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemAnalysisSettings { modal_count: 5, buckling_count: 2, deformation_scale: 10.0, ..Default::default() } });"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️semio-protocol-conformance/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"let operation = Fem2dMutation::UpdateAnalysisSettings(semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::update_analysis_settings::UpdateAnalysisSettings { settings: semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemAnalysisSettings { modal_count: 5, buckling_count: 2, deformation_scale: 10.0, ..Default::default() } });"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🕹️interaction/🖱️canvas-gesture/🧪️tests/🔬️unit/🔣️boundary-commit.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"{\"documentId\":\"doc-a\",\"revision\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"change\":{\"id\":\"r1\",\"patch\":{},\"boundaryPoint\":{\"ring\":0,\"vertex\":0,\"previous\":[0,1],\"from\":[0,0],\"next\":[1,0],\"to\":[0.1,0]}}}"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/⚙️engine/🖥️app-surface/🧬️schema/🔣️results-animation/🔣️.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"\"description\": \"Durable playback settings of ONE FEM results window (2D and 3D alike): speed in cycles per second, loop mode and waveform. Phase, play/pause and direction are the window's ephemeral clock.\""
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🔺️diff/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"if let Some(rejection) = semio_s_artifact_fem_2d_guards::standards::v1::subsets::any::schema::guards::resolve_support(base, &candidate) { return rejection; }"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🧭️move-selection/↩️inverse/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"let regions = negative.regions.into_iter().flat_map(|delta| delta.modified).map(|row| Op::from(ChangeRegion::fields(row.id, row.patch)));"
+]
+],
+[
+1,
+"✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧮️quality/🦀️.rs",
+"g1-server",
+"25.12. 01:08",
+[
+"/// 📐️ Interior angle in degrees at `p` between the edges to `prev` and `next`."
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🔺️diff/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"if let Some(refusal) = semio_s_artifact_fem_3d_guards::standards::v1::subsets::any::schema::guards::resolve_support(base, &candidate) { return refusal; }"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🧱️material/🧬️schema/🧬️mutations/🩹️change-material/🧬️schema/🔣️.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"\"widget\": \"number\""
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🧱️material/🧬️schema/🧬️mutations/🌱️create-material/🧬️schema/🔣️.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"\"widget\": \"number\""
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🧱️material/🧬️schema/🧬️mutations/🔁️replace-material/🧬️schema/🔣️.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"\"widget\": \"number\""
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🚫️delete-region/🔺️diff/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"if let Some(rejection) = guards::referenced(\"Region\", \"support or load\", &payload.id, guards::region_referrers(base, &payload.id)) {"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🗑️delete-element/🔺️diff/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"if let Some(rejection) = guards::referenced(\"Element\", \"member load\", &payload.id, guards::element_referrers(base, &payload.id)) {"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[
+"//! 📈️ `s.fem.fem2d` analysis and mesh-settings mutations."
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/⚙️engine/🧱️material/🧬️schema/🔣️.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"accepted\",\"refused\",\"ownership\"],\"properties\":{\"accepted\":{\"type\":\"array\",\"minItems\":2,\"items\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"dimension\",\"row\"],\"properties\":{\"dimension\":{\"enum\":[2,3]},\"row\":{\"$ref\":\"#/$defs/material\"}}}},\"refused\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"dimension\",\"row\"],\"properties\":{\"dimension\":{\"enum\":[2,3]},\"row\":{\"type\":\"object\"}}}},\"ownership\":{\"const\":{\"texts\":[\"id\",\"name\"],\"native\":\"sealed-original-fields\",\"table\":\"persistent-sealed-rows\",\"inputs\":[\"canonical-named\",\"text-ordinal\",\"authored-value\"],\"coldReference\":\"explicit-value-only\",\"close\":\"original-input-before-terminal\"}}},\"$defs\":{\"material\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"id\",\"name\",\"e\",\"nu\",\"rho\"],\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"name\":{\"type\":\"string\"},\"e\":{\"type\":\"number\",\"exclusiveMinimum\":0},\"g\":{\"type\":\"number\",\"exclusiveMinimum\":0},\"nu\":{\"type\":\"number\",\"exclusiveMinimum\":-1,\"exclusiveMaximum\":0.5},\"rho\":{\"type\":\"number\",\"exclusiveMinimum\":0},\"alpha\":{\"type\":\"number\",\"minimum\":0,\"maximum\":0.001}}}}}"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/⚙️engine/🧊️3d/🧪️tests/🧱️face-supports/🦀️.rs",
+"g1-m14",
+"23.12. 19:44",
+[
+"solids: vec![FemSolid { id: \"b\".into(), name: \"b\".into(), outline: vec![[0.0, 0.0], [length, 0.0], [length, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 1.0, layers, mesh_size: size, material_id: \"m\".into(), axis: FemAxis::Z }]"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧪️tests/🖱️pointer-stall/🦀️.rs",
+"",
+"",
+[
+"dispatch(&mut app, Fem2dCommand::PatchNode(PatchNode { id: \"n1\".into(), field: \"x\".into(), value: \"5.5\".into() })).await;"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🕹️interaction/🖱️canvas-gesture/🧬️boundary-commit.schema.json",
+"g1-m14",
+"24.12. 10:10",
+[
+"{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"title\":\"Canvas Boundary Commit\",\"$defs\":{\"point\":{\"type\":\"array\",\"prefixItems\":[{\"type\":\"number\"},{\"type\":\"number\"}],\"items\":false,\"minItems\":2,\"maxItems\":2},\"slot\":{\"type\":\"integer\",\"minimum\":0}},\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"documentId\",\"revision\",\"change\"],\"properties\":{\"documentId\":{\"type\":\"string\",\"minLength\":1},\"revision\":{\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"},\"change\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"id\",\"patch\"],\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"patch\":{\"type\":\"object\",\"maxProperties\":0},\"boundaryPoint\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"ring\",\"vertex\",\"previous\",\"from\",\"next\",\"to\"],\"properties\":{\"ring\":{\"$ref\":\"#/$defs/slot\"},\"vertex\":{\"$ref\":\"#/$defs/slot\"},\"previous\":{\"$ref\":\"#/$defs/point\"},\"from\":{\"$ref\":\"#/$defs/point\"},\"next\":{\"$ref\":\"#/$defs/point\"},\"to\":{\"$ref\":\"#/$defs/point\"}}},\"boundaryVertex\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"ring\",\"index\",\"insert\",\"point\",\"count\",\"previous\",\"next\"],\"properties\":{\"ring\":{\"$ref\":\"#/$defs/slot\"},\"index\":{\"$ref\":\"#/$defs/slot\"},\"insert\":{\"type\":\"boolean\"},\"point\":{\"$ref\":\"#/$defs/point\"},\"count\":{\"$ref\":\"#/$defs/slot\"},\"previous\":{\"$ref\":\"#/$defs/point\"},\"next\":{\"$ref\":\"#/$defs/point\"}}}},\"oneOf\":[{\"required\":[\"boundaryPoint\"]},{\"required\":[\"boundaryVertex\"]}]}}}"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/📸️snapshot/cold-tests.rs",
+"g1-m14",
+"23.12. 03:09",
+[
+"input.materials=vec![FemMaterialValue{id:text(&case[\"material\"]),name:\"material\".into(),e:1.,nu:0.2,rho:1.,g:1.,alpha:0.}];"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🛡️add-support/🦀️.rs",
+"g1-m14",
+"23.12. 02:37",
+[
+"return Err(super::add_nodal_load::refuse(\"fem2d.support.invalid\", reason.clone(), &[(\"reason\", reason.as_str())]));"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/📸️snapshot/❄️reference/🦀️.rs",
+"g1-m14",
+"23.12. 03:09",
+[
+"use crate::standards::v1::subsets::any::schema::structure::{FemCombination, FemElement, FemLoadCase, FemMeshSettings, FemRegion, FemSection, FemSupport, FemAnalysisSettings};"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/📝️text/🧬️mutations/📖️mutations.grammar.semio",
+"g1-m14",
+"23.12. 02:47",
+[
+"mutation = create-node | delete-node | create-element | delete-element | replace-element | create-material | delete-material | replace-material | change-material | create-section | delete-section | replace-section | change-section | create-support | delete-support | replace-support | create-region | delete-region | replace-region | create-load-case | delete-load-case | add-load | remove-load | change-load-case-self-weight | create-combination | delete-combination | update-analysis-settings | replace-node | change-node | change-combination-term | change-combination-name | change-load | change-element | change-support | change-region | replace-load | change-load-case-name | replace-combination | move-selection | change-analysis-settings | change-mesh-settings | create-mesh-size | change-mesh-size | delete-mesh-size"
+]
+],
+[
+1,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/📝️text/🧬️mutations/📖️mutations.grammar.semio",
+"g1-m14",
+"23.12. 03:09",
+[
+"mutation = create-node | delete-node | create-element | delete-element | replace-element | create-material | delete-material | replace-material | change-material | create-section | delete-section | replace-section | change-section | create-support | delete-support | replace-support | create-solid | delete-solid | replace-solid | create-load-case | delete-load-case | add-load | remove-load | change-load-case-self-weight | create-combination | delete-combination | update-analysis-settings | replace-node | change-node | change-combination-term | change-combination-name | change-load | change-element | change-support | change-solid | replace-load | change-load-case-name | replace-combination | move-selection | change-analysis-settings | change-mesh-settings | create-mesh-size | change-mesh-size | delete-mesh-size"
+]
+],
+[
+0,
+"✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🗺️planar-domain/🦀️.rs",
+"g1-m14",
+"23.12. 02:37",
+[]
+],
+[
+0,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[]
+],
+[
+0,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/⚙️engine/◻️2d/🗺️mesh-preview/🧪️tests/🔬️unit/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[]
+],
+[
+0,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/📸️snapshot/❄️reference/🦀️.rs",
+"g1-m14",
+"23.12. 03:09",
+[]
+],
+[
+0,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🛡️add-support/🦀️.rs",
+"g1-m14",
+"23.12. 02:37",
+[]
+],
+[
+0,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🎚️config/🧪️tests/🔬️unit/🦀️.rs",
+"g1-m14",
+"23.12. 03:11",
+[]
+],
+[
+0,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🔣️.json",
+"g1-m14",
+"23.12. 03:09",
+[]
+],
+[
+0,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🔣️.json",
+"g1-m14",
+"23.12. 03:09",
+[]
+],
+[
+0,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/📝️text/🧬️mutations/🦀️.rs",
+"g1-m14",
+"23.12. 03:09",
+[]
+],
+[
+0,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🦀️.rs",
+"g1-m14",
+"24.12. 10:10",
+[]
+],
+[
+0,
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🎚️config/🧪️tests/🔬️unit/🦀️.rs",
+"g1-m14",
+"23.12. 03:09",
+[]
+]
+]

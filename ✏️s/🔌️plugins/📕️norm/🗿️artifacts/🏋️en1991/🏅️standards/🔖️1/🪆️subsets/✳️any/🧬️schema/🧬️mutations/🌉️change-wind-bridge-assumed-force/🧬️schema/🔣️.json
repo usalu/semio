@@ -31,6 +31,7 @@
     },
     "newAssumedForce": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Assumed horizontal wind force F_W per metre",

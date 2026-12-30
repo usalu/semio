@@ -207,6 +207,7 @@ fn input_union(node: &DslValue) -> Option<&[DslValue]> {
 /// 🔢️ The framework value schema, whose `$defs/Binary64` (the exact binary64 word) and `$defs/Binary64Transport` (that word or a
 /// plain number) define the numeric transport the reader edits as a number wherever a carrier references or restates it.
 const INPUT_NUMERIC_TRANSPORT_SCHEMA_JSON: &str = include_str!("../../🌱️value/🧬️schema/🔣️.json");
+const INPUT_INTRINSIC_SCHEMA_JSON: &str = include_str!("../../🌱️value/🧬️schema/🌳️intrinsic/🔣️.json");
 
 /// 🔗️ The artifact reference schema (`framework/schema/artifact-reference.json`), the `ArtifactRef` every link points through.
 const INPUT_ARTIFACT_REFERENCE_SCHEMA_JSON: &str = include_str!("../../🧬️schema/🗿️artifact-reference/🔣️.json");
@@ -234,10 +235,11 @@ const INPUT_VALUE_TYPE_SCHEMA_JSON: &str = include_str!("../../🌱️value/🏷
 
 /// 🪣️ The shared schema documents of the framework's own namespace an input schema of any plugin may `$ref`:
 /// [`registered_input_schema_document`] always holds them, so publishing them is never a plugin's duty (design §23).
-/// The framework value schema, the artifact reference closure (reference, link, blob, child), bytes, the question dictionary, the
+/// The framework value and intrinsic schemas, the artifact reference closure (reference, link, blob, child), bytes, the question dictionary, the
 /// manifest property value and the value type; the OS adds its own at every app construction.
-pub const FRAMEWORK_INPUT_SCHEMA_DOCUMENTS: [&str; 9] = [
+pub const FRAMEWORK_INPUT_SCHEMA_DOCUMENTS: [&str; 10] = [
     INPUT_NUMERIC_TRANSPORT_SCHEMA_JSON,
+    INPUT_INTRINSIC_SCHEMA_JSON,
     INPUT_ARTIFACT_REFERENCE_SCHEMA_JSON,
     INPUT_ARTIFACT_LINK_SCHEMA_JSON,
     INPUT_ARTIFACT_BLOB_SCHEMA_JSON,

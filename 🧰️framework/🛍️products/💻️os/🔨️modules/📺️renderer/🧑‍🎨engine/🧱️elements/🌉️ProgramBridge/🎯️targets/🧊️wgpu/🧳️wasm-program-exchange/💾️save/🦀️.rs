@@ -9,3 +9,4 @@ pub use open::import_media;
 pub use declaration::NativeMediaDeclaration;
 pub use driver::NativeSaveOutcome;
 pub use peer::save_media;
+pub use sink::{NativeDownloadSink, PreparedNativeDownload};

@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "focus": "primary",
+      "window": null,
+      "shared": true,
+      "owner": "primary"
+    },
+    {
+      "focus": "detached",
+      "window": null,
+      "shared": true,
+      "owner": "detached"
+    },
+    {
+      "focus": null,
+      "window": null,
+      "shared": true,
+      "owner": "primary"
+    },
+    {
+      "focus": "detached",
+      "window": null,
+      "shared": false,
+      "owner": "primary"
+    },
+    {
+      "focus": "detached",
+      "window": "primary",
+      "shared": true,
+      "owner": "primary"
+    },
+    {
+      "focus": "primary",
+      "window": "detached",
+      "shared": true,
+      "owner": "detached"
+    }
+  ],
+  "refused": [
+    {
+      "focus": "detached",
+      "window": "closed"
+    },
+    {
+      "focus": "primary",
+      "window": 12
+    },
+    {
+      "focus": "primary",
+      "window": "detached",
+      "shared": false
+    }
+  ]
+}

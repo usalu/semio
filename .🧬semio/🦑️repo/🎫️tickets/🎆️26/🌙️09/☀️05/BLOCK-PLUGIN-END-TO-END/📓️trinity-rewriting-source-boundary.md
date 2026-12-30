@@ -1,0 +1,7 @@
+# Trinity rewriting model source boundary
+
+The Puzzle dependency path selects `semio-s-artifact-trinity-rewriting-model`. The real repository source-closure scanner, under approximate WASI cfg, measured the live pre-change owner at 49 Rust files / 69,911 active bytes / 1,120 lines against the default 32-file cap.
+
+The model root mounted 20 individual text opcode leaves as well as a separate set of binary tag leaves. The text leaves contain only their authored `TEXT_OPCODE` constants and no dependencies on model types. A dedicated `semio-s-artifact-trinity-rewriting-text-opcodes` owner now mounts the same unchanged text source files and the model reexports its `io::text::mutations` module at the original path. No binary tag, mutation type, DSL schema, or authored opcode content changed. The new package follows the workspace's package discovery pattern and has no runtime dependencies.
+
+Post-change closure scan reports model 29 files / 63,659 active bytes / 998 lines and opcode owner 21 files / 5,059 active bytes / 146 lines. Offline Cargo metadata with no dependency resolution succeeds. A lightweight check compiled the actual new owner with Rust, compiled a second program using the exact reexport block extracted from the model, and compared all 20 exposed constants to the language-neutral JSON fixture. The new in-crate Serde fixture test is authored but was not run; the full model, binary codecs, Puzzle descriptor and managed release were not compiled. Actual release cfg and dependency graph remain authoritative.

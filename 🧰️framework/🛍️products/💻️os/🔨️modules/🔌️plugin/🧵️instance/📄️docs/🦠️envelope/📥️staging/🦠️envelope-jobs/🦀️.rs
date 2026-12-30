@@ -25,7 +25,27 @@ use semio_plugin_child::SnapshotReadReturnPump;
 use semio_ui_contract::*;
 
 /// 🦠️ Envelope jobs: envelope ingress and decode, store replacement and document archive loads.
+#[derive(Debug,PartialEq,Eq)]
+pub struct StrictArchiveWitness { pub(crate) operation:u64, pub(crate) epoch:u64, pub(crate) incarnation:u64, pub(crate) generation:u64, pub(crate) revision:[u8;32], pub(crate) children:u64 }
+
+impl StrictArchiveWitness {
+ /// 🪪️ Distinguishes successive archive admissions within this instance; validity still requires the live getter.
+ pub fn issuance_epoch(&self)->u64{self.epoch}
+ pub(crate) fn matches(&self,epoch:u64,incarnation:u64,generation:u64,revision:[u8;32],children:u64,scope:bool)->bool{scope&&self.epoch==epoch&&self.incarnation==incarnation&&self.generation==generation&&self.revision==revision&&self.children==children}
+ pub(crate) fn may_issue(inspect:bool,ready:bool,epoch:u64,current_epoch:u64,frontier:(u64,[u8;32]),current:(u64,[u8;32]))->bool{inspect&&ready&&epoch==current_epoch&&frontier==current}
+}
+#[cfg(test)]
+mod strict_witness_tests{
+ use super::*;
+ #[test]fn neutral_lifecycle(){let cases:semio_framework_value::serde_json::Value=semio_framework_value::serde_json::from_str(include_str!("strict-witness.json")).unwrap();let w=StrictArchiveWitness{operation:1,epoch:2,incarnation:3,generation:4,revision:[5;32],children:6};for c in cases.as_array().unwrap(){let b=|name:&str|c[name].as_bool().unwrap();let issue=StrictArchiveWitness::may_issue(b("inspect"),b("ready"),w.epoch,if b("same_epoch"){2}else{7},(4,[5;32]),(4,[5;32]));let live=w.matches(if b("same_epoch"){2}else{7},if b("same_incarnation"){3}else{7},if b("same_generation"){4}else{7},if b("same_revision"){[5;32]}else{[7;32]},if b("same_children"){6}else{7},b("same_scope"));assert_eq!(issue&&live,b("valid"),"{}",c["id"]);}}
+}
+
 pub struct EnvelopeJobs<A: ArtifactApp, M: SpaceMember + MemberFactory> {
+    pub(crate) inspection_epoch:u64,
+    pub(crate) strict_archive_witness:Option<StrictArchiveWitness>,
+    pub(crate) replay_ingress:Option<crate::replay_ingress::ReplayIngress>,
+    pub(crate) replay_ingress_generation:u64,
+    pub(crate) replay_probe:Option<store::OwnedParentReplayProbe<A::Snapshot,A::Mutation>>,
     pub envelope_ingress: ArtifactFixedRegistry<ActiveArtifactEnvelopeIngress>,
     pub envelope_decode_jobs: ArtifactFixedRegistry<ActiveArtifactEnvelopeDecode<A::Snapshot, A::Mutation>>,
     /// 🧭️ The causes of the latest retired faulted decodes, keyed by exact operation and generation: the decode owner leaves its registry once terminal-empty, and its refusal must outlive it until the load's consumer reads it.
@@ -48,6 +68,9 @@ pub struct EnvelopeJobs<A: ArtifactApp, M: SpaceMember + MemberFactory> {
 }
 
 impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M> {
+    pub fn archive_witness_invalidation_copy_bytes(&self)->usize{std::mem::size_of::<u64>()+std::mem::size_of::<Option<StrictArchiveWitness>>()}
+    /// 🛑️ Invalidates any inspection loan when a different original archive is admitted.
+    pub fn invalidate_strict_archive_witness(&mut self)->Result<(),semio_framework_value::ValueError>{self.inspection_epoch=self.inspection_epoch.checked_add(1).ok_or_else(||semio_framework_value::ValueError::invariant("archive inspection epoch exhausted"))?;self.strict_archive_witness=None;Ok(())}
     /// 🎟️ Transfers the bounded archive into its operation registry with its exact byte backing.
     pub fn begin_document_archive_load(
         &mut self, operation: u64, archive: &mut protocol::DocumentArchivePack,
@@ -78,7 +101,8 @@ impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M
             };
         }
         if !ready { return Ok(false); }
-        let capacity=std::mem::size_of::<protocol::DocumentArchivePack>();let bytes=std::mem::size_of::<ActiveDocumentArchiveLoad<A::Snapshot,A::Mutation>>()+capacity+std::mem::size_of::<u64>()+if pages.is_some(){std::mem::size_of::<protocol::channel::archive_ingress::DocumentArchiveParentPages>()}else{0};
+        let next_epoch=self.inspection_epoch.checked_add(1).ok_or_else(||plugin_sdk_fault("archive inspection epoch exhausted"))?;
+        let capacity=std::mem::size_of::<protocol::DocumentArchivePack>();let bytes=std::mem::size_of::<ActiveDocumentArchiveLoad<A::Snapshot,A::Mutation>>()+std::mem::size_of::<u64>()+std::mem::size_of::<Option<StrictArchiveWitness>>()+capacity+std::mem::size_of::<u64>()+if pages.is_some(){std::mem::size_of::<protocol::channel::archive_ingress::DocumentArchiveParentPages>()}else{0};
         let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items<2||grant.maximum_copy_bytes<bytes+std::mem::size_of_val(admission)||grant.maximum_capacity_bytes<capacity||grant.maximum_release_bytes<capacity||grant.maximum_depth<2||cx.fuel_remaining()<2{return Ok(false)}
         if let Some(parent) = pages {
             return admission.transfer_command_step(operation, parent, archive,
@@ -87,7 +111,7 @@ impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M
                 cx, |cx| {
                     cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:capacity,..Default::default()})?;cx.consume_fuel(1);Ok(())
                 }, |mut active: ActiveDocumentArchiveLoad<A::Snapshot,A::Mutation>| {
-                    active.intent = intent;
+                    active.intent = intent;active.inspection_epoch=next_epoch;self.inspection_epoch=next_epoch;self.strict_archive_witness=None;
                     self.document_archive_loads.insert_admitted(operation,active);
                 });
         }
@@ -95,7 +119,7 @@ impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M
             let history = document_archive_history_decoder(archive.parent_spr.len())
                 .map_err(|error| document_load_fault(DOCUMENT_LOAD_HISTORY_INVALID_CODE,error.to_string()))?;
             let mut active = ActiveDocumentArchiveLoad::new(operation,std::mem::take(archive),history);
-            active.intent = intent;
+            active.intent = intent;active.inspection_epoch=next_epoch;self.inspection_epoch=next_epoch;self.strict_archive_witness=None;
             active.picker_authority = picker_authority.map(|(mount,id,revision,source,_)|(mount,id,revision,source));
             active.mounted_archive = picker_authority;
             self.document_archive_loads.insert_admitted(operation,active);
@@ -123,6 +147,7 @@ impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M
     /// 🪹️ Cleanup keeps the original decode issuers without unused ingress backing.
     pub fn from_original_with_backing(field_decoders:std::sync::Arc<store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecoderRegistry<A::Snapshot,A::Mutation>>,completed_records:std::sync::Arc<store::os_store::owned_schema_decode::ArtifactEnvelopeCompletedRecordRegistry<A::Snapshot,A::Mutation>>,backing:bool)->Self{
         Self {
+            inspection_epoch:0,strict_archive_witness:None,replay_ingress:None,replay_ingress_generation:0,replay_probe:None,
             envelope_ingress: if backing{ArtifactFixedRegistry::new()}else{ArtifactFixedRegistry::unallocated(64)},
             envelope_decode_jobs: if backing{ArtifactFixedRegistry::new()}else{ArtifactFixedRegistry::unallocated(64)},
             envelope_decode_refusals: [None; 4],

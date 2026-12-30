@@ -1,0 +1,36 @@
+[
+  {
+    "name": "omitted utility can use the live pane overlay",
+    "overlay": "brush",
+    "hover": "seed-left-001:v0",
+    "expected": "seed-left-001:v0"
+  },
+  {
+    "name": "explicit clear retires stale brush hover",
+    "utility": null,
+    "overlay": "brush",
+    "hover": "seed-left-001:v0",
+    "expected": null
+  },
+  {
+    "name": "selection utility takes over",
+    "utility": "select",
+    "overlay": "brush",
+    "hover": "seed-left-001:v0",
+    "expected": null
+  },
+  {
+    "name": "another brush can retain the hover",
+    "utility": "volumeBrush",
+    "overlay": "brush",
+    "hover": "seed-left-001:v0",
+    "expected": "seed-left-001:v0"
+  },
+  {
+    "name": "brush without a hit carries no hover",
+    "utility": "brush",
+    "overlay": "brush",
+    "hover": null,
+    "expected": null
+  }
+]

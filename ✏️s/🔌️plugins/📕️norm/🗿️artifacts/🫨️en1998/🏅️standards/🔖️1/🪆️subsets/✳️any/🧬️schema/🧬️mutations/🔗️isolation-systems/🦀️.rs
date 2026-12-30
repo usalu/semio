@@ -25,6 +25,8 @@ pub mod change_isolation_system_stiffness;
 pub mod change_isolation_system_yield_disp_m;
 #[path = "../📍️change-isolation-system-capacity-m/🦀️.rs"]
 pub mod change_isolation_system_capacity_m;
+#[path = "../📍️change-isolation-system-offset-m/🦀️.rs"]
+pub mod change_isolation_system_offset_m;
 //#endregion 🪢️Mounts
 
 extern crate semio_os_kernel as semio_os_command;
@@ -36,7 +38,7 @@ use semio_s_artifact_norm_en1998_model::En1998Snapshot;
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
-#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode-ground.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
 #[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
 pub enum IsolationSystemsMutation {
     InsertIsolationSystem(insert_isolation_system::InsertIsolationSystem),
@@ -47,4 +49,5 @@ pub enum IsolationSystemsMutation {
     ChangeIsolationSystemStiffnessNPerM(change_isolation_system_stiffness::ChangeIsolationSystemStiffnessNPerM),
     ChangeIsolationSystemYieldDisplacementM(change_isolation_system_yield_disp_m::ChangeIsolationSystemYieldDisplacementM),
     ChangeIsolationSystemCapacityM(change_isolation_system_capacity_m::ChangeIsolationSystemCapacityM),
+    ChangeIsolationSystemOffsetM(change_isolation_system_offset_m::ChangeIsolationSystemOffsetM),
 }

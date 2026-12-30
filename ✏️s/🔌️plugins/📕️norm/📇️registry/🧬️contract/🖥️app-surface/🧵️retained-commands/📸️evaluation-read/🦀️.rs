@@ -61,10 +61,8 @@ impl<P: RetireOwned + Sync> NormEvaluationRead<P> {
     /// 📥️ Advances at most one granted movement or projection of the original Store issuer.
     pub fn advance(&mut self, input: &ArtifactCommandSnapshotRead<'_, P>, snapshot: &P, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         let operation = input.operation;
-        if self.closing || !input.source.is_some_and(|source| source.matches(cx))
-            || operation.generation != cx.generation().0
-            || operation.operation_id != cx.operation().0 {
-            return Err(invalid().into());
+        if self.closing || !input.source.is_some_and(|source| source.matches(cx)) {
+            return Err(ValueError::invariant("evaluation Store read requires its original admitted source turn").into());
         }
         if cx.should_yield() || cx.is_cancelled() {
             return Ok(false);

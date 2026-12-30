@@ -17,5 +17,5 @@ pub fn diff(payload: &ChangeZoneOccupants, base: &Din18599Snapshot) -> protocol:
     protocol::MutationOutcome::new(Din18599Diff {
         zones: Some(Din18599ZonesRows::modification(&payload.zone_id, Din18599ZonesPatch { occupants: Some(payload.new_occupants), ..Default::default() })),
         ..Default::default()
-    })
+    }.following(base))
 }

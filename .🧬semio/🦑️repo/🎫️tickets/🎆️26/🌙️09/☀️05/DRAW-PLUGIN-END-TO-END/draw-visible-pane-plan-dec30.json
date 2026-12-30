@@ -1,0 +1,20 @@
+{
+  "zoomSteps": 3,
+  "zoomFactor": 1.25,
+  "marginCss": 32,
+  "edgeCss": 16,
+  "offscreenWaitMs": 2000,
+  "calibration": {
+    "box": {
+      "x": 10,
+      "y": 20,
+      "width": 800,
+      "height": 600
+    },
+    "markerHeight": 250,
+    "expectedAway": 233.984,
+    "expectedReturn": 457,
+    "returnSteps": 2
+  },
+  "initialDpr": 0.25
+}

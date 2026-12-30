@@ -1,0 +1,1093 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs
+@@ -33,6 +33,7 @@
+     peak: usize,
+     unhanded: Vec<GeometryHandle>,
+     handed: bool,
++    owed: Progress,
+ }
+ 
+ impl KernelRun {
+@@ -42,7 +43,7 @@
+     }
+ 
+     pub(super) fn terminal_is_empty(&self) -> bool {
+-        self.abandoned.is_none() && self.job.is_none() && self.unhanded.capacity() == 0
++        self.abandoned.is_none() && self.job.is_none() && self.unhanded.capacity() == 0 && self.owed == Progress::default()
+     }
+ 
+     /// 🤝️ The output left the job: its handles are the caller's now.
+@@ -60,15 +61,21 @@
+     /// 🎟️ Quotes the release of an unfinished operation.
+     pub(super) fn close_demand(&self, session: &Session) -> Result<RetirementDemand, ValueError> {
+         if let Some(face) = &self.abandoned { return session.polygon_face_close_demand(face); }
++        if self.owed != Progress::default() {
++            return Ok(RetirementDemand { capacity_bytes: self.owed.retained_capacity_bytes.min(UNIT_BYTES_FLOOR), release_bytes: self.owed.released_bytes.min(UNIT_BYTES_FLOOR), depth: 1, ..Default::default() });
++        }
+         Ok(RetirementDemand { release_bytes: UNIT_BYTES_FLOOR.saturating_add(self.peak), depth: 1, ..Default::default() })
+     }
+ 
+-    /// ♻️ Releases the retired face, or an unfinished operation and the handles of an output that never left the
+-    /// job; the receipt states every byte.
++    /// ♻️ Releases the retired face, or states what a publication still owes, or releases an unfinished operation and the
++    /// handles of an output that never left the job; the receipts state every byte.
+     pub(super) fn close(&mut self, session: &Session, effect: &mut RetainedAllocationEffect<'_>) -> Result<Step, ValueError> {
+         if self.abandoned.is_some() { return self.close_abandoned(session, effect).map(Step::Progress); }
+         let demand = self.close_demand(session)?;
+         if !retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1)? { return Ok(Step::Progress(Progress::default())); }
++        if self.owed != Progress::default() {
++            return Ok(Step::Progress(Progress { copied_items: 1, ..self.owed.instalment(effect.grant()) }));
++        }
+         let (job, unhanded, handed) = (&mut self.job, &mut self.unhanded, self.handed);
+         let (closed, heap) = observe_heap_allocations_on_this_thread(|| {
+             if let (Some(running), false) = (job.as_mut(), session.is_closed()) { session.close_staged_operation(running)?; }
+@@ -94,7 +101,8 @@
+     }
+ }
+ 
+-/// ⏱️ Runs one kernel unit; the output once the operation is published, and the phase it reached.
++/// ⏱️ Runs one kernel unit; the output once the operation is published, and the phase it reached. The publishing unit is
++/// never refused for its size: what its receipt cannot state within the grant is owed to the close turns.
+ pub(super) fn step(run: &mut KernelRun, kind: GeometryOperation, session: &Session, input: &Dictionary, effect: &mut RetainedAllocationEffect<'_>) -> Result<(Option<Dictionary>, Progress, Option<&'static str>), ValueError> {
+     let grant = effect.grant();
+     let demand = run.demand(session)?;
+@@ -108,7 +116,12 @@
+     run.peak = run.peak.max(run.held);
+     let receipt = Progress { copied_items: 1, copied_bytes: 0, retained_capacity_bytes: heap.requested_bytes, released_bytes: heap.released_bytes };
+     match result {
+-        Ok((output, phase)) => Ok((output, receipt, Some(phase))),
++        Ok((output, phase)) => {
++            let mut owed = receipt;
++            let receipt = if output.is_some() { owed.instalment(grant) } else { std::mem::take(&mut owed) };
++            run.owed = owed;
++            Ok((output, receipt, Some(phase)))
++        }
+         Err(error) => Err(error.with_retained_progress(receipt)),
+     }
+ }
+@@ -122,20 +135,20 @@
+         *job = Some(Box::new(admitted));
+         return Ok((None, "kernel-admission"));
+     };
+-    match session.step_staged_operation(running, COPY_SLOTS)? {
++    let channels: &[&str] = match kind {
++        GeometryOperation::PlanarFacePoints => &["face"],
++        GeometryOperation::Split => &["positive", "negative"],
++        _ => &["solid"],
++    };
++    let (step, output) = session.step_staged_operation_read(running, COPY_SLOTS, |kernel, handles| match kind {
++        GeometryOperation::Section => cuts::section_output(kernel, handles),
++        _ => published(kernel, channels, handles),
++    })?;
++    match step {
+         BrepStagedStep::Working(phase) => Ok((None, phase)),
+         BrepStagedStep::Ready(handles) => {
+-            *unhanded = handles.clone();
+-            let channels: &[&str] = match kind {
+-                GeometryOperation::PlanarFacePoints => &["face"],
+-                GeometryOperation::Split => &["positive", "negative"],
+-                _ => &["solid"],
+-            };
+-            let output = session.with_kernel_read(|kernel| match kind {
+-                GeometryOperation::Section => cuts::section_output(kernel, &handles),
+-                _ => published(kernel, channels, &handles),
+-            })?;
+-            let output = with_notices(output, running.notices());
++            *unhanded = handles;
++            let output = with_notices(output.ok_or_else(|| EvalError::InvalidInput("the published result was not read / das veröffentlichte Ergebnis wurde nicht gelesen".into()))??, running.notices());
+             *job = None;
+             Ok((Some(output), "kernel-ready"))
+         }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️discarded-call.json
+@@ -0,0 +1,6 @@
++{
++  "cancel": ["before", "during", "after", "never", "overtaken", "held"],
++  "cases": [
++    { "operator": "brep.prim3d.box", "inputs": { "width": 2, "depth": 3, "height": 4 } }
++  ]
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+@@ -153,99 +153,234 @@
+     published.is_some()
+ }
+ 
+-/// ♻️ Cancelling at every turn of a whole call leaves the live handles of the session as they were before it.
++fn discarded_calls() -> serde_json::Value {
++    serde_json::from_str(include_str!("🔣️discarded-call.json")).unwrap()
++}
++
++fn call_input(row: &serde_json::Value) -> Dictionary {
++    row["inputs"].as_object().unwrap().iter().fold(Dictionary::new(), |input, (name, value)| input.insert(name.as_str(), number(value.as_f64().unwrap())))
++}
++
++fn session_state(session: &Session) -> (std::collections::HashSet<String>, String) {
++    session.with_kernel_read(|kernel| Ok((kernel.live_handles(), format!("{:?}", kernel.representation())))).unwrap()
++}
++
++/// 🫧️ Cancelled at any turn a whole call leaves the body and the handles byte-identical.
+ #[test]
+-fn a_discarded_whole_call_releases_the_handles_it_created() {
++fn a_discarded_whole_call_leaves_the_session_byte_identical() {
+     let _direct = semio_s_plugin_flow_brep::direct_routes_only();
+-    let session = Session::new();
+-    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
+-    let mut caller = OriginalJobFixtureCaller::admit(OperationId(97217), Generation(1), stock(), || Some(1000), 1500, 32768);
+-    let live = || session.with_kernel(|kernel| Ok(kernel.live_handles())).unwrap();
+-    let sides = || Dictionary::new().insert("width", number(2.0)).insert("depth", number(3.0)).insert("height", number(4.0));
+-    let before = live();
+-    let discarded = (0..64)
+-        .find(|&cancel_after| {
+-            let published = cancelled_after(&registry, "brep.prim3d.box", sides(), &mut caller, cancel_after);
+-            if !published {
+-                assert_eq!(live(), before, "cancel after {cancel_after} turns left handles behind");
+-            }
+-            published
+-        })
+-        .expect("the call publishes when it is not cancelled");
+-    assert!(discarded > 1, "no turn lies between the call and its answer");
+-    assert!(live().len() > before.len());
+-    caller.retire(stock());
++    for row in discarded_calls()["cases"].as_array().unwrap() {
++        let operator = row["operator"].as_str().unwrap();
++        let session = Session::new();
++        let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++        let mut caller = OriginalJobFixtureCaller::admit(OperationId(97217), Generation(1), stock(), || Some(1000), 1500, 32768);
++        let before = session_state(&session);
++        let discarded = (0..64)
++            .find(|&cancel_after| {
++                let published = cancelled_after(&registry, operator, call_input(row), &mut caller, cancel_after);
++                if !published {
++                    assert_eq!(session_state(&session), before, "{operator}: cancel after {cancel_after} turns");
++                }
++                published
++            })
++            .expect("the call publishes when it is not cancelled");
++        assert!(discarded > 2, "{operator}: no turn lies between the call and its answer");
++        assert!(session_state(&session).0.len() > before.0.len(), "{operator}");
++        caller.retire(stock());
++    }
+ }
+ 
+-/// 🧺️ A call with several answers is told exactly what it created: no operand, no element of an operand and nothing
+-/// another thread created meanwhile. Giving those back leaves everything someone else holds.
++/// 🚱️ A call or publication whose turn is refused memory or items does not happen, so discarding it writes nothing.
+ #[test]
+-fn a_call_with_several_answers_is_told_only_what_it_created() {
+-    let session = Session::new();
+-    let operand = session.with_kernel(|kernel| Ok(kernel.box_prim_sync(1.0, 1.0, 1.0).unwrap())).unwrap();
+-    let live = || session.with_kernel_read(|kernel| Ok(kernel.live_handles())).unwrap();
+-    let copy = || session.with_kernel(|kernel| Ok(kernel.copy_shape_sync(&operand).unwrap().as_str().to_string())).unwrap();
+-    let ((first, faces, foreign, second), held) = semio_s_spatial_kernel_semio_session::recording_created(|| {
+-        let first = copy();
+-        let faces = session.with_kernel(|kernel| Ok(kernel.deconstruct_sync(&operand).unwrap().faces)).unwrap();
+-        let foreign = std::thread::scope(|scope| scope.spawn(copy).join().unwrap());
+-        (first, faces, foreign, copy())
+-    });
+-    assert_eq!(held.iter().collect::<std::collections::BTreeSet<_>>(), [&first, &second].into_iter().collect());
+-    for handle in &held {
+-        session.dispose_geometry(handle).unwrap();
++fn a_refused_turn_publishes_nothing() {
++    let _direct = semio_s_plugin_flow_brep::direct_routes_only();
++    for row in discarded_calls()["cases"].as_array().unwrap() {
++        let operator = row["operator"].as_str().unwrap();
++        let session = Session::new();
++        let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++        let mut caller = OriginalJobFixtureCaller::admit(OperationId(97218), Generation(1), stock(), || Some(1000), 1500, 32768);
++        let before = session_state(&session);
++        let mut input = Some(call_input(row));
++        let mut plan = OperatorPlanCursor::new();
++        let mut job = Some((0..10000).find_map(|_| match registry.dispatch_job(operator, &mut input, &mut plan, stock()).unwrap() {
++            OperatorPlanStep::Working => None,
++            OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(job)) => Some(job),
++            _ => panic!("{operator} must have a retained route"),
++        }).expect("the call is admitted"));
++        let mut turn = |job: &mut Box<dyn OperatorJob>, grant: Grant| {
++            caller.turn(grant, |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
++                assert!(matches!(job.step(cx), Ok((OperatorJobStep::Working(_), _))), "{operator} answered without a funded turn");
++                Ok(())
++            }))).unwrap();
++        };
++        turn(job.as_mut().unwrap(), stock());
++        turn(job.as_mut().unwrap(), Grant { maximum_capacity_bytes: 0, ..stock() });
++        turn(job.as_mut().unwrap(), stock());
++        assert_eq!(session_state(&session), before, "{operator}: the call published");
++        turn(job.as_mut().unwrap(), Grant { maximum_items: 0, ..stock() });
++        job.as_mut().unwrap().cancel();
++        let (mut born, mut free) = (0, 0);
++        close_live_job(&mut job, &mut caller, &mut born, &mut free);
++        assert_eq!(session_state(&session), before, "{operator}");
++        caller.retire(stock());
+     }
+-    let left = live();
+-    assert!(left.contains(operand.as_str()) && left.contains(&foreign) && faces.iter().all(|face| left.contains(face.as_str())));
+-    assert!(!left.contains(&first) && !left.contains(&second));
+ }
+ 
+-/// 🧠️ An answer whose publication is refused memory is thrown away with every handle the call created.
++thread_local! {
++    static INTERRUPTED: std::cell::RefCell<(Option<Session>, Option<Box<dyn Fn()>>)> = const { std::cell::RefCell::new((None, None)) };
++}
++
++struct Interrupted;
++
++impl Interrupted {
++    fn session() -> Session {
++        INTERRUPTED.with_borrow(|(session, _)| session.clone().expect("the law lends its session"))
++    }
++}
++
++impl neural_engine::Operator for Interrupted {
++    fn evaluate(&self, _: &Dictionary) -> Result<Dictionary, EvalError> {
++        if let Some(interrupt) = INTERRUPTED.with_borrow_mut(|(_, interrupt)| interrupt.take()) {
++            interrupt();
++        }
++        Self::session().with_kernel(|kernel| Ok(kernel.box_prim_sync(1.0, 1.0, 1.0).unwrap()))?;
++        Ok(Dictionary::new())
++    }
++    fn evaluate_aside(&self, input: &Dictionary) -> (Result<Dictionary, EvalError>, Option<Box<dyn std::any::Any + Send>>) {
++        let (result, aside) = Self::session().call_aside(|| self.evaluate(input)).unwrap();
++        (result, Some(Box::new(aside)))
++    }
++    fn publish_aside(&self, unpublished: &mut dyn std::any::Any) -> Result<std::task::Poll<bool>, EvalError> {
++        Self::session().publish_aside(unpublished.downcast_mut().expect("the call left its writes"))
++    }
++    fn step_plan(&self, input: Dictionary, grant: Grant) -> Result<(OperatorPlanAdmission, Progress), (EvalError, Dictionary)> {
++        neural_engine::admit_direct(Box::new(Interrupted), input, grant)
++    }
++    fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
++    fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(neural_engine::direct_route_bytes(0)) }
++    fn next_plan_release_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
++    fn next_plan_depth_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(1) }
++}
++
++/// 🛑️ A cancel before the call, while it runs or after it and before the publication publishes nothing; a write by
++/// someone else between call and publication makes the call run again, and another publication's unnamed topology makes
++/// the answer wait.
+ #[test]
+-fn an_answer_refused_memory_gives_back_everything_it_created() {
+-    let _direct = semio_s_plugin_flow_brep::direct_routes_only();
+-    let session = Session::new();
+-    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
+-    let mut caller = OriginalJobFixtureCaller::admit(OperationId(97218), Generation(1), stock(), || Some(1000), 1500, 32768);
+-    let live = || session.with_kernel_read(|kernel| Ok(kernel.live_handles())).unwrap();
+-    let sides = Dictionary::new().insert("width", number(2.0)).insert("depth", number(3.0)).insert("height", number(4.0));
+-    let before = live();
+-    let mut input = Some(sides);
+-    let mut plan = OperatorPlanCursor::new();
+-    let mut job = Some((0..10000).find_map(|_| match registry.dispatch_job("brep.prim3d.box", &mut input, &mut plan, stock()).unwrap() {
+-        OperatorPlanStep::Working => None,
+-        OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(job)) => Some(job),
+-        _ => panic!("the box must have a retained route"),
+-    }).expect("the box is admitted"));
+-    let mut turn = |job: &mut Box<dyn OperatorJob>, grant: Grant| {
+-        let mut done = false;
+-        caller.turn(grant, |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
+-            done = match job.step(cx) {
+-                Ok((OperatorJobStep::Done(output), _)) => {
+-                    drop(neural_engine::ColdOwner::new(output));
+-                    true
+-                }
+-                _ => false,
+-            };
+-            Ok(())
+-        }))).unwrap();
+-        done
+-    };
+-    for _ in 0..200000 {
+-        if live() != before {
+-            break;
++fn a_cancel_around_the_call_publishes_nothing() {
++    use neural_engine::Operator;
++    for (index, at) in discarded_calls()["cancel"].as_array().unwrap().iter().enumerate() {
++        let at = at.as_str().unwrap();
++        let session = Session::new();
++        INTERRUPTED.set((Some(session.clone()), None));
++        let mut caller = OriginalJobFixtureCaller::admit(OperationId(97221 + index as u64), Generation(1), stock(), || Some(1000), 1500, 32768);
++        let Ok((OperatorPlanAdmission::Job(job), _)) = Interrupted.step_plan(Dictionary::new(), stock()) else { panic!("a retained route") };
++        let mut job = Some(job);
++        let token = caller.cancel().clone();
++        let mut turn = |job: &mut Box<dyn OperatorJob>| {
++            let mut ended = None;
++            caller.turn(stock(), |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
++                ended = match job.step(cx) {
++                    Ok((OperatorJobStep::Done(output), _)) => {
++                        drop(neural_engine::ColdOwner::new(output));
++                        Some(true)
++                    }
++                    Ok((OperatorJobStep::Cancelled(_), _)) => Some(false),
++                    Ok((OperatorJobStep::Working(_), _)) => None,
++                    other => panic!("{at}: {:?}", other.err()),
++                };
++                Ok(())
++            }))).unwrap();
++            ended
++        };
++        let before = session_state(&session);
++        assert_eq!(turn(job.as_mut().unwrap()), None);
++        match at {
++            "before" => job.as_mut().unwrap().cancel(),
++            "during" => {
++                let token = token.clone();
++                INTERRUPTED.with_borrow_mut(|(_, interrupt)| *interrupt = Some(Box::new(move || token.cancel_now())));
++            }
++            _ => {}
+         }
+-        assert!(!turn(job.as_mut().unwrap(), stock()), "the answer was published before its handles could be seen");
++        let mut ended = turn(job.as_mut().unwrap());
++        assert_eq!(session_state(&session), before, "{at}: the call published");
++        if at == "after" {
++            job.as_mut().unwrap().cancel();
++        }
++        if at == "overtaken" {
++            session.with_kernel(|kernel| Ok(kernel.box_prim_sync(2.0, 2.0, 2.0).unwrap())).unwrap();
++        }
++        let overtaken = session_state(&session);
++        if at == "held" {
++            session.with_listing(|kernel| Ok(kernel.native_mut().unpublished_topology += 1)).unwrap();
++            for _ in 0..3 {
++                ended = turn(job.as_mut().unwrap());
++                assert_eq!((ended, session_state(&session)), (None, overtaken.clone()), "{at}");
++            }
++            session.with_listing(|kernel| Ok(kernel.native_mut().unpublished_topology -= 1)).unwrap();
++        }
++        for _ in 0..8 {
++            if ended.is_some() { break; }
++            ended = turn(job.as_mut().unwrap());
++        }
++        let published = matches!(at, "never" | "overtaken" | "held");
++        assert_eq!(ended, Some(published), "{at}");
++        if published {
++            assert_eq!(session_state(&session).0.len(), overtaken.0.len() + 1, "{at}");
++        } else {
++            assert_eq!(session_state(&session), before, "{at}");
++        }
++        let (mut born, mut free) = (0, 0);
++        close_live_job(&mut job, &mut caller, &mut born, &mut free);
++        caller.retire(stock());
++        INTERRUPTED.set((None, None));
++        session.close();
+     }
+-    assert!(live() != before, "the call never ran");
+-    assert!(!turn(job.as_mut().unwrap(), Grant { maximum_capacity_bytes: 0, maximum_items: 0, ..stock() }));
+-    job.as_mut().unwrap().cancel();
+-    let (mut born, mut free) = (0, 0);
+-    close_live_job(&mut job, &mut caller, &mut born, &mut free);
+-    assert_eq!(live(), before);
+-    caller.retire(stock());
++}
++
++/// 🐑️ Only a call that writes geometry runs on a copy of the kernel: a read leaves nothing to publish and a listing only
++/// its entries, which are out of the registry until they are published.
++#[test]
++fn only_a_writing_call_copies_the_kernel() {
++    let session = Session::new();
++    let solid = session.with_kernel(|kernel| Ok(kernel.box_prim_sync(1.0, 1.0, 1.0).unwrap())).unwrap();
++    let before = session_state(&session);
++    let (_, read) = session.call_aside(|| session.with_kernel_read(|kernel| Ok(kernel.live_handles().len())).unwrap()).unwrap();
++    assert!(read.wrote_nothing() && !read.copied_the_kernel());
++    let (shells, mut listed) = session.call_aside(|| session.with_listing(|kernel| Ok(kernel.solid_shells_sync(&solid).unwrap())).unwrap()).unwrap();
++    assert!(!listed.wrote_nothing() && !listed.copied_the_kernel());
++    assert_eq!(session_state(&session), before);
++    assert_eq!(session.publish_aside(&mut listed).unwrap(), std::task::Poll::Ready(true));
++    assert_eq!(session_state(&session).0.len(), before.0.len() + shells.len());
++    let (_, written) = session.call_aside(|| session.with_kernel(|kernel| Ok(kernel.box_prim_sync(1.0, 1.0, 1.0).unwrap())).unwrap()).unwrap();
++    assert!(written.copied_the_kernel());
++    session.close();
+ }
+ 
++/// 🛋️ A slot another job reserved between a call and its publication is still reserved after it.
++#[test]
++fn publishing_keeps_every_reservation() {
++    let session = Session::new();
++    let (_, mut aside) = session.call_aside(|| session.with_kernel(|kernel| Ok(kernel.box_prim_sync(1.0, 1.0, 1.0).unwrap())).unwrap()).unwrap();
++    let room = |session: &Session| session.with_kernel_read(|kernel| Ok((kernel.native().body.vertices.room(), kernel.native().live.room().0))).unwrap();
++    session.with_listing(|kernel| {
++        let native = kernel.native_mut();
++        while native.body.vertices.room() == 0 {
++            native.body.vertices.reserve_insert_step(stock()).unwrap();
++        }
++        while native.live.room().0 == 0 {
++            native.live.reserve_insert_step(&"0".repeat(64), stock()).unwrap();
++        }
++        Ok(())
++    }).unwrap();
++    let reserved = room(&session);
++    assert!(reserved.0 > 8 && reserved.1 > 0, "{reserved:?}");
++    assert_eq!(session.publish_aside(&mut aside).unwrap(), std::task::Poll::Ready(true));
++    let kept = room(&session);
++    assert!(kept.0 >= reserved.0 && kept.1 >= reserved.1, "{kept:?} after {reserved:?}");
++    session.close();
++}
++
+ fn stock_file() -> serde_json::Value {
+     serde_json::from_str(include_str!("🔣️route-stock.json")).unwrap()
+ }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🧲️features-intersect-evaluate-and-topology/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🧲️features-intersect-evaluate-and-topology/🦀️.rs
+@@ -215,7 +215,7 @@
+     retained_geometry_job!(CurveCurve);
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel(|kernel| {
++        self.0.with_kernel_read(|kernel| {
+             let (a, b) = (read_geometry(input, "a")?, read_geometry(input, "b")?);
+             let hits = kernel.original_curve_curve_hits(a.as_str(), b.as_str(), read_channel_number(input, "tolerance")?)?;
+             Ok(channel_output("points", hit_list(hits.into_iter().flatten().map(|(point, first, second, tangent)| {
+@@ -235,7 +235,7 @@
+     retained_geometry_job!(CurveSurface);
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel(|kernel| {
++        self.0.with_kernel_read(|kernel| {
+             let (curve, surface) = (read_geometry(input, "curve")?, read_geometry(input, "surface")?);
+             let hits = kernel.original_curve_plane_hits(curve.as_str(), surface.as_str(), read_channel_number(input, "tolerance")?)?;
+             Ok(channel_output("points", hit_list(hits.into_iter().flatten().map(|(point, parameter, u, v)| {
+@@ -406,7 +406,7 @@
+     retained_geometry_job!(Shells);
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel(|kernel| {
++        self.0.with_listing(|kernel| {
+             let shells = kernel.solid_shells(&read_geometry(input, "solid")?).map_err(|error| map_kernel_error(&error))?;
+             let list = geometry_list(kernel, shells)?;
+             Ok(Dictionary::new().insert("shells", Value::Dictionary(list)))
+@@ -421,7 +421,7 @@
+     retained_geometry_job!(Compound);
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel(|kernel| {
++        self.0.with_listing(|kernel| {
+             let solids = read_geometry_list(input, "solids")?;
+             let handle = kernel.compound(&solids).map_err(|error| map_kernel_error(&error))?;
+             Ok(channel_output("compound", geometry_dict(kernel, &handle)?))
+@@ -437,7 +437,7 @@
+     retained_geometry_job!(Explode);
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel(|kernel| {
++        self.0.with_listing(|kernel| {
+             let solids = kernel.explode(&read_geometry(input, "compound")?).map_err(|error| map_kernel_error(&error))?;
+             let list = geometry_list(kernel, solids)?;
+             Ok(Dictionary::new().insert("solids", Value::Dictionary(list)))
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🦀️.rs
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🦀️.rs
+@@ -47,7 +47,7 @@
+ #[path = "🧠️session-core/🦀️.rs"]
+ mod session_core;
+ use session_core::{controlled, ownership_advance, ownership_busy, ownership_progress, record_shell, settled_poll, settled_step, shell_bytes, spend_event, SessionRetirement, SessionState, ShellAllocator, ShellArc};
+-pub use session_core::{created_since, mesh_payload_bytes, recording_created, GeometryOperations, Session, SessionCapture};
++pub use session_core::{created_since, mesh_payload_bytes, Aside, GeometryOperations, Session, SessionCapture};
+ pub use semio_s_spatial_kernel_semio_mesh_export::{CertifiedBrepPayload, NativeGlbExport, NativeMeshExport};
+ 
+ /// 📤️ Exports tessellated shapes as one GLB mesh.
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs
+@@ -10,22 +10,35 @@
+ use brep_engine::{SolidPatternPublication, SolidPatternRecipe};
+ use brep_engine::{MeshDecode, MeshPublication};
+ 
+-thread_local! { static CREATED: std::cell::RefCell<Option<Vec<String>>> = const { std::cell::RefCell::new(None) }; }
+-
+-/// 🧾️ Runs `run` and names the geometry this thread's kernel calls created in it. Elements merely registered from
+-/// topology that existed before a call are not named: another holder may have the same handle.
+-pub fn recording_created<T>(run: impl FnOnce() -> T) -> (T, Vec<String>) {
+-    let outer = CREATED.replace(Some(Vec::new()));
+-    let result = run();
+-    (result, CREATED.replace(outer).unwrap_or_default())
+-}
+-
+ /// 🌱️ Whether `handle` names topology labelled at or after `floor`, a former next label of the kernel.
+ pub fn created_since(kernel: &Brep, handle: &str, floor: u64) -> bool {
+     kernel.label_of(&brep_engine::GeometryHandle(handle.into())).is_some_and(|label| label.0 >= floor)
+ }
+ 
+-trait GeometryPublication {
++/// 🫥️ What a call wrote and has not published, and the claims it moved.
++pub struct Aside {
++    written: Written,
++    base: brep_engine::BrepWriteStamp,
++    claimed: Vec<String>,
++    dropped: Vec<String>,
++}
++
++enum Written {
++    Nothing,
++    Listed(brep_engine::BrepListing),
++    Copied(Box<Brep>),
++}
++
++impl Aside {
++    /// 🕳️ Whether there is nothing to publish.
++    pub fn wrote_nothing(&self) -> bool { matches!(self.written, Written::Nothing) }
++    /// 🐑️ Whether the call asked to write the body and so ran on a copy of the kernel.
++    pub fn copied_the_kernel(&self) -> bool { matches!(self.written, Written::Copied(_)) }
++}
++
++thread_local! { static ARMED: std::cell::RefCell<Option<(usize, Option<Box<Brep>>)>> = const { std::cell::RefCell::new(None) }; }
++
++trait GeometryPublication {
+     fn handle(&self) -> &str;
+     fn demand(&self, kernel: &Brep, copy: usize) -> Result<RetirementDemand, ValueError>;
+     fn reserve(&self, kernel: &mut Brep, grant: RetainedCloneGrant) -> Result<RetainedCloneProgress, ValueError>;
+@@ -341,6 +354,7 @@
+ pub(super) fn with_open_kernel<T>(&self, run: impl FnOnce(&mut Brep) -> Result<T, ValueError>) -> Result<T, ValueError> {
+     if self.is_closed() { return Err(ownership_busy()); }
+     let mut kernel = self.kernel().try_lock().map_err(|_| ownership_busy())?;
++    self.copy_before_write(&mut kernel);
+     run(&mut kernel)
+ }
+ pub(super) fn mesh_cache(&self) -> &RetainedOwnerGate<ManuallyDrop<MeshCache>> { &self.state.mesh_cache }
+@@ -353,16 +367,99 @@
+     if let Ok(mut cache)=self.mesh_cache().try_lock() {for (key,cached) in cache.slot_entries_mut() {if key.0==handle {cached.valid=false;}}}
+ }
+ pub fn with_kernel<T>(&self, f: impl FnOnce(&mut Brep) -> Result<T, EvalError>) -> Result<T, EvalError> {
++    self.claimed_turn(true, f)
++}
++/// 📇️ [`Session::with_kernel`] for a call that only registers handles over existing topology, or a compound over its
++/// members: it writes no geometry, so a call aside copies nothing for it.
++pub fn with_listing<T>(&self, f: impl FnOnce(&mut Brep) -> Result<T, EvalError>) -> Result<T, EvalError> {
++    self.claimed_turn(false, f)
++}
++fn copy_before_write(&self, kernel: &mut Brep) {
++    ARMED.with_borrow_mut(|armed| {
++        if let Some((family, original @ None)) = armed {
++            if *family == std::ptr::from_ref(self.kernel()) as usize {
++                let mut copy = Box::new(kernel.fork());
++                kernel.swap_written(&mut copy);
++                *original = Some(copy);
++            }
++        }
++    });
++}
++fn claimed_turn<T>(&self, writes: bool, f: impl FnOnce(&mut Brep) -> Result<T, EvalError>) -> Result<T, EvalError> {
+     let mut claims = self.state.claims.try_lock().map_err(|_| EvalError::InvalidInput("geometry claims owner busy".into()))?;
+     let mut guard = self.kernel().try_lock().map_err(|_| EvalError::InvalidInput("brep kernel owner busy".into()))?;
+     if self.is_closed() { return Err(EvalError::InvalidInput("geometry.session-closed".into())); }
+-    let (before, floor) = (guard.live_handles(), guard.representation().labels.next());
++    if writes { self.copy_before_write(&mut guard); }
++    let before = guard.live_handles();
+     let result = f(&mut guard);
+     let minted: Vec<String> = guard.live_handles().difference(&before).cloned().collect();
+-    CREATED.with_borrow_mut(|created| if let Some(created) = created { created.extend(minted.iter().filter(|handle| created_since(&guard, handle, floor)).cloned()) });
+     claims.entry(self.state.authority).or_default().extend(minted);self.claims_changed();
+     result
+ }
++/// 🫥️ Runs `run` and takes everything it wrote back out before returning, so the session is as it was until
++/// [`Session::publish_aside`]. Reads copy nothing and listings only take their entries back; the first write of geometry
++/// moves the call onto a copy of the kernel. Kernel turns of one session family run on one thread.
++pub fn call_aside<T>(&self, run: impl FnOnce() -> T) -> Result<(T, Aside), EvalError> {
++    let busy = || EvalError::InvalidInput("geometry owner busy".into());
++    let claimed_now = |claims: &FamilyClaims| claims.get(&self.state.authority).map(|own| own.iter().cloned().collect::<BTreeSet<String>>()).unwrap_or_default();
++    let (before, labels) = {
++        let claims = self.state.claims.try_lock().map_err(|_| busy())?;
++        let guard = self.kernel().try_lock().map_err(|_| busy())?;
++        if self.is_closed() { return Err(EvalError::InvalidInput("geometry.session-closed".into())); }
++        (claimed_now(&claims), guard.representation().labels.clone())
++    };
++    let outer = ARMED.replace(Some((std::ptr::from_ref(self.kernel()) as usize, None)));
++    let result = run();
++    let original = ARMED.replace(outer).and_then(|(_, original)| original);
++    let mut claims = self.state.claims.try_lock().expect("geometry claims");
++    let mut guard = self.kernel().try_lock().expect("geometry kernel");
++    let after = claimed_now(&claims);
++    let claimed: Vec<String> = after.difference(&before).cloned().collect();
++    let dropped: Vec<String> = before.difference(&after).cloned().collect();
++    let written = match original {
++        Some(mut kernel) => {
++            guard.swap_written(&mut kernel);
++            Written::Copied(kernel)
++        }
++        None if claimed.is_empty() => Written::Nothing,
++        None => Written::Listed(guard.take_listing(&claimed, labels).map_err(|error| EvalError::InvalidInput(error.to_string()))?),
++    };
++    self.move_claims(&mut claims, &dropped, &claimed);
++    let base = guard.write_stamp();
++    drop((guard, claims));
++    for handle in &claimed {
++        self.evict_mesh_cache_for_handle(handle);
++    }
++    Ok((result, Aside { written, base, claimed, dropped }))
++}
++/// 📬️ Publishes what [`Session::call_aside`] took out. `Pending` while a copy would have to replace a body that holds the
++/// unnamed topology of another publication; `Ready(false)`, publishing nothing, when the kernel was written since.
++pub fn publish_aside(&self, aside: &mut Aside) -> Result<std::task::Poll<bool>, EvalError> {
++    let busy = || EvalError::InvalidInput("geometry owner busy".into());
++    let refused = |error: ValueError| EvalError::InvalidInput(error.to_string());
++    let mut claims = self.state.claims.try_lock().map_err(|_| busy())?;
++    let mut guard = self.kernel().try_lock().map_err(|_| busy())?;
++    if self.is_closed() { return Err(EvalError::InvalidInput("geometry.session-closed".into())); }
++    if aside.copied_the_kernel() && guard.open_publications() > 0 { return Ok(std::task::Poll::Pending); }
++    if guard.write_stamp() != aside.base { return Ok(std::task::Poll::Ready(false)); }
++    match &mut aside.written {
++        Written::Nothing => {}
++        Written::Listed(listing) => guard.put_listing(listing).map_err(refused)?,
++        Written::Copied(kernel) => {
++            if kernel.write_stamp() != aside.base { guard.adopt_written(kernel).map_err(refused)?; }
++        }
++    }
++    self.move_claims(&mut claims, &aside.claimed, &aside.dropped);
++    Ok(std::task::Poll::Ready(true))
++}
++fn move_claims(&self, claims: &mut FamilyClaims, added: &[String], removed: &[String]) {
++    let own = claims.entry(self.state.authority).or_default();
++    own.extend(added.iter().cloned());
++    for handle in removed {
++        own.remove(handle);
++    }
++    self.claims_changed();
++}
+ /// 🎯️ Plans an analytic curve without scanning or copying session handles.
+ pub fn plan_analytic_curve(&self, parameters: brep_engine::AnalyticCurveParameters) -> Result<brep_engine::AnalyticPublication, ValueError> {
+     self.with_open_kernel(|kernel| kernel.plan_analytic_curve(parameters))
+@@ -1442,15 +1539,22 @@
+ pub fn step_mesh_import(&self,cursor:&mut brep_engine::MeshImportCursor,budget:usize)->Result<Option<GeometryHandle>,EvalError> {
+     if self.is_closed() {return Err(EvalError::InvalidInput("geometry.session-closed".into()));}
+     let mut claims=self.state.claims.try_lock().map_err(|_|EvalError::InvalidInput("geometry claims owner busy".into()))?;let mut guard=self.kernel().try_lock().map_err(|_|EvalError::InvalidInput("brep kernel owner busy".into()))?;
++    self.copy_before_write(&mut guard);
+     let result=guard.step_mesh_import_sync(cursor,budget).map_err(|error|map_kernel_error(&error))?;
+     if let Some(handle)=&result {claims.entry(self.state.authority).or_default().insert(handle.as_str().to_string());self.claims_changed();}Ok(result)
+ }
+ /// 🪜️ Advances a staged operation and claims exactly the handles it publishes, so a unit never copies the live handle set.
+ pub fn step_staged_operation(&self,job:&mut brep_engine::BrepStagedOperation,budget:usize)->Result<brep_engine::BrepStagedStep,EvalError> {
++    self.step_staged_operation_read(job,budget,|_,_|()).map(|(step,_)|step)
++}
++/// 📨️ [`Session::step_staged_operation`] that also reads a published result under the same kernel owner, so no other
++/// thread can refuse the answer between the publication and its reading.
++pub fn step_staged_operation_read<T>(&self,job:&mut brep_engine::BrepStagedOperation,budget:usize,read:impl FnOnce(&Brep,&[GeometryHandle])->T)->Result<(brep_engine::BrepStagedStep,Option<T>),EvalError> {
+     if self.is_closed() {return Err(EvalError::InvalidInput("geometry.session-closed".into()));}
+     let mut claims=self.state.claims.try_lock().map_err(|_|EvalError::InvalidInput("geometry claims owner busy".into()))?;let mut guard=self.kernel().try_lock().map_err(|_|EvalError::InvalidInput("brep kernel owner busy".into()))?;
++    self.copy_before_write(&mut guard);
+     let step=guard.step_staged_operation_sync(job,budget).map_err(|error|map_kernel_error(&error))?;
+-    if let brep_engine::BrepStagedStep::Ready(handles)=&step {claims.entry(self.state.authority).or_default().extend(handles.iter().map(|handle|handle.as_str().to_string()));self.claims_changed();}Ok(step)
++    let answer=if let brep_engine::BrepStagedStep::Ready(handles)=&step {claims.entry(self.state.authority).or_default().extend(handles.iter().map(|handle|handle.as_str().to_string()));self.claims_changed();Some(read(&guard,handles))} else {None};Ok((step,answer))
+ }
+ /// ♻️ Releases an abandoned staged operation and its publication hold without copying handles.
+ pub fn close_staged_operation(&self,job:&mut brep_engine::BrepStagedOperation)->Result<(),ValueError>{self.with_open_kernel(|kernel|{kernel.close_staged_operation_sync(job);Ok(())})}
+@@ -1663,6 +1767,7 @@
+     if self.is_closed() { return Err("geometry.session-closed".into()); }
+     if claims.iter().any(|(authority, handles)| *authority != self.state.authority && handles.contains(handle)) { return Err("geometry.handle-retained-by-other-authority".into()); }
+     let mut kernel = self.kernel().try_lock().map_err(|_| "geometry kernel owner busy")?;
++    self.copy_before_write(&mut kernel);
+     kernel.dispose(&GeometryHandle(handle.into()));
+     if let Some(own) = claims.get_mut(&self.state.authority) { own.remove(handle); self.claims_changed();}
+     self.evict_mesh_cache_for_handle(handle);
+--- a/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🦀️.rs
+@@ -63,6 +63,14 @@
+     pub fn fits(self, grant: RetainedCloneGrant) -> bool {
+         self.copied_items <= grant.maximum_items && self.copied_bytes <= grant.maximum_copy_bytes && self.retained_capacity_bytes <= grant.maximum_capacity_bytes && self.released_bytes <= grant.maximum_release_bytes
+     }
++
++    /// 💸️ Takes out of this owed receipt what `grant` can post now and keeps the rest owed: an effect that is already
++    /// irrevocable is stated over several turns instead of being refused.
++    pub fn instalment(&mut self, grant: RetainedCloneGrant) -> Self {
++        let paid = Self { copied_items: self.copied_items.min(grant.maximum_items), copied_bytes: self.copied_bytes.min(grant.maximum_copy_bytes), retained_capacity_bytes: self.retained_capacity_bytes.min(grant.maximum_capacity_bytes), released_bytes: self.released_bytes.min(grant.maximum_release_bytes) };
++        *self = Self { copied_items: self.copied_items - paid.copied_items, copied_bytes: self.copied_bytes - paid.copied_bytes, retained_capacity_bytes: self.retained_capacity_bytes - paid.retained_capacity_bytes, released_bytes: self.released_bytes - paid.released_bytes };
++        paid
++    }
+ }
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum RetainedCloneStep {
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🧪️tests/💸️instalments.json
+@@ -0,0 +1,7 @@
++{
++  "cases": [
++    { "id": "within-the-grant", "grant": { "copiedItems": 1, "copiedBytes": 0, "retainedCapacityBytes": 1024, "releasedBytes": 1024 }, "owed": { "copiedItems": 1, "copiedBytes": 0, "retainedCapacityBytes": 512, "releasedBytes": 0 }, "instalments": [{ "copiedItems": 1, "copiedBytes": 0, "retainedCapacityBytes": 512, "releasedBytes": 0 }] },
++    { "id": "capacity-above-the-grant", "grant": { "copiedItems": 1, "copiedBytes": 0, "retainedCapacityBytes": 1024, "releasedBytes": 1024 }, "owed": { "copiedItems": 1, "copiedBytes": 0, "retainedCapacityBytes": 2560, "releasedBytes": 100 }, "instalments": [{ "copiedItems": 1, "copiedBytes": 0, "retainedCapacityBytes": 1024, "releasedBytes": 100 }, { "copiedItems": 0, "copiedBytes": 0, "retainedCapacityBytes": 1024, "releasedBytes": 0 }, { "copiedItems": 0, "copiedBytes": 0, "retainedCapacityBytes": 512, "releasedBytes": 0 }] },
++    { "id": "release-above-the-grant", "grant": { "copiedItems": 1, "copiedBytes": 0, "retainedCapacityBytes": 1024, "releasedBytes": 1024 }, "owed": { "copiedItems": 1, "copiedBytes": 0, "retainedCapacityBytes": 10, "releasedBytes": 2000 }, "instalments": [{ "copiedItems": 1, "copiedBytes": 0, "retainedCapacityBytes": 10, "releasedBytes": 1024 }, { "copiedItems": 0, "copiedBytes": 0, "retainedCapacityBytes": 0, "releasedBytes": 976 }] }
++  ]
++}
+--- a/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🧪️tests/🦀️.rs
+@@ -16,3 +16,20 @@
+  assert!(admit_retained_clone_close(grant,RetainedCloneStep::Complete(progress),true,"fixture retained owner").is_ok());
+  assert!(admit_retained_clone_close(grant,RetainedCloneStep::Progress(progress),false,"fixture retained owner").is_ok());
+ }
++
++#[test]
++fn an_owed_receipt_is_paid_in_instalments_that_fit_and_add_up(){
++ let law:serde_json::Value=serde_json::from_str(include_str!("💸️instalments.json")).unwrap();
++ for case in law["cases"].as_array().unwrap(){
++  let read=|value:&serde_json::Value|serde_json::from_value::<RetainedCloneProgress>(value.clone()).unwrap();
++  let limit=read(&case["grant"]);
++  let grant=RetainedCloneGrant{maximum_items:limit.copied_items,maximum_copy_bytes:limit.copied_bytes,maximum_capacity_bytes:limit.retained_capacity_bytes,maximum_release_bytes:limit.released_bytes,maximum_depth:1};
++  let mut owed=read(&case["owed"]);
++  for expected in case["instalments"].as_array().unwrap(){
++   let paid=owed.instalment(grant);
++   assert!(paid.fits(grant));
++   assert_eq!(paid,read(expected),"{}",case["id"]);
++  }
++  assert_eq!(owed,RetainedCloneProgress::default(),"{}",case["id"]);
++ }
++}
+--- a/🧰️framework/🔨️modules/🌱️value/📋️list/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/📋️list/🦀️.rs
+@@ -458,8 +458,26 @@
+                 index += 1;
+             } else {
+                 drop(self.remove(index));
++            }
++        }
++    }
++
++    /// 🪑️ The reserved slots no value occupies yet.
++    pub fn room(&self) -> usize {
++        self.capacity - self.length
++    }
++
++    /// 🛋️ Cold-reserves until at least `room` slots are free, so a reservation made against another copy of this list still
++    /// holds here.
++    pub fn reserve_room(&mut self, room: usize) -> Result<(), PagedListError> {
++        let target = self.length.saturating_add(room).min(N);
++        while self.capacity < target {
++            let bytes = self.next_page_allocation_bytes()?;
++            if !self.reserve_page(bytes).map_err(PagedListAllocationError::refusal)?.progressed {
++                return Err(PagedListError { kind: PagedListRefusalKind::InvariantViolated, reason: "paged list room reservation did not progress" });
+             }
+         }
++        Ok(())
+     }
+ 
+     pub fn next_allocation_bytes(&self) -> Result<usize, PagedListError> {
+--- a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/🔁️fold/🗂️index/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/🔁️fold/🗂️index/🦀️.rs
+@@ -24,6 +24,14 @@
+ impl<K:Ord,V> HistoryFoldIndex<K,V> {
+     pub fn new()->Self { Self::default() }
+     pub fn len(&self)->usize { self.count(self.root) }
++    /// 🪑️ How many rows and how many displaced keys fit without a further allocation.
++    pub fn room(&self)->(usize,usize) {(self.nodes.room()+(self.nodes.len()-self.len()),self.displaced_keys.room())}
++    /// 🛋️ Cold-reserves until [`Self::room`] is at least `room`.
++    pub fn reserve_room(&mut self,(rows,displaced):(usize,usize))->Result<(),ValueError> {
++        let free=self.nodes.len()-self.len();
++        self.nodes.reserve_room(rows.saturating_sub(free)).map_err(|error|index_page_refusal(error.kind,error.reason))?;
++        self.displaced_keys.reserve_room(displaced).map_err(|error|index_page_refusal(error.kind,error.reason))
++    }
+     pub fn is_empty(&self)->bool { self.root.is_none() }
+     /// 🪹️ Clears the logical root while retaining every original slot for explicit retirement.
+     pub fn clear(&mut self){self.root=None;self.mark_mutation();}
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+@@ -60,7 +60,7 @@
+ 
+ #[path = "🧠️brep-session-state/🦀️.rs"]
+ mod brep_session_state;
+-pub use brep_session_state::{Brep, BrepBooleanAdmission, BrepBooleanJob, BrepBooleanStep};
++pub use brep_session_state::{Brep, BrepBooleanAdmission, BrepBooleanJob, BrepBooleanStep, BrepListing, BrepWriteStamp};
+ 
+ use semio_framework_3d_brep_native_registry::{BrepRegistry, Entity, entity_roots, evec, pnt, require_direction, require_finite_scalar, require_finite_vector, require_scale_factor, vec3};
+ pub use semio_framework_3d_brep_native_registry::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanPreparation, CertifiedBooleanResult, BorePreviewSource, BoxFinish, HelixWireRecipe, PolygonWirePublication, PolygonWireRecipe, CuboidSew, PrismDraft, SolidExchangeBoundary, SolidPublication, VertexPublication};
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️brep-session-state/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️brep-session-state/🦀️.rs
+@@ -69,6 +69,79 @@
+     }
+ }
+ 
++/// 🔖️ Moves with every registration, retirement, label and arena insertion of a session.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct BrepWriteStamp {
++    live: u64,
++    shapes: u64,
++    labels: u64,
++    unpublished: usize,
++    entities: semio_framework_3d_brep_representation::topology::EntityCounts,
++}
++
++/// 📇️ Registry entries a call added over existing topology, taken back out until it is published.
++pub struct BrepListing {
++    entries: Vec<(String, Entity)>,
++    labels: semio_framework_3d_brep_representation::topology::history::LabelSource,
++}
++
++impl Brep {
++    /// 🚧️ How many publications have topology in the body that no handle names yet.
++    pub fn open_publications(&self) -> usize {
++        self.native.unpublished_topology
++    }
++
++    /// 📥️ Takes over what `written` holds, a [`Brep::fork`] of this session, with at least the room this session has, so
++    /// that every reservation made meanwhile still holds.
++    pub fn adopt_written(&mut self, written: &mut Self) -> Result<(), semio_framework_value::ValueError> {
++        written.native.body.keep_room_of(&self.native.body)?;
++        written.native.live.reserve_room(self.native.live.room())?;
++        self.swap_written(written);
++        Ok(())
++    }
++
++    /// 📤️ Takes the entries of `handles` out of the registry and puts the label counter back to `before`.
++    pub fn take_listing(&mut self, handles: &[String], before: semio_framework_3d_brep_representation::topology::history::LabelSource) -> Result<BrepListing, semio_framework_value::ValueError> {
++        let room = self.native.live.room();
++        let labels = std::mem::replace(&mut self.native.body.labels, before);
++        let entries = handles.iter().filter_map(|handle| self.native.live.remove(handle.as_str()).map(|entity| (handle.clone(), entity))).collect();
++        self.native.live.reserve_room(room)?;
++        self.native.advance_live_revision();
++        Ok(BrepListing { entries, labels })
++    }
++
++    /// 📬️ Registers what [`Brep::take_listing`] took, in room of its own.
++    pub fn put_listing(&mut self, listing: &mut BrepListing) -> Result<(), semio_framework_value::ValueError> {
++        let room = self.native.live.room();
++        self.native.body.labels = listing.labels.clone();
++        for (handle, entity) in listing.entries.drain(..) {
++            self.native.live.insert(handle, entity);
++        }
++        self.native.live.reserve_room(room)?;
++        self.native.advance_live_revision();
++        Ok(())
++    }
++
++    /// 🔖️ Where the session's writes stand now.
++    pub fn write_stamp(&self) -> BrepWriteStamp {
++        BrepWriteStamp { live: self.native.live_revision, shapes: self.native.shape_mutation_revision, labels: self.native.body.labels.next(), unpublished: self.native.unpublished_topology, entities: self.native.body.entity_counts() }
++    }
++
++    /// 🍴️ A private copy of everything written, for a call that must not publish yet.
++    pub fn fork(&self) -> Self {
++        Self { session: BrepSession { native: BrepRegistry { body: self.native.body.clone(), live: self.native.live.clone(), pending_mutations: Default::default(), unpublished_topology: self.native.unpublished_topology, live_revision: self.native.live_revision, shape_mutation_revision: self.native.shape_mutation_revision } } }
++    }
++
++    /// 🔃️ Exchanges everything written with `other`; the imports in flight stay with their own session.
++    pub fn swap_written(&mut self, other: &mut Self) {
++        std::mem::swap(&mut self.native.body, &mut other.native.body);
++        std::mem::swap(&mut self.native.live, &mut other.native.live);
++        std::mem::swap(&mut self.native.unpublished_topology, &mut other.native.unpublished_topology);
++        std::mem::swap(&mut self.native.live_revision, &mut other.native.live_revision);
++        std::mem::swap(&mut self.native.shape_mutation_revision, &mut other.native.shape_mutation_revision);
++    }
++}
++
+ /// ⏱️ A retained resumable boolean plus the operation recorder its whole run accumulates into —
+ /// the recorder must outlive every step, which is why the job owns it rather than borrowing the
+ /// caller's (ticket `26/09/09/PROCEDURAL-3D-END-TO-END`).
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏟️arena/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏟️arena/🦀️.rs
+@@ -191,6 +191,10 @@
+     pub fn slot_count(&self) -> usize { self.slots.len() }
+     /// 📍️ The live entry in slot `index`, so a walk can hold a position between steps.
+     pub fn at(&self, index: usize) -> Option<(Id, &T)> { self.slots.get(index).and_then(|slot| slot.value.as_ref().map(|value| (Id::from_raw(index as u32, slot.generation), value))) }
++    /// 🪑️ How many insertions fit without a further allocation: freed slots and reserved ones.
++    pub fn room(&self) -> usize { self.slots.room() + (self.slots.len() - self.len()) }
++    /// 🛋️ Cold-reserves until [`Self::room`] is at least `room`.
++    pub fn reserve_room(&mut self, room: usize) -> Result<(), semio_framework_value::ValueError> { self.slots.reserve_room(room.saturating_sub(self.slots.len() - self.len())).map_err(Into::into) }
+     pub fn len(&self) -> usize { self.slots.iter().filter(|s| s.value.is_some()).count() }
+     pub fn is_empty(&self) -> bool { self.len() == 0 }
+     /// 🗄️ Frees `id`'s slot without needing its value back — the arena-GC primitive [`Body::compact`]
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🔗️merge-and-remap/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🔗️merge-and-remap/🦀️.rs
+@@ -91,6 +91,15 @@
+         job.freed()
+     }
+ 
++    /// 🛋️ Cold-reserves every store until it has at least the room `former` has.
++    pub fn keep_room_of(&mut self, former: &Body) -> Result<(), semio_framework_value::ValueError> {
++        macro_rules! keep {
++            ($($store:ident),+) => { $(self.$store.reserve_room(former.$store.room())?;)+ };
++        }
++        keep!(vertices, edges, coedges, loops, faces, shells, solids, curves3, curves2, surfaces);
++        Ok(())
++    }
++
+     /// ♻️ Live counts per store, e.g. to assert a compaction actually shrank the body.
+     pub fn entity_counts(&self) -> EntityCounts {
+         EntityCounts {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs
+@@ -129,6 +129,7 @@
+     Retiring,
+     Announce,
+     Call,
++    Publish,
+     Spent,
+     Plan,
+     Stepped,
+@@ -140,8 +141,8 @@
+     route: Option<DirectRoute>,
+     input: Option<Dictionary>,
+     output: Option<Dictionary>,
++    unpublished: Option<Box<dyn std::any::Any + Send>>,
+     values: ValueRetirement,
+-    held: Vec<String>,
+     phase: Phase,
+     receipt: RetainedCloneProgress,
+     units: usize,
+@@ -191,7 +192,7 @@
+ 
+ impl DirectJob {
+     fn new(phase: Phase) -> Self {
+-        Self { special: None, steps: None, route: None, input: None, output: None, values: Default::default(), held: Vec::new(), phase, receipt: Default::default(), units: 0, cancelled: false, done: false }
++        Self { special: None, steps: None, route: None, input: None, output: None, unpublished: None, values: Default::default(), phase, receipt: Default::default(), units: 0, cancelled: false, done: false }
+     }
+ 
+     fn working(&self) -> Result<(OperatorJobStep, RetainedCloneProgress), OperatorWorkFailure> {
+@@ -232,22 +233,23 @@
+         Ok(())
+     }
+ 
++    /// 🪢️ A call publishes nothing: what it computed waits one turn, so a cancel pressed while it ran discards it.
+     fn call(&mut self, cx: &mut StepContext<'_>) -> Result<(OperatorJobStep, RetainedCloneProgress), OperatorWorkFailure> {
+         let (Some(route), Some(input)) = (&self.route, &self.input) else { return Err(ValueError::invariant("direct call lost its owners").into()) };
+         cx.consume_fuel(1);
+         self.phase = Phase::Spent;
+-        let (result, mut held) = route.operator().evaluate_held(input);
++        let (result, unpublished) = route.operator().evaluate_aside(input);
+         match result {
+             Ok(output) => {
+                 self.output = Some(output);
+-                self.held = held;
++                self.unpublished = unpublished;
++                self.phase = Phase::Publish;
+                 self.units += 1;
+                 self.receipt = RetainedCloneProgress { copied_items: 1, ..Default::default() };
+                 cx.consume_retained(self.receipt)?;
+                 self.working()
+             }
+             Err(error) => {
+-                route.operator().release_held(&mut held);
+                 let (copied_bytes, retained_capacity_bytes) = match &error {
+                     EvalError::MissingInput(text) | EvalError::InvalidInput(text) => (text.len(), text.capacity()),
+                     _ => (0, 0),
+@@ -258,6 +260,27 @@
+         }
+     }
+ 
++    /// 📬️ Publishes what the call computed and answers. While another writer is in the way the answer waits, still
++    /// cancellable; state that moved since the call refuses it, and the call is announced and run again.
++    fn publish(&mut self, cx: &mut StepContext<'_>) -> Result<(OperatorJobStep, RetainedCloneProgress), OperatorWorkFailure> {
++        self.receipt = RetainedCloneProgress { copied_items: 1, ..Default::default() };
++        cx.consume_retained(self.receipt)?;
++        let published = match (&self.route, &mut self.unpublished) {
++            (Some(route), Some(unpublished)) => route.operator().publish_aside(&mut **unpublished)?,
++            _ => std::task::Poll::Ready(true),
++        };
++        let std::task::Poll::Ready(published) = published else { return self.working() };
++        self.unpublished = None;
++        let output = self.output.take().ok_or_else(|| ValueError::invariant("direct output is absent"))?;
++        if !published {
++            drop(ColdOwner::new(output));
++            self.phase = Phase::Announce;
++            return self.working();
++        }
++        self.done = true;
++        Ok((OperatorJobStep::Done(output), self.receipt))
++    }
++
+     fn plan(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<(), OperatorWorkFailure> {
+         let route = self.route.as_ref().ok_or_else(|| ValueError::invariant("direct route is absent"))?;
+         let input = self.input.take().ok_or_else(|| ValueError::invariant("direct input is absent"))?;
+@@ -307,7 +330,7 @@
+         if let Some(job) = self.special.as_deref().or(self.steps.as_deref()) {
+             return job_close_demand(job, copy);
+         }
+-        if !self.held.is_empty() {
++        if self.unpublished.is_some() {
+             return Ok(RetirementDemand { depth: 1, ..Default::default() });
+         }
+         if let Some(route) = &self.route {
+@@ -330,9 +353,8 @@
+         if self.steps.is_some() {
+             return close_job(&mut self.steps, effect);
+         }
+-        if let (false, Some(route)) = (self.held.is_empty(), &self.route) {
+-            let held = &mut self.held;
+-            return paid(effect, 0, || route.operator().release_held(held));
++        if self.unpublished.is_some() {
++            return paid(effect, 0, || self.unpublished = None);
+         }
+         if let Some(route) = &mut self.route {
+             if route.operator().retirement_is_empty() {
+@@ -380,17 +402,8 @@
+             }
+             Phase::Call if grant.maximum_copy_bytes >= CALL_BYTES && grant.maximum_capacity_bytes >= CALL_BYTES => return self.call(cx),
+             Phase::Call => {}
+-            Phase::Spent => {
+-                if self.output.is_none() {
+-                    return Err(ValueError::invariant("the direct call already ran").into());
+-                }
+-                self.receipt = RetainedCloneProgress { copied_items: 1, ..Default::default() };
+-                cx.consume_retained(self.receipt)?;
+-                self.done = true;
+-                self.held.clear();
+-                let output = self.output.take().ok_or_else(|| ValueError::invariant("direct output is absent"))?;
+-                return Ok((OperatorJobStep::Done(output), self.receipt));
+-            }
++            Phase::Publish => return self.publish(cx),
++            Phase::Spent => return Err(ValueError::invariant("the direct call already ran").into()),
+             Phase::Plan => {
+                 let demand = self.step_demand(grant.maximum_copy_bytes)?;
+                 if grant.maximum_copy_bytes >= demand.copy_bytes && grant.maximum_capacity_bytes >= demand.capacity_bytes && grant.maximum_depth >= demand.depth {
+@@ -452,7 +465,7 @@
+                 let steps = job.progress();
+                 OperatorProgress { units_done: self.units.saturating_add(steps.units_done), units_total: self.units.saturating_add(steps.units_total), phase: steps.phase }
+             }
+-            _ => OperatorProgress { units_done: self.units, units_total: self.units + usize::from(!self.done), phase: if matches!(self.phase, Phase::Call | Phase::Spent) { RUNNING_PHASE } else { "direct-route" } },
++            _ => OperatorProgress { units_done: self.units, units_total: self.units + usize::from(!self.done), phase: if matches!(self.phase, Phase::Call | Phase::Publish | Phase::Spent) { RUNNING_PHASE } else { "direct-route" } },
+         }
+     }
+ 
+@@ -485,7 +498,7 @@
+         if let Some(job) = self.special.as_deref().or(self.steps.as_deref()) {
+             return if job.terminal_is_empty() { Ok(1) } else { job.next_close_work_demand(body) };
+         }
+-        if !self.held.is_empty() {
++        if self.unpublished.is_some() {
+             return Ok(1);
+         }
+         match &self.route {
+@@ -510,6 +523,6 @@
+     }
+ 
+     fn terminal_is_empty(&self) -> bool {
+-        self.special.is_none() && self.steps.is_none() && self.route.is_none() && self.input.is_none() && self.output.is_none() && self.values.terminal_is_empty()
++        self.special.is_none() && self.steps.is_none() && self.route.is_none() && self.input.is_none() && self.output.is_none() && self.unpublished.is_none() && self.values.terminal_is_empty()
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs
+@@ -142,10 +142,12 @@
+ /// 🧮️ Computational unit: one dictionary to another.
+ pub trait Operator: Send + Sync {
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError>;
+-    /// 🧾️ [`Operator::evaluate`] that also names what the call left held, so that an answer thrown away can be given back.
+-    fn evaluate_held(&self, input: &Dictionary) -> (Result<Dictionary, EvalError>, Vec<String>) { (self.evaluate(input), Vec::new()) }
+-    /// ♻️ Gives back what [`Operator::evaluate_held`] named.
+-    fn release_held(&self, _held: &mut Vec<String>) {}
++    /// 🫥️ [`Operator::evaluate`] that publishes nothing: what it wrote is handed back unpublished, and dropping that
++    /// discards it. An operator that writes no state answers `None`.
++    fn evaluate_aside(&self, input: &Dictionary) -> (Result<Dictionary, EvalError>, Option<Box<dyn std::any::Any + Send>>) { (self.evaluate(input), None) }
++    /// 📬️ Publishes what [`Operator::evaluate_aside`] handed back. `Pending` when another writer has to finish first;
++    /// `Ready(false)` when the state moved since, so that the call has to run again.
++    fn publish_aside(&self, _unpublished: &mut dyn std::any::Any) -> Result<std::task::Poll<bool>, EvalError> { Ok(std::task::Poll::Ready(true)) }
+     /// 🫙️ An operator that only forwards its input (a pending extension call) takes lists as they are; the implementation at the far end maps them.
+     fn receives_lists_whole(&self) -> bool { false }
+     /// 🧊️ The cold-boundary form of [`Operator::evaluate`], mirroring
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🦀️.rs
+@@ -12,14 +12,19 @@
+ 
+ macro_rules! hold_created_geometry {
+     ($field:tt) => {
+-        fn evaluate_held(&self, input: &Dictionary) -> (Result<Dictionary, EvalError>, Vec<String>) {
+-            semio_s_spatial_kernel_semio_session::recording_created(|| self.evaluate(input))
++        fn evaluate_aside(&self, input: &Dictionary) -> (Result<Dictionary, EvalError>, Option<Box<dyn std::any::Any + Send>>) {
++            match self.$field.call_aside(|| self.evaluate(input)) {
++                Ok((result, aside)) => {
++                    let unpublished = (result.is_ok() && !aside.wrote_nothing()).then(|| Box::new(aside) as Box<dyn std::any::Any + Send>);
++                    (result, unpublished)
++                }
++                Err(error) => (Err(error), None),
++            }
+         }
+ 
+-        fn release_held(&self, held: &mut Vec<String>) {
+-            while let Some(handle) = held.pop() {
+-                let _ = self.$field.dispose_geometry(&handle);
+-            }
++        fn publish_aside(&self, unpublished: &mut dyn std::any::Any) -> Result<std::task::Poll<bool>, EvalError> {
++            let aside = unpublished.downcast_mut::<semio_s_spatial_kernel_semio_session::Aside>().ok_or_else(|| EvalError::InvalidInput("this call left no geometry to publish / dieser Aufruf hat keine Geometrie zu veröffentlichen".into()))?;
++            self.$field.publish_aside(aside)
+         }
+     };
+ }

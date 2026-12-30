@@ -1,0 +1,5 @@
+# Programming site root route
+
+The root registry declares site programming under the Play package owner and advertises site programming prepare <absolute-folder>. The normal dependency gate applies. The site birth rejects any programming preparation other than exactly one absolute candidate with SEMIO_BUILD_MODE=release, then issues the existing native caller capabilities for the root argument vector. Site dispatch requires an issued process envelope, current checkout repository/original/code roots, release build mode and exact original [repo, site, programming, prepare, candidate] before invoking the registered loader with [prepare, candidate].
+
+The language-neutral request corpus and independent SQLite check passed along with unissued-caller refusal (2 tests / 13 assertions, 20261228T194738733Z-42235-vpesog). The existing registry suite passed 72 tests / 346 assertions (20261228T194703322Z-40914-2au3tk). These tests do not run the Play owner or perform bundling, publication or export; end-to-end execution awaits the separate producer.

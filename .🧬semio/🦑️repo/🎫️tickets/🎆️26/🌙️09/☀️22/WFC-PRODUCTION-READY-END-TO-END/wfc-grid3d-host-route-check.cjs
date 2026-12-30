@@ -1,0 +1,11 @@
+const fs = require("fs");
+const path = require("path");
+const Ajv = require("ajv/dist/2020");
+const schema = JSON.parse(fs.readFileSync(path.join(__dirname, "wfc-grid3d-host-route.schema.json")));
+const cases = JSON.parse(fs.readFileSync(path.join(__dirname, "wfc-grid3d-host-route-cases.json")));
+const valid = new Ajv({ allErrors: true }).compile(schema);
+if (!valid(cases)) throw new Error(JSON.stringify(valid.errors));
+const invalid = structuredClone(cases);
+delete invalid.cases[0].events.find(event => event.op === "deliver").expectOrigin;
+if (valid(invalid)) throw new Error("a delivery without an origin assertion passed");
+console.log(`${cases.cases.length} acceptance cases satisfy the schema; missing origin is rejected`);

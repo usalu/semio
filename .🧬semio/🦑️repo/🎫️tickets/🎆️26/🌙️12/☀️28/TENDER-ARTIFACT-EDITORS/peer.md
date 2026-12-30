@@ -1,0 +1,11 @@
+# Direct Tender peer transport
+
+The browser transport exchanges one versioned offer and answer through a user-chosen private channel. The peer connection configures no ICE servers and admits only data-channel descriptions with host candidates. It does not negotiate microphones or cameras, contact a signaling backend, or fall back to a relayed connection. WebRTC handles transport encryption. Signaling codes include connection details and must be shared privately with the intended peer. Networks that block direct ICE cannot connect through this transport.
+
+An ordered reliable channel carries JSON in binary frames of up to 16 KiB of payload. A receiver delivers one callback after the entire message is assembled and parsed. Message size is limited to 16 MiB. The sender admits at most eight queued messages and 32 MiB of queued encoded data. It waits for the browser’s buffered-amount-low notification before filling the queue again. A resolved send means the browser accepted the frames into its queue. The API does not provide application-level delivery receipts.
+
+Gathering, negotiation and incomplete transfers have deadlines. A short disruption can recover over the existing connection. Terminal interruption closes the transport and emits interrupted followed by closed. Explicit close cancels gathering and pending sends. Invalid frame type, size, sequence or JSON closes the connection without delivering partial data. [WebRTC data channel buffering](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Using_data_channels) · [ICE gathering state](https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/iceGatheringState)
+
+## Verification
+
+Two Playwright tests passed in installed Chrome on this machine. They exercised a real WebRTC session between local peers, ordered delivery of a 2.28 MB UTF-8 message containing accented and supplementary characters, bidirectional traffic, oversized-message refusal, invalid signaling refusal, queued-send cancellation, remote close, and terminal malformed-frame handling. The tests bundle the TypeScript module in memory and also support the bundled Chromium shell through the CHROME_CHANNEL environment variable. Strict TypeScript checking passed. Cross-device and restricted network conditions were outside this test run.

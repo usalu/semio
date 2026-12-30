@@ -1,0 +1,10 @@
+{
+  "initialOwned": false,
+  "sequence": [
+    true,
+    false,
+    true,
+    false
+  ],
+  "foreign": "kept"
+}

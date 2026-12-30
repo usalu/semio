@@ -1,0 +1,7 @@
+# Actual site declaration and artwork repair
+
+Five non-WFC site declarations under `✏️s/🧑‍💻dev/🎭️variants` lacked the current required catalogue glyph. Their single editors now use `raster` (raster), `lowpoly-model` (glTF), `forms` (forms), `draw` (draw), and `sun` (energy). WFC’s declaration was not changed.
+
+The referenced glTF drawing’s hard-coded stroke was changed to `currentColor`. The three forms/draw/energy `emblem.svg` files retained their existing paths, groups, viewBox and coordinates; their unsupported fixed colors were mapped to the allowed design-system foreground/base/muted paints, the malformed literal `--&gt;` was removed, and unsupported `overflow`/`stroke-miterlimit` attributes were removed. The palette and miter rendering necessarily follow the current theme and drawing contract; the geometry and semantic content remain.
+
+The neutral `site-variant-artwork.json` fixture records original normalized geometry hashes and selected icons. The real parser and independent jsdom geometry plus SQLite glyph check were red `20261228T201321755Z-42423-tdhpdi` and green `20261228T201345113Z-42837-4zyw8p`. The real 27-site/61-drawing census passed with zero problems `20261228T201345072Z-42836-mmroqa`, and the actual variant-contribution acceptance test and Draw publication/pinned promotion test passed `20261228T201400352Z-43068-pqwvbk` and `20261228T201406186Z-43233-du7moc`. These tests do not establish a full browser or WFC release.

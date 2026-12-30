@@ -1,0 +1,21 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:48
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:48
+@@ -89,7 +89,7 @@
+     let member = entity(&scene, "member-b1");
+     let binding = member.utilisation.as_ref().expect("binding");
+     let expected = report.checks.iter().filter(|c| !matches!(c.status, norm::CheckStatus::NotApplicable | norm::CheckStatus::Info)).filter(|c| ["member-b1", "mat-s355", "fat-1", "fire-1", "br-1", "tw-1", "crane-1"].contains(&c.subject.entity_id.as_str())).map(|c| c.utilization).fold(0.0_f64, f64::max);
+-    assert!((binding.ratio - expected).abs() < 1e-12);
++    assert!((binding.ratio.expect("rated") - expected).abs() < 1e-12);
+     assert_eq!(member.appearance.channel, scene::ColourChannel::Utilisation);
+ }
+ 
+@@ -716,7 +716,7 @@
+         let zone = entity(&scene, id);
+         assert!(zone.appearance.opacity < 1.0, "{id} is translucent");
+         let bound = zone.utilisation.as_ref().expect("zone utilisation");
+-        close_to(bound.ratio, report.checks.iter().find(|c| c.id == check).expect("zone check").utilization);
++        close_to(bound.ratio.expect("rated"), report.checks.iter().find(|c| c.id == check).expect("zone check").utilization);
+     }
+ }
+ 

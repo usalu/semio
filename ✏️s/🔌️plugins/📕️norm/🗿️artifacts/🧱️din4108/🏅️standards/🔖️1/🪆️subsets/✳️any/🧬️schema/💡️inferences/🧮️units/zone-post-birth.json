@@ -1,0 +1,22 @@
+[
+  {
+    "source": true,
+    "post": true,
+    "allowed": true
+  },
+  {
+    "source": true,
+    "post": false,
+    "allowed": false
+  },
+  {
+    "source": false,
+    "post": true,
+    "allowed": false
+  },
+  {
+    "source": false,
+    "post": false,
+    "allowed": false
+  }
+]

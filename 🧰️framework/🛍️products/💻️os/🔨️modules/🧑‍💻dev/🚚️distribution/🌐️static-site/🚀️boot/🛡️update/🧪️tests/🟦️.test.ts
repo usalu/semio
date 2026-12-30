@@ -75,6 +75,8 @@ for (const row of fixture.cases) test(row.name, async () => {
       }
       const status = queryByRole(document.body, "status");
       if (status !== null) {
+        expect(status.parentElement?.style.overflow).toBe("auto");
+        expect(status.parentElement?.querySelector("button")?.style.borderBlockStart).toMatch(/^1px solid/i);
         expect(status.getAttribute("aria-live")).toBe("polite");
         expect(status.getAttribute("aria-atomic")).toBe("true");
         expect(getByRole(document.body, "button", { name: /Dismiss|Ausblenden/ })).toBeDefined();

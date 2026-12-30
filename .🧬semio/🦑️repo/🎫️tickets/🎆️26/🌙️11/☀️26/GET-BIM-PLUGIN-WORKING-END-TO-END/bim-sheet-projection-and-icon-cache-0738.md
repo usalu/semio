@@ -1,0 +1,23 @@
+# BIM Sheet preview and icon cache, 07:38 UTC
+
+## Bounded Sheet previews
+
+The old Sheet Place and Arrange drawing ghost only decremented the point budget for visible marks. A crop that excluded successive complex paths could still tessellate and project up to 256 paths of 4,096 points per pointer frame. The updated preview retains the existing 4,096 emitted-point budget and limits projected drawing samples separately to 8,192 per frame. A bounded pass prioritizes paths whose first point maps inside the paper frame. Clipped-out and invalid projected samples spend the work budget. Outlines, strokes, clipping, annotation labels and the motion threshold still use the existing paths.
+
+The neutral fixture adds two 4,094-vertex off-frame paths, a short visible path and a later crossing. SQLite independently checked ordering and the total work bound in `20261230T073229856Z-93599-743c0h`. The real Rust fixture also verifies the paper coordinates and the behavior at the projection limit. That fixture has not executed natively. The live gesture source digest is `65e3910789e50453cb2796e593bb1a6e4759b64d1287b90c2dce2cbae83e53c0`. The [projected Sheet fragment](bim-sheet-preview-projection-fragment-0732.json) preserves the frozen parent's underlay changes and has SHA-256 `7f2f3001a88cf869cb9d1874958eb0dbffa7475902c7ca6386b66754a8e89fd3`.
+
+## Bounded decoded icon retention
+
+The frozen React host retained every settled decoded GLB in the same map used for in-flight loads. The [cache-only release layer](bim-icon-cache-layer-0735.json) changes that parent at unique reviewed anchors. It separates in-flight requests from decoded retention and applies a 64-model, 128 MiB cache budget using cooperative shared-resource estimation. It preserves unrelated material, camera, cut and rendering behavior from the actual release parent. The two new cache modules are included. The live and projected loaders release the in-flight slot before cache publication and leave invalid or oversized weights uncached while allowing existing consumers to use the decoded model. The estimator conservatively rounds finite fractional fallback texture dimensions to integers. See [estimator evidence](bim-model-estimator-integers-0734.md).
+
+The exact release fragment digest is `22cd4bd438e95cdd1c42d9b8e57d40983a62fb682728a376f4d13cdb3e5ecbab`; its projected importer is `eca25959806a5638c4983a2ed5ba53c34487304e15ddee273a3a123ca123a14a`. Six exact loader fixtures passed in `20261230T073654660Z-56110-6z21b9`, covering one cancelled waiter, last-waiter retirement with a fresh retry, oversized or invalid weight, and subsequent reuse. An isolated import exercised the projected host importer with both verified cache modules and frozen sibling dependencies in `20261230T073805939Z-72260-e9s3n5`. It confirmed the normal renderer exports loaded; no browser renderer or GPU reclamation benchmark ran.
+
+## Release state
+
+Current source draft is `🗑️generated/sheet-draft-0737.json` with SHA-256 `a12797eef747bd8ecff55c8e30de1b6ce1941ef92b8ed8e87bb059587f9e1429`. Its 59 paths comprise 12 guest and 47 host. The source schema, all exact escrow objects, and TypeScript/JSON syntax passed in `20261230T073710414Z-59685-2gnb54`. The combined focused suite passed 135 tests and 386 assertions in `20261230T073746782Z-68102-xl9olo`. This remains a source draft awaiting native compilation and the exact-browser release gate.
+
+The opt-in slab polygon cancellation check covers Escape, unchanged model data, a fresh triangle, and undo. The required browser matrix is unchanged while the localized type picker, snapping tolerance and live preview timing await the real candidate. See [slab cancellation evidence](bim-slab-polygon-cancel-evidence.md).
+
+At 07:38 UTC the native resolver reached item 10/254 (WFC grid2d) and was waiting for capacity. The verified request for PID 82690 was raised under the existing scheduler. Native readback **16674**, resolver **35779**, graph-demand test **39269**, viewport retry **53583** and mounted ShellHost **61578** are live. No frozen lock group has landed. The current Pages descriptor still hashes to `4064e1a5e144c07498fbaa7794eed5c209fbae519c459a2f0e556d3738a1d17a`. There is no newly verified Pages bundle to hand off.
+
+A read-only Rust parse using the registered formatter has been submitted in terminal **61785**, run `20261230T073921051Z-87570-coasko`, against live and escrow versions of the viewport source and fixture. The formatter uses the governed Cargo tool path and remains queued. It will add parse evidence if admitted, while typechecking and native behavior still depend on the suite.

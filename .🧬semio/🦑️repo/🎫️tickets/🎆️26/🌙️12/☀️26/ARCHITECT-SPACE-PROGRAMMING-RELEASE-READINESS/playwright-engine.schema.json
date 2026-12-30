@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "selection",
+      "platform",
+      "available",
+      "chrome",
+      "expected"
+    ],
+    "properties": {
+      "selection": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "platform": {
+        "enum": [
+          "darwin",
+          "linux"
+        ]
+      },
+      "available": {
+        "type": "boolean"
+      },
+      "chrome": {
+        "type": "boolean"
+      },
+      "expected": {
+        "enum": [
+          "chromium",
+          "chrome",
+          "webkit",
+          "firefox",
+          "missing",
+          "invalid"
+        ]
+      }
+    }
+  }
+}

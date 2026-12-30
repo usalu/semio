@@ -1,0 +1,26 @@
+[
+  {
+    "mode": "fallback",
+    "moved": false
+  },
+  {
+    "mode": "fallback",
+    "moved": true
+  },
+  {
+    "mode": "paged",
+    "moved": false
+  },
+  {
+    "mode": "paged",
+    "moved": true
+  },
+  {
+    "mode": "wasm",
+    "moved": false
+  },
+  {
+    "mode": "wasm",
+    "moved": true
+  }
+]

@@ -11,6 +11,17 @@ use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::sn
 use semio_ui_locale::LocalizedLabel;
 use std::collections::BTreeSet;
 
+#[cfg(any(test, feature = "testing"))]
+#[path = "image-compatibility.rs"]
+mod image_compatibility;
+#[cfg(any(test, feature = "testing"))]
+pub use image_compatibility::{ImageCompatibility,ImageCompatibilityStep};
+#[path = "binary-destination.rs"]
+mod binary_destination;
+#[cfg(any(test, feature = "testing"))]
+pub use binary_destination::{BinaryDestination,BinaryDestinationStep,BinaryPlacement,binary_placement};
+#[cfg(not(any(test, feature = "testing")))]
+use binary_destination::{BinaryDestination,BinaryDestinationStep,BinaryPlacement,binary_placement};
 #[path = "🎞️animation/🦀️.rs"]
 mod animation;
 #[path = "🔀️append/🦀️.rs"]
@@ -36,6 +47,8 @@ pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_node_transform::GltfNodeTransform;
 pub use animation::{add_transform_animation, append_transform_animation, GltfAnimationEndpoint};
 pub use append::append_snapshot;
+#[cfg(any(test, feature = "testing"))]
+pub use append::{ReferenceTail,ReferenceStep};
 pub use clipboard::{extract_nodes, paste_nodes};
 pub use interpolation::set_animation_interpolation;
 pub use keyframes::{animation_track_layout, change_animation_key_count, set_animation_keyframe, view_animation_keyframes, GltfAnimationKeyframeChange, GltfAnimationKeyframeField, GltfAnimationKeyframeView, GltfAnimationTrackLayout};
@@ -48,6 +61,8 @@ const LIGHTS: &str = "KHR_lights_punctual";
 const VARIANTS: &str = "KHR_materials_variants";
 const MAXIMUM_EMBEDDED_BYTES: usize = 256 * 1024 * 1024;
 const APPEND_CHUNK_BYTES: usize = 16 * 1024 * 1024;
+#[cfg(any(test, feature = "testing"))]
+pub fn append_chunk_bytes()->usize{APPEND_CHUNK_BYTES}
 
 /// 🛑️ Why a composite action cannot be planned on this document.
 #[derive(Clone, Debug)]
@@ -224,25 +239,21 @@ struct Binary {
 
 impl Binary {
     fn new(snapshot: &GltfSnapshot) -> Result<Self, GltfCompositeError> {
-        let descriptors = &snapshot.document.buffers;
-        let resident = descriptors.iter().enumerate().find(|(index, buffer)| snapshot.buffers.get(*index).is_some_and(|bytes| bytes.len() == buffer.byte_length));
-        let (buffer, create, start) = match resident {
-            Some((index, buffer)) => (index, false, buffer.byte_length),
-            None if descriptors.is_empty() && snapshot.buffers.is_empty() => (0, true, 0),
-            None => return Err(refuse("gltf.composite.buffer-unavailable", "/buffers", "The data of the file is not loaded, so nothing can be added.", "Die Daten der Datei sind nicht geladen, daher kann nichts hinzugefügt werden.")),
-        };
+        let mut election = BinaryDestination::default();
+        let (buffer, create, start) = loop { match election.step(snapshot) {
+            BinaryDestinationStep::Pending => {},
+            BinaryDestinationStep::Existing { index, length } => break (index, false, length),
+            BinaryDestinationStep::Create => break (0, true, 0),
+            BinaryDestinationStep::Unavailable => return Err(refuse("gltf.composite.buffer-unavailable", "/buffers", "The data of the file is not loaded, so nothing can be added.", "Die Daten der Datei sind nicht geladen, daher kann nichts hinzugefügt werden.")),
+        }};
         Ok(Self { buffer, create, start, first_view: snapshot.document.buffer_views.len(), bytes: Vec::new(), views: Vec::new() })
     }
 
     /// ➕️ Queues `data` as a four-byte aligned view and answers the index the view will have.
     fn view(&mut self, data: &[u8], target: Option<u64>, byte_stride: Option<usize>) -> Result<usize, GltfCompositeError> {
-        if data.is_empty() || data.len() > MAXIMUM_EMBEDDED_BYTES - self.bytes.len().min(MAXIMUM_EMBEDDED_BYTES) {
-            return Err(refuse("gltf.composite.data-size", "/bufferViews", "The data is empty or too large to embed.", "Die Daten sind leer oder zu groß zum Einbetten."));
-        }
-        while !(self.start + self.bytes.len()).is_multiple_of(4) {
-            self.bytes.push(0);
-        }
-        let byte_offset = self.start + self.bytes.len();
+        let placement = binary_placement(self.start, self.bytes.len(), data.len(), MAXIMUM_EMBEDDED_BYTES).ok_or_else(|| refuse("gltf.composite.data-size", "/bufferViews", "The data is empty or too large to embed.", "Die Daten sind leer oder zu groß zum Einbetten."))?;
+        for _ in 0..placement.padding { self.bytes.push(0); }
+        let byte_offset = placement.offset;
         self.bytes.extend_from_slice(data);
         self.views.push(GltfBufferView { buffer: self.buffer, byte_offset, byte_length: data.len(), byte_stride, target, name: None, extensions: None, extras: None });
         Ok(self.first_view + self.views.len() - 1)

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "csv": "id,availability\nbeam,4\n",
+  "firstEvent": {
+    "kind": "cell",
+    "row": 0,
+    "column": 0,
+    "value": "id"
+  },
+  "cases": [
+    {
+      "name": "denied",
+      "funded": false,
+      "sameOwner": true,
+      "action": "advance",
+      "expected": "waiting"
+    },
+    {
+      "name": "cell",
+      "funded": true,
+      "sameOwner": true,
+      "action": "advance",
+      "expected": "cell"
+    },
+    {
+      "name": "occupied",
+      "funded": true,
+      "sameOwner": true,
+      "action": "advanceAgain",
+      "expected": "refuse"
+    },
+    {
+      "name": "foreign",
+      "funded": true,
+      "sameOwner": false,
+      "action": "observe",
+      "expected": "hidden"
+    },
+    {
+      "name": "close",
+      "funded": true,
+      "sameOwner": true,
+      "action": "close",
+      "expected": "retired"
+    }
+  ],
+  "headerSlots": {
+    "id": 0,
+    "availability": 1
+  }
+}

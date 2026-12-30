@@ -1,0 +1,185 @@
+{
+ "cases": [
+  {
+   "name": "shell",
+   "words": [
+    "--tool=semio",
+    "run",
+    "workspace:agents-check"
+   ],
+   "shows": "a shell form instead of a script; only planned"
+  },
+  {
+   "name": "continuous",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/pets-react:dev"
+   ],
+   "shows": "a server; only planned"
+  },
+  {
+   "name": "orchestration",
+   "words": [
+    "--tool=semio",
+    "run",
+    "workspace:deps-python"
+   ],
+   "shows": "installs packages; only planned"
+  },
+  {
+   "name": "caret",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/stdio-js:check"
+   ],
+   "shows": "a caret dependency; only planned"
+  },
+  {
+   "name": "python",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/energy-oracle-py:test"
+   ],
+   "shows": "Python; its dependency installs packages; only planned"
+  },
+  {
+   "name": "dotnet",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/repo-test-dotnet:build"
+   ],
+   "shows": ".NET; its dependency restores packages; only planned"
+  },
+  {
+   "name": "receipt",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/framework-plugin-web:support"
+   ],
+   "shows": "a target whose output is its own receipt; it also publishes a package outside it, so only planned"
+  },
+  {
+   "name": "small",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/framework-actor:test"
+   ],
+   "shows": "the smallest cached test",
+   "run": true
+  },
+  {
+   "name": "generated",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/framework-os-dev:generate-playground-session"
+   ],
+   "shows": "one generated file as output",
+   "run": true
+  },
+  {
+   "name": "runtime",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/repo-test-domain:test-report"
+   ],
+   "shows": "a runtime input and a report as output",
+   "run": true
+  },
+  {
+   "name": "environment",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/framework-replication:test-retained-wire-field"
+   ],
+   "shows": "environment inputs",
+   "run": true
+  },
+  {
+   "name": "go",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/repo-events-go:test"
+   ],
+   "shows": "Go",
+   "run": true
+  },
+  {
+   "name": "many",
+   "words": [
+    "--tool=semio",
+    "run-many",
+    "--targets=test",
+    "--projects=@semio-tech/framework-actor,@semio-tech/repo-events-go"
+   ],
+   "shows": "two projects beside each other",
+   "run": true
+  },
+  {
+   "name": "affected",
+   "words": [
+    "--tool=semio",
+    "affected",
+    "--targets=test",
+    "--files=🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/📋️project.json"
+   ],
+   "shows": "the projects one file touches; only planned"
+  },
+  {
+   "name": "exec",
+   "words": [
+    "--tool=semio",
+    "exec",
+    "--projects=@semio-tech/framework-actor,@semio-tech/repo-test-domain"
+   ],
+   "shows": "a free command in two projects; only planned",
+   "tail": [
+    "--",
+    "echo",
+    "ok"
+   ]
+  },
+  {
+   "name": "closure",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/repo-lib:test"
+   ],
+   "shows": "two dependencies of its own; heavy (WebAssembly)",
+   "run": true,
+   "heavy": true
+  },
+  {
+   "name": "uncached",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/repo-lib:typecheck-units"
+   ],
+   "shows": "a script that is never cached; heavy",
+   "run": true,
+   "heavy": true
+  },
+  {
+   "name": "rust",
+   "words": [
+    "--tool=semio",
+    "run",
+    "@semio-tech/framework-schema:check"
+   ],
+   "shows": "compiles Rust: needs the build slot",
+   "run": true,
+   "rust": true
+  }
+ ]
+}

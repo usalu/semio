@@ -1,0 +1,13 @@
+{
+  "directory": "",
+  "owners": [
+    {
+      "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚖️change-tile-weight",
+      "package": "semio-s-artifact-wfc-grid3d-mut-family"
+    },
+    {
+      "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚦️rule-mutations",
+      "package": "semio-s-artifact-wfc-grid3d-rule-mutations"
+    }
+  ]
+}

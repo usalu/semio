@@ -23,6 +23,7 @@ test("focusing an IFC occurrence frames it without hiding adjacent native geomet
     const view = page.locator("#view"), entity = page.locator("#entity"), direction = page.locator("#view-direction");
     await entity.selectOption(scenario.selected);
     await direction.selectOption("top");
+    await page.locator("#fit").click();
     const previous = await captureIfcViewport(view);
     await page.locator("#focus-selection").click({ timeout: 5000 });
     await captureIfcViewport(view);

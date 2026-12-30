@@ -1,0 +1,63 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "events",
+          "notice",
+          "download"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "events": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "enum": [
+                "admit",
+                "sink-open",
+                "read",
+                "cancel",
+                "sink-abort",
+                "source-close-pending",
+                "source-close-refused",
+                "source-close-paid",
+                "task-retired",
+                "source-eof",
+                "sink-close",
+                "notice",
+                "teardown",
+                "instance-close-pending",
+                "instance-close-paid",
+                "foreign-cancel-refused"
+              ]
+            }
+          },
+          "notice": {
+            "type": "boolean"
+          },
+          "download": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

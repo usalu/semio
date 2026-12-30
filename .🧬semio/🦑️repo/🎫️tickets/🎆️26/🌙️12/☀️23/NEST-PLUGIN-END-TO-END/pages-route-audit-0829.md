@@ -1,0 +1,5 @@
+# Fresh Pages route 08:29 UTC
+
+`repo fleet status --json --section=hosts --state=free` reports m10 idle with 22,396,329,984 bytes free, m22 idle with 30,464,962,560 bytes free and m12 free without executor. `repo fleet why-not-ready g1-m10` returns native stage degraded, neutral-child exit 124; `repo fleet why-not-ready g1-m22` returns native stage degraded, frozen Cargo preflight unresolved-module with truncated path. Fleet marks m12 receive-only and unsealed. No worker is proven to accept the current-source release or return a staged output.
+
+`repo fleet run --help` requires a declared operation and ready worker; `--on` chooses an origin or any eligible worker. A free executor and available disk are insufficient evidence of exact source seal or release-output custody. The browser component release entry is `repo components describe nest --profile release --facet browser --snapshot-sources`; previous findings establish local component stage and source capture require local disk admission even when work is offloaded. No build or cleanup was attempted.

@@ -1,0 +1,102 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🧫️fixtures/📒️ledger.json
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🧫️fixtures/📒️ledger.json
+@@ -38,24 +38,12 @@
+       "reason": "bless-style generator test rewrites a checked-in fixture next to the crate on every run (gate it behind an explicit bless switch)"
+     },
+     {
+-      "file": "🌎️hub/🧪️tests/🏷️hub-freshness/🟦️.ts",
+-      "rule": "fixed-tmp-dir",
+-      "count": 1,
+-      "reason": "probes a path that must stay absent; nothing is written"
+-    },
+-    {
+       "file": "🏢️semio-tech/🎡️play/🧪️tests/🧪️playpages/🟦️.ts",
+       "rule": "ticket-scratch-root",
+       "count": 4,
+       "reason": "vitest lane: scratch lives in the generated folder of a foreign ticket; vite cannot load the sandbox module (JSON import attributes) until vitest gets its own scratch helper"
+     },
+     {
+-      "file": "🧰️framework/🔨️modules/🏃️process/🔌️providers/🧪️tests/🟦️.ts",
+-      "rule": "fixed-tmp-dir",
+-      "count": 1,
+-      "reason": "builds provider-map strings only; nothing is written"
+-    },
+-    {
+       "file": "🧰️framework/🔨️modules/🏃️process/🔒️leases/🧭️order/🧪️tests/🟦️.ts",
+       "rule": "real-image-lease",
+       "count": 4,
+@@ -74,36 +62,12 @@
+       "reason": "symlink-boundary proof must run below the workspace root; needs a sandbox workspace root"
+     },
+     {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/⚙️preferences/🧪️tests/🔬️unit/🦀️.rs",
+-      "rule": "fixed-tmp-dir",
+-      "count": 1,
+-      "reason": "Rust test names a constant directory below temp_dir(): collision-free across agents only while the runner points TMPDIR at the per-run sandbox; two tests of one binary may still share the name (make it unique per test, then drop this row)"
+-    },
+-    {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🔬️unit/🦀️.rs",
+-      "rule": "fixed-tmp-dir",
+-      "count": 2,
+-      "reason": "names a never-written preferences path under the system temp directory for the offline Dashboard model; nothing is created"
+-    },
+-    {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧭️cli/🧪️tests/🔬️unit/🦀️.rs",
+-      "rule": "fixed-tmp-dir",
+-      "count": 1,
+-      "reason": "Rust test names a constant directory below temp_dir(): collision-free across agents only while the runner points TMPDIR at the per-run sandbox; two tests of one binary may still share the name (make it unique per test, then drop this row)"
+-    },
+-    {
+       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🧪️tests/🧭️root-selection/🐹️.go",
+       "rule": "go-unsandboxed-writer",
+       "count": 1,
+       "reason": "allocates fixture directories inside the caller's SEMIO_TEST_ARTIFACT_DIR with bounded owned names; not yet on the shared Go sandbox helper"
+     },
+     {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🧪️tests/🏖️sandbox/🐹️.go",
+-      "rule": "fixed-tmp-dir",
+-      "count": 2,
+-      "reason": "observes a path outside the checkout on purpose; nothing is written"
+-    },
+-    {
+       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/🟦️.ts",
+       "rule": "real-graph-image",
+       "count": 1,
+@@ -170,12 +134,6 @@
+       "reason": "names the real image lease resource or path of the checkout (data for an assertion or a stub); convert together with its graph store call"
+     },
+     {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🧪️tests/🟦️.ts",
+-      "rule": "fixed-tmp-dir",
+-      "count": 1,
+-      "reason": "string/path construction under the shared temp name; the SUT reads it (use testScratchRootV1)"
+-    },
+-    {
+       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧪️tests/🎛️phase/🟦️.ts",
+       "rule": "real-graph-image",
+       "count": 1,
+@@ -212,24 +170,6 @@
+       "reason": "constant name below the temp directory (use testScratchRootV1)"
+     },
+     {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🎓️course-inputs/🟦️.ts",
+-      "rule": "fixed-tmp-dir",
+-      "count": 1,
+-      "reason": "constant name below the temp directory (use testScratchRootV1)"
+-    },
+-    {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🧪️tests/🏗️build-producer/🟦️.ts",
+-      "rule": "checkout-write",
+-      "count": 1,
+-      "reason": "child script text writes next to its own temp directory"
+-    },
+-    {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔬️workspace-contract/🧬️mutation-taxonomy/🟦️.ts",
+-      "rule": "fixed-tmp-dir",
+-      "count": 1,
+-      "reason": "string/path construction under the shared temp name; the SUT reads it (use testScratchRootV1)"
+-    },
+-    {
+       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/📋️capability-listing/🐹️.go",
+       "rule": "go-unsandboxed-writer",
+       "count": 1,

@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spaceId",
+    "documentId",
+    "globalId",
+    "baseline",
+    "authoredA",
+    "authoredB",
+    "rows"
+  ],
+  "properties": {
+    "spaceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "documentId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "globalId": {
+      "type": "string",
+      "pattern": "^[0-3][0-9A-Za-z_$]{21}$"
+    },
+    "baseline": {
+      "type": "string"
+    },
+    "authoredA": {
+      "type": "string"
+    },
+    "authoredB": {
+      "type": "string"
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stage",
+          "spaceId",
+          "documentId",
+          "a",
+          "b"
+        ],
+        "properties": {
+          "stage": {
+            "enum": [
+              "initial",
+              "after-a",
+              "after-b",
+              "after-a-undo",
+              "after-b-undo",
+              "after-b-redo",
+              "reload"
+            ]
+          },
+          "spaceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "documentId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "a": {
+            "$ref": "#/definitions/reading"
+          },
+          "b": {
+            "$ref": "#/definitions/reading"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "reading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "globalId",
+        "kind",
+        "name"
+      ],
+      "properties": {
+        "globalId": {
+          "type": "string",
+          "pattern": "^[0-3][0-9A-Za-z_$]{21}$"
+        },
+        "kind": {
+          "const": "IFCWALL"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

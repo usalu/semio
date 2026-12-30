@@ -1,0 +1,59 @@
+{
+  "title": "Complete Used and Reclaimed Staffage Collections",
+  "emoji": "♻️",
+  "status": "closed",
+  "description": "Complete the staffage with more used/reclaimed assets. Use as many agents as you can. Handcraft every style, every lod. Finish the never-started rows of the used household, HVAC, instrument, park and reclaimed building component waves of 26/11/22 end to end: realistic model, six styles, four scales, manifest, collections, tests.",
+  "summary": "75 of 75 used and reclaimed staffage assets handcrafted in six styles and four scales in 2D and 3D (catalogue 465), reviewed and corrected; every pose agrees between drawing and body, nothing below the ground in any clip. Polygon union rewritten (within 0.1 micrometre of shapely over all 1.3 million inputs), chilled-water circuits, turned strokes, cavity and thickness rules corrected, overwritten playground restored. All staffage suites pass (19 quick, 84 long, 182 other cases). Site release built, checked and synced into the Pages repository; commit and push are the dev's. See handoff.md.",
+  "goal": "animate",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-23 20:27:50",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "prompt": "Complete the staffage with more used/reclaimed assets. Use as many agents as you can. Handcraft every style, every lod. Finish the never-started rows of the used household, HVAC, instrument, park and reclaimed building component waves of 26/11/22 end to end: realistic model, six styles, four scales, manifest, collections, tests.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-24 22:24:36",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "summary": "75 of 75 used and reclaimed staffage assets handcrafted in six styles and four scales in 2D and 3D (catalogue 465), reviewed and corrected; every pose agrees between drawing and body, nothing below the ground in any clip. Polygon union rewritten (within 0.1 micrometre of shapely over all 1.3 million inputs), chilled-water circuits, turned strokes, cavity and thickness rules corrected, overwritten playground restored. All staffage suites pass (19 quick, 84 long, 182 other cases). Site release built, checked and synced into the Pages repository; commit and push are the dev's. See handoff.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🔺️polygon/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🎨️depiction/🧊️depth/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🧊️volumes/🧱️rules/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️catalog-silhouette/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🧊️three-views-budget/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🧊️catalog-silhouette/🔣️.json"
+        }
+      ]
+    }
+  ]
+}

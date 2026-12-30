@@ -45,6 +45,22 @@ pub struct CorrectedFields {
     pub invalid: Vec<usize>,
 }
 
+/// 🧱️ Under the current Part 4 edition, correction 04-0008 leaves the material description (field 6) of a pump shaft blank for the listed materials 1 and 2.
+pub fn apply_part4_material_description(result: &mut CorrectedFields, sheet: u16, family: &str, fields: &[String], date: u32, current: bool) {
+    let field = |position: usize| fields.get(position - 1).map(|value| value.trim()).filter(|value| !value.is_empty());
+    if sheet != 4 || family != "710.04" || !current || date < 202207 || !matches!(field(5).and_then(|value| value.parse::<u8>().ok()), Some(1 | 2)) {
+        return;
+    }
+    result.positions.push(6);
+    if field(6).is_some() {
+        result.invalid.push(6);
+    }
+    for positions in [&mut result.positions, &mut result.invalid] {
+        positions.sort_unstable();
+        positions.dedup();
+    }
+}
+
 /// 🧾️ A Part 18 TGA record needs the published extension reviewed when present.
 pub fn part18_tga_scope(sheet: u16, family: &str, date: u32) -> bool {
     sheet == 18 && family == "800" && date >= 201408

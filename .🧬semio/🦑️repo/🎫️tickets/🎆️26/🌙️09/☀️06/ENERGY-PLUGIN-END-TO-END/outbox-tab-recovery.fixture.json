@@ -1,0 +1,7 @@
+{
+  "scope": { "user": "local", "document": "neutral-document" },
+  "abandoned": "previous-tab-draft",
+  "other": "other-live-tab-draft",
+  "current": "current-tab-edit",
+  "expectedRetained": ["previous-tab-draft", "other-live-tab-draft"]
+}

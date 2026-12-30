@@ -1,0 +1,320 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs
+@@ -34,6 +34,8 @@
+                 Ok((target(*page, *operator, [*x, *y, *width, *height]), guard.as_str())),
+             _ => Err(Fault::from("PDF image picker command mismatch")),
+         }))
++    } else if tool == "save-image" {
++        Box::new(crate::editor::page::ImageSaveWork::<App>::new(tool, |command| match command { Command::Native(Pdf17EditorCommand::PageEdit { payload, .. }) => Some(payload.as_str()), _ => None }))
+     } else if tool == "export-document" {
+         Box::new(crate::editor::page::ExportWork::<App>::new(tool, |command| match command { Command::Native(Pdf17EditorCommand::PageEdit { payload, .. }) => Some(payload.as_str()), _ => None }, <Pdf17Editor as semio_s_artifact_stdio_contract::editing::BoundedNativeEditingEditor>::NATIVE_MAXIMUM_WORK_ITEMS))
+     } else if let Some(removal) = crate::editor::page::REMOVAL_TOOLS.iter().find(|candidate| **candidate == tool) {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs
+@@ -278,6 +278,8 @@
+     found: std::collections::VecDeque<PageObject>,
+     seen: std::collections::BTreeSet<String>,
+     effects: Vec<semio_plugin::Effect>,
++    archive: Option<ImageArchive>,
++    written: usize,
+     skipped: usize,
+     german: bool,
+ }
+@@ -285,7 +287,13 @@
+ impl ImageExport {
+     pub fn new(snapshot: &PdfSnapshot, pages: &[usize], german: bool) -> Self {
+         let pages = if pages.is_empty() { (0..snapshot.pages.len()).collect() } else { pages.iter().copied().collect() };
+-        Self { pages, found: Default::default(), seen: Default::default(), effects: Vec::new(), skipped: 0, german }
++        Self { pages, found: Default::default(), seen: Default::default(), effects: Vec::new(), archive: None, written: 0, skipped: 0, german }
++    }
++
++    /// 🗜️ Collects the images into one archive for a paged download instead of one inline download each.
++    pub fn archived(mut self) -> Self {
++        self.archive = Some(ImageArchive::default());
++        self
+     }
+ 
+     fn collect<'a>(&mut self, snapshot: &'a PdfSnapshot, objects: Vec<PageObject>, metrics: &mut FontMeasurements<'a>, depth: usize) {
+@@ -306,36 +314,57 @@
+         }
+     }
+ 
+-    /// ⏭️ One step; the downloads and a notice of what could not be written once every image is done.
++    /// ⏭️ One step; the inline downloads and a notice of what could not be written once every image is done.
+     pub fn advance(&mut self, snapshot: &PdfSnapshot) -> Option<Vec<semio_plugin::Effect>> {
++        if !self.step(snapshot) {
++            return None;
++        }
++        let mut effects = std::mem::take(&mut self.effects);
++        effects.push(semio_plugin::Effect::Notify { message: self.message() });
++        Some(effects)
++    }
++
++    /// 📦️ The paged download of an [`Self::archived`] extraction that is done, `None` when no image was written; what could not be written is listed inside the archive.
++    pub fn take_archive(&mut self) -> Result<Option<semio_plugin::app::ArtifactDownloadOutput>, Fault> {
++        let Some(mut archive) = self.archive.take().filter(|_| self.written > 0) else { return Ok(None) };
++        if self.skipped > 0 {
++            archive.add(if self.german { "nicht-extrahiert.txt" } else { "not-extracted.txt" }, self.message().as_bytes())?;
++        }
++        archive.download(if self.german { "bilder.zip" } else { "images.zip" }.to_owned()).map(Some)
++    }
++
++    /// 👣️ Collects one page or writes one image; `true` once nothing is left.
++    pub fn step(&mut self, snapshot: &PdfSnapshot) -> bool {
+         if let Some(index) = self.pages.pop_front() {
+             if let Some(page) = snapshot.pages.get(index) {
+                 let mut metrics = FontMeasurements::new(snapshot);
+                 let objects = page_objects(snapshot, index, page, &mut metrics);
+                 self.collect(snapshot, objects, &mut metrics, 0);
+             }
+-            return None;
+-        }
+-        if let Some(object) = self.found.pop_front() {
+-            let stem = format!("image-{}-page-{}", self.effects.len() + 1, page_number(object.page));
+-            match image_effect(snapshot, &object, &stem) {
+-                Ok(effect) => self.effects.push(effect),
+-                Err(_) => self.skipped += 1,
+-            }
+-            return None;
+-        }
+-        let written = self.effects.len();
+-        let message = match (written, self.skipped, self.german) {
++            return false;
++        }
++        let Some(object) = self.found.pop_front() else { return true };
++        let stem = format!("image-{}-page-{}", self.written + 1, page_number(object.page));
++        let written = match self.archive.as_mut() {
++            Some(archive) => image_file(snapshot, &object, &stem).and_then(|file| archive.add(&file.name, &file.bytes)),
++            None => image_effect(snapshot, &object, &stem).map(|effect| self.effects.push(effect)),
++        };
++        match written {
++            Ok(()) => self.written += 1,
++            Err(_) => self.skipped += 1,
++        }
++        false
++    }
++
++    pub fn message(&self) -> String {
++        match (self.written, self.skipped, self.german) {
+             (0, 0, false) => "There is no image to extract.".to_string(),
+             (0, 0, true) => "Es gibt kein Bild zum Extrahieren.".to_string(),
+-            (_, 0, false) => format!("Images extracted: {written}"),
+-            (_, 0, true) => format!("Extrahierte Bilder: {written}"),
+-            (_, skipped, false) => format!("Images extracted: {written}; could not be extracted: {skipped}"),
+-            (_, skipped, true) => format!("Extrahierte Bilder: {written}; nicht extrahierbar: {skipped}"),
+-        };
+-        let mut effects = std::mem::take(&mut self.effects);
+-        effects.push(semio_plugin::Effect::Notify { message });
+-        Some(effects)
++            (written, 0, false) => format!("Images extracted: {written}"),
++            (written, 0, true) => format!("Extrahierte Bilder: {written}"),
++            (written, skipped, false) => format!("Images extracted: {written}; could not be extracted: {skipped}"),
++            (written, skipped, true) => format!("Extrahierte Bilder: {written}; nicht extrahierbar: {skipped}"),
++        }
+     }
+ }
+ 
+@@ -375,15 +404,18 @@
+         cx.consume_fuel(1);
+         let snapshot = input.snapshot;
+         if let Some(images) = self.images.as_mut() {
+-            return Ok(match images.advance(snapshot) {
+-                Some(effects) => ArtifactCommandWorkStep::Complete(semio_plugin::Emit { effects, ..Default::default() }),
+-                None => ArtifactCommandWorkStep::Progress { stage: "export-images", preview: b"" },
++            if !images.step(snapshot) {
++                return Ok(ArtifactCommandWorkStep::Progress { stage: "export-images", preview: b"" });
++            }
++            return Ok(match images.take_archive()? {
++                Some(download) => ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() },
++                None => ArtifactCommandWorkStep::Complete(semio_plugin::Emit::effect(semio_plugin::Effect::Notify { message: images.message() })),
+             });
+         }
+         if self.pictures.is_none() {
+             let (format, pages, resolution) = export_request(snapshot, payload)?;
+             if format == "images" {
+-                self.images = Some(ImageExport::new(snapshot, &pages, export_in_german(payload)));
++                self.images = Some(ImageExport::new(snapshot, &pages, export_in_german(payload)).archived());
+                 return Ok(ArtifactCommandWorkStep::Progress { stage: "export-images", preview: b"" });
+             }
+             if format != "png" {
+@@ -397,6 +429,39 @@
+             Some(effects) => ArtifactCommandWorkStep::Complete(semio_plugin::Emit { effects, ..Default::default() }),
+             None => ArtifactCommandWorkStep::Progress { stage: "export-png", preview: b"" },
+         })
++    }
++}
++
++/// 💾️ The retained "Save image" command: the file of the selected image as one paged download.
++pub struct ImageSaveWork<A: ArtifactApp> {
++    tool: &'static str,
++    payload: fn(&A::Command) -> Option<&str>,
++}
++
++impl<A: ArtifactApp> ImageSaveWork<A> {
++    pub fn new(tool: &'static str, payload: fn(&A::Command) -> Option<&str>) -> Self {
++        Self { tool, payload }
++    }
++}
++
++impl<A: ArtifactApp<Snapshot = PdfSnapshot>> ArtifactCommandWork<A> for ImageSaveWork<A> {
++    fn tool_id(&self) -> &'static str { self.tool }
++
++    fn extent(&self, command: &A::Command, _snapshot: &PdfSnapshot, _interaction: &semio_plugin::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>) -> Option<usize> {
++        (self.payload)(command).map(|_| 1)
++    }
++
++    fn terminal_frame_release_bytes(&self) -> Option<usize> { Some(size_of::<Self>()) }
++
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
++        if cx.is_cancelled() { return Err(Fault::from("pdf-export-cancelled").into()); }
++        let Some(payload) = (self.payload)(input.command) else { return Err(Fault::from("pdf-export-command-mismatch").into()) };
++        if cx.fuel_remaining() < 1 { return Ok(ArtifactCommandWorkStep::Pending { stage: "export-yield", preview: b"" }); }
++        cx.consume_fuel(1);
++        let value: Value = serde_json::from_str(payload).map_err(|error| fault(error.to_string()))?;
++        let file = selected_image_file(input.snapshot, value.get("object").and_then(Value::as_str).unwrap_or(""))?;
++        let download = paged_download(file.name, file.mime_type, &file.bytes)?;
++        Ok(ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() })
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔆️image-preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔆️image-preview/🦀️.rs
+@@ -107,12 +107,60 @@
+ /// 💾️ The download of one placed image under its resource name.
+ pub fn image_download(snapshot: &PdfSnapshot, object_id: &str) -> Result<semio_plugin::Effect, Fault> {
+     let object = find_object(snapshot, object_id).filter(|object| object.kind == ObjectKind::Image).ok_or_else(|| fault(format!("pdf object '{object_id}' is not an image")))?;
++    image_effect(snapshot, &object, &resource_stem(&object))
++}
++
++/// 🖼️ The file of the image object `object_id` under its resource name.
++pub fn selected_image_file(snapshot: &PdfSnapshot, object_id: &str) -> Result<ImageFile, Fault> {
++    let object = find_object(snapshot, object_id).filter(|object| object.kind == ObjectKind::Image).ok_or_else(|| fault(format!("pdf object '{object_id}' is not an image")))?;
++    image_file(snapshot, &object, &resource_stem(&object))
++}
++
++fn resource_stem(object: &PageObject) -> String {
+     let name: String = object.text.chars().filter(|character| character.is_ascii_alphanumeric()).collect();
+-    image_effect(snapshot, &object, if name.is_empty() { "image" } else { &name })
+-}
+-
+-/// 🗃️ The download of an image object as `stem` plus its extension: the original JPEG bytes when it is stored DCT coded, else its samples as a full-size PNG.
++    if name.is_empty() { "image".to_owned() } else { name }
++}
++
++/// 🗂️ One image written out: its file name, media type and bytes.
++pub struct ImageFile {
++    pub name: String,
++    pub mime_type: &'static str,
++    pub bytes: Vec<u8>,
++}
++
++/// 🚚️ A download the host drains in bounded pages, so its size is not limited by what one result may hold.
++pub fn paged_download(name: String, mime_type: &str, bytes: &[u8]) -> Result<semio_plugin::app::ArtifactDownloadOutput, Fault> {
++    let chunks = semio_plugin::app::ArtifactOutputChunks::new(semio_plugin::app::ArtifactOutputChunks::admit_maximum(bytes.len())?);
++    for page in bytes.chunks(semio_plugin::app::ArtifactOutputChunks::CHUNK_BYTES) {
++        chunks.push(page.to_vec())?;
++    }
++    chunks.seal()?;
++    semio_plugin::app::ArtifactDownloadOutput::new(name, mime_type, Some("identity".into()), chunks)
++}
++
++/// 🗜️ Every extracted image as one archive: a single paged download, however many images there are.
++#[derive(Default)]
++pub struct ImageArchive(semio_framework_deflate::zip_archive::ZipWriter);
++
++impl ImageArchive {
++    pub fn add(&mut self, name: &str, bytes: &[u8]) -> Result<(), Fault> {
++        self.0.add(name, bytes).map_err(|error| fault(format!("{error:?}")))
++    }
++
++    pub fn download(self, name: String) -> Result<semio_plugin::app::ArtifactDownloadOutput, Fault> {
++        let bytes = self.0.finish().map_err(|error| fault(format!("{error:?}")))?;
++        paged_download(name, "application/zip", &bytes)
++    }
++}
++
++/// 🗃️ The inline download of [`image_file`], for hosts that do not step a command.
+ pub fn image_effect(snapshot: &PdfSnapshot, object: &PageObject, stem: &str) -> Result<semio_plugin::Effect, Fault> {
++    let file = image_file(snapshot, object, stem)?;
++    Ok(semio_plugin::Effect::DownloadMediaExport { filename: file.name, mime_type: file.mime_type.into(), data: semio_framework_io_base64::base64_standard_encode(file.bytes), encoding: Some("base64".into()) })
++}
++
++/// 📄️ An image object as `stem` plus its extension: the original file when it still refers to it, else its samples as a full-size PNG.
++pub fn image_file(snapshot: &PdfSnapshot, object: &PageObject, stem: &str) -> Result<ImageFile, Fault> {
+     let unavailable = || fault("this image cannot be exported");
+     let resources = NativePdfArtifactResources::from_objects(&snapshot.objects);
+     let xobject = snapshot.image(&object.text);
+@@ -145,7 +193,7 @@
+             (semio_framework_pixels::encode_png(&raster).map_err(|_| unavailable())?, "png", "image/png")
+         }
+     };
+-    Ok(semio_plugin::Effect::DownloadMediaExport { filename: format!("{stem}.{extension}"), mime_type: mime_type.into(), data: semio_framework_io_base64::base64_standard_encode(bytes), encoding: Some("base64".into()) })
++    Ok(ImageFile { name: format!("{stem}.{extension}"), mime_type, bytes })
+ }
+ 
+ /// 🛰️ The graph plane of a picked photo too large to decode here while the person waits; the canvas host decodes the original file instead.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/📦️packages/🦀️rust/Cargo.toml
+@@ -19,6 +19,7 @@
+ semio-font-kelly-slab-latin-regular = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖼️assets/🔤️fonts/🧱️kelly-slab/🏛️latin/📖️regular/📦️packages/🦀️rust" }
+ semio-font-share-tech-mono-latin-regular = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖼️assets/🔤️fonts/⌨️share-tech-mono/🏛️latin/📖️regular/📦️packages/🦀️rust" }
+ semio-framework-artifact-reference = { workspace = true }
++semio-framework-deflate = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
+ semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+ semio-framework-pixels = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@
+ [dev-dependencies]
+ semio-repo-test-host = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/📦️packages/🦀️rust", default-features = false }
+ semio-framework-artifact-reference = { workspace = true }
++semio-framework-deflate = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
+ semio-framework-hash = { workspace = true }
+ semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+ semio-framework-pixels = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -698,6 +698,42 @@
+ 
+ /// 🗃️ LAW: extracting all images writes one file per placed image with the embedded JPEG bytes unchanged, which lopdf reads back from the saved document.
+ #[test]
++fn extracted_and_saved_images_leave_through_paged_downloads_unchanged() {
++    let fixture = fixture();
++    let [x, y, width, height] = four(&fixture["box"]);
++    let cases = &fixture["jpegs"].as_array().unwrap()[..2];
++    let mut snapshot = blank();
++    snapshot.pages.push(PdfPage::new(200.0, 300.0));
++    for (page, case) in cases.iter().enumerate() {
++        let mutations = place_jpeg(&snapshot, ImagePlacement::Insert { page, matrix: [width, 0.0, 0.0, height, x, y] }, &jpeg_bytes(case)).unwrap();
++        commit(&mut snapshot, &mutations);
++    }
++    let first = selected_image_file(&snapshot, &of_kind(&snapshot, ObjectKind::Image)[0].id).unwrap();
++    assert_eq!((first.mime_type, &first.bytes), ("image/jpeg", &jpeg_bytes(&cases[0])));
++    let drained = |output: semio_plugin::app::ArtifactDownloadOutput| {
++        let mut bytes = Vec::new();
++        while let Some(chunk) = output.chunks.take_chunk().unwrap() {
++            bytes.extend_from_slice(&chunk);
++        }
++        (output.filename.clone(), output.mime_type.clone(), output.encoding.clone(), bytes)
++    };
++    let (_, _, encoding, bytes) = drained(paged_download(first.name, first.mime_type, &first.bytes).unwrap());
++    assert_eq!((encoding.as_deref(), bytes), (Some("identity"), jpeg_bytes(&cases[0])));
++    let mut export = ImageExport::new(&snapshot, &[], true).archived();
++    while !export.step(&snapshot) {}
++    assert_eq!(export.message(), "Extrahierte Bilder: 2");
++    let archive = export.take_archive().unwrap().expect("one archive");
++    let (filename, mime_type, _, bytes) = drained(archive);
++    assert_eq!((filename.as_str(), mime_type.as_str()), ("bilder.zip", "application/zip"));
++    let read = semio_framework_deflate::zip_archive::ZipArchive::parse(&bytes).unwrap();
++    assert_eq!(read.entries().len(), 2);
++    for (page, (entry, case)) in read.entries().iter().zip(cases).enumerate() {
++        assert_eq!(entry.name, format!("image-{}-page-{}.jpg", page + 1, page + 1));
++        assert_eq!(read.read_entry(entry, usize::MAX).unwrap(), jpeg_bytes(case));
++    }
++}
++
++#[test]
+ fn extracting_all_images_writes_every_embedded_jpeg_unchanged() {
+     let fixture = fixture();
+     let [x, y, width, height] = four(&fixture["box"]);

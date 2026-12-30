@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "before": {
+    "value": 3,
+    "rootByte": 3,
+    "extent": 3
+  },
+  "after": {
+    "value": 9,
+    "rootByte": 9,
+    "extent": 9
+  },
+  "cases": {
+    "current": true,
+    "foreign": false,
+    "stale": false,
+    "fresh": true,
+    "revokedDuringRead": false
+  }
+}

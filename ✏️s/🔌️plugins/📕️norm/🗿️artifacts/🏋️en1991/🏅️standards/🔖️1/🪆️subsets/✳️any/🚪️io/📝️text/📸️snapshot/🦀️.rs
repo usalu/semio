@@ -72,4 +72,3 @@ use semio_s_artifact_norm_en1991_model::{AccidentalCase, FloorArea, RoofArea, Se
 use framework_schema::ArtifactSchema;
 
 }
-#[cfg(test)] pub use crate::text::snapshot::snapshot_wire_codec::*;

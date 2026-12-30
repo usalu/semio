@@ -3095,6 +3095,101 @@
       "rationale": "The axonometric view written as SVG, PDF, DXF and DWG is reopened by readers that share no code with the writers: pdf.js reads page count and size, sharp rasterises the SVG, fast-xml-parser parses it, ezdxf audits the DXF and ezdwg reads the DWG."
     },
     {
+      "id": "shapely-staffage-season",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "geos",
+        "implementation": "shapely affinity and polygons (GEOS) of resized projections",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-season"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The resized projections, their areas and centres are recomputed with shapely affine transforms; numpy judges centroids, pivots and the colour mix, python-jsonschema the season files.",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": "2.5.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "judges centroids, pivots and the colour mix"
+        },
+        {
+          "package": "jsonschema",
+          "version": "4.26.0",
+          "license": "MIT",
+          "homepage": "https://python-jsonschema.readthedocs.io",
+          "role": "judges the season files against the schema"
+        }
+      ]
+    },
+    {
+      "id": "shapely-staffage-season-performance",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely unions (GEOS) of projected triangles",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-season"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "The direct outline of a convex mesh is judged by shapely uniting its projected triangles one by one; numpy judges convexity from the face planes.",
+      "packages": [
+        {
+          "package": "numpy",
+          "version": "2.5.0",
+          "license": "BSD-3-Clause",
+          "homepage": "https://numpy.org",
+          "role": "projects the vertices and judges convexity"
+        }
+      ]
+    },
+    {
       "id": "shapely-staffage-body-shape",
       "kind": "third-party-library",
       "ecosystem": "python",
@@ -4080,7 +4175,7 @@
         "license": "MIT"
       },
       "engine": {
-        "family": "CoolProp",
+        "family": "coolprop",
         "implementation": "CoolProp with scipy brentq leaf energy balance",
         "version": "8.0.0"
       },
@@ -4115,7 +4210,7 @@
         "license": "MIT"
       },
       "engine": {
-        "family": "CoolProp",
+        "family": "coolprop",
         "implementation": "CoolProp",
         "version": "8.0.0"
       },
@@ -4765,6 +4860,76 @@
       "rationale": "shapely cuts the sections and footprints of the box houses of the vectors and scipy joins the touching boxes, so the owned rays, walker and triangle contacts of the house model rules answer against a geometry library."
     },
     {
+      "id": "three-staffage-house-context",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "three",
+      "version": "0.182.0",
+      "source": {
+        "repository": "https://github.com/mrdoob/three.js",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "three",
+        "implementation": "three",
+        "version": "0.182.0"
+      },
+      "capabilities": [
+        "staffage-house-context"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://threejs.org",
+      "rationale": "Three.js measures each panel triangle area and projects its true surface into the site plan for comparison against the authored two-dimensional polygon."
+    },
+    {
+      "id": "shapely-staffage-house-sites",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "shapely",
+        "implementation": "shapely",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-house-sites"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "Shapely rotates the model's north ray to each authored true bearing. Python jsonschema independently checks the site data and planting profiles against Draft 2020-12."
+    },
+    {
       "id": "shapely-staffage-house-drawings",
       "kind": "third-party-library",
       "ecosystem": "python",
@@ -5017,7 +5182,7 @@
         "license": "MIT"
       },
       "engine": {
-        "family": "CoolProp",
+        "family": "coolprop",
         "implementation": "CoolProp humid air (HAPropsSI)",
         "version": "8.0.0"
       },
@@ -5052,7 +5217,7 @@
         "license": "MIT"
       },
       "engine": {
-        "family": "CoolProp",
+        "family": "coolprop",
         "implementation": "CoolProp",
         "version": "8.0.0"
       },
@@ -5788,6 +5953,171 @@
       ]
     },
     {
+      "id": "suncalc-staffage-house-embed",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "suncalc",
+      "version": "1.9.0",
+      "source": {
+        "repository": "https://github.com/mourner/suncalc",
+        "license": "BSD-2-Clause"
+      },
+      "engine": {
+        "family": "suncalc",
+        "implementation": "suncalc solar position",
+        "version": "1.9.0"
+      },
+      "capabilities": [
+        "staffage-house-embed"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-2-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/mourner/suncalc",
+      "rationale": "SunCalc independently determines when the selected house hour has daylight and can show outdoor staffage."
+    },
+    {
+      "id": "ajv-staffage-house-weather",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-house-weather"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Ajv checks the daily rainfall override against the weather schema and checks expected outdoor weather and export states.",
+      "packages": [
+        {
+          "package": "suncalc",
+          "version": "1.9.0",
+          "license": "BSD-2-Clause",
+          "homepage": "https://github.com/mourner/suncalc",
+          "role": "independent solar position for the civil-hour case"
+        },
+        {
+          "package": "three",
+          "version": "0.182.0",
+          "license": "MIT",
+          "homepage": "https://threejs.org",
+          "role": "independent plan canopy bounds"
+        }
+      ]
+    },
+    {
+      "id": "three-staffage-house-outlook",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "three",
+      "version": "0.182.0",
+      "source": {
+        "repository": "https://github.com/mrdoob/three.js",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "three",
+        "implementation": "three",
+        "version": "0.182.0"
+      },
+      "capabilities": [
+        "staffage-house-outlook"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://threejs.org",
+      "rationale": "Three.js independently checks the transformed eye, camera rays, near clipping plane and sky colors."
+    },
+    {
+      "id": "playwright-staffage-house-viewer",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "playwright",
+      "version": "1.64.1",
+      "source": {
+        "repository": "https://github.com/microsoft/playwright",
+        "license": "Apache-2.0"
+      },
+      "engine": {
+        "family": "chromium",
+        "implementation": "Chromium navigation, rendered controls and URL state",
+        "version": "1.64.1"
+      },
+      "capabilities": [
+        "staffage-house-viewer"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "Apache-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://playwright.dev",
+      "rationale": "Chromium driven by Playwright compares the rendered house viewer controls with the browser address after interaction and reload, and checks its model canvas and planting table.",
+      "packages": [
+        {
+          "package": "playwright",
+          "version": "1.64.1",
+          "license": "Apache-2.0",
+          "homepage": "https://playwright.dev",
+          "role": "drives Chromium and reads the address, canvas and accessible controls"
+        }
+      ]
+    },
+    {
       "id": "playwright-staffage-idle-overview",
       "kind": "third-party-library",
       "ecosystem": "javascript",
@@ -5830,6 +6160,286 @@
           "role": "drives Chromium and installs the browser observers of an idle page"
         }
       ]
+    },
+    {
+      "id": "scipy-staffage-daily-climate",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.0",
+      "source": {
+        "repository": "https://github.com/scipy/scipy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "scipy",
+        "implementation": "CubicSpline and PchipInterpolator",
+        "version": "1.18.0"
+      },
+      "capabilities": [
+        "staffage-daily-climate"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/scipy/scipy",
+      "rationale": "The owned daily temperature is a periodic cubic spline and the owned daily rain a monotone periodic cubic through the cumulative monthly values; scipy computes both independently."
+    },
+    {
+      "id": "scipy-staffage-habitat-places",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.0",
+      "source": {
+        "repository": "https://github.com/scipy/scipy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "scipy",
+        "implementation": "CubicSpline and PchipInterpolator",
+        "version": "1.18.0"
+      },
+      "capabilities": [
+        "staffage-habitat-places"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/scipy/scipy",
+      "rationale": "The verdict of every observed place is recomputed from a daily climate of scipy's periodic cubic spline and PCHIP, yearly figures of numpy and native regions of shapely, independently of the owned suitability module."
+    },
+    {
+      "id": "suncalc-staffage-daily-climate",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "suncalc",
+      "version": "1.9.0",
+      "source": {
+        "repository": "https://github.com/mourner/suncalc",
+        "license": "BSD-2-Clause"
+      },
+      "engine": {
+        "family": "suncalc",
+        "implementation": "suncalc solar position",
+        "version": "1.9.0"
+      },
+      "capabilities": [
+        "staffage-daily-climate"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-2-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/mourner/suncalc",
+      "rationale": "Day length and noon sun altitude from the owned NOAA series are compared with suncalc; d3-geo measures the great-circle distances."
+    },
+    {
+      "id": "scipy-staffage-phenology",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.0",
+      "source": {
+        "repository": "https://github.com/scipy/scipy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "scipy",
+        "implementation": "CubicSpline and PchipInterpolator",
+        "version": "1.18.0"
+      },
+      "capabilities": [
+        "staffage-phenology"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/scipy/scipy",
+      "rationale": "The weather that drives calendar and verdicts is interpolated by scipy, independently of the owned splines, before numpy runs the stages."
+    },
+    {
+      "id": "numpy-staffage-phenology",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "cumulative sums",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "staffage-phenology"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/numpy/numpy",
+      "rationale": "The days on which a temperature sum reaches its threshold, the yearly warmth sum and the chill days are recomputed with numpy array sums."
+    },
+    {
+      "id": "shapely-staffage-phenology",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "geos",
+        "implementation": "shapely Polygon.contains",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-phenology"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/shapely/shapely",
+      "rationale": "Whether a place lies in a region of a habitat is the planar point-in-polygon question GEOS answers."
+    },
+    {
+      "id": "shapely-staffage-world-outline",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "source": {
+        "repository": "https://github.com/shapely/shapely",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "geos",
+        "implementation": "shapely Polygon.contains, is_valid and STRtree intersects",
+        "version": "2.1.2"
+      },
+      "capabilities": [
+        "staffage-world-outline"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/shapely/shapely",
+      "rationale": "Whether a known place or a climate station lies on land, and whether the hand-drawn rings are simple and apart, are the planar polygon questions GEOS answers independently of the owned point-in-ring test."
+    },
+    {
+      "id": "python-jsonschema-staffage-habitat",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "jsonschema",
+      "version": "4.26.0",
+      "source": {
+        "repository": "https://github.com/python-jsonschema/jsonschema",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "jsonschema",
+        "implementation": "python-jsonschema Draft7Validator",
+        "version": "4.26.0"
+      },
+      "capabilities": [
+        "staffage-phenology"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/python-jsonschema/jsonschema",
+      "rationale": "Every habitat file is validated by a JSON Schema implementation that shares no code with ajv."
     }
   ],
   "noOracleDecisions": [

@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","required":["id","show","unit"],"additionalProperties":false,"properties":{"id":{"enum":["original","invalid-width","web-too-wide","invalid-radius","unsupported-edge","unknown-unit","ambiguous-unit","invalid-unit-type"]},"show":{"type":"boolean"},"unit":{"enum":["mm","unresolved"]}}}}

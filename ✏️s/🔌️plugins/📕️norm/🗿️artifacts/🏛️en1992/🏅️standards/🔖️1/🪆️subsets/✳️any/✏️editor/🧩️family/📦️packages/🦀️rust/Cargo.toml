@@ -26,4 +26,5 @@ semio-s-plugin-norm-structural-scene = { workspace = true }
 semio-s-artifact-norm-en1992-inferences = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1992-model = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1992-scene = { workspace = true }
+semio-s-artifact-norm-en1992-showcase = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true, features = ["test-support", "compliance-testing"] }

@@ -1,0 +1,11 @@
+# Faceted BRep type preview candidate
+
+The ticket-only `ifc-faceted-type-overlay.ts` exports pure `facetedTypeSource` plus an exact-preimage test registration helper. `ifc-faceted-type-plan.json` pins the type-preview source and output; no ordinary source was changed.
+
+Both `IFCFACETEDBREP` and `IFCFACETEDBREPWITHVOIDS` leaves use the existing placed `ifcFacetedBrepSteps` evaluator, the existing type representation cursor and its nested mapping frame, cooperative checkpoints, caller cancellation and the remaining shared output-value budget. The evaluator already rejects zero or nonfinite orientation before building a mesh (`geometry/faceted-brep.ts:14`); the mapping cursor also rejects singular mappings. Negative mapping determinant reverses triangle winding cooperatively, matching placed represented-geometry publication. This does not add or broaden placed geometry coverage.
+
+The evaluator admits its existing declared planar closed shells and holes, validates shell topology and solid orientation/separation, and refuses malformed geometry rather than synthesizing a partial shape. The type preview remains geometry-only and its diagnostic now states that closed-solid verification varies by item. The application summary is a separate localized change owned by the coordinator.
+
+The unchanged official basin type map test, invalid shell, cancellation, exhausted grant, nested reflection and authored 5.5 m³ void-shell case passed 7 tests/24 assertions (20261229T122519911Z-8827-9e828p). Independent WebIFC 0.0.81 rendered occurrence #213 at 0.0020376472786 m³ and 316 triangles, versus the existing placed evaluator's 0.0020376472498 m³ and 316 triangles; the type result is checked against that volume. The type and occurrence use different output axes, so vertex-level parity is not claimed. Details are in `ifc-faceted-type-test-report.md`.
+
+Additional tests abort after faceted work has actually begun, verify two leaves share a value grant and produce no partial artifact when the second exhausts it, and reject a zero-scale mapped frame and a singular frame passed directly to the evaluator (20261229T122653020Z-13104-nhwcd9). Strict TypeScript passed (20261229T122409307Z-6894-4ivfza). No browser or managed build ran in this lane.

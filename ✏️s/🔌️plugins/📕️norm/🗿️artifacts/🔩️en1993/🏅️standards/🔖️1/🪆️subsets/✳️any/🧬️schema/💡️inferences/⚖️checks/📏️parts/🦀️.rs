@@ -64,37 +64,17 @@ pub mod part_1_1 {
         (235.0 / (fy_pa / 1.0e6)).sqrt()
     }
 
-    /// 🏷️ Flange class Table 5.2 (outstand in compression); c,t in m.
+    /// 🏷️ Flange class Table 5.2 (outstand in uniform compression); c,t in m.
     pub fn flange_class(c: f64, t: f64, fy_pa: f64) -> u8 {
-        let eps = epsilon(fy_pa);
-        let ratio = c / t;
-        if ratio <= 9.0 * eps {
-            1
-        } else if ratio <= 10.0 * eps {
-            2
-        } else if ratio <= 14.0 * eps {
-            3
-        } else {
-            4
-        }
+        crate::clauses::classification::outstand_class(c / t, epsilon(fy_pa), 1.0, 1.0, true)
     }
 
-    /// 🏷️ Web class Table 5.2 (web in bending).
+    /// 🏷️ Web class Table 5.2 (web in pure bending: α = 0.5, ψ = −1).
     pub fn web_class(c: f64, t: f64, fy_pa: f64) -> u8 {
-        let eps = epsilon(fy_pa);
-        let ratio = c / t;
-        if ratio <= 72.0 * eps {
-            1
-        } else if ratio <= 83.0 * eps {
-            2
-        } else if ratio <= 124.0 * eps {
-            3
-        } else {
-            4
-        }
+        crate::clauses::classification::internal_part_class(c / t, epsilon(fy_pa), -1.0, 0.5)
     }
 
-    /// 🏷️ Governing section class by the typed kind (Table 5.2): I sections as the envelope of pure bending and pure compression, `Hss` as rectangular hollow section, `Chs` by d/t (50 ε², 70 ε², 90 ε², sheet 3), `Angle` by the sheet-3 compression rule (h/t ≤ 15 ε and (b+h)/2t ≤ 11.5 ε is class 3, otherwise 4; bending is classified like compression, which is conservative).
+    /// 🏷️ Governing section class by the typed kind (Table 5.2): I sections as the envelope of pure bending and pure compression, `Hss` as rectangular hollow section, `Chs` by d/t (sheet 3), `Angle` by the sheet-3 compression rule (h/t and (b+h)/2t within the limits is class 3, otherwise 4; bending is classified like compression, which is conservative).
     pub fn section_class_rolled_i(section: &SteelSection, fy_pa: f64) -> u8 {
         let fy = fy_pa / 1.0e6;
         let t = section.tf.max(section.tw) * 1e3;
@@ -112,6 +92,11 @@ pub mod part_1_1 {
                 bending.max(compression)
             }
         }
+    }
+
+    /// 🔥️ Section class in fire: the limits of Table 5.2 with ε = 0.85 √(235/f_y) (EN 1993-1-2 4.2.2).
+    pub fn section_class_fire(section: &SteelSection, fy_pa: f64) -> u8 {
+        section_class_rolled_i(section, fy_pa / (0.85 * 0.85))
     }
 
     /// 🏷️ Section class under the actual N_Ed (compression positive, N) and M_y,Ed (N·m) of one action row; hollow sections and angles are classified by their dimensions alone (their Table 5.2 limits do not depend on the stress distribution).
@@ -242,13 +227,15 @@ pub mod part_1_1 {
     impl BucklingCurve {
         /// 📉 Imperfection factor α Table 6.1.
         pub fn alpha(self) -> f64 {
+            use crate::clauses::stability::Curve;
             match self {
-                Self::A0 => 0.13,
-                Self::A => 0.21,
-                Self::B => 0.34,
-                Self::C => 0.49,
-                Self::D => 0.76,
+                Self::A0 => Curve::A0,
+                Self::A => Curve::A,
+                Self::B => Curve::B,
+                Self::C => Curve::C,
+                Self::D => Curve::D,
             }
+            .alpha()
         }
     }
 
@@ -291,11 +278,12 @@ pub mod part_1_1 {
 
     /// 📉️ χ from λ̄ and curve (Eq. 6.49).
     pub fn chi(lambda_bar: f64, curve: BucklingCurve) -> f64 {
-        if lambda_bar <= 0.2 {
+        let lambda_0 = crate::clauses::stability::plateau();
+        if lambda_bar <= lambda_0 {
             return 1.0;
         }
         let alpha = curve.alpha();
-        let phi = 0.5 * (1.0 + alpha * (lambda_bar - 0.2) + lambda_bar * lambda_bar);
+        let phi = 0.5 * (1.0 + alpha * (lambda_bar - lambda_0) + lambda_bar * lambda_bar);
         (1.0 / (phi + (phi * phi - lambda_bar * lambda_bar).max(0.0).sqrt())).min(1.0)
     }
 
@@ -369,19 +357,22 @@ pub mod part_1_1 {
         chi_lt * w_y * fy_pa / params.gamma_m1
     }
 
-    /// 📉 M_y,V,Rd of §6.2.8(3) for class 1–2 sections with the absolute shear |V_Ed|: I sections by Eq. 6.30, hollow sections and angles by the reduced yield strength (1 − ρ) f_y over the whole section (conservative); class 3–4 use W_el,y unreduced.
-    pub fn shear_reduced_m_y_rd(section: &SteelSection, class: u8, fy_pa: f64, v_ed: f64, v_rd: f64, params: AnnexParams) -> f64 {
-        let m_c = section.w_pl_y * fy_pa / params.gamma_m0;
-        if v_rd <= 0.0 || class > 2 {
-            return if class > 2 { section.w_el_y * fy_pa / params.gamma_m0 } else { m_c };
+    /// 📉 M_y,V,Rd of §6.2.8(3) for the section modulus `w_y` of the class with the absolute shear |V_Ed|: I sections by Eq. 6.30, hollow sections and angles by the reduced yield strength (1 − ρ) f_y over the whole section (conservative); classes 3 and 4 lose the same web share ρ A_w²/(4 t_w), which is on the safe side of their elastic share h_w² t_w/6. A modulus or strength that is not positive gives no resistance; the input row names the field.
+    pub fn shear_reduced_m_y_rd(section: &SteelSection, w_y: f64, fy_pa: f64, v_ed: f64, v_rd: f64, params: AnnexParams) -> f64 {
+        let m_c = w_y * fy_pa / params.gamma_m0;
+        if !(m_c > 0.0) {
+            return 0.0;
+        }
+        if v_rd <= 0.0 {
+            return m_c;
         }
         let rho = crate::clauses::resistance::shear_rho(v_ed.abs(), v_rd);
         match section.kind {
             SecKind::RolledI | SecKind::WeldedI => {
                 let aw = (section.h - 2.0 * section.tf) * section.tw;
-                crate::clauses::resistance::m_y_v_rd_i(section.w_pl_y, rho, aw, section.tw, fy_pa, params.gamma_m0).clamp(0.0, m_c)
+                crate::clauses::resistance::m_y_v_rd_i(w_y, rho, aw, section.tw, fy_pa, params.gamma_m0).clamp(0.0, m_c)
             }
-            SecKind::Hss | SecKind::Chs | SecKind::Angle => m_c * (1.0 - rho),
+            SecKind::Hss | SecKind::Chs | SecKind::Angle => m_c * crate::clauses::resistance::beside_shear(v_ed, v_rd),
         }
     }
 
@@ -406,11 +397,7 @@ pub mod part_1_1 {
         }
         let n = (n_ed / n_pl_rd).abs();
         let a = ((area - 2.0 * b * tf) / area).clamp(0.0, 0.5);
-        let m_n_y = if n <= 1e-9 {
-            m_pl_y_rd
-        } else {
-            (m_pl_y_rd * (1.0 - n) / (1.0 - 0.5 * a)).min(m_pl_y_rd)
-        };
+        let m_n_y = if n <= 1e-9 { m_pl_y_rd } else { crate::clauses::resistance::m_n_y_rd_i(m_pl_y_rd, n, a) };
         let m_n_z = if n <= a {
             m_pl_z_rd
         } else if (1.0 - a).abs() < 1e-9 {
@@ -418,8 +405,7 @@ pub mod part_1_1 {
         } else {
             m_pl_z_rd * (1.0 - ((n - a) / (1.0 - a)).powi(2))
         };
-        let alpha = 2.0;
-        let beta = (5.0 * n).max(1.0);
+        let (alpha, beta) = crate::clauses::resistance::biaxial_exponents(0, n);
         if m_n_y <= 1e-12 || m_n_z <= 1e-12 {
             return n + (my_ed / m_pl_y_rd).abs() + (mz_ed / m_pl_z_rd.max(1e-9)).abs();
         }
@@ -455,13 +441,51 @@ pub mod part_1_1 {
         crate::clauses::resistance::biaxial_utilisation(my_ed, mz_ed, m_n_y, m_n_z, alpha, beta)
     }
 
-    /// 🏗️ Reduction factor χ of the flexural buckling of a tower leg by the typed kind: the y-y axis (length `l_y`) for I, hollow and circular sections as before, both principal axes (u-u with `l_y`, v-v with `l_z`) for an angle, the smaller χ governing (Table 6.2 curve b, Eq. 6.49).
+    /// 📐️ Distances from the centroid of a sharp-cornered angle to its shear centre (the crossing of the leg centrelines), along the major and the minor principal axis.
+    pub fn angle_shear_centre(h: f64, b: f64, t: f64) -> (f64, f64) {
+        let parts = [(h * t, t / 2.0, h / 2.0, t, h), ((b - t) * t, (b + t) / 2.0, t / 2.0, b - t, t)];
+        let area: f64 = parts.iter().map(|p| p.0).sum();
+        let (yc, zc) = (parts.iter().map(|p| p.0 * p.1).sum::<f64>() / area, parts.iter().map(|p| p.0 * p.2).sum::<f64>() / area);
+        let (mut i_y, mut i_z, mut i_yz) = (0.0, 0.0, 0.0);
+        for (a, y, z, width, height) in parts {
+            i_y += a * (height * height / 12.0 + (z - zc).powi(2));
+            i_z += a * (width * width / 12.0 + (y - yc).powi(2));
+            i_yz += a * (y - yc) * (z - zc);
+        }
+        let (sin, cos) = (0.5 * (-2.0 * i_yz).atan2(i_y - i_z)).sin_cos();
+        let (dy, dz) = (t / 2.0 - yc, t / 2.0 - zc);
+        (dy * cos + dz * sin, dz * cos - dy * sin)
+    }
+
+    /// 🌀 Smallest critical force of the buckling with twist (EN 1993-1-1 6.3.1.4): N_cr,T of a doubly symmetric section, for an angle the lowest root of the three coupled modes about u-u (length `l_y`), about v-v (length `l_z`) and by twist (length `l_z`).
+    pub fn twisting_critical_force(section: &SteelSection, l_y: f64, l_z: f64, e_pa: f64, g_pa: f64) -> f64 {
+        use crate::clauses::stability::{n_cr, n_cr_torsional};
+        let (l_y, l_z) = (l_y.max(1e-9), l_z.max(1e-9));
+        let polar = (section.iy + section.iz) / section.area;
+        if section.kind != SecKind::Angle {
+            return n_cr_torsional(g_pa, section.it, e_pa, section.iw, l_z, polar);
+        }
+        let (u0, v0) = angle_shear_centre(section.h.max(section.b), section.h.min(section.b), section.tf.max(section.tw));
+        let r0_sq = polar + u0 * u0 + v0 * v0;
+        let (about_u, about_v, twist) = (n_cr(e_pa * section.iy, l_y), n_cr(e_pa * section.iz, l_z), n_cr_torsional(g_pa, section.it, e_pa, section.iw, l_z, r0_sq));
+        let below = |n: f64| n < about_u && n < about_v && twist - n - n * n * (u0 * u0 / (about_u - n) + v0 * v0 / (about_v - n)) / r0_sq > 0.0;
+        let (mut low, mut high) = (0.0, twist.min(about_u).min(about_v));
+        for _ in 0..80 {
+            let middle = 0.5 * (low + high);
+            if below(middle) {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        high
+    }
+
+    /// 📉 Buckling coefficient of a tower leg: the smallest one of flexural buckling about both axes, each with its own length and curve, and of the buckling with twist on the curve of the weak axis (EN 1993-1-1 6.3.1).
     pub fn tower_flexural_chi(section: &SteelSection, l_y: f64, l_z: f64, e_pa: f64, fy_pa: f64) -> f64 {
         let about = |axis: char, l: f64, i_moment: f64| chi(lambda_bar(l, radius_of_gyration(i_moment, section.area), e_pa, fy_pa), buckling_curve_rolled_i(section, axis, fy_pa));
-        match section.kind {
-            SecKind::RolledI | SecKind::WeldedI | SecKind::Hss | SecKind::Chs => about('y', l_y, section.iy),
-            SecKind::Angle => about('y', l_y, section.iy).min(about('z', l_z, section.iz)),
-        }
+        let twist = chi((section.area * fy_pa / twisting_critical_force(section, l_y, l_z, e_pa, e_pa / 2.6)).sqrt(), buckling_curve_rolled_i(section, 'z', fy_pa));
+        about('y', l_y, section.iy).min(about('z', l_z, section.iz)).min(twist)
     }
 
     /// 📏 Elastic midspan deflection δ = 5·q·L⁴/(384·E·I) for UDL equivalent from M = qL²/8.
@@ -504,13 +528,20 @@ pub mod part_1_2 {
         }
     }
 
-    /// 🔥 θ_a,cr from μ0 (Eq. 4.22) [°C].
+    /// 🔥 θ_a,cr from μ0 (Eq. 4.22) [°C]; not a number without μ0 or without the row of its lower limit.
     pub fn critical_temperature_c(mu0: f64) -> f64 {
         if mu0 >= 1.0 {
             return 20.0;
         }
-        let mu = mu0.clamp(0.013, 1.0);
-        39.19 * (1.0 / 0.9674 / mu.powf(3.833) - 1.0).ln() + 482.0
+        let lowest = semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.1-2.4.2.4.critical.mu-min");
+        let mu = if mu0 < lowest { lowest } else if mu0 >= lowest { mu0 } else { f64::NAN };
+        let [factor, divisor, exponent, constant] = crate::clauses::fatigue_fire::critical_temperature_rows();
+        factor * (1.0 / divisor / mu.powf(exponent) - 1.0).ln() + constant
+    }
+
+    /// 🔥 θ_a,cr of a class 4 section [°C] from `ndp.en1993.1-2.4.2.3.6.class4`.
+    pub fn critical_temperature_class4_c() -> f64 {
+        semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.1-2.4.2.3.6.class4")
     }
 
     /// 🔥 k_y,θ Table 3.1 (carbon steel), linearly interpolated.
@@ -530,6 +561,7 @@ pub mod part_1_2 {
 
     /// 🔥 §4.2.5 incremental steel temperature [°C] with ISO 834 and temperature-dependent c_a, unprotected (d_p≤0) or protected.
     pub fn steel_temperature_c(
+        steel: crate::clauses::fatigue_fire::HeatedSteel,
         rating: FireRating,
         section_factor: f64,
         d_p: f64,
@@ -537,49 +569,74 @@ pub mod part_1_2 {
         rho_p: f64,
         c_p: f64,
     ) -> f64 {
-        use crate::clauses::fatigue_fire::*;
-        let t_end = rating_minutes(rating) * 60.0;
-        let iso = |t_min: f64| gas_iso834(t_min);
-        let history = if d_p <= 1e-6 {
-            unprotected_steel_temperature(&iso, 1.0, section_factor.max(1.0), t_end, 5.0, 0.7, 1.0)
-        } else {
-            protected_steel_temperature(&iso, section_factor.max(1.0), d_p, lambda_p, rho_p, c_p, t_end, 5.0)
-        };
-        history.last().map(|p| p.1).unwrap_or(20.0)
+        steel_temperature_history(steel, rating_minutes(rating), section_factor, d_p, lambda_p, rho_p, c_p).last().map(|p| p.1).unwrap_or(20.0)
     }
 
-    /// 🔥 Required protection thickness [m] so θ_a(t) ≤ θ_cr (bounded search on d_p).
+    /// 📈 §4.2.5 steel temperature [°C] over the time [s] up to `minutes` of ISO 834: the bare section for d_p≤0, else the protected one.
+    pub fn steel_temperature_history(steel: crate::clauses::fatigue_fire::HeatedSteel, minutes: f64, section_factor: f64, d_p: f64, lambda_p: f64, rho_p: f64, c_p: f64) -> Vec<(f64, f64)> {
+        use crate::clauses::fatigue_fire::*;
+        use semio_s_plugin_norm_compliance::ndp_common;
+        let t_end = minutes * 60.0;
+        let (iso, dt) = (standard_fire(), ndp_common("ndp.en1993.1-2.4.2.5.time-step"));
+        let heat = steel.specific_heat();
+        if d_p <= 1e-6 {
+            unprotected_temperature(&*heat, &iso, 1.0, section_factor.max(1.0), t_end, dt, steel.emissivity(), 1.0)
+        } else {
+            protected_temperature(&*heat, &iso, section_factor.max(1.0), d_p, lambda_p, rho_p, c_p, t_end, dt)
+        }
+    }
+
+    /// 🧱️ Heat stored in the protection against heat stored in the steel at 20 °C, φ = c_p ρ_p d_p (A_p/V)/(c_a ρ_a), above which the increments of 4.2.5.2 give a steel temperature that is too low; a limit of this program from a comparison with heat conduction through the board (5 K at φ = 5, 19 K at 6, 161 K at 12).
+    pub const HEAVY_PROTECTION: f64 = 4.0;
+
+    /// 🧱️ φ of 4.2.5.2 at 20 °C for a protection thickness of 1 m.
+    pub fn protection_heat_per_metre(steel: crate::clauses::fatigue_fire::HeatedSteel, section_factor: f64, rho_p: f64, c_p: f64) -> f64 {
+        c_p * rho_p * section_factor.max(1.0) / (steel.specific_heat()(20.0) * crate::clauses::fatigue_fire::steel_density())
+    }
+
+    /// 🧯️ The largest protection thickness [m] that is offered.
+    pub const THICKEST_PROTECTION: f64 = 0.080;
+
+    /// 🔥 Least protection thickness [m] with θ_a(t) ≤ `theta_cr` [°C] among the thicknesses up to `thickest`; `None` when none of them keeps the steel that cool.
     pub fn required_protection_thickness(
+        steel: crate::clauses::fatigue_fire::HeatedSteel,
         rating: FireRating,
         section_factor: f64,
-        mu0: f64,
+        theta_cr: f64,
         lambda_p: f64,
         rho_p: f64,
         c_p: f64,
-    ) -> f64 {
-        let theta_cr = critical_temperature_c(mu0);
-        if steel_temperature_c(rating, section_factor, 0.0, lambda_p, rho_p, c_p) <= theta_cr {
-            return 0.0;
+        thickest: f64,
+    ) -> Option<f64> {
+        let holds = |thickness: f64| steel_temperature_c(steel, rating, section_factor, thickness, lambda_p, rho_p, c_p) <= theta_cr;
+        if holds(0.0) {
+            return Some(0.0);
         }
-        let mut lo = 0.0;
-        let mut hi = 0.080;
+        if !holds(thickest) {
+            return None;
+        }
+        let (mut lo, mut hi) = (0.0, thickest);
         for _ in 0..40 {
             let mid = 0.5 * (lo + hi);
-            if steel_temperature_c(rating, section_factor, mid, lambda_p, rho_p, c_p) <= theta_cr {
+            if holds(mid) {
                 hi = mid;
             } else {
                 lo = mid;
             }
         }
-        hi
+        Some(hi)
+    }
+
+    /// 🔥 The first load level of a series below `mu0`, each 5 % smaller, whose critical temperature reaches `theta` [°C]; `None` when even the lowest one of Eq. 4.22 does not.
+    pub fn sufficient_load_level(mu0: f64, theta: f64) -> Option<f64> {
+        (1..=120).map(|step| mu0 * 0.95_f64.powi(step)).find(|&mu| critical_temperature_c(mu) >= theta)
     }
 }
 
 pub mod part_1_3 {
     /// ❄️ λ_p for cold-formed flat (b̄,t in m, fy in Pa).
     pub fn lambda_p(b_bar: f64, t: f64, fy_pa: f64, k_sigma: f64) -> f64 {
-        let eps = (235.0 / (fy_pa / 1e6)).sqrt();
-        (b_bar / t) / (28.4 * eps * k_sigma.sqrt())
+        crate::clauses::effective_width::lambda_p(b_bar, t, (235.0 / (fy_pa / 1e6)).sqrt(), k_sigma)
     }
 
     pub fn reduction_factor(lambda_p: f64, psi: f64) -> f64 {
@@ -588,11 +645,19 @@ pub mod part_1_3 {
 }
 
 pub mod part_1_4 {
-    use crate::AnnexParams;
-    /// ✨ Stainless γ_M0 = 1.1 (EN 1993-1-4).
+    /// ✨ Stainless γ_M0 from `ndp.en1993.1-4.5.1.gamma-m0` (EN 1993-1-4 5.1).
+    pub fn gamma_m0() -> f64 {
+        semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.1-4.5.1.gamma-m0")
+    }
+
+    /// ✨ Stainless γ_M1 from `ndp.en1993.1-4.5.1.gamma-m1` (EN 1993-1-4 5.1).
+    pub fn gamma_m1() -> f64 {
+        semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.1-4.5.1.gamma-m1")
+    }
+
+    /// ✨ M_c,Rd = W_pl f_y/γ_M0 of a stainless section.
     pub fn bending_resistance_nm(w_pl: f64, fy_pa: f64) -> f64 {
-        let params = AnnexParams { choice: semio_s_plugin_norm_compliance::AnnexChoice::En, gamma_m0: 1.1, gamma_m1: 1.1, gamma_m2: 1.25, gamma_m3: 1.25, gamma_mf: 1.15 };
-        w_pl * fy_pa / params.gamma_m0
+        w_pl * fy_pa / gamma_m0()
     }
 }
 
@@ -600,8 +665,7 @@ pub mod part_1_5 {
     use crate::AnnexParams;
     /// 🧱 λ_p from plate geometry (a,b,t in m).
     pub fn lambda_p(b: f64, t: f64, fy_pa: f64, k_sigma: f64) -> f64 {
-        let eps = (235.0 / (fy_pa / 1e6)).sqrt();
-        (b / t) / (28.4 * eps * k_sigma.sqrt())
+        crate::clauses::effective_width::lambda_p(b, t, (235.0 / (fy_pa / 1e6)).sqrt(), k_sigma)
     }
 
     pub fn plate_reduction_factor(lambda_p: f64) -> f64 {
@@ -651,15 +715,12 @@ pub mod part_1_8 {
     }
 
     pub fn bearing_alpha_b(e1: f64, p1: f64, d0: f64, f_ub: f64, f_u: f64) -> f64 {
-        let from_e = e1 / (3.0 * d0);
-        let from_p = p1 / (3.0 * d0) - 0.25;
-        from_e.min(from_p).min(f_ub / f_u).min(1.0).max(0.0)
+        use crate::clauses::joints::alpha_b;
+        alpha_b(true, e1, p1, d0, f_ub, f_u).min(alpha_b(false, e1, p1, d0, f_ub, f_u)).max(0.0)
     }
 
     pub fn bearing_k1(e2: f64, p2: f64, d0: f64) -> f64 {
-        let from_e = 2.8 * e2 / d0 - 1.7;
-        let from_p = 1.4 * p2 / d0 - 1.7;
-        from_e.min(from_p).min(2.5).max(0.0)
+        crate::clauses::joints::k1_bearing(true, e2, p2, d0).max(0.0)
     }
 
     pub fn bolt_bearing_resistance_n(k1: f64, alpha_b: f64, f_u: f64, d: f64, t: f64, n_bolts: u32, gamma_m2: f64) -> f64 {
@@ -667,21 +728,17 @@ pub mod part_1_8 {
     }
 
     pub fn bolt_tension_resistance_n(n_bolts: u32, a_s: f64, f_ub: f64, gamma_m2: f64) -> f64 {
-        n_bolts as f64 * 0.9 * a_s * f_ub / gamma_m2
+        n_bolts as f64 * semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.1-8.3.6.k2") * a_s * f_ub / gamma_m2
     }
 
     pub fn beta_w(grade: &str) -> f64 {
         crate::clauses::joints::beta_w(grade)
     }
 
-    /// 🔩 Preload F_p,C = 0.7 f_ub A_s (EN 1993-1-8 §3.9) when not declared.
+    /// 🔩 Preload F_p,C (EN 1993-1-8 §3.9): k f_ub A_s with k of `ndp.en1993.1-8.3.9.preload`, or a smaller declared force; a larger one is not counted.
     pub fn preload_force_n(a_s: f64, f_ub: f64, declared: f64) -> f64 {
-        if declared > 0.0 { declared } else { 0.7 * f_ub * a_s }
-    }
-
-    /// 🔩 Slip resistance F_s,Rd = k_s n μ F_p,C / γ_M3 (§3.9).
-    pub fn slip_resistance_n(k_s: f64, n_surfaces: u32, mu: f64, f_p_c: f64, n_bolts: u32, gamma_m3: f64) -> f64 {
-        k_s * n_surfaces as f64 * mu * f_p_c * n_bolts as f64 / gamma_m3.max(1e-9)
+        let full = semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.1-8.3.9.preload") * f_ub * a_s;
+        if declared > 0.0 { declared.min(full) } else { full }
     }
 
     /// 🔧 Simplified fillet weld F_w,Rd.
@@ -733,8 +790,14 @@ pub mod part_1_9 {
 }
 
 pub mod part_1_11 {
+    /// 🪢️ Partial factor γ_R of a tension component from `ndp.en1993.v-860.1` (EN 1993-1-11 6.2).
+    pub fn gamma_r() -> f64 {
+        semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.v-860.1")
+    }
+
+    /// 🪢️ F_Rd = min(F_uk/γ_R, F_k) (EN 1993-1-11 6.2).
     pub fn tension_component_resistance_n(f_uk: f64, f_k: f64) -> f64 {
-        (f_uk / 1.5).min(f_k)
+        (f_uk / gamma_r()).min(f_k)
     }
 }
 
@@ -850,7 +913,9 @@ pub mod part_6 {
 #[cfg(test)]
 mod kind_tests {
     use super::part_1_1::*;
+    use super::AnnexParams;
     use semio_s_artifact_norm_en1993_model::{HollowFabrication, SectionKind, SteelSection};
+    use semio_s_plugin_norm_compliance::AnnexChoice;
 
     const ANGLE_L100X6_A_EFF: f64 = 0.000_928_587_971_890_112;
 
@@ -911,6 +976,19 @@ mod kind_tests {
     }
 
     #[test]
+    fn a_section_without_a_positive_plastic_moment_has_no_shear_reduced_resistance() {
+        for kind in [SectionKind::RolledI, SectionKind::WeldedI, SectionKind::Hss] {
+            let beam = section(kind, 0.24, 0.24, 0.017, 0.0106, 1.126e-4, 3.923e-5);
+            let params = AnnexParams::for_choice(AnnexChoice::En);
+            for (w_pl_y, fy) in [(-1.0e-3, 355.0e6), (0.0, 355.0e6), (1.0e-3, -355.0e6), (1.0e-3, 0.0)] {
+                for v_ed in [0.0, 1.0e5, 1.0e7] {
+                    assert_eq!(shear_reduced_m_y_rd(&beam, w_pl_y, fy, v_ed, 5.0e5, params), 0.0, "{w_pl_y} {fy} {v_ed}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn only_the_angle_has_no_lateral_torsional_rule() {
         assert!(ltb_not_applicable(&section(SectionKind::Angle, 0.1, 0.1, 0.01, 0.0019, 2.9e-6, 7.3e-7)));
         assert!(!ltb_not_applicable(&section(SectionKind::Chs, 0.1683, 0.1683, 0.0063, 3.2e-3, 1.0e-5, 1.0e-5)));
@@ -918,10 +996,30 @@ mod kind_tests {
 
     #[test]
     fn the_angle_tower_leg_buckles_about_the_minor_principal_axis() {
-        let angle = section(SectionKind::Angle, 0.1, 0.1, 0.01, 0.0019, 2.865_833_333e-6, 7.342_543_86e-7);
+        let angle = SteelSection { it: 6.197_665e-8, ..section(SectionKind::Angle, 0.1, 0.1, 0.01, 0.0019, 2.865_833_333e-6, 7.342_543_86e-7) };
         let chi_v = tower_flexural_chi(&angle, 3.0, 3.0, 210.0e9, 235.0e6);
         assert!((chi_v - 0.300_051_563_404_449_9).abs() < 1e-6, "chi {chi_v}");
         assert!((chi_v - tower_flexural_chi(&angle, 0.5, 3.0, 210.0e9, 235.0e6)).abs() < 1e-12);
+    }
+
+    /// 🌀 Lowest eigenvalue of the coupled bending and twist by scipy.linalg.eigh (`twisting_critical_force` of `🔮️oracles/🚦️check-outcome/🧭️families`), E = 210 GPa, G = E / 2.6.
+    #[test]
+    fn an_angle_buckles_with_the_lowest_coupled_mode() {
+        let shaped = |h: f64, b: f64, t: f64, area: f64, iu: f64, iv: f64, it: f64| SteelSection { it, iw: 0.0, tw: t, tf: t, ..section(SectionKind::Angle, h, b, t, area, iu, iv) };
+        let equal = shaped(0.1, 0.1, 0.01, 0.0019, 2.865_833_333e-6, 7.342_543_86e-7, 6.197_665e-8);
+        let unequal = shaped(0.15, 0.09, 0.012, 0.002_736, 7.011_878_5e-6, 1.049_252_82e-6, 1.285_134_87e-7);
+        for (angle, l_y, l_z, reference) in [
+            (&equal, 3.0, 3.0, 169_092.007_456_977_85),
+            (&equal, 1.0, 1.0, 1_477_458.894_303_367),
+            (&equal, 3.0, 0.5, 555_850.749_812_243_5),
+            (&unequal, 3.0, 3.0, 233_278.999_171_336_24),
+            (&unequal, 1.0, 1.0, 1_355_924.610_683_979),
+            (&unequal, 3.0, 0.5, 1_235_629.769_903_098),
+        ] {
+            let found = twisting_critical_force(angle, l_y, l_z, 210.0e9, 210.0e9 / 2.6);
+            assert!((found / reference - 1.0).abs() < 1e-9, "{l_y} {l_z}: {found} vs {reference}");
+        }
+        assert!(twisting_critical_force(&equal, 0.0, 0.0, 210.0e9, 210.0e9 / 2.6).is_finite());
     }
 
     #[test]

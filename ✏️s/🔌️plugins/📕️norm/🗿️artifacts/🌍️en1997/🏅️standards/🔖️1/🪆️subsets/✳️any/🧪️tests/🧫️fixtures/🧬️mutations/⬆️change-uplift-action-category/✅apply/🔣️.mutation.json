@@ -1,0 +1,6 @@
+{
+  "mutation": "changeUpliftActionCategory",
+  "upliftCaseId": "upl-U1",
+  "id": "variable-uplift",
+  "newCategory": "wind"
+}

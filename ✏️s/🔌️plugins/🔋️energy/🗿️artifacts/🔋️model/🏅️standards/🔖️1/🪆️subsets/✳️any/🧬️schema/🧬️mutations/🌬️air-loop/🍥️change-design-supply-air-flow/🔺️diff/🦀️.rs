@@ -16,6 +16,9 @@ pub fn diff(payload: &super::ChangeAirLoopDesignSupplyAirFlow, base: &EnergyMode
     if existing.design_supply_air_flow_m3_s == payload.new_design_supply_air_flow_m3_s {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Air loop {} already has that design supply air flow.", payload.id.0));
     }
+    if base.model.air_system_designs.iter().any(|row| row.air_loop_id == payload.id) {
+        return protocol::MutationOutcome::error("mutation.target-referenced", "Remove the central-air design before changing this setting.", [payload.id.0.to_string()]);
+    }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { air_loops: Rows::modifying(ModelAirLoopPatch { design_supply_air_flow_m3_s: Some(payload.new_design_supply_air_flow_m3_s), ..ModelAirLoopPatch::of(payload.id) }), ..Default::default() }))
 }
 //#endregion 🔖️Diff

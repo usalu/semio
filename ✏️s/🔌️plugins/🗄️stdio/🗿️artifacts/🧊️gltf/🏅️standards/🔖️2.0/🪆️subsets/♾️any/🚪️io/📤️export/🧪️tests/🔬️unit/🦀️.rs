@@ -358,6 +358,57 @@ async fn self_contained_download_embeds_original_buffers_without_editing_the_sna
     }
 }
 
+#[test]
+fn required_meshopt_placeholder_survives_self_contained_export() {
+    let snapshot = parse_gltf_document(include_str!("meshopt-placeholder.json").as_bytes()).unwrap();
+    assert_eq!(snapshot.buffers[0].len(), 67);
+    assert!(snapshot.buffers[1].is_empty());
+    for form in [GltfSourceForm::Json, GltfSourceForm::Glb] {
+        let bytes = export_self_contained(&snapshot, form.clone()).unwrap();
+        let result = match form { GltfSourceForm::Json => parse_gltf_document(&bytes), GltfSourceForm::Glb => decode_glb(&bytes) }.unwrap();
+        assert_eq!(result.buffers, snapshot.buffers);
+        assert_eq!(result.document.buffers[1].byte_length, 36);
+        assert_eq!(result.document.buffers[1].uri, None);
+        assert_eq!(result.document.buffer_views, snapshot.document.buffer_views);
+    }
+}
+
+#[test]
+fn glb_promotes_the_real_buffer_ahead_of_a_primary_meshopt_placeholder() {
+    let mut json: serde_json::Value = serde_json::from_str(include_str!("meshopt-placeholder.json")).unwrap();
+    json["buffers"].as_array_mut().unwrap().swap(0, 1);
+    json["bufferViews"][0]["buffer"] = 0.into();
+    json["bufferViews"][0]["extensions"]["EXT_meshopt_compression"]["buffer"] = 1.into();
+    json["buffers"].as_array_mut().unwrap().push(serde_json::json!({"byteLength":4,"uri":"data:application/octet-stream;base64,AQIDBA=="}));
+    let snapshot = parse_gltf_document(json.to_string().as_bytes()).unwrap();
+    let encoded = export_self_contained(&snapshot, GltfSourceForm::Glb).unwrap();
+    let decoded = decode_glb(&encoded).unwrap();
+    assert_eq!(decoded.buffers, vec![snapshot.buffers[1].clone(), snapshot.buffers[0].clone(), snapshot.buffers[2].clone()]);
+    assert_eq!(decoded.document.buffer_views[0].buffer, 1);
+    assert_eq!(decoded.document.buffer_views[0].extensions, parse_gltf_document(include_str!("meshopt-placeholder.json").as_bytes()).unwrap().document.buffer_views[0].extensions);
+    assert_eq!(decoded.document.buffers[1].byte_length, 36);
+    assert_eq!(decoded.document.buffers[1].uri, None);
+    json["extensionsUsed"].as_array_mut().unwrap().push("VENDOR_unknown".into());
+    let unknown = parse_gltf_document(json.to_string().as_bytes()).unwrap();
+    assert!(export_self_contained(&unknown, GltfSourceForm::Glb).is_err());
+    let json = export_self_contained(&snapshot, GltfSourceForm::Json).unwrap();
+    assert_eq!(parse_gltf_document(&json).unwrap().document.buffers[0].byte_length, 36);
+}
+
+#[test]
+fn glb_promotes_meshopt_with_unlit_material() {
+    let snapshot = parse_gltf_document(include_str!("meshopt-unlit.json").as_bytes()).unwrap();
+    let bytes = export_self_contained(&snapshot, GltfSourceForm::Glb).unwrap();
+    let decoded = decode_glb(&bytes).unwrap();
+    assert_eq!(decoded.buffers, vec![snapshot.buffers[1].clone(), snapshot.buffers[0].clone()]);
+    assert_eq!(decoded.document.buffer_views[0].buffer, 1);
+    assert_eq!(decoded.document.materials, snapshot.document.materials);
+    assert_eq!(decoded.document.meshes, snapshot.document.meshes);
+    assert_eq!(decoded.document.extensions_used, snapshot.document.extensions_used);
+    assert_eq!(decoded.document.buffers[1].byte_length, 36);
+    assert_eq!(decoded.document.buffers[1].uri, None);
+}
+
 /// 🧪️ The shared IO owner exports one canonical codec through the split package.
 #[test]
 fn shared_data_uri_owner_survives_the_package_boundary() {

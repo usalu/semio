@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "cases": [
+    ["all-bound", {}, {}, {}, true, "held"],
+    ["no-attestation", {}, {}, { "artifactProven": false }, false, "authority"],
+    ["not-drained", {}, {}, { "writersDrained": false }, false, "authority"],
+    ["heartbeat-alone", {}, {}, { "ownerVerified": false }, false, "authority"],
+    ["untrusted-response", {}, {}, { "authenticated": false }, false, "authority"],
+    ["late-response-to-old-request", { "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }, {}, {}, false, "request"],
+    ["reused-pid", {}, { "startMs": 600 }, {}, false, "owner"],
+    ["old-boot", {}, { "bootMs": 0 }, {}, false, "owner"],
+    ["revoked-owner-generation", {}, { "generation": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee" }, {}, false, "owner"],
+    ["missing-latch", {}, {}, { "latchHeld": false }, false, "latch"],
+    ["latch-replaced", {}, {}, { "latchSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }, false, "latch"],
+    ["predates-request", { "acknowledgedAtMs": 999 }, {}, {}, false, "freshness"],
+    ["clock-in-future", { "acknowledgedAtMs": 1201 }, {}, {}, false, "freshness"],
+    ["expired", {}, {}, { "nowMs": 1600 }, false, "freshness"],
+    ["non-numeric-clock", {}, {}, { "nowMs": "unknown" }, false, "freshness"],
+    ["unverified-writer-string", {}, {}, { "writersDrained": "true" }, false, "authority"]
+  ]
+}

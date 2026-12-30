@@ -1,0 +1,35 @@
+{
+  "fixtureSha256": "727fd6bdef74a7d0a059bc21c24f3c4666b125e80bda64753f19a26b7c6df51e",
+  "product": 246,
+  "relation": 344,
+  "set": 318,
+  "property": 317,
+  "unit": 42,
+  "original": "914.4",
+  "edited": "914.4000000000000001",
+  "canonicalOriginal": "9144.E-1",
+  "canonicalEdited": "9144000000000000001.E-16",
+  "accepted": [
+    {
+      "input": "000914.4000",
+      "canonical": "9144.E-1"
+    },
+    {
+      "input": "1e-10",
+      "canonical": "1.E-10"
+    },
+    {
+      "input": "+150",
+      "canonical": "15.E1"
+    }
+  ],
+  "refused": [
+    "0",
+    "-1",
+    "1e4097",
+    "1e-4097",
+    "1,5",
+    ".5",
+    "Infinity"
+  ]
+}

@@ -1,0 +1,6 @@
+# XLSX viewer and inference test targets
+
+- Viewer chart coverage moved as 28 unchanged tests to a separate Cargo integration target. The target compiles the original private chart and picture modules and exercises the viewer's public render entry point. All 52 original viewer test names remain present, including the hyperlink test. The existing calamine oracle is explicitly declared and locked.
+- The inferences public cursor target now contains the relationship-precedence and worksheet-discovery tests. Five private shared-string-index tests run in a separate target that compiles the same original module. The private revision-target test remains in its owning module.
+- Exact viewer limits: 238,224 bytes / 262,144 and 3,701 / 4,000 test lines; no overages. Inferences: 221,844 bytes and 3,906 test lines; its audit exits 1 because the concurrently owned number-format/cell-protection.rs source is missing.
+- Governed offline locked workspace metadata exits 0 after the anchor package collision was fixed. Native test execution was not launched: the capacity sample showed ten running grants, nine queued requests and negative headroom; the missing source also prevents a complete native build. Test-harness compilation remains unverified.

@@ -24,7 +24,7 @@ pub fn definition() -> PanelTabDefinition {
 
 /// 📚️ Normative reference tables (partial factors, UPL/HYD, Annex D bearing factors).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1997_field_meta));
     tables.extend([partial_factors_table(), upl_hyd_factors_table(), bearing_n_factors_table()]);
     tables
 }

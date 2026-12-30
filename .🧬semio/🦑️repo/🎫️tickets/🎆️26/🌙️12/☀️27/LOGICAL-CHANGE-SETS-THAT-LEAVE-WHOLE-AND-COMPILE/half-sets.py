@@ -21,9 +21,12 @@ STEPS = ((10, "up to 10 s"), (60, "up to 1 min"), (300, "up to 5 min"), (900, "u
 
 
 def blank_comments(text):
-    return re.sub(r"/\*.*?\*/|(?m:^\s*//.*$)", lambda hit: re.sub(r"[^\n]", " ", hit[0]), text, flags=re.S)
+    return re.sub(r"/\*.*?\*/|(?m-s:^[^\S\n]*//.*$)", lambda hit: re.sub(r"[^\n]", " ", hit[0]), text, flags=re.S)
 
 
+def plain(s):
+    try:return re.sub(r"\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})",lambda k:chr(int(k[1] or k[2],16)),s).encode("utf-16","surrogatepass").decode("utf-16")
+    except(ValueError,OverflowError):return s
 def names(path, text):
     base = posixpath.dirname(path)
     if path.endswith("Cargo.toml"):
@@ -35,7 +38,7 @@ def names(path, text):
     if path.endswith(".rs"):
         found = {a or b for a, b in RS.findall(text)}
     else:
-        found = {spec.split("?")[0] for spec in TS.findall(text)}
+        found = {plain(spec.split("?")[0]) for spec in TS.findall(text)}
     return {posixpath.normpath(posixpath.join(base, spec)) for spec in found if re.search(r"\.\w+$", spec)}
 
 

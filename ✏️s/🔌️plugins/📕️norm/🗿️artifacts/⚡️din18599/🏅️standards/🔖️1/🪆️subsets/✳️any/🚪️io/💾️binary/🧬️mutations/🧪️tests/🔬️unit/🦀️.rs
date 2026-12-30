@@ -55,11 +55,40 @@ async fn thermal_bridge_evidence_event_round_trips_text_and_binary() {
 
 #[semio_framework_async_macros::async_test]
 async fn air_treatment_evidence_event_round_trips_text_and_binary() {
-    use semio_s_artifact_norm_din18599_model::AirTreatmentEvidence;
+    use semio_s_artifact_norm_din18599_model::{AirTreatmentEvidence, AirTreatmentPeriod, AirTreatmentProcess, AirTreatmentScope};
     use semio_s_artifact_norm_din18599_mut_building::change_air_treatment_evidence::ChangeAirTreatmentEvidence;
-    let evidence = AirTreatmentEvidence { period: "07".into(), process: "cooling".into(), indicator_kwh_per_m3_h: 0.15, airflow_m3_h: 500.0, indicator_reference: "adjusted".into(), airflow_reference: "design".into(), scope: "nonResidentialMechanicalOutsideAir".into() };
+    let evidence = AirTreatmentEvidence { period: AirTreatmentPeriod::July, process: AirTreatmentProcess::Cooling, indicator_kwh_per_m3_h: 0.15, airflow_m3_h: 500.0, indicator_reference: "adjusted".into(), airflow_reference: "design".into(), scope: AirTreatmentScope::NonResidentialMechanicalOutsideAir };
     for value in [Some(evidence), None] {
         let mutation = Din18599Mutation::ChangeAirTreatmentEvidence(ChangeAirTreatmentEvidence { new_air_treatment_evidence: value });
+        semio_os_store_test_support::assert_op_text_binary_equivalence(&mutation);
+        assert_eq!(decode_op(&encode_op(&mutation).unwrap()).unwrap(), mutation);
+    }
+}
+
+#[test]
+fn every_mutation_kind_has_exactly_one_binary_record() {
+    let mut records: Vec<_> = dsl::protocol_record::records(COMPONENT_PROTOCOL_SEMIO).collect();
+    let mut kinds: Vec<_> = <Din18599Mutation as protocol::SemanticMutation<Din18599Snapshot>>::kinds().iter().map(|descriptor| descriptor.kind).collect();
+    let mut tags: Vec<_> = records.iter().map(|(_, tag)| *tag).collect();
+    records.sort_unstable();
+    kinds.sort_unstable();
+    tags.sort_unstable();
+    tags.dedup();
+    assert_eq!(records.iter().map(|(kind, _)| *kind).collect::<Vec<_>>(), kinds);
+    assert_eq!(tags.len(), kinds.len());
+}
+
+#[test]
+fn zone_evidence_events_round_trip_text_and_binary() {
+    for text in [
+        include_str!("../../../../../🧪️tests/🧫️fixtures/🧬️mutations/🕰change-zone-occupancy-profile/✅apply/🔣️.mutation.json"),
+        include_str!("../../../../../🧪️tests/🧫️fixtures/🧬️mutations/🕰change-zone-occupancy-profile/🧹clear/🔣️.mutation.json"),
+        include_str!("../../../../../🧪️tests/🧫️fixtures/🧬️mutations/☀️change-zone-facade-daylight/✅apply/🔣️.mutation.json"),
+        include_str!("../../../../../🧪️tests/🧫️fixtures/🧬️mutations/☀️change-zone-facade-daylight/🧹clear/🔣️.mutation.json"),
+        include_str!("../../../../../🧪️tests/🧫️fixtures/🧬️mutations/💡️change-zone-lighting-room-index/✅apply/🔣️.mutation.json"),
+        include_str!("../../../../../🧪️tests/🧫️fixtures/🧬️mutations/💡️change-zone-lighting-room-index/🧹clear/🔣️.mutation.json"),
+    ] {
+        let mutation = crate::text::decode_din18599_mutation_json(text).unwrap();
         semio_os_store_test_support::assert_op_text_binary_equivalence(&mutation);
         assert_eq!(decode_op(&encode_op(&mutation).unwrap()).unwrap(), mutation);
     }

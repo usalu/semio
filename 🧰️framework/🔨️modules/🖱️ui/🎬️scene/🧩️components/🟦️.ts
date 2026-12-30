@@ -75,5 +75,9 @@ export type ActionOperationControlV1 = Readonly<{
 /** 📨️ Optional action admission observer; terminal settlement remains the `onAction` return value. */
 export type ActionDispatchLifecycleV1 = Readonly<{
   taskTitle?: string;
+  /** 🏁️ Retains the exact terminal receipt even when no task title is supplied. */
+  awaitCompletion?: true;
+  /** 🪟️ Keeps a delayed dispatch attached to its original owner. */
+  isCurrent?: () => boolean;
   started: (operation: ActionOperationControlV1) => void;
 }>;

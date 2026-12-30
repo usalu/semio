@@ -22,7 +22,8 @@ async function stopChild(child:ChildProcess):Promise<void>{
 export async function withStockFirefoxBidiV1<T>(body:(browser:FirefoxBidiV1)=>Promise<T>):Promise<T>{
  const profile=await mkdtemp(join(import.meta.dir,"🗑️generated","firefox-bidi-"));
  await writeFile(join(profile,"user.js"),firefoxProfilePreferencesV1(),{flag:"wx"});
- const child=spawn("/Applications/Firefox.app/Contents/MacOS/firefox",["--headless","--no-remote","--profile",profile,"--remote-debugging-port","0"],{stdio:["ignore","pipe","pipe"]});
+ const displayMode=process.env.SEMIO_FIREFOX_HEADED==="1"?[]:["--headless"];
+ const child=spawn("/Applications/Firefox.app/Contents/MacOS/firefox",[...displayMode,"--no-remote","--profile",profile,"--remote-debugging-port","0"],{stdio:["ignore","pipe","pipe"]});
  let log="",socket:WebSocket|undefined,next=0;
  child.stdout!.on("data",data=>{log+=String(data)});
  child.stderr!.on("data",data=>{log+=String(data)});

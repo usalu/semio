@@ -1,0 +1,22 @@
+[
+  {
+    "id": "empty",
+    "bytes": 0,
+    "allowed": false
+  },
+  {
+    "id": "small",
+    "bytes": 9000,
+    "allowed": true
+  },
+  {
+    "id": "maximum",
+    "bytes": 67108864,
+    "allowed": true
+  },
+  {
+    "id": "above-maximum",
+    "bytes": 67108865,
+    "allowed": false
+  }
+]

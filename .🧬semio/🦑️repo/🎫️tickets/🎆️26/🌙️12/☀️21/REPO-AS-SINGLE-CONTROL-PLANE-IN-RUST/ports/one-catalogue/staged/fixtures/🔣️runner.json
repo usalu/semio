@@ -1,0 +1,9 @@
+[
+  { "words": ["repo", "dashboard"], "refused": "dashboard" },
+  { "words": ["sh", "-c", "cd x && ./bin/repo --language de dashboard"], "refused": "dashboard" },
+  { "words": ["repo.exe", "replica", "run"], "refused": "replica run" },
+  { "words": ["repo", "cache", "gc"], "refused": "cache gc" },
+  { "words": ["repo", "cache", "gc", "--dry-run"], "refused": null },
+  { "words": ["--", "repo", "claim", "list"], "refused": null },
+  { "words": ["cargo", "test", "-p", "repo-cli"], "refused": null }
+]

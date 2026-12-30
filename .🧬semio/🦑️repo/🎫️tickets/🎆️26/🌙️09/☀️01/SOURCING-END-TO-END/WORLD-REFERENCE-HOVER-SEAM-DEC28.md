@@ -1,0 +1,7 @@
+# Surface-local physical reference hover — December 28
+
+World3dHost now owns an imperative data-viewport-reference-hit attribute on its real surface element. The reference layer sends the actual selectable mesh pointer-over ID before the existing guest hover dispatch, and pointer-out clears it. This updates no React host state and does not rerender the viewport on pointer movement. The signal is an observation of pointer routing, not a synthetic pick.
+
+Each mounted reference source has a unique owner token. A surface-local tracker only accepts a clear from its current owner, so old pointer-out or retirement cannot clear a newer hit even for the same reference ID. Layout cleanup invalidates the old source and clears its hit when it unmounts, changes source, becomes hidden or loses selection consent; unmounted callbacks are gated. Host retirement clears the attribute. Other surfaces have independent trackers.
+
+Neutral ownership fixtures passed 2/2, including delayed old retirement after a newer hit and same-ID source replacement. The mounted React/reference suite passed 20/20, including real handler entry/exit, hidden and locked transitions, source replacement, and all prior texture, cancellation, status and selection cases. The new pointer owner cases failed before implementation, then passed. These tests use a mocked renderer event bridge; no real browser/raycast, compiler or native build was run.

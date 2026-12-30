@@ -62,7 +62,7 @@ pub fn evaluate(q: &Inputs<'_>) -> Outcome {
     if peak > limit {
         return Ok(vec![row("outside-elastic-range", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
             format!("The trial peak strain {peak:.8e} exceeds the documented elastic range {limit:.8e} ({reference}). Use a qualified response model."),
-            format!("Die vorläufige Spitzendehnung {peak:.8e} überschreitet den dokumentierten elastischen Bereich {limit:.8e} ({reference}). Geeignetes Beanspruchungsmodell verwenden."),
+            format!("Die vorläufige Spitzendehnung {} überschreitet den dokumentierten elastischen Bereich {} ({reference}). Geeignetes Beanspruchungsmodell verwenden.", semio_s_plugin_norm_compliance::german_number(format_args!("{peak:.8e}")), semio_s_plugin_norm_compliance::german_number(format_args!("{limit:.8e}"))),
         ))]);
     }
     let kind = QuantityKind::Dimensionless;
@@ -71,7 +71,7 @@ pub fn evaluate(q: &Inputs<'_>) -> Outcome {
     let global = match global {
         Ok(value) if value.is_finite() && value >= 0.0 && !global_source.is_empty() =>
             Row::new("global-buckling", "Global buckling from the project analysis", "Globales Knicken nach Projektberechnung",
-                kind, value, 1.0, format!("Ed/Rd = {value:.8e} ({global_source})")),
+                kind, value, 1.0, format!("Ed/Rd = {value:.8e}")).cited(global_source),
         _ => row("global-buckling", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
             "Record the global buckling utilisation and analysis for the same segment and design action.",
             "Ausnutzungsgrad für globales Knicken und Berechnung für denselben Abschnitt und dieselbe Bemessungssituation angeben.",
@@ -79,10 +79,10 @@ pub fn evaluate(q: &Inputs<'_>) -> Outcome {
     };
     Ok(vec![
         Row::new("tension", "Maximum combined tensile strain", "Größte kombinierte Zugdehnung",
-            kind, peak, limits.tensile, format!("εt = {peak:.8e}, εt,lim = {:.8e} ({reference})", limits.tensile)),
+            kind, peak, limits.tensile, format!("εt = {peak:.8e}, εt,lim = {:.8e}", limits.tensile)).cited(reference),
         Row::new("local-buckling", "Local buckling under compression", "Lokales Knicken bei Druck",
             kind, peak, limits.compressive,
-            format!("|εc| = {peak:.8e}, εc,lim = min(0.01, 0.20 t/r) = {:.8e} ({reference})", limits.compressive)),
+            format!("|εc| = {peak:.8e}, εc,lim = min(0.01, 0.20 t/r) = {:.8e}", limits.compressive)).cited(reference),
         global,
     ])
 }

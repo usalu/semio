@@ -37,8 +37,8 @@
       "type": "number",
       "x-semio-ui": {
         "label": {
-          "en": "Aluminium temperature θ_al",
-          "de": "Aluminiumtemperatur θ_al"
+          "en": "Start temperature of the member θ_a",
+          "de": "Starttemperatur des Bauteils θ_a"
         },
         "widget": "stepper",
         "unit": "°C",

@@ -7,14 +7,14 @@ pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.gram
 //#endregion 📖️SemioGrammar
 
 use crate::Din18599Mutation;
-use semio_s_artifact_norm_din18599_mut_building::{change_attachment, change_automation_class, change_building_category, change_delta_u_wb, change_thermal_bridge_correction, change_air_treatment_evidence, change_geg_qp_factor, change_heated_volume_m3, change_method, change_net_floor_area_m2, change_use_class};
+use semio_s_artifact_norm_din18599_mut_building::{change_attachment, change_automation_class, change_construction_state, change_stated_zero, remove_stated_zero, change_building_category, change_delta_u_wb, change_thermal_bridge_correction, change_air_treatment_evidence, change_geg_qp_factor, change_heated_volume_m3, change_method, change_net_floor_area_m2, change_use_class};
 use semio_s_artifact_norm_din18599_mut_zoning::{change_element_u, update_climate};
 use semio_s_artifact_norm_din18599_mut_zone_rows::{insert_zone, remove_zone, change_zone_label_en, change_zone_label_de, change_zone_usage_profile, change_zone_fan_schedule, change_zone_occupancy_profile, change_zone_occupants, change_zone_facade_daylight, change_zone_lighting_room_index};
 use semio_s_artifact_norm_din18599_mut_zone_fields::{change_zone_area_m2, change_zone_volume_m3, change_zone_theta_i_heat_c, change_zone_theta_i_cool_c, change_zone_internal_gains_wm2, change_zone_lighting_power_wm2, change_zone_thermal_mass};
 use semio_s_artifact_norm_din18599_mut_element_rows::{insert_element, remove_element, change_element_label_en, change_element_label_de, change_element_kind, change_element_zone_id};
 use semio_s_artifact_norm_din18599_mut_element_fields::{change_element_area_m2, change_element_orientation_deg, change_element_tilt_deg, change_element_g_value, change_element_fc, change_element_transparent_area_ratio, change_element_adjacency};
 use semio_s_artifact_norm_din18599_mut_systems::{update_cooling, specify_dhw_system, specify_heating_system, update_lighting, update_renewables, update_ventilation};
-use semio_s_artifact_norm_din18599_model::{Attachment, AutomationClass, BuildingCategory, CalculationMethod, MonthlyClimate, UseClass};
+use semio_s_artifact_norm_din18599_model::{Attachment, AutomationClass, BuildingCategory, CalculationMethod, ConstructionState, MonthlyClimate, UseClass};
 use protocol::OpText;
 
 //#region 🔖️OpText
@@ -54,6 +54,9 @@ pub enum Din18599MutationDsl {
     },
     ChangeAutomationClass {
         new_automation_class: AutomationClass,
+    },
+    ChangeConstructionState {
+        new_construction_state: ConstructionState,
     },
     SpecifyHeatingSystem {
         #[dsl(block)]
@@ -202,6 +205,13 @@ pub enum Din18599MutationDsl {
         #[dsl(block)]
         new_climate: MonthlyClimate,
     },
+    ChangeStatedZero {
+        path: String,
+        new_reason: String,
+    },
+    RemoveStatedZero {
+        path: String,
+    },
 }
 
 //#region 🔖️HandcraftedOpCodecs
@@ -240,6 +250,7 @@ pub fn din18599_mutation_to_dsl(mutation: &Din18599Mutation) -> Din18599Mutation
         Din18599Mutation::ChangeThermalBridgeCorrection(payload) => Din18599MutationDsl::ChangeThermalBridgeCorrection { new_thermal_bridge_correction: payload.new_thermal_bridge_correction.clone() },
         Din18599Mutation::ChangeAirTreatmentEvidence(payload) => Din18599MutationDsl::ChangeAirTreatmentEvidence { new_air_treatment_evidence: payload.new_air_treatment_evidence.clone() },
         Din18599Mutation::ChangeAutomationClass(payload) => Din18599MutationDsl::ChangeAutomationClass { new_automation_class: payload.new_automation_class },
+        Din18599Mutation::ChangeConstructionState(payload) => Din18599MutationDsl::ChangeConstructionState { new_construction_state: payload.new_construction_state },
         Din18599Mutation::SpecifyHeatingSystem(payload) => Din18599MutationDsl::SpecifyHeatingSystem { new_heating: payload.new_heating.clone() },
         Din18599Mutation::SpecifyDhwSystem(payload) => Din18599MutationDsl::SpecifyDhwSystem { new_dhw: payload.new_dhw.clone() },
         Din18599Mutation::UpdateVentilation(payload) => Din18599MutationDsl::UpdateVentilation { new_ventilation: payload.new_ventilation.clone() },
@@ -278,6 +289,8 @@ pub fn din18599_mutation_to_dsl(mutation: &Din18599Mutation) -> Din18599Mutation
         Din18599Mutation::ChangeElementAdjacency(payload) => Din18599MutationDsl::ChangeElementAdjacency { element_id: payload.element_id.clone(), new_adjacency: payload.new_adjacency },
         Din18599Mutation::ChangeElementU(payload) => Din18599MutationDsl::ChangeElementU { element_id: payload.element_id.clone(), new_u_value_w_m2k: payload.new_u_value_w_m2k },
         Din18599Mutation::UpdateClimate(payload) => Din18599MutationDsl::UpdateClimate { new_climate: payload.new_climate.clone() },
+        Din18599Mutation::ChangeStatedZero(payload) => Din18599MutationDsl::ChangeStatedZero { path: payload.path.clone(), new_reason: payload.new_reason.clone() },
+        Din18599Mutation::RemoveStatedZero(payload) => Din18599MutationDsl::RemoveStatedZero { path: payload.path.clone() },
     }
 }
 
@@ -294,6 +307,7 @@ pub fn din18599_mutation_from_dsl(dsl: Din18599MutationDsl) -> Din18599Mutation 
         Din18599MutationDsl::ChangeThermalBridgeCorrection { new_thermal_bridge_correction } => Din18599Mutation::ChangeThermalBridgeCorrection(change_thermal_bridge_correction::ChangeThermalBridgeCorrection { new_thermal_bridge_correction }),
         Din18599MutationDsl::ChangeAirTreatmentEvidence { new_air_treatment_evidence } => Din18599Mutation::ChangeAirTreatmentEvidence(change_air_treatment_evidence::ChangeAirTreatmentEvidence { new_air_treatment_evidence }),
         Din18599MutationDsl::ChangeAutomationClass { new_automation_class } => Din18599Mutation::ChangeAutomationClass(change_automation_class::ChangeAutomationClass { new_automation_class }),
+        Din18599MutationDsl::ChangeConstructionState { new_construction_state } => Din18599Mutation::ChangeConstructionState(change_construction_state::ChangeConstructionState { new_construction_state }),
         Din18599MutationDsl::SpecifyHeatingSystem { new_heating } => Din18599Mutation::SpecifyHeatingSystem(specify_heating_system::SpecifyHeatingSystem { new_heating }),
         Din18599MutationDsl::SpecifyDhwSystem { new_dhw } => Din18599Mutation::SpecifyDhwSystem(specify_dhw_system::SpecifyDhwSystem { new_dhw }),
         Din18599MutationDsl::UpdateVentilation { new_ventilation } => Din18599Mutation::UpdateVentilation(update_ventilation::UpdateVentilation { new_ventilation }),
@@ -332,6 +346,8 @@ pub fn din18599_mutation_from_dsl(dsl: Din18599MutationDsl) -> Din18599Mutation 
         Din18599MutationDsl::ChangeElementAdjacency { element_id, new_adjacency } => Din18599Mutation::ChangeElementAdjacency(change_element_adjacency::ChangeElementAdjacency { element_id, new_adjacency }),
         Din18599MutationDsl::ChangeElementU { element_id, new_u_value_w_m2k } => Din18599Mutation::ChangeElementU(change_element_u::ChangeElementU { element_id, new_u_value_w_m2k }),
         Din18599MutationDsl::UpdateClimate { new_climate } => Din18599Mutation::UpdateClimate(update_climate::UpdateClimate { new_climate }),
+        Din18599MutationDsl::ChangeStatedZero { path, new_reason } => Din18599Mutation::ChangeStatedZero(change_stated_zero::ChangeStatedZero { path, new_reason }),
+        Din18599MutationDsl::RemoveStatedZero { path } => Din18599Mutation::RemoveStatedZero(remove_stated_zero::RemoveStatedZero { path }),
     }
 }
 
@@ -365,6 +381,7 @@ use semio_s_artifact_norm_din18599_mut_building::change_heated_volume_m3;
 use semio_s_artifact_norm_din18599_mut_building::change_geg_qp_factor;
 use semio_s_artifact_norm_din18599_mut_building::change_delta_u_wb;
 use semio_s_artifact_norm_din18599_mut_building::change_automation_class;
+use semio_s_artifact_norm_din18599_mut_building::change_construction_state;
 use semio_s_artifact_norm_din18599_mut_systems::specify_heating_system;
 use semio_s_artifact_norm_din18599_mut_systems::specify_dhw_system;
 use semio_s_artifact_norm_din18599_mut_systems::update_ventilation;

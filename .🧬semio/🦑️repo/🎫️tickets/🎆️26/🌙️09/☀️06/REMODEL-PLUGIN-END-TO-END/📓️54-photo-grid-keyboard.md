@@ -1,0 +1,15 @@
+# Photo grid keyboard navigation
+
+The Frames grid now moves focus with the arrow keys using the cards’ displayed positions. Left and Right stay in the current row. Up and Down choose the closest column in the next row, including a short last row. Focus movement keeps the selected photo and its editing state intact. Enter and Space activate the focused photo. Tab and modifier shortcuts retain their existing handling.
+
+The Chromium fixture failed on ArrowRight before the change. The updated production gallery passed the same language-neutral fixture in Chromium and WebKit with single-column and two-column layouts, a short last row, edge behavior, pointer hover, the accessibility names, and a single activation per Enter or Space press. Lodash independently reproduced the expected focus sequence from the fixture’s rows. The installed Firefox 162.0.2 passed the responsive layout and focus sequence through the repository’s WebDriver BiDi smoke harness using dispatched keyboard events. The managed Playwright Firefox reproduced its known profile launch failure.
+
+The changes above were verified on a mount of the current production gallery source. Strict TypeScript checking passed for the renderer. The fresh installed-site audit found zero findings across 1,208 files and verified the original candidate 39 core digest. The active native snapshot and Editor save/reopen builds have not issued results. The historical direct WASI packaging path and its evidence limits are documented in [the release audit](📓️54-direct-wasi-release-audit.md).
+
+## Native and release verification
+
+A closed private WASI lane yielded 5,078,974,464 bytes of reclaimed space. The cleanup held all three Cargo locks, confirmed that no file in the exact intermediate directory was open, and retired only that lane’s old build intermediates. The compiled component, release pin, and Pages checkout were preserved. Current free space remains below the canonical release reservation.
+
+The focused native check reached the live archive hydration code and failed with Rust E0599 at the maintenance ladder’s obsolete `open_from_head` call. The Editor save/reopen test reached the same E0599 and stopped. The Hub’s locked WASI metadata check resolved the live component as a CDylib and reported 410 workspace members. The named WASI convenience command is described by help, but on this launcher it refused without the explicit Cargo separator. The supported lower-level repository Cargo entry remains available for a direct diagnostic compile once the hydration source compiles.
+
+Store hydration now owns an offered head before it checks any later edits. It compares identifiers in charged slices, preserves scan position across turns, and sends a mismatched head through its existing retirement owner before replay. The existing snapshot remains with the archive caller when replacement ingress refuses before initialization. The neutral suffix fixture passed an independent byte comparison. The Store’s native suffix test is queued, while the parent archive still needs to connect retained frame verification and snapshot handoff to the new offer.

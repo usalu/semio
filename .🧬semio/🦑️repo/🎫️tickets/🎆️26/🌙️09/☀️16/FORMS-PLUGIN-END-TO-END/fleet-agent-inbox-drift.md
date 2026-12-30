@@ -1,0 +1,7 @@
+# Fleet agent inbox command drift
+
+At 15:04 UTC the installed `repo fleet agents inbox` returned exit 2, unknown subcommand agents; `repo fleet --help` at 15:11 lists status, hostname, broken, schedule, collect, run, why-not-ready, and mesh, with no agents. No inbox contents were opened.
+
+The current operation catalog at `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json` advertises `fleet agents inbox`. The source implementation `🔨️modules/📮️agent-mesh/⌨️command/🟦️.ts` exports `runFleetAgentsCliV1`, including inbox, but a bounded search of repo TypeScript and Rust found no caller outside its tests. The light door `🔨️modules/📚️library/🏗️build/🚪️door/🟦️.ts` independently calls `agentUnreadNoticeV1`; the message template in `🔨️modules/📮️agent-mesh/🧬️schema/🔣️.json` directs readers to the unrecognized command. Thus current source guidance and installed native dispatch disagree; the available evidence also shows the source CLI implementation is not wired by a direct symbol reference. It does not establish which binary revision is installed.
+
+No supported alternate native inbox command appears in installed fleet help. Calling the internal TypeScript function directly is not a documented native route and can mark messages read; it was not invoked. Fix requires wiring the declared command into the actual dispatch and a public CLI end-to-end regression covering the unread notice and inbox routing, then normal tool publication.

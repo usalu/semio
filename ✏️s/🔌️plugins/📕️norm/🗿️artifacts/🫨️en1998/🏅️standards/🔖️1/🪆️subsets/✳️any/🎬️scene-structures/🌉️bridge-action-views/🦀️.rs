@@ -27,12 +27,12 @@ pub fn bridge_spectrum(b: &En1998Bridge, site: &Site) -> Diagram2d {
         let s_ve = part_2::bridge_vertical_spectrum(gamma_i * site.a_gr, ratio, b.vertical_period_s);
         let mut binding = FieldBinding::new(format!("bridges[id={}].verticalPeriodS", b.id), Affine::IDENTITY, "s");
         binding.quantise = Some(Quantise::Round { step: 0.01 });
-        markers.push(Marker { id: "reference:vertical-period".into(), at: Vec2::new(b.vertical_period_s, s_ve), shape: MarkerShape::Diamond, tone: Tone::Info, label: loc(&format!("T_v = {:.2} s: S_ve = {:.2} m/s\u{b2}", b.vertical_period_s, s_ve), &format!("T_v = {:.2} s: S_ve = {:.2} m/s\u{b2}", b.vertical_period_s, s_ve)), utilisation: None, bound_check: None, binding: Some(binding) });
+        markers.push(Marker { id: "reference:vertical-period".into(), at: Vec2::new(b.vertical_period_s, s_ve), shape: MarkerShape::Diamond, tone: Tone::Info, label: loc(&format!("T_v = {:.2} s: S_ve = {:.2} m/s\u{b2}", b.vertical_period_s, s_ve), &format!("T_v = {} s: S_ve = {} m/s\u{b2}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", b.vertical_period_s)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", s_ve)))), utilisation: None, bound_check: None, binding: Some(binding) });
     }
     Diagram2d {
         id: format!("bridge-spectrum:{}", b.id),
         title: loc(&format!("Bridge spectra \u{2013} {}", b.id), &format!("Br\u{fc}ckenspektren \u{2013} {}", b.id)),
-        description: loc(&format!("Elastic and design spectrum with the importance factor \u{3b3}_I = {gamma_i} of class {:.0} and the vertical spectrum with a_vg/a_g = {ratio}; drag the vertical period marker to change T_v (EN 1998-2, 2.1 and 3.2).", b.importance_class.round().clamp(1.0, 3.0)), &format!("Elastisches und Bemessungsspektrum mit dem Bedeutungsbeiwert \u{3b3}_I = {gamma_i} der Klasse {:.0} und das Vertikalspektrum mit a_vg/a_g = {ratio}; die Marke der Vertikalperiode ziehen \u{e4}ndert T_v (EN 1998-2, 2.1 und 3.2).", b.importance_class.round().clamp(1.0, 3.0))),
+        description: loc(&format!("Elastic and design spectrum with the importance factor \u{3b3}_I = {gamma_i} of class {:.0} and the vertical spectrum with a_vg/a_g = {ratio}; drag the vertical period marker to change T_v (EN 1998-2, 2.1 and 3.2).", b.importance_class.round().clamp(1.0, 3.0)), &format!("Elastisches und Bemessungsspektrum mit dem Bedeutungsbeiwert \u{3b3}_I = {gamma_i} der Klasse {:.0} und das Vertikalspektrum mit a_vg/a_g = {ratio}; die Marke der Vertikalperiode ziehen \u{e4}ndert T_v (EN 1998-2, 2.1 und 3.2).", b.importance_class.round().clamp(1.0, 3.0), gamma_i = semio_s_plugin_norm_compliance::german_number(gamma_i), ratio = semio_s_plugin_norm_compliance::german_number(ratio))),
         axes: vec![axis("Period T", "Periode T", QuantityKind::Time, "s"), axis("Spectral acceleration", "Spektrale Beschleunigung", QuantityKind::Acceleration, "m/s²")],
         series: vec![curve("elastic", "Elastic S_e (\u{3b3}_I a_gR)", "Elastisch S_e (\u{3b3}_I a_gR)", &times, &elastic, Tone::Info, Dash::Solid), curve("design", "Design S_d", "Bemessung S_d", &times, &design, Tone::Warning, Dash::Solid), curve("vertical", "Vertical S_ve", "Vertikal S_ve", &times, &vertical, Tone::Error, Dash::Dashed)],
         markers,
@@ -63,7 +63,7 @@ pub fn pier_behaviour(d: &En1998Snapshot, report: &CheckReport, b: &En1998Bridge
         let utilisation = report.checks.iter().find(|c| c.id == check).map(|c| c.utilization).filter(|u| u.is_finite());
         let mut binding = FieldBinding::new(format!("piers[id={}].heightM", pier.id), Affine { base: 0.0, k: depth }, "m");
         binding.quantise = Some(Quantise::Round { step: 0.05 });
-        markers.push(Marker { id: format!("pier-{}", pier.id), at: Vec2::new(alpha, q_max), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, scene::utilisation_tone), label: loc(&format!("{}: \u{3b1}_s = {alpha:.2}, q_max = {q_max:.2}", pier.id), &format!("{}: \u{3b1}_s = {alpha:.2}, q_max = {q_max:.2}", pier.id)), utilisation, bound_check: utilisation.map(|_| check), binding: Some(binding) });
+        markers.push(Marker { id: format!("pier-{}", pier.id), at: Vec2::new(alpha, q_max), shape: MarkerShape::Diamond, tone: check_tone(scene::projection_kit::check_with(report, &check)), label: loc(&format!("{}: \u{3b1}_s = {alpha:.2}, q_max = {q_max:.2}", pier.id), &format!("{}: \u{3b1}_s = {}, q_max = {}", pier.id, semio_s_plugin_norm_compliance::german_number(format_args!("{alpha:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{q_max:.2}")))), utilisation, bound_check: utilisation.map(|_| check), binding: Some(binding) });
         alphas.push(alpha);
         limits.push(q_max);
     }
@@ -96,8 +96,8 @@ pub fn pier_moment_curvature(d: &En1998Snapshot, b: &En1998Bridge, site: &Site) 
         let (m_y, m_u) = (response.m_y / 1.0e3, response.m_u / 1.0e3);
         let marker = |id: &str, at: Vec2, tone: Tone, label: LocalizedCopy| Marker { id: format!("reference:{id}-{}", p.id), at, shape: MarkerShape::Diamond, tone, label, utilisation: None, bound_check: None, binding: None };
         let markers = vec![
-            marker("yield", Vec2::new(response.kappa_y, m_y), Tone::Info, loc(&format!("Yield: \u{3c6}y = {:.5} 1/m, My = {:.1} kNm, EI_eff = {:.3e} Nm\u{b2}", response.kappa_y, m_y, ei), &format!("Flie\u{df}en: \u{3c6}y = {:.5} 1/m, My = {:.1} kNm, EI_eff = {:.3e} Nm\u{b2}", response.kappa_y, m_y, ei))),
-            marker("ultimate", Vec2::new(response.kappa_u, m_u), Tone::Warning, loc(&format!("Ultimate: \u{3c6}u = {:.5} 1/m, Mu = {:.1} kNm", response.kappa_u, m_u), &format!("Bruch: \u{3c6}u = {:.5} 1/m, Mu = {:.1} kNm", response.kappa_u, m_u))),
+            marker("yield", Vec2::new(response.kappa_y, m_y), Tone::Info, loc(&format!("Yield: \u{3c6}y = {:.5} 1/m, My = {:.1} kNm, EI_eff = {:.3e} Nm\u{b2}", response.kappa_y, m_y, ei), &format!("Flie\u{df}en: \u{3c6}y = {} 1/m, My = {} kNm, EI_eff = {} Nm\u{b2}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.5}", response.kappa_y)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", m_y)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", ei))))),
+            marker("ultimate", Vec2::new(response.kappa_u, m_u), Tone::Warning, loc(&format!("Ultimate: \u{3c6}u = {:.5} 1/m, Mu = {:.1} kNm", response.kappa_u, m_u), &format!("Bruch: \u{3c6}u = {} 1/m, Mu = {} kNm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.5}", response.kappa_u)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", m_u))))),
         ];
         let secant = vec![Vec2::new(0.0, 0.0), Vec2::new(response.kappa_y, m_y)];
         let columns = vec![column("Curvature", "Kr\u{fc}mmung", "1/m", curve.iter().map(|c| c.0).collect()), column("Moment", "Moment", "kN·m", curve.iter().map(|c| c.1).collect())];
@@ -135,10 +135,10 @@ pub fn bearing_displacement(d: &En1998Snapshot, report: &CheckReport, b: &En1998
     }
     let mut series = vec![curve("displacement", "Design displacement d(T)", "Bemessungsverschiebung d(T)", &times, &values, Tone::Info, Dash::Solid)];
     if b.bearing_d_rd_m > 0.0 {
-        series.push(Series::Limit { id: "capacity".into(), label: loc("Capacity d_Rd of the bridge", "Kapazit\u{e4}t d_Rd der Br\u{fc}cke"), axis: AxisRef::Y, value: 1000.0 * b.bearing_d_rd_m, style: stroke(Tone::Error, 1.5, Dash::Dashed) });
+        series.push(Series::Limit { id: "capacity".into(), label: loc("Capacity d_Rd of the bridge less offset", "Kapazit\u{e4}t d_Rd der Br\u{fc}cke abz\u{fc}glich Vorverschiebung"), axis: AxisRef::Y, value: 1000.0 * (b.bearing_d_rd_m - b.bearing_offset_displacement_m.abs()), style: stroke(Tone::Error, 1.5, Dash::Dashed) });
     }
     for k in &bearings {
-        series.push(Series::Limit { id: format!("capacity-{}", k.id), label: loc(&format!("Capacity d_Rd of {}", k.id), &format!("Kapazit\u{e4}t d_Rd von {}", k.id)), axis: AxisRef::Y, value: 1000.0 * k.d_rd_m, style: stroke(Tone::Warning, 1.0, Dash::Dotted) });
+        series.push(Series::Limit { id: format!("capacity-{}", k.id), label: loc(&format!("Capacity d_Rd of {} less offset", k.id), &format!("Kapazit\u{e4}t d_Rd von {} abz\u{fc}glich Vorverschiebung", k.id)), axis: AxisRef::Y, value: 1000.0 * (k.d_rd_m - k.offset_displacement_m.abs()), style: stroke(Tone::Warning, 1.0, Dash::Dotted) });
     }
     let (check_id, check) = (format!("en1998.2.{}.bearing", b.id), report.checks.iter().find(|c| c.id == format!("en1998.2.{}.bearing", b.id)));
     let utilisation = check.map(|c| c.utilization).filter(|u| u.is_finite());
@@ -149,7 +149,7 @@ pub fn bearing_displacement(d: &En1998Snapshot, report: &CheckReport, b: &En1998
         binding
     });
     let bound = utilisation.map(|_| check_id);
-    let marker = Marker { id: scene::projection_kit::diagram_parts::checked_marker_id("design", &bound), at: at.clone(), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, scene::utilisation_tone), label: loc(&format!("T = {t1:.2} s: d_Ed = {:.1} mm", at.y), &format!("T = {t1:.2} s: d_Ed = {:.1} mm", at.y)), utilisation, bound_check: bound, binding };
+    let marker = Marker { id: scene::projection_kit::diagram_parts::checked_marker_id("design", &bound), at: at.clone(), shape: MarkerShape::Diamond, tone: check_tone(check), label: loc(&format!("T = {t1:.2} s: d_Ed = {:.1} mm", at.y), &format!("T = {} s: d_Ed = {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{t1:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", at.y)))), utilisation, bound_check: bound, binding };
     Some(Diagram2d {
         id: format!("bearing-displacement:{}", b.id),
         title: loc(&format!("Bearing displacement \u{2013} {}", b.id), &format!("Lagerverschiebung \u{2013} {}", b.id)),

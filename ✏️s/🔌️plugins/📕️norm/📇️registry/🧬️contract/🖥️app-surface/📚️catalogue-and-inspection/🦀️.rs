@@ -27,7 +27,7 @@ pub enum CatalogueCell {
 }
 
 impl CatalogueCell {
-    /// 🏷️ Localized display string for a cell (numbers use fixed decimals; empty → em dash).
+    /// 🏷️ Localized display string for a cell (numbers use fixed decimals, in German with the decimal comma; empty → em dash).
     pub fn display(&self, locale: Locale) -> String {
         match self {
             Self::Text(text) => text.clone(),
@@ -36,7 +36,13 @@ impl CatalogueCell {
             Self::DesignCase(entry) => (*entry).into(),
             Self::Unmodelled(reason) => reason.resolve(&locale).into(),
             Self::SpecDescription { en, de } => chrome(en, de, locale),
-            Self::Number { value, decimals } => format!("{value:.prec$}", prec = *decimals as usize),
+            Self::Number { value, decimals } => {
+                let text = format!("{value:.prec$}", prec = *decimals as usize);
+                match locale {
+                    Locale::En => text,
+                    Locale::De => semio_s_plugin_norm_compliance::german_number(text),
+                }
+            }
             Self::Empty => chrome("—", "—", locale),
         }
     }
@@ -82,14 +88,19 @@ pub struct CatalogueAssessment<'a> {
     pub settled: bool,
 }
 
-/// 🧭️ The spec trace of an artifact as the uniform reference table of its catalogue panel: spec id, clause, entity, realisation kind, realisation and description.
-pub fn spec_trace_section_tables(trace: &SpecTraceTable, sections: &[SpecTraceSection]) -> Vec<CatalogueTable> {
+/// 🧭️ The spec trace of an artifact as the uniform reference table of its catalogue panel: spec id, clause, entity, realisation kind, realisation and description. With `field_meta` a list or data path is named by its label, and one without a label is left empty.
+pub fn spec_trace_section_tables(trace: &SpecTraceTable, sections: &[SpecTraceSection], field_meta: Option<crate::NormFieldMetaFn>) -> Vec<CatalogueTable> {
+    let named = |path: &str| match field_meta {
+        _ if path.is_empty() => CatalogueCell::Empty,
+        Some(meta) => meta(path).map_or(CatalogueCell::Empty, |spec| CatalogueCell::localized(spec.label.en, spec.label.de)),
+        None => CatalogueCell::text(path),
+    };
     let kind = |realisation: &Realisation| match realisation {
         Realisation::Check(_) => CatalogueCell::localized("Check", "Prüfung"),
         Realisation::Data(_) => CatalogueCell::localized("Data", "Daten"),
         Realisation::DesignCase(_) => CatalogueCell::localized("Design case", "Bemessungsfall"),
         Realisation::NotModelled(_) => CatalogueCell::localized("Not modelled", "Nicht modelliert"),
-        Realisation::OutOfScope { .. } => CatalogueCell::localized("Out of scope", "Außerhalb des Geltungsbereichs"),
+        Realisation::OutOfScope { .. } => CatalogueCell::localized("Out of scope", "Außerhalb des Anwendungsbereichs"),
     };
     let columns = vec![
         CatalogueColumn { id: "id", label_en: "Spec id", label_de: "Spezifikations-Id", unit: None },
@@ -112,14 +123,14 @@ pub fn spec_trace_section_tables(trace: &SpecTraceTable, sections: &[SpecTraceSe
                 cells: vec![
                     CatalogueCell::text(item.id),
                     CatalogueCell::localized(item.clause, semio_s_plugin_norm_compliance::designator(item.clause, &Locale::De)),
-                    if item.entity.is_empty() { CatalogueCell::Empty } else { CatalogueCell::text(item.entity) },
+                    named(item.entity),
                     kind(&item.realisation),
                     match item.realisation {
                         Realisation::Check(fragments) => CatalogueCell::Checks(fragments),
                         Realisation::DesignCase(entry) => CatalogueCell::DesignCase(entry),
                         Realisation::NotModelled(reason) => CatalogueCell::Unmodelled(reason),
-                        Realisation::Data(path) => CatalogueCell::text(path),
-                        Realisation::OutOfScope { edition, reason, .. } => CatalogueCell::localized(format!("{edition} · {}", reason.en), format!("{edition} · {}", reason.de)),
+                        Realisation::OutOfScope { edition, source, reason } => CatalogueCell::localized(format!("{edition} · {source} · {}", reason.en), format!("{edition} · {source} · {}", reason.de)),
+                        Realisation::Data(path) => named(path),
                     },
                     CatalogueCell::SpecDescription { en: item.description.en, de: item.description.de },
                 ],
@@ -422,9 +433,17 @@ pub fn render_catalogue_with_case_browser<C: semio_s_plugin_norm_compliance::des
     super::with_case_browser::<C>(catalogue, rows, locale, controller_id, windows)
 }
 
-/// 🔍️ Full check card for the inspection panel.
+/// 🔍️ Full check card for the inspection panel; an [`INSPECTED_ENTITY`] address shows the entry without a check, never an unrelated one.
 pub fn render_inspection(report: &CheckReport, selected_check_id: Option<&str>, locale: Locale, controller_id: Option<&'static str>) -> UiAssemblyResult<BuiltNode> {
     let checks = &report.checks;
+    let unchecked = selected_check_id.and_then(|selected| crate::protocol::wire::decode_scoped_identity(selected).ok()).and_then(|segments| match segments.as_slice() {
+        [kind, id] if *kind == INSPECTED_ENTITY => Some(id.to_string()),
+        _ => None,
+    });
+    if let Some(entity) = unchecked {
+        let items = ui_node_list([tree_item_desc("norm-inspection.unchecked", norm_ui_label(entity)?, Some(chrome("No check names this entry", "Kein Nachweis nennt diesen Eintrag", locale)))])?;
+        return PanelTreeBuilder::new("norm-inspection")?.section("norm-inspection.summary", Some(norm_ui_label(chrome("Inspection", "Inspektion", locale))?), true, items)?.build();
+    }
     let position = selected_check_id.and_then(|selected| checks.iter().position(|check| check.id == selected));
     if let Some(selected) = selected_check_id.filter(|_| position.is_none() && !checks.is_empty()) {
         let items = ui_node_list([tree_item_desc("norm-inspection.unavailable", norm_ui_label(chrome("Check", "Nachweis", locale))?, Some(format!("{} ({selected})", chrome("Selected check not available", "Ausgewählter Nachweis nicht verfügbar", locale))))])?;
@@ -452,7 +471,7 @@ pub fn render_inspection(report: &CheckReport, selected_check_id: Option<&str>, 
     let tree = PanelTreeBuilder::new("norm-inspection")?
         .section("norm-inspection.check", Some(norm_ui_label(format!("{} {}", chrome("Check", "Nachweis", locale), index + 1))?), true, items)?
         .build()?;
-    ui::column().try_children([utilisation_progress_node(check.status, check.utilization, locale)?, tree]).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
+    ui::column().try_children([utilisation_progress_node(check.status, check.rated_utilisation(), locale)?, tree]).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
 }
 
 /// ❓️ The unknown-body-key fallback every norm app's `render` ends with.
@@ -463,7 +482,12 @@ pub fn render_unknown_body(body_key: &str, locale: Locale) -> UiAssemblyResult<B
 
 #[cfg(test)]
 mod case_result_tests {
-    use super::catalogue_case_subject_matches;
+    use super::{catalogue_case_subject_matches, CatalogueCell, Locale};
+    #[test]
+    fn a_number_cell_has_the_decimal_comma_in_german_only() {
+        let cell = CatalogueCell::number(0.16, 2);
+        assert_eq!((cell.display(Locale::En).as_str(), cell.display(Locale::De).as_str()), ("0.16", "0,16"));
+    }
     #[test]
     fn case_subjects_match_the_neutral_fixture() {
         for line in include_str!("../🧪️tests/🔬️unit/🧫️fixtures/catalogue-case-results.tsv").lines().skip(1) {

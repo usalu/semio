@@ -8,4 +8,4 @@ export interface ChangeBeamSteelTfM {
   newTfM: number;
 }
 
-export const parseChangeBeamSteelTfM: NormWireReader<ChangeBeamSteelTfM> = normWireObject<ChangeBeamSteelTfM>({ id: normWireRequired(normWireString), newTfM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBeamSteelTfM: NormWireReader<ChangeBeamSteelTfM> = normWireObject<ChangeBeamSteelTfM>({ id: normWireRequired(normWireString), newTfM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

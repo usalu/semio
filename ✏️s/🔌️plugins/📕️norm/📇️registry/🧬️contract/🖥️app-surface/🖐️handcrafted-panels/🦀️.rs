@@ -93,15 +93,15 @@ pub fn picked_ids(picked: &[String]) -> Vec<String> {
 
 /// 🚦️ A check status as glyph and word, so no status rests on colour alone.
 pub fn status_word(status: CheckStatus, locale: Locale) -> String {
-    let (glyph, en, de) = match status {
-        CheckStatus::Pass => ("✔", "Pass", "Erfüllt"),
-        CheckStatus::Warning => ("▲", "Warning", "Warnung"),
-        CheckStatus::Fail => ("✖", "Fail", "Nicht erfüllt"),
-        CheckStatus::NotApplicable => ("–", "Not applicable", "Nicht anwendbar"),
-        CheckStatus::UnverifiedBasis => ("?", "Unverified basis", "Unbelegte Grundlage"),
-        CheckStatus::Info => ("ℹ", "Info", "Hinweis"),
+    let glyph = match status {
+        CheckStatus::Pass => "✔",
+        CheckStatus::Warning => "▲",
+        CheckStatus::Fail => "✖",
+        CheckStatus::NotApplicable => "–",
+        CheckStatus::UnverifiedBasis => "?",
+        CheckStatus::Info => "ℹ",
     };
-    format!("{glyph} {}", chrome(en, de, locale))
+    format!("{glyph} {}", crate::status_label(status, locale))
 }
 
 /// 🔢️ A number in the decimal notation of `locale`, trailing zeros dropped.

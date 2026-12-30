@@ -1,0 +1,5 @@
+# Identical Find replacement preserves page content
+
+Replace Hit and Replace All now skip an exact unchanged decoded run after checking its visibility and before staging font or content mutations. A valid targeted no-op succeeds with an empty mutation list. A missing target still faults. Replace All counts changed runs and continues applying other real changes, including case-insensitive matches whose original spelling differs.
+
+The six language-neutral vectors in the existing content-operations fixture distinguish unchanged, changed and missing targets. The independent Python regex, pypdf and MuPDF oracle passed, including original positioned `TJ` retention and unchanged raster samples. A source characterization failed before the guard and passed after it. Pinned Rust parsing passed for the product module and the native test. The regression test exercises exact mutation counts, preserved positioned operators and independent reopened text. It still needs normal Cargo execution and browser acceptance.

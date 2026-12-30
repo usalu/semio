@@ -1,0 +1,38 @@
+{
+  "source": "model-a",
+  "replacement": "model-b",
+  "cases": [
+    {
+      "name": "same renderer and generation share decoded result",
+      "rendererA": "a",
+      "rendererB": "a",
+      "contextA": 1,
+      "contextB": 1,
+      "same": true
+    },
+    {
+      "name": "different renderer never shares decoded result",
+      "rendererA": "a",
+      "rendererB": "b",
+      "contextA": 1,
+      "contextB": 1,
+      "same": false
+    },
+    {
+      "name": "restored context never reuses prior result",
+      "rendererA": "a",
+      "rendererB": "a",
+      "contextA": 1,
+      "contextB": 2,
+      "same": false
+    }
+  ],
+  "lifecycle": [
+    "preopen",
+    "canvas-a",
+    "canvas-b",
+    "release-a",
+    "loss-b",
+    "release-b"
+  ]
+}

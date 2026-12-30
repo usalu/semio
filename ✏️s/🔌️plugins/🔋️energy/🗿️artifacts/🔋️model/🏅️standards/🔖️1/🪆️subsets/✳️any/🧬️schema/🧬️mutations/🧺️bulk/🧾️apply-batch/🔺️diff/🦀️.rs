@@ -27,9 +27,9 @@ where
         if let Err(error) = protocol::apply_diff_cold_into(&step, &mut working) {
             return protocol::MutationOutcome::fatal("mutation.invariant", format!("{error:?}"), payload.ids());
         }
-        total.absorb(step);
+        <EnergyModelDiff as ColdMutationDiff<EnergyModelSnapshot>>::absorb(&mut total, step);
     }
-    if total.is_empty() {
+    if <EnergyModelDiff as DiffAlgebra<EnergyModelSnapshot>>::is_empty(&total) {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", "The batch changes nothing.".to_string());
     }
     protocol::MutationOutcome::new(total)

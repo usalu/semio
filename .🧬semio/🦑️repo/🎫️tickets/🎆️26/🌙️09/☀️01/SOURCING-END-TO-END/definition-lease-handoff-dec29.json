@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "input": "live",
+      "destination": "empty",
+      "funded": true,
+      "result": "staged"
+    },
+    {
+      "input": "live",
+      "destination": "empty",
+      "funded": false,
+      "result": "pending"
+    },
+    {
+      "input": "empty",
+      "destination": "empty",
+      "funded": true,
+      "result": "refused"
+    },
+    {
+      "input": "retired",
+      "destination": "empty",
+      "funded": true,
+      "result": "refused"
+    },
+    {
+      "input": "live",
+      "destination": "occupied",
+      "funded": true,
+      "result": "refused"
+    }
+  ]
+}

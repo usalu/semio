@@ -1,0 +1,10 @@
+# Standalone IFC Pages R176
+
+Staged and independently verified on December 29 at 12:56 UTC in the local Pages checkout. The build contains 8 static files, 6,463,160 bytes, inventory SHA-256 `06e0b9f3f454e28222cf8b6a41bd01d31207049404098aa096c99d694795fa40`. The user retains commit and push.
+
+Distance measurement now works on mapped IFC 4.3 type surfaces, using the current painted camera and section frame and geometry normalized to metres. Picking leaves the type selected. Changing the section clears measurements and prevents publication from an earlier pick. Returning to placed geometry exits type measurement. Existing placed-world and earlier-edition verified-measurement behavior is preserved.
+
+- Authenticated Chromium measured 0.508202 m between two visible points on the wrapped Boolean #4003 face. The section change cleared the measurement. Returning to the model restored zero placed diagnostics and exited measurement. The downloaded IFC retained all 5,787 original bytes, SHA-256 `dc0fa435efa8f578fbae4154db804a9b096d098e835df19665e552745e000c79`. Receipt `20261229T125605291Z-27153-doingb`.
+- Ordinary sources passed 18 tests and 65 assertions across type measurement, type sections, and Boolean type geometry. Receipt `20261229T125632638Z-28506-92ebz4`. The [measurement test record](ifc-type-measure-test-report.md) separates browser evidence from source seams and the independent Three.js distance oracle.
+- Exact ordinary build `20261229T125620324Z-27924-vlx38c` compared byte-for-byte in `20261229T125628560Z-28504-zhj2j9`. Source install `20261229T125620223Z-27925-73u7mg`, strict TypeScript `20261229T125628559Z-28505-rw1cpp`, local stage `20261229T125640372Z-29184-jcfqmv`, independent checkout `20261229T125640527Z-29189-0w8py7`.
+- The first repaired R175 browser slice passed 22 checks and 251 assertions, receipt `20261229T125057197Z-14006-d03qgi`. Later slices exposed additional stale test assumptions and a confirmed draft-lifecycle bug after duplicating a wall. Release-wide browser verification and the owner-native site gate remain open.

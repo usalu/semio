@@ -2,13 +2,13 @@
   "note": "Language-neutral vectors for the history key route: which verb a keydown asks for under the user overrides, and whether the focused element keeps the chord for itself. A twin in another shell reads this file verbatim.",
   "defaults": { "undo": "mod+z", "redo": "mod+shift+z,mod+y" },
   "chords": [
-    { "id": "ctrl-z", "key": "z", "ctrl": true, "meta": false, "shift": false, "alt": false, "overrides": {}, "expected": "undo" },
-    { "id": "meta-z", "key": "z", "ctrl": false, "meta": true, "shift": false, "alt": false, "overrides": {}, "expected": "undo" },
-    { "id": "ctrl-shift-z", "key": "Z", "ctrl": true, "meta": false, "shift": true, "alt": false, "overrides": {}, "expected": "redo" },
-    { "id": "ctrl-y", "key": "y", "ctrl": true, "meta": false, "shift": false, "alt": false, "overrides": {}, "expected": "redo" },
-    { "id": "ctrl-shift-y", "key": "Y", "ctrl": true, "meta": false, "shift": true, "alt": false, "overrides": {}, "expected": null },
-    { "id": "ctrl-alt-z", "key": "z", "ctrl": true, "meta": false, "shift": false, "alt": true, "overrides": {}, "expected": null },
-    { "id": "bare-z", "key": "z", "ctrl": false, "meta": false, "shift": false, "alt": false, "overrides": {}, "expected": null },
+    { "id": "ctrl-z", "key": "z", "ctrl": true, "meta": false, "shift": false, "alt": false, "overrides": {  }, "expected": "undo" },
+    { "id": "meta-z", "key": "z", "ctrl": false, "meta": true, "shift": false, "alt": false, "overrides": {  }, "expected": "undo" },
+    { "id": "ctrl-shift-z", "key": "Z", "ctrl": true, "meta": false, "shift": true, "alt": false, "overrides": {  }, "expected": "redo" },
+    { "id": "ctrl-y", "key": "y", "ctrl": true, "meta": false, "shift": false, "alt": false, "overrides": {  }, "expected": "redo" },
+    { "id": "ctrl-shift-y", "key": "Y", "ctrl": true, "meta": false, "shift": true, "alt": false, "overrides": {  }, "expected": null },
+    { "id": "ctrl-alt-z", "key": "z", "ctrl": true, "meta": false, "shift": false, "alt": true, "overrides": {  }, "expected": null },
+    { "id": "bare-z", "key": "z", "ctrl": false, "meta": false, "shift": false, "alt": false, "overrides": {  }, "expected": null },
     { "id": "override-undo-moves-the-chord", "key": "u", "ctrl": true, "meta": false, "shift": false, "alt": false, "overrides": { "undo": "mod+u" }, "expected": "undo" },
     { "id": "override-undo-frees-the-default", "key": "z", "ctrl": true, "meta": false, "shift": false, "alt": false, "overrides": { "undo": "mod+u" }, "expected": null },
     { "id": "override-redo-keeps-undo", "key": "z", "ctrl": true, "meta": false, "shift": false, "alt": false, "overrides": { "redo": "mod+r" }, "expected": "undo" },
@@ -32,5 +32,12 @@
     { "id": "textarea", "target": "textarea", "ownsChord": true },
     { "id": "contenteditable", "target": "contenteditable", "ownsChord": true },
     { "id": "textbox-role", "target": "textbox", "ownsChord": true }
+  ],
+  "nativeProjection": [
+    { "id": "linux-default-undo", "platform": "other", "declared": "mod+z", "override": null, "expected": "Control+Z" },
+    { "id": "mac-default-redo", "platform": "mac", "declared": "mod+shift+z,mod+y", "override": null, "expected": "Meta+Shift+Z Meta+Y" },
+    { "id": "linux-override", "platform": "other", "declared": "mod+z", "override": "mod+u,alt+q", "expected": "Control+U Alt+Q" },
+    { "id": "empty-unbind", "platform": "other", "declared": "mod+z", "override": "", "expected": null },
+    { "id": "both-modifiers", "platform": "other", "declared": "ctrl+meta+z", "override": null, "expected": "Control+Meta+Z" }
   ]
 }

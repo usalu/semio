@@ -1,0 +1,9 @@
+# Mounted World3d previews and controls
+
+The gumball and catalogue preview regression cases reproduced both channel mismatches before the fix (20261228T211015182Z-7104-dhggt6). World3dHost provides the existing shell-bound channel to the publisher and ghost reader. Two source-shell panes receive and clear the catalogue preview while a third foreign-shell pane stays clear. The discrete gumball case verifies local preview and serializes cancellation after the in-flight stream. These plus adjacent gesture cases passed (20261228T211100916Z-8471-6m48zl).
+
+Rig controls now live in a bounded viewport overlay with the terrain HUD. Terrain presents compute and mesh status in its feedback slot. The general viewport uses the existing framed status rail, and capture leaves control focus with the control owner. Both mounted rig/terrain and localized cancellation cases passed (20261228T211449051Z-17965-927nud). Native browser layout and focus across screen sizes remain open.
+
+Source-only prepare 43f7ef02e1900e38360b1d58ab6118468a2a00f0807b06aaf0e4caac91e36a41 (20261228T211332308Z-14570-n2usuw) includes scoped preview, gesture owner, fit ref with markers and fit menu, verified by readback 20261228T211517219Z-19080-87w26e. It predates the viewport control stack and has no site output or durable resume receipt.
+
+The full mounted suite initially passed 52 of 53, exposing a duplicate Focus selection row when the app already supplied that action (20261228T212141475Z-35468-xn5qyq). World3dHost now uses the existing command-identity check against the actual supplied menu specifications. Fit view still appears, and app-owned focus appears once. The complete mounted suite passed 53 of 53 (20261228T212307626Z-39173-wpr4xe), including the newly linked marker drag and the explicit-language cases. The fixture verifies marker capture, cancellation and another pointer against Three.js; the current Procedural examples do not author the native marker-drop contract.

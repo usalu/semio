@@ -20,7 +20,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for RemoveEmbeddedWall where
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Remove embedded wall", "Eingespannte Wand entfernen")
+        semio_ui_locale::LocalizedLabel::native("Remove embedded wall", "Eingebettete Wand entfernen")
     }
 }
 

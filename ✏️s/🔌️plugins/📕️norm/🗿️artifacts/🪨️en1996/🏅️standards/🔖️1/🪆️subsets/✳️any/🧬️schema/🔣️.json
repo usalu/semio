@@ -111,7 +111,7 @@
         "supportSides": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 255
+          "maximum": 4
         },
         "openings": {
           "type": "array",
@@ -684,7 +684,7 @@
         },
         "positionM": {
           "type": "number",
-          "minimum": -10000,
+          "minimum": 0,
           "maximum": 10000,
           "format": "double"
         }
@@ -798,7 +798,7 @@
         },
         "qKImposedPa": {
           "type": "number",
-          "minimum": -1000000000000,
+          "minimum": 0,
           "maximum": 1000000000000,
           "format": "double"
         },
@@ -816,13 +816,13 @@
         },
         "qKSnowPa": {
           "type": "number",
-          "minimum": -1000000000000,
+          "minimum": 0,
           "maximum": 1000000000000,
           "format": "double"
         },
         "qPWindPa": {
           "type": "number",
-          "minimum": -1000000000000,
+          "minimum": 0,
           "maximum": 1000000000000,
           "format": "double"
         },
@@ -834,7 +834,7 @@
         },
         "hKEarthN": {
           "type": "number",
-          "minimum": -1000000000000,
+          "minimum": 0,
           "maximum": 1000000000000,
           "format": "double"
         },
@@ -869,7 +869,7 @@
         },
         "positionM": {
           "type": "number",
-          "minimum": -10000,
+          "minimum": 0,
           "maximum": 10000,
           "format": "double"
         },
@@ -895,7 +895,7 @@
         },
         "positionM": {
           "type": "number",
-          "minimum": -10000,
+          "minimum": 0,
           "maximum": 10000,
           "format": "double"
         },
@@ -943,13 +943,13 @@
         },
         "positionM": {
           "type": "number",
-          "minimum": -10000,
+          "minimum": 0,
           "maximum": 10000,
           "format": "double"
         },
         "levelM": {
           "type": "number",
-          "minimum": -10000,
+          "minimum": 0,
           "maximum": 10000,
           "format": "double"
         },
@@ -977,7 +977,7 @@
         },
         "forceN": {
           "type": "number",
-          "minimum": -1000000000000,
+          "minimum": 0,
           "maximum": 1000000000000,
           "format": "double"
         },
@@ -995,7 +995,7 @@
         },
         "positionM": {
           "type": "number",
-          "minimum": -10000,
+          "minimum": 0,
           "maximum": 10000,
           "format": "double"
         },
@@ -1031,7 +1031,7 @@
         },
         "positionM": {
           "type": "number",
-          "minimum": -10000,
+          "minimum": 0,
           "maximum": 10000,
           "format": "double"
         },
@@ -1083,7 +1083,7 @@
         },
         "positionM": {
           "type": "number",
-          "minimum": -10000,
+          "minimum": 0,
           "maximum": 10000,
           "format": "double"
         }
@@ -1170,9 +1170,17 @@
         },
         "positionM": {
           "type": "number",
-          "minimum": -10000,
+          "minimum": 0,
           "maximum": 10000,
           "format": "double"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "Permanent",
+            "Imposed",
+            "Snow"
+          ]
         }
       },
       "required": [
@@ -1181,7 +1189,8 @@
         "bearingAreaM2",
         "bearingLengthM",
         "distanceA1M",
-        "positionM"
+        "positionM",
+        "action"
       ]
     }
   }

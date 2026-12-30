@@ -1,0 +1,9 @@
+# Exact widget selection for shared radio appearances
+
+Radio options with the same PDF appearance name now have distinct localized labels and carry the selected widget's page and annotation slot through the Fill Form Field action. The action declaration accepts a canonical widget address, the typed payload retains both indices, and the mutation checks that the current widget belongs to the exact field and exposes the requested appearance. The selected widget alone receives the on appearance unless the field's `RadiosInUnison` flag requires all widgets with that value to turn on together.
+
+An ambiguous value-only radio command asks for a widget address. Foreign, missing, replaced, and malformed widget targets fail before any mutation is published. The inspector reads each widget's own appearance state for duplicate values, so it only marks the widgets that are selected. The portable authoring fixture covers nine selection and refusal cases. Native tests also exercise Dsl type/duplicate rejection and the replaced-annotation case. The inspector regression checks exact addresses and English and German labels.
+
+The pypdf and MuPDF witness verified independent source/output form data and raster state for selecting each widget singly or both in unison, and rejected three deliberately wrong outputs. All affected Rust modules passed pinned crate-root parsing. The extracted selection and wire conversion passed pinned Rust checking with model types and no code generation. Real product compilation, native integration execution, and browser interaction are still pending. [Independent evidence](RADIO-UNISON-ORACLE-1448.md)
+
+The assertion here is current-document widget selection. Reusing the same slot and appearance after a later edit or window remount still needs the application-wide committed gesture custody used by the proposed Find route.

@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "denied",
+      "cursor": 0,
+      "receipt": null,
+      "bytes": [
+        165,
+        165,
+        165
+      ]
+    },
+    {
+      "name": "admitted",
+      "cursor": 3,
+      "receipt": 3,
+      "bytes": [
+        226,
+        130,
+        172
+      ]
+    },
+    {
+      "name": "occupied",
+      "cursor": 3,
+      "receipt": 3,
+      "bytes": [
+        226,
+        130,
+        172
+      ]
+    },
+    {
+      "name": "cancel",
+      "sameOriginal": true,
+      "retired": true
+    }
+  ]
+}

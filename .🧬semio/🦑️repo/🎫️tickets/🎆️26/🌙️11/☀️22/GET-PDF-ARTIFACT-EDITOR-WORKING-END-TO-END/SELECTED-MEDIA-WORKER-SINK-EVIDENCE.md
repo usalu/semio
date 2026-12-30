@@ -1,0 +1,17 @@
+# Selected media worker and sink evidence
+
+The worker anchor script now uses the shared `attachment` field and forwards nonempty generic output ports. Only a selected cancel may cross the catching-up guard, after canonical command, sequence, instance and document validation; the crossing checks the issued child-owned handle before driving. Failed or cancelled status, terminal chunk, and confirmed cancel retire its custody entry.
+
+`selected-media-worker-detached.mjs` evaluates the staged production crossing and exact mounted worker method with the staged real command codec and real frame codec. It drives the actual `ReservationUiPatches` and `ReservationTurnEffects` implementation. Eighteen checks passed for actor and handle boundaries, parent identity, native Save exclusion, nonempty generic port, cancellation, terminal/failed retirement, duplicate and foreign-sequence replies, and child retirement. The actual command frame appears as a shell `send-message`; `respond` is not accepted on this lane. Run 20261228T031843241Z-56643-z2l7nw.
+
+The selected staged lifecycle accepted 32,768 4096-byte pages (128 MiB) and one empty terminal page; it rejected a 32,769th nonterminal page. The discard-sink test uses an injected fixed clock and does not allocate the output or measure throughput. Run 20261228T031934709Z-58700-1455we. The PDF producer owner states staged nonfinal pages are full, but real integrated job execution remains unverified.
+
+The real shell Blob sink test verified ordered copied data over a 1 MiB boundary, Unicode name/MIME, zero-byte delivery, abort, and explicit URL cleanup using a fake timer. Run 20261228T032030025Z-60827-9gbjix. The shell collects the complete file in memory and offers a browser anchor download; it does not use File System Access or confirm persistence. The URL is scheduled for revocation after ten seconds. Browser memory usage, click handoff and disk persistence remain unverified. The staged selected lifecycle uses the existing five-minute limit as an inactivity deadline; ordinary exports retain the absolute deadline. An injected-clock test passed continued progress beyond five minutes and rejected polling, page-read and page-write stalls. Run 20261228T032222587Z-65429-uobt55.
+
+These are detached tests; no product file is mounted by them and no end-to-end browser or real component execution was performed.
+
+The staged worker command now has an explicit discriminated union: only poll, chunk and cancel carry required handles. The detached worker harness passed again (run 20261228T042956567Z-90907-ftr8dr). Combined semantic typechecking remains to be rerun.
+
+The staged selected filename normalizer bounds the sanitized basename to 255 UTF-8 bytes at Unicode scalar boundaries and preserves a short ASCII alphanumeric extension. Seven neutral vectors and foreign identity rejection passed the isolated staged-code witness (run 20261228T044541531Z-50899-idpocu); product files remain unmounted.
+
+The staged selected lifecycle now cancels immediately when status/descriptor validation or sink begin/write fails; it reports a failed cleanup together with the original error. The ordinary export drain path is unchanged. The actual staged-code witness passed rejection before reads, rejection after one write, cleanup failure, ordinary drain and prior size/deadline cases (run 20261228T045319915Z-75967-rrwf0p). The added product tests and combined semantic gate remain unrun.

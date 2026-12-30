@@ -43,6 +43,7 @@ semio-s-plugin-norm-compliance = { workspace = true }
 test-support = ["dep:serde", "semio-s-artifact-norm-en1998-diff-rows-loads/test-support", "semio-s-artifact-norm-en1998-diff-rows-buildings/test-support", "semio-s-artifact-norm-en1998-diff-rows-bridges/test-support", "semio-s-artifact-norm-en1998-diff-rows-geotechnical/test-support", "semio-s-artifact-norm-en1998-diff-rows-assets/test-support", "semio-s-artifact-norm-en1998-model/test-support", "semio-s-plugin-norm-compliance/test-support"]
 
 [dev-dependencies]
+semio-framework-async-macros = { workspace = true }
 semio-s-artifact-norm-en1998-diff-rows-loads = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1998-diff-rows-buildings = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1998-diff-rows-bridges = { workspace = true, features = ["test-support"] }

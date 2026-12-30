@@ -69,14 +69,16 @@ export function decodeWorldMeshData(raw: WorldMeshData): WorldMeshData {
   return data;
 }
 
-/** 🪞️ Whether two bodies draw the same vertex buffers, so one geometry serves both; only decoded bodies are compared. */
+/** 🪞️ Whether two bodies draw the same vertex buffers: authored arrays share by identity, decoded buffers by value. */
 export function sameWorldMeshGeometry(a: WorldMeshData | undefined, b: WorldMeshData | undefined): boolean {
   if (!a || !b) return false;
   if (a === b) return true;
-  if (!(a.positions instanceof Float32Array) || !(b.positions instanceof Float32Array) || a.mode !== b.mode || a.heatmap !== b.heatmap) return false;
+  if (a.mode !== b.mode || a.heatmap !== b.heatmap) return false;
+  const decoded = a.positions instanceof Float32Array && b.positions instanceof Float32Array;
+  if (!decoded && a.positions !== b.positions) return false;
   const same = (x: ArrayLike<number> | undefined, y: ArrayLike<number> | undefined): boolean => {
     if (x === y) return true;
-    if (!x || !y || x.length !== y.length) return false;
+    if (!decoded || !x || !y || x.length !== y.length) return false;
     for (let index = 0; index < x.length; index += 1) if (x[index] !== y[index]) return false;
     return true;
   };
@@ -84,6 +86,6 @@ export function sameWorldMeshGeometry(a: WorldMeshData | undefined, b: WorldMesh
   return BUFFER_MEMBERS.every((member) => same(a[member], b[member]))
     && list(a.uvSets, b.uvSets, same)
     && list(a.morphs, b.morphs, (p, q) => same(p.positions, q.positions) && same(p.normals, q.normals))
-    && ([["faceIds"], ["vertexIds"], ["edgeIds"], ["edgePositions"]] as const).every(([member]) => same(a[member], b[member]))
+    && ([["faceIds"], ["vertexIds"], ["edgeIds"], ["edgePositions"], ["edgeVertexIds"]] as const).every(([member]) => same(a[member], b[member]))
     && JSON.stringify(a.attributes ?? null) === JSON.stringify(b.attributes ?? null);
 }

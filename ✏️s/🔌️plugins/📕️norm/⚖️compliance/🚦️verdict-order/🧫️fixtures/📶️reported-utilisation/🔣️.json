@@ -1,0 +1,101 @@
+{
+  "description": "\ud83d\udcf6\ufe0f Language-neutral vectors of the reported utilisation: `governing` stands for the status of the group, `reported` is the ratio it shows; a null utilisation is a row without a ratio.",
+  "cases": [
+    {
+      "id": "warning-without-ratio-over-a-checked-row",
+      "checks": [
+        {
+          "id": "note",
+          "status": "warning",
+          "utilisation": null
+        },
+        {
+          "id": "row",
+          "status": "pass",
+          "utilisation": 0.93
+        }
+      ],
+      "governing": "note",
+      "reported": 0.93
+    },
+    {
+      "id": "nothing-has-a-ratio",
+      "checks": [
+        {
+          "id": "note",
+          "status": "warning",
+          "utilisation": null
+        },
+        {
+          "id": "evidence",
+          "status": "pass",
+          "utilisation": null
+        }
+      ],
+      "governing": "note",
+      "reported": null
+    },
+    {
+      "id": "the-worst-rated-row-not-the-highest-ratio",
+      "checks": [
+        {
+          "id": "note",
+          "status": "fail",
+          "utilisation": null
+        },
+        {
+          "id": "open",
+          "status": "unverifiedBasis",
+          "utilisation": 0.4
+        },
+        {
+          "id": "row",
+          "status": "pass",
+          "utilisation": 0.93
+        }
+      ],
+      "governing": "note",
+      "reported": 0.4
+    },
+    {
+      "id": "governing-row-with-ratio-reports-its-own",
+      "checks": [
+        {
+          "id": "row",
+          "status": "fail",
+          "utilisation": 1.2
+        },
+        {
+          "id": "note",
+          "status": "warning",
+          "utilisation": null
+        }
+      ],
+      "governing": "row",
+      "reported": 1.2
+    },
+    {
+      "id": "a-zero-ratio-is-a-ratio",
+      "checks": [
+        {
+          "id": "note",
+          "status": "warning",
+          "utilisation": null
+        },
+        {
+          "id": "row",
+          "status": "pass",
+          "utilisation": 0.0
+        }
+      ],
+      "governing": "note",
+      "reported": 0.0
+    },
+    {
+      "id": "empty",
+      "checks": [],
+      "governing": null,
+      "reported": null
+    }
+  ]
+}

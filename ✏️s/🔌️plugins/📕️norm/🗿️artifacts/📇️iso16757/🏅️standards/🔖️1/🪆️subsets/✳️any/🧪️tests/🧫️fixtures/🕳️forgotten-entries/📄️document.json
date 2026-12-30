@@ -1,0 +1,495 @@
+{
+  "catalogue": {
+    "id": "cat.mfg-demo",
+    "metadata": {
+      "names": {
+        "preferred": {
+          "locale": "en",
+          "text": "Demo HVAC catalogue"
+        },
+        "shortName": "Demo",
+        "alternatives": [
+          {
+            "locale": "de",
+            "text": "Demo TGA-Katalog"
+          }
+        ]
+      },
+      "lifecycle": {
+        "revision": "1",
+        "status": "published",
+        "validFrom": null,
+        "validTo": null
+      },
+      "editionProfile": "FullPublished"
+    },
+    "manufacturer": {
+      "id": "mfg-demo",
+      "names": {
+        "preferred": {
+          "locale": "en",
+          "text": "Demo Manufacturer"
+        },
+        "shortName": null,
+        "alternatives": [
+          {
+            "locale": "de",
+            "text": "Demo Hersteller"
+          }
+        ]
+      }
+    },
+    "dictionary": {
+      "id": "hvac-dict",
+      "version": "2025-01"
+    },
+    "productGroups": [
+      {
+        "id": "group-valves",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "Valves"
+          },
+          "shortName": null,
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Ventile"
+            }
+          ]
+        },
+        "dictionarySubjectId": "subject-valve"
+      }
+    ],
+    "productClasses": [
+      {
+        "id": "class-valve",
+        "groupId": "group-valves",
+        "parentId": null,
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "Control valve"
+          },
+          "shortName": null,
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Regelventil"
+            }
+          ]
+        },
+        "requiredPropertyIds": [
+          "prop-dn"
+        ],
+        "optionalPropertyIds": []
+      }
+    ],
+    "productSeries": [
+      {
+        "id": "series-cv",
+        "classId": "class-valve",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "CV series"
+          },
+          "shortName": null,
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "CV-Serie"
+            }
+          ]
+        },
+        "sharedPropertyValues": {},
+        "geometryId": "geom-valve-50"
+      }
+    ],
+    "products": [
+      {
+        "id": "product-cv",
+        "seriesId": "series-cv",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "CV-50"
+          },
+          "shortName": null,
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "CV-50"
+            }
+          ]
+        },
+        "parameterDomains": [
+          {
+            "parameterId": "dn",
+            "allowedValues": [
+              {
+                "kind": "decimal",
+                "value": 50.0
+              },
+              {
+                "kind": "null",
+                "state": "Unknown"
+              }
+            ],
+            "defaultValue": {
+              "kind": "decimal",
+              "value": 50.0
+            }
+          }
+        ],
+        "variants": [
+          {
+            "id": "variant-50",
+            "parameterValues": {
+              "dn": {
+                "kind": "decimal",
+                "value": 50.0
+              }
+            },
+            "propertyValues": [
+              {
+                "definitionId": "prop-dn",
+                "value": {
+                  "kind": "null",
+                  "state": "Unknown"
+                },
+                "functionId": null
+              }
+            ],
+            "articleNumber": "CV-50",
+            "geometryId": "geom-valve-50",
+            "type5": null
+          }
+        ],
+        "staticProperties": [],
+        "type5": null
+      }
+    ],
+    "productIndexes": [
+      {
+        "id": "",
+        "productId": "product-cv",
+        "variantId": "variant-50",
+        "searchTags": [
+          "CV-50",
+          "product-cv",
+          "dn50"
+        ]
+      }
+    ],
+    "propertyDefinitions": [
+      {
+        "id": "prop-dn",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "Nominal diameter"
+          },
+          "shortName": null,
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Nennweite"
+            }
+          ]
+        },
+        "dataType": "decimal",
+        "unit": {
+          "symbol": "mm",
+          "dimension": {
+            "length": 0,
+            "mass": 0,
+            "time": 0,
+            "temperature": 0
+          },
+          "siFactor": 0.001
+        },
+        "cardinality": {
+          "min": 0,
+          "max": 0
+        },
+        "kind": "Static",
+        "dictionaryPropertyId": "prop-dn"
+      }
+    ],
+    "accessories": {},
+    "compositions": {},
+    "descriptiveObjects": [],
+    "extensions": {
+      "fields": {}
+    }
+  },
+  "dictionary": {
+    "reference": {
+      "id": "hvac-dict",
+      "version": "2025-01"
+    },
+    "subjects": [
+      {
+        "id": "subject-valve",
+        "kind": "ProductClass",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "Control valve"
+          },
+          "shortName": "Valve",
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Regelventil"
+            }
+          ]
+        },
+        "definition": {
+          "locale": "en",
+          "text": "Flow control valve"
+        },
+        "parentId": null
+      },
+      {
+        "id": "subject-actuator",
+        "kind": "ProductClass",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "Actuator"
+          },
+          "shortName": null,
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Stellantrieb"
+            }
+          ]
+        },
+        "definition": {
+          "locale": "en",
+          "text": "Moves the valve"
+        },
+        "parentId": null
+      }
+    ],
+    "relationships": [
+      {
+        "id": "rel-part",
+        "kind": "HasPart",
+        "sourceId": "subject-valve",
+        "targetId": "subject-actuator",
+        "cardinality": {
+          "min": 0,
+          "max": 0
+        }
+      }
+    ],
+    "properties": [
+      {
+        "id": "prop-dn",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "Nominal diameter"
+          },
+          "shortName": null,
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Nennweite"
+            }
+          ]
+        },
+        "kind": "Static",
+        "dataType": "decimal",
+        "unit": {
+          "symbol": "mm",
+          "dimension": {
+            "length": 0,
+            "mass": 0,
+            "time": 0,
+            "temperature": 0
+          },
+          "siFactor": 0.001
+        },
+        "applicableSubjectIds": [
+          "subject-valve"
+        ],
+        "valueConstraints": [
+          {
+            "min": null,
+            "max": null,
+            "allowedValues": []
+          }
+        ]
+      }
+    ],
+    "controlledLists": [
+      {
+        "id": "dn-list",
+        "values": [
+          "50",
+          "80",
+          "100"
+        ],
+        "contextSubjectIds": [
+          "subject-valve"
+        ]
+      }
+    ],
+    "metaSubjects": [
+      {
+        "id": "",
+        "kind": "ProductClass",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "Control valve"
+          },
+          "shortName": "Valve",
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Regelventil"
+            }
+          ]
+        },
+        "definition": {
+          "locale": "en",
+          "text": "Flow control valve"
+        },
+        "parentId": null
+      }
+    ]
+  },
+  "geometry": {
+    "objects": {
+      "geom-valve-50": {
+        "id": "",
+        "shape": {
+          "node": "boolean",
+          "operator": "Union",
+          "children": [
+            {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 0.15,
+                "height": 0.2,
+                "depth": 0.1
+              }
+            },
+            {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 0.0,
+                "height": 0.2,
+                "depth": 0.1
+              }
+            }
+          ]
+        },
+        "symbolic": null,
+        "spaces": [
+          {
+            "id": "installation",
+            "kind": "Installation",
+            "bounds": {
+              "min": [
+                -0.05,
+                -0.05,
+                -0.05
+              ],
+              "max": [
+                0.2,
+                0.25,
+                0.15
+              ]
+            }
+          }
+        ],
+        "surfaces": [],
+        "ports": [
+          {
+            "id": "port-in",
+            "medium": "water",
+            "position": [
+              0.0,
+              0.1,
+              0.05
+            ],
+            "direction": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "portType": "inlet"
+          }
+        ],
+        "parameterBindings": {
+          "width": "prop-dn"
+        }
+      }
+    },
+    "primitiveRegistry": [
+      {
+        "id": "box",
+        "parameters": [
+          "width",
+          "height",
+          "depth"
+        ]
+      },
+      {
+        "id": "cylinder",
+        "parameters": [
+          "radius",
+          "height"
+        ]
+      },
+      {
+        "id": "sphere",
+        "parameters": [
+          "radius"
+        ]
+      }
+    ]
+  },
+  "selection": {
+    "classId": "class-valve",
+    "constraints": [
+      {
+        "id": "",
+        "propertyId": "prop-dn",
+        "operator": "NotEqual",
+        "value": {
+          "kind": "text",
+          "value": ""
+        }
+      }
+    ],
+    "seriesId": "series-cv"
+  },
+  "partNumberRule": {
+    "kind": "script",
+    "functionId": "partno",
+    "source": "dn * 10 + 50"
+  },
+  "partNumberInputs": {
+    "dn": {
+      "kind": "decimal",
+      "value": 0.0
+    }
+  },
+  "scriptLimits": {
+    "maxSteps": 10000,
+    "maxRecursion": 64,
+    "timeoutMs": 50
+  },
+  "exchangeProcess": "DetermineProduct"
+}

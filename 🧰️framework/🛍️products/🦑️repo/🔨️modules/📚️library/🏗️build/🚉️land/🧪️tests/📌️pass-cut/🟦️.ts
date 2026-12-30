@@ -4,7 +4,7 @@ import {landRemoteFleetV1} from "../../🛰️remote/🟦️.ts";
 
 const run=async(measurement:boolean)=>{
  const sent:unknown[]=[];let reads=0;
- const offload=(async(input:{cut?:unknown})=>{sent.push(input.cut);return {kind:"done",origin:"g1-m09",exitCode:0,seconds:1,stderr:"",streamed:false,result:{files:[{file:"a.test.ts",status:"passed"}]}};}) as never;
+ const offload=(async(input:{cut?:unknown;file:string})=>{sent.push(input.cut);return {kind:"done",origin:"g1-m09",exitCode:0,seconds:1,stderr:"",streamed:false,result:{files:[{file:input.file,status:"passed"}]}};}) as never;
  const port=landRemoteFleetV1("/root",{},{offload,cut:async()=>{reads++;return {"g1-server":{segment:1,bytes:reads}};}},readLandPolicyV1());
  await port({gate:{kind:"tests",paths:["a.test.ts","b.test.ts","c.test.ts"]},changeset:{entries:[],bytes:new Map()} as never,language:"en",...measurement?{measurement}:{},notice:()=>{}});
  return {sent,reads};

@@ -1,0 +1,2182 @@
+{
+  "cases": [
+    "empty",
+    "page-add-remove",
+    "ordinary-deletion-anchor",
+    "unicode-boundary-119",
+    "unicode-boundary-120",
+    "unicode-boundary-121",
+    "unicode-boundary-122",
+    "object-limit",
+    "paginated-omitted",
+    "single-page-omitted"
+  ],
+  "results": [
+    {
+      "omitted": 0,
+      "changes": []
+    },
+    {
+      "omitted": 0,
+      "changes": [
+        {
+          "kind": "PageRemoved",
+          "earlier": 0,
+          "page": null,
+          "before": "old",
+          "after": "",
+          "objects": []
+        },
+        {
+          "kind": "PageRemoved",
+          "earlier": 1,
+          "page": null,
+          "before": "",
+          "after": "",
+          "objects": []
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 0,
+          "before": "",
+          "after": "new",
+          "objects": [
+            "p0:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 2,
+          "before": "",
+          "after": "",
+          "objects": []
+        }
+      ]
+    },
+    {
+      "omitted": 0,
+      "changes": [
+        {
+          "kind": "Deleted",
+          "earlier": 0,
+          "page": 0,
+          "before": "delete",
+          "after": "",
+          "objects": [
+            "p0:o0"
+          ]
+        }
+      ]
+    },
+    {
+      "omitted": 0,
+      "changes": [
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "x",
+          "after": "猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫",
+          "objects": [
+            "p0:o0"
+          ]
+        }
+      ]
+    },
+    {
+      "omitted": 0,
+      "changes": [
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "x",
+          "after": "猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫",
+          "objects": [
+            "p0:o0"
+          ]
+        }
+      ]
+    },
+    {
+      "omitted": 0,
+      "changes": [
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "x",
+          "after": "猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫…",
+          "objects": [
+            "p0:o0"
+          ]
+        }
+      ]
+    },
+    {
+      "omitted": 0,
+      "changes": [
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "x",
+          "after": "猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫猫…",
+          "objects": [
+            "p0:o0"
+          ]
+        }
+      ]
+    },
+    {
+      "omitted": 0,
+      "changes": [
+        {
+          "kind": "PageRemoved",
+          "earlier": 0,
+          "page": null,
+          "before": "common",
+          "after": "",
+          "objects": []
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 0,
+          "before": "",
+          "after": "common w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30…",
+          "objects": [
+            "p0:o0",
+            "p0:o1",
+            "p0:o2",
+            "p0:o3",
+            "p0:o4",
+            "p0:o5",
+            "p0:o6",
+            "p0:o7",
+            "p0:o8",
+            "p0:o9",
+            "p0:o10",
+            "p0:o11",
+            "p0:o12",
+            "p0:o13",
+            "p0:o14",
+            "p0:o15"
+          ]
+        }
+      ]
+    },
+    {
+      "omitted": 5,
+      "changes": [
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 0,
+          "before": "",
+          "after": "page0",
+          "objects": [
+            "p0:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 1,
+          "before": "",
+          "after": "page1",
+          "objects": [
+            "p1:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 2,
+          "before": "",
+          "after": "page2",
+          "objects": [
+            "p2:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 3,
+          "before": "",
+          "after": "page3",
+          "objects": [
+            "p3:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 4,
+          "before": "",
+          "after": "page4",
+          "objects": [
+            "p4:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 5,
+          "before": "",
+          "after": "page5",
+          "objects": [
+            "p5:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 6,
+          "before": "",
+          "after": "page6",
+          "objects": [
+            "p6:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 7,
+          "before": "",
+          "after": "page7",
+          "objects": [
+            "p7:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 8,
+          "before": "",
+          "after": "page8",
+          "objects": [
+            "p8:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 9,
+          "before": "",
+          "after": "page9",
+          "objects": [
+            "p9:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 10,
+          "before": "",
+          "after": "page10",
+          "objects": [
+            "p10:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 11,
+          "before": "",
+          "after": "page11",
+          "objects": [
+            "p11:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 12,
+          "before": "",
+          "after": "page12",
+          "objects": [
+            "p12:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 13,
+          "before": "",
+          "after": "page13",
+          "objects": [
+            "p13:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 14,
+          "before": "",
+          "after": "page14",
+          "objects": [
+            "p14:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 15,
+          "before": "",
+          "after": "page15",
+          "objects": [
+            "p15:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 16,
+          "before": "",
+          "after": "page16",
+          "objects": [
+            "p16:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 17,
+          "before": "",
+          "after": "page17",
+          "objects": [
+            "p17:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 18,
+          "before": "",
+          "after": "page18",
+          "objects": [
+            "p18:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 19,
+          "before": "",
+          "after": "page19",
+          "objects": [
+            "p19:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 20,
+          "before": "",
+          "after": "page20",
+          "objects": [
+            "p20:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 21,
+          "before": "",
+          "after": "page21",
+          "objects": [
+            "p21:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 22,
+          "before": "",
+          "after": "page22",
+          "objects": [
+            "p22:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 23,
+          "before": "",
+          "after": "page23",
+          "objects": [
+            "p23:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 24,
+          "before": "",
+          "after": "page24",
+          "objects": [
+            "p24:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 25,
+          "before": "",
+          "after": "page25",
+          "objects": [
+            "p25:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 26,
+          "before": "",
+          "after": "page26",
+          "objects": [
+            "p26:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 27,
+          "before": "",
+          "after": "page27",
+          "objects": [
+            "p27:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 28,
+          "before": "",
+          "after": "page28",
+          "objects": [
+            "p28:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 29,
+          "before": "",
+          "after": "page29",
+          "objects": [
+            "p29:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 30,
+          "before": "",
+          "after": "page30",
+          "objects": [
+            "p30:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 31,
+          "before": "",
+          "after": "page31",
+          "objects": [
+            "p31:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 32,
+          "before": "",
+          "after": "page32",
+          "objects": [
+            "p32:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 33,
+          "before": "",
+          "after": "page33",
+          "objects": [
+            "p33:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 34,
+          "before": "",
+          "after": "page34",
+          "objects": [
+            "p34:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 35,
+          "before": "",
+          "after": "page35",
+          "objects": [
+            "p35:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 36,
+          "before": "",
+          "after": "page36",
+          "objects": [
+            "p36:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 37,
+          "before": "",
+          "after": "page37",
+          "objects": [
+            "p37:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 38,
+          "before": "",
+          "after": "page38",
+          "objects": [
+            "p38:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 39,
+          "before": "",
+          "after": "page39",
+          "objects": [
+            "p39:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 40,
+          "before": "",
+          "after": "page40",
+          "objects": [
+            "p40:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 41,
+          "before": "",
+          "after": "page41",
+          "objects": [
+            "p41:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 42,
+          "before": "",
+          "after": "page42",
+          "objects": [
+            "p42:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 43,
+          "before": "",
+          "after": "page43",
+          "objects": [
+            "p43:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 44,
+          "before": "",
+          "after": "page44",
+          "objects": [
+            "p44:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 45,
+          "before": "",
+          "after": "page45",
+          "objects": [
+            "p45:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 46,
+          "before": "",
+          "after": "page46",
+          "objects": [
+            "p46:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 47,
+          "before": "",
+          "after": "page47",
+          "objects": [
+            "p47:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 48,
+          "before": "",
+          "after": "page48",
+          "objects": [
+            "p48:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 49,
+          "before": "",
+          "after": "page49",
+          "objects": [
+            "p49:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 50,
+          "before": "",
+          "after": "page50",
+          "objects": [
+            "p50:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 51,
+          "before": "",
+          "after": "page51",
+          "objects": [
+            "p51:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 52,
+          "before": "",
+          "after": "page52",
+          "objects": [
+            "p52:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 53,
+          "before": "",
+          "after": "page53",
+          "objects": [
+            "p53:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 54,
+          "before": "",
+          "after": "page54",
+          "objects": [
+            "p54:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 55,
+          "before": "",
+          "after": "page55",
+          "objects": [
+            "p55:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 56,
+          "before": "",
+          "after": "page56",
+          "objects": [
+            "p56:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 57,
+          "before": "",
+          "after": "page57",
+          "objects": [
+            "p57:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 58,
+          "before": "",
+          "after": "page58",
+          "objects": [
+            "p58:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 59,
+          "before": "",
+          "after": "page59",
+          "objects": [
+            "p59:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 60,
+          "before": "",
+          "after": "page60",
+          "objects": [
+            "p60:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 61,
+          "before": "",
+          "after": "page61",
+          "objects": [
+            "p61:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 62,
+          "before": "",
+          "after": "page62",
+          "objects": [
+            "p62:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 63,
+          "before": "",
+          "after": "page63",
+          "objects": [
+            "p63:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 64,
+          "before": "",
+          "after": "page64",
+          "objects": [
+            "p64:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 65,
+          "before": "",
+          "after": "page65",
+          "objects": [
+            "p65:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 66,
+          "before": "",
+          "after": "page66",
+          "objects": [
+            "p66:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 67,
+          "before": "",
+          "after": "page67",
+          "objects": [
+            "p67:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 68,
+          "before": "",
+          "after": "page68",
+          "objects": [
+            "p68:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 69,
+          "before": "",
+          "after": "page69",
+          "objects": [
+            "p69:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 70,
+          "before": "",
+          "after": "page70",
+          "objects": [
+            "p70:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 71,
+          "before": "",
+          "after": "page71",
+          "objects": [
+            "p71:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 72,
+          "before": "",
+          "after": "page72",
+          "objects": [
+            "p72:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 73,
+          "before": "",
+          "after": "page73",
+          "objects": [
+            "p73:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 74,
+          "before": "",
+          "after": "page74",
+          "objects": [
+            "p74:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 75,
+          "before": "",
+          "after": "page75",
+          "objects": [
+            "p75:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 76,
+          "before": "",
+          "after": "page76",
+          "objects": [
+            "p76:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 77,
+          "before": "",
+          "after": "page77",
+          "objects": [
+            "p77:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 78,
+          "before": "",
+          "after": "page78",
+          "objects": [
+            "p78:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 79,
+          "before": "",
+          "after": "page79",
+          "objects": [
+            "p79:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 80,
+          "before": "",
+          "after": "page80",
+          "objects": [
+            "p80:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 81,
+          "before": "",
+          "after": "page81",
+          "objects": [
+            "p81:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 82,
+          "before": "",
+          "after": "page82",
+          "objects": [
+            "p82:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 83,
+          "before": "",
+          "after": "page83",
+          "objects": [
+            "p83:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 84,
+          "before": "",
+          "after": "page84",
+          "objects": [
+            "p84:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 85,
+          "before": "",
+          "after": "page85",
+          "objects": [
+            "p85:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 86,
+          "before": "",
+          "after": "page86",
+          "objects": [
+            "p86:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 87,
+          "before": "",
+          "after": "page87",
+          "objects": [
+            "p87:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 88,
+          "before": "",
+          "after": "page88",
+          "objects": [
+            "p88:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 89,
+          "before": "",
+          "after": "page89",
+          "objects": [
+            "p89:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 90,
+          "before": "",
+          "after": "page90",
+          "objects": [
+            "p90:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 91,
+          "before": "",
+          "after": "page91",
+          "objects": [
+            "p91:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 92,
+          "before": "",
+          "after": "page92",
+          "objects": [
+            "p92:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 93,
+          "before": "",
+          "after": "page93",
+          "objects": [
+            "p93:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 94,
+          "before": "",
+          "after": "page94",
+          "objects": [
+            "p94:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 95,
+          "before": "",
+          "after": "page95",
+          "objects": [
+            "p95:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 96,
+          "before": "",
+          "after": "page96",
+          "objects": [
+            "p96:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 97,
+          "before": "",
+          "after": "page97",
+          "objects": [
+            "p97:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 98,
+          "before": "",
+          "after": "page98",
+          "objects": [
+            "p98:o0"
+          ]
+        },
+        {
+          "kind": "PageAdded",
+          "earlier": null,
+          "page": 99,
+          "before": "",
+          "after": "page99",
+          "objects": [
+            "p99:o0"
+          ]
+        }
+      ]
+    },
+    {
+      "omitted": 10,
+      "changes": [
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old0",
+          "after": "new0",
+          "objects": [
+            "p0:o0"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old2",
+          "after": "new2",
+          "objects": [
+            "p0:o1"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old4",
+          "after": "new4",
+          "objects": [
+            "p0:o2"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old6",
+          "after": "new6",
+          "objects": [
+            "p0:o3"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old8",
+          "after": "new8",
+          "objects": [
+            "p0:o4"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old10",
+          "after": "new10",
+          "objects": [
+            "p0:o5"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old12",
+          "after": "new12",
+          "objects": [
+            "p0:o6"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old14",
+          "after": "new14",
+          "objects": [
+            "p0:o7"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old16",
+          "after": "new16",
+          "objects": [
+            "p0:o8"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old18",
+          "after": "new18",
+          "objects": [
+            "p0:o9"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old20",
+          "after": "new20",
+          "objects": [
+            "p0:o10"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old22",
+          "after": "new22",
+          "objects": [
+            "p0:o11"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old24",
+          "after": "new24",
+          "objects": [
+            "p0:o12"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old26",
+          "after": "new26",
+          "objects": [
+            "p0:o13"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old28",
+          "after": "new28",
+          "objects": [
+            "p0:o14"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old30",
+          "after": "new30",
+          "objects": [
+            "p0:o15"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old32",
+          "after": "new32",
+          "objects": [
+            "p0:o16"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old34",
+          "after": "new34",
+          "objects": [
+            "p0:o17"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old36",
+          "after": "new36",
+          "objects": [
+            "p0:o18"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old38",
+          "after": "new38",
+          "objects": [
+            "p0:o19"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old40",
+          "after": "new40",
+          "objects": [
+            "p0:o20"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old42",
+          "after": "new42",
+          "objects": [
+            "p0:o21"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old44",
+          "after": "new44",
+          "objects": [
+            "p0:o22"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old46",
+          "after": "new46",
+          "objects": [
+            "p0:o23"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old48",
+          "after": "new48",
+          "objects": [
+            "p0:o24"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old50",
+          "after": "new50",
+          "objects": [
+            "p0:o25"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old52",
+          "after": "new52",
+          "objects": [
+            "p0:o26"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old54",
+          "after": "new54",
+          "objects": [
+            "p0:o27"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old56",
+          "after": "new56",
+          "objects": [
+            "p0:o28"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old58",
+          "after": "new58",
+          "objects": [
+            "p0:o29"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old60",
+          "after": "new60",
+          "objects": [
+            "p0:o30"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old62",
+          "after": "new62",
+          "objects": [
+            "p0:o31"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old64",
+          "after": "new64",
+          "objects": [
+            "p0:o32"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old66",
+          "after": "new66",
+          "objects": [
+            "p0:o33"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old68",
+          "after": "new68",
+          "objects": [
+            "p0:o34"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old70",
+          "after": "new70",
+          "objects": [
+            "p0:o35"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old72",
+          "after": "new72",
+          "objects": [
+            "p0:o36"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old74",
+          "after": "new74",
+          "objects": [
+            "p0:o37"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old76",
+          "after": "new76",
+          "objects": [
+            "p0:o38"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old78",
+          "after": "new78",
+          "objects": [
+            "p0:o39"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old80",
+          "after": "new80",
+          "objects": [
+            "p0:o40"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old82",
+          "after": "new82",
+          "objects": [
+            "p0:o41"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old84",
+          "after": "new84",
+          "objects": [
+            "p0:o42"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old86",
+          "after": "new86",
+          "objects": [
+            "p0:o43"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old88",
+          "after": "new88",
+          "objects": [
+            "p0:o44"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old90",
+          "after": "new90",
+          "objects": [
+            "p0:o45"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old92",
+          "after": "new92",
+          "objects": [
+            "p0:o46"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old94",
+          "after": "new94",
+          "objects": [
+            "p0:o47"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old96",
+          "after": "new96",
+          "objects": [
+            "p0:o48"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old98",
+          "after": "new98",
+          "objects": [
+            "p0:o49"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old100",
+          "after": "new100",
+          "objects": [
+            "p0:o50"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old102",
+          "after": "new102",
+          "objects": [
+            "p0:o51"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old104",
+          "after": "new104",
+          "objects": [
+            "p0:o52"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old106",
+          "after": "new106",
+          "objects": [
+            "p0:o53"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old108",
+          "after": "new108",
+          "objects": [
+            "p0:o54"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old110",
+          "after": "new110",
+          "objects": [
+            "p0:o55"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old112",
+          "after": "new112",
+          "objects": [
+            "p0:o56"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old114",
+          "after": "new114",
+          "objects": [
+            "p0:o57"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old116",
+          "after": "new116",
+          "objects": [
+            "p0:o58"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old118",
+          "after": "new118",
+          "objects": [
+            "p0:o59"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old120",
+          "after": "new120",
+          "objects": [
+            "p0:o60"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old122",
+          "after": "new122",
+          "objects": [
+            "p0:o61"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old124",
+          "after": "new124",
+          "objects": [
+            "p0:o62"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old126",
+          "after": "new126",
+          "objects": [
+            "p0:o63"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old128",
+          "after": "new128",
+          "objects": [
+            "p0:o64"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old130",
+          "after": "new130",
+          "objects": [
+            "p0:o65"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old132",
+          "after": "new132",
+          "objects": [
+            "p0:o66"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old134",
+          "after": "new134",
+          "objects": [
+            "p0:o67"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old136",
+          "after": "new136",
+          "objects": [
+            "p0:o68"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old138",
+          "after": "new138",
+          "objects": [
+            "p0:o69"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old140",
+          "after": "new140",
+          "objects": [
+            "p0:o70"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old142",
+          "after": "new142",
+          "objects": [
+            "p0:o71"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old144",
+          "after": "new144",
+          "objects": [
+            "p0:o72"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old146",
+          "after": "new146",
+          "objects": [
+            "p0:o73"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old148",
+          "after": "new148",
+          "objects": [
+            "p0:o74"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old150",
+          "after": "new150",
+          "objects": [
+            "p0:o75"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old152",
+          "after": "new152",
+          "objects": [
+            "p0:o76"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old154",
+          "after": "new154",
+          "objects": [
+            "p0:o77"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old156",
+          "after": "new156",
+          "objects": [
+            "p0:o78"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old158",
+          "after": "new158",
+          "objects": [
+            "p0:o79"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old160",
+          "after": "new160",
+          "objects": [
+            "p0:o80"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old162",
+          "after": "new162",
+          "objects": [
+            "p0:o81"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old164",
+          "after": "new164",
+          "objects": [
+            "p0:o82"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old166",
+          "after": "new166",
+          "objects": [
+            "p0:o83"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old168",
+          "after": "new168",
+          "objects": [
+            "p0:o84"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old170",
+          "after": "new170",
+          "objects": [
+            "p0:o85"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old172",
+          "after": "new172",
+          "objects": [
+            "p0:o86"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old174",
+          "after": "new174",
+          "objects": [
+            "p0:o87"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old176",
+          "after": "new176",
+          "objects": [
+            "p0:o88"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old178",
+          "after": "new178",
+          "objects": [
+            "p0:o89"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old180",
+          "after": "new180",
+          "objects": [
+            "p0:o90"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old182",
+          "after": "new182",
+          "objects": [
+            "p0:o91"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old184",
+          "after": "new184",
+          "objects": [
+            "p0:o92"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old186",
+          "after": "new186",
+          "objects": [
+            "p0:o93"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old188",
+          "after": "new188",
+          "objects": [
+            "p0:o94"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old190",
+          "after": "new190",
+          "objects": [
+            "p0:o95"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old192",
+          "after": "new192",
+          "objects": [
+            "p0:o96"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old194",
+          "after": "new194",
+          "objects": [
+            "p0:o97"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old196",
+          "after": "new196",
+          "objects": [
+            "p0:o98"
+          ]
+        },
+        {
+          "kind": "Changed",
+          "earlier": 0,
+          "page": 0,
+          "before": "old198",
+          "after": "new198",
+          "objects": [
+            "p0:o99"
+          ]
+        }
+      ]
+    }
+  ]
+}

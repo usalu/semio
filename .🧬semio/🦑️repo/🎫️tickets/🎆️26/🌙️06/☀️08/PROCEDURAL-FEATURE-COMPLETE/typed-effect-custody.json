@@ -1,0 +1,737 @@
+{
+  "format": "semio.proposed-typed-effect-custody",
+  "version": 1,
+  "cases": [
+    {
+      "name": "independent idle",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "independent"
+      },
+      "page": null,
+      "ack": null,
+      "terminal": null,
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "publish",
+      "retired": false
+    },
+    {
+      "name": "independent backpressure",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "independent"
+      },
+      "page": null,
+      "ack": null,
+      "terminal": null,
+      "delivered": false,
+      "listenerReady": false,
+      "expected": "hold",
+      "retired": false
+    },
+    {
+      "name": "independent listener accepts later",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "independent"
+      },
+      "page": null,
+      "ack": null,
+      "terminal": null,
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "publish",
+      "retired": false
+    },
+    {
+      "name": "mounted effect before page",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": null,
+      "ack": null,
+      "terminal": null,
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "hold",
+      "retired": false
+    },
+    {
+      "name": "mounted page before effect acknowledgement",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": null,
+      "terminal": null,
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "hold",
+      "retired": false
+    },
+    {
+      "name": "mounted exact page acknowledged before completion",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "terminal": null,
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "hold",
+      "retired": false
+    },
+    {
+      "name": "foreign operation completion",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "terminal": {
+        "receiver": 7,
+        "operation": "9007199254740994",
+        "generation": "2",
+        "outcome": "success"
+      },
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "hold",
+      "retired": false
+    },
+    {
+      "name": "foreign generation completion",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "terminal": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "3",
+        "outcome": "success"
+      },
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "hold",
+      "retired": false
+    },
+    {
+      "name": "foreign receiver completion",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "terminal": {
+        "receiver": 8,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "outcome": "success"
+      },
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "hold",
+      "retired": false
+    },
+    {
+      "name": "foreign attempt acknowledgement",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 2
+      },
+      "terminal": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "outcome": "success"
+      },
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "hold",
+      "retired": false
+    },
+    {
+      "name": "mounted exact completed",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "terminal": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "outcome": "success"
+      },
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "publish",
+      "retired": false
+    },
+    {
+      "name": "mounted duplicate delivery",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "terminal": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "outcome": "success"
+      },
+      "delivered": true,
+      "listenerReady": true,
+      "expected": "ignore",
+      "retired": false
+    },
+    {
+      "name": "mounted cancelled",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "terminal": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "outcome": "cancel"
+      },
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "retire",
+      "retired": false
+    },
+    {
+      "name": "mounted refused",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "terminal": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "outcome": "refuse"
+      },
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "retire",
+      "retired": false
+    },
+    {
+      "name": "foreign cancellation preserves owner",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "terminal": {
+        "receiver": 7,
+        "operation": "9007199254740994",
+        "generation": "2",
+        "outcome": "cancel"
+      },
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "hold",
+      "retired": false
+    },
+    {
+      "name": "second operation owns its own completed effect",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740994",
+          "generation": "2",
+          "sequence": 4,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740994",
+        "generation": "2",
+        "sequence": 4,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740994",
+        "generation": "2",
+        "sequence": 4,
+        "attempt": 1
+      },
+      "terminal": {
+        "receiver": 7,
+        "operation": "9007199254740994",
+        "generation": "2",
+        "outcome": "success"
+      },
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "publish",
+      "retired": false
+    },
+    {
+      "name": "mounted listener refuses after completion",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "terminal": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "outcome": "success"
+      },
+      "delivered": false,
+      "listenerReady": false,
+      "expected": "hold",
+      "retired": false
+    },
+    {
+      "name": "mounted listener accepts after refusal",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "terminal": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "outcome": "success"
+      },
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "publish",
+      "retired": false
+    },
+    {
+      "name": "late completion after cancellation",
+      "effect": {
+        "tag": "dispatch-action",
+        "req": "81",
+        "action": "flowEvalTick",
+        "args": null,
+        "delayMs": "0"
+      },
+      "origin": {
+        "kind": "mounted",
+        "token": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "2",
+          "sequence": 3,
+          "attempt": 1
+        }
+      },
+      "page": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "ack": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "terminal": {
+        "receiver": 7,
+        "operation": "9007199254740993",
+        "generation": "2",
+        "outcome": "success"
+      },
+      "delivered": false,
+      "listenerReady": true,
+      "expected": "ignore",
+      "retired": true
+    }
+  ]
+}

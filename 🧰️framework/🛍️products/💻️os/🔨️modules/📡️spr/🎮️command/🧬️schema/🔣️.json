@@ -184,6 +184,7 @@
         "change",
         "clear",
         "commit",
+        "configure",
         "connect",
         "create",
         "delete",
@@ -268,6 +269,12 @@
           "const": {
             "verb": "commit",
             "record": "Committed"
+          }
+        },
+        {
+          "const": {
+            "verb": "configure",
+            "record": "Configured"
           }
         },
         {

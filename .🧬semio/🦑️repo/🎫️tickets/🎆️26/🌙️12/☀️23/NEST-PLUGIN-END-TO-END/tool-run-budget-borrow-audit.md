@@ -1,0 +1,5 @@
+# Tool-run budget and borrow audit
+
+The prior top-level suite remains linked from `🧰️framework/🔨️modules/⏯️tool-run/🧪️tests/🥣️companion/🦀️.rs:38`, and tick-wire has its own package and root. The companion package and tick-wire both declare 4000 active-line limits. A simple recursive scan of explicit `#[path]` files, counting nonblank, non-comment lines, estimates companion 1236, tick-wire 1019 and main root 3496 plus the 109-line package glue. These are not authoritative active-line metrics and can omit implicit modules; no fresh over-cap suite was established.
+
+One likely compile error remains in a nearby shared edit: `📨️payload/🌊️stream/🧪️tests/🦀️.rs:23` binds `view` borrowed from `original`, calls `original.take()` for retirement, then uses `view.reader()` again at lines 24–35. The borrow extends across the mutable take. Move the reader-width loop ahead of the retirement and preserve the subsequent heap-accounting assertions. The fixture already contains `readerWidths`. No build or source edit was performed.

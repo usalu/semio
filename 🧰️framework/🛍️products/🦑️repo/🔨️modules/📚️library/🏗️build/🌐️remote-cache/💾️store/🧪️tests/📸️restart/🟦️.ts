@@ -94,7 +94,7 @@ test("inherited pins count against the blob bound together with the pins of the 
  const pinned=await readCasPinsV1(host.root,Date.now());
  for(const row of rows)expect(pinned.has(row.hashes[0]!)).toBe(true);
  await host.release("remote-cache-live-old");
- const size=new TextEncoder().encode("e0-0-".repeat(30)).length,next=await RemoteCacheStoreV1.open(options("next",3*size));
+ const next=await RemoteCacheStoreV1.open(options("next",3*4096));
  const after=await readCasPinsV1(host.root,Date.now());
  expect(rows.map(row=>after.get(row.hashes[0]!)),"the three oldest are not inherited, the three newest are").toEqual([undefined,undefined,undefined,"remote-cache-live-next","remote-cache-live-next","remote-cache-live-next"]);
  await next.indexed();await next.close();await old.close();

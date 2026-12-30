@@ -8,6 +8,7 @@ import{validateJsonSchemaSubset}from"../../../../../../🔨️modules/🧬️sch
 import{storeGateV1}from"../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{processIdentityOfV1}from"../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+import pressure from "./🧯️pressure/🔣️.json" with {type:"json"};
 
 const P=schema.definitions.Policy.const,collectorRole=new RegExp(schema.definitions.CollectorRole.pattern,"u");
 
@@ -46,7 +47,7 @@ export type FleetCollectResultV1=Readonly<{version:1;kind:"collect-result";id:st
 export type FleetCollectResultEnvelopeV1=Readonly<{result:FleetCollectResultV1;signature:string}>;
 /** 🧺️ What one collector answers: the bytes freed (or, in a dry run, that would be), what it kept and why (grouped by reason, and every kept item with its size and reason), the removed items, or a typed refusal. */
 export type FleetCollectClassOutcomeV1=Readonly<{bytes:number;kept?:readonly FleetCollectKeptV1[];keptItems?:readonly FleetCollectItemV1[];items?:readonly FleetCollectItemV1[];unreferencedPreview?:FleetCollectUnreferencedPreviewV1;refusal?:FleetCollectRefusalV1}>;
-export type FleetCollectCollectorV1=(request:Readonly<{dryRun:boolean;signal:AbortSignal;report(line:string):void;advance():void}>)=>Promise<FleetCollectClassOutcomeV1>;
+export type FleetCollectCollectorV1=(request:Readonly<{dryRun:boolean;unattended?:boolean;signal:AbortSignal;report(line:string):void;advance():void}>)=>Promise<FleetCollectClassOutcomeV1>;
 
 /** 🧺️ The fleet store as the two sides use it: the origins, the files of one origin, one file's text, an atomic write and a removal. Tests replace it with a memory store. */
 export type FleetCollectIoV1=Readonly<{origins():readonly string[];files(origin:string):readonly string[];read(origin:string,name:string):string|undefined;present(origin:string,name:string):boolean|undefined;write(origin:string,name:string,text:string):void;writeNew?(origin:string,name:string,text:string):boolean;remove(origin:string,name:string):void}>;
@@ -194,7 +195,7 @@ function publish(ports:FleetCollectWorkerPortsV1,last:{state:"none"|FleetCollect
 
 /** 🏃️ Runs one verified request on this worker with its own collectors: the classes in the order asked, each in its own try (a failing class is reported and the next runs), progress published after every class, withdrawal of the request (its file gone) or the signal ends it as `cancelled` with what was done. The request names classes only; a class this worker does not know is refused with a typed reason and the others still run.
  * @see ./🧪️tests/🟦️.ts */
-export async function runFleetCollectRequestV1(ports:FleetCollectWorkerPortsV1,request:FleetCollectRequestV1,last:{state:"none"|FleetCollectResultV1["state"]}={state:"none"}):Promise<FleetCollectResultV1>{
+export async function runFleetCollectRequestV1(ports:FleetCollectWorkerPortsV1,request:FleetCollectRequestV1,last:{state:"none"|FleetCollectResultV1["state"]}={state:"none"},unattended=false):Promise<FleetCollectResultV1>{
  if(!fleetCollectPreviewScopeV1(request.classes,request.dryRun))throw Error(fleetCollectBothV1("error.unreferenced-preview"));
  const startedAtMs=ports.now(),rows:FleetCollectClassRowV1[]=[],known=request.classes.filter(name=>ports.collectors[name]!==undefined),total=request.classes.length;
  const base={version:1 as const,kind:"collect-result" as const,id:request.id,requester:request.requester,origin:ports.origin,dryRun:request.dryRun,startedAtMs};
@@ -222,7 +223,7 @@ export async function runFleetCollectRequestV1(ports:FleetCollectWorkerPortsV1,r
    running=name;lastReport=ports.now();
    const advance=beat;
    try{
-    const outcome=await collector({dryRun:request.dryRun,signal:controller.signal,report:ports.report,advance});
+    const outcome=await collector({dryRun:request.dryRun,...unattended?{unattended}:{},signal:controller.signal,report:ports.report,advance});
     checkWithdrawal();controller.signal.throwIfAborted();
     rows.push({class:name,state:outcome.refusal!==undefined?"refused":request.dryRun?"dry-run":"done",bytes:outcome.refusal!==undefined?0:Math.max(0,Math.floor(outcome.bytes)),kept:(outcome.kept??[]).slice(0,P.maximumKept),items:(outcome.items??[]).slice(0,P.maximumListed).map(fitItem),...outcome.keptItems===undefined?{}:{keptItems:outcome.keptItems.slice(0,P.maximumKeptItems).map(fitItem)},...outcome.refusal===undefined?{}:{refusal:outcome.refusal},...outcome.unreferencedPreview===undefined?{}:{unreferencedPreview:outcome.unreferencedPreview}});
    }catch(error){
@@ -292,12 +293,11 @@ async function handle(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerSt
  return outcome===true;
 }
 
-/** 🛎️ One pickup of a worker: looks into the origin directories of the fleet store for requests addressed to this worker that have no result yet, verifies each against the key the store registers for its requester, answers at most `maximumRequestsPerTick` and runs them one after the other. A request whose record is not closed is ignored; one with a bad signature or while a collection already runs is refused with a typed reason; a request that expired is never run.
+/** 🛎️ One pickup of a worker: looks into the origin directories of the fleet store, its own included, for requests addressed to this worker that have no result yet, verifies each against the key the store registers for its requester, answers at most `maximumRequestsPerTick` and runs them one after the other. A request whose record is not closed is ignored; one with a bad signature or while a collection already runs is refused with a typed reason; a request that expired is never run.
  * @see ./🧪️tests/🟦️.ts */
 export async function pickUpFleetCollectV1(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerStateV1):Promise<number>{
  let answered=0;
  for(const requester of ports.io.origins()){
-  if(requester===ports.origin)continue;
   for(const name of ports.io.files(requester))if(name.startsWith(P.requestPrefix)&&name.endsWith(P.suffix)){
    if(answered>=P.maximumRequestsPerTick||ports.signal?.aborted===true)return answered;
    if(await handle(ports,state,requester,name))answered++;
@@ -326,20 +326,26 @@ export function fleetCollectPressureVerdictV1(volume:Readonly<{freeBytes:number;
  return nowMs-last.atMs>=rules.agedMilliseconds?"aged":"unchanged";
 }
 
-/** 🛟️ The worker's own warden: when `fleetCollectPressureVerdictV1` says so, nothing runs and the role is not draining, the worker issues a request to itself for the classes of `pressure.classes` and runs it like any other request (result, progress and `last` record included), without a human or a coordinator. It remembers the run through `pressureRecord`, so a restarted role does not repeat it. A request it issues to itself has no file to withdraw; the signal ends it. Answers 1 when it ran.
+/** 🧯️ The classes a worker collects by itself under disk pressure, cheapest first; the list of the schema's `pressure.classes` stays with the installed native status until the next native build takes this one over.
+ * @see ./🧯️pressure/🔣️.json */
+export const FLEET_COLLECT_PRESSURE_CLASSES_V1=pressure.classes as readonly FleetCollectClassV1[];
+
+/** 🛟️ The worker's own warden: when `fleetCollectPressureVerdictV1` says so, nothing runs and the role is not draining, the worker issues a request to itself for the classes of `FLEET_COLLECT_PRESSURE_CLASSES_V1` that this pickup collects (the pickup of the cache host collects none of them, so it asks for nothing) and runs it like any other request (result, progress and `last` record included), without a human or a coordinator. It remembers the run through `pressureRecord`, so a restarted role does not repeat it. A request it issues to itself has no file to withdraw; the signal ends it. Answers 1 when it ran.
  * @see ./🧪️tests/🔁️pressure-repeat/🟦️.ts */
 export async function relieveFleetCollectPressureV1(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerStateV1):Promise<number>{
+ const classes=FLEET_COLLECT_PRESSURE_CLASSES_V1.filter(name=>ports.collectors[name]!==undefined);
+ if(classes.length===0)return 0;
  const at=ports.now(),volume=ports.pressure?.();
  if(volume===undefined||volume===null||ports.draining?.()===true||ports.busy()!==null)return 0;
  const verdict=fleetCollectPressureVerdictV1(volume,ports.pressureRecord?.read()??state.lastPressure,at);
  if(verdict==="above-floor"||verdict==="cooldown"||verdict==="unchanged")return 0;
  const started:FleetCollectPressureRunV1={version:1,atMs:at,freeBytes:volume.freeBytes,floorBytes:volume.floorBytes},remember=(run:FleetCollectPressureRunV1):void=>{state.lastPressure=run;ports.pressureRecord?.write(run);};
  remember(started);
- const request=createFleetCollectRequestV1({requester:ports.origin,target:ports.origin,classes:P.pressure.classes,dryRun:false,nowMs:at});
+ const request=createFleetCollectRequestV1({requester:ports.origin,target:ports.origin,classes,dryRun:false,nowMs:at});
  state.running=request.id;
  ports.report(fleetCollectBothV1("worker.pressure",{id:request.id,free:formatDiskBytesV1(volume.freeBytes),floor:formatDiskBytesV1(volume.floorBytes)}));
  try{
-  const result=await runFleetCollectRequestV1(ports,request),left=ports.pressure?.();
+  const result=await runFleetCollectRequestV1(ports,request,{state:"none"},true),left=ports.pressure?.();
   if(left!=null&&result.state==="done"&&result.classes.every(row=>row.state==="done")){
    remember({...started,freeBytesAfter:left.freeBytes});
    if(left.freeBytes<left.floorBytes&&left.freeBytes-volume.freeBytes<left.stepBytes)ports.report(fleetCollectBothV1("worker.pressure-settled",{free:formatDiskBytesV1(left.freeBytes),step:formatDiskBytesV1(left.stepBytes),hours:P.pressure.agedMilliseconds/3600000}));

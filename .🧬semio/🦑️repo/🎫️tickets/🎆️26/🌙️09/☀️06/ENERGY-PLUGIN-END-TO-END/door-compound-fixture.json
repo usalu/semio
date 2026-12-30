@@ -1,0 +1,689 @@
+{
+  "initial": {
+    "host": {
+      "id": 10,
+      "vertices": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          3
+        ]
+      ]
+    },
+    "apertures": [
+      {
+        "kind": "window",
+        "id": 20,
+        "host": 10,
+        "vertices": [
+          [
+            0.5,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            2.2
+          ],
+          [
+            0.5,
+            0,
+            2.2
+          ]
+        ],
+        "areaM2": 1.8,
+        "heightM": 1.2,
+        "sillHeightM": 1
+      },
+      {
+        "kind": "door",
+        "id": 30,
+        "host": 10,
+        "vertices": [
+          [
+            3,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            2.1
+          ],
+          [
+            3,
+            0,
+            2.1
+          ]
+        ],
+        "areaM2": 2.1,
+        "heightM": 2.1,
+        "sillHeightM": 0
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "mixed translation",
+      "payload": {
+        "id": 10,
+        "newVerticesM": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            6,
+            1,
+            0
+          ],
+          [
+            6,
+            1,
+            3
+          ],
+          [
+            0,
+            1,
+            3
+          ]
+        ],
+        "apertures": [
+          {
+            "kind": "window",
+            "id": 20,
+            "newVerticesM": [
+              [
+                0.5,
+                1,
+                1
+              ],
+              [
+                2,
+                1,
+                1
+              ],
+              [
+                2,
+                1,
+                2.2
+              ],
+              [
+                0.5,
+                1,
+                2.2
+              ]
+            ],
+            "newAreaM2": null,
+            "newHeightM": null,
+            "newSillHeightM": null
+          },
+          {
+            "kind": "door",
+            "id": 30,
+            "newVerticesM": [
+              [
+                3,
+                1,
+                0
+              ],
+              [
+                4,
+                1,
+                0
+              ],
+              [
+                4,
+                1,
+                2.1
+              ],
+              [
+                3,
+                1,
+                2.1
+              ]
+            ],
+            "newAreaM2": null,
+            "newHeightM": null,
+            "newSillHeightM": null
+          }
+        ]
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "window only unchanged host",
+      "payload": {
+        "id": 10,
+        "newVerticesM": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            3
+          ]
+        ],
+        "apertures": [
+          {
+            "kind": "window",
+            "id": 20,
+            "newVerticesM": [
+              [
+                0.5,
+                0,
+                1
+              ],
+              [
+                2,
+                0,
+                1
+              ],
+              [
+                2,
+                0,
+                2.2
+              ],
+              [
+                0.5,
+                0,
+                2.2
+              ]
+            ],
+            "newAreaM2": null,
+            "newHeightM": null,
+            "newSillHeightM": null
+          }
+        ]
+      },
+      "outcome": "no-op"
+    },
+    {
+      "name": "door not coplanar",
+      "payload": {
+        "id": 10,
+        "newVerticesM": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            6,
+            1,
+            0
+          ],
+          [
+            6,
+            1,
+            3
+          ],
+          [
+            0,
+            1,
+            3
+          ]
+        ],
+        "apertures": [
+          {
+            "kind": "window",
+            "id": 20,
+            "newVerticesM": [
+              [
+                0.5,
+                1,
+                1
+              ],
+              [
+                2,
+                1,
+                1
+              ],
+              [
+                2,
+                1,
+                2.2
+              ],
+              [
+                0.5,
+                1,
+                2.2
+              ]
+            ],
+            "newAreaM2": null,
+            "newHeightM": null,
+            "newSillHeightM": null
+          },
+          {
+            "kind": "door",
+            "id": 30,
+            "newVerticesM": [
+              [
+                3,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                2.1
+              ],
+              [
+                3,
+                0,
+                2.1
+              ]
+            ],
+            "newAreaM2": null,
+            "newHeightM": null,
+            "newSillHeightM": null
+          }
+        ]
+      },
+      "outcome": "refuse"
+    },
+    {
+      "name": "duplicate door",
+      "payload": {
+        "id": 10,
+        "newVerticesM": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            6,
+            1,
+            0
+          ],
+          [
+            6,
+            1,
+            3
+          ],
+          [
+            0,
+            1,
+            3
+          ]
+        ],
+        "apertures": [
+          {
+            "kind": "window",
+            "id": 20,
+            "newVerticesM": [
+              [
+                0.5,
+                1,
+                1
+              ],
+              [
+                2,
+                1,
+                1
+              ],
+              [
+                2,
+                1,
+                2.2
+              ],
+              [
+                0.5,
+                1,
+                2.2
+              ]
+            ],
+            "newAreaM2": null,
+            "newHeightM": null,
+            "newSillHeightM": null
+          },
+          {
+            "kind": "door",
+            "id": 30,
+            "newVerticesM": [
+              [
+                3,
+                1,
+                0
+              ],
+              [
+                4,
+                1,
+                0
+              ],
+              [
+                4,
+                1,
+                2.1
+              ],
+              [
+                3,
+                1,
+                2.1
+              ]
+            ],
+            "newAreaM2": null,
+            "newHeightM": null,
+            "newSillHeightM": null
+          },
+          {
+            "kind": "door",
+            "id": 30,
+            "newVerticesM": [
+              [
+                3,
+                1,
+                0
+              ],
+              [
+                4,
+                1,
+                0
+              ],
+              [
+                4,
+                1,
+                2.1
+              ],
+              [
+                3,
+                1,
+                2.1
+              ]
+            ],
+            "newAreaM2": null,
+            "newHeightM": null,
+            "newSillHeightM": null
+          }
+        ]
+      },
+      "outcome": "refuse"
+    },
+    {
+      "name": "wrong family",
+      "payload": {
+        "id": 10,
+        "newVerticesM": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            3
+          ]
+        ],
+        "apertures": [
+          {
+            "kind": "window",
+            "id": 30,
+            "newVerticesM": [
+              [
+                3,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                2.1
+              ],
+              [
+                3,
+                0,
+                2.1
+              ]
+            ],
+            "newAreaM2": null,
+            "newHeightM": null,
+            "newSillHeightM": null
+          }
+        ]
+      },
+      "outcome": "refuse"
+    },
+    {
+      "name": "outside host",
+      "payload": {
+        "id": 10,
+        "newVerticesM": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            3
+          ]
+        ],
+        "apertures": [
+          {
+            "kind": "door",
+            "id": 30,
+            "newVerticesM": [
+              [
+                5.5,
+                0,
+                0
+              ],
+              [
+                6.5,
+                0,
+                0
+              ],
+              [
+                6.5,
+                0,
+                2.1
+              ],
+              [
+                5.5,
+                0,
+                2.1
+              ]
+            ],
+            "newAreaM2": null,
+            "newHeightM": null,
+            "newSillHeightM": null
+          }
+        ]
+      },
+      "outcome": "refuse"
+    },
+    {
+      "name": "overlap window",
+      "payload": {
+        "id": 10,
+        "newVerticesM": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            3
+          ]
+        ],
+        "apertures": [
+          {
+            "kind": "door",
+            "id": 30,
+            "newVerticesM": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                2,
+                0,
+                0
+              ],
+              [
+                2,
+                0,
+                1.5
+              ],
+              [
+                1,
+                0,
+                1.5
+              ]
+            ],
+            "newAreaM2": null,
+            "newHeightM": null,
+            "newSillHeightM": null
+          }
+        ]
+      },
+      "outcome": "refuse"
+    },
+    {
+      "name": "mixed resize scalars",
+      "payload": {
+        "id": 10,
+        "newVerticesM": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            3
+          ]
+        ],
+        "apertures": [
+          {
+            "kind": "door",
+            "id": 30,
+            "newVerticesM": [
+              [
+                3,
+                0,
+                0
+              ],
+              [
+                4.2,
+                0,
+                0
+              ],
+              [
+                4.2,
+                0,
+                2
+              ],
+              [
+                3,
+                0,
+                2
+              ]
+            ],
+            "newAreaM2": 2.4,
+            "newHeightM": 2,
+            "newSillHeightM": 0
+          }
+        ]
+      },
+      "outcome": "accept"
+    }
+  ]
+}

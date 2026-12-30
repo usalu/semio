@@ -17,6 +17,9 @@ export type GraphReadBoundVerdictV1=Readonly<{action:"none"|"narrow"|"refuse";co
 
 const UNKNOWN_MEGABYTES=1e9;
 
+/** 🌊️ Whether the swap of a host stands at the danger line of the bound: a running read computes nothing there, and none begins. A host that cannot say its swap is not full. */
+export const graphReadSwapFullV1=(host:Readonly<{totalMegabytes?:number;swapUsedMegabytes?:number|null}>,policy:GraphReadBoundPolicyV1=GRAPH_READ_BOUND_POLICY_V1):boolean=>typeof host.totalMegabytes==="number"&&host.totalMegabytes>0&&typeof host.swapUsedMegabytes==="number"&&host.swapUsedMegabytes*10000>=host.totalMegabytes*policy.swapDangerBasisPoints;
+
 /** 📏️ Judges the tree of a whole read against what the host really has, in the order: the pool width from the free memory and the largest worker (growing by at most `growStep`), the swap lines (guard narrows by `shrinkStep`, danger holds at the minimum), waiting foreground work, the heap bound of the parent (the minimum width; past the hard budget for `parentHardDecisions` decisions in a row the read ends with the typed reason `heapRefusal`, its stored owners stay: no process is restarted to drop memory, the live set is cut at the retainer), and the refusal of a host that is short with the read already at the minimum. Surplus children are shed, largest first, only while the swap is at a line or the free memory is below the floor.
  * @see ./🧬️schema/🔣️.json */
 export function graphReadBoundV1(input:GraphReadBoundInputV1,policy:GraphReadBoundPolicyV1=GRAPH_READ_BOUND_POLICY_V1):GraphReadBoundVerdictV1{
@@ -24,7 +27,7 @@ export function graphReadBoundV1(input:GraphReadBoundInputV1,policy:GraphReadBou
  const available=Math.min(sample.availableMegabytes,UNKNOWN_MEGABYTES),peak=Math.max(policy.workerMinimumMegabytes,input.workerPeakMegabytes??policy.workerAssumedMegabytes);
  const headroom=Math.max(0,Math.floor((available+held-policy.floorMegabytes)/peak)),cap=Math.max(policy.minimumWidth,Math.min(policy.maximumWidth,input.cores));
  const total=sample.totalMegabytes,used=sample.swapUsedMegabytes,out=sample.swapOutMegabytesPerSecond;
- let depth:0|1|2=total!==undefined&&used!==undefined&&used!==null&&total>0?used*10000>=total*policy.swapDangerBasisPoints?2:used*10000>=total*policy.swapGuardBasisPoints?1:0:0;
+ let depth:0|1|2=total!==undefined&&used!==undefined&&used!==null&&total>0?graphReadSwapFullV1(sample,policy)?2:used*10000>=total*policy.swapGuardBasisPoints?1:0:0;
  if(depth===0&&out!==undefined&&out!==null&&out>=policy.swapActiveMegabytesPerSecond)depth=1;
  const share=total!==undefined&&total>0?Math.min(policy.parentBoundMaximumMegabytes,Math.max(policy.parentBoundMinimumMegabytes,Math.floor(total*policy.parentBoundBasisPoints/10000))):policy.parentBoundMaximumMegabytes;
  const bound=Math.max(policy.parentBoundMinimumMegabytes,Math.min(share,sample.parentMegabytes+available-policy.floorMegabytes));
@@ -43,7 +46,7 @@ export function graphReadBoundV1(input:GraphReadBoundInputV1,policy:GraphReadBou
 }
 
 /** 🗣️ One text of the bound in the language of the server. */
-export function graphReadBoundTextV1(key:"refusal"|"heapRefusal",fields:Readonly<Record<string,string|number>>,language:"en"|"de"):string{
+export function graphReadBoundTextV1(key:"refusal"|"heapRefusal"|"swapFull",fields:Readonly<Record<string,string|number>>,language:"en"|"de"):string{
  return GRAPH_READ_BOUND_TEXTS_V1[language][key].replace(/\{([a-z]+)\}/gu,(_token,name:string)=>String(fields[name]));
 }
 

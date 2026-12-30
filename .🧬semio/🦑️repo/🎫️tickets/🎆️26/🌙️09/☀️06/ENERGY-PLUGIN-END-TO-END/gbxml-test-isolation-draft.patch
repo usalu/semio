@@ -1,0 +1,82 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🦀️.rs
+@@ -816,6 +816,3 @@
+     Ok((semio_framework_pack_json::to_json_string(&model), semio_framework_pack_json::to_string(&notices)))
+ }
+ 
+-#[cfg(test)]
+-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+-mod tests;
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,14 +1,15 @@
+-use super::*;
++use semio_s_artifact_energy_model_import::gbxml::{decode_model, deserialize_bytes};
++use semio_s_plugin_energy_engine_model::{Model, OutsideBoundary};
++use semio_s_plugin_energy_engine_air_exchange::InfiltrationMethod;
++use semio_framework_diagnostic::notice::Notice;
++use semio_s_artifact_energy_model_export as export;
++#[path = "../../📐️geometry/🦀️.rs"]
++mod shell;
++use shell::{area, dot, newell};
+ use semio_framework_pack_json::{parse, JsonMemberPolicy, Value};
+ 
+ const IMPERIAL: &str = include_str!("../🧫️fixtures/imperial-two-rooms.xml");
+ const EXPECTED: &str = include_str!("../🧫️fixtures/expected.json");
+-
+-macro_rules! bim_fixture {
+-    ($folder:literal) => {
+-        include_str!(concat!("../../../../../../../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌿️gbxml/", $folder, "/gbxml.xml"))
+-    };
+-}
+ 
+ fn expected() -> Value {
+     parse(EXPECTED, JsonMemberPolicy::Reject).expect("expected.json")
+@@ -94,7 +95,7 @@
+ #[test]
+ fn every_loss_is_noticed_with_type_and_name() {
+     let (_, notices) = decode_model(IMPERIAL).expect("decode");
+-    let about: Vec<(String, String, String)> = notices.iter().map(|notice| (notice.code.as_str().to_string(), crate::export::report::object_of(notice).0.to_string(), crate::export::report::object_of(notice).1.to_string())).collect();
++    let about: Vec<(String, String, String)> = notices.iter().map(|notice| (notice.code.as_str().to_string(), export::report::object_of(notice).0.to_string(), export::report::object_of(notice).1.to_string())).collect();
+     for (code, kind, name) in [
+         ("gbxml.opening.skipped", "Opening", "East door"),
+         ("gbxml.surface.construction-assumed", "Surface", "a-roof"),
+@@ -124,7 +125,7 @@
+             None => assert!(infiltration.is_none(), "{}: unset stays unset", zone.name),
+         }
+     }
+-    let about: Vec<(&str, &str)> = notices.iter().map(|notice| (notice.code.as_str(), crate::export::report::object_of(notice).1)).collect();
++    let about: Vec<(&str, &str)> = notices.iter().map(|notice| (notice.code.as_str(), export::report::object_of(notice).1)).collect();
+     for wanted in [("gbxml.infiltration.partly-stated", "z2"), ("gbxml.infiltration.unset", "z3"), ("gbxml.infiltration.blower-door", "e"), ("gbxml.infiltration.volume-missing", "z4"), ("gbxml.infiltration.assumed-natural", "z1")] {
+         assert!(about.contains(&wanted), "{wanted:?} is missing from {about:?}");
+     }
+@@ -132,7 +133,7 @@
+ 
+ #[test]
+ fn the_bim_gbxml_exports_open() {
+-    for (case, text) in [("bim-box", bim_fixture!("🏠️box")), ("bim-stack", bim_fixture!("🧱️stack")), ("bim-zoning", bim_fixture!("🏘️zoning"))] {
++    for (case, text) in [("bim-box", include_str!("../../../../../../../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌿️gbxml/🏠️box/gbxml.xml")), ("bim-stack", include_str!("../../../../../../../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌿️gbxml/🧱️stack/gbxml.xml")), ("bim-zoning", include_str!("../../../../../../../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌿️gbxml/🏘️zoning/gbxml.xml"))] {
+         matches_the_independent_reading(text, case);
+     }
+ }
+@@ -140,8 +141,8 @@
+ #[test]
+ fn an_imported_gbxml_model_exports_to_energyplus_files() {
+     let imported = deserialize_bytes(IMPERIAL.as_bytes()).expect("import");
+-    crate::export::epjson::serialize_noticed(&imported.value).expect("epJSON");
+-    crate::export::idf::serialize(&imported.value).expect("IDF");
++    export::epjson::serialize_noticed(&imported.value).expect("epJSON");
++    export::idf::serialize(&imported.value).expect("IDF");
+ }
+ 
+ #[test]
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
+@@ -45,3 +45,7 @@
+ [[test]]
+ name = "central-air-import"
+ path = "../../🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🌬️air/🧪️integration/🦀️.rs"
++
++[[test]]
++name = "gbxml-import"
++path = "../../🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🔬️unit/🦀️.rs"

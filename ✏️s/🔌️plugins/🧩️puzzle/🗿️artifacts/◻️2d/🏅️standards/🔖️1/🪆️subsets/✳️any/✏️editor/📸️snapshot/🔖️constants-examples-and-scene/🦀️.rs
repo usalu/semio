@@ -259,9 +259,9 @@ pub fn puzzle2d_interaction_definition() -> InteractionDefinition {
     }
 }
 
-/// 🧰️ Resolves the canonical host-owned utility for the current window.
+/// 🧰️ Resolves the addressed window utility before the app-wide tool.
 pub fn puzzle2d_active_utility(view_state: Option<&semio_plugin::ViewModel>) -> &str {
-    view_state.and_then(|view| view.active_utility_id.as_deref()).filter(|utility| !utility.is_empty()).unwrap_or(crate::editor::puzzle2d::config::PUZZLE2D_SELECT_UTILITY_ID)
+    view_state.and_then(|view| view.window_input()).unwrap_or(crate::editor::puzzle2d::config::PUZZLE2D_SELECT_UTILITY_ID)
 }
 
 /// 🎥️ The camera lives on `Puzzle2dConfig` — session-only view state, never a snapshot field.

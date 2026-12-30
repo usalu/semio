@@ -4,7 +4,7 @@ use crate::remove_special_vehicle::RemoveSpecialVehicle;
 use crate::insert_special_vehicle::InsertSpecialVehicle;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &RemoveSpecialVehicle, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::insert_special_vehicle::InsertSpecialVehicle> {
+pub fn inverse<Op>(payload: &RemoveSpecialVehicle, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<InsertSpecialVehicle> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

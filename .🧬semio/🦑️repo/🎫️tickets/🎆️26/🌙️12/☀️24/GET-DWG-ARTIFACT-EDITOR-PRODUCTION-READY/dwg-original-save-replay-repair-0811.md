@@ -1,0 +1,5 @@
+# Original Save React replay repair
+
+The live document-transfer scope lacked the original-file integration again. Its SHA-256 was 3bea04cdff541719ec1906f76a361d6b0ad00a434ef07d71b3a6dfb46c0b193a, different from the earlier guard. The refreshed ticket rebase script dwg-original-save-rebase-0810.mjs applies the same unique-anchor guarded edits to that exact observed input, preserving all other current bytes; its no-write preparation and TSX transpile passed in 20261228T081132788Z-6315-0sf40a. The guard was rechecked immediately before the single product write in 20261228T081138394Z-6611-2wksok. The resulting scope SHA-256 is 01074528684c81835e789d79dacc137cceba5618acbde009c3b49171f5be1ebf, confirmed again after the focused test.
+
+The existing dwg-original-save-wiring.test.ts passed 5 tests and 35 assertions in 20261228T081156106Z-7283-1kh5rb. An initial invocation without a ./ prefix was refused by the repo runner before test collection; the corrected run passed. This is a focused wiring test, not a packed Chromium proof. Existing release 45704 was not altered.

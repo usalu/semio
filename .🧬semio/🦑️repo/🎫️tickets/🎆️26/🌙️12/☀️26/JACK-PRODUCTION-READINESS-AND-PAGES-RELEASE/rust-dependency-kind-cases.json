@@ -1,0 +1,74 @@
+[
+  {
+    "id": "dev",
+    "toml": "[dev-dependencies]\nfoo = \"1\"\n",
+    "query": "foo",
+    "normal": 0,
+    "dev": 1,
+    "unknown": 0,
+    "result": "dev-only"
+  },
+  {
+    "id": "normal",
+    "toml": "[dependencies]\nfoo = \"1\"\n",
+    "query": "foo",
+    "normal": 1,
+    "dev": 0,
+    "unknown": 0,
+    "result": "production"
+  },
+  {
+    "id": "mixed",
+    "toml": "[dependencies]\nfoo = \"1\"\n[dev-dependencies]\nfoo = \"1\"\n",
+    "query": "foo",
+    "normal": 1,
+    "dev": 1,
+    "unknown": 0,
+    "result": "production"
+  },
+  {
+    "id": "renamed",
+    "toml": "[dev-dependencies]\nbar = { package = \"foo\", version = \"1\" }\n",
+    "query": "foo",
+    "normal": 0,
+    "dev": 1,
+    "unknown": 0,
+    "result": "dev-only"
+  },
+  {
+    "id": "target",
+    "toml": "[target.'cfg(unix)'.dev-dependencies]\nfoo = \"1\"\n",
+    "query": "foo",
+    "normal": 0,
+    "dev": 0,
+    "unknown": 1,
+    "result": "unknown"
+  },
+  {
+    "id": "inherited",
+    "toml": "[dev-dependencies]\nfoo = { workspace = true }\n",
+    "query": "foo",
+    "normal": 0,
+    "dev": 0,
+    "unknown": 1,
+    "result": "unknown"
+  },
+  {
+    "id": "missing",
+    "toml": "[dependencies]\nbar = \"1\"\n",
+    "query": "foo",
+    "normal": 0,
+    "dev": 0,
+    "unknown": 1,
+    "result": "unknown"
+  },
+  {
+    "id": "broken",
+    "toml": "[dependencies\n",
+    "query": "foo",
+    "normal": 0,
+    "dev": 0,
+    "unknown": 1,
+    "result": "unknown"
+  }
+]

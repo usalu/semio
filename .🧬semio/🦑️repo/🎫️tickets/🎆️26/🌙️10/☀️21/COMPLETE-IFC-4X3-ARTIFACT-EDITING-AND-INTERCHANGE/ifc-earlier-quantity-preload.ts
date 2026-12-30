@@ -1,0 +1,1 @@
+import {register} from "./ifc-earlier-quantity-overlay.ts"; register();

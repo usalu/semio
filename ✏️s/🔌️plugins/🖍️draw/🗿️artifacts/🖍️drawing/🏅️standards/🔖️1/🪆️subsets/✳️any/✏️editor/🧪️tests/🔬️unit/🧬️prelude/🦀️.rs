@@ -84,7 +84,8 @@ pub mod context {
     /// 🧰️ Captures the host-owned active utility in one operation's invocation context.
     pub fn meta_with_utility(utility: &str) -> ActionMeta {
         let mut action_meta = meta("local");
-        action_meta.view_state = Some(ViewModel { active_utility_id: Some(utility.into()), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.into());
+        let authoring = semio_s_artifact_draw_drawing_editor_interaction::DRAWING_AUTHORING_TOOLS.contains(&utility);
+        action_meta.view_state = Some(ViewModel { window_id: Some("drawing-canvas".into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: "drawing-canvas".into(), window_kind_id: "drawing-composite".into() }], active_utility_id: (!authoring).then(|| utility.into()), active_tool_id: authoring.then(|| utility.into()), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.into());
         action_meta
     }
 }

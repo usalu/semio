@@ -1,0 +1,151 @@
+diff -ru a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs	2026-12-25 05:06:32
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs	2026-12-25 05:06:32
+@@ -103,6 +103,22 @@
+     (!within_limit(utilization) && utilization < 1.005).then(|| format!("{:.1}", (utilization * 1000.0).ceil() / 10.0))
+ }
+ 
++/// 🧢️ Utilisation above which a text names only this bound: a missing required value counts as an unbounded ratio, never as a number worth reading.
++pub const SPOKEN_UTILISATION_MAX: f64 = 99.99;
++
++/// 📶️ The percentage of a utilisation as text: `84 %`, `100.4 %` just above the limit, `> 9999 %` beyond [`SPOKEN_UTILISATION_MAX`].
++pub fn percent_text(utilization: f64) -> String {
++    if utilization > SPOKEN_UTILISATION_MAX {
++        return "> 9999 %".to_owned();
++    }
++    format!("{} %", just_over_percent(utilization).unwrap_or_else(|| format!("{:.0}", utilization * 100.0)))
++}
++
++/// 📶️ The ratio of a utilisation as text: `0.84`, `> 99.99` beyond [`SPOKEN_UTILISATION_MAX`].
++pub fn ratio_text(utilization: f64) -> String {
++    if utilization > SPOKEN_UTILISATION_MAX { format!("> {SPOKEN_UTILISATION_MAX:.2}") } else { format!("{utilization:.2}") }
++}
++
+ /// 🎯️ The shared status of a utilisation against its limit: [`CheckStatus::Pass`] within [`within_limit`], otherwise [`CheckStatus::Fail`].
+ pub fn limit_status(utilization: f64) -> CheckStatus {
+     if within_limit(utilization) { CheckStatus::Pass } else { CheckStatus::Fail }
+diff -ru a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 05:06:46
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 05:06:55
+@@ -895,3 +895,14 @@
+         assert_eq!(status.words(), (row["en"].as_str().unwrap(), row["de"].as_str().unwrap()), "{status:?}");
+     }
+ }
++
++#[test]
++fn a_utilisation_without_a_bound_is_never_read_as_a_number() {
++    assert_eq!(percent_text(0.84), "84 %");
++    assert_eq!(percent_text(1.0004), "100.1 %");
++    assert_eq!(percent_text(12.4), "1240 %");
++    assert_eq!(percent_text(1.0e6), "> 9999 %");
++    assert_eq!(percent_text(f64::INFINITY), "> 9999 %");
++    assert_eq!(ratio_text(0.837), "0.84");
++    assert_eq!(ratio_text(1.0e6), "> 99.99");
++}
+diff -ru a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🗣️description/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🗣️description/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🗣️description/🦀️.rs	2026-12-25 05:06:46
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🗣️description/🦀️.rs	2026-12-25 05:06:46
+@@ -1,6 +1,7 @@
+ //! 🗣️ Text alternative of a scene in English and German: a summary paragraph and a per-entity listing for screen readers and the table twin.
+ 
+ use crate::{CheckStatus, EntityKind, LocalizedCopy, SceneEntity, StructuralScene};
++use semio_s_plugin_norm_compliance::{german_number, percent_text};
+ 
+ /// 🏷️ Plural display name and default layer id of an entity kind.
+ pub fn kind_text(kind: EntityKind) -> (&'static str, &'static str, &'static str) {
+@@ -28,14 +29,10 @@
+     }
+ }
+ 
+-fn percent(ratio: f64) -> String {
+-    format!("{:.0} %", ratio * 100.0)
+-}
+-
+ fn utilisation_text(e: &SceneEntity) -> Option<(String, String)> {
+     e.utilisation.as_ref().map(|u| {
+         let (en, de) = status(u.status);
+-        let (of_en, of_de) = u.ratio.map_or_else(Default::default, |ratio| (format!("utilisation {}, ", percent(ratio)), format!("Ausnutzung {}, ", percent(ratio))));
++        let (of_en, of_de) = u.ratio.map_or_else(Default::default, |ratio| (format!("utilisation {}, ", percent_text(ratio)), format!("Ausnutzung {}, ", german_number(percent_text(ratio)))));
+         (format!("{of_en}{en}{}", if u.stale { ", stale" } else { "" }), format!("{of_de}{de}{}", if u.stale { ", veraltet" } else { "" }))
+     })
+ }
+@@ -58,8 +55,8 @@
+     });
+     if let Some((e, u, ratio)) = worst.and_then(|(e, u)| u.ratio.map(|ratio| (e, u, ratio))) {
+         let (se, sd) = status(u.status);
+-        en.push_str(&format!(" Governing utilisation {} at {} ({se}).", percent(ratio), e.accessible_name.en));
+-        de.push_str(&format!(" Maßgebende Ausnutzung {} bei {} ({sd}).", percent(ratio), e.accessible_name.de));
++        en.push_str(&format!(" Governing utilisation {} at {} ({se}).", percent_text(ratio), e.accessible_name.en));
++        de.push_str(&format!(" Maßgebende Ausnutzung {} bei {} ({sd}).", german_number(percent_text(ratio)), e.accessible_name.de));
+     }
+     let failing = scene.entities.iter().filter(|e| e.utilisation.as_ref().is_some_and(|u| u.status == CheckStatus::Fail)).count();
+     if failing > 0 {
+diff -ru a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs	2026-12-25 05:06:32
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs	2026-12-25 05:06:32
+@@ -82,7 +82,7 @@
+ 
+ /// 🗣️ The bilingual ratio of `check` as a marker label names it: `utilisation 0.83`, or `no utilisation` when nothing was compared.
+ pub fn ratio_words(check: &CheckResult) -> (String, String) {
+-    check.rated_utilisation().map_or_else(|| ("no utilisation".to_owned(), "keine Ausnutzung".to_owned()), |ratio| (format!("utilisation {ratio:.2}"), format!("Ausnutzung {}", norm::german_number(format_args!("{ratio:.2}")))))
++    check.rated_utilisation().map_or_else(|| ("no utilisation".to_owned(), "keine Ausnutzung".to_owned()), |ratio| (format!("utilisation {}", norm::ratio_text(ratio)), format!("Ausnutzung {}", norm::german_number(norm::ratio_text(ratio)))))
+ }
+ 
+ /// 📋️ The table column that tells a compared 0 from a missing comparison, one flag per row; `None` when every row was compared.
+@@ -104,10 +104,10 @@
+ 
+ /// 📶️ The worst utilisation of a report as a scene description names it: `84 %`, or a dash when nothing was compared.
+ pub fn worst_percent(report: &CheckReport) -> String {
+-    compared_text(&report.checks, report.summary.worst_utilization, |worst| format!("{} %", norm::just_over_percent(worst).unwrap_or_else(|| format!("{:.0}", worst * 100.0))))
++    compared_text(&report.checks, report.summary.worst_utilization, norm::percent_text)
+ }
+ 
+ /// 🗣️ The bilingual suffix `, utilisation 0.83` an accessible detail appends to a bound entity.
+ pub fn utilisation_words(binding: &Option<UtilisationBinding>) -> (String, String) {
+-    binding.as_ref().and_then(|b| b.ratio).map_or_else(Default::default, |ratio| (format!(", utilisation {ratio:.2}"), format!(", Ausnutzung {}", norm::german_number(format_args!("{ratio:.2}")))))
++    binding.as_ref().and_then(|b| b.ratio).map_or_else(Default::default, |ratio| (format!(", utilisation {}", norm::ratio_text(ratio)), format!(", Ausnutzung {}", norm::german_number(norm::ratio_text(ratio)))))
+ }
+diff -ru a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs	2026-12-25 05:06:32
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs	2026-12-25 05:06:32
+@@ -296,7 +296,7 @@
+     let row = |ratio: f64, status| CheckRowFacts { title: LocalizedCopy::new("Bending", "Biegung"), subject: LocalizedCopy::new("Beam B2", "Stab B2"), rating: CheckRating::Compared(ratio, status), quantities: String::new(), clause: "EN 1993-1-1 6.2.5".into() };
+     let fail = check_row_node(&row(1.12, CheckStatus::Fail), Lang::En, 3, 8);
+     assert_eq!((fail.role, fail.name.as_str()), ("row", "Bending, Beam B2, utilisation 112 %, fails"));
+-    assert_eq!(check_row_node(&row(0.95, CheckStatus::Warning), Lang::De, 1, 2).name, "Biegung, Stab B2, Ausnutzung 95 %, nahe der Grenze");
++    assert_eq!(check_row_node(&row(0.95, CheckStatus::Warning), Lang::De, 1, 2).name, "Biegung, Stab B2, Ausnutzung 95 %, zu prüfen");
+     assert_eq!(check_row_node(&row(0.0, CheckStatus::NotApplicable), Lang::En, 1, 1).name, "Bending, Beam B2, not applicable");
+     assert_eq!((attr(&fail, "aria-posinset").as_deref(), attr(&fail, "aria-setsize").as_deref(), attr(&fail, "aria-description").as_deref()), (Some("3"), Some("8"), Some("EN 1993-1-1 6.2.5")));
+ }
+diff -ru a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/♿️description/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/♿️description/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/♿️description/🦀️.rs	2026-12-25 05:06:32
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/♿️description/🦀️.rs	2026-12-25 05:06:55
+@@ -3,7 +3,6 @@
+ use super::parts::PATTERN_INSTANCES_MAX;
+ use super::config::Lang;
+ use super::lowering::LoweringStats;
+-use super::overlays::number;
+ use super::picking::{resolve, PickTarget};
+ use super::scene::{CheckStatus, LocalizedCopy, SceneEntity, StructuralScene};
+ 
+@@ -18,8 +17,8 @@
+     match (status, lang) {
+         (CheckStatus::Pass, Lang::En) => "passes",
+         (CheckStatus::Pass, Lang::De) => "besteht",
+-        (CheckStatus::Warning, Lang::En) => "near limit",
+-        (CheckStatus::Warning, Lang::De) => "nahe der Grenze",
++        (CheckStatus::Warning, Lang::En) => "to be reviewed",
++        (CheckStatus::Warning, Lang::De) => "zu prüfen",
+         (CheckStatus::Fail, Lang::En) => "fails",
+         (CheckStatus::Fail, Lang::De) => "versagt",
+         (CheckStatus::NotApplicable, Lang::En) => "not applicable",
+@@ -28,7 +27,8 @@
+ }
+ 
+ fn percent(ratio: f64, lang: Lang) -> String {
+-    format!("{} %", number(ratio * 100.0, matches!(lang, Lang::De), 0))
++    let text = semio_s_plugin_norm_compliance::percent_text(ratio);
++    if matches!(lang, Lang::De) { semio_s_plugin_norm_compliance::german_number(text) } else { text }
+ }
+ 
+ /// 🗣️ Utilisation as a screen reader says it: "utilisation 64 %, passes", or only the status when there is no utilisation to speak.

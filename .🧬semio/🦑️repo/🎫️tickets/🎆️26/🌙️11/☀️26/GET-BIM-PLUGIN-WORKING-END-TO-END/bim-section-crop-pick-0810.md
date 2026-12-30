@@ -1,0 +1,7 @@
+# Section and elevation crop in synthetic pick targets
+
+Against exact 0803, the vertical view-linework generator intersects drawn regions and strokes with `view.crop`; its source SHA-256 is `c5f2771f76c384a522c9e3c24357b81336c6392291405ed1e835589f3426e0a6`. The section pick owner, SHA-256 `bd71db99beb4b8f6d06298fc8baebb8a4b82d52a8b91a384d6ed3e0f0de8a2e9`, constructs synthetic rectangles for cut spaces and unfilled openings in `unlined`, clamps their horizontal span to the view plane, but never applies `view.crop`. `SectionPick::of` indexes these rectangles, and `unlined_lines` also projects them for hover/selection highlights.
+
+For example, cut a room whose section extent is u=0..10 and z=0..3, set crop u=2..4 and z=0..2, and point at u=5,z=1. The underlying cropped linework is absent there, but the synthetic room rectangle still contains the pointer and can be selected or highlighted. The opening variant requires its host to retain a drawn region inside the crop.
+
+The owning fix is to intersect each synthetic rectangle with both axes of the resolved crop, discard empty intersections, and retain the existing view-plane and depth constraints. Because picking and highlight both use `unlined`, this would repair both paths. Tests should include uncropped, partial, fully disjoint, touching-edge and vertical crop cases for rooms and openings. This is a source-backed finding; no native test or interactive reproduction was run.

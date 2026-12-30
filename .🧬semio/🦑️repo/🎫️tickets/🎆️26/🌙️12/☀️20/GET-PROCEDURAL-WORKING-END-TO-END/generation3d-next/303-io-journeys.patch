@@ -1,0 +1,171 @@
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🔣️.json b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🔣️.json
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🔣️.json	2026-12-23 05:48:29
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🔣️.json	2026-12-23 05:48:29
+@@ -36,6 +36,16 @@
+   ],
+   "journeys": [
+     {
++      "id": "export-step-file",
++      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🧊️export-step-file/🟦️.ts",
++      "touches": ["✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document", "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document", "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids"]
++    },
++    {
++      "id": "import-stl-file",
++      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/📥️import-stl-file/🟦️.ts",
++      "touches": ["✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document", "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document", "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids"]
++    },
++    {
+       "id": "mount",
+       "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🏔️mount/🟦️.ts",
+       "touches": [
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids/🔣️.json b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids/🔣️.json
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids/🔣️.json	2026-12-23 05:48:29
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids/🔣️.json	2026-12-23 05:48:29
+@@ -2,6 +2,9 @@
+   "$schema": "./🧬️schema/🔣️.json",
+   "version": 1,
+   "readings": {
++    "export-before": {"row": "export-step-file", "node": "volume", "port": "volume", "value": 24, "tolerance": 0.001},
++    "export-after": {"row": "export-step-file", "node": "again", "port": "volume", "value": 24, "tolerance": 0.001},
++    "import-stl": {"row": "import-stl-file", "node": "again", "port": "volume", "value": 8, "tolerance": 0.001},
+     "chain-rounded": {
+       "row": "solid-chain",
+       "node": "volume",
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids/🟦️.test.ts b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids/🟦️.test.ts
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids/🟦️.test.ts	2026-12-23 05:48:29
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids/🟦️.test.ts	2026-12-23 05:48:29
+@@ -18,7 +18,7 @@
+ 
+ const workspace = findWorkspaceRoot(), suitePath = "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🔣️.json";
+ const { suite, matrix } = readJourneySuiteV1(workspace, suitePath);
+-const documents: Readonly<Record<string, string>> = Object.fromEntries(matrix.rows.flatMap(row => row.steps.flatMap(step => step.do === "upload" ? [[row.id, step.content]] : [])));
++const documents: Readonly<Record<string, string>> = Object.fromEntries(matrix.rows.flatMap(row => row.steps.flatMap(step => step.do === "upload" && step.filename.endsWith(".txt") ? [[row.id, step.content]] : [])));
+ const wasm = await loadManifold();
+ wasm.setup();
+ const { Manifold, CrossSection } = wasm;
+@@ -58,6 +58,9 @@
+   close("long-single", volume(rounded([2, 2, 2], 0.25)));
+   close("graph-volume", volume(cube([2, 2, 2])));
+   close("catalogue-volume", volume(cube([1, 1, 1])));
++  close("export-before", volume(cube([2, 3, 4])));
++  close("export-after", volume(cube([2, 3, 4])));
++  close("import-stl", volume(cube([2, 2, 2])));
+ });
+ 
+ test("three gives the curve lengths and the distance between the curved bodies", () => {
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids/🟦️.ts b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids/🟦️.ts
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids/🟦️.ts
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🎬️solids/🟦️.ts
+@@ -119,6 +119,48 @@
+   if (state !== "chosen") throw Error(state);
+ };
+ 
++/** 🪤️ Reads the volume before the export and keeps the bytes of the next download, which then answer the next file picker. */
++const keepExport: MatrixVerifierV1 = async (page, signal) => {
++  await read(expected.readings["export-before"])(page, signal);
++  await page.probe(`(() => {
++    const create = URL.createObjectURL, click = HTMLInputElement.prototype.click;
++    URL.createObjectURL = blob => {
++      if (blob instanceof Blob) {
++        URL.createObjectURL = create;
++        HTMLInputElement.prototype.click = function () {
++          if (this.type !== 'file') return click.call(this);
++          HTMLInputElement.prototype.click = click;
++          const transfer = new DataTransfer();
++          transfer.items.add(new File([blob], 'journey-export.step'));
++          this.files = transfer.files;
++          this.dispatchEvent(new Event('change', { bubbles: true }));
++        };
++      }
++      return create.call(URL, blob);
++    };
++    return true;
++  })()`);
++};
++
++/** 🔗️ Chooses the imported node as source and the unwired volume as target in the open connection form. */
++const connectImported: MatrixVerifierV1 = async page => {
++  const state = await page.probe<string>(`(() => {
++    const wanted = { 'source-node': 'imported-geometry-1', 'source-port': null, 'target-node': 'again', 'target-port': null };
++    for (const [name, value] of Object.entries(wanted)) {
++      const element = document.querySelector('select[data-testid="flow-connect-' + name + '"]');
++      if (!element) return 'the connection form is not open';
++      const next = value ?? Array.from(element.options).find(option => option.value !== '')?.value;
++      if (next === undefined || !Array.from(element.options).some(option => option.value === next)) return name + ' offers no choice';
++      if (element.value === next) continue;
++      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(element, next);
++      element.dispatchEvent(new Event('change', { bubbles: true }));
++      return 'choosing ' + name;
++    }
++    return 'chosen';
++  })()`);
++  if (state !== "chosen") throw Error(state);
++};
++
+ /** 🔎️ Every verifier of the solid modelling journeys, by the id its matrix step names. */
+ export const solidVerifiersV1: Readonly<Record<string, MatrixVerifierV1>> = {
+   ...Object.fromEntries(Object.entries(expected.readings).map(([id, reading]) => [`read-${id}`, read(reading)])),
+@@ -131,4 +173,6 @@
+   nudge,
+   "nudge-undone": nudged(0),
+   connect,
++  "keep-export": keepExport,
++  "connect-imported": connectImported,
+ };
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/📥️import-stl-file/🟦️.ts b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/📥️import-stl-file/🟦️.ts
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/📥️import-stl-file/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/📥️import-stl-file/🟦️.ts	2026-12-23 05:48:29
+@@ -0,0 +1,9 @@
++/** 🧭️ The `import-stl-file` journey of generation3d solid modelling, in English and German, on this agent's serve instance.
++ * @see ../../🔣️.json */
++import { test } from "../../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { osDevJourneyTestsV1 } from "../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++import { solidVerifiersV1 } from "../🎬️solids/🟦️.ts";
++
++const verifiers = { verify: solidVerifiersV1 };
++
++await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🔣️.json", "import-stl-file", test, verifiers);
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🧊️export-step-file/🟦️.ts b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🧊️export-step-file/🟦️.ts
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🧊️export-step-file/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧪️tests/🧊️export-step-file/🟦️.ts	2026-12-23 05:48:29
+@@ -0,0 +1,9 @@
++/** 🧭️ The `export-step-file` journey of generation3d solid modelling, in English and German, on this agent's serve instance.
++ * @see ../../🔣️.json */
++import { test } from "../../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { osDevJourneyTestsV1 } from "../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++import { solidVerifiersV1 } from "../🎬️solids/🟦️.ts";
++
++const verifiers = { verify: solidVerifiersV1 };
++
++await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🔣️.json", "export-step-file", test, verifiers);
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧮️matrix/🔣️.json b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧮️matrix/🔣️.json
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧮️matrix/🔣️.json
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧱️solids/🧮️matrix/🔣️.json
+@@ -115,6 +115,27 @@
+       {"do": "verify", "id": "connect"},
+       {"do": "click", "target": {"role": "button", "name": "ui:ui.nodeGraph.connect.label.normal"}},
+       {"do": "verify", "id": "read-catalogue-volume"}
++    ]},
++    {"id": "export-step-file", "description": {"en": "Export a box as STEP, import the downloaded file and read the same volume", "de": "Einen Quader als STEP exportieren, die heruntergeladene Datei importieren und dasselbe Volumen ablesen"}, "budgetMs": 5454, "steps": [
++      {"do": "upload", "target": {"role": "application", "name": "g3d-terms:preview_canvas"}, "key": "ControlOrMeta+O", "filename": "journey-export.txt", "content": "semio procedural.generation3d.dsl v1\nschema=\"flow.host_snapshot\"\ncamera {\n  x=140 y=-70 zoom=2\n}\nlayout={\n  volume={x=40 y=-160} again={x=200 y=-160} block={x=360 y=-160} a={x=40 y=0} b={x=200 y=0} c={x=360 y=0}\n}\nsynapses [id:TEXT wire:WIRE] {\n  e1 a@number->block@width\n  e2 b@number->block@depth\n  e3 c@number->block@height\n  e4 block@solid->volume@geometry\n}\ngenerations [id:TEXT name:TEXT values:VAL] {\n}\nwidgets {\n  neuron id=\"volume\" neuron-kind=brep.measure.volume preview=false input-ports=[ \"geometry\" ] output-ports=[ ] params=[ ]\n  neuron id=\"again\" neuron-kind=brep.measure.volume preview=false input-ports=[ \"geometry\" ] output-ports=[ ] params=[ ]\n  neuron id=\"block\" neuron-kind=brep.prim3d.box preview=true input-ports=[ \"width\" \"depth\" \"height\" ] output-ports=[ ] params=[ ]\n  input-slider id=\"a\" label=\"A\" value=2 min=0 max=16 step=0.5\n  input-slider id=\"b\" label=\"B\" value=3 min=0 max=16 step=0.5\n  input-slider id=\"c\" label=\"C\" value=4 min=0 max=16 step=0.5\n}\n"},
++      {"do": "verify", "id": "keep-export"},
++      {"do": "press", "target": {"role": "application", "name": "g3d-terms:preview_canvas"}, "key": "ControlOrMeta+Shift+E"},
++      {"do": "click", "target": {"role": "combobox", "pattern": "^Format$"}},
++      {"do": "click", "target": {"role": "option", "pattern": "^STEP"}},
++      {"do": "download", "target": {"role": "button", "name": "ui:ui.common.execute", "within": {"role": "button", "pattern": "^(?:Export Model|Modell exportieren)"}}, "key": "Enter", "extension": ".step", "minBytes": 1000},
++      {"do": "press", "target": {"role": "application", "name": "g3d-terms:preview_canvas"}, "key": "ControlOrMeta+O"},
++      {"do": "click", "target": {"role": "button", "name": "ui:ui.nodeGraph.connectPorts.label.normal"}},
++      {"do": "verify", "id": "connect-imported"},
++      {"do": "click", "target": {"role": "button", "name": "ui:ui.nodeGraph.connect.label.normal"}},
++      {"do": "verify", "id": "read-export-after"}
++    ]},
++    {"id": "import-stl-file", "description": {"en": "Import an STL file into a graph and read its volume", "de": "Eine STL-Datei in einen Graphen importieren und ihr Volumen ablesen"}, "budgetMs": 8500, "steps": [
++      {"do": "upload", "target": {"role": "application", "name": "g3d-terms:preview_canvas"}, "key": "ControlOrMeta+O", "filename": "journey-empty.txt", "content": "semio procedural.generation3d.dsl v1\nschema=\"flow.host_snapshot\"\ncamera {\n  x=140 y=-70 zoom=2\n}\nlayout={\n  again={x=40 y=-160}\n}\nsynapses [id:TEXT wire:WIRE] {\n}\ngenerations [id:TEXT name:TEXT values:VAL] {\n}\nwidgets {\n  neuron id=\"again\" neuron-kind=brep.measure.volume preview=false input-ports=[ \"geometry\" ] output-ports=[ ] params=[ ]\n}\n"},
++      {"do": "upload", "target": {"role": "application", "name": "g3d-terms:preview_canvas"}, "key": "ControlOrMeta+O", "filename": "journey-cube.stl", "content": "solid cube\nfacet normal 0 0 -1\n outer loop\n  vertex 0 0 0\n  vertex 0 2 0\n  vertex 2 2 0\n endloop\nendfacet\nfacet normal 0 0 -1\n outer loop\n  vertex 0 0 0\n  vertex 2 2 0\n  vertex 2 0 0\n endloop\nendfacet\nfacet normal 0 0 1\n outer loop\n  vertex 0 0 2\n  vertex 2 0 2\n  vertex 2 2 2\n endloop\nendfacet\nfacet normal 0 0 1\n outer loop\n  vertex 0 0 2\n  vertex 2 2 2\n  vertex 0 2 2\n endloop\nendfacet\nfacet normal 0 -1 0\n outer loop\n  vertex 0 0 0\n  vertex 2 0 0\n  vertex 2 0 2\n endloop\nendfacet\nfacet normal 0 -1 0\n outer loop\n  vertex 0 0 0\n  vertex 2 0 2\n  vertex 0 0 2\n endloop\nendfacet\nfacet normal 0 1 0\n outer loop\n  vertex 0 2 0\n  vertex 0 2 2\n  vertex 2 2 2\n endloop\nendfacet\nfacet normal 0 1 0\n outer loop\n  vertex 0 2 0\n  vertex 2 2 2\n  vertex 2 2 0\n endloop\nendfacet\nfacet normal -1 0 0\n outer loop\n  vertex 0 0 0\n  vertex 0 0 2\n  vertex 0 2 2\n endloop\nendfacet\nfacet normal -1 0 0\n outer loop\n  vertex 0 0 0\n  vertex 0 2 2\n  vertex 0 2 0\n endloop\nendfacet\nfacet normal 1 0 0\n outer loop\n  vertex 2 0 0\n  vertex 2 2 0\n  vertex 2 2 2\n endloop\nendfacet\nfacet normal 1 0 0\n outer loop\n  vertex 2 0 0\n  vertex 2 2 2\n  vertex 2 0 2\n endloop\nendfacet\nendsolid cube\n"},
++      {"do": "click", "target": {"role": "button", "name": "ui:ui.nodeGraph.connectPorts.label.normal"}},
++      {"do": "verify", "id": "connect-imported"},
++      {"do": "click", "target": {"role": "button", "name": "ui:ui.nodeGraph.connect.label.normal"}},
++      {"do": "verify", "id": "read-import-stl"}
+     ]}
+   ]
+ }

@@ -50,7 +50,7 @@ pub fn buckling_gestures(member: &SteelMember) -> Vec<Gesture> {
             LENGTH_FACTORS.into_iter().map(move |factor| {
                 let length = factor * member.length;
                 let text = format!("{label}: k = {factor:.1} → {length:.2} m");
-                write(format!("length-{key}.{factor:.1}"), text.clone(), text, format!("members[id={}].{field}", member.id), Value::Number(length), Some((current - length).abs() < 1.0e-6))
+                write(format!("length-{key}.{factor:.1}"), text.clone(), semio_s_plugin_norm_compliance::german_number(&text), format!("members[id={}].{field}", member.id), Value::Number(length), Some((current - length).abs() < 1.0e-6))
             })
         })
         .collect()
@@ -68,7 +68,9 @@ pub fn connection_gestures(joint: &SteelJoint) -> Vec<Gesture> {
         if count > 1 {
             out.push(write(format!("fewer-{key}"), format!("{count} → {} {en}", count - 1), format!("{count} → {} {de}", count - 1), path(field), Value::Number(f64::from(count - 1)), None));
         }
-        out.push(write(format!("more-{key}"), format!("{count} → {} {en}", count + 1), format!("{count} → {} {de}", count + 1), path(field), Value::Number(f64::from(count + 1)), None));
+        if let Some(more) = count.checked_add(1) {
+            out.push(write(format!("more-{key}"), format!("{count} → {more} {en}"), format!("{count} → {more} {de}"), path(field), Value::Number(f64::from(more)), None));
+        }
     }
     let mm = joint.bolt_diameter * 1.0e3;
     for (id, up, en, de) in [("smaller-bolt", false, "smaller", "kleiner"), ("larger-bolt", true, "larger", "größer")] {

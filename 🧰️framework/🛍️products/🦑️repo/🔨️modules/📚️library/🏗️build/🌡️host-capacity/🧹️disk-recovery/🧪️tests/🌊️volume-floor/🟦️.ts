@@ -11,6 +11,8 @@ import engineFixture from "../../../../../../../../../🛍️products/💻️os/
 import engineConfiguration from "../../../../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔧️engine/🧹️cache-retirement/⚙️configuration/🔣️.json" with {type:"json"};
 import {DISK_WRITERS_V1,relieveVolumeFloorV1,requireDiskWritersV1,type DiskFactsV1,type DiskWriterRowV1,type DiskWriterV1} from "../../🟦️.ts";
 import {DISK_BOUNDS_V1} from "../../🧺️bounds/🟦️.ts";
+import {finishRunDirectoryV1,startRunV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
+import ledger from "../../../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json" with {type:"json"};
 import {retireCompiledCacheV1,selectCompiledCacheV1} from "../../🧺️bounds/📦️compiled-cache/🟦️.ts";
 import {realDiskWritersV1,relieveMachineVolumeV1} from "../../🔌️real/🟦️.ts";
 
@@ -94,4 +96,21 @@ test("the machine relief reads the volume of the store root and runs the floor c
  aged(join(cache,"aa","expired-again.cwasm"),10,30*day,now);
  await relieveMachineVolumeV1({workspace:home,home,tmp:home,uid:501,environment:{},now:()=>now},{root:home,targetFreeBytes:1});
  expect(existsSync(join(cache,"aa","expired-again.cwasm"))).toBe(true);
+});
+
+test("a short volume lets the run records go by their own bound: the clean runs past their age, never the newest, a young or a failed one",async()=>{
+ const workspace=fresh(),now=Date.now(),lines:string[]=[],keep=DISK_BOUNDS_V1.runRecords.keepNewest;
+ const run=(ageMs:number,exitCode:number):string=>{const at=now-ageMs,started=startRunV1(workspace,{command:"repo test",now:()=>at});finishRunDirectoryV1(started.directory,{exitCode,now:()=>at+1} as never);for(const path of [join(started.directory,"run.json"),started.outputPath,started.directory])utimesSync(path,at/1000,at/1000);return started.directory;};
+ const newest=Array.from({length:keep},(_,index)=>run(index*1000,0)),young=run(hour,0),old=run(4*day,0),failed=run(4*day+1000,1);
+ const relieve=(targetFreeBytes:number)=>relieveMachineVolumeV1({workspace,home:workspace,tmp:workspace,uid:501,environment:{},now:()=>now,report:line=>lines.push(line)},{root:workspace,targetFreeBytes});
+ await relieve(1);
+ expect(existsSync(old),"a volume with room keeps every run").toBe(true);
+ await relieve(Number.MAX_SAFE_INTEGER);
+ expect(existsSync(old)).toBe(false);
+ for(const kept of [...newest,young,failed])expect(existsSync(kept)).toBe(true);
+ expect(lines.some(line=>line.includes("run-records"))).toBe(true);
+});
+
+test("the size the rule leaves to the run records is the budget the storage ledger grants them",()=>{
+ expect(DISK_BOUNDS_V1.runRecords.maximumBytes).toBe(ledger.areas.find(area=>area.id==="run-records")!.budget.bytes);
 });

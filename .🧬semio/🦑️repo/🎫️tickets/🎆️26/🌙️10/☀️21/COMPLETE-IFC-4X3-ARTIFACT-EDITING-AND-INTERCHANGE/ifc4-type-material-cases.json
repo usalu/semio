@@ -1,0 +1,30 @@
+[
+  {
+    "id": "private-type",
+    "accept": true
+  },
+  {
+    "id": "occurrence-selected",
+    "accept": false
+  },
+  {
+    "id": "shared-material",
+    "accept": false
+  },
+  {
+    "id": "shared-relation",
+    "accept": false
+  },
+  {
+    "id": "other-association",
+    "accept": false
+  },
+  {
+    "id": "non-bare",
+    "accept": false
+  },
+  {
+    "id": "stale",
+    "accept": false
+  }
+]

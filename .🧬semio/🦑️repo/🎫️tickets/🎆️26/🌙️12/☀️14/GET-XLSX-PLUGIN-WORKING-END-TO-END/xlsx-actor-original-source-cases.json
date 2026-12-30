@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "same",
+      "expect": "accept"
+    },
+    {
+      "id": "operation",
+      "expect": "refuse"
+    },
+    {
+      "id": "generation",
+      "expect": "refuse"
+    },
+    {
+      "id": "payload",
+      "expect": "refuse"
+    },
+    {
+      "id": "clock",
+      "expect": "refuse"
+    },
+    {
+      "id": "clock-source",
+      "expect": "refuse"
+    },
+    {
+      "id": "deadline",
+      "expect": "refuse"
+    },
+    {
+      "id": "foreign-actor",
+      "expect": "refuse"
+    }
+  ]
+}

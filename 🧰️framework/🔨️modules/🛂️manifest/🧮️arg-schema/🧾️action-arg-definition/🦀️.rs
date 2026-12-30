@@ -355,14 +355,23 @@ pub struct FileDropPort {
     pub maximum_bytes: u32,
     pub read_as: &'static str,
     pub pick: bool,
+    pub vector_picture_maximum_pixels: Option<u32>,
 }
 
 impl FileDropPort {
+    /// 📐️ A vector-picture action's explicit bounded conversion capability.
+    pub fn vector_picture_maximum_pixels(args: &[ActionArgDef]) -> Option<u32> {
+        if !args.iter().any(|arg| arg.id == "vectorPicture" && matches!(&arg.schema, ArgSchema::Boolean)) { return None }
+        Some(args.iter().find_map(|arg| match &arg.schema {
+            ArgSchema::Number { max: Some(value), .. } if arg.id == "pictureMaximumPixels" && value.is_finite() && *value >= 1.0 && *value <= f64::from(u32::MAX) && value.fract() == 0.0 => Some(*value as u32),
+            _ => None,
+        }).unwrap_or(0))
+    }
     /// 🔎️ Reads the port a command declares.
     pub fn declared(action: &str, args: &[ActionArgDef]) -> Option<Self> {
         let schema = |id: &str| args.iter().find(|arg| arg.id == id).map(|arg| &arg.schema);
         let (Some(ArgSchema::String { options, .. }), Some(ArgSchema::Number { max: Some(maximum), .. })) = (schema("fileDrop"), schema("fileDropBytes")) else { return None };
-        Some(Self { action: action.to_string(), accept: options.iter().map(|option| option.value.clone()).collect(), maximum_bytes: *maximum as u32, read_as: if schema("fileDropText").is_some() { "text" } else { "dataUrl" }, pick: schema("fileDropPick").is_some() })
+        Some(Self { action: action.to_string(), accept: options.iter().map(|option| option.value.clone()).collect(), maximum_bytes: *maximum as u32, read_as: if schema("fileDropText").is_some() { "text" } else { "dataUrl" }, pick: schema("fileDropPick").is_some(), vector_picture_maximum_pixels: Self::vector_picture_maximum_pixels(args) })
     }
 
     /// 🎯️ Whether the port takes a file, by extension or by media type, ignoring case.
@@ -378,6 +387,22 @@ impl FileDropPort {
 #[cfg(test)]
 mod media_clipboard_tests {
     use super::*;
+
+    #[test]
+    fn vector_picture_port_requires_the_exact_boolean_marker_and_bound() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/vector-picture-port.json")).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let mut args = ActionArgDef::file_drop(&[".svg"], 4096);
+            match row["marker"].as_str().unwrap() {
+                "boolean" => args.push(ActionArgDef::toggle("vectorPicture", LocalizedLabel::native("SVG", "SVG")).hidden()),
+                "string" => args.push(ActionArgDef::select("vectorPicture", LocalizedLabel::native("SVG", "SVG"), Vec::new()).hidden()),
+                _ => {}
+            }
+            if let Some(pixels) = row["pixels"].as_u64() { args.extend(ActionArgDef::picture_bounds(pixels as u32, 4)); }
+            let port = FileDropPort::declared("import", &args).unwrap();
+            assert_eq!(port.vector_picture_maximum_pixels, row["expected"].as_u64().map(|value| value as u32), "{}", row["id"]);
+        }
+    }
 
     #[test]
     fn media_clipboard_port_matches_the_shared_fixture() {
@@ -411,7 +436,7 @@ mod media_clipboard_tests {
         assert_eq!(args.iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), [fixture["typesArg"].as_str().unwrap(), fixture["bytesArg"].as_str().unwrap()]);
         assert!(args.iter().all(|arg| !arg.required && arg.presentation == Some(ArgPresentation::Hidden)));
         let port = FileDropPort::declared("importModel", &args).expect("port");
-        assert_eq!(port, FileDropPort { action: "importModel".into(), accept: accept.iter().map(ToString::to_string).collect(), maximum_bytes: maximum, read_as: "dataUrl", pick: false });
+        assert_eq!(port, FileDropPort { action: "importModel".into(), accept: accept.iter().map(ToString::to_string).collect(), maximum_bytes: maximum, read_as: "dataUrl", pick: false, vector_picture_maximum_pixels: None });
         for file in fixture["files"].as_array().expect("files") {
             assert_eq!(port.takes(file["name"].as_str().unwrap(), file["mime"].as_str().unwrap()), file["taken"].as_bool().unwrap(), "{file}");
         }

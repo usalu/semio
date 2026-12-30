@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "noEmit": true, "strict": true, "skipLibCheck": true, "target": "ESNext", "module": "ESNext", "moduleResolution": "bundler", "lib": ["DOM", "DOM.Iterable", "ESNext"], "resolveJsonModule": true, "allowImportingTsExtensions": true, "isolatedModules": true, "esModuleInterop": true, "types": ["node", "bun"] },
+  "files": ["../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🫧️byte-files/🟦️.ts", "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🫧️byte-files/🧪️tests/🟦️.test.ts"]
+}

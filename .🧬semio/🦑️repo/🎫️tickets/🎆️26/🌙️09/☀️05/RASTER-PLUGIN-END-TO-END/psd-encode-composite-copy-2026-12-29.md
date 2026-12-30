@@ -1,0 +1,9 @@
+# PSD ZIP composite plane copy
+
+The PSD encoder previously concatenated every composite plane before passing it to the ZIP channel encoder, which copied the same data again into its prediction/compression input. The encoder now iterates the already validated, row-aligned planes and feeds their rows to the same prediction and compressor. This removes one full composite-sized allocation and the associated uninterruptible copy. It retains the existing callback after each row and existing ZIP callback. Empty layer planes still return an empty channel even when their row width is zero.
+
+The neutral `🚪️io/🧪️tests/🧫️fixtures/composite-encode-planes.txt` includes RGB plane boundaries for 8-bit and 16-bit samples. `🚪️io/📤️encode/🧪️tests.rs` compares split-plane compression and callback sequence against the original joined-row algorithm, including ZIP prediction, cancellation and empty planes. The third-party Python zlib oracle `psd-encode-planes-oracle.py` independently checked split and joined row streams and prediction inputs for those vectors (receipt `20261229T231945027Z-96040-lugsvn`). This oracle does not execute the Rust encoder. The real Rust comparison law and compilation have not run: a rustfmt-only governed request queued for unavailable capacity and was cancelled.
+
+This change is not a paid interactive export: `predicted`, the compressed channel, `Writer.out`, metadata and flattening still allocate and the final output remains a full `Vec`. Compression and row operations are synchronous between existing callbacks, no retained funding or paid retirement exists, and no interactive output/cancellation handback is supplied.
+
+Root verified the live codec with the actual first-party DEFLATE encoder, Inflater and PackBits. All 24 focused tests passed (`20261229T232331297Z-5419-g93spb`), including the exact joined-versus-split comparator law. The local adapter intentionally excludes funded allocation and retirement.

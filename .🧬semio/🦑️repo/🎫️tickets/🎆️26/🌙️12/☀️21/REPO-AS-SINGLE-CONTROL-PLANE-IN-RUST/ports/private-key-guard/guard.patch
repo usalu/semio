@@ -1,0 +1,538 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧬️schema/🔣️.json
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧬️schema/🔣️.json
+@@ -1,8 +1,8 @@
+ {
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "https://semio.tech/framework/process/build/checkout-snapshot/private-key/v1",
+-  "title": "Private keys a checkout capture refuses",
+-  "description": "A capture copies the shared worktree into a generation that is built, retained and published. A file is refused when it is untracked, its mode gives nobody but its owner any access (not judged on Windows, whose modes carry no such statement) and its first line opens a private key. Nothing but the mode and the first line is looked at.",
++  "title": "Private keys a checkout capture and a replica publication refuse",
++  "description": "A capture copies the shared worktree into a generation that is built, retained and published. A file is refused when it is untracked, its mode gives nobody but its owner any access (not judged on Windows, whose modes carry no such statement) and its first line opens a private key. Nothing but the mode and the first line is looked at. A replica publication refuses a file whose first line (after a byte order mark) opens a private key, whatever its name, mode or git state, unless its path is one of `publishExceptions` (the exact worktree-relative path of a fixture that must be shared).",
+   "definitions": {
+     "Policy": {
+       "const": {
+@@ -13,9 +13,16 @@
+           "^-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----",
+           "^---- BEGIN SSH2 (?:[A-Z0-9]+ )*PRIVATE KEY ----",
+           "^PuTTY-User-Key-File-[0-9]+:"
+-        ]
++        ],
++        "publishExceptions": []
+       }
+     },
++    "PublishTexts": {
++      "const": {
++        "en": "Not shared: {path} begins like a private key and stays on this machine. Move it out of the checkout or delete it.",
++        "de": "Nicht geteilt: {path} beginnt wie ein privater Schlüssel und bleibt auf dieser Maschine. Aus dem Checkout verschieben oder löschen."
++      }
++    },
+     "Texts": {
+       "const": {
+         "en": "The capture stopped: {path} looks like a private key (mode {mode}, not tracked by git). A key must never enter a generation. Move it out of the checkout or delete it, then start again.",
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🟦️.ts
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🟦️.ts
+@@ -11,6 +11,24 @@
+ export const refusesCapturedFileV1=(file:Readonly<{mode:number;firstLine:string;tracked:boolean;platform:NodeJS.Platform}>):boolean=>
+  !file.tracked&&privateKeyModeV1(file.mode,file.platform)&&headers.some(header=>header.test(file.firstLine));
+ 
++/** 📏️ How many leading bytes decide: the first line and a byte order mark. */
++export const PRIVATE_KEY_HEAD_BYTES_V1=P.firstLineBytes+3;
++
++/** 🗝️ Whether the leading bytes of a file open a private key; decided with `./🧪️tests/🔣️.json`. */
++export const privateKeyHeadV1=(head:Uint8Array):boolean=>{
++ const line=Buffer.from(head).toString("latin1").replace(/^\xEF\xBB\xBF/u,"").slice(0,P.firstLineBytes).split(/\r?\n/u)[0]!;
++ return headers.some(header=>header.test(line));
++};
++
++/** 🙅️ Whether a replica publication refuses the file at the worktree-relative (or absolute) `path` with these leading bytes. */
++export const publishRefusesKeyV1=(path:string,head:Uint8Array,exceptions:readonly string[]=P.publishExceptions):boolean=>{
++ const spelled=path.replaceAll("\\","/");
++ return privateKeyHeadV1(head)&&!exceptions.some(one=>spelled===one||spelled.endsWith("/"+one));
++};
++
++/** 📣️ The bilingual line for a file a publication keeps on the machine; never a byte of the contents. */
++export const privateKeyUnsharedV1=(path:string):string=>schema.definitions.PublishTexts.const.en.replace("{path}",path)+" / "+schema.definitions.PublishTexts.const.de.replace("{path}",path);
++
+ /** 🛑️ A capture met an untracked private key; the message names the path and mode, never a byte of the contents. */
+ export class CapturedPrivateKeyErrorV1 extends Error{
+  readonly path:string;
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🔣️.json
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🔣️.json
+@@ -129,5 +129,26 @@
+    "platform": "darwin",
+    "refused": false
+   }
++ ],
++ "publishCases": [
++  {"id": "openssh", "path": "key", "head": "-----BEGIN OPENSSH PRIVATE KEY-----", "exceptions": ["x/fixture.pem"], "refused": true},
++  {"id": "pkcs8", "path": "key", "head": "-----BEGIN PRIVATE KEY-----\n", "exceptions": ["x/fixture.pem"], "refused": true},
++  {"id": "rsa-crlf", "path": "key", "head": "-----BEGIN RSA PRIVATE KEY-----\r\n", "exceptions": ["x/fixture.pem"], "refused": true},
++  {"id": "encrypted", "path": "key", "head": "-----BEGIN ENCRYPTED PRIVATE KEY-----", "exceptions": ["x/fixture.pem"], "refused": true},
++  {"id": "pgp", "path": "key", "head": "-----BEGIN PGP PRIVATE KEY BLOCK-----", "exceptions": ["x/fixture.pem"], "refused": true},
++  {"id": "putty", "path": "key", "head": "PuTTY-User-Key-File-3: ssh-ed25519", "exceptions": ["x/fixture.pem"], "refused": true},
++  {"id": "ssh2", "path": "key", "head": "---- BEGIN SSH2 ENCRYPTED PRIVATE KEY ----", "exceptions": ["x/fixture.pem"], "refused": true},
++  {"id": "byte-order-mark", "path": "key", "head": "﻿-----BEGIN PRIVATE KEY-----", "exceptions": ["x/fixture.pem"], "refused": true},
++  {"id": "any-name", "path": "docs/notes.md", "head": "-----BEGIN EC PRIVATE KEY-----", "exceptions": ["x/fixture.pem"], "refused": true},
++  {"id": "public", "path": "key", "head": "-----BEGIN PUBLIC KEY-----", "exceptions": ["x/fixture.pem"], "refused": false},
++  {"id": "certificate", "path": "key", "head": "-----BEGIN CERTIFICATE-----", "exceptions": ["x/fixture.pem"], "refused": false},
++  {"id": "quoted", "path": "key", "head": "const key = \"-----BEGIN PRIVATE KEY-----\";", "exceptions": ["x/fixture.pem"], "refused": false},
++  {"id": "second-line", "path": "key", "head": "# key\n-----BEGIN PRIVATE KEY-----", "exceptions": ["x/fixture.pem"], "refused": false},
++  {"id": "empty", "path": "key", "head": "", "exceptions": ["x/fixture.pem"], "refused": false},
++  {"id": "lower-case", "path": "key", "head": "-----BEGIN private KEY-----", "exceptions": ["x/fixture.pem"], "refused": false},
++  {"id": "excepted", "path": "x/fixture.pem", "head": "-----BEGIN PRIVATE KEY-----", "exceptions": ["x/fixture.pem"], "refused": false},
++  {"id": "excepted-nested", "path": "/w/x/fixture.pem", "head": "-----BEGIN PRIVATE KEY-----", "exceptions": ["x/fixture.pem"], "refused": false},
++  {"id": "not-the-excepted", "path": "x/other.pem", "head": "-----BEGIN PRIVATE KEY-----", "exceptions": ["x/fixture.pem"], "refused": true},
++  {"id": "suffix-is-a-whole-name", "path": "ax/fixture.pem", "head": "-----BEGIN PRIVATE KEY-----", "exceptions": ["x/fixture.pem"], "refused": true}
+  ]
+ }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🐍️.py b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🐍️.py
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🐍️.py
+@@ -15,9 +15,20 @@
+     return not case["tracked"] and owner_only and any(re.match(header, case["firstLine"]) for header in POLICY["headers"])
+ 
+ 
++def refused_publication(case):
++    """🙅️ A first line that opens a private key, unless the path is a declared exception."""
++    text = case["head"].encode("utf-8").removeprefix(b"\xef\xbb\xbf")[: POLICY["firstLineBytes"]].decode("latin-1")
++    line = re.split(r"\r?\n", text)[0]
++    excepted = any(case["path"] == one or case["path"].endswith("/" + one) for one in case["exceptions"])
++    return not excepted and any(re.match(header, line) for header in POLICY["headers"])
++
++
+ def main():
+     """🚀️ Checks every shared case."""
+-    cases = json.loads((HERE / "🔣️.json").read_text(encoding="utf-8"))["cases"]
++    fixture = json.loads((HERE / "🔣️.json").read_text(encoding="utf-8"))
++    cases = fixture["cases"]
++    for case in fixture["publishCases"]:
++        assert refused_publication(case) == case["refused"], case["id"]
+     for case in cases:
+         assert refused(case) == case["refused"], case["id"]
+     print(f"ok {len(cases)}")
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🟦️.ts
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🟦️.ts
+@@ -6,7 +6,7 @@
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {captureCheckoutSnapshotV1} from "../../🟦️.ts";
+-import {CapturedPrivateKeyErrorV1,refusesCapturedFileV1} from "../🟦️.ts";
++import {CapturedPrivateKeyErrorV1,publishRefusesKeyV1,refusesCapturedFileV1} from "../🟦️.ts";
+ import fixture from "./🔣️.json" with {type:"json"};
+ 
+ test("every shared case is decided as the second implementation decides it",()=>{
+@@ -15,6 +15,10 @@
+  expect(python.stdout,python.stderr).toContain("ok "+fixture.cases.length);
+ });
+ 
++test("every shared publication case is decided as the second implementation decides it",()=>{
++ for(const row of fixture.publishCases)expect(publishRefusesKeyV1(row.path,new TextEncoder().encode(row.head),row.exceptions),row.id).toBe(row.refused);
++});
++
+ test("a real capture stops at an untracked key, names it in both languages without its contents, and takes a tracked or public one",async()=>{
+  const root=realpathSync(mkdtempSync(join(tmpdir(),"semio-key-"))),state=join(root,"state"),workspace=join(root,"checkout"),secret="c2VjcmV0LWJ5dGVz",key="-----BEGIN "+"PRIVATE KEY-----\n"+secret+"\n";
+  const git=(...args:string[])=>expect(spawnSync("git",args,{cwd:workspace,encoding:"utf8"}).status,args.join(" ")).toBe(0);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts
+@@ -1,3 +1,4 @@
++import {PRIVATE_KEY_HEAD_BYTES_V1,privateKeyUnsharedV1,publishRefusesKeyV1} from "../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🟦️.ts";
+ import {createHash,randomBytes} from "node:crypto";
+ import {constants,createReadStream} from "node:fs";
+ import {chmod,copyFile,lstat,mkdir,open,readFile,readdir,rename,stat,unlink,utimes} from "node:fs/promises";
+@@ -425,9 +426,25 @@
+  return {sha256:hash.digest("hex"),bytes,stable:before.size===after.size&&before.mtimeMs===after.mtimeMs&&bytes===after.size};
+ }
+ 
++/** 🔐️ A publication met a file that begins like a private key: nothing of it enters the store. */
++export class PrivateKeyRefusedV1 extends Error{
++ readonly path:string;
++ constructor(path:string){super(privateKeyUnsharedV1(path));this.name="PrivateKeyRefusedError";this.path=path;}
++}
++
++/** 🚧️ Throws `PrivateKeyRefusedV1` when the bytes of `file`, published for `source`, begin like a private key; a file that cannot be read is left to the caller. */
++async function requirePublishableV1(source:string,file:string=source):Promise<void>{
++ const head=Buffer.alloc(PRIVATE_KEY_HEAD_BYTES_V1);
++ let handle;
++ try{handle=await open(file,"r");const {bytesRead}=await handle.read(head,0,head.length,0);if(publishRefusesKeyV1(source,head.subarray(0,bytesRead)))throw new PrivateKeyRefusedV1(source);}
++ catch(error){if(error instanceof PrivateKeyRefusedV1||!missing(error)&&(error as {code?:string}).code!=="EISDIR")throw error;}
++ finally{await handle?.close();}
++}
++
+ /** 🛢️ Stores a file as an immutable blob in one pass and returns its sha256 (the name comes from the bytes that were written, so name and content cannot differ): the source is read once, staged in `tmp` while hashing, fsynced, then renamed to its name, or dropped when that blob already exists. With `known` (the hash a caller already holds) a blob that exists is not read at all, and a source whose bytes hash differently is reported unstable. A read-only source is published too. `stable` false means the source changed while it was read and nothing was stored. `alive` is called at every chunk that is copied, flushed or verified, so a caller can tell a slow upload from a stalled store. A source of at least `largeBlobBytesV1` without `known` is hashed locally first: when the store already holds that blob (a pack another machine uploaded and this one republishes after a state reset), nothing is staged or copied. */
+ export async function storeBlobV1(storeRoot:string,originId:string,source:string,options:Readonly<{known?:Readonly<{sha256:string;bytes:number}>;signal?:AbortSignal;progress?:(done:number,total:number)=>void;alive?:()=>void}>={}):Promise<Readonly<{sha256:string;bytes:number;stable:boolean;created:boolean}>>{
+  requireOriginIdV1(originId);
++ await requirePublishableV1(source);
+  const {tmp}=storePathsV1(storeRoot),{known}=options;
+  if(known!==undefined){
+   const target=blobPathV1(storeRoot,known.sha256);
+@@ -449,6 +466,7 @@
+   const {alive,progress}=options,beat=alive===undefined?progress:(done:number,total:number)=>{alive();progress?.(done,total);};
+   const copied=await inDirectory(storeRoot,tmp,()=>copyHashedV1(source,temporary,{signal:options.signal,progress:beat,flushBytes:storeFlushBytesV1,sync:async hash=>{present=await exists(blobPathV1(storeRoot,hash));return !present;},clone:true}));
+   if(!copied.stable||(known!==undefined&&copied.sha256!==known.sha256)){await unlink(temporary).catch(()=>{});return {sha256:copied.sha256,bytes:copied.bytes,stable:false,created:false};}
++  await requirePublishableV1(source,temporary).catch(async(error:unknown)=>{if(error instanceof PrivateKeyRefusedV1)await unlink(temporary).catch(()=>{});throw error;});
+   const target=blobPathV1(storeRoot,copied.sha256);
+   if((present??await exists(target))&&await intact(target,copied.sha256,alive)&&await touchBlobV1(target)){await unlink(temporary).catch(()=>{});return {sha256:copied.sha256,bytes:copied.bytes,stable:true,created:false};}
+   if(present===true){const handle=await open(temporary,"r+");try{await handle.sync();}finally{await handle.close();}}
+@@ -472,6 +490,7 @@
+ /** 🫗️ Puts the right bytes under a blob name: the existing blob is hashed afresh (the per-process memory of verified blobs is not trusted here) and kept when it is intact; otherwise `source`, which must hash to `sha256` while it is copied, replaces it through a staged copy and a rename, so a reader sees the old file or the new one and never a mix. Returns `intact`, `repaired`, or `unstable` (the source changed or hashes differently, nothing was written). */
+ export async function repairBlobV1(storeRoot:string,originId:string,sha256:string,source:string):Promise<"intact"|"repaired"|"unstable">{
+  requireOriginIdV1(originId);
++ await requirePublishableV1(source);
+  const target=blobPathV1(storeRoot,sha256),{tmp}=storePathsV1(storeRoot);
+  verifiedBlobs.delete(target);
+  if(await intact(target,sha256)){await touchBlobV1(target);return "intact";}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🦀️.rs
+@@ -59,6 +59,8 @@
+     Corrupt { origin: String, segment: String, byte: u64, reason: String, newer: bool },
+     /// 🛑️ The caller cancelled between steps.
+     Cancelled,
++    /// 🔐️ A publication met a file that begins like a private key: nothing of it enters the store.
++    PrivateKey(String),
+     Io(io::Error),
+ }
+ 
+@@ -74,6 +76,7 @@
+             Error::Corrupt { origin, segment, byte, reason, newer: true } => pick(format!("Fleet segment {segment} of {origin} holds an unsupported event version at byte {byte}: this daemon cannot read it and waits for newer code ({reason})"), format!("Flottensegment {segment} von {origin} enthaelt bei Byte {byte} eine nicht unterstuetzte Ereignisversion: dieser Daemon kann sie nicht lesen und wartet auf neueren Code ({reason})")),
+             Error::Corrupt { origin, segment, byte, reason, .. } => pick(format!("Fleet segment {segment} of {origin} is corrupt at byte {byte}: {reason}"), format!("Flottensegment {segment} von {origin} ist bei Byte {byte} beschaedigt: {reason}")),
+             Error::Cancelled => pick("cancelled".into(), "abgebrochen".into()),
++            Error::PrivateKey(path) => pick(blob::private_key_unshared(path, "en"), blob::private_key_unshared(path, "de")),
+             Error::Io(error) => error.to_string(),
+         }
+     }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🛢️blob/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🛢️blob/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🛢️blob/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🛢️blob/🦀️.rs
+@@ -238,11 +238,74 @@
+     }
+     let after = input.metadata()?;
+     Ok(Copied { sha256: hex_lower(&hash.finalize()), bytes, stable: before.len() == after.len() && before.modified()? == after.modified()? && bytes == after.len() })
++}
++
++/// 🚫️ Adds a refused path to `<worktree>/.cache/f/refused-paths.json`, which `status` reads; twin of `noteRefusedPathV1`. The record is advisory, so a failed write is dropped.
++pub fn note_refused_path(worktree: &Path, path: &str, reason: &str, wall_ms: u64) {
++    let file = worktree.join(".cache").join("f").join("refused-paths.json");
++    let held: serde_json::Value = fs::read(&file).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
++    let mut recent: Vec<serde_json::Value> = held["recent"].as_array().cloned().unwrap_or_default();
++    let before = recent.len();
++    recent.retain(|item| item["path"] != path);
++    let total = held["total"].as_u64().unwrap_or(0) + u64::from(recent.len() == before);
++    recent.push(serde_json::json!({"path": path, "reason": reason, "wallMs": wall_ms}));
++    let excess = recent.len().saturating_sub(200);
++    recent.drain(..excess);
++    let temporary = file.with_extension("json.tmp");
++    let written = file.parent().map_or(Ok(()), fs::create_dir_all).and_then(|()| fs::write(&temporary, serde_json::json!({"version": 1, "total": total, "recent": recent}).to_string()));
++    if written.is_ok() { let _ = fs::rename(&temporary, &file); }
++}
++
++fn private_key_policy() -> &'static serde_json::Value {
++    static SCHEMA: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧬️schema/🔣️.json")).expect("private key schema"));
++    &SCHEMA["definitions"]
+ }
+ 
++fn key_words(mut rest: &str, tail: &dyn Fn(&str) -> bool) -> bool {
++    loop {
++        if rest.strip_prefix("PRIVATE KEY").is_some_and(tail) { return true; }
++        let word = rest.bytes().take_while(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit()).count();
++        if word == 0 || rest.as_bytes().get(word) != Some(&b' ') { return false; }
++        rest = &rest[word + 1..];
++    }
++}
++
++/// 🗝️ Whether the leading bytes of a file open a private key; twin of `privateKeyHeadV1`, decided with the shared publication cases.
++pub fn private_key_head(head: &[u8]) -> bool {
++    let head = head.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(head);
++    let limit = private_key_policy()["Policy"]["const"]["firstLineBytes"].as_u64().expect("first line bytes") as usize;
++    let line = head[..head.len().min(limit)].split(|byte| *byte == b'\n').next().unwrap_or_default();
++    let line: String = line.iter().map(|byte| *byte as char).collect();
++    line.strip_prefix("-----BEGIN ").is_some_and(|rest| key_words(rest, &|tail| tail.strip_prefix(" BLOCK").unwrap_or(tail).starts_with("-----")))
++        || line.strip_prefix("---- BEGIN SSH2 ").is_some_and(|rest| key_words(rest, &|tail| tail.starts_with(" ----")))
++        || line.strip_prefix("PuTTY-User-Key-File-").is_some_and(|rest| { let digits = rest.bytes().take_while(u8::is_ascii_digit).count(); digits > 0 && rest.as_bytes().get(digits) == Some(&b':') })
++}
++
++/// 🙅️ Whether a publication refuses the file at `path` (relative or absolute) with these leading bytes; `exceptions` are exact worktree-relative paths.
++pub fn publish_refuses_key(path: &str, head: &[u8], exceptions: &[&str]) -> bool {
++    let spelled = path.replace('\\', "/");
++    private_key_head(head) && !exceptions.iter().any(|one| spelled == *one || spelled.ends_with(&format!("/{one}")))
++}
++
++/// 📣️ The line, in `en` or `de`, for a file a publication keeps on the machine; never a byte of the contents.
++pub fn private_key_unshared(path: &str, tongue: &str) -> String { private_key_policy()["PublishTexts"]["const"][tongue].as_str().expect("text").replace("{path}", path) }
++
++fn require_publishable(source: &Path, file: &Path) -> Result<(), Error> {
++    let exceptions: Vec<&str> = private_key_policy()["Policy"]["const"]["publishExceptions"].as_array().into_iter().flatten().filter_map(serde_json::Value::as_str).collect();
++    let mut head = Vec::new();
++    match fs::File::open(file).and_then(|opened| opened.take(131).read_to_end(&mut head)) {
++        Ok(_) => {}
++        Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::IsADirectory) => return Ok(()),
++        Err(error) => return Err(error.into()),
++    }
++    let path = source.to_string_lossy();
++    if publish_refuses_key(&path, &head, &exceptions) { Err(Error::PrivateKey(path.into_owned())) } else { Ok(()) }
++}
++
+ /// 🛢️ Stores a file as an immutable blob in one pass and returns its sha256 (the name comes from the bytes that were written): staged in `tmp` while hashing, fsynced when new, then renamed to its name, or dropped when that blob already exists and is intact. With `known` an existing blob is not read at all, and a source whose bytes hash differently is reported unstable; a source of at least `LARGE_BLOB_BYTES` without `known` is hashed locally first, so a pack the store already holds is neither staged nor copied. `stable` false means the source changed while it was read and nothing was stored.
+ pub fn store_blob(store: &Path, origin: &str, source: &Path, mut options: StoreOptions<'_>) -> Result<Stored, Error> {
+     require_origin(origin)?;
++    require_publishable(source, source)?;
+     let tmp = store_paths(store).tmp;
+     if let Some((sha256, bytes)) = options.known.clone() {
+         let target = blob_path(store, &sha256)?;
+@@ -263,6 +326,7 @@
+         let mut decide = |hash: &str| { present = blob_path(store, hash).ok().and_then(|path| exists(&path).ok()); present != Some(true) };
+         let copied = in_directory(store, &tmp, || copy_hashed(source, &temporary, &mut CopyOptions { cancelled, progress: Some(&mut beat), sync: Sync::Decide(&mut decide), mode: 0o644, clone: true, flush_bytes: Some(STORE_FLUSH_BYTES) }))?;
+         if !copied.stable || known.as_ref().is_some_and(|(sha, _)| *sha != copied.sha256) { let _ = fs::remove_file(&temporary); return Ok(Stored { sha256: copied.sha256, bytes: copied.bytes, stable: false, created: false }); }
++        if let Err(error) = require_publishable(source, &temporary) { let _ = fs::remove_file(&temporary); return Err(error); }
+         let target = blob_path(store, &copied.sha256)?;
+         let present = match present { Some(value) => value, None => exists(&target)? };
+         if present && intact(&target, &copied.sha256, alive, cancelled)? && touch_blob(&target) { let _ = fs::remove_file(&temporary); return Ok(Stored { sha256: copied.sha256, bytes: copied.bytes, stable: true, created: false }); }
+@@ -292,6 +356,7 @@
+ /// 🫗️ Puts the right bytes under a blob name: the existing blob is hashed afresh and kept when intact; otherwise `source`, which must hash to `sha256` while it is copied, replaces it through a staged copy and a rename, so a reader sees the old file or the new one and never a mix.
+ pub fn repair_blob(store: &Path, origin: &str, sha256: &str, source: &Path, cancelled: Cancelled<'_>) -> Result<Repair, Error> {
+     require_origin(origin)?;
++    require_publishable(source, source)?;
+     let (target, tmp) = (blob_path(store, sha256)?, store_paths(store).tmp);
+     verified(|set| { set.remove(&target); });
+     if intact(&target, sha256, None, cancelled)? { touch_blob(&target); return Ok(Repair::Intact); }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs
+@@ -220,3 +220,22 @@
+         let _ = fs::remove_dir_all(&root);
+     }
+ }
++
++/// 🔑️ Every shared publication case, and a key-shaped file made here (no key in it) never reaches the store.
++#[test]
++fn a_file_that_begins_like_a_private_key_is_refused_and_stores_nothing() {
++    let cases: Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🔣️.json")).unwrap();
++    for case in cases["publishCases"].as_array().unwrap() {
++        let exceptions: Vec<&str> = case["exceptions"].as_array().unwrap().iter().map(|one| one.as_str().unwrap()).collect();
++        assert_eq!(super::blob::publish_refuses_key(case["path"].as_str().unwrap(), case["head"].as_str().unwrap().as_bytes(), &exceptions), case["refused"].as_bool().unwrap(), "{}", case["id"]);
++    }
++    let root = scratch("private-key");
++    let (store, source) = (root.join("store"), root.join("--help"));
++    let bytes = format!("-----BEGIN {}-----\n{}\n", "PRIVATE KEY", "A".repeat(64));
++    fs::write(&source, &bytes).unwrap();
++    let refused = store_blob(&store, "g1-test", &source, StoreOptions::plain(&|| false));
++    assert!(matches!(refused, Err(super::Error::PrivateKey(_))));
++    assert!(!blob_path(&store, &semio_framework_hash::hex_lower(&semio_framework_hash::Sha256::digest(bytes.as_bytes()))).unwrap().exists());
++    let _ = fs::remove_dir_all(&root);
++}
++
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -1,3 +1,4 @@
++import {privateKeyUnsharedV1} from "../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🟦️.ts";
+ import {createHash,randomBytes,randomUUID} from "node:crypto";
+ import{sidecarFileEventGateV1,sidecarWriteEventsV1}from"../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🟦️.ts";
+ import {inflateSync} from "node:zlib";
+@@ -17,7 +18,7 @@
+ import {basename,dirname,join,relative,sep} from "node:path";
+ 
+ import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+-import {isEventV1,lineStartV1,loadKeptCorruptLinesV1,quarantineCorruptLineV1,replaceOriginFileV1,appendEventsV1,expiredHorizonV1,blobPathV1,largeBlobBytesV1,readFlatHeadsV1,storeBlobV1,ensureStoreDirectoryV1,foldEventsV1,markStoreSeenV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,reclaimStagingV1,readHeadV1,readNewestSnapshotV1,requireOriginIdV1,streamMembersV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,type FleetClockV1,type FleetCursorV1,type FleetEventV1,type FleetHeadV1,type FleetManifestEntryV1} from "../📒️journal/🟦️.ts";
++import {isEventV1,lineStartV1,loadKeptCorruptLinesV1,quarantineCorruptLineV1,replaceOriginFileV1,appendEventsV1,expiredHorizonV1,blobPathV1,largeBlobBytesV1,readFlatHeadsV1,storeBlobV1,PrivateKeyRefusedV1,ensureStoreDirectoryV1,foldEventsV1,markStoreSeenV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,reclaimStagingV1,readHeadV1,readNewestSnapshotV1,requireOriginIdV1,streamMembersV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,type FleetClockV1,type FleetCursorV1,type FleetEventV1,type FleetHeadV1,type FleetManifestEntryV1} from "../📒️journal/🟦️.ts";
+ import {compileIgnoreV1,foldNameV1,gitPrivateV1,hashFileV1,linkRefusalV1,litterPathV1,localOnlyPathV1,refusePathV1,scanSharedV1,sharedV1,sweepLitterV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../🚧️boundary/🟦️.ts";
+ import {compactionDefaultsV1,cursorAheadV1,estimateEventsBehindV1,listSnapshotsV1,snapshotSavesV1,type CompactionSettingsV1,type StoreReportV1} from "../🗜️compaction/🟦️.ts";
+ import {createAttesterV1,reflogEntriesV1,readRestartV1,restartDueV1,fleetReportV1,readAttestationsV1,readRetirementV1,retireAfterProbationBreachV1,liftDrainedRetirementsV1,repairableDriftV1,type AttesterGitV1,type AttesterViewV1,type FleetFallbackV1,type FleetGuardsV1} from "../🩺️attest/🟦️.ts";
+@@ -1677,6 +1678,7 @@
+   return stored.stable?{job,sha256:stored.sha256,bytes:stored.bytes,executable:decide(stored.sha256),touch:false,published:publishedByOthersV1(replica,stored.sha256,stored.created)}:unstable();
+  }catch(error){
+   if(gone(error)||code(error)==="EISDIR")return undefined;
++  if(error instanceof PrivateKeyRefusedV1){noteOnce(replica,`refused:${entry.path}:private-key`,{event:"refused",path:entry.path,reason:"private-key",message:privateKeyUnsharedV1(entry.path)});return undefined;}
+   if(sharing(error)){noteOnce(replica,`blocked:${entry.path}:${code(error)}`,{event:"blocked",path:entry.path,reason:code(error)});return undefined;}
+   throw error;
+  }
+@@ -2595,7 +2597,8 @@
+   }
+   const verdict=authorityVerdictV1({path:request.path,sha256:request.sha256,base:request.base,file,head:head?.operation==="put"&&!sealed(request.path)?head.sha256??null:null});
+   if(verdict!=="republish"||head===undefined||known===undefined){const reason=verdict==="republish"?"unregistered":verdict;skipped[reason]=(skipped[reason]??0)+1;continue;}
+-  const stored=await storeBlobV1(storeRoot,originId,target,{known:{sha256:request.sha256,bytes},signal});
++  const stored=await storeBlobV1(storeRoot,originId,target,{known:{sha256:request.sha256,bytes},signal}).catch((error:unknown)=>{if(!(error instanceof PrivateKeyRefusedV1))throw error;noteOnce(replica,`refused:${request.path}:private-key`,{event:"refused",path:request.path,reason:"private-key",message:privateKeyUnsharedV1(request.path)});return undefined;});
++  if(stored===undefined){skipped["private-key"]=(skipped["private-key"]??0)+1;continue;}
+   if(!stored.stable){retry.push(request);continue;}
+   try{replica.clock=mergeClockV1(replica.clock,request.hlc,replica.settings.now());}catch{}
+   const hlc=mint(replica),executable=plain(head).executable===true;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -203,6 +203,7 @@
+   for(const item of report.refusedPaths.recent)reasons.set(item.reason,(reasons.get(item.reason)??0)+1);
+   say("status.refusals",{count:report.refusedPaths.recent.length,total:report.refusedPaths.total,reasons:[...reasons].map(([reason,count])=>`${reason} ${count}`).join(", ")});
+   for(const item of report.refusedPaths.recent.slice(-5).reverse())say("status.refusals.item",{reason:item.reason,path:item.path});
++  for(const item of report.refusedPaths.recent.filter(one=>one.reason==="private-key"))say("status.refusals.privateKey",{path:item.path});
+  }
+  if(report.retired!==null)say("status.retired",{origin:report.originId,by:report.retired.by,reason:report.retired.reason===""?"-":report.retired.reason});
+  if(report.daemon.busySeconds!==undefined)say("status.daemon.busy",{seconds:report.daemon.busySeconds});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+@@ -676,6 +676,10 @@
+     "status.refusals": {
+       "en": "Refused paths that this machine does not carry to the others: {count} on record ({reasons}; {total} refusals counted; the last 200 are kept in .cache/f/refused-paths.json). The newest:",
+       "de": "Abgelehnte Pfade, die diese Maschine nicht an die anderen weitergibt: {count} im Protokoll ({reasons}; {total} Ablehnungen gezählt; die letzten 200 stehen in .cache/f/refused-paths.json). Die neuesten:"
++    },
++    "status.refusals.privateKey": {
++      "en": "Not shared: {path} begins like a private key and stays on this machine. Move it out of the checkout or delete it.",
++      "de": "Nicht geteilt: {path} beginnt wie ein privater Schlüssel und bleibt auf dieser Maschine. Aus dem Checkout verschieben oder löschen."
+     },
+     "status.refusals.item": {
+       "en": "  {reason}: {path}",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -11,7 +11,7 @@
+ use semio_framework_replica_engine_history as history;
+ use semio_framework_replica_engine_modules as modules;
+ use semio_framework_replica_engine_retire as retire;
+-use semio_framework_replica_journal::{blob::blob_path, faults, hlc, lineage, append::append_events_marked, blob::{StoreOptions, store_blob}, event::{Entry, Event, Kind, Operation}, store::{ensure_directory, store_paths}};
++use semio_framework_replica_journal::{blob::blob_path, faults, hlc, lineage, append::append_events_marked, blob::{StoreOptions, note_refused_path, store_blob}, event::{Entry, Event, Kind, Operation}, store::{ensure_directory, store_paths}};
+ use semio_framework_replica_packgate::{objectsum, loose::loose_object_id};
+ use semio_framework_replica_conflicts as conflicts;
+ use semio_framework_replica_git::{committed::{committed_blobs, committed_paths, Committed}, runner::Process};
+@@ -84,6 +84,14 @@
+ 
+ /// 📣️ The ledger home of this replica: the local state directory, the store, the origin and the clock.
+ fn ledger_home(replica: &Replica) -> conflicts::Home { conflicts::Home { directory: replica.settings.worktree.join(".cache").join("f"), store: replica.settings.store.clone(), origin: replica.settings.origin.clone(), now: replica.settings.now.clone() } }
++
++/// 🔐️ `None`, with the path on record, when the blob store refused the file because it begins like a private key; the file stays on this machine and its row is left as it is.
++pub(crate) fn unless_private_key<T>(worktree: &Path, path: &str, wall_ms: u64, stored: Result<T, Error>) -> Result<Option<T>, Error> {
++    match stored {
++        Err(Error::Journal(semio_framework_replica_journal::Error::PrivateKey(_))) => { note_refused_path(worktree, path, "private-key", wall_ms); Ok(None) }
++        other => other.map(Some),
++    }
++}
+ 
+ /// 📣️ Reports a refused ledger write visibly in English and German (nothing is replaced, the path is retried).
+ fn ledger_refused(replica: &mut Replica, path: &str, error: &conflicts::Error, wall_ms: u64) {
+@@ -339,13 +347,15 @@
+                 let exec = decide(&hashed.sha256);
+                 if hashed.sha256 == *known_sha && recorded.as_ref().is_some_and(|row| row.2 == exec) && reasserted.as_ref().is_none_or(|row| row.0 != hashed.sha256) { (hashed.sha256, *known_bytes, exec, true, false) }
+                 else {
+-                    let stored = self.settings.mutate("blob", || Ok(store_blob(&self.settings.store, &self.settings.origin, &target, StoreOptions { known: Some((hashed.sha256.clone(), hashed.bytes)), ..StoreOptions::plain(&never) })?))?;
++                    let stored = self.settings.mutate("blob", || Ok(store_blob(&self.settings.store, &self.settings.origin, &target, StoreOptions { known: Some((hashed.sha256.clone(), hashed.bytes)), ..StoreOptions::plain(&never) })?));
++                    let Some(stored) = unless_private_key(&self.settings.worktree, path, wall_ms as u64, stored)? else { continue; };
+                     if !stored.stable { report.retry.push(path.clone()); continue; }
+                     let by_others = self.published_by_others(&hashed.sha256, stored.created) && history.get_or_insert_with(|| history::stored_shas(&self.settings.store)).contains(&hashed.sha256);
+                     (hashed.sha256, hashed.bytes, exec, false, by_others)
+                 }
+             } else {
+-                let stored = self.settings.mutate("blob", || Ok(store_blob(&self.settings.store, &self.settings.origin, &target, StoreOptions::plain(&never))?))?;
++                let stored = self.settings.mutate("blob", || Ok(store_blob(&self.settings.store, &self.settings.origin, &target, StoreOptions::plain(&never))?));
++                let Some(stored) = unless_private_key(&self.settings.worktree, path, wall_ms as u64, stored)? else { continue; };
+                 if !stored.stable { report.retry.push(path.clone()); continue; }
+                 let exec = decide(&stored.sha256);
+                 let by_others = self.published_by_others(&stored.sha256, stored.created) && history.get_or_insert_with(|| history::stored_shas(&self.settings.store)).contains(&stored.sha256);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🏛️reassert/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🏛️reassert/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🏛️reassert/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🏛️reassert/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🏛️ The engine step of the authority republish: answers the requests of the healer (`reassert-authority`) with a proper put of the own content written on the stale content, which every receiver applies (a base that is the head of a receiver is causal proof).
+ //! @see ../../🏛️authority/🦀️.rs
+ use semio_framework_replica_boundary::hash::hash_file;
+-use crate::publish::mark_sets;
++use crate::publish::{mark_sets, unless_private_key};
+ use semio_framework_replica_engine::{never, Replica};
+ use semio_framework_replica_engine_authority::{File, Outcome, Request, excluded, verdict};
+ use semio_framework_replica_engine_base::{Error, Known, absolute, wall};
+@@ -35,7 +35,8 @@
+             let decided = verdict(&request.path, &request.sha256, &request.base, file, head_sha);
+             let (Some(head), Some(known), Probe::Sha(_, bytes), "republish") = (head, known, probe, decided) else { *outcome.skipped.entry(if decided == "republish" { "unregistered" } else { decided }).or_default() += 1; continue; };
+             let Operation::Put { executable, .. } = head.operation else { continue };
+-            let stored = self.settings.mutate("blob", || Ok(store_blob(&self.settings.store, &self.settings.origin, &target, StoreOptions { known: Some((request.sha256.clone(), bytes)), ..StoreOptions::plain(&never) })?))?;
++            let stored = self.settings.mutate("blob", || Ok(store_blob(&self.settings.store, &self.settings.origin, &target, StoreOptions { known: Some((request.sha256.clone(), bytes)), ..StoreOptions::plain(&never) })?));
++            let Some(stored) = unless_private_key(&self.settings.worktree, &request.path, wall(&self.settings) as u64, stored)? else { *outcome.skipped.entry("private-key").or_default() += 1; continue; };
+             if !stored.stable { outcome.retry.push(request.clone()); continue; }
+             if let Ok(clock) = hlc::merge(self.clock, &request.hlc, wall(&self.settings)) { self.clock = clock; }
+             let at = self.mint()?;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔑️private-key.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔑️private-key.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔑️private-key.ts
+@@ -0,0 +1,48 @@
++/** 🔑️ Contract: a publication keeps a file that begins like a private key on the machine, whatever its name, stores no byte of it and names it in both languages. The files are made at run time and hold no key.
++ * @see ../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🟦️.ts */
++import {afterAll,expect,test} from "bun:test";
++import {createHash,randomBytes} from "node:crypto";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {blobPathV1,readHeadV1,storeBlobV1} from "../../📒️journal/🟦️.ts";
++import {closeReplicaV1,openReplicaV1,publishOnceV1,refreshV1} from "../🟦️.ts";
++
++const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-key-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const sha=(bytes:Uint8Array):string=>createHash("sha256").update(bytes).digest("hex");
++const keyShaped=(header:string):Buffer=>Buffer.from(`${header}\n${randomBytes(96).toString("base64")}\n`);
++const headers=["-----BEGIN "+"PRIVATE KEY-----","-----BEGIN "+"OPENSSH PRIVATE KEY-----","PuTTY-User-Key-"+"File-3: ssh-ed25519","-----BEGIN "+"PGP PRIVATE KEY BLOCK-----"];
++
++test("key-shaped files stay on the machine, their bytes never reach the store, and the rest is published",async()=>{
++ const store=temp("store"),tree=temp("tree"),said:{event:string;path?:string;reason?:string;message?:string}[]=[];
++ const files=headers.map((header,index)=>({path:["--help","notes.md","deep/key.bin","a b.txt"][index]!,bytes:keyShaped(header)}));
++ const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()},event=>{said.push(event as typeof said[number]);});
++ try{
++  await refreshV1(replica);
++  for(const file of [...files,{path:"plain.txt",bytes:Buffer.from("plain\n")}]){mkdirSync(dirname(join(tree,file.path)),{recursive:true});writeFileSync(join(tree,file.path),file.bytes);}
++  const paths=[...files.map(file=>file.path),"plain.txt"];
++  expect((await publishOnceV1(replica,undefined,paths)).published).toBe(1);
++  expect((await publishOnceV1(replica,undefined,paths)).published).toBe(0);
++  expect((await readHeadV1(store,"c"))?.events).toBe(1);
++  for(const file of files){
++   expect(existsSync(blobPathV1(store,sha(file.bytes))),file.path).toBe(false);
++   expect(readFileSync(join(tree,file.path)).equals(file.bytes),file.path).toBe(true);
++   const refusals=said.filter(event=>event.event==="refused"&&event.path===file.path);
++   expect(refusals.length,file.path).toBe(1);
++   expect(refusals[0]!.reason).toBe("private-key");
++   expect(refusals[0]!.message).toContain(`Not shared: ${file.path} `);
++   expect(refusals[0]!.message).toContain(`Nicht geteilt: ${file.path} `);
++  }
++  expect(replica.refusedPaths.record.recent.filter(item=>item.reason==="private-key").map(item=>item.path).sort()).toEqual(files.map(file=>file.path).sort());
++  writeFileSync(join(tree,"notes.md"),"no key any more\n");
++  expect((await publishOnceV1(replica,undefined,paths)).published).toBe(1);
++ }finally{await closeReplicaV1(replica);}
++},120_000);
++
++test("the blob store itself refuses, for every other way a file could reach it",async()=>{
++ const store=temp("store"),source=join(temp("source"),"loser"),bytes=keyShaped(headers[0]!);
++ writeFileSync(source,bytes);
++ for(const known of [undefined,{sha256:sha(bytes),bytes:bytes.length}])await expect(storeBlobV1(store,"c",source,{known})).rejects.toThrow(/Not shared: .* \/ Nicht geteilt: /u);
++ expect(existsSync(blobPathV1(store,sha(bytes)))).toBe(false);
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -5387,6 +5387,26 @@
+         let aside: Vec<String> = fs::read_dir(&folder).unwrap().map(|entry| entry.unwrap().path()).filter(|file| *file != proof.copy).map(|file| fs::read_to_string(file).unwrap()).collect();
+         assert_eq!(aside, case["expect"]["aside"].as_str().map(str::to_owned).into_iter().collect::<Vec<_>>(), "{name}");
+     }
++}
++
++/// 🔑️ Twin of `🔑️private-key.ts`: a file that begins like a private key stays on the machine, its bytes never reach the store, it is on record for `status`, and every other file is published.
++#[test]
++fn a_file_that_begins_like_a_private_key_is_not_published_and_the_others_are() {
++    let (store, time) = faulty_world();
++    let sa = timed("a", &store, &time);
++    let mut a = Replica::open(sa.clone()).unwrap();
++    let key = format!("-----BEGIN {}-----\n{}\n", "OPENSSH PRIVATE KEY", "A".repeat(64));
++    put(&sa.worktree, "--help", &key, time.get() / 1_000);
++    put(&sa.worktree, "notes.txt", "ordinary\n", time.get() / 1_000);
++    time.set(time.get() + 1_000);
++    for _ in 0..3 { a.publish_all().unwrap(); time.set(time.get() + 1_000); }
++    assert!(sent_of(&store, "a", "--help").is_empty());
++    assert!(!sent_of(&store, "a", "notes.txt").is_empty());
++    assert!(!semio_framework_replica_journal::blob::blob_path(&store, &semio_framework_hash::sha256_hex(key.as_bytes())).unwrap().exists());
++    assert_eq!(fs::read_to_string(sa.worktree.join("--help")).unwrap(), key);
++    let record: Value = serde_json::from_str(&fs::read_to_string(sa.worktree.join(".cache").join("f").join("refused-paths.json")).unwrap()).unwrap();
++    assert!(record["recent"].as_array().unwrap().iter().any(|row| row["path"] == "--help" && row["reason"] == "private-key"));
++    assert_eq!(record["total"], 1);
+ }
+ 
+ /// 🛟️ The shared case "known, unchanged local version": the content this replica applied and nobody touched needs no copy, so the next head goes over it although `lost/` cannot be written.

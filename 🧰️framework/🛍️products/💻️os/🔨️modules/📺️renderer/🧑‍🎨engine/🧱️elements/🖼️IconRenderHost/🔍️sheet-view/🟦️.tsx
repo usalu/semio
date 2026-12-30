@@ -25,10 +25,13 @@ export function DrawingSheetView({ sheet, sheetKey, color, overlay, children }: 
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [settled, setSettled] = useState<{ width: number; height: number } | null>(null);
   const [checkered, setCheckered] = useState(false);
+  const [announcedZoom, setAnnouncedZoom] = useState("");
   const gesture = useRef(new GestureRecognizer());
   const drag = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const gestureStart = useRef<{ key: string; view: SheetView } | null>(null);
   const view = stored.key === sheetKey ? stored.view : null;
   const measured = viewport[0] > 0 && viewport[1] > 0;
+  const percent = measured ? sheetPercent(view, sheet, viewport) : null;
   const placed = measured ? sheetPlacement(view, sheet, viewport) : null;
   const placement = placed ? { left: placed.x, top: placed.y, width: placed.width, height: placed.height } : undefined;
   const labels = {
@@ -64,9 +67,9 @@ export function DrawingSheetView({ sheet, sheetKey, color, overlay, children }: 
   const width = placement?.width, height = placement?.height;
   useEffect(() => {
     if (width === undefined || height === undefined) return;
-    const timer = setTimeout(() => setSettled({ width, height }), settled ? SETTLE_MS : 0);
+    const timer = setTimeout(() => { setSettled({ width, height }); if (percent !== null) setAnnouncedZoom(`${percent} %`); }, settled ? SETTLE_MS : 0);
     return () => clearTimeout(timer);
-  }, [width, height]);
+  }, [width, height, percent]);
 
   const local = (event: { clientX: number; clientY: number }): [number, number] => {
     const bounds = element!.getBoundingClientRect();
@@ -74,6 +77,7 @@ export function DrawingSheetView({ sheet, sheetKey, color, overlay, children }: 
   };
   const down = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button > 1) return;
+    if (gesture.current.pointers.length === 0) gestureStart.current = { key: sheetKey, view };
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture?.(event.pointerId);
     const [x, y] = local(event);
@@ -97,6 +101,18 @@ export function DrawingSheetView({ sheet, sheetKey, color, overlay, children }: 
   const up = (event: PointerEvent<HTMLDivElement>) => {
     gesture.current.up(event.pointerId);
     if (drag.current?.pointerId === event.pointerId) drag.current = null;
+    if (gesture.current.pointers.length === 0) gestureStart.current = null;
+  };
+  const cancel = (target: HTMLDivElement, pointerId?: number) => {
+    const pointers = gesture.current.pointers;
+    if (!pointers.length || (pointerId !== undefined && !pointers.some((pointer) => pointer.pointerId === pointerId))) return false;
+    const start = gestureStart.current;
+    gesture.current = new GestureRecognizer();
+    gestureStart.current = null;
+    drag.current = null;
+    if (start?.key === sheetKey) setStored(start);
+    for (const pointer of pointers) if (target.hasPointerCapture?.(pointer.pointerId)) target.releasePointerCapture(pointer.pointerId);
+    return true;
   };
   const wheel = (event: WheelEvent<HTMLDivElement>) => {
     const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
@@ -104,6 +120,7 @@ export function DrawingSheetView({ sheet, sheetKey, color, overlay, children }: 
     run({ zoom: 2 ** (-delta / PINCH_WHEEL_PIXELS_PER_DOUBLING) }, local(event));
   };
   const key = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape" && cancel(event.currentTarget)) { event.preventDefault(); event.stopPropagation(); return; }
     const command = event.ctrlKey || event.metaKey || event.altKey ? null : sheetKeyCommand(event.key);
     if (!command) return;
     event.preventDefault();
@@ -111,7 +128,7 @@ export function DrawingSheetView({ sheet, sheetKey, color, overlay, children }: 
     run(command);
   };
 
-  const cell = "min-h-6 shrink-0 px-single py-0.5 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:min-h-[44px] pointer-coarse:min-w-[44px]";
+  const cell = "min-h-6 min-w-6 shrink-0 px-single py-0.5 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:min-h-[44px] pointer-coarse:min-w-[44px]";
   const button = (label: string, text: string, command: SheetCommand) => (
     <button data-shared-border-cell="" type="button" aria-label={label} title={label} className={cell} onClick={() => run(command)}>{text}</button>
   );
@@ -129,8 +146,8 @@ export function DrawingSheetView({ sheet, sheetKey, color, overlay, children }: 
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
-          onPointerCancel={up}
-          onLostPointerCapture={up}
+          onPointerCancel={(event) => { cancel(event.currentTarget, event.pointerId); }}
+          onLostPointerCapture={(event) => { cancel(event.currentTarget, event.pointerId); }}
           onWheel={wheel}
           onKeyDown={key}
           onDoubleClick={() => run("fit")}
@@ -141,7 +158,8 @@ export function DrawingSheetView({ sheet, sheetKey, color, overlay, children }: 
       </div>
       <SharedBorderRow orientation="horizontal" role="toolbar" aria-label={labels.controls} data-drawing-controls="" className="mx-auto max-w-full shrink-0 flex-wrap items-center justify-center text-xs">
         {button(labels.zoomOut, "−", { zoom: 1 / SHEET_ZOOM_STEP })}
-        <output data-shared-border-cell="" aria-live="off" className="min-w-[6ch] px-single text-center font-mono tabular-nums">{measured ? `${sheetPercent(view, sheet, viewport)} %` : "–"}</output>
+        <output data-shared-border-cell="" aria-hidden="true" className="min-w-[6ch] px-single text-center font-mono tabular-nums">{percent !== null ? `${percent} %` : "–"}</output>
+        <span data-drawing-zoom-status="" role="status" aria-live="polite" aria-atomic="true" className="sr-only">{announcedZoom}</span>
         {button(labels.zoomIn, "+", { zoom: SHEET_ZOOM_STEP })}
         {button(labels.fit, labels.fit, "fit")}
         {button(labels.actual, "100 %", "actual")}

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/insert-zone/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/insert-zone/schema.json",
   "title": "InsertZone",
   "type": "object",
   "additionalProperties": false,
@@ -32,7 +32,7 @@
       }
     },
     "zone": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/ZoneDocument",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/ZoneDocument",
       "x-semio-ui": {
         "role": "value",
         "label": {

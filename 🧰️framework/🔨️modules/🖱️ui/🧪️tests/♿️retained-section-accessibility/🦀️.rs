@@ -15,7 +15,7 @@ fn mounted_disclosure(fixture: &serde_json::Value) -> UiTree {
         serde_json::json!({
             "id": 0,
             "key": section["id"],
-            "component": { "type": "container", "role": "section", "label": section["label"], "defaultOpen": section["defaultOpen"] },
+            "component": { "type": "container", "role": section["role"].as_str().unwrap_or("section"), "label": section["label"], "defaultOpen": section["defaultOpen"] },
             "layout": { "kind": "leaf", "width": "hug", "height": "hug" },
             "style": {},
             "activity": "idle",
@@ -75,6 +75,24 @@ fn a_tree_item_with_unstreamed_window_rows_is_a_closed_disclosure() {
     assert_eq!(tree.toggle_disclosure(leaf), None, "the toggle refuses a leaf");
     assert_eq!(tree.toggle_disclosure(windowed), Some(true), "the toggle opens it, so the host requests its rows");
     assert_eq!(expanded(&tree, "entry.7"), Some(true));
+}
+
+#[test]
+fn authored_disclosures_share_visibility_and_activation() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪗️retained-section-collapse/disclosure.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut data = fixture();
+        data["section"]["role"] = row["role"].clone();
+        data["section"]["label"] = row["label"].clone();
+        data["section"]["defaultOpen"] = row["open"].clone();
+        let mut tree = mounted_disclosure(&data);
+        let id = tree.document_node(UiNodeId(0)).unwrap();
+        let open = row["open"].as_bool().unwrap_or(true);
+        assert_eq!(tree.disclosure_open(id), Some(open));
+        assert_eq!(accessibility_projection(&tree).len(), if open { 2 } else { 1 });
+        assert_eq!(tree.toggle_disclosure(id), Some(!open));
+        assert_eq!(accessibility_projection(&tree).len(), if open { 1 } else { 2 });
+    }
 }
 
 #[test]

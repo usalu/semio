@@ -1,0 +1,1611 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
+@@ -4,7 +4,7 @@
+ use semio_plugin::Fault;
+ use semio_s_artifact_stdio_pdf_editor_document::{carry_image_sources, OutputBundle, OutputFile, cancelled, fault, free_entry_key, none_if_empty, page_of, refuse, resolve_page, PdfFault};
+ use semio_s_artifact_stdio_pdf_io_export::standards::v1_7::subsets::base::io::{export::{encode_pdf, encode_pdf_forgetting, missing_numbers, Carry, EncodeOptions, Translation}, import::{decode_natural_pdf, decode_pdf}, mutation_bridge::apply_pdf_mutation};
+-use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::{InsertAnnotation, InsertObject, InsertPage, PdfMutation, MovePage, RemovePage, SetPageRotation, RemoveCatalogEntry, RemoveTrailerEntry, SetCatalogEntry, SetInfo, SetTrailerEntry, SetViewerPreferences, RemoveNamedDestination, ReplacePage, SetNamedDestination, SetOpenAction, SetOutlines, SetPageLabels, SetAcroForm, SetAnnotation, SetColorSpace, SetExtGState, SetFont, SetForm, SetImage, SetPattern, SetProperties, SetShading, SetEmbeddedFile, SetOptionalContent};
++use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::{InsertAnnotation, InsertObject, InsertPage, PdfMutation, MovePage, RemovePage, SetPageRotation, RemoveCatalogEntry, RemoveTrailerEntry, SetCatalogEntry, SetInfo, SetTrailerEntry, SetViewerPreferences, RemoveNamedDestination, ReplacePage, PdfPageAttributes, SetPageAttributes, SetNamedDestination, SetOpenAction, SetOutlines, SetPageLabels, SetAcroForm, SetAnnotation, SetColorSpace, SetExtGState, SetFont, SetForm, SetImage, SetPattern, SetProperties, SetShading, SetEmbeddedFile, SetOptionalContent};
+ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{
+     PdfAcroForm, PdfAction, PdfActionKind, PdfAnnotation, PdfAnnotationKind, PdfAppearance, PdfAppearanceEntry, PdfAppearanceState, PdfBorderStyle, PdfDestination, PdfDestinationFit, PdfExtGState, PdfColorSpace, PdfFont, PdfFontKind, PdfInfo, PdfFormField, PdfFormFieldKind, PdfDictEntry, PdfFormXObject, PdfMarkupAnnotation, PdfNamedDestination, PdfObject, PdfOp, PdfViewerPreferences, PdfOpenAction, PdfOutlineItem, PdfPage, PdfPageLabelRange, PdfPattern, PdfPatternKind, PdfPropertyList, PdfRect, PdfSnapshot, PdfSoftMask, PdfTextString, PdfEmbeddedFile, PdfFileSpecification, PdfOptionalContentGroup, PdfPageLabelStyle,
+ };
+@@ -1094,7 +1094,7 @@
+         let mut next = page.clone();
+         retarget_additional_actions(&mut next.additional_actions, &local);
+         if next.additional_actions != page.additional_actions {
+-            mutations.push(PdfMutation::ReplacePage(ReplacePage { index: new as usize, page: next }));
++            mutations.push(PdfMutation::SetPageAttributes(SetPageAttributes { index: new as usize, attributes: PdfPageAttributes::of(&next) }));
+         }
+     }
+     mutations.extend(retarget_links(snapshot, shift));
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📄️document-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📄️document-edits/🦀️.rs
+@@ -156,7 +156,7 @@
+         }
+         other => return Err(fault(format!("unknown page extra '{other}'"))),
+     }
+-    Ok(vec![PdfMutation::ReplacePage(ReplacePage { index: page, page: next })])
++    Ok(vec![PdfMutation::SetPageAttributes(SetPageAttributes { index: page, attributes: PdfPageAttributes::of(&next) })])
+ }
+ //#endregion 📄️DocumentEdits
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📝️page-text/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📝️page-text/🦀️.rs
+@@ -334,7 +334,7 @@
+         let edits = page_text_edit_mutations(&snapshot, 0, 0, &revision, "draft").expect("addressed edit");
+         let [PdfMutation::SetFont(_), PdfMutation::SetPageContent(edit)] = edits.as_slice() else { panic!("install font and set page content") };
+         let mut page = snapshot.pages[0].clone();
+-        page.content.clone_from(&edit.content);
++        page.content = edit.splice(&page.content).expect("the splices fit the page they were made on");
+         assert_eq!(page.text(), "draft");
+     }
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔖️annotation-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔖️annotation-edits/🦀️.rs
+@@ -442,7 +442,7 @@
+     } else if duration > 0.0 {
+         target.duration = Some(duration);
+     }
+-    Ok(vec![PdfMutation::ReplacePage(ReplacePage { index: page, page: next })])
++    Ok(vec![PdfMutation::SetPageAttributes(SetPageAttributes { index: page, attributes: PdfPageAttributes::of(&next) })])
+ }
+ 
+ pub fn set_named_object(key: &str, value: &str, missing: &str, remove: impl FnOnce(String) -> PdfMutation, set: impl FnOnce(String, PdfObject) -> PdfMutation) -> Result<Vec<PdfMutation>, Fault> {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs
+@@ -424,13 +424,9 @@
+         for mut mutation in made {
+             absorb(next, &mutation)?;
+             if let PdfMutation::SetPageContent(new) = &mut mutation {
+-                mutations.retain(|held| match held {
+-                    PdfMutation::SetPageContent(old) if old.index == new.index => {
+-                        new.base.clone_from(&old.base);
+-                        false
+-                    }
+-                    _ => true,
+-                });
++                let index = new.index;
++                *new = SetPageContent::over(snapshot, index, next.pages[index].content.clone());
++                mutations.retain(|held| !matches!(held, PdfMutation::SetPageContent(old) if old.index == index));
+             }
+             mutations.push(mutation);
+         }
+@@ -440,7 +436,7 @@
+ 
+ fn absorb(snapshot: &mut PdfSnapshot, mutation: &PdfMutation) -> Result<(), Fault> {
+     let held = match mutation {
+-        PdfMutation::SetPageContent(set) => snapshot.pages.get_mut(set.index).map(|page| page.content = set.content.clone()),
++        PdfMutation::SetPageContent(set) => snapshot.pages.get_mut(set.index).and_then(|page| set.splice(&page.content).map(|content| page.content = content)),
+         PdfMutation::SetAnnotation(set) => snapshot.pages.get_mut(set.index).and_then(|page| page.annotations.get_mut(set.at)).map(|annotation| *annotation = set.annotation.clone()),
+         PdfMutation::SetShading(set) => snapshot.shadings.iter_mut().find(|shading| shading.id == set.shading.id).map(|shading| *shading = set.shading.clone()),
+         _ => None,
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/✍️text-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/✍️text-edits/🦀️.rs
+@@ -378,7 +378,7 @@
+ fn absorb_block(working: &mut PdfSnapshot, changes: &[PdfMutation]) {
+     for change in changes {
+         match change {
+-            PdfMutation::SetPageContent(set) => { if let Some(page) = working.pages.get_mut(set.index) { page.content = set.content.clone(); } }
++            PdfMutation::SetPageContent(set) => { if let Some(page) = working.pages.get_mut(set.index) { if let Some(content) = set.splice(&page.content) { page.content = content; } } }
+             PdfMutation::SetFont(set) => working.fonts.push(set.font.clone()),
+             _ => {}
+         }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/📦️packages/🦀️rust/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧩️ PDF page editor edits: document mutations of the page: objects, text, resources, annotations, document structure and navigation targets.
+ 
+-use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::{insert_object::InsertObject, remove_object::RemoveObject, replace_page::ReplacePage, set_annotation::SetAnnotation, set_acro_form::SetAcroForm, set_color_space::SetColorSpace, set_ext_g_state::SetExtGState, set_font::SetFont, set_form::SetForm, set_pattern::SetPattern, set_properties::SetProperties, set_image::SetImage, set_info::SetInfo, set_metadata::SetMetadata, set_object_value::SetObjectValue, set_optional_content::SetOptionalContent, set_outlines::SetOutlines, set_page_content::SetPageContent, set_shading::SetShading, set_viewer_preferences::SetViewerPreferences, PdfMutation};
++use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::{insert_object::InsertObject, remove_object::RemoveObject, set_page_attributes::{PdfPageAttributes, SetPageAttributes}, set_annotation::SetAnnotation, set_acro_form::SetAcroForm, set_color_space::SetColorSpace, set_ext_g_state::SetExtGState, set_font::SetFont, set_form::SetForm, set_pattern::SetPattern, set_properties::SetProperties, set_image::SetImage, set_info::SetInfo, set_metadata::SetMetadata, set_object_value::SetObjectValue, set_optional_content::SetOptionalContent, set_outlines::SetOutlines, set_page_content::SetPageContent, set_shading::SetShading, set_viewer_preferences::SetViewerPreferences, PdfMutation};
+ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{PdfIndirectObject, PdfProgram, pdf_content, ObjRef, PdfDate, PdfInfo, PdfAction, PdfAnnotation, PdfAnnotationKind, PdfAppearance, PdfAppearanceEntry, PdfBaseEncoding, PdfBorderStyle, PdfCharProc, PdfColorSpace, PdfDestination, PdfDestinationFit, PdfDictEntry, PdfExtGState, PdfFileSpecification, PdfFont, PdfLineCap, PdfLineJoin, PdfFontDescriptor, PdfFontKind, PdfFontProgram, PdfFormFieldKind, PdfFunction, PdfFormXObject, PdfImage, PdfImageBody, PdfImageMask, PdfMarkupAnnotation, PdfNamedColorSpace, PdfNamedProperties, PdfObject, PdfPattern, PdfPatternKind, PdfSimpleEncoding, PdfOp, PdfPage, PdfShadingKind, PdfTextArrayItem, PdfTextString, PdfTransparencyGroup, PdfViewerPreferences, PDF_IDENTITY_MATRIX};
+ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::PdfSnapshot;
+ use semio_plugin::Fault;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -66,6 +66,7 @@
+                         pub mod set_object_value;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::move_page;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::remove_content;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_annotation;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🦀️.rs
+@@ -70,6 +70,7 @@
+     ("SetCatalogEntry", set_catalog_entry::TEXT_OPCODE),
+     ("RemoveCatalogEntry", remove_catalog_entry::TEXT_OPCODE),
+     ("ReplacePage", replace_page::TEXT_OPCODE),
++    ("SetPageAttributes", set_page_attributes::TEXT_OPCODE),
+ ];
+ //#endregion 🧾️DerivedRegistry
+ 
+@@ -138,6 +139,8 @@
+ 
+ pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::set_page_rotation;
+ 
++pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::set_page_attributes;
++
+ pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::move_page;
+ 
+ pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::set_open_action;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🧷️set-page-attributes/🦀️.rs
+@@ -0,0 +1,16 @@
++//! 🧷️ Direct text identity for `set-page-attributes`.
++
++pub const OPCODE: &str = "set-page-attributes";
++pub const TEXT_OPCODE: &str = OPCODE;
++
++use crate::standards::v1_7::subsets::base::schema::mutations::set_page_attributes::SetPageAttributes;
++
++/// 🖨️ Prints this direct payload through its schema-derived JSON representation.
++pub fn print(payload: &SetPageAttributes) -> Result<String, String> {
++    Ok(semio_framework_pack_json::to_json_string(payload))
++}
++
++/// 📥️ Parses this direct payload through its schema-derived JSON representation.
++pub fn parse(text: &str) -> Result<SetPageAttributes, String> {
++    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust/Cargo.toml
+@@ -19,6 +19,7 @@
+   "standards::v1_7::subsets::base::io::text::mutations::set_color_space",
+   "standards::v1_7::subsets::base::io::text::mutations::set_language",
+   "standards::v1_7::subsets::base::io::text::mutations::set_open_action",
++  "standards::v1_7::subsets::base::io::text::mutations::set_page_attributes",
+   "standards::v1_7::subsets::base::io::text::mutations::set_page_crop_box",
+   "standards::v1_7::subsets::base::io::text::mutations::set_page_media_box",
+   "standards::v1_7::subsets::base::io::text::mutations::set_page_rotation",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust/🦀️.rs
+@@ -24,6 +24,7 @@
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::move_page;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_content;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_box;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::insert_content;
+@@ -60,6 +61,8 @@
+                             pub mod remove_shading;
+                             #[path = "../../📝️text/🧬️mutations/🔄️set-page-rotation/🦀️.rs"]
+                             pub mod set_page_rotation;
++                            #[path = "../../📝️text/🧬️mutations/🧷️set-page-attributes/🦀️.rs"]
++                            pub mod set_page_attributes;
+                             #[path = "../../📝️text/🧬️mutations/🔀️move-page/🦀️.rs"]
+                             pub mod move_page;
+                             #[path = "../../📝️text/🧬️mutations/🚪️set-open-action/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/📑️mutate-pdf-1-7/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/📑️mutate-pdf-1-7/🦀️.rs
+@@ -113,7 +113,7 @@
+     use semio_s_artifact_stdio_contract::{mutation_from_payload_json, mutation_inverse, mutation_payload_json};
+     use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::io::mutation_bridge::apply_pdf_mutation;
+     use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::schema::mutations::PdfMutation;
+-    use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::schema::mutations::set_page_content::content_digest;
++    use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::schema::mutations::set_page_content::SetPageContent;
+     use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::schema::snapshot::PdfSnapshot;
+     use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::project_pdf_1_7;
+ 
+@@ -121,11 +121,10 @@
+     /// 📨️ The scenario's `{kind, params}` row decoded generically: `params` is the leaf wire payload, the only channel
+     /// between the feature and the subject's typed `PdfMutation`.
+     fn mutation_from_spec(spec: &Json, base: &PdfSnapshot) -> Result<PdfMutation, String> {
+-        let mut params = spec.get("params").cloned().unwrap_or(Json::Null);
++        let params = spec.get("params").cloned().unwrap_or(Json::Null);
+         if spec.str("kind") == "set-page-content" {
+-            let index = params.get("index").and_then(|index| match index { Json::Int(index) => usize::try_from(*index).ok(), Json::Float(index) => Some(*index as usize), _ => None });
+-            let page = index.and_then(|index| base.pages.get(index)).ok_or("set-page-content names no page of the document")?;
+-            params = params.with("base", Json::str(content_digest(&page.content)));
++            let PdfMutation::InsertContent(program) = wire_operation("insert-content", &params.with("at", Json::Int(0)), mutation_from_payload_json, mutation_payload_json)? else { return Err("set-page-content carries no program".into()) };
++            return Ok(PdfMutation::SetPageContent(SetPageContent::over(base, program.index, program.content)));
+         }
+         wire_operation(&spec.str("kind"), &params, mutation_from_payload_json, mutation_payload_json)
+     }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🧪️tests/🔬️pdf-snapshot-value/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🧪️tests/🔬️pdf-snapshot-value/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -55,6 +55,7 @@
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::move_page;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_content;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_box;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_annotation;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🛠️mutation-diff-builders/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🛠️mutation-diff-builders/🦀️.rs
+@@ -97,13 +97,19 @@
+ pub fn diff_set_page_user_unit(index: usize, user_unit: Option<f64>) -> PdfDiff {
+     page_patch(index, PdfPageDiff { user_unit: Some(PdfSet::from_option(&user_unit)), ..Default::default() })
+ }
+-/// ✏️️ Replaces page `index`'s whole content: every held operator is removed and the new ones are added in order.
++/// 🪚️ Replaces runs of page `index`'s content: each `(at, remove, insert)` addresses the held program, ascending and disjoint.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub fn diff_set_page_content(base: &PdfSnapshot, index: usize, content: &PdfContent) -> PdfDiff {
+-    match replace_content(base.pages.get(index).map_or(&PdfContent::default(), |page| &page.content), content) {
+-        Some(content) => page_patch(index, PdfPageDiff { content: Some(content), ..Default::default() }),
+-        None => PdfDiff::default(),
++pub fn diff_splice_page_content<'a>(index: usize, splices: impl Iterator<Item = (usize, usize, &'a PdfContent)>) -> PdfDiff {
++    let mut content = PdfIndexedDiff::<PdfOp> { removed: Vec::new(), modified: Vec::new(), added: Vec::new() };
++    for (at, remove, insert) in splices {
++        let start = at + content.added.len() - content.removed.len();
++        content.added.extend(insert.iter().enumerate().map(|(offset, op)| PdfIndexedItem { index: start + offset, value: op.clone() }));
++        content.removed.extend(at..at + remove);
+     }
++    if content.removed.is_empty() && content.added.is_empty() {
++        return PdfDiff::default();
++    }
++    page_patch(index, PdfPageDiff { content: Some(content), ..Default::default() })
+ }
+ /// ➕️ Appends operators to page `index`'s content.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🔗️.graphql
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🔗️.graphql
+@@ -2,5 +2,12 @@
+ input SetPageContentMutationInput {
+   index: Int
+   base: String
+-  content: [PdfOpInput!]
++  result: String
++  splices: [PdfContentSpliceInput!]
+ }
++
++input PdfContentSpliceInput {
++  at: Int
++  remove: Int
++  insert: [PdfOpInput!]
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🛰️.proto
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🛰️.proto
+@@ -8,5 +8,12 @@
+ message SetPageContentMutation {
+   uint64 index = 1;
+   string base = 2;
+-  repeated PdfOp content = 3;
++  string result = 3;
++  repeated PdfContentSplice splices = 4;
+ }
++
++message PdfContentSplice {
++  uint64 at = 1;
++  uint64 remove = 2;
++  repeated PdfOp insert = 3;
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🟦️.ts
+@@ -7,5 +7,11 @@
+   mutation: 'setPageContent';
+   index: number;
+   base: string;
+-  content: PdfOp[];
++  result: string;
++  splices: PdfContentSplice[];
+ }
++export interface PdfContentSplice {
++  at: number;
++  remove: number;
++  insert: PdfOp[];
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🦀️.rs
+@@ -5,6 +5,16 @@
+ use protocol::{MutationKind, MutationOutcome, SemanticDescriptor};
+ 
+ //#region 🔖️Mutation
++/// 🪚️ One run of a page program replaced by another: at operator `at` of the base program, `remove` operators give way to `insert`.
++#[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++pub struct PdfContentSplice {
++    pub at: usize,
++    pub remove: usize,
++    pub insert: PdfContent,
++}
++
+ #[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::CanonicalJsonTree)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[mutation_leaf(contract = ::protocol)]
+@@ -12,7 +22,8 @@
+ pub struct SetPageContent {
+     pub index: usize,
+     pub base: String,
+-    pub content: PdfContent,
++    pub result: String,
++    pub splices: Vec<PdfContentSplice>,
+ }
+ 
+ /// 🔏️ The SHA-256 of one page program's canonical JSON: the state a content write was made against.
+@@ -22,11 +33,90 @@
+     hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+ }
+ 
++/// 🧷️ The number of agreeing operators after which two diverged programs count as running together again.
++const RESYNC_OPERATORS: usize = 3;
++/// 🔭️ The largest change, in removed plus inserted operators, that is told apart from the changes after it.
++const RESYNC_REACH: usize = 512;
++
++/// 🤝️ Whether two program tails run together: they open with [`RESYNC_OPERATORS`] equal operators, or as many as the shorter one holds.
++fn agrees(held: &[&PdfOp], target: &[&PdfOp]) -> bool {
++    let length = held.len().min(target.len()).min(RESYNC_OPERATORS);
++    length > 0 && held[..length] == target[..length]
++}
++
++/// 🧲️ The shortest `(removed, inserted)` run after which the programs run together again, or both whole tails.
++fn resync(held: &[&PdfOp], target: &[&PdfOp]) -> (usize, usize) {
++    for cost in 1..=RESYNC_REACH.min(held.len() + target.len()) {
++        for removed in 0..=cost.min(held.len()) {
++            let inserted = cost - removed;
++            if inserted <= target.len() && agrees(&held[removed..], &target[inserted..]) {
++                return (removed, inserted);
++            }
++        }
++    }
++    (held.len(), target.len())
++}
++
++/// 🪚️ The splices that turn `held` into `target`, in ascending order of their positions in `held`.
++pub fn content_splices(held: &PdfContent, target: &PdfContent) -> Vec<PdfContentSplice> {
++    let held: Vec<&PdfOp> = held.iter().collect();
++    let target: Vec<&PdfOp> = target.iter().collect();
++    let prefix = held.iter().zip(&target).take_while(|(held, target)| held == target).count();
++    let rest = held.len().min(target.len()) - prefix;
++    let suffix = held.iter().rev().zip(target.iter().rev()).take(rest).take_while(|(held, target)| held == target).count();
++    let (held, target) = (&held[..held.len() - suffix], &target[..target.len() - suffix]);
++    let (mut from, mut to) = (prefix, prefix);
++    let mut splices = Vec::new();
++    while from < held.len() || to < target.len() {
++        if from < held.len() && to < target.len() && held[from] == target[to] {
++            from += 1;
++            to += 1;
++            continue;
++        }
++        let (removed, inserted) = resync(&held[from..], &target[to..]);
++        splices.push(PdfContentSplice { at: from, remove: removed, insert: pdf_content(target[to..to + inserted].iter().map(|op| (*op).clone())) });
++        from += removed;
++        to += inserted;
++    }
++    splices
++}
++
++/// 📏️ Whether the splices are ascending, disjoint and inside a program of `length` operators.
++fn fits(splices: &[PdfContentSplice], length: usize) -> bool {
++    splices.iter().try_fold(0usize, |end, splice| splice.at.checked_add(splice.remove).filter(|next| splice.at >= end && *next <= length)).is_some()
++}
++
+ impl SetPageContent {
+     /// ✍️ A write of page `index` made against the content `snapshot` shows there.
+     pub fn over(snapshot: &PdfSnapshot, index: usize, content: PdfContent) -> Self {
+-        Self { index, base: snapshot.pages.get(index).map_or_else(String::new, |page| content_digest(&page.content)), content }
++        match snapshot.pages.get(index) {
++            Some(page) => Self::between(index, &page.content, &content),
++            None => Self { index, base: String::new(), result: content_digest(&content), splices: content_splices(&PdfContent::default(), &content) },
++        }
+     }
++
++    /// 🔀️ The write that turns page `index`'s program `held` into `content`.
++    pub fn between(index: usize, held: &PdfContent, content: &PdfContent) -> Self {
++        Self { index, base: content_digest(held), result: content_digest(content), splices: content_splices(held, content) }
++    }
++
++    /// 🪡️ `held` with every splice applied, when they fit it.
++    pub fn splice(&self, held: &PdfContent) -> Option<PdfContent> {
++        if !fits(&self.splices, held.len()) {
++            return None;
++        }
++        let mut operators = held.iter();
++        let mut at = 0;
++        let mut next = Vec::new();
++        for splice in &self.splices {
++            next.extend(operators.by_ref().take(splice.at - at).cloned());
++            operators.by_ref().take(splice.remove).for_each(drop);
++            next.extend(splice.insert.iter().cloned());
++            at = splice.at + splice.remove;
++        }
++        next.extend(operators.cloned());
++        Some(pdf_content(next))
++    }
+ }
+ 
+ impl<Op> MutationKind<PdfSnapshot, Op> for SetPageContent
+@@ -49,22 +139,44 @@
+     Op: protocol::ColdMutation<PdfSnapshot, ReferenceDiff = PdfDiff> + From<SetPageContent>,
+ {
+     fn diff(&self, base: &PdfSnapshot) -> MutationOutcome<PdfDiff> {
+-        if base.pages.get(self.index).is_some_and(|page| page.content != self.content && content_digest(&page.content) != self.base) {
++        let Some(page) = base.pages.get(self.index) else {
++            return MutationOutcome::error("mutation.target-missing", format!("Page {} does not exist.", self.index), [self.index.to_string()]);
++        };
++        let held = content_digest(&page.content);
++        if held == self.result {
++            return diff::outcome_over(base, PdfDiff::default());
++        }
++        if held != self.base || !fits(&self.splices, page.content.len()) {
+             return MutationOutcome::error("mutation.target-mismatch", format!("page {} content changed since this edit was made", self.index), [self.index.to_string()]);
+         }
+-        diff::outcome_over(base, diff::diff_set_page_content(base, self.index, &self.content))
++        diff::outcome_over(base, diff::diff_splice_page_content(self.index, self.splices.iter().map(|splice| (splice.at, splice.remove, &splice.insert))))
+     }
+     fn inverse(&self, base: &PdfSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+-    Ok((|| {
+-        base.pages.get(self.index).map(|page| Op::from(SetPageContent { index: self.index, base: content_digest(&self.content), content: page.content.clone() })).into_iter().collect()
+-    
+-    })())
++        let Some(page) = base.pages.get(self.index) else { return Ok(Vec::new()) };
++        let held = content_digest(&page.content);
++        if held == self.result {
++            return Ok(vec![Op::from(SetPageContent { index: self.index, base: held.clone(), result: held, splices: Vec::new() })]);
++        }
++        if held != self.base || !fits(&self.splices, page.content.len()) {
++            return Ok(Vec::new());
++        }
++        let (mut removed, mut inserted) = (0, 0);
++        let mut operators = page.content.iter();
++        let mut at = 0;
++        let splices = self.splices.iter().map(|splice| {
++            operators.by_ref().take(splice.at - at).for_each(drop);
++            at = splice.at + splice.remove;
++            let back = PdfContentSplice { at: splice.at + inserted - removed, remove: splice.insert.len(), insert: pdf_content(operators.by_ref().take(splice.remove).cloned()) };
++            removed += splice.remove;
++            inserted += splice.insert.len();
++            back
++        }).collect();
++        Ok(vec![Op::from(SetPageContent { index: self.index, base: self.result.clone(), result: held, splices })])
++    }
+ }
+-}
+ 
+ //#endregion 🔖️Mutation
+ 
+ //#region 🧪️Tests
+ 
+ //#endregion 🧪️Tests
+-
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧪️tests/🔬️unit/🦀️.rs
+@@ -52,3 +52,96 @@
+         assert_eq!(head.pages[0].content, program(case["page"].as_str().expect("page")), "{}", case["id"]);
+     }
+ }
++
++/// 🔤️ One operator of the splice corpus: `name` or `name:argument`, the argument kept in the operator so that equal words are equal operators.
++fn corpus_op(word: &str) -> PdfOp {
++    let (name, argument) = word.split_once(':').unwrap_or((word, ""));
++    match name {
++        "q" => PdfOp::Save,
++        "Q" => PdfOp::Restore,
++        "BT" => PdfOp::BeginText,
++        "ET" => PdfOp::EndText,
++        "f" => PdfOp::Fill,
++        "S" => PdfOp::Stroke,
++        "m" => PdfOp::MoveTo { x: 0.0, y: 0.0 },
++        "l" => PdfOp::LineTo { x: 1.0, y: 1.0 },
++        "Td" => PdfOp::MoveText { tx: 0.0, ty: -12.0 },
++        "re" => PdfOp::Rectangle { x: 0.0, y: 0.0, width: argument.len() as f64 + 1.0, height: 1.0 },
++        "rg" => PdfOp::SetFillRgb { r: argument.len() as f64, g: 0.0, b: 0.0 },
++        "cm" => PdfOp::Transform { matrix: [1.0, 0.0, 0.0, 1.0, argument.len() as f64, 0.0] },
++        "Tj" => PdfOp::ShowText { text: PdfTextString::text(argument) },
++        other => panic!("unknown operator {other}"),
++    }
++}
++
++fn words(value: &serde_json::Value) -> PdfContent {
++    pdf_content(value.as_array().expect("program").iter().map(|word| corpus_op(word.as_str().expect("operator"))))
++}
++
++#[test]
++fn the_splice_corpus_names_the_changed_runs() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪚️splices.json")).expect("splice corpus");
++    for case in corpus["cases"].as_array().expect("cases") {
++        let (held, target) = (words(&case["held"]), words(&case["target"]));
++        let splices = content_splices(&held, &target);
++        let expected: Vec<PdfContentSplice> = case["splices"].as_array().expect("splices").iter().map(|splice| PdfContentSplice { at: splice["at"].as_u64().expect("at") as usize, remove: splice["remove"].as_u64().expect("remove") as usize, insert: words(&splice["insert"]) }).collect();
++        assert_eq!(splices, expected, "{}", case["id"]);
++        assert_eq!(SetPageContent::between(0, &held, &target).splice(&held), Some(target), "{}", case["id"]);
++    }
++}
++
++/// 📚️ A page program of `count` text objects, well over the stored-operation bound.
++fn heavy_program(count: usize, word: impl Fn(usize) -> String) -> PdfContent {
++    pdf_content((0..count).flat_map(|at| {
++        [PdfOp::BeginText, PdfOp::SetFont { name: "F1".into(), size: 10.0 }, PdfOp::SetTextMatrix { matrix: [1.0, 0.0, 0.0, 1.0, 40.0, at as f64] }, PdfOp::ShowText { text: PdfTextString::text(word(at)) }, PdfOp::EndText]
++    }))
++}
++
++fn heavy_page(content: PdfContent) -> PdfSnapshot {
++    PdfSnapshot { pages: vec![PdfPage { content, ..PdfPage::new(595.0, 842.0) }], ..PdfSnapshot::default() }
++}
++
++fn program_bytes(snapshot: &PdfSnapshot) -> String {
++    semio_framework_pack_json::to_json_string(&snapshot.pages[0].content)
++}
++
++/// 💾️ Stores, undoes and redoes one content write through both op codecs and returns the bytes the store keeps for it.
++fn stored_round_trip(base: &PdfSnapshot, target: PdfContent) -> usize {
++    use protocol::{ColdMutationKind, OpBinary, OpText};
++    let edit = SetPageContent::over(base, 0, target.clone());
++    let undo = <SetPageContent as ColdMutationKind<PdfSnapshot, PdfMutation>>::inverse(&edit, base).expect("inverse").remove(0);
++    let forward = PdfMutation::SetPageContent(edit);
++    let (stored, restored) = (forward.encode_op().expect("forward"), undo.encode_op().expect("inverse"));
++    assert_eq!(PdfMutation::decode_op(&stored).expect("decode"), forward);
++    assert_eq!(PdfMutation::parse_op(&forward.print_op()).expect("parse"), forward);
++    let apply = |operation: &PdfMutation, head: &PdfSnapshot| {
++        let PdfMutation::SetPageContent(write) = operation else { panic!("a content write") };
++        let outcome = <SetPageContent as ColdMutationKind<PdfSnapshot, PdfMutation>>::diff(write, head);
++        assert!(outcome.messages().is_empty());
++        protocol::apply_diff_cold(outcome.diff(), head).expect("applies")
++    };
++    let done = apply(&PdfMutation::decode_op(&stored).expect("decode"), base);
++    assert_eq!(program_bytes(&done), program_bytes(&heavy_page(target)));
++    let undone = apply(&PdfMutation::decode_op(&restored).expect("decode"), &done);
++    assert_eq!(program_bytes(&undone), program_bytes(base), "undo is byte-identical");
++    assert_eq!(program_bytes(&apply(&forward, &undone)), program_bytes(&done), "redo is byte-identical");
++    stored.len() + restored.len()
++}
++
++#[test]
++fn moving_one_object_on_a_megabyte_page_stores_a_few_kilobytes() {
++    let base = heavy_page(heavy_program(6_000, |at| format!("line {at}")));
++    assert!(program_bytes(&base).len() > 1 << 20);
++    let mut ops: Vec<PdfOp> = base.pages[0].content.iter().cloned().collect();
++    let moved: Vec<PdfOp> = [PdfOp::Save, PdfOp::Transform { matrix: [1.0, 0.0, 0.0, 1.0, 12.0, -7.0] }].into_iter().chain(ops[15_000..15_005].iter().cloned()).chain([PdfOp::Restore]).collect();
++    ops.splice(15_000..15_005, moved);
++    assert!(stored_round_trip(&base, pdf_content(ops)) < 4 * 1024);
++}
++
++#[test]
++fn replacing_five_hundred_hits_fits_one_stored_operation() {
++    let base = heavy_page(heavy_program(6_000, |at| if at % 12 == 0 { "old".into() } else { format!("line {at}") }));
++    let target = heavy_program(6_000, |at| if at % 12 == 0 { "new".into() } else { format!("line {at}") });
++    assert_eq!(content_splices(&base.pages[0].content, &target).len(), 500);
++    assert!(stored_round_trip(&base, target) < 256 * 1024);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧪️tests/🧫️fixtures/📜️oracle.mjs
+@@ -0,0 +1,14 @@
++// 📜️ Third-party check of the splice corpus: RFC 6902 patches built from each case's splices, applied by fast-json-patch, give the target program.
++import { readFileSync } from 'node:fs';
++import assert from 'node:assert/strict';
++import jsonpatch from 'fast-json-patch';
++
++const { cases } = JSON.parse(readFileSync(new URL('./🪚️splices.json', import.meta.url), 'utf8'));
++for (const { id, held, target, splices } of cases) {
++  const operations = [...splices].reverse().flatMap(({ at, remove, insert }) => [
++    ...Array.from({ length: remove }, () => ({ op: 'remove', path: `/${at}` })),
++    ...insert.map((value, offset) => ({ op: 'add', path: `/${at + offset}`, value })),
++  ]);
++  assert.deepEqual(jsonpatch.applyPatch(held, operations, true, false).newDocument, target, id);
++}
++console.log(`${cases.length} splice cases agree with fast-json-patch`);
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧪️tests/🧫️fixtures/🪚️splices.json
+@@ -0,0 +1,232 @@
++{
++  "cases": [
++    {
++      "id": "an-identical-program-needs-no-splice",
++      "held": [
++        "q",
++        "m",
++        "l",
++        "S",
++        "Q"
++      ],
++      "target": [
++        "q",
++        "m",
++        "l",
++        "S",
++        "Q"
++      ],
++      "splices": []
++    },
++    {
++      "id": "moving-one-object-inserts-around-it",
++      "held": [
++        "q",
++        "re",
++        "f",
++        "Q",
++        "q",
++        "re:a",
++        "f",
++        "Q",
++        "q",
++        "re",
++        "f",
++        "Q"
++      ],
++      "target": [
++        "q",
++        "re",
++        "f",
++        "Q",
++        "q",
++        "cm:move",
++        "re:a",
++        "f",
++        "Q",
++        "Q",
++        "q",
++        "re",
++        "f",
++        "Q"
++      ],
++      "splices": [
++        {
++          "at": 5,
++          "remove": 0,
++          "insert": [
++            "cm:move"
++          ]
++        },
++        {
++          "at": 7,
++          "remove": 0,
++          "insert": [
++            "Q"
++          ]
++        }
++      ]
++    },
++    {
++      "id": "replacing-every-hit-splices-each-hit",
++      "held": [
++        "BT",
++        "Tj:old",
++        "Td",
++        "Td",
++        "Td",
++        "Tj:old",
++        "Td",
++        "Td",
++        "Td",
++        "Tj:old",
++        "ET"
++      ],
++      "target": [
++        "BT",
++        "Tj:new",
++        "Td",
++        "Td",
++        "Td",
++        "Tj:new",
++        "Td",
++        "Td",
++        "Td",
++        "Tj:new",
++        "ET"
++      ],
++      "splices": [
++        {
++          "at": 1,
++          "remove": 1,
++          "insert": [
++            "Tj:new"
++          ]
++        },
++        {
++          "at": 5,
++          "remove": 1,
++          "insert": [
++            "Tj:new"
++          ]
++        },
++        {
++          "at": 9,
++          "remove": 1,
++          "insert": [
++            "Tj:new"
++          ]
++        }
++      ]
++    },
++    {
++      "id": "changes-closer-than-the-resync-run-share-a-splice",
++      "held": [
++        "q",
++        "rg:red",
++        "re",
++        "f",
++        "Q"
++      ],
++      "target": [
++        "q",
++        "rg:blue",
++        "re:wide",
++        "f",
++        "Q"
++      ],
++      "splices": [
++        {
++          "at": 1,
++          "remove": 2,
++          "insert": [
++            "rg:blue",
++            "re:wide"
++          ]
++        }
++      ]
++    },
++    {
++      "id": "deleting-an-object-removes-its-run",
++      "held": [
++        "q",
++        "re",
++        "f",
++        "Q",
++        "q",
++        "re:a",
++        "f",
++        "Q",
++        "q",
++        "m",
++        "S",
++        "Q"
++      ],
++      "target": [
++        "q",
++        "re",
++        "f",
++        "Q",
++        "q",
++        "m",
++        "S",
++        "Q"
++      ],
++      "splices": [
++        {
++          "at": 5,
++          "remove": 4,
++          "insert": []
++        }
++      ]
++    },
++    {
++      "id": "appending-adds-at-the-end",
++      "held": [
++        "q",
++        "re",
++        "f",
++        "Q"
++      ],
++      "target": [
++        "q",
++        "re",
++        "f",
++        "Q",
++        "q",
++        "m",
++        "S",
++        "Q"
++      ],
++      "splices": [
++        {
++          "at": 4,
++          "remove": 0,
++          "insert": [
++            "q",
++            "m",
++            "S",
++            "Q"
++          ]
++        }
++      ]
++    },
++    {
++      "id": "clearing-a-page-removes-everything",
++      "held": [
++        "q",
++        "re",
++        "f",
++        "Q"
++      ],
++      "target": [],
++      "splices": [
++        {
++          "at": 0,
++          "remove": 4,
++          "insert": []
++        }
++      ]
++    }
++  ]
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧬️schema/🔣️.json
+@@ -8,7 +8,8 @@
+     "mutation",
+     "index",
+     "base",
+-    "content"
++    "result",
++    "splices"
+   ],
+   "properties": {
+     "mutation": {
+@@ -43,27 +44,108 @@
+           "de": "Prüfsumme des Ausgangsinhalts"
+         },
+         "description": {
+-          "en": "SHA-256 of the page content this write was made against; a write over newer content is refused.",
+-          "de": "SHA-256 des Seiteninhalts, auf dem diese Änderung beruht; über neuerem Inhalt wird sie abgelehnt."
++          "en": "SHA-256 of the page content this write was made against; a write over other content is refused.",
++          "de": "SHA-256 des Seiteninhalts, auf dem diese Änderung beruht; über anderem Inhalt wird sie abgelehnt."
+         },
+         "group": "target",
+         "order": 15
+       }
+     },
+-    "content": {
++    "result": {
++      "type": "string",
++      "x-semio-ui": {
++        "widget": "hidden",
++        "label": {
++          "en": "Result content digest",
++          "de": "Prüfsumme des Ergebnisinhalts"
++        },
++        "description": {
++          "en": "SHA-256 of the page content this write leaves; applied over it, the write changes nothing.",
++          "de": "SHA-256 des Seiteninhalts nach dieser Änderung; darüber angewendet ändert sie nichts."
++        },
++        "group": "target",
++        "order": 16
++      }
++    },
++    "splices": {
+       "type": "array",
+       "items": {
+-        "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/snapshot.json#/$defs/PdfOp"
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "at",
++          "remove",
++          "insert"
++        ],
++        "properties": {
++          "at": {
++            "type": "integer",
++            "minimum": 0,
++            "x-semio-ui": {
++              "widget": "stepper",
++              "label": {
++                "en": "Position",
++                "de": "Position"
++              },
++              "description": {
++                "en": "Operator of the base content the run starts at, counted from 0.",
++                "de": "Operator des Ausgangsinhalts, an dem der Abschnitt beginnt, ab 0 gezählt."
++              },
++              "step": 1,
++              "precision": 0,
++              "group": "target",
++              "order": 10
++            }
++          },
++          "remove": {
++            "type": "integer",
++            "minimum": 0,
++            "x-semio-ui": {
++              "widget": "stepper",
++              "label": {
++                "en": "Removed operators",
++                "de": "Entfernte Operatoren"
++              },
++              "description": {
++                "en": "Number of operators of the base content that give way.",
++                "de": "Anzahl der Operatoren des Ausgangsinhalts, die weichen."
++              },
++              "step": 1,
++              "precision": 0,
++              "group": "value",
++              "order": 20
++            }
++          },
++          "insert": {
++            "type": "array",
++            "items": {
++              "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/snapshot.json#/$defs/PdfOp"
++            },
++            "x-semio-ui": {
++              "role": "value",
++              "label": {
++                "en": "Inserted operators",
++                "de": "Eingefügte Operatoren"
++              },
++              "description": {
++                "en": "Operators that take their place, in painting order.",
++                "de": "Operatoren, die an ihre Stelle treten, in Zeichenreihenfolge."
++              },
++              "group": "value",
++              "order": 30
++            }
++          }
++        }
+       },
+       "x-semio-ui": {
+         "role": "value",
+         "label": {
+-          "en": "Content operators",
+-          "de": "Inhaltsoperatoren"
++          "en": "Changed runs",
++          "de": "Geänderte Abschnitte"
+         },
+         "description": {
+-          "en": "Content stream operators with their operands, in painting order.",
+-          "de": "Operatoren des Inhaltsstroms mit ihren Operanden in Zeichenreihenfolge."
++          "en": "Runs of the page program this write replaces, in ascending order.",
++          "de": "Abschnitte des Seitenprogramms, die diese Änderung ersetzt, aufsteigend."
+         },
+         "group": "value",
+         "order": 20
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml
+@@ -31,6 +31,7 @@
+   "standards::v1_7::subsets::base::schema::mutations::set_font",
+   "standards::v1_7::subsets::base::schema::mutations::set_form",
+   "standards::v1_7::subsets::base::schema::mutations::set_image",
++  "standards::v1_7::subsets::base::schema::mutations::set_page_attributes",
+   "standards::v1_7::subsets::base::schema::mutations::set_page_box",
+   "standards::v1_7::subsets::base::schema::mutations::set_page_content",
+   "standards::v1_7::subsets::base::schema::mutations::set_page_rotation",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs
+@@ -30,6 +30,8 @@
+                         pub mod move_page;
+                         #[path = "../../✏️set-page-content/🦀️.rs"]
+                         pub mod set_page_content;
++                        #[path = "../../🧷️set-page-attributes/🦀️.rs"]
++                        pub mod set_page_attributes;
+                         #[path = "../../🔄️set-page-rotation/🦀️.rs"]
+                         pub mod set_page_rotation;
+                         #[path = "../../🖼️set-page-box/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔗️.graphql
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔗️.graphql
+@@ -61,4 +61,5 @@
+   setCatalogEntry: SetCatalogEntryMutationInput
+   removeCatalogEntry: RemoveCatalogEntryMutationInput
+   replacePage: ReplacePageMutationInput
++  setPageAttributes: SetPageAttributesMutationInput
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔣️.json
+@@ -186,6 +186,9 @@
+     },
+     {
+       "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/replace-page/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-attributes/schema.json"
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🛰️.proto
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🛰️.proto
+@@ -3,6 +3,7 @@
+ 
+ import "📥️insert-page/🛰️.proto";
+ import "🪄️replace-page/🛰️.proto";
++import "🧷️set-page-attributes/🛰️.proto";
+ import "🗑️remove-page/🛰️.proto";
+ import "📐️set-page-media-box/🛰️.proto";
+ import "✂️set-page-crop-box/🛰️.proto";
+@@ -126,5 +127,6 @@
+     SetCatalogEntryMutation set_catalog_entry = 59;
+     RemoveCatalogEntryMutation remove_catalog_entry = 60;
+     ReplacePageMutation replace_page = 61;
++    SetPageAttributesMutation set_page_attributes = 62;
+   }
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🟦️.ts
+@@ -2,6 +2,7 @@
+ 
+ import type { InsertPageMutation } from './📥️insert-page/🟦️.ts';
+ import type { ReplacePageMutation } from './🪄️replace-page/🟦️.ts';
++import type { SetPageAttributesMutation } from './🧷️set-page-attributes/🟦️.ts';
+ import type { RemovePageMutation } from './🗑️remove-page/🟦️.ts';
+ import type { SetPageMediaBoxMutation } from './📐️set-page-media-box/🟦️.ts';
+ import type { SetPageCropBoxMutation } from './✂️set-page-crop-box/🟦️.ts';
+@@ -123,4 +124,5 @@
+   | SetEncryptionMutation
+   | SetCatalogEntryMutation
+   | RemoveCatalogEntryMutation
+-  | ReplacePageMutation;
++  | ReplacePageMutation
++  | SetPageAttributesMutation;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
+@@ -7,7 +7,7 @@
+ //! form, optional content, viewer settings, metadata, identity and encryption, catalog extras —
+ //! with the retained COS lanes' object/dict/trailer edits kept as they were.
+ 
+-use crate::standards::v1_7::subsets::base::schema::diff::PdfDiff;
++use crate::standards::v1_7::subsets::base::schema::diff::{PdfDiff, PdfPageBox};
+ use crate::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfPage, PdfSnapshot};
+ use semio_framework_value::{DslValue, FromValue, ToValue};
+ use semio_plugin::{Fault, FaultCode, FaultOrigin};
+@@ -33,6 +33,7 @@
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::move_page;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_content;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
++pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_box;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::insert_content;
+@@ -93,7 +94,7 @@
+ pub use set_trailer_entry::SetTrailerEntry;
+ pub use remove_trailer_entry::RemoveTrailerEntry;
+ pub use move_page::MovePage;
+-pub use set_page_content::SetPageContent;
++pub use set_page_content::{PdfContentSplice, SetPageContent};
+ pub use set_page_rotation::SetPageRotation;
+ pub use set_page_box::SetPageBox;
+ pub use set_page_user_unit::SetPageUserUnit;
+@@ -140,6 +141,7 @@
+ pub use set_catalog_entry::SetCatalogEntry;
+ pub use remove_catalog_entry::RemoveCatalogEntry;
+ pub use replace_page::ReplacePage;
++pub use set_page_attributes::{PdfPageAttributes, SetPageAttributes};
+ //#endregion 🔖️Leaves
+ 
+ //#region 🔖️Aggregate
+@@ -209,6 +211,7 @@
+     SetCatalogEntry(SetCatalogEntry),
+     RemoveCatalogEntry(RemoveCatalogEntry),
+     ReplacePage(ReplacePage),
++    SetPageAttributes(SetPageAttributes),
+ }
+ mod history_target {
+ //! 🎯 Exact borrowed Store conflict paths for the PDF mutation vocabulary.
+@@ -345,6 +348,7 @@
+             Self::SetCatalogEntry(operation) => [Some(Text(&operation.key)), None],
+             Self::RemoveCatalogEntry(operation) => [Some(Text(&operation.key)), None],
+             Self::ReplacePage(operation) => [Some(Index(operation.index)), None],
++            Self::SetPageAttributes(operation) => [Some(Index(operation.index)), None],
+         }
+     }
+ }
+@@ -562,7 +566,62 @@
+         RemoveRule::by_key("/namedDestinations", "remove-named-destination", "name", "name"),
+     ],
+ };
++
++/// 📄️ The edits that turn the page at `index` from `held` into `next`, each carrying only its own part of the page.
++pub fn page_edits(index: usize, held: &PdfPage, next: &PdfPage) -> Vec<PdfMutation> {
++    let mut edits = Vec::new();
++    if held.media_box != next.media_box {
++        edits.push(PdfMutation::SetPageMediaBox(SetPageMediaBox { index, media_box: next.media_box }));
++    }
++    if held.crop_box != next.crop_box {
++        edits.push(PdfMutation::SetPageCropBox(SetPageCropBox { index, crop_box: next.crop_box }));
++    }
++    for (kind, before, after) in [(PdfPageBox::Bleed, held.bleed_box, next.bleed_box), (PdfPageBox::Trim, held.trim_box, next.trim_box), (PdfPageBox::Art, held.art_box, next.art_box)] {
++        if before != after {
++            edits.push(PdfMutation::SetPageBox(SetPageBox { index, kind, rect: after }));
++        }
++    }
++    if held.rotate != next.rotate {
++        edits.push(PdfMutation::SetPageRotation(SetPageRotation { index, rotation: next.rotate.rem_euclid(360) as u16 }));
++    }
++    if held.user_unit != next.user_unit {
++        edits.push(PdfMutation::SetPageUserUnit(SetPageUserUnit { index, user_unit: next.user_unit }));
++    }
++    if held.content != next.content {
++        edits.push(PdfMutation::SetPageContent(SetPageContent::between(index, &held.content, &next.content)));
++    }
++    let (before, after) = (&held.annotations, &next.annotations);
++    let prefix = before.iter().zip(after).take_while(|(before, after)| before == after).count();
++    let rest = before.len().min(after.len()) - prefix;
++    let suffix = before.iter().rev().zip(after.iter().rev()).take(rest).take_while(|(before, after)| before == after).count();
++    let (gone, come) = (before.len() - prefix - suffix, after.len() - prefix - suffix);
++    for offset in 0..gone.min(come) {
++        if before[prefix + offset] != after[prefix + offset] {
++            edits.push(PdfMutation::SetAnnotation(SetAnnotation { index, at: prefix + offset, annotation: after[prefix + offset].clone() }));
++        }
++    }
++    edits.extend((come..gone).rev().map(|offset| PdfMutation::RemoveAnnotation(RemoveAnnotation { index, at: prefix + offset })));
++    edits.extend((gone..come).map(|offset| PdfMutation::InsertAnnotation(InsertAnnotation { index, at: prefix + offset, annotation: after[prefix + offset].clone() })));
++    let attributes = PdfPageAttributes::of(next);
++    if PdfPageAttributes::of(held) != attributes {
++        edits.push(PdfMutation::SetPageAttributes(SetPageAttributes { index, attributes }));
++    }
++    edits
++}
+ 
++/// 📃️ A value set, inserted or removed inside one page: the edits of exactly the parts that changed.
++fn page_lane(snapshot: &PdfSnapshot, rest: &[String], edit: Edit) -> Result<Vec<PdfMutation>, Fault> {
++    let Some((first, tail)) = rest.split_first() else { return Err(refused("pdf-edit.lane-operation", "edit the items of this list one by one")) };
++    let index = position(first, snapshot.pages.len(), false)?;
++    let held = &snapshot.pages[index];
++    let mut value = held.to_value();
++    match edit {
++        Edit::Set(next) if tail.is_empty() => value = next,
++        edit => edit_at(&mut value, tail, edit)?,
++    }
++    Ok(page_edits(index, held, &decode(value)?))
++}
++
+ /// 🏷️ A keyed document lane edited at `/<index>/<key field>` or as a whole row: an item whose key changed keeps its position under the new key,
+ /// so the edit is the removal of the old key plus the set of the renamed item at the same position; an unchanged key is one set.
+ macro_rules! rename_in_place {
+@@ -606,7 +665,7 @@
+ }
+ 
+ /// 🎯️ The edits the table cannot express: a whole-value lane set, inserted or removed as a whole (an absent optional lane has no
+-/// pointer for the table to read), the retained COS lanes whose kinds take the row apart, and a page moved to another position.
++/// pointer for the table to read), the retained COS lanes whose kinds take the row apart, a value inside one page, and a page moved to another position.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn special_edit(event: &SnapshotEditEvent, snapshot: &PdfSnapshot) -> Result<Option<Vec<PdfMutation>>, Fault> {
+     if let SnapshotEditEvent::RenameKey { path, key } = event {
+@@ -650,6 +709,7 @@
+         "colorSpaces" if renames(rest, &edit, "name") => rename_in_place!(&snapshot.color_spaces, rest, edit, name, RemoveColorSpace, SetColorSpace, color_space),
+         "properties" if renames(rest, &edit, "name") => rename_in_place!(&snapshot.properties, rest, edit, name, RemoveProperties, SetProperties, properties),
+         "namedDestinations" if renames(rest, &edit, "name") => rename_in_place!(&snapshot.named_destinations, rest, edit, name, RemoveNamedDestination, SetNamedDestination, destination),
++        "pages" if rest.len() > 1 || (rest.len() == 1 && matches!(edit, Edit::Set(_))) => page_lane(snapshot, rest, edit),
+         _ => return Ok(None),
+     }?;
+     Ok(Some(leaves))
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+@@ -33,13 +33,15 @@
+         PdfMutation::SetCatalogEntry(set_catalog_entry::SetCatalogEntry { key: "Marker".into(), value: PdfObject::Int(7), index: None }),
+         PdfMutation::SetTrailerEntry(SetTrailerEntry { key: "Marker".into(), value: PdfObject::Bool(true), index: None }),
+         PdfMutation::ReplacePage(replace_page::ReplacePage { index: 0, page: PdfPage::new(10.0, 20.0) }),
++        PdfMutation::SetPageContent(SetPageContent::over(&base, 0, pdf_content([PdfOp::Save, PdfOp::Restore]))),
++        PdfMutation::SetPageAttributes(SetPageAttributes { index: 0, attributes: PdfPageAttributes { thumbnail: Some("Im1".into()), duration: Some(2.0), ..PdfPageAttributes::default() } }),
+     ]
+ }
+ 
+ #[test]
+ fn every_kind_is_declared_once_in_declaration_order() {
+     let kinds = pdf_mutation_kinds();
+-    assert_eq!(kinds.len(), 61);
++    assert_eq!(kinds.len(), 62);
+     assert_eq!(kinds.len(), text::TEXT_OPCODE_REGISTRY.len());
+     let mut seen = std::collections::HashSet::new();
+     for (descriptor, (pascal, _)) in kinds.iter().zip(text::TEXT_OPCODE_REGISTRY) {
+@@ -142,7 +144,7 @@
+     assert_eq!(fault.code.as_str(), "stdio.pdf.unknown-field");
+     assert!(format!("{fault:?}").contains("titel"), "the fault names the field as its {{field}} parameter");
+     assert!(matches!(set("/info/title", "net".to_string().to_value()).unwrap().as_slice(), [PdfMutation::SetInfo(SetInfo { info })] if info.title.as_deref() == Some("net")), "an absent optional field is created");
+-    assert!(matches!(set("/pages/1/rotate", 90i64.to_value()).unwrap().as_slice(), [PdfMutation::ReplacePage(ReplacePage { index: 1, .. })]));
++    assert!(matches!(set("/pages/1/rotate", 90i64.to_value()).unwrap().as_slice(), [PdfMutation::SetPageRotation(SetPageRotation { index: 1, rotation: 90 })]));
+     assert!(set("/language", None::<String>.to_value()).unwrap().is_empty(), "an unchanged lane needs no leaf");
+     assert!(matches!(set("/colorSpaces/1", space("B2").to_value()).unwrap().as_slice(), [PdfMutation::RemoveColorSpace(RemoveColorSpace { name }), PdfMutation::SetColorSpace(SetColorSpace { index: Some(1), .. })] if name == "B"), "a renamed row keeps its position");
+     assert!(matches!(set("/colorSpaces/1/name", "B2".to_string().to_value()).unwrap().as_slice(), [PdfMutation::RemoveColorSpace(_), PdfMutation::SetColorSpace(SetColorSpace { index: Some(1), .. })]));
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🔗️.graphql
+@@ -0,0 +1,16 @@
++# 🧷️ Direct set-page-attributes GraphQL payload.
++input SetPageAttributesMutationInput {
++  index: Int
++  attributes: PdfPageAttributesInput
++}
++
++input PdfPageAttributesInput {
++  transition: [PdfDictEntryInput!]
++  duration: Float
++  thumbnail: String
++  metadata: String
++  structParents: Int
++  group: PdfTransparencyGroupInput
++  additionalActions: [PdfDictEntryInput!]
++  extra: [PdfDictEntryInput!]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🔣️.json
+@@ -0,0 +1,27 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes",
++  "semanticKind": "set-page-attributes",
++  "displayName": "Set Page Attributes",
++  "emoji": "🧷️",
++  "aggregateVariant": "SetPageAttributes",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": "set-page-attributes",
++  "binaryTag": 61,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "detect",
++  "outcomeClasses": [
++    "applied",
++    "rejected"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "typescript",
++    "graphql",
++    "protobuf",
++    "json-schema",
++    "text",
++    "binary"
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🛰️.proto
+@@ -0,0 +1,21 @@
++syntax = "proto3";
++package semio.s_stdio_pdf_1_7.mutation.set_page_attributes;
++
++import "../../📸️snapshot/🛰️.proto";
++
++// 🧷️ Direct set-page-attributes protobuf payload.
++message SetPageAttributesMutation {
++  uint64 index = 1;
++  PdfPageAttributes attributes = 2;
++}
++
++message PdfPageAttributes {
++  repeated PdfDictEntry transition = 1;
++  optional double duration = 2;
++  optional string thumbnail = 3;
++  optional string metadata = 4;
++  optional uint32 struct_parents = 5;
++  PdfTransparencyGroup group = 6;
++  repeated PdfDictEntry additional_actions = 7;
++  repeated PdfDictEntry extra = 8;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🟦️.ts
+@@ -0,0 +1,8 @@
++/** 🧷️ Direct set-page-attributes TypeScript payload. */
++import type { PdfPage } from '../../📸️snapshot/📄️document/🟦️.ts';
++export interface SetPageAttributesMutation {
++  mutation: 'setPageAttributes';
++  index: number;
++  attributes: PdfPageAttributes;
++}
++export type PdfPageAttributes = Pick<PdfPage, 'transition' | 'duration' | 'thumbnail' | 'metadata' | 'structParents' | 'group' | 'additionalActions' | 'extra'>;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🦀️.rs
+@@ -0,0 +1,100 @@
++//! 🧷️ Authoritative PDF mutation payload, diff, inverse, and tests for `set-page-attributes`.
++
++use crate::standards::v1_7::subsets::base::schema::diff::{self, PdfDiff};
++use crate::standards::v1_7::subsets::base::schema::snapshot::*;
++use protocol::{MutationKind, MutationOutcome, SemanticDescriptor};
++
++//#region 🔖️Mutation
++/// 🏷️ The entries of a page dictionary that are neither a box, the rotation, the user unit, the program nor the annotations.
++#[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++pub struct PdfPageAttributes {
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub transition: Option<Vec<PdfDictEntry>>,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub duration: Option<f64>,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub thumbnail: Option<String>,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub metadata: Option<String>,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub struct_parents: Option<u32>,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub group: Option<PdfTransparencyGroup>,
++    #[value(default, skip_serializing_if = "Vec::is_empty")]
++    pub additional_actions: Vec<PdfDictEntry>,
++    #[value(default, skip_serializing_if = "Vec::is_empty")]
++    pub extra: Vec<PdfDictEntry>,
++}
++
++impl PdfPageAttributes {
++    /// 📥️ The attributes `page` holds.
++    pub fn of(page: &PdfPage) -> Self {
++        Self {
++            transition: page.transition.clone(),
++            duration: page.duration,
++            thumbnail: page.thumbnail.clone(),
++            metadata: page.metadata.clone(),
++            struct_parents: page.struct_parents,
++            group: page.group.clone(),
++            additional_actions: page.additional_actions.clone(),
++            extra: page.extra.clone(),
++        }
++    }
++
++    /// 📤️ Makes `page` hold these attributes.
++    pub fn write(&self, page: &mut PdfPage) {
++        page.transition.clone_from(&self.transition);
++        page.duration = self.duration;
++        page.thumbnail.clone_from(&self.thumbnail);
++        page.metadata.clone_from(&self.metadata);
++        page.struct_parents = self.struct_parents;
++        page.group.clone_from(&self.group);
++        page.additional_actions.clone_from(&self.additional_actions);
++        page.extra.clone_from(&self.extra);
++    }
++}
++
++#[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[mutation_leaf(contract = ::protocol)]
++#[value(rename_all = "camelCase")]
++pub struct SetPageAttributes {
++    pub index: usize,
++    pub attributes: PdfPageAttributes,
++}
++
++impl<Op> MutationKind<PdfSnapshot, Op> for SetPageAttributes
++where
++    Op: protocol::Mutation<PdfSnapshot, Diff = PdfDiff> + From<SetPageAttributes>,
++{
++    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "set", entity: "page-attributes", kind: "set-page-attributes", record: "Set" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        semio_ui_locale::LocalizedLabel::native(&format!("Set page {} attributes", self.index), &format!("Eigenschaften von Seite {} setzen", self.index))
++    }
++
++    fn target(&self) -> Vec<String> {
++        vec![self.index.to_string()]
++    }
++}
++
++impl<Op> protocol::ColdMutationKind<PdfSnapshot, Op> for SetPageAttributes
++where
++    Op: protocol::ColdMutation<PdfSnapshot, ReferenceDiff = PdfDiff> + From<SetPageAttributes>,
++{
++    fn diff(&self, base: &PdfSnapshot) -> MutationOutcome<PdfDiff> {
++        let Some(held) = base.pages.get(self.index) else {
++            return MutationOutcome::error("mutation.target-missing", format!("Page {} does not exist.", self.index), [self.index.to_string()]);
++        };
++        let mut page = held.clone();
++        self.attributes.write(&mut page);
++        diff::outcome_over(base, diff::diff_replace_page(base, self.index, &page))
++    }
++    fn inverse(&self, base: &PdfSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++        Ok(base.pages.get(self.index).map(|page| Op::from(SetPageAttributes { index: self.index, attributes: PdfPageAttributes::of(page) })).into_iter().collect())
++    }
++}
++
++//#endregion 🔖️Mutation
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🧬️schema/🔣️.json
+@@ -0,0 +1,201 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-attributes/schema.json",
++  "title": "SetPageAttributes",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "mutation",
++    "index",
++    "attributes"
++  ],
++  "properties": {
++    "mutation": {
++      "const": "setPageAttributes",
++      "description": "Aggregate discriminator spliced in by PdfMutation; absent when the payload stands alone."
++    },
++    "index": {
++      "type": "integer",
++      "minimum": 0,
++      "x-semio-ui": {
++        "widget": "stepper",
++        "label": {
++          "en": "Page",
++          "de": "Seite"
++        },
++        "description": {
++          "en": "Index of the page, counted from 0.",
++          "de": "Index der Seite, ab 0 gezählt."
++        },
++        "step": 1,
++        "precision": 0,
++        "group": "target",
++        "order": 10
++      }
++    },
++    "attributes": {
++      "type": "object",
++      "additionalProperties": false,
++      "properties": {
++        "transition": {
++          "anyOf": [
++            {
++              "type": "array",
++              "items": {
++                "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/snapshot.json#/$defs/PdfDictEntry"
++              }
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "x-semio-ui": {
++            "label": {
++              "en": "Page transition",
++              "de": "Seitenübergang"
++            }
++          }
++        },
++        "duration": {
++          "anyOf": [
++            {
++              "$ref": "https://json.schemas.assets.semio-tech.com/framework/value/schema.json#/$defs/Binary64Transport"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "x-semio-ui": {
++            "widget": "stepper",
++            "label": {
++              "en": "Display duration",
++              "de": "Anzeigedauer"
++            },
++            "description": {
++              "en": "Seconds the page is shown during a presentation.",
++              "de": "Sekunden, die die Seite in einer Präsentation angezeigt wird."
++            },
++            "unit": "s"
++          }
++        },
++        "thumbnail": {
++          "anyOf": [
++            {
++              "type": "string"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "x-semio-ui": {
++            "widget": "text",
++            "label": {
++              "en": "Thumbnail",
++              "de": "Seitenminiatur"
++            }
++          }
++        },
++        "metadata": {
++          "anyOf": [
++            {
++              "type": "string"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "x-semio-ui": {
++            "widget": "text",
++            "label": {
++              "en": "Metadata stream",
++              "de": "Metadatenstrom"
++            }
++          }
++        },
++        "structParents": {
++          "anyOf": [
++            {
++              "type": "integer",
++              "minimum": 0
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "x-semio-ui": {
++            "widget": "stepper",
++            "label": {
++              "en": "Structure parents",
++              "de": "Strukturelternschlüssel"
++            },
++            "description": {
++              "en": "Key into the structural parent tree for the page's content.",
++              "de": "Schlüssel in den Strukturelternbaum für den Seiteninhalt."
++            }
++          }
++        },
++        "group": {
++          "anyOf": [
++            {
++              "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/snapshot.json#/$defs/PdfTransparencyGroup"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "x-semio-ui": {
++            "label": {
++              "en": "Transparency group",
++              "de": "Transparenzgruppe"
++            }
++          }
++        },
++        "additionalActions": {
++          "type": "array",
++          "items": {
++            "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/snapshot.json#/$defs/PdfDictEntry"
++          },
++          "x-semio-ui": {
++            "label": {
++              "en": "Additional actions",
++              "de": "Zusätzliche Aktionen"
++            },
++            "description": {
++              "en": "Trigger events (AA) and the actions they run.",
++              "de": "Auslöseereignisse (AA) und die ausgeführten Aktionen."
++            }
++          }
++        },
++        "extra": {
++          "type": "array",
++          "items": {
++            "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/snapshot.json#/$defs/PdfDictEntry"
++          },
++          "x-semio-ui": {
++            "label": {
++              "en": "Additional entries",
++              "de": "Weitere Einträge"
++            },
++            "description": {
++              "en": "Dictionary entries without a dedicated field, kept verbatim.",
++              "de": "Wörterbucheinträge ohne eigenes Feld, unverändert erhalten."
++            }
++          }
++        }
++      },
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Page attributes",
++          "de": "Seiteneigenschaften"
++        },
++        "description": {
++          "en": "Transition, display duration, thumbnail, metadata, structure key, transparency group, actions and further entries of the page.",
++          "de": "Übergang, Anzeigedauer, Miniatur, Metadaten, Strukturschlüssel, Transparenzgruppe, Aktionen und weitere Einträge der Seite."
++        },
++        "group": "value",
++        "order": 20
++      }
++    }
++  }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧾️vt/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧾️vt/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -27,6 +27,7 @@
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::move_page;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_content;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_box;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_annotation;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/📜️artifact-definition.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/📜️artifact-definition.json
+@@ -427,6 +427,11 @@
+     },
+     {
+       "id": "s.stdio.pdf.mutation.replace-page.v1",
++      "status": "implemented",
++      "executable_registration": false
++    },
++    {
++      "id": "s.stdio.pdf.mutation.set-page-attributes.v1",
+       "status": "implemented",
+       "executable_registration": false
+     },
+@@ -975,6 +980,7 @@
+       "s.stdio.pdf.mutation.set-catalog-entry.v1",
+       "s.stdio.pdf.mutation.remove-catalog-entry.v1",
+       "s.stdio.pdf.mutation.replace-page.v1",
++      "s.stdio.pdf.mutation.set-page-attributes.v1",
+       "s.stdio.pdf.mutation.pdf14-insert-page.v1",
+       "s.stdio.pdf.mutation.pdf14-remove-page.v1",
+       "s.stdio.pdf.mutation.pdf14-move-page.v1",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🗄️stdio.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🗄️stdio.json
+@@ -691,6 +691,7 @@
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-optional-content/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/👁️set-optional-content/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-outlines/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📑️set-outlines/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-output-intents/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🏳️set-output-intents/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-attributes/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-box/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🖼️set-page-box/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-content/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-crop-box/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✂️set-page-crop-box/🧬️schema/🔣️.json",

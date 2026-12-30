@@ -31,6 +31,7 @@
     },
     "newBeamSpan": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Beam span L_b",

@@ -13,6 +13,7 @@ import { runPhysicalCapacityCommandV1 } from "../../🌡️host-capacity/⌨️c
 import { readDiskWatermarkStateV1 } from "../../🌡️host-capacity/🧹️disk-watermark/🟦️.ts";
 import policy from "../🔣️.json" with { type: "json" };
 import{backgroundPromotionEnvironmentV1,backgroundRefreshCommandV1}from"./🌡️background/🟦️.ts";
+import{sizedPublicationV1}from"../🔁️promoter/🎟️capacity/🟦️.ts";
 
 const capacityProtocol = capacitySchema.definitions.Protocol.const;
 type RefreshPortsV1 = Readonly<{
@@ -65,7 +66,7 @@ export async function refreshWithCapacityV1(
   try {
     return await (ports.run ?? runPhysicalCapacityCommandV1)(directory, {
       id: randomBytes(16).toString("base64url"), address: agentSessionAddressV1(session), weight: session.budget.weight, language,
-    }, [`--memory=${policy.promotion.verify.stageMegabytes}`, `--class=${policy.light.refreshClass}`, "--elastic"],
+    }, [`--memory=${Math.min(policy.promotion.verify.stageMegabytes,sizedPublicationV1(directory,environment,policy.promotion.verify.publicationMegabytes).megabytes)}`, `--class=${policy.light.refreshClass}`, "--elastic"],
     [process.execPath, script, ...argv], admitted, undefined, AbortSignal.any([signal, wait.signal]), () => clearTimeout(deadline));
   } finally {
     clearTimeout(deadline);

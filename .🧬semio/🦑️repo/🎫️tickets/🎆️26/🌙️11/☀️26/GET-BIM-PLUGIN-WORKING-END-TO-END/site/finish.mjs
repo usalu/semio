@@ -13,6 +13,7 @@ const walk = folder => readdirSync(folder, { recursive: true }).map(String).filt
 const made = () => walk(out).filter(name => !held.has(name.split("/")[0]));
 /** 🕰️ The folders of the deployment before stay, so a page opened or cached before this one still finds its own files and never another's. */
 const record = join(out, "release.json"), before = existsSync(record) ? JSON.parse(readFileSync(record, "utf8")) : null;
+if (before) kept({ trees: [], large: {} }, before);
 const held = new Set([".git", "CNAME", "README.md", "LICENSE", ...(before?.trees ?? []).map(tree => tree.slice(1, -1))]);
 for (const name of existsSync(out) ? readdirSync(out) : []) if (!held.has(name)) { rmSync(join(out, name), { recursive: true, force: true }); }
 mkdirSync(out, { recursive: true });

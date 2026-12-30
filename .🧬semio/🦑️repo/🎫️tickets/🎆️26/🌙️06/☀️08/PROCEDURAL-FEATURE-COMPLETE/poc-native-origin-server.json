@@ -1,0 +1,49 @@
+[
+  {
+    "path": "/",
+    "status": 200,
+    "body": "parent index"
+  },
+  {
+    "path": "/sw.js",
+    "status": 200,
+    "body": "parent worker"
+  },
+  {
+    "path": "/candidate/",
+    "status": 200,
+    "body": "stage index"
+  },
+  {
+    "path": "/candidate/assets/entry.js?build=frozen",
+    "status": 200,
+    "body": "stage entry"
+  },
+  {
+    "path": "/candidate/assets/entry.js",
+    "method": "HEAD",
+    "status": 200,
+    "body": "",
+    "length": 11
+  },
+  {
+    "path": "/candidate/assets/absent.css",
+    "status": 404,
+    "body": "stage missing"
+  },
+  {
+    "path": "/outside.css",
+    "status": 404,
+    "body": "parent missing"
+  },
+  {
+    "path": "/%2egit/config",
+    "status": 403,
+    "body": ""
+  },
+  {
+    "path": "/candidate/escape/sw.js",
+    "status": 404,
+    "body": "stage missing"
+  }
+]

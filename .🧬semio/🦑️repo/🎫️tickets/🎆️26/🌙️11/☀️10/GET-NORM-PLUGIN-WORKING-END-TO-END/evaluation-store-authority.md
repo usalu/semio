@@ -1,0 +1,9 @@
+# Evaluation Store Authority
+
+The actual DIN editor test executable compiled offline with locked inputs, and two routing laws passed. The first funded law overflowed the default native Rust test thread. The same SHA-256-verified executable reached every funded law with a 16 MiB test thread and reported the identical Store read invariant under populated zones, an empty-zone read and cancellation (20261221T003450116Z-47074-h7ts7c, 20261221T003608794Z-53119-3tyvgf).
+
+The mounted typed dispatch independently assigns the application operation with its typed slot and reads its generation from the Store. It borrows the physical source binding from the active job to take custody of the original committed read. The registered fixture's physical request uses operation 97146 and generation 17. Requiring those caller values to equal the business operation and Store generation in the read worker refused an otherwise authentic command.
+
+The worker still requires the exact original physical binding to enter any work turn, then revalidates the captured Store authority against the business generation and revision and checks the physical snapshot pointer. The read unit fixture now uses independently assigned physical and business identities and verifies a distinct physical caller, a wrong snapshot and a superseded Store cursor are refused. The existing cancellation cuts keep their leased root guard.
+
+The [SQLite and source regression check](evaluation-store-authority-law.py) failed before the production guard changed (20261221T003957859Z-69797-9zetdi) and passed with all five cases after the edit (20261221T004026814Z-71437-2c42jl). The exact owner changed from `e267cc98318fc6dc099fbff5e5bd5bb4b74d7d2c565bdd3a33e653a4a710c5d0` to `aa147b18090a044ac61c8792d588376c61db0e9732319ea74bb633164e4bf1d6` (20261221T004007346Z-70408-zm48k9). The refreshed actual DIN and hosted Play tests supply the integration verdict.

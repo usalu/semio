@@ -5,7 +5,7 @@ import{lstat}from"node:fs/promises";
 import{join,resolve}from"node:path";
 import{changeJournalDirectoryV1,connectChangeJournalV1}from"../../../../../🏗️build/🏡️resident/📜️journal/🟦️.ts";
 import{renderChangeRefusalV1,readChangeStateV1,type ChangeRowV1}from"../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🟦️.ts";
-import type{ChangeJournalClientV1}from"../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧭️client/🟦️.ts";
+import{CHANGE_JOURNAL_VARIABLE_V1,type ChangeJournalClientV1}from"../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧭️client/🟦️.ts";
 import type{FilesystemJournalChangeV1,FilesystemJournalControlV1}from"../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📥️journal/🟦️.ts";
 
 /** 🗺️ Closed Source exclusions of the sealing consumer; the host journal reports everything else. */
@@ -32,9 +32,12 @@ export function requireJournalCoversSourceV1(exclude:Readonly<{rooted:readonly s
  if(hidden.length)throw refuseCachingV1("failed","graph.the-host-journal-never-reports-regions-the",{hidden:hidden.slice(0,5).join(", ")});
 }
 
+/** 🎚️ The environment the observation asks the journal with. It needs a stream of changes and has nothing to compare with, so it asks the journal by name where the switch is not set; a change the event service of the system loses without a notice stays unseen here. */
+export const workspaceWatchEnvironmentV1=(environment:Readonly<Record<string,string|undefined>>,binary:string):Readonly<Record<string,string|undefined>>=>({...environment,[CHANGE_JOURNAL_VARIABLE_V1]:environment[CHANGE_JOURNAL_VARIABLE_V1]??"on",SEMIO_REPO_WATCH_BINARY:binary});
+
 /** 🔭️ Observes the workspace through the one host change journal (started on demand, shared with every other consumer): delivery polls the log, a flush is a fenced read, and a journal that cannot vouch is a terminal failure of the observation. */
 export async function createRepositoryWorkspaceWatcherV1(root:string,policy:RepositoryWorkspaceWatchPolicyV1,binary:string,control:FilesystemJournalControlV1,ports:Readonly<{journal?:ChangeJournalClientV1;environment?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;startupControl?:Pick<FilesystemJournalControlV1,"signal"|"remainingMilliseconds">}>={}):Promise<RepositoryWorkspaceWatcherV1>{
- const signal=ports.signal??control.signal,limits=schema.definitions.Protocol.const,workspace=resolve(root),environment={...(ports.environment??process.env),SEMIO_REPO_WATCH_BINARY:binary};
+ const signal=ports.signal??control.signal,limits=schema.definitions.Protocol.const,workspace=resolve(root),environment=workspaceWatchEnvironmentV1(ports.environment??process.env,binary);
  const excluded=(path:string)=>isOpaqueSourcePathV1(path)||policy.roots.some(prefix=>path===prefix||path.startsWith(prefix+"/"))||path.split("/").some(part=>policy.names.includes(part));
  const check=()=>{control.signal.throwIfAborted();signal.throwIfAborted();const remaining=control.remainingMilliseconds();if(remaining!==null&&(!Number.isFinite(remaining)||remaining<=0))throw refuseCachingV1("failed","graph.original-workspace-observation-deadline-exhausted");};
  check();const rootStatus=await lstat(workspace);if(rootStatus.isSymbolicLink()||!rootStatus.isDirectory())throw refuseCachingV1("invalid","graph.no-follow-workspace-observation-root-required");

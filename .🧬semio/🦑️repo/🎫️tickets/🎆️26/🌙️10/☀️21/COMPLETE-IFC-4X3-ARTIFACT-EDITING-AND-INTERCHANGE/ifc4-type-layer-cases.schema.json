@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","required":["id","accept"],"additionalProperties":false,"properties":{"id":{"enum":["original","shared-set","ambiguous-association","ambiguous-occurrence","bad-layer","negative-underflow","negative-zero","positive-zero","unknown-unit","stale"]},"accept":{"type":"boolean"}}}}

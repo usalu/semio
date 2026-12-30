@@ -2,17 +2,22 @@
 
 use semio_s_artifact_norm_en1993_model::{LoadApplication, MomentDiagram, SteelMaterial, SteelMember, SteelSection};
 use semio_s_plugin_norm_mechanics as mech;
+use std::cell::Cell;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 
 const LTB_STRIDE: usize = 4;
 const STORE_LIMIT: usize = 4096;
 
+/// 🧷️ The most lateral restraints between the ends of a member whose mode is solved: the kernel solves dense matrices that grow with the square of the restraints, and no drawing shows more half waves.
+pub const RESTRAINTS_SOLVED: usize = 64;
+
 /// 🌀️ Critical moment per unit of peak moment and the lateral displacement (with the twist at half the section height) at the fraction `at` of the member length.
 pub type LtbMode = (f64, Vec<(f64, f64)>);
 
-static SOLVES: AtomicUsize = AtomicUsize::new(0);
+thread_local! {
+    static SOLVES: Cell<usize> = const { Cell::new(0) };
+}
 
 static STORE: LazyLock<Mutex<HashMap<ModeKey, Arc<Option<LtbMode>>>>> = LazyLock::new(Default::default);
 
@@ -31,9 +36,9 @@ impl ModeKey {
     }
 }
 
-/// 🔢️ How many eigen solves ran so far: the hook of the laws that a paint solves nothing.
+/// 🔢️ How many eigen solves the calling thread ran so far: the hook of the laws that a paint solves nothing, whatever other threads solve meanwhile.
 pub fn solves() -> usize {
-    SOLVES.load(Ordering::SeqCst)
+    SOLVES.get()
 }
 
 fn moments(member: &SteelMember, m_ed: f64) -> (Vec<(f64, f64)>, Vec<(f64, f64)>) {
@@ -49,18 +54,27 @@ fn moments(member: &SteelMember, m_ed: f64) -> (Vec<(f64, f64)>, Vec<(f64, f64)>
     }
 }
 
-/// 🦋️ A fresh solve of the lateral-torsional mode for the peak moment `m_ed` (fork ends, the declared diagram, load height and restraints every `ltbRestraintSpacing`): never reads or writes the store.
+/// 🧷️ The lateral restraints between the ends of `member` at its entered spacing.
+pub fn restraint_count(member: &SteelMember) -> usize {
+    let (spacing, inner) = (member.ltb_restraint_spacing, member.length - 1e-6);
+    if spacing <= 1e-6 || spacing >= inner { 0 } else { ((inner / spacing).ceil() as usize).saturating_sub(1) }
+}
+
+/// 🦋️ A fresh solve of the lateral-torsional mode for the peak moment `m_ed` (fork ends, the declared diagram, load height and restraints every `ltbRestraintSpacing`), `None` beyond [`RESTRAINTS_SOLVED`]: never reads or writes the store.
 pub fn solve(member: &SteelMember, section: &SteelSection, material: &SteelMaterial, m_ed: f64) -> Option<LtbMode> {
-    SOLVES.fetch_add(1, Ordering::SeqCst);
+    let restraints = restraint_count(member);
+    if restraints > RESTRAINTS_SOLVED {
+        return None;
+    }
+    SOLVES.set(SOLVES.get() + 1);
     let l = member.length;
-    let spacing = member.ltb_restraint_spacing;
     let (moment, line_load) = moments(member, m_ed);
     let height = match member.load_application {
         LoadApplication::TopFlange => section.h / 2.0,
         LoadApplication::BottomFlange => -section.h / 2.0,
         _ => 0.0,
     };
-    let restraints = if spacing > 1e-6 && spacing < l - 1e-6 { (1..).map(|k| k as f64 * spacing).take_while(|x| *x < l - 1e-6).map(|x| mech::LtbRestraint { x, lateral: true, twist: true }).collect() } else { Vec::new() };
+    let restraints = (1..=restraints).map(|k| mech::LtbRestraint { x: k as f64 * member.ltb_restraint_spacing, lateral: true, twist: true }).collect();
     let ltb = mech::LtbMember {
         length: l,
         e: material.e_modulus,
@@ -103,3 +117,7 @@ pub fn settle(member: &SteelMember, section: &SteelSection, material: &SteelMate
 pub fn settled(member: &SteelMember, section: &SteelSection, material: &SteelMaterial) -> Option<Arc<Option<LtbMode>>> {
     STORE.lock().ok()?.get(&ModeKey::of(member, section, material)).cloned()
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod unit;

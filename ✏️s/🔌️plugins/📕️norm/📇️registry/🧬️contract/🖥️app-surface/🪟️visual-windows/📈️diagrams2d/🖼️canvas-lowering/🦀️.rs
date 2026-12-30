@@ -83,8 +83,20 @@ pub fn nice_ticks(lo: f64, hi: f64, target: usize) -> Vec<f64> {
     ticks_with_step(lo, hi, step)
 }
 
-/// 📏️ Multiples of `step` inside `[lo, hi]`.
+/// 🧮️ Most ticks of one axis.
+pub const TICKS_MAX: usize = 200;
+
+/// ✅️ Whether `step` marks `[lo, hi]` with at most [`TICKS_MAX`] ticks.
+pub fn step_fits(lo: f64, hi: f64, step: f64) -> bool {
+    let count = (hi - lo) / step;
+    count >= 0.0 && count < TICKS_MAX as f64
+}
+
+/// 📏️ Multiples of `step` inside `[lo, hi]`; none when the step does not fit the range.
 pub fn ticks_with_step(lo: f64, hi: f64, step: f64) -> Vec<f64> {
+    if !step_fits(lo, hi, step) {
+        return Vec::new();
+    }
     let first = (lo / step - 1e-9).ceil() as i64;
     let last = (hi / step + 1e-9).floor() as i64;
     (first..=last).map(|i| if i == 0 { 0.0 } else { i as f64 * step }).collect()
@@ -142,7 +154,8 @@ impl AxisMap {
     pub fn ticks(&self, rule: &TickRule, minor: bool) -> Vec<f64> {
         match (rule, self.scale) {
             (TickRule::Explicit { values }, _) => values.iter().copied().filter(|v| *v >= self.lo && *v <= self.hi).collect(),
-            (TickRule::Step { step }, _) => ticks_with_step(self.lo, self.hi, *step),
+            (TickRule::Step { step }, _) if step_fits(self.lo, self.hi, *step) => ticks_with_step(self.lo, self.hi, *step),
+            (TickRule::Step { .. }, _) => nice_ticks(self.lo, self.hi, 6),
             (TickRule::Auto, AxisScale::Log10) => log_ticks(self.lo, self.hi, minor),
             (TickRule::Auto, _) => nice_ticks(self.lo, self.hi, ((self.p1 - self.p0).abs() / 64.0).round().max(2.0) as usize),
         }
@@ -221,6 +234,17 @@ impl Json {
         format!("[{red:.4},{green:.4},{blue:.4},{:.4}]", a.clamp(0.0, 1.0))
     }
 
+    /// 🖋️ The colour of one paint; a neutral of the diagram also names the theme ink the canvas host paints instead, so it stays legible on every appearance.
+    fn colour(c: [u8; 3], a: f64) -> String {
+        let ink = [LIGHT_INK, DARK_INK].iter().find_map(|ink| match c {
+            _ if c == ink.text => Some(("foreground", a)),
+            _ if c == ink.axis => Some(("foreground", a * 0.8)),
+            _ if c == ink.grid => Some(("muted", a * 0.35)),
+            _ => None,
+        });
+        ink.map_or_else(|| Self::rgba(c, a), |(role, alpha)| format!("{},\"ink\":{{\"role\":\"{role}\",\"alpha\":{}}}", Self::rgba(c, a), Self::num(alpha)))
+    }
+
     fn point(p: [f64; 2]) -> String {
         format!("[{},{}]", Self::num(p[0]), Self::num(p[1]))
     }
@@ -246,6 +270,9 @@ struct Ink {
     grid: [u8; 3],
 }
 
+const LIGHT_INK: Ink = Ink { text: [20, 20, 20], axis: [60, 60, 60], grid: [205, 205, 205] };
+const DARK_INK: Ink = Ink { text: [235, 235, 235], axis: [200, 200, 200], grid: [90, 90, 90] };
+
 struct Paint {
     fill: Option<([u8; 3], f64)>,
     stroke: Option<([u8; 3], f64, Dash, f64)>,
@@ -259,7 +286,7 @@ fn path_layer(id: &str, segs: &[Seg], paint: &Paint) -> String {
     };
     let mut out = format!("{{\"id\":{},\"kind\":\"path\",\"segments\":[{}]", Json::text(id), segs.iter().map(seg).collect::<Vec<_>>().join(","));
     if let Some((c, a)) = paint.fill {
-        out.push_str(&format!(",\"fill\":{{\"kind\":\"solid\",\"color\":{}}}", Json::rgba(c, a)));
+        out.push_str(&format!(",\"fill\":{{\"kind\":\"solid\",\"color\":{}}}", Json::colour(c, a)));
     }
     if let Some((c, w, dash, a)) = paint.stroke {
         let pattern = match dash {
@@ -267,7 +294,7 @@ fn path_layer(id: &str, segs: &[Seg], paint: &Paint) -> String {
             Dash::Dashed => "[8,5]",
             Dash::Dotted => "[1.5,4]",
         };
-        out.push_str(&format!(",\"stroke\":{{\"color\":{},\"width\":{},\"cap\":\"butt\",\"join\":\"round\",\"dash\":{}}}", Json::rgba(c, a), Json::num(w), pattern));
+        out.push_str(&format!(",\"stroke\":{{\"color\":{},\"width\":{},\"cap\":\"butt\",\"join\":\"round\",\"dash\":{}}}", Json::colour(c, a), Json::num(w), pattern));
     }
     out.push('}');
     out
@@ -287,7 +314,7 @@ fn text_layer(id: &str, at: [f64; 2], content: &str, size: f64, anchor: &str, ba
         Json::num(y),
         Json::text(content),
         Json::num(size),
-        Json::rgba(color, 1.0)
+        Json::colour(color, 1.0)
     )
 }
 
@@ -360,6 +387,17 @@ fn clip_ring(ring: &[[f64; 2]], r: &PlotRect) -> Vec<[f64; 2]> {
     out
 }
 
+/// 🔢️ Most grid lines of one hatch direction; a wider span gets a wider spacing.
+const HATCH_LINES_MAX: f64 = 1024.0;
+
+/// 📏️ The multiples of `spacing` from `lo` to `hi`, spread to at most [`HATCH_LINES_MAX`] steps.
+fn grid(lo: f64, hi: f64, spacing: f64) -> impl Iterator<Item = f64> {
+    let step = spacing.max((hi - lo) / HATCH_LINES_MAX);
+    let first = (lo / step).ceil();
+    let count = if step > 0.0 && step.is_finite() { ((hi / step).floor() - first + 1.0).clamp(0.0, HATCH_LINES_MAX + 1.0) as u32 } else { 0 };
+    (0..count).map(move |i| (first + f64::from(i)) * step)
+}
+
 /// 🪡️ Hatch segments clipped to a ring: parallel lines every `spacing` px, or dot centres for `Dots`.
 pub fn hatch_lines(ring: &[[f64; 2]], hatch: Hatch, spacing: f64) -> Vec<[[f64; 2]; 2]> {
     let angles: &[f64] = match hatch {
@@ -374,8 +412,7 @@ pub fn hatch_lines(ring: &[[f64; 2]], hatch: Hatch, spacing: f64) -> Vec<[[f64; 
         let (s, c) = deg.to_radians().sin_cos();
         let rot: Vec<[f64; 2]> = ring.iter().map(|p| [p[0] * c + p[1] * s, -p[0] * s + p[1] * c]).collect();
         let (lo, hi) = extent(rot.iter().map(|p| p[1])).unwrap_or((0.0, 0.0));
-        let mut y = (lo / spacing).ceil() * spacing;
-        while y <= hi {
+        for y in grid(lo, hi, spacing) {
             let mut xs: Vec<f64> = (0..rot.len())
                 .filter_map(|i| {
                     let (a, b) = (rot[i], rot[(i + 1) % rot.len()]);
@@ -386,17 +423,11 @@ pub fn hatch_lines(ring: &[[f64; 2]], hatch: Hatch, spacing: f64) -> Vec<[[f64; 
             for pair in xs.chunks_exact(2) {
                 let back = |x: f64| [x * c - y * s, x * s + y * c];
                 if hatch == Hatch::Dots {
-                    let mut x = (pair[0] / spacing).ceil() * spacing;
-                    while x <= pair[1] {
-                        let p = back(x);
-                        out.push([p, p]);
-                        x += spacing;
-                    }
+                    out.extend(grid(pair[0], pair[1], spacing).map(|x| [back(x); 2]));
                 } else {
                     out.push([back(pair[0]), back(pair[1])]);
                 }
             }
-            y += spacing;
         }
     }
     out
@@ -471,14 +502,14 @@ fn axis_text(axis: &Axis, locale: Locale) -> String {
 
 /// 🖼️ Lowers one diagram to Canvas2d layers and pick targets.
 pub fn lower_diagram(diagram: &Diagram2d, options: &LoweringOptions) -> Lowered {
-    let ink = if options.dark { Ink { text: [235, 235, 235], axis: [200, 200, 200], grid: [90, 90, 90] } } else { Ink { text: [20, 20, 20], axis: [60, 60, 60], grid: [205, 205, 205] } };
+    let ink = if options.dark { DARK_INK } else { LIGHT_INK };
     let locale = options.locale;
     let section_only = !diagram.series.is_empty() && diagram.series.iter().all(|s| matches!(s, Series::Section { .. } | Series::Surface3 { .. }));
     let right = MARGIN_RIGHT + if diagram.legend { LEGEND_WIDTH } else { 0.0 };
     let plot = PlotRect { left: MARGIN_LEFT, top: MARGIN_TOP, right: (options.width - right).max(MARGIN_LEFT + 40.0), bottom: (options.height - MARGIN_BOTTOM).max(MARGIN_TOP + 40.0) };
     let mut layers = Json(String::new());
     let mut targets = Vec::new();
-    layers.push(text_layer("title", [plot.left, MARGIN_TOP / 2.0], copy_text(&diagram.title, locale), FONT + 2.0, "start", "middle", ink.text));
+    layers.push(text_layer("title", [plot.left, MARGIN_TOP / 2.0 - 8.0], copy_text(&diagram.title, locale), FONT + 2.0, "start", "middle", ink.text));
     if section_only || diagram.axes.len() < 2 {
         let frame = Frame { plot, x: AxisMap { scale: AxisScale::Linear, lo: 0.0, hi: 1.0, p0: plot.left, p1: plot.right }, y: AxisMap { scale: AxisScale::Linear, lo: 0.0, hi: 1.0, p0: plot.bottom, p1: plot.top } };
         for series in &diagram.series {
@@ -502,7 +533,8 @@ pub fn lower_diagram(diagram: &Diagram2d, options: &LoweringOptions) -> Lowered 
         let rgb = tone_rgb(marker.tone);
         let w = boost(options, &marker.id);
         layers.push(path_layer(&format!("marker:{}", marker.id), &marker_segs(marker.shape, at, MARKER_RADIUS * (1.0 + (w - 1.0) * 0.25)), &Paint { fill: Some((rgb, 0.85)), stroke: Some((ink.text, 1.5 * w, Dash::Solid, 1.0)) }));
-        layers.push(text_layer(&format!("marker-label:{}", marker.id), [at[0] + MARKER_RADIUS + 4.0, at[1] - MARKER_RADIUS], &marker_text(marker, locale), FONT, "start", "bottom", ink.text));
+        let (side, anchor) = if at[0] > (plot.left + plot.right) / 2.0 { (-1.0, "end") } else { (1.0, "start") };
+        layers.push(text_layer(&format!("marker-label:{}", marker.id), [at[0] + side * (MARKER_RADIUS + 4.0), at[1] - MARKER_RADIUS], &marker_text(marker, locale), FONT, anchor, "bottom", ink.text));
         targets.push(PickTarget { element: marker.id.clone(), kind: ElementKind::Marker, index: None, shape: PickShape::Point { at, radius: marker_hit_radius(options.min_target_px) }, data: Some([marker.at.x, marker.at.y]) });
     }
     for note in diagram.plotted_notes() {
@@ -667,8 +699,14 @@ fn lower_legend(diagram: &Diagram2d, options: &LoweringOptions, ink: &Ink, plot:
         return;
     }
     let x = plot.right + 16.0;
-    for (i, series) in diagram.series.iter().enumerate() {
-        let y = plot.top + 6.0 + i as f64 * 22.0;
+    let mut named = Vec::new();
+    for series in &diagram.series {
+        let label = copy_text(series_label(series), options.locale);
+        if named.contains(&label) {
+            continue;
+        }
+        let y = plot.top + 6.0 + named.len() as f64 * 22.0;
+        named.push(label);
         let (swatch, text_x) = ([x, y + 6.0], x + 34.0);
         let id = series.id();
         let (segs, paint) = match series {
@@ -681,7 +719,6 @@ fn lower_legend(diagram: &Diagram2d, options: &LoweringOptions, ink: &Ink, plot:
             Series::Section { .. } | Series::Surface3 { .. } => (polyline_segs(&[[swatch[0], swatch[1] - 6.0], [swatch[0] + 26.0, swatch[1] - 6.0], [swatch[0] + 26.0, swatch[1] + 6.0], [swatch[0], swatch[1] + 6.0]], true), Paint { fill: Some((tone_rgb(Tone::Neutral), 0.12)), stroke: Some((ink.axis, 1.5, Dash::Solid, 1.0)) }),
         };
         layers.push(path_layer(&format!("legend:swatch:{id}"), &segs, &paint));
-        let label = copy_text(series_label(series), options.locale);
         layers.push(text_layer(&format!("legend:text:{id}"), [text_x, y + 6.0], label, FONT, "start", "middle", ink.text));
         targets.push(PickTarget { element: id.to_string(), kind: ElementKind::Legend, index: None, shape: PickShape::Rect { min: [x, y - 2.0], max: [x + LEGEND_WIDTH - 20.0, y + 16.0] }, data: None });
     }

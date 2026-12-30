@@ -1,0 +1,77 @@
+{
+  "pagePayload": 65480,
+  "cases": [
+    {
+      "name": "empty file",
+      "size": 0,
+      "event": "none",
+      "index": 0,
+      "reads": 1,
+      "writes": 1,
+      "outcome": "ready"
+    },
+    {
+      "name": "exact two pages",
+      "size": 130960,
+      "event": "none",
+      "index": 0,
+      "reads": 2,
+      "writes": 2,
+      "outcome": "ready"
+    },
+    {
+      "name": "tail page and exact restored bytes",
+      "size": 196445,
+      "event": "none",
+      "index": 0,
+      "reads": 4,
+      "writes": 4,
+      "outcome": "ready"
+    },
+    {
+      "name": "abort before first read",
+      "size": 196445,
+      "event": "before",
+      "index": 0,
+      "reads": 0,
+      "writes": 0,
+      "outcome": "no-reference"
+    },
+    {
+      "name": "abort after slicing",
+      "size": 196445,
+      "event": "read-cancel",
+      "index": 2,
+      "reads": 2,
+      "writes": 1,
+      "outcome": "no-reference"
+    },
+    {
+      "name": "source retired after durable last page",
+      "size": 196445,
+      "event": "write-retire",
+      "index": 4,
+      "reads": 4,
+      "writes": 4,
+      "outcome": "no-reference"
+    },
+    {
+      "name": "quota refusal retains no reference",
+      "size": 196445,
+      "event": "quota",
+      "index": 2,
+      "reads": 2,
+      "writes": 1,
+      "outcome": "no-reference"
+    },
+    {
+      "name": "missing or corrupt stored root aborts verified read",
+      "size": 196445,
+      "event": "corrupt",
+      "index": 0,
+      "reads": 4,
+      "writes": 4,
+      "outcome": "read-refused"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Release emitter and browser receipt preflight
+
+29 December 2026, 19:10 UTC. Candidate `a` continues under `20261229T180632367Z-48516-rt5bc4`. The sealed source digest is `30a07f20bd73d20e3325d02ab9bb21f04cf43f5887ea62defb1f61c489a51078`. The native prerequisite was still compiling with 388 artifacts and zero compiler errors at 19:09 UTC. Guest compilation had yet to begin.
+
+The public `components describe --published-emitter` argument is an authenticated prototype-only three-digest selection. `🖨️describe/🛠️emitter/📋️contract/🟦️.ts` restricts the pin and `🏗️build/🧩️driver-stages/🟦️.ts` refuses it in release mode. The normal release driver prepares a descriptor emitter from the actual source root. An already staged release executable therefore does not qualify for the public prototype pin shortcut. No command was changed or restarted.
+
+The browser materializer verifies that both the actual module descriptor and the published source inventory agree with the component receipt. The materializer writes a separate `modules/.r/💠️lowpoly/receipt.json` byte roster, including source tree and provenance identities and the prepared source digest if it holds a prepared artifact cut. The ordinary `--snapshot-sources` run can have a snapshot root without the prepared artifact-cut authority. A null cut field alone is therefore insufficient to reject its output. The stronger check following a successful run is comparison of the byte receipt, component receipt, known deployed guest core, browser journey receipt and the matching build output. Separate `.c` completion is conditional in the driver and cannot be presumed for ordinary release mode.
+
+Source observations: `20261229T190902832Z-49112-hjpnd3`, `20261229T190912270Z-49839-wpywmt`, `20261229T190917628Z-50112-xalouh`, `20261229T190924952Z-50603-sqd7df`.

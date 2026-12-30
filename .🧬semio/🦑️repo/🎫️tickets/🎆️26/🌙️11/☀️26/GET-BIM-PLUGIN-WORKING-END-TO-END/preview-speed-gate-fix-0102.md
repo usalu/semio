@@ -1,0 +1,7 @@
+# Preview visibility gate — 01:02 UTC
+
+`bim-pages-speed.ts` now requires `wallPreview.plan` to have at least one visible recorded sample for the house and office models. Missing/malformed instrumentation and zero total observations fail as “Wall preview instrumentation unavailable”; recorded attempts with no visible change fail separately as “Wall preview had no visible result.” Existing `missedTargets` timing failure remains unchanged and is reported separately. The empty profile is explicitly exempt from this preview coverage requirement; the existing speed thresholds and report shape are unchanged. Partial unseen observations do not fail this minimal guard: canvas timing can coalesce updates, so no additional timing/coverage threshold has been invented. A pixel change is a visibility witness, not a geometric correctness oracle.
+
+Test-first receipt `20261230T010154986Z-12791-0k8l9c` failed for the missing new contract. Scoped gate and editor suites passed 11 tests/56 assertions `20261230T010211324Z-15092-uqrr92`, including actual `measure` with house, office and empty fixture reports, a missed timing target, invisible and uninstrumented previews and listener cleanup. Five language-neutral vectors agree with an independent SQLite decision table `20261230T010225627Z-17097-uqffjl`. Fixtures use a local static host only; no real browser or candidate was exercised. Real-world calibration and semantic preview fidelity remain separate work.
+
+Only ticket harness/tests/oracle/vectors changed. No product source, stage, running queue, Pages or build changed.

@@ -1,0 +1,10 @@
+import { JsonLayersCanvasSession } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts";
+let layers=JSON.stringify([{id:"a",kind:"path",segments:[{to:[0,0]},{to:[30,10]}]}]);
+let published=[];
+const session=new JsonLayersCanvasSession(()=>layers,{x:0,y:0,zoom:1},(camera,origin)=>published.push({camera,origin}));
+session.setSize(648,797,1);
+session.moveCamera({x:20,y:-4,zoom:3});
+layers=JSON.stringify([{id:"b",kind:"path",segments:[{to:[0,0]},{to:[80,30]}]}]);
+session.syncLayersJson();
+console.log(JSON.stringify({camera:session.camera,published}));
+if(JSON.stringify(session.camera)!==JSON.stringify({x:20,y:-4,zoom:3}))throw Error("redraw reset camera");

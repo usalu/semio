@@ -68,6 +68,39 @@ pub fn object_id_field(value: &semio_framework_value::DslValue) -> Option<&str> 
     })
 }
 
+/// 🔑️ The `key` a list element without an `id` names itself by.
+pub fn row_key_field(value: &semio_framework_value::DslValue) -> Option<&str> {
+    let key = if object_id_field(value).is_some() { None } else { value.get("key")?.as_str() };
+    key.filter(|key| validate_path_element_id(key).is_ok())
+}
+
+/// 🔑️ `path` as a field table describes it: the position of an element that names itself by a `key` becomes `[key=…]`. Such a path only looks up a description; reading and writing keep the position.
+pub fn described_path(root: &semio_framework_value::DslValue, path: &str) -> String {
+    let Ok(segments) = parse_path(path) else { return path.to_owned() };
+    let mut cursor = Some(root);
+    let mut described = String::with_capacity(path.len());
+    for segment in &segments {
+        match segment {
+            PathSegment::Field(name) => {
+                if !described.is_empty() {
+                    described.push('.');
+                }
+                described.push_str(name);
+                cursor = cursor.and_then(|value| value.get(name));
+            }
+            PathSegment::Index(index) => {
+                cursor = cursor.and_then(|value| value.as_array()).and_then(|rows| rows.get(*index));
+                described.push_str(&cursor.and_then(row_key_field).map_or_else(|| format!("[{index}]"), |key| format!("[key={key}]")));
+            }
+            PathSegment::Id(id) => {
+                cursor = cursor.and_then(|value| value_at(value, std::slice::from_ref(segment), path).ok());
+                described.push_str(&format!("[id={id}]"));
+            }
+        }
+    }
+    described
+}
+
 /// 🧭 Formats a list-element path segment: `[id=…]` when the element has a string `id`, else `[index]`.
 pub fn list_element_selector(item: &semio_framework_value::DslValue, index: usize) -> String {
     match object_id_field(item).and_then(|id| validate_path_element_id(id).ok().map(|_| id)) {

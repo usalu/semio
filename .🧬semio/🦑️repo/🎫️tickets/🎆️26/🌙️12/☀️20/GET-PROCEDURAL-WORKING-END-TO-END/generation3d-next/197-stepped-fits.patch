@@ -1,0 +1,891 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs
+@@ -32,7 +32,7 @@
+ }
+ 
+ /// 🔢️ Reads a whole number from `minimum` through `maximum`; fractions and values outside are refused, never truncated.
+-fn read_channel_whole(input: &Dictionary, name: &str, minimum: usize, maximum: usize) -> Result<usize, EvalError> {
++pub(super) fn read_channel_whole(input: &Dictionary, name: &str, minimum: usize, maximum: usize) -> Result<usize, EvalError> {
+     let value = read_channel_number(input, name)?;
+     if value.fract() != 0.0 || !(minimum as f64..=maximum as f64).contains(&value) {
+         return Err(EvalError::InvalidInput(format!("{name} must be a whole number from {minimum} through {maximum} / {name} muss eine ganze Zahl von {minimum} bis {maximum} sein")));
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/➰️curves/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/➰️curves/🦀️.rs
+@@ -2,8 +2,9 @@
+ 
+ use neural_engine::{Dictionary, EvalError};
+ use semio_framework_3d_brep_engine::BrepOperation;
+-use semio_s_spatial_kernel_semio_session::{read_channel_number, read_geometry, read_point_list};
++use semio_s_spatial_kernel_semio_session::{points_to_grid, read_channel_number, read_geometry, read_nested_point_lists, read_point_list};
+ 
++use super::super::primitives_curves_surfaces_and_sweeps::read_channel_whole;
+ use super::super::staged::{Plan, Stages};
+ use super::operation::operated;
+ use super::query::queried;
+@@ -12,6 +13,10 @@
+ /// hits are closed forms of fixed size and stay one call.
+ pub(super) fn plan(operation: &str) -> Option<Plan> {
+     match operation {
++        "Interpolate" => Some(interpolate as Plan),
++        "Approximate" => Some(approximate as Plan),
++        "NurbsGrid" => Some(nurbs_grid as Plan),
++        "Coons" => Some(coons as Plan),
+         "ConvexHull" => Some(convex_hull as Plan),
+         "SurfaceSurface" => Some(surface_surface as Plan),
+         _ => None,
+@@ -29,3 +34,30 @@
+     let points = read_point_list(input, "points")?;
+     Ok(operated("solid", BrepOperation::ConvexHull { points }))
+ }
++
++fn interpolate(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let points = read_point_list(input, "points")?;
++    let degree = read_channel_whole(input, "degree", 1, 65_536)?;
++    Ok(queried("curve", move |kernel| kernel.interpolation_job_sync(&points, degree)))
++}
++
++fn approximate(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let points = read_point_list(input, "points")?;
++    let degree = read_channel_whole(input, "degree", 1, 65_536)?;
++    let control_points = read_channel_whole(input, "controlPoints", 2, 65_537)?;
++    Ok(queried("curve", move |kernel| kernel.approximation_job_sync(&points, degree, control_points)))
++}
++
++fn nurbs_grid(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let points = read_point_list(input, "points")?;
++    let rows = read_channel_whole(input, "rows", 1, 65_536)?;
++    let grid = points_to_grid(&points, rows)?;
++    let degree_u = read_channel_whole(input, "degreeU", 1, 65_536)?;
++    let degree_v = read_channel_whole(input, "degreeV", 1, 65_536)?;
++    Ok(queried("surface", move |kernel| kernel.surface_grid_job_sync(&grid, degree_u, degree_v)))
++}
++
++fn coons(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let curves = read_nested_point_lists(input, "curves")?;
++    Ok(queried("surface", move |kernel| kernel.coons_job_sync(&curves)))
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🔭️query/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🔭️query/🦀️.rs
+@@ -5,7 +5,7 @@
+ use semio_framework_value::{DslValue, ToValue};
+ use semio_s_spatial_kernel_semio_session::{classify_number, map_kernel_error, number_dictionary, point_dictionary};
+ 
+-use super::super::staged::{listed, object, text, Ledger, Stages};
++use super::super::staged::{listed, noticed, object, text, Ledger, Stages};
+ 
+ type Open = Box<dyn FnOnce(&Brep) -> Result<BrepQueryJob, BrepError> + Send>;
+ 
+@@ -38,6 +38,10 @@
+             }
+             Some(BrepQueryAnswer::Mass { mass, inside_out }) => Some(super::super::measure_utilities_and_io::mass_outputs(&mass, inside_out).to_value()),
+             Some(BrepQueryAnswer::Measured(measured)) => Some(super::super::measure_utilities_and_io::measured_outputs(&measured).to_value()),
++            Some(BrepQueryAnswer::Fitted(shape, adjustments)) => {
++                let notices: Vec<_> = adjustments.into_iter().map(|adjustment| adjustment.notice()).collect();
++                Some(noticed(object([(self.channel, ledger.publish(kernel, shape)?)]), &notices))
++            }
+             Some(BrepQueryAnswer::Number(value)) => Some(channel_output(self.channel, number_dictionary(value)).to_value()),
+             Some(BrepQueryAnswer::Nearest(closest)) => Some(channel_output(self.channel, point_dictionary(closest.point)).to_value()),
+             Some(BrepQueryAnswer::Classification(classification)) => Some(channel_output(self.channel, number_dictionary(classify_number(classification))).to_value()),
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-fits.test.ts
+@@ -0,0 +1,10 @@
++import { expect, test } from "bun:test";
++import { CatmullRomCurve3, Vector3 } from "three";
++import fixture from "./🔣️stepped-fits.json";
++
++test("three reproduces the length of every curve through points on a line", () => {
++  for (const row of fixture.cases.filter((entry) => entry.measure === "length")) {
++    const points = row.inputs.points!.list.map((point) => new Vector3(...(point as [number, number, number])));
++    expect(new CatmullRomCurve3(points, false, "centripetal").getLength()).toBeCloseTo(row.expected!, 6);
++  }
++});
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-curves.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-curves.json
+@@ -1,10 +1,10 @@
+ {"cases":[
+- {"operator":"brep.curve.interpolate","key":"Interpolate","stepped":false,"inputs":{"points":{"wavy":12,"radius":2.0},"degree":3}},
+- {"operator":"brep.curve.approximate","key":"Approximate","stepped":false,"inputs":{"points":{"wavy":20,"radius":2.0},"degree":3,"controlPoints":6}},
++ {"operator":"brep.curve.interpolate","key":"Interpolate","stepped":true,"inputs":{"points":{"wavy":12,"radius":2.0},"degree":3}},
++ {"operator":"brep.curve.approximate","key":"Approximate","stepped":true,"inputs":{"points":{"wavy":20,"radius":2.0},"degree":3,"controlPoints":6}},
+  {"operator":"brep.curve.polyline","key":"Polyline","stepped":false,"inputs":{"points":{"wavy":12,"radius":2.0}}},
+  {"operator":"brep.curve.helix","key":"Helix","stepped":false,"inputs":{"origin":[0,0,0],"axis":[0,0,1],"radius":1,"pitch":1,"turns":200}},
+- {"operator":"brep.surf.nurbsGrid","key":"NurbsGrid","stepped":false,"inputs":{"points":{"list":[[0,0,0],[0,1,0],[0,2,0],[0,3,0],[0,4,0],[0,5,0],[0,6,0],[0,7,0],[0,8,0],[0,9,0],[1,0,0],[1,1,1],[1,2,2],[1,3,0],[1,4,1],[1,5,2],[1,6,0],[1,7,1],[1,8,2],[1,9,0],[2,0,0],[2,1,2],[2,2,1],[2,3,0],[2,4,2],[2,5,1],[2,6,0],[2,7,2],[2,8,1],[2,9,0],[3,0,0],[3,1,0],[3,2,0],[3,3,0],[3,4,0],[3,5,0],[3,6,0],[3,7,0],[3,8,0],[3,9,0],[4,0,0],[4,1,1],[4,2,2],[4,3,0],[4,4,1],[4,5,2],[4,6,0],[4,7,1],[4,8,2],[4,9,0],[5,0,0],[5,1,2],[5,2,1],[5,3,0],[5,4,2],[5,5,1],[5,6,0],[5,7,2],[5,8,1],[5,9,0],[6,0,0],[6,1,0],[6,2,0],[6,3,0],[6,4,0],[6,5,0],[6,6,0],[6,7,0],[6,8,0],[6,9,0],[7,0,0],[7,1,1],[7,2,2],[7,3,0],[7,4,1],[7,5,2],[7,6,0],[7,7,1],[7,8,2],[7,9,0],[8,0,0],[8,1,2],[8,2,1],[8,3,0],[8,4,2],[8,5,1],[8,6,0],[8,7,2],[8,8,1],[8,9,0],[9,0,0],[9,1,0],[9,2,0],[9,3,0],[9,4,0],[9,5,0],[9,6,0],[9,7,0],[9,8,0],[9,9,0]]},"rows":10,"degreeU":3,"degreeV":3}},
+- {"operator":"brep.surf.coons","key":"Coons","stepped":false,"inputs":{"curves":{"list":[{"list":[[0.0,0,0],[0.2,0,0],[0.4,0,0],[0.6,0,0],[0.8,0,0],[1.0,0,0]]},{"list":[[1,0.0,0],[1,0.2,0],[1,0.4,0],[1,0.6,0],[1,0.8,0],[1,1.0,0]]},{"list":[[1.0,1,0],[0.8,1,0],[0.6,1,0],[0.4,1,0],[0.19999999999999996,1,0],[0.0,1,0]]},{"list":[[0,1.0,0],[0,0.8,0],[0,0.6,0],[0,0.4,0],[0,0.19999999999999996,0],[0,0.0,0]]}]}}},
++ {"operator":"brep.surf.nurbsGrid","key":"NurbsGrid","stepped":true,"inputs":{"points":{"list":[[0,0,0],[0,1,0],[0,2,0],[0,3,0],[0,4,0],[0,5,0],[0,6,0],[0,7,0],[0,8,0],[0,9,0],[1,0,0],[1,1,1],[1,2,2],[1,3,0],[1,4,1],[1,5,2],[1,6,0],[1,7,1],[1,8,2],[1,9,0],[2,0,0],[2,1,2],[2,2,1],[2,3,0],[2,4,2],[2,5,1],[2,6,0],[2,7,2],[2,8,1],[2,9,0],[3,0,0],[3,1,0],[3,2,0],[3,3,0],[3,4,0],[3,5,0],[3,6,0],[3,7,0],[3,8,0],[3,9,0],[4,0,0],[4,1,1],[4,2,2],[4,3,0],[4,4,1],[4,5,2],[4,6,0],[4,7,1],[4,8,2],[4,9,0],[5,0,0],[5,1,2],[5,2,1],[5,3,0],[5,4,2],[5,5,1],[5,6,0],[5,7,2],[5,8,1],[5,9,0],[6,0,0],[6,1,0],[6,2,0],[6,3,0],[6,4,0],[6,5,0],[6,6,0],[6,7,0],[6,8,0],[6,9,0],[7,0,0],[7,1,1],[7,2,2],[7,3,0],[7,4,1],[7,5,2],[7,6,0],[7,7,1],[7,8,2],[7,9,0],[8,0,0],[8,1,2],[8,2,1],[8,3,0],[8,4,2],[8,5,1],[8,6,0],[8,7,2],[8,8,1],[8,9,0],[9,0,0],[9,1,0],[9,2,0],[9,3,0],[9,4,0],[9,5,0],[9,6,0],[9,7,0],[9,8,0],[9,9,0]]},"rows":10,"degreeU":3,"degreeV":3}},
++ {"operator":"brep.surf.coons","key":"Coons","stepped":true,"inputs":{"curves":{"list":[{"list":[[0.0,0,0],[0.2,0,0],[0.4,0,0],[0.6,0,0],[0.8,0,0],[1.0,0,0]]},{"list":[[1,0.0,0],[1,0.2,0],[1,0.4,0],[1,0.6,0],[1,0.8,0],[1,1.0,0]]},{"list":[[1.0,1,0],[0.8,1,0],[0.6,1,0],[0.4,1,0],[0.19999999999999996,1,0],[0.0,1,0]]},{"list":[[0,1.0,0],[0,0.8,0],[0,0.6,0],[0,0.4,0],[0,0.19999999999999996,0],[0,0.0,0]]}]}}},
+  {"operator":"brep.prim3d.convexHull","key":"ConvexHull","stepped":true,"inputs":{"points":{"wavy":24,"radius":2.0}}},
+  {"operator":"brep.intersect.curveCurve","key":"CurveCurve","stepped":false,"inputs":{"a":{"shape":"spline"},"b":{"shape":"chord"},"tolerance":1e-06}},
+  {"operator":"brep.intersect.curveSurface","key":"CurveSurface","stepped":false,"inputs":{"curve":{"shape":"chord"},"surface":{"shape":"saddle"},"tolerance":1e-06}},
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-fits.json
+@@ -0,0 +1,5 @@
++{"cancelAfter":2,"stock":[],"cases":[
++ {"name":"spline through points on a line","operator":"brep.curve.interpolate","inputs":{"points":{"list":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0],[5,0,0],[6,0,0],[7,0,0],[8,0,0],[9,0,0],[10,0,0],[11,0,0]]},"degree":3},"measure":"length","expected":11,"minimumTurns":12},
++ {"name":"spline fitted to points on a line","operator":"brep.curve.approximate","inputs":{"points":{"list":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0],[5,0,0],[6,0,0],[7,0,0],[8,0,0],[9,0,0],[10,0,0],[11,0,0],[12,0,0],[13,0,0],[14,0,0],[15,0,0],[16,0,0],[17,0,0],[18,0,0],[19,0,0]]},"degree":3,"controlPoints":6},"measure":"length","expected":19,"minimumTurns":6},
++ {"name":"surface through a flat net","operator":"brep.surf.nurbsGrid","inputs":{"points":{"list":[[0,0,0],[0,1,0],[0,2,0],[0,3,0],[0,4,0],[1,0,0],[1,1,0],[1,2,0],[1,3,0],[1,4,0],[2,0,0],[2,1,0],[2,2,0],[2,3,0],[2,4,0],[3,0,0],[3,1,0],[3,2,0],[3,3,0],[3,4,0],[4,0,0],[4,1,0],[4,2,0],[4,3,0],[4,4,0]]},"rows":5,"degreeU":3,"degreeV":3},"measure":null,"minimumTurns":10},
++ {"name":"patch of a flat square","operator":"brep.surf.coons","inputs":{"curves":{"list":[{"list":[[0.0,0,0],[0.2,0,0],[0.4,0,0],[0.6,0,0],[0.8,0,0],[1.0,0,0]]},{"list":[[1,0.0,0],[1,0.2,0],[1,0.4,0],[1,0.6,0],[1,0.8,0],[1,1.0,0]]},{"list":[[1.0,1,0],[0.8,1,0],[0.6,1,0],[0.4,1,0],[0.19999999999999996,1,0],[0.0,1,0]]},{"list":[[0,1.0,0],[0,0.8,0],[0,0.6,0],[0,0.4,0],[0,0.19999999999999996,0],[0,0.0,0]]}]}},"measure":null,"minimumTurns":28}]}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+@@ -782,4 +782,10 @@
+ fn measures_that_walk_a_shape_run_one_unit_per_turn() {
+     let _direct = semio_s_plugin_flow_brep::direct_routes_only();
+     staged(include_str!("🔣️stepped-reach.json"), 97226);
++}
++
++#[test]
++fn curve_and_surface_fits_run_one_unit_per_turn() {
++    let _direct = semio_s_plugin_flow_brep::direct_routes_only();
++    staged(include_str!("🔣️stepped-fits.json"), 97227);
+ }
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🔭️queries/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🔭️queries/🦀️.rs
+@@ -11,6 +11,7 @@
+ #[path = "🔎️scan/🦀️.rs"]
+ mod scan;
+ pub(crate) use scan::{Scan, ScanAnswer};
++use semio_framework_3d_brep_engine_session::Fit;
+ 
+ /// 📬️ What a finished query answers.
+ pub enum BrepQueryAnswer {
+@@ -30,6 +31,8 @@
+     Nearest(ClosestPoint),
+     /// 🏷️ Where a point lies against a solid.
+     Classification(PointClassification),
++    /// 🪢️ A fitted curve or surface and what the fit adjusted.
++    Fitted(GeometryHandle, Vec<PrimitiveAdjustment>),
+ }
+ 
+ enum Work {
+@@ -40,6 +43,7 @@
+     Intersection(Box<SurfaceIntersection>),
+     Measure(Box<MeasureJob>),
+     Scan(Box<Scan>),
++    Fit(Box<Fit>),
+     Finished,
+ }
+ 
+@@ -73,6 +77,7 @@
+             }
+             Work::Measure(job) => job.progress(),
+             Work::Scan(scan) => scan.progress(),
++            Work::Fit(fit) => fit.progress(),
+             Work::Finished => self.last,
+         }
+     }
+@@ -162,8 +167,28 @@
+     /// ↔️ Opens the stepped form of [`Self::distance_sync`].
+     pub fn distance_job_sync(&self, a: &GeometryHandle, b: &GeometryHandle) -> Result<BrepQueryJob, BrepError> {
+         Ok(BrepQueryJob::admit(Work::Scan(Box::new(self.distance_scan(a, b)?))))
++    }
++
++    /// 🪢️ Opens the stepped form of [`Self::interpolate_curve_fit_sync`].
++    pub fn interpolation_job_sync(&self, points: &[EVec3], degree: usize) -> Result<BrepQueryJob, BrepError> {
++        Ok(BrepQueryJob::admit(Work::Fit(Box::new(self.interpolation_fit(points, degree)?))))
++    }
++
++    /// 📉️ Opens the stepped form of [`Self::approximate_curve_sync`].
++    pub fn approximation_job_sync(&self, points: &[EVec3], degree: usize, control_points: usize) -> Result<BrepQueryJob, BrepError> {
++        Ok(BrepQueryJob::admit(Work::Fit(Box::new(self.approximation_fit(points, degree, control_points)?))))
++    }
++
++    /// 🕸️ Opens the stepped form of [`Self::nurbs_surface_from_grid_sync`].
++    pub fn surface_grid_job_sync(&self, points: &[Vec<EVec3>], degree_u: usize, degree_v: usize) -> Result<BrepQueryJob, BrepError> {
++        Ok(BrepQueryJob::admit(Work::Fit(Box::new(self.surface_grid_fit(points, degree_u, degree_v)?))))
+     }
+ 
++    /// 🪡️ Opens the stepped form of [`Self::coons_patch_sync`].
++    pub fn coons_job_sync(&self, curves: &[Vec<EVec3>]) -> Result<BrepQueryJob, BrepError> {
++        Ok(BrepQueryJob::admit(Work::Fit(Box::new(self.coons_fit(curves)?))))
++    }
++
+     /// ✂️ Opens the stepped form of [`Self::surface_surface_intersect_sync`].
+     pub fn surface_intersection_job_sync(&self, a: &GeometryHandle, b: &GeometryHandle, tolerance: f64) -> Result<BrepQueryJob, BrepError> {
+         let job = SurfaceIntersection::new(self.native.surface_ref(a)?, self.native.surface_ref(b)?, tolerance);
+@@ -216,6 +241,13 @@
+                 Some(ScanAnswer::Classification(classification)) => Some(BrepQueryAnswer::Classification(classification)),
+                 Some(ScanAnswer::Extent(extent)) => Some(BrepQueryAnswer::Shape(self.extent_box(extent)?)),
+             },
++            Work::Fit(fit) => match fit.step()? {
++                None => None,
++                Some(fitted) => {
++                    let (shape, adjustments) = self.register_fitted(fitted);
++                    Some(BrepQueryAnswer::Fitted(shape, adjustments))
++                }
++            },
+             Work::Finished => return Err(BrepError::Operation("the query already finished".into())),
+         };
+         if answer.is_some() {
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🧱️primitive-and-curve-constructors/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🧱️primitive-and-curve-constructors/🦀️.rs
+@@ -6,7 +6,13 @@
+ use semio_framework_3d_brep_curve::curve_ops::{eval_nurbs_curve3, parameterize, periodic_parameters, COINCIDENT_POINTS};
+ use semio_framework_3d_brep_curve::helix::{helix_nurbs, helix_nurbs_coarsest};
+ use semio_framework_3d_brep_sweep::loft_ring;
++use semio_framework_3d_brep_curve::curve_ops::{ApproximationJob, InterpolationJob};
++use semio_framework_3d_brep_surface::surface_ops::SurfaceGridJob;
+ 
++#[path = "🪢️fit/🦀️.rs"]
++mod fit;
++pub use fit::{Fit, Fitted};
++
+ /// 🚫️ A constructor refusal as the engine reports invalid input.
+ fn refused(refusal: PrimitiveRefusal) -> BrepError {
+     BrepError::InvalidInput(refusal.to_string())
+@@ -112,6 +118,10 @@
+     /// 🪢️ [`Self::interpolate_curve_sync`] together with what was adjusted: repeated neighbouring points count once, and
+     /// a degree the points cannot carry is lowered to one less than their number.
+     pub fn interpolate_curve_fit_sync(&mut self, points: &[EVec3], degree: usize) -> Result<(GeometryHandle, Vec<PrimitiveAdjustment>), BrepError> {
++        let fitted = self.interpolation_fit(points, degree)?.drive()?;
++        Ok(self.register_fitted(fitted))
++    }
++    pub fn interpolation_fit(&self, points: &[EVec3], degree: usize) -> Result<Fit, BrepError> {
+         if !points.iter().flatten().all(|coordinate| coordinate.is_finite()) {
+             return Err(refused(PrimitiveRefusal::PointNotFinite));
+         }
+@@ -131,8 +141,8 @@
+         if used < degree {
+             adjustments.push(PrimitiveAdjustment::SplineDegreeReduced { degree: used });
+         }
+-        let nurbs = interpolate_curve(&controls, used, ParamMethod::Centripetal, None, false).ok_or_else(|| BrepError::InvalidInput("interpolate_curve: degenerate points".into()))?;
+-        Ok((self.native.register_curve(Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }), adjustments))
++        let job = InterpolationJob::new(&controls, used, ParamMethod::Centripetal).ok_or_else(|| BrepError::InvalidInput("interpolate_curve: degenerate points".into()))?;
++        Ok(Fit::Interpolate { job: Box::new(job), adjustments })
+     }
+     /// 🎛️ The uniform B-spline of `degree` over the control polygon `points` — clamped when open, periodic when
+     /// `closed` — with the parameters that bound its polynomial spans.
+@@ -209,6 +219,12 @@
+     }
+     /// 📉️ [`Self::approximate_curve_sync`] together with the fit's largest distance to the given points at their parameters.
+     pub fn approximate_curve_fit_sync(&mut self, points: &[EVec3], degree: usize, control_points: usize) -> Result<(GeometryHandle, f64), BrepError> {
++        match self.approximation_fit(points, degree, control_points)?.drive()? {
++            Fitted::Curve { curve, deviation, .. } => Ok((self.native.register_curve(curve), deviation)),
++            Fitted::Surface(_) => Err(BrepError::Operation("the fit answers no curve".into())),
++        }
++    }
++    pub fn approximation_fit(&self, points: &[EVec3], degree: usize, control_points: usize) -> Result<Fit, BrepError> {
+         if points.len() < 2 {
+             return Err(BrepError::InvalidInput("approximate_curve needs at least 2 points".into()));
+         }
+@@ -219,8 +235,8 @@
+             return Err(refused(PrimitiveRefusal::SplineControls));
+         }
+         let controls: Vec<Pnt3> = points.iter().copied().map(pnt).collect();
+-        let (nurbs, error) = approximate_curve_with_count(&controls, degree, control_points).ok_or_else(|| BrepError::InvalidInput("approximate_curve: degenerate input or infeasible control-point count".into()))?;
+-        Ok((self.native.register_curve(Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }), error))
++        let job = ApproximationJob::new(&controls, degree, control_points).ok_or_else(|| BrepError::InvalidInput("approximate_curve: degenerate input or infeasible control-point count".into()))?;
++        Ok(Fit::Approximate(Box::new(job)))
+     }
+     /// 🌀️ [`Self::helix_curve_fit_sync`] without the report of what was adjusted.
+     pub fn helix_curve_sync(&mut self, origin: EVec3, axis: EVec3, radius: f64, pitch: f64, turns: f64) -> Result<GeometryHandle, BrepError> {
+@@ -268,30 +284,37 @@
+         Ok((self.native.register_face(face), adjustment.into_iter().collect()))
+     }
+     pub fn nurbs_surface_from_grid_sync(&mut self, points: &[Vec<EVec3>], degree_u: usize, degree_v: usize) -> Result<GeometryHandle, BrepError> {
++        let fitted = self.surface_grid_fit(points, degree_u, degree_v)?.drive()?;
++        Ok(self.register_fitted(fitted).0)
++    }
++    pub fn surface_grid_fit(&self, points: &[Vec<EVec3>], degree_u: usize, degree_v: usize) -> Result<Fit, BrepError> {
+         if points.is_empty() || points[0].is_empty() {
+             return Err(BrepError::InvalidInput("nurbs grid requires a non-empty control net".into()));
+         }
+         let grid: Vec<Vec<Pnt3>> = points.iter().map(|row| row.iter().copied().map(pnt).collect()).collect();
+-        let surface = interpolate_surface_grid(&grid, degree_u, degree_v).ok_or_else(|| BrepError::InvalidInput("nurbs_surface_from_grid: ragged rows or degenerate net".into()))?;
+-        Ok(self.native.register_surface(surface))
++        let job = SurfaceGridJob::new(&grid, degree_u, degree_v).ok_or_else(|| BrepError::InvalidInput("nurbs_surface_from_grid: ragged rows or degenerate net".into()))?;
++        Ok(Fit::Grid(Box::new(job)))
+     }
+     pub fn coons_patch_sync(&mut self, curves: &[Vec<EVec3>]) -> Result<GeometryHandle, BrepError> {
++        let fitted = self.coons_fit(curves)?.drive()?;
++        Ok(self.register_fitted(fitted).0)
++    }
++    pub fn coons_fit(&self, curves: &[Vec<EVec3>]) -> Result<Fit, BrepError> {
+         if curves.len() != 4 {
+             return Err(BrepError::InvalidInput("coons_patch requires exactly 4 boundary polylines".into()));
+         }
+-        let mut boundary_curves = Vec::with_capacity(4);
+-        for (idx, curve) in curves.iter().enumerate() {
+-            if curve.len() < 2 {
+-                return Err(BrepError::InvalidInput(format!("coons_patch boundary {idx} needs at least 2 points")));
+-            }
+-            let pts: Vec<Pnt3> = curve.iter().copied().map(pnt).collect();
+-            let degree = pts.len().saturating_sub(1).min(3);
+-            let nurbs = interpolate_curve(&pts, degree, ParamMethod::Centripetal, None, false).ok_or_else(|| BrepError::InvalidInput(format!("coons_patch boundary {idx} is degenerate")))?;
+-            boundary_curves.push(nurbs);
++        if let Some(idx) = curves.iter().position(|curve| curve.len() < 2) {
++            return Err(BrepError::InvalidInput(format!("coons_patch boundary {idx} needs at least 2 points")));
+         }
+-        let [c0, d1, c1, d0] = [&boundary_curves[0], &boundary_curves[1], &boundary_curves[2], &boundary_curves[3]];
+-        let surface = coons_patch_nurbs(c0, c1, d0, d1, 1e-6).ok_or_else(|| BrepError::InvalidInput("coons_patch: boundary corners do not match or bases are incompatible".into()))?;
+-        Ok(self.native.register_surface(surface))
++        let boundaries = curves.iter().map(|curve| curve.iter().copied().map(pnt).collect()).collect();
++        Ok(Fit::Coons { boundaries, curves: Vec::with_capacity(4), job: None })
+     }
++    /// 📇️ Registers the geometry a fit answered, with what it adjusted.
++    pub fn register_fitted(&mut self, fitted: Fitted) -> (GeometryHandle, Vec<PrimitiveAdjustment>) {
++        match fitted {
++            Fitted::Curve { curve, adjustments, .. } => (self.native.register_curve(curve), adjustments),
++            Fitted::Surface(surface) => (self.native.register_surface(surface), Vec::new()),
++        }
++    }
+ }
+ // #endregion 🔖️SyncApi
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🧱️primitive-and-curve-constructors/🪢️fit/🦀️.rs
+@@ -0,0 +1,73 @@
++//! 🪢️ The curve and surface fits whose work grows with their points, one column, system or boundary at a time. The one-shot
++//! calls drain the same fit, so each has one implementation.
++
++use super::*;
++use semio_framework_3d_brep_curve::NurbsCurve3;
++
++/// 📬️ What a finished fit answers; the session registers it.
++pub enum Fitted {
++    Curve { curve: Curve3, adjustments: Vec<PrimitiveAdjustment>, deviation: f64 },
++    Surface(Surface),
++}
++
++/// 🪜️ One fit; it owns its points and changes no session.
++pub enum Fit {
++    Interpolate { job: Box<InterpolationJob>, adjustments: Vec<PrimitiveAdjustment> },
++    Approximate(Box<ApproximationJob>),
++    Grid(Box<SurfaceGridJob>),
++    Coons { boundaries: Vec<Vec<Pnt3>>, curves: Vec<NurbsCurve3>, job: Option<Box<InterpolationJob>> },
++}
++
++fn curve(nurbs: NurbsCurve3) -> Curve3 {
++    Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }
++}
++
++impl Fit {
++    /// 📈️ Units done and units known so far.
++    pub fn progress(&self) -> (usize, usize) {
++        match self {
++            Self::Interpolate { job, .. } => job.progress(),
++            Self::Approximate(job) => job.progress(),
++            Self::Grid(job) => job.progress(),
++            Self::Coons { boundaries, curves, job } => {
++                let done = boundaries.iter().take(curves.len()).map(Vec::len).sum::<usize>() + job.as_ref().map_or(0, |job| job.progress().0);
++                (done, boundaries.iter().map(Vec::len).sum::<usize>() + 1)
++            }
++        }
++    }
++
++    /// 👣️ Advances by one unit; the fitted geometry once, in the unit that finishes it.
++    pub fn step(&mut self) -> Result<Option<Fitted>, BrepError> {
++        Ok(match self {
++            Self::Interpolate { job, adjustments } => job.step().map(|nurbs| Fitted::Curve { curve: curve(nurbs), adjustments: std::mem::take(adjustments), deviation: 0.0 }),
++            Self::Approximate(job) => job.step().map(|(nurbs, deviation)| Fitted::Curve { curve: curve(nurbs), adjustments: Vec::new(), deviation }),
++            Self::Grid(job) => job.step().map(Fitted::Surface),
++            Self::Coons { boundaries, curves, job } => {
++                if let Some(running) = job.as_mut() {
++                    if let Some(nurbs) = running.step() {
++                        curves.push(nurbs);
++                        *job = None;
++                    }
++                    None
++                } else if let Some(points) = boundaries.get(curves.len()) {
++                    let degree = points.len().saturating_sub(1).min(3);
++                    let next = InterpolationJob::new(points, degree, ParamMethod::Centripetal).ok_or_else(|| BrepError::InvalidInput(format!("coons_patch boundary {} is degenerate", curves.len())))?;
++                    *job = Some(Box::new(next));
++                    None
++                } else {
++                    let surface = coons_patch_nurbs(&curves[0], &curves[2], &curves[3], &curves[1], 1e-6).ok_or_else(|| BrepError::InvalidInput("coons_patch: boundary corners do not match or bases are incompatible".into()))?;
++                    Some(Fitted::Surface(surface))
++                }
++            }
++        })
++    }
++
++    /// ♾️ Runs every remaining unit.
++    pub fn drive(mut self) -> Result<Fitted, BrepError> {
++        loop {
++            if let Some(fitted) = self.step()? {
++                return Ok(fitted);
++            }
++        }
++    }
++}
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/✂️curve-ops/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/✂️curve-ops/🦀️.rs
+@@ -574,36 +574,73 @@
+ /// (control-point count) and banded but not worth a dedicated banded solver at this scale.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn solve_linear_system(a: &[Vec<f64>], rhs: &[f64]) -> Vec<f64> {
+-    let n = rhs.len();
+-    let mut m: Vec<Vec<f64>> = a.to_vec();
+-    let mut b = rhs.to_vec();
+-    for col in 0..n {
+-        let pivot = (col..n).max_by(|&i, &j| m[i][col].abs().partial_cmp(&m[j][col].abs()).unwrap()).unwrap();
+-        m.swap(col, pivot);
+-        b.swap(col, pivot);
+-        let diag = m[col][col];
+-        let pivot_row = m[col].clone();
+-        for row in col + 1..n {
+-            let factor = m[row][col] / diag;
+-            for (k, cell) in m[row].iter_mut().enumerate().skip(col) {
+-                *cell -= factor * pivot_row[k];
++    DenseSolve::new(a.to_vec(), rhs.iter().map(|&value| [value, 0.0, 0.0]).collect()).run().into_iter().map(|row| row[0]).collect()
++}
++
++/// 🧮️ Gaussian elimination with partial pivoting over three right-hand sides, one column per step.
++pub struct DenseSolve {
++    matrix: Vec<Vec<f64>>,
++    rhs: Vec<[f64; 3]>,
++    column: usize,
++}
++
++impl DenseSolve {
++    /// 🌱️ A square system with one row of three right-hand sides per unknown.
++    pub fn new(matrix: Vec<Vec<f64>>, rhs: Vec<[f64; 3]>) -> Self {
++        Self { matrix, rhs, column: 0 }
++    }
++
++    /// 📈️ Columns eliminated and columns in all.
++    pub fn progress(&self) -> (usize, usize) {
++        (self.column, self.rhs.len())
++    }
++
++    /// 👣️ Eliminates one column; the unknowns once, after the last one.
++    pub fn step(&mut self) -> Option<Vec<[f64; 3]>> {
++        let n = self.rhs.len();
++        let (m, b, col) = (&mut self.matrix, &mut self.rhs, self.column);
++        if col < n {
++            let pivot = (col..n).max_by(|&i, &j| m[i][col].abs().partial_cmp(&m[j][col].abs()).unwrap()).unwrap();
++            m.swap(col, pivot);
++            b.swap(col, pivot);
++            let diag = m[col][col];
++            let pivot_row = m[col].clone();
++            for row in col + 1..n {
++                let factor = m[row][col] / diag;
++                for (k, cell) in m[row].iter_mut().enumerate().skip(col) {
++                    *cell -= factor * pivot_row[k];
++                }
++                for axis in 0..3 {
++                    b[row][axis] -= factor * b[col][axis];
++                }
+             }
+-            b[row] -= factor * b[col];
++            self.column += 1;
++            if self.column < n {
++                return None;
++            }
+         }
++        let mut x = vec![[0.0; 3]; n];
++        for row in (0..n).rev() {
++            for axis in 0..3 {
++                let sum: f64 = (row + 1..n).map(|k| m[row][k] * x[k][axis]).sum();
++                x[row][axis] = (b[row][axis] - sum) / m[row][row];
++            }
++        }
++        Some(x)
+     }
+-    let mut x = vec![0.0; n];
+-    for row in (0..n).rev() {
+-        let sum: f64 = (row + 1..n).map(|k| m[row][k] * x[k]).sum();
+-        x[row] = (b[row] - sum) / m[row][row];
++
++    /// ♾️ Eliminates every remaining column.
++    pub fn run(mut self) -> Vec<[f64; 3]> {
++        loop {
++            if let Some(unknowns) = self.step() {
++                return unknowns;
++            }
++        }
+     }
+-    x
+ }
+ 
+-/// 📏️ Solves the (square) global-interpolation system for one set of points against a shared
+-/// `(knots, params)` basis — the common core of [`interpolate_curve`]'s open case and
+-/// [`interpolate_surface_grid`]'s two interpolation passes.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub fn solve_interpolation_1d(points: &[Pnt3], knots: &KnotVector, params: &[f64]) -> Vec<Pnt3> {
++/// 🧵️ The square collocation system of a global interpolation.
++fn interpolation_system(points: &[Pnt3], knots: &KnotVector, params: &[f64]) -> DenseSolve {
+     let n = points.len();
+     let degree = knots.degree;
+     let mut a = vec![vec![0.0; n]; n];
+@@ -614,16 +651,50 @@
+             a[row][span - degree + j] = b;
+         }
+     }
+-    let solve_axis = |axis: fn(&Pnt3) -> f64| -> Vec<f64> {
+-        let rhs: Vec<f64> = points.iter().map(axis).collect();
+-        solve_linear_system(&a, &rhs)
+-    };
+-    let xs = solve_axis(|p| p.x);
+-    let ys = solve_axis(|p| p.y);
+-    let zs = solve_axis(|p| p.z);
+-    (0..n).map(|i| Pnt3::new(xs[i], ys[i], zs[i])).collect()
++    DenseSolve::new(a, points.iter().map(|p| [p.x, p.y, p.z]).collect())
+ }
+ 
++/// 🪢️ The open, unclamped case of [`interpolate_curve`] with one column of its system per step.
++pub struct InterpolationJob {
++    knots: KnotVector,
++    solve: DenseSolve,
++}
++
++impl InterpolationJob {
++    /// 🌱️ Parameterizes `points` and sets up the system; `None` where no curve can be asked for.
++    pub fn new(points: &[Pnt3], degree: usize, params_method: ParamMethod) -> Option<Self> {
++        let n = points.len();
++        if n < 2 {
++            return None;
++        }
++        let p = degree.max(1).min(n - 1);
++        let params = parameterize(points, params_method);
++        let knots = KnotVector::new(averaged_knot_vector(&params, p), p, n)?;
++        let solve = interpolation_system(points, &knots, &params);
++        Some(Self { knots, solve })
++    }
++
++    /// 📈️ Columns eliminated and columns in all.
++    pub fn progress(&self) -> (usize, usize) {
++        self.solve.progress()
++    }
++
++    /// 👣️ Advances by one column; the curve once, after the last one.
++    pub fn step(&mut self) -> Option<NurbsCurve3> {
++        let controls: Vec<Pnt3> = self.solve.step()?.into_iter().map(|[x, y, z]| Pnt3::new(x, y, z)).collect();
++        let weights = vec![1.0; controls.len()];
++        Some(NurbsCurve3 { knots: self.knots.clone(), controls, weights })
++    }
++}
++
++/// 📏️ Solves the (square) global-interpolation system for one set of points against a shared
++/// `(knots, params)` basis — the common core of [`interpolate_curve`]'s open case and
++/// [`interpolate_surface_grid`]'s two interpolation passes.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub fn solve_interpolation_1d(points: &[Pnt3], knots: &KnotVector, params: &[f64]) -> Vec<Pnt3> {
++    interpolation_system(points, knots, params).run().into_iter().map(|[x, y, z]| Pnt3::new(x, y, z)).collect()
++}
++
+ /// 📏️ Evaluates a [`NurbsCurve3`] via plain (non-rational-derivative) de Boor — a small local
+ /// helper for the fit/approximation routines below, which only ever need position, not derivatives.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+@@ -656,14 +727,16 @@
+     if closed {
+         return interpolate_curve_closed(points, p, params_method);
+     }
+-    let params = parameterize(points, params_method);
+     if let Some((d0, d1)) = ends {
++        let params = parameterize(points, params_method);
+         return Some(interpolate_curve_with_tangents(points, p.max(1), &params, d0, d1));
+     }
+-    let p = p.min(n - 1);
+-    let knots = KnotVector::new(averaged_knot_vector(&params, p), p, n)?;
+-    let controls = solve_interpolation_1d(points, &knots, &params);
+-    Some(NurbsCurve3 { knots, controls, weights: vec![1.0; n] })
++    let mut job = InterpolationJob::new(points, p, params_method)?;
++    loop {
++        if let Some(curve) = job.step() {
++            return Some(curve);
++        }
++    }
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+@@ -773,65 +846,107 @@
+ /// the fitted curve and its achieved maximum pointwise deviation from `points`.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn approximate_curve_with_count(points: &[Pnt3], degree: usize, n_controls: usize) -> Option<(NurbsCurve3, f64)> {
+-    if points.len() < 2 || n_controls < 2 || n_controls > points.len() {
+-        return None;
++    let mut job = ApproximationJob::new(points, degree, n_controls)?;
++    loop {
++        if let Some(fit) = job.step() {
++            return Some(fit);
++        }
+     }
+-    let m_idx = points.len() - 1;
+-    let p = degree.max(1).min(n_controls - 1);
+-    let params = parameterize(points, ParamMethod::Centripetal);
+-    let n = n_controls - 1;
+-    let kv = KnotVector::new(fitting_knot_vector(&params, p, n_controls), p, n_controls)?;
+-    let mut controls = vec![Pnt3::new(0.0, 0.0, 0.0); n_controls];
+-    controls[0] = points[0];
+-    controls[n] = points[m_idx];
+-    let free = n.saturating_sub(1);
+-    if free > 0 && m_idx > 1 {
+-        let mut ncoeff = vec![vec![0.0; free]; free];
+-        let mut rhs = vec![Vec3::ZERO; free];
+-        for k in 1..m_idx {
+-            let uk = params[k];
+-            let span = kv.find_span(uk);
+-            let basis = basis_functions(&kv, span, uk);
+-            let mut rk = points[k].to_vec();
+-            for (idx, &weight) in basis[..=p].iter().enumerate() {
+-                let gi = span - p + idx;
+-                if gi == 0 {
+-                    rk = rk - points[0].to_vec() * weight;
++}
++
++/// 📏️ Points one unit of [`ApproximationJob`] measures the fitted curve against.
++const APPROXIMATION_POINTS_PER_STEP: usize = 32;
++
++/// 📉️ [`approximate_curve_with_count`] with one column of its normal equations per step, then the deviation a few points at a
++/// time.
++pub struct ApproximationJob {
++    points: Vec<Pnt3>,
++    params: Vec<f64>,
++    curve: NurbsCurve3,
++    solve: Option<DenseSolve>,
++    checked: usize,
++    error: f64,
++}
++
++impl ApproximationJob {
++    /// 🌱️ Parameterizes `points` and accumulates the normal equations; `None` where the fit is infeasible.
++    pub fn new(points: &[Pnt3], degree: usize, n_controls: usize) -> Option<Self> {
++        if points.len() < 2 || n_controls < 2 || n_controls > points.len() {
++            return None;
++        }
++        let m_idx = points.len() - 1;
++        let p = degree.max(1).min(n_controls - 1);
++        let params = parameterize(points, ParamMethod::Centripetal);
++        let n = n_controls - 1;
++        let kv = KnotVector::new(fitting_knot_vector(&params, p, n_controls), p, n_controls)?;
++        let mut controls = vec![Pnt3::new(0.0, 0.0, 0.0); n_controls];
++        controls[0] = points[0];
++        controls[n] = points[m_idx];
++        let free = n.saturating_sub(1);
++        let mut solve = None;
++        if free > 0 && m_idx > 1 {
++            let mut ncoeff = vec![vec![0.0; free]; free];
++            let mut rhs = vec![Vec3::ZERO; free];
++            for k in 1..m_idx {
++                let uk = params[k];
++                let span = kv.find_span(uk);
++                let basis = basis_functions(&kv, span, uk);
++                let mut rk = points[k].to_vec();
++                for (idx, &weight) in basis[..=p].iter().enumerate() {
++                    let gi = span - p + idx;
++                    if gi == 0 {
++                        rk = rk - points[0].to_vec() * weight;
++                    }
++                    if gi == n {
++                        rk = rk - points[m_idx].to_vec() * weight;
++                    }
+                 }
+-                if gi == n {
+-                    rk = rk - points[m_idx].to_vec() * weight;
+-                }
+-            }
+-            for idx_i in 0..=p {
+-                let gi = span - p + idx_i;
+-                if gi == 0 || gi == n {
+-                    continue;
+-                }
+-                let row = gi - 1;
+-                rhs[row] = rhs[row] + rk * basis[idx_i];
+-                for idx_j in 0..=p {
+-                    let gj = span - p + idx_j;
+-                    if gj == 0 || gj == n {
++                for idx_i in 0..=p {
++                    let gi = span - p + idx_i;
++                    if gi == 0 || gi == n {
+                         continue;
+                     }
+-                    ncoeff[row][gj - 1] += basis[idx_i] * basis[idx_j];
++                    let row = gi - 1;
++                    rhs[row] = rhs[row] + rk * basis[idx_i];
++                    for idx_j in 0..=p {
++                        let gj = span - p + idx_j;
++                        if gj == 0 || gj == n {
++                            continue;
++                        }
++                        ncoeff[row][gj - 1] += basis[idx_i] * basis[idx_j];
++                    }
+                 }
+             }
++            solve = Some(DenseSolve::new(ncoeff, rhs.iter().map(|v| [v.x, v.y, v.z]).collect()));
+         }
+-        let solve_axis = |axis: fn(Vec3) -> f64| -> Vec<f64> {
+-            let r: Vec<f64> = rhs.iter().map(|&v| axis(v)).collect();
+-            solve_linear_system(&ncoeff, &r)
+-        };
+-        let xs = solve_axis(|v| v.x);
+-        let ys = solve_axis(|v| v.y);
+-        let zs = solve_axis(|v| v.z);
+-        for i in 0..free {
+-            controls[i + 1] = Pnt3::new(xs[i], ys[i], zs[i]);
++        let curve = NurbsCurve3 { knots: kv, controls, weights: vec![1.0; n_controls] };
++        Some(Self { points: points.to_vec(), params, curve, solve, checked: 0, error: 0.0 })
++    }
++
++    /// 📈️ Units done and units in all.
++    pub fn progress(&self) -> (usize, usize) {
++        let columns = self.curve.controls.len().saturating_sub(2);
++        let solved = self.solve.as_ref().map_or(columns, |solve| solve.progress().0);
++        (solved + self.checked.div_ceil(APPROXIMATION_POINTS_PER_STEP), columns + self.points.len().div_ceil(APPROXIMATION_POINTS_PER_STEP))
++    }
++
++    /// 👣️ Advances by one unit; the curve and its largest distance to the points once, after the last one.
++    pub fn step(&mut self) -> Option<(NurbsCurve3, f64)> {
++        if let Some(solve) = self.solve.as_mut() {
++            let unknowns = solve.step()?;
++            for (i, [x, y, z]) in unknowns.into_iter().enumerate() {
++                self.curve.controls[i + 1] = Pnt3::new(x, y, z);
++            }
++            self.solve = None;
++            return None;
+         }
++        let end = self.points.len().min(self.checked + APPROXIMATION_POINTS_PER_STEP);
++        for index in self.checked..end {
++            self.error = self.error.max(eval_nurbs_curve3(&self.curve, self.params[index]).distance(self.points[index]));
++        }
++        self.checked = end;
++        (end == self.points.len()).then(|| (self.curve.clone(), self.error))
+     }
+-    let curve = NurbsCurve3 { knots: kv, controls, weights: vec![1.0; n_controls] };
+-    let err = params.iter().zip(points).map(|(&t, &q)| eval_nurbs_curve3(&curve, t).distance(q)).fold(0.0, f64::max);
+-    Some((curve, err))
+ }
+ 
+ /// 📏️ Error-bounded least-squares approximation: grows the control-point count (starting from a
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏄️surface/🪡️surface-ops/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏄️surface/🪡️surface-ops/🦀️.rs
+@@ -435,49 +435,83 @@
+ /// to 1D global interpolation, exact (not sampled).
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn interpolate_surface_grid(points: &[Vec<Pnt3>], degree_u: usize, degree_v: usize) -> Option<Surface> {
+-    let nu = points.len();
+-    if nu == 0 {
+-        return None;
+-    }
+-    let nv = points[0].len();
+-    if nv == 0 || points.iter().any(|row| row.len() != nv) {
+-        return None;
+-    }
+-    let pu = degree_u.max(1).min(nu - 1);
+-    let pv = degree_v.max(1).min(nv - 1);
+-    let mut u_acc = vec![0.0; nu];
+-    for (j, _) in points[0].iter().enumerate() {
+-        let column: Vec<Pnt3> = points.iter().map(|row| row[j]).collect();
+-        let p = parameterize(&column, ParamMethod::Centripetal);
+-        for i in 0..nu {
+-            u_acc[i] += p[i];
++    let mut job = SurfaceGridJob::new(points, degree_u, degree_v)?;
++    loop {
++        if let Some(surface) = job.step() {
++            return Some(surface);
+         }
+     }
+-    let u_params: Vec<f64> = u_acc.iter().map(|&s| s / nv as f64).collect();
+-    let mut v_acc = vec![0.0; nv];
+-    for row in points.iter() {
+-        let p = parameterize(row, ParamMethod::Centripetal);
+-        for j in 0..nv {
+-            v_acc[j] += p[j];
++}
++
++/// 🕸️ [`interpolate_surface_grid`] with one row or column system per step.
++pub struct SurfaceGridJob {
++    points: Vec<Vec<Pnt3>>,
++    u_params: Vec<f64>,
++    v_params: Vec<f64>,
++    u_knots: KnotVector,
++    v_knots: KnotVector,
++    rows: Vec<Vec<Pnt3>>,
++    controls: Vec<Vec<Pnt3>>,
++    columns: usize,
++}
++
++impl SurfaceGridJob {
++    /// 🌱️ Parameterizes the net; `None` for ragged rows or a degenerate net.
++    pub fn new(points: &[Vec<Pnt3>], degree_u: usize, degree_v: usize) -> Option<Self> {
++        let nu = points.len();
++        if nu == 0 {
++            return None;
+         }
+-    }
+-    let v_params: Vec<f64> = v_acc.iter().map(|&s| s / nu as f64).collect();
+-    let u_knots = KnotVector::new(averaged_knot_vector(&u_params, pu), pu, nu)?;
+-    let v_knots = KnotVector::new(averaged_knot_vector(&v_params, pv), pv, nv)?;
+-    let mut temp: Vec<Vec<Pnt3>> = Vec::with_capacity(nu);
+-    for row in points.iter() {
+-        temp.push(solve_interpolation_1d(row, &v_knots, &v_params));
++        let nv = points[0].len();
++        if nv == 0 || points.iter().any(|row| row.len() != nv) {
++            return None;
++        }
++        let pu = degree_u.max(1).min(nu - 1);
++        let pv = degree_v.max(1).min(nv - 1);
++        let mut u_acc = vec![0.0; nu];
++        for (j, _) in points[0].iter().enumerate() {
++            let column: Vec<Pnt3> = points.iter().map(|row| row[j]).collect();
++            let p = parameterize(&column, ParamMethod::Centripetal);
++            for i in 0..nu {
++                u_acc[i] += p[i];
++            }
++        }
++        let u_params: Vec<f64> = u_acc.iter().map(|&s| s / nv as f64).collect();
++        let mut v_acc = vec![0.0; nv];
++        for row in points.iter() {
++            let p = parameterize(row, ParamMethod::Centripetal);
++            for j in 0..nv {
++                v_acc[j] += p[j];
++            }
++        }
++        let v_params: Vec<f64> = v_acc.iter().map(|&s| s / nu as f64).collect();
++        let u_knots = KnotVector::new(averaged_knot_vector(&u_params, pu), pu, nu)?;
++        let v_knots = KnotVector::new(averaged_knot_vector(&v_params, pv), pv, nv)?;
++        let controls = vec![vec![Pnt3::new(0.0, 0.0, 0.0); nv]; nu];
++        Some(Self { points: points.to_vec(), u_params, v_params, u_knots, v_knots, rows: Vec::with_capacity(nu), controls, columns: 0 })
+     }
+-    let mut controls = vec![vec![Pnt3::new(0.0, 0.0, 0.0); nv]; nu];
+-    for j in 0..nv {
+-        let column: Vec<Pnt3> = (0..nu).map(|i| temp[i][j]).collect();
+-        let col_controls = solve_interpolation_1d(&column, &u_knots, &u_params);
+-        for i in 0..nu {
+-            controls[i][j] = col_controls[i];
++
++    /// 📈️ Systems solved and systems in all.
++    pub fn progress(&self) -> (usize, usize) {
++        (self.rows.len() + self.columns, self.points.len() + self.points[0].len())
++    }
++
++    /// 👣️ Solves one system; the surface once, after the last one.
++    pub fn step(&mut self) -> Option<Surface> {
++        if let Some(row) = self.points.get(self.rows.len()) {
++            self.rows.push(solve_interpolation_1d(row, &self.v_knots, &self.v_params));
++            return None;
+         }
++        let column: Vec<Pnt3> = self.rows.iter().map(|row| row[self.columns]).collect();
++        for (i, control) in solve_interpolation_1d(&column, &self.u_knots, &self.u_params).into_iter().enumerate() {
++            self.controls[i][self.columns] = control;
++        }
++        self.columns += 1;
++        (self.columns == self.points[0].len()).then(|| {
++            let weights = vec![vec![1.0; self.points[0].len()]; self.points.len()];
++            Surface::Nurbs { u_knots: self.u_knots.clone(), v_knots: self.v_knots.clone(), controls: self.controls.clone(), weights }
++        })
+     }
+-    let weights = vec![vec![1.0; nv]; nu];
+-    Some(Surface::Nurbs { u_knots, v_knots, controls, weights })
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🦀️.rs
+@@ -25,9 +25,9 @@
+ use semio_framework_3d_brep_tessellation::TessellationJob;
+ use semio_framework_3d_brep_validation::{issue_reaches, validate_body, SolidHealing};
+ use semio_framework_3d_brep_curve::Curve3;
+-use semio_framework_3d_brep_curve::curve_ops::{approximate_curve_with_count, closest_parameter as curve_closest_parameter_fn, interpolate_curve, ParamMethod};
++use semio_framework_3d_brep_curve::curve_ops::{closest_parameter as curve_closest_parameter_fn, interpolate_curve, ParamMethod};
+ use semio_framework_3d_brep_surface::Surface;
+-use semio_framework_3d_brep_surface::surface_ops::{closest_uv as surface_closest_uv_fn, coons_patch_nurbs, interpolate_surface_grid};
++use semio_framework_3d_brep_surface::surface_ops::{closest_uv as surface_closest_uv_fn, coons_patch_nurbs};
+ use semio_framework_3d_brep_tolerance::Tol;
+ use semio_framework_3d_brep_vector::matrix::Frame3;
+ use semio_framework_3d_brep_vector::{Pnt3, Vec3 as NativeVec3};
+@@ -48,6 +48,7 @@
+ 
+ #[path = "🧱️primitive-and-curve-constructors/🦀️.rs"]
+ mod primitive_and_curve_constructors;
++pub use primitive_and_curve_constructors::{Fit, Fitted};
+ 
+ #[path = "📦️planar-volume/🦀️.rs"]
+ mod planar_volume;

@@ -1,0 +1,20 @@
+{
+  "sectorsDeg": [-45,-22.5,0,22.5,45],
+  "bay": { "levelM": -1.55, "distanceM": 200 },
+  "maxSolids": 100,
+  "viewCorridors": [
+    { "house": "garden-veranda-house", "eye": [3.8, 2.58, 0.7], "halfAngle": 8, "rangeM": 45 },
+    { "house": "stacked-box-house", "eye": [-1.5, -1.15, -5.7], "halfAngle": 8, "rangeM": 45 }
+  ],
+  "canopy": { "house": "garden-veranda-house", "groups": 26, "volumeFractions": [0, 0.25, 0.5, 0.75, 1] },
+  "sites": [
+    ["corner-football-house","meadow",-6.0,1.5,0],
+    ["courtyard-pool-house","limestone",26,0,0],
+    ["garden-veranda-house","heath",17,0,0],
+    ["hillside-badminton-house","lake",0,-18.5,0],
+    ["slope-cantilever-house","schist",14,4.3,-2.75],
+    ["stacked-box-house","orchard",1,-21,-3.75],
+    ["street-court-house","allotment",-22,0,0],
+    ["twin-cantilever-house","bay",8,17.5,0]
+  ]
+}

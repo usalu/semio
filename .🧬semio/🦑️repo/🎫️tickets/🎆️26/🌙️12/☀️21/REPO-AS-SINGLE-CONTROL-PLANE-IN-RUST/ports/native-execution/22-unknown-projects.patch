@@ -1,0 +1,312 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/🟦️.ts
+@@ -2,6 +2,7 @@
+  * @see ./🧪️tests/🟦️.ts */
+ import{readFileSync}from"node:fs";
+ import{join}from"node:path";
++import texts from"./📖️texts/🔣️.json" with{type:"json"};
+ export interface DeclaredTargetsV1{readonly names:readonly string[];readonly complete:boolean}
+ export interface BuildNameCatalogueV1{readonly projects:readonly string[];readonly targets?:readonly string[];readonly declared?:Readonly<Record<string,DeclaredTargetsV1>>}
+ export interface UnknownBuildNameV1{readonly kind:"project"|"target";readonly name:string;readonly suggestions:readonly string[]}
+@@ -48,7 +49,8 @@
+  if(head[0]==="run"&&head[1]!==undefined&&!head[1].startsWith("-")){
+   const parts=head[1].split(":");
+   if(parts.length>=2&&parts.length<=3&&parts.every(Boolean)){checkProject(parts[0]!);checkTargets([parts[1]!],projects.has(parts[0]!)?[parts[0]!]:[])}
+- }else if(head[0]==="run-many"||head[0]==="exec"){
++ }else if(head[0]==="show"&&head[1]==="project"&&head[2]!==undefined&&!head[2].startsWith("-"))checkProject(head[2]);
++ else if(head[0]==="run-many"||head[0]==="exec"){
+   const all=head.some(argument=>argument==="--all"||argument.startsWith("--all=")),named=all?[]:values(head,["projects","p"]);
+   for(const name of named)checkProject(name);
+   checkTargets(values(head,["targets","target","t"]),named.length>0&&named.every(name=>literal(name)&&projects.has(name))?named:[]);
+@@ -56,16 +58,18 @@
+  return rows;
+ }
+ 
+-const texts={
+- en:(row:UnknownBuildNameV1)=>`Unknown ${row.kind} "${row.name}"${row.suggestions.length?`; did you mean ${row.suggestions.map(name=>`"${name}"`).join(", ")}?`:"."}`,
+- de:(row:UnknownBuildNameV1)=>`${row.kind==="project"?"Unbekanntes Projekt":"Unbekanntes Ziel"} "${row.name}"${row.suggestions.length?`; meinten Sie ${row.suggestions.map(name=>`"${name}"`).join(", ")}?`:"."}`,
+-};
++/** 🗣️ The sentence for one unknown name, from the texts the native command says too.
++ * @see ../../🗂️queries/unknown_names.rs */
++export function unknownBuildNameTextV1(row:UnknownBuildNameV1,language:"en"|"de"):string{
++ const said={...texts.faults,...texts.messages},code=`repo.names.${row.kind}-unknown${row.suggestions.length?"-near":""}` as keyof typeof said;
++ return said[code][language].replace("{name}",()=>row.name).replace("{near}",()=>row.suggestions.map(name=>`"${name}"`).join(", "));
++}
+ 
+ /** 🚫️ Throws one bilingual refusal naming every unknown name with its close matches; the languages are listed in English then German because no default language is assumed. */
+ export function refuseUnknownBuildNamesV1(args:readonly string[],catalogue:BuildNameCatalogueV1):void{
+  const rows=unknownBuildNamesV1(args,catalogue);
+  if(rows.length===0)return;
+- throw Object.assign(new Error(`${rows.map(texts.en).join(" ")} / ${rows.map(texts.de).join(" ")}`),{code:"unknown-name",unknown:rows});
++ throw Object.assign(new Error(`${(["en","de"] as const).map(language=>rows.map(row=>unknownBuildNameTextV1(row,language)).join(" ")).join(" / ")}`),{code:"unknown-name",unknown:rows});
+ }
+ 
+ /** 🏷️ Fills the declared targets of the literal projects an invocation names, one owner inference each and nothing else, so the target check needs no graph; an owner that cannot be read leaves its entry out and the check falls back to the graph. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/📖️texts/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/📖️texts/🔣️.json
+@@ -0,0 +1,12 @@
++{
++  "version": 1,
++  "languages": ["en", "de"],
++  "faults": {
++    "repo.names.project-unknown": {"outcome": "usage", "en": "Unknown project \"{name}\".", "de": "Unbekanntes Projekt \"{name}\"."},
++    "repo.names.project-unknown-near": {"outcome": "usage", "en": "Unknown project \"{name}\"; did you mean {near}?", "de": "Unbekanntes Projekt \"{name}\"; meintest du {near}?"}
++  },
++  "messages": {
++    "repo.names.target-unknown": {"en": "Unknown target \"{name}\".", "de": "Unbekanntes Ziel \"{name}\"."},
++    "repo.names.target-unknown-near": {"en": "Unknown target \"{name}\"; did you mean {near}?", "de": "Unbekanntes Ziel \"{name}\"; meintest du {near}?"}
++  }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/🧪️tests/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 🧪️ Unknown-name refusal: unknown project and target names are refused from the catalogue alone, before any capacity or graph wait, with close matches in English and German; known and non-literal selectors pass. */
+ import {test,expect} from "bun:test";
+-import {closeBuildNamesV1,unknownBuildNamesV1,refuseUnknownBuildNamesV1} from "../🟦️.ts";
++import {closeBuildNamesV1,unknownBuildNamesV1,unknownBuildNameTextV1,refuseUnknownBuildNamesV1} from "../🟦️.ts";
++import shared from "./🔣️.json" with {type:"json"};
+ 
+ const catalogue={projects:["@semio-tech/framework-pack-json-core-rs","@semio-tech/repo-cli","@semio-tech/os-kernel"],targets:["build","test","typecheck","lint"]};
+ const oracleDistance=(a:string,b:string)=>{const row=Array.from({length:b.length+1},(_,index)=>index);for(let i=1;i<=a.length;i++){let diagonal=row[0]!;row[0]=i;for(let j=1;j<=b.length;j++){const above=row[j]!;row[j]=Math.min(above+1,row[j-1]!+1,diagonal+(a[i-1]===b[j-1]?0:1));diagonal=above;}}return row[b.length]!};
+@@ -53,3 +54,8 @@
+  const result=await withDeclaredTargetsV1(root,["run",owner.name+":"+authored[0]],base);
+  for(const name of authored)expect(result.declared?.[owner.name]?.names).toContain(name);
+ });
++
++test("the shared cases, which the native command is held to as well",()=>{
++ for(const row of shared.cases)expect(unknownBuildNamesV1(row.arguments,{projects:shared.projects}).map(({name,suggestions})=>({name,near:[...suggestions]})),row.name).toEqual(row.unknown);
++ for(const row of shared.said)for(const language of ["en","de"] as const)expect(unknownBuildNameTextV1({kind:"project",name:row.name,suggestions:row.near},language)).toBe(row[language]);
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/🧪️tests/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🛂️names/🧪️tests/🔣️.json
+@@ -0,0 +1,27 @@
++{
++  "projects": ["@semio-tech/framework-pack-json-core-rs", "@semio-tech/repo-cli", "@semio-tech/os-kernel", "viewer", "viewer-a", "viewer-b", "viewer-B"],
++  "cases": [
++    {"name": "known", "arguments": ["run", "@semio-tech/repo-cli:build"], "unknown": []},
++    {"name": "one letter missing", "arguments": ["run", "@semio-tech/repo-cl:build"], "unknown": [{"name": "@semio-tech/repo-cl", "near": ["@semio-tech/repo-cli"]}]},
++    {"name": "with a mode", "arguments": ["run", "view:test:release", "--dry-run"], "unknown": [{"name": "view", "near": ["viewer"]}]},
++    {"name": "at most three, nearest first, then in language order", "arguments": ["run", "viewer-c:test"], "unknown": [{"name": "viewer-c", "near": ["viewer-a", "viewer-b", "viewer-B"]}]},
++    {"name": "nothing near", "arguments": ["run", "nosuchproject:test"], "unknown": [{"name": "nosuchproject", "near": []}]},
++    {"name": "a letter outside the basic plane counts as two", "arguments": ["run", "viewer😀😀:test"], "unknown": [{"name": "viewer😀😀", "near": []}]},
++    {"name": "not a task", "arguments": ["run", "nosuchproject"], "unknown": []},
++    {"name": "an empty part", "arguments": ["run", ":test"], "unknown": []},
++    {"name": "four parts", "arguments": ["run", "nosuch:a:b:c"], "unknown": []},
++    {"name": "a pattern", "arguments": ["run", "nosuch*:test"], "unknown": []},
++    {"name": "after the separator", "arguments": ["run", "viewer:build", "--", "nope:nope"], "unknown": []},
++    {"name": "many, one of them unknown", "arguments": ["run-many", "--projects=viewer,nope", "--targets=test"], "unknown": [{"name": "nope", "near": []}]},
++    {"name": "many, value in the next word, named twice", "arguments": ["run-many", "--projects", "nope,nope", "-p", "nope", "-t", "test"], "unknown": [{"name": "nope", "near": []}]},
++    {"name": "many, all projects", "arguments": ["run-many", "--all", "--projects=nope", "--targets=test"], "unknown": []},
++    {"name": "many, tags and patterns", "arguments": ["run-many", "--projects=tag:scope:framework,@semio-tech/*,!nope", "--targets=test"], "unknown": []},
++    {"name": "a command for one project", "arguments": ["exec", "-p", "viewer,vewer", "--", "ls"], "unknown": [{"name": "vewer", "near": ["viewer"]}]},
++    {"name": "one project shown", "arguments": ["show", "project", "vewer", "--json"], "unknown": [{"name": "vewer", "near": ["viewer"]}]},
++    {"name": "another command", "arguments": ["show", "projects"], "unknown": []}
++  ],
++  "said": [
++    {"name": "vewer", "near": ["viewer", "viewer-a"], "en": "Unknown project \"vewer\"; did you mean \"viewer\", \"viewer-a\"?", "de": "Unbekanntes Projekt \"vewer\"; meintest du \"viewer\", \"viewer-a\"?"},
++    {"name": "nope", "near": [], "en": "Unknown project \"nope\".", "de": "Unbekanntes Projekt \"nope\"."}
++  ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/unknown_names.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/unknown_names.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/unknown_names.rs
+@@ -0,0 +1,156 @@
++//! 🛂️ Refuses a project name the workspace does not declare before anything is planned, booked or started. The owner registry only answers quickly that a name is known; the declarations decide that it is not.
++//! @see ../🧭️selection/🛂️names/🟦️.ts the same rule for the captured kernel, held to the same cases
++
++use crate::repo_cli::{script_runtime::{namespace::bounded_file, observe_cancellation}, version};
++use semio_framework_repo_graph_native_stage::native::locale;
++use semio_framework_repo_outcome::{Fault, Phrases, Voice};
++use serde::Deserialize;
++use std::{collections::BTreeSet, io::IsTerminal, path::Path, time::Duration};
++
++static FAULTS: Phrases = Phrases::new(include_str!("../🧭️selection/🛂️names/📖️texts/🔣️.json"));
++
++const REGISTRY: &str = "📋️build-owners.json";
++
++const REGISTRY_BYTES: u64 = 64 << 20;
++
++#[derive(Deserialize)]
++struct Owner { name: String, #[serde(default)] packages: Vec<String> }
++
++#[derive(Default, Deserialize)]
++struct Registry { owners: Vec<Owner> }
++
++fn distance(left: &[u16], right: &[u16]) -> usize {
++    let mut row: Vec<usize> = (0..=right.len()).collect();
++    for (at, unit) in left.iter().enumerate() {
++        let mut diagonal = row[0];
++        row[0] = at + 1;
++        for (column, other) in right.iter().enumerate() {
++            let above = row[column + 1];
++            row[column + 1] = (above + 1).min(row[column] + 1).min(diagonal + usize::from(unit != other));
++            diagonal = above;
++        }
++    }
++    row[right.len()]
++}
++
++/// 🔎️ The closest known names: at most three, each within a quarter of the given name's length, between two and four edits.
++fn near<'a>(name: &str, known: &[&'a str]) -> Vec<&'a str> {
++    let units: Vec<u16> = name.encode_utf16().collect();
++    let limit = (units.len() / 4).clamp(2, 4);
++    let mut found: Vec<(usize, &str)> = known.iter().filter_map(|candidate| {
++        let other: Vec<u16> = candidate.encode_utf16().collect();
++        if other.len().abs_diff(units.len()) > limit { return None; }
++        let edits = distance(&units, &other);
++        (edits <= limit).then_some((edits, *candidate))
++    }).collect();
++    found.sort_by(|left, right| left.0.cmp(&right.0).then_with(|| locale(left.1, right.1)));
++    found.into_iter().take(3).map(|(_, candidate)| candidate).collect()
++}
++
++fn literal(name: &str) -> bool {
++    !name.is_empty() && !name.contains(['*', '?', '[', ']', '{', '}', '(', ')', '\\']) && !name.starts_with("tag:") && !name.starts_with('!')
++}
++
++/// 📋️ The literal project names a task command asks for, each once, in the order given.
++fn asked<'a>(words: &[&'a str]) -> Vec<&'a str> {
++    let head = words.split(|word| *word == "--").next().unwrap_or_default();
++    let mut found = Vec::new();
++    match head {
++        ["run", task, ..] if !task.starts_with('-') => {
++            let parts: Vec<&str> = task.split(':').collect();
++            if (2..=3).contains(&parts.len()) && parts.iter().all(|part| !part.is_empty()) { found.push(parts[0]); }
++        }
++        ["show", "project", name, ..] if !name.starts_with('-') => found.push(*name),
++        ["run-many" | "exec", rest @ ..] if !rest.iter().any(|word| *word == "--all" || word.starts_with("--all=")) => {
++            let mut rest = rest.iter().peekable();
++            while let Some(word) = rest.next() {
++                let value = match *word {
++                    "--projects" | "-p" => rest.next_if(|next| !next.starts_with('-')).copied(),
++                    other => other.strip_prefix("--projects=").or_else(|| other.strip_prefix("-p=")),
++                };
++                found.extend(value.into_iter().flat_map(|value| value.split(',')));
++            }
++        }
++        _ => {}
++    }
++    let mut once: Vec<&str> = Vec::new();
++    for name in found.into_iter().filter(|name| literal(name)) { if !once.contains(&name) { once.push(name); } }
++    once
++}
++
++/// 📇️ The project names the workspace declares; no sealed graph is read and none is made. Progress is told in a chosen language only.
++fn declared(root: &Path, voice: Voice) -> Option<Vec<String>> {
++    use semio_framework_repo_graph_producer as producer;
++    let stop = observe_cancellation()?;
++    let pace = Duration::from_millis(if std::io::stderr().is_terminal() { 0 } else { producer::policy::POLICY.progress_interval_milliseconds });
++    producer::declared_names(root, "projects", &producer::Options { language: voice.code().unwrap_or("en").to_owned(), pace, ..producer::Options::default() }, &stop, &|line| if voice.code().is_some() { eprintln!("{line}") }).ok()
++}
++
++fn unknown<'a, 'k>(words: &[&'a str], known: &[&'k str]) -> Vec<(&'a str, Vec<&'k str>)> {
++    asked(words).into_iter().filter(|name| !known.contains(name)).map(|name| (name, near(name, known))).collect()
++}
++
++fn fault(name: &str, near: &[&str]) -> Fault {
++    if near.is_empty() { return FAULTS.fault("repo.names.project-unknown").with("name", name); }
++    let near = near.iter().map(|name| format!("\"{name}\"")).collect::<Vec<_>>().join(", ");
++    FAULTS.fault("repo.names.project-unknown-near").with("name", name).with("near", near)
++}
++
++/// 🚫️ Says every unknown project of the command and ends it; `None` when all are known or the declarations cannot be read.
++pub(crate) fn refuse(root: &Path, args: &[String]) -> Option<i32> {
++    let voice = Voice::of_process(args);
++    refuse_against(root, args, voice, || declared(root, voice))
++}
++
++fn refuse_against(root: &Path, args: &[String], voice: Voice, declared: impl FnOnce() -> Option<Vec<String>>) -> Option<i32> {
++    let words: Vec<&str> = args.get(version::native_build_operation_index(args)?..)?.iter().map(String::as_str).collect();
++    if asked(&words).is_empty() { return None; }
++    let registry: Registry = bounded_file(&root.join(REGISTRY), REGISTRY_BYTES).and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
++    let known: Vec<&str> = registry.owners.iter().flat_map(|owner| std::iter::once(&owner.name).chain(&owner.packages)).map(String::as_str).collect();
++    if asked(&words).iter().all(|name| known.contains(name)) { return None; }
++    let declared = declared()?;
++    let known: Vec<&str> = known.into_iter().chain(declared.iter().map(String::as_str)).collect::<BTreeSet<_>>().into_iter().collect();
++    let faults: Vec<Fault> = unknown(&words, &known).into_iter().map(|(name, near)| fault(name, &near)).collect();
++    for fault in &faults { eprintln!("{}", fault.say(voice)); }
++    faults.first().map(|fault| fault.outcome().exit())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::Value;
++
++    fn texts(value: &Value) -> Vec<&str> { value.as_array().unwrap().iter().map(|text| text.as_str().unwrap()).collect() }
++
++    #[test]
++    fn unknown_projects_are_the_ones_the_captured_kernel_names() {
++        let data: Value = serde_json::from_str(include_str!("../🧭️selection/🛂️names/🧪️tests/🔣️.json")).unwrap();
++        let known = texts(&data["projects"]);
++        for case in data["cases"].as_array().unwrap() {
++            let expected: Vec<(&str, Vec<&str>)> = case["unknown"].as_array().unwrap().iter().map(|row| (row["name"].as_str().unwrap(), texts(&row["near"]))).collect();
++            assert_eq!(unknown(&texts(&case["arguments"]), &known), expected, "{}", case["name"]);
++        }
++        for row in data["said"].as_array().unwrap() {
++            let fault = fault(row["name"].as_str().unwrap(), &texts(&row["near"]));
++            assert_eq!([fault.text("en"), fault.text("de")], ["en", "de"].map(|language| row[language].as_str().unwrap()));
++        }
++    }
++
++    #[test]
++    fn the_registry_lets_a_name_pass_and_only_the_declarations_refuse_one() {
++        let root = std::env::temp_dir().join(format!("unknown-names-{}", std::process::id()));
++        std::fs::create_dir_all(&root).unwrap();
++        let words = |line: &str| line.split(' ').map(str::to_owned).collect::<Vec<_>>();
++        let names = |list: &str| words(list);
++        assert_eq!(refuse_against(&root, &words("run nope:test"), Voice::En, || None), None, "unreadable declarations refuse nothing");
++        assert_eq!(refuse_against(&root, &words("run viewer:test"), Voice::En, || Some(names("viewer"))), None, "no registry");
++        std::fs::write(root.join(REGISTRY), r#"{"version":1,"owners":[{"name":"viewer","root":"v","packages":["@x/viewer"]}],"catalogProviders":[]}"#).unwrap();
++        for (line, code) in [("run nope:test --language=en", Some(2)), ("--tool=nx run nope:test --language=de", Some(2)), ("show project nope --json", Some(2)), ("run new:test", None), ("run-many --projects=viewer,new --targets=test", None), ("show projects", None)] {
++            assert_eq!(refuse_against(&root, &words(line), Voice::En, || Some(names("viewer new"))), code, "{line}");
++        }
++        for line in ["run viewer:test", "run @x/viewer:test", "show project viewer"] {
++            assert_eq!(refuse_against(&root, &words(line), Voice::En, || panic!("a registered name needs no declarations")), None, "{line}");
++        }
++        std::fs::remove_dir_all(&root).unwrap();
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs
+@@ -17,6 +17,9 @@
+ #[path = "input_glob.rs"]
+ pub(super) mod input_glob;
+ 
++#[path = "unknown_names.rs"]
++pub(super) mod unknown_names;
++
+ #[path = "task_keys.rs"]
+ pub(super) mod task_keys;
+ 
+@@ -229,7 +232,7 @@
+                     if interrupt() { return Some(130); }
+                     if let Ok(mut output)=WorkerOutput::stderr(interrupt) { let _=output.write_all(message.as_bytes()); }
+                     if let Some(record)=record { record.copy(message.as_bytes()); }
+-                    return Some(1);
++                    return Some(semio_framework_repo_outcome::Outcome::Unavailable.exit());
+                 }
+                 Err(projection::current::HeadError::Cancelled) if !interrupt() && std::time::Instant::now() >= deadline.get() => return decline("DeadlineExceeded"),
+                 Err(projection::current::HeadError::Unsupported)=>return decline(&public_catalogue::unsupported_reason(language,&public_catalogue::take_unsupported_reason())),
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs
+@@ -671,6 +671,10 @@
+         let build_owner = if kind == "build" { super::entrypoint::native_build_owner(args) } else { None };
+         let native_build = allows_native_build(kind, &env);
+         let native_owner = build_owner.filter(|_| native_build);
++        if matches!(native_owner, Some("run" | "run-many" | "exec" | "show")) && input.tail.is_empty() && semio_framework_repo_graph_pinned_snapshot::coordinates(&env).is_none()
++            && !args.iter().take_while(|word| *word != "--").any(|word| matches!(word.as_str(), "--help" | "-h")) {
++            if let Some(code) = super::build_queries::unknown_names::refuse(root, args) { return Some(code); }
++        }
+         if native_owner == Some("stage") && !selected_runtime {
+             if let Some(code) = stage_lock::try_run(&input, root, &cwd, &executable, &registry.document, &env) { return Some(code); }
+         }

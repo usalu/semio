@@ -1,0 +1,16 @@
+# Math editor viewport placement
+
+`🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/🗣️ink-editors/🟦️.tsx:308–335` places the math editor at the block’s transformed left and below its bottom, with fixed `w-80` and no viewport clamping or flip. A block near the right or bottom edge therefore positions part or all of the editor outside the visible viewport; on a 320 CSS-pixel screen the fixed-width editor already consumes the entire width before its positive left offset. This is a geometric source finding, not a browser-observed failure; ancestor clipping and virtual keyboard behavior need real-device verification.
+
+A mounted geometry regression can give a 320×700 canvas a math block near each corner and assert the editor and its textarea/controls stay within the visible available rectangle without moving the document. Test zoom and nonzero canvas origin, then a browser check with mobile virtual keyboard. The fix seam is host-only: measure available viewport, clamp width and x, flip or clamp vertical placement and preserve focus/commit/cancel; reuse existing overlay placement facilities where they actually cover viewport bounds. No source, browser or build was changed.
+
+
+## Implemented bounded placement
+
+The math editor receives the live canvas size and chrome insets, including the interactive palette reserve. Its measured overlay retains its original 320px width and below-block location when they fit; otherwise it narrows, clamps horizontally and flips above or clamps vertically. The available height is bounded and scrollable, with textarea, display-mode control and preview protected from flex collapse. A ResizeObserver updates placement as content size changes. Geometry does not modify the document or camera.
+
+The neutral viewport cases and independent lodash clamp checks cover a fitting editor, a 320px lower-right case, and zoom with insets. The test failed before implementation in `20261228T070301276Z-22627-1lusrs` and passed in `20261228T070552583Z-54143-4hmej5`.
+
+Ticket-only source-backed Chromium run `20261228T070616349Z-56804-ri6sk6` passed with existing site CSS and read-only site/KaTeX fonts: at 320×700 the lower-right overlay was x=4, width=312 and wholly visible; at 320×140 it was bounded to 132px height, and its math preview was reachable by scrolling. The textarea autofocus, checkbox bounds, rendered KaTeX and keyboard commit passed. At 900×700 the fitting location stayed x=30, y=74, width=320. Page errors and HTTP error responses were checked. Initial probe runs `20261228T070411972Z-41207-ps3lbw` and `20261228T070435705Z-44858-zfzwc5` exposed fixture font serving gaps, resolved by serving the existing assets read-only.
+
+The browser check mounts the editor directly with supplied viewport dimensions; the host passes measured canvas size and insets in source but no full shell/browser journey was run. This does not establish physical-device behavior or virtual keyboard resizing. The source-backed probe is `🧪️math-viewport-browser.mjs`, run with `SEMIO_LANGUAGE=en repo tools exec --light node -- <ticket>/🧪️math-viewport-browser.mjs`; it closes its server/browser. No Rust build, release gate or Pages modification was made.

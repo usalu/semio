@@ -1,0 +1,115 @@
+{
+  "limitBytes": 512,
+  "cases": [
+    {
+      "parts": [
+        [
+          "",
+          1
+        ],
+        [
+          "",
+          1
+        ]
+      ],
+      "characters": 0,
+      "clipped": false
+    },
+    {
+      "parts": [
+        [
+          "Hello",
+          1
+        ],
+        [
+          "",
+          1
+        ],
+        [
+          "Welt",
+          1
+        ]
+      ],
+      "characters": 10,
+      "clipped": false
+    },
+    {
+      "parts": [
+        [
+          "a",
+          1024
+        ],
+        [
+          "b",
+          1024
+        ]
+      ],
+      "characters": 2049,
+      "clipped": true
+    },
+    {
+      "parts": [
+        [
+          "😀",
+          130
+        ],
+        [
+          "ß",
+          18
+        ]
+      ],
+      "characters": 149,
+      "clipped": true
+    },
+    {
+      "parts": [
+        [
+          "a",
+          511
+        ],
+        [
+          "",
+          1
+        ],
+        [
+          "😀",
+          2
+        ],
+        [
+          "é",
+          3
+        ]
+      ],
+      "characters": 518,
+      "clipped": true
+    },
+    {
+      "parts": [
+        [
+          "a",
+          511
+        ],
+        [
+          "ß",
+          1
+        ]
+      ],
+      "characters": 513,
+      "clipped": true
+    },
+    {
+      "parts": [
+        [
+          "a",
+          512
+        ],
+        [
+          "z",
+          1
+        ]
+      ],
+      "characters": 514,
+      "clipped": true
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "topic",
+          "appId",
+          "required",
+          "entries",
+          "selected",
+          "encoded"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "appId": {
+            "type": "string"
+          },
+          "required": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "selected": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "uniqueItems": true
+          },
+          "deduplicate": {
+            "type": "boolean"
+          },
+          "excluded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maximumModules": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "encoded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "outputLimit": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "requireCompleteOutput": {
+            "type": "boolean"
+          },
+          "outcome": {
+            "enum": [
+              "ok",
+              "limit"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

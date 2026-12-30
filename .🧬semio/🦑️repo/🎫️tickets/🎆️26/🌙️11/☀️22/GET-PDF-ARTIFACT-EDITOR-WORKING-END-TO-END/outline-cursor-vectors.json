@@ -1,0 +1,56 @@
+[
+  {
+    "name": "empty",
+    "width": 0,
+    "depth": 0,
+    "cap": 0,
+    "rows": 0,
+    "limited": false,
+    "cost": 1
+  },
+  {
+    "name": "exact flat bound",
+    "width": 4097,
+    "depth": 1,
+    "cap": 4097,
+    "rows": 4097,
+    "limited": false,
+    "cost": 4098
+  },
+  {
+    "name": "one extra row",
+    "width": 4098,
+    "depth": 1,
+    "cap": 4097,
+    "rows": 4097,
+    "limited": true,
+    "cost": 4098
+  },
+  {
+    "name": "deep exact",
+    "width": 1,
+    "depth": 33,
+    "cap": 100,
+    "rows": 33,
+    "limited": false,
+    "cost": 1122
+  },
+  {
+    "name": "beyond depth",
+    "width": 1,
+    "depth": 34,
+    "cap": 100,
+    "rows": 33,
+    "limited": true,
+    "cost": 595
+  },
+  {
+    "name": "zero cap",
+    "width": 1,
+    "depth": 1,
+    "cap": 0,
+    "rows": 0,
+    "limited": true,
+    "cost": 1
+  }
+]

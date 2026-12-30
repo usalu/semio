@@ -1,0 +1,12 @@
+{
+  "steps": [
+    { "scene": "a", "session": "none", "opening": true, "reply": true, "encodes": 0, "sent": 0 },
+    { "scene": "a", "session": "no-method", "opening": true, "reply": true, "encodes": 0, "sent": 0 },
+    { "scene": "a", "session": "ready", "opening": true, "reply": true, "encodes": 1, "sent": 1 },
+    { "scene": "a", "session": "ready", "opening": true, "reply": false, "encodes": 2, "sent": 2 },
+    { "scene": "a", "session": "ready", "opening": false, "reply": true, "encodes": 3, "sent": 3 },
+    { "scene": "a", "session": "ready", "opening": false, "reply": false, "encodes": 4, "sent": 4 },
+    { "scene": "a", "session": "ready", "opening": false, "reply": false, "encodes": 4, "sent": 5 },
+    { "scene": "b", "session": "ready", "opening": false, "reply": false, "encodes": 5, "sent": 6 }
+  ]
+}

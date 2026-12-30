@@ -22,6 +22,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-replication-codec = { path = "../../../../../../../../🔨️modules/📡️replication/⚙️codec/📦️packages/🦀️rust" }
+semio-framework-replication-mutation = { path = "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust" }
 semio-framework-replication-ids = { path = "../../../../../../../../🔨️modules/📡️replication/🆔️ids/📦️packages/🦀️rust" }
 semio-framework-value-native-decoding = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }

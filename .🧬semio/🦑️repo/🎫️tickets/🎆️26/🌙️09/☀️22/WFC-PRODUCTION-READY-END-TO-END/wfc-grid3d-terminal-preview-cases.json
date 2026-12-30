@@ -1,0 +1,58 @@
+[
+  {
+    "id": "fault-decided-preview-delivered",
+    "verdict": "fault",
+    "decided": 3,
+    "preview": "delivered",
+    "cancel": false,
+    "commits": 1
+  },
+  {
+    "id": "fault-empty-preview-delivered",
+    "verdict": "fault",
+    "decided": 0,
+    "preview": "delivered",
+    "cancel": false,
+    "commits": 0
+  },
+  {
+    "id": "fault-decided-preview-rejected",
+    "verdict": "fault",
+    "decided": 3,
+    "preview": "rejected",
+    "cancel": false,
+    "commits": 0
+  },
+  {
+    "id": "fault-decided-cancel-before-preview",
+    "verdict": "fault",
+    "decided": 3,
+    "preview": "pending",
+    "cancel": true,
+    "commits": 0
+  },
+  {
+    "id": "fault-decided-cancel-after-preview",
+    "verdict": "fault",
+    "decided": 3,
+    "preview": "delivered",
+    "cancel": true,
+    "commits": 0
+  },
+  {
+    "id": "success-preview-delivered",
+    "verdict": "complete",
+    "decided": 0,
+    "preview": "delivered",
+    "cancel": false,
+    "commits": 1
+  },
+  {
+    "id": "success-preview-rejected",
+    "verdict": "complete",
+    "decided": 4,
+    "preview": "rejected",
+    "cancel": false,
+    "commits": 0
+  }
+]

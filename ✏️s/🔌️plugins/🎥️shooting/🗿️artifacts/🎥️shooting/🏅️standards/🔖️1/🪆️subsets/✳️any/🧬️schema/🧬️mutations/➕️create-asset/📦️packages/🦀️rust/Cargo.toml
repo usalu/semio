@@ -15,6 +15,10 @@ workspace = true
 [lib]
 path = "🦀️.rs"
 
+[[test]]
+name = "demo_session_example"
+path = "../../../../../✏️editor/📚️examples/🎬️demo-session/🧪️tests/🧩️example/🦀️.rs"
+
 [dependencies]
 semio-ui-contract.workspace = true
 semio-framework-job.workspace = true

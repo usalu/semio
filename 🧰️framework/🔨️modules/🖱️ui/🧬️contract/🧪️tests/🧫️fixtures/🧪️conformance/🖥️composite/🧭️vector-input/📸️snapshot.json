@@ -14,7 +14,7 @@
       "layout": {
         "kind": "stack",
         "axis": "horizontal",
-        "gap": "sm",
+        "gap": "none",
         "padding": {
           "all": "none"
         },

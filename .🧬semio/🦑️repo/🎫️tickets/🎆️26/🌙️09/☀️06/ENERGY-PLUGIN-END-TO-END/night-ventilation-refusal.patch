@@ -1,0 +1,13 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs
+@@ -414,7 +414,9 @@
+     unwritten("AirLoop", model.air_loops.iter().map(|row| entity_name("AirLoop", row.id, &row.name)).collect());
+     unwritten("PlantLoop", model.plant_loops.iter().map(|row| entity_name("PlantLoop", row.id, &row.name)).collect());
+     unwritten("OutdoorAirSystem", model.outdoor_air_systems.iter().map(|row| id(row.id)).collect());
+-    unwritten("MechanicalVentilation", model.mechanical_ventilations.iter().map(|row| id(row.id)).collect());
++    for row in &model.mechanical_ventilations {
++        diagnostics.push(notice("epjson.mechanical-ventilation-unsupported", "MechanicalVentilation", &id(row.id), "has no equivalent in this EnergyPlus export", "hat in diesem EnergyPlus-Export keine Entsprechung"));
++    }
+     unwritten("SpaceList", model.space_lists.iter().map(|row| entity_name("SpaceList", row.id, &row.name)).collect());
+     unwritten("ThermalEnclosure", model.thermal_enclosures.iter().map(|row| entity_name("ThermalEnclosure", row.id, &row.name)).collect());
+     unwritten("AirflowNetwork", model.airflow_network.iter().map(|_| "1".to_string()).collect());

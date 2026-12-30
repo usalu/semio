@@ -1,0 +1,13 @@
+# Fleet descriptor handoff, 06:45 UTC
+
+The declared descriptor release-tool producer records its normal products publication and explicitly marks the binary executable in a store-content receipt (framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏗️component-build/🟦️.ts:33–39). It retains compiler witnesses and checks compilation identity in 🛠️emitter/🟦️.ts:93–106, 319–331. The documented fleet run interface accepts a named worker and a declared run target. This identifies a plausible remote release-tool artifact path, but no build was dispatched and no exact cut or collected output was verified.
+
+The release coordinator uses an invocation-bound request and nonce: 🛠️emitter/🤝️release-handoff/🟦️.ts:100–130 issues a request under a retained lease and accepts a settled producer only after verification of the same request; lines 91–94 compare id, caller digest and platform. An independently submitted normal target is not established as the exact reply for an already active coordinator. The source does not establish an in-flight local link migration or a verified current independent guest delivery path in this audit.
+
+Explicit-root why-not-ready for m07 and m21 each returned exit 2, fleet store could not be read. An incomplete m07 workers section said recorded ready and stage workspace but retained a missing replica pending-restores import fault and timed-out reader; m21 origin verification failed because workers, fleet and rates readers did not finish. Thus current readiness, capabilities, cut freshness and admission remain unverified despite earlier successful observations. No protected cache contents were fetched; no dispatch or source edit was made. Source receipts 20261227T064532547Z-35878-68uzvw and 20261227T064539065Z-36092-7ac98s.
+
+## Local replica cut refusal, 07:07 UTC
+
+The cut reader uses the embedded wallMs, not file mtime: replica/✂️live-cut/🟦️.ts:21, 41–66 requires a schema-valid closed record, at most 65,536 bytes and 512 cursor origins, and absolute wall-clock difference at most 30,000 ms. The reported 77-second mtime was already older than that threshold; a later bounded read 20261227T070753943Z-94500-s9s0mx showed wallMs 1798355025790 versus now 1798355273998, roughly 248 seconds old. Therefore the typed no-cut refusal is explained by requester freshness without reaching a peer cursor comparison.
+
+Monitor the bounded record and validate its embedded wallMs/schema under the official reader, without dispatching actions or modifying replica state. A fresh requester cut is necessary, not proof that any worker is ready, has caught up to that cut, or can admit the requested task.

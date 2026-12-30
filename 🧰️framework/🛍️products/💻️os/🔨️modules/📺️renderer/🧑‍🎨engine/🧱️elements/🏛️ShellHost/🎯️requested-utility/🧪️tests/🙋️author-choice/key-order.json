@@ -1,0 +1,6 @@
+[
+  { "release": "before", "dispatched": false, "stale": true },
+  { "release": "before", "dispatched": true, "stale": true },
+  { "release": "after", "dispatched": false, "stale": false },
+  { "release": "after", "dispatched": true, "stale": false }
+]

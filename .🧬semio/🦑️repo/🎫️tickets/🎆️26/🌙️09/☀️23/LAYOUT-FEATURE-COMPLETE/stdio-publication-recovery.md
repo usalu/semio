@@ -1,0 +1,5 @@
+# Stdio native publication recovery
+
+Eleven family catalog sources and their matching native factory projections were missing; the base files remained. The owner-authored composition producer builds these from validated contributions, but its normal scope refreshes composition-wide output. Added a missing-publication-only scope that filters its planned outputs to missing catalog and factory projection files before its existing input/output change checks. It does not rewrite existing outputs. A neutral scope fixture is checked independently with SQLite.
+
+Ran the producer through repo tools exec --light --language=en bun, invoking prepareStdioComposition(root, hub, undefined, undefined, { missingPublicationOnly: true }); run 20261226T214626195Z-83366-ujrcqc processed 38 contributions, 180 apps, and 35 receipts. All 12 publication sources and factory sets passed the actual catalog builder and independently recomputed SHA-256 integrity pointers in run 20261226T214657265Z-84715-0yivrv. Scope test run 20261226T214619758Z-83106-uolnea passed 10 assertions.

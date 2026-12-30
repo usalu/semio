@@ -29,7 +29,7 @@ async fn document_text_round_trips_through_store() {
 #[semio_framework_async_macros::async_test]
 async fn precaution_evidence_round_trips_binary_and_text() {
     use semio_s_artifact_norm_en1997_mut_load_case::{LoadCaseMutation, change_load_case_precautions::ChangeLoadCasePrecautions};
-    let mutation = En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(ChangeLoadCasePrecautions { footing_id: "f1".into(), id: "lc1".into(), reference: None, assessment: Some("reviewed".into()), conclusion: Some("adequate".into()) }));
+    let mutation = En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(ChangeLoadCasePrecautions { footing_id: "f1".into(), id: "lc1".into(), reference: None, assessment: Some("reviewed".into()), conclusion: Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate) }));
     semio_os_store_test_support::assert_op_text_binary_equivalence(&mutation);
     assert_eq!(decode_op(&encode_op(&mutation).expect("encode")).expect("decode"), mutation);
 }

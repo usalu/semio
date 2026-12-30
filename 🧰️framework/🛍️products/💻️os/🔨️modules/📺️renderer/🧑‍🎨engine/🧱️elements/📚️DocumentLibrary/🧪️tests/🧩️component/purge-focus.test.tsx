@@ -1,0 +1,42 @@
+import { protect } from "./protection.ts";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@semio-tech/ui-react/test";
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, expect, it, vi } from "vitest";
+import { DocumentLibraryV1, type DocumentLibraryPropsV1 } from "../../🟦️.tsx";
+import cases from "../🧫️fixtures/purge-focus.json";
+afterEach(cleanup);
+it.each(cases)("restores focus after removing one of $deleted trashed documents", async ({ deleted, focus }) => {
+  let entries = Array.from({ length: deleted }, (_, i) => ({ id: String(i), name: "House " + i, changedAt: 0 }));
+  const pending = Promise.withResolvers<void>();
+  const library = { list: async (options?: { deleted?: boolean }) => options?.deleted ? entries : [], subscribe: () => () => {}, purge: vi.fn(async (id: string) => { await pending.promise; entries = entries.filter(row => row.id !== id); }) } as unknown as DocumentLibraryPropsV1["library"];
+  const { container } = render(<DocumentLibraryV1 library={library} locale="en" activeId={null} heldElsewhere={async () => new Set()} protect={protect} open={async () => {}} create={async () => {}} openArchive={async () => {}} />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Deleted documents (" + deleted + ")" })).toBeTruthy());
+  fireEvent.click(screen.getByRole("button", { name: "Deleted documents (" + deleted + ")" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete “House 0” forever" }));
+  const confirm = screen.getByRole("alertdialog").querySelector<HTMLButtonElement>("button")!;
+  confirm.focus();
+  fireEvent.click(confirm);
+  await act(async () => { pending.resolve(); });
+  await waitFor(() => expect(library.purge).toHaveBeenCalledTimes(1));
+  using db = new DatabaseSync(":memory:");
+  const oracle = db.prepare("select case when ? - 1 = 0 then 'create' else 'trash' end as focus").get(deleted) as { focus: string };
+  expect(oracle.focus).toBe(focus);
+  await waitFor(() => expect(document.activeElement).toBe(container.querySelector('[data-semio-focus="' + focus + '"]')));
+});
+
+it("does not steal focus moved outside while permanent removal is pending", async () => {
+  let entries = [{ id: "house", name: "House", changedAt: 0 }];
+  const pending = Promise.withResolvers<void>();
+  const library = { list: async (options?: { deleted?: boolean }) => options?.deleted ? entries : [], subscribe: () => () => {}, purge: async () => { await pending.promise; entries = []; } } as unknown as DocumentLibraryPropsV1["library"];
+  render(<><button>Outside</button><DocumentLibraryV1 library={library} locale="en" activeId={null} heldElsewhere={async () => new Set()} protect={protect} open={async () => {}} create={async () => {}} openArchive={async () => {}} /></>);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Deleted documents (1)" })).toBeTruthy());
+  fireEvent.click(screen.getByRole("button", { name: "Deleted documents (1)" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete “House” forever" }));
+  const confirm = screen.getByRole("alertdialog").querySelector<HTMLButtonElement>("button")!;
+  confirm.focus(); fireEvent.click(confirm);
+  const outside = screen.getByRole("button", { name: "Outside" });
+  outside.focus();
+  await act(async () => { pending.resolve(); });
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Deleted documents (1)" })).toBeNull());
+  expect(document.activeElement).toBe(outside);
+});

@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "meaning": "Reference invariants; no OCR or product mutation executed.",
+  "cases": [
+    {
+      "id": "state-and-undo",
+      "source": [
+        {
+          "op": "Tr",
+          "mode": 2
+        },
+        {
+          "op": "visible",
+          "text": "source"
+        }
+      ],
+      "ocr": [
+        {
+          "op": "q"
+        },
+        {
+          "op": "BT"
+        },
+        {
+          "op": "Tf",
+          "font": "OCR1",
+          "size": 10
+        },
+        {
+          "op": "Tr",
+          "mode": 3
+        },
+        {
+          "op": "Tm",
+          "matrix": [
+            1,
+            0,
+            0,
+            1,
+            10,
+            760
+          ]
+        },
+        {
+          "op": "Tj",
+          "text": "Größe"
+        },
+        {
+          "op": "ET"
+        },
+        {
+          "op": "Q"
+        }
+      ],
+      "sentinel": {
+        "op": "visible",
+        "text": "after"
+      },
+      "expected": {
+        "sourceMode": 2,
+        "ocrMode": 3,
+        "sentinelMode": 2,
+        "extract": [
+          "Größe"
+        ],
+        "visible": [
+          "source",
+          "after"
+        ],
+        "undoRestoresSource": true,
+        "historyTransactions": 1
+      }
+    },
+    {
+      "id": "invalid-state",
+      "source": [
+        {
+          "op": "Q"
+        }
+      ],
+      "ocr": [],
+      "expected": {
+        "reject": "unbalanced-graphics-state",
+        "historyTransactions": 0
+      }
+    },
+    {
+      "id": "rotated-affine",
+      "rasterBox": [
+        10,
+        20,
+        70,
+        40
+      ],
+      "pixelToPage": [
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "expected": {
+        "pageCorners": [
+          [
+            20,
+            10
+          ],
+          [
+            20,
+            70
+          ],
+          [
+            40,
+            10
+          ],
+          [
+            40,
+            70
+          ]
+        ]
+      }
+    },
+    {
+      "id": "stale-revision",
+      "sourceRevision": "before",
+      "currentRevision": "after",
+      "expected": {
+        "reject": "stale-revision",
+        "historyTransactions": 0
+      }
+    },
+    {
+      "id": "unsupported-font",
+      "text": "unmapped-glyph",
+      "fontRoundtrip": false,
+      "expected": {
+        "reject": "font-mapping",
+        "historyTransactions": 0
+      }
+    }
+  ]
+}

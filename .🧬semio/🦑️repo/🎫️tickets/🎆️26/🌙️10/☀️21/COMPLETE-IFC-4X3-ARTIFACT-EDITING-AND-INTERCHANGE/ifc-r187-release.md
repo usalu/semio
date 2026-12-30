@@ -1,0 +1,9 @@
+# Standalone IFC Pages R187
+
+Staged and independently verified on December 29 at 14:12 UTC. The 8 static files total 6,471,357 bytes, inventory SHA-256 `33a29e53480035905bd60f57a6f538eb2b57822b9ec855c6d19aa2ce373db54b`. R188 has since replaced this checkpoint in the local Pages checkout.
+
+The IFC4.3 occurrence inspector exposes supported scalar properties from a single valid associated type and identifies their source in English and German. Type-owned values are read-only through the occurrence. Distinct properties with the same name retain their identities. The same physical property is displayed once with direct occurrence precedence and still uses the shared-ownership guard.
+
+- The official Infra-Landscaping IFC previously returned zero property rows for element #89. R187 Chromium displayed Height 167 and Volume 0.004 from type #81. The German language switch retained the selected Volume and changed its provenance label to Typ #81. The Apply action stayed disabled. The exported 2,348,837-byte IFC matched its input byte for byte, SHA-256 `378f25564c4fc969225370e322e8ec0d16ce52239e68dd5572e4681879e33fca`, receipt `20261229T141204928Z-66471-909oiz`.
+- The [independent WebIFC and fixture tests](ifc-type-properties-test-report.md) cover shared types, direct precedence, equal names, untyped occurrences and invalid or ambiguous relations. The ordinary focused set passed 13 checks and 43 assertions in `20261229T141216076Z-66685-dq8d9x`. Strict TypeScript `20261229T141216089Z-66686-8mpep1`.
+- Two-build authentication `20261229T141129152Z-65790-mxpkgb`, guarded install `20261229T141204928Z-66470-e05nym`, ordinary build `20261229T141216074Z-66687-ahy046`, ordinary comparison `20261229T141222571Z-66843-aodc6u`, stage `20261229T141238851Z-67066-fj06dz`, independent checkout `20261229T141242071Z-67113-z2b184`.

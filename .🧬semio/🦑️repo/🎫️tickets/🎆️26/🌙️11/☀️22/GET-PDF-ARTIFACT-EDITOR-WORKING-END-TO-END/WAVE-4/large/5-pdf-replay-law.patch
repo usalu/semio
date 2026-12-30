@@ -1,0 +1,38 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧪️tests/🔬️unit/🦀️.rs
+@@ -145,3 +145,35 @@
+     assert_eq!(content_splices(&base.pages[0].content, &target).len(), 500);
+     assert!(stored_round_trip(&base, target) < 256 * 1024);
+ }
++
++/// 🔁️ LAW: replaying the stored operations of 1,000 small edits gives the bytes that applying them gave, and their inverses lead back to the first page.
++#[test]
++fn replaying_a_thousand_small_edits_gives_the_document_that_applying_them_gave() {
++    use protocol::{ColdMutationKind, OpBinary};
++    let apply = |operation: &PdfMutation, head: &PdfSnapshot| {
++        let PdfMutation::SetPageContent(write) = operation else { panic!("a content write") };
++        let outcome = <SetPageContent as ColdMutationKind<PdfSnapshot, PdfMutation>>::diff(write, head);
++        assert!(outcome.messages().is_empty());
++        protocol::apply_diff_cold(outcome.diff(), head).expect("applies")
++    };
++    let base = heavy_page(heavy_program(4, |at| format!("line {at}")));
++    let (mut head, mut stored, mut inverses) = (base.clone(), Vec::new(), Vec::new());
++    for edit in 0..1_000usize {
++        let mut ops: Vec<PdfOp> = head.pages[0].content.iter().cloned().collect();
++        if edit % 3 == 2 {
++            let at = edit % ops.len();
++            ops[at] = PdfOp::MoveTo { x: edit as f64, y: 0.0 };
++        } else {
++            ops.push(PdfOp::LineTo { x: edit as f64, y: 1.0 });
++        }
++        let write = SetPageContent::over(&head, 0, pdf_content(ops));
++        inverses.extend(<SetPageContent as ColdMutationKind<PdfSnapshot, PdfMutation>>::inverse(&write, &head).expect("inverse"));
++        let write = PdfMutation::SetPageContent(write);
++        head = apply(&write, &head);
++        stored.push(write.encode_op().expect("stored"));
++    }
++    let replayed = stored.iter().fold(base.clone(), |head, bytes| apply(&PdfMutation::decode_op(bytes).expect("decode"), &head));
++    assert_eq!(program_bytes(&replayed), program_bytes(&head));
++    let undone = inverses.iter().rev().fold(replayed, |head, inverse| apply(inverse, &head));
++    assert_eq!(program_bytes(&undone), program_bytes(&base));
++}

@@ -1,0 +1,908 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-22 23:59:45
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 00:00:42
+@@ -2,9 +2,10 @@
+ 
+ use std::mem::{size_of, take};
+ 
+-use neural_engine::{Atom, BudgetedOwnedEntry, Dictionary, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, Value};
++use neural_engine::{with_notices, Notice, Atom, BudgetedOwnedEntry, Dictionary, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, Value};
+ use semio_framework_3d_brep_engine::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanOperation, BooleanPreparation, CertifiedBooleanResult, BoxFinish, Brep, BoxSectionDraft, SectionPolygon, ShellDraft, ConicFacePublication, CuboidSew, HelixWireRecipe, HullDraft, LoftDraft, LoftPlan, PolygonFacePublication, PolygonSectionSet, PolygonWirePublication, PolygonWireRecipe, PrismDraft, PlanarExtrusion, PlanarMeasureJob, WireLengthJob, SECTION_FACE_LIMIT, SectionPlan, SolidPrimitive, SolidPublication, VertexPublication};
+ use semio_framework_job::StepContext;
++use semio_framework_3d_brep_engine::BooleanAdjustment;
+ use semio_framework_3d_brep_engine::{CompoundPublication, SolidGroupPublication};
+ use semio_framework_3d_brep_engine::{SolidPatternPublication, SolidPatternRecipe};
+ use semio_framework_3d_brep_engine::{MeshDecode, MeshPublication, MeshTextFormat, ObjDecode, StlDecode};
+@@ -733,6 +734,20 @@
+         }
+     }
+ 
++    fn notices(self, session: &Session, input: &Dictionary, output: &GeometryOutput) -> Result<Vec<Notice>, ValueError> {
++        let beside = || vec![BooleanAdjustment::PlaneBesideSolid.notice()];
++        let evaluated = match self {
++            Self::Point | Self::Tangent => session.original_curve_sample(geometry_handle(input, "curve")?, number(input, "parameter", "value")?, matches!(self, Self::Tangent))?.1,
++            Self::Curvature => session.original_curve_curvature(geometry_handle(input, "curve")?, number(input, "parameter", "value")?)?.1,
++            Self::SurfacePoint | Self::SurfaceNormal => session.original_surface_sample(geometry_handle(input, "surface")?, number(input, "u", "value")?, number(input, "v", "value")?, matches!(self, Self::SurfaceNormal))?.1,
++            _ => return Ok(match output {
++                GeometryOutput::SolidPair(pair) if pair.iter().any(|side| side.empty_label().is_some()) => beside(),
++                GeometryOutput::Empty("faces") => beside(),
++                _ => Vec::new(),
++            }),
++        };
++        Ok(evaluated.map(|adjustment| adjustment.notice()).into_iter().collect())
++    }
+     fn query(self, session: &Session, input: &Dictionary) -> Result<GeometryOutput, ValueError> {
+         if matches!(self, Self::Distance) {
+             let a = geometry_handle(input, "a")?;
+@@ -1057,6 +1072,7 @@
+     result: Option<GeometryOutput>,
+     data: Option<GeometryOutputData>,
+     retiring: Option<ControlledRetirement<GeometryOutputData>>,
++    notices: Vec<Notice>,
+     progress: OperatorProgress,
+     receipt: Progress,
+     field: usize,
+@@ -1103,6 +1119,7 @@
+             result: None,
+             data: Some(data),
+             retiring: None,
++            notices: Vec::new(),
+             progress: OperatorProgress { units_done: 0, units_total: 1, phase: kind.initial_phase() },
+             receipt: Progress::default(),
+             field: 0,
+@@ -1125,6 +1142,7 @@
+             let capacity=self.kind.output_capacity();
+             if grant.maximum_capacity_bytes<capacity||grant.maximum_copy_bytes < bytes || grant.maximum_depth < self.kind.source_depth(session, &data.input)? || !effect.performed(1)? { return Ok((None, empty)); }
+             self.result = Some(self.kind.output(session, &data.input)?);
++            self.notices = self.kind.notices(session, &data.input, self.result.as_ref().unwrap())?;
+             match self.result.as_ref().unwrap() {
+                 GeometryOutput::Boolean { .. } => {},
+                 GeometryOutput::BooleanPreparation(_) => self.progress.phase = "boolean-acquire-faces",
+@@ -1241,6 +1259,7 @@
+             if !retained_clone_grant_admits(grant, demand) || !effect.performed(1)? { return Ok((None, empty)); }
+             let receipt = Progress { copied_bytes: demand.copy_bytes, ..item() };
+             let count = decoder.solid_count();
++            self.notices = decoder.adjustments().iter().map(|adjustment| adjustment.notice()).collect();
+             if count > 1 {
+                 let group = session.plan_solid_group(count).map_err(|error| error.with_retained_progress(receipt))?;
+                 let GeometryOutput::StepDecode(decoder) = std::mem::replace(result, GeometryOutput::Empty("geometry")) else { unreachable!() };
+@@ -2232,7 +2251,7 @@
+         if let Some(output) = output {
+             self.done = true;
+             self.progress.phase = "complete";
+-            return Ok((OperatorJobStep::Done(output), progress));
++            return Ok((OperatorJobStep::Done(with_notices(output, &self.notices)), progress));
+         }
+         Ok((OperatorJobStep::Working(self.progress), progress))
+     }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs	2026-12-22 23:59:45
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs	2026-12-23 00:00:42
+@@ -1,6 +1,7 @@
+ //! 📏️ Measure, utilities and io: the measure and utility operators and the step, stl, obj and dwg export and import operators. See [`super`].
+ 
+ use super::*;
++use neural_engine::with_notices;
+ 
+ // #region 🔖️Measure
+ pub(super) struct Volume(pub(super) SessionCapture);
+@@ -11,8 +12,10 @@
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel_read(|kernel| {
+-            let volume = kernel.volume(&read_geometry(input, "geometry")?).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("volume", number_dictionary(volume)))
++            let shape = read_geometry(input, "geometry")?;
++            let volume = kernel.volume(&shape).map_err(|error| map_kernel_error(&error))?;
++            let notices = kernel.measure_notices_sync(&shape).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("volume", number_dictionary(volume)), &notices))
+         })
+     }
+ }
+@@ -42,7 +45,9 @@
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel_read(|kernel| {
+-            let measured = kernel.mass_properties(&read_geometry(input, "geometry")?).map_err(|error| map_kernel_error(&error))?;
++            let shape = read_geometry(input, "geometry")?;
++            let measured = kernel.mass_properties(&shape).map_err(|error| map_kernel_error(&error))?;
++            let notices = kernel.measure_notices_sync(&shape).map_err(|error| map_kernel_error(&error))?;
+             let inertia = measured.inertia;
+             let numbers = [
+                 ("volume", measured.volume), ("area", measured.area),
+@@ -50,16 +55,31 @@
+                 ("ixy", inertia[0][1]), ("ixz", inertia[0][2]), ("iyz", inertia[1][2]),
+                 ("errorEstimate", measured.error_estimate),
+             ];
+-            Ok(numbers.into_iter().fold(
++            let measures = numbers.into_iter().fold(
+                 Dictionary::new().insert("centroid", Value::Dictionary(point_dictionary(measured.centroid))),
+                 |result, (port, value)| result.insert(port, Value::Dictionary(number_dictionary(value))),
+-            ))
++            );
++            Ok(with_notices(measures, &notices))
+         })
+     }
+ }
+ 
+-point_operation!(CenterOfMass, "center", |k, i| k.center_of_mass(&read_geometry(i, "geometry")?), CenterOfMass);
++pub(super) struct CenterOfMass(pub(super) SessionCapture);
+ 
++impl Operator for CenterOfMass {
++    retire_geometry_capture!(0);
++    retained_geometry_job!(CenterOfMass);
++
++    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
++        self.0.with_kernel_read(|kernel| {
++            let shape = read_geometry(input, "geometry")?;
++            let center = kernel.center_of_mass(&shape).map_err(|error| map_kernel_error(&error))?;
++            let notices = kernel.measure_notices_sync(&shape).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("center", point_dictionary(center)), &notices))
++        })
++    }
++}
++
+ geo_operation!(BoundingBox, "box", |k, i| k.bounding_box(&read_geometry(i, "geometry")?), BoundingBox);
+ 
+ num_operation!(Distance, "distance", |k, i| k.distance(&read_geometry(i, "a")?, &read_geometry(i, "b")?), Distance);
+@@ -187,8 +207,8 @@
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+             let data = read_text(input, "data")?;
+-            let (handle, _adjustments) = semio_s_artifact_stdio_step::geometry::import_step_solid(kernel, &data).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("geometry", geometry_dict(kernel, &handle)?))
++            let (handle, adjustments) = semio_s_artifact_stdio_step::geometry::import_step_solid(kernel, &data).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("geometry", geometry_dict(kernel, &handle)?), &adjustments.iter().map(|adjustment| adjustment.notice()).collect::<Vec<_>>()))
+         })
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs	2026-12-23 00:00:42
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs	2026-12-23 00:00:42
+@@ -1,6 +1,7 @@
+ //! 🔶️ Primitives, curves, surfaces and sweeps: the primitive, curve, surface and sweep operators of the brep extension. See [`super`].
+ 
+ use super::*;
++use neural_engine::with_notices;
+ 
+ macro_rules! original_geometry {
+     ($name:ident, $kind:ident, $channel:literal, |$kernel:ident, $input:ident| $evaluate:expr) => {
+@@ -82,8 +83,8 @@
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+             let points = read_point_list(input, "points")?;
+-            let handle = kernel.polyline_wire(&points).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("wire", geometry_dict(kernel, &handle)?))
++            let (handle, adjustments) = kernel.polyline_wire_fit_sync(&points).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("wire", geometry_dict(kernel, &handle)?), &adjustments.into_iter().map(|adjustment| adjustment.notice()).collect::<Vec<_>>()))
+         })
+     }
+ }
+@@ -126,8 +127,8 @@
+         self.0.with_kernel(|kernel| {
+             let points = read_point_list(input, "points")?;
+             let degree = read_channel_whole(input, "degree", 1, 65_536)?;
+-            let handle = kernel.interpolate_curve(&points, degree).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("curve", geometry_dict(kernel, &handle)?))
++            let (handle, adjustments) = kernel.interpolate_curve_fit_sync(&points, degree).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("curve", geometry_dict(kernel, &handle)?), &adjustments.into_iter().map(|adjustment| adjustment.notice()).collect::<Vec<_>>()))
+         })
+     }
+ }
+@@ -149,10 +150,19 @@
+     }
+ }
+ 
+-original_geometry!(HelixCurve, Helix, "curve", |k, i| k.helix_curve(
+-    read_xyz(i, "origin")?, read_xyz(i, "axis")?, read_channel_number(i, "radius")?,
+-    read_channel_number(i, "pitch")?, read_channel_number(i, "turns")?,
+-));
++pub(super) struct HelixCurve(pub(super) SessionCapture);
++
++impl Operator for HelixCurve {
++    retire_geometry_capture!(0);
++    retained_geometry_job!(Helix);
++
++    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
++        self.0.with_kernel(|kernel| {
++            let (handle, adjustments) = kernel.helix_curve_fit_sync(read_xyz(input, "origin")?, read_xyz(input, "axis")?, read_channel_number(input, "radius")?, read_channel_number(input, "pitch")?, read_channel_number(input, "turns")?).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("curve", geometry_dict(kernel, &handle)?), &adjustments.into_iter().map(|adjustment| adjustment.notice()).collect::<Vec<_>>()))
++        })
++    }
++}
+ // #endregion 🔖️Curves
+ 
+ // #region 🔖️Surfaces
+@@ -181,8 +191,8 @@
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+             let points = read_point_list(input, "points")?;
+-            let handle = kernel.planar_face_from_points(&points).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("face", geometry_dict(kernel, &handle)?))
++            let (handle, adjustments) = kernel.planar_face_from_points_fit_sync(&points).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("face", geometry_dict(kernel, &handle)?), &adjustments.into_iter().map(|adjustment| adjustment.notice()).collect::<Vec<_>>()))
+         })
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs	2026-12-22 23:59:45
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs	2026-12-23 00:00:42
+@@ -443,7 +443,7 @@
+                 let mesh = Dictionary::with_schema("mesh").insert("data", Value::Atom(Atom::String(std::mem::take(&mut self.data)))).insert("preview", Value::Atom(Atom::String(std::mem::take(&mut self.preview))));
+                 let output=channel_output("meshOut",mesh);
+                 let Some(report)=self.decimation else {return Ok(Some(output));};
+-                let notices:Vec<neural_engine::Notice>=report.adjusted().into_iter().map(|(english,german)|neural_engine::Notice::new("mesh.decimate.targetMissed",&[("requestedRatio",report.requested_ratio.to_string()),("achievedRatio",report.achieved_ratio().to_string()),("faces",report.faces.to_string())],english,german)).collect();
++                let notices:Vec<neural_engine::Notice>=report.notice().into_iter().collect();
+                 return Ok(Some(neural_engine::with_notices(output,&notices)));
+             }
+             8 => { self.advance_metadata()?; }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️wired-notices.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️wired-notices.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️wired-notices.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️wired-notices.rs	2026-12-23 00:01:19
+@@ -0,0 +1,68 @@
++//! 📣️ Wired notices: every adjusting brep operator reports its adjustment, in English and German.
++
++use super::*;
++
++fn triple(value: &serde_json::Value) -> [f64; 3] {
++    std::array::from_fn(|axis| value[axis].as_f64().unwrap())
++}
++
++fn list(entries: impl Iterator<Item = Dictionary>) -> Dictionary {
++    entries.enumerate().fold(Dictionary::with_schema("list"), |list, (index, entry)| list.insert(index.to_string(), Value::Dictionary(entry)))
++}
++
++fn points(values: &serde_json::Value) -> Dictionary {
++    list(values.as_array().unwrap().iter().map(|value| {
++        point_dictionary(triple(value))
++    }))
++}
++
++fn argument(registry: &Registry, value: &serde_json::Value) -> Value {
++    if let Some(number) = value.as_f64() {
++        return Value::Dictionary(number_dictionary(number));
++    }
++    if value.is_array() {
++        return Value::Dictionary(points(value));
++    }
++    let (kind, content) = value.as_object().unwrap().iter().next().unwrap();
++    let built = |operator: &str, input: Dictionary, channel: &str| registry.dispatch_cold(operator, input).unwrap().get(channel).and_then(Value::as_dictionary).cloned().unwrap();
++    let cube = |size: &serde_json::Value| {
++        let [width, depth, height] = triple(size);
++        built("brep.prim3d.box", Dictionary::new().insert("width", Value::Dictionary(number_dictionary(width))).insert("depth", Value::Dictionary(number_dictionary(depth))).insert("height", Value::Dictionary(number_dictionary(height))), "solid")
++    };
++    Value::Dictionary(match kind.as_str() {
++        "point" => point_dictionary(triple(content)),
++        "vector" => vector_dictionary(triple(content)),
++        "box" => cube(content),
++        "line" => built("brep.curve.line", Dictionary::new().insert("start", Value::Dictionary(point_dictionary(triple(&content[0])))).insert("end", Value::Dictionary(point_dictionary(triple(&content[1])))), "curve"),
++        "grid" => built("brep.surf.nurbsGrid", Dictionary::new().insert("points", Value::Dictionary(points(content))).insert("rows", Value::Dictionary(number_dictionary(2.0))).insert("degreeU", Value::Dictionary(number_dictionary(1.0))).insert("degreeV", Value::Dictionary(number_dictionary(1.0))), "surface"),
++        "edgeOf" => {
++            let solid = cube(&content["box"]);
++            let parts = registry.dispatch_cold("brep.brep", Dictionary::new().insert("brep", Value::Dictionary(solid)).insert("edgeLabels", Value::Dictionary(text_dictionary("[]"))).insert("faceLabels", Value::Dictionary(text_dictionary("[]"))).insert("sourceHandle", Value::Dictionary(text_dictionary("")))).unwrap();
++            let edge = parts.get("edge").and_then(Value::as_dictionary).and_then(|edges| edges.get("0")).and_then(Value::as_dictionary).cloned().unwrap();
++            list(std::iter::once(edge))
++        }
++        "file" => {
++            assert_eq!(content, "two-boxes");
++            text_dictionary(include_str!("🧫️two-boxes.step"))
++        }
++        other => panic!("unknown fixture value {other}"),
++    })
++}
++
++#[semio_framework_async_macros::async_test]
++async fn every_wired_operator_reports_its_adjustment() {
++    let _serial = test_serial().await;
++    let mut registry = Registry::new();
++    register(&mut registry, geometry_session());
++    let registry = neural_engine::ColdOwner::new(registry);
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️wired-notices.json")).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let operator = case["operator"].as_str().unwrap();
++        let input = case["inputs"].as_object().unwrap().iter().fold(Dictionary::new(), |input, (name, value)| input.insert(name.clone(), argument(&registry, value)));
++        let output = registry.dispatch_cold(operator, input).unwrap_or_else(|error| panic!("{operator}: {error:?}"));
++        let notices = neural_engine::output_notices(&output);
++        let found: Vec<&str> = notices.iter().map(|found| found.notice.code.as_str()).collect();
++        assert_eq!(found, [case["code"].as_str().unwrap()], "{operator}");
++        assert!(notices.iter().all(|found| !found.notice.text.en.is_empty() && !found.notice.text.de.is_empty()), "{operator}");
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️wired-notices.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️wired-notices.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️wired-notices.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️wired-notices.json	2026-12-23 00:01:13
+@@ -0,0 +1,391 @@
++{
++  "cases": [
++    {
++      "operator": "brep.eval.curvePoint",
++      "inputs": {
++        "curve": {
++          "line": [
++            [
++              0,
++              0,
++              0
++            ],
++            [
++              1,
++              0,
++              0
++            ]
++          ]
++        },
++        "parameter": 1000
++      },
++      "code": "evaluation.parameter-clamped"
++    },
++    {
++      "operator": "brep.eval.curveTangent",
++      "inputs": {
++        "curve": {
++          "line": [
++            [
++              0,
++              0,
++              0
++            ],
++            [
++              1,
++              0,
++              0
++            ]
++          ]
++        },
++        "parameter": 1000
++      },
++      "code": "evaluation.parameter-clamped"
++    },
++    {
++      "operator": "brep.eval.curveCurvature",
++      "inputs": {
++        "curve": {
++          "line": [
++            [
++              0,
++              0,
++              0
++            ],
++            [
++              1,
++              0,
++              0
++            ]
++          ]
++        },
++        "parameter": 1000
++      },
++      "code": "evaluation.parameter-clamped"
++    },
++    {
++      "operator": "brep.eval.surfPoint",
++      "inputs": {
++        "surface": {
++          "grid": [
++            [
++              0,
++              0,
++              0
++            ],
++            [
++              1,
++              0,
++              0
++            ],
++            [
++              0,
++              1,
++              0
++            ],
++            [
++              1,
++              1,
++              0
++            ]
++          ]
++        },
++        "u": 5,
++        "v": 5
++      },
++      "code": "evaluation.surface-parameters-clamped"
++    },
++    {
++      "operator": "brep.eval.surfNormal",
++      "inputs": {
++        "surface": {
++          "grid": [
++            [
++              0,
++              0,
++              0
++            ],
++            [
++              1,
++              0,
++              0
++            ],
++            [
++              0,
++              1,
++              0
++            ],
++            [
++              1,
++              1,
++              0
++            ]
++          ]
++        },
++        "u": 5,
++        "v": 5
++      },
++      "code": "evaluation.surface-parameters-clamped"
++    },
++    {
++      "operator": "brep.intersect.split",
++      "inputs": {
++        "solid": {
++          "box": [
++            1,
++            1,
++            1
++          ]
++        },
++        "planeOrigin": {
++          "point": [
++            0,
++            0,
++            50
++          ]
++        },
++        "planeNormal": {
++          "vector": [
++            0,
++            0,
++            1
++          ]
++        }
++      },
++      "code": "split.plane-beside-solid"
++    },
++    {
++      "operator": "brep.intersect.section",
++      "inputs": {
++        "solid": {
++          "box": [
++            1,
++            1,
++            1
++          ]
++        },
++        "planeOrigin": {
++          "point": [
++            0,
++            0,
++            50
++          ]
++        },
++        "planeNormal": {
++          "vector": [
++            0,
++            0,
++            1
++          ]
++        }
++      },
++      "code": "split.plane-beside-solid"
++    },
++    {
++      "operator": "brep.curve.polyline",
++      "inputs": {
++        "points": [
++          [
++            0,
++            0,
++            0
++          ],
++          [
++            1,
++            0,
++            0
++          ],
++          [
++            1,
++            0,
++            0
++          ],
++          [
++            1,
++            1,
++            0
++          ]
++        ]
++      },
++      "code": "curve.repeated-points-merged"
++    },
++    {
++      "operator": "brep.curve.interpolate",
++      "inputs": {
++        "points": [
++          [
++            0,
++            0,
++            0
++          ],
++          [
++            1,
++            0,
++            0
++          ],
++          [
++            1,
++            0,
++            0
++          ],
++          [
++            1,
++            1,
++            0
++          ]
++        ],
++        "degree": 2
++      },
++      "code": "curve.repeated-points-merged"
++    },
++    {
++      "operator": "brep.curve.helix",
++      "inputs": {
++        "origin": {
++          "point": [
++            0,
++            0,
++            0
++          ]
++        },
++        "axis": {
++          "vector": [
++            0,
++            0,
++            1
++          ]
++        },
++        "radius": 1,
++        "pitch": 0,
++        "turns": 3
++      },
++      "code": "curve.helix-single-turn"
++    },
++    {
++      "operator": "brep.surf.planarFace",
++      "inputs": {
++        "points": [
++          [
++            0,
++            0,
++            0
++          ],
++          [
++            1,
++            0,
++            0
++          ],
++          [
++            1,
++            1,
++            0
++          ],
++          [
++            0,
++            1,
++            5e-05
++          ]
++        ]
++      },
++      "code": "surface.points-flattened"
++    },
++    {
++      "operator": "brep.solid.fillet",
++      "inputs": {
++        "geometry": {
++          "box": [
++            1,
++            1,
++            1
++          ]
++        },
++        "radius": 10
++      },
++      "code": "blend.amount-clamped"
++    },
++    {
++      "operator": "brep.solid.chamfer",
++      "inputs": {
++        "geometry": {
++          "box": [
++            1,
++            1,
++            1
++          ]
++        },
++        "distance": 10
++      },
++      "code": "blend.amount-clamped"
++    },
++    {
++      "operator": "brep.solid.chamferAsymmetric",
++      "inputs": {
++        "geometry": {
++          "box": [
++            1,
++            1,
++            1
++          ]
++        },
++        "d1": 10,
++        "d2": 5
++      },
++      "code": "blend.amount-clamped"
++    },
++    {
++      "operator": "brep.solid.filletEdges",
++      "inputs": {
++        "geometry": {
++          "box": [
++            1,
++            1,
++            1
++          ]
++        },
++        "edges": {
++          "edgeOf": {
++            "box": [
++              1,
++              1,
++              1
++            ]
++          }
++        },
++        "radius": 10
++      },
++      "code": "blend.amount-clamped"
++    },
++    {
++      "operator": "brep.solid.chamferEdges",
++      "inputs": {
++        "geometry": {
++          "box": [
++            1,
++            1,
++            1
++          ]
++        },
++        "edges": {
++          "edgeOf": {
++            "box": [
++              1,
++              1,
++              1
++            ]
++          }
++        },
++        "distance": 10
++      },
++      "code": "blend.amount-clamped"
++    },
++    {
++      "operator": "brep.io.importStep",
++      "inputs": {
++        "data": {
++          "file": "two-boxes"
++        }
++      },
++      "code": "step.import.solids-combined"
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 00:01:13
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 00:01:13
+@@ -928,3 +928,6 @@
+     }
+     assert_eq!(whole, expected);
+ }
++
++#[path = "📣️wired-notices.rs"]
++mod wired_notices;
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs	2026-12-22 23:59:45
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs	2026-12-23 00:00:42
+@@ -1,16 +1,63 @@
+ //! 🧲️ Features, intersect, evaluate and topology: the feature, intersection, curve and surface evaluation and topology operators. See [`super`].
+ 
+ use super::*;
+-use neural_engine::Atom;
++use neural_engine::{with_notices, Atom};
++use semio_framework_3d_brep_engine::BrepOperation;
+ 
+ // #region 🔖️Features
+-geo_operation!(Fillet, "solid", |k, i| k.fillet(&read_geometry(i, "geometry")?, read_channel_number(i, "radius")?), FilletAll);
++pub(super) struct Fillet(pub(super) SessionCapture);
+ 
++impl Operator for Fillet {
++    retire_geometry_capture!(0);
++    retained_geometry_job!(FilletAll);
+ 
+-geo_operation!(Chamfer, "solid", |k, i| k.chamfer(&read_geometry(i, "geometry")?, read_channel_number(i, "distance")?), ChamferAll);
++    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
++        self.0.with_kernel(|kernel| {
++            let shape = read_geometry(input, "geometry")?;
++            let radius = read_channel_number(input, "radius")?;
++            let blended = kernel.run_operation_noticed_sync(BrepOperation::Fillet { shape, radius }).map_err(|error| map_kernel_error(&error))?;
++            let handle = blended.value.first().ok_or_else(|| EvalError::InvalidInput("the blend produced no result / das Verrunden ergab kein Ergebnis".into()))?;
++            Ok(with_notices(channel_output("solid", geometry_dict(kernel, handle)?), &blended.notices))
++        })
++    }
++}
+ 
+-geo_operation!(ChamferAsymmetric, "solid", |k, i| k.chamfer_asymmetric(&read_geometry(i, "geometry")?, read_channel_number(i, "d1")?, read_channel_number(i, "d2")?,));
+ 
++pub(super) struct Chamfer(pub(super) SessionCapture);
++
++impl Operator for Chamfer {
++    retire_geometry_capture!(0);
++    retained_geometry_job!(ChamferAll);
++
++    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
++        self.0.with_kernel(|kernel| {
++            let shape = read_geometry(input, "geometry")?;
++            let distance = read_channel_number(input, "distance")?;
++            let blended = kernel.run_operation_noticed_sync(BrepOperation::Chamfer { shape, distance }).map_err(|error| map_kernel_error(&error))?;
++            let handle = blended.value.first().ok_or_else(|| EvalError::InvalidInput("the blend produced no result / das Verrunden ergab kein Ergebnis".into()))?;
++            Ok(with_notices(channel_output("solid", geometry_dict(kernel, handle)?), &blended.notices))
++        })
++    }
++}
++
++pub(super) struct ChamferAsymmetric(pub(super) SessionCapture);
++
++impl Operator for ChamferAsymmetric {
++    retire_geometry_capture!(0);
++    geo_operation!(@plan);
++
++    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
++        self.0.with_kernel(|kernel| {
++            let shape = read_geometry(input, "geometry")?;
++            let first = read_channel_number(input, "d1")?;
++            let second = read_channel_number(input, "d2")?;
++            let blended = kernel.run_operation_noticed_sync(BrepOperation::ChamferAsymmetric { shape, first, second }).map_err(|error| map_kernel_error(&error))?;
++            let handle = blended.value.first().ok_or_else(|| EvalError::InvalidInput("the blend produced no result / das Verrunden ergab kein Ergebnis".into()))?;
++            Ok(with_notices(channel_output("solid", geometry_dict(kernel, handle)?), &blended.notices))
++        })
++    }
++}
++
+ // 🎯️ Selective-edge variants: fillet/chamfer only the given edges instead of the whole solid —
+ // avoids the full-solid edge-count cost when a user selects just one or a few edges.
+ pub(super) struct FilletEdges(pub(super) SessionCapture);
+@@ -21,11 +68,12 @@
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+-            let geometry = read_geometry(input, "geometry")?;
++            let shape = read_geometry(input, "geometry")?;
+             let edges = read_geometry_list(input, "edges")?;
+             let radius = read_channel_number(input, "radius")?;
+-            let handle = kernel.fillet_edges(&geometry, &edges, radius).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("solid", geometry_dict(kernel, &handle)?))
++            let blended = kernel.run_operation_noticed_sync(BrepOperation::FilletEdges { shape, edges, radius }).map_err(|error| map_kernel_error(&error))?;
++            let handle = blended.value.first().ok_or_else(|| EvalError::InvalidInput("the blend produced no result / das Verrunden ergab kein Ergebnis".into()))?;
++            Ok(with_notices(channel_output("solid", geometry_dict(kernel, handle)?), &blended.notices))
+         })
+     }
+ }
+@@ -38,11 +86,12 @@
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+-            let geometry = read_geometry(input, "geometry")?;
++            let shape = read_geometry(input, "geometry")?;
+             let edges = read_geometry_list(input, "edges")?;
+             let distance = read_channel_number(input, "distance")?;
+-            let handle = kernel.chamfer_edges(&geometry, &edges, distance).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("solid", geometry_dict(kernel, &handle)?))
++            let blended = kernel.run_operation_noticed_sync(BrepOperation::ChamferEdges { shape, edges, distance }).map_err(|error| map_kernel_error(&error))?;
++            let handle = blended.value.first().ok_or_else(|| EvalError::InvalidInput("the blend produced no result / das Verrunden ergab kein Ergebnis".into()))?;
++            Ok(with_notices(channel_output("solid", geometry_dict(kernel, handle)?), &blended.notices))
+         })
+     }
+ }
+@@ -114,9 +163,9 @@
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+-            let faces = kernel.section(&read_geometry(input, "solid")?, read_xyz(input, "planeOrigin")?, read_xyz(input, "planeNormal")?).map_err(|error| map_kernel_error(&error))?;
++            let (faces, adjustment) = kernel.section_fit_sync(&read_geometry(input, "solid")?, read_xyz(input, "planeOrigin")?, read_xyz(input, "planeNormal")?).map_err(|error| map_kernel_error(&error))?;
+             let list = geometry_list(kernel, faces)?;
+-            Ok(Dictionary::new().insert("faces", Value::Dictionary(list)))
++            Ok(with_notices(Dictionary::new().insert("faces", Value::Dictionary(list)), adjustment.map(|adjustment| adjustment.notice()).as_slice()))
+         })
+     }
+ }
+@@ -131,8 +180,9 @@
+     retained_geometry_job!(Split);
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+-            let (positive, negative) = kernel.split(&read_geometry(input, "solid")?, read_xyz(input, "planeOrigin")?, read_xyz(input, "planeNormal")?).map_err(|error| map_kernel_error(&error))?;
+-            Ok(Dictionary::new().insert("positive", Value::Dictionary(geometry_dict(kernel, &positive)?)).insert("negative", Value::Dictionary(geometry_dict(kernel, &negative)?)))
++            let (positive, negative, adjustment) = kernel.split_fit_sync(&read_geometry(input, "solid")?, read_xyz(input, "planeOrigin")?, read_xyz(input, "planeNormal")?).map_err(|error| map_kernel_error(&error))?;
++            let sides = Dictionary::new().insert("positive", Value::Dictionary(geometry_dict(kernel, &positive)?)).insert("negative", Value::Dictionary(geometry_dict(kernel, &negative)?));
++            Ok(with_notices(sides, adjustment.map(|adjustment| adjustment.notice()).as_slice()))
+         })
+     }
+ }
+@@ -205,8 +255,8 @@
+         self.0.with_kernel_read(|kernel| {
+             let curve = read_geometry(input, "curve")?;
+             let parameter = read_channel_number(input, "parameter")?;
+-            let (point, _) = kernel.curve_point(&curve, parameter).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("point", point_dictionary(point)))
++            let (point, adjustment) = kernel.curve_point(&curve, parameter).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("point", point_dictionary(point)), adjustment.map(|adjustment| adjustment.notice()).as_slice()))
+         })
+     }
+ 
+@@ -223,8 +273,8 @@
+         self.0.with_kernel_read(|kernel| {
+             let curve = read_geometry(input, "curve")?;
+             let parameter = read_channel_number(input, "parameter")?;
+-            let (tangent, _) = kernel.curve_tangent(&curve, parameter).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("tangent", vector_dictionary(tangent)))
++            let (tangent, adjustment) = kernel.curve_tangent(&curve, parameter).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("tangent", vector_dictionary(tangent)), adjustment.map(|adjustment| adjustment.notice()).as_slice()))
+         })
+     }
+ }
+@@ -252,8 +302,8 @@
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel_read(|kernel| {
+             let curve = read_geometry(input, "curve")?;
+-            let (result, _) = kernel.curve_curvature(&curve, read_channel_number(input, "parameter")?).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("curvature", number_dictionary(result)))
++            let (result, adjustment) = kernel.curve_curvature(&curve, read_channel_number(input, "parameter")?).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("curvature", number_dictionary(result)), adjustment.map(|adjustment| adjustment.notice()).as_slice()))
+         })
+     }
+ }
+@@ -267,8 +317,8 @@
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel_read(|kernel| {
+             let surface = read_geometry(input, "surface")?;
+-            let (result, _) = kernel.surface_point(&surface, read_channel_number(input, "u")?, read_channel_number(input, "v")?).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("point", point_dictionary(result)))
++            let (result, adjustment) = kernel.surface_point(&surface, read_channel_number(input, "u")?, read_channel_number(input, "v")?).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("point", point_dictionary(result)), adjustment.map(|adjustment| adjustment.notice()).as_slice()))
+         })
+     }
+ }
+@@ -282,8 +332,8 @@
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel_read(|kernel| {
+             let surface = read_geometry(input, "surface")?;
+-            let (result, _) = kernel.surface_normal(&surface, read_channel_number(input, "u")?, read_channel_number(input, "v")?).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("normal", vector_dictionary(result)))
++            let (result, adjustment) = kernel.surface_normal(&surface, read_channel_number(input, "u")?, read_channel_number(input, "v")?).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("normal", vector_dictionary(result)), adjustment.map(|adjustment| adjustment.notice()).as_slice()))
+         })
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-22 23:59:45
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 00:00:42
+@@ -28,6 +28,7 @@
+ pub use semio_framework_3d_brep_construction::primitives::{BoxSectionDraft, SectionPolygon};
+ pub use semio_framework_3d_brep_native_registry::{ShellDraft, HullDraft, LoftDraft, LoftPlan, PlanarExtrusion};
+ pub use semio_framework_3d_brep_boolean::BooleanOp as BooleanOperation;
++pub use semio_framework_3d_brep_boolean::BooleanAdjustment;
+ use semio_framework_3d_brep_boolean::{boolean_job, boolean_solid, BooleanAdmission, BooleanJob, BooleanOp, BooleanProgress, BooleanStep};
+ use semio_framework_3d_brep_construction::euler::make_vertex;
+ use semio_framework_3d_brep_intersect::intersect_curve_curve;

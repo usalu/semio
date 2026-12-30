@@ -1,0 +1,30 @@
+[
+  {
+    "id": "open",
+    "sealed": false,
+    "issued": false,
+    "same": false,
+    "available": false
+  },
+  {
+    "id": "sealed-unissued",
+    "sealed": true,
+    "issued": false,
+    "same": false,
+    "available": false
+  },
+  {
+    "id": "issued",
+    "sealed": true,
+    "issued": true,
+    "same": true,
+    "available": true
+  },
+  {
+    "id": "different-issuance",
+    "sealed": true,
+    "issued": true,
+    "same": false,
+    "available": false
+  }
+]

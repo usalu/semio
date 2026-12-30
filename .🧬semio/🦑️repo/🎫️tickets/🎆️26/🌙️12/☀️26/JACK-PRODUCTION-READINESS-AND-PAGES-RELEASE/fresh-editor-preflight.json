@@ -1,0 +1,14 @@
+{
+  "generated": "/fixture/generated",
+  "outputRoot": "/fixture/generated/managed2",
+  "site": "/fixture/generated/managed2/site",
+  "rawComponent": "/fixture/raw.wasm",
+  "transpileReceipt": "/fixture/transpile.json",
+  "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "raw": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "component": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "transpile": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "primary": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "siteId": "1234567890abcdef",
+  "touch": {"schema":"semio.jack.mobile-touch-acceptance/v1","browser":"chromium","viewport":{"width":320,"height":800},"emulatedTouch":true,"node":"terrace","edge":"connection-c","keyboard":true,"locale":"de","wasmRequests":["try/trinity_jack_lsp_bg.wasm"]}
+}

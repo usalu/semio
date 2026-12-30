@@ -1,0 +1,14 @@
+[
+  {
+    "id": "canvas then gesture control",
+    "first": "canvas",
+    "second": "button",
+    "menus": 0
+  },
+  {
+    "id": "gesture control then canvas",
+    "first": "button",
+    "second": "canvas",
+    "menus": 0
+  }
+]

@@ -44,6 +44,10 @@ mod zone_systems;
 mod power;
 #[path = "📆️schedules-and-layers/🦀️.rs"]
 mod schedules;
+#[path = "🧩️composite-mutations/🦀️.rs"]
+mod composite;
+#[path = "🪟️compound/🦀️.rs"]
+mod compound;
 use self::airflow::AIRFLOW_VECTORS;
 use self::building::BUILDING_VECTORS;
 use self::fabric::FABRIC_VECTORS;
@@ -54,7 +58,8 @@ use self::zone_systems::ZONE_SYSTEM_VECTORS;
 
 /// 🗂️ Every committed specification vector in catalog order, chained across the domain tables.
 fn vectors() -> impl Iterator<Item = &'static Vector> {
-    BUILDING_VECTORS.iter().chain(OPENING_VECTORS).chain(FABRIC_VECTORS).chain(AIRFLOW_VECTORS).chain(ZONE_SYSTEM_VECTORS).chain(POWER_VECTORS).chain(SCHEDULE_VECTORS)
+    BUILDING_VECTORS.iter().chain(OPENING_VECTORS).chain(FABRIC_VECTORS).chain(AIRFLOW_VECTORS).chain(ZONE_SYSTEM_VECTORS).chain(POWER_VECTORS)
+        .chain(SCHEDULE_VECTORS).chain(composite::COMPOSITE_VECTORS).chain(compound::COMPOUND_VECTORS)
 }
 
 fn vector(id: &str) -> &'static Vector {

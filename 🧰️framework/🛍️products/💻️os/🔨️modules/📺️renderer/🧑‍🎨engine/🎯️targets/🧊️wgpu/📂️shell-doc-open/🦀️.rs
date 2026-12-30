@@ -98,6 +98,19 @@ struct PickScheduleEntry {
     admitted: bool,
     unconfirmed: bool,
     lifecycle: semio_framework::kernel::PickLifecycle,
+    #[cfg(not(target_arch = "wasm32"))]
+    native_witness: Option<std::sync::Arc<()>>,
+}
+
+/// 🪪️ A revocable view of one admitted native pick sequence.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone)]
+pub struct NativePickWitness(std::sync::Weak<()>);
+
+#[cfg(not(target_arch = "wasm32"))]
+impl NativePickWitness {
+    /// 🔎️ Rechecks that the schedule still owns this exact admitted pick.
+    pub fn is_live(&self) -> bool { self.0.strong_count() != 0 }
 }
 
 /// ⛳️ The ordered guest action whose terminal receipt a pick is waiting for.
@@ -129,6 +142,8 @@ impl PickSchedule {
         if !entry.lifecycle.apply("begin", &sequence) { return None; }
         entry.latest = next;
         entry.admitted = false;
+        #[cfg(not(target_arch = "wasm32"))]
+        { entry.native_witness = None; }
         Some(sequence)
     }
 
@@ -154,6 +169,8 @@ impl PickSchedule {
         if let Some(entry) = self.owners.get_mut(owner) {
             entry.unconfirmed = true;
             entry.admitted = false;
+            #[cfg(not(target_arch = "wasm32"))]
+            { entry.native_witness = None; }
         }
         self.operations.remove(owner);
     }
@@ -168,7 +185,16 @@ impl PickSchedule {
         let Some(entry) = self.owners.get_mut(owner) else { return false };
         if entry.unconfirmed || entry.admitted || !entry.lifecycle.apply("file", sequence) { return false; }
         entry.admitted = true;
+        #[cfg(not(target_arch = "wasm32"))]
+        { entry.native_witness = Some(std::sync::Arc::new(())); }
         true
+    }
+
+    /// 🪟️ Captures only an already admitted native sequence.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn capture_native_witness(&mut self, owner: &(String, u32), sequence: &str) -> Option<NativePickWitness> {
+        if !self.accepts(owner, sequence) { return None; }
+        Some(NativePickWitness(std::sync::Arc::downgrade(self.owners.get(owner)?.native_witness.as_ref()?)))
     }
 
     /// 🧾️ Tracks one retained pick action until its exact terminal publication.
@@ -191,7 +217,11 @@ impl PickSchedule {
                 (PickOperationStage::Begin, true) => { self.admit(owner, &sequence); }
                 (PickOperationStage::File, true) => {}
                 (PickOperationStage::File, false) => {
-                    if let Some(entry) = self.owners.get_mut(owner) { entry.admitted = false; }
+                    if let Some(entry) = self.owners.get_mut(owner) {
+                        entry.admitted = false;
+                        #[cfg(not(target_arch = "wasm32"))]
+                        { entry.native_witness = None; }
+                    }
                 }
                 _ => { self.retire(owner, &sequence); }
             }
@@ -209,6 +239,8 @@ impl PickSchedule {
         self.owners.get_mut(owner).is_some_and(|entry| {
             if !entry.lifecycle.apply("abort", sequence) { return false; }
             entry.admitted = false;
+            #[cfg(not(target_arch = "wasm32"))]
+            { entry.native_witness = None; }
             true
         })
     }
@@ -223,12 +255,10 @@ mod tests;
 mod native_archive_roots;
 
 #[cfg(not(target_arch = "wasm32"))]
-#[path = "📥️native-byte-staging.rs"]
-pub mod native_byte_staging;
+pub use semio_renderer_wgpu_native_archive::native_byte_staging;
 
 #[cfg(not(target_arch = "wasm32"))]
-#[path = "📥️native-portable-catalog.rs"]
-mod native_portable_catalog;
+pub(crate) use semio_renderer_wgpu_native_archive::native_portable_catalog;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "📥️native-catalog-picker.rs"]
 mod native_catalog_picker;
@@ -236,17 +266,16 @@ mod native_catalog_picker;
 pub use native_catalog_picker::{native_catalog_schema_for, read_native_action_import, request_native_action_import};
 
 #[cfg(not(target_arch = "wasm32"))]
-#[path = "📤️native-stored-download.rs"]
-pub mod native_stored_download;
+pub use semio_renderer_wgpu_native_archive::native_stored_download;
 
 #[cfg(not(target_arch = "wasm32"))]
-#[path = "📦️native-stored-zip.rs"]
-pub mod native_stored_zip;
+pub use semio_renderer_wgpu_native_archive::native_stored_zip;
 
 #[cfg(not(target_arch = "wasm32"))]
-#[path = "🔐️native-current-byte-receipt.rs"]
-pub mod native_current_byte_receipt;
+pub use semio_renderer_wgpu_native_archive::native_current_byte_receipt;
 
 #[cfg(not(target_arch = "wasm32"))]
-#[path = "📋️native-retained-zip-plan.rs"]
-pub mod native_retained_zip_plan;
+pub use semio_renderer_wgpu_native_archive::native_retained_zip_plan;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use semio_renderer_wgpu_native_archive::retained_byte_plan;

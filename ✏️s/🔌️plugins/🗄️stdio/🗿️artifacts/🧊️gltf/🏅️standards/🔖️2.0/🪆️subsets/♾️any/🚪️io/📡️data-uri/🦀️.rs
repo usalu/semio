@@ -3,6 +3,21 @@ const PREFIX: &str = "data:";
 const BASE64: &[u8] = b";base64";
 const PAGE: usize = 4096;
 
+/// 🌐️ Borrows the contents following the RFC 3986 case-insensitive scheme.
+pub fn strip_scheme(uri: &str) -> Option<&str> {
+    let (scheme, rest) = uri.split_at_checked(PREFIX.len())?;
+    scheme.eq_ignore_ascii_case(PREFIX).then_some(rest)
+}
+
+/// 📡️ Recognizes embedded data without inspecting or allocating its payload.
+pub fn has_scheme(uri: &str) -> bool { strip_scheme(uri).is_some() }
+
+/// 🏷️ Borrows the media header before a terminal case-insensitive base64 marker.
+pub fn strip_base64_marker(header: &str) -> Option<&str> {
+    let (media, marker) = header.split_at_checked(header.len().checked_sub(BASE64.len())?)?;
+    marker.as_bytes().eq_ignore_ascii_case(BASE64).then_some(media)
+}
+
 /// 🔤️ The encoding of bytes following the first comma.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DataUriEncoding { Base64, Percent }
@@ -46,7 +61,7 @@ pub struct DataUriHeader {
 impl DataUriHeader {
     /// 🔗️ Starts after the fixed scheme prefix.
     pub fn start(uri: &str) -> Result<Self, DataUriError> {
-        if !uri.starts_with(PREFIX) {
+        if !has_scheme(uri) {
             return Err(DataUriError::WrongScheme);
         }
         Ok(Self {
@@ -76,7 +91,7 @@ impl DataUriHeader {
                 self.ready = Some(DataUriLayout { payload_start: self.position, encoding });
                 break;
             }
-            if BASE64.get(self.matched) == Some(&byte) {
+            if BASE64.get(self.matched).is_some_and(|expected| expected.eq_ignore_ascii_case(&byte)) {
                 self.matched += 1;
             } else {
                 self.matched = usize::from(byte == BASE64[0]);

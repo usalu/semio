@@ -1,0 +1,10 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🛡️snapshot-guard/namespace.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🛡️snapshot-guard/namespace.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🛡️snapshot-guard/namespace.json
+@@ -0,0 +1,5 @@
++[
++ {"name": "0a1b", "paths": ["snapshot/source.ts"], "removed": false},
++ {"name": "c2d3", "paths": ["1/overlay/source.ts", "2/overlay/source.ts"], "removed": false},
++ {"name": "ffff", "paths": ["source.ts"], "removed": false}
++]

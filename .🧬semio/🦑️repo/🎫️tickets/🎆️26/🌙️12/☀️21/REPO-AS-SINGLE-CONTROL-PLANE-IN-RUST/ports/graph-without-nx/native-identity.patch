@@ -1,0 +1,183 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json	2026-12-22 15:08:32
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json	2026-12-22 15:08:32
+@@ -3,6 +3,7 @@
+   "title": "Native project graph producer / Nativer Projektgraph-Erzeuger",
+   "description": "EN: The documents of the native graph producer. A Graph holds the project roster, the project nodes (the pure answers of the derived-node kinds project-set and project over the manifests of a project root), the resolved project edges and the external package names. The producer seals one Graph as a generation whose manifest follows the generation schema. DE: Die Dokumente des nativen Graph-Erzeugers. Ein Graph enthält die Projektliste, die Projektknoten (die reinen Antworten der Derived-Node-Arten project-set und project über die Manifeste einer Projektwurzel), die aufgelösten Projektkanten und die externen Paketnamen. Der Erzeuger versiegelt einen Graph als Generation, deren Manifest dem Generationsschema folgt.",
+   "definitions": {
++    "ProducerIdentity": { "const": { "name": "semio-native-graph-producer", "rules": 1 } },
+     "Policy": {
+       "const": {
+         "version": 1,
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/current_assembly.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/current_assembly.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/current_assembly.rs	2026-12-22 15:08:32
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/current_assembly.rs	2026-12-22 15:08:32
+@@ -74,6 +74,7 @@
+         let mut visit = reserved_visit(files);
+         let mut head = read_head(registry.identity(), implementation, cancelled, &mut visit)?;
+         output.require_manifest(&head.digest)?;
++        if head.native && matches!(output,OutputScope::Frames {..}|OutputScope::TaskInputs {..}) { return Err(crate::unsupported("native-inputs-incomplete")); }
+         progress("graph-head");
+         let receipt = head.document.get("assembly").ok_or_else(||crate::unsupported("assembly-absent"))?;
+         head.stale = public_catalogue::sealed_before(head.stale, receipt["registrySource"].as_str(), registry.source_digest());
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs	2026-12-22 15:08:32
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs	2026-12-22 15:08:32
+@@ -405,11 +405,11 @@
+     }
+ }
+ 
+-/// 🪪️ The registry identity, the implementation digest and the registry source digest a native producer stamps into the generation it publishes, so every reader of the current catalogue admits it.
++/// 🪪️ The native producer identity, the implementation digest and the registry source digest a native producer stamps into the generation it publishes, so every reader of the current catalogue admits it.
+ pub fn producer_identity(workspace:&Path, cancelled:&dyn Fn()->bool) -> Result<(String,String,String),HeadError> {
+     let registry = RegistryAuthority::capture(workspace, cancelled).map_err(|_| if cancelled() { HeadError::Cancelled } else { crate::unsupported("registry-capture") })?;
+     let implementation = WorkspaceImplementation::capture(workspace, cancelled)?;
+-    Ok((registry.identity().to_owned(), implementation.digest().to_owned(), registry.source_digest().to_owned()))
++    Ok((super::native_identity(registry.identity()), implementation.digest().to_owned(), registry.source_digest().to_owned()))
+ }
+ 
+ /// 🚫️ Renders the authored refusal of a current read on a machine that holds no sealed generation, as the build backend words it.
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🦀️.rs	2026-12-22 15:08:32
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🦀️.rs	2026-12-22 15:09:03
+@@ -32,6 +32,7 @@
+     pub digest: String,
+     pub document: JsonValue,
+     pub stale: bool,
++    pub native: bool,
+ }
+ 
+ struct Policy {
+@@ -137,6 +138,21 @@
+     Ok(())
+ }
+ 
++static NATIVE_PRODUCER: LazyLock<serde_json::Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🏭️native-producer/🧬️schema/🔣️.json")).unwrap_or_default());
++
++/// 🪪️ The identity the native producer stamps: its name, the version of its rules and the registry identity, so no loader of another producer takes its generation for current.
++pub fn native_identity(registry_identity:&str) -> String {
++    let producer=&NATIVE_PRODUCER["definitions"]["ProducerIdentity"]["const"];
++    let mut hash=Sha256::new();
++    hash.update(format!("{}\n{}\n{registry_identity}",producer["name"].as_str().unwrap_or_default(),producer["rules"]).as_bytes());
++    hex_lower(&hash.finalize())
++}
++
++/// 🚪️ Whether a reader of this registry identity admits the manifest identity: `Some(true)` for a native generation, which serves queries only.
++fn admits(manifest:Option<&str>, identity:&str) -> Option<bool> {
++    match manifest? { found if found==identity => Some(false), found if found==native_identity(identity) => Some(true), _ => None }
++}
++
+ fn read_head(identity:&str, implementation:&str, cancelled:&dyn Fn()->bool, visit:&mut Visit<'_>) -> Result<CatalogueHead,HeadError> {
+     for attempt in 0..8 {
+         if cancelled() { return Err(HeadError::Cancelled); }
+@@ -161,8 +177,8 @@
+             other => other,
+         })?;
+         if manifest["generation"] != pointer["generation"] { return Err(HeadError::Corrupt); }
+-        if manifest["identity"] != identity { return Err(HeadError::NoLocalGeneration); }
+-        return Ok(CatalogueHead {digest:digest.into(),stale:manifest["implementation"]!=implementation,document:manifest});
++        let native = admits(manifest["identity"].as_str(),identity).ok_or(HeadError::NoLocalGeneration)?;
++        return Ok(CatalogueHead {digest:digest.into(),stale:manifest["implementation"]!=implementation,native,document:manifest});
+     }
+     Err(HeadError::NoLocalGeneration)
+ }
+@@ -199,6 +215,10 @@
+ 
+ mod project;
+ mod inventory;
++
++#[cfg(test)]
++#[path = "🧪️tests/native-identity.rs"]
++mod native_identity_tests;
+ 
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.json	2026-12-22 15:09:03
+@@ -0,0 +1,24 @@
++{
++  "registry": "c419dddf845017abae3b0a9dd3d6ed7452755d70764f30158e45cc1447a3ea51",
++  "native": "a4631e286714c96bdadbbdf812a431d8dd3f5827497d92ed2d1a658561567c71",
++  "cases": [
++    {
++      "name": "typescript",
++      "manifest": "c419dddf845017abae3b0a9dd3d6ed7452755d70764f30158e45cc1447a3ea51",
++      "admitted": true,
++      "queryOnly": false
++    },
++    {
++      "name": "native",
++      "manifest": "a4631e286714c96bdadbbdf812a431d8dd3f5827497d92ed2d1a658561567c71",
++      "admitted": true,
++      "queryOnly": true
++    },
++    {
++      "name": "foreign",
++      "manifest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
++      "admitted": false,
++      "queryOnly": false
++    }
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.rs	2026-12-22 15:09:03
+@@ -0,0 +1,13 @@
++use super::{admits,native_identity};
++
++/// 🪪️ The shared identity cases: a native generation is admitted as query-only, a foreign one not at all.
++#[test]
++fn a_native_generation_is_never_the_registrys_own() {
++    let corpus:serde_json::Value=serde_json::from_str(include_str!("native-identity.json")).unwrap();
++    let registry=corpus["registry"].as_str().unwrap();
++    assert_eq!(native_identity(registry),corpus["native"].as_str().unwrap());
++    for case in corpus["cases"].as_array().unwrap() {
++        let expected=case["admitted"].as_bool().unwrap().then(||case["queryOnly"].as_bool().unwrap());
++        assert_eq!(admits(case["manifest"].as_str(),registry),expected,"{}",case["name"]);
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.test.ts	2026-12-22 15:09:03
+@@ -0,0 +1,28 @@
++/** 🪪️ A natively published generation is never current for the TypeScript loader, and the TypeScript one never for the native producer: either rebuilds cold. The Node digest is the oracle of the shared native identity. */
++import {expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {mkdtemp,rm} from "node:fs/promises";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import cases from "./native-identity.json";
++import schema from "../../../🏭️native-producer/🧬️schema/🔣️.json";
++import {IDENTITY,createWorld,ringFiles,seed} from "../../🧪️tests/🏃️world/🟦️.ts";
++
++const producer=schema.definitions.ProducerIdentity.const;
++
++test("the native identity of the cases is the one Node computes",()=>{
++ expect(cases.registry).toBe(IDENTITY);
++ expect(createHash("sha256").update(`${producer.name}\n${producer.rules}\n${cases.registry}`).digest("hex")).toBe(cases.native);
++});
++
++for(const[first,second]of[[cases.native,cases.registry],[cases.registry,cases.native]]as const)test(`a generation of ${first===cases.native?"the native producer":"TypeScript"} is not current for the other`,async()=>{
++ const dir=await mkdtemp(join(tmpdir(),"semio-native-identity-"));
++ try{
++  await seed(dir,ringFiles(3));
++  const published=await createWorld(dir,{identity:first}).refresh({policy:"fresh"});
++  expect(published.current.manifest!.identity).toBe(first);
++  const reader=createWorld(dir,{identity:second}),built=await reader.refresh({policy:"fresh"});
++  expect(built.current.manifest!.identity).toBe(second);
++  expect(built.current.manifest!.built.kind).toBe("cold");
++ }finally{await rm(dir,{recursive:true,force:true});}
++});
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/project-source.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/project-source.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/project-source.rs	2026-12-22 15:08:32
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/project-source.rs	2026-12-22 15:08:32
+@@ -16,7 +16,7 @@
+         name:{"kind":"project","root":source["root"],"fragment":source["member"]["sha256"]},
+         "dependency":{"kind":"project","root":"pkg/dependency","fragment":source["dependency"]["sha256"]},
+     },"global":source["global"]["sha256"]}).to_string();
+-    let head=CatalogueHead{digest:"a".repeat(64),stale:false,document:parse_bounded_buffer(&manifest,JsonBufferBounds::for_bytes(manifest.len()),&||false).unwrap()};
++    let head=CatalogueHead{digest:"a".repeat(64),stale:false,native:false,document:parse_bounded_buffer(&manifest,JsonBufferBounds::for_bytes(manifest.len()),&||false).unwrap()};
+     let data=|row:&Value|base64_standard_decode(row["base64"].as_str().unwrap()).unwrap();
+     let mut files=BTreeMap::from([(member.clone(),data(&source["member"])),(global.clone(),data(&source["global"])),
+         (dependency.clone(),data(&source["dependency"]))]);

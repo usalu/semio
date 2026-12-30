@@ -1,0 +1,38 @@
+[
+  {
+    "id": "inherited",
+    "accept": true
+  },
+  {
+    "id": "no-type",
+    "accept": false
+  },
+  {
+    "id": "duplicate-type-link",
+    "accept": false
+  },
+  {
+    "id": "duplicate-member",
+    "accept": false
+  },
+  {
+    "id": "direct-override",
+    "accept": false
+  },
+  {
+    "id": "ambiguous-type-material",
+    "accept": false
+  },
+  {
+    "id": "shared-material",
+    "accept": true
+  },
+  {
+    "id": "selected-type",
+    "accept": false
+  },
+  {
+    "id": "stale",
+    "accept": false
+  }
+]

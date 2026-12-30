@@ -1,0 +1,17 @@
+# Same-capture ThinLTO proof fallback
+
+Read-only source review. No build, cleanup, hold, signal, or policy mutation was performed.
+
+If native descriptor run `20261228T202059130Z-29219-g02tqc` ends specifically at the optimizer input size guard, the existing graph-independent continuation to request is:
+
+`SEMIO_BUILD_MODE=release SEMIO_WASM_OPT=0 repo tools exec --light repo -- dev browser-describe architect --snapshot-root=/Users/ueli/.l/3f08/c/4d57e3d48165`
+
+The expected full source digest is `4d57e3d48165ad45943aca5defc994e29fcdd80a9a13d8d6c5b19faa693a9c01`; accept the continuation only after its own source-root/digest log and managed validation confirm this exact identity, release mode, and the sole Architect wasm32-wasip2 pass with thin LTO. The current run's unit graph supplied by the coordinator establishes that policy for the current pass, but it does not guarantee a later run's planner or result. The directory existed during this read; existence is not an authoritative retained claim. The route and its birth module were byte-identical between live and frozen trees at inspection.
+
+The route's `🌐️browser-describe/🟦️.ts:7–29` parses the single equals-form snapshot option and forwards it to the real release/browser component driver. `🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts:227–255` requires a managed directory for the original checkout, registers the new process as holder, validates the retained generation, logs the full digest, and obtains the matching managed Cargo registry source. Cargo inputs, configuration and source receipts use the held checkout; caches, authorization and descriptor publication remain on the live repository. This is the ordinary snapshot route, not a prepared-cut root: see `play-exact-cohort-route.md` for the existing publication/Play reader analysis. Cache presence alone does not establish reuse: Cargo may recompile or re-link.
+
+In `🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts:220,279–283` the switch omits Binaryen and its optimizer-specific core-size bound. It does not change the frozen ThinLTO policy, and does not waive other Wasm, source, receipt, packaging or browser checks. Treat the result as an explicitly unoptimized proof; verify the optimization field and full candidate/cohort provenance. It is not an optimized production pass or evidence the size guard was met.
+
+The existing running process holds its snapshot only while that process is alive. Snapshot pruning protects live registered holders, but a directory can be retired after the current process exits and before the retry registers its own hold; there is no promise of an arbitrary retention interval (`checkout-snapshot/🟦️.ts:866,1263`). If missing or rejected, do not substitute a newer checkout or relabel its provenance. Exact retention and success are conditional on timely normal readmission.
+
+The retry is a full owned descriptor/materialization run, not a raw optimizer rerun or a guarantee of artifact reuse. It needs normal local compiler-image storage/headroom and managed resource admission, regardless of available fleet workers; local ledger and unrelated leases remain authoritative. Prior same-cut attempts encountered host/fleet waits, compiler-image storage refusal, and protected restart holds (`twelfth-wasm-capacity-retry.md`), so current capacity must be observed afresh. Do not start a parallel competing producer while the current candidate is active, alter its leases, lower admission bounds, or infer present capacity from those historical incidents.

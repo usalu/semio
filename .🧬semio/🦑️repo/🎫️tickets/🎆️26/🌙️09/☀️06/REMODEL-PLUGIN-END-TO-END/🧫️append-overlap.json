@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"name": "exact sparse capacity after overlapping retry", "stored": 3071, "first": 3070, "chunks": [4096,4096], "maxChunks": 3072, "maxBytes": 12582912, "accepted": true},
+    {"name": "inside capacity without overlap", "stored": 3071, "first": 3071, "chunks": [4096], "maxChunks": 3072, "maxBytes": 12582912, "accepted": true},
+    {"name": "chunk capacity still rejects", "stored": 3071, "first": 3070, "chunks": [4096,4096,4096], "maxChunks": 3072, "maxBytes": 12582912, "accepted": false},
+    {"name": "exact mesh byte capacity with overlap", "stored": 16383, "first": 16382, "chunks": [4096,4096], "maxChunks": 16416, "maxBytes": 67108864, "accepted": true},
+    {"name": "byte capacity still rejects", "stored": 16384, "first": 16383, "chunks": [4096,1], "maxChunks": 16416, "maxBytes": 67108864, "accepted": false}
+  ]
+}

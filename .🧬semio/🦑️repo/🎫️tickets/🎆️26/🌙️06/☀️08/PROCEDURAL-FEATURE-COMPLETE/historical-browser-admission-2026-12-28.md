@@ -1,0 +1,3 @@
+# Historical browser admission check
+
+At 20:21 the official capacity queue reported the 2,048 MB historical browser command PID 59996 waiting for memory, with a 3,713 MB shortfall and release/MCP grants among the named blockers. A subsequent fresh grant read showed that exact request admitted at 20:21:37, with 5,745 MB available and 105 MB spare in that admission decision; its reserved grant is 2,048 MB. These changing decisions include charged and not-yet-resident reservations, not just free physical memory. The observed queue reason does not prove priority starvation from an earlier withdrawn Cargo request. This establishes admission, not a browser or product pass. No process or control was changed.

@@ -1,0 +1,1 @@
+[{"args":["flow-browser","--receipt"],"valid":true},{"args":["flow-browser"],"valid":false},{"args":["--receipt","flow-browser"],"valid":false},{"args":["fonts","--receipt"],"valid":false},{"args":["flow-browser","--receipt","--receipt"],"valid":false}]

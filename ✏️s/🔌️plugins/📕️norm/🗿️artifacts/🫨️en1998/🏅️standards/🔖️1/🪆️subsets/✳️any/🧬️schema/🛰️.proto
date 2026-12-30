@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm_eurocode.en1998;
+package semio.s.norm_eurocode_ground.en1998;
 message En1998Artifact {
   // @state artifact
   string annex = 1;
@@ -49,6 +49,12 @@ message En1998Artifact {
   repeated CaseRow cases = 23;
   // @state artifact
   repeated En1998TankShellAssessment tank_shell_assessments = 24;
+  // @state artifact
+  repeated StatedZero stated_zeros = 25;
+}
+message StatedZero {
+  string path = 1;
+  string reason = 2;
 }
 enum EnGroundType {
   EN_GROUND_TYPE_A = 0;
@@ -200,6 +206,9 @@ message En1998Building {
   double tie_down_moment_nm = 31;
   StiffnessBasis storey_stiffness_basis = 32;
   double storey_stiffness_ratio = 33;
+  double nonstructural_gamma_a = 34;
+  AnalysisMethodChoice analysis_method = 35;
+  StructuralModel structural_model = 36;
 }
 message En1998Bridge {
   string id = 1;
@@ -208,16 +217,16 @@ message En1998Bridge {
   double v_rd_n = 4;
   double bearing_d_rd_m = 5;
   double permanent_gk_n = 6;
-  bool correlated_occupancy = 7;
-  repeated En1998VariableAction variables = 8;
-  double pier_height_m = 9;
-  double pier_moment_rd_nm = 10;
-  double pier_shear_rd_n = 11;
-  double deck_length_m = 12;
-  double deck_ei_nm2 = 13;
-  double importance_class = 14;
-  double vertical_period_s = 15;
-  double pier_cracked_inertia_ratio = 16;
+  repeated En1998VariableAction variables = 7;
+  double pier_height_m = 8;
+  double pier_moment_rd_nm = 9;
+  double pier_shear_rd_n = 10;
+  double deck_length_m = 11;
+  double deck_ei_nm2 = 12;
+  double importance_class = 13;
+  double vertical_period_s = 14;
+  double pier_cracked_inertia_ratio = 15;
+  double bearing_offset_displacement_m = 16;
 }
 enum LimitState {
   LIMIT_STATE_NC = 0;
@@ -261,6 +270,9 @@ message En1998Assessment {
   double shear_force_demand_n = 29;
   double intermediate_steel_area_m2 = 30;
   AnalysisMethodChoice analysis_method = 31;
+  double retrofit_chord_rotation_yield_rad = 32;
+  double retrofit_chord_rotation_ultimate_rad = 33;
+  string retrofit_capacity_source = 34;
 }
 message En1998Silo {
   string id = 1;
@@ -405,6 +417,7 @@ message En1998Bearing {
   double d_rd_m = 7;
   double seat_length_m = 8;
   double min_support_length_m = 9;
+  double offset_displacement_m = 10;
 }
 message En1998Joint {
   string id = 1;
@@ -447,6 +460,9 @@ enum ImposedCategory {
   IMPOSED_CATEGORY_H = 7;
   IMPOSED_CATEGORY_SNOW = 8;
   IMPOSED_CATEGORY_WIND = 9;
+  IMPOSED_CATEGORY_TRAFFIC_NORMAL = 10;
+  IMPOSED_CATEGORY_TRAFFIC_ROAD_SEVERE = 11;
+  IMPOSED_CATEGORY_TRAFFIC_RAIL = 12;
 }
 message En1998VariableAction {
   string id = 1;
@@ -456,6 +472,11 @@ message En1998VariableAction {
 enum StiffnessBasis {
   STIFFNESS_BASIS_SIMPLIFIED = 0;
   STIFFNESS_BASIS_DECLARED = 1;
+}
+enum StructuralModel {
+  STRUCTURAL_MODEL_PLANAR = 0;
+  STRUCTURAL_MODEL_SPATIAL = 1;
+  STRUCTURAL_MODEL_UNSTATED = 2;
 }
 enum MemberKind {
   MEMBER_KIND_BEAM = 0;
@@ -482,6 +503,7 @@ message En1998TieBeam {
   double steel_design_strength = 8;
   double relative_displacement = 9;
   double displacement_limit = 10;
+  string displacement_limit_source = 11;
 }
 message En1998Slope {
   string id = 1;
@@ -510,6 +532,7 @@ message En1998IsolationSystem {
   double stiffness_n_per_m = 5;
   double yield_displacement_m = 6;
   double capacity_m = 7;
+  double offset_displacement_m = 8;
 }
 message En1998PierBase {
   string id = 1;

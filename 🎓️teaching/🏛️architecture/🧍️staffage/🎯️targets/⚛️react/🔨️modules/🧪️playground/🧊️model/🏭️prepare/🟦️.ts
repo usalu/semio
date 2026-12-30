@@ -2,6 +2,7 @@
 import type { Asset, Language, StyleId, Styling, View } from "@teaching/staffage";
 import type { ModelDocument } from "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import type { Placement } from "../../../💾️persistence/🟦️.ts";
+import type { SeasonLabel } from "../../../🌍️conditions/🟦️.ts";
 import { prepareModel, type PrepareControl } from "../../../🧊️spatial/🏭️prepare/🟦️.ts";
 import { clipOf, restQuery, routeClips, routePlayback, routePlaybackTimes, windowEndS, playable } from "../../🎞️timeline/🟦️.ts";
 import { composePlayground, type Floor, type Part } from "../🧩️compose/🟦️.ts";
@@ -16,6 +17,8 @@ export type PlaygroundPreparation = {
   readonly stylings?: ReadonlyMap<string, Styling>;
   readonly language: Language;
   readonly timelineS: number;
+  /** 🍂️ The season the plants are in, named in the title of the model. */
+  readonly season?: SeasonLabel;
 };
 
 /** 🟫️ The floor under the placements, including a margin and metre grid. */
@@ -38,7 +41,7 @@ export function floorOf(placements: readonly Placement[], assets: ReadonlyMap<st
 
 /** 🧩️ Builds all placements, preserving timeline, route, style, and model variants. */
 export async function preparePlayground(request: PlaygroundPreparation, control: PrepareControl = {}, prepare: typeof prepareModel = prepareModel): Promise<ModelDocument> {
-  const { placements, assets, scale, view, style, stylings, language, timelineS } = request;
+  const { placements, assets, scale, view, style, stylings, language, timelineS, season } = request;
   const parts: Part[] = [];
   let reported = 0;
   for (const [index, placement] of placements.entries()) {
@@ -86,5 +89,6 @@ export async function preparePlayground(request: PlaygroundPreparation, control:
   }
   control.signal?.throwIfAborted();
   control.progress?.(1, "scene");
-  return composePlayground(parts, { id: "playground", timelineS, floor: floorOf(placements, assets) });
+  const document = composePlayground(parts, { id: "playground", timelineS, floor: floorOf(placements, assets) });
+  return season === undefined ? document : { ...document, title: { en: `${document.title.en} · ${season.text.en}`, de: `${document.title.de} · ${season.text.de}` } };
 }

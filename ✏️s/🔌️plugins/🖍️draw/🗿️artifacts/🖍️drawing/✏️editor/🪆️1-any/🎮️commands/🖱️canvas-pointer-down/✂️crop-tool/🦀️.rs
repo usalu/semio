@@ -128,6 +128,15 @@ impl DrawingCropDraft {
         self.drag = None;
     }
 
+    /// 🧯️ Restores the frame and picture to the start of the current drag.
+    pub fn cancel(&mut self) {
+        if let Some(drag) = self.drag.take() {
+            self.crop = drag.crop;
+            self.offset = drag.offset;
+            self.size = drag.size;
+        }
+    }
+
     /// 📝️ The mutations of the finished crop, none when nothing changed: the image and, when its corner moved, its place.
     pub fn leaves(&self) -> Vec<DrawingMutation> {
         let mut leaves = Vec::new();

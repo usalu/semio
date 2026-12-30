@@ -1,0 +1,93 @@
+{
+  "name": "inference-execution-fixed-projection",
+  "views": [
+    {
+      "path": [],
+      "work": 1
+    },
+    {
+      "path": [
+        0
+      ],
+      "work": 1
+    },
+    {
+      "path": [
+        1
+      ],
+      "work": 1
+    },
+    {
+      "path": [
+        2
+      ],
+      "work": 1
+    },
+    {
+      "path": [
+        2,
+        0
+      ],
+      "work": 1
+    },
+    {
+      "path": [
+        2,
+        1
+      ],
+      "work": 1
+    },
+    {
+      "path": [
+        2,
+        2
+      ],
+      "work": 1
+    },
+    {
+      "path": [
+        2,
+        3
+      ],
+      "work": 1
+    },
+    {
+      "path": [
+        3
+      ],
+      "work": 1
+    },
+    {
+      "path": [
+        4
+      ],
+      "work": 1
+    }
+  ],
+  "keys": [
+    {
+      "path": [],
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "work": 1
+    },
+    {
+      "path": [
+        2
+      ],
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "work": 1
+    }
+  ],
+  "nonemptyCause": "UnsupportedOwner until original turn funding exists"
+}

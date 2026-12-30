@@ -17,8 +17,9 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-s-artifact-norm-en1992-spec-trace = { workspace = true }
-semio-s-artifact-norm-en1992-checks-case-inputs = { workspace = true }
+semio-s-artifact-norm-en1992-checks-evidence = { workspace = true }
 semio-s-artifact-norm-en1992-checks-specials = { workspace = true }
+semio-s-artifact-norm-en1992-member-resistance = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-framework-value-derive = { workspace = true }

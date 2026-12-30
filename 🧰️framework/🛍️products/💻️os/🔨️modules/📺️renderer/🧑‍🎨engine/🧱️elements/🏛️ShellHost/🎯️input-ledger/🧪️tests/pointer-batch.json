@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "id": "split",
+      "maxBatch": 3,
+      "overflow": "split",
+      "samples": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "batches": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ],
+        [
+          7
+        ]
+      ]
+    },
+    {
+      "id": "newest",
+      "maxBatch": 3,
+      "overflow": "newest",
+      "samples": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "batches": [
+        [
+          4,
+          5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "empty",
+      "maxBatch": 3,
+      "overflow": "split",
+      "samples": [],
+      "batches": []
+    }
+  ]
+}

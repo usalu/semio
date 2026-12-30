@@ -3,7 +3,8 @@
 use crate::checks::clauses::{hollow_joints as hj, joint_components as jc, weld_group as wg};
 use crate::checks::{fire_ltb_summary, frame_eigen, joint_frame, joint_row_summary, restraint_summary, torsional_summary};
 use crate::model::{En1993Snapshot, FireExposure, HollowJoint, ParametricSection, Restraint, SteelMember, WeldGroup};
-use crate::norm::CheckReport;
+use crate::kit::governed_tone;
+use crate::norm::{CheckReport, CheckResult};
 use crate::scene::diagram_kit::{curves, Xy};
 use crate::scene::projection_kit::diagram_parts::{axis, column, stroke};
 use crate::scene::*;
@@ -17,16 +18,12 @@ fn loc(en: &str, de: &str) -> LocalizedCopy {
     LocalizedCopy::new(en, de)
 }
 
-fn tone(ratio: f64) -> Tone {
-    crate::scene::utilisation_tone(ratio)
-}
-
 fn point(q: Xy) -> Vec2 {
     Vec2::new(q[0], q[1])
 }
 
-fn worst_of(report: &CheckReport, entity: &str) -> f64 {
-    report.checks.iter().filter(|c| c.subject.entity_id == entity && c.utilization.is_finite()).map(|c| c.utilization).fold(0.0, f64::max)
+fn worst_of<'a>(report: &'a CheckReport, entity: &str) -> Option<&'a CheckResult> {
+    crate::kit::projection_kit::worst_of_subject(report, entity, &[])
 }
 
 /// 🎚️ The stiffness classification zones of EN 1993-1-8 5.2.2.1 as bands over the M–φ plane: nominally pinned below S_j,ini = 0.5 EI_b/L_b, rigid above the rigid boundary, semi-rigid between (slopes in kN·m/mrad).
@@ -50,7 +47,7 @@ pub(crate) fn joint_moment_rotation(d: &En1993Snapshot, report: &CheckReport, jo
     let points: Vec<Vec2> = s.curve.iter().map(|(phi, m)| Vec2::new(phi * 1e3, m / 1e3)).collect();
     let phi_ed = if s.m_j_ed > 0.0 { s.m_j_ed / (s.s_ini / jc::mu_stiffness(s.m_j_ed, s.m_j_rd, PSI_END_PLATE)) } else { 0.0 };
     let utilisation = if s.m_j_rd > 0.0 { s.m_j_ed / s.m_j_rd } else { 0.0 };
-    let check_tone = tone(utilisation.max(worst_of(report, joint_id)));
+    let check_tone = governed_tone(worst_of(report, joint_id), utilisation);
     let (x_max, y_max) = (phi_max * 1.3e3, m_rd_k.max(s.m_j_ed / 1e3) * 1.25);
     let bands = classification_bands(s.pinned_limit / 1e6, s.rigid_limit / 1e6, x_max, y_max);
     let ray = |id: &str, en: &str, de: &str, stiffness: f64, style: Stroke| Series::Ray { id: id.into(), label: loc(en, de), origin: Vec2::ZERO, through: Vec2::new(1.0, stiffness / 1e6), to_boundary: true, style };
@@ -58,8 +55,8 @@ pub(crate) fn joint_moment_rotation(d: &En1993Snapshot, report: &CheckReport, jo
         id: format!("mphi:{joint_id}"),
         title: loc(&format!("Moment–rotation characteristic – {joint_id}"), &format!("Momenten-Rotations-Kennlinie – {joint_id}")),
         description: loc(
-            &format!("φ(M) of the end plate joint from the component method (EN 1993-1-8 6.3.1): S_j,ini = {:.1} MNm/rad is {}, M_j,Rd = {:.1} kNm is {} strength; rigid limit {:.1}, pinned limit {:.1} MNm/rad.", s.s_ini / 1e6, s.stiffness_class, m_rd_k, s.strength_class, s.rigid_limit / 1e6, s.pinned_limit / 1e6),
-            &format!("φ(M) des Stirnplattenanschlusses nach der Komponentenmethode (EN 1993-1-8 6.3.1): S_j,ini = {:.1} MNm/rad ist {}, M_j,Rd = {:.1} kNm ist {} Tragfähigkeit; Grenze starr {:.1}, gelenkig {:.1} MNm/rad.", s.s_ini / 1e6, s.stiffness_class, m_rd_k, s.strength_class, s.rigid_limit / 1e6, s.pinned_limit / 1e6),
+            &format!("φ(M) of the end plate joint from the component method (EN 1993-1-8 6.3.1): S_j,ini = {:.1} MNm/rad ({}), M_j,Rd = {:.1} kNm ({}); rigid limit {:.1}, pinned limit {:.1} MNm/rad.", s.s_ini / 1e6, crate::checks::joint_class(s.stiffness_class).0, m_rd_k, crate::checks::joint_class(s.strength_class).0, s.rigid_limit / 1e6, s.pinned_limit / 1e6),
+            &format!("φ(M) des Stirnplattenanschlusses nach der Komponentenmethode (EN 1993-1-8 6.3.1): S_j,ini = {} MNm/rad ({}), M_j,Rd = {} kNm ({}); Grenze starr {}, gelenkig {} MNm/rad.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", s.s_ini / 1e6)), crate::checks::joint_class(s.stiffness_class).1, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", m_rd_k)), crate::checks::joint_class(s.strength_class).1, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", s.rigid_limit / 1e6)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", s.pinned_limit / 1e6))),
         ),
         axes: vec![axis("Rotation φ", "Verdrehung φ", QuantityKind::Angle, "mrad", AxisScale::Linear, Some((0.0, phi_max * 1.3e3))), axis("Moment M", "Moment M", QuantityKind::Moment, "kN·m", AxisScale::Linear, Some((0.0, m_rd_k.max(s.m_j_ed / 1e3) * 1.25)))],
         series: bands.into_iter().chain([
@@ -69,8 +66,8 @@ pub(crate) fn joint_moment_rotation(d: &En1993Snapshot, report: &CheckReport, jo
             ray("rigid", "Rigid limit", "Grenze starr", s.rigid_limit, stroke(Tone::Neutral, 1.0, Dash::Dashed)),
             ray("pinned", "Nominally pinned limit", "Grenze gelenkig", s.pinned_limit, stroke(Tone::Neutral, 1.0, Dash::Dotted)),
         ]).collect(),
-        markers: vec![Marker { id: "m-ed".into(), at: Vec2::new(phi_ed * 1e3, s.m_j_ed / 1e3), shape: MarkerShape::Circle, tone: check_tone, label: loc(&format!("M_j,Ed = {:.1} kNm", s.m_j_ed / 1e3), &format!("M_j,Ed = {:.1} kNm", s.m_j_ed / 1e3)), utilisation: Some(utilisation), bound_check: Some(format!("en1993.1-8.6.3.mj.{joint_id}")), binding: None }],
-        annotations: vec![DiagramNote { id: "class".into(), at: Vec2::new(phi_max * 0.05e3, m_rd_k * 1.1), text: loc(&format!("{} / {}", s.stiffness_class, s.strength_class), &format!("{} / {}", s.stiffness_class, s.strength_class)), tone: Tone::Neutral }],
+        markers: vec![Marker { id: "m-ed".into(), at: Vec2::new(phi_ed * 1e3, s.m_j_ed / 1e3), shape: MarkerShape::Circle, tone: check_tone, label: loc(&format!("M_j,Ed = {:.1} kNm", s.m_j_ed / 1e3), &format!("M_j,Ed = {} kNm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", s.m_j_ed / 1e3)))), utilisation: Some(utilisation), bound_check: Some(format!("en1993.1-8.6.3.mj.{joint_id}")), binding: None }],
+        annotations: vec![DiagramNote { id: "class".into(), at: Vec2::new(phi_max * 0.05e3, m_rd_k * 1.1), text: loc(&format!("{} / {}", crate::checks::joint_class(s.stiffness_class).0, crate::checks::joint_class(s.strength_class).0), &format!("{} / {}", crate::checks::joint_class(s.stiffness_class).1, crate::checks::joint_class(s.strength_class).1)), tone: Tone::Neutral }],
         focus: Some(EntityRef::new(EntityKind::Group, joint_id, format!("joints[id={joint_id}]"))),
         legend: true,
         table_twin: DataTable { columns: vec![column("Rotation φ", "Verdrehung φ", "mrad", points.iter().map(|q| q.x).collect()), column("Moment M", "Moment M", "kN·m", points.iter().map(|q| q.y).collect())] },
@@ -95,7 +92,7 @@ pub(crate) fn joint_components(d: &En1993Snapshot, report: &CheckReport, joint_i
     bars.push(("compression:6.2.6.2".into(), loc("Column web in compression (6.2.6.2)", "Stützensteg auf Druck (6.2.6.2)"), s.column_web_compression, s.column_web_compression == cap));
     bars.push(("compression:6.2.6.1".into(), loc("Column web panel in shear (6.2.6.1)", "Stützenstegfeld auf Schub (6.2.6.1)"), s.panel_shear, s.panel_shear == cap));
     bars.push(("compression:6.2.6.7".into(), loc("Beam flange and web in compression (6.2.6.7)", "Trägerflansch und -steg auf Druck (6.2.6.7)"), s.beam_compression, s.beam_compression == cap));
-    let utilisation = worst_of(report, joint_id).max(report.checks.iter().filter(|c| c.id == format!("en1993.1-8.6.2.comp.{joint_id}") && c.utilization.is_finite()).map(|c| c.utilization).fold(0.0, f64::max));
+    let utilisation = crate::kit::projection_kit::worst_where(report, |c| c.subject.entity_id == joint_id || c.id == format!("en1993.1-8.6.2.comp.{joint_id}")).map_or_else(|| "—".to_owned(), |c| crate::kit::projection_kit::compared_text([c], c.utilization, |u| format!("{u:.2}")));
     let series: Vec<Series> = bars
         .iter()
         .enumerate()
@@ -110,8 +107,8 @@ pub(crate) fn joint_components(d: &En1993Snapshot, report: &CheckReport, joint_i
         id: format!("components:{joint_id}"),
         title: loc(&format!("Component resistances – {joint_id}"), &format!("Komponententragfähigkeiten – {joint_id}")),
         description: loc(
-            &format!("Resistance of every joint component (EN 1993-1-8 6.2.6) per bolt row and in the compression zone; the governing component is highlighted. Compression cap {:.0} kN, plastic row forces sum to {:.0} kN, M_j,Rd = {:.1} kNm (utilisation {:.2}).", kn(cap), kn(row_total), s.m_j_rd / 1e3, utilisation),
-            &format!("Tragfähigkeit jeder Anschlusskomponente (EN 1993-1-8 6.2.6) je Schraubenreihe und in der Druckzone; die maßgebende Komponente ist hervorgehoben. Druckgrenze {:.0} kN, plastische Reihenkräfte summieren sich auf {:.0} kN, M_j,Rd = {:.1} kNm (Ausnutzung {:.2}).", kn(cap), kn(row_total), s.m_j_rd / 1e3, utilisation),
+            &format!("Resistance of every joint component (EN 1993-1-8 6.2.6) per bolt row and in the compression zone; the governing component is highlighted. Compression cap {:.0} kN, plastic row forces sum to {:.0} kN, M_j,Rd = {:.1} kNm (utilisation {}).", kn(cap), kn(row_total), s.m_j_rd / 1e3, utilisation),
+            &format!("Tragfähigkeit jeder Anschlusskomponente (EN 1993-1-8 6.2.6) je Schraubenreihe und in der Druckzone; die maßgebende Komponente ist hervorgehoben. Druckgrenze {:.0} kN, plastische Reihenkräfte summieren sich auf {:.0} kN, M_j,Rd = {} kNm (Ausnutzung {}).", kn(cap), kn(row_total), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", s.m_j_rd / 1e3)), semio_s_plugin_norm_compliance::german_number(&utilisation)),
         ),
         axes: vec![axis("Resistance F_Rd", "Tragfähigkeit F_Rd", QuantityKind::Force, "kN", AxisScale::Linear, Some((0.0, x_max))), axis("Component", "Komponente", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, bars.len() as f64)))],
         series: series.into_iter().chain([Series::Limit { id: "compression-cap".into(), label: loc("Compression cap", "Druckgrenze"), axis: AxisRef::X, value: kn(cap), style: stroke(Tone::Error, 1.5, Dash::Dashed) }]).collect(),
@@ -133,11 +130,11 @@ fn restraint_curves(d: &En1993Snapshot, report: &CheckReport, r: &Restraint) -> 
         title: loc(&format!("Lateral-torsional buckling curve – {}", r.id), &format!("Biegedrillknicklinie – {}", r.id)),
         description: loc(
             &format!("χ_LT over λ̄_LT (EN 1993-1-1 6.3.2.2, α_LT = {:.2}) with the operating point of the real restraints: M_cr = {:.1} kNm, λ̄_LT = {:.3}, χ_LT = {:.3}.", s.alpha_lt, s.mcr / 1e3, s.lambda_lt, s.chi_lt),
-            &format!("χ_LT über λ̄_LT (EN 1993-1-1 6.3.2.2, α_LT = {:.2}) mit dem Arbeitspunkt der tatsächlichen Halterungen: M_cr = {:.1} kNm, λ̄_LT = {:.3}, χ_LT = {:.3}.", s.alpha_lt, s.mcr / 1e3, s.lambda_lt, s.chi_lt),
+            &format!("χ_LT über λ̄_LT (EN 1993-1-1 6.3.2.2, α_LT = {}) mit dem Arbeitspunkt der tatsächlichen Halterungen: M_cr = {} kNm, λ̄_LT = {}, χ_LT = {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", s.alpha_lt)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", s.mcr / 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", s.lambda_lt)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", s.chi_lt))),
         ),
         axes: vec![axis("Slenderness λ̄_LT", "Schlankheit λ̄_LT", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, LAMBDA_MAX))), axis("Reduction χ_LT", "Abminderung χ_LT", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, 1.05)))],
         series: vec![Series::Polyline { id: "chi-lt".into(), label: loc("χ_LT", "χ_LT"), points: curve.iter().copied().map(point).collect(), style: stroke(Tone::Info, 2.5, Dash::Solid) }],
-        markers: vec![Marker { id: "operating".into(), at: Vec2::new(s.lambda_lt.min(LAMBDA_MAX), s.chi_lt), shape: MarkerShape::Circle, tone: tone(utilisation.max(worst_of(report, &r.id))), label: loc(&format!("M_Ed/M_b,Rd = {utilisation:.2}"), &format!("M_Ed/M_b,Rd = {utilisation:.2}")), utilisation: Some(utilisation), bound_check: Some(format!("en1993.1-1.6.3.2.mcrfe.{}", r.id)), binding: None }],
+        markers: vec![Marker { id: "operating".into(), at: Vec2::new(s.lambda_lt.min(LAMBDA_MAX), s.chi_lt), shape: MarkerShape::Circle, tone: governed_tone(worst_of(report, &r.id), utilisation), label: loc(&format!("M_Ed/M_b,Rd = {utilisation:.2}"), &format!("M_Ed/M_b,Rd = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{utilisation:.2}")))), utilisation: Some(utilisation), bound_check: Some(format!("en1993.1-1.6.3.2.mcrfe.{}", r.id)), binding: None }],
         annotations: Vec::new(),
         focus: focus.clone(),
         legend: false,
@@ -156,7 +153,7 @@ fn restraint_curves(d: &En1993Snapshot, report: &CheckReport, r: &Restraint) -> 
             Series::Polyline { id: "phi".into(), label: loc("Twist φ", "Verdrehung φ"), points: at(&s.mode_phi, pp), style: stroke(Tone::Warning, 2.0, Dash::Dashed) },
         ],
         markers: Vec::new(),
-        annotations: vec![DiagramNote { id: "mcr".into(), at: Vec2::new(s.stations.last().copied().unwrap_or(1.0) * 0.5, 1.0), text: loc(&format!("M_cr = {:.1} kNm", s.mcr / 1e3), &format!("M_cr = {:.1} kNm", s.mcr / 1e3)), tone: Tone::Neutral }],
+        annotations: vec![DiagramNote { id: "mcr".into(), at: Vec2::new(s.stations.last().copied().unwrap_or(1.0) * 0.5, 1.0), text: loc(&format!("M_cr = {:.1} kNm", s.mcr / 1e3), &format!("M_cr = {} kNm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", s.mcr / 1e3)))), tone: Tone::Neutral }],
         focus,
         legend: true,
         table_twin: DataTable { columns: vec![column("Position x", "Lage x", "m", s.stations.clone()), column("Lateral displacement v", "Seitliche Verschiebung v", "1", s.mode_v.iter().map(|v| v / pv).collect()), column("Twist φ", "Verdrehung φ", "1", s.mode_phi.iter().map(|v| v / pp).collect())] },
@@ -184,7 +181,7 @@ fn weld_vectors(d: &En1993Snapshot, report: &CheckReport, g: &WeldGroup) -> Opti
     let scale = 0.18 * depth.max(b) / q_max;
     let rd = wg::resistance_per_length(g.throat * 1e3, g.steel_fu / 1e6, g.beta_w, crate::checks::AnnexParams::for_choice(d.annex).gamma_m2);
     let utilisation = q_max / rd.max(1e-9);
-    let line_tone = tone(utilisation.max(worst_of(report, &g.id)));
+    let line_tone = governed_tone(worst_of(report, &g.id), utilisation);
     let outline: Vec<Series> = points.chunks(VECTORS_PER_LINE).enumerate().map(|(i, line)| Series::Polyline { id: format!("weld-{i}"), label: loc("Weld line", "Schweißnaht"), points: line.iter().map(|(x, y)| Vec2::new(*x, *y)).collect(), style: stroke(Tone::Neutral, 3.0, Dash::Solid) }).collect();
     let arrows = vectors.iter().enumerate().map(|(i, (x, y, qx, qy))| Series::Ray { id: format!("q-{i}"), label: loc("Force per length", "Kraft je Länge"), origin: Vec2::new(*x, *y), through: Vec2::new(x + qx * scale, y + qy * scale), to_boundary: false, style: stroke(line_tone, 1.5, Dash::Solid) });
     Some(Diagram2d {
@@ -192,11 +189,11 @@ fn weld_vectors(d: &En1993Snapshot, report: &CheckReport, g: &WeldGroup) -> Opti
         title: loc(&format!("Weld stress vectors – {}", g.id), &format!("Nahtspannungsvektoren – {}", g.id)),
         description: loc(
             &format!("Elastic vector method (EN 1993-1-8 4.5.3.3): direct shear F/L_w plus torsion T r/I_p along the weld lines; largest F_w,Ed = {q_max:.1} N/mm against F_w,Rd = {rd:.1} N/mm."),
-            &format!("Elastisches Vektorverfahren (EN 1993-1-8 4.5.3.3): Querkraftanteil F/L_w plus Torsion T r/I_p entlang der Nähte; größte Beanspruchung F_w,Ed = {q_max:.1} N/mm gegenüber F_w,Rd = {rd:.1} N/mm."),
+            &format!("Elastisches Vektorverfahren (EN 1993-1-8 4.5.3.3): Querkraftanteil F/L_w plus Torsion T r/I_p entlang der Nähte; größte Beanspruchung F_w,Ed = {} N/mm gegenüber F_w,Rd = {} N/mm.", semio_s_plugin_norm_compliance::german_number(format_args!("{q_max:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{rd:.1}"))),
         ),
         axes: vec![axis("Width x", "Breite x", QuantityKind::Length, "mm", AxisScale::Linear, Some((-0.75 * depth.max(b), 0.75 * depth.max(b)))), axis("Depth y", "Tiefe y", QuantityKind::Length, "mm", AxisScale::Linear, Some((-0.75 * depth, 0.75 * depth)))],
         series: outline.into_iter().chain(arrows).collect(),
-        markers: vec![Marker { id: "corner".into(), at: Vec2::new(props.x_max, props.y_max), shape: MarkerShape::Circle, tone: line_tone, label: loc(&format!("F_w,Ed = {q_max:.1} N/mm"), &format!("F_w,Ed = {q_max:.1} N/mm")), utilisation: Some(utilisation), bound_check: Some(format!("en1993.1-8.4.5.group.{}", g.id)), binding: None }],
+        markers: vec![Marker { id: "corner".into(), at: Vec2::new(props.x_max, props.y_max), shape: MarkerShape::Circle, tone: line_tone, label: loc(&format!("F_w,Ed = {q_max:.1} N/mm"), &format!("F_w,Ed = {} N/mm", semio_s_plugin_norm_compliance::german_number(format_args!("{q_max:.1}")))), utilisation: Some(utilisation), bound_check: Some(format!("en1993.1-8.4.5.group.{}", g.id)), binding: None }],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Group, &g.id, format!("weldGroups[id={}]", g.id))),
         legend: false,
@@ -204,7 +201,7 @@ fn weld_vectors(d: &En1993Snapshot, report: &CheckReport, g: &WeldGroup) -> Opti
     })
 }
 
-fn hollow_resistance(j: &HollowJoint) -> Option<Diagram2d> {
+fn hollow_resistance(report: &CheckReport, j: &HollowJoint) -> Option<Diagram2d> {
     if j.chord_thickness <= 0.0 || j.chord_width <= 0.0 || j.brace1_angle <= 0.0 || j.brace2_angle <= 0.0 || j.brace1_thickness <= 0.0 || j.chord_fy <= 0.0 {
         return None;
     }
@@ -228,7 +225,7 @@ fn hollow_resistance(j: &HollowJoint) -> Option<Diagram2d> {
             Series::Polyline { id: "brace".into(), label: loc("Brace effective width", "Mittragende Breite der Strebe"), points: brace.clone(), style: stroke(Tone::Neutral, 2.0, Dash::Dashed) },
             Series::Limit { id: "force".into(), label: loc("N_1,Ed", "N_1,Ed"), axis: AxisRef::Y, value: force, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
-        markers: vec![Marker { id: "t0".into(), at: Vec2::new(t0, n_rd), shape: MarkerShape::Circle, tone: tone(utilisation), label: loc(&format!("t_0 = {t0:.1} mm: N_1,Rd = {n_rd:.0} kN"), &format!("t_0 = {t0:.1} mm: N_1,Rd = {n_rd:.0} kN")), utilisation: Some(utilisation), bound_check: Some(format!("en1993.1-8.7.4.gap.{}", j.id)), binding: None }],
+        markers: vec![Marker { id: "t0".into(), at: Vec2::new(t0, n_rd), shape: MarkerShape::Circle, tone: governed_tone(worst_of(report, &j.id), utilisation), label: loc(&format!("t_0 = {t0:.1} mm: N_1,Rd = {n_rd:.0} kN"), &format!("t_0 = {} mm: N_1,Rd = {n_rd:.0} kN", semio_s_plugin_norm_compliance::german_number(format_args!("{t0:.1}")))), utilisation: Some(utilisation), bound_check: Some(format!("en1993.1-8.7.4.gap.{}", j.id)), binding: None }],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Group, &j.id, format!("hollowJoints[id={}]", j.id))),
         legend: true,
@@ -244,11 +241,11 @@ fn parametric_outline(d: &En1993Snapshot, p: &ParametricSection) -> Option<Diagr
     Some(Diagram2d {
         id: format!("parametric:{}", p.id),
         title: loc(&format!("Parametric section against its section row – {}", p.id), &format!("Parametrischer Querschnitt gegen die Querschnittszeile – {}", p.id)),
-        description: loc(&format!("Outline of the section row {} with the area of the parametric {} section: deviation {:.1} % (tolerance {:.1} %).", section.designation, p.shape, ratio * 100.0, p.tolerance * 100.0), &format!("Umriss der Querschnittszeile {} mit der Fläche des parametrischen Querschnitts ({}): Abweichung {:.1} % (Toleranz {:.1} %).", section.designation, p.shape, ratio * 100.0, p.tolerance * 100.0)),
+        description: loc(&format!("Outline of the section row {} with the area of the parametric section ({}): deviation {:.1} % (tolerance {:.1} %).", section.designation, crate::checks::choice_en(p.shape), ratio * 100.0, p.tolerance * 100.0), &format!("Umriss der Querschnittszeile {} mit der Fläche des parametrischen Querschnitts ({}): Abweichung {} % (Toleranz {} %).", section.designation, crate::checks::choice_de(p.shape), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", ratio * 100.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", p.tolerance * 100.0)))),
         axes: vec![axis("Width y", "Breite y", QuantityKind::Length, "m", AxisScale::Linear, Some((-0.7 * extent, 0.7 * extent))), axis("Height z", "Höhe z", QuantityKind::Length, "m", AxisScale::Linear, Some((-0.7 * extent, 0.7 * extent)))],
         series: vec![Series::Section { id: "section".into(), label: loc(&section.designation, &section.designation), shape, strain: None, stress: None, neutral_axis: None }],
         markers: Vec::new(),
-        annotations: vec![DiagramNote { id: "deviation".into(), at: Vec2::new(0.0, 0.62 * extent), text: loc(&format!("ΔA = {:.1} %", ratio * 100.0), &format!("ΔA = {:.1} %", ratio * 100.0)), tone: if ratio > p.tolerance { Tone::Error } else { Tone::Neutral } }],
+        annotations: vec![DiagramNote { id: "deviation".into(), at: Vec2::new(0.0, 0.62 * extent), text: loc(&format!("ΔA = {:.1} %", ratio * 100.0), &format!("ΔA = {} %", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", ratio * 100.0)))), tone: if ratio > p.tolerance { Tone::Error } else { Tone::Neutral } }],
         focus: Some(EntityRef::new(EntityKind::Member, &p.id, format!("parametricSections[id={}]", p.id))),
         legend: false,
         table_twin: DataTable { columns: vec![column("Parametric area", "Parametrische Fläche", "m²", vec![area_of(p)]), column("Row area", "Querschnittsfläche", "m²", vec![section.area])] },
@@ -273,7 +270,7 @@ fn frame_modes(d: &En1993Snapshot, report: &CheckReport) -> Option<Diagram2d> {
     let shifts = |id: &str| mode.shape.iter().find(|s| s.0 == id).map_or((0.0, 0.0), |s| (s.1, s.2));
     let extent = d.frame_nodes.iter().fold(1.0_f64, |m, n| m.max(n.x.abs()).max(n.z.abs()));
     let scale = 0.12 * extent;
-    let ratio = 3.0 / mode.alpha_cr;
+    let frame = crate::kit::projection_kit::check_with(report, &format!("en1993.1-1.5.2.frame.{}", anchor.id));
     let mut series = Vec::new();
     let mut columns = Vec::new();
     for bar in &d.frame_bars {
@@ -288,7 +285,7 @@ fn frame_modes(d: &En1993Snapshot, report: &CheckReport) -> Option<Diagram2d> {
         }).collect();
         series.push(Series::Polyline { id: format!("{}:frame", bar.id), label: loc(&format!("Bar {}", bar.id), &format!("Stab {}", bar.id)), points: base, style: stroke(Tone::Neutral, 1.5, Dash::Dashed) });
         columns.push((bar.id.clone(), deformed.clone()));
-        series.push(Series::Polyline { id: format!("{}:mode", bar.id), label: loc(&format!("Buckling mode of {}", bar.id), &format!("Knickfigur von {}", bar.id)), points: deformed, style: stroke(tone(ratio), 2.5, Dash::Solid) });
+        series.push(Series::Polyline { id: format!("{}:mode", bar.id), label: loc(&format!("Buckling mode of {}", bar.id), &format!("Knickfigur von {}", bar.id)), points: deformed, style: stroke(governed_tone(frame, 0.0), 2.5, Dash::Solid) });
     }
     let all: Vec<&Vec2> = columns.iter().flat_map(|(_, p)| p.iter()).collect();
     let (xs, zs): (Vec<f64>, Vec<f64>) = (all.iter().map(|p| p.x).collect(), all.iter().map(|p| p.y).collect());
@@ -298,12 +295,12 @@ fn frame_modes(d: &En1993Snapshot, report: &CheckReport) -> Option<Diagram2d> {
         title: loc("Buckling mode of the frame", "Knickfigur des Rahmens"),
         description: loc(
             &format!("In-plane buckling mode {} of the frame from the mechanics kernel: α_cr = {:.2}, shown with the nodes magnified by {:.2} m for the largest translation; the dashed lines are the undeformed bars.", if mode.sway { "(sway)" } else { "(non-sway)" }, mode.alpha_cr, scale),
-            &format!("Knickfigur {} in der Rahmenebene aus dem Mechanik-Kern: α_cr = {:.2}, Knoten um {:.2} m für die größte Verschiebung überhöht; gestrichelt die unverformten Stäbe.", if mode.sway { "(verschieblich)" } else { "(unverschieblich)" }, mode.alpha_cr, scale),
+            &format!("Knickfigur {} in der Rahmenebene aus dem Mechanik-Kern: α_cr = {}, Knoten um {} m für die größte Verschiebung überhöht; gestrichelt die unverformten Stäbe.", if mode.sway { "(verschieblich)" } else { "(unverschieblich)" }, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", mode.alpha_cr)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", scale))),
         ),
         axes: vec![axis("Coordinate x", "Koordinate x", QuantityKind::Length, "m", AxisScale::Linear, Some(range(&xs))), axis("Coordinate z", "Koordinate z", QuantityKind::Length, "m", AxisScale::Linear, Some(range(&zs)))],
         series,
         markers: Vec::new(),
-        annotations: vec![DiagramNote { id: "alpha".into(), at: Vec2::new(range(&xs).0 + 0.3, range(&zs).1 - 0.3), text: loc(&format!("α_cr = {:.2}", mode.alpha_cr), &format!("α_cr = {:.2}", mode.alpha_cr)), tone: tone(ratio.max(worst_of(report, &anchor.id))) }],
+        annotations: vec![DiagramNote { id: "alpha".into(), at: Vec2::new(range(&xs).0 + 0.3, range(&zs).1 - 0.3), text: loc(&format!("α_cr = {:.2}", mode.alpha_cr), &format!("α_cr = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", mode.alpha_cr)))), tone: governed_tone(worst_of(report, &anchor.id), 0.0) }],
         focus: Some(EntityRef::new(EntityKind::Member, &anchor.id, format!("frameBars[id={}]", anchor.id))),
         legend: true,
         table_twin: DataTable { columns: vec![column("Coordinate x", "Koordinate x", "m", xs), column("Coordinate z", "Koordinate z", "m", zs)] },
@@ -321,13 +318,13 @@ fn torsional_buckling(d: &En1993Snapshot, report: &CheckReport, member: &SteelMe
         title: loc(&format!("Torsional buckling curve – {}", member.id), &format!("Drillknicklinie – {}", member.id)),
         description: loc(
             &format!("χ over λ̄ on the z-z curve (α = {:.2}) with the torsional operating point: N_cr,T = {:.0} kN, λ̄_T = {:.3}, χ_T = {:.3}; the diamond marks the flexural slenderness λ̄_z = {:.3}.", s.alpha, s.n_cr_t / 1e3, s.lambda_t, s.chi_t, s.lambda_z),
-            &format!("χ über λ̄ auf der z-z-Linie (α = {:.2}) mit dem Drillknick-Arbeitspunkt: N_cr,T = {:.0} kN, λ̄_T = {:.3}, χ_T = {:.3}; die Raute zeigt die Biegeknickschlankheit λ̄_z = {:.3}.", s.alpha, s.n_cr_t / 1e3, s.lambda_t, s.chi_t, s.lambda_z),
+            &format!("χ über λ̄ auf der z-z-Linie (α = {}) mit dem Drillknick-Arbeitspunkt: N_cr,T = {:.0} kN, λ̄_T = {}, χ_T = {}; die Raute zeigt die Biegeknickschlankheit λ̄_z = {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", s.alpha)), s.n_cr_t / 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", s.lambda_t)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", s.chi_t)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", s.lambda_z))),
         ),
         axes: vec![axis("Slenderness λ̄", "Schlankheit λ̄", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, LAMBDA_MAX))), axis("Reduction χ", "Abminderung χ", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, 1.05)))],
         series: vec![Series::Polyline { id: "chi".into(), label: loc("χ(λ̄)", "χ(λ̄)"), points: curve.iter().copied().map(point).collect(), style: stroke(Tone::Info, 2.5, Dash::Solid) }],
         markers: vec![
-            Marker { id: "torsional".into(), at: Vec2::new(s.lambda_t.min(LAMBDA_MAX), s.chi_t), shape: MarkerShape::Circle, tone: tone(utilisation.max(worst_of(report, &member.id))), label: loc(&format!("N_Ed/N_b,Rd,T = {utilisation:.2}"), &format!("N_Ed/N_b,Rd,T = {utilisation:.2}")), utilisation: Some(utilisation), bound_check: Some(format!("en1993.6.3.1.tf.{}", member.id)), binding: None },
-            Marker { id: "reference:flexural".into(), at: Vec2::new(s.lambda_z.min(LAMBDA_MAX), chi_z), shape: MarkerShape::Diamond, tone: Tone::Neutral, label: loc(&format!("λ̄_z = {:.3}", s.lambda_z), &format!("λ̄_z = {:.3}", s.lambda_z)), utilisation: None, bound_check: None, binding: None },
+            Marker { id: "torsional".into(), at: Vec2::new(s.lambda_t.min(LAMBDA_MAX), s.chi_t), shape: MarkerShape::Circle, tone: governed_tone(worst_of(report, &member.id), utilisation), label: loc(&format!("N_Ed/N_b,Rd,T = {utilisation:.2}"), &format!("N_Ed/N_b,Rd,T = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{utilisation:.2}")))), utilisation: Some(utilisation), bound_check: Some(format!("en1993.6.3.1.tf.{}", member.id)), binding: None },
+            Marker { id: "reference:flexural".into(), at: Vec2::new(s.lambda_z.min(LAMBDA_MAX), chi_z), shape: MarkerShape::Diamond, tone: Tone::Neutral, label: loc(&format!("λ̄_z = {:.3}", s.lambda_z), &format!("λ̄_z = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", s.lambda_z)))), utilisation: None, bound_check: None, binding: None },
         ],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Member, &member.id, format!("members[id={}]", member.id))),
@@ -346,14 +343,14 @@ fn fire_ltb_curve(d: &En1993Snapshot, report: &CheckReport, fire: &FireExposure)
         title: loc(&format!("Lateral-torsional buckling resistance in fire – {}", fire.id), &format!("Biegedrillknickwiderstand im Brandfall – {}", fire.id)),
         description: loc(
             &format!("M_b,fi,θ,Rd = χ_LT,fi·W_y·k_y,θ·f_y over the steel temperature (λ̄_LT = {:.3}); the dashed line is M_fi,Ed = {:.1} kNm, the marker the operating temperature θ_a = {:.0} °C with {:.1} kNm.", s.lambda_lt, s.m_fi_ed / 1e3, s.theta_a, s.m_b_fi_rd / 1e3),
-            &format!("M_b,fi,θ,Rd = χ_LT,fi·W_y·k_y,θ·f_y über der Stahltemperatur (λ̄_LT = {:.3}); gestrichelt M_fi,Ed = {:.1} kNm, die Marke zeigt die Betriebstemperatur θ_a = {:.0} °C mit {:.1} kNm.", s.lambda_lt, s.m_fi_ed / 1e3, s.theta_a, s.m_b_fi_rd / 1e3),
+            &format!("M_b,fi,θ,Rd = χ_LT,fi·W_y·k_y,θ·f_y über der Stahltemperatur (λ̄_LT = {}); gestrichelt M_fi,Ed = {} kNm, die Marke zeigt die Betriebstemperatur θ_a = {:.0} °C mit {} kNm.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", s.lambda_lt)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", s.m_fi_ed / 1e3)), s.theta_a, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", s.m_b_fi_rd / 1e3))),
         ),
         axes: vec![axis("Steel temperature θ_a", "Stahltemperatur θ_a", QuantityKind::Temperature, "°C", AxisScale::Linear, Some((20.0, 1000.0))), axis("Resistance M_b,fi,θ,Rd", "Widerstand M_b,fi,θ,Rd", QuantityKind::Moment, "kN·m", AxisScale::Linear, Some((0.0, points.first().map_or(1.0, |p| p.y * 1.05))))],
         series: vec![
             Series::Polyline { id: "m-b-fi".into(), label: loc("M_b,fi,θ,Rd", "M_b,fi,θ,Rd"), points: points.clone(), style: stroke(Tone::Info, 2.5, Dash::Solid) },
             Series::Limit { id: "m-fi-ed".into(), label: loc("M_fi,Ed", "M_fi,Ed"), axis: AxisRef::Y, value: s.m_fi_ed / 1e3, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
-        markers: vec![Marker { id: "theta-a".into(), at: Vec2::new(s.theta_a.clamp(20.0, 1000.0), s.m_b_fi_rd / 1e3), shape: MarkerShape::Circle, tone: tone(utilisation.max(worst_of(report, &fire.id))), label: loc(&format!("M_fi,Ed/M_b,fi,Rd = {utilisation:.2}"), &format!("M_fi,Ed/M_b,fi,Rd = {utilisation:.2}")), utilisation: Some(utilisation), bound_check: Some(format!("en1993.1-2.4.2.3.ltb.{}", fire.id)), binding: None }],
+        markers: vec![Marker { id: "theta-a".into(), at: Vec2::new(s.theta_a.clamp(20.0, 1000.0), s.m_b_fi_rd / 1e3), shape: MarkerShape::Circle, tone: governed_tone(worst_of(report, &fire.id), utilisation), label: loc(&format!("M_fi,Ed/M_b,fi,Rd = {utilisation:.2}"), &format!("M_fi,Ed/M_b,fi,Rd = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{utilisation:.2}")))), utilisation: Some(utilisation), bound_check: Some(format!("en1993.1-2.4.2.3.ltb.{}", fire.id)), binding: None }],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Group, &fire.id, format!("fireExposures[id={}]", fire.id))),
         legend: true,
@@ -376,7 +373,7 @@ pub(crate) fn entity_diagrams(d: &En1993Snapshot, report: &CheckReport, focus: O
         out.extend(weld_vectors(d, report, weld));
     }
     for joint in d.hollow_joints.iter().filter(|j| wanted(&j.id, &j.member_id)) {
-        out.extend(hollow_resistance(joint));
+        out.extend(hollow_resistance(report, joint));
     }
     for section in d.parametric_sections.iter().filter(|p| wanted(&p.id, &p.section_id)) {
         out.extend(parametric_outline(d, section));

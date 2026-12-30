@@ -8,7 +8,7 @@ import { browserBlobHolderV1, browserDocumentKeyV1, isBrowserFolderPathV1 } from
 /** 📦️ The dev server's blob route (`BLOB_ENDPOINT_PATH`). */
 const BLOB_ROUTE = "/semio-blob";
 
-export type FolderImagePorts = Readonly<{ load: (hash: string) => Promise<Uint8Array | undefined>; request: typeof fetch }>;
+export type FolderImagePorts = Readonly<{ load: (hash: string) => Promise<Uint8Array | undefined>; request: (input: string, init?: RequestInit) => Promise<Response> }>;
 
 type Images = { readonly lines: Set<string>; archive: readonly string[]; readonly written: Set<string> };
 const images = new WeakMap<object, Images>();
@@ -21,10 +21,10 @@ export function folderImagePorts(path: string, documentId: string): FolderImageP
   const holder = browserBlobHolderV1(browserDocumentKeyV1(path, documentId));
   return {
     load: PORTS.load,
-    request: (async (input: string) => {
+    request: async (input: string) => {
       const missing = await store.hold(holder, [new URL(input, "http://browser.invalid").searchParams.get("hash")!]).catch(() => null);
       return new Response(null, { status: missing === null ? 507 : missing.length ? 404 : 200 });
-    }) as typeof fetch,
+    },
   };
 }
 

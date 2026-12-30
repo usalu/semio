@@ -5,7 +5,7 @@ import {createHash,randomBytes} from "node:crypto";
 import {basename,dirname,join,resolve,sep} from "node:path";
 import {agentSessionRegistryRootV1,agentSessionStoreV1,listAgentSessionsV1,type AgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🟦️.ts";
 import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
-import {stageOverlayNameV1} from "../../🚉️land/🎭️stage-run/🟦️.ts";
+import {stageOverlayNameV1} from "../../🚉️land/🎭️stage-run/🏷️identity/🟦️.ts";
 import {landOverlayBaseV1} from "../../🚉️land/🏠️overlay-base/🟦️.ts";
 import {hostCapacityDirectoryV1,modified as modifiedAt,names as records} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import {landCheckoutGoneV1,landCheckoutIdentityV1,readLandCheckoutRecordV1} from "../../🚉️land/🏷️checkout/🟦️.ts";
@@ -74,7 +74,7 @@ export const stageLastUseV1=(stage:string):number=>newest([...runTraces(stage),s
 export type StageRowV1=Readonly<{name:string;ageMs:number;lockHeld:boolean;ownerAlive:boolean;stageExists:boolean;mounted:boolean}>;
 
 /** #️⃣ Every folder that may be a stage (down to the declared depth below the stage root) by the six hex digits the name of its overlay carries: the hash of its absolute path.
- * @see ../../🚉️land/🎭️stage-run/🟦️.ts stageOverlayNameV1 */
+ * @see ../../🚉️land/🎭️stage-run/🏷️identity/🟦️.ts stageOverlayNameV1 */
 export function stageNamedFoldersV1(root:string,depth:number=STAGE_SWEEP_POLICY_V1.stageDepth):ReadonlyMap<string,string>{
  const folders=new Map<string,string>();
  const visit=(folder:string,left:number):void=>{

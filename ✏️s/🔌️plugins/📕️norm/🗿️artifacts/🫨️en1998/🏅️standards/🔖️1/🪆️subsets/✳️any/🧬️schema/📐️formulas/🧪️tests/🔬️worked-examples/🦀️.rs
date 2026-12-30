@@ -62,3 +62,9 @@ mod case_catalogue {
     #[path = "../../📇️catalogue/🧪️tests/🔬️unit/🦀️.rs"]
     mod tests;
 }
+
+#[path = "."]
+mod tank_shell_roster {
+    #[path = "../../../🛢️tank/🧱️shell-coverage/🧪️tests/🦀️.rs"]
+    mod tests;
+}

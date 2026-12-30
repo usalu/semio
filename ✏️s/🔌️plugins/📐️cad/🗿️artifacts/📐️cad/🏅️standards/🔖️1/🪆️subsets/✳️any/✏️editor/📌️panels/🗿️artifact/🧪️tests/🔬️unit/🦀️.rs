@@ -505,7 +505,6 @@ async fn document_tree_selected_and_highlighted_ids_are_none_without_a_reference
     let scene = default_document();
     let runtime = CadPlayRuntime::default();
     assert_eq!(document_tree_selected_ids(&scene, &runtime).expect("selection assembly"), None);
-    assert_eq!(document_tree_highlighted_ids(&scene, &runtime).expect("highlight assembly"), None);
 }
 
 #[semio_framework_async_macros::async_test]

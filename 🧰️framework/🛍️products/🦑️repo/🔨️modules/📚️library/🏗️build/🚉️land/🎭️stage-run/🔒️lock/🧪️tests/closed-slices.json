@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "locks": {
+    "✏️s/ws/Cargo.lock": [
+      [
+        "ws-app",
+        "0.1.0",
+        "ws-core",
+        "ws-util"
+      ],
+      [
+        "ws-core",
+        "0.1.0"
+      ],
+      [
+        "ws-util",
+        "0.1.1"
+      ]
+    ],
+    "✏️s/other/Cargo.lock": [
+      [
+        "other-app",
+        "0.1.0",
+        "ws-util"
+      ],
+      [
+        "ws-util",
+        "0.1.1"
+      ]
+    ]
+  }
+}

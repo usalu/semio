@@ -33,16 +33,35 @@ export function staticCoreNetworkPathsV1(selected) {
   return selected.row.parts.map(part => { assert.ok(partPath.test(part.path), "Invalid static core part"); return part.path; });
 }
 
-/** 🔎️ Reconstructs static-host core parts and checks the published uncompressed core. */
-export async function verifyStaticCoreV1(moduleUrl, core, request = fetch) {
+/** 🗂️ Reads split-object metadata for the declared host format. */
+export async function readStaticCoreManifestV1(moduleUrl, { compact = false, request = fetch } = {}) {
+  if (compact) {
+    const path = decodeURIComponent(new URL(moduleUrl).pathname);
+    assert.match(path, /^\/🔌️plugin-modules\.[0-9a-f]{16}\/🏬️bim\/$/u, "Compact core must use the sealed BIM route");
+    return { version: 1, files: [] };
+  }
+  const url = new URL("/semio-site.json", moduleUrl);
+  const response = await request(url, { signal: AbortSignal.timeout(60000), redirect: "error" });
+  assert.equal(response.status, 200, "Static core manifest: " + url);
+  assert.ok(response.body);
+  const chunks = [];
+  let bytes = 0;
+  for await (const chunk of response.body) {
+    bytes += chunk.length;
+    assert.ok(bytes <= 8 * 1024 * 1024, "Static manifest too large");
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+/** 🔎️ Checks the exact uncompressed transpile core through its published representation. */
+export async function verifyStaticCoreV1(moduleUrl, core, request = fetch, { compact = false } = {}) {
   assert.ok(Number.isSafeInteger(core.bytes) && core.bytes > 0 && hex.test(core.sha256), "Invalid transpile core");
   const get = async url => {
     const response = await request(url, { signal: AbortSignal.timeout(60000), redirect: "error" });
     assert.equal(response.status, 200, "Static core fetch: " + url); assert.ok(response.body); return response;
   };
-  const manifestResponse = await get(new URL("/semio-site.json", moduleUrl)), manifestChunks = []; let manifestBytes = 0;
-  for await (const chunk of manifestResponse.body) { manifestBytes += chunk.length; assert.ok(manifestBytes <= 8 * 1024 * 1024, "Static manifest too large"); manifestChunks.push(chunk); }
-  const manifest = JSON.parse(Buffer.concat(manifestChunks).toString("utf8"));
+  const manifest = await readStaticCoreManifestV1(moduleUrl, { compact, request });
   const selected = await selectStaticCoreV1(moduleUrl, core.path, manifest, request), row = selected.row;
   const maximum = core.bytes + 1024 * 1024;
   if (row) {

@@ -1,0 +1,142 @@
+{
+  "cases": [
+    {
+      "name": "verified physical graph",
+      "change": "none",
+      "commit": true,
+      "accepted": true
+    },
+    {
+      "name": "consistent name case",
+      "change": "case_renamed",
+      "commit": true,
+      "accepted": true
+    },
+    {
+      "name": "lookalike node aliases distinct roles",
+      "change": "duplicate_node",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "dangling terminal reference",
+      "change": "dangling_terminal",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "wrong terminal type",
+      "change": "wrong_terminal_type",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "case duplicate loop",
+      "change": "duplicate_loop_case",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "unknown fan field",
+      "change": "unknown_field",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "extra cooling",
+      "change": "extra_cooling",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "duplicate numeric schedule ID",
+      "change": "numeric_schedule_alias",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "external use of owned node",
+      "change": "external_node_reference",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "additional fan",
+      "change": "extra_fan",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "nonfinite fan pressure",
+      "change": "bad_fan_pressure",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "invalid bounded schedule",
+      "change": "bad_schedule_limits",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "extra zone changes native identity",
+      "change": "extra_zone",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "denied native commit",
+      "change": "none",
+      "commit": false,
+      "accepted": false
+    },
+    {
+      "name": "availability limits exclude one",
+      "change": "unusable_limits",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "foreign schedule kind numeric alias",
+      "change": "foreign_schedule_alias",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "native decoded schedule missing",
+      "change": "missing_native_schedule",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "preexisting thermostat identity conflict",
+      "change": "conflicting_hvac",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "mixed-case accepted ADU reference",
+      "change": "adu_reference_case",
+      "commit": true,
+      "accepted": true
+    },
+    {
+      "name": "overflow explicit numeric schedule name",
+      "change": "invalid_schedule_number",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "malformed zone multiplier",
+      "change": "malformed_zone_multiplier",
+      "commit": true,
+      "accepted": false
+    },
+    {
+      "name": "native unbounded dimensionless limits",
+      "change": "dimensionless_limits",
+      "commit": true,
+      "accepted": true
+    }
+  ]
+}

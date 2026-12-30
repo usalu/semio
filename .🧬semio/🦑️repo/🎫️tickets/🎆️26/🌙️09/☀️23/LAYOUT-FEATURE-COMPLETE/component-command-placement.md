@@ -1,0 +1,9 @@
+# Browser component command placement
+
+The pinned Rust link succeeded on the fleet server and the local descriptor was verified. The transpile command then fell back locally. The first fallback had no workspace root. After giving the retry its verified workspace, the second fallback reached the fleet endpoint but reported zero eligible idle workers even though the release requested a pin (`20261228T111236606Z-37407-heg8ei`).
+
+The command sender recorded the pin in progress messages but still emitted an idle-only action. The fix uses the same worker pin and bounded queue fields as the Rust request, and locates the nearest valid fleet checkout when an explicit binding is absent. Distributed commands retain the idle-only policy. The direct placement test reproduced the missing pin (`20261228T111321198Z-38953-fi8sx6`). The canonical fixture then passed four SQLite comparisons covering both a worker-resolved optimizer and a shipped transpiler (`20261228T111541285Z-43683-ma6fpo`).
+
+The release kept its existing 219,685,361-byte linked component and the verified descriptor. The exact idle local transpile attempt was retired in `20261228T111434309Z-41443-qny9bo`. Native run `20261228T111450692Z-41974-b43xr3` exercises the corrected command through the normal cache, fleet admission and browser publication path.
+
+The pinned server completed browser transpilation in 14.4 seconds. The returned and verified stage contained 34 files and 220,500,298 bytes (`20261228T111658026Z-46944-v6bjk7`, `20261228T111703830Z-47264-ordkal`). Browser-core optimization then entered remote execution (`20261228T111731751Z-48267-w3ukoc`). The direct test also inspected the real wire action and command sent to a local test endpoint. Both payloads carried the expected placement properties in both modes (`20261228T112000400Z-53457-3fhwhg`).

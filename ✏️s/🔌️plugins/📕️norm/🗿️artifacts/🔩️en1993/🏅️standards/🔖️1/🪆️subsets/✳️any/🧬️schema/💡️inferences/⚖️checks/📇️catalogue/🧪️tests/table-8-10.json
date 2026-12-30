@@ -10,9 +10,9 @@
     ["t-full","web","confirmed",10,100,355,1.25,1.25,12.5,56.8,"pass","pass"],
     ["t-partial","throat","confirmed",10,100,355,1.25,1.25,12.5,28.8,"pass","pass"],
     ["t-fillet","throat","confirmed",28.8,532.5,355,1,1.25,28.8,28.8,"pass","pass"],
-    ["fillet","web","confirmed",10,100,355,1.25,1.25,null,null,"not-applicable","not-applicable"],
-    ["rolled","throat","confirmed",10,100,355,1.25,1.25,null,null,"not-applicable","not-applicable"],
-    ["partial-tee","throat","unconfirmed",10,100,355,1.25,1.25,null,null,"not-applicable","not-applicable"],
+    ["fillet","web","confirmed",10,100,355,1.25,1.25,null,null,"unverified","unverified"],
+    ["rolled","throat","confirmed",10,100,355,1.25,1.25,null,null,"unverified","unverified"],
+    ["partial-tee","throat","unconfirmed",10,100,355,1.25,1.25,null,null,"unverified","unverified"],
     ["rolled","web","confirmed",0,0,355,1,1,0,160,"pass","pass"]
   ]
 }

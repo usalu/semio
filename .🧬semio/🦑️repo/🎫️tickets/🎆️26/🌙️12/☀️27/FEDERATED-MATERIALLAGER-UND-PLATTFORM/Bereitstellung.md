@@ -1,0 +1,9 @@
+# Bereitstellung mit Compose
+
+Das [macOS-Paket](/Users/ueli/.mit-bestand/releases/2026-12-28-deployment) enthält einen Generator für Compose, Caddy und die beiden Dienstkonfigurationen. Für den Containerbetrieb wird derselbe Paketbuild unter Linux für die Architektur des Zielrechners ausgeführt. Die Infrastruktur erzeugt je Dienst ein eigenes SQLite-Volume. Jedes erzeugte Lager erhält eine eigene dauerhafte Kennung in seiner Dienstdatei. Der gemeinsame Föderationsschlüssel und die getrennten Zugangsschlüssel stehen in Dienstdateien mit einem privaten Elternverzeichnis. Der öffentliche Zugang erfolgt über Caddy. Der Plattformdienst kann zusätzlich externe Materiallager erreichen.
+
+Der Pakettest hat aus den generierten Dienstdateien ein Lager und zwei Plattformprozesse gestartet. Die Verbindungen wurden für den Test auf lokale Ports gesetzt. Autorisierte Katalogabfrage, konkurrierende Buchungen, Entwurf, FEM, Energie, STEP und Netzpacken liefen erfolgreich. Die erzeugte Compose-Datei hat die Prüfung gegen das [offizielle Compose-Schema](https://github.com/compose-spec/compose-spec/blob/main/schema/compose-spec.json) bestanden. Die Dateirechte des privaten Verzeichnisses auf macOS wurden geprüft.
+
+Der [Betriebsleitfaden](../../../../../../../♻️mit-bestand/betrieb/README.md) beschreibt den Start und die getrennten Installationen. Die Anforderungen für öffentliche Zertifikate stehen in der [Caddy-Dokumentation](https://caddyserver.com/docs/automatic-https). Die Einbindung der Dienstdateien folgt den [Compose-Regeln für Secrets](https://docs.docker.com/compose/how-tos/use-secrets/).
+
+Der öffentliche Hostname lieferte bei der DNS-Abfrage weiterhin ENODATA. Zielhosting, Zertifikatsausstellung und der tatsächliche Containerbetrieb wurden nicht verifiziert. Auf diesem Rechner fehlt Docker. Die bestehende Demo auf Port 4380 blieb erreichbar.

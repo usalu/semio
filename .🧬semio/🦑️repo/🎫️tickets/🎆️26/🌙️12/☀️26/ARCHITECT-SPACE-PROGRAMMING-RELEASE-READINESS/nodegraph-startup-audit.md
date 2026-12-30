@@ -1,0 +1,5 @@
+# NodeGraph startup source audit
+
+The selected host binding dynamically imports the NodeGraph wasm module when asked (`🧑‍💻dev/🪝️host-ports/🕸️wasm-bindings/🟦️.ts:19`). The renderer session loader delegates to the cached runtime, which initializes and installs assets; the graph surface starts that load in a React effect and owns its loading and failure state (`🕸️NodeGraph/🧭️wasm-graph-surface/⚠️session-load/🟦️.tsx:15–21`). Architect default edit layout includes Graph beside Register, Areas and Adjacency (`🎭️modes/✏️edit/🦀️.rs:25–29`), so the default mounted Graph begins loading without another user action. The inspected path does not prove that the other panes must await its completion.
+
+The historical large Graph payload does not establish a current readiness barrier. A current cold browser timing trace must establish whether the asynchronous fetch or initialization delays interactive panes. No narrower deferral that preserves an immediately visible default Graph was established, and no source was changed or build run.

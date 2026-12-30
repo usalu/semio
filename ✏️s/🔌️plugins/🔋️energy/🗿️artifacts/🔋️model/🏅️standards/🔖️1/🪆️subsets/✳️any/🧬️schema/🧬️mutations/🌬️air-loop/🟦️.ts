@@ -1,4 +1,7 @@
 /** 🌬️ Energy-model mutation payloads of the `air-loop` group: the TypeScript twin of the Rust leaves below `./`, one interface per leaf, wire-tagged by the camelCase variant name. */
+import type {EnergyAirSystemDesign} from "../../📸️snapshot/⚡️model/🟦️.ts";
+/** 🌬️ Atomically replaces or removes a complete central-air design. */
+export interface ConfigureAirSystem { readonly mutation:"configureAirSystem"; readonly airLoopId:number; readonly design:EnergyAirSystemDesign|null; readonly index:number|null }
 /** 🛞️ `create-air-loop` payload. */
 export interface CreateAirLoop {
   readonly mutation: "createAirLoop";

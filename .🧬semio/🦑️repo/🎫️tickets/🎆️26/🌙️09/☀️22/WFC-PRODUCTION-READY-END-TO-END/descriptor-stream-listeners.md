@@ -1,0 +1,7 @@
+# Descriptor stream listener warning
+
+The active descriptor run `20261227T010911823Z-86607-sax67u` uses inherited stdout and stderr, so its local output log is empty and contains no warning stack. The reported PID 30458 warnings alone cannot identify the exact pipe call or prove a leak.
+
+Two relevant repository routes pipe parallel child streams to a shared destination: `📚️library/🏃️process/🟦️.ts:165-169` attaches Cargo stdout/stderr with `{end:false}`, and `🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts` uses the same pipe pattern. The latter explicitly unpipes and destroys streams after close or a bounded post-exit drain. The Cargo owner waits for child close and, in its closed/observed path, stream completion; source stream end normally cleans up pipe listeners. This source review does not prove which route PID 30458 took or that all actual children finished.
+
+A separate Node stream oracle (`20261227T023024122Z-37105-b6xp0m`) connected 12 simultaneous readable streams to one writable using the same pipe option. It reproduced warnings for `unpipe`, `error`, `close`, and `finish` at 11 listeners; each event count was 0 before, 12 while active and 0 after the sources ended. Thus ordinary concurrent pipes suffice to explain the warning, but actual listener lifetimes and concurrency bound were not measured in the running process. No changes were made to production or listener limits.

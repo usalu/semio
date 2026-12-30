@@ -1,0 +1,27 @@
+[
+  {
+    "degrees": 0,
+    "reflection": 1,
+    "cursor": "nwse-resize"
+  },
+  {
+    "degrees": 22,
+    "reflection": 1,
+    "cursor": "nwse-resize"
+  },
+  {
+    "degrees": 23,
+    "reflection": 1,
+    "cursor": "ns-resize"
+  },
+  {
+    "degrees": 90,
+    "reflection": 1,
+    "cursor": "nesw-resize"
+  },
+  {
+    "degrees": 0,
+    "reflection": -1,
+    "cursor": "nesw-resize"
+  }
+]

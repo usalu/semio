@@ -1,0 +1,620 @@
+{
+  "schema": "icon-funded-contour-weld-v1",
+  "tolerance": 1e-06,
+  "cases": [
+    {
+      "name": "square",
+      "segments": [
+        {
+          "body": 0,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 0,
+          "points": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 0,
+          "points": [
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 0,
+          "points": [
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 0
+        }
+      ],
+      "paths": [
+        {
+          "body": 0,
+          "closed": true,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "collapsed": 0,
+      "branching": false,
+      "area": 1
+    },
+    {
+      "name": "open-chain",
+      "segments": [
+        {
+          "body": 2,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 2,
+          "points": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 2,
+          "points": [
+            [
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              1,
+              0
+            ]
+          ],
+          "materialSource": 0
+        }
+      ],
+      "paths": [
+        {
+          "body": 2,
+          "closed": false,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "collapsed": 0,
+      "branching": false,
+      "area": 0
+    },
+    {
+      "name": "duplicate-seam",
+      "segments": [
+        {
+          "body": 1,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 1
+        },
+        {
+          "body": 1,
+          "points": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 3
+        }
+      ],
+      "paths": [
+        {
+          "body": 1,
+          "closed": false,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "collapsed": 0,
+      "branching": false,
+      "area": 0
+    },
+    {
+      "name": "separate-bodies",
+      "segments": [
+        {
+          "body": 0,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 0,
+          "points": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 0,
+          "points": [
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 0,
+          "points": [
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 7,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 7
+        },
+        {
+          "body": 7,
+          "points": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ],
+          "materialSource": 7
+        },
+        {
+          "body": 7,
+          "points": [
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ],
+          "materialSource": 7
+        },
+        {
+          "body": 7,
+          "points": [
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 7
+        }
+      ],
+      "paths": [
+        {
+          "body": 0,
+          "closed": true,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "body": 7,
+          "closed": true,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "collapsed": 0,
+      "branching": false,
+      "area": 2
+    },
+    {
+      "name": "near-endpoint",
+      "segments": [
+        {
+          "body": 3,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 3,
+          "points": [
+            [
+              1.0000001,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 3,
+          "points": [
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 3,
+          "points": [
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 0
+        }
+      ],
+      "paths": [
+        {
+          "body": 3,
+          "closed": true,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "collapsed": 0,
+      "branching": false,
+      "area": 1
+    },
+    {
+      "name": "collapsed",
+      "segments": [
+        {
+          "body": 0,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              2e-06,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 0
+        }
+      ],
+      "paths": [],
+      "collapsed": 1,
+      "branching": false,
+      "area": 0
+    },
+    {
+      "name": "branch",
+      "segments": [
+        {
+          "body": 0,
+          "points": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 0,
+          "points": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0
+            ]
+          ],
+          "materialSource": 0
+        },
+        {
+          "body": 0,
+          "points": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ],
+          "materialSource": 0
+        }
+      ],
+      "paths": [],
+      "collapsed": 0,
+      "branching": true,
+      "area": 0
+    }
+  ]
+}

@@ -23,7 +23,7 @@ const answer:CasCollectionV1={status:"collected",partial:false,dryRun:false,scan
 function store(heldBytes:number):string{
  resetCasGuardsV1();
  const root=mkdtempSync(join(tmpdir(),"take-up-"));scratch.push(root);mkdirSync(join(root,"v1"),{recursive:true});
- writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,bytes:heldBytes,atMs:Date.now()-2000,measuredBytes:heldBytes,measuredAtMs:Date.now()-1000}));
+ writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,bytes:heldBytes,contentBytes:heldBytes,atMs:Date.now()-2000,measuredBytes:heldBytes,measuredContentBytes:heldBytes,measuredAtMs:Date.now()-1000}));
  return root;
 }
 const record=(root:string,status:string,incomingBytes:number):void=>appendFileSync(join(root,"v1","guard-collections.jsonl"),JSON.stringify(casGuardDiagnosticV1({atMs:Date.now(),trigger:"cap-high",action:"collect-background",role:"cache-host",incomingBytes,usedBytes:1,capBytes:1,freeBytes:1,reserveBytes:1,targetBytes:null,automatic:true,status}))+"\n");
@@ -64,10 +64,10 @@ describe("what the successor takes up",()=>{
 });
 
 describe("a predecessor that is cut short",()=>{
- const COUNT=95,BYTES=512,ARRIVING=512,EVICTED=17,policy={...CAS_POLICY_V1,capBytes:54400,minimumCapBytes:1,minAgeMs:0,areas:[],sliceShards:256,sliceConcurrency:1};
+ const COUNT=95,BYTES=4096,ARRIVING=4096,EVICTED=17,policy={...CAS_POLICY_V1,capBytes:435200,minimumCapBytes:1,minAgeMs:0,areas:[],sliceShards:256,sliceConcurrency:1};
  test("its cancelled maintenance child leaves a failed row, and the successor frees what that collection was called for",async()=>{
   const root=store(COUNT*BYTES),old=Date.now()/1000-86400;
-  for(let index=0;index<COUNT;index++){const digest=createHash("sha256").update(`object ${index}`).digest("hex"),path=join(root,"v1","o",digest.slice(0,2),digest.slice(2));mkdirSync(dirname(path),{recursive:true});writeFileSync(path,new Uint8Array(BYTES));utimesSync(path,old+index,old+index);}
+  for(let index=0;index<COUNT;index++){const digest=createHash("sha256").update(`object ${index}`).digest("hex"),path=join(root,"v1","o",digest.slice(0,2),digest.slice(2));mkdirSync(dirname(path),{recursive:true});writeFileSync(path,new Uint8Array(BYTES).fill(1));utimesSync(path,old+index,old+index);}
   const heldOnDisk=():number=>readdirSync(join(root,"v1","o")).flatMap(shard=>readdirSync(join(root,"v1","o",shard)).map(name=>statSync(join(root,"v1","o",shard,name)).size)).reduce((sum,size)=>sum+size,0);
   const entry=join(root,"hangs.ts"),began=join(root,"began"),leaving=new AbortController();
   writeFileSync(entry,`import {writeFileSync} from "node:fs";writeFileSync(${JSON.stringify(began)},"1");setInterval(()=>{},1000);`);

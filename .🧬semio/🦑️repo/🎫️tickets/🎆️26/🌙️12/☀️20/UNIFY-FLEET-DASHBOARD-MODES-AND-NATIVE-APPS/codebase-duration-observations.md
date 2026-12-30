@@ -1,0 +1,7 @@
+# Historical build durations
+
+The dashboard uses measured compiler activity from Cargo HTML timing reports recorded over the last 30 days. It scans dated reports from the workspace target, a configured `CARGO_TARGET_DIR`, and the target tree containing the running executable. It skips Cargo's rolling copy when dated reports are available and suppresses byte-identical copies across search paths. Each report supplies one measurement per matching workspace package. Overlapping compiler units contribute their combined wall-clock coverage, and zero-duration, check, test, documentation, and build-script units do not contribute. [Cargo timing reports](https://doc.rust-lang.org/cargo/reference/timings.html)
+
+Projects without Cargo measurements can use successful compiler wrapper events. Where neither compiler source exists, a successful, explicitly addressed project build supplies its recorded duration. A matching final phase ledger can replace that run's broader elapsed measurement. Failed runs, cache restores, unsuccessful lookups, and undifferentiated multi-project runs are excluded. The build scheduler's exponentially smoothed unit costs provide no sample history and are omitted.
+
+The estimate reports a rounded median, nearest-rank 90th percentile, sample count, most recent measurement time, and source. Projects with no matching measurements are omitted. The independent JS fixture verified interval coverage and validated the result with AJV. The dashboard's shared Rust tests contain fixture and fallback-deduplication checks.

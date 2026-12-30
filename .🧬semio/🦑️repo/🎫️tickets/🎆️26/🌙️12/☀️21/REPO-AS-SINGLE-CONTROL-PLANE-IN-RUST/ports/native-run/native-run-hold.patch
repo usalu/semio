@@ -1,0 +1,10 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
+@@ -455,6 +455,7 @@
+       "deadlineBatchMilliseconds": 300000,
+       "deadlockMilliseconds": 120000,
+       "unreachableMilliseconds": 180000,
++      "reachableHoldMilliseconds": 10000,
+       "longLivedOperations": ["interactive-service", "serve", "daemon"],
+       "serviceHeldMilliseconds": 1800000,
+       "nestedLeaseBasisPoints": 10000,

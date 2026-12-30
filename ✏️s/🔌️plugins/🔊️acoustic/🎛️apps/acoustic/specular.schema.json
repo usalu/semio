@@ -1,0 +1,477 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "specular.schema.json",
+  "title": "Higher-order rectangular-room specular analysis",
+  "description": "Finite-order image-source analysis for a selected interior source and listener. Energies are summed incoherently and omit the diffuse tail. Undefined ratios are null.",
+  "oneOf": [
+    {
+      "$ref": "#/definitions/request"
+    },
+    {
+      "$ref": "#/definitions/result"
+    }
+  ],
+  "definitions": {
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "clarity50",
+        "clarity80",
+        "definition50",
+        "directToReverberant",
+        "centreTime"
+      ],
+      "properties": {
+        "clarity50": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "C50, early-to-late energy ratio at 50 ms, in dB."
+        },
+        "clarity80": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "C80, early-to-late energy ratio at 80 ms, in dB."
+        },
+        "definition50": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "D50, fraction of energy arriving within 50 ms of the direct path."
+        },
+        "directToReverberant": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Direct-to-reflected energy ratio in dB."
+        },
+        "centreTime": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Energy-weighted arrival time relative to the direct arrival, in seconds."
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scene",
+        "sourceId",
+        "receiverId",
+        "maxOrder"
+      ],
+      "properties": {
+        "scene": {
+          "$ref": "scene.schema.json"
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "receiverId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "maxOrder": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 40
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "sourceId",
+        "receiverId",
+        "maxOrder",
+        "pathCount",
+        "broadband",
+        "bands"
+      ],
+      "properties": {
+        "model": {
+          "const": "specular"
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "receiverId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "maxOrder": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 40
+        },
+        "pathCount": {
+          "type": "integer",
+          "minimum": 25,
+          "maximum": 88641,
+          "description": "Number of image lattice points at or below the selected order, including the direct image and images with zero energy."
+        },
+        "broadband": {
+          "$ref": "#/definitions/metrics"
+        },
+        "bands": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "frequency",
+                "clarity50",
+                "clarity80",
+                "definition50",
+                "directToReverberant",
+                "centreTime"
+              ],
+              "properties": {
+                "frequency": {
+                  "const": 125
+                },
+                "clarity50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "C50, early-to-late energy ratio at 50 ms, in dB."
+                },
+                "clarity80": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "C80, early-to-late energy ratio at 80 ms, in dB."
+                },
+                "definition50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "D50, fraction of energy arriving within 50 ms of the direct path."
+                },
+                "directToReverberant": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Direct-to-reflected energy ratio in dB."
+                },
+                "centreTime": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Energy-weighted arrival time relative to the direct arrival, in seconds."
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "frequency",
+                "clarity50",
+                "clarity80",
+                "definition50",
+                "directToReverberant",
+                "centreTime"
+              ],
+              "properties": {
+                "frequency": {
+                  "const": 250
+                },
+                "clarity50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "C50, early-to-late energy ratio at 50 ms, in dB."
+                },
+                "clarity80": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "C80, early-to-late energy ratio at 80 ms, in dB."
+                },
+                "definition50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "D50, fraction of energy arriving within 50 ms of the direct path."
+                },
+                "directToReverberant": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Direct-to-reflected energy ratio in dB."
+                },
+                "centreTime": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Energy-weighted arrival time relative to the direct arrival, in seconds."
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "frequency",
+                "clarity50",
+                "clarity80",
+                "definition50",
+                "directToReverberant",
+                "centreTime"
+              ],
+              "properties": {
+                "frequency": {
+                  "const": 500
+                },
+                "clarity50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "C50, early-to-late energy ratio at 50 ms, in dB."
+                },
+                "clarity80": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "C80, early-to-late energy ratio at 80 ms, in dB."
+                },
+                "definition50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "D50, fraction of energy arriving within 50 ms of the direct path."
+                },
+                "directToReverberant": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Direct-to-reflected energy ratio in dB."
+                },
+                "centreTime": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Energy-weighted arrival time relative to the direct arrival, in seconds."
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "frequency",
+                "clarity50",
+                "clarity80",
+                "definition50",
+                "directToReverberant",
+                "centreTime"
+              ],
+              "properties": {
+                "frequency": {
+                  "const": 1000
+                },
+                "clarity50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "C50, early-to-late energy ratio at 50 ms, in dB."
+                },
+                "clarity80": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "C80, early-to-late energy ratio at 80 ms, in dB."
+                },
+                "definition50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "D50, fraction of energy arriving within 50 ms of the direct path."
+                },
+                "directToReverberant": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Direct-to-reflected energy ratio in dB."
+                },
+                "centreTime": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Energy-weighted arrival time relative to the direct arrival, in seconds."
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "frequency",
+                "clarity50",
+                "clarity80",
+                "definition50",
+                "directToReverberant",
+                "centreTime"
+              ],
+              "properties": {
+                "frequency": {
+                  "const": 2000
+                },
+                "clarity50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "C50, early-to-late energy ratio at 50 ms, in dB."
+                },
+                "clarity80": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "C80, early-to-late energy ratio at 80 ms, in dB."
+                },
+                "definition50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "D50, fraction of energy arriving within 50 ms of the direct path."
+                },
+                "directToReverberant": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Direct-to-reflected energy ratio in dB."
+                },
+                "centreTime": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Energy-weighted arrival time relative to the direct arrival, in seconds."
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "frequency",
+                "clarity50",
+                "clarity80",
+                "definition50",
+                "directToReverberant",
+                "centreTime"
+              ],
+              "properties": {
+                "frequency": {
+                  "const": 4000
+                },
+                "clarity50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "C50, early-to-late energy ratio at 50 ms, in dB."
+                },
+                "clarity80": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "C80, early-to-late energy ratio at 80 ms, in dB."
+                },
+                "definition50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "D50, fraction of energy arriving within 50 ms of the direct path."
+                },
+                "directToReverberant": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Direct-to-reflected energy ratio in dB."
+                },
+                "centreTime": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Energy-weighted arrival time relative to the direct arrival, in seconds."
+                }
+              }
+            }
+          ],
+          "additionalItems": false
+        }
+      }
+    }
+  }
+}

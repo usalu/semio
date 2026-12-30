@@ -1,0 +1,16 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,7 @@
+ semio-framework-tool-machine = { workspace = true }
+ semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-derive = { workspace = true }
++semio-ui-locale = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+ semio-s-artifact-procedural-2d-editor-config = { workspace = true }
+ semio-s-artifact-procedural-2d-examples = { workspace = true }
+ semio-s-artifact-procedural-2d-io-text = { workspace = true }
+@@ -41,4 +42,5 @@
+ [dev-dependencies]
+ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+ semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
++serde_json = { workspace = true }
+ 

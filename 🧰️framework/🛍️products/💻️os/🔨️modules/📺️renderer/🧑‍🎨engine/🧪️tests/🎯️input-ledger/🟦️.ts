@@ -881,7 +881,7 @@ it("keeps app tools and exact-window utilities independent", () => {
     effect: { setActiveUtility: { windowId, utilityId } }, nextViewState: view, answeredSeq: null,
   });
   const afterTool = applySetActiveToolEffect({
-    program, writeToolRegister, effect: { setActiveTool: { toolId: nextToolId } }, nextViewState: afterUtility,
+    program, writeToolRegister, effect: { setActiveTool: { toolId: nextToolId } }, nextViewState: afterUtility, answeredSeq: null,
   });
   expect(afterUtility).toEqual({ ...view, activeUtilityId: utilityId, activeUtilityByWindowId: { [windowId]: utilityId } });
   expect(afterTool).toEqual({ viewState: { ...afterUtility, activeToolId: nextToolId }, changed: true });
@@ -892,7 +892,7 @@ it("keeps app tools and exact-window utilities independent", () => {
   let current = afterTool.viewState;
   for (const { requested, active, changed } of controlScope.toolRequests) {
     const result = applySetActiveToolEffect({
-      program, writeToolRegister, effect: { setActiveTool: { toolId: requested } }, nextViewState: current,
+      program, writeToolRegister, effect: { setActiveTool: { toolId: requested } }, nextViewState: current, answeredSeq: null,
     });
     expect(result.changed).toBe(changed);
     expect(result.viewState.activeToolId ?? null).toBe(active);

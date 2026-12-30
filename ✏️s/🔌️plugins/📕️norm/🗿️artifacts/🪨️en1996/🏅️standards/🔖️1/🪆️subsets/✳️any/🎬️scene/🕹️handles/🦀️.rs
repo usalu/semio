@@ -8,6 +8,7 @@ use super::layout::{openings, Layout, WallPose, EPS};
 use super::model::{En1996Snapshot, MasonryWall};
 use super::scene::*;
 use super::scene::projection_kit::handle_kit::{grid, handle, rebased, with_rest_in_limits, HandleSpec as Spec, field_binding as binding, round};
+use super::masonry::BoundedRow;
 use super::{diaphragm, members, profile, walls};
 
 #[path = "🎚️gauges/🦀️.rs"]
@@ -56,6 +57,11 @@ fn opening_handles(wall: &MasonryWall, pose: &WallPose, opening: &str) -> Vec<Ha
     ]
 }
 
+/// 🏷️ The tag of the floor span grip of one load case: the id of the grip names the load case it writes, so a drag never lands in another one.
+fn span_tag(load_case: &str) -> String {
+    format!("lc-{load_case}-span")
+}
+
 fn slab_handles(wall: &MasonryWall, pose: &WallPose) -> Vec<Handle> {
     let (l, h, t) = (wall.length_m, wall.height_m, wall.thickness_m);
     let a = wall.slab_bearing_depth_m.clamp(0.0, t);
@@ -64,9 +70,10 @@ fn slab_handles(wall: &MasonryWall, pose: &WallPose) -> Vec<Handle> {
     }
     let entity = EntityRef::new(EntityKind::Plate, format!("{}:slab-top", wall.id), format!("walls[id={}]", wall.id));
     let mut out = vec![wall_handle(pose, Spec { entity: &entity, tag: "bearing-depth", kind: HandleKind::ScalarAlong { axis: pose.axis_y() }, anchor: pose.at(0.5 * l, t - a, h + 0.1), grip: GripStyle::Arrow, writes: vec![binding(wall_path(wall, "slabBearingDepthM"), Affine { base: t, k: -1.0 }, "m", round(0.005))], snap: grid(0.005), limits: (0.0, t - 0.02), name: loc("Floor bearing depth", "Deckenauflagertiefe") })];
-    if let Some(lc) = wall.load_cases.first() {
+    for (index, lc) in wall.load_cases.iter().enumerate() {
+        let case_text = load_case_text(wall, Some((index, lc)));
         let stub = (0.5 * lc.slab_span_m.clamp(0.0, 6.0)).max(0.1);
-        out.push(wall_handle(pose, Spec { entity: &entity, tag: "span", kind: HandleKind::ScalarAlong { axis: pose.axis_y() }, anchor: pose.at(0.5 * l, t + stub, h + 0.1), grip: GripStyle::Arrow, writes: vec![binding(format!("walls[id={}].loadCases[id={}].slabSpanM", wall.id, lc.id), Affine { base: -2.0 * t, k: 2.0 }, "m", round(0.05))], snap: grid(0.05), limits: (t, t + 3.0), name: loc("Floor span", "Deckenspannweite") }));
+        out.push(wall_handle(pose, Spec { entity: &entity, tag: &span_tag(&lc.id), kind: HandleKind::ScalarAlong { axis: pose.axis_y() }, anchor: pose.at(0.5 * l, t + stub, h + 0.1), grip: GripStyle::Arrow, writes: vec![binding(format!("walls[id={}].loadCases[id={}].slabSpanM", wall.id, lc.id), Affine { base: -2.0 * t, k: 2.0 }, "m", round(0.05))], snap: grid(0.05), limits: (t + 0.05, t + 3.0), name: loc(&format!("Floor span – {}", case_text.en), &format!("Deckenspannweite – {}", case_text.de)) }));
     }
     out
 }
@@ -78,7 +85,7 @@ fn resultant_handles(document: &En1996Snapshot, wall: &MasonryWall, pose: &WallP
     let entity = EntityRef::new(EntityKind::Load, format!("{}:{tag}", wall.id), format!("walls[id={}]", wall.id));
     let (e, authored, z, leaf) = if top { (p.e_top, wall.eccentricity_top_m, h, "eccentricityTopM") } else { (p.e_bottom, wall.eccentricity_bottom_m, 0.0, "eccentricityBottomM") };
     let name = if top { loc("Eccentricity of the load at the top", "Ausmitte der Last am Kopf") } else { loc("Eccentricity of the load at the base", "Ausmitte der Last am Fuß") };
-    let grip = handle(Spec { entity: &entity, tag: "eccentricity", kind: HandleKind::ScalarAlong { axis: pose.axis_y() }, anchor: pose.at(0.5 * l, 0.5 * t + e.max(0.05 * t).min(0.5 * t), z), grip: GripStyle::Diamond, writes: vec![binding(wall_path(wall, leaf), Affine { base: authored, k: 1.0 }, "m", round(0.001))], snap: SnapRule::NONE, limits: (-0.5 * t - authored, 0.5 * t - authored), name });
+    let grip = handle(Spec { entity: &entity, tag: "eccentricity", kind: HandleKind::ScalarAlong { axis: pose.axis_y() }, anchor: pose.at(0.5 * l, 0.5 * t + p.design_eccentricity(e, t), z), grip: GripStyle::Diamond, writes: vec![binding(wall_path(wall, leaf), Affine { base: authored, k: 1.0 }, "m", round(0.001))], snap: SnapRule::NONE, limits: (-0.5 * t - authored, 0.5 * t - authored), name });
     vec![with_rest_in_limits(rebased(grip))]
 }
 
@@ -103,7 +110,7 @@ fn concentrated_handles(wall: &MasonryWall, pose: &WallPose, tag: &str) -> Vec<H
 }
 
 fn chase_handles(document: &En1996Snapshot, wall: &MasonryWall, pose: &WallPose, chase_id: &str) -> Vec<Handle> {
-    let Some(chase) = document.chases.iter().find(|c| c.id == chase_id && c.wall_id == wall.id) else { return Vec::new() };
+    let Some(chase) = document.chases.iter().find(|c| c.id == chase_id && c.wall_id == wall.id && c.is_sound()) else { return Vec::new() };
     let (l, h, t) = (wall.length_m, wall.height_m, wall.thickness_m);
     let (x0, x1, y0, y1) = {
         let (x0, x1, y0, y1) = super::masonry::chase_extent(chase);
@@ -142,7 +149,7 @@ fn joint_handles(document: &En1996Snapshot, wall: &MasonryWall, pose: &WallPose,
     let path = format!("movementJoints[id={}].positionM", joint.id);
     vec![
         wall_handle(pose, Spec { entity: &entity, tag: "position", kind: HandleKind::ScalarAlong { axis: pose.axis_x() }, anchor: pose.at(x, 0.5 * t, h), grip: GripStyle::Diamond, writes: vec![binding(path.clone(), Affine::IDENTITY, "m", round(0.01))], snap: grid(0.05), limits: (0.0, l), name: loc("Movement joint position", "Dehnfugenlage") }),
-        wall_handle(pose, Spec { entity: &entity, tag: "spacing", kind: HandleKind::ScalarAlong { axis: pose.axis_x() }, anchor: pose.at(x, 0.5 * t, 0.5 * h), grip: GripStyle::Arrow, writes: vec![binding(path, Affine::IDENTITY, "m", round(0.01))], snap: grid(0.05), limits: (before + 0.2, (after - 0.2).max(before + 0.2)), name: loc(&format!("Panel spacing to the previous joint: {:.2} m", x - before), &format!("Feldweite bis zur vorigen Fuge: {:.2} m", x - before)) }),
+        wall_handle(pose, Spec { entity: &entity, tag: "spacing", kind: HandleKind::ScalarAlong { axis: pose.axis_x() }, anchor: pose.at(x, 0.5 * t, 0.5 * h), grip: GripStyle::Arrow, writes: vec![binding(path, Affine::IDENTITY, "m", round(0.01))], snap: grid(0.05), limits: (before + 0.2, (after - 0.2).max(before + 0.2)), name: loc(&format!("Panel spacing to the previous joint: {:.2} m", x - before), &format!("Feldweite bis zur vorigen Fuge: {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", x - before)))) }),
     ]
 }
 
@@ -157,7 +164,7 @@ pub(crate) fn build(document: &En1996Snapshot, layout: &Layout, id: &str) -> Vec
     if let (Some(row), Some(pose)) = (document.cases.iter().find(|c| c.id == base_id(id)), layout.case(base_id(id))) {
         return super::scene::projection_kit::design_case::forms::handles::<super::schema::checks::masonry::En1996Cases>(row, pose, "cases");
     }
-    let Some(wall) = document.walls.iter().find(|w| w.id == base_id(id)) else { return Vec::new() };
+    let Some(wall) = document.walls.iter().find(|w| w.id == base_id(id) && w.is_sound()) else { return Vec::new() };
     let Some(pose) = layout.pose(&wall.id) else { return Vec::new() };
     let tag = id.split_once(':').map(|(_, tag)| tag);
     match tag {
@@ -182,6 +189,15 @@ pub(crate) fn build(document: &En1996Snapshot, layout: &Layout, id: &str) -> Vec
 /// 🆔️ The handle ids a scene entity advertises.
 pub(crate) fn ids(document: &En1996Snapshot, layout: &Layout, id: &str) -> Vec<String> {
     build(document, layout, id).into_iter().map(|h| h.id).collect()
+}
+
+/// 👁️ `handles` without the floor span grips of the load cases that are not shown.
+pub fn shown_handles(document: &En1996Snapshot, handles: Vec<Handle>, load_case: Option<&str>) -> Vec<Handle> {
+    let shows = |handle: &Handle| {
+        let Some((wall, tag)) = handle.id.split_once(":slab-top:").filter(|(_, tag)| tag.starts_with("lc-") && tag.ends_with("-span")) else { return true };
+        document.walls.iter().find(|w| w.id == wall).and_then(|w| shown_load_case(w, load_case)).is_some_and(|(_, lc)| tag == span_tag(&lc.id))
+    };
+    handles.into_iter().filter(shows).collect()
 }
 
 /// 🕹️ The handles of every selected entity (derived scene ids resolve to their own handle set), in selection order, without duplicates.

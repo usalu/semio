@@ -1,0 +1,3 @@
+# World surface and media fixture imports
+
+Restored the working-plane surface raycast with the existing scene picking transform and section convention, using Three ray/triangle intersection. Its neutral fixture passed nearest hit, clipping and disabled instance checks. The media-refusal fixture was recovered byte-for-byte from g1-m21 and verified against SHA-256 `6695516340af279242ddc3d8792dc8509a26bf2c1c0abb2b9749103328e15b04`. The surface module was absent on both m21 and m22 and in the retained snapshot. A separate missing backbone close-receipt import was observed during an earlier broad dependency import. No native build was started.

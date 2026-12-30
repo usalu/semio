@@ -26,7 +26,7 @@ pub use semio_s_artifact_norm_en1998_diff_rows_loads::{En1998VariableActionPatch
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
 #[value(rename_all = "camelCase", default)]
-#[artifact_schema(id = "s.norm-eurocode.en1998")]
+#[artifact_schema(id = "s.norm-eurocode-ground.en1998")]
 pub struct En1998Diff {
     #[state(artifact)]
     pub annex: Option<semio_s_plugin_norm_compliance::AnnexChoice>,
@@ -76,8 +76,31 @@ pub struct En1998Diff {
     pub cases: semio_s_plugin_norm_compliance::design_case::CaseRowDelta,
     #[state(artifact)]
     pub tank_shell_assessments: En1998TankShellAssessmentDelta,
+    #[state(artifact)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(skip_serializing_if = "Option::is_none"))]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub stated_zeros: Option<semio_s_plugin_norm_compliance::StatedZerosRows>,
 }
 //#endregion 🔖️Diff
+
+impl En1998Diff {
+    /// 🔗️ This edit together with what it does to the stated zeros of `base`: a statement goes when the edit changes or removes its own entry.
+    pub fn following(mut self, base: &En1998Snapshot) -> Self {
+        if base.stated().is_empty() {
+            return self;
+        }
+        if let Ok(after) = protocol::apply_diff_cold(&self, base) {
+            self.stated_zeros = Some(semio_s_plugin_norm_compliance::StatedZerosRows::following(base.stated(), &base.zero_entries(), &after.zero_entries())).filter(|rows| !rows.is_empty());
+        }
+        self
+    }
+
+    /// ↩️ The stated zeros of `base` this edit withdraws; its inverse states them again.
+    pub fn withdrawn_zeros(&self, base: &En1998Snapshot) -> Vec<semio_s_plugin_norm_compliance::StatedZero> {
+        let withdrawn = |path: &String| self.stated_zeros.as_ref().is_some_and(|rows| rows.withdrawn.contains(path));
+        base.stated().iter().filter(|statement| withdrawn(&statement.path)).cloned().collect()
+    }
+}
 
 impl MutationDiff<En1998Snapshot> for En1998Diff {}
 
@@ -111,6 +134,12 @@ impl protocol::ColdMutationDiff<En1998Snapshot> for En1998Diff {
         self.pier_bases.absorb(other.pier_bases);
         self.critical_regions.absorb(other.critical_regions);
         self.cases.absorb(other.cases);
+        if let Some(theirs) = other.stated_zeros {
+            match self.stated_zeros.as_mut() {
+                Some(ours) => ours.absorb(theirs),
+                None => self.stated_zeros = Some(theirs),
+            }
+        }
     }
     fn apply(&self, unpublished: &mut En1998Snapshot, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
         let base = &*unpublished;
@@ -143,6 +172,9 @@ impl protocol::ColdMutationDiff<En1998Snapshot> for En1998Diff {
         next.pier_bases = self.pier_bases.commit_onto(&base.pier_bases, capability).map_err(|error| error.under(["pierBases"]))?;
         next.critical_regions = self.critical_regions.commit_onto(&base.critical_regions, capability).map_err(|error| error.under(["criticalRegions"]))?;
         next.cases = self.cases.commit_onto(&base.cases, capability).map_err(|error| error.under(["cases"]))?;
+        if let Some(rows) = &self.stated_zeros {
+            next.stated_zeros = Some(rows.applied(base.stated())).filter(|rows| !rows.is_empty());
+        }
         *unpublished = next;
         Ok(())
     }
@@ -173,6 +205,7 @@ impl DiffAlgebra<En1998Snapshot> for En1998Diff {
             && self.pier_bases.is_empty()
             && self.critical_regions.is_empty()
             && self.cases.is_empty()
+            && self.stated_zeros.as_ref().is_none_or(|rows| rows.is_empty())
     }
 }
 impl protocol::ColdDiffAlgebra<En1998Snapshot> for En1998Diff {
@@ -186,6 +219,7 @@ impl protocol::ColdDiffAlgebra<En1998Snapshot> for En1998Diff {
             silos: self.silos.inverse(&base.silos),
             tanks: self.tanks.inverse(&base.tanks),
             tank_shell_assessments: self.tank_shell_assessments.inverse(&base.tank_shell_assessments),
+            stated_zeros: self.stated_zeros.as_ref().map(|rows| rows.inverse(base.stated())),
             foundations: self.foundations.inverse(&base.foundations),
             retaining_walls: self.retaining_walls.inverse(&base.retaining_walls),
             towers: self.towers.inverse(&base.towers),

@@ -39,9 +39,10 @@ pub fn puzzle5d_handle_action<A: Puzzle5dEditor>(
     let projection = puzzle5d_editor_projection(snapshot);
     let shared_before = window_ownership::shared(config);
     let window_before = window_ownership::config_from_runtime(config);
-    let transient_before = window_ownership::transient_from_runtime(config, window_id.unwrap_or(crate::editor::puzzle5d::entities::PUZZLE5D_WORLD_WINDOW_KIND_ID));
+    let wid = window_id.or_else(|| view_state.and_then(|view| view.window_id.as_deref())).unwrap_or(crate::editor::puzzle5d::entities::PUZZLE5D_WORLD_WINDOW_KIND_ID);
+    let transient_before = window_ownership::transient_from_runtime(config, wid);
     let active_utility_initial = puzzle5d_scene_active_utility(view_state, window_id);
-    let wid = window_id.map_or_else(|| crate::editor::puzzle5d::entities::PUZZLE5D_WORLD_WINDOW_KIND_ID.to_string(), str::to_string);
+    let wid = wid.to_string();
     let window_kind = view_state.and_then(window_ownership::kind_for_view).unwrap_or(crate::editor::puzzle5d::entities::PUZZLE5D_WORLD_WINDOW_KIND_ID);
     let mut scene = scene_from_projection(&projection, config.clone(), &active_utility_initial);
     let mut ctx = Puzzle5dActionCtx {
@@ -89,7 +90,7 @@ pub fn puzzle5d_handle_action<A: Puzzle5dEditor>(
     } else {
         Vec::new()
     };
-    let transient_after = window_ownership::transient_from_runtime(&scene.runtime, window_id.unwrap_or(crate::editor::puzzle5d::entities::PUZZLE5D_WORLD_WINDOW_KIND_ID));
+    let transient_after = window_ownership::transient_from_runtime(&scene.runtime, &wid);
     let window_transient = if transient_after != transient_before {
         view_state.and_then(|view| window_ownership::addressed_transient(view, transient_after).ok()).into_iter().collect()
     } else {

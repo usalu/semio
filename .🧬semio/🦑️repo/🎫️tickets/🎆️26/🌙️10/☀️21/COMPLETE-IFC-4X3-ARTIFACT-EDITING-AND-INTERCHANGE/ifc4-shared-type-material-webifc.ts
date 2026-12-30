@@ -1,0 +1,8 @@
+/** 🛁 Verify the synthetic shared IFC4 path using independent WebIFC. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {createRequire} from "node:module";
+import {resolve} from "node:path";
+import {sharedTypeMaterialFixture} from "./ifc4-shared-type-material-fixture.ts";
+const pkg=resolve(import.meta.dirname,"🗑️generated/web-ifc-proof"),path=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/🧊️boolean/🧪️tests/official-bath.ifc"),original=await Bun.file(path).text(),bytes=new TextEncoder().encode(sharedTypeMaterialFixture(original)),web=createRequire(resolve(pkg,"package.json"))(resolve(pkg,"web-ifc-api-node.js")),api=new web.IfcAPI();
+assert.equal((await Bun.file(resolve(pkg,"package.json")).json()).version,"0.0.81");await api.Init();const model=api.OpenModel(bytes);try{const first=api.GetLine(model,213),second=api.GetLine(model,999991),other=api.GetLine(model,999990),material=api.GetLine(model,212),link=api.GetLine(model,215);assert.deepEqual(first.RelatedObjects.map((x:any)=>x.value),[214]);assert.deepEqual(second.RelatedObjects.map((x:any)=>x.value),[999990]);assert.equal(first.RelatingMaterial.value,212);assert.equal(second.RelatingMaterial.value,212);assert.equal(other.Name.value,"Other");assert.equal(material.Name.value,"Ceramic");assert.equal(link.RelatingType.value,214);assert.deepEqual(link.RelatedObjects.map((x:any)=>x.value),[225]);console.log(JSON.stringify({version:"0.0.81",synthetic:true,material:212,typeAssociations:[{relation:213,type:214},{relation:999991,type:999990}],occurrence:225,typeLink:215,sha256:createHash("sha256").update(bytes).digest("hex")}))}finally{api.CloseModel(model);api.Dispose()}

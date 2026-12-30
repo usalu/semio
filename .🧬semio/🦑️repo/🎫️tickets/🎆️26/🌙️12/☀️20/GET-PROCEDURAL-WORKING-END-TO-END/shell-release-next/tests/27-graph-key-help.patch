@@ -1,0 +1,108 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️key-help/🧪️tests/🟦️.test.tsx
+@@ -0,0 +1,53 @@
++// @vitest-environment jsdom
++/** 🧪️ The graph keyboard help in English and German, driven by testing-library: every key map row is listed, `?` on the graph opens a modal dialog that keeps focus, Escape closes it and focus goes back. */
++
++import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { createShellI18nInstance, disposeShellI18nInstance, UiI18nProvider } from "@semio-tech/ui-react";
++import { NodeGraphHost } from "../../🟦️.tsx";
++import fixture from "../🧫️fixtures/🔣️.json";
++import { GraphKeyHelp, graphKeyHelpRows } from "../🟦️.tsx";
++import { GRAPH_KEY_BINDINGS, GRAPH_NAVIGATION_KEYS } from "../../⌨️keymap/🟦️.ts";
++
++const appKeys = new Map(Object.entries(fixture.appKeys));
++
++afterEach(cleanup);
++
++describe("node graph keyboard help", () => {
++  it("lists every row of the key map and of the bound commands once", () => {
++    const rows = graphKeyHelpRows(appKeys, true).map((entry) => entry.row);
++    expect(new Set(rows)).toEqual(new Set([...GRAPH_KEY_BINDINGS.map((binding) => binding.row), ...GRAPH_NAVIGATION_KEYS.map((key) => key.row), ...appKeys.keys()]));
++    expect(rows.length).toBe(new Set(rows).size);
++  });
++
++  it("lists no editing keys on a read-only graph", () => {
++    expect(new Set(graphKeyHelpRows(new Map([["copy", "mod+c"]]), false).map((entry) => entry.row))).toEqual(new Set(fixture.readOnlyRows));
++  });
++
++  it.each(fixture.locales)("$locale: ? on the graph opens a modal table, its keys never reach the graph, Escape closes it", async ({ locale, title, rows }) => {
++    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
++    const instance = createShellI18nInstance(locale as "en" | "de");
++    const dispatch = vi.fn();
++    try {
++      const view = render(
++        <UiI18nProvider instance={instance}>
++          <NodeGraphHost node={{ type: "componentScene", surfaceId: "test.graph", controllerId: "test", componentKind: "node-graph", nodeGraph: { nodes: [], edges: [], editable: true, capabilitiesJson: JSON.stringify({ engine: "flow" }), viewport: { x: 0, y: 0, zoom: 1 } } }} onAction={dispatch} />
++        </UiI18nProvider>,
++      );
++      const graph = view.getByRole("application");
++      graph.focus();
++      expect(view.queryByRole("dialog")).toBeNull();
++      fireEvent.keyDown(graph, { key: "?", shiftKey: true });
++      const dialog = view.getByRole("dialog", { name: title });
++      await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
++      for (const [row, label] of Object.entries(rows).filter(([row]) => row !== "copy")) expect(dialog.querySelector(`[data-graph-key-row="${row}"] th`)?.textContent).toBe(label);
++      fireEvent.keyDown(document.activeElement!, { key: "Delete" });
++      expect(dispatch).not.toHaveBeenCalled();
++      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
++      expect(view.queryByRole("dialog")).toBeNull();
++      expect(document.activeElement).toBe(graph);
++    } finally {
++      disposeShellI18nInstance(instance);
++    }
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️key-help/🧫️fixtures/🔣️.json
+@@ -0,0 +1,8 @@
++{
++  "locales": [
++    { "locale": "en", "title": "Keyboard shortcuts", "rows": { "focus": "Move between nodes", "delete": "Delete", "copy": "Copy", "help": "Show this help" } },
++    { "locale": "de", "title": "Tastenkürzel", "rows": { "focus": "Zwischen Knoten wechseln", "delete": "Löschen", "copy": "Kopieren", "help": "Diese Hilfe zeigen" } }
++  ],
++  "appKeys": { "copy": "mod+c", "cut": "mod+x", "paste": "mod+v", "undo": "mod+z", "redo": "mod+shift+z" },
++  "readOnlyRows": ["focus", "cancelEvaluation", "menu", "fitSelection", "fitAll", "zoomIn", "zoomOut", "preview", "help", "selectAll", "copy"]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🧪️tests/🟦️.test.ts
+@@ -4,7 +4,7 @@
+ import { fireEvent } from "@testing-library/react";
+ import { describe, expect, it } from "vitest";
+ import fixture from "../🧫️fixtures/🔣️.json";
+-import { graphKeyIntent, previewToggleArgs } from "../🟦️.ts";
++import { GRAPH_KEY_BINDINGS, graphKeyIntent, previewToggleArgs } from "../🟦️.ts";
+ 
+ describe("node graph keys", () => {
+   it.each(fixture.presses)("$press", ({ press, intent }) => {
+@@ -15,6 +15,16 @@
+     expect(seen).toEqual(intent);
+   });
+ 
++  it.each(GRAPH_KEY_BINDINGS.filter((binding) => binding.shown !== undefined))("the listed chord $shown does what it is listed for", ({ shown, intent }) => {
++    const parts = shown!.split("+").filter(Boolean);
++    const last = parts.pop() ?? "+";
++    const target = document.createElement("div");
++    let seen: unknown = "unheard";
++    target.addEventListener("keydown", (event) => (seen = graphKeyIntent(event)));
++    fireEvent.keyDown(target, { key: last, code: /^[0-9]$/.test(last) ? `Digit${last}` : "", ctrlKey: parts.includes("mod"), altKey: parts.includes("alt"), shiftKey: parts.includes("shift") });
++    expect(seen).toEqual(intent);
++  });
++
+   it.each(fixture.previewToggles)("$name", ({ off, targets, value }) => {
+     const oracle = targets.length === 0 ? null : targets.some((id) => !off.includes(id));
+     expect(oracle).toEqual(value);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🧫️fixtures/🔣️.json
+@@ -22,6 +22,10 @@
+     { "press": { "key": "/" }, "intent": { "kind": "search" } },
+     { "press": { "key": "ContextMenu" }, "intent": { "kind": "menu" } },
+     { "press": { "key": "F10", "shiftKey": true }, "intent": { "kind": "menu" } },
++    { "press": { "key": "?", "shiftKey": true }, "intent": { "kind": "help" } },
++    { "press": { "key": "!", "code": "Digit1", "shiftKey": true }, "intent": { "kind": "fit", "scope": "all" } },
++    { "press": { "key": "@", "code": "Digit2", "shiftKey": true }, "intent": { "kind": "fit", "scope": "selection" } },
++    { "press": { "key": "?", "ctrlKey": true }, "intent": null },
+     { "press": { "key": "ArrowRight" }, "intent": null },
+     { "press": { "key": "Enter" }, "intent": null },
+     { "press": { "key": "Escape" }, "intent": null },

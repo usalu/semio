@@ -21,9 +21,11 @@ pub mod change_pile_unit_shaft_resistance;
 pub mod change_pile_unit_base_resistance;
 #[path = "../🔄️change-pile-concrete-class/🦀️.rs"]
 pub mod change_pile_concrete_class;
+#[path = "../🔄️change-pile-shaft-mobilisation/🦀️.rs"]
+pub mod change_pile_shaft_mobilisation;
 //#endregion 🪢️Mounts
 
-pub use semio_s_artifact_norm_en1997_mut_pile_lateral::{change_pile_compression_permanent, change_pile_compression_variable, change_pile_bending_stiffness_ei, change_pile_horiz_bed_modulus, change_pile_lateral_head_load};
+pub use semio_s_artifact_norm_en1997_mut_pile_lateral::{change_pile_compression_permanent, change_pile_action_category, change_pile_action_compression, change_pile_bending_stiffness_ei, change_pile_horiz_bed_modulus, change_pile_lateral_head_load};
 
 pub use semio_s_artifact_norm_en1997_mut_pile_dynamic::{change_pile_elastic_modulus, change_pile_settling_thickness, change_pile_neg_friction_beta, change_pile_dynamic_test_count, change_pile_dynamic_res_mean, change_pile_dynamic_res_min, change_pile_hammer_weight};
 
@@ -46,5 +48,6 @@ pub enum PileMutation {
     ChangePileUnitShaftResistance(change_pile_unit_shaft_resistance::ChangePileUnitShaftResistance),
     ChangePileUnitBaseResistance(change_pile_unit_base_resistance::ChangePileUnitBaseResistance),
     ChangePileConcreteClass(change_pile_concrete_class::ChangePileConcreteClass),
+    ChangePileShaftMobilisation(change_pile_shaft_mobilisation::ChangePileShaftMobilisation),
 }
 //#endregion 🔖️Group

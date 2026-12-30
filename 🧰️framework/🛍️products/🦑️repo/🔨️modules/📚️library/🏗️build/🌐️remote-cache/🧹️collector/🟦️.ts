@@ -1,10 +1,13 @@
 import {randomUUID} from "node:crypto";
+import {statSync} from "node:fs";
 import {link,readdir,readFile,rename,stat,unlink,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import {parseRemoteCacheActionResultV1,type RemoteCacheDigestV1} from "../🔬️action-result/🟦️.ts";
 import {SLOT_GRACE_MILLISECONDS_V1,type StaleCauseV1,type StalenessModeV1} from "../../🪢️slots/🟦️.ts";
 import {expandRemoteCacheReferencesV1,readRemoteCacheMetaV1,readRemoteCacheReferencesV1,removeRemoteCacheMetaV1,scanRemoteCacheMetaV1,type RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
 import {judgeStalenessV1,stalenessReportV1,type StalenessVerdictV1,type TreeDigestsV1} from "../🏷️retention/🍂️staleness/🟦️.ts";
+import {RemoteCacheEndedOutputV1} from "../🔚️ended-output/🟦️.ts";
+import {createCasSlicerV1} from "../../🗄️cas/⏳️slices/🟦️.ts";
 import keepSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {ownProcessIdentityV1,parseProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
@@ -14,8 +17,8 @@ export type RemoteCacheRowV1=Readonly<{key:string;size:number;accessed:number}>;
 /** 🧱️ The finite bounds of one collection: total bytes, idle age (0 keeps entries until space is needed), the bytes a pending write needs, the bytes writers already reserved, the minimum age the budget funds and the most entries the store may hold (what its index may take in memory). */
 export type RemoteCacheBoundsV1=Readonly<{maximumBytes:number;maximumAgeMilliseconds:number;now:number;need?:number;reserved?:number;minimumAgeMilliseconds?:number;maximumEntries?:number}>;
 
-/** 🗑️ Why a value goes: it is an action result nobody can use any more, it is stale against the synchronized tree (or unreached) and the grace passed, it was unused longer than allowed (values that declared nothing), or the store is over its bound and it is among the least valuable. */
-export type RemoteCacheDropReasonV1="dangling"|"stale"|"age"|"budget";
+/** 🗑️ Why a value goes: it is an action result nobody can use any more, it is stale against the synchronized tree (or unreached) and the grace passed, it was unused longer than allowed (values that declared nothing), it is a piece of the live output of a command that ended (`ended-output`), or the store is over its bound and it is among the least valuable. */
+export type RemoteCacheDropReasonV1="dangling"|"stale"|"age"|"budget"|"ended-output";
 
 /** 🧾️ One planned removal. */
 export type RemoteCacheDropV1=Readonly<{key:string;size:number;reason:RemoteCacheDropReasonV1;storedAt?:number}>;
@@ -32,21 +35,22 @@ export type RemoteCacheWalkHooksV1=Readonly<{concurrency?:number;signal?:AbortSi
 /** 💥️ The points of one removal at which a crash can be simulated: before the value goes, after it went and after its sidecar went. */
 export type RemoteCacheStepV1="before-unlink"|"after-unlink"|"after-meta";
 
-/** 🪢️ What retention adds to a plan: the sidecar of every value that has one (by key), the grace in milliseconds, the predicate of values an active claim protects and, in enforce mode, the staleness verdict of every value (the slot is a dedupe hint and never judges). */
-export type RemoteCacheRetentionV1=Readonly<{metas:Readonly<{get(key:string):Readonly<{storedAt:number}>|undefined}>;graceMilliseconds:number;claimed?:(key:string)=>boolean;verdicts?:Readonly<{get(key:string):StalenessVerdictV1|undefined}>}>;
+/** 🪢️ What retention adds to a plan: the sidecar of every value that has one (by key), the grace in milliseconds, the predicate of values an active claim protects and, in enforce mode, the staleness verdict of every value (the slot is a dedupe hint and never judges); `ended` names the pieces of ended output. */
+export type RemoteCacheRetentionV1=Readonly<{metas:Readonly<{get(key:string):Readonly<{storedAt:number}>|undefined}>;graceMilliseconds:number;claimed?:(key:string)=>boolean;verdicts?:Readonly<{get(key:string):StalenessVerdictV1|undefined}>;ended?:Readonly<{has(key:string):boolean}>}>;
 
 export const REMOTE_CACHE_COLLECTOR_LOCK_V1=".collector.lock",REMOTE_CACHE_SERVER_LOCK_V1=".server.lock";
 const LOW_WATER_NUMERATOR=9,LOW_WATER_DENOMINATOR=10,CHECK_EVERY=256,STALE_LOCK_MILLISECONDS=6*3600000,MAXIMUM_ACTION_RESULT_BYTES=16*1048576;
 
 const tierOf=(verdict:StalenessVerdictV1|undefined):number=>verdict===undefined||verdict.state==="undeclared"?1:verdict.state==="live"||verdict.state==="grace"?2:0;
 
-/** 🧮️ Decides, as a pure function, what to remove: unusable entries first; with `retention.verdicts`, entries that are stale against the synchronized tree or unreached, that no claim protects and that were not stored within the grace; then entries that are not live (undeclared ones) idle longer than the age (live entries are the synchronized state and are not aged out); then, until the fill including pending reservations is at most nine tenths of the bound less the bytes a write needs and, when more entries remain than `maximumEntries`, until at most nine tenths of that count remain, the least valuable entries (stale or unreached within the grace, then undeclared, then live; least recently used first, ties by key). Entries below the minimum age go after every other candidate (the minimum age is a target the budget funds, never a reason to refuse a write); entries stored within the grace and claimed entries are never taken. */
+/** 🧮️ Decides, as a pure function, what to remove: unusable entries first; with `retention.verdicts`, entries that are stale against the synchronized tree or unreached, that no claim protects and that were not stored within the grace; then the pieces of ended output under the same guards; then entries that are not live (undeclared ones) idle longer than the age (live entries are the synchronized state and are not aged out); then, until the fill including pending reservations is at most nine tenths of the bound less the bytes a write needs and, when more entries remain than `maximumEntries`, until at most nine tenths of that count remain, the least valuable entries (stale or unreached within the grace, then undeclared, then live; least recently used first, ties by key). Entries below the minimum age go after every other candidate (the minimum age is a target the budget funds, never a reason to refuse a write); entries stored within the grace and claimed entries are never taken. */
 export function planRemoteCacheCollectionV1(rows:Iterable<RemoteCacheRowV1>,bounds:RemoteCacheBoundsV1,dangling:ReadonlySet<string>=new Set(),retention?:RemoteCacheRetentionV1):readonly RemoteCacheDropV1[]{
  const drops:RemoteCacheDropV1[]=[],kept:RemoteCacheRowV1[]=[],need=bounds.need??0,reserved=bounds.reserved??0,tier=new Map<string,number>(),guarded=new Set<string>(),below=new Set<string>();let bytes=0;
  for(const row of rows){
   const verdict=retention?.verdicts?.get(row.key),stored=retention?.metas.get(row.key)?.storedAt,claimed=retention?.claimed?.(row.key)===true,young=stored!==undefined&&retention!==undefined&&bounds.now-stored<retention.graceMilliseconds;
   if(dangling.has(row.key))drops.push({key:row.key,size:row.size,reason:"dangling"});
   else if((verdict?.state==="stale"||verdict?.state==="unreached")&&!claimed&&!young)drops.push({key:row.key,size:row.size,reason:"stale",...(stored===undefined?{}:{storedAt:stored})});
+  else if(retention?.ended?.has(row.key)===true&&!claimed&&!young)drops.push({key:row.key,size:row.size,reason:"ended-output",...(stored===undefined?{}:{storedAt:stored})});
   else if(tierOf(verdict)<2&&!claimed&&bounds.maximumAgeMilliseconds>0&&bounds.now-row.accessed>bounds.maximumAgeMilliseconds)drops.push({key:row.key,size:row.size,reason:"age"});
   else{
    kept.push(row);bytes+=row.size;tier.set(row.key,tierOf(verdict));
@@ -234,14 +238,15 @@ export async function remoteCacheServerRunningV1(root:string):Promise<boolean>{
  return holder!==undefined&&processHolderAliveV1(holder)&&Date.now()-holder.started<STALE_LOCK_MILLISECONDS;
 }
 
-/** 🗡️ Removes one planned value safely: a stale or budget value with a sidecar is re-checked right before it goes (its sidecar is unchanged, so no store or claim made it current meanwhile, and no claim holds it); the value goes first and its sidecar after, so a crash between the two leaves an orphan sidecar the next scan removes and never a value that is half gone. Answers `removed`, `kept` (re-check refused) or `gone`. */
-export async function removeRemoteCacheEntryV1(root:string,drop:RemoteCacheDropV1,hooks:Readonly<{onStep?:(point:RemoteCacheStepV1)=>void;claimed?:(key:string)=>boolean;graceMilliseconds?:number}>={}):Promise<"removed"|"kept"|"gone">{
+/** 🗡️ Removes one planned value safely: a stale or budget value with a sidecar is re-checked right before it goes (its sidecar is unchanged, so no store or claim made it current meanwhile, and no claim holds it); `unchanged` is asked last, without an await before the unlink, and keeps a value that was read or replaced since it was judged; the value goes first and its sidecar after, so a crash between the two leaves an orphan sidecar the next scan removes and never a value that is half gone. Answers `removed`, `kept` (re-check refused) or `gone`. */
+export async function removeRemoteCacheEntryV1(root:string,drop:RemoteCacheDropV1,hooks:Readonly<{onStep?:(point:RemoteCacheStepV1)=>void;claimed?:(key:string)=>boolean;graceMilliseconds?:number;unchanged?:(()=>boolean)|undefined}>={}):Promise<"removed"|"kept"|"gone">{
  if(drop.storedAt!==undefined){
   const meta=await readRemoteCacheMetaV1(root,drop.key);
   if(meta===undefined||meta.storedAt!==drop.storedAt||hooks.claimed?.(drop.key)===true)return "kept";
   if(drop.reason==="stale"&&hooks.graceMilliseconds!==undefined&&Date.now()-meta.storedAt<hooks.graceMilliseconds)return "kept";
  }
  hooks.onStep?.("before-unlink");
+ if(hooks.unchanged?.()===false)return "kept";
  try{await unlink(join(root,...drop.key.split("/")));}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;await removeRemoteCacheMetaV1(root,drop.key);return "gone";}
  hooks.onStep?.("after-unlink");
  await removeRemoteCacheMetaV1(root,drop.key);hooks.onStep?.("after-meta");
@@ -262,7 +267,7 @@ export async function liveRemoteCacheReferencesV1(root:string,remaining:Iterable
  return live;
 }
 
-/** ☁️ Collects a store directory the way a running server would, from outside: scans it, finds unusable action results, plans supersession, age and least-valuable removals against the bound and, unless the request only plans, removes them, then offers the blobs no remaining entry references to `reclaim`. It holds the collector lock while removing and answers `locked` when another collector is running; removals are individually atomic, so cancelling or crashing at any point leaves a readable store. While a living server owns the directory its claims are unknown here, so supersession is left to the server (`deferred`). */
+/** ☁️ Collects a store directory the way a running server would, from outside: scans it, finds unusable action results and ended output, plans supersession, age and least-valuable removals against the bound and, unless the request only plans, removes them, then offers the blobs no remaining entry references to `reclaim`. It holds the collector lock while removing and answers `locked` when another collector is running; removals are individually atomic, so cancelling or crashing at any point leaves a readable store. While a living server owns the directory its claims are unknown here, so supersession is left to the server (`deferred`). */
 export async function collectRemoteCacheDirectoryV1(request:RemoteCacheCollectionRequestV1):Promise<Readonly<{locked:true;lock:string}>|Readonly<{locked:false;value:RemoteCacheCollectionReportV1}>>{
  const run=async():Promise<RemoteCacheCollectionReportV1>=>{
   const hooks:RemoteCacheWalkHooksV1={...request.signal?{signal:request.signal}:{},...request.onProgress?{onProgress:request.onProgress}:{}};
@@ -270,13 +275,16 @@ export async function collectRemoteCacheDirectoryV1(request:RemoteCacheCollectio
   const deferred=request.claimed===undefined&&await remoteCacheServerRunningV1(request.root),metas=await scanRemoteCacheMetaV1(request.root,index,request.signal);
   const rows=[...index].map(([key,row])=>({key,...row})),now=request.now??Date.now(),grace=request.graceMilliseconds??SLOT_GRACE_MILLISECONDS_V1;
   const judged=deferred||request.staleness===undefined||request.staleness.mode==="off"?undefined:await judgeRemoteCacheStalenessV1(index,metas,{now,graceMilliseconds:grace,tree:request.staleness.tree,toolchains:request.staleness.toolchains,signal:request.signal});
-  const retention:RemoteCacheRetentionV1|undefined=deferred?undefined:{metas,graceMilliseconds:grace,...request.claimed?{claimed:request.claimed}:{},...judged&&request.staleness!.mode==="enforce"?{verdicts:judged}:{}};
-  const plan=planRemoteCacheCollectionV1(rows,{maximumBytes:request.maximumBytes,maximumAgeMilliseconds:request.maximumAgeMilliseconds,now},dangling,retention),counts={dangling:0,stale:0,age:0,budget:0},dropped=new Set<string>(),sizes=new Map(plan.map(drop=>[drop.key,drop.size]));
+  const slicer=createCasSlicerV1(8),ended=deferred?new Map<string,number>():await new RemoteCacheEndedOutputV1().judge({extent:rows.length,at:position=>{const row=rows[position]!,meta=metas.get(row.key),seen=parsed.get(row.key);return row.key.split("/")[1]!=="ac"?undefined:{key:row.key,size:row.size,accessed:row.accessed,stamp:meta?.storedAt??0,declared:meta?.declaration!==undefined,referenced:(meta?.refs.length??0)>0||(seen?.references.length??0)+(seen?.trees.length??0)>0};},read:key=>readFile(join(request.root,...key.split("/"))).catch(()=>undefined),now,guarded:request.claimed,turn:()=>slicer.turn(),stopped:()=>request.signal?.aborted===true});
+  request.signal?.throwIfAborted();
+  const retention:RemoteCacheRetentionV1|undefined=deferred?undefined:{ended,metas,graceMilliseconds:grace,...request.claimed?{claimed:request.claimed}:{},...judged&&request.staleness!.mode==="enforce"?{verdicts:judged}:{}};
+  const plan=planRemoteCacheCollectionV1(rows,{maximumBytes:request.maximumBytes,maximumAgeMilliseconds:request.maximumAgeMilliseconds,now},dangling,retention),counts={dangling:0,stale:0,age:0,budget:0,"ended-output":0},dropped=new Set<string>(),sizes=new Map(plan.map(drop=>[drop.key,drop.size]));
   let done=0,bytes=0,entries=0;
   for(const drop of plan){
    if(request.dryRun){counts[drop.reason]++;bytes+=drop.size;entries++;dropped.add(drop.key);continue;}
    request.signal?.throwIfAborted();
-   const outcome=await removeRemoteCacheEntryV1(request.root,drop,{...request.onStep?{onStep:request.onStep}:{},...request.claimed?{claimed:request.claimed}:{},graceMilliseconds:grace});
+   const judgedAt=drop.reason==="ended-output"?ended.get(drop.key):undefined;
+   const outcome=await removeRemoteCacheEntryV1(request.root,drop,{...request.onStep?{onStep:request.onStep}:{},...request.claimed?{claimed:request.claimed}:{},graceMilliseconds:grace,unchanged:judgedAt===undefined?undefined:()=>{try{return statSync(join(request.root,...drop.key.split("/"))).mtimeMs===judgedAt;}catch{return true;}}});
    if(outcome==="removed"){counts[drop.reason]++;bytes+=sizes.get(drop.key)!;entries++;dropped.add(drop.key);}
    if(++done%CHECK_EVERY===0)request.onProgress?.("remove",done,bytes);
   }

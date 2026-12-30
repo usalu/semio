@@ -31,6 +31,7 @@
     },
     "newGamma": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Unit weight of the stored solid γ",

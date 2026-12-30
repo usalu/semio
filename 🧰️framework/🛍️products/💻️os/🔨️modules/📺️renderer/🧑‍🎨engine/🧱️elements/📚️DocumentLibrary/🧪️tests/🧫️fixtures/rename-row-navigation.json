@@ -1,0 +1,10 @@
+[
+  {
+    "from": "open",
+    "to": "name"
+  },
+  {
+    "from": "duplicate",
+    "to": "duplicate:0"
+  }
+]

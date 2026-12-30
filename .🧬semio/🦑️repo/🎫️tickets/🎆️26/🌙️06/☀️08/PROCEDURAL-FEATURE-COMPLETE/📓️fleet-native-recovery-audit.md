@@ -1,0 +1,9 @@
+# Fleet native recovery audit
+
+At 2026-12-28 05:30 UTC no authorized, ready remote execution route for the current Procedural Rust law was established. Fleet host telemetry reported g1-m12 free with 8,153 MB available, but its scheduler source aborted and execution worker count was zero. Mesh reach reported g1-m12, g1-m14 and g1-m21 reachable; reachability and host capacity do not prove scheduler admission. The prior explicit g1-m12 fleet run reported no scheduler registration. No remote action was submitted in this audit.
+
+The g1-m12 mesh status reported its replica sync deliberately disabled and its boot daemon at `sync-paused`; therefore its current checkout cannot be assumed to contain the current contribution. The g1-m21 status reported a replica health failure and approximately 314 seconds since its checkpoint. These are point-in-time observations, not proof about every peer.
+
+The checkout-test worker implementation at `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts` lines 130–142 requires replica readiness, the requester's cut, the test file SHA-256, and any overlay base digests; it refuses a differing file or a behind replica. Lines 152–158 build supplied overlay entries and select test-file, typecheck, or Cargo gates. This gives a supported byte-verification mechanism in principle, but the audit did not establish a registered ready worker or that the current contribution and its dependencies are held there. The closed mesh gate does not expose a shell or a test action.
+
+Whether a whole component or engine action accepts the full fcd pinned source remains unverified. No claim that it can execute that source follows from host telemetry or mesh reach. The active compiler worker and the disk floor were preserved; no remote mutation, restart, process kill, or heavy test was performed.

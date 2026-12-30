@@ -30,11 +30,12 @@ export interface ChangeJournalClientV1{
  sinceCovered?(from:ChangeCursorV1,roots:readonly string[],coverage:ChangeCoverageV1,signal?:AbortSignal):Promise<ChangeAnswerV1>;
 }
 
-/** 🎚️ The switch `SEMIO_REPO_CHANGES=on|off` (default on); anything else is a refusal in both languages. */
+/** 🎚️ The switch `SEMIO_REPO_CHANGES=on|off` (default off); anything else is a refusal in both languages. Off, because the event service of macOS loses file changes without a notice (21 of 60 new files, the same ones for three independent readers), so "nothing was reported" is no proof that nothing changed: a consumer compares for itself, and `on` asks the journal all the same; only a consumer that has nothing to compare with asks it by name.
+ * @see https://developer.apple.com/documentation/coreservices/file_system_events */
 export const CHANGE_JOURNAL_VARIABLE_V1="SEMIO_REPO_CHANGES";
 /** 🔌️ Reads the switch of the change journal from the environment: whether the consumers may ask it at all. */
 export function readChangeJournalSwitchV1(environment:Readonly<Record<string,string|undefined>>=process.env):boolean{
- const raw=environment[CHANGE_JOURNAL_VARIABLE_V1]??"on",value=raw.toLowerCase();
+ const raw=environment[CHANGE_JOURNAL_VARIABLE_V1]??"off",value=raw.toLowerCase();
  if(value==="on")return true;
  if(value==="off")return false;
  throw Error(`Expected ${CHANGE_JOURNAL_VARIABLE_V1}=on|off, got "${raw}" / Erwartet ${CHANGE_JOURNAL_VARIABLE_V1}=on|off, erhalten "${raw}"`);

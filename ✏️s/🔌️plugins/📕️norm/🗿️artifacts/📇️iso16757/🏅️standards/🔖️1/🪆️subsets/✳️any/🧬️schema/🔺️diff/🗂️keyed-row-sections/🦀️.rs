@@ -72,114 +72,116 @@ pub struct Iso16757SelectionConstraintsInserted {
     pub row: semio_s_artifact_norm_iso16757_model::part_1::SelectionConstraint,
 }
 
-/// 🔺️ Positional diff of `selection.constraints` rows: removed base positions, inserted rows at final positions and modified base-position patches, each strictly ascending.
+/// 🆔️ Binds a removal to the identity at its expected position.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase", validate = "Self::admit", validate_controlled = "Self::admit_controlled")]
+pub struct Iso16757SelectionConstraintsRemoved {
+    pub index: usize,
+    pub expected_id: String,
+}
+
+/// 🆔️ Refuses the empty identity the schema's `minLength` refuses.
+pub fn admit_expected_id(id: &str) -> Result<(), semio_framework_value::ValueError> {
+    if id.is_empty() { Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "the expected identifier is empty")) } else { Ok(()) }
+}
+
+impl Iso16757SelectionConstraintsRemoved {
+    fn admit(&self) -> Result<(), semio_framework_value::ValueError> { admit_expected_id(&self.expected_id) }
+
+    fn admit_controlled(&self, control: &mut semio_framework_value::native_decoding::NativeDecodeControl<'_>) -> Result<(), semio_framework_value::ValueError> {
+        control.step()?;
+        self.admit()
+    }
+}
+
+/// 🔁️ An insertion or a removal against the state left by previous steps.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct Iso16757SelectionConstraintsStep {
+    pub inserted: Option<Iso16757SelectionConstraintsInserted>,
+    pub removed: Option<Iso16757SelectionConstraintsRemoved>,
+}
+
+/// 📚️ Ordered selection edits retain their admission checks when composed.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
 #[value(rename_all = "camelCase", default)]
 pub struct Iso16757SelectionConstraintsRows {
-    pub removed: Vec<usize>,
-    pub inserted: Vec<Iso16757SelectionConstraintsInserted>,
+    pub steps: Vec<Iso16757SelectionConstraintsStep>,
+}
+
+type SelectionRow = semio_s_artifact_norm_iso16757_model::part_1::SelectionConstraint;
+
+impl Iso16757SelectionConstraintsStep {
+    pub fn insert(index: usize, row: SelectionRow) -> Self {
+        Self { inserted: Some(Iso16757SelectionConstraintsInserted { index, row }), removed: None }
+    }
+
+    pub fn remove(index: usize, expected_id: String) -> Self {
+        Self { inserted: None, removed: Some(Iso16757SelectionConstraintsRemoved { index, expected_id }) }
+    }
+
+    fn apply(&self, rows: &mut Vec<SelectionRow>) -> Result<Option<SelectionRow>, protocol::MutationApplyError> {
+        match (&self.inserted, &self.removed) {
+            (Some(inserted), None) => {
+                if inserted.index > rows.len() {
+                    return Err(protocol::MutationApplyError::new("mutation.apply.invalid-add-index", "Selection condition position is out of range.").at([inserted.index.to_string()]));
+                }
+                if inserted.row.id.is_empty() || rows.iter().any(|row| row.id == inserted.row.id) {
+                    return Err(protocol::MutationApplyError::new("mutation.apply.duplicate-id", "Selection condition requires a new nonempty identity.").at([inserted.row.id.clone()]));
+                }
+                rows.insert(inserted.index, inserted.row.clone());
+                Ok(None)
+            }
+            (None, Some(removed)) => {
+                if removed.expected_id.is_empty() || rows.get(removed.index).is_none_or(|row| row.id != removed.expected_id)
+                    || rows.iter().filter(|row| row.id == removed.expected_id).take(2).count() != 1
+                {
+                    return Err(protocol::MutationApplyError::new("mutation.apply.stale-target", "Selection condition identity has changed.").at([removed.expected_id.clone()]));
+                }
+                Ok(Some(rows.remove(removed.index)))
+            }
+            _ => Err(protocol::MutationApplyError::new("mutation.apply.invalid-step", "A selection condition step requires exactly one edit.")),
+        }
+    }
 }
 
 impl Iso16757SelectionConstraintsRows {
     pub fn is_empty(&self) -> bool {
-        self.removed.is_empty() && self.inserted.is_empty()
+        self.steps.is_empty()
     }
 
-    fn strictly_ascending(indices: impl Iterator<Item = usize>) -> bool {
-        let mut previous: Option<usize> = None;
-        for index in indices {
-            if previous.is_some_and(|before| before >= index) {
-                return false;
-            }
-            previous = Some(index);
-        }
-        true
-    }
-
-    pub(super) fn apply_rows(&self, base: &[semio_s_artifact_norm_iso16757_model::part_1::SelectionConstraint]) -> Result<Vec<semio_s_artifact_norm_iso16757_model::part_1::SelectionConstraint>, protocol::MutationApplyError> {
-        let out_of_range = |index: usize| protocol::MutationApplyError::new("mutation.apply.invalid-add-index", format!("row position {index} is out of range")).at([index.to_string()]);
-        if !(Self::strictly_ascending(self.removed.iter().copied()) && Self::strictly_ascending(self.inserted.iter().map(|inserted| inserted.index))) {
-            return Err(protocol::MutationApplyError::new("mutation.apply.invalid-index-order", "row positions must be strictly ascending"));
-        }
-        if let Some(index) = self.removed.iter().find(|index| **index >= base.len()) {
-            return Err(out_of_range(*index));
-        }
-        let mut rows = Vec::with_capacity(base.len());
-        for (index, row) in base.iter().enumerate() {
-            if self.removed.binary_search(&index).is_ok() {
-                continue;
-            }
-            rows.push(row.clone());
-        }
-        for inserted in &self.inserted {
-            if inserted.index > rows.len() {
-                return Err(out_of_range(inserted.index));
-            }
-            rows.insert(inserted.index, inserted.row.clone());
+    pub(super) fn apply_rows(&self, base: &[SelectionRow]) -> Result<Vec<SelectionRow>, protocol::MutationApplyError> {
+        let mut rows = base.to_vec();
+        for step in &self.steps {
+            step.apply(&mut rows)?;
         }
         Ok(rows)
     }
 
-    pub(super) fn inverse_rows(&self, base: &[semio_s_artifact_norm_iso16757_model::part_1::SelectionConstraint]) -> Self {
-        let _final_index = |index: usize| {
-            let mut position = index - self.removed.iter().filter(|removed| **removed < index).count();
-            for inserted in &self.inserted {
-                if inserted.index <= position {
-                    position += 1;
-                }
+    pub(super) fn inverse_rows(&self, base: &[SelectionRow]) -> Self {
+        let mut rows = base.to_vec();
+        let mut steps = Vec::with_capacity(self.steps.len());
+        for step in &self.steps {
+            let Ok(removed_row) = step.apply(&mut rows) else { return self.clone(); };
+            if let Some(inserted) = &step.inserted {
+                steps.push(Iso16757SelectionConstraintsStep::remove(inserted.index, inserted.row.id.clone()));
+            } else if let (Some(removed), Some(row)) = (&step.removed, removed_row) {
+                steps.push(Iso16757SelectionConstraintsStep::insert(removed.index, row));
             }
-            position
-        };
-        Self {
-            removed: self.inserted.iter().map(|inserted| inserted.index).collect(),
-            inserted: self.removed.iter().filter_map(|index| base.get(*index).map(|row| Iso16757SelectionConstraintsInserted { index: *index, row: row.clone() })).collect(),
         }
+        steps.reverse();
+        Self { steps }
     }
 
     pub(super) fn absorb_rows(&mut self, other: Self) {
-        let origin_base = |position: usize| -> Option<usize> {
-            if self.inserted.iter().any(|inserted| inserted.index == position) {
-                return None;
-            }
-            let mut base_index = position - self.inserted.iter().filter(|inserted| inserted.index < position).count();
-            for removed in &self.removed {
-                if *removed <= base_index {
-                    base_index += 1;
-                }
-            }
-            Some(base_index)
-        };
-        let mut dropped: Vec<usize> = Vec::new();
-        let mut removed_base: Vec<usize> = Vec::new();
-        for position in &other.removed {
-            match origin_base(*position) {
-                Some(base_index) => removed_base.push(base_index),
-                None => dropped.push(*position),
-            }
-        }
-        let mut survivors: Vec<Iso16757SelectionConstraintsInserted> = Vec::new();
-        for inserted in std::mem::take(&mut self.inserted) {
-            if dropped.contains(&inserted.index) {
-                continue;
-            }
-            let mut position = inserted.index - other.removed.iter().filter(|removed| **removed < inserted.index).count();
-            for placed in &other.inserted {
-                if placed.index <= position {
-                    position += 1;
-                }
-            }
-            survivors.push(Iso16757SelectionConstraintsInserted { index: position, row: inserted.row });
-        }
-        survivors.extend(other.inserted);
-        survivors.sort_by_key(|inserted| inserted.index);
-        self.inserted = survivors;
-        self.removed.extend(removed_base);
-        self.removed.sort_unstable();
-        self.removed.dedup();
+        self.steps.extend(other.steps);
     }
-
 }
 
 /// 🔑️ A `part_number_inputs` entry: its map key and value.
@@ -300,6 +302,42 @@ impl Iso16757ScriptLimitsPatch {
             max_steps: self.max_steps.as_ref().map(|_| row.max_steps.clone()),
             max_recursion: self.max_recursion.as_ref().map(|_| row.max_recursion.clone()),
             timeout_ms: self.timeout_ms.as_ref().map(|_| row.timeout_ms.clone()),
+        }
+    }
+}
+
+#[cfg(test)]
+mod selection_id_tests {
+    use super::*;
+    use semio_s_artifact_norm_iso16757_model::{CatalogueValue, part_1::{ConstraintOperator, SelectionConstraint}};
+
+    fn row(id: &str) -> SelectionConstraint {
+        SelectionConstraint { id: id.into(), property_id: "prop-dn".into(), operator: ConstraintOperator::Equal, value: CatalogueValue::Decimal { value: 1.0 } }
+    }
+
+    #[test]
+    fn selection_edit_sequence_agrees_with_neutral_cases_and_restores_accepted_bases() {
+        #[derive(serde::Deserialize)]
+        struct Vector {
+            name: String,
+            base: Vec<String>,
+            steps: Vec<Iso16757SelectionConstraintsStep>,
+            expected: Option<Vec<String>>,
+        }
+        let vectors: Vec<Vector> = serde_json::from_str(include_str!("../🧪️tests/🔬️unit/selection-sequence.json")).unwrap();
+        for vector in vectors {
+            let base: Vec<_> = vector.base.iter().map(|id| row(id)).collect();
+            let delta = Iso16757SelectionConstraintsRows { steps: vector.steps };
+            let result = delta.apply_rows(&base);
+            assert_eq!(result.as_ref().ok().map(|rows| rows.iter().map(|row| row.id.clone()).collect::<Vec<_>>()), vector.expected, "{}", vector.name);
+            if let Ok(applied) = result {
+                assert_eq!(delta.inverse_rows(&base).apply_rows(&applied).unwrap(), base, "{}", vector.name);
+            }
+            let mut composed = Iso16757SelectionConstraintsRows::default();
+            for step in &delta.steps {
+                composed.absorb_rows(Iso16757SelectionConstraintsRows { steps: vec![step.clone()] });
+            }
+            assert_eq!(composed, delta, "{}", vector.name);
         }
     }
 }

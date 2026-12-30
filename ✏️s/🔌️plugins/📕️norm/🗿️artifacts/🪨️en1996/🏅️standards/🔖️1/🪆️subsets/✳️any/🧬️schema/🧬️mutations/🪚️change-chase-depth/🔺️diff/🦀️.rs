@@ -5,8 +5,8 @@ use semio_s_artifact_norm_en1996_diff::{En1996ChaseDelta, En1996ChasePatch, En19
 use semio_s_artifact_norm_en1996_model::En1996Snapshot;
 
 pub fn diff(payload: &ChangeChaseDepth, base: &En1996Snapshot) -> protocol::MutationOutcome<En1996Diff> {
-    if !payload.new_depth_m.is_finite() {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "The value must be finite.", Vec::<String>::new());
+    if let Some(reason) = semio_s_artifact_norm_en1996_model::input_bounds::above_zero("WallChase", "depthM", &payload.id, payload.new_depth_m) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", reason, Vec::<String>::new());
     }
     let Some(r0) = base.chases.iter().find(|row| row.id == payload.id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Chase {} does not exist.", payload.id), [payload.id.clone()]);

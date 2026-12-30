@@ -1,7 +1,17 @@
 import {spawnSync} from "node:child_process";
 import {constants} from "node:os";
 import {sayBootstrapV1} from "../../../📖️texts/🟦️.ts";
-import {processPidExistsV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import {processIdentityOfV1, processIdentityVerdictV1, readDarwinProcessStartV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+
+import {readLinuxProcessOwnerV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🐧️linux/🟦️.ts";
+import {readWindowsProcessStartNativeV1} from "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts";
+
+/** 🕰️ Reads precise native birth data without a coarse process-table fallback. */
+export function readCleanupProcessStartV1(pid,platform=process.platform){
+ if(platform!==process.platform)return "unknown";
+ if(platform==="linux"){const owner=readLinuxProcessOwnerV1(pid);return typeof owner==="object"&&!owner.exiting?owner.startMs:typeof owner==="string"?owner:"unknown";}
+ return (platform==="darwin"?readDarwinProcessStartV1(pid,platform):platform==="win32"?readWindowsProcessStartNativeV1(pid):undefined)??"unknown";
+}
 
 const sleep=milliseconds=>new Promise(accept=>setTimeout(accept,milliseconds));
 
@@ -20,17 +30,22 @@ export function descendantsOfV1(root,table){
 }
 
 /** 👁️ Remembers every descendant of this task while it runs, because an orphan is reparented and no longer reaches its task through the parent table. */
-export function watchDescendantsV1(root=process.pid,intervalMilliseconds=2000,read=readProcessTableV1){
- const seen=new Set,sample=()=>{for(const pid of descendantsOfV1(root,read()))seen.add(pid);},timer=setInterval(sample,intervalMilliseconds);timer.unref?.();
+export function watchDescendantsV1(root=process.pid,intervalMilliseconds=2000,read=readProcessTableV1,readStart=readCleanupProcessStartV1){
+ const seen=new Map,sample=()=>{const candidates=descendantsOfV1(root,read()),observed=[];for(const pid of candidates){if(seen.has(pid))continue;const identity=processIdentityOfV1(pid,readStart);if(identity)observed.push(identity);}const confirmed=descendantsOfV1(root,read());for(const identity of observed)if(confirmed.has(identity.pid)&&processIdentityVerdictV1(identity,readStart(identity.pid,process.platform),0)==="same")seen.set(identity.pid,identity);},timer=setInterval(sample,intervalMilliseconds);timer.unref?.();
  return {seen,sample,stop:()=>clearInterval(timer)};
 }
 
-/** 🔪️ Cancels the live ones of the remembered descendants, then force-ends the rest, and returns those still alive. */
-export async function cancelDescendantsV1(seen,graceMilliseconds=5000,exists=processPidExistsV1,platform=process.platform,run=spawnSync){
- const live=()=>[...seen].filter(pid=>pid!==process.pid&&exists(pid)),end=(pid,signal)=>{if(platform==="win32")run("taskkill",["/PID",String(pid),"/T","/F"],{stdio:"ignore"});else try{process.kill(pid,signal);}catch{}};
- for(const pid of live())end(pid,"SIGTERM");
+/** 🪪️ Returns only remembered processes whose birth identity remains readable and unchanged. */
+export function liveDescendantsV1(seen,readStart=readCleanupProcessStartV1,platform=process.platform){
+ return [...seen.values()].filter(identity=>identity.pid!==process.pid&&processIdentityVerdictV1(identity,readStart(identity.pid,platform),0)==="same").map(identity=>identity.pid);
+}
+
+/** 🔪️ Cancels only processes whose remembered birth identity still matches. */
+export async function cancelDescendantsV1(seen,graceMilliseconds=5000,readStart=readCleanupProcessStartV1,platform=process.platform,end=(pid,signal)=>{if(platform==="win32")spawnSync("taskkill",["/PID",String(pid),"/F"],{stdio:"ignore"});else try{process.kill(pid,signal);}catch{}}){
+ const live=()=>liveDescendantsV1(seen,readStart,platform),terminate=signal=>{for(const pid of live())if(liveDescendantsV1(new Map([[pid,seen.get(pid)]]),readStart,platform).length)end(pid,signal);};
+ terminate("SIGTERM");
  for(const deadline=Date.now()+graceMilliseconds;live().length&&Date.now()<deadline;)await sleep(50);
- for(const pid of live())end(pid,"SIGKILL");
+ terminate("SIGKILL");
  for(const deadline=Date.now()+1000;live().length&&Date.now()<deadline;)await sleep(50);
  return live();
 }
@@ -43,7 +58,7 @@ export async function surfaceOwnerFailureV1(context,{result,error,watcher,grace}
  watcher.sample();watcher.stop();
  if(error!==undefined)sayBootstrapV1("nx.owner-task-threw",{task,error:describeErrorV1(error)},"error");
  if(result?.success===false){const status=Number.isInteger(result.code)?result.code:-1,name=status>128?Object.entries(constants.signals).find(([,number])=>number===status-128)?.[0]:undefined;sayBootstrapV1("nx.owner-task-failed",{task,status,signal:name?` (signal ${name})`:""},"error");}
- const alive=[...watcher.seen].filter(pid=>pid!==process.pid&&processPidExistsV1(pid));
+ const alive=liveDescendantsV1(watcher.seen);
  if(alive.length===0)return;
  sayBootstrapV1("nx.owner-task-orphans",{task,count:alive.length,pids:alive.join(",")},"error");
  const left=await cancelDescendantsV1(watcher.seen,grace);

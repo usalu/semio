@@ -1,0 +1,514 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 1c97c7375c84f3fe52560afc397f51f5fc739c0f..f323309024902583e42ad33665014e5083885fed 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -9081,6 +9081,7 @@ dependencies = [
+  "semio-framework-replica-engine-base",
+  "semio-framework-replica-engine-persist",
+  "semio-framework-replica-entry",
++ "semio-framework-replica-git",
+  "semio-framework-replica-journal",
+  "semio-framework-replica-lock",
+  "semio-framework-replica-tiers",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/▶️run/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/▶️run/🦀️.rs
+index ccb76aae369a0bdd6db4e8cd290b65fc2b944c3b..a5318bfc44e25149738b8f8400e308a8b6f0eb97 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/▶️run/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/▶️run/🦀️.rs
+@@ -2,8 +2,10 @@
+ //! @see ../🧬️schema/🔣️.json `Exit`
+ 
+ use super::{declared, locate, notice_languages, parse, Context, Voice};
+-use semio_framework_replica_daemon::{run as start_daemon, Exit, Options};
++use semio_framework_replica_daemon::{run as start_daemon, Exit, Host, Options};
++use semio_framework_replica_git::daemons::SystemReapPorts;
+ use serde_json::Value;
++use std::sync::Arc;
+ 
+ #[path = "🛑️stop/🦀️.rs"]
+ mod stop;
+@@ -42,6 +44,6 @@ pub fn run(context: &mut Context<'_>, args: &[String]) -> Result<i32, String> {
+     stop::install();
+     let asked = context.cancelled;
+     let either = || asked() || stop::requested();
+-    let code = run_with(&mut Context { root: context.root.clone(), environment: context.environment, cancelled: &either, write: &mut *context.write, notice: &mut *context.notice }, args, &|options, cancelled, emit| start_daemon(options, cancelled, emit))?;
++    let code = run_with(&mut Context { root: context.root.clone(), environment: context.environment, cancelled: &either, write: &mut *context.write, notice: &mut *context.notice }, args, &|options, cancelled, emit| start_daemon(options, Some(Host { reaper: Arc::new(SystemReapPorts), environment: std::env::vars().collect() }), cancelled, emit))?;
+     Ok(if code == 0 && either() { declared("Exit")["cancelled"].as_i64().unwrap_or(130) as i32 } else { code })
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust/Cargo.toml
+index c908153003ec9f079a8839253752df2a3d893429..60bf8659489c1252a1d1f8a93d487cf03e5ca9a8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust/Cargo.toml
+@@ -35,6 +35,7 @@ semio-framework-replica-delete-breaker = { path = "../../../../../../🤝️shar
+ semio-framework-replica-tiers = { path = "../../../../../../🤝️shared-worktree/🎣️tiers/📦️packages/🦀️rust" }
+ semio-framework-replica-undo = { path = "../../../../../../🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust" }
+ semio-framework-replica-journal = { path = "../../../../../../🤝️shared-worktree/📒️journal/📦️packages/🦀️rust" }
++semio-framework-replica-git = { path = "../../../../../../🤝️shared-worktree/🌿️git/📦️packages/🦀️rust" }
+ semio-framework-process-identity = { path = "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+ semio-framework-runtime-language = { path = "../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+ semio-framework-schema-validator.workspace = true
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🖥️machine-ports/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🖥️machine-ports/🔣️.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..a6dafd9c8944c845898b2ba5dc60eeaa10def967
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🖥️machine-ports/🔣️.json
+@@ -0,0 +1,90 @@
++{
++ "scopes": [
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree",
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs"
++ ],
++ "places": [
++  {
++   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/▶️run/🦀️.rs",
++   "calls": 2,
++   "reason": "the entry of the program: the only place that hands the machine to the daemon"
++  },
++  {
++   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧯️daemons/🦀️.rs",
++   "calls": 7,
++   "reason": "the ports themselves: listing, age and end of git file system monitors"
++  },
++  {
++   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs",
++   "calls": 2,
++   "reason": "reads the memory of the test process itself"
++  },
++  {
++   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs",
++   "calls": 2,
++   "reason": "a handover ends the daemon named by the lock of the same worktree, only when asked for"
++  },
++  {
++   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔓️index-lock/🦀️.rs",
++   "calls": 3,
++   "reason": "only reads the process table before a stale index lock is judged"
++  },
++  {
++   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🗑️ledger/🦀️.rs",
++   "calls": 1,
++   "reason": "only reads the name of the machine"
++  },
++  {
++   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🦀️.rs",
++   "calls": 2,
++   "reason": "ends the mesh installer it started itself"
++  },
++  {
++   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs",
++   "calls": 1,
++   "reason": "ends a sidecar it started itself"
++  },
++  {
++   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🦀️.rs",
++   "calls": 2,
++   "reason": "asks for and ends a process the test started itself"
++  }
++ ],
++ "cases": [
++  {
++   "name": "the real ports named in a daemon loop",
++   "source": "daemons::reap(&SystemReapPorts, settle, confirm, grace, &|| false)",
++   "calls": 1
++  },
++  {
++   "name": "a kill of its own",
++   "source": "Command::new(\"kill\").args([\"-TERM\", pid])",
++   "calls": 1
++  },
++  {
++   "name": "a listing through a helper",
++   "source": "output(\"ps\", &[\"-axo\", \"pid=\"])",
++   "calls": 1
++  },
++  {
++   "name": "a service manager over two lines",
++   "source": "std::process::Command::new(\n    \"launchctl\")",
++   "calls": 1
++  },
++  {
++   "name": "ports that were handed in",
++   "source": "daemons::reap(&*reaper, settle, confirm, grace, &|| false)",
++   "calls": 0
++  },
++  {
++   "name": "a tool that stays in the worktree",
++   "source": "Command::new(\"python3\").arg(script)",
++   "calls": 0
++  },
++  {
++   "name": "a word in a text",
++   "source": "let reason = \"kill\";",
++   "calls": 0
++  }
++ ]
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🖥️machine-ports/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🖥️machine-ports/🟦️.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..735145ff15a8b755ec0cd3e1ae3d871e0b3d7318
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🖥️machine-ports/🟦️.test.ts
+@@ -0,0 +1,31 @@
++import {expect,test} from "bun:test";
++import {readdirSync,readFileSync} from "node:fs";
++import {join,relative,sep} from "node:path";
++import fixture from "./🔣️.json";
++
++const root=join(import.meta.dir,...Array<string>(8).fill(".."));
++const skipped=new Set(["node_modules","🗑️generated","target",".git",".cache"]);
++const reach=/\bSystemReapPorts\b|(?:Command::new|\b(?:output|run|signal))\(\s*"(?:ps|kill|pkill|killall|lsof|launchctl|systemctl|taskkill|powershell\.exe|hostname|osascript)"/gu;
++
++/** 🖥️ How often a Rust source reaches the processes or services of the machine. */
++export function machineCallsV1(source:string):number{return source.match(reach)?.length??0;}
++
++test("the scan tells calls to the machine from other words",()=>{
++ for(const row of fixture.cases)expect(machineCallsV1(row.source),row.name).toBe(row.calls);
++});
++
++test("only the listed places of the replica reach the processes of the machine",()=>{
++ const found:Record<string,number>={};
++ const walk=(directory:string):void=>{
++  for(const entry of readdirSync(directory,{withFileTypes:true})){
++   if(skipped.has(entry.name))continue;
++   const path=join(directory,entry.name);
++   if(entry.isDirectory()){walk(path);continue;}
++   if(!entry.name.endsWith(".rs"))continue;
++   const calls=machineCallsV1(readFileSync(path,"utf8"));
++   if(calls>0)found[relative(root,path).split(sep).join("/")]=calls;
++  }
++ };
++ for(const scope of fixture.scopes)walk(join(root,...scope.split("/")));
++ expect(found).toEqual(Object.fromEntries(fixture.places.map(row=>[row.file,row.calls])));
++},60_000);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🔣️.json
+index 12be591e6e072bd54f42ab7ac9839183dfc6a4de..a8b044a9aed76fb9c9ba3b446479da0017c7104a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🔣️.json
+@@ -223,7 +223,6 @@
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts": 2,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🟦️.ts": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🌿️git/🦀️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧩️providers/🧪️tests/🌿️git-version-control/🟦️.ts": 1
+  },
+  "exempt": [
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs
+index 62c00aa943c5abde8bfff5260663b81ed7e80351..f926b1cfeda3c8b52efd7bc62fe04f51e961abbd 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs
+@@ -5,14 +5,14 @@
+ use semio_framework_replica_engine::{stage::HealSweep, Replica};
+ use semio_framework_replica_engine_refresh::stage::Hosted;
+ use semio_framework_replica_git::{
+-    daemons::{self, ReapPass, SystemReapPorts},
++    daemons::{self, ReapPass, ReapPorts},
+     heal::{git_broken, repair_git_config, repair_git_shallow},
+     runner::Process,
+     stage::{index_signature, stage_health, GitState, Host, Observer, Say, Stage},
+     stage_retry_delay,
+ };
+ use serde_json::{json, Value};
+-use std::{cell::Cell, collections::BTreeSet, sync::{mpsc::{channel, Receiver, TryRecvError}, LazyLock}};
++use std::{cell::Cell, collections::BTreeSet, sync::{Arc, mpsc::{channel, Receiver, TryRecvError}, LazyLock}};
+ 
+ const TEXTS: &str = include_str!("📖️texts/🔣️.json");
+ 
+@@ -57,12 +57,13 @@ pub struct Glue {
+     full: bool,
+     reap_at: u64,
+     reaping: Option<Receiver<ReapPass>>,
++    reaper: Option<Arc<dyn ReapPorts + Send + Sync>>,
+ }
+ 
+ impl Glue {
+-    /// 🌿️ A glue that starts its checks one interval after `now`.
+-    pub fn new(now: u64) -> Self {
+-        Self { stage: Stage::default(), runner: Process, signature: None, poll_at: 0, retry_at: 0, attempts: 0, check_at: 0, heal_at: now + HEAL_MILLISECONDS, stage_heal: now + STAGE_HEAL_MILLISECONDS, shallow_at: 0, shallow: false, broken: None, heal: None, noted: BTreeSet::new(), full: false, reap_at: 0, reaping: None }
++    /// 🌿️ A glue that starts its checks one interval after `now`; without a `reaper` it ends no process.
++    pub fn new(now: u64, reaper: Option<Arc<dyn ReapPorts + Send + Sync>>) -> Self {
++        Self { stage: Stage::default(), runner: Process, signature: None, poll_at: 0, retry_at: 0, attempts: 0, check_at: 0, heal_at: now + HEAL_MILLISECONDS, stage_heal: now + STAGE_HEAL_MILLISECONDS, shallow_at: 0, shallow: false, broken: None, heal: None, noted: BTreeSet::new(), full: false, reap_at: 0, reaping: None, reaper }
+     }
+ 
+     /// 🔁️ Whether a repair asks for a full walk; asking again clears the request.
+@@ -129,10 +130,11 @@ impl Glue {
+             }
+         }
+         if self.reaping.is_some() || now < self.reap_at || cfg!(windows) { return; }
++        let Some(reaper) = self.reaper.clone() else { return };
+         self.reap_at = now + daemons::reaping_milliseconds("checkMilliseconds");
+         let (sender, receiver) = channel();
+         let (settle, confirm, grace) = (daemons::reaping_milliseconds("settleMilliseconds"), daemons::reaping_milliseconds("confirmMilliseconds"), daemons::reaping_milliseconds("graceMilliseconds"));
+-        if std::thread::Builder::new().name("fsmonitor-reap".to_owned()).spawn(move || { let _ = sender.send(daemons::reap(&SystemReapPorts, settle, confirm, grace, &|| false)); }).is_ok() { self.reaping = Some(receiver); }
++        if std::thread::Builder::new().name("fsmonitor-reap".to_owned()).spawn(move || { let _ = sender.send(daemons::reap(&*reaper, settle, confirm, grace, &|| false)); }).is_ok() { self.reaping = Some(receiver); }
+     }
+ 
+     /// 🩺️ On every turn the paced drain of loose objects a kept pack holds (`drain_loose_step`); every thirty seconds: whether git can read the repository (repairing a config it cannot parse and a shallow marker), the stage health, and the sweep of the shared git paths every ten minutes or at once when something is wrong.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
+index 17f5cf73582e909aa71b61ff70fed9466eea62b0..85b6ef9c67a772b5a86416471b2c4fa71f0610d9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
+@@ -10,7 +10,7 @@ use semio_framework_process_js_runtime as js_runtime;
+ use semio_framework_replica_sidecars::{check_health, gate_open, protocol as sidecar_protocol, Retirement, slots::{Facts, Gate, Sidecars}, Settings as SidecarSettings};
+ use semio_framework_replica_supervisor::{code, code_share_step, code_snapshot_directory, code_stale_milliseconds, policy, seal_companions, seal_roles, retryable, History, Action, Rule, Watch};
+ use serde_json::{json, Value};
+-use std::{collections::{BTreeSet, HashMap}, fs, io, path::{Component, Path, PathBuf}, process::{Command, Stdio}, sync::{mpsc::{channel, Receiver}, Arc, LazyLock}, thread, time::{Duration, Instant, SystemTime}};
++use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs, io, path::{Component, Path, PathBuf}, process::{Command, Stdio}, sync::{mpsc::{channel, Receiver}, Arc, LazyLock}, thread, time::{Duration, Instant, SystemTime}};
+ 
+ const TEXTS: &str = include_str!("📖️texts/🔣️.json");
+ static MESSAGES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(TEXTS).expect("supervise texts")["messages"].clone());
+@@ -58,17 +58,18 @@ impl Timing {
+ 
+ /// 🔧️ What the supervision is switched on for: the entry directory (set when the service shim started the daemon, or by `SEMIO_FLEET_ENTRY_DIR`) and the self-restart (switched off by `SEMIO_FLEET_RESTART=off`).
+ #[derive(Clone, Debug)]
+-pub struct Config { pub entry: Option<PathBuf>, pub restart: bool, pub rule: Rule, pub timing: Timing, pub runtime: Option<PathBuf>, pub exe: Option<PathBuf> }
++pub struct Config { pub entry: Option<PathBuf>, pub restart: bool, pub rule: Rule, pub timing: Timing, pub runtime: Option<PathBuf>, pub exe: Option<PathBuf>, pub environment: BTreeMap<String, String> }
+ 
+ impl Config {
+     /// 🔧️ Reads the configuration from the environment (`SEMIO_FLEET_RESTART_STABLE_MS`, `SEMIO_FLEET_RESTART_DEFER_MS` set the rule).
+-    pub fn from_environment(environment: &dyn Fn(&str) -> Option<String>) -> Self {
++    pub fn from_environment(given: BTreeMap<String, String>) -> Self {
++        let environment = |name: &str| given.get(name).cloned();
+         let number = |name: &str| environment(name).and_then(|text| text.parse::<u64>().ok());
+         let mut rule = Rule::standard();
+         if let Some(stable) = number("SEMIO_FLEET_RESTART_STABLE_MS") { rule.stable = stable; }
+         if let Some(limit) = number("SEMIO_FLEET_RESTART_DEFER_MS") { rule.defer_limit = limit; }
+         let entry = environment("SEMIO_FLEET_ENTRY_DIR").map(PathBuf::from).or_else(|| (environment("SEMIO_FLEET_ENTRY").as_deref() == Some("boot")).then(entry::own_directory));
+-        Self { entry, restart: environment("SEMIO_FLEET_RESTART").as_deref() != Some("off"), rule, timing: Timing::standard(), runtime: js_runtime::runtime(environment), exe: None }
++        Self { entry, restart: environment("SEMIO_FLEET_RESTART").as_deref() != Some("off"), rule, timing: Timing::standard(), runtime: js_runtime::runtime(&environment), exe: None, environment: given }
+     }
+ }
+ 
+@@ -206,10 +207,10 @@ fn exe_stat(exe: &Path) -> Option<(u64, SystemTime)> { fs::metadata(exe).ok().an
+ fn load_sidecars(config: &Config, worktree: &Path, store: &Path, origin: &str, group: &str) -> Option<Sidecars> {
+     let topology: Value = serde_json::from_str(&fs::read_to_string(MODULE.split('/').fold(worktree.to_owned(), |base, part| base.join(part)).join("🗺️topology").join("🔣️.json")).ok()?).ok()?;
+     let settings = SidecarSettings::from_json(&topology["sidecars"]).ok()?;
+-    let environment = |name: &str| std::env::var(name).ok();
++    let environment = |name: &str| config.environment.get(name).cloned();
+     let runtime = config.runtime.clone().or_else(|| js_runtime::runtime(&environment))?;
+     let facts = Facts { worktree: worktree.to_owned(), store: store.to_owned(), origin: origin.to_owned(), group: group.to_owned(), platform: platform().to_owned() };
+-    Some(Sidecars::new(settings, facts, runtime, std::env::var("SEMIO_FLEET_SIDECARS").ok(), std::env::vars().collect()))
++    Some(Sidecars::new(settings, facts, runtime, environment("SEMIO_FLEET_SIDECARS"), config.environment.clone().into_iter().collect()))
+ }
+ 
+ /// ⏲️ How long a daemon without sidecars waits before it reads the topology of its worktree again.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs
+index 409972a235e31e07af04f27c7e72a69befe07603..386671d2e6e76d8ac9baacd92b7d4d67ae97b8ab 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs
+@@ -13,7 +13,7 @@ fn scratch(name: &str) -> PathBuf {
+ fn fast() -> Config {
+     let mut rule = Rule::standard();
+     (rule.stable, rule.jitter_span, rule.minimum_uptime, rule.busy_cap) = (30, 0, 0, 100);
+-    Config { entry: None, restart: true, rule, timing: Timing { heartbeat: 10, self_check: 2000, retry: 60_000, seal_after: u64::MAX, publish_after: u64::MAX, share_after: u64::MAX, share_every: u64::MAX, code_stale: 0, entry_first: u64::MAX, entry_every: u64::MAX, health: 100, code_keep: 4, native_after: u64::MAX, native_every: u64::MAX }, runtime: None, exe: None }
++    Config { entry: None, restart: true, rule, timing: Timing { heartbeat: 10, self_check: 2000, retry: 60_000, seal_after: u64::MAX, publish_after: u64::MAX, share_after: u64::MAX, share_every: u64::MAX, code_stale: 0, entry_first: u64::MAX, entry_every: u64::MAX, health: 100, code_keep: 4, native_after: u64::MAX, native_every: u64::MAX }, runtime: None, exe: None, environment: std::env::var("PATH").ok().map(|path| ("PATH".to_owned(), path)).into_iter().collect() }
+ }
+ 
+ fn program(path: &Path, body: &str) {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+index 7d7ae6cd288c4156b88809b65adedf0248c645ce..7396f4a0e2629d361f6acd0d1a328c12a54ae89b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -9,6 +9,7 @@ use semio_framework_replica_engine_base::{Error as EngineError, Settings};
+ use semio_framework_replica_engine_follow::Budget;
+ use semio_framework_replica_engine_refresh::{drift::Drift, follow::Follow, publish::Publish, reassert::Reassert};
+ use semio_framework_replica_tiers::Tier;
++use semio_framework_replica_git::daemons::ReapPorts;
+ use semio_framework_replica_lock::{acquire, hand_over, paths, wall_ms, Paths, Refusal};
+ use serde_json::{json, Value};
+ use std::{collections::{BTreeMap, BTreeSet}, fs, io, path::{Path, PathBuf}, rc::Rc, sync::{atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering}, Arc, LazyLock}, time::{Duration, Instant}};
+@@ -60,6 +61,9 @@ pub fn notice(event: &str, key: &str, variables: &[(&str, String)]) -> Value {
+ /// 🔧️ What the daemon needs to start.
+ pub struct Options { pub worktree: PathBuf, pub store: Option<PathBuf>, pub handover: bool, pub walk_seconds: Option<u64>, pub exit_after_walk: bool, pub sealed_only: bool }
+ 
++/// 🖥️ What the daemon may reach beyond its worktree and its store: the processes of the machine that it may end and the environment it was started with. Only the program's entry hands one in; without it the daemon ends no process and sees an empty environment, so a test cannot reach the machine it runs on.
++pub struct Host { pub reaper: Arc<dyn ReapPorts + Send + Sync>, pub environment: BTreeMap<String, String> }
++
+ /// 🪪️ The identity of a machine from `.cache/f/machine.json`.
+ pub struct Machine { pub origin: String, pub group: String, pub store: PathBuf, pub key: Option<String> }
+ 
+@@ -216,8 +220,9 @@ fn walk_trust_start(started: u64, uninterrupted: bool, held: bool, published: u6
+     (uninterrupted && !held && published == 0 && deleted == 0 && settled).then_some(started)
+ }
+ 
+-pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<Exit, String> {
++pub fn run(options: &Options, host: Option<Host>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<Exit, String> {
+     let worktree = options.worktree.clone();
++    let (reaper, environment) = host.map_or((None, BTreeMap::new()), |host| (Some(host.reaper), host.environment));
+     let Some(machine) = read_machine(&worktree)? else { emit(notice("error", "daemon.identity", &[])); return Ok(Exit::Refused) };
+     let store = options.store.clone().unwrap_or_else(|| machine.store.clone());
+     let local: Paths = paths(&worktree);
+@@ -235,7 +240,7 @@ pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut
+     let guard = if options.handover { hand_over(&local, &machine.origin, pace("handoverMilliseconds"), cancelled, &mut stop_holder) } else { acquire(&local, &machine.origin, cancelled) };
+     let guard = match guard { Ok(guard) => guard, Err(Refusal::Busy(pid)) => { emit(notice("blocked", "daemon.busy", &[("pid", pid.to_string())])); return Ok(Exit::Busy) } Err(Refusal::Cancelled) => return Ok(Exit::Cancelled), Err(Refusal::Io(error)) => return Err(error.to_string()) };
+     let settings = Settings { worktree: worktree.clone(), store: store.clone(), origin: machine.origin.clone(), group: machine.group.clone(), key: machine.key.clone(), modeless: cfg!(windows), now: Rc::new(wall_ms), kill: None };
+-    let mut beat = beat::Beat::open(&|name| std::env::var(name).ok(), &worktree);
++    let mut beat = beat::Beat::open(&|name| environment.get(name).cloned(), &worktree);
+     phase.mark("state-load");
+     let mut replica = match Replica::open(settings) {
+         Ok(replica) => replica,
+@@ -250,7 +255,7 @@ pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut
+     if let Some(beat) = &beat { beat.ready(false); }
+     let pulse = beat.as_ref().map(beat::Beat::pulse);
+     if let Some(pulse) = &pulse { phase.attach(pulse.clone()); }
+-    let config = supervise::Config::from_environment(&|name| std::env::var(name).ok());
++    let config = supervise::Config::from_environment(environment.clone());
+     { let phase = phase.clone(); replica.marker = Some(Box::new(move |step| phase.mark(step))); }
+     phase.mark("fleet-open");
+     let mut fleet = fleet::Fleet::open(&replica, config.entry.clone(), phase.clone(), early.clone());
+@@ -273,7 +278,7 @@ pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut
+     let mut supervision = supervise::Supervision::open(config, &worktree, &store, &machine.origin, &machine.group, &code, std::sync::Arc::new(report::code_digest), wall_ms());
+     let mut tree = epoch::Epoch::open(&worktree, &machine.origin);
+     replica.read_in_background();
+-    let outcome = turns(options, &mut replica, &local, &code, &mut supervision, &mut fleet, pulse.as_ref(), &mut tree, &phase, cancelled, emit);
++    let outcome = turns(options, reaper, &mut replica, &local, &code, &mut supervision, &mut fleet, pulse.as_ref(), &mut tree, &phase, cancelled, emit);
+     finished.store(true, Ordering::Relaxed);
+     tree.close();
+     supervision.close(wall_ms());
+@@ -368,7 +373,7 @@ fn record_pending_paths(paths: impl IntoIterator<Item = String>, pending: &mut B
+     events
+ }
+ 
+-fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
++fn turns(options: &Options, reaper: Option<Arc<dyn ReapPorts + Send + Sync>>, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
+     let (worktree, origin) = (replica.settings.worktree.clone(), replica.settings.origin.clone());
+     let walk_every = options.walk_seconds.unwrap_or(pace("walkSeconds")) * 1000;
+     let mut clock = Clock { drift: 0, git: 0, follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0, duties: 0 };
+@@ -392,7 +397,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
+     let mut modes = Value::Null;
+     let mut changes = report::ChangeMeter::default();
+     let mut live_cut = report::LiveCut::default();
+-    let mut git = git_glue::Glue::new(wall_ms());
++    let mut git = git_glue::Glue::new(wall_ms(), reaper);
+     let (mut watched, opened) = tiers::Tiers::open(replica);
+     let mut seal = SealRecheck::new(wall_ms(), pace("sealRecheckMilliseconds"), { let (store, code) = (replica.settings.store.clone(), code.to_owned()); Arc::new(move || semio_framework_replica_native::sealed(&store, &code, &report::code_digest())) });
+     for line in opened { emit(line); }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs
+index 9b26a69c83bafdd7bd5d0167eff07a97453762e6..e06ab48c906936131f72f4f1fe63fb0dd9c4c003 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs
+@@ -51,7 +51,7 @@ fn play(scenario: &Value) {
+     for origin in ["g1-server", "g1-m01"] {
+         let root = temp(origin);
+         let settings = Settings { worktree: root.clone(), store: store.clone(), origin: origin.to_owned(), group: "g1".into(), key: None, modeless: false, now: { let clock = clock.clone(); Rc::new(move || clock.get()) }, kill: None };
+-        people.insert(origin.to_owned(), Machine { replica: Replica::open(settings).unwrap(), glue: Glue::new(0), root });
++        people.insert(origin.to_owned(), Machine { replica: Replica::open(settings).unwrap(), glue: Glue::new(0, None), root });
+     }
+     let quiet = &mut |_: Value| {};
+     for step in scenario["steps"].as_array().unwrap() {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+index 76a02f4eb410c9c0cf1cf463a1d8457ae482de8d..5497dbcb75693c9a1814c2b5e2ae55f65374dcc9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -34,7 +34,7 @@ pub fn start_walking(worktree: &Path, walk_seconds: u64) -> Running {
+     let stop = Arc::new(AtomicBool::new(false));
+     let events = Arc::new(Mutex::new(Vec::new()));
+     let (flag, sink, root) = (stop.clone(), events.clone(), worktree.to_owned());
+-    let handle = std::thread::spawn(move || run(&Options { worktree: root, store: None, handover: false, walk_seconds: Some(walk_seconds), exit_after_walk: false, sealed_only: false }, &|| flag.load(Ordering::Relaxed), &mut |event| sink.lock().unwrap().push(event)));
++    let handle = std::thread::spawn(move || run(&Options { worktree: root, store: None, handover: false, walk_seconds: Some(walk_seconds), exit_after_walk: false, sealed_only: false }, None, &|| flag.load(Ordering::Relaxed), &mut |event| sink.lock().unwrap().push(event)));
+     Running { stop, handle: Some(handle), events }
+ }
+ 
+@@ -162,7 +162,7 @@ fn a_second_daemon_on_the_same_worktree_is_refused_and_a_missing_identity_stops_
+     assert_eq!(second.finish().0, Ok(Exit::Busy));
+     assert_eq!(first.finish().0, Ok(Exit::Stopped));
+     let bare = temp("bare");
+-    assert_eq!(run(&Options { worktree: bare, store: None, handover: false, walk_seconds: None, exit_after_walk: false, sealed_only: false }, &|| true, &mut |_| {}), Ok(Exit::Refused));
++    assert_eq!(run(&Options { worktree: bare, store: None, handover: false, walk_seconds: None, exit_after_walk: false, sealed_only: false }, None, &|| true, &mut |_| {}), Ok(Exit::Refused));
+     assert!(read_machine(&temp("none")).unwrap().is_none());
+ }
+ 
+@@ -398,7 +398,7 @@ fn the_activity_record_exists_before_the_state_is_loaded_and_names_the_stage_the
+     let _serial = serial();
+     let (store, a, _b) = world();
+     fs::write(a.join(".cache").join("f").join("state.ckp"), vec![0u8; 64]).unwrap();
+-    let outcome = run(&Options { worktree: a.clone(), store: None, handover: false, walk_seconds: None, exit_after_walk: false, sealed_only: false }, &|| true, &mut |_| {});
++    let outcome = run(&Options { worktree: a.clone(), store: None, handover: false, walk_seconds: None, exit_after_walk: false, sealed_only: false }, None, &|| true, &mut |_| {});
+     let activity = semio_framework_attest::record::read_activity(&store, "a").unwrap_or_else(|| panic!("a start that never reached the loop still states its stage: {outcome:?}"));
+     assert!(["lock", "state-load"].contains(&activity["stage"].as_str().unwrap_or("")), "the stage of the start is named: {activity}");
+     assert!(activity["startedMs"].as_u64().is_some_and(|started| started > 0));
+@@ -690,7 +690,7 @@ fn a_daemon_started_after_hours_off_sends_new_files_with_the_changed_ones_and_ta
+             stop.get()
+         };
+         let options = Options { worktree: worktree.clone(), store: None, handover: false, walk_seconds: Some(1), exit_after_walk: false, sealed_only: false };
+-        run(&options, &cancelled, &mut |_| {}).unwrap();
++        run(&options, None, &cancelled, &mut |_| {}).unwrap();
+     };
+     let changed: Vec<String> = (0..20).map(|index| format!("app/importer-{index:02}.ts")).collect();
+     let added: Vec<String> = (0..20).map(|index| format!("zlib/module-{index:02}.ts")).collect();
+@@ -724,3 +724,37 @@ fn a_daemon_started_after_hours_off_sends_new_files_with_the_changed_ones_and_ta
+     assert!(last_added < first_changed + changed.len() + added.len(), "new and changed leave as one set: {rows:?}");
+     let _ = std::fs::remove_dir_all(&root);
+ }
++
++/// 👥️ A machine of the test's own: it lists one git file system monitor that serves nobody, records who was ended and reaches no real process.
++#[derive(Default)]
++struct Recorded { asked: std::sync::atomic::AtomicU64, ended: Mutex<Vec<u64>> }
++
++impl semio_framework_replica_git::daemons::ReapPorts for Recorded {
++    fn daemons(&self) -> Result<Vec<semio_framework_replica_git::daemons::Daemon>, String> { self.asked.fetch_add(1, Ordering::Relaxed); Ok(vec![semio_framework_replica_git::daemons::Daemon { pid: 0, repo: Some("/nobody".into()), bytes: None }]) }
++    fn runs(&self, _: &str) -> Option<bool> { Some(false) }
++    fn age(&self, _: u64) -> Option<u64> { Some(u64::MAX / 2) }
++    fn terminate(&self, pid: u64, _: u64, _: u64) -> bool { self.ended.lock().unwrap().push(pid); true }
++    fn sleep(&self, _: u64, _: &dyn Fn() -> bool) {}
++}
++
++#[test]
++fn only_the_ports_that_were_handed_in_end_a_process_and_without_them_none_is_asked_for() {
++    let (root, store) = (temp("host"), temp("host-store"));
++    machine(&root, &store, "a", "k");
++    let settings = semio_framework_replica_engine_base::Settings { worktree: root, store, origin: "a".into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(super::wall_ms), kill: None };
++    let mut replica = semio_framework_replica_engine::Replica::open(settings).unwrap();
++    let recorded = Arc::new(Recorded::default());
++    let mut without = super::git_glue::Glue::new(0, None);
++    let mut with = super::git_glue::Glue::new(0, Some(recorded.clone()));
++    let (mut quiet, mut said) = (Vec::new(), Vec::new());
++    for turn in 1..=200u64 {
++        without.watch(&mut replica, turn, &mut |event| quiet.push(event), &|| false);
++        with.watch(&mut replica, turn, &mut |event| said.push(event), &|| false);
++        if said.iter().any(|event: &Value| event["event"] == "repaired") { break; }
++        std::thread::sleep(Duration::from_millis(10));
++    }
++    let reaped = |events: &[Value]| events.iter().filter(|event| event["en"].as_str().is_some_and(|text| text.contains("/nobody"))).count();
++    if cfg!(windows) { assert_eq!(recorded.asked.load(Ordering::Relaxed), 0); return; }
++    assert_eq!((recorded.asked.load(Ordering::Relaxed), recorded.ended.lock().unwrap().clone(), reaped(&said)), (1, vec![0], 1));
++    assert_eq!(reaped(&quiet), 0);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🌿️git/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🌿️git/🦀️.rs
+index 4f9fb5bb6c3bde306b26d70fd10228c01fa404e7..0bcb9d119991f054b7003d48597c0060b3c1d3d6 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🌿️git/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🌿️git/🦀️.rs
+@@ -4,8 +4,13 @@
+ use super::{text, Rules};
+ use std::{fs, io, path::{Path, PathBuf}, process::{Command, Stdio}};
+ 
++const BINDINGS: [&str; 11] = ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX", "GIT_IMPLICIT_WORK_TREE", "GIT_SHALLOW_FILE", "GIT_GRAFT_FILE"];
++
++/// 🎯️ Asks git about the repository of `root` itself: an inherited `GIT_*` binding is dropped and a repository above is never found; a root without its own answers with the settings of the user.
+ fn ask(root: &Path, args: &[&str]) -> io::Result<Option<String>> {
+-    let answer = Command::new("git").arg("--no-optional-locks").args(args).current_dir(root).stdin(Stdio::null()).output()?;
++    let physical = fs::canonicalize(root)?;
++    let answer = BINDINGS.iter().fold(Command::new("git").args(physical.join(".git").exists().then_some("--git-dir=.git")).arg("--no-optional-locks").args(args).current_dir(root), |command, name| command.env_remove(name))
++        .env("GIT_CEILING_DIRECTORIES", physical.parent().unwrap_or(&physical)).stdin(Stdio::null()).output()?;
+     let line = String::from_utf8_lossy(&answer.stdout).trim_end_matches(['\r', '\n']).to_owned();
+     Ok((answer.status.success() && !line.is_empty()).then_some(line))
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🧪️tests/🦀️.rs
+index 1c390c35b6f94f996590f299f1ef1ce2bbdca56d..f8c458fbb656982db450b5e7866849f3823d55dc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🧪️tests/🦀️.rs
+@@ -132,3 +132,16 @@ fn a_real_checkout_is_walked_as_git_lists_it() {
+     let (ours, theirs) = (hidden.iter().collect::<HashSet<_>>(), folders.iter().collect::<HashSet<_>>());
+     println!("only walk {}\nonly git {}", only(&ours, &theirs), only(&theirs, &ours));
+ }
++
++#[test]
++fn a_folder_without_a_repository_never_takes_the_rules_of_the_one_above() {
++    let above = std::env::temp_dir().join(format!("walk-above-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
++    let inner = above.join("inner");
++    fs::create_dir_all(&inner).unwrap();
++    assert!(scoped(&above, &["init", "-q"]).status().unwrap().success());
++    fs::create_dir_all(above.join(".git/info")).unwrap();
++    fs::write(above.join(".git/info/exclude"), "of-the-one-above\n").unwrap();
++    assert!(git::rules(&above).unwrap().base.iter().any(|text| text.contains("of-the-one-above")));
++    assert!(!git::rules(&inner).unwrap().base.iter().any(|text| text.contains("of-the-one-above")));
++    fs::remove_dir_all(&above).unwrap();
++}

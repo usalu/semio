@@ -1,0 +1,119 @@
+{
+  "roots": [
+    {
+      "owner": "asset",
+      "field": "extensions",
+      "source": "{\"EXT_demo\":[[\"a\",\"b\"],[\"c\"]],\"EXT_demo\":\"duplicate\"}",
+      "members": [
+        [
+          "EXT_demo",
+          [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "c"
+            ]
+          ]
+        ],
+        [
+          "EXT_demo",
+          "duplicate"
+        ]
+      ],
+      "visits": [
+        {
+          "path": [
+            0,
+            0,
+            0
+          ],
+          "text": "a"
+        },
+        {
+          "path": [
+            0,
+            0,
+            1
+          ],
+          "text": "b"
+        },
+        {
+          "path": [
+            0,
+            1,
+            0
+          ],
+          "text": "c"
+        },
+        {
+          "path": [
+            1
+          ],
+          "text": "duplicate"
+        }
+      ]
+    },
+    {
+      "owner": "primitive",
+      "field": "extras",
+      "source": "{\"flags\":[\"yes\",\"no\"]}",
+      "members": [
+        [
+          "flags",
+          [
+            "yes",
+            "no"
+          ]
+        ]
+      ],
+      "visits": [
+        {
+          "path": [
+            0,
+            0
+          ],
+          "text": "yes"
+        },
+        {
+          "path": [
+            0,
+            1
+          ],
+          "text": "no"
+        }
+      ]
+    },
+    {
+      "owner": "document",
+      "field": "extensions",
+      "source": "{\"EXT_other\":[\"left\",\"right\"]}",
+      "members": [
+        [
+          "EXT_other",
+          [
+            "left",
+            "right"
+          ]
+        ]
+      ],
+      "visits": [
+        {
+          "path": [
+            0,
+            0
+          ],
+          "text": "left"
+        },
+        {
+          "path": [
+            0,
+            1
+          ],
+          "text": "right"
+        }
+      ]
+    }
+  ]
+}

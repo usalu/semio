@@ -1,0 +1,32 @@
+[
+  {
+    "name": "no active difference",
+    "active": null,
+    "index": 0,
+    "selected": false
+  },
+  {
+    "name": "first difference active",
+    "active": 0,
+    "index": 0,
+    "selected": true
+  },
+  {
+    "name": "second difference inactive",
+    "active": 0,
+    "index": 1,
+    "selected": false
+  },
+  {
+    "name": "selection moves to second",
+    "active": 1,
+    "index": 1,
+    "selected": true
+  },
+  {
+    "name": "previous selection inactive",
+    "active": 1,
+    "index": 0,
+    "selected": false
+  }
+]

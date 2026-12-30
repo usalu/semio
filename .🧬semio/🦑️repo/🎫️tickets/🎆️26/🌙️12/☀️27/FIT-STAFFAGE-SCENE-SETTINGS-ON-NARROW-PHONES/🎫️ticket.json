@@ -1,0 +1,42 @@
+{
+  "title": "Fit Staffage scene settings on narrow phones",
+  "emoji": "📱",
+  "status": "closed",
+  "description": "Keep playground Style and Scale options fully visible and keyboard operable at 320 CSS pixels, in English and German. Cover the packaged floor-plan settings with phone touch and desktop keyboard regression probes.",
+  "summary": "Bound segmented controls to their available row width. Verified Style and Scale fit at 320 CSS pixels and work by touch and desktop arrow keys in English and German in the packaged Chromium and WebKit checks. Staged the verified release.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 06:12:05",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Keep playground Style and Scale options fully visible and keyboard operable at 320 CSS pixels, in English and German. Cover the packaged floor-plan settings with phone touch and desktop keyboard regression probes."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:21:30",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Bound segmented controls to their available row width. Verified Style and Scale fit at 320 CSS pixels and work by touch and desktop arrow keys in English and German in the packaged Chromium and WebKit checks. Staged the verified release.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🪟️chrome/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-tabs/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FIT-STAFFAGE-SCENE-SETTINGS-ON-NARROW-PHONES/settings.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FIT-STAFFAGE-SCENE-SETTINGS-ON-NARROW-PHONES/verification.md"
+        }
+      ]
+    }
+  ]
+}

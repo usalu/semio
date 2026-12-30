@@ -156,7 +156,7 @@ where
         None => {
             let format = InputFormat::of_name(name).ok_or_else(|| fault("norm.exchange.format", format!("'{name}' is not a file this norm imports")))?;
             let value = read_inputs(bytes, &schema::<A>()?, format).map_err(|error| fault("norm.exchange.read", error.to_string()))?;
-            A::Snapshot::from_value(&value).map_err(|error| fault("norm.exchange.read", format!("{name}: {error}")))?
+            A::Snapshot::from_value(value).map_err(|error| fault("norm.exchange.read", format!("{name}: {error}")))?
         }
     };
     let plan = plan_import(current, &imported, |document: &A::Snapshot, change: &Change| {

@@ -24,6 +24,8 @@
         assert_eq!(take_test_host_events(), vec![HostEvent::UtilityChanged { window_id: "main-1".into(), from: Some("select".into()), to: Some("brush".into()) }]);
         artifact_app_laws::dispatch_fixture_action(&mut app.0, "increment", None, &under(host_event_view("main-2", None)), &mut identity, cx, mounted_policy.maintenance).await.expect("another window");
         assert_eq!(take_test_host_events(), Vec::new(), "main-2 is seen first, and this view names no utility for main-1");
+        artifact_app_laws::dispatch_fixture_action(&mut app.0, "increment", None, &under(host_event_view("main-2", Some(""))), &mut identity, cx, mounted_policy.maintenance).await.expect("empty utility");
+        assert_eq!(take_test_host_events(), Vec::new(), "an empty utility is already clear");
 
         artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
     

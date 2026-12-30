@@ -1,0 +1,1 @@
+export default {"test":{"include":["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/🟦️.tsx"],"environment":"jsdom","pool":"forks","maxWorkers":1}};

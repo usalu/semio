@@ -1,0 +1,576 @@
+diff --git a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -25,6 +25,7 @@
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️js-runtime/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/💿️image-detach/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️embedded",
+@@ -67,6 +68,7 @@
+     "🧰️framework/🔨️modules/📁️filesystem/👀️folder-watch/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/📁️filesystem/👁️watch-policy/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/📁️filesystem/📜️event-log/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/📁️filesystem/🚶️stat-walk/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/📚️compiler/📖️syntax/🟨️ecma/📦️packages/🦀️rust",
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -5618,6 +5618,13 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-filesystem-stat-walk"
++version = "0.1.0"
++dependencies = [
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-framework-filesystem-workspace"
+ version = "0.1.0"
+ dependencies = [
+@@ -7374,6 +7381,15 @@
+  "semio-framework-value-native-owned",
+  "semio-os-kernel",
+  "semio-plugin",
++ "serde_json",
++]
++
++[[package]]
++name = "semio-framework-process-checkout-stamps"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-filesystem-stat-walk",
++ "semio-framework-hash",
+  "serde_json",
+ ]
+ 
+@@ -8747,6 +8763,7 @@
+  "semio-framework-io-ordered-json",
+  "semio-framework-physical-lock",
+  "semio-framework-print-tectonic-custody",
++ "semio-framework-process-checkout-stamps",
+  "semio-framework-process-identity",
+  "semio-framework-process-js-runtime",
+  "semio-framework-process-lease-status",
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+@@ -15,6 +15,7 @@
+ import {acquireResourceLease,ResourceLeaseTimeoutErrorV1} from "../../🔒️leases/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import localTexts from "./📖️texts/🔣️.json" with {type:"json"};
++import {nativeGenerationVerdictV1,sealGenerationStampsV1} from "./🔏️stamps/🟦️.ts";
+ import extentSchema from "./🧬️schema/extent.json" with {type:"json"};
+ import {compileJsonSchemaSubset} from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import {ensureHotVolumeSilenceV1,type HotVolumePortsV1} from "../🤫️hot-volume/🟦️.ts";
+@@ -25,7 +26,7 @@
+ import {checkoutBuildRootNameV1} from "./🪞️build-root/🏷️name/🟦️.ts";
+ export type {CheckoutSettlerV1} from "./🔒️lock-settle/🟦️.ts";
+ 
+-const protocol=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Protocol.const)) as Readonly<{version:1;stateDirectory:string;directory:string;retiredDirectories:readonly string[];idCharacters:number;maximumRootCharacters:number;maximumFiles:number;retained:number;minimumFreeBytes:number;holdersName:string;scopedHolderTokenBytes:number;stepPrefix:string;closureRootEntries:readonly string[];maximumTotalBytes:number;receiptName:string;rowsName:string;progressEvery:number;hashInMemoryBytes:number;generatedOutputLinkDirectories:readonly string[];generatedOutputDirectories:readonly(readonly string[])[];environment:Readonly<{root:string;state:string;digest:string;origin:string}>;excludeRootEntries:readonly string[];excludeEverywhere:readonly string[];linkEverywhere:readonly string[];texts:Readonly<Record<string,Readonly<Record<"created"|"reused"|"progress"|"pruned"|"tooLong"|"notSnapshot",string>>>>}>);
++const protocol=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Protocol.const)) as Readonly<{version:1;receiptVersion:2;stampsName:string;stateDirectory:string;directory:string;retiredDirectories:readonly string[];idCharacters:number;maximumRootCharacters:number;maximumFiles:number;retained:number;minimumFreeBytes:number;holdersName:string;scopedHolderTokenBytes:number;stepPrefix:string;closureRootEntries:readonly string[];maximumTotalBytes:number;receiptName:string;rowsName:string;progressEvery:number;hashInMemoryBytes:number;generatedOutputLinkDirectories:readonly string[];generatedOutputDirectories:readonly(readonly string[])[];environment:Readonly<{root:string;state:string;digest:string;origin:string}>;excludeRootEntries:readonly string[];excludeEverywhere:readonly string[];linkEverywhere:readonly string[];texts:Readonly<Record<string,Readonly<Record<"created"|"reused"|"progress"|"pruned"|"tooLong"|"notSnapshot",string>>>>}>);
+ 
+ /** 📸️ The closed numbers, names and EN/DE texts of the checkout snapshot, exactly as the schema declares them.
+  * @see ./🧬️schema/🔣️.json */
+@@ -44,7 +45,7 @@
+ export type CheckoutSnapshotRequestV1=Readonly<{retention?:CheckoutRetentionV1;workspace:string;state?:string;entries?:readonly string[];omitGeneratedOutputs?:boolean;omitGeneratedDependencyBindingLink?:(path:string)=>boolean;portableDependencyBindings?:ReadonlyMap<string,string>;signal?:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void;onEvent?:(text:string)=>void;onReuseTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>;observation?:StableTreeOptionsV1;readOnly?:boolean;step?:string;owner?:number;fresh?:boolean;now?:()=>number;afterCopy?:(path:string)=>void|Promise<void>;settle?:CheckoutSettlerV1|false;churn?:"tolerant"|"stable";closure?:readonly string[];fileObserver?:(root:string)=>CheckoutSnapshotFileObserverV1;guardWrite?:(copiedBytes:number,pendingBytes:number)=>void;expectedDigest?:string}>;
+ 
+ type SelectionV1=Readonly<{entries:readonly string[];omitGeneratedOutputs:boolean;portableDependencyBindings?:true}>;
+-type ReceiptV1=Readonly<{version:1;origin:string;digest:string;files:number;links:number;bytes:number;selection?:SelectionV1}>;
++type ReceiptV2=Readonly<{version:2;origin:string;digest:string;files:number;links:number;bytes:number;selection?:SelectionV1;stamps?:string}>;
+ const reusePolicy=schema.definitions.ReusePolicy.const;
+ const snapshotIdPattern=new RegExp("^[a-f0-9]{"+protocol.idCharacters+"}$","u");
+ const idleSignal=new AbortController().signal;
+@@ -66,7 +67,7 @@
+  return "";
+ }
+ 
+-async function writeCheckoutRecordV1(path:string,record:CheckoutStepV1|ReceiptV1):Promise<void>{
++async function writeCheckoutRecordV1(path:string,record:CheckoutStepV1|ReceiptV2):Promise<void>{
+  const staged=join(dirname(path),".record-"+process.pid+"-"+randomBytes(8).toString("hex"));
+  try{
+   await writeFile(staged,JSON.stringify(record),{flag:"wx"});
+@@ -194,14 +195,14 @@
+  try{signal.throwIfAborted();return await body();}finally{lease.release();}
+ }
+ 
+-async function readWarmReceipt(root:string,origin:string,id:string,signal:AbortSignal):Promise<ReceiptV1|undefined>{
++async function readWarmReceipt(root:string,origin:string,id:string,signal:AbortSignal):Promise<ReceiptV2|undefined>{
+  try{
+   const member=await readCheckoutMetadata(join(root,protocol.receiptName),reusePolicy.maximumReceiptBytes,signal);
+   if(!member)return;
+-  const row=JSON.parse(member.bytes.toString("utf8")) as ReceiptV1;
+-  if(row.version===1&&row.origin===origin&&typeof row.digest==="string"&&row.digest.length===64&&sha256Pattern.test(row.digest)
++  const row=JSON.parse(member.bytes.toString("utf8")) as ReceiptV2;
++  if(row.version===protocol.receiptVersion&&(row.stamps===undefined||sha256Pattern.test(row.stamps))&&row.origin===origin&&typeof row.digest==="string"&&row.digest.length===64&&sha256Pattern.test(row.digest)
+    &&(checkoutSnapshotIdV1(row.digest)===id||checkoutBuildRootNameV1(id))&&[row.files,row.links,row.bytes].every(value=>Number.isSafeInteger(value)&&value>=0)
+-   &&row.files+row.links<=protocol.maximumFiles&&Object.keys(row).every(key=>["version","origin","digest","files","links","bytes","selection"].includes(key)))return row;
++   &&row.files+row.links<=protocol.maximumFiles&&Object.keys(row).every(key=>["version","origin","digest","files","links","bytes","selection","stamps"].includes(key)))return row;
+  }catch{signal.throwIfAborted();}
+ }
+ 
+@@ -279,7 +280,7 @@
+    const options={...request.observation,environment,signal};
+    const live=await inspectStableTreePairV1(
+     {root:origin,options:{...options,include:selected},leaf:link},
+-    {root,options:{...options,include:path=>path!==rowsPath&&path!==join(root,protocol.receiptName)}},
++    {root,options:{...options,include:path=>path!==rowsPath&&path!==join(root,protocol.receiptName)&&path!==join(root,protocol.stampsName)}},
+     async(source,retained)=>{
+      const liveDirectories=new Set([...source.directories].map(path=>posix(relative(origin,path))));
+      if(retained.directories.size!==liveDirectories.size||[...retained.directories].some(path=>!liveDirectories.has(posix(relative(root,path)))))return;
+@@ -399,7 +400,7 @@
+  const selected=(path:string):boolean=>{
+   const name=basename(path);
+   if(!projected&&(path===base||path.startsWith(base+sep)))return false;
+-  if(projected&&dirname(path)===input&&(name===protocol.receiptName||name===protocol.rowsName))return false;
++  if(projected&&dirname(path)===input&&(name===protocol.receiptName||name===protocol.rowsName||name===protocol.stampsName))return false;
+   if(request.portableDependencyBindings?.has(path)&&provedPortableBindingV1(path,request.portableDependencyBindings.get(path)!))return false;
+   if(link(path))return !generatedDependencyCacheV1(path);
+   if(request.omitGeneratedOutputs&&!checkoutGeneratedSelectionV1(input,path))return false;
+@@ -547,7 +548,7 @@
+   if(request.expectedDigest!==undefined&&digest!==request.expectedDigest)throw refuseProcessV1("invalid","build.exact-checkout-generation-required");
+   const id=checkoutSnapshotIdV1(digest),root=join(base,id);
+   const {files:fileCount,bytes:total}=table.totals();
+-  const receipt:ReceiptV1={version:1,origin,digest,files:fileCount,links:table.length-fileCount,bytes:total,selection};
++  const receipt:ReceiptV2={version:protocol.receiptVersion,origin,digest,files:fileCount,links:table.length-fileCount,bytes:total,selection};
+   let displaced:string|undefined;
+   const checkGeneration=async(observer?:CheckoutSnapshotFileObserverV1)=>{
+    let shown=0;
+@@ -558,6 +559,11 @@
+     else(request.onEvent??(line=>process.stderr.write(line+"\n")))(text);
+    };
+    show(0);
++   const native=observer?undefined:await nativeGenerationVerdictV1(root,{environment,signal,progress:done=>{if(done===fileCount||Date.now()-shown>=1000)show(done);}});
++   if(native){
++    const changed=[...native.changed,...native.missing].sort();
++    return {ok:native.digest===digest&&changed.length===0,digest:native.digest,changed,extra:native.added};
++   }
+    return verifyCheckoutSnapshotV1(root,{strictLinks:true,immutableFiles:true,signal,...observer?{fileObserver:observer}:{},onProgress:done=>{if(done===fileCount||Date.now()-shown>=1000)show(done);}}).catch(()=>{signal.throwIfAborted();return;});
+   };
+   let damage:readonly string[]=[];
+@@ -592,9 +598,10 @@
+      const directories=new Set(seenDirectories.map(path=>posix(relative(input,path))));
+      valid=!!retained&&!!verified?.ok&&verified.extra.length===0&&verified.digest===digest&&await matchesCheckoutDirectories(root,directories,signal);
+      damage=[...verified?.changed??[],...verified?.extra??[]];
+-     if(valid&&!sameSelection(retained?.selection,selection))await writeCheckoutRecordV1(join(root,protocol.receiptName),receipt);
++     if(valid&&!sameSelection(retained?.selection,selection))await writeCheckoutRecordV1(join(root,protocol.receiptName),{...receipt,...retained?.stamps?{stamps:retained.stamps}:{}});
+     }
+     if(valid){
++     if(!await readWarmReceipt(root,origin,id,signal)&&!await liveHoldersV1(base,id))await writeCheckoutRecordV1(join(root,protocol.receiptName),receipt);
+      await recordHolderV1(base,id,holder);registered(id);
+      return true;
+     }
+@@ -603,11 +610,12 @@
+     const retained=await readWarmReceipt(root,origin,id,signal);
+     if(projection||!request.fileObserver&&!retained||!current.isDirectory()||retained&&retained.digest!==digest||await liveHoldersV1(base,id)>0)throw Error(damage.length?await damagedSnapshotTextV1(base,id,root,damage,environment):say("notSnapshot",{root,origin},environment));
+    }
+-   await writeFile(join(stage,protocol.receiptName),JSON.stringify(receipt)+"\n");
+    if(request.readOnly!==false)await pool(Array.from({length:table.length},(_,index)=>index).filter(index=>table.isFile(index)),64,index=>{
+     request.signal?.throwIfAborted();
+     return chmod(join(stage,...table.pathAt(index).split("/")),table.isExecutable(index)?0o555:0o444);
+    });
++   const stamps=request.readOnly===false?undefined:await sealGenerationStampsV1(stage,{environment,signal});
++   await writeFile(join(stage,protocol.receiptName),JSON.stringify({...receipt,...stamps?{stamps}:{}})+"\n");
+    request.signal?.throwIfAborted();
+    if(current){
+     const retired=join(base,checkoutStageNameV1(process.pid,randomBytes(4).toString("hex"),checkoutPidNamespaceV1(),process.platform));
+@@ -847,7 +855,7 @@
+   for(const entry of await readdir(directory,{withFileTypes:true})){
+    signal.throwIfAborted();
+    const path=join(directory,entry.name),name=posix(relative(root,path));
+-   if(name===protocol.receiptName||name===protocol.rowsName)continue;
++   if(name===protocol.receiptName||name===protocol.rowsName||name===protocol.stampsName)continue;
+    if(!boundDirectory&&(protocol.excludeEverywhere.includes(entry.name)||directory===root&&protocol.excludeRootEntries.includes(entry.name)))continue;
+    const binding=bindings.get(name);
+    if(binding){
+@@ -1065,7 +1073,7 @@
+    return body(Object.freeze({version:1 as const,origin,state:machinePathV1(origin,protocol.stateDirectory),root:held.root,id,digest:held.digest,files:receipt.files,links:receipt.links,bytes:receipt.bytes,reused:true,attempts:0}));
+   }
+   if(checkoutSnapshotIdV1(expectedDigest)===id)throw refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
+-  const entries=(await readdir(held.root)).filter(name=>name!==protocol.rowsName&&name!==protocol.receiptName);
++  const entries=(await readdir(held.root)).filter(name=>name!==protocol.rowsName&&name!==protocol.receiptName&&name!==protocol.stampsName);
+   return withCheckoutSnapshotOwnedV1({workspace:origin,entries,omitGeneratedOutputs:true,settle:false,signal,...request.retention?{retention:request.retention}:{},...request.onProgress?{onProgress:request.onProgress}:{}},async projected=>{
+    const checked=await verifyCheckoutSnapshotV1(projected.root,{strictLinks:true,immutableFiles:true,signal,onProgress:files=>{if(files%protocol.progressEvery===0)request.onProgress?.(Object.freeze({phase:"seal",files,bytes:projected.bytes,text:say("progress",{phase:"seal",files,mebibytes:Math.round(projected.bytes/1048576)},process.env)}));}});
+    if(!checked.ok||checked.extra.length||checked.digest!==expectedDigest)throw refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json
+@@ -98,7 +98,10 @@
+       ],
+       "properties": {
+         "version": {
+-          "const": 1
++          "const": 2
++        },
++        "stamps": {
++          "$ref": "#/definitions/Hex"
+         },
+         "origin": {
+           "type": "string",
+@@ -157,6 +160,8 @@
+     "Protocol": {
+       "const": {
+         "version": 1,
++        "receiptVersion": 2,
++        "stampsName": ".snapshot.stamps",
+         "stateDirectory": ".cache",
+         "directory": "c",
+         "retiredDirectories": ["s"],
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🦀️.rs
+@@ -57,10 +57,12 @@
+     _bytes: u64,
+     #[serde(rename = "selection")]
+     _selection: Option<Value>,
++    #[serde(rename = "stamps")]
++    _stamps: Option<String>,
+ }
+ 
+ fn receipt_matches(receipt: &Receipt, origin: &Path, digest: &str) -> bool {
+-    receipt.version == number(protocol(), "version")
++    receipt.version == number(protocol(), "receiptVersion")
+         && receipt.origin == origin
+         && receipt.digest == digest
+         && receipt.files.checked_add(receipt.links).is_some_and(|total| total <= number(protocol(), "maximumFiles"))
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/closed.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/closed.rs
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/closed.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/closed.rs
+@@ -110,7 +110,8 @@
+         progress(0, children.len());
+         for (path, expected) in &children {
+             let before = directory_facts(self, path, cancelled)?;
+-            let found = self.root_anchor.physical_names(path, cancelled).map_err(source_error)?;
++            let mut found = self.root_anchor.physical_names(path, cancelled).map_err(source_error)?;
++            if path.is_empty() { found.retain(|name| name.as_str() != text(protocol(), "stampsName")); }
+             if found.iter().map(String::as_str).collect::<BTreeSet<_>>() != *expected
+                 || directory_facts(self, path, cancelled)? != before {
+                 return Err(invalid());
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/🦀️.rs
+@@ -18,7 +18,7 @@
+ fn stage(parent: &Path, rows: &str, digest: &str, origin: &Path, content: &str) -> PathBuf {
+     let generation = parent.join(&digest[..12]);
+     std::fs::create_dir(&generation).unwrap();
+-    let receipt = serde_json::json!({"version":1,"origin":origin,"digest":digest,"files":1,"links":0,"bytes":1});
++    let receipt = serde_json::json!({"version":2,"origin":origin,"digest":digest,"files":1,"links":0,"bytes":1});
+     std::fs::write(generation.join(".snapshot.json"), receipt.to_string()).unwrap();
+     match content {
+         "exact" => std::fs::write(generation.join(".snapshot.rows"), rows).unwrap(),
+@@ -43,7 +43,7 @@
+         std::fs::create_dir(&origin).unwrap();
+         let generation = stage(&base, rows, digest, &top.join(row["origin"].as_str().unwrap()), row["rows"].as_str().unwrap());
+         if row["receipt"] != digest {
+-            let replaced = serde_json::json!({"version":1,"origin":origin,"digest":row["receipt"],"files":1,"links":0,"bytes":1});
++            let replaced = serde_json::json!({"version":2,"origin":origin,"digest":row["receipt"],"files":1,"links":0,"bytes":1});
+             std::fs::write(generation.join(".snapshot.json"), replaced.to_string()).unwrap();
+         }
+         let mut scanned = 0;
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/closed.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/closed.rs
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/closed.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/closed.rs
+@@ -32,8 +32,9 @@
+         let root = base.join(&digest[..12]);
+         fs::create_dir(&root).unwrap();
+         fs::write(root.join(".snapshot.rows"), &content).unwrap();
+-        let receipt = serde_json::json!({"version":1,"origin":origin,"digest":digest,"files":paths.len(),"links":0,"bytes":4});
++        let receipt = serde_json::json!({"version":2,"origin":origin,"digest":digest,"files":paths.len(),"links":0,"bytes":4});
+         fs::write(root.join(".snapshot.json"), receipt.to_string()).unwrap();
++        fs::write(root.join(".snapshot.stamps"), "sealed").unwrap();
+         for (path, value) in row["entries"].as_object().unwrap() {
+             let path = root.join(path);
+             fs::create_dir_all(path.parent().unwrap()).unwrap();
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/damaged-reuse.py b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/damaged-reuse.py
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/damaged-reuse.py
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/damaged-reuse.py
+@@ -6,12 +6,12 @@
+ from pathlib import Path
+ 
+ 
+-def intact(root, rows_name, receipt_name):
++def intact(root, rows_name, receipt_name, stamps_name):
+     """⚖️ Whether the files below `root` are exactly the file rows of its ledger."""
+     ledger = [line.split("\t") for line in (root / rows_name).read_text(encoding="utf-8").splitlines()]
+     expected = {row[1]: row[2] for row in ledger if row[0] == "f"}
+     found = {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in root.rglob("*") if path.is_file()}
+-    return {name: value for name, value in found.items() if name not in (rows_name, receipt_name)} == expected
++    return {name: value for name, value in found.items() if name not in (rows_name, receipt_name, stamps_name)} == expected
+ 
+ 
+-print(json.dumps(intact(Path(sys.argv[1]), sys.argv[2], sys.argv[3])))
++print(json.dumps(intact(Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4])))
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/damaged-reuse.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/damaged-reuse.test.ts
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/damaged-reuse.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/damaged-reuse.test.ts
+@@ -9,7 +9,7 @@
+ import {testPythonV1} from "../../../🧪️testing/🧰️toolchain/🟦️.ts";
+ 
+ const intact=(root:string):boolean=>{
+- const protocol=checkoutSnapshotProtocolV1(),run=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./damaged-reuse.py",import.meta.url)),root,protocol.rowsName,protocol.receiptName],{encoding:"utf8"});
++ const protocol=checkoutSnapshotProtocolV1(),run=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./damaged-reuse.py",import.meta.url)),root,protocol.rowsName,protocol.receiptName,protocol.stampsName],{encoding:"utf8"});
+  expect(run.status,run.stderr).toBe(0);
+  return JSON.parse(run.stdout) as boolean;
+ };
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/existing-ledger-hash.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/existing-ledger-hash.test.ts
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/existing-ledger-hash.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/existing-ledger-hash.test.ts
+@@ -13,7 +13,7 @@
+  mkdirSync(dirname(root),{recursive:true});mkdirSync(root);
+  const ledger=join(root,protocol.rowsName);
+  writeFileSync(ledger,fixture.byte.repeat(fixture.length));
+- writeFileSync(join(root,protocol.receiptName),JSON.stringify({version:1,origin:live,digest:fixture.sha256,files:0,links:0,bytes:0}));
++ writeFileSync(join(root,protocol.receiptName),JSON.stringify({version:2,origin:live,digest:fixture.sha256,files:0,links:0,bytes:0}));
+  const original=Buffer.alloc;let full=0,entered=0;
+  Buffer.alloc=((...args:Parameters<typeof Buffer.alloc>)=>{if(args[0]===fixture.length)full++;return original(...args);}) as typeof Buffer.alloc;
+  try{
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/selected-extent.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/selected-extent.test.ts
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/selected-extent.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/selected-extent.test.ts
+@@ -68,7 +68,7 @@
+    const immutable=(name:string,body:string)=>{write(root,name,body);if(process.platform!=="win32")chmodSync(join(root,name),0o444);};
+    for(const [name,[kind]] of rows)if(kind==="file")immutable(name,fixture.files[name as keyof typeof fixture.files]);
+    write(root,protocol.rowsName,ledger);
+-   write(root,protocol.receiptName,JSON.stringify({version:1,origin,digest:sha,files:rows.size-Number(mutation==="selected-link"),links:Number(mutation==="selected-link"),bytes:0}));
++   write(root,protocol.receiptName,JSON.stringify({version:2,origin,digest:sha,files:rows.size-Number(mutation==="selected-link"),links:Number(mutation==="selected-link"),bytes:0}));
+    const update=(name:string,body:string)=>{const target=join(root,name);if(existsSync(target)&&process.platform!=="win32")chmodSync(target,0o644);write(root,name,body);};
+    switch(mutation){
+     case "unrelated-edit":update("unrelated/base.go","changed");mkdirSync(join(root,"unrelated","extra"));break;
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🟦️.ts
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🟦️.ts
+@@ -158,7 +158,7 @@
+  expect(row({kind:"file",path:"a",sha256:"0".repeat(64),bytes:1,executable:false})).toBe(true);
+  expect(row({kind:"link",path:"a",target:"b"})).toBe(true);
+  expect(row({kind:"file",path:"a",sha256:"zz",bytes:1,executable:false})).toBe(false);
+- expect(receipt({version:1,origin:"/o",digest:"0".repeat(64),files:1,links:0,bytes:2})).toBe(true);
++ expect(receipt({version:2,origin:"/o",digest:"0".repeat(64),files:1,links:0,bytes:2})).toBe(true);
+  const placeholders=(text:string)=>[...text.matchAll(/\{([a-z]+)\}/gu)].map(match=>match[1]).sort();
+  expect(Object.keys(protocol.texts).sort()).toEqual(["de","en"]);
+  for(const key of Object.keys(protocol.texts.en) as (keyof typeof protocol.texts.en)[])expect(placeholders(protocol.texts.de[key])).toEqual(placeholders(protocol.texts.en[key]));
+@@ -192,7 +192,8 @@
+  if(process.platform!=="win32")for(const row of fixture.tree.files)expect(lstatSync(join(snapshot.root,row.path)).mode&0o222).toBe(0);
+  if(python){const answer=independent(snapshot.root);expect(answer.digest).toBe(snapshot.digest);expect(answer.text).toBe(checkoutRowsTextV1(rows));}
+  expect(readdirSync(checkoutSnapshotBaseV1(live,environment)).filter(name=>!name.startsWith(".")).sort()).toEqual([snapshot.id]);
+- expect(JSON.parse(readFileSync(join(snapshot.root,protocol.receiptName),"utf8"))).toEqual({version:1,origin:live,digest:snapshot.digest,files:snapshot.files,links:snapshot.links,bytes:snapshot.bytes,selection:{entries:readdirSync(live).sort(),omitGeneratedOutputs:false}});
++ const {stamps:_,...written}=JSON.parse(readFileSync(join(snapshot.root,protocol.receiptName),"utf8"));
++ expect(written).toEqual({version:2,origin:live,digest:snapshot.digest,files:snapshot.files,links:snapshot.links,bytes:snapshot.bytes,selection:{entries:readdirSync(live).sort(),omitGeneratedOutputs:false}});
+ });
+ 
+ test("canonical rows use UTF-8 order across combining forms, BMP and supplementary characters",async()=>{
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/schema-contract.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/schema-contract.json
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/schema-contract.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/schema-contract.json
+@@ -1,6 +1,6 @@
+ {
+   "receipt": {
+-    "version": 1,
++    "version": 2,
+     "origin": "/workspace",
+     "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+     "files": 1,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🐹️go/🪆️suite-port/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🐹️go/🪆️suite-port/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🐹️go/🪆️suite-port/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🐹️go/🪆️suite-port/🦀️.rs
+@@ -264,7 +264,7 @@
+         physical_holder(base,id,holder).ok_or(DECLINE)?;
+         let receipt=read(&workspace,checkout["receiptName"].as_str().ok_or(2)?,65536,cancelled)?.ok_or(DECLINE)?;
+         let receipt:Value=serde_json::from_slice(&receipt).map_err(|_|DECLINE)?;
+-        if receipt["version"]!=1||receipt["origin"]!=origin||receipt["digest"]!=digest{return Err(DECLINE);}
++        if receipt["version"]!=2||receipt["origin"]!=origin||receipt["digest"]!=digest{return Err(DECLINE);}
+         Ok(digest.into())
+     };
+     let before=verify()?;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
+@@ -172,6 +172,10 @@
+     if original.len() == 1 && original[0] == "--compare-overlay-bytes-v1" {
+         let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
+         std::process::exit(repo_cli::snapshot_inventory::batch_copy::compare(&stop));
++    }
++    if original.first().is_some_and(|argument| argument.as_encoded_bytes().starts_with(b"--checkout-generation-")) {
++        let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
++        std::process::exit(semio_framework_process_checkout_stamps::worker::try_run(original, &stop).unwrap_or(2));
+     }
+     if original.len() == 1 && original[0] == "--clone-source-snapshot-v1" {
+         let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+@@ -37,6 +37,7 @@
+ path = "../../🧪️tests/🚪️public-process/⏱️startup/🦀️.rs"
+ 
+ [dependencies]
++semio-framework-process-checkout-stamps = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-graph-reset = { path = "../../../📚️library/🏗️build/🕸️graph/🏭️native-producer/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-fleet-command = { path = "../../../📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-session-command = { path = "../../🧭️repo-cli/🪪️session/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🔨️modules/📁️filesystem/🚶️stat-walk/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/📁️filesystem/🚶️stat-walk/📦️packages/🦀️rust/Cargo.toml
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📁️filesystem/🚶️stat-walk/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,22 @@
++[package]
++workspace = "../../../../../.."
++name = "semio-framework-filesystem-stat-walk"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Parallel listing of a whole tree with the stamp of every entry."
++publish = false
++
++[package.metadata.semio]
++role = "framework"
++id = "filesystem-stat-walk"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++doctest = false
++
++[dev-dependencies]
++serde_json = { workspace = true }
+diff --git a/🧰️framework/🔨️modules/📁️filesystem/🚶️stat-walk/📦️packages/🦀️rust/📋️project.json b/🧰️framework/🔨️modules/📁️filesystem/🚶️stat-walk/📦️packages/🦀️rust/📋️project.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📁️filesystem/🚶️stat-walk/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/filesystem-stat-walk-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust/Cargo.toml
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,24 @@
++[package]
++workspace = "../../../../../../../.."
++name = "semio-framework-process-checkout-stamps"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "File stamps of a checkout snapshot: the capture seals them, the verification reads content only where a stamp differs."
++publish = false
++
++[package.metadata.semio]
++role = "framework"
++id = "process-checkout-stamps"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++doctest = false
++
++[dependencies]
++semio-framework-filesystem-stat-walk = { path = "../../../../../../📁️filesystem/🚶️stat-walk/📦️packages/🦀️rust" }
++semio-framework-hash = { workspace = true }
++serde_json = { workspace = true }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust/📋️project.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust/📋️project.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/process-checkout-stamps-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/🧪️tests/route.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/🧪️tests/route.test.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/🧪️tests/route.test.ts
+@@ -0,0 +1,77 @@
++import {expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {chmodSync,linkSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import vectors from "./🔣️.json" with {type:"json"};
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import {checkoutSnapshotProtocolV1,verifyCheckoutSnapshotV1,withCheckoutSnapshotV1} from "../../🟦️.ts";
++import {nativeGenerationVerdictV1} from "../🟦️.ts";
++
++const variable=schema.definitions.Worker.const.environment,program=process.env[variable];
++type Step=Readonly<{kind:string;path?:string;content?:string;target?:string;mode?:string}>;
++
++const put=(path:string,content:string,mode:number)=>{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,content);chmodSync(path,mode);};
++const apply=(base:string,root:string,step:Step)=>{
++ const path=join(root,step.path??""),touch=(time:Date)=>utimesSync(path,time,time);
++ if(step.kind==="rewrite"){const before=statSync(path);chmodSync(path,0o644);writeFileSync(path,step.content!);chmodSync(path,before.mode&0o7777);touch(before.mtime);}
++ else if(step.kind==="remove")rmSync(path);
++ else if(step.kind==="add")put(path,step.content!,0o444);
++ else if(step.kind==="link"){rmSync(path);symlinkSync(step.target!,path);}
++ else if(step.kind==="hard-link")linkSync(path,join(base,"second-name"));
++ else if(step.kind==="mode")chmodSync(path,Number.parseInt(step.mode!,8));
++ else if(step.kind==="touch")touch(new Date(1e12));
++ else if(step.kind==="damage-stamps")writeFileSync(join(root,checkoutSnapshotProtocolV1().stampsName),"torn");
++ else throw Error("unknown step "+step.kind);
++};
++
++async function fixture<T>(worker:string|undefined,body:(scope:Readonly<{base:string;environment:Record<string,string|undefined>;log:string;request:Parameters<typeof withCheckoutSnapshotV1>[0]}>)=>Promise<T>):Promise<T>{
++ const base=realpathSync(mkdtempSync(join(tmpdir(),"route-"))),live=join(base,"live"),log=join(base,"asked"),previous=process.env.SEMIO_LAND_CACHE;
++ process.env.SEMIO_LAND_CACHE=join(base,"store");
++ for(const [path,content] of Object.entries(vectors.files))put(join(live,path),content,(vectors.executable as string[]).includes(path)?0o755:0o644);
++ for(const [path,target] of Object.entries(vectors.links))symlinkSync(target,join(live,path));
++ writeFileSync(log,"");
++ const wrapper=join(base,"worker");
++ if(worker)put(wrapper,"#!/bin/sh\ntee -a '"+log+"' | '"+worker+"' \"$@\"\n",0o755);
++ const environment={...process.env,[variable]:worker?wrapper:undefined};
++ const request={workspace:live,entries:["pkg"],settle:false as const,environment,retention:{minimumFreeBytes:0},observation:{now:()=>Date.now()+60000,sleep:async()=>{},sleepSync:()=>{}}};
++ try{return await body({base,environment,log,request});}
++ finally{
++  if(previous===undefined)delete process.env.SEMIO_LAND_CACHE;else process.env.SEMIO_LAND_CACHE=previous;
++  rmSync(base,{recursive:true,force:true});
++ }
++}
++
++const receiptOf=(root:string)=>JSON.parse(readFileSync(join(root,checkoutSnapshotProtocolV1().receiptName),"utf8")) as {version:number;stamps?:string};
++const sorted=(...lists:(readonly string[])[])=>[...new Set(lists.flat())].sort();
++
++for(const row of vectors.cases)test.skipIf(!program)("the whole route: "+row.id,()=>fixture(program,async({base,environment,log,request})=>{
++ let root="";
++ await withCheckoutSnapshotV1(request,async first=>{root=first.root;});
++ const receipt=receiptOf(root);
++ expect([receipt.version,receipt.stamps]).toEqual([2,createHash("sha256").update(readFileSync(join(root,checkoutSnapshotProtocolV1().stampsName))).digest("hex")]);
++ expect(readFileSync(log,"utf8")).toContain('"operation":"seal"');
++ for(const step of row.steps as readonly Step[])apply(base,root,step);
++ const expected=sorted(row.changed,row.missing,row.added);
++ const native=(await nativeGenerationVerdictV1(root,{environment,signal:new AbortController().signal}))!;
++ const independent=await verifyCheckoutSnapshotV1(root,{strictLinks:true,immutableFiles:true});
++ expect(sorted(native.changed,native.missing,native.added)).toEqual(expected);
++ expect(sorted(independent.changed,independent.extra)).toEqual(expected);
++ expect(independent.ok).toBe(native.changed.length+native.missing.length===0);
++ writeFileSync(log,"");
++ await withCheckoutSnapshotV1(request,async second=>{
++  expect(second.reused).toBe(expected.length===0);
++  const after=await verifyCheckoutSnapshotV1(second.root,{strictLinks:true,immutableFiles:true});
++  expect([after.ok,after.extra]).toEqual([true,[]]);
++ });
++ expect(readFileSync(log,"utf8")).toContain('"operation":"verify"');
++}),30000);
++
++for(const [name,worker] of [["no program",undefined],["a program that does not know the request","/usr/bin/false"]] as const)test.skipIf(process.platform==="win32")("an older installation keeps the TypeScript check: "+name,()=>fixture(worker,async({request})=>{
++ let root="";
++ await withCheckoutSnapshotV1(request,async first=>{root=first.root;});
++ expect([receiptOf(root).version,receiptOf(root).stamps]).toEqual([2,undefined]);
++ const shown:string[]=[];
++ await withCheckoutSnapshotV1({...request,onProgress:event=>{if(event.phase==="verify")shown.push(event.text);}},async second=>{expect(second.reused).toBe(true);});
++ expect(shown.length).toBeGreaterThan(1);
++}),30000);

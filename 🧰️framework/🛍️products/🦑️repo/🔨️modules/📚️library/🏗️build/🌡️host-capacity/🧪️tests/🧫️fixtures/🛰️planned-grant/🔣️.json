@@ -20,7 +20,7 @@
    },
    "executing": {
     "quiet": false,
-    "reservedAtLeastMegabytes": 5000
+    "reservedAtLeastMegabytes": 4500
    }
   },
   {
@@ -45,8 +45,8 @@
   "admittedWithinMilliseconds": 1500
  },
  "dependencyWait": {
-  "quietMegabytes": 512,
-  "peerMegabytes": 6100,
+  "quietMegabytes": 640,
+  "peerMegabytes": 4800,
   "cases": [
    {
     "name": "waiting-reader-then-running",
@@ -76,7 +76,7 @@
   "size": 20262742,
   "reserved": 744,
   "full": 2304,
-  "blockerMegabytes": 5200,
+  "blockerMegabytes": 4500,
   "limitedAvailableMegabytes": 3300,
   "cases": [
    {

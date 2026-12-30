@@ -566,7 +566,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["appChannelVersion"],
-      "properties": { "appChannelVersion": { "const": 27 } }
+      "properties": { "appChannelVersion": { "const": 29 } }
     },
 
     "GisMapFrozenPackageV1": {

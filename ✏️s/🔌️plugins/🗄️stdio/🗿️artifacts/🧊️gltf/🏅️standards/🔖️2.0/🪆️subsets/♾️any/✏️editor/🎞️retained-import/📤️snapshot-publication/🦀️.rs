@@ -13,8 +13,6 @@ use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::sn
 
 type Genesis = AdmittedArtifactGenesis<GltfSnapshot>;
 
-type App = semio_plugin::EditorApp<super::super::GltfAnyEditor>;
-
 /// 🧳️ Holds both the native exporter and its unpublished original genesis until mounted completion.
 pub(super) struct SnapshotPublication {
     export: Option<Box<OriginalSnapshotPackExport>>,
@@ -65,9 +63,9 @@ impl SnapshotPublication {
     }
 
     /// 🌱️ Releases the confirmed original genesis only into the mounted replacement lane.
-    pub(super) fn publish(
+    pub(super) fn publish<A: semio_plugin::ArtifactApp<Snapshot = GltfSnapshot>>(
         &mut self,
-        publication: &mut semio_plugin::retained_command::ArtifactGenesisPublication<'_, App>,
+        publication: &mut semio_plugin::retained_command::ArtifactGenesisPublication<'_, A>,
         cx: &mut StepContext<'_>,
     ) -> Result<bool, OriginalTurnFailure> {
         if !self.ready() || cx.is_cancelled() {

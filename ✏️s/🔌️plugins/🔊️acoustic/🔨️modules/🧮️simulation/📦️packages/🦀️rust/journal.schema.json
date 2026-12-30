@@ -1,0 +1,499 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Acoustic journal command and event",
+  "oneOf": [
+    {
+      "$ref": "#/definitions/command"
+    },
+    {
+      "$ref": "#/definitions/event"
+    },
+    {
+      "$ref": "#/definitions/request"
+    },
+    {
+      "$ref": "#/definitions/response"
+    }
+  ],
+  "definitions": {
+    "change": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "width",
+            "depth",
+            "height"
+          ],
+          "properties": {
+            "type": {
+              "const": "setDimensions"
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 100
+            },
+            "depth": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 100
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 100
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "boundary",
+            "coefficients"
+          ],
+          "properties": {
+            "type": {
+              "const": "setAbsorption"
+            },
+            "boundary": {
+              "enum": [
+                "left",
+                "right",
+                "front",
+                "back",
+                "floor",
+                "ceiling"
+              ]
+            },
+            "coefficients": {
+              "type": "array",
+              "minItems": 6,
+              "maxItems": 6,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "source"
+          ],
+          "properties": {
+            "type": {
+              "const": "addSource"
+            },
+            "source": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "position",
+                "power",
+                "heading",
+                "directivity"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "position": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "x",
+                    "y",
+                    "z"
+                  ],
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "z": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "power": {
+                  "type": "number",
+                  "minimum": 0.01,
+                  "maximum": 100
+                },
+                "heading": { "type": "number", "minimum": -180, "maximum": 180 },
+                "directivity": { "enum": ["omni", "cardioid"] }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id",
+            "position"
+          ],
+          "properties": {
+            "type": {
+              "const": "moveSource"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "position": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "z": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id",
+            "power"
+          ],
+          "properties": {
+            "type": {
+              "const": "setSourcePower"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "power": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 100
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "id", "heading", "directivity"],
+          "properties": {
+            "type": { "const": "setSourceDirectivity" },
+            "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "heading": { "type": "number", "minimum": -180, "maximum": 180 },
+            "directivity": { "enum": ["omni", "cardioid"] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id"
+          ],
+          "properties": {
+            "type": {
+              "const": "removeSource"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "receiver"
+          ],
+          "properties": {
+            "type": {
+              "const": "addReceiver"
+            },
+            "receiver": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "position",
+                "heading"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "heading": {
+                  "$ref": "scene.schema.json#/properties/receivers/items/properties/heading"
+                },
+                "position": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "x",
+                    "y",
+                    "z"
+                  ],
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "z": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id",
+            "position"
+          ],
+          "properties": {
+            "type": {
+              "const": "moveReceiver"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "position": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "z": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "id", "heading"],
+          "properties": {
+            "type": { "const": "setReceiverHeading" },
+            "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "heading": { "$ref": "scene.schema.json#/properties/receivers/items/properties/heading" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "id"
+          ],
+          "properties": {
+            "type": {
+              "const": "removeReceiver"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "relativeHumidity", "airAbsorption"],
+          "properties": {
+            "type": { "const": "setAirAbsorption" },
+            "relativeHumidity": { "type": "number", "minimum": 10, "maximum": 100 },
+            "airAbsorption": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "temperature"
+          ],
+          "properties": {
+            "type": {
+              "const": "setTemperature"
+            },
+            "temperature": {
+              "type": "number",
+              "minimum": -20,
+              "maximum": 50
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "scene"
+          ],
+          "properties": {
+            "type": {
+              "const": "replaceScene"
+            },
+            "scene": {
+              "$ref": "scene.schema.json"
+            }
+          }
+        }
+      ]
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expectedRevision",
+        "change"
+      ],
+      "properties": {
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "change": {
+          "$ref": "#/definitions/change"
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "change"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "change": {
+          "$ref": "#/definitions/change"
+        }
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "scene"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "scene": {
+          "$ref": "scene.schema.json"
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "command"
+      ],
+      "properties": {
+        "state": {
+          "$ref": "#/definitions/state"
+        },
+        "command": {
+          "$ref": "#/definitions/command"
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "event"
+      ],
+      "properties": {
+        "state": {
+          "$ref": "#/definitions/state"
+        },
+        "event": {
+          "$ref": "#/definitions/event"
+        }
+      }
+    }
+  }
+}

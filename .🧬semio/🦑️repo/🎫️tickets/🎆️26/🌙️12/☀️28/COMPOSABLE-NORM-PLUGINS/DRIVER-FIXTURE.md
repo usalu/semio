@@ -1,0 +1,5 @@
+# Real component driver fixture
+
+The fixture is a self-contained snapshot used by Rust parity tests: the Rust test builds a virtual tree from `files` and compares its discovery and pass plans to recorded TypeScript outputs. It does not read current live manifests during the test. Refreshed only the Norm input manifests to the six authored owners, their collation and workspace inventories, the component count, and added a six-owner selection. Every release and prototype plan was recalculated using the current TypeScript planner; the prototype plan changed additional non-Norm output due to existing profile policy drift (29 to 30 passes). Other captured inputs are unchanged.
+
+`real-norm.test.ts` validates all six input manifests against live files using Bun's TOML parser, checks inventory and collation, and verifies all full and selected recorded plans against the TypeScript implementation. The repository test command waited for capacity and was cancelled before it started. The registry-provisioned Bun 1.4.2 fallback ran the focused test: 2 passed, 51 assertions. Rust parity remains unrun and requires an admitted test run.

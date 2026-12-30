@@ -1,0 +1,46 @@
+{
+  "assetBytes": 196445,
+  "canonicalBytes": 83621,
+  "cases": [
+    {
+      "name": "verified author-owned closure",
+      "event": "none",
+      "outcome": "restored"
+    },
+    {
+      "name": "unauthorized same-size root",
+      "event": "wrong-root",
+      "outcome": "receive-refused"
+    },
+    {
+      "name": "trailing bytes in portable file",
+      "event": "extra",
+      "outcome": "receive-refused"
+    },
+    {
+      "name": "missing final byte",
+      "event": "truncated",
+      "outcome": "receive-refused"
+    },
+    {
+      "name": "cancellation during export write",
+      "event": "cancel-write",
+      "outcome": "aborted"
+    },
+    {
+      "name": "original owner retires during export write",
+      "event": "retire",
+      "outcome": "aborted"
+    },
+    {
+      "name": "primary write and cleanup errors both reach the caller",
+      "event": "cleanup-failed",
+      "outcome": "dual-failure"
+    },
+    {
+      "name": "opening progress cannot change the approved root",
+      "event": "progress-root-change",
+      "outcome": "restored"
+    }
+  ]
+}

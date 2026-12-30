@@ -122,7 +122,7 @@ pub fn reference_tables() -> Vec<semio_s_plugin_norm_app_surface::CatalogueTable
             ],
         })
         .collect();
-    spec_trace_section_tables(&SPEC_TRACE, SECTIONS).into_iter().chain([
+    spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1992_field_meta)).into_iter().chain([
         CatalogueTable {
             id: "table-3-1-concrete",
             title_en: "Table 3.1 — Concrete strength classes",

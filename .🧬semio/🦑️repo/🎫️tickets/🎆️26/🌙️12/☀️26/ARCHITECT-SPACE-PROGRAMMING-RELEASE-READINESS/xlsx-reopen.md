@@ -1,0 +1,3 @@
+# XLSX reopen diagnostics
+
+The registered XLSX deserializer previously discarded `TableImport.diagnostics` and returned a clean outcome even when rows, sheets or columns were skipped. It now preserves each diagnostic, including its problem, table, row and detail, using the same conversion helper as TSV. A Rust route test constructs a register-sheet workbook from the language-neutral TSV diagnostics fixture and verifies that a valid row is retained while an unknown register is reported. The existing independent Ajv and SQLite fixture oracle passed (run 20261226T213240362Z-5739-wpba6m); the Rust route test was not run because native Cargo was excluded.

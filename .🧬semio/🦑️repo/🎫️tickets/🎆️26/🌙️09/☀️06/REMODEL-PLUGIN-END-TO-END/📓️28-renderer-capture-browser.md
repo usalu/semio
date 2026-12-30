@@ -1,0 +1,5 @@
+# Renderer capture browser fixture
+
+Managed Chromium rendered an actual WebGL Three.js box and called the current production `renderWorldPicture` and `captureShownWorld3dV1`. An independent `pngjs` decoder found a 256 × 128 PNG containing 2,399 red model pixels against the white background. A second capture completed its real render, then the fixture changed the shown-registry revision before releasing the result; the registry refused the stale frame. The bounded run passed in one browser launch.
+
+This is a synthetic geometry fixture, not a Remodel reconstruction or saved document. Its shown-window registration and drawn signal are supplied by the fixture, and the unused React mesh hooks and kept-view context are stand-ins; the capture renderer and registry functions are the actual live source. It does not test the mounted `World3dHost`, native source/head identity, gallery persistence, or full product stylesheet. The initial standalone bundling attempt found unrelated application-wide imports; the final runner isolates only those unused adapters and does not alter production modules.

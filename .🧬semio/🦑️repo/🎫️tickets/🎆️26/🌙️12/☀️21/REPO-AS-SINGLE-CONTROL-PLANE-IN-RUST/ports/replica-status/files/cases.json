@@ -1,0 +1,96 @@
+{
+ "now": 1000000,
+ "freshMilliseconds": 90000,
+ "cases": [
+  {
+   "id": "daemon",
+   "daemon": true,
+   "text": "{\"version\":1,\"wallMs\":995000,\"files\":3,\"incoming\":1,\"incomingBytes\":10}",
+   "source": "daemon",
+   "ageSeconds": 5,
+   "storeAgeSeconds": null,
+   "storeStale": false
+  },
+  {
+   "id": "no daemon",
+   "daemon": false,
+   "text": "{\"version\":1,\"wallMs\":900000,\"files\":3,\"incoming\":1,\"incomingBytes\":10}",
+   "source": "summary",
+   "ageSeconds": 100,
+   "storeAgeSeconds": null,
+   "storeStale": false
+  },
+  {
+   "id": "old summary under a running daemon",
+   "daemon": true,
+   "text": "{\"version\":1,\"wallMs\":100000,\"files\":3,\"incoming\":1,\"incomingBytes\":10}",
+   "source": "daemon-stale",
+   "ageSeconds": 900,
+   "storeAgeSeconds": null,
+   "storeStale": false
+  },
+  {
+   "id": "old summary without a daemon",
+   "daemon": false,
+   "text": "{\"version\":1,\"wallMs\":0,\"files\":3,\"incoming\":1,\"incomingBytes\":10}",
+   "source": "summary",
+   "ageSeconds": 1000,
+   "storeAgeSeconds": null,
+   "storeStale": false
+  },
+  {
+   "id": "no file",
+   "daemon": false,
+   "text": null,
+   "source": "none",
+   "ageSeconds": null,
+   "storeAgeSeconds": null,
+   "storeStale": false
+  },
+  {
+   "id": "cut off",
+   "daemon": true,
+   "text": "{\"version\":1,\"wallMs",
+   "source": "broken",
+   "ageSeconds": null,
+   "storeAgeSeconds": null,
+   "storeStale": false
+  },
+  {
+   "id": "other version",
+   "daemon": false,
+   "text": "{\"version\":2,\"wallMs\":1,\"files\":0,\"incoming\":0,\"incomingBytes\":0}",
+   "source": "broken",
+   "ageSeconds": null,
+   "storeAgeSeconds": null,
+   "storeStale": false
+  },
+  {
+   "id": "a count is missing",
+   "daemon": true,
+   "text": "{\"version\":1,\"wallMs\":1,\"files\":0}",
+   "source": "broken",
+   "ageSeconds": null,
+   "storeAgeSeconds": null,
+   "storeStale": false
+  },
+  {
+   "id": "store facts just gathered",
+   "daemon": true,
+   "text": "{\"version\":1,\"wallMs\":995000,\"files\":3,\"incoming\":1,\"incomingBytes\":10,\"storeWallMs\":990000}",
+   "source": "daemon",
+   "ageSeconds": 5,
+   "storeAgeSeconds": 10,
+   "storeStale": false
+  },
+  {
+   "id": "store facts older than the summary",
+   "daemon": true,
+   "text": "{\"version\":1,\"wallMs\":995000,\"files\":3,\"incoming\":1,\"incomingBytes\":10,\"storeWallMs\":700000}",
+   "source": "daemon",
+   "ageSeconds": 5,
+   "storeAgeSeconds": 300,
+   "storeStale": true
+  }
+ ]
+}

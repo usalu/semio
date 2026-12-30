@@ -31,6 +31,7 @@
     },
     "newPatchLength": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Stiff bearing length s_s",

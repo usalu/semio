@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-layer-poisson-ratio/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-layer-poisson-ratio/schema.json",
   "title": "ChangeLayerPoissonRatio",
   "type": "object",
   "additionalProperties": false,
@@ -35,6 +35,8 @@
     },
     "newPoissonRatio": {
       "type": "number",
+      "minimum": 0,
+      "maximum": 0.5,
       "x-semio-ui": {
         "label": {
           "en": "Poisson's ratio ν",

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fixture",
+    "item",
+    "points",
+    "unit",
+    "plane",
+    "cases"
+  ],
+  "properties": {
+    "fixture": {
+      "const": "Building-Structural.ifc"
+    },
+    "item": {
+      "const": "84"
+    },
+    "points": {
+      "const": "85"
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "plane": {
+      "const": "XZ"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "points",
+          "collinear",
+          "sameBinaryAsOriginal"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "points": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            }
+          },
+          "collinear": {
+            "type": "boolean"
+          },
+          "sameBinaryAsOriginal": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

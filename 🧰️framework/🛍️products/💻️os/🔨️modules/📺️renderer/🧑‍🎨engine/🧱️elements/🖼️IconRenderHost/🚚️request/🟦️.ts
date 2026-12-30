@@ -8,14 +8,59 @@ import { parseByteFileUrl } from "../../../../../../../../🔨️modules/📡️
 import { validateExtent } from "../../../../../../../../🔨️modules/🔲️pixels/📦️packages/🟦️typescript/✍️editing/🟦️.ts";
 import { pageByteFileSources } from "../../🌐️World3dHost/🫙️byte-file-source/🟦️.ts";
 
-/** 🖼️ Renders preview and exported shots through one asset transport boundary. */
-export async function renderIconRequest(request: IconRenderRequest, signal?: AbortSignal, progress?: Parameters<typeof iconRenderPort.render>[2], options?: Parameters<typeof iconRenderPort.render>[3]) {
-  signal?.throwIfAborted();
-  const errors = validateJsonSchemaSubset(schema, request);
-  const sources = request.drawing?.layerMappings?.map((mapping) => mapping.source) ?? [];
-  if (errors.length || new Set(sources).size !== sources.length) throw new Error("Icon render request does not match the export schema");
+type RenderProgress = Parameters<typeof iconRenderPort.render>[2];
+type RenderOptions = Parameters<typeof iconRenderPort.render>[3];
+
+/** 📋️ Validates the shot before the caller can use its geometry or open asset transport. */
+export function prepareIconRenderRequest(value: unknown) {
+  const errors = validateJsonSchemaSubset(schema, value);
+  if (errors.length) throw new Error("Icon render request does not match the export schema");
+  const request = value as IconRenderRequest;
+  const layers = request.drawing?.layerMappings?.map(({ source }) => source) ?? [];
+  const sources = request.sources?.map(({ id }) => id) ?? [];
+  if (new Set(layers).size !== layers.length || new Set(sources).size !== sources.length) throw new Error("Icon render request does not match the export schema");
   validateExtent(request.width, request.height);
-  const assetUrl = parseByteFileUrl(request.assetUrl) ? await pageByteFileSources.load(request.assetUrl) : publishedPageUrl(meshAssetTransportUrl(request.assetUrl, MESH_DELIVERY_CATALOG));
+  return {
+    request,
+    render: (signal?: AbortSignal, progress?: RenderProgress, options?: RenderOptions) => renderPrepared(request, signal, progress, options),
+  };
+}
+
+/** 🖼️ Renders preview and exported shots through one asset transport boundary. */
+export async function renderIconRequest(request: IconRenderRequest, signal?: AbortSignal, progress?: RenderProgress, options?: RenderOptions) {
   signal?.throwIfAborted();
-  return iconRenderPort.render({ ...request, assetUrl }, signal, progress, options);
+  return prepareIconRenderRequest(request).render(signal, progress, options);
+}
+
+async function renderPrepared(request: IconRenderRequest, signal?: AbortSignal, progress?: RenderProgress, options?: RenderOptions) {
+  signal?.throwIfAborted();
+  const assemblyReads = request.sources && request.sources.length > 1 ? new AbortController() : null;
+  const readSignal = assemblyReads && signal ? AbortSignal.any([signal, assemblyReads.signal]) : assemblyReads?.signal ?? signal;
+  const urls = new Map<string, Promise<string>>();
+  const releases: (() => void)[] = [];
+  function resolveAsset(url: string): Promise<string> {
+    const existing = urls.get(url);
+    if (existing) return existing;
+    let resolved: Promise<string>;
+    if (parseByteFileUrl(url)) {
+      releases.push(pageByteFileSources.retain(url));
+      resolved = pageByteFileSources.load(url, readSignal);
+    } else {
+      resolved = Promise.resolve(publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
+    }
+    urls.set(url, resolved);
+    return resolved;
+  }
+  try {
+    const resolved: IconRenderRequest = request.sources
+      ? { ...request, sources: await Promise.all(request.sources.map(async (source) => ({ ...source, assetUrl: await resolveAsset(source.assetUrl) }))) }
+      : { ...request, assetUrl: await resolveAsset(request.assetUrl) };
+    signal?.throwIfAborted();
+    return await iconRenderPort.render(resolved, signal, progress, options);
+  } catch (error) {
+    assemblyReads?.abort(error);
+    throw error;
+  } finally {
+    for (const release of releases) release();
+  }
 }

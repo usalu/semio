@@ -1,0 +1,5 @@
+# Original range ingress repair
+
+The live host expects source-scoped `issue_range` and the bounded cancellation quote. The restored ingress keeps the original range donor on unavailable epoch or capacity, moves it into the exact issued effect only after queue admission, marks the slot as single completion, and bounds the direct reply by the requested length. It rejects chunk accumulation on that slot, so pending cancellation requires no release stock for a partial buffer. Exact issuer and wake checks remain in the shared cancellation owner. The existing sender factory is being restored concurrently by the retained receiver owner; the ingress calls its coordinated four-argument signature with `Some(wake)`.
+
+An authored native refusal test checks that a closing epoch retains the same URL allocation and that the bounded cancellation quote has zero partial release. This Rust test has not been compiled or run. The accepted mounted request, settlement, oversized reply, cancellation and source retirement require native tests and have not yet been verified.

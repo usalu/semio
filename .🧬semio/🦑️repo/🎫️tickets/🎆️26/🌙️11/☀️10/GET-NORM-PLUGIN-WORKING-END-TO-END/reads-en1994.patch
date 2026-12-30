@@ -1,0 +1,1586 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+index 6b850f8..7b03678 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -104,6 +104,7 @@ fn psi_factors_table() -> CatalogueTable {
+ 
+ fn stud_spacing_limits_table() -> CatalogueTable {
+     let beam = CompositeBeam::default_example();
++    let (factor, limit) = semio_s_artifact_norm_en1994_checks::catalogue::stud_spacing_maximum();
+     let (s_min, s_max) = part_1_1::stud_spacing_limits_m(&beam, Stud::typical("", "", 0.0).diameter_m);
+     CatalogueTable {
+         id: "en1994-stud-spacing-limits",
+@@ -129,7 +130,7 @@ fn stud_spacing_limits_table() -> CatalogueTable {
+                 cells: vec![
+                     CatalogueCell::text("s_max"),
+                     CatalogueCell::number(s_max, 4),
+-                    CatalogueCell::text(format!("min({} × h_c, {} m)", part_1_1::STUD_SPACING_MAX_HC_FACTOR, part_1_1::STUD_SPACING_MAX_ABS_M)),
++                    CatalogueCell::text(format!("min({factor} × h_c, {limit} m)")),
+                 ],
+             },
+         ],
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌈️fields/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌈️fields/🦀️.rs
+index 0647ce5..547e393 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌈️fields/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌈️fields/🦀️.rs
+@@ -127,7 +127,7 @@ fn support_bar_stress(f: &BeamFacts) -> impl Fn(f64) -> f64 + '_ {
+     let beff = catalogue::effective_width_m(catalogue::le_hogging_m(beam.span_m, beam.neighbour_span_m()), 0.0, half, half, false);
+     let m_hog = part_en1990::sls_characteristic(&beam.actions, beam.span_m, beam.adjacent_span_m, beam.support, beam.spacing_m, f.annex, f.reliability_class).m_hog_nm.abs();
+     let state = crack_width::hogging(&sec, beam.slab_thickness_m, f.hc, beff, beam.as_hogging_m2_per_m, beam.concrete_f_ck_pa);
+-    move |ratio: f64| (state.sigma_per_nm * m_hog * ratio + state.delta_sigma_pa) / (0.8 * catalogue::constants::REBAR_FSK)
++    move |ratio: f64| (state.sigma_per_nm * m_hog * ratio + state.delta_sigma_pa) / catalogue::constants::rebar_stress_limit_pa()
+ }
+ 
+ /// 🧵 The bar-stress bands over the hogging zones: σ_s/(0.8·f_sk) with the tension-stiffening increment Δσ_s, bound to the tension-stiffening check.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️beams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️beams/🦀️.rs
+index 4f7d72b..beb717b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️beams/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️beams/🦀️.rs
+@@ -472,10 +472,10 @@ impl Builder<'_, '_> {
+         }
+         if f.bridge {
+             let lanes = super::checks::catalogue::notional_lanes(f.beam.bridge_lanes, f.beam.spacing_m);
+-            let width = super::checks::catalogue::LANE_WIDTH_M * lanes as f64;
++            let width = super::checks::catalogue::lane_width_m() * lanes as f64;
+             let from = self.p(mid, -width / 2.0, top + 0.05);
+             self.out.annotate(
+-                Annotation::Dimension { id: format!("{}:lanes", f.beam.id), from: from.clone(), to: self.p(mid, width / 2.0, top + 0.05), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, width), binding: Some(FieldBinding::new(format!("beams[id={}].bridgeLanes", f.beam.id), Affine { base: 0.0, k: 1.0 / 3.0 }, "m")) },
++                Annotation::Dimension { id: format!("{}:lanes", f.beam.id), from: from.clone(), to: self.p(mid, width / 2.0, top + 0.05), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, width), binding: Some(FieldBinding::new(format!("beams[id={}].bridgeLanes", f.beam.id), Affine { base: 0.0, k: 1.0 / super::checks::catalogue::lane_width_m() }, "m")) },
+                 &from,
+             );
+         }
+diff --git b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔖️registry-rows/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔖️registry-rows/🐍️.py
+new file mode 100644
+index 0000000..ca51de2
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔖️registry-rows/🐍️.py
+@@ -0,0 +1,29 @@
++"""🔖️ Numbers of the EN 1994 registry rows for the oracles, read from the JSON itself: one number, or a table written as `name value …; name value …`."""
++
++import functools
++import json
++import pathlib
++
++
++@functools.lru_cache(maxsize=1)
++def entries():
++    """📚️ The registry by row id."""
++    path = next(p / "⚖️compliance" / "📜️annex-and-tables" / "🔖️ndp" / "🔣️.json" for p in pathlib.Path(__file__).resolve().parents if p.name == "📕️norm")
++    return {entry["id"]: entry for entry in json.loads(path.read_text(encoding="utf-8"))["entries"]}
++
++
++def table(row, annex="en"):
++    """🧾️ The named value lists of a table row."""
++    text = entries()[f"ndp.en1994.{row}"]["naDe" if annex == "de" else "recommended"]
++    return {name: [float(value) for value in values] for name, *values in (part.split() for part in text.split(";"))}
++
++
++def value(row, name, annex="en"):
++    """🔢️ The single value under `name` of a table row."""
++    (number,) = table(row, annex)[name]
++    return number
++
++
++def number(row, annex="en"):
++    """🔢️ The number of a row with one value."""
++    return float(entries()[f"ndp.en1994.{row}"]["naDe" if annex == "de" else "recommended"])
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🏛️columns/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🏛️columns/🐍️.py
+index a293c7a..fdd5b56 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🏛️columns/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🏛️columns/🐍️.py
+@@ -1,17 +1,23 @@
+ """🏛 Independent EN 1994-1-1 6.7 composite column rows of a committed snapshot: the simplified method (N_pl,Rd, buckling resistance chi N_pl,Rd, second-order amplified M-N interaction) from the cross-section by horizontal strip integration of the plastic stress blocks (Annex C style polygon A, C, D, B of Fig. 6.19). The concrete-filled and the stored-area encased column use the equivalent square tube of the stored steel area; an encased or partially encased column with its section leaves set uses the I-section with its concrete. SI throughout. Unverified: the equivalent-tube idealisation and the bar level (50 mm from the edge) are catalogue assumptions, not clauses."""
+ 
++import importlib.util
+ import itertools
+ import math
++import pathlib
+ 
+ import numpy as np
+ 
++_SPEC = importlib.util.spec_from_file_location("en1994_registry_rows", pathlib.Path(__file__).resolve().parents[2] / "🔖️registry-rows" / "🐍️.py")
++ROWS = importlib.util.module_from_spec(_SPEC)
++_SPEC.loader.exec_module(ROWS)
++
+ E_A = E_S = 210e9
+ GAMMA = dict(c=1.5, s=1.15, m0=1.0)
+ STRIPS = 4000
+ EDGE = 0.05
+ ALPHA_CURVE = {"a": 0.21, "b": 0.34, "c": 0.49}
+ 
+-WALL_LIMIT = {"concreteFilled": 52.0, "partiallyEncased": 44.0, "encased": 40.0}
++WALL_LIMIT = {kind: ROWS.value("1-1.local-buckling.column", name) for kind, name in (("concreteFilled", "filled"), ("partiallyEncased", "partially-encased"), ("encased", "otherwise"))}
+ 
+ 
+ def ecm_pa(fck):
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index de6af8c..a22cba2 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -20,6 +20,7 @@ def _sibling(folder):
+ 
+ 
+ CONTINUOUS, COLUMNS, SLABS, FAMILIES, VEHICLE = _sibling("📉️continuous"), _sibling("🏛️columns"), _sibling("🧱️slabs"), _sibling("🧭️families"), _sibling("🚚️fatigue-vehicle")
++ROWS = FAMILIES.ROWS
+ 
+ E_A, E_S = 210e9, 200e9
+ GAMMA_G_SUP, GAMMA_G_INF = 1.35, 1.0
+@@ -240,7 +241,8 @@ def beam_checks(doc, beam, annex):
+         ductile = bool(inside) and all(0.016 - 1e-9 <= r["diameterM"] <= 0.025 + 1e-9 and r["heightM"] >= 4 * r["diameterM"] - 1e-9 for r in inside)
+         if ductile:
+             out.append((f"en1994.6.6.2.perstud.{bid}", FAMILIES.per_stud_utilisation(beam, rows, p_of, n_req / (span / 2))))
+-        eta_min = 1.0 if not ductile or span > 25 else max(1 - 355e6 / fy * (0.75 - 0.03 * span), 0.4)
++        degree = functools.partial(ROWS.value, "1-1.connection.min-degree")
++        eta_min = 1.0 if not ductile or span > degree("span-limit") else max(1 - degree("reference-strength") * 1e6 / fy * (degree("constant") - degree("slope") * span), degree("floor"))
+         eta = min(cap / n_full, 1.0)
+         out.append((f"en1994.6.6.1.2.etamin.{bid}", math.inf if eta <= 0 else max(eta_min / eta, 1.0) if eta < eta_min else eta_min / eta))
+     out += families(beam, rows, steel, ys, fy, fyd, fcc, beff, hc, v_ed, h_ed, m_ed, span, support)
+@@ -269,7 +271,8 @@ def buckling_moment(profile, steel, fy, cls, length):
+     m_cr = math.sqrt(math.pi ** 2 * E_A * i_z / length ** 2 * (shear * i_t + math.pi ** 2 * E_A * i_w / length ** 2))
+     w = profile["wPlYM3"] if cls <= 2 else steel.i_y / (steel.h / 2)
+     slender = math.sqrt(w * fy / m_cr)
+-    phi = 0.5 * (1 + (0.21 if steel.h / steel.b <= 2 else 0.34) * (slender - 0.2) + slender ** 2)
++    curve = ROWS.table("1-1.ltb.imperfection")
++    phi = 0.5 * (1 + curve["rolled"][0 if steel.h / steel.b <= curve["depth-limit"][0] else 1] * (slender - curve["plateau"][0]) + slender ** 2)
+     return min(1 / (phi + math.sqrt(max(phi ** 2 - slender ** 2, 0.0))), 1.0) * w * fy
+ 
+ 
+@@ -374,7 +377,7 @@ def tension_stiffening(beam, steel, ys, hc, spacing, span):
+     sigma_0 = m_hog * E_S / E_A * (y_na - HOGGING_REBAR_DEPTH) / inertia
+     rho_s = as_total / max(beff_h * hc, 1e-9)
+     delta = TENSION_STIFFENING_K * fctm(beam["concreteFCkPa"]) / ((area * inertia / (a_a * i_a)) * max(rho_s, 1e-12))
+-    return [(f"en1994.7.4.3.tension-stiffening.{beam['id']}", (sigma_0 + delta) / (0.8 * REBAR_FSK))]
++    return [(f"en1994.7.4.3.tension-stiffening.{beam['id']}", (sigma_0 + delta) / (ROWS.number("1-1.rebar.stress-share") * REBAR_FSK))]
+ 
+ 
+ def transformed(steel, ys, beff, hc, n):
+@@ -403,10 +406,17 @@ def deflection(beam, annex, steel, ys, beff, hc, spacing, span):
+         d_c = shape * (effects(beam, "construction", "char")[0] / unit) / steel.i_y
+     y_s, i_s = transformed(steel, ys, beff, hc, ns)
+     d_sh = 0.3e-3 * (beff * hc / ns) * max(y_s - hc / 2, 0.0) / i_s * span ** 2 / 8
+-    return [(f"en1994.7.3.1.deflection.{beam['id']}", abs(d_c + d_perm + d_var + d_sh) / (span / DIVISOR[annex])), (f"en1994.7.3.1.deflection-variable.{beam['id']}", abs(d_var) / (span / 300))]
++    return [(f"en1994.7.3.1.deflection.{beam['id']}", abs(d_c + d_perm + d_var + d_sh) / (span / DIVISOR[annex])), (f"en1994.7.3.1.deflection-variable.{beam['id']}", abs(d_var) / (span / ROWS.number("1-1.deflection.variable-divisor")))]
+ 
+ 
+-BAR_SPACING = {0.4: ((160, 300), (200, 300), (240, 250), (280, 200), (320, 150), (360, 100)), 0.3: ((160, 300), (200, 250), (240, 200), (280, 150), (320, 100), (360, 50)), 0.2: ((160, 200), (200, 150), (240, 100), (280, 50))}
++def _bar_spacing():
++    """🧵 The table columns per crack width [mm]: (steel stress [MPa], bar spacing [mm]) without the empty places."""
++    rows = ROWS.table("1-1.crack.bar-spacing")
++    widths = rows.pop("wk")
++    return {width: tuple((float(stress), spacings[i]) for stress, spacings in rows.items() if spacings[i] > 0) for i, width in enumerate(widths)}
++
++
++BAR_SPACING = _bar_spacing()
+ 
+ 
+ def crack(beam, steel, ys, hc, spacing, span):
+@@ -431,11 +441,11 @@ def crack(beam, steel, ys, hc, spacing, span):
+     z_0 = max(transformed(steel, ys, beff_h, hc, E_A / beam["concreteECmPa"])[0] - hc / 2, 1e-3)
+     k_c = min(1 / (1 + hc / (2 * z_0)) + 0.3, 1.0)
+     least = 0.9 * k_c * 0.8 * fctm(beam["concreteFCkPa"]) * hc / REBAR_FSK
+-    return max(beam["barSpacingM"] / allowed, least / beam["asHoggingM2PerM"], sigma / (0.8 * REBAR_FSK))
++    return max(beam["barSpacingM"] / allowed, least / beam["asHoggingM2PerM"], sigma / (ROWS.number("1-1.rebar.stress-share") * REBAR_FSK))
+ 
+ 
+-LANES = {"en": ((300e3, 9e3), (200e3, 2.5e3), (100e3, 2.5e3)), "de": ((240e3, 9e3), (160e3, 2.5e3), (80e3, 2.5e3))}
+-LANE_WIDTH, TANDEM = 3.0, 1.2
++LANES = {annex: tuple((axle * 1e3, area * 1e3) for axle, area in zip(*(ROWS.table("2.lm1.lanes", annex)[key] for key in ("axle", "area")))) for annex in ("en", "de")}
++LANE_WIDTH, TANDEM = ROWS.value("2.lm1.lanes", "width"), 1.2
+ 
+ 
+ def load_model_1(beam, annex, steel, ys, fyd, fcc, beff, hc, spacing, span):
+@@ -479,7 +489,7 @@ def slab_checks(slab):
+     return SLABS.checks(slab, max(down[0], up[1]), max(down[1], up[0]), max(down[2], up[2])) + [(f"en1994.9.8.sls.{slab['id']}", SLABS.serviceability(slab, char[0], char[1]))]
+ 
+ 
+-FATIGUE_DETAIL = {"studWelded": 80e6, "shearConnector": 71e6, "reinforcement": 90e6, "flangeButtWeld": 71e6}
++FATIGUE_DETAIL = {"studWelded": "stud-welded", "shearConnector": "shear-connector", "reinforcement": "reinforcement", "flangeButtWeld": "flange-butt-weld"}
+ GAMMA_MF = {"en": 1.15, "de": 1.35}
+ 
+ 
+@@ -512,15 +522,15 @@ def bridge_checks(doc, beam, annex):
+     """🌉 EN 1994-2 6.8 of one girder: the entered stress ranges of the fatigue actions against the detail category at N cycles (slope 3 for steel, 8 for the stud, 2e6 reference cycles, gamma_Mf). A range that is not entered comes from the crossing of fatigue load model 3 and is compared at the reference cycles; its factors have no source, so the row is open. The end plate (6.6.5) needs width, height and end zone length together."""
+     bid, cycles = beam["id"], max(beam["nCycles"], 1.0)
+     entered = lambda key: max((a[key] for a in beam["actions"] if a["kind"] == "fatigue"), default=0.0)
+-    resistance = lambda category, slope: category * (2e6 / cycles) ** (1 / slope) / GAMMA_MF[annex]
++    resistance = lambda row, category: ROWS.value(row, category) * 1e6 * (ROWS.value(row, "cycles") * 1e6 / cycles) ** (1 / ROWS.value(row, "slope")) / GAMMA_MF[annex]
+     sigma, tau = entered("deltaSigmaKPa"), entered("deltaTauKPa")
+     computed = fatigue_vehicle(doc, beam) if min(sigma, tau) < 1.0 else (0.0, 0.0)
+-    detail = FATIGUE_DETAIL[doc["fatigueDetail"]]
+-    out = [(f"en1994.2.6.8.2.delta-sigma.{bid}", sigma / resistance(detail, 3) if sigma >= 1.0 else computed[0] / (detail / GAMMA_MF[annex]), sigma < 1.0)]
++    details, detail, stud_c = "2.fatigue.detail-categories", FATIGUE_DETAIL[doc["fatigueDetail"]], ROWS.value("2.fatigue.stud-curve", "category") * 1e6
++    out = [(f"en1994.2.6.8.2.delta-sigma.{bid}", sigma / resistance(details, detail) if sigma >= 1.0 else computed[0] / (ROWS.value(details, detail) * 1e6 / GAMMA_MF[annex]), sigma < 1.0)]
+     if beam["nCycles"] < 1.0:
+         out.append((f"en1994.input.cycles.{bid}", 2.0))
+     if FAMILIES.beam_studs(doc, beam):
+-        out.append((f"en1994.2.6.8.3.stud.{bid}", tau / resistance(90e6, 8) if tau >= 1.0 else computed[1] / (90e6 / GAMMA_MF[annex]), tau < 1.0))
++        out.append((f"en1994.2.6.8.3.stud.{bid}", tau / resistance("2.fatigue.stud-curve", "category") if tau >= 1.0 else computed[1] / (stud_c / GAMMA_MF[annex]), tau < 1.0))
+     if partly_entered(beam[key] for key in ("endPlateWidthM", "endPlateHeightM", "endZoneLengthM")):
+         out.append((f"en1994.2.6.6.5.end-plate.{bid}", 0.0, True))
+     return out
+@@ -647,11 +657,12 @@ def beyond_model(doc, beam):
+     held, fy = set(), doc["steelFYPa"]
+     if not (20e6 - 1 <= beam["concreteFCkPa"] <= 60e6 + 1 and 235e6 - 1 <= fy <= 460e6 + 1):
+         held.update(PLASTIC, FULL_SECTION, WEB_SHEAR, STUDS)
+-    if any(r["fUPa"] > 500e6 + 1 for r in FAMILIES.beam_studs(doc, beam)):
++    if any(r["fUPa"] > ROWS.number("1-1.materials.stud-fu-max") * 1e6 + 1 for r in FAMILIES.beam_studs(doc, beam)):
+         held.update(STUDS)
+     section = FAMILIES.section_class(beam["steel"], fy)
+     held.update(PLASTIC if section == 3 else PLASTIC + FULL_SECTION if section == 4 else ())
+-    if (beam["steel"]["heightM"] - 2 * beam["steel"]["tfM"]) / beam["steel"]["twM"] > 72 / (1.2 if fy <= 460e6 else 1.0) * math.sqrt(235e6 / fy):
++    web = ROWS.table("1-1.shear-buckling.eta")
++    if (beam["steel"]["heightM"] - 2 * beam["steel"]["tfM"]) / beam["steel"]["twM"] > web["slenderness"][0] / web["eta"][0 if fy <= web["strength-limit"][0] * 1e6 else 1] * math.sqrt(235e6 / fy):
+         held.update(WEB_SHEAR)
+     degree = connection_degree(doc, beam)
+     if degree < 1 - 1e-9:
+@@ -667,6 +678,10 @@ def beyond_model(doc, beam):
+ 
+ 
+ INFORMATIVE = (".beff.", ".class.", ".layout.")
++OWN_ROWS = {
++    "tension-stiffening": ("2.rebar-fatigue-range", "1-1.rebar.stress-share"), "etamin": ("1-1.connection.min-degree",), "vpl": ("1-1.shear-buckling.eta",), "reversal": ("1-1.ltb.imperfection",), "spacing": ("1-1.stud.max-spacing",),
++    "deflection-variable": ("1-1.deflection.variable-divisor",), "punching": ("1-1.slab.punching",), "delta-sigma": ("2.fatigue.detail-categories",), "6.8.3.stud": ("2.fatigue.stud-curve",), "7.4.crack": ("1-1.crack.bar-spacing", "1-1.rebar.stress-share"), "2.lm1": ("2.lm1.lanes",), "9.8.sls": ("1-1.slab.min-thickness", "1-1.slab.min-top-reinforcement"), "1-2.slab.insulation": ("1-2.slab.insulation-thickness",),
++}
+ CATALOGUE = {f"HEB{size}" for size in (300, 320, 340, 360, 400, 450, 500, 550, 600, 650, 700)}
+ 
+ 
+@@ -679,7 +694,7 @@ def verdict(check, utilisation, annex, unread=False):
+     status = "pass" if utilisation <= 1.0 + 1e-9 else "fail"
+     if unread and status != "fail":
+         return "unverifiedBasis"
+-    cites = PARTIAL_FACTORS + (("ndp.en1994.2.rebar-fatigue-range",) if ".tension-stiffening." in check else ())
++    cites = PARTIAL_FACTORS + tuple(f"ndp.en1994.{row}" for family, rows in OWN_ROWS.items() if f".{family}." in check for row in rows)
+     return status if status == "fail" or all(verified(row, annex) for row in cites) else "unverifiedBasis"
+ 
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🚚️fatigue-vehicle/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🚚️fatigue-vehicle/🐍️.py
+index f50170a..b17b886 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🚚️fatigue-vehicle/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🚚️fatigue-vehicle/🐍️.py
+@@ -1,9 +1,16 @@
+-"""🚚️ Independent crossing of fatigue load model 3 (EN 1991-2 4.6.4: four axles of 120 kN at 0, 1.2, 7.2 and 8.4 m) over a girder: influence lines of a finite element beam with all supports of the neighbouring spans, read at 21 sections of the designed span; and the damage equivalence factors (recalled values, no print read)."""
++"""🚚️ Independent crossing of fatigue load model 3 (EN 1991-2 4.6.4: four axles of 120 kN at 0, 1.2, 7.2 and 8.4 m) over a girder: influence lines of a finite element beam with all supports of the neighbouring spans, read at 21 sections of the designed span; and the damage equivalence factors of the registry row."""
+ 
++import importlib.util
+ import math
++import pathlib
+ 
+ import numpy as np
+ 
++_SPEC = importlib.util.spec_from_file_location("en1994_registry_rows", pathlib.Path(__file__).resolve().parents[2] / "🔖️registry-rows" / "🐍️.py")
++ROWS = importlib.util.module_from_spec(_SPEC)
++_SPEC.loader.exec_module(ROWS)
++ROW = {name: numbers if len(numbers) > 1 else numbers[0] for name, numbers in ROWS.table("2.fatigue.damage-equivalence").items()}
++
+ AXLE, OFFSETS = 120e3, (0.0, 1.2, 7.2, 8.4)
+ ELEMENTS, SECTIONS, POSITIONS = 60, 20, 2241
+ SIDE = 1e-9
+@@ -50,26 +57,27 @@ def crossing(support, span, adjacent):
+ 
+ 
+ def traffic(crossings, lanes):
+-    return max(crossings, 1.0) / 50e6 * lanes
++    return max(crossings, 1.0) / (ROW["crossings"] * 1e6) * lanes
+ 
+ 
+ def steel_factor(near_support, span, crossings, lanes):
+-    """🔁 lambda_1 (2.55 to 1.85 in the span; 2.0 to 1.7 to 2.2 at a support, 10 to 80 m) times the fifth root of the lorries over 50 million, at most lambda_max."""
+-    l = min(max(span, 10.0), 80.0)
++    """🔁 lambda_1 of the span times the root of the lorries over the reference, at most lambda_max."""
++    shortest, longest = ROW["span"]
++    l = min(max(span, shortest), longest)
+     if near_support:
+-        first, most = np.interp(l, (10, 30, 80), (2.0, 1.7, 2.2)), np.interp(l, (30, 80), (1.8, 2.7))
++        first, most = np.interp(l, (shortest, ROW["support-turn"], longest), ROW["support"]), np.interp(l, (ROW["support-turn"], longest), ROW["support-limit"])
+     else:
+-        first, most = np.interp(l, (10, 80), (2.55, 1.85)), np.interp(l, (10, 25), (2.5, 2.0))
+-    return min(first * traffic(crossings, lanes) ** 0.2, most)
++        first, most = np.interp(l, (shortest, longest), ROW["midspan"]), np.interp(l, (shortest, ROW["midspan-limit-span"]), ROW["midspan-limit"])
++    return min(first * traffic(crossings, lanes) ** (1 / ROW["steel-slope"]), most)
+ 
+ 
+ def stud_factor(crossings, lanes):
+-    return 1.55 * traffic(crossings, lanes) ** 0.125
++    return ROW["stud"] * traffic(crossings, lanes) ** (1 / ROW["stud-slope"])
+ 
+ 
+ def near_support(support, span, x):
+     left, right = support in ("interiorSpan", "cantilever"), support not in ("simplySupported", "cantilever")
+-    return left and x <= 0.15 * span + SIDE or right and x >= 0.85 * span - SIDE
++    return left and x <= ROW["zone"] * span + SIDE or right and x >= (1 - ROW["zone"]) * span - SIDE
+ 
+ 
+ def self_check():
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧭️families/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧭️families/🐍️.py
+index 35b6820..3f605fe 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧭️families/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧭️families/🐍️.py
+@@ -1,10 +1,15 @@
+ """🧭 Independent EN 1994-1-1 check families of a composite beam and slab that had no Python twin: section class (5.5, EN 1993-1-1 Table 5.2), stud spacing (6.6.5.5), longitudinal shear of the slab (6.6.6, EN 1992-1-1 6.2.4), bending-shear interaction (6.2.2.4, reduced web strength (1 - rho) f_yd integrated over strips, not the closed web term), SLS stress limitation (7.2.2, staged elastic stresses) and composite slab punching (9.7.6, EN 1992-1-1 6.2.2). Every function takes plain numbers or the strip arrays of the caller's section. SI throughout."""
+ 
++import importlib.util
+ import math
++import pathlib
+ 
+ import numpy as np
+ 
+-STUD_MIN_FACTOR, STUD_MAX_FACTOR, STUD_MAX_ABS = 5.0, 6.0, 0.8
++_SPEC = importlib.util.spec_from_file_location("en1994_registry_rows", pathlib.Path(__file__).resolve().parents[2] / "🔖️registry-rows" / "🐍️.py")
++ROWS = importlib.util.module_from_spec(_SPEC)
++_SPEC.loader.exec_module(ROWS)
++STUD_MIN_FACTOR, STUD_MAX_FACTOR, STUD_MAX_ABS = 5.0, ROWS.value("1-1.stud.max-spacing", "slab-factor"), ROWS.value("1-1.stud.max-spacing", "limit") / 1e3
+ REBAR_FSK, PUNCHING_FOOTPRINT = 500e6, 0.2
+ 
+ 
+@@ -184,10 +189,11 @@ def stress_limit(steel, ys, beff, hc, n0, nl, m_a, m_g, m_q, fy, fck, transforme
+ def punching(slab, f_ed, gamma_c, d_p, a_p, b_o, hc):
+     """🔨 EN 1994-1-1 9.7.6 with EN 1992-1-1 6.2.2: V_p,Rd = C_crit h_c v_Rd,c, C_crit the perimeter at 2 d_p around the 200 mm square footprint (4 a + 2 pi 2 d_p), v_Rd,c = max((0.18 / gamma_c) k (100 rho f_ck)^(1/3), 0.035 k^(3/2) sqrt(f_ck)), k = min(2, 1 + sqrt(200 / d_p[mm])), rho = min(A_p / (b_o d_p), 0.02)."""
+     fck = slab["fCkPa"] / 1e6
+-    k = min(1 + math.sqrt(200 / (d_p * 1e3)), 2.0)
+-    rho_l = min(a_p / (b_o * d_p), 0.02) if b_o > 0 else 0.02
+-    v_c = max(0.18 / gamma_c * k * (100 * rho_l * fck) ** (1 / 3), 0.035 * k ** 1.5 * math.sqrt(fck))
+-    c_crit = 4 * PUNCHING_FOOTPRINT + 2 * math.pi * 2 * d_p
++    row = {name: numbers[0] for name, numbers in ROWS.table("1-1.slab.punching").items()}
++    k = min(1 + math.sqrt(row["size"] / (d_p * 1e3)), row["size-limit"])
++    rho_l = min(a_p / (b_o * d_p), row["ratio-limit"]) if b_o > 0 else row["ratio-limit"]
++    v_c = max(row["strength"] / gamma_c * k * (100 * rho_l * fck) ** (1 / 3), row["minimum"] * k ** 1.5 * math.sqrt(fck))
++    c_crit = 4 * PUNCHING_FOOTPRINT + 2 * math.pi * row["perimeter"] * d_p
+     return f_ed / (c_crit * hc * v_c * 1e6)
+ 
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧱️slabs/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧱️slabs/🐍️.py
+index 84fe752..20e4720 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧱️slabs/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧱️slabs/🐍️.py
+@@ -8,12 +8,16 @@ _FACTORS_PATH = next(parent / "⚖️compliance" / "📜️annex-and-tables" / "
+ _SPEC = importlib.util.spec_from_file_location("action_factors", _FACTORS_PATH)
+ FACTORS = importlib.util.module_from_spec(_SPEC)
+ _SPEC.loader.exec_module(FACTORS)
++_SPEC = importlib.util.spec_from_file_location("en1994_registry_rows", pathlib.Path(__file__).resolve().parents[2] / "🔖️registry-rows" / "🐍️.py")
++ROWS = importlib.util.module_from_spec(_SPEC)
++_SPEC.loader.exec_module(ROWS)
+ SHEETING_FYP, REBAR_FSK = 280e6, 500e6
+ GAMMA_AP, GAMMA_VS, GAMMA_C, GAMMA_S = (FACTORS.ndp(row, "en") for row in ("ndp.en1994.gamma-ap", "ndp.en1994.gamma-vs", "ndp.en1994.gamma-c", "ndp.en1994.gamma-s"))
+ DEVELOPED, RIB_PITCH = 1.2, 0.25
+-SLAB_MIN, CONCRETE_MIN, TOP_BARS_MIN, SAG_DIVISOR = 0.08, 0.05, 0.002, 250.0
++SLAB_MIN, CONCRETE_MIN = (ROWS.value("1-1.slab.min-thickness", name) / 1e3 for name in ("overall", "concrete"))
++TOP_BARS_MIN, SAG_DIVISOR = ROWS.number("1-1.slab.min-top-reinforcement"), 250.0
+ PSI_L, CREEP = 1.1, 2.5
+-INSULATION = {"r30": 0.06, "r60": 0.08, "r90": 0.10, "r120": 0.12}
++INSULATION = {name.lower(): numbers[0] / 1e3 for name, numbers in ROWS.table("1-2.slab.insulation-thickness").items()}
+ 
+ 
+ def against(demand, capacity):
+@@ -76,7 +80,7 @@ def formwork(slab):
+     loads = [a["qAreaPa"] for a in early if a["kind"] not in ("permanent", "fatigue")]
+     moving = sum(max(p, 0.0) for p in loads) if any(loads) else 750.0
+     sag = against(5 * own * span ** 4, 384 * 210e9 * q.ap * q.hp ** 2 / 4)
+-    return max(against((1.35 * own + fixed + 1.5 * moving) * span ** 2 / 8, q.mpa), sag / (span / 180))
++    return max(against((1.35 * own + fixed + 1.5 * moving) * span ** 2 / 8, q.mpa), sag / (span / ROWS.number("1-1.sheeting.deflection-divisor")))
+ 
+ 
+ def rib_fill(slab):
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🧮️catalogue/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🧮️catalogue/🐍️.py
+index d9d22f2..98b8e32 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🧮️catalogue/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🧮️catalogue/🐍️.py
+@@ -1,6 +1,8 @@
+ #!/usr/bin/env python3
+ """📚️ Independent EN 1994 catalogue oracle (stdlib only): numeric strip integration, numeric double integration of curvature and RK4 time stepping, written without reference to the Rust closed forms. Prints the spec worked examples E1-01..E1-12 as JSON."""
+ from __future__ import annotations
++import importlib.util
++import functools
+ import json, math, sys
+ 
+ from pathlib import Path
+@@ -14,6 +16,9 @@ def registry_number(row: str) -> float:
+ 
+ EA = 210e9
+ ES = 210e9
++_SPEC = importlib.util.spec_from_file_location("en1994_registry_rows", Path(__file__).resolve().parents[1] / "🔖️registry-rows" / "🐍️.py")
++ROWS = importlib.util.module_from_spec(_SPEC)
++_SPEC.loader.exec_module(ROWS)
+ 
+ 
+ def strips(top, bot, width, n):
+@@ -448,24 +453,26 @@ def rebar_resistance(n):
+ def chi_lt_root(m_pl, mcr, h_over_b, welded):
+     """🌀 EN 1993-1-1 6.3.2.2 with Table 6.4 curves a/b (rolled) and c/d (welded), as the smaller root of lambda^2 chi^2 - 2 phi chi + 1 = 0 instead of the closed form 1/(phi + sqrt(phi^2 - lambda^2))."""
+     lam = math.sqrt(m_pl / mcr)
+-    alpha = {(False, True): 0.21, (False, False): 0.34, (True, True): 0.49, (True, False): 0.76}[(welded, h_over_b <= 2.0)]
+-    phi = 0.5 * (1 + alpha * (lam - 0.2) + lam * lam)
++    curve = ROWS.table("1-1.ltb.imperfection")
++    alpha = curve["welded" if welded else "rolled"][0 if h_over_b <= curve["depth-limit"][0] else 1]
++    phi = 0.5 * (1 + alpha * (lam - curve["plateau"][0]) + lam * lam)
+     roots = [(phi - sg * math.sqrt(max(phi * phi - lam * lam, 0.0))) / (lam * lam) for sg in (1, -1)]
+     return lam, min(1.0, min(r for r in roots if r > 0))
+ 
+ 
+ def patch_loading_a(hw, tw, bf, tf, fyw, fyf, ss, a, gamma):
+     """🧷 EN 1993-1-5 section 6 type a: both m2 variants are evaluated and the one consistent with lambda_F > 0.5 is kept."""
+-    kf = 6 + 2 * (hw / a) ** 2
+-    fcr = 0.9 * kf * EA * tw ** 3 / hw
++    row = ROWS.table("1-1.patch.resistance")
++    kf = row["buckling"][0] + row["buckling"][1] * (hw / a) ** 2
++    fcr = row["critical"][0] * kf * EA * tw ** 3 / hw
+     m1 = fyf * bf / (fyw * tw)
+     def at(m2):
+         ly = min(ss + 2 * tf * (1 + math.sqrt(m1 + m2)), a)
+         return ly, math.sqrt(ly * tw * fyw / fcr)
+     ly, lam = at(0.0)
+-    if lam > 0.5:
+-        ly, lam = at(0.02 * (hw / tf) ** 2)
+-    chi = min(0.5 / lam, 1.0)
++    if lam > row["slenderness"][0]:
++        ly, lam = at(row["stretch"][0] * (hw / tf) ** 2)
++    chi = min(row["reduction"][0] / lam, 1.0)
+     return chi * ly * tw * fyw / gamma, chi, ly
+ 
+ 
+@@ -552,7 +559,8 @@ def creep_shrinkage(sec, ys, beff, hc, fck_mpa, phi, psi_l, eps_cs, length, g, q
+ 
+ 
+ def critical_temperature(mu0):
+-    return 39.19 * math.log(1 / (0.9674 * mu0 ** 3.833) - 1) + 482
++    row = functools.partial(ROWS.value, "1-2.critical-temperature")
++    return row("factor") * math.log(1 / (row("scale") * mu0 ** row("exponent")) - 1) + row("offset")
+ 
+ 
+ def critical_temperature_by_inversion(mu0):
+@@ -583,13 +591,14 @@ def vectors():
+     v["mpl_partial_sb"] = half
+     ma = 628.4e-6 * fy
+     v["mpl_linear"] = ma + (full - ma) * 0.5
+-    v["eta_min_8m"] = max(1 - (355 / 355) * (0.75 - 0.03 * 8), 0.4)
++    degree = functools.partial(ROWS.value, "1-1.connection.min-degree")
++    v["eta_min_8m"] = max(1 - (degree("reference-strength") / 355) * (degree("constant") - degree("slope") * 8), degree("floor"))
+     d, fu = 0.019, 450e6
+     v["prd1"] = 0.8 * fu * math.pi * d * d / 4 / 1.25
+     v["prd2"] = 0.29 * 1.0 * d * d * math.sqrt(30e6 * 33e9) / 1.25
+     v["prd_sheet"] = min(v["prd1"], v["prd2"]) * min(0.7 * (0.1 / 0.05) * (0.095 / 0.05 - 1), 0.85)
+     v["prd_two_per_rib"] = min(v["prd1"], v["prd2"]) * min(0.7 / math.sqrt(2) * (0.1 / 0.05) * (0.095 / 0.05 - 1), 0.70)
+-    v["stud_gap"] = max(5 * d / 0.60, 0.60 / min(6 * 0.085, 0.8))
++    v["stud_gap"] = max(5 * d / 0.60, 0.60 / min(ROWS.value("1-1.stud.max-spacing", "slab-factor") * 0.085, ROWS.value("1-1.stud.max-spacing", "limit") / 1e3))
+     v["asf_req"] = (81656 / 0.150 / 0.200) * 0.100 / (500e6 / 1.15)
+     av = 5381e-6 - 2 * 0.150 * 0.0107 + (0.0071 + 2 * 0.015) * 0.0107
+     v["vpl"] = av * fy / math.sqrt(3)
+@@ -612,10 +621,11 @@ def vectors():
+     xs = nc / (0.85 * 20e6)
+     v["slab_partial"] = nc * (h - 0.5 * xs - ep + (ep - e) * 0.6) + min(1.25 * 4000 * (1 - 0.6), 4000)
+     v["slab_mk"] = 1.0 * 0.125 / 1.25 * (200e6 * ap / 1.0 + 0.04e6)
+-    k_v = min(2.0, 1 + math.sqrt(200 / 125))
+-    rho_v = min(ap / (0.4 * 0.125), 0.02)
+-    v_c = 0.18 / 1.5 * k_v * (100 * rho_v * 30) ** (1 / 3)
+-    v_min = 0.035 * k_v ** 1.5 * math.sqrt(30)
++    shear = functools.partial(ROWS.value, "1-1.slab.punching")
++    k_v = min(shear("size-limit"), 1 + math.sqrt(shear("size") / 125))
++    rho_v = min(ap / (0.4 * 0.125), shear("ratio-limit"))
++    v_c = shear("strength") / 1.5 * k_v * (100 * rho_v * 30) ** (1 / 3)
++    v_min = shear("minimum") * k_v ** 1.5 * math.sqrt(30)
+     v["slab_vv"] = max(v_c, v_min) * 1e6 * 0.4 * 0.125
+     n0 = EA / 33e9
+     nl = n0 * (1 + 1.1 * 2.5)
+@@ -662,7 +672,8 @@ def vectors():
+     v["chi_lt_rolled_lambda"], v["chi_lt_rolled"] = chi_lt_root(500e3, 1500e3, 1.8, False)
+     v["chi_lt_welded"] = chi_lt_root(500e3, 1500e3, 3.0, True)[1]
+     v["patch_f_rd"], v["patch_chi"], v["patch_ly"] = patch_loading_a(0.6, 0.008, 0.2, 0.014, 355e6, 355e6, 0.1, 1.0, 1.0)
+-    v["patch_interaction"] = (0.8 * 150e3 / v["patch_f_rd"] + 300e3 / 450e3) / 1.4
++    share, limit = ROWS.table("1-1.patch.resistance")["interaction"]
++    v["patch_interaction"] = (share * 150e3 / v["patch_f_rd"] + 300e3 / 450e3) / limit
+     mass = (10e3 + 0.3 * 15e3) / 9.80665
+     v["vibration_mass"] = mass
+     v["vibration_f1"] = beam_frequency_fd(8.0, EA * 6e-4, mass)
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+index 1a8db2a..6e89b5e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -75,12 +75,13 @@ fn case_entry(e: &'static Entry) -> CaseEntry {
+ fn constant_basis(entry: &str) -> Vec<String> {
+     let ids: &[&str] = match entry {
+         "C94-01" => &["ndp.en1994.gamma-v", "ndp.en1994.c-16.1", "ndp.en1994.c-17.1"],
+-        "C94-02" => &["ndp.en1993.gamma-m1"],
++        "C94-02" => &["ndp.en1993.gamma-m1", crate::catalogue::registry_rows::PATCH_RESISTANCE],
+         "C94-03" => &["ndp.en1994.c-31.1"],
+         "C94-04" | "C94-05" | "C94-09" => &["ndp.en1993.1-1.e-modulus"],
++        "C94-06" => &[crate::catalogue::registry_rows::CRITICAL_TEMPERATURE],
+         "C94-07" => &["ndp.en1994.gamma-c", "ndp.en1994.c-07.1"],
+         "C94-08" => &["ndp.en1994.c-08.1"],
+-        "C94-10" => &["ndp.en1993.gamma-m1", "ndp.en1994.c-51.1"],
++        "C94-10" => &["ndp.en1993.gamma-m1", "ndp.en1994.c-51.1", crate::catalogue::registry_rows::LTB_IMPERFECTION],
+         "C94-11" => &["ndp.en1993.1-1.e-modulus", "ndp.en1994.c-05.1", "ndp.en1994.c-06.1"],
+         "C94-12" => &["ndp.en1994.c-45.1"],
+         "C94-13" | "C94-14" | "C94-15" | "C94-16" | "C94-17" | "C94-18" => &["ndp.en1994.c-46.1", "ndp.en1994.1-2.tables"],
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+index b400bad..ad97422 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+@@ -589,15 +589,12 @@ pub mod part_1_1 {
+ 
+     /// 📐️ EN 1994-1-1 §6.6.5.5 — minimum stud spacing factor × diameter.
+     pub const STUD_SPACING_MIN_DIAMETER_FACTOR: f64 = 5.0;
+-    /// 📐️ EN 1994-1-1 §6.6.5.5 — maximum stud spacing factor × concrete height h_c.
+-    pub const STUD_SPACING_MAX_HC_FACTOR: f64 = 6.0;
+-    /// 📐️ EN 1994-1-1 §6.6.5.5 — absolute maximum stud spacing [m].
+-    pub const STUD_SPACING_MAX_ABS_M: f64 = 0.800;
+ 
+     /// 📐️ Minimum / maximum longitudinal stud spacing [m] per EN 1994-1-1 §6.6.5.5 for studs of the shank diameter `diameter_m`.
+     pub fn stud_spacing_limits_m(beam: &CompositeBeam, diameter_m: f64) -> (f64, f64) {
+         let h_c = concrete_height_m(beam);
+-        let s_max = (STUD_SPACING_MAX_HC_FACTOR * h_c).min(STUD_SPACING_MAX_ABS_M);
++        let (factor, limit) = cat::stud_spacing_maximum();
++        let s_max = (factor * h_c).min(limit);
+         (STUD_SPACING_MIN_DIAMETER_FACTOR * diameter_m, s_max)
+     }
+ 
+@@ -616,8 +613,10 @@ pub mod part_1_1 {
+     /// 📐️ Shear buckling utilisation h_w/t_w ≤ 72·ε/η with η = 1.2 for f_y ≤ 460 MPa (§6.2.2.3).
+     pub fn shear_buckling_util(steel: &SteelSection, f_y_pa: f64) -> f64 {
+         let eps = (235e6 / f_y_pa.max(1.0)).sqrt();
+-        let eta = if f_y_pa <= 460e6 { 1.2 } else { 1.0 };
+-        (steel.h_w_m() / steel.tw_m.max(1e-6)) / (72.0 * eps / eta)
++        let of = |name: &str| cat::registry_rows::value(cat::registry_rows::SHEAR_BUCKLING, name);
++        let [usual, high_strength]: [f64; 2] = cat::registry_rows::values(cat::registry_rows::SHEAR_BUCKLING, "eta");
++        let eta = if f_y_pa <= of("strength-limit") * 1e6 { usual } else { high_strength };
++        (steel.h_w_m() / steel.tw_m.max(1e-6)) / (of("slenderness") * eps / eta)
+     }
+ 
+     /// 📐️ Plastic moment of the steel I-section from plate geometry [N·m].
+@@ -729,29 +728,29 @@ pub mod part_1_2 {
+ pub mod part_2 {
+     use crate::*;
+     use semio_s_artifact_norm_en1994_model::FatigueDetail;
++    use crate::catalogue::registry_rows as rows;
+     use semio_s_artifact_norm_en1994_checks_catalogue_fatigue as fatigue;
+ 
+-    pub const STUD_DELTA_TAU_C_PA: f64 = 90e6;
+-    pub const STUD_N_REF: f64 = 2.0e6;
+-    pub const STUD_FATIGUE_SLOPE_M: f64 = 8.0;
+     /// 🌉️ Detail category Δσ_c [Pa] at 2×10⁶ cycles (EN 1993-1-9 / EN 1994-2).
+     pub fn steel_detail_category_pa(detail: FatigueDetail) -> f64 {
+-        match detail {
+-            FatigueDetail::StudWelded => 80e6,
+-            FatigueDetail::ShearConnector => 71e6,
+-            FatigueDetail::Reinforcement => 90e6,
+-            FatigueDetail::FlangeButtWeld => 71e6,
+-        }
++        let name = match detail {
++            FatigueDetail::StudWelded => "stud-welded",
++            FatigueDetail::ShearConnector => "shear-connector",
++            FatigueDetail::Reinforcement => "reinforcement",
++            FatigueDetail::FlangeButtWeld => "flange-butt-weld",
++        };
++        rows::value(rows::FATIGUE_DETAILS, name) * 1e6
+     }
+ 
+     /// 🌉️ S–N curve of the steel detail category `detail` (m = 3 from 2×10⁶ cycles) with the annex γ_Mf.
+     pub fn steel_curve(detail: FatigueDetail, annex: AnnexChoice) -> fatigue::Curve {
+-        fatigue::Curve { delta_c_pa: steel_detail_category_pa(detail), n_ref: STUD_N_REF, m: 3.0, gamma: AnnexParams::for_annex(annex).gamma_mf }
++        fatigue::Curve { delta_c_pa: steel_detail_category_pa(detail), n_ref: rows::value(rows::FATIGUE_DETAILS, "cycles") * 1e6, m: rows::value(rows::FATIGUE_DETAILS, "slope"), gamma: AnnexParams::for_annex(annex).gamma_mf }
+     }
+ 
+     /// 🌉️ S–N curve of the headed stud in shear (Δτ_c = 90 MPa, m = 8) with the annex γ_Mf,s.
+     pub fn stud_curve(annex: AnnexChoice) -> fatigue::Curve {
+-        fatigue::Curve { delta_c_pa: STUD_DELTA_TAU_C_PA, n_ref: STUD_N_REF, m: STUD_FATIGUE_SLOPE_M, gamma: AnnexParams::for_annex(annex).gamma_mf }
++        let of = |name: &str| rows::value(rows::STUD_FATIGUE, name);
++        fatigue::Curve { delta_c_pa: of("category") * 1e6, n_ref: of("cycles") * 1e6, m: of("slope"), gamma: AnnexParams::for_annex(annex).gamma_mf }
+     }
+ 
+     pub fn steel_fatigue_resistance_pa(detail: FatigueDetail, n_cycles: f64, annex: AnnexChoice) -> f64 {
+@@ -858,11 +857,12 @@ pub mod part_column {
+     /// 📐️ Local buckling utilisation of Table 6.3: h/t ≤ 52·ε (filled), b/t ≤ 44·ε (partially encased), 40·ε otherwise.
+     pub fn local_buckling_util(col: &CompositeColumn) -> f64 {
+         let eps = (235e6 / col.steel_f_y_pa.max(1.0)).sqrt();
+-        let limit = match col.kind {
+-            semio_s_artifact_norm_en1994_model::ColumnKind::ConcreteFilled => 52.0 * eps,
+-            semio_s_artifact_norm_en1994_model::ColumnKind::PartiallyEncased => 44.0 * eps,
+-            _ => 40.0 * eps,
++        let name = match col.kind {
++            semio_s_artifact_norm_en1994_model::ColumnKind::ConcreteFilled => "filled",
++            semio_s_artifact_norm_en1994_model::ColumnKind::PartiallyEncased => "partially-encased",
++            _ => "otherwise",
+         };
++        let limit = cat::registry_rows::value(cat::registry_rows::COLUMN_WALL, name) * eps;
+         col.outer_size_m / col.wall_thickness_m.max(1e-6) / limit.max(1e-6)
+     }
+ 
+diff --git b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🔖️registry-rows/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🔖️registry-rows/🦀️.rs
+new file mode 100644
+index 0000000..1b21ea8
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🔖️registry-rows/🦀️.rs
+@@ -0,0 +1,67 @@
++//! 🔖️ Numbers the formulas take from the registry rows of EN 1994. A row holds one number or, for a table, the text `name value …; name value …`. The reads stay out of the read log: the checks cite their rows by name (`BASIS`, `constant_basis`), so a remedy that computes again cites nothing in the next check. A missing value logs its gap and refuses the check.
++
++use semio_s_plugin_norm_compliance::{ndp, ndp_number, AnnexChoice, NdpEntryAnnex, NdpValue};
++
++pub const CONNECTION_DEGREE: &str = "ndp.en1994.1-1.connection.min-degree";
++pub const BAR_SPACING: &str = "ndp.en1994.1-1.crack.bar-spacing";
++pub const VARIABLE_DEFLECTION: &str = "ndp.en1994.1-1.deflection.variable-divisor";
++pub const COLUMN_WALL: &str = "ndp.en1994.1-1.local-buckling.column";
++pub const LTB_IMPERFECTION: &str = "ndp.en1994.1-1.ltb.imperfection";
++pub const STUD_STRENGTH: &str = "ndp.en1994.1-1.materials.stud-fu-max";
++pub const PATCH_RESISTANCE: &str = "ndp.en1994.1-1.patch.resistance";
++pub const REBAR_STRESS: &str = "ndp.en1994.1-1.rebar.stress-share";
++pub const SHEAR_BUCKLING: &str = "ndp.en1994.1-1.shear-buckling.eta";
++pub const SHEETING_DEFLECTION: &str = "ndp.en1994.1-1.sheeting.deflection-divisor";
++pub const SLAB_THICKNESS: &str = "ndp.en1994.1-1.slab.min-thickness";
++pub const SLAB_TOP_REINFORCEMENT: &str = "ndp.en1994.1-1.slab.min-top-reinforcement";
++pub const SLAB_SHEAR: &str = "ndp.en1994.1-1.slab.punching";
++pub const STUD_SPACING: &str = "ndp.en1994.1-1.stud.max-spacing";
++pub const STRAINS: &str = "ndp.en1994.1-1.strain.limits";
++pub const CRITICAL_TEMPERATURE: &str = "ndp.en1994.1-2.critical-temperature";
++pub const SLAB_INSULATION: &str = "ndp.en1994.1-2.slab.insulation-thickness";
++pub const DAMAGE_EQUIVALENCE: &str = "ndp.en1994.2.fatigue.damage-equivalence";
++pub const FATIGUE_DETAILS: &str = "ndp.en1994.2.fatigue.detail-categories";
++pub const STUD_FATIGUE: &str = "ndp.en1994.2.fatigue.stud-curve";
++pub const TRAFFIC_LANES: &str = "ndp.en1994.2.lm1.lanes";
++
++/// 📚️ Every row of this module.
++pub const ROWS: [&str; 21] = [
++    CONNECTION_DEGREE, BAR_SPACING, VARIABLE_DEFLECTION, COLUMN_WALL, LTB_IMPERFECTION, STUD_STRENGTH, PATCH_RESISTANCE, REBAR_STRESS, SHEAR_BUCKLING, SHEETING_DEFLECTION,
++    SLAB_THICKNESS, SLAB_TOP_REINFORCEMENT, SLAB_SHEAR, STUD_SPACING, STRAINS, CRITICAL_TEMPERATURE, SLAB_INSULATION, DAMAGE_EQUIVALENCE, FATIGUE_DETAILS, STUD_FATIGUE, TRAFFIC_LANES,
++];
++
++/// 🧾️ The named values of a table row; empty when the row is missing or holds no text.
++pub fn parts(id: &str, annex: AnnexChoice) -> Vec<(&'static str, Vec<f64>)> {
++    let Some(NdpValue::Text(text)) = ndp(id).map(|entry| entry.value(annex)) else { return Vec::new() };
++    text.split(';')
++        .filter_map(|part| {
++            let mut words = part.split_whitespace();
++            let name = words.next()?;
++            Some((name, words.map(str::parse::<f64>).collect::<Result<Vec<f64>, _>>().ok()?))
++        })
++        .collect()
++}
++
++/// 🔢️ The `N` values under `name` for the annex; NaN and a logged gap when the row does not hold them.
++pub fn values_for<const N: usize>(id: &str, name: &str, annex: AnnexChoice) -> [f64; N] {
++    parts(id, annex).into_iter().find(|(key, _)| *key == name).and_then(|(_, values)| values.try_into().ok()).unwrap_or_else(|| [ndp_number(id, annex) * f64::NAN; N])
++}
++
++/// 🔢️ The `N` values under `name` of a row that is equal in both annexes.
++pub fn values<const N: usize>(id: &str, name: &str) -> [f64; N] {
++    values_for(id, name, AnnexChoice::En)
++}
++
++/// 🔢️ The single value under `name` of a row that is equal in both annexes.
++pub fn value(id: &str, name: &str) -> f64 {
++    let [value]: [f64; 1] = values(id, name);
++    value
++}
++
++/// 🔢️ The number of a row with one value that is equal in both annexes.
++pub fn number(id: &str) -> f64 {
++    match ndp(id).map(|entry| entry.value(AnnexChoice::En)) {
++        Some(NdpValue::Number(value)) => value,
++        _ => ndp_number(id, AnnexChoice::En),
++    }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🚚️fatigue-vehicle/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🚚️fatigue-vehicle/🦀️.rs
+index de5e0e7..6f2fe50 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🚚️fatigue-vehicle/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🚚️fatigue-vehicle/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🚚️ Fatigue load model 3 (EN 1991-2, 4.6.4) on the line model of one girder: the extreme moments and shear forces of the designed span while the vehicle crosses the whole beam, and the damage equivalence factors λ (EN 1994-2, 6.8) that turn their range into one at 2·10⁶ cycles.
+ 
+ use super::continuous::Layout;
++use super::registry_rows::{value, values, DAMAGE_EQUIVALENCE};
+ use super::{within, SpanPosition};
+ use semio_s_plugin_norm_compliance::ndp_common;
+ 
+@@ -9,14 +10,6 @@ const EPS: f64 = 1e-9;
+ const SECTIONS: usize = 20;
+ /// 🚚️ Positions of the vehicle on its way over the beam, beside the ones with an axle at the section or at the far end of the beam.
+ const POSITIONS: usize = 200;
+-/// 📏️ Zone beside an internal support, as a share of the span, that takes the factors of a support.
+-const SUPPORT_ZONE: f64 = 0.15;
+-/// 📏️ Spans the factor λ₁ is given for [m]; recalled values, no print read.
+-pub const FACTOR_SPANS_M: (f64, f64) = (10.0, 80.0);
+-/// 🚛️ Lorries λ₂·λ₃ = 1 stands for: 0.5·10⁶ a year over 100 years; recalled values, no print read.
+-const REFERENCE_CROSSINGS: f64 = 0.5e6 * 100.0;
+-/// 🔩️ λ_v,1 of headed studs on road bridges; recalled value, no print read.
+-const STUD_SPAN_FACTOR: f64 = 1.55;
+ 
+ /// 🔖️ Registry rows of the vehicle.
+ pub const VEHICLE_NDPS: [&str; 4] = ["ndp.en1991.2.fatigue-flm3-axle", "ndp.en1991.2.fatigue-flm3-spacing-1", "ndp.en1991.2.fatigue-flm3-spacing-2", "ndp.en1991.2.fatigue-flm3-spacing-3"];
+@@ -105,11 +98,12 @@ pub fn crossing(position: SpanPosition, span_m: f64, adjacent_m: f64, vehicle: &
+         return Vec::new();
+     }
+     let (origin, way) = (layout.origin(layout.own), layout.total() + vehicle.length_m());
++    let zone = value(DAMAGE_EQUIVALENCE, "zone");
+     let (left, right) = (layout.own > 0, layout.own + 1 < layout.lengths.len());
+     (0..=SECTIONS)
+         .map(|k| {
+             let s = span_m * k as f64 / SECTIONS as f64;
+-            let near_support = left && s <= SUPPORT_ZONE * span_m || right && s >= (1.0 - SUPPORT_ZONE) * span_m;
++            let near_support = left && s <= zone * span_m || right && s >= (1.0 - zone) * span_m;
+             let at_section = vehicle.offsets_m.iter().flat_map(|offset| [-1.0, 1.0].map(|side| origin + s + offset + side * EPS * span_m));
+             (0..=POSITIONS).map(|step| way * step as f64 / POSITIONS as f64).chain(at_section).chain(vehicle.offsets_m.map(|offset| layout.total() + offset - EPS * span_m)).fold(Extremes { x_m: s, near_support, ..Extremes::default() }, |found, front| {
+                 let (m, v) = vehicle.offsets_m.iter().map(|offset| unit_effect(&layout, s, front - offset)).fold((0.0, 0.0), |sum, one| (sum.0 + vehicle.axle_n * one.0, sum.1 + vehicle.axle_n * one.1));
+@@ -128,24 +122,36 @@ pub fn shear_range_n(sections: &[Extremes], x_m: f64) -> f64 {
+     }
+ }
+ 
++/// 📏️ Spans the factor λ₁ is given for [m].
++pub fn factor_spans_m() -> [f64; 2] {
++    values(DAMAGE_EQUIVALENCE, "span")
++}
++
+ fn traffic(crossings: f64, lanes: usize) -> f64 {
+-    crossings.max(1.0) / REFERENCE_CROSSINGS * lanes.max(1) as f64
++    crossings.max(1.0) / (value(DAMAGE_EQUIVALENCE, "crossings") * 1e6) * lanes.max(1) as f64
+ }
+ 
+-/// 🔁️ λ = λ₁·λ₂·λ₃·λ₄ ≤ λ_max of structural steel in road bridges for `crossings` lorries of the weight of the vehicle on each of `lanes` equal lanes; the span counts within [`FACTOR_SPANS_M`]. Recalled values, no print read.
++/// 🔁️ λ = λ₁·λ₂·λ₃·λ₄ ≤ λ_max of structural steel in road bridges for `crossings` lorries of the weight of the vehicle on each of `lanes` equal lanes; the span counts within [`factor_spans_m`].
+ pub fn steel_factor(near_support: bool, span_m: f64, crossings: f64, lanes: usize) -> f64 {
+-    let l = within(span_m, FACTOR_SPANS_M.0, FACTOR_SPANS_M.1);
+-    let (first, most) = match (near_support, l < 30.0) {
+-        (false, _) => (2.55 - 0.7 * (l - 10.0) / 70.0, (2.5 - 0.5 * (l - 10.0) / 15.0).max(2.0)),
+-        (true, true) => (2.0 - 0.3 * (l - 10.0) / 20.0, 1.8),
+-        (true, false) => (1.7 + 0.5 * (l - 30.0) / 50.0, 1.8 + 0.9 * (l - 30.0) / 50.0),
++    let of = |name: &str| value(DAMAGE_EQUIVALENCE, name);
++    let pair = |name: &str| -> [f64; 2] { values(DAMAGE_EQUIVALENCE, name) };
++    let [shortest, longest] = factor_spans_m();
++    let l = within(span_m, shortest, longest);
++    let between = |from: f64, to: f64, low: f64, high: f64| low + (high - low) * (l - from) / (to - from);
++    let (first, most) = if near_support {
++        let ([start, middle, end], [low, high], turn): ([f64; 3], _, _) = (values(DAMAGE_EQUIVALENCE, "support"), pair("support-limit"), of("support-turn"));
++        if l < turn { (between(shortest, turn, start, middle), low) } else { (between(turn, longest, middle, end), between(turn, longest, low, high)) }
++    } else {
++        let ([start, end], [high, low]) = (pair("midspan"), pair("midspan-limit"));
++        (between(shortest, longest, start, end), between(shortest, of("midspan-limit-span"), high, low).max(low))
+     };
+-    (first * traffic(crossings, lanes).powf(1.0 / 5.0)).min(most)
++    (first * traffic(crossings, lanes).powf(1.0 / of("steel-slope"))).min(most)
+ }
+ 
+-/// 🔩️ λ_v = λ_v,1·λ_v,2·λ_v,3·λ_v,4 of headed studs with the slope 8. Recalled values, no print read.
++/// 🔩️ λ_v = λ_v,1·λ_v,2·λ_v,3·λ_v,4 of headed studs.
+ pub fn stud_factor(crossings: f64, lanes: usize) -> f64 {
+-    STUD_SPAN_FACTOR * traffic(crossings, lanes).powf(1.0 / 8.0)
++    let of = |name: &str| value(DAMAGE_EQUIVALENCE, name);
++    of("stud") * traffic(crossings, lanes).powf(1.0 / of("stud-slope"))
+ }
+ 
+ //#region 🧪️Tests
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🚚️fatigue-vehicle/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🚚️fatigue-vehicle/🧪️tests/🦀️.rs
+index f2ed11b..da331fb 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🚚️fatigue-vehicle/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🚚️fatigue-vehicle/🧪️tests/🦀️.rs
+@@ -48,12 +48,13 @@ fn a_single_axle_agrees_with_the_mechanics_kernel() {
+ /// 🔁️ The factors grow with the traffic, stay below their limit and keep the span within the given range.
+ #[test]
+ fn the_equivalence_factors_are_bounded() {
+-    assert!(close(steel_factor(false, 10.0, REFERENCE_CROSSINGS, 1), 2.5, 1e-12));
+-    assert!(close(steel_factor(false, 80.0, REFERENCE_CROSSINGS, 1), 1.85, 1e-12));
+-    assert!(close(steel_factor(true, 30.0, REFERENCE_CROSSINGS / 32.0, 1), 0.85, 1e-12));
++    let reference = value(DAMAGE_EQUIVALENCE, "crossings") * 1e6;
++    assert!(close(steel_factor(false, 10.0, reference, 1), 2.5, 1e-12));
++    assert!(close(steel_factor(false, 80.0, reference, 1), 1.85, 1e-12));
++    assert!(close(steel_factor(true, 30.0, reference / 32.0, 1), 0.85, 1e-12));
+     assert_eq!(steel_factor(false, 1e-3, 1e6, 1), steel_factor(false, 10.0, 1e6, 1));
+     assert_eq!(steel_factor(false, 1e9, f64::MAX, 3), 2.0);
+-    assert!(close(stud_factor(REFERENCE_CROSSINGS, 1), 1.55, 1e-12) && stud_factor(1e6, 2) > stud_factor(1e6, 1));
++    assert!(close(stud_factor(reference, 1), 1.55, 1e-12) && stud_factor(1e6, 2) > stud_factor(1e6, 1));
+ }
+ 
+ #[test]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🦀️.rs
+index c693eec..d34e4b8 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️catalogue/🦀️.rs
+@@ -40,6 +40,10 @@ pub mod constants {
+     /// ⏱️ The longest fire [s] our time stepping follows (4 h, as the range of the design case input); the bound of our model, not of the standard.
+     pub const LONGEST_FIRE_S: f64 = 14_400.0;
+     pub const PATCH_BEARING_LENGTH_M: f64 = 0.1;
++    /// 🧵 The largest reinforcement stress under the characteristic combination [Pa] (EN 1992-1-1 7.2(5)).
++    pub fn rebar_stress_limit_pa() -> f64 {
++        super::registry_rows::number(super::registry_rows::REBAR_STRESS) * REBAR_FSK
++    }
+ }
+ use constants::*;
+ //#endregion 🔖️Constants
+@@ -74,17 +78,23 @@ pub struct MaterialScope {
+     pub violation_de: String,
+ }
+ 
+-/// 🔍 C-01 validity ranges: C20/25..C60/75, S235..S460, f_u,stud ≤ 500 MPa.
++/// 🔩 Largest ultimate strength of a stud in P_Rd [Pa] (cl. 6.6.3.1).
++pub fn stud_strength_limit_pa() -> f64 {
++    registry_rows::number(registry_rows::STUD_STRENGTH) * 1e6
++}
++
++/// 🔍 C-01 validity ranges: C20/25..C60/75, S235..S460 and the stud strength of [`stud_strength_limit_pa`].
+ pub fn material_scope(fck_pa: f64, fy_pa: f64, stud_fu_pa: f64) -> MaterialScope {
+     let c = fck_pa / 1e6;
+     let y = fy_pa / 1e6;
+     let u = stud_fu_pa / 1e6;
++    let u_max = stud_strength_limit_pa() / 1e6;
+     let (violation, violation_de) = if !(20.0 - 1e-9..=60.0 + 1e-9).contains(&c) {
+         (format!("f_ck = {c:.0} MPa outside C20/25..C60/75"), format!("f_ck = {c:.0} MPa außerhalb C20/25 bis C60/75"))
+     } else if !(235.0 - 1e-9..=460.0 + 1e-9).contains(&y) {
+         (format!("f_y = {y:.0} MPa outside S235..S460"), format!("f_y = {y:.0} MPa außerhalb S235 bis S460"))
+-    } else if u > 500.0 + 1e-9 {
+-        (format!("f_u,stud = {u:.0} MPa above 500 MPa"), format!("f_u,Bolzen = {u:.0} MPa über 500 MPa"))
++    } else if u > u_max + 1e-9 {
++        (format!("f_u,stud = {u:.0} MPa above {u_max:.0} MPa"), format!("f_u,Bolzen = {u:.0} MPa über {u_max:.0} MPa"))
+     } else {
+         (String::new(), String::new())
+     };
+@@ -412,8 +422,9 @@ pub fn sheeting_reduction(hp_m: f64, b0_m: f64, hsc_m: f64, nr: u32, parallel: b
+ 
+ /// 🔩 C-14 minimum degree of shear connection for equal flanges (cl. 6.6.1.2): L_e ≤ 25 m → 1 − (355/f_y)(0.75 − 0.03·L_e), at least 0.4; L_e > 25 m → 1. Non-ductile connectors need 1.
+ pub fn eta_min(le_m: f64, fy_pa: f64, ductile: bool) -> f64 {
+-    if !ductile || le_m > 25.0 { return 1.0; }
+-    (1.0 - (355e6 / fy_pa) * (0.75 - 0.03 * le_m)).max(0.4)
++    let of = |name: &str| registry_rows::value(registry_rows::CONNECTION_DEGREE, name);
++    if !ductile || le_m > of("span-limit") { return 1.0; }
++    (1.0 - (of("reference-strength") * 1e6 / fy_pa) * (of("constant") - of("slope") * le_m)).max(of("floor"))
+ }
+ 
+ /// 🔩 Stud ductility condition of cl. 6.6.1.2: 16 ≤ d ≤ 25 mm and h_sc ≥ 4·d.
+@@ -444,9 +455,16 @@ pub fn stud_detailing_geometry(d_m: f64, hsc_m: f64, hp_m: f64, t_m: f64) -> (f6
+     rules.iter().fold((0.0, "none"), |acc, r| if r.0 > acc.0 { *r } else { acc })
+ }
+ 
++/// 🔩 Largest longitudinal stud spacing (cl. 6.6.5.5): the factor of the concrete height h_c and the absolute limit [m].
++pub fn stud_spacing_maximum() -> (f64, f64) {
++    let of = |name: &str| registry_rows::value(registry_rows::STUD_SPACING, name);
++    (of("slab-factor"), of("limit") / 1000.0)
++}
++
+ /// 🔩 C-20 longitudinal spacing utilisation of one gap `s_long_m` between studs of diameter `d_m` in a slab of concrete height `hc_m`: s ≥ 5d and s ≤ min(6h_c, 800 mm). Returns (utilisation, rule).
+ pub fn stud_spacing_rule(d_m: f64, hc_m: f64, s_long_m: f64) -> (f64, &'static str) {
+-    let rules: [(f64, &'static str); 2] = [(5.0 * d_m / s_long_m.max(1e-9), "s_long >= 5d"), (s_long_m / (6.0 * hc_m).min(0.8).max(1e-9), "s_long <= min(6hc, 800)")];
++    let (factor, limit) = stud_spacing_maximum();
++    let rules: [(f64, &'static str); 2] = [(5.0 * d_m / s_long_m.max(1e-9), "s_long >= 5d"), (s_long_m / (factor * hc_m).min(limit).max(1e-9), "s_long <= min(6hc, 800)")];
+     rules.iter().fold((0.0, "none"), |acc, r| if r.0 > acc.0 { *r } else { acc })
+ }
+ 
+@@ -486,13 +504,10 @@ pub fn mcr_bare(sec: &ISection, l_m: f64) -> f64 {
+ /// 🌀 C-23 χ_LT (EN 1993-1-1 6.3.2.2, Table 6.4): rolled I-sections curve a/b (α 0.21 for h/b ≤ 2, 0.34 above), welded sections c/d (0.49, 0.76). Returns (λ_LT, χ_LT).
+ pub fn chi_lt(m_pl_k: f64, mcr: f64, h_over_b: f64, welded: bool) -> (f64, f64) {
+     let lam = (m_pl_k / mcr.max(1e-9)).sqrt();
+-    let alpha = match (welded, h_over_b <= 2.0) {
+-        (false, true) => 0.21,
+-        (false, false) => 0.34,
+-        (true, true) => 0.49,
+-        (true, false) => 0.76,
+-    };
+-    let phi = 0.5 * (1.0 + alpha * (lam - 0.2) + lam * lam);
++    let of = |name: &str| registry_rows::value(registry_rows::LTB_IMPERFECTION, name);
++    let [stocky, slender]: [f64; 2] = registry_rows::values(registry_rows::LTB_IMPERFECTION, if welded { "welded" } else { "rolled" });
++    let alpha = if h_over_b <= of("depth-limit") { stocky } else { slender };
++    let phi = 0.5 * (1.0 + alpha * (lam - of("plateau")) + lam * lam);
+     (lam, (1.0 / (phi + (phi * phi - lam * lam).max(0.0).sqrt())).min(1.0))
+ }
+ //#endregion 🔖️Ltb
+@@ -534,24 +549,24 @@ pub fn delta_sigma_ts_fatigue(fctm: f64, a_c: f64, i_c: f64, a_a: f64, i_a: f64,
+     tension_stiffening_increment("ndp.en1994.2.fatigue-tension-stiffening", fctm, a_c, i_c, a_a, i_a, rho_s)
+ }
+ 
++/// 🧵 The smallest crack width with a column in the bar spacing table [m].
++pub fn tabulated_crack_width_m() -> f64 {
++    let [_, _, smallest]: [f64; 3] = registry_rows::values(registry_rows::BAR_SPACING, "wk");
++    smallest / 1000.0
++}
++
+ /// 🧵 EN 1992-1-1 Table 7.3N maximum bar spacing [m] for steel stress σ_s and w_k (0.4/0.3/0.2 mm columns), linearly interpolated; `None` beyond the table.
+ pub fn max_bar_spacing_m(sigma_s: f64, wk_m: f64) -> Option<f64> {
+-    let rows: [(f64, [f64; 3]); 6] = [
+-        (160.0, [300.0, 300.0, 200.0]),
+-        (200.0, [300.0, 250.0, 150.0]),
+-        (240.0, [250.0, 200.0, 100.0]),
+-        (280.0, [200.0, 150.0, 50.0]),
+-        (320.0, [150.0, 100.0, 0.0]),
+-        (360.0, [100.0, 50.0, 0.0]),
+-    ];
+-    let col = if wk_m >= 0.4e-3 - 1e-12 { 0 } else if wk_m >= 0.3e-3 - 1e-12 { 1 } else { 2 };
++    let widths: [f64; 3] = registry_rows::values(registry_rows::BAR_SPACING, "wk");
++    let col = widths.iter().position(|width| wk_m >= width / 1000.0 - 1e-12).unwrap_or(2);
++    let rows: Vec<(f64, f64)> = registry_rows::parts(registry_rows::BAR_SPACING, semio_s_plugin_norm_compliance::AnnexChoice::En).into_iter().filter_map(|(name, spacing)| Some((name.parse().ok()?, *spacing.get(col)?))).collect();
+     let s = sigma_s / 1e6;
+-    if s > 360.0 { return None; }
+-    if s <= 160.0 { return Some(rows[0].1[col] / 1000.0); }
++    let first = rows.first()?;
++    if s <= first.0 { return Some(first.1 / 1000.0); }
+     for w in rows.windows(2) {
+         if s <= w[1].0 {
+             let t = (s - w[0].0) / (w[1].0 - w[0].0);
+-            return Some((w[0].1[col] + t * (w[1].1[col] - w[0].1[col])) / 1000.0);
++            return Some((w[0].1 + t * (w[1].1 - w[0].1)) / 1000.0);
+         }
+     }
+     None
+@@ -603,21 +618,23 @@ pub fn slab_tau_u(vl_rd: f64, z: f64) -> f64 {
+ /// 🧩 C-37 vertical shear V_v,Rd = max(C_Rd,c·k·(100ρ·f_ck)^(1/3), v_min)·b_o·d_p [N/m] (EN 1992-1-1 6.2.2 via EN 1994-1-1 9.7.5), C_Rd,c = 0.18/γ_C, k = min(2, 1 + √(200/d[mm])), v_min = 0.035·k^1.5·√f_ck, ρ = A_p/(b_o·d_p) ≤ 0.02.
+ pub fn slab_vertical_shear(bo: f64, dp: f64, ap: f64, fck_pa: f64, gamma_c: f64) -> f64 {
+     let fck = fck_pa / 1e6;
+-    let k = (1.0 + (200.0 / (dp * 1e3)).sqrt()).min(2.0);
+-    let rho = (ap / (bo * dp)).min(0.02);
+-    let v_c = 0.18 / gamma_c * k * (100.0 * rho * fck).powf(1.0 / 3.0);
+-    let v_min = 0.035 * k.powf(1.5) * fck.sqrt();
++    let of = |name: &str| registry_rows::value(registry_rows::SLAB_SHEAR, name);
++    let k = (1.0 + (of("size") / (dp * 1e3)).sqrt()).min(of("size-limit"));
++    let rho = (ap / (bo * dp)).min(of("ratio-limit"));
++    let v_c = of("strength") / gamma_c * k * (100.0 * rho * fck).powf(1.0 / 3.0);
++    let v_min = of("minimum") * k.powf(1.5) * fck.sqrt();
+     v_c.max(v_min) * 1e6 * bo * dp
+ }
+ 
+ /// 🧩 C-38 punching resistance of a composite slab V_p,Rd = C_crit·h_c·v_Rd,c with C_crit at 2·d_p around a square footprint `a` and v_Rd,c = max(0.035·k^1.5·√f_ck, (0.18/γ_C)·k·(100ρ·f_ck)^(1/3)), k = min(2, 1 + √(0.2/d_p)).
+ pub fn slab_punching(a_m: f64, hc: f64, dp: f64, ap: f64, bo: f64, fck_pa: f64, gamma_c: f64) -> f64 {
+-    let c_crit = 4.0 * a_m + 2.0 * PI * 2.0 * dp;
+-    let k = (1.0 + (0.2 / dp).sqrt()).min(2.0);
+-    let rho = (ap / (bo.max(1e-9) * dp)).min(0.02);
++    let of = |name: &str| registry_rows::value(registry_rows::SLAB_SHEAR, name);
++    let c_crit = 4.0 * a_m + 2.0 * PI * of("perimeter") * dp;
++    let k = (1.0 + (of("size") / 1000.0 / dp).sqrt()).min(of("size-limit"));
++    let rho = (ap / (bo.max(1e-9) * dp)).min(of("ratio-limit"));
+     let fck = fck_pa / 1e6;
+-    let v_min = 0.035 * k.powf(1.5) * fck.sqrt();
+-    let v_c = 0.18 / gamma_c * k * (100.0 * rho * fck).powf(1.0 / 3.0);
++    let v_min = of("minimum") * k.powf(1.5) * fck.sqrt();
++    let v_c = of("strength") / gamma_c * k * (100.0 * rho * fck).powf(1.0 / 3.0);
+     c_crit * hc * v_c.max(v_min) * 1e6
+ }
+ 
+@@ -693,8 +710,9 @@ pub fn protected_steel_temperature_c(t_end_s: f64, am_v: f64, d_p: f64, lambda_p
+ 
+ /// 🔥 C-47 critical steel temperature θ_cr = 39.19·ln(1/(0.9674·μ_0^3.833) − 1) + 482 [°C] (EN 1993-1-2 4.2.4).
+ pub fn critical_temperature_c(mu0: f64) -> f64 {
+-    let m = mu0.clamp(0.013, 0.99);
+-    39.19 * (1.0 / (0.9674 * m.powf(3.833)) - 1.0).ln() + 482.0
++    let of = |name: &str| registry_rows::value(registry_rows::CRITICAL_TEMPERATURE, name);
++    let m = mu0.min(0.99).max(of("minimum"));
++    of("factor") * (1.0 / (of("scale") * m.powf(of("exponent"))) - 1.0).ln() + of("offset")
+ }
+ //#endregion 🔖️Fire
+ 
+@@ -893,7 +911,8 @@ pub struct NonlinearInput {
+ 
+ impl NonlinearInput {
+     pub fn standard(fyd: f64, fcd: f64, as_m2: f64, y_rebar_m: f64) -> Self {
+-        NonlinearInput { fyd, fcd, as_m2, y_rebar_m, fsd: REBAR_FSK / 1.15, eps_c2: 2.0e-3, eps_cu: 3.5e-3, eps_su: 0.02 }
++        let strain = |name: &str| registry_rows::value(registry_rows::STRAINS, name) / 1000.0;
++        NonlinearInput { fyd, fcd, as_m2, y_rebar_m, fsd: REBAR_FSK / 1.15, eps_c2: strain("parabola"), eps_cu: strain("concrete"), eps_su: strain("steel") }
+     }
+ }
+ 
+@@ -985,26 +1004,29 @@ pub fn nonlinear_mrd(sec: &ISection, ys: f64, beff: f64, hc: f64, inp: &Nonlinea
+ //#region 🔖️PatchLoading
+ /// 🧷 C-24 patch-loading resistance of an unstiffened web, type a, per EN 1993-1-5 §6: F_Rd = χ_F·ℓ_y·t_w·f_yw/γ_M1. Returns (F_Rd, χ_F, ℓ_y, λ_F).
+ pub fn patch_loading(hw_m: f64, tw_m: f64, bf_m: f64, tf_m: f64, fyw_pa: f64, fyf_pa: f64, ss_m: f64, a_m: f64, gamma_m1: f64) -> (f64, f64, f64, f64) {
+-    let kf = 6.0 + 2.0 * (hw_m / a_m).powi(2);
++    let of = |name: &str| registry_rows::value(registry_rows::PATCH_RESISTANCE, name);
++    let [plate, panel]: [f64; 2] = registry_rows::values(registry_rows::PATCH_RESISTANCE, "buckling");
++    let kf = plate + panel * (hw_m / a_m).powi(2);
+     let m1 = fyf_pa * bf_m / (fyw_pa * tw_m);
+-    let fcr = 0.9 * kf * E_A * tw_m.powi(3) / hw_m;
++    let fcr = of("critical") * kf * E_A * tw_m.powi(3) / hw_m;
+     let ly_of = |m2: f64| (ss_m + 2.0 * tf_m * (1.0 + (m1 + m2).sqrt())).min(a_m);
+     let lambda_of = |ly: f64| (ly * tw_m * fyw_pa / fcr).sqrt();
+     let mut m2 = 0.0;
+     let mut ly = ly_of(m2);
+     let mut lambda = lambda_of(ly);
+-    if lambda > 0.5 {
+-        m2 = 0.02 * (hw_m / tf_m).powi(2);
++    if lambda > of("slenderness") {
++        m2 = of("stretch") * (hw_m / tf_m).powi(2);
+         ly = ly_of(m2);
+         lambda = lambda_of(ly);
+     }
+-    let chi = (0.5 / lambda.max(1e-9)).min(1.0);
++    let chi = (of("reduction") / lambda.max(1e-9)).min(1.0);
+     (chi * ly * tw_m * fyw_pa / gamma_m1, chi, ly, lambda)
+ }
+ 
+ /// 🧷 C-24 interaction of transverse force and bending: 0.8·F_Ed/F_Rd + M_Ed/M_Rd ≤ 1.4 (EN 1993-1-5 Eq. 7.2); returns the utilisation against 1.4.
+ pub fn patch_interaction(f_ed: f64, f_rd: f64, m_ed: f64, m_rd: f64) -> f64 {
+-    (0.8 * f_ed / f_rd.max(1e-9) + m_ed / m_rd.max(1e-9)) / 1.4
++    let [factor, limit]: [f64; 2] = registry_rows::values(registry_rows::PATCH_RESISTANCE, "interaction");
++    (factor * f_ed / f_rd.max(1e-9) + m_ed / m_rd.max(1e-9)) / limit
+ }
+ //#endregion 🔖️PatchLoading
+ 
+@@ -1051,18 +1073,20 @@ pub fn introduction_studs(n_intro_n: f64, p_rd_n: f64) -> u32 {
+ //#region 🔖️BridgeActions
+ /// 🌉 C-48 EN 1991-2 Load Model 1 for lane `lane` (1-based, 3 lanes defined): (tandem axle load Q_ik [N], UDL q_ik [N/m²]); the German annex uses 240/160/80 kN, EN 1991-2 recommends 300/200/100 kN.
+ pub fn lm1_lane(german_annex: bool, lane: usize) -> (f64, f64) {
+-    let axle_kn = if german_annex { [240.0, 160.0, 80.0] } else { [300.0, 200.0, 100.0] };
+-    let udl_kpa = [9.0, 2.5, 2.5];
++    let annex = if german_annex { semio_s_plugin_norm_compliance::AnnexChoice::De } else { semio_s_plugin_norm_compliance::AnnexChoice::En };
++    let [axle_kn, udl_kpa]: [[f64; 3]; 2] = ["axle", "area"].map(|name| registry_rows::values_for(registry_rows::TRAFFIC_LANES, name, annex));
+     let i = lane.clamp(1, 3) - 1;
+     (axle_kn[i] * 1e3, udl_kpa[i] * 1e3)
+ }
+ 
+ /// 🌉 C-48 lane width w_l = 3 m (EN 1991-2 4.2.3 for carriageway width w ≥ 6 m).
+-pub const LANE_WIDTH_M: f64 = 3.0;
++pub fn lane_width_m() -> f64 {
++    registry_rows::value(registry_rows::TRAFFIC_LANES, "width")
++}
+ 
+ /// 🛣️ C-48 notional lanes on one girder (1 to 3): the entered number, but never fewer than the lanes that fit on the girder spacing.
+ pub fn notional_lanes(entered: u32, spacing_m: f64) -> usize {
+-    (entered as usize).max((spacing_m / LANE_WIDTH_M).floor() as usize).clamp(1, 3)
++    (entered as usize).max((spacing_m / lane_width_m()).floor() as usize).clamp(1, 3)
+ }
+ 
+ /// 🌉 C-48 tandem axle spacing 1.2 m and wheel track 2.0 m (EN 1991-2 Fig. 4.2b).
+@@ -1073,12 +1097,14 @@ pub fn lm1_simple_span_effects(span_m: f64, axle_n: f64, udl_n_m2: f64) -> (f64,
+     let d = TANDEM_AXLE_SPACING_M.min(span_m);
+     let m_tandem = 2.0 * axle_n / span_m * (span_m / 2.0 - d / 4.0).powi(2);
+     let v_tandem = axle_n * (2.0 - d / span_m);
+-    let q = udl_n_m2 * LANE_WIDTH_M;
++    let q = udl_n_m2 * lane_width_m();
+     (m_tandem + q * span_m * span_m / 8.0, v_tandem + q * span_m / 2.0)
+ }
+ //#endregion 🔖️BridgeActions
+ 
+ //#region 🔖️Mounts
++#[path = "🔖️registry-rows/🦀️.rs"]
++pub mod registry_rows;
+ #[path = "📉️continuous/🦀️.rs"]
+ pub mod continuous;
+ #[path = "🏛️encased/🦀️.rs"]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+index b46f0b7..9496f35 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+@@ -66,6 +66,9 @@ pub fn en1994_artifact_inference_descriptor() -> semio_framework_schema_registry
+ //#region 🧪️Tests
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+ mod tests;
++#[cfg(test)]
++#[path = "🧪️tests/🔖️registry-reads/🦀️.rs"]
++mod registry_reads;
+ //#endregion 🧪️Tests
+ 
+ //#region 🔖️ComplianceReport
+diff --git b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔖️registry-reads/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔖️registry-reads/🦀️.rs
+new file mode 100644
+index 0000000..d2aef16
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔖️registry-reads/🦀️.rs
+@@ -0,0 +1,207 @@
++//! 🔖️ The checks take the numbers of their registry rows from the registry: no such number is a literal in a formula, and every check cites its rows.
++
++use crate::compliance::{basis_of, evaluate};
++use semio_s_artifact_norm_en1994_checks::case_catalogue;
++use semio_s_artifact_norm_en1994_checks::catalogue::registry_rows as rows;
++use semio_s_artifact_norm_en1994_model::En1994Snapshot;
++use semio_s_plugin_norm_compliance::{ndp, ndp_is_verified_for, AnnexChoice, NdpEntryAnnex, NdpValue};
++
++const FORMULAS: &str = include_str!("../../⚖️checks/🧮️catalogue/🦀️.rs");
++const CHECKS: &str = include_str!("../../⚖️checks/🦀️.rs");
++const BEAMS: &str = include_str!("../../🧮️compliance/🏗️beams/🦀️.rs");
++const SLABS: &str = include_str!("../../🧮️compliance/🧱️slabs/🦀️.rs");
++const VEHICLE: &str = include_str!("../../⚖️checks/🧮️catalogue/🚚️fatigue-vehicle/🦀️.rs");
++const FIRE: &str = include_str!("../../🧮️compliance/🔥️fire-and-bridge/🦀️.rs");
++
++/// 🎯️ Every function that uses a row, and the literals in it that equal a row value but mean something else: the guard of a depth, seconds of a minute, a clamp to three lanes.
++const READERS: &[(&str, &str, &str, &[f64])] = &[
++    (rows::CONNECTION_DEGREE, FORMULAS, "eta_min", &[]),
++    (rows::BAR_SPACING, FORMULAS, "max_bar_spacing_m", &[]),
++    (rows::BAR_SPACING, FORMULAS, "tabulated_crack_width_m", &[]),
++    (rows::BAR_SPACING, BEAMS, "crack_eval", &[]),
++    (rows::VARIABLE_DEFLECTION, BEAMS, "deflection", &[]),
++    (rows::COLUMN_WALL, CHECKS, "local_buckling_util", &[]),
++    (rows::LTB_IMPERFECTION, FORMULAS, "chi_lt", &[]),
++    (rows::STUD_STRENGTH, FORMULAS, "material_scope", &[]),
++    (rows::STUD_STRENGTH, FORMULAS, "stud_strength_limit_pa", &[]),
++    (rows::STUD_STRENGTH, BEAMS, "geometry", &[]),
++    (rows::PATCH_RESISTANCE, FORMULAS, "patch_loading", &[]),
++    (rows::PATCH_RESISTANCE, FORMULAS, "patch_interaction", &[]),
++    (rows::REBAR_STRESS, FORMULAS, "rebar_stress_limit_pa", &[]),
++    (rows::REBAR_STRESS, BEAMS, "crack_eval", &[]),
++    (rows::REBAR_STRESS, BEAMS, "tension_stiffening", &[]),
++    (rows::SHEAR_BUCKLING, CHECKS, "shear_buckling_util", &[]),
++    (rows::SHEETING_DEFLECTION, SLABS, "evaluate_slab", &[]),
++    (rows::SLAB_THICKNESS, SLABS, "evaluate_slab", &[0.05]),
++    (rows::SLAB_TOP_REINFORCEMENT, SLABS, "evaluate_slab", &[]),
++    (rows::SLAB_SHEAR, FORMULAS, "slab_vertical_shear", &[]),
++    (rows::SLAB_SHEAR, FORMULAS, "slab_punching", &[]),
++    (rows::STUD_SPACING, FORMULAS, "stud_spacing_maximum", &[]),
++    (rows::STUD_SPACING, FORMULAS, "stud_spacing_rule", &[]),
++    (rows::STUD_SPACING, CHECKS, "stud_spacing_limits_m", &[]),
++    (rows::STRAINS, FORMULAS, "standard", &[]),
++    (rows::CRITICAL_TEMPERATURE, FORMULAS, "critical_temperature_c", &[]),
++    (rows::SLAB_INSULATION, FIRE, "evaluate_fire", &[60.0]),
++    (rows::DAMAGE_EQUIVALENCE, VEHICLE, "crossing", &[]),
++    (rows::DAMAGE_EQUIVALENCE, VEHICLE, "factor_spans_m", &[]),
++    (rows::DAMAGE_EQUIVALENCE, VEHICLE, "traffic", &[]),
++    (rows::DAMAGE_EQUIVALENCE, VEHICLE, "steel_factor", &[]),
++    (rows::DAMAGE_EQUIVALENCE, VEHICLE, "stud_factor", &[]),
++    (rows::DAMAGE_EQUIVALENCE, FIRE, "beyond", &[]),
++    (rows::FATIGUE_DETAILS, CHECKS, "steel_detail_category_pa", &[]),
++    (rows::FATIGUE_DETAILS, CHECKS, "steel_curve", &[]),
++    (rows::STUD_FATIGUE, CHECKS, "stud_curve", &[]),
++    (rows::TRAFFIC_LANES, FORMULAS, "lm1_lane", &[3.0]),
++    (rows::TRAFFIC_LANES, FORMULAS, "notional_lanes", &[3.0]),
++    (rows::TRAFFIC_LANES, FORMULAS, "lm1_simple_span_effects", &[]),
++];
++
++/// 🔖️ The check families and design cases whose verdict rests on a row; the damage equivalence factors count only for ranges that are not entered, see `the_equivalence_row_is_cited_only_where_the_vehicle_counts`.
++const CITED: &[(&str, &[&str], &[&str])] = &[
++    (rows::CONNECTION_DEGREE, &["6.6.1.2.etamin"], &[]),
++    (rows::BAR_SPACING, &["7.4.crack"], &[]),
++    (rows::VARIABLE_DEFLECTION, &["7.3.1.deflection-variable"], &[]),
++    (rows::COLUMN_WALL, &["6.7.1.scope"], &[]),
++    (rows::LTB_IMPERFECTION, &["6.4.ltb", "6.2.1.reversal"], &["C94-10"]),
++    (rows::STUD_STRENGTH, &["3.materials", "6.6.3.1.prd", "6.6.2.perstud", "6.6.1.2.etamin", "2.6.8.3.stud"], &[]),
++    (rows::PATCH_RESISTANCE, &["6.4.patch"], &["C94-02"]),
++    (rows::REBAR_STRESS, &["7.4.crack", "7.4.3.tension-stiffening"], &[]),
++    (rows::SHEAR_BUCKLING, &["6.2.2.vpl", "6.2.2.4.vm-sagging", "6.2.2.4.vm", "2.lm1"], &[]),
++    (rows::SHEETING_DEFLECTION, &["9.3.sheeting"], &[]),
++    (rows::SLAB_THICKNESS, &["9.8.sls"], &[]),
++    (rows::SLAB_TOP_REINFORCEMENT, &["9.8.sls"], &[]),
++    (rows::SLAB_SHEAR, &["9.7.5.vrd", "9.7.6.punching"], &[]),
++    (rows::STUD_SPACING, &["6.6.5.5.spacing"], &[]),
++    (rows::STRAINS, &["6.2.1.4.mkappa"], &[]),
++    (rows::CRITICAL_TEMPERATURE, &["1-2.4.3.theta"], &["C94-06"]),
++    (rows::SLAB_INSULATION, &["1-2.slab.insulation"], &[]),
++    (rows::DAMAGE_EQUIVALENCE, &[], &[]),
++    (rows::FATIGUE_DETAILS, &["2.6.8.2.delta-sigma"], &[]),
++    (rows::STUD_FATIGUE, &["2.6.8.3.stud"], &[]),
++    (rows::TRAFFIC_LANES, &["2.lm1"], &[]),
++];
++
++/// 📏️ The body of `fn name` between its outer braces, without the text of string literals.
++fn body(source: &str, name: &str) -> String {
++    let start = source.find(&format!("fn {name}(")).unwrap_or_else(|| panic!("no function {name}"));
++    let open = start + source[start..].find(" {\n").unwrap_or_else(|| panic!("no body of {name}"));
++    let (mut depth, mut quoted, mut escaped, mut out) = (0, false, false, String::new());
++    for c in source[open..].chars() {
++        match (quoted, c) {
++            (true, _) if escaped => escaped = false,
++            (true, '\\') => escaped = true,
++            (_, '"') => quoted = !quoted,
++            (true, _) => {}
++            (false, _) => {
++                out.push(c);
++                depth += i32::from(c == '{') - i32::from(c == '}');
++                if depth == 0 && c == '}' {
++                    return out;
++                }
++            }
++        }
++    }
++    panic!("{name} does not end")
++}
++
++/// 🔢️ The number literals of a body; tuple fields and digits inside names are none.
++fn literals(body: &str) -> Vec<f64> {
++    let chars: Vec<char> = body.chars().collect();
++    let digit = |i: usize| chars.get(i).is_some_and(char::is_ascii_digit);
++    let (mut found, mut i) = (Vec::new(), 0);
++    while i < chars.len() {
++        if !digit(i) || (i > 0 && (chars[i - 1].is_alphanumeric() || chars[i - 1] == '_' || (chars[i - 1] == '.' && !(i > 1 && chars[i - 2] == '.')))) {
++            i += 1;
++            continue;
++        }
++        let start = i;
++        while digit(i) || (chars.get(i) == Some(&'_') && digit(i + 1)) || (chars.get(i) == Some(&'.') && digit(i + 1)) {
++            i += 1;
++        }
++        if chars.get(i) == Some(&'e') && (digit(i + 1) || (chars.get(i + 1) == Some(&'-') && digit(i + 2))) {
++            i += 2;
++            while digit(i) {
++                i += 1;
++            }
++        }
++        found.push(chars[start..i].iter().filter(|c| **c != '_').collect::<String>().parse().expect("a number literal"));
++    }
++    found
++}
++
++/// 📚️ The numbers of a row in both annexes, in its own unit and in SI.
++fn row_numbers(id: &str) -> Vec<f64> {
++    [AnnexChoice::En, AnnexChoice::De]
++        .into_iter()
++        .flat_map(|annex| match ndp(id).expect("a registered row").value(annex) {
++            NdpValue::Number(value) => vec![value],
++            _ => rows::parts(id, annex).into_iter().flat_map(|(name, values)| name.parse().ok().into_iter().chain(values)).collect(),
++        })
++        .flat_map(|value| [value, value * 1e-3, value * 1e3, value * 1e6])
++        .collect()
++}
++
++#[test]
++fn every_row_holds_numbers_the_formulas_can_read_and_is_not_confirmed() {
++    assert_eq!(CITED.iter().map(|(id, ..)| *id).collect::<Vec<_>>(), rows::ROWS);
++    for id in rows::ROWS {
++        let numbers = row_numbers(id);
++        assert!(!numbers.is_empty() && numbers.iter().all(|value| value.is_finite()), "{id}: {numbers:?}");
++        assert!([AnnexChoice::En, AnnexChoice::De].into_iter().all(|annex| !ndp_is_verified_for(id, annex)), "{id}");
++        let entry = ndp(id).expect("a registered row");
++        assert!(id == rows::TRAFFIC_LANES || entry.value(AnnexChoice::En) == entry.value(AnnexChoice::De), "{id} is read without an annex");
++    }
++}
++
++#[test]
++fn the_literal_scan_finds_numbers_and_skips_text_fields_and_names() {
++    let source = "fn probe(x: f64) -> f64 {\n    let a_20 = \"L/300\"; w[0].1 * 1e-3 + 0.05_f64 + 240e3 - m2 * 7.5\n}\n";
++    assert_eq!(literals(&body(source, "probe")), [0.0, 1e-3, 0.05, 240e3, 7.5]);
++}
++
++#[test]
++fn no_number_of_a_registry_row_is_a_literal_in_a_formula() {
++    assert!(rows::ROWS.iter().all(|id| READERS.iter().any(|(row, ..)| row == id)), "a row without a reader");
++    for (id, source, name, meant) in READERS {
++        let numbers = row_numbers(id);
++        for literal in literals(&body(source, name)) {
++            let structural = [0.0, 1.0, 2.0, 1e3, 1e6].contains(&literal) || meant.contains(&literal);
++            assert!(structural || !numbers.iter().any(|value| (value - literal).abs() <= 1e-9 * literal.abs()), "{name} holds {literal} of {id}");
++        }
++    }
++}
++
++#[test]
++fn every_check_cites_the_registry_rows_it_rests_on() {
++    let documents = [En1994Snapshot::example(AnnexChoice::De), En1994Snapshot::example(AnnexChoice::En), En1994Snapshot::bridge_girder(), En1994Snapshot::full_showcase()];
++    let checks: Vec<_> = documents.iter().flat_map(|document| evaluate(document).checks).collect();
++    let demo: Vec<_> = case_catalogue::catalogue_demo_cases().iter().flat_map(|case| case_catalogue::evaluate_design_case(&semio_s_plugin_norm_compliance::design_case::DesignCase::from(case), AnnexChoice::De)).collect();
++    for (row, families, entries) in CITED {
++        for family in *families {
++            assert!(basis_of(&format!("en1994.{family}.probe")).contains(row), "{family} does not cite {row}");
++            let prefix = format!("en1994.{family}.");
++            for check in checks.iter().filter(|check| check.id.starts_with(&prefix)) {
++                assert!(check.ndps().iter().any(|id| id == row), "{} does not cite {row}: {:?}", check.id, check.ndps());
++            }
++        }
++        for entry in *entries {
++            let prefix = format!("en1994.{}.", entry.to_ascii_lowercase());
++            let found: Vec<_> = demo.iter().filter(|check| check.id.starts_with(&prefix)).collect();
++            assert!(!found.is_empty() && found.iter().all(|check| check.ndps().iter().any(|id| id == row)), "{entry} does not cite {row}");
++        }
++    }
++}
++
++#[test]
++fn the_equivalence_row_is_cited_only_where_the_vehicle_counts() {
++    let entered = En1994Snapshot::bridge_girder();
++    let mut computed = entered.clone();
++    computed.beams[0].actions.iter_mut().filter(|a| a.kind == semio_s_artifact_norm_en1994_model::ActionKind::Fatigue).for_each(|a| (a.delta_sigma_k_pa, a.delta_tau_k_pa) = (0.0, 0.0));
++    for (document, cited) in [(entered, false), (computed, true)] {
++        let checks = evaluate(&document).checks;
++        for id in ["en1994.2.6.8.2.delta-sigma.beam-B1", "en1994.2.6.8.3.stud.beam-B1"] {
++            let check = checks.iter().find(|check| check.id == id).expect(id);
++            assert_eq!(check.ndps().iter().any(|row| row == rows::DAMAGE_EQUIVALENCE), cited, "{id}: {:?}", check.ndps());
++        }
++    }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/➕️extensions/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/➕️extensions/🦀️.rs
+index 4a5b52b..8f3d603 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/➕️extensions/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/➕️extensions/🦀️.rs
+@@ -60,8 +60,8 @@ pub(crate) fn beam_extensions(report: &mut CheckReport, doc: &En1994Snapshot, be
+     let mut mk = head(annex, format!("en1994.6.2.1.4.mkappa.{}", b.id), "1994-1-1", "6.2.1.4", bref(b, "actions"), "Non-linear bending resistance (M-κ)", "Nichtlineare Biegetragfähigkeit (M-κ)").ndps(&combination)
+         .utilization(moment(m_ed), moment(m_nl))
+         .explanation(lc(
+-            format!("Strain-compatible M-κ: M_Rd,nl = {:.1} kNm at κ_u = {:.2} 1/km (ε_cu = 3.5 ‰, ε_su = 20 ‰); plastic M_pl,Rd = {:.1} kNm, ratio {:.3}.", m_nl / 1e3, kappa_u * 1e3, m_pl / 1e3, ratio(m_nl, m_pl)),
+-            format!("Dehnungskompatible M-κ: M_Rd,nl = {:.1} kNm bei κ_u = {:.2} 1/km (ε_cu = 3,5 ‰, ε_su = 20 ‰); plastisch M_pl,Rd = {:.1} kNm, Verhältnis {:.3}.", m_nl / 1e3, kappa_u * 1e3, m_pl / 1e3, ratio(m_nl, m_pl)),
++            format!("Strain-compatible M-κ: M_Rd,nl = {:.1} kNm at κ_u = {:.2} 1/km (ε_cu = {:.1} ‰, ε_su = {:.0} ‰); plastic M_pl,Rd = {:.1} kNm, ratio {:.3}.", m_nl / 1e3, kappa_u * 1e3, inp.eps_cu * 1e3, inp.eps_su * 1e3, m_pl / 1e3, ratio(m_nl, m_pl)),
++            format!("Dehnungskompatible M-κ: M_Rd,nl = {:.1} kNm bei κ_u = {:.2} 1/km (ε_cu = {} ‰, ε_su = {:.0} ‰); plastisch M_pl,Rd = {:.1} kNm, Verhältnis {:.3}.", m_nl / 1e3, kappa_u * 1e3, format!("{:.1}", inp.eps_cu * 1e3).replace('.', ","), inp.eps_su * 1e3, m_pl / 1e3, ratio(m_nl, m_pl)),
+         ));
+     if m_ed > m_nl {
+         mk = mk.remedy(Remedy::at_least(bref(b, "slabThicknessM"), length(b.slab_thickness_m), length((b.slab_thickness_m * m_ed / m_nl.max(1.0)).min(0.30)), lc("Increase slab thickness.", "Plattendicke erhöhen.")));
+@@ -127,8 +127,8 @@ pub(crate) fn beam_extensions(report: &mut CheckReport, doc: &En1994Snapshot, be
+         let mut lm = head(annex, format!("en1994.2.lm1.{}", b.id), "1991-2", "4.3.2", bref(b, "spanM"), "Load Model 1 on the girder", "Lastmodell 1 auf dem Hauptträger").ndps(&[AnnexParams::GAMMA_M0, AnnexParams::GAMMA_C, "ndp.en1991.2.lm1-axle-spacing"])
+             .utilization(dim(util), dim(1.0))
+             .explanation(lc(
+-                format!("{lanes} notional lane(s) of {:.0} m (the larger of the entered number and the lanes on the girder spacing): M_LM1 = {:.1} kNm, V_LM1 = {:.1} kN (tandem + UDL, simple span); with permanent actions M = {:.1} kNm ≤ M_pl,Rd = {:.1} kNm, V = {:.1} kN ≤ V_pl,Rd = {:.1} kN.", cat::LANE_WIDTH_M, m_lm / 1e3, v_lm / 1e3, m_demand / 1e3, m_rd / 1e3, v_demand / 1e3, v_rd / 1e3),
+-                format!("{lanes} rechnerische Fahrstreifen à {:.0} m (größerer Wert aus Eingabe und Fahrstreifen auf dem Trägerabstand): M_LM1 = {:.1} kNm, V_LM1 = {:.1} kN (Doppelachse + Gleichlast, Einfeldträger); mit ständigen Einwirkungen M = {:.1} kNm ≤ M_pl,Rd = {:.1} kNm, V = {:.1} kN ≤ V_pl,Rd = {:.1} kN.", cat::LANE_WIDTH_M, m_lm / 1e3, v_lm / 1e3, m_demand / 1e3, m_rd / 1e3, v_demand / 1e3, v_rd / 1e3),
++                format!("{lanes} notional lane(s) of {:.0} m (the larger of the entered number and the lanes on the girder spacing): M_LM1 = {:.1} kNm, V_LM1 = {:.1} kN (tandem + UDL, simple span); with permanent actions M = {:.1} kNm ≤ M_pl,Rd = {:.1} kNm, V = {:.1} kN ≤ V_pl,Rd = {:.1} kN.", cat::lane_width_m(), m_lm / 1e3, v_lm / 1e3, m_demand / 1e3, m_rd / 1e3, v_demand / 1e3, v_rd / 1e3),
++                format!("{lanes} rechnerische Fahrstreifen à {:.0} m (größerer Wert aus Eingabe und Fahrstreifen auf dem Trägerabstand): M_LM1 = {:.1} kNm, V_LM1 = {:.1} kN (Doppelachse + Gleichlast, Einfeldträger); mit ständigen Einwirkungen M = {:.1} kNm ≤ M_pl,Rd = {:.1} kNm, V = {:.1} kN ≤ V_pl,Rd = {:.1} kN.", cat::lane_width_m(), m_lm / 1e3, v_lm / 1e3, m_demand / 1e3, m_rd / 1e3, v_demand / 1e3, v_rd / 1e3),
+             ));
+         if util > 1.0 {
+             let heavier = b.steel.heavier_options();
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🏗️beams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🏗️beams/🦀️.rs
+index e681798..22fa46c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🏗️beams/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🏗️beams/🦀️.rs
+@@ -139,10 +139,11 @@ fn geometry(r: &mut CheckReport, c: &BeamCtx, doc: &En1994Snapshot) {
+     let (b, a) = (c.beam, c.annex);
+     let f_u_stud = c.studs.rows.iter().map(|s| s.f_u_pa).fold(0.0, f64::max);
+     let sc = cat::material_scope(b.concrete_f_ck_pa, c.f_y, f_u_stud);
+-    let ratio = (b.concrete_f_ck_pa / 60e6).max(c.f_y / 460e6).max(f_u_stud / 500e6);
++    let u_max = cat::stud_strength_limit_pa();
++    let ratio = (b.concrete_f_ck_pa / 60e6).max(c.f_y / 460e6).max(f_u_stud / u_max);
+     let mut m = head(a, format!("en1994.3.materials.{}", b.id), "1994-1-1", "3", bref(b, "concreteFCkPa"), "Material validity ranges", "Werkstoffgrenzen")
+         .utilization(dim(ratio), dim(1.0))
+-        .explanation(lc(format!("f_ck = {:.0} MPa, f_y = {:.0} MPa, f_u,stud = {:.0} MPa inside C20/25..C60/75, S235..S460, 500 MPa.", b.concrete_f_ck_pa / 1e6, c.f_y / 1e6, f_u_stud / 1e6), format!("f_ck = {:.0} MPa, f_y = {:.0} MPa, f_u,Bolzen = {:.0} MPa innerhalb C20/25..C60/75, S235..S460, 500 MPa.", b.concrete_f_ck_pa / 1e6, c.f_y / 1e6, f_u_stud / 1e6)));
++        .explanation(lc(format!("f_ck = {:.0} MPa, f_y = {:.0} MPa, f_u,stud = {:.0} MPa inside C20/25..C60/75, S235..S460, {:.0} MPa.", b.concrete_f_ck_pa / 1e6, c.f_y / 1e6, f_u_stud / 1e6, u_max / 1e6), format!("f_ck = {:.0} MPa, f_y = {:.0} MPa, f_u,Bolzen = {:.0} MPa innerhalb C20/25..C60/75, S235..S460, {:.0} MPa.", b.concrete_f_ck_pa / 1e6, c.f_y / 1e6, f_u_stud / 1e6, u_max / 1e6)));
+     if !sc.in_scope {
+         m = m.status(CheckStatus::UnverifiedBasis).explanation(lc(
+             format!("Outside the standard's scope: {}. The other checks of this beam are not covered by EN 1994-1-1.", sc.violation),
+@@ -818,10 +819,11 @@ fn deflection(r: &mut CheckReport, c: &BeamCtx) {
+     }
+     r.push(d.build());
+ 
+-    let lim_q = reference / 300.0;
++    let div_q = cat::registry_rows::number(cat::registry_rows::VARIABLE_DEFLECTION);
++    let lim_q = reference / div_q;
+     let mut dv = head(a, format!("en1994.7.3.1.deflection-variable.{}", b.id), "1994-1-1", "7.3.1", bref(b, "actions"), "SLS deflection from variable actions", "Durchbiegung GZG aus veränderlichen Einwirkungen").ndps(&c.combination)
+         .utilization(length(d_var.abs()), length(lim_q))
+-        .explanation(lc(format!("δ_Q = {:.1} mm ≤ L/300 = {:.1} mm.", d_var * 1e3, lim_q * 1e3), format!("δ_Q = {:.1} mm ≤ L/300 = {:.1} mm.", d_var * 1e3, lim_q * 1e3)));
++        .explanation(lc(format!("δ_Q = {:.1} mm ≤ L/{div_q:.0} = {:.1} mm.", d_var * 1e3, lim_q * 1e3), format!("δ_Q = {:.1} mm ≤ L/{div_q:.0} = {:.1} mm.", d_var * 1e3, lim_q * 1e3)));
+     if d_var.abs() > lim_q {
+         dv = dv.remedy(Remedy::at_most(bref(b, "spanM"), length(b.span_m), length(b.span_m * (lim_q / d_var.abs().max(1e-12)).powf(0.25) * 0.95), lc("Reduce the span.", "Spannweite reduzieren.")));
+     }
+@@ -836,9 +838,7 @@ struct Crack {
+     w_k: f64,
+ }
+ 
+-/// 🔬️ The smallest crack width with a bar spacing table [m]; a stricter limit is compared with the computed crack width as well.
+-const TABULATED_CRACK_WIDTH_M: f64 = 0.0002;
+-
++/// 🔬️ Crack control of one reinforcement layout; a limit below the smallest crack width of the bar spacing table is compared with the computed crack width as well.
+ fn crack_eval(c: &BeamCtx, as_per_m: f64, bar_spacing: f64) -> Crack {
+     let b = c.beam;
+     let n0 = cat::modular_ratio(b.concrete_e_cm_pa, 0.0, 0.0);
+@@ -846,20 +846,21 @@ fn crack_eval(c: &BeamCtx, as_per_m: f64, bar_spacing: f64) -> Crack {
+     let el0 = cat::transformed(&c.sec, c.ys, c.beff_h, c.hc, n0);
+     let z0 = (el0.y_na - c.hc / 2.0).max(1e-3);
+     let act = c.beff_h * c.hc;
++    let tabulated = cat::tabulated_crack_width_m();
+     let as_min_per_m = cat::as_min_m2(fct, act, c.hc, z0, cat::constants::REBAR_FSK) / c.beff_h.max(1e-9);
+     let m_hog = c.sls_qp.m_hog_nm.abs();
+     let (sigma_s, s_allow, w_k) = if m_hog > 1.0 {
+         let state = cat::crack_width::hogging(&c.sec, c.ys, c.hc, c.beff_h, as_per_m, b.concrete_f_ck_pa);
+         let s0 = state.sigma_per_nm * m_hog;
+         let s = s0 + state.delta_sigma_pa;
+-        (s, cat::max_bar_spacing_m(s, b.wk_limit_m.max(TABULATED_CRACK_WIDTH_M)), cat::crack_width::crack_width_m(s0, as_per_m, bar_spacing, c.hc, b.concrete_f_ck_pa, b.concrete_e_cm_pa))
++        (s, cat::max_bar_spacing_m(s, b.wk_limit_m.max(tabulated)), cat::crack_width::crack_width_m(s0, as_per_m, bar_spacing, c.hc, b.concrete_f_ck_pa, b.concrete_e_cm_pa))
+     } else {
+-        (0.0, cat::max_bar_spacing_m(0.0, b.wk_limit_m.max(TABULATED_CRACK_WIDTH_M)), 0.0)
++        (0.0, cat::max_bar_spacing_m(0.0, b.wk_limit_m.max(tabulated)), 0.0)
+     };
+     let u_min = as_min_per_m / as_per_m.max(1e-12);
+-    let u_sig = sigma_s / (0.8 * cat::constants::REBAR_FSK);
++    let u_sig = sigma_s / cat::constants::rebar_stress_limit_pa();
+     let u_s = s_allow.map(|s| bar_spacing / s.max(1e-6)).unwrap_or(10.0);
+-    let u_w = if b.wk_limit_m < TABULATED_CRACK_WIDTH_M { w_k / b.wk_limit_m.max(1e-9) } else { 0.0 };
++    let u_w = if b.wk_limit_m < tabulated { w_k / b.wk_limit_m.max(1e-9) } else { 0.0 };
+     Crack { util: u_min.max(u_sig).max(u_s).max(u_w), as_min_per_m, sigma_s, s_allow, w_k }
+ }
+ 
+@@ -916,13 +917,14 @@ fn tension_stiffening(r: &mut CheckReport, c: &BeamCtx) {
+     let st = cat::crack_width::hogging(&c.sec, c.ys, c.hc, c.beff_h, b.as_hogging_m2_per_m, b.concrete_f_ck_pa);
+     let s0 = st.sigma_per_nm * m_hog;
+     let sigma = s0 + st.delta_sigma_pa;
+-    let lim = 0.8 * cat::constants::REBAR_FSK;
++    let lim = cat::constants::rebar_stress_limit_pa();
++    let share = lim / cat::constants::REBAR_FSK;
+     let rho_s = b.as_hogging_m2_per_m * c.beff_h / (c.beff_h * c.hc).max(1e-9);
+     let mut ts = head(a, format!("en1994.7.4.3.tension-stiffening.{}", b.id), "1994-1-1", "7.4.3", bref(b, "asHoggingM2PerM"), "Reinforcement stress with tension stiffening in the hogging zone", "Bewehrungsspannung mit Zugversteifung im Stützbereich").ndps(&c.combination)
+         .utilization(dim(sigma / lim), dim(1.0))
+         .explanation(lc(
+-            format!("{}: M_hog = {:.1} kNm (span envelope), σ_s,0 = {:.1} MPa on the cracked section, Δσ_s = {:.1} MPa (ρ_s = {:.2} %), σ_s = {:.1} MPa ≤ 0.8·f_sk = {:.0} MPa; unverified: ndp.en1994.2.rebar-fatigue-range.", c.sls_char.label_en, m_hog / 1e3, s0 / 1e6, st.delta_sigma_pa / 1e6, rho_s * 100.0, sigma / 1e6, lim / 1e6),
+-            format!("{}: M_Stütz = {:.1} kNm (Feldumhüllende), σ_s,0 = {:.1} MPa am gerissenen Querschnitt, Δσ_s = {:.1} MPa (ρ_s = {:.2} %), σ_s = {:.1} MPa ≤ 0,8·f_sk = {:.0} MPa; ungeprüft: ndp.en1994.2.rebar-fatigue-range.", c.sls_char.label_de, m_hog / 1e3, s0 / 1e6, st.delta_sigma_pa / 1e6, rho_s * 100.0, sigma / 1e6, lim / 1e6),
++            format!("{}: M_hog = {:.1} kNm (span envelope), σ_s,0 = {:.1} MPa on the cracked section, Δσ_s = {:.1} MPa (ρ_s = {:.2} %), σ_s = {:.1} MPa ≤ {share:.1}·f_sk = {:.0} MPa; unverified: ndp.en1994.2.rebar-fatigue-range.", c.sls_char.label_en, m_hog / 1e3, s0 / 1e6, st.delta_sigma_pa / 1e6, rho_s * 100.0, sigma / 1e6, lim / 1e6),
++            format!("{}: M_Stütz = {:.1} kNm (Feldumhüllende), σ_s,0 = {:.1} MPa am gerissenen Querschnitt, Δσ_s = {:.1} MPa (ρ_s = {:.2} %), σ_s = {:.1} MPa ≤ {}·f_sk = {:.0} MPa; ungeprüft: ndp.en1994.2.rebar-fatigue-range.", c.sls_char.label_de, m_hog / 1e3, s0 / 1e6, st.delta_sigma_pa / 1e6, rho_s * 100.0, sigma / 1e6, format!("{share:.1}").replace('.', ","), lim / 1e6),
+         ));
+     if sigma > lim {
+         let req = b.as_hogging_m2_per_m * (sigma / lim) * 1.05;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🔥️fire-and-bridge/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🔥️fire-and-bridge/🦀️.rs
+index ec346a3..b416828 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🔥️fire-and-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🔥️fire-and-bridge/🦀️.rs
+@@ -124,13 +124,7 @@ pub(crate) fn evaluate_fire(report: &mut CheckReport, doc: &En1994Snapshot, scop
+         let hp = slab.sheeting.height_m;
+         let hc = (slab.concrete_thickness_m - hp).max(0.04);
+         let heff = hc + hp * part_slab::rib_fill_fraction(slab);
+-        let req = match rating {
+-            semio_s_artifact_norm_en1994_model::FireRating::Unrated => 0.0,
+-            semio_s_artifact_norm_en1994_model::FireRating::R30 => 0.060,
+-            semio_s_artifact_norm_en1994_model::FireRating::R60 => 0.080,
+-            semio_s_artifact_norm_en1994_model::FireRating::R90 => 0.100,
+-            semio_s_artifact_norm_en1994_model::FireRating::R120 => 0.120,
+-        };
++        let req = if rating == semio_s_artifact_norm_en1994_model::FireRating::Unrated { 0.0 } else { cat::registry_rows::value(cat::registry_rows::SLAB_INSULATION, &format!("{rating:?}")) / 1000.0 };
+         let sref = SubjectRef::new(slab.id.clone(), format!("slabs[id={}].concreteThicknessM", slab.id), lc(format!("Composite slab {}", slab.id), format!("Verbunddecke {}", slab.id)));
+         let mut sl = head(a, format!("en1994.1-2.slab.insulation.{}", slab.id), "1994-1-2", "4.3.2", sref.clone(), "Slab insulation criterion h_eff", "Deckenwärmedämmkriterium h_eff")
+             .minimum(length(heff), length(req))
+@@ -291,15 +285,16 @@ impl<'a> Crossing<'a> {
+     }
+ 
+     fn beyond(&self) -> bool {
+-        !(cat::fatigue_vehicle::FACTOR_SPANS_M.0..=cat::fatigue_vehicle::FACTOR_SPANS_M.1).contains(&self.beam.span_m)
++        let [shortest, longest] = cat::fatigue_vehicle::factor_spans_m();
++        !(shortest..=longest).contains(&self.beam.span_m)
+     }
+ 
+     fn basis_en(&self) -> String {
+-        format!("; one vehicle wholly on this girder, N as crossings of lorries of 480 kN on each of {} lane(s), factors λ not found in a source{}, no proof", self.lanes, if self.beyond() { " and given for spans of 10 to 80 m only (spanM)" } else { "" })
++        format!("; one vehicle wholly on this girder, N as crossings of lorries of 480 kN on each of {} lane(s), factors λ not found in a source{}, no proof", self.lanes, if self.beyond() { format!(" and given for spans of {} m only (spanM)", cat::fatigue_vehicle::factor_spans_m().map(|l| format!("{l:.0}")).join(" to ")) } else { String::new() })
+     }
+ 
+     fn basis_de(&self) -> String {
+-        format!("; ein Fahrzeug ganz auf diesem Träger, N als Überfahrten von Lkw mit 480 kN auf je {} Fahrstreifen, Beiwerte λ ohne gefundene Quelle{}, kein Nachweis", self.lanes, if self.beyond() { " und nur für Stützweiten von 10 bis 80 m gegeben (spanM)" } else { "" })
++        format!("; ein Fahrzeug ganz auf diesem Träger, N als Überfahrten von Lkw mit 480 kN auf je {} Fahrstreifen, Beiwerte λ ohne gefundene Quelle{}, kein Nachweis", self.lanes, if self.beyond() { format!(" und nur für Stützweiten von {} m gegeben (spanM)", cat::fatigue_vehicle::factor_spans_m().map(|l| format!("{l:.0}")).join(" bis ")) } else { String::new() })
+     }
+ }
+ 
+@@ -352,7 +347,7 @@ pub(crate) fn evaluate_bridge(report: &mut CheckReport, doc: &En1994Snapshot, sc
+             }
+         }
+         if !sigma_entered {
+-            fat = fat.ndps(&cat::fatigue_vehicle::VEHICLE_NDPS);
++            fat = fat.ndps(&cat::fatigue_vehicle::VEHICLE_NDPS).ndps(&[cat::registry_rows::DAMAGE_EQUIVALENCE]);
+         }
+         report.push(inputs::open(fat, !sigma_entered && delta <= limit, bref, &sigma_gap).build());
+ 
+@@ -374,7 +369,7 @@ pub(crate) fn evaluate_bridge(report: &mut CheckReport, doc: &En1994Snapshot, sc
+         let stud_lim = stud_curve.resistance_pa(beam.n_cycles);
+         let mut sf = head(a, format!("en1994.2.6.8.3.stud.{}", beam.id), "1994-2", "6.8.3", governing.map_or_else(|| SubjectRef::new(beam.id.clone(), "studs", lc(format!("Shear studs of {}", beam.id), format!("Kopfbolzendübel von {}", beam.id))), |s| SubjectRef::new(beam.id.clone(), format!("studs[id={}].diameterM", s.id), lc(format!("Shear stud {} of {}", s.id, beam.id), format!("Kopfbolzendübel {} von {}", s.id, beam.id)))), "Stud fatigue Δτ (FLM3)", "Bolzenermüdung Δτ (FLM3)")
+             .utilization(stress(dtau), stress(stud_lim))
+-            .explanation(lc(format!("Δτ = {:.1} MPa ({origin_en}), Δτ_R = {:.1} MPa (Δτ_c = 90 MPa, m = 8), damage D = n/N_R = {:.3}.", dtau / 1e6, stud_lim / 1e6, stud_curve.damage(dtau, beam.n_cycles)), format!("Δτ = {:.1} MPa ({origin_de}), Δτ_R = {:.1} MPa (Δτ_c = 90 MPa, m = 8), Schädigung D = n/N_R = {:.3}.", dtau / 1e6, stud_lim / 1e6, stud_curve.damage(dtau, beam.n_cycles))));
++            .explanation(lc(format!("Δτ = {:.1} MPa ({origin_en}), Δτ_R = {:.1} MPa (Δτ_c = {:.0} MPa, m = {:.0}), damage D = n/N_R = {:.3}.", dtau / 1e6, stud_lim / 1e6, stud_curve.delta_c_pa / 1e6, stud_curve.m, stud_curve.damage(dtau, beam.n_cycles)), format!("Δτ = {:.1} MPa ({origin_de}), Δτ_R = {:.1} MPa (Δτ_c = {:.0} MPa, m = {:.0}), Schädigung D = n/N_R = {:.3}.", dtau / 1e6, stud_lim / 1e6, stud_curve.delta_c_pa / 1e6, stud_curve.m, stud_curve.damage(dtau, beam.n_cycles))));
+         let fatigue_action = beam.actions.iter().filter(|x| x.kind == semio_s_artifact_norm_en1994_model::ActionKind::Fatigue && x.delta_tau_k_pa >= 1.0).max_by(|x, y| x.delta_tau_k_pa.total_cmp(&y.delta_tau_k_pa));
+         if let Some(s) = governing.filter(|_| dtau > stud_lim) {
+             if let Some(action) = fatigue_action {
+@@ -393,7 +388,7 @@ pub(crate) fn evaluate_bridge(report: &mut CheckReport, doc: &En1994Snapshot, sc
+             }
+         }
+         if !tau_entered {
+-            sf = sf.ndps(&cat::fatigue_vehicle::VEHICLE_NDPS);
++            sf = sf.ndps(&cat::fatigue_vehicle::VEHICLE_NDPS).ndps(&[cat::registry_rows::DAMAGE_EQUIVALENCE]);
+         }
+         if governing.is_none() {
+             sf = sf.not_applicable(lc("No studs on the beam.", "Keine Bolzen am Träger."));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🦀️.rs
+index 81ed189..36e7ce6 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🦀️.rs
+@@ -1,5 +1,6 @@
+ //! ©️ EN 1994 compliance report: En1994Snapshot → CheckReport for beams, columns, slabs, fire (EN 1994-1-2) and bridges (EN 1994-2).
+ 
++use semio_s_artifact_norm_en1994_checks::catalogue::registry_rows as rows;
+ use semio_s_artifact_norm_en1994_checks::{case_catalogue, catalogue as cat, part_1_1, part_1_2, part_2, part_column, part_en1990, part_slab, part_studs, AnnexParams};
+ use semio_s_artifact_norm_en1994_model::{CharacteristicAction, CompositeBeam, CompositeColumn, CompositeSlab, En1994Snapshot, SteelSection, Stud};
+ use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
+@@ -47,51 +48,54 @@ pub(crate) fn temperature(v: f64) -> Quantity {
+     Quantity::new(QuantityKind::Temperature, v)
+ }
+ 
+-/// 🔖️ Registry rows a check family rests on beside its partial factors: clause readings and values the formulas hold as numbers. None of them is confirmed, so no such row passes before its print is read.
++/// 🔖️ Registry rows a check family rests on beside its partial factors: clause readings, the rows of [`rows`] its formulas read and values the formulas still hold as numbers. None of them is confirmed, so no such row passes before its print is read.
+ const BASIS: &[(&str, &[&str])] = &[
+-    ("3.materials", &["ndp.en1994.c-01.1"]),
++    ("3.materials", &["ndp.en1994.c-01.1", rows::STUD_STRENGTH]),
+     ("5.4.2.analysis", &["ndp.en1994.c-04.1"]),
+     ("5.4.2.3.cracked", &["ndp.en1994.c-04.1", "ndp.en1994.c-07.1", "ndp.en1994.c-08.1"]),
+-    ("6.2.1.3.mrd", &["ndp.en1994.c-02.1", "ndp.en1994.c-03.1", "ndp.en1994.c-07.1", "ndp.en1994.c-12.1"]),
+-    ("6.2.1.3.linear", &["ndp.en1994.c-03.1", "ndp.en1994.c-07.1", "ndp.en1994.c-13.1"]),
+-    ("6.2.1.4.mkappa", &["ndp.en1994.c-03.1", "ndp.en1994.c-11.1"]),
++    ("6.2.1.3.mrd", &["ndp.en1994.c-02.1", "ndp.en1994.c-03.1", "ndp.en1994.c-07.1", "ndp.en1994.c-12.1", rows::STUD_STRENGTH]),
++    ("6.2.1.3.linear", &["ndp.en1994.c-03.1", "ndp.en1994.c-07.1", "ndp.en1994.c-13.1", rows::STUD_STRENGTH]),
++    ("6.2.1.4.mkappa", &["ndp.en1994.c-03.1", "ndp.en1994.c-11.1", rows::STRAINS]),
+     ("6.2.1.2.hogging", &["ndp.en1994.c-02.1", "ndp.en1994.c-03.1", "ndp.en1994.c-08.1"]),
+     ("6.2.1.construction", &["ndp.en1994.c-02.1"]),
+-    ("6.2.1.reversal", &["ndp.en1994.c-02.1", "ndp.en1994.c-51.1"]),
+-    ("6.2.2.vpl", &["ndp.en1994.c-22.1"]),
+-    ("6.2.2.4.vm-sagging", &["ndp.en1994.c-07.1", "ndp.en1994.c-22.1"]),
+-    ("6.2.2.4.vm", &["ndp.en1994.c-08.1", "ndp.en1994.c-22.1"]),
+-    ("6.4.ltb", &["ndp.en1994.c-02.1", "ndp.en1994.c-51.1"]),
+-    ("6.6.5.5.spacing", &["ndp.en1994.c-20.1"]),
++    ("6.2.1.reversal", &["ndp.en1994.c-02.1", "ndp.en1994.c-51.1", rows::LTB_IMPERFECTION]),
++    ("6.2.2.vpl", &["ndp.en1994.c-22.1", rows::SHEAR_BUCKLING]),
++    ("6.2.2.4.vm-sagging", &["ndp.en1994.c-07.1", "ndp.en1994.c-22.1", rows::SHEAR_BUCKLING]),
++    ("6.2.2.4.vm", &["ndp.en1994.c-08.1", "ndp.en1994.c-22.1", rows::SHEAR_BUCKLING]),
++    ("6.4.ltb", &["ndp.en1994.c-02.1", "ndp.en1994.c-51.1", rows::LTB_IMPERFECTION]),
++    ("6.6.5.5.spacing", &["ndp.en1994.c-20.1", rows::STUD_SPACING]),
+     ("6.6.5.detailing", &["ndp.en1994.c-20.1"]),
+-    ("6.6.3.1.prd", &["ndp.en1994.c-03.1", "ndp.en1994.c-07.1", "ndp.en1994.c-16.1", "ndp.en1994.c-17.1"]),
+-    ("6.6.2.perstud", &["ndp.en1994.c-16.1", "ndp.en1994.c-17.1", "ndp.en1994.c-18.1"]),
+-    ("6.6.1.2.etamin", &["ndp.en1994.c-15.1"]),
++    ("6.6.3.1.prd", &["ndp.en1994.c-03.1", "ndp.en1994.c-07.1", "ndp.en1994.c-16.1", "ndp.en1994.c-17.1", rows::STUD_STRENGTH]),
++    ("6.6.2.perstud", &["ndp.en1994.c-16.1", "ndp.en1994.c-17.1", "ndp.en1994.c-18.1", rows::STUD_STRENGTH]),
++    ("6.6.1.2.etamin", &["ndp.en1994.c-15.1", rows::CONNECTION_DEGREE, rows::STUD_STRENGTH]),
+     ("6.6.6.vlrd", &["ndp.en1994.c-18.1", "ndp.en1994.c-19.2"]),
+     ("7.2.2.stress", &["ndp.en1994.c-05.1", "ndp.en1994.c-06.1", "ndp.en1994.c-41.1"]),
+     ("7.3.1.deflection", &["ndp.en1994.c-05.1", "ndp.en1994.c-06.1", "ndp.en1994.c-40.1"]),
+-    ("7.3.1.deflection-variable", &["ndp.en1994.c-06.1", "ndp.en1994.c-40.1"]),
+-    ("7.4.crack", &["ndp.en1994.c-42.1"]),
+-    ("7.4.3.tension-stiffening", &["ndp.en1994.c-41.1"]),
+-    ("2.lm1", &["ndp.en1994.c-07.1", "ndp.en1994.c-22.1"]),
+-    ("6.7.1.scope", &["ndp.en1994.c-25.1"]),
++    ("7.3.1.deflection-variable", &["ndp.en1994.c-06.1", "ndp.en1994.c-40.1", rows::VARIABLE_DEFLECTION]),
++    ("7.4.crack", &["ndp.en1994.c-42.1", rows::BAR_SPACING, rows::REBAR_STRESS]),
++    ("7.4.3.tension-stiffening", &["ndp.en1994.c-41.1", rows::REBAR_STRESS]),
++    ("2.lm1", &["ndp.en1994.c-07.1", "ndp.en1994.c-22.1", rows::SHEAR_BUCKLING, rows::TRAFFIC_LANES]),
++    ("6.7.1.scope", &["ndp.en1994.c-25.1", rows::COLUMN_WALL]),
+     ("6.7.3.npl", &["ndp.en1994.c-26.1", "ndp.en1994.c-27.1"]),
+     ("6.7.3.mn", &["ndp.en1994.c-29.1", "ndp.en1994.c-30.1"]),
+     ("6.7.4.introduction", &["ndp.en1994.c-31.1"]),
+     ("9.7.2.mrd", &["ndp.en1994.c-34.1"]),
+     ("9.7.3.mk", &["ndp.en1994.c-35.1"]),
+-    ("9.7.5.vrd", &["ndp.en1994.c-37.1"]),
+-    ("9.7.6.punching", &["ndp.en1994.c-37.1"]),
+-    ("9.8.sls", &["ndp.en1994.c-39.1"]),
++    ("9.7.5.vrd", &["ndp.en1994.c-37.1", rows::SLAB_SHEAR]),
++    ("9.7.6.punching", &["ndp.en1994.c-37.1", rows::SLAB_SHEAR]),
++    ("9.8.sls", &["ndp.en1994.c-39.1", rows::SLAB_THICKNESS, rows::SLAB_TOP_REINFORCEMENT]),
+     ("1-2.4.2.insulation", &["ndp.en1994.c-46.1"]),
+-    ("1-2.4.3.theta", &["ndp.en1994.c-45.1"]),
++    ("1-2.4.3.theta", &["ndp.en1994.c-45.1", rows::CRITICAL_TEMPERATURE]),
+     ("1-2.4.3.mfi", &["ndp.en1994.c-45.1"]),
+-    ("2.6.8.2.delta-sigma", &["ndp.en1994.c-50.1"]),
+-    ("2.6.8.3.stud", &["ndp.en1994.c-53.1"]),
++    ("2.6.8.2.delta-sigma", &["ndp.en1994.c-50.1", rows::FATIGUE_DETAILS]),
++    ("2.6.8.3.stud", &["ndp.en1994.c-53.1", rows::STUD_FATIGUE, rows::STUD_STRENGTH]),
++    ("6.4.patch", &[rows::PATCH_RESISTANCE]),
++    ("9.3.sheeting", &[rows::SHEETING_DEFLECTION]),
++    ("1-2.slab.insulation", &[rows::SLAB_INSULATION]),
+ ];
+ 
+ /// 🔖️ The [`BASIS`] of the check `id` (`en1994.<family>.<member>`).
+-fn basis_of(id: &str) -> &'static [&'static str] {
++pub(crate) fn basis_of(id: &str) -> &'static [&'static str] {
+     let rest = id.strip_prefix("en1994.").unwrap_or(id);
+     BASIS.iter().find(|(family, _)| rest.strip_prefix(family).is_some_and(|member| member.starts_with('.'))).map_or(&[], |(_, ids)| *ids)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🧱️slabs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🧱️slabs/🦀️.rs
+index c763e1a..b30c5d6 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🧱️slabs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🧱️slabs/🦀️.rs
+@@ -32,10 +32,11 @@ pub(crate) fn evaluate_slab(report: &mut CheckReport, doc: &En1994Snapshot, slab
+     let m_constr = part_en1990::sheeting_construction_moment_nm_per_m(slab, wet + g_sheet, a, doc.reliability_class);
+     let m_sheet = part_1_1::sheeting_construction_mrd_nm_per_m(&slab.sheeting, cat::constants::SHEETING_FYP / cat::constants::gamma_ap());
+     let (_, defl) = cat::sheeting_formwork(sec.ap, hp, cat::constants::SHEETING_FYP, wet + g_sheet, slab.span_m);
+-    let u_sh = (m_constr / m_sheet.max(1.0)).max(defl / (slab.span_m / 180.0));
++    let div_sheet = cat::registry_rows::number(cat::registry_rows::SHEETING_DEFLECTION);
++    let u_sh = (m_constr / m_sheet.max(1.0)).max(defl / (slab.span_m / div_sheet));
+     let mut sh = head(a, format!("en1994.9.3.sheeting.{}", slab.id), "1994-1-1", "9.3", sref(slab, "sheeting.thicknessM"), "Sheeting as formwork at construction stage", "Profilblech als Schalung im Bauzustand")
+         .utilization(dim(u_sh), dim(1.0))
+-        .explanation(lc(format!("M_Ed = {:.2} kNm/m, M_Rd,sheeting = {:.2} kNm/m, wet-concrete deflection {:.1} mm ≤ L/180 = {:.1} mm.{own_en}", m_constr / 1e3, m_sheet / 1e3, defl * 1e3, slab.span_m / 180.0 * 1e3), format!("M_Ed = {:.2} kNm/m, M_Rd,Blech = {:.2} kNm/m, Durchbiegung Frischbeton {:.1} mm ≤ L/180 = {:.1} mm.{own_de}", m_constr / 1e3, m_sheet / 1e3, defl * 1e3, slab.span_m / 180.0 * 1e3)));
++        .explanation(lc(format!("M_Ed = {:.2} kNm/m, M_Rd,sheeting = {:.2} kNm/m, wet-concrete deflection {:.1} mm ≤ L/{div_sheet:.0} = {:.1} mm.{own_en}", m_constr / 1e3, m_sheet / 1e3, defl * 1e3, slab.span_m / div_sheet * 1e3), format!("M_Ed = {:.2} kNm/m, M_Rd,Blech = {:.2} kNm/m, Durchbiegung Frischbeton {:.1} mm ≤ L/{div_sheet:.0} = {:.1} mm.{own_de}", m_constr / 1e3, m_sheet / 1e3, defl * 1e3, slab.span_m / div_sheet * 1e3)));
+     if u_sh > 1.0 {
+         sh = sh.remedy(Remedy::at_least(sref(slab, "sheeting.thicknessM"), length(slab.sheeting.thickness_m), length(slab.sheeting.thickness_m * u_sh * 1.05), lc("Increase the sheeting thickness.", "Profilblechdicke erhöhen.")));
+         sh = sh.remedy(Remedy::at_most(sref(slab, "spanM"), length(slab.span_m), length(slab.span_m / u_sh.sqrt() * 0.95), lc("Shorten the span or prop the sheeting.", "Spannweite verkürzen oder Profilblech unterstützen.")));
+@@ -105,15 +106,18 @@ pub(crate) fn evaluate_slab(report: &mut CheckReport, doc: &En1994Snapshot, slab
+     let delta = (if cantilever { 1.0 / 8.0 } else if cont { 0.0054 } else { 5.0 / 384.0 }) * q * slab.span_m.powi(4) / (cat::constants::E_A * i_eff.max(1e-18));
+     let divisor = semio_s_plugin_norm_compliance::ndp_number("ndp.en1994.slab.deflection-divisor", a);
+     let lim = slab.span_m / divisor;
+-    let (det_h, det_hc) = (slab.concrete_thickness_m / 0.08, 0.05 / hc);
+-    let as_floor = if top { 0.002 * hc } else { 0.0 };
++    let [h_min, hc_min] = ["overall", "concrete"].map(|name| cat::registry_rows::value(cat::registry_rows::SLAB_THICKNESS, name) / 1000.0);
++    let rho_min = cat::registry_rows::number(cat::registry_rows::SLAB_TOP_REINFORCEMENT);
++    let (det_h, det_hc) = (slab.concrete_thickness_m / h_min, hc_min / hc);
++    let as_floor = if top { rho_min * hc } else { 0.0 };
++    let (floor_en, floor_de) = if top { (format!(", A_s ≥ {:.1} % h_c over supports", rho_min * 100.0), format!(", A_s ≥ {} % h_c über Auflagern", format!("{:.1}", rho_min * 100.0).replace('.', ","))) } else { (String::new(), String::new()) };
+     let det = det_h.recip().max(det_hc).max(if as_floor > 0.0 { as_floor / slab.as_m2_per_m.max(1e-12) } else { 0.0 });
+     let u_sls = (delta / lim).max(det);
+     let mut sls = head(a, format!("en1994.9.8.sls.{}", slab.id), "1994-1-1", "9.8", sref(slab, "concreteThicknessM"), "Composite slab serviceability and detailing", "Verbunddecke Gebrauchstauglichkeit und Konstruktion").ndp("ndp.en1994.slab.deflection-divisor")
+         .utilization(dim(u_sls), dim(1.0))
+-        .explanation(lc(format!("{}: δ = {:.1} mm ≤ L/{:.0} = {:.1} mm (I_eff mean of cracked and uncracked); h ≥ 80 mm, h_c ≥ 50 mm{}.", ch.label_en, delta * 1e3, divisor, lim * 1e3, if top { ", A_s ≥ 0.2 % h_c over supports" } else { "" }), format!("{}: δ = {:.1} mm ≤ L/{:.0} = {:.1} mm (I_eff Mittel aus gerissen und ungerissen); h ≥ 80 mm, h_c ≥ 50 mm{}.", ch.label_de, delta * 1e3, divisor, lim * 1e3, if top { ", A_s ≥ 0,2 % h_c über Auflagern" } else { "" })));
++        .explanation(lc(format!("{}: δ = {:.1} mm ≤ L/{:.0} = {:.1} mm (I_eff mean of cracked and uncracked); h ≥ {:.0} mm, h_c ≥ {:.0} mm{floor_en}.", ch.label_en, delta * 1e3, divisor, lim * 1e3, h_min * 1e3, hc_min * 1e3), format!("{}: δ = {:.1} mm ≤ L/{:.0} = {:.1} mm (I_eff Mittel aus gerissen und ungerissen); h ≥ {:.0} mm, h_c ≥ {:.0} mm{floor_de}.", ch.label_de, delta * 1e3, divisor, lim * 1e3, h_min * 1e3, hc_min * 1e3)));
+     if u_sls > 1.0 {
+-        sls = sls.remedy(Remedy::at_least(sref(slab, "concreteThicknessM"), length(slab.concrete_thickness_m), length((slab.concrete_thickness_m * u_sls.cbrt() * 1.05).max(0.08).max(hp + 0.05)), lc("Increase the slab thickness.", "Plattendicke erhöhen.")));
++        sls = sls.remedy(Remedy::at_least(sref(slab, "concreteThicknessM"), length(slab.concrete_thickness_m), length((slab.concrete_thickness_m * u_sls.cbrt() * 1.05).max(h_min).max(hp + hc_min)), lc("Increase the slab thickness.", "Plattendicke erhöhen.")));
+         if top && as_floor > slab.as_m2_per_m {
+             sls = sls.remedy(Remedy::at_least(sref(slab, "asM2PerM"), area(slab.as_m2_per_m), area(as_floor * 1.05), lc("Provide the minimum support reinforcement.", "Mindest-Stützbewehrung vorsehen.")));
+         }

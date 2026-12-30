@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "blockKind": "text",
+      "label": "Text",
+      "iconId": "text",
+      "group": "Questions"
+    },
+    {
+      "blockKind": "number",
+      "label": "Number",
+      "iconId": "hash",
+      "group": "Questions"
+    },
+    {
+      "blockKind": "notice",
+      "label": "Notice",
+      "iconId": "info"
+    },
+    {
+      "blockKind": "choice",
+      "label": "Choice",
+      "iconId": "list",
+      "group": "Questions"
+    }
+  ],
+  "target": "step-one",
+  "mime": "application/x-semio-block-list-block-kind"
+}

@@ -3,7 +3,7 @@
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | mesh-render}; compared with three.js's own `GLTFLoader` in `🧪️tests/🧶️surface-material`.
  */
-import { DoubleSide, FrontSide, LineBasicMaterial, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PointsMaterial, type Material } from "@semio-tech/ui-react";
+import { DoubleSide, FrontSide, LineBasicMaterial, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PointsMaterial, type Material, type Texture } from "@semio-tech/ui-react";
 
 /** 🧶️ The texture members of the core material. */
 export const WORLD_CORE_TEXTURE_SLOTS = ["baseColorTexture", "metallicRoughnessTexture", "normalTexture", "occlusionTexture", "emissiveTexture"] as const;
@@ -130,11 +130,73 @@ function applyPhysical(material: MeshPhysicalMaterial, source: Source): void {
   material.iridescenceThicknessRange = [number(source, "iridescenceThicknessMinimum", 100, LARGE), number(source, "iridescenceThicknessMaximum", 400, LARGE)];
 }
 
-/** 〰️ The material of a `lines` or `points` body: its base colour and alpha, unlit. */
+export const WORLD_STROKE_TEXTURE_SLOTS = ["baseColorTexture", "emissiveTexture"] as const;
+type WorldStrokeTextureSlot = (typeof WORLD_STROKE_TEXTURE_SLOTS)[number];
+const strokeTextures = new WeakMap<Material, Partial<Record<WorldStrokeTextureSlot, Texture>>>();
+
+/** 🖼️ Binds a decoded stroke texture whose lifetime is held by the mesh appearance. */
+export function bindWorldStrokeTexture(material: Material, slot: WorldTextureSlot, texture: Texture): void {
+  if (slot !== "baseColorTexture" && slot !== "emissiveTexture") return;
+  const textures = strokeTextures.get(material) ?? {};
+  textures[slot] = texture;
+  strokeTextures.set(material, textures);
+  material.needsUpdate = true;
+}
+
+/** 〰️ The material of a `lines` or `points` body: authored base colour, alpha and emission. */
 export function worldStrokeMaterial(name: string, source: Source, mode: "lines" | "points", vertexColors: boolean): Material {
   const base = tuple(source.baseColor, [1, 1, 1, 1], 1, 0);
-  const shared = { name, vertexColors, transparent: source.alphaMode === "BLEND", opacity: source.alphaMode === "BLEND" ? base[3]! : 1 };
+  const alpha = source.alphaMode === "MASK" || source.alphaMode === "BLEND" ? source.alphaMode : "OPAQUE";
+  const shared = { name, vertexColors, opacity: alpha === "OPAQUE" ? 1 : base[3]!, transparent: alpha === "BLEND", alphaTest: alpha === "MASK" ? number(source, "alphaCutoff", 0.5, LARGE) : 0, depthWrite: alpha !== "BLEND" };
   const material = mode === "lines" ? new LineBasicMaterial(shared) : new PointsMaterial({ ...shared, size: 4, sizeAttenuation: false });
   material.color.setRGB(base[0]!, base[1]!, base[2]!);
+  const emissive = color(source, "emissive", [0, 0, 0]);
+  const strength = number(source, "emissiveStrength", 1, LARGE);
+  const emission = source.unlit !== true && strength > 0 && emissive.some(channel => channel > 0)
+    ? material.color.clone().setRGB(emissive[0]!, emissive[1]!, emissive[2]!).multiplyScalar(strength)
+    : null;
+  material.onBeforeCompile = shader => {
+    if (mode === "lines" && material.alphaTest > 0) shader.uniforms.alphaTest = { value: material.alphaTest };
+    const textures = strokeTextures.get(material);
+    const base = textures?.baseColorTexture;
+    const glow = emission ? textures?.emissiveTexture : undefined;
+    const applyEmission = emission !== null && (glow || source.emissiveTexture === undefined);
+    const channels = new Set<number>();
+    let vertexHead = "";
+    let vertexBody = "";
+    let fragmentHead = "";
+    let fragmentBody = "";
+    const sample = (texture: Texture, name: string) => {
+      const channel = texture.channel;
+      if (channel > 0 && !channels.has(channel)) {
+        vertexHead += `#ifndef USE_UV${channel}\nattribute vec2 uv${channel};\n#endif\n`;
+        channels.add(channel);
+      }
+      const coordinates = channel ? `uv${channel}` : "uv";
+      const varying = `${name}Uv`;
+      shader.uniforms[name] = { value: texture };
+      if (texture.matrixAutoUpdate) texture.updateMatrix();
+      shader.uniforms[`${name}Transform`] = { value: texture.matrix };
+      vertexHead += `uniform mat3 ${name}Transform;\nvarying vec2 ${varying};\n`;
+      vertexBody += `\n  ${varying} = (${name}Transform * vec3(${coordinates}, 1.0)).xy;`;
+      fragmentHead += `uniform sampler2D ${name};\nvarying vec2 ${varying};\n`;
+      return `texture2D(${name}, ${varying})`;
+    };
+    if (base) fragmentBody += `\n  diffuseColor *= ${sample(base, "worldStrokeBaseMap")};`;
+    if (applyEmission) {
+      shader.uniforms.worldStrokeEmissive = { value: emission };
+      fragmentHead += "uniform vec3 worldStrokeEmissive;\n";
+      const intensity = glow ? ` * ${sample(glow, "worldStrokeEmissiveMap")}.rgb` : "";
+      fragmentBody += `\n  diffuseColor.rgb += worldStrokeEmissive${intensity};`;
+    }
+    if (vertexBody) shader.vertexShader = vertexHead + shader.vertexShader.replace("#include <color_vertex>", "#include <color_vertex>" + vertexBody);
+    if (fragmentBody) shader.fragmentShader = fragmentHead + shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>" + fragmentBody);
+  };
+  material.customProgramCacheKey = () => {
+    const textures = strokeTextures.get(material);
+    const glow = emission ? textures?.emissiveTexture : undefined;
+    const emissive = glow?.channel ?? (emission && source.emissiveTexture === undefined ? "factor" : "none");
+    return `stroke:${textures?.baseColorTexture?.channel ?? "none"}:${emissive}`;
+  };
   return material;
 }

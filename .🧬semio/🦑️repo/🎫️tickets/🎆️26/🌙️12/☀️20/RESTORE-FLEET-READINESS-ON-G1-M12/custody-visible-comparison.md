@@ -1,0 +1,363 @@
+# Source capture and visible-work comparison
+
+Metadata and captured clone hashes compare observations at different times; matching evidence does not establish an atomic snapshot. Source file rows contain source/clone SHA-256 checks at capture time.
+
+| Top level | Same metadata | Changed metadata | Missing | Same clone hash | Different clone hash |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| .claude | 1 | 0 | 0 | 1 | 0 |
+| .gitignore | 1 | 0 | 0 | 1 | 0 |
+| .🧬semio | 3135 | 5 | 0 | 3135 | 5 |
+| Cargo.lock | 1 | 0 | 0 | 1 | 0 |
+| Cargo.toml | 1 | 0 | 0 | 1 | 0 |
+| offload-reachable.json | 1 | 0 | 0 | 1 | 0 |
+| ✏️s | 3528 | 22 | 0 | 3528 | 22 |
+| 🌎️hub | 106 | 0 | 0 | 106 | 0 |
+| 🎓️teaching | 14 | 0 | 0 | 14 | 0 |
+| 🏢️semio-tech | 7 | 0 | 0 | 7 | 0 |
+| 📋️build-owners.json | 1 | 0 | 0 | 1 | 0 |
+| 📜️script.ts | 1 | 0 | 0 | 1 | 0 |
+| 🔒️dependencies.json | 1 | 0 | 0 | 1 | 0 |
+| 🧰️framework | 3623 | 5 | 0 | 3623 | 5 |
+
+Source capture exceptions: 276. Visible paths without matching metadata: 32.
+
+- Source excluded: `.git` separate-git-custody
+- Source excluded: `.cache/b/p/m` mounted-build-cache
+- Source error: `.🧬semio/🦑️repo/⚡️cache` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/76cfc9aee8e5efdc` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/76cfc9aee8e5efdc/checked.json` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/00/004f19ce807022f1c6de2b15415c8ecf4cb14fb22468ab8703cb82da926a3377` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/02/02816253fb3190afb19bec130df1f6192f424ac5adf4ca540229dde1030ed889` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/02/02b734a8ab7ad8bc68b8a48dc6bb09c8d662f5231472cb518a8d5789140dacb0` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/05/054378ff927175c7f19cf66ef61b16432004e4e043db6f50645bbca4b873c2bf` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/05/056560f4a5322cf5a5e8b2dd2a686aeb9c359b8e8204db0fa9162b58ba31dad7` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/05/058cd8002fb3fdc0f21ec7a6ff7a55fa12e256841b7b439db777a3b688c297cd` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/05/05fdbef9e41894e590718bdb8cb676edf497a5748ef9a09450b3d6dd887ad25d` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/07/0704a20a81aac718494f8f9b94154348792a2a3c5a8f326142a63dcec690f0a2` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/07/07c1b37d65ed5a53a7cdaa0c6a79e4c86ccda1cf4643f3a94b88e296c92268c9` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/08/0807746697fca00807543ad32f4d24b51ac0324b117ae1493faba2b565889387` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/0a/0a6070ab8da429b18aa5fe59efa1834acf7fc1e1199e06a4428bf9bde1771ab8` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/0b/0b7871db8455132aa2259924c048376e3c1134dfb0776d1da7df228bf305ed57` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/0c/0cfe5f9d6b97e0aa229f38378465d57fa9037b44bb08b2a24673878a46d936b3` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/0e/0e83a93370bddc0ca34a5a3232dbd2013809edf7155b34929124b296dad4c854` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/0e/0ee8ac06ba99590b37bcc7209da37b0799f5d613f709049f5189016766f27308` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/11/1179b78d2b75153a91fff495e2885488f5a04cd02a34c57f75f1a937e7210bd3` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/11/11858aac5c816e58b931b71096d15a74855f02adbf1f62cf4ceafea8f4d87c8f` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/11/119165b46e82d02c0502dd5548f6209510fad040c2a09adff3aad1be4f53098e` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/11/11e8e0bc9ad63172aa63551f82cb57af069b1ffc3714f221292a5918c2381674` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/13/13528627ae902b7bce7050f59b5f612d90e95d4da3987d303d019a0858962bc1` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/15/156b079ced2917453b518b8b45cba3f5f3d0a7ec709d50015701d7b8b49d6af4` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/16/1643b53837a0d37c52fd4c5afc8946f9b67962124969c977774f84963b50e142` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/16/16b501aa39a29e02b88070af7a4de3ebb978f701a56733d29ca4bf490932c5c2` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/16/16dc77d6693e62577a30648b14e2ffe31cacc49c2c74a142095ff5188b36163e` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/19/194f9e9be3dd116f635c7e0a6f3fbfecc7931f788aa7e82c74b5ed7564dcc5f1` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/1c/1c885653165eedc93e3acdcabcfd07a39d7ac898d324474120ca8d14b35927e1` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/22/22c2b8a72bd5b41ad4ff087cefe29f772b5a7ab74ceaf236606a7c10810fe384` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/23/2350f2eb4227bbcdf5a6c452cd5c22dffff4ee0cc5e15a861bfb5f262030bc96` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/25/25b51ff632f110a78626c329800896226a48c0f4baea2fbb47580b4af28cab83` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/28/2828cb2ee34b8b38885791de7e2934a22b7adc56e5920eb884bf8a1e40ff5ea3` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/28/28e339ebbc422905d89c5120c80cfc535865b3b07e1302b7e57e204dfd786b5b` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/2a/2aea901b31b08f99e798ae4228e4bb3eabf27544374e3570eca079501bbe4780` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/2a/2af7e454897f872bdc4a3bc32e13948f7ceaf443c0b643e45d842302ded737ac` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/2b/2b95ae3a0a968fa2eb40f84b0c8d4d3506fac3f886ce5cb0c9f273bf01abc777` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/2d/2d625fd53dad369396b9ea2bf277332cdba0d73cca0130a466d5f0b31070c87c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/2f/2fdce547619e65d02179bc8682494d66b42db35b129c3115570087530ad22cac` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/30/307d8f46268400867f5d97ab6ee9213c9c876ea75fd162d106162ba006091f1f` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/32/32a14577dc2e34865a7bf2821c7171211e6343b464d2288c9d663a5ac3616de2` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/35/3570198a28e8f2f34c7fef6ed316ab3c7b8da04112298997bafcc4871c535d8c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/35/35ff4250f09aa8017440aa3ee7f15eadbbe90feb8a13b4d866f8fcebcd8755fd` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/36/36df06ea7b1e6efccfb138732ef363f657abd5e1328e6b4d517d38ff006d0333` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/37/37b9cbc1b0ae634d3e5afb66a034a79b1d44a62726d70023e3834d296b88e225` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/3a/3a74644cb8c13042d8817e76a245ede9112be45aec2e809bf22b8763d7dbd936` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/3c/3c037b39cef257906dcfc7f190a64a0c467e1f4cf3269da55d864352afb1e259` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/42/42fea3cd3eacc3da57a001f5e09f76a9b23cde7346f63e48981eea46d3b3d7a7` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/43/43818786a0cafaf95516d0d1693d162e177017421990df535f9c87b993a6dac4` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/44/4466027b843bf9f70f82e9a3e062777207b8b380ec2e88f3e5f2d890261cca02` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/44/44750ee7aea6f16b6828138603e095d739b803ce6b2a65ff1ff25cae1446a68e` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/46/469aa25ac2084ed71a2115d60640ba9ec29ec6e8bca1c506e59a297bce44cf9c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/47/47da36c24389fce0095468f8b23c1d8a930e1b089df3b17128baa1fadcbdf110` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/48/48fa30aa7ac1217b6514fc514f5e296f6c67d594c3c2f5d9453d97fca0ad94a4` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/49/492ebd0bab097213c113ae9e884d3527e8ab74a1bc7ce79bcbeba728d079b73f` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/49/49703f12ba68d54f421535bded40b6860849dd138dd030da04649a671550cc22` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/4d/4d067492bd35054964b20005aaa4783053521d1a8b89b9577ef61c4f8964d900` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/4d/4de7bd43bab82005933ebe04f939c1ab2071ba8e9f399aee0e31e9b7f98d18f2` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/4e/4e778bdf7ebe86a63eaa162e17068aa90e28611701d3b20a33eeadec91bae87e` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/4f/4f557e7c7f1f49d52dce94af345c21cec2243716496ce51d1d1848d4cad50ee6` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/51/51179ff7e0099721d932532c650b72c65e0d5673aeb123a5b608d6911b4e84f4` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/51/513f57e1adc5b250d27984f6a310527f40d6f89461aa5a276a3e73fd7b0bdb19` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/51/51dffc572505f8a9e9d2388ec09d73add6ea273d0b90467d388b2074176e381d` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/52/52beb7282ef034ab1c34c4b5a75e1358faa1b12fe0edc34c609255cf851e200b` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/53/53c999c9b1723467223a404e8195d30f13757f6b1da1949cc45a3092d5d5b34f` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/54/54147100dea126a6d08ba982aa13b59d32b126c66c5c035239da85fc6a1351e7` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/55/5579ff60ca9122cd5f7d45bbfd07c5b9ce65cafcc43400f5348612869ae7294f` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/56/563c04012b3bca1d298812fbabcee5299cadc9b6f2b3418a5a4c7fa33eace951` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/56/56b92e905a8fb5d0c5d9f6d48ffa6735c8e5b637044d3caee252e923851baf8c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/58/58357f64a6d4b6d8030118df81e4411ee6d6397ce02429fa8e9b7ae65a81c29e` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/58/586ad0859276deb45f15c48c0e9279aaf31291adad52f58cd9327eeaa3a2cdf3` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/58/58df4873ec4ddc8633aa2bfce288ab4a9dafb8a26707e128e192a7ee901e50f7` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/59/593e65713acbb7146bf2059ca3122a81720de57c6b3756c2c5953579be2758a3` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/59/59f15decdff55b33b1d6742e2b05c27f5f9f0b42f0ebbf58e4f41384404d3ae4` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/5b/5b17e335e8d1dba31cb3ea517e79532ed556563a1dcb41da4340b50aef0720fb` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/5c/5c05637a13c6868d3c985eb67a39442248a0297e98af6e958efc9ac9259cbea2` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/5e/5e2345e4541a0ef66504ff18749d04efb213cb0d22d232ca61e8de29183f8d31` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/5f/5f9cf1b930c3ef66507ef049372d922bb4bf2c0fd5c72e17ed1d935d8ca0e99b` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/60/605cf8714a636a0ecc20b938df43fe864f7e9e410e93180443320cbc384281b2` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/60/606cef012c99bf0a5ff4367baabe9dc5701bc5c084ed4f3fce052c08b152d3ae` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/62/628b5874e27bd156182a263f4791b82e325cd33b963c950faa7f5b58b8441db9` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/64/6409609e1e64d97a5c0064a8f97df43eea6ad274a84b41a86dfd9bf4a20de317` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/65/6597f2bfe4534ef60da628129f539177b7cffcec4d657ce51ce558f0feb5baa2` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/65/65f8d11ae1e1cfb57a46e12076304c9b9d2df83c4d42cadce8005d61296df96a` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/67/67197525f6072cb0a49deaf1ac6ae0a42a302d2f2e539c4361111cfff2de95db` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/67/67263d0baadac0ba631475ede5d4577b3fdafec94884c09662b2ef170c65a3f5` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/69/6960e31ee99ff43efa5fae231803a2a3f08e37e41e79db8ff00d5610911f4bd3` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/6b/6bbea78474b0e88308371c93919d97d1d0ac3a21ef68365b576f963f62df20bb` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/6b/6bcdcd55e7c8a7134b14098eb9d48320ef76420c5676bc9da2a8132eb0e4fe86` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/6c/6c26e6ea078f82dd57da2262fecb951dbc19452600029f989d7cccf22897f069` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/6d/6d6a19d04096a5b55450f62d1011562d2b5ee07f18e76757eba3cabdb09de869` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/6e/6e5df9a094294f9f88ec8a3c78474a6d0525405ff21f89d77df8c0abcb0de5a6` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/6f/6fec3042efff58997ab5f127c991053768bb9961ae7487f87dbaaf1bbada842d` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/73/735ee6a6a3a7e8324d31c8e22b5dcfe86bc2d4021cc2b4ee061b3c56e8970160` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/74/74d19fdacad2aee485455c94011d2602375750ee9a340cecfab795ae2fb74982` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/75/75334437a6c6223bcd24ef279a98f4b0fcfc005f4d2a8c5c90f4fef45e47a234` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/75/758af9c48d1224d3fa752f817c8665d0680a1da2067b61568bd9fbb834bdad39` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/77/778d82c2fe21cbb5667d3efbf56df8e640b99db7c2995881419231065b18b9df` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/78/78015a1e0057aae11edc9b80c7ce0716ecffb56f0ae0b7b9a8565f02f018b0f2` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/79/793c88c05eef9019cdc95b1dcf571fd130db36e0a95e090be14647fb4e5dd4cf` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/7c/7c2510f8ca7012f6938b4296bce36bd6b45bf98eba132abca24bdd842dc5ab47` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/7c/7c834177e1f3b3f0a6d2c6bd73bbb57331249db8d3d4c2f5325bc12f1442ac84` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/7e/7e325d53bd794504ba2ad90a3669d8b82636c2cde8daf2abc33a618d5527e7b5` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/7f/7f69898deab7e5f3afd3a69ee76079219c3fee1cfaee3930c753be5a2a7e2518` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/7f/7fa6e25ef58ea6cf3498b659ff9f18bff4c631d0355d35e5a23f6340843750ed` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/80/80bc7598f3f38ecc0a1a9b2df8078f76575098f540d09b70f26686a337c4eb60` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/81/8115bacc479a7c319832b3cf17a5d0b3e4ed1f02de1bb1a6c03d1d09ad9fc46d` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/81/81df397d8c299751040b99afd69299b2c563886be02daab23de6f77180cc3a74` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/84/849b274a196cd4017c3e26a4d99d4eb8507494bcb077b1a505e3fb3b7bf2de87` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/84/84c1e05ee45da6e2a1a08514f24d3480c7cd43c909ac71dd73bf38d304f79305` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/85/8583fe36cf05f010d603cc62df5bcf89a0d830f7fa6119d17e28188077e82eae` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/86/8600c05e859a75409f1a92715deaa95da5494e2859aa50c963a3244917dd037c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/89/8908f5da5842add8ea6530a526ccecb4af8afcb95318420e86c24722ace01438` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/89/8923407ab58e3f0384a3408039f6dec8dcf7aaf5ed0136f25af2ddfd8d22cdfb` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/89/89415090fced808ad301dfdcbebde08ae2a90243ae18e3302d12ed08a1c4394c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/8a/8ad7c4f701ae31fb75d54b97785fdaaf4fe52c7ceac473f1add0071281715d92` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/8c/8c5a71cfdd3f41df74afef036281f265e52dc2131cd9393c93807edf3827d7e0` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/8d/8d04d78a77ca5d909d6f0b863f1fd6c0c12bee87f72070d7601186f4b147001e` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/8e/8ebad2183e6b0f8eb55f4aaf9e0db1e1ba4605b6bbe18954fede16f6a0e64e68` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/8f/8f16613388b0ff6c68dd7af7e4e9c503b8c84f0a300545ea9c308503f412213b` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/91/91cf9b3fe0bb6a7010d53548e00a2e0b5472216abd9531429161e3b3c183812c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/92/9217e2ef72fa7f48f344ec135ea51f6a3793ff02850dd74c5be8d4c70c6459aa` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/92/924c32f55c73b31f6cf1b9ab47bbd1b343372907b133b2c7af8126b4b8e35a11` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/93/932f0e70f8f41e666d7cfd66a395a1790321352eae0498e464e1a33143b25531` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/93/936709edb5e15c69789019fa3b6005c6d6b0aa6b476d5ca672b967040cc48d79` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/93/938723188b993f362fae686e0c24d733ae03d7e76998e423ab508036007ba022` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/94/9407d93d34a0f330215297262706b08a8af7a9a2ea82e27273f69ce71b1a4b79` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/94/94d78a2ec45ffb245d52f2baa283a68fe964e113ff6d50b4b0798eb9803165f6` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/94/94dd50c3fc1bd2d651f7d0199ec349f959cd83684e8321dbe5e22c66d79032df` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/95/95122dfcb1112081aa987a584b38636c39052a1dcf733726dc2c834d98d727ee` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/95/954c90f324db76af8cdbc2626f9faff1715966789b9907c776b2ea10ff615cef` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/96/96e8fddce4b7bbc6b40ab35a927bd2d8daef030d0e10744b1fbe4e01d4aa13d6` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/97/97619428d1844c63be630215141732a270166889c624d855f5e7190c8397ae69` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/98/989cb515998aad1a6c87ee2f1e112e00389a539f1eee4c3db5924d56242eb52e` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/99/998e19ea167ac037890d180fab1b2787949370c2a417b74bc4bf8d6de00c0f1b` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/9a/9a4ea3d766d324656c51606a1ac4b76fd9416df100c6b14178611e27333b1960` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/9a/9a88eb4efcd2b1a56978258051b8cf49c6bc9b2060bb4b0812d5a48401606c31` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/9c/9c5c0ae51cbb12fa79e0fb2dc2162e89d830c9c2e1bb2df0021318ffe3532f14` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/9d/9d449d11d6aa9e794f0ec991a0a3bc051069a19d2d02df10f82ad6955dd80ba4` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/9d/9d863d89830112aa9244693307566b2b6321aabd04b9f9a3bb50769598f806ca` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/9d/9dc30dd9eeefb92c6b0874ae736eb77ba2b98cecf512c9a35f4167d581a0ce0b` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/9d/9dc765c94399a2e7990957af711e4de188727dac59e071344c0736f489a7dc7c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/9d/9df74ef449eeb5c33e8459bee505ec661bba901f420ada04f0d729b5919f72a9` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/9e/9e342239d1ea91efff96fc8da1deb322b2551dde7f192914449a8460e14cb3f7` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/9e/9e4d91328442f5db8aead45535f379e5151b023d78fd1d166ec0411316f85693` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/a1/a17668fa5c4101c045ea5e92b77201a6bd167f6fa3b92a0c1fe5c5835a170bc0` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/a2/a24690c5bf3a0b32ce0bfc3044d6a2dd5726f81caceb7b5647eaa8abd4db6b21` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/a2/a290e45b1e5be0dad93205db1efbc945f1c2e22add82a1d0310e025da6cee578` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/a2/a2f84cb0effca513b51b1f244bda1a67767fadb4b133359fb29e9bd227d8928f` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/a4/a4d89fdda34dff445d8973d31f1df1ec95b4e8918161bd8e85d1faa1efadfd95` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/a7/a71bc6f16ed00ffdb82f0ec73ff7d4ae9aa9a2b9c438527aab885b1050ecdcf7` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/a7/a7a4922993a0c86ea1630eba3e1d88c3c28b5886c53e4abd5fc5e481719c7d5d` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/a8/a85d3e4b5ad941266d2e562c11000762b91b5a4096ac29bb0dd15864d8cf13fd` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/a9/a9e173def1e4d4d467fd6facbdaaf6fdc0ce151eef9c7e2d58133bc917561fd6` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/a9/a9e4f619be3289af7502260b5320a5952b8f4172cd8d939bfe3f56040e65c7d2` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/aa/aaba3a11c8346708a4e8b92d9444a063b5460601638f365f5ce01734a4ae784f` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/ab/ab1a0b4c30c02f938b6df1938bd614bc82b4a47a992e378fb848c8ab6f13091f` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/ab/ab9395a64817423d552474c2a350cab4daaba9f45396d71031e8c62b13d333c1` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/ad/ad513343fcaf6bdfd09daa48fa1cd11ab45ee3222e533ba70fa4e1d7edd802a5` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/ae/ae6cf43b08faa9186c10c6d30386df1267873b109f0b0ff2fb017d42ba9a7e86` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/af/af0a9f183ed0a9aa6527bd35a1f55f4c94a792f808753efeccd22cb699e976bd` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/af/af101b0f4b610ad035060abfea8bd7966477528a654e5dae9952d36d758b2558` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/b0/b01ad9efab55b447c869364c547d3f971fcb0743587b00394d5bd39634d9dfef` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/b2/b29ec1c8ce1bc1ccff3cb4a6e7ea686806e74191444fa3cc801d309eb0db92d0` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/b3/b3cf2c056a20e90c21d7866e5d8224a8d5725de87faf8fcd35867c36e3932d80` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/b4/b41d2c0faa36ed181266bcc5aa1e4a83813d4c3d39eaf1e43da077e176c794e3` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/b4/b47cc71a7f03d5e77fee8e85d0b63ee65fb79c2e03ec2089a41280aa603d6dd8` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/b5/b5577d7bf1ca10953ee52a745399338185c39b49b20763de2affc4f8afd272c5` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/b5/b5c90b0f49024ba7a8c962317e866a896dbbc70533a79ff92b4c3a2278c6b623` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/b6/b636fa43f142d2f49633efb7e0e356ed01b4a43010d5d22c624485745af091bd` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/b8/b84696f1e56b20d3bcfd448e7da6ac1fc6c856c19cbe82830a4a5c44670cc1ac` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/b8/b89a7ca93a8e5b31b5189e4363691fcfd61d47bb9707b54c955b1373fe763e27` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/bc/bc894a6a1499634e028d51cef144bfaac454fb7cb34433f5598a3867a2f3cc0c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/bc/bceba8104c6eb882e81c157df91190138c2ba95b7ef8fb786acf17b4a1fe5b78` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/bc/bcf25c9b4f654893dcf16a0a53e6eea9fe42d896011e72315ca8a9195f8b97a8` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/bd/bd44b5e7885cb447cd8cf7a577e9e2b198336bc2cf2d7d58f91ac64e4dbe8179` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/bd/bd4a468b0293d65cd30a820ed643076cde42db10a8861a97f5ce9c38635962eb` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/be/be4a47eeecaf1f83317c645deeaba27451ccbb73dc1382184337ab19bcbfb2a3` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/bf/bf66b0f1614febe46655c3c8f525cea2952eacf9bda95267b9e6c0a5d1207a58` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/c0/c0378adace21501eda652544d369716feb29a18193d19f336c5173cb516ba8e3` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/c0/c088615658c41db351da9e935adfd057edc6dca6bd3da179dcb9fb3a4cbae4c3` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/c0/c0fbe17f676371ca6454a03a38a6c2af3702337d134a24b4d72e6e21d96e0017` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/c1/c137601f2dd457e12c5e0a1f846d8b296a5d2b8536797bd607961fb68a185304` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/c1/c1b5039938dee7706e3e4accb4fdcda369dc6be2cf36717e52943ae0276d5461` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/c3/c301d380975eb9d30be6b20daaf30fd6cb33ca4dc69af76671094a81d8c6f710` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/c3/c3696924c1a08f6902723639999742361c0403a8538a38987ec737fcebcfef7a` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/c6/c668e7347fe2d45af3bfae22b554395a87c3396e91f884d876afbf6871f5c6fc` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/c6/c6949f06b6b60b5e3e50fb0267533f79f4d6a9e7f8819a082b80d305929d6790` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/c6/c6f1a8c9b9c46f251f2ad5c582bbb1a276523e47f628c7faf1f8e8ae1d821359` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/c8/c8cf3ddd762d666cf728bb2f507777d70bc3cfde356c97b09a89068c97d57f3b` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/ca/ca468f19f4ca038b51240da84ac809c9d772a1943c9f85d2c61598d04f9d2d99` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/ca/caf2c2645a968a98bbbf57ec893abccb397628b1404375ce7502b1bcdcb300f0` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/cb/cb4620cc0c479af6ddcb6b30ff7cb079e8dbb1ead8ecaadafe3d16a89eb41d03` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/cb/cb62f310d421e3d2cbd0c0fb4864cb710daffd38c36ce3d071d14eb7d2287927` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/cb/cb67ab5e0aa3e9f77c3ccac87381d748e66d76bddf7ed8613175bf8881878d80` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/cb/cbcf6baa9715eeea88aa910ab3829b914933074a43c018377823961ef568153a` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/cc/cc52e3e66b168d212c43ad6c60593ab04247f2d5fd4fef98ae2fa146ea574440` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/cd/cd6595d0c605e7b9e092c9fffd1159aa234992f4613a83a9e54c4bd67865356a` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/d3/d3a9498c11336ce9147f797bb8abb0c8e622b68bcaa5865f37ec6e20ef5d0c2d` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/d4/d40fff05fea2f0a3b737195749b040ce6e14667333e25bd108a3c35ab1e5a40c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/d6/d66a953e7c14ebdae448d4035d9da73c1b836d936cd017d56de35b992ae76443` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/d8/d830d3df0c3f3909c5d05c3d41957c1c7d4c18bce4814ba844ef1d5ede75cd7c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/d8/d8f8975217d8211f4a9d9a675812c2aa64a7491b734d8b0f59709f1f57bf6dbc` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/d9/d9669cbc8aec95c3ae7470235f9ce3d45232727a8acccaec7737da01a32010a7` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/d9/d9e2521174a4f45a9b2543231e489ea63498ce1861090e70d01367b971a22b9d` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/de/ded4a5cc612b6b752bb1cf5e7961a2816f28fc3d6dfde7a1e976f08ebc03dab3` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/de/dedfcab3a1c693717f979c5a8241191435e4335f569b6a873e745970be6798e6` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/e0/e074065ceb51e9057a24f7af8011eae8f6d888c7620a5c5d181a6c2651081c5e` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/e0/e0f339574c858f735bbe248ce6b55ec8de4222b8cd7e76992a0a6d9a87b496de` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/e1/e168ef42c2e85dea419c27205ed2b1eb7fd20cdaa2336d47bb2309d068949c84` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/e4/e4b0e07433e1c56d38a14d38e56df9225b1b0c6790951d6c473afc4a61ebf99a` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/e7/e7e826a2ba4bf56d2dd43ae37c730a91cf34866fe64972de7e7a87e39ce5362c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/e9/e9d1e3eabd4356d479ea618e3864382ee6d310ecf7cf9ca140c345686764c6be` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f0/f088bc105f8ab388d966b6b4a928327c974aba7e3a3bb073330c3281589a2d26` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f0/f09a66a21f67ed907b5d27cb1830b5813058097110376a3f178f3d9cc8d0f03b` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f2/f26757c64e4c8c71815a06c8432833a4aa3c777789b36709ca09ff5525509bfb` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f2/f26ceef9095feb35e57ffd17e18ecab578fd3b46a6241ae0a9699292a2df47ea` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f2/f2e00a07313281c3d296235760f25d26450e0c9a1c783ef0ef5aed4e85468663` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f3/f301fdf12c450896831f393174008409f8035530bacf38a1f3ddedc4f55f32e2` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f6/f68284cc015f3670c6b5987db5c119d37fb9644a6814308904067c34fc47d280` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f7/f72685f3e8f01ac32ed4a31db0ac854ddf7cb7ff2e81c89ca9c4c95afe710b31` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f8/f8005c0d711b8fd6d98f6349dfa0325e3c47b27c2d72fb42184d92a328af77d7` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f8/f84d096e17601b18667c9a95ed3f832b496de16b7ca555f92c384db200ebfa15` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f8/f85927311f5570cf5a8dd5c298c67b703fbe6cd909dd02b07b806200466df702` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f8/f85fbe886dc53ba400e935debbeb62db3e84f4017115a1d78fed8dc874f8c3bb` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f8/f8edc3276c947aebbfaa232bbfbc324699299486c1e51fc0c145d617bc5c63c3` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/f9/f969c8d2d450f34cda55a01ae2db3066e4de5ef0f1fab2a08199aec3cca32121` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/fc/fc0c97e67c8b8fb5897829a692a84c5ff7e340fffb2fa5ca22616f455ac940f0` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/fc/fcec78fbb8b8e7ab29bc6a2d75077bb99458bcfaa9bb25f6fdeb9851236f6ede` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/fe/fe8c937c4106f4d6da7adc49b980011acedb0a6dfda41ef9366148c33bc7b6e0` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/contents/ff/ff536b38ee10252af32be20fd12260fc66923b51b9877757034ea1ce5022d65c` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/f4f42a1b35aea802` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/f4f42a1b35aea802/checked.json` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/leases` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/partition.sqlite` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/partition.sqlite-shm` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/implementation/partition.sqlite-wal` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/🗃️bin` changed since capture
+- Source error: `.🧬semio/🦑️repo/⚡️cache/🧭️size-ledger.json` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/PAGES-RELEASE-2026-12-26.md` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/offline-release-authority.mjs` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/🗑️generated` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/🗑️generated/image-buffer-small-native.log` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/🗑️generated/rel19-run.log` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/custody-plan.md` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/fleet-integration-2026-12-27.md` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/🗑️generated` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NOTE-INFINITE-CANVAS-PRODUCTION-READY` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NOTE-INFINITE-CANVAS-PRODUCTION-READY/📓️claimed-download-contract.md` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NOTE-INFINITE-CANVAS-PRODUCTION-READY/📓️export-cancellation-journey.md` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NOTE-INFINITE-CANVAS-PRODUCTION-READY/🗑️generated` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NOTE-INFINITE-CANVAS-PRODUCTION-READY/🗑️generated/native-emitter-during-carve.log` changed since capture
+- Source error: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NOTE-INFINITE-CANVAS-PRODUCTION-READY/🗑️generated/note-release-narrow-pdf.log` changed since capture
+- Source error: `.🧬semio/🦑️repo/🚧️blockers` changed since capture
+- Source error: `.🧬semio/🦑️repo/🚧️blockers/g1-m12.jsonl` changed since capture
+- Source error: `🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts` changed since capture
+- Source error: `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🧪️tests/mounted-download.test.ts` changed since capture
+- Source error: `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/download-claims.ts` changed since capture
+- Source error: `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🗃️state/🟦️.ts` changed since capture
+- Source error: `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/📮️mailbox-and-backbone-envelope-laws/🦀️.rs` changed since capture
+- Source error: `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧵️backbone-worker-wire-and-history-envelopes/🦀️.rs` changed since capture
+- Source error: `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/✒️ink-canvas-model-state/🔎️ink-find-matcher/🦀️.rs` changed since capture
+- Source error: `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/🔎️ink-find/📄️text-search.ts` changed since capture
+- Source error: `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json` changed since capture
+- Source error: `.cache` changed since capture
+- Source error: `.cache/b/l/m/data/2d3fc7ada663c8f8cab7ebe0f9922ac55daa9a5bbe0389e0a718e2f059350e89.sqlite` changed since capture
+- Source error: `.cache/b/l/m/data/380aea86ffd3a754e790019571bbd5c5e0ba584d13ef35bad0d812f907cde714.sqlite` changed since capture
+- Source error: `.cache/f/faults` changed since capture
+- Source error: `.cache/f/faults/75f2bf31.log` changed since capture
+- Source error: `.cache/f/task-logs/676eca125f79cc5a233cfbdd3784a38f84b21f5b1b8df4e8061ea6837a11c0ca.log` changed since capture
+- Source error: `.cache/f/task-logs/80aec8bf70c8388252ebfa78523888cfe6a843c0f32cc0886617ef07c4cd87fe.log` changed since capture
+- Source error: `.cache/f/task-logs/84b71a62ea5017fc8e2d3400b72ae30cbc5f66f27ccb79f79b4deea782ddf28d.log` changed since capture
+- Visible changed metadata: `✏️s/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock`
+- Visible changed metadata: `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock`
+- Visible changed metadata: `✏️s/🧑‍💻dev/🧩️composition/Cargo.lock`
+- Visible changed metadata: `✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock`
+- Visible changed metadata: `🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/🟦️.ts`
+- Visible changed metadata: `🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts`
+- Visible changed metadata: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/IMAGE-HANDOFF-MOUNTED-0157.md`
+- Visible changed metadata: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/offline-browser-owner.mjs`
+- Visible changed metadata: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/custody-fast-test.py`
+- Visible changed metadata: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/custody-plan.md`
+- Visible changed metadata: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/fleet-integration-2026-12-27.md`
+- Visible changed metadata: `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔎️ink-find/🔣️.json`
+- Visible changed metadata: `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔎️ink-find/🟦️.ts`
+- Visible changed metadata: `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔎️ink-find/🦀️.rs`
+- Clone hash differs: `✏️s/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock`
+- Clone hash differs: `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock`
+- Clone hash differs: `✏️s/🧑‍💻dev/🧩️composition/Cargo.lock`
+- Clone hash differs: `✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock`
+- Clone hash differs: `🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/🟦️.ts`
+- Clone hash differs: `🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts`
+- Clone hash differs: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/IMAGE-HANDOFF-MOUNTED-0157.md`
+- Clone hash differs: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/offline-browser-owner.mjs`
+- Clone hash differs: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/custody-fast-test.py`
+- Clone hash differs: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/custody-plan.md`
+- Clone hash differs: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/fleet-integration-2026-12-27.md`
+- Clone hash differs: `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔎️ink-find/🔣️.json`
+- Clone hash differs: `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔎️ink-find/🟦️.ts`
+- Clone hash differs: `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔎️ink-find/🦀️.rs`

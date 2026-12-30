@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {dirname,join,relative} from "node:path";
+import {app,cancelFocusUpdate} from "./ifc-cancel-focus-overlay.ts";
+export {app};
+const root=dirname(app);
+export const html=join(root,"index.html"),build=join(root,"build.ts");
+export const scope="ifc-cancel-focus-probe";
+export const hash=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex");
+export const updates=new Map([[app,cancelFocusUpdate()]]);
+export const plan=[{file:relative(process.cwd(),app),before:hash(readFileSync(app)),after:hash(updates.get(app)!)}];

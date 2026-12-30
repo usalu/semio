@@ -249,3 +249,12 @@ async fn app_frame_operation_completed_matches_shared_cross_language_json_vector
 }
 //#endregion 🔖️UiPatch
 //#endregion 🔖️AppFrame
+
+#[semio_framework_async_macros::async_test]
+async fn replay_coverage_reply_round_trips() {
+ let frame = AppFrame::ReplayCoverage { in_reply_to: 7, body: vec![3, 1, 1, 2, 0, 0] };
+ assert_frame_round_trips(&frame).await;
+ let mut bytes = encode_app_frame(&frame).await;
+ bytes.push(0);
+ assert!(decode_app_frame(&bytes).await.is_err());
+}

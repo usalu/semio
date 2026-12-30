@@ -1,0 +1,28 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -139,7 +139,7 @@
+     type Command = Vdi3805Command;
+ 
+     fn interaction_topology(doc: &ArtifactView<'_, Vdi3805Snapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
+-        semio_s_plugin_norm_app_surface::live_interaction_topology::<Self>(doc.snapshot, standard().interaction_domain())
++        semio_s_plugin_norm_app_surface::live_interaction_topology::<Self>(doc.snapshot, standard().interaction_domain()).map(|topology| crate::handcrafted::projection::with_sheets(topology, standard().interaction_domain()))
+     }
+ 
+     const DIALECT: Dialect = semio_s_artifact_norm_vdi3805_model::VDI3805_DIALECT;
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
+@@ -382,6 +382,14 @@
+     context::close(&mut app);
+ }
+ 
++#[test]
++fn the_editor_keeps_the_selection_of_every_sheet() {
++    let snapshot = Vdi3805Snapshot::default();
++    let history = semio_plugin::HistoryView::empty();
++    let topology = <Vdi3805PlayApp as ArtifactEditor>::interaction_topology(&ArtifactView::new(&snapshot, &history), &ConfigView { snapshot: &NoConfig::default(), window: None }).expect("topology");
++    handcrafted::sheet_selection::assert_every_sheet_is_kept(&snapshot, &topology);
++}
++
+ /// ➕️ The action of an empty sheet adds a product of that sheet with the attributes the sheet lists.
+ #[semio_framework_async_macros::async_test]
+ async fn a_product_is_added_to_the_selected_sheet() {

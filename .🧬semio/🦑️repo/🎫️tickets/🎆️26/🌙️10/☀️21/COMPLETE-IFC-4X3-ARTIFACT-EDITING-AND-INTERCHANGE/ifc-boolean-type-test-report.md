@@ -1,0 +1,7 @@
+# Boolean type preview regression
+
+Ticket fixture starts from official csg-primitive.ifc and authors a type map plus a rectangular cutter, forming a 1×1×2 m block minus its half with analytical volume 1 m³. It provides direct IfcBooleanResult, IfcCsgSolid wrapper, reflected nested mapping, identical-operand empty result and IfcBooleanClippingResult variants. Neutral JSON is validated by Ajv. The old primitive-only R174 suite separately asserts the exact Boolean-wrapper unsupported warning (20261229T123941863Z-52394-zet46w); that assertion is historical baseline and is intentionally not part of the forward Boolean suite.
+
+Forward baseline 20261229T124027857Z-54517-hk8xf6 refused direct and wrapped shapes and did not distinguish a supported empty result from unsupported. Candidate 20261229T124321347Z-69334-rs1jo1 passed 10 tests / 28 assertions: direct/wrapped 1 m³ and immutable snapshots, reflected x bounds and signed winding, explicit empty partial fidelity versus clipping warning, pre-abort and abort after actual Boolean progress, low maxValues and maxWork refusal, dynamically determined aggregate work ceiling shared across repeated leaves with no partial artifact, and schema validation.
+
+WebIFC 0.0.81 independently rendered occurrence #1000 from the same authored Body with volume exactly 1 m³ and 12 triangles (20261229T124045167Z-55283-8anro3). This verifies aggregate occurrence geometry, not independent type-map interpretation or triangle correspondence. No browser or product source write was performed.

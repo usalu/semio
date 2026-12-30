@@ -131,11 +131,18 @@ describe("📐️ the history-editing bands in a real browser under the real sty
                 slots: rows.map(slot),
                 rows: rows.map(box),
                 layout: box(layout),
-                bleed: bleed === null ? null : { ...box(bleed), position: getComputedStyle(bleed).position, display: getComputedStyle(bleed).display },
+                bleed: bleed === null ? null : { ...box(bleed), position: getComputedStyle(bleed).position, inert: (bleed as HTMLElement).inert },
                 bandsOnTop: [...layout.querySelectorAll(':scope > [data-layout-band]')].map((edge) => onTop(edge)),
                 bands: [...document.querySelectorAll("[data-semio-time-travel], [data-semio-history-reprojection]")].map((surface) => ({ ...box(surface), background: getComputedStyle(surface).backgroundColor })),
-                panels: [...document.querySelectorAll('[data-slot="panel"][data-panel-visible="true"]')].map((panel) => ({ anchor: panel.getAttribute("data-anchor") ?? panel.getAttribute("data-panel"), ...box(panel) })),
+                panels: [...document.querySelectorAll('[data-slot="panel"][data-panel-visible="true"]')].map((panel) => ({ anchor: panel.getAttribute("data-anchor") ?? panel.getAttribute("data-panel"), body: box(panel.querySelector('[data-slot="panel-content"]') ?? panel), ...box(panel) })),
                 controls: [...document.querySelectorAll("[data-semio-time-travel-control], [data-semio-history-reprojection-control]")].map((control) => ({ name: control.getAttribute("data-semio-time-travel-control") ?? control.getAttribute("data-semio-history-reprojection-control"), onTop: onTop(control), ...box(control) })),
+                controlGaps: [...document.querySelectorAll("[data-semio-time-travel-controls]")].flatMap((group) => {
+                  const cells = [...group.querySelectorAll("[data-semio-time-travel-control]")].map(box);
+                  return cells.flatMap((first, index) => {
+                    const next = cells[index + 1];
+                    return next && Math.abs(first.top - next.top) <= 0.5 ? [next.left - first.right] : [];
+                  });
+                }),
                 spacing: getComputedStyle(document.querySelector("[data-semio-bottom-bands]")!).getPropertyValue("--ui-spacing").trim(),
                 viewport: { width: innerWidth, height: innerHeight },
               };
@@ -144,13 +151,13 @@ describe("📐️ the history-editing bands in a real browser under the real sty
             const [navbar, region, footer, row] = measured.rows as [Box, Box, Box, Box];
             const bleed = measured.bleed!;
             expect(bleed, `${where}: the canvas floor is its own layer beside the rows`).not.toBeNull();
-            if (viewport.mobile) expect(bleed.display, `${where}: an open mobile panel replaces the canvas floor`).toBe("none");
+            if (viewport.mobile) expect(bleed.inert, `${where}: an open mobile panel owns interaction while the canvas stays mounted`).toBe(true);
             else expect([bleed.position, bleed.top <= measured.layout.top + 0.5, bleed.top <= navbar.top + 0.5, bleed.bottom >= footer.bottom - 0.5, bleed.bottom <= row.top + 0.5, bleed.width >= measured.layout.width - 0.5], `${where}: the canvas floor is absolute, runs from the top edge beneath navbar and footer and stops above the bands row`).toEqual(["absolute", true, true, true, true, true]);
             expect(measured.bandsOnTop, `${where}: the navbar and footer bands win hit testing over the canvas floor at their centres`).toEqual([true, true]);
             expect(measured.slots, `${where}: navbar, region, footer, bands — one in-flow row each, the canvas floor aside`).toEqual(["navbar", "region", "footer", "layout-subfooter"]);
             expect([navbar.bottom <= region.top + 0.5, region.bottom <= footer.top + 0.5, footer.bottom <= row.top + 0.5, row.bottom <= measured.viewport.height + 0.5, region.height > 0], `${where}: the rows stack top to bottom inside the viewport and the region keeps a height`).toEqual([true, true, true, true, true]);
             expect(measured.panels.map((panel) => panel.anchor), `${where}: the docks that are open`).toEqual(viewport.mobile ? ["mobilePanel"] : ["bottom-right", "bottom-left"]);
-            for (const panel of measured.panels.filter((entry) => entry.anchor !== "mobilePanel")) expect([panel.top >= navbar.bottom - 0.5, panel.bottom <= footer.top + 0.5, panel.height > 0], `${where}: the open ${panel.anchor} dock lies between the navbar and footer bands and keeps a height`).toEqual([true, true, true]);
+            for (const panel of measured.panels.filter((entry) => entry.anchor !== "mobilePanel")) expect([panel.body.top >= navbar.bottom - 0.5, panel.body.bottom <= footer.top + 0.5, panel.height > 0], `${where}: the open ${panel.anchor} dock body lies between the bands, with its tab hosted by the footer`).toEqual([true, true, true]);
             expect(measured.bands.length, `${where}: its bands`).toBeGreaterThanOrEqual(1);
             for (const [index, surface] of measured.bands.entries()) {
               expect([surface.left >= 0, surface.right <= measured.viewport.width + 0.5, surface.top >= row.top - 0.5, surface.bottom <= row.bottom + 0.5], `${where}: band ${index} lies inside its row and the viewport`).toEqual([true, true, true, true]);
@@ -159,6 +166,8 @@ describe("📐️ the history-editing bands in a real browser under the real sty
               for (const other of measured.bands.slice(index + 1)) expect(apart(surface, other), `${where}: bands ${index} and ${index + 1} do not overlap`).toBe(true);
             }
             expect(measured.controls.length, `${where}: its controls`).toBe(scene.controls);
+            if (viewport.name === "desktop" && scene.controls > 1) expect(measured.controlGaps.length, `${where}: multiple controls share a row`).toBeGreaterThan(0);
+            expect(measured.controlGaps.filter(gap => Math.abs(gap) > 0.5), `${where}: adjacent controls share their edge`).toEqual([]);
             expect(measured.controls.filter((control) => !control.onTop).map((control) => control.name), `${where}: every control is the top element at its own centre`).toEqual([]);
             expect(measured.controls.filter((control) => control.width < 24 || control.height < 24).map((control) => [control.name, control.width, control.height]), `${where}: every control is at least 24 × 24 (spacing ${measured.spacing})`).toEqual([]);
             for (const [index, control] of measured.controls.entries()) for (const other of measured.controls.slice(index + 1)) expect(apart(control, other), `${where}: ${control.name} and ${other.name} do not overlap`).toBe(true);

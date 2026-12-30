@@ -23,6 +23,8 @@ pub mod change_slope_circle_centre_z;
 pub mod change_slope_circle_radius;
 #[path = "../⛰️change-slope-width/🦀️.rs"]
 pub mod change_slope_width;
+#[path = "../⛰️change-slope-crest-load/🦀️.rs"]
+pub mod change_slope_crest_load;
 //#endregion 🪢️Mounts
 
 //#region 🔖️Group
@@ -45,5 +47,6 @@ pub enum SlopeMutation {
     ChangeSlopeCircleCentreZ(change_slope_circle_centre_z::ChangeSlopeCircleCentreZ),
     ChangeSlopeCircleRadius(change_slope_circle_radius::ChangeSlopeCircleRadius),
     ChangeSlopeWidth(change_slope_width::ChangeSlopeWidth),
+    ChangeSlopeCrestLoad(change_slope_crest_load::ChangeSlopeCrestLoad),
 }
 //#endregion 🔖️Group

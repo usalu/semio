@@ -1,0 +1,28 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/🧪️tests/🟦️.ts
+@@ -14,6 +14,7 @@
+ import reportSchema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import hostSchema from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json" with {type:"json"};
+ import wardenSchema from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json" with {type:"json"};
++import unitWaitNames from "./unit-wait-names.json" with {type:"json"};
+ 
+ const executable=process.env.SEMIO_NATIVE_CAPACITY_CLI,output=process.env.SEMIO_NATIVE_CAPACITY_FIXTURES;
+ const root=resolve(process.cwd());
+@@ -44,7 +45,7 @@
+   writeAt(directory,`grants/${fixture.grant.id}.stats`,{peakMegabytes:2048,observations:10,deviationMegabytes:0,childlessSinceMs:admittedAtMs,lowSinceMs:admittedAtMs});
+   writeAt(directory,"grants/opaque-advice.json",{operation:"command",reservedMegabytes:128,bootAtMs,admittedAtMs,pid});
+   writeAt(directory,"queue/pending.json",{pid,arrivedAtMs:now,request:fixture.waiter,session:waitSession,weight:7});
+-  writeAt(directory,`unit-waits/${pid}.json`,{v:1,pid,atMs:now,rows:[fixture.waitUnit]});
++  writeAt(directory,`unit-waits/${pid}-${unitWaitNames.broker}.json`,{v:1,pid,brokerId:unitWaitNames.broker,atMs:now,rows:[fixture.waitUnit]});
+   writeAt(directory,"estimates.json",fixture.estimates);
+   writeAt(warden,wardenSchema.definitions.Policy.const.stateFile,{...fixture.warden,pid,atMs:now,lastAlarms:[{...fixture.alarm,pid,atMs:now,host:{availableMegabytes:1000,guardMegabytes:2048,dangerMegabytes:1024,swapOutMegabytesPerSecond:null,pressure:"warn",headroomMegabytes:null,headroomGuardMegabytes:2048,headroomDangerMegabytes:1024}}]});
+   writeAt(warden,diskPolicy.state.file,{...fixture.disk,pid,atMs:now,gc:{...fixture.disk.gc,startedMs:now-6000},last:{...fixture.disk.last,startedMs:now-10000,endedMs:now-7000}});
+@@ -84,7 +85,7 @@
+  writeAt(directory,"sample.json",{host:{...fixture.sample,atMs:now},swappedOutMegabytes:0});
+  const bad={[join(warden,wardenSchema.definitions.Policy.const.stateFile)]:"[",[join(warden,diskPolicy.state.file)]:JSON.stringify({...fixture.disk,atMs:0,pid:process.pid}),
+   [join(directory,"estimates.json")]:JSON.stringify({version:1,measure:"footprint",classes:{"bad key":null}}),
+-  [join(directory,"unit-waits",`${process.pid}.json`)]:JSON.stringify({v:1,pid:process.pid,atMs:now,rows:[{...fixture.waitUnit,reason:"invalid"}]})};
++  [join(directory,"unit-waits",`${process.pid}-${unitWaitNames.broker}.json`)]:JSON.stringify({v:1,pid:process.pid,brokerId:unitWaitNames.broker,atMs:now,rows:[{...fixture.waitUnit,reason:"invalid"}]})};
+  for(const [path,value] of Object.entries(bad))writeFileSync(path,value);
+  const environment={...process.env,SEMIO_LANGUAGE:"en",SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"",SEMIO_HOST_CAPACITY_CORES:""};
+  const processResult=Bun.spawnSync([executable!,"--repo",root,"capacity","status","--json"],{env:environment,stdout:"pipe",stderr:"pipe"});

@@ -13,5 +13,5 @@ pub fn diff(payload: &RemoveProduct, base: &Vdi3805Snapshot) -> protocol::Mutati
     protocol::MutationOutcome::new(Vdi3805Diff {
         products: Some(Vdi3805ProductsRows::removal(&base.catalog.products, index)),
         ..Default::default()
-    })
+    }.following(base))
 }

@@ -1,16 +1,16 @@
 {
   "options": {"filterKind": "gamma", "filterAmount": 1.8, "imageGrid": {"x": 2, "y": 3, "width": 5, "height": 4, "bilinear": false}},
-  "initial": {"filterKind": "brightness", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 512, "height": 512, "bilinear": true}},
-  "edge": {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 16384, "y": 16384, "width": 1, "height": 1, "bilinear": false}, "paintTools": {"gradientShape": "radial", "gradientDither": true, "gradientStops": [{"at": 0, "color": "#000000ff"}, {"at": 65536, "color": "#ffffff00"}], "tonalRange": "highlights", "shapeKind": "ellipse", "shapeSides": 6, "magicContiguous": false, "eyedropperSampleAll": true, "eyedropperSampleSize": 5}},
+  "initial": {"filterKind": "brightness", "filterAmount": 0.0, "imageGrid": {"x": 0, "y": 0, "width": 512, "height": 512, "bilinear": true}},
+  "edge": {"filterKind": "invert", "filterAmount": 0.0, "imageGrid": {"x": 16384, "y": 16384, "width": 1, "height": 1, "bilinear": false}, "paintTools": {"gradientShape": "radial", "gradientDither": true, "gradientStops": [{"at": 0, "color": "#000000ff"}, {"at": 65536, "color": "#ffffff00"}], "tonalRange": "highlights", "shapeKind": "ellipse", "shapeSides": 6, "magicContiguous": false, "eyedropperSampleAll": true, "eyedropperSampleSize": 5}},
   "invalid": [
-    {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 16384, "y": 16384, "width": 1, "height": 1, "bilinear": false}, "paintTools": {"gradientShape": "radial", "gradientDither": true, "gradientStops": [{"at": 0, "color": "#000000ff"}, {"at": 65536, "color": "#ffffff00"}], "tonalRange": "highlights", "shapeKind": "ellipse", "shapeSides": 6, "eyedropperSampleAll": true, "eyedropperSampleSize": 5}},
-    {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}, "paintTools": {"gradientShape": "conic", "gradientDither": false, "gradientStops": [], "tonalRange": "midtones", "shapeKind": "rectangle", "shapeSides": 3, "magicContiguous": true, "eyedropperSampleAll": false, "eyedropperSampleSize": 1}},
-    {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}, "paintTools": {"gradientShape": "linear", "gradientDither": false, "gradientStops": [], "tonalRange": "midtones", "shapeKind": "rectangle", "shapeSides": 3, "magicContiguous": true, "eyedropperSampleAll": false, "eyedropperSampleSize": 2}},
-    {"filterKind": "sepia", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}},
-    {"filterKind": "invert", "filterAmount": 0},
-    {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": -1, "y": 0, "width": 1, "height": 1, "bilinear": true}},
-    {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 0, "height": 1, "bilinear": true}},
-    {"filterKind": "invert", "filterAmount": 0, "extra": true, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}}
+    {"filterKind": "invert", "filterAmount": 0.0, "imageGrid": {"x": 16384, "y": 16384, "width": 1, "height": 1, "bilinear": false}, "paintTools": {"gradientShape": "radial", "gradientDither": true, "gradientStops": [{"at": 0, "color": "#000000ff"}, {"at": 65536, "color": "#ffffff00"}], "tonalRange": "highlights", "shapeKind": "ellipse", "shapeSides": 6, "eyedropperSampleAll": true, "eyedropperSampleSize": 5}},
+    {"filterKind": "invert", "filterAmount": 0.0, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}, "paintTools": {"gradientShape": "conic", "gradientDither": false, "gradientStops": [], "tonalRange": "midtones", "shapeKind": "rectangle", "shapeSides": 3, "magicContiguous": true, "eyedropperSampleAll": false, "eyedropperSampleSize": 1}},
+    {"filterKind": "invert", "filterAmount": 0.0, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}, "paintTools": {"gradientShape": "linear", "gradientDither": false, "gradientStops": [], "tonalRange": "midtones", "shapeKind": "rectangle", "shapeSides": 3, "magicContiguous": true, "eyedropperSampleAll": false, "eyedropperSampleSize": 2}},
+    {"filterKind": "sepia", "filterAmount": 0.0, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}},
+    {"filterKind": "invert", "filterAmount": 0.0},
+    {"filterKind": "invert", "filterAmount": 0.0, "imageGrid": {"x": -1, "y": 0, "width": 1, "height": 1, "bilinear": true}},
+    {"filterKind": "invert", "filterAmount": 0.0, "imageGrid": {"x": 0, "y": 0, "width": 0, "height": 1, "bilinear": true}},
+    {"filterKind": "invert", "filterAmount": 0.0, "extra": true, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}}
   ],
   "commands": [
     {"action": "setFilterKind", "args": {"value": "gamma"}},

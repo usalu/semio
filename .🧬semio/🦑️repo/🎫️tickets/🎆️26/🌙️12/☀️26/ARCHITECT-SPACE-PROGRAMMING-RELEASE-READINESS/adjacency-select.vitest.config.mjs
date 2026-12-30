@@ -1,0 +1,1 @@
+export default { root: process.cwd(), test: { environment: "jsdom", include: ["🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔽️Select/🧪️tests/🧩️component/boundary.tsx"], maxWorkers: 1, fileParallelism: false } };

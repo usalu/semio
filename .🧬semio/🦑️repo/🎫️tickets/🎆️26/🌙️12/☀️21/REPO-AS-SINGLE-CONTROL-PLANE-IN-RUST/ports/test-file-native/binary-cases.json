@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "cases": [
+    { "name": "missing file, English", "language": "en", "file": "🧰️framework/no-such-test.rs", "exit": 3, "says": "No such file: 🧰️framework/no-such-test.rs" },
+    { "name": "missing file, German", "language": "de", "file": "🧰️framework/no-such-test.rs", "exit": 3, "says": "Datei nicht gefunden: 🧰️framework/no-such-test.rs" }
+  ]
+}

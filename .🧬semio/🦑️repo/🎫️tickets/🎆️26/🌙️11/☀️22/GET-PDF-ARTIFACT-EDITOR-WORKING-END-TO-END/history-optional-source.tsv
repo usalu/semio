@@ -1,0 +1,9 @@
+case	items	copy	capacity	release	depth	work	expected
+exact	21	5096	128	32	1	10	1
+copy_short	21	5095	128	32	1	10	0
+items_short	20	5096	128	32	1	10	0
+capacity_short	21	5096	127	32	1	10	0
+depth_short	21	5096	128	32	0	10	0
+work_short	21	5096	128	32	1	9	0
+release_short	21	5096	128	31	1	10	0
+ample	30	8192	256	500	8	1024	1

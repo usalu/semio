@@ -5,11 +5,14 @@ use semio_s_plugin_norm_compliance::design_case::CaseCatalogue;
 use semio_s_plugin_norm_compliance::spec_trace::{assert_traced, Emitted, Realisation};
 use semio_s_plugin_norm_compliance::AnnexChoice;
 
-/// 🧭️ The compliant package, its showcase variant (placed footings, a seismic wall, a 6 m excavation at the embedded wall) and a variant with an undrained footing layer and a pile under tension, a showcase variant whose first layer takes its c_u from the investigations with an entered cone factor N_kt, the full-catalogue example (one case per catalogue entry, the document the editor ships), and a geotechnics variant (an oedometer series, a pumped well, a settling ground with dynamic tests, a reinforced wall): the entities a spec id traces to are all present in one of them.
+/// 🧭️ The compliant package, its showcase variant (placed footings, a seismic wall, a 6 m excavation at the embedded wall) and a variant with an undrained footing layer, a pile under tension, a pile group whose cap moment lifts a pile and a slope of stated width with an entered slip circle, a showcase variant whose first layer takes its c_u from the investigations with an entered cone factor N_kt, the full-catalogue example (one case per catalogue entry, the document the editor ships), and a geotechnics variant (an oedometer series, a pumped well, a settling ground with dynamic tests, a reinforced wall, a weaker layer below the footing): the entities a spec id traces to are all present in one of them.
 fn trace_documents() -> Vec<semio_s_artifact_norm_en1997_model::En1997Snapshot> {
     let mut cohesive = semio_s_artifact_norm_en1997_model::compliant_demo();
     cohesive.layers[0].cohesion_undrained = 60_000.0;
-    cohesive.piles[0].tension_variable = 80_000.0;
+    cohesive.piles[0].variable_actions[0].tension = 80_000.0;
+    cohesive.pile_groups[0].cap_moment_x = 6_000_000.0;
+    let slope = &mut cohesive.slopes[0];
+    (slope.circle_centre_x, slope.circle_centre_z, slope.circle_radius, slope.width) = (4.0, 9.0, 10.0, 10.0);
     let mut geotechnics = semio_s_artifact_norm_en1997_model::compliant_demo();
     let test = &mut geotechnics.lab_tests[0];
     (test.kind, test.compression_index, test.swelling_index, test.stress_increment, test.secondary_compression_index, test.design_life) = (semio_s_artifact_norm_en1997_model::LabTestKind::Oedometer, 0.25, 0.04, 100_000.0, 0.01, 1.58e9);
@@ -20,6 +23,7 @@ fn trace_documents() -> Vec<semio_s_artifact_norm_en1997_model::En1997Snapshot> 
     (pile.hammer_weight, pile.drop_height, pile.set_per_blow, pile.elastic_compression, pile.hammer_efficiency) = (100_000.0, 1.0, 0.01, 0.02, 0.9);
     let wall = &mut geotechnics.retaining_walls[0];
     (wall.reinforcement_spacing, wall.reinforcement_width, wall.reinforcement_friction) = (0.6, 0.1, 0.8);
+    geotechnics.layers[1].phi_prime_deg = 24.0;
     let mut derived = semio_s_artifact_norm_en1997_model::showcase_demo();
     derived.layers[0].cpt_nkt = 17.0;
     let layer = derived.layers[0].id.clone();
@@ -29,7 +33,7 @@ fn trace_documents() -> Vec<semio_s_artifact_norm_en1997_model::En1997Snapshot> 
 }
 
 fn emitted() -> Emitted {
-    trace_documents().iter().fold(Emitted::default(), |emitted, document| emitted.with_checks(check_project(document).checks.iter().map(|check| check.id.clone())))
+    trace_documents().iter().fold(Emitted::default().with_case_catalogue::<En1997Cases>(AnnexChoice::De), |emitted, document| emitted.with_checks(check_project(document).checks.iter().map(|check| check.id.clone())))
 }
 
 #[test]

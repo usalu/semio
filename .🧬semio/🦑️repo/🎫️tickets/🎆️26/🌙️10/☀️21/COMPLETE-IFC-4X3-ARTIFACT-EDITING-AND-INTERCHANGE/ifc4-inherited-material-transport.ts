@@ -1,0 +1,17 @@
+/** 🛁 Ticket-only read-only inherited IFC4 worker transport. */
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {inheritedOwnerUpdates} from "./ifc4-inherited-material-owner-overlay.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+const one=(s:string,a:string,b:string)=>{if(s.split(a).length!==2)throw Error("inherited material transport anchor "+a);return s.replace(a,()=>b)};
+export function inheritedTransportUpdates(){
+ const updates=inheritedOwnerUpdates(),editionPath=resolve(root,"edition.ts"),workerPath=resolve(root,"edition-worker.ts");let edition=readFileSync(editionPath,"utf8"),worker=readFileSync(workerPath,"utf8");
+ edition=one(edition,'  | {kind:"type-material-inspection";','  | {kind:"inherited-material-inspection";revision:string;occurrence:bigint;requestId:string}\n  | {kind:"type-material-inspection";');
+ edition=one(edition,'  | {kind:"type-material-eligibility";','  | {kind:"inherited-material";revision:string;requestId:string;occurrence:bigint;type:bigint;typeRelation:bigint;relation:bigint;material:bigint;value:string;occurrences:number}\n  | {kind:"type-material-eligibility";');
+ const method=`  inspectInheritedTypeMaterial(occurrence:bigint,requestId:string,control:IfcIoControl){if(this.#edition!=="IFC4"||!requestId||requestId.length>128||typeof occurrence!=="bigint"||occurrence<=0n)return Promise.reject(Error("ifc.inherited-material.input"));return this.#ordered(control,async owned=>{await this.#resume(owned);const revision=this.#state!.revision,response=await this.#request({kind:"inherited-material-inspection",revision,occurrence,requestId},owned);owned.signal?.throwIfAborted();if(response.kind!=="inherited-material"||response.revision!==revision||response.requestId!==requestId||response.occurrence!==occurrence||![response.type,response.typeRelation,response.relation,response.material].every(id=>typeof id==="bigint"&&id>0n&&id<=18446744073709551615n)||new Set([response.occurrence,response.type,response.typeRelation,response.relation,response.material]).size!==5||!Number.isSafeInteger(response.occurrences)||response.occurrences<1||typeof response.value!=="string")throw Error("ifc.inherited-material.stale");validateLabelPayload({value:response.value},"IFC4");return response})}
+`;
+ edition=one(edition,'  inspectPrivateTypeMaterial(',method+'  inspectPrivateTypeMaterial(');
+ worker=one(worker,'    inspectPrivateTypeMaterial?(revision:string,','    inspectInheritedTypeMaterial?(revision:string,occurrence:bigint,requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"inherited-material"}>>;\n    inspectPrivateTypeMaterial?(revision:string,');
+ worker=one(worker,'    } else if (data.kind === "type-material-inspection") {','    } else if (data.kind === "inherited-material-inspection") {\n      if(!editor.owner.inspectInheritedTypeMaterial||typeof data.requestId!=="string"||!data.requestId||data.requestId.length>128)throw Error("ifc.inherited-material.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};worker.postMessage(await editor.owner.inspectInheritedTypeMaterial(data.revision,data.occurrence,data.requestId,control));\n    } else if (data.kind === "type-material-inspection") {');
+ updates.set(editionPath,edition);updates.set(workerPath,worker);return updates;
+}

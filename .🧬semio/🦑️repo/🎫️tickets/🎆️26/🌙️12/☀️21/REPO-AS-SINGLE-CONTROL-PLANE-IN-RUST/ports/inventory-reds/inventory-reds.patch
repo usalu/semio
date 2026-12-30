@@ -1,0 +1,134 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts
+@@ -247,6 +247,14 @@
+ }
+ 
+ /** 🎬️ Resolves one candidate while keeping every candidate's memory within its own finite attempt. */
++/** 🧹️ Whether `name` is the staging file of a write that never published, which the next writer of the same graph removes: for a selected `scope` its graph, authority, admission memo and partial memo segments, else the whole graph and its authority. */
++function abandonedBuildGraphStagingV1(name:string,scope?:string):boolean{
++  const staged=/^(.+)\.json\.[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u.exec(name)?.[1];
++  if(staged===undefined)return false;
++  if(scope===undefined)return staged==="canonical"||staged==="authority";
++  return staged.startsWith(scope)&&/^(?:\.authority|\.admission|\.partial\.\d{6})?$/u.test(staged.slice(scope.length));
++}
++
+ const verifiedSelectionMissV1=Symbol("verified selection miss");
+ 
+ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,options:{selection:BuildGraphSelectionV1;reuse?:boolean;sealedOnly?:boolean;verifiedSelection?:boolean;takenMemo?:TakenMemoV1;roundBudget?:RoundBudgetV1;sourceRoot?:string},registry?:BuildOwnerRegistryV1,scope?:string,critical:BuildGraphCriticalV1=work=>work()):Promise<BuildGraphV1|OwnerRegistryInvalidationV1|undefined> {
+@@ -338,7 +346,7 @@
+     if(vouch!==undefined)process.stderr.write("[owner-vouch] "+JSON.stringify({version:1,phase:"open",...vouch.counts()})+"\n");
+     invocation?.control.signal.addEventListener("abort",()=>{try{checkpoint?.flush(true);}catch{}try{vouch?.flush();}catch{}},{once:true});
+     const ownerRecycle=checkpoint===undefined?undefined:createOwnerRecycleV1({heapBytes:()=>{(globalThis as {Bun?:{gc?:(force:boolean)=>void}}).Bun?.gc?.(true);return process.memoryUsage().heapUsed;},flush:()=>checkpoint.flush()});
+-    let partialAt=Date.now(),partialBusy=false;
++    let partialAt=Date.now(),partialBusy=false,partialClosed=false,partialWrite:Promise<void>=Promise.resolve();
+     const segments=scope?createPartialSegmentWriterV1({directory:dirname(path),scope,format:loadedGraphAdmissionFormatV1,maximumBytes:graphSnapshotPolicyV1.maximumSnapshotBytes}):undefined;
+     const writePartialMemoV1=async(why:"failed"|"progress"):Promise<void>=>{
+       if(!scope||segments===undefined)return;
+@@ -351,11 +359,12 @@
+       process.stderr.write("[graph-memo] "+JSON.stringify({version:1,partial:true,why,phase:"done",milliseconds:Math.round(performance.now()-started),...result,text:partialAdmissionMemoTextV1(result.owners)})+"\n");
+     };
+     const progressPartialMemoV1=():void=>{
+-      if(!scope||partialBusy||Date.now()-partialAt<GRAPH_PARTIAL_MEMO_INTERVAL_MILLISECONDS_V1)return;
++      if(!scope||partialClosed||partialBusy||Date.now()-partialAt<GRAPH_PARTIAL_MEMO_INTERVAL_MILLISECONDS_V1)return;
+       partialBusy=true;partialAt=Date.now();
+-      void writePartialMemoV1("progress").finally(()=>{partialBusy=false;partialAt=Date.now();});
++      partialWrite=writePartialMemoV1("progress").catch(error=>{process.stderr.write("[graph-memo] "+JSON.stringify({version:1,partial:true,published:false,reason:String((error as Error)?.message??error).slice(0,200)})+"\n");}).finally(()=>{partialBusy=false;partialAt=Date.now();});
+     };
+     const publishPartialMemoV1=async(error:unknown):Promise<never>=>{await writePartialMemoV1("failed");throw error;};
++    const endPartialMemoV1=async():Promise<void>=>{partialClosed=true;await partialWrite;};
+     const discoveryStarted=performance.now();
+     const reseed=remembered===undefined&&selected&&scope&&!followUp?createSiblingReseedV1({directory:dirname(path),scope,format:loadedGraphAdmissionFormatV1,known:()=>selectedAdmissionFactsV1.suffixes(scope),seed:(suffix,facts,rows)=>selectedAdmissionFactsV1.seed(scope,suffix,facts,rows,projectRoot,laneRoots),signal:invocation?.control.signal}):undefined;
+     const heavyOwners=new Set<string>(),heavyRowsV1=producer.OWNER_FARM_V1?.heavyRows??Infinity;
+@@ -407,7 +416,7 @@
+       if(paths.length>0)process.stderr.write("[graph-settle] "+JSON.stringify({version:1,round:event.round,settled,paths:paths.length,first,evicted,text:graphSettleTextV1(event.round,paths.length,first.slice(0,3),evicted,settled)})+"\n");
+       if(!settled&&paths.length===0)trust.current=new WeakSet();
+       if(!settled&&paths.length>0)await awaitPlannerQuietV1({paths,signal:invocation?.control.signal});
+-    }})).catch(error=>publishPartialMemoV1(error)).finally(()=>reseed?.close()):undefined,found=captured?.value;
++    }})).catch(error=>publishPartialMemoV1(error)).finally(async()=>{await endPartialMemoV1();reseed?.close();}):undefined,found=captured?.value;
+     if(selected&&remembered===undefined)timing("admission-discovery",discoveryStarted);
+     if(isOwnerRegistryInvalidationV1(found))return found;
+     let candidate=found;
+@@ -428,7 +437,7 @@
+       if(invocation)checkScriptInvocation(invocation);let published:boolean|undefined;
+       try{
+         const store=sharedPackedRowStoreV1(),memo=packAdmissionMemoV1({format:loadedGraphAdmissionFormatV1,scope,admission:candidate as BuildOwnerAdmissionV1,observations:captured.observations,owners:selectedAdmissionFactsV1.entries(scope).filter(entry=>usedSuffixes.has(entry.suffix)),store}),storedAt=Date.now();
+-        published=await writeAdmissionMemoV1(memoPath,memo,graphSnapshotPolicyV1.maximumSnapshotBytes);
++        published=await writeAdmissionMemoV1(memoPath,memo,graphSnapshotPolicyV1.maximumSnapshotBytes,phaseControl.signal);
+         if(published&&trust.cut&&!journal?.hasExactCursor){const observations=packRowListV1(store,memo.observations);if(observations!==undefined)trust.cut.value={admission:memo.admission,observations,storedAt};}
+         if(published&&journal?.hasExactCursor)await journal.seal(admissionMemoObservationDigestV1(memo),memo.observations as JournalRowsV1);
+       }catch(error){if(invocation)checkScriptInvocation(invocation);process.stderr.write("[graph-memo] "+JSON.stringify({version:1,published:false,reason:String((error as Error)?.message??error).slice(0,200)})+"\n");}
+@@ -771,8 +780,8 @@
+     const registry=await sliceReadStepV1("registry-read",async()=>{const producer=await import("../📥️inference/🟨️.mjs");checkResourceLeaseControl(phaseControl);return readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(buildGraphAuthorityRootV1(root,options.sourceRoot))));}),scope=options.selection.kind!=="all"?buildGraphScopeKeyV1(options.selection,options.sourceRoot):undefined;
+     if(scope===undefined){const sealed=await readSealedBuildGraphV1(root,invocation,phaseControl,options,registry);if(sealed&&!isOwnerRegistryInvalidationV1(sealed)){checkScriptInvocation(invocation);return sealed;}}
+     const graph=await sliceReadWaitStepV1("graph-state",leave=>withOwnerRegistryCustodyV1<BuildGraphV1|OwnerRegistryInvalidationV1|undefined>(phaseControl.signal,contain=>withBuildGraphStateV1(root,invocation,phaseControl,async(store,actualControl,critical)=>{
+-      const staging=scope?join(store.root,"selected"):store.root;await store.recheck();checkResourceLeaseControl(actualControl);requireNativeStoragePathV1(store.root,staging);await mkdir(staging,{recursive:true});checkResourceLeaseControl(actualControl);const selectedStage=scope?new RegExp("^"+scope+"(?:\\.authority)?\\.json\\.[a-f0-9-]{36}$","u"):undefined;
+-      await critical(async()=>{const staged=await readdir(staging);checkResourceLeaseControl(actualControl);for(const name of staged){if(!(selectedStage?.test(name)??/^(?:canonical|authority)\.json\.[a-f0-9-]{36}$/u.test(name)))continue;await store.recheck();checkResourceLeaseControl(actualControl);const path=join(staging,name),status=await lstat(path);checkResourceLeaseControl(actualControl);if(!status.isFile()||status.isSymbolicLink()||status.nlink!==1||status.size>graphSnapshotPolicyV1.maximumSnapshotBytes)throw Error("Owned bounded graph staging file required");await rm(path);checkResourceLeaseControl(actualControl);}});
++      const staging=scope?join(store.root,"selected"):store.root;await store.recheck();checkResourceLeaseControl(actualControl);requireNativeStoragePathV1(store.root,staging);await mkdir(staging,{recursive:true});checkResourceLeaseControl(actualControl);
++      await critical(async()=>{const staged=await readdir(staging);checkResourceLeaseControl(actualControl);for(const name of staged){if(!abandonedBuildGraphStagingV1(name,scope))continue;await store.recheck();checkResourceLeaseControl(actualControl);const path=join(staging,name),status=await lstat(path);checkResourceLeaseControl(actualControl);if(!status.isFile()||status.isSymbolicLink()||status.nlink!==1||status.size>graphSnapshotPolicyV1.maximumSnapshotBytes)throw Error("Owned bounded graph staging file required");await rm(path);checkResourceLeaseControl(actualControl);}});
+       checkResourceLeaseControl(actualControl);await store.recheck();leave();const attempt=()=>loadBuildGraphAttemptV1(root,invocation,actualControl,options,registry,scope,critical);
+       return contain(()=>scope===undefined?attempt():selectedThroughFleetV1({root,invocation,scope,staging,attempt}));
+     },scope)));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧪️tests/📁️inventory/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧪️tests/📁️inventory/🟦️.ts
+@@ -36,6 +36,7 @@
+   expect(describeSliceReadStepV1()?.id).toBe("inventory");expect(sliceReadMovedAtV1()).toBe(prior);
+   calls.push(phase);samples.push(report!);
+  };
++ const partial=Promise.withResolvers<void>();let partialWrites=0;
+  const owner={name:"fixture owner"},invocation={control:{signal:signals.signal}},ports={
+   selected:!whole,scope:whole?undefined:"s",options:{selection:whole?{kind:"all"}:{kind:"owners",projects:["owner"],exclude:[]}},root:resolve("fixture-workspace"),memoPath:"private",registry:{},invocation,phaseControl:{signal:signals.signal},loadedGraphAdmissionFormatV1:"v",ownerRegistryInvalidationV1:{},readBuildOwnerRegistryV1:(v:unknown)=>v,buildGraphScopeKeyV1:()=>"s",registryDigest:"d",ownerRegistryDigestV1:()=>"d",askOwnerRegistryV1:()=>"d",
+   staleOwnerRowsReportV1:()=>undefined,askOwnerHalvesV1:async(input:{ask:(question:unknown)=>Promise<unknown>;empty:unknown})=>input.ask({half:"targets",effects:input.empty,commands:{resources:{},generated:{},closures:{}}}),importModuleV1:async(specifier:string)=>specifier.includes("journal")?{connectChangeJournalV1:()=>undefined}:{useWorkspaceAnalysisStoreV1:()=>undefined},producer:{discoverOwnerOrderedV1,readBuildOwnerRegistrySourceV1:()=>"{}",mergeOwnerAdmissionFactsV1:(base:unknown)=>base,commandResourcesOfV1:()=>({resources:{},generated:{},closures:{}}),prepareOwnerRowsV1:async()=>undefined,EMPTY_OWNER_INPUT_EFFECTS_V1:{requested:false,names:[],carets:[],projects:[],entries:[]},discoverBuildOwnerAdmissionFactsV1:async()=>({})},
+@@ -49,16 +50,25 @@
+     await observe(owner,["another revision"],[]);
+     expect(describeSliceReadStepV1()?.phase).toContain("2 completed owner checks");
+    }
++   if(vector.mode==="discovery-failed"){signals.abort(cause);throw cause;}
+    return admission;
+   },
+-  observeOwnerFactsMemoizedV1:async(input:{observe:()=>Promise<unknown>;outcome?:(kind:string)=>void})=>{if(vector.mode==="hit"){input.outcome?.("memo");return {};}input.outcome?.("discovery");return input.observe();},isOwnerRegistryInvalidationV1:()=>false,checkScriptInvocation:()=>signals.signal.throwIfAborted(),
+-  writeAdmissionMemoV1:async(_path:unknown,_memo:unknown,_limit:unknown,signal:unknown)=>{expect(signal).toBe(signals.signal);sample("memo-publish");if(vector.mode==="memo-over-size")return false;if(vector.mode==="write-completed")return true;if(vector.mode==="cancel")signals.abort(cause);throw Error("write refused");},
++  observeOwnerFactsMemoizedV1:async(input:{observe:()=>Promise<unknown>;persist:(entry:unknown)=>void;outcome?:(kind:string)=>void})=>{if(vector.mode==="hit"){input.outcome?.("memo");return {};}input.outcome?.("discovery");const facts=await input.observe();input.persist({});return facts;},isOwnerRegistryInvalidationV1:()=>false,checkScriptInvocation:()=>signals.signal.throwIfAborted(),
++  writeAdmissionMemoV1:async(_path:unknown,_memo:unknown,_limit:unknown,signal:unknown)=>{expect(signal).toBe(signals.signal);sample("memo-publish");if(vector.mode==="memo-over-size")return false;if(vector.mode==="write-completed"||vector.mode==="hit")return true;if(vector.mode==="cancel")signals.abort(cause);throw Error("write refused");},
+   packAdmissionMemoV1:(v:unknown)=>v,sharedPackedRowStoreV1:()=>undefined,graphSnapshotPolicyV1:{maximumSnapshotBytes:4096},timing:()=>undefined,
++  GRAPH_PARTIAL_MEMO_INTERVAL_MILLISECONDS_V1:0,createPartialSegmentWriterV1:()=>({compact:async()=>0}),publishPartialAdmissionMemoV1:async()=>{partialWrites++;await partial.promise;return{owners:1,fresh:1,published:true};},
+   workspaceBuildFilesV1:async()=>{sample("catalog");return admission.files;},buildGraphMembersV1:(files:string[])=>files,inventoryDirectoriesV1:new WeakMap(),
+   buildGraphMembershipV1:async()=>{sample("membership-hash");return "digest";},buildGraphSourceFactsHoldV1:async()=>false,
+  };
+  try{
+   const {inventory,report}=await inventoryFixture(ports),activity=report(()=>now),result=sliceReadStepV1("inventory",()=>inventory(activity),{},activity.read);
++  let settled=false;const settle=()=>{settled=true;};void result.then(settle,settle);
++  if(vector.partialWrite){
++   await new Promise(done=>setTimeout(done,50));
++   const writes=partialWrites,early=settled;
++   partial.resolve();
++   expect(writes).toBe(vector.mode==="discovery-failed"?2:1);expect(early).toBe(false);
++  }
+   if(vector.settlement==="cancelled")await expect(result).rejects.toBe(cause);else expect(await result).toMatchObject({files:admission.files,digest:"digest"});
+   expect(db.query("select value from json_each(?1) order by key").all(JSON.stringify(calls))).toEqual(vector.calls.map(value=>({value})));
+   expect((buildSliceReportV1({reason:"end"}).sources as {inventory?:Report}).inventory).toBeUndefined();
+@@ -70,7 +80,7 @@
+   }
+   if(vector.mode==="hit"){
+    const completed=samples.at(-1)!.completed;
+-   expect(completed.find(row=>row.phase==="memo-publish")).toBeUndefined();
++   expect(completed.find(row=>row.phase==="memo-publish"),"a refused admission memo is written again even when every owner answered from it").toMatchObject({published:true});
+    expect(completed.find(row=>row.phase==="scoped-discovery")).toMatchObject({memoizedOwners:1,discoveredOwners:0,checkpointRestoredOwners:0});
+   }
+  }finally{db.close();}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧪️tests/📁️inventory/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧪️tests/📁️inventory/🔣️.json
+@@ -1,8 +1,9 @@
+ [
+-  {"mode":"hit","calls":["memo-read","scoped-discovery","membership-hash"],"settlement":"qualified"},
+-  {"mode":"write-refused","calls":["memo-read","scoped-discovery","memo-publish","membership-hash"],"settlement":"qualified"},
+-  {"mode":"memo-over-size","calls":["memo-read","scoped-discovery","memo-publish","membership-hash"],"settlement":"qualified"},
+-  {"mode":"write-completed","calls":["memo-read","scoped-discovery","memo-publish","membership-hash"],"settlement":"qualified"},
+-  {"mode":"cancel","calls":["memo-read","scoped-discovery","memo-publish"],"settlement":"cancelled"},
++  {"mode":"hit","calls":["memo-read","scoped-discovery","memo-publish","membership-hash"],"settlement":"qualified"},
++  {"mode":"write-refused","partialWrite":true,"calls":["memo-read","scoped-discovery","memo-publish","membership-hash"],"settlement":"qualified"},
++  {"mode":"memo-over-size","partialWrite":true,"calls":["memo-read","scoped-discovery","memo-publish","membership-hash"],"settlement":"qualified"},
++  {"mode":"write-completed","partialWrite":true,"calls":["memo-read","scoped-discovery","memo-publish","membership-hash"],"settlement":"qualified"},
++  {"mode":"cancel","partialWrite":true,"calls":["memo-read","scoped-discovery","memo-publish"],"settlement":"cancelled"},
++  {"mode":"discovery-failed","partialWrite":true,"calls":["memo-read","scoped-discovery"],"settlement":"cancelled"},
+   {"mode":"whole","calls":["catalog","membership-hash"],"settlement":"qualified"}
+ ]

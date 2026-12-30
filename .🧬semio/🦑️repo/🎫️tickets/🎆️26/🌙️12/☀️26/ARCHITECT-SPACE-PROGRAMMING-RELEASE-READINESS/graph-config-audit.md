@@ -1,0 +1,7 @@
+# Graph window positions
+
+The typed Graph window config owns sorted, unique absolute positions alongside its viewport. `SetPositions` implements addressed window publication, diff/inverse, no-op detection, exchange, and native retention. Invalid IDs, non-finite coordinates, duplicate or unsorted direct mutation payloads, and positions exceeding the conservative budget are refused. The addressing function sorts before admission; graph render reads an existing config through `Cow` rather than cloning its positions.
+
+The real `ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES` is 1,048,576 bytes. The generic config apply preflight charges four times its payload byte estimate plus `CONFIG_EDIT_RETAINED_BASELINE_BYTES` (131,072 bytes). This owner declares 131,072 publication bytes (one eighth of the store ceiling); its position authoring estimate is limited to 65,536 bytes (one sixteenth), with per-position structural and UTF-8 escaping allowance. The estimator is a conservative admission rule, not a proof of every encoded size. The typed store's publication and allocation admission remains authoritative, and its refusal must propagate.
+
+Graph config Rust, JSON Schema, GraphQL, Protobuf, and TypeScript surfaces were updated, together with the existing window-ownership fixture. The new neutral fixture was checked by Ajv and fast-json-patch (1 test, 8 assertions), and the previous ownership oracle passed. Rustfmt parsed the config and scoped diff checks passed. Rust mutation/inverse/exchange and DSL/pack tests were added but not run while native capacity is queued.

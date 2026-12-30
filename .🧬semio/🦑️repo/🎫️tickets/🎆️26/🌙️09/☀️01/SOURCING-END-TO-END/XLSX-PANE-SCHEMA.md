@@ -1,0 +1,3 @@
+# XLSX worksheet pane schema
+
+Restored the missing set-worksheet-pane payload schema and leaf metadata using the existing TypeScript union, proto tag 27 and worksheet address/XML diff schema owners. Fields are worksheet, workbookViewId, revision, freeze and optional restore containing revision and document. The Ajv neutral test validates forward/restore examples, malformed fields and actual local address/XML schema dependencies; it passed 1 test and 17 assertions. All 22 aggregate oneOf leaf schema IDs resolve locally. The Rust leaf and wire fixture are owned by the native agent; their serialization still needs comparison and no native build was run here.

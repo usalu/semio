@@ -1,0 +1,4 @@
+/** 📐 Proves planar decimal collinearity in a bounded exact integer domain. */
+type Decimal={coefficient:bigint;exponent:number};
+function decimal(raw:string):Decimal{if(typeof raw!=="string"||raw.length>64)throw Error("decimal.limit");const m=/^([+-]?)([0-9]+)\.([0-9]*)(?:[Ee]([+-]?[0-9]+))?$/.exec(raw);if(!m)throw Error("decimal.syntax");const exponent=Number(m[4]??0)-(m[3]?.length??0);if(!Number.isSafeInteger(exponent)||Math.abs(exponent)>64)throw Error("decimal.limit");return {coefficient:(m[1]==="-"?-1n:1n)*BigInt(m[2]!+m[3]!),exponent};}
+export function exactDecimalOrientation(points:readonly (readonly string[])[]):bigint {if(points.length!==3||points.some(p=>p.length!==2))throw Error("decimal.points");const n=points.map(p=>p.map(decimal)),min=Math.min(...n.flat().map(x=>x.exponent));const values=n.map(p=>p.map(x=>x.coefficient*10n**BigInt(x.exponent-min)));const [a,b,c]=values;return (b![0]!-a![0]!)*(c![1]!-a![1]!)-(b![1]!-a![1]!)*(c![0]!-a![0]!);}

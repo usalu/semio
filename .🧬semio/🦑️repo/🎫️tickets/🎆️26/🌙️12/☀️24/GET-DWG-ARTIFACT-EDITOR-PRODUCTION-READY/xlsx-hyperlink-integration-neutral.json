@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "external",
+      "source": "B2",
+      "entries": [
+        {
+          "ref": "B2",
+          "id": "r1"
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "mode": "External",
+          "type": "hyperlink",
+          "target": "https://example.com/a"
+        }
+      ],
+      "expected": "external"
+    },
+    {
+      "name": "workbook-location",
+      "source": "A1:B3",
+      "entries": [
+        {
+          "ref": "A1:B3",
+          "location": "Sheet2!A1"
+        }
+      ],
+      "relations": [],
+      "expected": "workbook"
+    },
+    {
+      "name": "duplicate-area",
+      "source": "B2",
+      "entries": [
+        {
+          "ref": "B2",
+          "id": "r1"
+        },
+        {
+          "ref": "B2",
+          "id": "r2"
+        }
+      ],
+      "relations": [],
+      "expected": "ambiguous"
+    },
+    {
+      "name": "duplicate-id",
+      "source": "B2",
+      "entries": [
+        {
+          "ref": "B2",
+          "id": "r1"
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "mode": "External",
+          "type": "hyperlink",
+          "target": "https://example.com/a"
+        },
+        {
+          "id": "r1",
+          "mode": "External",
+          "type": "hyperlink",
+          "target": "https://example.com/b"
+        }
+      ],
+      "expected": "ambiguous"
+    },
+    {
+      "name": "wrong-mode",
+      "source": "B2",
+      "entries": [
+        {
+          "ref": "B2",
+          "id": "r1"
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "mode": "Internal",
+          "type": "hyperlink",
+          "target": "relative.xml"
+        }
+      ],
+      "expected": "unavailable"
+    },
+    {
+      "name": "wrong-type",
+      "source": "B2",
+      "entries": [
+        {
+          "ref": "B2",
+          "id": "r1"
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "mode": "External",
+          "type": "image",
+          "target": "https://example.com/a"
+        }
+      ],
+      "expected": "unavailable"
+    },
+    {
+      "name": "unsafe-external",
+      "source": "B2",
+      "entries": [
+        {
+          "ref": "B2",
+          "id": "r1"
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "mode": "External",
+          "type": "hyperlink",
+          "target": "javascript:alert(1)"
+        }
+      ],
+      "expected": "externalUnsafe"
+    },
+    {
+      "name": "missing",
+      "source": "B2",
+      "entries": [
+        {
+          "ref": "C3",
+          "id": "r1"
+        }
+      ],
+      "relations": [],
+      "expected": "missing"
+    },
+    {
+      "name": "invalid-range",
+      "source": "B2:A1",
+      "entries": [],
+      "relations": [],
+      "expected": "invalid"
+    },
+    {
+      "name": "maximum-address",
+      "source": "XFD1048576",
+      "entries": [
+        {
+          "ref": "XFD1048576",
+          "location": "Sheet2!A1"
+        }
+      ],
+      "relations": [],
+      "expected": "workbook"
+    },
+    {
+      "name": "overflow-address",
+      "source": "XFE1048576",
+      "entries": [],
+      "relations": [],
+      "expected": "invalid"
+    },
+    {
+      "name": "missing-relationship",
+      "source": "B2",
+      "entries": [
+        {
+          "ref": "B2",
+          "id": "r1"
+        }
+      ],
+      "relations": [],
+      "expected": "unavailable"
+    },
+    {
+      "name": "external-location-preview-only",
+      "source": "B2",
+      "entries": [
+        {
+          "ref": "B2",
+          "id": "r1",
+          "location": "Sheet2!A1"
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "mode": "External",
+          "type": "hyperlink",
+          "target": "https://example.com/a"
+        }
+      ],
+      "expected": "externalWithLocation"
+    },
+    {
+      "name": "userinfo-forbidden",
+      "source": "B2",
+      "entries": [
+        {
+          "ref": "B2",
+          "id": "r1"
+        }
+      ],
+      "relations": [
+        {
+          "id": "r1",
+          "mode": "External",
+          "type": "hyperlink",
+          "target": "https://user@example.com/a"
+        }
+      ],
+      "expected": "externalUnsafe"
+    }
+  ]
+}

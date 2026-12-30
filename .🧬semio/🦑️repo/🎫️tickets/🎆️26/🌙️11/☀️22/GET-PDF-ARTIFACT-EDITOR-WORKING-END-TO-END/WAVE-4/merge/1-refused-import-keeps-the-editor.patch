@@ -1,0 +1,76 @@
+--- a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+@@ -544,7 +544,7 @@
+     ("interaction.granularity-undeclared", "The selection domain does not offer the granularity \"{granularity}\".", "Die Auswahldomäne bietet die Granularität \"{granularity}\" nicht an."),
+     ("interaction.mode-undeclared", "The selection domain does not offer the selection mode \"{mode}\".", "Die Auswahldomäne bietet den Auswahlmodus \"{mode}\" nicht an."),
+     ("interaction.window-without-selection", "This window has no selection.", "Dieses Fenster hat keine Auswahl."),
+-    ("file-import.envelope", "This file is too large to open here, or it arrived damaged. Pick it again.", "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."),
++    ("file-import.envelope", "This file is larger than the 18 MB that can be added to a document here, or it arrived damaged. Pick a smaller file.", "Diese Datei ist größer als die 18 MB, die hier in ein Dokument übernommen werden können, oder sie ist beschädigt angekommen. Wähle eine kleinere Datei."),
+     ("file-import.chunk", "One part of this file is too large to transfer. Pick the file again.", "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."),
+     ("file-import.gap", "A part of this file arrived out of order. Pick the file again.", "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."),
+     ("clipboard.copy.failed", "The selection could not be copied or cut. Check the selection and try again.", "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut."),
+--- a/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs
+@@ -638,9 +638,9 @@
+ }
+ 
+ //#region 📥️ImportStaging
+-/// 📦️ Chunks one staged import may reassemble: 128 × [`IMPORT_CHUNK_BYTES`] = 4 MiB, the byte authority of one
+-/// document archive — the largest thing a person opens from a file — so no staged run outgrows one document.
+-pub const IMPORT_STAGING_MAXIMUM_CHUNKS: usize = 128;
++/// 📦️ Chunks one staged import may reassemble: 768 × [`IMPORT_CHUNK_BYTES`] = 24 MiB of data URL text, so a binary
++/// file of up to 18 MiB crosses — above the 16 MiB the largest picker of an app declares; 128 chunks refused every file past 3 MiB.
++pub const IMPORT_STAGING_MAXIMUM_CHUNKS: usize = 768;
+ 
+ /// 🧳️ The bytes one staged run may hold, implied by [`IMPORT_STAGING_MAXIMUM_CHUNKS`] chunks of at most
+ /// [`IMPORT_CHUNK_BYTES`] each.
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
+@@ -553,8 +553,8 @@
+     },
+     {
+       "code": "file-import.envelope",
+-      "en": "This file is too large to open here, or it arrived damaged. Pick it again.",
+-      "de": "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."
++      "en": "This file is larger than the 18 MB that can be added to a document here, or it arrived damaged. Pick a smaller file.",
++      "de": "Diese Datei ist größer als die 18 MB, die hier in ein Dokument übernommen werden können, oder sie ist beschädigt angekommen. Wähle eine kleinere Datei."
+     },
+     {
+       "code": "file-import.chunk",
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/📤️file-open-import/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/📤️file-open-import/🔣️.json
+@@ -520,7 +520,7 @@
+         {
+           "run": 0,
+           "chunk": 0,
+-          "chunkCount": 129
++          "chunkCount": 769
+         }
+       ],
+       "outcomes": [
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -146,7 +146,7 @@
+   { code: "interaction.granularity-undeclared", en: "The selection domain does not offer the granularity \"{granularity}\".", de: "Die Auswahldomäne bietet die Granularität \"{granularity}\" nicht an." },
+   { code: "interaction.mode-undeclared", en: "The selection domain does not offer the selection mode \"{mode}\".", de: "Die Auswahldomäne bietet den Auswahlmodus \"{mode}\" nicht an." },
+   { code: "interaction.window-without-selection", en: "This window has no selection.", de: "Dieses Fenster hat keine Auswahl." },
+-  { code: "file-import.envelope", en: "This file is too large to open here, or it arrived damaged. Pick it again.", de: "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus." },
++  { code: "file-import.envelope", en: "This file is larger than the 18 MB that can be added to a document here, or it arrived damaged. Pick a smaller file.", de: "Diese Datei ist größer als die 18 MB, die hier in ein Dokument übernommen werden können, oder sie ist beschädigt angekommen. Wähle eine kleinere Datei." },
+   { code: "file-import.chunk", en: "One part of this file is too large to transfer. Pick the file again.", de: "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus." },
+   { code: "file-import.gap", en: "A part of this file arrived out of order. Pick the file again.", de: "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus." },
+   { code: "clipboard.copy.failed", en: "The selection could not be copied or cut. Check the selection and try again.", de: "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut." },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs
+@@ -369,10 +369,10 @@
+ }
+ 
+ impl OriginalDecodedPluginCommand{
+- /// 🚪️ [`Self::advance_manifest_dispatch`], settling a refused action address ([`ACTION_ADDRESS_REFUSED_CODE`]), or a `document.loading` refusal that a dispatch still under way meets, as this input's typed outcome. Only a [`OriginalTurnFailure::plain_refusal`], which spent and retained nothing and so owes no retirement, is answered this way: a whole-document load or file import that began after its first pass must refuse the input, not fail the turn and with it the load.
++ /// 🚪️ [`Self::advance_manifest_dispatch`], settling a refused action address ([`ACTION_ADDRESS_REFUSED_CODE`]), a refused file import (`file-import.*`), or a `document.loading` refusal that a dispatch still under way meets, as this input's typed outcome. Only a [`OriginalTurnFailure::plain_refusal`], which spent and retained nothing and so owes no retirement, is answered this way: a whole-document load or file import that began after its first pass must refuse the input, not fail the turn and with it the load.
+  pub async fn advance_manifest_step<PA:PluginApp>(&mut self,runtime:&PluginRuntime<PA>,instance_id:u32,commit_witness:bool,window_selection:bool,picker_custody:bool,mounted_origin:Option<semio_framework::kernel::MountedUiActionOrigin>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<Option<(u64,ManifestOutcome)>,OriginalTurnFailure>{
+   match self.advance_manifest_dispatch(runtime,instance_id,commit_witness,window_selection,picker_custody,mounted_origin,identity,cx).await{
+-   Err(failure)=>{let refused=failure.plain_refusal().filter(|fault|matches!(fault.code.0.as_str(),"document.loading"|ACTION_ADDRESS_REFUSED_CODE)).cloned();match(refused,self.receiving.as_mut()){(Some(fault),Some(receiving))if (receiving.begun||fault.code.0==ACTION_ADDRESS_REFUSED_CODE)&&!receiving.finished()=>{receiving.finish_refusal(fault);Ok(None)},_=>Err(failure)}}
++   Err(failure)=>{let refused=failure.plain_refusal().filter(|fault|matches!(fault.code.0.as_str(),"document.loading"|"file-import.envelope"|"file-import.chunk"|"file-import.gap"|ACTION_ADDRESS_REFUSED_CODE)).cloned();match(refused,self.receiving.as_mut()){(Some(fault),Some(receiving))if (receiving.begun||fault.code.0==ACTION_ADDRESS_REFUSED_CODE)&&!receiving.finished()=>{receiving.finish_refusal(fault);Ok(None)},_=>Err(failure)}}
+    settled=>settled,
+   }
+  }

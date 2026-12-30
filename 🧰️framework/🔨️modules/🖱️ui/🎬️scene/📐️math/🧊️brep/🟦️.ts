@@ -1,4 +1,11 @@
-import { decomposeSteps, split } from "./🧮️hull.ts";
+import { readTopology, type Frame } from "../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.cjs";
+import { recognizeConvexPolyhedron, type ConvexPolyhedron } from "./🔷️polyhedron/🟦️.ts";
+import { certifyValidatedBox } from "./📦️box/🟦️.ts";
+import { recognizeTorus, type TorusBand } from "./🍩️torus/🟦️.ts";
+import { recognizeCone, type ConeBand } from "./🔺️cone/🟦️.ts";
+import { recognizeCylinder, type CylinderBand } from "./🪈️cylinder/🟦️.ts";
+import { decomposeSteps, split, type HPoint } from "./🧮️hull.ts";
+import { trimBezier, type CurveHalfSpace } from "./✂️half-space/🟦️.ts";
 // 🧊️ Authored trimmed curves and incremental screen-space sampling.
 export type Point3 = [number, number, number];
 export type Point2 = [number, number];
@@ -31,29 +38,48 @@ export function evaluate(curve: TrimmedCurve, t: number): Point3 | undefined {
   return p.length === 3 && p.every(Number.isFinite) ? p as Point3 : undefined;
 }
 
+const euclidean = ([x, y, z, w]: HPoint): Point3 => [x/w, y/w, z/w];
+
 export type SampleStep = { kind: "pending" } | { kind: "segment"; segment: [Point3, Point3] } | { kind: "done" } | { kind: "fault"; reason: string };
 export class Sampler {
   private curve: TrimmedCurve;
-  private transform: (point: import("./🧮️hull.ts").HPoint) => import("./🧮️hull.ts").HPoint;
+  private transform: (point: HPoint) => HPoint;
   private viewport: Point2;
   private tolerance: number;
   private budget: number;
-  private stack: import("./🧮️hull.ts").HPoint[][] = [];
+  private stack: { control: HPoint[]; trimmed: boolean }[] = [];
   private visits = 0;
   private fault?: string;
   private initialized = false;
-  private preparation?: Generator<import("./🧮️hull.ts").HPoint[] | null>;
-  constructor(curve: TrimmedCurve, transform: (point: import("./🧮️hull.ts").HPoint) => import("./🧮️hull.ts").HPoint, viewport: Point2, tolerance: number, budget: number) {
-    this.curve = curve; this.transform = transform; this.viewport = viewport; this.tolerance = tolerance; this.budget = budget;
+  private preparation?: Generator<HPoint[] | null>;
+  private readonly halfSpace?: CurveHalfSpace;
+  constructor(curve: TrimmedCurve, transform: (point: HPoint) => HPoint, viewport: Point2, tolerance: number, budget: number, halfSpace?: CurveHalfSpace) {
+    this.curve = curve; this.transform = transform; this.viewport = viewport; this.tolerance = tolerance; this.budget = budget; this.halfSpace = halfSpace;
     if (!(tolerance > 0 && Number.isFinite(tolerance)) || !viewport.every(x => Number.isFinite(x) && x > 0) || !Number.isSafeInteger(budget) || budget < 1) this.fault = "invalid sampling budget or tolerance";
+    if (halfSpace && !(Number.isFinite(halfSpace.tolerance) && halfSpace.tolerance >= 0)) this.fault = "invalid section tolerance";
   }
+
+  private subdivide(control: HPoint[], trimmed: boolean): SampleStep {
+    const [left, right] = split(control, 0.5);
+    if ([left, right].some((child) => child.every((point, index) => point.every((value, axis) => value === control[index]![axis])))) {
+      return { kind: "fault", reason: this.fault = "sampling precision exhausted" };
+    }
+    this.stack.push({ control: right, trimmed }, { control: left, trimmed });
+    return { kind: "pending" };
+  }
+
   step(): SampleStep {
     if (this.fault) return { kind: "fault", reason: this.fault };
     if (!this.initialized) {
       this.initialized = true;
       if (this.curve.kind === "line") {
         const first = evaluate(this.curve, this.curve.range[0]), last = evaluate(this.curve, this.curve.range[1]);
-        return first && last ? { kind: "segment", segment: [first, last] } : { kind: "fault", reason: this.fault = "invalid curve or trim" };
+        if (!first || !last) return { kind: "fault", reason: this.fault = "invalid curve or trim" };
+        if (!this.halfSpace) return { kind: "segment", segment: [first, last] };
+        const part = trimBezier([[...first, 1], [...last, 1]], this.halfSpace);
+        if (part.kind === "drop") return { kind: "pending" };
+        if (part.kind !== "keep") return { kind: "fault", reason: this.fault = "invalid section" };
+        return { kind: "segment", segment: [euclidean(part.control[0]!), euclidean(part.control[1]!)] };
       }
       this.preparation = decomposeSteps(this.curve);
     }
@@ -61,13 +87,21 @@ export class Sampler {
       try {
         const next = this.preparation.next();
         if (next.done) { this.preparation = undefined; this.stack.reverse(); }
-        else if (next.value) this.stack.push(next.value);
+        else if (next.value) this.stack.push({ control: next.value, trimmed: false });
       } catch { return { kind: "fault", reason: this.fault = "invalid curve or span budget" }; }
       return { kind: "pending" };
     }
-    const control = this.stack.pop();
-    if (!control) return { kind: "done" };
+    const span = this.stack.pop();
+    if (!span) return { kind: "done" };
     if (++this.visits > this.budget) return { kind: "fault", reason: this.fault = "sampling budget exceeded" };
+    let { control } = span;
+    if (this.halfSpace && !span.trimmed) {
+      const part = trimBezier(control, this.halfSpace);
+      if (part.kind === "drop") return { kind: "pending" };
+      if (part.kind === "fault") return { kind: "fault", reason: this.fault = "invalid section" };
+      if (part.kind === "split") return this.subdivide(control, false);
+      control = part.control;
+    }
     const clip = control.map(this.transform);
     if (clip.some(p => p.length !== 4 || p.some(x => !Number.isFinite(x)))) return { kind: "fault", reason: this.fault = "invalid projection" };
     const distances = (p: number[]) => [p[3]+p[0],p[3]-p[0],p[3]+p[1],p[3]-p[1],p[3]+p[2],p[3]-p[2]];
@@ -86,23 +120,76 @@ export class Sampler {
       return !(distance <= this.tolerance && depthError <= 2e-8);
     });
     if (!crossesEye && projected.every(point => point[0] === first[0] && point[1] === first[1])) return { kind: "pending" };
-    if (crossesEye || outsideTolerance) {
-      const [left,right] = split(control,0.5);
-      if (left.every((p,i) => p.every((v,j) => v === control[i][j])) || right.every((p,i) => p.every((v,j) => v === control[i][j]))) return { kind: "fault", reason: this.fault = "sampling precision exhausted" };
-      this.stack.push(right,left);
-      return { kind: "pending" };
-    }
-    const point = (p: number[]): Point3 => [p[0]/p[3],p[1]/p[3],p[2]/p[3]];
-    return { kind: "segment", segment: [point(control[0]), point(control.at(-1)!)] };
+    if (crossesEye || outsideTolerance) return this.subdivide(control, true);
+    return { kind: "segment", segment: [euclidean(control[0]!), euclidean(control.at(-1)!)] };
   }
 }
 
-export interface Payload { version: 1; edges: { id: string; curve: TrimmedCurve; layer?: string }[] }
+/** 🌐️ A full sphere with validated singular poles and meridian trim. */
+export interface SphereBand { readonly frame: Frame; readonly radius: number }
+
+export interface Payload { version: 1 | 2; box?: Point3; polyhedron?: ConvexPolyhedron; sphere?: SphereBand; cone?: ConeBand; torus?: TorusBand; cylinder?: CylinderBand; edges: { id: string; curve: TrimmedCurve; layer?: string; periodicSeam?: boolean }[] }
+
+function readSolidLinework(value: unknown): Payload {
+  const topology = readTopology(value);
+  const { vertices, curves3, edges } = topology;
+  const extent = (coordinate: Point3, radius: number): Point3 => [coordinate[0] * radius, coordinate[1] * radius, coordinate[2] * radius];
+  const agrees = (actual: Point3 | undefined, vertex: { position: Point3; tolerance: number }, tolerance: number) => {
+    if (!actual) return false;
+    const [x, y, z] = vertex.position;
+    const distance = Math.hypot(actual[0] - x, actual[1] - y, actual[2] - z);
+    const rounding = Math.max(...actual.map(Math.abs), ...vertex.position.map(Math.abs)) * 16 * Number.EPSILON;
+    return Number.isFinite(distance) && distance <= Math.max(vertex.tolerance, tolerance, rounding);
+  };
+  const drawable = edges.filter(({ kind }) => kind !== "collapsed");
+  const linework: Payload["edges"] = drawable.map(({ label, curve, range, start, end, tolerance }) => {
+    const geometry = curves3[curve]!;
+    let trim: TrimmedCurve;
+    if (geometry.kind === "line") {
+      if (!geometry.direction.some((component) => component !== 0)) throw new Error("Invalid BRep line direction");
+      trim = { ...geometry, range };
+    } else {
+      const a = geometry.kind === "circle" ? geometry.radius : geometry.majorRadius;
+      const b = geometry.kind === "circle" ? geometry.radius : geometry.minorRadius;
+      trim = { kind: "ellipse", center: geometry.frame.origin, majorAxis: extent(geometry.frame.x, a), minorAxis: extent(geometry.frame.y, b), range };
+    }
+    if (!agrees(evaluate(trim, range[0]), vertices[start]!, tolerance) || !agrees(evaluate(trim, range[1]), vertices[end]!, tolerance)) {
+      throw new Error("Analytic geometry disagrees with BRep edge endpoints");
+    }
+    return { id: label, curve: trim };
+  });
+  const cylinder = recognizeCylinder(topology);
+  const box = certifyValidatedBox(topology);
+  const polyhedron = box ? undefined : recognizeConvexPolyhedron(topology);
+  const cone = recognizeCone(topology);
+  const torus = recognizeTorus(topology);
+  const solid = topology.solids[0], face = topology.faces[0];
+  const surface = face && topology.surfaces[face.surface];
+  const sphere = solid && !solid.inners.length && face && !face.flipped && surface?.kind === "sphere"
+    && topology.solids.length === 1 && topology.faces.length === 1 && edges.length === 3 && drawable.length === 1
+    ? { frame: surface.frame, radius: surface.radius } : undefined;
+  if (cylinder || cone || torus || sphere) {
+    const uses = new Map<number, number[]>();
+    topology.faces.forEach((face, index) => {
+      for (const loop of [face.outer, ...face.inners]) for (const coedge of topology.loops[loop]!.coedges) {
+        const incident = uses.get(coedge.edge) ?? [];
+        incident.push(index);
+        uses.set(coedge.edge, incident);
+      }
+    });
+    drawable.forEach((edge, index) => {
+      const incident = uses.get(edges.indexOf(edge));
+      if (incident?.length === 2 && incident[0] === incident[1]) linework[index] = { ...linework[index]!, periodicSeam: true };
+    });
+  }
+  return { version: 2, edges: linework, ...(box ? { box } : {}), ...(polyhedron ? { polyhedron } : {}), ...(cylinder ? { cylinder } : {}), ...(cone ? { cone } : {}), ...(torus ? { torus } : {}), ...(sphere ? { sphere } : {}) };
+}
 
 export function decodePayload(bytes: Uint8Array): Payload {
   if (bytes.length > 262144) throw Error("BRep payload exceeds byte limit");
   const value: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   const record = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+  if (record(value) && value.version === 2) return readSolidLinework(value);
   const exact = (v: Record<string, unknown>, keys: string[]) => Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
   const vector = (v: unknown, n: number): v is number[] => Array.isArray(v) && v.length === n && v.every(x => typeof x === "number" && Number.isFinite(x));
   const curve = (v: unknown): v is TrimmedCurve => {

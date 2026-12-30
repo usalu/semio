@@ -1,9 +1,11 @@
 //! 🎞️ The media export contract an app producer writes into: output chunks, results, completions, credits and handles.
+#[path = "📤️prepared-download.rs"]
+mod prepared_download;
+pub use prepared_download::OriginalDownloadPages;
 #[path = "📤️original-download-custody/🦀️.rs"]
 mod original_download_custody;
 pub use original_download_custody::OriginalDownloadCustody;
-#[path = "📥️original-media/🦀️.rs"]
-pub mod original_media;
+pub use semio_plugin_decl_media_ingress::original_media;
 #[path="⚠️turn/🦀️.rs"]
 pub mod media_operation_refusal;
 #[path="🛫️intrinsic/🦀️.rs"]

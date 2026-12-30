@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Proposed bounded archive capture receipt law",
+  "type": "object", "additionalProperties": false, "required": ["base", "cases"],
+  "properties": {
+    "base": { "allOf": [{ "$ref": "#/definitions/input" }, { "type": "object", "required": ["before", "after", "instance", "operation", "recipientInstance", "recipientOperation", "archiveBytes", "receiptBytes", "otherFrameBytes", "frameLimit", "available", "cancelled"] }] },
+    "cases": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["name", "change", "expected"], "properties": { "name": { "type": "string", "minLength": 1 }, "change": { "$ref": "#/definitions/input" }, "expected": { "enum": ["received", "unavailable", "cancelled", "stale", "over-budget", "foreign"] } } } }
+  },
+  "definitions": {
+    "u64": { "type": "string", "pattern": "^(0|[1-9][0-9]*)$" },
+    "frontier": { "type": "object", "additionalProperties": false, "required": ["revision", "generation", "children", "incarnation"], "properties": { "revision": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "generation": { "$ref": "#/definitions/u64" }, "children": { "$ref": "#/definitions/u64" }, "incarnation": { "$ref": "#/definitions/u64" } } },
+    "input": { "type": "object", "additionalProperties": false, "properties": {
+      "before": { "$ref": "#/definitions/frontier" }, "after": { "$ref": "#/definitions/frontier" },
+      "instance": { "$ref": "#/definitions/u64" }, "operation": { "$ref": "#/definitions/u64" }, "recipientInstance": { "$ref": "#/definitions/u64" }, "recipientOperation": { "$ref": "#/definitions/u64" },
+      "archiveBytes": { "type": "integer", "minimum": 0 }, "receiptBytes": { "type": "integer", "minimum": 0 }, "otherFrameBytes": { "type": "integer", "minimum": 0 }, "frameLimit": { "type": "integer", "minimum": 0 },
+      "available": { "type": "boolean" }, "cancelled": { "type": "boolean" }
+    } }
+  }
+}

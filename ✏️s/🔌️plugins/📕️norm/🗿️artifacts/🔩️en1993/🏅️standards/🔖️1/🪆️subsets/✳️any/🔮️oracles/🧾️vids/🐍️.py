@@ -58,7 +58,7 @@ def ltb_fire(theta, lam, wpl, fy):
 
 
 def mcr_linear(length, psi):
-    c1 = float(np.interp(psi, [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1], [2.752, 2.927, 2.704, 2.281, 1.879, 1.563, 1.323, 1.141, 1.0]))
+    c1 = float(np.interp(psi, [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1], [2.55, 2.57, 2.33, 2.05, 1.77, 1.52, 1.31, 1.14, 1.0]))
     s = HEB240
     a = math.pi**2 * E * s["iz"] / length**2
     return c1 * a * math.sqrt(s["iw"] / s["iz"] + length**2 * G * s["it"] / (math.pi**2 * E * s["iz"]))
@@ -73,7 +73,7 @@ def main():
         "ncrTSectionproperties": ncr_sp,
         "torsionConstantSectionproperties": j,
         "warpingConstantSectionproperties": gamma,
-        "blockTearing": block_tearing(2, 2, 0.060, 0.060, 0.040, 0.040, 0.022, 0.010, 510.0e6, FY, 1.0, 1.25),
+        "blockTearing": block_tearing(2, 2, 0.060, 0.060, 0.040, 0.040, 0.022, 0.010, 490.0e6, FY, 1.0, 1.25),
         "flangeCurling": flange_curling(150.0e6, 0.06, 0.003, 0.075),
         "fatigueLimitCategory71": 71.0e6 * (2.0 / 5.0) ** (1.0 / 3.0),
         "ltbFire560": ltb_fire(560.0, lam_lt, s["wpl"], FY),

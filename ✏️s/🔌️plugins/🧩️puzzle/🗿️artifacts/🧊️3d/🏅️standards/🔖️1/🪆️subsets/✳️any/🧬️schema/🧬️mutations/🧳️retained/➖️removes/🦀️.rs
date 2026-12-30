@@ -1,5 +1,5 @@
 //! ➖️ Funded 3D removals: deletes and disconnects whose removed row is cloned stepwise into the create or connect inverse, the object delete with the cascade of the severed attractions.
-use super::{Spec,Step,Fill,Mode,Verdict,Inverse,Text,Ref,Msg,Msgs,always};
+use super::{Spec,Step,Fill,Mode,Verdict,Inverse,Text,OptText,Ref,Msg,Msgs,always};
 use semio_framework_diagnostic::Severity;
 use super::rows::{never,zero,objects,volumes,references,attractions};
 use super::cascades;
@@ -72,23 +72,25 @@ pub mod disconnect_kind_compatibility{
         d.meta=Some(Puzzle3dMetaPatch{kind_compatibility:Some(delta),..Default::default()});
         Ok(capacity)
     }
-    fn skeleton(_:&M,s:&Puzzle3dSnapshot,at:usize,rows:&mut Inverse){let r=&s.meta.kind_compatibility[at];rows.push(M::ConnectKindCompatibility(ConnectKindCompatibility{source:Text::default(),target:Text::default(),bidirectional:r.bidirectional,important:r.important,specificity:r.specificity,index:Some(at)}))}
+    fn skeleton(_:&M,s:&Puzzle3dSnapshot,at:usize,rows:&mut Inverse){let r=&s.meta.kind_compatibility[at];rows.push(M::ConnectKindCompatibility(ConnectKindCompatibility{id:None,source:Text::default(),target:Text::default(),bidirectional:r.bidirectional,important:r.important,specificity:r.specificity,index:Some(at)}))}
     src!(source,Text,56,DisconnectKindCompatibility,|p|&p.source);
     src!(target,Text,57,DisconnectKindCompatibility,|p|&p.target);
     fn base_row<'a>(s:Ref<'a,Puzzle3dSnapshot>,at:usize)->Ref<'a,semio_s_artifact_puzzle_3d_model::Puzzle3dKindCompatibility>{s.project(3,|s|&s.meta).project(4,|m|&m.kind_compatibility).project(at,move|v|v.get(at).expect("admitted original row"))}
     fn base_source<'a>(_:Ref<'a,M>,s:Ref<'a,Puzzle3dSnapshot>,at:usize)->Ref<'a,Text>{base_row(s,at).project(58,|r|&r.source)}
     fn base_target<'a>(_:Ref<'a,M>,s:Ref<'a,Puzzle3dSnapshot>,at:usize)->Ref<'a,Text>{base_row(s,at).project(59,|r|&r.target)}
+    fn base_id<'a>(_:Ref<'a,M>,s:Ref<'a,Puzzle3dSnapshot>,at:usize)->Ref<'a,OptText>{base_row(s,at).project(60,|r|&r.id)}
     fn put_source(d:&mut Puzzle3dDiff,_:&M,_:&Puzzle3dSnapshot,at:usize,v:Text){if let Some(delta)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()){delta.removed.push(Puzzle3dKindCompatibilityRemoval{id:Puzzle3dKindCompatibilityKey{source:v,target:Text::default()},index:at})}}
     fn put_target(d:&mut Puzzle3dDiff,_:&M,_:&Puzzle3dSnapshot,_:usize,v:Text){if let Some(row)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()).and_then(|d|d.removed.last_mut()){row.id.target=v}}
     fn put_inverse_source(rows:&mut Inverse,_:&M,_:&Puzzle3dSnapshot,_:usize,v:Text){if let Some(M::ConnectKindCompatibility(p))=rows.first_mut(){p.source=v}}
     fn put_inverse_target(rows:&mut Inverse,_:&M,_:&Puzzle3dSnapshot,_:usize,v:Text){if let Some(M::ConnectKindCompatibility(p))=rows.first_mut(){p.target=v}}
+    fn put_inverse_id(rows:&mut Inverse,_:&M,_:&Puzzle3dSnapshot,_:usize,v:OptText){if let Some(M::ConnectKindCompatibility(p))=rows.first_mut(){p.id=v}}
     pid!(pid_source,DisconnectKindCompatibility,|p|&p.source);
     pid!(pid_target,DisconnectKindCompatibility,|p|&p.target);
     pub static SPEC:Spec=Spec{
         mode:Mode::Target,count,is_at,place:zero,invalid:never,check:go,open,open_bytes:size_of::<Puzzle3dKindCompatibilityRemoval>(),row_bytes:size_of::<Puzzle3dKindCompatibilityRemoval>(),skeleton,ireserve:1,cascade:None,
         msgs:Msgs{missing:Some(Msg::fixed(Severity::Error,"mutation.target-missing","kind-compatibility not found",&[pid_source,pid_target])),..Msgs::none()},
         dfills:&[Fill::T(Step{n:0,source,put:put_source,when:always}),Fill::T(Step{n:1,source:target,put:put_target,when:always})],
-        ifills:&[Fill::T(Step{n:2,source:base_source,put:put_inverse_source,when:always}),Fill::T(Step{n:3,source:base_target,put:put_inverse_target,when:always})],
+        ifills:&[Fill::T(Step{n:2,source:base_source,put:put_inverse_source,when:always}),Fill::T(Step{n:3,source:base_target,put:put_inverse_target,when:always}),Fill::O(Step{n:0,source:base_id,put:put_inverse_id,when:always})],
     };
 }
 

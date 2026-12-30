@@ -1,0 +1,22 @@
+import {strict as assert} from "node:assert";
+import ts from "typescript";
+import {parsePatch,applyPatch} from "diff";
+const patchPath=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️24/GET-DWG-ARTIFACT-EDITOR-PRODUCTION-READY/cargo-preparation-progress-held.patch";
+const patches=parsePatch(await Bun.file(patchPath).text());
+const files=new Map<string,ts.SourceFile>();
+for(const patch of patches){const path=patch.oldFileName!;const next=applyPatch(await Bun.file(path).text(),patch);assert.notEqual(next,false);files.set(path,ts.createSourceFile(path,next as string,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS));}
+const capture=[...files.entries()].find(([path])=>path.includes("owned-execution"))![1];
+const cargo=[...files.entries()].find(([path])=>path.includes("workspaces"))![1];
+const all=(node:ts.Node):ts.Node[]=>[node,...ts.forEachChild(node,child=>all(child))??[]];
+const nodes=(root:ts.Node)=>{const a:ts.Node[]=[];function visit(n:ts.Node){a.push(n);ts.forEachChild(n,visit)}visit(root);return a;};
+assert.equal(capture.parseDiagnostics.length,0);assert.equal(cargo.parseDiagnostics.length,0);
+const names=nodes(capture);
+const options=names.find(n=>ts.isTypeAliasDeclaration(n)&&n.name.text==="OwnedCommandCaptureOptionsV1") as ts.TypeAliasDeclaration;
+assert.ok(options);
+const property=nodes(options).find(n=>ts.isPropertySignature(n)&&n.name.getText(capture)==="stderrProgress") as ts.PropertySignature;
+assert.ok(property?.questionToken);assert.equal(property.type?.getText(capture),"OwnedCommandOutputSinkV1");
+const callee=nodes(cargo).find(n=>ts.isCallExpression(n)&&n.expression.getText(cargo)==="captureOwnedCommandResultV1"&&n.getText(cargo).includes("stderrProgress:process.stderr")) as ts.CallExpression;
+assert.ok(callee);assert.equal(callee.arguments.length,4);
+const replay=nodes(cargo).filter(n=>ts.isCallExpression(n)&&n.expression.getText(cargo)==="process.stderr.write"&&n.arguments.some(x=>x.getText(cargo)==="result.stderr"));
+assert.equal(replay.length,0);
+console.log("held patched AST: optional sink type, call-site binding, no final replay");

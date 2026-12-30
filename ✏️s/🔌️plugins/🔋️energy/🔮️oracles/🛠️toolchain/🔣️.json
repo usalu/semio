@@ -16,6 +16,7 @@
         "energyplus": "EnergyPlus/energyplus",
         "energyplusIdd": "EnergyPlus/Energy+.idd"
       },
+      "executableBinaries": ["openstudio", "energyplus"],
       "_binariesComment": "🗂️ The OpenStudio archive's bundled EnergyPlus omits `WeatherData/`, `ExampleFiles/` and `PostProcess/ReadVarsESO` — the annual weather year is committed as a fixture instead and results are read from the SQLite output, so `energyplus -r` is never used.",
       "platforms": {
         "darwin-arm64": { "asset": "OpenStudio-3.11.0+241b8abb4d-Darwin-arm64.tar.gz", "bytes": 329156193, "sha256": "b7f859038e2962371ff1e12ffe509235f01a7d54f631f04b458dfb5d7be36464" },

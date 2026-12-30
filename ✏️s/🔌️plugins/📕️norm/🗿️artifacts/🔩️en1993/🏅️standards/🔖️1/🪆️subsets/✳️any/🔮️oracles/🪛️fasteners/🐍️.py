@@ -1,11 +1,11 @@
-"""🪛️ Independent oracle of the screw and blind-rivet resistances of EN 1993-1-3 8.3 (SI units): bearing with linear interpolation between the equal-thickness and the thick-support formula (coefficients as in the registry rows ndp.en1993.1-3.fastener.*, written from memory and unverified), net section, pull-over, pull-out and the minimum spacings of the showcase joint; the interpolation is evaluated a second time with `numpy.interp`. Run with `python -I`; it prints the JSON that the Rust unit tests embed."""
+"""🪛️ Independent oracle of the screw and blind-rivet resistances of EN 1993-1-3 8.3 (SI units): bearing with linear interpolation between the equal-thickness and the thick-support formula (coefficients of DIN EN 1993-1-3:2010-12, Tables 8.1 and 8.2, read in the reprint Nds. MBl. 37h/2012), net section, pull-over, pull-out and the minimum spacings of the showcase joint; the interpolation is evaluated a second time with `numpy.interp`. Run with `python -I`; it prints the JSON that the Rust unit tests embed."""
 
 import json
 import math
 
 import numpy as np
 
-COEF = {"screw": {"equal": 3.2, "thick": 3.2, "pull_over": 1.5, "pull_out": 0.45, "min": (3.0, 1.5, 3.0, 3.0)}, "rivet": {"equal": 3.6, "thick": 3.6, "min": (1.5, 1.5, 3.0, 3.0)}}
+COEF = {"screw": {"equal": 3.2, "thick": 2.1, "pull_over": 1.0, "pull_out": 0.45, "min": (3.0, 1.5, 3.0, 3.0)}, "rivet": {"equal": 3.6, "thick": 2.1, "min": (1.5, 1.5, 3.0, 3.0)}}
 RATIO_TOP = 2.5
 GM2 = 1.25
 
@@ -13,6 +13,9 @@ GM2 = 1.25
 def bearing(kind, t1, t2, d, fu1, gm2=GM2):
     equal = COEF[kind]["equal"] * math.sqrt(t1**3 * d) * fu1 / gm2
     thick = COEF[kind]["thick"] * t1 * d * fu1 / gm2
+    equal = min(equal, thick)
+    if kind == "screw" and t1 < 0.001:
+        return equal
     return float(np.interp(t2 / t1, [1.0, RATIO_TOP], [equal, thick]))
 
 

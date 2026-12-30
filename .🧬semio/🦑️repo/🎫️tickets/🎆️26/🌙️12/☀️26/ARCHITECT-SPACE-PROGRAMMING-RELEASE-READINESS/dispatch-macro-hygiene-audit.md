@@ -1,0 +1,5 @@
+# PluginApp dispatch macro hygiene
+
+The current reactor app manifest names the trait source as its library root, where TypedEffectHandoff is public. PluginApp is annotated dyn_enum(delegate); its handoff return is now Option<crate::TypedEffectHandoff>. The macro attribute always builds a captured dispatch macro, whose body is passed through recursive hygienic_crate_paths. Its return signature is captured from the authored signature; crate followed by a path separator is rewritten to $crate. The typed-delegate implementation is emitted in the owner crate. Source assertions passed 9 checks in 20261228T110457064Z-91746-yyra8f.
+
+The ticket contains a minimal two-crate macro_rules fixture with a hygienic owner path and a legacy absolute-name negative case. It does not import the actual proc macro. Both rustup and the direct registered rustc route classified even this tiny compile at 3,584 MB and waited behind active work; both were canceled without compilation (20261228T110311813Z-62583-ndn9bk and 20261228T110516554Z-96918-aromq6). No compiled macro artifact was established and no cross-crate compilation or release capture is claimed.

@@ -1,0 +1,10 @@
+{
+  "sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "metadata":{"cursors":{"g1-a":{"segment":2,"bytes":31},"g1-b":{"segment":0,"bytes":0}}},
+  "rows":{
+    "test/absent":null,
+    "test/🧬.txt":{"hlc":"1798339279667-000000-g1-a","operation":"put","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","bytes":7,"executable":true},
+    "test/gone":{"hlc":"1798339279668-000000-g1-a","operation":"delete"},
+    "test/link":{"hlc":"1798339279669-000000-g1-b","operation":"link","target":"../🧬.txt"}
+  }
+}

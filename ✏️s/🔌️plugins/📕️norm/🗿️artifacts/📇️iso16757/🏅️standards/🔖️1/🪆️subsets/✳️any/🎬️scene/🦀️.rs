@@ -12,6 +12,12 @@ pub use kit::{entities_of, entity_dependencies, entity_kind_of, EntityKindSpec, 
 pub mod layout;
 pub use layout::{Layout, Placement};
 
+#[path = "🗣️words/🦀️.rs"]
+pub mod words;
+
+#[path = "🚧️notes/🦀️.rs"]
+mod notes;
+
 #[path = "🧊️objects/🦀️.rs"]
 mod objects;
 
@@ -83,27 +89,32 @@ impl SceneKit for Iso16757Kit {
 
     fn layout_stamps(doc: &KitDoc<'_, Iso16757Snapshot>) -> BTreeMap<String, String> {
         let layout = Layout::of(doc.snapshot, doc.placements);
-        doc.snapshot.geometry.objects.keys().filter_map(|id| layout.pose(id).map(|pose| (id.clone(), format!("{pose:?}")))).collect()
+        doc.snapshot.geometry.objects.keys().filter_map(|id| layout.pose(id).map(|pose| (id.clone(), format!("{pose:?} {} {:?}", layout.body(id).len(), layout.roundness())))).collect()
     }
 }
 
 live_scene!(pub mod live = Kit<Iso16757Kit>);
 
-/// ⚡️ The scene editor and viewer paint: per-object fragments from the retained live scene, so an edit re-projects only the objects it touches; a projection the validator refuses falls back to the plain pass.
+/// ⚡️ The scene editor and viewer paint: per-object fragments from the retained live scene, so an edit re-projects only the objects it touches; a projection the validator refuses is drawn by the plain pass, and the description names the objects it refuses and why.
 pub fn live_scene_of(document: &Iso16757Snapshot, report: &CheckReport) -> StructuralScene {
     let placements = projection_kit::placements_of(document);
     let revision = projection_kit::revision_of(document, &placements, report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|violations| notes::refused(project(&SceneInput { document, report, placements: &placements, revision }), &violations))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let worst = projection_kit::worst_percent(input.report);
     let (objects, products, variants) = (d.geometry.objects.len(), d.catalogue.products.len(), d.catalogue.products.iter().map(|p| p.variants.len()).sum::<usize>());
+    let (gap_en, gap_de) = notes::limits(&Layout::of(d, input.placements));
+    let (bound_en, bound_de) = notes::bound(d);
+    let products = words::counted(products, ("product", "Produkt"), ("products", "Produkten"));
+    let variants = words::counted(variants, ("variant", "Variante"), ("variants", "Varianten"));
+    let objects = words::counted(objects, ("geometry object", "Geometrieobjekt"), ("geometry objects", "Geometrieobjekten"));
     LocalizedCopy::new(
-        format!("ISO 16757 catalogue with {products} products, {variants} variants and {objects} geometry objects; worst utilisation {:.0} %.", worst * 100.0),
-        format!("ISO-16757-Katalog mit {products} Produkten, {variants} Varianten und {objects} Geometrieobjekten; größte Ausnutzung {:.0} %.", worst * 100.0),
+        format!("ISO 16757 catalogue with {}, {} and {}; worst utilisation {worst}.{gap_en}{bound_en}", products.0, variants.0, objects.0),
+        format!("ISO-16757-Katalog mit {}, {} und {}; größte Ausnutzung {worst}.{gap_de}{bound_de}", products.1, variants.1, objects.1),
     )
 }
 

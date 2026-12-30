@@ -1,0 +1,5 @@
+# Editable field keyboard and focus follow-up
+
+The current shared interpreter renders the same blur-committed input control used by Architect's register name fields. Its keyboard handler routes Enter, modified Enter and Escape through the authored text-control law, and the focus-return owner declines to take focus from another control. The real mounted Interpreter keyboard-law suite passed seven cases using the existing neutral corpus and Testing Library user-event (20261228T170650932Z-46815-te2icw); a separate focus-return suite passed six tests (20261228T170512625Z-42384-tl4rs2). The ticket-owned runner registers the existing test owner and does not replace the input component.
+
+These controlled jsdom tests check user-visible edit and focus behavior, not an integrated persisted Architect save/reload. They did not demonstrate a new defect, so no production source was changed. The in-source suite is a registration helper and cannot itself be run as a standalone Vitest file; receipt 20261228T170534587Z-43388-vzmp0g collected zero tests for that reason.

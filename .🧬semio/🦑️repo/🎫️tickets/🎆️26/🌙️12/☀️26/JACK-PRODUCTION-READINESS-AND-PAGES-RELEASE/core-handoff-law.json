@@ -1,0 +1,5 @@
+[
+ {"name":"same grant","firstGrant":1048576,"secondGrant":1048576,"sameUrl":true,"loads":1,"transferredHolds":1},
+ {"name":"different grant","firstGrant":1048576,"secondGrant":2097152,"sameUrl":true,"loads":2,"transferredHolds":1},
+ {"name":"different version","firstGrant":1048576,"secondGrant":1048576,"sameUrl":false,"loads":2,"transferredHolds":1}
+]

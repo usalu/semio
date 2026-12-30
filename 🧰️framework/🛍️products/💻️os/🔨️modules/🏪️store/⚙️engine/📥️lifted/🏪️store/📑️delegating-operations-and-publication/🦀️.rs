@@ -18,8 +18,24 @@ where
     P: semio_os_spr::StoreState,
     Mutation: semio_os_spr::StoreMutationFor<P>,
 {
-    /// 🪞️ [`StoreLive::mutation_ops`].
-    #[inline] pub fn mutation_ops(&self) -> Result<Vec<AppliedMutation<'_, Mutation>>, VcsError> { self.live.mutation_ops(&self.log, &self.wire, &self.cursor) }
+    read_delegates! {
+        StoreLive live {
+            mutation_ops(log, wire, cursor): Result<Vec<AppliedMutation<'_, Mutation>>, VcsError>;
+            mutation_outcomes(log, wire, cursor): Result<Vec<protocol::MutationReplayOutcome>, VcsError>;
+            refuse_blocking_history(log): Result<(), VcsError>;
+        }
+        StoreReplay replay {
+            reprojection_progress(cursor): Option<ReplayProgress>;
+            reprojection_operation_preparation_progress(cursor): Option<ArtifactReplayPreparationProgress>;
+            local_step_pending(): bool;
+        }
+        StoreLog log {
+            viewer_head_now(): (Option<String>, Option<String>);
+            event_log(): Result<Vec<semio_os_spr::MutationEnvelope>, VcsError>;
+            event_log_payload(): Result<Vec<u8>, VcsError>;
+            backbone_ref(): Option<&ArtifactBackboneRef>;
+        }
+    }
 
     /// 🪞️ [`StoreCursor::mutation_position`].
     #[inline] pub fn mutation_position(&self, target: &MutationId) -> Result<(usize, usize), VcsError> { self.cursor.mutation_position(&self.log, &self.wire, target) }
@@ -30,8 +46,6 @@ where
     /// 🪞️ [`StoreLive::applied_edit_mutations`].
     #[inline] pub fn applied_edit_mutations(&self, position: usize) -> Result<Vec<AppliedMutation<'_, Mutation>>, VcsError> { self.live.applied_edit_mutations(&self.log, &self.wire, &self.cursor, position) }
 
-    /// 🪞️ [`StoreLive::mutation_outcomes`].
-    #[inline] pub fn mutation_outcomes(&self) -> Result<Vec<protocol::MutationReplayOutcome>, VcsError> { self.live.mutation_outcomes(&self.log, &self.wire, &self.cursor) }
 
     /// 🪞️ [`StoreLive::applied_edit_outcomes`].
     #[inline] pub fn applied_edit_outcomes(&self, position: usize) -> Result<Vec<protocol::MutationReplayOutcome>, VcsError> { self.live.applied_edit_outcomes(&self.log, &self.wire, &self.cursor, position) }
@@ -51,8 +65,6 @@ where
     /// 🪞️ [`StoreLive::begin_report_replay`].
     #[inline] pub fn begin_report_replay(&self, drafts: &protocol::HistoryInputDrafts, from: Option<&MutationId>) -> Result<EditReplay<P, Mutation>, VcsError> { self.live.begin_report_replay(&self.log, &self.wire, &self.cursor, drafts, from) }
 
-    /// 🪞️ [`StoreLive::refuse_blocking_history`].
-    #[inline] pub fn refuse_blocking_history(&self) -> Result<(), VcsError> { self.live.refuse_blocking_history(&self.log) }
 
     /// 🪞️ [`StoreLive::replay_report`].
     #[inline] pub fn replay_report(&self, result: &EditReplayResult<P, Mutation>) -> Result<protocol::ReplayReport, VcsError> { self.live.replay_report(&self.log, &self.wire, &self.cursor, result) }
@@ -403,11 +415,7 @@ where
     /// 🪞️ [`StoreReplay::discard_local_step`].
     #[inline] pub fn discard_local_step(&mut self) -> bool { self.replay.discard_local_step(&mut self.owners) }
 
-    /// 🪞️ [`StoreReplay::reprojection_progress`].
-    #[inline] pub fn reprojection_progress(&self) -> Option<ReplayProgress> { self.replay.reprojection_progress(&self.cursor) }
 
-    /// 🪞️ [`StoreReplay::reprojection_operation_preparation_progress`].
-    #[inline] pub fn reprojection_operation_preparation_progress(&self) -> Option<ArtifactReplayPreparationProgress> { self.replay.reprojection_operation_preparation_progress(&self.cursor) }
 
     /// 🪞️ [`StoreReplay::cancel_reprojection`].
     #[inline] pub fn cancel_reprojection(&mut self) -> bool { self.replay.cancel_reprojection(&mut self.owners) }
@@ -451,8 +459,6 @@ where
     /// 🪞️ [`StoreReplay::checkout_local_checkpoint`].
     #[inline] pub(super) async fn checkout_local_checkpoint(&mut self, checkpoint_id: String) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> { self.replay.checkout_local_checkpoint(&mut self.log, &mut self.owners, &mut self.wire, &mut self.cursor, &mut self.live, checkpoint_id).await }
 
-    /// 🪞️ [`StoreLog::viewer_head_now`].
-    #[inline] pub fn viewer_head_now(&self) -> (Option<String>, Option<String>) { self.log.viewer_head_now() }
 
     /// 🪞️ [`StoreLog::pending_checkpoint_transition`].
     #[inline] pub async fn pending_checkpoint_transition(&self, message: Option<String>, authors: Vec<Author>, identity: &mut EntityIdentityAuthority<'_>) -> Result<(semio_os_spr::HistoryTransition, Vec<MutationId>, String), VcsError> { self.log.pending_checkpoint_transition(message, authors, identity).await }
@@ -596,11 +602,7 @@ where
     /// 🪞️ [`StoreLog::envelope_json`].
     #[inline] pub fn envelope_json(&self) -> Result<String, VcsError> where P: ToValue, Mutation: ToValue, { self.log.envelope_json() }
 
-    /// 🪞️ [`StoreLog::event_log`].
-    #[inline] pub fn event_log(&self) -> Result<Vec<semio_os_spr::MutationEnvelope>, VcsError> { self.log.event_log() }
 
-    /// 🪞️ [`StoreLog::event_log_payload`].
-    #[inline] pub fn event_log_payload(&self) -> Result<Vec<u8>, VcsError> { self.log.event_log_payload() }
 
     /// 🪞️ [`StoreLog::announce_tail_edit_payload`].
     #[inline] pub fn announce_tail_edit_payload(&mut self) -> Result<Vec<u8>, VcsError> { self.log.announce_tail_edit_payload() }
@@ -617,8 +619,6 @@ where
     /// 🪞️ [`StoreReplay::detach_backbone`].
     #[inline] pub fn detach_backbone(&mut self) -> Result<Option<Backbones>, VcsError> { self.replay.detach_backbone(&mut self.log, &mut self.owners, &mut self.wire, &mut self.cursor, &mut self.live) }
 
-    /// 🪞️ [`StoreLog::backbone_ref`].
-    #[inline] pub fn backbone_ref(&self) -> Option<&ArtifactBackboneRef> { self.log.backbone_ref() }
 
     /// 🪞️ [`StoreOwners::refuse_with_candidate_dag`].
     #[inline] fn refuse_with_candidate_dag<T>(&mut self, candidate_dag: semio_os_spr::MutationDag, error: VcsError) -> Result<T, VcsError> { self.owners.refuse_with_candidate_dag::<T>(candidate_dag, error) }
@@ -636,12 +636,20 @@ where
     /// 📐️ Quotes a bounded committed edit candidate search.
     pub fn committed_edit_search_demands()->semio_framework_value::RetirementDemand { StoreLog::<P,Mutation>::committed_edit_search_demands() }
     /// 🎟️ Binds the search to this Store and its current generation.
-    pub fn begin_committed_edit_search<'a>(&self,incoming:&'a semio_os_spr::MutationEnvelope,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<RetainedCommittedEditSearch<'a>>,RetainedCloneProgress)> { self.log.begin_committed_edit_search(incoming,self.cursor.generation,grant,fuel) }
+    pub fn begin_committed_edit_search(&self,incoming:&semio_os_spr::MutationEnvelope,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<RetainedCommittedEditSearch>,RetainedCloneProgress)> { self.log.begin_committed_edit_search(incoming,self.cursor.generation,grant,fuel) }
     /// 🔎️ Advances one visible committed edit identity lookup.
-    pub fn advance_committed_edit_search(&self,search:&mut RetainedCommittedEditSearch<'_>,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<(ArtifactHistoryKey,usize)>,RetainedCloneProgress)> { self.log.advance_committed_edit_search(search,self.cursor.generation,grant,fuel) }
+    pub fn advance_committed_edit_search(&self,search:&mut RetainedCommittedEditSearch,incoming:&semio_os_spr::MutationEnvelope,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<(ArtifactHistoryKey,usize)>,RetainedCloneProgress)> { self.log.advance_committed_edit_search(search,incoming,self.cursor.generation,grant,fuel) }
 
     /// 🗝️ Issues an original read key for the unchanged completed candidate.
-    pub fn committed_edit_read_key(&self,search:&RetainedCommittedEditSearch<'_>,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<(semio_os_vcs::ArtifactHistoryReadKey,usize)>,RetainedCloneProgress)> { self.log.committed_edit_read_key(search,self.cursor.generation,grant,fuel) }
+    pub fn committed_edit_read_key(&self,search:&RetainedCommittedEditSearch,incoming:&semio_os_spr::MutationEnvelope,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<(semio_os_vcs::ArtifactHistoryReadKey,usize)>,RetainedCloneProgress)> { self.log.committed_edit_read_key(search,incoming,self.cursor.generation,grant,fuel) }
+
+    /// ⛽️ Quotes the parent Store causal duplicate lookup.
+    pub fn duplicate_readiness_work()->u64 { StoreLog::<P,Mutation>::duplicate_readiness_work() }
+    /// 🧭️ Checks the exact parent document against the current settled causal DAG.
+    pub fn duplicate_readiness(&self,incoming:&semio_os_spr::MutationEnvelope,fuel:u64)->semio_framework_value::RetainedWorkOutcome<Option<bool>> { self.log.duplicate_readiness(incoming,fuel) }
+
+    /// 🧭️ Rechecks a retained bounded identity on this current parent Store.
+    pub fn duplicate_readiness_scoped(&self,document:&str,mutation:&str,fuel:u64)->semio_framework_value::RetainedWorkOutcome<Option<bool>> { self.log.duplicate_readiness_scoped(document,mutation,fuel) }
 
     /// 📐️ Quotes borrowing this Store’s causal identity frontier.
     pub fn causal_identity_observation_demands()->semio_framework_value::RetirementDemand { StoreLog::<P,Mutation>::causal_identity_observation_demands() }
@@ -695,6 +703,4 @@ where
     P: semio_os_spr::StoreState,
     Mutation: semio_os_spr::StoreMutationFor<P>,
 {
-    /// 🪞️ [`StoreReplay::local_step_pending`].
-    #[inline] pub fn local_step_pending(&self) -> bool { self.replay.local_step_pending() }
 }

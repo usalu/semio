@@ -1,0 +1,190 @@
+diff -ruN a/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🌱️ingest/🦀️.rs b/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🌱️ingest/🦀️.rs
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🌱️ingest/🦀️.rs
+@@ -0,0 +1,80 @@
++//! 🌱️ Native content delivery: picked files go chunk by chunk into a blob folder as byte trees, and no reference exists
++//! before every blob it names is durable.
++
++use super::BlobFolder;
++use semio_framework_replication_mutation::{ByteReference, ByteTreeWriter, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES};
++use std::fs::File;
++use std::io::Read;
++use std::path::{Path, PathBuf};
++
++/// 🚧️ Why a delivery answered no reference.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum IngestRefusal {
++    /// 📏️ A file above the limit, refused before the first byte of the pick was read.
++    TooLarge { file: String, maximum_bytes: u64 },
++    /// 🛑️ The caller cancelled between two chunks.
++    Cancelled,
++    /// 💥️ A file that is empty, changed while it was read, cannot be read or cannot be stored.
++    Failed { file: String, reason: String },
++}
++
++/// 🚚️ Stores every file of one pick in `folder` and answers their references in pick order. A file above `maximum_bytes`
++/// or above the largest byte tree is refused. `cancelled` is asked before each chunk; `progress` is told the bytes stored of
++/// the bytes picked after each chunk. Blobs of a refused delivery stay, unnamed and harmless.
++pub fn ingest_files(
++    folder: &BlobFolder,
++    files: &[PathBuf],
++    maximum_bytes: Option<u64>,
++    cancelled: &dyn Fn() -> bool,
++    progress: &mut dyn FnMut(u64, u64),
++) -> Result<Vec<ByteReference>, IngestRefusal> {
++    let name = |path: &Path| path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
++    let failed = |path: &Path, reason: String| IngestRefusal::Failed { file: name(path), reason };
++    let limit = maximum_bytes.unwrap_or(BYTE_FILE_MAXIMUM_BYTES).min(BYTE_FILE_MAXIMUM_BYTES);
++    let mut sizes = Vec::with_capacity(files.len());
++    for path in files {
++        let size = std::fs::metadata(path).map_err(|error| failed(path, error.to_string()))?.len();
++        if size > limit {
++            return Err(IngestRefusal::TooLarge { file: name(path), maximum_bytes: limit });
++        }
++        sizes.push(size);
++    }
++    let total = sizes.iter().sum();
++    let mut batch = folder.batch();
++    let mut chunk = vec![0; BYTE_CHUNK_BYTES];
++    let mut completed = 0;
++    let mut references = Vec::with_capacity(files.len());
++    for (path, size) in files.iter().zip(sizes) {
++        let mut source = File::open(path).map_err(|error| failed(path, error.to_string()))?;
++        let mut writer = ByteTreeWriter::default();
++        let mut refused = None;
++        let mut put = |address: [u8; 32], bytes: Vec<u8>| {
++            if refused.is_none() {
++                refused = batch.put(&address, &bytes).err();
++            }
++        };
++        let mut remaining = size;
++        while remaining > 0 {
++            if cancelled() {
++                return Err(IngestRefusal::Cancelled);
++            }
++            let length = remaining.min(BYTE_CHUNK_BYTES as u64) as usize;
++            source.read_exact(&mut chunk[..length]).map_err(|error| failed(path, error.to_string()))?;
++            writer.push(&chunk[..length], &mut put).map_err(|error| failed(path, format!("{error:?}")))?;
++            remaining -= length as u64;
++            completed += length as u64;
++            progress(completed, total);
++        }
++        let reference = writer.finish(&mut put).map_err(|error| failed(path, format!("{error:?}")))?;
++        if let Some(error) = refused {
++            return Err(failed(path, error.to_string()));
++        }
++        references.push(reference);
++    }
++    batch.commit().map_err(|error| failed(files.first().map_or(Path::new(""), PathBuf::as_path), error.to_string()))?;
++    Ok(references)
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🌱️ingest/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🌱️ingest/🧪️tests/🦀️.rs
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🌱️ingest/🧪️tests/🦀️.rs
+@@ -0,0 +1,77 @@
++//! 🧪️ The shared content delivery fixture, whose addresses `@noble/hashes` computed: round trip, resume, cancel, limit,
++//! damaged chunk and missing chunk.
++use super::*;
++use crate::{hex, BlobRead};
++use semio_framework_replication_mutation::ByteTreeReader;
++use std::cell::Cell;
++use std::fs;
++
++struct Folder(PathBuf);
++
++impl Folder {
++    fn new(label: &str) -> Self {
++        let path = std::env::temp_dir().join(format!("semio-ingest-{}-{label}", std::process::id()));
++        let _ = fs::remove_dir_all(&path);
++        fs::create_dir_all(&path).expect("folder");
++        Self(path)
++    }
++}
++
++impl Drop for Folder {
++    fn drop(&mut self) {
++        let _ = fs::remove_dir_all(&self.0);
++    }
++}
++
++fn noise(mut state: u32, length: usize) -> Vec<u8> {
++    (0..length)
++        .map(|_| {
++            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
++            (state >> 24) as u8
++        })
++        .collect()
++}
++
++fn read_back(folder: &BlobFolder, reference: &ByteReference) -> Option<Vec<u8>> {
++    let mut reader = ByteTreeReader::new(reference).expect("admissible");
++    while let Some(link) = reader.next() {
++        let Ok(BlobRead::Present(bytes)) = folder.read(&link.hash) else { return None };
++        reader.accept(&bytes).expect("verified");
++    }
++    reader.into_bytes()
++}
++
++#[test]
++fn a_delivered_file_is_a_byte_tree_that_reads_back() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🎠️kernel/🧪️tests/🧫️fixtures/🫧️content-delivery/🔣️.json")).expect("fixture");
++    for (number, row) in fixture["files"].as_array().expect("files").iter().enumerate() {
++        let reference = &row["reference"];
++        let size = reference["byteSize"].as_u64().expect("size");
++        let bytes = noise(row["seed"].as_u64().expect("seed") as u32, size as usize);
++        let workspace = Folder::new(&number.to_string());
++        let folder = BlobFolder::at(workspace.0.join("blobs"));
++        let name = row["name"].as_str().expect("name").to_string();
++        let picked = [workspace.0.join(&name)];
++        fs::write(&picked[0], &bytes).expect("picked");
++
++        let asked = Cell::new(0);
++        let cancelled = ingest_files(&folder, &picked, None, &|| asked.replace(asked.get() + 1) == 1, &mut |_, _| {});
++        assert_eq!(cancelled.is_err(), size > BYTE_CHUNK_BYTES as u64);
++
++        let refused = ingest_files(&folder, &picked, Some(size - 1), &|| false, &mut |_, _| panic!("read before refusing"));
++        assert_eq!(refused, Err(IngestRefusal::TooLarge { file: name, maximum_bytes: size - 1 }));
++
++        let mut steps = Vec::new();
++        let delivered = ingest_files(&folder, &picked, None, &|| false, &mut |completed, total| steps.push((completed, total))).expect("delivery");
++        assert_eq!((hex(&delivered[0].root), delivered[0].byte_size), (reference["root"].as_str().expect("root").to_string(), size), "{}", row["label"]);
++        assert_eq!(steps.last(), Some(&(size, size)));
++        assert_eq!(steps.len() as u64, size.div_ceil(BYTE_CHUNK_BYTES as u64));
++        assert_eq!(read_back(&folder, &delivered[0]), Some(bytes.clone()));
++
++        let first = *semio_framework_hash::hash(&bytes[..bytes.len().min(BYTE_CHUNK_BYTES)]).as_bytes();
++        fs::write(folder.path(&first), b"damaged").expect("damage");
++        assert_eq!(read_back(&folder, &delivered[0]), None);
++        folder.remove(&first).expect("remove");
++        assert_eq!(read_back(&folder, &delivered[0]), None);
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ 
+ [dependencies]
+ semio-framework-hash = { path = "../../../../🔏️hash/📦️packages/🦀️rust" }
++semio-framework-replication-mutation = { path = "../../../../📡️replication/🎮️mutation/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+ serde_json = { workspace = true }
+diff -ruN a/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🦀️.rs b/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🦀️.rs
+--- a/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🦀️.rs
++++ b/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🦀️.rs
+@@ -10,6 +10,10 @@
+ use std::path::{Path, PathBuf};
+ use std::sync::atomic::{AtomicU64, Ordering};
+ use std::sync::{Mutex, PoisonError};
++
++#[path = "🌱️ingest/🦀️.rs"]
++mod ingest;
++pub use ingest::*;
+ 
+ /// 🔏️ The BLAKE3 digest of a blob's bytes.
+ pub type BlobAddress = [u8; 32];

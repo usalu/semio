@@ -1,0 +1,50 @@
+{
+  "root": {
+    "source": 101,
+    "address": 4096,
+    "rank": 3,
+    "surfaceAddress": 8192
+  },
+  "cases": [
+    {
+      "name": "projected original",
+      "source": 101,
+      "parent": 4096,
+      "discriminator": 5,
+      "surfaceAddress": 8192,
+      "expected": true
+    },
+    {
+      "name": "different retained source",
+      "source": 102,
+      "parent": 4096,
+      "discriminator": 5,
+      "surfaceAddress": 8192,
+      "expected": false
+    },
+    {
+      "name": "different original parent",
+      "source": 101,
+      "parent": 4097,
+      "discriminator": 5,
+      "surfaceAddress": 8192,
+      "expected": false
+    },
+    {
+      "name": "different host rank",
+      "source": 101,
+      "parent": 4096,
+      "discriminator": 6,
+      "surfaceAddress": 8192,
+      "expected": false
+    },
+    {
+      "name": "substituted host object",
+      "source": 101,
+      "parent": 4096,
+      "discriminator": 5,
+      "surfaceAddress": 8193,
+      "expected": false
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "title": "semio Norms · semio Normen",
+  "origin": "https://norms.semio-tech.com/",
+  "image": "https://norms.semio-tech.com/preview.jpg",
+  "width": "1200",
+  "height": "630",
+  "fallback": {
+    "route": "en/eurocodes/structures/",
+    "icons": ["🛡️favicon.svg", "🔖️favicon.ico"]
+  }
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "canonical",
+    "html": "<link rel=\"canonical\" href=\"https://wfc.example/a/\">",
+    "expected": true
+  },
+  {
+    "id": "canonical-reversed",
+    "html": "<link href=\"https://wfc.example/a/\" rel=\"canonical\">",
+    "expected": true
+  },
+  {
+    "id": "canonical-missing",
+    "html": "<link rel=\"canonical\" href=\"https://wfc.example/missing/\">",
+    "expected": false
+  },
+  {
+    "id": "canonical-http",
+    "html": "<link rel=\"canonical\" href=\"http://wfc.example/a/\">",
+    "expected": false
+  },
+  {
+    "id": "canonical-data",
+    "html": "<link rel=\"canonical\" href=\"data:text/plain,x\">",
+    "expected": false
+  },
+  {
+    "id": "canonical-credentials",
+    "html": "<link rel=\"canonical\" href=\"https://u:p@wfc.example/a/\">",
+    "expected": false
+  },
+  {
+    "id": "local-script",
+    "html": "<script src=\"/file.js\"></script>",
+    "expected": true
+  },
+  {
+    "id": "external-script",
+    "html": "<script src=\"https://wfc.example/file.js\"></script>",
+    "expected": false
+  },
+  {
+    "id": "missing-script",
+    "html": "<script src=\"/missing.js\"></script>",
+    "expected": false
+  }
+]

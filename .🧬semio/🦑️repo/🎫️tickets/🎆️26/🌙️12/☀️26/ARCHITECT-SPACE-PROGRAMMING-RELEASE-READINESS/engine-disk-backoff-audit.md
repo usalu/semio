@@ -1,0 +1,13 @@
+# Engine disk admission audit
+
+The active engine retry 20261228T062735382Z-62277-s5gd99 captured its source and entered door.capacity, reporting free host space below the 13.5 GiB hard watermark with a maximum 1,800-second wait. The repeated “about to start” text alone does not establish a running collector.
+
+A read-only repo capacity status sample at 2026-12-28T06:29:23.697Z reported disk hard/enforce, 13,079,334,912 bytes free and hard 14,495,514,624 bytes, gc idle, and host failure backoff passes=9 until 2026-12-28T06:35:12.676Z. It reported one last hard reclaim cancelled at 06:05:12.676Z, 149,585,920 bytes freed, counters started=1 and cancelled=1. The published last record does not state why it was cancelled. Repo cache status at that sample listed no retired rows and machine convergence false. The coordinator's bounded all-area dry run remains the candidate inventory; this audit started no collector.
+
+The supported owner is the host capacity disk watermark controller: 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts:70–75 refuses starting another reclaim while host failure backoff remains, also refuses during memory danger or without the host-wide lease. Lines 87–97 apply exponential backoff to a failed or memory-cancelled reclaim; the record does not by itself prove the last cancellation's reason. The status reporter exposes the active backoff separately even when gc.state is idle. The heavy-command wait at 💽️disk/🟦️.ts:50–59 waits within the policy deadline and then returns to the ordinary admission, which may collect or refuse; neither the hard floor nor pinning/lease safety should be bypassed. No files were removed or policy changed.
+
+## Progress diagnostic repair
+
+The wait reporter now uses the controller's existing published host backoff when gc is idle, enforcement is enabled, and its untilMs is still in the future. English and German messages report remaining seconds rounded up; byte and inode wait messages share the same progress value. No watermark, controller, reclaim, admission or retry rule changed.
+
+The language-neutral progress-backoff fixture covers active/expired host backoff, another scope, observe mode, disabled reclaim and active GC. The focused real wait test also uses SQLite as an independent predicate oracle and exercises both byte and inode waits in both locales. Red receipt 20261228T063402413Z-79107-m23vrz observed the former “about to start” text; green receipt 20261228T063458811Z-81641-qbh0gz passed two focused tests and 36 assertions. Repo was not promoted and no reclaim was started or interrupted by this change.

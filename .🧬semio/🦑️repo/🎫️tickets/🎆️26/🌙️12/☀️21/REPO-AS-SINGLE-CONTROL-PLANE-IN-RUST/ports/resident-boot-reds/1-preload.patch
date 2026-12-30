@@ -1,0 +1,33 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧱️preload/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧱️preload/🟨️.mjs
+@@ -7,6 +7,8 @@
+   import("../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🟦️.ts"),
+   import("../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts"),
+   import("../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),
++  import("../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts"),
++  import("../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📏️lines/🔬️measure/🟦️.ts"),
+   import("../../../../../../../../../../🔨️modules/🏃️process/🪓️termination/🟦️.ts"),
+   import("../../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🟦️.ts"),
+   import("../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts"),
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧱️preload/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧱️preload/🧪️tests/🟦️.ts
+@@ -1,4 +1,4 @@
+-/** 🧱️ Contract: a slice read is not ended by edits that happen to the implementation while it runs. (1) Every module the host capacity layer imports lazily is loaded before the read starts, so none is imported later from a tree a peer is rewriting; the list is compared with the dynamic imports found in the sources of the layer. (2) A module that was loaded before its file vanished or was half written is still served: the import after the edit succeeds, the same import of a module that was never loaded fails. (3) The worker loads the list before it reports ready.
++/** 🧱️ Contract: a slice read is not ended by edits that happen to the implementation while it runs. (1) Every module the host capacity layer imports lazily is loaded before the read starts, so none is imported later from a tree a peer is rewriting; the list is compared with the dynamic imports found in the sources of the layer. The warden's entry is left out: it is a process of its own that the worker never runs, and it loads its runtime itself, from the live tree or a sealed snapshot. (2) A module that was loaded before its file vanished or was half written is still served: the import after the edit succeeds, the same import of a module that was never loaded fails. (3) The worker loads the list before it reports ready.
+  * @see ../🟨️.mjs */
+ import{expect,test}from"bun:test";
+ import{mkdtempSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync}from"node:fs";
+@@ -7,11 +7,12 @@
+ import{fileURLToPath,pathToFileURL}from"node:url";
+ 
+ const here=dirname(fileURLToPath(import.meta.url)),preload=join(here,"../🟨️.mjs"),worker=join(here,"../../👷️worker.ts"),layer=resolve(here,"../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity");
++const wardenEntry=join(layer,"🛡️warden/⌨️main/🟦️.ts");
+ const literals=(file:string)=>[...readFileSync(file,"utf8").matchAll(/import\("(\.[^"]*)"\)/gu)].map(match=>normalize(join(dirname(file),match[1]!)));
+ const sources=(directory:string):string[]=>readdirSync(directory).flatMap(name=>{const path=join(directory,name);if(statSync(path).isDirectory())return name.startsWith("🧪")?[]:sources(path);return/\.(?:ts|mjs)$/u.test(name)&&!name.endsWith(".d.mts")?[path]:[];});
+ 
+ test("the preload list names every module the host capacity layer imports lazily",()=>{
+-  const loaded=new Set(literals(preload)),lazy=new Set(sources(layer).flatMap(literals).filter(path=>!path.includes("🧪️testing")));
++  const loaded=new Set(literals(preload)),lazy=new Set(sources(layer).filter(source=>source!==wardenEntry).flatMap(literals).filter(path=>!path.includes("🧪️testing")));
+   expect([...lazy].filter(path=>!loaded.has(path))).toEqual([]);
+   for(const path of loaded)expect(statSync(path).isFile(),path).toBe(true);
+ });

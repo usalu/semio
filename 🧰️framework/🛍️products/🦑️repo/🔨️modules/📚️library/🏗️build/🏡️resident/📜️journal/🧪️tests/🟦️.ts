@@ -62,7 +62,7 @@ test("a watcher that cannot vouch (portable backend or failed canary) leaves a c
   await expect(runChangeJournalServiceV1({root,directory,fence:".fence",exclude,watcherPolicy:{},createSupervisor:fake(trust,backend).factory,residentBytes:()=>0})).rejects.toThrow(/journal\.cannot-vouch/u);
   expect(JSON.parse(readFileSync(join(directory,"unavailable.json"),"utf8")).reason).toContain(backend==="portable"?"portable":"fsevents");
   expect(existsSync(join(directory,"lock"))).toBe(false);
-  const client=createChangeJournalClientV1({directory,root});
+  const client=createChangeJournalClientV1({directory,root,environment:{SEMIO_REPO_CHANGES:"on"}});
   expect(await client.cursor()).toMatchObject({exact:false,reason:"no-service"});
  }
 });

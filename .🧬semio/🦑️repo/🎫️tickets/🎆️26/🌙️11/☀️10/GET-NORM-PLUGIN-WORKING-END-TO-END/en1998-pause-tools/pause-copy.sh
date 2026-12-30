@@ -1,0 +1,2 @@
+sed -e "s#import.meta.dir#process.env.T!#g" -e 's#else if (file.before !== file.after) copyFileSync(join(folder, step.name, String(index)), join(run.root, file.path));#else if (file.before !== file.after) { mkdirSync(dirname(join(run.root, file.path)), { recursive: true }); copyFileSync(join(folder, step.name, String(index)), join(run.root, file.path)); }#' "$T/build-pause.ts" > $X/om/build-pause-copy.ts
+grep -c "mkdirSync(dirname(join(run.root, file.path))" $X/om/build-pause-copy.ts

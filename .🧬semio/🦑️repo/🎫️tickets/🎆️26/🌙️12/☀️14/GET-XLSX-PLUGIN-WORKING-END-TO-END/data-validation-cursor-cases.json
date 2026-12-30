@@ -1,0 +1,99 @@
+[
+  {
+    "id": "no-rule",
+    "rules": [],
+    "stop": null,
+    "expected": "not-applicable",
+    "visited": 0
+  },
+  {
+    "id": "one-accepted-after-unrelated",
+    "rules": [
+      "not-applicable",
+      "accept"
+    ],
+    "stop": null,
+    "expected": "accept",
+    "visited": 2
+  },
+  {
+    "id": "stop-rejected",
+    "rules": [
+      "reject"
+    ],
+    "stop": null,
+    "expected": "reject",
+    "visited": 1
+  },
+  {
+    "id": "overlap",
+    "rules": [
+      "accept",
+      "reject"
+    ],
+    "stop": null,
+    "expected": "indeterminate",
+    "visited": 2
+  },
+  {
+    "id": "unclassified",
+    "rules": [
+      "not-applicable",
+      "indeterminate"
+    ],
+    "stop": null,
+    "expected": "indeterminate",
+    "visited": 2
+  },
+  {
+    "id": "cancel-between-rules",
+    "rules": [
+      "not-applicable",
+      "accept"
+    ],
+    "stop": {
+      "kind": "cancel",
+      "beforeRule": 1
+    },
+    "expected": "cancelled",
+    "visited": 1
+  },
+  {
+    "id": "stale-between-rules",
+    "rules": [
+      "accept",
+      "not-applicable"
+    ],
+    "stop": {
+      "kind": "stale",
+      "beforeRule": 1
+    },
+    "expected": "stale",
+    "visited": 1
+  },
+  {
+    "id": "stale-at-completion",
+    "rules": [
+      "accept"
+    ],
+    "stop": {
+      "kind": "stale",
+      "beforeRule": 1
+    },
+    "expected": "stale",
+    "visited": 1
+  },
+  {
+    "id": "stale-after-completion",
+    "rules": [
+      "accept"
+    ],
+    "stop": {
+      "kind": "stale",
+      "beforeRule": 1,
+      "afterFinish": true
+    },
+    "expected": "stale",
+    "visited": 1
+  }
+]

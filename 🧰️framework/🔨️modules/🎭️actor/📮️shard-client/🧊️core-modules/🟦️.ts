@@ -8,22 +8,23 @@ export type ShardCoreModuleSeed<Module = WebAssembly.Module> = readonly [url: st
 /** 🧊️ Core modules keyed by their served URL and exact memory grant: the first holder compiles (or adopts a seed), every further holder shares the same module, and the entry is dropped with its last holder so the module, its code and every instance closure that referenced it become collectable.
  * Self-contained on purpose: the generated shard worker embeds this class's source text. */
 export class ShardCoreModules<Module = WebAssembly.Module> {
-  readonly compile: (url: string, memoryBytes: number | null) => Promise<Module>;
-  readonly entries = new Map<string, { readonly url: string; readonly memoryBytes: number | null; readonly module: Promise<Module>; ready: Module | undefined; readonly holders: Set<string> }>();
+  readonly compile: (url: string, memoryBytes: number | null, signal: AbortSignal, mode: "normal" | "deferred") => Promise<Module>;
+  readonly entries = new Map<string, { readonly url: string; readonly memoryBytes: number | null; readonly module: Promise<Module>; ready: Module | undefined; settled: boolean; readonly controller: AbortController; readonly holders: Set<string> }>();
   compilations = 0;
 
-  constructor(compile: (url: string, memoryBytes: number | null) => Promise<Module>) {
+  constructor(compile: (url: string, memoryBytes: number | null, signal: AbortSignal, mode: "normal" | "deferred") => Promise<Module>) {
     this.compile = compile;
   }
 
   /** 🧲️ Holds `url` for `holder`: an existing entry is shared, a seed is adopted without compiling, otherwise the module is compiled once. A failed compilation leaves no entry behind. */
-  acquire(holder: string, url: string, seed?: Module, memoryBytes: number | null = null): Promise<Module> {
-    const key = `${memoryBytes}:${url}`;
+  acquire(holder: string, url: string, seed?: Module, memoryBytes: number | null = null, mode: "normal" | "deferred" = "normal"): Promise<Module> {
+    const key = `${mode}:${memoryBytes}:${url}`;
     let entry = this.entries.get(key);
     if (entry === undefined) {
       if (seed === undefined) this.compilations += 1;
-      const created = { url, memoryBytes, module: seed === undefined ? this.compile(url, memoryBytes) : Promise.resolve(seed), ready: seed, holders: new Set<string>() };
-      created.module.then((module) => { created.ready = module; }, () => { if (this.entries.get(key) === created) this.entries.delete(key); });
+      const controller = new AbortController();
+      const created = { url, memoryBytes, module: seed === undefined ? this.compile(url, memoryBytes, controller.signal, mode) : Promise.resolve(seed), ready: seed, settled: seed !== undefined, controller, holders: new Set<string>() };
+      created.module.then((module) => { created.ready = module; created.settled = true; }, () => { created.settled = true; if (this.entries.get(key) === created) this.entries.delete(key); });
       this.entries.set(key, created);
       entry = created;
     }
@@ -37,6 +38,7 @@ export class ShardCoreModules<Module = WebAssembly.Module> {
     for (const [key, entry] of this.entries) {
       if (!entry.holders.delete(holder) || entry.holders.size > 0) continue;
       this.entries.delete(key);
+      if (!entry.settled) entry.controller.abort();
       released.push(entry.url);
     }
     return released;
@@ -50,7 +52,7 @@ export class ShardCoreModules<Module = WebAssembly.Module> {
   }
 
   /** 🔢️ How many holders share `url` at the specified memory grant. */
-  holders(url: string, memoryBytes: number | null = null): number {
-    return this.entries.get(`${memoryBytes}:${url}`)?.holders.size ?? 0;
+  holders(url: string, memoryBytes: number | null = null, mode: "normal" | "deferred" = "normal"): number {
+    return this.entries.get(`${mode}:${memoryBytes}:${url}`)?.holders.size ?? 0;
   }
 }

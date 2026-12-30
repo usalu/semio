@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {geometryFile,circleFile,csgFile,circularFile,hollowCircleGeometrySource,hollowCircleExtrusionSource,hollowCircleCsgSource,hollowCircleCircularSource} from './ifc-hollow-circle-overlay.ts';
+const sources=new Map([[geometryFile,hollowCircleGeometrySource(readFileSync(geometryFile,'utf8'))],[circleFile,hollowCircleExtrusionSource(readFileSync(circleFile,'utf8'))],[csgFile,hollowCircleCsgSource(readFileSync(csgFile,'utf8'))],[circularFile,hollowCircleCircularSource(readFileSync(circularFile,'utf8'))]]);
+const ts:typeof import('typescript')=createRequire(import.meta.url)('typescript'),options={target:ts.ScriptTarget.ES2024,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,allowImportingTsExtensions:true,skipLibCheck:true,strict:true,noEmit:true};
+const host=ts.createCompilerHost(options),read=host.getSourceFile.bind(host);host.getSourceFile=(name,language,onError,createNew)=>{const src=sources.get(resolve(name));return src===undefined?read(name,language,onError,createNew):ts.createSourceFile(name,src,language,true);};
+const errors=ts.getPreEmitDiagnostics(ts.createProgram([...sources.keys()],options,host));assert.equal(errors.length,0,ts.formatDiagnosticsWithColorAndContext(errors,{getCurrentDirectory:process.cwd,getCanonicalFileName:n=>n,getNewLine:()=> '\n'}));for(const [path,source] of sources)console.log(JSON.stringify({path,pre:createHash('sha256').update(readFileSync(path)).digest('hex'),post:createHash('sha256').update(source).digest('hex')}));

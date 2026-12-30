@@ -1,0 +1,11 @@
+# Frozen PoC input and renderer audit
+
+The supplemental manifest at `🗑️generated/r/🔣️input.json` lists 22 unique files. Independently hashing all 22 physical files reproduced every manifest SHA-256; a recursive inventory found exactly those 22 plus the manifest, with no unlisted files. Twenty-one match current workspace bytes; `🏢️semio-tech/🎡️play/🎨️globals.css` differs. No inference about the cause of the CSS difference is made here.
+
+The manifest names capture `/Users/ueli/.l/3f08/c/5e66185ef167`, whose metadata reports digest `5e66185ef167d2e832872934a27dcdfbaba2ba340adcbe5b88cd38a08ee94511` and 200883 files. Its selection excludes `🏢️semio-tech`; none of the 22 supplemental files occurs in that capture tree. Their manifest verifies frozen bytes but does not independently bind them to the snapshot rows or establish a single captured site/component source cut.
+
+The snapshot's own component descriptors give appChannelVersion 27 for Flow extensions List, Brep, Text, Primitive, Draw and Math, and 25 for BIM, Dictionary and Logic. Thus 27 is supported for the named set, not a universal snapshot channel. The actual generated Procedural/Flow descriptors and host channel must be checked when built; these source descriptors alone do not verify runtime protocol compatibility.
+
+The captured Canvas runtime-asset contract requires seven installed files in order: Libertinus Math regular, Serif regular, Serif italic, Mono regular, NotoColorEmoji subset, MapLabelSans, and icon shortcodes JSON. The host serves four channel trees (compiler fonts, Canvas fonts, icon pack, optional Noto Emoji outline); guest package-asset trees are separately staged for the nonoptional channels. See captured `🧰️framework/🔨️modules/🖼️canvas/🔌️runtime-assets/🟦️.ts` and `🚚️staging/🟦️.ts`. These assets and staging are separate from compiled flow and renderer Wasms; the currently inspected job logs do not establish that they were staged from this capture. Confirm the canvas runtime-asset stage and its artifact receipts as well as the separate infinite fonts pack before assembling; no exact-cut staged products were validated in this audit.
+
+No build or browser was run. The file inventory and descriptor reads are point-in-time checks and do not establish the completion of the running jobs.

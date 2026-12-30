@@ -112,3 +112,53 @@ fn every_signature_window_speaks_both_languages_and_raises_no_document_command()
         }
     }
 }
+
+fn property_names(schema: &Value, names: &mut Vec<String>) {
+    match schema {
+        Value::Object(entries) => {
+            names.extend(schema["properties"].as_object().into_iter().flatten().map(|(name, _)| name.clone()));
+            entries.values().for_each(|child| property_names(child, names));
+        }
+        Value::Array(items) => items.iter().for_each(|child| property_names(child, names)),
+        _ => {}
+    }
+}
+
+fn texts(node: &Value, out: &mut Vec<String>) {
+    match node {
+        Value::String(text) => out.push(text.clone()),
+        Value::Object(entries) => entries.iter().filter(|(name, _)| *name != "key").for_each(|(_, child)| texts(child, out)),
+        Value::Array(items) => items.iter().for_each(|child| texts(child, out)),
+        _ => {}
+    }
+}
+
+/// 🏷️ A visitor reads every field by its label and every choice by its words, never by the stored key or token.
+#[test]
+fn no_signature_window_shows_a_stored_field_name_or_choice_token() {
+    let schema: Value = serde_json::from_str(include_str!("../../../🧬️schema/📸️snapshot/🔣️.json")).expect("snapshot schema");
+    let mut stored = Vec::new();
+    property_names(&schema, &mut stored);
+    stored.retain(|name| name.contains(char::is_uppercase));
+    assert!(stored.iter().any(|name| name == "tOpWinterC"), "the schema names its fields");
+    for window in fixture()["signatureWindows"].as_array().expect("windows") {
+        let role = window["role"].as_str().expect("role");
+        let fields = window["fields"].as_array().expect("fields");
+        assert!(!fields.is_empty(), "{role} lists its fields");
+        for (key, locale) in [("en", Locale::En), ("de", Locale::De)] {
+            let mut read = Vec::new();
+            texts(&serde_json::from_str(&shown(role, locale)).expect("projection json"), &mut read);
+            for field in fields {
+                let (name, label) = (field["key"].as_str().expect("key"), field[key].as_str().expect("label"));
+                assert!(read.iter().any(|text| text == label || text.starts_with(&format!("{label} ("))), "{role} in {key} labels {name} as {label}: {read:?}");
+                assert!(read.iter().all(|text| text != name), "{role} in {key} shows {name}");
+                for choice in field_meta::din16798_field_meta(&format!("zones[0].{name}")).and_then(|meta| meta.choices()).into_iter().flatten().filter(|choice| choice.value.contains('_')) {
+                    assert!(read.iter().all(|text| text != choice.value), "{role} in {key} shows {}", choice.value);
+                }
+            }
+            for name in &stored {
+                assert!(read.iter().all(|text| text != name && !text.starts_with(&format!("{name} ("))), "{role} in {key} shows {name}");
+            }
+        }
+    }
+}

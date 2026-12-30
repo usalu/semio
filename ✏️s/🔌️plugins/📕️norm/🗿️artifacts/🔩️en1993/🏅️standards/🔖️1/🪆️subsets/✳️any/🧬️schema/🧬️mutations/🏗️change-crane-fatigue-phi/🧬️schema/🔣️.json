@@ -31,6 +31,7 @@
     },
     "newFatiguePhi": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Fatigue dynamic factor Φ_fat",

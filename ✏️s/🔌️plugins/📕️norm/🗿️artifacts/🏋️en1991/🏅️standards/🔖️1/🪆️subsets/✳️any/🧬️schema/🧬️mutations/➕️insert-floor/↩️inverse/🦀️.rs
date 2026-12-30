@@ -4,10 +4,10 @@ use crate::insert_floor::InsertFloor;
 use crate::remove_floor::RemoveFloor;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &InsertFloor, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::remove_floor::RemoveFloor> {
+pub fn inverse<Op>(payload: &InsertFloor, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<RemoveFloor> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 
-fn previous(payload: &InsertFloor, base: &En1991Snapshot) -> Option<RemoveFloor> {
+fn previous(payload: &InsertFloor, _base: &En1991Snapshot) -> Option<RemoveFloor> {
     Some(RemoveFloor { id: payload.item.id.clone() })
 }

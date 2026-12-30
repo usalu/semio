@@ -1,0 +1,5 @@
+# Retained source retry classification
+
+Run 20261227T024456982Z-60902-a945pv failed with `process.source.unresolved-module` in its held source cut, then Nx retried the same explicit snapshot root. The churn refusal table explicitly classifies the literal `source.unresolved-module` as `unadmitted-source` / `reobserve`; that marker alone is sufficient to trigger retry. Separate live edits are not necessary to explain the observed classification.
+
+The generic Nx settlement input is `{code, tail, sender?}` and bootstrap supplies invocation arguments only as a display label. It does not carry an authenticated task-level source boundary or a structured terminal cause tied to a retained cut. Inferring authority from arbitrary forwarded argument text, or globally marking unresolved modules fatal, would respectively trust unproven input or break legitimate live-source retry. A correct narrow fix needs a bounded authenticated terminal record carrying the failure key and proved source-generation identity, with tests for held versus live sources, unrelated failed tasks, stale implementations, truncation and spoofed text. No source change or competing graph was made.

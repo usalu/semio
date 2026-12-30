@@ -1,0 +1,83 @@
+[
+  {
+    "case": "success",
+    "state": "finished",
+    "code": 0,
+    "childCode": 0,
+    "pid": 42,
+    "expectedPid": 42,
+    "match": true,
+    "valid": true
+  },
+  {
+    "case": "missing-index",
+    "state": "failed",
+    "code": 1,
+    "childCode": 1,
+    "pid": 42,
+    "expectedPid": 42,
+    "match": true,
+    "valid": true,
+    "missing": "gltf"
+  },
+  {
+    "case": "cancelled",
+    "state": "cancelled",
+    "code": 130,
+    "childCode": 130,
+    "pid": 42,
+    "expectedPid": 42,
+    "match": true,
+    "valid": true
+  },
+  {
+    "case": "other-process",
+    "state": "finished",
+    "code": 0,
+    "childCode": 0,
+    "pid": 41,
+    "expectedPid": 42,
+    "match": true,
+    "valid": false
+  },
+  {
+    "case": "wrong-command",
+    "state": "finished",
+    "code": 0,
+    "childCode": 0,
+    "pid": 42,
+    "expectedPid": 42,
+    "match": false,
+    "valid": false
+  },
+  {
+    "case": "running",
+    "state": "running",
+    "code": 0,
+    "childCode": 0,
+    "pid": 42,
+    "expectedPid": 42,
+    "match": true,
+    "valid": false
+  },
+  {
+    "case": "wrong-status",
+    "state": "finished",
+    "code": 1,
+    "childCode": 1,
+    "pid": 42,
+    "expectedPid": 42,
+    "match": true,
+    "valid": false
+  },
+  {
+    "case": "wrong-exit",
+    "state": "failed",
+    "code": 1,
+    "childCode": 2,
+    "pid": 42,
+    "expectedPid": 42,
+    "match": true,
+    "valid": false
+  }
+]

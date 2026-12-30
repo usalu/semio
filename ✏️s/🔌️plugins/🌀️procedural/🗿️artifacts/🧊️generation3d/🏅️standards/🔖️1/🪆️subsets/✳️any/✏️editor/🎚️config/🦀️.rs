@@ -48,15 +48,15 @@ impl semio_framework_value_native_owned::native_decoding::owned::NativeDefault f
     }
 }
 
-pub fn default_preview_cam_pos() -> [f64; 3] {
+pub const fn default_preview_cam_pos() -> [f64; 3] {
     [4.0, -4.0, 3.0]
 }
 
-pub fn default_preview_cam_target() -> [f64; 3] {
+pub const fn default_preview_cam_target() -> [f64; 3] {
     [0.0, 0.0, 0.0]
 }
 
-pub fn default_preview_fov() -> f64 {
+pub const fn default_preview_fov() -> f64 {
     45.0
 }
 

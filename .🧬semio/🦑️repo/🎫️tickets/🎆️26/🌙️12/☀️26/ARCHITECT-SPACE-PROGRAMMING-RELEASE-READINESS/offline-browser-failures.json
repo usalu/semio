@@ -1,0 +1,15 @@
+{
+  "origin": "http://127.0.0.1:49153",
+  "cases": [
+    ["Chromium console before request", "chromium", [["console", "http://127.0.0.1:49153/probe", "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"], ["request", "http://127.0.0.1:49153/probe", "net::ERR_INTERNET_DISCONNECTED"]], [], []],
+    ["WebKit request before console", "webkit", [["request", "http://127.0.0.1:49153/asset", "WebKit encountered an internal error"], ["console", "http://127.0.0.1:49153/asset", "Failed to load resource: WebKit encountered an internal error"]], [], []],
+    ["Match each report only once", "webkit", [["console", "http://127.0.0.1:49153/asset", "Failed to load resource: WebKit encountered an internal error"], ["request", "http://127.0.0.1:49153/asset", "WebKit encountered an internal error"], ["console", "http://127.0.0.1:49153/asset", "Failed to load resource: WebKit encountered an internal error"]], [], ["Failed to load resource: WebKit encountered an internal error"]],
+    ["Keep failure at a different URL", "webkit", [["request", "http://127.0.0.1:49153/asset", "WebKit encountered an internal error"], ["console", "http://127.0.0.1:49153/probe", "Failed to load resource: WebKit encountered an internal error"]], [], ["Failed to load resource: WebKit encountered an internal error"]],
+    ["Keep trailing application errors", "chromium", [["request", "http://127.0.0.1:49153/probe", "net::ERR_INTERNET_DISCONNECTED"], ["console", "http://127.0.0.1:49153/probe", "Unexpected app error"]], [1], []],
+    ["Keep other-origin signals for the caller policy", "webkit", [["request", "https://outside.invalid/a", "WebKit encountered an internal error"], ["console", "https://outside.invalid/a", "Failed to load resource: WebKit encountered an internal error"]], [0, 1], []],
+    ["Only accept the selected engine’s observed failure", "webkit", [["request", "http://127.0.0.1:49153/probe", "net::ERR_INTERNET_DISCONNECTED"], ["console", "http://127.0.0.1:49153/probe", "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"]], [0, 1], []],
+    ["A request may have no console report", "chromium", [["request", "http://127.0.0.1:49153/probe", "net::ERR_INTERNET_DISCONNECTED"]], [], []],
+    ["Keep missing and malformed console locations", "chromium", [["console", "", "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"], ["console", "invalid url", "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"]], [0, 1], []],
+    ["Unmeasured engine stays strict", "firefox", [["request", "http://127.0.0.1:49153/probe", "net::ERR_INTERNET_DISCONNECTED"], ["console", "http://127.0.0.1:49153/probe", "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"]], [0, 1], []]
+  ]
+}

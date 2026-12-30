@@ -10,6 +10,8 @@ import { openPortableArchiveBlobV1 } from "../../../../../../../🧰️framework
 import { BYTE_CONTENT_TREE } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️blob/🌳️closure/🧱️bytes/🟦️.ts";
 import { byteLink, parseByteFileUrl, readByteFile } from "../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import fixture from "./🔣️stored-mesh-release.json" with { type: "json" };
+import { savedDocument, savedDocumentReceipt } from "./🧪️browser-saved-document.ts";
+import { exportCatalogFromTransfer } from "./🧪️catalog-transfer-download.ts";
 
 const vertexCount = fixture.columns * fixture.rows * 3;
 const componentCount = vertexCount * 3;
@@ -162,7 +164,7 @@ async function command(page: Page, world: Locator, label: string, verb: string) 
   await page.keyboard.press("ControlOrMeta+P");
   const palette = page.getByRole("dialog").filter({ has: page.getByRole("combobox") });
   await palette.getByRole("combobox").fill(label);
-  return palette.locator(`[data-command-item-id$=".${verb}"]`);
+  return palette.locator(`[data-command-item-id="${verb}"], [data-command-item-id$=".${verb}"]`);
 }
 
 async function chooseFile(page: Page, action: Locator, file: FilePick) {
@@ -223,43 +225,15 @@ async function storedMesh(page: Page, world: Locator, expected?: string): Promis
   return mesh;
 }
 
-async function savedDocument(page: Page, hashes: string[]): Promise<string> {
-  const end = Date.now() + 20_000;
-  let observed: { id: string | null; recorded: boolean } | undefined;
-  while (Date.now() < end) {
-    observed = await page.evaluate(async expected => {
-      const id = localStorage.getItem("semio-local-documents:last");
-      if (!id) return { id, recorded: false };
-      const request = <T>(task: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
-        task.onsuccess = () => resolve(task.result);
-        task.onerror = () => reject(task.error);
-      });
-      const db = await request(indexedDB.open("semio-local-documents"));
-      try {
-        if (!db.objectStoreNames.contains("references")) return { id, recorded: false };
-        const records = db.transaction(["heads", "references"]);
-        const [head, refs] = await Promise.all([
-          request(records.objectStore("heads").get([id])),
-          request(records.objectStore("references").get([id])),
-        ]);
-        return { id, recorded: head !== undefined && Array.isArray(refs) && expected.every(hash => refs.includes(hash)) };
-      } finally {
-        db.close();
-      }
-    }, hashes);
-    if (observed.id !== null && observed.recorded) return observed.id;
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-  throw new Error(`The active browser document never recorded the complete imported mesh: ${JSON.stringify(observed)}`);
-}
-
 async function download(page: Page, world: Locator, label: string, verb: string): Promise<FilePick> {
   const action = await command(page, world, label, verb);
   await action.waitFor({ timeout: 15_000 });
-  const pending = page.waitForEvent("download", { timeout: 45_000 });
-  void pending.catch(() => undefined);
-  await action.click();
-  const completed = await pending;
+  const completed = verb === "exportSnapshot" ? await exportCatalogFromTransfer(page, action) : await (async () => {
+    const pending = page.waitForEvent("download", { timeout: 45_000 });
+    void pending.catch(() => undefined);
+    await action.click();
+    return pending;
+  })();
   const path = await completed.path();
   assert.ok(path);
   const name = completed.suggestedFilename();
@@ -268,7 +242,7 @@ async function download(page: Page, world: Locator, label: string, verb: string)
 
 async function verifyMeshArchive(bytes: Buffer, url: string, original: Buffer): Promise<string[]> {
   const signal = new AbortController().signal;
-  const portable = await openPortableArchiveBlobV1(new Blob([bytes]), { signal });
+  const portable = await openPortableArchiveBlobV1(new Blob([Uint8Array.from(bytes)]), { signal });
   const reference = parseByteFileUrl(url);
   assert.ok(reference);
   const root = byteLink(reference);
@@ -292,12 +266,16 @@ async function consumeCatalog(page: Page, reader: Page, model: Buffer, origin: U
   const mount = async (target: Page) => {
     assert.ok((await target.goto(destination.href))?.ok());
     await target.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
-    await target.locator("[data-semio-document-switch]").waitFor({ state: "hidden", timeout: 45_000 });
     const mounted = target.locator(selector).first();
     await mounted.locator("canvas").first().waitFor({ timeout: 45_000 });
+    await target.locator("[data-semio-transient-notice]").filter({ hasText: /Opening example/ })
+      .waitFor({ state: "hidden", timeout: 45_000 });
+    await target.locator("[data-semio-document-switch], [data-semio-browser-document-opening]").first()
+      .waitFor({ state: "hidden", timeout: 45_000 });
     return mounted;
   };
   const world = await mount(page);
+  const prior = await savedDocumentReceipt(page, []);
   const baseline = await world.evaluate(node =>
     JSON.parse(node.getAttribute("data-instances-json") ?? "[]").map((row: { id: string }) => row.id) as string[]);
   assert.ok(baseline.length > 0);
@@ -320,13 +298,14 @@ async function consumeCatalog(page: Page, reader: Page, model: Buffer, origin: U
     return mesh && instances.find(instance => instance.meshId === mesh.id && !instance.provisional &&
       !baseline.includes(instance.id) && (positions === null || instance.id in positions));
   }, { selector, board, baseline, reference }, { timeout: 45_000 });
-  const placedId = (await placed.jsonValue()).id;
-  assert.ok(placedId);
+  const instance = await placed.jsonValue();
+  assert.ok(instance, "Puzzle must place the imported retained representation");
+  const placedId = instance.id;
   const diagnostics = world.locator('[data-slot="world-mesh-failed"]');
   await diagnostics.waitFor({ state: "attached", timeout: 20_000 });
   await world.getByRole("progressbar", { name: "Loading meshes" }).waitFor({ state: "hidden", timeout: 30_000 });
   assert.equal(await diagnostics.getAttribute("data-failed-meshes"), "0");
-  const saved = await savedDocument(page, hashes);
+  const { id: saved } = await savedDocumentReceipt(page, hashes, prior);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
   const waitForPlacement = (target: Page) => target.waitForFunction(({ selector, reference, placedId }) => {
@@ -353,6 +332,61 @@ async function consumeCatalog(page: Page, reader: Page, model: Buffer, origin: U
   await reopened.waitFor({ state: "attached", timeout: 20_000 });
   await separateWorld.getByRole("progressbar", { name: "Loading meshes" }).waitFor({ state: "hidden", timeout: 30_000 });
   assert.equal(await reopened.getAttribute("data-failed-meshes"), "0");
+
+  const context = page.context();
+  const activeDocument = async (library: Locator) => {
+    const active = library.locator('[data-semio-action="open"][aria-current="true"]');
+    await active.waitFor({ timeout: 30_000 });
+    return active.locator('xpath=ancestor::*[@data-semio-document-id][1]').getAttribute("data-semio-document-id");
+  };
+  const showLibrary = async (target: Page, activeWorld: Locator) => {
+    await (await command(target, activeWorld, "Documents", "documents.show")).click({ timeout: 15_000 });
+    const library = target.locator("[data-semio-document-library]");
+    await library.waitFor({ timeout: 30_000 });
+    return library;
+  };
+  const oldLibrary = await showLibrary(page, world);
+  assert.equal(await activeDocument(oldLibrary), saved);
+  await oldLibrary.locator('[data-semio-action="create"]').click({ timeout: 15_000 });
+  await oldLibrary.waitFor({ state: "hidden", timeout: 30_000 });
+  await page.locator("[data-semio-document-switch]").waitFor({ state: "hidden", timeout: 45_000 });
+  await page.waitForFunction(previous => {
+    const current = localStorage.getItem("semio-local-documents:last");
+    return current !== null && current !== previous;
+  }, saved, { timeout: 30_000 });
+  const blank = await savedDocumentReceipt(page, []);
+  await page.close();
+
+  const fresh = await context.newPage();
+  const browserErrors: string[] = [];
+  fresh.on("pageerror", error => browserErrors.push(error.message));
+  try {
+    const freshWorld = await mount(fresh);
+    assert.equal((await savedDocumentReceipt(fresh, [])).id, blank.id);
+    assert.equal(await freshWorld.evaluate((view, url) =>
+      JSON.parse(view.getAttribute("data-meshes-json") ?? "[]").some((mesh: MeshProjection) => mesh.url === url), reference), false);
+    const library = await showLibrary(fresh, freshWorld);
+    assert.equal(await activeDocument(library), blank.id);
+    await context.setOffline(true);
+    await fresh.waitForFunction(() => !navigator.onLine);
+    const document = library.locator(`[data-semio-document-id=${JSON.stringify(saved)}]`);
+    await document.locator('[data-semio-action="open"]').click({ timeout: 15_000 });
+    await library.waitFor({ state: "hidden", timeout: 30_000 });
+    await fresh.locator("[data-semio-document-switch]").waitFor({ state: "hidden", timeout: 45_000 });
+    await waitForPlacement(fresh);
+    assert.equal(await savedDocument(fresh, hashes), saved);
+    const restored = freshWorld.locator('[data-slot="world-mesh-failed"]');
+    await restored.waitFor({ state: "attached", timeout: 20_000 });
+    await freshWorld.getByRole("progressbar", { name: "Loading meshes" }).waitFor({ state: "hidden", timeout: 30_000 });
+    assert.equal(await restored.getAttribute("data-failed-meshes"), "0");
+    const offlineArchive = await download(fresh, freshWorld, "Export", "exportArtifactDocument");
+    assert.deepEqual((await verifyMeshArchive(offlineArchive.buffer, reference, model)).sort(), hashes.slice().sort());
+    assert.deepEqual(browserErrors, []);
+    console.log(JSON.stringify({ route, puzzleOfflineReopened: saved, placedId, reference, meshBytes: model.length }));
+  } finally {
+    await context.setOffline(false);
+    await fresh.close();
+  }
 }
 
 const input = modelBytes();
@@ -373,7 +407,10 @@ const consumers = process.env.SEMIO_STORED_MESH_PUZZLE3D || process.env.SEMIO_ST
   block3d: new URL(process.env.SEMIO_STORED_MESH_PUZZLE3D ?? ""),
   block5d: new URL(process.env.SEMIO_STORED_MESH_PUZZLE5D ?? ""),
 } : undefined;
-for (const consumer of Object.values(consumers ?? {})) assert.equal(consumer.hostname, "127.0.0.1");
+for (const consumer of Object.values(consumers ?? {})) {
+  assert.equal(consumer.hostname, "127.0.0.1");
+  assert.notEqual(consumer.origin, origin.origin, "The Puzzle adopter must have separate origin storage");
+}
 const browser = await chromium.launch({ channel: process.argv[3] });
 const failures: unknown[] = [];
 try {
@@ -412,7 +449,7 @@ try {
       assert.deepEqual(await storedMesh(reopened, freshWorld, mesh.url), mesh);
       let catalogBytes: number | undefined;
       if (consumers) {
-        const catalog = await download(reopened, freshWorld, "Export Puzzle Catalog", "exportPuzzleCatalog");
+        const catalog = await download(reopened, freshWorld, "Export", "exportSnapshot");
         checkCatalogArchive(catalog, route, input);
         catalogBytes = catalog.buffer.length;
         const consumer = await browser.newContext({ locale: "en-US", acceptDownloads: true, viewport: { width: 1440, height: 900 } });

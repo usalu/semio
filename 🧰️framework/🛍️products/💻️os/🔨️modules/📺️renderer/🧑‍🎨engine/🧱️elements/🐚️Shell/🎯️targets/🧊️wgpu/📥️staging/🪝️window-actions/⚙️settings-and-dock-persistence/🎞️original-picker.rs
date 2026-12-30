@@ -23,7 +23,7 @@ impl WindowActionsCtx<'_> {
         }
         changed
     }
-    pub(super) fn queue_original_media(&mut self, controller: &str, args: Option<&DslValue>, accept: &str, owner: &(String, u32), operation: Option<u64>) -> bool {
+    pub(super) fn queue_original_media(&mut self, controller: &str, args: Option<&DslValue>, accept: &str, owner: &(String, u32), operation: Option<u64>, _command_receipt: Option<(u64, u64)>) -> bool {
         let Some(args) = args.filter(|args| args.get("originalMedia").is_some()) else { return false; };
         let found = self.docs.session.iter().chain(self.docs.spawned_session.iter())
             .filter(|session| session.app.controller_id == controller && session.plugin_id == owner.0 && session.instance_id == owner.1)

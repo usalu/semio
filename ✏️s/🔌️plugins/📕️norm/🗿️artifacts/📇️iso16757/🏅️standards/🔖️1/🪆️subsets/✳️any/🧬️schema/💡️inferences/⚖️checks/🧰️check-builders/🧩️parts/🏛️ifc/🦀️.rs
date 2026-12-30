@@ -9,9 +9,15 @@ use std::collections::BTreeMap;
 mod properties;
 #[path = "📜️stream.rs"]
 mod stream;
+#[path = "🚫️refusals.rs"]
+mod refusals;
+#[path = "🧭️walk.rs"]
+mod walk;
+pub use refusals::{IfcLibraryError, IfcNotice, ifc_notices};
+pub use walk::{IfcCatalogueOrders, IfcCatalogueWalk, IfcNote, IfcOrder};
 
 /// 🆔 IFC compressed identifier derived from the source namespace and record key.
-fn global_id(catalogue_id: &str, role: &str, id: &str) -> V {
+fn global_digits(catalogue_id: &str, role: &str, id: &str) -> [u8; 22] {
     const ALPHABET: &[u8; 64] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$";
     let mut hash = Sha256::default();
     for part in ["semio.iso16757.ifc4", catalogue_id, role, id] {
@@ -27,7 +33,11 @@ fn global_id(catalogue_id: &str, role: &str, id: &str) -> V {
         *digit = ALPHABET[(number & 63) as usize];
         number >>= 6;
     }
-    V::Str(digits.into_iter().map(char::from).collect())
+    digits
+}
+
+fn global_id(catalogue_id: &str, role: &str, id: &str) -> V {
+    V::Str(global_digits(catalogue_id, role, id).into_iter().map(char::from).collect())
 }
 
 /// 📏 Maximum UTF-8 bytes accepted for one exported identifier or label.
@@ -39,66 +49,16 @@ fn input_limit(value: &str, field: &'static str, maximum: usize) -> Result<(), I
     if value.len() > maximum { Err(IfcLibraryError::InputLimit { field, maximum }) } else { Ok(()) }
 }
 
-/// 🚧 A catalogue value that the IFC4 library cannot represent.
-#[derive(Debug)]
-pub enum IfcLibraryError {
-    Label(String),
-    ManufacturerId(String),
-    ManufacturerName(String),
-    ClassId(String),
-    SeriesId(String),
-    ProductId(String),
-    ProductMembership(String),
-    PropertyDefinitionId(String),
-    PropertyValue(String),
-    IndexStopped,
-    OutputLimit(String),
-    StreamingState,
-    StreamingOutputLimit,
-    InputLimit { field: &'static str, maximum: usize },
-}
-
-impl IfcLibraryError {
-    /// 🌐 Localized descriptions include the source value that needs correction.
-    pub fn messages(&self) -> (String, String) {
-        let (en, de, value) = match self {
-            Self::Label(value) => ("An IFC label must contain between 1 and 255 characters", "Eine IFC-Bezeichnung muss zwischen 1 und 255 Zeichen enthalten", value),
-            Self::ManufacturerId(value) => ("The manufacturer identifier must contain between 1 and 255 characters for IFC export", "Für den IFC-Export muss die Herstellerkennung zwischen 1 und 255 Zeichen enthalten", value),
-            Self::ManufacturerName(value) => ("The preferred manufacturer name must contain between 1 and 255 characters for IFC export", "Für den IFC-Export muss der bevorzugte Herstellername zwischen 1 und 255 Zeichen enthalten", value),
-            Self::ClassId(value) => ("Missing or duplicate catalogue class ID", "Fehlende oder doppelte Katalogklassenkennung", value),
-            Self::SeriesId(value) => ("Duplicate catalogue series ID", "Doppelte Katalogserienkennung", value),
-            Self::ProductId(value) => ("Duplicate catalogue product ID", "Doppelte Katalogproduktkennung", value),
-            Self::ProductMembership(value) => ("Missing class or series for catalogue product", "Fehlende Klasse oder Serie für Katalogprodukt", value),
-            Self::PropertyDefinitionId(value) => ("Duplicate catalogue property definition ID", "Doppelte Katalogmerkmalskennung", value),
-            Self::PropertyValue(value) => ("Invalid or duplicate static value for an exported property", "Ungültiger oder doppelter statischer Wert eines exportierten Merkmals", value),
-            Self::OutputLimit(value) => ("The IFC export exceeds the output byte limit", "Der IFC-Export überschreitet die Ausgabebytegrenze", value),
-            Self::InputLimit { field, maximum } => {
-                let german = match *field {
-                    "label" => "Bezeichnung", "catalogue ID" => "Katalogkennung", "manufacturer ID" => "Herstellerkennung",
-                    "manufacturer name" => "Herstellername", "dictionary ID" => "Wörterbuchkennung", "dictionary version" => "Wörterbuchversion",
-                    "class ID" => "Klassenkennung", "series ID" => "Serienkennung", "series class ID" => "Klassenkennung der Serie",
-                    "product ID" => "Produktkennung", "product series ID" => "Serienkennung des Produkts",
-                    "property definition ID" => "Merkmalskennung", "property description" => "Merkmalsbeschreibung",
-                    "shared property ID" => "gemeinsame Merkmalskennung", "static property ID" => "statische Merkmalskennung",
-                    "property text" => "Merkmalstext", _ => "Eingabe",
-                };
-                return (format!("The IFC export input exceeds its byte limit ({field}, maximum {maximum} bytes)."),
-                    format!("Die IFC-Exporteingabe überschreitet ihre Bytegrenze ({german}, höchstens {maximum} Bytes)."));
-            },
-            Self::StreamingOutputLimit => return ("The IFC output exceeds the admitted byte limit.".into(), "Die IFC-Ausgabe überschreitet die zugelassene Bytegrenze.".into()),
-            Self::StreamingState => return ("The IFC byte stream is not ready for this operation.".into(), "Der IFC-Bytestrom ist für diesen Vorgang nicht bereit.".into()),
-            Self::IndexStopped => return ("The IFC catalogue index has stopped after an error.".into(), "Der IFC-Katalogindex wurde nach einem Fehler gestoppt.".into()),
-        };
-        (format!("{en} ({value:?})."), format!("{de} ({value:?})."))
-    }
-}
-
-fn label(name: &str) -> Result<V, IfcLibraryError> {
+fn label_text(name: &str) -> Result<&str, IfcLibraryError> {
     input_limit(name, "label", IFC_IDENTIFIER_BYTES)?;
     if name.trim().is_empty() || name.chars().count() > 255 {
         return Err(IfcLibraryError::Label(name.into()));
     }
-    Ok(V::Str(name.into()))
+    Ok(name)
+}
+
+fn label(name: &str) -> Result<V, IfcLibraryError> {
+    Ok(V::Str(label_text(name)?.into()))
 }
 
 fn refs(ids: impl IntoIterator<Item = u64>) -> V {
@@ -153,6 +113,7 @@ pub struct IfcCatalogueIndex<S: IfcCatalogueSource> {
     series: BTreeMap<String, usize>,
     products: BTreeMap<String, usize>,
     definitions: BTreeMap<String, usize>,
+    documents: BTreeMap<String, usize>,
     next: usize,
     failed: bool,
 }
@@ -160,7 +121,7 @@ pub struct IfcCatalogueIndex<S: IfcCatalogueSource> {
 impl<S: IfcCatalogueSource> IfcCatalogueIndex<S> {
     /// 🏗️ Starts without traversing the catalogue.
     pub fn new(source: S) -> Self {
-        Self { source, classes: BTreeMap::new(), series: BTreeMap::new(), products: BTreeMap::new(), definitions: BTreeMap::new(), next: 0, failed: false }
+        Self { source, classes: BTreeMap::new(), series: BTreeMap::new(), products: BTreeMap::new(), definitions: BTreeMap::new(), documents: BTreeMap::new(), next: 0, failed: false }
     }
 
     /// ⏭️ Processes at most `budget` rows; an error permanently stops this index.
@@ -169,7 +130,8 @@ impl<S: IfcCatalogueSource> IfcCatalogueIndex<S> {
         let classes = c.product_classes.len();
         let series = classes + c.product_series.len();
         let definitions = series + c.property_definitions.len();
-        let total = definitions + c.products.len();
+        let products = definitions + c.products.len();
+        let total = products + c.descriptive_objects.len();
         if self.failed {
             return Err(IfcLibraryError::IndexStopped);
         }
@@ -189,7 +151,7 @@ impl<S: IfcCatalogueSource> IfcCatalogueIndex<S> {
                 let row = &c.property_definitions[n - series];
                 input_limit(&row.id, "property definition ID", IFC_IDENTIFIER_BYTES)?;
                 if self.definitions.insert(row.id.clone(), n - series).is_some() { Err(IfcLibraryError::PropertyDefinitionId(row.id.clone())) } else { Ok(()) }
-            } else {
+            } else if n < products {
                 let i = n - definitions;
                 let row = &c.products[i];
                 input_limit(&row.id, "product ID", IFC_IDENTIFIER_BYTES)?;
@@ -199,6 +161,13 @@ impl<S: IfcCatalogueSource> IfcCatalogueIndex<S> {
                 } else if self.series.get(row.series_id.as_str()).and_then(|i| self.classes.get(c.product_series[*i].class_id.as_str())).is_none() {
                     Err(IfcLibraryError::ProductMembership(row.id.clone()))
                 } else { Ok(()) }
+            } else {
+                let i = n - products;
+                let row = &c.descriptive_objects[i];
+                input_limit(&row.id, "document ID", IFC_IDENTIFIER_BYTES)?;
+                input_limit(&row.uri, "document URI", IFC_TEXT_BYTES)?;
+                input_limit(&row.media_type, "document media type", IFC_IDENTIFIER_BYTES)?;
+                if row.id.trim().is_empty() || row.uri.trim().is_empty() || row.media_type.trim().is_empty() || row.language.is_some() || row.checksum.is_some() || self.documents.insert(row.id.clone(), i).is_some() { Err(IfcLibraryError::Document(row.id.clone())) } else { label(&row.id)?; label(&row.media_type)?; Ok(()) }
             } })();
             if let Err(error) = result {
                 self.failed = true;
@@ -250,7 +219,7 @@ pub fn export_ifc_step(catalogue: &Catalogue) -> Result<String, IfcLibraryError>
 /// 📍 Stage of a retained IFC catalogue projection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[derive(semio_framework_value::RetireOwned)]
-pub enum IfcProjectionPhase { Index, Context, Classes, Products, Memberships, Declaration, Complete, Failed }
+pub enum IfcProjectionPhase { Index, Context, Documents, Classes, Products, Memberships, Declaration, Complete, Failed }
 
 /// 📊 Completed projection work units and the current phase.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -284,7 +253,7 @@ impl<S: IfcCatalogueSource> IfcProjection<S> {
     /// 🌱 Creates an empty projection without traversing the catalogue.
     pub fn new(source: S) -> Self {
         let catalogue = source.catalogue();
-        let total = catalogue.product_classes.len() * 3 + catalogue.product_series.len() + catalogue.property_definitions.len() + catalogue.products.len() * 2 + 2;
+        let total = catalogue.product_classes.len() * 3 + catalogue.product_series.len() + catalogue.property_definitions.len() + catalogue.products.len() * 2 + catalogue.descriptive_objects.len() * 2 + 2;
         Self { index: IfcCatalogueIndex::new(source), phase: IfcProjectionPhase::Index, processed: 0, total, builder: Some(Part21Builder::new()), properties: None, pending_product: None, retired_properties: Vec::new(), pending_membership: None, pending_declaration: None, retired_references: Vec::new(), library: 0, definitions: Vec::new(), groups: BTreeMap::new(), document: None }
     }
 
@@ -363,7 +332,20 @@ impl<S: IfcCatalogueSource> IfcProjection<S> {
     };
                     self.library = library;
                     self.properties = Some(properties::CatalogueProperties::from_index(std::mem::take(&mut self.index.definitions), dictionary));
-                    self.phase = IfcProjectionPhase::Classes;
+                    self.phase = IfcProjectionPhase::Documents;
+                    self.processed += 1;
+                    budget -= 1;
+                }
+                IfcProjectionPhase::Documents => {
+                    let Some((id, index)) = self.index.documents.pop_first() else { self.phase = IfcProjectionPhase::Classes; continue };
+                    let catalogue = self.index.source.catalogue();
+                    let row = &catalogue.descriptive_objects[index];
+                    let builder = self.builder.as_mut().expect("projection builder");
+                    let info = builder.alloc("IFCDOCUMENTINFORMATION", vec![
+                        label(&id)?, label(&id)?, V::Unset, V::Unset, V::Unset, V::Unset, V::Unset, V::Unset, V::Unset, V::Unset, V::Unset, V::Unset, label(&row.media_type)?, V::Unset, V::Unset, V::Unset, V::Unset,
+                    ]);
+                    let reference = builder.alloc("IFCDOCUMENTREFERENCE", vec![V::Str(row.uri.clone()), label(&id)?, V::Unset, V::Unset, V::Ref(info)]);
+                    builder.alloc("IFCRELASSOCIATESDOCUMENT", vec![global_id(&catalogue.id.0, "document", &id), V::Unset, V::Unset, V::Unset, refs([self.library]), V::Ref(reference)]);
                     self.processed += 1;
                     budget -= 1;
                 }
@@ -712,12 +694,25 @@ mod tests {
         let duration_unit = duration_definition.unit.as_mut().unwrap();
         duration_unit.dimension = semio_s_artifact_norm_iso16757_model::DimensionSignature::TIME;
         duration_unit.si_factor = 60.0;
-        catalogue.property_definitions.extend([area_definition, volume_definition, mass_definition, duration_definition]);
+        let mut temperature_definition = duration_definition.clone();
+        temperature_definition.id = "temperature".into();
+        let temperature_unit = temperature_definition.unit.as_mut().unwrap();
+        temperature_unit.symbol = "°C".into();
+        temperature_unit.dimension = semio_s_artifact_norm_iso16757_model::DimensionSignature::TEMPERATURE;
+        temperature_unit.si_factor = 1.0;
+        let mut pressure_definition = temperature_definition.clone();
+        pressure_definition.id = "pressure".into();
+        pressure_definition.unit.as_mut().unwrap().dimension = semio_s_artifact_norm_iso16757_model::DimensionSignature::PRESSURE;
+        catalogue.property_definitions.extend([area_definition, volume_definition, mass_definition, duration_definition, temperature_definition, pressure_definition]);
         let mut area = value.clone(); area.definition_id = "area".into(); area.value = semio_s_artifact_norm_iso16757_model::CatalogueValue::Decimal { value: 2500000.0 };
         let mut volume = value.clone(); volume.definition_id = "volume".into(); volume.value = semio_s_artifact_norm_iso16757_model::CatalogueValue::Decimal { value: 125.0 };
         let mut mass = value.clone(); mass.definition_id = "mass".into(); mass.value = semio_s_artifact_norm_iso16757_model::CatalogueValue::Decimal { value: 2500.0 };
         let mut duration = value.clone(); duration.definition_id = "duration".into(); duration.value = semio_s_artifact_norm_iso16757_model::CatalogueValue::Decimal { value: 2.0 };
-        catalogue.products[0].static_properties = vec![value, area, volume, mass, duration];
+        let mut temperature = value.clone(); temperature.definition_id = "temperature".into(); temperature.value = semio_s_artifact_norm_iso16757_model::CatalogueValue::Decimal { value: -40.0 };
+        let mut pressure = temperature.clone(); pressure.definition_id = "pressure".into();
+        catalogue.products[0].static_properties = vec![value, area, volume, mass, duration, temperature, pressure];
+        assert!(matches!(export_ifc_step(&catalogue), Err(IfcLibraryError::PropertyValue(id)) if id == "pressure"));
+        catalogue.products[0].static_properties.pop();
         let expected = semio_s_artifact_stdio_contract_part21::write_part21(&project_ifc(&catalogue).unwrap());
         assert!(expected.contains("IFCLENGTHMEASURE(0.05)"));
         assert!(expected.contains("IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.)"));
@@ -729,6 +724,8 @@ mod tests {
         assert!(expected.contains("IFCSIUNIT(*,.MASSUNIT.,.KILO.,.GRAM.)"));
         assert!(expected.contains("IFCTIMEMEASURE(120."));
         assert!(expected.contains("IFCSIUNIT(*,.TIMEUNIT.,$,.SECOND.)"));
+        assert!(expected.contains("IFCTHERMODYNAMICTEMPERATUREMEASURE(-40."));
+        assert!(expected.contains("IFCSIUNIT(*,.THERMODYNAMICTEMPERATUREUNIT.,$,.DEGREE_CELSIUS.)"));
         assert_eq!(export_ifc_step(&catalogue).unwrap(), expected);
         let mut job = IfcExportJob::new(&catalogue, usize::MAX);
         while !matches!(job.advance(1).unwrap().phase, IfcExportPhase::Serialization) {}
@@ -741,6 +738,45 @@ mod tests {
         }
         assert_eq!(actual, expected.as_bytes());
         assert!(job.take_output().is_none());
+    }
+
+
+    #[test]
+    fn catalogue_documents_preserve_scoped_fields() {
+        use semio_s_artifact_norm_iso16757_model::part_1::DescriptiveObject;
+        let cases: serde_json::Value = serde_json::from_str(include_str!("documents.json")).unwrap();
+        let mut catalogue = semio_s_artifact_norm_iso16757_model::Iso16757Snapshot::reference_fixture().catalogue;
+        catalogue.descriptive_objects.clear();
+        for row in cases.as_array().unwrap() {
+            let object = DescriptiveObject { id: row["id"].as_str().unwrap().into(), uri: row["uri"].as_str().unwrap().into(), media_type: row["mediaType"].as_str().unwrap().into(), language: row["language"].as_str().map(str::to_owned), checksum: row["checksum"].as_str().map(str::to_owned) };
+            catalogue.descriptive_objects = vec![object.clone()];
+            let result = export_ifc_step(&catalogue);
+            if row["outcome"] == "refuse" { assert!(result.is_err()); continue; }
+            let text = result.unwrap();
+            assert!(text.contains("IFCDOCUMENTINFORMATION("));
+            assert!(text.contains("IFCDOCUMENTREFERENCE("));
+            assert!(text.contains("IFCRELASSOCIATESDOCUMENT("));
+            assert!(text.contains(&object.media_type));
+            assert!(text.contains(&object.uri));
+            catalogue.descriptive_objects.push(object);
+            assert!(export_ifc_step(&catalogue).is_err());
+        }
+        catalogue.descriptive_objects = cases.as_array().unwrap().iter().filter(|row| row["outcome"] == "project").map(|row| DescriptiveObject { id: row["id"].as_str().unwrap().into(), uri: row["uri"].as_str().unwrap().into(), media_type: row["mediaType"].as_str().unwrap().into(), language: None, checksum: None }).collect();
+        let first = export_ifc_step(&catalogue).unwrap();
+        catalogue.descriptive_objects.reverse();
+        assert_eq!(first, export_ifc_step(&catalogue).unwrap());
+        let mut job = IfcExportJob::new(&catalogue, usize::MAX);
+        while !matches!(job.advance(1).unwrap().phase, IfcExportPhase::Serialization) {}
+        job.begin_streaming().unwrap();
+        let mut bytes = Vec::new();
+        loop { let step = job.stream_step().unwrap(); if let Some(byte) = step.byte { bytes.push(byte); } if step.complete { break; } }
+        assert_eq!(bytes, first.as_bytes());
+        let mut cancelled = IfcExportJob::new(&catalogue, usize::MAX);
+        cancelled.advance(1).unwrap();
+        cancelled.cancel();
+        assert!(cancelled.take_output().is_none());
+        catalogue.descriptive_objects[0].uri = "x".repeat(IFC_TEXT_BYTES + 1);
+        assert!(export_ifc_step(&catalogue).is_err());
     }
 
 }

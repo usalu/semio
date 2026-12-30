@@ -1,0 +1,7 @@
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {join,resolve} from "node:path";
+import assert from "node:assert/strict";
+const root=resolve("."),dir=join(import.meta.dirname,"🗑️generated/pv"),manifest=JSON.parse(readFileSync(join(dir,"manifest.json"),"utf8")),patch=readFileSync(join(dir,"candidate.patch"),"utf8"),hash=(s:string)=>createHash("sha256").update(s).digest("hex");
+assert.equal(hash(patch),manifest.patchSha256);const sections=patch.split(/(?=^diff --git )/m).filter(Boolean);assert.equal(sections.length,manifest.files.length);
+for(const [i,section] of sections.entries()){const row=manifest.files[i],lines=section.split("\n"),header=lines.findIndex(x=>x.startsWith("@@ ")),m=/^@@ -(\d+),(\d+) \+(\d+),(\d+) @@$/.exec(lines[header]);assert(m);const removed=lines.slice(header+1).filter(x=>x.startsWith("-")).map(x=>x.slice(1)),added=lines.slice(header+1).filter(x=>x.startsWith("+")).map(x=>x.slice(1));assert.equal(removed.length,Number(m[2]));assert.equal(added.length,Number(m[4]));const before=row.pre===null?"":readFileSync(join(root,row.path),"utf8");if(row.pre!==null)assert.equal(hash(before),row.pre);const input=before.split("\n"),at=Number(m[1])-(removed.length?1:0);assert.deepEqual(input.slice(at,at+removed.length),removed);input.splice(at,removed.length,...added);const after=input.join("\n");assert.equal(hash(after),row.post);if(row.path.endsWith(".ts"))new Bun.Transpiler({loader:"ts"}).transformSync(after);else JSON.parse(after);console.log(row.path,"verified");}

@@ -138,7 +138,7 @@ pub trait ArtifactViewer: Default + Send + 'static {
         true
     }
 
-    fn mounted_job_prepare_snapshot_read(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot, _windows: &WindowConfigOwnerRegistry, _view: Option<&ViewModel>, _grant: RetainedCloneGrant) -> crate::MountedSnapshotReadPreparation {
+    fn mounted_job_prepare_snapshot_read(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot, _windows: &WindowConfigOwnerRegistry, _window_transients: &WindowTransientOwnerRegistry, _view: Option<&ViewModel>, _grant: RetainedCloneGrant) -> crate::MountedSnapshotReadPreparation {
         crate::MountedSnapshotReadPreparation::default()
     }
 
@@ -181,12 +181,13 @@ pub trait ArtifactViewer: Default + Send + 'static {
         Ok(None)
     }
 
-    /// 🎯️ Declares an exact attached config owner for a command verb.
+    /// 🎯️ Declares the exact attached window supplying config input for a command verb.
     fn retained_window_config_target<'a>(_verb: &str, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Ok(None)
     }
 
-    /// 🎯️ Resolves the config owner for a command that carries an explicit window address.
+    /// 🧭️ Resolves the config input owner from an explicit window address in the command.
+    /// The factory publication contract governs config writes.
     fn retained_typed_window_config_target<'a>(verb: &str, _command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Self::retained_window_config_target(verb, view)
     }
@@ -334,6 +335,9 @@ pub trait ArtifactViewer: Default + Send + 'static {
     }
     /// 🔗️ Selects a live window whose config is admitted with this render.
     fn linked_render_window<'a>(_body_key: &str, _view_state: &'a ViewModel) -> Option<&'a str> { None }
+
+    /// 🪟️ Declares another attached window whose transient the body reads during rendering.
+    fn render_window_transient_target<'a>(_body_key: &str, _view_state: &'a ViewModel) -> Option<(&'a str, &'static str)> { None }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree>;
 

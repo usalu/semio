@@ -1,0 +1,226 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/📦️packages/🦀️rust/🦀️.rs
+index a681d6b..7c4e114 100644
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/📦️packages/🦀️rust/🦀️.rs
+@@ -1,18 +1,28 @@
+-//! 🧪️ Laws of the incremental norm evaluation: unit behaviour, the incremental-equals-full law and the latency gate.
++//! 🧪️ Shared norm laws: the German texts rule norms call from their tests, and the incremental evaluation laws.
+ 
+-#![cfg(test)]
+ #![allow(async_fn_in_trait)]
+ 
++#[cfg(test)]
+ extern crate semio_os_kernel as dsl;
++#[cfg(test)]
+ extern crate semio_os_kernel as protocol;
++#[cfg(test)]
+ extern crate semio_os_kernel as store;
++#[cfg(test)]
+ extern crate semio_os_kernel as vcs;
++#[cfg(test)]
+ extern crate semio_framework_value_derive as value_derive;
+ 
++#[cfg(test)]
+ pub use semio_s_plugin_norm_compliance::*;
+ 
++#[path = "../../🗣️german-texts/🦀️.rs"]
++pub mod german_texts;
++
++#[cfg(test)]
+ #[path = "../../../../⚡️incremental-evaluation/🧪️tests/🔬️unit/🦀️.rs"]
+ mod tests;
+ 
++#[cfg(test)]
+ #[path = "../../../../⚡️incremental-evaluation/🧪️tests/⏱️latency/🦀️.rs"]
+ mod latency;
+diff --git b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/🗣️german-texts/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/🗣️german-texts/🦀️.rs
+new file mode 100644
+index 0000000..ca29ad4
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/🗣️german-texts/🦀️.rs
+@@ -0,0 +1,83 @@
++//! 🗣️ The one rule for German report and scene texts: no decimal point outside clause numbers, names and ids, a semicolon between decimal numbers, no English word.
++
++use semio_s_plugin_norm_compliance::CheckReport;
++
++const TABLE: &str = include_str!("🧪️tests/🔣️.json");
++
++/// 📖️ The word lists of the rule, shared with the Python twin.
++pub struct Rule {
++    references: Vec<String>,
++    links: Vec<String>,
++    english: Vec<String>,
++}
++
++fn list(table: &serde_json::Value, key: &str) -> Vec<String> {
++    table[key].as_array().expect("list").iter().map(|item| item.as_str().expect("text").to_owned()).collect()
++}
++
++fn bare(word: &str) -> &str {
++    word.trim_matches(|c: char| "()[]{};:!?„“\"'".contains(c)).trim_end_matches(['.', ','])
++}
++
++fn decimal(word: &str, mark: char) -> bool {
++    let number = bare(word).trim_start_matches(['-', '−', '+', '=', '≤', '≥', '<', '>', '≈']);
++    let mut parts = number.splitn(2, mark);
++    let (whole, rest) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
++    !whole.is_empty() && whole.chars().all(|c| c.is_ascii_digit()) && rest.starts_with(|c: char| c.is_ascii_digit()) && !rest.contains(['.', ','])
++}
++
++impl Rule {
++    pub fn read() -> Self {
++        let table: serde_json::Value = serde_json::from_str(TABLE).expect("table");
++        Self { references: list(&table, "references"), links: list(&table, "links"), english: list(&table, "english") }
++    }
++
++    fn reference(&self, word: &str) -> bool {
++        let word = word.trim_start_matches(['(', '[']);
++        word.starts_with('§') || self.references.iter().any(|name| word.trim_end_matches([',', ':']) == name) || word.contains('-') && word.starts_with(|c: char| c.is_ascii_digit())
++    }
++
++    /// 🔎️ Every fault of `text`; `names` are entered names and ids, which the rule does not read.
++    pub fn faults(&self, text: &str, names: &[&str]) -> Vec<String> {
++        let text = names.iter().filter(|name| !name.is_empty()).fold(text.to_owned(), |text, name| text.replace(name, " "));
++        let words: Vec<&str> = text.split_whitespace().flat_map(|word| word.split_inclusive(['=', '/'])).collect();
++        let (mut faults, mut cited, mut listed) = (Vec::new(), false, false);
++        for (index, word) in words.iter().enumerate() {
++            let before = index.checked_sub(1).map_or("", |at| words[at]);
++            let enclosed = word.starts_with('(') && word.trim_end_matches(['.', ',', ';', ':']).ends_with(')');
++            let point = decimal(word, '.');
++            let clause = point && (enclosed || self.reference(before) || cited && (before.ends_with(',') || self.links.iter().any(|link| link == before)));
++            if point && !clause {
++                faults.push(format!("point {}", bare(word)));
++            }
++            cited = clause || self.reference(word) || cited && self.links.iter().any(|link| link == word);
++            let comma = decimal(word, ',');
++            if comma && listed {
++                faults.push(format!("list {}", bare(word)));
++            }
++            listed = comma && word.ends_with(',');
++            let token = bare(word);
++            let id = token.chars().any(|c| c.is_ascii_digit() || "._@[]#".contains(c)) || token.chars().zip(token.chars().skip(1)).any(|(a, b)| a.is_lowercase() && b.is_uppercase());
++            if !id {
++                faults.extend(token.split(|c: char| !c.is_alphabetic()).filter(|part| self.english.iter().any(|english| *english == part.to_lowercase())).map(|part| format!("english {part}")));
++            }
++        }
++        faults
++    }
++
++    /// 🇩🇪️ Every fault in the German texts of `report`, as `check id: fault: text`.
++    pub fn report_faults(&self, report: &CheckReport, names: &[&str]) -> Vec<String> {
++        let mut found = Vec::new();
++        for check in &report.checks {
++            let remedies = check.remedies.iter().flat_map(|remedy| [&remedy.target.label, &remedy.action]);
++            for text in [&check.title, &check.subject.label, &check.explanation].into_iter().chain(remedies) {
++                found.extend(self.faults(&text.de, names).into_iter().map(|fault| format!("{}: {fault}: {}", check.id, text.de)));
++            }
++        }
++        found
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/🗣️german-texts/🧪️tests/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/🗣️german-texts/🧪️tests/🐍️.py
+new file mode 100644
+index 0000000..36d5732
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/🗣️german-texts/🧪️tests/🐍️.py
+@@ -0,0 +1,53 @@
++"""🐍️ Twin of the German texts rule over the shared table, written with regular expressions."""
++import json
++import re
++from pathlib import Path
++
++TABLE = json.loads((Path(__file__).parent / "🔣️.json").read_text(encoding="utf-8"))
++OUTER = r'[()\[\]{};:!?„“"\']'
++
++
++def bare(word):
++    return re.sub(rf"^{OUTER}+|{OUTER}+$", "", word).rstrip(".,")
++
++
++def decimal(word, mark):
++    return re.fullmatch(rf"[-−+=≤≥<>≈]*[0-9]+{re.escape(mark)}[0-9][^.,]*", bare(word)) is not None
++
++
++def reference(word):
++    word = word.lstrip("([")
++    return word.startswith("§") or word.rstrip(",:") in TABLE["references"] or re.match(r"[0-9].*-", word) is not None
++
++
++def faults(text, names):
++    for name in filter(None, names):
++        text = text.replace(name, " ")
++    words = [part for word in text.split() for part in re.findall(r"[^=/]*[=/]|[^=/]+", word)]
++    found, cited, listed = [], False, False
++    for index, word in enumerate(words):
++        before = words[index - 1] if index else ""
++        enclosed = word.startswith("(") and word.rstrip(".,;:").endswith(")")
++        point = decimal(word, ".")
++        clause = point and (enclosed or reference(before) or cited and (before.endswith(",") or before in TABLE["links"]))
++        if point and not clause:
++            found.append(f"point {bare(word)}")
++        cited = clause or reference(word) or cited and word in TABLE["links"]
++        comma = decimal(word, ",")
++        if comma and listed:
++            found.append(f"list {bare(word)}")
++        listed = comma and word.endswith(",")
++        token = bare(word)
++        if not re.search(r"[0-9._@\[\]#]", token) and not any(a.islower() and b.isupper() for a, b in zip(token, token[1:])):
++            found.extend(f"english {part}" for part in re.findall(r"[^\W\d_]+", token) if part.lower() in TABLE["english"])
++    return found
++
++
++def test_the_twin_finds_the_faults_of_the_table():
++    for case in TABLE["texts"]:
++        assert faults(case["text"], case["names"]) == case["faults"], case["text"]
++
++
++if __name__ == "__main__":
++    test_the_twin_finds_the_faults_of_the_table()
++    print(f"{len(TABLE['texts'])} texts agree")
+diff --git b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/🗣️german-texts/🧪️tests/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/🗣️german-texts/🧪️tests/🔣️.json
+new file mode 100644
+index 0000000..df0bf53
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/🗣️german-texts/🧪️tests/🔣️.json
+@@ -0,0 +1,17 @@
++{
++  "references": ["§", "Gl.", "Abs.", "Abschn.", "Abschnitt", "Tabelle", "Tabellen", "Bild", "Anhang", "Nr.", "EN", "DIN", "VDI", "ISO", "Güte", "Werkstoff", "Festigkeitsklasse", "Klasse"],
++  "links": ["und", "bis", "oder", "sowie"],
++  "english": ["the", "and", "of", "for", "with", "without", "is", "are", "not", "must", "missing", "exceeds", "value", "unknown", "required", "should", "than", "from", "which", "does", "has", "have", "below", "above", "within", "increase", "reduce", "raise", "limit", "load", "length", "width", "thickness", "height", "applies", "only", "outside", "range", "needs", "case", "member", "section", "resistance", "demand", "design", "check", "vs", "when", "against", "governs", "governing", "per", "true", "false", "supported", "span", "filled", "welded"],
++  "texts": [
++    {"text": "F_v,Ed = 1.5 kN, F_v,Rd=2.25 kN", "names": [], "faults": ["point 1.5", "point 2.25"]},
++    {"text": "Ausnutzung 0,81 nach EN 1993-1-8 3.6 und Tabelle 8.3(14), Gl. (6.61).", "names": [], "faults": []},
++    {"text": "Güte 1.4301, Festigkeitsklasse 8.8 (EN 1996-1-1, 3.4 und 6.8), §6.1.3", "names": [], "faults": []},
++    {"text": "Dicke auf mindestens 12.5 mm erhöhen.", "names": [], "faults": ["point 12.5"]},
++    {"text": "Abstände 1,5, 2,0 mm", "names": [], "faults": ["list 2,0"]},
++    {"text": "Abstände 1,5; 2,0 mm", "names": [], "faults": []},
++    {"text": "w(1 kN)=0,8 mm vs a=1,0 mm/kN", "names": [], "faults": ["english vs"]},
++    {"text": "Die resistance ist kleiner als das Demand.", "names": [], "faults": ["english resistance", "english Demand"]},
++    {"text": "Bauteil Beam of Level 2.5 nachweisen", "names": ["Beam of Level 2.5"], "faults": []},
++    {"text": "Eingabe cases[id=of].load und simplySupported fehlt", "names": [], "faults": []}
++  ]
++}
+diff --git b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/🗣️german-texts/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/🗣️german-texts/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000..c6891c9
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🥣️companion/🗣️german-texts/🧪️tests/🦀️.rs
+@@ -0,0 +1,14 @@
++//! 🧪️ The German texts rule against its shared table. See [`super`].
++
++use super::*;
++
++#[test]
++fn the_rule_finds_the_faults_of_the_table() {
++    let table: serde_json::Value = serde_json::from_str(TABLE).expect("table");
++    let rule = Rule::read();
++    for case in table["texts"].as_array().expect("texts") {
++        let text = case["text"].as_str().expect("text");
++        let names = list(case, "names");
++        assert_eq!(rule.faults(text, &names.iter().map(String::as_str).collect::<Vec<_>>()), list(case, "faults"), "{text}");
++    }
++}

@@ -104,6 +104,11 @@ pub mod pick_control;
 
 #[path="👷️file-work/🦀️.rs"]
 pub mod file_work;
+#[path = "archive-assembly.rs"]
+mod archive_assembly;
+#[path = "archive-resources.rs"]
+mod archive_resources;
+
 
 #[path="♻️retirement/🦀️.rs"]
 mod retirement;
@@ -138,6 +143,30 @@ mod buffer_rows;
 mod snapshot_candidate;
 
 #[cfg(test)]
+#[path = "placement.rs"]
+mod placement;
+
+#[cfg(test)]
+#[path = "view-copy.rs"]
+mod view_copy;
+
+#[cfg(test)]
+#[path = "view-admission.rs"]
+mod view_admission;
+
+#[cfg(test)]
+#[path = "append-reference.rs"]
+mod append_reference;
+
+#[cfg(test)]
+#[path = "append-destination.rs"]
+mod append_destination;
+
+#[cfg(test)]
+#[path = "snapshot-complete.rs"]
+mod snapshot_complete;
+
+#[cfg(test)]
 #[path = "📡️buffer-uri/🦀️.rs"]
 mod buffer_uri;
 
@@ -148,3 +177,51 @@ mod snapshot_publication;
 #[cfg(test)]
 #[path="📥️natural/🦀️.rs"]
 mod natural;
+
+#[cfg(test)]
+#[path = "image-admission.rs"]
+mod image_admission;
+
+#[cfg(test)]
+#[path = "image-target.rs"]
+mod image_target;
+
+#[cfg(test)]
+#[path = "image-compatibility.rs"]
+mod image_compatibility;
+
+#[cfg(test)]
+#[path = "image-placement.rs"]
+mod image_placement;
+
+#[cfg(test)]
+#[path = "image-bytes.rs"]
+mod image_bytes;
+
+#[cfg(test)]
+#[path = "image-transfer.rs"]
+mod image_transfer;
+
+#[cfg(test)]
+#[path = "image-replacement-plan.rs"]
+mod image_replacement_plan;
+
+#[cfg(test)]
+#[path = "image-replacement-input.rs"]
+mod image_replacement_input;
+
+#[cfg(test)]
+#[path = "image-name.rs"]
+mod image_name;
+
+#[cfg(test)]
+#[path = "image-text.rs"]
+mod image_text;
+
+#[cfg(test)]
+#[path = "image-payloads.rs"]
+mod image_payloads;
+
+#[cfg(test)]
+#[path = "image-edit-input.rs"]
+mod image_edit_input;

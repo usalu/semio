@@ -2,7 +2,7 @@
 import {expect, test} from "bun:test";
 import {sha256} from "@noble/hashes/sha2.js";
 import {relative as portableRelative} from "pathe";
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync} from "node:fs";
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import {get} from "node:http";
@@ -45,10 +45,14 @@ test("release naming hashes large binary files without reading them as text", ()
 });
 
 /** 📥️ Bytes that arrive before an answer ends or breaks, without the retries of fetch. */
-const received = (url: string): Promise<number> => new Promise(done => get(url, {agent: false}, response => {
-  let bytes = 0;
-  response.on("data", chunk => bytes += chunk.length).on("error", () => done(bytes)).on("close", () => done(bytes));
-}).on("error", () => done(0)));
+const received = (url: string): Promise<Buffer> => new Promise((resolve, reject) => {
+  const signal = AbortSignal.timeout(3000);
+  get(url, {agent: false, signal}, response => {
+    const chunks: Buffer[] = [];
+    const finish = () => signal.aborted ? reject(signal.reason) : resolve(Buffer.concat(chunks));
+    response.on("data", chunk => chunks.push(chunk)).on("error", finish).on("close", finish);
+  }).on("error", reject);
+});
 
 test("export and serve", async () => {
   const root = mkdtempSync(join(tmpdir(), "static-site-")), distribution = join(root, "dist"), site = join(root, "site");
@@ -73,9 +77,12 @@ test("export and serve", async () => {
       const trees = (folder: string): string[] => JSON.parse(readFileSync(join(folder, "release.json"), "utf8")).trees;
       for (const tree of trees(site)) expect(existsSync(join(next, tree.slice(1, -1)))).toBe(true);
       expect(trees(next)).not.toEqual(trees(site));
+      const worker = readFileSync(join(site, "storage-worker.js"));
       await fetch(url + "__break?part=storage-worker");
-      expect(await received(url + "storage-worker.js")).toBeLessThan(statSync(join(site, "storage-worker.js")).size);
-      expect((await fetch(url + "storage-worker.js")).status).toBe(200);
+      expect(await received(url + "storage-worker.js")).toEqual(worker.subarray(0, Math.floor(worker.length / 2)));
+      const response = await fetch(url + "storage-worker.js");
+      expect(response.status).toBe(200);
+      expect(Buffer.from(await response.arrayBuffer())).toEqual(worker);
     } finally {server.close();}
     const releasePath = join(site, "release.json"), release = JSON.parse(readFileSync(releasePath, "utf8"));
     release.trees.push(law.missingReleaseTree);

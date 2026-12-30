@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1999Snapshot, Op> for ChangeCategoryM2 where O
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change S-N slope m2 (0 = m1 + 2) of the fatigue detail site", "Ermüdungsdetail-Stelle: Wöhler-Neigung m2 (0 = m1 + 2) ändern")
+        semio_ui_locale::LocalizedLabel::native("Change S-N slope m2 (0 = not entered) of the fatigue detail site", "Ermüdungsdetail-Stelle: Wöhler-Neigung m2 (0 = nicht eingegeben) ändern")
     }
 }
 

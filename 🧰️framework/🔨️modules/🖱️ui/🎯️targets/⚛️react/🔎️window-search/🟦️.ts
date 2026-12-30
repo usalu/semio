@@ -1,13 +1,5 @@
 import { normalizeEngagementActionText, type SearchPossible, searchInlineCompletion, searchActiveInlineCompletion } from "@semio-tech/ui/elements/WindowSearch";
 
-/** 🏷️ Default English copy for the window search pane (matches `ui.windowSearch.*` en bundle) — for standalone REPL surfaces that build a {@link SearchSpec} outside {@link Search}'s own `useLabel` resolution. */
-export const WINDOW_SEARCH_USER = {
-  actionPlaceholder: "Action",
-  actionPlaceholderActive: "Action or value",
-  suggestionsAria: "Suggestions",
-  noMatches: "No matches",
-} as const;
-
 /** ⚖️ True when two engagement action tokens match after {@link normalizeEngagementActionText} (case-insensitive). */
 export function engagementActionTokenEquals(a: string, b: string): boolean {
   return normalizeEngagementActionText(a).toLowerCase() === normalizeEngagementActionText(b).toLowerCase();

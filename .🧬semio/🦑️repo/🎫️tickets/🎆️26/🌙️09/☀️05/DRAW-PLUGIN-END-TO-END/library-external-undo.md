@@ -1,0 +1,5 @@
+# Library Undo after external restore or purge
+
+The Library kept its local Undo banner after its subscribed deleted roster showed the document had already been restored or permanently purged by another actor. The banner therefore offered an operation against a document no longer in the trash. Successful, generation-current list refreshes now retain Undo only while its exact document remains deleted; unrelated roster changes preserve it.
+
+The language-neutral `external-undo.json` fixture exercises external restore, external purge, and an unrelated restore. The mounted React component uses the real memory-backed browser library and subscriber, with SQLite independently checking the target identity. Before the fix run `20261230T093506966Z-85988-lynnrn` had the expected two failures and one passing unrelated control. Run `20261230T093554141Z-473-dfhedk` passed all seven focused cases including prior local restore and both locales. The test drives a second operation through the same memory-backed library; it does not constitute a real two-tab browser run.

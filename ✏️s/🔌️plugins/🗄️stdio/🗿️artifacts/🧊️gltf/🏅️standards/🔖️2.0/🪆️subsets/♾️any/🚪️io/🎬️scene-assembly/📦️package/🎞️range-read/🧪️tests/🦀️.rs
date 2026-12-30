@@ -94,6 +94,57 @@ fn member_ranges_lend_bounded_original_spans_and_cancel_cleanly() {
 
 
 #[test]
+fn a_moved_package_can_reborrow_the_same_member_with_smaller_page_widths() {
+    use super::PackageMemberRangeCursor;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("cases.json")).unwrap();
+    let input = fixture["seed"].as_str().unwrap().repeat(fixture["repeat"].as_u64().unwrap() as usize);
+    let case = &fixture["reborrow"];
+    let start = case["start"].as_u64().unwrap() as usize;
+    let end = case["end"].as_u64().unwrap() as usize;
+    let mut owned = Some(snapshot_for(input.as_bytes()));
+    let mut cursor = PackageMemberRangeCursor::new(0, start..end, 4096).unwrap();
+    assert!(cursor.is_fresh());
+    effect_fixture::with_effect(wide(), 1 << 20, &mut None, |effect| cursor.prepare(owned.as_ref().unwrap(), effect)).unwrap().unwrap();
+    for row in case["turns"].as_array().unwrap() {
+        let snapshot = owned.take().unwrap();
+        let width = row["width"].as_u64().unwrap() as usize;
+        let expected = row["bytes"].as_str().unwrap().as_bytes();
+        let before = cursor.position();
+        let (demand, work) = cursor.next_demand(&snapshot).unwrap().unwrap();
+        let offered = effect_fixture::with_effect(grant(demand), work, &mut None, |effect| cursor.next_span_up_to(&snapshot, width, effect)).unwrap();
+        if width == 0 {
+            assert!(offered.is_none());
+            assert_eq!(cursor.offered(), 0);
+        } else {
+            let (progress, span) = offered.unwrap();
+            assert!(progress.fits(grant(demand)));
+            assert_eq!(span, expected);
+            assert_eq!(cursor.offered(), span.len());
+            let (demand, consume_work) = cursor.consume_demand(&snapshot, span.len()).unwrap();
+            let exact = grant(demand);
+            let short = RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes - 1, ..exact };
+            let denied = effect_fixture::with_effect(short, consume_work, &mut None, |effect| cursor.consume(&snapshot, span.len(), effect)).unwrap();
+            assert!(denied.is_none());
+            assert_eq!(cursor.position(), before);
+            assert_eq!(cursor.offered(), span.len());
+            effect_fixture::with_effect(grant(demand), consume_work, &mut None, |effect| cursor.consume(&snapshot, span.len(), effect)).unwrap().unwrap();
+        }
+        assert_eq!(cursor.position(), before + expected.len());
+        owned = Some(snapshot);
+    }
+    assert!(cursor.is_done());
+    assert_eq!(cursor.remaining(), 0);
+    effect_fixture::with_effect(wide(), 64, &mut None, |effect| cursor.close(0, effect)).unwrap().unwrap();
+    let mut retirement = ControlledRetirement::new(owned.unwrap()).map_err(|(error, _)| error).unwrap();
+    for _ in 0..100_000 {
+        if retirement.terminal_is_empty() { break; }
+        let turn = effect_fixture::with_effect(wide(), 1 << 20, &mut None, |effect| retirement.step(4096, effect));
+        effect_fixture::settled(turn).result.unwrap();
+    }
+    assert!(retirement.terminal_is_empty());
+}
+
+#[test]
 fn glb_layout_reads_headers_through_the_original_package_pages() {
     use super::super::glb_layout::{HeaderError, PackageGlbLayout, PackageGlbPayload};
     use crate::standards::v2_0::subsets::any::io::{export::encode_glb, import::{GlbChunkCursor, GlbChunkError, parse_gltf_document}};

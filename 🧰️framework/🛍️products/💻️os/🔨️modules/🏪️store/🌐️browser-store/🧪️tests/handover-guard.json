@@ -1,0 +1,12 @@
+[
+  {
+    "owner": "mutation",
+    "result": "busy",
+    "steals": 0
+  },
+  {
+    "owner": "editor",
+    "result": "editor",
+    "steals": 1
+  }
+]

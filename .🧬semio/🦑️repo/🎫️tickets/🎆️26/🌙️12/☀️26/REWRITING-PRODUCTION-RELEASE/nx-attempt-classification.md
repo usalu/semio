@@ -1,0 +1,7 @@
+# Nx attempt classification
+
+The owned Nx process interface records only a combined stdout/stderr tail and exit code. The run-wide classifier admits declared refusal text from any task, including a task that succeeded. The task summary parser also falls back to the current task for a line prefixed by another known task.
+
+An in-memory reproduction used a successful success:emit task reporting the declared Source-owner generation change, and a failed workspace:components task reporting CargoLockRefused. With workspace:components as the sole footer failure, nxFailureChurnV1 classified the run as retryable while nxFailureSummaryOfTailV1 reported its failure as non-retryable. When the successful task line followed the failed task header, the summary itself attributed that line to the failed task and reported retryable inputs.
+
+The active invocation exposes no typed per-task lifecycle or status stream and no typed pre-task refusal. A project prefix, absence of a task header, or the mutable global Nx run.json cannot prove exact task or startup ownership. The historical terminal outputs establish the individual task outcomes but cannot reconstruct the missing aggregate transcript. A bounded fix preserving early task evidence, startup refusals, cancellation, and exact task identity needs invocation-bound task lifecycle/results or an equivalent machine-readable report with ownership and completion semantics. Until that interface exists, no source modification was made.

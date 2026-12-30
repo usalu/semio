@@ -1,0 +1,7 @@
+# Cooperative Fresh history decoding — December 28
+
+The DocumentLibrary shell now decodes the native pk: carrier using the framework Base64DecodeCursor over the original string range. Strict padded RFC 4648 validation rejects malformed length, padding, and noncanonical trailing bits. It grants at most 256 Ki work units per turn, uses a browser task yield between pending turns, and checks the captured source revision both at cursor progress checkpoints and before each turn. Small inputs complete without a scheduled turn. The source-retirement check stops decoding before persistence, and existing claim, rollback, and locking remain in place.
+
+Language-neutral fixtures cover small no-yield decoding, a resumed 1 MiB byte archive compared with Node Buffer, retirement between turns, malformed padding, missing padding and noncanonical trailing bits. The extracted actual shell handler is exercised for malformed media and source retirement between turns, alongside its existing ownership and rollback cases. The light Node harness passed all 15 tests, after the new tests first failed on the missing helper.
+
+The native media transport must deliver its complete carrier before this code runs; TextDecoder also still decodes the carrier into a string synchronously. These changes bound only the subsequent strict base64 validation and reconstruction. No browser smoke, native compiler, or heavy runner was started.

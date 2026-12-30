@@ -13,7 +13,7 @@ pub struct ChangeFootbridgeAssumedServiceAxle {
     pub new_assumed_service_axle: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFootbridgeAssumedServiceAxle where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_footbridge_assumed_service_axle::ChangeFootbridgeAssumedServiceAxle> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFootbridgeAssumedServiceAxle where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeFootbridgeAssumedServiceAxle> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "footbridge-assumed-service-axle",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFootbridgeAssumedS
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeFootbridgeAssumedServiceAxle where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_footbridge_assumed_service_axle::ChangeFootbridgeAssumedServiceAxle> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeFootbridgeAssumedServiceAxle where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeFootbridgeAssumedServiceAxle> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_footbridge_assumed_service_axle::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_footbridge_assumed_service_axle::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

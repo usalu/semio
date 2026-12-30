@@ -329,3 +329,36 @@ fn retired_owners_release_their_pending_receipts() {
     assert!(schedule.complete(&live, 3, 5, true).unwrap().active);
     assert!(schedule.accepts(&live, &live_pick));
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn native_pick_witness_tracks_exact_schedule_lifetime() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️native-pick-witness.json")).unwrap();
+    let owner = (fixture["owner"].as_str().unwrap().to_owned(), fixture["instance"].as_u64().unwrap() as u32);
+    let sibling = (owner.0.clone(), owner.1 + 1);
+    let mut schedule = PickSchedule::default();
+    let first = schedule.allocate(&owner, true).unwrap();
+    assert!(schedule.capture_native_witness(&owner, &first).is_none());
+    assert!(schedule.admit(&owner, &first));
+    let witness = schedule.capture_native_witness(&owner, &first).unwrap();
+    assert!(witness.is_live());
+    assert!(schedule.capture_native_witness(&sibling, &first).is_none());
+    let second = schedule.allocate(&owner, true).unwrap();
+    assert!(!witness.is_live());
+    assert!(schedule.admit(&owner, &second));
+    let second_witness = schedule.capture_native_witness(&owner, &second).unwrap();
+    assert!(!schedule.retire(&owner, &first));
+    assert!(second_witness.is_live());
+    assert!(schedule.retire(&owner, &second));
+    assert!(!second_witness.is_live());
+    let third = schedule.allocate(&owner, true).unwrap();
+    assert!(schedule.admit(&owner, &third));
+    let removed = schedule.capture_native_witness(&owner, &third).unwrap();
+    schedule.retain_owners(|_| false);
+    assert!(!removed.is_live());
+    let fourth = schedule.allocate(&owner, true).unwrap();
+    assert!(schedule.admit(&owner, &fourth));
+    let refused = schedule.capture_native_witness(&owner, &fourth).unwrap();
+    schedule.quarantine(&owner);
+    assert!(!refused.is_live());
+}

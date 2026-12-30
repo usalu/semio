@@ -1,0 +1,7 @@
+# Graph service client attribution
+
+Read-only inspection of the current pair found separate clients. Default-state host descriptor `host-bc84ea2dbabd.json` identifies host PID 39623 and a client reporting PID 38998. The process table places 38998 under `repo run @semio-tech/tender:build-reference --dry-run` PID 10538, whose process chain has no `SEMIO_MACHINE_STATE_DIRECTORY`. Alternate-state descriptor `host-e0610c6ff441.json` identifies host PID 44233 and client PID 39053, the 26-owner Describe door-kernel. Its process chain carries `/Users/ueli/Library/Caches/semio/state/norm-catalog`. Observations: `20261229T172748196Z-49449-uk9osb` and `20261229T172755170Z-49728-7zqb2h`.
+
+The descriptors client labels originate in the protocol hello frame; they are client-reported, not a kernel-authenticated peer PID. The contemporaneous process-table and environment checks independently corroborate the two distinct commands and states, though they do not prove a separate kernel socket-to-PID association. Both hosts are detached launchd-owned service trees and intentionally derive endpoint identity from checkout, code and machine state. The service `clients` and `inFlight` counters describe each host; equal counter values alone do not attribute both to one caller.
+
+This sample does not demonstrate a Norm state-directory propagation bug or one process using both hosts. No historical one-job dual ownership was reproduced, no source was changed, and no service or job was stopped.

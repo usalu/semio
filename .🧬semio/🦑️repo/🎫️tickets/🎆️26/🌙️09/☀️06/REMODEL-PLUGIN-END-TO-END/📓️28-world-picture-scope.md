@@ -1,0 +1,13 @@
+# World3d picture rendering scopes
+
+The read-only opening picture now owns its own shown-window registry. Frames and availability of its capture source are published to that registry, leaving the live editor and any other read-only copy alone. Camera handover requires the same document ID and window ID. The previous window-only key could address separately mounted documents with the same window ID.
+
+The incremental batch status now publishes a readiness edge to the matching registry. A model can finish its third frame while its batches are still building. Completion can therefore make a picture ready without waiting for another scene change or exhausting the opening view's fallback timer. Intermediate counts and outline-only updates still update the existing progress line.
+
+The scope regression failed with the global picture registry in run `20261228T102303600Z-75093-89e63p`. The updated foreign-document camera test failed against the old handover in run `20261228T102437049Z-79061-a1ugsd`. The scope suite then passed 22/22 and the separate World3d suite passed 109/109, using the existing controlled DOM canvas seams. The final-batch regression independently failed before subscription wiring, run `20261228T102626907Z-83242-nl2m5l`.
+
+The historical German browser check independently verified the served index, worker and 114,947,080-byte core, then launched Chromium. The displayed German text contained “In diesem Browser gespeichert.” The older shell lacked the current save-band data attribute, so the journey timed out at its initial saved-state selector before both reopening paths. This attempt produced no release evidence. Report `🗑️generated/28/german-reopen-historical-1016/report.json`. The current authored journey continues to require the actual current save status and both routes.
+
+The canonical read-only preview host now supplies an actual `componentScene` node to World3dHost. The affected bilingual opening regression was red with the previous forced cast and wrong discriminator, then passed after the change. The final batch test now also passes. SQLite independently counted exactly one readiness edge and no outline-only edge.
+
+The opening view now checks the stored picture record's document, key and page before fetching archive bytes. Missing, foreign, or old records make zero archive reads. A current record still requires the exact input digest before its picture is displayed. The previous component reproduced one unnecessary archive read even for missing and old records. The final focused suites passed **27/27** with an independent SQLite check of the four neutral read counts. Runs `20261228T103250603Z-99855-woduog`, `20261228T103335068Z-2802-1inblu`, and `20261228T103335068Z-2801-3mdhbx`.

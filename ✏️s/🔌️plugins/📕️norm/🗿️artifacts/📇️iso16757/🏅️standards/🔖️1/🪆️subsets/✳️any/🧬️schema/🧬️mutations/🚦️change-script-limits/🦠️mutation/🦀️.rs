@@ -20,7 +20,7 @@ impl<Op> protocol::MutationKind<Iso16757Snapshot, Op> for ChangeScriptLimits whe
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "change", entity: "script-limits", kind: "change-script-limits", record: "ChangedScriptLimits" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Update script limits (max-steps={}, max-recursion={}, timeout-ms={})", self.new_max_steps, self.new_max_recursion, self.new_timeout_ms), &format!("Skriptgrenzwerte (Max-Schritte={}, Max-Rekursion={}, Timeout-ms={}) aktualisieren", self.new_max_steps, self.new_max_recursion, self.new_timeout_ms))
+        semio_ui_locale::LocalizedLabel::native(&format!("Change script limits to {} steps, {} levels and {} ms", self.new_max_steps, self.new_max_recursion, self.new_timeout_ms), &format!("Skriptgrenzen auf {} Schritte, {} Ebenen und {} ms ändern", self.new_max_steps, self.new_max_recursion, self.new_timeout_ms))
     }
 }
 

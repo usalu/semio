@@ -4,6 +4,7 @@
  */
 
 // #region 🔌️Adapters
+import { PORTABLE_DOCUMENT_FILE_V1 } from "../../../../../📡️spr/🧵️channel/📦️archive/📦️portable/🏷️file/🟦️.ts";
 import { deriveSavedStateV1, saveFailureTextV1 } from "../💾️saved-state/🟦️.ts";
 import { isOpenSecretRefusalV1 } from "../🎞️media-import/🟦️.ts";
 import { byteExtentTextV1 } from "../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
@@ -42,10 +43,10 @@ import { applyFrameworkLayoutSeed, captureCurrentFrameworkLayout } from "../🛣
 /** 🗃️ File extension of the document archive the framework's Export Document writes and Import Document reads
  * (`EXPORT_ARTIFACT_DOCUMENT_ACTION_ID`/`IMPORT_ARTIFACT_DOCUMENT_ACTION_ID`, shell-intercepted in `🏛️ShellHost`): the
  * program's root envelope, its op log and every owned member (`DocumentArchivePack`, `encodeDocumentArchiveBytes`). */
-export const DOCUMENT_ARCHIVE_FILE_EXTENSION = ".semio-archive";
+export const DOCUMENT_ARCHIVE_FILE_EXTENSION = PORTABLE_DOCUMENT_FILE_V1.extension;
 
 /** 🗃️ Media type of an exported document archive. */
-export const DOCUMENT_ARCHIVE_MEDIA_TYPE = "application/vnd.semio.document-archive";
+export const DOCUMENT_ARCHIVE_MEDIA_TYPE = PORTABLE_DOCUMENT_FILE_V1.mime;
 
 /** 🏷️ `<kind>-<UTC stamp>.semio-archive`, the kind being the app id's artifact segment (`s.puzzle.puzzle2d@1/*#editor` →
  * `puzzle2d`). */
@@ -252,6 +253,7 @@ export type DocumentTransferNoticeV1 =
   | "no-document"
   | "import-unreadable"
   | "import-failed"
+  | "import-svg-unsupported"
   | "import-busy"
   | "import-unchanged"
   | "import-unconfirmed"
@@ -307,6 +309,7 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
   importing: { en: "Importing “{file}”…", de: "„{file}“ wird importiert…" },
   "import-unchanged": { en: "“{file}” was read, but the document already holds its content. Nothing changed.", de: "„{file}“ wurde gelesen, aber das Dokument enthält den Inhalt bereits. Es hat sich nichts geändert." },
   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
+  "import-svg-unsupported": { en: "“{file}” uses SVG features this import cannot safely render. Use simple shapes without external resources.", de: "„{file}“ verwendet SVG-Funktionen, die dieser Import nicht sicher darstellen kann. Verwende einfache Formen ohne externe Ressourcen." },
   "import-busy": { en: "Another file is opening. Try opening “{file}” again when it finishes.", de: "Eine andere Datei wird geöffnet. Versuche danach erneut, „{file}“ zu öffnen." },
   "import-unconfirmed": { en: "“{file}” has not finished importing. Check the document before importing it again.", de: "„{file}“ ist noch nicht fertig importiert. Prüfe das Dokument, bevor du die Datei erneut importierst." },
   "export-beyond-reader": { en: "The editor could not reopen “{file}”. The export was stopped.", de: "Der Editor konnte „{file}“ nicht wieder öffnen. Der Export wurde abgebrochen." },

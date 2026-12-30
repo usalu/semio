@@ -1,0 +1,7 @@
+# Compressed core transfer
+
+Norms streams each versioned same-origin gzip core into a short-lived CacheStorage entry as it reports progress. The generated shard worker reads the exact matching URL before fetching, then retains its existing decompression, compilation, admission and receipt handling. The cache uses a 30-minute expiry measured at write start; expired entries are rejected and opportunistically removed. A 30-second inactivity timer resets per chunk; storage failures fall back to the ordinary network path with monotone progress. Cancellation removes entries completed by that download. Different versions, origins, non-gzip assets and receipt-backed `?h=` URLs do not match.
+
+The final Norms suite passed 53 tests, including an 87-second simulated healthy transfer, an inactivity timeout, and repeated use of the same versioned cores by the preflight. Tests use actual streamed Responses with an in-memory CacheStorage adapter. The generated worker source parsed with Bun and the cache helper passed strict TypeScript checking.
+
+The staged Chrome run opened VDI 3805 and then ISO 16757 in the same page. The local Pages-style HTTP server saw exactly one request per shared compressed core, including the 42,177 KiB main core. The same staging build passed the German and English overviews, incompatible-browser and mobile swipe checks, and Eurocode 4 cancellation, retry and interaction. The artifact was copied to the Pages checkout and passed the static publication check again.

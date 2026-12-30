@@ -1,0 +1,41 @@
+    fn fleet_reads_sets(&self) -> bool {
+        let now = wall(&self.settings);
+        let origins = store_paths(&self.settings.store).origins;
+        let own = origins.join(&self.settings.origin);
+        let _ = fs::create_dir_all(&own);
+        let body = "{\"version\":1,\"protocol\":4}";
+        if fs::read_to_string(own.join("protocol.json")).ok().as_deref() != Some(body) {
+            let temp = own.join(format!("protocol.json.{}.tmp", std::process::id()));
+            if fs::write(&temp, body).is_ok() { let _ = fs::rename(&temp, own.join("protocol.json")); }
+        }
+        let live = 7 * 24 * 3600 * 1000;
+        let answer = match fs::read_dir(&origins) {
+            Err(_) => false,
+            Ok(entries) => entries.into_iter().all(|entry| {
+                let Ok(entry) = entry else { return false };
+                let Some(origin) = entry.file_name().to_str().map(str::to_owned) else { return false };
+                if origin == self.settings.origin || origin.starts_with('.') { return true; }
+                let path = entry.path();
+                let confirmed_retired = fs::read_to_string(path.join("retired.json")).ok()
+                    .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+                    .and_then(|value| {
+                        if value["originId"] != origin || value["retired"].as_bool() != Some(true) { return None; }
+                        value["hlc"].as_str().map(str::to_owned)
+                    })
+                    .is_some_and(|hlc| self.read_retirement(&origin).is_some_and(|(observed, retired, _)| retired && observed == hlc));
+                if confirmed_retired { return true; }
+                let seen = match fs::metadata(path.join("attest.json")) {
+                    Err(error) if error.kind() == io::ErrorKind::NotFound => return true,
+                    Err(_) => return false,
+                    Ok(meta) => match meta.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok()) {
+                        Some(time) => time.as_millis() as u64,
+                        None => return false,
+                    },
+                };
+                if now.saturating_sub(seen) > live { return true; }
+                fs::read_to_string(path.join("protocol.json")).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value["protocol"].as_u64()).unwrap_or(1) >= 4
+            }),
+        };
+        self.sets_read.set(Some((now, answer)));
+        answer
+    }

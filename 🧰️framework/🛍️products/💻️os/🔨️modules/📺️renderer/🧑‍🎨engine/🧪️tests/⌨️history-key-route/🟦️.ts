@@ -8,6 +8,7 @@
  * ⚖️ Every chord row runs through the shipped matcher, through an independent in-file oracle and, for the defaults, through real
  * events minted by the third-party `@testing-library/user-event` keyboard model. */
 
+import foreignControls from "../🎛️editor-controls/keyboard-document.json";
 import shortcutOwners from "./shortcut-owners.json";
 import { programModeIdV1 } from "../../🧱️elements/🏛️ShellHost/🪟️spawned-program/🟦️.ts";
 import { readFileSync } from "node:fs";
@@ -18,11 +19,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { ShellInputActionV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { withDeclaredCommandAddressV1, invokeProgramInputV1 } from "../../🧱️elements/🏛️ShellHost/📨️program-invocation/🟦️.ts";
 import { HISTORY_VERB_CHORDS_V1, effectiveChordsV1, historyVerbForChordV1 } from "../../🧱️elements/🏛️ShellHost/⌨️window-scope/🟦️.ts";
-import { controlOwnsKeyboardEvent, keyboardEventMatchesChord } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, toolShortcutBlockedByFocus } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 
 type ChordRow = { readonly id: string; readonly key: string; readonly ctrl: boolean; readonly meta: boolean; readonly shift: boolean; readonly alt: boolean; readonly overrides: Readonly<Record<string, string>>; readonly expected: "undo" | "redo" | null };
 type FocusRow = { readonly id: string; readonly target: string; readonly ownsChord: boolean };
-type Fixture = { readonly defaults: { readonly undo: string; readonly redo: string }; readonly chords: readonly ChordRow[]; readonly focus: readonly FocusRow[] };
+type NativeProjection = { readonly id: string; readonly platform: "mac" | "other"; readonly declared: string; readonly override: string | null; readonly expected: string | null };
+type Fixture = { readonly nativeProjection: readonly NativeProjection[]; readonly defaults: { readonly undo: string; readonly redo: string }; readonly chords: readonly ChordRow[]; readonly focus: readonly FocusRow[] };
 
 const fixture = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️history-key-route/🔣️.json"), "utf8")) as Fixture;
 
@@ -82,6 +84,30 @@ describe("⏪️ history key route", () => {
     });
   }
 
+  it("native ARIA alternatives agree with independently generated keyboard events", async () => {
+    const user = userEvent.setup();
+    const button = document.createElement("button");
+    document.body.append(button);
+    button.focus();
+    for (const row of fixture.nativeProjection) {
+      const chords = (row.override ?? row.declared).split(",").filter(Boolean);
+      const seen: string[] = [];
+      const listener = (event: KeyboardEvent) => {
+        if (["Control", "Meta", "Shift", "Alt"].includes(event.key)) return;
+        seen.push([event.ctrlKey && "Control", event.metaKey && "Meta", event.shiftKey && "Shift", event.altKey && "Alt", event.key.toUpperCase()].filter(Boolean).join("+"));
+      };
+      button.addEventListener("keydown", listener);
+      for (const chord of chords) {
+        const parts = chord.trim().toLowerCase().split("+");
+        const key = parts.pop()!;
+        const modifiers = parts.map((part) => part === "mod" ? (row.platform === "mac" ? "Meta" : "Control") : ({ ctrl: "Control", meta: "Meta", shift: "Shift", alt: "Alt" } as Record<string, string>)[part]);
+        await user.keyboard(modifiers.map((modifier) => "{" + modifier + ">}").join("") + key + modifiers.reverse().map((modifier) => "{/" + modifier + "}").join(""));
+      }
+      button.removeEventListener("keydown", listener);
+      expect(seen.join(" ") || null, row.id).toBe(row.expected);
+    }
+  });
+
   it("routes each History panel or keyboard verb through the addressed command port", async () => {
     const calls: unknown[] = [];
     const target = { pluginId: "layout", app: { id: "editor", commands: [{ id: "undo" }, { id: "redo" }], modes: [] } } as unknown as Parameters<typeof withDeclaredCommandAddressV1>[1];
@@ -136,4 +162,23 @@ describe("keyboard ownership across programs", () => {
     const addressed = withDeclaredCommandAddressV1(requested, { pluginId, app, activeModeId });
     expect(addressed.commandAddress?.owner ?? null).toEqual(row.owner);
   });
+});
+
+it.each(foreignControls)("preserves keyboard ownership for $html across document transfer", ({ html, history, tool }) => {
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  try {
+    const body = frame.contentDocument!.body;
+    body.innerHTML = html;
+    const target = body.firstElementChild!;
+    for (const owner of [body, document.body]) {
+      owner.append(target);
+      const event = { target, key: "z", ctrlKey: true, altKey: false, metaKey: false, shiftKey: false };
+      expect(controlOwnsKeyboardEvent(event)).toBe(history);
+      expect(toolShortcutBlockedByFocus({ target })).toBe(tool);
+    }
+    target.remove();
+  } finally {
+    frame.remove();
+  }
 });

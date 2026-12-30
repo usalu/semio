@@ -1,0 +1,8 @@
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {dirname,resolve} from "node:path";
+import {plugin} from "bun";
+export const sourceFile=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-inspector.ts");
+export const preimage="00b446073b594d0c021d92adf77224e1add5339833a50260e92c82409d63b4c3";
+export function directType(input:string){const a='  const scopes: { scope: "occurrence" | "type"; id: bigint; typeRelationId?: bigint }[] = [{ scope: "occurrence", id: product }];',b='  const direct = records.get(product);\n  const supported = !!direct && !direct.complex?.length && ifcIsSubtype(direct.name, "IFCOBJECTDEFINITION");\n  if (!supported) issue(`#${product}: unsupported material inspection owner`);\n  const scopes: { scope: "occurrence" | "type"; id: bigint; typeRelationId?: bigint }[] = supported ? [{ scope: ifcIsSubtype(direct!.name, "IFCTYPEOBJECT") ? "type" : "occurrence", id: product }] : [];';if(input.split(a).length!==2)throw Error("direct material type anchor");const c="  for (const relation of types) {";if(input.split(c).length!==2)throw Error("direct material type scan anchor");return input.replace(a,b).replace(c,"  for (const relation of supported ? types : []) {")}
+export function register(){const input=readFileSync(sourceFile,"utf8");if(createHash("sha256").update(input).digest("hex")!==preimage)throw Error("material inspector preimage changed");const contents=directType(input);plugin({name:"material-direct-type",setup(build){const filter=new RegExp("^"+sourceFile.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"$");build.onLoad({filter},()=>({contents,loader:"ts",resolveDir:dirname(sourceFile)}));}})}

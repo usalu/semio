@@ -1,0 +1,140 @@
+{
+  "transitions": [
+    [
+      "idle",
+      "capture",
+      "capturing"
+    ],
+    [
+      "capturing",
+      "settled",
+      "settled"
+    ],
+    [
+      "settled",
+      "captured",
+      "captured"
+    ],
+    [
+      "captured",
+      "verified",
+      "verified"
+    ],
+    [
+      "verified",
+      "published",
+      "prepared"
+    ],
+    [
+      "prepared",
+      "hold",
+      "held"
+    ],
+    [
+      "held",
+      "reverified",
+      "admitted"
+    ],
+    [
+      "admitted",
+      "produce",
+      "producing"
+    ],
+    [
+      "producing",
+      "rechecked",
+      "complete"
+    ]
+  ],
+  "cases": [
+    {
+      "name": "full issuance and verified resume",
+      "events": [
+        "capture",
+        "settled",
+        "captured",
+        "verified",
+        "published",
+        "hold",
+        "reverified",
+        "produce",
+        "rechecked"
+      ],
+      "state": "complete"
+    },
+    {
+      "name": "older prepare has no issuer receipt",
+      "events": [
+        "capture",
+        "settled",
+        "captured",
+        "verified",
+        "hold"
+      ],
+      "state": "refused"
+    },
+    {
+      "name": "lock settlement cannot be skipped",
+      "events": [
+        "capture",
+        "captured",
+        "verified",
+        "published"
+      ],
+      "state": "refused"
+    },
+    {
+      "name": "resume cannot skip physical verification",
+      "events": [
+        "capture",
+        "settled",
+        "captured",
+        "verified",
+        "published",
+        "hold",
+        "produce"
+      ],
+      "state": "refused"
+    },
+    {
+      "name": "cancellation before publication",
+      "events": [
+        "capture",
+        "settled",
+        "cancel",
+        "captured"
+      ],
+      "state": "refused"
+    },
+    {
+      "name": "changed held generation",
+      "events": [
+        "capture",
+        "settled",
+        "captured",
+        "verified",
+        "published",
+        "hold",
+        "reverified",
+        "produce",
+        "changed"
+      ],
+      "state": "refused"
+    },
+    {
+      "name": "failure before completion",
+      "events": [
+        "capture",
+        "settled",
+        "captured",
+        "verified",
+        "published",
+        "hold",
+        "reverified",
+        "produce",
+        "fail"
+      ],
+      "state": "refused"
+    }
+  ]
+}

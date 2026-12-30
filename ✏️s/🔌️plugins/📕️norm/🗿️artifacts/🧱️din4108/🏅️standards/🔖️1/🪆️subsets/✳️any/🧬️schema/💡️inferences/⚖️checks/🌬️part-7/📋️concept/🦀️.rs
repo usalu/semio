@@ -8,8 +8,8 @@ use std::sync::OnceLock;
 mod quality;
 
 const STANDARD: &str = "DIN 4108-7:2026-04";
-pub(crate) const PLAN_ENTRY: &str = "DINL-01";
-pub(crate) const QUALITY_ENTRY: &str = quality::ENTRY.id;
+pub const PLAN_ENTRY: &str = "DINL-01";
+pub const QUALITY_ENTRY: &str = quality::ENTRY.id;
 const KEYS: &[&str] = &["plan_layer", "plan_interfaces", "plan_materials", "plan_assurance"];
 const INPUTS: &[InputSpec] = &[
     InputSpec::text("plan_layer", "Route or drawing of the continuous airtight layer", "Verlauf oder Zeichnung der durchgehenden Luftdichtheitsebene").scope(PLAN_ENTRY),
@@ -28,7 +28,7 @@ fn plan_records(values: &CaseValues) -> [&str; 4] {
 }
 
 /// 🌬️ The persistent airtightness concept in the DIN 4108 design-case editor.
-pub(crate) struct Din4108AirtightnessPlans;
+pub struct Din4108AirtightnessPlans;
 
 impl CaseCatalogue for Din4108AirtightnessPlans {
     fn entries() -> Vec<CaseEntry> {

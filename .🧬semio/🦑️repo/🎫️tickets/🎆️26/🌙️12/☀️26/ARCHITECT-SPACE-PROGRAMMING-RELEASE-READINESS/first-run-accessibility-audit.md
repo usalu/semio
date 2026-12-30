@@ -1,0 +1,3 @@
+# First-run accessibility audit
+
+The inspection panel’s no-selection summary in `📌️panels/🔍️inspection/🦀️.rs` ignores its `locale`: labels Title, Project, Entities tracked, Schema, Elements, Stakeholders, Adjacencies, Requirements and Risks are hard-coded English, and the section exposes the implementation name `ProgramSnapshot`. This is the first-run state before selection and remains English in German. Use localized user-facing labels and heading. The selected-element kind also displays Rust debug formatting (`format!("{:?}", element.kind)`), so its value is not localized. Map each kind to localized labels. Add English/German render assertions.

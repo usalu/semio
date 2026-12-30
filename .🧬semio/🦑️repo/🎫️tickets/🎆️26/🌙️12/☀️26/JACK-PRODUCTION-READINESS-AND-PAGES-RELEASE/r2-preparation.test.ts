@@ -1,0 +1,10 @@
+import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import cases from "./r2-preparation-cases.json";
+import schema from "./r2-preparation.schema.json";
+import {requireNoPublishedPreparationV1} from "./r2-preparation-core";
+const ids=["mm","nn","mp","r","ne"];
+test("neutral schema",()=>expect(new Ajv({strict:false}).validate(schema,cases)).toBe(true));
+for(const c of cases)test(c.name,()=>{const report={version:1,status:c.status,landed:[],left:[],results:ids.map(id=>({id,status:c.rowStatus,mode:"land",landings:c.landing,rollback:c.rollback}))};let passed=true;try{requireNoPublishedPreparationV1(JSON.stringify(report,null,2))}catch{passed=false}const db=new Database(":memory:");const r=db.query("select (? in ('refused','queued')) and (? not in ('landed','rolled-back')) and ? = 0 and ? = '' as ok").get(c.status,c.rowStatus,Number(c.landing),c.rollback) as any;db.close();expect(Boolean(r.ok)).toBe(c.accepted);expect(passed).toBe(c.accepted)});
+test("duplicate reports fail",()=>{const report=JSON.stringify({version:1,status:"refused",landed:[],left:[],results:ids.map(id=>({id,status:"refused",mode:"land",landings:false,rollback:""}))},null,2);expect(()=>requireNoPublishedPreparationV1(report+"\n"+report)).toThrow()});

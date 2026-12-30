@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "identities": {
+    "a": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "b": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "cases": [
+    {
+      "name": "matching release",
+      "mode": "release",
+      "page": "a",
+      "listing": "a",
+      "accepted": true
+    },
+    {
+      "name": "interleaved deploy",
+      "mode": "release",
+      "page": "a",
+      "listing": "b",
+      "accepted": false
+    },
+    {
+      "name": "missing page value",
+      "mode": "release",
+      "page": null,
+      "listing": "a",
+      "accepted": false
+    },
+    {
+      "name": "missing listing value",
+      "mode": "release",
+      "page": "a",
+      "listing": null,
+      "accepted": false
+    },
+    {
+      "name": "invalid page value",
+      "mode": "release",
+      "page": "BAD",
+      "listing": "a",
+      "accepted": false
+    },
+    {
+      "name": "matching trial",
+      "mode": "trial",
+      "page": null,
+      "listing": null,
+      "trialIdentity": "trial-a",
+      "expectedTrialIdentity": "trial-a",
+      "accepted": true
+    },
+    {
+      "name": "different trial",
+      "mode": "trial",
+      "page": null,
+      "listing": null,
+      "trialIdentity": "trial-b",
+      "expectedTrialIdentity": "trial-a",
+      "accepted": false
+    }
+  ]
+}

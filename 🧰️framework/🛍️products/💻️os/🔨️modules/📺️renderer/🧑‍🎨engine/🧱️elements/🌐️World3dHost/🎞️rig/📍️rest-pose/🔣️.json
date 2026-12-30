@@ -1,4 +1,4 @@
 {
-  "en": "Rig animation, lights, cameras and material variants are not applied. The rest pose is shown.",
-  "de": "Rig-Animationen, -Lichter, -Kameras und Materialvarianten werden nicht angewendet. Die Ruheposition wird angezeigt."
+  "en": "Showing the rest pose. Animation, embedded lights and cameras are not active.",
+  "de": "Die Ruhepose wird angezeigt. Animation, eingebettete Lichter und Kameras sind nicht aktiv."
 }

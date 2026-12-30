@@ -1,0 +1,205 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🗂️history-paths/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🗂️history-paths/🦀️.rs
+index 32e618e..a39b174 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🗂️history-paths/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🗂️history-paths/🦀️.rs
+@@ -64,7 +64,7 @@ impl HistoryPaths {
+ 
+     /// 📚️ The set of the current tip: at once when it is stored, else computed in the background and waited for at most `wait` (zero takes a finished result and never blocks). A running computation is finished although the tip moved meanwhile and is then extended, so frequent commits cannot starve it. `Err(Error)` while it is not there, `Err(NoGit)` without a repository.
+     pub fn current(&mut self, runner: impl Runner + Send + 'static, worktree: &Path, file: &Path, refs: &[String], wait: Duration) -> Result<Arc<Set>, Committed> {
+-        let tip = tip_of(&runner, worktree, refs).inspect_err(|error| self.failed = *error == Committed::Error)?;
++        let tip = tip_of(worktree, refs).inspect_err(|error| self.failed = *error == Committed::Error)?;
+         let Some(tip) = tip else { return Ok(Arc::new(Set { tip: String::new(), keys: HashSet::new() })) };
+         if self.ready.is_none() { self.ready = Set::load(file).map(Arc::new); }
+         if let Some(set) = self.ready.as_ref().filter(|set| set.tip == tip) { return Ok(set.clone()); }
+@@ -84,19 +84,47 @@ impl HistoryPaths {
+     }
+ }
+ 
+-/// 🌿️ The commit of the first of `refs` that resolves.
+-pub fn tip_of(runner: &dyn Runner, worktree: &Path, refs: &[String]) -> Result<Option<String>, Committed> {
+-    if fs::symlink_metadata(worktree.join(".git")).is_err() { return Err(Committed::NoGit); }
+-    for line in refs {
+-        let spec = format!("{line}^{{commit}}");
+-        let Some(outcome) = runner.run(worktree, &["--no-optional-locks", "rev-parse", "--verify", "--quiet", &spec], &quiet(None), &|| false) else { return Err(Committed::Error) };
+-        if outcome.err.contains("not a git repository") { return Err(Committed::NoGit); }
+-        if outcome.code > 1 { return Err(Committed::Error); }
+-        if let Some(commit) = text(Some(outcome)).filter(|commit| is_oid(commit)) { return Ok(Some(commit)); }
++/// 🌿️ The commit of the first of `refs` that resolves, read from `HEAD`, the ref files and `packed-refs` without starting a process; a `.git` without a readable `HEAD` is an error, so the gate holds.
++pub fn tip_of(worktree: &Path, refs: &[String]) -> Result<Option<String>, Committed> {
++    let (own, common) = git_directories(worktree)?;
++    if common.join("reftable").exists() { return Err(Committed::Error); }
++    for name in refs {
++        if let Some(commit) = resolve(&own, &common, name)? { return Ok(Some(commit)); }
+     }
+     Ok(None)
+ }
+ 
++/// 📁️ The git directory of the worktree and the one that holds the shared refs.
++fn git_directories(worktree: &Path) -> Result<(PathBuf, PathBuf), Committed> {
++    let dot = worktree.join(".git");
++    let own = if fs::symlink_metadata(&dot).map_err(|_| Committed::NoGit)?.is_file() {
++        let link = fs::read_to_string(&dot).map_err(|_| Committed::Error)?;
++        worktree.join(link.strip_prefix("gitdir:").ok_or(Committed::Error)?.trim())
++    } else { dot };
++    if !own.join("HEAD").is_file() { return Err(Committed::Error); }
++    let common = fs::read_to_string(own.join("commondir")).map_or_else(|_| own.clone(), |link| own.join(link.trim()));
++    Ok((own, common))
++}
++
++/// 🔗️ The commit one ref names, following symbolic refs; `None` when it does not exist.
++fn resolve(own: &Path, common: &Path, name: &str) -> Result<Option<String>, Committed> {
++    let read = |file: PathBuf| match fs::read_to_string(file) {
++        Ok(content) => Ok(Some(content)),
++        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
++        Err(_) => Err(Committed::Error),
++    };
++    let mut name = name.to_owned();
++    for _ in 0..5 {
++        let Some(content) = read(if name.starts_with("refs/") { common.join(&name) } else { own.join(&name) })? else {
++            return Ok(read(common.join("packed-refs"))?.and_then(|packed| packed.lines().filter_map(|line| line.split_once(' ')).find(|(commit, each)| *each == name && is_oid(commit)).map(|(commit, _)| commit.to_owned())));
++        };
++        let content = content.trim();
++        let Some(target) = content.strip_prefix("ref:") else { return if is_oid(content) { Ok(Some(content.to_owned())) } else { Err(Committed::Error) } };
++        name = target.trim().to_owned();
++    }
++    Err(Committed::Error)
++}
++
+ fn quiet(stdin: Option<&[u8]>) -> Run<'_> { Run { env: vec![("GIT_OPTIONAL_LOCKS".to_owned(), "0".to_owned())], view: true, stdin, ..Run::default() } }
+ 
+ /// 🚀️ Reads the commits of `tip` that the known set does not cover (all of them when its tip is gone) and stores the union.
+@@ -126,3 +154,39 @@ fn spawn(runner: impl Runner + Send + 'static, worktree: PathBuf, file: PathBuf,
+     });
+     job
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::tip_of;
++    use std::{fs, path::Path, process::Command};
++
++    fn git(root: &Path, args: &[&str]) -> String {
++        let output = Command::new("git").current_dir(root).args(["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"]).args(args).output().expect("git");
++        String::from_utf8_lossy(&output.stdout).trim().to_owned()
++    }
++
++    #[test]
++    fn the_tip_read_from_the_ref_files_is_what_git_resolves() {
++        let root = std::env::temp_dir().join(format!("replica-tip-{}", std::process::id()));
++        let _ = fs::remove_dir_all(&root);
++        fs::create_dir_all(&root).unwrap();
++        let refs = ["refs/heads/main".to_owned(), "HEAD".to_owned()];
++        let same = |stage: &str| {
++            let expected = refs.iter().map(|name| git(&root, &["rev-parse", "--verify", "--quiet", &format!("{name}^{{commit}}")])).find(|commit| !commit.is_empty());
++            assert_eq!(tip_of(&root, &refs).unwrap(), expected, "{stage}");
++        };
++        git(&root, &["init", "-q", "-b", "main"]);
++        same("unborn");
++        git(&root, &["commit", "-q", "--allow-empty", "-m", "one"]);
++        same("loose");
++        git(&root, &["pack-refs", "--all"]);
++        same("packed");
++        git(&root, &["commit", "-q", "--allow-empty", "-m", "two"]);
++        same("loose over packed");
++        git(&root, &["branch", "-m", "work"]);
++        same("symbolic head");
++        git(&root, &["checkout", "-q", "--detach"]);
++        same("detached head");
++        fs::remove_dir_all(&root).unwrap();
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🗂️history-paths/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🗂️history-paths/🧪️tests/🟦️.ts
+new file mode 100644
+index 0000000..95e9314
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🗂️history-paths/🧪️tests/🟦️.ts
+@@ -0,0 +1,21 @@
++import {expect,test} from "bun:test";
++import {mkdtempSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {tipOfV1} from "../../🟦️.ts";
++
++/** 🌿️ The tip read from the ref files is what git resolves. */
++test("the tip read from the ref files is what git resolves",async()=>{
++ const root=mkdtempSync(join(tmpdir(),"replica-tip-")),refs=["refs/heads/main","HEAD"];
++ const git=(...args:string[]):string=>Bun.spawnSync(["git","-c","user.name=t","-c","user.email=t@example.test","-c","commit.gpgsign=false",...args],{cwd:root}).stdout.toString().trim();
++ const same=async():Promise<void>=>expect(await tipOfV1(root,refs)).toBe(refs.map(name=>git("rev-parse","--verify","--quiet",`${name}^{commit}`)).find(Boolean)??null);
++ try{
++  expect(await tipOfV1(root,refs)).toBe("no-git");
++  git("init","-q","-b","main");await same();
++  git("commit","-q","--allow-empty","-m","one");await same();
++  git("pack-refs","--all");await same();
++  git("commit","-q","--allow-empty","-m","two");await same();
++  git("branch","-m","work");await same();
++  git("checkout","-q","--detach");await same();
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts
+index 341e682..84e7a96 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts
+@@ -1628,18 +1628,43 @@ export function historyProgressV1(worktree:string):Readonly<{done:number;total:n
+  return {done:state?.job?.done??0,total:state?.job?.total??0,failed:state?.failed??false};
+ }
+ 
++/** 🌿️ The commit of the first of `refs` that resolves, read from `HEAD`, the ref files and `packed-refs` without starting a process. */
++export async function tipOfV1(worktree:string,refs:readonly string[]):Promise<string|null|"error"|"no-git">{
++ const read=(file:string):Promise<string|null>=>readFile(file,"utf8").catch((error:NodeJS.ErrnoException)=>{if(error.code==="ENOENT"||error.code==="ENOTDIR")return null;throw error;});
++ const dot=join(worktree,".git"),found=await lstat(dot).catch(()=>undefined);
++ if(found===undefined)return "no-git";
++ try{
++  let own=dot;
++  if(found.isFile()){const link=(await read(dot))??"";if(!link.startsWith("gitdir:"))return "error";own=resolve(worktree,link.slice(7).trim());}
++  if(await read(join(own,"HEAD"))===null)return "error";
++  const linked=await read(join(own,"commondir")),common=linked===null?own:resolve(own,linked.trim());
++  if(await lstat(join(common,"reftable")).then(()=>true,()=>false))return "error";
++  for(const first of refs){
++   let name=first;
++   for(let depth=0;;depth++){
++    if(depth===5)return "error";
++    const content=(await read(join(name.startsWith("refs/")?common:own,name)))?.trim();
++    if(content===undefined){
++     const packed=(await read(join(common,"packed-refs")))?.split("\n").map(line=>line.split(" ")).find(([commit,each])=>each===name&&oidPattern.test(commit!));
++     if(packed!==undefined)return packed[0]!;
++     break;
++    }
++    if(content.startsWith("ref:")){name=content.slice(4).trim();continue;}
++    return oidPattern.test(content)?content:"error";
++   }
++  }
++  return null;
++ }catch{return "error";}
++}
++
+ /** 🗂️ Whether a commit of the line ever touched a path, from the set of the current tip kept in `.cache/f/history-paths.txt` (twin of `HistoryPaths` of the Rust crate): stored sets answer at once, a new tip extends the old set, computed in chunks in the background and waited for at most `waitMilliseconds`. The gate it feeds stops one thing: a replica with a lost or stale register publishing a committed old version as new work over the newer one of the fleet. `error` while the set is not there, `no-git` without a `.git` folder.
+  * @see ../🎣️tiers/🧬️schema/🔣️.json `ReplayCase` */
+ export async function historyPathsV1(worktree:string,options:Readonly<{signal?:AbortSignal;waitMilliseconds:number;policy?:AncestryPolicyV1}>):Promise<Readonly<{tip:string;has(path:string):boolean}>|"error"|"no-git">{
+  const policy=options.policy??ANCESTRY_POLICY_V1;
+  if(await lstat(join(worktree,".git")).then(()=>false,()=>true))return "no-git";
+- let tip:string|null=null;
+- for(const ref of policy.refs){
+-  const outcome=await git(worktree,["--no-optional-locks","rev-parse","--verify","--quiet",`${ref}^{commit}`],{...options.signal===undefined?{}:{signal:options.signal},view:true,env:{GIT_OPTIONAL_LOCKS:"0"}});
+-  if(outcome===null||outcome.code>1){const state=historyStates.get(worktree)??{failed:false};state.failed=true;historyStates.set(worktree,state);return "error";}
+-  const commit=text(outcome);
+-  if(commit!==null&&oidPattern.test(commit)){tip=commit;break;}
+- }
++ const tip=await tipOfV1(worktree,policy.refs);
++ if(tip==="no-git")return tip;
++ if(tip==="error"){const state=historyStates.get(worktree)??{failed:false};state.failed=true;historyStates.set(worktree,state);return tip;}
+  if(tip===null)return {tip:"",has:()=>false};
+  const state=historyStates.get(worktree)??{failed:false};
+  historyStates.set(worktree,state);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+index 4b77131..b47e81c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -546,7 +546,7 @@ impl PublishSteps for Replica {
+                     other => other,
+                 };
+                 if let Some(mut head_entry) = candidate {
+-                    let tip = history_tip.get_or_insert_with(|| history_paths::tip_of(&Process, &self.settings.worktree, &ancestry_policy().refs).ok().flatten().unwrap_or_default()).clone();
++                    let tip = history_tip.get_or_insert_with(|| history_paths::tip_of(&self.settings.worktree, &ancestry_policy().refs).ok().flatten().unwrap_or_default()).clone();
+                     let told = self.history_blobs.get(path).filter(|(asked, _)| !tip.is_empty() && *asked == tip).map(|(_, blobs)| Committed::Blobs(blobs.clone()));
+                     if told.is_none() && (replay_asked >= blind_put_policy("replayMaximumPaths") as usize || replay_started.elapsed() >= replay_budget) {
+                         replay_held += 1;

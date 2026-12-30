@@ -1,0 +1,5 @@
+# Clipboard placement API in the frozen cut
+
+The 72665adf448a cut contains a clipboard dispatcher calling paste_placement(...).map_err(paste_refusal), while its ArtifactEditor trait still returns raw PastePlacement. In that same cut the three XLSX overrides already returned Result but Forms and DWG still returned raw placement, so changing only the trait in that frozen cut would reveal two more override signature errors.
+
+The current live trait and all five production overrides found by the scoped source scan now return Result<PastePlacement, ClipboardError>; the single production caller maps the error. XLSX placement_active intentionally refuses an unavailable nonempty selected worksheet, confirming why the fallible API is required. The source scan 20261228T053124929Z-73052-4gn2v0 found no further paste_placement production signatures, and 20261228T053236820Z-75928-lz3i58 records the frozen overrides. This is a source-level audit, not a Rust typecheck or proof of the next native compile.

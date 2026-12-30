@@ -1,0 +1,73 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index ed514e6..f1f50ec 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -25,6 +25,7 @@ members = [
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️js-runtime/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/💿️image-detach/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️embedded",
+diff --git a/Cargo.lock b/Cargo.lock
+index 60a4b71..66ee37d 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -7377,6 +7377,14 @@ dependencies = [
+  "serde_json",
+ ]
+ 
++[[package]]
++name = "semio-framework-process-checkout-stamps"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-hash",
++ "serde_json",
++]
++
+ [[package]]
+ name = "semio-framework-process-identity"
+ version = "0.1.0"
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust/Cargo.toml
+new file mode 100644
+index 0000000..cbb1a39
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,23 @@
++[package]
++workspace = "../../../../../../../.."
++name = "semio-framework-process-checkout-stamps"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "File stamps of a checkout snapshot: the capture seals them, the verification reads content only where a stamp differs."
++publish = false
++
++[package.metadata.semio]
++role = "framework"
++id = "process-checkout-stamps"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++doctest = false
++
++[dependencies]
++semio-framework-hash = { workspace = true }
++serde_json = { workspace = true }
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust/📋️project.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust/📋️project.json
+new file mode 100644
+index 0000000..f761b26
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/process-checkout-stamps-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}

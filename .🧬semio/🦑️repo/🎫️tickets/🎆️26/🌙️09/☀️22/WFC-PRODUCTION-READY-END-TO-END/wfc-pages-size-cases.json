@@ -1,0 +1,20 @@
+[
+  {
+    "name": "at-git-limit",
+    "count": 1,
+    "bytes": 104857600,
+    "expected": "index.html missing from published pages"
+  },
+  {
+    "name": "above-git-limit",
+    "count": 1,
+    "bytes": 104857601,
+    "expected": "GitHub cannot accept the published file asset-0"
+  },
+  {
+    "name": "too-large-for-pages",
+    "count": 10,
+    "bytes": 100000000,
+    "expected": "Publication exceeds the GitHub Pages site limit"
+  }
+]

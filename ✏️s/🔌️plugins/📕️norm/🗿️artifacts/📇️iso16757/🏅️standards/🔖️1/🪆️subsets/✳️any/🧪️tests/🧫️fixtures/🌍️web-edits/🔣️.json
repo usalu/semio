@@ -1,0 +1,44 @@
+{
+  "document": "../🧬️mutations/🚦️change-script-limits/✅apply/🔣️.before.json",
+  "example": "demo",
+  "vertices": { "demo": 24, "extreme": 480000 },
+  "edits": [
+    {
+      "id": "wider-body",
+      "at": "/geometry/objects/geom-valve-50/shape/parameters/width",
+      "before": 0.15,
+      "after": 0.3,
+      "rows": [
+        { "check": "iso16757.2.7.1.volume.geom-valve-50", "before": { "status": "info", "value": 0.003 }, "after": { "status": "info", "value": 0.006 } },
+        { "check": "iso16757.2.5.3.5.clearance.geom-valve-50", "before": { "status": "info", "value": 0.05 }, "after": { "status": "info", "value": -0.1 } },
+        { "check": "iso16757.2.6.2.substitute.geom-valve-50", "before": { "status": "info", "value": 0.0 }, "after": { "status": "unverifiedBasis", "value": 0.0 } }
+      ],
+      "moved": ["geom-valve-50"],
+      "worst": { "before": "—", "after": "—" }
+    },
+    {
+      "id": "port-without-direction",
+      "at": "/geometry/objects/geom-valve-50/ports/0/direction/0",
+      "before": 1.0,
+      "after": 0.0,
+      "rows": [
+        { "check": "iso16757.5.5.portPlacement.geom-valve-50.port-in", "before": { "status": "pass", "value": 1.0 }, "after": { "status": "fail", "value": 0.0 } }
+      ],
+      "moved": [],
+      "worst": { "before": "—", "after": "100 %" }
+    },
+    {
+      "id": "diameter-above-the-dictionary",
+      "at": "/catalogue/products/0/variants/0/propertyValues/0/value/value",
+      "before": 50.0,
+      "after": 400.0,
+      "rows": [
+        { "check": "iso16757.1.5.3.max.variant:variant-50.prop-dn", "before": null, "after": { "status": "fail", "value": 400.0, "limit": 300.0 } },
+        { "check": "iso16757.1.5.3.values", "before": { "status": "info", "value": 0.0 }, "after": null },
+        { "check": "iso16757.1.4.2.selection.empty", "before": null, "after": { "status": "info", "value": 550.0 } }
+      ],
+      "moved": [],
+      "worst": { "before": "—", "after": "133 %" }
+    }
+  ]
+}

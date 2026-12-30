@@ -1,0 +1,286 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
+@@ -6,7 +6,7 @@
+ import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import {eventVersionV1,listOriginsV1,readHeadV1} from "../📒️journal/🟦️.ts";
+-import {importClosureV1,missingStaticImportsV1,moduleSourcesV1,roleClosureV1,walkSourcesV1,StoreStalledV1,type FailureSummaryV1,type RoleClosureV1,type SealHoleV1} from "./🧱️attestation-support/🟦️.ts";
++import {importClosureV1,missingStaticImportsV1,moduleSourcesV1,roleClosureV1,packageClosureV1,packageLockRecordV1,walkSourcesV1,StoreStalledV1,type FailureSummaryV1,type RoleClosureV1,type SealHoleV1,type SealPackagesV1} from "./🧱️attestation-support/🟦️.ts";
+ import type {SidecarStateV1} from "../🔁️replica/🧷️sidecars/🟦️.ts";
+ import type {TrustV1} from "../🔏️trust/🟦️.ts";
+ import {processHolderAliveV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+@@ -235,6 +235,9 @@
+ /** 🛰️ The roles of the schema: a seal covers the closure of every one of them and a snapshot is chosen for a role only when its closure is whole. */
+ export const sealRolesV1:SealRolesV1=schema.definitions.SealRolesPolicy.const;
+ 
++/** 📦️ The own packages of the schema: a seal holds what sealed code imports from them by name, so it never runs unsealed code of the worktree. */
++export const sealPackagesV1:SealPackagesV1=schema.definitions.SealPackagesPolicy.const;
++
+ /** 🚪️ The entries of the sidecar roles, as `/` paths relative to the worktree: the launcher and the `🟦️.ts` of the module directories of `role`, of every role when none is named. */
+ export function sealRoleEntriesV1(roles:SealRolesV1=sealRolesV1,role?:string):string[]{
+  const directory=roles.sidecar.split("/").slice(0,-1).join("/"),names=role===undefined?[...new Set(Object.values(roles.roles).flat())]:[...roles.roles[role]??[]];
+@@ -265,7 +268,7 @@
+ /** 🧰️ Whether the companions of a seal are the companions on disk now: every companion that exists below `moduleRoot` is in the seal with the same hash, and the seal holds none that is gone; the execute bit of every sealed file is the one on disk (a `chmod` alone changes no digest). A seal written before the companions or the bits existed is not current. */
+ export async function companionsCurrentV1(root:string,moduleRoot:string,seal:SealedCodeV1):Promise<boolean>{
+  const prefix=posix(relative(root,moduleRoot)),listed=new Map(seal.files.map(file=>[file.path,file.sha256])),present=await existingCompanionsV1(moduleRoot);
+- if(process.platform!=="win32")for(const file of seal.files)if(await executableBitV1(resolve(root,...file.path.split("/"))).catch(()=>undefined)!==file.executable)return false;
++ if(process.platform!=="win32")for(const file of seal.files)if(!file.path.startsWith(`${sealPackagesV1.directory}/`)&&await executableBitV1(resolve(root,...file.path.split("/"))).catch(()=>undefined)!==file.executable)return false;
+  for(const path of sealCompanionsV1){
+   const full=`${prefix}/${path}`,data=present.includes(path)?await readFile(resolve(moduleRoot,...path.split("/"))).catch(()=>undefined):undefined;
+   if(data===undefined?listed.has(full):listed.get(full)!==sha(data))return false;
+@@ -288,6 +291,8 @@
+    if(!await companionsCurrentV1(root,moduleRoot,seal))throw Error("stale-companions");
+    const held=new Set(seal.files.map(file=>file.path));
+    if(closure.files.some(path=>!held.has(path)))throw Error("stale-roles");
++   const recorded=seal.files.find(file=>file.path===sealPackagesV1.lockRecord)?.sha256;
++   if(recorded!==undefined&&recorded!==sha(Buffer.from(await packageLockRecordV1(root,sealPackagesV1)??"")))throw Error("stale-packages");
+    const temporary=join(target,`sealed.${tokenOf()}`);
+    await writeFile(temporary,JSON.stringify({...seal,createdMs:now()}));await rename(temporary,join(target,"sealed.json"));
+    await pruneCodeSnapshotsV1(root,options.keep??2,now());
+@@ -297,9 +302,11 @@
+  const sources=await moduleSourcesV1(moduleRoot),lacking=await missingStaticImportsV1(moduleRoot,sealEntriesV1.filter(path=>sources.includes(path)));
+  if(lacking.length>0)return {created:false,directory:null,reason:`incomplete-tree:${lacking[0]!.path} imports ${lacking[0]!.target}`.slice(0,256)};
+  const all=[...new Set([...[...new Set([...sources,...await importClosureV1(moduleRoot,sources),...await existingCompanionsV1(moduleRoot)])].map(path=>resolve(moduleRoot,...path.split("/"))),...closure.files.map(path=>resolve(root,...path.split("/")))])];
++ const packages=await packageClosureV1(root,all.map(file=>posix(relative(root,file))).filter(path=>!path.startsWith("..")),sealPackagesV1,(options.roles??sealRolesV1).reads.extensions);
++ if(packages.holes.length>0)return {created:false,directory:null,reason:sealHoleReasonV1(packages.holes[0]!)};
+  const temporary=join(base,`.tmp-${tokenOf()}`),copied=join(temporary,"files"),files:{path:string;bytes:number;sha256:string;executable:boolean}[]=[];
+  try{
+-  for(const file of all){
++  for(const file of new Set([...all,...packages.files.map(path=>resolve(root,...path.split("/")))])){
+    signal?.throwIfAborted();
+    const path=posix(relative(root,file));
+    if(path.startsWith(".."))throw Error(`outside-root:${path}`);
+@@ -309,6 +316,12 @@
+    if(executable)await chmod(destination,0o755);
+    files.push({path,bytes:data.length,sha256:sha(data),executable});
+   }
++  for(const shim of packages.shims){
++   const destination=join(copied,...shim.path.split("/")),data=Buffer.from(shim.data);
++   await mkdir(dirname(destination),{recursive:true});
++   await writeFile(destination,data,{mode:0o644});
++   files.push({path:shim.path,bytes:data.length,sha256:sha(data),executable:false});
++  }
+   if(await options.digestOf(join(copied,...moduleRelative.split("/")))!==digest){await rm(temporary,{recursive:true,force:true});return {created:false,directory:null,reason:"code-changed-while-copying"};}
+   const seal:SealedCodeV1={version:1,digest,createdMs:now(),moduleRoot:moduleRelative,files:files.sort((left,right)=>bytewise(left.path,right.path))};
+   requireResilienceShapeV1("SealedCode",seal,"Closed sealed code required");
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/📦️packages/🐍️.py
+@@ -0,0 +1,31 @@
++"""🐍️ Oracle: the files of own packages that the module of the cases reaches by name, by the cases' exports maps and the relative imports."""
++import json
++import posixpath
++import re
++import sys
++
++cases = json.load(open(sys.argv[1], encoding="utf8"))
++files = dict(cases["module"], **cases["shared"])
++for package in cases["packages"].values():
++    for name, text in package["files"].items():
++        files[posixpath.join(package["path"], name)] = text
++reached, queue = set(), list(cases["module"])
++while queue:
++    path = queue.pop()
++    for line in files[path].split("\n"):
++        if line.startswith("import type"):
++            continue
++        for name in re.findall(r"""(?:from|import)\s*['"]([^'"]+)['"]""", line):
++            if name.startswith("."):
++                found = [posixpath.normpath(posixpath.join(posixpath.dirname(path), name))]
++            else:
++                parts = name.split("/")
++                package = cases["packages"]["/".join(parts[:2])]
++                entry = package["exports"]["/".join(["."] + parts[2:])]
++                found = [posixpath.normpath(posixpath.join(package["path"], entry)), posixpath.join(package["path"], "package.json")]
++            for target in found:
++                if target not in reached and target not in cases["module"]:
++                    reached.add(target)
++                    if target in files:
++                        queue.append(target)
++print(json.dumps(sorted(reached)))
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/📦️packages/🔣️.json
+@@ -0,0 +1,52 @@
++{
++ "packages": {
++  "@semio-tech/base": {
++   "path": "packages/base",
++   "exports": {
++    ".": "./index.ts",
++    "./extra": "./extra.ts",
++    "./data": "./data.json",
++    "./unused": "./unused.ts"
++   },
++   "files": {
++    "index.ts": "export default 'base';\nexport const state={count:0};\nexport {leaf} from './leaf.ts';\n",
++    "leaf.ts": "export const leaf='sealed';\n",
++    "extra.ts": "export {extra} from '../../shared/extra.ts';\n",
++    "data.json": "{\"n\":1}\n",
++    "unused.ts": "export const unused=1;\n"
++   }
++  },
++  "@semio-tech/upper": {
++   "path": "packages/upper",
++   "exports": {
++    ".": "./index.ts"
++   },
++   "files": {
++    "index.ts": "#!/usr/bin/env bun\nimport {state} from '@semio-tech/base';\nimport {extra} from '@semio-tech/base/extra';\nexport const bump=()=>`${++state.count}:${extra}`;\n"
++   }
++  }
++ },
++ "shared": {
++  "shared/extra.ts": "export const extra='sealed-extra';\n"
++ },
++ "module": {
++  "mod/a/🟦️.ts": "import base,{leaf,state} from '@semio-tech/base';\nimport data from '@semio-tech/base/data' with {type:'json'};\nimport {bump} from '@semio-tech/upper';\nimport type {Absent} from '@semio-tech/types-only';\nbump();\nconsole.log(JSON.stringify([base,leaf,data.n,bump(),state.count]));\n"
++ },
++ "printed": [
++  "base",
++  "sealed",
++  1,
++  "2:sealed-extra",
++  2
++ ],
++ "sealed": [
++  "packages/base/data.json",
++  "packages/base/extra.ts",
++  "packages/base/index.ts",
++  "packages/base/leaf.ts",
++  "packages/base/package.json",
++  "packages/upper/index.ts",
++  "packages/upper/package.json",
++  "shared/extra.ts"
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/📦️packages/🟦️.ts
+@@ -0,0 +1,46 @@
++/** 📦️ Sealed code that imports own packages by name runs the sealed modules, not those of the worktree; the cases are in `./🔣️.json`, with a Python oracle for the sealed files.
++ * @see ./🐍️.py */
++import {expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
++import {sealCodeV1,sealPackagesV1,verifyCodeSnapshotV1,type SealedCodeV1} from "../../🟦️.ts";
++import cases from "./🔣️.json";
++
++const put=(root:string,path:string,text:string):void=>{const file=join(root,path);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);};
++const run=(directory:string)=>{const out=Bun.spawnSync([process.execPath,"--no-install",join(directory,"files","mod","a","🟦️.ts")],{stdout:"pipe",stderr:"pipe"});return out.exitCode===0?JSON.parse(out.stdout.toString()):out.stderr.toString();};
++const digestOf=async(module:string)=>createHash("sha256").update(readFileSync(join(module,"a","🟦️.ts"))).digest("hex");
++
++test("a seal holds what its code imports from own packages by name, and runs it",async()=>{
++ const root=realpathSync(mkdtempSync(join(tmpdir(),"seal-packages-"))),module=join(root,"mod"),roles={sidecar:"none/x/y.ts",module:"🟦️.ts",roles:{},reads:{call:"new URL",extensions:["json"]}};
++ try{
++  for(const [name,row] of Object.entries(cases.packages)){
++   put(root,`${row.path}/package.json`,JSON.stringify({name,type:"module",exports:row.exports}));
++   for(const [file,text] of Object.entries(row.files))put(root,`${row.path}/${file}`,text);
++   mkdirSync(join(root,"node_modules","@semio-tech"),{recursive:true});
++   symlinkSync(join(root,row.path),join(root,"node_modules",name),"junction");
++  }
++  for(const [path,text] of Object.entries({...cases.shared,...cases.module}))put(root,path,text);
++  put(root,"bun.lock","one");
++  const python=testPythonV1();if(!python)throw Error("Python required");
++  const oracle=Bun.spawnSync([python,"-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{stdout:"pipe",stderr:"pipe"});
++  expect(oracle.stderr.toString()).toBe("");
++  expect(JSON.parse(oracle.stdout.toString())).toEqual(cases.sealed);
++  const digest=await digestOf(module),seal=()=>sealCodeV1({root,moduleRoot:module,digest,digestOf,roles});
++  const sealed=await seal();
++  expect(sealed.reason).toBeNull();
++  const held=()=>(JSON.parse(readFileSync(join(sealed.directory!,"sealed.json"),"utf8")) as SealedCodeV1).files.map(file=>file.path);
++  expect(held().filter(path=>!path.startsWith(sealPackagesV1.directory+"/")&&!path.startsWith("mod/")).sort()).toEqual(cases.sealed);
++  expect(await verifyCodeSnapshotV1(sealed.directory!)).toBeNull();
++  expect((await seal()).created).toBe(false);
++  put(root,"packages/base/leaf.ts","export const leaf='live';\n");
++  put(root,"shared/extra.ts","export const extra='live-extra';\n");
++  expect(run(sealed.directory!)).toEqual(cases.printed);
++  put(root,"bun.lock","two");
++  expect((await seal()).created).toBe(true);
++  put(root,"mod/a/🟦️.ts","import '@semio-tech/missing';\n");
++  expect((await sealCodeV1({root,moduleRoot:module,digest:await digestOf(module),digestOf,roles})).reason).toContain("imports @semio-tech/missing");
++ }finally{rmSync(root,{recursive:true,force:true});}
++},120_000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json
+@@ -56,6 +56,16 @@
+      "🗺️topology/🐕️watchdog/🐚️.sh",
+      "🔁️replica/🥾️entry/🐚️.sh"
+     ]
++   }
++  },
++  "SealPackagesPolicy": {
++   "description": "EN: Own packages that sealed code imports by name. Without this, such an import leaves the snapshot and runs whatever the worktree holds. For every imported name a small entry file below `directory` re-exports the sealed module; `lockRecord` holds the sha256 of `lockfile`, which stands for the third-party packages that stay in the worktree, so a changed lockfile seals again. DE: Eigene Pakete, die versiegelter Code über ihren Namen importiert. Ohne dies verlässt ein solcher Import den Snapshot und führt aus, was der Arbeitsbaum gerade enthält. Für jeden importierten Namen reicht eine kleine Einstiegsdatei unter `directory` das versiegelte Modul weiter; `lockRecord` hält die sha256 von `lockfile`, die für die im Arbeitsbaum bleibenden Fremdpakete steht, sodass eine geänderte Sperrdatei neu versiegelt.",
++   "type": "object",
++   "const": {
++    "scope": "@semio-tech/",
++    "directory": "node_modules",
++    "lockfile": "bun.lock",
++    "lockRecord": "node_modules/.lock.sha256"
+    }
+   },
+   "SealRolesPolicy": {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧱️attestation-support/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧱️attestation-support/🟦️.ts
+@@ -1,6 +1,6 @@
+ import {createHash} from "node:crypto";
+-import {readdir,readFile,stat} from "node:fs/promises";
+-import {dirname,join,relative,resolve,sep} from "node:path";
++import {readdir,readFile,realpath,stat} from "node:fs/promises";
++import {dirname,join,posix as slash,relative,resolve,sep} from "node:path";
+ 
+ /** 🧾️ One failure kind of the health record, counted with the time of its last occurrence. */
+ export type FailureSummaryV1=Readonly<{kind:string;count:number;lastMs:number}>;
+@@ -193,3 +193,52 @@
+   if(relay!==undefined)signal?.removeEventListener("abort",relay);
+  }
+ }
++
++/** 📦️ Which imports by package name a seal follows (`scope`), where it writes their entry files (`directory`) and how it records the lockfile of the third-party packages, as `SealPackagesPolicy` of the resilience schema declares it. */
++export type SealPackagesV1=Readonly<{scope:string;directory:string;lockfile:string;lockRecord:string}>;
++
++/** 🧳️ What sealed code that imports own packages by name needs beside itself: the `files` of those packages, the generated `shims` that lead each imported name to the sealed file, and the `holes`, static imports that resolve to nothing. */
++export type PackageClosureV1=Readonly<{files:readonly string[];shims:readonly Readonly<{path:string;data:string}>[];holes:readonly SealHoleV1[]}>;
++
++/** 🔐️ The line a seal records for the third-party packages it leaves in the worktree: the sha256 of the lockfile, `undefined` without one. */
++export async function packageLockRecordV1(root:string,policy:SealPackagesV1):Promise<string|undefined>{
++ const lock=await readFile(resolve(root,policy.lockfile)).catch(()=>undefined);
++ return lock===undefined?undefined:createHash("sha256").update(lock).digest("hex")+"\n";
++}
++
++/** 🧳️ Follows every import of an own package by name in `sources` and in what those imports reach, all `/` paths relative to `root`. A shim is an ordinary file that re-exports the sealed module, so the module stays one instance and every copy of a snapshot carries it without links.
++ * @see ../🧪️tests/📦️packages/🟦️.ts */
++export async function packageClosureV1(root:string,sources:readonly string[],policy:SealPackagesV1,extensions:readonly string[]):Promise<PackageClosureV1>{
++ const home=await realpath(root),queue=[...new Set(sources)],seen=new Set(queue),files=new Set<string>(),holes:SealHoleV1[]=[],exports=new Map<string,Map<string,string>>(),shims=new Map<string,string>();
++ const enter=(path:string):void=>{files.add(path);if(!seen.has(path)){seen.add(path);queue.push(path);}};
++ for(let index=0;index<queue.length;index++){
++  const path=queue[index]!,loader=/\.[cm]?tsx?$/u.test(path)?"ts":/\.[cm]?jsx?$/u.test(path)?"js":undefined;
++  if(loader===undefined)continue;
++  const text=await readFile(resolve(home,path),"utf8").catch(()=>undefined);
++  if(text===undefined||!text.includes(policy.scope))continue;
++  for(const found of new Bun.Transpiler({loader}).scanImports(text.replace(/^#![^\n]*/u,""))){
++   if(!found.path.startsWith(policy.scope))continue;
++   const parts=found.path.split("/"),name=parts.slice(0,2).join("/"),subpath=parts.slice(2).join("/");
++   let file:string;
++   try{file=Bun.resolveSync(found.path,dirname(resolve(home,path)));}catch{if(found.kind==="import-statement")holes.push({path,target:found.path,kind:"import"});continue;}
++   const target=posix(relative(home,await realpath(file)));
++   if(target.startsWith("..")||target.split("/").includes("node_modules"))continue;
++   const json=target.endsWith(".json"),entry=`${subpath===""?"index":`_/${subpath}`}.${json?"json":"ts"}`,shim=`${policy.directory}/${name}/${entry}`;
++   if(shims.has(shim))continue;
++   let owner=slash.dirname(target);
++   while(owner!=="."&&!(await stat(resolve(home,owner,"package.json")).catch(()=>undefined))?.isFile())owner=slash.dirname(owner);
++   const closure=await roleClosureV1(home,[target],extensions);
++   holes.push(...closure.holes);
++   for(const reached of [slash.join(owner,"package.json"),...closure.files])enter(reached);
++   (exports.get(name)??exports.set(name,new Map()).get(name)!).set(subpath===""?".":`./${subpath}`,`./${entry}`);
++   const body=await readFile(resolve(home,target),"utf8"),from=JSON.stringify(slash.relative(slash.dirname(shim),target));
++   shims.set(shim,json?body:`export * from ${from};\n${new Bun.Transpiler({loader:"ts"}).scan(body).exports.includes("default")?`export {default} from ${from};\n`:""}`);
++  }
++ }
++ for(const [name,entries] of exports)shims.set(`${policy.directory}/${name}/package.json`,JSON.stringify({name,type:"module",exports:Object.fromEntries([...entries].sort(([left],[right])=>bytewise(left,right)))}));
++ if(exports.size>0){
++  const record=await packageLockRecordV1(home,policy);
++  if(record!==undefined)shims.set(policy.lockRecord,record);
++ }
++ return {files:[...files].sort(bytewise),shims:[...shims].sort(([left],[right])=>bytewise(left,right)).map(([path,data])=>({path,data})),holes};
++}

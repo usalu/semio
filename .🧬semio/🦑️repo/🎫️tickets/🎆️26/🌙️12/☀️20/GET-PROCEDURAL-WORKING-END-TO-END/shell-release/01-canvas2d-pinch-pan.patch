@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
+@@ -77,7 +77,7 @@
+       onPointerMove={(event) => { showCursor(event); onPresencePointerMove(event); }}
+       onPointerLeave={onPresencePointerLeave}
+     >
+-      <WasmCanvas className="h-full w-full" sessionFactory={sessionFactory} onSessionReady={onSessionReady} />
++      <WasmCanvas className="h-full w-full touch-none" sessionFactory={sessionFactory} onSessionReady={onSessionReady} />
+       {scene.framing ? <ViewFitControlV1 locale={typeof document !== "undefined" ? document.documentElement.lang : ""} hasSelection={canvasSelectedIdsV1(readLayers()).size > 0} onFit={(scope) => void sessionRef.current?.fit(scope)} className="absolute bottom-2 left-2" /> : null}
+       <CanvasOutlineV1 layersJson={scene.layersJson} onSelect={(args) => dispatch("interactionSelect", args)} onLeave={() => containerRef.current && focusDrawingSurfaceV1(containerRef.current)} />
+       {keyboardCursor.crosshair}

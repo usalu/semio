@@ -120,8 +120,6 @@ pub enum ClimateZoneDe {
     Zone2,
     #[dsl(key = "zone3")]
     Zone3,
-    #[dsl(key = "zone4")]
-    Zone4,
 }
 
 impl ClimateZoneDe {
@@ -130,7 +128,6 @@ impl ClimateZoneDe {
             Self::Zone1 => -16.0,
             Self::Zone2 => -14.0,
             Self::Zone3 => -12.0,
-            Self::Zone4 => -10.0,
         }
     }
 
@@ -139,7 +136,6 @@ impl ClimateZoneDe {
             Self::Zone1 => 26.0,
             Self::Zone2 => 28.0,
             Self::Zone3 => 30.0,
-            Self::Zone4 => 32.0,
         }
     }
 
@@ -148,7 +144,6 @@ impl ClimateZoneDe {
             Self::Zone1 => 3800.0,
             Self::Zone2 => 3200.0,
             Self::Zone3 => 2600.0,
-            Self::Zone4 => 2000.0,
         }
     }
 }

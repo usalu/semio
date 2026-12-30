@@ -1,0 +1,51 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🔷️convex/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🔷️convex/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🔷️convex/🦀️.rs	2026-12-23 04:07:39
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🔷️convex/🦀️.rs	2026-12-23 04:07:46
+@@ -12,7 +12,7 @@
+ 
+ impl Rung for ConvexPlanes {
+     fn release(&mut self) -> bool {
+-        self.normals.release() || self.offsets.release() || self.corners.release()
++        self.normals.release() || self.offsets.release() || self.corners.release() || self.edges.release() || self.neighbours.release()
+     }
+ }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs	2026-12-23 04:07:39
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs	2026-12-23 04:07:46
+@@ -89,6 +89,10 @@
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         (**self).advance(body, rec)
+     }
++
++    fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
++        (**self).notices()
++    }
+ }
+ 
+ /// 🧺️ State a [`StagedOperation::close`] ladder empties rung by rung.
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 04:07:39
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 04:07:46
+@@ -367,7 +367,7 @@
+     assert!(close_rungs(&mut hull) > 1);
+     let mut face = PlanarFaceFitJob::new(corners[..3].to_vec());
+     drive_face(&mut face, &mut body, &mut rec).unwrap();
+-    assert!(close_rungs(&mut face) > 1);
++    assert_eq!(close_rungs(&mut face), 1);
+ 
+     let units = {
+         let mut transfer = BodyTransfer::extract(vec![EntityRef::Solid(solid)]);
+@@ -391,4 +391,12 @@
+         }
+         assert!(rungs > 0 && transfer.close(), "stop {stop}");
+     }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_boxed_staged_operation_reports_the_notices_of_its_job() {
++    let corners = vec![Pnt3::new(0.0, 0.0, 0.0), Pnt3::new(1.0, 0.0, 0.0), Pnt3::new(1.0, 1.0, 0.5), Pnt3::new(0.0, 1.0, 0.0)];
++    let mut job: Box<dyn StagedOperation> = Box::new(PlanarFaceFitJob::new(corners));
++    drive_face(&mut job, &mut Body::new(), &mut OpRecorder::new()).unwrap();
++    assert_eq!(job.notices().len(), 1);
+ }

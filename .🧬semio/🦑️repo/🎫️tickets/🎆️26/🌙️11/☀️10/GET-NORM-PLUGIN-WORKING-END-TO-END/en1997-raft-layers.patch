@@ -1,0 +1,40 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🗺️plans/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🗺️plans/🦀️.rs
+@@ -241,7 +241,7 @@
+         series.push(polyline("spread-left", "Load spread (left)", "Lastausbreitung (links)", &[[-outer, 0.0], [-raft.width / 2.0, -raft.depth]], Tone::Info, Dash::Dashed));
+         series.push(polyline("spread-right", "Load spread (right)", "Lastausbreitung (rechts)", &[[outer, 0.0], [raft.width / 2.0, -raft.depth]], Tone::Info, Dash::Dashed));
+         series.push(polyline("raft", "Equivalent raft", "Ersatzfundament", &[[-raft.width / 2.0, -raft.depth], [raft.width / 2.0, -raft.depth]], tone, Dash::Solid));
+-        for (k, layer) in d.layers.iter().enumerate().filter(|(_, l)| l.depth_bottom > 0.0).take(8) {
++        for (k, layer) in d.layers.iter().enumerate().filter(|(_, l)| l.depth_bottom > 0.0) {
+             series.push(Series::Limit { id: format!("layer{}", k + 1), label: loc(&format!("Bottom of layer {}", layer.id), &format!("Unterkante Schicht {}", layer.id)), axis: AxisRef::Y, value: -layer.depth_bottom, style: stroke(Tone::Neutral, Dash::Dotted) });
+         }
+         let markers = vec![ratio_marker(format!("{}:raft-centre", g.id), [0.0, -raft.depth], MarkerShape::Triangle, (ratio, tone), loc(&format!("Group settlement {s:.1} mm under {:.0} kPa, {}", pressure / 1000.0, words(ratio).0), &format!("Gruppensetzung {s:.1} mm unter {:.0} kPa, {}", pressure / 1000.0, words(ratio).1)), check.map(|k| k.id.clone()))];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+@@ -968,6 +968,26 @@
+     close(mech::group_settlement(&doc.pile_groups[0], &pile, &doc.layers), 2.0 * single, 1e-9);
+ }
+ 
++/// 🪨️ The raft section draws the bottom of every layer of a ground with many layers, each once and named, so no layer is left out without a word.
++#[test]
++fn the_raft_section_draws_the_bottom_of_every_layer() {
++    let mut doc = compliant_demo();
++    while doc.layers.len() < 12 {
++        let mut deeper = doc.layers.last().expect("layer").clone();
++        (deeper.id, deeper.depth_top, deeper.depth_bottom) = (format!("layer-deep-{}", doc.layers.len()), deeper.depth_bottom, deeper.depth_bottom + 1.0);
++        doc.layers.push(deeper);
++    }
++    let list = diagrams(&doc, &report(&doc), None);
++    let section = list.iter().find(|d| d.id == "pile-group-raft:group-G1").expect("raft section");
++    section.validate().expect("valid");
++    let drawn: Vec<(f64, String, String)> = section.series.iter().filter_map(|s| match s {
++        scene::Series::Limit { id, label, value, .. } if id.starts_with("layer") => Some((-value, label.en.to_string(), label.de.to_string())),
++        _ => None,
++    }).collect();
++    let ground: Vec<(f64, String, String)> = doc.layers.iter().map(|l| (l.depth_bottom, format!("Bottom of layer {}", l.id), format!("Unterkante Schicht {}", l.id))).collect();
++    assert_eq!(drawn, ground);
++}
++
+ /// ⛰️ Spencer diagram: whenever the catalogue finds a root for the current circle the diagram exists, its marker is that root, and both equilibrium curves agree there to the grid resolution.
+ #[test]
+ fn spencer_diagram_marks_the_catalogue_root_where_moment_and_force_curves_meet() {

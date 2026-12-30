@@ -1,0 +1,18 @@
+import {expect,test} from "bun:test";
+import {resolve} from "node:path";
+import Ajv from "ajv/dist/2020";
+import cases from "./ifc-pan-tap-cases.json";
+import schema from "./ifc-pan-tap.schema.json";
+const path=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/viewport-input.ts");
+if(process.env.IFC_PAN_TAP_OVERLAY==="1")(await import("./ifc-pan-tap-overlay.ts")).register();
+const {connectViewportInput,initialCamera}=await import(path);
+test("neutral gesture schema",()=>{const v=new Ajv({strict:true}).compile(schema);expect(v(cases)).toBe(true);expect(v({...cases,unexpected:1})).toBe(false);});
+for(const row of cases.cases)test(row.id,()=>{let picks=0;const canvas:any={clientWidth:100,clientHeight:100,dataset:{},setPointerCapture(){},addEventListener(){}};const camera={...initialCamera},api=connectViewportInput(canvas,camera,()=>{},()=>picks++,()=>{},()=>undefined);if(row.pan)api.togglePan();const event=(id:number,x:number,y:number)=>({pointerId:id,clientX:x,clientY:y,pointerType:row.pointer,button:row.button,shiftKey:row.shift,preventDefault(){}});canvas.onpointerdown(event(1,10,10));if(row.gesture==="drag")canvas.onpointermove(event(1,20,10));if(row.gesture==="pinch"){canvas.onpointerdown(event(2,30,10));canvas.onpointermove(event(2,35,10));canvas.onpointerup(event(2,35,10));}if(row.gesture==="cancel")canvas.onpointercancel(event(1,10,10));else canvas.onpointerup(event(1,row.gesture==="release"?20:row.gesture==="drag"?20:10,10));expect(picks).toBe(row.picks);});
+
+test("modifier added before release suppresses selection",()=>{let picks=0;const canvas:any={clientWidth:100,clientHeight:100,dataset:{},setPointerCapture(){},addEventListener(){}};const api=connectViewportInput(canvas,{...initialCamera},()=>{},()=>picks++,()=>{},()=>undefined);api.togglePan();const down={pointerId:1,clientX:10,clientY:10,pointerType:"mouse",button:0,shiftKey:false,preventDefault(){}};canvas.onpointerdown(down);canvas.onpointerup({...down,shiftKey:true});expect(picks).toBe(0);});
+
+test("four-pixel stationary tolerance picks; greater release displacement does not",()=>{let picks=0;const canvas:any={clientWidth:100,clientHeight:100,dataset:{},setPointerCapture(){},addEventListener(){}};const api=connectViewportInput(canvas,{...initialCamera},()=>{},()=>picks++,()=>{},()=>undefined);api.togglePan();const e={pointerId:1,clientX:10,clientY:10,pointerType:"mouse",button:0,shiftKey:false,preventDefault(){}};canvas.onpointerdown(e);canvas.onpointerup({...e,clientX:14});expect(picks).toBe(1);canvas.onpointerdown(e);canvas.onpointerup({...e,clientX:14.01});expect(picks).toBe(1);});
+
+for(const key of ["ctrlKey","altKey","metaKey"] as const)test(key+" modified mouse click does not select",()=>{let picks=0;const canvas:any={clientWidth:100,clientHeight:100,dataset:{},setPointerCapture(){},addEventListener(){}};const api=connectViewportInput(canvas,{...initialCamera},()=>{},()=>picks++,()=>{},()=>undefined);api.togglePan();const e={pointerId:1,clientX:10,clientY:10,pointerType:"mouse",button:0,shiftKey:false,[key]:true,preventDefault(){}};canvas.onpointerdown(e);canvas.onpointerup(e);expect(picks).toBe(0);expect(canvas.dataset.pan).toBe("true");});
+
+test("existing non-Pan control click remains selectable",()=>{let picks=0;const canvas:any={clientWidth:100,clientHeight:100,dataset:{},setPointerCapture(){},addEventListener(){}};connectViewportInput(canvas,{...initialCamera},()=>{},()=>picks++,()=>{},()=>undefined);const e={pointerId:1,clientX:10,clientY:10,pointerType:"mouse",button:0,shiftKey:false,ctrlKey:true,preventDefault(){}};canvas.onpointerdown(e);canvas.onpointerup(e);expect(picks).toBe(1);});

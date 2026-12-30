@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:semio:ticket:archive-stream:draft",
+  "title": "Proposed bounded archive stream messages",
+  "description": "Review contract only, not a deployed wire format. See archive-stream.md for identity, ownership, limits and transitions.",
+  "$defs": {
+    "uint": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+    "identity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["instance", "activation", "lifetime", "operation"],
+      "properties": {
+        "instance": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
+        "activation": { "type": "string", "maxLength": 20, "pattern": "^[1-9][0-9]*$" },
+        "lifetime": { "type": "string", "maxLength": 20, "pattern": "^[1-9][0-9]*$" },
+        "operation": { "type": "string", "maxLength": 20, "pattern": "^[1-9][0-9]*$" }
+      }
+    },
+    "seal": {
+      "type": "object", "additionalProperties": false,
+      "required": ["bytes", "sha256"],
+      "properties": {
+        "bytes": { "type": "integer", "minimum": 6, "maximum": 83886080 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "begin": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "identity", "document", "schema", "seal"],
+      "properties": {
+        "kind": { "const": "begin" }, "identity": { "$ref": "#/$defs/identity" },
+        "document": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "schema": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "seal": { "$ref": "#/$defs/seal" }
+      }
+    },
+    "page": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "identity", "offset", "bytes"],
+      "properties": {
+        "kind": { "const": "page" }, "identity": { "$ref": "#/$defs/identity" },
+        "offset": { "$ref": "#/$defs/uint" },
+        "bytes": { "type": "array", "minItems": 1, "maxItems": 4096, "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
+      }
+    },
+    "control": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "identity"],
+      "properties": {
+        "kind": { "enum": ["finish", "publish", "cancel", "acknowledge"] },
+        "identity": { "$ref": "#/$defs/identity" }
+      }
+    }
+  },
+  "oneOf": [ { "$ref": "#/$defs/begin" }, { "$ref": "#/$defs/page" }, { "$ref": "#/$defs/control" } ]
+}

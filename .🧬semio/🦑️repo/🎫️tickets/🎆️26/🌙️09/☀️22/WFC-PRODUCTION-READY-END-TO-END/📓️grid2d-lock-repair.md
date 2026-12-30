@@ -1,0 +1,3 @@
+# Grid2D lock repair
+
+The schema test had failed before compilation because the Grid2D Cargo.lock did not resolve current manifests under --locked. The scoped dependency lock command rejected the workspace as an undeclared lock scope, so Cargo ingress regenerated this workspace lock offline. Five registry versions advanced during generation; each was returned to its original exact version offline. The complete package name/version/source set is identical to the initial lock. `repo cargo ... metadata --offline --locked` succeeds. Focused test-file run 20261226T204335797Z-40106-oo7pc5 was cancelled after source promotion and test admission while awaiting the native runner; no test result is claimed.

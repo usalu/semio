@@ -1,0 +1,43 @@
+{
+  "utilities": [
+    "select",
+    "pan",
+    "zoom-window",
+    "measure-distance",
+    "measure-area",
+    "measure-angle"
+  ],
+  "tools": [
+    "line",
+    "polyline",
+    "rectangle",
+    "polygon",
+    "circle",
+    "arc",
+    "ellipse",
+    "spline",
+    "point",
+    "text",
+    "mtext",
+    "hatch",
+    "leader",
+    "insert",
+    "dimension-linear",
+    "dimension-aligned",
+    "dimension-angular",
+    "dimension-radius",
+    "dimension-diameter",
+    "move",
+    "copy",
+    "rotate",
+    "scale",
+    "mirror",
+    "offset",
+    "trim",
+    "extend",
+    "fillet",
+    "chamfer",
+    "break",
+    "align"
+  ]
+}

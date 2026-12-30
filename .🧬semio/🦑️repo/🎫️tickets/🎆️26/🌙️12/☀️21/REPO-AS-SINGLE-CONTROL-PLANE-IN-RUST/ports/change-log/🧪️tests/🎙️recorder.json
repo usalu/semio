@@ -1,0 +1,23 @@
+{
+ "sleptMilliseconds": 30000,
+ "translate": [
+  {"name": "rename of a file names both", "notifications": [["changed", "a/old.rs"], ["changed", "a/new.rs"]], "rows": [["a/new.rs", false], ["a/old.rs", false]], "everything": false, "ends": false},
+  {"name": "rename of a folder rescans both", "notifications": [["folder", "a/old"], ["folder", "a/new"]], "rows": [["a/new", true], ["a/old", true]], "everything": false, "ends": false},
+  {"name": "delete and create under the same name is one row", "notifications": [["changed", "a.rs"], ["changed", "a.rs"]], "rows": [["a.rs", false]], "everything": false, "ends": false},
+  {"name": "a file that became a folder is rescanned", "notifications": [["changed", "a"], ["folder", "a"]], "rows": [["a", true]], "everything": false, "ends": false},
+  {"name": "overflow of one folder", "notifications": [["overflow", "a/b"]], "rows": [["a/b", true]], "everything": false, "ends": false},
+  {"name": "overflow of the checkout", "notifications": [["changed", "a.rs"], ["overflow", ""]], "rows": [["a.rs", false]], "everything": true, "ends": false},
+  {"name": "a short stall is no sleep", "notifications": [["slept", 29999]], "rows": [], "everything": false, "ends": false},
+  {"name": "the machine slept", "notifications": [["slept", 30000]], "rows": [], "everything": true, "ends": false},
+  {"name": "the checkout moved", "notifications": [["moved"]], "rows": [], "everything": true, "ends": true}
+ ],
+ "scenarios": [
+  {"name": "rename a file", "before": [["write", "a/old.rs"]], "operations": [["rename", "a/old.rs", "a/new.rs"]], "differs": ["a/new.rs", "a/old.rs"]},
+  {"name": "rename a folder", "before": [["write", "a/old/x.rs"]], "operations": [["rename", "a/old", "a/new"]], "differs": ["a/new", "a/new/x.rs", "a/old", "a/old/x.rs"]},
+  {"name": "delete and create under the same name", "before": [["write", "a.rs"]], "operations": [["remove", "a.rs"], ["write", "a.rs"]], "differs": ["a.rs"]},
+  {"name": "a folder replaces a file", "before": [["write", "a"]], "operations": [["remove", "a"], ["write", "a/b.rs"]], "differs": ["a", "a/b.rs"]},
+  {"name": "remove a tree", "before": [["write", "a/b/c.rs"]], "operations": [["remove", "a"]], "differs": ["a", "a/b", "a/b/c.rs"]},
+  {"name": "a deep tree appears at once", "before": [], "operations": [["write", "a/b/c/d.rs"]], "differs": ["a", "a/b", "a/b/c", "a/b/c/d.rs"]},
+  {"name": "the checkout moves away", "before": [["write", "a.rs"]], "operations": [["moveCheckout"]], "differs": "cannot"}
+ ]
+}

@@ -12,7 +12,7 @@ fn table() -> &'static [(f64, f64, f64); 10] {
     ROWS.get_or_init(|| TABLE_THETAS.map(|t| (t as f64, semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1999.fire.k-0.2proof.{t}")), semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1999.fire.k-e.{t}")))))
 }
 
-/// 🔁️ Logs the rows of the retention table as read on this thread: the table is cached after its first read, so a check that rests on it calls this right before it is built and cites the same rows whichever evaluation filled the cache.
+/// 🔁️ Logs the rows of the retention table as read on this thread: the table is cached after its first read, so the checks that rest on it record this call and cite the same rows whichever evaluation filled the cache.
 pub fn log_table_reads() {
     for t in TABLE_THETAS {
         let _ = semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1999.fire.k-0.2proof.{t}"));
@@ -76,6 +76,12 @@ pub fn alpha_c() -> f64 { semio_s_plugin_norm_compliance::ndp_common("ndp.en1999
 /// 🔥️ Surface emissivity of aluminium of the registry (`ndp.en1999.fire-emissivity`, the same for every annex).
 pub fn emissivity() -> f64 { semio_s_plugin_norm_compliance::ndp_common("ndp.en1999.fire-emissivity") }
 
+/// ⏱️ Longest fire duration [s] the checks cover: the strengths and moduli of EN 1999-1-2 Tables 1 and 2 hold for exposures up to 2 h.
+pub const MAX_FIRE_DURATION_S: f64 = 7_200.0;
+
+/// ⏱️ Whether a fire duration lies within [`MAX_FIRE_DURATION_S`].
+pub fn duration_is_covered(duration_s: f64) -> bool { !(duration_s > MAX_FIRE_DURATION_S) }
+
 /// 🌡️ Unprotected member temperature after `duration_s` from the start temperature `theta_0` by explicit stepping of Δθ = k_sh·(A_m/V)/(c_a·ρ)·h_net·Δt (k_sh = 1, Δt ≤ 5 s).
 pub fn unprotected_temperature_c(theta_0: f64, am_over_v: f64, duration_s: f64) -> f64 {
     let dt: f64 = 5.0;
@@ -100,6 +106,14 @@ pub struct Insulation { pub thickness: f64, pub conductivity: f64, pub specific_
 
 impl From<&semio_s_artifact_norm_en1999_model::FireInsulation> for Insulation {
     fn from(row: &semio_s_artifact_norm_en1999_model::FireInsulation) -> Self { Self { thickness: row.thickness, conductivity: row.conductivity, specific_heat: row.specific_heat, density: row.density } }
+}
+
+/// 🧱 Largest φ at 20 °C the stepwise formula is used for: compared with one-dimensional heat conduction through the insulation it is up to 14 K too hot below, and above it too cold (22 K at 5.9, 71 K at 8.3, 149 K at 11). An own limit, no value of the standard.
+pub const MAX_HEAT_RATIO: f64 = 4.0;
+
+impl Insulation {
+    /// 🧱 φ = (c_p·ρ_p/(c_a·ρ_a))·d_p·A_p/V with c_a at 20 °C: the heat the insulation stores against that of the metal.
+    pub fn heat_ratio(&self, ap_over_v: f64) -> f64 { self.specific_heat * self.density / (specific_heat(20.0) * DENSITY) * self.thickness * ap_over_v }
 }
 
 /// 🧱 Protected member temperature after `duration_s` by explicit stepping (Δt = 5 s) of Δθ_a = [λ_p/d_p·(A_p/V)/(c_a·ρ_a)]·(θ_g − θ_a)/(1 + φ/k_1)·Δt − (e^{φ/k_2} − 1)·Δθ_g with φ = (c_p·ρ_p/(c_a·ρ_a))·d_p·A_p/V, Δθ_a ≥ 0 while the gas heats; k_1 and k_2 are the unverified registry rows `ndp.en1999.fire-protected-denominator` and `-exponent`. A non-positive thickness is the unprotected member.

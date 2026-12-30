@@ -1,0 +1,7 @@
+{
+  "queuedSinceMs": 1700000000000,
+  "laterSinceMs": 1700000001000,
+  "retryAtMs": 1700000002000,
+  "extraMegabytes": 768,
+  "floorMegabytes": 512
+}

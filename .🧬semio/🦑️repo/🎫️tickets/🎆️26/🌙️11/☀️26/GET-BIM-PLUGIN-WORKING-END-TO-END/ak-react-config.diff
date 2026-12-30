@@ -1,0 +1,6 @@
+--- current-live/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ proposed/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -557,1 +557,2 @@
+-  engineSuite("🔔️dropped-host-effects"),
++  engineSuite("🔔️dropped-host-effects"),
++  engineSuite("🔁️replaced-document"),

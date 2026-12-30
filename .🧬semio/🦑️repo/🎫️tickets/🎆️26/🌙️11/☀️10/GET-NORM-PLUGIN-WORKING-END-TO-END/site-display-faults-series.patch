@@ -1,0 +1,28 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/📊️table-twin/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/📊️table-twin/🦀️.rs
+@@ -53,7 +53,14 @@
+         let name = if i == 0 { chrome("Horizontal axis", "Horizontale Achse", locale) } else { chrome("Vertical axis", "Vertikale Achse", locale) };
+         parts.push(format!("{name}: {} [{}], {} {} {} {}", copy_text(&axis.label, locale), axis.unit, chrome("from", "von", locale), format_number(lo, locale), chrome("to", "bis", locale), format_number(hi, locale)));
+     }
+-    parts.push(format!("{}: {}", chrome("Series", "Datenreihen", locale), diagram.series.iter().map(|s| copy_text(series_label(s), locale)).collect::<Vec<_>>().join(", ")));
++    let mut named = Vec::new();
++    for series in &diagram.series {
++        let label = copy_text(series_label(series), locale);
++        if !named.contains(&label) {
++            named.push(label);
++        }
++    }
++    parts.push(format!("{}: {}", chrome("Series", "Datenreihen", locale), named.join(", ")));
+     parts
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🧪️tests/🦀️.rs
+@@ -130,6 +130,7 @@
+     let lowered = lower_diagram(&d, &options(Locale::En));
+     assert!(lowered.layers_json.contains("\"id\":\"series:curve-2\""));
+     assert!(lowered.layers_json.contains("\"id\":\"legend:text:curve\"") && !lowered.layers_json.contains("legend:text:curve-2"));
++    assert_eq!(accessible_description(&d, Locale::En).matches("Curve").count(), 1);
+ }
+ 
+ #[test]

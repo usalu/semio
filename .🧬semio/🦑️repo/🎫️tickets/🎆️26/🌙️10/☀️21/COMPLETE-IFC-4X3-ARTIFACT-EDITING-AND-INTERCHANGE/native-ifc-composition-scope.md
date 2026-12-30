@@ -1,0 +1,10 @@
+# IFC browser composition scope
+
+Read-only inspection on 2026-12-29 found no supported narrower first-party composition for the existing `stdio-ifc-4x3` browser-site target. This is a source inspection, not proof of a built or working native site.
+
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🧩️composition/🔣️.json` declares the variant's app `s.stdio.ifc@4x3/*#editor`, owner and runtime host `stdio-bim`, and selection `full`. Its single IFC contribution contains symbol packages and editor/viewer registrations for IFC 2x3, 4 and 4x3; the variant selects an app, not an independently compiled host.
+- `🌎️hub/🧩️compositions/🗄️stdio/🧩️composition/🟦️.ts:287-293` selects contributions with the literal `full`. The preparation interface `🛠️prepare/🟦️.ts:5-11` accepts `prepare`, `prepare-owner <owner>`, or `prepare-catalog-definition`; `prepare-owner` selects an owner, not an app or IFC edition.
+- The authored `stdio-bim` owner has no shards in `🌎️hub/🧩️compositions/🗄️stdio/🧩️composition/🔣️.json`. Its Cargo manifest directly includes the IFC editions and BCF. Its runtime assembly `🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🏠️bim/🦀️.rs:10-54` registers their apps, the IFC and BCF runtime-host assemblies and hosted catalog projection. The IFC4x3 editor and viewer are registered at lines 49-50.
+- The IFC catalog descriptor includes IFC4x3 conversions including export to raw binary, and the 4x3 package contains editor, STEP and exchange code. These are source-level registrations and dependencies, not an observed browser export. A standalone IFC crate or selected UI app is not evidence that the site receives its required plugin, catalog projection, codec/export wiring, or provenance.
+
+A genuinely narrower deployment would require an owner-authored composition/host boundary and matching descriptor, dependency, catalog and provenance validation, followed by a fresh managed build and real browser acceptance. No manifest, source, cache, or build was changed during this inspection. The existing exact-source retry remains subject to the 9,216 MB capacity gate.

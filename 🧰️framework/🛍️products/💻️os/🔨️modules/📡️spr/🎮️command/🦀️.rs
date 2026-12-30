@@ -155,6 +155,7 @@ pub const APPROVED_VERBS: &[(&str, &str)] = &[
     ("change", "Changed"),
     ("clear", "Cleared"),
     ("commit", "Committed"),
+    ("configure", "Configured"),
     ("connect", "Connected"),
     ("create", "Created"),
     ("delete", "Deleted"),

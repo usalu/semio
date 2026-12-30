@@ -1,0 +1,45 @@
+{
+  "sourceCut": "e4eedb829d55",
+  "owner": "file-transfer",
+  "inputs": [
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs",
+      "sha256": "f86aed5e18c3b8097154570842978239edea4e85173c1c425c8a56c150cfc966"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🦀️.rs",
+      "sha256": "72e94370dc6d0c671b03e3cdbce987f002b8c04e52a6088e566cf9daae040d69"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/📦️packages/🦀️rust/Cargo.toml",
+      "sha256": "f98de1bc57e963118072c3401de953bbea43de96b09fdf745cf401f51239b7bb"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🦀️.rs",
+      "sha256": "21053e14d95d16ca9dfe051bfecd9687fd3183dde5abfce58d6d6e147e64e87f"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/📝️stage.rs",
+      "sha256": "3e87243ec1aa9afc90418da86096a3fbfa08a8cf6766d9599e2f0466c4f5a598"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🧪️stage.rs",
+      "sha256": "0882fa8fc7413e7f87bed917415bff08d022fba246d239e350a32e8f77936a36"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🧪️stage.json",
+      "sha256": "631be6ca771c9a58c6cb359430960b0d36d4802bb1fe3611991b1937451b3cf0"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🧪️stage.test.ts",
+      "sha256": "498db0ce29eeef5bb133ae482fcadda63f04bb978c77273500200b8741c71036"
+    }
+  ],
+  "moved": [
+    "🦀️.rs",
+    "📝️stage.rs",
+    "🧪️stage.rs",
+    "🧪️stage.json",
+    "🧪️stage.test.ts"
+  ]
+}

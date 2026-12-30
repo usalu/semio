@@ -1,0 +1,5 @@
+# Tracked-file delta custody
+
+At 03:30 UTC, the read-only status comparison in `visible-tracked-delta.md` identified 42 tracked regular paths with metadata different from selected earlier custody records. Run `20261227T033153892Z-39780-qdvg35` subsequently cloned all 42 current files, 5,113,557 bytes, into `/Users/ueli/.local/share/semio/replica-recovery/g1-m12-20261227-tracked-delta`. Source and clone SHA-256 matched and source metadata was stable during each individual capture; no errors were reported. The retained manifest contains each path and digest, and `selection.jsonl` records the selected paths. The original observation totaled 5,111,743 bytes; file sizes changed before this later capture.
+
+The capture receipt's inherited scope text refers generically to visible verification differences; the actual scope is the 42 tracked paths in `visible-tracked-delta.md`. The capture does not prove which work is unpublished, that every file existed at one instant, or independent durability. Ignored and untracked paths were outside this incremental selection, and earlier captures remain intact.

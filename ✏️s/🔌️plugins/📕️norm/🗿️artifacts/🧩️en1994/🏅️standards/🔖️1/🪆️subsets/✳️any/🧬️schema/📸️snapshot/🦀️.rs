@@ -143,6 +143,7 @@ impl En1994Snapshot {
         s.beams[0].construction = ConstructionMethod::Unpropped;
         s.beams[0].ltb_length_m = 5.0;
         s.beams[0].support = SupportCondition::SimplySupported;
+        s.beams[0].actions.iter_mut().filter(|a| a.id == "G-wet").for_each(|a| a.q_area_pa = 2.76e3);
         s
     }
 
@@ -185,7 +186,7 @@ impl En1994Snapshot {
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: semio_s_artifact_norm_en1994_model_typescript::LEAF, graphql: semio_s_artifact_norm_en1994_model_graphql::LEAF, json_schema: semio_s_artifact_norm_en1994_model_json_schema::LEAF, proto: semio_s_artifact_norm_en1994_model_proto::LEAF };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
 
 /// 🧱 Rolled or welded steel section geometry for a composite member (SI).
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
@@ -653,9 +654,67 @@ impl SteelSection {
         }
     }
 
-    /// 📚 Resolves catalogue properties when the designation is known; otherwise keeps stored geometry.
+    /// 📚 The section the checks calculate with, in which the smaller of two contradicting values governs: beside a catalogue name every leaf is at most the one of the catalogue, and no section value exceeds what the plates and the fillets allow.
     pub fn resolve(&self) -> Self {
-        Self::from_catalogue(&self.designation).unwrap_or_else(|| self.clone())
+        let Some(named) = Self::from_catalogue(&self.designation) else { return self.within_plates() };
+        let mut least = named.clone();
+        for ((_, value), (_, entered)) in least.leaves_mut().into_iter().zip(self.leaves()) {
+            *value = value.min(entered);
+        }
+        if least == named { named } else { least.within_plates() }
+    }
+
+    /// 🏷️ This section after another name is chosen: a catalogue name brings all of its own numbers, so no smaller old one stays behind; any other name keeps the numbers.
+    pub fn renamed(&self, designation: &str) -> Self {
+        Self::from_catalogue(designation).unwrap_or_else(|| Self { designation: designation.into(), ..self.clone() })
+    }
+
+    /// 🍃️ The nine numbers of the section with their leaves.
+    pub fn leaves(&self) -> [(&'static str, f64); 9] {
+        [("heightM", self.height_m), ("widthM", self.width_m), ("twM", self.tw_m), ("tfM", self.tf_m), ("aM2", self.a_m2), ("wPlYM3", self.w_pl_y_m3), ("iYM4", self.i_y_m4), ("aVM2", self.a_v_m2), ("rM", self.r_m)]
+    }
+
+    fn leaves_mut(&mut self) -> [(&'static str, &mut f64); 9] {
+        [("heightM", &mut self.height_m), ("widthM", &mut self.width_m), ("twM", &mut self.tw_m), ("tfM", &mut self.tf_m), ("aM2", &mut self.a_m2), ("wPlYM3", &mut self.w_pl_y_m3), ("iYM4", &mut self.i_y_m4), ("aVM2", &mut self.a_v_m2), ("rM", &mut self.r_m)]
+    }
+
+    /// 📏️ The entered area, plastic modulus, second moment and shear area beside the values of the three plates with the four fillets of the entered root radius: leaf, entry, value of the plates. A fillet has the area (1 − π/4)·r² and its centroid 0.2234·r from both faces; the shear area counts the web over the full height and the flange strip between the fillets.
+    pub fn plate_values(&self) -> [(&'static str, f64, f64); 4] {
+        let (b, tf, tw, hw) = (self.width_m, self.tf_m, self.tw_m, self.h_w_m());
+        let lever = self.height_m - tf;
+        let (fillets, arm) = ((4.0 - std::f64::consts::PI) * self.r_m * self.r_m, (hw / 2.0 - 0.2234 * self.r_m).max(0.0));
+        [
+            ("aM2", self.a_m2, 2.0 * b * tf + hw * tw + fillets),
+            ("wPlYM3", self.w_pl_y_m3, b * tf * lever + tw * hw * hw / 4.0 + fillets * arm),
+            ("iYM4", self.i_y_m4, b * tf * lever * lever / 2.0 + b * tf.powi(3) / 6.0 + tw * hw.powi(3) / 12.0 + fillets * arm * arm),
+            ("aVM2", self.a_v_m2, self.height_m * tw + 2.0 * self.r_m * tf),
+        ]
+    }
+
+    /// ⚖️ The entries that contradict the rest of the section, each with the value they are compared with: beside a catalogue name every leaf that is not the one of the catalogue, otherwise every section value more than 1 % above its plates.
+    pub fn contradicting_values(&self) -> Vec<(&'static str, f64, f64)> {
+        match Self::from_catalogue(&self.designation) {
+            Some(named) => self.leaves().into_iter().zip(named.leaves()).filter(|((_, entered), (_, value))| (entered - value).abs() > 1e-9 * value).map(|((leaf, entered), (_, value))| (leaf, entered, value)).collect(),
+            None => self.plate_values().into_iter().filter(|(_, entered, plates)| *entered > 1.01 * plates.max(0.0)).collect(),
+        }
+    }
+
+    /// 🧮️ The section with no value above the one of its plates. An area up to 10 % above plates without an entered root radius may come from fillets, so the radius that follows from it is kept.
+    fn within_plates(&self) -> Self {
+        let [area, modulus, second, shear] = self.plate_values().map(|(_, entered, plates)| entered.min(plates.max(0.0)));
+        let plausible = self.a_m2 <= 1.1 * self.plate_values()[0].2;
+        Self { a_m2: area, w_pl_y_m3: modulus, i_y_m4: second, a_v_m2: shear, r_m: if plausible { self.root_radius_m() } else { self.r_m }, ..self.clone() }
+    }
+
+    /// 📉️ The share of the plates that the entered area and plastic modulus leave, at most 1.
+    pub fn share_of_plates(&self) -> f64 {
+        let plates = Self { r_m: 0.0, ..self.clone() }.plate_values();
+        plates[..2].iter().filter(|(_, _, value)| *value > 0.0).map(|(_, entered, value)| entered.max(0.0) / value).fold(1.0, f64::min)
+    }
+
+    /// 📏️ The thickness of the thickest plate [m].
+    pub fn thickest_plate_m(&self) -> f64 {
+        self.tf_m.max(self.tw_m)
     }
 
     /// 🪛 Non-catalogue welded plate girder (geometry leaves drive checks).
@@ -692,10 +751,6 @@ impl SteelSection {
         if fillets <= 0.0 { 0.0 } else { (fillets / (4.0 - std::f64::consts::PI)).sqrt().min(limit) }
     }
 
-    /// 📐️ Shear area from plate geometry (EN 1993-1-1 §6.2.6 for rolled I).
-    pub fn shear_area_from_plates_m2(&self) -> f64 {
-        (self.height_m * self.tw_m).max(self.a_v_m2)
-    }
 }
 
 impl ProfiledSheeting {
@@ -851,11 +906,11 @@ impl CompositeColumn {
             id: "col-new".into(), kind: ColumnKind::ConcreteFilled, length_m: 3.5,
             outer_size_m: 0.300, wall_thickness_m: 0.010,
             steel_a_m2: 0.0084, steel_f_y_pa: 355e6, concrete_a_m2: 0.072, concrete_f_ck_pa: 30e6,
-            reinforcement_as_m2: 0.0012, reinforcement_f_yk_pa: 500e6, i_m4: 2.1e-4, buckling_curve: BucklingCurve::A,
-            introduced_force_n: 0.0, section_height_m: 0.0, section_width_m: 0.0, section_tw_m: 0.0, section_tf_m: 0.0, rebar_cover_m: 0.0, reinforcement_product: ReinforcementProduct::HotRolled,
+            reinforcement_as_m2: 0.0012, reinforcement_f_yk_pa: 500e6, i_m4: 1.62e-4, buckling_curve: BucklingCurve::A,
+            introduced_force_n: 0.0, section_height_m: 0.0, section_width_m: 0.0, section_tw_m: 0.0, section_tf_m: 0.0, rebar_cover_m: 0.05, reinforcement_product: ReinforcementProduct::HotRolled,
             actions: vec![
-                ColumnAction::forces("G-col", ActionStage::Composite, ActionKind::Permanent, "self", 1200e3, 20e3),
-                ColumnAction::forces("Q-col", ActionStage::Composite, ActionKind::Imposed, "B", 400e3, 15e3),
+                ColumnAction::forces("G-col", ActionStage::Composite, ActionKind::Permanent, "self", 320e3, 20e3),
+                ColumnAction::forces("Q-col", ActionStage::Composite, ActionKind::Imposed, "B", 120e3, 15e3),
             ],
         }
     }
@@ -865,11 +920,12 @@ impl CompositeSlab {
     pub fn default_example() -> Self {
         Self {
             id: "slab-new".into(), span_m: 3.0, support: SupportCondition::SimplySupported,
-            sheeting: ProfiledSheeting::trapezoidal(),
+            sheeting: ProfiledSheeting { thickness_m: 0.0012, ..ProfiledSheeting::trapezoidal() },
             concrete_thickness_m: 0.140, f_ck_pa: 30e6, m_factor: 180.0, k_factor: 0.05, as_m2_per_m: 2.5e-4,
             actions: vec![
                 SlabAction::permanent_area("G-slab", ActionStage::Composite, "self", 3.5e3),
                 SlabAction::imposed_area("Q-slab", ActionStage::Composite, "B", 2.0e3),
+                SlabAction { kind: ActionKind::Construction, ..SlabAction::imposed_area("Q-constr", ActionStage::Construction, "construction_load", 1.0e3) },
             ],
         }
     }

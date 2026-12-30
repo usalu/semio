@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "platform": "aarch64-apple-darwin",
+  "results": {
+    "production": {
+      "counts": {
+        "files": 10,
+        "bytes": 249763,
+        "lines": 2400,
+        "embedded": {
+          "files": 0,
+          "bytes": 0
+        }
+      },
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🌳️typed-root/🦀️.rs",
+          "kind": "source",
+          "bytes": 12477,
+          "sha256": "a530fa17fc7c867cd1c17e3e89f94623b117e98a816402baf5630ec9c0266d0f",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🎛️set-field/🦀️.rs",
+          "kind": "source",
+          "bytes": 52028,
+          "sha256": "62f259e9dc13b78646ec533d5ea3cd52645952a057aded8c8c6b47c304f64601",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust/🦀️.rs",
+          "kind": "source",
+          "bytes": 2112,
+          "sha256": "6815b21549eff0a9c83fa29d145520a98a2ddaf5704b03c3481e56ee566a9f73",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🗺️list-plan/🦀️.rs",
+          "kind": "source",
+          "bytes": 6952,
+          "sha256": "1d9c395e2e8a7741b9bcd693f9e574f8d9e416e9a5f994d6c9777aa9b8481b54",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🦀️.rs",
+          "kind": "source",
+          "bytes": 42308,
+          "sha256": "c49479b3605e617ad081f3bac4fc1d2105a3b3248ffd1ac9168f8d321dae2166",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🩹️patch/🦀️.rs",
+          "kind": "source",
+          "bytes": 24865,
+          "sha256": "d2ff8411484d4ea5949a04b1282723fd8e27da5beeda36a7db918944bc24b02b",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🩹️patch/🪆️nest/🦀️.rs",
+          "kind": "source",
+          "bytes": 6234,
+          "sha256": "3ca0be8fa735e3354c85cd4a7e938849185c0563b799e2fa526211e10efa29d0",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🩹️patch/🚚️apply/🦀️.rs",
+          "kind": "source",
+          "bytes": 18181,
+          "sha256": "d21ac14919fa568c7a4f920a46a23eb65c2e7f8200a163fd709c6276bfe525a2",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🔀️diff/🦀️.rs",
+          "kind": "source",
+          "bytes": 54701,
+          "sha256": "5826631ccb57cecdf957f3afb4daec4c86cf51b33ab4d892664a122b1e223f9c",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🦀️.rs",
+          "kind": "source",
+          "bytes": 29905,
+          "sha256": "ad5a3fee9176f166eefdec57ab78a8c1254dc842409610012f3f1efe6a6c77bc",
+          "laws": []
+        }
+      ]
+    },
+    "test": {
+      "counts": {
+        "files": 23,
+        "bytes": 429158,
+        "lines": 4070,
+        "embedded": {
+          "files": 2,
+          "bytes": 4633
+        }
+      },
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🌱️value/📽️projection/👁️post/🧪️testing/🦀️.rs",
+          "kind": "source",
+          "bytes": 7545,
+          "sha256": "d53dd7149eea22672231fb4aede08b311920698ba851639752601aa1f4a43bd0",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🌳️typed-root/🦀️.rs",
+          "kind": "source",
+          "bytes": 12477,
+          "sha256": "a530fa17fc7c867cd1c17e3e89f94623b117e98a816402baf5630ec9c0266d0f",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🌳️typed-root/🧪️tests/🦀️.rs",
+          "kind": "source",
+          "bytes": 13748,
+          "sha256": "737ce4532d28a028dd859c600b6b1c79121f8e7ac7ab49d771b31581ae8000ec",
+          "laws": [
+            "lifted_flow_equals_plain_typed_flow_and_inverse_restores_original",
+            "lifted_cancel_at_every_cut_closes_to_empty",
+            "lifted_commit_refuses_a_shared_arc_or_a_filled_cache_before_any_write"
+          ]
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🎛️set-field/🦀️.rs",
+          "kind": "source",
+          "bytes": 52028,
+          "sha256": "62f259e9dc13b78646ec533d5ea3cd52645952a057aded8c8c6b47c304f64601",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🎛️set-field/🧪️fixtures/🏗️birth/🔣️.json",
+          "kind": "embedded",
+          "bytes": 1196,
+          "sha256": "e43ae3dfaf64c23860a59730f7cd00aa235d910e93d7697ffde2e3531330c317",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🎛️set-field/🧪️tests/🦀️.rs",
+          "kind": "source",
+          "bytes": 1906,
+          "sha256": "880edcbde69693953b228d5c986191551d132b9a809d293a382a1543406eb6fe",
+          "laws": [
+            "field_birth_retains_actual_marker_and_owner"
+          ]
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust/🦀️.rs",
+          "kind": "source",
+          "bytes": 2112,
+          "sha256": "6815b21549eff0a9c83fa29d145520a98a2ddaf5704b03c3481e56ee566a9f73",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🧪️tests/🦀️.rs",
+          "kind": "source",
+          "bytes": 22407,
+          "sha256": "4628bf388de1457a0ddfc9c1950213a3d3983a7615295bb3581f20aaadf23f26",
+          "laws": [
+            "retained_central_diff_preserves_original_serialization_and_refuses_fatal_preflight",
+            "retained_central_diff_cancellation_settles_staged_fields_and_original_sources",
+            "ordered_retained_sequence_preserves_stable_outputs_and_closes_every_prefix",
+            "mutation_message_severity_is_exposed_by_its_owner"
+          ]
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🫴️receiving/🧪️tests/🦀️.rs",
+          "kind": "source",
+          "bytes": 14047,
+          "sha256": "ee473383951113f2f6c772f24a9202c4af5d8fa293169ed36c99c96830162769",
+          "laws": [
+            "retained_central_diff_forwards_actual_original_receiving_control_and_ledger"
+          ]
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🗺️list-plan/🦀️.rs",
+          "kind": "source",
+          "bytes": 6952,
+          "sha256": "1d9c395e2e8a7741b9bcd693f9e574f8d9e416e9a5f994d6c9777aa9b8481b54",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🗺️list-plan/🧪️tests/🦀️.rs",
+          "kind": "source",
+          "bytes": 8735,
+          "sha256": "40080d7ad96041e57b679872e99a37d65ca1864c8b4301c74145dd8b014a0ef8",
+          "laws": [
+            "the_plan_equals_the_independent_slot_oracle_on_vec_and_paged_rows_for_every_small_delta",
+            "frozen_cases_equal_the_oracle_the_replay_and_the_recorded_result",
+            "the_plan_scans_borrowed_coordinates_without_allocating_a_schedule"
+          ]
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🦀️.rs",
+          "kind": "source",
+          "bytes": 42308,
+          "sha256": "c49479b3605e617ad081f3bac4fc1d2105a3b3248ffd1ac9168f8d321dae2166",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🧪️tests/🦀️.rs",
+          "kind": "source",
+          "bytes": 29446,
+          "sha256": "7f993a9b499ad766b804dbe2c8f72d23d7b8b189cd158d22b49c8f7f38175282",
+          "laws": [
+            "original_empty_patch_accounts_all_declared_fields",
+            "retained_mutation_yields_typed_diff_before_preflight_inverse_and_commit",
+            "retained_mutation_inverse_cancellation_preserves_exact_issuer_and_restores_refused_row",
+            "retained_mutation_rejects_same_data_different_method_table_inverse_issuer"
+          ]
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🩹️patch/🦀️.rs",
+          "kind": "source",
+          "bytes": 24865,
+          "sha256": "d2ff8411484d4ea5949a04b1282723fd8e27da5beeda36a7db918944bc24b02b",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🩹️patch/🧪️tests/🎟️demand/🦀️.rs",
+          "kind": "source",
+          "bytes": 3918,
+          "sha256": "cb36f4ac8436d5c61e105d1a2b6d533c1dcc576ae4d9aa9b323579583e0923bd",
+          "laws": [
+            "retained_row_patch_close_quote_visits_original_child_once"
+          ]
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🩹️patch/🧪️tests/🦀️.rs",
+          "kind": "source",
+          "bytes": 13389,
+          "sha256": "c1a56e4581a8316bd44d93643e511f34193f55594cafec1f397ff96dbbaaccf6",
+          "laws": [
+            "retained_row_patch_inverse_and_owned_exchange_match_neutral_sparse_fields",
+            "retained_row_patch_inverse_cancellation_closes_every_original_field",
+            "retained_row_patch_apply_preserves_portable_rows_and_every_cancelled_frontier",
+            "the_sparse_apply_header_stays_independent_of_the_field_owner_size",
+            "patch_apply_paid_close_start_denial_and_repeat_preserve_the_original_owner"
+          ]
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🩹️patch/🪆️nest/🦀️.rs",
+          "kind": "source",
+          "bytes": 6234,
+          "sha256": "3ca0be8fa735e3354c85cd4a7e938849185c0563b799e2fa526211e10efa29d0",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🩹️patch/🚚️apply/🦀️.rs",
+          "kind": "source",
+          "bytes": 18181,
+          "sha256": "d21ac14919fa568c7a4f920a46a23eb65c2e7f8200a163fd709c6276bfe525a2",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🔀️diff/🦀️.rs",
+          "kind": "source",
+          "bytes": 54701,
+          "sha256": "5826631ccb57cecdf957f3afb4daec4c86cf51b33ab4d892664a122b1e223f9c",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🔀️diff/🧪️tests/🦀️.rs",
+          "kind": "source",
+          "bytes": 13234,
+          "sha256": "345358e1af6d514dbc2df54a7438869c095275d976085622db83653362c05e92",
+          "laws": [
+            "frozen_cases_equal_the_cold_algebra_on_vec_and_paged_rows",
+            "frozen_cases_cancel_cleanly_before_every_turn_on_vec_and_paged_rows",
+            "refusals_equal_the_cold_algebra_on_vec_and_paged_rows",
+            "sampled_deltas_equal_the_cold_algebra_on_vec_and_paged_rows"
+          ]
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🔀️diff/🪆️nest/🧪️tests/🦀️.rs",
+          "kind": "source",
+          "bytes": 16977,
+          "sha256": "761442f30bfc158f9c9f4fc022da77ecc6c623b4efec7afa133bc5c36c427800",
+          "laws": [
+            "nested_list_deltas_equal_the_cold_algebra_and_the_fixture_on_vec_and_paged_rows",
+            "nested_list_deltas_cancel_cleanly_before_every_turn_on_vec_and_paged_rows"
+          ]
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🔀️diff/🪆️nest/🧪️tests/🧫️fixtures/🔣️.json",
+          "kind": "embedded",
+          "bytes": 3437,
+          "sha256": "3bb98996a0067311370fca267eeb453bb470ecaa6c7795e1d95b16cd87c6ff64",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🦀️.rs",
+          "kind": "source",
+          "bytes": 29905,
+          "sha256": "ad5a3fee9176f166eefdec57ab78a8c1254dc842409610012f3f1efe6a6c77bc",
+          "laws": []
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🧪️tests/🦀️.rs",
+          "kind": "source",
+          "bytes": 26245,
+          "sha256": "5358597e4e957e97f140c87d7a393a4534f145ea7d1e11722e241aaadd5f3d5a",
+          "laws": [
+            "the_funded_editor_equals_the_slot_oracle_on_vec_and_paged_rows",
+            "frozen_cases_end_in_their_recorded_rows_and_cancel_cleanly_at_every_turn",
+            "sampled_deltas_cancel_cleanly_at_every_turn",
+            "turns_follow_the_shifted_bytes_and_not_the_untouched_row_count",
+            "inserted_rows_are_funded_clones_that_equal_the_oracle_on_vec_and_paged_rows",
+            "frozen_cases_with_cloned_inserted_rows_cancel_cleanly_at_every_turn",
+            "a_cloned_inserted_row_equals_its_source_and_owns_its_own_buffers",
+            "in_place_row_patches_equal_the_oracle_on_vec_and_paged_rows_at_every_position",
+            "in_place_row_patches_cancel_cleanly_at_every_turn",
+            "alias_rows_retire_under_the_original_close_loan_and_cancel_cleanly_at_every_turn"
+          ]
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/🧪️tests/harness.rs",
+          "kind": "source",
+          "bytes": 7798,
+          "sha256": "57f9df96deff2ff21948c97d0f42f40ad7a14853489ea0fd0ac0e3335b0157c9",
+          "laws": []
+        }
+      ]
+    }
+  }
+}

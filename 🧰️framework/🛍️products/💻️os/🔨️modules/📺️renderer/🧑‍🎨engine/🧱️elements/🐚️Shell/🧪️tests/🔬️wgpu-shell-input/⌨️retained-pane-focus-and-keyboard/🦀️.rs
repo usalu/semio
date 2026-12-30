@@ -8,18 +8,50 @@ fn retained_pane_actions_address_the_concrete_window_before_guest_admission() {
     for case in fixture["cases"].as_array().unwrap() {
         let owner = case["window"].as_str().unwrap();
         let surface = case["surface"].as_str().unwrap();
-        let mut shell = host_test_shell();
+        let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
+        shell.dock.dock.root = DockNode::Stack { windows: vec![DockStackTab::instance(owner, "main", WindowStackCorner::TopLeft)], active: owner.into() };
         let controller_id = shell.docs.session.as_ref().unwrap().app.controller_id.clone();
-        shell.plugins.plugins.clear();
         let result =
-            semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(ActionDescriptor { controller_id, action: semio_framework::SET_ACTIVE_UTILITY_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "windowId": surface, "utilityId": "owner-brush" }) }));
+            semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(ActionDescriptor { controller_id, action: semio_framework::SET_ACTIVE_UTILITY_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "windowId": surface, "utilityId": "pane.brush" }) }));
         assert_eq!(result.unwrap_err(), "action program missing", "fixture stops at guest admission");
-        assert_eq!(shell.windows.active_utility_for_window(owner), Some("owner-brush"), "{} canonical host utility scope", case["kind"]);
+        assert_eq!(shell.windows.active_utility_for_window(owner), Some("pane.brush"), "{} canonical host utility scope", case["kind"]);
         assert_eq!(shell.windows.active_utility_by_window.len(), 1, "{} one concrete owner", case["kind"]);
         if surface != owner {
             assert!(!shell.windows.active_utility_by_window.contains_key(surface), "{} pane identity never becomes an application window", case["kind"]);
         }
     }
+}
+
+#[test]
+fn utility_activation_resolves_the_same_value_as_the_browser_shell() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../../🏛️ShellHost/🎯️input-ledger/🧪️tests/utility-activation.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let next = semio_renderer_wgpu_shell_windows::WindowState::resolve_utility_activation(row["prior"].as_str(), row["request"].as_str().unwrap(), row["select"].as_bool().unwrap());
+        assert_eq!(next, row["next"].as_str(), "{row}");
+    }
+}
+
+#[test]
+fn escape_disarms_only_the_focused_utility_through_its_guest_action() {
+    let _camera_owner = semio_renderer_wgpu_scene_state::camera_fixture_lease(semio_renderer_wgpu_scene_state::camera_fixture_grant());
+    let owner = "pane-top";
+    let sibling = "pane-perspective";
+    let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
+    shell.windows.active_utility_by_window.insert(owner.into(), "pane.brush".into());
+    shell.windows.active_utility_by_window.insert(sibling.into(), "pane.transform".into());
+    let generation = shell.windows.utility_generation(owner);
+    let sibling_generation = shell.windows.utility_generation(sibling);
+    let mut input = InputState::<ActionDescriptor>::default();
+
+    let result = semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_keyboard_async(
+        semio_ui_wgpu_input::KeyAction::Escape, &PointerModifiers::default(), &mut input,
+    ));
+
+    assert_eq!(result.unwrap_err(), "action program missing");
+    assert_eq!(shell.windows.active_utility_for_window(owner), None);
+    assert_eq!(shell.windows.utility_generation(owner), generation + 1);
+    assert_eq!(shell.windows.active_utility_for_window(sibling), Some("pane.transform"));
+    assert_eq!(shell.windows.utility_generation(sibling), sibling_generation);
 }
 
 fn pane_owner_select_records() -> Vec<ui_contract::UiNodeRecord> {

@@ -1,0 +1,13 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import lodash from "lodash";
+const law = JSON.parse(readFileSync("✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧾️domain/🗃️geometry-cache/🧪️tests/🔬️unit/held-stop.json", "utf8"));
+const holds = lodash.countBy([1, 1, 2]);
+assert.deepEqual([holds[1], holds[2]], [law.initial.first, law.initial.second]);
+const stopped = new Set([1]);
+assert.deepEqual([stopped.has(1), stopped.has(2)], [law.cancelled.first, law.cancelled.second]);
+assert.equal(--holds[1], law.afterRelease);
+if (!--holds[1]) delete holds[1];
+assert.equal(Object.hasOwn(holds, "1"), law.afterLast);
+assert.equal(holds[2], 1);
+console.log("geometry hold cancellation fixture verified");

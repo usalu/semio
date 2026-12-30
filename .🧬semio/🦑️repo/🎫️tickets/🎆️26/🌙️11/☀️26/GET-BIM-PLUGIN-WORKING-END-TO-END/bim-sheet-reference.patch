@@ -1,0 +1,51 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/🦀️.rs
+@@ -19,6 +19,7 @@
+     pub tool_options: Vec<(String, String)>,
+     pub tool_library: Vec<String>,
+     pub plan: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig,
++    pub reference_plan: Option<semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig>,
+     pub world: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig,
+     pub section: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::BimSectionWindowConfig,
+     pub schedule: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::config::BimScheduleWindowConfig,
+@@ -56,6 +57,7 @@
+             tool_options: Vec::new(),
+             tool_library: Vec::new(),
+             plan: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::from_snapshot(window_config),
++            reference_plan: None,
+             world: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::from_snapshot(window_config),
+             section: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::from_snapshot(window_config),
+             schedule: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::config::from_snapshot(window_config),
+@@ -73,6 +75,12 @@
+         };
+         ctx.tool_library = crate::editor::bim::tool_options::library(&ctx);
+         ctx
++    }
++
++    /// 🪟️ Borrows the separately captured read-only plan without changing the addressed window.
++    pub fn with_reference_plan(mut self, reference: Option<&semio_plugin::WindowConfigSnapshot>) -> Self {
++        self.reference_plan = reference.map(|snapshot| plan::config::from_snapshot(Some(snapshot)));
++        self
+     }
+ 
+     /// 🧰️ The context with the tool choices of the app config.
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs
+@@ -88,6 +88,7 @@
+         let view = input.context.and_then(|context| context.view_state.as_deref());
+         let presence = input.context.and_then(|context| context.presence_view()).map(|presence| presence.local.clone());
+         let mut ctx = BimDispatchCtx::new(selection(semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN), selection(semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_LIBRARY_DOMAIN), view, window_config, presence.as_ref()).configured(input.config);
++        ctx = ctx.with_reference_plan(input.context.and_then(|context| context.reference_window_config.as_ref()));
+         ctx.gestures = Some(self.owner.clone());
+         ctx.window_transient = semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::from_snapshot(input.context.and_then(|context| context.window_transient.as_ref()));
+         ctx.window_transient.entered_group.clone_from(&input.config.entered_group);
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
+@@ -672,6 +672,7 @@
+     match ctx.window_kind.as_str() {
+         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::active_view(snapshot, &ctx.section),
+         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::active_view(snapshot, &ctx.plan).filter(|id| snapshot.views.get(id).is_some_and(|view| view.detail_of.is_some())),
++        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::WINDOW_KIND_ID => ctx.reference_plan.as_ref().and_then(|config| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::active_view(snapshot, config)),
+         _ => None,
+     }
+ }

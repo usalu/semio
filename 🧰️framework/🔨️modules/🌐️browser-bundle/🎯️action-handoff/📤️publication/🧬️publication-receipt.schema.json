@@ -45,7 +45,7 @@
       "minLength": 1
     },
     "appChannelVersion": {
-      "const": 28
+      "const": 29
     },
     "activationGeneration": {
       "type": "string",

@@ -1,0 +1,13 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+index 4c4a0d2..4bfdbb2 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -686,6 +686,8 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
+   if(signal.aborted)return {exitCode:130};
+   if(parsed.flags.has("--json")){requireAttestShapeV1("Report",report,"Closed fleet report required");context.write(JSON.stringify(report));}
+   else{await showFleet(report,say,"fleet.header",storeRoot);showReadiness(await readinessReportV1(storeRoot),context,replicaLanguagesV1(parsed.values["--language"],context.environment));}
++  const stalled=await readFile(join(resolved.worktree,".cache","f","sets-stalled.json"),"utf8").then(text=>(JSON.parse(text) as {sets:StalledSetV1[]}).sets,(error:NodeJS.ErrnoException)=>{if(error.code!=="ENOENT")throw error;return [];});
++  if(!parsed.flags.has("--json"))sayStalled(stalled,say);
+   const blocked=await listAccessV1(storeRoot);
+   for(const item of blocked)say("fleet.access",{origin:item.originId,worktree:item.worktree,state:item.state});
+   if(!parsed.flags.has("--json"))await showPeerStores(options.groupId,options.originId,say);

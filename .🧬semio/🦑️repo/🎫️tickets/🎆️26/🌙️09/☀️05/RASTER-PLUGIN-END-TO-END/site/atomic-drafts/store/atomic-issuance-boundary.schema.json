@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "candidateCase",
+          "group",
+          "witness",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "candidateCase": {
+            "type": "string",
+            "minLength": 1
+          },
+          "group": {
+            "type": "boolean"
+          },
+          "witness": {
+            "type": "boolean"
+          },
+          "expected": {
+            "enum": [
+              "group-refused",
+              "parent-only",
+              "stale",
+              "absent"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

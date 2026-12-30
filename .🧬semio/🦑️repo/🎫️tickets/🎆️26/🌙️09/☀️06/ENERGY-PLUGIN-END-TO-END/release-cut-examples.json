@@ -1,0 +1,25 @@
+{
+  "schema": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/⚡️model/🔣️.json",
+  "directory": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures",
+  "file": "🔋️model.json",
+  "examples": [
+    "600",
+    "600FF",
+    "610",
+    "620",
+    "630",
+    "640",
+    "650",
+    "900",
+    "900FF",
+    "910",
+    "920",
+    "930",
+    "940",
+    "950"
+  ],
+  "schemaId": "https://json.schemas.assets.semio-tech.com/s/energy/model/model.json",
+  "requiredRootFields": [
+    "air_system_designs"
+  ]
+}

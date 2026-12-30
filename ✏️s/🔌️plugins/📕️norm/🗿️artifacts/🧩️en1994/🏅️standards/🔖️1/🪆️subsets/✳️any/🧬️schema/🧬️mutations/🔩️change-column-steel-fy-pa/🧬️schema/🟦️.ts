@@ -8,4 +8,4 @@ export interface ChangeColumnSteelFYPa {
   newSteelFYPa: number;
 }
 
-export const parseChangeColumnSteelFYPa: NormWireReader<ChangeColumnSteelFYPa> = normWireObject<ChangeColumnSteelFYPa>({ id: normWireRequired(normWireString), newSteelFYPa: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeColumnSteelFYPa: NormWireReader<ChangeColumnSteelFYPa> = normWireObject<ChangeColumnSteelFYPa>({ id: normWireRequired(normWireString), newSteelFYPa: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

@@ -6,8 +6,9 @@
 use semio_framework_value_derive::{FromValue, ToValue};
 
 //#region 🔖️State
-/// 🗃️ Most models whose layers are remembered; the oldest report is forgotten first.
-pub const SHOOTING_LAYER_MODELS_MAXIMUM: usize = 8;
+/// 🗃️ Most model reports kept across the current assembly and scene context.
+pub const SHOOTING_LAYER_MODELS_MAXIMUM: usize = 512;
+const LAYER_RETAINED_BUDGET: usize = 128 * 1024;
 
 /// 🗂️ Most layers kept of one model, the most mappings a drawing may hold.
 pub const SHOOTING_MODEL_LAYERS_MAXIMUM: usize = 256;
@@ -61,6 +62,20 @@ impl ShootingTransient {
         let mut models: Vec<ShootingModelLayers> = self.models.iter().filter(|model| model.token != token).cloned().collect();
         models.push(ShootingModelLayers { token: token.to_owned(), layers: names, truncated, bounds });
         models.drain(..models.len().saturating_sub(SHOOTING_LAYER_MODELS_MAXIMUM));
+        let mut budget = LAYER_RETAINED_BUDGET;
+        for model in models.iter_mut().rev() {
+            let count = model.layers.iter().take_while(|name| {
+                let size = name.len() + std::mem::size_of::<String>();
+                let Some(next) = budget.checked_sub(size) else { return false };
+                budget = next;
+                true
+            }).count();
+            if count < model.layers.len() {
+                model.layers.truncate(count);
+                model.layers.shrink_to_fit();
+                model.truncated = true;
+            }
+        }
         Self { models, viewport: self.viewport.clone() }
     }
 

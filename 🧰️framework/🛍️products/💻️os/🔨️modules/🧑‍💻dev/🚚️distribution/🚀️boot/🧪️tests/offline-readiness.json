@@ -1,0 +1,89 @@
+[
+  {
+    "name": "uncontrolled pages cannot become ready",
+    "controller": false,
+    "message": "semio.ready",
+    "source": "none",
+    "expected": false
+  },
+  {
+    "name": "another worker cannot declare readiness",
+    "controller": true,
+    "message": "semio.ready",
+    "source": "other",
+    "expected": false
+  },
+  {
+    "name": "the controlling worker confirms readiness",
+    "controller": true,
+    "message": "semio.ready",
+    "source": "current",
+    "expected": true
+  },
+  {
+    "name": "a refill invalidates the last confirmation",
+    "controller": true,
+    "message": "semio.rest-progress",
+    "source": "current",
+    "previous": true,
+    "expected": false
+  },
+  {
+    "name": "a stopped refill clears readiness",
+    "controller": true,
+    "message": "semio.rest-stopped",
+    "source": "current",
+    "previous": true,
+    "expected": false
+  },
+  {
+    "name": "a replaced controller invalidates readiness",
+    "controller": true,
+    "message": "controllerchange",
+    "source": "current",
+    "previous": true,
+    "expected": false
+  },
+  {
+    "name": "another worker cannot invalidate readiness",
+    "controller": true,
+    "message": "semio.rest-stopped",
+    "source": "other",
+    "previous": true,
+    "expected": true
+  },
+  {
+    "name": "a controller message without source can confirm readiness",
+    "controller": true,
+    "message": "semio.ready",
+    "source": "none",
+    "expected": true
+  },
+  {
+    "name": "a foreground cache miss clears readiness",
+    "controller": true,
+    "message": "semio.cache-miss",
+    "source": "current",
+    "previous": true,
+    "expected": false,
+    "repeats": 3,
+    "repairs": 1
+  },
+  {
+    "name": "another worker cannot report a foreground miss",
+    "controller": true,
+    "message": "semio.cache-miss",
+    "source": "other",
+    "previous": true,
+    "expected": true,
+    "repairs": 0
+  },
+  {
+    "name": "an unprepared cache miss does not start another refill",
+    "controller": true,
+    "message": "semio.cache-miss",
+    "source": "current",
+    "expected": false,
+    "repairs": 0
+  }
+]

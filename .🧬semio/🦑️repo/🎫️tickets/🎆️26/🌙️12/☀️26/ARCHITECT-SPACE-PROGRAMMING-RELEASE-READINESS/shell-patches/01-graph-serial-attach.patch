@@ -1,0 +1,133 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧭️wasm-graph-surface/🔶️window-instance-id/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧭️wasm-graph-surface/🔶️window-instance-id/🟦️.tsx
+@@ -9,6 +9,40 @@
+ import { DEFAULT_NODE_GRAPH_VIEWPORT, type FrameworkGraphSession, publishNodeGraphSelection, syncOptionalGraphCanvasTheme } from "../../🧰️graph-core/🟦️.ts";
+ import { computeDagMarqueeOverlay, dagIntroductionResolver, paintDagLabelOverlays, parseDagSelectionUnionBoundsScreen, sceneToSyncPack, useGraphSliderLanes } from "../../🖼️dag-overlays/🟦️.tsx";
+ 
++const ENGINE_CALLS = ["syncFromScenePack", "syncFromSceneJson", "setSize", "renderFrame"] as const;
++
++/** 🔗️ Attaches one canvas after the other, because the engine refuses every call while an attachment is pending, reports each finished attachment so that the owner hands over what was refused meanwhile, and reports once when the engine trapped: every later call on such a session is refused, so its owner must replace it. */
++export function supervisedGraphSessionV1<Session extends object>(session: Session, attached: () => void, trapped: (error: unknown) => void): Session {
++  const calls = session as Record<string, ((...args: never[]) => unknown) | undefined>;
++  const attach = calls.attachCanvas!.bind(session) as (...place: unknown[]) => Promise<unknown>;
++  let last: Promise<unknown> = Promise.resolve();
++  let lost = false;
++  calls.attachCanvas = (...place) => {
++    const next = last.catch(() => {}).then(() => attach(...place));
++    last = next;
++    return next.then((value) => {
++      attached();
++      return value;
++    });
++  };
++  for (const name of ENGINE_CALLS) {
++    const call = calls[name]?.bind(session);
++    if (!call) continue;
++    calls[name] = (...args) => {
++      if (lost) return;
++      try {
++        return call(...args);
++      } catch (error) {
++        if (!(error instanceof WebAssembly.RuntimeError)) throw error;
++        lost = true;
++        calls.detachGpu = () => {};
++        trapped(error);
++      }
++    };
++  }
++  return session;
++}
++
+ /** 🔷 Builds windowInstanceId, sessionRef, labelCanvasRef, containerRef of WasmGraphSurface. */
+ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfaceId }: { readonly scene: NodeGraphScene; readonly onAction: (action: ActionDescriptor) => void; readonly controllerId: string; readonly surfaceId: string }) {
+   const windowInstanceId = useContext(WindowInstanceIdContext);
+@@ -22,6 +56,8 @@
+   const [overlaySize, setOverlaySize] = useState({ w: 0, h: 0 });
+   const [sliderStateJson, setSliderStateJson] = useState("{}");
+   const scenePack = useMemo(() => sceneToSyncPack(scene), [scene]);
++  const scenePackRef = useRef(scenePack);
++  scenePackRef.current = scenePack;
+   const sceneRef = useRef(scene);
+   sceneRef.current = scene;
+ 
+@@ -61,6 +97,8 @@
+   useEffect(() => {
+     try {
+       sessionRef.current?.syncFromScenePack?.(scenePack);
++      syncOptionalGraphCanvasTheme(sessionRef.current);
++      sessionRef.current?.renderFrame();
+       paintOverlays();
+     } catch (error) {
+     }
+@@ -69,15 +107,23 @@
+   const onSessionReady = useCallback(
+     (session: WasmCanvasSession) => {
+       sessionRef.current = session as FrameworkGraphSession;
+-      syncOptionalGraphCanvasTheme(sessionRef.current);
+       try {
+-        sessionRef.current.syncFromScenePack?.(scenePack);
++        sessionRef.current.syncFromScenePack?.(scenePackRef.current);
++        syncOptionalGraphCanvasTheme(sessionRef.current);
+         paintOverlays();
+       } catch (error) {
+       }
+     },
+-    [scenePack, paintOverlays],
++    [paintOverlays],
+   );
++  const onAttached = useCallback(() => {
++    if (sessionRef.current) onSessionReady(sessionRef.current);
++    try {
++      sessionRef.current?.renderFrame();
++    } catch {}
++  }, [onSessionReady]);
++  const onAttachedRef = useRef(onAttached);
++  onAttachedRef.current = onAttached;
+ 
+   const wasmGraphSurfaceShellScope = useShellScopeOptional();
+   useCanvasAppearanceSync(
+@@ -94,15 +140,24 @@
+ 
+   const [wasmSession, setWasmSession] = useState<FrameworkGraphSession | null>(null);
+ 
++  const [engineRun, setEngineRun] = useState(0);
++  const trappedSceneRef = useRef<typeof scenePack | null>(null);
++
+   useEffect(() => {
+     let cancelled = false;
++    const replace = (error: unknown) => {
++      console.error("[os-shell] the node graph engine trapped", error);
++      if (cancelled || trappedSceneRef.current === scenePackRef.current) return;
++      trappedSceneRef.current = scenePackRef.current;
++      setEngineRun((run) => run + 1);
++    };
+     void createGraphSession().then((session) => {
+-      if (!cancelled) setWasmSession(session as FrameworkGraphSession);
++      if (!cancelled) setWasmSession(supervisedGraphSessionV1(session as FrameworkGraphSession, () => onAttachedRef.current(), replace));
+     });
+     return () => {
+       cancelled = true;
+     };
+-  }, []);
++  }, [engineRun]);
+ 
+   useEffect(() => {
+     if (!windowInstanceId) return;
+@@ -133,7 +188,7 @@
+       hoveredNodeId: () => null,
+       hoveredChannelJson: () => '{"channel":null,"refusal":null}',
+       syncInteraction: () => {},
+-      viewport: () => scene.viewport ?? DEFAULT_NODE_GRAPH_VIEWPORT,
++      viewport: () => sceneRef.current.viewport ?? DEFAULT_NODE_GRAPH_VIEWPORT,
+       pickTargetsAtScreenJson: () => "[]",
+       setHover: () => {},
+       setHoverChannel: () => {},
+@@ -141,7 +196,7 @@
+       takeGraphEditsJson: () => '{"operations":[]}',
+       takePendingOpenInstanceId: () => null,
+     } satisfies FrameworkGraphSession;
+-  }, [scene.viewport, wasmSession]);
++  }, [wasmSession]);
+ 
+   const emitInteractionState = useCallback(() => {
+     const session = sessionRef.current;

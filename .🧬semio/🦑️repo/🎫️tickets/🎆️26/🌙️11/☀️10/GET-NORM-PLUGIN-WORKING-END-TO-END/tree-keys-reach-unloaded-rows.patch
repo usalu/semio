@@ -1,0 +1,1087 @@
+--- a/🧰️framework/Cargo.lock
++++ b/🧰️framework/Cargo.lock
+@@ -14593,6 +14593,7 @@
+  "semio-ui-wgpu-hosting",
+  "semio-ui-wgpu-input",
+  "semio-ui-wgpu-layout",
++ "semio-ui-wgpu-light",
+  "semio-ui-wgpu-mounted-layout",
+  "semio-ui-wgpu-paint",
+  "semio-ui-wgpu-paint-reference",
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🏁️ui-state-and-presented-input/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🏁️ui-state-and-presented-input/🦀️.rs
+@@ -245,6 +245,7 @@
+             std::mem::swap(&mut window.candidate_scene_resource_lane, &mut window.presented_scene_resource_lane);
+             std::mem::swap(&mut window.intrinsic_content_height, &mut window.presented_intrinsic_content_height);
+             std::mem::swap(&mut window.router, &mut window.presented_router);
++            window.presented_router.note_presented();
+             window.presented_revision = window.revision;
+             if presented_revision != window.presented_revision {
+                 window.presented_tooltip = None;
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🔬️introspection-queries/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🔬️introspection-queries/🦀️.rs
+@@ -394,6 +394,12 @@
+         self.windows.get(window_id).is_some_and(|window| window.presented_ready && window.presented_router.is_focused())
+     }
+ 
++    /// ⌨️ The node whose list `window_id`'s keyboard walks right now ([`EventRouter::list_keyboard_owner`](semio_ui_wgpu_events::EventRouter::list_keyboard_owner)).
++    pub fn list_keyboard_owner(&self, window_id: &str) -> Option<NodeId> {
++        let window = self.windows.get(window_id).filter(|window| window.presented_ready && window.closing.is_none())?;
++        window.presented_router.list_keyboard_owner(&window.presented_tree)
++    }
++
+     /// 🖱️ The window whose retained content currently holds pointer capture, if any — a host routes
+     /// every pointer move THERE while a gesture is live, regardless of what its own flat hit
+     /// registry answers for the current point.
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🧪️tests/🎬️companion-scene/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🧪️tests/🎬️companion-scene/📦️packages/🦀️rust/Cargo.toml
+@@ -45,6 +45,7 @@
+ semio-ui-wgpu-hosting = { path = "../../../../../🧭️hosting/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-ui-wgpu-input = { path = "../../../../../📥️input/📦️packages/🦀️rust" }
+ semio-ui-wgpu-layout = { path = "../../../../../🧱️layout-stack/📦️packages/🦀️rust" }
++semio-ui-wgpu-light = { path = "../../../../../🪶️light/📦️packages/🦀️rust" }
+ semio-ui-wgpu-mounted-layout = { path = "../../../../../📌️mounted_layout/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-ui-wgpu-paint = { path = "../../../../../🖌️paint/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-ui-wgpu-paint-reference = { path = "../../../../../🖌️paint/🔬️reference/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🧪️tests/🎬️companion-scene/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🧪️tests/🎬️companion-scene/🦀️.rs
+@@ -46,6 +46,9 @@
+ #[path = "../../../../../🧪️tests/🌳️tree-keyboard-and-header/🦀️.rs"]
+ mod tree_keyboard_and_header_tests;
+ 
++#[path = "../../../../../🧪️tests/🌳️tree-keys-unloaded-rows/🦀️.rs"]
++mod tree_keys_unloaded_rows_tests;
++
+ #[path = "../../../../../🧪️tests/🔽️retained-select-origin/🦀️.rs"]
+ mod retained_select_origin_tests;
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/⌨️widget-keyboard-and-commit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/⌨️widget-keyboard-and-commit/🦀️.rs
+@@ -52,25 +52,37 @@
+         if modifiers.ctrl || modifiers.meta || modifiers.alt {
+             return false;
+         }
+-        let Some(row) = self.focus.focused else { return false };
+-        if semio_ui_wgpu_mounted_layout::document_table_row(tree, row).is_none() {
+-            return false;
+-        }
+-        let Some(table) = tree.node(row).and_then(|node| node.parent) else { return false };
++        let seek = self.row_seek.filter(|seek| semio_ui_wgpu_mounted_layout::document_table(tree, seek.list).is_some());
++        let focused = self.focus.focused.filter(|row| semio_ui_wgpu_mounted_layout::document_table_row(tree, *row).is_some());
++        let Some(table) = seek.map(|seek| seek.list).or_else(|| tree.node(focused?).and_then(|node| node.parent)) else { return false };
+         let rows: Vec<NodeId> = tree.children(table).filter(|id| semio_ui_wgpu_mounted_layout::document_table_row(tree, *id).is_some()).collect();
+-        let Some(current) = rows.iter().position(|id| *id == row) else { return false };
+-        let row_height = tree.accepted_layout(row).map_or(0.0, |layout| layout.height).max(1.0);
+-        let page = tree.accepted_layout(table).map_or(1, |layout| ((layout.height / row_height) as usize).saturating_sub(1).max(1));
++        let (offset, total) = semio_ui_wgpu_mounted_layout::windowed_rows(tree, table).map_or((0, rows.len()), |(window, _)| (window.offset as usize, window.total as usize));
++        let current = match seek {
++            Some(seek) => Some(seek.position as usize),
++            None => rows.iter().position(|id| Some(*id) == focused).map(|index| offset + index),
++        };
++        let Some(current) = current else { return false };
++        let band = match seek {
++            Some(seek) => semio_ui_wgpu_mounted_layout::windowed_row_rect(tree, table, seek.position, self.block_reversed()),
++            None => focused.and_then(|row| tree.absolute_rect(row)),
++        };
++        let page = Self::rows_per_page(tree, table, band.map_or(0.0, |band| band.h)) as usize;
+         let key = if key == "NumpadEnter" { "Enter" } else { key };
+-        let outcome = semio_ui_wgpu_layout::table::table_key(key, modifiers.shift, false, current, rows.len(), page);
+-        if let Some(next) = outcome.focus.and_then(|index| rows.get(index).copied()) {
++        let outcome = semio_ui_wgpu_layout::table::table_key(key, modifiers.shift, false, current, total.max(offset + rows.len()), page);
++        if let Some(target) = outcome.focus {
++            let Some(next) = target.checked_sub(offset).and_then(|index| rows.get(index).copied()) else {
++                self.seek_row(tree, table, u32::try_from(target).unwrap_or(u32::MAX), false);
++                return true;
++            };
++            self.row_seek = None;
+             if let Some((blurred, fired)) = self.focus.set_focus(tree, Some(next), true) {
+                 self.push_app_command(tree, blurred, fired, commands);
+             }
+             commands.push(UiCommand::FocusChanged { window_id: self.window_id.clone(), node: self.focus.focused });
++            self.reveal_row(tree, next);
+             return true;
+         }
+-        if outcome.activate {
++        if let Some(row) = focused.filter(|_| outcome.activate) {
+             commands.extend(self.dispatch_accessibility(tree, row, &AccessibilityUiEvent::Activate));
+             return true;
+         }
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/⏱️tooltip-clock-and-overlay-api/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/⏱️tooltip-clock-and-overlay-api/🦀️.rs
+@@ -78,6 +78,9 @@
+     /// ignored rather than rewinding every armed deadline.
+     pub fn next_clock_deadline(&self) -> Option<f64> {
+         let mut deadline = self.stepper_repeat.map(|repeat| repeat.next_at);
++        if self.row_seek.is_some_and(|seek| seek.presented) {
++            deadline = Some(deadline.map_or(self.clock_seconds, |current| current.min(self.clock_seconds)));
++        }
+         if let Some(caret) = self.caret {
+             deadline = Some(deadline.map_or(caret.next_at, |current| current.min(caret.next_at)));
+         }
+@@ -103,6 +106,7 @@
+     }
+ 
+     pub fn suspend_clock(&mut self, tree: &mut UiTree) -> bool {
++        self.row_seek = None;
+         let repeat = self.stepper_repeat.take().is_some();
+         let hover = self.hover_since.take().is_some();
+         let revealed = self.hover_revealed.take().is_some();
+@@ -154,6 +158,14 @@
+     }
+ 
+     pub fn advance_clock(&mut self, tree: &mut UiTree, seconds: f64) -> RouterClockStep {
++        let mut commands = Vec::new();
++        let settled = self.settle_row_seek(tree, &mut commands);
++        let mut step = self.advance_timers(tree, seconds);
++        commands.append(&mut step.commands);
++        RouterClockStep { commands, changed: step.changed | settled, ..step }
++    }
++
++    fn advance_timers(&mut self, tree: &mut UiTree, seconds: f64) -> RouterClockStep {
+         if !seconds.is_finite() || seconds < self.clock_seconds {
+             return RouterClockStep { tooltip: TooltipStep::Idle, caret: None, commands: Vec::new(), changed: false, next_deadline: self.next_clock_deadline() };
+         }
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/✍️drag-scroll-and-edit-api/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/✍️drag-scroll-and-edit-api/🦀️.rs
+@@ -21,6 +21,51 @@
+         true
+     }
+ 
++    /// 📐️ How far `scrollable` scrolls on each axis: the furthest extent of its children past its own placed rect.
++    fn scroll_room(tree: &UiTree, scrollable: NodeId) -> Option<(f32, f32)> {
++        let viewport = tree.accepted_layout(scrollable)?;
++        let (width, height) = tree.children(scrollable).filter_map(|child| tree.accepted_layout(child)).fold((0.0_f32, 0.0_f32), |(width, height), child| (width.max(child.x + child.width), height.max(child.y + child.height)));
++        Some(((width - viewport.width).max(0.0), (height - viewport.height).max(0.0)))
++    }
++
++    /// 🔭️ The scroll host the node `id` moves in.
++    fn scroll_host(tree: &UiTree, id: NodeId) -> Option<NodeId> {
++        nearest_scrollable_ancestor(tree, tree.node(id)?.parent?)
++    }
++
++    /// 📄️ The rows of `list` one page key walks: one fewer than fit in the part of it that shows, at least one.
++    pub(super) fn rows_per_page(tree: &UiTree, list: NodeId, row_height: f32) -> u32 {
++        let shown = Self::scroll_host(tree, list).and_then(|host| tree.absolute_rect(host)).map_or(f32::INFINITY, |host| host.h);
++        let height = tree.absolute_rect(list).map_or(0.0, |list| list.h).min(shown);
++        ((height / row_height.max(1.0)) as u32).saturating_sub(1).max(1)
++    }
++
++    /// 👁️ Scrolls the host of `id` just far enough to show `band`, answering whether it moved.
++    fn reveal_band(tree: &mut UiTree, id: NodeId, band: Rect) -> bool {
++        let Some(host) = Self::scroll_host(tree, id) else { return false };
++        let (Some(frame), Some((_, room))) = (tree.absolute_rect(host), Self::scroll_room(tree, host)) else { return false };
++        let delta = if band.y < frame.y || band.h > frame.h { band.y - frame.y } else { (band.y + band.h - frame.y - frame.h).max(0.0) };
++        let Some(node) = tree.node_mut(host) else { return false };
++        let (x, y) = node.state.scroll_offset;
++        let next = (y + delta).clamp(0.0, room);
++        if next == y {
++            return false;
++        }
++        node.state.scroll_offset = (x, next);
++        tree.mark_dirty(host, NodeFlags::DIRTY_PAINT);
++        true
++    }
++
++    /// 👁️ Shows the row a key moved focus to.
++    pub(super) fn reveal_row(&self, tree: &mut UiTree, row: NodeId) -> bool {
++        semio_ui_wgpu_mounted_layout::tree_row_band(tree, row, self.block_reversed()).is_some_and(|band| Self::reveal_band(tree, row, band))
++    }
++
++    /// 👁️ Shows the place of row `position` of the windowed list `list`, loaded or not.
++    pub(super) fn reveal_position(&self, tree: &mut UiTree, list: NodeId, position: u32) -> bool {
++        semio_ui_wgpu_mounted_layout::windowed_row_rect(tree, list, position, self.block_reversed()).is_some_and(|band| Self::reveal_band(tree, list, band))
++    }
++
+     pub(super) fn route_scroll(&mut self, tree: &mut UiTree, root: NodeId, x: f32, y: f32, delta_x: f32, delta_y: f32) {
+         let Some(hit) = self.hit_test(tree, root, x, y) else { return };
+         if self.scroll_text_area(tree, hit, delta_y) {
+@@ -29,10 +74,7 @@
+         let mut from = Some(hit);
+         while let Some(start) = from {
+             let Some(scrollable) = nearest_scrollable_ancestor(tree, start) else { return };
+-            let Some(viewport) = tree.accepted_layout(scrollable) else { return };
+-            let (content_width, content_height) = tree.children(scrollable).filter_map(|child| tree.accepted_layout(child)).fold((0.0_f32, 0.0_f32), |(width, height), child| (width.max(child.x + child.width), height.max(child.y + child.height)));
+-            let max_x = (content_width - viewport.width).max(0.0);
+-            let max_y = (content_height - viewport.height).max(0.0);
++            let Some((max_x, max_y)) = Self::scroll_room(tree, scrollable) else { return };
+             let (offset_x, offset_y) = tree.node(scrollable).map_or((0.0, 0.0), |node| node.state.scroll_offset);
+             let moves_x = delta_x != 0.0 && (max_x > 0.0 || offset_x > 0.0);
+             let moves_y = delta_y != 0.0 && (max_y > 0.0 || offset_y > 0.0);
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🌳️tree-roving-and-keys/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🌳️tree-roving-and-keys/🦀️.rs
+@@ -2,8 +2,9 @@
+ 
+ use super::*;
+ use semio_ui_wgpu_events_commit::{row_rename_action, row_rename_value};
+-use semio_ui_wgpu_events_focus::{tree_row_owner, tree_visible_rows, TREE_NAV_DEPTH_CAP, TREE_NAV_ROW_CAP};
+-use semio_ui_wgpu_light::tree_roving::{tree_key, tree_pointer, tree_selection, tree_typeahead, TreeIntent, TreeMerge, TreeNavModifiers, TreeNavRow, TreeSelection};
++use semio_ui_wgpu_events_focus::{tree_row_owner, tree_visible_listing, tree_visible_rows, UnloadedRows, TREE_NAV_DEPTH_CAP, TREE_NAV_ROW_CAP};
++use semio_ui_wgpu_light::tree_roving::{tree_block_key, tree_key, tree_pointer, tree_selection, tree_typeahead, tree_walk, TreeIntent, TreeMerge, TreeNavModifiers, TreeNavRow, TreePlace, TreeSelection, TREE_WALK_KEYS};
++use semio_ui_wgpu_mounted_layout::{document_table, document_table_row, owning_tree_node, tree_row_band, windowed_row_rect, windowed_rows};
+ 
+ // #region events
+ //#region 🔖️TreeRoving
+@@ -46,6 +47,17 @@
+     tree_spec(tree, owner).is_some_and(|spec| spec.interaction_domain.is_some())
+ }
+ 
++/// 🪟️ A keyboard move to a row its list has not loaded: the list, the row's place in it, the node that held focus when the key came and
++/// whether the move extends the selection. `presented` marks that a frame was shown since the row was last looked for.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(super) struct RowSeek {
++    pub(super) list: NodeId,
++    pub(super) position: u32,
++    pub(super) from: Option<NodeId>,
++    pub(super) extends: bool,
++    pub(super) presented: bool,
++}
++
+ fn json_string(text: &str) -> String {
+     let mut out = String::with_capacity(text.len() + 2);
+     out.push('"');
+@@ -72,11 +84,12 @@
+         let Some(row) = self.focus.focused else { return false };
+         let Some(owner) = tree_row_owner(tree, row) else { return false };
+         if key == "F2" && !modifiers.ctrl && !modifiers.meta && !modifiers.alt { return self.begin_row_rename(tree, row); }
++        let key = tree_block_key(key, self.block_reversed());
+         let rows = tree_visible_rows(tree, owner);
+         let Some(current) = rows.iter().position(|(id, _)| *id == row) else { return false };
+         let nav: Vec<TreeNavRow> = rows.iter().map(|(_, row)| row.clone()).collect();
+         let held = TreeNavModifiers { shift: modifiers.shift, ctrl: modifiers.ctrl, meta: modifiers.meta, alt: modifiers.alt };
+-        let intents = match tree_key(key, held, &nav, current, tree_is_multiple(tree, owner)) {
++        let mut intents = match tree_key(key, held, &nav, current, tree_is_multiple(tree, owner)) {
+             Some(intents) => {
+                 self.select_typeahead = None;
+                 intents
+@@ -95,8 +108,162 @@
+             }
+         };
+         self.focus_visible = true;
++        self.drop_unloaded_range(tree, owner, &mut intents);
+         self.apply_tree_intents(tree, owner, &rows, current, &intents, out);
++        if let Some(moved) = self.focus.focused.filter(|focused| *focused != row) {
++            self.reveal_row(tree, moved);
++        }
+         true
++    }
++
++    /// 🚶️ Routes a walk key that a tree's loaded rows alone cannot answer, returning whether it was consumed: a page, a step onto a row
++    /// that is not loaded ([`Self::seek_row`]) and every step while such a row is still on its way.
++    pub(super) fn route_tree_walk(&mut self, tree: &mut UiTree, key: &str, modifiers: EventModifiers, out: &mut Vec<UiCommand>) -> bool {
++        let key = tree_block_key(key, self.block_reversed());
++        if modifiers.alt || !TREE_WALK_KEYS.contains(&key) {
++            return false;
++        }
++        let seek = self.row_seek.filter(|seek| document_table(tree, seek.list).is_none());
++        let owner = match seek {
++            Some(seek) => owning_tree_node(tree, seek.list),
++            None => self.focus.focused.and_then(|row| tree_row_owner(tree, row)),
++        };
++        let Some(owner) = owner else { return false };
++        let (rows, unloaded) = tree_visible_listing(tree, owner);
++        let mut stretches: Vec<Result<usize, UnloadedRows>> = Vec::with_capacity(rows.len() + unloaded.len());
++        let mut runs = unloaded.into_iter().peekable();
++        for index in 0..=rows.len() {
++            while let Some(run) = runs.next_if(|run| run.before == index) {
++                stretches.push(Err(run));
++            }
++            if index < rows.len() {
++                stretches.push(Ok(index));
++            }
++        }
++        let at = stretches.iter().enumerate().find_map(|(stretch, rows_of)| match (rows_of, seek) {
++            (Ok(index), None) => (Some(rows[*index].0) == self.focus.focused).then_some(TreePlace { stretch, row: 0 }),
++            (Err(run), Some(seek)) if run.list == seek.list => seek.position.checked_sub(run.first).filter(|row| *row < run.count).map(|row| TreePlace { stretch, row }),
++            _ => None,
++        });
++        let Some(at) = at else { return false };
++        let band = match seek {
++            Some(seek) => windowed_row_rect(tree, seek.list, seek.position, self.block_reversed()),
++            None => self.focus.focused.and_then(|row| tree_row_band(tree, row, self.block_reversed())),
++        };
++        let page = Self::rows_per_page(tree, owner, band.map_or(0.0, |band| band.h));
++        let counts: Vec<u32> = stretches.iter().map(|rows_of| rows_of.map_or_else(|run| run.count, |_| 1)).collect();
++        let Some(next) = tree_walk(key, &counts, at, page) else { return seek.is_some() };
++        let extends = tree_is_multiple(tree, owner) && modifiers.shift && !modifiers.ctrl && !modifiers.meta;
++        match stretches[next.stretch] {
++            Ok(_) if seek.is_none() && !matches!(key, "PageDown" | "PageUp") => return false,
++            Ok(index) => {
++                self.row_seek = None;
++                self.select_typeahead = None;
++                self.focus_visible = true;
++                let mut intents = vec![TreeIntent::Focus(index)];
++                if extends {
++                    intents.push(TreeIntent::Pick { index, merge: TreeMerge::Range });
++                    self.drop_unloaded_range(tree, owner, &mut intents);
++                }
++                let before = rows.iter().position(|(id, _)| Some(*id) == self.focus.focused).unwrap_or(index);
++                self.apply_tree_intents(tree, owner, &rows, before, &intents, out);
++                self.reveal_row(tree, rows[index].0);
++            }
++            Err(run) => {
++                if extends {
++                    self.anchor_range(tree, owner);
++                }
++                self.seek_row(tree, run.list, run.first + next.row, extends);
++            }
++        }
++        true
++    }
++
++    /// 🙃️ Whether this window's rows read bottom to top.
++    pub(super) fn block_reversed(&self) -> bool {
++        self.flow.block == ui_contract::FlowBlock::Up
++    }
++
++    /// ⚓️ Keeps the row a range starts from before the keyboard leaves the loaded rows: the recorded anchor, else the last selected row, else the focused one.
++    fn anchor_range(&mut self, tree: &UiTree, owner: NodeId) {
++        let selected = tree_spec(tree, owner).and_then(|spec| tree_ordered_items(spec).into_iter().rfind(|(_, _, selected)| *selected)).map(|(row, _, _)| row.id);
++        let focused = self.focus.focused.and_then(|row| tree.authored_tree_item(row)).map(|item| item.id.clone());
++        if let Some(anchor) = selected.or(focused) {
++            self.focus.tree_anchor.entry(owner).or_insert(anchor);
++        }
++    }
++
++    /// ✂️ Takes the range pick out of `intents` while the row the range starts from is not loaded: only the rows between two loaded rows can
++    /// be named, so the focus moves on and the selection stays as it is.
++    fn drop_unloaded_range(&self, tree: &UiTree, owner: NodeId, intents: &mut Vec<TreeIntent>) {
++        let Some(anchor) = self.focus.tree_anchor.get(&owner) else { return };
++        let unloaded = || !tree_visible_listing(tree, owner).1.is_empty() && !tree_spec(tree, owner).is_some_and(|spec| tree_ordered_items(spec).iter().any(|(row, _, _)| row.id == *anchor));
++        if intents.iter().any(|intent| matches!(intent, TreeIntent::Pick { merge: TreeMerge::Range, .. })) && unloaded() {
++            intents.retain(|intent| !matches!(intent, TreeIntent::Pick { merge: TreeMerge::Range, .. }));
++        }
++    }
++
++    /// 🪟️ Moves the keyboard to row `position` of the windowed list `list`, which is not loaded: its place scrolls into view, so the host asks
++    /// for its rows exactly as after a wheel turn, and [`Self::settle_row_seek`] focuses it once it is shown. Nothing waits for it.
++    pub(super) fn seek_row(&mut self, tree: &mut UiTree, list: NodeId, position: u32, extends: bool) {
++        self.row_seek = Some(RowSeek { list, position, from: self.focus.focused, extends, presented: false });
++        self.select_typeahead = None;
++        self.focus_visible = true;
++        self.reveal_position(tree, list, position);
++    }
++
++    /// 🏁️ Focuses the row the keyboard is on its way to when it is loaded by now, else keeps its place in view; answers whether anything
++    /// changed. A hidden row passes the focus to its nearest loaded neighbour; focus that went elsewhere meanwhile, or a list that is gone,
++    /// ends the move.
++    pub(super) fn settle_row_seek(&mut self, tree: &mut UiTree, out: &mut Vec<UiCommand>) -> bool {
++        let Some(seek) = self.row_seek.take() else { return false };
++        if self.focus.focused != seek.from.filter(|row| tree.contains(*row)) {
++            return false;
++        }
++        let Some((window, rows)) = windowed_rows(tree, seek.list) else { return false };
++        let Some(last) = window.total.checked_sub(1) else { return false };
++        let position = seek.position.min(last);
++        let Some(index) = position.checked_sub(window.offset).map(|index| index as usize).filter(|index| *index < rows.len()) else {
++            self.row_seek = Some(RowSeek { position, presented: false, ..seek });
++            return self.reveal_position(tree, seek.list, position);
++        };
++        let Some(row) = rows[index..].iter().flatten().chain(rows[..index].iter().rev().flatten()).next().copied() else { return false };
++        self.focus_tree_row(tree, row, out);
++        if let Some(owner) = tree_row_owner(tree, row).filter(|_| seek.extends) {
++            let listed = tree_visible_rows(tree, owner);
++            if let Some(index) = listed.iter().position(|(id, _)| *id == row) {
++                let mut intents = vec![TreeIntent::Pick { index, merge: TreeMerge::Range }];
++                self.drop_unloaded_range(tree, owner, &mut intents);
++                self.apply_tree_intents(tree, owner, &listed, index, &intents, out);
++            }
++        }
++        self.reveal_row(tree, row);
++        true
++    }
++
++    /// 🛑️ Whether `key` acts on the focused row, which a keyboard on its way to another row has already left.
++    pub(super) fn row_key_waits(&self, key: &str) -> bool {
++        self.row_seek.is_some() && matches!(key, "Enter" | "NumpadEnter" | " " | "F2" | "ArrowLeft" | "ArrowRight")
++    }
++
++    /// ⇥️ Ends the move to a row that is not loaded because Tab leaves its list: when the row focus came from is gone, the tab order
++    /// continues from the list's own stop.
++    pub(super) fn leave_row_seek(&mut self, tree: &UiTree) {
++        let Some(seek) = self.row_seek.take().filter(|_| self.focus.focused.is_none()) else { return };
++        let owner = owning_tree_node(tree, seek.list).unwrap_or(seek.list);
++        self.focus.focused = self.focus.first_tab_stop(tree, owner);
++    }
++
++    /// 🎞️ Notes that a frame was shown, so the next clock step looks for the row the keyboard is on its way to.
++    pub fn note_presented(&mut self) {
++        if let Some(seek) = self.row_seek.as_mut() {
++            seek.presented = true;
++        }
++    }
++
++    /// ⌨️ The node whose list the keyboard walks: the list a row is still loading in, else the focused tree or table row.
++    pub fn list_keyboard_owner(&self, tree: &UiTree) -> Option<NodeId> {
++        self.row_seek.map(|seek| seek.list).or_else(|| self.focus.focused.filter(|row| tree_row_owner(tree, *row).is_some() || document_table_row(tree, *row).is_some())).filter(|node| tree.contains(*node))
+     }
+ 
+     /// 🖱️ A primary press released on tree row `row`: focus it, then click it with the merge the modifiers name. A press that continues a click
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🏗️router-construction-and-intents/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🏗️router-construction-and-intents/🦀️.rs
+@@ -42,6 +42,7 @@
+             click_chain: None,
+             text_drag: None,
+             text_pending: None,
++            row_seek: None,
+             caret: None,
+             intents: UiIntentSequencer::default(),
+             flow: UiFlow::DEFAULT,
+@@ -93,6 +94,7 @@
+         self.select_typeahead = presented.select_typeahead.clone();
+         self.stepper_repeat = presented.stepper_repeat.and_then(|repeat| remap(repeat.node).map(|node| StepperRepeat { node, ..repeat }));
+         self.caret = presented.caret.and_then(|caret| remap(caret.node).map(|node| CaretClock { node, ..caret }));
++        self.row_seek = presented.row_seek.and_then(|seek| remap(seek.list).map(|list| RowSeek { list, from: seek.from.and_then(remap), ..seek }));
+         self.intents = presented.intents.clone();
+         self.flow = presented.flow;
+         self.focus_visible = presented.focus_visible;
+@@ -113,6 +115,7 @@
+             || self.tooltip_dismiss_at.take().is_some()
+             || self.stepper_repeat.take().is_some()
+             || self.caret.take().is_some()
++            || self.row_seek.take().is_some()
+         {
+             return false;
+         }
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs
+@@ -20,11 +20,11 @@
+         self.capture.target.map(|(pointer_id, _, _)| pointer_id)
+     }
+ 
+-    /// 🎯️ Read-only: whether this window's retained content currently holds keyboard focus — see
++    /// 🎯️ Read-only: whether this window's retained content currently holds keyboard focus, or a key is on its way to a row still loading — see
+     /// `engine::Ui::window_has_focus` (its only caller), added for the `w2-input-wiring` host-side
+     /// focus arbitration (content vs. chrome routing, `.🧬semio/🦑️repo/🎫️tickets/26/07/11/WGPU-RENDERER-FULL-PARITY`).
+     pub fn is_focused(&self) -> bool {
+-        self.focus.focused.is_some()
++        self.focus.focused.is_some() || self.row_seek.is_some()
+     }
+ 
+     /// 🧹️ Drops registry entries (`drag_payloads`/`drop_accept`) keyed by a `NodeId`
+@@ -303,6 +303,7 @@
+             }
+             UiEvent::PointerDown { x, y, button, modifiers } => {
+                 self.focus_visible = false;
++                self.row_seek = None;
+                 self.tree_drag_handle_press = None;
+                 if let Some(dismissed) = self.dismiss_topmost_if_outside_press(tree, *x, *y) {
+                     return dismissed;
+@@ -470,6 +471,7 @@
+             }
+             UiEvent::KeyDown { key, modifiers } => {
+                 self.focus_visible = true;
++                self.settle_row_seek(tree, &mut commands);
+                 let select_consumed = key != "Escape" && (self.route_picker_key(tree, key, *modifiers, &mut commands) || self.route_select_key(tree, key, *modifiers, &mut commands));
+                 if key == "Escape" && self.set_row_reason(tree, None) {
+                 } else if key == "Escape" {
+@@ -496,13 +498,16 @@
+                         }
+                     }
+                 } else if select_consumed {
++                } else if self.row_key_waits(key) {
+                 } else if key == "Tab" {
++                    self.leave_row_seek(tree);
+                     let scope = self.overlays.topmost_focus_trap_root().unwrap_or(root);
+                     let committed = if modifiers.shift { self.focus.focus_prev(tree, scope) } else { self.focus.focus_next(tree, scope) };
+                     if let Some((blurred, fired)) = committed {
+                         self.push_app_command(tree, blurred, fired, &mut commands);
+                     }
+                     commands.push(UiCommand::FocusChanged { window_id: self.window_id.clone(), node: self.focus.focused });
++                } else if self.route_tree_walk(tree, key, *modifiers, &mut commands) {
+                 } else if self.route_tree_key(tree, key, *modifiers, &mut commands) {
+                 } else if self.focused_table_row_key(tree, key, *modifiers, &mut commands) {
+                 } else if self.focused_disclosure_activation(tree, key) {
+@@ -519,6 +524,7 @@
+             UiEvent::Paste { text } => commands.extend(self.route_text_insert(tree, text)),
+             UiEvent::Ime(ime_event) => commands.extend(self.route_ime(tree, ime_event)),
+             UiEvent::Scroll { x, y, delta_x, delta_y, .. } => {
++                self.row_seek = None;
+                 if self.overlays.topmost().filter(|overlay| overlay.kind == OverlayKind::SelectPopup).is_some_and(|overlay| select::scroll_retained_select_at(tree, overlay.root, *x, *y, *delta_y)) {
+                     return commands;
+                 }
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs
+@@ -77,6 +77,7 @@
+ 
+ #[path = "🌳️tree-roving-and-keys/🦀️.rs"]
+ mod tree_roving_and_keys;
++use tree_roving_and_keys::RowSeek;
+ 
+ //#region 🔖️Overlay
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧭️event-model-and-focus/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧭️event-model-and-focus/🦀️.rs
+@@ -3,7 +3,7 @@
+ use std::collections::BTreeMap;
+ 
+ use semio_ui_arena::NodeId;
+-use semio_ui_declaration::ui::{UiNode, UiState, UiTreeItemNode, UiTreeSectionNode};
++use semio_ui_declaration::ui::{UiNode, UiState, UiTreeItemNode, UiTreeSectionNode, UiTreeWindow};
+ use semio_ui_retained_tree::tree::{EditState, Node, NodeFlags, NodeKey, UiTree};
+ use semio_ui_theme::geometry::Rect;
+ use semio_ui_wgpu_events_commit::{commits_on_blur, edit_commit_action, edit_refusal, editable_value, press_cancel, press_release, row_rename_action, FiredAction};
+@@ -499,10 +499,22 @@
+     semio_ui_wgpu_mounted_layout::document_table(tree, owner).is_none().then_some(owner)
+ }
+ 
+-fn collect_visible_rows(tree: &UiTree, parent: NodeId, depth: usize, out: &mut Vec<(NodeId, TreeNavRow)>) {
++/// 🕳️ Rows of the windowed list `list` that are not loaded, from its row `first` on; they read before loaded row `before` of the tree.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct UnloadedRows {
++    pub before: usize,
++    pub list: NodeId,
++    pub first: u32,
++    pub count: u32,
++}
++
++fn collect_visible_rows(tree: &UiTree, parent: NodeId, window: Option<(UiTreeWindow, usize)>, depth: usize, out: &mut Vec<(NodeId, TreeNavRow)>, unloaded: &mut Vec<UnloadedRows>) {
+     if depth >= TREE_NAV_DEPTH_CAP {
+         return;
+     }
++    if let Some((window, _)) = window.filter(|(window, _)| window.leading_rows() > 0) {
++        unloaded.push(UnloadedRows { before: out.len(), list: parent, first: 0, count: window.leading_rows() });
++    }
+     for child in tree.children(parent) {
+         let Some(item) = tree.authored_tree_item(child) else { continue };
+         if !item.presence.visible() || out.len() >= TREE_NAV_ROW_CAP {
+@@ -511,20 +523,31 @@
+         let expanded = if tree.disclosure_is_interactive(child) { tree.disclosure_open(child) } else { None };
+         out.push((child, TreeNavRow { id: item.id.clone(), level: tree.tree_item_depth(child).unwrap_or(depth + 1), expanded, label: item.label.as_str().to_owned() }));
+         if expanded == Some(true) {
+-            collect_visible_rows(tree, child, depth + 1, out);
++            let window = item.window.map(|window| (window, item.items.as_ref().map_or(0, Vec::len)));
++            collect_visible_rows(tree, child, window, depth + 1, out, unloaded);
+         }
+     }
++    if let Some((window, loaded)) = window.filter(|(window, loaded)| window.trailing_rows(*loaded) > 0) {
++        let count = window.trailing_rows(loaded);
++        unloaded.push(UnloadedRows { before: out.len(), list: parent, first: window.total - count, count });
++    }
+ }
+ 
+-/// 🌳️ The rows of `owner` a keyboard can reach, in order: the items of every open section, descending only into open rows.
+-pub fn tree_visible_rows(tree: &UiTree, owner: NodeId) -> Vec<(NodeId, TreeNavRow)> {
+-    let mut rows = Vec::new();
+-    for section in tree.children(owner) {
+-        if tree.authored_tree_section(section).is_some() && tree.disclosure_open(section).unwrap_or(true) {
+-            collect_visible_rows(tree, section, 0, &mut rows);
++/// 🌳️ The loaded rows of `owner` in order — the items of every open section, descending only into open rows — and the runs of rows
++/// between them that their windowed lists have not loaded.
++pub fn tree_visible_listing(tree: &UiTree, owner: NodeId) -> (Vec<(NodeId, TreeNavRow)>, Vec<UnloadedRows>) {
++    let (mut rows, mut unloaded) = (Vec::new(), Vec::new());
++    for id in tree.children(owner) {
++        if let Some(section) = tree.authored_tree_section(id).filter(|_| tree.disclosure_open(id).unwrap_or(true)) {
++            collect_visible_rows(tree, id, section.window.map(|window| (window, section.items.len())), 0, &mut rows, &mut unloaded);
+         }
+     }
+-    rows
++    (rows, unloaded)
++}
++
++/// 🌳️ The loaded rows of `owner` in order ([`tree_visible_listing`]).
++pub fn tree_visible_rows(tree: &UiTree, owner: NodeId) -> Vec<(NodeId, TreeNavRow)> {
++    tree_visible_listing(tree, owner).0
+ }
+ 
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧲️overlays-drag-and-commands/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧲️overlays-drag-and-commands/🦀️.rs
+@@ -555,6 +555,8 @@
+     pub(super) text_drag: Option<TextDrag>,
+     /// ⏳️ The text press waiting for its field's first layout.
+     pub(super) text_pending: Option<PendingTextPress>,
++    /// 🪟️ The row the keyboard is on its way to while its list loads it.
++    pub(super) row_seek: Option<RowSeek>,
+     pub(super) caret: Option<CaretClock>,
+     /// 🔢️ The per-surface monotonic `seq` every fired intent carries — this window's own twin of
+     /// `UiDocumentStore`'s `seq` counter (`📃️UiDocumentStore/🟦️.tsx`'s `buildIntent`). Minted here,
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📌️mounted_layout/🌲️tree-metrics-and-window-measures/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📌️mounted_layout/🌲️tree-metrics-and-window-measures/🦀️.rs
+@@ -449,5 +449,50 @@
+         rows: measured,
+     });
+ }
++
++/// 🪟️ The window of the list `list` — a section, an open row or a document table — and its loaded rows in order; a hidden row is `None`.
++/// `None` when `list` is not windowed.
++pub fn windowed_rows(tree: &UiTree, list: NodeId) -> Option<(semio_ui_declaration::ui::UiTreeWindow, Vec<Option<NodeId>>)> {
++    let (window, items) = if let UiNode::Tree(owner) = &tree.node(list)?.spec.0 {
++        document_table(tree, list)?;
++        let section = owner.sections.first()?;
++        (section.window?, section.items.as_slice())
++    } else if let Some(section) = tree.authored_tree_section(list) {
++        (section.window?, section.items.as_slice())
++    } else {
++        let item = tree.authored_tree_item(list)?;
++        (item.window?, item.items.as_deref().unwrap_or_default())
++    };
++    Some((window, items.iter().map(|item| tree.explicit_child(list, &item.id).filter(|_| item.presence.visible())).collect()))
++}
++
++/// 📏️ The band a tree or table row paints itself, without the rows nested under it; an up-flow row paints it below them.
++pub fn tree_row_band(tree: &UiTree, row: NodeId, reversed: bool) -> Option<semio_ui_theme::geometry::Rect> {
++    let rect = tree.absolute_rect(row)?;
++    let nested = tree.authored_tree_item(row).filter(|_| tree.disclosure_open(row) == Some(true)).map_or(0.0, |item| {
++        let children = item.items.as_deref().unwrap_or_default();
++        let (lead, trail) = tree_window_spacer_px(item.window.as_ref(), children.len());
++        lead + trail + children.iter().filter_map(|child| tree.absolute_rect(tree.explicit_child(row, &child.id)?)).map(|child| child.h).sum::<f32>()
++    });
++    let height = (rect.h - nested).max(0.0);
++    Some(semio_ui_theme::geometry::Rect::new(rect.x, if reversed { rect.y + rect.h - height } else { rect.y }, rect.w, height))
++}
++
++/// 📍️ Where row `position` of the windowed list `list` paints: a loaded row's own band, else the pitch the spacer holds for it.
++pub fn windowed_row_rect(tree: &UiTree, list: NodeId, position: u32, reversed: bool) -> Option<semio_ui_theme::geometry::Rect> {
++    let (window, rows) = windowed_rows(tree, list)?;
++    if let Some(row) = position.checked_sub(window.offset).and_then(|index| rows.get(index as usize).copied().flatten()) {
++        return tree_row_band(tree, row, reversed);
++    }
++    let bounds = tree.absolute_rect(list)?;
++    let pitch = tree_window_row_extent_px(window.row_extent);
++    let unloaded = window.total.saturating_sub(window.offset) as f32 * pitch;
++    let edge = if reversed { bounds.y + unloaded } else { bounds.y + bounds.h - unloaded };
++    let (top, bottom) = rows.iter().flatten().filter_map(|row| tree.absolute_rect(*row)).map(|row| (row.y, row.y + row.h)).reduce(|span, row| (span.0.min(row.0), span.1.max(row.1))).unwrap_or((edge, edge));
++    let after = position >= window.offset;
++    let away = if after { position.saturating_sub(window.offset).saturating_sub(rows.len() as u32) } else { window.offset - position - 1 } as f32 * pitch;
++    let y = if after != reversed { bottom + away } else { top - away - pitch };
++    Some(semio_ui_theme::geometry::Rect::new(bounds.x, y, bounds.w, pitch))
++}
+ //#endregion 🪟️TreeWindowMeasure
+ //#endregion 🧵️MountedLayoutText
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📌️mounted_layout/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📌️mounted_layout/🦀️.rs
+@@ -20,7 +20,7 @@
+     document_row_action_id, document_table, document_table_row, find_tree_item, host_content_height,
+     live_tree_item_band, live_tree_item_height, live_tree_section_height, owning_tree_node, owning_tree_spec,
+     retained_section_title_height, retained_tree_height, retained_tree_row_metrics,
+-    table_actions_width_of, tree_window_measures, MountedLayoutFault, LAYOUT_ATLAS_PAGE_BYTES,
++    table_actions_width_of, tree_row_band, tree_window_measures, windowed_row_rect, windowed_rows, MountedLayoutFault, LAYOUT_ATLAS_PAGE_BYTES,
+     LAYOUT_ATLAS_PAGE_CREDITS, LAYOUT_DEPTH_CREDITS, LAYOUT_GLYPH_CREDITS, LAYOUT_NODE_CREDITS,
+     TREE_DETAIL_HEIGHT,
+ };
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🌳️tree-keys-unloaded-rows/🦀️.rs
+@@ -0,0 +1,276 @@
++//! 🪟️ LAW: the keyboard alone reaches every row of a list that has loaded only a window of them. Arrow, Page, Home and End keys move on to
++//! rows that are not loaded, their place scrolls into view, the tree-window rule asks for them exactly as after a wheel turn, and focus,
++//! its announcement and the row's place in the whole list follow once the rows are shown — for a tree section and for a document table.
++
++use super::*;
++use semio_ui_retained_tree::tree::NodeKey;
++use semio_ui_wgpu_events::EventModifiers;
++use semio_ui_wgpu_hosting::accessibility::accessibility_projection;
++use semio_ui_wgpu_light::tree_window::{served_requests, TreeWindowServedMemory};
++use ui_contract::{EdgeSpace, LayoutSpec, ScrollAxes, ScrollLayout, Sizing, UiNodeRecord, UiRevision, TREE_WINDOW_BODY_NODE_BUDGET};
++
++const SURFACE: &str = "keys.unloaded";
++const TOTAL: u32 = 150;
++const FIRST_ROWS: u32 = 48;
++const GUEST_CAPACITY: u32 = 60;
++const VIEWPORT: (f32, f32) = (480.0, 480.0);
++const SETTLE_ROUNDS: usize = 12;
++
++#[derive(Clone, Copy, Debug, PartialEq)]
++enum List {
++    Section,
++    Table,
++}
++
++fn record(value: serde_json::Value) -> UiNodeRecord {
++    serde_json::from_value(value).expect("a windowed list record deserializes against the contract")
++}
++
++/// 📃️ The guest's answer to one window: a scroll root holding a tree or a table whose rows `[offset, offset + rows)` are loaded.
++fn document(list: List, generation: u64, offset: u32, rows: u32) -> UiDocumentTree {
++    let stack = serde_json::json!({ "kind": "stack", "axis": "vertical", "gap": "none", "padding": { "all": "none" }, "align": "stretch", "justify": "start", "wrap": false, "grow": false });
++    let leaf = serde_json::json!({ "kind": "leaf", "width": "hug", "height": "hug" });
++    let window = serde_json::json!({ "total": TOTAL, "offset": offset, "rowExtent": "standard" });
++    let node = |id: u64, key: String, component: serde_json::Value, layout: &serde_json::Value, children: Vec<u64>| {
++        record(serde_json::json!({ "id": id, "key": key, "component": component, "layout": layout, "style": {}, "activity": "idle", "accessibility": {}, "children": children }))
++    };
++    let mut root = node(0, "scroll".into(), serde_json::json!({ "type": "container" }), &leaf, vec![1]);
++    root.layout = LayoutSpec::Scroll(ScrollLayout { axes: ScrollAxes::Vertical, padding: EdgeSpace::default(), sizing: Sizing::Fill });
++    let loaded: Vec<u64> = (offset..offset + rows).map(|row| u64::from(row) + 3).collect();
++    let mut records = vec![root];
++    match list {
++        List::Section => {
++            records.push(node(1, "tree".into(), serde_json::json!({ "type": "tree" }), &stack, vec![2]));
++            records.push(node(2, "rows".into(), serde_json::json!({ "type": "treeSection", "defaultOpen": true, "window": window }), &stack, loaded));
++        }
++        List::Table => records.push(node(1, "rows".into(), serde_json::json!({ "type": "table", "label": "Rows", "columns": ["Name"], "window": window }), &stack, loaded)),
++    }
++    for row in offset..offset + rows {
++        let label = format!("Row {row}");
++        let component = match list {
++            List::Section => serde_json::json!({ "type": "treeItem", "label": label }),
++            List::Table => serde_json::json!({ "type": "tableRow", "cells": [label] }),
++        };
++        records.push(node(u64::from(row) + 3, format!("row-{row}"), component, &leaf, Vec::new()));
++    }
++    let header = UiDocumentLeaseHeader { generation, surface: SurfaceId::try_from(SURFACE).expect("surface id"), revision: UiRevision(generation), root: UiNodeId(0), layout_epoch: generation, node_count: records.len() };
++    let mut document = UiDocumentTree::new(header).expect("the list header admits");
++    for record in records {
++        document.try_upsert_record(record).expect("the list record admits");
++    }
++    document
++}
++
++fn still_clock() -> Option<u64> {
++    Some(0)
++}
++
++fn row_of(key: &NodeKey) -> Option<u32> {
++    match key {
++        NodeKey::Explicit(key) => key.strip_prefix("row-")?.parse().ok(),
++        _ => None,
++    }
++}
++
++fn first_row(tree: &UiTree, parent: NodeId) -> Option<NodeId> {
++    tree.children(parent).find_map(|child| if row_of(&tree.node(child)?.key) == Some(0) { Some(child) } else { first_row(tree, child) })
++}
++
++/// 🧭️ One presented window, its guest and the row focus the engine announced last.
++struct Walk {
++    ui: UiFixture,
++    atlas: FontAtlas,
++    pool: semio_framework_async::WorkerPool,
++    list: List,
++    generation: u64,
++    witness: u64,
++    loaded: (u32, u32),
++    memory: Vec<(String, TreeWindowServedMemory)>,
++    announced: Option<u32>,
++}
++
++impl Walk {
++    fn open(list: List) -> Self {
++        let pool = semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::HeadlessBatch, 1));
++        let mut walk = Self { ui: UiFixture::new(semio_ui_locale::Locale::En), atlas: FontAtlas::builtin(), pool, list, generation: 0, witness: 0, loaded: (0, 0), memory: Vec::new(), announced: None };
++        walk.answer(0, FIRST_ROWS);
++        walk.present();
++        let window = walk.ui.windows.get_mut(SURFACE).expect("the presented window");
++        let first = first_row(&window.presented_tree, window.presented_tree.root.expect("root")).expect("the first row is loaded");
++        let _ = window.presented_router.focus.set_focus(&mut window.presented_tree, Some(first), true);
++        walk.present();
++        assert_eq!(walk.focused(), Some(0));
++        walk
++    }
++
++    fn answer(&mut self, offset: u32, rows: u32) {
++        self.generation += 1;
++        self.loaded = (offset, rows);
++        assert!(self.ui.publish_document(SURFACE, document(self.list, self.generation, offset, rows)), "the guest's answer publishes");
++    }
++
++    fn reconcile(&mut self) {
++        let operation = semio_framework_job::allocate_operation_id();
++        let cancel = semio_framework_job::CancelToken::root_now();
++        let mut sequence = 0;
++        for _ in 0..65_536 {
++            let mut retained = semio_framework_job::RetainedCloneProgress::default();
++            let mut cx = StepContext::new(
++                operation,
++                semio_framework_job::Generation(self.generation),
++                semio_framework_job::StepBudget::new(64, u64::MAX, ui_contract::UI_WORKER_RETIREMENT_POLICY),
++                cancel.clone(),
++                still_clock,
++                &mut sequence,
++                &mut retained,
++            );
++            match self.ui.step_document_reconcile(SURFACE, "keys", &mut cx) {
++                UiDocumentReconcileStep::Pending => {}
++                UiDocumentReconcileStep::Complete => return,
++                UiDocumentReconcileStep::Fault(fault) => panic!("the list document faulted: {fault:?}"),
++            }
++        }
++        panic!("the list document did not reconcile");
++    }
++
++    /// 🎞️ Shows the newest candidate and lets the clock run once when the window asks for it, as the host does after a frame.
++    fn present(&mut self) {
++        self.reconcile();
++        self.ui.set_viewport(SURFACE, VIEWPORT.0, VIEWPORT.1);
++        assert!(self.ui.settle_layout(SURFACE, &self.pool, &mut self.atlas), "the list layout settles");
++        self.witness += 1;
++        assert!(self.ui.seal_presented_input_candidate(self.witness, &[SURFACE.to_string()]));
++        assert!(self.ui.acknowledge_presented_input(self.witness));
++        if let Some(due) = self.ui.window_next_clock_deadline(SURFACE).and_then(|(_, deadline)| deadline) {
++            let _ = self.ui.advance_window_clock(SURFACE, due);
++            let commands = self.ui.drain_commands();
++            self.hear(&commands);
++        }
++    }
++
++    /// 📬️ What the host asks the guest for after a frame; answered and shown when the window differs from the loaded one.
++    fn serve(&mut self) -> bool {
++        let (viewport, containers) = self.ui.tree_window_measures(SURFACE).expect("the windowed list is measured");
++        let (asked, kept) = served_requests(&containers, viewport, &self.memory, TREE_WINDOW_BODY_NODE_BUDGET);
++        self.memory = kept;
++        let Some(request) = asked.first() else { return false };
++        let offset = request.offset.min(TOTAL - request.rows.clamp(1, TOTAL));
++        let rows = request.rows.min(TOTAL - offset).min(GUEST_CAPACITY);
++        if (offset, rows) == self.loaded {
++            return false;
++        }
++        self.reconcile();
++        self.answer(offset, rows);
++        self.present();
++        true
++    }
++
++    fn hear(&mut self, commands: &[UiCommand]) {
++        for command in commands {
++            if let UiCommand::FocusChanged { node, .. } = command {
++                self.announced = node.and_then(|node| self.ui.tree(SURFACE)?.node(node)).and_then(|node| row_of(&node.key));
++            }
++        }
++    }
++
++    fn press(&mut self, key: &str) {
++        let commands = self.ui.dispatch_event(SURFACE, UiEvent::KeyDown { key: key.into(), modifiers: EventModifiers::default() });
++        self.hear(&commands);
++        assert!(self.ui.window_has_focus(SURFACE), "{key} never leaves the list without the keyboard");
++    }
++
++    fn focused(&self) -> Option<u32> {
++        let window = self.ui.windows.get(SURFACE)?;
++        row_of(&window.presented_tree.node(window.presented_router.focus.focused?)?.key)
++    }
++
++    /// 🏁️ Lets the host and the guest answer until `row` holds focus, then checks everything that has to follow it.
++    fn arrives(&mut self, row: u32) {
++        self.present();
++        for _ in 0..SETTLE_ROUNDS {
++            if self.focused() == Some(row) || !self.serve() {
++                break;
++            }
++        }
++        assert_eq!(self.focused(), Some(row), "{:?}: focus reaches row {row}, loaded {:?}", self.list, self.loaded);
++        assert_eq!(self.announced, Some(row), "{:?}: the focus announcement follows", self.list);
++        self.present();
++        let tree = self.ui.tree(SURFACE).expect("the presented tree");
++        let key = format!("row-{row}");
++        let node = accessibility_projection(tree).into_iter().find(|node| node.key == key).expect("the focused row is projected");
++        assert_eq!((node.focused, node.pos_in_set, node.set_size), (true, Some(row as usize + 1), Some(TOTAL as usize)), "{:?}: the row tells its place in the whole list", self.list);
++        let focused = self.ui.windows.get(SURFACE).and_then(|window| window.presented_router.focus.focused).expect("focus");
++        let (band, frame) = (tree.absolute_rect(focused).expect("the row is laid out"), tree.absolute_rect(tree.root.expect("root")).expect("the scroll frame"));
++        assert!(band.y >= frame.y - 0.5 && band.y + band.h <= frame.y + frame.h + 0.5, "{:?}: row {row} shows inside the list: {band:?} in {frame:?}", self.list);
++    }
++
++    fn walk(&mut self, key: &str, row: u32) {
++        self.press(key);
++        self.arrives(row);
++    }
++}
++
++#[test]
++fn arrow_keys_alone_walk_from_the_first_row_to_the_last_and_back() {
++    for list in [List::Section, List::Table] {
++        let mut walk = Walk::open(list);
++        for row in 1..TOTAL {
++            walk.walk("ArrowDown", row);
++        }
++        walk.press("ArrowDown");
++        assert_eq!(walk.focused(), Some(TOTAL - 1), "{list:?}: the last row is the end");
++        for row in (0..TOTAL - 1).rev() {
++            walk.walk("ArrowUp", row);
++        }
++    }
++}
++
++#[test]
++fn end_home_and_page_keys_reach_rows_that_are_not_loaded() {
++    for list in [List::Section, List::Table] {
++        let mut walk = Walk::open(list);
++        walk.walk("End", TOTAL - 1);
++        walk.walk("Home", 0);
++        walk.press("PageDown");
++        walk.present();
++        let page = walk.focused().expect("a page key moves the focus");
++        assert!(page > 1 && page as f32 * 24.0 <= VIEWPORT.1, "{list:?}: a page is what the list shows, not what it has loaded: {page}");
++        let mut row = page;
++        while row < TOTAL - 1 {
++            row = (row + page).min(TOTAL - 1);
++            walk.walk("PageDown", row);
++        }
++        while row > 0 {
++            row = row.saturating_sub(page);
++            walk.walk("PageUp", row);
++        }
++    }
++}
++
++/// ⚖️ LAW: nothing waits for the rows. Keys pressed while they load count on from the row the keyboard is on its way to, keys that act on
++/// a row do not act on the one it left, and a press or a wheel turn ends the move.
++#[test]
++fn keys_count_on_while_rows_load_and_a_wheel_turn_ends_the_move() {
++    for list in [List::Section, List::Table] {
++        let mut walk = Walk::open(list);
++        for row in 1..FIRST_ROWS {
++            walk.press("ArrowDown");
++            assert_eq!(walk.focused(), Some(row), "{list:?}: loaded rows answer at once");
++        }
++        for _ in 0..3 {
++            walk.press("ArrowDown");
++            walk.present();
++        }
++        let left = walk.ui.dispatch_event(SURFACE, UiEvent::KeyDown { key: "Enter".into(), modifiers: EventModifiers::default() });
++        assert!(!left.iter().any(|command| matches!(command, UiCommand::App { .. })), "{list:?}: Enter does not act on the row the keyboard left");
++        walk.arrives(FIRST_ROWS + 2);
++
++        walk.press("End");
++        let _ = walk.ui.dispatch_event(SURFACE, UiEvent::Scroll { x: 10.0, y: 10.0, delta_x: 0.0, delta_y: -24.0, modifiers: EventModifiers::default() });
++        walk.present();
++        for _ in 0..SETTLE_ROUNDS {
++            let _ = walk.serve();
++        }
++        assert_ne!(walk.focused(), Some(TOTAL - 1), "{list:?}: a wheel turn ends the move");
++    }
++}
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⌨️roving/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⌨️roving/🦀️.rs
+@@ -110,6 +110,54 @@
+     }
+ }
+ 
++/// 🚶️ The keys that walk a list row by row, page by page or to its ends.
++pub const TREE_WALK_KEYS: [&str; 6] = ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"];
++
++/// 🙃️ A walk key as an up-flow tree means it: its rows read bottom to top, so Down goes to the row before and End to the first row —
++/// React lists such a tree in reversed document order.
++pub fn tree_block_key(key: &str, reversed: bool) -> &str {
++    match key {
++        "ArrowDown" if reversed => "ArrowUp",
++        "ArrowUp" if reversed => "ArrowDown",
++        "PageDown" if reversed => "PageUp",
++        "PageUp" if reversed => "PageDown",
++        "Home" if reversed => "End",
++        "End" if reversed => "Home",
++        other => other,
++    }
++}
++
++/// 📍️ A row of a partly loaded list: the stretch it lies in and its place inside that stretch.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct TreePlace {
++    pub stretch: usize,
++    pub row: u32,
++}
++
++/// 🪟️ Where a walk key leads in a list of `stretches`, each a loaded row (`1`) or a run of rows that are not loaded, in visible order —
++/// the rule of `windowRowRequest` in `🌳️Tree/⌨️roving/🟦️.ts` over the whole list. `None` when the key does not walk or the list ends here;
++/// a page stops at the first or the last row.
++pub fn tree_walk(key: &str, stretches: &[u32], at: TreePlace, page: u32) -> Option<TreePlace> {
++    let last = stretches.iter().map(|rows| u64::from(*rows)).sum::<u64>().checked_sub(1)?;
++    let current = stretches.get(..at.stretch)?.iter().map(|rows| u64::from(*rows)).sum::<u64>() + u64::from(at.row);
++    let mut target = match key {
++        "ArrowDown" => (current < last).then_some(current + 1)?,
++        "ArrowUp" => current.checked_sub(1)?,
++        "PageDown" => (current + u64::from(page.max(1))).min(last),
++        "PageUp" => current.saturating_sub(u64::from(page.max(1))),
++        "Home" => 0,
++        "End" => last,
++        _ => return None,
++    };
++    for (stretch, rows) in stretches.iter().enumerate() {
++        if target < u64::from(*rows) {
++            return Some(TreePlace { stretch, row: u32::try_from(target).ok()? });
++        }
++        target -= u64::from(*rows);
++    }
++    None
++}
++
+ /// 🖱️ What a primary press on row `index` means: the first press focuses and clicks it with the merge its modifiers name, a repeated press
+ /// (`click_count > 1`) yields to the row's double-click activation — React's `event.detail > 1` rule.
+ pub fn tree_pointer(modifiers: TreeNavModifiers, index: usize, click_count: u32) -> Vec<TreeIntent> {
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/⌨️roving/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/⌨️roving/🦀️.rs
+@@ -195,3 +195,47 @@
+     assert_eq!(tree_key("x", plain, &rows, 1, false), None);
+     assert_eq!(tree_key("ArrowDown", plain, &[], 0, false), None, "no rows");
+ }
++
++/// ⚖️ LAW: the native walk follows the vectors the browser's window rule is measured against, and pages by the rows that show.
++#[test]
++fn a_walk_leads_on_to_rows_that_are_not_loaded() {
++    let vectors: Value = serde_json::from_str(include_str!("../🧫️fixtures/⌨️roving/window-boundaries.json")).expect("the neutral window vectors parse");
++    let number = |vector: &Value, name: &str| vector[name].as_u64().map(|value| value as u32);
++    for vector in vectors.as_array().expect("window vectors") {
++        let (offset, length, total) = (number(vector, "offset").expect("offset"), number(vector, "length").expect("length"), number(vector, "total").expect("total"));
++        let current = number(vector, "current").expect("current") - 1 - offset;
++        let mut stretches = vec![offset];
++        let mut names = vec![None];
++        for row in 0..length {
++            stretches.push(1);
++            names.push(Some(format!("Row {}", offset + row + 1)));
++            if row == current && vector["child"] == true {
++                stretches.push(1);
++                names.push(Some("Child".to_owned()));
++            }
++        }
++        stretches.push(total - offset - length);
++        names.push(None);
++        if vector["alone"] != true {
++            stretches.push(1);
++            names.push(Some("After".to_owned()));
++        }
++        let key = tree_block_key(vector["key"].as_str().expect("key"), vector["direction"] == "up");
++        let next = tree_walk(key, &stretches, TreePlace { stretch: current as usize + 1, row: 0 }, 1).unwrap_or_else(|| panic!("{vector}: the key leads on"));
++        match number(vector, "expected") {
++            Some(expected) => assert_eq!((names[next.stretch].as_deref(), if next.stretch == 0 { next.row + 1 } else { offset + length + next.row + 1 }), (None, expected), "{vector}"),
++            None => assert_eq!(names[next.stretch].as_deref(), vector["focus"].as_str(), "{vector}"),
++        }
++    }
++
++    let stretches = [40, 1, 1, 58];
++    let loaded = |stretch| TreePlace { stretch, row: 0 };
++    assert_eq!(tree_walk("PageDown", &stretches, loaded(1), 20), Some(TreePlace { stretch: 3, row: 18 }));
++    assert_eq!(tree_walk("PageUp", &stretches, loaded(2), 20), Some(TreePlace { stretch: 0, row: 21 }));
++    assert_eq!(tree_walk("PageDown", &stretches, TreePlace { stretch: 3, row: 50 }, 20), Some(TreePlace { stretch: 3, row: 57 }), "a page stops at the last row");
++    assert_eq!(tree_walk("PageUp", &stretches, TreePlace { stretch: 0, row: 5 }, 20), Some(TreePlace { stretch: 0, row: 0 }), "a page stops at the first row");
++    assert_eq!(tree_walk("ArrowDown", &stretches, TreePlace { stretch: 3, row: 57 }, 20), None, "the last row is the end");
++    assert_eq!(tree_walk("ArrowUp", &stretches, TreePlace { stretch: 0, row: 0 }, 20), None, "the first row is the start");
++    assert_eq!(tree_walk("Enter", &stretches, loaded(1), 20), None);
++    assert_eq!(tree_walk("End", &[], loaded(0), 20), None, "an empty list");
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🖱️pointer-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🖱️pointer-input/🦀️.rs
+@@ -13,7 +13,10 @@
+             return None;
+         }
+         let focus = self.chrome.chrome_build.content_focus.get(surface)?.as_ref()?;
+-        semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_has_visible_focus(surface, focus.node, &focus.key, focus.kind).then(|| (surface.clone(), focus.node))
++        semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_has_visible_focus(surface, focus.node, &focus.key, focus.kind)
++            .then_some(focus.node)
++            .or_else(|| semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_list_keyboard_owner(surface))
++            .map(|node| (surface.clone(), node))
+     }
+ 
+     pub fn retained_select_owns_keyboard(&self) -> bool {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/♿️accessibility-dispatch-and-focus/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/♿️accessibility-dispatch-and-focus/🦀️.rs
+@@ -388,6 +388,12 @@
+             engine.window_has_focus(window_id) && engine.tree(window_id).and_then(|tree| tree.node(node_id)).is_some_and(|node| &node.key == expected_key && RetainedNodeFocusKind::from_node(&node.spec.0) == expected_kind)
+         })
+ }
++/// ⌨️ The node whose list the keyboard walks in the visible window `window_id`. The router moves that focus by itself when a row it was on
++/// its way to has loaded, so the node a key last named is no answer here.
++pub fn retained_list_keyboard_owner(window_id: &str) -> Option<NodeId> {
++    accessibility_window_is_visible(window_id).then(|| UI_ENGINE.with(|cell| cell.borrow().list_keyboard_owner(window_id))).flatten()
++}
++
+ /// ✏️ One control a tree row holds, as the retained document describes it: the key its author gave it, the document node id an accessibility event addresses it by, the kind name the row-control law reads (`text`, `longText`, `number`, `date`, `color`, `file` for an input; `button`, `toggle`, `select`, `slider`, `stepper` or `other`) and whether it is disabled.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct RetainedRowControl {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/🦀️.rs
+@@ -60,7 +60,7 @@
+ #[path = "♿️accessibility-dispatch-and-focus/🦀️.rs"]
+ mod accessibility_dispatch_and_focus;
+ pub use accessibility_dispatch_and_focus::{
+-    dispatch_accessibility_event, retained_node_focus_identity, retained_node_has_visible_focus,
++    dispatch_accessibility_event, retained_list_keyboard_owner, retained_node_focus_identity, retained_node_has_visible_focus,
+     retained_node_is_select, retained_node_is_tree_row, retained_node_is_renamable, retained_node_is_renaming, retained_focused_row_key, retained_row_controls, retained_tree_row_pick, RetainedNodeFocusKind, RetainedRowControl, RetainedRowControls,
+ };
+ 

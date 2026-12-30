@@ -128,7 +128,7 @@ export class ActivationRegistry {
   private readonly residencyOrder: string[] = [];
   private readonly checkpoints = new Map<string, Uint8Array>();
   private readonly actorManifest = new Map<string, ActivationManifestEntry>();
-  private readonly openingActors = new Map<string, { cancelled: boolean }>();
+  private readonly openingActors = new Map<string, { cancelled: boolean; dispatched: boolean }>();
   private readonly actorComponent = new Map<string, string | null>();
   /** 🧬️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (web-activation): see `QueuedTurnPayload`'s own doc —
    * this registry's mirror of the native `RuntimeActorId.generation` field, out of band since this
@@ -294,11 +294,12 @@ export class ActivationRegistry {
 
   private async openManifestActor(actorId: string, manifest: ActivationManifestEntry, component: string | null, options: {
     readonly evict: boolean;
+    readonly recovery?: "normal" | "deferred";
     readonly parent?: Readonly<{ actorId: string; manifest: ActivationManifestEntry }>;
     readonly checkpoint?: Uint8Array;
   }): Promise<void> {
     if (this.openingActors.has(actorId)) throw new Error("actor activation already in progress: " + actorId);
-    const opening = { cancelled: false };
+    const opening = { cancelled: false, dispatched: false };
     const { parent } = options;
     const pluginId = manifest.pluginId;
     const requireCurrent = () => {
@@ -316,7 +317,8 @@ export class ActivationRegistry {
       requireCurrent();
       const assets = [...sharedAssets, ...(await this.loadPackageAssets(manifest))];
       requireCurrent();
-      await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, component, this.memoryGrantFor(pluginId));
+      opening.dispatched = true;
+      await this.shardClient.activate(actorId, manifest.moduleUrl, this.grantsFor(pluginId), this.defaultBudget, assets, component, this.memoryGrantFor(pluginId), options.recovery ?? "normal");
       try {
         requireCurrent();
         if (options.checkpoint) {
@@ -355,11 +357,11 @@ export class ActivationRegistry {
    *
    * 🧩️ `appId` names the app the actor opens: of a plugin with several components the activation loads only the one that owns it
    * ({@link packageComponentForApp}), and an activation of no app (`null`) loads the first. A resume loads the same component again. */
-  async activate(pluginId: string, actorId: string, reason: ActivationReason, appId: string | null = null): Promise<void> {
+  async activate(pluginId: string, actorId: string, reason: ActivationReason, appId: string | null = null, recovery: "normal" | "deferred" = "normal"): Promise<void> {
     const manifest = this.manifests.get(pluginId);
     if (!manifest) throw new Error(`ActivationRegistry.activate: no manifest for plugin ${pluginId}`);
     const component = packageComponentForApp(manifest.components ?? null, appId);
-    await this.openManifestActor(actorId, manifest, component, { evict: true });
+    await this.openManifestActor(actorId, manifest, component, { evict: true, recovery });
     if (!this.hasCurrentManifest(actorId, manifest)) return;
     const activation = activationEventEnvelope(reason);
     if (activation) this.enqueueTurn(actorId, "Maintenance", [activation]);
@@ -555,7 +557,10 @@ export class ActivationRegistry {
    * cancel message. See `📓️terra-T1-report.md` `## honest gaps`. */
   cancel(actorId: string): void {
     const opening = this.openingActors.get(actorId);
-    if (opening) opening.cancelled = true;
+    if (opening && !opening.cancelled) {
+      opening.cancelled = true;
+      if (opening.dispatched) this.shardClient.dispose(actorId);
+    }
     if (!this.actorManifest.has(actorId)) return;
     const children = this.extensionChildren.get(actorId);
     if (children) {

@@ -1,0 +1,94 @@
+{
+  "schema": "semio.test.proposed-flow-stale-ownership/v1",
+  "status": "design-only",
+  "window": "preview-1",
+  "operations": [
+    {
+      "symbol": "A",
+      "node": "independent-a",
+      "inputWidth": 30
+    },
+    {
+      "symbol": "B",
+      "node": "independent-b",
+      "inputWidth": 30
+    }
+  ],
+  "commit": {
+    "parameter": "width",
+    "before": 30,
+    "after": 34
+  },
+  "cases": [
+    {
+      "id": "stale-before-settlement",
+      "boundary": "before-reply-settlement",
+      "revision": "newer",
+      "reply": "success",
+      "first": "A",
+      "expect": {
+        "oldEffects": 0,
+        "secondStillOwned": true,
+        "latestWake": true,
+        "terminal": "stale-or-cancelled"
+      }
+    },
+    {
+      "id": "stale-after-settlement",
+      "boundary": "after-reply-settlement",
+      "revision": "newer",
+      "reply": "success",
+      "first": "A",
+      "expect": {
+        "oldEffects": 0,
+        "secondStillOwned": true,
+        "latestWake": true,
+        "terminal": "stale-or-cancelled"
+      }
+    },
+    {
+      "id": "refused-before-settlement",
+      "boundary": "before-reply-settlement",
+      "revision": "newer",
+      "reply": "fault",
+      "first": "A",
+      "expect": {
+        "oldEffects": 0,
+        "secondStillOwned": true,
+        "latestWake": true,
+        "terminal": "stale-or-cancelled"
+      }
+    },
+    {
+      "id": "reverse-order",
+      "boundary": "before-reply-settlement",
+      "revision": "newer",
+      "reply": "success",
+      "first": "B",
+      "expect": {
+        "oldEffects": 0,
+        "secondStillOwned": true,
+        "latestWake": true,
+        "terminal": "stale-or-cancelled"
+      }
+    },
+    {
+      "id": "fresh-control",
+      "boundary": "before-reply-settlement",
+      "revision": "unchanged",
+      "reply": "success",
+      "first": "A",
+      "expect": {
+        "secondStillOwned": true,
+        "latestWake": true,
+        "terminal": "fresh-success"
+      }
+    }
+  ],
+  "invariants": [
+    "tokens-are-issued-by-real-dispatch",
+    "observe-and-release-one-original-at-most-once",
+    "new-root-geometry-only",
+    "every-result-page-acknowledged-and-owner-retired"
+  ]
+}

@@ -479,21 +479,55 @@ pub fn resample_paint(pixels:&[u8],from:usize,to:usize,smooth:bool)->Vec<u8>{
     out
 }
 
-/// 🖼️ A `width` × `height` RGBA picture as a `side`² layer: scaled to fit by the nearest source texel, keeping its aspect,
-/// and centred on a transparent ground.
-pub fn place_picture(pixels:&[u8],width:usize,height:usize,side:usize)->Vec<u8>{
-    let mut out=vec![0u8;side*side*4];
-    if width==0||height==0||pixels.len()!=width*height*4{return out;}
-    let longest=width.max(height);
-    let fitted=|length:usize|((length*side*2+longest)/(2*longest)).clamp(1,side);
-    let (across,down)=(fitted(width),fitted(height));
-    let (left,top)=((side-across)/2,(side-down)/2);
-    for y in 0..down{
-        for x in 0..across{
-            let from=(((2*y+1)*height/(2*down))*width+(2*x+1)*width/(2*across))*4;
-            let to=((top+y)*side+left+x)*4;
-            out[to..to+4].copy_from_slice(&pixels[from..from+4]);
+/// 📐️ Centred texture placement shared by scanline and in-memory RGBA imports.
+pub struct PictureFit {
+    width: usize,
+    height: usize,
+    side: usize,
+    across: usize,
+    down: usize,
+}
+
+impl PictureFit {
+    /// 🖼️ Fit the longer edge to the square, rounding the shorter edge to its nearest pixel.
+    pub fn new(width: usize, height: usize, side: usize) -> Self {
+        let longest = width.max(height);
+        let fitted = |length: usize| {
+            if width == 0 || height == 0 || side == 0 { return 0; }
+            ((length * side + longest / 2) / longest).max(1)
+        };
+        Self { width, height, side, across: fitted(width), down: fitted(height) }
+    }
+
+    /// ↕️ Number of non-padding scanlines.
+    pub fn rows(&self) -> usize { self.down }
+
+    /// 🔎️ Source row containing the destination pixel centre.
+    pub fn source_y(&self, y: usize) -> usize {
+        (2 * y + 1) * self.height / (2 * self.down)
+    }
+
+    /// 🖌️ Write one fitted row without touching the transparent margins.
+    pub fn place_row(&self, y: usize, row: &[u8], pixels: &mut [u8]) {
+        let top = (self.side - self.down) / 2;
+        let left = (self.side - self.across) / 2;
+        let start = ((top + y) * self.side + left) * 4;
+        for x in 0..self.across {
+            let from = (2 * x + 1) * self.width / (2 * self.across) * 4;
+            let to = start + x * 4;
+            pixels[to..to + 4].copy_from_slice(&row[from..from + 4]);
         }
+    }
+}
+
+/// 🪟️ Place one complete RGBA picture on a transparent square.
+pub fn place_picture(pixels: &[u8], width: usize, height: usize, side: usize) -> Vec<u8> {
+    let mut out = vec![0; side * side * 4];
+    if width.checked_mul(height).and_then(|n| n.checked_mul(4)) != Some(pixels.len()) { return out; }
+    let fit = PictureFit::new(width, height, side);
+    for y in 0..fit.rows() {
+        let start = fit.source_y(y) * width * 4;
+        fit.place_row(y, &pixels[start..start + width * 4], &mut out);
     }
     out
 }

@@ -1,0 +1,137 @@
+{
+  "cases": [
+    {
+      "id": "initial-empty",
+      "shown": [],
+      "incoming": [],
+      "first": true,
+      "sceneCamera": 1,
+      "localCamera": 9,
+      "expected": 1
+    },
+    {
+      "id": "arrival",
+      "shown": [],
+      "incoming": [
+        "a",
+        "b"
+      ],
+      "first": false,
+      "sceneCamera": 2,
+      "localCamera": 9,
+      "expected": 2
+    },
+    {
+      "id": "single-arrival",
+      "shown": [],
+      "incoming": [
+        "a"
+      ],
+      "first": false,
+      "sceneCamera": 2,
+      "localCamera": 9,
+      "expected": 9
+    },
+    {
+      "id": "overlap",
+      "shown": [
+        "a",
+        "b"
+      ],
+      "incoming": [
+        "b",
+        "c"
+      ],
+      "first": false,
+      "sceneCamera": 3,
+      "localCamera": 9,
+      "expected": 9
+    },
+    {
+      "id": "disjoint",
+      "shown": [
+        "a",
+        "b"
+      ],
+      "incoming": [
+        "c",
+        "d"
+      ],
+      "first": false,
+      "sceneCamera": 4,
+      "localCamera": 9,
+      "expected": 4
+    },
+    {
+      "id": "empty-incoming",
+      "shown": [
+        "a"
+      ],
+      "incoming": [],
+      "first": false,
+      "sceneCamera": 4,
+      "localCamera": 9,
+      "expected": 9
+    },
+    {
+      "id": "duplicates",
+      "shown": [
+        "a",
+        "a"
+      ],
+      "incoming": [
+        "x",
+        "a",
+        "a"
+      ],
+      "first": false,
+      "sceneCamera": 4,
+      "localCamera": 9,
+      "expected": 9
+    },
+    {
+      "id": "stale-index-miss",
+      "shown": [
+        "hidden"
+      ],
+      "incoming": [
+        "hidden",
+        "other"
+      ],
+      "indexIds": [],
+      "first": false,
+      "sceneCamera": 4,
+      "localCamera": 9,
+      "expected": 9
+    },
+    {
+      "id": "stale-index-extra",
+      "shown": [
+        "a"
+      ],
+      "incoming": [
+        "ghost"
+      ],
+      "indexIds": [
+        "ghost"
+      ],
+      "first": false,
+      "sceneCamera": 4,
+      "localCamera": 9,
+      "expected": 4
+    },
+    {
+      "id": "absent-scene-camera",
+      "shown": [
+        "a"
+      ],
+      "incoming": [
+        "b"
+      ],
+      "first": false,
+      "sceneCamera": null,
+      "localCamera": 9,
+      "expected": null
+    }
+  ]
+}

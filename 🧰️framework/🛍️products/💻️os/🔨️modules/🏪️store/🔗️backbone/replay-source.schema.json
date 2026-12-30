@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Replay original frame source lifecycle",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "sealed",
+      "issued",
+      "same",
+      "available"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "sealed": {
+        "type": "boolean"
+      },
+      "issued": {
+        "type": "boolean"
+      },
+      "same": {
+        "type": "boolean"
+      },
+      "available": {
+        "type": "boolean"
+      }
+    }
+  }
+}

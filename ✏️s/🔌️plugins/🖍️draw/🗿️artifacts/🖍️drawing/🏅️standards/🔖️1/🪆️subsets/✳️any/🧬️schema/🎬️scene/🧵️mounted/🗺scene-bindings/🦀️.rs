@@ -3,6 +3,7 @@ use semio_framework_job::{OriginalTurnFailure,StepContext};
 use semio_framework_value::{ValueError,retained_clone::RetainedCloneProgress};
 use semio_s_artifact_draw_drawing_scene::{identity::SceneIdentity,preparation::{DocumentSceneContent,DocumentScenePlan}};
 use super::scene_json_source::RasterText;
+use super::{PublicationPlan,PublicationPlanBinding};
 
 #[derive(semio_framework_value::RetireOwned)]
 struct Row{node:usize,asset:Option<usize>}
@@ -11,23 +12,23 @@ struct Row{node:usize,asset:Option<usize>}
 #[derive(semio_framework_value::RetireOwned)]
 pub(super) struct SceneBindings{
  instance:u32,base:u64,generation:u64,revision0:u64,revision1:u64,revision2:u64,revision3:u64,job:u64,
- plan:usize,nodes:usize,node_count:usize,plan_assets:usize,asset_count:usize,rasters:usize,raster_count:usize,
+ plan:PublicationPlanBinding,rasters:usize,raster_count:usize,
  rows:Vec<Row>,roster:usize,node:usize,asset:usize,byte:usize,raster:usize,checking:bool,assets_only:bool,done:bool,
 }
 fn revision(id:SceneIdentity)->[u64;4]{std::array::from_fn(|i|u64::from_le_bytes(id.revision[i*8..i*8+8].try_into().unwrap()))}
 fn invalid(message:&'static str)->OriginalTurnFailure{ValueError::invariant(message).into()}
 impl SceneBindings{
- pub(super) fn new(id:SceneIdentity,job:u64,plan:&DocumentScenePlan,assets:&[RasterText],assets_only:bool)->Self{
+ pub(super) fn new(id:SceneIdentity,job:u64,plan:PublicationPlan<'_>,assets:&[RasterText],assets_only:bool)->Self{
   let [revision0,revision1,revision2,revision3]=revision(id);
-  Self{instance:id.instance,base:id.base,generation:id.generation,revision0,revision1,revision2,revision3,job,plan:std::ptr::from_ref(plan) as usize,nodes:plan.nodes.as_ptr() as usize,node_count:plan.nodes.len(),plan_assets:plan.assets.as_ptr() as usize,asset_count:plan.assets.len(),rasters:assets.as_ptr() as usize,raster_count:assets.len(),rows:Vec::new(),roster:0,node:0,asset:0,byte:0,raster:0,checking:false,assets_only,done:false}
+  Self{instance:id.instance,base:id.base,generation:id.generation,revision0,revision1,revision2,revision3,job,plan:plan.binding(),rasters:assets.as_ptr() as usize,raster_count:assets.len(),rows:Vec::new(),roster:0,node:0,asset:0,byte:0,raster:0,checking:false,assets_only,done:false}
  }
- pub(super) fn matches(&self,id:SceneIdentity,job:u64,plan:&DocumentScenePlan,assets:&[RasterText])->bool{
-  id.instance!=0&&job!=0&&self.instance==id.instance&&self.base==id.base&&self.generation==id.generation&&[self.revision0,self.revision1,self.revision2,self.revision3]==revision(id)&&self.job==job&&self.plan==std::ptr::from_ref(plan) as usize&&self.nodes==plan.nodes.as_ptr() as usize&&self.node_count==plan.nodes.len()&&self.plan_assets==plan.assets.as_ptr() as usize&&self.asset_count==plan.assets.len()&&self.rasters==assets.as_ptr() as usize&&self.raster_count==assets.len()
+ pub(super) fn matches(&self,id:SceneIdentity,job:u64,plan:PublicationPlan<'_>,assets:&[RasterText])->bool{
+  id.instance!=0&&job!=0&&self.instance==id.instance&&self.base==id.base&&self.generation==id.generation&&[self.revision0,self.revision1,self.revision2,self.revision3]==revision(id)&&self.job==job&&self.plan==plan.binding()&&self.rasters==assets.as_ptr() as usize&&self.raster_count==assets.len()
  }
- pub(super) fn ready(&self,id:SceneIdentity,job:u64,plan:&DocumentScenePlan,assets:&[RasterText])->bool{self.done&&self.matches(id,job,plan,assets)}
+ pub(super) fn ready(&self,id:SceneIdentity,job:u64,plan:PublicationPlan<'_>,assets:&[RasterText])->bool{self.done&&self.matches(id,job,plan,assets)}
  pub(super) fn row_count(&self)->usize{if self.done{self.rows.len()}else{0}}
  pub(super) fn row(&self,index:usize)->Option<(usize,Option<usize>)>{if !self.done{return None}self.rows.get(index).map(|row|(row.node,row.asset))}
- pub(super) fn advance(&mut self,id:SceneIdentity,job:u64,plan:&DocumentScenePlan,assets:&[RasterText],cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
+ pub(super) fn advance(&mut self,id:SceneIdentity,job:u64,plan:PublicationPlan<'_>,assets:&[RasterText],cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
   if !self.matches(id,job,plan,assets){return Err(invalid("drawing.scene-bindings-stale"))}
   if self.done{return Ok(())}
   if assets.len()>plan.assets.len(){return Err(invalid("drawing.scene-bindings-asset-count"))}
@@ -90,16 +91,16 @@ mod tests{
   let id=SceneIdentity{instance:1,base:2,generation:3,revision:[4;32]};
   let plan=DocumentScenePlan{assets:Vec::new(),nodes:vec![node(DocumentSceneContent::Group{children:Vec::new(),isolation:false}),node(DocumentSceneContent::Path{segments:Vec::new(),fill_rule:FillRule::Nonzero,fill:None,stroke:None})]};
   let mut caller=OriginalJobFixtureCaller::admit(OperationId(731),Generation(1),RetainedCloneGrant{maximum_items:1_000_000,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<26,maximum_release_bytes:1<<26,maximum_depth:4096},||Some(1),u64::MAX,1_000_000);
-  let mut binding=SceneBindings::new(id,9,&plan,&[],false);
-  let denied=RetainedCloneGrant{maximum_items:0,..grant()};caller.turn(denied,|cx|binding.advance(id,9,&plan,&[],cx)).unwrap();assert_eq!(binding.row_count(),0);
-  for _ in 0..10{if binding.ready(id,9,&plan,&[]){break}caller.turn(grant(),|cx|binding.advance(id,9,&plan,&[],cx)).unwrap()}
-  assert!(binding.ready(id,9,&plan,&[]));assert_eq!(binding.row_count(),1);assert_eq!(binding.row(0),Some((1,None)));assert!(!binding.matches(SceneIdentity{generation:4,..id},9,&plan,&[]));
+  let mut binding=SceneBindings::new(id,9,(&plan).into(),&[],false);
+  let denied=RetainedCloneGrant{maximum_items:0,..grant()};caller.turn(denied,|cx|binding.advance(id,9,(&plan).into(),&[],cx)).unwrap();assert_eq!(binding.row_count(),0);
+  for _ in 0..10{if binding.ready(id,9,(&plan).into(),&[]){break}caller.turn(grant(),|cx|binding.advance(id,9,(&plan).into(),&[],cx)).unwrap()}
+  assert!(binding.ready(id,9,(&plan).into(),&[]));assert_eq!(binding.row_count(),1);assert_eq!(binding.row(0),Some((1,None)));assert!(!binding.matches(SceneIdentity{generation:4,..id},9,(&plan).into(),&[]));
   let mut close=ControlledRetirement::retain(binding);for _ in 0..10000{if close.terminal_is_empty(){break}caller.turn(grant(),|cx|{let demand=close.next_demand(4096)?;let _=semio_framework_job::close_original_source_effect_step(cx,demand,|effect|close.step(4096,effect))?;Ok(())}).unwrap()}assert!(close.terminal_is_empty());
   let image_plan=DocumentScenePlan{assets:Vec::new(),nodes:vec![node(DocumentSceneContent::Image{asset:"missing".into(),width:1.0,height:1.0,crop:None})]};
-  let mut assets_only=SceneBindings::new(id,9,&image_plan,&[],true);caller.turn(grant(),|cx|assets_only.advance(id,9,&image_plan,&[],cx)).unwrap();
-  assert!(assets_only.ready(id,9,&image_plan,&[]));assert_eq!(assets_only.row_count(),0);assert_eq!(assets_only.rows.capacity(),0);
+  let mut assets_only=SceneBindings::new(id,9,(&image_plan).into(),&[],true);caller.turn(grant(),|cx|assets_only.advance(id,9,(&image_plan).into(),&[],cx)).unwrap();
+  assert!(assets_only.ready(id,9,(&image_plan).into(),&[]));assert_eq!(assets_only.row_count(),0);assert_eq!(assets_only.rows.capacity(),0);
   let mut close=ControlledRetirement::retain(assets_only);for _ in 0..10000{if close.terminal_is_empty(){break}caller.turn(grant(),|cx|{let demand=close.next_demand(4096)?;let _=semio_framework_job::close_original_source_effect_step(cx,demand,|effect|close.step(4096,effect))?;Ok(())}).unwrap()}assert!(close.terminal_is_empty());
-  let mut missing=SceneBindings::new(id,9,&image_plan,&[],false);assert!(caller.turn(grant(),|cx|missing.advance(id,9,&image_plan,&[],cx)).is_ok());assert!(caller.turn(grant(),|cx|missing.advance(id,9,&image_plan,&[],cx)).is_err());
+  let mut missing=SceneBindings::new(id,9,(&image_plan).into(),&[],false);assert!(caller.turn(grant(),|cx|missing.advance(id,9,(&image_plan).into(),&[],cx)).is_ok());assert!(caller.turn(grant(),|cx|missing.advance(id,9,(&image_plan).into(),&[],cx)).is_err());
   let mut close=ControlledRetirement::retain(missing);for _ in 0..10000{if close.terminal_is_empty(){break}caller.turn(grant(),|cx|{let demand=close.next_demand(4096)?;let _=semio_framework_job::close_original_source_effect_step(cx,demand,|effect|close.step(4096,effect))?;Ok(())}).unwrap()}assert!(close.terminal_is_empty());caller.retire(grant());
  }
 }

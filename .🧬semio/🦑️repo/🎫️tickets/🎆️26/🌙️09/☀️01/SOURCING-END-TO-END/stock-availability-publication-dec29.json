@@ -1,0 +1,75 @@
+{
+  "cases": [
+    {
+      "name": "unmodified",
+      "availability": 10,
+      "curated": 4,
+      "requested": 10,
+      "operations": [],
+      "result": {
+        "availability": 10,
+        "curated": 4
+      },
+      "csv": "Id,Module,Availability\nbeam,beam,10\n"
+    },
+    {
+      "name": "no curated predecessor",
+      "availability": 10,
+      "curated": null,
+      "requested": 7,
+      "operations": [
+        "availability"
+      ],
+      "result": {
+        "availability": 7,
+        "curated": null
+      },
+      "csv": "Id,Module,Availability\nbeam,beam,7\n"
+    },
+    {
+      "name": "positive curated reduction",
+      "availability": 10,
+      "curated": 8,
+      "requested": 4,
+      "operations": [
+        "change-count",
+        "availability"
+      ],
+      "result": {
+        "availability": 4,
+        "curated": 4
+      },
+      "csv": "Id,Module,Availability\nbeam,beam,4\n"
+    },
+    {
+      "name": "zero removes curated row",
+      "availability": 10,
+      "curated": 8,
+      "requested": 0,
+      "operations": [
+        "delete-curated",
+        "availability"
+      ],
+      "result": {
+        "availability": 0,
+        "curated": null
+      },
+      "csv": "Id,Module,Availability\nbeam,beam,0\n",
+      "retainedCsv": "Other,Id,Availability,Id,Availability\nignore,beam,0,wrong,9\nignore,other,6,beam,3\n"
+    },
+    {
+      "name": "increase preserves curated row",
+      "availability": 10,
+      "curated": 8,
+      "requested": 12,
+      "operations": [
+        "availability"
+      ],
+      "result": {
+        "availability": 12,
+        "curated": 8
+      },
+      "csv": "Id,Module,Availability\nbeam,beam,12\n"
+    }
+  ]
+}

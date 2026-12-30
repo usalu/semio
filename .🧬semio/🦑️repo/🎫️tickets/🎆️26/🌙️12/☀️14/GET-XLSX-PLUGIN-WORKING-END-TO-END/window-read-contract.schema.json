@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "policy",
+      "capturedGeneration",
+      "currentGeneration",
+      "otherLanes",
+      "expected",
+      "phase"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "policy": {
+        "enum": [
+          "refresh",
+          "exact"
+        ]
+      },
+      "capturedGeneration": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "currentGeneration": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "otherLanes": {
+        "type": "boolean"
+      },
+      "expected": {
+        "enum": [
+          "begin-captured",
+          "refresh-then-begin",
+          "stale",
+          "invalid",
+          "withdraw-stale"
+        ]
+      },
+      "phase": {
+        "enum": [
+          "before-begin",
+          "after-begin"
+        ]
+      }
+    }
+  }
+}

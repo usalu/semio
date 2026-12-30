@@ -1,0 +1,83 @@
+[
+  {
+    "name": "RGBA reference",
+    "format": "rgba",
+    "width": 4,
+    "height": 3,
+    "samples": 48,
+    "deny": 0,
+    "ok": true
+  },
+  {
+    "name": "gray reference",
+    "format": "gray",
+    "width": 4,
+    "height": 3,
+    "samples": 12,
+    "deny": 0,
+    "ok": true
+  },
+  {
+    "name": "zero width RGBA",
+    "format": "rgba",
+    "width": 0,
+    "height": 3,
+    "samples": 0,
+    "deny": 0,
+    "ok": false
+  },
+  {
+    "name": "zero height RGBA",
+    "format": "rgba",
+    "width": 3,
+    "height": 0,
+    "samples": 0,
+    "deny": 0,
+    "ok": false
+  },
+  {
+    "name": "zero gray",
+    "format": "gray",
+    "width": 3,
+    "height": 0,
+    "samples": 0,
+    "deny": 0,
+    "ok": false
+  },
+  {
+    "name": "RGBA wrong payload",
+    "format": "rgba",
+    "width": 4,
+    "height": 3,
+    "samples": 12,
+    "deny": 0,
+    "ok": false
+  },
+  {
+    "name": "RGBA filter tape allocation refused",
+    "format": "rgba",
+    "width": 4,
+    "height": 3,
+    "samples": 48,
+    "deny": 51,
+    "ok": false
+  },
+  {
+    "name": "RGBA encodes even when the former scratch size is denied",
+    "format": "rgba",
+    "width": 4,
+    "height": 3,
+    "samples": 48,
+    "deny": 16,
+    "ok": true
+  },
+  {
+    "name": "gray packed allocation refused",
+    "format": "gray",
+    "width": 5,
+    "height": 3,
+    "samples": 15,
+    "deny": 30,
+    "ok": false
+  }
+]

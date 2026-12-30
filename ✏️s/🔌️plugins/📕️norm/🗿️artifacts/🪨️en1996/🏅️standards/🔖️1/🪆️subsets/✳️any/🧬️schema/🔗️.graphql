@@ -198,4 +198,5 @@ type ConcentratedLoad {
   bearingLengthM: Float!
   distanceA1M: Float!
   positionM: Float!
+  action: String!
 }

@@ -238,7 +238,7 @@ fn an_arrow_on_a_focused_grip_releases_one_step_from_the_stored_value_and_nothin
     assert!(Gesture::parse(r#"{"handle":"h","nudge":"Tab"}"#).is_err());
     let handle = Handle { id: "h".into(), writes: vec![FieldBinding { path: "beams[id=a].length".into(), map: Affine { base: 2.0, k: 0.5 }, unit: "m".into(), quantise: None }], limits: Some(Interval::new(-1.0, 1.0)), snap: SnapRule { increment: Some(0.25), ..SnapRule::NONE }, ..length_handle() };
     let document = |length: f64| semio_framework_pack_json::from_json_str::<DslValue>(&format!(r#"{{"beams":[{{"id":"a","length":{length}}}]}}"#), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("document");
-    assert_eq!(crate::accessibility::published_nodes::rest_parameter(&handle, &document(2.25)), 0.5);
+    assert_eq!(crate::accessibility::published_nodes::rest_parameter_of(&handle, crate::get_value_at_path(&document(2.25), &handle.writes[0].path).ok()), 0.5);
     let released = |length: f64, key: &str| nudge_commit(&document(length), std::slice::from_ref(&handle), &nudge(key)).map(|gesture| match gesture.step {
         GestureStep::Phase { phase: DragPhase::Commit, s, origin, .. } => (origin, s),
         other => panic!("a release, not {other:?}"),

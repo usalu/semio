@@ -31,6 +31,7 @@
     },
     "newConcreteFck": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Concrete characteristic strength f_ck",

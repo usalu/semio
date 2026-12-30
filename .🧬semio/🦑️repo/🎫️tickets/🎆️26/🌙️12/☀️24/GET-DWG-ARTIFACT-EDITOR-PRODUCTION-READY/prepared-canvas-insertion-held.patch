@@ -1,0 +1,10 @@
+--- prepared/🟦️.ts
++++ prepared/🟦️.ts
+@@ -109,6 +109,7 @@
+   const {grouped,selections:bootSelections}=await preparedBootSelectionsV1(proof,invocation,cutControl,boot,request.variant==="flow"||serialCompilerGrowth&&preparedIndependentSerialGrowthV1(request,process.env));
+   const activateAndServe=async(recheck?:()=>Promise<void>)=>{
+    await recheck?.();
++   if(request.purpose==="build"){const {publishPreparedCanvasAssetsV1}=await import("./🖼️canvas/🟦️.ts");await publishPreparedCanvasAssetsV1(workspace,invocation,cutControl,proof);}
+    await publishPreparedFontArtifactV1(workspace,invocation,cutControl,proof);
+    await publishPreparedPlaygroundActivationV1(workspace,invocation,cutControl,proof,request.variant,request.profile,join(cut.sourceRoot,catalogRelative),selected,selectedEmitterPin);
+    if(renderer){

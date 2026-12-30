@@ -1,0 +1,41 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "source",
+      "exact",
+      "pristine",
+      "work",
+      "copy",
+      "result"
+    ],
+    "properties": {
+      "source": {
+        "type": "boolean"
+      },
+      "exact": {
+        "type": "boolean"
+      },
+      "pristine": {
+        "type": "boolean"
+      },
+      "work": {
+        "type": "boolean"
+      },
+      "copy": {
+        "type": "boolean"
+      },
+      "result": {
+        "enum": [
+          "same",
+          "adopt",
+          "wait",
+          "refuse"
+        ]
+      }
+    }
+  }
+}

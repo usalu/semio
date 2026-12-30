@@ -150,6 +150,7 @@ choices! {
         VentilationRate,
         HeatTransferCoefficient,
         Power,
+        TemperatureDifference,
     }
 }
 

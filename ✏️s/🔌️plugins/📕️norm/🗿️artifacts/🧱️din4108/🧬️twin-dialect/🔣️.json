@@ -1,4 +1,5 @@
 {
   "dialect": "semio.schema-twins.dialect/v1",
-  "projection": "off"
+  "projection": "off",
+  "required": {"under": "✳️any/🧬️schema", "modules": [".", "📸️snapshot", "🔺️diff", "💡️inferences", "🧬️mutations"], "twins": ["typescript", "rust", "protobuf", "graphql"]}
 }

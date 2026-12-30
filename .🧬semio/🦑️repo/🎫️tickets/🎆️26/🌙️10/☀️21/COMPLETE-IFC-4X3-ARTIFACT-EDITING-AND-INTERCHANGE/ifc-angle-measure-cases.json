@@ -1,0 +1,27 @@
+{
+  "product": "16",
+  "properties": [
+    {
+      "id": "9910",
+      "type": "IFCPLANEANGLEMEASURE",
+      "before": "12.5",
+      "input": "-1,5",
+      "after": "-1.5",
+      "unit": "rad",
+      "explicit": "9920"
+    },
+    {
+      "id": "9911",
+      "type": "IFCPOSITIVEPLANEANGLEMEASURE",
+      "before": "2.5",
+      "input": "3,75",
+      "after": "3.75",
+      "unit": "rad",
+      "explicit": null
+    }
+  ],
+  "positiveInvalid": [
+    "0",
+    "-1"
+  ]
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "input": "0.169031793",
+    "visible": true
+  },
+  {
+    "input": "+000.16903179300",
+    "visible": true
+  },
+  {
+    "input": "1.69031793E-1",
+    "visible": true
+  },
+  {
+    "input": "-0.16903179300",
+    "visible": true
+  },
+  {
+    "input": "-0.",
+    "visible": true
+  },
+  {
+    "input": "1.E-400",
+    "visible": false
+  },
+  {
+    "input": "9.E999",
+    "visible": false
+  }
+]

@@ -1,0 +1,471 @@
+[
+  {
+    "name": "exact-unmounted",
+    "request": "remounting",
+    "stage": "reserved",
+    "retirement": false,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          }
+        ]
+      }
+    ],
+    "maximumEntities": 16,
+    "expected": true,
+    "root": "/safe/m"
+  },
+  {
+    "name": "mounted-only",
+    "request": "mounted",
+    "stage": "reserved",
+    "retirement": false,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          }
+        ]
+      }
+    ],
+    "maximumEntities": 16,
+    "expected": false,
+    "root": "/safe/m"
+  },
+  {
+    "name": "writer",
+    "request": "remounting",
+    "stage": "writer",
+    "retirement": false,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          }
+        ]
+      }
+    ],
+    "maximumEntities": 16,
+    "expected": false,
+    "root": "/safe/m"
+  },
+  {
+    "name": "retirement",
+    "request": "remounting",
+    "stage": "reserved",
+    "retirement": true,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          }
+        ]
+      }
+    ],
+    "maximumEntities": 16,
+    "expected": false,
+    "root": "/safe/m"
+  },
+  {
+    "name": "foreign-mount",
+    "request": "remounting",
+    "stage": "reserved",
+    "retirement": false,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme",
+            "mount-point": "/foreign"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          }
+        ]
+      }
+    ],
+    "maximumEntities": 16,
+    "expected": false,
+    "root": "/safe/m"
+  },
+  {
+    "name": "foreign-image",
+    "request": "remounting",
+    "stage": "reserved",
+    "retirement": false,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/other/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          }
+        ]
+      }
+    ],
+    "maximumEntities": 16,
+    "expected": false,
+    "root": "/safe/m"
+  },
+  {
+    "name": "duplicate-image",
+    "request": "remounting",
+    "stage": "reserved",
+    "retirement": false,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          }
+        ]
+      },
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          }
+        ]
+      }
+    ],
+    "maximumEntities": 16,
+    "expected": false,
+    "root": "/safe/m"
+  },
+  {
+    "name": "duplicate-device",
+    "request": "remounting",
+    "stage": "reserved",
+    "retirement": false,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          },
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          }
+        ]
+      }
+    ],
+    "maximumEntities": 16,
+    "expected": false,
+    "root": "/safe/m"
+  },
+  {
+    "name": "malformed-entity",
+    "request": "remounting",
+    "stage": "reserved",
+    "retirement": false,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          },
+          {}
+        ]
+      }
+    ],
+    "maximumEntities": 16,
+    "expected": false,
+    "root": "/safe/m"
+  },
+  {
+    "name": "no-whole-physical",
+    "request": "remounting",
+    "stage": "reserved",
+    "retirement": false,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          }
+        ]
+      }
+    ],
+    "maximumEntities": 16,
+    "expected": false,
+    "root": "/safe/m"
+  },
+  {
+    "name": "shared-disk",
+    "request": "remounting",
+    "stage": "reserved",
+    "retirement": false,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          }
+        ]
+      },
+      {
+        "image-path": "/foreign",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk7s3"
+          }
+        ]
+      }
+    ],
+    "maximumEntities": 16,
+    "expected": false,
+    "root": "/safe/m"
+  },
+  {
+    "name": "too-many",
+    "request": "remounting",
+    "stage": "reserved",
+    "retirement": false,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          }
+        ]
+      }
+    ],
+    "maximumEntities": 4,
+    "expected": false,
+    "root": "/safe/m"
+  },
+  {
+    "name": "other-image-at-root",
+    "request": "remounting",
+    "stage": "reserved",
+    "retirement": false,
+    "image": "/safe/fixed.dmg",
+    "images": [
+      {
+        "image-path": "/safe/fixed.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "content-hint": "GUID_partition_scheme"
+          },
+          {
+            "dev-entry": "/dev/disk6s1"
+          },
+          {
+            "dev-entry": "/dev/disk7"
+          },
+          {
+            "dev-entry": "/dev/disk7s1"
+          },
+          {
+            "dev-entry": "/dev/disk7s2"
+          }
+        ]
+      },
+      {
+        "image-path": "/other",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk20",
+            "mount-point": "/safe/m"
+          }
+        ]
+      }
+    ],
+    "maximumEntities": 16,
+    "expected": false,
+    "root": "/safe/m"
+  }
+]

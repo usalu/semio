@@ -1,0 +1,73 @@
+{
+  "owner": "drawing",
+  "assets": [
+    "first",
+    "second"
+  ],
+  "stages": [
+    {
+      "lane": [
+        [
+          "first",
+          "first-base"
+        ],
+        [
+          "second",
+          "second-base"
+        ]
+      ],
+      "held": [
+        "first-base",
+        "second-base"
+      ],
+      "ready": [
+        "first-base",
+        "second-base"
+      ]
+    },
+    {
+      "lane": [
+        [
+          "first",
+          "first-detail"
+        ],
+        [
+          "second",
+          "second-base"
+        ]
+      ],
+      "held": [
+        "first-base",
+        "second-base"
+      ],
+      "ready": [
+        "first-detail",
+        "second-base"
+      ]
+    },
+    {
+      "lane": [
+        [
+          "first",
+          "first-base"
+        ],
+        [
+          "second",
+          "second-detail"
+        ]
+      ],
+      "held": [
+        "first-detail",
+        "second-base"
+      ],
+      "intermediate": [
+        "first-detail",
+        "second-detail"
+      ],
+      "ready": [
+        "first-base",
+        "second-detail"
+      ]
+    }
+  ]
+}

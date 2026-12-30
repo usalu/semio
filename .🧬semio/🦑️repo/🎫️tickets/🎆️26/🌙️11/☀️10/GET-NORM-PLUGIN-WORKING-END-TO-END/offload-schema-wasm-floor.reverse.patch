@@ -1,0 +1,19 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+@@ -451,7 +451,6 @@
+           "required": [
+             "factor",
+             "floorMilliseconds",
+-            "wasmLinkedFloorMilliseconds",
+             "capMilliseconds",
+             "unknownMilliseconds",
+             "linkedCapMilliseconds",
+@@ -465,7 +464,6 @@
+               "type": "integer",
+               "minimum": 1
+             },
+-            "wasmLinkedFloorMilliseconds": {"type": "integer", "minimum": 1, "description": "EN: Least deadline of a unit that links a WebAssembly module: its fleet runtime has no useful local history, so the plain floor cuts it off. DE: Kleinste Frist einer Einheit, die ein WebAssembly-Modul linkt: ihre Laufzeit in der Flotte hat keine brauchbare lokale Vorgeschichte, die einfache Untergrenze wuerde sie abschneiden."},
+             "floorMilliseconds": {
+               "type": "integer",
+               "minimum": 1

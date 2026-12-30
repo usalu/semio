@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Resident funded projection transition traces",
+  "type": "object",
+  "required": [
+    "version",
+    "identity",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "identity": {
+      "type": "object",
+      "required": [
+        "action",
+        "receipt",
+        "physical"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "receipt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "physical": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "events",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "op"
+              ],
+              "properties": {
+                "op": {
+                  "enum": [
+                    "deny",
+                    "admit",
+                    "observe",
+                    "cancel",
+                    "pending",
+                    "accept",
+                    "refuse",
+                    "wrong-owner"
+                  ]
+                },
+                "value": {
+                  "type": "string"
+                },
+                "identity": {
+                  "type": "object",
+                  "required": [
+                    "action",
+                    "receipt",
+                    "physical"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "receipt": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "physical": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "expected": {
+            "type": "object",
+            "required": [
+              "state",
+              "reads",
+              "actual",
+              "commits",
+              "result",
+              "sourceError",
+              "settlementError",
+              "mismatches"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "idle",
+                  "admitted",
+                  "observed",
+                  "settling",
+                  "ready",
+                  "refused",
+                  "cancelled"
+                ]
+              },
+              "reads": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "actual": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "commits": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mismatches": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "result": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sourceError": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "settlementError": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

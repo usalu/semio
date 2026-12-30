@@ -1,0 +1,59 @@
+{
+  "base": {
+    "evaluation": "eval-1",
+    "mesh": "mesh-1",
+    "snapshot": "doc-1",
+    "selection": [
+      "node-a"
+    ],
+    "display": "solid",
+    "locale": "en",
+    "page": 0
+  },
+  "cases": [
+    {
+      "change": {
+        "page": 50
+      },
+      "reuse": true
+    },
+    {
+      "change": {
+        "evaluation": "eval-2"
+      },
+      "reuse": false
+    },
+    {
+      "change": {
+        "mesh": "mesh-2"
+      },
+      "reuse": false
+    },
+    {
+      "change": {
+        "snapshot": "doc-2"
+      },
+      "reuse": false
+    },
+    {
+      "change": {
+        "selection": [
+          "node-b"
+        ]
+      },
+      "reuse": false
+    },
+    {
+      "change": {
+        "display": "wire"
+      },
+      "reuse": false
+    },
+    {
+      "change": {
+        "locale": "de"
+      },
+      "reuse": false
+    }
+  ]
+}

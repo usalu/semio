@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "name": "full",
+      "id": "20261227T083651764Z-77854-06z17c",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/current-forms-release.ts 20261227T072124930Z-56466-xsq1ea 20261226T214223746",
+      "state": "finished",
+      "exitCode": 0,
+      "output": "Starting Forms static React build\nBundling os-dev:forms:react\nFORMS_FULL_BUILD_V1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "valid": true
+    },
+    {
+      "name": "reader",
+      "id": "20261227T083651764Z-77854-06z17c",
+      "command": "repo tools exec --light bun -- -e read current-forms-release.ts",
+      "state": "finished",
+      "exitCode": 0,
+      "output": "Starting Forms static React build\nBundling os-dev:forms:react\nFORMS_FULL_BUILD_V1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "valid": false
+    },
+    {
+      "name": "preview",
+      "id": "20261227T083651764Z-77854-06z17c",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/current-forms-release.ts 20261227T072124930Z-56466-xsq1ea 20261226T214223746",
+      "state": "finished",
+      "exitCode": 0,
+      "output": "Starting Forms static React preview\nBundling os-dev:forms:react\nFORMS_FULL_BUILD_V1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "valid": false
+    },
+    {
+      "name": "wrong-owner",
+      "id": "20261227T083651764Z-77854-06z17c",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/current-forms-release.ts 20261227T072124930Z-56466-xsq1ea 20261226T214223746",
+      "state": "finished",
+      "exitCode": 0,
+      "output": "Starting Forms static React build\nBundling os-dev:preview:forms:react\nFORMS_FULL_BUILD_V1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "valid": false
+    },
+    {
+      "name": "failed",
+      "id": "20261227T083651764Z-77854-06z17c",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/current-forms-release.ts 20261227T072124930Z-56466-xsq1ea 20261226T214223746",
+      "state": "failed",
+      "exitCode": 1,
+      "output": "Starting Forms static React build\nBundling os-dev:forms:react\nFORMS_FULL_BUILD_V1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "valid": false
+    },
+    {
+      "name": "duplicate",
+      "id": "20261227T083651764Z-77854-06z17c",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/current-forms-release.ts 20261227T072124930Z-56466-xsq1ea 20261226T214223746",
+      "state": "finished",
+      "exitCode": 0,
+      "output": "Starting Forms static React build\nBundling os-dev:forms:react\nFORMS_FULL_BUILD_V1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nFORMS_FULL_BUILD_V1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "valid": false
+    },
+    {
+      "name": "no-proof",
+      "id": "20261227T083651764Z-77854-06z17c",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/current-forms-release.ts 20261227T072124930Z-56466-xsq1ea 20261226T214223746",
+      "state": "finished",
+      "exitCode": 0,
+      "output": "Starting Forms static React build\nBundling os-dev:forms:react\n",
+      "valid": false
+    },
+    {
+      "name": "complete-command",
+      "id": "20261227T083651764Z-77854-06z17c",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/current-forms-release.ts 20261227T072124930Z-56466-xsq1ea 20261226T214223746Z-123-abc 20261227T012345678Z-321-def 20261227T012345678Z-456-ghi --build-only",
+      "state": "finished",
+      "exitCode": 0,
+      "output": "Starting Forms static React build\nBundling os-dev:forms:react\nFORMS_FULL_BUILD_V1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "valid": true
+    },
+    {
+      "name": "publication-not-build-only",
+      "id": "20261227T083651764Z-77854-06z17c",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/current-forms-release.ts 20261227T072124930Z-56466-xsq1ea 20261226T214223746",
+      "state": "finished",
+      "exitCode": 0,
+      "output": "Starting Forms static React build\nBundling os-dev:forms:react\nFORMS_FULL_BUILD_V1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nStarting packed Forms Chromium acceptance and Pages staging\n",
+      "valid": false
+    }
+  ]
+}

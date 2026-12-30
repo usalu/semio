@@ -1,0 +1,414 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔎️inspector/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔎️inspector/🦀️.rs
+@@ -373,7 +373,7 @@
+ }
+ 
+ /// 👁️ A read-only row: the label with its value, clipped to what one row carries.
+-fn value_row(id: &str, label: &str, value: &str) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
++pub fn value_row(id: &str, label: &str, value: &str) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+     semio_ui_contract::tree_item(ui::Label(UiText::clipped(label)))
+         .description(UiText::clipped(value))
+         .try_id(id)
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
+@@ -2518,6 +2518,41 @@
+         names.insert(node.key.as_str().to_string(), label.0.as_str().to_string());
+     }
+     node.children.iter().for_each(|child| collect_names(child, names));
++}
++
++fn collect_layouts(node: &semio_ui_contract::BuiltNode, found: &mut std::collections::BTreeMap<String, (semio_ui_contract::LayoutSpec, String)>) {
++    let title = match &node.component {
++        semio_ui_contract::Component::Container(props) => props.label.as_ref().map_or_else(String::new, |label| label.0.as_str().to_string()),
++        _ => String::new(),
++    };
++    found.insert(node.key.as_str().to_string(), (node.layout.clone(), title));
++    node.children.iter().for_each(|child| collect_layouts(child, found));
++}
++
++/// 📐️ A short pane scrolls, every control row wraps, the page number is a few digits wide and text fields carry a visible label.
++#[test]
++fn the_view_controls_wrap_scroll_and_label_their_fields() {
++    use semio_ui_contract::{LayoutSpec, ScrollAxes, Sizing, SpaceToken};
++    let fixture = view_controls_fixture();
++    let _ui_arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++    for (locale, code) in [(Locale::En, "en"), (Locale::De, "de")] {
++        let node = render_view_controls("s.stdio.pdf@1.7/*#editor", &ViewState::default(), 3, 1.0, None, &PLACEMENT_KINDS, locale).expect("view controls");
++        assert!(matches!(&node.layout, LayoutSpec::Scroll(scroll) if scroll.axes == ScrollAxes::Vertical), "{:?}", node.layout);
++        let mut found = std::collections::BTreeMap::new();
++        collect_layouts(&node, &mut found);
++        semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |_| {});
++        for id in fixture["layout"]["wrapped"].as_array().unwrap() {
++            let layout = found.get(id.as_str().unwrap()).map(|(layout, _)| layout);
++            assert!(matches!(layout, Some(LayoutSpec::Stack(stack)) if stack.wrap), "{id}: {layout:?}");
++        }
++        for id in fixture["layout"]["narrow"].as_array().unwrap() {
++            let layout = found.get(id.as_str().unwrap()).map(|(layout, _)| layout);
++            assert!(matches!(layout, Some(LayoutSpec::Leaf(leaf)) if leaf.width == Sizing::Fixed(SpaceToken::Xxl)), "{id}: {layout:?}");
++        }
++        for (id, label) in fixture["layout"]["labelled"][code].as_object().unwrap() {
++            assert_eq!(found.get(id).map(|(_, title)| title.as_str()), label.as_str(), "{code} {id}");
++        }
++    }
+ }
+ 
+ #[test]
+@@ -2636,7 +2671,8 @@
+         };
+         let locale = if case["locale"] == "de" { Locale::De } else { Locale::En };
+         let note = retained_content_note(&objects, locale);
+-        assert!(note.is_none_or(|note| note.len() <= 512), "{case}: {note:?}");
++        assert!(note.is_none_or(|note| note.len() <= 220), "{case}: {note:?}");
++        assert!(removal_notice(locale).len() <= 200, "{locale:?}");
+         match case["contains"].as_str() {
+             Some(expected) => assert!(note.is_some_and(|note| note.contains(expected)), "{case}: {note:?}"),
+             None => assert_eq!(note, None, "{case}"),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️view-controls.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️view-controls.json
+@@ -49,6 +49,14 @@
+       "pdf-view-insert-page": "Seite einfügen"
+     }
+   },
++  "layout": {
++    "wrapped": ["pdf-view-pages", "pdf-view-zoom", "pdf-view-search", "pdf-view-insert", "pdf-view-tools", "pdf-view-stamps"],
++    "narrow": ["pdf-view-page"],
++    "labelled": {
++      "en": { "pdf-view-find-field": "Find in document", "pdf-view-replacement-field": "Replace with", "pdf-view-stamp-start-field": "First number" },
++      "de": { "pdf-view-find-field": "Im Dokument suchen", "pdf-view-replacement-field": "Ersetzen durch", "pdf-view-stamp-start-field": "Erste Nummer" }
++    }
++  },
+   "status": [
+     { "hits": 0, "scanned": 3, "total": 3, "active": null, "en": "No matches", "de": "Keine Treffer" },
+     { "hits": 1, "scanned": 3, "total": 3, "active": null, "en": "1 match", "de": "1 Treffer" },
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🦀️.rs
+@@ -2,6 +2,7 @@
+ //! [WAI-ARIA toolbar](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+ 
+ use super::*;
++use semio_ui_contract::{EdgeSpace, HasStackLayout, LayoutSpec, LeafLayout, ScrollAxes, ScrollLayout, Sizing, SpaceToken};
+ 
+ #[path = "🔤️text-rows/🦀️.rs"]
+ mod text_rows;
+@@ -147,6 +148,27 @@
+         .try_id(id).map_err(|_| controls_error("pdf.view.input-id"))?
+         .try_on_with(trigger, inspector_action(controller_id, action)?, UiValue::Map(arguments.finish())).map_err(|_| controls_error("pdf.view.input-binding"))?
+         .try_build().map_err(|_| controls_error("pdf.view.input"))
++}
++
++/// 🏷️ `control` under its visible label.
++fn labelled(id: &str, label: &str, control: semio_ui_contract::BuiltNode) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
++    ui::field(ui::Label(UiText::clipped(label)))
++        .try_id(format!("{id}-field")).map_err(|_| controls_error("pdf.view.field-id"))?
++        .try_child(control).map_err(|_| controls_error("pdf.view.field-child"))?
++        .try_build().map_err(|_| controls_error("pdf.view.field"))
++}
++
++/// 🔢️ `control` a few digits wide instead of as wide as its row.
++fn digits(mut control: semio_ui_contract::BuiltNode) -> semio_ui_contract::BuiltNode {
++    control.layout = LayoutSpec::Leaf(LeafLayout { width: Sizing::Fixed(SpaceToken::Xxl), height: Sizing::Hug });
++    control
++}
++
++/// 📜️ The rows in one vertically scrolling viewport, so a short pane hides none; the bottom padding keeps the last row clear of the window's overlaid chips.
++fn scrolled(rows: semio_ui_contract::BuiltNode) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
++    let mut viewport = ui::column().try_id("pdf-view").map_err(|_| controls_error("pdf.view.root-id"))?.try_child(rows).map_err(|_| controls_error("pdf.view.row"))?.try_build().map_err(|_| controls_error("pdf.view.root"))?;
++    viewport.layout = LayoutSpec::Scroll(ScrollLayout { axes: ScrollAxes::Vertical, padding: EdgeSpace::Each { top: SpaceToken::None, right: SpaceToken::None, bottom: SpaceToken::Xl, left: SpaceToken::None }, sizing: Sizing::Fill });
++    Ok(viewport)
+ }
+ 
+ fn line(id: &str, value: &str, live: bool) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+@@ -156,7 +178,7 @@
+ }
+ 
+ fn group(id: &str, label: &str, children: Vec<semio_ui_contract::BuiltNode>) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+-    let mut row = ui::row().try_id(id).map_err(|_| controls_error("pdf.view.group-id"))?.try_label(label).map_err(|_| controls_error("pdf.view.group-label"))?;
++    let mut row = ui::row().wrap(true).try_id(id).map_err(|_| controls_error("pdf.view.group-id"))?.try_label(label).map_err(|_| controls_error("pdf.view.group-label"))?;
+     for child in children {
+         row = row.try_child(child).map_err(|_| controls_error("pdf.view.group-child"))?;
+     }
+@@ -193,7 +215,7 @@
+     let page_label = format!("{} (1–{})", label("Page number", "Seitenzahl"), pages.max(1));
+     let navigation = vec![
+         button("pdf-view-previous", label("Previous page", "Vorherige Seite"), controller_id, "previous-page", current == 0)?,
+-        input("pdf-view-page", &page_label, &page_number(current).to_string(), "blur", ui::Trigger::Commit, controller_id, "go-to-page", "page")?,
++        digits(input("pdf-view-page", &page_label, &page_number(current).to_string(), "blur", ui::Trigger::Commit, controller_id, "go-to-page", "page")?),
+         line("pdf-view-page-count", &format!("{} {} {pages}", page_number(current), label("of", "von")), false)?,
+         button("pdf-view-next", label("Next page", "Nächste Seite"), controller_id, "next-page", current + 1 >= pages)?,
+     ];
+@@ -216,14 +238,14 @@
+         .try_on(ui::Trigger::Change, inspector_action(controller_id, "toggle-match-case")?).map_err(|_| controls_error("pdf.view.toggle-binding"))?
+         .try_build().map_err(|_| controls_error("pdf.view.toggle"))?;
+     let mut finding = vec![
+-        input("pdf-view-find", label("Find in document", "Im Dokument suchen"), &view.query, "live", ui::Trigger::Change, controller_id, "set-query", "text")?,
++        labelled("pdf-view-find", label("Find in document", "Im Dokument suchen"), input("pdf-view-find", label("Find in document", "Im Dokument suchen"), &view.query, "live", ui::Trigger::Change, controller_id, "set-query", "text")?)?,
+         match_case,
+         button("pdf-view-find-previous", label("Previous match", "Vorheriger Treffer"), controller_id, "previous-hit", none)?,
+         button("pdf-view-find-next", label("Next match", "Nächster Treffer"), controller_id, "next-hit", none)?,
+         line("pdf-view-matches", &match_status(search, view.active, locale), true)?,
+     ];
+     if replaces {
+-        finding.extend([input("pdf-view-replacement", label("Replace with", "Ersetzen durch"), &view.replacement, "live", ui::Trigger::Change, controller_id, "set-replacement", "text")?,
++        finding.extend([labelled("pdf-view-replacement", label("Replace with", "Ersetzen durch"), input("pdf-view-replacement", label("Replace with", "Ersetzen durch"), &view.replacement, "live", ui::Trigger::Change, controller_id, "set-replacement", "text")?)?,
+         button("pdf-view-replace", label("Replace", "Ersetzen"), controller_id, "replace-current-hit", none)?,
+         text_button("pdf-view-replace-all", label("Replace all", "Alle ersetzen"), controller_id, "replace-every-hit", pick_label(locale, "en", "de"), none)?,
+         text_button("pdf-view-replace-all-hidden", label("Replace all, hidden layers too", "Alle ersetzen, auch ausgeblendete Ebenen"), controller_id, "replace-every-hit-hidden", pick_label(locale, "en", "de"), view.query.is_empty())?]);
+@@ -252,7 +274,7 @@
+     if !placements.is_empty() {
+         inserting.push(line("pdf-view-placement", hint, true)?);
+     }
+-    let mut column = ui::column().try_id("pdf-view").map_err(|_| controls_error("pdf.view.root-id"))?;
++    let mut column = ui::column().try_id("pdf-view-rows").map_err(|_| controls_error("pdf.view.root-id"))?;
+     let mut rows = vec![group("pdf-view-pages", label("Pages", "Seiten"), navigation)?, group("pdf-view-zoom", label("Zoom", "Zoom"), zooming)?, group("pdf-view-search", label("Search", "Suche"), finding)?];
+     if !placements.is_empty() {
+         rows.push(group("pdf-view-insert", label("Insert", "Einfügen"), inserting)?);
+@@ -264,6 +286,6 @@
+     for row in rows {
+         column = column.try_child(row).map_err(|_| controls_error("pdf.view.row"))?;
+     }
+-    column.try_build().map_err(|_| controls_error("pdf.view.root"))
++    scrolled(column.try_build().map_err(|_| controls_error("pdf.view.root"))?)
+ }
+ //#endregion 🧭️ViewControls
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🧰️tool-rows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🧰️tool-rows/🦀️.rs
+@@ -21,11 +21,12 @@
+     for (key, argument) in [("field", "text"), ("object", option)] {
+         arguments.try_insert(key.to_string(), UiValue::Text(text(argument)?)).map_err(|_| controls_error("pdf.view.args"))?;
+     }
+-    ui::input(ui::InputKind::Text).value(text(value)?).commit(text("blur")?)
++    let control = ui::input(ui::InputKind::Text).value(text(value)?).commit(text("blur")?)
+         .try_label(label).map_err(|_| controls_error("pdf.view.input-label"))?
+         .try_id(id).map_err(|_| controls_error("pdf.view.input-id"))?
+         .try_on_with(ui::Trigger::Commit, inspector_action(controller_id, "set-tool-option")?, UiValue::Map(arguments.finish())).map_err(|_| controls_error("pdf.view.input-binding"))?
+-        .try_build().map_err(|_| controls_error("pdf.view.input"))
++        .try_build().map_err(|_| controls_error("pdf.view.input"))?;
++    labelled(id, label, control)
+ }
+ 
+ fn mode_toggle(id: &str, label: &str, controller_id: &str, action: &str, on: bool) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -253,15 +253,9 @@
+     ]
+ }
+ 
+-/// 🫥️ Tells before a removal what it takes out of this document.
+-pub fn removal_notice(snapshot: &PdfSnapshot, locale: Locale) -> String {
+-    let found = hidden_information(snapshot).into_iter().map(|entry| format!("{} ({})", pick_label(locale, entry.en, entry.de), entry.count)).collect::<Vec<_>>().join(", ");
+-    let always = pick_label(locale, "Removing hidden information or applying redactions asks first, rewrites the whole document and cannot be undone here; the original file and earlier copies keep the content.", "Verborgene Informationen zu entfernen oder Schwärzungen anzuwenden fragt zuerst nach, schreibt das ganze Dokument neu und lässt sich hier nicht rückgängig machen; die Originaldatei und frühere Kopien behalten die Inhalte.");
+-    if found.is_empty() {
+-        always.to_string()
+-    } else {
+-        format!("{always} {} {found}.", pick_label(locale, "Also removed:", "Außerdem wird entfernt:"))
+-    }
++/// 🫥️ Says beside the object window what a removal cannot give back; its confirmation dialog names everything it takes out.
++pub fn removal_notice(locale: Locale) -> &'static str {
++    pick_label(locale, "Removal asks first and cannot be undone here; the original file and earlier copies keep the content.", "Entfernen fragt zuerst und lässt sich hier nicht rückgängig machen; Originaldatei und frühere Kopien behalten die Inhalte.")
+ }
+ 
+ /// 🖼️ Paints every page, stacked top to bottom, with one layer per object.
+@@ -313,7 +307,7 @@
+     WindowLayout {
+         root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![
+             stack(0.2, &[THUMBNAILS_WINDOW_KIND_ID, OUTLINE_WINDOW_KIND_ID, LAYERS_WINDOW_KIND_ID, ATTACHMENTS_WINDOW_KIND_ID, SIGNATURES_WINDOW_KIND_ID]),
+-            WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.58), children: vec![stack(0.2, &[VIEW_CONTROLS_WINDOW_KIND_ID]), stack(0.8, &[main_window_kind_id])] },
++            WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.58), children: vec![stack(0.3, &[VIEW_CONTROLS_WINDOW_KIND_ID]), stack(0.7, &[main_window_kind_id])] },
+             stack(0.22, &[INSPECTOR_WINDOW_KIND_ID, TEXT_LAYER_WINDOW_KIND_ID, COMMENTS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID]),
+         ] },
+     }
+@@ -329,7 +323,7 @@
+     };
+     let layout = WindowLayout {
+         root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![
+-            WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.66), children: vec![stack(0.12, &[VIEW_CONTROLS_WINDOW_KIND_ID]), stack(0.88, &[main_window_kind_id])] },
++            WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.66), children: vec![stack(0.24, &[VIEW_CONTROLS_WINDOW_KIND_ID]), stack(0.76, &[main_window_kind_id])] },
+             stack(0.34, &[THUMBNAILS_WINDOW_KIND_ID, OUTLINE_WINDOW_KIND_ID, LAYERS_WINDOW_KIND_ID, ATTACHMENTS_WINDOW_KIND_ID, SIGNATURES_WINDOW_KIND_ID, INSPECTOR_WINDOW_KIND_ID, TEXT_LAYER_WINDOW_KIND_ID, COMMENTS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID]),
+         ] },
+     };
+@@ -461,8 +455,11 @@
+             None => field_row(page_index, "", &link, controller_id, publication_revision, locale),
+         })?);
+         if !boxes.is_empty() {
+-            sections.push(inspector_section(windows, "pdf-object-boxes", label("Page boxes", "Seitenrahmen"), true, boxes.len(), |index| field(&boxes, index))?);
+-            notes.push(inspector_note("pdf-page-boundary-help", label("Enter box coordinates in left, bottom, right, top order, separated by spaces. Clear an optional box to use its default.", "Rahmen als Koordinaten in der Reihenfolge links, unten, rechts, oben eingeben, getrennt durch Leerzeichen. Ein leerer optionaler Rahmen verwendet den Standardwert."))?);
++            let help = [("pdf-page-boundary-order", label("Order", "Reihenfolge"), label("left bottom right top", "links unten rechts oben")), ("pdf-page-boundary-empty", label("Empty box", "Leerer Rahmen"), label("uses default", "Standardwert"))];
++            sections.push(inspector_section(windows, "pdf-object-boxes", label("Page boxes", "Seitenrahmen"), true, help.len() + boxes.len(), |index| match help.get(index) {
++                Some((id, name, value)) => value_row(id, name, value),
++                None => field(&boxes, index - help.len()),
++            })?);
+         }
+         sections.push(inspector_section(windows, "pdf-object-document", label("Document settings", "Dokumenteinstellungen"), true, document.len(), |index| field(&document, index))?);
+         sections.push(inspector_section(windows, "pdf-object-tagging", label("Tagging", "Strukturkennzeichnung"), false, tagging.len(), |index| field(&tagging, index))?);
+@@ -473,7 +470,7 @@
+         }
+         let protection = protection_actions(snapshot, page_index, locale);
+         sections.push(inspector_section(windows, "pdf-object-security", label("Security and export", "Sicherheit und Export"), true, protection.len(), |index| action_row(&protection[index], controller_id))?);
+-        notes.push(inspector_note("pdf-removal-notice", &removal_notice(snapshot, locale))?);
++        notes.push(inspector_note("pdf-removal-notice", removal_notice(locale))?);
+     }
+     let mut tree = semio_ui_contract::tree().try_id("pdf-object-tree").map_err(|_| inspector_error("pdf.object.tree-id"))?;
+     for section in sections {
+@@ -643,9 +640,9 @@
+ pub fn retained_content_note(objects: &[semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::PdfIndirectObject], locale: Locale) -> Option<&'static str> {
+     if objects.is_empty() { return None; }
+     Some(if semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::signature::inspect(objects).is_some() {
+-        pick_label(locale, "Saving appends to the signed file, so content you remove stays inside it. Erasing it takes “Remove Signatures” and then “Remove hidden information”, which makes the signatures invalid.", "Beim Speichern wird an die signierte Datei angehängt, entfernte Inhalte bleiben also darin. Zum Löschen braucht es „Signaturen entfernen“ und danach „Verborgene Informationen entfernen“, wodurch die Signaturen ungültig werden.")
++        pick_label(locale, "Save keeps removed content in this signed file. To erase it, run “Remove Signatures”, then “Remove hidden information”; this makes the signatures invalid.", "Speichern behält Entferntes in dieser signierten Datei. Zum Löschen „Signaturen entfernen“, dann „Verborgene Informationen entfernen“; das macht die Signaturen ungültig.")
+     } else {
+-        pick_label(locale, "Saving appends to the original file, so content you remove stays inside it. Before sharing, run “Remove hidden information” to erase it.", "Beim Speichern wird an die Originaldatei angehängt, entfernte Inhalte bleiben also darin. Führen Sie vor dem Weitergeben „Verborgene Informationen entfernen“ aus, um sie zu löschen.")
++        pick_label(locale, "Save keeps removed content inside the file. Run “Remove hidden information” before sharing.", "Speichern behält Entferntes in der Datei. Vor dem Weitergeben „Verborgene Informationen entfernen“ ausführen.")
+     })
+ }
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
++++ b/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
+@@ -6723,6 +6723,7 @@
+ }
+ [data-shared-border-wrap] > :is(.shared-border-cell, [data-shared-border-cell], [data-shared-border-cells] > [data-shared-border-frame]) {
+   flex: 1 0 auto;
++  max-width: 100%;
+ }
+ [data-shared-border-wrap] > [data-shared-border-frame] > [data-slot="button-group-item"] {
+   flex-grow: 1;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
+@@ -19,6 +19,7 @@
+ 
+ const formulaNames = Object.keys(catalog);
+ 
++import { layoutSpecStyle } from "../📐️layout-accessibility/🟦️.tsx";
+ import { INPUT_COMMIT_CAPACITY_V1, inputCommitLaneV1 } from "../🎯️commit-lane/🟦️.ts";
+ import { inputCommitReceiptMatchesPublicationV1, type InputOutcomeV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+ import {
+@@ -455,8 +456,9 @@
+       onBlur={(event) => { setFocused(false); setTyped(null); if (commitOnBlur) { const text = component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value; if (blurCommitsV1(committedByEnterRef.current, text)) commitValue(text); committedByEnterRef.current = null; } else if (continuous) lane.commit(); }}
+     />
+   );
++  const width = record.layout.kind === "leaf" && typeof record.layout.width === "object" ? record.layout : null;
+   const field = (
+-    <span className="relative flex w-full min-w-0">
++    <span className="relative flex w-full min-w-0" style={width ? { width: layoutSpecStyle(width).width, flex: "0 0 auto" } : undefined}>
+       {input}
+       {completion ? <ul id={completionListId} role="listbox" aria-label={provider === "xlsx-formula-de" ? "Funktionsvorschläge" : "Function suggestions"} className="absolute left-0 top-full z-50 max-h-48 overflow-auto bg-background text-foreground shadow-md">
+         {completion.candidates.map((name, index) => <li id={`${completionListId}-${index}`} key={name} role="option" aria-selected={index === Math.min(completionIndex, completion.candidates.length - 1)} className={index === Math.min(completionIndex, completion.candidates.length - 1) ? "bg-accent" : undefined} onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); const field = document.getElementById(controlDomId(context, record)); if (field instanceof HTMLInputElement) acceptCompletion(field, name); }}>{name}</li>)}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎛️control-port/container.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎛️control-port/container.tsx
+@@ -25,7 +25,8 @@
+   const { props: aria, describedBy } = accessibilityAriaProps(record.accessibility, id);
+   const style = layoutSpecStyle(record.layout);
+   const dataAttrs = styleSpecDataAttributes(record.style);
+-  const rowStyle = { ...style, gap: 0, padding: 0, flexWrap: "nowrap" as const, alignItems: "stretch" };
++  const wraps = record.layout.kind === "stack" && record.layout.wrap && record.layout.axis === "horizontal";
++  const rowStyle = { ...style, gap: 0, padding: 0, flexWrap: wraps ? "wrap" as const : "nowrap" as const, alignItems: "stretch" };
+   const presenceState = hovered ? "hover" : selected ? "active" : undefined;
+   const orientation = record.layout.kind === "stack" && record.layout.axis === "horizontal" ? "horizontal" : "vertical";
+   if (component.role === "section" || component.role === "group") {
+@@ -45,6 +46,6 @@
+     return <OverviewCard as="section" slot="ui-card" headingId={`${id}.title`} icon={null} title={title} footerRight={footer ? <span className={overviewCardChipClass}>{footer}</span> : undefined} flush data={{ "data-ui-node-id": String(record.id), "data-ui-node-key": record.key }}>{describedBy}{children}</OverviewCard>;
+   }
+   if (component.role === "field") return <Field {...dataAttrs} {...aria} data-ui-node-id={record.id} data-ui-node-key={record.key} style={rowStyle} id={id} controlId={controlId} label={component.label ?? ""} description={component.description ?? undefined} required={component.required ?? undefined} error={component.error ?? undefined}>{describedBy}{children}</Field>;
+-  if (row && !onActivate) return <SharedBorderRow style={rowStyle} orientation={orientation} {...dataAttrs} {...aria} aria-label={record.accessibility.label ?? (component.role === "form" ? component.label ?? undefined : undefined)} role={component.role === "form" ? "form" : component.role === "toolbar" ? "toolbar" : undefined} id={id} data-ui-node-id={record.id} data-ui-node-key={record.key} data-activity={record.activity} className={activityBorderClass(record)} data-shared-border-state={presenceState} aria-busy={record.activity === "loading" || record.activity === "waiting" || undefined}>{describedBy}{children}</SharedBorderRow>;
++  if (row && !onActivate) return <SharedBorderRow style={rowStyle} orientation={orientation} wrap={wraps} {...dataAttrs} {...aria} aria-label={record.accessibility.label ?? (component.role === "form" ? component.label ?? undefined : undefined)} role={component.role === "form" ? "form" : component.role === "toolbar" ? "toolbar" : undefined} id={id} data-ui-node-id={record.id} data-ui-node-key={record.key} data-activity={record.activity} className={activityBorderClass(record)} data-shared-border-state={presenceState} aria-busy={record.activity === "loading" || record.activity === "waiting" || undefined}>{describedBy}{children}</SharedBorderRow>;
+   return <div style={style} {...dataAttrs} {...aria} aria-label={record.accessibility.label ?? (component.role === "form" ? component.label ?? undefined : undefined)} role={onActivate ? "button" : component.role === "form" ? "form" : component.role === "toolbar" ? "toolbar" : undefined} id={id} data-ui-node-id={record.id} data-ui-node-key={record.key} data-activity={record.activity} {...(onActivate || presenceState ? { "data-shared-border-frame": "", "data-shared-border-state": presenceState, "data-shared-border-edges": onActivate ? undefined : "" } : {})} className={cn(activityBorderClass(record), onActivate && cn(borderElementClass, "border cursor-pointer"))} aria-busy={record.activity === "loading" || record.activity === "waiting" || undefined} onClick={onActivate}>{describedBy}{children}</div>;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🟦️.tsx
+@@ -129,6 +129,8 @@
+   await registerProgressTests(import.meta.vitest, { UiDocumentStore, UiNodeView }, { url: import.meta.url });
+   const { registerTests1: registerOverlayFlowTests } = await import("./🧪️tests/📐️overlay-flow/🟦️.tsx");
+   await registerOverlayFlowTests(import.meta.vitest, { UiDocumentStore, UiNodeView, layoutSpecStyle }, { url: import.meta.url });
++  const { registerTests1: registerControlRowWrapTests } = await import("./🧪️tests/📐️control-row-wrap/🟦️.tsx");
++  await registerControlRowWrapTests(import.meta.vitest, { UiDocumentStore, UiNodeView }, { url: import.meta.url });
+   const { registerTests1: registerSurfaceSceneLaneTests } = await import("./🧪️tests/🚚️surface-scene-lanes/🟦️.tsx");
+   await registerSurfaceSceneLaneTests(
+     import.meta.vitest,
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/📐️control-row-wrap/🔣️.json
+@@ -0,0 +1,30 @@
++{
++ "rows": [
++  {
++   "case": "a wrapping control row breaks into lines",
++   "wrap": true,
++   "flexWrap": "wrap"
++  },
++  {
++   "case": "a row without wrap stays one line",
++   "wrap": false,
++   "flexWrap": "nowrap"
++  }
++ ],
++ "inputs": [
++  {
++   "case": "a fixed leaf width narrows the field",
++   "width": {
++    "fixed": "xxl"
++   },
++   "css": "calc(12 * var(--ui-spacing))",
++   "flex": "0 0 auto"
++  },
++  {
++   "case": "a hugging field keeps the row's width",
++   "width": "hug",
++   "css": "",
++   "flex": ""
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/📐️control-row-wrap/🟦️.tsx
+@@ -0,0 +1,42 @@
++import cases from "./🔣️.json";
++type TestSource = { readonly url: string };
++
++/** 📐️ A row of controls honours the layout vocabulary's `wrap` and a field its fixed leaf width; jsdom's CSS declaration is the independent parser. */
++export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, dependencies: any, _source: TestSource): Promise<void> {
++  const { UiDocumentStore, UiNodeView } = dependencies;
++  const { afterEach, describe, expect, it } = vitest;
++  const { cleanup, render } = await import("@semio-tech/ui-react/test");
++  const { createElement } = await import("react");
++
++  const SURFACE = "panel:control-row-wrap";
++
++  function node(id: number, component: Record<string, unknown>, layout: Record<string, unknown>, children: readonly number[] = []) {
++    return { id, key: `node-${id}`, component, layout, style: { variant: "plain", size: "md", density: "standard", tone: "neutral", emphasis: "regular" }, activity: "idle", disabled: false, transition: null, accessibility: { label: null, description: null, live: "off", shortcut: null, hidden: false }, bindings: [], menu: null, children: [...children] };
++  }
++
++  function mount(wrap: boolean, width: unknown): HTMLElement {
++    const store = new UiDocumentStore(SURFACE);
++    const row = node(0, { type: "container", role: "plain", label: null, description: null, required: null, error: null, defaultOpen: null, dropOverlay: null }, { kind: "stack", axis: "horizontal", gap: "none", padding: { all: "none" }, align: "stretch", justify: "start", grow: false, wrap }, [1]);
++    const input = node(1, { type: "input", kind: "text", value: "1", placeholder: null, commit: "blur", accept: null, min: null, max: null, step: null, precision: null, displayFactor: null, snaps: [], limits: null, unit: null, displayUnit: null }, { kind: "leaf", width, height: "hug" });
++    store.loadSnapshot({ surface: SURFACE, revision: 0, root: 0, nodes: [row, input], layoutEpoch: 0n });
++    return render(createElement(UiNodeView, { store, id: 0, context: { store, onAction: () => {}, onIntent: () => {} } })).container;
++  }
++
++  describe("📐️ Control row wrapping and field width", () => {
++    afterEach(() => cleanup());
++
++    for (const row of cases.rows)
++      it(row.case, () => {
++        const element = mount(row.wrap, "hug").querySelector<HTMLElement>('[data-ui-node-id="0"]')!;
++        expect(element.style.flexWrap).toBe(row.flexWrap);
++        expect(element.hasAttribute("data-shared-border-wrap")).toBe(row.wrap);
++      });
++
++    for (const row of cases.inputs)
++      it(row.case, () => {
++        const field = mount(true, row.width).querySelector("input")!.closest("span")!;
++        expect(field.style.width).toBe(row.css);
++        expect(field.style.flex).toBe(row.flex);
++      });
++  });
++}
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪢️SharedBorderRow/wrap.test.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪢️SharedBorderRow/wrap.test.tsx
+@@ -83,7 +83,7 @@
+   it("styles wrapped cells in the stylesheet: stretched lines and no native divider, margin or border", () => {
+     const css = stylesheet();
+     expect(css).toMatch(/\[data-shared-border-wrap\] \{\s*flex-wrap: wrap;/);
+-    expect(css).toMatch(/\[data-shared-border-wrap\] > :is\([^{]*\) \{\s*flex: 1 0 auto;\s*\}/);
++    expect(css).toMatch(/\[data-shared-border-wrap\] > :is\([^{]*\) \{\s*flex: 1 0 auto;\s*max-width: 100%;\s*\}/);
+     expect(css).not.toMatch(/\[data-wrap-end\]:is\([^{]*\) \{/);
+     expect(css).not.toMatch(/> \[data-wrap-(end|last)\] \{\s*margin-/);
+     expect(css.indexOf("[data-shared-border-wrap] {")).toBeLessThan(css.indexOf("@layer shared-border-priority {"));

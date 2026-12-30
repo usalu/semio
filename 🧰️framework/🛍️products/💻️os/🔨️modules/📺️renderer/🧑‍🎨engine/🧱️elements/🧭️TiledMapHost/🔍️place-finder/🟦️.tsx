@@ -1,7 +1,7 @@
 /** 🔍️ TiledMapHost place finder: a combobox over the pickable features of the document, coordinates typed as text and, only on request, an online geocoder. */
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { SharedBorderRow, useLabel, useUiTranslation } from "@semio-tech/ui-react";
-import { MAP_CHIP_CONTRAST_CLASS } from "../🫵️map-input/🟦️.ts";
+import { mapChipScrollV1 } from "../🫵️map-input/🟦️.ts";
 import { parseMapCoordinates, rankPlaces, type MapPlace } from "../🔎️place-search/🟦️.ts";
 import { formatCoordinate } from "../📏️map-geodesy/🟦️.ts";
 import type { MapExtent, MapGeocoder, MapGeocoderFailure, MapGeocoderPlace } from "../🌐️geocoder/🟦️.ts";
@@ -100,7 +100,7 @@ export function MapPlaceFinder({ places, onPick, onLocate, geocoder, viewCentre 
   const status = searching ? searchingLabel : failure ? failureLabel : results ? (results.length ? resultCountLabel : noResultLabel) : wanted === "" ? "" : empty ? noneLabel : expanded ? countLabel : "";
   const shownStatus = searching || failure !== null || (results !== null && results.length === 0) || empty;
   return (
-    <SharedBorderRow overlay="menu" orientation="vertical" data-map-place-finder="" onBlur={(event: React.FocusEvent) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false); }} className={`pointer-events-auto z-10 w-56 max-w-full overflow-y-auto overscroll-contain text-xs select-text ${expanded ? "min-h-12 pointer-coarse:min-h-[88px]" : "min-h-6 pointer-coarse:min-h-[44px]"} ${MAP_CHIP_CONTRAST_CLASS}`}>
+    <SharedBorderRow overlay="menu" orientation="vertical" onBlur={(event: React.FocusEvent) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false); }} scrollable={mapChipScrollV1({ "data-map-place-finder": "" }, `z-10 w-56 ${expanded ? "min-h-12 pointer-coarse:min-h-[88px]" : "min-h-6 pointer-coarse:min-h-11"}`)} className="text-xs select-text">
       <input
         data-shared-border-cell=""
         type="search"
@@ -141,7 +141,7 @@ export function MapPlaceFinder({ places, onPick, onLocate, geocoder, viewCentre 
           }
         }}
       />
-      <ul ref={listRef} data-shared-border-cell="" data-shared-border-cells="" data-orientation="vertical" className="relative m-0 min-h-0 list-none overflow-y-auto overscroll-contain p-0" id={listId} role="listbox" aria-label={label} hidden={!expanded}>
+      <ul ref={listRef} data-shared-border-cell="" data-shared-border-cells="" data-orientation="vertical" className="relative m-0 min-h-6 max-h-[50dvh] list-none pointer-coarse:min-h-11 overflow-y-auto overscroll-contain p-0" id={listId} role="listbox" aria-label={label} hidden={!expanded}>
         {expanded
           ? entries.map((entry, index) => (
               <li
@@ -151,7 +151,7 @@ export function MapPlaceFinder({ places, onPick, onLocate, geocoder, viewCentre 
                 data-map-place-entry={entry.type}
                 role="option"
                 aria-selected={index === current}
-                className={entry.type === "online" ? `${OPTION_CLASS} border-t-2 border-border` : OPTION_CLASS}
+                className={OPTION_CLASS}
                 onPointerDown={(event) => event.preventDefault()}
                 onClick={() => pick(entry)}
               >

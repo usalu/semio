@@ -1,0 +1,39 @@
+{
+  "title": "Start selected Staffage volume earlier",
+  "emoji": "⚡",
+  "status": "closed",
+  "description": "Reduce the cold direct model startup waterfall by starting only the selected authored volume as early as safely possible, preserving cancellation, retries, direct-route semantics and no manifest load. Verify network timing and behavior.",
+  "summary": "Started selected authored volume hydration when the direct row becomes ready with route cancellation and shared retryable viewer transfer. Five focused tests, 33 integration tests and typecheck passed. Exact Chromium/WebKit scale routes passed; the paired packaged trace showed fetch initiation 194 ms earlier, with no established earlier wire transfer. Details and benchmark limits are recorded in findings.md.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 07:28:16",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Reduce the cold direct model startup waterfall by starting only the selected authored volume as early as safely possible, preserving cancellation, retries, direct-route semantics and no manifest load. Verify network timing and behavior."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:43:57",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Started selected authored volume hydration when the direct row becomes ready with route cancellation and shared retryable viewer transfer. Five focused tests, 33 integration tests and typecheck passed. Exact Chromium/WebKit scale routes passed; the paired packaged trace showed fetch initiation 194 ms earlier, with no established earlier wire transfer. Details and benchmark limits are recorded in findings.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/📦️packages/🟦️typescript/📚️app/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/START-SELECTED-STAFFAGE-VOLUME-EARLIER"
+        }
+      ]
+    }
+  ]
+}

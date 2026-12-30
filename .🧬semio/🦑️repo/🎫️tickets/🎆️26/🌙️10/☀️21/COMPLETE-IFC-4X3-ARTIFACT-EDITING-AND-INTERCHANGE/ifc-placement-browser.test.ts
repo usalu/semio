@@ -1,3 +1,4 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 import { expect, test } from "bun:test";
 import { chromium } from "playwright";
 import { restoreProbeDraft } from "./ifc-restore-probe-draft.ts";
@@ -23,13 +24,13 @@ test("the selected occurrence moves along the axes of its IFC parent placement",
       const [saved] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       return readFile((await saved.path())!);
     };
-    const open = async (text: string) => {
-      await page.locator("#file").setInputFiles({ name: "relative.ifc", mimeType: "application/x-ifc", buffer: Buffer.from(text) });
-      await page.waitForFunction(() => !(document.querySelector("#export") as HTMLButtonElement).disabled, null, { timeout: 5000 });
+    const open = async (text: string, name: string, replacing = false) => {
+      await page.locator("#file").setInputFiles({ name, mimeType: "application/x-ifc", buffer: Buffer.from(text) });
+      await awaitIfcBrowserOpen(page,name,replacing);
       await page.locator("#entity").selectOption(vector.product);
       await page.locator("#inspect-geometry").click();
     };
-    await open(source);
+    await open(source,"relative.ifc");
     const fields = ["x", "y", "z"].map(axis => page.locator("#placement-" + axis));
     await fields[0]!.waitFor({ timeout: 5000 });
     expect(await Promise.all(fields.map(field => field.inputValue()))).toEqual(vector.original.map(String));
@@ -64,11 +65,11 @@ test("the selected occurrence moves along the axes of its IFC parent placement",
     await page.locator("#inspect-geometry").click();
     await fields[0]!.waitFor();
     expect(await Promise.all(fields.map(field => field.inputValue()))).toEqual(vector.changed.map(String));
-    await open(source.replace(/ENDSEC;\nEND-ISO/u, vector.refusals[1]![1] + "\nENDSEC;\nEND-ISO"));
+    await open(source.replace(/ENDSEC;\nEND-ISO/u, vector.refusals[1]![1] + "\nENDSEC;\nEND-ISO"),"shared-relative.ifc",true);
     await page.locator("#placement-result").waitFor();
     expect(await fields[0]!.isVisible()).toBe(false);
     expect(await page.locator("#placement-result").textContent()).toContain("No independently editable placement");
-    await open(sample);
+    await open(sample,"sample-relative.ifc");
     await fields[0]!.waitFor({ timeout: 5000 });
     expect(await fields[0]!.inputValue()).toBe("0");
     await fields[0]!.fill("3.5");

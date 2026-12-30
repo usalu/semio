@@ -1,0 +1,29 @@
+# Active compiler image runway
+
+The actual `/Users/ueli/.l/3f08/x/p-16c1dec9/image.json` receipt pins filesystem bytes 12,348,030,976 and maximum physical bytes 12,349,079,552, with a funded parent allocation and backing identity (read run `20261228T101625741Z-70689-w4k8cx`). The reported host free bytes are not additional free blocks inside that fixed filesystem.
+
+Darwin's existing `growNativeImageV1` detaches before resize and refuses when holders remain. Lane-image growth is limited to separately funded shards; `growLaneImageV1` explicitly reports that a fixed funded compiler child cannot be regrown by the storage journal. `regrowNativeStorageAllocationV1` admits the artifact-publication allocation at the current maximum-artifact policy, not an arbitrary compiler-workspace growth. No supported in-place enlargement of this active child was found.
+
+The authored future recovery is `SEMIO_COMPILER_CHILD_REBIRTH=opportunistic` or `waiting` on an ordinary subsequently authorized `repo` compiler-lane command. It proceeds only for a committed child smaller than the current quote, sufficient parent commitment/host floor, declared rebuildable contents, and exclusive custody after holders and restart holds release. It retires the old funded child and births a fresh one; it discards that child's warm cache and products. Neither mode was invoked. The case-sensitive funded child is already the supported alternative to the case-folding repository compiler partition; the explicit repository directory path is rejected when its actual backing is case-insensitive. No owner-supported conversion of that directory that retains the active child's warm lane was established.
+
+No mount, resize, lease mutation, cleanup, configuration change or build was performed in this audit.
+
+## First Flow batch and live replacement quote
+
+Batch `wKJvmCf` on cut `65a7971526aa` reached 795 processed units in its first Cargo pass, whose root is `semio-hub-flow-component`. It published no Flow component before failing. The concrete errors were the canvas scene renderer's ungated WASIP2 reference to the Vello-specific backend, plus `NativeBuildReserveShortfallV1` at 2,145,898,496 bytes free against the 2,147,483,648-byte reserve. The focused source repair and its test are recorded in [Canvas replay WASIP2](canvas-replay-wasip2.md). Native reports for the failed batch and for the completed Note build were preserved under ticket generated output before any future storage recovery.
+
+At 10:25 UTC the actual `repositorySizedDarwinCompilerChildGeometryV1` owner returned a 17,072,914,432-byte filesystem quote from the already-funded 17,178,820,608-byte parent. The current child remains 12,348,030,976 bytes, so the existing supported replacement would add 4,724,883,456 usable filesystem bytes. Read-only run `20261228T102532711Z-92076-gow8r2` established the real quote. Re-evaluating the owner's exact room predicate and content policy in `20261228T102652391Z-94525-ibndkd` found sufficient backing-host headroom and no active holders. The authored content guard withheld the operation solely because the child held unknown top-level `k`. Classification is pending its producer evidence. The verified Note browser publication resides in the repository browser products outside the retiring child. No storage change occurred in either observation.
+
+### Restart custody and empty-directory cleanup
+
+The actual restart guard refused the idle compiler image in run `20261228T102858787Z-98931-t3zqae`. Both lane promises are normal live metadata. Read-only run `20261228T102912483Z-99676-qlymge` found `p41928f` expires at 10:43:12 UTC and `pc4d7f0` at 10:54:21 UTC. The owner exposes no authenticated early-release command for these completed attempts. The host can have zero running holders while these promises correctly prevent replacement.
+
+The previously unknown `k` was an empty ordinary directory, with no established producer. The managed opt-in replacement now can atomically remove only a reobserved, ordinary empty directory on the same filesystem while holding the existing exclusivity, room and restart checks. It then applies the unchanged unknown-content rule to the reread directory. Existing and focused custody tests passed 27/27 in `20261228T103247422Z-7715-juahnu`; details are in [Compiler child empty directory](compiler-child-k.md). No mounted data or restart promise was changed at this stage.
+
+The compiler entrance adopts a registered child before calling `ensureDarwinCompilerLaneV1`, but the existing birth authority does not admit `dev browser-describe flow`: `isCompilerLaneDemandV1` returns false. The authority does admit the documented `tools setup all worker` route (parent evidence `20261228T105122590Z-44353-b2l8mc`). The requested routing edit was stopped without touching source; no authority was broadened and no rebirth was invoked.
+
+### Managed image replacement, 10:54–10:56 UTC
+
+The exact restart-hold guard passed with no remaining lanes in `20261228T105430192Z-50108-dyna7w`. The catalogued `SEMIO_COMPILER_CHILD_REBIRTH=opportunistic repo tools setup all worker` Original was used because the browser-describe Original has no storage birth authority. The owner logged retirement of the 11,776 MiB compiler child and successful birth at 16,282 MiB. Independent check `20261228T105648633Z-54821-8dv5ed` read the new committed filesystem geometry at 17,072,914,432 bytes and 17,028,763,648 bytes free, on the mounted compiler device. The previously published Note release remained available outside the replaced compiler child and passed its receipt and core digests again (`20261228T105658301Z-55083-zixjwr`).
+
+The complete eleven-component browser-describe batch then started without a snapshot-reuse argument, to capture the repaired live sources once and check out the same version for Flow, its nine extensions and Note.

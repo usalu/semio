@@ -1,0 +1,1 @@
+export default { test: { include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📡️EventFeedHost/🧪️tests/{🖱️review-menu,♿️accessible-entry,🎨️layout}/🟦️.tsx"], pool: "forks", maxWorkers: 1 } };

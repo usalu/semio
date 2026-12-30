@@ -1,0 +1,7 @@
+# Typed XLSX duplicate fields
+
+A typed `elements` sheet with `id,name,name` previously processed both names, silently replacing the first with the second. The current import source demonstrated that mapping, and an isolated mounted historical POC import of an independently assembled workbook visibly chose the second name (`20261228T143241815Z-81266-1c97vd`). The historical POC is not the current release.
+
+The typed-table importer now selects the first recognized occurrence of each property and ignores later ones. It reports each duplicate with a localized English/German `DuplicateColumn` diagnostic. Flat register and program identity sheets use the same accurate diagnostic; duplicate identity columns continue to refuse the entire import. The existing document is still passed immutably into import.
+
+The neutral fixture covers reordered duplicate names, case-insensitive flat headers, unique headers, and a duplicate quantity where an invalid later value must not suppress the first. A direct Rust regression exercises the actual import paths and diagnostics, but has **not** been compiled or run. The independent d3-dsv/jsdom fixture and current-source check passed 14 assertions (`20261228T143713256Z-94746-ztsipm`); source inspection is not execution of Rust. A rustfmt probe waited for capacity and was canceled without starting (`20261228T143526295Z-88832-obluec`). No native build or current-release browser run was started.

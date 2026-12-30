@@ -34,6 +34,9 @@ fn validate_layer_mappings(mappings: &[IconRenderLayerMappingFields]) -> Result<
         if mapping.width.is_some_and(|width| !(0.0..=64.0).contains(&width)) {
             return Err("icon drawing layer widths must be between zero and 64 pixels".into());
         }
+        if mapping.opacity.is_some_and(|opacity| !(0.0..=1.0).contains(&opacity)) {
+            return Err("icon drawing layer opacity must be between zero and one".into());
+        }
         if !sources.insert(mapping.source.as_str()) {
             return Err("icon drawing layer mapping sources must be unique".into());
         }
@@ -48,9 +51,7 @@ fn is_drawing_color(color: &str) -> bool {
 /// 🛂️ Parses one export request and refuses every value outside the bounds of the drawing.
 pub fn validate_request(request_json: &str) -> Result<ValidatedIconExportRequest, String> {
     let request = serde_json::from_str::<IconRenderRequestFields>(request_json).map_err(|error| format!("icon export request was invalid: {error}"))?;
-    if request.asset_url.is_empty() {
-        return Err("icon export asset URL was empty".into());
-    }
+    request.validate_sources().map_err(str::to_owned)?;
     if request.camera.position.iter().chain(request.camera.target.iter()).chain(request.camera.up.iter().flatten()).any(|value| !value.is_finite()) {
         return Err("icon export camera vectors must be finite".into());
     }

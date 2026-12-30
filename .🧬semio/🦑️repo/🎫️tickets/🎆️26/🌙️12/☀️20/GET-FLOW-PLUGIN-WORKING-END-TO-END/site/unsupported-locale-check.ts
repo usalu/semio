@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+import Ajv from "ajv";
+import { unsupportedLocaleVerdict } from "./unsupported-locale-verdict";
+const read = (file: string) => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
+const schema = read("unsupported-locale.schema.json"), fixture = read("unsupported-locale.cases.json");
+const validate = new Ajv({ strict: true, allErrors: true }).compile(schema);
+if (!validate(fixture)) throw Error(JSON.stringify(validate.errors));
+for (const row of fixture.cases) if (unsupportedLocaleVerdict(row.observation) !== row.passed) throw Error(`Verdict mismatch: ${row.id}`);
+if (validate({ ...fixture, unexpected: true })) throw Error("Schema accepted an unknown field");
+console.log(`Ajv and verdict checked ${fixture.cases.length} neutral cases`);

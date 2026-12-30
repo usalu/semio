@@ -10,27 +10,69 @@ where
 {
 
 
-    /// 🪞️ [`StoreWire::artifact_revision`].
-    #[inline] pub fn artifact_revision(&self) -> ArtifactRevision { self.wire.artifact_revision(&self.log) }
+    read_delegates! {
+        StoreWire wire {
+            artifact_revision(log): ArtifactRevision;
+            applied_edit_ids(log): &semio_os_vcs::HistoryPageStack<String>;
+            redo_edit_ids(log): &semio_os_vcs::HistoryPageStack<String>;
+            close_displaced_witness(owners): String;
+            ensure_durable_group_idle(): Result<(), VcsError>;
+        }
+        StoreCursor cursor {
+            generation_now(wire): u64;
+            content_revision_now(wire): [u8; 32];
+            projection_stamp(log, wire): ArtifactProjectionStamp;
+            last_projection_invalidation(log, wire): Option<ArtifactProjectionInvalidation>;
+            generation(wire): u64;
+            content_revision(wire): [u8; 32];
+        }
+        StoreLog log {
+            clock_now(): HybridLogicalTimestamp;
+            envelope(): &ArtifactEnvelope<P, Mutation>;
+            envelope_view(): ArtifactEnvelopeView<'_, P, Mutation>;
+            current_checkpoint_id(): Option<&str>;
+            authoring_verb(): Option<&str>;
+            open_transaction(): Option<&OpenToolTransaction>;
+            edit_mutations(): Option<(&[Mutation], &semio_framework_value_persistent::list::PagedList<Mutation, {usize::MAX}>, &[MutationMeta])>;
+            operation_wire(): Option<ArtifactOperationWire<Mutation>>;
+            conflicts(): &[semio_os_spr::Conflict];
+            open_conflicts(): impl Iterator<Item = &semio_os_spr::Conflict>;
+            merge_policy(): semio_os_spr::MergePolicy;
+            trunk_alternative_id(): String;
+            active_line_id(): String;
+            replay_edits(): &ArtifactHistoryLedger<Edit<Mutation>>;
+            local_actor_id(): &ActorId;
+        }
+        StoreLive live {
+            snapshot_ref(wire): &P;
+            derived_snapshot_head(owners, wire, cursor): ArtifactDerivedSnapshot<P>;
+            snapshot_owner(wire): Arc<P>;
+            snapshot_root(wire): Arc<P>;
+            supersessions(): &EffectiveSupersessions;
+        }
+        StoreOwners owners {
+            owned_snapshot_retirement_factory(): Result<&Arc<dyn ArtifactOwnedValueRetirementFactory<P>>,ValueError>;
+            owned_mutation_retirement_factory(): Result<&Arc<dyn ArtifactOwnedValueRetirementFactory<Mutation>>,ValueError>;
+            owned_mutation_retirement_birth_bytes(): Result<usize,ValueError>;
+            owned_disposer_installed(): bool;
+            maintenance_retirements_terminal_is_empty(): bool;
+            maintenance_retirements_under_pressure(): bool;
+            close_owned_phase_witness(): String;
+            snapshot_read_retirement_demand(): semio_framework_value::RetirementDemand;
+            snapshot_read_leases_terminal_is_empty(): bool;
+            snapshot_read_leases_await_return(): bool;
+            returned_snapshot_reads_under_pressure(): bool;
+            returned_snapshot_read_count(): usize;
+            outstanding_snapshot_read_count(): usize;
+        }
+    }
 
-    /// 🪞️ [`StoreCursor::generation_now`].
-    #[inline] pub fn generation_now(&self) -> u64 { self.cursor.generation_now(&self.wire) }
-
-    /// 🪞️ [`StoreLog::clock_now`].
-    #[inline] pub fn clock_now(&self) -> HybridLogicalTimestamp { self.log.clock_now() }
 
 
-    /// 🪞️ [`StoreCursor::content_revision_now`].
-    #[inline] pub fn content_revision_now(&self) -> [u8; 32] { self.cursor.content_revision_now(&self.wire) }
 
-    /// 🪞️ [`StoreCursor::projection_stamp`].
-    #[inline] pub fn projection_stamp(&self) -> ArtifactProjectionStamp { self.cursor.projection_stamp(&self.log, &self.wire) }
 
-    /// 🪞️ [`StoreLive::projection_event`].
-    
 
-    /// 🪞️ [`StoreCursor::last_projection_invalidation`].
-    #[inline] pub fn last_projection_invalidation(&self) -> Option<ArtifactProjectionInvalidation> { self.cursor.last_projection_invalidation(&self.log, &self.wire) }
+
 
     /// 🪞️ [`StoreReplay::invalidate_after_replay`].
     #[inline] pub fn invalidate_after_replay(&mut self) -> Result<ArtifactProjectionInvalidation, VcsError> { self.replay.invalidate_after_replay(&mut self.log, &mut self.owners, &mut self.wire, &mut self.cursor, &mut self.live) }
@@ -47,33 +89,17 @@ where
     /// 🪞️ [`StoreCursor::accept_projection_result`].
     #[inline] pub fn accept_projection_result<Output, Diff>(&self, result: ArtifactProjectionResult<Output, Diff>) -> Result<AcceptedArtifactProjection<Output, Diff>, StaleArtifactProjection> { self.cursor.accept_projection_result::<Output, Diff>(&self.log, &self.wire, result) }
 
-    /// 🪞️ [`StoreLog::envelope`].
-    #[inline] pub fn envelope(&self) -> &ArtifactEnvelope<P, Mutation> { self.log.envelope() }
-
-    /// 🪞️ [`StoreLog::envelope_view`].
-    #[inline] pub fn envelope_view(&self) -> ArtifactEnvelopeView<'_, P, Mutation> { self.log.envelope_view() }
-
-    /// 🪞️ [`StoreWire::applied_edit_ids`].
-    #[inline] pub fn applied_edit_ids(&self) -> &semio_os_vcs::HistoryPageStack<String> { self.wire.applied_edit_ids(&self.log) }
-
-    /// 🪞️ [`StoreWire::redo_edit_ids`].
-    #[inline] pub fn redo_edit_ids(&self) -> &semio_os_vcs::HistoryPageStack<String> { self.wire.redo_edit_ids(&self.log) }
-
-    /// 🪞️ [`StoreLog::current_checkpoint_id`].
-    #[inline] pub fn current_checkpoint_id(&self) -> Option<&str> { self.log.current_checkpoint_id() }
 
 
-    /// 🪞️ [`StoreLog::authoring_verb`].
-    #[inline] pub fn authoring_verb(&self) -> Option<&str> { self.log.authoring_verb() }
+
+
+
+
 
     /// 🪞️ [`StoreLog::set_authoring_verb`].
     #[inline] pub fn set_authoring_verb(&mut self, verb: Option<String>) { self.log.set_authoring_verb(verb) }
 
-    /// 🪞️ [`StoreLog::open_transaction`].
-    #[inline] pub fn open_transaction(&self) -> Option<&OpenToolTransaction> { self.log.open_transaction() }
 
-    /// 🪞️ [`StoreLog::edit_mutations`].
-    #[inline] pub fn edit_mutations(&self) -> Option<(&[Mutation], &semio_framework_value_persistent::list::PagedList<Mutation, {usize::MAX}>, &[MutationMeta])> { self.log.edit_mutations() }
 
     /// 🪞️ [`StoreLog::history_columns`].
     #[inline] pub async fn history_columns(&self) -> Vec<HistoryColumn> { self.log.history_columns().await }
@@ -81,53 +107,31 @@ where
     /// 🪞️ [`StoreLive::snapshot`].
     #[inline] pub fn snapshot(&self) -> Result<P, VcsError> where P: Clone { self.live.snapshot(&self.wire) }
 
-    /// 🪞️ [`StoreLive::snapshot_ref`].
-    #[inline] pub fn snapshot_ref(&self) -> &P { self.live.snapshot_ref(&self.wire) }
 
-    /// 🪞️ [`StoreLive::derived_snapshot_head`].
-    #[inline] pub fn derived_snapshot_head(&self) -> ArtifactDerivedSnapshot<P> { self.live.derived_snapshot_head(&self.owners, &self.wire, &self.cursor) }
 
     /// 🪞️ [`StoreCursor::snapshot_read_derived`].
     #[inline] pub fn snapshot_read_derived(&self, source: &ArtifactDerivedSnapshot<P>) -> Result<ErasedSnapshotRead, VcsError> where P: Sync, { self.cursor.snapshot_read_derived(&self.owners, &self.wire, source) }
 
-    /// 🪞️ [`StoreOwners::retained_derived_read`].
-    
 
-    /// 🪞️ [`StoreCursor::derive_provisional_snapshot`].
-    
 
     /// 🪞️ [`StoreLive::derived_snapshot_before`].
     #[inline] pub fn derived_snapshot_before(&mut self, target: &MutationId, drafts: &protocol::HistoryInputDrafts) -> Result<ArtifactDerivedSnapshot<P>, VcsError>  where P: Clone, Mutation: ColdMutation<P> { self.live.derived_snapshot_before(&mut self.log, &mut self.owners, &mut self.wire, &mut self.cursor, target, drafts) }
 
-    /// 🪞️ [`StoreCursor::derive_history_snapshot`].
-    
 
-    /// 🪞️ [`StoreCursor::begin_derived_history_preview`].
-    
 
     /// 🪞️ [`StoreOwners::prepare_history_read_retirement`].
     #[inline] pub fn prepare_history_read_retirement(&self,grant:RetainedCloneGrant)->Result<Option<(PreparedHistoryReadRetirement<P,Mutation>,RetainedCloneProgress)>,ValueError> where P:Sync { self.owners.prepare_history_read_retirement(grant) }
 
-    /// 🪞️ [`StoreOwners::retire_derived_history_preview`].
-    
 
-    /// 🪞️ [`StoreOwners::retire_derived_report_replay`].
-    
 
     /// 🪞️ [`StoreOwners::retire_finished_history_replay`].
     #[inline] pub fn retire_finished_history_replay(&self, owner: &mut Option<EditReplayResult<P, Mutation>>,grant:RetainedCloneGrant) -> Result<Option<(Box<dyn ErasedSnapshotRetirement>,RetainedCloneProgress)>, ValueError> where P: Sync { self.owners.retire_finished_history_replay(owner, grant) }
 
-    /// 🪞️ [`StoreLive::step_derived_history_preview`].
-    
 
     /// 🪞️ [`StoreCursor::finish_derived_history_preview`].
     #[inline] pub fn finish_derived_history_preview(&self, owner: &mut Option<ArtifactDerivedHistoryPreview<P, Mutation>>) -> Result<ArtifactDerivedSnapshot<P>, VcsError> { self.cursor.finish_derived_history_preview(&self.owners, &self.wire, owner) }
 
-    /// 🪞️ [`StoreCursor::begin_derived_report_replay`].
-    
 
-    /// 🪞️ [`StoreLive::step_derived_report_replay`].
-    
 
 
     #[inline] pub fn finish_derived_report_replay(&self, owner: &mut Option<ArtifactDerivedReplay<P, Mutation>>) -> Result<(EditReplayResult<P, Mutation>, Option<ArtifactDerivedSnapshot<P>>), VcsError> { self.cursor.finish_derived_report_replay(&self.owners, &self.wire, owner) }
@@ -138,20 +142,10 @@ where
     #[inline] pub fn snapshot_read_original(&self) -> Result<SnapshotRead<P>, semio_framework_value::ValueError> where P: Sync, { self.live.snapshot_read_original(&self.owners,&self.wire,&self.cursor) }
 
 
-    /// 🪞️ [`StoreLive::snapshot_owner`].
-    #[inline] pub fn snapshot_owner(&self) -> Arc<P> { self.live.snapshot_owner(&self.wire) }
 
-    /// 🪞️ [`StoreLive::snapshot_root`].
-    #[inline] pub fn snapshot_root(&self) -> Arc<P> { self.live.snapshot_root(&self.wire) }
 
-    /// 🪞️ [`StoreOwners::owned_snapshot_retirement_factory`].
-    #[inline] pub fn owned_snapshot_retirement_factory(&self)->Result<&Arc<dyn ArtifactOwnedValueRetirementFactory<P>>,ValueError> { self.owners.owned_snapshot_retirement_factory() }
 
-    /// 🪞️ [`StoreOwners::owned_mutation_retirement_factory`].
-    #[inline] pub fn owned_mutation_retirement_factory(&self)->Result<&Arc<dyn ArtifactOwnedValueRetirementFactory<Mutation>>,ValueError> { self.owners.owned_mutation_retirement_factory() }
 
-    /// 🪞️ [`StoreOwners::owned_mutation_retirement_birth_bytes`].
-    #[inline] pub fn owned_mutation_retirement_birth_bytes(&self)->Result<usize,ValueError> { self.owners.owned_mutation_retirement_birth_bytes() }
 
     /// 🪞️ [`StoreLog::history_read_retirement_birth_bytes`].
     #[inline] pub fn history_read_retirement_birth_bytes()->usize { StoreLog::<P,Mutation>::history_read_retirement_birth_bytes() }
@@ -168,11 +162,7 @@ where
     /// 🪞️ [`StoreLog::install_operation_wire`].
     #[inline] pub fn install_operation_wire(&mut self, wire: ArtifactOperationWire<Mutation>) { self.log.install_operation_wire(wire) }
 
-    /// 🪞️ [`StoreLog::operation_wire`].
-    #[inline] pub fn operation_wire(&self) -> Option<ArtifactOperationWire<Mutation>> { self.log.operation_wire() }
 
-    /// 🪞️ [`StoreOwners::owned_disposer_installed`].
-    #[inline] pub fn owned_disposer_installed(&self) -> bool { self.owners.owned_disposer_installed() }
 
     /// 🪞️ [`StoreLive::replace_current_retained`].
     #[inline] pub fn replace_current_retained(&mut self, next: Arc<P>) -> Result<(), VcsError> { self.live.replace_current_retained(&mut self.log, &mut self.owners, next) }
@@ -216,8 +206,6 @@ where
     /// 🪞️ [`StoreOwners::handoff_batch_publication_close`].
     #[inline] pub fn handoff_batch_publication_close(&mut self, publication: &mut Option<ArtifactStoreBatchPublication<P, Mutation>>) -> Result<bool, VcsError> where P: Sync, { self.owners.handoff_batch_publication_close(publication) }
 
-    /// 🪞️ [`StoreOwners::maintenance_retirements_terminal_is_empty`].
-    #[inline] pub fn maintenance_retirements_terminal_is_empty(&self) -> bool { self.owners.maintenance_retirements_terminal_is_empty() }
 
     /// 📭️ Reports queued displaced owners that live maintenance can advance.
     #[inline] pub fn has_pending_maintenance_retirements(&self) -> bool { self.owners.displaced_retirements.has_queued_owners() }
@@ -225,14 +213,8 @@ where
     /// 🪞️ [`StoreOwners::maintenance_retirements_demands`].
     #[inline] pub fn maintenance_retirements_demands(&self, copy: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> { self.owners.maintenance_retirements_demands(copy) }
 
-    /// 🪞️ [`StoreOwners::maintenance_retirements_under_pressure`].
-    #[inline] pub fn maintenance_retirements_under_pressure(&self) -> bool { self.owners.maintenance_retirements_under_pressure() }
 
-    /// 🪞️ [`StoreOwners::close_owned_phase_witness`].
-    #[inline] pub fn close_owned_phase_witness(&self) -> String { self.owners.close_owned_phase_witness() }
 
-    /// 🪞️ [`StoreWire::close_displaced_witness`].
-    #[inline] pub fn close_displaced_witness(&self) -> String { self.wire.close_displaced_witness(&self.owners) }
 
     /// 🪞️ [`StoreOwners::close_one_factory_alias`].
     #[inline] pub(super) fn close_one_factory_alias(&mut self) { self.owners.close_one_factory_alias() }
@@ -240,8 +222,6 @@ where
     /// 🪞️ [`StoreOwners::retire_snapshot_alias`].
     #[inline] pub fn retire_snapshot_alias(&self,alias:&mut Option<Arc<P>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<(Box<dyn ErasedSnapshotRetirement>,RetainedCloneProgress)>,ValueError> where P:Sync { self.owners.retire_snapshot_alias(alias, effect) }
 
-    /// 🪞️ [`StoreOwners::snapshot_read_retirement_demand`].
-    #[inline] pub fn snapshot_read_retirement_demand(&self) -> semio_framework_value::RetirementDemand { self.owners.snapshot_read_retirement_demand() }
 
     /// 🪞️ [`StoreOwners::returned_snapshot_read_retirement_demand`].
     #[inline] pub fn returned_snapshot_read_retirement_demand(&self) -> Result<semio_framework_value::RetirementDemand, ValueError> where P: Sync, { self.owners.returned_snapshot_read_retirement_demand() }
@@ -255,23 +235,13 @@ where
     /// 🪞️ [`StoreWire::close_take_backbone_retirement`].
     #[inline] pub fn close_take_backbone_retirement(&mut self, grant: RetainedCloneGrant) -> Result<(Option<Box<dyn ErasedSnapshotRetirement>>, RetainedCloneProgress), ValueError> { self.wire.close_take_backbone_retirement(grant) }
 
-    /// 🪞️ [`StoreOwners::snapshot_read_leases_terminal_is_empty`].
-    #[inline] pub fn snapshot_read_leases_terminal_is_empty(&self) -> bool { self.owners.snapshot_read_leases_terminal_is_empty() }
     /// 🚫️ Revokes the commit authority of every snapshot read lease of this Store, which a displaced Store does before it retires.
     #[inline] pub fn revoke_snapshot_read_authority(&self) { self.owners.snapshot_read_leases.revoke_authority() }
-    /// 🪞️ [`StoreOwners::snapshot_read_leases_await_return`].
-    #[inline] pub fn snapshot_read_leases_await_return(&self) -> bool { self.owners.snapshot_read_leases_await_return() }
 
-    /// 🪞️ [`StoreOwners::returned_snapshot_reads_under_pressure`].
-    #[inline] pub fn returned_snapshot_reads_under_pressure(&self) -> bool { self.owners.returned_snapshot_reads_under_pressure() }
     #[inline] pub fn snapshot_reads_need_pump(&self, allowance: usize) -> bool { self.owners.snapshot_reads_need_pump(allowance) }
     #[inline] pub fn snapshot_read_headroom(&self) -> bool { self.owners.snapshot_read_headroom() }
 
-    /// 🪞️ [`StoreOwners::returned_snapshot_read_count`].
-    #[inline] pub fn returned_snapshot_read_count(&self) -> usize { self.owners.returned_snapshot_read_count() }
 
-    /// 🪞️ [`StoreOwners::outstanding_snapshot_read_count`].
-    #[inline] pub fn outstanding_snapshot_read_count(&self) -> usize { self.owners.outstanding_snapshot_read_count() }
 
     /// 🪞️ [`StoreLive::fold_current`].
     #[inline] pub async fn fold_current(&self) -> Result<P, VcsError> where P: Clone, Mutation: semio_os_spr::ColdMutation<P> { self.live.fold_current(&self.log).await }
@@ -285,14 +255,8 @@ where
     /// 🪞️ [`StoreOwners::prune_resolved_conflicts`].
     #[inline] pub fn prune_resolved_conflicts(&mut self) -> Result<(), VcsError> { self.owners.prune_resolved_conflicts(&mut self.log) }
 
-    /// 🪞️ [`StoreLog::conflicts`].
-    #[inline] pub fn conflicts(&self) -> &[semio_os_spr::Conflict] { self.log.conflicts() }
 
-    /// 🪞️ [`StoreLog::open_conflicts`].
-    #[inline] pub fn open_conflicts(&self) -> impl Iterator<Item = &semio_os_spr::Conflict> { self.log.open_conflicts() }
 
-    /// 🪞️ [`StoreLog::merge_policy`].
-    #[inline] pub fn merge_policy(&self) -> semio_os_spr::MergePolicy { self.log.merge_policy() }
 
     /// 🪞️ [`StoreLog::set_merge_policy`].
     #[inline] pub fn set_merge_policy(&mut self, policy: semio_os_spr::MergePolicy) { self.log.set_merge_policy(policy) }
@@ -300,17 +264,9 @@ where
     /// 🪞️ [`StoreLog::messages_for_edit`].
     #[inline] pub fn messages_for_edit(&self, edit_id: &str) -> &[semio_os_spr::MutationMessage] { self.log.messages_for_edit(edit_id) }
 
-    /// 🪞️ [`StoreLog::trunk_alternative_id`].
-    #[inline] pub fn trunk_alternative_id(&self) -> String { self.log.trunk_alternative_id() }
 
-    /// 🪞️ [`StoreLog::active_line_id`].
-    #[inline] pub fn active_line_id(&self) -> String { self.log.active_line_id() }
 
-    /// 🪞️ [`StoreLive::supersessions`].
-    #[inline] pub fn supersessions(&self) -> &EffectiveSupersessions { self.live.supersessions() }
 
-    /// 🪞️ [`StoreLog::replay_edits`].
-    #[inline] pub fn replay_edits(&self) -> &ArtifactHistoryLedger<Edit<Mutation>> { self.log.replay_edits() }
 
 }
 
@@ -319,17 +275,9 @@ where
     P: semio_os_spr::StoreState,
     Mutation: semio_os_spr::StoreMutationFor<P>,
 {
-    /// 🪞️ [`StoreWire::ensure_durable_group_idle`].
-    #[inline] pub fn ensure_durable_group_idle(&self) -> Result<(), VcsError> { self.wire.ensure_durable_group_idle() }
 
-    /// 🪞️ [`StoreCursor::generation`].
-    #[inline] pub fn generation(&self) -> u64 { self.cursor.generation(&self.wire) }
 
-    /// 🪞️ [`StoreCursor::content_revision`].
-    #[inline] pub fn content_revision(&self) -> [u8; 32] { self.cursor.content_revision(&self.wire) }
 
-    /// 🪞️ [`StoreLog::local_actor_id`].
-    #[inline] pub fn local_actor_id(&self) -> &ActorId { self.log.local_actor_id() }
 }
 
 impl<P, Mutation> ArtifactStore<P, Mutation>

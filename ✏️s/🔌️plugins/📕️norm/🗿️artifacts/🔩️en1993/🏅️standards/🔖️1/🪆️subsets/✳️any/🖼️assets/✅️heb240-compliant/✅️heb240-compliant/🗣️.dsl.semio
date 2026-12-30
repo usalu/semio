@@ -1,7 +1,7 @@
 semio norm.en1993.dsl v1
 annex=de reliability-class=rc2
 materials [id:TEXT grade:TEXT fy:NUM fu:NUM e-modulus:NUM g-modulus:NUM subgrade:TEXT kind:ENUM ramberg-osgood-n:NUM] {
-  mat-s355 S355 355000000 510000000 210000000000 81000000000 J2 carbon 0
+  mat-s355 S355 355000000 490000000 210000000000 81000000000 J2 carbon 0
 }
 sections [id:TEXT designation:TEXT kind:ENUM h:NUM b:NUM tw:NUM tf:NUM r:NUM area:NUM shear-area-y:NUM shear-area-z:NUM iy:NUM iz:NUM it:NUM iw:NUM w-el-y:NUM w-el-z:NUM w-pl-y:NUM w-pl-z:NUM area-net:NUM fabrication:ENUM] {
   sec-heb240 "HEB 240" rolled-i 0.24 0.24 0.01 0.017 0.021 0.0106 0.00512 0.0024 0.0001126 0.00003923 0.000001037 0.0000004762 0.000938 0.000327 0.001053 0.0004985 0.0095 unset
@@ -19,7 +19,7 @@ member-actions [id:TEXT member-id:TEXT load-case-id:TEXT action:REC] {
   act-b1-q member-b1 q-imposed {n=43333 vy=0 vz=15333 my=17333 mz=0 t=0}
 }
 joints [id:TEXT kind:ENUM member-id:TEXT bolt-class:TEXT bolt-diameter:NUM bolt-rows:UINT bolts-per-row:UINT pitch:NUM gauge:NUM end-distance:NUM edge-distance:NUM shear-planes:UINT plate-thickness:NUM plate-fu:NUM weld-throat:NUM weld-length:NUM weld-fu:NUM weld-grade:TEXT actions:TABLE category:ENUM friction-mu:NUM preload-force:NUM slip-factor-ks:NUM friction-surfaces:UINT plate-fy:NUM plate-width:NUM bolt-to-web:NUM extension-to-flange:NUM extension-edge:NUM alpha-factor:NUM bolt-stress-area:NUM bolt-grip-length:NUM column-flange-thickness:NUM column-web-thickness:NUM column-web-depth:NUM column-web-shear-area:NUM column-root-radius:NUM column-fy:NUM column-web-stress:NUM beam-flange-thickness:NUM compression-lever:NUM moment-demand:NUM beam-moment-resistance:NUM column-moment-resistance:NUM beam-inertia:NUM beam-span:NUM braced-frame:UINT stiffness-ratio:NUM transformation-parameter:NUM assumed-class:ENUM base-plate-length:NUM concrete-fcd:NUM concrete-modulus:NUM concrete-area-a0:NUM concrete-area-a1:NUM joint-coefficient:NUM anchor-area:NUM anchor-length:NUM base-normal-force:NUM base-moment:NUM base-lever-left:NUM base-lever-right:NUM beam-web-thickness:QTY beam-web-fy:QTY weld-force-longitudinal:QTY weld-force-transverse:QTY] {
-  joint-j1 bolted member-b1 "8.8" 0.02 2 2 0.06 0.06 0.04 0.04 1 0.01 510000000 0 0 510000000 S355 [ {id=jf-g load-case-id=g-permanent shear=30000 tension=0} {id=jf-q load-case-id=q-imposed shear=23333 tension=0} ] a 0.5 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 unset 0 0 0 0 0 0 0 0 0 0 0 0 0m 0Pa 0N 0N
+  joint-j1 bolted member-b1 "8.8" 0.02 2 2 0.06 0.06 0.04 0.04 1 0.01 490000000 0 0 490000000 S355 [ {id=jf-g load-case-id=g-permanent shear=30000 tension=0} {id=jf-q load-case-id=q-imposed shear=23333 tension=0} ] a 0.5 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 unset 0 0 0 0 0 0 0 0 0 0 0 0 0m 0Pa 0N 0N
 }
 fatigue-details [id:TEXT member-id:TEXT category:UINT method:ENUM spectrum:TABLE stress-history:TEXT consequence:ENUM] {
   fat-1 member-b1 71 damage-tolerant [ {id=fb-1 delta-sigma=50000000 cycles=1000000} {id=fb-2 delta-sigma=40000000 cycles=1000000} ] "" low

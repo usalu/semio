@@ -1,0 +1,13 @@
+# VAT presence in Swiss bids
+
+The quoted VAT amount depends on whether the reply contains a VAT record (C203). A missing record preserves the request's VAT default and position overrides. An explicit C203 applies its rate, including zero, and may appear in a reply even when the invitation omitted VAT.
+
+E1S and CRBX bid exports write a C203 record for every uniform rate. The CRBX companion verifier checks zero-rated offers against the corresponding offer serialization. Components in an exported SIA set use the same CRBX serialization. Individual contractor replies to a set inherit their issued component rates when the reply omits C203.
+
+The regression fixture covers omitted VAT with or without the condition header, explicit zero, adding VAT to an invitation, and retaining native position overrides. Independent CRBX packaging and extraction use fflate. The tests failed before the change because the omitted VAT rate imported as zero and generated zero bids contained no VAT record.
+
+The paired-file test also covers an unpriced invitation without C000 or C203 and a price-only response containing only an empty C000 header. The retained comparison initially rejected that combination. Empty headers are now immaterial when neither document contains VAT or other conditions. A changed condition or a duplicate VAT record still fails validation.
+
+Verified bids carry an optional list of inherited rates, kept separate from the tender document. The comparison ranking, price review and workbook distinguish inherited VAT from a contractor's explicit rate. A Chrome test issued the unpriced CRBX and compared a priced CRBX, an E1S and an E1S with the VAT record removed and trailer count corrected. All three returned CHF 21.62 gross at 8.1%. Only the third carried the inherited-rate label. The check opened its review, saved the comparison, reloaded and confirmed the label was still present. An independent fflate readback verified the German and English worksheet notes.
+
+The [single-rate](verify-swiss-cross.mjs) and [mixed-rate](verify-swiss-mixed-bids.mjs) scripts use different source bills. Supplying the former mixed bill to the latter's Rust fixture was rejected as an unrelated invitation. With matching fixtures, the 34 native tests passed with both optional cross-runtime paths enabled. Browser readback checked Rust and TypeScript E1S and CRBX request and offer pairings. The mixed-rate test checked the native request and priced set plus separately returned E1S, 01S and CRBX parts. A combined set continues to require consistency between its manifest and its components. When individual files omit the rate, the recipient assigns the component and must verify it, especially for similar sets of positions.

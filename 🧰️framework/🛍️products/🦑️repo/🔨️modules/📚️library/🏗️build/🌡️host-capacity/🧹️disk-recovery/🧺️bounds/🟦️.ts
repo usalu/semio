@@ -5,16 +5,17 @@ import type {RunBoundV1} from "../../../../../../../../🔨️modules/🏃️pro
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {lstatEachV1} from "../../../⚡️concurrent-stat/🟦️.ts";
 import {CACHE_RUNTIME_V1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+import {workAtV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🛟️work/🟦️.ts";
 
-/** 📐️ The bounds of the writers that had none: waves, footprint logs, read verdicts, temporary directories and the files the replica overwrote (single source: the schema document of the recovery, definition `Bounds`). */
-export type DiskBoundsV1=Readonly<{version:1;waves:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;footprintLogs:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;readVerdicts:Readonly<{maximumAgeMilliseconds:number;directoryPattern:string}>;temporaryDirectories:Readonly<{minimumAgeMilliseconds:number;maximumAgeMilliseconds:number;prefix:string}>;replicaLost:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;obsoleteCodeSnapshots:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;laneCodegenLeftovers:Readonly<{maximumAgeMilliseconds:number;namePattern:string;buildDirectory:string;outputDirectory:string;maximumDepthToBuild:number;maximumDepth:number}>;testScratch:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;runRecords:RunBoundV1;landOverlays:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;compiledCache:Readonly<{maximumBytes:number;maximumAgeMilliseconds:number;minimumIdleMilliseconds:number;scratchGraceMilliseconds:number}>}>;
+/** 📐️ The bounds of the writers that had none: waves, footprint logs, read verdicts and temporary directories (single source: the schema document of the recovery, definition `Bounds`). */
+export type DiskBoundsV1=Readonly<{version:1;waves:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;footprintLogs:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;readVerdicts:Readonly<{maximumAgeMilliseconds:number;directoryPattern:string}>;temporaryDirectories:Readonly<{minimumAgeMilliseconds:number;maximumAgeMilliseconds:number;prefix:string}>;obsoleteCodeSnapshots:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;laneCodegenLeftovers:Readonly<{maximumAgeMilliseconds:number;namePattern:string;buildDirectory:string;outputDirectory:string;maximumDepthToBuild:number;maximumDepth:number}>;testScratch:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;typecheckState:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;runRecords:RunBoundV1;landOverlays:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;compiledCache:Readonly<{maximumBytes:number;maximumAgeMilliseconds:number;minimumIdleMilliseconds:number;scratchGraceMilliseconds:number}>}>;
 export const DISK_BOUNDS_V1:DiskBoundsV1=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Bounds.const)));
 
 /** 📄️ One entry of a directory a bound judges: its name, the newest write below it and the bytes it holds. */
 export type BoundEntryV1=Readonly<{name:string;newestMs:number;bytes:number}>;
 type BoundDirectoryEntryV1=BoundEntryV1&Readonly<{directory:boolean}>;
 
-/** ⏳️ Selects the entries that are expired: older than the maximum age and not among the newest `keepNewest` (waves, replica files). Pure. */
+/** ⏳️ Selects the entries that are expired: older than the maximum age and not among the newest `keepNewest` (waves, test scratch). Pure. */
 export function selectExpiredV1(entries:readonly BoundEntryV1[],now:number,bound:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>):readonly string[]{
  const newest=[...entries].sort((first,second)=>second.newestMs-first.newestMs||(first.name<second.name?-1:1));
  return newest.filter((entry,index)=>index>=bound.keepNewest&&now-entry.newestMs>bound.maximumAgeMilliseconds).map(entry=>entry.name);
@@ -86,7 +87,7 @@ export async function boundEntriesV1(directory:string,limit:number,signal?:Abort
  return rows;
 }
 
-/** 🗑️ Removes the named entries of a directory; an entry whose real path leaves the directory, a link and a name with a separator are refused, so a bound can only delete what is inside its own root. Answers the bytes removed. */
+/** 🗑️ Removes the named entries of a directory; an entry whose real path leaves the directory, a link, a name with a separator and a folder of somebody's work are refused, so a bound can only delete what is inside its own root. Answers the bytes removed. */
 export async function removeBoundEntriesV1(directory:string,names:readonly string[],entries:readonly BoundEntryV1[],dryRun:boolean):Promise<number>{
  const root=await realpath(directory).catch(()=>undefined);
  if(root===undefined)return 0;
@@ -94,7 +95,7 @@ export async function removeBoundEntriesV1(directory:string,names:readonly strin
  for(const name of names){
   if(name===""||name.includes(sep)||name==="."||name==="..")continue;
   const path=join(directory,name),info=await lstat(path).catch(()=>undefined);
-  if(info===undefined||info.isSymbolicLink())continue;
+  if(info===undefined||info.isSymbolicLink()||workAtV1(path)!==undefined)continue;
   const real=await realpath(path).catch(()=>undefined);
   if(real===undefined||!real.startsWith(root+sep))continue;
   if(!dryRun)await rm(path,{recursive:true,force:true});

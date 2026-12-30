@@ -1,6 +1,6 @@
 """🔒️ Builds `job-is-denied-the-real-store-stage`: a job's command runs under a denial of writes to the real tool store (darwin sandbox, bwrap). NOT TO BE HANDED OVER before the trial of page section 15.3. After `job-has-its-own-tool-store-stage`. Usage: python3 -I job-is-denied-the-real-store-stage.py"""
 import hashlib,json,os,shutil
-R='/Users/ueli/Documents/semio/';H='/Users/ueli/.local/share/semio/';ID='job-is-denied-the-real-store-stage';S=H+ID+'/';AFTER=['test-copies-never-publish-stage','publishing-holds-a-broken-file-stage','job-has-its-own-tool-store-stage']
+R='/Users/ueli/Documents/semio/';H='/Users/ueli/.local/share/semio/';ID='job-is-denied-the-real-store-stage';S=H+ID+'/';AFTER=['test-copies-never-publish-stage','promotion-survives-an-edit-stage','publishing-holds-a-broken-file-stage','job-has-its-own-tool-store-stage']
 B='🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/';C=B+'🌐️remote-execution/🚀️offload/🔬️checkout-test/';M=C+'👷️worker/🔒️store-denial/'
 shutil.rmtree(S,ignore_errors=True);os.makedirs(S+'base');bases={}
 sha=lambda b:hashlib.sha256(b).hexdigest()
@@ -100,4 +100,4 @@ test.skipIf(process.platform==="win32"||process.platform==="linux"&&Bun.which("b
  expect(existsSync(join(root,"beside"))).toBe(true);
 }));
 ''')
-json.dump({"version":1,"id":ID,"lane":"agent","title":"NOT TO BE HANDED OVER before its trial: a job is denied the real tool store","after":AFTER,"bases":bases,"deletes":[]},open(S+'stage.json','w'),ensure_ascii=False,indent=2);print(len(bases),'files')
+json.dump({"version":1,"id":ID,"lane":"agent","title":"NOT TO BE HANDED OVER before its trial: a job is denied the real tool store","after":['job-has-its-own-tool-store-stage'],"bases":bases,"deletes":[]},open(S+'stage.json','w'),ensure_ascii=False,indent=2);print(len(bases),'files')

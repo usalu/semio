@@ -1,0 +1,5 @@
+# Disk recovery overlay contract
+
+`reclaimOverlayVolumeV1` reads only policy, home, platform, deadline, dry-run and cancellation; its declaration had incorrectly required the wider `ReclaimRequestV1` with worktree, time and pressure fields that this function does not consume. The declaration now uses the exact `Pick` of that existing contract, so the existing recovery call need not manufacture unrelated floor or target values. Its existing emergency holder/mount checks and physical ports are unchanged. The recovery collector now checks its actual abort signal before entry and supplies it to the existing cancellation callback instead of a constant false. This does not create a new paid or held cleanup authority; it preserves the route's existing one.
+
+A neutral Ajv fixture exercises the actual writer with an already-aborted signal and verifies refusal before filesystem work (1/1). The existing overlay verdict/holder vectors pass 1/1 with 11 assertions. Targeted strict TypeScript reports zero diagnostics in `disk-recovery/🔌️real/🟦️.ts`, with 17 diagnostics in the imported closure; no full typecheck passed. No actual overlay recovery, unmount or deletion ran.

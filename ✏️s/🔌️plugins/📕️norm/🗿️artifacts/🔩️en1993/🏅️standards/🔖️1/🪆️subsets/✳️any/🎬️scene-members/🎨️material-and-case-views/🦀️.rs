@@ -76,8 +76,8 @@ fn case_card(input: &SceneInput, layout: &Layout, case: &super::model::LoadCase,
     let origin = layout.origin(&case.id);
     let count = d.member_actions.iter().filter(|a| a.load_case_id == case.id).count();
     let height = CARD_HEIGHT + ACTION_HEIGHT * count.min(MAX_ACTIONS) as f64;
-    let text = format!("{} ({}): {count} member actions", case.name, case.kind);
-    let text_de = format!("{} ({}): {count} Stabeinwirkungen", case.name, case.kind);
+    let text = format!("{} ({}): {count} member actions", case.name, super::checks::choice_en(case.kind));
+    let text_de = format!("{} ({}): {count} Stabeinwirkungen", case.name, super::checks::choice_de(case.kind));
     let top = along(&origin, &Vec3::Z, height);
     let binding = binding(input.report, &[case.id.as_str()]);
     let tone = tone_of(&binding);

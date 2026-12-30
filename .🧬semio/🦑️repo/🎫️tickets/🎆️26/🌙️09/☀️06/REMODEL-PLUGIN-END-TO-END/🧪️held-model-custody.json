@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "checks": [
+    "held",
+    "forged",
+    "sibling",
+    "expired",
+    "recheck-failure"
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Candidate Note same-block asset attach command; not implemented",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "owner",
+    "target",
+    "source"
+  ],
+  "properties": {
+    "kind": {
+      "const": "note.asset.attach.v1"
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "handle"
+      ],
+      "properties": {
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      }
+    },
+    "target": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "blockId",
+            "widget",
+            "expectedState"
+          ],
+          "properties": {
+            "blockId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "widget": {
+              "const": "note.file"
+            },
+            "expectedState": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "asset",
+                "name",
+                "mime",
+                "size"
+              ],
+              "properties": {
+                "asset": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "mime": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "blockId",
+            "widget",
+            "expectedState"
+          ],
+          "properties": {
+            "blockId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "widget": {
+              "const": "note.media"
+            },
+            "expectedState": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "asset",
+                "name",
+                "mime",
+                "media"
+              ],
+              "properties": {
+                "asset": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "mime": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "media": {
+                  "enum": [
+                    "audio",
+                    "video"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "handle",
+        "size",
+        "sha256",
+        "mime",
+        "name"
+      ],
+      "properties": {
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 135275
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "mime": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200,
+          "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "widget": {
+                "const": "note.media"
+              }
+            },
+            "type": "object"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "properties": {
+              "mime": {
+                "pattern": "^(audio/[a-z0-9!#$&^_.+-]+|video/(?!mp2t$)[a-z0-9!#$&^_.+-]+)$",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,8 +1,9 @@
 //! 🧩️ Joint plate and foundation block tests: the worked examples of the showcase match the python oracle (`🔮️oracles/🧩️plate-and-foundation`, closed forms with the third-party blue-prints Table 3.4), the failing variants raise remedies and the unit group follows the rows.
 
+use crate::undeclared_reads_tests::undeclared_reads;
 use crate::{check_full_steel_structure, En1993Units};
 use semio_s_artifact_norm_en1993_model::En1993Snapshot;
-use semio_s_plugin_norm_compliance::incremental_evaluation::{audit_reads, evaluate_units, UnitSource};
+use semio_s_plugin_norm_compliance::incremental_evaluation::{evaluate_units, UnitSource};
 use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus};
 
 fn find<'a>(report: &'a CheckReport, id: &str) -> &'a CheckResult {
@@ -20,15 +21,15 @@ fn report(doc: &En1993Snapshot) -> CheckReport {
 #[test]
 fn joint_plates_and_foundation_blocks_match_the_python_oracle() {
     let r = report(&En1993Snapshot::special_parts_showcase());
-    close(find(&r, "en1993.1-8.3.6.plate.plate-fin").utilization, 0.17313159394726949, "fin plate bolt group, F_b,Ed 16.29 kN against F_v,Rd 94.08 kN");
-    close(find(&r, "en1993.1-8.3.10.plateblock.plate-fin").utilization, 0.09655020269893688, "fin plate block tearing, V_eff,2,Rd 310.72 kN");
-    close(find(&r, "en1993.1-8.4.5.plateweld.plate-fin").utilization, 0.08193987728634466, "fin plate weld, directional method");
+    close(find(&r, "en1993.1-8.3.6.plate.plate-fin").utilization, 0.43571162590739576, "fin plate bolt group, V_Ed = 1.35 x 30 + 1.5 x 23.333 = 75.5 kN, F_b,Ed 40.99 kN against F_v,Rd 94.08 kN");
+    close(find(&r, "en1993.1-8.3.10.plateblock.plate-fin").utilization, 0.2429830676222795, "fin plate block tearing, V_eff,2,Rd 310.72 kN");
+    close(find(&r, "en1993.1-8.4.5.plateweld.plate-fin").utilization, 0.2062139921726793, "fin plate weld, directional method");
     close(find(&r, "en1993.1-8.3.6.plate.plate-flange").utilization, 0.6355307444352929, "flange cover bolts under F = M/(h - t_f) = 358.74 kN");
     close(find(&r, "en1993.1-1.6.2.3.platenet.plate-flange").utilization, 0.4854026416854391, "flange cover net section");
     close(find(&r, "en1993.1-8.6.2.grout.block-bp").utilization, 0.5, "grout thickness 30 mm against 0.2 min(a, b) = 60 mm");
     close(find(&r, "en1993.1-8.6.2.bearing.block-bp").utilization, 0.24265348438827505, "base plate bearing, f_jd = 40 MPa with k_j = 3");
     close(find(&r, "en1993.1-8.6.2.anchort.block-bp").utilization, 0.12295404469625433, "anchor tension T = 50 kN on two M24 8.8");
-    close(find(&r, "en1993.1-8.6.2.anchorv.block-bp").utilization, 0.26772251667732794, "anchor shear without friction, alpha_b = 0.248");
+    close(find(&r, "en1993.1-8.6.2.anchorv.block-bp").utilization, 0.7615881892361789, "anchor shear without friction, alpha_b = 0.248, with the tension of the same anchors over 1.4");
     close(find(&r, "en1993.1-8.6.2.cbend.block-bp").utilization, 0.16513007058341486, "c-strip, c = 51.6 mm, required c = 8.52 mm from (17 + 2c)(240 + 2c) = 8750 mm2, t_p,req 4.95 mm of 30 mm");
     close(find(&r, "en1993.1-8.6.2.tbend.block-bp").utilization, 0.12295404469625433, "T-stub without prying, mode 3 governs at F_T,3 = 406.7 kN");
     close(find(&r, "en1993.1-8.6.2.mjrd.block-bp").utilization, 0.3592883216923917, "M_j,Rd = 167.0 kNm on the block");
@@ -106,8 +107,21 @@ fn the_unit_fold_equals_the_full_evaluation_and_the_plate_units_declare_their_re
     let doc = En1993Snapshot::special_parts_showcase();
     assert_eq!(evaluate_units::<En1993Units>(&doc), check_full_steel_structure(&doc));
     let units = <En1993Units as UnitSource>::units(&doc);
-    for unit in units.iter().filter(|u| format!("{:?}", u.id).contains("jointPlates") || format!("{:?}", u.id).contains("foundationBlocks")) {
-        assert_eq!(audit_reads(unit, &doc), Vec::<String>::new(), "undeclared reads of {:?}", unit.id);
-    }
+    let units: Vec<_> = units.into_iter().filter(|u| format!("{:?}", u.id).contains("jointPlates") || format!("{:?}", u.id).contains("foundationBlocks")).collect();
+    assert_eq!(undeclared_reads(&units, &doc), Vec::<String>::new());
     assert!(units.iter().any(|u| format!("{:?}", u.id).contains("jointPlates")) && units.iter().any(|u| format!("{:?}", u.id).contains("foundationBlocks")));
+}
+
+/// 🧾️ The plates combine the characteristic joint rows by EN 1990 Eq. 6.10 as the bolt check of the same joint does and cite its factors; an entered design moment or base normal force cites none.
+#[test]
+fn plates_combine_the_joint_actions_and_leave_entered_design_effects_alone() {
+    let r = report(&En1993Snapshot::special_parts_showcase());
+    let factors = |id: &str| find(&r, id).ndps().iter().filter(|n| n.starts_with("ndp.en1990.")).count();
+    for id in ["en1993.1-8.3.6.plate.plate-fin", "en1993.1-8.3.10.plateblock.plate-fin", "en1993.1-8.4.5.plateweld.plate-fin", "en1993.1-8.3.6.plate.plate-web", "en1993.1-8.6.2.anchorv.block-bp"] {
+        assert!(factors(id) > 0, "{id} cites the action factors");
+    }
+    for id in ["en1993.1-8.3.6.plate.plate-flange", "en1993.1-1.6.2.3.platenet.plate-flange", "en1993.1-8.6.2.bearing.block-bp", "en1993.1-8.6.2.anchort.block-bp"] {
+        assert_eq!(factors(id), 0, "{id} uses an entered design effect");
+    }
+    close(find(&r, "en1993.1-8.6.2.anchorv.block-bp").computed.value, 1.35 * 30_000.0 + 1.5 * 23_333.0, "V_Ed of the anchors");
 }

@@ -278,7 +278,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   const storedNumber = Number(value);
   const shownText = (stored: number): string => (factor == null ? (component.precision == null ? formatUiNumber(stored) : formatUiNumberFixed(stored, component.precision)) : uiNumberDisplayText(stored, factor, component.precision));
   const { i18n } = useUiTranslation();
-  const localized = (text: string) => (component.kind === "number" ? uiNumberLocaleText(text, i18n.language) : text);
+  const localized = (text: string) => (component.kind === "number" && i18n.language ? uiNumberLocaleText(text, i18n.language) : text);
   const localizedIdle = (text: string | null) => (text === null ? null : localized(text));
   const published = localized(factor != null && value.trim() !== "" && Number.isFinite(storedNumber) ? shownText(storedNumber) : textForPublication(value));
   const [refusal, setRefusal] = useState<{ readonly message: string | null } | null>(null);
@@ -405,6 +405,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
    * then the detent within tolerance, page keys the adjacent detent (`snaps`) else ten steps, Home/End a bound the field has —
    * staged in the draft of a blur-committed field, offered on the lane of a continuous one. */
   const lawKey = (event: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>): boolean => {
+    if (event.nativeEvent.isComposing) return false;
     const typed = Number(uiNumberStoredText(commitOnBlur ? draft : (event.target as HTMLInputElement).value));
     const key = component.kind === "number" ? uiNumberFieldKey(event.key, event.shiftKey, component.min, component.max) : null;
     if (key === null || !Number.isFinite(typed)) return false;
@@ -545,7 +546,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     <Input
       id={controlDomId(context, record)}
       data-ui-node-id={record.id} data-ui-node-key={record.key} data-draft-dirty={commitOnBlur && draft !== published ? "true" : undefined}
-      role={provider ? "combobox" : undefined}
+      role={component.kind === "number" ? "spinbutton" : provider ? "combobox" : undefined}
       aria-autocomplete={provider ? "list" : undefined}
       aria-expanded={provider ? !!completion : undefined}
       aria-controls={completion ? completionListId : undefined}
@@ -560,7 +561,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       type={inputType}
       inputMode={component.kind === "number" ? "decimal" : undefined}
       autoComplete={AUTOFILL_TOKENS[component.kind ?? "text"]}
-      {...(component.kind === "number" ? { role: "spinbutton", "aria-valuenow": value.trim() !== "" && Number.isFinite(storedNumber) ? shown(storedNumber) : undefined, "aria-valuemin": shown(component.min), "aria-valuemax": shown(component.max) } : {})}
+      {...(component.kind === "number" ? { "aria-valuenow": value.trim() !== "" && Number.isFinite(storedNumber) ? shown(storedNumber) : undefined, "aria-valuemin": shown(component.min), "aria-valuemax": shown(component.max) } : {})}
       className={context.tableCellId === record.id ? "min-h-0 w-full min-w-0 py-0" : "min-h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"}
       value={idlePresentation ?? (commitOnBlur ? draft : typing ?? published)}
       placeholder={idlePresentation != null ? undefined : component.placeholder ?? undefined}

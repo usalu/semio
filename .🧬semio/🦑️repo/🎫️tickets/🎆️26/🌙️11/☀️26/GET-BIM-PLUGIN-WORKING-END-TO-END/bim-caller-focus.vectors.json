@@ -1,0 +1,6 @@
+[
+  { "name": "caller cannot reverse host order", "actual": ["plan-a", "plan-b"], "caller": ["plan-b", "plan-a"], "expected": ["plan-a", "plan-b"] },
+  { "name": "caller cannot create missing host history", "actual": null, "caller": ["plan-b"], "expected": null },
+  { "name": "caller cannot clear host history", "actual": ["plan-a"], "caller": [], "expected": ["plan-a"] },
+  { "name": "caller cannot inject a different owner", "actual": ["plan-a"], "caller": ["other::plan"], "expected": ["plan-a"] }
+]

@@ -1,0 +1,155 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧱️entities/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧱️entities/🦀️.rs
+@@ -131,6 +131,20 @@
+         Set sun_exposed: bool,
+         Set wind_exposed: bool,
+         Set multiplier: u32,
++    }
++}
++
++row_patch! {
++    /// 🚪 Sparse patch over one [`Door`] row.
++    DoorPatch for crate::model::Door {
++        key id: crate::model::EntityId;
++        Set name: String,
++        Set surface_id: crate::model::EntityId,
++        Set construction_id: crate::model::EntityId,
++        Set area_m2: f64,
++        Set height_m: f64,
++        Set sill_height_m: f64,
++        Set vertices_m: Vec<[f64; 3]>,
+     }
+ }
+ 
+@@ -624,6 +638,7 @@
+         Coll spaces: SpacePatch,
+         Coll surfaces: SurfacePatch,
+         Coll fenestrations: FenestrationPatch,
++        Coll doors: DoorPatch,
+         Coll materials: MaterialPatch,
+         Coll glazing_materials: GlazingMaterialPatch,
+         Coll gas_materials: GasMaterialPatch,
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧳️state/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧳️state/🦀️.rs
+@@ -80,6 +80,18 @@
+  pub vertices_m: SealedShared<Vec<[f64; 3]>>,
+ }
+ 
++/// 🚪 Original Door fields retain independent immutable payload authorities.
++pub struct StateDoor {
++ pub id: EntityId,
++ pub name: SealedShared<String>,
++ pub surface_id: EntityId,
++ pub construction_id: EntityId,
++ pub area_m2: f64,
++ pub height_m: f64,
++ pub sill_height_m: f64,
++ pub vertices_m: SealedShared<Vec<[f64; 3]>>,
++}
++
+ /// 🧱️ Original Material fields retain independent immutable payload authorities.
+ pub struct StateMaterial {
+  pub id: EntityId,
+@@ -506,7 +518,7 @@
+ });
+ state_group!(ModelGeometryState{
+  zones:PersistentList<StateZone>,spaces:PersistentList<StateSpace>,surfaces:PersistentList<StateSurface>,
+- fenestrations:PersistentList<StateFenestration>,shading_surfaces:PersistentList<StateShadingSurface>,
++ fenestrations:PersistentList<StateFenestration>,doors:PersistentList<StateDoor>,shading_surfaces:PersistentList<StateShadingSurface>,
+  space_lists:PersistentList<StateSpaceList>,thermal_enclosures:PersistentList<StateThermalEnclosure>,adjacency_pairs:PersistentList<StateAdjacencyPair>,
+ });
+ state_group!(ModelMaterialState{
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧳️state/👁️read/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧳️state/👁️read/🦀️.rs
+@@ -11,6 +11,7 @@
+  pub spaces:&'a PersistentList<StateSpace>,
+  pub surfaces:&'a PersistentList<StateSurface>,
+  pub fenestrations:&'a PersistentList<StateFenestration>,
++ pub doors:&'a PersistentList<StateDoor>,
+  pub shading_surfaces:&'a PersistentList<StateShadingSurface>,
+  pub space_lists:&'a PersistentList<StateSpaceList>,
+  pub thermal_enclosures:&'a PersistentList<StateThermalEnclosure>,
+@@ -60,6 +61,7 @@
+  spaces:&state.geometry.spaces,
+  surfaces:&state.geometry.surfaces,
+  fenestrations:&state.geometry.fenestrations,
++ doors:&state.geometry.doors,
+  shading_surfaces:&state.geometry.shading_surfaces,
+  space_lists:&state.geometry.space_lists,
+  thermal_enclosures:&state.geometry.thermal_enclosures,
+@@ -150,6 +152,7 @@
+  pub spaces:Rows<'a,StateSpace,Space>,
+  pub surfaces:Rows<'a,StateSurface,Surface>,
+  pub fenestrations:Rows<'a,StateFenestration,Fenestration>,
++ pub doors:Rows<'a,StateDoor,Door>,
+  pub shading_surfaces:Rows<'a,StateShadingSurface,ShadingSurface>,
+  pub materials:Rows<'a,StateMaterial,Material>,
+  pub glazing_materials:Rows<'a,StateGlazingMaterial,GlazingMaterial>,
+@@ -175,6 +178,7 @@
+   spaces:Rows::over(self.spaces,fault),
+   surfaces:Rows::over(self.surfaces,fault),
+   fenestrations:Rows::over(self.fenestrations,fault),
++  doors:Rows::over(self.doors,fault),
+   shading_surfaces:Rows::over(self.shading_surfaces,fault),
+   materials:Rows::over(self.materials,fault),
+   glazing_materials:Rows::over(self.glazing_materials,fault),
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧳️state/🔺️diff/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧳️state/🔺️diff/🦀️.rs
+@@ -55,6 +55,15 @@
+  fin_depth_m:f64,
+  fin_offset_m:f64,
+  glazing_construction_id:SealedShared<Option<EntityId>>,
++ vertices_m:SealedShared<Vec<[f64; 3]>>,
++});
++state_patch!(StateDoorPatch,state_door_fields for StateDoor {
++ name:SealedShared<String>,
++ surface_id:EntityId,
++ construction_id:EntityId,
++ area_m2:f64,
++ height_m:f64,
++ sill_height_m:f64,
+  vertices_m:SealedShared<Vec<[f64; 3]>>,
+ });
+ state_patch!(StateMaterialPatch,state_material_fields for StateMaterial {
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧳️state/🪡️fields/🔎️key/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧳️state/🪡️fields/🔎️key/🦀️.rs
+@@ -7,7 +7,7 @@
+ /// 🪪️ The collection's declared row type supplies its fixed native identifier.
+ pub trait EntityRow:RetireOwned+Send+Sync{fn entity_id(&self)->u32;}
+ macro_rules! entity_rows{($($row:ident),* $(,)?)=>{$(impl EntityRow for crate::$row{fn entity_id(&self)->u32{self.id.0}})*};}
+-entity_rows!(StateZone,StateSpace,StateSurface,StateFenestration,StateMaterial,StateGlazingMaterial,StateGasMaterial,StateConstruction,StatePeopleGain,StateLightingGain,StateEquipmentGain,StateThermostat,StateIdealLoadsSystem,StateHumidistat,StateSetpointManager,StateZoneEquipmentAssignment,StateModelAirLoop,StateAirSystemDesign,StatePlantLoopConfig,StateOutdoorAirSystem,StateShadingSurface,StateSpaceList,StateThermalEnclosure,StateMechanicalVentilation,StateElectricalLoadCenter,StatePvSystemAssignment,StateBatteryAssignment,StateShwSystemConfig,StateSolarThermalConfig,StateRefrigerationConfig,StateWaterSystemConfig,StateFaultDefinition,StateSizingObject,StateDaylightZoneConfig,StateInfiltration);
++entity_rows!(StateZone,StateSpace,StateSurface,StateFenestration,StateDoor,StateMaterial,StateGlazingMaterial,StateGasMaterial,StateConstruction,StatePeopleGain,StateLightingGain,StateEquipmentGain,StateThermostat,StateIdealLoadsSystem,StateHumidistat,StateSetpointManager,StateZoneEquipmentAssignment,StateModelAirLoop,StateAirSystemDesign,StatePlantLoopConfig,StateOutdoorAirSystem,StateShadingSurface,StateSpaceList,StateThermalEnclosure,StateMechanicalVentilation,StateElectricalLoadCenter,StatePvSystemAssignment,StateBatteryAssignment,StateShwSystemConfig,StateSolarThermalConfig,StateRefrigerationConfig,StateWaterSystemConfig,StateFaultDefinition,StateSizingObject,StateDaylightZoneConfig,StateInfiltration);
+ 
+ impl EntityRow for crate::StateRoomAirModelAssignment{fn entity_id(&self)->u32{self.zone_id.0}}
+ 
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧬️original/🌱️genesis/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧬️original/🌱️genesis/🦀️.rs
+@@ -70,7 +70,7 @@
+   7=>seal!(run_period,crate::calendar::RunPeriod,crate::calendar::RunPeriod{start_month:1,start_day:1,end_month:12,end_day:31,year:2026}),
+   8=>seal!(schedules,StateScheduleSet,StateScheduleSet{constants:PersistentList::default(),daily:PersistentList::default(),weekly:PersistentList::default(),annual:PersistentList::default(),time_series:PersistentList::default()}),
+   9=>seal!(identity,ModelIdentityState,ModelIdentityState{name:fields.name.take().ok_or_else(invalid)?,version:fields.version.take().ok_or_else(invalid)?,site:fields.site.take().ok_or_else(invalid)?,ground_temperature:fields.ground.take().ok_or_else(invalid)?,run_period:fields.run_period.take().ok_or_else(invalid)?}),
+-  10=>seal!(geometry,ModelGeometryState,ModelGeometryState{zones:PersistentList::default(),spaces:PersistentList::default(),surfaces:PersistentList::default(),fenestrations:PersistentList::default(),shading_surfaces:PersistentList::default(),space_lists:PersistentList::default(),thermal_enclosures:PersistentList::default(),adjacency_pairs:PersistentList::default()}),
++  10=>seal!(geometry,ModelGeometryState,ModelGeometryState{zones:PersistentList::default(),spaces:PersistentList::default(),surfaces:PersistentList::default(),fenestrations:PersistentList::default(),doors:PersistentList::default(),shading_surfaces:PersistentList::default(),space_lists:PersistentList::default(),thermal_enclosures:PersistentList::default(),adjacency_pairs:PersistentList::default()}),
+   11=>seal!(materials,ModelMaterialState,ModelMaterialState{materials:PersistentList::default(),glazing_materials:PersistentList::default(),gas_materials:PersistentList::default(),constructions:PersistentList::default()}),
+   12=>seal!(loads,ModelLoadState,ModelLoadState{people:PersistentList::default(),lighting:PersistentList::default(),equipment:PersistentList::default(),infiltrations:PersistentList::default(),mechanical_ventilations:PersistentList::default(),daylight_zones:PersistentList::default(),room_air_models:PersistentList::default()}),
+   13=>seal!(controls,ModelControlState,ModelControlState{thermostats:PersistentList::default(),humidistats:PersistentList::default(),setpoint_managers:PersistentList::default(),ideal_loads:PersistentList::default(),zone_equipment:PersistentList::default()}),
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🌳️structure/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🌳️structure/🦀️.rs
+@@ -32,6 +32,7 @@
+                 ("spaces", model.spaces.len()),
+                 ("surfaces", model.surfaces.len()),
+                 ("fenestrations", model.fenestrations.len()),
++                ("doors", model.doors.len()),
+                 ("shadingSurfaces", model.shading_surfaces.len()),
+                 ("spaceLists", model.space_lists.len()),
+                 ("thermalEnclosures", model.thermal_enclosures.len()),
+@@ -94,7 +95,8 @@
+         "zones" => ("Zones", "Zonen"),
+         "spaces" => ("Spaces", "Räume"),
+         "surfaces" => ("Surfaces", "Flächen"),
+-        "fenestrations" => ("Windows and doors", "Öffnungen"),
++        "fenestrations" => ("Windows", "Fenster"),
++        "doors" => ("Doors", "Türen"),
+         "shadingSurfaces" => ("Shading surfaces", "Verschattungsflächen"),
+         "spaceLists" => ("Space lists", "Raumlisten"),
+         "thermalEnclosures" => ("Thermal enclosures", "Thermische Hüllen"),

@@ -1,0 +1,3 @@
+# Frozen scoped projection module — 29 December
+
+The held 1da92ba12605 source and the live checkout both declare unconditional #[path = "📌️scoped/🦀️.rs"] mod scoped at 🔌️plugin/🧵️instance/🖼️render/📥️staging/🪟️projections/🦀️.rs:17–19. Neither directory contains 📌️scoped, and the declaration has no generated OUT_DIR include or cfg. The function is used in production at :274. A bounded plugin source search found uses and tests but no other native authored definition of admit_mounted_panel_refresh. Thus the frozen cut has a real missing module; no live repair was visible at the time checked. No source was changed or build run.

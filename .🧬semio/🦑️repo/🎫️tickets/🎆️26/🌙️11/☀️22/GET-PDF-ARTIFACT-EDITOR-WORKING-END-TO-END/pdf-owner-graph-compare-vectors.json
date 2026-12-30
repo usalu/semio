@@ -1,0 +1,1184 @@
+{
+  "base": {
+    "schema": "semio.pdf.owner-snapshot/v1",
+    "graph": {
+      "variant": {
+        "manifest": "owner/Cargo.toml",
+        "alternatePackage": "pdf",
+        "apps": [
+          "s.stdio.pdf@1.7/*#editor"
+        ]
+      },
+      "playground": {
+        "app": "s.stdio.pdf@1.7/*#editor"
+      },
+      "descriptor": {},
+      "factory": {
+        "receipts": []
+      },
+      "authored": {
+        "nativeCodecs": []
+      },
+      "trusted": {
+        "nativeCodecs": []
+      },
+      "closure": [
+        {
+          "pluginId": "stdio"
+        },
+        {
+          "pluginId": "stdio-pdf"
+        }
+      ]
+    },
+    "orderedDescriptorAppIds": [
+      "s.stdio.pdf@1.7/*#editor",
+      "viewer"
+    ],
+    "build": {
+      "manifestPath": "owner/Cargo.toml",
+      "package": {
+        "name": "pdf"
+      },
+      "lib": {
+        "path": "owner.rs"
+      },
+      "features": {
+        "default": [
+          "a"
+        ]
+      },
+      "dependencies": {
+        "lib": {
+          "features": [
+            "a"
+          ]
+        }
+      },
+      "owners": [
+        {
+          "id": "stdio",
+          "root": "a.rs"
+        },
+        {
+          "id": "stdio-pdf",
+          "root": "b.rs"
+        }
+      ]
+    }
+  },
+  "vectors": [
+    {
+      "before": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "after": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "expected": true
+    },
+    {
+      "before": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "after": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "new.rs"
+            }
+          ]
+        }
+      },
+      "expected": false
+    },
+    {
+      "before": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "after": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "b"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "expected": false
+    },
+    {
+      "before": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "after": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "b"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "expected": false
+    },
+    {
+      "before": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "after": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "viewer",
+          "s.stdio.pdf@1.7/*#editor"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "expected": false
+    },
+    {
+      "before": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "after": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio-pdf"
+            },
+            {
+              "pluginId": "stdio"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            },
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            }
+          ]
+        }
+      },
+      "expected": false
+    },
+    {
+      "before": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "after": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "different"
+            ]
+          },
+          "playground": {
+            "app": "different"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "different",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "expected": false
+    },
+    {
+      "before": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "owner.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "after": {
+        "schema": "semio.pdf.owner-snapshot/v1",
+        "graph": {
+          "variant": {
+            "manifest": "owner/Cargo.toml",
+            "alternatePackage": "pdf",
+            "apps": [
+              "s.stdio.pdf@1.7/*#editor"
+            ]
+          },
+          "playground": {
+            "app": "s.stdio.pdf@1.7/*#editor"
+          },
+          "descriptor": {},
+          "factory": {
+            "receipts": []
+          },
+          "authored": {
+            "nativeCodecs": []
+          },
+          "trusted": {
+            "nativeCodecs": []
+          },
+          "closure": [
+            {
+              "pluginId": "stdio"
+            },
+            {
+              "pluginId": "stdio-pdf"
+            }
+          ]
+        },
+        "orderedDescriptorAppIds": [
+          "s.stdio.pdf@1.7/*#editor",
+          "viewer"
+        ],
+        "build": {
+          "manifestPath": "owner/Cargo.toml",
+          "package": {
+            "name": "pdf"
+          },
+          "lib": {
+            "path": "moved.rs"
+          },
+          "features": {
+            "default": [
+              "a"
+            ]
+          },
+          "dependencies": {
+            "lib": {
+              "features": [
+                "a"
+              ]
+            }
+          },
+          "owners": [
+            {
+              "id": "stdio",
+              "root": "a.rs"
+            },
+            {
+              "id": "stdio-pdf",
+              "root": "b.rs"
+            }
+          ]
+        }
+      },
+      "expected": false
+    }
+  ]
+}

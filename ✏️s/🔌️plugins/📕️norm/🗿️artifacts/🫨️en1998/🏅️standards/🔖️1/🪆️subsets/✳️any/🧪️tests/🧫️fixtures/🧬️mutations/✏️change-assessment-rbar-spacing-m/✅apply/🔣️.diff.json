@@ -50,7 +50,10 @@
           "shearCrackingBeforeYield": null,
           "shearForceDemandN": null,
           "intermediateSteelAreaM2": null,
-          "analysisMethod": null
+          "analysisMethod": null,
+          "retrofitChordRotationYieldRad": null,
+          "retrofitChordRotationUltimateRad": null,
+          "retrofitCapacitySource": null
         }
       }
     ]

@@ -1,0 +1,101 @@
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⌨️roving/🟦️.ts b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⌨️roving/🟦️.ts
+index e41a924..dc35050 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⌨️roving/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⌨️roving/🟦️.ts
+@@ -1,8 +1,8 @@
+ /** 🌳️ One visible tree row as the keyboard pattern sees it. */
+ export type TreeNavRowV1 = Readonly<{ level: number; expanded: boolean | undefined }>;
+ 
+-/** ⌨️ What a key does in the WAI-ARIA tree pattern: move focus to a row, or activate (click) a row to fold, unfold or open it. */
+-export type TreeNavIntentV1 = Readonly<{ kind: "focus"; index: number }> | Readonly<{ kind: "click"; index: number }>;
++/** ⌨️ What a key does in the WAI-ARIA tree pattern: move focus to a row, fold or unfold it without selecting it, or activate (click) it. */
++export type TreeNavIntentV1 = Readonly<{ kind: "focus" | "fold" | "click"; index: number }>;
+ 
+ export function treeNavigateV1(key: string, rows: readonly TreeNavRowV1[], current: number): TreeNavIntentV1 | null {
+   if (rows.length === 0 || current < 0 || current >= rows.length) return null;
+@@ -13,11 +13,11 @@ export function treeNavigateV1(key: string, rows: readonly TreeNavRowV1[], curre
+     case "Home": return { kind: "focus", index: 0 };
+     case "End": return { kind: "focus", index: rows.length - 1 };
+     case "ArrowRight":
+-      if (row.expanded === false) return { kind: "click", index: current };
++      if (row.expanded === false) return { kind: "fold", index: current };
+       if (row.expanded === true && current + 1 < rows.length && rows[current + 1]!.level > row.level) return { kind: "focus", index: current + 1 };
+       return null;
+     case "ArrowLeft": {
+-      if (row.expanded === true) return { kind: "click", index: current };
++      if (row.expanded === true) return { kind: "fold", index: current };
+       for (let index = current - 1; index >= 0; index--) if (rows[index]!.level < row.level) return { kind: "focus", index };
+       return null;
+     }
+@@ -112,6 +112,11 @@ export function handleTreeKeyDownV1(root: Element, event: Pick<KeyboardEvent, "k
+     element.click();
+     return true;
+   }
++  if (intent.kind === "fold") {
++    const disclosure = [...element.querySelectorAll<HTMLElement>("button[aria-expanded]")].find((button) => button.closest(ROW_SELECTOR) === element);
++    (disclosure ?? element).click();
++    return true;
++  }
+   applyRovingTabindexV1(root, element);
+   element.focus();
+   return true;
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/⌨️roving-tabindex.tsx b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/⌨️roving-tabindex.tsx
+index fdb7133..690da22 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/⌨️roving-tabindex.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/⌨️roving-tabindex.tsx
+@@ -1,4 +1,5 @@
+ import { cleanup, fireEvent, render, screen } from "@semio-tech/ui-react/test";
++import * as React from "react";
+ import { afterEach, describe, expect, it } from "vitest";
+ import { applyRovingTabindexV1, handleTreeKeyDownV1, treeNavigateV1 } from "../⌨️roving/🟦️.ts";
+ import rovingVectors from "./🧫️fixtures/⌨️roving/🔣️.json";
+@@ -14,9 +15,9 @@ describe("treeNavigateV1", () => {
+     expect(treeNavigateV1("End", rows, 0)).toEqual({ kind: "focus", index: 2 });
+   });
+   it("Right unfolds a collapsed row or enters an expanded one; Left folds or climbs to the parent", () => {
+-    expect(treeNavigateV1("ArrowRight", rows, 2)).toEqual({ kind: "click", index: 2 });
++    expect(treeNavigateV1("ArrowRight", rows, 2)).toEqual({ kind: "fold", index: 2 });
+     expect(treeNavigateV1("ArrowRight", rows, 0)).toEqual({ kind: "focus", index: 1 });
+-    expect(treeNavigateV1("ArrowLeft", rows, 0)).toEqual({ kind: "click", index: 0 });
++    expect(treeNavigateV1("ArrowLeft", rows, 0)).toEqual({ kind: "fold", index: 0 });
+     expect(treeNavigateV1("ArrowLeft", rows, 1)).toEqual({ kind: "focus", index: 0 });
+     expect(treeNavigateV1("Enter", rows, 1)).toEqual({ kind: "click", index: 1 });
+     expect(treeNavigateV1("x", rows, 1)).toBeNull();
+@@ -46,6 +47,28 @@ describe("roving tabindex on a real tree", () => {
+     expect(document.activeElement).toBe(rows[0]);
+   });
+ 
++  it("folds and unfolds an activatable row through its disclosure without activating it", () => {
++    const activated: string[] = [];
++    const Row = () => {
++      const [open, setOpen] = React.useState(true);
++      return (
++        <div role="tree" onKeyDown={(event) => { handleTreeKeyDownV1(event.currentTarget, event.nativeEvent); }}>
++          <div role="treeitem" aria-level={1} aria-expanded={open} onClick={() => activated.push("row")}>
++            <button type="button" aria-label="fold" aria-expanded={open} onClick={(event) => { event.stopPropagation(); setOpen(!open); }} />
++          </div>
++        </div>
++      );
++    };
++    render(<Row />);
++    const row = screen.getByRole("treeitem");
++    row.focus();
++    fireEvent.keyDown(row, { key: "ArrowLeft" });
++    expect(row.getAttribute("aria-expanded")).toBe("false");
++    fireEvent.keyDown(row, { key: "ArrowRight" });
++    expect(row.getAttribute("aria-expanded")).toBe("true");
++    expect(activated).toEqual([]);
++  });
++
+   it("ignores keys that land inside a row's own controls", () => {
+     const view = render(<div role="tree" onKeyDown={(event) => { handleTreeKeyDownV1(event.currentTarget, event.nativeEvent); }}><div role="treeitem" aria-level={1}><input aria-label="name" /></div><div role="treeitem" aria-level={1} /></div>);
+     const input = view.container.querySelector("input")!;
+@@ -74,7 +97,7 @@ describe("treeNavigateV1 against the neutral vectors the Rust twin also answers"
+         const rows = visibleRows(tree, expanded);
+         const intent = treeNavigateV1(step.key!, rows, rows.findIndex((row) => row.id === focus));
+         if (intent?.kind === "focus") focus = rows[intent.index]!.id;
+-        if (intent?.kind === "click") {
++        if (intent?.kind === "click" || intent?.kind === "fold") {
+           const id = rows[intent.index]!.id;
+           focus = id;
+           if (rows[intent.index]!.expanded !== undefined && !expanded.delete(id)) expanded.add(id);

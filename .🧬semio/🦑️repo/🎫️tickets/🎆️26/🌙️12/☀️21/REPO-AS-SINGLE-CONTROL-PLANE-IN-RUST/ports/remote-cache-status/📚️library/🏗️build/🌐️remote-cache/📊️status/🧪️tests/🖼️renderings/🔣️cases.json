@@ -1,0 +1,256 @@
+{
+ "cases": [
+  {
+   "name": "read-only without a credential",
+   "contract": {
+    "version": 1,
+    "endpoint": "http://10.0.0.2:8080",
+    "instance": "main",
+    "access": "read-only",
+    "upload": true,
+    "compression": true,
+    "download": "toplevel",
+    "timeoutSeconds": 30,
+    "retries": 3,
+    "auth": {
+     "tokenEnvironment": "SEMIO_REMOTE_CACHE_TOKEN"
+    }
+   },
+   "token": false,
+   "signed": false,
+   "renderings": {
+    "nx": {
+     "mechanism": "nx-environment",
+     "applied": [
+      "NX_SELF_HOSTED_REMOTE_CACHE_SERVER=http://10.0.0.2:8080/main"
+     ],
+     "unsupported": [
+      "compression",
+      "download",
+      "timeoutSeconds",
+      "retries"
+     ],
+     "uploadEnforcedBy": "server"
+    },
+    "bazel": {
+     "mechanism": "bazel-flags",
+     "applied": [
+      "--remote_cache=http://10.0.0.2:8080/main",
+      "--remote_instance_name=main",
+      "--noremote_upload_local_results",
+      "--remote_cache_compression",
+      "--remote_download_outputs=toplevel",
+      "--remote_timeout=30s",
+      "--remote_retries=3"
+     ],
+     "unsupported": [],
+     "uploadEnforcedBy": "client"
+    },
+    "semio": {
+     "mechanism": "semio-engine",
+     "applied": [
+      "url=http://10.0.0.2:8080/main",
+      "upload=false",
+      "timeoutSeconds=30",
+      "retries=3"
+     ],
+     "unsupported": [
+      "compression",
+      "download"
+     ],
+     "uploadEnforcedBy": "client"
+    }
+   }
+  },
+  {
+   "name": "read-write with an operator token on IPv6",
+   "contract": {
+    "version": 1,
+    "endpoint": "http://[fd00::2]:8080",
+    "instance": "main",
+    "access": "read-write",
+    "upload": true,
+    "compression": false,
+    "download": "toplevel",
+    "timeoutSeconds": 30,
+    "retries": 3,
+    "auth": {
+     "tokenEnvironment": "SEMIO_REMOTE_CACHE_TOKEN"
+    }
+   },
+   "token": true,
+   "signed": false,
+   "renderings": {
+    "nx": {
+     "mechanism": "nx-environment",
+     "applied": [
+      "NX_SELF_HOSTED_REMOTE_CACHE_SERVER=http://[fd00::2]:8080/main",
+      "NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN=<redacted>"
+     ],
+     "unsupported": [
+      "compression",
+      "download",
+      "timeoutSeconds",
+      "retries"
+     ],
+     "uploadEnforcedBy": "none"
+    },
+    "bazel": {
+     "mechanism": "bazel-flags",
+     "applied": [
+      "--remote_cache=http://[fd00::2]:8080/main",
+      "--remote_instance_name=main",
+      "--remote_upload_local_results",
+      "--noremote_cache_compression",
+      "--remote_download_outputs=toplevel",
+      "--remote_timeout=30s",
+      "--remote_retries=3",
+      "--credential_helper=fd00::2=<tmp>/remote-cache-credentials.sh"
+     ],
+     "unsupported": [],
+     "uploadEnforcedBy": "none"
+    },
+    "semio": {
+     "mechanism": "semio-engine",
+     "applied": [
+      "url=http://[fd00::2]:8080/main",
+      "upload=true",
+      "timeoutSeconds=30",
+      "retries=3"
+     ],
+     "unsupported": [
+      "compression",
+      "download"
+     ],
+     "uploadEnforcedBy": "none"
+    }
+   }
+  },
+  {
+   "name": "signed by the identity of the machine",
+   "contract": {
+    "version": 1,
+    "endpoint": "http://10.0.0.2:8080",
+    "instance": "main",
+    "access": "read-write",
+    "upload": true,
+    "compression": true,
+    "download": "toplevel",
+    "timeoutSeconds": 30,
+    "retries": 3,
+    "auth": {
+     "tokenEnvironment": "SEMIO_REMOTE_CACHE_TOKEN"
+    }
+   },
+   "token": false,
+   "signed": true,
+   "renderings": {
+    "nx": {
+     "mechanism": "nx-environment",
+     "applied": [
+      "NX_SELF_HOSTED_REMOTE_CACHE_SERVER=http://10.0.0.2:8080/main"
+     ],
+     "unsupported": [
+      "compression",
+      "download",
+      "timeoutSeconds",
+      "retries"
+     ],
+     "uploadEnforcedBy": "none"
+    },
+    "bazel": {
+     "mechanism": "bazel-flags",
+     "applied": [
+      "--remote_cache=http://127.0.0.1:<proxy>/main",
+      "--remote_instance_name=main",
+      "--remote_upload_local_results",
+      "--remote_cache_compression",
+      "--remote_download_outputs=toplevel",
+      "--remote_timeout=30s",
+      "--remote_retries=3"
+     ],
+     "unsupported": [],
+     "uploadEnforcedBy": "none"
+    },
+    "semio": {
+     "mechanism": "semio-engine",
+     "applied": [
+      "url=http://10.0.0.2:8080/main",
+      "upload=true",
+      "timeoutSeconds=30",
+      "retries=3"
+     ],
+     "unsupported": [
+      "compression",
+      "download"
+     ],
+     "uploadEnforcedBy": "none"
+    }
+   }
+  },
+  {
+   "name": "uploads switched off",
+   "contract": {
+    "version": 1,
+    "endpoint": "https://cache.example.test",
+    "instance": "main",
+    "access": "read-write",
+    "upload": false,
+    "compression": true,
+    "download": "toplevel",
+    "timeoutSeconds": 30,
+    "retries": 3,
+    "auth": {
+     "tokenEnvironment": "SEMIO_REMOTE_CACHE_TOKEN"
+    }
+   },
+   "token": true,
+   "signed": false,
+   "renderings": {
+    "nx": {
+     "mechanism": "nx-environment",
+     "applied": [
+      "NX_SELF_HOSTED_REMOTE_CACHE_SERVER=https://cache.example.test/main",
+      "NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN=<redacted>"
+     ],
+     "unsupported": [
+      "compression",
+      "download",
+      "timeoutSeconds",
+      "retries"
+     ],
+     "uploadEnforcedBy": "server"
+    },
+    "bazel": {
+     "mechanism": "bazel-flags",
+     "applied": [
+      "--remote_cache=https://cache.example.test/main",
+      "--remote_instance_name=main",
+      "--noremote_upload_local_results",
+      "--remote_cache_compression",
+      "--remote_download_outputs=toplevel",
+      "--remote_timeout=30s",
+      "--remote_retries=3",
+      "--credential_helper=cache.example.test=<tmp>/remote-cache-credentials.sh"
+     ],
+     "unsupported": [],
+     "uploadEnforcedBy": "client"
+    },
+    "semio": {
+     "mechanism": "semio-engine",
+     "applied": [
+      "url=https://cache.example.test/main",
+      "upload=false",
+      "timeoutSeconds=30",
+      "retries=3"
+     ],
+     "unsupported": [
+      "compression",
+      "download"
+     ],
+     "uploadEnforcedBy": "client"
+    }
+   }
+  }
+ ]
+}

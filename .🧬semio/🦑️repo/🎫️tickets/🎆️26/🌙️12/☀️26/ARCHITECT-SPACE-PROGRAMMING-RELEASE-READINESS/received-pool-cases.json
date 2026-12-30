@@ -1,0 +1,37 @@
+[
+  {
+    "kind": "directory",
+    "binding": "same",
+    "accepted": true
+  },
+  {
+    "kind": "directory",
+    "binding": "other",
+    "accepted": false
+  },
+  {
+    "kind": "directory",
+    "binding": "missing",
+    "accepted": false
+  },
+  {
+    "kind": "file",
+    "binding": "same",
+    "accepted": false
+  },
+  {
+    "kind": "missing",
+    "binding": "same",
+    "accepted": false
+  },
+  {
+    "kind": "symlink",
+    "binding": "same",
+    "accepted": false
+  },
+  {
+    "kind": "dangling",
+    "binding": "same",
+    "accepted": false
+  }
+]

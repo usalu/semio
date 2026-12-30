@@ -1,0 +1,23 @@
+# Retained mixed compound drafts
+
+These ticket-only patches are **incomplete and must not be mounted or released**. They target the unapplied `door-compound-cold-draft.patch`, `door-state.patch` and `door-geometry-retained.patch` contracts and are produced by matching `door-native-*-generator.py` scripts. No live product source was edited.
+
+* `door-native-validation-draft.patch` extends the existing bounded validator with `(family,id)` duplicate and host checks, a windows-then-doors original traversal, both original and replacement plane points, and optional scalar change/range checks. It binds input and original through the existing `Bound` stages and observes source ranks only with quoted work. The payload trait bridge is included in the cold draft. Point-wise plane validation is **not the full cold geometry proof**: simple rings, containment, cross-kind overlap, and exact derived-bay geometry are not established in retained stages. The draft's successful end must not be treated as permission to publish until that missing proof is inserted before root construction.
+* `door-native-inverse-draft.patch` generalizes the existing historical ring owner over window and door rows, retaining each exact original source binding, ring including empty, ID and family. A fixed mask selects original scalar values to restore only fields present in forward input; the parent must bind and recheck the same input and mask across each yield. The paged inverse ordering test draft alternates family and scalar data. The generic signatures, projection lifetimes, retained work and close accounting require compiler and effect-bank validation.
+* `door-native-preparation-draft.patch` drives original windows then doors using family-aware rank scans. It supplies scalar changes to each typed row preparation, hands retained door rows to the geometry-root door boundary, and retains/cancels child sources in custody. A single shared inverse accumulator keeps original family order. The original host and payload remain bound by the preexisting top-level owner. The new state-machine phases, per-phase work budgets, root transition semantics, projected source identity, recovery and original retirement must be audited and tested against `door-geometry-retained.patch`; no execution validates them yet.
+
+## Blocking work before application
+
+1. Implement a bounded, paid original/candidate mixed-opening geometry proof shared in semantics with cold validation. It must derive empty rings using the final shared placement contract without caching unaccounted full polygons; check finite, planarity, nonzero/simple rings, containment, pairwise overlap and any actual interzone rule in bounded point/edge turns. Check originals as well as candidates, then permit `outcome = Some(None)` only after the proof completes. Coordinate exact tolerance and boundary policies with both model and placement owners.
+2. Apply and align model/state/scene/geometry draft dependencies as a single reviewed batch, update every preexisting `CompoundApertureVertices` constructor, fixtures, canonical JSON codec/trait and all operation consumers, and decide whether the existing reference simple-polygon threshold intentionally changes accepted window-only cases.
+3. Run focused Rust type-checks and existing reference/native parity/effect-bank tests after capacity is available. Add mixed-family, same numeric ID in different families, duplicate/wrong-host, original invalid, scalar-only, exact empty ring inverse, no-op, undo/redo and multi-page cases. Exercise tiny grants, denied work/capacity, rebind/substitution, yield recovery, cancellation and original-close on every stage; verify no root or inverse becomes observable after a failure.
+
+The uncompiled draft tests and shared fixture are not proof of implementation correctness. Independent Three.js rectangular fixture run `20261229T170357944Z-943-6lto3z` covered eight neutral inputs and mixed model undo/redo only. Read-only `repo tools exec --light git -- apply --check` accepted the cold, validation, inverse, preparation and shared geometry-root patch files together (run `20261229T172604811Z-54553-1paoz0`); this checks applicability only. No Rust formatter/type-check/build or browser launch was performed.
+
+The independently installed `tree-sitter-rust` parser checked 10 proposed Rust files by applying these patches to source strings in memory; no product file was written. Run `20261229T172729197Z-58472-e2h8hh` passed:
+
+```sh
+repo tools exec --light bun -- './.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/door-native-syntax-oracle.ts'
+```
+
+This validates grammar only, not type resolution, payment, custody, cancellation, geometry or behavior.

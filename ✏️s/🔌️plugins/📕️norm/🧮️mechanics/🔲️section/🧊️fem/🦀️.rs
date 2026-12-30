@@ -71,8 +71,8 @@ fn gauss_data(coords: &[P2], element: &[usize; 6]) -> [Gp; 6] {
     out
 }
 
-/// 🧮️ Solve the torsion, warping and shear problems of the mesh for the geometry `g` (area, centroid, second moments about the centroid) and Poisson's ratio `nu`.
-pub fn solve(mesh: &Mesh, g: &Geometry, nu: f64, control: &Control<'_>) -> MechanicsResult<Solved> {
+/// 🧮️ Solve the torsion, warping and shear problems of the mesh for the geometry `g` (area, centroid, second moments about the centroid) and Poisson's ratio `nu`; `None`, before any matrix is allocated, when the matrix would hold more than `max_profile` numbers.
+pub fn solve(mesh: &Mesh, g: &Geometry, nu: f64, max_profile: usize, control: &Control<'_>) -> MechanicsResult<Option<Solved>> {
     let mut coords: Vec<P2> = mesh.points.iter().map(|p| [p[0] - g.cx, p[1] - g.cy]).collect();
     let mut mids: BTreeMap<(usize, usize), usize> = BTreeMap::new();
     let mut elements: Vec<[usize; 6]> = Vec::with_capacity(mesh.triangles.len());
@@ -112,6 +112,9 @@ pub fn solve(mesh: &Mesh, g: &Geometry, nu: f64, control: &Control<'_>) -> Mecha
                 first[pos[v]] = lo;
             }
         }
+    }
+    if first.iter().enumerate().map(|(column, &row)| column - row + 1).sum::<usize>() > max_profile {
+        return Ok(None);
     }
     let pin = pos[0];
     let (ixx, iyy, ixy) = (g.ixx, g.iyy, g.ixy);
@@ -204,5 +207,5 @@ pub fn solve(mesh: &Mesh, g: &Geometry, nu: f64, control: &Control<'_>) -> Mecha
     let y_se = (nu / 2.0 * s_y + dot(&xp, &f)) / ds;
     let gamma = i_om - q_om * q_om / g.area - y_se * i_xom + x_se * i_yom;
     control.report("integrate", 1.0);
-    Ok(Solved { j, gamma, sc_x: x_se + g.cx, sc_y: y_se + g.cy, a_sx: ds * ds / kx, a_sy: ds * ds / ky, nodes: n })
+    Ok(Some(Solved { j, gamma, sc_x: x_se + g.cx, sc_y: y_se + g.cy, a_sx: ds * ds / kx, a_sy: ds * ds / ky, nodes: n }))
 }

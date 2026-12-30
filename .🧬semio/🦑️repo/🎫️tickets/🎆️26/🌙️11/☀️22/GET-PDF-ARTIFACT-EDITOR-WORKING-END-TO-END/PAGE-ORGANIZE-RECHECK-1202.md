@@ -1,0 +1,5 @@
+# Page organization recheck
+
+No new definite user-facing data-loss defect was established in this bounded read. Current page/🎬️actions/🦀️.rs:501–518 emits InsertPage, RemovePage and MovePage together with retarget_pages for their corresponding shifts, and remove refuses deleting the last page. Existing page/🧪️tests/🔬️unit/✍️authoring/🦀️.rs:640–642, 802–810 cover insert/move/remove and positional retargeting. The earlier allegation that ordinary move omitted retargeting is not valid for this route.
+
+A focused remaining evidence gap is a real mounted move then undo/redo across references: create three independently recognizable pages A/B/C with a named destination and outline targeting B, move B after C, undo, redo, save and reopen; use pypdf and MuPDF to assert page content order and destination target identity at each persisted checkpoint. Include selection/focus separately and do not infer retained identity solely from page number. Existing source unit operations do not prove this complete browser/history/export path. This is a proposed witness, not a confirmed gap in implementation; no browser, build or source change.

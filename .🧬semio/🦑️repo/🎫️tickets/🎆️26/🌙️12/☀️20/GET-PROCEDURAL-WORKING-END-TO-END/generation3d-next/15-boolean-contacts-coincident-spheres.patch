@@ -1,0 +1,153 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🖇️imprint-face-pairs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🖇️imprint-face-pairs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🖇️imprint-face-pairs/🦀️.rs	2026-12-22 23:42:32
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🖇️imprint-face-pairs/🦀️.rs	2026-12-22 23:44:05
+@@ -16,6 +16,22 @@
+     }
+ }
+ 
++/// 🌐️ Whether both supports are one sphere. Such a pair shares its support like two coincident planes: the neighbouring
++/// pairs imprint the boundaries, and pieces bounding the same region are resolved as coincident faces.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn coincident_spheres(sa: &Surface, sb: &Surface, tol: f64) -> bool {
++    matches!((sa, sb), (Surface::Sphere { frame: fa, radius: ra }, Surface::Sphere { frame: fb, radius: rb }) if (ra - rb).abs() <= tol && (fa.origin - fb.origin).norm() <= tol)
++}
++
++/// ✂️ Whether `face` has a boundary edge with a length that is not one of its seams, so a neighbouring face crosses the support there.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn has_open_boundary(body: &Body, face: FaceId, tol: f64) -> bool {
++    body.face_coedges(face).into_iter().filter_map(|c| body.coedges.get(c)).any(|coedge| {
++        !edge_is_seam_of(body, face, coedge.edge)
++            && body.edges.get(coedge.edge).is_some_and(|edge| body.curves3.get(edge.curve).is_some_and(|curve| curve3_extent(curve, edge.range) > tol))
++    })
++}
++
+ /// 🔀 One (face-of-A, face-of-B) imprint unit: intersect the two supports, clip every resulting
+ /// curve to both trims, and queue the imprint each side owes. The atomic unit of
+ /// [`BooleanPhase::Imprint`] — extracted verbatim out of the former `exact_imprint_boolean`'s inner
+@@ -38,6 +54,9 @@
+     }
+     let Some(face_b) = body.faces.get(fb).cloned() else { return Ok(()) };
+     let Some(sb) = body.surfaces.get(face_b.surface).cloned() else { return Ok(()) };
++    if coincident_spheres(sa, &sb, tol) && (has_open_boundary(body, fa, tol) || has_open_boundary(body, fb, tol)) {
++        return Ok(());
++    }
+     let curves = transverse_curves(intersect_surface_surface(sa, &sb, tol))?;
+     let mut splits: Vec<EdgeSplit> = Vec::new();
+     for ic in &curves {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️plane-cuts/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️plane-cuts/🟦️.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️plane-cuts/🟦️.ts	2026-12-22 23:42:32
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️plane-cuts/🟦️.ts	2026-12-22 23:44:05
+@@ -1,6 +1,7 @@
+ import { expect, test } from "bun:test";
+ import ManifoldModule from "manifold-3d";
+ import fixture from "../🧫️fixtures/plane-cuts/🔣️.json";
++import sphere from "../🧫️fixtures/split-sphere/🔣️.json";
+ import { buildShape, type ShapeSpec } from "../🔬️differential/🟦️";
+ 
+ type Vec = [number, number, number];
+@@ -57,5 +58,28 @@
+       positive.delete();
+       solid.delete();
+     }
++  }
++}, 120000);
++
++test("manifold-3d reproduces the combinations of split sphere halves", async () => {
++  const wasm = await ManifoldModule();
++  wasm.setup();
++  const whole = wasm.Manifold.sphere(sphere.radius, sphere.circularSegments);
++  const [positive, negative] = whole.splitByPlane(sphere.normal as Vec, 0);
++  const near = (id: string, got: number, want: number) => expect([id, Math.abs(got - want) <= sphere.tolerance.relative * want]).toEqual([id, true]);
++  try {
++    for (const row of sphere.cases) {
++      const result = row.operation === "fuse" ? positive.add(negative) : row.operation === "cut" ? whole.subtract(negative) : whole.intersect(positive);
++      try {
++        near(row.id, result.volume(), row.volume);
++        near(row.id, result.surfaceArea(), row.area);
++      } finally {
++        result.delete();
++      }
++    }
++  } finally {
++    negative.delete();
++    positive.delete();
++    whole.delete();
+   }
+ }, 120000);
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️plane-cuts/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️plane-cuts/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️plane-cuts/🦀️.rs	2026-12-22 23:42:32
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️plane-cuts/🦀️.rs	2026-12-22 23:44:05
+@@ -98,3 +98,32 @@
+         }
+     }
+ }
++
++/// 🧪️ The language-agnostic `split-sphere` fixture: faces on one sphere are one support, so the halves of a split sphere unite
++/// to the sphere again and combine with the whole sphere.
++#[test]
++fn faces_on_one_sphere_are_combined_not_refused() {
++    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/split-sphere/🔣️.json")).unwrap();
++    let tolerance = number(&fixture["tolerance"]["relative"]);
++    let [x, y, z] = triple(&fixture["origin"]);
++    let [i, j, k] = triple(&fixture["normal"]);
++    for case in fixture["cases"].as_array().unwrap() {
++        let id = case["id"].as_str().unwrap();
++        let mut body = Body::new();
++        let mut rec = OpRecorder::new();
++        let sphere = make_sphere(&mut body, number(&fixture["radius"]), &mut rec).unwrap();
++        let tol = model_tolerance(&body, &[sphere]).unwrap();
++        let (positive, negative) = split_solid_by_plane(&mut body, sphere, Pnt3::new(x, y, z), Vec3::new(i, j, k), tol, &mut rec).unwrap();
++        let (a, b, op) = match case["operation"].as_str().unwrap() {
++            "fuse" => (positive, negative, BooleanOp::Unite),
++            "cut" => (sphere, negative, BooleanOp::Cut),
++            _ => (sphere, positive, BooleanOp::Intersect),
++        };
++        let result = boolean_solid(&mut body, a, b, op, tol, &mut rec).unwrap_or_else(|error| panic!("{id}: {error}"));
++        let scope = ShapeScope::solid(result);
++        let mass = mass_properties(&body, &scope, 1e-4).unwrap();
++        close(id, "volume", mass.volumetric.map_or(f64::NAN, |v| v.volume), number(&case["volume"]), tolerance);
++        close(id, "area", mass.area, number(&case["area"]), tolerance);
++        assert_eq!(manifold_report(&body, &scope).unwrap().verdict, Watertightness::Watertight, "{id}");
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/split-sphere/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/split-sphere/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/split-sphere/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/split-sphere/🔣️.json	2026-12-22 23:44:05
+@@ -0,0 +1,37 @@
++{
++ "tolerance": {
++  "relative": 0.005
++ },
++ "circularSegments": 256,
++ "radius": 1,
++ "origin": [
++  0,
++  0,
++  0
++ ],
++ "normal": [
++  0,
++  0,
++  1
++ ],
++ "cases": [
++  {
++   "id": "halves-united",
++   "operation": "fuse",
++   "volume": 4.1887902047863905,
++   "area": 12.566370614359172
++  },
++  {
++   "id": "sphere-minus-half",
++   "operation": "cut",
++   "volume": 2.0943951023931953,
++   "area": 9.42477796076938
++  },
++  {
++   "id": "sphere-and-half",
++   "operation": "intersect",
++   "volume": 2.0943951023931953,
++   "area": 9.42477796076938
++  }
++ ]
++}

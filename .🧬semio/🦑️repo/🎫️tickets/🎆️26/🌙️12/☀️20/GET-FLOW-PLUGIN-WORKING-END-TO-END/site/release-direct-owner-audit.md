@@ -1,0 +1,7 @@
+# Direct release owner audit
+
+Run `20261226T200357467Z-38487-2yogd3` failed in `graph.host.plan` before task execution with `plan-grant-unfundable` (reference `d6736957`). Its 72 durable checkpoints are graph owner observations, not completed release prerequisites. The run log reports 55 changes among the planning snapshot’s 207,990 files while the command execution source was live; those checkpoints are not a witness of a current completed build.
+
+`🎮️playground-targets/🟨️.mjs:59–91` generates `semio-hub-flow-component:build-site:release` as the publisher whose prerequisite is `@semio-tech/framework-os-dev:build-flow-react`, reading `.cache/b/p/m/vite/release/9e4a6f3ac015e917/out`. That exact live output did not exist during this audit. `--exclude-dependencies` on the publisher is supported only when prerequisites are ready; it cannot supply the missing distribution.
+
+The upstream generated `build-flow-react` is not a self-contained publisher: `🎮️playground-targets/🟨️.mjs:342–349` requires session-flow, browser support, fonts, canvas runtime assets, the Flow browser wasm, selected distribution engines, selected component materializations, and assets. The live browser release modules directory contained only shard and vendor support; its sessions and runtime directories were absent. This is not a proof about a separately held source-cut partition, but no matching completed source-cut product receipt was identified. A narrower skipped-dependency build therefore cannot be certified from these observations. No job was launched.

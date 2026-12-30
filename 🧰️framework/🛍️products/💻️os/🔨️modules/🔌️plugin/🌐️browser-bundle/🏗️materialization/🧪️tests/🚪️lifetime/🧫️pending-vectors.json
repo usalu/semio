@@ -1,0 +1,34 @@
+[
+  {
+    "id": "before-adoption",
+    "phase": "before",
+    "disposeGeneration": "current",
+    "result": false,
+    "sourceClosed": false,
+    "unadopted": true
+  },
+  {
+    "id": "after-adoption",
+    "phase": "after",
+    "disposeGeneration": "current",
+    "result": false,
+    "sourceClosed": true,
+    "unadopted": false
+  },
+  {
+    "id": "stale-generation",
+    "phase": "before",
+    "disposeGeneration": "stale",
+    "result": true,
+    "sourceClosed": false,
+    "unadopted": false
+  },
+  {
+    "id": "adopted-then-thrown-held",
+    "phase": "throw",
+    "disposeGeneration": "current",
+    "result": false,
+    "sourceClosed": false,
+    "unadopted": false
+  }
+]

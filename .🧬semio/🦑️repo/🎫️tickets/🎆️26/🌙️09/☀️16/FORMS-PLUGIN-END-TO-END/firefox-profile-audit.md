@@ -1,0 +1,11 @@
+# Firefox profile launch investigation
+
+The staged cross-browser run `20261229T133041871Z-44163-86bvvd` passed two WebKit journeys; Firefox exited before either journey with `Could not find profile folder`.
+
+A scoped probe moved TMPDIR, TMP and TEMP to an existing ticket-generated directory; Firefox still failed identically (`20261229T135249297Z-33807-zx46mm`). A separate Node rather than Bun launcher with the original system temporary path also failed (`20261229T135256572Z-34234-dghqdn`). This rules out those simple substitutions, not every filesystem or browser installation cause. The proposed config edit was reverted because it did not fix launch. No product files changed and no additional browser smoke was run. Firefox remains unverified; investigate the managed browser installation and macOS profile access before claiming a harness fix.
+
+At 14:07 UTC, Firefox 157 launched with fresh isolated application-data directories when the child alone received `MOZ_APP_DATA` and `MOZ_LOCAL_APP_DATA`. The process reported JSPI and DecompressionStream as functions. An isolated `CFFIXED_USER_HOME` control independently launched too (20261229T140724389Z-51417-qvv2s9). The runtime suite now uses the narrower application-data variables only on macOS, with directories created at startup under the ticket’s generated output. Other platforms inherit their ordinary Firefox environment. The test did not change operating-system privacy policy or the user’s browser profile. Pinned Firefox remains 157. Managed Forms smoke run 20261229T140747756Z-52439-d53xle is queued for English and German against the staged proof.
+
+Upstream tracks the matching Firefox/macOS profile startup error in [Playwright #42768](https://github.com/microsoft/playwright/issues/42768) and [Mozilla #2062988](https://bugzilla.mozilla.org/show_bug.cgi?id=2062988).
+
+The managed Firefox owner 20261229T140747756Z-52439-d53xle completed both English and German Forms cases on release 80f921de1f7e in 26.1 seconds, with no console errors. It verified real authoring, answering, submission and response review. The case uses a fresh per-run application-data directory to avoid sharing its Firefox profile with other runs. Chromium and WebKit smoke evidence refer to the same staged release. This is cross-browser smoke coverage, not full cross-browser acceptance.

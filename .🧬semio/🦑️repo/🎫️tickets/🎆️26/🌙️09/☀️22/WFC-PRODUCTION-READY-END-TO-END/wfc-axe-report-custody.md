@@ -1,0 +1,7 @@
+# Packed axe report custody
+
+The prior runner held all route rows in memory and wrote the report only after browser and server teardown and the final receipt recheck. Any exception in those steps prevented the write. The available record does not establish whether the old c8a4 process was force-killed or which teardown step happened; the prior violations are historical and do not establish current candidate behavior.
+
+The runner now writes a `running` checkpoint after validating and pinning the manifest, and atomically replaces it after each route result before page teardown. Setup, route, context, browser teardown, server teardown and receipt-recheck failures lead to a final `failed` report and nonzero exit; the pinned manifest is still rechecked. A write failure remains a visible exception. Interrupted or killed runs retain the last completed checkpoint marked `running`; a kill during the current route cannot preserve that route. Failures before the manifest is read and pinned cannot produce a receipt-keyed report. The default route and locale matrix is unchanged.
+
+`wfc-axe-report-cases.json` and the focused fixture exercise route accumulation, failed final status and atomic rename failure, with independent Ajv validation of the neutral rows. `repo tools exec --light bun -- test .../wfc-axe-report.test.ts` passed 1 test and 9 assertions (run `20261228T120127301Z-66826-qwnfdu`). No browser or candidate run was started.

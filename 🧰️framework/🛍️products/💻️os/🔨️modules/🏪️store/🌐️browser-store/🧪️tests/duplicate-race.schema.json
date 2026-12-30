@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "initial",
+    "added",
+    "copyName"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "initial": {
+      "type": "string",
+      "minLength": 1
+    },
+    "added": {
+      "type": "string",
+      "minLength": 1
+    },
+    "copyName": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

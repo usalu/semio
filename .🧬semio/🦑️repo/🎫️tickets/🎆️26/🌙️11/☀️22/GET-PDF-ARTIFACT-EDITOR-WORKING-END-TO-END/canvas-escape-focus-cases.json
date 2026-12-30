@@ -1,0 +1,56 @@
+[
+  {
+    "name": "tab-focused surface shell",
+    "key": "Escape",
+    "target": "shell",
+    "gesture": false,
+    "draft": 1,
+    "prevented": 0,
+    "stopped": 0
+  },
+  {
+    "name": "pointer-focused canvas",
+    "key": "Escape",
+    "target": "canvas",
+    "gesture": false,
+    "draft": 1,
+    "prevented": 0,
+    "stopped": 0
+  },
+  {
+    "name": "canvas child",
+    "key": "Escape",
+    "target": "child",
+    "gesture": false,
+    "draft": 1,
+    "prevented": 0,
+    "stopped": 0
+  },
+  {
+    "name": "other canvas shell",
+    "key": "Escape",
+    "target": "other",
+    "gesture": false,
+    "draft": 0,
+    "prevented": 0,
+    "stopped": 0
+  },
+  {
+    "name": "unrelated key",
+    "key": "Tab",
+    "target": "shell",
+    "gesture": false,
+    "draft": 0,
+    "prevented": 0,
+    "stopped": 0
+  },
+  {
+    "name": "active gesture priority",
+    "key": "Escape",
+    "target": "other",
+    "gesture": true,
+    "draft": 0,
+    "prevented": 1,
+    "stopped": 1
+  }
+]

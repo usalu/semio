@@ -10,6 +10,7 @@ import { resolveUtilities } from "../../../../🛠️ShellHelpers/🌳️tree-wi
 import { encodeWindowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
 import { announceV1 } from "../../../../📢️announce/🟦️.ts";
 import { noteAuthorUtilityV1, UTILITY_CHOICE_MARK_V1 } from "../../../🎯️requested-utility/🙋️author-choice/🟦️.ts";
+import { noteAppToolChoiceV1 } from "../../../🧰️tool-choice/🟦️.ts";
 import { noticeWordsV1 } from "../../../../🛠️ShellHelpers/🔤️notice-words/🟦️.ts";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
 
@@ -106,6 +107,7 @@ export async function handleSetActiveToolAction({ overlayRoot, toolCell, focused
   const expected = expectedGenerationFromArgsV1(action.args);
   const write = writeToolRegister(next, expected, toolCell);
   if (write.kind === "refused") return refuse("stale-generation", `tool expected=${write.expected} current=${write.register.generation}`);
+  if (entry.provenance.origin === "user" || entry.provenance.origin === "gesture") noteAppToolChoiceV1(toolCell, entry.provenance.inputSeq);
   const priorToolLeftover = leftoverWorldSelectionOverlayV1(overlayRoot, target.spawnedId);
   publishLeftoverWorldSelectionV1(
     {

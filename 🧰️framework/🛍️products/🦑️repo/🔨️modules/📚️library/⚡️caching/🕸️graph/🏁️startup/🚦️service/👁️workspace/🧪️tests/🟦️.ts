@@ -8,7 +8,8 @@ import{mkdir,mkdtemp,rm,symlink}from"node:fs/promises";
 import{join}from"node:path";
 import{mkdirSync,writeFileSync,realpathSync}from"node:fs";
 import{tmpdir}from"node:os";
-import{writeChangeStateV1,type ChangeStateV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🟦️.ts";
+import{renderChangeRefusalV1,writeChangeStateV1,type ChangeStateV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🟦️.ts";
+import{readChangeJournalSwitchV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧭️client/🟦️.ts";
 import{changeJournalDirectoryV1}from"../../../../../../🏗️build/🏡️resident/📜️journal/🟦️.ts";
 import{RESIDENT_EXCLUDES_V1}from"../../../../../../🏗️build/🏡️resident/⌨️command/🟨️.mjs";
 import{createRepositoryWorkspaceWatcherV1,requireJournalCoversSourceV1}from"../🟦️.ts";
@@ -47,14 +48,23 @@ test("workspace watch protocol remains closed and independent of Native runtime 
 test("the host journal exclusions are covered by the real Source policy of this repository, and a narrower policy is refused",async()=>{
  const real=await repositoryFilesystemJournalPolicyV1(new URL("../../../../../../../../../../../../../../",import.meta.url).pathname);
  expect(()=>requireJournalCoversSourceV1(RESIDENT_EXCLUDES_V1,real)).not.toThrow();
- expect(()=>requireJournalCoversSourceV1(RESIDENT_EXCLUDES_V1,{roots:[".nx"],names:[]})).toThrow("never reports");
+ expect(()=>requireJournalCoversSourceV1(RESIDENT_EXCLUDES_V1,{roots:[".nx"],names:[]})).toThrow("the-host-journal-never-reports-regions");
  expect(()=>requireJournalCoversSourceV1({rooted:[],names:["node_modules"]},{roots:[],names:["node_modules"]})).not.toThrow();
 });
 test("workspace watcher refuses a symlinked root and a journal that cannot vouch before any delivery",()=>fixture(async(root,control,_abort,environment)=>{
  const link=root+"-link";await symlink(root,link,process.platform==="win32"?"junction":"dir");
- await expect(createRepositoryWorkspaceWatcherV1(link,policy,"native",control,{environment})).rejects.toThrow("No-follow");
+ await expect(createRepositoryWorkspaceWatcherV1(link,policy,"native",control,{environment})).rejects.toThrow("no-follow-workspace-observation-root-required");
  const refused={cursor:async()=>({exact:false,reason:"untrusted",detail:"portable"}),since:async()=>({exact:false,reason:"untrusted"}),excluder:()=>()=>false} as never;
- await expect(createRepositoryWorkspaceWatcherV1(root,policy,"native",control,{environment,journal:refused})).rejects.toThrow("cannot vouch");
+ await expect(createRepositoryWorkspaceWatcherV1(root,policy,"native",control,{environment,journal:refused})).rejects.toThrow("workspace-journal-cannot-vouch");
+}));
+test("without the switch the observation asks the journal by name: it is refused for what the journal says of itself, never because nobody asked; an explicit off stays off",()=>fixture(async(root,control,_abort,environment)=>{
+ const{SEMIO_REPO_CHANGES:_,...unset}=environment;
+ for(const[given,asked]of[[{},true],[{SEMIO_REPO_CHANGES:undefined},true],[{SEMIO_REPO_CHANGES:"on"},true],[{SEMIO_REPO_CHANGES:"off"},false]]as const)expect(readChangeJournalSwitchV1(workspaceRuntime.workspaceWatchEnvironmentV1(given,"native"))).toBe(asked);
+ publish(root,unset);const directory=changeJournalDirectoryV1(root,unset);writeChangeStateV1(directory,{version:1,epoch:cursor.epoch,instance:"i",pid:process.pid,startedAt:0,root,fence:".f",exclude:{rooted:[],names:[]},backend:"inotify",trust:"verify",reason:"canary",ready:true});writeFileSync(join(directory,"heartbeat"),"");
+ const said=await createRepositoryWorkspaceWatcherV1(root,policy,"native",control,{environment:unset}).then(()=>"started",error=>String(error.message));
+ expect(said).toContain(renderChangeRefusalV1({exact:false,reason:"untrusted",detail:"canary"},"en"));
+ const off=await createRepositoryWorkspaceWatcherV1(root,policy,"native",control,{environment:{...unset,SEMIO_REPO_CHANGES:"off"}}).then(()=>"started",error=>String(error.message));
+ expect(off).toContain(renderChangeRefusalV1({exact:false,reason:"disabled"},"en"));
 }));
 test("workspace startup cancellation settles without awaiting the journal",()=>fixture(async(root,control,abort,environment)=>{
  const reason=Object.freeze({boundary:"original-cancel"});let entered!:()=>void;const entering=new Promise<void>(done=>entered=done);
@@ -67,7 +77,7 @@ test("workspace enrollment retires its startup clock while observation keeps its
  const startup={signal:abort.signal,remainingMilliseconds:()=>1000},{client}=fakeClient([]);
  const watcher=await createRepositoryWorkspaceWatcherV1(root,policy,"native",control,{environment,journal:client,startupControl:startup});
  try{expect(await watcher.forceFlushPending()).toEqual([]);}finally{await watcher.stop();}
- await expect(createRepositoryWorkspaceWatcherV1(root,policy,"native",control,{environment,journal:client,startupControl:{signal:abort.signal,remainingMilliseconds:()=>0}})).rejects.toThrow("Finite");
+ await expect(createRepositoryWorkspaceWatcherV1(root,policy,"native",control,{environment,journal:client,startupControl:{signal:abort.signal,remainingMilliseconds:()=>0}})).rejects.toThrow("finite-live-workspace-startup-phase-required");
 }));
 test("rows become create, update and delete events; excluded and opaque paths never arrive; a flush is a fenced read",()=>fixture(async(root,control,_abort,environment)=>{
  publish(root,environment);writeFileSync(join(root,"kept.ts"),"k");
@@ -84,7 +94,7 @@ test("a registered receiver gets events by polling and the flush returns what it
 test("workspace loss is terminal: the receiver hears it once and every later flush refuses",()=>fixture(async(root,control,_abort,environment)=>{
  publish(root,environment);const{client}=fakeClient([{exact:false,reason:"lost",path:"src",detail:"must-scan"}]),events:any[]=[];
  const watcher=await createRepositoryWorkspaceWatcherV1(root,policy,"native",control,{environment,journal:client});
- try{await expect(watcher.forceFlushPending()).rejects.toThrow("cannot vouch");watcher.watch((error,rows)=>{events.push([error,rows]);});await new Promise(done=>setTimeout(done,50));expect(events).toHaveLength(1);expect(events[0][0].message).toContain("src");await expect(watcher.forceFlushPending()).rejects.toThrow("cannot vouch");}finally{await watcher.stop();}
+ try{await expect(watcher.forceFlushPending()).rejects.toThrow("workspace-journal-cannot-vouch");watcher.watch((error,rows)=>{events.push([error,rows]);});await new Promise(done=>setTimeout(done,50));expect(events).toHaveLength(1);expect(events[0][0].message).toContain("src");await expect(watcher.forceFlushPending()).rejects.toThrow("workspace-journal-cannot-vouch");}finally{await watcher.stop();}
 }));
 test("opaque source paths are excluded exactly as the schema-derived SQL oracle says",()=>fixture(async(root,control,_abort,environment)=>{
  const db=new Database(":memory:");

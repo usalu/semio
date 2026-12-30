@@ -29,7 +29,7 @@ use semio_s_artifact_draw_drawing_editor_commands::view_window::{zoom_in, zoom_o
 use semio_s_artifact_draw_drawing_editor_commands::cycle_selection::{gesture_next, gesture_previous};
 use semio_s_artifact_draw_drawing_editor_commands::nudge_selection::{nudge_selection_left, nudge_selection_left_fast, nudge_selection_right, nudge_selection_right_fast, nudge_selection_up, nudge_selection_up_fast, nudge_selection_down, nudge_selection_down_fast};
 use semio_s_artifact_draw_drawing_editor_tool::{DrawingGesturePreview, DrawingPeerGesture, DrawingSession};
-use semio_s_artifact_draw_drawing_editor_commands::{set_keep_tool_active, import_image, import_document, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible, set_snap_grid, set_snap_objects, set_tool_option};
+use semio_s_artifact_draw_drawing_editor_commands::{canvas_viewport, set_keep_tool_active, import_image, import_document, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible, set_snap_grid, set_snap_objects, set_tool_option};
 use semio_s_artifact_draw_drawing_editor_tool::{canvas_commit_draft, canvas_double_click, canvas_draft_backspace, canvas_escape, canvas_pointer_move, canvas_pointer_up};
 use semio_s_artifact_draw_drawing_editor_tool as canvas_pointer_down;
 use semio_s_artifact_draw_drawing_editor_tool::modes::edit;
@@ -173,6 +173,7 @@ semio_plugin::app_commands! {
         "newDrawing" as "new-drawing" => new_drawing::NewDrawing,
         "newDrawingAnswer" as "new-drawing-answer" => new_drawing_answer::NewDrawingAnswer,
         "toggleLayerLocked" as "toggle-layer-locked" => toggle_layer_locked::ToggleLayerLocked,
+        "canvasViewport" as "canvas-viewport" => canvas_viewport::CanvasViewport,
     }
 }
 
@@ -338,39 +339,42 @@ pub fn drawing_vector_out_port() -> semio_framework::MediaPortSpec {
 /// 🖼️ Exports the mounted completed scene as an SVG `Media` payload for the `vector:out` port: the plan comes from the
 /// retained geometry owner and the bytes from the one job-driven SVG writer, so there is exactly one SVG renderer.
 pub fn drawing_vector_media(plan: Option<&semio_s_artifact_draw_drawing_scene::preparation::DocumentScenePlan>, document: &DrawingSnapshot) -> Result<Media, MediaError> {
+    use std::borrow::Cow;
+
     let fail = |message: String| MediaError::Payload("vector:out".into(), message);
-    let prepared;
     let plan = match plan {
-        Some(plan) => plan,
-        None => {
-            prepared = prepare_vector_plan(document).map_err(fail)?;
-            &prepared
-        }
+        Some(plan) if plan.assets.iter().all(|asset| asset.picture.as_ref().is_some_and(|picture| picture.file.is_some())) => Cow::Borrowed(plan),
+        _ => Cow::Owned(prepare_vector_plan(document).map_err(fail)?),
     };
-    let nodes = semio_s_artifact_draw_drawing_scene::view::nodes(plan, None).map_err(|error| fail(error.to_string()))?;
+    let nodes = semio_s_artifact_draw_drawing_scene::view::nodes(&plan, None).map_err(|error| fail(error.to_string()))?;
     let [x1, y1, x2, y2] = semio_s_artifact_draw_drawing_scene::view::bounds(document.artboard.as_ref(), &nodes);
-    let svg = svg_from_plan(plan.clone(), [x1, y1, (x2 - x1).max(1.0), (y2 - y1).max(1.0)]).map_err(fail)?;
+    let limits = SvgWriteLimits { view_box: [x1, y1, (x2 - x1).max(1.0), (y2 - y1).max(1.0)], max_output_bytes: 25_165_824, max_work: 1_000_000_000 };
+    let svg = svg_from_plan(plan.into_owned(), limits).map_err(fail)?;
     Ok(Media { media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Vector }, payload: MediaPayload::Structured { schema: "2d.drawing".into(), json: svg } })
 }
 
-/// 🧱️ Prepares the vector plan of a drawing no mounted window has rendered, in finite turns, and retires the job's owners.
+/// 🧱️ Prepares the exact-file vector plan in finite turns and retires the job's owners.
 fn prepare_vector_plan(document: &DrawingSnapshot) -> Result<semio_s_artifact_draw_drawing_scene::preparation::DocumentScenePlan, String> {
     use semio_framework_pixels::{BlockingTurns, EffectTurns};
     use semio_framework_value::RetainedCloneGrant;
     use semio_framework_value_persistent::work::RetainedWorkLedger;
-    use semio_s_artifact_draw_drawing_scene::preparation::DocumentVectorJob;
+    use semio_s_artifact_draw_drawing_scene::{picture::PicturePixels, preparation::{DocumentSceneLimits, DocumentVectorJob}};
     let authority = RetainedCloneGrant { maximum_items: 1 << 16, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 25, maximum_release_bytes: 1 << 26, maximum_depth: 256 };
-    let mut job = DocumentVectorJob::new(document, Default::default(), Default::default()).map_err(|error| error.to_string())?;
-    let mut done = false;
-    for _ in 0..1_000_000 {
-        let progress = BlockingTurns::new(1 << 24)
-            .turn(authority, |effect| job.advance(4096, &mut RetainedWorkLedger::new(authority), effect))
-            .map_err(|error| error.to_string())?
-            .map_err(|error| error.to_string())?;
-        if progress.done {
-            done = true;
-            break;
+    let mut job = DocumentVectorJob::new(document, DocumentSceneLimits { pictures: PicturePixels::SvgFiles, ..Default::default() }, Default::default()).map_err(|error| error.to_string())?;
+    let preparation = (|| {
+        for _ in 0..1_000_000 {
+            let progress = BlockingTurns::new(1 << 24)
+                .turn(authority, |effect| job.advance(4096, &mut RetainedWorkLedger::new(authority), effect))
+                .map_err(|error| error.to_string())?
+                .map_err(|error| error.to_string())?;
+            if progress.done {
+                return Ok(());
+            }
         }
+        Err("the drawing scene did not finish preparing".to_string())
+    })();
+    if preparation.is_err() {
+        job.cancel();
     }
     let (mut closing, plan) = job.into_retirement();
     for _ in 0..2_000_000 {
@@ -380,37 +384,54 @@ fn prepare_vector_plan(document: &DrawingSnapshot) -> Result<semio_s_artifact_dr
         let body = authority.maximum_copy_bytes;
         let demand = closing.next_demand(body).map_err(|error| error.to_string())?;
         let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
-        BlockingTurns::new(1 << 24).turn(grant, |effect| drop(closing.close_step(body, effect))).map_err(|error| error.to_string())?;
+        let progressed = BlockingTurns::new(1 << 24)
+            .turn(grant, |effect| match closing.close_step(body, effect) {
+                semio_framework_value::RetainedWorkPoll::Complete(turn) => {
+                    let work = turn.work;
+                    turn.result.map(|step| work > 0 || step.progress() != Default::default()).map_err(|error| error.to_string())
+                }
+                semio_framework_value::RetainedWorkPoll::Pending { work } => Ok(work > 0),
+            })
+            .map_err(|error| error.to_string())??;
+        if !progressed && !closing.terminal_is_empty() {
+            return Err("drawing scene retirement made no progress".into());
+        }
     }
     if !closing.terminal_is_empty() {
         return Err("the drawing scene did not retire".into());
     }
-    plan.filter(|_| done).ok_or_else(|| "the drawing scene did not finish preparing".to_string())
+    preparation?;
+    plan.ok_or_else(|| "the drawing scene did not publish its prepared plan".to_string())
 }
 
+use semio_s_artifact_draw_drawing_write::serializers::artifacts::svg::v1_1::any::write::{SvgWriteJob, SvgWriteLimits};
+
 /// 🧵️ Runs the work-granted SVG writer over a completed plan, then drains its physical page owners under exact grants.
-fn svg_from_plan(plan: semio_s_artifact_draw_drawing_scene::preparation::DocumentScenePlan, view_box: [f64; 4]) -> Result<String, String> {
-    use semio_s_artifact_draw_drawing_write::serializers::artifacts::svg::v1_1::any::write::{SvgWriteJob, SvgWriteLimits};
+fn svg_from_plan(plan: semio_s_artifact_draw_drawing_scene::preparation::DocumentScenePlan, limits: SvgWriteLimits) -> Result<String, String> {
     use semio_framework_job::OriginalRetirementPump;
     use semio_framework_value::{RetainedCloneGrant, RetainedWorkPoll};
-    let mut job = SvgWriteJob::new(plan, SvgWriteLimits { view_box, max_output_bytes: 25_165_824, max_work: 1_000_000_000 });
-    let mut previous = None;
-    loop {
-        let progress = job.advance(4096)?;
-        if progress.done {
-            break;
+    let mut job = SvgWriteJob::new(plan, limits);
+    let output = (|| {
+        let mut previous = None;
+        loop {
+            let progress = job.advance(4096)?;
+            if progress.done {
+                break;
+            }
+            if previous == Some((progress.work, progress.bytes)) {
+                return Err("SVG writer made no progress".into());
+            }
+            previous = Some((progress.work, progress.bytes));
         }
-        if previous == Some((progress.work, progress.bytes)) {
-            return Err("SVG writer made no progress".into());
+        let pages = job.result().map_err(str::to_owned)?;
+        let mut bytes = Vec::new();
+        for page in pages.iter() {
+            bytes.extend_from_slice(page);
         }
-        previous = Some((progress.work, progress.bytes));
-    }
-    let (mut retired, pages) = job.into_retirement();
-    let pages = pages.ok_or_else(|| "SVG output incomplete".to_string())?;
-    let mut bytes = Vec::new();
-    for page in pages.iter() {
-        bytes.extend_from_slice(page);
-    }
+        String::from_utf8(bytes).map_err(|error| error.to_string())
+    })();
+    job.cancel();
+    let (mut retired, _) = job.into_retirement();
     let pump = OriginalRetirementPump::new();
     let refused = || "SVG retirement refused its physical grant".to_string();
     while !retired.terminal_is_empty() {
@@ -429,15 +450,17 @@ fn svg_from_plan(plan: semio_s_artifact_draw_drawing_scene::preparation::Documen
         let (poll, _) = turn.with_effect(|effect| retired.close_step(body, effect))
             .map_err(|_| refused())?.ok_or_else(refused)?;
         let progressed = match poll {
-            RetainedWorkPoll::Complete(turn) => turn.result.map_err(|_| refused())?.progress() != Default::default(),
+            RetainedWorkPoll::Complete(turn) => {
+                let progress = turn.result.map_err(|_| refused())?.progress();
+                turn.work > 0 || progress != Default::default()
+            }
             RetainedWorkPoll::Pending { work } => work > 0,
         };
         if !progressed && !retired.terminal_is_empty() {
             return Err("SVG retirement made no progress".into());
         }
     }
-    drop(pages);
-    String::from_utf8(bytes).map_err(|error| error.to_string())
+    output
 }
 //#endregion 🔖️Io
 
@@ -490,5 +513,30 @@ mod vector_media_laws {
         let document = semio_s_artifact_draw_drawing_model::default_drawing_document("empty", None);
         let media = drawing_vector_media(None, &document).expect("vector media");
         assert!(matches!(&media.payload, MediaPayload::Structured { json, .. } if json.contains("<svg")));
+    }
+
+    #[test]
+    fn blocking_svg_retires_its_writer_after_a_work_limit() {
+        let limits = SvgWriteLimits {
+            view_box: [0.0, 0.0, 64.0, 64.0],
+            max_output_bytes: 4096,
+            max_work: 1,
+        };
+        let error = svg_from_plan(Default::default(), limits).unwrap_err();
+        assert_eq!(error, "drawing.export.svg-work-limit-exceeded");
+    }
+
+    #[test]
+    fn failed_vector_preparation_retires_already_admitted_picture_files() {
+        use semio_s_artifact_draw_drawing_model::{create_drawing_image_layer, default_drawing_document, identity::DrawingIdentity, picture_pixels};
+
+        let mut document = default_drawing_document("invalid-scene", None);
+        document.assets.insert("photo", picture_pixels::picture_of(1, 1, vec![[9, 20, 32, 255]]).unwrap());
+        document.layers = vec![create_drawing_image_layer(
+            DrawingIdentity::admit("missing-image".to_owned().into()).unwrap(),
+            "Missing image",
+            "unknown-asset",
+        )].into();
+        assert!(prepare_vector_plan(&document).is_err());
     }
 }

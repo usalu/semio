@@ -1,0 +1,12 @@
+{
+  "base": { "lockfileVersion": 1, "workspaces": { "": { "dependencies": { "a": "1.0.0" }, "devDependencies": { "nx": "23.2.0" } } }, "packages": { "a": ["a@1.0.0", "", {}, "h1"], "nx": ["nx@23.2.0", "", {}, "h2"] }, "patchedDependencies": { "nx@23.2.0": "patches/nx.patch" } },
+  "cases": [
+    { "name": "the same lock", "next": {}, "removed": [] },
+    { "name": "a package is removed", "next": { "workspaces": { "": { "dependencies": { "a": "1.0.0" } } }, "packages": { "a": ["a@1.0.0", "", {}, "h1"] }, "patchedDependencies": {} }, "removed": ["nx"] },
+    { "name": "a package is added", "next": { "packages": { "a": ["a@1.0.0", "", {}, "h1"], "b": ["b@1.0.0", "", {}, "h3"] } }, "removed": null },
+    { "name": "a version changes", "next": { "packages": { "a": ["a@1.0.1", "", {}, "h4"] } }, "removed": null },
+    { "name": "a workspace asks for another range", "next": { "workspaces": { "": { "dependencies": { "a": "^2" } } } }, "removed": null },
+    { "name": "a new workspace", "next": { "workspaces": { "": {}, "m": {} } }, "removed": null },
+    { "name": "a new patch", "next": { "patchedDependencies": { "a@1.0.0": "patches/a.patch" } }, "removed": null }
+  ]
+}

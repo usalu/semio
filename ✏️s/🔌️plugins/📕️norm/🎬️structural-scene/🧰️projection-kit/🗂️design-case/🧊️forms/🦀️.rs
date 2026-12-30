@@ -35,10 +35,13 @@ mod joints;
 pub mod profiles;
 #[path = "🗺️layout/🦀️.rs"]
 pub mod layout;
+#[path = "🏷️size-text/🦀️.rs"]
+mod size_texts;
 
 pub use dimensions::{annotations as dimension_annotations, dimension_role, dimension_tag, radians as input_radians, Stem, ANGLE_MAX, ANGLE_MIN};
 pub use grips::{Follow, GripKind};
 pub use layout::{origins, origins_with, overlaps, PACK_WIDTH};
+pub use size_texts::{size_text, stated, DimensionName, SizeUnit};
 pub use profiles::{elevation, no_extras, Assembly, Char, CharPart, Extend, Extras, Grip, Mode, ModeGrid, Note, PinKind, Pins, Sub, SubShape};
 
 /// 📍️ Where one case stands: origin in metres and yaw about `+Z` in radians.
@@ -74,6 +77,12 @@ pub struct Size {
     pub dx: f64,
     pub dy: f64,
     pub h: f64,
+}
+
+impl Size {
+    pub const fn metres(self) -> [f64; 3] {
+        [self.dx, self.dy, self.h]
+    }
 }
 
 /// 📏️ The size a form takes for every dimension its entry leaves undeclared or unset: `(width, length, height)`.
@@ -168,17 +177,59 @@ pub fn declared<C: CaseCatalogue>(row: &CaseRow) -> Option<CaseGeometry> {
     design_case::entry::<C>(&row.entry_id)?.geometry
 }
 
-/// 📏️ The drawn size of `row`: each declared and set dimension input in metres, the nominal size of the form otherwise.
-pub fn size<C: CaseCatalogue>(row: &CaseRow, geometry: &CaseGeometry) -> Size {
-    let (w0, l0, h0) = nominal(geometry.form);
-    let (w, l, h) = (dimension::<C>(row, geometry.width, w0), dimension::<C>(row, geometry.length, l0), dimension::<C>(row, geometry.height, h0));
-    match geometry.form {
+/// 🔀️ The size of a form from its width, length and height along the local axes of the case.
+fn oriented(form: CaseForm, (w, l, h): (f64, f64, f64)) -> Size {
+    match form {
         CaseForm::Cylinder | CaseForm::Pile => Size { dx: w, dy: w, h },
-        CaseForm::Gauge | CaseForm::Symbol => Size { dx: w0, dy: l0, h },
+        CaseForm::Gauge | CaseForm::Symbol => {
+            let (dx, dy, _) = nominal(form);
+            Size { dx, dy, h }
+        }
         CaseForm::Well => Size { dx: 2.0 * w, dy: 2.0 * w, h },
         form if lengthwise(form) => Size { dx: l, dy: w, h },
         _ => Size { dx: w, dy: l, h },
     }
+}
+
+/// 📏️ The drawn size of `row`: each declared and set dimension input in metres, the nominal size of the form otherwise.
+pub fn size<C: CaseCatalogue>(row: &CaseRow, geometry: &CaseGeometry) -> Size {
+    let (w0, l0, h0) = nominal(geometry.form);
+    oriented(geometry.form, (dimension::<C>(row, geometry.width, w0), dimension::<C>(row, geometry.length, l0), dimension::<C>(row, geometry.height, h0)))
+}
+
+/// 📏️ The input `key` of `row` in metres as it was entered, zero and negative included; `None` when unset or not a length.
+fn entered_metres<C: CaseCatalogue>(row: &CaseRow, key: &str) -> Option<f64> {
+    let value = row.numbers.iter().find(|n| n.id == key)?.value;
+    design_case::spec::<C>(&row.entry_id, key)?.unit.convert(value, UnitId::Metre).ok().filter(|m| m.is_finite())
+}
+
+/// 📏️ The entered size of `row`: like [`size`], but each set dimension as it was entered, outside the drawing limits as well.
+pub fn entered_size<C: CaseCatalogue>(row: &CaseRow, geometry: &CaseGeometry) -> Size {
+    let (w0, l0, h0) = nominal(geometry.form);
+    let entered = |key: &str, default: f64| stated(entered_metres::<C>(row, key), default);
+    oriented(geometry.form, (entered(geometry.width, w0), entered(geometry.length, l0), entered(geometry.height, h0)))
+}
+
+/// 🔤️ The dimensions of the size of `row` that no input states, in the order of its text: they carry the nominal size of the form.
+pub fn assumed<C: CaseCatalogue>(row: &CaseRow, geometry: &CaseGeometry) -> Vec<DimensionName> {
+    use DimensionName::{Diameter, Height, Length, Width};
+    let named: Vec<(Option<&str>, DimensionName)> = match geometry.form {
+        CaseForm::Cylinder | CaseForm::Pile | CaseForm::Well => vec![(Some(geometry.width), Diameter), (Some(geometry.height), Height)],
+        CaseForm::Gauge | CaseForm::Symbol => vec![(None, Width), (None, Length), (Some(geometry.height), Height)],
+        form if lengthwise(form) => vec![(Some(geometry.length), Length), (Some(geometry.width), Width), (Some(geometry.height), Height)],
+        _ => vec![(Some(geometry.width), Width), (Some(geometry.length), Length), (Some(geometry.height), Height)],
+    };
+    named.into_iter().filter(|(key, _)| key.and_then(|key| entered_metres::<C>(row, key)).is_none()).map(|(_, name)| name).collect()
+}
+
+/// 🏷️ The size text of the body of `row` drawn at `size`; the height of a ply stack is the sum of its entered plies.
+fn body_text<C: CaseCatalogue>(row: &CaseRow, geometry: &CaseGeometry, pose: &CasePose, role: &MaterialRole, size: Size) -> (String, String) {
+    let (mut entered, mut drawn, mut open) = (entered_size::<C>(row, geometry), size, assumed::<C>(row, geometry));
+    if let Some(stack) = profiles::laminate(&Meas::<C>::new(row, geometry, pose, role), size) {
+        (entered.h, drawn.h) = (stack.total, stack.total);
+        open.retain(|name| *name != DimensionName::Height);
+    }
+    size_text(entered.metres(), drawn.metres(), &open, SizeUnit::Metre)
 }
 
 /// 🎚️ The load input of a case as it is drawn: stored value, metres per stored unit of the bar (the example of its vocabulary row halved, so the example reads 2 m) and the unit symbol.
@@ -521,8 +572,15 @@ fn range(base: f64, k: f64, lo: f64, hi: f64) -> (f64, f64) {
     (a.min(b), a.max(b))
 }
 
-fn named(en: &str, de: &str, id: &str) -> LocalizedCopy {
-    LocalizedCopy::new(format!("{en} {id}"), format!("{de} {id}"))
+fn named(en: &str, de: &str, case: &(String, String)) -> LocalizedCopy {
+    LocalizedCopy::new(format!("{en}, {}", case.0), format!("{de}, {}", case.1))
+}
+
+/// 🏷️ What a reader calls the case of `row`: its own title, else the title of its catalogue entry; never an id.
+fn titled<C: CaseCatalogue>(row: &CaseRow) -> (String, String) {
+    let (en, de) = design_case::entry::<C>(&row.entry_id).map_or(("Design case", "Bemessungsfall"), |entry| (entry.en, entry.de));
+    let own = |text: &str, otherwise: &str| if text.is_empty() { otherwise.to_string() } else { text.to_string() };
+    (own(&row.label_en, en), own(&row.label_de, de))
 }
 
 fn label_of<C: CaseCatalogue>(row: &CaseRow, key: &str) -> (String, String) {
@@ -556,7 +614,7 @@ pub fn handles_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, collection
         let Some(binding) = size_binding::<C>(row, key, factor, grid) else { return };
         let (en, de) = label_of::<C>(row, key);
         let limits = range(binding.map.base, binding.map.k, MIN_SIZE * per_metre, MAX_SIZE * per_metre);
-        out.push(handle_kit::handle(HandleSpec { entity: &entity, tag, kind, anchor, grip: style, writes: vec![binding], snap: handle_kit::grid(grid), limits, name: named(&en, &de, &row.id) }));
+        out.push(handle_kit::handle(HandleSpec { entity: &entity, tag, kind, anchor, grip: style, writes: vec![binding], snap: handle_kit::grid(grid), limits, name: named(&en, &de, &titled::<C>(row)) }));
     };
     if built.plans.iter().all(|plan| plan.extra) {
         let (across, along) = (Vec3::X, Vec3::Y);
@@ -589,7 +647,7 @@ pub fn handles_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, collection
                     (HandleKind::Radial { centre: at(centre) }, Affine { base: 0.0, k: per_metre }, GRID * per_metre, (MIN_SIZE, MAX_SIZE), unit)
                 }
             };
-            curved_handles.push(handle_kit::handle(HandleSpec { entity: &entity, tag: &plan.tag, kind, anchor: at(&plan.anchor), grip: GripStyle::Ring, writes: vec![handle_kit::field_binding(design_case::input_path(&row.id, &plan.key, true), map, unit, handle_kit::round(snap))], snap: handle_kit::grid(snap), limits, name: named(&en, &de, &row.id) }));
+            curved_handles.push(handle_kit::handle(HandleSpec { entity: &entity, tag: &plan.tag, kind, anchor: at(&plan.anchor), grip: GripStyle::Ring, writes: vec![handle_kit::field_binding(design_case::input_path(&row.id, &plan.key, true), map, unit, handle_kit::round(snap))], snap: handle_kit::grid(snap), limits, name: named(&en, &de, &titled::<C>(row)) }));
             continue;
         }
         if plan.kind.quantity() {
@@ -609,11 +667,11 @@ pub fn handles_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, collection
         let binding = handle_kit::field_binding(design_case::input_path(&row.id, geometry.load, true), Affine { base: value.value, k: sign * driver.scale }, unit, handle_kit::round(driver.scale * GRID));
         let (en, de) = label_of::<C>(row, geometry.load);
         let limits = range(binding.map.base, binding.map.k, 0.0, sign * driver.scale * BAR_MAX);
-        out.push(handle_kit::handle(HandleSpec { entity: &entity, tag: "load", kind: HandleKind::ScalarAlong { axis: Vec3::Z }, anchor: pose.at(0.0, 0.0, top), grip: GripStyle::Diamond, writes: vec![binding], snap: handle_kit::grid(GRID), limits, name: named(&en, &de, &row.id) }));
+        out.push(handle_kit::handle(HandleSpec { entity: &entity, tag: "load", kind: HandleKind::ScalarAlong { axis: Vec3::Z }, anchor: pose.at(0.0, 0.0, top), grip: GripStyle::Diamond, writes: vec![binding], snap: handle_kit::grid(GRID), limits, name: named(&en, &de, &titled::<C>(row)) }));
     }
     for (tag, axis, base, field, en, de) in [("move-x", Vec3::X, pose.origin.x, "x", "Move along X", "Entlang X verschieben"), ("move-y", Vec3::Y, pose.origin.y, "y", "Move along Y", "Entlang Y verschieben")] {
         let write = handle_kit::field_binding(format!("placements[id={}].{field}", row.id), Affine { base, k: 1.0 }, "m", handle_kit::round(GRID));
-        out.push(handle_kit::handle(HandleSpec { entity: &entity, tag, kind: HandleKind::Translate { axis }, anchor: pose.at(0.0, 0.0, top), grip: GripStyle::Ring, writes: vec![write], snap: handle_kit::grid(GRID), limits: (-1.0e4, 1.0e4), name: named(en, de, &row.id) }));
+        out.push(handle_kit::handle(HandleSpec { entity: &entity, tag, kind: HandleKind::Translate { axis }, anchor: pose.at(0.0, 0.0, top), grip: GripStyle::Ring, writes: vec![write], snap: handle_kit::grid(GRID), limits: (-1.0e4, 1.0e4), name: named(en, de, &titled::<C>(row)) }));
     }
     out.into_iter().map(handle_kit::with_rest_in_limits).collect()
 }
@@ -661,7 +719,7 @@ fn entity(id: String, collection: &str, part: Part, binding: &Option<Utilisation
     .sealed()
 }
 
-/// 🎬️ The drawing of one case: the solids of its form with the utilisation colour of the worst check addressed to the case, the load bar or gauge pillar of its load input, and the label `id entry` with the load value; `None` when the entry declares no geometry.
+/// 🎬️ The drawing of one case: the solids of its form with the utilisation colour of the worst check addressed to the case, the load bar or gauge pillar of its load input, and the label of the case's title with the load value; `None` when the entry declares no geometry.
 pub fn draw<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, report: &CheckReport, collection: &str, layer: &str, role: &MaterialRole) -> Option<CaseDraw> { draw_with::<C>(row, pose, report, collection, layer, role, &no_extras) }
 
 /// 🎬️ [`draw`] of a case whose catalogue hands in `ext` extras: the char of a fire section, the mode of a floor, the sub-forms of an assembly, extra grips and notes.
@@ -670,10 +728,11 @@ pub fn draw_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, report: &Chec
     let binding = binding_of_subject(report, &row.id, &[]);
     let Size { dx, dy, h } = size::<C>(row, &geometry);
     let extras = ext(row, Size { dx, dy, h });
+    let (size_en, size_de) = body_text::<C>(row, &geometry, pose, role, Size { dx, dy, h });
     let built = build::<C>(row, &geometry, pose, role, &extras);
     let grips: Vec<String> = handles_with::<C>(row, pose, collection, ext).into_iter().map(|h| h.id).collect();
-    let title = |text: &str| if text.is_empty() { row.id.clone() } else { text.to_string() };
-    let (title_en, title_de) = (title(&row.label_en), title(&row.label_de));
+    let (title_en, title_de) = titled::<C>(row);
+    let clause = design_case::entry::<C>(&row.entry_id).map_or_else(String::new, |entry| format!(" {} {}", entry.part, entry.clause));
     let mut points = vec![pose.at(-built.half.0, -built.half.1, built.bottom), pose.at(built.half.0, built.half.1, built.top)];
     let top = built.top;
     let entities = built
@@ -683,9 +742,9 @@ pub fn draw_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, report: &Chec
             let body = part.tag.is_empty();
             let id = if body { row.id.clone() } else { format!("{}:{}", row.id, part.tag) };
             let (name, detail) = if body {
-                (LocalizedCopy::new(title_en.clone(), title_de.clone()), LocalizedCopy::new(format!("Design case {}: {dx:.2} x {dy:.2} x {h:.2} m", row.entry_id), format!("Bemessungsfall {}: {dx:.2} x {dy:.2} x {h:.2} m", row.entry_id)))
+                (LocalizedCopy::new(title_en.clone(), title_de.clone()), LocalizedCopy::new(format!("Design case{clause}: {size_en}"), format!("Bemessungsfall{clause}: {size_de}")))
             } else {
-                (LocalizedCopy::new(format!("{} {}", part.name.0, row.id), format!("{} {}", part.name.1, row.id)), LocalizedCopy::new(format!("{} of design case {}", part.name.0, row.id), format!("{} von Bemessungsfall {}", part.name.1, row.id)))
+                (LocalizedCopy::new(format!("{}, {title_en}", part.name.0), format!("{}, {title_de}", part.name.1)), LocalizedCopy::new(format!("{} of the design case {title_en}", part.name.0), format!("{} des Bemessungsfalls {title_de}", part.name.1)))
             };
             let detail = part.detail.as_ref().map_or(detail, |(en, de)| LocalizedCopy::new(en.clone(), de.clone()));
             let home = part.layer.clone().unwrap_or_else(|| layer.to_string());
@@ -696,10 +755,10 @@ pub fn draw_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, report: &Chec
     points.push(anchor.clone());
     let load = driver::<C>(row, &geometry).map(|d| {
         let (en, de) = label_of::<C>(row, geometry.load);
-        (format!(" - {en} {} {}", d.value, d.unit), format!(" - {de} {} {}", d.value, d.unit))
+        (format!(" - {en} {} {}", d.value, d.unit), format!(" - {de} {} {}", norm::german_number(d.value), d.unit))
     });
     let (load_en, load_de) = load.unwrap_or_default();
-    let label = Annotation::Label { id: format!("{}:label", row.id), anchor: anchor.clone(), text: LocalizedCopy::new(format!("{} {}{load_en}", row.id, row.entry_id), format!("{} {}{load_de}", row.id, row.entry_id)), tone: tone_of(&binding) };
+    let label = Annotation::Label { id: format!("{}:label", row.id), anchor: anchor.clone(), text: LocalizedCopy::new(format!("{title_en}{load_en}"), format!("{title_de}{load_de}")), tone: tone_of(&binding) };
     let notes = extras.notes.iter().map(|note| Annotation::Label { id: format!("{}:{}", row.id, note.tag), anchor: pose.at(note.at[0], note.at[1], note.at[2]), text: LocalizedCopy::new(note.text.0.clone(), note.text.1.clone()), tone: tone_of(&binding) }).chain(dimension_annotations::<C>(row, pose, tone_of(&binding))).collect();
     let legends = extras.mode.iter().filter_map(|mode| mode.grid.as_ref()).map(|grid| Legend { id: format!("mode:{}", row.id), title: LocalizedCopy::new(grid.title.0.clone(), grid.title.1.clone()), scale: LegendScale::Scalar { field_id: profiles::MODE_FIELD.into(), map: ColourMapRef { id: "warm".into(), min: 0.0, max: grid.peak.max(1e-9) }, unit: grid.unit } }).collect();
     Some(CaseDraw { entities, points, label, anchor, notes, legends })

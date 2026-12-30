@@ -1,0 +1,625 @@
+{
+  "structureId": "geo-demo-compliant",
+  "geotechnicalCategory": 2,
+  "designSituation": "persistent",
+  "designApproach": "da2",
+  "annex": "De",
+  "groundwaterLevel": 4.0,
+  "investigationDepth": 20.0,
+  "layers": [
+    {
+      "id": "layer-sand",
+      "soilType": "sand",
+      "depthTop": 0.0,
+      "depthBottom": 5.0,
+      "gamma": 19000.0,
+      "gammaPrime": 10000.0,
+      "phiPrimeDeg": 32.0,
+      "cohesionEffective": 0.0,
+      "cohesionUndrained": 0.0,
+      "oedometricModulus": 40000000.0,
+      "poissonRatio": 0.3,
+      "cptQc": 8000000.0,
+      "sptN": 18.0,
+      "cptNkt": 0.0
+    },
+    {
+      "id": "layer-clay",
+      "soilType": "clay",
+      "depthTop": 5.0,
+      "depthBottom": 8.0,
+      "gamma": 18500.0,
+      "gammaPrime": 8500.0,
+      "phiPrimeDeg": 0.0,
+      "cohesionEffective": 0.0,
+      "cohesionUndrained": 60000.0,
+      "oedometricModulus": 8000000.0,
+      "poissonRatio": 0.35,
+      "cptQc": 1200000.0,
+      "sptN": 8.0,
+      "cptNkt": 15.0
+    },
+    {
+      "id": "layer-gravel",
+      "soilType": "gravel",
+      "depthTop": 8.0,
+      "depthBottom": 20.0,
+      "gamma": 20000.0,
+      "gammaPrime": 11000.0,
+      "phiPrimeDeg": 34.0,
+      "cohesionEffective": 0.0,
+      "cohesionUndrained": 0.0,
+      "oedometricModulus": 60000000.0,
+      "poissonRatio": 0.28,
+      "cptQc": 12000000.0,
+      "sptN": 28.0,
+      "cptNkt": 0.0
+    },
+    {
+      "id": "layer-lower-gravel",
+      "soilType": "gravel",
+      "depthTop": 20.0,
+      "depthBottom": 25.0,
+      "gamma": 20000.0,
+      "gammaPrime": 0.0,
+      "phiPrimeDeg": 34.0,
+      "cohesionEffective": 0.0,
+      "cohesionUndrained": 0.0,
+      "oedometricModulus": 60000000.0,
+      "poissonRatio": 0.28,
+      "cptQc": 0.0,
+      "sptN": 0.0,
+      "cptNkt": 0.0
+    }
+  ],
+  "footings": [
+    {
+      "id": "footing-F1",
+      "width": 2.5,
+      "length": 2.5,
+      "embedment": 1.5,
+      "baseInclinationDeg": 0.0,
+      "settlementLimit": 0.025,
+      "loadCases": [
+        {
+          "id": "lc-bsP",
+          "designSituation": "persistent",
+          "verticalPermanent": 400000.0,
+          "horizontalPermanent": 20000.0,
+          "momentPermanent": 30000.0,
+          "variableActions": [
+            {
+              "id": "live-load",
+              "category": "office",
+              "vertical": 150000.0,
+              "horizontal": 40000.0,
+              "moment": 50000.0
+            },
+            {
+              "id": "snow-load",
+              "category": "snow",
+              "vertical": 0.0,
+              "horizontal": 0.0,
+              "moment": 0.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "footing-F2",
+      "width": 2.0,
+      "length": 2.0,
+      "embedment": 1.5,
+      "baseInclinationDeg": 0.0,
+      "settlementLimit": 0.025,
+      "loadCases": [
+        {
+          "id": "lc-bsP",
+          "designSituation": "persistent",
+          "verticalPermanent": 0.0,
+          "horizontalPermanent": 0.0,
+          "momentPermanent": 0.0,
+          "variableActions": [
+            {
+              "id": "live-load",
+              "category": "office",
+              "vertical": 150000.0,
+              "horizontal": 0.0,
+              "moment": 0.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "footing-F3",
+      "width": 2.0,
+      "length": 2.0,
+      "embedment": 1.5,
+      "baseInclinationDeg": 0.0,
+      "settlementLimit": 0.025,
+      "loadCases": []
+    }
+  ],
+  "piles": [
+    {
+      "id": "pile-P1",
+      "pileType": "bored",
+      "diameter": 0.6,
+      "length": 14.0,
+      "count": 1,
+      "alphaS": 0.7,
+      "unitShaftResistance": 90000.0,
+      "unitBaseResistance": 3000000.0,
+      "compressionPermanent": 0.0,
+      "tensionPermanent": 0.0,
+      "variableActions": [
+        {
+          "id": "live-load",
+          "category": "office",
+          "compression": 100000.0,
+          "tension": 0.0
+        }
+      ],
+      "bendingStiffnessEi": 200000000.0,
+      "horizontalSubgradeModulus": 10000000.0,
+      "lateralHeadLoad": 0.0,
+      "elasticModulus": 33000000000.0,
+      "settlingThickness": 0.0,
+      "negativeFrictionBeta": 0.0,
+      "dynamicTestCount": 0.0,
+      "dynamicResistanceMean": 0.0,
+      "dynamicResistanceMin": 0.0,
+      "hammerWeight": 0.0,
+      "dropHeight": 0.0,
+      "setPerBlow": 0.0,
+      "elasticCompression": 0.0,
+      "hammerEfficiency": 0.0,
+      "concreteClass": "notGiven",
+      "testProfiles": [
+        {
+          "id": "test-1",
+          "shaftResistance": 1600000.0,
+          "baseResistance": 850000.0
+        },
+        {
+          "id": "test-2",
+          "shaftResistance": 1550000.0,
+          "baseResistance": 820000.0
+        },
+        {
+          "id": "test-3",
+          "shaftResistance": 1650000.0,
+          "baseResistance": 880000.0
+        }
+      ]
+    },
+    {
+      "id": "pile-P2",
+      "pileType": "bored",
+      "diameter": 0.6,
+      "length": 14.0,
+      "count": 1,
+      "alphaS": 0.7,
+      "unitShaftResistance": 90000.0,
+      "unitBaseResistance": 3000000.0,
+      "compressionPermanent": 0.0,
+      "tensionPermanent": 0.0,
+      "variableActions": [],
+      "bendingStiffnessEi": 200000000.0,
+      "horizontalSubgradeModulus": 10000000.0,
+      "lateralHeadLoad": 0.0,
+      "elasticModulus": 33000000000.0,
+      "settlingThickness": 0.0,
+      "negativeFrictionBeta": 0.0,
+      "dynamicTestCount": 0.0,
+      "dynamicResistanceMean": 0.0,
+      "dynamicResistanceMin": 0.0,
+      "hammerWeight": 0.0,
+      "dropHeight": 0.0,
+      "setPerBlow": 0.0,
+      "elasticCompression": 0.0,
+      "hammerEfficiency": 0.0,
+      "concreteClass": "notGiven",
+      "testProfiles": [
+        {
+          "id": "test-1",
+          "shaftResistance": 1600000.0,
+          "baseResistance": 850000.0
+        },
+        {
+          "id": "test-2",
+          "shaftResistance": 1550000.0,
+          "baseResistance": 820000.0
+        },
+        {
+          "id": "test-3",
+          "shaftResistance": 1650000.0,
+          "baseResistance": 880000.0
+        }
+      ]
+    },
+    {
+      "id": "pile-P3",
+      "pileType": "bored",
+      "diameter": 0.6,
+      "length": 14.0,
+      "count": 1,
+      "alphaS": 0.7,
+      "unitShaftResistance": 90000.0,
+      "unitBaseResistance": 3000000.0,
+      "compressionPermanent": 0.0,
+      "tensionPermanent": 0.0,
+      "variableActions": [
+        {
+          "id": "live-load",
+          "category": "office",
+          "compression": 5000000.0,
+          "tension": 0.0
+        }
+      ],
+      "bendingStiffnessEi": 200000000.0,
+      "horizontalSubgradeModulus": 10000000.0,
+      "lateralHeadLoad": 0.0,
+      "elasticModulus": 33000000000.0,
+      "settlingThickness": 0.0,
+      "negativeFrictionBeta": 0.0,
+      "dynamicTestCount": 0.0,
+      "dynamicResistanceMean": 0.0,
+      "dynamicResistanceMin": 0.0,
+      "hammerWeight": 0.0,
+      "dropHeight": 0.0,
+      "setPerBlow": 0.0,
+      "elasticCompression": 0.0,
+      "hammerEfficiency": 0.0,
+      "concreteClass": "notGiven",
+      "testProfiles": [
+        {
+          "id": "test-1",
+          "shaftResistance": 1600000.0,
+          "baseResistance": 850000.0
+        },
+        {
+          "id": "test-2",
+          "shaftResistance": 1550000.0,
+          "baseResistance": 820000.0
+        },
+        {
+          "id": "test-3",
+          "shaftResistance": 1650000.0,
+          "baseResistance": 880000.0
+        }
+      ]
+    }
+  ],
+  "retainingWalls": [
+    {
+      "id": "wall-W1",
+      "height": 4.0,
+      "embedment": 1.2,
+      "baseWidth": 2.5,
+      "stemThickness": 0.35,
+      "backfillPhiDeg": 30.0,
+      "backfillGamma": 18000.0,
+      "wallFrictionDeg": 20.0,
+      "earthPressureMode": "atRest",
+      "wallMovement": "propped",
+      "ocr": 0.0,
+      "concreteGamma": 25000.0,
+      "surcharge": 10000.0,
+      "verticalPermanent": 320000.0,
+      "horizontalPermanent": 40000.0,
+      "seismicKh": 0.0,
+      "seismicKv": 0.0,
+      "reinforcementSpacing": 0.0,
+      "reinforcementWidth": 0.0,
+      "reinforcementFriction": 0.0
+    }
+  ],
+  "slopes": [
+    {
+      "id": "slope-S1",
+      "angleDeg": 20.0,
+      "height": 2.6,
+      "length": 14.0,
+      "governingLayerId": "layer-sand",
+      "circleCentreX": 0.0,
+      "circleCentreZ": 0.0,
+      "circleRadius": 0.0,
+      "width": 0.0
+    },
+    {
+      "id": "slope-S2",
+      "angleDeg": 0.0,
+      "height": 2.6,
+      "length": 14.0,
+      "governingLayerId": "layer-clay",
+      "circleCentreX": 0.0,
+      "circleCentreZ": 0.0,
+      "circleRadius": 0.0,
+      "width": 0.0
+    }
+  ],
+  "upliftCases": [
+    {
+      "id": "upl-U1",
+      "permanentStabilizing": 900000.0,
+      "permanentDestabilizing": 0.0,
+      "variableActions": [
+        {
+          "id": "variable-uplift",
+          "category": "other",
+          "destabilizing": 50000.0
+        }
+      ],
+      "porePressure": 0.0,
+      "totalStress": 0.0
+    }
+  ],
+  "anchors": [
+    {
+      "id": "anchor-A1",
+      "wallId": "ewall-E1",
+      "tendon": "strand",
+      "headDepth": 1.0,
+      "inclinationDeg": 15.0,
+      "freeLength": 6.0,
+      "fixedLength": 6.0,
+      "fixedDiameter": 0.15,
+      "bondStress": 200000.0,
+      "designForce": 300000.0,
+      "tendonYieldForce": 700000.0,
+      "minFreeLength": 1.0,
+      "testFactor": 1.1,
+      "tests": [
+        {
+          "id": "atest-1",
+          "pullOutResistance": 650000.0
+        },
+        {
+          "id": "atest-2",
+          "pullOutResistance": 640000.0
+        },
+        {
+          "id": "atest-3",
+          "pullOutResistance": 660000.0
+        }
+      ]
+    }
+  ],
+  "embeddedWalls": [
+    {
+      "id": "ewall-E1",
+      "kind": "freeEarth",
+      "retainedHeight": 4.0,
+      "embedment": 6.0,
+      "propDepth": 1.0,
+      "thickness": 0.6,
+      "backfillGamma": 19000.0,
+      "phiDeg": 32.0,
+      "deltaActiveDeg": 16.0,
+      "deltaPassiveDeg": 10.0,
+      "surcharge": 10000.0,
+      "undrainedStrength": 0.0
+    }
+  ],
+  "pileGroups": [
+    {
+      "id": "group-G1",
+      "pileId": "pile-P1",
+      "rows": 2,
+      "columns": 2,
+      "spacing": 1.8,
+      "capVertical": 0.0,
+      "capMomentX": 100000.0,
+      "capMomentY": 60000.0,
+      "singleResistance": 1000000.0,
+      "shaftCohesionSum": 400000.0,
+      "baseCohesion": 120000.0
+    }
+  ],
+  "labTests": [
+    {
+      "id": "lab-T1",
+      "layerId": "layer-sand",
+      "kind": "directShear",
+      "voidRatio": 0.65,
+      "preloadStress": 100000.0,
+      "drainageHeight": 0.01,
+      "consolidationTime": 120.0,
+      "compressionIndex": 0.0,
+      "swellingIndex": 0.0,
+      "stressIncrement": 0.0,
+      "secondaryCompressionIndex": 0.0,
+      "designLife": 0.0,
+      "points": [
+        {
+          "id": "pt-1",
+          "normalStress": 50000.0,
+          "shearStress": 0.0
+        },
+        {
+          "id": "pt-2",
+          "normalStress": 100000.0,
+          "shearStress": 65000.0
+        },
+        {
+          "id": "pt-3",
+          "normalStress": 200000.0,
+          "shearStress": 130000.0
+        }
+      ]
+    }
+  ],
+  "layerWaters": [
+    {
+      "id": "water-gravel",
+      "layerId": "layer-gravel",
+      "piezometricDepth": 4.0,
+      "permeability": 0.001,
+      "headDifference": 0.0,
+      "flowLength": 6.0,
+      "wellRadius": 0.0,
+      "wellWaterDepth": 0.0,
+      "influenceRadius": 0.0,
+      "wellCapacity": 0.0
+    }
+  ],
+  "placements": [
+    {
+      "id": "footing-F1",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "id": "footing-F2",
+      "x": 7.0,
+      "y": 1.0,
+      "z": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "id": "footing-F3",
+      "x": 14.0,
+      "y": 0.0,
+      "z": 0.0,
+      "yaw": 0.0
+    }
+  ],
+  "cases": [],
+  "investigations": [
+    {
+      "id": "cpt-1",
+      "positionX": 0.0,
+      "positionY": 0.0,
+      "groundLevel": 0.0,
+      "depth": 12.0,
+      "kind": "cpt",
+      "readings": [
+        {
+          "id": "c1-1",
+          "depth": 0.5,
+          "measurement": 2300000.0
+        },
+        {
+          "id": "c1-2",
+          "depth": 1.5,
+          "measurement": 4400000.0
+        },
+        {
+          "id": "c1-3",
+          "depth": 2.5,
+          "measurement": 6300000.0
+        },
+        {
+          "id": "c1-4",
+          "depth": 3.5,
+          "measurement": 7200000.0
+        },
+        {
+          "id": "c1-5",
+          "depth": 4.5,
+          "measurement": 8500000.0
+        },
+        {
+          "id": "c1-6",
+          "depth": 5.5,
+          "measurement": 1080000.0
+        },
+        {
+          "id": "c1-7",
+          "depth": 6.5,
+          "measurement": 1210000.0
+        },
+        {
+          "id": "c1-8",
+          "depth": 7.5,
+          "measurement": 1260000.0
+        },
+        {
+          "id": "c1-9",
+          "depth": 9.0,
+          "measurement": 11400000.0
+        },
+        {
+          "id": "c1-10",
+          "depth": 11.0,
+          "measurement": 12700000.0
+        }
+      ]
+    },
+    {
+      "id": "cpt-2",
+      "positionX": 12.0,
+      "positionY": 0.0,
+      "groundLevel": 0.0,
+      "depth": 12.0,
+      "kind": "cpt",
+      "readings": [
+        {
+          "id": "c2-1",
+          "depth": 0.5,
+          "measurement": 2600000.0
+        },
+        {
+          "id": "c2-2",
+          "depth": 1.5,
+          "measurement": 4900000.0
+        },
+        {
+          "id": "c2-3",
+          "depth": 2.5,
+          "measurement": 6000000.0
+        },
+        {
+          "id": "c2-4",
+          "depth": 3.5,
+          "measurement": 7800000.0
+        },
+        {
+          "id": "c2-5",
+          "depth": 4.5,
+          "measurement": 8200000.0
+        },
+        {
+          "id": "c2-6",
+          "depth": 5.5,
+          "measurement": 1170000.0
+        },
+        {
+          "id": "c2-7",
+          "depth": 6.5,
+          "measurement": 1140000.0
+        },
+        {
+          "id": "c2-8",
+          "depth": 7.5,
+          "measurement": 1350000.0
+        },
+        {
+          "id": "c2-9",
+          "depth": 9.0,
+          "measurement": 12200000.0
+        },
+        {
+          "id": "c2-10",
+          "depth": 11.0,
+          "measurement": 0.0
+        }
+      ]
+    },
+    {
+      "id": "bh-1",
+      "positionX": 6.0,
+      "positionY": -8.0,
+      "groundLevel": 0.0,
+      "depth": 20.0,
+      "kind": "borehole",
+      "readings": []
+    }
+  ],
+  "characteristicBases": []
+}

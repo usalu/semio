@@ -1,0 +1,3 @@
+# SQLite row forecast signature
+
+The native receipt reported E0050 because the custom AuditEvent implementation of RegisterSql::rows omitted the SqliteSnapshotControl and phase parameters. It now accepts the same parameters as the trait; its fixed-size checked count remains unchanged. The generic macro and ReportRecord implementation already matched. The focused TypeScript SQLite independent round-trip and row-limit tests passed 2 tests, 332 assertions (run 20261226T222307745Z-30539-i26uv8). They do not compile Rust. No duplicate native build was started; rerunning the native test is required to confirm the compile fix.

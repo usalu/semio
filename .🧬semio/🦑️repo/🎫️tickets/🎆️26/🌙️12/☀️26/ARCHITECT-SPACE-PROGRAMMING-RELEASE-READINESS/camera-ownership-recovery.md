@@ -1,0 +1,5 @@
+# World camera ownership recovery
+
+The gizmo viewport imports `setWorldCameraOwned` and invokes it on mount and cleanup, while the orbit rig reads `worldCameraOwned` to avoid changing a frustum owned by another view. The live clip-plane owner lacked the setter. The g1-m17 copy has the exact existing live 954-byte prefix plus the missing setter; after verifying the live prefix hash, only the matching suffix was appended (`20261227T052556054Z-94761-yfzytj`). The resulting full file matches the peer SHA-256 `b8e26fcc8d4d3ebb2a54f6bc26d05b2d8e81f24592b57f55bb3cafc06e076ca7`.
+
+The language-neutral `camera-ownership-cases.json` and focused `camera-ownership-check.test.ts` use a real third-party Three.js perspective camera. They check acquire/release and strict boolean identity, Three.js serialization, unrelated user data, and unchanged projection/near plane. One test and 23 assertions passed (`20261227T052618233Z-98322-kb84ey`). Integrated browser/loader behavior has not been rerun by this check.

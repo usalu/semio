@@ -1,0 +1,13 @@
+[
+  {"path":"leaf", "expected":"1"},
+  {"path":"missing-leaf", "expected":"missing"},
+  {"path":"ordinal", "index":3, "cost":65, "expected":"260"},
+  {"path":"sequence", "index":3, "cost":1, "expected":"2"},
+  {"path":"sequence-key", "index":3, "cost":5, "expected":"17"},
+  {"path":"missing-sequence-key", "expected":"missing"},
+  {"path":"maximum", "expected":"4"},
+  {"path":"missing-maximum", "expected":"missing"},
+  {"path":"unknown-maximum", "expected":"unsupported"},
+  {"path":"sum-overflow", "expected":"overflow"},
+  {"path":"ordinal-overflow", "expected":"overflow"}
+]

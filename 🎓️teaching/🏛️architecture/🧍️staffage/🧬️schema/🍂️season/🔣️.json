@@ -1,0 +1,204 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.staffage-season",
+  "title": "Staffage season",
+  "description": "How the body of a plant changes from stage to stage of its year (`🗂️catalog/🌳️vegetation/<asset>/🍂️season/🔣️.json`). The file never repeats the plant: it names the tissues of the asset, adds handcrafted parts on the same rig for every scale and says for each stage of the habitat calendar which tissues and parts are there, how many, how large and in which colour. Slugs, texts, materials, shapes and solids are the definitions of `semio.staffage/v2`, referenced by id.",
+  "$ref": "#/$defs/SeasonDocument",
+  "$defs": {
+    "Slug": { "description": "A kebab-case identifier.", "$ref": "semio.staffage/v2#/$defs/Slug" },
+    "Text": { "description": "A text in every supported language.", "$ref": "semio.staffage/v2#/$defs/Text" },
+    "Color": { "description": "An sRGB colour as lower-case hexadecimal.", "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+    "Course": {
+      "description": "A value of a stage: constant, or two to nine numbers standing evenly spread from the begin of the stage to its end, straight in between.",
+      "oneOf": [
+        { "type": "number", "minimum": 0, "maximum": 4 },
+        { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 4 }, "minItems": 2, "maxItems": 9 }
+      ]
+    },
+    "Share": {
+      "description": "A course within 0..1.",
+      "oneOf": [
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 2, "maxItems": 9 }
+      ]
+    },
+    "Pivot": { "description": "The fixed point a solid is resized about: its own centroid, or its point nearest the axis of its bone.", "enum": ["centre", "base"] },
+    "Prefixes": { "description": "Id prefixes; an entry ending in `$` is a whole id.", "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+    "Tissue": {
+      "description": "A tissue of the asset: every solid of the body whose material is in `materials` and whose id starts with one of `ids` when present, and every shape of the drawings bound to those materials, to `regions`, or whose id starts with one of `strokes`. The tissues of a file are disjoint.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "materials", "pivot"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Slug" },
+        "title": { "$ref": "#/$defs/Text" },
+        "materials": { "type": "array", "items": { "$ref": "#/$defs/Slug" }, "uniqueItems": true },
+        "ids": { "$ref": "#/$defs/Prefixes" },
+        "regions": { "type": "array", "items": { "$ref": "#/$defs/Slug" }, "uniqueItems": true },
+        "strokes": { "$ref": "#/$defs/Prefixes" },
+        "pivot": { "$ref": "#/$defs/Pivot" },
+        "segmented": { "description": "A trailing number of an id counts the segment of one organ: `blade-l1s3-1` to `blade-l1s3-5` keep, leave and scale as one blade.", "type": "boolean" }
+      }
+    },
+    "PartStrokes": {
+      "description": "Drawn marks of a part that are not the view of a solid, per viewpoint.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elevation", "front", "plan"],
+      "properties": {
+        "elevation": { "type": "array", "items": { "$ref": "semio.staffage/v2#/$defs/Shape" } },
+        "front": { "type": "array", "items": { "$ref": "semio.staffage/v2#/$defs/Shape" } },
+        "plan": { "type": "array", "items": { "$ref": "semio.staffage/v2#/$defs/Shape" } }
+      }
+    },
+    "PartScale": {
+      "description": "One scale of a part: its solids on the rig of the asset and the marks its drawings add.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["body"],
+      "properties": {
+        "body": { "type": "array", "items": { "$ref": "semio.staffage/v2#/$defs/VolumeSolid" } },
+        "strokes": { "$ref": "#/$defs/PartStrokes" }
+      }
+    },
+    "Part": {
+      "description": "A handcrafted addition on the rig of the asset, stated for every preset scale; an empty body states that the part is below the printable feature of that scale, and `decisions` says why.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "pivot", "massKg", "scales", "decisions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Slug" },
+        "title": { "$ref": "#/$defs/Text" },
+        "pivot": { "$ref": "#/$defs/Pivot" },
+        "tissue": { "description": "The tissue the part lies on: it is shown with that tissue's share and size.", "$ref": "#/$defs/Slug" },
+        "region": { "$ref": "#/$defs/Slug" },
+        "massKg": { "type": "number", "minimum": 0 },
+        "scales": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["500", "200", "100", "50"],
+          "properties": {
+            "500": { "$ref": "#/$defs/PartScale" },
+            "200": { "$ref": "#/$defs/PartScale" },
+            "100": { "$ref": "#/$defs/PartScale" },
+            "50": { "$ref": "#/$defs/PartScale" }
+          }
+        },
+        "decisions": { "$ref": "#/$defs/Text" }
+      }
+    },
+    "Look": {
+      "description": "How much of a tissue or part a stage shows: `share` of its solids, `size` of each solid about its pivot, and the material that dresses it, one or a course of materials blended through over the stage.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["share", "size"],
+      "properties": {
+        "share": { "$ref": "#/$defs/Share" },
+        "size": { "$ref": "#/$defs/Course" },
+        "girth": { "description": "A factor across the bone axis only: the length along the bone stays.", "$ref": "#/$defs/Course" },
+        "material": {
+          "oneOf": [
+            { "$ref": "#/$defs/Slug" },
+            { "type": "array", "items": { "$ref": "#/$defs/Slug" }, "minItems": 2, "maxItems": 9 }
+          ]
+        }
+      }
+    },
+    "Looks": { "description": "A look per tissue or part id.", "type": "object", "propertyNames": { "$ref": "#/$defs/Slug" }, "additionalProperties": { "$ref": "#/$defs/Look" } },
+    "StageBody": {
+      "description": "The body of one stage of the habitat calendar: the look of every tissue (all of them) and of the parts it shows.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "title", "tissues", "parts", "notes"],
+      "properties": {
+        "stage": { "$ref": "#/$defs/Slug" },
+        "title": { "$ref": "#/$defs/Text" },
+        "tissues": { "$ref": "#/$defs/Looks" },
+        "parts": { "$ref": "#/$defs/Looks" },
+        "pose": { "description": "The pose shown as the default pose in this stage.", "$ref": "#/$defs/Slug" },
+        "notes": { "$ref": "#/$defs/Text" }
+      }
+    },
+    "WeatherLook": {
+      "description": "Factors on share and size of a tissue or part at full weather strength and a material to blend towards.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["share", "size"],
+      "properties": {
+        "share": { "type": "number", "minimum": 0, "maximum": 4 },
+        "size": { "type": "number", "minimum": 0, "maximum": 4 },
+        "girth": { "type": "number", "minimum": 0, "maximum": 4 },
+        "material": { "$ref": "#/$defs/Slug" },
+        "tint": { "description": "How far full strength blends towards the material: 1 replaces the colour of the stage, less only tints it.", "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "WeatherBody": {
+      "description": "What weather does on top of a stage at full strength: factors on share and size, a material to blend towards, and parts it adds.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tissues", "parts", "notes"],
+      "properties": {
+        "tissues": { "type": "object", "propertyNames": { "$ref": "#/$defs/Slug" }, "additionalProperties": { "$ref": "#/$defs/WeatherLook" } },
+        "stages": { "description": "The only stages an added part shows in; without an entry it shows wherever its carrier does.", "type": "object", "propertyNames": { "$ref": "#/$defs/Slug" }, "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/Slug" }, "uniqueItems": true } },
+        "looks": { "description": "Factors on parts the state shows; a leaf or flower part without one takes the look of the tissue nearest to it in colour.", "type": "object", "propertyNames": { "$ref": "#/$defs/Slug" }, "additionalProperties": { "$ref": "#/$defs/WeatherLook" } },
+        "parts": { "type": "array", "items": { "$ref": "#/$defs/Slug" }, "uniqueItems": true },
+        "pose": { "description": "The pose shown as the default pose while this weather has half its strength or more; it wins over the pose of the stage.", "$ref": "#/$defs/Slug" },
+        "notes": { "$ref": "#/$defs/Text" }
+      }
+    },
+    "SeasonSwatches": {
+      "description": "The swatches a style paints the tissues, parts and materials of this file with, keyed by material id.",
+      "type": "object",
+      "propertyNames": { "enum": ["goofy", "aquarell", "manga", "futuristic", "retro"] },
+      "additionalProperties": { "type": "object", "propertyNames": { "$ref": "#/$defs/Slug" }, "additionalProperties": { "$ref": "#/$defs/Slug" } }
+    },
+    "SeasonMaterial": {
+      "description": "A seasonal material, added to those of the asset; it has a daylight colour.",
+      "allOf": [{ "$ref": "semio.staffage/v2#/$defs/Material" }, { "type": "object", "required": ["colour"] }]
+    },
+    "Season": {
+      "description": "The seasons of one plant.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset", "provenance", "poses", "materials", "colours", "tissues", "parts", "stages", "weather", "swatches"],
+      "properties": {
+        "asset": { "$ref": "#/$defs/Slug" },
+        "provenance": { "$ref": "semio.staffage-style#/$defs/RenditionProvenance" },
+        "poses": {
+          "description": "A season-free title for every pose that makes sense in any season; it names the default pose.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/Slug" },
+          "additionalProperties": { "$ref": "#/$defs/Text" }
+        },
+        "summary": { "description": "Replaces an asset summary that names a season.", "$ref": "#/$defs/Text" },
+        "materials": { "type": "array", "items": { "$ref": "#/$defs/SeasonMaterial" } },
+        "colours": { "type": "object", "propertyNames": { "$ref": "#/$defs/Slug" }, "additionalProperties": { "$ref": "#/$defs/Color" } },
+        "tissues": { "type": "array", "items": { "$ref": "#/$defs/Tissue" }, "minItems": 1 },
+        "parts": { "type": "array", "items": { "$ref": "#/$defs/Part" } },
+        "stages": { "type": "array", "items": { "$ref": "#/$defs/StageBody" }, "minItems": 1 },
+        "weather": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "snow": { "$ref": "#/$defs/WeatherBody" },
+            "drought": { "$ref": "#/$defs/WeatherBody" },
+            "frost": { "$ref": "#/$defs/WeatherBody" }
+          }
+        },
+        "swatches": { "$ref": "#/$defs/SeasonSwatches" }
+      }
+    },
+    "SeasonDocument": {
+      "description": "A season file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["$schema", "version", "season"],
+      "properties": {
+        "$schema": { "type": "string" },
+        "version": { "const": "semio.staffage-season/v1" },
+        "season": { "$ref": "#/$defs/Season" }
+      }
+    }
+  }
+}

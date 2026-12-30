@@ -28,6 +28,8 @@ mod tests;
 mod native_codec {
 #[cfg(test)] use crate::binary::*;
 use crate::Din16798Mutation;
+use crate::change_envelope_pressure_test::ChangeEnvelopePressureTest;
+use crate::{change_site_wind::ChangeSiteWind, change_steady_pressure::ChangeSteadyPressure};
 use semio_s_artifact_norm_din16798_mut_building::change_annex::ChangeAnnex;
 use semio_s_artifact_norm_din16798_mut_building::change_theta_rm::ChangeThetaRm;
 use semio_s_artifact_norm_din16798_mut_building::change_outdoor_co2::ChangeOutdoorCo2;
@@ -44,6 +46,7 @@ use semio_s_artifact_norm_din16798_mut_zones::change_zone_occupants::ChangeZoneO
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_comfort_category::ChangeZoneComfortCategory;
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_pollution_class::ChangeZonePollutionClass;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_comfort_model::ChangeZoneComfortModel;
+use semio_s_artifact_norm_din16798_mut_thermal::change_zone_mechanical_cooling::ChangeZoneMechanicalCooling;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_t_op_winter::ChangeZoneTOpWinter;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_t_op_summer::ChangeZoneTOpSummer;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_air_speed::ChangeZoneAirSpeed;
@@ -83,13 +86,15 @@ use semio_s_artifact_norm_din16798_mut_zones::change_zone_hourly_comfort::Change
 use semio_s_artifact_norm_din16798_mut_zones::{change_vent_monthly_fan_evidence::ChangeVentMonthlyFanEvidence, clear_vent_monthly_fan_evidence::ClearVentMonthlyFanEvidence};
 use semio_s_artifact_norm_din16798_mut_zones::{change_vent_inspection_evidence::ChangeVentInspectionEvidence, clear_vent_inspection_evidence::ClearVentInspectionEvidence};
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_unoccupied_ventilation::ChangeZoneUnoccupiedVentilation;
-use semio_s_artifact_norm_din16798_mut_zones::clear_zone_local_thermal_comfort::ClearZoneLocalThermalComfort;
-use semio_s_artifact_norm_din16798_mut_zones::clear_zone_hourly_comfort::ClearZoneHourlyComfort;
-use semio_s_artifact_norm_din16798_mut_zones::clear_zone_unoccupied_ventilation::ClearZoneUnoccupiedVentilation;
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_ventilation_effectiveness::ChangeZoneVentilationEffectiveness;
 use semio_s_artifact_norm_din16798_mut_zones::clear_zone_ventilation_effectiveness::ClearZoneVentilationEffectiveness;
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_ventilation_effectiveness_reference::ChangeZoneVentilationEffectivenessReference;
 use semio_s_artifact_norm_din16798_mut_zones::clear_zone_ventilation_effectiveness_reference::ClearZoneVentilationEffectivenessReference;
+use semio_s_artifact_norm_din16798_mut_zones::change_zone_local_air_temperature_c::ChangeZoneLocalAirTemperatureC;
+use semio_s_artifact_norm_din16798_mut_zones::clear_zone_local_air_temperature_c::ClearZoneLocalAirTemperatureC;
+use semio_s_artifact_norm_din16798_mut_zones::clear_zone_local_thermal_comfort::ClearZoneLocalThermalComfort;
+use semio_s_artifact_norm_din16798_mut_zones::clear_zone_hourly_comfort::ClearZoneHourlyComfort;
+use semio_s_artifact_norm_din16798_mut_zones::clear_zone_unoccupied_ventilation::ClearZoneUnoccupiedVentilation;
 fn write_json_bin<T: semio_framework_value::ToValue>(out: &mut Vec<u8>, value: &T) {
     let bytes = semio_framework_pack_json::to_json_string(value);
     store::pack_rt::write_varint_u64(out, bytes.len() as u64);
@@ -108,9 +113,6 @@ const TAG_CHANGE_VENT_INSPECTION_EVIDENCE: u8 = dsl::protocol_record::tag_u8(WIR
 const TAG_CLEAR_VENT_MONTHLY_FAN_EVIDENCE: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "clear-vent-monthly-fan-evidence");
 const TAG_CLEAR_VENT_INSPECTION_EVIDENCE: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "clear-vent-inspection-evidence");
 
-const TAG_CHANGE_ENVELOPE_PRESSURE_TEST:u8=dsl::protocol_record::tag_u8(WIRE_PROTOCOL,"change-envelope-pressure-test");
-const TAG_CHANGE_STEADY_PRESSURE:u8=dsl::protocol_record::tag_u8(WIRE_PROTOCOL,"change-steady-pressure");
-const TAG_CHANGE_SITE_WIND:u8=dsl::protocol_record::tag_u8(WIRE_PROTOCOL,"change-site-wind");
 const TAG_CHANGE_ANNEX: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-annex");
 
 const TAG_CHANGE_THETA_RM: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-theta-rm");
@@ -142,6 +144,7 @@ const TAG_CHANGE_ZONE_COMFORT_CATEGORY: u8 = dsl::protocol_record::tag_u8(WIRE_P
 const TAG_CHANGE_ZONE_POLLUTION_CLASS: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-zone-pollution-class");
 
 const TAG_CHANGE_ZONE_COMFORT_MODEL: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-zone-comfort-model");
+const TAG_CHANGE_ZONE_MECHANICAL_COOLING: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-zone-mechanical-cooling");
 
 const TAG_CHANGE_ZONE_T_OP_WINTER: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-zone-t-op-winter");
 
@@ -213,11 +216,16 @@ const TAG_CHANGE_VENT_HUMIDIFICATION_PROVIDED: u8 = dsl::protocol_record::tag_u8
 
 const TAG_CHANGE_ZONE_LOCAL_THERMAL_COMFORT: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-zone-local-thermal-comfort");
 const TAG_CHANGE_ZONE_HOURLY_COMFORT: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-zone-hourly-comfort");
+const TAG_CHANGE_ZONE_UNOCCUPIED_VENTILATION: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-zone-unoccupied-ventilation");
 const TAG_CHANGE_ZONE_VENTILATION_EFFECTIVENESS: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-zone-ventilation-effectiveness");
 const TAG_CLEAR_ZONE_VENTILATION_EFFECTIVENESS: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "clear-zone-ventilation-effectiveness");
 const TAG_CHANGE_ZONE_VENTILATION_EFFECTIVENESS_REFERENCE: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-zone-ventilation-effectiveness-reference");
 const TAG_CLEAR_ZONE_VENTILATION_EFFECTIVENESS_REFERENCE: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "clear-zone-ventilation-effectiveness-reference");
-const TAG_CHANGE_ZONE_UNOCCUPIED_VENTILATION: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-zone-unoccupied-ventilation");
+const TAG_CHANGE_ZONE_LOCAL_AIR_TEMPERATURE_C: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-zone-local-air-temperature-c");
+const TAG_CLEAR_ZONE_LOCAL_AIR_TEMPERATURE_C: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "clear-zone-local-air-temperature-c");
+const TAG_CHANGE_ENVELOPE_PRESSURE_TEST: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-envelope-pressure-test");
+const TAG_CHANGE_SITE_WIND: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-site-wind");
+const TAG_CHANGE_STEADY_PRESSURE: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-steady-pressure");
 
 const TAG_CLEAR_ZONE_LOCAL_THERMAL_COMFORT: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "clear-zone-local-thermal-comfort");
 const TAG_CLEAR_ZONE_HOURLY_COMFORT: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "clear-zone-hourly-comfort");
@@ -227,9 +235,6 @@ const WIRE_PROTOCOL: &str = include_str!("📡️.protocol.semio");
 impl protocol::OpBinary for Din16798Mutation {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
         let tag: u8 = match self {
-            Din16798Mutation::ChangeEnvelopePressureTest(_) => TAG_CHANGE_ENVELOPE_PRESSURE_TEST,
-            Din16798Mutation::ChangeSiteWind(_) => TAG_CHANGE_SITE_WIND,
-            Din16798Mutation::ChangeSteadyPressure(_) => TAG_CHANGE_STEADY_PRESSURE,
             Din16798Mutation::ChangeAnnex(_) => TAG_CHANGE_ANNEX,
             Din16798Mutation::ChangeThetaRm(_) => TAG_CHANGE_THETA_RM,
             Din16798Mutation::ChangeOutdoorCo2(_) => TAG_CHANGE_OUTDOOR_CO2,
@@ -246,6 +251,7 @@ impl protocol::OpBinary for Din16798Mutation {
             Din16798Mutation::ChangeZoneComfortCategory(_) => TAG_CHANGE_ZONE_COMFORT_CATEGORY,
             Din16798Mutation::ChangeZonePollutionClass(_) => TAG_CHANGE_ZONE_POLLUTION_CLASS,
             Din16798Mutation::ChangeZoneComfortModel(_) => TAG_CHANGE_ZONE_COMFORT_MODEL,
+            Din16798Mutation::ChangeZoneMechanicalCooling(_) => TAG_CHANGE_ZONE_MECHANICAL_COOLING,
             Din16798Mutation::ChangeZoneTOpWinter(_) => TAG_CHANGE_ZONE_T_OP_WINTER,
             Din16798Mutation::ChangeZoneTOpSummer(_) => TAG_CHANGE_ZONE_T_OP_SUMMER,
             Din16798Mutation::ChangeZoneAirSpeed(_) => TAG_CHANGE_ZONE_AIR_SPEED,
@@ -287,19 +293,21 @@ impl protocol::OpBinary for Din16798Mutation {
             Din16798Mutation::ClearVentMonthlyFanEvidence(_) => TAG_CLEAR_VENT_MONTHLY_FAN_EVIDENCE,
             Din16798Mutation::ClearVentInspectionEvidence(_) => TAG_CLEAR_VENT_INSPECTION_EVIDENCE,
             Din16798Mutation::ChangeZoneUnoccupiedVentilation(_) => TAG_CHANGE_ZONE_UNOCCUPIED_VENTILATION,
-            Din16798Mutation::ClearZoneLocalThermalComfort(_) => TAG_CLEAR_ZONE_LOCAL_THERMAL_COMFORT,
-            Din16798Mutation::ClearZoneHourlyComfort(_) => TAG_CLEAR_ZONE_HOURLY_COMFORT,
-            Din16798Mutation::ClearZoneUnoccupiedVentilation(_) => TAG_CLEAR_ZONE_UNOCCUPIED_VENTILATION,
             Din16798Mutation::ChangeZoneVentilationEffectiveness(_) => TAG_CHANGE_ZONE_VENTILATION_EFFECTIVENESS,
             Din16798Mutation::ClearZoneVentilationEffectiveness(_) => TAG_CLEAR_ZONE_VENTILATION_EFFECTIVENESS,
             Din16798Mutation::ChangeZoneVentilationEffectivenessReference(_) => TAG_CHANGE_ZONE_VENTILATION_EFFECTIVENESS_REFERENCE,
             Din16798Mutation::ClearZoneVentilationEffectivenessReference(_) => TAG_CLEAR_ZONE_VENTILATION_EFFECTIVENESS_REFERENCE,
+            Din16798Mutation::ChangeZoneLocalAirTemperatureC(_) => TAG_CHANGE_ZONE_LOCAL_AIR_TEMPERATURE_C,
+            Din16798Mutation::ClearZoneLocalAirTemperatureC(_) => TAG_CLEAR_ZONE_LOCAL_AIR_TEMPERATURE_C,
+            Din16798Mutation::ChangeEnvelopePressureTest(_) => TAG_CHANGE_ENVELOPE_PRESSURE_TEST,
+            Din16798Mutation::ChangeSiteWind(_) => TAG_CHANGE_SITE_WIND,
+            Din16798Mutation::ChangeSteadyPressure(_) => TAG_CHANGE_STEADY_PRESSURE,
+            Din16798Mutation::ClearZoneLocalThermalComfort(_) => TAG_CLEAR_ZONE_LOCAL_THERMAL_COMFORT,
+            Din16798Mutation::ClearZoneHourlyComfort(_) => TAG_CLEAR_ZONE_HOURLY_COMFORT,
+            Din16798Mutation::ClearZoneUnoccupiedVentilation(_) => TAG_CLEAR_ZONE_UNOCCUPIED_VENTILATION,
         };
         let mut out = vec![store::pack_rt::OP_BINARY_FORMAT, tag];
         match self {
-            Din16798Mutation::ChangeEnvelopePressureTest(p) => {write_json_bin(&mut out,&p.value);}
-            Din16798Mutation::ChangeSiteWind(p) => {write_json_bin(&mut out,&p.value);}
-            Din16798Mutation::ChangeSteadyPressure(p) => {write_json_bin(&mut out,&p.value);}
             Din16798Mutation::ChangeAnnex(p) => {
                 write_json_bin(&mut out, &p.new_annex);
             }
@@ -354,6 +362,10 @@ impl protocol::OpBinary for Din16798Mutation {
             Din16798Mutation::ChangeZoneComfortModel(p) => {
                 write_json_bin(&mut out, &p.zone_id);
                 write_json_bin(&mut out, &p.new_comfort_model);
+            }
+            Din16798Mutation::ChangeZoneMechanicalCooling(p) => {
+                write_json_bin(&mut out, &p.zone_id);
+                write_json_bin(&mut out, &p.new_mechanical_cooling);
             }
             Din16798Mutation::ChangeZoneTOpWinter(p) => {
                 write_json_bin(&mut out, &p.zone_id);
@@ -506,10 +518,16 @@ impl protocol::OpBinary for Din16798Mutation {
                 write_json_bin(&mut out, &p.zone_id);
                 write_json_bin(&mut out, &p.new_unoccupied_ventilation);
             }
+            Din16798Mutation::ChangeEnvelopePressureTest(p) => { write_json_bin(&mut out, &p.value); }
+            Din16798Mutation::ChangeSiteWind(p) => { write_json_bin(&mut out, &p.value); }
+            Din16798Mutation::ChangeSteadyPressure(p) => { write_json_bin(&mut out, &p.value); }
             Din16798Mutation::ClearZoneLocalThermalComfort(p) => {
                 write_json_bin(&mut out, &p.zone_id);
             }
             Din16798Mutation::ClearZoneHourlyComfort(p) => {
+                write_json_bin(&mut out, &p.zone_id);
+            }
+            Din16798Mutation::ClearZoneUnoccupiedVentilation(p) => {
                 write_json_bin(&mut out, &p.zone_id);
             }
             Din16798Mutation::ChangeZoneVentilationEffectiveness(p) => {
@@ -526,7 +544,11 @@ impl protocol::OpBinary for Din16798Mutation {
             Din16798Mutation::ClearZoneVentilationEffectivenessReference(p) => {
                 write_json_bin(&mut out, &p.zone_id);
             }
-            Din16798Mutation::ClearZoneUnoccupiedVentilation(p) => {
+            Din16798Mutation::ChangeZoneLocalAirTemperatureC(p) => {
+                write_json_bin(&mut out, &p.zone_id);
+                write_json_bin(&mut out, &p.new_local_air_temperature_c);
+            }
+            Din16798Mutation::ClearZoneLocalAirTemperatureC(p) => {
                 write_json_bin(&mut out, &p.zone_id);
             }
         }
@@ -539,9 +561,6 @@ impl protocol::OpBinary for Din16798Mutation {
         let _format = reader.read_u8().map_err(|e| malformed("op format", 0, e.to_string()))?;
         let tag = reader.read_u8().map_err(|e| malformed("op tag", 1, e.to_string()))?;
         match tag {
-            TAG_CHANGE_ENVELOPE_PRESSURE_TEST => {let value=read_json_bin(&mut reader).map_err(|e|malformed("value",reader.position(),e))?;Ok(Din16798Mutation::ChangeEnvelopePressureTest(crate::ChangeEnvelopePressureTest{value}))}
-            TAG_CHANGE_STEADY_PRESSURE => {let value=read_json_bin(&mut reader).map_err(|e|malformed("value",reader.position(),e))?;Ok(Din16798Mutation::ChangeSteadyPressure(crate::ChangeSteadyPressure{value}))}
-            TAG_CHANGE_SITE_WIND => {let value=read_json_bin(&mut reader).map_err(|e|malformed("value",reader.position(),e))?;Ok(Din16798Mutation::ChangeSiteWind(crate::ChangeSiteWind{value}))}
             TAG_CHANGE_ANNEX => {
                 let new_annex = read_json_bin(&mut reader).map_err(|e| malformed("new_annex", reader.position(), e))?;
                 Ok(Din16798Mutation::ChangeAnnex(ChangeAnnex { new_annex }))
@@ -612,6 +631,11 @@ impl protocol::OpBinary for Din16798Mutation {
                 let zone_id = read_json_bin(&mut reader).map_err(|e| malformed("zone_id", reader.position(), e))?;
                 let new_comfort_model = read_json_bin(&mut reader).map_err(|e| malformed("new_comfort_model", reader.position(), e))?;
                 Ok(Din16798Mutation::ChangeZoneComfortModel(ChangeZoneComfortModel { zone_id, new_comfort_model }))
+            }
+            TAG_CHANGE_ZONE_MECHANICAL_COOLING => {
+                let zone_id = read_json_bin(&mut reader).map_err(|e| malformed("zone_id", reader.position(), e))?;
+                let new_mechanical_cooling = read_json_bin(&mut reader).map_err(|e| malformed("new_mechanical_cooling", reader.position(), e))?;
+                Ok(Din16798Mutation::ChangeZoneMechanicalCooling(ChangeZoneMechanicalCooling { zone_id, new_mechanical_cooling }))
             }
             TAG_CHANGE_ZONE_T_OP_WINTER => {
                 let zone_id = read_json_bin(&mut reader).map_err(|e| malformed("zone_id", reader.position(), e))?;
@@ -801,6 +825,12 @@ impl protocol::OpBinary for Din16798Mutation {
                 let new_unoccupied_ventilation = read_json_bin(&mut reader).map_err(|e| malformed("new_unoccupied_ventilation", reader.position(), e))?;
                 Ok(Din16798Mutation::ChangeZoneUnoccupiedVentilation(ChangeZoneUnoccupiedVentilation { zone_id, new_unoccupied_ventilation }))
             }
+            TAG_CHANGE_ENVELOPE_PRESSURE_TEST => {
+                let value = read_json_bin(&mut reader).map_err(|e| malformed("value", reader.position(), e))?;
+                Ok(Din16798Mutation::ChangeEnvelopePressureTest(ChangeEnvelopePressureTest { value }))
+            }
+            TAG_CHANGE_SITE_WIND => { let value=read_json_bin(&mut reader).map_err(|e| malformed("value",reader.position(),e))?; Ok(Din16798Mutation::ChangeSiteWind(ChangeSiteWind { value })) }
+            TAG_CHANGE_STEADY_PRESSURE => { let value=read_json_bin(&mut reader).map_err(|e| malformed("value",reader.position(),e))?; Ok(Din16798Mutation::ChangeSteadyPressure(ChangeSteadyPressure { value })) }
             TAG_CLEAR_ZONE_LOCAL_THERMAL_COMFORT => {
                 let zone_id = read_json_bin(&mut reader).map_err(|e| malformed("zone_id", reader.position(), e))?;
                 Ok(Din16798Mutation::ClearZoneLocalThermalComfort(ClearZoneLocalThermalComfort { zone_id }))
@@ -808,6 +838,10 @@ impl protocol::OpBinary for Din16798Mutation {
             TAG_CLEAR_ZONE_HOURLY_COMFORT => {
                 let zone_id = read_json_bin(&mut reader).map_err(|e| malformed("zone_id", reader.position(), e))?;
                 Ok(Din16798Mutation::ClearZoneHourlyComfort(ClearZoneHourlyComfort { zone_id }))
+            }
+            TAG_CLEAR_ZONE_UNOCCUPIED_VENTILATION => {
+                let zone_id = read_json_bin(&mut reader).map_err(|e| malformed("zone_id", reader.position(), e))?;
+                Ok(Din16798Mutation::ClearZoneUnoccupiedVentilation(ClearZoneUnoccupiedVentilation { zone_id }))
             }
             TAG_CHANGE_ZONE_VENTILATION_EFFECTIVENESS => {
                 let zone_id = read_json_bin(&mut reader).map_err(|e| malformed("zone_id", reader.position(), e))?;
@@ -827,9 +861,14 @@ impl protocol::OpBinary for Din16798Mutation {
                 let zone_id = read_json_bin(&mut reader).map_err(|e| malformed("zone_id", reader.position(), e))?;
                 Ok(Din16798Mutation::ClearZoneVentilationEffectivenessReference(ClearZoneVentilationEffectivenessReference { zone_id }))
             }
-            TAG_CLEAR_ZONE_UNOCCUPIED_VENTILATION => {
+            TAG_CHANGE_ZONE_LOCAL_AIR_TEMPERATURE_C => {
                 let zone_id = read_json_bin(&mut reader).map_err(|e| malformed("zone_id", reader.position(), e))?;
-                Ok(Din16798Mutation::ClearZoneUnoccupiedVentilation(ClearZoneUnoccupiedVentilation { zone_id }))
+                let new_local_air_temperature_c = read_json_bin(&mut reader).map_err(|e| malformed("new_local_air_temperature_c", reader.position(), e))?;
+                Ok(Din16798Mutation::ChangeZoneLocalAirTemperatureC(ChangeZoneLocalAirTemperatureC { zone_id, new_local_air_temperature_c }))
+            }
+            TAG_CLEAR_ZONE_LOCAL_AIR_TEMPERATURE_C => {
+                let zone_id = read_json_bin(&mut reader).map_err(|e| malformed("zone_id", reader.position(), e))?;
+                Ok(Din16798Mutation::ClearZoneLocalAirTemperatureC(ClearZoneLocalAirTemperatureC { zone_id }))
             }
             other => Err(malformed("op tag", 1, format!("unknown tag {other}"))),
         }

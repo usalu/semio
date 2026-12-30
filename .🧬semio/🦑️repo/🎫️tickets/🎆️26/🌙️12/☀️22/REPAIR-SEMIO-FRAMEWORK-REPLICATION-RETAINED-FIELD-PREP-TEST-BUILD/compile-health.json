@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-replication-retained-field-prep",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919490734,
+ "digest": "1e422148b5b784e0",
+ "firstError": {
+  "code": "E0050",
+  "target": "test:producer",
+  "message": "method `close_into` has 3 parameters but the declaration in trait `semio_framework_value_retained_clone::RetainedCloneCursor::close_into` has 4",
+  "file": "🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/🧳️preparation/📦️packages/🦀️rust/tests/producer.rs",
+  "line": 37
+ }
+}

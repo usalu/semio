@@ -1,0 +1,7 @@
+# Stückliste und projektbezogene Reservierung
+
+Zu jedem gespeicherten Vorentwurf öffnet die Plattform eine Stückliste. Sie summiert Wiederholungen einer Lagerposition, zeigt die für diesen Entwurf reservierte Menge und holt den freien Bestand beim Öffnen neu ab. Vom Lagerbauteil abweichende Entwurfsmaße sind gekennzeichnet. Die Reservierung bezieht sich auf genau eine Lagerposition. Das Lager führt die Mengenprüfung und die Prüfung optionaler Nachbearbeitungen aus.
+
+Mit der Projektkennung und der Entwurfsrevision beschränkt die Plattform Reservierungen auf den offenen Bedarf. Sie weist parallele Anfragen für denselben Entwurf während eines laufenden Buchungsvorgangs ab. Bereits bestätigte Reservierungen bleiben bei Entwurfsänderungen erhalten und können einzeln freigegeben werden. Es gibt keine Sammeltransaktion über mehrere Lager.
+
+Der Vergleich mit einer SQL-Summenbildung, die API-Prüfung mit gleichzeitigen Anfragen und die Chromium-Prüfung von der Stückliste bis zur Freigabe bestanden. Der Pakettest hat aus separaten Prozessen gebucht und freigegeben. Das [macOS-Paket](/Users/ueli/.mit-bestand/releases/2026-12-28-stueckliste) läuft in der lokalen Demo. Die Live-Abnahme hat alle vier Dienste und die Stückliste bestätigt. Eine nach dem Paketbau ergänzte Anzeige für Nachbearbeitungen bei zurückgezogenen Positionen liegt im Quellstand. Der öffentliche Hostname lieferte erneut ENODATA.

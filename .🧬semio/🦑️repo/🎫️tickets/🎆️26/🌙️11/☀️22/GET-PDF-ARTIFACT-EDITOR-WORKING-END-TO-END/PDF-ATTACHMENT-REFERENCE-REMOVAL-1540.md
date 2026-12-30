@@ -1,0 +1,7 @@
+# Safe removal of referenced attachments
+
+The PDF page action and the structured document setter now share one removal guard evaluated against the current typed snapshot. It compares attachment IDs, including when two files have equal display names. An annotation file specification, a typed annotation action, a nested bookmark action, or a document open action can hold a reference. Chained actions are traversed without recursive calls. If the file is in use, the guard emits a localized notice before the removal mutation is constructed. Unused files can still be removed.
+
+The Rust fixture covers direct and chained references, an equal-name unused sibling, an unknown ID and removal after deleting references. Pinned Rust syntax and extracted type checks completed and both action entries passed a source regression that failed before the change. The independent pypdf and PyMuPDF fixtures passed fifteen cases for retained file specifications, actual bytes and name-tree changes. [Independent PDF reader evidence](PDF-ATTACHMENT-REFERENCE-ORACLE.md)
+
+The guard covers typed references. Arbitrary retained COS dictionaries and unsupported actions still lack a general attachment-reference analysis, and direct low-level mutation tooling is outside these editor paths. A fresh exact product build and browser run are pending.

@@ -7,9 +7,10 @@
   "heatedVolumeM3": null,
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
-  "airTreatmentEvidence": null,
   "thermalBridgeCorrection": null,
+  "airTreatmentEvidence": null,
   "automationClass": null,
+  "constructionState": null,
   "zones": {
     "removed": [],
     "inserted": [],
@@ -22,11 +23,12 @@
           "labelDe": null,
           "usageProfile": null,
           "fanSchedule": null,
+          "occupancyProfile": null,
           "facadeDaylight": {
             "value": {
-              "roomDepthM": 8,
-              "roomWidthM": 5,
-              "openingWidthM": 2,
+              "roomDepthM": 8.0,
+              "roomWidthM": 5.0,
+              "openingWidthM": 2.0,
               "lintelHeightM": 2.5,
               "workPlaneHeightM": 0.8,
               "allowExtendedDepth": false,
@@ -42,8 +44,7 @@
           "internalGainsWM2": null,
           "lightingPowerWM2": null,
           "thermalMassClass": null,
-          "cWirkWhM2k": null,
-          "occupancyProfile": null
+          "cWirkWhM2k": null
         }
       }
     ]

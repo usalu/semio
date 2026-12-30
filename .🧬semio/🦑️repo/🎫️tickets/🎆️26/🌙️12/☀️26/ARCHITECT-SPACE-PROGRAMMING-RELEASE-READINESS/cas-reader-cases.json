@@ -1,0 +1,75 @@
+{
+  "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cases": [
+    {
+      "name": "missing",
+      "current": null,
+      "formats": null,
+      "expected": false
+    },
+    {
+      "name": "invalid-generation",
+      "current": {
+        "generation": "../bad"
+      },
+      "formats": {
+        "version": 1,
+        "formats": [
+          "packed"
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "old-version",
+      "current": {
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "formats": {
+        "version": 2,
+        "formats": [
+          "packed"
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "unpacked",
+      "current": {
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "formats": {
+        "version": 1,
+        "formats": [
+          "plain"
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "packed",
+      "current": {
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "formats": {
+        "version": 1,
+        "formats": [
+          "plain",
+          "packed"
+        ]
+      },
+      "expected": true
+    },
+    {
+      "name": "invalid-shape",
+      "current": {
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "formats": {
+        "version": 1,
+        "formats": "packed"
+      },
+      "expected": false
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 //! 📥️ Drives the retained atomic receiving pages on the exact attached document port.
 
 use super::*;
+use crate::BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES;
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_os_spr::{CausalPayload, VerifiedAtomicEdit};
 
@@ -202,18 +203,34 @@ impl AtomicBackboneInbox {
     pub fn original_frames_terminal(&self) -> bool { self.hot.is_none() && self.frame.is_none() && self.receiver.is_none() && self.retiring_frame.is_none() }
 }
 
+/// 📏️ Lends only the exact canonical mutation body of one bounded hot frame.
+pub fn parse_mutation_hot(wire: &[u8]) -> Result<usize, VcsError> { parse_mutation_hot_source(wire) }
+
+/// 📐️ Validates the exact canonical mutation wrapper over the original retained source.
+pub fn parse_mutation_hot_source<S:semio_os_spr::RetainedWireByteSource+?Sized>(wire:&S)->Result<usize,VcsError>{
+    let invalid=||VcsError::InverseRefused(invalid());let size=wire.original_source_identity().extent;
+    if size>BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES{return Err(invalid())}let prefix=[1,1,0,1,0,8];
+    for (index,expected) in prefix.iter().enumerate(){if wire.byte_at(index)!=Some(*expected){return Err(invalid())}}
+    let mut extent=0usize;for index in 0..4{let byte=wire.byte_at(prefix.len()+index).ok_or_else(invalid)?;extent|=usize::from(byte&127)<<(index*7);if byte&128!=0{continue}let start=prefix.len()+index+1;if (index!=0&&byte==0)||size.checked_sub(start)!=Some(extent){return Err(invalid())}return Ok(start)}Err(invalid())
+}
+
 fn parse_atomic_hot(wire: &[u8]) -> Result<usize, VcsError> {
-    let invalid = || VcsError::InverseRefused(invalid());
-    let prefix = [1, 1, 0, 1, 0, 8];
-    let tail = wire.strip_prefix(&prefix).ok_or_else(invalid)?;
-    let mut extent = 0usize;
-    for (index, &byte) in tail.iter().take(4).enumerate() {
-        extent |= usize::from(byte & 127) << (index * 7);
-        if byte & 128 != 0 { continue; }
-        let body = &tail[index + 1..];
-        if (index != 0 && byte == 0) || extent != body.len() { return Err(invalid()); }
-        semio_os_spr::atomic_group::AtomicBackbonePart::parse(body).map_err(VcsError::InverseRefused)?;
-        return Ok(prefix.len() + index + 1);
+    let start = parse_mutation_hot(wire)?;
+    semio_os_spr::atomic_group::AtomicBackbonePart::parse(&wire[start..]).map_err(VcsError::InverseRefused)?;
+    Ok(start)
+}
+
+#[cfg(test)]
+mod replay_frame_tests {
+    use super::*;
+    #[test]
+    fn original_hot_mutation_frame_requires_exact_canonical_extent() {
+        let law: serde_json::Value = serde_json::from_str(include_str!("replay-frame.json")).unwrap();
+        for row in law["cases"].as_array().unwrap() {
+            let hex = row["wire"].as_str().unwrap();
+            let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i+2],16).unwrap()).collect();
+            let actual = parse_mutation_hot(&bytes).ok();
+            assert_eq!(actual, row["start"].as_u64().map(|n| n as usize), "{}", row["id"]);
+        }
     }
-    Err(invalid())
 }

@@ -1,0 +1,90 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🦀️.rs
+index 513fafb..5a5ce76 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🦀️.rs
+@@ -27,7 +27,8 @@ pub(crate) fn idle(memory:&Value,grant:&Value,now:Number)->Option<Number>{
+         ||used*10_000.>=reserved(grant)*rules.optional("releaseBasisPoints").unwrap_or_else(||rules.number("observedBasisPoints")){return None;}
+     let childless=grant.optional("childlessSinceMs").map_or(-1.,|start|now-start);
+     let cutoff=rules.number("childlessAfterMilliseconds");
+-    if low<rules.number("afterMilliseconds")&&(childless<cutoff||low<cutoff){return None;}
++    let after=if grant.text("operation")=="unadmitted-run"{rules.optional("adoptedAfterMilliseconds").unwrap_or_else(||rules.number("afterMilliseconds"))}else{rules.number("afterMilliseconds")};
++    if low<after&&(childless<cutoff||low<cutoff){return None;}
+     if used<=0.&&grant.yes("retainReservation") {return Some(0.);}
+     let keep=if matches!(grant.text("operation"),"interactive-service"|"unadmitted-run"){rules.optional("serviceKeepMegabytes").unwrap_or_else(||rules.number("keepMegabytes"))}else{rules.number("keepMegabytes")};
+     Some(reserved(grant).min(keep.max(fraction(used,rules.number("keepBasisPoints")).ceil())))
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+index 7a9f9ca..30f6b35 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -356,7 +356,8 @@ export function idleHostMegabytesV1(policy:HostCapacityPolicyV1,grant:Pick<HostG
+  if(rules===undefined||grant.lowSinceMs===undefined||typeof observed!=="number"||grant.operation==="graph-plan"||grant.holder!==undefined||grant.label==="graph-farm"||grant.quiet===true||grant.lentSinceMs!==undefined||grant.phase==="rebuild"||grant.rebuildBookedAtMs!==undefined||grant.rebuildScopeMode==="fixed-retained")return undefined;
+  if(observed*10000>=grant.reservedMegabytes*(rules.releaseBasisPoints??rules.observedBasisPoints))return undefined;
+  const low=nowMs-grant.lowSinceMs,childless=grant.childlessSinceMs===undefined?-1:nowMs-grant.childlessSinceMs;
+- if(low<rules.afterMilliseconds&&!(childless>=rules.childlessAfterMilliseconds&&low>=rules.childlessAfterMilliseconds))return undefined;
++ const after=grant.operation==="unadmitted-run"?rules.adoptedAfterMilliseconds??rules.afterMilliseconds:rules.afterMilliseconds;
++ if(low<after&&!(childless>=rules.childlessAfterMilliseconds&&low>=rules.childlessAfterMilliseconds))return undefined;
+  if(observed<=0&&grant.retainReservation===true)return 0;
+  return Math.min(grant.reservedMegabytes,Math.max(grant.operation==="interactive-service"||grant.operation==="unadmitted-run"?rules.serviceKeepMegabytes??rules.keepMegabytes:rules.keepMegabytes,Math.ceil(observed*rules.keepBasisPoints/10000)));
+ }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🐍️oracle/🐍️.py b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🐍️oracle/🐍️.py
+index e252428..ee70f22 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🐍️oracle/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🐍️oracle/🐍️.py
+@@ -21,7 +21,8 @@ def charged(case):
+         return None
+     if observed * 10000 >= reserved * rules.get("releaseBasisPoints", rules["observedBasisPoints"]):
+         return None
+-    long_window = low >= rules["afterMilliseconds"]
++    after = rules.get("adoptedAfterMilliseconds", rules["afterMilliseconds"]) if grant["operation"] == "unadmitted-run" else rules["afterMilliseconds"]
++    long_window = low >= after
+     short_window = child is not None and child >= rules["childlessAfterMilliseconds"] and low >= rules["childlessAfterMilliseconds"]
+     if not (long_window or short_window):
+         return None
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🔣️.json
+index 3d5caa9..eb24596 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🔣️.json
+@@ -6,9 +6,13 @@
+   "keepMegabytes": 512,
+   "keepBasisPoints": 20000,
+   "releaseBasisPoints": 5000,
+-  "serviceKeepMegabytes": 64
++  "serviceKeepMegabytes": 64, "adoptedAfterMilliseconds": 30000
+  },
+  "cases": [
++  {"name": "an unbooked test run booked at 1024 MB that holds 90 MB is charged what it holds after 30 s", "grant": {"operation": "unadmitted-run", "reservedMegabytes": 1024, "observedMegabytes": 90, "retainReservation": true}, "lowAgeMilliseconds": 30000, "childlessAgeMilliseconds": null, "expected": 180},
++  {"name": "an unbooked tree that is low for 20 s is still charged its booking", "grant": {"operation": "unadmitted-run", "reservedMegabytes": 1024, "observedMegabytes": 90, "retainReservation": true}, "lowAgeMilliseconds": 20000, "childlessAgeMilliseconds": null, "expected": null},
++  {"name": "a booked run that is low for 30 s keeps its reservation", "grant": {"operation": "run", "reservedMegabytes": 1024, "observedMegabytes": 90, "retainReservation": true}, "lowAgeMilliseconds": 30000, "childlessAgeMilliseconds": null, "expected": null},
++  {"name": "an unbooked tree that holds most of its booking keeps it", "grant": {"operation": "unadmitted-run", "reservedMegabytes": 1024, "observedMegabytes": 600, "retainReservation": true}, "lowAgeMilliseconds": 30000, "childlessAgeMilliseconds": null, "expected": null},
+   {
+    "name": "the incident: 5382 MB reserved, 284 MB observed, no child for 30 min is charged what it holds plus headroom",
+    "grant": {
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+index 468aba5..ae7e7f6 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -671,6 +671,11 @@
+                   "type": "integer",
+                   "minimum": 1000
+                 },
++                "adoptedAfterMilliseconds": {
++                  "type": "integer",
++                  "minimum": 1000,
++                  "description": "The low time after which a tree the warden booked without being asked (`unadmitted-run`) is charged what it measurably holds: its booking is a guess, so the charge follows the measurement soon instead of after `afterMilliseconds`; absent, `afterMilliseconds` holds."
++                },
+                 "childlessAfterMilliseconds": {
+                   "type": "integer",
+                   "minimum": 1000
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
+index 0bdcf23..dd2330b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
+@@ -401,7 +401,7 @@
+       "retainedKeepBasisPoints": 12500,
+       "elastic": {"warmupMilliseconds": 60000, "convergeMilliseconds": 60000, "minimumObservations": 3, "marginMinimumMegabytes": 256, "riseFactor": 2, "riseWindowMilliseconds": 300000, "curveKeepBasisPoints": 2500, "regrowBasisPoints": 10000, "classKeepBasisPoints": 1500, "planPeakKeepBasisPoints": 8000},
+       "unobserved": {"afterMilliseconds": 300000, "keepMegabytes": 1024, "keepBasisPoints": 2500},
+-      "idle": {"afterMilliseconds": 600000, "childlessAfterMilliseconds": 120000, "observedBasisPoints": 4000, "releaseBasisPoints": 5000, "keepMegabytes": 512, "keepBasisPoints": 20000, "serviceKeepMegabytes": 64},
++      "idle": {"afterMilliseconds": 600000, "childlessAfterMilliseconds": 120000, "observedBasisPoints": 4000, "releaseBasisPoints": 5000, "keepMegabytes": 512, "keepBasisPoints": 20000, "serviceKeepMegabytes": 64, "adoptedAfterMilliseconds": 30000},
+       "childStartMegabytes": 512, "rampLookaheadMilliseconds": 30000, "compressedReclaimBasisPoints": 5000, "pressureCharge": {"compressedBasisPoints": 10000, "swapBasisPoints": 5000, "swapToleratedBasisPoints": 2500, "maximumBasisPoints": 750}, "unitPeak": {"marginBasisPoints": 1000}, "interactiveReserveBasisPoints": 2500, "interactiveReserveMinimumMegabytes": 2048, "interactiveReserveMaximumMegabytes": 8192, "sessionCapBasisPoints": 4000
+     },
+     "swap": {

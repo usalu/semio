@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","required":["phase","metric","start","end"],"properties":{"phase":{"type":"string"},"metric":{"type":"string"},"start":{"type":"number"},"end":{"type":"number"}},"additionalProperties":false}}

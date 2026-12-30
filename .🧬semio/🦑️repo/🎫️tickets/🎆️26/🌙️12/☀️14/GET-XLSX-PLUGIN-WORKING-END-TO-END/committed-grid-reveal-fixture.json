@@ -1,0 +1,73 @@
+{
+  "receipt": {
+    "version": 1,
+    "kind": "committed-grid-reveal",
+    "token": {
+      "receiver": 7,
+      "operation": "9",
+      "generation": "3",
+      "sequence": 1,
+      "attempt": 0
+    },
+    "instanceId": 7,
+    "documentRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "windowId": "grid",
+    "windowKind": "framework.window.table",
+    "domain": "cells",
+    "pick": "table-cell:200:12:4:20:gridxlsx-sheet-rId1-gridrId1!M201"
+  },
+  "invalid": [
+    {
+      "version": 1,
+      "kind": "committed-grid-reveal",
+      "token": {
+        "receiver": 7,
+        "operation": "9",
+        "generation": "3",
+        "sequence": 1,
+        "attempt": 0
+      },
+      "instanceId": 7,
+      "documentRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "windowId": "grid",
+      "windowKind": "framework.window.table",
+      "domain": "cells",
+      "pick": "table-cell:200:12:4:20:gridxlsx-sheet-rId1-gridrId1!M201",
+      "extra": true
+    },
+    {
+      "version": 1,
+      "kind": "committed-grid-reveal",
+      "token": {
+        "receiver": 7,
+        "operation": "09",
+        "generation": "3",
+        "sequence": 1,
+        "attempt": 0
+      },
+      "instanceId": 7,
+      "documentRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "windowId": "grid",
+      "windowKind": "framework.window.table",
+      "domain": "cells",
+      "pick": "table-cell:200:12:4:20:gridxlsx-sheet-rId1-gridrId1!M201"
+    },
+    {
+      "version": 1,
+      "kind": "committed-grid-reveal",
+      "token": {
+        "receiver": 7,
+        "operation": "9",
+        "generation": "3",
+        "sequence": 1,
+        "attempt": 0
+      },
+      "instanceId": 7,
+      "documentRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "windowId": "grid",
+      "windowKind": "framework.window.tree",
+      "domain": "cells",
+      "pick": "table-cell:200:12:4:20:gridxlsx-sheet-rId1-gridrId1!M201"
+    }
+  ]
+}

@@ -1,0 +1,282 @@
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/📎️attachment-producer.rs
+@@ -0,0 +1,279 @@
++//! 📎️ Resumable extraction of one selected attachment from an admitted PDF snapshot.
++
++use std::{io::Write, mem::ManuallyDrop};
++use semio_plugin::{ArtifactApp, ArtifactMediaAttachmentMetadata, ArtifactMediaExportJobRequest, ArtifactMediaExportResult, ArtifactOutputChunks, MediaConstruction, MediaError};
++use semio_plugin::__job::{close_original_retained_effect_step, InteractiveJobCloseStep, OriginalConstructionDemand, OriginalSourceBinding, OriginalTurnFailure, StepContext};
++use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
++use semio_framework_value::retirement::controlled::ControlledRetirement;
++use semio_os_kernel::os_store::snapshot_read::settle_close_poll;
++use semio_plugin::app::{plugin_typed_owner_demand, plugin_typed_owner_original};
++use crate::standards::v1_7::subsets::base::schema::snapshot::PdfSnapshot;
++use super::page::{admit_pdf_save_page_batch, donate_pdf_save_page_batch};
++use super::window::write_pdf_original_turn;
++
++pub const PORT: &str = "pdf.attachment";
++pub const TOOL: &str = "export-media:pdf.attachment";
++
++#[derive(Default)]
++pub struct PdfAttachmentProducer {
++    page: ManuallyDrop<Option<Vec<u8>>>,
++    page_close: ManuallyDrop<Option<ControlledRetirement<Vec<u8>>>>,
++    pending: ManuallyDrop<Option<Result<ArtifactMediaExportResult, MediaError>>>,
++    pending_close: ManuallyDrop<Option<ControlledRetirement<Result<ArtifactMediaExportResult, MediaError>>>>,
++    result_ready: bool,
++    published: bool,
++    construction: MediaConstruction,
++    selected_id: ManuallyDrop<Option<String>>,
++    filename: ManuallyDrop<Option<String>>,
++    mime: ManuallyDrop<Option<String>>,
++    selected_id_close: ManuallyDrop<Option<ControlledRetirement<String>>>,
++    filename_close: ManuallyDrop<Option<ControlledRetirement<String>>>,
++    mime_close: ManuallyDrop<Option<ControlledRetirement<String>>>,
++    metadata_phase: u8,
++    mime_range: Option<(usize, usize)>,
++    text_ready: bool,
++    text_offset: usize,
++    binding: Option<OriginalSourceBinding>,
++    scan: usize,
++    scan_byte: usize,
++    selected: Option<usize>,
++    resolved: bool,
++    offset: usize,
++    sealed: bool,
++}
++
++impl PdfAttachmentProducer {
++    /// 📌️ Advances one admitted, immutable request and its original owned loan.
++    pub fn advance<A: ArtifactApp<Snapshot = PdfSnapshot>>(
++        &mut self, request: &ArtifactMediaExportJobRequest<A>, cx: &mut StepContext<'_>,
++    ) -> Result<bool, OriginalTurnFailure> {
++        cx.original_source_parent()?;
++        let binding = *self.binding.get_or_insert_with(|| OriginalSourceBinding::borrow(cx));
++        let Some(semio_plugin::MediaExportSelector::Attachment { id, canonical_revision }) = request.selector.as_ref() else {
++            return Err(ValueError::invariant("PDF attachment export requires its owned selector").into());
++        };
++        if request.port != PORT || request.tool_id != TOOL || id.is_empty() || id.len() > 4096
++            || *canonical_revision != request.canonical_base_revision
++            || request.source_identity != (cx.operation(), cx.generation())
++            || !request.snapshot_close.can_release(&request.snapshot) || !binding.matches(cx)
++        {
++            return Err(ValueError::invariant("PDF attachment export lost its original source").into());
++        }
++        if cx.should_yield() || cx.is_cancelled() { return Ok(false); }
++        if !self.resolved {
++            if let Some(file) = request.snapshot.embedded_files.get(self.scan) {
++                if cx.fuel_remaining() == 0 { return Ok(false); }
++                cx.consume_fuel(1);
++                if file.id.len() != id.len() {
++                    self.scan += 1;
++                    self.scan_byte = 0;
++                    return Ok(false);
++                }
++                let grant = cx.retained_grant();
++                if grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(false); }
++                let allowance = (grant.maximum_copy_bytes / 2).min(usize::try_from(cx.fuel_remaining() / 2).unwrap_or(usize::MAX));
++                let mut compared = 0;
++                let mut differs = false;
++                while self.scan_byte < id.len() && compared < allowance && !cx.should_yield() && !cx.is_cancelled() {
++                    if file.id.as_bytes()[self.scan_byte] != id.as_bytes()[self.scan_byte] { differs = true; }
++                    self.scan_byte += 1;
++                    compared += 1;
++                    if differs { break; }
++                }
++                if compared > 0 {
++                    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: compared * 2, ..Default::default() })?;
++                    cx.consume_fuel((compared * 2) as u64);
++                }
++                if differs {
++                    self.scan += 1;
++                    self.scan_byte = 0;
++                    return Ok(false);
++                }
++                if self.scan_byte == id.len() {
++                    if self.selected.replace(self.scan).is_some() {
++                        return Err(ValueError::invariant("PDF attachment selector is ambiguous").into());
++                    }
++                    self.scan += 1;
++                    self.scan_byte = 0;
++                }
++                return Ok(false);
++            }
++            let index = self.selected.ok_or_else(|| ValueError::invariant("PDF attachment selector is missing"))?;
++            if request.snapshot.embedded_files[index].file_name.is_empty() || request.snapshot.embedded_files[index].file_name.len() > 4096 {
++                return Err(ValueError::invariant("PDF attachment filename is invalid or too long").into());
++            }
++            if request.snapshot.embedded_files[index].data.len() > request.output_chunks.maximum()
++                || request.snapshot.embedded_files[index].data.len() > ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES {
++                return Err(ValueError::invariant("PDF attachment exceeds segmented output limit").into());
++            }
++            self.resolved = true;
++        }
++        let file = &request.snapshot.embedded_files[self.selected.unwrap()];
++        if self.page.as_ref().is_some_and(|page| !page.is_empty()
++            && (self.offset == file.data.len() || page.len() == ArtifactOutputChunks::CHUNK_BYTES)) {
++            donate_pdf_save_page_batch(&mut self.page, self.offset == file.data.len(), &request.output_chunks, Some(&request.output_credit), cx)?;
++            return Ok(false);
++        }
++        if self.offset == file.data.len() {
++            if request.output_chunks.bytes() != file.data.len() {
++                return Err(ValueError::invariant("PDF attachment output length changed").into());
++            }
++            if !self.sealed { self.sealed = request.output_chunks.seal_original(cx)?; return Ok(false); }
++            if self.result_ready || self.published {
++                return request.completion.complete_original(&mut self.pending, &mut self.published, cx);
++            }
++            if self.mime_range.is_none() {
++                let raw = file.mime_type.as_deref().filter(|value| value.len() <= 128);
++                if let Some(value) = raw {
++                    let grant = cx.retained_grant();
++                    if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < value.len()
++                        || cx.fuel_remaining() < value.len() as u64 { return Ok(false); }
++                    if !value.is_empty() {
++                        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: value.len(), ..Default::default() })?;
++                        cx.consume_fuel(value.len() as u64);
++                    }
++                }
++                self.mime_range = Some(raw.and_then(|value| {
++                    let essence = value.split(';').next().unwrap_or("").trim();
++                    if !usable_mime(essence) { return None; }
++                    let start = value.len() - value.trim_start().len();
++                    Some((start, start + essence.len()))
++                }).unwrap_or((usize::MAX, usize::MAX)));
++                return Ok(false);
++            }
++            let (start, end) = self.mime_range.expect("resolved MIME");
++            let mime = if start == usize::MAX { "application/octet-stream" }
++                else { &file.mime_type.as_deref().ok_or_else(|| ValueError::invariant("PDF attachment MIME source changed"))?[start..end] };
++            if self.metadata_phase < 3 {
++                let (input, output) = match self.metadata_phase {
++                    0 => (id.as_str(), &mut *self.selected_id),
++                    1 => (file.file_name.as_str(), &mut *self.filename),
++                    _ => (mime, &mut *self.mime),
++                };
++                if copy_metadata_text(input, output, &mut self.text_ready, &mut self.text_offset, &mut self.construction, cx)? {
++                    self.metadata_phase += 1;
++                    self.text_ready = false;
++                    self.text_offset = 0;
++                }
++                return Ok(false);
++            }
++            let bytes = size_of::<ArtifactMediaExportResult>();
++            let selected_id = &mut self.selected_id;
++            let filename = &mut self.filename;
++            let selected_mime = &mut self.mime;
++            self.result_ready = self.construction.built(cx, &mut self.pending, OriginalConstructionDemand {
++                items: 1, copy_bytes: bytes, capacity_bytes: 0, release_bytes: 0, depth: 1,
++            }, || {
++                let metadata = ArtifactMediaAttachmentMetadata {
++                    id: selected_id.take().expect("funded selected ID"),
++                    canonical_revision: *canonical_revision,
++                    filename: filename.take().expect("funded attachment filename"),
++                };
++                let result = ArtifactMediaExportResult::attachment(metadata, selected_mime.take().expect("funded attachment MIME"), request.output_chunks.clone());
++                Ok((Ok(result), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }))
++            })?;
++            return Ok(false);
++        }
++        if !admit_pdf_save_page_batch(&mut self.page, &mut self.construction, cx)? { return Ok(false); }
++        if cx.should_yield() || cx.is_cancelled() { return Ok(false); }
++        let page = self.page.as_mut().ok_or_else(|| ValueError::invariant("PDF attachment lost its output page"))?;
++        if let Some(result) = write_pdf_original_turn(page, cx, |sink, grant| {
++            let count = (grant / 2).min(file.data.len() - self.offset);
++            let result = sink.write(&file.data[self.offset..self.offset + count]);
++            let read = result.as_ref().copied().unwrap_or(0);
++            (result, read)
++        })? {
++            let count = result.map_err(|_| ValueError::invariant("PDF attachment output write failed"))?;
++            self.offset += count;
++        }
++        Ok(false)
++    }
++
++    pub fn retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if !self.construction.terminal_is_empty() { return self.construction.close_demand(body); }
++        if self.pending.is_some() || self.pending_close.is_some() { return plugin_typed_owner_demand(&self.pending, &self.pending_close, body); }
++        if self.selected_id.is_some() || self.selected_id_close.is_some() { return plugin_typed_owner_demand(&self.selected_id, &self.selected_id_close, body); }
++        if self.filename.is_some() || self.filename_close.is_some() { return plugin_typed_owner_demand(&self.filename, &self.filename_close, body); }
++        if self.mime.is_some() || self.mime_close.is_some() { return plugin_typed_owner_demand(&self.mime, &self.mime_close, body); }
++        plugin_typed_owner_demand(&self.page, &self.page_close, body)
++    }
++
++    pub fn terminal_is_empty(&self) -> bool {
++        self.construction.terminal_is_empty() && self.page.is_none() && self.page_close.is_none()
++            && self.pending.is_none() && self.pending_close.is_none()
++            && self.selected_id.is_none() && self.selected_id_close.is_none()
++            && self.filename.is_none() && self.filename_close.is_none()
++            && self.mime.is_none() && self.mime_close.is_none()
++    }
++
++    /// ♻️ Retires any untransferred output page on the original caller.
++    pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        if let Some(progress) = self.construction.close_step(cx)? {
++            return Ok(if self.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress } } else { InteractiveJobCloseStep::Pending { progress } });
++        }
++        let demand = self.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;
++        let step = close_original_retained_effect_step(cx, demand, |effect| {
++            if self.pending.is_some() || self.pending_close.is_some() {
++                return settle_close_poll(plugin_typed_owner_original(&mut self.pending, &mut self.pending_close, effect));
++            }
++            if self.selected_id.is_some() || self.selected_id_close.is_some() {
++                return settle_close_poll(plugin_typed_owner_original(&mut self.selected_id, &mut self.selected_id_close, effect));
++            }
++            if self.filename.is_some() || self.filename_close.is_some() {
++                return settle_close_poll(plugin_typed_owner_original(&mut self.filename, &mut self.filename_close, effect));
++            }
++            if self.mime.is_some() || self.mime_close.is_some() {
++                return settle_close_poll(plugin_typed_owner_original(&mut self.mime, &mut self.mime_close, effect));
++            }
++            settle_close_poll(plugin_typed_owner_original(&mut self.page, &mut self.page_close, effect))
++        })?;
++        Ok(if self.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { InteractiveJobCloseStep::Pending { progress: step.progress() } })
++    }
++}
++
++impl Drop for PdfAttachmentProducer {
++    fn drop(&mut self) {
++        assert!(std::thread::panicking() || self.terminal_is_empty(), "PDF attachment producer requires its original paid close");
++    }
++}
++
++fn copy_metadata_text(
++    input: &str, output: &mut Option<String>, ready: &mut bool, offset: &mut usize,
++    construction: &mut MediaConstruction, cx: &mut StepContext<'_>,
++) -> Result<bool, OriginalTurnFailure> {
++    if cx.should_yield() || cx.is_cancelled() { return Ok(false); }
++    if !*ready {
++        let capacity = input.len();
++        *ready = construction.built(cx, output, OriginalConstructionDemand {
++            items: 1, copy_bytes: size_of::<String>(), capacity_bytes: capacity, release_bytes: 0, depth: 1,
++        }, || {
++            let mut text = String::new();
++            text.try_reserve_exact(capacity).map_err(|_| ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed, "PDF attachment metadata allocation refused"))?;
++            let retained_capacity_bytes = text.capacity();
++            Ok((text, RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<String>(), retained_capacity_bytes, ..Default::default() }))
++        })?;
++        return Ok(false);
++    }
++    let grant = cx.retained_grant();
++    if grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(false); }
++    let limit = (grant.maximum_copy_bytes / 2).min(usize::try_from(cx.fuel_remaining() / 2).unwrap_or(usize::MAX));
++    let mut end = offset.saturating_add(limit).min(input.len());
++    while end > *offset && !input.is_char_boundary(end) { end -= 1; }
++    if end == *offset { return Ok(*offset == input.len()); }
++    let text = output.as_mut().ok_or_else(|| ValueError::invariant("PDF attachment metadata lost its paid buffer"))?;
++    if text.len() != *offset || text.capacity() < input.len() { return Err(ValueError::invariant("PDF attachment metadata frontier changed").into()); }
++    text.push_str(&input[*offset..end]);
++    let copied = end - *offset;
++    *offset = end;
++    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copied * 2, ..Default::default() })?;
++    cx.consume_fuel((copied * 2) as u64);
++    Ok(end == input.len())
++}
++
++fn usable_mime(value: &str) -> bool {
++    fn token(value: &str) -> bool {
++        !value.is_empty() && value.bytes().all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b))
++    }
++    value.len() <= 128 && value.split_once('/').is_some_and(|(class, subtype)| token(class) && token(subtype))
++}
++

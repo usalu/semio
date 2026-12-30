@@ -1,0 +1,6 @@
+{
+  "valid": { "version": 1, "modules": [{ "pluginId": "norm", "files": [{ "path": "norm/core.wasm.gz.bin", "bytes": 3 }] }] },
+  "invalidPaths": ["core.wasm.gz.bin", "/norm/core.wasm.gz.bin", "../core.wasm.gz.bin", "norm/core.wasm.gz.bin?download", "norm/%20.wasm.gz.bin", "norm/extra/core.wasm.gz.bin", "norm\\core.wasm.gz.bin", "norm/core.js"],
+  "malformedReference": "assets/invalid%proof.js",
+  "outsideReference": "../outside.js"
+}

@@ -1,0 +1,136 @@
+[
+  {
+    "name": "single direct element",
+    "tree": {
+      "S": {
+        "$name": "Figure"
+      },
+      "Alt": {
+        "$text": "old"
+      },
+      "Other": 4
+    },
+    "path": [],
+    "alt": "new"
+  },
+  {
+    "name": "array sibling and parent retained",
+    "tree": {
+      "S": {
+        "$name": "Document"
+      },
+      "Alt": {
+        "$text": "parent"
+      },
+      "K": [
+        {
+          "S": {
+            "$name": "Figure"
+          },
+          "Alt": {
+            "$text": "first"
+          }
+        },
+        {
+          "S": {
+            "$name": "Figure"
+          },
+          "Alt": {
+            "$text": "second"
+          }
+        }
+      ]
+    },
+    "path": [
+      1
+    ],
+    "alt": "new"
+  },
+  {
+    "name": "empty alternative removes only Alt",
+    "tree": {
+      "S": {
+        "$name": "Figure"
+      },
+      "Alt": {
+        "$text": "old"
+      },
+      "K": {
+        "S": {
+          "$name": "Caption"
+        }
+      }
+    },
+    "path": [],
+    "alt": ""
+  },
+  {
+    "name": "singular child disabled at nonzero index",
+    "tree": {
+      "S": {
+        "$name": "Document"
+      },
+      "K": {
+        "S": {
+          "$name": "Figure"
+        }
+      }
+    },
+    "path": [
+      1
+    ],
+    "alt": "absent"
+  },
+  {
+    "name": "plain MCR or dictionary without S is unchanged",
+    "tree": {
+      "Type": {
+        "$name": "MCR"
+      },
+      "MCID": 0
+    },
+    "path": [],
+    "alt": "absent"
+  },
+  {
+    "name": "inline chain is cloned only once",
+    "wraps": 26,
+    "tree": {
+      "S": {
+        "$name": "Figure"
+      },
+      "Alt": {
+        "$text": "old"
+      }
+    },
+    "path": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "alt": "neue Alt"
+  }
+]

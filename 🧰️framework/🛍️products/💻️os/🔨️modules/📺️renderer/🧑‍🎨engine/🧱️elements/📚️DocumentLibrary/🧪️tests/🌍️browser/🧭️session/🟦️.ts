@@ -41,7 +41,7 @@ test("keeps a replacement when the shell rebinds the same program mid-load", asy
   }
 }, 90_000);
 
-const isolatedly = async <Result>(command: "replaceTwice" | "replaceUnkept" | "saveReplaced"): Promise<Result> => {
+const isolatedly = async <Result>(command: "replaceTwice" | "replaceUnkept" | "saveReplaced" | "recoverOwner"): Promise<Result> => {
   const isolated = await browser.newContext();
   try {
     return await (await tab(isolated)).evaluate((name) => (window as unknown as { harness: Record<string, () => Promise<unknown>> }).harness[name]!(), command) as Result;
@@ -49,6 +49,10 @@ const isolatedly = async <Result>(command: "replaceTwice" | "replaceUnkept" | "s
     await isolated.close();
   }
 };
+
+test("recovery transfers the shown browser document to its replacement owner", async () => {
+  expect(await isolatedly<unknown>("recoverOwner")).toEqual(corpus.recovery);
+}, 90_000);
 
 test("a replaced drawing hands its byte files on, without asking the program for its whole history", async () => {
   const { first, second, written } = await isolatedly<{ first: string[]; second: string[]; written: string }>("replaceTwice");
@@ -60,8 +64,8 @@ test("the drawing a replacement left behind is saved with the byte files it name
   expect(await isolatedly<unknown>("saveReplaced")).toEqual({ named: true, carried: true });
 }, 90_000);
 
-test("a replacement that cannot be kept gives its program's content up, so retiring it keeps no copy", async () => {
-  expect(await isolatedly<unknown>("replaceUnkept")).toEqual({ failed: true, abandoned: true });
+test("a failed replacement keeps the loaded drawing available until it can save a recovery copy", async () => {
+  expect(await isolatedly<unknown>("replaceUnkept")).toEqual({ failed: true, pendingRecovery: true, recovered: true, abandoned: false });
 }, 90_000);
 
 test("the first visit starts a new drawing, the next loads it before it is shown, a second tab opens it as a viewer", async () => {

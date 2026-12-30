@@ -25,7 +25,11 @@
             "inserted": [],
             "moved": [],
             "modified": []
-          }
+          },
+          "baseInterfaceFrictionDeg": null,
+          "clearBaseInterfaceFrictionDeg": null,
+          "baseInterfaceReference": null,
+          "clearBaseInterfaceReference": null
         }
       }
     ]

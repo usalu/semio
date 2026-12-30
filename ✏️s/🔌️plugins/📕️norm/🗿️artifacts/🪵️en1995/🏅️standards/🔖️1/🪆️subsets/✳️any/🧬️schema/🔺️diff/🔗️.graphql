@@ -18,3 +18,577 @@ type En1995Diff {
   cases: CaseRowDelta!
   reliabilityClass: JSON
 }
+type En1995MemberActionPatch {
+  kind: JSON
+  category: JSON
+  loadDuration: JSON
+  qLineNPerM: JSON
+  fPointN: JSON
+  mKNm: JSON
+  vKN: JSON
+  nKN: JSON
+  nTKN: JSON
+  fC90KN: JSON
+}
+type En1995MemberActionRemoval {
+  id: String!
+  index: Int!
+}
+type En1995MemberActionInsertion {
+  index: Int!
+  row: CharacteristicAction!
+}
+type En1995MemberActionRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995MemberActionModification {
+  id: String!
+  patch: En1995MemberActionPatch!
+}
+type En1995MemberActionDelta {
+  removed: [En1995MemberActionRemoval!]!
+  inserted: [En1995MemberActionInsertion!]!
+  moved: [En1995MemberActionRelocation!]!
+  modified: [En1995MemberActionModification!]!
+}
+type En1995ConnectionActionPatch {
+  kind: JSON
+  category: JSON
+  loadDuration: JSON
+  fKN: JSON
+}
+type En1995ConnectionActionRemoval {
+  id: String!
+  index: Int!
+}
+type En1995ConnectionActionInsertion {
+  index: Int!
+  row: ConnectionAction!
+}
+type En1995ConnectionActionRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995ConnectionActionModification {
+  id: String!
+  patch: En1995ConnectionActionPatch!
+}
+type En1995ConnectionActionDelta {
+  removed: [En1995ConnectionActionRemoval!]!
+  inserted: [En1995ConnectionActionInsertion!]!
+  moved: [En1995ConnectionActionRelocation!]!
+  modified: [En1995ConnectionActionModification!]!
+}
+type En1995MemberPatch {
+  labelEn: JSON
+  labelDe: JSON
+  role: JSON
+  strengthClass: JSON
+  serviceClass: JSON
+  support: JSON
+  bM: JSON
+  hM: JSON
+  spanM: JSON
+  supportLengthM: JSON
+  bearingLengthM: JSON
+  bucklingLengthYM: JSON
+  bucklingLengthZM: JSON
+  lateralRestraintSpacingM: JSON
+  notchDepthM: JSON
+  notchDistanceM: JSON
+  massKgPerM: JSON
+  massKgPerM2: JSON
+  dampingXi: JSON
+  fireDurationS: JSON
+  bridgeNObs: JSON
+  bridgeTLYears: JSON
+  bridgeBeta: JSON
+  bridgeA: JSON
+  bridgeB: JSON
+  bridgeCrowdPerM2: JSON
+  bridgeDeckWidthM: JSON
+  actions: En1995MemberActionDelta!
+}
+type En1995MemberRemoval {
+  id: String!
+  index: Int!
+}
+type En1995MemberInsertion {
+  index: Int!
+  row: TimberMember!
+}
+type En1995MemberRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995MemberModification {
+  id: String!
+  patch: En1995MemberPatch!
+}
+type En1995MemberDelta {
+  removed: [En1995MemberRemoval!]!
+  inserted: [En1995MemberInsertion!]!
+  moved: [En1995MemberRelocation!]!
+  modified: [En1995MemberModification!]!
+}
+type En1995ConnectionPatch {
+  labelEn: JSON
+  labelDe: JSON
+  fastenerType: JSON
+  strengthClass: JSON
+  serviceClass: JSON
+  diameterM: JSON
+  number: JSON
+  rows: JSON
+  spacingM: JSON
+  edgeDistanceM: JSON
+  endDistanceM: JSON
+  t1M: JSON
+  t2M: JSON
+  steelPlate: JSON
+  steelPlateThicknessM: JSON
+  shearPlanes: JSON
+  fUK: JSON
+  loadDirection: JSON
+  loadAngleRad: JSON
+  actions: En1995ConnectionActionDelta!
+}
+type En1995ConnectionRemoval {
+  id: String!
+  index: Int!
+}
+type En1995ConnectionInsertion {
+  index: Int!
+  row: TimberConnection!
+}
+type En1995ConnectionRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995ConnectionModification {
+  id: String!
+  patch: En1995ConnectionPatch!
+}
+type En1995ConnectionDelta {
+  removed: [En1995ConnectionRemoval!]!
+  inserted: [En1995ConnectionInsertion!]!
+  moved: [En1995ConnectionRelocation!]!
+  modified: [En1995ConnectionModification!]!
+}
+type En1995PlacementPatch {
+  x: Float
+  y: Float
+  z: Float
+  yaw: Float
+}
+type En1995PlacementRemoval {
+  id: String!
+  index: Int!
+}
+type En1995PlacementInsertion {
+  index: Int!
+  row: Placement!
+}
+type En1995PlacementRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995PlacementModification {
+  id: String!
+  patch: En1995PlacementPatch!
+}
+type En1995PlacementDelta {
+  removed: [En1995PlacementRemoval!]!
+  inserted: [En1995PlacementInsertion!]!
+  moved: [En1995PlacementRelocation!]!
+  modified: [En1995PlacementModification!]!
+}
+type En1995TaperPatch {
+  memberId: JSON
+  kind: JSON
+  taperAngleRad: JSON
+  apexDepthM: JSON
+  innerRadiusM: JSON
+  lamellaThicknessM: JSON
+  apexAngleRad: JSON
+  tensionSide: JSON
+  rods: JSON
+  rodResistanceN: JSON
+}
+type En1995TaperRemoval {
+  id: String!
+  index: Int!
+}
+type En1995TaperInsertion {
+  index: Int!
+  row: Taper!
+}
+type En1995TaperRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995TaperModification {
+  id: String!
+  patch: En1995TaperPatch!
+}
+type En1995TaperDelta {
+  removed: [En1995TaperRemoval!]!
+  inserted: [En1995TaperInsertion!]!
+  moved: [En1995TaperRelocation!]!
+  modified: [En1995TaperModification!]!
+}
+type En1995CutoutPatch {
+  memberId: JSON
+  kind: JSON
+  face: JSON
+  distanceM: JSON
+  lengthM: JSON
+  depthM: JSON
+  centreHeightM: JSON
+  slope: JSON
+  rods: JSON
+  rodResistanceN: JSON
+}
+type En1995CutoutRemoval {
+  id: String!
+  index: Int!
+}
+type En1995CutoutInsertion {
+  index: Int!
+  row: Cutout!
+}
+type En1995CutoutRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995CutoutModification {
+  id: String!
+  patch: En1995CutoutPatch!
+}
+type En1995CutoutDelta {
+  removed: [En1995CutoutRemoval!]!
+  inserted: [En1995CutoutInsertion!]!
+  moved: [En1995CutoutRelocation!]!
+  modified: [En1995CutoutModification!]!
+}
+type En1995FastenerPatch {
+  connectionId: JSON
+  memberId: JSON
+  columns: JSON
+  lines: JSON
+  spacingParallelM: JSON
+  spacingPerpendicularM: JSON
+  endDistanceM: JSON
+  edgeDistanceM: JSON
+  offsetXM: JSON
+  offsetYM: JSON
+  loadAngleRad: JSON
+  positions: En1995FastenerPositionDelta!
+}
+type En1995FastenerRemoval {
+  id: String!
+  index: Int!
+}
+type En1995FastenerInsertion {
+  index: Int!
+  row: Fastener!
+}
+type En1995FastenerRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995FastenerModification {
+  id: String!
+  patch: En1995FastenerPatch!
+}
+type En1995FastenerDelta {
+  removed: [En1995FastenerRemoval!]!
+  inserted: [En1995FastenerInsertion!]!
+  moved: [En1995FastenerRelocation!]!
+  modified: [En1995FastenerModification!]!
+}
+type En1995FastenerPositionPatch {
+  xM: JSON
+  yM: JSON
+}
+type En1995FastenerPositionRemoval {
+  id: String!
+  index: Int!
+}
+type En1995FastenerPositionInsertion {
+  index: Int!
+  row: FastenerPosition!
+}
+type En1995FastenerPositionRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995FastenerPositionModification {
+  id: String!
+  patch: En1995FastenerPositionPatch!
+}
+type En1995FastenerPositionDelta {
+  removed: [En1995FastenerPositionRemoval!]!
+  inserted: [En1995FastenerPositionInsertion!]!
+  moved: [En1995FastenerPositionRelocation!]!
+  modified: [En1995FastenerPositionModification!]!
+}
+type En1995PanelPatch {
+  strengthClass: JSON
+  serviceClass: JSON
+  loadDuration: JSON
+  spanM: JSON
+  widthM: JSON
+  loadPa: JSON
+  fireDurationS: JSON
+  layers: En1995PanelLayerDelta!
+}
+type En1995PanelRemoval {
+  id: String!
+  index: Int!
+}
+type En1995PanelInsertion {
+  index: Int!
+  row: Panel!
+}
+type En1995PanelRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995PanelModification {
+  id: String!
+  patch: En1995PanelPatch!
+}
+type En1995PanelDelta {
+  removed: [En1995PanelRemoval!]!
+  inserted: [En1995PanelInsertion!]!
+  moved: [En1995PanelRelocation!]!
+  modified: [En1995PanelModification!]!
+}
+type En1995PanelLayerPatch {
+  thicknessM: JSON
+  orientation: JSON
+  grade: JSON
+}
+type En1995PanelLayerRemoval {
+  id: String!
+  index: Int!
+}
+type En1995PanelLayerInsertion {
+  index: Int!
+  row: PanelLayer!
+}
+type En1995PanelLayerRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995PanelLayerModification {
+  id: String!
+  patch: En1995PanelLayerPatch!
+}
+type En1995PanelLayerDelta {
+  removed: [En1995PanelLayerRemoval!]!
+  inserted: [En1995PanelLayerInsertion!]!
+  moved: [En1995PanelLayerRelocation!]!
+  modified: [En1995PanelLayerModification!]!
+}
+type En1995FloorPatch {
+  memberId: JSON
+  spanM: JSON
+  widthM: JSON
+  joistSpacingM: JSON
+  eiLNM2PerM: JSON
+  eiBNM2PerM: JSON
+  massKgPerM2: JSON
+  dampingRatio: JSON
+  permanentLoadPa: JSON
+  imposedLoadPa: JSON
+  psi2: JSON
+}
+type En1995FloorRemoval {
+  id: String!
+  index: Int!
+}
+type En1995FloorInsertion {
+  index: Int!
+  row: Floor!
+}
+type En1995FloorRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995FloorModification {
+  id: String!
+  patch: En1995FloorPatch!
+}
+type En1995FloorDelta {
+  removed: [En1995FloorRemoval!]!
+  inserted: [En1995FloorInsertion!]!
+  moved: [En1995FloorRelocation!]!
+  modified: [En1995FloorModification!]!
+}
+type En1995DiaphragmPatch {
+  kind: JSON
+  method: JSON
+  panelWidthM: JSON
+  wallHeightM: JSON
+  fastenerSpacingM: JSON
+  panels: JSON
+  fastenerCapacityN: JSON
+  shearEdN: JSON
+  holdDownN: JSON
+  diaphragmForceN: JSON
+  diaphragmLengthM: JSON
+  shearResistanceNPerM: JSON
+}
+type En1995DiaphragmRemoval {
+  id: String!
+  index: Int!
+}
+type En1995DiaphragmInsertion {
+  index: Int!
+  row: Diaphragm!
+}
+type En1995DiaphragmRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995DiaphragmModification {
+  id: String!
+  patch: En1995DiaphragmPatch!
+}
+type En1995DiaphragmDelta {
+  removed: [En1995DiaphragmRemoval!]!
+  inserted: [En1995DiaphragmInsertion!]!
+  moved: [En1995DiaphragmRelocation!]!
+  modified: [En1995DiaphragmModification!]!
+}
+type En1995TrussPatch {
+  kind: JSON
+  product: JSON
+  spanM: JSON
+  heightM: JSON
+  bays: JSON
+  chordWidthM: JSON
+  chordDepthM: JSON
+  webWidthM: JSON
+  webDepthM: JSON
+  chordForceN: JSON
+  restraintLengthM: JSON
+  bracingCapacityNPerM: JSON
+}
+type En1995TrussRemoval {
+  id: String!
+  index: Int!
+}
+type En1995TrussInsertion {
+  index: Int!
+  row: Truss!
+}
+type En1995TrussRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995TrussModification {
+  id: String!
+  patch: En1995TrussPatch!
+}
+type En1995TrussDelta {
+  removed: [En1995TrussRemoval!]!
+  inserted: [En1995TrussInsertion!]!
+  moved: [En1995TrussRelocation!]!
+  modified: [En1995TrussModification!]!
+}
+type En1995BracingPatch {
+  kind: JSON
+  memberId: JSON
+  stabilisedCount: JSON
+  spacingM: JSON
+  lengthM: JSON
+  braceWidthM: JSON
+  braceDepthM: JSON
+  compressionForceN: JSON
+  resistanceN: JSON
+  stiffnessNPerM: JSON
+}
+type En1995BracingRemoval {
+  id: String!
+  index: Int!
+}
+type En1995BracingInsertion {
+  index: Int!
+  row: Bracing!
+}
+type En1995BracingRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995BracingModification {
+  id: String!
+  patch: En1995BracingPatch!
+}
+type En1995BracingDelta {
+  removed: [En1995BracingRemoval!]!
+  inserted: [En1995BracingInsertion!]!
+  moved: [En1995BracingRelocation!]!
+  modified: [En1995BracingModification!]!
+}
+type En1995DeckPatch {
+  laminationProduct: JSON
+  barProduct: JSON
+  spanM: JSON
+  deckWidthM: JSON
+  deckDepthM: JSON
+  laminationWidthM: JSON
+  barSpacingM: JSON
+  barDiameterM: JSON
+  plateSideM: JSON
+  initialPrestressPa: JSON
+  lossRelaxation: JSON
+  lossCreep: JSON
+  lossMoisture: JSON
+  barResistancePa: JSON
+  shearStressPa: JSON
+  compressionPerpendicularPa: JSON
+  wheelLoadN: JSON
+  wheelContactM: JSON
+}
+type En1995DeckRemoval {
+  id: String!
+  index: Int!
+}
+type En1995DeckInsertion {
+  index: Int!
+  row: Deck!
+}
+type En1995DeckRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1995DeckModification {
+  id: String!
+  patch: En1995DeckPatch!
+}
+type En1995DeckDelta {
+  removed: [En1995DeckRemoval!]!
+  inserted: [En1995DeckInsertion!]!
+  moved: [En1995DeckRelocation!]!
+  modified: [En1995DeckModification!]!
+}

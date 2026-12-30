@@ -1,0 +1,61 @@
+{
+  "missing": [
+    { "model": "empty", "action": "hover.plan", "allowed": true },
+    { "model": "empty", "action": "hover.world", "allowed": true },
+    { "model": "empty", "action": "switchStorey.section", "allowed": true },
+    { "model": "empty", "action": "wallPreview.plan", "allowed": false },
+    { "model": "empty", "action": "drag.plan", "allowed": false },
+    { "model": "empty", "action": "commitWall.plan", "allowed": false },
+    { "model": "empty", "action": "commitDrag.world", "allowed": false },
+    { "model": "empty", "action": "changeProperty.plan", "allowed": false },
+    { "model": "empty", "action": "undo.world", "allowed": false },
+    { "model": "house", "action": "hover.plan", "allowed": false }
+  ],
+  "cases": [
+    {
+      "name": "boundary",
+      "samples": [
+        15,
+        16,
+        16
+      ],
+      "target": 16,
+      "pass": true
+    },
+    {
+      "name": "rounded-over",
+      "samples": [
+        16.04
+      ],
+      "target": 16,
+      "pass": false
+    },
+    {
+      "name": "late-p95",
+      "samples": [
+        1,
+        2,
+        17
+      ],
+      "target": 16,
+      "pass": false
+    },
+    {
+      "name": "frame-pass",
+      "samples": [
+        16.7,
+        12
+      ],
+      "target": 16.7,
+      "pass": true
+    },
+    {
+      "name": "frame-fail",
+      "samples": [
+        16.71
+      ],
+      "target": 16.7,
+      "pass": false
+    }
+  ]
+}

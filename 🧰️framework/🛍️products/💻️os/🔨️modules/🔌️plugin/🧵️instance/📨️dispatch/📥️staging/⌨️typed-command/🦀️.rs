@@ -92,26 +92,17 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         Ok(None)
     }
 
-    /// 🪟️ Captures the window config partition a typed command targets (the dispatching window's own when it declares no target), refusing a declared target whose lane, roster entry, kind or owner is missing: the one capture the worker mount and the bounded one-shot share.
+    /// 🪟️ Captures the command's exact window config input, defaulting to the dispatching window.
+    /// A declared target must match a registered roster entry. Publication checks write lanes separately.
     pub async fn capture_window_config_authority(&mut self, command: &A::Command, meta: &ActionMeta) -> Result<Option<semio_plugin_window_config::WindowConfigAuthority>, Fault> {
         let view = meta.view_state.as_deref();
         let verb = A::command_id(command).await;
         let target = A::retained_typed_window_config_target(verb, command, view)?;
-        if target.is_some() && !self.tools.app_registration(verb).or_else(|| self.tools.framework_registration(verb)).is_some_and(|registration| registration.publication_lanes.contains(&semio_plugin_decl_tool_records::ArtifactToolPublicationLane::WindowConfig)) {
-            return Err(plugin_sdk_fault("declared window config target requires its publication lane"));
+        let registry = &mut self.stores.window_config_store;
+        match target {
+            Some((id, kind)) => registry.capture_for_target(view, id, kind).await.map(Some),
+            None => registry.capture(view).await,
         }
-        let targeted_config_view = match target {
-            Some((id, kind)) => {
-                let view = view.ok_or_else(|| plugin_sdk_fault("declared window config target requires a ViewModel roster"))?;
-                let window = view.window_instances.iter().find(|window| window.id == id).ok_or_else(|| plugin_sdk_fault("declared window config target is absent from its roster"))?;
-                if window.window_kind_id != kind { return Err(plugin_sdk_fault("declared window config target has the wrong kind")); }
-                Some(view.scope_window_instance(id).ok_or_else(|| plugin_sdk_fault("declared window config target could not be scoped"))?)
-            }
-            None => None,
-        };
-        let authority = self.stores.window_config_store.capture(targeted_config_view.as_deref().or(view)).await?;
-        if target.is_some() && authority.is_none() { return Err(plugin_sdk_fault("declared window config target has no registered owner")); }
-        Ok(authority)
     }
 
     /// 📸️ The roots one typed command runs against, captured once and identically for the shell lane

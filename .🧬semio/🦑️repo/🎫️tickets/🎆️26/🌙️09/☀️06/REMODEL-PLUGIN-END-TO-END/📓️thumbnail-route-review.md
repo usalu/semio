@@ -1,0 +1,12 @@
+# 🪢️ Thumbnail route review
+
+Read-only inspection of the mounted live route; source may change while this report is read. No build was started.
+
+1. **Definite close-start stall.** `🪢️thumbnail-route/🦀️.rs` transitions `Commit::StartClose` only when `cursor_begin_close` returns `Complete`. Both underlying ordered-map `begin_close_into` implementations set their closing flag and return `Progress`; afterward their `begin_close_work_demand` is zero. The route's `required == 0` check therefore returns progress forever. Transition once the cursor reports close started (work demand zero), and then drive `Close` or `Finish`.
+2. **Birth quote needs proof.** Store's one-item edit asks `plan.commit_demand` even when `commit_requires_original_birth` is selected, then passes that grant into `commit_original_birth_step` (`📬️paged-one-item/🧬️mutation-apply/🦀️.rs:227,485`). The new route quotes ordinary cursor advance/close and has no explicit birth branch. Verify or provide the actual selected original-birth demand: ordinary cursor demand cannot be assumed sufficient. The analogous `close_original_birth_demand` currently delegates ordinary close demand; verify that against the child birth quote too.
+3. **Quote receipt accounting needs proof.** The route writes `self.quote` before cursor advance and clears it after settlement, but reserves one Option-sized copy and accumulates only child work. If the physical owner contract counts both slot writes, quote installation and clearing need separately paid transitions or a demonstrated exact receipt. Exercise denied grants and pending recovery under the tracing allocator.
+4. **No refusal message.** Duplicate/missing scan returns `RetainedDiffPreflightAdvance::Ready(_, false)`, but `RemodelingApply::take_messages` is empty. The transaction is rejected, yet no reason is returned by this owner. Use funded diagnostics like `RetainedListDiffApply`, or demonstrate the caller supplies an equivalent visible error.
+
+Recovery retains `self.quote` while `commit_flight` is pending and delegates the same quote and loan through the matching original/non-original recovery calls. The outer `RetainedDiffOwner` binds original diff/base, checks the post or original handback, and records the selected flight before invoking the typed route. These observations are not a compile or correctness proof.
+
+Follow-up: the live route now advances `StartClose` when begin-close work becomes zero, addressing finding 1 in the reviewed snapshot.

@@ -1,0 +1,9 @@
+# Atomic 3D delete restoration
+
+Deleting a part or container and restoring its placements now use one inverse create leaf. Create validates that the owner ID and all placement keys are absent, all other owners and copy indices exist, and all poses are valid before returning one diff. Reverse deletion guards the exact serialized owner and all referencing placements; a peer change refuses the whole deletion. Ordinary creates supply empty placements and counterpart sources; ordinary deletes omit both guards.
+
+Restoration records versioned SHA-256 identities for the distinct referenced opposite owners in sorted ID order. A restore refuses if an opposite owner is absent or its serialized row differs. The digest hashes the `semio.nest.3d.kind.v1` domain plus NUL and the framework JSON serialization, with the `nest3d-kind-v1:` prefix. Local-only linked mesh owners are not serialized into the row digest; a replacement local owner under the same serialized child reference is not distinguished by this guard.
+
+Create and delete are sync bounded and declare one inverse row. Before emitting a diff, each preflights its actual encoded forward and inverse using the store capacity checker. Current per-operation limit is 258,048 bytes, aggregate limit 67,043,328 bytes including the store envelope charges, and declared work-row limit is 65,536. Large owners or placement sets that cannot fit a restoration are rejected before deletion.
+
+The 3D Rust constructors, JSON Schema and metadata, TypeScript, GraphQL, protobuf and fixtures were migrated. Independent Python oracle checks pass 27 shared cases and 31 vectors, including owner and counterpart conflicts and atomic restoration. A language-neutral counterpart digest fixture and Rust checks were added, but the Rust tests and framework JSON byte agreement remain uncompiled and unverified. Inventory-source serialization uses explicit sourceId casing for the inline target mesh enum field.

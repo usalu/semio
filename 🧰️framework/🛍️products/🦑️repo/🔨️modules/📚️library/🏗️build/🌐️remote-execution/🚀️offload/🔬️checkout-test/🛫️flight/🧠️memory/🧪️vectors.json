@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "nowMs": 1798620000000,
+ "since": [
+  {"name": "nothing remembered starts now", "remembered": null, "expected": 1798620000000},
+  {"name": "seven hours ago stays", "remembered": 1798594800000, "expected": 1798594800000},
+  {"name": "now stays", "remembered": 1798620000000, "expected": 1798620000000},
+  {"name": "a time in the future is dropped", "remembered": 1798620000001, "expected": 1798620000000},
+  {"name": "a fraction is dropped", "remembered": 1798594800000.5, "expected": 1798620000000},
+  {"name": "zero is dropped", "remembered": 0, "expected": 1798620000000},
+  {"name": "beyond the safe integers is dropped", "remembered": 1e300, "expected": 1798620000000}
+ ],
+ "stored": [
+  {"name": "a record", "text": "{\"version\":1,\"sinceMs\":1798594800000}", "expected": 1798594800000},
+  {"name": "torn", "text": "{\"version\":1,\"sinceMs\":17985", "expected": null},
+  {"name": "another version", "text": "{\"version\":2,\"sinceMs\":5}", "expected": null},
+  {"name": "an extra key", "text": "{\"version\":1,\"sinceMs\":5,\"x\":1}", "expected": null},
+  {"name": "a text for a number", "text": "{\"version\":1,\"sinceMs\":\"5\"}", "expected": null},
+  {"name": "not positive", "text": "{\"version\":1,\"sinceMs\":0}", "expected": null},
+  {"name": "no record", "text": "null", "expected": null}
+ ]
+}

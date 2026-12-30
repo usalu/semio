@@ -1,0 +1,65 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🔣️.json
+index 81904b76e2f133ee925da303e02c3e79d2e79ffe..6f938e312985fd53942fc5fd54c5cb2132c0f9de 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🔣️.json
+@@ -77,8 +77,7 @@
+         "maximumInventoryBytes": 4194304,
+         "maximumInputMilliseconds": 8000,
+         "maximumOutputBytes": 16384,
+-        "maximumOutputLines": 2,
+-        "languageEnvironment": ["SEMIO_LANGUAGE", "LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
++        "maximumOutputLines": 2
+       }
+     }
+   }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🟦️.ts
+index 65083f909353b2545d1b1888655fa1543bcf7eb8..edf75209312d242166c58a917b45411831c5969b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🟦️.ts
+@@ -8,11 +8,12 @@ import {requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "..
+ import {registeredToolExecutableV1} from "../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
+ import {profileMarkV1,profilePhaseV1} from "../../../⏱️profile/🟨️.mjs";
+ import type {SourceInventoryV1} from "../🏗️compiler/🟦️.ts";
++import {LANGUAGE_PROTOCOL_V1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+ import policy from "../🧬️schema/🔣️.json" with {type:"json"};
+ import transport from "./🔣️.json" with {type:"json"};
+ import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
+ 
+-const port = transport.definitions.Port.const;
++const port = transport.definitions.Port.const, languageVariables=[LANGUAGE_PROTOCOL_V1.explicitVariable,LANGUAGE_PROTOCOL_V1.preferenceListVariable,...LANGUAGE_PROTOCOL_V1.environmentOrder];
+ export const sourceSnapshotFileVariableV1 = port.snapshotEnvironment;
+ 
+ /** 🧰️ Resolves the build launcher’s materializer through the same repository tool registry. */
+@@ -34,7 +35,7 @@ export async function withNativeSourceSnapshotV1(executable:string, inventory:So
+   const bytes=Buffer.from(JSON.stringify({...inventory,contents,output:file}));
+   if(bytes.length>port.maximumInventoryBytes)return false;
+   const result=await profilePhaseV1("source.materialize.native",()=>captureOwnedCommandResultV1(executable,[port.argument],inventory.root,{
+-   control,env:Object.fromEntries([...port.languageEnvironment,reinstall.optOut].map(name=>[name,process.env[name]])),input:{version:1,base64:bytes.toString("base64")},output:{maximumBytes:port.maximumOutputBytes,maximumLines:port.maximumOutputLines},
++   control,env:Object.fromEntries([...languageVariables,reinstall.optOut].map(name=>[name,process.env[name]])),input:{version:1,base64:bytes.toString("base64")},output:{maximumBytes:port.maximumOutputBytes,maximumLines:port.maximumOutputLines},
+   }));
+   checkResourceLeaseControl(control);
+   if(result.status===port.unavailable&&result.signal===null){if(result.stderr!=="")await writeOwnedCommandOutputV1(process.stderr,result.stderr,control);return false;}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧯️dependency-heal/🩹️repair/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧯️dependency-heal/🩹️repair/🟨️.mjs
+index bd6bb74145e17aac9eab45b5144ed6d9de551677..c8e99a3278ceef6ce4fb3704cc0eab0371b9cfa2 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧯️dependency-heal/🩹️repair/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧯️dependency-heal/🩹️repair/🟨️.mjs
+@@ -4,15 +4,16 @@ import { createHash } from "node:crypto";
+ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync ,statSync} from "node:fs";
+ import { createRequire } from "node:module";
+ import { delimiter, isAbsolute, join, relative, resolve } from "node:path";
++import { noticeLanguagesV1 } from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+ import { dependencyHealContractV1, dependencyHealPlanV1, inspectDependencyTreeV1, lockedDependencyBootstrapPlanV1 } from "../🟨️.mjs";
+ 
+ const stamps = () => JSON.parse(readFileSync(new URL("../../../../🎛️commands/🗂️registry/🥾️provision/🧷️stamp/🔣️.json", import.meta.url), "utf8"));
+ const manager = () => JSON.parse(readFileSync(new URL("../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🍞️bun/🔣️.json", import.meta.url), "utf8"));
+ 
+-/** 💬️ One message in the chosen language, or in every offered language when none is chosen (`SEMIO_LANGUAGE`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`; no default language). */
++/** 💬️ One message in the chosen language, or in every offered language when none is chosen; the language protocol names the variables and no language is assumed. */
+ export function dependencyHealTextV1(environment, key, values = {}) {
+-  const contract = dependencyHealContractV1, wanted = ["SEMIO_LANGUAGE", "LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"].flatMap((name) => (environment[name] ?? "").split(":")).map((value) => value.slice(0, 2).toLowerCase()).find((value) => contract.languages.includes(value));
+-  return (wanted === undefined ? contract.languages : [wanted]).map((language) => Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), contract.messages[key][language])).join(" / ");
++  const contract = dependencyHealContractV1;
++  return noticeLanguagesV1(contract.languages, environment).map((language) => Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), contract.messages[key][language])).join(" / ");
+ }
+ 
+ const reasonOf = (environment, seen) => {

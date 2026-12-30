@@ -11,7 +11,7 @@ Shared guide: [norm](../../README.md).
 
 ### Status
 
-Written, not yet compiled or run (audits of 2026-11-02). The kernel is reachable through its catalogue function; the editor cannot yet create catalogue cases.
+The state of the tests changes with every run and is not written here; run them with `repo run @semio-tech/norm-en1995-rs:test` (Rust) and `repo run @semio-tech/norm-en1995:test` (TypeScript). The editor has commands and a catalogue panel to create catalogue cases.
 
 ### What is covered
 
@@ -26,15 +26,17 @@ The editor and the read-only viewer open in three handcrafted modes, each with i
 - Fastener layout: plan with a1, a2, a3,t and a4,t, the connection's fastener rows and explicit fastener positions with add or remove.
 - Charring depth: the charred cross-section after the fire duration, the char depth curve and the fire duration, section and strength class rows.
 
-Every signature window has a text alternative and a table twin, works by keyboard and marks status with a glyph and a word, never colour alone. The editor changes the document only through `setField`, `setFields`, `insertItem`, `removeItem` and `applyRemedy`; the viewer shows the same windows read-only. Labels and norm terms are available in English and German.
+Every signature window has a text alternative and a table twin, works by keyboard and marks status with a glyph and a word, never colour alone. The editor changes the document only through commands (`setField`, `setFields`, `insertItem`, `removeItem`, `applyRemedy`, `duplicateEntities`, `pasteEntities`, `moveEntity`, `deleteEntities`); the viewer shows the same windows read-only. Labels and norm terms are available in English and German.
 
 ### Not covered
 
-Catalogue cases are document entities (`cases`: catalogue entry `T-nn`, numeric and text inputs, all editable, drawn in 3D with draggable dimensions, spacings and char depth); the ULS equation (`ulsEquation`: 6.10 or 6.10a/6.10b with xi = 0.85) is selectable; M_crit is always computed from the 6.31 eigenvalue (the `mCritNm` override is gone). Tapered, curved and pitched-cambered beams, CLT layers, holes, trusses and diaphragms are catalogue entries (T-30 to T-46, T-97, T-94) available as cases but without their own member model. Not representable: tapered, curved and pitched-cambered beams, CLT layers, notches at both ends, split rings and shear plates in the scene, trusses, diaphragms, shear walls, footbridge deck, connection-to-member reference, a2 (the table minimum is drawn). The floor model assumes a square panel and a 22 mm deck.
+The catalogue and the typed entities overlap on purpose: a case (`cases`: catalogue entry `T-nn`, numeric and text inputs) is a free calculation, a typed entity belongs to the model. Typed entities exist for tapered, curved and pitched-cambered beams (`tapers`), notches and holes on the bottom or top face (`cutouts`), fastener patterns that link a connection to a member, with a2 and explicit positions (`fasteners`), CLT panels with layers (`panels`), `floors`, wall, floor and roof diaphragms (`diaphragms`), `trusses`, `bracings` and stress-laminated bridge `decks`. The ULS equation (`ulsEquation`: 6.10 or 6.10a/6.10b with xi = 0.85) is selectable; M_crit is always computed from the 6.31 eigenvalue.
+
+Split rings, shear plates, toothed plates and nail plates are calculated as catalogue entries but not drawn in the scene. The floor check of a floor member assumes a square panel and a 22 mm deck; use a `floors` entity to enter the panel width and both stiffnesses.
 
 ### Unverified values
 
-Strength rows with `verified: false` are all except C16, C24, C30, GL24h, GL28h, GL32h (C14, C18 to C22, C27, C35 to C50, all D classes, other GL, LVL32, CLT100 lamella); k_mod rows for CLT, particleboard, hardboard, MDF; k_def rows for CLT, particleboard, fibreboard; gamma_M CLT 1.25 (DE); NA-DE a = 0.5 mm/kN and f1 of at least 6 Hz, velocity b = 100; wnet,fin limit L/200 (DE); hole limit d at most 0.15 h; bow limits L/300 and L/500; T-33 and T-46 coefficients; screw and nail withdrawal parameters; split ring, shear plate, toothed plate and nail plate factors; Annex C eta values; Method A/B factors; CLT gamma-method parameters; the q table; fire hardwood interpolation and panel factors.
+The registry (`ndp.en1995.*`) holds 746 values: 240 are marked verified, 506 are not. Verified are only the strength rows of the solid timber classes C14 to C50 and D18 to D70, against library tables and not against the printed standard. Unverified are all other values: every glulam, LVL and CLT strength row, every k_mod, k_def and gamma_M value, k_cr, beta_0, beta_n, the fire factors, the deflection, floor and bracing limits, the bridge and deck parameters, the Annex C eta values, the CLT and diaphragm parameters, and the constants of the single catalogue entries. A result that rests on an unverified value says so.
 
 ### 3D views
 
@@ -46,7 +48,7 @@ k_mod over duration and service class; k_c and k_crit curves with y/z markers (d
 
 ### Editable handles
 
-Span (halved display for two spans), width, depth (40 mm lamella snap for glulam), bearing length, lateral restraint spacing, notch depth and distance, fire duration; connection a1, a3, a4, number, rows, diameter, t1, t2 or plate thickness, shear planes.
+Span (halved display for two spans), width, depth (40 mm lamella snap for glulam), bearing length, lateral restraint spacing, notch depth and distance, fire duration; connection a1, a3, a4, number, rows, diameter, t1, t2 or plate thickness, shear planes; tapers and cutouts: angle, apex depth, inner radius, lamella thickness, apex angle, position, length, depth, hole height, slope and number of rods; fastener patterns: positions, counts and distances.
 
 ### Worked examples
 
@@ -56,13 +58,13 @@ Shipped examples: glulam floor beam, glulam footbridge, multi-fail timber, overl
 2. Open "overloaded footbridge": the comfort check fails; drag the span handle shorter and watch f1 rise in the footbridge diagram.
 3. In "multi-fail timber" select a connection and drag a1; the a1 zone changes colour with its spacing check.
 
-Reference values (specification, tests not yet run): worked example E2 gives k_c = 0.28457 and N_Rd = 36.77 kN; example E6 gives 7.532 kN and 4.635 kN; 18 cases (30 values or more) are compared with an independent oracle to 1 %.
+Reference values (specification): worked example E2 gives k_c = 0.28457 and N_Rd = 36.77 kN; example E6 gives 7.532 kN and 4.635 kN; 18 cases (30 values or more) are compared with an independent oracle to 1 %.
 
 ## Deutsch
 
 ### Stand
 
-Geschrieben, noch nicht kompiliert oder ausgeführt (Berichte vom 02.11.2026). Der Kern ist über die Katalogfunktion erreichbar; der Editor kann noch keine Katalogfälle anlegen.
+Der Stand der Tests ändert sich mit jedem Lauf und steht nicht hier; sie laufen mit `repo run @semio-tech/norm-en1995-rs:test` (Rust) und `repo run @semio-tech/norm-en1995:test` (TypeScript). Der Editor hat Befehle und ein Katalogfeld, um Katalogfälle anzulegen.
 
 ### Was abgedeckt ist
 
@@ -77,15 +79,17 @@ Editor und schreibgeschützter Betrachter öffnen in drei handgefertigten Modi m
 - Verbindungsmittelbild: Grundriss mit a1, a2, a3,t und a4,t, die Verbindungsmittelzeilen der Verbindung und explizite Lagen mit Hinzufügen und Entfernen.
 - Abbrandtiefe: der verkohlte Querschnitt nach der Branddauer, die Abbrandkurve und Zeilen für Branddauer, Querschnitt und Festigkeitsklasse.
 
-Jedes Signaturfenster hat eine Textalternative und einen Tabellenzwilling, ist per Tastatur bedienbar und kennzeichnet den Status mit Zeichen und Wort, nie nur mit Farbe. Der Editor ändert das Dokument nur über `setField`, `setFields`, `insertItem`, `removeItem` und `applyRemedy`; der Betrachter zeigt dieselben Fenster schreibgeschützt. Beschriftungen und Normbegriffe gibt es auf Englisch und Deutsch.
+Jedes Signaturfenster hat eine Textalternative und einen Tabellenzwilling, ist per Tastatur bedienbar und kennzeichnet den Status mit Zeichen und Wort, nie nur mit Farbe. Der Editor ändert das Dokument nur über Befehle (`setField`, `setFields`, `insertItem`, `removeItem`, `applyRemedy`, `duplicateEntities`, `pasteEntities`, `moveEntity`, `deleteEntities`); der Betrachter zeigt dieselben Fenster schreibgeschützt. Beschriftungen und Normbegriffe gibt es auf Englisch und Deutsch.
 
 ### Nicht abgedeckt
 
-Katalogfälle sind Dokumentobjekte (`cases`: Katalogeintrag `T-nn`, Zahlen- und Texteingaben, alle editierbar, in 3D mit ziehbaren Maßen, Abständen und Abbrandtiefe); die GZT-Gleichung (`ulsEquation`: 6.10 oder 6.10a/6.10b mit xi = 0,85) ist wählbar; M_crit wird immer aus dem Eigenwert nach 6.31 berechnet (die Überschreibung `mCritNm` entfällt). Verjüngte, gekrümmte und Satteldachträger, BSP-Lagen, Löcher, Fachwerke und Scheiben sind Katalogeinträge (T-30 bis T-46, T-97, T-94) und als Fälle verfügbar, haben aber kein eigenes Bauteilmodell. Nicht darstellbar: verjüngte, gekrümmte und Satteldachträger mit Überhöhung, BSP-Lagen, Ausklinkungen an beiden Enden, Ringdübel und Scheibendübel in der Szene, Fachwerke, Scheiben, Schubwände, Fußgängerbrückendeck, Bezug Verbindung-Bauteil, a2 (das Tabellenminimum wird gezeichnet). Das Deckenmodell nimmt ein quadratisches Feld und 22 mm Beplankung an.
+Katalog und typisierte Objekte überschneiden sich absichtlich: Ein Fall (`cases`: Katalogeintrag `T-nn`, Zahlen- und Texteingaben) ist eine freie Berechnung, ein typisiertes Objekt gehört zum Modell. Typisierte Objekte gibt es für einfach und doppelt geneigte, gekrümmte und Satteldachträger mit gekrümmtem Untergurt (`tapers`), Ausklinkungen und Löcher an der Unter- oder Oberseite (`cutouts`), Verbindungsmittelbilder, die eine Verbindung einem Bauteil zuordnen, mit a2 und expliziten Lagen (`fasteners`), BSP-Platten mit Lagen (`panels`), Decken (`floors`), Wand-, Decken- und Dachscheiben (`diaphragms`), Fachwerke (`trusses`), Aussteifungen (`bracings`) und quer vorgespannte Brückendecks (`decks`). Die GZT-Gleichung (`ulsEquation`: 6.10 oder 6.10a/6.10b mit xi = 0,85) ist wählbar; M_crit wird immer aus dem Eigenwert nach 6.31 berechnet.
+
+Ringdübel, Scheibendübel, Zahnplatten und Nagelplatten werden als Katalogeinträge berechnet, aber in der Szene nicht gezeichnet. Der Deckennachweis eines Deckenbauteils nimmt ein quadratisches Feld und 22 mm Beplankung an; mit einem `floors`-Objekt lassen sich Feldbreite und beide Steifigkeiten eingeben.
 
 ### Ungeprüfte Werte
 
-Festigkeitszeilen mit `verified: false` sind alle außer C16, C24, C30, GL24h, GL28h, GL32h (C14, C18 bis C22, C27, C35 bis C50, alle D-Klassen, übrige GL, LVL32, BSP100-Lamelle); k_mod-Zeilen für BSP, Spanplatte, Hartfaserplatte, MDF; k_def-Zeilen für BSP, Spanplatte, Faserplatte; gamma_M BSP 1,25 (DE); NA-DE a = 0,5 mm/kN und f1 mindestens 6 Hz, Geschwindigkeit b = 100; Grenze wnet,fin L/200 (DE); Lochgrenze d höchstens 0,15 h; Vorkrümmungsgrenzen L/300 und L/500; Beiwerte von T-33 und T-46; Auszugsparameter für Schrauben und Nägel; Faktoren für Ringdübel, Scheibendübel, Zahn- und Nagelplatten; eta-Werte in Anhang C; Faktoren Verfahren A/B; Parameter des Gamma-Verfahrens für BSP; die q-Tabelle; Interpolation für Laubholz im Brandfall und Plattenfaktoren.
+Das Register (`ndp.en1995.*`) enthält 746 Werte: 240 sind als geprüft markiert, 506 nicht. Geprüft sind nur die Festigkeitszeilen der Vollholzklassen C14 bis C50 und D18 bis D70, und zwar gegen Bibliothekstabellen, nicht gegen die gedruckte Norm. Ungeprüft sind alle übrigen Werte: jede Festigkeitszeile für Brettschichtholz, Furnierschichtholz und BSP, alle Werte für k_mod, k_def und gamma_M, k_cr, beta_0, beta_n, die Brandbeiwerte, die Grenzwerte für Durchbiegung, Decken und Aussteifung, die Brücken- und Deckparameter, die eta-Werte in Anhang C, die BSP- und Scheibenparameter sowie die Konstanten einzelner Katalogeinträge. Ein Ergebnis, das auf einem ungeprüften Wert beruht, weist darauf hin.
 
 ### 3D-Ansichten
 
@@ -97,7 +101,7 @@ k_mod über Dauer und Nutzungsklasse; Kurven k_c und k_crit mit y/z-Markern (zie
 
 ### Editierbare Griffe
 
-Spannweite (bei zwei Feldern halbiert dargestellt), Breite, Höhe (40-mm-Lamellenraster bei Brettschichtholz), Auflagerlänge, Abstand seitlicher Halterungen, Ausklinkungstiefe und -abstand, Branddauer; Verbindung a1, a3, a4, Anzahl, Reihen, Durchmesser, t1, t2 oder Blechdicke, Scherflächen.
+Spannweite (bei zwei Feldern halbiert dargestellt), Breite, Höhe (40-mm-Lamellenraster bei Brettschichtholz), Auflagerlänge, Abstand seitlicher Halterungen, Ausklinkungstiefe und -abstand, Branddauer; Verbindung a1, a3, a4, Anzahl, Reihen, Durchmesser, t1, t2 oder Blechdicke, Scherflächen; veränderliche Querschnitte und Ausschnitte: Winkel, Firsthöhe, Innenradius, Lamellendicke, Firstwinkel, Lage, Länge, Tiefe, Lochhöhe, Neigung und Anzahl der Stäbe; Verbindungsmittelbilder: Lagen, Anzahlen und Abstände.
 
 ### Durchgerechnete Beispiele
 
@@ -107,4 +111,4 @@ Mitgelieferte Beispiele: Brettschichtholz-Deckenträger, Brettschichtholz-Fußg�
 2. "Überlastete Fußgängerbrücke" öffnen: Der Komfortnachweis schlägt fehl; den Spannweitengriff kürzer ziehen und f1 im Brückendiagramm steigen sehen.
 3. In "Holz mit mehreren Fehlern" eine Verbindung wählen und a1 ziehen; die a1-Zone ändert ihre Farbe mit dem Abstandsnachweis.
 
-Referenzwerte (Spezifikation, Tests noch nicht ausgeführt): Das Beispiel E2 ergibt k_c = 0,28457 und N_Rd = 36,77 kN; Beispiel E6 ergibt 7,532 kN und 4,635 kN; 18 Fälle (mindestens 30 Werte) werden mit einem unabhängigen Orakel auf 1 % verglichen.
+Referenzwerte (Spezifikation): Das Beispiel E2 ergibt k_c = 0,28457 und N_Rd = 36,77 kN; Beispiel E6 ergibt 7,532 kN und 4,635 kN; 18 Fälle (mindestens 30 Werte) werden mit einem unabhängigen Orakel auf 1 % verglichen.

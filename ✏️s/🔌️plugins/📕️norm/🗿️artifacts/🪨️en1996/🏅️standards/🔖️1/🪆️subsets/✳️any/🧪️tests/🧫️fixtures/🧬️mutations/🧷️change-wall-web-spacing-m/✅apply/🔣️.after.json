@@ -12,7 +12,7 @@
       "thicknessM": 0.365,
       "heightM": 2.75,
       "lengthM": 5.125,
-      "supportSides": 255,
+      "supportSides": 4,
       "openings": [
         {
           "id": "same opening",
@@ -26,7 +26,7 @@
           "widthM": 1.25,
           "heightM": 2.5,
           "sillHeightM": 0.75,
-          "positionM": -0.25
+          "positionM": 0.25
         }
       ],
       "slabBearingDepthM": 0.12,
@@ -61,7 +61,7 @@
           "qKImposedPa": 2000.25,
           "tributaryAreaM2": 12.5,
           "slabSpanM": 4.5,
-          "qKSnowPa": -0.25,
+          "qKSnowPa": 0.25,
           "qPWindPa": 800.75,
           "cPe": 0.8,
           "hKEarthN": 45000.5,
@@ -72,7 +72,8 @@
               "bearingAreaM2": 0.04,
               "bearingLengthM": 0.2,
               "distanceA1M": 0.25,
-              "positionM": 1.5
+              "positionM": 1.5,
+              "action": "Permanent"
             },
             {
               "id": "same beam-2",
@@ -80,7 +81,8 @@
               "bearingAreaM2": 0.04,
               "bearingLengthM": 0.2,
               "distanceA1M": 0.25,
-              "positionM": 1.5
+              "positionM": 1.5,
+              "action": "Permanent"
             }
           ]
         },
@@ -89,13 +91,13 @@
           "designSituation": "persistent",
           "imposedCategory": "a",
           "gKSlabN": 120000.5,
-          "qKImposedPa": -2000.25,
+          "qKImposedPa": 2000.25,
           "tributaryAreaM2": 12.5,
           "slabSpanM": 4.5,
           "qKSnowPa": 0.25,
-          "qPWindPa": -800.75,
+          "qPWindPa": 800.75,
           "cPe": -0.8,
-          "hKEarthN": -45000.5,
+          "hKEarthN": 45000.5,
           "concentrated": []
         }
       ],
@@ -126,7 +128,7 @@
         {
           "id": "tie 2",
           "kind": "RingTie",
-          "positionM": -1.0,
+          "positionM": 1.0,
           "levelM": 0.0,
           "capacityN": 0.0
         }

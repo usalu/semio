@@ -3,6 +3,7 @@ import { ephemeralMap } from "@semio-tech/framework-transient";
 import * as React from "react";
 import { useLevel, useSurface, SurfaceScope, Surface } from "@semio-tech/ui/elements/Surface";
 import { shellFloorPaints, shellFloorFillClass } from "@semio-tech/ui/modules/shell-floor-presentation";
+import { SharedBorderRow } from "@semio-tech/ui/elements/SharedBorderRow";
 import { useLabel } from "@semio-tech/ui/elements/Label";
 import { Button } from "@semio-tech/ui/elements/Button";
 import { Slider } from "@semio-tech/ui/elements/Slider";
@@ -105,49 +106,47 @@ export const TutorialBar: React.FC<TutorialBarProps> = ({
   const addChapterLabel = useLabel("tutorial.addChapter");
 
   const body = (
-    <>
-      <div className="p-single flex gap-single items-center min-w-0 h-full">
-        <Button id="ui.tutorial.play" icon={playing ? "pause" : "play"} text={playing ? pauseLabel : playLabel} onClick={onPlayPause} />
-        <Button id="ui.tutorial.stop" icon="square" text={stopLabel} onClick={onStop} />
-        <span id="ui.tutorial.time" data-slot="tutorial-time" className="shrink-0 whitespace-nowrap px-single text-xs tabular-nums text-muted-foreground">
-          {formatTutorialTime(timeMs)} / {formatTutorialTime(durationMs)}
-        </span>
-        <div className="relative min-w-0 flex-1 px-single">
-          <Slider id="ui.tutorial.scrubber" min={0} max={Math.max(durationMs, 1)} value={[timeMs]} onValueChange={(values) => onSeek(values[0] ?? 0)} showValue={false} />
-          {chapters.map((chapter) => (
-            <button
-              key={chapter.id}
-              id={`ui.tutorial.chapter.${chapter.id}`}
-              type="button"
-              data-slot="tutorial-chapter-tick"
-              title={chapter.title}
-              className="pointer-events-auto absolute top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 bg-foreground/50 hover:bg-foreground"
-              style={{ left: `${durationMs > 0 ? (chapter.atMs / durationMs) * 100 : 0}%` }}
-              onClick={() => onSeek(chapter.atMs)}
-            />
-          ))}
-        </div>
-        <Button id="ui.tutorial.rate" icon="bar-chart-3" text={`${rate}x`} onClick={() => onRateChange(nextTutorialRate(rate))} />
-        <Button id="ui.tutorial.mute" icon="x" text={muteLabel} aria-pressed={muted} onClick={() => onMutedChange(!muted)} />
-        <Button id="ui.tutorial.captions" icon="message-square" text={captionsLabel} aria-pressed={captionsOn} onClick={() => onCaptionsChange(!captionsOn)} />
-        {recordAvailable && (
-          <>
-            <Button id="ui.tutorial.record" icon="circle-dot" text={recordLabel} aria-pressed={recording} onClick={onRecordToggle} />
-            {recording && (
-              <span id="ui.tutorial.recordingIndicator" data-slot="tutorial-recording-indicator" className="whitespace-nowrap px-single text-xs text-destructive-foreground">
-                {recordingLabel}
-              </span>
-            )}
-          </>
-        )}
-        <Button id="ui.tutorial.addChapter" icon="plus" text={addChapterLabel} onClick={onAddChapter} />
-        <span className="min-w-0 flex-1 truncate px-single text-right text-xs text-muted-foreground">{title}</span>
+    <SharedBorderRow data-slot="tutorial-controls" scrollable={{ frameClassName: "h-full w-full" }} className="h-full [scrollbar-width:none]">
+      <Button id="ui.tutorial.play" icon={playing ? "pause" : "play"} text={playing ? pauseLabel : playLabel} onClick={onPlayPause} />
+      <Button id="ui.tutorial.stop" icon="square" text={stopLabel} onClick={onStop} />
+      <span data-shared-border-cell="" id="ui.tutorial.time" data-slot="tutorial-time" className="flex items-center whitespace-nowrap px-single text-xs tabular-nums text-muted-foreground">
+        {formatTutorialTime(timeMs)} / {formatTutorialTime(durationMs)}
+      </span>
+      <div data-shared-border-cell="" className="relative flex min-w-32 flex-1 items-center px-single">
+        <Slider id="ui.tutorial.scrubber" min={0} max={Math.max(durationMs, 1)} value={[timeMs]} onValueChange={(values) => onSeek(values[0] ?? 0)} showValue={false} />
+        {chapters.map((chapter) => (
+          <button
+            key={chapter.id}
+            id={`ui.tutorial.chapter.${chapter.id}`}
+            type="button"
+            data-slot="tutorial-chapter-tick"
+            title={chapter.title}
+            className="pointer-events-auto absolute top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 bg-foreground/50 hover:bg-foreground"
+            style={{ left: `${durationMs > 0 ? (chapter.atMs / durationMs) * 100 : 0}%` }}
+            onClick={() => onSeek(chapter.atMs)}
+          />
+        ))}
       </div>
-    </>
+      <Button id="ui.tutorial.rate" icon="bar-chart-3" text={`${rate}x`} onClick={() => onRateChange(nextTutorialRate(rate))} />
+      <Button id="ui.tutorial.mute" icon="x" text={muteLabel} aria-pressed={muted} onClick={() => onMutedChange(!muted)} />
+      <Button id="ui.tutorial.captions" icon="message-square" text={captionsLabel} aria-pressed={captionsOn} onClick={() => onCaptionsChange(!captionsOn)} />
+      {recordAvailable && (
+        <>
+          <Button id="ui.tutorial.record" icon="circle-dot" text={recordLabel} aria-pressed={recording} onClick={onRecordToggle} />
+          {recording && (
+            <span data-shared-border-cell="" id="ui.tutorial.recordingIndicator" data-slot="tutorial-recording-indicator" className="flex items-center whitespace-nowrap px-single text-xs text-destructive-foreground">
+              {recordingLabel}
+            </span>
+          )}
+        </>
+      )}
+      <Button id="ui.tutorial.addChapter" icon="plus" text={addChapterLabel} onClick={onAddChapter} />
+      <span data-shared-border-cell="" className="flex min-w-0 flex-1 items-center justify-end px-single text-xs text-muted-foreground"><span className="truncate">{title}</span></span>
+    </SharedBorderRow>
   );
 
   return (
-    <nav id="ui.tutorial.bar" data-slot="tutorial-bar" data-level={level} data-ui-reveal-region="tutorial-bar" data-elevation-root="" className={cn("relative h-large z-navbar border-t border-border", bgClass)}>
+    <nav id="ui.tutorial.bar" data-slot="tutorial-bar" data-level={level} data-ui-reveal-region="tutorial-bar" data-elevation-root="" className={cn("relative h-large z-navbar", bgClass)}>
       {paints ? (
         <SurfaceScope level={level} fill="surface">
           {body}

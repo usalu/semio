@@ -1,6 +1,7 @@
+import {makeIfcSectionFixture} from "./ifc-section-fixture.ts";
 import {expect,test} from "bun:test";
 import Ajv2020 from "ajv/dist/2020";
-import {readFile,writeFile} from "node:fs/promises";
+import {writeFile} from "node:fs/promises";
 import {resolve} from "node:path";
 import dimensions from "./ifc-column-section.json";
 const convert = (v: typeof dimensions.before) => ({length:v.height,width:v.width,height:v.depth});
@@ -8,9 +9,8 @@ const vector = {before:convert(dimensions.before),after:convert(dimensions.after
 import schema from "./ifc-column-section.schema.json";
 const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any"),prototype=resolve(root,"🧪️prototype"),ticket=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️21/COMPLETE-IFC-4X3-ARTIFACT-EDITING-AND-INTERCHANGE");
 const candidate=await import(prototype+"/extrusion.ts");
-const {parseIfc4x3Step,writeIfc4x3Step,ifcReal}=await import(root+"/🚪️io/step.ts"),{runIfcIoSteps}=await import(root+"/🚪️io/control.ts"),{insertIfc4x3WallSteps}=await import(root+"/🧬️schema/🏗️authoring/wall.ts"),{IfcEditHistory}=await import(root+"/🧬️schema/🧬️mutations/🟦️.ts"),{validateIfc4x3Express}=await import(root+"/🧬️schema/⚖️validation/population.ts"),{declaredField}=await import(prototype+"/model-fields.ts");
-const fixture=(await readFile(resolve(ticket,"ifc-prism-rotated-storey.ifc"),"utf8")).replace("#27=IFCDIRECTION((0.,1.,0.));","#27=IFCDIRECTION((0.8660254037844386,0.5,0.));");
-async function beams(){const source=await parseIfc4x3Step(fixture),h=await IfcEditHistory.create(source);for(let i=0;i<2;i++){const {beam,containment}=vector.guids[i]!,v=vector.before,input={kind:"column",name:`Beam ${i+1}`,length:v.width,thickness:v.height,height:v.length,position:{x:i===0?1:7,y:2},guid:beam,containmentGuid:containment};const diff=await runIfcIoSteps(insertIfc4x3WallSteps(h.snapshot,input),{},"beam-section-authoring");await h.executeAsync({mutation:"applyDiff",diff},i);}return h.snapshot;}
+const {parseIfc4x3Step,writeIfc4x3Step,ifcReal}=await import(root+"/🚪️io/step.ts"),{IfcEditHistory}=await import(root+"/🧬️schema/🧬️mutations/🟦️.ts"),{validateIfc4x3Express}=await import(root+"/🧬️schema/⚖️validation/population.ts"),{declaredField}=await import(prototype+"/model-fields.ts");
+const beams = () => makeIfcSectionFixture("column","yaw");
 function identity(s:any,guid:string){const get=(id:bigint)=>s.entities.find((e:any)=>e.id===id),id=(v:any)=>v.value,beam=s.entities.find((e:any)=>e.name==="IFCCOLUMN"&&e.args[0].value===guid),shape=get(id(declaredField(beam,"REPRESENTATION").value)),body=get(id(declaredField(shape,"REPRESENTATIONS").value.value[0])),solid=get(id(declaredField(body,"ITEMS").value.value[0])),profile=get(id(declaredField(solid,"SWEPTAREA").value));return {beam,solid,profile};}
 const values=({length,width,height}:{length:number;width:number;height:number})=>[ifcReal(length),ifcReal(width),ifcReal(height)] as const;
 test("schema-first atomic dimensions with exact history",async()=>{

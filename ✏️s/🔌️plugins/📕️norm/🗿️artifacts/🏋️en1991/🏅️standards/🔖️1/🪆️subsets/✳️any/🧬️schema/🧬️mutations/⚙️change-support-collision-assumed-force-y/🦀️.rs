@@ -13,7 +13,7 @@ pub struct ChangeSupportCollisionAssumedForceY {
     pub new_assumed_force_y: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeSupportCollisionAssumedForceY where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_support_collision_assumed_force_y::ChangeSupportCollisionAssumedForceY> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeSupportCollisionAssumedForceY where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeSupportCollisionAssumedForceY> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "support-collision-assumed-force-y",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeSupportCollisionAs
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeSupportCollisionAssumedForceY where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_support_collision_assumed_force_y::ChangeSupportCollisionAssumedForceY> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeSupportCollisionAssumedForceY where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeSupportCollisionAssumedForceY> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_support_collision_assumed_force_y::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_support_collision_assumed_force_y::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

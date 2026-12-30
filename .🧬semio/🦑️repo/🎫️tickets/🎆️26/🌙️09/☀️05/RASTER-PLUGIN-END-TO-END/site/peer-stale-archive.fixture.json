@@ -1,0 +1,36 @@
+{
+  "document": "drawing",
+  "schema": "raster",
+  "followerEdit": "add-layer",
+  "archiveEdits": [
+    "earlier-edit"
+  ],
+  "expectedPending": [
+    "add-layer"
+  ],
+  "finalArchiveEdits": [
+    "earlier-edit",
+    "add-layer"
+  ],
+  "takeoverHeld": [
+    "base"
+  ],
+  "takeoverQueued": [
+    "base",
+    "add-layer"
+  ],
+  "takeoverNewer": [
+    "base",
+    "earlier-edit"
+  ],
+  "takeoverMerged": [
+    "base",
+    "earlier-edit",
+    "add-layer"
+  ],
+  "takeoverTiming": [
+    "before",
+    "after",
+    "unchanged"
+  ]
+}

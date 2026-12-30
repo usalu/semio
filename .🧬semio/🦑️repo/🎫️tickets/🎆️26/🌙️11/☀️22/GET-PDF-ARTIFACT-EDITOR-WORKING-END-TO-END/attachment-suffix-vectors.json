@@ -1,0 +1,55 @@
+[
+  {
+    "name": "receipt.pdf",
+    "ids": [
+      "other.pdf",
+      "receipt.pdf (2)"
+    ],
+    "expected": "receipt.pdf"
+  },
+  {
+    "name": "receipt.pdf",
+    "ids": [
+      "receipt.pdf",
+      "receipt.pdf (2)",
+      "receipt.pdf (4)"
+    ],
+    "expected": "receipt.pdf (3)"
+  },
+  {
+    "name": "receipt.pdf",
+    "ids": [
+      "receipt.pdf",
+      "receipt.pdf (02)",
+      "receipt.pdf (+2)",
+      "receipt.pdf (2) extra"
+    ],
+    "expected": "receipt.pdf (2)"
+  },
+  {
+    "name": "résumé.txt",
+    "ids": [
+      "résumé.txt",
+      "résumé.txt (2)",
+      "résumé.txt (2)"
+    ],
+    "expected": "résumé.txt (3)"
+  },
+  {
+    "name": "copy (2)",
+    "ids": [
+      "copy (2)",
+      "copy (2) (2)",
+      "copy (2) (3)"
+    ],
+    "expected": "copy (2) (4)"
+  },
+  {
+    "name": "receipt.pdf",
+    "rangeUntil": 10000,
+    "ids": [
+      "receipt.pdf"
+    ],
+    "expected": "receipt.pdf (10001)"
+  }
+]

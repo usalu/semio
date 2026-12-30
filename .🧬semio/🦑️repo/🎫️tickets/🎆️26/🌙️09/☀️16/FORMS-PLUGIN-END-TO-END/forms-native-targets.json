@@ -1,0 +1,30 @@
+[
+  {
+    "manifest": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/📦️packages/🦀️rust/Cargo.toml",
+    "arguments": [
+      "--workspace",
+      "--lib"
+    ],
+    "capture": true
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/📦️packages/🦀️rust/Cargo.toml",
+    "arguments": [
+      "-p",
+      "semio-s-artifact-forms-forms",
+      "--test",
+      "retirement_law"
+    ],
+    "capture": false
+  },
+  {
+    "manifest": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/📦️packages/🦀️rust/Cargo.toml",
+    "arguments": [
+      "-p",
+      "semio-s-artifact-forms-forms-forms",
+      "--test",
+      "editor-laws"
+    ],
+    "capture": false
+  }
+]

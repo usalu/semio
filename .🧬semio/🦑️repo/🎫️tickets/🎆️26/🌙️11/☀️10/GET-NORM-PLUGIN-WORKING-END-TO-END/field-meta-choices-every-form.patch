@@ -1,0 +1,420 @@
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️check.py
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️check.py
+@@ -1,10 +1,10 @@
+ #!/usr/bin/env python3
+-"""🏷️ Field-meta choice witness: every choice token of a properties-panel picker must be a member of the schema enum the field edits, and every enum member must be offered.
++"""🏷️ Field-meta choice witness: every choice token of a properties-panel picker must be a member of the schema enum the field edits, every enum member must be offered, and the text of a choice must reach a number or yes/no field as a number or a flag.
+ 
+-Usage: python3 -I 🐍️check.py [--artifact en1995 ...] [--verbose]
+-Exit code 1 when a token is no enum member, an enum member has no choice, or a generated table differs from the one `🐍️generate.py` renders (tokens and EN/DE labels from the schema options).
++Usage: python3 -I 🐍️check.py [--artifact en1995 ...] [--verbose] | --self-check
++Tables are read wherever they stand: constants, entries and `match` arms, in any folder of a norm. Exit code 1 when a norm has no readable table, a token is no enum member, an enum member has no choice, a number or yes/no field would receive text, or a generated table differs from the one `🐍️generate.py` renders (tokens and EN/DE labels from the schema options).
+ """
+-import os, sys
++import json, os, sys
+ sys.dont_write_bytecode = True
+ import importlib.util
+ _spec = importlib.util.spec_from_file_location("choices", os.path.join(os.path.dirname(os.path.abspath(__file__)), "🐍️choices.py"))
+@@ -12,39 +12,74 @@
+ _spec.loader.exec_module(c)
+ 
+ 
++def judge(key, text, schemas, clearing, converted, verbose):
++    """⚖️ Compares every choice table of one file with the schema enums of its fields."""
++    problems, seen, plain = [], 0, 0
++    tables, unowned = c.parse_meta(text)
++    problems += [f"[{key}] line {line}: choice table without a readable field" for line in unowned]
++    for table in tables:
++        rows, name = table.rows, table.name
++        tokens = [r[0] for r in rows]
++        if not rows:
++            problems.append(f"[{key}] {name}: choice table without a readable row")
++        for path in dict.fromkeys(p for key_path in table.paths for p in c.targets(key_path, text, tables, schemas)):
++            enum = next((n for n in (c.enum_node(d, c.norm_path(path)) for d in schemas) if n), None)
++            seen += 1
++            kind = c.scalar_kind(schemas, c.norm_path(path))
++            if kind:
++                unread = [t for t in tokens if not c.is_token(kind, t) and t != clearing.get(c.field_of(path))]
++                if unread:
++                    problems.append(f"[{key}] {path} ({name}): the field stores a {kind}, but these choices are none {unread}")
++                if kind not in converted:
++                    problems.append(f"[{key}] {path} ({name}): the picker sends text, the field stores a {kind}, and setField does not convert it, so every choice is refused")
++            if enum is None:
++                plain += 1
++                if verbose:
++                    print(f"[{key}] note: {path} ({name}) has no schema enum")
++                continue
++            stand_in = clearing.get(c.field_of(path)) if None in enum["enum"] else None
++            members = [m for m in enum["enum"] if m is not None]
++            expected = ([stand_in] if stand_in else []) + members
++            bad = [t for t in tokens if t not in expected]
++            missing = [e for e in (enum["enum"] if not stand_in else expected) if e not in tokens]
++            if bad or missing:
++                problems.append(f"[{key}] {path} ({name}): tokens not in the enum {bad}; enum members without choice {missing}")
++            elif tokens != expected:
++                problems.append(f"[{key}] {path} ({name}): choice order differs from the enum {expected}")
++            elif c.expected_rows(enum, rows, stand_in)[0] != rows:
++                problems.append(f"[{key}] {path} ({name}): labels differ from the schema options (run 🐍️generate.py)")
++    return problems, seen, plain
++
++
+ def check(key, root, verbose):
+     problems, seen, plain = [], 0, 0
+-    schemas = c.load_schemas(root)
+-    clearing = c.sentinels(root)
++    schemas, clearing, converted = c.load_schemas(root), c.sentinels(root), c.conversions()
+     for meta in c.meta_files(root):
+-        consts, uses = c.parse_meta(open(meta, encoding="utf-8").read())
+-        for name, paths in uses.items():
+-            rows = consts[name]
+-            tokens = [r[0] for r in rows]
+-            for path in paths:
+-                enum = next((n for n in (c.enum_node(d, c.norm_path(path)) for d in schemas) if n), None)
+-                seen += 1
+-                if enum is None:
+-                    plain += 1
+-                    if verbose:
+-                        print(f"[{key}] note: {path} ({name}) has no schema enum")
+-                    continue
+-                stand_in = clearing.get(c.field_of(path)) if None in enum["enum"] else None
+-                members = [m for m in enum["enum"] if m is not None]
+-                expected = ([stand_in] if stand_in else []) + members
+-                bad = [t for t in tokens if t not in expected]
+-                missing = [e for e in (enum["enum"] if not stand_in else expected) if e not in tokens]
+-                if bad or missing:
+-                    problems.append(f"[{key}] {path} ({name}): tokens not in the enum {bad}; enum members without choice {missing}")
+-                elif tokens != expected:
+-                    problems.append(f"[{key}] {path} ({name}): choice order differs from the enum {expected}")
+-                elif c.expected_rows(enum, rows, stand_in)[0] != rows:
+-                    problems.append(f"[{key}] {path} ({name}): labels differ from the schema options (run 🐍️generate.py)")
++        found, fields, strings = judge(key, open(meta, encoding="utf-8").read(), schemas, clearing, converted, verbose)
++        problems, seen, plain = problems + found, seen + fields, plain + strings
++    if schemas and not seen:
++        problems.append(f"[{key}] no choice table found: the check would pass without looking")
+     return problems, seen, plain
+ 
+ 
++def self_check():
++    """🧫️ Judges the written cases, so that every table form a norm may use is proven to be read."""
++    wrong = 0
++    cases = json.load(open(os.path.join(c.HERE, "🧫️cases", "🔣️.json"), encoding="utf-8"))
++    for case in cases:
++        rules = "\n".join(case.get("rules", []))
++        found = [p.split("] ", 1)[1] for p in judge("case", "\n".join(case["source"]), [case["schema"]], {**case.get("clearing", {}), **c.clearing_of(rules)}, c.conversions_of("\n".join(case.get("resolver", []))), False)[0]]
++        if found != case["problems"]:
++            wrong += 1
++            print(f"{case['name']}: {found}")
++    print(f"cases={len(cases)} wrong={wrong}")
++    return 1 if wrong else 0
++
++
+ def main():
+     args = sys.argv[1:]
++    if "--self-check" in args:
++        return self_check()
+     only = {args[i + 1] for i, a in enumerate(args) if a == "--artifact"}
+     total, found = 0, []
+     for key, root in c.artifact_dirs(only):
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️choices.py
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️choices.py
+@@ -4,14 +4,22 @@
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ NORM = os.path.normpath(os.path.join(HERE, "..", ".."))
+ ARTIFACTS_ROOT = os.path.join(NORM, "🗿️artifacts")
++EDIT_RULES = os.path.join(NORM, "📇️registry", "🧬️contract", "🖥️app-surface", "✏️edit-rules", "🦀️.rs")
+ SKIP_PARTS = {"node_modules", "🧫️fixtures", "🧪️tests", "target", "🗑️generated"}
+-CONST = re.compile(r"^(const\s+([A-Z0-9_]+)\s*:\s*&\[NormFieldChoice\]\s*=\s*&\[)(.*?)(\];)[ \t]*$", re.S | re.M)
++CONST = re.compile(r"\b(?:const|static)\s+([A-Z][A-Z0-9_]*)\s*:\s*&(?:'static\s+)?\[\s*NormFieldChoice\s*\]\s*=\s*&\[")
++INLINE = re.compile(r'&\[(?=\s*(?:NormFieldChoice\s*\{|choice\(\s*"))')
+ ROW = re.compile(r'(?:choice\(|value:)\s*"((?:[^"\\]|\\.)*)"\s*,?\s*(?:label_en:\s*)?"((?:[^"\\]|\\.)*)"\s*,\s*(?:label_de:\s*)?"((?:[^"\\]|\\.)*)"')
+-ENTRY = re.compile(r'^\s*\(\s*"([^"]+)"\s*,(.*)$', re.M)
++OWNER = re.compile(r'^[ \t]*(?:((?:"[^"\n]+"\s*\|\s*)*"[^"\n]+")\s*(?:if\b[^\n]*?)?=>|\(\s*"([^"\n]+)"\s*,)', re.M)
++CLOSE = re.compile(r"^(?:[ \t]*\];|\})", re.M)
++LEAF = re.compile(r"\.rsplit\(\s*(?:'\.'|\[\s*'\.')")
++STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
+ NAME = re.compile(r"\b([A-Z][A-Z0-9_]*)\b")
+ SENTINEL = re.compile(r'value == "([^"]+)"[^\n]*?field == "([^"]+)"')
++NOT_GIVEN = re.compile(r'^const NOT_GIVEN: &str = "([^"]+)";', re.M)
++OPTIONAL = re.compile(r'^[ \t]*"(\w+)" => [^\n]*\boptional_choice\(', re.M)
+ 
+ 
++
+ def walk(root):
+     for base, dirs, files in os.walk(root):
+         dirs[:] = [d for d in dirs if d not in SKIP_PARTS]
+@@ -26,19 +34,44 @@
+ 
+ 
+ def meta_files(root):
+-    return [os.path.join(b, "🦀️.rs") for b, f in walk(root) if os.path.basename(b) == "🏷️field-meta" and "🦀️.rs" in f]
++    """🗂️ Every Rust file that holds a choice table, wherever a norm keeps it."""
++    found = []
++    for base, files in walk(root):
++        for name in sorted(files):
++            if name.endswith(".rs"):
++                path = os.path.join(base, name)
++                text = open(path, encoding="utf-8").read()
++                if CONST.search(text) or INLINE.search(text):
++                    found.append(path)
++    return sorted(found)
+ 
+ 
++def clearing_of(text):
++    """🧽 Clearing choice per field of one edit-rule file: a rule that names token and field, or every field read by `optional_choice`, which maps `NOT_GIVEN` to `null`."""
++    found = {field: token for token, field in SENTINEL.findall(text)}
++    token = NOT_GIVEN.search(text)
++    return {**found, **{field: token.group(1) for field in OPTIONAL.findall(text)}} if token else found
++
++
+ def sentinels(root):
+     """🧹 Clearing choice per field: an edit rule that maps the string token to `null` makes it the offered stand-in of the nullable enum member."""
+     found = {}
+     for base, files in walk(root):
+         if os.path.basename(base) == "🧭️edit-rules" and "🦀️.rs" in files:
+-            for token, field in SENTINEL.findall(open(os.path.join(base, "🦀️.rs"), encoding="utf-8").read()):
+-                found[field] = token
++            found.update(clearing_of(open(os.path.join(base, "🦀️.rs"), encoding="utf-8").read()))
+     return found
+ 
+ 
++def conversions_of(text):
++    """🔁️ What the shared `setField` resolver turns from the text of a picker into the declared kind: numbers and yes/no values, or nothing where it hands the text on."""
++    return {"number", "boolean"} if re.search(r"self\.picked_value::<", text) else set()
++
++
++def conversions():
++    """🔁️ [`conversions_of`] over the one resolver every norm sets its fields through; a norm needs no conversion of its own."""
++    return conversions_of(open(EDIT_RULES, encoding="utf-8").read())
++
++
+ def field_of(path):
+     return re.sub(r"\[[^\]]*\]", "", path.split(".")[-1])
+ 
+@@ -64,7 +97,8 @@
+     return [node]
+ 
+ 
+-def enum_node(doc, path):
++def nodes_at(doc, path):
++    """🧭️ Every schema node a field path reaches."""
+     nodes = [doc]
+     for seg in [s for s in path.split(".") if s]:
+         arrays = seg.endswith("[]")
+@@ -82,7 +116,24 @@
+                         nxt.append(pv)
+         nodes = nxt
+         if not nodes:
+-            return None
++            return []
++    return nodes
++
++
++def scalar_kind(schemas, path):
++    """🔢️ `number` or `boolean` when the schemas store the field as nothing else (null aside), otherwise `None`."""
++    names = {"integer": "number", "number": "number", "boolean": "boolean"}
++    kinds = {names.get(kind, "other") for d in schemas for n in nodes_at(d, path) for kind in ([n["type"]] if isinstance(n.get("type"), str) else n.get("type") or []) if kind != "null"}
++    return kinds.pop() if len(kinds) == 1 and kinds != {"other"} else None
++
++
++def is_token(kind, token):
++    """🔤️ Whether a choice text can be read as the stored kind."""
++    return token in ("true", "false") if kind == "boolean" else re.fullmatch(r"-?\d+(\.\d+)?", token) is not None
++
++
++def enum_node(doc, path):
++    nodes = nodes_at(doc, path)
+     found = next((n for n in nodes if "enum" in n), None)
+     nullable = found and None not in found["enum"] and any(n.get("type") == "null" for n in nodes)
+     return {**found, "enum": [*found["enum"], None]} if nullable else found
+@@ -100,18 +151,78 @@
+     return s.replace("\\", "\\\\").replace('"', '\\"')
+ 
+ 
++class Table:
++    """📇️ One choice table: its name, the span of its body, its rows and the paths it is offered for."""
++
++    def __init__(self, name, start, end, rows):
++        self.name, self.start, self.end, self.rows, self.paths = name, start, end, rows, []
++
++
++def closing(text, start):
++    """🔚️ Position of the bracket that closes the one opened just before `start`; brackets inside strings do not count."""
++    depth, at = 1, start
++    while at < len(text):
++        string = STRING.match(text, at) if text[at] == '"' else None
++        if string:
++            at = string.end()
++            continue
++        depth += {"[": 1, "]": -1}.get(text[at], 0)
++        if depth == 0:
++            return at
++        at += 1
++    raise ValueError("choice table without an end")
++
++
+ def parse_meta(text):
+-    consts = {}
+-    for m in CONST.finditer(text):
+-        consts[m.group(2)] = [tuple(unquote(x) for x in r) for r in ROW.findall(m.group(3))]
+-    uses = {}
+-    for m in ENTRY.finditer(text):
+-        for n in NAME.findall(m.group(2)):
+-            if n in consts:
+-                uses.setdefault(n, []).append(m.group(1))
+-    return consts, uses
++    """📖️ The choice tables of one file: named constants with every entry that names them, and tables written directly into a `match` arm or an entry."""
++    def table(name, start):
++        end = closing(text, start)
++        return Table(name, start, end, [tuple(unquote(x) for x in row) for row in ROW.findall(text[start:end])])
+ 
++    named = {m[1]: table(m[1], m.end()) for m in CONST.finditer(text)}
++    owners = [m for m in OWNER.finditer(text) if not any(t.start <= m.start() < t.end for t in named.values())]
++    tables = list(named.values())
++    for at, owner in enumerate(owners):
++        paths = re.findall(r'"([^"]+)"', owner[1]) if owner[1] else [owner[2]]
++        close = CLOSE.search(text, owner.end())
++        end = min(owners[at + 1].start() if at + 1 < len(owners) else len(text), close.start() if close else len(text))
++        body = STRING.sub(lambda m: " " * len(m[0]), text[owner.end():end])
++        for name in dict.fromkeys(NAME.findall(body)):
++            if name in named:
++                named[name].paths += paths
++        for m in INLINE.finditer(text, owner.end(), end):
++            inline = table(paths[0], m.end())
++            inline.paths = paths
++            tables.append(inline)
++    unowned = [m for m in INLINE.finditer(text) if not any(t.start == m.end() for t in tables)]
++    return tables, [text.count("\n", 0, m.start()) + 1 for m in unowned]
+ 
++
++def schema_paths(doc, node=None, prefix="", depth=0):
++    """🧭️ Every field path of a schema in the `rows[].field` notation, down to eight levels."""
++    if depth > 8:
++        return
++    for v in variants(doc, doc if node is None else node):
++        for key, prop in (v.get("properties") or {}).items():
++            path = f"{prefix}{key}"
++            yield path
++            for pv in variants(doc, prop):
++                if pv.get("type") == "array":
++                    yield f"{path}[]"
++                    yield from schema_paths(doc, pv.get("items", {}), f"{path}[].", depth + 1)
++                else:
++                    yield from schema_paths(doc, pv, f"{path}.", depth + 1)
++
++
++def targets(path, text, tables, schemas):
++    """🎯️ The schema fields one key describes: itself, or, in a lookup that falls back to the last path segment, every field of that name that has no key of its own."""
++    if "." in path or not LEAF.search(text):
++        return [path]
++    own = {re.sub(r"\[[^\]]*\]", "[]", m) for owner in OWNER.finditer(text) for m in re.findall(r'"([^"]+)"', owner[0])}
++    found = dict.fromkeys(p for d in schemas for p in schema_paths(d) if field_of(p) == path and (p == path or p not in own))
++    return list(found) or [path]
++
++
+ def key_of(token):
+     return re.sub(r"[^a-z0-9]", "", token.lower())
+ 
+@@ -135,9 +246,9 @@
+     return rows, fallback
+ 
+ 
+-def render(rows, literal):
++def render(rows, literal, indent):
+     if literal:
+-        fmt = '    NormFieldChoice {{ value: "{}", label_en: "{}", label_de: "{}" }},'
++        fmt = 'NormFieldChoice {{ value: "{}", label_en: "{}", label_de: "{}" }},'
+     else:
+-        fmt = '    choice("{}", "{}", "{}"),'
+-    return "\n".join(fmt.format(*(quote(x) for x in r)) for r in rows)
++        fmt = 'choice("{}", "{}", "{}"),'
++    return "".join("\n" + indent + "    " + fmt.format(*(quote(x) for x in r)) for r in rows) + "\n" + indent
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️generate.py
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️generate.py
+@@ -24,26 +24,25 @@
+         clearing = c.sentinels(root)
+         for meta in c.meta_files(root):
+             text = open(meta, encoding="utf-8").read()
+-            consts, uses = c.parse_meta(text)
++            before = text
++            tables, _ = c.parse_meta(text)
+             literal = "const fn choice" not in text
+-            for name, paths in uses.items():
++            for table in sorted(tables, key=lambda table: -table.start):
++                paths = list(dict.fromkeys(p for key_path in table.paths for p in c.targets(key_path, before, tables, schemas)))
+                 enums = [next((n for n in (c.enum_node(d, c.norm_path(p)) for d in schemas) if n), None) for p in paths]
+                 enums = [e for e in enums if e is not None]
+                 if not enums or any(e["enum"] != enums[0]["enum"] for e in enums):
+-                    print(f"[{key}] {name}: kept (no single schema enum for {paths[:3]})")
++                    print(f"[{key}] {table.name}: kept (no single schema enum for {paths[:3]})")
+                     continue
+-                rows, fallback = c.expected_rows(enums[0], consts[name], clearing.get(c.field_of(paths[0])))
++                rows, fallback = c.expected_rows(enums[0], table.rows, clearing.get(c.field_of(paths[0])))
+                 if fallback:
+-                    print(f"[{key}] {name}: tokens without any label {fallback}")
+-                body = "\n" + c.render(rows, literal) + "\n"
+-                pattern = c.CONST
+-                for m in pattern.finditer(text):
+-                    if m.group(2) == name and m.group(3) != body:
+-                        text = text[: m.start(3)] + body + text[m.end(3):]
+-                        changed += 1
+-                        print(f"[{key}] {name}: regenerated ({len(rows)} rows)")
+-                        break
+-            if not "--dry" in args:
++                    print(f"[{key}] {table.name}: tokens without any label {fallback}")
++                if rows != table.rows:
++                    line = before[before.rfind("\n", 0, table.start) + 1:table.start]
++                    text = text[:table.start] + c.render(rows, literal, line[:len(line) - len(line.lstrip())]) + text[table.end:]
++                    changed += 1
++                    print(f"[{key}] {table.name}: regenerated ({len(rows)} rows)")
++            if text != before and "--dry" not in args:
+                 open(meta, "w", encoding="utf-8").write(text)
+     print(f"tables regenerated={changed}")
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🟦️.ts
+@@ -1,4 +1,4 @@
+-/** 🏷️ Field-meta choice witness: every choice token of a properties-panel picker is a member of the schema enum the field edits, every enum member is offered, and each generated table equals what `🐍️generate.py` renders from the schema options (EN/DE labels). The checker is language-agnostic and shares no code with the Rust tables it judges.
++/** 🏷️ Field-meta choice witness: every choice token of a properties-panel picker is a member of the schema enum the field edits, every enum member is offered, a number or yes/no field is typed by the shared `setField`, a norm without a readable table is refused, and each generated table equals what `🐍️generate.py` renders from the schema options (EN/DE labels). The checker is language-agnostic and shares no code with the Rust tables it judges.
+  * @see ./🐍️check.py (report) and ./🐍️generate.py (rewrite the tables from the schema) */
+ import { describe, expect, test } from "bun:test";
+ import { runToolV1 } from "@semio-tech/process/tools/run";
+@@ -13,6 +13,11 @@
+ });
+ 
+ describe("field-meta choices", () => {
++  test("reads every form a choice table is written in", async () => {
++    const result = await run(["--self-check"]);
++    expect(result.stdout + result.stderr).toMatch(/cases=\d+ wrong=0/);
++    expect(result.status).toBe(0);
++  }, 30000);
+   test("every choice token is a member of the schema enum it edits", async () => {
+     const result = await run();
+     expect(result.stdout + result.stderr).toContain("mismatches=0");
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🧫️cases/🔣️.json
+@@ -0,0 +1,25 @@
++[
++  {"name": "a named table and an entry", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"a\", \"A\", \"A-DE\"),", "    choice(\"b\", \"B\", \"B-DE\"),", "];", "    (\"kind\", FieldSpec::choice(\"Kind\", \"Art\", KIND)),"], "schema": {"properties": {"kind": {"type": "string", "enum": ["a", "b"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}, "b": {"en": "B", "de": "B-DE"}}}}}}, "problems": []},
++  {"name": "a named table inside a function", "source": ["fn lookup() {", "    const KIND: &[NormFieldChoice] = &[", "        choice(\"a\", \"A\", \"A-DE\"),", "        choice(\"x\", \"X\", \"X-DE\"),", "    ];", "        (\"kind\", FieldSpec::choice(\"Kind\", \"Art\", KIND)),", "}"], "schema": {"properties": {"kind": {"type": "string", "enum": ["a", "b"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}, "b": {"en": "B", "de": "B-DE"}}}}}}, "problems": ["kind (KIND): tokens not in the enum ['x']; enum members without choice ['b']"]},
++  {"name": "an entry over several lines", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"a\", \"A\", \"A-DE\"),", "];", "    (", "        \"kind\",", "        FieldSpec::choice(\"Kind\", \"Art\", KIND),", "    ),"], "schema": {"properties": {"kind": {"type": "string", "enum": ["a", "b"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}, "b": {"en": "B", "de": "B-DE"}}}}}}, "problems": ["kind (KIND): tokens not in the enum []; enum members without choice ['b']"]},
++  {"name": "a table name inside a label is no use of the table", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"a\", \"A\", \"A-DE\"),", "];", "    (\"kind\", FieldSpec::choice(\"Kind\", \"Art\", KIND)),", "    (\"other\", FieldSpec::new(\"KIND of thing\", \"KIND\")),"], "schema": {"properties": {"kind": {"type": "string", "enum": ["a"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}, "other": {"type": "string", "enum": ["z"], "x-semio-ui": {"options": {"z": {"en": "Z", "de": "Z-DE"}}}}}}, "problems": []},
++  {"name": "a table written into a match arm", "source": ["match path {", "    \"kind\" => Some(FieldSpec::choice(\"Kind\", \"Art\", &[NormFieldChoice { value: \"a\", label_en: \"A\", label_de: \"A-DE\" }, NormFieldChoice { value: \"x\", label_en: \"X\", label_de: \"X-DE\" }])),", "    _ => None,", "}"], "schema": {"properties": {"kind": {"type": "string", "enum": ["a", "b"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}, "b": {"en": "B", "de": "B-DE"}}}}}}, "problems": ["kind (kind): tokens not in the enum ['x']; enum members without choice ['b']"]},
++  {"name": "brackets in a label and two keys of one arm", "source": ["    \"kind\" | \"sort\" => FieldSpec::choice(\"Kind\", \"Art\", &[", "        NormFieldChoice { value: \"a\", label_en: \"A [m]\", label_de: \"A ]\" },", "    ]),"], "schema": {"properties": {"kind": {"type": "string", "enum": ["a", "b"]}, "sort": {"type": "string", "enum": ["a", "b"]}}}, "problems": ["kind (kind): tokens not in the enum []; enum members without choice ['b']", "sort (kind): tokens not in the enum []; enum members without choice ['b']"]},
++  {"name": "a key that stands for the last path segment", "source": ["let leaf = path.rsplit(['.', '[']).next();", "    \"kind\" => FieldSpec::choice(\"Kind\", \"Art\", &[NormFieldChoice { value: \"a\", label_en: \"A\", label_de: \"A-DE\" }]),"], "schema": {"properties": {"rows": {"type": "array", "items": {"properties": {"kind": {"type": "string", "enum": ["a", "b"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}, "b": {"en": "B", "de": "B-DE"}}}}}}}}}, "problems": ["rows[].kind (kind): tokens not in the enum []; enum members without choice ['b']"]},
++  {"name": "order", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"b\", \"B\", \"B-DE\"),", "    choice(\"a\", \"A\", \"A-DE\"),", "];", "    (\"kind\", c(KIND)),"], "schema": {"properties": {"kind": {"type": "string", "enum": ["a", "b"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}, "b": {"en": "B", "de": "B-DE"}}}}}}, "problems": ["kind (KIND): choice order differs from the enum ['a', 'b']"]},
++  {"name": "labels", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"a\", \"A\", \"wrong\"),", "];", "    (\"kind\", c(KIND)),"], "schema": {"properties": {"kind": {"type": "string", "enum": ["a"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}}}, "problems": ["kind (KIND): labels differ from the schema options (run 🐍️generate.py)"]},
++  {"name": "an optional field needs a clearing choice", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"a\", \"A\", \"A-DE\"),", "];", "    (\"kind\", c(KIND)),"], "schema": {"properties": {"kind": {"anyOf": [{"type": "string", "enum": ["a"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}, {"type": "null"}]}}}, "problems": ["kind (KIND): tokens not in the enum []; enum members without choice [None]"]},
++  {"name": "an optional field with its clearing choice", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"none\", \"Not given\", \"Nicht angegeben\"),", "    choice(\"a\", \"A\", \"A-DE\"),", "];", "    (\"kind\", c(KIND)),"], "clearing": {"kind": "none"}, "schema": {"properties": {"kind": {"anyOf": [{"type": "string", "enum": ["a"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}, {"type": "null"}]}}}, "problems": []},
++  {"name": "an optional field read by the clearing helper", "source": ["match leaf {", "    \"kind\" => Some(FieldSpec::choice(\"Kind\", \"Art\", &[", "        NormFieldChoice { value: \"none\", label_en: \"Not given\", label_de: \"Nicht angegeben\" },", "        NormFieldChoice { value: \"a\", label_en: \"A\", label_de: \"A-DE\" },", "    ])),", "}"], "rules": ["const NOT_GIVEN: &str = \"none\";", "    \"kind\" => evidence.kind = optional_choice(value, Kind::parse, \"invalid kind\")?,"], "schema": {"properties": {"kind": {"anyOf": [{"type": "string", "enum": ["a"]}, {"type": "null"}], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}}}, "problems": []},
++  {"name": "the clearing helper without its choice", "source": ["match leaf {", "    \"kind\" => Some(FieldSpec::choice(\"Kind\", \"Art\", &[", "        NormFieldChoice { value: \"a\", label_en: \"A\", label_de: \"A-DE\" },", "    ])),", "}"], "rules": ["const NOT_GIVEN: &str = \"none\";", "    \"kind\" => evidence.kind = optional_choice(value, Kind::parse, \"invalid kind\")?,"], "schema": {"properties": {"kind": {"anyOf": [{"type": "string", "enum": ["a"]}, {"type": "null"}], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}}}, "problems": ["kind (kind): tokens not in the enum []; enum members without choice ['none']"]},
++  {"name": "a clearing choice no rule reads", "source": ["match leaf {", "    \"kind\" => Some(FieldSpec::choice(\"Kind\", \"Art\", &[", "        NormFieldChoice { value: \"none\", label_en: \"Not given\", label_de: \"Nicht angegeben\" },", "        NormFieldChoice { value: \"a\", label_en: \"A\", label_de: \"A-DE\" },", "    ])),", "}"], "rules": ["const NOT_GIVEN: &str = \"none\";"], "schema": {"properties": {"kind": {"anyOf": [{"type": "string", "enum": ["a"]}, {"type": "null"}], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}}}, "problems": ["kind (kind): tokens not in the enum ['none']; enum members without choice [None]"]},
++  {"name": "text for a number field", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"1\", \"1\", \"1\"),", "    choice(\"2\", \"2\", \"2\"),", "];", "    (\"rows[].kind\", c(KIND)),"], "schema": {"properties": {"rows": {"type": "array", "items": {"properties": {"kind": {"type": "integer"}}}}}}, "problems": ["rows[].kind (KIND): the picker sends text, the field stores a number, and setField does not convert it, so every choice is refused"]},
++  {"name": "text for an optional number field", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"1\", \"1\", \"1\"),", "    choice(\"2\", \"2\", \"2\"),", "];", "    (\"rows[].kind\", c(KIND)),"], "schema": {"properties": {"rows": {"type": "array", "items": {"properties": {"kind": {"anyOf": [{"type": "number"}, {"type": "null"}]}}}}}}, "problems": ["rows[].kind (KIND): the picker sends text, the field stores a number, and setField does not convert it, so every choice is refused"]},
++  {"name": "text for a yes/no field", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"true\", \"true\", \"true\"),", "    choice(\"false\", \"false\", \"false\"),", "];", "    (\"rows[].kind\", c(KIND)),"], "schema": {"properties": {"rows": {"type": "array", "items": {"properties": {"kind": {"type": "boolean"}}}}}}, "problems": ["rows[].kind (KIND): the picker sends text, the field stores a boolean, and setField does not convert it, so every choice is refused"]},
++  {"name": "the shared resolver types number fields", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"1\", \"1\", \"1\"),", "    choice(\"2\", \"2\", \"2\"),", "];", "    (\"rows[].kind\", c(KIND)),"], "resolver": ["            NormEdit::SetField { path, value: DslValue::String(text) } => Some(NormEdit::SetField { path: path.clone(), value: self.picked_value::<D, M>(path, text)? }),"], "schema": {"properties": {"rows": {"type": "array", "items": {"properties": {"kind": {"type": "integer"}}}}}}, "problems": []},
++  {"name": "the shared resolver types yes/no fields", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"true\", \"true\", \"true\"),", "    choice(\"false\", \"false\", \"false\"),", "];", "    (\"rows[].kind\", c(KIND)),"], "resolver": ["            NormEdit::SetField { path, value: DslValue::String(text) } => Some(NormEdit::SetField { path: path.clone(), value: self.picked_value::<D, M>(path, text)? }),"], "schema": {"properties": {"rows": {"type": "array", "items": {"properties": {"kind": {"type": "boolean"}}}}}}, "problems": []},
++  {"name": "a rule of one norm is no shared conversion", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"1\", \"1\", \"1\"),", "    choice(\"2\", \"2\", \"2\"),", "];", "    (\"rows[].kind\", c(KIND)),"], "rules": ["        (Ok(current), _) => coerce_like(current, value),"], "schema": {"properties": {"rows": {"type": "array", "items": {"properties": {"kind": {"type": "integer"}}}}}}, "problems": ["rows[].kind (KIND): the picker sends text, the field stores a number, and setField does not convert it, so every choice is refused"]},
++  {"name": "a choice that is no number", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"1\", \"1\", \"1\"),", "    choice(\"high\", \"high\", \"high\"),", "];", "    (\"rows[].kind\", c(KIND)),"], "resolver": ["            NormEdit::SetField { path, value: DslValue::String(text) } => Some(NormEdit::SetField { path: path.clone(), value: self.picked_value::<D, M>(path, text)? }),"], "schema": {"properties": {"rows": {"type": "array", "items": {"properties": {"kind": {"type": "integer"}}}}}}, "problems": ["rows[].kind (KIND): the field stores a number, but these choices are none ['high']"]},
++  {"name": "a field that takes numbers or text", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"1\", \"1\", \"1\"),", "    choice(\"2\", \"2\", \"2\"),", "];", "    (\"rows[].kind\", c(KIND)),"], "schema": {"properties": {"rows": {"type": "array", "items": {"properties": {"kind": {"anyOf": [{"type": "integer"}, {"type": "string"}]}}}}}}, "problems": []},
++  {"name": "a table without a field", "source": ["let rows = &[NormFieldChoice { value: \"a\", label_en: \"A\", label_de: \"A-DE\" }];"], "schema": {"properties": {"kind": {"type": "string", "enum": ["a"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}}}, "problems": ["line 1: choice table without a readable field"]}
++]

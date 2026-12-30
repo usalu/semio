@@ -1,0 +1,115 @@
+[
+  {
+    "id": "opaque color and opacity",
+    "pixels": [
+      64,
+      128,
+      255,
+      255
+    ],
+    "width": 1,
+    "height": 1,
+    "source": [
+      0.5,
+      0.5
+    ],
+    "opacity": 0.25,
+    "expected": [
+      0.25098039215686274,
+      0.5019607843137255,
+      1,
+      0.25
+    ]
+  },
+  {
+    "id": "transparent color suppressed",
+    "pixels": [
+      255,
+      18,
+      150,
+      0
+    ],
+    "width": 1,
+    "height": 1,
+    "source": [
+      0.5,
+      0.5
+    ],
+    "opacity": 1,
+    "expected": null
+  },
+  {
+    "id": "straight premultiplied average",
+    "pixels": [
+      255,
+      0,
+      0,
+      255,
+      0,
+      0,
+      255,
+      0
+    ],
+    "width": 2,
+    "height": 1,
+    "source": [
+      0.5,
+      0.5
+    ],
+    "opacity": 1,
+    "expected": [
+      1,
+      0,
+      0,
+      0.5
+    ]
+  },
+  {
+    "id": "both edges clamp",
+    "pixels": [
+      0,
+      255,
+      0,
+      255,
+      0,
+      0,
+      255,
+      255
+    ],
+    "width": 2,
+    "height": 1,
+    "source": [
+      4,
+      -4
+    ],
+    "opacity": 1,
+    "expected": [
+      0,
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "id": "partially transparent color",
+    "pixels": [
+      255,
+      255,
+      0,
+      51
+    ],
+    "width": 1,
+    "height": 1,
+    "source": [
+      0.5,
+      0.5
+    ],
+    "opacity": 0.5,
+    "expected": [
+      1,
+      1,
+      0,
+      0.1
+    ]
+  }
+]

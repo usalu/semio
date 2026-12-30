@@ -1,0 +1,32 @@
+{
+  "locales": [
+    {
+      "language": "en-GB",
+      "rendering": "Rendering image",
+      "cancel": "Cancel rendering",
+      "switching": "Switching tools…",
+      "failed": "Image rendering failed"
+    },
+    {
+      "language": "de-CH",
+      "rendering": "Bild wird gerendert",
+      "cancel": "Rendern abbrechen",
+      "switching": "Werkzeug wird gewechselt …",
+      "failed": "Bild konnte nicht gerendert werden"
+    }
+  ],
+  "progress": {
+    "pending": true,
+    "completed": 2,
+    "total": 5,
+    "error": null
+  },
+  "error": {
+    "pending": false,
+    "completed": 0,
+    "total": 0,
+    "error": "Tile unavailable"
+  },
+  "failure": "Canvas attachment failed",
+  "unsupported": "fr"
+}

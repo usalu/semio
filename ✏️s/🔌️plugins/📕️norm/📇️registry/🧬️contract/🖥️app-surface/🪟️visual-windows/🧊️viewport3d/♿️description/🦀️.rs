@@ -1,8 +1,8 @@
 //! ♿️ Text alternative of the 3D scene and the live-region announcement of a selection, in English and German.
 
+use super::parts::PATTERN_INSTANCES_MAX;
 use super::config::Lang;
 use super::lowering::LoweringStats;
-use super::overlays::number;
 use super::picking::{resolve, PickTarget};
 use super::scene::{CheckStatus, LocalizedCopy, SceneEntity, StructuralScene};
 
@@ -17,8 +17,8 @@ pub fn status_word(status: CheckStatus, lang: Lang) -> &'static str {
     match (status, lang) {
         (CheckStatus::Pass, Lang::En) => "passes",
         (CheckStatus::Pass, Lang::De) => "besteht",
-        (CheckStatus::Warning, Lang::En) => "near limit",
-        (CheckStatus::Warning, Lang::De) => "nahe der Grenze",
+        (CheckStatus::Warning, Lang::En) => "to be reviewed",
+        (CheckStatus::Warning, Lang::De) => "zu prüfen",
         (CheckStatus::Fail, Lang::En) => "fails",
         (CheckStatus::Fail, Lang::De) => "versagt",
         (CheckStatus::NotApplicable, Lang::En) => "not applicable",
@@ -27,7 +27,8 @@ pub fn status_word(status: CheckStatus, lang: Lang) -> &'static str {
 }
 
 fn percent(ratio: f64, lang: Lang) -> String {
-    format!("{} %", number(ratio * 100.0, matches!(lang, Lang::De), 0))
+    let text = semio_s_plugin_norm_compliance::percent_text(ratio);
+    if matches!(lang, Lang::De) { semio_s_plugin_norm_compliance::german_number(text) } else { text }
 }
 
 /// 🗣️ Utilisation as a screen reader says it: "utilisation 64 %, passes", or only the status when there is no utilisation to speak.
@@ -41,7 +42,7 @@ pub fn spoken_utilisation(ratio: f64, status: CheckStatus, lang: Lang) -> String
 /// 🗣️ The accessible name of a viewport entity, the one source of the screen-reader option and the viewport instance label: its name, then the spoken utilisation when it has one.
 pub fn entity_spoken_name(entity: &SceneEntity, lang: Lang) -> String {
     let name = pick(&entity.accessible_name, lang);
-    entity.utilisation.as_ref().map_or_else(|| name.to_owned(), |u| format!("{name}, {}", spoken_utilisation(u.ratio, u.status, lang)))
+    entity.utilisation.as_ref().map_or_else(|| name.to_owned(), |u| format!("{name}, {}", u.ratio.map_or_else(|| status_word(u.status, lang).to_string(), |ratio| spoken_utilisation(ratio, u.status, lang))))
 }
 
 /// ♿️ "Member B1 selected, utilisation 64 %, passes" for an interaction address; `None` when it resolves to no scene entity.
@@ -50,8 +51,8 @@ pub fn announce_selection(scene: &StructuralScene, lang: Lang, address: &str) ->
     let e = scene.entities.iter().find(|e| e.entity.id == entity.id)?;
     let name = pick(&e.accessible_name, lang);
     Some(match (&e.utilisation, lang) {
-        (Some(u), Lang::En) => format!("{name} selected, utilisation {}, {}", percent(u.ratio, lang), status_word(u.status, lang)),
-        (Some(u), Lang::De) => format!("{name} ausgewählt, Ausnutzung {}, {}", percent(u.ratio, lang), status_word(u.status, lang)),
+        (Some(u), Lang::En) => format!("{name} selected, {}", u.ratio.map_or_else(|| status_word(u.status, lang).to_string(), |ratio| format!("utilisation {}, {}", percent(ratio, lang), status_word(u.status, lang)))),
+        (Some(u), Lang::De) => format!("{name} ausgewählt, {}", u.ratio.map_or_else(|| status_word(u.status, lang).to_string(), |ratio| format!("Ausnutzung {}, {}", percent(ratio, lang), status_word(u.status, lang)))),
         (None, Lang::En) => format!("{name} selected"),
         (None, Lang::De) => format!("{name} ausgewählt"),
     })
@@ -65,9 +66,12 @@ pub fn describe(scene: &StructuralScene, lang: Lang, stats: &LoweringStats, sele
     if stats.truncated > 0 {
         text.push_str(&if de { format!(" {} Objekte wegen des Geräte-Budgets ausgeblendet.", stats.truncated) } else { format!(" {} objects hidden to stay within the device budget.", stats.truncated) });
     }
-    if let Some((e, u)) = scene.entities.iter().filter_map(|e| e.utilisation.as_ref().map(|u| (e, u))).max_by(|a, b| a.1.ratio.total_cmp(&b.1.ratio)) {
+    if stats.omitted > 0 {
+        text.push_str(&if de { format!(" {} Verbindungsmittel werden nicht gezeichnet: Je Gruppe sind es höchstens {PATTERN_INSTANCES_MAX}.", stats.omitted) } else { format!(" {} fasteners are not drawn: at most {PATTERN_INSTANCES_MAX} per group.", stats.omitted) });
+    }
+    if let Some((e, u)) = scene.entities.iter().filter_map(|e| e.utilisation.as_ref().and_then(|u| u.ratio.map(|ratio| (e, u, ratio)))).max_by(|a, b| a.2.total_cmp(&b.2)).map(|(e, u, ratio)| (e, (u, ratio))) {
         let name = pick(&e.accessible_name, lang);
-        text.push_str(&if de { format!(" Höchste Ausnutzung: {name} mit {}, {}.", percent(u.ratio, lang), status_word(u.status, lang)) } else { format!(" Highest utilisation: {name} at {}, {}.", percent(u.ratio, lang), status_word(u.status, lang)) });
+        text.push_str(&if de { format!(" Höchste Ausnutzung: {name} mit {}, {}.", percent(u.1, lang), status_word(u.0.status, lang)) } else { format!(" Highest utilisation: {name} at {}, {}.", percent(u.1, lang), status_word(u.0.status, lang)) });
     }
     let names: Vec<String> = selection.iter().filter_map(|a| match resolve(scene, a) { Some(PickTarget::Entity { entity, .. }) => scene.entities.iter().find(|e| e.entity.id == entity.id).map(|e| pick(&e.accessible_name, lang).to_string()), _ => None }).collect();
     if !names.is_empty() {

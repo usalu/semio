@@ -1,0 +1,2 @@
+import {test,expect} from "bun:test";import Ajv from "ajv";import Decimal from "decimal.js";import schema from "./ifc4-thermal-lexical.schema.json";import cases from "./ifc4-thermal-lexical-cases.json";
+test("thermal lexical evidence has independent exact-decimal and finite representation checks",()=>{expect(new Ajv().validate(schema,cases)).toBe(true);for(const c of cases){const d=new Decimal(c.input),n=Number(c.input),representable=Number.isFinite(n)&&(!d.isZero()?n!==0:true);expect(representable).toBe(c.visible);if(c.input==="-0.")expect(Object.is(n,-0)).toBe(true)}});

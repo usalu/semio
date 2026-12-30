@@ -1,0 +1,51 @@
+{
+  "title": "Explain invalid Staffage movement phase boundaries",
+  "emoji": "🧭",
+  "status": "closed",
+  "description": "Fix silent rejection of invalid movement phase boundaries. Make valid bounds and duplicate phase feedback visible and accessible in the Playground editor, preserving the existing scene update path and supporting correction with keyboard and touch.",
+  "summary": "Explained duplicate and out-of-range movement phase boundaries in both languages. Preserved invalid drafts through blur with Escape recovery and kept saved scene values valid. Reproduced the earlier failure and verified the correction in Chromium and WebKit, with 67 focused tests and React TypeScript passing. Scheduled for the next Pages build.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 07:18:51",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Fix silent rejection of invalid movement phase boundaries. Make valid bounds and duplicate phase feedback visible and accessible in the Playground editor, preserving the existing scene update path and supporting correction with keyboard and touch."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:25:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Explained duplicate and out-of-range movement phase boundaries in both languages. Preserved invalid drafts through blur with Escape recovery and kept saved scene values valid. Reproduced the earlier failure and verified the correction in Chromium and WebKit, with 67 focused tests and React TypeScript passing. Scheduled for the next Pages build.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🪟️chrome/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎛️asset/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EXPLAIN-INVALID-STAFFAGE-MOVEMENT-PHASE-BOUNDARIES/phase-boundaries.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EXPLAIN-INVALID-STAFFAGE-MOVEMENT-PHASE-BOUNDARIES/phase-boundaries.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EXPLAIN-INVALID-STAFFAGE-MOVEMENT-PHASE-BOUNDARIES/verification.md"
+        }
+      ]
+    }
+  ]
+}

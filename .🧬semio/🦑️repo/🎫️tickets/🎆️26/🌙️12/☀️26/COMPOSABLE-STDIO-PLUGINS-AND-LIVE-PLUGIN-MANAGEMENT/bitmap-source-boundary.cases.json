@@ -1,0 +1,17 @@
+{
+  "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any",
+  "owners": [
+    {
+      "directory": "✏️editor",
+      "package": "semio-s-artifact-wfc-bitmap-bitmap"
+    },
+    {
+      "directory": "🚪️io",
+      "package": "semio-s-artifact-wfc-bitmap-io"
+    },
+    {
+      "directory": "✏️editor/📺️presentation",
+      "package": "semio-s-artifact-wfc-bitmap-presentation"
+    }
+  ]
+}

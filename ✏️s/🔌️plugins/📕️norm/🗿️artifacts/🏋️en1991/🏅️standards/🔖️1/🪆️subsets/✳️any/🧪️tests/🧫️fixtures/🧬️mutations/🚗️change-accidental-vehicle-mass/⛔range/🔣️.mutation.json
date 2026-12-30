@@ -1,0 +1,6 @@
+{
+  "ChangeAccidentalVehicleMass": {
+    "id": "impact-1",
+    "newVehicleMass": 0.0
+  }
+}

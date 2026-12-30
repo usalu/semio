@@ -1,0 +1,9 @@
+# Bitmap views import audit
+
+Read-only comparison of retained `150b2e7cf007` with live Bitmap sources after run `20261228T132336982Z-56307-9zaedw`. No compiler or source edit was run here.
+
+The nine reported errors fall into two source-level groups. The views crate root reexported `semio_s_artifact_wfc_bitmap_inferences::mutations`, but the inference crate root gates that top-level module with `#[cfg(test)]`. The public nested `standards::v1::subsets::any::schema::mutations` contains the aggregate and the `restore_pins`, `restrict_pixels`, `paint_input_stroke`, `stroke_extent`, `BitmapStrokePoint` and maximum-points names used by hand and brush. Separately, brush imports and invokes `machine`, while the retained views Cargo manifest lacked a direct machine dependency.
+
+At the first read, held and live views root (`26980bd15d1d`), views manifest (`71ac7cbf7e32`), inference root (`cd0003346e50`), inference manifest (`8e20c32d8b9d`) and brush (`9ac2d5bfeac2`) were byte-identical. Hand (`6add585b6972`) and the mutation aggregate (`7b283d2a71db`) also matched when checked. The source leaves exist; the root cause is not a missing brush or aggregate file.
+
+Concurrent edits became visible during the audit. On the second read, live views root was `9c096ee14569` and changed both reexports to the public nested mutation module; live views Cargo manifest was `01dc4428422b` and added the direct `machine` dependency. These source edits address the named causes but have not been independently compiled here. The immutable held cut still has the old bytes, so it cannot incorporate them without a new authorized cut. The inference root, brush, hand and mutation aggregate still matched at the second observation. This is a bounded, non-atomic comparison; concurrent changes can continue, and a fresh build can expose further errors.

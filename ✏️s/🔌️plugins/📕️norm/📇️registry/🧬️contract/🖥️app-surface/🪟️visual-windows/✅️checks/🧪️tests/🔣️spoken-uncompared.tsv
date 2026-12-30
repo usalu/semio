@@ -1,0 +1,6 @@
+status	en	de
+Pass	passes	besteht
+Fail	fails	versagt
+NotApplicable	not applicable	nicht anwendbar
+Warning	not verified, nothing compared	nicht nachgewiesen, nichts verglichen
+UnverifiedBasis	not verified, nothing compared	nicht nachgewiesen, nichts verglichen

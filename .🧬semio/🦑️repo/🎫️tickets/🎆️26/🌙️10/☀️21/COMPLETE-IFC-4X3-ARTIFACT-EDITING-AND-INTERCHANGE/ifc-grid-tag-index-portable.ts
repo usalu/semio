@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {join,resolve} from "node:path";
+import {source} from "./ifc-grid-tag-index-overlay.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+export const app=join(root,"app.ts"),html=join(root,"index.html"),build=join(root,"build.ts"),scope="ifc-grid-tag-index";
+export const hash=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex");
+const target=join(root,"grid-axis-tags.ts");const original=readFileSync(target,"utf8");assert.equal(hash(original),"24d6ae4e8336dc6ff5ad30dea58e905bd826f63c0b029db6baf775c918826e2f");
+const updated=source(original);export const updates=new Map([[target,updated]]),plan=[{file:target,before:hash(original),after:hash(updated),bytes:Buffer.byteLength(updated)}];

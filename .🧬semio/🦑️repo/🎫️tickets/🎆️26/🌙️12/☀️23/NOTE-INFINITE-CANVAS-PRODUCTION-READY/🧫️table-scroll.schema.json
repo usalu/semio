@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "required": [
+    "viewport",
+    "table",
+    "cases",
+    "labels",
+    "keyboard"
+  ],
+  "properties": {
+    "viewport": {
+      "type": "object"
+    },
+    "table": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "columns",
+        "rows"
+      ]
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "interactive",
+          "locked",
+          "scroll"
+        ]
+      }
+    },
+    "labels": {
+      "type": "object",
+      "required": [
+        "en",
+        "de"
+      ]
+    },
+    "keyboard": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "top",
+          "expected",
+          "prevented"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}

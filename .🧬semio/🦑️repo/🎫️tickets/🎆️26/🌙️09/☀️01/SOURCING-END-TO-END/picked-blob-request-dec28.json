@@ -1,0 +1,38 @@
+{
+  "name": "picked-test.png",
+  "mediaType": "image/png",
+  "color": [
+    23,
+    59,
+    86,
+    255
+  ],
+  "width": 1,
+  "height": 1,
+  "publication": [
+    {
+      "settled": true,
+      "current": true,
+      "cancelled": false,
+      "expected": true
+    },
+    {
+      "settled": false,
+      "current": true,
+      "cancelled": false,
+      "expected": false
+    },
+    {
+      "settled": true,
+      "current": false,
+      "cancelled": false,
+      "expected": false
+    },
+    {
+      "settled": true,
+      "current": true,
+      "cancelled": true,
+      "expected": false
+    }
+  ]
+}

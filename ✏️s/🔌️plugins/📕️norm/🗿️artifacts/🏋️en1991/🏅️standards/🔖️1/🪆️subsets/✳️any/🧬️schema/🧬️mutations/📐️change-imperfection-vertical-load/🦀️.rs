@@ -13,7 +13,7 @@ pub struct ChangeImperfectionVerticalLoad {
     pub new_vertical_load: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeImperfectionVerticalLoad where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_imperfection_vertical_load::ChangeImperfectionVerticalLoad> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeImperfectionVerticalLoad where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeImperfectionVerticalLoad> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "imperfection-vertical-load",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeImperfectionVertic
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeImperfectionVerticalLoad where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_imperfection_vertical_load::ChangeImperfectionVerticalLoad> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeImperfectionVerticalLoad where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeImperfectionVerticalLoad> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_imperfection_vertical_load::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_imperfection_vertical_load::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

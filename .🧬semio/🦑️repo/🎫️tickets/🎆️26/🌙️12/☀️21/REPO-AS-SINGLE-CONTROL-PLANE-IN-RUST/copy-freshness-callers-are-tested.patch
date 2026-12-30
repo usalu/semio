@@ -1,0 +1,76 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🪞️copy-freshness/🧪️tests/🧰️lane.ts
+@@ -0,0 +1,20 @@
++/** 🧰️ A build lane one source copy filled, written without Cargo: two copies of a one-file workspace and the dependency record of the unit compiled from the first one.
++ * @see ../🟦️.ts */
++import {existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++
++const word=(value:number)=>{const bytes=Buffer.alloc(4);bytes.writeUInt32LE(value);return bytes;},text=(value:string)=>Buffer.concat([word(Buffer.byteLength(value)),Buffer.from(value)]);
++/** 📝️ The dependency record naming exactly `path`, in the layout Cargo writes. */
++export const cargoDepInfoRecordV1=(path:string):Buffer=>Buffer.concat([word(1),Buffer.from([255,1]),word(1),Buffer.from([1]),text(path),Buffer.from([0]),word(0)]);
++
++/** 🏗️ The lane: `first` filled it, `second` holds `secondSource`; `fill` records the unit again as compiled from a copy and `kept` says whether that record is still there. */
++export function filledCopyLaneV1(secondSource:string){
++ const home=realpathSync(mkdtempSync(join(tmpdir(),"semio-lane-"))),first=join(home,"c","first"),second=join(home,"c","second"),build=join(home,"build"),unit=join(build,"release","build","copy-library","0123456789abcdef","fingerprint");
++ for(const [root,source] of [[first,"one"],[second,secondSource]] as const){
++  mkdirSync(root,{recursive:true});writeFileSync(join(root,"Cargo.toml"),"[workspace]\n");writeFileSync(join(root,"Cargo.lock"),'[[package]]\nname="copy-library"\nversion="0.1.0"\n');writeFileSync(join(root,"lib.rs"),source);
++ }
++ const fill=(root:string)=>{mkdirSync(unit,{recursive:true});writeFileSync(join(unit,"dep-lib-copy_library"),cargoDepInfoRecordV1(join(root,"lib.rs")));};
++ fill(first);
++ return {home,first,second,build,fill,kept:()=>existsSync(unit),remove:()=>rmSync(home,{recursive:true,force:true})};
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🧪️tests/copy-freshness.test.ts
+@@ -0,0 +1,20 @@
++/** 🪞️ Contract: the cargo relay invalidates what an earlier source copy left in its lane before Cargo starts.
++ * @see ../🟦️.ts */
++import {expect,test} from "bun:test";
++import {loadProductFunctionsV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧩️extracted-function/🟦️.ts";
++import {filledCopyLaneV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🪞️copy-freshness/🧪️tests/🧰️lane.ts";
++
++for(const row of [{name:"a changed source is compiled again",source:"two",command:"check",kept:false},{name:"the same contents are reused",source:"one",command:"check",kept:true},{name:"a command that compiles nothing leaves the lane",source:"two",command:"metadata",kept:true}])test("relay: "+row.name,async()=>{
++ const lane=filledCopyLaneV1(row.source),control={},store={buildDirectory:lane.build,captureDirectory:lane.home+"/capture",storage:{},environment:{SEMIO_BUILD_MODE:"release"},sourceBoundary:{}};
++ try{
++  const {runCargoRelayV1}=await loadProductFunctionsV1(new URL("../🟦️.ts",import.meta.url),["runCargoRelayV1"],{
++   withRepositoryCompilerLaneV1:(...values:unknown[])=>(values.at(-1) as (store:unknown,control:unknown)=>unknown)(store,control),
++   withRepositoryCompilerStoreV1:(...values:unknown[])=>(values.at(-1) as (store:unknown,control:unknown)=>unknown)(store,control),
++   withRepositoryCargoInputsV1:(input:{args:string[]},body:(selected:unknown)=>unknown)=>body({selections:[{arguments:input.args}],environment:{},control}),
++   repositoryCargoNetworkV1:()=>({}),repositoryCargoConsumptionV1:()=>({}),repositoryCargoArtifactBuildPolicyV1:()=>({}),checkResourceLeaseControl:()=>{},
++  });
++  let launched=0;
++  expect(await runCargoRelayV1({invocation:{},control,originalRoot:lane.first,workspace:lane.first,sourceRoot:lane.second,cwd:lane.second,manifest:lane.second+"/Cargo.toml",args:[row.command],environment:{SEMIO_BUILD_MODE:"release"},budgetMs:0},async()=>{launched++;expect(lane.kept(),"at launch").toBe(row.kept);return 0;})).toBe(0);
++  expect(launched).toBe(1);
++ }finally{lane.remove();}
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧪️tests/copy-freshness.test.ts
+@@ -0,0 +1,27 @@
++/** 🪞️ Contract: an artifact build invalidates what an earlier source copy left in its lane before it plans, and refuses the build when a unit still read another copy.
++ * @see ../🟦️.ts */
++import {expect,test} from "bun:test";
++import {loadProductFunctionsV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧩️extracted-function/🟦️.ts";
++import {CopyStaleErrorV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🪞️copy-freshness/🟦️.ts";
++import {filledCopyLaneV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🪞️copy-freshness/🧪️tests/🧰️lane.ts";
++
++for(const row of [{name:"units of the built copy are published",staleAfterwards:false},{name:"a unit of another copy after the build is refused",staleAfterwards:true}])test("artifact build: "+row.name,async()=>{
++ const lane=filledCopyLaneV1("two"),control={},events:string[]=[],store={root:lane.home,buildDirectory:lane.build,captureDirectory:lane.home+"/capture",storage:{},environment:{}};
++ try{
++  const {withRepositoryCargoArtifactPlanOnceV1}=await loadProductFunctionsV1(new URL("../🟦️.ts",import.meta.url),["withRepositoryCargoArtifactPlanOnceV1"],{
++   requireIssuedResourceControlInvocationV1:()=>{},readNativeCallerAuthorityV1:()=>({original:{buildMode:"release"},transport:{maximumBytes:4096},codeRoot:lane.first}),sameCallerCheckoutV1:()=>true,
++   nativeArtifactCargoConsumptionV1:()=>({}),scriptInvocationEnvironment:(_invocation:unknown,environment:object)=>environment,repositoryCargoSourceEnvironmentV1:async()=>({}),repositoryCargoArtifactBuildPolicyV1:()=>({mode:"release",budgetMs:0}),requestedCompilerAdmissionControlV1:()=>control,
++   compilerStoreRetainedV1:()=>true,retryWhileProductLaneBusyV1:(body:()=>unknown)=>body(),profilePhaseV1:(_name:string,body:()=>unknown)=>body(),repoProfileV1:()=>({enabled:false}),
++   withRepositoryCompilerStoreV1:(...values:unknown[])=>(values[4] as (store:unknown,control:unknown)=>unknown)(store,control),
++   repositoryCargoPreparationStorageV1:()=>({}),requireNativeStoragePathV1:(_root:unknown,path:string)=>path,descriptorEmitterHostSchedulerV1:()=>false,heldArtifactHostSchedulerV1:()=>false,
++   repositoryCargoCompilerInputsV1:()=>()=>{},snapshotOnlyLawV1:()=>undefined,repositoryCargoPlanningPortV1:()=>({}),repositoryCargoSourceMemoV1:()=>({}),repositoryCargoArtifactSourceBoundaryV1:()=>({}),checkResourceLeaseControl:()=>{},
++   withCargoArtifactPlanV1:async(_path:string,_args:string[],_policy:unknown,_options:unknown,body:(plan:object)=>Promise<unknown>)=>{
++    expect(lane.kept(),"at planning").toBe(false);events.push("plan");
++    return body({produce:async()=>{events.push("produce");lane.fill(row.staleAfterwards?lane.first:lane.second);}});
++   },
++  });
++  const outcome=withRepositoryCargoArtifactPlanOnceV1(lane.second+"/Cargo.toml",[],lane.first,{producer:"artifact",sourceRoot:lane.second,invocation:{capabilities:{}},control,network:{offline:true},commandPort:{},observationOutput:{}},"produce",(plan:{produce():Promise<void>})=>plan.produce());
++  if(row.staleAfterwards)await expect(outcome).rejects.toBeInstanceOf(CopyStaleErrorV1);else await outcome;
++  expect(events).toEqual(["plan","produce"]);
++ }finally{lane.remove();}
++});

@@ -1,10 +1,17 @@
 //! 🌬️ Independent envelope pressure-test and site-exposure draft editors.
 
-use semio_plugin::{BuiltNode, UiAssemblyResult, UiPublicationRevision};
+use semio_plugin::plugin_app_close_prelude as ui;
+use semio_plugin::{Buildable, BuiltNode, HasBase, HasChildren, UiAssemblyResult, UiPublicationRevision};
 use semio_s_artifact_norm_din16798_checks::{documented_envelope_leakage, documented_site_wind};
 use semio_s_artifact_norm_din16798_model::{Din16798Snapshot, EnvelopePressureTestEvidence, SiteWindEvidence};
-use semio_s_plugin_norm_app_surface::{evidence_draft::{self, DraftCopy}, handcrafted_panels::stack};
+use semio_s_plugin_norm_app_surface::{evidence_draft::{self, DraftCopy}, handcrafted_panels::stack, ui_error};
 use semio_ui_locale::Locale;
+
+/// 🔑️ A finished node in a column with the id `key`: a column replaces the key of an unnamed child by its position, so drafts stacked in one column are named by the column around them.
+pub(crate) fn keyed(key: &str, node: BuiltNode) -> UiAssemblyResult<BuiltNode> {
+    let column = ui::column().try_id(key).map_err(|_| ui_error("ui.node.id"))?;
+    column.try_children(vec![node]).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
+}
 
 pub(crate) const PRESSURE_DRAFT: &str = "envelopePressureTestDraft";
 pub(crate) const WIND_DRAFT: &str = "siteWindDraft";
@@ -127,7 +134,7 @@ pub(crate) fn render(document: &Din16798Snapshot, locale: Locale, revision: UiPu
             },
         ],
     )?;
-    stack(vec![pressure, wind])
+    stack(vec![keyed("din16798-envelope-pressure-test.draft", pressure)?, keyed("din16798-site-wind.draft", wind)?])
 }
 
 #[cfg(test)]
@@ -144,5 +151,14 @@ mod tests {
         assert!(parse_wind(&wind.replace("Exposure E-2", "")).is_none());
         assert_eq!(parse_pressure("entfernen").as_deref(), Some("null"));
         assert_eq!(parse_wind("remove").as_deref(), Some("null"));
+    }
+
+    #[test]
+    fn stacked_drafts_have_keys_of_their_own() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        for locale in [Locale::En, Locale::De] {
+            let node = render(&Din16798Snapshot::compliant_office(), locale, UiPublicationRevision(1)).expect("drafts");
+            assert_eq!(node.children.iter().map(|child| child.key.as_str()).collect::<Vec<_>>(), ["din16798-envelope-pressure-test.draft", "din16798-site-wind.draft"]);
+        }
     }
 }

@@ -25,7 +25,7 @@
   },
   "loadAnnounceGraceMs": 1000,
   "stateReports": ["setCamera"],
-  "waitingReports": ["registerSourceLayers"],
+  "waitingReports": ["registerSourceLayers", "canvasViewport"],
   "droppedOrigins": ["tick"],
   "droppedActions": ["noteShellCommand", "noteWorldNavigation"],
   "automaticActions": ["hostEvent", "interactionHover", "setHover", "worldVortexHover", "worldSurfaceHover", "worldSurfaceLeave", "referenceHover", "textHover", "canvasDragLeave", "pointerLeaveScreen"],

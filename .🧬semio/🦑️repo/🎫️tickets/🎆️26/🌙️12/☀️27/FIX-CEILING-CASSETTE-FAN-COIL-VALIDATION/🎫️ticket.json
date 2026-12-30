@@ -1,0 +1,42 @@
+{
+  "title": "Fix ceiling cassette fan-coil validation",
+  "emoji": "❄️",
+  "status": "closed",
+  "description": "Fix strict authored validation for used ceiling cassette fan-coil preserving realistic geometry.",
+  "summary": "Corrected hydronic validation to accept cooling supply/return while retaining ascending-level validation; cassette passes authored gate and focused regression passes.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 02:13:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Fix strict authored validation for used ceiling cassette fan-coil preserving realistic geometry."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 02:15:51",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Corrected hydronic validation to accept cooling supply/return while retaining ascending-level validation; cassette passes authored gate and focused regression passes.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/❄️hydronic-cooling/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/❄️hydronic-cooling/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FIX-CEILING-CASSETTE-FAN-COIL-VALIDATION/📝️result.md"
+        }
+      ]
+    }
+  ]
+}

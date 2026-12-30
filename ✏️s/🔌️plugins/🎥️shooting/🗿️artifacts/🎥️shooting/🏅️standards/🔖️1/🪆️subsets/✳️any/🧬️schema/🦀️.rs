@@ -136,11 +136,12 @@ pub use crate::ShootingSavedCamera;
 pub use crate::ShootingSceneLighting;
 pub use crate::ShootingSection;
 pub use crate::ShootingShot;
+pub use crate::ShootingShotSource;
 //#endregion 🔁️Re-exports
 
 //#region 🧩️ArtifactItems8
 pub mod artifact_items_8 {
-use crate::{ShootingAsset, ShootingCamera, ShootingDrawing, ShootingLayerMapping, ShootingSavedCamera, ShootingSection, ShootingShot};
+use crate::{ShootingAsset, ShootingCamera, ShootingDrawing, ShootingLayerMapping, ShootingSavedCamera, ShootingSection, ShootingShot, ShootingShotSource};
 use protocol::Patchable;
 
 //#region 🔖️CollectionSupport
@@ -369,6 +370,8 @@ pub struct ShootingShotPatch {
     pub scale: Option<ShootingAssigned<Option<f64>>>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub section: Option<ShootingAssigned<Option<ShootingSection>>>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub sources: Option<ShootingAssigned<Option<Vec<ShootingShotSource>>>>,
 }
 
 impl Patchable<ShootingShotPatch> for ShootingShot {
@@ -408,6 +411,9 @@ impl Patchable<ShootingShotPatch> for ShootingShot {
         }
         if let Some(section) = &patch.section {
             self.section = section.value.clone();
+        }
+        if let Some(sources) = &patch.sources {
+            self.sources = sources.value.clone();
         }
     }
 }

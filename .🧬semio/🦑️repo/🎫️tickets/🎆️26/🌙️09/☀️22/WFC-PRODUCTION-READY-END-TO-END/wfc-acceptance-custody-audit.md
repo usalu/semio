@@ -1,0 +1,17 @@
+# Packed acceptance custody audit
+
+Read-only source and installed-path inventory, no candidate, browser launch or build (`20261228T195234277Z-13855-y3ps27`, `20261228T195242539Z-14090-s0mpbm`, `20261228T195307441Z-14748-502zgw`). Repository Playwright adapter resolves Chromium 1248 and WebKit 2370 executable paths that exist, and Firefox 1555 also exists. Presence is not a launch or product verdict; the earlier Firefox profile startup failure remains separately documented.
+
+## Material gap
+
+`wfc-packed-receipt.ts` treats `WFC_PACKED_RECEIPT_SHA256` as optional. Without it, smoke, journey, startup and axe bind whatever manifest they encounter and can succeed without comparison to the intended candidate receipt. Each invocation must therefore explicitly carry the actual expected 64-hex digest; a computed digest alone is an observation, not an external pin.
+
+The packed smoke verifies every listed file's size and hash before browser launch and rechecks the manifest digest after the run. `wfc-packed-journey.ts`, `wfc-packed-startup.ts`, and `wfc-packed-axe.ts` validate the manifest digest and route membership, but do not hash its listed files; their final check also rehashes only the manifest. A file can change without changing the manifest, so even an unchanged correct receipt hash does not establish that the independently executed journey/axe/startup served the recorded bytes. Likewise smoke's initial byte check does not prove a file remained unchanged during its run. A separate immutable, held candidate and full manifest-to-file verification immediately before and after each run are required before attributing results to that receipt. The current probes do not themselves establish that custody. Do not repair this with a fabricated pin or assume a prior smoke creates a lasting hold. No mutation test or real candidate run was performed in this audit.
+
+## Invocation matrix after genuine publication
+
+Use the exact new candidate directory and receipt digest, with `SEMIO_LANGUAGE=en WFC_PACKED_RECEIPT_SHA256=<actual-digest>` on each ordinary `repo tools exec --light bun --` invocation. The ticket inputs are `wfc-packed-smoke.ts <candidate> chromium` and `... webkit` for default EN/DE desktop and phone; `WFC_SMOKE_VIEWPORT=tablet` adds both touch-tablet orientations. `wfc-packed-journey.ts <candidate>` runs the five Chromium editing/history/control/reload scenarios in both languages; `wfc-packed-axe.ts <candidate> chromium|webkit` supplies its documented automated accessibility scope; `wfc-packed-startup.ts <candidate> chromium|webkit <unique-tag>` records cold/warm timing. The helpers derive expected labels from the live source tree, so verify the candidate's source cut matches those inputs. An axe report with incomplete findings is not a complete manual accessibility review. Each run's status, full logs, candidate pin and custody evidence must be retained separately; passing one browser or a synthetic control is not a pass for another.
+
+The old introductory commands in `wfc-packed-browser.md` omit the optional pin and include historical superseded phone-coverage prose. Use the explicit pin-bearing tablet command and this matrix, not the unpinned example, for current-candidate evidence. The latest candidate and all browser outcomes remain pending.
+
+This audit records the harness before its repair. See [the verified private Pages host](wfc-packed-custody-repair.md) for current behavior and test evidence.

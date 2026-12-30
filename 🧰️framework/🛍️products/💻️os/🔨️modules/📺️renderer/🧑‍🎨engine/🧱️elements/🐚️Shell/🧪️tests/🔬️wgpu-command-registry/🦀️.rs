@@ -644,7 +644,7 @@ fn command_panel_fixture_maps_every_owner_to_actionable_tree_rows() {
         };
         let command_id = address["commandId"].as_str().expect("command id");
         let definition = CommandDefinition::bounded_catalog(command_id, LocalizedLabel::data(command["labels"]["en"].as_str().expect("English label")), command["category"].as_str().expect("category"), ActionKind::Shell);
-        let row = shell.prefs.build_command_panel_row(&ResolvedCommand::new(definition, owner));
+        let row = shell.prefs.build_command_panel_row(&ResolvedCommand::new(definition, owner), &shell.commands.parked_command_drafts.generation());
         assert_eq!(row.id, format!("command.{}", command["key"].as_str().expect("stable key").replace(':', ".")));
         let action = row.action.expect("zero-argument row action");
         assert_eq!(action.action, "executeResolvedCommand");
@@ -670,7 +670,8 @@ fn argument_command_ingress_toggles_only_a_live_owner_qualified_form() {
     let mut shell = test_shell_state();
     let entry = shell.docs.resolved_commands(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins).into_iter().find(|entry| entry.definition.in_palette && !entry.definition.args.is_empty()).expect("argument command");
     let key = command_address_stable_key(&entry.address);
-    let row = shell.prefs.build_command_panel_row(&entry);
+    SessionCtx::of(&mut shell).sync_command_drafts();
+    let row = shell.prefs.build_command_panel_row(&entry, &shell.commands.parked_command_drafts.generation());
     let action = row.action.expect("argument row action");
     assert_eq!(action.action, "setCommandExpanded");
     assert_eq!(action.args.as_ref().and_then(|args| args.get("value")).and_then(|value| value.as_str()), Some(key.as_str()));
@@ -764,7 +765,7 @@ fn apply_os_command_set_theme_id_updates_active_theme() {
 fn build_command_panel_ui_groups_rows_under_category_headers() {
     let mut shell = test_shell_state();
     shell.docs.session = Some(ActiveSession { plugin_id: "test".into(), instance_id: 0, app: test_app(vec![], vec![]), view_state: ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
-    let UiNode::Tree(panel) = shell.docs.build_command_panel_ui(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins, &shell.prefs) else {
+    let UiNode::Tree(panel) = shell.docs.build_command_panel_ui(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins, &shell.prefs, &shell.commands.parked_command_drafts.generation()) else {
         panic!("expected a Tree root");
     };
     assert_eq!(panel.sections.len(), 5);
@@ -853,4 +854,16 @@ fn the_menu_bar_command_hides_and_shows_the_bar() {
     assert_eq!(shell.prefs.menu_bar_hidden, !hidden);
     semio_framework_async::block_on(ActionsCtx::of(&mut shell).apply_os_command("os.toggleMenuBar", None)).expect("toggle back");
     assert_eq!(shell.prefs.menu_bar_hidden, hidden);
+}
+
+#[test]
+fn native_command_palette_omits_unavailable_host_ingress() {
+    let mut shell = test_shell_state();
+    let mut app = test_app(Vec::new(), Vec::new());
+    app.commands.push(CommandDefinition::new_catalog("ordinary", LocalizedLabel::data("Ordinary"), "transfer", ActionKind::Shell));
+    app.commands.push(CommandDefinition::new_catalog("needs-original", LocalizedLabel::data("Original"), "transfer", ActionKind::Shell).with_required_host_ingress(semio_framework::manifest::HostIngress::OriginalMedia));
+    shell.docs.session = Some(ActiveSession { plugin_id: "test".into(), instance_id: 1, app, view_state: ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
+    let commands = shell.docs.resolved_commands(None, &shell.chrome, &shell.plugins);
+    assert!(commands.iter().any(|entry| entry.definition.id == "ordinary"));
+    assert!(!commands.iter().any(|entry| entry.definition.id == "needs-original"));
 }

@@ -63,10 +63,27 @@ fn drags_change_the_value_and_a_still_release_is_a_click_as_the_fixture_states()
     for row in fixture()["drags"].as_array().expect("drag rows") {
         let position: [f64; 3] = std::array::from_fn(|axis| row["position"][axis].as_f64().expect("coordinate"));
         let units = row["unitsPerPixel"].as_f64().expect("units");
-        let pressed = operation(row).pressed([0.0; 3]);
+        let start = operation(row);
+        assert!(start.clone().cancel_drag().is_none());
+        let initial = start.value;
+        let pressed = start.pressed([0.0; 3]);
         assert!(pressed.is_click([units * 3.0, 0.0, 0.0], units) && !pressed.is_click([units * 5.0, 0.0, 0.0], units));
         let dragged = pressed.dragged(position, [1.0, 0.0, 0.0], [0.0, 0.0, 1.0], units, row["fine"] == true, row["stepped"] == true);
         assert!((dragged.value - row["expected"].as_f64().expect("expected")).abs() < 1e-9, "{} != {row}", dragged.value);
+        let cancelled = dragged.cancel_drag().expect("active drag");
+        assert_eq!(cancelled.value, initial);
+        assert!(cancelled.drag.is_none());
+    }
+}
+
+#[test]
+fn cancelling_a_drag_restores_the_fixture_value() {
+    for row in fixture()["cancelDrag"].as_array().expect("cancel rows") {
+        let mut operation = operation(row).with_value(row["start"].as_f64().expect("start"));
+        if row["active"] == true { operation = operation.pressed([0.0; 3]); }
+        let result = operation.with_value(row["dragged"].as_f64().expect("dragged")).cancel_drag();
+        assert_eq!(result.as_ref().map(|operation| operation.value), row["expected"].as_f64());
+        assert!(result.is_none_or(|operation| operation.drag.is_none()));
     }
 }
 

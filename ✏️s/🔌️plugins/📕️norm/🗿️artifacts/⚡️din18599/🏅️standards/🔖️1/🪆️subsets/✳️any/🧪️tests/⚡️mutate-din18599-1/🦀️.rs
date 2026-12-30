@@ -111,7 +111,7 @@ mod subject {
             if parse_json(&outcome)?.str("status") == "applied" && steps.is_empty() {
                 return Err(format!("inverse-{kind}: this kind changes the document, so its computed inverse must not be empty"));
             }
-            for step in &steps {
+            for step in steps.iter().rev() {
                 current = apply_din18599_mutation(&current, step).map_err(|error| format!("inverse-{kind}: an inverse step failed: {error}"))?.0;
             }
             let restored = projection(&current)?;

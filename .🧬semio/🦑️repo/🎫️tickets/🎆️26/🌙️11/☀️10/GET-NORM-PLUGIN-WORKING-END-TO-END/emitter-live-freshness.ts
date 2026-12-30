@@ -1,0 +1,13 @@
+import { readFile } from "node:fs/promises";
+import { resolve, join } from "node:path";
+const workspace=process.cwd();
+const freshness=await import(resolve(workspace,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🌡️freshness/🟦️.ts"));
+const receiptTools=await import(resolve(workspace,"🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts"));
+const directory=resolve(workspace,".cache/b/p/m/browser/release/tools/descriptor-emitter/darwin/compilation");
+const [text,indexText]=await Promise.all([readFile(join(directory,"receipt.json"),"utf8"),readFile(join(directory,"index.json"),"utf8")]);
+const index=JSON.parse(indexText);
+if(!index.origin.workspace.endsWith("/3fca954095c4")) throw Error("Expected descriptor receipt cut not yet published");
+const files=new Map(index.files.map((row:{path:string})=>[row.path,{path:join(directory,row.path)}]));
+const source=await freshness.staleDescriptorEmitterInputsV1(text,workspace,undefined,workspace);
+const cargo=await freshness.staleDescriptorEmitterCargoInputsV1(receiptTools.decodeCargoProvenanceV1(text),workspace,{origin:index.origin,files},undefined,workspace);
+console.log(JSON.stringify({origin:index.origin.workspace,source,cargo}));

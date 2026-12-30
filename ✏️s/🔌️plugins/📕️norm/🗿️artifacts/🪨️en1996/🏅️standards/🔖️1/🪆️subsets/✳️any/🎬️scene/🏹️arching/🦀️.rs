@@ -43,7 +43,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let mut spec = Spec::new(EntityKind::Solid, id, mesh.solid(), MaterialRole::Load { kind: LoadKind::Permanent }, LAYER_PATTERNS, loc("Arch thrust line", "Stützlinie des Gewölbes"));
         spec.detail = loc(
             &format!("Three-hinge arch of span {h:.2} m in {:.0} mm masonry: compression blocks of {:.1} mm, rise {:.1} mm, capacity q_lat,d = f_d (t/ℓ_a)² = {capacity:.0} Pa against w_Ed = {:.0} Pa (block depth derived from the catalogue capacity, unverified against the print)", t * 1000.0, block * 1000.0, (t - block) * 1000.0, lat.w_ed),
-            &format!("Dreigelenkbogen mit Spannweite {h:.2} m in {:.0} mm Mauerwerk: Druckblöcke {:.1} mm, Stich {:.1} mm, Tragfähigkeit q_lat,d = f_d (t/ℓ_a)² = {capacity:.0} Pa gegenüber w_Ed = {:.0} Pa (Blocktiefe aus der Katalogtragfähigkeit abgeleitet, am Normtext ungeprüft)", t * 1000.0, block * 1000.0, (t - block) * 1000.0, lat.w_ed),
+            &format!("Dreigelenkbogen mit Spannweite {} m in {:.0} mm Mauerwerk: Druckblöcke {} mm, Stich {} mm, Tragfähigkeit q_lat,d = f_d (t/ℓ_a)² = {capacity:.0} Pa gegenüber w_Ed = {:.0} Pa (Blocktiefe aus der Katalogtragfähigkeit abgeleitet, am Normtext ungeprüft)", semio_s_plugin_norm_compliance::german_number(format_args!("{h:.2}")), t * 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", block * 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", (t - block) * 1000.0)), lat.w_ed),
         );
         spec.binding = binding_of(input.report, &format!("en1996.m-32.q-lat.{}.{}.arch", wall.id, lat.load_case));
         spec.channel = Some(ColourChannel::Utilisation);

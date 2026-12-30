@@ -1,0 +1,21 @@
+--- current-live/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
++++ proposed/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+@@ -75,6 +75,8 @@
+     fn take_mounted_ui_refresh_panel(owner: &ArtifactInstanceOperationOwnerHandle, instance_id: u32, panel: &'static str) -> bool {
+         E::take_mounted_ui_refresh_panel(owner, instance_id, panel)
+     }
++    fn tool_job_unbuilt(owner: &ArtifactInstanceOperationOwnerHandle, command: &Self::Command, instance_id: u32) { E::tool_job_unbuilt(owner, command, instance_id) }
++    fn mounted_action_refused(owner: &ArtifactInstanceOperationOwnerHandle, action: &str, instance_id: u32) { E::mounted_action_refused(owner, action, instance_id) }
+     fn mounted_job_preparation_retry_demand(operation: AppRenderOperationContext, snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { E::mounted_job_preparation_retry_demand(operation, snapshot) }
+     fn mounted_deferred_retirement_pending(instance_id: u32) -> bool { E::mounted_deferred_retirement_pending(instance_id) }
+     fn mounted_job_maintenance_demands(instance_id: u32, body: usize) -> Result<RetirementDemand, ValueError> { E::mounted_job_maintenance_demands(instance_id, body) }
+@@ -298,6 +300,9 @@
+     fn tool_intent_kinds(tool: &str) -> &'static [&'static str] {
+         E::tool_intent_kinds(tool)
+     }
++    fn history_edit_label(snapshot: &Self::Snapshot, command: Option<&LocalizedLabel>, forwards: &[&Self::Mutation], inverse: &[&Self::Mutation]) -> Option<LocalizedLabel> {
++        E::history_edit_label(snapshot, command, forwards, inverse)
++    }
+     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+         E::fault_notices()
+     }

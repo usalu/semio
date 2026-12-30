@@ -125,6 +125,7 @@ use semio_s_artifact_norm_en1996_mut_plan::change_in_plane_moment;
 use semio_s_artifact_norm_en1996_mut_positions::change_opening_position;
 use semio_s_artifact_norm_en1996_mut_positions::change_concentrated_position;
 use semio_s_artifact_norm_en1996_mut_positions::change_concentrated_distance_a1;
+use semio_s_artifact_norm_en1996_mut_positions::change_concentrated_action;
 use semio_s_artifact_norm_en1996_mut_placements::change_placement_x;
 use semio_s_artifact_norm_en1996_mut_placements::change_placement_y;
 use semio_s_artifact_norm_en1996_mut_placements::change_placement_z;
@@ -274,6 +275,7 @@ pub enum En1996Mutation {
     ChangeOpeningPosition(change_opening_position::ChangeOpeningPosition),
     ChangeConcentratedPosition(change_concentrated_position::ChangeConcentratedPosition),
     ChangeConcentratedDistanceA1(change_concentrated_distance_a1::ChangeConcentratedDistanceA1),
+    ChangeConcentratedAction(change_concentrated_action::ChangeConcentratedAction),
     ChangePlacementX(change_placement_x::ChangePlacementX),
     ChangePlacementY(change_placement_y::ChangePlacementY),
     ChangePlacementZ(change_placement_z::ChangePlacementZ),
@@ -420,6 +422,7 @@ pub const KINDS: &[&str] = &[
     "change-opening-position",
     "change-concentrated-position",
     "change-concentrated-distance-a1",
+    "change-concentrated-action",
     "change-placement-x",
     "change-placement-y",
     "change-placement-z",

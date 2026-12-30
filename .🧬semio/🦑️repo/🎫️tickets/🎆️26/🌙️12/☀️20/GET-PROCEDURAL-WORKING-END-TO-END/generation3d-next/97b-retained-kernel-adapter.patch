@@ -1,0 +1,600 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/📦️packages/🦀️rust/Cargo.toml	2026-12-23 00:42:57
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/📦️packages/🦀️rust/Cargo.toml	2026-12-23 00:42:57
+@@ -18,6 +18,7 @@
+ [dependencies]
+ semio-framework-3d-brep-engine = { path = "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust" }
+ semio-framework-job = { path = "../../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust" }
++semio-framework-trace = { path = "../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-step-geometry.workspace = true
+ semio-s-spatial-kernel-semio-session.workspace = true
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 00:35:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 00:43:45
+@@ -14,6 +14,9 @@
+ use semio_s_artifact_stdio_step_geometry::geometry::{StepLengthUnit, StepWrite, StepSolid, StepSolidDecode, StepWriteSource};
+ use semio_s_spatial_kernel_semio_session::{NativeMeshExport,NativeValidationReport,SolidHealing,Session,SessionCapture,classify_number};
+ 
++#[path = "🧮️kernel-adapter/🦀️.rs"]
++mod kernel_adapter;
++use kernel_adapter::KernelRun;
+ #[path = "🧾️topology-output/🦀️.rs"]
+ mod topology_output;
+ #[path = "📣️notices/🦀️.rs"]
+@@ -551,22 +554,23 @@
+             }
+             Self::ChamferAll | Self::FilletAll => {
+                 let source = geometry_handle(input, "geometry")?;
+-                let finish = if matches!(self,Self::FilletAll) { BoxFinish::FilletAll(number(input, "radius", "value")?) }
+-                    else { BoxFinish::ChamferAll(number(input, "distance", "value")?) };
+-                return session.plan_box_finish(source, &[], finish).map(|solid| GeometryOutput::Solid(solid, "solid"));
++                let amount = number(input, if matches!(self,Self::FilletAll) { "radius" } else { "distance" }, "value")?;
++                let finish = if matches!(self,Self::FilletAll) { BoxFinish::FilletAll(amount) } else { BoxFinish::ChamferAll(amount) };
++                return GeometryOutput::certified_or_kernel(session.plan_box_finish(source, &[], finish).map(|solid| GeometryOutput::Solid(solid, "solid")), amount > 0.0);
+             }
+             Self::Defeature => {
+                 let (shape, members, count, _) = defeature_source(input)?;
+                 return session.plan_defeature(shape, &members[..count]).map(|solid| GeometryOutput::Solid(solid, "solid"));
+             }
+             Self::ChamferEdges | Self::FilletEdges | Self::Draft => {
+-                let (shape,members,count)=box_finish_source(input,self)?;
+                 let finish = if matches!(self,Self::Draft) {
+                     BoxFinish::Draft { pull:point(input,"pullDirection")?,neutral:point(input,"neutralPoint")?,angle:number(input,"angle","value")? }
+                 } else if matches!(self,Self::FilletEdges) {
+                     BoxFinish::Fillet(number(input,"radius","value")?)
+                 } else { BoxFinish::Chamfer(number(input,"distance","value")?) };
+-                return session.plan_box_finish(shape,&members[..count],finish).map(|solid|GeometryOutput::Solid(solid,"solid"));
++                let adjustable = match finish { BoxFinish::Fillet(amount) | BoxFinish::Chamfer(amount) => amount > 0.0, _ => true };
++                let certified = box_finish_source(input,self).and_then(|(shape,members,count)| session.plan_box_finish(shape,&members[..count],finish));
++                return GeometryOutput::certified_or_kernel(certified.map(|solid|GeometryOutput::Solid(solid,"solid")), adjustable);
+             }
+             Self::Sew => {
+                 let list = sew_faces(input)?;
+@@ -584,14 +588,13 @@
+             Self::Shell => {
+                 let source = geometry_handle(input, "geometry")?;
+                 shell_open_faces(input)?;
+-                let draft = session.plan_shell(source, number(input, "thickness", "value")?)?;
+-                return Ok(GeometryOutput::Shell { draft, next: 0 });
++                let thickness = number(input, "thickness", "value")?;
++                return GeometryOutput::certified_or_kernel(session.plan_shell(source, thickness).map(|draft| GeometryOutput::Shell { draft, next: 0 }), thickness > 0.0);
+             }
+             Self::OffsetSolid => {
+                 let source = geometry_handle(input, "geometry")?;
+                 let distance = number(input, "distance", "value")?;
+-                return session.plan_certified_solid_offset(source, distance)
+-                    .map(|shape| GeometryOutput::Solid(shape, "solid"));
++                return GeometryOutput::certified_or_kernel(session.plan_certified_solid_offset(source, distance).map(|shape| GeometryOutput::Solid(shape, "solid")), true);
+             }
+             Self::OffsetFace => {
+                 let source = geometry_handle(input, "face")?;
+@@ -651,7 +654,18 @@
+         geometry_handle(input, channel).map(Some)
+     }
+ 
++    /// 🧮️ Whether the kernel adapter takes over where the certified construction cannot.
++    fn kernel_backed(self) -> bool {
++        matches!(self, Self::ChamferAll | Self::FilletAll | Self::ChamferEdges | Self::FilletEdges | Self::Shell | Self::OffsetSolid | Self::Draft)
++    }
++
+     fn source_depth(self, session: &Session, input: &Dictionary) -> Result<usize, ValueError> {
++        let depth = self.certified_depth(session, input);
++        if self.kernel_backed() { return Ok(depth.unwrap_or(1)); }
++        depth
++    }
++
++    fn certified_depth(self, session: &Session, input: &Dictionary) -> Result<usize, ValueError> {
+         if matches!(self, Self::ExportStep) { return session.original_exchange_depth(geometry_handle(input, "geometry")?); }
+         if matches!(self, Self::ExportObj | Self::ExportStl) { return session.certified_solid_depth(geometry_handle(input, "geometry")?); }
+         if matches!(self, Self::CompoundCut) {
+@@ -853,6 +867,7 @@
+ }
+ 
+ enum GeometryOutput {
++    Kernel(KernelRun),
+     Geometry(AnalyticPublication, &'static str),
+     Transform(AnalyticTransform),
+     Compound(CompoundPublication),
+@@ -1001,9 +1016,17 @@
+ }
+ 
+ impl GeometryOutput {
++    /// 🪜️ The certified construction, or the kernel adapter when an `adjustable` request is beyond it.
++    fn certified_or_kernel(certified: Result<Self, ValueError>, adjustable: bool) -> Result<Self, ValueError> {
++        match certified {
++            Err(_) if adjustable => Ok(Self::Kernel(Default::default())),
++            certified => certified,
++        }
++    }
++
+     fn handle(&self) -> Option<&str> {
+         match self {
+-            Self::Boolean { .. } | Self::BooleanPreparation(_) | Self::CompoundCut(_) | Self::Transform(_) | Self::Hits(_) | Self::Empty(_) | Self::PointScan(_) => None,
++            Self::Boolean { .. } | Self::BooleanPreparation(_) | Self::CompoundCut(_) | Self::Transform(_) | Self::Hits(_) | Self::Empty(_) | Self::PointScan(_) | Self::Kernel(_) => None,
+             Self::Geometry(curve, _) => Some(curve.handle()),
+             Self::Compound(shape)=>Some(shape.handle()),
+             Self::StepGroup { group, .. } => Some(group.handle()),
+@@ -1256,12 +1279,18 @@
+                 GeometryOutput::SolidPair(_) => self.progress.phase = "split-topology",
+                 GeometryOutput::WireLength(_) => self.progress.phase = "bounded-length-measuring",
+                 GeometryOutput::PointScan(_) => self.progress.phase = "polygon-wire-points",
++                GeometryOutput::Kernel(_) => self.progress.phase = "kernel-admission",
+                 GeometryOutput::Solid(..) | GeometryOutput::Face(..) | GeometryOutput::PolygonFace(..) | GeometryOutput::Wire(..) | GeometryOutput::Vertex(..) | GeometryOutput::StepGroup { .. } => {}
+             }
+             let retained_capacity_bytes = if matches!(self.kind, GeometryOperation::Section) && !matches!(&self.result, Some(GeometryOutput::SectionFaces(_))) { 0 } else { capacity };
+             return Ok((None, Progress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes, ..empty }));
+         }
+         let result = self.result.as_mut().unwrap();
++        if let GeometryOutput::Kernel(run) = result {
++            let (output, receipt, phase) = kernel_adapter::step(run, self.kind, session, &data.input, effect)?;
++            if let Some(phase) = phase { self.progress.phase = phase; }
++            return Ok((output, receipt));
++        }
+         if let GeometryOutput::Transform(transform) = result {
+             let source = geometry_handle(&data.input, "geometry")?;
+             let demand = transform_source_demand(session, source)?;
+@@ -1583,15 +1612,23 @@
+             return Ok((None, Progress { copied_bytes: demand.copy_bytes, ..item() }));
+         }
+         if let GeometryOutput::Shell { draft, next } = result {
+-            let (selection, demand) = shell_selection(session, &data.input, draft, *next)?;
++            let Ok((selection, demand)) = shell_selection(session, &data.input, draft, *next) else {
++                self.result = Some(GeometryOutput::Kernel(Default::default()));
++                return Ok((None, item()));
++            };
+             if !retained_clone_grant_admits(grant, demand) || !effect.performed(1)? { return Ok((None, empty)); }
+-            if let Some(face) = selection {
+-                if let Some(face) = face { session.add_shell_face(draft, face)?; }
+-                *next += 1;
++            let replacement = if let Some(face) = selection {
++                match face.map(|face| session.add_shell_face(draft, face)).transpose() {
++                    Ok(_) => { *next += 1; None }
++                    Err(_) => Some(GeometryOutput::Kernel(Default::default())),
++                }
+             } else {
+                 let source = geometry_handle(&data.input, "geometry")?;
+-                self.result = Some(GeometryOutput::Solid(session.finish_shell(draft, source)?, "solid"));
+-                self.progress.phase = "solid-primitive-topology";
++                Some(GeometryOutput::certified_or_kernel(session.finish_shell(draft, source).map(|solid| GeometryOutput::Solid(solid, "solid")), true)?)
++            };
++            if let Some(replacement) = replacement {
++                self.progress.phase = if matches!(replacement, GeometryOutput::Solid(..)) { "solid-primitive-topology" } else { "kernel-admission" };
++                self.result = Some(replacement);
+             }
+             return Ok((None, Progress { copied_bytes: demand.copy_bytes, ..item() }));
+         }
+@@ -1626,7 +1663,15 @@
+                         FaceOutput::Single(_) => listed_point(point_list(&data.input)?, index),
+                         FaceOutput::Section(polygon) => polygon.point(index).ok_or_else(|| ValueError::invariant("original section vertex ordinal changed")),
+                     }).transpose()?;
+-                return session.step_polygon_face_topology(face, source, point, effect).map(|progress| (None, progress));
++                return match session.step_polygon_face_topology(face, source, point, effect) {
++                    Err(error) if matches!(self.kind, GeometryOperation::PlanarFacePoints) => {
++                        let Some(GeometryOutput::PolygonFace(face, _)) = self.result.take() else { unreachable!("the refused polygon face is the selected owner") };
++                        self.result = Some(GeometryOutput::Kernel(KernelRun::after(face)));
++                        self.progress.phase = "kernel-face-restart";
++                        Ok((None, error.retained_progress()))
++                    }
++                    stepped => stepped.map(|progress| (None, progress)),
++                };
+             }
+         }
+         if let GeometryOutput::Face(face, _) = result {
+@@ -1742,7 +1787,7 @@
+             GeometryOutput::PolygonFace(face, _) => session.step_polygon_face_publication(face, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
+             GeometryOutput::Vertex(vertex, _) => session.step_vertex_publication(vertex, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
+             GeometryOutput::Wire(wire, _) => session.step_polygon_wire_publication(wire, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
+-            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::BooleanPreparation(_) | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) | GeometryOutput::PointScan(_) => unreachable!("only geometry handles need a session claim"),
++            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::BooleanPreparation(_) | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) | GeometryOutput::PointScan(_) | GeometryOutput::Kernel(_) => unreachable!("only geometry handles need a session claim"),
+         };
+         Ok((if ready { data.output.take() } else { None }, progress))
+     }
+@@ -1756,6 +1801,7 @@
+         let Some(result) = self.result.as_ref() else {
+             return Ok(RetirementDemand {copy_bytes:self.kind.output_bytes(&data.input),capacity_bytes:self.kind.output_capacity(),depth:self.kind.source_depth(session,&data.input)?,..empty});
+         };
++        if let GeometryOutput::Kernel(run) = result { return run.demand(session); }
+         if matches!(result, GeometryOutput::Transform(_)) {
+             return transform_source_demand(session, geometry_handle(&data.input, "geometry")?);
+         }
+@@ -1838,7 +1884,7 @@
+             return session.cuboid_sew_demand(draft, sew_face(&data.input, draft.next_face().unwrap_or(5))?);
+         }
+         if let GeometryOutput::Shell { draft, next } = result {
+-            return shell_selection(session, &data.input, draft, *next).map(|(_, demand)| demand);
++            return Ok(shell_selection(session, &data.input, draft, *next).map_or(empty, |(_, demand)| demand));
+         }
+         if let GeometryOutput::Loft(draft) = result {
+             return session.loft_draft_demand(loft_profiles(&data.input)?, draft);
+@@ -1904,11 +1950,14 @@
+             }
+             GeometryOutput::Wire(wire, _) => session.polygon_wire_demand(wire, self.claim_staged, copy),
+             GeometryOutput::Vertex(vertex, _) => session.vertex_publication_demand(vertex, self.claim_staged, copy),
+-            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::BooleanPreparation(_) | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) | GeometryOutput::PointScan(_) => unreachable!("only geometry handles need a session claim"),
++            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::BooleanPreparation(_) | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) | GeometryOutput::PointScan(_) | GeometryOutput::Kernel(_) => unreachable!("only geometry handles need a session claim"),
+         }
+     }
+ 
+     fn close_demand(&self, copy: usize) -> Result<RetirementDemand, ValueError> {
++        if let Some(GeometryOutput::Kernel(run)) = &self.result {
++            if !run.terminal_is_empty() { return run.close_demand(self.session.as_ref().unwrap()); }
++        }
+         if let Some(GeometryOutput::SectionFaces(faces)) = &self.result {
+             return section_faces::close_demand(self.session.as_ref().unwrap(), faces, self.section_staged);
+         }
+@@ -1975,6 +2024,9 @@
+         if grant.maximum_items == 0 || !retained_clone_grant_admits(grant, self.close_demand(grant.maximum_copy_bytes)?) {
+             return Ok(Step::Progress(Progress::default()));
+         }
++        if let Some(GeometryOutput::Kernel(run)) = &mut self.result {
++            if !run.terminal_is_empty() { return run.close(self.session.as_ref().unwrap(), effect); }
++        }
+         if let Some(GeometryOutput::SectionFaces(faces)) = &mut self.result {
+             if let Some(receipt) = section_faces::close(self.session.as_ref().unwrap(), faces, &mut self.section_staged, effect)? {
+                 return Ok(Step::Progress(receipt));
+@@ -2382,6 +2434,7 @@
+             }.map(|work| work.max(1));
+         }
+         match &self.result {
++            Some(GeometryOutput::Kernel(_)) => Ok(1),
+             None | Some(GeometryOutput::Transform(_)) | Some(GeometryOutput::MeshExport(_)) | Some(GeometryOutput::StepExport(_)) | Some(GeometryOutput::StepDecode(_)) => Ok(1),
+             Some(GeometryOutput::Solid(solid, _)) if !solid.topology_ready() => Ok(1),
+             Some(GeometryOutput::Solid(..)) | Some(GeometryOutput::StepGroup { .. }) | Some(GeometryOutput::Query { .. }) => match &data.entry {
+@@ -2414,6 +2467,7 @@
+         }
+         if self.claim_staged { return Ok(1); }
+         match &self.result {
++            Some(GeometryOutput::Kernel(run)) if !run.terminal_is_empty() => return Ok(1),
+             Some(GeometryOutput::Solid(solid, _)) if !solid.terminal_is_empty() => return Ok(1),
+             Some(GeometryOutput::StepExport(_)) | Some(GeometryOutput::StepDecode(_)) | Some(GeometryOutput::StepGroup { .. }) => return Ok(1),
+             Some(GeometryOutput::SolidPattern(shape)) if !shape.terminal_is_empty() => return Err(unsupported()),
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs	2026-12-23 00:44:36
+@@ -0,0 +1,136 @@
++//! 🧮️ The kernel's own operations inside the retained job: one counted kernel unit per step, the same
++//! adjustments and notices as the direct operator, and receipts that state what the allocator recorded.
++
++use neural_engine::{channel_output, with_notices, Dictionary, EvalError};
++use semio_framework_3d_brep_engine::{Brep, BrepOperation, BrepOperationAdmission, BrepOperationJob, BrepOperationStep, GeometryHandle, PolygonFacePublication};
++use semio_framework_trace::observe_heap_allocations_on_this_thread;
++use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress as Progress, RetainedCloneStep as Step, RetirementDemand, ValueError, ValueRefusalKind};
++use semio_framework_value::retained_clone::retained_clone_grant_admits;
++use semio_s_spatial_kernel_semio_session::{geometry_dict, map_kernel_error, read_channel_number, read_geometry, read_geometry_list, read_geometry_list_or_empty, read_point_list, read_xyz, Session};
++
++use super::GeometryOperation;
++
++/// 📏️ The most one kernel unit may allocate or release; the host grants it before the unit runs.
++const UNIT_BYTES: usize = 1 << 24;
++
++/// 🧮️ A kernel operation in flight, after the certified construction that could not express it.
++#[derive(Default)]
++pub(super) struct KernelRun {
++    abandoned: Option<PolygonFacePublication>,
++    job: Option<Box<BrepOperationJob>>,
++    held: usize,
++}
++
++impl KernelRun {
++    /// 🧹️ Starts over after `face`, whose unpublished topology is retired first.
++    pub(super) fn after(face: PolygonFacePublication) -> Self {
++        Self { abandoned: Some(face), ..Self::default() }
++    }
++
++    pub(super) fn terminal_is_empty(&self) -> bool {
++        self.abandoned.is_none() && self.job.is_none()
++    }
++
++    /// 🎟️ Quotes the next unit.
++    pub(super) fn demand(&self, session: &Session) -> Result<RetirementDemand, ValueError> {
++        if let Some(face) = &self.abandoned { return session.polygon_face_close_demand(face); }
++        Ok(RetirementDemand { capacity_bytes: UNIT_BYTES, release_bytes: UNIT_BYTES.saturating_add(self.held), depth: 1, ..Default::default() })
++    }
++
++    /// 🎟️ Quotes the release of an unfinished operation.
++    pub(super) fn close_demand(&self, session: &Session) -> Result<RetirementDemand, ValueError> {
++        if let Some(face) = &self.abandoned { return session.polygon_face_close_demand(face); }
++        Ok(RetirementDemand { release_bytes: self.held, depth: 1, ..Default::default() })
++    }
++
++    /// ♻️ Releases the retired face or the working copy of an unfinished operation.
++    pub(super) fn close(&mut self, session: &Session, effect: &mut RetainedAllocationEffect<'_>) -> Result<Step, ValueError> {
++        if self.abandoned.is_some() { return self.close_abandoned(session, effect).map(Step::Progress); }
++        let demand = self.close_demand(session)?;
++        if !retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1)? { return Ok(Step::Progress(Progress::default())); }
++        let job = self.job.take();
++        let (_, heap) = observe_heap_allocations_on_this_thread(|| drop(job));
++        self.held = 0;
++        Ok(Step::Progress(Progress { copied_items: 1, released_bytes: heap.released_bytes, ..Default::default() }))
++    }
++
++    fn close_abandoned(&mut self, session: &Session, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError> {
++        let Some(face) = self.abandoned.as_mut() else { return Ok(Progress::default()); };
++        let step = session.close_polygon_face(face, effect)?;
++        if face.terminal_is_empty() { self.abandoned = None; }
++        Ok(step.progress())
++    }
++}
++
++/// ⏱️ Runs one kernel unit; the output once the operation is published, and the phase it reached.
++pub(super) fn step(run: &mut KernelRun, kind: GeometryOperation, session: &Session, input: &Dictionary, effect: &mut RetainedAllocationEffect<'_>) -> Result<(Option<Dictionary>, Progress, Option<&'static str>), ValueError> {
++    let grant = effect.grant();
++    let demand = run.demand(session)?;
++    if grant.maximum_items == 0 || !retained_clone_grant_admits(grant, demand) { return Ok((None, Progress::default(), None)); }
++    if run.abandoned.is_some() { return run.close_abandoned(session, effect).map(|receipt| (None, receipt, None)); }
++    if !effect.performed(1)? { return Ok((None, Progress::default(), None)); }
++    let (result, heap) = observe_heap_allocations_on_this_thread(|| {
++        session.with_kernel(|kernel| unit(kernel, kind, input, &mut run.job)).map_err(|error| ValueError::new(ValueRefusalKind::InvalidValue, error.to_string()))
++    });
++    run.held = run.held.saturating_add(heap.requested_bytes).saturating_sub(heap.released_bytes);
++    let receipt = Progress { copied_items: 1, copied_bytes: 0, retained_capacity_bytes: heap.requested_bytes, released_bytes: heap.released_bytes };
++    match result {
++        Ok((output, phase)) => Ok((output, receipt, Some(phase))),
++        Err(error) => Err(error.with_retained_progress(receipt)),
++    }
++}
++
++fn unit(kernel: &mut Brep, kind: GeometryOperation, input: &Dictionary, job: &mut Option<Box<BrepOperationJob>>) -> Result<(Option<Dictionary>, &'static str), EvalError> {
++    if matches!(kind, GeometryOperation::PlanarFacePoints) {
++        let points = read_point_list(input, "points")?;
++        let (handle, adjustments) = kernel.planar_face_from_points_fit_sync(&points).map_err(|error| map_kernel_error(&error))?;
++        let notices = adjustments.into_iter().map(|adjustment| adjustment.notice()).collect::<Vec<_>>();
++        return Ok((Some(with_notices(channel_output("face", geometry_dict(kernel, &handle)?), &notices)), "kernel-face"));
++    }
++    let Some(running) = job.as_mut() else {
++        return match kernel.operation_job_sync(operation(kind, input)?).map_err(|error| map_kernel_error(&error))? {
++            BrepOperationAdmission::Answered(handles) => Ok((Some(solid(kernel, &handles)?), "kernel-answered")),
++            BrepOperationAdmission::Job(admitted) => {
++                let phase = admitted.progress().phase;
++                *job = Some(Box::new(admitted));
++                Ok((None, phase))
++            }
++        };
++    };
++    match kernel.step_operation_job_sync(running, 1).map_err(|error| map_kernel_error(&error))? {
++        BrepOperationStep::Working(progress) => Ok((None, progress.phase)),
++        BrepOperationStep::Cancelled(_) => Err(EvalError::InvalidInput("the operation was cancelled / die Operation wurde abgebrochen".into())),
++        BrepOperationStep::Ready(handles) => {
++            let output = with_notices(solid(kernel, &handles)?, running.notices());
++            *job = None;
++            Ok((Some(output), "kernel-ready"))
++        }
++    }
++}
++
++/// 📤️ The direct operator's output for the published solid.
++fn solid(kernel: &Brep, handles: &[GeometryHandle]) -> Result<Dictionary, EvalError> {
++    let handle = handles.first().ok_or_else(|| EvalError::InvalidInput("the operation produced no result / die Operation ergab kein Ergebnis".into()))?;
++    Ok(channel_output("solid", geometry_dict(kernel, handle)?))
++}
++
++/// 🧭️ The request the direct operator makes of the same input.
++fn operation(kind: GeometryOperation, input: &Dictionary) -> Result<BrepOperation, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    Ok(match kind {
++        GeometryOperation::FilletAll => BrepOperation::Fillet { shape, radius: read_channel_number(input, "radius")? },
++        GeometryOperation::ChamferAll => BrepOperation::Chamfer { shape, distance: read_channel_number(input, "distance")? },
++        GeometryOperation::FilletEdges => BrepOperation::FilletEdges { shape, edges: read_geometry_list(input, "edges")?, radius: read_channel_number(input, "radius")? },
++        GeometryOperation::ChamferEdges => BrepOperation::ChamferEdges { shape, edges: read_geometry_list(input, "edges")?, distance: read_channel_number(input, "distance")? },
++        GeometryOperation::Shell => BrepOperation::Shell { shape, thickness: read_channel_number(input, "thickness")?, open_faces: read_geometry_list_or_empty(input, "openFaces")? },
++        GeometryOperation::OffsetSolid => BrepOperation::OffsetSolid { shape, distance: read_channel_number(input, "distance")? },
++        GeometryOperation::Draft => BrepOperation::Draft {
++            shape,
++            faces: read_geometry_list(input, "faces")?,
++            pull_direction: read_xyz(input, "pullDirection")?,
++            neutral_point: read_xyz(input, "neutralPoint")?,
++            angle: read_channel_number(input, "angle")?,
++        },
++        _ => return Err(EvalError::InvalidInput("this operator has no kernel operation / dieser Operator hat keine Kerneloperation".into())),
++    })
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs	2026-12-23 00:35:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs	2026-12-23 00:44:21
+@@ -71,8 +71,40 @@
+     }).collect()
+ }
+ 
++fn law_solid(registry: &Registry, row: &serde_json::Value, caller: &mut OriginalJobFixtureCaller, born: &mut usize, free: &mut usize) -> Option<Value> {
++    if let Some(size) = row["box"].as_array() {
++        let input = Dictionary::new().insert("width", number(size[0].as_f64().unwrap()))
++            .insert("depth", number(size[1].as_f64().unwrap())).insert("height", number(size[2].as_f64().unwrap()));
++        return Some(retained_boolean_result(registry, "brep.prim3d.box", input, caller, born, free).get("solid").unwrap().clone());
++    }
++    row["cylinder"].as_array().map(|size| {
++        let input = Dictionary::new().insert("radius", number(size[0].as_f64().unwrap())).insert("height", number(size[1].as_f64().unwrap()));
++        retained_boolean_result(registry, "brep.prim3d.cylinder", input, caller, born, free).get("solid").unwrap().clone()
++    })
++}
++
++fn law_selection(session: &Session, row: &serde_json::Value, solid: Option<&Value>) -> Option<(&'static str, Value)> {
++    let select = row.get("select")?;
++    let port = if select["port"] == "edges" { "edges" } else { "faces" };
++    let holder = Dictionary::new().insert("geometry", solid.unwrap().clone());
++    let handles = session.with_kernel(|kernel| {
++        let shape = semio_s_spatial_kernel_semio_session::read_geometry(&holder, "geometry")?;
++        let topology = kernel.deconstruct_sync(&shape).map_err(|error| semio_s_spatial_kernel_semio_session::map_kernel_error(&error))?;
++        Ok(if port == "edges" { topology.edges } else { topology.faces })
++    }).unwrap();
++    let list = select["indices"].as_array().unwrap().iter().enumerate().fold(Dictionary::with_schema("list"), |list, (at, index)| {
++        let handle = handles[index.as_u64().unwrap() as usize].as_str().to_string();
++        list.insert(at.to_string(), Value::Dictionary(Dictionary::with_schema("geometry").insert("handle", Value::Atom(Atom::String(handle)))))
++    });
++    Some((port, Value::Dictionary(list)))
++}
++
+ fn law_measure(registry: &Registry, output: &Dictionary, channel: &str) -> f64 {
+-    let (operator, measure) = if channel == "solid" { ("brep.measure.volume", "volume") } else { ("brep.measure.length", "length") };
++    let (operator, measure) = match channel {
++        "solid" => ("brep.measure.volume", "volume"),
++        "face" => ("brep.measure.area", "area"),
++        _ => ("brep.measure.length", "length"),
++    };
+     let read = Dictionary::new().insert("geometry", output.get(channel).unwrap().clone());
+     let measured = registry.dispatch_cold(operator, read).unwrap();
+     semio_s_spatial_kernel_semio_session::read_channel_number(&measured, measure).unwrap()
+@@ -88,13 +120,17 @@
+     let mut differences = Vec::new();
+     for row in fixture["cases"].as_array().unwrap() {
+         let (name, operator, channel) = (row["name"].as_str().unwrap(), row["operator"].as_str().unwrap(), row["output"].as_str().unwrap());
+-        let solid = row["box"].as_array().map(|size| {
+-            let input = Dictionary::new().insert("width", number(size[0].as_f64().unwrap()))
+-                .insert("depth", number(size[1].as_f64().unwrap())).insert("height", number(size[2].as_f64().unwrap()));
+-            retained_boolean_result(&registry, "brep.prim3d.box", input, &mut caller, &mut born, &mut free).get("solid").unwrap().clone()
+-        });
+-        let direct = registry.dispatch_cold(operator, law_input(row, solid.as_ref())).unwrap();
+-        let retained = run_live_query(&registry, operator, law_input(row, solid.as_ref()), &mut caller, &mut born, &mut free);
++        let solid = law_solid(&registry, row, &mut caller, &mut born, &mut free);
++        let selection = law_selection(&session, row, solid.as_ref());
++        let input = || match &selection {
++            Some((port, list)) => law_input(row, solid.as_ref()).insert(*port, list.clone()),
++            None => law_input(row, solid.as_ref()),
++        };
++        let direct = registry.dispatch_cold(operator, input()).unwrap();
++        let retained = run_live_query(&registry, operator, input(), &mut caller, &mut born, &mut free);
++        if let Some(codes) = row.get("codes") {
++            assert_eq!(serde_json::to_value(law_notices(&retained).into_keys().collect::<Vec<_>>()).unwrap(), *codes, "{name}");
++        }
+         if law_notices(&direct) != law_notices(&retained) {
+             differences.push(format!("{name}: notices {:?} against {:?}", law_notices(&direct), law_notices(&retained)));
+         }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json	2026-12-23 00:35:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json	2026-12-23 00:44:21
+@@ -6,6 +6,13 @@
+     { "name": "interpolation of two points", "operator": "brep.curve.interpolate", "output": "curve", "inputs": { "points": [[0, 0, 0], [3, 4, 0]], "degree": 3 }, "length": 5, "notices": { "curve.spline-degree-reduced": { "degree": "1" } } },
+     { "name": "flat helix of three turns", "operator": "brep.curve.helix", "output": "curve", "inputs": { "origin": [0, 0, 0], "axis": [0, 0, 1], "radius": 1, "pitch": 0, "turns": 3 }, "length": 6.283185307179586, "notices": { "curve.helix-single-turn": {} } },
+     { "name": "oversized fillet", "operator": "brep.solid.fillet", "output": "solid", "box": [2, 3, 4], "inputs": { "radius": 5 } },
+-    { "name": "shell thicker than the box", "operator": "brep.solid.shell", "output": "solid", "box": [2, 3, 4], "inputs": { "thickness": 3 } }
++    { "name": "shell thicker than the box", "operator": "brep.solid.shell", "output": "solid", "box": [2, 3, 4], "inputs": { "thickness": 3 } },
++    { "name": "oversized chamfer", "operator": "brep.solid.chamfer", "output": "solid", "box": [2, 3, 4], "inputs": { "distance": 5 }, "codes": ["blend.amount-clamped"] },
++    { "name": "oversized edge fillet", "operator": "brep.solid.filletEdges", "output": "solid", "box": [2, 3, 4], "select": { "port": "edges", "indices": [8] }, "inputs": { "radius": 5 }, "codes": ["blend.amount-clamped"] },
++    { "name": "oversized edge chamfer", "operator": "brep.solid.chamferEdges", "output": "solid", "box": [2, 3, 4], "select": { "port": "edges", "indices": [8] }, "inputs": { "distance": 5 }, "codes": ["blend.amount-clamped"] },
++    { "name": "fillet of a cylinder", "operator": "brep.solid.fillet", "output": "solid", "cylinder": [1, 2], "inputs": { "radius": 0.25 }, "codes": [] },
++    { "name": "offset of a cylinder", "operator": "brep.solid.offsetSolid", "output": "solid", "cylinder": [1, 2], "inputs": { "distance": 0.5 }, "codes": [] },
++    { "name": "draft of all four sides", "operator": "brep.solid.draft", "output": "solid", "box": [2, 3, 4], "select": { "port": "faces", "indices": [2, 3, 4, 5] }, "inputs": { "pullDirection": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1 } },
++    { "name": "warped face loop", "operator": "brep.surf.planarFace", "output": "face", "inputs": { "points": [[0, 0, 0], [2, 0, 0], [2, 2, 1], [0, 2, 0]] }, "codes": ["surface.face-bilinear"] }
+   ]
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 00:34:59
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 00:42:57
+@@ -135,28 +135,36 @@
+ 
+ const CORNERS: usize = 1;
+ 
+-const TRIM: usize = 2;
++const FIT: usize = 2;
+ 
+-const CORNER_VERTICES: usize = 3;
++const TRIM: usize = 3;
+ 
+-const CARRIED: usize = 4;
++const CORNER_VERTICES: usize = 4;
+ 
+-const SEAMS: usize = 5;
++const CARRIED: usize = 5;
+ 
+-const FACES: usize = 6;
++const SEAMS: usize = 6;
+ 
+-const PATCH_FACES: usize = 7;
++const FACES: usize = 7;
+ 
+-const CORNER_FACES: usize = 8;
++const PATCH_FACES: usize = 8;
+ 
++const CORNER_FACES: usize = 9;
++
++/// 📏️ The most times the amounts are rescaled while looking for the largest that fits.
++const FIT_ROUNDS: usize = 4;
++
+ /// ⏱️ The blend engine as a resumable job: one unit builds one patch (per selected edge), classifies
+-/// one corner (per reached vertex), trims one patch, mints one corner's vertices, carries one
++/// one corner (per reached vertex), rebuilds one patch or corner while looking for the largest amount
++/// that fits, trims one patch, mints one corner's vertices, carries one
+ /// unblended edge, mints one patch's seam edges, rebuilds one original face, assembles one patch
+ /// face or one corner face, and finally closes the shell. The input solid is never touched — every
+ /// entity of the result is freshly minted — so a job that is abandoned leaves only unreachable
+ /// garbage in the body it ran in.
+ pub struct BlendJob {
+     pub(super) spec: BlendSpec,
++    requested: [f64; 2],
++    rounds: usize,
+     pub(super) solid_faces: BTreeSet<FaceId>,
+     selected: Vec<EdgeId>,
+     pub(super) incident: Vec<(VertexId, Vec<EdgeId>)>,
+@@ -266,6 +274,7 @@
+         let plan = Plan::new(&[
+             ("patches", selected.len()),
+             ("corners", incident.len()),
++            ("fit", 0),
+             ("trim", selected.len()),
+             ("corner-vertices", incident.len()),
+             ("carried-edges", carried.len()),
+@@ -276,13 +285,15 @@
+             ("assemble", 1),
+         ]);
+         let minted = Minted::default();
+-        Ok(Self { spec, solid_faces, selected, incident: incident.into_iter().collect(), carried, face_order, hole_edges, patches: BTreeMap::new(), corners: BTreeMap::new(), minted, faces: Vec::new(), plan, adjustments, constant: BTreeSet::new(), unchanged: None, cavity_of, cavities })
++        Ok(Self { spec, requested: spec.amounts(), rounds: 0, solid_faces, selected, incident: incident.into_iter().collect(), carried, face_order, hole_edges, patches: BTreeMap::new(), corners: BTreeMap::new(), minted, faces: Vec::new(), plan, adjustments, constant: BTreeSet::new(), unchanged: None, cavity_of, cavities })
+     }
+ 
+     /// 🎨️ A job whose one unit hands `solid` back as it is, saying why.
+     fn keep(solid: SolidId, spec: BlendSpec, adjustment: BlendAdjustment) -> Self {
+         Self {
+             spec,
++            requested: spec.amounts(),
++            rounds: 0,
+             solid_faces: BTreeSet::new(),
+             selected: Vec::new(),
+             incident: Vec::new(),
+@@ -357,20 +368,17 @@
+         Ok(lengths.into_iter().filter(|(full, left)| *left < WELD && full - left > WELD).map(|(full, left)| full / (full - left)).reduce(f64::min))
+     }
+ 
+-    /// 📏️ Reduces amounts that run past an edge or a face to the largest that fits.
++    /// 📏️ Starts the next round of the search for the largest amounts that fit, or records what was
++    /// reduced once every edge and face fits. A round is one unit per patch and per corner.
+     fn fit(&mut self, body: &Body) -> Result<(), KernelError> {
+-        let requested = self.spec.amounts();
+-        for _ in 0..4 {
+-            let Some(factor) = self.excess(body)?.filter(|factor| (factor - 1.0).abs() > 1e-12) else { break };
++        let factor = if self.rounds < FIT_ROUNDS { self.excess(body)?.filter(|factor| (factor - 1.0).abs() > 1e-12) } else { None };
++        if let Some(factor) = factor {
+             self.spec = self.spec.scaled(factor);
+-            for index in 0..self.selected.len() {
+-                self.patch(body, self.selected[index])?;
+-            }
+-            for index in 0..self.incident.len() {
+-                self.corner(body, index)?;
+-            }
++            self.rounds += 1;
++            self.plan.grow(FIT, self.selected.len() + self.incident.len());
++            return Ok(());
+         }
+-        let used = self.spec.amounts();
++        let (requested, used) = (self.requested, self.spec.amounts());
+         if (0..2).any(|i| requested[i] - used[i] > 1e-6 * requested[i]) {
+             self.adjustments.push(BlendAdjustment::AmountClamped { requested, used, edges: self.selected.len() });
+         }
+@@ -398,6 +406,18 @@
+                 self.corner(body, unit.index)?;
+                 if unit.index + 1 == self.incident.len() {
+                     self.fit(body)?;
++                }
++            }
++            FIT => {
++                let within = unit.index % (self.selected.len() + self.incident.len());
++                match within.checked_sub(self.selected.len()) {
++                    None => self.patch(body, self.selected[within])?,
++                    Some(corner) => {
++                        self.corner(body, corner)?;
++                        if corner + 1 == self.incident.len() {
++                            self.fit(body)?;
++                        }
++                    }
+                 }
+             }
+             TRIM => {

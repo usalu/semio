@@ -42,7 +42,7 @@ describe("packed objects",()=>{
   expect(sha((await store.read(hash))!)).toBe(hash);
   if(packed){
    expect(JSON.parse(run("read",casPackedPathV1(raw)))).toEqual({sha256:hash,declared:bytes.length,length:bytes.length});
-   expect((await casUsageV1(root)).bytes).toBe(statSync(casPackedPathV1(raw)).size);
+   expect((await casUsageV1(root)).contentBytes).toBe(statSync(casPackedPathV1(raw)).size);
    const got=(await store.get(hash))!;
    expect(got).toEqual({path:raw,size:bytes.length});
    expect(sha(readFileSync(raw))).toBe(hash);

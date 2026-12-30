@@ -1,0 +1,9 @@
+# 🧭 Live Rust prerequisites, 29 December 2026
+
+Static inspection of live, without building or applying an overlay:
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs:698` now defines the default `admit_paged_file_action` returning `Ok(None)`. The older handoff report of its absence is stale. Compilation and behavioral tests remain unverified.
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧭️canonical-edit/🦀️.rs:967-969`: the verified-placement branch initializes the row scope with `namespace_scope`, returning `Vec<(String, String)>`, while the fallback assigns `row.scope`, a `Cow<[(String, String)]>` (vocabulary `🦀️.rs:155,443-446`). The reported type mismatch remains visible statically. A compilation diagnostic has not been freshly obtained.
+- The pane mutation now has a language-neutral wire fixture and `🧬️schema/🔣️.json`; its Rust unit test uses the wire fixture. The former direct `🧊️set-worksheet-pane/🔣️.json` remains absent. Whether any macro still requires that exact path is unverified; its absence alone is not proof of a current build failure.
+- After re-reading the current owner bytes, changed the verified-placement branch to `namespace_scope_for`, which yields the same `Cow` type as the fallback and borrows inherited namespace bindings unless the row declares its own. This is a one-line change in `🧭️canonical-edit/🦀️.rs:967`; no pane files were changed.
+- No compiler or test has run: root requested a hold during disk cleanup. `repo test-file --dry-run` identifies two integration targets for the mutation unit suite: `semio-s-artifact-stdio-xlsx-base:mutation_laws` and `semio-s-artifact-stdio-xlsx:mutation_laws`. After capacity is restored, use the repository Rust test route with a selected target and run the cell mutation and namespace-related laws, then the live BIM compile. Static inspection is not proof of compilation.

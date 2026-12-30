@@ -1,0 +1,562 @@
+{
+ "judge": [
+  {
+   "id": "mass-delete-count-and-share",
+   "fresh": {
+    "src": 2500
+   },
+   "window": {},
+   "windowPublished": {},
+   "held": {},
+   "live": {
+    "src": 3000,
+    "docs": 10000
+   },
+   "expect": {
+    "held": true,
+    "reasons": [
+     "count",
+     "share"
+    ],
+    "roots": []
+   }
+  },
+  {
+   "id": "small-delete-flows",
+   "fresh": {
+    "src": 3
+   },
+   "window": {},
+   "windowPublished": {},
+   "held": {},
+   "live": {
+    "src": 3000,
+    "docs": 10000
+   },
+   "expect": {
+    "held": false,
+    "reasons": [],
+    "roots": []
+   }
+  },
+  {
+   "id": "share-only",
+   "fresh": {
+    "a": 60
+   },
+   "window": {},
+   "windowPublished": {},
+   "held": {},
+   "live": {
+    "a": 100,
+    "b": 900
+   },
+   "expect": {
+    "held": true,
+    "reasons": [
+     "share"
+    ],
+    "roots": []
+   }
+  },
+  {
+   "id": "below-share",
+   "fresh": {
+    "a": 60
+   },
+   "window": {},
+   "windowPublished": {},
+   "held": {},
+   "live": {
+    "a": 6000,
+    "b": 6000
+   },
+   "expect": {
+    "held": false,
+    "reasons": [],
+    "roots": []
+   }
+  },
+  {
+   "id": "below-minimum-paths",
+   "fresh": {
+    "a": 40
+   },
+   "window": {},
+   "windowPublished": {},
+   "held": {},
+   "live": {
+    "a": 1000,
+    "b": 9000
+   },
+   "expect": {
+    "held": false,
+    "reasons": [],
+    "roots": []
+   }
+  },
+  {
+   "id": "whole-root",
+   "fresh": {
+    "docs": 25
+   },
+   "window": {},
+   "windowPublished": {},
+   "held": {},
+   "live": {
+    "docs": 25,
+    "src": 5000
+   },
+   "expect": {
+    "held": true,
+    "reasons": [
+     "root"
+    ],
+    "roots": [
+     "docs"
+    ]
+   }
+  },
+  {
+   "id": "small-root-ignored",
+   "fresh": {
+    "docs": 5
+   },
+   "window": {},
+   "windowPublished": {},
+   "held": {},
+   "live": {
+    "docs": 5,
+    "src": 100
+   },
+   "expect": {
+    "held": false,
+    "reasons": [],
+    "roots": []
+   }
+  },
+  {
+   "id": "root-completed-over-window",
+   "fresh": {
+    "docs": 5
+   },
+   "window": {
+    "docs": 20
+   },
+   "windowPublished": {
+    "docs": 20
+   },
+   "held": {},
+   "live": {
+    "docs": 5,
+    "src": 5000
+   },
+   "expect": {
+    "held": true,
+    "reasons": [
+     "root"
+    ],
+    "roots": [
+     "docs"
+    ]
+   }
+  },
+  {
+   "id": "count-accumulates-over-window",
+   "fresh": {
+    "a": 300
+   },
+   "window": {
+    "a": 1800
+   },
+   "windowPublished": {
+    "a": 1800
+   },
+   "held": {},
+   "live": {
+    "a": 100000
+   },
+   "expect": {
+    "held": true,
+    "reasons": [
+     "count"
+    ],
+    "roots": []
+   }
+  },
+  {
+   "id": "held-paths-count-for-root",
+   "fresh": {
+    "r": 10
+   },
+   "window": {
+    "r": 10
+   },
+   "windowPublished": {
+    "r": 10
+   },
+   "held": {
+    "r": 15
+   },
+   "live": {
+    "r": 25,
+    "x": 1000
+   },
+   "expect": {
+    "held": true,
+    "reasons": [
+     "root"
+    ],
+    "roots": [
+     "r"
+    ]
+   }
+  },
+  {
+   "id": "incident-every-root",
+   "fresh": {
+    "a": 5000,
+    "b": 4000,
+    "c": 100
+   },
+   "window": {},
+   "windowPublished": {},
+   "held": {},
+   "live": {
+    "a": 5000,
+    "b": 4000,
+    "c": 100
+   },
+   "expect": {
+    "held": true,
+    "reasons": [
+     "count",
+     "share",
+     "root"
+    ],
+    "roots": [
+     "a",
+     "b",
+     "c"
+    ]
+   }
+  },
+  {
+   "id": "limit-exact-flows",
+   "fresh": {
+    "a": 2000
+   },
+   "window": {},
+   "windowPublished": {},
+   "held": {},
+   "live": {
+    "a": 100000
+   },
+   "expect": {
+    "held": false,
+    "reasons": [],
+    "roots": []
+   }
+  },
+  {
+   "id": "limit-plus-one-held",
+   "fresh": {
+    "a": 2001
+   },
+   "window": {},
+   "windowPublished": {},
+   "held": {},
+   "live": {
+    "a": 100000
+   },
+   "expect": {
+    "held": true,
+    "reasons": [
+     "count"
+    ],
+    "roots": []
+   }
+  },
+  {
+   "id": "nothing-fresh",
+   "fresh": {},
+   "window": {
+    "a": 5000
+   },
+   "windowPublished": {
+    "a": 5000
+   },
+   "held": {},
+   "live": {
+    "a": 10
+   },
+   "expect": {
+    "held": false,
+    "reasons": [],
+    "roots": []
+   }
+  }
+ ],
+ "exempt": [
+  {
+   "path": ".git/objects/pack/a.pack",
+   "exempt": true,
+   "root": ".git"
+  },
+  {
+   "path": ".github/x.yml",
+   "exempt": false,
+   "root": ".github"
+  },
+  {
+   "path": "README.md",
+   "exempt": false,
+   "root": "README.md"
+  },
+  {
+   "path": "a/b/c",
+   "exempt": false,
+   "root": "a"
+  }
+ ],
+ "below": [
+  {
+   "path": "a/b",
+   "prefix": "a",
+   "below": true
+  },
+  {
+   "path": "ab/c",
+   "prefix": "a",
+   "below": false
+  },
+  {
+   "path": "a",
+   "prefix": "a",
+   "below": true
+  },
+  {
+   "path": "a/b",
+   "prefix": "",
+   "below": true
+  },
+  {
+   "path": "a/b",
+   "prefix": "a/",
+   "below": true
+  },
+  {
+   "path": "a/b",
+   "prefix": "a/b/c",
+   "below": false
+  }
+ ],
+ "valid": [
+  {
+   "id": "empty",
+   "value": {
+    "version": 1,
+    "outgoing": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    },
+    "incoming": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    }
+   }
+  },
+  {
+   "id": "one-outgoing",
+   "value": {
+    "version": 1,
+    "outgoing": {
+     "sinceMs": 1700000000000,
+     "reasons": [
+      "count",
+      "root"
+     ],
+     "roots": [
+      "a"
+     ],
+     "paths": [
+      "a/x",
+      "a/y"
+     ]
+    },
+    "incoming": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    }
+   }
+  },
+  {
+   "id": "incoming",
+   "value": {
+    "version": 1,
+    "outgoing": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    },
+    "incoming": {
+     "sinceMs": 0,
+     "reasons": [
+      "share"
+     ],
+     "roots": [
+      "b"
+     ],
+     "paths": [
+      "b/z"
+     ]
+    }
+   }
+  }
+ ],
+ "invalid": [
+  {
+   "id": "extra-key",
+   "value": {
+    "version": 1,
+    "outgoing": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    },
+    "incoming": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    },
+    "extra": 1
+   }
+  },
+  {
+   "id": "wrong-version",
+   "value": {
+    "version": 2,
+    "outgoing": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    },
+    "incoming": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    }
+   }
+  },
+  {
+   "id": "bad-reason",
+   "value": {
+    "version": 1,
+    "outgoing": {
+     "sinceMs": 1,
+     "reasons": [
+      "huge"
+     ],
+     "roots": [
+      "a"
+     ],
+     "paths": [
+      "a/x"
+     ]
+    },
+    "incoming": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    }
+   }
+  },
+  {
+   "id": "duplicate-path",
+   "value": {
+    "version": 1,
+    "outgoing": {
+     "sinceMs": 1,
+     "reasons": [
+      "count"
+     ],
+     "roots": [
+      "a"
+     ],
+     "paths": [
+      "a/x",
+      "a/x"
+     ]
+    },
+    "incoming": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    }
+   }
+  },
+  {
+   "id": "negative-since",
+   "value": {
+    "version": 1,
+    "outgoing": {
+     "sinceMs": -1,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    },
+    "incoming": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    }
+   }
+  },
+  {
+   "id": "empty-path",
+   "value": {
+    "version": 1,
+    "outgoing": {
+     "sinceMs": 1,
+     "reasons": [],
+     "roots": [],
+     "paths": [
+      ""
+     ]
+    },
+    "incoming": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    }
+   }
+  },
+  {
+   "id": "missing-side",
+   "value": {
+    "version": 1,
+    "outgoing": {
+     "sinceMs": null,
+     "reasons": [],
+     "roots": [],
+     "paths": []
+    }
+   }
+  }
+ ]
+}

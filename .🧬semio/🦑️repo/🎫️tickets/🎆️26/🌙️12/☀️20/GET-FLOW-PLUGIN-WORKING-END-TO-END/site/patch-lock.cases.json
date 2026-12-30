@@ -1,0 +1,9 @@
+{"cases":[
+ {"id":"success","fault":"none","published":true},
+ {"id":"cancel","fault":"cancel","published":false},
+ {"id":"resolver failed","fault":"resolver","published":false},
+ {"id":"invalid lock","fault":"lock-check","published":false},
+ {"id":"patch drift","fault":"patch-drift","published":false},
+ {"id":"lock preimage drift","fault":"lock-drift","published":false},
+ {"id":"publication refused","fault":"publish","published":false}
+]}

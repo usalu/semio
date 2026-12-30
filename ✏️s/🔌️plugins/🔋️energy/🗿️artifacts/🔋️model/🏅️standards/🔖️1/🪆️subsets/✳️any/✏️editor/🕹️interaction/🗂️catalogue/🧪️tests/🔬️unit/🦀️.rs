@@ -36,6 +36,26 @@ fn created(snapshot: &EnergyModelSnapshot, family: &str, parent: &str) -> Energy
     apply(snapshot, &steps)
 }
 
+/// ⏰ An individual hour produces one atomic replacement and preserves the other 23 authored values.
+#[test]
+fn daily_hour_edit_preserves_the_remaining_profile() {
+    let snapshot = created(&snapshot_of(&demo()), "daily", "");
+    let view = snapshot.model.read();
+    let family = families().iter().find(|family| family.family == "daily").unwrap();
+    let index = count(&view, "daily") - 1;
+    let held = row(&view, "daily", index).unwrap();
+    let target = target_id(family, &held, index);
+    for (field, value) in [("hourly_values:24", "0"), ("hourly_values:-1", "0"), ("hourly_values:8", "NaN")] {
+        assert!(set(&view, &target, field, value).is_err());
+    }
+    let steps = set(&view, &target, "hourly_values:8", "0").unwrap();
+    assert_eq!(steps.len(), 1);
+    let result = apply(&snapshot, &steps);
+    let mut expected = plain(&snapshot)["schedules"]["daily"][index]["hourly_values"].as_array().unwrap().clone();
+    expected[8] = serde_json::json!(0.0);
+    assert_eq!(plain(&result)["schedules"]["daily"][index]["hourly_values"], serde_json::Value::Array(expected));
+}
+
 /// 🎄️ The optional holiday reference accepts an offered daily schedule and clears again.
 #[test]
 fn annual_holiday_reference_round_trips_an_offered_daily_schedule() {

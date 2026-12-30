@@ -1,0 +1,10 @@
+/** 🧮 `change-fire-enclosing-area` wire twin: the leaf payload `ChangeFireEnclosingArea`, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
+ * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
+ * @see ./🔣️.json */
+import { normWireNumber, normWireObject, normWireRange, normWireRequired, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+
+export interface ChangeFireEnclosingArea {
+  newFireEnclosingArea: number;
+}
+
+export const parseChangeFireEnclosingArea: NormWireReader<ChangeFireEnclosingArea> = normWireObject<ChangeFireEnclosingArea>({ newFireEnclosingArea: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });

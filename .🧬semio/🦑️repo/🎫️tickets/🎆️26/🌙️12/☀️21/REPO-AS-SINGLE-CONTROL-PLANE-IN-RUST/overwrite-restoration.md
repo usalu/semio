@@ -1,0 +1,253 @@
+# Restoration of the overwrite of 2026-12-21, 14:28
+
+Each restored live file was byte-identical to `HEAD`; its retained copy was never committed in the last 40 commits touching these paths and was modified later than the version that replaced it.
+
+## Restored
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️05/☀️25/FIX-OUTDATED-NX-DEV-CONFIGS/🎫️ticket.json` from `1796965415823-f47ff21576fc`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️05/☀️30/PLAYGROUND-STATIC-IFRAME-SITES/🎫️ticket.json` from `1797139714241-84b5bda23ac3`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dashboard-shared-broadcast-payloads-probe.py` from `1797495628339-127e6d8e6fd5`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-fleet-readiness-1405.md` from `1797777127478-f81c4635d614`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-install-terminal.md` from `1797745052957-97c13513cebc`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-measured-feedback-speed.md` from `1797777905467-6b0c7b1450f8`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-windows-pressure-census-birth.md` from `1797759710498-ebf6e0c4e7bc`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/reinstall-cancel-edit.mjs` from `1797776318239-9638903bea70`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/reinstall-diagnostics-oracle.py` from `1797759719605-e4fe2cd77c78`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/reinstall-fingerprint-probe.py` from `1797461793480-82d136266aa9`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🧪️tests/🟦️.ts` from `1797751049973-cb363253badf`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/policy.rs` from `1797782559828-bb7edd61bee1`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/policy-sized.rs` from `1797760545126-17edceae5992`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/warden-admission.test.ts` from `1797776906051-7b7cdd88bcab`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/🦀️.rs` from `1797780222509-98e5178bd44c`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🦀️.rs` from `1797768158069-3e2730b7a797`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🍎️darwin/🦀️.rs` from `1797760959807-f0038ce91d38`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🐧️linux/🎛️controllers/🦀️.rs` from `1797750757833-5fb7245939f6`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🐧️linux/🦀️.rs` from `1797760959807-8f851bebce36`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts` from `1797768165663-24fd74c745c1`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📡️sample/🧪️tests/🟦️.test.ts` from `1797750757834-7675c4a82bf1`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/collector-memory.test.ts` from `1797760959807-1c75b45e7e0c`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/📖️state-skew/🟦️.test.ts` from `1797750757833-1b934736ae18`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🔐️ensure-lock/🟦️.ts` from `1797750757833-c43101f7da10`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🟦️.ts` from `1797760959807-51943fb40780`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📡️sampling/🐧️linux/🟦️.ts` from `1797751049975-5c834b92e183`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📡️sampling/🟦️.ts` from `1797760957876-7027eb977c47`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📡️sampling/🧫️fixtures/🔣️.json` from `1797751049975-b6c1dde2f51e`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔋️available/🟦️.ts` from `1797760957876-1f09cc0e0977`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛡️warden-hold/🟦️.ts` from `1797760957875-82b691606c56`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🎟️capacity/🧮️units/🧪️tests/🟦️.ts` from `1797751028636-02de842d6be5`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs` from `1797780157374-e1082d285ef1`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/reap-concurrency.rs` from `1797768165664-eb420265943d`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/⏳️waits/🟦️.ts` from `1797760953464-3a4a689dda95`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/⌛️deadlines/tempfail.json` from `1797760953464-b1b95f4bb6c8`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🟦️.ts` from `1797760951256-bbbb845becc8`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json` from `1797760948891-acbe1f6a2129`
+- `🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs` from `1797781886548-d080c4bf63d5`
+- `🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️tests/🟦️.ts` from `1797766777062-8cb991368573`
+- `🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🐧️linux/🟦️.ts` from `1797759886508-8e95a1277a88`
+- `🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🐧️linux/🧪️tests/🟦️.ts` from `1797751594238-72a42e2f1eb7`
+- `🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🐧️linux/🧬️schema/🔣️.json` from `1797751594238-111a136ed527`
+- `🧰️framework/🔨️modules/🏃️process/🪓️termination/capture-text.rs` from `1797748741673-751f75a1ca70`
+- `🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🧪️tests/🦀️.rs` from `1797768158069-8359c9f960a0`
+- `🧰️framework/🔨️modules/🖱️ui/⌨️tui/🚇️pty/🦀️.rs` from `1797758693632-5e7300c8f700`
+- `🧰️framework/🔨️modules/🖱️ui/⌨️tui/🚇️pty/🪟️windows-impl/🏃️pty-process-impl/🦀️.rs` from `1797748454955-0835441ee049`
+- `🧰️framework/🔨️modules/🖱️ui/⌨️tui/🚇️pty/🪟️windows-impl/🧾️pty-handle-and-command-line/🦀️.rs` from `1797748454955-11439da3b88c`
+- `🧰️framework/🔨️modules/🖱️ui/⌨️tui/🪟️windows/🦀️.rs` from `1797758693632-ecca77ab8952`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🧪️tests/serving.json` from `1797768197732-b30e81c816ad`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔓️open-files/🦀️.rs` from `1797753696143-803ac353fd72`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔓️open-files/🧪️vectors.json` from `1797753696143-ff69eeb9bfe8`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs` from `1797781124032-3c63c4121da0`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧰️raw-verb-help/🦀️.rs` from `1797770790788-220525d3708a`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs` from `1797769754676-e3fdcd2d42f6`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/README.md` from `1797769986875-1a52cae8770d`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/⌨️usage/🦀️.rs` from `1797753699066-4b9dd7642a0f`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/📊️fleet/🦀️.rs` from `1797766512317-73d777df0c4f`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/📜️journal/🦀️.rs` from `1797766512317-0c9a798c6b7c`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/📼️replay/🦀️.rs` from `1797766512317-6eb9d8d87012`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🚚️transport/🦀️.rs` from `1797766512317-91c3cbecebe1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🚦️lifecycle/🦀️.rs` from `1797766512317-e772bf9bdef5`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧪️tests/🔬️unit/🦀️.rs` from `1797775855979-d94098e4d44f`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎮️registry/🔎️source-discovery/🦀️.rs` from `1797766512317-d43c7415be38`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/📣️feedback/🦀️.rs` from `1797769694697-c68bffade119`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🗂️plane/🦀️.rs` from `1797769694697-15100faa3aea`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🚀️launcher/🦀️.rs` from `1797769694697-da465d8b2155`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🚀️launcher/🧪️tests/🔬️unit/🦀️.rs` from `1797770351666-7c005c1f1156`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🦀️.rs` from `1797753696143-b3e5e852d834`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🔬️unit/🦀️.rs` from `1797769788586-b518cd8aa49e`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🔬️unit/🧫️dashboard-independent-oracles/🟦️.ts` from `1797770887988-ee1575ed3c89`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🌀️control-plane/🔣️.json` from `1797769793957-b413b0c1318e`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/🧪️tests/🦀️.rs` from `1797753690796-625ee6505f3d`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🦀️.rs` from `1797768257003-c4b19131d9b6`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🧪️tests/🦀️.rs` from `1797753690796-7bf1745fe0dc`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts` from `1797752933338-02f23d36be96`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🟦️.ts` from `1797769021764-8218571e6867`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🐍️observe.ts` from `1797752933338-ab3f1b8369a0`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🐍️python.schema.json` from `1797752933338-7249c447cdcd`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🐍️python.ts` from `1797752933338-283aea3706be`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🐍️readiness.ts` from `1797752933338-bc8253007c9a`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🍞️bun/🟦️.ts` from `1797769021765-1c9906a54656`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/📦️npm/🟦️.ts` from `1797769021765-625d844776dc`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🟦️.ts` from `1797752933338-1d6dd95e080e`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🧪️tests/🟦️.ts` from `1797769021765-a301f39c8ba4`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🧬️schema/🔣️.json` from `1797769021765-d96fe5a58c0e`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔗️consumers/🟦️.ts` from `1797750510959-18dbb0a07a23`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔗️consumers/🧪️tests/🟦️.ts` from `1797769021765-95a1b174f0c2`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/⏳️admit/🟦️.ts` from `1797782141215-5070e12cd6ec`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🎰️jobserver/🟦️.ts` from `1797750491697-8bb5955b3992`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🎰️jobserver/🧪️tests/🟦️.ts` from `1797769017200-2b9f4e620d53`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🎰️jobserver/🧬️schema/🔣️.json` from `1797769017200-17c029cdb4d3`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🏗️buildscript/🟦️.ts` from `1797750491697-d4e9a6b3b11d`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts` from `1797783098786-9e8ecb2bb79c`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️broker/🟦️.ts` from `1797783099369-75a321d87c20`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/⚙️core.ts` from `1797783812278-32c29ce58230`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📡️client/🟦️.ts` from `1797783904128-8e3b028239fb`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🟦️.ts` from `1797783816200-86c6ae44226f`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/⌛️headroom-first/🟦️.ts` from `1797769017198-5f1c60e4ab91`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🔄️recheck/🟦️.ts` from `1797769017198-93553bbb1b60`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🪟️windows/🟦️.ts` from `1797769754678-1ab5895ff700`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🪢️wedge/🟦️.ts` from `1797769017198-389c0ac5bf27`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🧟️lane-reaping/🟦️.ts` from `1797769852406-16e52ea93534`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/🦀️.rs` from `1797770860699-1c4fbdb4853d`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/🧪️tests/🦀️.rs` from `1797770860699-823bdaa25adb`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/🧪️tests/🧫️fixtures/🧭️scope.json` from `1797770860699-0a0fc61d46cd`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/🧬️schema/generated.json` from `1797770860699-b18a08bc8a3c`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/🧾️digest/🕸️imports/🦀️.rs` from `1797770860699-8bf681f8c0a7`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/🧾️digest/🦀️.rs` from `1797770860699-1f13888f40a3`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/📸️capture/🦀️.rs` from `1797770860699-f44d49766396`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs` from `1797750244042-eeb0329cf75a`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs` from `1797770860699-2e4be9f3c65a`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs` from `1797750244042-93e6490d3555`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/🖼️images/🦀️.rs` from `1797770860699-5128517250f1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs` from `1797770860699-0df22b3a22ec`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🧪️tests/🏊️pool/🦀️.rs` from `1797770860699-ef2c17e7290c`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🛡️warden/🦀️.rs` from `1797774105853-52da1e843342`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs` from `1797774517722-e461914c67b1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs` from `1797770860699-37f38b61e522`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🐍️warden-read-oracle.py` from `1797770860699-34d3053d6045`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🔣️warden-read.json` from `1797770860699-404a1c6a7967`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs` from `1797770860699-42d3b7954be9`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧬️schema/🔣️.json` from `1797774365479-81db5d8e56be`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🧪️tests/🐍️python-sync/🐍️routing.json` from `1797749551617-119e2d369c0c`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🧪️tests/🐍️python-sync/🐍️routing.test.ts` from `1797749551617-e95290acff05`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🧪️tests/🔄️bootstrap-closure/🟦️.ts` from `1797749551617-ad9b6aa88568`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧪️tests/🔁️reinstall/🔣️.json` from `1797758235925-a1506515a8cb`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json` from `1797772285232-fdec74b5c303`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧬️schema/🤝️compatibility.json` from `1797753460418-5d4c4898887d`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/retained_test.rs` from `1797782141551-61bf55053602`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🎚️test/🦀️.rs` from `1797753460419-5f53155cdf2e`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs` from `1797782142388-f77eced6fd53`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs` from `1797759519886-b127567dcb62`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs` from `1797776653491-6e6394c935a1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🧬️schema/🔣️.json` from `1797766551383-a35bda5163cb`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🎟️claims/🟦️.ts` from `1797750899256-4fb9284b439e`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🎟️claims/🧬️schema/🔣️.json` from `1797769783877-ea20c3150ddf`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🧪️tests/retained-rust-transport.json` from `1797751951633-16fd71f48402`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🧪️tests/📐️blob-bound/🔣️.json` from `1797751951636-c24f51aeb633`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🧪️tests/🟦️.ts` from `1797751951633-5c5546e167e3`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🖥️server/🟦️.ts` from `1797766558822-bae768528b7d`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🧪️tests/🔣️.json` from `1797751951635-a1ae78b80af3`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🔐️write-denied/🟦️.ts` from `1797751951635-2c5d7fb3ada4`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json` from `1797765827681-b24cc631ac61`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/fingerprint.rs` from `1797769382864-121a36ff1b56`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs` from `1797776972758-6be7a85a8cca`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🧪️tests/bounded-wait.json` from `1797769756622-56a4f4f269f3`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🧬️schema/🔣️.json` from `1797769756622-3b7e88289b6e`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/physical.rs` from `1797752191381-d7f96c872fda`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🧪️tests/cargo-host-room.json` from `1797769382864-44aa59f0f97c`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛂️admission/🧪️tests/🐍️oracle/🐍️.py` from `1797769756622-a180993464c8`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛂️admission/🧪️tests/🟦️.ts` from `1797769382864-80a2af5eb65a`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛂️admission/🧪️tests/🧫️fixtures/🔣️.json` from `1797769756622-b8ae12ff7acb`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛂️admission/🧪️tests/🧬️schema/🔣️.json` from `1797769756622-90b77fddc1f5`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🌱️grow/🟦️.ts` from `1797769382863-e0952b9d0fd9`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔭️named-exports/on-demand.json` from `1797768616226-57e7b458b8ec`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔭️named-exports/🟦️.ts` from `1797768616226-a503fc9aec0c`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🗂️store/🟦️.ts` from `1797768616225-cab2b9e7be96`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/⌨️command/🏡️resident/🦀️.rs` from `1797751891880-1e60961ac44e`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/⌨️command/🏡️resident/🧪️tests/🔣️.json` from `1797769025372-b2465bab2923`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/⌨️command/🏡️resident/🧪️tests/🦀️.rs` from `1797769025372-007930e3455a`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/materialized.rs` from `1797766551385-ec787f819543`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/🦀️.rs` from `1797766551385-843328e154c6`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/🧪️tests/🦀️.rs` from `1797751896736-43b094c33c79`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📜️manifest/🦀️.rs` from `1797766558821-4e142f9121f9`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📜️manifest/🧬️schema/🔣️.json` from `1797751896735-2ae209c11748`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧊️frozen/🗂️selection/🦀️.rs` from `1797751896734-6c884dd319c3`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧮️digest/🦀️.rs` from `1797766551385-575a1ee9894c`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪟️copy/batch.rs` from `1797766558821-ac0665972c16`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🌐️remote/🟦️.ts` from `1797768616224-b9f16760cf58`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🏁️scheduler/🟦️.ts` from `1797768616224-c5cc4ebf3201`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📥️cache-inputs/🔍️selection/🟦️.ts` from `1797769754678-889c44d990a3`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📥️cache-inputs/🔍️selection/🦀️.rs` from `1797769754678-94e943ee4e5b`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📥️cache-inputs/🔍️selection/🧪️tests/🔣️.json` from `1797769756624-811bad75aa88`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📥️cache-inputs/🔍️selection/🧪️tests/🟦️.ts` from `1797769756624-f6b0da48426f`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📥️cache-inputs/🟦️.ts` from `1797768616224-b48d1560d337`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🔑️action-key/🦀️.rs` from `1797768616224-0ea94c509f9d`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🔑️action-key/🧪️tests/🔣️.json` from `1797769754677-9a1537bd817a`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🟦️.ts` from `1797768616224-581f2243288d`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🪜️native-script/🟦️.ts` from `1797769754678-dadc21b0dba9`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🪜️native-script/🧪️tests/🔣️.json` from `1797769756624-c4872bab6723`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🪜️native-script/🧪️tests/🟦️.ts` from `1797769756624-eff83946e56b`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🟦️.ts` from `1797749448899-aaec13fcef31`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🧪️tests/🟦️.ts` from `1797768616224-f849a4d9ec31`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/current.rs` from `1797766551383-5ad97fabc5a1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/📡️worker/🟦️.ts` from `1797751698281-94da409f98cd`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧩️assembly/task_plan.rs` from `1797751698281-55b716166355`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧪️tests/task-plan.json` from `1797751502097-ff219f6f651c`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧪️tests/🟦️.ts` from `1797751502097-8c18fabbb76c`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/current_assembly.rs` from `1797751296852-cc5b77126f59`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/implementation.rs` from `1797751296852-70cf0f6e021e`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs` from `1797751296852-9e77c46a461a`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🌳️tree-epoch/🦀️.rs` from `1797750257125-419cc012570e`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🦀️.rs` from `1797751296852-410ad672a834`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/implementation-cases.json` from `1797750257125-70aeca03cc31`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/inherited-current.json` from `1797750257125-a478774519f7`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/🦀️.rs` from `1797750257125-a8c4c5442d6a`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs` from `1797766519161-3110c6bb7cbd`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/pinned_inputs.rs` from `1797766519161-57e8a3bfeb86`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/task_plan_reply.rs` from `1797766519161-c6eb4b782546`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/🟦️.ts` from `1797749448899-cb700a6d7eb7`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧬️schema/current-plan.json` from `1797749448899-942fd7835cef`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🛫️single-flight/🟦️.ts` from `1797751698280-3e00c6fdb2e4`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🌳️tree/🦀️.rs` from `1797748805254-61de5c8260ae`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/📜️contract/🦀️.rs` from `1797748805254-95c9cff3c079`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🔑️keys/🦀️.rs` from `1797748805254-05b0cec6e228`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🦀️.rs` from `1797769710202-0f73f4e99591`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🧪️tests/🦀️.rs` from `1797748805254-1b7ea6f5f36f`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🔌️context/🦀️.rs` from `1797769710202-2ec9a0da8a0b`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🧪️tests/🦀️.rs` from `1797769710202-c50b002ecd9c`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/🧬️schema/🔣️.json` from `1797769710202-2a1aa285bba8`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️test-rust/📸️retained/🚚️transport/👷️worker.ts` from `1797750099754-64f7c5b68cf2`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️test-rust/📸️retained/🚚️transport/🚦️qualification/🟦️.ts` from `1797750099754-ff04800b3abe`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️test-rust/📸️retained/🚚️transport/🟦️.ts` from `1797750099754-e8c632662c74`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/📥️options/🟦️.ts` from `1797766558823-2bf46c028fe6`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧮️task-model/🔎️module-references/🟦️.ts` from `1797750089546-a8b1335b2d75`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧮️task-model/🟦️.ts` from `1797770787504-c71666ded23a`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🔨️build-runner/🦀️.rs` from `1797769375866-9ba7530e10bd`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️workspaces/🦀️.rs` from `1797770599257-02b7c59f5fc1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️accounts.d.mts` from `1797769660086-02b051ff2f5b`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️accounts.mjs` from `1797769660086-bf1785690392`
+
+## Not restored
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/serving.ts` from `1797840651250-d4c4b95299b8`: retained copy older than the winner
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🧪️tests/serving.test.ts` from `1797840196849-e28e4ae6a244`: retained copy older than the winner
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/📡️sessions/🦀️.rs` from `1797840677561-b13ae055d55f`: retained copy older than the winner
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts` from `1797858382646-893c73c3d6c6`: retained copy older than the winner
+
+## Files deleted at 14:31 on 2026-12-21, restored because present code names them
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/authored-progress.json` (named in `📦️release/🧪️tests/authored-progress.test.ts`)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/native-inputs.json` (named in `📦️release/🧪️tests/native-inputs.test.ts`)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/plan-handoff.json` (named in `📦️release/🧪️tests/plan-handoff.test.ts`)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/production-preflight.json` (named in `📦️release/🧪️tests/production-preflight.test.ts`)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/fixtures.rs` (named in `🛰️broker/🧪️tests/🦀️.rs`)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/unit-wait-publication.json` (named in `🛰️broker/🧪️tests/🦀️.rs`)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/warden-owner.json` (named in `🛰️broker/🛡️warden/🦀️.rs`)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/📦️artifacts/sealed-receive.json` (named in `🧪️tests/📦️artifacts/sealed-receive.test.ts`)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/📦️artifacts/sealed-upload.json` (named in `🧪️tests/📦️artifacts/sealed-upload.test.ts`)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/📦️artifacts/stream-download.json` (named in `🧪️tests/📦️artifacts/stream-download.test.ts`)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/📦️artifacts/stream-upload.json` (named in `🧪️tests/📦️artifacts/stream-upload.test.ts`)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/deadline.rs` (named in `📸️snapshot/📋️inventory/🦀️.rs`)
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📜️manifest/physical.rs` (named in `🗓️scheduler/🧪️tests/🧿️companion/🦀️.rs`)
+- `boolean.ts` below `🧭️selection/📥️options`
+
+## Deleted files nothing nearby names, left deleted
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/identity_macos.rs`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧪️tests/release-preflight.test.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/contracts.rs`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚢️status/🧪️tests/demand-report.json`

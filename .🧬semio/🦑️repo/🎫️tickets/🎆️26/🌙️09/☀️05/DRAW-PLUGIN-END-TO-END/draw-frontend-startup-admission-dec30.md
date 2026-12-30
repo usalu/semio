@@ -1,0 +1,9 @@
+# Draw frontend startup admission
+
+The retained diagnostic Vite page had a modulepreload for a statically imported chunk and a stylesheet link. Release staging stripped modulepreload tags, while the verified startup list included the entry and the Draw core files but neither of those frontend dependencies. They could still load on demand, outside the startup download's file count and byte progress.
+
+The pack now reads a sorted startup set from the issued Vite source witness and binds it to the witness's exact asset sizes and digests. It stages those frontend paths together with the Draw binding and cores, then checks the same witness again and requires the staged entry and every frontend startup asset to be marked and byte-identical. The independent Pages verifier checks the issued startup set against the staged inventory. The staging fixture adds an eager chunk and stylesheet alongside lazy and worker output, so its successful path must distinguish them.
+
+The Vite producer and version-2 witness schema are integrated. The producer uses the written HTML and Rollup static output graph to record the entry, eager imports, and stylesheets. The controlled candidate put the entry, eager chunk, and stylesheet in the startup roster and left the dynamic chunk and separate worker on demand. Eight producer and pack tests passed, including path refusal, omitted or changed startup assets, changed witness evidence, and lazy exclusion. Independent staged inventory, digest-pinned temporary promotion, and installed-byte verification all passed. A separate set of 79 release, launcher, and offline tests passed. First-visit performance remains unmeasured on a fresh browser build.
+
+The [admission review](draw-frontend-startup-admission-review-dec30.md) records the consumer and custody checks. The [archive custody integration](browser-custody-integration-audit-dec30.md) is still incomplete, and the canonical release producers remain live in host memory admission.

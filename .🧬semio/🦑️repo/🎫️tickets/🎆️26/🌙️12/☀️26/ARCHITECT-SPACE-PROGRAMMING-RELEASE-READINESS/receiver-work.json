@@ -1,0 +1,38 @@
+[
+  {
+    "stage": "reply",
+    "funded": false,
+    "progress": false,
+    "minimumWork": 0
+  },
+  {
+    "stage": "reply",
+    "funded": true,
+    "progress": true,
+    "minimumWork": 1
+  },
+  {
+    "stage": "closedSlot",
+    "funded": false,
+    "progress": false,
+    "minimumWork": 0
+  },
+  {
+    "stage": "closedSlot",
+    "funded": true,
+    "progress": true,
+    "minimumWork": 1
+  },
+  {
+    "stage": "source",
+    "funded": false,
+    "progress": false,
+    "minimumWork": 0
+  },
+  {
+    "stage": "source",
+    "funded": true,
+    "progress": true,
+    "minimumWork": 1
+  }
+]

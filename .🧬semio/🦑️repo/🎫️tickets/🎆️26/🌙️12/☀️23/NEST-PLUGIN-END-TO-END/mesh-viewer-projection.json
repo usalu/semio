@@ -1,0 +1,10 @@
+{
+  "handle": {"childId": "mesh-1", "artifactId": "owned-mesh-1", "kind": "s.stdio.semio", "standard": "v1", "subset": "mesh"},
+  "schema": "stdio.semio.mesh",
+  "slots": ["parts", "containers"],
+  "revisionA": 1,
+  "revisionB": 2,
+  "positionA": [1, 2, 3],
+  "positionB": [2, 2, 3],
+  "refusals": ["missing", "childId", "artifactId", "kind", "standard", "subset", "wrongType", "wrongSchema", "unknownSlot"]
+}

@@ -31,6 +31,7 @@
     },
     "newAnchorEdgeDistance": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Anchor edge distance to the block edge",

@@ -1,0 +1,5 @@
+# Native cache loss and glTF Draco investigation
+
+The unit-cache store loss module and GC stamps module are present in the shared worktree. The store recursive relative static and dynamic import walk visited 575 files and found no missing referenced files at the time of inspection. The loss module classifies malformed and missing cache objects and records pruning passes. An existing entry test was requested through repo test-file; the request remained pending for several minutes and was cancelled without a result.
+
+The glTF workspace declares the member and workspace dependency at 🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🐉️draco/📦️packages/🦀️rust; that directory is absent. Its snapshot package requires the dependency, and 🚪️io/🦀️.rs invokes decode and consumes typed mesh data, limits and refusals. No Draco-named path was found under ✏️s or the ticket tree. The glTF workspace Cargo.lock records semio-s-artifact-stdio-gltf-draco version 0.1.0 with serde_json as its sole dependency. The root Cargo.lock lacks that package. These facts identify the missing first-party implementation but do not recover its source; a placeholder would not implement the codec.

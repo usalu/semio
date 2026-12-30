@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed host effect exchange envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "owner",
+    "effect"
+  ],
+  "properties": {
+    "owner": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "independent"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "origin",
+            "operation",
+            "generation",
+            "instance"
+          ],
+          "properties": {
+            "kind": {
+              "const": "mounted"
+            },
+            "origin": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "activationGeneration",
+                    "actionSequence"
+                  ],
+                  "properties": {
+                    "activationGeneration": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]*)$",
+                      "format": "uint64"
+                    },
+                    "actionSequence": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]*)$",
+                      "format": "uint64"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "operation": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "format": "uint64"
+            },
+            "generation": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "format": "uint64"
+            },
+            "instance": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "instance",
+            "run",
+            "generation",
+            "baseRevision"
+          ],
+          "properties": {
+            "kind": {
+              "const": "toolRun"
+            },
+            "instance": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "run": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "format": "uint64"
+            },
+            "generation": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "baseRevision": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      ]
+    },
+    "effect": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    }
+  }
+}

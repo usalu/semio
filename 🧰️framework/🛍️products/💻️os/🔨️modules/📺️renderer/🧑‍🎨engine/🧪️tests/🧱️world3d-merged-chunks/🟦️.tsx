@@ -261,7 +261,7 @@ async function mount() {
 
 describe("🧱️ world-3d merged layer and mesh slices", () => {
   it("picks face ids in place, tints from the chrome and ignores a lane that moves no element", async () => {
-    const instances = documentOf(1000).map((entry) => ({ id: entry.id, meshId: "box", position: entry.position as [number, number, number] }));
+    const instances = documentOf(1000).map((entry) => ({ id: entry.id, meshId: "box", position: entry.position as [number, number, number], disabled: entry.id === "e999" }));
     const meshVisuals = new Map([["box", VISUALS]]), meshDataById = new Map([["box", BOX]]);
     const chrome = createWorldInstanceChromeStore();
     const picks: unknown[] = [];
@@ -292,7 +292,41 @@ describe("🧱️ world-3d merged layer and mesh slices", () => {
     await act(async () => chrome.setSnapshot({ selectedIds: new Set(["e777"]), previewInstanceIds: null, hoveredId: null, hoveredIds: null, hoveredKindId: null }));
     expect(versions()).toEqual(held);
     expect(tint()).not.toEqual(tinted);
-    await act(async () => root.unmount());
+    const camera = store.getState().camera as three.PerspectiveCamera;
+    const cull = vi.spyOn(WorldMergedChunks.prototype, "cull");
+    const worldJoin = vi.spyOn(camera.matrixWorld.elements, "join");
+    const projectionJoin = vi.spyOn(camera.projectionMatrix.elements, "join");
+    try {
+      await act(async () => store.getState().advance(32));
+      expect(cull).toHaveBeenCalledTimes(1);
+      await act(async () => store.getState().advance(48));
+      expect(cull).toHaveBeenCalledTimes(1);
+      camera.position.z += 1;
+      await act(async () => store.getState().advance(64));
+      expect(cull).toHaveBeenCalledTimes(2);
+      camera.zoom *= 1.1;
+      camera.updateProjectionMatrix();
+      await act(async () => store.getState().advance(80));
+      expect(cull).toHaveBeenCalledTimes(3);
+      await act(async () => store.getState().setSize(1600, 1200));
+      await act(async () => store.getState().advance(96));
+      expect(cull).toHaveBeenCalledTimes(4);
+      await act(async () => chrome.setSnapshot({ selectedIds: new Set(["e777", "e999"]), previewInstanceIds: null, hoveredId: null, hoveredIds: null, hoveredKindId: null }));
+      await act(async () => store.getState().advance(112));
+      expect(cull).toHaveBeenCalledTimes(5);
+      expect(cull.mock.lastCall?.[2].has("e999")).toBe(true);
+      await act(async () => chrome.setSnapshot({ selectedIds: new Set(["e777"]), previewInstanceIds: null, hoveredId: null, hoveredIds: null, hoveredKindId: null }));
+      await act(async () => store.getState().advance(128));
+      expect(cull).toHaveBeenCalledTimes(6);
+      expect(cull.mock.lastCall?.[2].has("e999")).toBe(false);
+      expect(worldJoin).not.toHaveBeenCalled();
+      expect(projectionJoin).not.toHaveBeenCalled();
+    } finally {
+      worldJoin.mockRestore();
+      projectionJoin.mockRestore();
+      cull.mockRestore();
+      await act(async () => root.unmount());
+    }
   }, 60_000);
 
   it("builds the visuals of a large document in slices and only the edited one afterwards", async () => {

@@ -110,6 +110,61 @@
               "type": "boolean"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "IFCLOGICAL"
+            },
+            "value": {
+              "enum": [
+                "T",
+                "F",
+                "U"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "IFCTEXT"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[^\\uD800-\\uDFFF]*$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "IFCIDENTIFIER"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[^\\uD800-\\uDFFF]*$",
+              "maxLength": 255
+            }
+          }
         }
       ]
     }

@@ -19,6 +19,12 @@ pub mod typed_operations;
 #[path = "📥️staging/🪜️maintenance-ladder/🦀️.rs"]
 pub mod maintenance_ladder;
 
+#[path = "📥️staging/replay-ingress.rs"]
+mod replay_ingress;
+pub use replay_ingress::ReplayIngressPoll;
+#[path = "📥️staging/replay-channel.rs"]
+mod replay_channel;
+
 #[path = "📥️staging/projection-mount.rs"]
 pub mod projection_mount;
 #[path = "📥️staging/projection-owner.rs"]

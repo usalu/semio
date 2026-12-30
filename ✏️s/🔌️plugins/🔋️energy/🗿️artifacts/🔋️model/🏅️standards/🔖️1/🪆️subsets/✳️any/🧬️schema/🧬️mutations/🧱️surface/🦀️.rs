@@ -11,6 +11,8 @@ extern crate semio_s_artifact_energy_model_diff_patch as diff_patch;
 extern crate semio_s_artifact_energy_model_mut_fenestration as fenestration_mutations;
 extern crate semio_s_artifact_energy_model_mut_fenestration_geometry as fenestration_geometry_mutations;
 extern crate semio_s_plugin_energy_engine_model as model;
+extern crate semio_s_plugin_energy_engine_geometry as geometry;
+pub use semio_s_artifact_energy_model_native_mutations::retained;
 extern crate semio_s_artifact_energy_model_snapshot as snapshot;
 
 use crate::diff::ReferenceEnergyModelDiff as EnergyModelDiff;
@@ -76,3 +78,18 @@ pub use delete_surface::{delete_surface, DeleteSurface};
 pub use fenestration_mutations::{CreateFenestration};
 pub use fenestration_geometry_mutations::{ReplaceFenestrationVertices};
 pub use boundary_mutations::ConnectSurfaces;
+
+#[path = "."]
+pub mod replace_surface_with_apertures {
+    #[path = "🪟️compound-vertices/🦀️.rs"]
+    mod component;
+    pub use component::*;
+    #[path = "🪟️compound-vertices/🧊️reference/🦀️.rs"]
+    mod reference;
+    #[path = "🪟️compound-vertices/🔺️diff/🦀️.rs"]
+    pub mod diff;
+    #[path = "🪟️compound-vertices/↩️inverse/🦀️.rs"]
+    pub mod inverse;
+}
+
+pub use replace_surface_with_apertures::{CompoundApertureVertices, ReplaceSurfaceWithApertures};

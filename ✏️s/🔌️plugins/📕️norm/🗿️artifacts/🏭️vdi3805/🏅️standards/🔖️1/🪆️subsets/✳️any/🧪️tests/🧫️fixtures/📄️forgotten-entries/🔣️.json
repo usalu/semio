@@ -1,0 +1,522 @@
+{
+  "catalog": {
+    "file": {
+      "headerVersion": "3805",
+      "manufacturer": "DEMO",
+      "buildingSystemNumber": {
+        "systemCode": "420",
+        "subsystem": "10",
+        "sequence": 1
+      },
+      "created": "2023-06-01",
+      "charset": "UTF-8",
+      "recordCount": 12,
+      "extensions": {
+        "fields": {}
+      }
+    },
+    "products": [
+      {
+        "id": "PMP-50",
+        "identity": {
+          "manufacturerCode": "DEMO",
+          "productGroup": "HV",
+          "articleNumber": "PMP-50"
+        },
+        "title": [
+          {
+            "locale": "de",
+            "text": "Heizungspumpe DN50"
+          },
+          {
+            "locale": "en",
+            "text": "Heating pump DN50"
+          }
+        ],
+        "sheet": 4,
+        "records": [
+          {
+            "family": "100",
+            "fields": [
+              "100",
+              "DEMO",
+              "HV",
+              "PMP-50",
+              "4"
+            ],
+            "extensions": {
+              "fields": {}
+            }
+          },
+          {
+            "family": "110",
+            "fields": [
+              "110",
+              "cfg.PMP-50",
+              "geom-valve-50",
+              "curve-kvs"
+            ],
+            "extensions": {
+              "fields": {}
+            }
+          },
+          {
+            "family": "200",
+            "fields": [
+              "200",
+              "geom-valve-50",
+              "0.15",
+              "0.20",
+              "0.10"
+            ],
+            "extensions": {
+              "fields": {}
+            }
+          },
+          {
+            "family": "210",
+            "fields": [
+              "210",
+              "dn_suction",
+              "50",
+              "dn_discharge",
+              "50",
+              "nominal_flow_m3_s",
+              "0.0025",
+              "nominal_head_m",
+              "6",
+              "motor_power_w",
+              "750",
+              "hydraulic_efficiency",
+              "0.45",
+              "qh_curve_ref",
+              "curve-qh"
+            ],
+            "extensions": {
+              "fields": {}
+            }
+          },
+          {
+            "family": "400",
+            "fields": [
+              "400",
+              "curve-kvs",
+              "0",
+              "0",
+              "100",
+              "4.5"
+            ],
+            "extensions": {
+              "fields": {}
+            }
+          },
+          {
+            "family": "700",
+            "fields": [
+              "700",
+              "de",
+              "Heizungspumpe DN50",
+              "en",
+              "Heating pump DN50"
+            ],
+            "extensions": {
+              "fields": {}
+            }
+          }
+        ],
+        "configuration": {
+          "id": "cfg.PMP-50",
+          "attributes": {
+            "kind": "pumpHeating",
+            "dnSuction": 50,
+            "dnDischarge": 50,
+            "nominalFlowM3S": 0.0025,
+            "nominalHeadM": 6.0,
+            "motorPowerW": 750.0,
+            "hydraulicEfficiency": 0.45,
+            "qhCurveRef": "curve-qh"
+          },
+          "geometryRef": "geom-valve-50",
+          "functionRefs": [
+            "curve-qh"
+          ]
+        },
+        "accessories": [
+          {
+            "accessoryId": "ACT-01",
+            "required": true,
+            "quantity": 1
+          }
+        ],
+        "components": [
+          {
+            "componentId": "ACT-01",
+            "quantity": 1
+          }
+        ],
+        "extensions": {
+          "fields": {}
+        }
+      },
+      {
+        "id": "ACT-01",
+        "identity": {
+          "manufacturerCode": "DEMO",
+          "productGroup": "ACT",
+          "articleNumber": "ACT-01"
+        },
+        "title": [
+          {
+            "locale": "de",
+            "text": "Stellantrieb"
+          },
+          {
+            "locale": "en",
+            "text": "Actuator"
+          }
+        ],
+        "sheet": 2,
+        "records": [
+          {
+            "family": "100",
+            "fields": [
+              "100",
+              "DEMO",
+              "ACT",
+              "ACT-01",
+              "2"
+            ],
+            "extensions": {
+              "fields": {}
+            }
+          },
+          {
+            "family": "210",
+            "fields": [
+              "210",
+              "dn",
+              "0",
+              "kvs",
+              "4.5",
+              "pressure_class",
+              "PN16",
+              "connection_type",
+              "flange",
+              "authority_min",
+              "0",
+              "authority_max",
+              "0.7"
+            ],
+            "extensions": {
+              "fields": {}
+            }
+          },
+          {
+            "family": "700",
+            "fields": [
+              "700",
+              "1",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "3",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "0"
+            ],
+            "extensions": {
+              "fields": {}
+            }
+          }
+        ],
+        "configuration": {
+          "id": "cfg.ACT-01",
+          "attributes": {
+            "kind": "valveHeating",
+            "dn": 0,
+            "kvsM3S": 0.00125,
+            "pressureClass": "PN16",
+            "connectionType": "flange",
+            "authorityMin": 0.0,
+            "authorityMax": 0.7
+          },
+          "geometryRef": null,
+          "functionRefs": [
+            "curve-kvs"
+          ]
+        },
+        "accessories": [],
+        "components": [],
+        "extensions": {
+          "fields": {}
+        }
+      },
+      {
+        "id": "VLV-0",
+        "identity": {
+          "manufacturerCode": "DEMO",
+          "productGroup": "ACT",
+          "articleNumber": "VLV-0"
+        },
+        "title": [
+          {
+            "locale": "de",
+            "text": "Ventil ohne Nennweite"
+          },
+          {
+            "locale": "en",
+            "text": "Valve without a size"
+          }
+        ],
+        "sheet": 2,
+        "records": [
+          {
+            "family": "100",
+            "fields": [
+              "100",
+              "DEMO",
+              "ACT",
+              "VLV-0",
+              "2"
+            ],
+            "extensions": {
+              "fields": {}
+            }
+          },
+          {
+            "family": "210",
+            "fields": [
+              "210",
+              "dn",
+              "0",
+              "kvs",
+              "0.072",
+              "pressure_class",
+              "PN16",
+              "connection_type",
+              "flange",
+              "authority_min",
+              "0",
+              "authority_max",
+              "1.5"
+            ],
+            "extensions": {
+              "fields": {}
+            }
+          },
+          {
+            "family": "700",
+            "fields": [
+              "700",
+              "1",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "3",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "0"
+            ],
+            "extensions": {
+              "fields": {}
+            }
+          }
+        ],
+        "configuration": {
+          "id": "cfg.VLV-0",
+          "attributes": {
+            "kind": "valveHeating",
+            "dn": 0,
+            "kvsM3S": 2e-05,
+            "pressureClass": "PN16",
+            "connectionType": "flange",
+            "authorityMin": 0.0,
+            "authorityMax": 1.5
+          },
+          "geometryRef": null,
+          "functionRefs": []
+        },
+        "accessories": [],
+        "components": [],
+        "extensions": {
+          "fields": {}
+        }
+      }
+    ],
+    "extensions": {
+      "fields": {}
+    }
+  },
+  "editionProfile": {},
+  "correctionAsOf": {
+    "year": 2024,
+    "month": 1
+  },
+  "strictMode": false,
+  "geometry": {
+    "geom-valve-50": {
+      "id": "geom-valve-50",
+      "bbox": {
+        "minX": 0.0,
+        "minY": 0.0,
+        "minZ": 0.0,
+        "maxX": 0.0,
+        "maxY": 0.2,
+        "maxZ": 0.1
+      },
+      "connections": [
+        {
+          "id": "in",
+          "medium": "water",
+          "position": [
+            0.0,
+            0.1,
+            0.05
+          ],
+          "direction": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "diameterMm": 50.0
+        }
+      ],
+      "parameters": {
+        "clearance": 0.0,
+        "scale": 1.0
+      }
+    }
+  },
+  "curves": {
+    "curve-kvs": {
+      "id": "curve-kvs",
+      "xUnit": {
+        "symbol": "%",
+        "kind": "dimensionless",
+        "delta": true,
+        "siFactor": 0.01
+      },
+      "yUnit": {
+        "symbol": "m3/h",
+        "kind": "volume",
+        "delta": false,
+        "siFactor": 0.0002777777777777778
+      },
+      "points": [
+        {
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "x": 0.0,
+          "y": 2.25
+        },
+        {
+          "x": 100.0,
+          "y": 4.5
+        }
+      ]
+    },
+    "curve-qh": {
+      "id": "curve-qh",
+      "xUnit": {
+        "symbol": "%",
+        "kind": "dimensionless",
+        "delta": true,
+        "siFactor": 0.01
+      },
+      "yUnit": {
+        "symbol": "m",
+        "kind": "length",
+        "delta": false,
+        "siFactor": 1.0
+      },
+      "points": [
+        {
+          "x": 0.0,
+          "y": 8.0
+        },
+        {
+          "x": 50.0,
+          "y": 6.0
+        },
+        {
+          "x": 100.0,
+          "y": 0.0
+        }
+      ]
+    }
+  },
+  "limits": {
+    "maxFileBytes": 16777216,
+    "maxRecords": 100000,
+    "maxFieldLength": 8192,
+    "maxNestingDepth": 32
+  }
+}

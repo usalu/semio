@@ -37,7 +37,7 @@
       "const": "semio.energy.original-app-genesis.v1"
     },
     "creationStages": {
-      "const": 20
+      "const": 21
     },
     "links": {
       "const": {

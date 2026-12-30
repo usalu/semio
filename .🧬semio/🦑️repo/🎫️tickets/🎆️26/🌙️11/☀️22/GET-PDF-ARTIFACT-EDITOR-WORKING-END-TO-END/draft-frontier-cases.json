@@ -1,0 +1,202 @@
+{
+  "schema": "semio.draft-receipt-frontier/v1",
+  "cases": [
+    {
+      "id": "single",
+      "base": [
+        "A",
+        "1"
+      ],
+      "current": [
+        "B",
+        "2"
+      ],
+      "receipts": [
+        {
+          "base": [
+            "A",
+            "1"
+          ],
+          "published": [
+            "B",
+            "2"
+          ]
+        }
+      ],
+      "expect": "B"
+    },
+    {
+      "id": "contiguous",
+      "base": [
+        "A",
+        "1"
+      ],
+      "current": [
+        "C",
+        "3"
+      ],
+      "receipts": [
+        {
+          "base": [
+            "A",
+            "1"
+          ],
+          "published": [
+            "B",
+            "2"
+          ]
+        },
+        {
+          "base": [
+            "B",
+            "2"
+          ],
+          "published": [
+            "C",
+            "3"
+          ]
+        }
+      ],
+      "expect": "C"
+    },
+    {
+      "id": "next-unsettled",
+      "base": [
+        "A",
+        "1"
+      ],
+      "current": [
+        "C",
+        "3"
+      ],
+      "receipts": [
+        {
+          "base": [
+            "A",
+            "1"
+          ],
+          "published": [
+            "B",
+            "2"
+          ]
+        }
+      ],
+      "expect": "A"
+    },
+    {
+      "id": "foreign-same-value",
+      "base": [
+        "A",
+        "1"
+      ],
+      "current": [
+        "C",
+        "4"
+      ],
+      "receipts": [
+        {
+          "base": [
+            "A",
+            "1"
+          ],
+          "published": [
+            "B",
+            "2"
+          ]
+        },
+        {
+          "base": [
+            "B",
+            "2"
+          ],
+          "published": [
+            "C",
+            "3"
+          ]
+        }
+      ],
+      "expect": "A"
+    },
+    {
+      "id": "broken-revision",
+      "base": [
+        "A",
+        "1"
+      ],
+      "current": [
+        "C",
+        "3"
+      ],
+      "receipts": [
+        {
+          "base": [
+            "A",
+            "1"
+          ],
+          "published": [
+            "B",
+            "2"
+          ]
+        },
+        {
+          "base": [
+            "B",
+            "8"
+          ],
+          "published": [
+            "C",
+            "3"
+          ]
+        }
+      ],
+      "expect": "A"
+    },
+    {
+      "id": "wrong-text",
+      "base": [
+        "A",
+        "1"
+      ],
+      "current": [
+        "C",
+        "3"
+      ],
+      "receipts": [
+        {
+          "base": [
+            "A",
+            "1"
+          ],
+          "published": [
+            "B",
+            "2"
+          ]
+        },
+        {
+          "base": [
+            "X",
+            "2"
+          ],
+          "published": [
+            "C",
+            "3"
+          ]
+        }
+      ],
+      "expect": "A"
+    },
+    {
+      "id": "none",
+      "base": [
+        "A",
+        "1"
+      ],
+      "current": [
+        "B",
+        "2"
+      ],
+      "receipts": [],
+      "expect": "A"
+    }
+  ]
+}

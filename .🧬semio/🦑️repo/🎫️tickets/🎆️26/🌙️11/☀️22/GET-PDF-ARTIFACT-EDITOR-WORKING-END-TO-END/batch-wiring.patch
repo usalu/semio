@@ -1,0 +1,78 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -511,12 +511,13 @@
+     (turned.rotate, turned.user_unit, turned.crop_box) = (90, Some(2.0), Some([10.0, 20.0, 110.0, 220.0]));
+     snapshot.pages.push(turned);
+     let view = ViewState { page: 1, ..Default::default() };
+-    let layer = media_intake_layer(&snapshot, 0..2, &view).unwrap();
++    let sheet = PageSheet::of(&snapshot, &view);
++    let layer = media_intake_layer(&sheet, 0..2, &view).unwrap();
+     assert_eq!((layer["role"].as_str(), layer["mediaIntake"]["accept"].as_str()), (Some("meta"), Some("image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif")));
+     assert_eq!(layer["mediaIntake"]["maximumBytes"].as_u64(), Some(512 * 1024));
+     let regions = layer["mediaIntake"]["regions"].as_array().unwrap();
+     assert_eq!(regions.len(), 2);
+-    for (index, (region, viewport)) in regions.iter().zip(page_viewports(&snapshot)).enumerate() {
++    for (index, (region, viewport)) in regions.iter().zip(sheet.viewports()).enumerate() {
+         let [left, top, width, height] = four(&region["rect"]);
+         assert_eq!([left, top, width, height], viewport.clip_rect());
+         let (x, y) = (left + width / 3.0, top + height / 4.0);
+@@ -525,5 +526,5 @@
+         assert!((map[0] * x + map[2] * y + map[4] - expected.0).abs() < 1e-6 && (map[1] * x + map[3] * y + map[5] - expected.1).abs() < 1e-6, "{region}");
+         assert_eq!((region["current"].as_bool(), region["args"]["page"].as_u64(), region["action"].as_str(), region["delivers"].as_str()), (Some(index == 1), Some(index as u64 + 1), Some("insert-image"), Some("import-local-image")));
+     }
+-    assert!(media_intake_layer(&snapshot, 0..2, &ViewState { fixed: true, ..view }).is_none());
+-}
++    assert!(media_intake_layer(&sheet, 0..2, &ViewState { fixed: true, ..view }).is_none());
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -487,9 +487,9 @@
+ 
+ //#region 🔭️ViewGlue
+ /// 🛬️ The meta layer that declares the `shown` pages as places for dropped or pasted images: each page's rectangle, the insert call and the map from a canvas point to its page coordinates; `None` while the view is read-only.
+-pub fn media_intake_layer(snapshot: &PdfSnapshot, shown: std::ops::Range<usize>, view: &ViewState) -> Option<Value> {
++pub fn media_intake_layer(sheet: &PageSheet, shown: std::ops::Range<usize>, view: &ViewState) -> Option<Value> {
+     (!view.fixed).then(|| {
+-        let regions: Vec<Value> = page_viewports(snapshot).enumerate().skip(shown.start).take(shown.len()).map(|(index, viewport)| {
++        let regions: Vec<Value> = sheet.viewports().iter().enumerate().skip(shown.start).take(shown.len()).map(|(index, viewport)| {
+             let (origin, across, down) = (viewport.user_point(0.0, 0.0), viewport.user_point(1.0, 0.0), viewport.user_point(0.0, 1.0));
+             json!({ "rect": viewport.clip_rect(), "current": index == view.page, "action": INSERT, "delivers": IMPORT, "args": { "page": page_number(index), "width": 0.0, "height": 0.0 }, "point": [across.0 - origin.0, across.1 - origin.1, down.0 - origin.0, down.1 - origin.1, origin.0, origin.1] })
+         }).collect();
+@@ -505,7 +505,7 @@
+     let paint = canvas_paint_layers(snapshot, &sheet, shown_pages(snapshot, view), selected.iter().map(String::as_str), locale, &view.layers);
+     let description = paint.description(locale);
+     let mut layers = paint.layers;
+-    layers.extend(media_intake_layer(snapshot, shown_pages(snapshot, view), view));
++    layers.extend(media_intake_layer(&sheet, shown_pages(snapshot, view), view));
+     let mut scene = scene_for_view(snapshot, layers, view, viewport, overlay);
+     scene.overlay_layers_json = interaction_overlay(snapshot, selected, view, locale);
+     semio_plugin::scene_surface(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &scene, labels.canvas_name.as_str(), Some(description.as_str()))
+@@ -575,7 +575,7 @@
+                 std::rc::Rc::new(PaintedCanvas { snapshot: snapshot.clone(), shown, selected: selected.to_vec(), locale, layers: paint.layers, description })
+             });
+             let mut layers = painted.layers.clone();
+-            layers.extend(media_intake_layer(snapshot, painted.shown.clone(), view));
++            layers.extend(media_intake_layer(&PageSheet::of(snapshot, view), painted.shown.clone(), view));
+             let scene = scene_for_view(snapshot, layers, view, viewport, overlay.clone());
+             let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(BODY_KEY, &scene, requests.window_id)?);
+             let memo = (pages.payload_bytes() >= min_bytes).then(|| PagedCanvasMemo { painted: painted.clone(), view: still, viewport, overlay, pages: pages.clone() });
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔗️xref/📥️retained-graph/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔗️xref/📥️retained-graph/📦️packages/🦀️rust/🦀️.rs
+@@ -11,6 +11,7 @@
+                 #[path = "."]
+                 pub mod modules {
+                     pub use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::encryption;
++                    pub use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::filters;
+                     pub use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::lexer;
+                     pub use semio_s_artifact_stdio_pdf_graph_projection::standards::v1_7::subsets::base::modules::xref;
+                 }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪄️replace-page/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪄️replace-page/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -13,6 +13,7 @@
+                     pub use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::lexer;
+                     pub use semio_s_artifact_stdio_pdf_graph_projection::standards::v1_7::subsets::base::modules::xref;
+                     pub use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::encryption;
++                    pub use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::filters;
+                     pub use semio_s_artifact_stdio_pdf_fonts::standards::v1_7::subsets::base::modules::fonts;
+                     pub use semio_s_artifact_stdio_pdf_mut_family_5::standards::v1_7::subsets::base::modules::content;
+                     pub use semio_s_artifact_stdio_pdf_lift::standards::v1_7::subsets::base::modules::lift;

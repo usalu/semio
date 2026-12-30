@@ -198,11 +198,11 @@ fn every_command() -> Vec<Block3dCommand> {
         Block3dCommand::PlaceVortex(place_vortex::PlaceVortex { window_id: "w0".into(), object_id: "r0".into(), position: [0.0, 0.0, 0.0], normal: [0.0, 1.0, 0.0] }),
         Block3dCommand::SetCamera(set_camera::SetCamera { camera: BlockCamera3d::default() }),
         Block3dCommand::PatchRepresentation(patch_representation::PatchRepresentation { id: "r0".into(), field: "name".into(), value: "x".into() }),
-        Block3dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: "glb".into() }),
+        Block3dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: "glb".into(), retained_zip_transport: None }),
         Block3dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {}),
         Block3dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: "part.glb".into(), payload: "data:model/gltf-binary;base64,Z2xURg==".into() }),
         Block3dCommand::OpenImportBrep(open_import_brep::OpenImportBrep {}),
-        Block3dCommand::ExportBrepSource(export_brep_source::ExportBrepSource {}),
+        Block3dCommand::ExportBrepSource(export_brep_source::ExportBrepSource { retained_byte_range_transport: None }),
         Block3dCommand::ExportPuzzleCatalog(export_puzzle_catalog::ExportPuzzleCatalog { retained_zip_transport: None }),
         Block3dCommand::DeleteSelection(delete_selection::DeleteSelection { ids: vec!["vortex:v0".into()] }),
         Block3dCommand::DuplicateSelection(duplicate_selection::DuplicateSelection { ids: vec!["surface:r0".into()] }),
@@ -927,6 +927,45 @@ async fn catalog_member_tracks_vortex_edits_and_survives_archive_reload() {
     assert_eq!(restored.catalog.child_id, id);
     assert_eq!(semio_s_artifact_block_3d_model::vortex_kinds_of(&restored), kinds);
     assert!(app.child_store("catalog", &id).await.is_some());
+}
+
+/// 🌱️ A pair-only archive derives the missing catalog without changing the authored mesh.
+#[semio_framework_async_macros::async_test]
+async fn pair_only_archive_derives_catalog_and_preserves_mesh() {
+    let mut source = context::new_app().await;
+    context::dispatch(&mut source, Block3dCommand::AddVortexKind(add_vortex_kind::AddVortexKind {})).await;
+    let mesh = inline_mesh_command(1);
+    let mesh_url = inline_mesh_url(&mesh);
+    import_by_action(&mut source, &mesh).await;
+    let expected = source.snapshot().expect("authored snapshot");
+    let representation = expected.representations.last().expect("authored mesh representation");
+    assert_eq!(representation.mesh_url.as_deref(), Some(mesh_url.as_str()));
+    let representation_id = representation.id.clone();
+    let catalog_id = expected.catalog.child_id.clone();
+    let kinds = semio_s_artifact_block_3d_model::vortex_kinds_of(&expected);
+    let expected_kit = semio_s_artifact_block_3d_model::catalog_snapshot_from_vortex_kinds(&kinds);
+    let mut archive = PluginApp::document_archive(&*source.0).await.expect("authored archive");
+    assert_eq!(archive.members.len(), 1);
+    assert_eq!(archive.members[0].owner.slot, "catalog");
+    assert_eq!(archive.members[0].reference.artifact_id, catalog_id);
+    archive.members.clear();
+
+    let mut reopened = context::new_app().await;
+    semio_plugin::artifact_app_laws::admit_document_archive_load(&mut *reopened.0, 93, archive, reopened.1.cx()).expect("pair-only archive admission");
+    semio_plugin::artifact_app_laws::settle_document_archive_load(&mut *reopened.0, 93, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await.expect("pair-only archive reload");
+    let restored = reopened.snapshot().expect("restored snapshot");
+    assert_eq!(restored.catalog.child_id, catalog_id);
+    let restored_representation = restored.representations.iter().find(|representation| representation.id == representation_id).expect("restored representation");
+    assert_eq!(restored_representation.mesh_url.as_deref(), Some(mesh_url.as_str()));
+    let child = reopened.child_store("catalog", &catalog_id).await.expect("derived catalog child");
+    let child_pack = child.document_pack_bytes().await.expect("derived catalog pack");
+    let actual_kit = <semio_s_artifact_stdio_semio_kit::schema::snapshot::SemioKitSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&child_pack).expect("decoded catalog");
+    assert_eq!(actual_kit, expected_kit);
+    let completed = PluginApp::document_archive(&*reopened.0).await.expect("completed archive");
+    assert_eq!(completed.members.len(), 1);
+    assert_eq!(completed.members[0].owner.slot, "catalog");
+    assert_eq!(completed.members[0].owner.child_id, catalog_id);
+    assert_eq!(completed.members[0].reference.artifact_id, catalog_id);
 }
 
 /// 💾️ What a user saves reopens in a fresh app with the same document and the same composed members: every example and every example after an edit.

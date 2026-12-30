@@ -1,5 +1,6 @@
 //! 🎯️ Revision-owned authoring of decimal selection conditions.
 
+use crate::drafts::{DraftCause, DraftFault, entries};
 use semio_framework_pack_json::to_json_string;
 use semio_plugin::app::{TextDraftView, TextWindowKit};
 use semio_plugin::{BuiltNode, UiAssemblyResult, UiPublicationRevision};
@@ -7,9 +8,9 @@ use semio_s_artifact_norm_iso16757_model::{CatalogueValue, Iso16757Snapshot, par
 use semio_s_plugin_norm_app_surface::{action_args_map, chrome, render_text, ui_value_text};
 use semio_ui_locale::Locale;
 
-pub(crate) const PATH: &str = "selection.conditionDraft";
+pub const PATH: &str = "selection.conditionDraft";
 
-pub(crate) fn render(tree: BuiltNode, locale: Locale, revision: UiPublicationRevision) -> UiAssemblyResult<BuiltNode> {
+pub fn render(tree: BuiltNode, locale: Locale, revision: UiPublicationRevision) -> UiAssemblyResult<BuiltNode> {
     let localized = |en, de| chrome(en, de, locale).into();
     let editor = TextWindowKit::render_draft_named(&TextDraftView {
         surface_id: "iso16757-selection-condition".into(),
@@ -30,32 +31,30 @@ pub(crate) fn render(tree: BuiltNode, locale: Locale, revision: UiPublicationRev
         path_label: localized("Path", "Pfad"), line_label: localized("Line", "Zeile"), column_label: localized("Column", "Spalte"),
     }, locale, "Add selection condition", "Auswahlbedingung hinzufügen")?;
     let guidance = render_text(chrome("Enter an existing decimal property ID and equal, not equal, less than or greater than. Use a decimal point.", "Eine vorhandene Dezimal-Eigenschafts-ID und gleich, ungleich, kleiner als oder größer als eingeben. Einen Dezimalpunkt verwenden.", locale))?;
-    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, guidance, editor])
+    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, crate::keyed("iso16757-selection-condition.guidance", guidance)?, editor]).and_then(semio_s_plugin_norm_app_surface::fit_surface)
 }
 
-pub(crate) fn resolve(doc: &Iso16757Snapshot, text: &str) -> Option<String> {
-    let mut values = [""; 4];
-    let mut lines = text.lines();
-    let labels = [("ID", "ID"), ("Property ID", "Eigenschafts-ID"), ("Operator", "Operator"), ("Value", "Wert")];
-    for (index, value) in values.iter_mut().enumerate() {
-        let (label, text) = lines.next()?.split_once('=')?;
-        if label.trim() != labels[index].0 && label.trim() != labels[index].1 { return None; }
-        *value = text.trim();
-    }
-    if lines.next().is_some() { return None; }
-    let [id, property, operator, value] = values;
-    if id.is_empty() || id.chars().any(char::is_control) || doc.selection.constraints.iter().any(|entry| entry.id == id) { return None; }
+const LABELS_EN: [&str; 4] = ["ID", "Property ID", "Operator", "Value"];
+const LABELS_DE: [&str; 4] = ["ID", "Eigenschafts-ID", "Operator", "Wert"];
+
+/// 🎯️ The condition of a draft as JSON, or the first cause that refuses it.
+pub fn resolve(doc: &Iso16757Snapshot, text: &str) -> Result<String, DraftFault> {
+    let [id, property, operator, value] = entries(text, &LABELS_EN, &LABELS_DE)?;
+    if id.is_empty() || id.chars().any(char::is_control) { return Err(DraftFault::at(DraftCause::ConditionId, 1, id)); }
+    if doc.selection.constraints.iter().any(|entry| entry.id == id) { return Err(DraftFault::at(DraftCause::ConditionIdTaken, 1, id)); }
     let mut definitions = doc.catalogue.property_definitions.iter().filter(|entry| entry.id == property);
-    if definitions.next()?.data_type != "decimal" || definitions.next().is_some() { return None; }
+    let definition = definitions.next().ok_or_else(|| DraftFault::at(DraftCause::PropertyMissing, 2, property))?;
+    if definitions.next().is_some() { return Err(DraftFault::at(DraftCause::PropertyTwice, 2, property)); }
+    if definition.data_type != "decimal" { return Err(DraftFault::at(DraftCause::PropertyKind, 2, property)); }
     let operator = match operator.to_lowercase().as_str() {
         "equal" | "gleich" => ConstraintOperator::Equal,
         "not equal" | "ungleich" => ConstraintOperator::NotEqual,
         "less than" | "kleiner als" => ConstraintOperator::LessThan,
         "greater than" | "größer als" => ConstraintOperator::GreaterThan,
-        _ => return None,
+        _ => return Err(DraftFault::at(DraftCause::Operator, 3, operator)),
     };
-    let value = value.parse::<f64>().ok().filter(|value| value.is_finite())?;
-    Some(to_json_string(&SelectionConstraint { id: id.into(), property_id: property.into(), operator, value: CatalogueValue::Decimal { value } }))
+    let value = value.parse::<f64>().ok().filter(|value| value.is_finite()).ok_or_else(|| DraftFault::at(DraftCause::Number, 4, value))?;
+    Ok(to_json_string(&SelectionConstraint { id: id.into(), property_id: property.into(), operator, value: CatalogueValue::Decimal { value } }))
 }
 
 #[cfg(test)]
@@ -70,8 +69,8 @@ mod tests {
         for case in cases {
             let text = case["text"].as_str().unwrap().replace("{property}", &property);
             let result = resolve(&document, &text);
-            assert_eq!(result.is_some(), case["accepted"].as_bool().unwrap(), "{}", case["id"]);
-            if let Some(json) = result {
+            assert_eq!(result.is_ok(), case["accepted"].as_bool().unwrap(), "{}", case["id"]);
+            if let Ok(json) = result {
                 let value = semio_framework_pack_json::from_json_str::<SelectionConstraint>(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
                 assert_eq!(value.property_id, property);
             }
@@ -79,6 +78,6 @@ mod tests {
         let text = format!("ID = duplicate\nProperty ID = {property}\nOperator = equal\nValue = 2");
         let json = resolve(&document, &text).unwrap();
         document.selection.constraints.push(semio_framework_pack_json::from_json_str::<SelectionConstraint>(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
-        assert!(resolve(&document, &text).is_none());
+        assert_eq!(resolve(&document, &text), Err(DraftFault::at(DraftCause::ConditionIdTaken, 1, "duplicate")));
     }
 }

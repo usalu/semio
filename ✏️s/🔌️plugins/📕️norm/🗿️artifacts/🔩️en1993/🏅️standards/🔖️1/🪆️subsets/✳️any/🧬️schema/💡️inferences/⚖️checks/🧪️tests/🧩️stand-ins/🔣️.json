@@ -1,0 +1,1362 @@
+{
+ "document": "shared://🎪️showcase/🔣️.json",
+ "fields": [
+  {
+   "name": "fatigueStresses-thickness",
+   "edits": [
+    {
+     "collection": "fatigueStresses",
+     "row": "fstress-1",
+     "set": {
+      "thickness": 0.0
+     }
+    }
+   ],
+   "path": "fatigueStresses[id=fstress-1].thickness",
+   "label": {"en": "plate thickness at the detail", "de": "Blechdicke am Kerbdetail"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-9.5.range.fstress-1"
+   ]
+  },
+  {
+   "name": "fatigueStresses-concentration",
+   "edits": [
+    {
+     "collection": "fatigueStresses",
+     "row": "fstress-1",
+     "set": {
+      "concentration": 0.0
+     }
+    }
+   ],
+   "path": "fatigueStresses[id=fstress-1].concentration",
+   "label": {"en": "stress concentration factor", "de": "Spannungskonzentrationsfaktor"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-9.5.range.fstress-1"
+   ]
+  },
+  {
+   "name": "fatigueStresses-fibreY",
+   "edits": [
+    {
+     "collection": "memberActions",
+     "row": "act-b1-q",
+     "set": {
+      "action": {
+       "mz": 2000.0
+      }
+     }
+    },
+    {
+     "collection": "fatigueStresses",
+     "row": "fstress-1",
+     "set": {
+      "fibreY": 0.0
+     }
+    }
+   ],
+   "path": "fatigueStresses[id=fstress-1].fibreY",
+   "label": {"en": "fibre distance y", "de": "Faserabstand y"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-9.5.range.fstress-1"
+   ]
+  },
+  {
+   "name": "fatigueStresses-fibreZ",
+   "edits": [
+    {
+     "collection": "fatigueStresses",
+     "row": "fstress-1",
+     "set": {
+      "fibreY": 0.1
+     }
+    },
+    {
+     "collection": "fatigueStresses",
+     "row": "fstress-1",
+     "set": {
+      "fibreZ": 0.0
+     }
+    }
+   ],
+   "path": "fatigueStresses[id=fstress-1].fibreZ",
+   "label": {"en": "fibre distance z", "de": "Faserabstand z"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-9.5.range.fstress-1"
+   ]
+  },
+  {
+   "name": "fireExposures-memberId",
+   "edits": [
+    {
+     "collection": "fireExposures",
+     "row": "fire-1",
+     "set": {
+      "memberId": "absent"
+     }
+    }
+   ],
+   "path": "fireExposures[id=fire-1].memberId",
+   "label": {"en": "member with its material", "de": "Bauteil mit seinem Werkstoff"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-2.prot.fire-1",
+    "en1993.1-2.theta.fire-1"
+   ]
+  },
+  {
+   "name": "members-stainlessForming",
+   "edits": [
+    {
+     "collection": "members",
+     "row": "member-ss",
+     "set": {
+      "stainlessForming": "Unset"
+     }
+    }
+   ],
+   "path": "members[id=member-ss].stainlessForming",
+   "label": {"en": "forming of the stainless section", "de": "Herstellung des nichtrostenden Querschnitts"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-4.ss.member-ss"
+   ]
+  },
+  {
+   "name": "materials-kind-stainless-in-fire",
+   "edits": [
+    {
+     "collection": "fireExposures",
+     "row": "fire-ss",
+     "set": {
+      "rating": "R60"
+     }
+    }
+   ],
+   "path": "materials[id=mat-1-4301].kind",
+   "label": {"en": "kind of steel", "de": "Stahlart"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-2.prot.fire-ss",
+    "en1993.1-2.theta.fire-ss"
+   ]
+  },
+  {
+   "name": "materials-rambergOsgoodN",
+   "edits": [
+    {
+     "collection": "materials",
+     "row": "mat-1-4301",
+     "set": {
+      "grade": "1.4003X"
+     }
+    },
+    {
+     "collection": "materials",
+     "row": "mat-1-4301",
+     "set": {
+      "rambergOsgoodN": 0.0
+     }
+    }
+   ],
+   "path": "materials[id=mat-1-4301].rambergOsgoodN",
+   "label": {"en": "Ramberg-Osgood exponent n", "de": "Ramberg-Osgood-Exponent n"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-4.5.5.member-ss"
+   ]
+  },
+  {
+   "name": "joints-boltClass-empty",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-b1",
+     "set": {
+      "boltClass": ""
+     }
+    }
+   ],
+   "path": "joints[id=joint-b1].boltClass",
+   "label": {"en": "bolt class", "de": "Schraubenfestigkeitsklasse"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.3.6.shear.joint-b1",
+    "en1993.1-8.3.6.bearing.joint-b1",
+    "en1993.1-8.3.9.slip.joint-b1"
+   ]
+  },
+  {
+   "name": "joints-boltClass-unknown",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-b1",
+     "set": {
+      "boltClass": "12.9"
+     }
+    }
+   ],
+   "path": "joints[id=joint-b1].boltClass",
+   "label": {"en": "bolt class", "de": "Schraubenfestigkeitsklasse"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.3.6.shear.joint-b1",
+    "en1993.1-8.3.6.bearing.joint-b1",
+    "en1993.1-8.3.9.slip.joint-b1"
+   ]
+  },
+  {
+   "name": "joints-boltDiameter-below-M16",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-b1",
+     "set": {
+      "boltDiameter": 0.0156
+     }
+    }
+   ],
+   "path": "joints[id=joint-b1].boltDiameter",
+   "label": {"en": "bolt diameter d", "de": "Schraubendurchmesser d"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.3.6.shear.joint-b1",
+    "en1993.1-8.3.9.slip.joint-b1"
+   ]
+  },
+  {
+   "name": "joints-boltDiameter-above-M20",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-b1",
+     "set": {
+      "boltDiameter": 0.0204
+     }
+    }
+   ],
+   "path": "joints[id=joint-b1].boltDiameter",
+   "label": {"en": "bolt diameter d", "de": "Schraubendurchmesser d"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.3.6.shear.joint-b1",
+    "en1993.1-8.3.9.slip.joint-b1"
+   ]
+  },
+  {
+   "name": "joints-boltClass-base",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-bp",
+     "set": {
+      "boltClass": ""
+     }
+    }
+   ],
+   "path": "joints[id=joint-bp].boltClass",
+   "label": {"en": "bolt class", "de": "Schraubenfestigkeitsklasse"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.6.2.base.joint-bp"
+   ]
+  },
+  {
+   "name": "joints-frictionMu",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-b1",
+     "set": {
+      "frictionMu": 0.0
+     }
+    }
+   ],
+   "path": "joints[id=joint-b1].frictionMu",
+   "label": {"en": "friction coefficient μ", "de": "Reibungszahl μ"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-8.3.9.slip.joint-b1"
+   ]
+  },
+  {
+   "name": "joints-slipFactorKs",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-b1",
+     "set": {
+      "slipFactorKs": 0.0
+     }
+    }
+   ],
+   "path": "joints[id=joint-b1].slipFactorKs",
+   "label": {"en": "slip factor k_s", "de": "Gleitfaktor k_s"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-8.3.9.slip.joint-b1"
+   ]
+  },
+  {
+   "name": "joints-frictionSurfaces",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-b1",
+     "set": {
+      "frictionSurfaces": 0
+     }
+    }
+   ],
+   "path": "joints[id=joint-b1].frictionSurfaces",
+   "label": {"en": "number of friction surfaces n", "de": "Anzahl der Reibflächen n"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-8.3.9.slip.joint-b1"
+   ]
+  },
+  {
+   "name": "joints-plateFy-block",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-j1",
+     "set": {
+      "plateFy": 0.0
+     }
+    }
+   ],
+   "path": "joints[id=joint-j1].plateFy",
+   "label": {"en": "yield strength of the plate", "de": "Streckgrenze des Blechs"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.3.10.block.joint-j1"
+   ]
+  },
+  {
+   "name": "joints-plateFy-flange-weld",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-w1",
+     "set": {
+      "plateFy": 0.0
+     }
+    }
+   ],
+   "path": "joints[id=joint-w1].plateFy",
+   "label": {"en": "yield strength of the plate", "de": "Streckgrenze des Blechs"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.4.11.beff.joint-w1"
+   ]
+  },
+  {
+   "name": "joints-columnFy",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-w1",
+     "set": {
+      "columnFy": 0.0
+     }
+    }
+   ],
+   "path": "joints[id=joint-w1].columnFy",
+   "label": {"en": "yield strength of the column", "de": "Streckgrenze der Stütze"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.4.11.beff.joint-w1"
+   ]
+  },
+  {
+   "name": "joints-weldGrade",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-w1",
+     "set": {
+      "weldGrade": ""
+     }
+    }
+   ],
+   "path": "joints[id=joint-w1].weldGrade",
+   "label": {"en": "steel grade of the welded part", "de": "Stahlgüte des geschweißten Teils"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-8.4.5.simplified.joint-w1",
+    "en1993.1-8.4.5.directional.joint-w1"
+   ]
+  },
+  {
+   "name": "joints-columnWebStress",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-ep",
+     "set": {
+      "columnWebStress": 0.0
+     }
+    }
+   ],
+   "path": "joints[id=joint-ep].columnWebStress",
+   "label": {"en": "longitudinal stress in the column web σ_com,Ed", "de": "Längsspannung im Stützensteg σ_com,Ed"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.6.3.mj.joint-ep",
+    "en1993.1-8.6.2.comp.joint-ep"
+   ]
+  },
+  {
+   "name": "joints-baseNormalForce",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-bp",
+     "set": {
+      "baseNormalForce": 0.0
+     }
+    }
+   ],
+   "path": "joints[id=joint-bp].baseNormalForce",
+   "label": {"en": "normal force N_Ed of the column base", "de": "Normalkraft N_Ed des Stützenfußes"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.6.2.base.joint-bp",
+    "en1993.1-8.6.2.mjrd.block-bp"
+   ]
+  },
+  {
+   "name": "jointRows-boltClass",
+   "edits": [
+    {
+     "collection": "jointRows",
+     "row": "row-2",
+     "set": {
+      "boltClass": ""
+     }
+    }
+   ],
+   "path": "jointRows[id=row-2].boltClass",
+   "label": {"en": "bolt class", "de": "Schraubenfestigkeitsklasse"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.6.2.row.row-2",
+    "en1993.1-8.6.3.mj.joint-ep",
+    "en1993.1-8.6.2.comp.joint-ep"
+   ]
+  },
+  {
+   "name": "jointRows-groupWithPrevious",
+   "edits": [
+    {
+     "collection": "jointRows",
+     "row": "row-2",
+     "set": {
+      "rowType": "Inner"
+     }
+    },
+    {
+     "collection": "jointRows",
+     "row": "row-2",
+     "set": {
+      "groupWithPrevious": 0
+     }
+    }
+   ],
+   "path": "jointRows[id=row-2].groupWithPrevious",
+   "label": {"en": "group effect with the previous row", "de": "Gruppenwirkung mit der vorigen Reihe"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.6.3.mj.joint-ep"
+   ]
+  },
+  {
+   "name": "joints-grid-rows",
+   "edits": [
+    {
+     "collection": "jointRows",
+     "row": "row-1",
+     "set": {
+      "bolts": 0
+     }
+    },
+    {
+     "collection": "jointRows",
+     "row": "row-2",
+     "set": {
+      "bolts": 0
+     }
+    },
+    {
+     "collection": "joints",
+     "row": "joint-ep",
+     "set": {
+      "boltRows": 3
+     }
+    }
+   ],
+   "path": "joints[id=joint-ep].boltRows",
+   "label": {"en": "single bolt rows", "de": "einzelne Schraubenreihen"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.6.3.mj.joint-ep"
+   ]
+  },
+  {
+   "name": "jointPlates-boltClass",
+   "edits": [
+    {
+     "collection": "jointPlates",
+     "row": "plate-fin",
+     "set": {
+      "boltClass": ""
+     }
+    }
+   ],
+   "path": "jointPlates[id=plate-fin].boltClass",
+   "label": {"en": "bolt class", "de": "Schraubenfestigkeitsklasse"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.3.6.plate.plate-fin"
+   ]
+  },
+  {
+   "name": "jointPlates-boltDiameter",
+   "edits": [
+    {
+     "collection": "jointPlates",
+     "row": "plate-fin",
+     "set": {
+      "boltDiameter": 0.0156
+     }
+    }
+   ],
+   "path": "jointPlates[id=plate-fin].boltDiameter",
+   "label": {"en": "bolt diameter d", "de": "Schraubendurchmesser d"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.3.6.plate.plate-fin"
+   ]
+  },
+  {
+   "name": "jointPlates-eccentricity",
+   "edits": [
+    {
+     "collection": "jointPlates",
+     "row": "plate-fin",
+     "set": {
+      "eccentricity": 0.0
+     }
+    }
+   ],
+   "path": "jointPlates[id=plate-fin].eccentricity",
+   "label": {"en": "eccentricity z of the bolt line", "de": "Ausmitte z der Schraubenlinie"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.3.6.plate.plate-fin",
+    "en1993.1-8.3.10.plateblock.plate-fin",
+    "en1993.1-8.4.5.plateweld.plate-fin"
+   ]
+  },
+  {
+   "name": "foundationBlocks-anchorClass",
+   "edits": [
+    {
+     "collection": "foundationBlocks",
+     "row": "block-bp",
+     "set": {
+      "anchorClass": ""
+     }
+    }
+   ],
+   "path": "foundationBlocks[id=block-bp].anchorClass",
+   "label": {"en": "anchor class", "de": "Festigkeitsklasse der Anker"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.6.2.mjrd.block-bp"
+   ]
+  },
+  {
+   "name": "weldGroups-eccentricity",
+   "edits": [
+    {
+     "collection": "weldGroups",
+     "row": "weld-group-1",
+     "set": {
+      "eccentricity": 0.0
+     }
+    }
+   ],
+   "path": "weldGroups[id=weld-group-1].eccentricity",
+   "label": {"en": "eccentricity e of the force", "de": "Ausmitte e der Kraft"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.4.5.group.weld-group-1"
+   ]
+  },
+  {
+   "name": "hollowJoints-chordStress",
+   "edits": [
+    {
+     "collection": "hollowJoints",
+     "row": "hollow-1",
+     "set": {
+      "chordStress": 0.0
+     }
+    }
+   ],
+   "path": "hollowJoints[id=hollow-1].chordStress",
+   "label": {"en": "chord stress σ_0,Ed", "de": "Gurtspannung σ_0,Ed"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.7.4.gap.hollow-1"
+   ]
+  },
+  {
+   "name": "fastenedJoints-shearResistance",
+   "edits": [
+    {
+     "collection": "fastenedJoints",
+     "row": "fastened-1",
+     "set": {
+      "shearResistance": 0.0
+     }
+    }
+   ],
+   "path": "fastenedJoints[id=fastened-1].shearResistance",
+   "label": {"en": "shear resistance F_v,Rd of the fastener", "de": "Abschertragfähigkeit F_v,Rd des Verbindungsmittels"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-3.8.3.shear.fastened-1",
+    "en1993.1-3.8.3.interaction.fastened-1"
+   ]
+  },
+  {
+   "name": "tensionComponents-pinGap",
+   "edits": [
+    {
+     "collection": "tensionComponents",
+     "row": "ten-1",
+     "set": {
+      "pinGap": 0.0
+     }
+    }
+   ],
+   "path": "tensionComponents[id=ten-1].pinGap",
+   "label": {"en": "gap c between the plates at the pin", "de": "Spalt c zwischen den Blechen am Bolzen"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.3.13.pin.ten-1"
+   ]
+  },
+  {
+   "name": "tensionComponents-cableHorizontalForce",
+   "edits": [
+    {
+     "collection": "tensionComponents",
+     "row": "ten-1",
+     "set": {
+      "cableHorizontalForce": 0.0
+     }
+    }
+   ],
+   "path": "tensionComponents[id=ten-1].cableHorizontalForce",
+   "label": {"en": "horizontal cable force H", "de": "Horizontalkraft H des Seils"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-11.6.2.cable.ten-1"
+   ]
+  },
+  {
+   "name": "tensionComponents-cableStress",
+   "edits": [
+    {
+     "collection": "tensionComponents",
+     "row": "ten-1",
+     "set": {
+      "cableStress": 0.0
+     }
+    }
+   ],
+   "path": "tensionComponents[id=ten-1].cableStress",
+   "label": {"en": "cable stress σ", "de": "Seilspannung σ"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-11.6.2.cable.ten-1"
+   ]
+  },
+  {
+   "name": "siloShells-fabricationClass",
+   "edits": [
+    {
+     "collection": "siloShells",
+     "row": "silo-1",
+     "set": {
+      "fabricationClass": "Unset"
+     }
+    }
+   ],
+   "path": "siloShells[id=silo-1].fabricationClass",
+   "label": {"en": "fabrication tolerance quality class", "de": "Herstelltoleranz-Qualitätsklasse"},
+   "favourable": true,
+   "checks": [
+    "en1993.4-1.5.2.nx.silo-1"
+   ]
+  },
+  {
+   "name": "siloShells-length",
+   "edits": [
+    {
+     "collection": "siloShells",
+     "row": "silo-1",
+     "set": {
+      "length": 0.0
+     }
+    }
+   ],
+   "path": "siloShells[id=silo-1].length",
+   "label": {"en": "length of the shell segment", "de": "Länge des Schalenschusses"},
+   "favourable": true,
+   "checks": [
+    "en1993.4-1.5.2.nx.silo-1"
+   ]
+  },
+  {
+   "name": "siloShells-boundaryFactorAxial",
+   "edits": [
+    {
+     "collection": "siloShells",
+     "row": "silo-1",
+     "set": {
+      "boundaryFactorAxial": 0.0
+     }
+    }
+   ],
+   "path": "siloShells[id=silo-1].boundaryFactorAxial",
+   "label": {"en": "boundary factor C_xb", "de": "Randbedingungsbeiwert C_xb"},
+   "favourable": true,
+   "checks": [
+    "en1993.4-1.5.2.nx.silo-1"
+   ]
+  },
+  {
+   "name": "siloShells-boundaryFactorHoop",
+   "edits": [
+    {
+     "collection": "siloShells",
+     "row": "pipe-1",
+     "set": {
+      "boundaryFactorHoop": 0.0
+     }
+    }
+   ],
+   "path": "siloShells[id=pipe-1].boundaryFactorHoop",
+   "label": {"en": "boundary factor C_θ", "de": "Randbedingungsbeiwert C_θ"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-6.D.ext.pipe-1"
+   ]
+  },
+  {
+   "name": "siloShells-ringSpacing",
+   "edits": [
+    {
+     "collection": "siloShells",
+     "row": "ring-1",
+     "set": {
+      "ringSpacing": 0.0
+     }
+    }
+   ],
+   "path": "siloShells[id=ring-1].ringSpacing",
+   "label": {"en": "ring stiffener spacing", "de": "Ringsteifenabstand"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-6.D.ext.ring-1"
+   ]
+  },
+  {
+   "name": "platedPanels-stressX",
+   "edits": [
+    {
+     "collection": "platedPanels",
+     "row": "pp-1",
+     "set": {
+      "stressX": 0.0
+     }
+    }
+   ],
+   "path": "platedPanels[id=pp-1].stressX",
+   "label": {"en": "stress σ_x,Ed", "de": "Spannung σ_x,Ed"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-5.10.pp-1"
+   ]
+  },
+  {
+   "name": "platedPanels-stressZ",
+   "edits": [
+    {
+     "collection": "platedPanels",
+     "row": "pp-1",
+     "set": {
+      "stressZ": 0.0
+     }
+    }
+   ],
+   "path": "platedPanels[id=pp-1].stressZ",
+   "label": {"en": "stress σ_z,Ed", "de": "Spannung σ_z,Ed"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-5.10.pp-1"
+   ]
+  },
+  {
+   "name": "platedPanels-shearStress",
+   "edits": [
+    {
+     "collection": "platedPanels",
+     "row": "pp-1",
+     "set": {
+      "shearStress": 0.0
+     }
+    }
+   ],
+   "path": "platedPanels[id=pp-1].shearStress",
+   "label": {"en": "shear stress τ_Ed", "de": "Schubspannung τ_Ed"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-5.10.pp-1"
+   ]
+  },
+  {
+   "name": "coldFormedMembers-webSlope",
+   "edits": [
+    {
+     "collection": "coldFormedMembers",
+     "row": "cf-1",
+     "set": {
+      "webSlope": 0.0
+     }
+    }
+   ],
+   "path": "coldFormedMembers[id=cf-1].webSlope",
+   "label": {"en": "web slope φ", "de": "Stegneigung φ"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-3.section.fe.cf-1"
+   ]
+  },
+  {
+   "name": "coldFormedMembers-oppositeFlangeWidth",
+   "edits": [
+    {
+     "collection": "coldFormedMembers",
+     "row": "cf-1",
+     "set": {
+      "oppositeFlangeWidth": 0.0
+     }
+    }
+   ],
+   "path": "coldFormedMembers[id=cf-1].oppositeFlangeWidth",
+   "label": {"en": "width of the opposite flange", "de": "Breite des Gegenflanschs"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-3.section.fe.cf-1"
+   ]
+  },
+  {
+   "name": "formingGains-usedYield",
+   "edits": [
+    {
+     "collection": "formingGains",
+     "row": "gain-1",
+     "set": {
+      "usedYield": 0.0
+     }
+    }
+   ],
+   "path": "formingGains[id=gain-1].usedYield",
+   "label": {"en": "yield strength used in the design", "de": "in der Bemessung angesetzte Streckgrenze"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-3.3.2.2.fya.gain-1"
+   ]
+  },
+  {
+   "name": "builtUpMembers-planes",
+   "edits": [
+    {
+     "collection": "builtUpMembers",
+     "row": "built-up-1",
+     "set": {
+      "planes": 0
+     }
+    }
+   ],
+   "path": "builtUpMembers[id=built-up-1].planes",
+   "label": {"en": "planes of lacing or battens n", "de": "Anzahl n der Verbände oder Bindeblechebenen"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-1.6.4.chord.built-up-1"
+   ]
+  },
+  {
+   "name": "towerLegs-crossingRate",
+   "edits": [
+    {
+     "collection": "towerLegs",
+     "row": "tw-1",
+     "set": {
+      "crossingRate": 0.0
+     }
+    }
+   ],
+   "path": "towerLegs[id=tw-1].crossingRate",
+   "label": {"en": "zero-crossing rate ν_0", "de": "Nulldurchgangsrate ν_0"},
+   "favourable": false,
+   "checks": [
+    "en1993.3-2.vortex.tw-1"
+   ]
+  },
+  {
+   "name": "towerLegs-designLife",
+   "edits": [
+    {
+     "collection": "towerLegs",
+     "row": "tw-1",
+     "set": {
+      "designLife": 0.0
+     }
+    }
+   ],
+   "path": "towerLegs[id=tw-1].designLife",
+   "label": {"en": "design life", "de": "Nutzungsdauer"},
+   "favourable": false,
+   "checks": [
+    "en1993.3-2.vortex.tw-1"
+   ]
+  },
+  {
+   "name": "towerLegs-meanWindSpeed",
+   "edits": [
+    {
+     "collection": "towerLegs",
+     "row": "tw-1",
+     "set": {
+      "meanWindSpeed": 0.0
+     }
+    }
+   ],
+   "path": "towerLegs[id=tw-1].meanWindSpeed",
+   "label": {"en": "mean wind speed", "de": "mittlere Windgeschwindigkeit"},
+   "favourable": false,
+   "checks": [
+    "en1993.3-2.vortex.tw-1"
+   ]
+  },
+  {
+   "name": "craneRunways-railRadius",
+   "edits": [
+    {
+     "collection": "craneRunways",
+     "row": "crane-1",
+     "set": {
+      "railRadius": 0.0
+     }
+    }
+   ],
+   "path": "craneRunways[id=crane-1].railRadius",
+   "label": {"en": "wheel radius r", "de": "Radhalbmesser r"},
+   "favourable": false,
+   "checks": [
+    "en1993.6.5.7.vm.crane-1"
+   ]
+  },
+  {
+   "name": "craneRunways-railContactWidth",
+   "edits": [
+    {
+     "collection": "craneRunways",
+     "row": "crane-1",
+     "set": {
+      "railContactWidth": 0.0
+     }
+    }
+   ],
+   "path": "craneRunways[id=crane-1].railContactWidth",
+   "label": {"en": "rail contact width b", "de": "Schienenkopfbreite b"},
+   "favourable": false,
+   "checks": [
+    "en1993.6.5.7.vm.crane-1"
+   ]
+  },
+  {
+   "name": "joints-category",
+   "edits": [
+    {
+     "collection": "joints",
+     "row": "joint-b1",
+     "set": {
+      "category": "B"
+     }
+    }
+   ],
+   "path": "joints[id=joint-b1].category",
+   "label": {"en": "connection category", "de": "Anschlusskategorie"},
+   "favourable": false,
+   "checks": [
+    "en1993.1-8.3.9.slip.joint-b1"
+   ]
+  },
+  {
+   "name": "jointRows-rowType",
+   "edits": [
+    {
+     "collection": "jointRows",
+     "row": "row-2",
+     "set": {
+      "rowType": "Inner"
+     }
+    }
+   ],
+   "path": "jointRows[id=row-2].rowType",
+   "label": {"en": "type of the bolt row", "de": "Art der Schraubenreihe"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-8.6.2.row.row-2",
+    "en1993.1-8.6.3.mj.joint-ep",
+    "en1993.1-8.6.2.comp.joint-ep"
+   ]
+  },
+  {
+   "name": "members-bucklingLengthY",
+   "edits": [
+    {
+     "collection": "members",
+     "row": "member-b1",
+     "set": {
+      "bucklingLengthY": 0.0
+     }
+    }
+   ],
+   "path": "members[id=member-b1].bucklingLengthY",
+   "label": {"en": "buckling length L_cr,y", "de": "Knicklänge L_cr,y"},
+   "favourable": true,
+   "checks": [
+    "en1993.5.3.2.bow.member-b1",
+    "en1993.1-2.nfi.fire-1",
+    "en1993.1-2.4.2.3.int.fire-1",
+    "en1993.3-1.tower.tw-1",
+    "en1993.1-1.6.4.chord.built-up-1"
+   ]
+  },
+  {
+   "name": "members-bucklingLengthZ",
+   "edits": [
+    {
+     "collection": "members",
+     "row": "member-b1",
+     "set": {
+      "bucklingLengthZ": 0.0
+     }
+    }
+   ],
+   "path": "members[id=member-b1].bucklingLengthZ",
+   "label": {"en": "buckling length L_cr,z", "de": "Knicklänge L_cr,z"},
+   "favourable": true,
+   "checks": [
+    "en1993.6.3.1.tf.member-b1",
+    "en1993.5.3.2.bow.member-b1",
+    "en1993.1-2.nfi.fire-1",
+    "en1993.1-2.4.2.3.int.fire-1",
+    "en1993.3-1.tower.tw-1",
+    "en1993.1-1.6.4.chord.built-up-1"
+   ]
+  },
+  {
+   "name": "members-ltbLength",
+   "edits": [
+    {
+     "collection": "members",
+     "row": "member-b1",
+     "set": {
+      "ltbLength": 0.0,
+      "ltbRestraintSpacing": 0.0
+     }
+    }
+   ],
+   "path": "members[id=member-b1].ltbLength",
+   "label": {"en": "distance of the lateral restraints", "de": "Abstand der seitlichen Halterungen"},
+   "favourable": true,
+   "checks": [
+    "en1993.6.3.2.3.rolled.member-b1",
+    "en1993.6.3.2.4.cf.member-b1",
+    "en1993.1-2.4.2.3.ltb.fire-1",
+    "en1993.1-2.4.2.3.int.fire-1"
+   ]
+  },
+  {
+   "name": "members-bucklingLengthZ-stainless",
+   "edits": [
+    {
+     "collection": "members",
+     "row": "member-ss",
+     "set": {
+      "bucklingLengthZ": 0.0
+     }
+    }
+   ],
+   "path": "members[id=member-ss].bucklingLengthZ",
+   "label": {"en": "buckling length L_cr,z", "de": "Knicklänge L_cr,z"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-4.5.5.member-ss",
+    "en1993.1-2.nfi.fire-ss"
+   ]
+  },
+  {
+   "name": "members-bucklingLengthZ-angle-leg",
+   "edits": [
+    {
+     "collection": "members",
+     "row": "member-tower-angle",
+     "set": {
+      "bucklingLengthZ": 0.0
+     }
+    }
+   ],
+   "path": "members[id=member-tower-angle].bucklingLengthZ",
+   "label": {"en": "buckling length L_cr,z", "de": "Knicklänge L_cr,z"},
+   "favourable": true,
+   "checks": [
+    "en1993.3-1.tower.tw-angle"
+   ]
+  },
+  {
+   "name": "members-bucklingLengthZ-general-method",
+   "edits": [
+    {
+     "collection": "members",
+     "row": "member-b1",
+     "set": {
+      "bucklingLengthZ": 0.0
+     }
+    },
+    {
+     "collection": "restraints",
+     "row": "restraint-1",
+     "set": {
+      "generalMethod": 1,
+      "designAxial": 100000.0
+     }
+    }
+   ],
+   "path": "members[id=member-b1].bucklingLengthZ",
+   "label": {"en": "buckling length L_cr,z", "de": "Knicklänge L_cr,z"},
+   "favourable": true,
+   "checks": [
+    "en1993.1-1.6.3.4.general.restraint-1"
+   ]
+  }
+ ],
+ "cautious": [
+  {
+   "name": "members-endMomentRatioPsi",
+   "edits": [
+    {
+     "collection": "members",
+     "row": "member-b1",
+     "set": {
+      "endMomentRatioPsi": 0.0
+     }
+    },
+    {
+     "collection": "memberActions",
+     "row": "act-b1-q",
+     "set": {
+      "action": {
+       "my": 155997.0
+      }
+     }
+    }
+   ],
+   "path": "members[id=member-b1].endMomentRatioPsi",
+   "label": {"en": "end moment ratio ψ", "de": "Randmomentenverhältnis ψ"},
+   "family": "en1993.6.3.3.intb",
+   "entity": "member-b1"
+  },
+  {
+   "name": "restraints-loadHeight",
+   "edits": [
+    {
+     "collection": "restraints",
+     "row": "restraint-1",
+     "set": {
+      "loadHeight": 0.0,
+      "designMoment": 290000.0
+     }
+    }
+   ],
+   "path": "restraints[id=restraint-1].loadHeight",
+   "label": {"en": "height z_g of the load above the shear centre", "de": "Höhe z_g der Last über dem Schubmittelpunkt"},
+   "family": "en1993.1-1.6.3.2.mcrfe.",
+   "entity": "restraint-1"
+  },
+  {
+   "name": "coldFormedMembers-psi",
+   "edits": [
+    {
+     "collection": "coldFormedMembers",
+     "row": "cf-1",
+     "set": {
+      "psi": 0.0,
+      "bBar": 0.19,
+      "thickness": 0.002
+     }
+    }
+   ],
+   "path": "coldFormedMembers[id=cf-1].psi",
+   "label": {"en": "stress ratio ψ of the plate", "de": "Spannungsverhältnis ψ der Platte"},
+   "family": "en1993.1-3.cf.",
+   "entity": "cf-1"
+  },
+  {
+   "name": "members-radiationShift",
+   "edits": [
+    {
+     "collection": "materials",
+     "row": "mat-s355",
+     "set": {
+      "subgrade": "JR"
+     }
+    }
+   ],
+   "path": "members[id=member-b1].radiationShift",
+   "label": {"en": "radiation loss ΔT_r", "de": "Strahlungsverlust ΔT_r"},
+   "family": "en1993.1-10.t.",
+   "entity": "member-b1"
+  }
+ ],
+ "words": {
+  "joints.boltClass": [
+   "4.6",
+   "5.6",
+   "8.8",
+   "10.9"
+  ],
+  "jointRows.boltClass": [
+   "4.6",
+   "5.6",
+   "8.8",
+   "10.9"
+  ],
+  "jointPlates.boltClass": [
+   "4.6",
+   "5.6",
+   "8.8",
+   "10.9"
+  ],
+  "foundationBlocks.anchorClass": [
+   "4.6",
+   "5.6",
+   "8.8",
+   "10.9"
+  ],
+  "jointPlates.role": [
+   "finPlate",
+   "flangeCover",
+   "webCover"
+  ],
+  "loadCases.category": [
+   "self",
+   "office",
+   "shopping",
+   "wind",
+   "snow"
+  ]
+ },
+ "alike": [
+  {
+   "field": "loadCases.kind",
+   "values": [
+    "Imposed",
+    "Wind",
+    "Snow"
+   ],
+   "en": "All are variable actions; the factors come from the category.",
+   "de": "Alle sind veränderliche Einwirkungen; die Beiwerte folgen aus der Kategorie."
+  },
+  {
+   "field": "members.stainlessForming",
+   "values": [
+    "ColdFormedOpen",
+    "Hollow"
+   ],
+   "en": "Both take the same buckling curve.",
+   "de": "Beide haben dieselbe Knicklinie."
+  },
+  {
+   "field": "members.memberType",
+   "values": [
+    "Beam",
+    "Brace",
+    "Tie"
+   ],
+   "en": "The type names the member; its forces decide which checks it gets, so that no type hides one.",
+   "de": "Die Art benennt den Stab; seine Kräfte entscheiden über die Nachweise, damit keine Art einen verbirgt."
+  },
+  {
+   "field": "members.memberType",
+   "values": [
+    "Column",
+    "BeamColumn"
+   ],
+   "en": "The type names the member; its forces decide which checks it gets, so that no type hides one.",
+   "de": "Die Art benennt den Stab; seine Kräfte entscheiden über die Nachweise, damit keine Art einen verbirgt."
+  }
+ ],
+ "boltAreas": [
+  {
+   "diameter": 16.0,
+   "area": 157.0,
+   "standard": true
+  },
+  {
+   "diameter": 20.0,
+   "area": 245.0,
+   "standard": true
+  },
+  {
+   "diameter": 36.0,
+   "area": 817.0,
+   "standard": true
+  },
+  {
+   "diameter": 15.6,
+   "area": 141.123187395125,
+   "standard": false
+  },
+  {
+   "diameter": 16.4,
+   "area": 155.96849310401385,
+   "standard": false
+  },
+  {
+   "diameter": 19.5,
+   "area": 220.50498030488282,
+   "standard": false
+  },
+  {
+   "diameter": 8.0,
+   "area": 37.11326427222222,
+   "standard": false
+  }
+ ]
+}

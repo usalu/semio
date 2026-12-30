@@ -34,7 +34,12 @@ export function attachWgpuDownloadDelivery(handle: WgpuPluginHandle): void {
         if (item.effect.tag !== "download-media-export" || !item.effect.val || typeof item.effect.val !== "object") throw new Error("wgpu-download.effect-invalid");
         const value = item.effect.val as { filename?: unknown; mimeType?: unknown; data?: unknown; encoding?: unknown };
         if (typeof value.filename !== "string" || typeof value.mimeType !== "string" || typeof value.data !== "string" || typeof value.encoding !== "string" || value.data !== String(item.operation)) throw new Error("wgpu-download.effect-invalid");
-        await drainSegmentedMediaExport(value.filename, value.mimeType, value.data, value.encoding, operation => handle.takeSegmentedDownloadChunk(item.instanceId, operation), {
+        let drained = false;
+        await drainSegmentedMediaExport(value.filename, value.mimeType, value.data, value.encoding, async operation => {
+          const chunk = await handle.takeSegmentedDownloadChunk(item.instanceId, operation);
+          drained = chunk === undefined;
+          return chunk;
+        }, {
           signal: bootAbort.signal,
           sinkFactory: async (filename, mimeType) => {
             const token = Number(await invoke({ op: "segmented-download-begin", filename, mimeType }));
@@ -45,6 +50,12 @@ export function attachWgpuDownloadDelivery(handle: WgpuPluginHandle): void {
               abort: async () => { await invoke({ op: "segmented-download-abort", token }).catch(() => {}); },
             };
           },
+        }).catch(async error => {
+          if (!drained) {
+            try { await handle.retireSegmentedDownload(item.instanceId, item.operation); }
+            catch (retirement) { throw new AggregateError([error, retirement], "wgpu-download.retirement-failed"); }
+          }
+          throw error;
         });
         pending.shift();
       }
@@ -52,12 +63,12 @@ export function attachWgpuDownloadDelivery(handle: WgpuPluginHandle): void {
       if (!bootAbort.signal.aborted) requestFault("wgpu-download-failed", error instanceof Error ? error.message : String(error));
     } finally { pumping = false; }
   };
-  const unsubscribe = handle.subscribeWgpuDownloads(instanceId => {
+  handle.subscribeWgpuDownloads(instanceId => {
+    if (bootAbort.signal.aborted) return;
     if (!ready.has(instanceId) && ready.size >= 32) { requestFault("wgpu-download-capacity", "download owner queue is full"); return; }
     ready.add(instanceId);
     const task = pump();
     active.add(task);
     void task.finally(() => active.delete(task));
   });
-  bootAbort.signal.addEventListener("abort", unsubscribe, { once: true });
 }

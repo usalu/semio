@@ -173,6 +173,7 @@ pub async fn reactor_native_lifecycle_finish(runtime: &semio_plugin_reactor_life
 pub struct SingleDocumentApp;
 
 impl ArtifactApp for SingleDocumentApp {
+    fn parent_replay_probe_factory()->Option<store::ParentReplayProbeFactory<Self::Snapshot,Self::Mutation>>{Some(store::ParentReplayProbeFactory::native())}
     const APP_ID: &'static str = "s.test.single-document@1/*#editor";
     const DOCUMENT_SCHEMA: &'static str = "semio.test.single-document/v1";
     const DIALECT: Dialect = Dialect { artifact_kind: "s.test.single-document", standard: StandardId("1"), subset: SubsetId::ANY };

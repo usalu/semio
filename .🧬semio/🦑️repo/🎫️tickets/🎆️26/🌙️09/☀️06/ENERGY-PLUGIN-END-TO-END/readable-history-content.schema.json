@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["case", "text", "forwardOperations", "expectedBeyond"],
+  "properties": {
+    "case": { "const": "operation-binary-contains-id-like-text" },
+    "text": { "type": "string", "minLength": 1 },
+    "forwardOperations": { "const": 1 },
+    "expectedBeyond": { "const": false }
+  }
+}

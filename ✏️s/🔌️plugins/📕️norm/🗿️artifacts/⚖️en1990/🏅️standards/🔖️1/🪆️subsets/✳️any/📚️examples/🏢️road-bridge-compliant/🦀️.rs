@@ -1,4 +1,4 @@
-//! 📚️ Example `road-bridge-compliant` — CC2 road bridge with Annex A2.4 SLS within limits.
+//! 📚️ Example `road-bridge-compliant` — CC2 rail bridge with Annex A2.4 SLS within limits.
 
 use semio_plugin::ExampleSource;
 use semio_ui_locale::LocalizedLabel;
@@ -45,6 +45,10 @@ pub fn reference_snapshot() -> semio_s_artifact_norm_en1990_model::En1990Snapsho
             label_de: "Hauptfahrbahn D1".into(),
             rd_str: 400_000.0,
             rd_geo: 400_000.0,
+            rd_str_accidental: 0.0,
+            rd_geo_accidental: 0.0,
+            rd_str_seismic: 0.0,
+            rd_geo_seismic: 0.0,
             rd_equ_stab: 300_000.0,
             rd_equ_destab: 250_000.0,
             rd_fat: 0.0,

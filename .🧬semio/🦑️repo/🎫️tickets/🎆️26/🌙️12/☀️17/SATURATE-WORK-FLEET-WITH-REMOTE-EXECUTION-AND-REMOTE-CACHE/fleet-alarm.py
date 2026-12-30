@@ -49,7 +49,7 @@ def workers():
         try:
             m=json.load(open(os.path.dirname(p)+'/memory.json'))
             events=max([x['megabytes'] for x in (m.get('others') or [])+(m.get('daemons') or []) if 'fseventsd' in x.get('command',x.get('name',''))] or [0]) if time.time()-m['atMs']/1000<300 else 0
-            tell(name+' file events','fseventsd OVER 2 GB, may be deaf' if events>(1500 if 'OVER' in last.get(name+' file events','') else 2000) else 'ok')
+            tell(name+' file events','fseventsd OVER 4 GB, may be deaf' if events>(3000 if 'OVER' in last.get(name+' file events','') else 4000) else 'ok')
             if m.get('level')=='danger' and time.time()-m['atMs']/1000<300:since.setdefault(name,time.time());calm.pop(name,None)
             else:calm.setdefault(name,time.time())
             if name in calm and time.time()-calm[name]>120:since.pop(name,None)

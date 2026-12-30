@@ -1,0 +1,10 @@
+[
+  {
+    "ownerExit": "close",
+    "receipt": "committed before contention"
+  },
+  {
+    "ownerExit": "kill",
+    "receipt": "committed before interruption"
+  }
+]

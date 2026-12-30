@@ -1,0 +1,44 @@
+[
+  {
+    "stage": "host",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts",
+    "before": "3bc110b5a831a6f47a17a070fe2e17bdf7af3be8ea1835872a7b2bc9f5001f36",
+    "after": "c286029938f86612a710c9b9185cd539c4e6ce0947496ce0f995a244e805e383",
+    "source": "object"
+  },
+  {
+    "stage": "host",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/⌨️registers-and-context-menu/🟦️.tsx",
+    "before": "451f81455f83722786da73563d0e2d83fb745b04b1b55853bbea768f26f8ad75",
+    "after": "f55459f1d982401b21d5dc0a698a5ad04c2fa042e6abc1636c0e5b50ffa2d3e4",
+    "source": "object"
+  },
+  {
+    "stage": "host",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🟦️.tsx",
+    "before": "c1d7d30bc02032ef3d8c0c59642a65bbdeaaf32ead3a7c37cf51d93b822483ce",
+    "after": "adecbc82d9654a29055512967e016702586906c842f6a40e92b2873a831d3f51",
+    "source": "object"
+  },
+  {
+    "stage": "host",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx",
+    "before": "cc3ec515b9afed5fd371932b74639baf8d33c0257b01b849024f28ee7b257e99",
+    "after": "65e3a1901dade33feb714c6341ab9cb4fd598733949863d84a90ecfc211b53f9",
+    "source": "object"
+  },
+  {
+    "stage": "host",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🟦️.tsx",
+    "before": "f33336a002d989e97385ff76646f9146b47c18e6a3727b56ea069b310ca8850d",
+    "after": "22fd9576e7719a88b5d7d5cede7bbfddbab9094de9a67b4fa6af126559ad6918",
+    "source": "object"
+  },
+  {
+    "stage": "host",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️panel-exclusivity/🟦️.ts",
+    "before": "386d1bac05357946c7e7b01131187ec04b81c7406d4fe210f622bc5ba142cdc3",
+    "after": "0f685353bf18848892c7dd710707dfa7c63cb28a7588adeb2e03c6491c4dbe23",
+    "source": "object"
+  }
+]

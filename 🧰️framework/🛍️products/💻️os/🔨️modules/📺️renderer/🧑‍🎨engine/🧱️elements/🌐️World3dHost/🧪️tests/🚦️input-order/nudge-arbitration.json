@@ -1,0 +1,26 @@
+[
+  {
+    "bound": true,
+    "prevented": false,
+    "composing": false,
+    "eligible": false
+  },
+  {
+    "bound": false,
+    "prevented": true,
+    "composing": false,
+    "eligible": false
+  },
+  {
+    "bound": false,
+    "prevented": false,
+    "composing": true,
+    "eligible": false
+  },
+  {
+    "bound": false,
+    "prevented": false,
+    "composing": false,
+    "eligible": true
+  }
+]

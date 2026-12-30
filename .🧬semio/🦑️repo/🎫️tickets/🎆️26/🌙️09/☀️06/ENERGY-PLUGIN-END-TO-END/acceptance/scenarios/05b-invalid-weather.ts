@@ -1,6 +1,7 @@
 /** 🌦️ A refused EPW does not replace the selected source or the edited model. */
 import {join} from "node:path";
 import {boot, choose, execute, fill, panel, select, shows, text, until, weather, type Context, type Scenario} from "../lib.ts";
+import {closeLibrary, currentDocumentId as readCurrentDocumentId} from "../document-library.ts";
 import {download, menu} from "../files.ts";
 import {load} from "./90-weather.ts";
 
@@ -12,11 +13,8 @@ const entry = (context: Context) => context.page.getByRole("button", {name: /^(I
 
 async function currentDocumentId(context: Context): Promise<string | null> {
   if (!await menu(context, "file", /^Recent Documents/u)) return null;
-  const dialog = context.page.locator('[data-semio-documents][role="dialog"]');
-  const current = dialog.locator('[data-document-open][aria-current="true"]').first();
-  const found = await until(() => current.getAttribute("data-document-open").catch(() => null), 30_000, 200);
-  await context.page.keyboard.press("Escape");
-  return found?.value ?? null;
+  const found = await until(() => readCurrentDocumentId(context), 30_000, 200);
+  return await closeLibrary(context) ? found?.value ?? null : null;
 }
 
 async function snapshot(context: Context): Promise<{model: string; weather: string} | null> {

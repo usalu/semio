@@ -1,0 +1,5 @@
+# Draw claims integration ownership
+
+The previous baseline was 4,079/4,000 active host-test lines. Declared the existing claims law as the package integration test named claims, removed its inclusion from the library unit, and referenced the already-public extension guest through the package. Its only test runs in its own executable, with a process-local drawing store, so its former library-test process lock no longer coordinates other tests. The neutral fixture and assertions are unchanged. Production code is unchanged.
+
+Narrow repo limits on the library entry passed with 3,974/4,000 active lines, with a near-limit warning; checking the manifest and claims source also exited zero. The claims integration Cargo test remained pending and its request was cancelled to prioritize the active pinned builds; it has no Rust verdict. Host capacity status reported five requests waiting and minus 1,555 MiB headroom. The existing bounded third-party geometry oracle then passed through repo tools exec --light bun: 2 tests, 0 failures. It checks the Draw geometry fixture, not the separate claims fixture, and does not establish a claims execution verdict.

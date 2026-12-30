@@ -1,0 +1,95 @@
+--- a/native.rs	2026-12-22 15:46:32
++++ b/native.rs	2026-12-22 15:46:43
+@@ -3,6 +3,8 @@
+ 
+ #[path = "⚖️law/🦀️.rs"]
+ pub(crate) mod law;
++#[path = "🤝️join/🦀️.rs"]
++mod join;
+ 
+ use super::{atomic_write, run_record, script_runtime, version};
+ use crate::repo_cli::{build_queries::current_plan::direct_grant, host_capacity};
+@@ -109,7 +111,6 @@
+     let session = semio_framework_agent_sessions::scheduled_session(&root, &env, semio_framework_repo_workspace::spawn_command).ok()?;
+     let executable = std::env::current_exe().ok()?;
+     let began = Instant::now();
+-    let since = SystemTime::now();
+     let mut record = run_record::Run::start_build(&root, args, &env);
+     say(&mut record, &law::text(language, "live", &[]));
+     say(&mut record, &law::text(language, "run.start", &[("index", "1"), ("total", "1"), ("file", &route.file), ("mode", "cargo"), ("suite", &route.suite)]));
+@@ -118,6 +119,8 @@
+     let inherited = law::protocol("stretch").as_str().and_then(env).and_then(|value| value.parse().ok());
+     let stretch = law::stretch_basis_points(inherited, semio_framework_capacity_sampling::profile::load(), std::thread::available_parallelism().map_or(1, |cores| cores.get()));
+     let execution = (route.execution_ms.saturating_mul(stretch) / 10_000).min(preparation);
++    let mut attempt = |record: &mut Option<run_record::Run>, cancelled: &(dyn Fn() -> bool + Sync)| -> join::Finished {
++    let since = SystemTime::now();
+     let holder = Mutex::new(String::new());
+     let admitted = Mutex::new(None::<Duration>);
+     let mut ran = None::<(i32, Option<(u64, u64)>, u64, String, Vec<Unit>)>;
+@@ -128,7 +131,7 @@
+         waiting: &law::text(language, "waiting", &[]), workers: &Value::Null, deadline: rules["capacityWaitMs"].as_u64().map(|wait| Instant::now() + Duration::from_millis(wait)),
+         learned: law::protocol("learnedClass").as_str().map(str::to_owned), shape: Some(&shape) };
+     let write = |line: &str| { eprintln!("{line}"); if let Ok(mut last) = holder.lock() { *last = line.to_owned(); } };
+-    let ended = direct_grant::held(ask, &env, &cancelled, &write, |prepare, stopped| {
++    let ended = direct_grant::held(ask, &env, cancelled, &write, |prepare, stopped| {
+         let started = Instant::now();
+         if let Ok(mut at) = admitted.lock() { *at = Some(began.elapsed()); }
+         let mut command = Command::new(&executable);
+@@ -143,7 +146,7 @@
+         if let Some(record) = record.as_ref() { record.command_environment(&mut command); }
+         if let Err(code) = prepare(&mut command) { return Ok(code); }
+         let phases = Phases::new(Duration::from_millis(preparation), Duration::from_millis(execution)).ok_or_else(|| io::Error::other("cargo phases"))?;
+-        let watched = Mutex::new(Watched { phases, live: law::Live::default(), units: Vec::new(), record: &mut record });
++        let watched = Mutex::new(Watched { phases, live: law::Live::default(), units: Vec::new(), record: &mut *record });
+         let halt = || stopped() || watched.lock().is_ok_and(|mut watched| watched.phases.check(started.elapsed()));
+         let done = tool_process::stream_combined(command, None, Some(&halt), || {}, |bytes| {
+             if let Ok(mut watched) = watched.lock() { watched.take(&root, started.elapsed(), bytes); }
+@@ -157,9 +160,8 @@
+     });
+     let _ = std::fs::remove_dir_all(&artifacts);
+     if ran.is_none() && !cancelled() && ended.as_ref().is_err_and(|error| error.kind() != io::ErrorKind::TimedOut) {
+-        if let Err(error) = &ended { say(&mut record, &error.to_string()); }
+-        if let Some(record) = record.take() { record.finish(2); }
+-        return Some(2);
++        if let Err(error) = &ended { say(record, &error.to_string()); }
++        return join::Finished::bare(2);
+     }
+     let waited = admitted.lock().ok().and_then(|at| *at).unwrap_or_else(|| began.elapsed());
+     let stopped = match &ended { Ok(code) => *code, Err(error) if error.kind() == io::ErrorKind::TimedOut => 1, Err(_) => 2 };
+@@ -176,21 +178,24 @@
+         _ => String::new(),
+     };
+     let Some(row) = law::row(language, &route, outcome, &measured, &output, &why, &changed) else {
+-        say(&mut record, &law::text(language, "run.cancelled", &[]));
+-        if let Some(record) = record.take() { record.finish(130); }
+-        return Some(130);
++        say(record, &law::text(language, "run.cancelled", &[]));
++        return join::Finished::bare(130);
+     };
+     let document = law::document(row, began.elapsed().as_millis() as u64, call.bail);
+-    if !changed.is_empty() { say(&mut record, &law::changed_line(language, &route.file, &changed)); }
+-    let mut code = document.exit();
+-    let delivered = if call.json {
+-        let json = serde_json::to_string_pretty(&document).ok()?;
+-        match env(rules["result"]["variable"].as_str()?).filter(|value| !value.is_empty()).map(PathBuf::from) {
+-            Some(path) => path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| atomic_write::write_text_atomic(&path, &json, &cancelled).map(|_| ())),
++    if !changed.is_empty() { say(record, &law::changed_line(language, &route.file, &changed)); }
++    let human = ["en", "de"].into_iter().map(|language| (language.to_owned(), document.render(language))).collect();
++    let exit = document.exit();
++    join::Finished { exit, shareable: changed.is_empty() && matches!(exit, 0 | 1), json: serde_json::to_string_pretty(&document).ok(), human }
++    };
++    let finished = join::shared(&root, &env, &route.file, &route.arguments, language, &cancelled, &mut record, &mut attempt);
++    let mut code = finished.exit;
++    let delivered = match &finished.json {
++        None => Ok(()),
++        Some(json) if call.json => match env(law::rules()["result"]["variable"].as_str()?).filter(|value| !value.is_empty()).map(PathBuf::from) {
++            Some(path) => path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| atomic_write::write_text_atomic(&path, json, &cancelled).map(|_| ())),
+             None => writeln!(io::stdout().lock(), "{json}"),
+-        }
+-    } else {
+-        writeln!(io::stdout().lock(), "{}", document.render(language))
++        },
++        Some(_) => writeln!(io::stdout().lock(), "{}", finished.human.get(language).map_or("", String::as_str)),
+     };
+     if delivered.is_err() { code = 1; }
+     if let Some(record) = record.take() { record.finish(code); }

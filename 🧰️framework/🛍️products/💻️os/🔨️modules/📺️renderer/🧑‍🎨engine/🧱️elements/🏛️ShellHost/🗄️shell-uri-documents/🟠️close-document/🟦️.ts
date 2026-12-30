@@ -33,12 +33,13 @@ import { tellSyncAttachFailureV1 } from "../../🧱️built-node-stores/🟦️.
 import type { ShellCoreAfterApplyHostEffects } from "../../⚡️host-effects/🟦️.ts";
 import type { useScopeState } from "../🔶️scope/🟦️.ts";
 import type { useOpenDocument } from "../🔸️open-document/🟦️.ts";
+import { closeVerifiedFolderV1 } from "./🛑️folder-close.ts";
 import { releaseSessionBytesV1 } from "./🧹️release.ts";
 
 /** 🟡 Builds closeDocument, localFolderBindings, setLocalFolderBindings, rememberLocalFolder of useShellUriAndDocuments. */
 export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, cancelSpaceArtifactCreationsForRuntime, backboneWorkerRef, backgroundSpaceIndexSessionsRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, socketActorReadyRef, inferencePortOpeningRef, inferencePortOwnerRef, inferencePortAuthorityRef, inferencePortEpochRef, dispatch, retireDocumentAttachment, localDocumentOwnerRegistry, liveDialogRef, closeOwnedDialog, core, tutorialDrivenRef, retireBrowserActorUi, rebootstrapDiscardedSessionsRef, setInferenceHistoryByRuntimeKey, setPresencePeersByRuntimeKey, setBootstrapUiByDocument, setExecutionTargetUiByDocument, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, closeDocumentRef, scope, resolveSyncTargetSession, loadedPlugins, showTransientNoticeRef, openDocument, syncBackboneUri }: { readonly shellStateRef: ShellCoreAfterApplyHostEffects["shellStateRef"] } & Pick<ReturnType<typeof useScopeState>, "openDocumentSessionsRef" | "cancelSpaceArtifactCreationsForRuntime" | "backboneWorkerRef" | "backgroundSpaceIndexSessionsRef" | "setSpaceArtifactCreationCatalog" | "setSpaceArtifactCreationCatalogUi" | "socketActorReadyRef" | "inferencePortOpeningRef" | "inferencePortOwnerRef" | "inferencePortAuthorityRef" | "inferencePortEpochRef" | "dispatch" | "retireDocumentAttachment" | "localDocumentOwnerRegistry" | "liveDialogRef" | "closeOwnedDialog" | "tutorialDrivenRef" | "retireBrowserActorUi" | "rebootstrapDiscardedSessionsRef" | "setInferenceHistoryByRuntimeKey" | "setPresencePeersByRuntimeKey" | "setBootstrapUiByDocument" | "setExecutionTargetUiByDocument" | "directoryScopedOwnersRef" | "spaceDirectoryHistoriesRef" | "closeDocumentRef" | "scope" | "resolveSyncTargetSession" | "loadedPlugins" | "showTransientNoticeRef" | "syncBackboneUri"> & { readonly core: ShellCoreAfterApplyHostEffects } & Pick<ReturnType<typeof useOpenDocument>, "openDocument">) {
   const discardedDocumentsRef = useRef(new Set<string>());
-  const closeDocument = useCallback((runtimeKey: string, clientInstanceId?: string) => {
+  const closeDocument = useCallback((runtimeKey: string, clientInstanceId?: string, workerClosed = false, recoveringBinding?: Extract<PersistenceBinding, { kind: "browser" }>) => {
     const entry = openDocumentSessionsRef.current.get(runtimeKey);
     if (!entry) return;
     if (clientInstanceId !== undefined && entry.clientInstanceId !== clientInstanceId) return;
@@ -111,8 +112,11 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
     }
     if (discardedDocumentsRef.current.delete(runtimeKey)) backboneWorkerRef.current?.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "discardUnsaved" } }) });
     const request: BackboneWorkerRequest = { kind: "close", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }) };
-    backboneWorkerRef.current?.postMessage({ wire: encodeBackboneWorkerRequest(request) });
-    for (const binding of entry.persistenceBindings) void core.documents.releaseBrowserDocumentBindingV1(binding).catch(error => console.warn("[os-shell] browser writer release failed", error));
+    if (!workerClosed) backboneWorkerRef.current?.postMessage({ wire: encodeBackboneWorkerRequest(request) });
+    for (const binding of entry.persistenceBindings) {
+      if (binding === recoveringBinding) continue;
+      void core.documents.releaseBrowserDocumentBindingV1(binding).catch(error => console.warn("[os-shell] browser writer release failed", error));
+    }
   }, [localDocumentOwnerRegistry, retireBrowserActorUi]);
   closeDocumentRef.current = closeDocument;
 
@@ -186,61 +190,88 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
   /** 🚪️ A person's close of a document: acknowledged-saved closes at once; otherwise the shell waits (bounded, cancellable) for the store to acknowledge, and asks before discarding when it cannot. */
   const requestCloseDocument = useCallback(async (runtimeKey: string, afterClose?: () => void): Promise<"close" | "stay"> => {
     const entry = openDocumentSessionsRef.current.get(runtimeKey);
-    const name = supersedeGateV1(core.sessionRef).documentName(localizedLabelTextV1(NEW_DOCUMENT_COMMAND_V1.untitled, core.scope.i18n.language ?? ""));
+    const name = supersedeGateV1(core.sessionRef).documentName(entry?.documentId ?? localizedLabelTextV1(NEW_DOCUMENT_COMMAND_V1.untitled, core.scope.i18n.language ?? ""));
+    const seal = entry?.persistenceBindings.some(binding => binding.kind === "folder") ? entry : null;
+    const ledger = core.sealedInstancesRef.current;
+    if (seal && ledger.sealed(seal.plugin, seal.session.pluginId, seal.session.instanceId)) return "stay";
     const abort = new AbortController();
     closeRequestRef.current?.abort();
     closeRequestRef.current = abort;
     const isCurrent = (): boolean => closeRequestRef.current === abort && openDocumentSessionsRef.current.get(runtimeKey) === entry;
-    const saved = (): SavedStateV1 => {
-      if (!isCurrent()) abort.abort();
-      const state = deriveSavedStateV1(shellStateRef.current.sync.syncStatusByDocumentId[runtimeKey] ?? null);
-      return entry !== undefined && state.kind === "unknown" ? { kind: "unsaved", pending: 0, failure: null } : state;
-    };
-    let discarded = false;
-    const decision = await guardDocumentCloseV1({
-      saved,
-      isCurrent,
-      signal: abort.signal,
-      flush: async (signal) => {
-        setClosePrompt({ runtimeKey, name, phase: "saving", failure: null, onKeep: () => abort.abort(), onRetry: () => undefined, onSaveFile: async () => false, onDiscard: () => undefined });
-        return awaitSavedV1({ saved, signal, timeoutMs: DOCUMENT_CLOSE_FLUSH_TIMEOUT_MS_V1 });
-      },
-      confirmDiscard: () => new Promise<boolean>((resolve) => {
-        const finish = (discard: boolean): void => { abort.signal.removeEventListener("abort", keep); discarded = discard; resolve(discard); };
-        const keep = (): void => finish(false);
-        if (abort.signal.aborted) return keep();
-        abort.signal.addEventListener("abort", keep, { once: true });
-        const state = saved();
-        if (abort.signal.aborted) return keep();
-        const ask = (failure: Readonly<{ code: string }> | null): void => setClosePrompt({
-          runtimeKey, name, phase: "confirm", failure, onKeep: () => finish(false), onDiscard: () => finish(true),
-          onSaveFile: async () => entry !== undefined && (await core.documentTransferRef.current.exportDocumentArchive({ handle: entry.plugin, target: entry.session })) === "saved",
-          onRetry: () => {
-            setClosePrompt({ runtimeKey, name, phase: "saving", failure: null, onKeep: () => finish(false), onRetry: () => undefined, onSaveFile: async () => false, onDiscard: () => undefined });
-            void entry?.persistence.published(false);
-            void awaitSavedV1({ saved, signal: abort.signal, timeoutMs: DOCUMENT_CLOSE_FLUSH_TIMEOUT_MS_V1 }).then(() => {
-              if (abort.signal.aborted) return;
-              const now = saved();
-              if (now.kind !== "saved") return ask(now.kind === "unsaved" ? now.failure : null);
+    const folder = seal !== null;
+    let workerClosed = false;
+    if (seal) ledger.seal(seal.plugin, seal.session.pluginId, seal.session.instanceId);
+    try {
+      const saved = (): SavedStateV1 => {
+        if (!isCurrent()) abort.abort();
+        if (workerClosed) return { kind: "saved" };
+        const state = deriveSavedStateV1(shellStateRef.current.sync.syncStatusByDocumentId[runtimeKey] ?? null);
+        return entry !== undefined && (state.kind === "unknown" || (folder && state.kind === "saved")) ? { kind: "unsaved", pending: 0, failure: null } : state;
+      };
+      const flush = async (signal: AbortSignal): Promise<"flushed" | "cancelled" | "failed"> => {
+        if (!folder || !entry) return awaitSavedV1({ saved, signal, timeoutMs: DOCUMENT_CLOSE_FLUSH_TIMEOUT_MS_V1 });
+        const { plugin: handle, session, clientInstanceId, documentId } = entry;
+        const worker = backboneWorkerRef.current;
+        if (!worker) return "failed";
+        const current = () => isCurrent() && !signal.aborted && backboneWorkerRef.current === worker;
+        const quiet = await quiesceSessionWorkV1(() => core.sessionWorkRef.current.pending(session.pluginId, session.instanceId));
+        if (!current()) return "cancelled";
+        if (!quiet.settled) return "failed";
+        await core.persistProgramDocumentRef.current({ handle, session, name }, signal, { runtimeKey, clientInstanceId, current });
+        if (!current()) return "cancelled";
+        const result = await closeVerifiedFolderV1(worker, { documentId, clientInstanceId, requestId: crypto.randomUUID(), ...(entry.scope ? { spaceId: entry.scope.spaceId } : {}) }, current, signal, DOCUMENT_CLOSE_FLUSH_TIMEOUT_MS_V1);
+        workerClosed = result === "closed" && backboneWorkerRef.current === worker;
+        return workerClosed ? "flushed" : result === "cancelled" ? "cancelled" : "failed";
+      };
+      let discarded = false;
+      const decision = await guardDocumentCloseV1({
+        saved,
+        isCurrent,
+        signal: abort.signal,
+        flush: async (signal) => {
+          setClosePrompt({ runtimeKey, name, phase: "saving", failure: null, onKeep: () => abort.abort(), onRetry: () => undefined, onSaveFile: async () => false, onDiscard: () => undefined });
+          return flush(signal);
+        },
+        confirmDiscard: () => new Promise<boolean>((resolve) => {
+          const finish = (discard: boolean): void => { abort.signal.removeEventListener("abort", keep); discarded = discard; resolve(discard); };
+          const keep = (): void => finish(false);
+          if (abort.signal.aborted) return keep();
+          abort.signal.addEventListener("abort", keep, { once: true });
+          const state = saved();
+          if (abort.signal.aborted) return keep();
+          const ask = (failure: Readonly<{ code: string }> | null): void => setClosePrompt({
+            runtimeKey, name, phase: "confirm", failure, onKeep: () => finish(false), onDiscard: () => finish(true),
+            onSaveFile: async (signal) => entry !== undefined && (await core.documentTransferRef.current.exportDocumentArchive({ handle: entry.plugin, target: entry.session, signal })) === "saved",
+            onRetry: () => {
               abort.signal.removeEventListener("abort", keep);
-              resolve(true);
-            });
-          },
-        });
-        ask(state.kind === "unsaved" ? state.failure : null);
-      }),
-    });
-    if (closeRequestRef.current !== abort) return "stay";
-    const stillOwned = openDocumentSessionsRef.current.get(runtimeKey) === entry;
-    closeRequestRef.current = null;
-    setClosePrompt(null);
-    if (!stillOwned) return "stay";
-    if (decision === "close") {
+              setClosePrompt({ runtimeKey, name, phase: "saving", failure: null, onKeep: () => abort.abort(), onRetry: () => undefined, onSaveFile: async () => false, onDiscard: () => undefined });
+              if (!folder) void entry?.persistence.published(false);
+              void flush(abort.signal).catch(() => "failed").then(() => {
+                const now = saved();
+                if (abort.signal.aborted) return keep();
+                if (now.kind === "saved") return resolve(true);
+                abort.signal.addEventListener("abort", keep, { once: true });
+                ask(now.kind === "unsaved" ? now.failure : null);
+              });
+            },
+          });
+          ask(state.kind === "unsaved" ? state.failure : null);
+        }),
+      });
+      const foreground = closeRequestRef.current === abort;
+      if (foreground) {
+        closeRequestRef.current = null;
+        setClosePrompt(null);
+      }
+      if (openDocumentSessionsRef.current.get(runtimeKey) !== entry) return "stay";
+      if (!workerClosed && (!foreground || decision !== "close")) return "stay";
       if (discarded) discardedDocumentsRef.current.add(runtimeKey);
-      closeDocument(runtimeKey, entry?.clientInstanceId);
-      afterClose?.();
+      closeDocument(runtimeKey, entry?.clientInstanceId, workerClosed);
+      if (foreground) afterClose?.();
+      return "close";
+    } finally {
+      if (seal) ledger.unseal(seal.plugin, seal.session.pluginId, seal.session.instanceId);
     }
-    return decision;
   }, [closeDocument]);
 
   const trackRetirement = useCallback(<T,>(work: () => Promise<T>): Promise<T> => {
@@ -288,7 +319,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
           const runtimeKey = owner.session.pluginId + "#" + owner.session.instanceId, name = supersedeGateV1(core.sessionRef).documentName(owner.name);
           const ask = (cause: unknown): void => setClosePrompt({
             runtimeKey, name, phase: "confirm", failure: { code: cause instanceof Error ? cause.message : "program-retirement.persistence-failed" }, onKeep: keep, onDiscard: () => finish(true),
-            onSaveFile: async () => (await core.documentTransferRef.current.exportDocumentArchive({ handle: owner.handle, target: owner.session })) === "saved",
+            onSaveFile: async (signal) => (await core.documentTransferRef.current.exportDocumentArchive({ handle: owner.handle, target: owner.session, signal })) === "saved",
             onRetry: () => {
               setClosePrompt({ runtimeKey, name, phase: "saving", failure: null, onKeep: keep, onRetry: () => undefined, onSaveFile: async () => false, onDiscard: () => undefined });
               void (work?.persist ?? core.persistProgramDocumentRef.current)(owner, signal).then(() => finish(true), (error: unknown) => { if (!signal.aborted) ask(error); });

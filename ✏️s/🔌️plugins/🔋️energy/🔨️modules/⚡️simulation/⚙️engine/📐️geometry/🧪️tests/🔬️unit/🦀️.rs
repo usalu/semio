@@ -49,3 +49,18 @@ fn identity_transform_preserves_vertices() {
     let out = transform_vertices(&verts, Mat4::identity());
     assert!((out[0][0] - 1.0).abs() < 1e-5);
 }
+
+#[test]
+fn triangle_fan_area_preserves_precision_and_fan_magnitudes() {
+    let cases: &[(&str, &[[f64; 3]], f64)] = &[
+        ("large-origin-rectangle", &[[1000000000.0, 1000000000.0, 1000000000.0], [1000000000.5, 1000000000.0, 1000000000.0], [1000000000.5, 1000000002.0, 1000000000.0], [1000000000.0, 1000000002.0, 1000000000.0]], 1.0),
+        ("origin-rectangle", &[[0.0, 0.0, 0.0], [0.5, 0.0, 0.0], [0.5, 2.0, 0.0], [0.0, 2.0, 0.0]], 1.0),
+        ("concave-notch", &[[0.0, 0.0, 0.0], [3.0, 0.0, 0.0], [3.0, 3.0, 0.0], [2.0, 3.0, 0.0], [2.0, 1.0, 0.0], [1.0, 1.0, 0.0], [1.0, 3.0, 0.0], [0.0, 3.0, 0.0]], 11.0),
+        ("nonplanar", &[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 1.0], [0.0, 1.0, 0.0]], 1.4142135623730951),
+        ("two-vertices", &[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]], 0.0),
+    ];
+    for (name, vertices, expected) in cases {
+        let actual = surface_area_m2(vertices);
+        assert!((actual - *expected).abs() < 1e-12, "{name}: {actual} != {expected}");
+    }
+}

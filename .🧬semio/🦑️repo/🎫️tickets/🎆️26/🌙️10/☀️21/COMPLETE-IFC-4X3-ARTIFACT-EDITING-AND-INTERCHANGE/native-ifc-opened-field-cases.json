@@ -1,0 +1,92 @@
+[
+  {
+    "id": "editor",
+    "mutation": "none",
+    "accepted": true
+  },
+  {
+    "id": "viewer",
+    "mutation": "viewer",
+    "accepted": false
+  },
+  {
+    "id": "foreign-document",
+    "mutation": "document",
+    "accepted": false
+  },
+  {
+    "id": "foreign-space",
+    "mutation": "space",
+    "accepted": false
+  },
+  {
+    "id": "foreign-instance",
+    "mutation": "instance",
+    "accepted": false
+  },
+  {
+    "id": "foreign-window",
+    "mutation": "window",
+    "accepted": false
+  },
+  {
+    "id": "foreign-kind",
+    "mutation": "kind",
+    "accepted": false
+  },
+  {
+    "id": "not-tree",
+    "mutation": "tree",
+    "accepted": false
+  },
+  {
+    "id": "non-details-key",
+    "mutation": "key",
+    "accepted": false
+  },
+  {
+    "id": "password",
+    "mutation": "password",
+    "accepted": false
+  },
+  {
+    "id": "readonly",
+    "mutation": "readonly",
+    "accepted": false
+  },
+  {
+    "id": "disabled",
+    "mutation": "disabled",
+    "accepted": false
+  },
+  {
+    "id": "aria-disabled",
+    "mutation": "aria-disabled",
+    "accepted": false
+  },
+  {
+    "id": "stale-preimage",
+    "mutation": "preimage",
+    "accepted": false
+  },
+  {
+    "id": "duplicate",
+    "mutation": "duplicate",
+    "accepted": false
+  },
+  {
+    "id": "overlong",
+    "mutation": "overlong",
+    "accepted": false
+  },
+  {
+    "id": "utf8-limit",
+    "mutation": "utf8",
+    "accepted": false
+  },
+  {
+    "id": "cancelled",
+    "mutation": "cancelled",
+    "accepted": false
+  }
+]

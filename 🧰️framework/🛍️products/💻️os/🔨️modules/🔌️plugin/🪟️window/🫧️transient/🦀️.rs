@@ -322,6 +322,7 @@ pub trait ErasedWindowTransientStoreOwner: Send {
     fn capture(&mut self, window_id: &str, document_generation: u64) -> Result<WindowTransientAuthority, Fault>;
     fn capture_original_header(&mut self,window_id:&str,document_generation:u64,cx:&mut semio_framework_job::StepContext<'_>,admission:&mut semio_framework_job::OriginalConstructionAdmission,output:&mut Option<WindowTransientAuthority>)->Result<bool,semio_framework_job::OriginalTurnFailure>;
     fn capture_generation(&self,window_id:&str)->Option<u64>;
+    fn borrow_committed(&self, _window_id: &str) -> Option<(std::any::TypeId, u64, &dyn Any)> { None }
     #[doc(hidden)]
     fn write_latest(&mut self, window_id: &str, mutation: &dyn ErasedWindowMutationValue) -> Result<store::os_store::one_item::LaneItemReceipt, Fault>;
 
@@ -390,6 +391,10 @@ impl<O: WindowTransientOwner> TypedWindowTransientStoreOwner<O> {
 
 impl<O: WindowTransientOwner> ErasedWindowTransientStoreOwner for TypedWindowTransientStoreOwner<O> {
     fn capture_generation(&self,window_id:&str)->Option<u64>{self.partitions.get(window_id).map(|partition|partition.store.generation_now())}
+    fn borrow_committed(&self, window_id: &str) -> Option<(std::any::TypeId, u64, &dyn Any)> {
+        let partition = self.partitions.get(window_id)?;
+        Some((std::any::TypeId::of::<O>(), partition.store.generation_now(), partition.store.current_ref()?))
+    }
     fn write_latest(&mut self, window_id: &str, mutation: &dyn ErasedWindowMutationValue) -> Result<store::os_store::one_item::LaneItemReceipt, Fault> { self.write_latest_typed(window_id, mutation) }
     fn capture_original_header(&mut self,window_id:&str,document_generation:u64,cx:&mut semio_framework_job::StepContext<'_>,admission:&mut semio_framework_job::OriginalConstructionAdmission,output:&mut Option<WindowTransientAuthority>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         let fresh=!self.partitions.contains_key(window_id);
@@ -603,6 +608,16 @@ impl WindowTransientOwnerRegistry {
         Ok(())
     }
 
+    /// 🪞️ Borrows an existing committed partition for the exact document generation and owner type.
+    /// The caller must independently verify that the window belongs to the current roster.
+    pub fn borrow_committed<O: WindowTransientOwner>(&self, window_id: &str, document_generation: u64) -> Option<(u64, &O::State)> {
+        if self.document_generation != document_generation { return None; }
+        let owner = self.owners.get(O::WINDOW_KIND_ID)?.as_ref()?;
+        let (owner_type, generation, state) = owner.borrow_committed(window_id)?;
+        if owner_type != std::any::TypeId::of::<O>() { return None; }
+        Some((generation, state.downcast_ref::<O::State>()?))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.owners.is_empty()
     }
@@ -631,6 +646,20 @@ impl WindowTransientOwnerRegistry {
             .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("window-transient.window-context"), "target window is absent from the exact ViewModel window instance roster"))?;
         let Some(owner) = self.owners.get_mut(window.window_kind_id.as_str()).and_then(Option::as_mut) else { return Ok(None) };
         owner.capture(window_id, self.document_generation).map(Some)
+    }
+
+    /// 🖼️ Captures a declared render target only when its address and kind belong to this app's roster.
+    pub fn capture_for_render(&mut self, view: &ViewModel, target: Option<(&str, &str)>) -> Result<Option<WindowTransientAuthority>, Fault> {
+        let Some((id, kind)) = target else { return self.capture(Some(view)); };
+        let window = view.window_instances.iter().find(|window| window.id == id)
+            .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("window-transient.render-target"), "render target is absent from the app window roster"))?;
+        if window.window_kind_id != kind {
+            return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("window-transient.render-kind"), "render target has a different window kind"));
+        }
+        let scoped = view.scope_window_instance(id)
+            .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("window-transient.render-target"), "render target cannot be scoped"))?;
+        self.capture(Some(&scoped))?.map(Some)
+            .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("window-transient.render-owner"), "render target has no registered transient owner"))
     }
 
     /// 📬️ Begins publishing `mutation` under the operation's captured `authority`; a refusal hands the mutation back.

@@ -1,0 +1,10 @@
+import pathlib,sqlite3,tomllib
+b=pathlib.Path("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client")
+m=tomllib.loads((b/"📦️packages/🦀️rust/Cargo.toml").read_text())
+a=(b/"🩺️status/🪪️identity/🦀️.rs").read_text()
+r=(b/"🩺️status/🪪️identity/revision.rs").read_text()
+db=sqlite3.connect(":memory:")
+db.execute("create table law(name text, good integer)")
+db.executemany("insert into law values(?,?)",[("dependency",int("semio-framework-process-machine-state" in m["dependencies"])),("identity",int("use semio_framework_process_machine_state as machine_state;" in a)),("revision",int("use semio_framework_process_machine_state as machine_state;" in r)),("identity authority",int("machine_state::identity(checkout, env)" in a))])
+assert db.execute("select count(*) from law where good=0").fetchone()[0]==0,db.execute("select name from law where good=0").fetchall()
+print("resident client routes through shared machine state")

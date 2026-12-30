@@ -143,6 +143,7 @@
               "color": "#A5F",
               "width": 64,
               "fillColor": "#789abc",
+              "opacity": 0.375,
               "visible": false
             },
             {

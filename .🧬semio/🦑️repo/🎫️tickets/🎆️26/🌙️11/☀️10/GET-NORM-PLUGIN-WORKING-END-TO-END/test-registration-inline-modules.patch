@@ -1,0 +1,448 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🐍️.py	2026-12-22 09:18:25
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🐍️.py	2026-12-22 09:18:25
+@@ -33,8 +33,7 @@
+         for f in os.listdir(t):
+             if f.endswith('.rs'): roots.add(os.path.normpath(os.path.join(t,f)))
+ seen=set()
+-mod_re=re.compile(r'(?:^|\n)\s*((?:#\[[^\]]*\]\s*)*)(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;')
+-inc_re=re.compile(r'include!\(\s*"([^"]+)"\s*\)')
++token_re=re.compile(r'''//[^\n]*|/\*[\s\S]*?\*/|(?P<attributes>(?:(?:#\[[^\]]*\]|//[^\n]*\n)\s*)*)(?:pub(?:\([^)]*\))?\s+)?\bmod\s+(?P<name>\w+)\s*(?P<opener>[;{])|include!\(\s*"(?P<included>[^"]+)"\s*\)|r(?P<hashes>#*)"[\s\S]*?"(?P=hashes)|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\\n])'|[{}]''')
+ path_re=re.compile(r'#\[path\s*=\s*"([^"]+)"\s*\]')
+ def walk(f,mod_rs):
+     f=os.path.normpath(f)
+@@ -42,12 +41,22 @@
+     seen.add(f)
+     text=open(f,encoding='utf8',errors='replace').read()
+     d=os.path.dirname(f);stem=os.path.splitext(os.path.basename(f))[0]
+-    for attrs,name in mod_re.findall(text):
+-        pm=path_re.search(attrs)
+-        if pm: walk(os.path.join(d,pm.group(1)),True);continue
+-        base=d if (mod_rs or stem=='mod') else os.path.join(d,stem)
+-        walk(os.path.join(base,name+'.rs'),False);walk(os.path.join(base,name,'mod.rs'),True)
+-    for p in inc_re.findall(text): walk(os.path.join(d,p),True)
++    own=d if (mod_rs or stem=='mod') else os.path.join(d,stem)
++    inline=[];depth=0
++    for m in token_re.finditer(text):
++        token,name,included=m.group(0),m.group('name'),m.group('included')
++        around=inline[-1][1] if inline else None
++        renamed=path_re.search(m.group('attributes') or '')
++        if token=='{': depth+=1
++        elif token=='}':
++            depth-=1
++            if inline and inline[-1][0]>depth: inline.pop()
++        elif m.group('opener')=='{':
++            depth+=1;inline.append((depth,os.path.join(around or own,renamed.group(1) if renamed else name)))
++        elif included is not None: walk(os.path.join(d,included),True)
++        elif name is not None:
++            if renamed: walk(os.path.join(around or d,renamed.group(1)),True);continue
++            walk(os.path.join(around or own,name+'.rs'),False);walk(os.path.join(around or own,name,'mod.rs'),True)
+ for r in roots: walk(r,True)
+ orph=sorted(os.path.relpath(p,root).replace(os.sep,'/') for p in tests if os.path.normpath(p) not in seen)
+ print(json.dumps({'candidates':len(tests),'orphans':orph},ensure_ascii=False))
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🟦️.ts	2026-12-22 09:18:25
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🟦️.ts	2026-12-22 09:18:25
+@@ -1,12 +1,12 @@
+ import {existsSync,readFileSync,readdirSync,statSync} from "node:fs";
+ import {dirname,join,normalize,relative,sep} from "node:path";
+ 
+-/** 🧭️ A Rust test file is reachable when a Cargo target of its package reaches it through `mod x;` (with `#[path]` and the mod-rs rules) or `include!`; this finds the files below a `🧪️tests` directory (never below `🧫️fixtures`) that no target reaches: they compile nowhere and their tests never run. Independent twin: `🐍️.py`; law: `🧪️tests/🟦️.ts`.
++/** 🧭️ A Rust test file is reachable when a Cargo target of its package reaches it through `mod x;` (with `#[path]`, inline modules and the mod-rs rules) or `include!`; this finds the files below a `🧪️tests` directory (never below `🧫️fixtures`) that no target reaches: they compile nowhere and their tests never run. Independent twin: `🐍️.py`; law: `🧪️tests/🟦️.ts`.
+  * @see ../🗂️suites/🔣️.json */
+ export type RustTestRegistrationV1=Readonly<{candidates:number;orphans:readonly string[]}>;
+ 
+ const SKIP=new Set([".git",".cache","node_modules","target",".\u{1F9EC}semio"]),TESTS="\u{1F9EA}\uFE0Ftests",FIXTURES="\u{1F9EB}\uFE0Ffixtures";
+-const modPattern=/(?:^|\n)\s*((?:#\[[^\]]*\]\s*)*)(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;/gu,includePattern=/include!\(\s*"([^"]+)"\s*\)/gu,pathPattern=/#\[path\s*=\s*"([^"]+)"\s*\]/u;
++const tokenPattern=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|((?:(?:#\[[^\]]*\]|\/\/[^\n]*\n)\s*)*)(?:pub(?:\([^)]*\))?\s+)?\bmod\s+(\w+)\s*([;{])|include!\(\s*"([^"]+)"\s*\)|r(#*)"[\s\S]*?"\5|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\\n])'|[{}]/gu,pathPattern=/#\[path\s*=\s*"([^"]+)"\s*\]/u;
+ 
+ function sectionsOfManifestV1(text:string):{section:string;path?:string}[]{
+  const rows:{section:string;path?:string}[]=[];let current:{section:string;path?:string}|undefined;
+@@ -51,14 +51,20 @@
+   file=normalize(file);
+   if(seen.has(file)||!existsSync(file)||!statSync(file).isFile())return;
+   seen.add(file);
+-  const text=readFileSync(file,"utf8"),directory=dirname(file),stem=file.slice(directory.length+1).replace(/\.rs$/u,"");
+-  for(const match of text.matchAll(modPattern)){
+-   const[,attributes="",name=""]=match,renamed=pathPattern.exec(attributes);
+-   if(renamed){walk(join(directory,renamed[1]!),true);continue;}
+-   const base=modRs||stem==="mod"?directory:join(directory,stem);
+-   walk(join(base,name+".rs"),false);walk(join(base,name,"mod.rs"),true);
++  const text=readFileSync(file,"utf8"),directory=dirname(file),stem=file.slice(directory.length+1).replace(/\.rs$/u,""),own=modRs||stem==="mod"?directory:join(directory,stem);
++  const inline:{depth:number;folder:string}[]=[];let depth=0;
++  for(const[token,attributes="",name,opener,included]of text.matchAll(tokenPattern)){
++   const around=inline.at(-1),renamed=pathPattern.exec(attributes)?.[1];
++   if(token==="{")depth++;
++   else if(token==="}"){depth--;if(around&&around.depth>depth)inline.pop();}
++   else if(opener==="{")inline.push({depth:++depth,folder:join(around?.folder??own,renamed??name!)});
++   else if(included!==undefined)walk(join(directory,included),true);
++   else if(name!==undefined){
++    if(renamed!==undefined){walk(join(around?.folder??directory,renamed),true);continue;}
++    const base=around?.folder??own;
++    walk(join(base,name+".rs"),false);walk(join(base,name,"mod.rs"),true);
++   }
+   }
+-  for(const match of text.matchAll(includePattern))walk(join(directory,match[1]!),true);
+  };
+  for(const path of roots)walk(path,true);
+  const orphans=candidates.filter(path=>!seen.has(normalize(path))).map(path=>relative(root,path).split(sep).join("/")).sort();
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json	2026-12-22 09:18:25
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json	2026-12-22 09:21:46
+@@ -144,7 +144,6 @@
+ "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧪️tests/🕸️mutate-fem3d-1-mesh/🦀️.rs",
+ "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧪️tests/🛡️mutate-fem3d-1-boundary/🦀️.rs",
+ "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🧱️material/🧪️tests/🧱️mutate-fem3d-1-material/🦀️.rs",
+-"✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🎚️config/🧪️tests/🔬️unit/🦀️.rs",
+ "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🌡️infer-bim-1-energy/🦀️.rs",
+ "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🌿️export-bim-1-gbxml/🦀️.rs",
+ "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎨️export-bim-1-svg/🦀️.rs",
+@@ -257,10 +256,7 @@
+ "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔗️original-link/🦀️.rs",
+ "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📐️mutate-cad-1/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️tests/🦀️.rs",
+-"✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/👁️viewer-surface/🧪️tests/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🖼️visual-chrome/🧪️tests/🖐️handcrafted-workspace/🦀️.rs",
+-"✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧵️retained-commands/🧪️tests/🦀️.rs",
+-"✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🫧️live-lanes/🎛️editor-wiring/🧪️tests/🔬️unit/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🎬️scene-en1990-1/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/↩️round-trip-en1990-1/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/⚖️mutate-en1990-1/🦀️.rs",
+@@ -291,11 +287,6 @@
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏋️en1991-catalogue/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏋️mutate-en1991-1/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1991-1/🦀️.rs",
+-"✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/〰️crack/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🎯️interaction/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖐️signature/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧮️strain/🧪️tests/🔬️unit/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🎬️scene-en1992-1/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/↩️round-trip-en1992-1/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎯️oracle-comparison-en1992-1/🦀️.rs",
+@@ -328,10 +319,6 @@
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧾️vid-checks/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/restrained-fire-bar.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/thermal-plate.rs",
+-"✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🔩️studs/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖐️signature/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧩️composite/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️slab/🧪️tests/🔬️unit/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🎬️scene-en1994-1/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/↩️round-trip-en1994-1/🦀️.rs",
+ "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎯️oracle-comparison-en1994-1/🦀️.rs",
+@@ -371,19 +358,6 @@
+ "✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-playbook-playbook-1-any-editor-config/🦀️.rs",
+ "✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-imperative-procedure-1-any-editor-config/🦀️.rs",
+ "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📸️mutate-remodeling-1/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/⚡️simulation/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/⚡️simulation/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌳️structure/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️zones/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🎚️config/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🎚️config/🧬️schema/🧬️mutations/🎥️set-camera/🧪️tests/⚖️law/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/⚡️simulation/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🌳️structure/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📊️zones/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️model/🎚️config/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️model/🎚️config/🧬️schema/🧬️mutations/🎥️set-camera/🧪️tests/⚖️law/🦀️.rs",
+-"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️model/🧪️tests/🔬️unit/🦀️.rs",
+ "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-energy-model-1-any-editor-config/🦀️.rs",
+ "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-energy-model-1-any-editor-edit-model-config/🦀️.rs",
+ "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-energy-model-1-any-viewer-view-model-config/🦀️.rs",
+@@ -601,70 +575,6 @@
+ "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️original-emission/🦀️.rs",
+ "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧩️entities/🦀️.rs",
+ "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧊️mutate-puzzle-3d-1/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/✋️drag-selection/🧪️tests/⏸️keeps-a-zero-offset/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/✋️drag-selection/🧪️tests/⚠️skips-locked-ghost/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/✋️drag-selection/🧪️tests/⛓️follow/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/✋️drag-selection/🧪️tests/✋️drags-two-objects/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/✋️drag-selection/🧪️tests/🎯️drags/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/✋️drag-selection/🧪️tests/🚫️rejects-ghosts/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/✋️drag-selection/🧪️tests/🧱️no-targets/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/✋️drag-selection/🧪️tests/🪢️cross/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔄️rotate-selection/🧪️tests/⏸️keeps-a-zero-angle/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔄️rotate-selection/🧪️tests/⚠️skips-locked-ghost/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔄️rotate-selection/🧪️tests/⛓️orbits/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔄️rotate-selection/🧪️tests/🎯️turns/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔄️rotate-selection/🧪️tests/🔄️turns-two-objects/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔄️rotate-selection/🧪️tests/🚫️rejects-ghosts/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔄️rotate-selection/🧪️tests/🧱️repeated-targets/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔍️scale-selection/🧪️tests/⏸️keeps-unit-factors/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔍️scale-selection/🧪️tests/⚠️skips-locked-ghost/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔍️scale-selection/🧪️tests/⛓️stays/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔍️scale-selection/🧪️tests/⛔️negative-factor/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔍️scale-selection/🧪️tests/🎯️scales/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔍️scale-selection/🧪️tests/🔍️scales-two-objects/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔍️scale-selection/🧪️tests/🚫️rejects-ghosts/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/🔍️scale-selection/🧪️tests/🧱️zero-factor/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌀️vortex/✂️disconnect-vortices/🧪️tests/✂️severs-middle-attraction/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌀️vortex/✂️disconnect-vortices/🧪️tests/🚫️removes/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌀️vortex/➕add-object-vortex/🧪️tests/🌀️appends/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌀️vortex/➖remove-object-vortex/🧪️tests/➖removes-middle-vortex/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌀️vortex/➖remove-object-vortex/🧪️tests/🚫️removes/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌀️vortex/🔌replace-object-vortex/🧪️tests/⏸️rekind/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌀️vortex/🧮replace-attraction-geometry/🧪️tests/📍️repositions/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌀️vortex/🪢️connect-vortices/🧪️tests/🧲️adds/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌍️volume/🌀rotate-target-volume/🧪️tests/🔄️half-turn-about-z/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌍️volume/🌍create-target-volume/🧪️tests/🧊️appends-volume-2/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌍️volume/📐scale-target-volume/🧪️tests/📏️per-axis-to-uniform/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌍️volume/🔐change-target-volume-locked/🧪️tests/🔒️locks/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌍️volume/🙈change-target-volume-hidden/🧪️tests/🙈️hides/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌍️volume/🚀move-target-volume/🧪️tests/⬆️lifts-volume-1/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌍️volume/🪦delete-target-volume/🧪️tests/🚫️removes-volume-1/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌍️volume/🪦delete-target-volume/🧪️tests/🪦️removes-middle-volume/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📚️catalog/🌐change-domain/🧪️tests/⚙️architecture/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📚️catalog/💔disconnect-kind-compatibility/🧪️tests/💔️withdraws-middle-row/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📚️catalog/💔disconnect-kind-compatibility/🧪️tests/🚫️removes/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📚️catalog/📚replace-kind-catalogs/🧪️tests/📇️installs/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📚️catalog/🤝connect-kind-compatibility/🧪️tests/🤝️adds/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️reference/🎯move-reference/🧪️tests/↔️slides-reference-1/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️reference/👀change-reference-hidden/🧪️tests/🙈️hides/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️reference/📎resize-reference/🧪️tests/↔️widens-reference-1/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️reference/🖇️replace-reference-source/🧪️tests/🖇️repoints/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️reference/🖼️create-reference/🧪️tests/🖼️appends-reference-2/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️reference/🗝️change-reference-locked/🧪️tests/🔒️locks/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️reference/🚮delete-reference/🧪️tests/🚫️removes-reference-1/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️reference/🚮delete-reference/🧪️tests/🚮️removes-middle-reference/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧊️object/⚓change-object-anchor/🧪️tests/⚓️fixed-to-derived/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧊️object/🌱create-object/🧪️tests/🌱️appends-object-c/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧊️object/🏗️change-object-kind/🧪️tests/🏷️reassigns/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧊️object/👁️change-object-hidden/🧪️tests/🙈️hides-object-a/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧊️object/🔒change-object-locked/🧪️tests/🔒️locks-object-a/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧊️object/🖋️edit-object-label/🧪️tests/🔤️relabels-object-a/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧊️object/🗑️delete-object/🧪️tests/🗑️removes-middle-object/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧊️object/🗑️delete-object/🧪️tests/🚫️removes/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧊️object/🧱change-object-mesh/🧪️tests/🕸️repoints/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️pose/📍move-object/🧪️tests/📍️moves-object-a/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️pose/📏scale-object/🧪️tests/📐️uniform-to-per-axis/🦀️.rs",
+-"✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️pose/🔃rotate-object/🧪️tests/🔄️half-turn-about-z/🦀️.rs",
+ "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🧪️tests/🦀️.rs",
+ "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧱️mutate-block-2d-1/🦀️.rs",
+ "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧱️mutate-block-5d-1/🦀️.rs",
+@@ -690,77 +600,6 @@
+ "✏️s/🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧪️tests/🔭️estimate/🦀️.rs",
+ "✏️s/🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧪️tests/🔺️quadratic-triangle/🦀️.rs",
+ "✏️s/🔨️modules/🏗️fem/⚙️engine/🧱️elements3d/🧪️tests/🌡️thermal-loads/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/📝️form/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/🗂️generations/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↔️translate-selection/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️flow-eval-tick/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✅️flow-eval-resolve/🧪️tests/🔬️budget/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✅️flow-eval-resolve/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❌️delete-selection/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/➕️add-generation/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/➖️remove-widget/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌞️toggle-sun/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-widget-input/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️scale-selection/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔁️cycle-lod-mode/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔁️cycle-show-mode/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️rotate-selection/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔓️flow-eval-release/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔪️knife-mesh-selection/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔬️set-lod-mode/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔺️flow-tessellate-resolve/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗺️reorganize/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️add-widget/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️set-contributions/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️navigate-graph/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧯️flow-tessellate-cancel-resolve/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️selection/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎚️slider-values/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️example-switch/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️fold-contract/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️generate-interactions/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️mode-panels/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️tick-addressing/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📈️hot-path-and-fault-laws/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📏️surface-budget-and-retirement/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️extension-round-trip/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🚪️archive-and-brep-laws/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧮️engine-compute/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️shared-helpers/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪄️mesh-component-laws/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪟️window-and-menu-laws/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪧️pane-smoke/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️work-capacity/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🕹️interaction-scope/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/🌄️set-sun-elevation/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/🌞️toggle-sun/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/🎨️set-active-example/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/👁️set-show-mode/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📷️set-camera/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/🔆️set-sun-intensity/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/🔬️set-lod-mode/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/🧭️set-sun-azimuth/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️eval-chain/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️status-contract/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🖼️publication-and-cancel-laws/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🕹️editor-surface-laws/📚️editor-laws/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🧮️editor-unit-laws/📚️editor-laws/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🪄️editor-unit-mesh-laws/📚️editor-laws/🦀️.rs",
+-"✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🪟️editor-mode-laws/📚️editor-laws/🦀️.rs",
+ "🌎️hub/🗿️artifact-authority/🔏️trusted-catalog/🏗️loader/🛡️preflight/🧪️tests/🦀️.rs",
+ "🌎️hub/🗿️artifact-authority/🔏️trusted-catalog/📚️verified-catalog/🎯️creation-preference/🧪️tests/🦀️.rs",
+ "🌎️hub/🗿️artifact-authority/🔏️trusted-catalog/🧩️plugin-module/👥️grouped/🧪️tests/🦀️.rs",
+@@ -810,29 +649,19 @@
+ "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/✅️witness-ack/🧪️tests/🦀️.rs",
+ "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/📦️bytes/🧪️tests/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/held.rs",
+-"🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🌱️grow/🧪️tests/🦀️.rs",
+-"🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧾️blockers/🧪️tests/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/♻️reclaim/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎢️ramp-slots/🦀️.rs",
+-"🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎰️run-slots/🦀️.rs",
+-"🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/👁️observed-tree/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-cores/🦀️.rs",
+-"🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📐️elastic-largest-fit/🦀️.rs",
+-"🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔑️exclusive-key/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔓️loan-hold/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🥇️essential/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧿️companion/🧮️evaluator/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪙️job-tokens/🦀️.rs",
+-"🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪨️unit-peak/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/reap-concurrency.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️js-runtime/🧪️tests/🦀️.rs",
+ "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏗️artifact/🧪️tests/🦀️.rs",
+-"🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🌿️current/🧪️tests/physical.rs",
+-"🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧪️tests/🦀️.rs",
+-"🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧪️tests/🧭️ancestry/🦀️.rs",
+ "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧪️tests/📦️unpublished-owner/🦀️.rs",
+ "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧪️tests/🧮️edit-heap/🦀️.rs",
+ "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/⚠️diagnostic/🧪️tests/📋️targets/🦀️.rs",
+@@ -889,13 +718,7 @@
+ "🧰️framework/🔨️modules/🗺️surface/🗺️tiled-map/🧪️tests/🕸️web-mercator-tile-oracle/🦀️.rs",
+ "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🏛️model/🧪️tests/stage.rs",
+ "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🏛️model/🧪️tests/work.rs",
+-"🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🧩️artifact/🫴️receiving/🧪️tests/🦀️.rs",
+ "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🧪️tests/🫙️prefix/🦀️.rs",
+-"🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🧵️composition/🧪️tests/🦀️.rs",
+-"🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🔬️unit/🦀️.rs",
+-"🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔎️analysis-session/🧪️tests/🔬️unit/🦀️.rs",
+-"🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🚚️shape-exchange/🧪️tests/🔬️unit/🦀️.rs",
+-"🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/♻️retention/🦀️.rs",
+ "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🔎️analysis/🧵️threaded-bore.rs",
+ "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🌳️broadphase/🦀️.rs",
+ "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧪️tests/🔺️cone-uv/🦀️.rs",
+@@ -926,7 +749,6 @@
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/🪄️mischief-choice/🦀️.rs",
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/🪜️ladder-geometry/🦀️.rs",
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/🪢️swing-dynamics/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🎚️config/🚪️io/📝️text/🧪️tests/🧬️representation/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🎮️commands/✏️set-default-editor/🧪️tests/🔬️unit/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🎮️commands/🌱️directory-create-space/🧪️tests/🔬️unit/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🎮️commands/🏷️directory-rename-space/🧪️tests/🔬️unit/🦀️.rs",
+@@ -958,30 +780,7 @@
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/📏️birth/🧪️tests/📥️snapshot-input/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧪️tests/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧪️tests/🪙️fold-law/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🔌️client/🌐️document-http/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🚪️io/🧱️binary/🔐️descriptor-digest/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🚪️io/🧱️binary/🪢️checkpoint-pair/🧪️tests/🔬️unit/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🚪️io/🧱️binary/🪪️artifact-hash/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/🌐️browser-actor/🧪️tests/🔬️unit/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/📌️document-check-in-v1/🧪️tests/🔬️unit/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/🧪️tests/🔬️unit/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🪪️identity/🧪️tests/🔬️unit/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/🧪️tests/🧬️mutation-laws-mutations-add-counter/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/⚔️conflict/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📇️identity-records/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/📦️paged/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📨️message/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🔀️origin/🔣️json/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🔀️transition/🛂️payload/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🔀️transition/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/📚️frames/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🗜️deflate/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🧵️edit/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🧾️metadata/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🧾️operation/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🪪️identity/🧪️tests/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧪️tests/⏱️protocol-benchmark/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧪️tests/🧬️mutation-laws-mutations-add-counter/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧪️tests/🧬️mutation-laws-mutations-add-missing-counter/🦀️.rs",
+@@ -1004,8 +803,6 @@
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️failure/🧪️tests/fault-batch.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🧪️tests/🥒️wake-and-command-page-poll/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🧪️tests/🧵️job-succession/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⏱️quiet-slice-turn/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎟️receipt/🧪️tests/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔌️extension-invocation-and-command-ingress/🛑️control-event/🧪️tests/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔌️extension-invocation-and-command-ingress/🛑️control-response/🧪️tests/✅️witness-ack/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔌️extension-invocation-and-command-ingress/🛑️control-response/🧪️tests/🦀️.rs",
+@@ -1035,15 +832,6 @@
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/🧾️unused-original-wire.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🔒️close-ladder/🧪️tests/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🖋️notation/🧪️tests/🔬️unit/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/🛎️services/🧪️tests/🔬️component-unit/⏲️timers/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/🛎️services/🧪️tests/🔬️component-unit/🌐️http/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/🛎️services/🧪️tests/🔬️component-unit/💾️storage/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/🛎️services/🧪️tests/🔬️component-unit/📮️events/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/🛎️services/🧪️tests/🔬️component-unit/🚂️host-runtime/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/🛎️services/🧪️tests/🔬️component-unit/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/🛎️services/🧪️tests/🔬️component-unit/🧰️compute-pool/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/🛎️services/🧪️tests/🔬️component-unit/🧷️support/🦀️.rs",
+-"🧰️framework/🛍️products/💻️os/🔨️modules/🛎️services/🧪️tests/🔬️native-io-unit/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/⚙️engine/🧪️tests/🔬️unit/📬️original-media-sqlite/🦀️.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🗃️memory/🧪️tests/🔬️unit/payload-source.rs",
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/⚙️engine/📈️ledger-tail/🧪️tests/🦀️.rs",
+@@ -1133,12 +921,6 @@
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🛡️floor/🧪️tests/🦀️.rs",
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧹️collector/📊️usage/🧪️tests/driver.rs",
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🪟️windows/🧪️tests/🦀️.rs",
+-"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/🧪️tests/physical.rs",
+-"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/⌨️command/🦀️.rs",
+-"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/⏱️tick/🦀️.rs",
+-"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/💾️store/🦀️.rs",
+-"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/📍️queue-position/🦀️.rs",
+-"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚦️queue/🦀️.rs",
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🧪️tests/🦀️.rs",
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/📏️cap/🧪️tests/🦀️.rs",
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/📏️need/🧪️tests/🦀️.rs",
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/🟦️.ts	2026-12-22 09:18:25
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/🟦️.ts	2026-12-22 09:18:25
+@@ -15,8 +15,10 @@
+  const area=realpathSync(mkdtempSync(join(tmpdir(),"tr-"))),put=(path:string,text:string)=>{mkdirSync(dirname(join(area,path)),{recursive:true});writeFileSync(join(area,path),text);};
+  try{
+   put("a/Cargo.toml",'[package]\nname="a"\n[lib]\npath="lib.rs"\n[[test]]\nname="t"\npath="\u{1F9EA}\uFE0Ftests/main.rs"\n');
+-  put("a/lib.rs","mod inner;\n#[path = \"renamed/x.rs\"]\nmod other;\n");
+-  put("a/inner.rs","mod deep;\n");put("a/inner/deep.rs","");
++  put("a/lib.rs","mod inner;\n#[path = \"renamed/x.rs\"]\nmod other;\n#[path = \"surfaces\"]\npub mod modes {\n const BRACE: &str = \"}\"; // }\n #[path = \"../\u{1F9EA}\uFE0Ftests/beside.rs\"]\n mod beside;\n mod named { mod leaf; }\n}\n");
++  put("a/\u{1F9EA}\uFE0Ftests/beside.rs","");put("a/surfaces/named/leaf.rs","");
++  put("a/inner/held.rs","");put("a/\u{1F9EA}\uFE0Ftests/commented.rs","");
++  put("a/inner.rs","mod deep;\nmod hold {\n #[path = \"../../\u{1F9EA}\uFE0Ftests/from-inline.rs\"]\n mod case;\n}\n// mod commented;\n");put("a/\u{1F9EA}\uFE0Ftests/from-inline.rs","");put("a/inner/deep.rs","");
+   put("a/renamed/x.rs","mod sibling;\n");put("a/renamed/sibling.rs","");
+   put("a/\u{1F9EA}\uFE0Ftests/main.rs","mod reached;\ninclude!(\"included.rs\");\n");
+   put("a/\u{1F9EA}\uFE0Ftests/reached.rs","mod nested;\n");put("a/\u{1F9EA}\uFE0Ftests/reached/nested.rs","");
+@@ -27,7 +29,7 @@
+   put("a/tests/auto.rs","mod helper;\n");put("a/tests/helper.rs","");
+   put("b/node_modules/z/\u{1F9EA}\uFE0Ftests/skipped.rs","");
+   const found=rustTestRegistrationV1(area),model=JSON.parse(spawnSync(python!,["-I",oracle,area],{encoding:"utf8"}).stdout) as {candidates:number;orphans:string[]};
+-  expect(found.orphans).toEqual(["a/\u{1F9EA}\uFE0Ftests/orphan.rs","a/\u{1F9EA}\uFE0Ftests/reached/lost.rs"]);
++  expect(found.orphans).toEqual(["a/\u{1F9EA}\uFE0Ftests/commented.rs","a/\u{1F9EA}\uFE0Ftests/orphan.rs","a/\u{1F9EA}\uFE0Ftests/reached/lost.rs"]);
+   expect({candidates:found.candidates,orphans:[...found.orphans]}).toEqual(model);
+  }finally{rmSync(area,{recursive:true,force:true});}
+ });

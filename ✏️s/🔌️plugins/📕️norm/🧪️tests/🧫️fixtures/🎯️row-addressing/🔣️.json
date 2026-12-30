@@ -1,0 +1,139 @@
+{
+ "cases": [
+  {
+   "name": "a keyed collection by id",
+   "items": {
+    "a": {
+     "x": 1
+    },
+    "b": {
+     "x": 2
+    }
+   },
+   "selector": {
+    "kind": "id",
+    "key": "row"
+   },
+   "arguments": {
+    "row": "b"
+   },
+   "row": {
+    "x": 2
+   }
+  },
+  {
+   "name": "an id a keyed collection does not hold",
+   "items": {
+    "a": {
+     "x": 1
+    },
+    "b": {
+     "x": 2
+    }
+   },
+   "selector": {
+    "kind": "id",
+    "key": "row"
+   },
+   "arguments": {
+    "row": "c"
+   },
+   "row": null
+  },
+  {
+   "name": "a list by row id",
+   "items": [
+    {
+     "id": "a",
+     "x": 1
+    },
+    {
+     "id": "b",
+     "x": 2
+    }
+   ],
+   "selector": {
+    "kind": "id",
+    "key": "row"
+   },
+   "arguments": {
+    "row": "b"
+   },
+   "row": {
+    "id": "b",
+    "x": 2
+   }
+  },
+  {
+   "name": "a list by position",
+   "items": [
+    {
+     "id": "a",
+     "x": 1
+    },
+    {
+     "id": "b",
+     "x": 2
+    }
+   ],
+   "selector": {
+    "kind": "index",
+    "key": "at"
+   },
+   "arguments": {
+    "at": 0
+   },
+   "row": {
+    "id": "a",
+    "x": 1
+   }
+  },
+  {
+   "name": "a keyed collection by position",
+   "items": {
+    "a": {
+     "x": 1
+    },
+    "b": {
+     "x": 2
+    }
+   },
+   "selector": {
+    "kind": "index",
+    "key": "at"
+   },
+   "arguments": {
+    "at": 0
+   },
+   "refused": "mutation.target-missing"
+  },
+  {
+   "name": "a keyed collection by an implied selector",
+   "items": {
+    "a": {
+     "x": 1
+    },
+    "b": {
+     "x": 2
+    }
+   },
+   "selector": {
+    "kind": "implied"
+   },
+   "arguments": {},
+   "refused": "mutation.target-missing"
+  },
+  {
+   "name": "a scalar by id",
+   "items": 7,
+   "selector": {
+    "kind": "id",
+    "key": "row"
+   },
+   "arguments": {
+    "row": "a"
+   },
+   "refused": "mutation.target-missing"
+  }
+ ]
+}

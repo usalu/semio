@@ -1,0 +1,10 @@
+pending,cancelled,capacity,queued,admitted,acknowledged,output
+false,false,1,empty,true,false,empty
+false,true,0,empty,true,false,empty
+true,true,1,empty,false,false,empty
+true,true,1,full,false,false,full
+true,false,1,empty,true,true,panel
+true,false,0,empty,false,false,empty
+true,false,1,panel,true,true,panel
+true,false,1,full,true,true,full
+true,false,1,other,false,false,other

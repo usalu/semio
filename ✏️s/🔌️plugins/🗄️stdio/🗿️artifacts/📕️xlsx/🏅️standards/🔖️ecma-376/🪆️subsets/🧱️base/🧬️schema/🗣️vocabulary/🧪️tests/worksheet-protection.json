@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "id": "absent",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "expected": false
+    },
+    {
+      "id": "default",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetProtection/></worksheet>",
+      "expected": false
+    },
+    {
+      "id": "true",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetProtection sheet=\"true\"/></worksheet>",
+      "expected": true
+    },
+    {
+      "id": "one-strict-prefix",
+      "xml": "<s:worksheet xmlns:s=\"http://purl.oclc.org/ooxml/spreadsheetml/main\"><s:sheetProtection sheet=\"1\"/></s:worksheet>",
+      "expected": true
+    },
+    {
+      "id": "false",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetProtection sheet=\"false\"/></worksheet>",
+      "expected": false
+    },
+    {
+      "id": "zero",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetProtection sheet=\"0\"/></worksheet>",
+      "expected": false
+    },
+    {
+      "id": "foreign",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetProtection xmlns=\"urn:foreign\" sheet=\"1\"/></worksheet>",
+      "expected": false
+    },
+    {
+      "id": "invalid",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetProtection sheet=\"yes\"/></worksheet>",
+      "expected": null
+    },
+    {
+      "id": "duplicate",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetProtection/><sheetProtection/></worksheet>",
+      "expected": null
+    },
+    {
+      "id": "invalid-root",
+      "xml": "<worksheet xmlns=\"urn:foreign\"/>",
+      "expected": null
+    }
+  ]
+}

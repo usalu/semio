@@ -16,9 +16,9 @@
   "partNumberRule": null,
   "partNumberInputs": null,
   "scriptLimits": {
-    "maxSteps": 20000,
-    "maxRecursion": 128,
-    "timeoutMs": 250
+    "maxSteps": null,
+    "maxRecursion": 1200,
+    "timeoutMs": null
   },
   "exchangeProcess": null
 }

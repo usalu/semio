@@ -1,0 +1,19 @@
+{
+  "lowpoly": {
+    "app": [
+      "exportMesh",
+      "setObjectTransform",
+      "addPrimitive",
+      "extrude",
+      "deleteSelection",
+      "patchObject",
+      "importPaintTexture"
+    ],
+    "window": [
+      "paintAt",
+      "setCamera",
+      "fillBucket",
+      "paintFill"
+    ]
+  }
+}

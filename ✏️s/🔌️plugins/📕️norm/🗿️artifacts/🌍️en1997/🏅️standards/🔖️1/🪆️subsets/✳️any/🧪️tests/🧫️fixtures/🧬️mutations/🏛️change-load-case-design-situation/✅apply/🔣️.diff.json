@@ -30,15 +30,27 @@
                 "patch": {
                   "designSituation": "persistent",
                   "verticalPermanent": null,
-                  "verticalVariable": null,
                   "horizontalPermanent": null,
-                  "horizontalVariable": null,
                   "momentPermanent": null,
-                  "momentVariable": null
+                  "variableActions": null,
+                  "precautionReference": null,
+                  "clearPrecautionReference": null,
+                  "precautionAssessment": null,
+                  "clearPrecautionAssessment": null,
+                  "precautionConclusion": null,
+                  "clearPrecautionConclusion": null,
+                  "horizontalPermanentLengthwise": null,
+                  "clearHorizontalPermanentLengthwise": null,
+                  "momentPermanentLengthwise": null,
+                  "clearMomentPermanentLengthwise": null
                 }
               }
             ]
-          }
+          },
+          "baseInterfaceFrictionDeg": null,
+          "clearBaseInterfaceFrictionDeg": null,
+          "baseInterfaceReference": null,
+          "clearBaseInterfaceReference": null
         }
       }
     ]

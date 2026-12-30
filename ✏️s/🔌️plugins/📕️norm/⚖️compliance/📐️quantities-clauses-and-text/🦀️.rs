@@ -4,14 +4,16 @@ use super::*;
 
 // #region 🔖️Quantity
 /// 📐️ Physical quantity kind for SI-normalized norm computations.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, value_derive::ToValue, value_derive::FromValue)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
+#[value(native_owned = "::semio_framework_value_native_owned")]
 pub enum QuantityKind {
     Dimensionless,
     Length,
     Area,
     Volume,
     Mass,
+    MassPerArea,
     Time,
     Temperature,
     Force,
@@ -19,7 +21,10 @@ pub enum QuantityKind {
     Stress,
     Moment,
     Energy,
+    EnergyPerArea,
+    PowerPerPerson,
     Power,
+    FanPower,
     ThermalConductivity,
     ThermalResistance,
     HeatTransferCoefficient,
@@ -27,19 +32,44 @@ pub enum QuantityKind {
     VentilationRate,
     Acceleration,
     Velocity,
+    TemperatureDifference,
 }
 
 /// 📊️ A scalar value tagged with its physical quantity kind (SI units).
-#[derive(Clone, Copy, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+#[derive(Clone, Copy, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
+#[value(native_owned = "::semio_framework_value_native_owned")]
 pub struct Quantity {
     pub kind: QuantityKind,
     pub value: f64,
 }
 
+/// 🌡️ A temperature given in °C as a quantity in kelvin, the SI unit every [`Quantity`] holds; it is shown in °C.
+pub fn temperature_c(t: f64) -> Quantity {
+    Quantity::new(QuantityKind::Temperature, UnitId::Celsius.to_si(t))
+}
+
+/// ↕️ A difference of two temperatures in kelvin, which is shown in kelvin.
+pub fn temperature_difference_k(difference: f64) -> Quantity {
+    Quantity::new(QuantityKind::TemperatureDifference, difference)
+}
+
+/// ⚖️ Utilisation of a temperature against its limit, both in °C: the one ratio of check, scene and diagrams, because a ratio of kelvin values draws every result towards 1.
+pub fn celsius_ratio(theta: f64, limit: f64) -> f64 {
+    theta / limit.max(1.0)
+}
+
 impl Quantity {
     pub fn new(kind: QuantityKind, value: f64) -> Self {
         Self { kind, value }
+    }
+
+    pub fn energy_kwh(value: f64) -> Self {
+        Self::new(QuantityKind::Energy, UnitId::KilowattHour.to_si(value))
+    }
+
+    pub fn power_per_person_kwh_a(value: f64) -> Self {
+        Self::new(QuantityKind::PowerPerPerson, UnitId::KilowattHourPerPersonYear.to_si(value))
     }
 
     pub fn length_m(value: f64) -> Self {
@@ -82,8 +112,9 @@ pub use units::*;
 
 // #region 🔖️Clause
 /// 📑️ Stable clause identifier within a norm family (e.g. `EN 1992-1-1` §6.1).
-#[derive(Clone, Debug, PartialEq, Eq, Hash, value_derive::ToValue, value_derive::FromValue)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
+#[value(native_owned = "::semio_framework_value_native_owned")]
 pub struct ClauseId {
     pub family: String,
     pub part: String,
@@ -137,6 +168,9 @@ impl ClauseId {
     /// 🔗️ The clause as one line in a locale, `EN 1993 1-1 §6.2.5` / `EN 1993 1-1 Abschn. 6.2.5`, with annex and table words translated.
     pub fn text(&self, locale: &semio_ui_locale::Locale) -> String {
         let (family, part, section) = (designator(&self.family, locale), designator(&self.part, locale), designator(&self.section, locale));
+        if part.is_empty() && section.is_empty() {
+            return family;
+        }
         match locale {
             semio_ui_locale::Locale::En => format!("{family} {part} §{section}"),
             semio_ui_locale::Locale::De => format!("{family} {part} Abschn. {section}"),
@@ -144,13 +178,20 @@ impl ClauseId {
     }
 }
 
-/// 📍️ The source locator of an NDP row in a locale: `Annex B` as `Anhang B`, `EN 772-1 Table A.1` as `EN 772-1 Tabelle A.1`.
-pub fn locator_text(source: &NdpSource, locale: &semio_ui_locale::Locale) -> String {
-    designator(source.locator, locale)
+/// 📍️ The source of an NDP row as one line in a locale: document, locator (`Annex B` as `Anhang B`) and edition, or the own assumption with its reason.
+pub fn source_text(source: &NdpSource, locale: &semio_ui_locale::Locale) -> String {
+    match (source, locale) {
+        (NdpSource::Norm { document, edition, locator }, _) => format!("{document} · {} · {edition}", designator(locator, locale)),
+        (NdpSource::OwnAssumption { reason }, semio_ui_locale::Locale::En) => format!("Own assumption, no norm value: {}", reason.en),
+        (NdpSource::OwnAssumption { reason }, semio_ui_locale::Locale::De) => format!("Eigene Annahme, kein Normwert: {}", reason.de),
+    }
 }
 
 impl fmt::Display for ClauseId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.part.is_empty() && self.section.is_empty() {
+            return f.write_str(&self.family);
+        }
         write!(f, "{} {} §{}", self.family, self.part, self.section)
     }
 }

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "input": { "width": 2, "height": 2, "name": "L", "rgba": [1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255, 10, 11, 12, 255] },
+  "expected": {
+    "layerInfoBytes": 116,
+    "layerMaskBytes": 124,
+    "compositeOffset": 162,
+    "fileBytes": 180,
+    "hex": "384250530001000000000000000400000002000000020008000300000000000000000000007c00000074ffff000000000000000000000002000000020004000000000006000100000006000200000006ffff000000063842494d6e6f726dff000000000000200000000000000000014c00003842494d6c756e690000000800000001004c000000000104070a00000205080b00000306090c0000ffffffff0000000000000104070a0205080b0306090cffffffff"
+  },
+  "budgets": [1, 3, 7, 16, 4096],
+  "refusals": ["wrongOperation", "wrongGeneration", "wrongSource", "quotaTooSmall", "cancelled", "duplicateOffset", "unsettledTurn", "earlySeal"]
+}

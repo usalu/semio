@@ -34,7 +34,9 @@
   "DE-29-AIR-TREATMENT",
   "DE-36-WIND-PRODUCTION",
   "DE-34-FACADE-DAYLIGHT",
-  "DE-35-LIGHTING-ROOM-INDEX"
+  "DE-35-LIGHTING-ROOM-INDEX",
+  "DE-37-OCCUPANCY-PROFILE",
+  "DE-38-COGENERATION"
  ],
  "items": [
   {
@@ -50,8 +52,8 @@
     ]
    },
    "description": {
-    "en": "The report checks recorded reference areas, volume and selection of climate data.",
-    "de": "Der Bericht prüft erfasste Bezugsflächen, Volumen und die Auswahl der Klimadaten."
+    "en": "The report compares the recorded floor area, volume and climate table with the entries of the zones and the climate. Entries that agree are information; entries that contradict each other fail as input errors.",
+    "de": "Der Bericht vergleicht erfasste Bezugsfläche, Volumen und Klimatabelle mit den Angaben der Zonen und des Klimas. Übereinstimmende Angaben sind ein Hinweis; widersprüchliche gelten als Eingabefehler."
    }
   },
   {
@@ -67,8 +69,8 @@
     ]
    },
    "description": {
-    "en": "The monthly balance uses recorded transparent-to-gross area ratios for solar gains on the 2018 basis. Missing or invalid ratios leave heating and cooling estimates unverified.",
-    "de": "Die Monatsbilanz verwendet für solare Wärmegewinne auf Grundlage der Ausgabe 2018 die erfassten transparenten Flächenanteile. Ohne gültige Anteile bleiben die Heiz- und Kühlbedarfswerte ungeprüft."
+    "en": "The report shows the heating demand beside that of the reference building, as information. The monthly balance uses recorded transparent-to-gross area ratios for solar gains on the 2018 basis. Missing or invalid ratios leave heating and cooling estimates unverified.",
+    "de": "Der Bericht zeigt den Heizwärmebedarf neben dem des Referenzgebäudes, als Hinweis. Die Monatsbilanz verwendet für solare Wärmegewinne auf Grundlage der Ausgabe 2018 die erfassten transparenten Flächenanteile. Ohne gültige Anteile bleiben die Heiz- und Kühlbedarfswerte ungeprüft."
    }
   },
   {
@@ -98,8 +100,8 @@
     ]
    },
    "description": {
-    "en": "The report uses the stored zone's lighting power and assigned use.",
-    "de": "Der Bericht verwendet die Beleuchtungsleistung und Nutzungszuordnung der gespeicherten Zone."
+    "en": "The report shows the lighting power of each zone beside this model's own comparison value for its use, as information.",
+    "de": "Der Bericht zeigt die Beleuchtungsleistung jeder Zone neben einem eigenen Vergleichswert dieses Modells für ihre Nutzung, als Hinweis."
    }
   },
   {
@@ -113,8 +115,8 @@
     ]
    },
    "description": {
-    "en": "The assessment evaluates supplied heating efficiency inputs.",
-    "de": "Die Bewertung verwendet die angegebenen Wirkungsgrade der Heizung."
+    "en": "The report shows the system efficiency from the supplied inputs beside this model's own comparison value, as information.",
+    "de": "Der Bericht zeigt den Anlagenwirkungsgrad aus den angegebenen Werten neben einem eigenen Vergleichswert dieses Modells, als Hinweis."
    }
   },
   {
@@ -143,8 +145,8 @@
     ]
    },
    "description": {
-    "en": "The report shows the modeled cooling demand. The comparison remains unverified when a transparent-area ratio is missing or invalid.",
-    "de": "Der Bericht zeigt den modellierten Kühlbedarf. Ohne gültigen transparenten Flächenanteil bleibt der Vergleich ungeprüft."
+    "en": "The report shows the modeled cooling demand beside this model's own comparison value, as information. It remains unverified when a transparent-area ratio is missing or invalid.",
+    "de": "Der Bericht zeigt den modellierten Kühlbedarf neben einem eigenen Vergleichswert dieses Modells, als Hinweis. Ohne gültigen transparenten Flächenanteil bleibt er ungeprüft."
    }
   },
   {
@@ -158,8 +160,8 @@
     ]
    },
    "description": {
-    "en": "The report evaluates modeled domestic hot water energy.",
-    "de": "Der Bericht bewertet den modellierten Energiebedarf für Trinkwarmwasser."
+    "en": "The report shows the modeled domestic hot-water energy beside this model's own comparison value, as information.",
+    "de": "Der Bericht zeigt den modellierten Energiebedarf für Trinkwarmwasser neben einem eigenen Vergleichswert dieses Modells, als Hinweis."
    }
   },
   {
@@ -214,11 +216,10 @@
    "clause": "DIN V 18599-12:2017-04",
    "entity": "Building",
    "realisation": {
-    "kind": "not-modelled",
-    "reason": {
-     "en": "The residential scope is checked. The published building and system tables and their numerical method still require implementation and validation.",
-     "de": "Der Wohngebäude-Anwendungsbereich wird geprüft. Die veröffentlichten Gebäude- und Anlagentabellen und ihr Rechenverfahren sind noch umzusetzen und zu validieren."
-    }
+    "kind": "check",
+    "checks": [
+     "din18599.12.tabular"
+    ]
    },
    "description": {
     "en": "The residential scope is checked. The published building and system tables and their numerical method still require implementation and validation.",
@@ -236,8 +237,8 @@
     ]
    },
    "description": {
-    "en": "The report compares modeled primary energy with the reference. The comparison remains unverified when a transparent-area ratio is missing or invalid.",
-    "de": "Der Bericht vergleicht den modellierten Primärenergiebedarf mit der Referenz. Ohne gültigen transparenten Flächenanteil bleibt der Vergleich ungeprüft."
+    "en": "The report compares modeled primary energy with 0.55 times the reference. The comparison remains unverified, because the reference plant of the model is incomplete.",
+    "de": "Der Bericht vergleicht den modellierten Primärenergiebedarf mit dem 0,55-Fachen der Referenz. Der Vergleich bleibt ungeprüft, weil die Referenzanlage des Modells unvollständig ist."
    }
   },
   {
@@ -298,8 +299,8 @@
     ]
    },
    "description": {
-    "en": "The residential envelope check derives the specific transmission heat loss limit using the reference U-values on the modeled heat-transferring surfaces of the same geometry.",
-    "de": "Der Nachweis der Wohngebäudehülle ermittelt den Grenzwert des spezifischen Transmissionswärmeverlusts mit Referenz-U-Werten für die modellierten wärmeübertragenden Flächen gleicher Geometrie."
+    "en": "The residential envelope check derives the specific transmission heat loss limit using the reference U-values on the modeled heat-transferring surfaces of the same geometry. It decides only where the verdict holds for every temperature factor from 0 to 1.",
+    "de": "Der Nachweis der Wohngebäudehülle ermittelt den Grenzwert des spezifischen Transmissionswärmeverlusts mit Referenz-U-Werten für die modellierten wärmeübertragenden Flächen gleicher Geometrie. Er entscheidet nur, wenn das Ergebnis für jeden Temperaturfaktor von 0 bis 1 gilt."
    }
   },
   {
@@ -325,7 +326,8 @@
     "kind": "check",
     "checks": [
      "din18599.1.climate-composition",
-     "din18599.2.heating-demand"
+     "din18599.2.heating-demand",
+     "din18599.10.climate-reference-basis"
     ]
    },
    "description": {
@@ -416,7 +418,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "din18599.9.photovoltaic-yield."
+     "din18599.9.photovoltaic-yield.",
+     "din18599.9.photovoltaic.full-grid-export"
     ]
    },
    "description": {
@@ -530,6 +533,36 @@
     "en": "Reports the geometric room index of a documented rectangular calculation area.",
     "de": "Zeigt den geometrischen Raumindex eines dokumentierten rechteckigen Berechnungsbereichs."
    }
+  },
+  {
+   "id": "DE-37-OCCUPANCY-PROFILE",
+   "clause": "DIN V 18599-10:2018-09",
+   "entity": "Thermal zone occupancy schedule",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din18599.10.occupancy."
+    ]
+   },
+   "description": {
+    "en": "Reports the selected occupancy profile of a non-residential zone with its hours and days as information. The balance keeps its own hours of use. The tables were not checked against the printed standard.",
+    "de": "Zeigt das gewählte Nutzungszeitprofil einer Nichtwohngebäudezone mit Stunden und Tagen als Information. Die Bilanz behält ihre eigenen Nutzungsstunden. Die Tabellen wurden nicht mit dem gedruckten Normtext verglichen."
+   }
+  },
+  {
+   "id": "DE-38-COGENERATION",
+   "clause": "DIN V 18599-9:2018-09",
+   "entity": "Heat-led cogeneration evidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din18599.9.cogeneration.annual"
+    ]
+   },
+   "description": {
+    "en": "Reports annual heat, electricity and fuel of a documented heat-led cogeneration plant without adding them to the building balance. The clause was not checked against the printed standard.",
+    "de": "Zeigt Jahreswärme, Strom und Brennstoff einer nachgewiesenen wärmegeführten KWK-Anlage, ohne sie zur Gebäudebilanz zu addieren. Der Abschnitt wurde nicht mit dem gedruckten Normtext verglichen."
+   }
   }
  ],
  "sections": [
@@ -546,7 +579,8 @@
     "DE-10",
     "DE-16",
     "DE-19",
-    "DE-26-FAN-SCHEDULE"
+    "DE-26-FAN-SCHEDULE",
+    "DE-37-OCCUPANCY-PROFILE"
    ]
   },
   {
@@ -581,7 +615,8 @@
     "DE-18",
     "DE-21",
     "DE-25-PV",
-    "DE-36-WIND-PRODUCTION"
+    "DE-36-WIND-PRODUCTION",
+    "DE-38-COGENERATION"
    ]
   },
   {

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { parse, print } from "graphql";
-import Ajv2020 from "ajv/dist/2020";
+import Ajv from "ajv";
 import { parseChangeFootingInterface } from "../../🧬️mutations/🏛️change-footing-interface/🧬️schema/🟦️.ts";
 import mutationSchema from "../../🧬️mutations/🏛️change-footing-interface/🧬️schema/🔣️.json" with { type: "json" };
 import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator";
@@ -24,7 +24,7 @@ test("the snapshot reader enforces the authored foundation friction domain", () 
 });
 
 test("the interface mutation reader enforces the same authored friction domain", () => {
-  const oracle = new Ajv2020().compile(mutationSchema);
+  const oracle = new Ajv({ keywords: ["x-semio-ui"] }).compile(mutationSchema);
   const mutation = { mutation: "changeFootingInterface", id: fixture.foundation.id };
   expect(oracle(mutation)).toBe(true);
   expect(parseChangeFootingInterface(mutation)).toEqual(mutation);

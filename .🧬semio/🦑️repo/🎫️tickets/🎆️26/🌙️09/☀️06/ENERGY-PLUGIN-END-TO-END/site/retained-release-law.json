@@ -1,0 +1,10 @@
+{
+  "original": "export const a = 1;\n",
+  "mismatch": "Retained release tree differs",
+  "changes": [
+    {"kind": "replace", "bytes": "export const a = 3;\n"},
+    {"kind": "remove"},
+    {"kind": "add", "bytes": "export const unexpected = 1;\n"},
+    {"kind": "directory"}
+  ]
+}

@@ -1,0 +1,214 @@
+{
+ "resolutions": [
+  {
+   "name": "nothing configured is off",
+   "environment": {},
+   "copy": null,
+   "expect": null
+  },
+  {
+   "name": "the variable names the endpoint",
+   "environment": {
+    "SEMIO_REMOTE_CACHE_ENDPOINT": "http://10.0.0.9:1"
+   },
+   "copy": null,
+   "expect": {
+    "endpoint": "http://10.0.0.9:1",
+    "endpointFrom": "environment",
+    "tokenFrom": "none",
+    "instance": "main",
+    "instanceFrom": "policy",
+    "instanceRefused": null,
+    "generation": null,
+    "unidentified": false
+   }
+  },
+  {
+   "name": "an operator token",
+   "environment": {
+    "SEMIO_REMOTE_CACHE_ENDPOINT": "http://10.0.0.9:1",
+    "SEMIO_REMOTE_CACHE_TOKEN": "abc"
+   },
+   "copy": null,
+   "expect": {
+    "endpoint": "http://10.0.0.9:1",
+    "endpointFrom": "environment",
+    "tokenFrom": "environment",
+    "instance": "main",
+    "instanceFrom": "policy",
+    "instanceRefused": null,
+    "generation": null,
+    "unidentified": false
+   }
+  },
+  {
+   "name": "the fleet facts name the endpoint of a machine without identity",
+   "environment": {},
+   "copy": {
+    "version": 1,
+    "fetchedAtMs": "now",
+    "checkedAtMs": "now",
+    "selectedEndpoint": "http://10.0.0.2:8080",
+    "candidates": [
+     "http://10.0.0.2:8080"
+    ],
+    "selectedExecution": null,
+    "facts": {
+     "version": 1,
+     "group": "lab",
+     "generation": 3,
+     "publishedAtMs": 1,
+     "publisher": {
+      "origin": "lab-server",
+      "directory": "/data",
+      "port": 8080
+     },
+     "cache": {
+      "instance": "main",
+      "access": "read-write",
+      "protocols": [
+       "bazel-http",
+       "nx-self-hosted"
+      ],
+      "protocolVersion": 1
+     },
+     "auth": {
+      "scheme": "semio-fleet-v1",
+      "roles": [
+       "cache-read",
+       "cache-write",
+       "submit",
+       "worker",
+       "admin"
+      ]
+     }
+    }
+   },
+   "expect": {
+    "endpoint": "http://10.0.0.2:8080",
+    "endpointFrom": "fleet-facts",
+    "tokenFrom": "none",
+    "instance": "main",
+    "instanceFrom": "fleet-facts",
+    "instanceRefused": null,
+    "generation": 3,
+    "unidentified": true
+   }
+  },
+  {
+   "name": "a leftover pointer and namespace are superseded by the facts",
+   "environment": {
+    "SEMIO_REMOTE_CACHE_ENDPOINT": "http://10.0.0.9:1",
+    "SEMIO_REMOTE_CACHE_INSTANCE": "old"
+   },
+   "copy": {
+    "version": 1,
+    "fetchedAtMs": "now",
+    "checkedAtMs": "now",
+    "selectedEndpoint": "http://10.0.0.2:8080",
+    "candidates": [
+     "http://10.0.0.2:8080"
+    ],
+    "selectedExecution": null,
+    "facts": {
+     "version": 1,
+     "group": "lab",
+     "generation": 3,
+     "publishedAtMs": 1,
+     "publisher": {
+      "origin": "lab-server",
+      "directory": "/data",
+      "port": 8080
+     },
+     "cache": {
+      "instance": "team",
+      "access": "read-write",
+      "protocols": [
+       "bazel-http",
+       "nx-self-hosted"
+      ],
+      "protocolVersion": 1
+     },
+     "auth": {
+      "scheme": "semio-fleet-v1",
+      "roles": [
+       "cache-read",
+       "cache-write",
+       "submit",
+       "worker",
+       "admin"
+      ]
+     }
+    }
+   },
+   "expect": {
+    "endpoint": "http://10.0.0.2:8080",
+    "endpointFrom": "fleet-facts",
+    "tokenFrom": "none",
+    "instance": "team",
+    "instanceFrom": "fleet-facts",
+    "instanceRefused": "old",
+    "generation": 3,
+    "unidentified": true
+   }
+  },
+  {
+   "name": "the override keeps the pointer and the namespace",
+   "environment": {
+    "SEMIO_REMOTE_CACHE_ENDPOINT": "http://10.0.0.9:1",
+    "SEMIO_REMOTE_CACHE_INSTANCE": "old",
+    "SEMIO_REMOTE_CACHE_ENDPOINT_OVERRIDE": "1"
+   },
+   "copy": {
+    "version": 1,
+    "fetchedAtMs": "now",
+    "checkedAtMs": "now",
+    "selectedEndpoint": "http://10.0.0.2:8080",
+    "candidates": [
+     "http://10.0.0.2:8080"
+    ],
+    "selectedExecution": null,
+    "facts": {
+     "version": 1,
+     "group": "lab",
+     "generation": 3,
+     "publishedAtMs": 1,
+     "publisher": {
+      "origin": "lab-server",
+      "directory": "/data",
+      "port": 8080
+     },
+     "cache": {
+      "instance": "team",
+      "access": "read-write",
+      "protocols": [
+       "bazel-http",
+       "nx-self-hosted"
+      ],
+      "protocolVersion": 1
+     },
+     "auth": {
+      "scheme": "semio-fleet-v1",
+      "roles": [
+       "cache-read",
+       "cache-write",
+       "submit",
+       "worker",
+       "admin"
+      ]
+     }
+    }
+   },
+   "expect": {
+    "endpoint": "http://10.0.0.9:1",
+    "endpointFrom": "environment",
+    "tokenFrom": "none",
+    "instance": "old",
+    "instanceFrom": "environment",
+    "instanceRefused": null,
+    "generation": 3,
+    "unidentified": false
+   }
+  }
+ ]
+}

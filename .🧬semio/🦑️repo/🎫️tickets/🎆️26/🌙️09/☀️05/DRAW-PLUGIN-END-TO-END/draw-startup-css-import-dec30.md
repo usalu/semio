@@ -1,0 +1,5 @@
+# Draw startup CSS imports
+
+The private Vite startup witness now parses emitted CSS with the workspace's existing build-time PostCSS dependency and checks actual at-rule names, rather than matching raw text. Comments, quoted content, custom property values and URLs containing @import do not trigger the guard. Actual unresolved imports, including case variants, still fail the witness; decoded escaped names are checked if the parser accepts them. PostCSS refuses a leading escaped at-rule name such as \69mport, so such CSS fails closed at parsing rather than being silently accepted. This does not change Vite transforms or runtime dependencies.
+
+The language-neutral JSON cases have a schema and independent PostCSS AST assertions. The real Vite fixture verifies a surviving literal in emitted CSS and the witness unit test rejects an actual unresolved import. The initial focused test failed before implementation; run 20261230T013619358Z-90294-8ex4vu passed all eight witness tests, 78 assertions, including the small Vite fixture. No browser or release build was launched.

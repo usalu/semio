@@ -139,7 +139,7 @@ impl ArtifactViewer for En1994Viewer {
         match body_key {
             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
-            key if StandardWindows::viewer("en1994").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_en1994_inferences::live::report(doc.snapshot, &request)), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+            key if StandardWindows::viewer("en1994").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_en1994_inferences::live::report(doc.snapshot, &request)), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, None).map(semio_plugin::built_to_component_tree),
             _ if signature::of_body(body_key).is_some() => {
                 let window = signature::of_body(body_key).expect("a signature body");
                 let report = semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_en1994_inferences::live::report(doc.snapshot, &request));

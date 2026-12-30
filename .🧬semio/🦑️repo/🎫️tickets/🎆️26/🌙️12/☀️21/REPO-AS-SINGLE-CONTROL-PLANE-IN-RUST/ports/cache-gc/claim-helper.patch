@@ -1,0 +1,374 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🏠️short-places/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🏠️short-places/🦀️.rs
+index 305165e..cce773e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🏠️short-places/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🏠️short-places/🦀️.rs
+@@ -10,7 +10,7 @@ pub struct Place { pub template: String, pub directory: String, pub own: Option<
+ 
+ /// 🗺️ The places of one machine; `unread` says the rule is missing or not understood and names none.
+ #[derive(Debug, PartialEq, Eq)]
+-pub struct Places { pub places: Vec<Place>, pub unread: bool, pub captures: Option<String>, pub record: Option<String>, pub user: String }
++pub struct Places { pub places: Vec<Place>, pub unread: bool, pub captures: Option<String>, pub user: String }
+ 
+ /// 🧭️ What the places of a machine depend on.
+ pub struct Context<'a> { pub workspace: &'a str, pub home: &'a str, pub chosen: Option<&'a str>, pub platform: &'a str }
+@@ -39,14 +39,14 @@ fn parent(path: &str, windows: bool) -> String {
+ /// 📍️ Every place the rule names; a rule that is missing or not understood names none, nothing is guessed.
+ /// @see ../../🧹️cache-gc/🏠️short-places/🧪️tests/🔣️.json
+ pub fn short_places(short: &Value, context: &Context<'_>) -> Places {
+-    read(short, context).unwrap_or_else(|| Places { places: Vec::new(), unread: true, captures: None, record: None, user: context.home.to_owned() })
++    read(short, context).unwrap_or_else(|| Places { places: Vec::new(), unread: true, captures: None, user: context.home.to_owned() })
+ }
+ 
+ fn read(short: &Value, context: &Context<'_>) -> Option<Places> {
+     let collected = short.get("collected")?;
+     let contents = collected.get("contents")?.as_object()?;
+     let parents = collected.get("parents")?.as_array().filter(|parents| !parents.is_empty())?;
+-    let record = name(collected.get("record")?)?;
++    collected.get("claims")?.as_str().filter(|claims| *claims == "driveRoot.claim.record")?;
+     let length = usize::try_from(short.get("hashCharacters")?.as_u64().filter(|length| (1..=64).contains(length))?).ok()?;
+     let windows = context.platform == "win32";
+     let workspace = normal(context.workspace, windows);
+@@ -77,7 +77,7 @@ fn read(short: &Value, context: &Context<'_>) -> Option<Places> {
+         places.push(Place { template: template.to_owned(), directory, own, claimed });
+     }
+     let captures = contents.iter().find(|(_, value)| value.as_str() == Some("captures")).and_then(|(key, _)| name(&Value::String(key.clone())).map(str::to_owned));
+-    Some(Places { places, unread: false, captures, record: Some(record.to_owned()), user: context.home.to_owned() })
++    Some(Places { places, unread: false, captures, user: context.home.to_owned() })
+ }
+ 
+ /// 🚪️ Why an added place may not be entered: `None` when it is a real folder other than the present one, `Some(None)` when there is nothing to report.
+@@ -91,10 +91,7 @@ pub fn closed(directory: &Path, present: Option<&Path>) -> Option<Option<&'stati
+     }
+ }
+ 
+-/// 🔐️ Whether one folder of a place is this user's: a claim record must name this user, and a place that claims needs one.
+-pub fn folder_own(folder: &Path, record: &str, user: &str, claimed: bool) -> bool {
+-    match fs::read(folder.join(record)) {
+-        Err(error) => error.kind() == io::ErrorKind::NotFound && !claimed,
+-        Ok(bytes) => serde_json::from_slice::<Value>(&bytes).is_ok_and(|value| value["owner"].as_str() == Some(user)),
+-    }
++/// 🔐️ Whether one folder of a place is this user's: a place that claims asks the claim record the user's profile keeps, any other place lies in folders of this user already.
++pub fn folder_own(folder: &Path, user: &str, claimed: bool) -> bool {
++    !claimed || folder.to_str().is_some_and(|folder| crate::short_root_route::claimed(folder, user))
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
+index 71af59b..bb48648 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
+@@ -8,6 +8,9 @@ use serde_json::Value;
+ use std::{collections::BTreeSet, fs, io, path::{Component, Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, LazyLock}};
+ 
+ /// 🏠️ The places of the short root.
++#[path = "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🦀️.rs"]
++#[allow(dead_code)]
++mod short_root_route;
+ #[path = "🏠️short-places/🦀️.rs"]
+ pub mod short_places;
+ 
+@@ -194,11 +197,11 @@ impl Scanner<'_> {
+                     if let Some(reason) = reason { self.keep(&place.template, reason); }
+                     continue;
+                 }
+-                let (Some(own), Some(captures), Some(record)) = (&place.own, &short.captures, &short.record) else { continue };
++                let (Some(own), Some(captures)) = (&place.own, &short.captures) else { continue };
+                 let folder = directory.join(own);
+                 let added = folder.join(captures);
+                 if !added.is_dir() || added == base { continue; }
+-                if short_places::folder_own(&folder, record, &short.user, place.claimed) {
++                if short_places::folder_own(&folder, &short.user, place.claimed) {
+                     bases.push((format!("source-captures@{}", place.template), added));
+                 } else {
+                     self.keep(&format!("{}/{own}", place.template), "owner");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
+index 0900a0d..f949a70 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
+@@ -277,15 +277,11 @@ fn the_places_of_a_short_root_are_the_shared_ones() {
+ }
+ 
+ #[test]
+-fn a_folder_of_a_place_is_this_users_only_as_its_claim_record_says() {
++fn only_a_place_that_claims_asks_for_a_claim_record() {
+     use semio_framework_repo_cache_gc_reader::short_places::folder_own;
+     let folder = std::env::temp_dir().join(format!("cgc-claim-{}", std::process::id()));
+     std::fs::create_dir_all(&folder).unwrap();
+-    assert_eq!((folder_own(&folder, ".claim", "u", false), folder_own(&folder, ".claim", "u", true)), (true, false));
+-    for (text, own) in [(r#"{"owner":"u"}"#, true), (r#"{"owner":"v"}"#, false), ("{", false)] {
+-        std::fs::write(folder.join(".claim"), text).unwrap();
+-        assert_eq!((folder_own(&folder, ".claim", "u", true), folder_own(&folder, ".claim", "u", false)), (own, own), "{text}");
+-    }
++    assert_eq!((folder_own(&folder, "u", false), folder_own(&folder, "u", true)), (true, false));
+     std::fs::remove_dir_all(&folder).unwrap();
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+index 68d1e7c..7908cc3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -558,7 +558,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
+    if(area.collect?.stages){
+     const present=rootOf(area.root),matcher=new RegExp(area.pattern!,"u");
+     for(const place of [{id:area.id+":stages",directory:present,claimed:false},...placesOf(present).map(row=>({id:area.id+":stages@"+row.template,directory:row.directory,claimed:row.claimed}))]){
+-     const root=place.directory,short=ports.shortPlaces?shortPlaces():undefined,own=(folder:string)=>short?.record===undefined||cacheShortFolderOwnV1(folder,short.record,short.user,place.claimed);let checkouts:string[]=[];
++     const root=place.directory,short=ports.shortPlaces?shortPlaces():undefined,own=(folder:string)=>short===undefined||cacheShortFolderOwnV1(folder,short.user,place.claimed);let checkouts:string[]=[];
+      try{checkouts=(await readdir(root,{withFileTypes:true})).filter(entry=>entry.isDirectory()&&matcher.test(entry.name)).map(entry=>entry.name).sort();}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")notes.push(text("gc.held",{path:place.id,holder:"unreadable"}));}
+      const names:string[]=[];
+      for(const checkout of checkouts){
+@@ -597,7 +597,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
+     if(row.own===undefined||short?.captures===undefined)continue;
+     const folder=join(row.directory,row.own),base=join(folder,short.captures);
+     if(!existsSync(base)||resolve(base)===resolve(capturePorts.base))continue;
+-    if(cacheShortFolderOwnV1(folder,short.record!,short.user,row.claimed))bases.push({id:"source-captures@"+row.template,base});
++    if(cacheShortFolderOwnV1(folder,short.user,row.claimed))bases.push({id:"source-captures@"+row.template,base});
+     else notes.push(text("gc.held",{path:row.template+"/"+row.own,holder:"owner"}));
+    }
+    for(const{id,base}of bases){
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🟦️.ts
+index ac907b1..43d2d17 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🟦️.ts
+@@ -1,12 +1,13 @@
+ import {createHash} from "node:crypto";
+-import {lstatSync,readFileSync,realpathSync} from "node:fs";
++import {lstatSync,realpathSync} from "node:fs";
+ import {homedir} from "node:os";
+ import {posix,win32} from "node:path";
++import {claimedShortRootV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.mjs";
+ import {checkoutSnapshotProtocolV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+ 
+ /** 🏠️ One place a short root may have: its template, the folder that holds one folder per checkout, the name of this checkout's folder in it and whether each folder there must carry this user's claim record. */
+ export type CacheShortPlaceV1=Readonly<{template:string;directory:string;own?:string;claimed:boolean}>;
+-export type CacheShortPlacesV1=Readonly<{places:readonly CacheShortPlaceV1[];unread:boolean;captures?:string;record?:string;user:string}>;
++export type CacheShortPlacesV1=Readonly<{places:readonly CacheShortPlaceV1[];unread:boolean;captures?:string;user:string}>;
+ export type CacheShortContextV1=Readonly<{workspace:string;home:string;chosen?:string;platform:string}>;
+ 
+ const object=(value:unknown):Record<string,unknown>|undefined=>value!==null&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:undefined;
+@@ -17,7 +18,7 @@ const name=(value:unknown):value is string=>typeof value==="string"&&value!==""&
+  * @see ./🧪️tests/🔣️.json */
+ export function cacheShortPlacesV1(shortBase:unknown,context:CacheShortContextV1):CacheShortPlacesV1{
+  const none={places:[],unread:true,user:context.home} as const,short=object(shortBase),collected=object(short?.collected),contents=object(collected?.contents),parents=collected?.parents,length=short?.hashCharacters;
+- if(!collected||!contents||!Array.isArray(parents)||!parents.length||!name(collected.record)||!Number.isSafeInteger(length)||(length as number)<1)return none;
++ if(!collected||!contents||!Array.isArray(parents)||!parents.length||collected.claims!=="driveRoot.claim.record"||!Number.isSafeInteger(length)||(length as number)<1)return none;
+  const flavor=context.platform==="win32"?win32:posix,workspace=flavor.resolve(context.workspace),drive=context.platform==="win32"&&/^[A-Za-z]:\\$/u.test(flavor.parse(workspace).root)?flavor.parse(workspace).root:undefined;
+  const values:Record<string,string|undefined>={home:context.home,checkoutParent:flavor.dirname(workspace),drive,chosen:context.chosen&&flavor.isAbsolute(context.chosen)?context.chosen:undefined};
+  const digest=(text:string)=>createHash("sha256").update(text).digest("hex").slice(0,length as number),separator=object(short!.driveRoot)?.separator;
+@@ -33,7 +34,7 @@ export function cacheShortPlacesV1(shortBase:unknown,context:CacheShortContextV1
+   places.push({template,directory,...own===undefined?{}:{own},claimed});
+  }
+  const captures=Object.keys(contents).find(key=>contents[key]==="captures");
+- return{places,unread:false,...name(captures)?{captures}:{},record:collected.record,user:context.home};
++ return{places,unread:false,...name(captures)?{captures}:{},user:context.home};
+ }
+ 
+ /** 🖥️ The places of this process: the rule of the checkout snapshot, the home the platform rule names and the chosen short root. */
+@@ -54,8 +55,8 @@ export function cacheShortPlaceStateV1(directory:string,present:string):"open"|"
+  }catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?"absent":"unreadable";}
+ }
+ 
+-/** 🔐️ Whether one folder of a place is this user's: a claim record must name this user, and a place that claims needs one. */
+-export function cacheShortFolderOwnV1(folder:string,record:string,user:string,claimed:boolean):boolean{
+- let text:string;try{text=readFileSync(folder+"/"+record,"utf8");}catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"&&!claimed;}
+- try{return (JSON.parse(text) as {owner?:unknown}|null)?.owner===user;}catch{return false;}
++/** 🔐️ Whether one folder of a place is this user's: a place that claims asks the claim record the user's profile keeps, any other place lies in folders of this user already.
++ * @see ../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.mjs */
++export function cacheShortFolderOwnV1(folder:string,user:string,claimed:boolean,environment:Readonly<Record<string,string|undefined>>=process.env):boolean{
++ return !claimed||claimedShortRootV1(folder,user,environment);
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🐍️.py
+index fb68edb..c437eb8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🐍️.py
+@@ -11,7 +11,7 @@ import sys
+ def places(short, context):
+     none = {"places": [], "unread": True, "user": context["home"]}
+     collected = short.get("collected")
+-    if not collected or "/" in collected["record"]:
++    if not collected or collected.get("claims") != "driveRoot.claim.record":
+         return none
+     flavor = ntpath if context["platform"] == "win32" else posixpath
+     workspace = flavor.normpath(context["workspace"])
+@@ -35,7 +35,7 @@ def places(short, context):
+         own = digest(context["home"] + short["driveRoot"]["separator"] + workspace) if claimed else digest(context["workspace"])
+         found.append({"template": template, "directory": directory, "own": own, "claimed": claimed})
+     captures = next(key for key, value in collected["contents"].items() if value == "captures")
+-    return {"places": found, "unread": False, "captures": captures, "record": collected["record"], "user": context["home"]}
++    return {"places": found, "unread": False, "captures": captures, "user": context["home"]}
+ 
+ 
+ print(json.dumps([places(case["short"], case["context"]) for case in json.load(sys.stdin)]))
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🔣️.json
+index ace4720..9d8f63c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🔣️.json
+@@ -17,12 +17,12 @@
+       "{drive}.l",
+       "{chosen}/o"
+      ],
+-     "record": ".claim",
+      "contents": {
+       "c": "captures",
+       "s": "source lanes",
+       "o-*": "scratch overlays"
+-     }
++     },
++     "claims": "driveRoot.claim.record"
+     }
+    },
+    "context": {
+@@ -47,7 +47,6 @@
+     ],
+     "unread": false,
+     "captures": "c",
+-    "record": ".claim",
+     "user": "/home/u"
+    }
+   },
+@@ -67,12 +66,12 @@
+       "{drive}.l",
+       "{chosen}/o"
+      ],
+-     "record": ".claim",
+      "contents": {
+       "c": "captures",
+       "s": "source lanes",
+       "o-*": "scratch overlays"
+-     }
++     },
++     "claims": "driveRoot.claim.record"
+     }
+    },
+    "context": {
+@@ -104,7 +103,6 @@
+     ],
+     "unread": false,
+     "captures": "c",
+-    "record": ".claim",
+     "user": "/home/u"
+    }
+   },
+@@ -124,12 +122,12 @@
+       "{drive}.l",
+       "{chosen}/o"
+      ],
+-     "record": ".claim",
+      "contents": {
+       "c": "captures",
+       "s": "source lanes",
+       "o-*": "scratch overlays"
+-     }
++     },
++     "claims": "driveRoot.claim.record"
+     }
+    },
+    "context": {
+@@ -160,7 +158,6 @@
+     ],
+     "unread": false,
+     "captures": "c",
+-    "record": ".claim",
+     "user": "C:\\Users\\u"
+    }
+   },
+@@ -194,12 +191,12 @@
+       "{home}/.l",
+       "{elsewhere}/.l"
+      ],
+-     "record": ".claim",
+      "contents": {
+       "c": "captures",
+       "s": "source lanes",
+       "o-*": "scratch overlays"
+-     }
++     },
++     "claims": "driveRoot.claim.record"
+     }
+    },
+    "context": {
+@@ -226,12 +223,12 @@
+      "parents": [
+       ".l"
+      ],
+-     "record": ".claim",
+      "contents": {
+       "c": "captures",
+       "s": "source lanes",
+       "o-*": "scratch overlays"
+-     }
++     },
++     "claims": "driveRoot.claim.record"
+     }
+    },
+    "context": {
+@@ -246,7 +243,7 @@
+    }
+   },
+   {
+-   "name": "a record that is a path names no place",
++   "name": "claims kept anywhere else name no place",
+    "short": {
+     "hashCharacters": 4,
+     "variable": "SEMIO_LAND_CACHE",
+@@ -261,12 +258,12 @@
+       "{drive}.l",
+       "{chosen}/o"
+      ],
+-     "record": "../x",
+      "contents": {
+       "c": "captures",
+       "s": "source lanes",
+       "o-*": "scratch overlays"
+-     }
++     },
++     "claims": "collected.record"
+     }
+    },
+    "context": {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🟦️.ts
+index 28e0b11..821c5a5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏠️short-places/🧪️tests/🟦️.ts
+@@ -1,12 +1,13 @@
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+-import {existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
++import {existsSync,lstatSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {requirePinnedTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+ import {readCacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import policy from "../../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json" with {type:"json"};
+ import {cacheRunnerPortsV1,collectCacheV1} from "../../🏃️runner/🟦️.ts";
++import {claimRecordPathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.mjs";
+ import {cacheShortFolderOwnV1,cacheShortPlacesV1,cacheShortPlaceStateV1,type CacheShortPlacesV1} from "../🟦️.ts";
+ import fixtures from "./🔣️.json" with {type:"json"};
+ 
+@@ -26,9 +27,10 @@ const file=(path:string,text="x")=>{mkdirSync(dirname(path),{recursive:true});wr
+ test("a folder is this user's only as its claim record says, and a linked place is never entered",()=>{
+  const root=scratch();
+  try{
+-  const folder=join(root,"a");mkdirSync(folder);
+-  expect([cacheShortFolderOwnV1(folder,".claim","u",false),cacheShortFolderOwnV1(folder,".claim","u",true)]).toEqual([true,false]);
+-  for(const[text,own]of[['{"owner":"u"}',true],['{"owner":"v"}',false],["{",false]] as const){file(join(folder,".claim"),text);expect(cacheShortFolderOwnV1(folder,".claim","u",true),text).toBe(own);expect(cacheShortFolderOwnV1(folder,".claim","u",false),text).toBe(own);}
++  const folder=join(root,"a"),profile={LOCALAPPDATA:join(root,"profile")};mkdirSync(folder);
++  expect([cacheShortFolderOwnV1(folder,"u",false,profile),cacheShortFolderOwnV1(folder,"u",true,profile)]).toEqual([true,false]);
++  const found=lstatSync(folder,{bigint:true}),record=claimRecordPathV1(folder,"u",profile),kept={directory:folder,user:"u",owner:"o",volume:String(found.dev),file:String(found.ino)};
++  for(const[change,own]of[[{},true],[{user:"v"},false],[{file:"0"},false],[{owner:""},false]] as const){file(record,JSON.stringify({...kept,...change}));expect(cacheShortFolderOwnV1(folder,"u",true,profile),JSON.stringify(change)).toBe(own);}
+   mkdirSync(join(root,"real"));
+   expect(cacheShortPlaceStateV1(join(root,"real"),join(root,"none"))).toBe("open");
+   expect(cacheShortPlaceStateV1(join(root,"real"),join(root,"real"))).toBe("present");
+@@ -42,13 +44,13 @@ test("a dry run lists the captures of every place, names a refused folder and sa
+  try{
+   mkdirSync(workspace,{recursive:true});
+   const captures=(base:string)=>{for(const name of [id,"ba9876543210"]){file(join(base,name,".snapshot.json"),"{}");utimesSync(join(base,name,".snapshot.json"),old,old);utimesSync(join(base,name),old,old);}};
+-  captures(join(present,"aaaa","c"));captures(join(root,"other","1111","c"));captures(join(root,"claimed","2222","c"));file(join(root,"claimed","2222",".claim"),'{"owner":"someone else"}');
++  captures(join(present,"aaaa","c"));captures(join(root,"other","1111","c"));captures(join(root,"claimed","2222","c"));
+   const run=async(places:CacheShortPlacesV1)=>{
+    lines.length=0;
+    await collectCacheV1(workspace,readCacheLedgerV1(policy),{dryRun:true,language:"en",only:new Set(["source-captures"]),reclaimBytes:0},{...cacheRunnerPortsV1({signal:new AbortController().signal,progress:async()=>{},exclusive:async()=>undefined}),hostRoot:()=>join(root,"host"),mountPoints:async()=>[],captures:{base:join(present,"aaaa","c"),installed:()=>new Set<string>(),openFiles:()=>[],retire:async()=>{throw new Error("never");}},shortPlaces:()=>places},{write:(line:string)=>lines.push(line),language:"en"} as never);
+    return lines.join("\n");
+   };
+-  const found=await run({places:[{template:"{home}/.l",directory:join(root,"other"),own:"1111",claimed:false},{template:"{drive}.l",directory:join(root,"claimed"),own:"2222",claimed:true}],unread:false,captures:"c",record:".claim",user:"me"});
++  const found=await run({places:[{template:"{home}/.l",directory:join(root,"other"),own:"1111",claimed:false},{template:"{drive}.l",directory:join(root,"claimed"),own:"2222",claimed:true}],unread:false,captures:"c",user:"me"});
+   expect(found).toContain("source-captures/"+id);
+   expect(found).toContain("source-captures@{home}/.l/"+id);
+   expect(found).not.toContain("source-captures@{drive}.l/"+id);

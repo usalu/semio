@@ -1,0 +1,5 @@
+[
+ {"key":"ArrowRight","modifier":"ctrlKey","nativeOffset":9,"goal":40},
+ {"key":"Home","modifier":"metaKey","nativeOffset":5,"goal":0},
+ {"key":"ArrowLeft","modifier":"altKey","nativeOffset":5,"goal":0}
+]

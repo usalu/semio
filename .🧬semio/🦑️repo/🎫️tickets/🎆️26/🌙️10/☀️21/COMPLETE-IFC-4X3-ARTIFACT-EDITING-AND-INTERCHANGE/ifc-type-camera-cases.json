@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "width": 860,
+  "height": 430,
+  "cases": [
+    {
+      "direction": "front",
+      "zoomSteps": 7,
+      "close": "return"
+    },
+    {
+      "direction": "top",
+      "zoomSteps": 6,
+      "close": "entity"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "product": "16",
+  "rows": [
+    {
+      "id": "9910",
+      "type": "IFCRATIOMEASURE",
+      "before": "12.5",
+      "input": "-1,5",
+      "after": "-1.5",
+      "rejected": []
+    },
+    {
+      "id": "9911",
+      "type": "IFCPOSITIVERATIOMEASURE",
+      "before": "2.5",
+      "input": "3,75",
+      "after": "3.75",
+      "rejected": [
+        "0",
+        "-1"
+      ]
+    },
+    {
+      "id": "9912",
+      "type": "IFCNORMALISEDRATIOMEASURE",
+      "before": "0.5",
+      "input": "1",
+      "after": "1.",
+      "rejected": [
+        "-0,1",
+        "1,00001"
+      ],
+      "boundary": [
+        "0",
+        "1"
+      ]
+    }
+  ]
+}

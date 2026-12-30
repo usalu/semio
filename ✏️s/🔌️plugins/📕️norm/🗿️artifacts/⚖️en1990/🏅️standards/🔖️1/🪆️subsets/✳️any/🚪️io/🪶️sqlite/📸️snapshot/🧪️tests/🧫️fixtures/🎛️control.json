@@ -1,1 +1,83 @@
-{"entityCount": 2048, "cancelAt": 256, "largeTextBytes": 131073, "tinyFileBytes": 1024}
+{
+  "entityCount": 2048,
+  "cancelAt": 256,
+  "largeTextBytes": 131073,
+  "tinyFileBytes": 1024,
+  "choiceColumns": [
+    {
+      "table": "en1990_document",
+      "column": "annex",
+      "enum": "/$defs/AnnexChoice"
+    },
+    {
+      "table": "en1990_document",
+      "column": "structure_kind",
+      "enum": "/$defs/StructureKind"
+    },
+    {
+      "table": "en1990_document",
+      "column": "reliability_class",
+      "enum": "/properties/reliabilityClass"
+    },
+    {
+      "table": "en1990_document",
+      "column": "supervision_level",
+      "enum": "/$defs/SupervisionLevel"
+    },
+    {
+      "table": "en1990_document",
+      "column": "inspection_level",
+      "enum": "/$defs/InspectionLevel"
+    },
+    {
+      "table": "en1990_action",
+      "column": "kind",
+      "values": [
+        "permanent",
+        "variable",
+        "accidental",
+        "seismic"
+      ]
+    },
+    {
+      "table": "en1990_permanent_action",
+      "column": "kind",
+      "enum": "/$defs/PermanentKind"
+    },
+    {
+      "table": "en1990_seismic_action",
+      "column": "importance_class",
+      "enum": "/$defs/ImportanceClass"
+    },
+    {
+      "table": "en1990_reliability_analysis",
+      "column": "resistance_distribution",
+      "enum": "/$defs/DistributionKind"
+    },
+    {
+      "table": "en1990_reliability_analysis",
+      "column": "action_distribution",
+      "enum": "/$defs/DistributionKind"
+    },
+    {
+      "table": "en1990_reliability_analysis",
+      "column": "second_action_distribution",
+      "enum": "/$defs/DistributionKind"
+    },
+    {
+      "table": "en1990_test_series",
+      "column": "distribution",
+      "enum": "/$defs/TestDistribution"
+    },
+    {
+      "table": "en1990_factor_override",
+      "column": "factor",
+      "enum": "/$defs/FactorOverride/properties/factor"
+    },
+    {
+      "table": "en1990_traffic_group",
+      "column": "group_key",
+      "enum": "/$defs/TrafficGroup/properties/group"
+    }
+  ]
+}

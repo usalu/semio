@@ -70,6 +70,7 @@ use semio_s_artifact_norm_en1998_mut_towers_variables::TowersVariablesMutation;
 use semio_s_artifact_norm_en1998_mutations::En1998Mutation;
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_s_ap_r::ChangeSiteSApR;
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_a_gr::ChangeSiteAGr;
+use semio_s_artifact_norm_en1998_mut_buildings::{change_stated_zero::ChangeStatedZero, remove_stated_zero::RemoveStatedZero};
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_de_ground_combo::ChangeSiteDeGroundCombo;
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_en_ground_type::ChangeSiteEnGroundType;
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_en_spectrum_type::ChangeSiteEnSpectrumType;
@@ -111,12 +112,13 @@ use semio_s_artifact_norm_en1998_mut_members::change_member_steel_section_class:
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_period_ratio::ChangeBridgePeriodRatio;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_fundamental_period_s::ChangeBridgeFundamentalPeriodS;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_bearing_d_rd_m::ChangeBridgeBearingDRdM;
+use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_bearing_offset_m::ChangeBridgeBearingOffsetM;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_permanent_gk_n::ChangeBridgePermanentGkN;
-use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_correlated_occupancy::ChangeBridgeCorrelatedOccupancy;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_knowledge_level::ChangeAssessmentKnowledgeLevel;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_limit_state::ChangeAssessmentLimitState;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_analysis_method::ChangeAssessmentAnalysisMethod;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_supported_building_id::ChangeAssessmentSupportedBuildingId;
+use semio_s_artifact_norm_en1998_mut_members::change_assessment_retrofit_source::ChangeAssessmentRetrofitSource;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_gamma_el::ChangeAssessmentGammaEl;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_tower_height_m::ChangeTowerHeightM;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_tower_is_chimney::ChangeTowerIsChimney;
@@ -142,6 +144,7 @@ use semio_s_artifact_norm_en1998_mut_silos_tanks::change_tank_v_rd_n::ChangeTank
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_supported_building_id::ChangeFoundationSupportedBuildingId;
 use semio_s_artifact_norm_en1998_mut_foundations::change_tie_beam_foundation_b_id::ChangeTieBeamFoundationBId;
 use semio_s_artifact_norm_en1998_mut_foundations::change_tie_beam_foundation_a_id::ChangeTieBeamFoundationAId;
+use semio_s_artifact_norm_en1998_mut_foundations::change_tie_beam_displacement_limit_source::ChangeTieBeamDisplacementLimitSource;
 use semio_s_artifact_norm_en1998_mut_foundations::change_seismic_slope_governing_layer_id::ChangeSeismicSlopeGoverningLayerId;
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_area_m2::ChangeFoundationAreaM2;
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_p_rd_pa::ChangeFoundationPRdPa;
@@ -165,12 +168,15 @@ use semio_s_artifact_norm_en1998_mut_buildings::change_site_below_alluvium_v_s_m
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_setback_ratio::ChangeBuildingSetbackRatio;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_storey_stiffness_ratio::ChangeBuildingStoreyStiffnessRatio;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_storey_stiffness_basis::ChangeBuildingStoreyStiffnessBasis;
+use semio_s_artifact_norm_en1998_mut_buildings::change_building_analysis_method::ChangeBuildingAnalysisMethod;
+use semio_s_artifact_norm_en1998_mut_buildings::change_building_structural_model::ChangeBuildingStructuralModel;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_plan_env_gap_ratio::ChangeBuildingPlanEnvGapRatio;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_joint_gap_m::ChangeBuildingJointGapM;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_weight_n::ChangeBuildingNsWeightN;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_height_m::ChangeBuildingNsHeightM;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_period_s::ChangeBuildingNsPeriodS;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_q::ChangeBuildingNsQ;
+use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_gamma_a::ChangeBuildingNsGammaA;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_resistance_n::ChangeBuildingNsResistanceN;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_col_moment_sum_nm::ChangeBuildingColMomentSumNm;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_beam_moment_sum_nm::ChangeBuildingBeamMomentSumNm;
@@ -196,7 +202,9 @@ use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_deck_length_m
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_deck_ei_nm2::ChangeBridgeDeckEiNm2;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_chord_demand_rad::ChangeAssessmentChordDemandRad;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_chord_yield_rad::ChangeAssessmentChordYieldRad;
+use semio_s_artifact_norm_en1998_mut_members::change_assessment_retrofit_yield_rad::ChangeAssessmentRetrofitYieldRad;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_chord_ult_rad::ChangeAssessmentChordUltRad;
+use semio_s_artifact_norm_en1998_mut_members::change_assessment_retrofit_ult_rad::ChangeAssessmentRetrofitUltRad;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_tower_ei_nm2::ChangeTowerEiNm2;
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_liq_n160::ChangeFoundationLiqN160;
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_liq_fines_percent::ChangeFoundationLiqFinesPercent;
@@ -321,6 +329,7 @@ use semio_s_artifact_norm_en1998_mut_members::change_joint_x_m::ChangeJointXM;
 use semio_s_artifact_norm_en1998_mut_members::change_joint_y_m::ChangeJointYM;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_stiffness_n_per_m::ChangeBearingStiffnessNPerM;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_d_rd_m::ChangeBearingDRdM;
+use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_offset_m::ChangeBearingOffsetM;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_seat_length_m::ChangeBearingSeatLengthM;
 use semio_s_artifact_norm_en1998_mut_members::change_joint_column_moment_rd_nm::ChangeJointColumnMomentRdNm;
 use semio_s_artifact_norm_en1998_mut_members::change_joint_beam_moment_rd_nm::ChangeJointBeamMomentRdNm;
@@ -386,6 +395,7 @@ use semio_s_artifact_norm_en1998_mut_placements::insert_placement::InsertPlaceme
 use semio_s_artifact_norm_en1998_mut_placements::remove_placement::RemovePlacement;
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_s_ap_r;
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_a_gr;
+use semio_s_artifact_norm_en1998_mut_buildings::{change_stated_zero, remove_stated_zero};
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_de_ground_combo;
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_en_ground_type;
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_en_spectrum_type;
@@ -427,12 +437,13 @@ use semio_s_artifact_norm_en1998_mut_members::change_member_steel_section_class;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_period_ratio;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_fundamental_period_s;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_bearing_d_rd_m;
+use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_bearing_offset_m;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_permanent_gk_n;
-use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_correlated_occupancy;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_knowledge_level;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_limit_state;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_analysis_method;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_supported_building_id;
+use semio_s_artifact_norm_en1998_mut_members::change_assessment_retrofit_source;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_gamma_el;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_tower_height_m;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_tower_is_chimney;
@@ -458,6 +469,7 @@ use semio_s_artifact_norm_en1998_mut_silos_tanks::change_tank_v_rd_n;
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_supported_building_id;
 use semio_s_artifact_norm_en1998_mut_foundations::change_tie_beam_foundation_b_id;
 use semio_s_artifact_norm_en1998_mut_foundations::change_tie_beam_foundation_a_id;
+use semio_s_artifact_norm_en1998_mut_foundations::change_tie_beam_displacement_limit_source;
 use semio_s_artifact_norm_en1998_mut_foundations::change_seismic_slope_governing_layer_id;
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_area_m2;
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_p_rd_pa;
@@ -481,12 +493,15 @@ use semio_s_artifact_norm_en1998_mut_buildings::change_site_below_alluvium_v_s_m
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_setback_ratio;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_storey_stiffness_ratio;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_storey_stiffness_basis;
+use semio_s_artifact_norm_en1998_mut_buildings::change_building_analysis_method;
+use semio_s_artifact_norm_en1998_mut_buildings::change_building_structural_model;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_plan_env_gap_ratio;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_joint_gap_m;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_weight_n;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_height_m;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_period_s;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_q;
+use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_gamma_a;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_resistance_n;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_col_moment_sum_nm;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_beam_moment_sum_nm;
@@ -512,7 +527,9 @@ use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_deck_length_m
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_deck_ei_nm2;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_chord_demand_rad;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_chord_yield_rad;
+use semio_s_artifact_norm_en1998_mut_members::change_assessment_retrofit_yield_rad;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_chord_ult_rad;
+use semio_s_artifact_norm_en1998_mut_members::change_assessment_retrofit_ult_rad;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_tower_ei_nm2;
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_liq_n160;
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_liq_fines_percent;
@@ -637,6 +654,7 @@ use semio_s_artifact_norm_en1998_mut_members::change_joint_x_m;
 use semio_s_artifact_norm_en1998_mut_members::change_joint_y_m;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_stiffness_n_per_m;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_d_rd_m;
+use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_offset_m;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_seat_length_m;
 use semio_s_artifact_norm_en1998_mut_members::change_joint_column_moment_rd_nm;
 use semio_s_artifact_norm_en1998_mut_members::change_joint_beam_moment_rd_nm;
@@ -692,7 +710,7 @@ pub mod binary {
     pub use semio_s_artifact_norm_en1998_mutations::En1998Mutation;
 }
 
-/// 🎲️ The one document every demo case applies to: the showcase, which populates every entity collection, plus a second bridge as the target of the bridge-reference cases.
+/// 🎲️ The one document every demo case applies to: the showcase, which populates every entity collection, plus a second bridge as the target of the bridge-reference cases and a stated zero.
 pub fn demo_mutation_base() -> semio_s_artifact_norm_en1998_model::En1998Snapshot {
     let mut snapshot = semio_s_artifact_norm_en1998_model::En1998Snapshot::full_showcase();
     snapshot.tank_shell_assessments.push(En1998TankShellAssessment { id: "shell-demo".into(), tank_id: "tk-1".into(), scope: "cylindrical-steel".into(), height_m: 10.0, roster_source: "drawing".into(), sections: vec![En1998TankShellSection { id: "course-1".into(), bottom_m: 0.0, top_m: 10.0, source: "analysis".into(), radius_m: 5.0, thickness_m: 0.012, modulus_pa: 210e9, yield_pa: 235e6, min_pressure_pa: 0.0, max_pressure_pa: 50000.0, quality: "normal".into(), elastic_demand_pa: 10e6, plastic_demand_pa: 15e6, elastic_coverage_source: "full height".into() }] });
@@ -700,6 +718,8 @@ pub fn demo_mutation_base() -> semio_s_artifact_norm_en1998_model::En1998Snapsho
     bridge.id = "br-2".into();
     bridge.variables.iter_mut().for_each(|variable| variable.id = "br-2-q1".into());
     snapshot.bridges.push(bridge);
+    snapshot.site.a_gr = 0.0;
+    snapshot.stated_zeros = Some(vec![semio_s_artifact_norm_en1998_model::StatedZero { path: "site.aGr".into(), reason: "The German annex gives S_aP,R instead".into() }]);
     snapshot
 }
 
@@ -709,7 +729,7 @@ pub fn demo_mutation_cases() -> Vec<En1998Mutation> {
     vec![
         En1998Mutation::SilosTanksTank(SilosTanksTankMutation::OpenTankShellAssessment(OpenTankShellAssessment { index: None, assessment: En1998TankShellAssessment { id: "shell-new".into(), tank_id: "tk-1".into(), scope: "unconfirmed".into(), height_m: 10.0, roster_source: String::new(), sections: vec![] } })),
         En1998Mutation::SilosTanksTank(SilosTanksTankMutation::WithdrawTankShellAssessment(WithdrawTankShellAssessment { assessment_id: "shell-demo".into() })),
-        En1998Mutation::SilosTanksTank(SilosTanksTankMutation::DocumentTankShellSection(DocumentTankShellSection { assessment_id: "shell-demo".into(), index: None, section: En1998TankShellSection { id: "course-1".into(), bottom_m: 0.0, top_m: 10.0, source: "analysis".into(), radius_m: 5.0, thickness_m: 0.012, modulus_pa: 210e9, yield_pa: 235e6, min_pressure_pa: 0.0, max_pressure_pa: 50000.0, quality: "normal".into(), elastic_demand_pa: 10e6, plastic_demand_pa: 15e6, elastic_coverage_source: "full height".into() } })),
+        En1998Mutation::SilosTanksTank(SilosTanksTankMutation::DocumentTankShellSection(DocumentTankShellSection { assessment_id: "shell-demo".into(), index: None, section: En1998TankShellSection { id: "course-1".into(), bottom_m: 0.0, top_m: 10.0, source: "analysis".into(), radius_m: 5.0, thickness_m: 0.014, modulus_pa: 210e9, yield_pa: 235e6, min_pressure_pa: 0.0, max_pressure_pa: 50000.0, quality: "normal".into(), elastic_demand_pa: 10e6, plastic_demand_pa: 15e6, elastic_coverage_source: "full height".into() } })),
         En1998Mutation::SilosTanksTank(SilosTanksTankMutation::WithdrawTankShellSection(WithdrawTankShellSection { assessment_id: "shell-demo".into(), section_id: "course-1".into() })),
         En1998Mutation::SilosTanksTank(SilosTanksTankMutation::RecordTankShellBasis(RecordTankShellBasis { assessment_id: "shell-demo".into(), tank_id: "tk-1".into(), scope: "unconfirmed".into(), height_m: 10.0 })),
         En1998Mutation::SilosTanksTank(SilosTanksTankMutation::RecordTankShellRosterEvidence(RecordTankShellRosterEvidence { assessment_id: "shell-demo".into(), source: "updated drawing".into() })),
@@ -762,8 +782,7 @@ pub fn demo_mutation_cases() -> Vec<En1998Mutation> {
                 v_rd_n: 5.0e5,
                 bearing_d_rd_m: 0.25,
                 permanent_gk_n: 9.81e6,
-                correlated_occupancy: true,
-                variables: vec![semio_s_artifact_norm_en1998_model::En1998VariableAction { id: "br-q".into(), category: semio_s_artifact_norm_en1998_model::ImposedCategory::F, qk_n: 1.0e6 }],
+                variables: vec![semio_s_artifact_norm_en1998_model::En1998VariableAction { id: "br-q".into(), category: semio_s_artifact_norm_en1998_model::ImposedCategory::TrafficRoadSevere, qk_n: 1.0e6 }],
                 pier_height_m: 0.0,
                 pier_moment_rd_nm: 0.0,
                 pier_shear_rd_n: 0.0,
@@ -772,6 +791,7 @@ pub fn demo_mutation_cases() -> Vec<En1998Mutation> {
                 importance_class: 2.0,
                 vertical_period_s: 0.0,
                 pier_cracked_inertia_ratio: 1.0,
+                bearing_offset_displacement_m: 0.0,
             },
         })),
         En1998Mutation::BridgesTowers(BridgesTowersMutation::ChangeBridgeVRdN(ChangeBridgeVRdN { id: String::from("br-1"), new_v_rd_n: 5.0e5 })),
@@ -809,6 +829,9 @@ pub fn demo_mutation_cases() -> Vec<En1998Mutation> {
                 shear_force_demand_n: 0.0,
                 intermediate_steel_area_m2: 0.0,
                 analysis_method: semio_s_artifact_norm_en1998_model::AnalysisMethodChoice::Derived,
+                retrofit_chord_rotation_yield_rad: 0.0,
+                retrofit_chord_rotation_ultimate_rad: 0.0,
+                retrofit_capacity_source: String::new(),
             },
         })),
         En1998Mutation::MembersAssessment(MembersAssessmentMutation::ChangeAssessmentRKN(ChangeAssessmentRKN { id: String::from("as-1"), new_r_k_n: 4.0e5 })),
@@ -923,6 +946,8 @@ pub fn demo_mutation_cases() -> Vec<En1998Mutation> {
         En1998Mutation::BuildingsSite(BuildingsSiteMutation::ChangeSiteEnGroundType(ChangeSiteEnGroundType { new_en_ground_type: semio_s_artifact_norm_en1998_model::EnGroundType::B })),
         En1998Mutation::BuildingsSite(BuildingsSiteMutation::ChangeSiteEnSpectrumType(ChangeSiteEnSpectrumType { new_en_spectrum_type: semio_s_artifact_norm_en1998_model::EnSpectrumType::Type2 })),
         En1998Mutation::BuildingsSite(BuildingsSiteMutation::ChangeSiteImportanceClass(ChangeSiteImportanceClass { new_importance_class: semio_s_artifact_norm_en1998_model::ImportanceClass::Iii })),
+        En1998Mutation::BuildingsSite(BuildingsSiteMutation::ChangeStatedZero(ChangeStatedZero { path: "site.aGr".into(), new_reason: "Seismic zone map \"NA\"".into() })),
+        En1998Mutation::BuildingsSite(BuildingsSiteMutation::RemoveStatedZero(RemoveStatedZero { path: "site.aGr".into() })),
         En1998Mutation::Buildings(BuildingsMutation::ChangeBuildingName(ChangeBuildingName { id: String::from("bldg-office"), new_name: String::from("Renamed") })),
         En1998Mutation::Buildings(BuildingsMutation::ChangeBuildingPlanWidthM(ChangeBuildingPlanWidthM { id: String::from("bldg-office"), new_plan_width_m: 48.0 })),
         En1998Mutation::Buildings(BuildingsMutation::ChangeBuildingPlanLengthM(ChangeBuildingPlanLengthM { id: String::from("bldg-office"), new_plan_length_m: 32.0 })),
@@ -960,12 +985,13 @@ pub fn demo_mutation_cases() -> Vec<En1998Mutation> {
         En1998Mutation::BridgesTowers(BridgesTowersMutation::ChangeBridgePeriodRatio(ChangeBridgePeriodRatio { id: String::from("br-1"), new_period_ratio: 4.0 })),
         En1998Mutation::BridgesTowers(BridgesTowersMutation::ChangeBridgeFundamentalPeriodS(ChangeBridgeFundamentalPeriodS { id: String::from("br-1"), new_fundamental_period_s: 2.4 })),
         En1998Mutation::BridgesTowers(BridgesTowersMutation::ChangeBridgeBearingDRdM(ChangeBridgeBearingDRdM { id: String::from("br-1"), new_bearing_d_rd_m: 0.8 })),
+        En1998Mutation::BridgesTowers(BridgesTowersMutation::ChangeBridgeBearingOffsetM(ChangeBridgeBearingOffsetM { id: String::from("br-1"), new_bearing_offset_displacement_m: 0.015 })),
         En1998Mutation::BridgesTowers(BridgesTowersMutation::ChangeBridgePermanentGkN(ChangeBridgePermanentGkN { id: String::from("br-1"), new_permanent_gk_n: 16000000.0 })),
-        En1998Mutation::TowersBridgeTower(TowersBridgeTowerMutation::ChangeBridgeCorrelatedOccupancy(ChangeBridgeCorrelatedOccupancy { id: String::from("br-1"), new_correlated_occupancy: false })),
         En1998Mutation::MembersAssessment(MembersAssessmentMutation::ChangeAssessmentKnowledgeLevel(ChangeAssessmentKnowledgeLevel { id: String::from("as-1"), new_knowledge_level: semio_s_artifact_norm_en1998_model::KnowledgeLevel::Kl1 })),
         En1998Mutation::MembersAssessment(MembersAssessmentMutation::ChangeAssessmentLimitState(ChangeAssessmentLimitState { id: String::from("as-1"), new_limit_state: semio_s_artifact_norm_en1998_model::LimitState::Nc })),
         En1998Mutation::MembersAssessment(MembersAssessmentMutation::ChangeAssessmentAnalysisMethod(ChangeAssessmentAnalysisMethod { id: String::from("as-1"), new_analysis_method_choice: semio_s_artifact_norm_en1998_model::AnalysisMethodChoice::Lf })),
         En1998Mutation::MembersAssessment(MembersAssessmentMutation::ChangeAssessmentSupportedBuildingId(ChangeAssessmentSupportedBuildingId { id: String::from("as-1"), new_supported_building_id: String::from("bldg-steel-hall") })),
+        En1998Mutation::MembersAssessment(MembersAssessmentMutation::ChangeAssessmentRetrofitSource(ChangeAssessmentRetrofitSource { id: String::from("as-1"), new_retrofit_capacity_source: String::from("Test report 17/2026") })),
         En1998Mutation::MembersAssessment(MembersAssessmentMutation::ChangeAssessmentGammaEl(ChangeAssessmentGammaEl { id: String::from("as-1"), new_gamma_el: 2.0 })),
         En1998Mutation::BridgesTowersTower(BridgesTowersTowerMutation::ChangeTowerHeightM(ChangeTowerHeightM { id: String::from("tw-1"), new_height_m: 90.0 })),
         En1998Mutation::BridgesTowersTower(BridgesTowersTowerMutation::ChangeTowerIsChimney(ChangeTowerIsChimney { id: String::from("tw-1"), new_is_chimney: true })),
@@ -991,6 +1017,7 @@ pub fn demo_mutation_cases() -> Vec<En1998Mutation> {
         En1998Mutation::Foundations(FoundationsMutation::ChangeFoundationSupportedBuildingId(ChangeFoundationSupportedBuildingId { id: String::from("fd-1"), new_supported_building_id: String::from("bldg-steel-hall") })),
         En1998Mutation::Foundations(FoundationsMutation::ChangeTieBeamFoundationBId(ChangeTieBeamFoundationBId { id: String::from("tb-1"), new_foundation_b_id: String::from("fd-3") })),
         En1998Mutation::Foundations(FoundationsMutation::ChangeTieBeamFoundationAId(ChangeTieBeamFoundationAId { id: String::from("tb-1"), new_foundation_a_id: String::from("fd-3") })),
+        En1998Mutation::Foundations(FoundationsMutation::ChangeTieBeamDisplacementLimitSource(ChangeTieBeamDisplacementLimitSource { id: String::from("tb-1"), new_displacement_limit_source: String::from("Structural calculation, section 5") })),
         En1998Mutation::FoundationsMore(FoundationsMoreMutation::ChangeSeismicSlopeGoverningLayerId(ChangeSeismicSlopeGoverningLayerId { id: String::from("sl-1"), new_governing_layer_id: String::from("l2") })),
         En1998Mutation::FoundationsMore(FoundationsMoreMutation::ChangeFoundationAreaM2(ChangeFoundationAreaM2 { id: String::from("fd-1"), new_area_m2: 400.0 })),
         En1998Mutation::FoundationsMore(FoundationsMoreMutation::ChangeFoundationPRdPa(ChangeFoundationPRdPa { id: String::from("fd-1"), new_p_rd_pa: 800000.0 })),
@@ -1014,12 +1041,15 @@ pub fn demo_mutation_cases() -> Vec<En1998Mutation> {
         En1998Mutation::BuildingsEnvelope(BuildingsEnvelopeMutation::ChangeBuildingSetbackRatio(ChangeBuildingSetbackRatio { id: String::from("bldg-office"), new_setback_ratio: 1.5 })),
         En1998Mutation::BuildingsEnvelopeMore(BuildingsEnvelopeMoreMutation::ChangeBuildingStoreyStiffnessRatio(ChangeBuildingStoreyStiffnessRatio { id: String::from("bldg-office"), new_storey_stiffness_ratio: 1.5 })),
         En1998Mutation::BuildingsEnvelopeMore(BuildingsEnvelopeMoreMutation::ChangeBuildingStoreyStiffnessBasis(ChangeBuildingStoreyStiffnessBasis { id: String::from("bldg-office"), new_storey_stiffness_basis: semio_s_artifact_norm_en1998_model::StiffnessBasis::Simplified })),
+        En1998Mutation::BuildingsEnvelopeMore(BuildingsEnvelopeMoreMutation::ChangeBuildingAnalysisMethod(ChangeBuildingAnalysisMethod { id: String::from("bldg-office"), new_analysis_method: semio_s_artifact_norm_en1998_model::AnalysisMethodChoice::Lf })),
+        En1998Mutation::BuildingsEnvelopeMore(BuildingsEnvelopeMoreMutation::ChangeBuildingStructuralModel(ChangeBuildingStructuralModel { id: String::from("bldg-office"), new_structural_model: semio_s_artifact_norm_en1998_model::StructuralModel::Spatial })),
         En1998Mutation::BuildingsEnvelope(BuildingsEnvelopeMutation::ChangeBuildingPlanEnvGapRatio(ChangeBuildingPlanEnvGapRatio { id: String::from("bldg-office"), new_plan_envelope_gap_ratio: 1.5 })),
         En1998Mutation::BuildingsEnvelope(BuildingsEnvelopeMutation::ChangeBuildingJointGapM(ChangeBuildingJointGapM { id: String::from("bldg-office"), new_joint_gap_m: 1.5 })),
         En1998Mutation::BuildingsNonstructural(BuildingsNonstructuralMutation::ChangeBuildingNsWeightN(ChangeBuildingNsWeightN { id: String::from("bldg-office"), new_nonstructural_weight_n: 1.5 })),
         En1998Mutation::BuildingsNonstructural(BuildingsNonstructuralMutation::ChangeBuildingNsHeightM(ChangeBuildingNsHeightM { id: String::from("bldg-office"), new_nonstructural_height_m: 1.5 })),
         En1998Mutation::BuildingsNonstructural(BuildingsNonstructuralMutation::ChangeBuildingNsPeriodS(ChangeBuildingNsPeriodS { id: String::from("bldg-office"), new_nonstructural_period_s: 1.5 })),
         En1998Mutation::BuildingsNonstructural(BuildingsNonstructuralMutation::ChangeBuildingNsQ(ChangeBuildingNsQ { id: String::from("bldg-office"), new_nonstructural_q: 4.0 })),
+        En1998Mutation::BuildingsNonstructural(BuildingsNonstructuralMutation::ChangeBuildingNsGammaA(ChangeBuildingNsGammaA { id: String::from("bldg-office"), new_nonstructural_gamma_a: 1.5 })),
         En1998Mutation::BuildingsNonstructural(BuildingsNonstructuralMutation::ChangeBuildingNsResistanceN(ChangeBuildingNsResistanceN { id: String::from("bldg-office"), new_nonstructural_resistance_n: 1.5 })),
         En1998Mutation::BuildingsEnvelopeMore(BuildingsEnvelopeMoreMutation::ChangeBuildingColMomentSumNm(ChangeBuildingColMomentSumNm { id: String::from("bldg-office"), new_column_moment_sum_nm: 1.5 })),
         En1998Mutation::BuildingsEnvelopeMore(BuildingsEnvelopeMoreMutation::ChangeBuildingBeamMomentSumNm(ChangeBuildingBeamMomentSumNm { id: String::from("bldg-office"), new_beam_moment_sum_nm: 1.5 })),
@@ -1045,7 +1075,9 @@ pub fn demo_mutation_cases() -> Vec<En1998Mutation> {
         En1998Mutation::BridgesPierMore(BridgesPierMoreMutation::ChangeBridgeDeckEiNm2(ChangeBridgeDeckEiNm2 { id: String::from("br-1"), new_deck_ei_nm2: 1.5 })),
         En1998Mutation::MembersWall(MembersWallMutation::ChangeAssessmentChordDemandRad(ChangeAssessmentChordDemandRad { id: String::from("as-1"), new_chord_rotation_demand_rad: 1.5 })),
         En1998Mutation::MembersWall(MembersWallMutation::ChangeAssessmentChordYieldRad(ChangeAssessmentChordYieldRad { id: String::from("as-1"), new_chord_rotation_yield_rad: 1.5 })),
+        En1998Mutation::MembersWall(MembersWallMutation::ChangeAssessmentRetrofitYieldRad(ChangeAssessmentRetrofitYieldRad { id: String::from("as-1"), new_retrofit_chord_rotation_yield_rad: 0.01 })),
         En1998Mutation::MembersWall(MembersWallMutation::ChangeAssessmentChordUltRad(ChangeAssessmentChordUltRad { id: String::from("as-1"), new_chord_rotation_ultimate_rad: 1.5 })),
+        En1998Mutation::MembersWall(MembersWallMutation::ChangeAssessmentRetrofitUltRad(ChangeAssessmentRetrofitUltRad { id: String::from("as-1"), new_retrofit_chord_rotation_ultimate_rad: 0.04 })),
         En1998Mutation::BridgesPierMore(BridgesPierMoreMutation::ChangeTowerEiNm2(ChangeTowerEiNm2 { id: String::from("tw-1"), new_ei_nm2: 1.5 })),
         En1998Mutation::FoundationsLiq(FoundationsLiqMutation::ChangeFoundationLiqN160(ChangeFoundationLiqN160 { id: String::from("fd-1"), new_liq_n160: 1.5 })),
         En1998Mutation::FoundationsLiq(FoundationsLiqMutation::ChangeFoundationLiqFinesPercent(ChangeFoundationLiqFinesPercent { id: String::from("fd-1"), new_liq_fines_percent: 1.5 })),
@@ -1170,16 +1202,17 @@ pub fn demo_mutation_cases() -> Vec<En1998Mutation> {
         En1998Mutation::MembersJointsMore(MembersJointsMoreMutation::ChangeJointYM(ChangeJointYM { id: String::from("joint-1"), new_y_m: 1.5 })),
         En1998Mutation::BridgesBearings(BridgesBearingsMutation::ChangeBearingStiffnessNPerM(ChangeBearingStiffnessNPerM { id: String::from("brg-1"), new_stiffness_n_per_m: 40000000.0 })),
         En1998Mutation::BridgesBearingsMore(BridgesBearingsMoreMutation::ChangeBearingDRdM(ChangeBearingDRdM { id: String::from("brg-1"), new_d_rd_m: 0.4 })),
+        En1998Mutation::BridgesBearingsMore(BridgesBearingsMoreMutation::ChangeBearingOffsetM(ChangeBearingOffsetM { id: String::from("brg-1"), new_offset_displacement_m: 0.02 })),
         En1998Mutation::BridgesBearingsMore(BridgesBearingsMoreMutation::ChangeBearingSeatLengthM(ChangeBearingSeatLengthM { id: String::from("brg-1"), new_seat_length_m: 1.2 })),
         En1998Mutation::MembersJointsMore(MembersJointsMoreMutation::ChangeJointColumnMomentRdNm(ChangeJointColumnMomentRdNm { id: String::from("joint-1"), new_column_moment_rd_nm: 1.2 })),
         En1998Mutation::MembersJointsMore(MembersJointsMoreMutation::ChangeJointBeamMomentRdNm(ChangeJointBeamMomentRdNm { id: String::from("joint-1"), new_beam_moment_rd_nm: 1.2 })),
         En1998Mutation::BridgesBearingsMore(BridgesBearingsMoreMutation::ChangeBearingMinSupportM(ChangeBearingMinSupportM { id: String::from("brg-1"), new_min_support_length_m: 0.8 })),
         En1998Mutation::BridgesPiersRest(BridgesPiersRestMutation::InsertPier(InsertPier { index: Some(1usize), pier: semio_s_artifact_norm_en1998_model::En1998Pier { id: String::from("pier-3"), bridge_id: String::from("br-1"), x_m: 22.0, height_m: 8.0, section_b_m: 1.2, section_h_m: 1.2, modulus_mpa: 30000.0, moment_rd_nm: 6000000.0, shear_rd_n: 1000000.0, reinforcement_ratio: 0.0, cover_m: 0.0, concrete_fck_mpa: 0.0, steel_fyk_mpa: 0.0, axial_load_n: 0.0, stiffness_basis: semio_s_artifact_norm_en1998_model::PierStiffnessBasis::Declared } })),
         En1998Mutation::BridgesPiersRest(BridgesPiersRestMutation::RemovePier(RemovePier { id: String::from("pier-1") })),
-        En1998Mutation::BridgesBearingsMore(BridgesBearingsMoreMutation::InsertBearing(InsertBearing { index: Some(1usize), bearing: semio_s_artifact_norm_en1998_model::En1998Bearing { id: String::from("bear-2"), bridge_id: String::from("br-1"), pier_id: String::from("pier-2"), device: semio_s_artifact_norm_en1998_model::BearingDevice::Elastomeric, x_m: 0.0, stiffness_n_per_m: 20000000.0, d_rd_m: 0.2, seat_length_m: 0.6, min_support_length_m: 0.4 } })),
+        En1998Mutation::BridgesBearingsMore(BridgesBearingsMoreMutation::InsertBearing(InsertBearing { index: Some(1usize), bearing: semio_s_artifact_norm_en1998_model::En1998Bearing { id: String::from("bear-2"), bridge_id: String::from("br-1"), pier_id: String::from("pier-2"), device: semio_s_artifact_norm_en1998_model::BearingDevice::Elastomeric, x_m: 0.0, stiffness_n_per_m: 20000000.0, d_rd_m: 0.2, seat_length_m: 0.6, min_support_length_m: 0.4, offset_displacement_m: 0.0 } })),
         En1998Mutation::MembersJointsRest(MembersJointsRestMutation::InsertJoint(InsertJoint { index: Some(1usize), joint: semio_s_artifact_norm_en1998_model::En1998Joint { id: String::from("joint-4"), building_id: String::from("bldg-office"), storey_id: String::from("s1"), column_id: String::from("col-c1"), beam_id: String::from("beam-b1"), x_m: 8.0, y_m: 4.0, column_moment_rd_nm: 9000000.0, beam_moment_rd_nm: 4000000.0 } })),
-        En1998Mutation::MembersJointsRest(MembersJointsRestMutation::InsertTieBeam(InsertTieBeam { index: Some(1usize), tie_beam: semio_s_artifact_norm_en1998_model::En1998TieBeam { id: String::from("tb-2"), foundation_a_id: String::from("fd-1"), foundation_b_id: String::from("fd-2"), span: 6.0, width: 0.4, depth: 0.6, steel_area: 0.0012, steel_design_strength: 434.8e6, relative_displacement: 0.01, displacement_limit: 0.03 } })),
-        En1998Mutation::MembersJointsRest(MembersJointsRestMutation::InsertSeismicSlope(InsertSeismicSlope { index: Some(1usize), seismic_slope: semio_s_artifact_norm_en1998_model::En1998Slope { id: String::from("sl-2"), governing_layer_id: String::from("l1"), height: 8.0, angle: 30.0, friction_angle: 24.0, cohesion: 0.0, topographic_amplification: 1.2, circle_centre_x: 4.0, circle_centre_z: 12.0, circle_radius: 13.0 } })),
+        En1998Mutation::MembersJointsRest(MembersJointsRestMutation::InsertTieBeam(InsertTieBeam { index: Some(1usize), tie_beam: semio_s_artifact_norm_en1998_model::En1998TieBeam { id: String::from("tb-2"), foundation_a_id: String::from("fd-1"), foundation_b_id: String::from("fd-2"), span: 6.0, width: 0.4, depth: 0.6, steel_area: 0.0012, steel_design_strength: 434.8e6, relative_displacement: 0.01, displacement_limit: 0.03, displacement_limit_source: String::new() } })),
+        En1998Mutation::MembersJointsRest(MembersJointsRestMutation::InsertSeismicSlope(InsertSeismicSlope { index: Some(1usize), seismic_slope: semio_s_artifact_norm_en1998_model::En1998Slope { id: String::from("sl-3"), governing_layer_id: String::from("l1"), height: 8.0, angle: 30.0, friction_angle: 24.0, cohesion: 0.0, topographic_amplification: 1.2, circle_centre_x: 4.0, circle_centre_z: 12.0, circle_radius: 13.0 } })),
         En1998Mutation::BridgesBearingsMore(BridgesBearingsMoreMutation::RemoveBearing(RemoveBearing { id: String::from("brg-1") })),
         En1998Mutation::MembersJointsRest(MembersJointsRestMutation::RemoveJoint(RemoveJoint { id: String::from("joint-1") })),
         En1998Mutation::MembersJointsRest(MembersJointsRestMutation::RemoveTieBeam(RemoveTieBeam { id: String::from("tb-1") })),

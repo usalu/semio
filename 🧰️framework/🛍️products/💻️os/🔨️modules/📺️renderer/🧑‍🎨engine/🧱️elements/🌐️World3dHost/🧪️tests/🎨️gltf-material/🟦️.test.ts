@@ -1,9 +1,11 @@
 /** 🎨️ Unauthored glTF surfaces take the theme surface and lent metal light is withdrawn, with materials as three's GLTFLoader reads them. */
 import { expect, test } from "bun:test";
-import { type Mesh, type MeshStandardMaterial, Texture } from "three";
+import { type Mesh, MeshStandardMaterial, Texture } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { lightWorldMetalsV1, worldGltfMaterialUnauthoredV1, worldMetalMaterialsV1, worldNeutralGltfMaterialV1 } from "../../🧩️glb-surface/🎨️material/🟦️.ts";
 import { cloneWorldGlbSurface, disposeWorldGlbSurface } from "../../🧩️glb-surface/🟦️.tsx";
+import opacityCases from "../🧫️fixtures/🌫️instance-opacity.json";
+import { worldInstanceOpacityV1, applyWorldMaterialOpacityV1 } from "../../🎨️mesh-render/🌫️instance-opacity/🟦️.ts";
 import fixture from "../🧫️fixtures/🎨️gltf-material.json";
 
 (globalThis as any).self ??= globalThis;
@@ -55,5 +57,33 @@ test("a primitive without normals is shaded flat in every paint", async () => {
     const surface = cloneWorldGlbSurface(scene, revision, { meshColor: "#808080", emissiveIntensity: 0, opacity: 1 });
     expect((surface.getObjectByProperty("isMesh", true) as Mesh<never, MeshStandardMaterial>).material.flatShading).toBe(true);
     disposeWorldGlbSurface(surface);
+  }
+});
+
+for (const entry of opacityCases) test(`instance alpha ${entry.instance} ${entry.shading}`, () => {
+  const material = new MeshStandardMaterial({ opacity: entry.authored, transparent: entry.authored < 1 });
+  const opacity = worldInstanceOpacityV1(entry.instance) * entry.shading * entry.style;
+  applyWorldMaterialOpacityV1(material, opacity);
+  expect(material.opacity).toBeCloseTo(entry.result); expect(material.transparent).toBe(entry.result < 1);
+  if (opacity < 1) expect(material.depthWrite).toBe(false);
+});
+
+test("GLB authored alpha multiplies once under neutral and selected paint", async () => {
+  const {scene}=await read({pbrMetallicRoughness:{baseColorFactor:[0.3,0.4,0.5,0.6]},alphaMode:"BLEND"});
+  for (const style of ["neutral","selected"] as const) {
+    const copy=cloneWorldGlbSurface(scene,style,{meshColor:"#808080",emissiveIntensity:0,opacity:0.35});
+    const material=(copy.getObjectByProperty("isMesh",true) as Mesh<never,MeshStandardMaterial>).material;
+    expect(material.opacity).toBeCloseTo(0.21); expect(material.transparent).toBe(true); expect(material.depthWrite).toBe(false);
+    disposeWorldGlbSurface(copy);
+  }
+});
+
+test("unpainted GLB uses instance alpha exactly once", async () => {
+  const {scene}=await read();
+  for (const style of ["neutral","selected"] as const) {
+    const copy=cloneWorldGlbSurface(scene,style,{meshColor:"#808080",emissiveIntensity:0,opacity:0.35});
+    const material=(copy.getObjectByProperty("isMesh",true) as Mesh<never,MeshStandardMaterial>).material;
+    expect(material.opacity).toBeCloseTo(0.35); expect(material.transparent).toBe(true); expect(material.depthWrite).toBe(false);
+    disposeWorldGlbSurface(copy);
   }
 });

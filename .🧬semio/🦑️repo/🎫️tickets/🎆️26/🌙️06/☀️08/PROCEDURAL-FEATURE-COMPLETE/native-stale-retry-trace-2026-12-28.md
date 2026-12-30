@@ -1,0 +1,7 @@
+# Stale retry trace, 2026-12-28
+
+The two reload priority messages were routed by separate paths: the background fault subscriber logs an overtaken fault without an operation ID; the quiet fault log corresponds to a non-notifying started input action registered in `program-dispatch`. The latter awaits completion and retries stale results subject to its retry limit. The captured messages do not establish that the two events refer to the same operation or identify the action.
+
+Added `stale-retry` diagnostics at that actual settled-stale retry decision, gated by existing runtime diagnostics. It emits only numeric receiver, operation and attempt, plus fixed numeric current-owner observation and retry-budget decision. The owner observation does not change the existing decision. It does not expose action or document data. No reverse dependency was added to typed-result, whose fault subscriber lacks the token necessary for correlating the background event.
+
+The focused neutral fixture test passed (three cases, run 20261228T174835489Z-39971-ao1wkb). The existing dispatch suite in that same run could not load an unrelated missing `ShellHelpers/🌳️tree-windows/history-shortcuts` import. The initial focused test failed before implementation as expected (run 20261228T174815747Z-39272-zuhdvl). The local touched-file typecheck was cancelled after 65 seconds waiting for capacity; it did not run.

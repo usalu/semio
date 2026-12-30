@@ -388,7 +388,8 @@
     { "id": "a-mode-tool-without-a-run-is-passed-over", "activeUtility": null, "activeTool": null, "modeTools": ["select", "fill"], "declared": ["solve", "fill"], "expected": "fill" },
     { "id": "a-mode-without-a-run-tool-offers-the-first-declared", "activeUtility": null, "activeTool": null, "modeTools": ["select"], "declared": ["solve", "fill"], "expected": "solve" },
     { "id": "the-active-tool-wins-over-the-mode", "activeUtility": null, "activeTool": "solve", "modeTools": ["fill", "solve"], "declared": ["fill", "solve"], "expected": "solve" },
-    { "id": "the-active-utility-wins-over-the-tool", "activeUtility": "fill", "activeTool": "solve", "modeTools": ["solve"], "declared": ["fill", "solve"], "expected": "fill" },
+    { "id": "window-utility-cannot-shadow-an-app-tool", "activeUtility": "fill", "activeTool": "solve", "modeTools": ["fill"], "declared": ["fill", "solve"], "expected": "solve" },
+    { "id": "window-utility-cannot-start-an-app-tool", "activeUtility": "fill", "activeTool": null, "modeTools": ["solve"], "declared": ["fill", "solve"], "expected": "solve" },
     { "id": "no-run-tool-offers-nothing", "activeUtility": null, "activeTool": "select", "modeTools": ["select"], "declared": [], "expected": null }
   ],
   "readyGroup": {

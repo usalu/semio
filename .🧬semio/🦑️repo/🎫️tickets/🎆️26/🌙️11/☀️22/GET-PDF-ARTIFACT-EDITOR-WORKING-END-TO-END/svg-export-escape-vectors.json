@@ -1,0 +1,22 @@
+[
+  {
+    "input": "Plain title",
+    "expected": "Plain title"
+  },
+  {
+    "input": "A & B < C > D \"quotes\"",
+    "expected": "A &amp; B &lt; C &gt; D &quot;quotes&quot;"
+  },
+  {
+    "input": "café & Über",
+    "expected": "café &amp; Über"
+  },
+  {
+    "input": "a\u0001b￾c￿document",
+    "expected": "abcdocument"
+  },
+  {
+    "input": "data:image/png;base64,abc+/xyz==",
+    "expected": "data:image/png;base64,abc+/xyz=="
+  }
+]

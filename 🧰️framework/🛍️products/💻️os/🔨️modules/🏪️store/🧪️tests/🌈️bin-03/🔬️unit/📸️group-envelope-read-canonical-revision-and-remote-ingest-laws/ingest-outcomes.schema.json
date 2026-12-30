@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Remote ingestion outcomes",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "result",
+          "causal",
+          "snapshot"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "committed",
+              "duplicate",
+              "conflicting",
+              "pending",
+              "rejected"
+            ]
+          },
+          "result": {
+            "enum": [
+              "accepted",
+              "refused",
+              "error"
+            ]
+          },
+          "causal": {
+            "enum": [
+              "applied",
+              "pending",
+              "not-applied"
+            ]
+          },
+          "snapshot": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

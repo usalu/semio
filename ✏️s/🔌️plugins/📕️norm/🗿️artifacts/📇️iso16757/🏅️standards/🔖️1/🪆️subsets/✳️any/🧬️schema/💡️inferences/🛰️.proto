@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm.iso16757.inference;
+package semio.s.norm_product_data.iso16757.inference;
 
 // 💡️ Iso16757 inference schema — document outline (field/section list + entry count).
 

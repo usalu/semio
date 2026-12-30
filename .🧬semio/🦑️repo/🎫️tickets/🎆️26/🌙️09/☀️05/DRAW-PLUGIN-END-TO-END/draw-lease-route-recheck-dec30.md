@@ -1,0 +1,7 @@
+# Draw build and browser admission recheck
+
+The managed browser-build receipt 20261229T165236508Z-93370-7llnjn and browser-describe receipt 20261229T171758936Z-54141-8mzj14 are still running with unverified verdicts. Their live logs are waiting on capacity/host recovery rather than reporting a fresh build result. The current host sample shows warden danger and negative admission headroom. There is no lease deadlock or held workspace lease in the sampled lease report. The sealed-graph project query itself reports its local graph partition missing; running a fresh graph is another managed build and was not launched.
+
+The host view reports g1-m01 and g1-m12 as physically free, but neither establishes an admitted build route: g1-m01 readiness roles are switched off by its operator, and g1-m12 has an unverified stale readiness record. The fleet mesh exposes a closed control/read verb set, not arbitrary build shell access, and fleet Cargo check/typecheck operations do not produce the admitted Draw browser component and witnessed Vite release. No worker setting or service was changed.
+
+The previously pending managed canvas-picture helper run 20261229T172824193Z-79201-mep8qk has now finished exit 0. Its log shows one Chromium test passed after capacity admission. Its source paints synthetic HTML canvas, so this is evidence for the canvas capture helper only, not for fresh Draw runtime, source custody, or a Pages acceptance journey. No alternative current-source release candidate was established, and no new build or browser job was started.

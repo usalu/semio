@@ -1,0 +1,37 @@
+{
+  "base": {
+    "selectedHex": "616263", "sealLength": 3,
+    "sealSha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "pages": [{ "offset": 0, "hex": "6162" }, { "offset": 2, "hex": "63" }],
+    "memberCount": 0, "nativeDocument": "source-doc", "nativeSchema": "remodel@1", "appSchema": "remodel@1",
+    "admittedWitness": [8, 21], "currentWitness": [8, 21],
+    "instance": 7, "operation": "42", "terminalInstance": 7, "terminalOperation": "42",
+    "pickerSource": "original-source-A", "admittedSource": "original-source-A", "pickerOperation": "42", "capturedRevision": "revision-A", "currentRevision": "revision-A", "cancel": "none", "terminal": "acked"
+  },
+  "cases": [
+    { "name": "accepted source identity remains native learned", "change": {}, "expected": "completed" },
+    { "name": "different learned identity is preserved", "change": { "nativeDocument": "other-source" }, "expected": "completed" },
+    { "name": "maximum u64 operation exact", "change": { "operation": "18446744073709551615", "pickerOperation": "18446744073709551615", "terminalOperation": "18446744073709551615" }, "expected": "completed" },
+    { "name": "adjacent u64 terminal differs", "change": { "operation": "18446744073709551615", "pickerOperation": "18446744073709551615", "terminalOperation": "18446744073709551614" }, "expected": "terminal-pending" },
+    { "name": "recursive archive uses complete route", "change": { "memberCount": 1 }, "expected": "recursive-fallback" },
+    { "name": "selected byte changed", "change": { "selectedHex": "616264" }, "expected": "seal-refused" },
+    { "name": "wrong extent", "change": { "sealLength": 4 }, "expected": "seal-refused" },
+    { "name": "reordered pages", "change": { "pages": [{ "offset": 2, "hex": "63" }, { "offset": 0, "hex": "6162" }] }, "expected": "page-refused" },
+    { "name": "page differs from selected file", "change": { "pages": [{ "offset": 0, "hex": "616264" }] }, "expected": "page-refused" },
+    { "name": "truncated pages", "change": { "pages": [{ "offset": 0, "hex": "6162" }] }, "expected": "page-refused" },
+    { "name": "different app schema", "change": { "nativeSchema": "foreign@1" }, "expected": "schema-refused" },
+    { "name": "foreign original source", "change": { "admittedSource": "original-source-B" }, "expected": "source-refused" },
+    { "name": "foreign picker operation", "change": { "pickerOperation": "43" }, "expected": "source-refused" },
+    { "name": "edited canonical revision", "change": { "currentRevision": "revision-B" }, "expected": "stale-target" },
+    { "name": "changed incarnation", "change": { "currentWitness": [9, 21] }, "expected": "stale-target" },
+    { "name": "changed generation", "change": { "currentWitness": [8, 22] }, "expected": "stale-target" },
+    { "name": "cancel before publish", "change": { "cancel": "before-publish" }, "expected": "cancel-before-publish" },
+    { "name": "cancel after publish awaits retirement", "change": { "cancel": "after-publish", "terminal": "pending" }, "expected": "cancel-pending" },
+    { "name": "completion wins cancellation race", "change": { "cancel": "after-publish", "terminal": "acked" }, "expected": "completed" },
+    { "name": "no terminal receipt", "change": { "terminal": "pending" }, "expected": "terminal-pending" },
+    { "name": "foreign operation cannot complete", "change": { "terminalOperation": "43" }, "expected": "terminal-pending" },
+    { "name": "foreign instance cannot complete", "change": { "terminalInstance": 8 }, "expected": "terminal-pending" },
+    { "name": "foreign terminal cannot settle cancellation", "change": { "cancel": "after-publish", "terminalOperation": "43" }, "expected": "cancel-pending" },
+    { "name": "terminal refusal", "change": { "terminal": "refused" }, "expected": "terminal-refused" }
+  ]
+}

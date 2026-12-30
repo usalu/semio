@@ -1,0 +1,2 @@
+        let stops: String = stops.iter().map(|stop| { let (color, alpha) = rgb(&stop["color"]); format!("<stop offset=\"{}\" stop-color=\"{color}\" stop-opacity=\"{alpha}\"/>", number(&stop["offset"])) }).collect();
+        definitions.push_str(&format!("<linearGradient id=\"g{next}\" gradientUnits=\"userSpaceOnUse\" x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\">{stops}</linearGradient>", number(&fill["x1"]), number(&fill["y1"]), number(&fill["x2"]), number(&fill["y2"])));

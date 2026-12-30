@@ -1,0 +1,2113 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json
+@@ -817,504 +817,599 @@
+    "evidence": "source not yet found: DINM-01. UNVERIFIED: number taken from the program, not read from the printed standard."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.f-i.horizontal",
++   "id": "ndp.din4108-2.summer.opening-fc",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "8.3",
+-   "symbol": "F_i at 0 degrees",
+-   "recommended": 0.7,
+-   "naDe": 0.7,
++   "clause": "S_vorh, no clause",
++   "symbol": "F_c of an envelope opening",
++   "recommended": 1.0,
++   "naDe": 1.0,
+    "unit": "",
+    "source": {
+-    "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "8.3"
++    "basis": "ownAssumption",
++    "reason": {
++     "en": "An opening recorded as an envelope element has no field for sun protection, so the solar input is calculated without any (F_c = 1.0).",
++     "de": "Eine als Hüllbauteil erfasste Öffnung hat kein Feld für Sonnenschutz, daher wird der Sonneneintrag ohne Sonnenschutz berechnet (F_c = 1,0)."
++    }
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 8.3",
+-   "asWritten": "",
+-   "evidence": "source not yet found: the linear course to 1.0 at 90 degrees is the program's. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "specRef": "assumption used by the artifact",
++   "asWritten": "F_c = 1.0",
++   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.f-w.e-w",
++   "id": "ndp.din4108-2.summer.opening-g",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "8.3",
+-   "symbol": "F_w E | W",
+-   "recommended": 0.9,
+-   "naDe": 0.9,
++   "clause": "S_vorh, no clause",
++   "symbol": "g of an envelope opening",
++   "recommended": 0.87,
++   "naDe": 0.87,
+    "unit": "",
+    "source": {
+-    "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "8.3"
++    "basis": "ownAssumption",
++    "reason": {
++     "en": "An opening recorded as an envelope element has no field for the solar energy transmittance g, so g = 0.87 of clear single glazing is used, which no usual glazing exceeds.",
++     "de": "Eine als Hüllbauteil erfasste Öffnung hat kein Feld für den Gesamtenergiedurchlassgrad g, daher wird g = 0,87 einer klaren Einfachverglasung angesetzt, das übliche Verglasungen nicht überschreiten."
++    }
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 8.3",
+-   "asWritten": "",
+-   "evidence": "source not yet found: no published clause for this factor is known. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "specRef": "assumption used by the artifact",
++   "asWritten": "g = 0.87",
++   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.f-w.n",
++   "id": "ndp.din4108-2.summer.s-x.a.heavy.high-night",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "8.3",
+-   "symbol": "F_w N",
+-   "recommended": 0.7,
+-   "naDe": 0.7,
++   "clause": "Table 8",
++   "symbol": "S_1 residential, region A, heavy, high night ventilation",
++   "recommended": 0.181,
++   "naDe": 0.181,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "8.3"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 8.3",
++   "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: no published clause for this factor is known. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.f-w.ne-nw",
++   "id": "ndp.din4108-2.summer.s-x.a.heavy.night",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "8.3",
+-   "symbol": "F_w NE | NW",
+-   "recommended": 0.8,
+-   "naDe": 0.8,
++   "clause": "Table 8",
++   "symbol": "S_1 residential, region A, heavy, increased night ventilation",
++   "recommended": 0.125,
++   "naDe": 0.125,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "8.3"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 8.3",
++   "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: no published clause for this factor is known. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.13 before."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.f-w.s-se-sw",
++   "id": "ndp.din4108-2.summer.s-x.a.heavy.no-night",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "8.3",
+-   "symbol": "F_w S | SE | SW",
+-   "recommended": 1,
+-   "naDe": 1,
++   "clause": "Table 8",
++   "symbol": "S_1 residential, region A, heavy, no night ventilation",
++   "recommended": 0.087,
++   "naDe": 0.087,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "8.3"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 8.3",
++   "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: no published clause for this factor is known. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.1 before."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.opening-fc",
++   "id": "ndp.din4108-2.summer.s-x.a.light.high-night",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "S_vorh, no clause",
+-   "symbol": "F_c of an envelope opening",
+-   "recommended": 1.0,
+-   "naDe": 1.0,
++   "clause": "Table 8",
++   "symbol": "S_1 residential, region A, light, high night ventilation",
++   "recommended": 0.128,
++   "naDe": 0.128,
+    "unit": "",
+    "source": {
+-    "basis": "ownAssumption",
+-    "reason": {
+-     "en": "An opening recorded as an envelope element has no field for sun protection, so the solar input is calculated without any (F_c = 1.0).",
+-     "de": "Eine als Hüllbauteil erfasste Öffnung hat kein Feld für Sonnenschutz, daher wird der Sonneneintrag ohne Sonnenschutz berechnet (F_c = 1,0)."
+-    }
++    "document": "DIN 4108-2",
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+-   "specRef": "assumption used by the artifact",
+-   "asWritten": "F_c = 1.0",
+-   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
++   "specRef": "DIN 4108-2 Table 8",
++   "asWritten": "",
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.opening-g",
++   "id": "ndp.din4108-2.summer.s-x.a.light.night",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "S_vorh, no clause",
+-   "symbol": "g of an envelope opening",
+-   "recommended": 0.5,
+-   "naDe": 0.5,
++   "clause": "Table 8",
++   "symbol": "S_1 residential, region A, light, increased night ventilation",
++   "recommended": 0.098,
++   "naDe": 0.098,
+    "unit": "",
+    "source": {
+-    "basis": "ownAssumption",
+-    "reason": {
+-     "en": "An opening recorded as an envelope element has no field for the solar energy transmittance g, so g = 0.50 is used.",
+-     "de": "Eine als Hüllbauteil erfasste Öffnung hat kein Feld für den Gesamtenergiedurchlassgrad g, daher wird g = 0,50 angesetzt."
+-    }
++    "document": "DIN 4108-2",
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+-   "specRef": "assumption used by the artifact",
+-   "asWritten": "g = 0.5",
+-   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
++   "specRef": "DIN 4108-2 Table 8",
++   "asWritten": "",
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.06 before."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.s-x.a.heavy.night",
++   "id": "ndp.din4108-2.summer.s-x.a.light.no-night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region A",
+-   "recommended": 0.13,
+-   "naDe": 0.13,
++   "symbol": "S_1 residential, region A, light, no night ventilation",
++   "recommended": 0.071,
++   "naDe": 0.071,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.04 before."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.s-x.a.heavy.no-night",
++   "id": "ndp.din4108-2.summer.s-x.a.medium.high-night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region A",
+-   "recommended": 0.1,
+-   "naDe": 0.1,
++   "symbol": "S_1 residential, region A, medium, high night ventilation",
++   "recommended": 0.16,
++   "naDe": 0.16,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.s-x.a.light.night",
++   "id": "ndp.din4108-2.summer.s-x.a.medium.night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region A",
+-   "recommended": 0.06,
+-   "naDe": 0.06,
++   "symbol": "S_1 residential, region A, medium, increased night ventilation",
++   "recommended": 0.114,
++   "naDe": 0.114,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.1 before."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.s-x.a.light.no-night",
++   "id": "ndp.din4108-2.summer.s-x.a.medium.no-night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region A",
+-   "recommended": 0.04,
+-   "naDe": 0.04,
++   "symbol": "S_1 residential, region A, medium, no night ventilation",
++   "recommended": 0.08,
++   "naDe": 0.08,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.07 before."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.s-x.a.medium.night",
++   "id": "ndp.din4108-2.summer.s-x.b.heavy.high-night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region A",
+-   "recommended": 0.1,
+-   "naDe": 0.1,
++   "symbol": "S_1 residential, region B, heavy, high night ventilation",
++   "recommended": 0.171,
++   "naDe": 0.171,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.s-x.a.medium.no-night",
++   "id": "ndp.din4108-2.summer.s-x.b.heavy.night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region A",
+-   "recommended": 0.07,
+-   "naDe": 0.07,
++   "symbol": "S_1 residential, region B, heavy, increased night ventilation",
++   "recommended": 0.113,
++   "naDe": 0.113,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.1 before."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.s-x.b.heavy.night",
++   "id": "ndp.din4108-2.summer.s-x.b.heavy.no-night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region B",
+-   "recommended": 0.1,
+-   "naDe": 0.1,
++   "symbol": "S_1 residential, region B, heavy, no night ventilation",
++   "recommended": 0.074,
++   "naDe": 0.074,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.08 before."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.s-x.b.heavy.no-night",
++   "id": "ndp.din4108-2.summer.s-x.b.light.high-night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region B",
+-   "recommended": 0.08,
+-   "naDe": 0.08,
++   "symbol": "S_1 residential, region B, light, high night ventilation",
++   "recommended": 0.117,
++   "naDe": 0.117,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+    "id": "ndp.din4108-2.summer.s-x.b.light.night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region B",
+-   "recommended": 0.05,
+-   "naDe": 0.05,
++   "symbol": "S_1 residential, region B, light, increased night ventilation",
++   "recommended": 0.088,
++   "naDe": 0.088,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.05 before."
+   },
+   {
+    "id": "ndp.din4108-2.summer.s-x.b.light.no-night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region B",
+-   "recommended": 0.03,
+-   "naDe": 0.03,
++   "symbol": "S_1 residential, region B, light, no night ventilation",
++   "recommended": 0.056,
++   "naDe": 0.056,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.03 before."
+   },
+   {
++   "id": "ndp.din4108-2.summer.s-x.b.medium.high-night",
++   "code": "DIN 4108-2",
++   "part": "",
++   "clause": "Table 8",
++   "symbol": "S_1 residential, region B, medium, high night ventilation",
++   "recommended": 0.152,
++   "naDe": 0.152,
++   "unit": "",
++   "source": {
++    "document": "DIN 4108-2",
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++   },
++   "status": "unverified",
++   "specRef": "DIN 4108-2 Table 8",
++   "asWritten": "",
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
++  },
++  {
+    "id": "ndp.din4108-2.summer.s-x.b.medium.night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region B",
+-   "recommended": 0.08,
+-   "naDe": 0.08,
++   "symbol": "S_1 residential, region B, medium, increased night ventilation",
++   "recommended": 0.103,
++   "naDe": 0.103,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.08 before."
+   },
+   {
+    "id": "ndp.din4108-2.summer.s-x.b.medium.no-night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region B",
+-   "recommended": 0.06,
+-   "naDe": 0.06,
++   "symbol": "S_1 residential, region B, medium, no night ventilation",
++   "recommended": 0.067,
++   "naDe": 0.067,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.06 before."
+   },
+   {
++   "id": "ndp.din4108-2.summer.s-x.c.heavy.high-night",
++   "code": "DIN 4108-2",
++   "part": "",
++   "clause": "Table 8",
++   "symbol": "S_1 residential, region C, heavy, high night ventilation",
++   "recommended": 0.16,
++   "naDe": 0.16,
++   "unit": "",
++   "source": {
++    "document": "DIN 4108-2",
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++   },
++   "status": "unverified",
++   "specRef": "DIN 4108-2 Table 8",
++   "asWritten": "",
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
++  },
++  {
+    "id": "ndp.din4108-2.summer.s-x.c.heavy.night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region C",
+-   "recommended": 0.08,
+-   "naDe": 0.08,
++   "symbol": "S_1 residential, region C, heavy, increased night ventilation",
++   "recommended": 0.101,
++   "naDe": 0.101,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.08 before."
+   },
+   {
+    "id": "ndp.din4108-2.summer.s-x.c.heavy.no-night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region C",
+-   "recommended": 0.06,
+-   "naDe": 0.06,
++   "symbol": "S_1 residential, region C, heavy, no night ventilation",
++   "recommended": 0.061,
++   "naDe": 0.061,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.06 before."
+   },
+   {
++   "id": "ndp.din4108-2.summer.s-x.c.light.high-night",
++   "code": "DIN 4108-2",
++   "part": "",
++   "clause": "Table 8",
++   "symbol": "S_1 residential, region C, light, high night ventilation",
++   "recommended": 0.105,
++   "naDe": 0.105,
++   "unit": "",
++   "source": {
++    "document": "DIN 4108-2",
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++   },
++   "status": "unverified",
++   "specRef": "DIN 4108-2 Table 8",
++   "asWritten": "",
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
++  },
++  {
+    "id": "ndp.din4108-2.summer.s-x.c.light.night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region C",
+-   "recommended": 0.035,
+-   "naDe": 0.035,
++   "symbol": "S_1 residential, region C, light, increased night ventilation",
++   "recommended": 0.078,
++   "naDe": 0.078,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.035 before."
+   },
+   {
+    "id": "ndp.din4108-2.summer.s-x.c.light.no-night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region C",
+-   "recommended": 0.025,
+-   "naDe": 0.025,
++   "symbol": "S_1 residential, region C, light, no night ventilation",
++   "recommended": 0.041,
++   "naDe": 0.041,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.025 before."
+   },
+   {
++   "id": "ndp.din4108-2.summer.s-x.c.medium.high-night",
++   "code": "DIN 4108-2",
++   "part": "",
++   "clause": "Table 8",
++   "symbol": "S_1 residential, region C, medium, high night ventilation",
++   "recommended": 0.143,
++   "naDe": 0.143,
++   "unit": "",
++   "source": {
++    "document": "DIN 4108-2",
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++   },
++   "status": "unverified",
++   "specRef": "DIN 4108-2 Table 8",
++   "asWritten": "",
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
++  },
++  {
+    "id": "ndp.din4108-2.summer.s-x.c.medium.night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region C",
+-   "recommended": 0.06,
+-   "naDe": 0.06,
++   "symbol": "S_1 residential, region C, medium, increased night ventilation",
++   "recommended": 0.092,
++   "naDe": 0.092,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.06 before."
+   },
+   {
+    "id": "ndp.din4108-2.summer.s-x.c.medium.no-night",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x region C",
+-   "recommended": 0.045,
+-   "naDe": 0.045,
++   "symbol": "S_1 residential, region C, medium, no night ventilation",
++   "recommended": 0.054,
++   "naDe": 0.054,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 0.045 before."
+   },
+   {
+-   "id": "ndp.din4108-2.summer.s-x.passive-cooling",
++   "id": "ndp.din4108-2.summer.s-x.inclined",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 8",
+-   "symbol": "S_x passive cooling",
+-   "recommended": 0.04,
+-   "naDe": 0.04,
++   "symbol": "S_4 for windows inclined up to 60 degrees",
++   "recommended": -0.035,
++   "naDe": -0.035,
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: see Table 8. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
++   "id": "ndp.din4108-2.summer.s-x.north",
++   "code": "DIN 4108-2",
++   "part": "",
++   "clause": "Table 8",
++   "symbol": "S_5 for windows to the north steeper than 60 degrees",
++   "recommended": 0.1,
++   "naDe": 0.1,
++   "unit": "",
++   "source": {
++    "document": "DIN 4108-2",
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++   },
++   "status": "unverified",
++   "specRef": "DIN 4108-2 Table 8",
++   "asWritten": "",
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
++  },
++  {
+    "id": "ndp.din4108-2.summer.s-x.solar-glazing",
+    "code": "DIN 4108-2",
+    "part": "",
+@@ -1325,13 +1420,13 @@
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: see Table 8. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+    "id": "ndp.din4108-2.summer.s-x.solar-glazing-g-max",
+@@ -1344,203 +1439,184 @@
+    "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 8"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.table3.floor-exterior.heavy",
++   "id": "ndp.din4108-2.summer.s-x.window-area.constant",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min floor-exterior, heavy",
+-   "recommended": 1.2,
+-   "naDe": 1.2,
+-   "unit": "m2K/W",
++   "clause": "Table 8",
++   "symbol": "a of S_2 = a - b f_WG, residential",
++   "recommended": 0.06,
++   "naDe": 0.06,
++   "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.table3.floor-exterior.light",
++   "id": "ndp.din4108-2.summer.s-x.window-area.factor",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min floor-exterior, light",
+-   "recommended": 1.75,
+-   "naDe": 1.75,
+-   "unit": "m2K/W",
++   "clause": "Table 8",
++   "symbol": "b of S_2 = a - b f_WG, residential",
++   "recommended": 0.231,
++   "naDe": 0.231,
++   "unit": "",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 Table 8",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.table3.floor-exterior.low-temperature",
++   "id": "ndp.din4108-2.table3.floor-exterior.heavy",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 3",
+-   "symbol": "R_min floor-exterior, low-temperature",
+-   "recommended": 0.55,
+-   "naDe": 0.55,
++   "symbol": "R_min floor-exterior, heavy",
++   "recommended": 1.75,
++   "naDe": 1.75,
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 3",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 1.2 before."
+   },
+   {
+-   "id": "ndp.din4108-2.table3.floor-other.heavy",
++   "id": "ndp.din4108-2.table3.floor-exterior.light",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min floor-other, heavy",
+-   "recommended": 0.9,
+-   "naDe": 0.9,
++   "clause": "5.1.2.2",
++   "symbol": "R_min floor-exterior, light",
++   "recommended": 1.75,
++   "naDe": 1.75,
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 5.1.2.2",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.table3.floor-other.light",
++   "id": "ndp.din4108-2.table3.floor-other.heavy",
+    "code": "DIN 4108-2",
+    "part": "",
+    "clause": "Table 3",
+-   "symbol": "R_min floor-other, light",
+-   "recommended": 1.2,
+-   "naDe": 1.2,
++   "symbol": "R_min of a floor over an unheated cellar or the ground, heavy",
++   "recommended": 0.9,
++   "naDe": 0.9,
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 3",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.table3.floor-other.low-temperature",
++   "id": "ndp.din4108-2.table3.floor-other.light",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min floor-other, low-temperature",
+-   "recommended": 0.35,
+-   "naDe": 0.35,
++   "clause": "5.1.2.2",
++   "symbol": "R_min floor-other, light",
++   "recommended": 1.75,
++   "naDe": 1.75,
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 5.1.2.2",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 1.2 before."
+   },
+   {
+    "id": "ndp.din4108-2.table3.frame-opaque.heavy",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min frame-opaque, heavy",
+-   "recommended": 1,
+-   "naDe": 1,
++   "clause": "5.1.4",
++   "symbol": "R_min of an opaque infill, any mass and temperature",
++   "recommended": 1.2,
++   "naDe": 1.2,
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "5.1.4, page 16; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 5.1.4",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding. The program used 1 before."
+   },
+   {
+-   "id": "ndp.din4108-2.table3.frame-opaque.light",
++   "id": "ndp.din4108-2.table3.infill",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min frame-opaque, light",
+-   "recommended": 1.4,
+-   "naDe": 1.4,
++   "clause": "5.1.3",
++   "symbol": "R_G in the infill of a frame",
++   "recommended": 1.75,
++   "naDe": 1.75,
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "5.1.3, page 16; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 5.1.3",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.table3.frame-opaque.low-temperature",
+-   "code": "DIN 4108-2",
+-   "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min frame-opaque, low-temperature",
+-   "recommended": 0.55,
+-   "naDe": 0.55,
+-   "unit": "m2K/W",
+-   "source": {
+-    "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
+-   },
+-   "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
+-   "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+-  },
+-  {
+    "id": "ndp.din4108-2.table3.light-mass",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
+-   "symbol": "areal mass up to which the light column applies",
++   "clause": "5.1.2.1",
++   "symbol": "areal mass below which the light value applies",
+    "recommended": 100,
+    "naDe": 100,
+    "unit": "kg/m2",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "5.1.2.1, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 5.1.2.1",
+    "asWritten": "",
+-   "evidence": "source not yet found: UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+    "id": "ndp.din4108-2.table3.low-temperature-below",
+@@ -1591,110 +1667,53 @@
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 3",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+    "id": "ndp.din4108-2.table3.other.light",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
++   "clause": "5.1.2.2",
+    "symbol": "R_min other, light",
+    "recommended": 1.75,
+    "naDe": 1.75,
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 5.1.2.2",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.table3.other.low-temperature",
+-   "code": "DIN 4108-2",
+-   "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min other, low-temperature",
+-   "recommended": 0.55,
+-   "naDe": 0.55,
+-   "unit": "m2K/W",
+-   "source": {
+-    "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
+-   },
+-   "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
+-   "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+-  },
+-  {
+    "id": "ndp.din4108-2.table3.roller-shutter-box.heavy",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min roller-shutter-box, heavy",
+-   "recommended": 1,
+-   "naDe": 1,
++   "clause": "5.1.3",
++   "symbol": "R_m of a roller shutter box, any mass and temperature",
++   "recommended": 1.0,
++   "naDe": 1.0,
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "5.1.3, page 16; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 5.1.3",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.table3.roller-shutter-box.light",
+-   "code": "DIN 4108-2",
+-   "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min roller-shutter-box, light",
+-   "recommended": 1.4,
+-   "naDe": 1.4,
+-   "unit": "m2K/W",
+-   "source": {
+-    "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
+-   },
+-   "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
+-   "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+-  },
+-  {
+-   "id": "ndp.din4108-2.table3.roller-shutter-box.low-temperature",
+-   "code": "DIN 4108-2",
+-   "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min roller-shutter-box, low-temperature",
+-   "recommended": 0.7,
+-   "naDe": 0.7,
+-   "unit": "m2K/W",
+-   "source": {
+-    "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
+-   },
+-   "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
+-   "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+-  },
+-  {
+    "id": "ndp.din4108-2.table3.roof.heavy",
+    "code": "DIN 4108-2",
+    "part": "",
+@@ -1705,53 +1724,34 @@
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 3",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+    "id": "ndp.din4108-2.table3.roof.light",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
++   "clause": "5.1.2.2",
+    "symbol": "R_min roof, light",
+    "recommended": 1.75,
+    "naDe": 1.75,
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 5.1.2.2",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+-   "id": "ndp.din4108-2.table3.roof.low-temperature",
+-   "code": "DIN 4108-2",
+-   "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min roof, low-temperature",
+-   "recommended": 0.55,
+-   "naDe": 0.55,
+-   "unit": "m2K/W",
+-   "source": {
+-    "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
+-   },
+-   "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
+-   "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+-  },
+-  {
+    "id": "ndp.din4108-2.table3.wall-exterior.heavy",
+    "code": "DIN 4108-2",
+    "part": "",
+@@ -1762,32 +1762,32 @@
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 3",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+    "id": "ndp.din4108-2.table3.wall-exterior.light",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
++   "clause": "5.1.2.2",
+    "symbol": "R_min wall-exterior, light",
+    "recommended": 1.75,
+    "naDe": 1.75,
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 5.1.2.2",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+    "id": "ndp.din4108-2.table3.wall-exterior.low-temperature",
+@@ -1800,70 +1800,13 @@
+    "unit": "m2K/W",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 3",
+    "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+-  },
+-  {
+-   "id": "ndp.din4108-2.table3.wall-unheated.heavy",
+-   "code": "DIN 4108-2",
+-   "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min wall-unheated, heavy",
+-   "recommended": 0.55,
+-   "naDe": 0.55,
+-   "unit": "m2K/W",
+-   "source": {
+-    "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
+-   },
+-   "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
+-   "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+-  },
+-  {
+-   "id": "ndp.din4108-2.table3.wall-unheated.light",
+-   "code": "DIN 4108-2",
+-   "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min wall-unheated, light",
+-   "recommended": 0.8,
+-   "naDe": 0.8,
+-   "unit": "m2K/W",
+-   "source": {
+-    "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
+-   },
+-   "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
+-   "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+-  },
+-  {
+-   "id": "ndp.din4108-2.table3.wall-unheated.low-temperature",
+-   "code": "DIN 4108-2",
+-   "part": "",
+-   "clause": "Table 3",
+-   "symbol": "R_min wall-unheated, low-temperature",
+-   "recommended": 0.35,
+-   "naDe": 0.35,
+-   "unit": "m2K/W",
+-   "source": {
+-    "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
+-   },
+-   "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
+-   "asWritten": "",
+-   "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "First reading of the reprint in Nds. MBl. 4a/2015 by the DIN 4108 session, 24 Dec 2026. A second independent reading is outstanding."
+   },
+   {
+    "id": "ndp.din4108-3.annex-a.condensation.duration",
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din4108/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din4108/🦀️.rs
+@@ -5,129 +5,124 @@
+ 
+ const S0: &str = "DIN 4108-3";
+ const S1: &str = "DIN 4108-2";
+-const S2: &str = "DIN 4108-4";
+-const S3: &str = "m2K/W";
+-const S4: &str = "W/(mK)";
+-const S5: &str = "DIN 4108 Beiblatt 2";
+-const S6: &str = "DIN 4108-3:2018-10";
+-const S7: &str = "2018-10";
+-const S8: &str = "degC";
+-const S9: &str = "S_x region A";
+-const S10: &str = "S_x region B";
+-const S11: &str = "S_x region C";
+-const S12: &str = "kg/m2";
+-const S13: &str = "s_d room side";
+-const S14: &str = "room-side share of the resistance";
+-const S15: &str = "DIN 4108-8";
++const S2: &str = "2013-02";
++const S3: &str = "DIN 4108-4";
++const S4: &str = "m2K/W";
++const S5: &str = "W/(mK)";
++const S6: &str = "DIN 4108 Beiblatt 2";
++const S7: &str = "DIN 4108-3:2018-10";
++const S8: &str = "2018-10";
++const S9: &str = "degC";
++const S10: &str = "kg/m2";
++const S11: &str = "s_d room side";
++const S12: &str = "room-side share of the resistance";
++const S13: &str = "DIN 4108-8";
+ 
+ /// 📊️ Registered NDPs and table cells of din4108.
+ pub const ROWS: &[NdpEntry] = &[
+     c("ndp.din4108-11.bond-ageing.days-min", "DIN EN 17990", "1", "ageing duration", Number(120.0), "d", "DIN EN 17990"),
+     c("ndp.din4108-2.mould.f_rsi_min", S1, "6.2", "f_Rsi minimum", Number(0.7), "", S1),
+     c("ndp.din4108-2.mould.phi-i", S1, "6.2-6.3", "indoor relative humidity of the reference climate", Number(0.5), "", S1),
+-    c("ndp.din4108-2.mould.r-se", S1, "6.2-6.3", "outer surface resistance of the reference climate", Number(0.04), S3, S1),
+-    c("ndp.din4108-2.mould.r_si", S1, "6.2", "R_si mould check", Number(0.25), S3, S1),
++    c("ndp.din4108-2.mould.r-se", S1, "6.2-6.3", "outer surface resistance of the reference climate", Number(0.04), S4, S1),
++    c("ndp.din4108-2.mould.r_si", S1, "6.2", "R_si mould check", Number(0.25), S4, S1),
+     c("ndp.din4108-2.mould.surface-humidity", S1, "6.2", "critical surface humidity", Number(0.8), "", S1),
+-    c("ndp.din4108-2.mould.theta-si-min", S1, "6.2-6.3", "surface temperature at a linear junction", Number(12.6), S8, S1),
+-    c("ndp.din4108-2.mould.theta_e", S1, "6.2", "theta_e mould check", Number(-5.0), S8, S1),
+-    c("ndp.din4108-2.mould.theta_i", S1, "6.2", "theta_i mould check", Number(20.0), S8, S1),
+-    c("ndp.din4108-2.scope.5.temperature-min", S1, "5 / 6", "room temperature from which section 5 applies", Number(12.0), S8, S1),
+-    c("ndp.din4108-2.scope.6.temperature-min", S1, "5 / 6", "room temperature from which section 6 applies", Number(19.0), S8, S1),
+-    c("ndp.din4108-2.summer.f-i.horizontal", S1, "8.3", "F_i at 0 degrees", Number(0.7), "", S1),
+-    c("ndp.din4108-2.summer.f-w.e-w", S1, "8.3", "F_w E | W", Number(0.9), "", S1),
+-    c("ndp.din4108-2.summer.f-w.n", S1, "8.3", "F_w N", Number(0.7), "", S1),
+-    c("ndp.din4108-2.summer.f-w.ne-nw", S1, "8.3", "F_w NE | NW", Number(0.8), "", S1),
+-    c("ndp.din4108-2.summer.f-w.s-se-sw", S1, "8.3", "F_w S | SE | SW", Number(1.0), "", S1),
++    c("ndp.din4108-2.mould.theta-si-min", S1, "6.2-6.3", "surface temperature at a linear junction", Number(12.6), S9, S1),
++    c("ndp.din4108-2.mould.theta_e", S1, "6.2", "theta_e mould check", Number(-5.0), S9, S1),
++    c("ndp.din4108-2.mould.theta_i", S1, "6.2", "theta_i mould check", Number(20.0), S9, S1),
++    c("ndp.din4108-2.scope.5.temperature-min", S1, "5 / 6", "room temperature from which section 5 applies", Number(12.0), S9, S1),
++    c("ndp.din4108-2.scope.6.temperature-min", S1, "5 / 6", "room temperature from which section 6 applies", Number(19.0), S9, S1),
+     own("ndp.din4108-2.summer.opening-fc", S1, "S_vorh, no clause", "F_c of an envelope opening", Number(1.0), Number(1.0), "", "An opening recorded as an envelope element has no field for sun protection, so the solar input is calculated without any (F_c = 1.0).", "Eine als Hüllbauteil erfasste Öffnung hat kein Feld für Sonnenschutz, daher wird der Sonneneintrag ohne Sonnenschutz berechnet (F_c = 1,0)."),
+-    own("ndp.din4108-2.summer.opening-g", S1, "S_vorh, no clause", "g of an envelope opening", Number(0.5), Number(0.5), "", "An opening recorded as an envelope element has no field for the solar energy transmittance g, so g = 0.50 is used.", "Eine als Hüllbauteil erfasste Öffnung hat kein Feld für den Gesamtenergiedurchlassgrad g, daher wird g = 0,50 angesetzt."),
+-    c("ndp.din4108-2.summer.s-x.a.heavy.night", S1, "Table 8", S9, Number(0.13), "", S1),
+-    c("ndp.din4108-2.summer.s-x.a.heavy.no-night", S1, "Table 8", S9, Number(0.1), "", S1),
+-    c("ndp.din4108-2.summer.s-x.a.light.night", S1, "Table 8", S9, Number(0.06), "", S1),
+-    c("ndp.din4108-2.summer.s-x.a.light.no-night", S1, "Table 8", S9, Number(0.04), "", S1),
+-    c("ndp.din4108-2.summer.s-x.a.medium.night", S1, "Table 8", S9, Number(0.1), "", S1),
+-    c("ndp.din4108-2.summer.s-x.a.medium.no-night", S1, "Table 8", S9, Number(0.07), "", S1),
+-    c("ndp.din4108-2.summer.s-x.b.heavy.night", S1, "Table 8", S10, Number(0.1), "", S1),
+-    c("ndp.din4108-2.summer.s-x.b.heavy.no-night", S1, "Table 8", S10, Number(0.08), "", S1),
+-    c("ndp.din4108-2.summer.s-x.b.light.night", S1, "Table 8", S10, Number(0.05), "", S1),
+-    c("ndp.din4108-2.summer.s-x.b.light.no-night", S1, "Table 8", S10, Number(0.03), "", S1),
+-    c("ndp.din4108-2.summer.s-x.b.medium.night", S1, "Table 8", S10, Number(0.08), "", S1),
+-    c("ndp.din4108-2.summer.s-x.b.medium.no-night", S1, "Table 8", S10, Number(0.06), "", S1),
+-    c("ndp.din4108-2.summer.s-x.c.heavy.night", S1, "Table 8", S11, Number(0.08), "", S1),
+-    c("ndp.din4108-2.summer.s-x.c.heavy.no-night", S1, "Table 8", S11, Number(0.06), "", S1),
+-    c("ndp.din4108-2.summer.s-x.c.light.night", S1, "Table 8", S11, Number(0.035), "", S1),
+-    c("ndp.din4108-2.summer.s-x.c.light.no-night", S1, "Table 8", S11, Number(0.025), "", S1),
+-    c("ndp.din4108-2.summer.s-x.c.medium.night", S1, "Table 8", S11, Number(0.06), "", S1),
+-    c("ndp.din4108-2.summer.s-x.c.medium.no-night", S1, "Table 8", S11, Number(0.045), "", S1),
+-    c("ndp.din4108-2.summer.s-x.passive-cooling", S1, "Table 8", "S_x passive cooling", Number(0.04), "", S1),
+-    c("ndp.din4108-2.summer.s-x.solar-glazing", S1, "Table 8", "S_x solar control glazing", Number(0.03), "", S1),
+-    c("ndp.din4108-2.summer.s-x.solar-glazing-g-max", S1, "Table 8", "g up to which glazing counts as solar control glazing", Number(0.4), "", S1),
+-    c("ndp.din4108-2.table3.floor-exterior.heavy", S1, "Table 3", "R_min floor-exterior, heavy", Number(1.2), S3, S1),
+-    c("ndp.din4108-2.table3.floor-exterior.light", S1, "Table 3", "R_min floor-exterior, light", Number(1.75), S3, S1),
+-    c("ndp.din4108-2.table3.floor-exterior.low-temperature", S1, "Table 3", "R_min floor-exterior, low-temperature", Number(0.55), S3, S1),
+-    c("ndp.din4108-2.table3.floor-other.heavy", S1, "Table 3", "R_min floor-other, heavy", Number(0.9), S3, S1),
+-    c("ndp.din4108-2.table3.floor-other.light", S1, "Table 3", "R_min floor-other, light", Number(1.2), S3, S1),
+-    c("ndp.din4108-2.table3.floor-other.low-temperature", S1, "Table 3", "R_min floor-other, low-temperature", Number(0.35), S3, S1),
+-    c("ndp.din4108-2.table3.frame-opaque.heavy", S1, "Table 3", "R_min frame-opaque, heavy", Number(1.0), S3, S1),
+-    c("ndp.din4108-2.table3.frame-opaque.light", S1, "Table 3", "R_min frame-opaque, light", Number(1.4), S3, S1),
+-    c("ndp.din4108-2.table3.frame-opaque.low-temperature", S1, "Table 3", "R_min frame-opaque, low-temperature", Number(0.55), S3, S1),
+-    c("ndp.din4108-2.table3.light-mass", S1, "Table 3", "areal mass up to which the light column applies", Number(100.0), S12, S1),
+-    c("ndp.din4108-2.table3.low-temperature-below", S1, "Table 3", "room temperature below which the low-temperature column applies", Number(19.0), S8, S1),
+-    c("ndp.din4108-2.table3.low-temperature-from", S1, "Table 3", "room temperature from which the low-temperature column applies", Number(12.0), S8, S1),
+-    c("ndp.din4108-2.table3.other.heavy", S1, "Table 3", "R_min other, heavy", Number(1.2), S3, S1),
+-    c("ndp.din4108-2.table3.other.light", S1, "Table 3", "R_min other, light", Number(1.75), S3, S1),
+-    c("ndp.din4108-2.table3.other.low-temperature", S1, "Table 3", "R_min other, low-temperature", Number(0.55), S3, S1),
+-    c("ndp.din4108-2.table3.roller-shutter-box.heavy", S1, "Table 3", "R_min roller-shutter-box, heavy", Number(1.0), S3, S1),
+-    c("ndp.din4108-2.table3.roller-shutter-box.light", S1, "Table 3", "R_min roller-shutter-box, light", Number(1.4), S3, S1),
+-    c("ndp.din4108-2.table3.roller-shutter-box.low-temperature", S1, "Table 3", "R_min roller-shutter-box, low-temperature", Number(0.7), S3, S1),
+-    c("ndp.din4108-2.table3.roof.heavy", S1, "Table 3", "R_min roof, heavy", Number(1.2), S3, S1),
+-    c("ndp.din4108-2.table3.roof.light", S1, "Table 3", "R_min roof, light", Number(1.75), S3, S1),
+-    c("ndp.din4108-2.table3.roof.low-temperature", S1, "Table 3", "R_min roof, low-temperature", Number(0.55), S3, S1),
+-    c("ndp.din4108-2.table3.wall-exterior.heavy", S1, "Table 3", "R_min wall-exterior, heavy", Number(1.2), S3, S1),
+-    c("ndp.din4108-2.table3.wall-exterior.light", S1, "Table 3", "R_min wall-exterior, light", Number(1.75), S3, S1),
+-    c("ndp.din4108-2.table3.wall-exterior.low-temperature", S1, "Table 3", "R_min wall-exterior, low-temperature", Number(0.55), S3, S1),
+-    c("ndp.din4108-2.table3.wall-unheated.heavy", S1, "Table 3", "R_min wall-unheated, heavy", Number(0.55), S3, S1),
+-    c("ndp.din4108-2.table3.wall-unheated.light", S1, "Table 3", "R_min wall-unheated, light", Number(0.8), S3, S1),
+-    c("ndp.din4108-2.table3.wall-unheated.low-temperature", S1, "Table 3", "R_min wall-unheated, low-temperature", Number(0.35), S3, S1),
+-    c("ndp.din4108-3.annex-a.condensation.duration", S0, "Annex A", "t condensation period", Number(2160.0), "h", S6).ed(S7),
+-    c("ndp.din4108-3.annex-a.condensation.phi_e", S0, "Annex A", "phi_e condensation period", Number(0.8), "", S6).ed(S7),
+-    c("ndp.din4108-3.annex-a.condensation.phi_i", S0, "Annex A", "phi_i condensation period", Number(0.5), "", S6).ed(S7),
+-    c("ndp.din4108-3.annex-a.condensation.theta_e", S0, "Annex A", "theta_e condensation period", Number(-5.0), S8, S6).ed(S7),
+-    c("ndp.din4108-3.annex-a.condensation.theta_i", S0, "Annex A", "theta_i condensation period", Number(20.0), S8, S6).ed(S7),
++    own("ndp.din4108-2.summer.opening-g", S1, "S_vorh, no clause", "g of an envelope opening", Number(0.87), Number(0.87), "", "An opening recorded as an envelope element has no field for the solar energy transmittance g, so g = 0.87 of clear single glazing is used, which no usual glazing exceeds.", "Eine als Hüllbauteil erfasste Öffnung hat kein Feld für den Gesamtenergiedurchlassgrad g, daher wird g = 0,87 einer klaren Einfachverglasung angesetzt, das übliche Verglasungen nicht überschreiten."),
++    c("ndp.din4108-2.summer.s-x.a.heavy.high-night", S1, "Table 8", "S_1 residential, region A, heavy, high night ventilation", Number(0.181), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.a.heavy.night", S1, "Table 8", "S_1 residential, region A, heavy, increased night ventilation", Number(0.125), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.a.heavy.no-night", S1, "Table 8", "S_1 residential, region A, heavy, no night ventilation", Number(0.087), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.a.light.high-night", S1, "Table 8", "S_1 residential, region A, light, high night ventilation", Number(0.128), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.a.light.night", S1, "Table 8", "S_1 residential, region A, light, increased night ventilation", Number(0.098), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.a.light.no-night", S1, "Table 8", "S_1 residential, region A, light, no night ventilation", Number(0.071), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.a.medium.high-night", S1, "Table 8", "S_1 residential, region A, medium, high night ventilation", Number(0.16), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.a.medium.night", S1, "Table 8", "S_1 residential, region A, medium, increased night ventilation", Number(0.114), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.a.medium.no-night", S1, "Table 8", "S_1 residential, region A, medium, no night ventilation", Number(0.08), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.b.heavy.high-night", S1, "Table 8", "S_1 residential, region B, heavy, high night ventilation", Number(0.171), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.b.heavy.night", S1, "Table 8", "S_1 residential, region B, heavy, increased night ventilation", Number(0.113), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.b.heavy.no-night", S1, "Table 8", "S_1 residential, region B, heavy, no night ventilation", Number(0.074), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.b.light.high-night", S1, "Table 8", "S_1 residential, region B, light, high night ventilation", Number(0.117), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.b.light.night", S1, "Table 8", "S_1 residential, region B, light, increased night ventilation", Number(0.088), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.b.light.no-night", S1, "Table 8", "S_1 residential, region B, light, no night ventilation", Number(0.056), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.b.medium.high-night", S1, "Table 8", "S_1 residential, region B, medium, high night ventilation", Number(0.152), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.b.medium.night", S1, "Table 8", "S_1 residential, region B, medium, increased night ventilation", Number(0.103), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.b.medium.no-night", S1, "Table 8", "S_1 residential, region B, medium, no night ventilation", Number(0.067), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.c.heavy.high-night", S1, "Table 8", "S_1 residential, region C, heavy, high night ventilation", Number(0.16), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.c.heavy.night", S1, "Table 8", "S_1 residential, region C, heavy, increased night ventilation", Number(0.101), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.c.heavy.no-night", S1, "Table 8", "S_1 residential, region C, heavy, no night ventilation", Number(0.061), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.c.light.high-night", S1, "Table 8", "S_1 residential, region C, light, high night ventilation", Number(0.105), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.c.light.night", S1, "Table 8", "S_1 residential, region C, light, increased night ventilation", Number(0.078), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.c.light.no-night", S1, "Table 8", "S_1 residential, region C, light, no night ventilation", Number(0.041), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.c.medium.high-night", S1, "Table 8", "S_1 residential, region C, medium, high night ventilation", Number(0.143), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.c.medium.night", S1, "Table 8", "S_1 residential, region C, medium, increased night ventilation", Number(0.092), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.c.medium.no-night", S1, "Table 8", "S_1 residential, region C, medium, no night ventilation", Number(0.054), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.inclined", S1, "Table 8", "S_4 for windows inclined up to 60 degrees", Number(-0.035), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.north", S1, "Table 8", "S_5 for windows to the north steeper than 60 degrees", Number(0.1), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.solar-glazing", S1, "Table 8", "S_x solar control glazing", Number(0.03), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.solar-glazing-g-max", S1, "Table 8", "g up to which glazing counts as solar control glazing", Number(0.4), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.window-area.constant", S1, "Table 8", "a of S_2 = a - b f_WG, residential", Number(0.06), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.summer.s-x.window-area.factor", S1, "Table 8", "b of S_2 = a - b f_WG, residential", Number(0.231), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
++    c("ndp.din4108-2.table3.floor-exterior.heavy", S1, "Table 3", "R_min floor-exterior, heavy", Number(1.75), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-2.table3.floor-exterior.light", S1, "5.1.2.2", "R_min floor-exterior, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-2.table3.floor-other.heavy", S1, "Table 3", "R_min of a floor over an unheated cellar or the ground, heavy", Number(0.9), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-2.table3.floor-other.light", S1, "5.1.2.2", "R_min floor-other, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-2.table3.frame-opaque.heavy", S1, "5.1.4", "R_min of an opaque infill, any mass and temperature", Number(1.2), S4, S1).ed(S2).at("5.1.4, page 16; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.infill", S1, "5.1.3", "R_G in the infill of a frame", Number(1.75), S4, S1).ed(S2).at("5.1.3, page 16; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.light-mass", S1, "5.1.2.1", "areal mass below which the light value applies", Number(100.0), S10, S1).ed(S2).at("5.1.2.1, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-2.table3.low-temperature-below", S1, "Table 3", "room temperature below which the low-temperature column applies", Number(19.0), S9, S1),
++    c("ndp.din4108-2.table3.low-temperature-from", S1, "Table 3", "room temperature from which the low-temperature column applies", Number(12.0), S9, S1),
++    c("ndp.din4108-2.table3.other.heavy", S1, "Table 3", "R_min other, heavy", Number(1.2), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-2.table3.other.light", S1, "5.1.2.2", "R_min other, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-2.table3.roller-shutter-box.heavy", S1, "5.1.3", "R_m of a roller shutter box, any mass and temperature", Number(1.0), S4, S1).ed(S2).at("5.1.3, page 16; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.roof.heavy", S1, "Table 3", "R_min roof, heavy", Number(1.2), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-2.table3.roof.light", S1, "5.1.2.2", "R_min roof, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-2.table3.wall-exterior.heavy", S1, "Table 3", "R_min wall-exterior, heavy", Number(1.2), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-2.table3.wall-exterior.light", S1, "5.1.2.2", "R_min wall-exterior, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-2.table3.wall-exterior.low-temperature", S1, "Table 3", "R_min wall-exterior, low-temperature", Number(0.55), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-3.annex-a.condensation.duration", S0, "Annex A", "t condensation period", Number(2160.0), "h", S7).ed(S8),
++    c("ndp.din4108-3.annex-a.condensation.phi_e", S0, "Annex A", "phi_e condensation period", Number(0.8), "", S7).ed(S8),
++    c("ndp.din4108-3.annex-a.condensation.phi_i", S0, "Annex A", "phi_i condensation period", Number(0.5), "", S7).ed(S8),
++    c("ndp.din4108-3.annex-a.condensation.theta_e", S0, "Annex A", "theta_e condensation period", Number(-5.0), S9, S7).ed(S8),
++    c("ndp.din4108-3.annex-a.condensation.theta_i", S0, "Annex A", "theta_i condensation period", Number(20.0), S9, S7).ed(S8),
+     c("ndp.din4108-3.annex-a.drying-pressure.1700", S0, "A.2.6", "saturation pressure at the condensation plane, 1700.0 Pa", Number(1700.0), "Pa", S0),
+     c("ndp.din4108-3.annex-a.drying-pressure.2000", S0, "A.2.6", "saturation pressure at the condensation plane, 2000.0 Pa", Number(2000.0), "Pa", S0),
+     c("ndp.din4108-3.annex-a.elevation-max", S0, "5.2.1", "site elevation up to which the period method applies", Number(700.0), "m", S0),
+-    c("ndp.din4108-3.annex-a.evaporation.duration", S0, "Annex A", "t evaporation period", Number(2160.0), "h", S6).ed(S7),
+-    c("ndp.din4108-3.annex-a.evaporation.phi", S0, "Annex A", "phi evaporation period", Number(0.7), "", S6).ed(S7),
+-    c("ndp.din4108-3.annex-a.evaporation.theta", S0, "Annex A", "theta evaporation period", Number(12.0), S8, S6).ed(S7),
++    c("ndp.din4108-3.annex-a.evaporation.duration", S0, "Annex A", "t evaporation period", Number(2160.0), "h", S7).ed(S8),
++    c("ndp.din4108-3.annex-a.evaporation.phi", S0, "Annex A", "phi evaporation period", Number(0.7), "", S7).ed(S8),
++    c("ndp.din4108-3.annex-a.evaporation.theta", S0, "Annex A", "theta evaporation period", Number(12.0), S9, S7).ed(S8),
+     c("ndp.din4108-3.attic.airtight-sd-min", S0, "5.3.5 / Figure 17", "s_d airtight layer", Number(10.0), "m", S0),
+-    c("ndp.din4108-3.attic.inboard-share-max", S0, "5.3.5 / Figure 17", S14, Number(0.2), "", S0),
++    c("ndp.din4108-3.attic.inboard-share-max", S0, "5.3.5 / Figure 17", S12, Number(0.2), "", S0),
+     c("ndp.din4108-3.attic.openings-share-min", S0, "5.3.5 / Figure 17", "openings per attic area", Number(0.002), "", S0),
+     c("ndp.din4108-3.attic.tight-insulation-sd", S0, "5.3.5 / Figure 17", "s_d of diffusion-tight insulation", Number(1500.0), "m", S0),
+     c("ndp.din4108-3.attic.upper-sd-max", S0, "5.3.5 / Figure 17", "s_d above the insulation", Number(2.0), "m", S0),
+     c("ndp.din4108-3.attic.upper-sd-max-tight", S0, "5.3.5 / Figure 17", "s_d above diffusion-tight insulation", Number(25.0), "m", S0),
+-    c("ndp.din4108-3.delta0", S0, "Annex A", "delta_0", Number(2e-10), "kg/(m s Pa)", S6).ed(S7),
+-    c("ndp.din4108-3.drying-reserve.roof", S0, "5.2.3 / DIN 68800-2", "annual drying reserve of roofs", Number(0.25), S12, S0),
+-    c("ndp.din4108-3.drying-reserve.wall", S0, "5.2.3 / DIN 68800-2", "annual drying reserve of walls", Number(0.1), S12, S0),
+-    c("ndp.din4108-3.fibre-rafter-roof.above-r-min", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", "resistance above the rafters", Number(1.6), S3, S0),
++    c("ndp.din4108-3.delta0", S0, "Annex A", "delta_0", Number(2e-10), "kg/(m s Pa)", S7).ed(S8),
++    c("ndp.din4108-3.drying-reserve.roof", S0, "5.2.3 / DIN 68800-2", "annual drying reserve of roofs", Number(0.25), S10, S0),
++    c("ndp.din4108-3.drying-reserve.wall", S0, "5.2.3 / DIN 68800-2", "annual drying reserve of walls", Number(0.1), S10, S0),
++    c("ndp.din4108-3.fibre-rafter-roof.above-r-min", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", "resistance above the rafters", Number(1.6), S4, S0),
+     c("ndp.din4108-3.fibre-rafter-roof.airtight-sd-max", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", "s_d of the airtight layer", Number(0.1), "m", S0),
+     c("ndp.din4108-3.fibre-rafter-roof.cavity-max", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", "still air layer, figure 7", Number(0.08), "m", S0),
+-    c("ndp.din4108-3.fibre-rafter-roof.inside-r-max.figure-6", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", "room-side resistance", Number(5.2), S3, S0),
+-    c("ndp.din4108-3.fibre-rafter-roof.inside-r-max.figure-7", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", "room-side resistance", Number(3.0), S3, S0),
+-    c("ndp.din4108-3.fibre-rafter-roof.inside-sd-min.figure-6", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", S13, Number(2.0), "m", S0),
+-    c("ndp.din4108-3.fibre-rafter-roof.inside-sd-min.figure-7", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", S13, Number(0.1), "m", S0),
++    c("ndp.din4108-3.fibre-rafter-roof.inside-r-max.figure-6", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", "room-side resistance", Number(5.2), S4, S0),
++    c("ndp.din4108-3.fibre-rafter-roof.inside-r-max.figure-7", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", "room-side resistance", Number(3.0), S4, S0),
++    c("ndp.din4108-3.fibre-rafter-roof.inside-sd-min.figure-6", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", S11, Number(2.0), "m", S0),
++    c("ndp.din4108-3.fibre-rafter-roof.inside-sd-min.figure-7", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", S11, Number(0.1), "m", S0),
+     c("ndp.din4108-3.fibre-rafter-roof.underlay-sd-max", S0, "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7", "s_d of the underlay", Number(0.2), "m", S0),
+-    c("ndp.din4108-3.interior-insulation.inboard-sd-min", S0, "5.3.2.2", S13, Number(0.5), "m", S0),
+-    c("ndp.din4108-3.interior-insulation.resistance-max", S0, "5.3.2.2", "resistance of the insulation", Number(1.0), S3, S0),
+-    c("ndp.din4108-3.interior-insulation.resistance-without-barrier", S0, "5.3.2.2", "resistance without a room-side s_d requirement", Number(0.5), S3, S0),
+-    c("ndp.din4108-3.inverted-roof.light-mass", S0, "5.3.4.2.13", "mass below which the resistance rule applies", Number(250.0), S12, S0),
+-    c("ndp.din4108-3.inverted-roof.resistance-min", S0, "5.3.4.2.13", "resistance below the waterproofing", Number(0.15), S3, S0),
++    c("ndp.din4108-3.interior-insulation.inboard-sd-min", S0, "5.3.2.2", S11, Number(0.5), "m", S0),
++    c("ndp.din4108-3.interior-insulation.resistance-max", S0, "5.3.2.2", "resistance of the insulation", Number(1.0), S4, S0),
++    c("ndp.din4108-3.interior-insulation.resistance-without-barrier", S0, "5.3.2.2", "resistance without a room-side s_d requirement", Number(0.5), S4, S0),
++    c("ndp.din4108-3.inverted-roof.light-mass", S0, "5.3.4.2.13", "mass below which the resistance rule applies", Number(250.0), S10, S0),
++    c("ndp.din4108-3.inverted-roof.resistance-min", S0, "5.3.4.2.13", "resistance below the waterproofing", Number(0.15), S4, S0),
+     c("ndp.din4108-3.masonry-cladding.joint-share-min", S0, "5.3.2.1", "joint area of mortared cladding", Number(5.0), "%", S0),
+     c("ndp.din4108-3.masonry-cladding.opening", S0, "5.3.2.1", "opening of one-sided ventilation", Number(100.0), "cm2/m", S0),
+-    c("ndp.din4108-3.mass-limit.general", S0, "4.2", "m_W,T limit", Number(1.0), S12, S6).ed(S7),
+-    c("ndp.din4108-3.mass-limit.wood-light", S0, "4.2", "m_W,T limit wood and light elements", Number(0.5), S12, S6).ed(S7),
++    c("ndp.din4108-3.mass-limit.general", S0, "4.2", "m_W,T limit", Number(1.0), S10, S7).ed(S8),
++    c("ndp.din4108-3.mass-limit.wood-light", S0, "4.2", "m_W,T limit wood and light elements", Number(0.5), S10, S7).ed(S8),
+     c("ndp.din4108-3.moisture-increase.timber", S0, "5.2.2", "increase of timber moisture", Number(5.0), "%", S0),
+     c("ndp.din4108-3.moisture-increase.wood-products", S0, "5.2.2", "increase of wood product moisture", Number(3.0), "%", S0),
+-    c("ndp.din4108-3.perimeter.inboard-share-max", S0, "5.3.3.2", S14, Number(0.2), "", S0),
++    c("ndp.din4108-3.perimeter.inboard-share-max", S0, "5.3.3.2", S12, Number(0.2), "", S0),
+     c("ndp.din4108-3.rain.coating.product-max", S0, "6.4 / Table 5", "product of W_w and s_d", Number(0.2), "kg/(m h0.5)", S0),
+     c("ndp.din4108-3.rain.coating.sd-max", S0, "6.4 / Table 5", "s_d of the coating", Number(2.0), "m", S0),
+     c("ndp.din4108-3.rain.coating.ww-max", S0, "6.4 / Table 5", "water absorption W_w", Number(0.5), "kg/(m2 h0.5)", S0),
+@@ -156,12 +151,12 @@
+     c("ndp.din4108-3.roof-foam-diffusion.lining.sd-max", S0, "5.3.4.2.5-5.3.4.2.7", "s_d of the lining", Number(10.0), "m", S0),
+     c("ndp.din4108-3.roof-foam-diffusion.lining.sd-min", S0, "5.3.4.2.5-5.3.4.2.7", "s_d of the lining", Number(0.1), "m", S0),
+     c("ndp.din4108-3.roof-foam-diffusion.share.max", S0, "5.3.4.2.5-5.3.4.2.7", "room-side share of the resistance, figure 10", Number(20.0), "%", S0),
+-    c("ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-10.mineral-wool", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity and lining resistance, figure 10, mineral-wool", Number(4.0), S3, S0),
+-    c("ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-10.wood-fibre", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity and lining resistance, figure 10, wood-fibre", Number(4.0), S3, S0),
+-    c("ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-8.mineral-wool", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity and lining resistance, figure 8, mineral-wool", Number(5.7), S3, S0),
+-    c("ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-8.wood-fibre", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity and lining resistance, figure 8, wood-fibre", Number(5.2), S3, S0),
+-    c("ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-9.mineral-wool", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity and lining resistance, figure 9, mineral-wool", Number(5.2), S3, S0),
+-    c("ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-9.wood-fibre", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity and lining resistance, figure 9, wood-fibre", Number(4.0), S3, S0),
++    c("ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-10.mineral-wool", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity and lining resistance, figure 10, mineral-wool", Number(4.0), S4, S0),
++    c("ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-10.wood-fibre", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity and lining resistance, figure 10, wood-fibre", Number(4.0), S4, S0),
++    c("ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-8.mineral-wool", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity and lining resistance, figure 8, mineral-wool", Number(5.7), S4, S0),
++    c("ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-8.wood-fibre", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity and lining resistance, figure 8, wood-fibre", Number(5.2), S4, S0),
++    c("ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-9.mineral-wool", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity and lining resistance, figure 9, mineral-wool", Number(5.2), S4, S0),
++    c("ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-9.wood-fibre", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity and lining resistance, figure 9, wood-fibre", Number(4.0), S4, S0),
+     c("ndp.din4108-3.roof-foam-rafter.colour.free-share-max", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "cavity share that frees the colour", Number(20.0), "%", S0),
+     c("ndp.din4108-3.roof-foam-rafter.exterior.sd-max", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "s_d outside", Number(0.5), "m", S0),
+     c("ndp.din4108-3.roof-foam-rafter.exterior.sd-max-tight", S0, "5.3.4.2.5-5.3.4.2.7 / Figures 8-10", "s_d outside above diffusion-tight foam", Number(25.0), "m", S0),
+@@ -186,79 +181,79 @@
+     c("ndp.din4108-3.roof-variable-sd.wet.rh-min", S0, "5.3.4.2.1 / Table 4", "relative humidity of the wet test", Number(88.0), "%", S0),
+     c("ndp.din4108-3.roof-variable-sd.wet.sd-max.figure-11", S0, "5.3.4.2.1 / Table 4", "s_d wet, figure 11", Number(0.5), "m", S0),
+     c("ndp.din4108-3.roof-variable-sd.wet.sd-max.figures-8-14", S0, "5.3.4.2.1 / Table 4", "s_d wet, figures 8 and 14", Number(1.0), "m", S0),
+-    c("ndp.din4108-3.saturation.ice.a", S0, "Annex A", "a over ice", Number(21.875), "", S6).ed(S7),
+-    c("ndp.din4108-3.saturation.ice.b", S0, "Annex A", "b over ice", Number(265.5), S8, S6).ed(S7),
+-    c("ndp.din4108-3.saturation.ice.p0", S0, "Annex A", "p_0 over ice", Number(610.5), "Pa", S6).ed(S7),
+-    c("ndp.din4108-3.saturation.water.a", S0, "Annex A", "a over water", Number(17.269), "", S6).ed(S7),
+-    c("ndp.din4108-3.saturation.water.b", S0, "Annex A", "b over water", Number(237.3), S8, S6).ed(S7),
+-    c("ndp.din4108-3.saturation.water.p0", S0, "Annex A", "p_0 over water", Number(610.5), "Pa", S6).ed(S7),
++    c("ndp.din4108-3.saturation.ice.a", S0, "Annex A", "a over ice", Number(21.875), "", S7).ed(S8),
++    c("ndp.din4108-3.saturation.ice.b", S0, "Annex A", "b over ice", Number(265.5), S9, S7).ed(S8),
++    c("ndp.din4108-3.saturation.ice.p0", S0, "Annex A", "p_0 over ice", Number(610.5), "Pa", S7).ed(S8),
++    c("ndp.din4108-3.saturation.water.a", S0, "Annex A", "a over water", Number(17.269), "", S7).ed(S8),
++    c("ndp.din4108-3.saturation.water.b", S0, "Annex A", "b over water", Number(237.3), S9, S7).ed(S8),
++    c("ndp.din4108-3.saturation.water.p0", S0, "Annex A", "p_0 over water", Number(610.5), "Pa", S7).ed(S8),
+     c("ndp.din4108-3.slab.inboard-sd-min", S0, "5.3.3.3", "s_d room side, recommendation", Number(20.0), "m", S0),
+     c("ndp.din4108-3.timber-frame-wall.infill.sd-max", S0, "5.3.2.4", "s_d room side, visible infill", Number(2.0), "m", S0),
+     c("ndp.din4108-3.timber-frame-wall.infill.sd-min", S0, "5.3.2.4", "s_d room side, visible infill", Number(1.0), "m", S0),
+-    c("ndp.din4108-3.timber-frame-wall.interior.r-max", S0, "5.3.2.4", "interior insulation", Number(1.0), S3, S0),
+-    c("ndp.din4108-3.timber-frame-wall.interior.r-without-barrier", S0, "5.3.2.4", "interior insulation without a room-side s_d requirement", Number(0.5), S3, S0),
++    c("ndp.din4108-3.timber-frame-wall.interior.r-max", S0, "5.3.2.4", "interior insulation", Number(1.0), S4, S0),
++    c("ndp.din4108-3.timber-frame-wall.interior.r-without-barrier", S0, "5.3.2.4", "interior insulation without a room-side s_d requirement", Number(0.5), S4, S0),
+     c("ndp.din4108-3.timber-frame-wall.interior.sd-max", S0, "5.3.2.4", "s_d room side, interior insulation", Number(2.0), "m", S0),
+     c("ndp.din4108-3.timber-frame-wall.interior.sd-min", S0, "5.3.2.4", "s_d room side, interior insulation", Number(1.0), "m", S0),
+     c("ndp.din4108-3.timber-frame-wall.rendered.sd-max", S0, "5.3.2.4", "s_d of rendered exterior insulation", Number(2.0), "m", S0),
+-    c("ndp.din4108-3.timber-wall-layers.inboard-sd-min", S0, "5.3.2.3(a)-(c)", S13, Number(2.0), "m", S0),
++    c("ndp.din4108-3.timber-wall-layers.inboard-sd-min", S0, "5.3.2.3(a)-(c)", S11, Number(2.0), "m", S0),
+     c("ndp.din4108-3.timber-wall-layers.outboard-sd-max", S0, "5.3.2.3(a)-(c)", "s_d of the outer sheathing", Number(0.3), "m", S0),
+     c("ndp.din4108-3.timber-wall-layers.render-sd-max", S0, "5.3.2.3(a)-(c)", "s_d of the water-repellent render", Number(0.7), "m", S0),
+     c("ndp.din4108-3.timber-wall-layers.water-shedding-sd-max", S0, "5.3.2.3(a)-(c)", "s_d of the water-shedding layer", Number(0.3), "m", S0),
+-    c("ndp.din4108-3.under-rafter-roof.inboard-share-max", S0, "5.3.4.2.9 / Figure 12", S14, Number(20.0), "%", S0),
++    c("ndp.din4108-3.under-rafter-roof.inboard-share-max", S0, "5.3.4.2.9 / Figure 12", S12, Number(20.0), "%", S0),
+     c("ndp.din4108-3.under-rafter-roof.insulation-sd-min", S0, "5.3.4.2.9 / Figure 12", "s_d of the insulation", Number(1500.0), "m", S0),
+     c("ndp.din4108-3.under-rafter-roof.outboard-sd-max", S0, "5.3.4.2.9 / Figure 12", "s_d outside", Number(0.5), "m", S0),
+     c("ndp.din4108-3.unventilated-roof.inboard-sd-factor.row-3", S0, "5.3.4.2.2 / Table 3", "room-side s_d as a multiple of the outside s_d, row 3", Number(6.0), "", S0),
+     c("ndp.din4108-3.unventilated-roof.inboard-sd-min.row-1", S0, "5.3.4.2.2 / Table 3", "s_d room side, row 1", Number(1.0), "m", S0),
+     c("ndp.din4108-3.unventilated-roof.inboard-sd-min.row-2", S0, "5.3.4.2.2 / Table 3", "s_d room side, row 2", Number(2.0), "m", S0),
+-    c("ndp.din4108-3.unventilated-roof.inboard-share-max", S0, "5.3.4.2.1", S14, Number(0.2), "", S0),
++    c("ndp.din4108-3.unventilated-roof.inboard-share-max", S0, "5.3.4.2.1", S12, Number(0.2), "", S0),
+     c("ndp.din4108-3.unventilated-roof.outboard-sd.row-1", S0, "5.3.4.2.2 / Table 3", "s_d outside, row 1", Number(0.1), "m", S0),
+     c("ndp.din4108-3.unventilated-roof.outboard-sd.row-2", S0, "5.3.4.2.2 / Table 3", "s_d outside, row 2", Number(0.3), "m", S0),
+     c("ndp.din4108-3.unventilated-roof.outboard-sd.row-3", S0, "5.3.4.2.2 / Table 3", "s_d outside, row 3", Number(2.0), "m", S0),
+     c("ndp.din4108-3.ventilated-roof.height-min", S0, "5.3.4 / Figures 15 and 16", "free height", Number(0.02), "m", S0),
+-    c("ndp.din4108-3.ventilated-roof.inboard-sd-min", S0, "5.3.4 / Figures 15 and 16", S13, Number(2.0), "m", S0),
++    c("ndp.din4108-3.ventilated-roof.inboard-sd-min", S0, "5.3.4 / Figures 15 and 16", S11, Number(2.0), "m", S0),
+     c("ndp.din4108-3.ventilated-roof.low-slope-below", S0, "5.3.4 / Figures 15 and 16", "slope below which the low-slope rules apply", Number(5.0), "deg", S0),
+     c("ndp.din4108-3.ventilated-roof.low-slope.height-min", S0, "5.3.4 / Figures 15 and 16", "free height", Number(0.05), "m", S0),
+     c("ndp.din4108-3.ventilated-roof.low-slope.height-share-min", S0, "5.3.4 / Figures 15 and 16", "free height per channel area and width", Number(0.002), "", S0),
+-    c("ndp.din4108-3.ventilated-roof.low-slope.inboard-sd-min", S0, "5.3.4 / Figures 15 and 16", S13, Number(100.0), "m", S0),
+-    c("ndp.din4108-3.ventilated-roof.low-slope.inboard-share-max", S0, "5.3.4 / Figures 15 and 16", S14, Number(0.2), "", S0),
++    c("ndp.din4108-3.ventilated-roof.low-slope.inboard-sd-min", S0, "5.3.4 / Figures 15 and 16", S11, Number(100.0), "m", S0),
++    c("ndp.din4108-3.ventilated-roof.low-slope.inboard-share-max", S0, "5.3.4 / Figures 15 and 16", S12, Number(0.2), "", S0),
+     c("ndp.din4108-3.ventilated-roof.low-slope.length-max", S0, "5.3.4 / Figures 15 and 16", "airflow length", Number(10.0), "m", S0),
+     c("ndp.din4108-3.ventilated-roof.openings-per-metre-min", S0, "5.3.4 / Figures 15 and 16", "openings per metre of eave", Number(0.02), "m2/m", S0),
+     c("ndp.din4108-3.ventilated-roof.openings-share-min", S0, "5.3.4 / Figures 15 and 16", "openings per roof area", Number(0.002), "", S0),
+     c("ndp.din4108-3.ventilated-roof.ridge-per-metre-min", S0, "5.3.4 / Figures 15 and 16", "openings per metre of ridge", Number(0.005), "m2/m", S0),
+     c("ndp.din4108-3.ventilated-roof.ridge-share-min", S0, "5.3.4 / Figures 15 and 16", "ridge openings per roof area", Number(0.0005), "", S0),
+-    c("ndp.din4108-4.lambda.aerated-concrete", S2, "Table 1", "lambda aerated_concrete", Number(0.16), S4, S2),
+-    c("ndp.din4108-4.lambda.brick", S2, "Table 1", "lambda brick", Number(0.81), S4, S2),
+-    c("ndp.din4108-4.lambda.concrete", S2, "Table 1", "lambda concrete", Number(2.1), S4, S2),
+-    c("ndp.din4108-4.lambda.eps", S2, "Table 1", "lambda eps", Number(0.035), S4, S2),
+-    c("ndp.din4108-4.lambda.eps-w", S2, "Table 1", "lambda eps_w", Number(0.035), S4, S2),
+-    c("ndp.din4108-4.lambda.glass-wool", S2, "Table 1", "lambda glass_wool", Number(0.035), S4, S2),
+-    c("ndp.din4108-4.lambda.gypsum", S2, "Table 1", "lambda gypsum", Number(0.7), S4, S2),
+-    c("ndp.din4108-4.lambda.gypsum-plaster", S2, "Table 1", "lambda gypsum_plaster", Number(0.7), S4, S2),
+-    c("ndp.din4108-4.lambda.lime-sandstone", S2, "Table 1", "lambda lime_sandstone", Number(0.99), S4, S2),
+-    c("ndp.din4108-4.lambda.masonry", S2, "Table 1", "lambda masonry", Number(0.81), S4, S2),
+-    c("ndp.din4108-4.lambda.mineral-render", S2, "Table 1", "lambda mineral_render", Number(0.7), S4, S2),
+-    c("ndp.din4108-4.lambda.mineral-wool", S2, "Table 1", "lambda mineral_wool", Number(0.035), S4, S2),
+-    c("ndp.din4108-4.lambda.osb", S2, "Table 1", "lambda osb", Number(0.13), S4, S2),
+-    c("ndp.din4108-4.lambda.pe-foil", S2, "Table 1", "lambda pe_foil", Number(0.5), S4, S2),
+-    c("ndp.din4108-4.lambda.pir", S2, "Table 1", "lambda pir", Number(0.028), S4, S2),
+-    c("ndp.din4108-4.lambda.pu", S2, "Table 1", "lambda pu", Number(0.028), S4, S2),
+-    c("ndp.din4108-4.lambda.rock-wool", S2, "Table 1", "lambda rock_wool", Number(0.035), S4, S2),
+-    c("ndp.din4108-4.lambda.screed", S2, "Table 1", "lambda screed", Number(1.4), S4, S2),
+-    c("ndp.din4108-4.lambda.softwood", S2, "Table 1", "lambda softwood", Number(0.13), S4, S2),
+-    c("ndp.din4108-4.lambda.timber", S2, "Table 1", "lambda timber", Number(0.13), S4, S2),
+-    c("ndp.din4108-4.lambda.wood", S2, "Table 1", "lambda wood", Number(0.13), S4, S2),
+-    c("ndp.din4108-4.lambda.xps", S2, "Table 1", "lambda xps", Number(0.035), S4, S2),
+-    c("ndp.din4108-8.steady-humidity.surface-humidity", S15, "5.2-5.3", "critical surface humidity", Number(80.0), "%", S15),
+-    c("ndp.din4108-8.surface-exposure.hours-min", S15, "4.2.1", "daily hours above the critical surface humidity", Number(12.0), "h", S15),
+-    c("ndp.din4108-bb2.corrected-psi.figure-222.replacement", S5, "7.13.3 / 7.26", "Psi_ref, figure 222, replacement model", Number(0.08), S4, S5),
+-    c("ndp.din4108-bb2.corrected-psi.figure-223.replacement", S5, "7.13.3 / 7.26", "Psi_ref, figure 223, replacement model", Number(0.01), S4, S5),
+-    c("ndp.din4108-bb2.corrected-psi.figure-386.detailed", S5, "7.13.3 / 7.26", "Psi_ref, figure 386, detailed model", Number(-0.1), S4, S5),
+-    c("ndp.din4108-bb2.corrected-psi.figure-386.replacement", S5, "7.13.3 / 7.26", "Psi_ref, figure 386, replacement model", Number(0.2), S4, S5),
+-    c("ndp.din4108-bb2.corrected-psi.figure-388.detailed", S5, "7.13.3 / 7.26", "Psi_ref, figure 388, detailed model", Number(-0.1), S4, S5),
+-    c("ndp.din4108-bb2.corrected-psi.figure-388.replacement", S5, "7.13.3 / 7.26", "Psi_ref, figure 388, replacement model", Number(0.22), S4, S5),
+-    c("ndp.din4108-bb2.delta-u.category-a", S5, "5.1", "Delta U_WB category A", Number(0.05), "W/(m2K)", S5),
+-    c("ndp.din4108-bb2.delta-u.category-b", S5, "5.1", "Delta U_WB category B", Number(0.03), "W/(m2K)", S5),
+-    c("ndp.din4108-bb2.delta-u.flat", S5, "5.1", "Delta U_WB without equivalence", Number(0.1), "W/(m2K)", S5),
+-    c("ndp.din4108-bb2.pictorial-setback.max", S5, "7.23.3", "setback, figures 375 and 376", Number(300.0), "mm", S5),
++    c("ndp.din4108-4.lambda.aerated-concrete", S3, "Table 1", "lambda aerated_concrete", Number(0.16), S5, S3),
++    c("ndp.din4108-4.lambda.brick", S3, "Table 1", "lambda brick", Number(0.81), S5, S3),
++    c("ndp.din4108-4.lambda.concrete", S3, "Table 1", "lambda concrete", Number(2.1), S5, S3),
++    c("ndp.din4108-4.lambda.eps", S3, "Table 1", "lambda eps", Number(0.035), S5, S3),
++    c("ndp.din4108-4.lambda.eps-w", S3, "Table 1", "lambda eps_w", Number(0.035), S5, S3),
++    c("ndp.din4108-4.lambda.glass-wool", S3, "Table 1", "lambda glass_wool", Number(0.035), S5, S3),
++    c("ndp.din4108-4.lambda.gypsum", S3, "Table 1", "lambda gypsum", Number(0.7), S5, S3),
++    c("ndp.din4108-4.lambda.gypsum-plaster", S3, "Table 1", "lambda gypsum_plaster", Number(0.7), S5, S3),
++    c("ndp.din4108-4.lambda.lime-sandstone", S3, "Table 1", "lambda lime_sandstone", Number(0.99), S5, S3),
++    c("ndp.din4108-4.lambda.masonry", S3, "Table 1", "lambda masonry", Number(0.81), S5, S3),
++    c("ndp.din4108-4.lambda.mineral-render", S3, "Table 1", "lambda mineral_render", Number(0.7), S5, S3),
++    c("ndp.din4108-4.lambda.mineral-wool", S3, "Table 1", "lambda mineral_wool", Number(0.035), S5, S3),
++    c("ndp.din4108-4.lambda.osb", S3, "Table 1", "lambda osb", Number(0.13), S5, S3),
++    c("ndp.din4108-4.lambda.pe-foil", S3, "Table 1", "lambda pe_foil", Number(0.5), S5, S3),
++    c("ndp.din4108-4.lambda.pir", S3, "Table 1", "lambda pir", Number(0.028), S5, S3),
++    c("ndp.din4108-4.lambda.pu", S3, "Table 1", "lambda pu", Number(0.028), S5, S3),
++    c("ndp.din4108-4.lambda.rock-wool", S3, "Table 1", "lambda rock_wool", Number(0.035), S5, S3),
++    c("ndp.din4108-4.lambda.screed", S3, "Table 1", "lambda screed", Number(1.4), S5, S3),
++    c("ndp.din4108-4.lambda.softwood", S3, "Table 1", "lambda softwood", Number(0.13), S5, S3),
++    c("ndp.din4108-4.lambda.timber", S3, "Table 1", "lambda timber", Number(0.13), S5, S3),
++    c("ndp.din4108-4.lambda.wood", S3, "Table 1", "lambda wood", Number(0.13), S5, S3),
++    c("ndp.din4108-4.lambda.xps", S3, "Table 1", "lambda xps", Number(0.035), S5, S3),
++    c("ndp.din4108-8.steady-humidity.surface-humidity", S13, "5.2-5.3", "critical surface humidity", Number(80.0), "%", S13),
++    c("ndp.din4108-8.surface-exposure.hours-min", S13, "4.2.1", "daily hours above the critical surface humidity", Number(12.0), "h", S13),
++    c("ndp.din4108-bb2.corrected-psi.figure-222.replacement", S6, "7.13.3 / 7.26", "Psi_ref, figure 222, replacement model", Number(0.08), S5, S6),
++    c("ndp.din4108-bb2.corrected-psi.figure-223.replacement", S6, "7.13.3 / 7.26", "Psi_ref, figure 223, replacement model", Number(0.01), S5, S6),
++    c("ndp.din4108-bb2.corrected-psi.figure-386.detailed", S6, "7.13.3 / 7.26", "Psi_ref, figure 386, detailed model", Number(-0.1), S5, S6),
++    c("ndp.din4108-bb2.corrected-psi.figure-386.replacement", S6, "7.13.3 / 7.26", "Psi_ref, figure 386, replacement model", Number(0.2), S5, S6),
++    c("ndp.din4108-bb2.corrected-psi.figure-388.detailed", S6, "7.13.3 / 7.26", "Psi_ref, figure 388, detailed model", Number(-0.1), S5, S6),
++    c("ndp.din4108-bb2.corrected-psi.figure-388.replacement", S6, "7.13.3 / 7.26", "Psi_ref, figure 388, replacement model", Number(0.22), S5, S6),
++    c("ndp.din4108-bb2.delta-u.category-a", S6, "5.1", "Delta U_WB category A", Number(0.05), "W/(m2K)", S6),
++    c("ndp.din4108-bb2.delta-u.category-b", S6, "5.1", "Delta U_WB category B", Number(0.03), "W/(m2K)", S6),
++    c("ndp.din4108-bb2.delta-u.flat", S6, "5.1", "Delta U_WB without equivalence", Number(0.1), "W/(m2K)", S6),
++    c("ndp.din4108-bb2.pictorial-setback.max", S6, "7.23.3", "setback, figures 375 and 376", Number(300.0), "mm", S6),
+     c("ndp.en-iso-6946.combined.max_ratio", "EN ISO 6946", "6.7.2.4", "R_upper/R_lower validity limit", Number(1.5), "", "EN ISO 6946"),
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔽️offered-choices/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔽️offered-choices/🦀️.rs
+@@ -102,7 +102,6 @@
+ #[test]
+ fn a_summer_limit_that_is_not_recorded_stays_open_and_names_its_field() {
+     for (path, value, field) in [
+-        ("zones[].nightVentilation", "high", "nightVentilation"),
+         ("zones[].nightVentilation", "", "nightVentilation"),
+         ("zones[].heaviness", "", "heaviness"),
+         ("zones[].windows[].orientation", "", "orientation"),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🌍️web-edits/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🌍️web-edits/🐍️.py
+@@ -10,7 +10,7 @@
+ 
+ INWARD = {"wall": "0.13", "roof": "0.10", "floor": "0.17"}
+ TABLE_3 = {"wall": "1.20", "roof": "1.20", "floor": "0.90"}
+-SUMMER_FIRST = {("heavy", "moderate"): 0.10, ("heavy", "none"): 0.08}
++SUMMER_FIRST = {("heavy", "moderate"): 0.113, ("heavy", "none"): 0.074}
+ DELTA_0 = 2e-10
+ PERIOD = 90 * 24 * 3600
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧫️fixtures/🌍️web-edits/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧫️fixtures/🌍️web-edits/🔣️.json
+@@ -21,7 +21,7 @@
+       "before": 8.0,
+       "after": 30.0,
+       "rows": [
+-        { "id": "din4108-2.summer.zone-living", "before": { "computed": 0.0425, "limit": 0.125, "status": "UnverifiedBasis" }, "after": { "computed": 0.111, "limit": 0.062, "status": "Fail" } }
++        { "id": "din4108-2.summer.zone-living", "before": { "computed": 0.0425, "limit": 0.138, "status": "UnverifiedBasis" }, "after": { "computed": 0.111, "limit": 0.075, "status": "Fail" } }
+       ],
+       "scene": { "reshaped": [], "failing": ["zone-living"], "condensationPlanes": 0, "says": { "id": "zone-living", "en": "2 windows of 34.0 m²", "de": "2 Fenster mit 34,0 m²" } }
+     },
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -294,19 +294,15 @@
+ 
+ 
+ def permissible_solar_entry(snap, zone):
+-    """☀️ S1 of the living zones of both examples in region B: heavy with increased night ventilation, light without (DIN 4108-2 Table 8); None where no value is recorded, for high night ventilation."""
+-    if zone["nightVentilation"] == "high":
+-        return None
++    """☀️ S1 of the living zones of both examples in region B: heavy with increased night ventilation, light without (DIN 4108-2 Table 8)."""
+     assert (snap["climateZone"], snap["usage"]) == ("Zone2", "residential"), snap["climateZone"]
+-    column = {("heavy", "moderate"): "heavy.night", ("light", "none"): "light.no-night"}[zone["heaviness"], zone["nightVentilation"]]
++    column = f"{zone['heaviness']}.{ {'none': 'no-night', 'moderate': 'night', 'high': 'high-night'}[zone['nightVentilation']]}"
+     return ndp(f"2.summer.s-x.b.{column}")
+ 
+ 
+ def permissible_with_windows(snap, zone):
+     """☀️ S_zul of a residential room as the sum of Table 8 of DIN 4108-2:2013-02, counted window by window: S1, S2 = 0.060 - 0.231 times the window area per floor area, S3 for glass of g up to 0.4 in every window, S4 = -0.035 for the area inclined up to 60 degrees and S5 = 0.10 for the steeper area to the north."""
+     first = permissible_solar_entry(snap, zone)
+-    if first is None:
+-        return None
+     areas = [float(w["areaM2"]) for w in zone["windows"]]
+     corrections = sum(area * (-0.035 if w["inclinationDeg"] <= 60.0 else 0.10 if w["orientation"] in {"N", "NE", "NW"} else 0.0) for area, w in zip(areas, zone["windows"]))
+     glass = 0.03 if all(w["gValue"] <= 0.4 for w in zone["windows"]) else 0.0
+@@ -318,8 +314,6 @@
+     if not entered(zone["floorAreaM2"]) or any(not entered(w[key]) for w in zone["windows"] for key in ("areaM2", "gValue", "shadingFc")):
+         return "fail", []
+     limit = permissible_with_windows(snap, zone)
+-    if limit is None:
+-        return "unverifiedBasis", [f"zones[id={zone['id']}].nightVentilation"]
+     return ("fail" if s_vorhanden(zone) > limit else "met"), []
+ 
+ 
+@@ -443,7 +437,7 @@
+                 if not within(computed, s, tol):
+                     mismatches.append(f"{sid} S rust={computed} oracle={s}")
+             limit = qty(checks[sid], "limit")
+-            if snap["usage"] == "residential" and zone["nightVentilation"] != "high" and limit is not None:
++            if snap["usage"] == "residential" and limit is not None:
+                 checked += 1
+                 if not within(limit, max(0.0, permissible_with_windows(snap, zone)), tol):
+                     mismatches.append(f"{sid} S_zul rust={limit} oracle={permissible_with_windows(snap, zone)}")
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🚫️input-gaps/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🚫️input-gaps/🦀️.rs
+@@ -393,23 +393,13 @@
+     }
+     let name = (format!("Night ventilation of zone '{}'", zone.id), format!("Nachtlüftung der Zone '{}'", zone.id));
+     let night = choices::label(choices::NIGHT, &zone.night_ventilation);
+-    let (reason, action) = if zone.night_ventilation == "high" {
+-        (
+-            ("no permissible value S_zul is recorded for high night ventilation yet.".to_owned(), "für hohe Nachtlüftung ist noch kein zulässiger Wert S_zul hinterlegt.".to_owned()),
+-            ("Provide a separate proof of summer heat protection.", "Den sommerlichen Wärmeschutz gesondert nachweisen."),
+-        )
+-    } else {
+-        (
+-            (format!("no permissible value S_zul is recorded for '{}'.", night.en), format!("für '{}' ist kein zulässiger Wert S_zul hinterlegt.", night.de)),
+-            ("Select the night ventilation of the zone.", "Nachtlüftung der Zone wählen."),
+-        )
+-    };
++    let reason = (format!("no permissible value S_zul is recorded for '{}'.", night.en), format!("für '{}' ist kein zulässiger Wert S_zul hinterlegt.", night.de));
+     InputGap::without_a_limit(
+         &zone.id,
+         entity_field_path("zones", &zone.id, "nightVentilation"),
+         (&name.0, &name.1),
+         (&format!("{}: {}", name.0, reason.0), &format!("{}: {}", name.1, reason.1)),
+-        action,
++        ("Select the night ventilation of the zone.", "Nachtlüftung der Zone wählen."),
+     )
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/📎️registry-rows/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/📎️registry-rows/🔣️.json
+@@ -32,9 +32,6 @@
+     {"file": "🧮️resistance-helpers/🦀️.rs", "value": 60, "count": 1, "meaning": "inclination above which the heat flow of ISO 6946 counts as horizontal"},
+     {"file": "🧮️resistance-helpers/🦀️.rs", "value": 237.3, "count": 1, "meaning": "inverse of the saturation pressure over water, coefficient b"},
+     {"file": "🧮️resistance-helpers/🦀️.rs", "value": 610.5, "count": 1, "meaning": "inverse of the saturation pressure over water, pressure at 0 °C"},
+-    {"file": "🧱️part-2-minimum-insulation/🦀️.rs", "value": 0.035, "count": 1, "meaning": "reduction of the permissible solar entry for inclined windows, Table 8"},
+-    {"file": "🧱️part-2-minimum-insulation/🦀️.rs", "value": 0.06, "count": 1, "meaning": "constant of the window area term, Table 8"},
+-    {"file": "🧱️part-2-minimum-insulation/🦀️.rs", "value": 0.1, "count": 1, "meaning": "addition to the permissible solar entry for windows to the north, Table 8"},
+     {"file": "🧱️part-2-minimum-insulation/🦀️.rs", "value": 20, "count": 1, "meaning": "room temperature of the residential column shown in the catalogue"},
+     {"file": "🧱️part-2-minimum-insulation/🦀️.rs", "value": 60, "count": 1, "meaning": "largest inclination in degrees of an inclined window, Table 8"}
+   ],
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/📎️registry-rows/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/📎️registry-rows/🦀️.rs
+@@ -9,29 +9,6 @@
+ use std::collections::BTreeSet;
+ 
+ const PREFIX: &str = "ndp.din4108-";
+-/// 🧊️ Rows no check may read: passive cooling has no field in the document, and the others contradict the text of DIN 4108-2:2013-02 (no factor for orientation or inclination in S_vorh; Table 3 and §5.1.2.2 to §5.1.4 give stricter values).
+-const WITHOUT_A_CHECK: &[&str] = &[
+-    "ndp.din4108-2.summer.f-i.horizontal",
+-    "ndp.din4108-2.summer.f-w.e-w",
+-    "ndp.din4108-2.summer.f-w.n",
+-    "ndp.din4108-2.summer.f-w.ne-nw",
+-    "ndp.din4108-2.summer.f-w.s-se-sw",
+-    "ndp.din4108-2.summer.s-x.passive-cooling",
+-    "ndp.din4108-2.table3.floor-exterior.heavy",
+-    "ndp.din4108-2.table3.floor-exterior.low-temperature",
+-    "ndp.din4108-2.table3.floor-other.light",
+-    "ndp.din4108-2.table3.floor-other.low-temperature",
+-    "ndp.din4108-2.table3.frame-opaque.heavy",
+-    "ndp.din4108-2.table3.frame-opaque.light",
+-    "ndp.din4108-2.table3.frame-opaque.low-temperature",
+-    "ndp.din4108-2.table3.other.low-temperature",
+-    "ndp.din4108-2.table3.roller-shutter-box.light",
+-    "ndp.din4108-2.table3.roller-shutter-box.low-temperature",
+-    "ndp.din4108-2.table3.roof.low-temperature",
+-    "ndp.din4108-2.table3.wall-unheated.heavy",
+-    "ndp.din4108-2.table3.wall-unheated.light",
+-    "ndp.din4108-2.table3.wall-unheated.low-temperature",
+-];
+ const SOURCES: &[(&str, &str)] = &[
+     ("🌉️bb-2-thermal-bridges/category-reference.rs", include_str!("../../🌉️bb-2-thermal-bridges/category-reference.rs")),
+     ("🌉️bb-2-thermal-bridges/detail-corrigendum.rs", include_str!("../../🌉️bb-2-thermal-bridges/detail-corrigendum.rs")),
+@@ -178,7 +155,7 @@
+         window
+     }).collect();
+     for heaviness in ["heavy", "medium", "light"] {
+-        for night in ["none", "moderate"] {
++        for night in ["none", "moderate", "high"] {
+             zone.heaviness = heaviness.into();
+             zone.night_ventilation = night.into();
+             for climate in [ClimateZoneDe::Zone1, ClimateZoneDe::Zone2, ClimateZoneDe::Zone3] {
+@@ -186,6 +163,8 @@
+             }
+         }
+     }
++    zone.windows[0].inclination_deg = 45.0;
++    checks.push(part_2::check_summer_heat(&zone, ClimateZoneDe::Zone1, &[], "residential"));
+     let mut opening = wall.clone();
+     opening.kind = "window".into();
+     opening.zone_id = zone.id.clone();
+@@ -225,5 +204,5 @@
+     let checks: Vec<CheckResult> = document_checks().into_iter().chain(case_checks()).collect();
+     let cited: BTreeSet<&str> = checks.iter().flat_map(|check| check.ndps().iter().map(String::as_str)).collect();
+     let silent: Vec<&str> = NDP_TABLE.iter().map(|row| row.id).filter(|id| id.starts_with(PREFIX) && !cited.contains(id)).collect();
+-    assert_eq!(silent, WITHOUT_A_CHECK, "rows no check cites");
++    assert_eq!(silent, Vec::<&str>::new(), "rows no check cites");
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️part-2-minimum-insulation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️part-2-minimum-insulation/🦀️.rs
+@@ -54,21 +54,23 @@
+     ndp_common(match (kind, adjacent) {
+         ("window" | "door", _) => return 0.0,
+         ("rollerShutterBox", _) => "ndp.din4108-2.table3.roller-shutter-box.heavy",
+-        ("frameOpaque", _) => "ndp.din4108-2.table3.other.heavy",
++        ("frameOpaque", _) => "ndp.din4108-2.table3.frame-opaque.heavy",
+         ("wall", _) if light() => "ndp.din4108-2.table3.wall-exterior.light",
+         ("wall", _) if low_temperature() => "ndp.din4108-2.table3.wall-exterior.low-temperature",
+         ("wall", _) => "ndp.din4108-2.table3.wall-exterior.heavy",
+         ("roof", _) if light() => "ndp.din4108-2.table3.roof.light",
+         ("roof", _) => "ndp.din4108-2.table3.roof.heavy",
+-        ("floor", "exterior") => "ndp.din4108-2.table3.floor-exterior.light",
+-        _ if light() => INFILL_R_MIN,
++        ("floor", "exterior") if light() => "ndp.din4108-2.table3.floor-exterior.light",
++        ("floor", "exterior") => "ndp.din4108-2.table3.floor-exterior.heavy",
++        ("floor", _) if light() => "ndp.din4108-2.table3.floor-other.light",
++        _ if light() => "ndp.din4108-2.table3.other.light",
+         ("floor", _) => "ndp.din4108-2.table3.floor-other.heavy",
+         _ => "ndp.din4108-2.table3.other.heavy",
+     })
+ }
+ 
+-/// 🪵 Registry row of the smallest resistance in the infill of a frame (DIN 4108-2:2013-02 §5.1.3), the value of a light component.
+-pub const INFILL_R_MIN: &str = "ndp.din4108-2.table3.other.light";
++/// 🪵 Registry row of the smallest resistance in the infill of a frame (DIN 4108-2:2013-02 §5.1.3).
++pub const INFILL_R_MIN: &str = "ndp.din4108-2.table3.infill";
+ 
+ /// ☀️ Summer climate region A, B or C of DIN 4108-2.
+ /// See https://www.baunetzwissen.de/sonnenschutz/fachwissen/bauphysik/klimaregionen-10157503
+@@ -97,7 +99,7 @@
+     )
+ }
+ 
+-/// ☀️ DIN 4108-2 Table 8 combined S_x for climate + construction + night ventilation; `None` where no value is recorded, as for high night ventilation.
++/// ☀️ DIN 4108-2 Table 8 combined S_x for climate + construction + night ventilation; `None` where no value is recorded.
+ pub fn s_x_climate_construction_night(region: char, heaviness: &str, night_ventilation: &str) -> Option<f64> {
+     let region = match region {
+         'A' => "a",
+@@ -109,6 +111,7 @@
+     let night = match night_ventilation {
+         "none" => "no-night",
+         "moderate" => "night",
++        "high" => "high-night",
+         _ => return None,
+     };
+     Some(ndp_common(&format!("ndp.din4108-2.summer.s-x.{region}.{construction}.{night}")))
+@@ -119,19 +122,15 @@
+     if solar_control { ndp_common("ndp.din4108-2.summer.s-x.solar-glazing") } else { 0.0 }
+ }
+ 
+-/// ☀️ DIN 4108-2 §8 passive cooling partial S_x,bautechnische Kühlung.
+-pub fn s_x_passive_cooling(passive_cooling: bool) -> f64 {
+-    if passive_cooling { ndp_common("ndp.din4108-2.summer.s-x.passive-cooling") } else { 0.0 }
+-}
+-
+-/// ☀️ S2 = a − b·f_WG of residential rooms in Table 8 of DIN 4108-2:2013-02, with the window area f_WG per net floor area: large windows lower the permissible value.
++/// ☀️ S2 = a − b·f_WG of residential rooms, with the window area f_WG per net floor area: large windows lower the permissible value.
+ /// See https://www.niedersachsen.de/download/93781/Nds._MBl._Nr._4_a_2015_vom_29.01.2015_Anlagenband.pdf (gazette pages 35 and 36)
+-pub const S2_RESIDENTIAL: (f64, f64) = (0.060, 0.231);
+-
+-/// ☀️ S4 for windows inclined by at most [`S4_INCLINATION_MAX_DEG`] and S5 for windows to the north that are steeper, each for the full window area (Table 8 of DIN 4108-2:2013-02).
+-pub const S4_INCLINED: f64 = -0.035;
+-/// 🧭️ See [`S4_INCLINED`].
+-pub const S5_NORTH: f64 = 0.10;
++pub const S2_CONSTANT: &str = "ndp.din4108-2.summer.s-x.window-area.constant";
++/// ☀️ The factor b of [`S2_CONSTANT`].
++pub const S2_FACTOR: &str = "ndp.din4108-2.summer.s-x.window-area.factor";
++/// ☀️ S4 for windows inclined by at most [`S4_INCLINATION_MAX_DEG`], for the full window area.
++pub const S4_INCLINED: &str = "ndp.din4108-2.summer.s-x.inclined";
++/// 🧭️ S5 for steeper windows to the north, for the full window area.
++pub const S5_NORTH: &str = "ndp.din4108-2.summer.s-x.north";
+ /// 📐️ Largest inclination [°] to the horizontal of an inclined window in Table 8.
+ pub const S4_INCLINATION_MAX_DEG: f64 = 60.0;
+ 
+@@ -164,12 +163,13 @@
+ 
+ /// ☀️ The part of S_zul that does not depend on the window area: S1 of climate, construction and night ventilation, the constant of S2, S3 of solar-control glazing, S4 and S5; `None` without a recorded S1.
+ pub fn s_zul_without_window_area(region: char, heaviness: &str, night_ventilation: &str, solar_control: bool, shares: &WindowShares) -> Option<f64> {
+-    Some(s_x_climate_construction_night(region, heaviness, night_ventilation)? + S2_RESIDENTIAL.0 + s_x_solar_glazing(solar_control) + S4_INCLINED * shares.inclined + S5_NORTH * shares.north)
++    let part = |row: &str, share: f64| if share > 0.0 { ndp_common(row) * share } else { 0.0 };
++    Some(s_x_climate_construction_night(region, heaviness, night_ventilation)? + ndp_common(S2_CONSTANT) + s_x_solar_glazing(solar_control) + part(S4_INCLINED, shares.inclined) + part(S5_NORTH, shares.north))
+ }
+ 
+ /// ☀️ S_zul = Σ S_x of a residential room (DIN 4108-2:2013-02 equation 4 and Table 8); below 0 for very large windows, which no solar entry meets.
+ pub fn s_zul_residential(region: char, heaviness: &str, night_ventilation: &str, solar_control: bool, shares: &WindowShares) -> Option<f64> {
+-    Some(s_zul_without_window_area(region, heaviness, night_ventilation, solar_control, shares)? - S2_RESIDENTIAL.1 * shares.floor)
++    Some(s_zul_without_window_area(region, heaviness, night_ventilation, solar_control, shares)? - ndp_common(S2_FACTOR) * shares.floor)
+ }
+ 
+ /// ☀️ Detect solar-control glazing for S_x,Sonnenschutzglas.
+@@ -672,9 +672,9 @@
+     let shares = WindowShares::of(zone, &openings);
+     let (permissible, limit_rows) = record_ndp_reads(|| {
+         let solar = openings.is_empty() && zone_has_solar_control_glazing(zone);
+-        s_zul_without_window_area(region, &zone.heaviness, &zone.night_ventilation, solar, &shares)
++        s_zul_without_window_area(region, &zone.heaviness, &zone.night_ventilation, solar, &shares).map(|value| (value, ndp_common(S2_FACTOR)))
+     });
+-    let Some(without_window_area) = permissible else {
++    let Some((without_window_area, window_area_factor)) = permissible else {
+         let check = CheckResult::assess(
+             format!("din4108-2.summer.{}", zone.id),
+             "DIN 4108-2",
+@@ -688,7 +688,7 @@
+         .ndps(&factor_rows);
+         return summer_limit_gap(zone).open(check).build();
+     };
+-    let s_z = without_window_area - S2_RESIDENTIAL.1 * shares.floor;
++    let s_z = without_window_area - window_area_factor * shares.floor;
+     let shown_limit = s_z.max(0.0);
+     let assessment = CheckResult::assess(
+         format!("din4108-2.summer.{}", zone.id),
+@@ -718,7 +718,7 @@
+     }
+     let mut builder = assessment.explanation(explanation);
+     if s_v > s_z {
+-        let scale = (without_window_area / (s_v + S2_RESIDENTIAL.1 * shares.floor)).clamp(0.0, 1.0);
++        let scale = (without_window_area / (s_v + window_area_factor * shares.floor)).clamp(0.0, 1.0);
+         let shading_scale = (s_z / s_v).clamp(0.0, 1.0);
+         let floor_req = zone.floor_area_m2 / scale;
+         if floor_req.is_finite() && floor_req > zone.floor_area_m2 + 1e-12 {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🚫️input-gaps/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🚫️input-gaps/🔣️.json
+@@ -118,7 +118,7 @@
+     {"id": "interior-temperature-above-boiling", "edits": [["tIntC", 2000]], "path": "tIntC", "checks": {"din4108-2.frsi.wall-north": "fail"}},
+     {"id": "airtightness-negative", "edits": [["airtightnessN50", -1]], "path": "airtightnessN50", "checks": {"din4108-7.n50": "fail"}},
+     {"id": "area-of-another-element-negative", "edits": [["elements[id=roof].areaM2", -80]], "path": "elements[id=roof].areaM2", "checks": {"din4108-6.u-prime.wall-north": "fail", "din4108-bb2.delta-u": "fail", "din4108-2.zone-ht.zone-living": "fail"}},
+-    {"id": "large-windows-lower-the-permissible-value", "edits": [["zones[id=zone-living].windows[id=win-south].areaM2", 36], ["zones[id=zone-living].windows[id=win-south].shadingFc", 0.3]], "path": null, "checks": {"din4108-2.summer.zone-living": "fail"}, "says": {"din4108-2.summer.zone-living": ["S_vorh = 0.0850", "S_zul = 0.0445"]}},
++    {"id": "large-windows-lower-the-permissible-value", "edits": [["zones[id=zone-living].windows[id=win-south].areaM2", 36], ["zones[id=zone-living].windows[id=win-south].shadingFc", 0.3]], "path": null, "checks": {"din4108-2.summer.zone-living": "fail"}, "says": {"din4108-2.summer.zone-living": ["S_vorh = 0.0850", "S_zul = 0.0575"]}},
+     {"id": "a-concrete-column-in-the-insulation-is-no-average", "segments": [["bay", 0.9, 0.035], ["column", 0.1, 2.1]], "path": null, "checks": {"din4108-2.frsi.wall-north": "unverifiedBasis", "din4108-2.table3.wall-north": "unverifiedBasis"}, "says": {"din4108-2.frsi.wall-north": ["f_Rsi = 1 − R_si/R_T = 0.635", "on the safe side", "would give a milder value"], "din4108-2.table3.wall-north": ["R_G = 4.329", "Validity warning"]}},
+     {"id": "a-thin-infill-fails-although-the-average-passes", "edits": [["elements[id=wall-north].layers[id=eps].thicknessM", 0.04]], "segments": [["bay", 0.9, 0.035], ["stud", 0.1, 0.13]], "path": null, "checks": {"din4108-2.table3.wall-north": "fail"}, "says": {"din4108-2.table3.wall-north": ["R_G = 1.472", "at least 1.75"]}},
+     {"id": "a-lambda-below-the-table-proves-nothing", "edits": [["elements[id=wall-north].layers[id=eps].lambda", 0.02]], "path": null, "checks": {"din4108-4.lambda.wall-north.eps": "unverifiedBasis"}, "says": {"din4108-4.lambda.wall-north.eps": ["below the tabulated 0.035"]}}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -72,17 +72,17 @@
+     let s = part_2::s_vorhanden(zone);
+     assert!((s - 0.0425).abs() < 1e-12, "s={s}");
+     let table = part_2::s_x_climate_construction_night('B', "heavy", "moderate").expect("Table 8 value");
+-    assert!((table - 0.10).abs() < 1e-12);
++    assert!((table - 0.113).abs() < 1e-12);
+     let shares = part_2::WindowShares::of(zone, &[]);
+     assert_eq!(shares, part_2::WindowShares { floor: 0.15, inclined: 0.0, north: 0.0 });
+     let s_zul = part_2::s_zul_residential('B', "heavy", "moderate", false, &shares).expect("S_zul");
+-    assert!((s_zul - 0.12535).abs() < 1e-12, "s_zul={s_zul}");
++    assert!((s_zul - 0.13835).abs() < 1e-12, "s_zul={s_zul}");
+     let turned = part_2::WindowShares { floor: 0.5, inclined: 0.5, north: 0.25 };
+     let corrected = part_2::s_zul_residential('B', "heavy", "moderate", true, &turned).expect("S_zul");
+     assert!((corrected - (table + 0.03 + 0.06 - 0.1155 - 0.0175 + 0.025)).abs() < 1e-12, "corrected={corrected}");
+     let check = part_2::check_summer_heat(zone, semio_s_plugin_norm_compliance::ClimateZoneDe::Zone2, &snap.elements, &snap.usage);
+     assert_eq!(check.status, CheckStatus::UnverifiedBasis);
+-    assert!((check.utilization - 0.0425 / 0.12535).abs() < 1e-9, "util={}", check.utilization);
++    assert!((check.utilization - 0.0425 / 0.13835).abs() < 1e-9, "util={}", check.utilization);
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+@@ -150,7 +150,7 @@
+     }
+     for (id, utilisation, open) in [
+         ("din4108-2.frsi.wall-north", 0.740053526, "ndp.din4108-2.mould.f_rsi_min"),
+-        ("din4108-2.summer.zone-living", 0.339050658, "ndp.din4108-2.summer.s-x.b.heavy.night"),
++        ("din4108-2.summer.zone-living", 0.307191905, "ndp.din4108-2.summer.s-x.b.heavy.night"),
+         ("din4108-2.table3.wall-north", 0.277190452, "ndp.din4108-2.table3.wall-exterior.heavy"),
+         ("din4108-bb2.delta-u", 0.320000000, "ndp.din4108-bb2.delta-u.category-a"),
+     ] {

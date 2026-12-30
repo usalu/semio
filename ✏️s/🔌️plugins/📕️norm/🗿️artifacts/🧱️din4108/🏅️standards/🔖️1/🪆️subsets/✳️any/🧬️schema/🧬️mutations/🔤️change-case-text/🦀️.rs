@@ -6,7 +6,7 @@ use semio_s_artifact_norm_din4108_model::Din4108Snapshot;
 #[mutation_leaf(contract = ::protocol)]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-pub struct ChangeCaseText { pub case_id: String, pub key: String, pub value: Option<String> }
+pub struct ChangeCaseText { pub case_id: String, pub key: String, #[value(required)] pub value: Option<String> }
 impl<Op> protocol::MutationKind<Din4108Snapshot, Op> for ChangeCaseText where Op: protocol::Mutation<Din4108Snapshot, Diff = semio_s_artifact_norm_din4108_diff::Din4108Diff> + From<crate::change_case_text::ChangeCaseText> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "set", entity: "case-text", kind: "change-case-text", record: "ChangeCaseText" };
 

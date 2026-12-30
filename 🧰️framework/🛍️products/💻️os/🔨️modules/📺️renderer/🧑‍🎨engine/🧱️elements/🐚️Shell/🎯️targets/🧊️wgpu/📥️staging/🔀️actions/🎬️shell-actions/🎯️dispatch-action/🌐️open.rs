@@ -63,7 +63,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             if admit {
                 retire_local_catalog_document(&imported.document_id).await;
             }
-            self.docs.session = Some(previous);
+            let _ = self.docs.replace_session(Some(previous));
             self.windows.active_window_id = previous_window;
             if let Some(uri) = previous_uri {
                 let _ = self.attach_sync_backbone(uri).await;

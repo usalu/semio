@@ -60,6 +60,8 @@ pub struct EnergyModelArtifact {
     #[state(artifact)]
     #[link_slot(roles("weather"))]
     pub weather_link: Option<store::ArtifactLink>,
+    #[state(artifact)]
+    pub portable_weather: Option<snapshot::portable_weather::PortableWeather>,
     /// 📋️ Opaque JSON of `crate::Results` — recomputed by the BEM engine; never persisted.
     #[state(artifact)]
     pub results_json: String,
@@ -76,6 +78,7 @@ impl ToValue for EnergyModelArtifact {
             ("zones".to_string(), ToValue::to_value(&self.zones)),
             ("referencedModel".to_string(), ToValue::to_value(&self.referenced_model)),
             ("weatherLink".to_string(), ToValue::to_value(&self.weather_link)),
+            ("portableWeather".to_string(), ToValue::to_value(&self.portable_weather)),
             ("resultsJson".to_string(), self.results_json.to_value()),
         ])
     }
@@ -91,6 +94,7 @@ impl FromValue for EnergyModelArtifact {
             zones: FromValue::from_value(field("zones"))?,
             referenced_model: FromValue::from_value(field("referencedModel"))?,
             weather_link: FromValue::from_value(field("weatherLink"))?,
+            portable_weather: FromValue::from_value(field("portableWeather"))?,
             results_json: String::from_value(field("resultsJson"))?,
         })
     }
@@ -107,12 +111,12 @@ impl Default for EnergyModelArtifact {
 impl EnergyModelArtifact {
     /// 📸️ Persisted subset.
     pub fn to_snapshot(&self) -> EnergyModelSnapshot {
-        EnergyModelSnapshot { schema: self.schema.clone(), model: self.model.clone(), structure: self.structure.clone(), zones: self.zones.clone(), referenced_model: self.referenced_model.clone(), weather_link: self.weather_link.clone() }
+        EnergyModelSnapshot { schema: self.schema.clone(), model: self.model.clone(), structure: self.structure.clone(), zones: self.zones.clone(), referenced_model: self.referenced_model.clone(), weather_link: self.weather_link.clone(), portable_weather: self.portable_weather.clone() }
     }
 
     /// 🧬️ Builds a full artifact from a snapshot, leaving preview empty.
     pub fn from_snapshot(snapshot: EnergyModelSnapshot) -> Self {
-        Self { schema: snapshot.schema, model: snapshot.model, structure: snapshot.structure, zones: snapshot.zones, referenced_model: snapshot.referenced_model, weather_link: snapshot.weather_link, results_json: String::new() }
+        Self { schema: snapshot.schema, model: snapshot.model, structure: snapshot.structure, zones: snapshot.zones, referenced_model: snapshot.referenced_model, weather_link: snapshot.weather_link, portable_weather: snapshot.portable_weather, results_json: String::new() }
     }
 
     /// 🔄 Writes persistent fields from a snapshot into this artifact.
@@ -123,6 +127,7 @@ impl EnergyModelArtifact {
         self.zones = snapshot.zones;
         self.referenced_model = snapshot.referenced_model;
         self.weather_link = snapshot.weather_link;
+        self.portable_weather = snapshot.portable_weather;
     }
 }
 //#endregion 🔖️Conversions

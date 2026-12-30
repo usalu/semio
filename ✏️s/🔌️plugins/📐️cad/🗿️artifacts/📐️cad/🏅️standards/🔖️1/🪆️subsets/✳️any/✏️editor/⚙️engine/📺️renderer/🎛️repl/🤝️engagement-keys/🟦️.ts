@@ -1,5 +1,5 @@
 /** 🤝️ CAD renderer REPL: the engagement controls and specs, the numeric entry synchronisation, the global key capture, the scene pointer move and the drag overlay geometry. */
-import { focusActiveSearchInput, queryWindowSearchInput, reactHostPort, type EngagementControl, type EngagementSpec, type SearchSpec, type KeyboardEvent } from "@semio-tech/ui-react";
+import { ownsEditorKeyTarget, focusActiveSearchInput, queryWindowSearchInput, reactHostPort, type EngagementControl, type EngagementSpec, type SearchSpec } from "@semio-tech/ui-react";
 import { type Vec3 } from "@semio-tech/cad-engine-ts/registry";
 import { interactionLengthEntryForState, interactionScalarEntryForState, interactionControlForState, interactionInNumericEntryState, interactionNumericEntryApplyEvent, parseNumericCommandLine } from "../../../🎬️actions/🎰️interaction-state/🟦️.ts";
 import { useCadReplEngagementText } from "../../🗣️labels/🟦️.ts";
@@ -120,14 +120,15 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
     if (applyEv) void rt.send(applyEv);
   }, [cmdLine, snapshot.state, spec, rt, setCmdLine]);
 
+  const keyOwner = reactHostPort.useRef<HTMLDivElement>(null);
   const focusReplActionInput = reactHostPort.useCallback(() => {
-    if (!showAside && showEngagement && focusActiveSearchInput()) return;
+    if (!showAside && showEngagement && focusActiveSearchInput(keyOwner.current)) return;
     cmdRef.current?.focus({ preventScroll: true });
   }, [showAside, showEngagement]);
 
   const replActionInputElement = reactHostPort.useCallback((): HTMLInputElement | null => {
     if (!showAside && showEngagement) {
-      return queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
+      return queryWindowSearchInput(true, keyOwner.current) ?? queryWindowSearchInput(false, keyOwner.current);
     }
     return cmdRef.current;
   }, [showAside, showEngagement]);
@@ -135,7 +136,7 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
   reactHostPort.useEffect(() => {
     if (!captureGlobalKeys) return;
     const onWinCapture = (e: globalThis.KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing) return;
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || !ownsEditorKeyTarget(keyOwner.current, e.target)) return;
       const t = e.target;
       const one = e.key.length === 1 ? e.key : "";
       if (replIsQueryTypingTarget(t)) return;
@@ -232,16 +233,6 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
         if (cmdLine.trim()) void trySubmitLine();
         return;
       }
-      if (!showAside && showEngagement && e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
-        if (field && t !== field) {
-          e.preventDefault();
-          e.stopPropagation();
-          focusReplActionInput();
-          field.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
-          return;
-        }
-      }
       if (!one || e.ctrlKey || e.metaKey || e.altKey) return;
       if (t === actionInput) return;
       e.preventDefault();
@@ -294,7 +285,7 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
   const lr = snapshot.lastResponse;
   const dragOverlayRect = canvasBinding?.domElement.getBoundingClientRect() ?? null;
   const dragOverlayPoints = dragSelection && dragOverlayRect ? dragSelection.path.map((point) => ({ x: point.x - dragOverlayRect.left, y: point.y - dragOverlayRect.top })) : [];
-  return { dragOverlayPoints, dragOverlayRect, lr, onScenePointerMove, pickPlaneOn };
+  return { keyOwner, dragOverlayPoints, dragOverlayRect, lr, onScenePointerMove, pickPlaneOn };
 }
 
 export type ReplCoreAfter5 = ReplCoreAfter4 & ReturnType<typeof useReplEngagementAndKeys>;

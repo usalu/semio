@@ -1,0 +1,1643 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🏞️graph-placement.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🏞️graph-placement.rs
+@@ -1,31 +1,42 @@
+-//! 🏞️ Places the native graph's two authenticated original PNG plane references.
++//! 🏞️ Places the native graph's authenticated original file references.
+ 
+-use super::{place_named_image_bodies, ImagePlacement, PdfImageBody, PdfMutation, PngGraphWriter};
++use super::jpeg::jpeg_rows;
++use super::{place_named_image_bodies, ImagePlacement, JpegImage, PdfSnapshot, PdfImageBody, PdfMutation, ImageGraphWriter};
+ use semio_plugin::Fault;
+ use semio_framework_artifact_reference::ArtifactRef;
+ use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::{
+-    PdfArtifactResourcePort, png_source::PngPlane,
++    PdfArtifactResourcePort, image_source::ImagePlane,
+ };
+ 
+ /// 📍 Finishes a checked placement using resource names reserved against the same live snapshot.
+-pub fn place_graph_png_named(
+-    placement: ImagePlacement, source: &PngGraphWriter, width: u32, height: u32,
++pub fn place_graph_image_named(
++    placement: ImagePlacement, source: &ImageGraphWriter, width: u32, height: u32,
+     color_id: String, mask_id: Option<String>,
+ ) -> Result<Vec<PdfMutation>, Fault> {
+     let resource = source.resource().filter(|_| source.rows_done())
+         .ok_or_else(|| Fault::from("PDF PNG source rows must precede image placement"))?;
+     let page = match placement { ImagePlacement::Insert { page, .. } | ImagePlacement::Replace { page, .. } => page };
+-    let body = |plane: PngPlane| PdfImageBody::Artifact { reference: plane.reference(resource.digest) };
+-    let mask = mask_id.map(|id| (id, body(PngPlane::Alpha)));
+-    place_named_image_bodies(placement, page, width, height, color_id, body(PngPlane::Rgb), mask)
++    let body = |plane: ImagePlane| PdfImageBody::Artifact { reference: plane.reference(resource.digest) };
++    let mask = mask_id.map(|id| (id, body(ImagePlane::Alpha)));
++    place_named_image_bodies(placement, page, width, height, color_id, body(ImagePlane::Rgb), mask)
++}
++
++/// 📸️ Finishes a JPEG placement over the graph rows that carry the original file.
++pub fn place_graph_jpeg_named(
++    snapshot: &PdfSnapshot, placement: ImagePlacement, source: &ImageGraphWriter, jpeg: JpegImage, id: String,
++) -> Result<Vec<PdfMutation>, Fault> {
++    let resource = source.resource().filter(|_| source.rows_done())
++        .ok_or_else(|| Fault::from("PDF JPEG source rows must precede image placement"))?;
++    jpeg_rows(snapshot, placement, jpeg, id, ImagePlane::Jpeg.reference(resource.digest)).map(Vec::from)
+ }
+ 
+ /// 🖼️ Opens the exact straight native samples for the existing preview object's bounds.
+ pub fn graph_png_preview(
+     port: &impl PdfArtifactResourcePort, reference: &ArtifactRef, size: (u32, u32), channels: usize,
+ ) -> Option<Vec<u8>> {
+-    let plane = PngPlane::match_reference(reference)?;
+-    if plane.channels() != channels { return None; }
++    let plane = ImagePlane::match_reference(reference)?;
++    let expected = match plane { ImagePlane::Rgb => 3, ImagePlane::Alpha => 1, ImagePlane::Jpeg => return None };
++    if expected != channels { return None; }
+     let value = port.resolve(reference).ok()?;
+     if value.dict_get("Width")?.as_i64()? != i64::from(size.0) || value.dict_get("Height")?.as_i64()? != i64::from(size.1) {
+         return None;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📬️format-work.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📬️format-work.rs
+@@ -1,11 +1,11 @@
+ //! 🎞️ Drives the authenticated PNG decoder and the funded PDF edit as one format continuation.
+ 
+-use super::{check_image_file, ImagePlacement, PdfMutation, PdfSnapshot, PngGraphEdit, check_image_placement, fit_placement, place_jpeg};
++use super::{check_image_file, ImagePlacement, PdfMutation, PdfSnapshot, ImageGraphEdit, check_image_placement, fit_placement, jpeg_image, JpegImage};
+ use semio_os_kernel::os_store::one_item_publication::ArtifactMutationPages;
+ use semio_plugin::__job::{OriginalSourceBinding, OriginalTurnFailure, StepContext};
+ use semio_plugin::__value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
+ use semio_plugin::original_media::{OriginalGuestMediaInput, OriginalMediaLoan, RawMediaTarget, RAW_MEDIA_BYTES};
+-use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::png_source::{PNG_GRAPH_MAXIMUM_BYTES, PNG_GRAPH_MAXIMUM_PIXELS};
++use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{IMAGE_GRAPH_MAXIMUM_BYTES, PNG_GRAPH_MAXIMUM_PIXELS};
+ use semio_framework_pixels::png_decoding::PngDecodeLimits;
+ use semio_s_artifact_stdio_pdf_image_route::{select_picked_raster_route, PickedRasterFormat, PickedRasterRoute};
+ use semio_plugin::__value::paged::ByteReadSource;
+@@ -18,9 +18,10 @@
+     decoder: Work,
+     placement: Option<ImagePlacement>,
+     size: (u32, u32),
++    jpeg: Option<JpegImage>,
+     scanned: usize,
+     alpha: bool,
+-    graph: Option<PngGraphEdit>,
++    graph: Option<ImageGraphEdit>,
+     donated: bool,
+     decoder_closed: bool,
+ }
+@@ -37,7 +38,7 @@
+             return Ok(false);
+         }
+         let owner = Box::new(Self {
+-            caller: OriginalSourceBinding::borrow(cx), decoder: Work::empty(), placement: None, size: (0, 0),
++            caller: OriginalSourceBinding::borrow(cx), decoder: Work::empty(), placement: None, size: (0, 0), jpeg: None,
+             scanned: 0, alpha: false, graph: None, donated: false, decoder_closed: false,
+         });
+         cx.consume_retained(progress)?;
+@@ -60,35 +61,18 @@
+             }
+             if let Some(received) = input.current_input(live, cx)?.filter(|received| received.bytes.original().is_some_and(|bytes| bytes.byte_at(0) == Some(0xFF) && bytes.byte_at(1) == Some(0xD8))) {
+                 let source = received.bytes.original().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "picked JPEG source is closing"))?;
+-                let length = source.byte_len();
+-                let pages = Rows::directory_demand(Rows::ITEMS_PER_PAGE).capacity_bytes + Rows::ITEMS_PER_PAGE * size_of::<PdfMutation>();
+-                let demand = RetainedCloneProgress {
+-                    copied_items: 1, copied_bytes: length + size_of::<Option<Rows>>() + size_of::<std::collections::VecDeque<PdfMutation>>(),
+-                    retained_capacity_bytes: 2 * length + 4096 + pages, ..Default::default()
+-                };
+-                let ceiling = cx.original_turn_ceiling().0;
+-                if demand.retained_capacity_bytes > ceiling.maximum_capacity_bytes || demand.copied_bytes > ceiling.maximum_copy_bytes {
+-                    return Err(ValueError::literal(ValueRefusalKind::AllocationFailed, "JPEG working memory exceeds this Original caller's funded turn").into());
+-                }
+-                if cx.should_yield() || cx.fuel_remaining() == 0 || !demand.fits(cx.retained_grant()) { return Ok(false); }
+-                let mut bytes = vec![0; length];
+-                if source.read_bytes(0, &mut bytes) != length {
+-                    return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "picked JPEG lost a byte").into());
+-                }
+-                let edits = place_jpeg(snapshot, placement(received.target)?, &bytes)?;
+-                let mut paged = Rows::new(edits.len())?;
+-                paged.admit_page(cx.retained_grant())?;
+-                for edit in edits {
+-                    paged.push(edit).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "picked JPEG edit exceeds its funded mutation page"))?;
+-                }
+-                *rows = Some(paged);
+-                cx.consume_retained(demand)?;
++                if cx.should_yield() || cx.fuel_remaining() == 0 { return Ok(false); }
++                let jpeg = jpeg_image(source)?;
++                let placement = placement(received.target)?;
++                check_image_placement(snapshot, placement)?;
+                 cx.consume_fuel(1);
+-                self.donated = true;
+-                return Ok(true);
++                self.size = (jpeg.width, jpeg.height);
++                self.jpeg = Some(jpeg);
++                self.placement = Some(placement);
++                return Ok(false);
+             }
+             let limits = PngDecodeLimits {
+-                max_pixels: PNG_GRAPH_MAXIMUM_PIXELS, max_bytes: PNG_GRAPH_MAXIMUM_BYTES, max_chunks: PNG_GRAPH_MAXIMUM_BYTES / 12,
++                max_pixels: PNG_GRAPH_MAXIMUM_PIXELS, max_bytes: IMAGE_GRAPH_MAXIMUM_BYTES, max_chunks: IMAGE_GRAPH_MAXIMUM_BYTES / 12,
+             };
+             let demand = self.decoder.demand()?;
+             let ceiling = cx.original_turn_ceiling().0;
+@@ -110,13 +94,18 @@
+             }
+             return Ok(false);
+         }
+-        let Some(source) = self.decoder.source(input, live, cx)? else { return Ok(false); };
++        let source = if self.jpeg.is_some() {
++            input.current_input(live, cx)?.and_then(|received| received.bytes.original())
++        } else {
++            self.decoder.source(input, live, cx)?
++        };
++        let Some(source) = source else { return Ok(false); };
+         let Some(graph) = self.graph.as_mut() else {
+-            if !matches!(select_picked_raster_route(PickedRasterFormat::Png, self.size.0, self.size.1, source.byte_len()),
+-                PickedRasterRoute::Inline | PickedRasterRoute::PagedPng) {
+-                return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "picked PNG exceeds the paged placement lane").into());
++            let format = if self.jpeg.is_some() { PickedRasterFormat::Jpeg } else { PickedRasterFormat::Png };
++            if select_picked_raster_route(format, self.size.0, self.size.1, source.byte_len()) == PickedRasterRoute::Refused {
++                return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "picked image exceeds the paged placement lane").into());
+             }
+-            PngGraphEdit::admit(source, *live.base_revision, self.placement.expect("PNG placement was checked"), self.size, self.alpha, &mut self.graph, cx)?;
++            ImageGraphEdit::admit(source, *live.base_revision, self.placement.expect("image placement was checked"), self.size, self.alpha, self.jpeg, &mut self.graph, cx)?;
+             return Ok(false);
+         };
+         if graph.advance(source, snapshot, live.base_revision, cx)? && graph.take_pages(live.base_revision, rows, cx)? {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📸️jpeg.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📸️jpeg.rs
+@@ -1,6 +1,8 @@
+ //! 📸️ Places picked JPEG files as DCT image XObjects without re-encoding them. [ISO 32000-1 §7.4.8](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf)
+ 
+ use super::*;
++use semio_framework_value::paged::ByteReadSource;
++use semio_framework_artifact_reference::ArtifactRef;
+ use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::{NativePdfArtifactResources, PdfArtifactResourcePort};
+ 
+ const DCT_KIND: &str = "s.stdio.jpeg";
+@@ -27,28 +29,34 @@
+ }
+ 
+ /// 🔍️ Reads the frame header, the Adobe marker and the EXIF orientation of a complete 8-bit Huffman JPEG.
+-pub fn jpeg_image(bytes: &[u8]) -> Result<JpegImage, Fault> {
+-    if bytes.len() < 4 || bytes[..2] != [0xFF, 0xD8] || !bytes.windows(2).rev().any(|pair| pair == [0xFF, 0xD9]) {
++pub fn jpeg_image<S: ByteReadSource + ?Sized>(source: &S) -> Result<JpegImage, Fault> {
++    let length = source.byte_len();
++    let pair = |at: usize| source.byte_at(at).zip(source.byte_at(at + 1));
++    if length < 4 || pair(0) != Some((0xFF, 0xD8)) || !(0..length - 1).rev().any(|at| pair(at) == Some((0xFF, 0xD9))) {
+         return Err(unsupported("not a complete JPEG file"));
+     }
+     let (mut at, mut adobe, mut orientation, mut frame) = (2, false, 1, None);
+-    while let Some(&[0xFF, marker]) = bytes.get(at..at + 2) {
++    while let Some((0xFF, marker)) = pair(at) {
+         if marker == 0xFF { at += 1; continue; }
+         if marker == 0xDA { break; }
+         if marker == 0x01 || (0xD0..=0xD9).contains(&marker) { at += 2; continue; }
+-        let length = bytes.get(at + 2..at + 4).map(|pair| usize::from(u16::from_be_bytes([pair[0], pair[1]]))).filter(|length| *length >= 2);
+-        let segment = length.and_then(|length| bytes.get(at + 4..at + 2 + length)).ok_or_else(super::corrupt_image)?;
+-        match marker {
+-            0xC0..=0xC2 => {
+-                let &[8, h0, h1, w0, w1, components, ..] = segment else { return Err(unsupported("JPEG sample precision must be 8 bits")); };
+-                frame = Some((u32::from(u16::from_be_bytes([w0, w1])), u32::from(u16::from_be_bytes([h0, h1])), components));
++        let size = pair(at + 2).map(|(high, low)| usize::from(u16::from_be_bytes([high, low]))).filter(|size| *size >= 2 && at + 2 + size <= length)
++            .ok_or_else(super::corrupt_image)?;
++        if matches!(marker, 0xC0..=0xC2 | 0xE1 | 0xEE) {
++            let mut segment = vec![0; size - 2];
++            if source.read_bytes(at + 4, &mut segment) != segment.len() { return Err(super::corrupt_image()); }
++            match marker {
++                0xE1 => orientation = exif_orientation(&segment).unwrap_or(orientation),
++                0xEE => adobe |= segment.starts_with(b"Adobe"),
++                _ => {
++                    let &[8, h0, h1, w0, w1, components, ..] = segment.as_slice() else { return Err(unsupported("JPEG sample precision must be 8 bits")); };
++                    frame = Some((u32::from(u16::from_be_bytes([w0, w1])), u32::from(u16::from_be_bytes([h0, h1])), components));
++                }
+             }
+-            0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF => return Err(unsupported("this JPEG coding process is not allowed in PDF")),
+-            0xE1 => orientation = exif_orientation(segment).unwrap_or(orientation),
+-            0xEE => adobe |= segment.starts_with(b"Adobe"),
+-            _ => {}
++        } else if matches!(marker, 0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF) {
++            return Err(unsupported("this JPEG coding process is not allowed in PDF"));
+         }
+-        at += 2 + length.unwrap_or(0);
++        at += 2 + size;
+     }
+     let (width, height, components) = frame.ok_or_else(super::corrupt_image).map(Some)?.filter(|(width, height, components)| *width > 0 && *height > 0 && matches!(components, 1 | 3 | 4)).ok_or_else(|| unsupported("JPEG frame must be gray, RGB or CMYK"))?;
+     Ok(JpegImage { width, height, components, adobe, orientation })
+@@ -80,7 +88,7 @@
+ 
+ /// 🖼️ Installs the original JPEG bytes as one image resource and paints it: an insertion keeps the aspect ratio inside its box, a replacement keeps the replaced placement.
+ pub fn place_jpeg(snapshot: &PdfSnapshot, placement: ImagePlacement, bytes: &[u8]) -> Result<Vec<PdfMutation>, Fault> {
+-    let page = check_image_placement(snapshot, placement)?;
++    check_image_placement(snapshot, placement)?;
+     let jpeg = jpeg_image(bytes)?;
+     let stream = PdfObject::Stream { dict: Vec::new(), data: stream_bytes(bytes), filters: vec![PdfStreamFilter::Dct { color_transform: None }] };
+     let reference = NativePdfArtifactResources::default().admit(DCT_KIND, stream.clone()).map_err(|error| fault(error.to_string()))?;
+@@ -90,17 +98,23 @@
+         changes.push(PdfMutation::InsertObject(InsertObject { id: ObjRef { num: number, gen: 0 }, value: stream, index: None, admitted_stream_roles: None }));
+     }
+     let id = image_names(snapshot).next().expect("available image XObject id");
++    changes.extend(jpeg_rows(snapshot, placement, jpeg, id, reference)?);
++    Ok(changes)
++}
++
++/// 🧱️ The image resource and the paint of one JPEG whose stream is addressed by `reference`: an insertion keeps the aspect ratio inside its box, a replacement keeps the replaced placement.
++pub(super) fn jpeg_rows(snapshot: &PdfSnapshot, placement: ImagePlacement, jpeg: JpegImage, id: String, reference: ArtifactRef) -> Result<[PdfMutation; 2], Fault> {
++    let page = check_image_placement(snapshot, placement)?;
+     let color = match jpeg.components { 1 => PdfColorSpace::DeviceGray, 3 => PdfColorSpace::DeviceRgb, _ => PdfColorSpace::DeviceCmyk };
+     let mut image = PdfImage::packed(&id, jpeg.width, jpeg.height, color, 8, Vec::new());
+     image.body = PdfImageBody::Artifact { reference };
+     if jpeg.components == 4 && jpeg.adobe {
+         image.decode = [1.0, 0.0].repeat(4);
+     }
+-    changes.push(PdfMutation::SetImage(SetImage { image, index: None }));
+     let paint = PdfOp::PaintXObject { name: id };
+     let framed = |matrix| vec![PdfOp::Save, PdfOp::Transform { matrix }, paint.clone(), PdfOp::Restore];
+     let (across, up) = jpeg.upright_size();
+-    changes.push(match fit_placement(snapshot, placement, [across, up]) {
++    let painted = match fit_placement(snapshot, placement, [across, up]) {
+         ImagePlacement::Insert { matrix: [width, _, _, height, x, y], .. } => {
+             let area = [x, y, width, height];
+             PdfMutation::AppendPageContent(AppendPageContent { index: page, content: framed(oriented_matrix(jpeg.orientation, area)).into() })
+@@ -111,6 +125,6 @@
+             content.splice(operator..=operator, framed(oriented_matrix(jpeg.orientation, [0.0, 0.0, 1.0, 1.0])));
+             PdfMutation::SetPageContent(SetPageContent::over(snapshot, page, pdf_content(content)))
+         }
+-    });
+-    Ok(changes)
++    };
++    Ok([PdfMutation::SetImage(SetImage { image, index: None }), painted])
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🦀️.rs
+@@ -161,18 +161,18 @@
+ 
+ #[path = "🧱️graph-writer.rs"]
+ mod graph_writer;
+-pub use graph_writer::PngGraphWriter;
++pub use graph_writer::ImageGraphWriter;
+ 
+ #[path = "🏞️graph-placement.rs"]
+ mod graph_placement;
+-pub use graph_placement::{graph_png_preview, place_graph_png_named};
++pub use graph_placement::{graph_png_preview, place_graph_image_named, place_graph_jpeg_named};
+ 
+ #[path = "🎞️decode-original.rs"]
+ mod original_decode;
+ use original_decode::RawPngWork;
+ #[path = "🧩️graph-edit.rs"]
+ mod graph_edit;
+-use graph_edit::PngGraphEdit;
++use graph_edit::ImageGraphEdit;
+ #[path = "📬️format-work.rs"]
+ mod format_work;
+ pub use format_work::PngFormatWork;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧩️graph-edit.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧩️graph-edit.rs
+@@ -1,24 +1,25 @@
+ //! 🧩 Assembles paid native PDF graph rows into the Store's paged mutation input.
+ 
+-use super::{ImagePlacement, ObjRef, PdfMutation, PdfOp, PdfSnapshot, PngGraphWriter, place_graph_png_named};
++use super::{ImagePlacement, JpegImage, ObjRef, PdfMutation, PdfOp, PdfSnapshot, ImageGraphWriter, place_graph_image_named, place_graph_jpeg_named};
+ use semio_plugin::__job::{OriginalSourceBinding, OriginalTurnFailure, StepContext, close_original_effect_step};
+ use semio_plugin::__value::{
+     RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind, paged::ByteReadSource,
+     retained_clone::retained_clone_grant_admits, retirement::controlled::ControlledRetirement,
+ };
+ use semio_os_kernel::os_store::one_item_publication::ArtifactMutationPages;
+-use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::{artifact_reference_bytes, png_source::PNG_GRAPH_CHUNK_BYTES};
++use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::{artifact_reference_bytes, image_source::IMAGE_GRAPH_CHUNK_BYTES};
+ use std::io::{Cursor, Write};
+ 
+ type Rows = ArtifactMutationPages<PdfMutation>;
+ 
+-pub struct PngGraphEdit {
++pub struct ImageGraphEdit {
+     source: OriginalSourceBinding,
+     revision: [u8; 32],
+-    writer: PngGraphWriter,
++    writer: ImageGraphWriter,
+     placement: ImagePlacement,
+     size: (u32, u32),
+     needs_alpha: bool,
++    jpeg: Option<JpegImage>,
+     rows: ControlledRetirement<Option<Rows>>,
+     object_index: usize,
+     maximum_object: u32,
+@@ -31,25 +32,25 @@
+     done: bool,
+ }
+ 
+-impl PngGraphEdit {
++impl ImageGraphEdit {
+     /// 🧱 Funds the edit directory before opening the original graph writer.
+     pub fn admit<S: ByteReadSource>(
+-        source: &S, revision: [u8; 32], placement: ImagePlacement, size: (u32, u32), needs_alpha: bool,
++        source: &S, revision: [u8; 32], placement: ImagePlacement, size: (u32, u32), needs_alpha: bool, jpeg: Option<JpegImage>,
+         slot: &mut Option<Self>, cx: &mut StepContext<'_>,
+     ) -> Result<bool, OriginalTurnFailure> {
+         if slot.is_some() { return Ok(true); }
+-        let capacity = source.byte_len().div_ceil(PNG_GRAPH_CHUNK_BYTES) + 2 + usize::from(needs_alpha);
++        let capacity = source.byte_len().div_ceil(IMAGE_GRAPH_CHUNK_BYTES) + 2 + usize::from(needs_alpha);
+         let mut demand = Rows::directory_demand(capacity);
+         demand.copy_bytes = size_of::<Option<Self>>();
+         if !admitted(cx, demand) { return Ok(false); }
+-        let writer = PngGraphWriter::begin(source, revision)?;
++        let writer = ImageGraphWriter::begin(source, revision)?;
+         let rows = Rows::new(capacity)?;
+         let bytes = rows.directory_bytes();
+         let rows = ControlledRetirement::new(Some(rows)).map_err(|(error, _)| error)?;
+         cx.consume_retained(progress(demand, bytes))?;
+         cx.consume_fuel(1);
+         *slot = Some(Self {
+-            source: OriginalSourceBinding::borrow(cx), revision, writer, placement, size, needs_alpha, rows,
++            source: OriginalSourceBinding::borrow(cx), revision, writer, placement, size, needs_alpha, jpeg, rows,
+             object_index: 0, maximum_object: 0, existing_scan_done: false,
+             name_index: 0, candidate: 1, occupied: 0, color: None, mask: None, done: false,
+         });
+@@ -64,14 +65,17 @@
+         if self.revision != *revision { return Err(refusal("PDF image publication lost its live revision").into()); }
+         if self.done || cx.should_yield() || cx.is_cancelled() { return Ok(self.done); }
+         if self.writer.resource().is_none() {
+-            let mut row = None;
+-            let grant = cx.retained_grant();
+-            if let Some((result, performed)) = cx.with_original_source_effect(grant, |_, effect| {
+-                self.writer.advance(source, revision, ObjRef { num: 0, gen: 0 }, &mut row, effect)
+-            })? {
++            while !cx.should_yield() && self.writer.resource().is_none() {
++                let mut row = None;
++                let grant = cx.retained_grant();
++                let Some((result, performed)) = cx.with_original_source_effect(grant, |_, effect| {
++                    self.writer.advance(source, revision, ObjRef { num: 0, gen: 0 }, &mut row, effect)
++                })? else { break; };
+                 cx.consume_fuel(u64::try_from(performed).map_err(|_| refusal("PDF image graph hashing exceeded its grant"))?);
+-                cx.consume_retained(result?)?;
++                let receipt = result?;
++                cx.consume_retained(receipt)?;
+                 debug_assert!(row.is_none());
++                if receipt.copied_items == 0 { break; }
+             }
+             return Ok(false);
+         }
+@@ -91,14 +95,20 @@
+             let used = u32::try_from(rows.len()).map_err(|_| refusal("PDF image edit has too many native rows"))?;
+             let num = self.maximum_object.checked_add(used).and_then(|value| value.checked_add(1))
+                 .ok_or_else(|| refusal("PDF image edit exhausted native object identities"))?;
+-            let mut row = None;
+-            let grant = cx.retained_grant();
+-            if let Some((progress, performed)) = cx.with_original_source_effect(grant, |_, effect| {
+-                self.writer.advance(source, revision, ObjRef { num, gen: 0 }, &mut row, effect)
+-            })? {
++            while !cx.should_yield() {
++                let mut row = None;
++                let grant = cx.retained_grant();
++                let Some((progress, performed)) = cx.with_original_source_effect(grant, |_, effect| {
++                    self.writer.advance(source, revision, ObjRef { num, gen: 0 }, &mut row, effect)
++                })? else { break; };
+                 cx.consume_fuel(u64::try_from(performed).map_err(|_| refusal("PDF image graph work exceeded its grant"))?);
+-                cx.consume_retained(progress?)?;
+-                if let Some(row) = row { assert!(rows.push(row).is_ok(), "funded PNG mutation page and slot"); }
++                let receipt = progress?;
++                cx.consume_retained(receipt)?;
++                if let Some(row) = row {
++                    assert!(rows.push(row).is_ok(), "funded image mutation page and slot");
++                    break;
++                }
++                if receipt.copied_items == 0 { break; }
+             }
+             return Ok(false);
+         }
+@@ -106,7 +116,7 @@
+             self.find_name(snapshot, cx)?;
+             return Ok(false);
+         }
+-        self.append_placement(cx)
++        self.append_placement(snapshot, cx)
+     }
+ 
+     fn check_existing<S: ByteReadSource>(
+@@ -187,26 +197,28 @@
+         Ok(())
+     }
+ 
+-    fn append_placement(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++    fn append_placement(&mut self, snapshot: &PdfSnapshot, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+         let mut color_text = [0; 32];
+         let mut mask_text = [0; 32];
+         let color = resource_name(self.color.expect("funded PDF color name"), &mut color_text)?;
+         let mask = self.mask.map(|index| resource_name(index, &mut mask_text)).transpose()?;
+         let temporary = 3 * size_of::<PdfMutation>();
+         let path = usize::from(matches!(self.placement, ImagePlacement::Insert { .. })) * 4 * size_of::<PdfOp>();
+-        let body = path + color.len() * 2 + artifact_reference_bytes("s.stdio.png.rgb")
++        let kind = if self.jpeg.is_some() { "s.stdio.jpeg.source" } else { "s.stdio.png.rgb" };
++        let body = path + color.len() * 2 + artifact_reference_bytes(kind)
+             + mask.map_or(0, |text| text.len() * 2 + artifact_reference_bytes("s.stdio.png.alpha"));
+         let demand = RetirementDemand {
+             copy_bytes: temporary + body, capacity_bytes: temporary + body, release_bytes: temporary,
+             depth: 1,
+         };
+         if !admitted(cx, demand) { return Ok(false); }
+-        let placements = place_graph_png_named(
+-            self.placement, &self.writer, self.size.0, self.size.1, color.to_owned(), mask.map(str::to_owned),
+-        )?;
++        let placements = match self.jpeg {
++            Some(jpeg) => place_graph_jpeg_named(snapshot, self.placement, &self.writer, jpeg, color.to_owned())?,
++            None => place_graph_image_named(self.placement, &self.writer, self.size.0, self.size.1, color.to_owned(), mask.map(str::to_owned))?,
++        };
+         let rows = self.rows.original_mut().and_then(Option::as_mut).expect("funded PDF PNG mutation pages");
+         let work = placements.len() as u64;
+-        for row in placements { assert!(rows.push(row).is_ok(), "funded PDF PNG placement row"); }
++        for row in placements { assert!(rows.push(row).is_ok(), "funded PDF image placement row"); }
+         cx.consume_retained(RetainedCloneProgress { released_bytes: temporary, ..progress(demand, temporary + body) })?;
+         cx.consume_fuel(work.min(cx.fuel_remaining()));
+         self.done = true;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧱️graph-writer.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧱️graph-writer.rs
+@@ -1,4 +1,4 @@
+-//! 🧱️ Prepares paid native PDF graph rows from the retained original compressed PNG.
++//! 🧱️ Prepares paid native PDF graph rows from the retained original image file.
+ 
+ use super::{InsertObject, ObjRef, PdfMutation, PdfObject};
+ use semio_framework_value::{
+@@ -6,50 +6,52 @@
+     ValueRefusalKind, paged::ByteReadSource, retained_clone::retained_clone_grant_admits,
+     retirement::controlled::ControlledRetirement,
+ };
+-use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::png_source::{
+-    PNG_GRAPH_CHUNK_BYTES, PNG_GRAPH_MAXIMUM_BYTES, PngGraphExtent, append_hex, hex_octet, matching_png_part,
++use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{
++    IMAGE_GRAPH_CHUNK_BYTES, IMAGE_GRAPH_MAXIMUM_BYTES, ImageGraphExtent, matching_image_part,
+ };
+ use semio_framework_hash::Sha256;
++use super::PdfStreamBytes;
+ 
+ const READ_QUANTUM: usize = 4096;
++const PART_WORDS: usize = (IMAGE_GRAPH_MAXIMUM_BYTES / IMAGE_GRAPH_CHUNK_BYTES).div_ceil(64);
+ 
+ fn refused(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, message) }
+ 
+ /// 🎟️ Retains only one private physical PDF graph row until its receiver is funded.
+-pub struct PngGraphWriter {
++pub struct ImageGraphWriter {
+     source: usize,
+     extent: usize,
+     revision: [u8; 32],
+     digest: Sha256,
+     hashed: usize,
+     ordinal: usize,
+-    existing_parts: u32,
++    existing_parts: [u64; PART_WORDS],
+     existing_cursor: Option<(usize, usize)>,
+-    pending: ControlledRetirement<Option<String>>,
+-}
+-
+-impl PngGraphWriter {
++    pending: ControlledRetirement<Option<PdfStreamBytes>>,
++}
++
++impl ImageGraphWriter {
+     pub fn birth_demand() -> RetirementDemand { RetirementDemand { copy_bytes: size_of::<Self>(), depth: 1, ..Default::default() } }
+ 
+     pub fn begin<S: ByteReadSource>(source: &S, revision: [u8; 32]) -> Result<Self, ValueError> {
+-        if !(8..=PNG_GRAPH_MAXIMUM_BYTES).contains(&source.byte_len()) {
++        if !(8..=IMAGE_GRAPH_MAXIMUM_BYTES).contains(&source.byte_len()) {
+             return Err(refused("original PNG does not fit the PDF graph resource extent"));
+         }
+         Ok(Self { source: source as *const S as usize, extent: source.byte_len(), revision,
+-            digest: Sha256::new(), hashed: 0, ordinal: 0, existing_parts: 0, existing_cursor: None,
++            digest: Sha256::new(), hashed: 0, ordinal: 0, existing_parts: [0; PART_WORDS], existing_cursor: None,
+             pending: ControlledRetirement::new(None).map_err(|(error, _)| error)? })
+     }
+ 
+-    pub fn resource(&self) -> Option<PngGraphExtent> {
+-        (self.hashed == self.extent).then(|| PngGraphExtent { digest: self.digest.clone().finalize(), length: self.extent })
+-    }
+-
+-    pub fn rows_done(&self) -> bool { self.ordinal == self.extent.div_ceil(PNG_GRAPH_CHUNK_BYTES) }
++    pub fn resource(&self) -> Option<ImageGraphExtent> {
++        (self.hashed == self.extent).then(|| ImageGraphExtent { digest: self.digest.clone().finalize(), length: self.extent })
++    }
++
++    pub fn rows_done(&self) -> bool { self.ordinal == self.extent.div_ceil(IMAGE_GRAPH_CHUNK_BYTES) }
+ 
+     /// 🔍️ Selects an existing graph part with the exact original digest before comparing its body.
+     pub fn matches_existing(&self, object: &PdfObject) -> Result<bool, ValueError> {
+         let extent = self.resource().ok_or_else(|| refused("original PNG graph digest is still open"))?;
+-        Ok(matching_png_part(object, &extent.digest).map_err(|_| refused("stored PNG part is not canonical"))?.is_some())
++        Ok(matching_image_part(object, &extent.digest).map_err(|_| refused("stored PNG part is not canonical"))?.is_some())
+     }
+ 
+     /// 🧾️ Checks one funded window of a matching original graph part byte for byte.
+@@ -57,35 +59,37 @@
+         &mut self, source: &S, current: &[u8; 32], object: &PdfObject, effect: &mut RetainedAllocationEffect<'_>,
+     ) -> Result<(bool, RetainedCloneProgress), ValueError> {
+         self.check_source(source, current)?;
+-        let extent = self.resource().ok_or_else(|| refused("original PNG graph digest is still open"))?;
+-        let (length, ordinal, hex) = matching_png_part(object, &extent.digest).map_err(|_| refused("stored PNG part is not canonical"))?
+-            .ok_or_else(|| refused("the stored PNG part changed while comparing"))?;
+-        if length != extent.length || self.existing_parts & (1 << ordinal) != 0 || self.ordinal != 0 {
+-            return Err(refused("stored PNG repeats an ordinal or changes the original extent"));
++        let extent = self.resource().ok_or_else(|| refused("original image graph digest is still open"))?;
++        let (length, ordinal, data) = matching_image_part(object, &extent.digest).map_err(|_| refused("stored image part is not canonical"))?
++            .ok_or_else(|| refused("the stored image part changed while comparing"))?;
++        let (word, bit) = (ordinal / 64, 1_u64 << (ordinal % 64));
++        if length != extent.length || self.existing_parts[word] & bit != 0 || self.ordinal != 0 {
++            return Err(refused("stored image repeats an ordinal or changes the original extent"));
+         }
+         let identity = object as *const PdfObject as usize;
+         let position = match self.existing_cursor {
+             Some((pinned, position)) if pinned == identity => position,
+-            Some(_) => return Err(refused("the stored PNG part owner changed while comparing")),
++            Some(_) => return Err(refused("the stored image part owner changed while comparing")),
+             None => 0,
+         };
+-        let metadata = size_of::<Option<(usize, usize)>>() + size_of::<u32>();
++        let metadata = size_of::<Option<(usize, usize)>>() + size_of::<u64>();
+         let work = usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX);
+-        let count = (hex.len() / 2 - position).min(READ_QUANTUM / 3)
+-            .min(effect.grant().maximum_copy_bytes.min(work).saturating_sub(metadata) / 3);
+-        let demand = quote(count * 3 + metadata, 0);
++        let count = (data.len() - position).min(READ_QUANTUM / 2)
++            .min(effect.grant().maximum_copy_bytes.min(work).saturating_sub(metadata) / 2);
++        let demand = quote(count * 2 + metadata, 0);
+         if count == 0 || !retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(demand.copy_bytes as u64)? {
+             return Ok((false, Default::default()));
+         }
+-        let mut bytes = [0; READ_QUANTUM / 3];
+-        if source.read_bytes(ordinal * PNG_GRAPH_CHUNK_BYTES + position, &mut bytes[..count]) != count ||
+-            !hex[position * 2..(position + count) * 2].chunks_exact(2).zip(&bytes[..count])
+-                .all(|(pair, actual)| hex_octet(pair) == Some(*actual)) {
+-            return Err(refused("stored PDF PNG bytes differ from the exact original source"));
+-        }
+-        let done = position + count == hex.len() / 2;
++        let (mut expected, mut actual) = ([0; READ_QUANTUM / 2], [0; READ_QUANTUM / 2]);
++        if data.read_bytes(position, &mut expected[..count]) != count
++            || source.read_bytes(ordinal * IMAGE_GRAPH_CHUNK_BYTES + position, &mut actual[..count]) != count
++            || expected[..count] != actual[..count]
++        {
++            return Err(refused("stored PDF image bytes differ from the exact original source"));
++        }
++        let done = position + count == data.len();
+         self.existing_cursor = (!done).then_some((identity, position + count));
+-        if done { self.existing_parts |= 1 << ordinal; }
++        if done { self.existing_parts[word] |= bit; }
+         Ok((done, receipt(demand, 0)))
+     }
+ 
+@@ -94,10 +98,10 @@
+         if self.existing_cursor.is_some() || self.ordinal != 0 { return Err(refused("original PNG existing source scan did not finish")); }
+         let count = self.resource().ok_or_else(|| refused("original PNG graph digest is still open"))?
+             .chunks().map_err(|_| refused("original PNG graph extent changed"))?;
+-        match self.existing_parts {
++        match self.existing_parts.iter().map(|word| word.count_ones() as usize).sum::<usize>() {
+             0 => Ok(()),
+-            parts if parts == (1_u32 << count) - 1 => { self.ordinal = count; Ok(()) }
+-            _ => Err(refused("a stored PDF PNG source is missing exact graph parts")),
++            found if found == count => { self.ordinal = count; Ok(()) }
++            _ => Err(refused("a stored PDF image source is missing exact graph parts")),
+         }
+     }
+ 
+@@ -107,12 +111,12 @@
+             return Ok(quote((self.extent - self.hashed).min(READ_QUANTUM), 0));
+         }
+         if self.rows_done() { return Ok(Default::default()); }
+-        let target = (self.extent - self.ordinal * PNG_GRAPH_CHUNK_BYTES).min(PNG_GRAPH_CHUNK_BYTES);
+-        let capacity = self.pending.original().ok_or_else(|| refused("original PDF PNG graph row is closing"))?;
+-        Ok(match capacity {
+-            None => quote(size_of::<String>(), target * 2),
+-            Some(bytes) if bytes.len() / 2 < target =>
+-                quote((target - bytes.len() / 2).min(READ_QUANTUM / 3) * 3, 0),
++        let target = (self.extent - self.ordinal * IMAGE_GRAPH_CHUNK_BYTES).min(IMAGE_GRAPH_CHUNK_BYTES);
++        let pending = self.pending.original().ok_or_else(|| refused("original PDF image graph row is closing"))?;
++        Ok(match pending {
++            None => quote(size_of::<PdfStreamBytes>(), 0),
++            Some(bytes) if bytes.len() < target && bytes.cold_free_slots() == 0 => bytes.byte_backing_demand()?,
++            Some(bytes) if bytes.len() < target => quote((target - bytes.len()).min(READ_QUANTUM).min(bytes.cold_free_slots()), 0),
+             Some(_) => quote(size_of::<Option<PdfMutation>>(), metadata_bound()),
+         })
+     }
+@@ -128,41 +132,44 @@
+         }
+         if self.rows_done() || recipient.is_some() { return Ok(Default::default()); }
+         let demand = self.demand()?;
+-        if !retained_clone_grant_admits(effect.grant(), demand) ||
+-            !effect.performed(demand.copy_bytes.max(1) as u64)?
+-        {
++        if !retained_clone_grant_admits(effect.grant(), demand) {
++            return Ok(Default::default());
++        }
++        let length = if self.hashed == self.extent { (self.extent - self.ordinal * IMAGE_GRAPH_CHUNK_BYTES).min(IMAGE_GRAPH_CHUNK_BYTES) } else { 0 };
++        if self.hashed == self.extent {
++            if let Some(data) = self.pending.original_mut().and_then(Option::as_mut).filter(|data| data.len() < length && data.cold_free_slots() == 0) {
++                return data.reserve_byte_backing_funded(effect);
++            }
++        }
++        if !effect.performed(demand.copy_bytes.max(1) as u64)? {
+             return Ok(Default::default());
+         }
+         let mut scratch = [0; READ_QUANTUM];
+         if self.hashed != self.extent {
+             let count = demand.copy_bytes;
+-            if source.read_bytes(self.hashed, &mut scratch[..count]) != count { return Err(refused("original PDF PNG hash range shortened")); }
++            if source.read_bytes(self.hashed, &mut scratch[..count]) != count { return Err(refused("original PDF image hash range shortened")); }
+             self.digest.update(&scratch[..count]);
+             self.hashed += count;
+             return Ok(receipt(demand, 0));
+         }
+         let pinned = self.resource().expect("encoded source has been sealed");
+-        let offset = self.ordinal * PNG_GRAPH_CHUNK_BYTES;
+-        let length = (self.extent - offset).min(PNG_GRAPH_CHUNK_BYTES);
+-        let pending = self.pending.original_mut().ok_or_else(|| refused("original PDF PNG graph row is closing"))?;
++        let offset = self.ordinal * IMAGE_GRAPH_CHUNK_BYTES;
++        let pending = self.pending.original_mut().ok_or_else(|| refused("original PDF image graph row is closing"))?;
+         let Some(data) = pending.as_mut() else {
+-            let mut data = String::new();
+-            data.try_reserve_exact(length * 2).map_err(|_| refused("original PDF PNG graph allocation was refused"))?;
+-            let retained = data.capacity();
+-            *pending = Some(data);
+-            return Ok(receipt(demand, retained));
++            *pending = Some(PdfStreamBytes::default());
++            return Ok(receipt(demand, 0));
+         };
+-        if data.len() / 2 != length {
+-            let count = demand.copy_bytes / 3;
+-            if source.read_bytes(offset + data.len() / 2, &mut scratch[..count]) != count {
+-                return Err(refused("original PDF PNG copy range shortened"));
++        if data.len() != length {
++            let count = demand.copy_bytes;
++            if source.read_bytes(offset + data.len(), &mut scratch[..count]) != count {
++                return Err(refused("original PDF image copy range shortened"));
+             }
+-            append_hex(data, &scratch[..count]);
++            for &byte in &scratch[..count] { data.push_reserved_byte(byte)?; }
+             return Ok(receipt(demand, 0));
+         }
+-        if id.num == 0 { return Err(refused("original PDF PNG resource requires a reserved native object identity")); }
+-        let value = pinned.part(self.ordinal, pending.take().expect("complete PNG chunk")).expect("verified PNG chunk extent");
+-        let super::PdfObject::Dict(dict) = &value else { unreachable!() };
++        if id.num == 0 { return Err(refused("original PDF image resource requires a reserved native object identity")); }
++        let value = pinned.part(self.ordinal, pending.take().expect("complete image chunk")).expect("verified image chunk extent");
++        let super::PdfObject::Stream { dict, .. } = &value else { unreachable!() };
+         let retained = dict.capacity() * size_of::<super::PdfDictEntry>() + dict.iter().map(|entry|
+             entry.key.capacity() + match &entry.value { super::PdfObject::Name(name) => name.capacity(),
+                 super::PdfObject::Str(bytes) => bytes.capacity(), _ => 0 }
+@@ -195,5 +202,5 @@
+ }
+ 
+ fn metadata_bound() -> usize {
+-    5 * size_of::<super::PdfDictEntry>() + "TypeDigestExtentOrdinalOctetsSemioPngSourceV1".len() + 32
+-}
++    4 * size_of::<super::PdfDictEntry>() + "TypeDigestExtentOrdinalSemioImageSourceV1".len() + 32
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️image-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️image-route/🦀️.rs
+@@ -1,8 +1,8 @@
+ //! 📏️ Chooses how a picked raster reaches the editor: the inline data URL, the paged PNG placement or the paged DCT resource, each limit derived from the lane that serves it.
+-use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::png_source::{PNG_GRAPH_MAXIMUM_BYTES, PNG_GRAPH_MAXIMUM_PIXELS};
++use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{IMAGE_GRAPH_MAXIMUM_BYTES, PNG_GRAPH_MAXIMUM_PIXELS};
+ 
+ /// 🎚️ The one file limit of every picked, dropped or pasted image: both hosts read it from the file request and the page's media intake.
+-pub const IMAGE_MAXIMUM_BYTES: usize = PNG_GRAPH_MAXIMUM_BYTES;
++pub const IMAGE_MAXIMUM_BYTES: usize = IMAGE_GRAPH_MAXIMUM_BYTES;
+ /// 🧩️ PNG pixels are decoded into guest memory, four bytes each.
+ pub const PNG_MAXIMUM_PIXELS: u64 = PNG_GRAPH_MAXIMUM_PIXELS as u64;
+ /// 🧮️ JPEG bytes pass through undecoded; this bounds what a reader of the saved file has to decode.
+@@ -11,7 +11,7 @@
+ /// 🔤️ The inline data-URL lane: the picker's PNG file ceiling and sampled pixel ceiling.
+ pub const INLINE_MAXIMUM_BYTES: usize = 24_546;
+ pub const INLINE_MAXIMUM_PIXELS: usize = 4_096;
+-const _: () = assert!(PNG_GRAPH_MAXIMUM_BYTES >= INLINE_MAXIMUM_BYTES);
++const _: () = assert!(IMAGE_MAXIMUM_BYTES >= INLINE_MAXIMUM_BYTES);
+ 
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+ pub enum PickedRasterFormat { Png, Jpeg }
+@@ -75,7 +75,7 @@
+         let law: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🖼️image-route/🔣️.json")).unwrap();
+         assert_eq!(law["inlineBytes"].as_u64().unwrap(), INLINE_MAXIMUM_BYTES as u64);
+         assert_eq!(law["inlinePixels"].as_u64().unwrap(), INLINE_MAXIMUM_PIXELS as u64);
+-        assert_eq!(law["pngBytes"].as_u64().unwrap() as usize, PNG_GRAPH_MAXIMUM_BYTES);
++        assert_eq!(law["pngBytes"].as_u64().unwrap() as usize, IMAGE_MAXIMUM_BYTES);
+         assert_eq!(law["pngPixels"].as_u64().unwrap() as usize, PNG_GRAPH_MAXIMUM_PIXELS);
+         assert_eq!(law["dctBytes"].as_u64().unwrap() as usize, IMAGE_MAXIMUM_BYTES);
+         assert_eq!(law["dctPixels"].as_u64().unwrap(), JPEG_MAXIMUM_PIXELS);
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+@@ -17,11 +17,13 @@
+ [dev-dependencies]
+ semio-repo-test-host = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/📦️packages/🦀️rust", default-features = false }
+ semio-framework-artifact-reference = { workspace = true }
++semio-framework-hash = { workspace = true }
+ semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+ semio-framework-pixels = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust" }
+ semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
++semio-s-artifact-stdio-pdf-inferences = { path = "../../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-pdf-test-oracle = { path = "../../../../../../../../../../🔮️oracles/📦️packages/🦀️rust" }
+ semio-ui-contract = { workspace = true }
+ semio-ui-locale = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -77,6 +77,54 @@
+         assert_eq!((mime_type.as_str(), data.as_str()), ("image/jpeg", case["bytes"].as_str().unwrap()), "{name}");
+     }
+     assert!(jpeg_image(b"\x89PNG\r\n\x1a\n").is_err());
++}
++
++#[test]
++fn photos_kept_in_graph_parts_are_saved_byte_for_byte_and_exported_unchanged() {
++    use crate::standards::v1_7::subsets::base::schema::mutations::PdfMutation;
++    use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{ImageGraphExtent, ImagePlane};
++    let fixture: Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🖼️photo-passthrough/🔣️.json")).unwrap();
++    let [x, y, width, height] = four(&fixture["box"]);
++    let part = fixture["partBytes"].as_u64().unwrap() as usize;
++    for case in fixture["cases"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let mut bytes = jpeg_bytes(case);
++        let mut padding = fixture["paddedBytes"].as_u64().unwrap() as usize;
++        while padding > 0 {
++            let body = padding.min(65_533);
++            let comment = [&[0xFF, 0xFE][..], &((body + 2) as u16).to_be_bytes(), &vec![b' '; body]].concat();
++            let at = bytes.len() - 2;
++            bytes.splice(at..at, comment);
++            padding -= body;
++        }
++        let header = jpeg_image(&bytes).unwrap();
++        assert_eq!((header.width, header.height, header.components, header.adobe, header.orientation), (case["width"].as_u64().unwrap() as u32, case["height"].as_u64().unwrap() as u32, case["components"].as_u64().unwrap() as u8, case["adobe"].as_bool().unwrap(), case["orientation"].as_u64().unwrap() as u8), "{name}");
++        let mut snapshot = blank();
++        let mut mutations = place_jpeg(&snapshot, ImagePlacement::Insert { page: 0, matrix: [width, 0.0, 0.0, height, x, y] }, &jpeg_bytes(case)).unwrap();
++        let PdfMutation::InsertObject(first) = mutations.remove(0) else { panic!("{name}: no stream row") };
++        let extent = ImageGraphExtent { digest: semio_framework_hash::Sha256::digest(&bytes), length: bytes.len() };
++        for (ordinal, window) in bytes.chunks(part).enumerate() {
++            let mut row = first.clone();
++            row.id.num += ordinal as u32;
++            row.value = extent.part(ordinal, crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(window)).unwrap();
++            mutations.insert(ordinal, PdfMutation::InsertObject(row));
++        }
++        for mutation in &mut mutations {
++            if let PdfMutation::SetImage(edit) = mutation {
++                edit.image.body = crate::standards::v1_7::subsets::base::schema::snapshot::PdfImageBody::Artifact { reference: ImagePlane::Jpeg.reference(extent.digest) };
++            }
++        }
++        commit(&mut snapshot, &mutations);
++        let (written, decoded) = reopened(&snapshot);
++        assert!(reference_encoded_stream_bodies(&written).unwrap().iter().any(|(_, body)| *body == bytes), "{name}: the file bytes are embedded unchanged");
++        let image = of_kind(&decoded, ObjectKind::Image).remove(0);
++        close(bounds(&image), four(&case["bounds"]), name);
++        assert_eq!(format!("{:?}", decoded.images[0].color_space.as_ref().unwrap()), case["colorSpace"].as_str().unwrap(), "{name}");
++        assert_eq!(decoded.images[0].decode, case["decode"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap()).collect::<Vec<_>>(), "{name}");
++        let saved = emit_page_edit(&snapshot, "save-image", &json!({ "page": 1, "object": of_kind(&snapshot, ObjectKind::Image)[0].id }).to_string()).unwrap();
++        let [semio_plugin::Effect::DownloadMediaExport { data, .. }] = saved.effects.as_slice() else { panic!("{name}: no download") };
++        assert_eq!(semio_framework_io_base64::base64_standard_decode(data).unwrap(), bytes, "{name}");
++    }
+ }
+ 
+ #[test]
+@@ -514,7 +562,7 @@
+     let sheet = PageSheet::of(&snapshot, &view);
+     let layer = media_intake_layer(&sheet, 0..2, &view).unwrap();
+     assert_eq!((layer["role"].as_str(), layer["mediaIntake"]["accept"].as_str()), (Some("meta"), Some("image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif")));
+-    assert_eq!(layer["mediaIntake"]["maximumBytes"].as_u64(), Some(512 * 1024));
++    assert_eq!(layer["mediaIntake"]["maximumBytes"].as_u64(), Some(7_680 * 1024));
+     assert_eq!(layer["mediaIntake"]["maximumPixels"], serde_json::json!({ "image/png": 262144, "image/jpeg": 67108864 }));
+     let regions = layer["mediaIntake"]["regions"].as_array().unwrap();
+     assert_eq!(regions.len(), 2);
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬆️lower/🧷️references/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬆️lower/🧷️references/🦀️.rs
+@@ -8,7 +8,7 @@
+ //! along, or becomes `null` — the meaning of a reference to a missing object.
+ //! [ISO 32000-1 §7.3.10](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf)
+ 
+-use crate::standards::v1_7::subsets::base::io::foreign_artifacts::png_source::referenced_source_object;
++use crate::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::referenced_source_object;
+ use crate::standards::v1_7::subsets::base::modules::fonts::truetype::STAGED_SUBSET_KEY;
+ use crate::standards::v1_7::subsets::base::modules::xref::WRITER_TRAILER_KEYS;
+ use crate::standards::v1_7::subsets::base::schema::snapshot::*;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🦀️.rs
+@@ -135,14 +135,15 @@
+         PdfImageBody::Samples {packed}=>{packed_samples_of(image)?;(crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(packed),vec![PdfStreamFilter::Flate {predictor:None}])},
+         PdfImageBody::Artifact {reference}=>{
+             use crate::standards::v1_7::subsets::base::io::foreign_artifacts::{
+-                png_source::PngPlane, require_pdf_artifact_kind, SAMPLED_IMAGE_KIND,
++                image_source::ImagePlane, require_pdf_artifact_kind, SAMPLED_IMAGE_KIND,
+             };
+             let value = sink.resolve_artifact(reference)?;
+-            let sourced_png = PngPlane::match_reference(reference);
+-            let sampled = sourced_png.is_none() && require_pdf_artifact_kind(reference, SAMPLED_IMAGE_KIND).is_ok();
++            let source_plane = ImagePlane::match_reference(reference);
++            let sourced_png = source_plane.filter(|plane| *plane != ImagePlane::Jpeg);
++            let sampled = source_plane.is_none() && require_pdf_artifact_kind(reference, SAMPLED_IMAGE_KIND).is_ok();
+             if let Some(role) = sourced_png {
+                 let number = |key| value.dict_get(key).and_then(PdfObject::as_i64);
+-                if image.bits_per_component != 8 || role.channels() != image.components() as usize
++                if image.bits_per_component != 8 || (if role == ImagePlane::Alpha { 1 } else { 3 }) != image.components() as usize
+                     || number("Width") != Some(i64::from(image.width)) || number("Height") != Some(i64::from(image.height))
+                 {
+                     return Err(PdfEngineError::Malformed("PDF PNG resource geometry changed before image lowering".into()));
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧬️encode-and-reconcile/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧬️encode-and-reconcile/🦀️.rs
+@@ -68,7 +68,7 @@
+             let (objects, trailer) = translated(snapshot, lower_document(snapshot, 1, options.lower.clone())?, carries)?;
+             (Cow::Owned(objects), trailer)
+         };
+-        let private = |object: &PdfIndirectObject| crate::standards::v1_7::subsets::base::io::foreign_artifacts::png_source::referenced_source_object(&object.value, &snapshot.images);
++        let private = |object: &PdfIndirectObject| crate::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::referenced_source_object(&object.value, &snapshot.images);
+         if let Cow::Owned(objects) = &mut objects { objects.retain(|object| !private(object)); }
+         else if objects.iter().any(private) { return Err(PdfEngineError::Malformed("retained PDF PNG source requires lowered image resources".into())); }
+         let staged = |object: &PdfIndirectObject| matches!(&object.value, PdfObject::Stream { dict, .. } if dict.iter().any(|entry| entry.key == crate::standards::v1_7::subsets::base::modules::fonts::truetype::STAGED_SUBSET_KEY));
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️foreign-artifacts/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️foreign-artifacts/🦀️.rs
+@@ -309,10 +309,10 @@
+ impl PdfArtifactResourcePort for NativePdfArtifactResources<'_> {
+     fn admit(&mut self,kind:&str,object:PdfObject)->PResult<ArtifactRef> {let reference=identity(kind,&object)?;if !self.resources.iter().any(|(current,_)|current==&reference){self.resources.push((reference.clone(),object));}Ok(reference)}
+     fn resolve(&self,reference:&ArtifactRef)->PResult<PdfObject> {
+-        if png_source::PngPlane::match_reference(reference).is_some() {
+-            let (role, source) = png_source::PngGraphSource::resolve(self.graph, reference)
++        if image_source::ImagePlane::match_reference(reference).is_some() {
++            let (role, source) = image_source::ImageGraphSource::resolve(self.graph, reference)
+                 .map_err(|_| PdfEngineError::Malformed("retained PDF PNG source binding is incomplete".into()))?;
+-            return png_source::samples::lower_source_plane(role, source);
++            return image_source::samples::lower_source_plane(role, source);
+         }
+         if let Some((_,object))=self.resources.iter().find(|(current,_)|current==reference){return Ok(object.clone());}
+         let kind=reference.artifact_id.strip_prefix("pdf:").and_then(|id|id.split_once(":sha256:")).map(|(kind,_)|kind).ok_or_else(||PdfEngineError::Unsupported("foreign PDF artifact identity is invalid".into()))?;
+@@ -346,51 +346,52 @@
+ /// 🔤️ Binds a semantic font variant to its actual independent native resource kind.
+ pub fn require_font_artifact_kind(program:&PdfFontProgram)->PResult<()> {let kind=match program {PdfFontProgram::Type1 {..}=>"type1",PdfFontProgram::TrueType {..}=>"truetype",PdfFontProgram::Cff {..}=>"cff",PdfFontProgram::CidCff {..}=>"cid-cff",PdfFontProgram::OpenType {..}=>"opentype"};require_pdf_artifact_kind(program.reference(),&format!("s.stdio.font.{kind}"))}
+ 
+-pub mod png_source {
++pub mod image_source {
+     //! 🧩️ Binds an exact encoded PNG to durable PDF graph parts and two sampled image roles.
+ 
+-    use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfDictEntry, PdfIndirectObject, PdfObject};
++    use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfDictEntry, PdfIndirectObject, PdfObject, PdfStreamBytes};
+     use semio_framework_artifact_reference::ArtifactRef;
+     use semio_framework_hash::Sha256;
+     use semio_framework_value::paged::ByteReadSource;
+ 
+-    const TYPE: &str = "SemioPngSourceV1";
+-    pub const PNG_GRAPH_CHUNK_BYTES: usize = 32 * 1024;
+-    pub const PNG_GRAPH_MAXIMUM_BYTES: usize = 512 * 1024;
++    const TYPE: &str = "SemioImageSourceV1";
++    pub const IMAGE_GRAPH_CHUNK_BYTES: usize = 32 * 1024;
++    pub const IMAGE_GRAPH_MAXIMUM_BYTES: usize = 7_680 * 1024;
+     pub const PNG_GRAPH_MAXIMUM_PIXELS: usize = 262_144;
+-    const PARTS: usize = PNG_GRAPH_MAXIMUM_BYTES / PNG_GRAPH_CHUNK_BYTES;
++    const PARTS: usize = IMAGE_GRAPH_MAXIMUM_BYTES / IMAGE_GRAPH_CHUNK_BYTES;
+ 
+     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-    pub enum PngSourceError { Reference, Extent, Missing, Duplicate, Part, Digest }
+-
++    pub enum ImageSourceError { Reference, Extent, Missing, Duplicate, Part, Digest }
++
++    /// 🎭️ Which image stream the retained original file is lowered into.
+     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-    pub enum PngPlane { Rgb, Alpha }
+-
+-    impl PngPlane {
+-        fn kind(self) -> &'static str {
+-            match self { Self::Rgb => "s.stdio.png.rgb", Self::Alpha => "s.stdio.png.alpha" }
+-        }
+-
+-        /// 🏷️ Addresses one plane by the complete original PNG digest.
++    pub enum ImagePlane { Rgb, Alpha, Jpeg }
++
++    impl ImagePlane {
++        const ALL: [Self; 3] = [Self::Rgb, Self::Alpha, Self::Jpeg];
++
++        pub fn kind(self) -> &'static str {
++            match self { Self::Rgb => "s.stdio.png.rgb", Self::Alpha => "s.stdio.png.alpha", Self::Jpeg => "s.stdio.jpeg.source" }
++        }
++
++        /// 🏷️ Addresses one plane by the complete original file digest.
+         pub fn reference(self, digest: [u8; 32]) -> ArtifactRef {
+             super::artifact_reference(self.kind(), digest)
+         }
+ 
+         pub fn match_reference(reference: &ArtifactRef) -> Option<Self> { Self::from_reference(reference).ok().map(|(role, _)| role) }
+ 
+-        pub fn channels(self) -> usize { match self { Self::Rgb => 3, Self::Alpha => 1 } }
+-
+-        fn from_reference(reference: &ArtifactRef) -> Result<(Self, [u8; 32]), PngSourceError> {
+-            let id = reference.artifact_id.strip_prefix("pdf:").ok_or(PngSourceError::Reference)?;
+-            let (kind, hex) = id.split_once(":sha256:").ok_or(PngSourceError::Reference)?;
+-            let plane = [Self::Rgb, Self::Alpha].into_iter().find(|plane| plane.kind() == kind).ok_or(PngSourceError::Reference)?;
++        fn from_reference(reference: &ArtifactRef) -> Result<(Self, [u8; 32]), ImageSourceError> {
++            let id = reference.artifact_id.strip_prefix("pdf:").ok_or(ImageSourceError::Reference)?;
++            let (kind, hex) = id.split_once(":sha256:").ok_or(ImageSourceError::Reference)?;
++            let plane = Self::ALL.into_iter().find(|plane| plane.kind() == kind).ok_or(ImageSourceError::Reference)?;
+             let mut digest = [0; 32];
+-            if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) { return Err(PngSourceError::Reference); }
++            if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) { return Err(ImageSourceError::Reference); }
+             for (index, value) in digest.iter_mut().enumerate() {
+-                *value = u8::from_str_radix(&hex[2 * index..2 * index + 2], 16).map_err(|_| PngSourceError::Reference)?;
++                *value = u8::from_str_radix(&hex[2 * index..2 * index + 2], 16).map_err(|_| ImageSourceError::Reference)?;
+             }
+             if reference.dialect.artifact_kind != "s.stdio.binary" || reference.dialect.standard != "raw" || reference.dialect.subset != "*" {
+-                return Err(PngSourceError::Reference);
++                return Err(ImageSourceError::Reference);
+             }
+             Ok((plane, digest))
+         }
+@@ -398,110 +399,93 @@
+ 
+     /// 🎚️ Binds an expected exact byte extent to the authenticated original digest.
+     #[derive(Clone, Copy)]
+-    pub struct PngGraphExtent {
++    pub struct ImageGraphExtent {
+         pub digest: [u8; 32],
+         pub length: usize,
+     }
+ 
+-    impl PngGraphExtent {
+-        pub fn chunks(self) -> Result<usize, PngSourceError> {
+-            if !(1..=PNG_GRAPH_MAXIMUM_BYTES).contains(&self.length) { return Err(PngSourceError::Extent); }
+-            Ok(self.length.div_ceil(PNG_GRAPH_CHUNK_BYTES))
+-        }
+-
+-        pub fn chunk_len(self, ordinal: usize) -> Result<usize, PngSourceError> {
+-            if ordinal >= self.chunks()? { return Err(PngSourceError::Part); }
+-            Ok((self.length - ordinal * PNG_GRAPH_CHUNK_BYTES).min(PNG_GRAPH_CHUNK_BYTES))
+-        }
+-
+-        /// 📥️ Moves one encoded window into an ordinary retained native graph dictionary.
+-        pub fn part(self, ordinal: usize, octets: String) -> Result<PdfObject, PngSourceError> {
+-            if octets.len() != self.chunk_len(ordinal)? * 2 { return Err(PngSourceError::Part); }
+-            Ok(PdfObject::Dict(vec![
+-                PdfDictEntry::new("Type", PdfObject::Name(TYPE.into())),
+-                PdfDictEntry::new("Digest", PdfObject::Str(self.digest.to_vec())),
+-                PdfDictEntry::new("Extent", PdfObject::Int(self.length as i64)),
+-                PdfDictEntry::new("Ordinal", PdfObject::Int(ordinal as i64)),
+-                PdfDictEntry::new("Octets", PdfObject::Text(octets)),
+-            ]))
++    impl ImageGraphExtent {
++        pub fn chunks(self) -> Result<usize, ImageSourceError> {
++            if !(1..=IMAGE_GRAPH_MAXIMUM_BYTES).contains(&self.length) { return Err(ImageSourceError::Extent); }
++            Ok(self.length.div_ceil(IMAGE_GRAPH_CHUNK_BYTES))
++        }
++
++        pub fn chunk_len(self, ordinal: usize) -> Result<usize, ImageSourceError> {
++            if ordinal >= self.chunks()? { return Err(ImageSourceError::Part); }
++            Ok((self.length - ordinal * IMAGE_GRAPH_CHUNK_BYTES).min(IMAGE_GRAPH_CHUNK_BYTES))
++        }
++
++        /// 📥️ Moves one byte window into a private stream object whose data are the file's own octets.
++        pub fn part(self, ordinal: usize, octets: PdfStreamBytes) -> Result<PdfObject, ImageSourceError> {
++            if octets.len() != self.chunk_len(ordinal)? { return Err(ImageSourceError::Part); }
++            Ok(PdfObject::Stream {
++                dict: vec![
++                    PdfDictEntry::new("Type", PdfObject::Name(TYPE.into())),
++                    PdfDictEntry::new("Digest", PdfObject::Str(self.digest.to_vec())),
++                    PdfDictEntry::new("Extent", PdfObject::Int(self.length as i64)),
++                    PdfDictEntry::new("Ordinal", PdfObject::Int(ordinal as i64)),
++                ],
++                data: octets,
++                filters: Vec::new(),
++            })
+         }
+     }
+ 
+     /// 🔒️ Identifies the private source parts that the physical writer replaces with lowered XObjects.
+-    pub fn is_png_graph_source(value: &PdfObject) -> bool {
+-        matches!(value, PdfObject::Dict(entries) if entries.first().is_some_and(|entry|
++    pub fn is_image_graph_source(value: &PdfObject) -> bool {
++        matches!(value, PdfObject::Stream { dict, .. } if dict.first().is_some_and(|entry|
+             entry.key == "Type" && entry.value.as_name() == Some(TYPE)))
+     }
+ 
+-    /// 📃️ Borrows the exact ordinal and hexadecimal octets of one matching private native declaration.
+-    pub fn matching_png_part<'a>(value: &'a PdfObject, digest: &[u8; 32])
+-        -> Result<Option<(usize, usize, &'a [u8])>, PngSourceError> {
+-        let PdfObject::Dict(dict) = value else { return Ok(None); };
+-        if !is_png_graph_source(value) || !dict.get(1).is_some_and(|entry|
++    /// 📃️ Borrows the exact ordinal and octets of one matching private native declaration.
++    pub fn matching_image_part<'a>(value: &'a PdfObject, digest: &[u8; 32])
++        -> Result<Option<(usize, usize, &'a PdfStreamBytes)>, ImageSourceError> {
++        let PdfObject::Stream { dict, data, filters } = value else { return Ok(None); };
++        if !is_image_graph_source(value) || !dict.get(1).is_some_and(|entry|
+             entry.key == "Digest" && matches!(&entry.value, PdfObject::Str(value) if value == digest)) {
+             return Ok(None);
+         }
+-        let [_, _, extent, order, data] = dict.as_slice() else { return Err(PngSourceError::Part); };
+-        if extent.key != "Extent" || order.key != "Ordinal" || data.key != "Octets" { return Err(PngSourceError::Part); }
+-        let (PdfObject::Int(total), PdfObject::Int(ordinal), PdfObject::Text(data)) = (&extent.value, &order.value, &data.value)
+-            else { return Err(PngSourceError::Part); };
+-        let total = usize::try_from(*total).map_err(|_| PngSourceError::Extent)?;
+-        let ordinal = usize::try_from(*ordinal).map_err(|_| PngSourceError::Part)?;
+-        if data.len() != (PngGraphExtent { digest: *digest, length: total }).chunk_len(ordinal)? * 2 { return Err(PngSourceError::Part); }
+-        Ok(Some((total, ordinal, data.as_bytes())))
+-    }
+-
+-    /// ✍️ Appends the canonical ASCII image of an original byte window to its funded backing.
+-    pub fn append_hex(output: &mut String, bytes: &[u8]) {
+-        const HEX: &[u8; 16] = b"0123456789abcdef";
+-        for &byte in bytes {
+-            output.push(char::from(HEX[(byte >> 4) as usize]));
+-            output.push(char::from(HEX[(byte & 15) as usize]));
+-        }
+-    }
+-
+-    pub fn hex_octet(pair: &[u8]) -> Option<u8> {
+-        fn digit(byte: u8) -> Option<u8> {
+-            match byte {
+-                b'0'..=b'9' => Some(byte - b'0'),
+-                b'a'..=b'f' => Some(byte - b'a' + 10),
+-                _ => None,
+-            }
+-        }
+-        let [high, low] = pair else { return None; };
+-        Some((digit(*high)? << 4) | digit(*low)?)
++        let [_, _, extent, order] = dict.as_slice() else { return Err(ImageSourceError::Part); };
++        if extent.key != "Extent" || order.key != "Ordinal" || !filters.is_empty() { return Err(ImageSourceError::Part); }
++        let (PdfObject::Int(total), PdfObject::Int(ordinal)) = (&extent.value, &order.value) else { return Err(ImageSourceError::Part); };
++        let total = usize::try_from(*total).map_err(|_| ImageSourceError::Extent)?;
++        let ordinal = usize::try_from(*ordinal).map_err(|_| ImageSourceError::Part)?;
++        if data.len() != (ImageGraphExtent { digest: *digest, length: total }).chunk_len(ordinal)? { return Err(ImageSourceError::Part); }
++        Ok(Some((total, ordinal, data)))
+     }
+ 
+     /// 📖 Validates and borrows each exact native page without joining its source allocation.
+-    pub struct PngGraphSource<'a> {
+-        chunks: [Option<&'a [u8]>; PARTS],
++    pub struct ImageGraphSource<'a> {
++        chunks: Vec<&'a PdfStreamBytes>,
+         length: usize,
+     }
+ 
+-    impl<'a> PngGraphSource<'a> {
+-        pub fn resolve(objects: &'a [PdfIndirectObject], reference: &ArtifactRef) -> Result<(PngPlane, Self), PngSourceError> {
+-            let (plane, digest) = PngPlane::from_reference(reference)?;
++    impl<'a> ImageGraphSource<'a> {
++        pub fn resolve(objects: &'a [PdfIndirectObject], reference: &ArtifactRef) -> Result<(ImagePlane, Self), ImageSourceError> {
++            let (plane, digest) = ImagePlane::from_reference(reference)?;
+             let mut length = None;
+-            let mut chunks: [Option<&[u8]>; PARTS] = [None; PARTS];
++            let mut found: Vec<Option<&PdfStreamBytes>> = vec![None; PARTS];
+             for item in objects {
+-                let Some((total, ordinal, data)) = matching_png_part(&item.value, &digest)? else { continue; };
+-                if length.is_some_and(|old| old != total) { return Err(PngSourceError::Part); }
+-                if chunks[ordinal].replace(data).is_some() { return Err(PngSourceError::Duplicate); }
++                let Some((total, ordinal, data)) = matching_image_part(&item.value, &digest)? else { continue; };
++                if length.is_some_and(|old| old != total) { return Err(ImageSourceError::Part); }
++                if found[ordinal].replace(data).is_some() { return Err(ImageSourceError::Duplicate); }
+                 length = Some(total);
+             }
+-            let length = length.ok_or(PngSourceError::Missing)?;
++            let length = length.ok_or(ImageSourceError::Missing)?;
++            let chunks: Vec<&PdfStreamBytes> = found.into_iter().take(length.div_ceil(IMAGE_GRAPH_CHUNK_BYTES))
++                .collect::<Option<_>>().ok_or(ImageSourceError::Missing)?;
++            let source = Self { chunks, length };
+             let mut hash = Sha256::new();
+             let mut scratch = [0; 4096];
+-            for chunk in &chunks[..length.div_ceil(PNG_GRAPH_CHUNK_BYTES)] {
+-                for window in chunk.ok_or(PngSourceError::Missing)?.chunks(scratch.len() * 2) {
+-                    for (out, pair) in scratch.iter_mut().zip(window.chunks_exact(2)) {
+-                        *out = hex_octet(pair).ok_or(PngSourceError::Part)?;
+-                    }
+-                    hash.update(&scratch[..window.len() / 2]);
+-                }
+-            }
+-            if hash.finalize() != digest { return Err(PngSourceError::Digest); }
+-            Ok((plane, Self { chunks, length }))
++            let mut at = 0;
++            while at < length {
++                let count = source.read_bytes(at, &mut scratch);
++                if count == 0 { return Err(ImageSourceError::Part); }
++                hash.update(&scratch[..count]);
++                at += count;
++            }
++            if hash.finalize() != digest { return Err(ImageSourceError::Digest); }
++            Ok((plane, source))
+         }
+     }
+ 
+@@ -510,33 +494,30 @@
+         value: &PdfObject, images: &[crate::standards::v1_7::subsets::base::schema::snapshot::PdfImage],
+     ) -> bool {
+         use crate::standards::v1_7::subsets::base::schema::snapshot::PdfImageBody;
+-        if !is_png_graph_source(value) { return false; }
++        if !is_image_graph_source(value) { return false; }
+         let Some(PdfObject::Str(digest)) = value.dict_get("Digest") else { return false; };
+         images.iter().any(|image| {
+             let PdfImageBody::Artifact { reference } = &image.body else { return false; };
+-            PngPlane::from_reference(reference).is_ok_and(|(_, expected)| digest == &expected)
++            ImagePlane::from_reference(reference).is_ok_and(|(_, expected)| digest == &expected)
+         })
+     }
+ 
+-    impl ByteReadSource for PngGraphSource<'_> {
++    impl ByteReadSource for ImageGraphSource<'_> {
+         fn byte_len(&self) -> usize { self.length }
+         fn byte_at(&self, index: usize) -> Option<u8> {
+-            let start = (index % PNG_GRAPH_CHUNK_BYTES) * 2;
+-            hex_octet(self.chunks.get(index / PNG_GRAPH_CHUNK_BYTES)?.as_ref()?.get(start..start + 2)?)
++            self.chunks.get(index / IMAGE_GRAPH_CHUNK_BYTES)?.byte_at(index % IMAGE_GRAPH_CHUNK_BYTES)
+         }
+ 
+         fn read_bytes(&self, offset: usize, output: &mut [u8]) -> usize {
+             let available = self.length.saturating_sub(offset).min(output.len());
+             let mut written = 0;
+             while written < available {
+-                let offset = offset + written;
+-                let chunk = self.chunks[offset / PNG_GRAPH_CHUNK_BYTES].expect("validated PNG graph source part");
+-                let start = (offset % PNG_GRAPH_CHUNK_BYTES) * 2;
+-                let count = (available - written).min((chunk.len() - start) / 2);
+-                for (out, pair) in output[written..written + count].iter_mut().zip(chunk[start..start + count * 2].chunks_exact(2)) {
+-                    *out = hex_octet(pair).expect("validated original PDF PNG hexadecimal pair");
+-                }
+-                written += count;
++                let at = offset + written;
++                let start = at % IMAGE_GRAPH_CHUNK_BYTES;
++                let count = (available - written).min(IMAGE_GRAPH_CHUNK_BYTES - start);
++                let read = self.chunks[at / IMAGE_GRAPH_CHUNK_BYTES].read_bytes(start, &mut output[written..written + count]);
++                if read == 0 { break; }
++                written += read;
+             }
+             written
+         }
+@@ -545,7 +526,7 @@
+     pub(super) mod samples {
+         //! 🧪️ Opens the bounded native PNG source as one straight color or grayscale alpha plane.
+ 
+-        use super::{PngGraphSource, PngPlane, PNG_GRAPH_MAXIMUM_PIXELS};
++        use super::{ImageGraphSource, ImagePlane, PNG_GRAPH_MAXIMUM_PIXELS};
+         use crate::standards::v1_7::subsets::base::{
+             io::error::{PResult, PdfEngineError},
+             schema::snapshot::{PdfDictEntry, PdfObject, PdfStreamFilter},
+@@ -553,8 +534,21 @@
+         use semio_framework_pixels::PngScanlineDecoder;
+         use semio_framework_value::paged::ByteReadSource;
+ 
+-        pub(crate) fn lower_source_plane(plane: PngPlane, source: PngGraphSource<'_>) -> PResult<PdfObject> {
++        /// 📸️ Joins the original JPEG octets into one DCT stream without decoding them.
++        fn jpeg_stream(source: &ImageGraphSource<'_>) -> PResult<PdfObject> {
++            let mut data = Vec::new();
++            data.try_reserve_exact(source.byte_len()).map_err(|_| PdfEngineError::Malformed("PDF JPEG source exceeds memory".into()))?;
++            data.resize(source.byte_len(), 0);
++            if source.read_bytes(0, &mut data) != data.len() { return Err(PdfEngineError::Malformed("PDF JPEG source is incomplete".into())); }
++            Ok(PdfObject::Stream { dict: Vec::new(), data: crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(&data), filters: vec![PdfStreamFilter::Dct { color_transform: None }] })
++        }
++
++        pub(crate) fn lower_source_plane(plane: ImagePlane, source: ImageGraphSource<'_>) -> PResult<PdfObject> {
+             let malformed = || PdfEngineError::Malformed("PDF PNG source is incomplete or outside its admitted raster extent".into());
++            if plane == ImagePlane::Jpeg {
++                return jpeg_stream(&source);
++            }
++            let channels = if plane == ImagePlane::Alpha { 1 } else { 3 };
+             let mut data = Vec::new();
+             data.try_reserve_exact(source.byte_len()).map_err(|_| malformed())?;
+             data.resize(source.byte_len(), 0);
+@@ -563,24 +557,24 @@
+             let width = u32::from_be_bytes(geometry[..4].try_into().unwrap());
+             let height = u32::from_be_bytes(geometry[4..].try_into().unwrap());
+             let count = (width as usize).checked_mul(height as usize).filter(|pixels| (1..=PNG_GRAPH_MAXIMUM_PIXELS).contains(pixels))
+-                .ok_or_else(malformed)? * plane.channels();
++                .ok_or_else(malformed)? * channels;
+             let mut decoder = PngScanlineDecoder::from_vec(data).map_err(|_| malformed())?;
+             if (decoder.width(), decoder.height()) != (width, height) { return Err(malformed()); }
+             let mut samples = Vec::new();
+             samples.try_reserve_exact(count).map_err(|_| malformed())?;
+             while let Some(row) = decoder.next_row().map_err(|_| malformed())? {
+-                if row.len() != width as usize * 4 || samples.len() + width as usize * plane.channels() > count {
++                if row.len() != width as usize * 4 || samples.len() + width as usize * channels > count {
+                     return Err(malformed());
+                 }
+                 for pixel in row.chunks_exact(4) {
+-                    match plane { PngPlane::Rgb => samples.extend_from_slice(&pixel[..3]), PngPlane::Alpha => samples.push(pixel[3]) }
++                    match channels { 3 => samples.extend_from_slice(&pixel[..3]), _ => samples.push(pixel[3]) }
+                 }
+             }
+             if samples.len() != count { return Err(malformed()); }
+             let dict = vec![
+                 PdfDictEntry::new("Width", PdfObject::Int(i64::from(width))),
+                 PdfDictEntry::new("Height", PdfObject::Int(i64::from(height))),
+-                PdfDictEntry::new("SemioChannels", PdfObject::Int(plane.channels() as i64)),
++                PdfDictEntry::new("SemioChannels", PdfObject::Int(channels as i64)),
+             ];
+             Ok(PdfObject::Stream { dict, data: crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(&samples), filters: vec![PdfStreamFilter::Flate { predictor: None }] })
+         }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-limits/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-limits/🔣️.json
+@@ -1,19 +1,20 @@
+ {
+   "schema": "semio.picked-raster.limits/v1",
+-  "maximumBytes": 524288,
++  "maximumBytes": 7864320,
+   "pngPixels": 262144,
+   "jpegPixels": 67108864,
+   "cases": [
+     { "name": "PNG at the pixel limit", "format": "png", "width": 512, "height": 512, "fileBytes": 1000, "outcome": "placed" },
+     { "name": "PNG one column over the pixel limit", "format": "png", "width": 513, "height": 512, "fileBytes": 1000, "outcome": "too-many-pixels" },
+-    { "name": "PNG at the file limit", "format": "png", "width": 512, "height": 512, "fileBytes": 524288, "outcome": "placed" },
+-    { "name": "PNG one byte over the file limit", "format": "png", "width": 512, "height": 512, "fileBytes": 524289, "outcome": "file-too-large" },
++    { "name": "PNG at the file limit", "format": "png", "width": 512, "height": 512, "fileBytes": 7864320, "outcome": "placed" },
++    { "name": "PNG one byte over the file limit", "format": "png", "width": 512, "height": 512, "fileBytes": 7864321, "outcome": "file-too-large" },
+     { "name": "JPEG at the pixel limit", "format": "jpeg", "width": 8192, "height": 8192, "fileBytes": 1000, "outcome": "placed" },
+     { "name": "JPEG one row over the pixel limit", "format": "jpeg", "width": 8192, "height": 8193, "fileBytes": 1000, "outcome": "too-many-pixels" },
+-    { "name": "JPEG at the file limit", "format": "jpeg", "width": 640, "height": 480, "fileBytes": 524288, "outcome": "placed" },
+-    { "name": "JPEG one byte over the file limit", "format": "jpeg", "width": 640, "height": 480, "fileBytes": 524289, "outcome": "file-too-large" },
++    { "name": "JPEG at the file limit", "format": "jpeg", "width": 640, "height": 480, "fileBytes": 7864320, "outcome": "placed" },
++    { "name": "JPEG one byte over the file limit", "format": "jpeg", "width": 640, "height": 480, "fileBytes": 7864321, "outcome": "file-too-large" },
+     { "name": "12 megapixel JPEG within the file limit", "format": "jpeg", "width": 4000, "height": 3000, "fileBytes": 400000, "outcome": "placed" },
+-    { "name": "12 megapixel camera JPEG of 3 MiB", "format": "jpeg", "width": 4000, "height": 3000, "fileBytes": 3145728, "outcome": "file-too-large" },
++    { "name": "12 megapixel camera JPEG of 3 MiB", "format": "jpeg", "width": 4000, "height": 3000, "fileBytes": 3145728, "outcome": "placed" },
++    { "name": "12 megapixel camera JPEG of 8 MiB", "format": "jpeg", "width": 4000, "height": 3000, "fileBytes": 8388608, "outcome": "file-too-large" },
+     { "name": "large screenshot PNG", "format": "png", "width": 2880, "height": 1800, "fileBytes": 300000, "outcome": "too-many-pixels" },
+     { "name": "PNG decompression bomb", "format": "png", "width": 100000, "height": 100000, "fileBytes": 100, "outcome": "too-many-pixels" },
+     { "name": "JPEG decompression bomb", "format": "jpeg", "width": 65500, "height": 65500, "fileBytes": 100, "outcome": "too-many-pixels" }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-route/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-route/🔣️.json
+@@ -2,9 +2,9 @@
+  "schema": "semio.picked-raster.route/v1",
+  "inlineBytes": 24546,
+  "inlinePixels": 4096,
+- "pngBytes": 524288,
++ "pngBytes": 7864320,
+  "pngPixels": 262144,
+- "dctBytes": 524288,
++ "dctBytes": 7864320,
+  "dctPixels": 67108864,
+  "cases": [
+   {
+@@ -45,7 +45,7 @@
+    "width": 1600,
+    "height": 1200,
+    "fileBytes": 2101918,
+-   "route": "refused"
++   "route": "pagedDct"
+   },
+   {
+    "name": "small JPEG",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️local-png/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️local-png/🔣️.json
+@@ -116,7 +116,7 @@
+     ]
+   },
+   "bounds": {
+-    "maxFileBytes": 524288,
++    "maxFileBytes": 7864320,
+     "maxPixels": 4096
+   },
+   "png": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP4z8DwHwgbGMA0EAEAPdkHevpJ8dsAAAAASUVORK5CYII="
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️photo-passthrough/🔣️.json
+@@ -0,0 +1,334 @@
++{
++ "schema": "semio.pdf.photo-passthrough/v1",
++ "page": [
++  200,
++  300
++ ],
++ "box": [
++  20,
++  40,
++  80,
++  80
++ ],
++ "partBytes": 32768,
++ "paddedBytes": 200000,
++ "cases": [
++  {
++   "name": "baseline",
++   "width": 16,
++   "height": 8,
++   "components": 3,
++   "orientation": 1,
++   "progressive": false,
++   "adobe": false,
++   "colorSpace": "DeviceRgb",
++   "decode": [],
++   "bounds": [
++    20,
++    60,
++    80,
++    40
++   ],
++   "reader": {
++    "channels": 3,
++    "progressive": false,
++    "orientation": 1
++   },
++   "bytes": "/9j/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAIABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAT/xAAiEAABBQABAwUAAAAAAAAAAAABAgMEBREAEiFBBhQVIjL/xAAVAQEBAAAAAAAAAAAAAAAAAAADBP/EACARAQACAgIBBQAAAAAAAAAAAAECEQMhAAQSFCIkMkH/2gAMAwEAAhEDEQA/AIolX8VWO0dWWZcd1pmC/GLYC2yY8Ks3pxK+y5U7Fb0koPZYSMok2BirtfVlADKik+8WxIaBxIXZWjSCfP1ahDEOZ4Cv0OOODnfjPYkDJmRloqWwFqvcXYxrYfmuUZsfpp9rFFswkaumxQ8ZaqQH1vcaKSjn/9k="
++  },
++  {
++   "name": "progressive",
++   "width": 16,
++   "height": 8,
++   "components": 3,
++   "orientation": 1,
++   "progressive": true,
++   "adobe": false,
++   "colorSpace": "DeviceRgb",
++   "decode": [],
++   "bounds": [
++    20,
++    60,
++    80,
++    40
++   ],
++   "reader": {
++    "channels": 3,
++    "progressive": true,
++    "orientation": 1
++   },
++   "bytes": "/9j/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wgARCAAIABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAP/xAAVAQEBAAAAAAAAAAAAAAAAAAACA//aAAwDAQACEAMQAAABhQFP/8QAGBAAAgMAAAAAAAAAAAAAAAAAAgMAEhP/2gAIAQEAAQUCFWSyZWf/xAAdEQABAgcAAAAAAAAAAAAAAAABAlEAAxETQmHx/9oACAEDAQE/AVptmakYU4X00f/EAB0RAAECBwAAAAAAAAAAAAAAAAEAEQITMTNhceH/2gAIAQIBAT8BjtzDV2Oe6X//xAAgEAACAQMEAwAAAAAAAAAAAAABAgMAESIEMTJBc7HC/9oACAEBAAY/AjBFZlICFbbYpH9PUurgyXnZh5JR6Tuv/8QAHBAAAQQDAQAAAAAAAAAAAAAAMQARIVEBQYGR/9oACAEBAAE/IbkY5QxkziNsnNnaj4ngOiv/2gAMAwEAAgADAAAAEPP/xAAZEQEBAAMBAAAAAAAAAAAAAAABEQAhMUH/2gAIAQMBAT8QpqgixoocIA9bgiQz/8QAGBEBAQEBAQAAAAAAAAAAAAAAAREhAEH/2gAIAQIBAT8QewFHAmgFkxaMaHmd/8QAGRABAQEBAQEAAAAAAAAAAAAAAREhQQAx/9oACAEBAAE/ELcVmBmvGMlUvCIw1RjWBm9xyXD4e//Z"
++  },
++  {
++   "name": "gray",
++   "width": 16,
++   "height": 8,
++   "components": 1,
++   "orientation": 1,
++   "progressive": false,
++   "adobe": false,
++   "colorSpace": "DeviceGray",
++   "decode": [],
++   "bounds": [
++    20,
++    60,
++    80,
++    40
++   ],
++   "reader": {
++    "channels": 1,
++    "progressive": false,
++    "orientation": 1
++   },
++   "bytes": "/9j/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/wAALCAAIABABAREA/8QAFAABAAAAAAAAAAAAAAAAAAAABP/EACAQAAIDAQACAgMAAAAAAAAAAAECAwQFERIhBhMUIkL/2gAIAQEAAD8AdWy2xMSTCoiK/TlghoyV/rXzhY1aeb7XivwSX7nG7wlD6cAALs6DZsun8pw/PTyy/wCY0E0YYqgm0dONe/0ClWmAEkAA4Aw/YH//2Q=="
++  },
++  {
++   "name": "cmyk",
++   "width": 16,
++   "height": 8,
++   "components": 4,
++   "orientation": 1,
++   "progressive": false,
++   "adobe": true,
++   "colorSpace": "DeviceCmyk",
++   "decode": [
++    1,
++    0,
++    1,
++    0,
++    1,
++    0,
++    1,
++    0
++   ],
++   "bounds": [
++    20,
++    60,
++    80,
++    40
++   ],
++   "reader": {
++    "channels": 4,
++    "progressive": false,
++    "orientation": 1
++   },
++   "bytes": "/9j/7gAOQWRvYmUAZAAAAAAA/9sAQwADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUU/8AAFAgACAAQBEMRAE0RAFkRAEsRAP/EABkAAAIDAQAAAAAAAAAAAAAAAAUIAwQGB//EACQQAAIDAAICAQQDAAAAAAAAAAECAwQFBhIHERMAISIzMkJE/9oADgRDAE0AWQBLAAA/ACsmJY4TwGrw3k2RY2cN8uvm5dmqkYeir5detHCV6jurWuQSTPIz9kVGADe1Vew5OYtOW/U4Bq5mjSszpR3Ma1AS4kU5mE85B9SR/GkWtFGR6jkkQt+YT6ZuGTK8o+X5r+BbbgfNaWuyXIp7rKmzEN6KCX4pAwYySUeGz9q6x9THL92IEjFyUxG43xyHjF6lJezjUgzqphVA1ZGqVKKp19Dspl0LEhYt7AVgA32ANbGxPwO5Z09eSzz7x5JM2lTsUbEdiSGsmheuNNXkP7lerh04IozIsaqEKlQCGhpXDdq7fkPxXGKd/wCJbeljbecV9yGDW3a1SyoP4n5LlCaRoW9++yd/5AZmcVfL+IYbZo+HvNEVPqkyGelFYvzYQX2D/kePR5kQB7eZ5D/dj+F3Q1ZuOyWtqVpuR8ectoQGCRJWSNZ71/vE5/aDHTpxIhcIAF6kAEH/2Q=="
++  },
++  {
++   "name": "cmyk progressive",
++   "width": 16,
++   "height": 8,
++   "components": 4,
++   "orientation": 1,
++   "progressive": true,
++   "adobe": true,
++   "colorSpace": "DeviceCmyk",
++   "decode": [
++    1,
++    0,
++    1,
++    0,
++    1,
++    0,
++    1,
++    0
++   ],
++   "bounds": [
++    20,
++    60,
++    80,
++    40
++   ],
++   "reader": {
++    "channels": 4,
++    "progressive": true,
++    "orientation": 1
++   },
++   "bytes": "/9j/7gAOQWRvYmUAZAAAAAAA/9sAQwADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUU/8IAFAgACAAQBEMRAE0RAFkRAEsRAP/EABkAAAIDAQAAAAAAAAAAAAAAAAQHAgMFBv/aAA4EQwBNAFkASwAAAAErsGa5DYZl/wD/xAAXEAADAQAAAAAAAAAAAAAAAAABAwQC/9oACAFDAAEFAinUUDnGDf8A/8QAFxAAAwEAAAAAAAAAAAAAAAAAAgMSAf/aAAgBTQABBQJS40Dsf//EABcQAAMBAAAAAAAAAAAAAAAAAAEDBRL/2gAIAVkAAQUCBVUrnNdP/8QAGBAAAwEBAAAAAAAAAAAAAAAAAQMEExT/2gAIAUsAAQUCx5p2NM5//8QAHxAAAgEEAgMAAAAAAAAAAAAAAQIDAAQREwUiI0GS/9oACAFDAAY/Als7mJpoNSxxMuOniVQPq4JzTSSlr/jydiMjBiF2O+VPvrAgAziv/8QAHxAAAgIBBAMAAAAAAAAAAAAAAgMBERIABAVBI1GB/9oACAFNAAY/AjHYNWwCnB6Sjvxov3FU2I6mdO5DiowOsmJcvumvES+mEzWv/8QAJBAAAgAEBAcAAAAAAAAAAAAAAQIAAwQRBSIxcRITFCEzUaL/2gAIAVkABj8CLyG6CtSbnBfzDngGx9lKM5baHeLNwYPjQTXugZzI+bTKze8f/8QAIBAAAgEEAQUAAAAAAAAAAAAAAQIRAAMEIRIiM0JRsf/aAAgBSwAGPwIYzoXt8RbWPHpVPtxjTXjORj9wQZ1Lvr3pEFf/xAAYEAEBAQEBAAAAAAAAAAAAAAABESFBMf/aAAgBQwABPyFX4CaLAzRZTQH3ASM0kJXJZIBJO//EABsQAAICAwEAAAAAAAAAAAAAAAERITEAQVFh/9oACAFNAAE/IRg6MzR3kaQOVlDiWqZakx9DvP/EABwQAQABBAMAAAAAAAAAAAAAAAExABEhQVFhgf/aAAgBWQABPyFj6IkElF8nFmyVa/gHEb32XyY//8QAGhABAQADAQEAAAAAAAAAAAAAAREAITFBYf/aAAgBSwABPyEenlsoTk9NhfHuJs6xkC9fAFnJn//aAA4EQwBNAFkASwAAABD+/8QAGBABAAMBAAAAAAAAAAAAAAAAAQARITH/2gAIAUMAAT8QECoUySjIEqC0CTqABgOkYA0BI//EABgQAQEBAQEAAAAAAAAAAAAAAAERIQBR/9oACAFNAAE/EFP/AJUo+Mo0RHHrFla9IvOtIL4x/8QAGBABAQEBAQAAAAAAAAAAAAAAAREhQQD/2gAIAVkAAT8QDudc8eC0INUCFa1SnWh7oCtdvf/EABcQAQEBAQAAAAAAAAAAAAAAAAERITH/2gAIAUsAAT8QcqXg42RRhUABgFBOm2l/KjkhQBH/2Q=="
++  },
++  {
++   "name": "exif orientation 1",
++   "width": 16,
++   "height": 8,
++   "components": 3,
++   "orientation": 1,
++   "progressive": false,
++   "adobe": false,
++   "colorSpace": "DeviceRgb",
++   "decode": [],
++   "bounds": [
++    20,
++    60,
++    80,
++    40
++   ],
++   "reader": {
++    "channels": 3,
++    "progressive": false,
++    "orientation": 1
++   },
++   "bytes": "/9j/4QC8RXhpZgAASUkqAAgAAAAGABIBAwABAAAAAQAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAABAAAAADoAQAAQAAAAgAAAAAAAAA/+IB8ElDQ19QUk9GSUxFAAEBAAAB4GxjbXMEIAAAbW50clJHQiBYWVogB+IAAwAUAAkADgAdYWNzcE1TRlQAAAAAc2F3c2N0cmwAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1oYW5keem/Vlo+AbaDI4VVRvdPqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKZGVzYwAAAPwAAAAkY3BydAAAASAAAAAid3RwdAAAAUQAAAAUY2hhZAAAAVgAAAAsclhZWgAAAYQAAAAUZ1hZWgAAAZgAAAAUYlhZWgAAAawAAAAUclRSQwAAAcAAAAAgZ1RSQwAAAcAAAAAgYlRSQwAAAcAAAAAgbWx1YwAAAAAAAAABAAAADGVuVVMAAAAIAAAAHABzAFIARwBCbWx1YwAAAAAAAAABAAAADGVuVVMAAAAGAAAAHABDAEMAMAAAWFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDD8AAAXd///zJgAAB5AAAP2S///7of///aIAAAPcAADAcVhZWiAAAAAAAABvoAAAOPIAAAOPWFlaIAAAAAAAAGKWAAC3iQAAGNpYWVogAAAAAAAAJKAAAA+FAAC2xHBhcmEAAAAAAAMAAAACZmkAAPKnAAANWQAAE9AAAApb/9sAQwADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUU/9sAQwEDBAQFBAUJBQUJFA0LDRQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU/8AAEQgACAAQAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAE/8QAIhAAAQUAAQMFAAAAAAAAAAAAAQIDBAURABIhQQYUFSIy/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwT/xAAgEQEAAgICAQUAAAAAAAAAAAABAhEDIQAEEhQiJDJB/9oADAMBAAIRAxEAPwCKJV/FVjtHVlmXHdaZgvxi2AtsmPCrN6cSvsuVOxW9JKD2WEjKJNgYq7X1ZQAyopPvFsSGgcSF2Vo0gnz9WoQxDmeAr9Djjg534z2JAyZkZaKlsBar3F2Ma2H5rlGbH6afaxRbMJGrpsUPGWqkB9b3Giko5//Z"
++  },
++  {
++   "name": "exif orientation 2",
++   "width": 16,
++   "height": 8,
++   "components": 3,
++   "orientation": 2,
++   "progressive": false,
++   "adobe": false,
++   "colorSpace": "DeviceRgb",
++   "decode": [],
++   "bounds": [
++    20,
++    60,
++    80,
++    40
++   ],
++   "reader": {
++    "channels": 3,
++    "progressive": false,
++    "orientation": 2
++   },
++   "bytes": "/9j/4QC8RXhpZgAASUkqAAgAAAAGABIBAwABAAAAAgAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAABAAAAADoAQAAQAAAAgAAAAAAAAA/+IB8ElDQ19QUk9GSUxFAAEBAAAB4GxjbXMEIAAAbW50clJHQiBYWVogB+IAAwAUAAkADgAdYWNzcE1TRlQAAAAAc2F3c2N0cmwAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1oYW5keem/Vlo+AbaDI4VVRvdPqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKZGVzYwAAAPwAAAAkY3BydAAAASAAAAAid3RwdAAAAUQAAAAUY2hhZAAAAVgAAAAsclhZWgAAAYQAAAAUZ1hZWgAAAZgAAAAUYlhZWgAAAawAAAAUclRSQwAAAcAAAAAgZ1RSQwAAAcAAAAAgYlRSQwAAAcAAAAAgbWx1YwAAAAAAAAABAAAADGVuVVMAAAAIAAAAHABzAFIARwBCbWx1YwAAAAAAAAABAAAADGVuVVMAAAAGAAAAHABDAEMAMAAAWFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDD8AAAXd///zJgAAB5AAAP2S///7of///aIAAAPcAADAcVhZWiAAAAAAAABvoAAAOPIAAAOPWFlaIAAAAAAAAGKWAAC3iQAAGNpYWVogAAAAAAAAJKAAAA+FAAC2xHBhcmEAAAAAAAMAAAACZmkAAPKnAAANWQAAE9AAAApb/9sAQwADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUU/9sAQwEDBAQFBAUJBQUJFA0LDRQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU/8AAEQgACAAQAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAE/8QAIhAAAQUAAQMFAAAAAAAAAAAAAQIDBAURABIhQQYUFSIy/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwT/xAAgEQEAAgICAQUAAAAAAAAAAAABAhEDIQAEEhQiJDJB/9oADAMBAAIRAxEAPwCKJV/FVjtHVlmXHdaZgvxi2AtsmPCrN6cSvsuVOxW9JKD2WEjKJNgYq7X1ZQAyopPvFsSGgcSF2Vo0gnz9WoQxDmeAr9Djjg534z2JAyZkZaKlsBar3F2Ma2H5rlGbH6afaxRbMJGrpsUPGWqkB9b3Giko5//Z"
++  },
++  {
++   "name": "exif orientation 3",
++   "width": 16,
++   "height": 8,
++   "components": 3,
++   "orientation": 3,
++   "progressive": false,
++   "adobe": false,
++   "colorSpace": "DeviceRgb",
++   "decode": [],
++   "bounds": [
++    20,
++    60,
++    80,
++    40
++   ],
++   "reader": {
++    "channels": 3,
++    "progressive": false,
++    "orientation": 3
++   },
++   "bytes": "/9j/4QC8RXhpZgAASUkqAAgAAAAGABIBAwABAAAAAwAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAABAAAAADoAQAAQAAAAgAAAAAAAAA/+IB8ElDQ19QUk9GSUxFAAEBAAAB4GxjbXMEIAAAbW50clJHQiBYWVogB+IAAwAUAAkADgAdYWNzcE1TRlQAAAAAc2F3c2N0cmwAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1oYW5keem/Vlo+AbaDI4VVRvdPqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKZGVzYwAAAPwAAAAkY3BydAAAASAAAAAid3RwdAAAAUQAAAAUY2hhZAAAAVgAAAAsclhZWgAAAYQAAAAUZ1hZWgAAAZgAAAAUYlhZWgAAAawAAAAUclRSQwAAAcAAAAAgZ1RSQwAAAcAAAAAgYlRSQwAAAcAAAAAgbWx1YwAAAAAAAAABAAAADGVuVVMAAAAIAAAAHABzAFIARwBCbWx1YwAAAAAAAAABAAAADGVuVVMAAAAGAAAAHABDAEMAMAAAWFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDD8AAAXd///zJgAAB5AAAP2S///7of///aIAAAPcAADAcVhZWiAAAAAAAABvoAAAOPIAAAOPWFlaIAAAAAAAAGKWAAC3iQAAGNpYWVogAAAAAAAAJKAAAA+FAAC2xHBhcmEAAAAAAAMAAAACZmkAAPKnAAANWQAAE9AAAApb/9sAQwADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUU/9sAQwEDBAQFBAUJBQUJFA0LDRQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU/8AAEQgACAAQAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAE/8QAIhAAAQUAAQMFAAAAAAAAAAAAAQIDBAURABIhQQYUFSIy/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwT/xAAgEQEAAgICAQUAAAAAAAAAAAABAhEDIQAEEhQiJDJB/9oADAMBAAIRAxEAPwCKJV/FVjtHVlmXHdaZgvxi2AtsmPCrN6cSvsuVOxW9JKD2WEjKJNgYq7X1ZQAyopPvFsSGgcSF2Vo0gnz9WoQxDmeAr9Djjg534z2JAyZkZaKlsBar3F2Ma2H5rlGbH6afaxRbMJGrpsUPGWqkB9b3Giko5//Z"
++  },
++  {
++   "name": "exif orientation 4",
++   "width": 16,
++   "height": 8,
++   "components": 3,
++   "orientation": 4,
++   "progressive": false,
++   "adobe": false,
++   "colorSpace": "DeviceRgb",
++   "decode": [],
++   "bounds": [
++    20,
++    60,
++    80,
++    40
++   ],
++   "reader": {
++    "channels": 3,
++    "progressive": false,
++    "orientation": 4
++   },
++   "bytes": "/9j/4QC8RXhpZgAASUkqAAgAAAAGABIBAwABAAAABAAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAABAAAAADoAQAAQAAAAgAAAAAAAAA/+IB8ElDQ19QUk9GSUxFAAEBAAAB4GxjbXMEIAAAbW50clJHQiBYWVogB+IAAwAUAAkADgAdYWNzcE1TRlQAAAAAc2F3c2N0cmwAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1oYW5keem/Vlo+AbaDI4VVRvdPqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKZGVzYwAAAPwAAAAkY3BydAAAASAAAAAid3RwdAAAAUQAAAAUY2hhZAAAAVgAAAAsclhZWgAAAYQAAAAUZ1hZWgAAAZgAAAAUYlhZWgAAAawAAAAUclRSQwAAAcAAAAAgZ1RSQwAAAcAAAAAgYlRSQwAAAcAAAAAgbWx1YwAAAAAAAAABAAAADGVuVVMAAAAIAAAAHABzAFIARwBCbWx1YwAAAAAAAAABAAAADGVuVVMAAAAGAAAAHABDAEMAMAAAWFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDD8AAAXd///zJgAAB5AAAP2S///7of///aIAAAPcAADAcVhZWiAAAAAAAABvoAAAOPIAAAOPWFlaIAAAAAAAAGKWAAC3iQAAGNpYWVogAAAAAAAAJKAAAA+FAAC2xHBhcmEAAAAAAAMAAAACZmkAAPKnAAANWQAAE9AAAApb/9sAQwADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUU/9sAQwEDBAQFBAUJBQUJFA0LDRQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU/8AAEQgACAAQAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAE/8QAIhAAAQUAAQMFAAAAAAAAAAAAAQIDBAURABIhQQYUFSIy/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwT/xAAgEQEAAgICAQUAAAAAAAAAAAABAhEDIQAEEhQiJDJB/9oADAMBAAIRAxEAPwCKJV/FVjtHVlmXHdaZgvxi2AtsmPCrN6cSvsuVOxW9JKD2WEjKJNgYq7X1ZQAyopPvFsSGgcSF2Vo0gnz9WoQxDmeAr9Djjg534z2JAyZkZaKlsBar3F2Ma2H5rlGbH6afaxRbMJGrpsUPGWqkB9b3Giko5//Z"
++  },
++  {
++   "name": "exif orientation 5",
++   "width": 16,
++   "height": 8,
++   "components": 3,
++   "orientation": 5,
++   "progressive": false,
++   "adobe": false,
++   "colorSpace": "DeviceRgb",
++   "decode": [],
++   "bounds": [
++    40,
++    40,
++    40,
++    80
++   ],
++   "reader": {
++    "channels": 3,
++    "progressive": false,
++    "orientation": 5
++   },
++   "bytes": "/9j/4QC8RXhpZgAASUkqAAgAAAAGABIBAwABAAAABQAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAABAAAAADoAQAAQAAAAgAAAAAAAAA/+IB8ElDQ19QUk9GSUxFAAEBAAAB4GxjbXMEIAAAbW50clJHQiBYWVogB+IAAwAUAAkADgAdYWNzcE1TRlQAAAAAc2F3c2N0cmwAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1oYW5keem/Vlo+AbaDI4VVRvdPqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKZGVzYwAAAPwAAAAkY3BydAAAASAAAAAid3RwdAAAAUQAAAAUY2hhZAAAAVgAAAAsclhZWgAAAYQAAAAUZ1hZWgAAAZgAAAAUYlhZWgAAAawAAAAUclRSQwAAAcAAAAAgZ1RSQwAAAcAAAAAgYlRSQwAAAcAAAAAgbWx1YwAAAAAAAAABAAAADGVuVVMAAAAIAAAAHABzAFIARwBCbWx1YwAAAAAAAAABAAAADGVuVVMAAAAGAAAAHABDAEMAMAAAWFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDD8AAAXd///zJgAAB5AAAP2S///7of///aIAAAPcAADAcVhZWiAAAAAAAABvoAAAOPIAAAOPWFlaIAAAAAAAAGKWAAC3iQAAGNpYWVogAAAAAAAAJKAAAA+FAAC2xHBhcmEAAAAAAAMAAAACZmkAAPKnAAANWQAAE9AAAApb/9sAQwADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUU/9sAQwEDBAQFBAUJBQUJFA0LDRQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU/8AAEQgACAAQAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAE/8QAIhAAAQUAAQMFAAAAAAAAAAAAAQIDBAURABIhQQYUFSIy/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwT/xAAgEQEAAgICAQUAAAAAAAAAAAABAhEDIQAEEhQiJDJB/9oADAMBAAIRAxEAPwCKJV/FVjtHVlmXHdaZgvxi2AtsmPCrN6cSvsuVOxW9JKD2WEjKJNgYq7X1ZQAyopPvFsSGgcSF2Vo0gnz9WoQxDmeAr9Djjg534z2JAyZkZaKlsBar3F2Ma2H5rlGbH6afaxRbMJGrpsUPGWqkB9b3Giko5//Z"
++  },
++  {
++   "name": "exif orientation 6",
++   "width": 16,
++   "height": 8,
++   "components": 3,
++   "orientation": 6,
++   "progressive": false,
++   "adobe": false,
++   "colorSpace": "DeviceRgb",
++   "decode": [],
++   "bounds": [
++    40,
++    40,
++    40,
++    80
++   ],
++   "reader": {
++    "channels": 3,
++    "progressive": false,
++    "orientation": 6
++   },
++   "bytes": "/9j/4QC8RXhpZgAASUkqAAgAAAAGABIBAwABAAAABgAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAABAAAAADoAQAAQAAAAgAAAAAAAAA/+IB8ElDQ19QUk9GSUxFAAEBAAAB4GxjbXMEIAAAbW50clJHQiBYWVogB+IAAwAUAAkADgAdYWNzcE1TRlQAAAAAc2F3c2N0cmwAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1oYW5keem/Vlo+AbaDI4VVRvdPqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKZGVzYwAAAPwAAAAkY3BydAAAASAAAAAid3RwdAAAAUQAAAAUY2hhZAAAAVgAAAAsclhZWgAAAYQAAAAUZ1hZWgAAAZgAAAAUYlhZWgAAAawAAAAUclRSQwAAAcAAAAAgZ1RSQwAAAcAAAAAgYlRSQwAAAcAAAAAgbWx1YwAAAAAAAAABAAAADGVuVVMAAAAIAAAAHABzAFIARwBCbWx1YwAAAAAAAAABAAAADGVuVVMAAAAGAAAAHABDAEMAMAAAWFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDD8AAAXd///zJgAAB5AAAP2S///7of///aIAAAPcAADAcVhZWiAAAAAAAABvoAAAOPIAAAOPWFlaIAAAAAAAAGKWAAC3iQAAGNpYWVogAAAAAAAAJKAAAA+FAAC2xHBhcmEAAAAAAAMAAAACZmkAAPKnAAANWQAAE9AAAApb/9sAQwADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUU/9sAQwEDBAQFBAUJBQUJFA0LDRQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU/8AAEQgACAAQAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAE/8QAIhAAAQUAAQMFAAAAAAAAAAAAAQIDBAURABIhQQYUFSIy/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwT/xAAgEQEAAgICAQUAAAAAAAAAAAABAhEDIQAEEhQiJDJB/9oADAMBAAIRAxEAPwCKJV/FVjtHVlmXHdaZgvxi2AtsmPCrN6cSvsuVOxW9JKD2WEjKJNgYq7X1ZQAyopPvFsSGgcSF2Vo0gnz9WoQxDmeAr9Djjg534z2JAyZkZaKlsBar3F2Ma2H5rlGbH6afaxRbMJGrpsUPGWqkB9b3Giko5//Z"
++  },
++  {
++   "name": "exif orientation 7",
++   "width": 16,
++   "height": 8,
++   "components": 3,
++   "orientation": 7,
++   "progressive": false,
++   "adobe": false,
++   "colorSpace": "DeviceRgb",
++   "decode": [],
++   "bounds": [
++    40,
++    40,
++    40,
++    80
++   ],
++   "reader": {
++    "channels": 3,
++    "progressive": false,
++    "orientation": 7
++   },
++   "bytes": "/9j/4QC8RXhpZgAASUkqAAgAAAAGABIBAwABAAAABwAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAABAAAAADoAQAAQAAAAgAAAAAAAAA/+IB8ElDQ19QUk9GSUxFAAEBAAAB4GxjbXMEIAAAbW50clJHQiBYWVogB+IAAwAUAAkADgAdYWNzcE1TRlQAAAAAc2F3c2N0cmwAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1oYW5keem/Vlo+AbaDI4VVRvdPqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKZGVzYwAAAPwAAAAkY3BydAAAASAAAAAid3RwdAAAAUQAAAAUY2hhZAAAAVgAAAAsclhZWgAAAYQAAAAUZ1hZWgAAAZgAAAAUYlhZWgAAAawAAAAUclRSQwAAAcAAAAAgZ1RSQwAAAcAAAAAgYlRSQwAAAcAAAAAgbWx1YwAAAAAAAAABAAAADGVuVVMAAAAIAAAAHABzAFIARwBCbWx1YwAAAAAAAAABAAAADGVuVVMAAAAGAAAAHABDAEMAMAAAWFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDD8AAAXd///zJgAAB5AAAP2S///7of///aIAAAPcAADAcVhZWiAAAAAAAABvoAAAOPIAAAOPWFlaIAAAAAAAAGKWAAC3iQAAGNpYWVogAAAAAAAAJKAAAA+FAAC2xHBhcmEAAAAAAAMAAAACZmkAAPKnAAANWQAAE9AAAApb/9sAQwADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUU/9sAQwEDBAQFBAUJBQUJFA0LDRQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU/8AAEQgACAAQAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAE/8QAIhAAAQUAAQMFAAAAAAAAAAAAAQIDBAURABIhQQYUFSIy/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwT/xAAgEQEAAgICAQUAAAAAAAAAAAABAhEDIQAEEhQiJDJB/9oADAMBAAIRAxEAPwCKJV/FVjtHVlmXHdaZgvxi2AtsmPCrN6cSvsuVOxW9JKD2WEjKJNgYq7X1ZQAyopPvFsSGgcSF2Vo0gnz9WoQxDmeAr9Djjg534z2JAyZkZaKlsBar3F2Ma2H5rlGbH6afaxRbMJGrpsUPGWqkB9b3Giko5//Z"
++  },
++  {
++   "name": "exif orientation 8",
++   "width": 16,
++   "height": 8,
++   "components": 3,
++   "orientation": 8,
++   "progressive": false,
++   "adobe": false,
++   "colorSpace": "DeviceRgb",
++   "decode": [],
++   "bounds": [
++    40,
++    40,
++    40,
++    80
++   ],
++   "reader": {
++    "channels": 3,
++    "progressive": false,
++    "orientation": 8
++   },
++   "bytes": "/9j/4QC8RXhpZgAASUkqAAgAAAAGABIBAwABAAAACAAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAABAAAAADoAQAAQAAAAgAAAAAAAAA/+IB8ElDQ19QUk9GSUxFAAEBAAAB4GxjbXMEIAAAbW50clJHQiBYWVogB+IAAwAUAAkADgAdYWNzcE1TRlQAAAAAc2F3c2N0cmwAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1oYW5keem/Vlo+AbaDI4VVRvdPqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKZGVzYwAAAPwAAAAkY3BydAAAASAAAAAid3RwdAAAAUQAAAAUY2hhZAAAAVgAAAAsclhZWgAAAYQAAAAUZ1hZWgAAAZgAAAAUYlhZWgAAAawAAAAUclRSQwAAAcAAAAAgZ1RSQwAAAcAAAAAgYlRSQwAAAcAAAAAgbWx1YwAAAAAAAAABAAAADGVuVVMAAAAIAAAAHABzAFIARwBCbWx1YwAAAAAAAAABAAAADGVuVVMAAAAGAAAAHABDAEMAMAAAWFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDD8AAAXd///zJgAAB5AAAP2S///7of///aIAAAPcAADAcVhZWiAAAAAAAABvoAAAOPIAAAOPWFlaIAAAAAAAAGKWAAC3iQAAGNpYWVogAAAAAAAAJKAAAA+FAAC2xHBhcmEAAAAAAAMAAAACZmkAAPKnAAANWQAAE9AAAApb/9sAQwADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUU/9sAQwEDBAQFBAUJBQUJFA0LDRQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU/8AAEQgACAAQAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAE/8QAIhAAAQUAAQMFAAAAAAAAAAAAAQIDBAURABIhQQYUFSIy/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwT/xAAgEQEAAgICAQUAAAAAAAAAAAABAhEDIQAEEhQiJDJB/9oADAMBAAIRAxEAPwCKJV/FVjtHVlmXHdaZgvxi2AtsmPCrN6cSvsuVOxW9JKD2WEjKJNgYq7X1ZQAyopPvFsSGgcSF2Vo0gnz9WoQxDmeAr9Djjg534z2JAyZkZaKlsBar3F2Ma2H5rlGbH6afaxRbMJGrpsUPGWqkB9b3Giko5//Z"
++  }
++ ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️photo-passthrough/🟦️.test.ts
+@@ -0,0 +1,25 @@
++import { describe, expect, test } from "bun:test";
++import sharp from "sharp";
++import law from "./🔣️.json";
++
++/** 🧱️ The file grown by comment segments, the same rule the Rust law applies to span several graph parts. */
++function padded(bytes: Buffer): Buffer {
++  const comments: Buffer[] = [];
++  for (let left = law.paddedBytes; left > 0; ) {
++    const body = Math.min(left, 65533);
++    comments.push(Buffer.from([255, 254, (body + 2) >> 8, (body + 2) & 255]), Buffer.alloc(body, 32));
++    left -= body;
++  }
++  return Buffer.concat([bytes.subarray(0, -2), ...comments, bytes.subarray(-2)]);
++}
++
++describe("photo passthrough fixtures, read by libvips", () => {
++  test.each(law.cases)("$name", async ({ bytes, width, height, components, reader }) => {
++    for (const file of [Buffer.from(bytes, "base64"), padded(Buffer.from(bytes, "base64"))]) {
++      const read = await sharp(file).metadata();
++      expect([read.format, read.width, read.height, read.channels]).toEqual(["jpeg", width, height, components]);
++      expect([read.isProgressive, read.orientation ?? 1]).toEqual([reader.progressive, reader.orientation]);
++      expect((await sharp(file).raw().toBuffer({ resolveWithObject: true })).info.width).toBe(width);
++    }
++  });
++});

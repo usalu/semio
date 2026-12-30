@@ -69,6 +69,24 @@ pub(crate) mod context {
     pub async fn render(app: &mut NormApp, body_key: &str) -> String {
         semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
     }
+
+    /// ⏳️ Whether a rendered checks tree still shows the pending evaluation row.
+    pub fn is_pending(rendered: &str) -> bool {
+        rendered.contains("norm-checks.summary.pending") || rendered.contains("Evaluating…") || rendered.contains("Berechnung läuft…")
+    }
+
+    /// ⏳️ Repaints `body_key` the way the host does, until the live evaluation behind it has settled: a paint waits only `PAINT_BUDGET` for the retained session, so the first paint of a heavy document shows the pending state and a later one the finished checks. Bounded, so a stuck evaluation fails the caller instead of hanging it.
+    pub async fn render_settled(app: &mut NormApp, body_key: &str) -> String {
+        let mut rendered = render(app, body_key).await;
+        for _ in 0..600 {
+            if !is_pending(&rendered) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            rendered = render(app, body_key).await;
+        }
+        rendered
+    }
 }
 
 use crate::*;
@@ -226,6 +244,33 @@ async fn undo_redo_round_trips_through_the_wrapper() {
     context::close(&mut app);
 }
 
+/// ↩️ A saved document with an old value outside its bound loads and fails as an input error, passes that check once repaired, and fails again after undo restored the old value.
+#[semio_framework_async_macros::async_test]
+async fn undoing_the_repair_of_an_old_invalid_value_restores_the_value_and_its_input_error() {
+    let sound = En1996Snapshot::compliant_clay_wall();
+    let mut old = sound.clone();
+    old.walls[0].height_m = -2.75;
+    let error = format!("en1996.input.heightM.{}", old.walls[0].id);
+    let fails = |document: &En1996Snapshot| semio_s_artifact_norm_en1996_inferences::evaluate(document).checks.iter().any(|check| check.id == error && check.status == semio_s_plugin_norm_compliance::CheckStatus::Fail);
+    let envelope = semio_os_kernel::os_store::document_materialize::create_document_envelope::<En1996Snapshot, semio_s_artifact_norm_en1996_mutations::En1996Mutation>(semio_s_artifact_norm_en1996_model::EN1996_DOCUMENT_SCHEMA, "en1996", old.clone(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    let files = semio_os_kernel::os_store::text_format::print_document_pack(&envelope).await.expect("saved document");
+    envelope.retire_unadopted();
+    let mut app = context::app_with_registry().await;
+    semio_plugin::artifact_app_laws::load_document(&mut app.0, &files, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|failure| panic!("{}", failure.primary.message()));
+    let loaded = app.snapshot().expect("projection");
+    assert_eq!(loaded, old);
+    assert!(fails(&loaded), "{error}");
+    context::dispatch(&mut app, En1996Command::SetField(set_field::SetField { path: "walls[0].heightM".into(), value_json: sound.walls[0].height_m.to_string() })).await;
+    let repaired = app.snapshot().expect("projection");
+    assert_eq!(repaired, sound);
+    assert!(!fails(&repaired), "{error}");
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    let undone = app.snapshot().expect("projection");
+    assert_eq!(undone, old);
+    assert!(fails(&undone), "{error}");
+    context::close(&mut app);
+}
+
 /// 🎞️ `report:out` dumps the currently computed `CheckReport` as a `Structured` media payload.
 #[semio_framework_async_macros::async_test]
 async fn report_out_exports_the_computed_check_report() {
@@ -247,8 +292,8 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let edited = app.snapshot().expect("projection");
     let expected = semio_s_plugin_norm_compliance::incremental_evaluation::owned::<En1996Family>(&edited, semio_s_artifact_norm_en1996_inferences::evaluate(&edited));
     assert_eq!(*<En1996Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited, &live()), expected, "the retained session equals the full fold filed under its owners");
-    let worst = expected.checks.iter().max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("the edited document still has checks");
-    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    let worst = semio_s_plugin_norm_compliance::governing_check(&expected.checks).expect("the edited document still has checks");
+    let rendered = context::render_settled(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
     let escaped = worst.title.en.replace('\\', "\\\\").replace('"', "\\\"");
     assert!(rendered.contains(&escaped), "the checks window shows the edited report: {rendered}");

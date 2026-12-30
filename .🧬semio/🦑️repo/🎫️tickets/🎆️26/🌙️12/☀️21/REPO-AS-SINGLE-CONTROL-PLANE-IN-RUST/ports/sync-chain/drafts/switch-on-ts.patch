@@ -1,0 +1,1466 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts	2026-12-23 00:31:41
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts	2026-12-23 00:31:41
+@@ -37,6 +37,7 @@
+ import {listAccessV1} from "../../🔐️access/🟦️.ts";
+ import {editHealthCommandV1} from "../🚒️edit-health/🟦️.ts";
+ import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
++import {raiseProtocolFloorV1} from "../📶️protocol/🟦️.ts";
+ 
+ /** 🎛️ Carries the issued phase into the command: where the repository is, the environment, cancellation, the stdout line sink (NDJSON events and reports) and the stderr line sink (human messages). */
+ export type ReplicaCommandContextV1=Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;signal:AbortSignal;write:(line:string)=>void;notice:(line:string)=>void;readStdin?:()=>Promise<string>}>;
+@@ -66,7 +67,7 @@
+   verify:{valued:["--worktree","--store","--language"],plain:["--json"]},
+   "bootstrap-archive":{valued:["--worktree","--store","--language"],plain:["--force"]},
+   "bootstrap-settle":{valued:["--worktree","--store","--language"],plain:[]},
+-  sync:{valued:["--worktree","--language","--intent"],plain:["--on","--off"]},
++  sync:{valued:["--worktree","--language","--intent"],plain:["--on","--off","--require-this-protocol"]},
+   sets:{valued:["--worktree","--store","--language"],plain:[]},
+   rounds:{valued:["--worktree","--store","--language"],plain:[]},
+   rebase:{valued:["--worktree","--language"],plain:[]},
+@@ -666,16 +667,19 @@
+  if(parsed.operation==="intend")return intend(parsed,context,say);
+  if(parsed.operation==="restore")return restore(parsed,context,say);
+  if(parsed.operation==="quarantine")return quarantine(parsed,context,say);
+- const resolved=await resolveOptions(parsed,context),{options,storeRoot}=resolved;
+  if(parsed.operation==="sync"){
+-  const on=parsed.flags.has("--on"),off=parsed.flags.has("--off");
++  const worktree=where(context.root,parsed.values["--worktree"]??context.root),on=parsed.flags.has("--on"),off=parsed.flags.has("--off");
+   if(on===off)throw Error(both("error.sync"));
+   const intent=parsed.values["--intent"];
+   if(intent!==undefined&&(on||(intent!=="deliberate"&&intent!=="temporary")))throw Error(both("error.sync-intent"));
+-  await setSyncEnabledV1(resolved.worktree,on,intent);
+-  say(on?"sync.on":"sync.off",{worktree:resolved.worktree});
++  const floor=parsed.flags.has("--require-this-protocol");
++  if(floor&&!on)throw Error(both("error.sync-floor"));
++  if(floor)say("sync.floor",{protocol:await raiseProtocolFloorV1((await resolveOptions(parsed,context)).storeRoot)});
++  await setSyncEnabledV1(worktree,on,intent);
++  say(on?"sync.on":"sync.off",{worktree});
+   return {exitCode:0};
+  }
++ const resolved=await resolveOptions(parsed,context),{options,storeRoot}=resolved;
+  if(parsed.operation==="sets")return sets(parsed,options,storeRoot,say);
+   if(parsed.operation==="rounds")return rounds(parsed,options,say);
+  if(parsed.operation==="repair"){
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json	2026-12-23 00:31:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json	2026-12-23 00:31:40
+@@ -613,6 +613,14 @@
+       "en": "The replica of {worktree} publishes its current stage as the new base of the fleet on its next pass; every machine then takes this stage.",
+       "de": "Das Replikat von {worktree} veröffentlicht seinen aktuellen Stage beim nächsten Durchlauf als neue Basis der Flotte; jede Maschine übernimmt dann diesen Stage."
+     },
++    "sync.floor": {
++      "en": "The store now admits builds from replica protocol {protocol} on. Builds that do not know this rule are not stopped by it.",
++      "de": "Der Store lässt jetzt Stände ab Replikat-Protokoll {protocol} zu. Stände, die diese Regel nicht kennen, hält sie nicht auf."
++    },
++    "error.sync-floor": {
++      "en": "--require-this-protocol is only valid with --on.",
++      "de": "--require-this-protocol gilt nur mit --on."
++    },
+     "sync.on": {
+       "en": "Synchronization is on for {worktree}.",
+       "de": "Synchronisierung ist an für {worktree}."
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📶️protocol/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📶️protocol/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📶️protocol/🟦️.ts	2026-12-23 00:31:41
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📶️protocol/🟦️.ts	2026-12-23 00:31:41
+@@ -4,6 +4,32 @@
+ /** 📶️ The journal protocol this code reads: 1 is the event shape without `kind`, 2 reads `kind` on puts and deletes, 3 reads the republish marker `reassert` of a put, 4 reads the change set mark `set` of an event. */
+ export const REPLICA_PROTOCOL_V1=4;
+ 
++/** 🚪️ The refusal of a build below the floor of its store, in both languages. */
++export const protocolRefusalV1=(build:number=REPLICA_PROTOCOL_V1):string=>`this build reads replica protocol ${build}, below the lowest protocol the store admits: it takes part in nothing; update this checkout / dieser Stand liest das Replikat-Protokoll ${build} und liegt unter dem kleinsten Protokoll, das der Store zulässt: er nimmt an nichts teil; diesen Checkout aktualisieren`;
++
++/** 🚪️ Whether a build of `build` may take part in a store whose `v1/floor.json` reads `text` (schema `ProtocolFloor`): no file admits every build, anything but a closed floor admits nobody. */
++export function protocolAdmitsV1(build:number,text:string|null):boolean{
++ if(text===null)return true;
++ try{
++  const value=JSON.parse(text) as {version?:unknown;protocol?:unknown};
++  return Object.keys(value).length===2&&value.version===1&&Number.isInteger(value.protocol)&&(value.protocol as number)>=1&&build>=(value.protocol as number);
++ }catch{return false;}
++}
++
++const floorTextV1=(storeRoot:string):Promise<string|null>=>readFile(join(storeRoot,"v1","floor.json"),"utf8").catch((error:NodeJS.ErrnoException)=>error.code==="ENOENT"?null:"");
++
++/** 🚪️ `protocolAdmitsV1` of the floor of the store `storeRoot`; a floor that cannot be read admits nobody. */
++export async function storeAdmitsV1(storeRoot:string,build:number=REPLICA_PROTOCOL_V1):Promise<boolean>{return protocolAdmitsV1(build,await floorTextV1(storeRoot));}
++
++/** 🪜️ Raises the floor of the store to `build`, the explicit step of switching on; a build below the floor raises nothing and throws. */
++export async function raiseProtocolFloorV1(storeRoot:string,build:number=REPLICA_PROTOCOL_V1):Promise<number>{
++ if(!await storeAdmitsV1(storeRoot,build))throw Error(protocolRefusalV1(build));
++ const target=join(storeRoot,"v1","floor.json"),temporary=`${target}.${process.pid}.tmp`;
++ await mkdir(join(storeRoot,"v1"),{recursive:true});
++ await writeFile(temporary,JSON.stringify({version:1,protocol:build}));await rename(temporary,target);
++ return build;
++}
++
+ /** 🧳️ Whether publishers may mark events with a change set now: only when the whole live fleet advertises protocol 4 (readers of 3 would refuse the line). */
+ export async function fleetReadsSetsV1(storeRoot:string,own:string,now:number=Date.now()):Promise<boolean>{
+  return await answerV1(storeRoot,own,now)>=4;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts	2026-12-23 00:31:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts	2026-12-23 00:31:40
+@@ -76,7 +76,7 @@
+ export {CompactTableV1,ReplicaBookV1,localPathsV1,type LocalPathsV1} from "./📇️book/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import {parseProcessIdentityV1,processHolderAliveV1,ownProcessIdentityV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+-import {fleetReadsKindV1,fleetReadsSetsV1} from "./📶️protocol/🟦️.ts";
++import {fleetReadsKindV1,fleetReadsSetsV1,protocolRefusalV1,storeAdmitsV1} from "./📶️protocol/🟦️.ts";
+ import {markSetsV1} from "./🧳️change-sets/🟦️.ts";
+ import {conflictedV1} from "./📣️conflicts/🔒️holds/🟦️.ts";
+ import {tendResolutionsV1} from "./📣️conflicts/🔒️holds/🛠️resolve/🟦️.ts";
+@@ -614,21 +614,29 @@
+  if(errors.length)throw Error(`${message}: ${errors[0]}`);
+ }
+ 
+-const syncSeen=new Map<string,boolean>();
++/** 🚨️ Runs a long operation that has no safe points of its own under the sync switch: its signal aborts at most `readMilliseconds` (`SyncSwitchPolicy`) after the switch goes off, or at once when it is off already. */
++export async function whileSyncOnV1<T>(worktree:string,signal:AbortSignal|undefined,run:(signal:AbortSignal)=>Promise<T>):Promise<T>{
++ const brake=new AbortController(),read=async():Promise<void>=>{if(!await syncEnabledV1(worktree))brake.abort();};
++ await read();
++ const timer=setInterval(()=>{void read();},schema.definitions.SyncSwitchPolicy.const.readMilliseconds);
++ try{return await run(signal===undefined?brake.signal:AbortSignal.any([signal,brake.signal]));}finally{clearInterval(timer);}
++}
+ 
+-/** 🔌️ Reads the machine-local switch. Only a missing file means synchronization is on. `false` means this machine neither publishes nor applies. A switch that cannot be read (a transient error) keeps the answer of the last read and is a pause when there was none, and a switch that is no closed `SyncSwitch` is a pause: a pause is never lifted by a torn, empty or unreadable file. */
++/** 🚪️ Whether this replica may take part in its store now; a refusal is said once. */
++async function admittedV1(replica:ReplicaV1):Promise<boolean>{
++ if(await storeAdmitsV1(replica.settings.storeRoot))return true;
++ noteOnce(replica,"refused:protocol-floor",{event:"refused",reason:"protocol-floor",message:protocolRefusalV1()});
++ return false;
++}
++
++/** 🔌️ Reads the machine-local switch. Only a missing file means synchronization is on. `false` means this machine neither publishes nor applies. A switch that cannot be read, or is no closed `SyncSwitch`, is a pause, whatever an earlier read answered. Twin of `sync_enabled` (crate `semio-framework-replica-lock`). */
+ export async function syncEnabledV1(worktree:string):Promise<boolean>{
+- let answer:boolean;
+  try{
+   const value=await readJson(localPathsV1(worktree).sync);
+-  if(value===undefined)answer=true;
+-  else{
+-   try{requireReplicaShapeV1("SyncSwitch",value,"Closed replica sync switch required");answer=(value as {enabled:boolean}).enabled;}
+-   catch{answer=false;}
+-  }
+- }catch(error){if(!(error instanceof SyntaxError))return syncSeen.get(worktree)??false;answer=false;}
+- syncSeen.set(worktree,answer);
+- return answer;
++  if(value===undefined)return true;
++  requireReplicaShapeV1("SyncSwitch",value,"Closed replica sync switch required");
++  return (value as {enabled:boolean}).enabled;
++ }catch{return false;}
+ }
+ 
+ /** 🎚️ Turns synchronization on or off for this worktree only. On removes the switch file. Off writes `.cache/f/sync.json` with the `intent` (`deliberate` by default: the fleet healer never switches such a pause on again; only `temporary` may be ended by it). The running daemon notices it on its next pass. */
+@@ -1383,6 +1391,7 @@
+ /** 🚪️ Opens a replica: takes the single-daemon lock (stale locks of dead pids are taken over), clears torn staging files, streams machine, state, cursors and clock into the compact tables, recovers the clock from the own head and queues every store winner the tree does not hold yet. */
+ export async function openReplicaV1(options:ReplicaOptionsV1,sink:ReplicaSinkV1=()=>{},signal?:AbortSignal):Promise<ReplicaV1>{
+  const settings=settle(options),paths=localPathsV1(settings.worktree),later:ReplicaCatchUpV1[]=[];
++ if(!await storeAdmitsV1(settings.storeRoot))throw Error(protocolRefusalV1());
+  let stalled:string|undefined,probed=false;
+  const store=async<T>(step:string,work:()=>Promise<T>):Promise<T>=>{
+   if(stalled!==undefined)throw new StoreStalledV1();
+@@ -2256,9 +2265,9 @@
+  const wanted:string[]=[],contents=new Map<string,string>();
+  for(const [index,item] of prepared.entries()){
+   const {entry,current}=slice[index]!,head=replica.manifest.get(entry.path);
+-  if(item===undefined||item.touch||item.sha256===undefined||entry.kind==="link"||entry.path.startsWith(".git/")||entry.path.startsWith(".cache/f/")||sealed(entry.path))continue;
++  if(item===undefined||item.touch||entry.kind!=="link"&&item.sha256===undefined||entry.path.startsWith(".git/")||entry.path.startsWith(".cache/f/")||sealed(entry.path))continue;
+   if(current?.operation==="put"&&current.unverified!==true)continue;
+-  if(head===undefined||head.operation==="delete"){wanted.push(entry.path);contents.set(entry.path,item.sha256);}
++  if(head===undefined||head.operation==="delete"){wanted.push(entry.path);if(entry.kind!=="link")contents.set(entry.path,item.sha256!);}
+  }
+  const heads=new Map<string,StoreHeadV1>();
+  if(wanted.length===0)return heads;
+@@ -2267,7 +2276,7 @@
+   const rows=journals.get(path);if(rows===undefined||rows.length===0)continue;
+   const newest=rows[rows.length-1]!;
+   let full:FleetManifestEntryV1|undefined;
+-  if(newest[1]!==null&&replica.manifest.get(path)===undefined){
++  if(newest[1]!==null&&contents.has(path)&&replica.manifest.get(path)===undefined){
+    const found=(await blindOutcomesV1(replica.settings.storeRoot,[{path,sha256:contents.get(path)!,base:null,executable:null}],signal)).get(path)?.head;
+    if(found!==null&&found!==undefined)full={hlc:found.hlc,operation:"put",sha256:found.sha256,bytes:found.bytes,executable:found.executable};
+   }
+@@ -2589,6 +2598,7 @@
+  const skipped:Record<string,number>={},retry:AuthorityRequestV1[]=[];
+  let republished=0;
+  if(requests.length===0)return {republished,skipped,retry};
++ if(!await syncEnabledV1(replica.settings.worktree)||!await admittedV1(replica))return {republished,skipped,retry:[...requests]};
+  if(publishGroundV1(replica)!=="ok"||rebaselineActiveV1(replica)||!await stateReady(replica))return {republished,skipped,retry:[...requests]};
+  const {worktree,storeRoot,originId}=replica.settings,kinds=await fleetReadsKindV1(storeRoot,originId),events:FleetEventV1[]=[],updates:[string,StateEntry][]=[],pending:AuthorityRequestV1[]=[];
+  for(const request of requests){
+@@ -2615,6 +2625,7 @@
+  if(events.length===0)return {republished,skipped,retry};
+  try{
+   await ensureHome(replica);
++  if(!await syncEnabledV1(replica.settings.worktree))return {republished:0,skipped,retry:[...requests]};
+   const outbound=await appendEventsV1(storeRoot,originId,events,journalRepair(replica));
+   recordOutboundHead(replica,outbound);
+   for(const event of events)track(replica,event);
+@@ -2671,6 +2682,7 @@
+ }
+ 
+ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:readonly string[],walked?:WalkV1,flat?:readonly string[],cold?:boolean,large?:LargePublishV1,durableHint=false,onlyNewPaths=false):Promise<PublishResultV1>{
++ if(!await syncEnabledV1(replica.settings.worktree)||!await admittedV1(replica))return {scanned:0,published:0,deleted:0,touched:0,bytes:0,retry:paths??[]};
+  await liftResyncV1(replica);
+  const held=():PublishResultV1=>({scanned:0,published:0,deleted:0,touched:0,bytes:0,retry:paths??[]});
+  if(!rebaselineActiveV1(replica)&&await registerLagV1(replica,signal)==="lagging"){
+@@ -2826,7 +2838,7 @@
+  };
+  while(cursor<order.length){
+   signal?.throwIfAborted();
+-  if(cursor>0&&performance.now()-roundStarted>replica.settings.roundMilliseconds){for(;cursor<order.length;cursor++)retry.push(found.at(order[cursor]!).path);break;}
++  if(!await syncEnabledV1(replica.settings.worktree)||cursor>0&&performance.now()-roundStarted>replica.settings.roundMilliseconds){for(;cursor<order.length;cursor++)retry.push(found.at(order[cursor]!).path);break;}
+   const slice:Job[]=[];
+   while(cursor<order.length&&slice.length<chunkSize){
+    const entry=found.at(order[cursor++]!);
+@@ -3043,6 +3055,14 @@
+      }
+     }
+    }
++   if(entry.kind==="link"&&(current===undefined||"unverified" in current&&current.unverified===true)){
++    const applied=replica.manifest.get(entry.path),head=applied??storeHeads.get(entry.path),live=applied===undefined?head!==undefined&&"sha256" in head&&head.sha256!==null:applied.operation!=="delete"&&!(applied.operation==="link"&&applied.target===entry.target);
++    if(live&&parseHlcV1(head!.hlc).originId!==replica.settings.originId){
++     retry.push(entry.path);
++     noteOnce(replica,`held-back:${entry.path}:link:blind`,{event:"held-back",path:entry.path,reason:"publish-blind-put",hlc:head!.hlc,message:`${entry.path}: a link without a base over the head of another origin is not published / ${entry.path}: ein Link ohne Basis über dem Stand eines anderen Ursprungs wird nicht veröffentlicht`});
++     return;
++    }
++   }
+    const hlc=mint(replica);
+    if(paths!==undefined&&cold!==true)replica.latency.publish(seenMs-entry.mtimeMs);
+    noted.push(entry.path);
+@@ -3058,8 +3078,10 @@
+     bytes+=item.bytes!;
+    }
+   });
++  if(!await syncEnabledV1(replica.settings.worktree)){retry.push(...slice.map(job=>job.entry.path));for(;cursor<order.length;cursor++)retry.push(found.at(order[cursor]!).path);break;}
++  const off=async():Promise<boolean>=>!await syncEnabledV1(replica.settings.worktree);
+   await phased(replica,"publish:acts",async()=>{
+-  for(const [path,sha,head,decided] of deleteHolds){const outcome=await holdOverDeleteV1(replica,path,sha,head,decided);if(outcome!=="held")retry.push(path);}
++  for(const [path,sha,head,decided] of deleteHolds){if(await off()){retry.push(path);continue;}const outcome=await holdOverDeleteV1(replica,path,sha,head,decided);if(outcome!=="held")retry.push(path);}
+   deleteHolds.length=0;
+   for(const row of overrides){
+    try{await recordConflictStoredV1({directory:replica.paths.directory,storeRoot:replica.settings.storeRoot,originId:replica.settings.originId,now:replica.settings.now},{path:row.path,loserOrigin:parseHlcV1(row.head.hlc).originId,loserSha256:row.head.sha256!,loserBytes:row.head.bytes??0,winnerOrigin:replica.settings.originId,winnerHlc:row.hlc,winnerOperation:"put",winnerSha256:row.sha256,baseSha256:row.base,reason:"clash",losing:{file:blobPathV1(replica.settings.storeRoot,row.head.sha256!)}});}
+@@ -3070,12 +3092,13 @@
+    }
+   }
+   overrides.length=0;
+-  for(const [path,verdict,sha] of echoActs)await echoActOn(replica,path,verdict,sha);
++  const unkept=new Set<string>(),guarded=async(path:string,act:()=>Promise<void>):Promise<void>=>{if(await off()){unkept.add(path);return;}try{await act();}catch(error){if(!(error instanceof KeptCopyFailedV1))throw error;unkept.add(path);}};
++  for(const [path,verdict,sha] of echoActs)await guarded(path,()=>echoActOn(replica,path,verdict,sha));
+   echoActs.length=0;
+-  const unkept=new Set<string>(),guarded=async(path:string,act:()=>Promise<void>):Promise<void>=>{try{await act();}catch(error){if(!(error instanceof KeptCopyFailedV1))throw error;unkept.add(path);}};
+   for(const [path,sha,base,headSha] of staleActs)await guarded(path,()=>staleBaseActOn(replica,path,sha,base,headSha));
+   staleActs.length=0;
+   for(const [path,sha,head,decided,kind] of holdActs){
++   if(await off()){unkept.add(path);continue;}
+    const outcome=await holdKeptEditV1(replica,path,sha,head,decided,kind);
+    if(outcome!=="replaced")retry.push(path);
+    if(outcome==="kept-failed")unkept.add(path);
+@@ -3083,14 +3106,14 @@
+   holdActs.length=0;
+   for(const [path,merged,head,sha,base,decided] of mergeActs)await guarded(path,async()=>{if(await mergeActOnV1(replica,path,merged,head,sha,base,decided)==="changed")retry.push(path);});
+   mergeActs.length=0;
+-  for(const [path,hlc] of discards)await rebaselineDiscardV1(replica,path,hlc);
++  for(const [path,hlc] of discards)await guarded(path,()=>rebaselineDiscardV1(replica,path,hlc));
+   discards.length=0;
+   for(let at=updates.length-1;at>=0;at--)if(unkept.has(updates[at]![0]))updates.splice(at,1);
+   retry.push(...unkept);
+   });
+   const blind=await historyHeldV1(replica,events,unjudged,signal);
+   await showPendingV1(replica);
+-  if(events.length>0&&(blind||changeSetHeldV1(replica,events))){
++  if(events.length>0&&(blind||await off()||changeSetHeldV1(replica,events))){
+    retry.push(...deletions);deletions.length=0;
+    for(const [path,,fresh] of updates)if(fresh)retry.push(path);
+    updates.splice(0,updates.length,...updates.filter(update=>!update[2]));
+@@ -3106,13 +3129,20 @@
+      events.push(...merged);
+     }
+     if(await fleetReadsSetsV1(storeRoot,originId))events.splice(0,events.length,...markSetsV1(events));
+-    const head=await phased(replica,"publish:append",()=>appendEventsV1(storeRoot,originId,events,journalRepair(replica)));
+-    recordOutboundHead(replica,head);
++    if(await off()){
++     retry.push(...merged.map(event=>event.path));deletions.length=0;
++     for(const [path,,fresh] of updates)if(fresh)retry.push(path);
++     updates.splice(0,updates.length,...updates.filter(update=>!update[2]));
++     events.length=0;merged.length=0;
++    }else{
++     const head=await phased(replica,"publish:append",()=>appendEventsV1(storeRoot,originId,events,journalRepair(replica)));
++     recordOutboundHead(replica,head);
++    }
+     for(const event of events)track(replica,event);
+     published+=events.length-merged.length;
+     for(const event of merged){setFile(replica,event.path,{hlc:event.hlc,operation:"delete",mtimeMs:0,unverified:true as const});replica.manifest.set(event.path,{hlc:event.hlc,operation:"delete"});noted.push(event.path);}
+     deleted+=merged.length;
+-    if(merged.length>0){deletions.length=0;for(const dir of new Set(merged.map(event=>dirname(absolute(worktree,event.path)))))await prune(replica,dir);}
++    if(merged.length>0&&!await off()){deletions.length=0;for(const dir of new Set(merged.map(event=>dirname(absolute(worktree,event.path)))))await prune(replica,dir);}
+    }catch(error){
+     if(!sharing(error))throw error;
+     if(merged.length>0){retry.push(...merged.map(event=>event.path));deletions.length=0;}
+@@ -3124,7 +3154,7 @@
+   for(const [path,state,fresh] of updates){
+    setFile(replica,path,state);if(fresh)replica.manifest.set(path,plain(state));
+   }
+-  for(const path of chmods)await chmod(absolute(replica.settings.worktree,path),0o755).catch(error=>{if(!gone(error))throw error;});
++  for(const path of await syncEnabledV1(replica.settings.worktree)?chmods:[])await chmod(absolute(replica.settings.worktree,path),0o755).catch(error=>{if(!gone(error))throw error;});
+   activityV1("persist");
+   await phased(replica,"publish:persist",()=>persist(replica,false));
+   if(++rounds%8===0){activityV1("settle");settleHeap();}
+@@ -3135,6 +3165,7 @@
+  await showPendingV1(replica);
+  for(let start=0;start<deletions.length;start+=chunkSize*2){
+   signal?.throwIfAborted();
++  if(!await syncEnabledV1(replica.settings.worktree)){retry.push(...deletions.slice(start));break;}
+   const slice=deletions.slice(start,start+chunkSize*2),events:FleetEventV1[]=[];
+   for(const path of slice){
+    const current=replica.files.get(path)!,hlc=mint(replica);
+@@ -3142,7 +3173,7 @@
+   }
+   if(changeSetHeldV1(replica,events)){retry.push(...slice);continue;}
+   let head:FleetHeadV1;
+-  try{await phased(replica,"publish:home",()=>ensureHome(replica));if(await fleetReadsSetsV1(storeRoot,originId))events.splice(0,events.length,...markSetsV1(events));head=await phased(replica,"publish:append",()=>appendEventsV1(storeRoot,originId,events,journalRepair(replica)));}
++  try{await phased(replica,"publish:home",()=>ensureHome(replica));if(await fleetReadsSetsV1(storeRoot,originId))events.splice(0,events.length,...markSetsV1(events));if(!await syncEnabledV1(replica.settings.worktree)){retry.push(...slice);continue;}head=await phased(replica,"publish:append",()=>appendEventsV1(storeRoot,originId,events,journalRepair(replica)));}
+   catch(error){
+    if(!sharing(error))throw error;
+    retry.push(...slice);noteOnce(replica,`blocked:journal:${code(error)}`,{event:"blocked",reason:code(error)});
+@@ -3152,7 +3183,7 @@
+   for(const event of events)track(replica,event);
+   for(const event of events){setFile(replica,event.path,{hlc:event.hlc,operation:"delete",mtimeMs:0,unverified:true as const});replica.manifest.set(event.path,{hlc:event.hlc,operation:"delete"});noted.push(event.path);}
+   deleted+=events.length;
+-  for(const dir of new Set(events.map(event=>dirname(absolute(worktree,event.path)))))await prune(replica,dir);
++  if(await syncEnabledV1(replica.settings.worktree))for(const dir of new Set(events.map(event=>dirname(absolute(worktree,event.path)))))await prune(replica,dir);
+  }
+  replica.hot.noteMany(noted,noted.length,replica.settings.now());
+  noteClaimsV1(replica,"published",noted);
+@@ -3444,10 +3475,10 @@
+  const taken=items.length;
+  verifiedDirectories(replica).clear();
+  const kept:string[]=[],appliedPaths:string[]=[];
+- await phased(replica,"apply:resolutions",()=>tendResolutionsV1(replica)).catch(error=>{if(signal?.aborted)throw error;noteOnce(replica,`error:resolve:${messageOf(error)}`,{event:"error",stage:"resolve",message:messageOf(error)});});
++ if(await syncEnabledV1(replica.settings.worktree))await phased(replica,"apply:resolutions",()=>tendResolutionsV1(replica)).catch(error=>{if(signal?.aborted)throw error;noteOnce(replica,`error:resolve:${messageOf(error)}`,{event:"error",stage:"resolve",message:messageOf(error)});});
+  try{items=Int32Array.from(await phased(replica,"apply:sets",()=>gateSetsV1(replica,[...items],signal,inboundHolds.get(replica)?.pending()===true?(inboundHolds.get(replica)?.sliceMilliseconds??0)>0?"one":"all":"none")));}
+  catch(error){if(signal?.aborted)throw error;noteOnce(replica,`error:sets:${messageOf(error)}`,{event:"error",stage:"sets",message:messageOf(error)});}
+- try{items=await phased(replica,"apply:clashes",()=>settleClashes(replica,items));}
++ try{if(await syncEnabledV1(replica.settings.worktree))items=await phased(replica,"apply:clashes",()=>settleClashes(replica,items));}
+  catch(error){if(signal?.aborted)throw error;noteOnce(replica,`error:clash:${messageOf(error)}`,{event:"error",stage:"clash",message:messageOf(error)});}
+  const stageInputs={removals:[] as number[],creations:[] as number[]},worktree={removals:[] as number[],creations:[] as number[]},later:number[]=[],otherObjects:number[]=[];
+  const worktreeRetries:{id:number;due:number;deleted:boolean}[]=[];
+@@ -3478,6 +3509,7 @@
+  const attempt=(incomingWorktree:boolean)=>async(id:number):Promise<void>=>{
+   if(stage===undefined&&begun++>0&&performance.now()-turnStarted>replica.settings.applyMilliseconds){cut=true;return;}
+   if(incomingWorktree&&hold!==undefined&&inboundYieldsV1(performance.now()-turnStarted,inboundSliceV1(replica.queue.size,hold.sliceMilliseconds),hold.pending()))return;
++  if(!await syncEnabledV1(replica.settings.worktree))return;
+   const path=replica.book.name(id),entry=replica.manifest.entryAt(id),cool=cooling.get(replica)??new Map<string,QueueCooldown>(),prior=cool.get(path),wait=prior?.hlc===entry.hlc&&prior.operation===entry.operation?prior:undefined;
+   cooling.set(replica,cool);
+   if(wait!==undefined&&replica.settings.now()<wait.until)return;
+@@ -4284,10 +4316,13 @@
+  const {storeRoot,originId}=replica.settings;
+  try{
+   signal?.throwIfAborted();
++  if(!await syncEnabledV1(replica.settings.worktree)||!await admittedV1(replica))return {events:0,applied:0,dropped:0,kept:0,queued:replica.queue.size};
+   await phased(replica,"follow:ignore",()=>refreshIgnore(replica));
+   const origins=(await phased(replica,"follow:origins",()=>reuse?originsOf(replica):listOriginsV1(storeRoot))).filter(origin=>origin!==originId),heads=await phased(replica,"follow:heads",()=>followHeads(replica,origins,signal));
+   pinAuthorHead(replica,heads);
+   await phased(replica,"follow:jump",()=>jumpIfFar(replica,heads));
++  const off=async():Promise<boolean>=>!await syncEnabledV1(replica.settings.worktree);
++  if(await off())return {events:0,applied:0,dropped:0,kept:0,queued:replica.queue.size};
+   await phased(replica,"follow:release",()=>drainReleases(replica));
+   await phased(replica,"follow:absent",()=>reconcileAbsentV1(replica));
+   while(await phased(replica,"follow:quarantine",()=>settleQuarantineV1(replica,(origin,held)=>{ingest(replica,origin,held);})));
+@@ -4301,6 +4336,7 @@
+     if(!slice.more||replica.queue.has(".gitignore")||Date.now()-round>=followBudgetMilliseconds)break;
+    }
+    events+=sliced;
++   if(await off())break;
+    const result=await phased(replica,"follow:apply",()=>applyQueue(replica,signal));
+    applied+=result.applied;dropped+=result.dropped;kept.push(...result.kept);
+    if(!followDrainDueV1({elapsedMilliseconds:Date.now()-drainFrom,saturated:result.full,moreEvents:more,progressed:sliced+result.applied+result.dropped>0,localPending:hold?.pending()===true&&Date.now()-drainFrom>=inboundSliceV1(replica.queue.size,hold.sliceMilliseconds)}))break;
+@@ -4604,7 +4640,7 @@
+   drift.at=now+drift.wait;
+   return fields;
+  };
+- const switchOn=cached(slow,async()=>await syncEnabledV1(settings.worktree)&&await readParkV1(settings.storeRoot,settings.originId)===undefined),reachable=cached(slow,()=>guard.reachable()),retirement=cached(slow*2,()=>readRetirementV1(settings.storeRoot,settings.originId)),retirementWatch=cached(RETIREMENT_POLICY_V1.watchEveryMilliseconds,async()=>{for(const origin of await liftDrainedRetirementsV1(settings.storeRoot,settings.originId,settings.now()))replica.say({event:"sync",reason:"retirement-lifted",origin,message:`the retirement of ${origin} is lifted: it drained its queue on code with the older-copy check; it is on probation / die Stilllegung von ${origin} ist aufgehoben: er hat seine Warteschlange auf Code mit Älteres-Exemplar-Prüfung abgebaut; er steht unter Bewährung`});}),restartAsked=cached(slow,()=>readRestartV1(settings.storeRoot,settings.originId)),repairAsked=cached(slow,()=>repairRequestedV1(settings.worktree));
++ const switchOn=cached(slow,async()=>await syncEnabledV1(settings.worktree)&&await admittedV1(replica)&&await readParkV1(settings.storeRoot,settings.originId)===undefined),reachable=cached(slow,()=>guard.reachable()),retirement=cached(slow*2,()=>readRetirementV1(settings.storeRoot,settings.originId)),retirementWatch=cached(RETIREMENT_POLICY_V1.watchEveryMilliseconds,async()=>{for(const origin of await liftDrainedRetirementsV1(settings.storeRoot,settings.originId,settings.now()))replica.say({event:"sync",reason:"retirement-lifted",origin,message:`the retirement of ${origin} is lifted: it drained its queue on code with the older-copy check; it is on probation / die Stilllegung von ${origin} ist aufgehoben: er hat seine Warteschlange auf Code mit Älteres-Exemplar-Prüfung abgebaut; er steht unter Bewährung`});}),restartAsked=cached(slow,()=>readRestartV1(settings.storeRoot,settings.originId)),repairAsked=cached(slow,()=>repairRequestedV1(settings.worktree));
+  let everUp=false;
+  const down=()=>{large.reset();if(!outage){outage=true;outageSince=settings.now();replica.say({event:"store-unreachable",path:settings.storeRoot,reason:everUp?guard.state():"waiting-for-mount",...storeAccessSeenV1(settings.storeRoot)===undefined?{}:{message:storeAccessSeenV1(settings.storeRoot)}});}};
+  let verifying:Promise<void>|undefined;
+@@ -4714,7 +4750,7 @@
+   const digest=attester.running();
+   const turn=await shareStore.turn(async aborted=>{
+    const progress={signal:aborted,beat:shareStore.beat};
+-   const result=await publishCodeSnapshotV1({root:settings.worktree,store:settings.storeRoot,digest,originId:settings.originId},progress);
++   const result=await whileSyncOnV1(settings.worktree,aborted,signal=>publishCodeSnapshotV1({root:settings.worktree,store:settings.storeRoot,digest,originId:settings.originId},{signal,beat:shareStore.beat}));
+    if(!result.published&&result.reason!=="present")return result.reason;
+    const live=new Set(Object.values(await readAttestationsV1(settings.storeRoot)).map(item=>item.code));
+    live.add(digest);
+@@ -5063,7 +5099,7 @@
+     if(!daemonReaping&&wall-daemonReapAt>=HELPER_REAPING_V1.checkMilliseconds&&process.platform!=="win32"){daemonReapAt=wall;daemonReaping=true;void reapHelperDaemonsV1({ports:systemHelperReapPortsV1(),signal}).then(pass=>{for(const row of pass.reaped)replica.say({event:"repaired",stage:"git",path:row.repo,count:row.pid,reason:`fsmonitor-${row.reason}`});}).catch(()=>{}).finally(()=>{daemonReaping=false;});}
+     if(wall-memoryState.at>=schema.definitions.MemoryBudget.const.sampleMilliseconds&&!memoryState.sampling){memoryState.at=wall;memoryState.sampling=true;void reviewMemoryV1(replica,memoryState).finally(()=>{memoryState.sampling=false;});}
+     if(wall-maintainedAt>=maintenanceMilliseconds){maintainedAt=wall;await publishWhile(()=>maintain(replica,options).catch(()=>{}));}
+-    if(!shared&&!sharing&&wall>=nextShareAt&&guard.state()==="ok"&&shareStore.state()==="ok"&&attester.running()!==""&&!parked&&(codeSharingQuietV1(replica.failures.summary(),wall,publishAfter)||wall-bootWall>=120_000&&await codeSnapshotStaleV1(settings.storeRoot,wall).catch(()=>false))){
++    if(!shared&&!sharing&&wall>=nextShareAt&&guard.state()==="ok"&&shareStore.state()==="ok"&&attester.running()!==""&&syncOn&&!parked&&(codeSharingQuietV1(replica.failures.summary(),wall,publishAfter)||wall-bootWall>=120_000&&await codeSnapshotStaleV1(settings.storeRoot,wall).catch(()=>false))){
+      sharing=true;
+      void shareCode().then(complete=>{shared=complete;},()=>{}).finally(()=>{sharing=false;nextShareAt=Date.now()+shareRetry;});
+     }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐍️floor.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐍️floor.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐍️floor.py	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐍️floor.py	2026-12-23 00:31:41
+@@ -0,0 +1,26 @@
++"""📶️ Independent oracle of the protocol floor of a store (`🧫️fixtures/📶️floor.json`), from the rule alone: no file admits every build, a closed `{version:1, protocol:N}` admits builds from N on, anything else admits nobody."""
++
++import json
++import sys
++from pathlib import Path
++
++
++def floor(text):
++    if text is None:
++        return 0
++    try:
++        value = json.loads(text)
++    except ValueError:
++        return None
++    closed = isinstance(value, dict) and set(value) == {"version", "protocol"} and value["version"] == 1 and type(value["protocol"]) is int and value["protocol"] >= 1
++    return value["protocol"] if closed else None
++
++
++fixture = json.loads((Path(__file__).parent / "🧫️fixtures" / "📶️floor.json").read_text(encoding="utf-8"))
++verdicts = []
++for row in fixture["rows"]:
++    lowest = floor(row["text"])
++    admitted = lowest is not None and row["protocol"] >= lowest
++    verdicts.append({"name": row["name"], "admitted": admitted, "raised": row["protocol"] if admitted else None})
++print(json.dumps(verdicts))
++sys.stdout.flush()
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐍️stalled-sets.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐍️stalled-sets.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐍️stalled-sets.py	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐍️stalled-sets.py	2026-12-23 00:31:41
+@@ -0,0 +1,20 @@
++"""🧱️ Independent oracle of the release of a change set with missing members (`🧫️fixtures/🧱️stalled-sets.json`), from the rule alone: stalled from 300 s, escalated from 60 s; a retired or withdrawing origin lets an escalated set go, a person only a stalled one."""
++
++import json
++import sys
++from pathlib import Path
++
++
++def judge(row):
++    missing = row["size"] - row["blobs"] - row["replaced"]
++    if missing == 0:
++        return "released", False
++    age, record = row["ageSeconds"], row["record"]
++    if age >= 60 and record in ("retired", "withdrawn") or age >= 300 and record == "person":
++        return "released", False
++    return "held", age >= 300
++
++
++fixture = json.loads((Path(__file__).parent / "🧫️fixtures" / "🧱️stalled-sets.json").read_text(encoding="utf-8"))
++print(json.dumps([{"name": row["name"], "outcome": judge(row)[0], "listed": judge(row)[1]} for row in fixture["rows"]]))
++sys.stdout.flush()
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐍️switch-commands.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐍️switch-commands.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐍️switch-commands.py	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🐍️switch-commands.py	2026-12-23 00:31:41
+@@ -0,0 +1,35 @@
++"""🔌️ Independent oracle of the arguments of `replica sync` (`🧫️fixtures/🔌️switch-commands.json`), from the rule alone: exactly one of --on and --off, --intent only with --off and one of two words, --on removes the switch file."""
++
++import argparse
++import json
++import sys
++from pathlib import Path
++
++
++class Refused(Exception):
++    pass
++
++
++class Parser(argparse.ArgumentParser):
++    def error(self, message):
++        raise Refused(message)
++
++
++def judge(args):
++    parser = Parser(add_help=False, allow_abbrev=False)
++    side = parser.add_mutually_exclusive_group(required=True)
++    side.add_argument("--on", action="store_true")
++    side.add_argument("--off", action="store_true")
++    parser.add_argument("--intent", choices=("deliberate", "temporary"))
++    try:
++        read = parser.parse_args(args)
++        if read.on and read.intent:
++            raise Refused("intent with on")
++    except Refused:
++        return True, None
++    return False, None if read.on else {"version": 1, "enabled": False, "intent": read.intent or "deliberate"}
++
++
++fixture = json.loads((Path(__file__).parent / "🧫️fixtures" / "🔌️switch-commands.json").read_text(encoding="utf-8"))
++print(json.dumps([{"args": row["args"], "error": judge(row["args"])[0], "file": judge(row["args"])[1]} for row in fixture["rows"]]))
++sys.stdout.flush()
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/📶️floor.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/📶️floor.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/📶️floor.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/📶️floor.ts	2026-12-23 00:31:41
+@@ -0,0 +1,72 @@
++/** 📶️ Contract: a store states the lowest protocol that may take part; a build below it publishes nothing, applies nothing and says so in English and German; only the explicit step of switching on raises it.
++ * @see ./🧫️fixtures/📶️floor.json */
++import {afterAll,expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {appendEventsV1,formatHlcV1,readHeadV1,writeBlobV1} from "../../📒️journal/🟦️.ts";
++import {runReplicaCommandV1} from "../⌨️command/🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,type ReplicaEventV1} from "../🟦️.ts";
++import {protocolAdmitsV1,raiseProtocolFloorV1,REPLICA_PROTOCOL_V1,storeAdmitsV1} from "../📶️protocol/🟦️.ts";
++import vectors from "./🧫️fixtures/📶️floor.json" with {type:"json"};
++
++const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-floor-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const floorOf=(store:string):string=>join(store,"v1","floor.json");
++const state=(store:string,text:string):void=>{mkdirSync(join(store,"v1"),{recursive:true});writeFileSync(floorOf(store),text);};
++const above=JSON.stringify({version:1,protocol:REPLICA_PROTOCOL_V1+1});
++
++test("the python oracle judges every row as the vectors do",()=>{
++ const run=Bun.spawnSync(["/usr/bin/python3","-B",join(import.meta.dirname,"🐍️floor.py")],{stdout:"pipe",stderr:"pipe"});
++ expect(run.stderr.toString()).toBe("");
++ expect(JSON.parse(run.stdout.toString())).toEqual(vectors.rows.map(row=>({name:row.name,admitted:row.admitted,raised:row.raised})));
++});
++
++for(const row of vectors.rows)test(row.name,async()=>{
++ const store=temp("store");
++ if(row.text!==null)state(store,row.text);
++ expect(protocolAdmitsV1(row.protocol,row.text)).toBe(row.admitted);
++ expect(await storeAdmitsV1(store,row.protocol)).toBe(row.admitted);
++ if(row.raised===null){await expect(raiseProtocolFloorV1(store,row.protocol)).rejects.toThrow(" / ");expect(readFileSync(floorOf(store),"utf8")).toBe(row.text!);}
++ else{expect(await raiseProtocolFloorV1(store,row.protocol)).toBe(row.raised);expect(JSON.parse(readFileSync(floorOf(store),"utf8"))).toEqual({version:1,protocol:row.raised});}
++});
++
++const options=(tree:string,store:string)=>({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()});
++async function theirs(store:string):Promise<void>{
++ const source=join(temp("blobs"),"blob"),text="theirs\n",sha=createHash("sha256").update(text).digest("hex");writeFileSync(source,text);await writeBlobV1(store,"good",sha,source);
++ await appendEventsV1(store,"good",[{version:1,hlc:formatHlcV1({ms:Date.now()-5_000,counter:0},"good"),operation:"put",path:"theirs.txt",sha256:sha,bytes:text.length,executable:false,base:null}]);
++}
++
++test("a build below the floor does not open, and says why in both languages",async()=>{
++ const store=temp("store"),tree=temp("tree");state(store,above);
++ await expect(openReplicaV1(options(tree,store))).rejects.toThrow(/lowest protocol.*\/.*kleinsten Protokoll/u);
++ expect(existsSync(join(store,"v1","origins","c"))).toBe(false);
++});
++
++test("a floor raised under a running replica stops publishing and applying at its next round, and it says so",async()=>{
++ const store=temp("store"),tree=temp("tree"),said:ReplicaEventV1[]=[];
++ const replica=await openReplicaV1(options(tree,store),event=>said.push(event));
++ try{
++  await theirs(store);state(store,above);
++  writeFileSync(join(tree,"mine.txt"),"mine\n");
++  expect((await publishOnceV1(replica)).published).toBe(0);
++  expect((await followOnceV1(replica)).applied).toBe(0);
++  expect(existsSync(join(tree,"theirs.txt"))).toBe(false);
++  expect(await readHeadV1(store,"c")).toBeUndefined();
++  const refusals=said.filter(event=>event.event==="refused"&&event.reason==="protocol-floor");
++  expect(refusals.length).toBe(1);
++  expect(refusals[0]!.message).toMatch(/lowest protocol.*\/.*kleinsten Protokoll/u);
++ }finally{await closeReplicaV1(replica);}
++});
++
++test("switching on raises the floor only when it is asked to",async()=>{
++ const store=temp("store"),tree=temp("tree");
++ mkdirSync(join(tree,".cache","f"),{recursive:true});writeFileSync(join(tree,".cache","f","machine.json"),JSON.stringify({version:1,originId:"c",groupId:"g1",storeRoot:store}));
++ const run=async(args:readonly string[])=>runReplicaCommandV1(["sync",...args,"--worktree",tree,"--language","en"],{root:tree,environment:{},signal:new AbortController().signal,write:()=>{},notice:()=>{}});
++ await run(["--on"]);
++ expect(existsSync(floorOf(store))).toBe(false);
++ await expect(run(["--off","--require-this-protocol"])).rejects.toThrow();
++ await run(["--on","--require-this-protocol"]);
++ expect(JSON.parse(readFileSync(floorOf(store),"utf8"))).toEqual({version:1,protocol:REPLICA_PROTOCOL_V1});
++});
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔌️switch-commands.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔌️switch-commands.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔌️switch-commands.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔌️switch-commands.ts	2026-12-23 00:31:41
+@@ -0,0 +1,27 @@
++/** 🔌️ Contract: `repo replica sync --off --intent deliberate` and `sync --on` as the TypeScript command reads them, and the switch file each leaves in a worktree of its own.
++ * @see ./🧫️fixtures/🔌️switch-commands.json */
++import {afterAll,expect,test} from "bun:test";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {runReplicaCommandV1} from "../⌨️command/🟦️.ts";
++import vectors from "./🧫️fixtures/🔌️switch-commands.json" with {type:"json"};
++
++const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-switch-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++
++for(const row of vectors.rows)test(`sync ${row.args.join(" ")||"(no flag)"}${row.machine?"":" without machine.json"}`,async()=>{
++ const tree=temp("tree"),state=join(tree,".cache","f"),file=join(state,"sync.json");
++ mkdirSync(state,{recursive:true});
++ if(row.machine)writeFileSync(join(state,"machine.json"),JSON.stringify({version:1,originId:"c",groupId:"g1",storeRoot:temp("store")}));
++ if(row.before!==null)writeFileSync(file,row.before);
++ const run=runReplicaCommandV1(["sync",...row.args,"--worktree",tree,"--language","en"],{root:tree,environment:{},signal:new AbortController().signal,write:()=>{},notice:()=>{}});
++ if(row.error)await expect(run).rejects.toThrow();else expect((await run).exitCode).toBe(0);
++ expect(existsSync(file)?JSON.parse(readFileSync(file,"utf8")):null).toEqual(row.error?row.before===null?null:JSON.parse(row.before):row.file);
++});
++
++test("the python oracle reads every row as the vectors do",()=>{
++ const run=Bun.spawnSync(["/usr/bin/python3","-B",join(import.meta.dirname,"🐍️switch-commands.py")],{stdout:"pipe",stderr:"pipe"});
++ expect(run.stderr.toString()).toBe("");
++ expect(JSON.parse(run.stdout.toString())).toEqual(vectors.rows.map(row=>({args:row.args,error:row.error,file:row.file})));
++});
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🕳️unknown-base.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🕳️unknown-base.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🕳️unknown-base.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🕳️unknown-base.ts	2026-12-23 00:31:41
+@@ -0,0 +1,48 @@
++/** 🕳️ Contract: a put whose base is unknown never publishes over a live head of another machine, on every publish path of the replica: the named paths, the full walk and the walk of new paths of a retired replica.
++ * @see ./🧫️fixtures/🕳️unknown-base.json */
++import {afterAll,expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {appendEventsV1,formatHlcV1,readHeadV1,writeBlobV1} from "../../📒️journal/🟦️.ts";
++import {closeReplicaV1,openReplicaV1,plain,publishNewPathsV1,publishOnceV1,refreshV1,setFile,type ReplicaV1} from "../🟦️.ts";
++import {dropBlindJournalV1} from "../🕳️blind-journal/🟦️.ts";
++import vectors from "./🧫️fixtures/🕳️unknown-base.json" with {type:"json"};
++
++const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-unknown-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const sha=(text:string):string=>createHash("sha256").update(text).digest("hex"),path=vectors.path;
++
++const roads:Readonly<Record<string,(replica:ReplicaV1)=>Promise<{published:number}>>>={
++ "named paths":replica=>publishOnceV1(replica,undefined,[path]),
++ "full walk":replica=>publishOnceV1(replica),
++ "new paths only":replica=>publishNewPathsV1(replica),
++};
++
++for(const row of vectors.rows)for(const [road,publish] of Object.entries(roads))
++ test(`${row.name}, ${road}`,async()=>{
++  const store=temp("store"),source=temp("blobs"),tree=temp("tree"),now=Date.now();
++  const blob=join(source,sha(vectors.theirs));writeFileSync(blob,vectors.theirs);await writeBlobV1(store,row.headBy,sha(vectors.theirs),blob);
++  const append=()=>appendEventsV1(store,row.headBy,[{version:1,hlc:formatHlcV1({ms:now-20_000,counter:0},row.headBy),operation:"put",path,sha256:sha(vectors.theirs),bytes:vectors.theirs.length,executable:false,base:null}]);
++  if(row.manifest)await append();
++  const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()});
++  try{
++   if(row.manifest)await refreshV1(replica);else await append();
++   const id=replica.book.find(path);
++   if(id!==undefined){replica.queue.removeId(id);replica.files.clearId(id);}
++   const file=join(tree,path);mkdirSync(dirname(file),{recursive:true});
++   if(row.local==="link")symlinkSync("elsewhere.txt",file);
++   else{writeFileSync(file,vectors.mine);const at=(now+5_000)/1000;utimesSync(file,at,at);}
++   if(row.register==="unverified")setFile(replica,path,{...plain(replica.manifest.get(path)!),mtimeMs:0,unverified:true});
++   const before=(await readHeadV1(store,"c"))?.events??0;
++   await publish(replica);
++   expect(((await readHeadV1(store,"c"))?.events??0)-before).toBe(road==="new paths only"&&row.published===1?0:row.published);
++   if(row.published===0){
++    const lost=join(tree,".cache","f","lost");
++    const copies=existsSync(lost)?readdirSync(lost,{recursive:true}).map(name=>join(lost,String(name))).filter(name=>statSync(name).isFile()).map(name=>readFileSync(name,"utf8")):[];
++    const kept=row.local==="link"?existsSync(file)||readlinkSync(file)==="elsewhere.txt":readFileSync(file,"utf8")===vectors.mine||copies.includes(vectors.mine);
++    expect(kept).toBe(true);
++   }
++  }finally{await closeReplicaV1(replica);dropBlindJournalV1(store);}
++ },60_000);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚨️sync-bound.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚨️sync-bound.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚨️sync-bound.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚨️sync-bound.ts	2026-12-23 00:31:41
+@@ -0,0 +1,117 @@
++/** 🚨️ Contract: after sync is switched off no file of the shared tree is written and nothing is published later than the bound of `SyncSwitchPolicy`: the switch is thrown at the first effect of each operation and the time to its last write and last publication is measured.
++ * @see ./🧫️fixtures/🚨️sync-brake.json */
++import {afterAll,expect,test} from "bun:test";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {codeDigestV1} from "../../🩺️attest/🟦️.ts";
++import {storePathsV1} from "../../📒️journal/🟦️.ts";
++import {publishCodeSnapshotV1,sealCodeV1,storeCodeDirectoryV1} from "../../🛡️resilience/🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,setSyncEnabledV1,whileSyncOnV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
++import {joinV1,seedV1} from "../🧮️operations/🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import fixture from "./🧫️fixtures/🚨️sync-brake.json" with {type:"json"};
++
++const bound=fixture.bound,scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-bound-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++
++const options=(tree:string,store:string,originId:string):ReplicaOptionsV1=>({worktree:tree,storeRoot:store,originId,groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()});
++const write=(root:string,names:readonly string[],text:string):void=>{for(const name of names){mkdirSync(dirname(join(root,name)),{recursive:true});writeFileSync(join(root,name),`${text} ${name}\n`);}};
++const named=(count:number,prefix="f"):string[]=>Array.from({length:count},(_,index)=>`${prefix}/${index}.txt`);
++const events=(store:string,origin:string):{operation:string;path:string}[]=>{
++ const directory=join(storePathsV1(store).origins,origin,"segments");
++ return existsSync(directory)?readdirSync(directory).filter(name=>name.endsWith(".jsonl")).sort().flatMap(name=>readFileSync(join(directory,name),"utf8").split("\n").filter(Boolean).map(line=>JSON.parse(line) as {operation:string;path:string})):[];
++};
++const written=(store:string,origin:string):number=>{
++ const directory=join(storePathsV1(store).origins,origin,"segments");
++ return existsSync(directory)?Math.max(0,...readdirSync(directory).map(name=>statSync(join(directory,name)).mtimeMs)):0;
++};
++const changed=(tree:string,names:readonly string[]):number=>Math.max(0,...names.filter(name=>existsSync(join(tree,name))).map(name=>statSync(join(tree,name)).ctimeMs));
++
++async function thrown<T>(tree:string,first:()=>boolean,run:()=>Promise<T>):Promise<{at:number;result:T}>{
++ let at=0,done=false;
++ const watch=(async()=>{while(!done&&at===0){if(first()){await setSyncEnabledV1(tree,false);at=Date.now();}else await new Promise(next=>setImmediate(next));}})();
++ const result=await run();done=true;await watch;
++ expect(at).toBeGreaterThan(0);
++ return {at,result};
++}
++const within=(at:number,last:number):void=>{console.info(`last effect ${Math.max(0,Math.round(last-at))} ms after off`);expect(last-at).toBeLessThanOrEqual(bound.seconds*1000);};
++async function replica<T>(tree:string,store:string,origin:string,use:(open:ReplicaV1)=>Promise<T>):Promise<T>{
++ const open=await openReplicaV1(options(tree,store,origin));
++ try{return await use(open);}finally{await closeReplicaV1(open);}
++}
++
++test("the bound of the fixture is the bound of the replica policy",()=>{expect(schema.definitions.SyncSwitchPolicy.const.boundSeconds).toBe(bound.seconds);});
++
++for(const [name,paths] of [["a publish round",true],["a full walk",false]] as const)test(`${name} publishes nothing later than the bound`,async()=>{
++ const store=temp("store"),tree=temp("tree"),names=named(bound.publishFiles);
++ write(tree,names,"new");
++ await replica(tree,store,"c",async open=>{
++  const {at}=await thrown(tree,()=>events(store,"c").length>0,()=>paths?publishOnceV1(open,undefined,names):publishOnceV1(open));
++  within(at,written(store,"c"));
++  expect(events(store,"c").length).toBeLessThan(names.length);
++ });
++},120_000);
++
++test("deletions publish nothing later than the bound",async()=>{
++ const store=temp("store"),tree=temp("tree"),names=named(bound.deleteFiles);
++ write(tree,names,"old");
++ await replica(tree,store,"c",async open=>{
++  for(let turn=0;turn<20&&events(store,"c").length<names.length;turn++)await publishOnceV1(open);
++  expect(events(store,"c").length).toBe(names.length);
++  const gone=names.slice(0,bound.deleted);
++  for(const path of gone)rmSync(join(tree,path));
++  const deletes=():number=>events(store,"c").filter(event=>event.operation==="delete").length;
++  const {at}=await thrown(tree,()=>deletes()>0,()=>publishOnceV1(open,undefined,gone));
++  within(at,written(store,"c"));
++  expect(deletes()).toBeLessThan(gone.length);
++ });
++},180_000);
++
++test("an incoming round writes nothing later than the bound",async()=>{
++ const store=temp("store"),source=temp("source"),tree=temp("tree"),names=named(bound.incomingFiles);
++ write(source,names,"theirs");
++ await seedV1(options(source,store,"good"));
++ await replica(tree,store,"c",async open=>{
++  const landed=():number=>names.filter(name=>existsSync(join(tree,name))).length;
++  const {at}=await thrown(tree,()=>landed()>0,()=>followOnceV1(open));
++  within(at,changed(tree,names));
++  expect(landed()).toBeLessThan(names.length);
++ });
++},120_000);
++
++test("sets stay whole and land nothing later than the bound",async()=>{
++ const store=temp("store"),source=temp("source"),tree=temp("tree"),sets=Array.from({length:bound.sets},(_,set)=>named(bound.setFiles,`set${set}`));
++ mkdirSync(join(storePathsV1(store).origins,"c"),{recursive:true});
++ writeFileSync(join(storePathsV1(store).origins,"c","protocol.json"),JSON.stringify({version:1,protocol:4}));
++ await replica(source,store,"good",async open=>{for(const set of sets){write(source,set,"set");await publishOnceV1(open,undefined,set);}});
++ await replica(tree,store,"c",async open=>{
++  const landed=():number[]=>sets.map(set=>set.filter(name=>existsSync(join(tree,name))).length);
++  const {at}=await thrown(tree,()=>landed().some(count=>count>0),()=>followOnceV1(open));
++  within(at,changed(tree,sets.flat()));
++  expect(landed().every(count=>count===0||count===bound.setFiles)).toBe(true);
++  expect(landed()).toContain(0);
++ });
++},120_000);
++
++test("joining from a snapshot writes nothing later than the bound",async()=>{
++ const store=temp("store"),source=temp("source"),tree=temp("tree"),names=named(bound.joinFiles);
++ write(source,names,"theirs");
++ await seedV1(options(source,store,"good"));
++ const landed=():number=>names.filter(name=>existsSync(join(tree,name))).length;
++ const {at}=await thrown(tree,()=>landed()>0,()=>joinV1(options(tree,store,"c")));
++ within(at,changed(tree,names));
++ expect(landed()).toBeLessThan(names.length);
++},120_000);
++
++test("sharing a code snapshot publishes nothing later than the bound",async()=>{
++ const root=temp("code"),store=temp("store"),moduleRoot=join(root,"m");
++ write(moduleRoot,Array.from({length:bound.codeFiles},(_,index)=>`f${index}/🟦️.ts`),"export {};//");
++ const digest=await codeDigestV1(moduleRoot),sealed=await sealCodeV1({root,moduleRoot,digest,digestOf:codeDigestV1});
++ expect([sealed.created,sealed.reason]).toEqual([true,null]);
++ let beats=0;
++ const {at,result}=await thrown(root,()=>beats>8,()=>whileSyncOnV1(root,undefined,signal=>publishCodeSnapshotV1({root,store,digest,originId:"c"},{signal,beat:()=>{beats++;}})));
++ expect([result.published,result.reason]).toEqual([false,"aborted"]);
++ within(at,Date.now());
++ expect(existsSync(join(storeCodeDirectoryV1(store),digest))).toBe(false);
++},60_000);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚨️sync-brake.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚨️sync-brake.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚨️sync-brake.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚨️sync-brake.ts	2026-12-23 00:31:41
+@@ -0,0 +1,134 @@
++/** 🚨️ Contract: with `.cache/f/sync.json` off (or unreadable) a replica publishes nothing and applies nothing, also when the switch is thrown in the middle of a round and across a restart; switching on again loses nothing and a stale file is judged by the base rule.
++ * @see ./🧫️fixtures/🚨️sync-brake.json */
++import {afterAll,expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {appendEventsV1,formatHlcV1,readHeadV1,writeBlobV1} from "../../📒️journal/🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,reassertAuthorityV1,setSyncEnabledV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
++import {markSetsV1} from "../🧳️change-sets/🟦️.ts";
++import {dropBlindJournalV1} from "../🕳️blind-journal/🟦️.ts";
++
++type Fixture={base:Record<string,string>;local:{write:Record<string,string>;remove:string[]};incoming:{put:Record<string,string>};off:{name:string;kind:"file"|"directory";text?:string}[];after:{published:Record<string,string>;disk:Record<string,string>};throw:{name:string;files:number;sets?:number;publishedAtMost?:number;appliedAtMost?:number}[]};
++const fixture=JSON.parse(readFileSync(new URL("./🧫️fixtures/🚨️sync-brake.json",import.meta.url),"utf8")) as Fixture;
++const scratch:string[]=[],stores:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-brake-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const store of stores)dropBlindJournalV1(store);for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
++
++let step=0;
++async function incoming(store:string,puts:Record<string,string>,heads:Map<string,string>,marked:boolean=false):Promise<void>{
++ const source=temp("blobs"),events=[];
++ for(const [path,text] of Object.entries(puts)){
++  const file=join(source,sha(text));writeFileSync(file,text);await writeBlobV1(store,"good",sha(text),file);
++  events.push({version:1 as const,hlc:formatHlcV1({ms:Date.now()-20_000+step*2,counter:step++},"good"),operation:"put" as const,path,sha256:sha(text),bytes:Buffer.byteLength(text),executable:false,base:heads.get(path)??null});
++  heads.set(path,sha(text));
++ }
++ await appendEventsV1(store,"good",marked?markSetsV1(events):events);
++}
++
++const own=async(store:string)=>(await readHeadV1(store,"c"))?.events??0;
++const disk=(tree:string,path:string):string|null=>existsSync(join(tree,path))?readFileSync(join(tree,path),"utf8"):null;
++const settings=(tree:string,store:string,extra:Partial<ReplicaOptionsV1>={}):ReplicaOptionsV1=>({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,...extra});
++
++async function pending():Promise<{store:string;tree:string;replica:ReplicaV1;published:number}>{
++ const store=temp("store"),tree=temp("tree"),heads=new Map<string,string>();stores.push(store);
++ await incoming(store,fixture.base,heads);
++ const replica=await openReplicaV1(settings(tree,store));
++ await followOnceV1(replica);
++ const published=await own(store);
++ for(const [path,text] of Object.entries(fixture.local.write))writeFileSync(join(tree,path),text);
++ for(const path of fixture.local.remove)rmSync(join(tree,path));
++ await incoming(store,fixture.incoming.put,heads);
++ return {store,tree,replica,published};
++}
++
++const picture=(tree:string):Record<string,string|null>=>Object.fromEntries([...Object.keys(fixture.base),...Object.keys(fixture.local.write),...Object.keys(fixture.incoming.put)].map(path=>[path,disk(tree,path)]));
++
++async function throwSwitch(tree:string,row:Fixture["off"][number]):Promise<void>{
++ const file=join(tree,".cache","f","sync.json");
++ mkdirSync(join(tree,".cache","f"),{recursive:true});rmSync(file,{recursive:true,force:true});
++ if(row.kind==="directory")mkdirSync(file);else writeFileSync(file,row.text!);
++}
++
++async function turns(replica:ReplicaV1,tree:string):Promise<{published:number;deleted:number;applied:number;republished:number}>{
++ const first=await publishOnceV1(replica),named=await publishOnceV1(replica,undefined,["edited.txt","mine.txt","gone.txt"]),followed=await followOnceV1(replica),second=await publishOnceV1(replica);
++ const answered=await reassertAuthorityV1(replica,[{path:"mine.txt",sha256:sha(fixture.local.write["mine.txt"]!),base:null,hlc:formatHlcV1({ms:Date.now(),counter:0},"c")}]);
++ return {published:first.published+named.published+second.published,deleted:first.deleted+named.deleted+second.deleted,applied:followed.applied,republished:answered.republished};
++}
++
++for(const row of fixture.off)
++ test(`switch ${row.name}: nothing is published and nothing is applied, also after a restart`,async()=>{
++  const {store,tree,replica,published}=await pending();
++  let open:ReplicaV1|undefined=replica;
++  try{
++   await throwSwitch(tree,row);
++   const before=picture(tree);
++   expect(await turns(open,tree)).toEqual({published:0,deleted:0,applied:0,republished:0});
++   await closeReplicaV1(open);open=undefined;
++   open=await openReplicaV1(settings(tree,store));
++   expect(await turns(open,tree)).toEqual({published:0,deleted:0,applied:0,republished:0});
++   expect(picture(tree)).toEqual(before);
++   expect(await own(store)).toBe(published);
++  }finally{if(open!==undefined)await closeReplicaV1(open);}
++ },120_000);
++
++test("switched on again nothing is lost: what was pending leaves and arrives, and a stale file is not published over the newer head",async()=>{
++ const {store,tree,replica}=await pending();
++ try{
++  await throwSwitch(tree,fixture.off[0]!);
++  await turns(replica,tree);
++  rmSync(join(tree,".cache","f","sync.json"),{recursive:true,force:true});await setSyncEnabledV1(tree,true);
++  const early=await publishOnceV1(replica,undefined,["stale.txt"]);
++  expect(early.published).toBe(0);
++  for(let turn=0;turn<3;turn++){await followOnceV1(replica);await publishOnceV1(replica);}
++  for(const [path,text] of Object.entries(fixture.after.disk))expect([path,disk(tree,path)]).toEqual([path,text]);
++  for(const [path,operation] of Object.entries(fixture.after.published)){
++   const head=replica.manifest.get(path)!;
++   expect([path,head.operation,head.hlc.endsWith("-c")]).toEqual([path,operation,true]);
++  }
++  for(const [path,text] of Object.entries(fixture.local.write))expect(disk(tree,path)).toBe(text);
++ }finally{await closeReplicaV1(replica);}
++},120_000);
++
++const [publishing,applying,sets]=fixture.throw as [Fixture["throw"][number],Fixture["throw"][number],Fixture["throw"][number]];
++
++test(`the switch thrown ${publishing.name} ends the round after the batch in flight`,async()=>{
++ const store=temp("store"),tree=temp("tree");stores.push(store);
++ const replica=await openReplicaV1(settings(tree,store,{roundMilliseconds:600_000}),event=>{if(event.event==="progress"&&event.stage==="publish")writeFileSync(join(tree,".cache","f","sync.json"),fixture.off[0]!.text!);});
++ try{
++  for(let index=0;index<publishing.files;index++)writeFileSync(join(tree,`file-${String(index).padStart(4,"0")}.txt`),`content ${index}\n`);
++  const result=await publishOnceV1(replica);
++  expect(result.published).toBeGreaterThan(0);
++  expect(result.published).toBeLessThanOrEqual(publishing.publishedAtMost!);
++  expect(await own(store)).toBe(result.published);
++ }finally{await closeReplicaV1(replica);}
++},120_000);
++
++test(`the switch thrown ${applying.name} stops before the next file`,async()=>{
++ const store=temp("store"),tree=temp("tree"),names=Array.from({length:applying.files},(_,index)=>`in-${index}.txt`);stores.push(store);
++ await incoming(store,Object.fromEntries(names.map(name=>[name,`${name}\n`])),new Map());
++ let thrown=false;
++ const replica=await openReplicaV1(settings(tree,store,{concurrency:1,stepScheduler:()=>{if(thrown)return ()=>{};thrown=true;mkdirSync(join(tree,".cache","f"),{recursive:true});writeFileSync(join(tree,".cache","f","sync.json"),fixture.off[0]!.text!);return ()=>{};}}));
++ try{
++  await followOnceV1(replica);
++  expect(names.filter(name=>disk(tree,name)!==null).length).toBeLessThanOrEqual(applying.appliedAtMost!);
++  await setSyncEnabledV1(tree,true);
++  await followOnceV1(replica);
++  expect(names.filter(name=>disk(tree,name)!==null).length).toBe(applying.files);
++ }finally{await closeReplicaV1(replica);}
++},120_000);
++
++test(`the switch thrown ${sets.name} lands the set in flight whole and no further one`,async()=>{
++ const store=temp("store"),tree=temp("tree"),names=Array.from({length:sets.sets!},(_,set)=>Array.from({length:sets.files},(_,index)=>`set-${set}-${index}.txt`));stores.push(store);
++ for(const set of names)await incoming(store,Object.fromEntries(set.map(name=>[name,`${name}\n`])),new Map(),true);
++ const replica=await openReplicaV1(settings(tree,store),event=>{if(event.event==="set-applied")writeFileSync(join(tree,".cache","f","sync.json"),fixture.off[0]!.text!);});
++ try{
++  mkdirSync(join(tree,".cache","f"),{recursive:true});
++  await followOnceV1(replica);
++  expect(names.map(set=>set.filter(name=>disk(tree,name)!==null).length)).toEqual([sets.files,0]);
++  await setSyncEnabledV1(tree,true);
++  await followOnceV1(replica);
++  expect(names.flat().filter(name=>disk(tree,name)!==null).length).toBe(sets.sets!*sets.files);
++ }finally{await closeReplicaV1(replica);}
++},120_000);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/📶️floor.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/📶️floor.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/📶️floor.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/📶️floor.json	2026-12-23 00:31:41
+@@ -0,0 +1,12 @@
++{
++  "comment": "`v1/floor.json` of a store states the lowest protocol that may take part (schema `ProtocolFloor`). `text`: the file, null when there is none. `admitted`: whether a build of `protocol` takes part. `raised`: the floor after that build raises it by the explicit step, null when it may not.",
++  "rows": [
++    {"name": "no floor admits every build", "text": null, "protocol": 4, "admitted": true, "raised": 4},
++    {"name": "a floor of this build", "text": "{\"version\":1,\"protocol\":4}", "protocol": 4, "admitted": true, "raised": 4},
++    {"name": "a floor below this build", "text": "{\"version\":1,\"protocol\":4}", "protocol": 5, "admitted": true, "raised": 5},
++    {"name": "a floor above this build", "text": "{\"version\":1,\"protocol\":5}", "protocol": 4, "admitted": false, "raised": null},
++    {"name": "a torn floor admits nobody", "text": "{\"version\":1,\"proto", "protocol": 4, "admitted": false, "raised": null},
++    {"name": "a floor of an unknown shape admits nobody", "text": "{\"version\":2,\"protocol\":1}", "protocol": 4, "admitted": false, "raised": null},
++    {"name": "a floor that is no whole number admits nobody", "text": "{\"version\":1,\"protocol\":\"4\"}", "protocol": 4, "admitted": false, "raised": null}
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔌️switch-commands.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔌️switch-commands.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔌️switch-commands.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔌️switch-commands.json	2026-12-23 00:31:41
+@@ -0,0 +1,16 @@
++{
++  "comment": "Arguments of `repo replica sync` (after the verb) and the switch file they leave: `file` null is no file (synchronization on), `error` arguments are refused and the file stays as `before`. `machine`: whether the worktree has a `machine.json`; the brake needs none.",
++  "rows": [
++    {"args": ["--off", "--intent", "deliberate"], "machine": true, "before": null, "error": false, "file": {"version": 1, "enabled": false, "intent": "deliberate"}},
++    {"args": ["--off", "--intent", "temporary"], "machine": true, "before": null, "error": false, "file": {"version": 1, "enabled": false, "intent": "temporary"}},
++    {"args": ["--off"], "machine": true, "before": null, "error": false, "file": {"version": 1, "enabled": false, "intent": "deliberate"}},
++    {"args": ["--off"], "machine": false, "before": null, "error": false, "file": {"version": 1, "enabled": false, "intent": "deliberate"}},
++    {"args": ["--on"], "machine": true, "before": "{\"version\":1,\"enabled\":false}", "error": false, "file": null},
++    {"args": ["--on"], "machine": false, "before": "torn", "error": false, "file": null},
++    {"args": ["--on", "--off"], "machine": true, "before": null, "error": true, "file": null},
++    {"args": [], "machine": true, "before": null, "error": true, "file": null},
++    {"args": ["--on", "--intent", "temporary"], "machine": true, "before": null, "error": true, "file": null},
++    {"args": ["--off", "--intent", "later"], "machine": true, "before": null, "error": true, "file": null},
++    {"args": ["--of"], "machine": true, "before": null, "error": true, "file": null}
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🕳️unknown-base.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🕳️unknown-base.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🕳️unknown-base.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🕳️unknown-base.json	2026-12-23 00:31:41
+@@ -0,0 +1,14 @@
++{
++  "comment": "A put whose base is unknown never publishes over a live head of another machine; over the machine's own head it does. `manifest`: whether the replica folded the head (the second publish path judges a head the manifest does not hold). `register`: the applied row of the publisher.",
++  "path": "🎣️tiers/notes.txt",
++  "theirs": "theirs\n",
++  "mine": "work nobody had\n",
++  "rows": [
++    {"name": "no applied row, head folded", "headBy": "good", "manifest": true, "register": "none", "local": "file", "published": 0},
++    {"name": "unverified row on the head, head folded", "headBy": "good", "manifest": true, "register": "unverified", "local": "file", "published": 0},
++    {"name": "head not yet folded", "headBy": "good", "manifest": false, "register": "none", "local": "file", "published": 0},
++    {"name": "a link put over the head", "headBy": "good", "manifest": true, "register": "none", "local": "link", "published": 0},
++    {"name": "a link put over a head not yet folded", "headBy": "good", "manifest": false, "register": "none", "local": "link", "published": 0},
++    {"name": "own head, no applied row", "headBy": "c", "manifest": true, "register": "none", "local": "file", "published": 1}
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🚨️sync-brake.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🚨️sync-brake.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🚨️sync-brake.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🚨️sync-brake.json	2026-12-23 00:31:41
+@@ -0,0 +1,88 @@
++{
++ "comment": "Sync off is the emergency brake: what is pending on each side when the switch is thrown. `off` rows name how the switch is off; `throw` rows name the moment it is thrown and how much may still have gone through.",
++ "base": {
++  "edited.txt": "base of the edited file\n",
++  "gone.txt": "base of the deleted file\n",
++  "stale.txt": "first version\n",
++  "changed.txt": "incoming before\n"
++ },
++ "local": {
++  "write": {
++   "edited.txt": "base of the edited file\nmy line\n",
++   "mine.txt": "a new file of mine\n"
++  },
++  "remove": [
++   "gone.txt"
++  ]
++ },
++ "incoming": {
++  "put": {
++   "changed.txt": "incoming after\n",
++   "theirs.txt": "a new file of theirs\n",
++   "stale.txt": "second version\n"
++  }
++ },
++ "off": [
++  {
++   "name": "deliberate",
++   "kind": "file",
++   "text": "{\"version\":1,\"enabled\":false,\"intent\":\"deliberate\"}"
++  },
++  {
++   "name": "temporary",
++   "kind": "file",
++   "text": "{\"version\":1,\"enabled\":false,\"intent\":\"temporary\"}"
++  },
++  {
++   "name": "torn",
++   "kind": "file",
++   "text": "{"
++  },
++  {
++   "name": "unreadable directory",
++   "kind": "directory"
++  }
++ ],
++ "after": {
++  "published": {
++   "edited.txt": "put",
++   "mine.txt": "put",
++   "gone.txt": "delete"
++  },
++  "disk": {
++   "changed.txt": "incoming after\n",
++   "theirs.txt": "a new file of theirs\n",
++   "stale.txt": "second version\n"
++  }
++ },
++ "throw": [
++  {
++   "name": "in the middle of a publish round",
++   "files": 600,
++   "publishedAtMost": 256
++  },
++  {
++   "name": "in the middle of an incoming round",
++   "files": 6,
++   "appliedAtMost": 1
++  },
++  {
++   "name": "in the middle of an incoming round of sets",
++   "sets": 2,
++   "files": 2,
++   "appliedAtMost": 2
++  }
++ ],
++ "bound": {
++  "comment": "The switch is thrown at the first effect of an operation under way. No write of the shared tree and no publication happens later than `seconds` after it (schema `SyncSwitchPolicy`), and the operation stops short of its whole work.",
++  "seconds": 5,
++  "publishFiles": 700,
++  "deleteFiles": 3000,
++  "incomingFiles": 400,
++  "sets": 6,
++  "setFiles": 40,
++  "joinFiles": 400,
++  "codeFiles": 300,
++  "deleted": 600
++ }
++}
+\ No newline at end of file
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧱️save-order.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧱️save-order.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧱️save-order.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧱️save-order.json	2026-12-23 00:31:41
+@@ -0,0 +1,10 @@
++{
++  "comment": "Order across save rounds. `module` sorts after `importer`, so a journal in path order would be wrong. `limitMilliseconds` is `heldSetMilliseconds` of the blind put policy.",
++  "limitMilliseconds": 120000,
++  "module": "pkg/zz-module.ts",
++  "importer": "pkg/aa-importer.ts",
++  "other": "pkg/mm-other.ts",
++  "moduleText": "export const added=1;\n",
++  "importerText": "import {added} from \"./zz-module.ts\";\nexport const used=added;\n",
++  "otherText": "export const other=1;\n"
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧱️stalled-sets.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧱️stalled-sets.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧱️stalled-sets.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧱️stalled-sets.json	2026-12-23 00:31:41
+@@ -0,0 +1,104 @@
++{
++ "comment": "A marked set of `size` members: `sent` of them are in the journal, `blobs` of those have their bytes, `replaced` of the rest got a later put of their path. After `ageSeconds`, with the `record`, the set is held or released, and `sets-stalled.json` lists it or not.",
++ "rows": [
++  {
++   "name": "missing members at 299 s: held, not yet listed",
++   "size": 3,
++   "sent": 1,
++   "blobs": 1,
++   "replaced": 0,
++   "ageSeconds": 299,
++   "record": "none",
++   "outcome": "held",
++   "listed": false
++  },
++  {
++   "name": "missing members at 300 s: held and listed",
++   "size": 3,
++   "sent": 1,
++   "blobs": 1,
++   "replaced": 0,
++   "ageSeconds": 300,
++   "record": "none",
++   "outcome": "held",
++   "listed": true
++  },
++  {
++   "name": "the origin is retired: released",
++   "size": 3,
++   "sent": 1,
++   "blobs": 1,
++   "replaced": 0,
++   "ageSeconds": 300,
++   "record": "retired",
++   "outcome": "released",
++   "listed": false
++  },
++  {
++   "name": "the origin is retired, before the set is stalled: released",
++   "size": 3,
++   "sent": 1,
++   "blobs": 1,
++   "replaced": 0,
++   "ageSeconds": 61,
++   "record": "retired",
++   "outcome": "released",
++   "listed": false
++  },
++  {
++   "name": "the origin withdrew the set: released",
++   "size": 3,
++   "sent": 1,
++   "blobs": 1,
++   "replaced": 0,
++   "ageSeconds": 300,
++   "record": "withdrawn",
++   "outcome": "released",
++   "listed": false
++  },
++  {
++   "name": "a person releases the stalled set",
++   "size": 3,
++   "sent": 1,
++   "blobs": 1,
++   "replaced": 0,
++   "ageSeconds": 300,
++   "record": "person",
++   "outcome": "released",
++   "listed": false
++  },
++  {
++   "name": "a person's release counts from 300 s on, not at 299 s",
++   "size": 3,
++   "sent": 1,
++   "blobs": 1,
++   "replaced": 0,
++   "ageSeconds": 299,
++   "record": "person",
++   "outcome": "held",
++   "listed": false
++  },
++  {
++   "name": "only one of two missing members is replaced: still held",
++   "size": 3,
++   "sent": 3,
++   "blobs": 1,
++   "replaced": 1,
++   "ageSeconds": 300,
++   "record": "none",
++   "outcome": "held",
++   "listed": true
++  },
++  {
++   "name": "every missing member is replaced: the rest lands",
++   "size": 3,
++   "sent": 3,
++   "blobs": 1,
++   "replaced": 2,
++   "ageSeconds": 10,
++   "record": "none",
++   "outcome": "released",
++   "listed": false
++  }
++ ]
++}
+\ No newline at end of file
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧳️bytes-prove-nothing.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧳️bytes-prove-nothing.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧳️bytes-prove-nothing.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧳️bytes-prove-nothing.json	2026-12-23 00:31:41
+@@ -0,0 +1,11 @@
++{
++  "comment": "A change set meets a local file of `local` bytes at its member path. A blob of the store proves nothing: only an event of that path does. `local`: `stored-only` (a blob, no event), `elsewhere` (an event of another path), `earlier` (an earlier event of this path), `applied` (what this replica applied). `gone`: the local bytes may disappear; otherwise they survive in the tree or under lost/ and a conflict is noted.",
++  "rows": [
++    {"name": "set put over bytes that only the blob store knows", "member": "put", "local": "stored-only", "gone": false},
++    {"name": "set put over bytes another path published", "member": "put", "local": "elsewhere", "gone": false},
++    {"name": "set put over an earlier version of the path", "member": "put", "local": "earlier", "gone": true},
++    {"name": "set delete over bytes that only the blob store knows", "member": "delete", "local": "stored-only", "gone": false},
++    {"name": "set delete over bytes another path published", "member": "delete", "local": "elsewhere", "gone": false},
++    {"name": "set delete over the applied version", "member": "delete", "local": "applied", "gone": true}
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts	2026-12-23 00:31:41
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts	2026-12-23 00:31:41
+@@ -181,7 +181,8 @@
+ const prose=(name:string,count:number,from:number=0):string=>Array.from({length:count},(_,index)=>`${name} line of real work ${from+index}\n`).join("");
+ 
+ type Held={id:string;pathCount:number;origin:string;command:string};
+-type Round={published:number;local:number;kept:number;held:Held[];released:{published:number;kept:number;listed:boolean}|null};
++type Shown={event:string;reason?:string;path?:string;lost?:string;message?:string};
++type Round={published:number;local:number;kept:number;held:Held[];shown:Shown[];released:{published:number;kept:number;listed:boolean}|null};
+ 
+ async function round(files:number,versions:readonly[string,string],local:string,release:boolean=false):Promise<Round>{
+  const store=temp("store"),source=temp("blobs"),tree=temp("tree"),now=Date.now(),paths=Array.from({length:files},(_,index)=>`🎣️tiers/round-${index}.txt`);
+@@ -190,7 +191,7 @@
+   const staged=join(source,sha(file+text));writeFileSync(staged,file+"\n"+text);await writeBlobV1(store,"good",sha(file+"\n"+text),staged);
+   await appendEventsV1(store,"good",[{version:1,hlc:formatHlcV1({ms:now-20_000+index*1000,counter:step++},"good"),operation:"put",path:file,sha256:sha(file+"\n"+text),bytes:Buffer.byteLength(file+"\n"+text),executable:false,base:index===0?null:sha(file+"\n"+versions[0])}]);
+  }
+- const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()});
++ const shown:Shown[]=[],replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()},event=>{shown.push(event as Shown);});
+  const state=join(tree,".cache","f"),listing=join(state,"rounds-held.json");
+  const held=():Held[]=>existsSync(listing)?(JSON.parse(readFileSync(listing,"utf8")) as {rounds:Held[]}).rounds:[];
+  const kept=():number=>{
+@@ -202,7 +203,7 @@
+   await followOnceV1(replica);
+   for(const file of paths){writeFileSync(join(tree,file),file+"\n"+local);const at=(now+5_000)/1000;utimesSync(join(tree,file),at,at);}
+   const published=(await publishOnceV1(replica,undefined,paths)).published;
+-  const first={published,local:paths.filter(file=>readFileSync(join(tree,file),"utf8")===file+"\n"+local).length,kept:kept(),held:held()};
++  const first={published,local:paths.filter(file=>readFileSync(join(tree,file),"utf8")===file+"\n"+local).length,kept:kept(),held:held(),shown:shown.filter(event=>event.reason==="take-back")};
+   if(!release)return {...first,released:null};
+   expect(releaseTakeBackV1(state,first.held[0]!.id)).toBe(true);
+   const again=(await publishOnceV1(replica,undefined,paths)).published;
+@@ -237,5 +238,10 @@
+  for(const [files,versions,local] of [[1,old,prose("old",4)],[4,grown,prose("base",4)+prose("mine",6)]] as const){
+   const result=await round(files,versions,local);
+   expect([result.published,result.kept,result.held.length]).toEqual([files,files,0]);
++  expect(result.shown.map(event=>event.event)).toEqual(Array.from({length:files},()=>"kept"));
++  for(const event of result.shown){
++   expect(event.lost).toStartWith("lost/");
++   expect(event.message).toBe(`${event.path} takes back work of good; what it replaces is kept under ${event.lost} / ${event.path} nimmt Arbeit von good zurück; was ersetzt wird, liegt unter ${event.lost}`);
++  }
+  }
+ },180_000);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️save-order.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️save-order.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️save-order.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️save-order.ts	2026-12-23 00:31:41
+@@ -0,0 +1,79 @@
++/** 🧱️ Contract: what is saved in an earlier round reaches the journal first; while a file of the round is unstable the whole round waits; a file that never settles is left behind at the limit and not before, and the finding names it.
++ * @see ./🧫️fixtures/🧱️save-order.json */
++import {afterAll,expect,test} from "bun:test";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {storePathsV1} from "../../📒️journal/🟦️.ts";
++import {BLIND_PUT_POLICY_V1} from "../../🎣️tiers/🟦️.ts";
++import {closeReplicaV1,openReplicaV1,publishOnceV1,type ReplicaEventV1,type ReplicaV1} from "../🟦️.ts";
++import vectors from "./🧫️fixtures/🧱️save-order.json" with {type:"json"};
++
++const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-order-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const {module,importer,other,limitMilliseconds:limit}=vectors;
++
++async function world(){
++ const store=temp("store"),tree=temp("tree"),clock={now:Date.now()},said:ReplicaEventV1[]=[];
++ const replica:ReplicaV1=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock.now},event=>said.push(event));
++ let saves=0;
++ const save=(path:string,text:string):void=>{mkdirSync(dirname(join(tree,path)),{recursive:true});writeFileSync(join(tree,path),text+`// ${"x".repeat(++saves)}\n`);};
++ const journal=():string[]=>{const directory=join(storePathsV1(store).origins,"c","segments");return existsSync(directory)?readdirSync(directory).filter(name=>name.endsWith(".jsonl")).sort().flatMap(name=>readFileSync(join(directory,name),"utf8").split("\n").filter(Boolean).map(line=>(JSON.parse(line) as {path:string}).path)):[];};
++ const churn=async():Promise<void>=>{
++  for(let turn=0;turn<64;turn++){
++   save(module,vectors.moduleText);clock.now+=200;
++   if((await publishOnceV1(replica,undefined,[module])).retry.includes(module))return;
++  }
++  throw Error("the churn gate never held the module");
++ };
++ return {replica,clock,said,save,journal,churn,close:()=>closeReplicaV1(replica)};
++}
++
++test("the limit of the vectors is the limit of the policy",()=>{expect(BLIND_PUT_POLICY_V1.heldSetMilliseconds).toBe(limit);});
++
++test("a module saved a round before its importer is in the journal before it",async()=>{
++ const {replica,clock,save,journal,close}=await world();
++ try{
++  save(module,vectors.moduleText);
++  await publishOnceV1(replica,undefined,[module]);
++  clock.now+=1000;
++  save(importer,vectors.importerText);
++  await publishOnceV1(replica,undefined,[importer]);
++  expect(journal()).toEqual([module,importer]);
++ }finally{await close();}
++});
++
++test("while the module is unstable the importer waits with it, and they leave in one round",async()=>{
++ const {replica,clock,save,journal,churn,close}=await world();
++ try{
++  await churn();
++  const before=journal().length;
++  save(importer,vectors.importerText);
++  const held=await publishOnceV1(replica,undefined,[importer,module]);
++  expect([held.published,journal().length]).toEqual([0,before]);
++  clock.now+=60_000;
++  const left=await publishOnceV1(replica,undefined,[importer,module]);
++  expect(left.published).toBe(2);
++  expect(journal().slice(before).toSorted()).toEqual([importer,module].toSorted());
++ }finally{await close();}
++});
++
++test("a file that stays undecided: the others wait until the limit, leave at it, and the finding names the file",async()=>{
++ const {replica,clock,said,save,journal,churn,close}=await world();
++ try{
++  await churn();
++  const since=clock.now;
++  const turn=async(at:number,paths:readonly string[])=>{clock.now=at;save(module,vectors.moduleText);return publishOnceV1(replica,undefined,paths);};
++  for(let at=since+2_000;at<since+100_000;at+=2_000)await turn(at,[module]);
++  const before=journal().length;
++  save(other,vectors.otherText);
++  for(let at=since+100_000;at<since+limit-1_000;at+=2_000)await turn(at,[module,other]);
++  await turn(since+limit-1,[module,other]);
++  expect(journal().slice(before)).toEqual([]);
++  await turn(since+limit,[module,other]);
++  expect(journal().slice(before)).toEqual([other]);
++  const finding=said.find(event=>event.event==="blocked"&&event.reason==="partial-change-set");
++  expect(finding?.message).toContain(module);
++  expect(finding?.message).toContain(" / ");
++ }finally{await close();}
++});
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️stalled-sets.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️stalled-sets.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️stalled-sets.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️stalled-sets.ts	2026-12-23 00:31:41
+@@ -0,0 +1,52 @@
++/** 🧱️ Contract: a change set with missing members is held, listed in `sets-stalled.json` from 300 s, and released by the retirement or withdrawal record of its origin or by a person with `repo replica sets release <id>`; replacing only some of the missing members keeps it held.
++ * @see ./🧫️fixtures/🧱️stalled-sets.json */
++import {afterAll,expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {appendEventsV1,formatHlcV1,storePathsV1,writeBlobV1} from "../../📒️journal/🟦️.ts";
++import {runReplicaCommandV1} from "../⌨️command/🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1,refreshV1} from "../🟦️.ts";
++import vectors from "./🧫️fixtures/🧱️stalled-sets.json" with {type:"json"};
++
++const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-stalled-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
++
++test("the python oracle judges every row as the vectors do",()=>{
++ const run=Bun.spawnSync(["/usr/bin/python3","-B",join(import.meta.dirname,"🐍️stalled-sets.py")],{stdout:"pipe",stderr:"pipe"});
++ expect(run.stderr.toString()).toBe("");
++ expect(JSON.parse(run.stdout.toString())).toEqual(vectors.rows.map(row=>({name:row.name,outcome:row.outcome,listed:row.listed})));
++});
++
++for(const row of vectors.rows)test(row.name,async()=>{
++ const store=temp("store"),source=temp("blobs"),tree=temp("tree"),born=Date.now();let clock=born;
++ const origin="good",hlc=(index:number,later=0):string=>formatHlcV1({ms:born-30_000+later,counter:index},origin);
++ const id=hlc(0),paths=Array.from({length:row.size},(_,index)=>`m${index}.txt`),text=(path:string):string=>`${path} of the set\n`;
++ const publish=async(value:string)=>{const file=join(source,sha(value));writeFileSync(file,value);await writeBlobV1(store,origin,sha(value),file);};
++ for(const path of paths.slice(0,row.blobs))await publish(text(path));
++ await appendEventsV1(store,origin,paths.slice(0,row.sent).map((path,index)=>({version:1 as const,hlc:hlc(index),operation:"put" as const,path,sha256:sha(text(path)),bytes:text(path).length,executable:false,base:null,set:{id,size:row.size}})));
++ const replaced=paths.slice(row.blobs,row.blobs+row.replaced);
++ for(const path of replaced)await publish(`${path} replaced\n`);
++ if(replaced.length>0)await appendEventsV1(store,origin,replaced.map((path,index)=>({version:1 as const,hlc:hlc(index,1_000),operation:"put" as const,path,sha256:sha(`${path} replaced\n`),bytes:`${path} replaced\n`.length,executable:false,base:sha(text(path))})));
++ const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock});
++ const turn=async()=>{await refreshV1(replica);await followOnceV1(replica);};
++ const listed=():{id:string;missingCount:number;size:number;command:string}[]=>{const file=join(tree,".cache","f","sets-stalled.json");return existsSync(file)?JSON.parse(readFileSync(file,"utf8")).sets:[];};
++ try{
++  await turn();
++  writeFileSync(join(tree,".cache","f","machine.json"),JSON.stringify({version:1,originId:"c",groupId:"g1",storeRoot:store}));
++  clock=born+row.ageSeconds*1000;
++  const home=join(storePathsV1(store).origins,origin);mkdirSync(home,{recursive:true});
++  if(row.record==="retired")writeFileSync(join(home,"retired.json"),JSON.stringify({retired:true}));
++  if(row.record==="withdrawn")writeFileSync(join(home,"withdrawn-sets.json"),JSON.stringify({version:1,ids:[id]}));
++  if(row.record==="person"){
++   const said:string[]=[],answer=await runReplicaCommandV1(["sets","release",id,"--worktree",tree,"--store",store,"--language","en"],{root:tree,environment:{},signal:new AbortController().signal,write:line=>said.push(line),notice:line=>said.push(line)});
++   expect(answer.exitCode).toBe(0);
++  }
++  await turn();await turn();
++  const landed=paths.slice(0,row.blobs).filter(path=>existsSync(join(tree,path)));
++  expect(landed).toEqual(row.outcome==="released"?paths.slice(0,row.blobs):[]);
++  expect(listed().map(set=>[set.id,set.size,set.missingCount,set.command])).toEqual(row.listed?[[id,row.size,row.size-row.blobs-row.replaced,`repo replica sets release ${id}`]]:[]);
++ }finally{await closeReplicaV1(replica);}
++},60_000);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️bytes-prove-nothing.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️bytes-prove-nothing.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️bytes-prove-nothing.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️bytes-prove-nothing.ts	2026-12-23 00:31:41
+@@ -0,0 +1,41 @@
++/** 🧳️ Contract: for the puts and the deletes of a change set the bytes of a local file count as published only when an event of its path carried them, never because the blob store holds them.
++ * @see ./🧫️fixtures/🧳️bytes-prove-nothing.json */
++import {afterAll,expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {appendEventsV1,formatHlcV1,writeBlobV1,type FleetEventV1} from "../../📒️journal/🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1} from "../🟦️.ts";
++import vectors from "./🧫️fixtures/🧳️bytes-prove-nothing.json" with {type:"json"};
++
++const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-proof-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
++
++for(const row of vectors.rows)test(row.name,async()=>{
++ const store=temp("store"),source=temp("blobs"),tree=temp("tree"),now=Date.now();let step=0;
++ const blob=async(text:string)=>{const file=join(source,sha(text));writeFileSync(file,text);await writeBlobV1(store,"good",sha(text),file);};
++ const put=async(path:string,text:string,base:string|null,set?:{id:string;size:number},counter=step++):Promise<FleetEventV1>=>{await blob(text);return {version:1,hlc:formatHlcV1({ms:now-20_000+counter*100,counter},"good"),operation:"put",path,sha256:sha(text),bytes:text.length,executable:false,base,...(set===undefined?{}:{set})} as FleetEventV1;};
++ const member="notes/member.txt",partner="notes/partner.txt",mine="work nobody may lose\n",first="first version\n",older=row.local==="earlier"||row.local==="applied"?mine:first;
++ const events=[await put(member,older,null)];
++ if(row.local==="elsewhere")events.push(await put("notes/elsewhere.txt",mine,null));
++ if(row.local==="stored-only")await blob(mine);
++ await appendEventsV1(store,"good",events);
++ const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()});
++ const write=():void=>{mkdirSync(join(tree,"notes"),{recursive:true});writeFileSync(join(tree,member),mine);const at=(now+5_000)/1000;utimesSync(join(tree,member),at,at);};
++ try{
++  if(row.local==="applied"){await followOnceV1(replica);expect(readFileSync(join(tree,member),"utf8")).toBe(mine);}
++  const id=formatHlcV1({ms:now-20_000+step*100,counter:step},"good"),set={id,size:2};
++  const change=row.member==="put"?await put(member,"second version\n",sha(older),set):{version:1,hlc:formatHlcV1({ms:now-20_000+step*100,counter:step++},"good"),operation:"delete",path:member,base:sha(older),set} as FleetEventV1;
++  await appendEventsV1(store,"good",[change,await put(partner,"partner of the set\n",null,set)]);
++  if(row.local!=="applied")write();
++  await followOnceV1(replica);await followOnceV1(replica);
++  const lost=join(tree,".cache","f","lost");
++  const copies=existsSync(lost)?readdirSync(lost,{recursive:true}).map(name=>join(lost,String(name))).filter(name=>statSync(name).isFile()).map(name=>readFileSync(name,"utf8")):[];
++  const stayed=existsSync(join(tree,member))&&readFileSync(join(tree,member),"utf8")===mine;
++  if(row.gone){expect(stayed).toBe(false);expect(existsSync(join(tree,member))).toBe(row.member==="put");}
++  else expect(stayed||copies.includes(mine)).toBe(true);
++  expect(existsSync(join(tree,partner))).toBe(true);
++ }finally{await closeReplicaV1(replica);}
++},60_000);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json	2026-12-23 00:31:41
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json	2026-12-23 00:31:41
+@@ -155,6 +155,17 @@
+       "type": "object", "additionalProperties": false, "required": ["version", "id", "state", "message"],
+       "properties": {"version": {"const": 1}, "id": {"type": "string"}, "state": {"enum": ["done", "failed"]}, "message": {"type": "string"}}
+     },
++    "SyncSwitchPolicy": {
++      "description": "EN: the emergency brake: after sync is switched off, no file of the shared tree is written and nothing is published later than `boundSeconds` seconds; an operation under way ends at its next safe point, and a long operation reads the switch every `readMilliseconds`. DE: die Notbremse: spätestens `boundSeconds` Sekunden nach dem Ausschalten wird keine Datei des geteilten Baums mehr geschrieben und nichts mehr veröffentlicht; ein laufender Vorgang endet am nächsten sicheren Punkt, ein langer Vorgang liest den Schalter alle `readMilliseconds` Millisekunden.",
++      "const": {"boundSeconds": 5, "readMilliseconds": 250}
++    },
++    "ProtocolFloor": {
++      "description": "EN: v1/floor.json of a store: the lowest replica protocol that may take part. No file admits every build, anything but this closed shape admits nobody. Only the explicit step `sync --on --require-this-protocol` writes it, and never lower. DE: v1/floor.json eines Stores: das kleinste Replikat-Protokoll, das teilnehmen darf. Ohne Datei darf jeder Stand, alles außer dieser geschlossenen Form lässt niemanden zu. Nur der ausdrückliche Schritt `sync --on --require-this-protocol` schreibt sie, und nie kleiner.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["version", "protocol"],
++      "properties": {"version": {"const": 1}, "protocol": {"type": "integer", "minimum": 1}}
++    },
+     "SyncSwitch": {
+       "description": "Machine-local switch at .cache/f/sync.json. Missing file means synchronization is on.",
+       "type": "object",
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts	2026-12-23 00:31:41
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts	2026-12-23 00:31:41
+@@ -4,7 +4,7 @@
+ import {hashFileV1} from "../../../🚧️boundary/🟦️.ts";
+ import {baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,type EchoRecordV1} from "../../../🎣️tiers/🟦️.ts";
+ import {ChangeSetsV1,commitSetV1,type SetFileV1,type SetMemberStateV1,type SetMemberV1} from "../🟦️.ts";
+-import {absolute,applyGuardOfV1,dequeueIdV1,echoRecords,histories,noteOnce,plain,replacedByHeadV1,setFile,shortSha,type ReplicaV1} from "../../🟦️.ts";
++import {absolute,applyGuardOfV1,dequeueIdV1,echoRecords,histories,noteOnce,plain,replacedByHeadV1,setFile,shortSha,syncEnabledV1,type ReplicaV1} from "../../🟦️.ts";
+ import {appendConflictEventV1} from "../../📣️conflicts/🔒️holds/🟦️.ts";
+ import {wantBlob} from "../../🛬️materialise/🟦️.ts";
+ import {lstat} from "node:fs/promises";
+@@ -134,7 +134,7 @@
+   const room=await applyGuardOfV1(replica).check(files.reduce((sum,file)=>sum+(file.bytes?.length??0),0));
+   if(room.short){noteOnce(replica,`blocked:disk-short:${set}`,{event:"blocked",reason:"disk-short",message:room.message,count:members.length});condition(replica,set,"held");for(const member of members){const id=replica.book.find(member.path);if(id!==undefined)held.add(id);}continue;}
+   if(signal?.aborted)throw new Error("aborted");
+-  if(!commitSetV1(replica.settings.worktree,set,files,()=>signal?.aborted===true)){condition(replica,set,"held");for(const member of members){const id=replica.book.find(member.path);if(id!==undefined)held.add(id);}continue;}
++  if(!await syncEnabledV1(replica.settings.worktree)||!commitSetV1(replica.settings.worktree,set,files,()=>signal?.aborted===true)){condition(replica,set,"held");for(const member of members){const id=replica.book.find(member.path);if(id!==undefined)held.add(id);}continue;}
+   for(const member of members){
+    if(member.sha256===null){const id=replica.book.find(member.path)!;setFile(replica,member.path,{hlc:member.hlc,operation:"delete",mtimeMs:0,unverified:true as const});dequeueIdV1(replica,id);held.add(id);continue;}
+    const id=replica.book.find(member.path)!,entry=replica.manifest.entryAt(id),info2=await lstat(absolute(replica.settings.worktree,member.path)),before=replica.files.get(member.path),seenMs=replica.settings.now(),stamp=info2.mtimeMs;

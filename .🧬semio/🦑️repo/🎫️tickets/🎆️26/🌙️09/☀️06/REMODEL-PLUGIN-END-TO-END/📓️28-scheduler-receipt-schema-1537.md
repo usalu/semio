@@ -1,0 +1,5 @@
+# Scheduler generation receipt schema
+
+The current receipt consumer requires `schema.definitions.policy.const`, but the live schema had lost that definition. The exact prior graph snapshot at `/Users/ueli/.l/3f08/s/repo` retains its policy: 16-byte holder, `generation-` prefix, `.json` suffix, 1,048,576-byte receipt limit and 128 outputs. These exact bounds were restored. The live schema's closed `Reference` definition also had no root constraint, even though the actual recorder validates the root; the root now references that existing definition. No receipt guarantee was widened.
+
+A neutral root-schema test first failed because an extra field was accepted; it now passes against both the actual subset validator and independent Ajv, and the actual receipt module imports (12 assertions). Existing reference vectors pass 10 assertions. A real `stageArtifacts` publication records its issued proof into the parent's bounded receipt and settles successfully; a malformed holder is rejected (4 assertions). These are focused tests, not a full native release or whole-repository typecheck.

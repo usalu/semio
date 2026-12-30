@@ -12,7 +12,7 @@ use std::mem::{ManuallyDrop, size_of};
 mod inbox;
 #[path = "📤️atomic-actor-send.rs"]
 mod actor_send;
-pub use inbox::{AtomicBackboneInbox, AtomicDocumentBackboneWork, AtomicInboxStep};
+pub use inbox::{parse_mutation_hot, parse_mutation_hot_source, AtomicBackboneInbox, AtomicDocumentBackboneWork, AtomicInboxStep};
 
 fn invalid() -> ValueError { ValueError::literal(ValueRefusalKind::InvariantViolated, "atomic backbone custody frontier changed") }
 

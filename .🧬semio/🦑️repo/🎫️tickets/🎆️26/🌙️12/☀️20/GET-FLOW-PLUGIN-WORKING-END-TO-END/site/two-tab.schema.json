@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.ticket.flow-two-tab-diagnostic/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "languages", "surfaces", "states", "takeover", "timeouts"],
+  "properties": {
+    "schema": { "const": "semio.ticket.flow-two-tab-diagnostic/v1" },
+    "languages": { "const": ["en", "de"] },
+    "surfaces": { "type": "object", "additionalProperties": false, "required": ["editor", "viewer"], "properties": { "editor": { "const": "flow.play.main" }, "viewer": { "const": "flow.view.main" } } },
+    "states": { "type": "object", "additionalProperties": false, "required": ["saved", "follower"], "properties": { "saved": { "const": "saved" }, "follower": { "const": "browser-follower" } } },
+    "takeover": { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } } },
+    "timeouts": { "type": "object", "additionalProperties": false, "required": ["openMs", "followMs", "negativeMs"], "properties": { "openMs": { "type": "integer", "minimum": 1000, "maximum": 120000 }, "followMs": { "type": "integer", "minimum": 1500, "maximum": 120000 }, "negativeMs": { "type": "integer", "minimum": 250, "maximum": 5000 } } }
+  }
+}

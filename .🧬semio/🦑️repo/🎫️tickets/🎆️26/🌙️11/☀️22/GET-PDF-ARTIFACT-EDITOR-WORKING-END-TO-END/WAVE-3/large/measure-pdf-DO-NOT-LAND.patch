@@ -1,0 +1,85 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/🔁️controlled/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/🔁️controlled/🦀️.rs
+@@ -568,6 +568,7 @@
+             self.peak = (self.peak.0.max(grant.allocation_bytes), self.peak.1.max(grant.release_bytes));
+             let phase = self.phase;
+             let step = self.next_batch(grant, body, batch, copy_body)?;
++            if std::mem::discriminant(&phase) != std::mem::discriminant(&self.phase) && std::env::var_os("SEMIO_PDF_OPEN_FILE").is_some() { eprintln!("PHASE {} done", phase_name(phase)); }
+             let idle = step.work == 0 && matches!(step.event, Ok(Event::More)) && std::mem::discriminant(&self.phase) == std::mem::discriminant(&phase);
+             if idle {
+                 let where_ = self.preparing.as_ref().map(|cursor| cursor.trace()).unwrap_or_else(|| "-".to_string());
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📄️natural-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📄️natural-route/🦀️.rs
+@@ -1137,3 +1137,72 @@
+     assert!(turns < LARGE_DOCUMENT_TURN_LIMIT * 8, "the cancelled open retired in {turns} host turns");
+     scope.finish();
+ }
++
++/// 🧠️ Bytes the system allocator of this process holds for live blocks.
++fn heap_in_use() -> usize {
++    #[repr(C)]
++    #[derive(Default)]
++    struct Statistics { blocks_in_use: u32, size_in_use: usize, max_size_in_use: usize, size_allocated: usize }
++    unsafe extern "C" { fn malloc_zone_statistics(zone: *mut u8, statistics: *mut Statistics); }
++    let mut statistics = Statistics::default();
++    unsafe { malloc_zone_statistics(std::ptr::null_mut(), &mut statistics) };
++    statistics.size_in_use
++}
++
++/// 🔭️ Opens every file of `SEMIO_PDF_OPEN_FILE` as the browser does, printing the live heap over time and, with stack logging, the allocation sites of what stays live.
++#[semio_framework_async_macros::async_test]
++async fn an_open_reports_accumulators_and_heap() {
++    use semio_plugin::artifact_app_laws as laws;
++    let Some(paths) = std::env::var_os("SEMIO_PDF_OPEN_FILE") else { return; };
++    let output = std::path::PathBuf::from(std::env::var_os("SEMIO_PDF_OPEN_REPORT").expect("report directory"));
++    std::fs::create_dir_all(&output).unwrap();
++    for path in std::env::split_paths(&paths) {
++        let name = path.file_stem().unwrap().to_string_lossy().into_owned();
++        let input = std::fs::read(&path).unwrap();
++        if input.len() < 4 << 20 && std::env::var_os("MallocStackLogging").is_none() {
++            let status = std::process::Command::new(std::env::current_exe().unwrap()).args(std::env::args().skip(1))
++                .env("MallocStackLogging", "1").env("SEMIO_PDF_OPEN_FILE", &path).status().unwrap();
++            println!("OPEN {name}: traced child {status}");
++            continue;
++        }
++        let pages = crate::standards::v1_7::subsets::base::io::import::decode_pdf(&input).unwrap().pages.len();
++        let size = input.len();
++        let base = heap_in_use();
++        let started = std::time::Instant::now();
++        eprintln!("OPEN {name}: {size} bytes, {pages} pages, base heap {base}");
++        let running = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
++        let sampled = running.clone();
++        let sampler = std::thread::spawn(move || {
++            let mut peak = 0;
++            while sampled.load(std::sync::atomic::Ordering::Relaxed) {
++                let live = heap_in_use().saturating_sub(base);
++                if live > peak + (8 << 20) { peak = live; eprintln!("HEAP {} ms {live}", started.elapsed().as_millis()); }
++                std::thread::sleep(std::time::Duration::from_millis(50));
++            }
++        });
++        let mut scope = laws::OriginalFixtureScope::admit();
++        let opened = try_open_registered_pdf_with(input, pages, &mut scope, PdfIntake::NaturalSource, BROWSER_TURN_FUEL, true, 1 << 26).await;
++        running.store(false, std::sync::atomic::Ordering::Relaxed);
++        sampler.join().unwrap();
++        match opened {
++            Ok((mut app, cost)) => {
++                let live = heap_in_use().saturating_sub(base);
++                let snapshot = app.snapshot().expect("opened");
++                eprintln!("OPENED {name}: {cost:?}, live heap {live}, objects {}", snapshot.objects.len());
++                let held = heap_in_use();
++                let copy = snapshot.clone();
++                eprintln!("OPENED {name}: snapshot clone holds {}", heap_in_use().saturating_sub(held));
++                drop(copy);
++                if std::env::var_os("MallocStackLogging").is_some() {
++                    for mode in ["-allBySize", "-highWaterMark"] {
++                        let dump = std::process::Command::new("/usr/bin/malloc_history").args([std::process::id().to_string(), mode.to_owned()]).output().unwrap();
++                        std::fs::write(output.join(format!("{name}{mode}.txt")), &dump.stdout).unwrap();
++                        eprintln!("DUMP {name}{mode}: {} bytes, {}", dump.stdout.len(), String::from_utf8_lossy(&dump.stderr).chars().take(300).collect::<String>());
++                    }
++                }
++                laws::close_registered_fixture_app(&mut app, semio_s_artifact_stdio_contract::testing::mounted_policy(), scope.cx()).expect("closes");
++            }
++            Err(reason) => eprintln!("OPEN {name} failed: {reason}"),
++        }
++    }
++}

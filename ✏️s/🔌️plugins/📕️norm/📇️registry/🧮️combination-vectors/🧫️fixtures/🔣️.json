@@ -1,0 +1,1815 @@
+{
+  "schemaVersion": 1,
+  "description": "🧮️ Hand-computed vectors of the EN 1990 combination rule; the rule, the signs and the units are described in `../🧬️schema/🔣️.json`. The factors are test inputs, not values of a National Annex.",
+  "factors": {
+    "fundamental": {
+      "permanentSup": 1.35,
+      "permanentInf": 1.0,
+      "variable": 1.5
+    },
+    "equilibrium": {
+      "permanentSup": 1.1,
+      "permanentInf": 0.9,
+      "variable": 1.5
+    }
+  },
+  "cases": [
+    {
+      "id": "roof-uplift",
+      "title": {
+        "en": "Roof beam: wind uplift against dead load",
+        "de": "Dachträger: Windsog gegen Eigengewicht"
+      },
+      "patterns": [
+        1,
+        2,
+        5
+      ],
+      "system": {
+        "kind": "beam",
+        "length": 6,
+        "supports": [
+          0,
+          6
+        ]
+      },
+      "loads": [
+        {
+          "id": "g",
+          "source": "dead",
+          "class": "permanent",
+          "psi": null,
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 6,
+            "value": 2
+          }
+        },
+        {
+          "id": "s",
+          "source": "snow",
+          "class": "variable",
+          "psi": [
+            0.5,
+            0.2,
+            0.0
+          ],
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 6,
+            "value": 1.5
+          }
+        },
+        {
+          "id": "w",
+          "source": "wind",
+          "class": "variable",
+          "psi": [
+            0.6,
+            0.2,
+            0.0
+          ],
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 6,
+            "value": -4
+          }
+        }
+      ],
+      "effects": [
+        {
+          "id": "M-mid",
+          "kind": "moment",
+          "at": 3,
+          "characteristic": {
+            "g": 9,
+            "s": 6.75,
+            "w": -18
+          }
+        },
+        {
+          "id": "R-left",
+          "kind": "reaction",
+          "at": 0,
+          "characteristic": {
+            "g": 6,
+            "s": 4.5,
+            "w": -12
+          }
+        }
+      ],
+      "interactions": [],
+      "situations": [
+        {
+          "situation": "fundamental",
+          "effects": {
+            "M-mid": {
+              "max": {
+                "value": 22.275,
+                "leading": "snow",
+                "factors": {
+                  "g": 1.35,
+                  "s": 1.5,
+                  "w": 0
+                },
+                "hand": "1.35*9 + 1.5*6.75"
+              },
+              "min": {
+                "value": -18.0,
+                "leading": "wind",
+                "factors": {
+                  "g": 1.0,
+                  "s": 0,
+                  "w": 1.5
+                },
+                "hand": "1.0*9 - 1.5*18"
+              }
+            },
+            "R-left": {
+              "max": {
+                "value": 14.85,
+                "leading": "snow",
+                "factors": {
+                  "g": 1.35,
+                  "s": 1.5,
+                  "w": 0
+                },
+                "hand": "1.35*6 + 1.5*4.5"
+              },
+              "min": {
+                "value": -12.0,
+                "leading": "wind",
+                "factors": {
+                  "g": 1.0,
+                  "s": 0,
+                  "w": 1.5
+                },
+                "hand": "1.0*6 - 1.5*12"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {
+            "M-mid": {
+              "positive": 30,
+              "negative": 15
+            }
+          },
+          "utilisations": {
+            "M-mid": 1.2
+          }
+        },
+        {
+          "situation": "characteristic",
+          "effects": {
+            "M-mid": {
+              "max": {
+                "value": 15.75,
+                "leading": "snow",
+                "factors": {
+                  "g": 1,
+                  "s": 1,
+                  "w": 0
+                },
+                "hand": "9 + 6.75"
+              },
+              "min": {
+                "value": -9.0,
+                "leading": "wind",
+                "factors": {
+                  "g": 1,
+                  "s": 0,
+                  "w": 1
+                },
+                "hand": "9 - 18"
+              }
+            },
+            "R-left": {
+              "max": {
+                "value": 10.5,
+                "leading": "snow",
+                "factors": {
+                  "g": 1,
+                  "s": 1,
+                  "w": 0
+                },
+                "hand": "6 + 4.5"
+              },
+              "min": {
+                "value": -6.0,
+                "leading": "wind",
+                "factors": {
+                  "g": 1,
+                  "s": 0,
+                  "w": 1
+                },
+                "hand": "6 - 12"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {},
+          "utilisations": {}
+        },
+        {
+          "situation": "frequent",
+          "effects": {
+            "M-mid": {
+              "max": {
+                "value": 10.35,
+                "leading": "snow",
+                "factors": {
+                  "g": 1,
+                  "s": 0.2,
+                  "w": 0
+                },
+                "hand": "9 + 0.2*6.75"
+              },
+              "min": {
+                "value": 5.4,
+                "leading": "wind",
+                "factors": {
+                  "g": 1,
+                  "s": 0,
+                  "w": 0.2
+                },
+                "hand": "9 - 0.2*18"
+              }
+            },
+            "R-left": {
+              "max": {
+                "value": 6.9,
+                "leading": "snow",
+                "factors": {
+                  "g": 1,
+                  "s": 0.2,
+                  "w": 0
+                },
+                "hand": "6 + 0.2*4.5"
+              },
+              "min": {
+                "value": 3.6,
+                "leading": "wind",
+                "factors": {
+                  "g": 1,
+                  "s": 0,
+                  "w": 0.2
+                },
+                "hand": "6 - 0.2*12"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {},
+          "utilisations": {}
+        }
+      ],
+      "traps": [
+        {
+          "pattern": 1,
+          "situation": "fundamental",
+          "target": "M-mid",
+          "side": "min",
+          "value": -14.85,
+          "hand": "1.35*9 - 1.5*18",
+          "mistake": {
+            "en": "Relieving dead load taken with 1.35",
+            "de": "Entlastendes Eigengewicht mit 1,35 angesetzt"
+          }
+        },
+        {
+          "pattern": 2,
+          "situation": "fundamental",
+          "target": "M-mid",
+          "side": "max",
+          "value": 6.075,
+          "hand": "1.35*9 + 1.5*6.75 - 1.5*0.6*18",
+          "mistake": {
+            "en": "Relieving wind kept as accompanying action",
+            "de": "Entlastender Wind als begleitende Einwirkung angesetzt"
+          }
+        },
+        {
+          "pattern": 5,
+          "situation": "fundamental",
+          "target": "M-mid",
+          "side": "utilisation",
+          "value": 0.7425,
+          "hand": "22.275/30",
+          "mistake": {
+            "en": "Only the positive moment checked",
+            "de": "Nur das positive Moment nachgewiesen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cantilever-back-span",
+      "title": {
+        "en": "Beam with cantilever and back span, one own weight",
+        "de": "Träger mit Kragarm und Rückspannfeld, ein Eigengewicht"
+      },
+      "patterns": [
+        1,
+        2,
+        4,
+        5
+      ],
+      "system": {
+        "kind": "beam",
+        "length": 7,
+        "supports": [
+          0,
+          4
+        ]
+      },
+      "loads": [
+        {
+          "id": "g",
+          "source": "dead",
+          "class": "permanent",
+          "psi": null,
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 7,
+            "value": 10
+          }
+        },
+        {
+          "id": "q-back",
+          "source": "office",
+          "class": "variable",
+          "psi": [
+            0.7,
+            0.5,
+            0.3
+          ],
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 4,
+            "value": 8
+          }
+        },
+        {
+          "id": "q-cantilever",
+          "source": "office",
+          "class": "variable",
+          "psi": [
+            0.7,
+            0.5,
+            0.3
+          ],
+          "shape": {
+            "kind": "uniform",
+            "from": 4,
+            "to": 7,
+            "value": 8
+          }
+        }
+      ],
+      "effects": [
+        {
+          "id": "R-left",
+          "kind": "reaction",
+          "at": 0,
+          "characteristic": {
+            "g": 8.75,
+            "q-back": 16,
+            "q-cantilever": -9
+          }
+        },
+        {
+          "id": "M-span",
+          "kind": "moment",
+          "at": 2,
+          "characteristic": {
+            "g": -2.5,
+            "q-back": 16,
+            "q-cantilever": -18
+          }
+        },
+        {
+          "id": "M-support",
+          "kind": "moment",
+          "at": 4,
+          "characteristic": {
+            "g": -45,
+            "q-back": 0,
+            "q-cantilever": -36
+          }
+        }
+      ],
+      "interactions": [],
+      "situations": [
+        {
+          "situation": "fundamental",
+          "effects": {
+            "R-left": {
+              "max": {
+                "value": 35.8125,
+                "leading": "office",
+                "factors": {
+                  "g": 1.35,
+                  "q-back": 1.5,
+                  "q-cantilever": 0
+                },
+                "hand": "1.35*8.75 + 1.5*16"
+              },
+              "min": {
+                "value": -4.75,
+                "leading": "office",
+                "factors": {
+                  "g": 1.0,
+                  "q-back": 0,
+                  "q-cantilever": 1.5
+                },
+                "hand": "1.0*8.75 - 1.5*9"
+              }
+            },
+            "M-span": {
+              "max": {
+                "value": 21.5,
+                "leading": "office",
+                "factors": {
+                  "g": 1.0,
+                  "q-back": 1.5,
+                  "q-cantilever": 0
+                },
+                "hand": "-1.0*2.5 + 1.5*16"
+              },
+              "min": {
+                "value": -30.375,
+                "leading": "office",
+                "factors": {
+                  "g": 1.35,
+                  "q-back": 0,
+                  "q-cantilever": 1.5
+                },
+                "hand": "-1.35*2.5 - 1.5*18"
+              }
+            },
+            "M-support": {
+              "max": {
+                "value": -45.0,
+                "leading": null,
+                "factors": {
+                  "g": 1.0,
+                  "q-cantilever": 0
+                },
+                "hand": "-1.0*45"
+              },
+              "min": {
+                "value": -114.75,
+                "leading": "office",
+                "factors": {
+                  "g": 1.35,
+                  "q-cantilever": 1.5
+                },
+                "hand": "-1.35*45 - 1.5*36"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {
+            "M-span": {
+              "positive": 25,
+              "negative": 25
+            },
+            "M-support": {
+              "positive": 40,
+              "negative": 120
+            }
+          },
+          "utilisations": {
+            "M-span": 1.215,
+            "M-support": 0.95625
+          }
+        },
+        {
+          "situation": "characteristic",
+          "effects": {
+            "R-left": {
+              "max": {
+                "value": 24.75,
+                "leading": "office",
+                "factors": {
+                  "g": 1,
+                  "q-back": 1,
+                  "q-cantilever": 0
+                },
+                "hand": "8.75 + 16"
+              },
+              "min": {
+                "value": -0.25,
+                "leading": "office",
+                "factors": {
+                  "g": 1,
+                  "q-back": 0,
+                  "q-cantilever": 1
+                },
+                "hand": "8.75 - 9"
+              }
+            },
+            "M-span": {
+              "max": {
+                "value": 13.5,
+                "leading": "office",
+                "factors": {
+                  "g": 1,
+                  "q-back": 1,
+                  "q-cantilever": 0
+                },
+                "hand": "-2.5 + 16"
+              },
+              "min": {
+                "value": -20.5,
+                "leading": "office",
+                "factors": {
+                  "g": 1,
+                  "q-back": 0,
+                  "q-cantilever": 1
+                },
+                "hand": "-2.5 - 18"
+              }
+            },
+            "M-support": {
+              "max": {
+                "value": -45.0,
+                "leading": null,
+                "factors": {
+                  "g": 1,
+                  "q-cantilever": 0
+                },
+                "hand": "-45.0"
+              },
+              "min": {
+                "value": -81.0,
+                "leading": "office",
+                "factors": {
+                  "g": 1,
+                  "q-cantilever": 1
+                },
+                "hand": "-45 - 36"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {},
+          "utilisations": {}
+        },
+        {
+          "situation": "quasiPermanent",
+          "effects": {
+            "R-left": {
+              "max": {
+                "value": 13.55,
+                "leading": null,
+                "factors": {
+                  "g": 1,
+                  "q-back": 0.3,
+                  "q-cantilever": 0
+                },
+                "hand": "8.75 + 0.3*16"
+              },
+              "min": {
+                "value": 6.05,
+                "leading": null,
+                "factors": {
+                  "g": 1,
+                  "q-back": 0,
+                  "q-cantilever": 0.3
+                },
+                "hand": "8.75 - 0.3*9"
+              }
+            },
+            "M-span": {
+              "max": {
+                "value": 2.3,
+                "leading": null,
+                "factors": {
+                  "g": 1,
+                  "q-back": 0.3,
+                  "q-cantilever": 0
+                },
+                "hand": "-2.5 + 0.3*16"
+              },
+              "min": {
+                "value": -7.9,
+                "leading": null,
+                "factors": {
+                  "g": 1,
+                  "q-back": 0,
+                  "q-cantilever": 0.3
+                },
+                "hand": "-2.5 - 0.3*18"
+              }
+            },
+            "M-support": {
+              "max": {
+                "value": -45.0,
+                "leading": null,
+                "factors": {
+                  "g": 1,
+                  "q-cantilever": 0
+                },
+                "hand": "-45.0"
+              },
+              "min": {
+                "value": -55.8,
+                "leading": null,
+                "factors": {
+                  "g": 1,
+                  "q-cantilever": 0.3
+                },
+                "hand": "-45 - 0.3*36"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {},
+          "utilisations": {}
+        }
+      ],
+      "traps": [
+        {
+          "pattern": 1,
+          "situation": "fundamental",
+          "target": "R-left",
+          "side": "min",
+          "value": -1.6875,
+          "hand": "1.35*8.75 - 1.5*9",
+          "mistake": {
+            "en": "Dead load judged per load case, not per effect",
+            "de": "Eigengewicht je Lastfall statt je Auswirkung beurteilt"
+          }
+        },
+        {
+          "pattern": 2,
+          "situation": "fundamental",
+          "target": "M-span",
+          "side": "max",
+          "value": -5.5,
+          "hand": "-1.0*2.5 + 1.5*16 - 1.5*18",
+          "mistake": {
+            "en": "Imposed load on both parts, no pattern loading",
+            "de": "Nutzlast auf beiden Teilen, keine feldweise Anordnung"
+          }
+        },
+        {
+          "pattern": 4,
+          "situation": "fundamental",
+          "target": "M-support",
+          "side": "utilisation",
+          "value": 0.253125,
+          "hand": "30.375/120",
+          "mistake": {
+            "en": "Support section checked with the span moment",
+            "de": "Stützquerschnitt mit dem Feldmoment nachgewiesen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cantilever-equilibrium",
+      "title": {
+        "en": "Beam with cantilever: uplift of the end support, STR and EQU",
+        "de": "Träger mit Kragarm: Abheben des Endauflagers, STR und EQU"
+      },
+      "patterns": [
+        1,
+        2,
+        5
+      ],
+      "system": {
+        "kind": "beam",
+        "length": 7,
+        "supports": [
+          0,
+          4
+        ]
+      },
+      "loads": [
+        {
+          "id": "g-back",
+          "source": "dead",
+          "class": "permanent",
+          "psi": null,
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 4,
+            "value": 10
+          }
+        },
+        {
+          "id": "g-cantilever",
+          "source": "dead",
+          "class": "permanent",
+          "psi": null,
+          "shape": {
+            "kind": "uniform",
+            "from": 4,
+            "to": 7,
+            "value": 10
+          }
+        },
+        {
+          "id": "q-back",
+          "source": "office",
+          "class": "variable",
+          "psi": [
+            0.7,
+            0.5,
+            0.3
+          ],
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 4,
+            "value": 8
+          }
+        },
+        {
+          "id": "q-cantilever",
+          "source": "office",
+          "class": "variable",
+          "psi": [
+            0.7,
+            0.5,
+            0.3
+          ],
+          "shape": {
+            "kind": "uniform",
+            "from": 4,
+            "to": 7,
+            "value": 8
+          }
+        }
+      ],
+      "effects": [
+        {
+          "id": "R-left",
+          "kind": "reaction",
+          "at": 0,
+          "characteristic": {
+            "g-back": 20,
+            "g-cantilever": -11.25,
+            "q-back": 16,
+            "q-cantilever": -9
+          }
+        }
+      ],
+      "interactions": [],
+      "situations": [
+        {
+          "situation": "fundamental",
+          "effects": {
+            "R-left": {
+              "max": {
+                "value": 35.8125,
+                "leading": "office",
+                "factors": {
+                  "g-back": 1.35,
+                  "g-cantilever": 1.35,
+                  "q-back": 1.5,
+                  "q-cantilever": 0
+                },
+                "hand": "1.35*(20 - 11.25) + 1.5*16"
+              },
+              "min": {
+                "value": -4.75,
+                "leading": "office",
+                "factors": {
+                  "g-back": 1.0,
+                  "g-cantilever": 1.0,
+                  "q-back": 0,
+                  "q-cantilever": 1.5
+                },
+                "hand": "1.0*(20 - 11.25) - 1.5*9"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {},
+          "utilisations": {}
+        },
+        {
+          "situation": "equilibrium",
+          "effects": {
+            "R-left": {
+              "max": {
+                "value": 35.875,
+                "leading": "office",
+                "factors": {
+                  "g-back": 1.1,
+                  "g-cantilever": 0.9,
+                  "q-back": 1.5,
+                  "q-cantilever": 0
+                },
+                "hand": "1.10*20 - 0.90*11.25 + 1.5*16"
+              },
+              "min": {
+                "value": -7.875,
+                "leading": "office",
+                "factors": {
+                  "g-back": 0.9,
+                  "g-cantilever": 1.1,
+                  "q-back": 0,
+                  "q-cantilever": 1.5
+                },
+                "hand": "0.90*20 - 1.10*11.25 - 1.5*9"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {},
+          "utilisations": {}
+        }
+      ],
+      "traps": [
+        {
+          "pattern": 1,
+          "situation": "equilibrium",
+          "target": "R-left",
+          "side": "min",
+          "value": -4.75,
+          "hand": "1.0*(20 - 11.25) - 1.5*9",
+          "mistake": {
+            "en": "STR factors used for equilibrium",
+            "de": "STR-Beiwerte für das Gleichgewicht verwendet"
+          }
+        }
+      ]
+    },
+    {
+      "id": "leading-per-effect",
+      "title": {
+        "en": "Two variable loads: moment and shear have different leading actions",
+        "de": "Zwei veränderliche Lasten: Moment und Querkraft haben verschiedene Leiteinwirkungen"
+      },
+      "patterns": [
+        3
+      ],
+      "system": {
+        "kind": "beam",
+        "length": 8,
+        "supports": [
+          0,
+          8
+        ]
+      },
+      "loads": [
+        {
+          "id": "g",
+          "source": "dead",
+          "class": "permanent",
+          "psi": null,
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 8,
+            "value": 5
+          }
+        },
+        {
+          "id": "q",
+          "source": "office",
+          "class": "variable",
+          "psi": [
+            0.7,
+            0.5,
+            0.3
+          ],
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 8,
+            "value": 6
+          }
+        },
+        {
+          "id": "p",
+          "source": "machine",
+          "class": "variable",
+          "psi": [
+            0.5,
+            0.5,
+            0.3
+          ],
+          "shape": {
+            "kind": "point",
+            "at": 1,
+            "value": 40
+          }
+        }
+      ],
+      "effects": [
+        {
+          "id": "M-mid",
+          "kind": "moment",
+          "at": 4,
+          "characteristic": {
+            "g": 40,
+            "q": 48,
+            "p": 20
+          }
+        },
+        {
+          "id": "V-left",
+          "kind": "shear",
+          "at": 0,
+          "characteristic": {
+            "g": 20,
+            "q": 24,
+            "p": 35
+          }
+        }
+      ],
+      "interactions": [],
+      "situations": [
+        {
+          "situation": "fundamental",
+          "effects": {
+            "M-mid": {
+              "max": {
+                "value": 141.0,
+                "leading": "office",
+                "factors": {
+                  "g": 1.35,
+                  "q": 1.5,
+                  "p": 0.75
+                },
+                "hand": "1.35*40 + 1.5*48 + 1.5*0.5*20"
+              },
+              "min": {
+                "value": 40.0,
+                "leading": null,
+                "factors": {
+                  "g": 1.0,
+                  "q": 0,
+                  "p": 0
+                },
+                "hand": "1.0*40"
+              }
+            },
+            "V-left": {
+              "max": {
+                "value": 104.7,
+                "leading": "machine",
+                "factors": {
+                  "g": 1.35,
+                  "q": 1.05,
+                  "p": 1.5
+                },
+                "hand": "1.35*20 + 1.5*35 + 1.5*0.7*24"
+              },
+              "min": {
+                "value": 20.0,
+                "leading": null,
+                "factors": {
+                  "g": 1.0,
+                  "q": 0,
+                  "p": 0
+                },
+                "hand": "1.0*20"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {
+            "M-mid": {
+              "positive": 150,
+              "negative": 150
+            },
+            "V-left": {
+              "positive": 100,
+              "negative": 100
+            }
+          },
+          "utilisations": {
+            "M-mid": 0.94,
+            "V-left": 1.047
+          }
+        },
+        {
+          "situation": "characteristic",
+          "effects": {
+            "M-mid": {
+              "max": {
+                "value": 98.0,
+                "leading": "office",
+                "factors": {
+                  "g": 1,
+                  "q": 1,
+                  "p": 0.5
+                },
+                "hand": "40 + 48 + 0.5*20"
+              },
+              "min": {
+                "value": 40.0,
+                "leading": null,
+                "factors": {
+                  "g": 1,
+                  "q": 0,
+                  "p": 0
+                },
+                "hand": "40.0"
+              }
+            },
+            "V-left": {
+              "max": {
+                "value": 71.8,
+                "leading": "machine",
+                "factors": {
+                  "g": 1,
+                  "q": 0.7,
+                  "p": 1
+                },
+                "hand": "20 + 35 + 0.7*24"
+              },
+              "min": {
+                "value": 20.0,
+                "leading": null,
+                "factors": {
+                  "g": 1,
+                  "q": 0,
+                  "p": 0
+                },
+                "hand": "20.0"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {},
+          "utilisations": {}
+        }
+      ],
+      "traps": [
+        {
+          "pattern": 3,
+          "situation": "fundamental",
+          "target": "V-left",
+          "side": "max",
+          "value": 89.25,
+          "hand": "1.35*20 + 1.5*24 + 1.5*0.5*35",
+          "mistake": {
+            "en": "Shear taken from the combination that governs the moment",
+            "de": "Querkraft aus der für das Moment maßgebenden Kombination"
+          }
+        },
+        {
+          "pattern": 3,
+          "situation": "fundamental",
+          "target": "V-left",
+          "side": "utilisation",
+          "value": 0.8925,
+          "hand": "89.25/100",
+          "mistake": {
+            "en": "Shear passes with the leading action of the moment",
+            "de": "Querkraft erfüllt mit der Leiteinwirkung des Moments"
+          }
+        }
+      ]
+    },
+    {
+      "id": "column-interaction",
+      "title": {
+        "en": "Column: axial force and moment from one combination",
+        "de": "Stütze: Normalkraft und Moment aus einer Kombination"
+      },
+      "patterns": [
+        1,
+        3
+      ],
+      "system": {
+        "kind": "column",
+        "length": 4,
+        "supports": [
+          0
+        ]
+      },
+      "loads": [
+        {
+          "id": "g",
+          "source": "dead",
+          "class": "permanent",
+          "psi": null,
+          "shape": {
+            "kind": "axial",
+            "value": 400
+          }
+        },
+        {
+          "id": "q",
+          "source": "office",
+          "class": "variable",
+          "psi": [
+            0.7,
+            0.5,
+            0.3
+          ],
+          "shape": {
+            "kind": "axial",
+            "value": 300
+          }
+        },
+        {
+          "id": "w",
+          "source": "wind",
+          "class": "variable",
+          "psi": [
+            0.6,
+            0.2,
+            0.0
+          ],
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 4,
+            "value": 7.5
+          }
+        }
+      ],
+      "effects": [
+        {
+          "id": "N-base",
+          "kind": "axial",
+          "at": 0,
+          "characteristic": {
+            "g": 400,
+            "q": 300,
+            "w": 0
+          }
+        },
+        {
+          "id": "M-base",
+          "kind": "moment",
+          "at": 0,
+          "characteristic": {
+            "g": 0,
+            "q": 0,
+            "w": 60
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "compression-and-bending",
+          "weights": {
+            "N-base": 0.0006666666666666666,
+            "M-base": 0.006666666666666667
+          }
+        },
+        {
+          "id": "bending-with-relieving-compression",
+          "weights": {
+            "N-base": -0.0016666666666666668,
+            "M-base": 0.016666666666666666
+          }
+        }
+      ],
+      "situations": [
+        {
+          "situation": "fundamental",
+          "effects": {
+            "N-base": {
+              "max": {
+                "value": 990.0,
+                "leading": "office",
+                "factors": {
+                  "g": 1.35,
+                  "q": 1.5
+                },
+                "hand": "1.35*400 + 1.5*300"
+              },
+              "min": {
+                "value": 400.0,
+                "leading": null,
+                "factors": {
+                  "g": 1.0,
+                  "q": 0
+                },
+                "hand": "1.0*400"
+              }
+            },
+            "M-base": {
+              "max": {
+                "value": 90.0,
+                "leading": "wind",
+                "factors": {
+                  "w": 1.5
+                },
+                "hand": "1.5*60"
+              },
+              "min": {
+                "value": 0.0,
+                "leading": null,
+                "factors": {
+                  "w": 0
+                },
+                "hand": "0.0"
+              }
+            }
+          },
+          "interactions": {
+            "compression-and-bending": {
+              "value": 1.17,
+              "leading": "wind",
+              "factors": {
+                "g": 1.35,
+                "q": 1.05,
+                "w": 1.5
+              },
+              "hand": "(1.35*400 + 1.5*0.7*300)/1500 + 1.5*60/150"
+            },
+            "bending-with-relieving-compression": {
+              "value": 0.8333333333,
+              "leading": "wind",
+              "factors": {
+                "g": 1.0,
+                "q": 0,
+                "w": 1.5
+              },
+              "hand": "1.5*60/60 - 1.0*400/600"
+            }
+          },
+          "resistances": {},
+          "utilisations": {}
+        }
+      ],
+      "traps": [
+        {
+          "pattern": 3,
+          "situation": "fundamental",
+          "target": "compression-and-bending",
+          "side": "max",
+          "value": 1.26,
+          "hand": "(1.35*400 + 1.5*300)/1500 + 1.5*60/150",
+          "mistake": {
+            "en": "Peaks of two combinations mixed",
+            "de": "Größtwerte zweier Kombinationen gemischt"
+          }
+        },
+        {
+          "pattern": 3,
+          "situation": "fundamental",
+          "target": "compression-and-bending",
+          "side": "max",
+          "value": 1.02,
+          "hand": "(1.35*400 + 1.5*300)/1500 + 1.5*0.6*60/150",
+          "mistake": {
+            "en": "Leading action of the axial force used for the interaction",
+            "de": "Leiteinwirkung der Normalkraft für die Interaktion verwendet"
+          }
+        },
+        {
+          "pattern": 1,
+          "situation": "fundamental",
+          "target": "bending-with-relieving-compression",
+          "side": "max",
+          "value": 0.6,
+          "hand": "1.5*60/60 - 1.35*400/600",
+          "mistake": {
+            "en": "Relieving compression taken with 1.35",
+            "de": "Entlastende Druckkraft mit 1,35 angesetzt"
+          }
+        }
+      ]
+    },
+    {
+      "id": "negative-moment",
+      "title": {
+        "en": "Cantilever: only negative moments",
+        "de": "Kragarm: nur negative Momente"
+      },
+      "patterns": [
+        4,
+        5
+      ],
+      "system": {
+        "kind": "cantilever",
+        "length": 2,
+        "supports": [
+          0
+        ]
+      },
+      "loads": [
+        {
+          "id": "g",
+          "source": "dead",
+          "class": "permanent",
+          "psi": null,
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 2,
+            "value": 5
+          }
+        },
+        {
+          "id": "q",
+          "source": "office",
+          "class": "variable",
+          "psi": [
+            0.7,
+            0.5,
+            0.3
+          ],
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 2,
+            "value": 4
+          }
+        }
+      ],
+      "effects": [
+        {
+          "id": "M-fixed",
+          "kind": "moment",
+          "at": 0,
+          "characteristic": {
+            "g": -10,
+            "q": -8
+          }
+        }
+      ],
+      "interactions": [],
+      "situations": [
+        {
+          "situation": "fundamental",
+          "effects": {
+            "M-fixed": {
+              "max": {
+                "value": -10.0,
+                "leading": null,
+                "factors": {
+                  "g": 1.0,
+                  "q": 0
+                },
+                "hand": "-1.0*10"
+              },
+              "min": {
+                "value": -25.5,
+                "leading": "office",
+                "factors": {
+                  "g": 1.35,
+                  "q": 1.5
+                },
+                "hand": "-1.35*10 - 1.5*8"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {
+            "M-fixed": {
+              "positive": 20,
+              "negative": 20
+            }
+          },
+          "utilisations": {
+            "M-fixed": 1.275
+          }
+        }
+      ],
+      "traps": [
+        {
+          "pattern": 5,
+          "situation": "fundamental",
+          "target": "M-fixed",
+          "side": "utilisation",
+          "value": -1.275,
+          "hand": "-25.5/20",
+          "mistake": {
+            "en": "Signed moment compared with a positive resistance",
+            "de": "Vorzeichenbehaftetes Moment mit positivem Widerstand verglichen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "column-impact",
+      "title": {
+        "en": "Column: vehicle impact from either side with the resistance of the accidental situation",
+        "de": "Stütze: Fahrzeuganprall von beiden Seiten mit dem Widerstand der außergewöhnlichen Situation"
+      },
+      "patterns": [
+        2,
+        5,
+        6
+      ],
+      "system": {
+        "kind": "column",
+        "length": 4,
+        "supports": [
+          0
+        ]
+      },
+      "loads": [
+        {
+          "id": "g",
+          "source": "dead",
+          "class": "permanent",
+          "psi": null,
+          "shape": {
+            "kind": "axial",
+            "value": 500
+          }
+        },
+        {
+          "id": "q",
+          "source": "office",
+          "class": "variable",
+          "psi": [
+            0.7,
+            0.5,
+            0.3
+          ],
+          "shape": {
+            "kind": "axial",
+            "value": 200
+          }
+        },
+        {
+          "id": "w",
+          "source": "wind",
+          "class": "variable",
+          "psi": [
+            0.6,
+            0.2,
+            0.0
+          ],
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 4,
+            "value": 2.5
+          }
+        },
+        {
+          "id": "impact-right",
+          "source": "impact-right",
+          "class": "accidental",
+          "psi": null,
+          "shape": {
+            "kind": "point",
+            "at": 2,
+            "value": 40
+          }
+        },
+        {
+          "id": "impact-left",
+          "source": "impact-left",
+          "class": "accidental",
+          "psi": null,
+          "shape": {
+            "kind": "point",
+            "at": 2,
+            "value": -40
+          }
+        }
+      ],
+      "effects": [
+        {
+          "id": "N-base",
+          "kind": "axial",
+          "at": 0,
+          "characteristic": {
+            "g": 500,
+            "q": 200,
+            "w": 0,
+            "impact-right": 0,
+            "impact-left": 0
+          }
+        },
+        {
+          "id": "M-base",
+          "kind": "moment",
+          "at": 0,
+          "characteristic": {
+            "g": 0,
+            "q": 0,
+            "w": 20,
+            "impact-right": 80,
+            "impact-left": -80
+          }
+        }
+      ],
+      "interactions": [],
+      "situations": [
+        {
+          "situation": "fundamental",
+          "effects": {
+            "N-base": {
+              "max": {
+                "value": 975.0,
+                "leading": "office",
+                "factors": {
+                  "g": 1.35,
+                  "q": 1.5
+                },
+                "hand": "1.35*500 + 1.5*200"
+              },
+              "min": {
+                "value": 500.0,
+                "leading": null,
+                "factors": {
+                  "g": 1.0,
+                  "q": 0
+                },
+                "hand": "1.0*500"
+              }
+            },
+            "M-base": {
+              "max": {
+                "value": 30.0,
+                "leading": "wind",
+                "factors": {
+                  "w": 1.5,
+                  "impact-right": 0,
+                  "impact-left": 0
+                },
+                "hand": "1.5*20"
+              },
+              "min": {
+                "value": 0.0,
+                "leading": null,
+                "factors": {
+                  "w": 0,
+                  "impact-right": 0,
+                  "impact-left": 0
+                },
+                "hand": "0.0"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {
+            "M-base": {
+              "positive": 100,
+              "negative": 100
+            }
+          },
+          "utilisations": {
+            "M-base": 0.3
+          }
+        },
+        {
+          "situation": "accidental",
+          "effects": {
+            "N-base": {
+              "max": {
+                "value": 600.0,
+                "leading": "office",
+                "factors": {
+                  "g": 1,
+                  "q": 0.5
+                },
+                "hand": "500 + 0.5*200"
+              },
+              "min": {
+                "value": 500.0,
+                "leading": null,
+                "factors": {
+                  "g": 1,
+                  "q": 0
+                },
+                "hand": "500.0"
+              }
+            },
+            "M-base": {
+              "max": {
+                "value": 84.0,
+                "leading": "wind",
+                "factors": {
+                  "w": 0.2,
+                  "impact-right": 1,
+                  "impact-left": 0
+                },
+                "hand": "80 + 0.2*20"
+              },
+              "min": {
+                "value": -80.0,
+                "leading": null,
+                "factors": {
+                  "w": 0,
+                  "impact-right": 0,
+                  "impact-left": 1
+                },
+                "hand": "-80.0"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {
+            "M-base": {
+              "positive": 125,
+              "negative": 75
+            }
+          },
+          "utilisations": {
+            "M-base": 1.0666666667
+          }
+        }
+      ],
+      "traps": [
+        {
+          "pattern": 6,
+          "situation": "accidental",
+          "target": "M-base",
+          "side": "utilisation",
+          "value": 0.3,
+          "hand": "30/100",
+          "mistake": {
+            "en": "Accidental action entered but its combination not checked",
+            "de": "Außergewöhnliche Einwirkung eingegeben, aber ihre Kombination nicht nachgewiesen"
+          }
+        },
+        {
+          "pattern": 5,
+          "situation": "accidental",
+          "target": "M-base",
+          "side": "utilisation",
+          "value": 0.672,
+          "hand": "84/125",
+          "mistake": {
+            "en": "Impact checked from one side only",
+            "de": "Anprall nur von einer Seite nachgewiesen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "column-seismic",
+      "title": {
+        "en": "Column: seismic action in both directions",
+        "de": "Stütze: Erdbeben in beiden Richtungen"
+      },
+      "patterns": [
+        2,
+        5,
+        6
+      ],
+      "system": {
+        "kind": "column",
+        "length": 4,
+        "supports": [
+          0
+        ]
+      },
+      "loads": [
+        {
+          "id": "g",
+          "source": "dead",
+          "class": "permanent",
+          "psi": null,
+          "shape": {
+            "kind": "axial",
+            "value": 500
+          }
+        },
+        {
+          "id": "q",
+          "source": "office",
+          "class": "variable",
+          "psi": [
+            0.7,
+            0.5,
+            0.3
+          ],
+          "shape": {
+            "kind": "axial",
+            "value": 200
+          }
+        },
+        {
+          "id": "e",
+          "source": "seismic",
+          "class": "seismic",
+          "psi": null,
+          "shape": {
+            "kind": "point",
+            "at": 4,
+            "value": 22.5
+          }
+        }
+      ],
+      "effects": [
+        {
+          "id": "N-base",
+          "kind": "axial",
+          "at": 0,
+          "characteristic": {
+            "g": 500,
+            "q": 200,
+            "e": 0
+          }
+        },
+        {
+          "id": "M-base",
+          "kind": "moment",
+          "at": 0,
+          "characteristic": {
+            "g": 0,
+            "q": 0,
+            "e": 90
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "compression-and-bending",
+          "weights": {
+            "N-base": 0.0006666666666666666,
+            "M-base": 0.006666666666666667
+          }
+        }
+      ],
+      "situations": [
+        {
+          "situation": "seismic",
+          "effects": {
+            "N-base": {
+              "max": {
+                "value": 560.0,
+                "leading": null,
+                "factors": {
+                  "g": 1,
+                  "q": 0.3
+                },
+                "hand": "500 + 0.3*200"
+              },
+              "min": {
+                "value": 500.0,
+                "leading": null,
+                "factors": {
+                  "g": 1,
+                  "q": 0
+                },
+                "hand": "500.0"
+              }
+            },
+            "M-base": {
+              "max": {
+                "value": 90.0,
+                "leading": null,
+                "factors": {
+                  "e": 1
+                },
+                "hand": "1.0*90"
+              },
+              "min": {
+                "value": -90.0,
+                "leading": null,
+                "factors": {
+                  "e": -1
+                },
+                "hand": "-1.0*90"
+              }
+            }
+          },
+          "interactions": {
+            "compression-and-bending": {
+              "value": 0.9733333333,
+              "leading": null,
+              "factors": {
+                "g": 1,
+                "q": 0.3,
+                "e": 1
+              },
+              "hand": "(500 + 0.3*200)/1500 + 90/150"
+            }
+          },
+          "resistances": {
+            "M-base": {
+              "positive": 120,
+              "negative": 80
+            }
+          },
+          "utilisations": {
+            "M-base": 1.125
+          }
+        }
+      ],
+      "traps": [
+        {
+          "pattern": 5,
+          "situation": "seismic",
+          "target": "M-base",
+          "side": "utilisation",
+          "value": 0.75,
+          "hand": "90/120",
+          "mistake": {
+            "en": "Seismic action checked in one direction only",
+            "de": "Erdbeben nur in einer Richtung nachgewiesen"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1293 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/README.md b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/README.md
+index 8fdcd84..eb5162f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/README.md
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/README.md
+@@ -27,7 +27,7 @@ Ranges of our model: lengths and coordinates up to 1000 m, 1000 bars per layer,
+ 
+ ### Unverified values (NA-DE and others)
+ 
+-A check that rests on one has the status "Unverified basis", which is not a compliant verdict, and lists the ids of the values. A held limit whose numbers exist only in the program (for example minimum and maximum reinforcement, ductility class, bridge concrete stress) and a held strut-and-tie row, whose truss the program sets itself, have the same status. No value of the German annex is verified yet; of the recommended EN values only some are. Unverified are among others: accidental alpha_cc (DE 0.85) and gamma_c (DE 1.3) against 1.0 and 1.2 in the specification; DE punching k1 and the V_Rd,max factor (1.4 v_Rd,c); the wall edge factor beta 1.35; strut and node strengths (DE 1.1/0.75/0.75); the quasi-permanent prestress stress (0.65 f_pk); friction and unbonded values; crack-width limits for prestress and liquid tightness; the l/d DE cap and lambda_lim DE limit; the DE cover table by structural class; minimum column reinforcement (DE 0.15); maximum slab bar spacing (DE 250); every fire table value; redistribution factors (DE 0.64/0.8); bridge cover and fct limits; gamma_s fatigue values; tie forces; spalling addition. The prestressing S-N values (185/150/120/80 MPa), Tables 7.2N/7.3N, 6.1 and 3.1 are coded as literals and not registered as NDPs. Verdicts and colours always come from the report, not from these pictures.
++A check that rests on one has the status "Unverified basis", which is not a compliant verdict, and lists the ids of the values. A held limit whose numbers exist only in the program (for example the moment transfer at an edge column and the simplified fatigue check of concrete) and a held strut-and-tie row, whose truss the program sets itself, have the same status. No value of the German annex is verified yet; of the recommended EN values only some are. Unverified are among others: accidental alpha_cc (DE 0.85) and gamma_c (DE 1.3) against 1.0 and 1.2 in the specification; DE punching k1 and the V_Rd,max factor (1.4 v_Rd,c); the wall edge factor beta 1.35; strut and node strengths (DE 1.1/0.75/0.75); the quasi-permanent prestress stress (0.65 f_pk); friction and unbonded values; crack-width limits for prestress and liquid tightness; the l/d DE cap and lambda_lim DE limit; the DE cover table by structural class; minimum column reinforcement (DE 0.15); maximum slab bar spacing (DE 250); every fire table value; redistribution factors (DE 0.64/0.8); bridge cover and fct limits; gamma_s fatigue values; tie forces; spalling addition. The prestressing S-N values (185/150/120/80 MPa), Tables 7.2N/7.3N, 6.1 and 3.1 are coded as literals and not registered as NDPs. Verdicts and colours always come from the report, not from these pictures.
+ 
+ ### Workspace
+ 
+@@ -75,7 +75,7 @@ Bereiche unseres Modells: Längen und Koordinaten bis 1000 m, 1000 Stäbe je Lag
+ 
+ ### Ungeprüfte Werte (NA-DE und andere)
+ 
+-Ein Nachweis, der auf einem solchen Wert beruht, hat den Status "Ungeprüfte Grundlage", der kein Konformitätsnachweis ist, und nennt die Kennungen der Werte. Denselben Status haben eine eingehaltene Grenze, deren Zahlen nur im Programm stehen (zum Beispiel Mindest- und Höchstbewehrung, Duktilitätsklasse, Betonspannung bei Brücken), und eine eingehaltene Stabwerkzeile, deren Fachwerk das Programm selbst festlegt. Noch kein Wert des deutschen Anhangs ist geprüft, von den empfohlenen EN-Werten nur einige. Ungeprüft sind unter anderem: außergewöhnliches alpha_cc (DE 0,85) und gamma_c (DE 1,3) gegenüber 1,0 und 1,2 in der Spezifikation; DE-k1 beim Durchstanzen und der V_Rd,max-Faktor (1,4 v_Rd,c); der Wandrandbeiwert beta 1,35; Streben- und Knotenfestigkeiten (DE 1,1/0,75/0,75); die quasi-ständige Spannstahlspannung (0,65 f_pk); Reibungs- und Werte ohne Verbund; Rissbreitengrenzen für Vorspannung und Dichtigkeit; die DE-Kappung von l/d und die DE-Grenze lambda_lim; die DE-Betondeckungstabelle nach Expositionsklasse; Mindestbewehrung von Stützen (DE 0,15); größter Stababstand in Platten (DE 250); jeder Brandtabellenwert; Umlagerungsfaktoren (DE 0,64/0,8); Brückendeckung und fct-Grenzen; gamma_s bei Ermüdung; Zugkräfte; Abplatzzuschlag. Die Spannstahl-S-N-Werte (185/150/120/80 MPa), die Tabellen 7.2N/7.3N, 6.1 und 3.1 sind als Literale kodiert und nicht als NDP registriert. Urteile und Farben stammen immer aus dem Bericht, nicht aus diesen Bildern.
++Ein Nachweis, der auf einem solchen Wert beruht, hat den Status "Ungeprüfte Grundlage", der kein Konformitätsnachweis ist, und nennt die Kennungen der Werte. Denselben Status haben eine eingehaltene Grenze, deren Zahlen nur im Programm stehen (zum Beispiel die Momentenübertragung an einer Randstütze und der vereinfachte Ermüdungsnachweis des Betons), und eine eingehaltene Stabwerkzeile, deren Fachwerk das Programm selbst festlegt. Noch kein Wert des deutschen Anhangs ist geprüft, von den empfohlenen EN-Werten nur einige. Ungeprüft sind unter anderem: außergewöhnliches alpha_cc (DE 0,85) und gamma_c (DE 1,3) gegenüber 1,0 und 1,2 in der Spezifikation; DE-k1 beim Durchstanzen und der V_Rd,max-Faktor (1,4 v_Rd,c); der Wandrandbeiwert beta 1,35; Streben- und Knotenfestigkeiten (DE 1,1/0,75/0,75); die quasi-ständige Spannstahlspannung (0,65 f_pk); Reibungs- und Werte ohne Verbund; Rissbreitengrenzen für Vorspannung und Dichtigkeit; die DE-Kappung von l/d und die DE-Grenze lambda_lim; die DE-Betondeckungstabelle nach Expositionsklasse; Mindestbewehrung von Stützen (DE 0,15); größter Stababstand in Platten (DE 250); jeder Brandtabellenwert; Umlagerungsfaktoren (DE 0,64/0,8); Brückendeckung und fct-Grenzen; gamma_s bei Ermüdung; Zugkräfte; Abplatzzuschlag. Die Spannstahl-S-N-Werte (185/150/120/80 MPa), die Tabellen 7.2N/7.3N, 6.1 und 3.1 sind als Literale kodiert und nicht als NDP registriert. Urteile und Farben stammen immer aus dem Bericht, nicht aus diesen Bildern.
+ 
+ ### Arbeitsbereich
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧵️material-laws/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧵️material-laws/🦀️.rs
+index 53c6d46..b0eca1e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧵️material-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧵️material-laws/🦀️.rs
+@@ -108,7 +108,7 @@ pub fn steel_diagram(document: &En1992Snapshot, report: &CheckReport, grade: &Re
+     }
+     let (eps_yd, eps_ud) = steel_strains(document, grade)?;
+     let (f_yd, top, flat) = (steel_stress(document, grade, eps_yd, 1.0)?, steel_stress(document, grade, eps_ud, 1.0)?, steel_stress(document, grade, eps_ud, 0.0)?);
+-    let (k_min, eps_min) = grade.ductility.table_c1_minima();
++    let (k_min, eps_min) = checks::part_1_1::ductility_minima(document.annex, grade.ductility);
+     let mut g = grade_diagram(
+         &grade.id,
+         "steel-law",
+@@ -150,7 +150,7 @@ pub fn ductility_diagram(document: &En1992Snapshot, report: &CheckReport, grade:
+         "reinforcementGrades",
+     );
+     for class in DUCTILITY {
+-        let (k_min, eps_min) = class.table_c1_minima();
++        let (k_min, eps_min) = checks::part_1_1::ductility_minima(document.annex, class);
+         let ring = vec![Vec2::new(k_min, eps_min * 100.0), Vec2::new(x_top, eps_min * 100.0), Vec2::new(x_top, y_top), Vec2::new(k_min, y_top)];
+         g.series.push(Series::Polygon { id: format!("class-{class:?}"), label: loc(&format!("Class {class:?}: k >= {k_min:.2}, ε_uk >= {:.1} %", eps_min * 100.0), &format!("Klasse {class:?}: k >= {k_min:.2}, ε_uk >= {:.1} %", eps_min * 100.0)), ring, fill: Fill { tone: Tone::Info, opacity: 0.12 }, hatch: None });
+     }
+@@ -158,9 +158,9 @@ pub fn ductility_diagram(document: &En1992Snapshot, report: &CheckReport, grade:
+     let (tone, bound_check) = tone_and_id(ductility);
+     let grip = FieldBinding { path: format!("reinforcementGrades[id={}].k", grade.id), map: Affine { base: 0.0, k: 1.0 }, unit: "1".into(), quantise: Some(Quantise::Round { step: 0.01 }) };
+     g.markers.push(Marker { id: super::marker_id("grade", &bound_check), at: Vec2::new(grade.k, grade.eps_uk * 100.0), shape: MarkerShape::Diamond, tone, label: loc(&format!("{}: k = {:.2}, ε_uk = {:.1} %", grade.name, grade.k, grade.eps_uk * 100.0), &format!("{}: k = {:.2}, ε_uk = {:.1} %", grade.name, grade.k, grade.eps_uk * 100.0)), utilisation: utilisation_of(ductility), bound_check, binding: Some(grip) });
+-    let rows: Vec<(f64, f64)> = DUCTILITY.iter().map(|c| c.table_c1_minima()).collect();
++    let rows: Vec<(f64, f64)> = DUCTILITY.iter().map(|&class| checks::part_1_1::ductility_minima(document.annex, class)).collect();
+     let met = |class: &DuctilityClass| {
+-        let (k_min, eps_min) = class.table_c1_minima();
++        let (k_min, eps_min) = checks::part_1_1::ductility_minima(document.annex, *class);
+         f64::from(u8::from(grade.k >= k_min && grade.eps_uk >= eps_min))
+     };
+     g.table_twin = DataTable { columns: vec![
+@@ -193,7 +193,7 @@ pub fn annotate(input: &SceneInput, m: &RcMember, anchor: &Vec3, out: &mut Out)
+         }
+     }
+     if let Some(grade) = document.reinforcement(&m.reinforcement_grade_id) {
+-        let (k_min, eps_min) = grade.ductility.table_c1_minima();
++        let (k_min, eps_min) = checks::part_1_1::ductility_minima(document.annex, grade.ductility);
+         let tone = tone_of(&binding(input.report, &m.id, &["en1992.annexC."]).or_else(|| binding(input.report, &grade.id, &["en1992.m-08."])));
+         let up = add(anchor, &v3(0.0, 0.0, 0.1));
+         let text = loc(&format!("{}: class {:?}, k = {:.2} (min {k_min:.2}), ε_uk = {:.1} % (min {:.1} %)", grade.name, grade.ductility, grade.k, grade.eps_uk * 100.0, eps_min * 100.0), &format!("{}: Klasse {:?}, k = {:.2} (min {k_min:.2}), ε_uk = {:.1} % (min {:.1} %)", grade.name, grade.ductility, grade.k, grade.eps_uk * 100.0, eps_min * 100.0));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧵️grade-families/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧵️grade-families/🦀️.rs
+index 63ba710..d7ecb53 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧵️grade-families/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧵️grade-families/🦀️.rs
+@@ -70,7 +70,7 @@ fn the_steel_law_ends_at_k_f_yd_and_the_ductility_point_follows_the_grade_and_ta
+     let plane = diagram(&built, &format!("ductility-class:{id}"));
+     let point = marker(plane, "grade");
+     assert!(point.bound_check.as_deref().is_some_and(|c| c.starts_with("en1992.annexC.ductility.")));
+-    let (k_min, eps_min) = grade.ductility.table_c1_minima();
++    let (k_min, eps_min) = checks::part_1_1::ductility_minima(document.annex, grade.ductility);
+     let met = |d: &Diagram2d| d.table_twin.columns.iter().find(|c| c.header.en == "Class met (1 = yes)").expect("column").values.clone();
+     let own = match grade.ductility {
+         model::DuctilityClass::A => 0,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+index 6bfe08e..4c290db 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -339,7 +339,7 @@ def a10(case):
+     kphi = max(1.0, 1.0 + (0.35 + fck / 200.0 - lam / 150.0) * phi)
+     inv_r = kr * kphi * (fy / es) / (0.45 * d)
+     e2 = inv_r * l0**2 / n.get("c", math.pi**2)
+-    e_tot = max(h / 30.0, 20.0) + n.get("ei", l0 / 400.0) + e2
++    e_tot = max(h / 30.0, FACTORS.ndp("ndp.en1992.min-eccentricity", annex)) + n.get("ei", l0 / 400.0) + e2
+     return {"e2": e2 * MM, "inv_r": inv_r, "m_ed": ned * e_tot * 1e-3}
+ 
+ 
+@@ -502,7 +502,7 @@ def b03(case):
+ 
+ def a15(case):
+     n = case["num"]
+-    k, hb_max = (70.0, 3.5) if n.get("transient", 0.0) > 0.5 else (50.0, 2.5)
++    k, hb_max = (FACTORS.ndp(f"ndp.en1992.lateral.{key}" + ("-transient" if n.get("transient", 0.0) > 0.5 else ""), case["annex"]) for key in ("slenderness-factor", "aspect-max"))
+     hb = n["h"] / n["b"]
+     return {"util_l": n["l0t"] / n["b"] / (k / hb ** (1 / 3)), "util_h": hb / hb_max}
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/✂️shear-and-sections/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/✂️shear-and-sections/🐍️.py
+index 6010127..133d751 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/✂️shear-and-sections/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/✂️shear-and-sections/🐍️.py
+@@ -18,7 +18,7 @@ def s05(case):
+ 
+ def s08(case):
+     n = case["num"]
+-    e0 = max(n["h"] / 30, 20.0)
++    e0 = max(n["h"] / 30, ndp("ndp.en1992.min-eccentricity", case["annex"]))
+     values = {"e0": e0 * MM, "m_min": abs(n["n_ed"]) * e0 / 1e3}
+     if "m_ed" in n:
+         values["m_design@cap"] = abs(n["n_ed"]) * e0
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/🔗️detailing/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/🔗️detailing/🐍️.py
+index 9e438c1..74898e4 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/🔗️detailing/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/🔗️detailing/🐍️.py
+@@ -38,17 +38,18 @@ def b04(case):
+ 
+ 
+ def b05(case):
+-    n = case["num"]
+-    return {"phi_n": min(n["phi"] * math.sqrt(n["nb"]), 55.0) * MM, "nb@util": n["nb"] / (4.0 if case["text"].get("situation", "other") == "compression" else 3.0)}
++    n, annex = case["num"], case["annex"]
++    return {"phi_n": min(n["phi"] * math.sqrt(n["nb"]), ndp("ndp.en1992.bundle-diameter-max", annex)) * MM, "nb@util": n["nb"] / (4.0 if case["text"].get("situation", "other") == "compression" else ndp("ndp.en1992.bundle-count-max", annex))}
+ 
+ 
+ def b06(case):
+     n = case["num"]
+     if n["phi"] <= 32:
+         return {"applicable": 0.0}
+-    values = {"as_surf": 0.01 * n["act_ext"] / 1e6, "eta2": (132 - n["phi"]) / 100}
++    share = ndp("ndp.en1992.large-bar-surface-share", case["annex"])
++    values = {"as_surf": share * n["act_ext"] / 1e6, "eta2": (132 - n["phi"]) / 100}
+     if "as_surf_provided" in n:
+-        values["util"] = 0.01 * n["act_ext"] / n["as_surf_provided"]
++        values["util"] = share * n["act_ext"] / n["as_surf_provided"]
+     return values
+ 
+ 
+@@ -58,8 +59,8 @@ def b08(case):
+ 
+ 
+ def b09(case):
+-    n = case["num"]
+-    return {"clear@cap": max(n["phi"], n.get("dg", 16.0) + 5, 20.0) * MM}
++    n, annex = case["num"], case["annex"]
++    return {"clear@cap": max(n["phi"], n.get("dg", 16.0) + ndp("ndp.en1992.bar-spacing-aggregate-allowance", annex), ndp("ndp.en1992.bar-spacing-min", annex)) * MM}
+ 
+ 
+ def dt02(case):
+@@ -67,7 +68,7 @@ def dt02(case):
+     a_l = n["z"] * (n.get("cot_theta", 2.5) - n.get("cot_alpha", 0.0)) / 2
+     values = {"a_l": a_l * MM, "f_ed": n["v_ed"] * a_l / n["z"] + n.get("n_ed", 0.0)}
+     if "as_support" in n:
+-        values["as_support@cap"] = 0.25 * n["as_span"] / 1e6
++        values["as_support@cap"] = ndp("ndp.en1992.support-steel-share", case["annex"]) * n["as_span"] / 1e6
+     return values
+ 
+ 
+@@ -76,7 +77,7 @@ def dt03(case):
+     fyk = n.get("fyk", 500.0)
+     rho_min = 0.16 * row_of(n["fck"], FCTM) / fyk if annex == "De" else 0.08 * math.sqrt(n["fck"]) / fyk
+     alpha = math.radians(n.get("alpha_deg", 90.0))
+-    s_l = 0.75 * n["d"] * (1 + 1 / math.tan(alpha))
++    s_l = ndp("ndp.en1992.links-spacing-max", annex) * n["d"] * (1 + 1 / math.tan(alpha))
+     values = {"rho_w_min": rho_min, "sl_max": s_l * MM, "st_max": min(0.75 * n["d"], 600.0) * MM}
+     if "asw" in n and "s" in n:
+         values["rho_w@cap"] = rho_min
+@@ -85,8 +86,8 @@ def dt03(case):
+ 
+ 
+ def dt04(case):
+-    n = case["num"]
+-    limit = min(n["u"] / 8, 0.75 * n["d"], n["b"])
++    n, annex = case["num"], case["annex"]
++    limit = min(n["u"] / ndp("ndp.en1992.torsion-link-perimeter-divisor", annex), ndp("ndp.en1992.links-spacing-max", annex) * n["d"], n["b"])
+     values = {"s_max": limit * MM}
+     if "s" in n:
+         values["util"] = n["s"] / limit
+@@ -95,7 +96,7 @@ def dt04(case):
+ 
+ def dt05(case):
+     n = case["num"]
+-    required = 0.01 * n["act_ext"]
++    required = ndp("ndp.en1992.large-bar-surface-share", case["annex"]) * n["act_ext"]
+     values = {"as_surf": required / 1e6}
+     if "as_provided" in n:
+         values["util"] = required / n["as_provided"]
+@@ -107,7 +108,7 @@ def dt05(case):
+ def dt06(case):
+     n, annex = case["num"], case["annex"]
+     h, d = n["h"], n["d"]
+-    a_min = max(0.26 * row_of(n["fck"], FCTM) / n.get("fyk", 500.0) * 1000 * d, 0.0013 * 1000 * d)
++    a_min = max(ndp("ndp.en1992.asmin-tensile-factor", annex) * row_of(n["fck"], FCTM) / n.get("fyk", 500.0) * 1000 * d, ndp("ndp.en1992.asmin-floor", annex) * 1000 * d)
+     s_max = min(3 * h, 400.0)
+     if annex == "De" and h >= 250:
+         s_max = min(ndp("ndp.en1992.slab-smax-cracked", annex), s_max)
+@@ -122,7 +123,7 @@ def dt06(case):
+ 
+ def dt07(case):
+     n = case["num"]
+-    values = {"h_links@cap": 200.0 * MM}
++    values = {"h_links@cap": ndp("ndp.en1992.slab-shear-thickness-min", case["annex"]) * MM}
+     if "v_rd_max" in n:
+         values["min_links@cap"] = n["v_rd_max"] / 3
+     if "v_rd_c" in n:
+@@ -144,17 +145,18 @@ def dt08(case):
+ def dt10(case):
+     n = case["num"]
+     ac = n["ac"]
+-    values = {"asv_min": 0.002 * ac / 1e6, "asv_max": 0.04 * ac / 1e6, "sv_max": min(3 * n["tw"], 400.0) * MM}
++    least, most, links = (ndp(f"ndp.en1992.wall-{key}", case["annex"]) for key in ("asvmin-share", "asvmax-share", "link-share"))
++    values = {"asv_min": least * ac / 1e6, "asv_max": most * ac / 1e6, "sv_max": min(3 * n["tw"], 400.0) * MM}
+     if "asv" in n:
+-        values["asv@cap"] = 0.002 * ac / 1e6
++        values["asv@cap"] = least * ac / 1e6
+         values["ash_min"] = max(0.25 * n["asv"], 0.001 * ac) / 1e6
+-        values["links@util"] = n["asv"] / (0.02 * ac)
++        values["links@util"] = n["asv"] / (links * ac)
+     return values
+ 
+ 
+ def dt11(case):
+     n = case["num"]
+-    required = max(0.001 * n["ac_per_m"], 150.0)
++    required = max(ndp("ndp.en1992.deep-beam-mesh-share", case["annex"]) * n["ac_per_m"], ndp("ndp.en1992.deep-beam-mesh-min", case["annex"]))
+     values = {"as_mesh": required / 1e6, "s_max": min(2 * n["h"], 300.0) * MM}
+     if "as_provided" in n:
+         values["util"] = required / n["as_provided"]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/🧱️materials/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/🧱️materials/🐍️.py
+index 7e4e706..73ab0d3 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/🧱️materials/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/🧱️materials/🐍️.py
+@@ -102,7 +102,7 @@ def d02(case):
+ 
+ def d03(case):
+     n, annex = case["num"], case["annex"]
+-    phi_n = min(n["phi"] * math.sqrt(max(n.get("nb", 1.0), 1.0)), 55.0)
++    phi_n = min(n["phi"] * math.sqrt(max(n.get("nb", 1.0), 1.0)), ndp("ndp.en1992.bundle-diameter-max", annex))
+     cmin_b = max(phi_n, n.get("dg", 16.0) + 5.0) if annex == "De" and n.get("dg", 16.0) > 16 else phi_n
+     dur = c_min_dur(annex, EXPOSURE_ROW[case["text"]["exposure"]], n.get("structural_class", 4.0))
+     cmin = max(cmin_b, dur + n.get("dc_gamma", 0.0) - n.get("dc_st", 0.0) - n.get("dc_add", 0.0), 10.0)
+@@ -121,7 +121,8 @@ def d04(case):
+ 
+ 
+ def d05(case):
+-    need = {"soil": 75.0, "blinding": 40.0}.get(case["text"].get("ground", "none"), 0.0)
++    ground = case["text"].get("ground", "none")
++    need = ndp(f"ndp.en1992.cover-ground.{ground}", case["annex"]) if ground in ("soil", "blinding") else 0.0
+     return {"c_nom_ground@cap": need * MM}
+ 
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/🧵️prestress-fatigue/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/🧵️prestress-fatigue/🐍️.py
+index e8d8211..adec909 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/🧵️prestress-fatigue/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📐️clause-forms/🧵️prestress-fatigue/🐍️.py
+@@ -62,7 +62,7 @@ def pr09(case):
+ 
+ def pr10(case):
+     n = case["num"]
+-    return {"util": n["sigma_c"] / ((0.7 if n.get("nonlinear_creep_proven", 0.0) > 0 else 0.6) * n["fck_t"])}
++    return {"util": n["sigma_c"] / (ndp("ndp.en1992.prestress-sigma-c-transfer-proven" if n.get("nonlinear_creep_proven", 0.0) > 0 else "ndp.en1992.prestress-sigma-c-transfer", case["annex"]) * n["fck_t"])}
+ 
+ 
+ def f01(case):
+@@ -94,8 +94,8 @@ def f05(case):
+ 
+ def f06(case):
+     n = case["num"]
+-    cap = 0.9 if n.get("fck", 30.0) <= 50 else 0.8
+-    values = {"util": (n["v_max"] / n["v_rd_c"]) / min(0.5 + 0.45 * n["v_min"] / n["v_rd_c"], cap)}
++    base, slope, cap = (ndp(f"ndp.en1992.fatigue-shear.{key}", case["annex"]) for key in ("base", "slope", "cap-c50" if n.get("fck", 30.0) <= 50 else "cap-high"))
++    values = {"util": (n["v_max"] / n["v_rd_c"]) / min(base + slope * n["v_min"] / n["v_rd_c"], cap)}
+     if "cot_theta" in n:
+         values["cot_fat"] = min(math.sqrt(n["cot_theta"]), 1.5)
+     return values
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index 7d0d26b..17d6d45 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -581,7 +581,7 @@ def slenderness_row(member, held, c, es, combos, annex):
+         side = (e.accidental, hogs(e), across)
+         sec = sections.setdefault(side, face) if not across else sections.get(side) or sections.setdefault(side, face.across())
+         h, area, n_ed = sec.depth, sec.polygon.area, max(-e.n, 0.0)
+-        first = lambda x: max(0.0 if across else abs(x.m) * 1e3, max(-x.n, 0.0) * max(h / 30, 20.0))
++        first = lambda x: max(0.0 if across else abs(x.m) * 1e3, max(-x.n, 0.0) * max(h / 30, FACTORS.ndp("ndp.en1992.min-eccentricity", annex)))
+         a_s, fcd, fyd = sum(b[2] for b in sec.bars), sec.fcd, sec.fyd
+         omega, n = a_s * fyd / (area * fcd), n_ed / (area * fcd)
+         lam = l0 / math.sqrt(sec.second_moment() / area)
+@@ -643,7 +643,7 @@ def prestress_row(doc, member, sec, fck):
+     sigma_0, sigma_inf = ps["force"] / max(ps["area"], 1e-12) / 1e6, ps["force"] * (1 - min(max(ps["lossRatio"], 0.0), 1.0)) / max(ps["area"], 1e-12) / 1e6
+     lever = (sec.zc - sec.zmin) if ecc >= 0 else (sec.zmax - sec.zc)
+     sigma_c = ps["force"] / area / 1e6 + ps["force"] * abs(ecc) * (lever * 1e-3) / (sec.second_moment() * 1e-12) / 1e6
+-    ratios = [sigma_0 / (0.75 * fpk), sigma_0 / (0.85 * fp01k), sigma_0 / min(0.8 * fpk, 0.9 * fp01k), sigma_c / (0.6 * fck), sigma_inf / min(0.75 * fpk, 0.85 * fp01k)]
++    ratios = [sigma_0 / (0.75 * fpk), sigma_0 / (0.85 * fp01k), sigma_0 / min(0.8 * fpk, 0.9 * fp01k), sigma_c / (FACTORS.ndp("ndp.en1992.prestress-sigma-c-transfer", doc["annex"]) * fck), sigma_inf / min(0.75 * fpk, 0.85 * fp01k)]
+     return [(f"en1992.5.10.prestress.{mid}", max(ratios))]
+ 
+ 
+@@ -699,17 +699,19 @@ def span_to_depth(member, p, held, combos, fck):
+ 
+ 
+ def reinforcement_limits(member, sec, c, fyk, annex="En", pressed=0.0):
+-    """📉 The whole longitudinal steel of a column against max(k N_Ed/f_yd, 0.002 A_c) (9.5.2, `pressed` the greatest design compression in N) or of a wall against 0.002 A_c (9.6.2) and 0.04 A_c; for the other kinds the 9.2.1.1 minimum (Eq. 9.1N, 0.26 f_ctm/f_yk b_t d, at least 0.0013 b_t d) as the ratio of required to provided tension steel and the maximum (0.04 A_c) as the ratio of provided steel to it."""
++    """📉 The whole longitudinal steel of a column against the greater of k N_Ed/f_yd and its share of A_c (9.5.2, `pressed` the greatest design compression in N) or of a wall against its shares of A_c (9.6.2); for the other kinds the 9.2.1.1 minimum (Eq. 9.1N) as the ratio of required to provided tension steel and the maximum as the ratio of provided steel to it."""
++    ndp = lambda key: FACTORS.ndp(f"ndp.en1992.{key}", annex)
+     if member.get("kind") in ("Column", "Wall"):
++        least, most = ("col-asmin-floor", "col-asmax-share") if member["kind"] == "Column" else ("wall-asvmin-share", "wall-asvmax-share")
+         area, whole = sec.polygon.area, sum(a for _, _, a in sec.bars)
+         loaded = FACTORS.ndp("ndp.en1992.col-asmin-n", annex) * pressed / (fyk / FACTORS.ndp("ndp.en1992.gamma-s", annex)) if member["kind"] == "Column" else 0.0
+-        a_min = max(loaded, 0.002 * area)
+-        return [(f"en1992.9.minas.{member['id']}", a_min / whole if whole > 0 else math.inf), (f"en1992.9.maxas.{member['id']}", whole / (0.04 * area))]
++        a_min = max(loaded, ndp(least) * area)
++        return [(f"en1992.9.minas.{member['id']}", a_min / whole if whole > 0 else math.inf), (f"en1992.9.maxas.{member['id']}", whole / (ndp(most) * area))]
+     a_s = sec.tension_area()
+     d = sec.effective_depth(member["effectiveDepth"] * 1e3)
+     b_t = sec.polygon.intersection(box(sec.xmin - 1, sec.zmin, sec.xmax + 1, sec.zc)).area / (sec.zc - sec.zmin)
+-    a_min = max(0.26 * c["fctm"] / fyk * b_t * d, 0.0013 * b_t * d)
+-    return [(f"en1992.9.minas.{member['id']}", a_min / a_s if a_s > 0 else math.inf), (f"en1992.9.maxas.{member['id']}", a_s / (0.04 * sec.polygon.area))]
++    a_min = max(ndp("asmin-tensile-factor") * c["fctm"] / fyk * b_t * d, ndp("asmin-floor") * b_t * d)
++    return [(f"en1992.9.minas.{member['id']}", a_min / a_s if a_s > 0 else math.inf), (f"en1992.9.maxas.{member['id']}", a_s / (ndp("asmax-share") * sec.polygon.area))]
+ 
+ 
+ def ring_perimeter(position, c1, c2, radius):
+@@ -1120,7 +1122,7 @@ def anchor_effects(anchor, fac):
+ 
+ 
+ def anchor_checks(doc, anchor):
+-    """⚓ The EN 1992-4 anchor utilisations (N, mm, MPa through the Python twin of the mechanics fastening kernel): steel tension, its quasi-permanent force as information without a limit, concrete cone, pull-out (k2 A_h f_ck), splitting (min of cone and pull-out times 0.5 + 0.5 min(c1, c_cr)/c_cr), pry-out (k8 N_Rd,c), edge breakout with the member thickness 2 h_ef, steel shear, and the tension-shear interactions (concrete p = 1.5 over the smaller tension and shear resistances, steel p = 2). Tension checks take the largest N_Ed, shear checks the largest |V_Ed|, the interaction the worst coincident pair of all ultimate and accidental combinations; the concrete modes take gamma_Mc of the situation, steel the persistent gamma_Ms (safe side)."""
++    """⚓ The EN 1992-4 anchor utilisations (N, mm, MPa through the Python twin of the mechanics fastening kernel): steel tension, its quasi-permanent force as information without a limit, concrete cone, pull-out (k2 A_h f_ck), splitting (min of cone and pull-out times 0.5 + 0.5 min(c1, c_cr)/c_cr), pry-out (k8 N_Rd,c), edge breakout with the member thickness 2 h_ef, steel shear, and the tension-shear interactions (concrete over the smaller tension and shear resistances, steel, each with the exponent of its registry row). Tension checks take the largest N_Ed, shear checks the largest |V_Ed|, the interaction the worst coincident pair of all ultimate and accidental combinations; the concrete modes take gamma_Mc of the situation, steel the persistent gamma_Ms (safe side)."""
+     annex, aid = doc["annex"], anchor["id"]
+     beyond = reach_rows(anchor, aid, ("hEf", "c1", "headDiameter", "d"), {})
+     if beyond:
+@@ -1156,15 +1158,15 @@ def anchor_checks(doc, anchor):
+     out += [(f"en1992-4.{mode}.{aid}", max(ratio(v, rk / g_mc[key]) for _, v, key in pairs)) for mode, rk in (("pryout", pry), ("edge", edge))]
+     out.append((f"en1992-4.steel-shear.{aid}", ratio(v_ed, v_rd_s)))
+     term = lambda ed, rd, p: (ed / rd) ** p if rd > 0 else 0.0
+-    concrete_pair = lambda n, v, key: term(n, min(cone, pull, split) / g_mc[key], 1.5) + term(v, min(edge, pry) / g_mc[key], 1.5)
+-    out.append((f"en1992-4.interaction.{aid}", max(max(concrete_pair(n, v, key), term(n, n_rd_s, 2.0) + term(v, v_rd_s, 2.0)) for n, v, key in pairs)))
++    concrete_pair = lambda n, v, key: term(n, min(cone, pull, split) / g_mc[key], ndp("ndp.en1992.anchor-interaction-concrete")) + term(v, min(edge, pry) / g_mc[key], ndp("ndp.en1992.anchor-interaction-concrete"))
++    out.append((f"en1992-4.interaction.{aid}", max(max(concrete_pair(n, v, key), term(n, n_rd_s, ndp("ndp.en1992.anchor-interaction-steel")) + term(v, v_rd_s, ndp("ndp.en1992.anchor-interaction-steel"))) for n, v, key in pairs)))
+     return out
+ 
+ 
+ CITES = (
+     (".6.1.flexure.acc.", ("ndp.en1992.m-01.alpha-cc-accidental", "ndp.en1992.m-01.gamma-c-accidental")),
+     (".6.1.flexure.", ("ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.alpha-ct", "ndp.en1992.m-01.gamma-c-persistent")),
+-    (".5.8.slender.", ("ndp.en1992.a-09.1", "ndp.en1992.gamma-s")),
++    (".5.8.slender.", ("ndp.en1992.a-09.1", "ndp.en1992.gamma-s", "ndp.en1992.min-eccentricity")),
+     (".7.2.creep.", ("ndp.en1992.sl-02.1",)),
+     (".6.2.shear.", ("ndp.en1992.v-01.1", "ndp.en1992.v-02.1", "ndp.en1992.v-03.1", "ndp.en1992.v-03.2", "ndp.en1992.e-03.1")),
+     (".6.4.punching-max.", ("ndp.en1992.p-03.3", "ndp.en1992.p-04.1", "ndp.en1992.p-05.1")),
+@@ -1176,7 +1178,10 @@ CITES = (
+     (".7.4.deflection.", ("ndp.en1992.defl-limit-qp", "ndp.en1992.sigma-s-char")),
+     (".7.2.sigma-s.", ("ndp.en1992.sl-02.1",)),
+     (".7.2.sigma-c.", ("ndp.en1992.sl-02.1", "ndp.en1992.sigma-c-qp")),
+-    (".5.10.prestress.", ("ndp.en1992.pr-01.1", "ndp.en1992.pr-05.1", "ndp.en1992.sl-02.1")),
++    (".5.10.prestress.", ("ndp.en1992.pr-01.1", "ndp.en1992.pr-05.1", "ndp.en1992.sl-02.1", "ndp.en1992.prestress-sigma-c-transfer")),
++    (".9.minas.", ("ndp.en1992.asmin-tensile-factor", "ndp.en1992.asmin-floor", "ndp.en1992.col-asmin-floor", "ndp.en1992.wall-asvmin-share")),
++    (".9.maxas.", ("ndp.en1992.asmax-share", "ndp.en1992.col-asmax-share", "ndp.en1992.wall-asvmax-share")),
++    ("en1992-4.interaction.", ("ndp.en1992.anchor-interaction-concrete", "ndp.en1992.anchor-interaction-steel", "ndp.en1992.gamma-s")),
+     (".5.10.decompression.", ("ndp.en1992.pr-05.1", "ndp.en1992.sl-02.1")),
+     (".8.4.anchorage.", ("ndp.en1992.b-01.1",)),
+     (".8.7.lap.", ("ndp.en1992.b-04.1",)),
+@@ -1187,7 +1192,7 @@ CITES = (
+ 
+ 
+ def cited(row_id):
+-    """🔖 The registry rows the Rust check of `row_id` cites (its `ndps` list plus the values it reads); empty for the checks whose numbers no registry row carries (minimum and maximum reinforcement, bridge concrete stress) and for the strut-and-tie tie."""
++    """🔖 The registry rows the Rust check of `row_id` cites (its `ndps` list plus the values it reads); empty for the strut-and-tie tie. The bridge concrete stress has no row here."""
+     return next((ids for key, ids in CITES if key in row_id), ())
+ 
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/⚓️anchor-evaluation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/⚓️anchor-evaluation/🦀️.rs
+index 4a9b88f..04b1d0f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/⚓️anchor-evaluation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/⚓️anchor-evaluation/🦀️.rs
+@@ -180,16 +180,18 @@ pub fn evaluate_anchor_unsolved(doc: &En1992Snapshot, anchor: &Anchor) -> Vec<Ch
+         let (n, v, accidental) = (e.n_ed.max(0.0), e.v_ed.abs(), e.is_accidental());
+         let n_rd = part_4::cone_resistance_n(annex, anchor.f_ck, anchor.h_ef, anchor.cracked, anchor.c1, accidental).min(part_4::pullout_resistance_n(annex, anchor.d, anchor.head_diameter, anchor.f_ck, anchor.cracked, accidental)).min(part_4::splitting_resistance_n(annex, anchor.f_ck, anchor.h_ef, anchor.c1, anchor.d, anchor.head_diameter, anchor.cracked, accidental));
+         let v_rd = part_4::edge_resistance_n(annex, anchor.d, anchor.h_ef, anchor.f_ck, anchor.c1, anchor.cracked, accidental).min(part_4::pryout_resistance_n(annex, anchor.f_ck, anchor.h_ef, anchor.cracked, anchor.c1, accidental));
+-        part_4::interaction_utilization(n, n_rd, v, v_rd).max(part_4::steel_interaction_utilization(n, n_rd_s, v, v_rd_s))
++        part_4::interaction_utilization(annex, n, n_rd, v, v_rd).max(part_4::steel_interaction_utilization(annex, n, n_rd_s, v, v_rd_s))
+     };
+     let both = record_ndp_reads(|| governing_design(&effects, interaction)).0.unwrap_or(tension);
+     let (inter, n_both, v_both) = (interaction(both), both.n_ed.max(0.0), both.v_ed.abs());
++    let (concrete, steel) = (ndp(annex, "ndp.en1992.anchor-interaction-concrete"), ndp(annex, "ndp.en1992.anchor-interaction-steel"));
++    let (concrete_de, steel_de) = (concrete.to_string().replace('.', ","), steel.to_string().replace('.', ","));
+     let ix = CheckResult::assess(format!("en1992-4.interaction.{}", anchor.id), part_4(), ClauseId::new("EN 1992-4", "§7.2.3", "7.2.3"), SubjectRef::new(&anchor.id, format!("anchors[id={}]", anchor.id), label.clone()), l("Tension–shear interaction", "Zug–Querkraft-Interaktion")).remedies_attached_by("attach_minimal_remedies")
+         .utilization(Quantity::new(QuantityKind::Dimensionless, inter), Quantity::new(QuantityKind::Dimensionless, 1.0))
+         .annex(annex)
+         .explanation(l(
+-            &format!("Interaction: (N/N_Rd)^1.5+(V/V_Rd)^1.5 and steel (N/N_Rd,s)²+(V/V_Rd,s)²: {:.3} ≤ 1 (N_Ed={:.1} kN, V_Ed={:.1} kN, {})", inter, n_both / 1e3, v_both / 1e3, both.combination_id),
+-            &format!("Interaktion: (N/N_Rd)^1,5+(V/V_Rd)^1,5 und Stahl (N/N_Rd,s)²+(V/V_Rd,s)²: {:.3} ≤ 1 (N_Ed={:.1} kN, V_Ed={:.1} kN, {})", inter, n_both / 1e3, v_both / 1e3, both.combination_id),
++            &format!("Interaction: (N/N_Rd)^{concrete}+(V/V_Rd)^{concrete} and steel (N/N_Rd,s)^{steel}+(V/V_Rd,s)^{steel}: {:.3} ≤ 1 (N_Ed={:.1} kN, V_Ed={:.1} kN, {})", inter, n_both / 1e3, v_both / 1e3, both.combination_id),
++            &format!("Interaktion: (N/N_Rd)^{concrete_de}+(V/V_Rd)^{concrete_de} und Stahl (N/N_Rd,s)^{steel_de}+(V/V_Rd,s)^{steel_de}: {:.3} ≤ 1 (N_Ed={:.1} kN, V_Ed={:.1} kN, {})", inter, n_both / 1e3, v_both / 1e3, both.combination_id),
+         ));
+     out.push(ndps(ix.ndps(&both.reads), &["ndp.en1992.fa-03.1"]).build());
+     out
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/✂️shear-torsion/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/✂️shear-torsion/🦀️.rs
+index 6475e56..ea1e74c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/✂️shear-torsion/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/✂️shear-torsion/🦀️.rs
+@@ -188,7 +188,10 @@ pub fn v03(c: &Case) -> R {
+         let fctm = conc(s.fck).fctm;
+         let rho_min = if c.de() { 0.16 * fctm / c.o("fyk", 500.0) } else { 0.08 * s.fck.sqrt() / c.o("fyk", 500.0) };
+         out.push(Outcome::ratio_min("rho_w", "Shear reinforcement ratio ρ_w", "Schubbewehrungsgrad ρ_w", asw / (s.bw * s.alpha.sin()), rho_min, "ρ_w ≥ 0.16 f_ctm/f_yk".into()));
+-        if let Some(d) = c.opt("d") { out.push(Outcome::length("s_l_max", "Maximum longitudinal link spacing", "Größter Bügelabstand", c.o("s", 0.0), 0.75 * d * (1.0 + cot_a), "s_l,max = 0.75 d (1 + cot α)".into())); }
++        if let Some(d) = c.opt("d") {
++            let share = c.ndp("ndp.en1992.links-spacing-max");
++            out.push(Outcome::length("s_l_max", "Maximum longitudinal link spacing", "Größter Bügelabstand", c.o("s", 0.0), share * d * (1.0 + cot_a), format!("s_l,max = {share} d (1 + cot α)")));
++        }
+     }
+     Ok(out)
+ }
+@@ -404,7 +407,7 @@ pub fn v09(c: &Case) -> R {
+ pub const ENTRIES: &[Entry] = &[
+     entry_of("V-01", "DIN EN 1992-1-1", "6.2.1", "Shear design framework and support reduction", "Querkraftnachweis, Abminderung am Auflager", &["av", "d", "v_ed", "direct_support"], &[], v01),
+     entry_of("V-02", "DIN EN 1992-1-1", "6.2.2", "Shear without shear reinforcement", "Querkraft ohne Querkraftbewehrung", &["fck", "bw", "d", "h", "asl", "n_ed", "sigma_cp", "v_ed"], &["ndp.en1992.crd-c-shear", "ndp.en1992.k1-shear", "ndp.en1992.vmin-shear", "ndp.en1992.vmin-shear-d800", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.m-01.alpha-cc-persistent"], v02),
+-    entry_of("V-03", "DIN EN 1992-1-1", "6.2.3", "Shear with links, variable strut inclination", "Querkraft mit Bügeln, veränderliche Druckstrebenneigung", &["fck", "bw", "d", "z", "v_ed", "fyk", "asw_s", "s", "alpha_deg", "sigma_cp", "cot_theta"], &["ndp.en1992.cot-theta-max", "ndp.en1992.cot-theta-a", "ndp.en1992.cot-theta-b", "ndp.en1992.vrdcc-c", "ndp.en1992.vrdcc-k", "ndp.en1992.nu1-factor", "ndp.en1992.nu2-offset", "ndp.en1992.nu2-fck-divisor", "ndp.en1992.alpha-cw", "ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-s"], v03),
++    entry_of("V-03", "DIN EN 1992-1-1", "6.2.3", "Shear with links, variable strut inclination", "Querkraft mit Bügeln, veränderliche Druckstrebenneigung", &["fck", "bw", "d", "z", "v_ed", "fyk", "asw_s", "s", "alpha_deg", "sigma_cp", "cot_theta"], &["ndp.en1992.cot-theta-max", "ndp.en1992.cot-theta-a", "ndp.en1992.cot-theta-b", "ndp.en1992.vrdcc-c", "ndp.en1992.vrdcc-k", "ndp.en1992.nu1-factor", "ndp.en1992.nu2-offset", "ndp.en1992.nu2-fck-divisor", "ndp.en1992.alpha-cw", "ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-s", "ndp.en1992.links-spacing-max"], v03),
+     entry_of("V-04", "DIN EN 1992-1-1", "6.2.3(3)", "Shear with axial force and prestress", "Querkraft mit Normalkraft und Vorspannung", &["fck", "sigma_cp", "v_ed0", "v_ccd", "v_td"], &["ndp.en1992.alpha-cw"], v04),
+     entry_of("V-05", "DIN EN 1992-1-1", "6.2.5", "Shear at interfaces", "Schubfuge", &["fck", "bi", "z", "v_ed", "beta", "roughness", "sigma_n", "rho", "alpha_deg", "fyk", "fatigue"], &["ndp.en1992.m-01.alpha-ct", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-s", "ndp.en1992.m-01.alpha-cc-persistent"], v05),
+     entry_of("V-06", "DIN EN 1992-1-1", "6.2.4", "Shear between web and flanges", "Schub zwischen Gurt und Steg", &["fck", "hf", "delta_fd", "delta_x", "cot_theta_f", "tension_flange", "fyk"], &["ndp.en1992.gamma-s", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.m-01.alpha-cc-persistent"], v06),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏛️analysis-models/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏛️analysis-models/🦀️.rs
+index 096e5dc..16bb01c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏛️analysis-models/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏛️analysis-models/🦀️.rs
+@@ -135,7 +135,8 @@ pub fn a10(c: &Case) -> R {
+     let (a_s, is) = (c.pos("as")?, c.pos("is")?);
+     let (e2, kr, kphi, inv_r) = nominal_curvature(fck, fcd, fyd, c.o("es", 200000.0), b, h, a_s, is, ned, l0, c.o("phi_ef", 0.0), c.o("c", PI * PI));
+     let ei = c.o("ei", l0 / 400.0);
+-    let e0 = c.o("e0", (h / 30.0).max(20.0));
++    let least = if c.opt("e0").is_some() { 0.0 } else { c.ndp("ndp.en1992.min-eccentricity") };
++    let e0 = c.o("e0", (h / 30.0).max(least));
+     let m_ed = ned * (e0 + ei + e2);
+     let mut v = vec![Outcome::mm("e2", "Second-order eccentricity e_2", "Ausmitte II. Ordnung e_2", e2, format!("K_r = {}, K_φ = {}", f(kr), f(kphi))), Outcome::num("inv_r", "Curvature 1/r (1/mm)", "Krümmung 1/r (1/mm)", inv_r, "K_r K_φ 1/r_0".into()), Outcome::nmm("m_ed", "Design moment M_Ed", "Bemessungsmoment M_Ed", m_ed, format!("e_tot = {}", f(e0 + ei + e2))), Outcome::mm("d_eff", "Effective depth d = h/2 + i_s", "Wirksame Höhe d = h/2 + i_s", h / 2.0 + is, "5.8.8.2".into())];
+     if c.l("bar_y").is_ok() {
+@@ -232,7 +233,11 @@ pub fn a14(c: &Case) -> R {
+ pub fn a15(c: &Case) -> R {
+     let (l0t, b, h) = (c.pos("l0t")?, c.pos("b")?, c.pos("h")?);
+     let transient = c.o("transient", 0.0) > 0.5;
+-    let (k, hb_max) = if transient { (70.0, 3.5) } else { (50.0, 2.5) };
++    let (k, hb_max) = if transient {
++        (c.ndp("ndp.en1992.lateral.slenderness-factor-transient"), c.ndp("ndp.en1992.lateral.aspect-max-transient"))
++    } else {
++        (c.ndp("ndp.en1992.lateral.slenderness-factor"), c.ndp("ndp.en1992.lateral.aspect-max"))
++    };
+     Ok(vec![Outcome::length("util_l", "Lateral instability l_0t/b", "Kippen l_0t/b", l0t / b, k / (h / b).powf(1.0 / 3.0), format!("l_0t/b ≤ {k}/(h/b)^(1/3), {} situation", if transient { "transient" } else { "persistent" })), Outcome::length("util_h", "Aspect ratio h/b", "Seitenverhältnis h/b", h / b, hb_max, format!("h/b ≤ {hb_max}"))])
+ }
+ 
+@@ -250,5 +255,5 @@ pub const ENTRIES: &[Entry] = &[
+     entry_of("A-12", "DIN EN 1992-1-1", "5.8.9", "Biaxial bending of slender columns", "Zweiachsige Biegung schlanker Stützen", &["n_rd", "m_rdy", "m_rdz", "n_ed", "m_edy", "m_edz", "amp_y", "amp_z"], &[], a12),
+     entry_of("A-13", "DIN EN 1992-1-1", "5.8.6", "General method", "Allgemeines Verfahren", &["fck", "b", "h", "bar_y", "bar_z", "bar_a", "n_ed", "l0", "e0", "kappa_points", "bisect", "steps", "eps_uk", "fyk", "k"], &["ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-s"], a13),
+     entry_of("A-14", "DIN EN 1992-1-1", "5.8.3.3", "Global second-order effects", "Globale Effekte II. Ordnung", &["f_v_ed", "sum_ecd_ic", "l", "n_s"], &["ndp.en1992.k1-global"], a14),
+-    entry_of("A-15", "DIN EN 1992-1-1", "5.9", "Lateral instability of slender beams", "Kippen schlanker Träger", &["l0t", "b", "h", "transient"], &[], a15),
++    entry_of("A-15", "DIN EN 1992-1-1", "5.9", "Lateral instability of slender beams", "Kippen schlanker Träger", &["l0t", "b", "h", "transient"], &["ndp.en1992.lateral.slenderness-factor", "ndp.en1992.lateral.slenderness-factor-transient", "ndp.en1992.lateral.aspect-max", "ndp.en1992.lateral.aspect-max-transient"], a15),
+ ];
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🏗️resistance-and-serviceability-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🏗️resistance-and-serviceability-checks/🦀️.rs
+index 07b9783..b373db7 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🏗️resistance-and-serviceability-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🏗️resistance-and-serviceability-checks/🦀️.rs
+@@ -651,36 +651,41 @@ pub(super) fn check_reinforcement_limits(doc: &En1992Snapshot, member: &RcMember
+         _ => "§9.2.1",
+     };
+     let pressed = governing_by(effects, "uls", |e| -e.n_ed).filter(|e| member.kind == MemberKind::Column && e.n_ed < 0.0);
+-    let limits: Vec<(f64, f64, f64)> = sections
++    let steel: Vec<(f64, f64, f64, f64)> = sections
+         .bent(effects)
+         .into_iter()
+         .map(|face| {
+             let whole = face.sec.bars.iter().map(|bar| bar.a).sum::<f64>() * 1.0e-6;
+-            let (a_s, a_min) = match member.kind {
+-                MemberKind::Column => (whole, part_1_1::column_a_s_min_m2(annex, pressed.map_or(0.0, |e| -e.n_ed), f_yk, face.geo.area)),
+-                MemberKind::Wall => (whole, part_1_1::wall_a_s_min_m2(face.geo.area)),
+-                _ => (face.geo.a_s, part_1_1::a_s_min_m2(f_ck, f_yk, face.geo.b_t, face.geo.d)),
+-            };
+-            (a_s, a_min, part_1_1::a_s_max_m2(face.geo.area))
++            (if matches!(member.kind, MemberKind::Column | MemberKind::Wall) { whole } else { face.geo.a_s }, face.geo.area, face.geo.b_t, face.geo.d)
+         })
+         .collect();
+-    let (Some(least), Some(most)) = (limits.iter().copied().min_by(|a, b| (a.0 / a.1).total_cmp(&(b.0 / b.1))), limits.iter().copied().max_by(|a, b| (a.0 / a.2).total_cmp(&(b.0 / b.2)))) else { return };
+-    let reason = if member.kind == MemberKind::TensionMember { noted(&coded_rule(), l("The rule of beams stands in for the tension member. ", "Die Regel für Balken steht stellvertretend für das Zugglied. ")) } else { coded_rule() };
++    let needed = |area: f64, b_t: f64, d: f64| match member.kind {
++        MemberKind::Column => part_1_1::column_a_s_min_m2(annex, pressed.map_or(0.0, |e| -e.n_ed), f_yk, area),
++        MemberKind::Wall => part_1_1::wall_a_s_min_m2(annex, area),
++        _ => part_1_1::a_s_min_m2(annex, f_ck, f_yk, b_t, d),
++    };
+     let row = |id: &str, en: &str, de: &str| CheckResult::assess(format!("{id}.{}", member.id), part_11(), clause_11(clause), member_ref(doc, member, &member_path(&member.id, "longitudinal")), l(en, de)).remedies_attached_by("attach_minimal_remedies").annex(annex);
+-    let (a_s, a_min) = (least.0, least.1);
+-    let amin = row("en1992.9.minas", "Minimum reinforcement", "Mindestbewehrung").minimum(area_m2(a_s), area_m2(a_min));
+-    let amin = unsourced(amin, a_s > 0.0 && within_limit(a_min / a_s), l(
+-        &format!("Minimum steel: A_s={:.0} mm² ≥ A_s,min={:.0} mm².", a_s * 1e6, a_min * 1e6),
+-        &format!("Mindestbewehrung: A_s={:.0} mm² ≥ A_s,min={:.0} mm².", a_s * 1e6, a_min * 1e6),
+-    ), reason.clone());
+-    out.push(ndps(amin.ndps(pressed.map_or(&[][..], |e| e.reads.as_slice())), &[]).build().citing(&[]));
+-    let (a_s, a_max) = (most.0, most.2.max(1e-9));
+-    let amax = row("en1992.9.maxas", "Maximum reinforcement", "Höchstbewehrung").utilization(area_m2(a_s), area_m2(a_max));
+-    let amax = unsourced(amax, within_limit(a_s / a_max), l(
+-        &format!("Maximum steel: A_s={:.0} mm² ≤ A_s,max={:.0} mm².", a_s * 1e6, a_max * 1e6),
+-        &format!("Höchstbewehrung: A_s={:.0} mm² ≤ A_s,max={:.0} mm².", a_s * 1e6, a_max * 1e6),
+-    ), reason);
+-    out.push(ndps(amax, &[]).build());
++    let explained = |check: CheckBuilder, holds: bool, text: LocalizedCopy| {
++        if member.kind == MemberKind::TensionMember {
++            unsourced(check, holds, text, l("The rule of beams stands in for the tension member.", "Die Regel für Balken steht stellvertretend für das Zugglied."))
++        } else {
++            check.explanation(text)
++        }
++    };
++    if let Some((a_s, a_min)) = steel.iter().map(|&(a_s, area, b_t, d)| (a_s, needed(area, b_t, d))).min_by(|a, b| (a.0 / a.1).total_cmp(&(b.0 / b.1))) {
++        let amin = explained(row("en1992.9.minas", "Minimum reinforcement", "Mindestbewehrung").minimum(area_m2(a_s), area_m2(a_min)), a_s > 0.0 && within_limit(a_min / a_s), l(
++            &format!("Minimum steel: A_s={:.0} mm² ≥ A_s,min={:.0} mm².", a_s * 1e6, a_min * 1e6),
++            &format!("Mindestbewehrung: A_s={:.0} mm² ≥ A_s,min={:.0} mm².", a_s * 1e6, a_min * 1e6),
++        ));
++        out.push(ndps(amin.ndps(pressed.map_or(&[][..], |e| e.reads.as_slice())), &[]).build().citing(&[]));
++    }
++    if let Some((a_s, a_max)) = steel.iter().map(|&(a_s, area, ..)| (a_s, part_1_1::a_s_max_m2(annex, member.kind, area).max(1e-9))).max_by(|a, b| (a.0 / a.1).total_cmp(&(b.0 / b.1))) {
++        let amax = explained(row("en1992.9.maxas", "Maximum reinforcement", "Höchstbewehrung").utilization(area_m2(a_s), area_m2(a_max)), within_limit(a_s / a_max), l(
++            &format!("Maximum steel: A_s={:.0} mm² ≤ A_s,max={:.0} mm².", a_s * 1e6, a_max * 1e6),
++            &format!("Höchstbewehrung: A_s={:.0} mm² ≤ A_s,max={:.0} mm².", a_s * 1e6, a_max * 1e6),
++        ));
++        out.push(ndps(amax, &[]).build().citing(&[]));
++    }
+ }
+ 
+ /// 📉 Checks the span to depth deflection limit.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🔥️fire-anchorage-bridge-and-liquid-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🔥️fire-anchorage-bridge-and-liquid-checks/🦀️.rs
+index 03027fb..a6fcb06 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🔥️fire-anchorage-bridge-and-liquid-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🔥️fire-anchorage-bridge-and-liquid-checks/🦀️.rs
+@@ -170,20 +170,22 @@ pub(super) fn check_bridge(doc: &En1992Snapshot, member: &RcMember, out: &mut Ve
+         }
+     }
+     if member.bridge_sigma_c > 0.0 {
+-        let lim = part_2::concrete_stress_limit_pa(f_ck);
++        let lim = part_2::concrete_stress_limit_pa(annex, f_ck);
++        let share = ndp(annex, "ndp.en1992.bridge-sigma-c-char");
++        let share_de = share.to_string().replace('.', ",");
+         let mut br = CheckResult::assess(format!("en1992-2.7.2.{}", member.id), part_2(), ClauseId::new("EN 1992-2", "§7.2", "7.2"), member_ref(doc, member, &member_path(&member.id, "bridgeSigmaC")), l("Bridge concrete stress (frequent)", "Brücken Betonspannung (häufig)"))
+             .utilization(stress_pa(member.bridge_sigma_c), stress_pa(lim))
+             .annex(annex);
+-        br = unsourced(br, within_limit(member.bridge_sigma_c / lim), l("Bridge frequent concrete stress σ_c ≤ 0.6 f_ck.", "Brücke häufige Betondruckspannung σ_c ≤ 0,6 f_ck."), noted(&coded_rule(), l("The limit may belong to the characteristic combination, whose stress is not smaller. ", "Die Grenze gehört möglicherweise zur charakteristischen Kombination, deren Spannung nicht kleiner ist. ")));
++        br = unsourced(br, within_limit(member.bridge_sigma_c / lim), l(&format!("Bridge frequent concrete stress σ_c ≤ {share} f_ck."), &format!("Brücke häufige Betondruckspannung σ_c ≤ {share_de} f_ck.")), l("The limit may belong to the characteristic combination, whose stress is not smaller.", "Die Grenze gehört möglicherweise zur charakteristischen Kombination, deren Spannung nicht kleiner ist."));
+         if member.bridge_sigma_c > lim {
+             br = br.remedy(Remedy::at_most(
+                 member_ref(doc, member, &member_path(&member.id, "bridgeSigmaC")),
+                 stress_pa(member.bridge_sigma_c),
+                 stress_pa(lim),
+-                l("Reduce frequent concrete stress to ≤ 0.6 f_ck.", "Häufige Betonspannung auf ≤ 0,6 f_ck reduzieren."),
++                l(&format!("Reduce frequent concrete stress to ≤ {share} f_ck."), &format!("Häufige Betonspannung auf ≤ {share_de} f_ck reduzieren.")),
+             ));
+         }
+-        out.push(ndps(br, &[]).build());
++        out.push(ndps(br, &[]).build().citing(&[]));
+     }
+     if member.bridge_delta_sigma_s > 0.0 {
+         let lim = part_2::fatigue_limit_pa();
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🧱️slenderness-prestress-and-ductility-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🧱️slenderness-prestress-and-ductility-checks/🦀️.rs
+index 137601a..111ed5f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🧱️slenderness-prestress-and-ductility-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🧱️slenderness-prestress-and-ductility-checks/🦀️.rs
+@@ -21,7 +21,8 @@ pub struct ColumnMoments {
+ /// 🏛 The [`ColumnMoments`] of `effect` on `sec`, whose bending axis is the checked one: ω of the total reinforcement (5.8.3.1), the effective depth h/2 + i_s with the radius of gyration i_s of the total reinforcement (5.8.8.3(2)) and the effective creep ratio φ(∞,t0) M_0Eqp / M_0Ed (5.8.4(2)) with the largest first-order moment of the quasi-permanent combinations and φ of Annex B.1 at 28 d and 50 years.
+ fn column_moments(doc: &En1992Snapshot, member: &RcMember, sec: &Sec, f_ck: f64, f_yk: f64, e_s: f64, effect: &DesignEffects, effects: &[DesignEffects], across: bool) -> ColumnMoments {
+     let (annex, geo, accidental) = (doc.annex, Geo::of(sec, member), effect.is_accidental());
+-    let first = |e: &DesignEffects| (if across { 0.0 } else { e.m_ed.abs() }).max((-e.n_ed).max(0.0) * (geo.h / 30.0).max(0.02));
++    let e_min = ndp(annex, "ndp.en1992.min-eccentricity") / 1000.0;
++    let first = |e: &DesignEffects| (if across { 0.0 } else { e.m_ed.abs() }).max((-e.n_ed).max(0.0) * (geo.h / 30.0).max(e_min));
+     let (h, zc, n_ed, m_first) = (geo.h, sec.gross_props().zc, (-effect.n_ed).max(0.0), first(effect));
+     let (area_s, inertia_s) = sec.bars.iter().fold((0.0, 0.0), |t, b| (t.0 + b.a, t.1 + b.a * (b.z - zc).powi(2)));
+     let (fcd, fyd) = (f_cd(annex, f_ck / 1e6, accidental) * 1e6, f_yd(annex, f_yk / 1e6, accidental) * 1e6);
+@@ -82,7 +83,7 @@ pub(super) fn check_column_slenderness(doc: &En1992Snapshot, member: &RcMember,
+             &format!("Slenderness λ={:.1} (limit {:.1}, n={:.2}, φ_ef={:.2}, {plane_en}); second-order M_Ed+M₂={:.1} kNm ≤ M_Rd={:.1} kNm ({})", column.lambda, column.lambda_limit, column.n_ratio, column.phi_ef, column.m_total / 1e3, column.m_rd / 1e3, effect.combination_id),
+             &format!("Schlankheit λ={:.1} (Grenze {:.1}, n={:.2}, φ_ef={:.2}, {plane_de}); Theorie II. Ordnung M_Ed+M₂={:.1} kNm ≤ M_Rd={:.1} kNm ({})", column.lambda, column.lambda_limit, column.n_ratio, column.phi_ef, column.m_total / 1e3, column.m_rd / 1e3, effect.combination_id),
+         )));
+-    out.push(ndps(sl.ndps(&effect.reads).ndps(concrete_rows(column.accidental)), &["ndp.en1992.a-09.1", if column.accidental { "ndp.en1992.gamma-s-acc" } else { "ndp.en1992.gamma-s" }]).build());
++    out.push(ndps(sl.ndps(&effect.reads).ndps(concrete_rows(column.accidental)), &["ndp.en1992.a-09.1", "ndp.en1992.min-eccentricity", if column.accidental { "ndp.en1992.gamma-s-acc" } else { "ndp.en1992.gamma-s" }]).build());
+ }
+ 
+ /// 🗜️ Decompression of one fibre, compression positive: the compression the prestress alone gives (`prestress`) against the tension the quasi-permanent moment and tensile normal force ask (`load`), as `(demand, capacity)` with `demand / capacity <= 1` exactly when the net stress `prestress - load` stays compressive. A fibre the prestress alone puts in tension (`prestress <= 0`) is measured against the mean prestress `reference`, so its ratio exceeds 1 until the load relieves it. See EN 1992-1-1 §7.3.1 and [`check_prestress`].
+@@ -139,7 +140,8 @@ pub(super) fn check_prestress(doc: &En1992Snapshot, member: &RcMember, out: &mut
+         let i = geo.i_y;
+         let (z_bot, z_top) = (geo.zc_bot.max(1e-9), geo.zc_top.max(1e-9));
+         let sigma_c = p_m0 / ac + p_m0 * ecc.abs() * (if ecc >= 0.0 { z_bot } else { z_top }) / i.max(1e-18);
+-        let lim_c = 0.6 * f_ck;
++        let share = ndp(annex, "ndp.en1992.prestress-sigma-c-transfer");
++        let (lim_c, share_de) = (share * f_ck, share.to_string().replace('.', ","));
+         let util_fpk = sigma_pm0 / (0.75 * f_pk).max(1.0);
+         let util_fp01 = sigma_pm0 / (0.85 * f_p01k).max(1.0);
+         let util_pmax = sigma_pm0 / sigma_p_max.max(1.0);
+@@ -150,9 +152,9 @@ pub(super) fn check_prestress(doc: &En1992Snapshot, member: &RcMember, out: &mut
+             .utilization(stress_pa(util * lim_c), stress_pa(lim_c.max(1.0)))
+             .annex(annex);
+         let pre = unsourced(pre, within_limit(util * lim_c / lim_c.max(1.0)), l(
+-                &format!("Prestress: σ_pm0={:.0} MPa ≤ min(0.75 f_pk, 0.85 f_p0,1k)={:.0} MPa; σ_pm,∞={:.0} MPa; σ_p,max={:.0} MPa; σ_c={:.1} MPa ≤ 0.6 f_ck; P_m,∞={:.0} kN (losses {:.0}%, steel {}).",
++                &format!("Prestress: σ_pm0={:.0} MPa ≤ min(0.75 f_pk, 0.85 f_p0,1k)={:.0} MPa; σ_pm,∞={:.0} MPa; σ_p,max={:.0} MPa; σ_c={:.1} MPa ≤ {share} f_ck; P_m,∞={:.0} kN (losses {:.0}%, steel {}).",
+                     sigma_pm0 / 1e6, sigma_pm0_lim / 1e6, sigma_pminf / 1e6, sigma_p_max / 1e6, sigma_c / 1e6, p_minf / 1e3, ps.loss_ratio * 100.0, steel.id),
+-                &format!("Vorspannung: σ_pm0={:.0} MPa ≤ min(0,75 f_pk, 0,85 f_p0,1k)={:.0} MPa; σ_pm,∞={:.0} MPa; σ_p,max={:.0} MPa; σ_c={:.1} MPa ≤ 0,6 f_ck; P_m,∞={:.0} kN (Verluste {:.0} %, Stahl {}).",
++                &format!("Vorspannung: σ_pm0={:.0} MPa ≤ min(0,75 f_pk, 0,85 f_p0,1k)={:.0} MPa; σ_pm,∞={:.0} MPa; σ_p,max={:.0} MPa; σ_c={:.1} MPa ≤ {share_de} f_ck; P_m,∞={:.0} kN (Verluste {:.0} %, Stahl {}).",
+                     sigma_pm0 / 1e6, sigma_pm0_lim / 1e6, sigma_pminf / 1e6, sigma_p_max / 1e6, sigma_c / 1e6, p_minf / 1e3, ps.loss_ratio * 100.0, steel.id),
+             ), l("The document has no concrete strength at the time of stressing; f_ck stands in for it, so the concrete stress is no compliant verdict.", "Das Dokument nennt keine Betonfestigkeit zum Zeitpunkt des Vorspannens; f_ck steht stellvertretend, daher ist die Betonspannung kein Konformitätsnachweis."));
+         let (w_bot, w_top) = (i.max(1e-18) / z_bot, i.max(1e-18) / z_top);
+@@ -177,7 +179,7 @@ pub(super) fn check_prestress(doc: &En1992Snapshot, member: &RcMember, out: &mut
+                 &format!("Decompression under the quasi-permanent combination: σ_bottom={:.2} MPa, σ_top={:.2} MPa (compression positive, P_m,∞={:.0} kN, e={:.0} mm, M_qp={:.1} kNm).", sigma_bot / 1e6, sigma_top / 1e6, p_minf / 1e3, ecc * 1e3, m_qp / 1e3),
+                 &format!("Dekompression unter quasi-ständiger Kombination: σ_unten={:.2} MPa, σ_oben={:.2} MPa (Druck positiv, P_m,∞={:.0} kN, e={:.0} mm, M_qp={:.1} kNm).", sigma_bot / 1e6, sigma_top / 1e6, p_minf / 1e3, ecc * 1e3, m_qp / 1e3),
+             ), l("Whether decompression is required, and under which combination, depends on the exposure class; this is not compared with the printed standard and the member does not state it, so there is no verdict. If it is required, enter the design case SL-09.", "Ob und unter welcher Kombination die Dekompression verlangt ist, hängt von der Expositionsklasse ab; das ist nicht mit der gedruckten Norm verglichen und das Bauteil gibt es nicht an, daher kein Urteil. Ist sie verlangt, den Bemessungsfall SL-09 eingeben."));
+-        out.push(ndps(pre, &["ndp.en1992.pr-01.1", "ndp.en1992.pr-05.1", "ndp.en1992.sl-02.1"]).build().citing(&[]));
++        out.push(ndps(pre, &["ndp.en1992.pr-01.1", "ndp.en1992.pr-05.1", "ndp.en1992.sl-02.1", "ndp.en1992.prestress-sigma-c-transfer"]).build().citing(&[]));
+         out.push(ndps(decomp.ndps(sls_qp.map_or(&[][..], |e| e.reads.as_slice())), &["ndp.en1992.pr-05.1", "ndp.en1992.sl-02.1"]).build().citing(&[]));
+         }
+     } else if !member.prestress_steel_id.is_empty() {
+@@ -207,7 +209,7 @@ pub(super) fn check_prestress(doc: &En1992Snapshot, member: &RcMember, out: &mut
+ /// 🧵 Checks the reinforcement ductility class against Annex C.
+ pub(super) fn check_ductility(doc: &En1992Snapshot, member: &RcMember, out: &mut Vec<CheckResult>, annex: AnnexChoice, reinf: &semio_s_artifact_norm_en1992_model::ReinforcementGrade) {
+     {
+-        let (k_min, eps_min) = reinf.ductility.table_c1_minima();
++        let (k_min, eps_min) = part_1_1::ductility_minima(annex, reinf.ductility);
+         let ok_k = reinf.k >= k_min;
+         let ok_e = reinf.eps_uk >= eps_min;
+         let util_d = (k_min / reinf.k.max(1e-6)).max(eps_min / reinf.eps_uk.max(1e-9));
+@@ -215,10 +217,10 @@ pub(super) fn check_ductility(doc: &En1992Snapshot, member: &RcMember, out: &mut
+         let mut duct = CheckResult::assess(format!("en1992.annexC.ductility.{}", member.id), part_11(), clause_11("§3.2.4"), member_ref(doc, member, &format!("reinforcementGrades[id={}].ductility", member.reinforcement_grade_id)), l("Reinforcement ductility class", "Duktilitätsklasse Betonstahl"))
+             .utilization(Quantity::new(QuantityKind::Dimensionless, util_d), Quantity::new(QuantityKind::Dimensionless, 1.0))
+             .annex(annex);
+-        duct = unsourced(duct, within_limit(util_d), l(
++        duct = duct.explanation(l(
+                 &format!("Ductility {:?}: k={:.2} ≥ {:.2}, ε_uk={:.1}% ≥ {:.1}%, ε_ud=0.9ε_uk={:.2}% (inclined top branch).", reinf.ductility, reinf.k, k_min, reinf.eps_uk * 100.0, eps_min * 100.0, eps_ud * 100.0),
+                 &format!("Duktilität {:?}: k={:.2} ≥ {:.2}, ε_uk={:.1} % ≥ {:.1} %, ε_ud=0,9ε_uk={:.2} % (geneigter oberer Ast).", reinf.ductility, reinf.k, k_min, reinf.eps_uk * 100.0, eps_min * 100.0, eps_ud * 100.0),
+-            ), coded_rule());
++            ));
+         if !(ok_k && ok_e) {
+             duct = duct.remedy(Remedy::at_least(
+                 member_ref(doc, member, &format!("reinforcementGrades[id={}].k", member.reinforcement_grade_id)),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs
+index b8aea9f..9884635 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs
+@@ -601,8 +601,9 @@ pub fn s07(c: &Case) -> R {
+ 
+ pub fn s08(c: &Case) -> R {
+     let (h, ned) = (c.pos("h")?, c.n("n_ed")?);
+-    let e0 = (h / 30.0).max(20.0);
+-    let mut v = vec![Outcome::mm("e0", "Minimum eccentricity e_0", "Mindestausmitte e_0", e0, "max(h/30, 20 mm)".into()), Outcome::nmm("m_min", "Minimum moment N_Ed e_0", "Mindestmoment N_Ed e_0", ned.abs() * e0, "".into())];
++    let least = c.ndp("ndp.en1992.min-eccentricity");
++    let e0 = (h / 30.0).max(least);
++    let mut v = vec![Outcome::mm("e0", "Minimum eccentricity e_0", "Mindestausmitte e_0", e0, format!("max(h/30, {least} mm)")), Outcome::nmm("m_min", "Minimum moment N_Ed e_0", "Mindestmoment N_Ed e_0", ned.abs() * e0, "".into())];
+     if let Some(med) = c.opt("m_ed") { v.push(Outcome::ratio_min("m_design", "Design moment against minimum", "Bemessungsmoment gegen Mindestmoment", med.abs(), ned.abs() * e0, "M_Ed ≥ N_Ed e_0".into())); }
+     Ok(v)
+ }
+@@ -638,7 +639,7 @@ pub const ENTRIES: &[Entry] = &[
+     entry_of("S-05", "DIN EN 1992-1-1", "5.8.9", "Biaxial bending, simplified", "Zweiachsige Biegung vereinfacht", &["n_rd", "m_rdy", "m_rdz", "n_ed", "m_edy", "m_edz"], &[], s05),
+     entry_of("S-06", "DIN EN 1992-1-1", "6.1", "Exact biaxial N–My–Mz interaction", "Exakte zweiachsige Interaktionsfläche", &["fck", "b", "h", "bar_y", "bar_z", "bar_a", "n_ed", "m_edy", "m_edz", "step_deg", "eps_uk", "fyk", "k"], &["ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-s"], s06),
+     entry_of("S-07", "DIN EN 1992-1-1", "6.1", "T-section bending", "Plattenbalken", &["fck", "bf", "hf", "bw", "h", "d", "as", "n_ed", "m_ed"], &["ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-s"], s07),
+-    entry_of("S-08", "DIN EN 1992-1-1", "6.1(4)", "Minimum eccentricity", "Mindestausmitte", &["h", "n_ed", "m_ed"], &[], s08),
++    entry_of("S-08", "DIN EN 1992-1-1", "6.1(4)", "Minimum eccentricity", "Mindestausmitte", &["h", "n_ed", "m_ed"], &["ndp.en1992.min-eccentricity"], s08),
+     entry_of("S-09", "DIN EN 1992-1-1", "12.6", "Plain concrete resistance", "Unbewehrter Beton", &["b", "hw", "fck", "l0", "e_tot", "n_ed"], &["ndp.en1992.alpha-cc-pl", "ndp.en1992.m-01.gamma-c-persistent"], s09),
+     entry_of("S-10", "DIN EN 1992-1-1", "6.1(6)", "Prestressed section bending", "Vorgespannter Querschnitt", &["fck", "b", "h", "t_y", "t_z", "t_a", "t_pre", "fp01k", "fpk", "n_ed", "m_ed"], &["ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-s"], s10),
+     entry_of("S-11", "DIN EN 1992-1-1", "5.8.7", "Moment-curvature of the cracked section", "Moment-Krümmung des gerissenen Querschnitts", &["fck", "b", "h", "poly_y", "poly_z", "bar_y", "bar_z", "bar_a", "fyk", "eps_uk", "k", "n_ed", "kappa", "points"], &[], s11),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️detailing/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️detailing/🦀️.rs
+index fed19da..7dddd55 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️detailing/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️detailing/🦀️.rs
+@@ -85,15 +85,17 @@ pub fn b04(c: &Case) -> R {
+ 
+ pub fn b05(c: &Case) -> R {
+     let (phi, nb) = (c.pos("phi")?, c.pos("nb")?);
+-    let limit = if c.so("situation", "other") == "compression" { 4.0 } else { 3.0 };
+-    Ok(vec![Outcome::mm("phi_n", "Equivalent diameter φ_n", "Vergleichsdurchmesser φ_n", (phi * nb.sqrt()).min(55.0), "φ √n_b ≤ 55 mm".into()), Outcome::ratio("nb", "Number of bars in the bundle", "Anzahl Stäbe im Bündel", nb, limit, "n_b ≤ 3 (4 in compression and laps)".into()).steps_de("n_b ≤ 3 (4 bei Druck und Stößen)")])
++    let limit = if c.so("situation", "other") == "compression" { 4.0 } else { c.ndp("ndp.en1992.bundle-count-max") };
++    let largest = c.ndp("ndp.en1992.bundle-diameter-max");
++    Ok(vec![Outcome::mm("phi_n", "Equivalent diameter φ_n", "Vergleichsdurchmesser φ_n", (phi * nb.sqrt()).min(largest), format!("φ √n_b ≤ {largest} mm")), Outcome::ratio("nb", "Number of bars in the bundle", "Anzahl Stäbe im Bündel", nb, limit, "n_b within the largest count, 4 in compression and laps".into()).steps_de("n_b höchstens die größte Anzahl, 4 bei Druck und Stößen")])
+ }
+ 
+ pub fn b06(c: &Case) -> R {
+     let (phi, act) = (c.pos("phi")?, c.pos("act_ext")?);
++    let share = c.ndp("ndp.en1992.large-bar-surface-share");
+     if phi <= 32.0 { return Ok(vec![Outcome::num("applicable", "Large-diameter rules not applicable (φ ≤ 32 mm)", "Regeln für große Durchmesser nicht anwendbar (φ ≤ 32 mm)", 0.0, "8.8".into())]); }
+-    let mut v = vec![Outcome::mm2("as_surf", "Surface reinforcement A_s,surf", "Oberflächenbewehrung A_s,surf", 0.01 * act, "0.01 A_ct,ext".into()), Outcome::num("eta2", "η2", "η2", (132.0 - phi) / 100.0, "bond factor".into()).steps_de("Verbundfaktor")];
+-    if let Some(p) = c.opt("as_surf_provided") { v.push(Outcome::area_min("util", "Surface reinforcement provided", "Vorhandene Oberflächenbewehrung", p, 0.01 * act, "≥ 0.01 A_ct,ext".into())); }
++    let mut v = vec![Outcome::mm2("as_surf", "Surface reinforcement A_s,surf", "Oberflächenbewehrung A_s,surf", share * act, format!("{share} A_ct,ext")), Outcome::num("eta2", "η2", "η2", (132.0 - phi) / 100.0, "bond factor".into()).steps_de("Verbundfaktor")];
++    if let Some(p) = c.opt("as_surf_provided") { v.push(Outcome::area_min("util", "Surface reinforcement provided", "Vorhandene Oberflächenbewehrung", p, share * act, format!("≥ {share} A_ct,ext"))); }
+     Ok(v)
+ }
+ 
+@@ -127,17 +129,19 @@ pub fn b08(c: &Case) -> R {
+ 
+ pub fn b09(c: &Case) -> R {
+     let (phi, dg, a) = (c.pos("phi")?, c.o("dg", 16.0), c.pos("clear")?);
+-    let req = phi.max(dg + 5.0).max(20.0);
+-    Ok(vec![Outcome::length_min("clear", "Clear bar distance", "Lichter Stababstand", a, req, "max(φ, d_g + 5 mm, 20 mm)".into()).steps_de("max(φ; d_g + 5 mm; 20 mm)")])
++    let (allowance, least) = (c.ndp("ndp.en1992.bar-spacing-aggregate-allowance"), c.ndp("ndp.en1992.bar-spacing-min"));
++    let req = phi.max(dg + allowance).max(least);
++    Ok(vec![Outcome::length_min("clear", "Clear bar distance", "Lichter Stababstand", a, req, format!("max(φ, d_g + {allowance} mm, {least} mm)")).steps_de(format!("max(φ; d_g + {allowance} mm; {least} mm)"))])
+ }
+ 
+ pub fn dt01(c: &Case) -> R {
+     let (fck, bt, d, h) = (c.pos("fck")?, c.pos("bt")?, c.pos("d")?, c.pos("h")?);
+     let fyk = c.o("fyk", 500.0);
+-    let amin = (0.26 * conc(fck).fctm / fyk * bt * d).max(0.0013 * bt * d);
+-    let amax = 0.04 * c.o("ac", bt * h);
++    let amin = (c.ndp("ndp.en1992.asmin-tensile-factor") * conc(fck).fctm / fyk * bt * d).max(c.ndp("ndp.en1992.asmin-floor") * bt * d);
++    let share = c.ndp("ndp.en1992.asmax-share");
++    let amax = share * c.o("ac", bt * h);
+     let as_ = c.pos("as")?;
+-    Ok(vec![Outcome::area_min("as_min", "Minimum tension reinforcement", "Mindestzugbewehrung", as_, amin, format!("A_s,min = {}", f(amin))), Outcome::area("as_max", "Maximum reinforcement", "Höchstbewehrung", as_, amax, "A_s ≤ 0.04 A_c".into())])
++    Ok(vec![Outcome::area_min("as_min", "Minimum tension reinforcement", "Mindestzugbewehrung", as_, amin, format!("A_s,min = {}", f(amin))), Outcome::area("as_max", "Maximum reinforcement", "Höchstbewehrung", as_, amax, format!("A_s ≤ {share} A_c"))])
+ }
+ 
+ pub fn dt02(c: &Case) -> R {
+@@ -147,7 +151,10 @@ pub fn dt02(c: &Case) -> R {
+     let al = z * (cot - cot_a) / 2.0;
+     let fed = ved * al / z + c.o("n_ed", 0.0);
+     let mut v = vec![Outcome::mm("a_l", "Shift a_l", "Versatzmaß a_l", al, "z (cot θ − cot α)/2".into()), Outcome::n("f_ed", "Support tension F_Ed", "Auflagerzugkraft F_Ed", fed, "V_Ed a_l/z + N_Ed".into())];
+-    if let Some(p) = c.opt("as_support") { v.push(Outcome::area_min("as_support", "Support reinforcement against 25 % of span steel", "Auflagerbewehrung gegen 25 % der Feldbewehrung", p, 0.25 * as_span, "A_s,sup ≥ 0.25 A_s,span".into())); }
++    if let Some(p) = c.opt("as_support") {
++        let share = c.ndp("ndp.en1992.support-steel-share");
++        v.push(Outcome::area_min("as_support", &format!("Support reinforcement against {} % of span steel", 100.0 * share), &format!("Auflagerbewehrung gegen {} % der Feldbewehrung", 100.0 * share), p, share * as_span, format!("A_s,sup ≥ {share} A_s,span")));
++    }
+     Ok(v)
+ }
+ 
+@@ -155,26 +162,29 @@ pub fn dt03(c: &Case) -> R {
+     let (fck, bw, d) = (c.pos("fck")?, c.pos("bw")?, c.pos("d")?);
+     let alpha = c.o("alpha_deg", 90.0).to_radians();
+     let rho_min = if c.de() { 0.16 * conc(fck).fctm / c.o("fyk", 500.0) } else { 0.08 * fck.sqrt() / c.o("fyk", 500.0) };
+-    let mut v = vec![Outcome::num("rho_w_min", "Minimum shear reinforcement ratio", "Mindestschubbewehrungsgrad", rho_min, "0.16 f_ctm/f_yk".into()), Outcome::mm("sl_max", "Maximum longitudinal spacing", "Größter Längsabstand", 0.75 * d * (1.0 + 1.0 / alpha.tan()), "0.75 d (1 + cot α)".into()), Outcome::mm("st_max", "Maximum transverse spacing", "Größter Querabstand", (0.75 * d).min(600.0), "0.75 d ≤ 600 mm".into())];
++    let share = c.ndp("ndp.en1992.links-spacing-max");
++    let mut v = vec![Outcome::num("rho_w_min", "Minimum shear reinforcement ratio", "Mindestschubbewehrungsgrad", rho_min, "0.16 f_ctm/f_yk".into()), Outcome::mm("sl_max", "Maximum longitudinal spacing", "Größter Längsabstand", share * d * (1.0 + 1.0 / alpha.tan()), format!("{share} d (1 + cot α)")), Outcome::mm("st_max", "Maximum transverse spacing", "Größter Querabstand", (0.75 * d).min(600.0), "0.75 d ≤ 600 mm".into())];
+     if let (Some(asw), Some(s)) = (c.opt("asw"), c.opt("s")) {
+         v.push(Outcome::ratio_min("rho_w", "Shear reinforcement ratio", "Schubbewehrungsgrad", asw / (s * bw * alpha.sin()), rho_min, "ρ_w ≥ ρ_w,min".into()));
+-        v.push(Outcome::length("s_util", "Link spacing", "Bügelabstand", s, 0.75 * d * (1.0 + 1.0 / alpha.tan()), "s ≤ s_l,max".into()));
++        v.push(Outcome::length("s_util", "Link spacing", "Bügelabstand", s, share * d * (1.0 + 1.0 / alpha.tan()), "s ≤ s_l,max".into()));
+     }
+     Ok(v)
+ }
+ 
+ pub fn dt04(c: &Case) -> R {
+     let (uk, b, d) = (c.pos("u")?, c.pos("b")?, c.pos("d")?);
+-    let lim = (uk / 8.0).min(0.75 * d).min(b);
+-    let mut v = vec![Outcome::mm("s_max", "Largest torsion link spacing", "Größter Torsionsbügelabstand", lim, "min(u/8, s_l,max, b)".into())];
++    let divisor = c.ndp("ndp.en1992.torsion-link-perimeter-divisor");
++    let lim = (uk / divisor).min(c.ndp("ndp.en1992.links-spacing-max") * d).min(b);
++    let mut v = vec![Outcome::mm("s_max", "Largest torsion link spacing", "Größter Torsionsbügelabstand", lim, format!("min(u/{divisor}, s_l,max, b)"))];
+     if let Some(s) = c.opt("s") { v.push(Outcome::length("util", "Torsion link spacing", "Torsionsbügelabstand", s, lim, "s ≤ s_max".into())); }
+     Ok(v)
+ }
+ 
+ pub fn dt05(c: &Case) -> R {
+     let act = c.pos("act_ext")?;
+-    let req = 0.01 * act;
+-    let mut v = vec![Outcome::mm2("as_surf", "Surface reinforcement A_s,surf,min", "Oberflächenbewehrung A_s,surf,min", req, "0.01 A_ct,ext".into())];
++    let share = c.ndp("ndp.en1992.large-bar-surface-share");
++    let req = share * act;
++    let mut v = vec![Outcome::mm2("as_surf", "Surface reinforcement A_s,surf,min", "Oberflächenbewehrung A_s,surf,min", req, format!("{share} A_ct,ext"))];
+     if let Some(p) = c.opt("as_provided") { v.push(Outcome::area_min("util", "Provided surface reinforcement", "Vorhandene Oberflächenbewehrung", p, req, "A_s ≥ A_s,surf,min".into())); }
+     if let Some(s) = c.opt("s") { v.push(Outcome::length("spacing", "Surface bar spacing", "Abstand Oberflächenbewehrung", s, 150.0, "s ≤ 150 mm".into())); }
+     Ok(v)
+@@ -183,7 +193,7 @@ pub fn dt05(c: &Case) -> R {
+ pub fn dt06(c: &Case) -> R {
+     let (fck, h, d) = (c.pos("fck")?, c.pos("h")?, c.pos("d")?);
+     let fyk = c.o("fyk", 500.0);
+-    let amin = (0.26 * conc(fck).fctm / fyk * 1000.0 * d).max(0.0013 * 1000.0 * d);
++    let amin = (c.ndp("ndp.en1992.asmin-tensile-factor") * conc(fck).fctm / fyk * 1000.0 * d).max(c.ndp("ndp.en1992.asmin-floor") * 1000.0 * d);
+     let smax = (3.0 * h).min(400.0);
+     let sec = (3.5 * h).min(450.0);
+     let conc_load = (2.0 * h).min(250.0);
+@@ -204,7 +214,8 @@ pub fn dt06(c: &Case) -> R {
+ 
+ pub fn dt07(c: &Case) -> R {
+     let (h, ved) = (c.pos("h")?, c.pos("v_ed")?);
+-    let mut v = vec![Outcome::length_min("h_links", "Slab thickness for shear links", "Plattendicke für Querkraftbewehrung", h, 200.0, "h ≥ 200 mm".into())];
++    let least = c.ndp("ndp.en1992.slab-shear-thickness-min");
++    let mut v = vec![Outcome::length_min("h_links", "Slab thickness for shear links", "Plattendicke für Querkraftbewehrung", h, least, format!("h ≥ {least} mm"))];
+     if let Some(vrdmax) = c.opt("v_rd_max") { v.push(Outcome::force("min_links", "Shear level requiring minimum links", "Querkraft mit Mindestbügeln", ved, vrdmax / 3.0, "V_Ed ≤ V_Rd,max/3".into())); }
+     if let Some(vrdc) = c.opt("v_rd_c") { v.push(Outcome::force("no_links", "Shear without links permitted", "Querkraft ohne Bügel zulässig", ved, vrdc, "V_Ed ≤ V_Rd,c".into())); }
+     Ok(v)
+@@ -227,7 +238,10 @@ pub fn dt09(c: &Case) -> R {
+     let (ac, ned) = (c.pos("ac")?, c.o("n_ed", 0.0));
+     let fyd = f_yd(c.annex, c.o("fyk", 500.0), false);
+     let phi_min = if c.de() { 12.0 } else { 8.0 };
+-    let asmin = (c.ndp("ndp.en1992.col-asmin-n") * ned / fyd).max(0.002 * ac);
++    let floor = c.ndp("ndp.en1992.col-asmin-floor");
++    let asmin = (c.ndp("ndp.en1992.col-asmin-n") * ned / fyd).max(floor * ac);
++    let (share, lapped) = (c.ndp("ndp.en1992.col-asmax-share"), c.ndp("ndp.en1992.col-asmax-share-lap"));
++    let asmax = if c.o("at_laps", 0.0) > 0.0 { lapped * ac } else { share * ac };
+     let phi = c.o("phi", phi_min);
+     let factor = c.ndp("ndp.en1992.col-link-spacing-de");
+     let cap = c.ndp("ndp.en1992.col-link-spacing-max");
+@@ -235,37 +249,39 @@ pub fn dt09(c: &Case) -> R {
+     let smax = (factor * phi).min(c.o("b", f64::MAX)).min(cap);
+     let mut v = vec![
+         Outcome::mm("phi_min", "Minimum bar diameter", "Mindeststabdurchmesser", phi_min, "9.5.2(1)".into()),
+-        Outcome::mm2("as_min", "Minimum column reinforcement", "Mindestbewehrung Stütze", asmin, "max(k N_Ed/f_yd, 0.002 A_c)".into()),
+-        Outcome::mm2("as_max", "Maximum column reinforcement", "Höchstbewehrung Stütze", if c.o("at_laps", 0.0) > 0.0 { 0.08 * ac } else { 0.04 * ac }, "0.04 A_c (0.08 A_c at laps)".into()),
++        Outcome::mm2("as_min", "Minimum column reinforcement", "Mindestbewehrung Stütze", asmin, format!("max(k N_Ed/f_yd, {floor} A_c)")),
++        Outcome::mm2("as_max", "Maximum column reinforcement", "Höchstbewehrung Stütze", asmax, format!("{share} A_c ({lapped} A_c at laps)")),
+         Outcome::mm("phi_link", "Minimum link diameter", "Mindestbügeldurchmesser", 6.0f64.max(phi / 4.0), "max(6 mm, φ/4)".into()),
+         Outcome::mm("scl_max", "Largest link spacing", "Größter Bügelabstand", smax, format!("min({factor} φ, b, {cap} mm)")),
+         Outcome::mm("scl_max_near", "Largest link spacing near beams and laps", "Größter Bügelabstand an Balken und Stößen", near * smax, format!("{near} s_cl,tmax")),
+     ];
+-    if let Some(a) = c.opt("as") { v.push(Outcome::area_min("as", "Provided column reinforcement", "Vorhandene Stützenbewehrung", a, asmin, "A_s ≥ A_s,min".into())); v.push(Outcome::area("as_upper", "Column reinforcement against maximum", "Stützenbewehrung gegen Höchstwert", a, if c.o("at_laps", 0.0) > 0.0 { 0.08 * ac } else { 0.04 * ac }, "A_s ≤ 0.04 A_c (0.08 A_c at laps)".into())); }
++    if let Some(a) = c.opt("as") { v.push(Outcome::area_min("as", "Provided column reinforcement", "Vorhandene Stützenbewehrung", a, asmin, "A_s ≥ A_s,min".into())); v.push(Outcome::area("as_upper", "Column reinforcement against maximum", "Stützenbewehrung gegen Höchstwert", a, asmax, format!("A_s ≤ {share} A_c ({lapped} A_c at laps)"))); }
+     if let Some(n) = c.opt("bars") { v.push(Outcome::ratio_min("bars", "Number of longitudinal bars", "Anzahl Längsstäbe", n, 4.0, "n ≥ 4".into())); }
+     Ok(v)
+ }
+ 
+ pub fn dt10(c: &Case) -> R {
+     let (ac, tw) = (c.pos("ac")?, c.pos("tw")?);
+-    let asv = 0.002 * ac;
++    let (least, most, links) = (c.ndp("ndp.en1992.wall-asvmin-share"), c.ndp("ndp.en1992.wall-asvmax-share"), c.ndp("ndp.en1992.wall-link-share"));
++    let asv = least * ac;
+     let mut v = vec![
+-        Outcome::mm2("asv_min", "Minimum vertical reinforcement", "Mindestlängsbewehrung", asv, "0.002 A_c".into()),
+-        Outcome::mm2("asv_max", "Maximum vertical reinforcement", "Höchstlängsbewehrung", 0.04 * ac, "0.04 A_c".into()),
++        Outcome::mm2("asv_min", "Minimum vertical reinforcement", "Mindestlängsbewehrung", asv, format!("{least} A_c")),
++        Outcome::mm2("asv_max", "Maximum vertical reinforcement", "Höchstlängsbewehrung", most * ac, format!("{most} A_c")),
+         Outcome::mm("sv_max", "Largest vertical bar spacing", "Größter Längsstababstand", (3.0 * tw).min(400.0), "min(3 t_w, 400 mm)".into()),
+     ];
+     if let Some(a) = c.opt("asv") {
+-        v.push(Outcome::area_min("asv", "Provided vertical reinforcement", "Vorhandene Längsbewehrung", a, asv, "≥ 0.002 A_c".into()));
++        v.push(Outcome::area_min("asv", "Provided vertical reinforcement", "Vorhandene Längsbewehrung", a, asv, format!("≥ {least} A_c")));
+         v.push(Outcome::mm2("ash_min", "Minimum horizontal reinforcement", "Mindestquerbewehrung", (0.25 * a).max(0.001 * ac), "max(0.25 A_sv, 0.001 A_c)".into()));
+-        v.push(Outcome::area("links", "Links needed above 2 %", "Bügel ab 2 %", a, 0.02 * ac, "A_sv ≤ 0.02 A_c without links".into()).steps_de("A_sv ≤ 0,02 A_c ohne Bügel"));
++        v.push(Outcome::area("links", &format!("Links needed above {} %", 100.0 * links), &format!("Bügel ab {} %", 100.0 * links), a, links * ac, format!("A_sv ≤ {links} A_c without links")).steps_de(format!("A_sv ≤ {} A_c ohne Bügel", links.to_string().replace('.', ","))));
+     }
+     Ok(v)
+ }
+ 
+ pub fn dt11(c: &Case) -> R {
+     let (ac_per_m, h) = (c.pos("ac_per_m")?, c.pos("h")?);
+-    let req = (0.001 * ac_per_m).max(150.0);
+-    let mut v = vec![Outcome::mm2("as_mesh", "Orthogonal mesh per face", "Orthogonales Netz je Seite", req, "max(0.001 A_c, 150 mm²/m)".into()), Outcome::mm("s_max", "Largest mesh spacing", "Größter Netzabstand", (2.0 * h).min(300.0), "min(2h, 300 mm)".into())];
++    let (share, least) = (c.ndp("ndp.en1992.deep-beam-mesh-share"), c.ndp("ndp.en1992.deep-beam-mesh-min"));
++    let req = (share * ac_per_m).max(least);
++    let mut v = vec![Outcome::mm2("as_mesh", "Orthogonal mesh per face", "Orthogonales Netz je Seite", req, format!("max({share} A_c, {least} mm²/m)")), Outcome::mm("s_max", "Largest mesh spacing", "Größter Netzabstand", (2.0 * h).min(300.0), "min(2h, 300 mm)".into())];
+     if let Some(a) = c.opt("as_provided") { v.push(Outcome::area_min("util", "Provided mesh", "Vorhandenes Netz", a, req, "≥ required".into())); }
+     Ok(v)
+ }
+@@ -310,23 +326,23 @@ pub const ENTRIES: &[Entry] = &[
+     entry_of("B-02", "DIN EN 1992-1-1", "8.4.3", "Basic required anchorage length", "Grundmaß der Verankerungslänge", &["fck", "phi", "bond", "fyk", "sigma_sd", "fbd"], &["ndp.en1992.m-01.alpha-ct", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-s", "ndp.en1992.fbd-eta"], b02),
+     entry_of("B-03", "DIN EN 1992-1-1", "8.4.4", "Design anchorage length", "Bemessungswert der Verankerungslänge", &["fck", "phi", "bond", "shape", "loading", "cd", "sum_ast", "sum_ast_min", "as", "k_conf", "welded", "p_transverse", "l_available"], &["ndp.en1992.m-01.alpha-ct", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-s", "ndp.en1992.fbd-eta", "ndp.en1992.k-mandrel-small", "ndp.en1992.k-mandrel-large"], b03),
+     entry_of("B-04", "DIN EN 1992-1-1", "8.7.3", "Lap length", "Übergreifungslänge", &["fck", "phi", "bond", "rho1", "cd", "loading", "alpha3", "p_transverse", "l_available", "clear_distance", "sum_ast", "as"], &["ndp.en1992.m-01.alpha-ct", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-s", "ndp.en1992.fbd-eta"], b04),
+-    entry_of("B-05", "DIN EN 1992-1-1", "8.9", "Bundled bars", "Stabbündel", &["phi", "nb", "situation"], &[], b05),
+-    entry_of("B-06", "DIN EN 1992-1-1", "8.8", "Large-diameter bars", "Große Stabdurchmesser", &["phi", "act_ext", "as_surf_provided"], &[], b06),
++    entry_of("B-05", "DIN EN 1992-1-1", "8.9", "Bundled bars", "Stabbündel", &["phi", "nb", "situation"], &["ndp.en1992.bundle-count-max", "ndp.en1992.bundle-diameter-max"], b05),
++    entry_of("B-06", "DIN EN 1992-1-1", "8.8", "Large-diameter bars", "Große Stabdurchmesser", &["phi", "act_ext", "as_surf_provided"], &["ndp.en1992.large-bar-surface-share"], b06),
+     entry_of("B-07", "DIN EN 1992-1-1", "8.10.2", "Transmission length of prestress", "Übertragungslänge der Vorspannung", &["fck", "phi", "sigma_pm0", "tendon", "release", "bond", "fctd_t", "t", "cement", "d"], &["ndp.en1992.m-01.alpha-ct", "ndp.en1992.m-01.gamma-c-persistent"], b07),
+     entry_of("B-08", "DIN EN 1992-1-1", "8.5", "Anchorage of links", "Verankerung von Bügeln", &["phi", "shape", "angle"], &[], b08),
+-    entry_of("B-09", "DIN EN 1992-1-1", "8.2", "Spacing of bars", "Stababstand", &["phi", "dg", "clear"], &[], b09),
+-    entry_of("DT-01", "DIN EN 1992-1-1", "9.2.1.1", "Minimum and maximum tension reinforcement of beams", "Mindest- und Höchstbewehrung Balken", &["fck", "bt", "d", "h", "as", "ac", "fyk"], &[], dt01),
+-    entry_of("D-30", "DIN EN 1992-1-1", "9.2.1.1", "Minimum and maximum reinforcement summary", "Mindest- und Höchstbewehrung Zusammenfassung", &["fck", "bt", "d", "h", "as", "ac", "fyk"], &[], dt01),
+-    entry_of("DT-02", "DIN EN 1992-1-1", "9.2.1.3", "End supports and shift rule", "Endauflager und Versatzmaß", &["v_ed", "z", "as_span", "cot_theta", "cot_alpha", "n_ed", "as_support"], &[], dt02),
+-    entry_of("DT-03", "DIN EN 1992-1-1", "9.2.2", "Shear reinforcement of beams", "Schubbewehrung Balken", &["fck", "bw", "d", "alpha_deg", "fyk", "asw", "s"], &[], dt03),
+-    entry_of("DT-04", "DIN EN 1992-1-1", "9.2.3", "Torsion links", "Torsionsbügel", &["u", "b", "d", "s"], &[], dt04),
+-    entry_of("DT-05", "DIN EN 1992-1-1", "9.2.4", "Surface reinforcement", "Oberflächenbewehrung", &["act_ext", "as_provided", "s"], &[], dt05),
+-    entry_of("DT-06", "DIN EN 1992-1-1", "9.3.1", "Solid slab reinforcement", "Bewehrung Vollplatte", &["fck", "h", "d", "fyk", "as_main", "s", "as_secondary"], &["ndp.en1992.slab-smax-cracked"], dt06),
+-    entry_of("DT-07", "DIN EN 1992-1-1", "9.3.2", "Slab shear reinforcement", "Querkraftbewehrung Platte", &["h", "v_ed", "v_rd_max", "v_rd_c"], &[], dt07),
++    entry_of("B-09", "DIN EN 1992-1-1", "8.2", "Spacing of bars", "Stababstand", &["phi", "dg", "clear"], &["ndp.en1992.bar-spacing-aggregate-allowance", "ndp.en1992.bar-spacing-min"], b09),
++    entry_of("DT-01", "DIN EN 1992-1-1", "9.2.1.1", "Minimum and maximum tension reinforcement of beams", "Mindest- und Höchstbewehrung Balken", &["fck", "bt", "d", "h", "as", "ac", "fyk"], &["ndp.en1992.asmin-tensile-factor", "ndp.en1992.asmin-floor", "ndp.en1992.asmax-share"], dt01),
++    entry_of("D-30", "DIN EN 1992-1-1", "9.2.1.1", "Minimum and maximum reinforcement summary", "Mindest- und Höchstbewehrung Zusammenfassung", &["fck", "bt", "d", "h", "as", "ac", "fyk"], &["ndp.en1992.asmin-tensile-factor", "ndp.en1992.asmin-floor", "ndp.en1992.asmax-share"], dt01),
++    entry_of("DT-02", "DIN EN 1992-1-1", "9.2.1.3", "End supports and shift rule", "Endauflager und Versatzmaß", &["v_ed", "z", "as_span", "cot_theta", "cot_alpha", "n_ed", "as_support"], &["ndp.en1992.support-steel-share"], dt02),
++    entry_of("DT-03", "DIN EN 1992-1-1", "9.2.2", "Shear reinforcement of beams", "Schubbewehrung Balken", &["fck", "bw", "d", "alpha_deg", "fyk", "asw", "s"], &["ndp.en1992.links-spacing-max"], dt03),
++    entry_of("DT-04", "DIN EN 1992-1-1", "9.2.3", "Torsion links", "Torsionsbügel", &["u", "b", "d", "s"], &["ndp.en1992.torsion-link-perimeter-divisor", "ndp.en1992.links-spacing-max"], dt04),
++    entry_of("DT-05", "DIN EN 1992-1-1", "9.2.4", "Surface reinforcement", "Oberflächenbewehrung", &["act_ext", "as_provided", "s"], &["ndp.en1992.large-bar-surface-share"], dt05),
++    entry_of("DT-06", "DIN EN 1992-1-1", "9.3.1", "Solid slab reinforcement", "Bewehrung Vollplatte", &["fck", "h", "d", "fyk", "as_main", "s", "as_secondary"], &["ndp.en1992.slab-smax-cracked", "ndp.en1992.asmin-tensile-factor", "ndp.en1992.asmin-floor"], dt06),
++    entry_of("DT-07", "DIN EN 1992-1-1", "9.3.2", "Slab shear reinforcement", "Querkraftbewehrung Platte", &["h", "v_ed", "v_rd_max", "v_rd_c"], &["ndp.en1992.slab-shear-thickness-min"], dt07),
+     entry_of("DT-08", "DIN EN 1992-1-1", "9.4", "Flat slab reinforcement", "Bewehrung Flachdecke", &["v_ed", "a_t", "fyk", "as_through", "m_edge", "b_e", "d", "fck"], &["ndp.en1992.gamma-s-acc"], dt08),
+-    entry_of("DT-09", "DIN EN 1992-1-1", "9.5", "Column detailing", "Konstruktive Regeln Stützen", &["ac", "n_ed", "fyk", "phi", "b", "at_laps", "as", "bars"], &["ndp.en1992.col-asmin-n", "ndp.en1992.gamma-s", "ndp.en1992.col-link-spacing-de", "ndp.en1992.col-link-spacing-max", "ndp.en1992.col-link-near-factor"], dt09),
+-    entry_of("DT-10", "DIN EN 1992-1-1", "9.6", "Wall detailing", "Konstruktive Regeln Wände", &["ac", "tw", "asv"], &[], dt10),
+-    entry_of("DT-11", "DIN EN 1992-1-1", "9.7", "Deep beams", "Wandartige Träger", &["ac_per_m", "h", "as_provided"], &[], dt11),
++    entry_of("DT-09", "DIN EN 1992-1-1", "9.5", "Column detailing", "Konstruktive Regeln Stützen", &["ac", "n_ed", "fyk", "phi", "b", "at_laps", "as", "bars"], &["ndp.en1992.col-asmin-n", "ndp.en1992.gamma-s", "ndp.en1992.col-link-spacing-de", "ndp.en1992.col-link-spacing-max", "ndp.en1992.col-link-near-factor", "ndp.en1992.col-asmin-floor", "ndp.en1992.col-asmax-share", "ndp.en1992.col-asmax-share-lap"], dt09),
++    entry_of("DT-10", "DIN EN 1992-1-1", "9.6", "Wall detailing", "Konstruktive Regeln Wände", &["ac", "tw", "asv"], &["ndp.en1992.wall-asvmin-share", "ndp.en1992.wall-asvmax-share", "ndp.en1992.wall-link-share"], dt10),
++    entry_of("DT-11", "DIN EN 1992-1-1", "9.7", "Deep beams", "Wandartige Träger", &["ac_per_m", "h", "as_provided"], &["ndp.en1992.deep-beam-mesh-share", "ndp.en1992.deep-beam-mesh-min"], dt11),
+     entry_of("DT-12", "DIN EN 1992-1-1", "9.8", "Foundations", "Fundamente", &["kind", "n_ed", "d", "b", "a", "s", "c", "fyk", "as_provided"], &["ndp.en1992.gamma-s"], dt12),
+     entry_of("DT-13", "DIN EN 1992-1-1", "9.9", "Regions with discontinuity", "Diskontinuitätsbereiche", &["f_bt", "a_b", "phi", "fck", "phi_m", "m_ed", "z"], &["ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent"], dt13),
+     entry_of("DT-14", "DIN EN 1992-1-1", "9.10", "Tying systems", "Zugankersysteme", &["li", "tie", "width_m", "wall_length_m", "fyk", "as_provided"], &["ndp.en1992.tie-q1", "ndp.en1992.tie-q2", "ndp.en1992.tie-internal", "ndp.en1992.tie-column", "ndp.en1992.gamma-s-acc"], dt14),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🦀️.rs
+index 4cd1f82..652683e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🦀️.rs
+@@ -25,8 +25,8 @@ pub fn registry() -> Vec<&'static Entry> {
+     all
+ }
+ 
+-/// 🔢️ Entries whose comparison rests on numbers that are only in the program although they read verified registry rows, so a held limit is no compliant verdict; an entry without any registry row needs no listing. The other entries read an unverified row in every case.
+-const CODED_LIMITS: &[&str] = &["AF-01", "AL-01", "DT-01", "DT-03", "DT-08", "DT-12", "DT-13", "D-30", "F-05", "PR-09", "SL-09", "T-05", "V-06", "V-09"];
++/// 🔢️ Entries whose comparison rests on numbers that are only in the program beside the registry rows they read, so a held limit is no compliant verdict; an entry without any registry row needs no listing. The other entries read an unverified row in every case.
++const CODED_LIMITS: &[&str] = &["AF-01", "AL-01", "B-05", "B-06", "DT-03", "DT-05", "DT-07", "DT-08", "DT-12", "DT-13", "F-05", "S-08", "PR-09", "SL-09", "T-05", "V-06", "V-09"];
+ 
+ /// 🔎 Entry by catalogue id such as `S-03`.
+ pub fn entry(id: &str) -> Option<&'static Entry> {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+index 9799ad4..beafd28 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+@@ -8,7 +8,7 @@ extern crate semio_os_kernel as store;
+ extern crate semio_framework_schema as framework_schema;
+ extern crate semio_framework_value_derive as value_derive;
+ 
+-use semio_s_artifact_norm_en1992_model::{Anchor, En1992Snapshot, ExposureClass, FireRating, LoadCaseActions, MemberKind, RcMember, SupportCondition, TightnessClass};
++use semio_s_artifact_norm_en1992_model::{Anchor, DuctilityClass, En1992Snapshot, ExposureClass, FireRating, LoadCaseActions, MemberKind, RcMember, SupportCondition, TightnessClass};
+ use semio_s_plugin_norm_compliance::{ndp_is_verified, within_limit, record_ndp_reads, NDP_TABLE, AnnexChoice, CheckBuilder, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, Station, SubjectRef};
+ 
+ pub use semio_s_artifact_norm_en1992_checks_specials::*;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧰️helpers-and-annex-parts/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧰️helpers-and-annex-parts/🦀️.rs
+index 68ad31b..488524f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧰️helpers-and-annex-parts/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧰️helpers-and-annex-parts/🦀️.rs
+@@ -251,23 +251,38 @@ pub mod part_1_1 {
+     }
+ 
+     /// 📉 Min reinforcement A_s,min [m²] — §9.2.1.1 with the mean width `b` of the tension zone.
+-    pub fn a_s_min_m2(f_ck_pa: f64, f_yk_pa: f64, b: f64, d: f64) -> f64 {
+-        (0.26 * f_ctm_pa(f_ck_pa) / f_yk_pa * b * d).max(0.0013 * b * d)
++    pub fn a_s_min_m2(annex: AnnexChoice, f_ck_pa: f64, f_yk_pa: f64, b: f64, d: f64) -> f64 {
++        (ndp(annex, "ndp.en1992.asmin-tensile-factor") * f_ctm_pa(f_ck_pa) / f_yk_pa * b * d).max(ndp(annex, "ndp.en1992.asmin-floor") * b * d)
+     }
+ 
+-    /// 🏛️ Minimum longitudinal reinforcement of a column under the design compression `n` [m²]: k N_Ed/f_yd, at least 0.002 A_c — §9.5.2(2).
++    /// 🏛️ Minimum longitudinal reinforcement of a column under the design compression `n` [m²]: k N_Ed/f_yd, at least a share of A_c — §9.5.2(2).
+     pub fn column_a_s_min_m2(annex: AnnexChoice, n: f64, f_yk_pa: f64, a_c: f64) -> f64 {
+-        (ndp(annex, "ndp.en1992.col-asmin-n") * n.max(0.0) / (f_yd(annex, f_yk_pa / 1.0e6, false) * 1.0e6)).max(0.002 * a_c)
++        (ndp(annex, "ndp.en1992.col-asmin-n") * n.max(0.0) / (f_yd(annex, f_yk_pa / 1.0e6, false) * 1.0e6)).max(ndp(annex, "ndp.en1992.col-asmin-floor") * a_c)
+     }
+ 
+-    /// 🧱️ Minimum vertical reinforcement of a wall 0.002 A_c [m²] — §9.6.2(1).
+-    pub fn wall_a_s_min_m2(a_c: f64) -> f64 {
+-        0.002 * a_c
++    /// 🧱️ Minimum vertical reinforcement of a wall [m²] as a share of A_c — §9.6.2(1).
++    pub fn wall_a_s_min_m2(annex: AnnexChoice, a_c: f64) -> f64 {
++        ndp(annex, "ndp.en1992.wall-asvmin-share") * a_c
+     }
+ 
+-    /// 📉 Maximum reinforcement A_s,max = 0.04 A_c [m²] — §9.2.1.1(3).
+-    pub fn a_s_max_m2(a_c: f64) -> f64 {
+-        0.04 * a_c
++    /// 📉 Maximum reinforcement A_s,max [m²] as a share of A_c — §9.5.2(3) for columns, §9.6.2(1) for walls, otherwise §9.2.1.1(3).
++    pub fn a_s_max_m2(annex: AnnexChoice, kind: MemberKind, a_c: f64) -> f64 {
++        let share = match kind {
++            MemberKind::Column => "ndp.en1992.col-asmax-share",
++            MemberKind::Wall => "ndp.en1992.wall-asvmax-share",
++            _ => "ndp.en1992.asmax-share",
++        };
++        ndp(annex, share) * a_c
++    }
++
++    /// 🧵️ Smallest k = f_t/f_yk and ε_uk of a ductility class — Annex C, Table C.1.
++    pub fn ductility_minima(annex: AnnexChoice, class: DuctilityClass) -> (f64, f64) {
++        let (k, eps_uk) = match class {
++            DuctilityClass::A => ("ndp.en1992.ductility.k-min.a", "ndp.en1992.ductility.eps-uk-min.a"),
++            DuctilityClass::B => ("ndp.en1992.ductility.k-min.b", "ndp.en1992.ductility.eps-uk-min.b"),
++            DuctilityClass::C => ("ndp.en1992.ductility.k-min.c", "ndp.en1992.ductility.eps-uk-min.c"),
++        };
++        (ndp(annex, k), ndp(annex, eps_uk))
+     }
+ 
+     /// 📏 Slenderness λ = l0 / i with the radius of gyration `i` about the weak axis.
+@@ -302,9 +317,9 @@ pub mod part_1_1 {
+         materials_and_time::c_min_dur_mm(annex, exposure_row(exposure), sc) / 1000.0
+     }
+ 
+-    /// 🔗 c_min,b §4.4.1.2 — φ or φ_n = φ√n_b ≤ 55 mm; DE: d_g + 5 mm for aggregate above 16 mm.
++    /// 🔗 c_min,b §4.4.1.2 — φ or φ_n = φ√n_b with its largest value of 8.9.1(2); DE: d_g + 5 mm for aggregate above 16 mm.
+     pub fn c_min_b_m(annex: AnnexChoice, bar_diameter: f64, aggregate_size: f64, bundled_count: u32) -> f64 {
+-        let phi_eq = (bar_diameter * (bundled_count.max(1) as f64).sqrt()).min(0.055);
++        let phi_eq = (bar_diameter * (bundled_count.max(1) as f64).sqrt()).min(ndp(annex, "ndp.en1992.bundle-diameter-max") / 1000.0);
+         if aggregate_size > if annex == AnnexChoice::De { 0.016 } else { 0.032 } { phi_eq.max(aggregate_size + 0.005) } else { phi_eq }
+     }
+ 
+@@ -404,8 +419,8 @@ pub mod part_2 {
+     use crate::ndp;
+     use semio_s_plugin_norm_compliance::AnnexChoice;
+ 
+-    pub fn concrete_stress_limit_pa(f_ck_pa: f64) -> f64 {
+-        0.6 * f_ck_pa
++    pub fn concrete_stress_limit_pa(annex: AnnexChoice, f_ck_pa: f64) -> f64 {
++        ndp(annex, "ndp.en1992.bridge-sigma-c-char") * f_ck_pa
+     }
+ 
+     pub fn fatigue_limit_pa() -> f64 {
+@@ -493,13 +508,13 @@ pub mod part_4 {
+         kernel::edge_breakout(&kernel::EdgeInput::single(f_ck_pa / 1.0e6, k9, d * 1000.0, h_ef * 1000.0, c1 * 1000.0, 2.0 * h_ef * 1000.0)).v_rk_c / gamma_mc(annex, accidental)
+     }
+ 
+-/// 🔗 Tension–shear interaction (N/N_Rd)^1.5 + (V/V_Rd)^1.5 ≤ 1 (7.2.3).
+-    pub fn interaction_utilization(n_ed: f64, n_rd: f64, v_ed: f64, v_rd: f64) -> f64 {
+-        kernel::interaction(n_ed, n_rd, v_ed, v_rd, 1.5)
++/// 🔗 Tension–shear interaction (N/N_Rd)^k + (V/V_Rd)^k ≤ 1 of concrete failure (7.2.3).
++    pub fn interaction_utilization(annex: AnnexChoice, n_ed: f64, n_rd: f64, v_ed: f64, v_rd: f64) -> f64 {
++        kernel::interaction(n_ed, n_rd, v_ed, v_rd, ndp(annex, "ndp.en1992.anchor-interaction-concrete"))
+     }
+ 
+-    /// 🔩 Steel interaction (N/N_Rd,s)² + (V/V_Rd,s)² ≤ 1.
+-    pub fn steel_interaction_utilization(n_ed: f64, n_rd_s: f64, v_ed: f64, v_rd_s: f64) -> f64 {
+-        kernel::interaction(n_ed, n_rd_s, v_ed, v_rd_s, 2.0)
++    /// 🔩 Tension–shear interaction (N/N_Rd,s)^k + (V/V_Rd,s)^k ≤ 1 of steel failure (7.2.3).
++    pub fn steel_interaction_utilization(annex: AnnexChoice, n_ed: f64, n_rd_s: f64, v_ed: f64, v_rd_s: f64) -> f64 {
++        kernel::interaction(n_ed, n_rd_s, v_ed, v_rd_s, ndp(annex, "ndp.en1992.anchor-interaction-steel"))
+     }
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️materials-and-time/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️materials-and-time/🦀️.rs
+index 01aae33..b4162e8 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️materials-and-time/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️materials-and-time/🦀️.rs
+@@ -395,7 +395,7 @@ pub fn d03(c: &Case) -> R {
+     let dg = c.o("dg", 16.0);
+     let row = cover_row(c.s("exposure")?).ok_or("unknown exposure class")?;
+     let sc = c.o("structural_class", 4.0) as u32;
+-    let phi_n = (phi * nb.sqrt()).min(55.0);
++    let phi_n = (phi * nb.sqrt()).min(c.ndp("ndp.en1992.bundle-diameter-max"));
+     let mut cmin_b = phi_n;
+     if c.de() && dg > 16.0 { cmin_b = cmin_b.max(dg + 5.0); }
+     let cdur = c_min_dur_mm(c.annex, row, sc);
+@@ -424,7 +424,7 @@ pub fn d04(c: &Case) -> R {
+ 
+ pub fn d05(c: &Case) -> R {
+     let ground = c.so("ground", "none");
+-    let v = match ground { "soil" => 75.0, "blinding" => 40.0, _ => 0.0 };
++    let v = match ground { "soil" => c.ndp("ndp.en1992.cover-ground.soil"), "blinding" => c.ndp("ndp.en1992.cover-ground.blinding"), _ => 0.0 };
+     Ok(vec![Outcome::length_min("c_nom_ground", "Cover against ground", "Betondeckung gegen Erdreich", c.pos("c_provided")?, v, format!("c_nom ≥ {}", f(v)))])
+ }
+ 
+@@ -558,9 +558,9 @@ pub const ENTRIES: &[Entry] = &[
+     entry_of("M-11", "DIN EN 1992-1-1", "3.1.4(6)", "Shrinkage (materials view)", "Schwinden (Baustoffsicht)", &["fck", "rh", "h0", "ts", "t", "cement"], &[], a02),
+     entry_of("D-01", "DIN EN 1992-1-1", "4.2", "Exposure classification", "Expositionsklassen", &["classes"], &[], d01),
+     entry_of("D-02", "DIN EN 1992-1-1", "E.1DE", "Minimum concrete strength class", "Mindestbetonfestigkeitsklasse", &["fck", "classes", "air_entrained"], &[], d02),
+-    entry_of("D-03", "DIN EN 1992-1-1", "4.4.1.2", "Minimum cover", "Mindestbetondeckung", &["phi", "nb", "dg", "exposure", "structural_class", "dc_gamma", "dc_st", "dc_add"], &["ndp.en1992.cmin-dur-table"], d03),
++    entry_of("D-03", "DIN EN 1992-1-1", "4.4.1.2", "Minimum cover", "Mindestbetondeckung", &["phi", "nb", "dg", "exposure", "structural_class", "dc_gamma", "dc_st", "dc_add"], &["ndp.en1992.cmin-dur-table", "ndp.en1992.bundle-diameter-max"], d03),
+     entry_of("D-04", "DIN EN 1992-1-1", "4.4.1.1", "Nominal cover", "Nennmaß der Betondeckung", &["exposure", "fck", "phi", "design_life", "slab", "special", "dc_dev", "c_provided"], &["ndp.en1992.cmin-dur-table", "ndp.en1992.delta-c-dev"], d04),
+-    entry_of("D-05", "DIN EN 1992-1-1", "4.4.1.3", "Cover against ground", "Betondeckung gegen Erdreich", &["ground", "c_provided"], &[], d05),
++    entry_of("D-05", "DIN EN 1992-1-1", "4.4.1.3", "Cover against ground", "Betondeckung gegen Erdreich", &["ground", "c_provided"], &["ndp.en1992.cover-ground.soil", "ndp.en1992.cover-ground.blinding"], d05),
+     entry_of("D-07", "DIN EN 1992-1-1", "4.3", "Design working life", "Nutzungsdauer", &["design_life"], &[], d07),
+     entry_of("A-01", "DIN EN 1992-1-1", "B.1", "Creep coefficient", "Kriechzahl", &["fck", "rh", "h0", "t0", "t", "cement", "sigma_c"], &[], a01),
+     entry_of("A-02", "DIN EN 1992-1-1", "B.2", "Shrinkage strain", "Schwinddehnung", &["fck", "rh", "h0", "ts", "t", "cement"], &[], a02),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs
+index 164dab9..f764f11 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs
+@@ -112,7 +112,7 @@ pub fn pr09(c: &Case) -> R {
+ 
+ pub fn pr10(c: &Case) -> R {
+     let (sc, fck_t) = (c.pos("sigma_c")?, c.pos("fck_t")?);
+-    let k = if c.o("nonlinear_creep_proven", 0.0) > 0.0 { 0.7 } else { 0.6 };
++    let k = if c.o("nonlinear_creep_proven", 0.0) > 0.0 { c.ndp("ndp.en1992.prestress-sigma-c-transfer-proven") } else { c.ndp("ndp.en1992.prestress-sigma-c-transfer") };
+     Ok(vec![Outcome::stress("util", "Concrete stress at release", "Betonspannung bei Vorspannung", sc, k * fck_t, format!("σ_c ≤ {} f_ck(t)", f(k)))])
+ }
+ 
+@@ -191,8 +191,9 @@ pub fn f05(c: &Case) -> R {
+ 
+ pub fn f06(c: &Case) -> R {
+     let (vmax, vmin, vrdc) = (c.pos("v_max")?, c.n("v_min")?, c.pos("v_rd_c")?);
+-    let cap = if c.o("fck", 30.0) <= 50.0 { 0.9 } else { 0.8 };
+-    let mut v = vec![Outcome::ratio("util", "Shear fatigue without links", "Querkraftermüdung ohne Bügel", vmax / vrdc, (0.5 + 0.45 * vmin / vrdc).min(cap), "V_max/V_Rd,c ≤ 0.5 + 0.45 V_min/V_Rd,c ≤ 0.9".into())];
++    let cap = if c.o("fck", 30.0) <= 50.0 { c.ndp("ndp.en1992.fatigue-shear.cap-c50") } else { c.ndp("ndp.en1992.fatigue-shear.cap-high") };
++    let (base, slope) = (c.ndp("ndp.en1992.fatigue-shear.base"), c.ndp("ndp.en1992.fatigue-shear.slope"));
++    let mut v = vec![Outcome::ratio("util", "Shear fatigue without links", "Querkraftermüdung ohne Bügel", vmax / vrdc, (base + slope * vmin / vrdc).min(cap), format!("V_max/V_Rd,c ≤ {base} + {slope} V_min/V_Rd,c ≤ {cap}"))];
+     if let Some(cot) = c.opt("cot_theta") { v.push(Outcome::num("cot_fat", "Fatigue strut inclination cot θ_fat", "Druckstrebenneigung Ermüdung cot θ_fat", cot.sqrt().min(1.5), "√cot θ ≤ 1.5".into())); }
+     Ok(v)
+ }
+@@ -217,13 +218,13 @@ pub const ENTRIES: &[Entry] = &[
+     entry_of("PR-07", "DIN EN 1992-1-1", "5.10.9", "Characteristic prestress values", "Charakteristische Vorspannwerte", &["pm_t", "bond"], &["ndp.en1992.p-r-sup.pre-or-unbonded", "ndp.en1992.p-r-inf.pre-or-unbonded", "ndp.en1992.p-r-sup.post-bonded", "ndp.en1992.p-r-inf.post-bonded"], pr07),
+     entry_of("PR-08", "DIN EN 1992-1-1", "5.10.10", "Deviation forces", "Umlenkkräfte", &["p", "sag", "l", "radius"], &[], pr08),
+     entry_of("PR-09", "DIN EN 1992-1-1", "8.10.3", "Anchorage zones of post-tensioned members", "Verankerungsbereiche", &["pmax", "a", "h", "fyk", "as_provided"], &["ndp.en1992.gamma-s"], pr09),
+-    entry_of("PR-10", "DIN EN 1992-1-1", "5.10.2.2", "Concrete stress at release", "Betonspannung bei Vorspannung", &["sigma_c", "fck_t", "nonlinear_creep_proven"], &[], pr10),
++    entry_of("PR-10", "DIN EN 1992-1-1", "5.10.2.2", "Concrete stress at release", "Betonspannung bei Vorspannung", &["sigma_c", "fck_t", "nonlinear_creep_proven"], &["ndp.en1992.prestress-sigma-c-transfer", "ndp.en1992.prestress-sigma-c-transfer-proven"], pr10),
+     entry_of("A-16", "DIN EN 1992-1-1", "5.10", "Prestressed members, analysis stress limits", "Vorgespannte Bauteile, Spannungsgrenzen", &["ap", "fpk", "fp01k", "pm0"], &["ndp.en1992.p-k7", "ndp.en1992.p-k8"], pr02),
+     entry_of("F-01", "DIN EN 1992-1-1", "6.8.1", "Fatigue verification framework", "Ermüdungsnachweis Ablauf", &["structure"], &[], f01),
+     entry_of("F-02", "DIN EN 1992-1-1", "6.8.3", "Stress ranges for fatigue", "Spannungsschwingbreiten", &["b", "h", "d", "as", "alpha_e", "m_max", "m_min", "ap", "xi", "phi_s", "phi_p"], &[], f02),
+     entry_of("F-03", "DIN EN 1992-1-1", "6.8.4", "S-N curves of steel", "Wöhlerlinien Stahl", &["kind"], &["ndp.en1992.fatigue-straight", "ndp.en1992.fatigue-welded", "ndp.en1992.fatigue-coupler"], f03),
+     entry_of("F-04", "DIN EN 1992-1-1", "6.8.5", "Fatigue verification of steel", "Ermüdungsnachweis Stahl", &["kind", "delta_sigma_equ", "gamma_f_fat", "ranges", "cycles"], &["ndp.en1992.fatigue-straight", "ndp.en1992.fatigue-welded", "ndp.en1992.fatigue-coupler", "ndp.en1992.gamma-s-fat"], f04),
+     entry_of("F-05", "DIN EN 1992-1-1", "6.8.7", "Concrete compression fatigue", "Betonermüdung Druck", &["fck", "sigma_c_max", "sigma_c_min", "beta_cc_t0"], &["ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent"], f05),
+-    entry_of("F-06", "DIN EN 1992-1-1", "6.8.7(2)", "Shear fatigue", "Querkraftermüdung", &["fck", "v_max", "v_min", "v_rd_c", "cot_theta"], &[], f06),
++    entry_of("F-06", "DIN EN 1992-1-1", "6.8.7(2)", "Shear fatigue", "Querkraftermüdung", &["fck", "v_max", "v_min", "v_rd_c", "cot_theta"], &["ndp.en1992.fatigue-shear.base", "ndp.en1992.fatigue-shear.slope", "ndp.en1992.fatigue-shear.cap-c50", "ndp.en1992.fatigue-shear.cap-high"], f06),
+     entry_of("F-07", "DIN EN 1992-2", "6.8.5", "Damage-equivalent lambda method", "Lambda-Verfahren", &["lambda1", "lambda2", "lambda3", "lambda4", "lambda_max", "delta_sigma_71", "phi_fat", "kind"], &["ndp.en1992.fatigue-straight", "ndp.en1992.gamma-s-fat"], f07),
+ ];
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪝️fastenings/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪝️fastenings/🦀️.rs
+index f12d367..eee0f5d 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪝️fastenings/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪝️fastenings/🦀️.rs
+@@ -172,13 +172,14 @@ fn fa09(c: &Case) -> R {
+ 
+ fn fa10(c: &Case) -> R {
+     let (n, v) = (c.o("n_ed", 0.0), c.o("v_ed", 0.0));
++    let (steel, concrete, linear) = (c.ndp("ndp.en1992.anchor-interaction-steel"), c.ndp("ndp.en1992.anchor-interaction-concrete"), c.ndp("ndp.en1992.anchor-interaction-linear"));
+     let mut out = Vec::new();
+-    if let (Some(ns), Some(vs)) = (c.opt("n_rd_s"), c.opt("v_rd_s")) { out.push(Outcome::ratio("util_steel", "Steel interaction", "Stahlinteraktion", kernel::interaction(n, ns, v, vs, 2.0), 1.0, "(N/N_Rd,s)² + (V/V_Rd,s)² ≤ 1".into())); }
++    if let (Some(ns), Some(vs)) = (c.opt("n_rd_s"), c.opt("v_rd_s")) { out.push(Outcome::ratio("util_steel", "Steel interaction", "Stahlinteraktion", kernel::interaction(n, ns, v, vs, steel), 1.0, format!("(N/N_Rd,s)^{steel} + (V/V_Rd,s)^{steel} ≤ 1"))); }
+     let nrd = ["n_rd_p", "n_rd_c", "n_rd_sp", "n_rd_cb"].iter().filter_map(|k| c.opt(k)).fold(f64::MAX, f64::min);
+     let vrd = ["v_rd_c", "v_rd_cp"].iter().filter_map(|k| c.opt(k)).fold(f64::MAX, f64::min);
+     if nrd < f64::MAX && vrd < f64::MAX {
+-        out.push(Outcome::ratio("util_concrete", "Concrete interaction", "Betoninteraktion", kernel::interaction(n, nrd, v, vrd, 1.5), 1.0, "(N/N_Rd)^1.5 + (V/V_Rd)^1.5 ≤ 1".into()));
+-        out.push(Outcome::ratio("util_linear", "Linear interaction", "Lineare Interaktion", n / nrd + v / vrd, 1.2, "N/N_Rd + V/V_Rd ≤ 1.2".into()));
++        out.push(Outcome::ratio("util_concrete", "Concrete interaction", "Betoninteraktion", kernel::interaction(n, nrd, v, vrd, concrete), 1.0, format!("(N/N_Rd)^{concrete} + (V/V_Rd)^{concrete} ≤ 1")));
++        out.push(Outcome::ratio("util_linear", "Linear interaction", "Lineare Interaktion", n / nrd + v / vrd, linear, format!("N/N_Rd + V/V_Rd ≤ {linear}")));
+     }
+     if out.is_empty() { return Err("missing resistances".into()); }
+     Ok(out)
+@@ -231,7 +232,7 @@ pub const ENTRIES: &[Entry] = &[
+     entry_of("FA-07", "DIN EN 1992-4", "7.2.2.3", "Steel failure in shear", "Stahlversagen Querkraft", &["as", "fuk", "fyk", "w_el", "lever", "alpha_m", "n_ed", "grout", "v_ed"], &["ndp.en1992.anchor-shear-k", "ndp.en1992.anchor-gamma-ms.f-uk-max", "ndp.en1992.anchor-gamma-ms.ratio-max", "ndp.en1992.anchor-gamma-ms.n.slope", "ndp.en1992.anchor-gamma-ms.n.min", "ndp.en1992.anchor-gamma-ms.v.slope", "ndp.en1992.anchor-gamma-ms.v.min", "ndp.en1992.anchor-gamma-ms.other"], fa07),
+     entry_of("FA-08", "DIN EN 1992-4", "7.2.2.4", "Concrete pry-out", "Betonausbruch auf der lastabgewandten Seite", &["fck", "hef", "ax", "ay", "cracked", "type", "v_ed"], &["ndp.en1992.cone-k-cast-cracked", "ndp.en1992.cone-k-cast-uncracked", "ndp.en1992.cone-k-post-cracked", "ndp.en1992.cone-k-post-uncracked", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-inst"], fa08),
+     entry_of("FA-09", "DIN EN 1992-4", "7.2.2.5", "Concrete edge failure", "Betonkantenbruch", &["fck", "c1", "h", "d_nom", "hef", "c2_left", "c2_right", "s2", "alpha_v_deg", "e_v", "edge_reinforcement", "cracked", "v_ed"], &["ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-inst"], fa09),
+-    entry_of("FA-10", "DIN EN 1992-4", "7.2.3", "Combined tension and shear", "Kombinierte Zug- und Querkraftbeanspruchung", &["n_ed", "v_ed", "n_rd_s", "v_rd_s", "n_rd_p", "n_rd_c", "n_rd_sp", "n_rd_cb", "v_rd_c", "v_rd_cp"], &[], fa10),
++    entry_of("FA-10", "DIN EN 1992-4", "7.2.3", "Combined tension and shear", "Kombinierte Zug- und Querkraftbeanspruchung", &["n_ed", "v_ed", "n_rd_s", "v_rd_s", "n_rd_p", "n_rd_c", "n_rd_sp", "n_rd_cb", "v_rd_c", "v_rd_cp"], &["ndp.en1992.anchor-interaction-steel", "ndp.en1992.anchor-interaction-concrete", "ndp.en1992.anchor-interaction-linear"], fa10),
+     entry_of("FA-11", "DIN EN 1992-4", "7.2.1.3", "Group effects", "Gruppeneffekte", &["fck", "hef", "ax", "ay", "ni", "x_min", "x_max", "y_min", "y_max", "cracked", "type", "dense_reinforcement", "e_nx", "e_ny", "gamma_inst", "z_compression"], &["ndp.en1992.cone-k-cast-cracked", "ndp.en1992.cone-k-cast-uncracked", "ndp.en1992.cone-k-post-cracked", "ndp.en1992.cone-k-post-uncracked", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-inst"], fa11),
+     entry_of("FA-12", "DIN EN 1992-4", "5", "Fatigue and seismic", "Ermüdung und Erdbeben", &["delta_n_rk_s_0", "delta_n_ed", "alpha_seis"], &["ndp.en1992.gamma-ms-fat"], fa12),
+     entry_of("FA-13", "DIN EN 1992-4", "7.2.2.4", "Pry-out of groups", "Betonausbruch Gruppen lastabgewandt", &["fck", "hef", "ax", "ay", "cracked", "type", "v_ed", "dense_reinforcement", "e_nx", "e_ny", "gamma_inst", "x_min", "x_max", "y_min", "y_max", "z_compression"], &["ndp.en1992.cone-k-cast-cracked", "ndp.en1992.cone-k-cast-uncracked", "ndp.en1992.cone-k-post-cracked", "ndp.en1992.cone-k-post-uncracked", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-inst"], fa13),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+index a22a0a4..8d4b530 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+@@ -670,17 +670,6 @@ pub enum DuctilityClass {
+     C,
+ }
+ 
+-impl DuctilityClass {
+-    /// 📏 Annex C Table C.1 minima (k, ε_uk).
+-    pub fn table_c1_minima(self) -> (f64, f64) {
+-        match self {
+-            Self::A => (1.05, 0.025),
+-            Self::B => (1.08, 0.050),
+-            Self::C => (1.15, 0.075),
+-        }
+-    }
+-}
+-
+ /// 🔗 Bond condition of a bar layer (EN 1992-1-1 8.4.2, Figure 8.2): good or poor.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+index 67739ea..38e2f56 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -1581,12 +1581,23 @@ fn a_rule_without_a_source_is_never_a_compliant_verdict() {
+     let document: En1992Snapshot = serde_json::from_str(&std::fs::read_to_string(path).expect("fixture")).expect("snapshot");
+     let report = evaluate(&document);
+     let of = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("{id} is reported"));
+-    for id in ["en1992.9.minas.beam-B1", "en1992.9.maxas.beam-B1", "en1992.9.minas.column-C1", "en1992.9.maxas.wall-SW1", "en1992.annexC.ductility.beam-B1", "en1992-2.7.2.deck-D1"] {
++    for (id, row) in [
++        ("en1992.9.minas.beam-B1", "asmin-tensile-factor"),
++        ("en1992.9.minas.beam-B1", "asmin-floor"),
++        ("en1992.9.maxas.beam-B1", "asmax-share"),
++        ("en1992.9.minas.column-C1", "col-asmin-floor"),
++        ("en1992.9.maxas.column-C1", "col-asmax-share"),
++        ("en1992.9.minas.wall-SW1", "wall-asvmin-share"),
++        ("en1992.9.maxas.wall-SW1", "wall-asvmax-share"),
++        ("en1992-2.7.2.deck-D1", "bridge-sigma-c-char"),
++    ] {
+         let check = of(id);
+         assert_eq!(check.status, UnverifiedBasis, "{id}: {}", check.explanation.en);
+         assert!(check.utilization > 0.0 && check.utilization <= 1.0, "{id}: {}", check.utilization);
+-        assert!(check.explanation.en.contains("only in the program") && check.explanation.de.contains("nur im Programm"), "{id}: {}", check.explanation.en);
++        assert!(check.ndps().iter().any(|cited| cited.as_str() == format!("ndp.en1992.{row}")), "{id} does not cite {row}: {:?}", check.ndps());
+     }
++    let ductility = of("en1992.annexC.ductility.beam-B1");
++    assert_eq!((ductility.status, ductility.ndps().iter().filter(|id| id.starts_with("ndp.en1992.ductility.")).count()), (UnverifiedBasis, 2), "{:?}", ductility.ndps());
+     let anchor = of("en1992-4.steel.sls.anc-1");
+     assert_eq!((anchor.status, anchor.limit.value, anchor.rated_utilisation()), (Info, 0.0, None));
+     assert!((anchor.computed.value - (5600.0 + 0.3 * 3500.0)).abs() < 1e-6, "{}", anchor.computed.value);
+@@ -1702,3 +1713,116 @@ fn a_tendon_profile_and_an_elastic_section_survive_degenerate_lengths() {
+     member.height = 0.0;
+     assert!(member_section(&member, 30.0e6, 500.0e6, 200.0e9, AnnexChoice::De, false).elastic(1.0e8, 0.0, false).is_none());
+ }
++
++/// 📇️ The limits of the registry rows `coded limits 2026-12-23`: file and function that read the row, the row, and the number that the function no longer carries.
++const REGISTRY_LIMITS: &[(&str, &str, &str, &str)] = &[
++    ("🧰️helpers-and-annex-parts", "a_s_min_m2", "ndp.en1992.asmin-tensile-factor", "0.26"),
++    ("🧰️helpers-and-annex-parts", "a_s_min_m2", "ndp.en1992.asmin-floor", "0.0013"),
++    ("🧰️helpers-and-annex-parts", "column_a_s_min_m2", "ndp.en1992.col-asmin-floor", "0.002"),
++    ("🧰️helpers-and-annex-parts", "wall_a_s_min_m2", "ndp.en1992.wall-asvmin-share", "0.002"),
++    ("🧰️helpers-and-annex-parts", "a_s_max_m2", "ndp.en1992.asmax-share", "0.04"),
++    ("🧰️helpers-and-annex-parts", "a_s_max_m2", "ndp.en1992.col-asmax-share", "0.04"),
++    ("🧰️helpers-and-annex-parts", "a_s_max_m2", "ndp.en1992.wall-asvmax-share", "0.04"),
++    ("🧰️helpers-and-annex-parts", "ductility_minima", "ndp.en1992.ductility.k-min.a", "1.05"),
++    ("🧰️helpers-and-annex-parts", "ductility_minima", "ndp.en1992.ductility.k-min.b", "1.08"),
++    ("🧰️helpers-and-annex-parts", "ductility_minima", "ndp.en1992.ductility.k-min.c", "1.15"),
++    ("🧰️helpers-and-annex-parts", "ductility_minima", "ndp.en1992.ductility.eps-uk-min.a", "0.025"),
++    ("🧰️helpers-and-annex-parts", "ductility_minima", "ndp.en1992.ductility.eps-uk-min.b", "0.05"),
++    ("🧰️helpers-and-annex-parts", "ductility_minima", "ndp.en1992.ductility.eps-uk-min.c", "0.075"),
++    ("🧰️helpers-and-annex-parts", "c_min_b_m", "ndp.en1992.bundle-diameter-max", "0.055"),
++    ("🧰️helpers-and-annex-parts", "concrete_stress_limit_pa", "ndp.en1992.bridge-sigma-c-char", "0.6"),
++    ("🧰️helpers-and-annex-parts", "interaction_utilization", "ndp.en1992.anchor-interaction-concrete", "1.5"),
++    ("🧰️helpers-and-annex-parts", "steel_interaction_utilization", "ndp.en1992.anchor-interaction-steel", "2.0"),
++    ("📋️members/🧱️slenderness-prestress-and-ductility-checks", "column_moments", "ndp.en1992.min-eccentricity", "0.02"),
++    ("📋️members/🧱️slenderness-prestress-and-ductility-checks", "check_prestress", "ndp.en1992.prestress-sigma-c-transfer", "0.6"),
++    ("🔗️detailing", "b05", "ndp.en1992.bundle-count-max", "3.0"),
++    ("🔗️detailing", "b05", "ndp.en1992.bundle-diameter-max", "55.0"),
++    ("🔗️detailing", "b06", "ndp.en1992.large-bar-surface-share", "0.01"),
++    ("🔗️detailing", "b09", "ndp.en1992.bar-spacing-aggregate-allowance", "5.0"),
++    ("🔗️detailing", "b09", "ndp.en1992.bar-spacing-min", "20.0"),
++    ("🔗️detailing", "dt01", "ndp.en1992.asmin-tensile-factor", "0.26"),
++    ("🔗️detailing", "dt01", "ndp.en1992.asmin-floor", "0.0013"),
++    ("🔗️detailing", "dt01", "ndp.en1992.asmax-share", "0.04"),
++    ("🔗️detailing", "dt02", "ndp.en1992.support-steel-share", "0.25"),
++    ("🔗️detailing", "dt03", "ndp.en1992.links-spacing-max", "0.75 * d * ("),
++    ("🔗️detailing", "dt04", "ndp.en1992.torsion-link-perimeter-divisor", "8.0"),
++    ("🔗️detailing", "dt04", "ndp.en1992.links-spacing-max", "0.75"),
++    ("🔗️detailing", "dt05", "ndp.en1992.large-bar-surface-share", "0.01"),
++    ("🔗️detailing", "dt06", "ndp.en1992.asmin-tensile-factor", "0.26"),
++    ("🔗️detailing", "dt06", "ndp.en1992.asmin-floor", "0.0013"),
++    ("🔗️detailing", "dt07", "ndp.en1992.slab-shear-thickness-min", "200.0"),
++    ("🔗️detailing", "dt09", "ndp.en1992.col-asmin-floor", "0.002"),
++    ("🔗️detailing", "dt09", "ndp.en1992.col-asmax-share", "0.04"),
++    ("🔗️detailing", "dt09", "ndp.en1992.col-asmax-share-lap", "0.08"),
++    ("🔗️detailing", "dt10", "ndp.en1992.wall-asvmin-share", "0.002"),
++    ("🔗️detailing", "dt10", "ndp.en1992.wall-asvmax-share", "0.04"),
++    ("🔗️detailing", "dt10", "ndp.en1992.wall-link-share", "0.02"),
++    ("🔗️detailing", "dt11", "ndp.en1992.deep-beam-mesh-share", "0.001"),
++    ("🔗️detailing", "dt11", "ndp.en1992.deep-beam-mesh-min", "150.0"),
++    ("🧱️materials-and-time", "d03", "ndp.en1992.bundle-diameter-max", "55.0"),
++    ("🧱️materials-and-time", "d05", "ndp.en1992.cover-ground.soil", "75.0"),
++    ("🧱️materials-and-time", "d05", "ndp.en1992.cover-ground.blinding", "40.0"),
++    ("🏛️analysis-models", "a10", "ndp.en1992.min-eccentricity", "20.0"),
++    ("🏛️analysis-models", "a15", "ndp.en1992.lateral.slenderness-factor", "50.0"),
++    ("🏛️analysis-models", "a15", "ndp.en1992.lateral.slenderness-factor-transient", "70.0"),
++    ("🏛️analysis-models", "a15", "ndp.en1992.lateral.aspect-max", "2.5"),
++    ("🏛️analysis-models", "a15", "ndp.en1992.lateral.aspect-max-transient", "3.5"),
++    ("📐️section-resistance", "s08", "ndp.en1992.min-eccentricity", "20.0"),
++    ("🧵️prestress-and-fatigue", "pr10", "ndp.en1992.prestress-sigma-c-transfer", "0.6"),
++    ("🧵️prestress-and-fatigue", "pr10", "ndp.en1992.prestress-sigma-c-transfer-proven", "0.7"),
++    ("🧵️prestress-and-fatigue", "f06", "ndp.en1992.fatigue-shear.base", "0.5"),
++    ("🧵️prestress-and-fatigue", "f06", "ndp.en1992.fatigue-shear.slope", "0.45"),
++    ("🧵️prestress-and-fatigue", "f06", "ndp.en1992.fatigue-shear.cap-c50", "0.9"),
++    ("🧵️prestress-and-fatigue", "f06", "ndp.en1992.fatigue-shear.cap-high", "0.8"),
++    ("✂️shear-torsion", "v03", "ndp.en1992.links-spacing-max", "0.75"),
++    ("🪝️fastenings", "fa10", "ndp.en1992.anchor-interaction-steel", "2.0"),
++    ("🪝️fastenings", "fa10", "ndp.en1992.anchor-interaction-concrete", "1.5"),
++    ("🪝️fastenings", "fa10", "ndp.en1992.anchor-interaction-linear", "1.2"),
++];
++
++/// ✂️ The text of the first function `name` of a source, up to the brace that closes it at its own indentation.
++fn body_of<'a>(source: &'a str, name: &str) -> &'a str {
++    let start = source.find(&format!("fn {name}(")).unwrap_or_else(|| panic!("no function {name}"));
++    let line = &source[source[..start].rfind('\n').map_or(0, |i| i + 1)..start];
++    let indent = &line[..line.len() - line.trim_start().len()];
++    let end = source[start..].find(&format!("\n{indent}}")).expect("closing brace");
++    &source[start..start + end]
++}
++
++/// 🔢️ Whether a text carries a number as a token of its own, so `0.04` is not found in `10.04` or `0.045`.
++fn carries(text: &str, number: &str) -> bool {
++    text.match_indices(number).any(|(at, _)| !text[..at].ends_with(|c: char| c.is_ascii_digit() || c == '.') && !text[at + number.len()..].starts_with(|c: char| c.is_ascii_digit()))
++}
++
++#[test]
++fn a_limit_of_the_registry_is_read_and_never_a_literal_of_its_check() {
++    let checks = family_any_dir().join("🧬️schema/💡️inferences/⚖️checks");
++    for (file, function, row, number) in REGISTRY_LIMITS {
++        let source = std::fs::read_to_string(checks.join(file).join("🦀️.rs")).unwrap_or_else(|e| panic!("{file}: {e}"));
++        let body = body_of(&source, function);
++        assert!(body.contains(&format!("\"{row}\"")), "{file} {function} does not read {row}");
++        assert!(!carries(body, number), "{file} {function} still carries {number} of {row}");
++    }
++}
++
++#[test]
++fn every_limit_of_the_registry_is_cited_by_a_check() {
++    use semio_s_artifact_norm_en1992_checks::{case_input, catalogue_demo_cases, evaluate_case, Case};
++    use semio_s_artifact_norm_en1992_model::DuctilityClass;
++    use semio_s_plugin_norm_compliance::design_case::DesignCase;
++    let path = family_any_dir().join("🧪️tests/🧫️fixtures/🚦️check-outcome/rc-building-showcase-pass/🔣️.json");
++    let mut document: En1992Snapshot = serde_json::from_str(&std::fs::read_to_string(path).expect("fixture")).expect("snapshot");
++    for annex in [AnnexChoice::De, AnnexChoice::En] {
++        document.annex = annex;
++        let mut results: Vec<_> = catalogue_demo_cases().iter().flat_map(|row| evaluate_case(&row.entry_id, &case_input(annex, &DesignCase::from(row)))).collect();
++        results.extend(evaluate_case("B-09", &Case::new("bars", annex).with_n("phi", 20.0).with_n("clear", 60.0)));
++        results.extend(evaluate_case("FA-10", &Case::new("anchor", annex).with_n("n_ed", 10.0e3).with_n("v_ed", 5.0e3).with_n("n_rd_s", 40.0e3).with_n("v_rd_s", 20.0e3)));
++        for class in [DuctilityClass::A, DuctilityClass::B, DuctilityClass::C] {
++            document.reinforcement_grades.iter_mut().for_each(|grade| grade.ductility = class);
++            results.extend(evaluate(&document).checks);
++        }
++        let cited: std::collections::BTreeSet<&str> = results.iter().flat_map(|check| check.ndps().iter().map(|id| id.as_str())).collect();
++        let missing: std::collections::BTreeSet<&str> = REGISTRY_LIMITS.iter().map(|(_, _, row, _)| *row).filter(|row| !cited.contains(row)).collect();
++        assert!(missing.is_empty(), "{annex:?}: {missing:?}");
++    }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+index df94b30..36169af 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+@@ -991,7 +991,11 @@ fn no_demo_case_passes_on_numbers_that_are_only_in_the_program() {
+     let bars = Case::new("bars", EN).with_n("phi", 20.0).with_n("clear", 60.0);
+     let [spacing] = evaluate_case("B-09", &bars).try_into().expect("one row");
+     assert_eq!(spacing.status, CheckStatus::UnverifiedBasis);
+-    assert!(spacing.explanation.en.contains("only in the program") && spacing.explanation.de.contains("nur im Programm"), "{}", spacing.explanation.en);
++    for id in ["ndp.en1992.bar-spacing-aggregate-allowance", "ndp.en1992.bar-spacing-min"] {
++        assert!(spacing.ndps().iter().any(|cited| cited.as_str() == id) && spacing.explanation.en.contains(id), "{id}: {}", spacing.explanation.en);
++    }
++    let [slab] = evaluate_case("DT-07", &Case::new("slab", EN).with_n("h", 250.0).with_n("v_ed", 100.0e3)).try_into().expect("one row");
++    assert_eq!(slab.status, CheckStatus::UnverifiedBasis);
+     let [tight] = evaluate_case("B-09", &bars.with_n("clear", 10.0)).try_into().expect("one row");
+     assert_eq!(tight.status, CheckStatus::Fail);
+     let edge = Case::new("edge", EN).with_n("v_ed", 100.0e3).with_n("a_t", 1000.0).with_n("as_through", 5000.0);

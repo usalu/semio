@@ -31,7 +31,7 @@ pub fn wind_line_load(d: &En1991Snapshot) -> Option<f64> {
 /// ❄️ Characteristic snow load in N/m per metre of tributary width on the first roof (shape coefficient μ₁ = 0.8 for pitches up to 30°), `None` without a roof or a valid snow zone.
 pub fn snow_line_load(d: &En1991Snapshot) -> Option<f64> {
     let roof = d.roofs.first()?;
-    Some(part_1_3::roof_snow_pa(sk_of(d)?, SNOW_MU_1, roof.c_e, roof.c_t))
+    Some(part_1_3::roof_snow_pa(sk_of(d)?, SNOW_MU_1, roof.c_e, roof.c_t, d.annex))
 }
 
 /// 📐️ The stiffness `EI` in N·m² that makes the cantilever of length `l` under the uniform load `w` drift `l / 500` at its tip: `w·l⁴ / (8·δ)`.
@@ -87,7 +87,7 @@ fn member(id: &str, start: Vec3, end: Vec3, frame: Frame, release: EndRelease, n
     );
 }
 
-pub fn project(ctx: &Ctx, out: &mut Out) {
+pub fn project(ctx: &Ctx<'_>, out: &mut Out) {
     if !out.own(global::DEFLECTION) {
         return;
     }

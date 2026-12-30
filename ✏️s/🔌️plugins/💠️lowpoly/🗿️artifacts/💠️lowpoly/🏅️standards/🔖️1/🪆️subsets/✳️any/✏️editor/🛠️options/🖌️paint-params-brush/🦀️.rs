@@ -10,7 +10,7 @@ use semio_ui_locale::LabelText;
 
 /// 🎛️ The live chrome measure for this option.
 pub fn measure(config: &LowpolyConfig, labels: &LowpolyLabels) -> WindowMeasure {
-    with_color_select(semio_s_artifact_lowpoly_lowpoly_kit::paint_utility_params_group("brush", &utility_params_value(config), labels), "brush", config, labels)
+    with_color_select(semio_s_artifact_lowpoly_lowpoly_kit::paint_tool_params_group("brush", &utility_params_value(config), labels), "brush", config, labels)
 }
 
 /// 🎨️ `group` led by the paint colour: the default swatches by name, and the chosen colour by its hex code when it is none of them.

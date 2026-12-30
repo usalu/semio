@@ -1,0 +1,223 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts
+@@ -80,7 +80,9 @@
+   emitEvent(state, { kind: "documentArchiveHeld", archive: bytes });
+ }
+ 
+-type ArchiveWrite = Readonly<{ archive: Uint8Array; covered: readonly MutationEnvelope[] }>;
++export type FolderArchiveCustodyOutcomeV1 = Readonly<{ kind: "released" | "reschedule" | "closed" }>;
++type TrackedArchiveWriteV1 = { outcome?: FolderArchiveCustodyOutcomeV1 };
++type ArchiveWrite = Readonly<{ archive: Uint8Array; covered: readonly MutationEnvelope[]; tracked?: TrackedArchiveWriteV1 }>;
+ type ArchiveWriteQueue = { running: Promise<void> | null; next: ArchiveWrite | null; failures: number; retry: ReturnType<typeof setTimeout> | null };
+ const archiveWriteQueues = new WeakMap<ArtifactState, ArchiveWriteQueue>();
+ /** 🗄️ Edits the folder already holds that still await the hub: they stay pending and in the durable outbox until the hub acknowledges them. */
+@@ -90,7 +92,9 @@
+ const ARCHIVE_RETRY_MAXIMUM_MS = 5_000;
+ 
+ /** 💾️ The one acknowledged archive write of a folder document. Writes of one document run one at a time in submission order and a newer archive supersedes a queued older one, so a slower older PUT can never land after a newer one. Only the mutations the archive covered leave `pendingMutations`, and `persisted` turns true only when none remain; an edit admitted while the write was in flight stays unsaved. A refused write keeps the edit pending, reports `persisted: false` and retries the newest archive with backoff until the folder acknowledges it. */
+-export function persistFolderArchive(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array, covered: readonly MutationEnvelope[] = [...state.pendingMutations]): Promise<void> {
++export function persistFolderArchive(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array, covered: readonly MutationEnvelope[] = [...state.pendingMutations], tracked?: TrackedArchiveWriteV1): Promise<void> {
++  const owner = folderCustodyOwners.get(state);
++  if (owner && !owner.allows(tracked)) return Promise.reject(new Error("folder archive custody is held"));
+   if (state.closed || state.docAbort.signal.aborted) return Promise.resolve();
+   if (binding.kind === "browser" && binding.epoch === undefined) {
+     if (state.status.writeFailure?.code !== "browser-follower") setStatus(state, { writeFailure: { code: "browser-follower" } });
+@@ -101,7 +105,7 @@
+   if (queue.retry !== null) clearTimeout(queue.retry);
+   queue.retry = null;
+   noteFolderImages(state, covered.map((envelope) => state.exactLocalEnvelopes.get(envelope)?.envelope.references));
+-  queue.next = { archive, covered };
++  queue.next = { archive, covered, ...(tracked === undefined ? {} : { tracked }) };
+   queue.running ??= drainArchiveWrites(state, binding, queue).finally(() => {
+     queue.running = null;
+     if (queue.next !== null && queue.retry === null && !state.closed && (state.status.writeFailure === undefined || state.status.writeFailure.code === "edit-not-stored" || state.status.writeFailure.code === "hub-rejected")) {
+@@ -118,8 +122,9 @@
+     queue.next = null;
+     try {
+       if (binding.kind === "folder" && await folderDivergedFromHeld(state, binding)) {
+-        queue.next ??= write;
+         setStatus(state, { writeFailure: { code: "external-divergence" } });
++        if (write.tracked) { await lateCoverage.get(write.covered); write.tracked.outcome = { kind: state.closed ? "closed" : "reschedule" }; }
++        else queue.next ??= write;
+         return;
+       }
+       let references: readonly string[] = [];
+@@ -127,16 +132,25 @@
+       else references = await keepBrowserImagesV1(folderImageBlobs, binding.key ?? state.config.documentId, folderImageLines(state), state.docAbort.signal, (hashes) => browserArchiveLaneV1().announce(binding.key ?? state.config.documentId, hashes));
+       await writeFolder(state, binding, write.archive, references);
+     } catch (error) {
+-      if (state.closed || state.docAbort.signal.aborted) return;
++      if (state.closed || state.docAbort.signal.aborted) {
++        if (write.tracked) { await lateCoverage.get(write.covered); write.tracked.outcome = { kind: "closed" }; }
++        return;
++      }
+       if ((error as { saveFailureCode?: string }).saveFailureCode === "browser-conflict") {
+-        queue.next ??= write;
+         setStatus(state, { writeFailure: { code: "external-divergence" } });
++        if (write.tracked) { await lateCoverage.get(write.covered); write.tracked.outcome = { kind: state.closed ? "closed" : "reschedule" }; }
++        else queue.next ??= write;
+         return;
+       }
+       console.error("[backbone-worker] folder write failed", state.config.documentId, error);
+       queue.failures += 1;
++      setStatus(state, { writeFailure: { code: (error as { saveFailureCode?: string }).saveFailureCode ?? (binding.kind === "folder" ? folderWriteFailureCodeV1(error) : (error as { code?: string }).code === "storage.full" ? "browser-quota" : "browser-failed") } });
++      if (write.tracked) {
++        await lateCoverage.get(write.covered);
++        write.tracked.outcome = { kind: state.closed ? "closed" : "reschedule" };
++        return;
++      }
+       queue.next ??= write;
+-      setStatus(state, { writeFailure: { code: (error as { saveFailureCode?: string }).saveFailureCode ?? (binding.kind === "folder" ? folderWriteFailureCodeV1(error) : (error as { code?: string }).code === "storage.full" ? "browser-quota" : "browser-failed") } });
+       queue.retry = setTimeout(() => {
+         queue.retry = null;
+         const retained = queue.next;
+@@ -145,9 +159,13 @@
+       }, Math.min(ARCHIVE_RETRY_BASE_MS * 2 ** (queue.failures - 1), ARCHIVE_RETRY_MAXIMUM_MS));
+       return;
+     }
+-    if (state.closed) return;
++    if (state.closed) {
++      if (write.tracked) { await lateCoverage.get(write.covered); write.tracked.outcome = { kind: "closed" }; }
++      return;
++    }
+     queue.failures = 0;
+     await lateCoverage.get(write.covered);
++    if (write.tracked && (state.closed || state.docAbort.signal.aborted)) { write.tracked.outcome = { kind: "closed" }; return; }
+     const written = new Set(write.covered);
+     const awaitingHub = new Set(hubBinding(state.config) === null ? [] : [...state.outbox, ...[...state.pendingBatches.values()].flat(), ...atomicHubRows(state)]);
+     for (const envelope of written) if (awaitingHub.has(envelope)) folderHeld.add(envelope);
+@@ -155,6 +173,7 @@
+     const settled = new Set(released);
+     state.pendingMutations = state.pendingMutations.filter((envelope) => !settled.has(envelope));
+     releaseDocumentBackboneOwnership(state, released);
++    if (write.tracked) { state.folderCaptureUnsettled = false; write.tracked.outcome = { kind: "released" }; }
+     setStatus(state, { pendingMutations: state.pendingMutations.length, writeFailure: undefined });
+   }
+ }
+@@ -175,6 +194,105 @@
+   const sealing = [...(sealingEdits.get(state) ?? [])];
+   if (sealing.length) lateCoverage.set(covered, Promise.allSettled(sealing).then((results) => results.forEach((result) => result.status === "fulfilled" && covered.push(...result.value))));
+   return covered;
++}
++
++type CaptureSourceV1 = "auto" | "manual";
++type CaptureWaiterV1 = { source: CaptureSourceV1; resolve: (permit: string) => void; reject: (error: Error) => void; cleanup: () => void };
++type ActiveCaptureV1 = { source: CaptureSourceV1; permit: string; covered: readonly MutationEnvelope[]; tracked?: TrackedArchiveWriteV1; retiring?: boolean };
++const folderCustodyOwners = new WeakMap<ArtifactState, FolderArchiveCustodyV1>();
++
++/** 🔐️ Owns one capture and preserves its coverage until the writer's terminal transition. */
++class FolderArchiveCustodyV1 {
++  #active: ActiveCaptureV1 | null = null;
++  readonly #state: ArtifactState;
++  readonly #binding: ArchiveBinding;
++  readonly #waiters: CaptureWaiterV1[] = [];
++  #closed = false;
++
++  constructor(state: ArtifactState, binding: ArchiveBinding) { this.#state = state; this.#binding = binding; }
++
++  allows(tracked?: TrackedArchiveWriteV1): boolean { return !this.#active || (tracked !== undefined && this.#active.tracked === tracked); }
++
++  prepare(source: CaptureSourceV1, signal?: AbortSignal): Promise<string> {
++    if (this.#closed || this.#state.closed || this.#state.docAbort.signal.aborted) return Promise.reject(new Error("folder archive custody closed"));
++    if (signal?.aborted) return Promise.reject(new Error("folder archive request cancelled"));
++    if (this.#active?.source === source || this.#waiters.some(waiter => waiter.source === source)) return Promise.reject(new Error("folder archive source already waiting"));
++    const queue = archiveWriteQueues.get(this.#state);
++    if (!this.#active && queue && (queue.running !== null || queue.next !== null || queue.retry !== null)) return Promise.reject(new Error("folder archive legacy writer busy"));
++    return new Promise((resolve, reject) => {
++      const cancel = () => { const index = this.#waiters.indexOf(waiter); if (index >= 0) { this.#waiters.splice(index, 1); waiter.cleanup(); reject(new Error("folder archive request cancelled")); } };
++      const waiter: CaptureWaiterV1 = { source, resolve, reject, cleanup: () => signal?.removeEventListener("abort", cancel) };
++      signal?.addEventListener("abort", cancel, { once: true });
++      this.#waiters.push(waiter);
++      this.#grant();
++    });
++  }
++
++  #grant(): void {
++    if (this.#active || this.#closed || this.#state.closed) return;
++    const queue = archiveWriteQueues.get(this.#state);
++    if (queue && (queue.running !== null || queue.next !== null || queue.retry !== null)) return;
++    const next = this.#waiters.shift();
++    if (!next) return;
++    next.cleanup();
++    const permit = crypto.randomUUID();
++    this.#active = { source: next.source, permit, covered: coverageNow(this.#state) };
++    this.#state.folderCaptureUnsettled = true;
++    setStatus(this.#state, {});
++    next.resolve(permit);
++  }
++
++  async submit(permit: string, binding: ArchiveBinding, archive: Uint8Array): Promise<FolderArchiveCustodyOutcomeV1> {
++    const active = this.#active;
++    if (!active || active.permit !== permit || active.tracked || active.retiring) throw new Error("folder archive permit unavailable");
++    if (binding !== this.#binding || archiveBinding(this.#state.config) !== binding) throw new Error("folder archive binding changed");
++    const tracked: TrackedArchiveWriteV1 = {};
++    active.tracked = tracked;
++    try {
++      if (this.#closed || this.#state.closed || this.#state.docAbort.signal.aborted) {
++        await lateCoverage.get(active.covered);
++        return { kind: "closed" };
++      }
++      if (binding.kind === "browser" && binding.epoch === undefined) {
++        setStatus(this.#state, { writeFailure: { code: "browser-follower" } });
++        await lateCoverage.get(active.covered);
++        return { kind: "reschedule" };
++      }
++      await persistFolderArchive(this.#state, binding, archive, active.covered, tracked);
++      if (!tracked.outcome) throw new Error("folder archive writer lacked a terminal outcome");
++      return this.#closed || this.#state.closed || this.#state.docAbort.signal.aborted ? { kind: "closed" } : tracked.outcome;
++    } finally { await lateCoverage.get(active.covered); if (this.#active === active) this.#active = null; this.#grant(); }
++  }
++
++  async cancel(permit: string): Promise<boolean> {
++    const active = this.#active;
++    if (!active || active.permit !== permit || active.tracked || active.retiring) return false;
++    active.retiring = true;
++    await lateCoverage.get(active.covered);
++    if (this.#active !== active) return false;
++    this.#active = null;
++    this.#grant();
++    return true;
++  }
++
++  close(): void {
++    this.#closed = true;
++    for (const waiter of this.#waiters.splice(0)) { waiter.cleanup(); waiter.reject(new Error("folder archive custody closed")); }
++    if (this.#active && !this.#active.tracked) void this.cancel(this.#active.permit);
++  }
++}
++
++/** 🏗️ Returns the single capture owner of this document. */
++export function createFolderArchiveCustodyV1(state: ArtifactState): FolderArchiveCustodyV1 {
++  let owner = folderCustodyOwners.get(state);
++  if (!owner) {
++    const binding = archiveBinding(state.config);
++    if (!binding || state.closed || state.docAbort.signal.aborted) throw new Error("folder archive custody unavailable");
++    owner = new FolderArchiveCustodyV1(state, binding);
++    folderCustodyOwners.set(state, owner);
++    state.docAbort.signal.addEventListener("abort", () => owner!.close(), { once: true });
++  }
++  return owner;
+ }
+ 
+ /** 📸️ Fixes the edits the next archive of this document covers, before the program encodes it: an edit admitted afterwards never counts as written. */
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts
+@@ -68,6 +68,7 @@
+    * external change, so it replaces nothing (a replace would reload the guest from a state older than every edit made
+    * since the write). */
+   folderArchive: Uint8Array | null;
++  folderCaptureUnsettled?: boolean;
+   /** 🪹️ Whether this open's first folder read was answered, or an archive was read or written: no later read announces
+    * an absent archive (`documentArchiveAbsent`). */
+   folderBootstrapped: boolean;
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚦️document-status/🟦️.ts
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚦️document-status/🟦️.ts
+@@ -8,7 +8,7 @@
+ export function setStatus(state: ArtifactState, patch: Partial<ArtifactSyncStatus>): void {
+   const merged = { ...state.status, ...patch };
+   const folder = archiveBinding(state.config) !== null;
+-  const settled = state.pendingMutations.length === 0 && merged.writeFailure === undefined;
++  const settled = state.pendingMutations.length === 0 && merged.writeFailure === undefined && state.folderCaptureUnsettled !== true;
+   state.status = folder ? { ...merged, persisted: settled && state.folderArchive !== null } : hubBinding(state.config) !== null ? { ...merged, persisted: settled && state.frontier !== null } : merged;
+   emitEvent(state, { kind: "status", ...state.status });
+ }

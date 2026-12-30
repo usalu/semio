@@ -1,0 +1,18 @@
+{
+  "description": "A source loads a computed module when the name given to import() or require() is not one string literal. Die Quelle lädt ein berechnetes Modul, wenn der Name für import() oder require() kein einzelnes Zeichenkettenliteral ist.",
+  "cases": [
+    { "id": "literal import", "source": "await import(\"./a.ts\");", "computed": false },
+    { "id": "literal import with options", "source": "await import('./a.json', { with: { type: 'json' } });", "computed": false },
+    { "id": "literal require", "source": "const a = require( './a' );", "computed": false },
+    { "id": "variable import", "source": "await import(target);", "computed": true },
+    { "id": "call import", "source": "await import(pathToFileURL(path).href);", "computed": true },
+    { "id": "concatenated import", "source": "await import(\"./cases/\" + name);", "computed": true },
+    { "id": "template import", "source": "await import(`./cases/${name}.ts`);", "computed": true },
+    { "id": "variable require", "source": "require(name);", "computed": true },
+    { "id": "call without a name", "source": "require();", "computed": false },
+    { "id": "template without a part", "source": "await import(`./a.ts`);", "computed": false },
+    { "id": "text is not a call", "source": "const help = \"import(name)\"; // require(name)", "computed": false },
+    { "id": "member named require", "source": "host.require(name);", "computed": false },
+    { "id": "static import and meta", "source": "import a from \"./a\"; const here = import.meta.url;", "computed": false }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "color": {
+    "opaqueWhen": "(x + 2*y) % 5 != 0",
+    "red": "(17*x + 3*y) % 256",
+    "green": "(7*x + 29*y) % 256",
+    "blue": "(19*x + 11*y) % 256",
+    "transparent": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "cases": [
+    {
+      "width": 37,
+      "height": 33,
+      "pages": 2,
+      "passes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "width": 1,
+      "height": 1,
+      "pages": 1,
+      "passes": [
+        0
+      ]
+    }
+  ]
+}

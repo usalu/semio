@@ -42,6 +42,13 @@
         "weather"
       ]
     },
+    "portableWeather": {
+      "x-semio-state": "artifact",
+      "oneOf": [
+        {"type": "null"},
+        {"$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/snapshot/portable-weather/schema.json"}
+      ]
+    },
     "resultsJson": {
       "type": "string",
       "x-semio-state": "artifact"

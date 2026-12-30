@@ -162,3 +162,6 @@ pub use semio_s_plugin_block::BlockCamera2d;
 pub use semio_s_plugin_block::BlockCamera3d;
 pub use semio_s_plugin_block::BlockMeta;
 //#endregion 🔁️Re-exports
+
+#[path = "🧩️entities/🦀️.rs"]
+pub mod entities;

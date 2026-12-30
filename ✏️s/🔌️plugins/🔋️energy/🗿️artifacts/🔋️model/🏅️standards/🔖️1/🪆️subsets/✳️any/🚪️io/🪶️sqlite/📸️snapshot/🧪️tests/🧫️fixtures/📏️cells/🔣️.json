@@ -20,6 +20,36 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_air_system_cooling",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_design",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_economizer",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_heating",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal_reheat",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_airflow_link",
           "rows": 3,
           "semanticBytes": 96
@@ -205,6 +235,16 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_portable_weather_chunk",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_portable_weather_link",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_pv_system",
           "rows": 1,
           "semanticBytes": 238
@@ -277,7 +317,7 @@
         {
           "table": "energy_structure_child",
           "rows": 1,
-          "semanticBytes": 53
+          "semanticBytes": 51
         },
         {
           "table": "energy_surface",
@@ -347,11 +387,11 @@
         {
           "table": "energy_zones_child",
           "rows": 1,
-          "semanticBytes": 41
+          "semanticBytes": 39
         }
       ],
       "rows": 129,
-      "semanticBytes": 8448
+      "semanticBytes": 8444
     },
     {
       "case": "0000000000000000",
@@ -372,6 +412,36 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_air_system_cooling",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_design",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_economizer",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_heating",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal_reheat",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_airflow_link",
           "rows": 3,
           "semanticBytes": 96
@@ -557,6 +627,16 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_portable_weather_chunk",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_portable_weather_link",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_pv_system",
           "rows": 1,
           "semanticBytes": 238
@@ -629,7 +709,7 @@
         {
           "table": "energy_structure_child",
           "rows": 1,
-          "semanticBytes": 53
+          "semanticBytes": 51
         },
         {
           "table": "energy_surface",
@@ -699,11 +779,11 @@
         {
           "table": "energy_zones_child",
           "rows": 1,
-          "semanticBytes": 41
+          "semanticBytes": 39
         }
       ],
       "rows": 129,
-      "semanticBytes": 8448
+      "semanticBytes": 8444
     },
     {
       "case": "8000000000000000",
@@ -724,6 +804,36 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_air_system_cooling",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_design",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_economizer",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_heating",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal_reheat",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_airflow_link",
           "rows": 3,
           "semanticBytes": 96
@@ -909,6 +1019,16 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_portable_weather_chunk",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_portable_weather_link",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_pv_system",
           "rows": 1,
           "semanticBytes": 238
@@ -981,7 +1101,7 @@
         {
           "table": "energy_structure_child",
           "rows": 1,
-          "semanticBytes": 53
+          "semanticBytes": 51
         },
         {
           "table": "energy_surface",
@@ -1051,11 +1171,11 @@
         {
           "table": "energy_zones_child",
           "rows": 1,
-          "semanticBytes": 41
+          "semanticBytes": 39
         }
       ],
       "rows": 129,
-      "semanticBytes": 8448
+      "semanticBytes": 8444
     },
     {
       "case": "7ff0000000000000",
@@ -1076,6 +1196,36 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_air_system_cooling",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_design",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_economizer",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_heating",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal_reheat",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_airflow_link",
           "rows": 3,
           "semanticBytes": 96
@@ -1261,6 +1411,16 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_portable_weather_chunk",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_portable_weather_link",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_pv_system",
           "rows": 1,
           "semanticBytes": 328
@@ -1333,7 +1493,7 @@
         {
           "table": "energy_structure_child",
           "rows": 1,
-          "semanticBytes": 53
+          "semanticBytes": 51
         },
         {
           "table": "energy_surface",
@@ -1403,11 +1563,11 @@
         {
           "table": "energy_zones_child",
           "rows": 1,
-          "semanticBytes": 41
+          "semanticBytes": 39
         }
       ],
       "rows": 129,
-      "semanticBytes": 10208
+      "semanticBytes": 10204
     },
     {
       "case": "fff0000000000000",
@@ -1428,6 +1588,36 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_air_system_cooling",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_design",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_economizer",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_heating",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal_reheat",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_airflow_link",
           "rows": 3,
           "semanticBytes": 96
@@ -1613,6 +1803,16 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_portable_weather_chunk",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_portable_weather_link",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_pv_system",
           "rows": 1,
           "semanticBytes": 328
@@ -1685,7 +1885,7 @@
         {
           "table": "energy_structure_child",
           "rows": 1,
-          "semanticBytes": 53
+          "semanticBytes": 51
         },
         {
           "table": "energy_surface",
@@ -1755,11 +1955,11 @@
         {
           "table": "energy_zones_child",
           "rows": 1,
-          "semanticBytes": 41
+          "semanticBytes": 39
         }
       ],
       "rows": 129,
-      "semanticBytes": 10208
+      "semanticBytes": 10204
     },
     {
       "case": "7ff8000000000042",
@@ -1780,6 +1980,36 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_air_system_cooling",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_design",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_economizer",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_heating",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal_reheat",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_airflow_link",
           "rows": 3,
           "semanticBytes": 96
@@ -1965,6 +2195,16 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_portable_weather_chunk",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_portable_weather_link",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_pv_system",
           "rows": 1,
           "semanticBytes": 139
@@ -2037,7 +2277,7 @@
         {
           "table": "energy_structure_child",
           "rows": 1,
-          "semanticBytes": 53
+          "semanticBytes": 51
         },
         {
           "table": "energy_surface",
@@ -2107,11 +2347,11 @@
         {
           "table": "energy_zones_child",
           "rows": 1,
-          "semanticBytes": 41
+          "semanticBytes": 39
         }
       ],
       "rows": 129,
-      "semanticBytes": 6512
+      "semanticBytes": 6508
     },
     {
       "case": "7ff0000000000042",
@@ -2132,6 +2372,36 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_air_system_cooling",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_design",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_economizer",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_heating",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal_reheat",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_airflow_link",
           "rows": 3,
           "semanticBytes": 96
@@ -2317,6 +2587,16 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_portable_weather_chunk",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_portable_weather_link",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_pv_system",
           "rows": 1,
           "semanticBytes": 139
@@ -2389,7 +2669,7 @@
         {
           "table": "energy_structure_child",
           "rows": 1,
-          "semanticBytes": 53
+          "semanticBytes": 51
         },
         {
           "table": "energy_surface",
@@ -2459,11 +2739,11 @@
         {
           "table": "energy_zones_child",
           "rows": 1,
-          "semanticBytes": 41
+          "semanticBytes": 39
         }
       ],
       "rows": 129,
-      "semanticBytes": 6512
+      "semanticBytes": 6508
     },
     {
       "case": "0000000000000001",
@@ -2484,6 +2764,36 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_air_system_cooling",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_design",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_economizer",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_heating",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal_reheat",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_airflow_link",
           "rows": 3,
           "semanticBytes": 96
@@ -2669,6 +2979,16 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_portable_weather_chunk",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_portable_weather_link",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_pv_system",
           "rows": 1,
           "semanticBytes": 238
@@ -2741,7 +3061,7 @@
         {
           "table": "energy_structure_child",
           "rows": 1,
-          "semanticBytes": 53
+          "semanticBytes": 51
         },
         {
           "table": "energy_surface",
@@ -2811,11 +3131,11 @@
         {
           "table": "energy_zones_child",
           "rows": 1,
-          "semanticBytes": 41
+          "semanticBytes": 39
         }
       ],
       "rows": 129,
-      "semanticBytes": 8448
+      "semanticBytes": 8444
     },
     {
       "case": "7fefffffffffffff",
@@ -2836,6 +3156,36 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_air_system_cooling",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_design",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_economizer",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_heating",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal_reheat",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_airflow_link",
           "rows": 3,
           "semanticBytes": 96
@@ -3021,6 +3371,16 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_portable_weather_chunk",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_portable_weather_link",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_pv_system",
           "rows": 1,
           "semanticBytes": 238
@@ -3093,7 +3453,7 @@
         {
           "table": "energy_structure_child",
           "rows": 1,
-          "semanticBytes": 53
+          "semanticBytes": 51
         },
         {
           "table": "energy_surface",
@@ -3163,11 +3523,11 @@
         {
           "table": "energy_zones_child",
           "rows": 1,
-          "semanticBytes": 41
+          "semanticBytes": 39
         }
       ],
       "rows": 129,
-      "semanticBytes": 8448
+      "semanticBytes": 8444
     },
     {
       "case": "head",
@@ -3188,6 +3548,36 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_air_system_cooling",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_design",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_economizer",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_heating",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal_reheat",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_airflow_link",
           "rows": 3,
           "semanticBytes": 96
@@ -3373,6 +3763,16 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_portable_weather_chunk",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_portable_weather_link",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_pv_system",
           "rows": 1,
           "semanticBytes": 238
@@ -3445,7 +3845,7 @@
         {
           "table": "energy_structure_child",
           "rows": 1,
-          "semanticBytes": 53
+          "semanticBytes": 51
         },
         {
           "table": "energy_surface",
@@ -3515,11 +3915,11 @@
         {
           "table": "energy_zones_child",
           "rows": 1,
-          "semanticBytes": 41
+          "semanticBytes": 39
         }
       ],
       "rows": 131,
-      "semanticBytes": 8522
+      "semanticBytes": 8518
     },
     {
       "case": "checkpoint",
@@ -3540,6 +3940,36 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_air_system_cooling",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_design",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_economizer",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_heating",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal_reheat",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_airflow_link",
           "rows": 3,
           "semanticBytes": 96
@@ -3725,6 +4155,16 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_portable_weather_chunk",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_portable_weather_link",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_pv_system",
           "rows": 1,
           "semanticBytes": 238
@@ -3797,7 +4237,7 @@
         {
           "table": "energy_structure_child",
           "rows": 1,
-          "semanticBytes": 53
+          "semanticBytes": 51
         },
         {
           "table": "energy_surface",
@@ -3867,11 +4307,11 @@
         {
           "table": "energy_zones_child",
           "rows": 1,
-          "semanticBytes": 41
+          "semanticBytes": 39
         }
       ],
       "rows": 131,
-      "semanticBytes": 8550
+      "semanticBytes": 8546
     },
     {
       "case": "snapshot",
@@ -3892,6 +4332,36 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_air_system_cooling",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_design",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_economizer",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_heating",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_air_system_terminal_reheat",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_airflow_link",
           "rows": 3,
           "semanticBytes": 96
@@ -4077,6 +4547,16 @@
           "semanticBytes": 96
         },
         {
+          "table": "energy_portable_weather_chunk",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
+          "table": "energy_portable_weather_link",
+          "rows": 0,
+          "semanticBytes": 0
+        },
+        {
           "table": "energy_pv_system",
           "rows": 1,
           "semanticBytes": 238
@@ -4149,7 +4629,7 @@
         {
           "table": "energy_structure_child",
           "rows": 1,
-          "semanticBytes": 53
+          "semanticBytes": 51
         },
         {
           "table": "energy_surface",
@@ -4219,11 +4699,11 @@
         {
           "table": "energy_zones_child",
           "rows": 1,
-          "semanticBytes": 41
+          "semanticBytes": 39
         }
       ],
       "rows": 131,
-      "semanticBytes": 8586
+      "semanticBytes": 8582
     }
   ]
 }

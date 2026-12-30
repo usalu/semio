@@ -1,0 +1,85 @@
+{
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "availability",
+          "curated",
+          "requested",
+          "operations",
+          "result",
+          "csv"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "availability": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "curated": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requested": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "change-count",
+                "delete-curated",
+                "availability"
+              ]
+            }
+          },
+          "result": {
+            "type": "object",
+            "required": [
+              "availability",
+              "curated"
+            ],
+            "properties": {
+              "availability": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "curated": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "csv": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

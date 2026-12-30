@@ -1,0 +1,702 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\260\357\270\217projection-kit/\360\237\227\202\357\270\217design-case/\360\237\247\212\357\270\217forms/\360\237\217\267\357\270\217size-text/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\260\357\270\217projection-kit/\360\237\227\202\357\270\217design-case/\360\237\247\212\357\270\217forms/\360\237\217\267\357\270\217size-text/\360\237\246\200\357\270\217.rs"
+index 7fe811e..0ced864 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\260\357\270\217projection-kit/\360\237\227\202\357\270\217design-case/\360\237\247\212\357\270\217forms/\360\237\217\267\357\270\217size-text/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\260\357\270\217projection-kit/\360\237\227\202\357\270\217design-case/\360\237\247\212\357\270\217forms/\360\237\217\267\357\270\217size-text/\360\237\246\200\357\270\217.rs"
+@@ -1,4 +1,4 @@
+-//! 🏷️ Size texts: the sentence that states the entered size of a drawn thing and says so when the picture is drawn at another size, in English and German; one rule for every norm.
++//! 🏷️ Size texts: the sentence that states the entered size of a drawn thing and says so when a dimension is only assumed or the picture is drawn at another size, in English and German; one rule for every norm.
+ 
+ const TOLERANCE: f64 = 1e-9;
+ const DIGITS_MAX: usize = 9;
+@@ -28,24 +28,52 @@ impl SizeUnit {
+     }
+ }
+ 
++/// 🔤️ The name of one dimension of a size text.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum DimensionName {
++    Length,
++    Width,
++    Height,
++    Thickness,
++    Diameter,
++}
++
++impl DimensionName {
++    pub const BOX: [Self; 3] = [Self::Length, Self::Width, Self::Height];
++
++    const fn text(self) -> (&'static str, &'static str) {
++        match self {
++            Self::Length => ("length", "Länge"),
++            Self::Width => ("width", "Breite"),
++            Self::Height => ("height", "Höhe"),
++            Self::Thickness => ("thickness", "Dicke"),
++            Self::Diameter => ("diameter", "Durchmesser"),
++        }
++    }
++}
++
+ /// 📏️ A stated dimension in metres as it was entered, zero and negative included; the drawn one when none is stated.
+ pub fn stated(entered: Option<f64>, drawn: f64) -> f64 {
+     entered.filter(|m| m.is_finite()).unwrap_or(drawn)
+ }
+ 
+-/// 🏷️ The entered size in metres `(en, de)`, followed in brackets by the drawn size when the picture differs from it: shortened when every differing dimension is drawn smaller, else named as the one the drawing shows. The decimals grow until the two sizes read differently.
+-pub fn size_text(entered: [f64; 3], drawn: [f64; 3], unit: SizeUnit) -> (String, String) {
++/// 🏷️ The entered size in metres `(en, de)`, followed in brackets by the names of the dimensions that nobody entered (their number is only the one of the picture) and by the drawn size when the picture differs: shortened when every differing dimension is drawn smaller, else named as the one the drawing shows. The decimals grow until the two sizes read differently.
++pub fn size_text(entered: [f64; 3], drawn: [f64; 3], assumed: &[DimensionName], unit: SizeUnit) -> (String, String) {
+     let unit = if entered.iter().chain(&drawn).any(|m| m.abs() >= KILOMETRE) { SizeUnit::Metre } else { unit };
+     let changed: Vec<(f64, f64)> = entered.into_iter().zip(drawn).filter(|(e, d)| (e - d).abs() > TOLERANCE).collect();
+-    if changed.is_empty() {
+-        let size = unit.size(entered, unit.digits());
+-        return (size.clone(), size);
+-    }
+     let digits = (unit.digits()..=DIGITS_MAX).find(|n| changed.iter().all(|(e, d)| unit.number(*e, *n) != unit.number(*d, *n))).unwrap_or(DIGITS_MAX);
+     let (size, shown) = (unit.size(entered, digits), unit.size(drawn, digits));
+-    if changed.iter().all(|(e, d)| d < e) {
+-        (format!("{size} (the drawing is shortened to {shown})"), format!("{size} (die Zeichnung ist verkürzt auf {shown})"))
+-    } else {
+-        (format!("{size} (the drawing shows {shown} instead)"), format!("{size} (die Zeichnung zeigt stattdessen {shown})"))
++    let names = |word: fn((&'static str, &'static str)) -> &'static str| assumed.iter().map(|name| word(name.text())).collect::<Vec<_>>().join(", ");
++    let mut notes = Vec::new();
++    if !assumed.is_empty() {
++        notes.push((format!("assumed, not entered: {}", names(|t| t.0)), format!("angenommen, nicht eingegeben: {}", names(|t| t.1))));
++    }
++    if !changed.is_empty() {
++        notes.push(if changed.iter().all(|(e, d)| d < e) { (format!("the drawing is shortened to {shown}"), format!("die Zeichnung ist verkürzt auf {shown}")) } else { (format!("the drawing shows {shown} instead"), format!("die Zeichnung zeigt stattdessen {shown}")) });
++    }
++    if notes.is_empty() {
++        return (size.clone(), size);
+     }
++    let (en, de): (Vec<String>, Vec<String>) = notes.into_iter().unzip();
++    (format!("{size} ({})", en.join("; ")), format!("{size} ({})", de.join("; ")))
+ }
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\260\357\270\217projection-kit/\360\237\227\202\357\270\217design-case/\360\237\247\212\357\270\217forms/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\260\357\270\217projection-kit/\360\237\227\202\357\270\217design-case/\360\237\247\212\357\270\217forms/\360\237\246\200\357\270\217.rs"
+index 0f4b82d..0aaa507 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\260\357\270\217projection-kit/\360\237\227\202\357\270\217design-case/\360\237\247\212\357\270\217forms/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\260\357\270\217projection-kit/\360\237\227\202\357\270\217design-case/\360\237\247\212\357\270\217forms/\360\237\246\200\357\270\217.rs"
+@@ -41,7 +41,7 @@ mod size_texts;
+ pub use dimensions::{annotations as dimension_annotations, dimension_role, dimension_tag, radians as input_radians, Stem, ANGLE_MAX, ANGLE_MIN};
+ pub use grips::{Follow, GripKind};
+ pub use layout::{origins, origins_with, overlaps, PACK_WIDTH};
+-pub use size_texts::{size_text, stated, SizeUnit};
++pub use size_texts::{size_text, stated, DimensionName, SizeUnit};
+ pub use profiles::{elevation, no_extras, Assembly, Char, CharPart, Extend, Extras, Grip, Mode, ModeGrid, Note, PinKind, Pins, Sub, SubShape};
+ 
+ /// 📍️ Where one case stands: origin in metres and yaw about `+Z` in radians.
+@@ -197,16 +197,41 @@ pub fn size<C: CaseCatalogue>(row: &CaseRow, geometry: &CaseGeometry) -> Size {
+     oriented(geometry.form, (dimension::<C>(row, geometry.width, w0), dimension::<C>(row, geometry.length, l0), dimension::<C>(row, geometry.height, h0)))
+ }
+ 
++/// 📏️ The input `key` of `row` in metres as it was entered, zero and negative included; `None` when unset or not a length.
++fn entered_metres<C: CaseCatalogue>(row: &CaseRow, key: &str) -> Option<f64> {
++    let value = row.numbers.iter().find(|n| n.id == key)?.value;
++    design_case::spec::<C>(&row.entry_id, key)?.unit.convert(value, UnitId::Metre).ok().filter(|m| m.is_finite())
++}
++
+ /// 📏️ The entered size of `row`: like [`size`], but each set dimension as it was entered, outside the drawing limits as well.
+ pub fn entered_size<C: CaseCatalogue>(row: &CaseRow, geometry: &CaseGeometry) -> Size {
+     let (w0, l0, h0) = nominal(geometry.form);
+-    let entered = |key: &str, default: f64| {
+-        let metres = row.numbers.iter().find(|n| n.id == key).and_then(|n| design_case::spec::<C>(&row.entry_id, key)?.unit.convert(n.value, UnitId::Metre).ok());
+-        stated(metres, default)
+-    };
++    let entered = |key: &str, default: f64| stated(entered_metres::<C>(row, key), default);
+     oriented(geometry.form, (entered(geometry.width, w0), entered(geometry.length, l0), entered(geometry.height, h0)))
+ }
+ 
++/// 🔤️ The dimensions of the size of `row` that no input states, in the order of its text: they carry the nominal size of the form.
++pub fn assumed<C: CaseCatalogue>(row: &CaseRow, geometry: &CaseGeometry) -> Vec<DimensionName> {
++    use DimensionName::{Diameter, Height, Length, Width};
++    let named: Vec<(Option<&str>, DimensionName)> = match geometry.form {
++        CaseForm::Cylinder | CaseForm::Pile | CaseForm::Well => vec![(Some(geometry.width), Diameter), (Some(geometry.height), Height)],
++        CaseForm::Gauge | CaseForm::Symbol => vec![(None, Width), (None, Length), (Some(geometry.height), Height)],
++        form if lengthwise(form) => vec![(Some(geometry.length), Length), (Some(geometry.width), Width), (Some(geometry.height), Height)],
++        _ => vec![(Some(geometry.width), Width), (Some(geometry.length), Length), (Some(geometry.height), Height)],
++    };
++    named.into_iter().filter(|(key, _)| key.and_then(|key| entered_metres::<C>(row, key)).is_none()).map(|(_, name)| name).collect()
++}
++
++/// 🏷️ The size text of the body of `row` drawn at `size`; the height of a ply stack is the sum of its entered plies.
++fn body_text<C: CaseCatalogue>(row: &CaseRow, geometry: &CaseGeometry, pose: &CasePose, role: &MaterialRole, size: Size) -> (String, String) {
++    let (mut entered, mut drawn, mut open) = (entered_size::<C>(row, geometry), size, assumed::<C>(row, geometry));
++    if let Some(stack) = profiles::laminate(&Meas::<C>::new(row, geometry, pose, role), size) {
++        (entered.h, drawn.h) = (stack.total, stack.total);
++        open.retain(|name| *name != DimensionName::Height);
++    }
++    size_text(entered.metres(), drawn.metres(), &open, SizeUnit::Metre)
++}
++
+ /// 🎚️ The load input of a case as it is drawn: stored value, metres per stored unit of the bar (the example of its vocabulary row halved, so the example reads 2 m) and the unit symbol.
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ pub struct Driver {
+@@ -696,7 +721,7 @@ pub fn draw_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, report: &Chec
+     let binding = binding_of_subject(report, &row.id, &[]);
+     let Size { dx, dy, h } = size::<C>(row, &geometry);
+     let extras = ext(row, Size { dx, dy, h });
+-    let (size_en, size_de) = size_text(entered_size::<C>(row, &geometry).metres(), [dx, dy, h], SizeUnit::Metre);
++    let (size_en, size_de) = body_text::<C>(row, &geometry, pose, role, Size { dx, dy, h });
+     let built = build::<C>(row, &geometry, pose, role, &extras);
+     let grips: Vec<String> = handles_with::<C>(row, pose, collection, ext).into_iter().map(|h| h.id).collect();
+     let title = |text: &str| if text.is_empty() { row.id.clone() } else { text.to_string() };
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\260\357\270\217projection-kit/\360\237\227\202\357\270\217design-case/\360\237\247\212\357\270\217forms/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\260\357\270\217projection-kit/\360\237\227\202\357\270\217design-case/\360\237\247\212\357\270\217forms/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+index cd28ae0..1d688b4 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\260\357\270\217projection-kit/\360\237\227\202\357\270\217design-case/\360\237\247\212\357\270\217forms/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\260\357\270\217projection-kit/\360\237\227\202\357\270\217design-case/\360\237\247\212\357\270\217forms/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -130,7 +130,41 @@ fn the_size_text_states_the_entered_size_and_names_a_shortened_picture() {
+         ([36.0, 9.0, 0.25], [12.0, 6.0, 0.25], Millimetre, short("36000 × 9000 × 250 mm", "12000 × 6000 × 250 mm")),
+         ([f64::MAX, 4.0, 0.25], [12.0, 4.0, 0.25], Millimetre, short("1.80e308 x 4.00 x 0.25 m", "12.00 x 4.00 x 0.25 m")),
+     ] {
+-        assert_eq!(size_text(entered, drawn, unit), expected);
++        assert_eq!(size_text(entered, drawn, &[], unit), expected);
++    }
++}
++
++/// 🏷️ Dimensions that nobody entered are named as assumed, before the note on a shortened picture.
++#[test]
++fn the_size_text_names_the_assumed_dimensions() {
++    use DimensionName::{Diameter, Height, Thickness, Width};
++    let size = [72.0, 0.3, 0.5];
++    assert_eq!(size_text(size, size, &[Width, Height], SizeUnit::Metre), ("72.00 x 0.30 x 0.50 m (assumed, not entered: width, height)".into(), "72.00 x 0.30 x 0.50 m (angenommen, nicht eingegeben: Breite, Höhe)".into()));
++    assert_eq!(
++        size_text(size, [60.0, 0.3, 0.5], &[Width], SizeUnit::Metre),
++        ("72.00 x 0.30 x 0.50 m (assumed, not entered: width; the drawing is shortened to 60.00 x 0.30 x 0.50 m)".into(), "72.00 x 0.30 x 0.50 m (angenommen, nicht eingegeben: Breite; die Zeichnung ist verkürzt auf 60.00 x 0.30 x 0.50 m)".into())
++    );
++    assert_eq!(size_text([0.1, 0.02, 0.1], [0.1, 0.02, 0.1], &[Thickness, Diameter], SizeUnit::Millimetre), ("100 × 20 × 100 mm (assumed, not entered: thickness, diameter)".into(), "100 × 20 × 100 mm (angenommen, nicht eingegeben: Dicke, Durchmesser)".into()));
++}
++
++/// 🔤️ Every form names the dimensions no input states in the order of its size text; an entered zero is stated, not assumed, and a ply stack is as high as its entered plies.
++#[test]
++fn a_drawn_case_names_the_dimensions_that_nobody_entered() {
++    for (entry, numbers, en) in [
++        ("M", vec![], "4.00 x 0.30 x 0.50 m (assumed, not entered: length, width, height)"),
++        ("M", vec![("l", 6.0)], "6.00 x 0.30 x 0.50 m (assumed, not entered: width, height)"),
++        ("M", vec![("l", 72.0), ("h", 0.5)], "72.00 x 0.30 x 0.50 m (assumed, not entered: width; the drawing is shortened to 60.00 x 0.30 x 0.50 m)"),
++        ("M", vec![("l", 0.0), ("b", 300.0), ("h", 0.5)], "0.00 x 0.30 x 0.50 m (the drawing shows 4.00 x 0.30 x 0.50 m instead)"),
++        ("C", vec![("h", 2.0)], "0.60 x 0.60 x 2.00 m (assumed, not entered: diameter)"),
++        ("G", vec![("ratio", 1.0)], "0.50 x 0.50 x 2.00 m (assumed, not entered: width, length, height)"),
++        ("MG", vec![("b", 1000.0)], "1.00 x 3.00 x 0.20 m (assumed, not entered: length, height)"),
++        ("LP", vec![("b", 1000.0), ("l", 4.0), ("t1", 30.0), ("t2", 40.0), ("t3", 30.0)], "1.00 x 4.00 x 0.10 m"),
++    ] {
++        let drawn = draw::<Toy>(&row("c1", entry, &numbers), &pose(), &CheckReport::default(), "cases", "cases", &MaterialRole::Neutral).expect("draw");
++        let detail = &drawn.entities[0].accessible_detail;
++        let rest = detail.en.strip_prefix(&format!("Design case {entry}: {en}")).unwrap_or_else(|| panic!("{entry} {numbers:?}: {}", detail.en));
++        assert!(rest.is_empty() || rest.starts_with(','), "{}", detail.en);
++        assert_eq!(detail.de.contains("angenommen, nicht eingegeben"), en.contains("assumed"), "{}", detail.de);
+     }
+ }
+ 
+@@ -143,7 +177,7 @@ fn a_drawn_case_states_its_entered_size() {
+         (Some(72.0), "72.00 x 0.30 x 0.50 m (the drawing is shortened to 60.00 x 0.30 x 0.50 m)", "72.00 x 0.30 x 0.50 m (die Zeichnung ist verkürzt auf 60.00 x 0.30 x 0.50 m)"),
+         (Some(0.0), "0.00 x 0.30 x 0.50 m (the drawing shows 4.00 x 0.30 x 0.50 m instead)", "0.00 x 0.30 x 0.50 m (die Zeichnung zeigt stattdessen 4.00 x 0.30 x 0.50 m)"),
+         (Some(1e300), "1.00e300 x 0.30 x 0.50 m (the drawing is shortened to 60.00 x 0.30 x 0.50 m)", "1.00e300 x 0.30 x 0.50 m (die Zeichnung ist verkürzt auf 60.00 x 0.30 x 0.50 m)"),
+-        (None, "4.00 x 0.30 x 0.50 m", "4.00 x 0.30 x 0.50 m"),
++        (None, "4.00 x 0.30 x 0.50 m (assumed, not entered: length)", "4.00 x 0.30 x 0.50 m (angenommen, nicht eingegeben: Länge)"),
+     ] {
+         let numbers: Vec<(&str, f64)> = [("b", 300.0), ("h", 0.5)].into_iter().chain(length.map(|l| ("l", l))).collect();
+         let drawn = draw::<Toy>(&row("c1", "M", &numbers), &pose(), &CheckReport::default(), "cases", "cases", &MaterialRole::Neutral).expect("draw");
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+index 78b3c0b..d3d004b 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -1581,7 +1581,7 @@ fn case_pictures_with_more_repeated_pieces_than_drawn_say_so() {
+     let crowd = |width: f64, span: f64, density: f64| case_of("cw", "T-120", &[("deck_width_m", width), ("span_m", span), ("crowd_density", density), ("ei_nm2", 8.5e8), ("mass_kg_m", 800.0)], &[]);
+     let column = |length: f64| case_of("sc", "T-93", &[("lef", length), ("l1", 600.0), ("n_parts", 2.0), ("area", 30000.0)], &[]);
+     let beam = |length: f64| case_of("jb", "T-90", &[("a1", 4800.0), ("h1", 40.0), ("s1", 100.0), ("a2", 9600.0), ("h2", 80.0), ("l", length)], &[]);
+-    let boards = ("laminations of 45 mm", "Brettlagen von 45 mm");
++    let boards = ("laminations of 45 mm (assumed)", "Brettlagen von 45 mm (angenommen)");
+     let bars = ("prestress bars every 800 mm", "Spannstäben alle 800 mm");
+     let levels = ("levels of spacer blocks", "Ebenen mit Distanzhölzern");
+     let fasteners = ("fasteners of part 1", "Verbindungsmitteln von Teil 1");
+@@ -1671,6 +1671,47 @@ fn a_shortened_picture_states_the_entered_size() {
+     states(&scene_of(&document, &[]).0, "deck-1:laminations", "36000 × 9000 × 250 mm", Some("12000 × 6000 × 250 mm"));
+ }
+ 
++/// 🔤️ Every size nobody entered is named as assumed, in catalogue cases and typed entities; a side beyond the picture is stated as entered.
++#[test]
++fn an_assumed_size_is_named_in_the_text_of_its_part() {
++    let mut document = compliant();
++    document.cases = vec![
++        case_of("jb", "T-90", &[("a1", 4800.0), ("h1", 40.0), ("s1", 100.0), ("a2", 9600.0), ("h2", 80.0)], &[]),
++        case_of("sc", "T-93", &[("l1", 600.0), ("n_parts", 2.0)], &[]),
++        case_of("big", "T-93", &[("l1", 600.0), ("lef", 3000.0), ("n_parts", 2.0), ("area", 500_000.0)], &[]),
++        case_of("dk", "T-122", &[("deck_width_m", 1.5), ("span_m", 4.0), ("deck_depth", 250.0)], &[]),
++        case_of("df", "T-94", &[("b_i", 1200.0), ("l_dia", 2500.0), ("n_panels", 1.0)], &[("kind", "floor")]),
++        case_of("tr", "T-95", &[("span", 6000.0), ("height", 900.0), ("bays", 6.0), ("chord_b", 100.0)], &[]),
++        case_of("br", "T-96", &[("n_braced", 2.0), ("l_m", 6.0), ("spacing", 800.0), ("member_b", 100.0), ("member_h", 200.0)], &[]),
++    ];
++    let (scene, _) = scene_of(&document, &[]);
++    let typed = scene_of(&schema::checks::timber::entity_demo_document(), &[]).0;
++    let assumed = |names_en: &str, names_de: &str| (format!("(assumed, not entered: {names_en})"), format!("(angenommen, nicht eingegeben: {names_de})"));
++    for (scene, id, notes) in [
++        (&scene, "jb:part1", Some(assumed("length", "Länge"))),
++        (&scene, "sc:part2", Some(assumed("length, width, height", "Länge, Breite, Höhe"))),
++        (&scene, "sc:spacer0-0", Some(assumed("length, width, height", "Länge, Breite, Höhe"))),
++        (&scene, "dk", None),
++        (&scene, "dk:plate0a", Some(assumed("thickness, length, height", "Dicke, Länge, Höhe"))),
++        (&scene, "df:fastener-lines", Some(("s = 75 mm (assumed)".into(), "s = 75 mm (angenommen)".into()))),
++        (&scene, "tr:member2", Some(assumed("height", "Höhe"))),
++        (&scene, "tr:joint1", Some(assumed("length, width, height", "Länge, Breite, Höhe"))),
++        (&scene, "br:member2", None),
++        (&scene, "br:diagonal1", Some(assumed("width, height", "Breite, Höhe"))),
++        (&typed, "deck-1:laminations", None),
++        (&typed, "deck-1:plate0a", Some(assumed("thickness", "Dicke"))),
++        (&typed, "diaphragm-1:panel1", Some(assumed("thickness", "Dicke"))),
++    ] {
++        let detail = &entity(scene, id).accessible_detail;
++        match notes {
++            Some((en, de)) => assert!(detail.en.contains(&en) && detail.de.contains(&de), "{id}: {} / {}", detail.en, detail.de),
++            None => assert!(!detail.en.contains("assumed") && !detail.de.contains("angenommen"), "{id}: {}", detail.en),
++        }
++    }
++    let big = &entity(&scene, "big:part2").accessible_detail;
++    assert!(big.en.starts_with("500 × 500 × 3000 mm (the drawing is shortened to 400 × 400 × 3000 mm)") && big.de.starts_with("500 × 500 × 3000 mm (die Zeichnung ist verkürzt auf 400 × 400 × 3000 mm)"), "{}", big.en);
++}
++
+ /// 📏️ A member 12.5 m deep made the length range of its case picture empty and ended the scene.
+ #[test]
+ fn a_very_deep_member_is_drawn_without_an_empty_length_range() {
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\261\357\270\217entities/\360\237\227\202\357\270\217rows/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\261\357\270\217entities/\360\237\227\202\357\270\217rows/\360\237\246\200\357\270\217.rs"
+index 83c315b..320a175 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\261\357\270\217entities/\360\237\227\202\357\270\217rows/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\261\357\270\217entities/\360\237\227\202\357\270\217rows/\360\237\246\200\357\270\217.rs"
+@@ -6,7 +6,7 @@ use super::modes;
+ use super::model::CaseRow;
+ use super::schema::checks::timber as t;
+ use super::scene::*;
+-use super::scene::projection_kit::design_case::forms::{size_text, stated, SizeUnit};
++use super::scene::projection_kit::design_case::forms::{size_text, stated, DimensionName, SizeUnit};
+ 
+ /// 🧾 The drawn dimensions of a case in metres.
+ #[derive(Clone, Debug, PartialEq)]
+@@ -38,6 +38,8 @@ pub struct Geo {
+     pub plate: Option<Plate>,
+     /// 📏️ Length, width and height as entered, before the limits of the drawing.
+     pub entered: [f64; 3],
++    /// 🔤️ The ones of them that nobody entered.
++    pub assumed: Vec<DimensionName>,
+ }
+ 
+ impl Geo {
+@@ -219,7 +221,8 @@ fn repeated(c: &CaseRow, drawn: &Drawn) -> Vec<(u64, u64, (String, String))> {
+             let (thickness, shown, entered) = laminations(c, drawn.width);
+             let row = bars(c, drawn.length);
+             let (thick, apart) = (thickness * 1e3, row.spacing * 1e3);
+-            vec![(shown, entered, (format!("laminations of {thick:.0} mm"), format!("Brettlagen von {thick:.0} mm"))), (row.drawn, row.entered, (format!("prestress bars every {apart:.0} mm"), format!("Spannstäben alle {apart:.0} mm")))]
++            let ((thick_en, thick_de), (apart_en, apart_de)) = (assumed_words(positive(c, "lam_b")), assumed_words(positive(c, "bar_spacing")));
++            vec![(shown, entered, (format!("laminations of {thick:.0} mm{thick_en}"), format!("Brettlagen von {thick:.0} mm{thick_de}"))), (row.drawn, row.entered, (format!("prestress bars every {apart:.0} mm{apart_en}"), format!("Spannstäben alle {apart:.0} mm{apart_de}")))]
+         }
+         _ => Vec::new(),
+     }
+@@ -245,6 +248,8 @@ pub fn geo(c: &CaseRow) -> Geo {
+     let has = |key: &str| c.numbers.iter().any(|n| n.id == key);
+     let b = mm(c, "b").or_else(|| c.numbers.iter().find(|n| n.id == "deck_width_m" || n.id == "width_m").map(|n| n.value)).unwrap_or(if fasteners { 0.0 } else if has("n_layers") { 1.0 } else if has("span_m") { 0.5 } else { 0.1 });
+     let h = mm(c, "h").or_else(|| mm(c, "h_ap")).unwrap_or(0.2);
++    let set = |keys: &[&str]| keys.iter().any(|key| has(key));
++    let assumed: Vec<DimensionName> = [(["l", "lef", "span_m"], DimensionName::Length), (["b", "deck_width_m", "width_m"], DimensionName::Width), (["h", "h_ap", "h"], DimensionName::Height)].into_iter().filter(|(keys, _)| !set(keys)).map(|(_, name)| name).collect();
+     let (b_entered, h_entered) = (b, h);
+     let (b, h) = (b.max(0.0), h.max(0.01));
+     let length = mm(c, "l").or_else(|| mm(c, "lef")).or_else(|| c.numbers.iter().find(|n| n.id == "span_m").map(|n| n.value));
+@@ -269,7 +274,7 @@ pub fn geo(c: &CaseRow) -> Geo {
+     let face = |key: &str, default: f64| number(key).unwrap_or(default).clamp(0.0, 1.0).round();
+     let faces = [face("face_left", 1.0), face("face_right", 1.0), face("face_top", 0.0), face("face_bottom", 1.0)];
+     let plate = vibration.zip(number("width_m").zip(number("ei_b"))).filter(|((span, ei, mass), (width, ei_b))| *span > 0.0 && *ei > 0.0 && *mass > 0.0 && *width > 0.0 && *ei_b > 0.0).map(|(_, (width, ei_b))| Plate { width, ei_b, zeta: number("zeta").unwrap_or_else(|| crate::schema::checks::timber::velocity_base().1) });
+-    Geo { fasteners, b: b.max(0.02), h, len, spans, d, t1: mm(c, "t1").unwrap_or(0.06), t2: mm(c, "t2").or_else(|| mm(c, "t_steel")).unwrap_or(0.06), a1, a2, end, edge, notch: (h - h_ef).max(0.0), notch_x: mm(c, "x").unwrap_or(0.0), notch_len: mm(c, "notch_l").unwrap_or(0.0), t_req_min: number("t_req").unwrap_or(0.0), nx, ny, points, explicit: number("explicit").is_some_and(|v| v >= 0.5), profile, layers, vibration, faces, plate, entered }
++    Geo { fasteners, b: b.max(0.02), h, len, spans, d, t1: mm(c, "t1").unwrap_or(0.06), t2: mm(c, "t2").or_else(|| mm(c, "t_steel")).unwrap_or(0.06), a1, a2, end, edge, notch: (h - h_ef).max(0.0), notch_x: mm(c, "x").unwrap_or(0.0), notch_len: mm(c, "notch_l").unwrap_or(0.0), t_req_min: number("t_req").unwrap_or(0.0), nx, ny, points, explicit: number("explicit").is_some_and(|v| v >= 0.5), profile, layers, vibration, faces, plate, entered, assumed }
+ }
+ 
+ /// 🔩️ The key of the per-fastener colour field and the demand at which the ramp ends (a violation reads as the red end).
+@@ -364,16 +369,50 @@ fn plain<'a>(tag: &'a str, geometry: Geometry, role: MaterialRole, binding: &Opt
+     Part { tag, geometry, appearance: None, role, binding: binding.clone(), name, detail, handles, layer: LAYER_CONNECTIONS, deformation: None }
+ }
+ 
+-fn dims(w: f64, d: f64, t: f64) -> LocalizedCopy {
+-    sized([w, d, t], [w, d, t])
++/// 🏷️ The size of a part drawn in full with the names of its assumed dimensions.
++fn dims(size: [f64; 3], assumed: &[DimensionName]) -> LocalizedCopy {
++    sized(size, size, assumed)
+ }
+ 
+-/// 🏷️ The entered size with the drawn one when they differ.
+-fn sized(entered: [f64; 3], drawn: [f64; 3]) -> LocalizedCopy {
+-    let (en, de) = size_text(entered, drawn, SizeUnit::Millimetre);
++/// 🏷️ The entered size with the names of its assumed dimensions and with the drawn one when they differ.
++fn sized(entered: [f64; 3], drawn: [f64; 3], assumed: &[DimensionName]) -> LocalizedCopy {
++    let (en, de) = size_text(entered, drawn, assumed, SizeUnit::Millimetre);
+     LocalizedCopy::new(en, de)
+ }
+ 
++/// 🔤️ The dimensions of `inputs` whose input the row does not carry.
++pub fn missing(c: &CaseRow, inputs: &[(&str, DimensionName)]) -> Vec<DimensionName> {
++    inputs.iter().filter(|(key, _)| !c.numbers.iter().any(|n| n.id == *key && n.value.is_finite())).map(|(_, name)| *name).collect()
++}
++
++/// 🔤️ The assumed dimensions of the bracing bar `name` of a T-96: the force and spring marks are symbols, a bridge or diagonal has the brace section and the member spacing for its length.
++pub fn missing_of_brace(c: &CaseRow, name: &str) -> Vec<DimensionName> {
++    if name.starts_with("force") || name.starts_with("spring") {
++        return DimensionName::BOX.to_vec();
++    }
++    missing(c, &[("spacing", DimensionName::Length), ("brace_h", DimensionName::Width), ("brace_b", DimensionName::Height)])
++}
++
++/// 🔤️ The words behind a spacing or thickness that nobody entered `(en, de)`.
++pub fn assumed_words(entered: bool) -> (&'static str, &'static str) {
++    if entered { ("", "") } else { (" (assumed)", " (angenommen)") }
++}
++
++/// ✅️ Whether the row carries a positive input `key`.
++pub fn positive(c: &CaseRow, key: &str) -> bool {
++    c.numbers.iter().any(|n| n.id == key && n.value > 0.0)
++}
++
++/// 📐️ The side of the square anchor plate of a deck in metres, as its area states it (100 mm unless entered).
++pub fn plate_side(c: &CaseRow) -> f64 {
++    c.numbers.iter().find(|n| n.id == "plate_a").map_or(10000.0, |n| n.value).max(0.0).sqrt() / 1e3
++}
++
++/// 📐️ The side of one square part of a spaced column T-93 of `parts` parts in metres, as its area states it (40 000 mm² unless entered).
++pub fn column_side(c: &CaseRow, parts: usize) -> f64 {
++    (c.numbers.iter().find(|n| n.id == "area").map_or(40000.0, |n| n.value).max(0.0) / parts as f64).sqrt() / 1e3
++}
++
+ /// 🌉️ Span, width and depth of a deck T-122 as entered, the drawn ones where none is.
+ pub fn entered_deck(c: &CaseRow, drawn: [f64; 3]) -> [f64; 3] {
+     let number = |key: &str| c.numbers.iter().find(|n| n.id == key).map(|n| n.value);
+@@ -462,8 +501,11 @@ pub fn draw_row(input: &Input, c: &CaseRow, o: &Vec3, tag: &dyn Fn(&[&str]) -> V
+         } else if g.fasteners {
+             let (length, width) = extent(c);
+             let mut z = 0.0;
++            let plan = [(["a1", "a3t"], DimensionName::Length), (["a2", "a4t"], DimensionName::Width)].into_iter().filter(|(keys, _)| !keys.iter().all(|key| c.numbers.iter().any(|n| n.id == *key))).map(|(_, name)| name).collect::<Vec<_>>();
+             for (thickness, key) in [(g.t1, "t1"), (g.t2, "t2")] {
+-                children.push(place(c, plain(&format!("layer-{key}"), Geometry::Solid(SolidGeometry { shape: SolidShape::Box { frame: Frame { origin: at(length / 2.0, width / 2.0, z), x: Vec3::X, y: Vec3::Y, z: Vec3::Z }, size: Vec3::new(length, width, thickness) } }), MaterialRole::Timber, &binding, loc(&format!("Timber layer {key} of {}", c.label_en), &format!("Holzlage {key} von {}", c.label_de)), dims(length, width, thickness), tag(&[key])), &[at(0.0, 0.0, z), at(length, width, z + thickness)], out));
++                let stated = c.numbers.iter().any(|n| n.id == key || (key == "t2" && n.id == "t_steel"));
++                let assumed: Vec<DimensionName> = plan.iter().copied().chain((!stated).then_some(DimensionName::Thickness)).collect();
++                children.push(place(c, plain(&format!("layer-{key}"), Geometry::Solid(SolidGeometry { shape: SolidShape::Box { frame: Frame { origin: at(length / 2.0, width / 2.0, z), x: Vec3::X, y: Vec3::Y, z: Vec3::Z }, size: Vec3::new(length, width, thickness) } }), MaterialRole::Timber, &binding, loc(&format!("Timber layer {key} of {}", c.label_en), &format!("Holzlage {key} von {}", c.label_de)), dims([length, width, thickness], &assumed), tag(&[key])), &[at(0.0, 0.0, z), at(length, width, z + thickness)], out));
+                 z += thickness;
+             }
+             top = z;
+@@ -490,7 +532,7 @@ pub fn draw_row(input: &Input, c: &CaseRow, o: &Vec3, tag: &dyn Fn(&[&str]) -> V
+         } else if !g.layers.is_empty() {
+             let total: f64 = g.layers.iter().map(|l| l.0).sum();
+             top = total;
+-            children.push(place(c, plain("laminate", laminate(&g, &at), MaterialRole::Timber, &binding, loc(&format!("CLT layup of {}", c.label_en), &format!("BSP-Aufbau von {}", c.label_de)), sized([g.entered[0], g.entered[1], total], [g.len, g.b, total]), tag(&["l", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9"])), &[at(0.0, 0.0, 0.0), at(g.len, g.b, total)], out));
++            children.push(place(c, plain("laminate", laminate(&g, &at), MaterialRole::Timber, &binding, loc(&format!("CLT layup of {}", c.label_en), &format!("BSP-Aufbau von {}", c.label_de)), sized([g.entered[0], g.entered[1], total], [g.len, g.b, total], &g.assumed.iter().copied().filter(|name| *name != DimensionName::Height).collect::<Vec<_>>()), tag(&["l", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9"])), &[at(0.0, 0.0, 0.0), at(g.len, g.b, total)], out));
+             children.extend(special::clt_char(c, &g, &at, input, tag, out));
+             let anchor = at(g.len / 2.0, 0.0, total + 0.05);
+             out.annotate(Annotation::Label { id: format!("{}:rolling-shear", c.id), anchor: anchor.clone(), text: loc("Cross layers carry rolling shear", "Querlagen tragen den Rollschub"), tone: tone_of(&binding_of(input.report, &c.id, "en1995.t-97.rolling_shear")) }, &anchor);
+@@ -504,7 +546,7 @@ pub fn draw_row(input: &Input, c: &CaseRow, o: &Vec3, tag: &dyn Fn(&[&str]) -> V
+                 }
+                 None => (Geometry::Solid(SolidGeometry { shape: SolidShape::Box { frame: Frame { origin: at(g.len / 2.0, g.b / 2.0, 0.0), x: Vec3::X, y: Vec3::Y, z: Vec3::Z }, size: Vec3::new(g.len, g.b, g.h) } }), vec![at(0.0, 0.0, 0.0), at(g.len, g.b, g.h)]),
+             };
+-            let mut body = plain("body", geometry, MaterialRole::Timber, &binding, loc(&format!("Timber of {}", c.label_en), &format!("Holz von {}", c.label_de)), sized(g.entered, [g.len, g.b, g.h]), body_handles);
++            let mut body = plain("body", geometry, MaterialRole::Timber, &binding, loc(&format!("Timber of {}", c.label_en), &format!("Holz von {}", c.label_de)), sized(g.entered, [g.len, g.b, g.h], &g.assumed), body_handles);
+             body.deformation = if g.plate.is_some() { None } else { mode_overlay(&g) };
+             if let Some(overlay) = &body.deformation {
+                 let hz = overlay.frequency.as_ref().map_or(0.0, |q| q.value);
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\261\357\270\217entities/\360\237\227\202\357\270\217rows/\360\237\247\251\357\270\217special/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\261\357\270\217entities/\360\237\227\202\357\270\217rows/\360\237\247\251\357\270\217special/\360\237\246\200\357\270\217.rs"
+index 6940e56..9e2ccb3 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\261\357\270\217entities/\360\237\227\202\357\270\217rows/\360\237\247\251\357\270\217special/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\261\357\270\217entities/\360\237\227\202\357\270\217rows/\360\237\247\251\357\270\217special/\360\237\246\200\357\270\217.rs"
+@@ -59,7 +59,7 @@ pub fn jointed_parts(c: &CaseRow) -> Option<(Vec<t::Part>, f64, f64)> {
+ 
+ fn column_dims(c: &CaseRow) -> (usize, f64, f64) {
+     let n = num(c, "n_parts").unwrap_or(2.0).clamp(1.0, 4.0) as usize;
+-    let side = ((num(c, "area").unwrap_or(40000.0) / n as f64).sqrt() / 1e3).clamp(0.03, 0.4);
++    let side = column_side(c, n).clamp(0.03, 0.4);
+     (n, mm(c, "lef").unwrap_or(2.0).clamp(0.3, 8.0), side)
+ }
+ 
+@@ -153,7 +153,7 @@ fn bracing_width(c: &CaseRow) -> f64 {
+ }
+ 
+ /// 🧱️ A box from `a` to `b` whose width runs along the unit vector `side` and whose depth along `(b - a) × side`.
+-fn beam(c: &CaseRow, at: At<'_>, tag: &str, (a, b, side): (P, P, P), size: (f64, f64), (role, binding, name, handles): (MaterialRole, &Option<UtilisationBinding>, LocalizedCopy, Vec<String>), out: &mut dyn Sink) -> EntityRef {
++fn beam(c: &CaseRow, at: At<'_>, tag: &str, (a, b, side): (P, P, P), (size, assumed): ((f64, f64), &[DimensionName]), (role, binding, name, handles): (MaterialRole, &Option<UtilisationBinding>, LocalizedCopy, Vec<String>), out: &mut dyn Sink) -> EntityRef {
+     let d = [0, 1, 2].map(|i| b[i] - a[i]);
+     let len = d.iter().map(|v| v * v).sum::<f64>().sqrt().max(1e-6);
+     let x = d.map(|v| v / len);
+@@ -162,7 +162,7 @@ fn beam(c: &CaseRow, at: At<'_>, tag: &str, (a, b, side): (P, P, P), size: (f64,
+     let (m, v) = (size.0.max(size.1) / 2.0, |p: P| Vec3::new(p[0], p[1], p[2]));
+     let geometry = Geometry::Solid(SolidGeometry { shape: SolidShape::Box { frame: Frame { origin: at(o[0], o[1], o[2]), x: v(x), y: v(side), z: v(n) }, size: Vec3::new(len, size.0, size.1) } });
+     let (lo, hi) = ([0, 1, 2].map(|i| a[i].min(b[i]) - m), [0, 1, 2].map(|i| a[i].max(b[i]) + m));
+-    place(c, plain(tag, geometry, role, binding, name, dims(len, size.0, size.1), handles), &[at(lo[0], lo[1], lo[2]), at(hi[0], hi[1], hi[2])], out)
++    place(c, plain(tag, geometry, role, binding, name, dims([len, size.0, size.1], assumed), handles), &[at(lo[0], lo[1], lo[2]), at(hi[0], hi[1], hi[2])], out)
+ }
+ 
+ /// 🛡️ A diaphragm: sheathing panels side by side with a nail line along every panel edge at the spacing s (a wall stands in the xz plane, a floor or roof lies flat; the sheathing thickness is a presentation constant).
+@@ -175,7 +175,7 @@ fn diaphragm(c: &CaseRow, at: At<'_>, binding: &Option<UtilisationBinding>, tag:
+     for i in 0..n {
+         let (lo, hi) = (i as f64 * b, (i + 1) as f64 * b);
+         let name = loc(&format!("Sheathing panel {} of {}", i + 1, c.label_en), &format!("Beplankungsplatte {} von {}", i + 1, c.label_de));
+-        kids.push(beam(c, at, &format!("panel{}", i + 1), (p(0.0, (lo + hi) / 2.0, SHEATHING / 2.0), p(l, (lo + hi) / 2.0, SHEATHING / 2.0), if flat { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }), (b, SHEATHING), (MaterialRole::Timber, binding, name, tag(&["b_i", "h", "n_panels", "l_dia"])), out));
++        kids.push(beam(c, at, &format!("panel{}", i + 1), (p(0.0, (lo + hi) / 2.0, SHEATHING / 2.0), p(l, (lo + hi) / 2.0, SHEATHING / 2.0), if flat { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }), ((b, SHEATHING), &[DimensionName::Thickness]), (MaterialRole::Timber, binding, name, tag(&["b_i", "h", "n_panels", "l_dia"])), out));
+         for edge in [lo + 0.02, hi - 0.02] {
+             nails.extend((0..line.drawn).map(|k| (0.05 + k as f64 * s, edge)));
+         }
+@@ -184,9 +184,9 @@ fn diaphragm(c: &CaseRow, at: At<'_>, binding: &Option<UtilisationBinding>, tag:
+     let (a0, c0) = nails.first().copied()?;
+     let offsets = nails.iter().map(|&(a, cc)| if flat { Vec3::new(0.0, cc - c0, -(a - a0)) } else { Vec3::new(0.0, -(a - a0), -(cc - c0)) }).collect();
+     let (from, to, far) = (p(a0, c0, -0.01), p(a0, c0, SHEATHING + 0.01), p(l, b * n as f64, SHEATHING));
+-    let text = format!("{} nails at s = {:.0} mm along the panel edges", count, s * 1e3);
++    let text = format!("{} nails at s = {:.0} mm{} along the panel edges", count, s * 1e3, assumed_words(positive(c, "s")).0);
+     let fastener = Geometry::Fastener(FastenerGeometry { kind: FastenerKind::Nail, axis: Segment3 { from: at(from[0], from[1], from[2]), to: at(to[0], to[1], to[2]) }, diameter: 0.003, head: HeadShape::None, pattern: Some(Pattern::Points { offsets }), hole_clearance: None });
+-    kids.push(place(c, plain("fastener-lines", fastener, MaterialRole::Bolt, binding, loc(&format!("Fastener lines of {}", c.label_en), &format!("Verbindungsmittellinien von {}", c.label_de)), LocalizedCopy::new(text, format!("{} Nägel im Abstand s = {:.0} mm entlang der Plattenränder", count, s * 1e3)), tag(&["s"])), &[at(0.0, 0.0, 0.0), at(far[0], far[1], far[2])], out));
++    kids.push(place(c, plain("fastener-lines", fastener, MaterialRole::Bolt, binding, loc(&format!("Fastener lines of {}", c.label_en), &format!("Verbindungsmittellinien von {}", c.label_de)), LocalizedCopy::new(text, format!("{} Nägel im Abstand s = {:.0} mm{} entlang der Plattenränder", count, s * 1e3, assumed_words(positive(c, "s")).1)), tag(&["s"])), &[at(0.0, 0.0, 0.0), at(far[0], far[1], far[2])], out));
+     Some((kids, if flat { SHEATHING } else { l }))
+ }
+ 
+@@ -201,12 +201,12 @@ fn truss(c: &CaseRow, at: At<'_>, binding: &Option<UtilisationBinding>, tag: Tag
+     for (k, &(a, b, chord)) in members.iter().enumerate() {
+         let (size, keys, en, de) = if chord { ((cb, ch), ["chord_b", "chord_h"], "Chord member", "Gurtstab") } else { ((wb, wh), ["web_b", "web_h"], "Web member", "Füllstab") };
+         let name = loc(&format!("{en} {} of {}", k + 1, c.label_en), &format!("{de} {} von {}", k + 1, c.label_de));
+-        kids.push(beam(c, at, &format!("member{}", k + 1), ([joints[a].0, cb / 2.0, joints[a].1], [joints[b].0, cb / 2.0, joints[b].1], [0.0, 1.0, 0.0]), size, (MaterialRole::Timber, binding, name, tag(&keys)), out));
++        kids.push(beam(c, at, &format!("member{}", k + 1), ([joints[a].0, cb / 2.0, joints[a].1], [joints[b].0, cb / 2.0, joints[b].1], [0.0, 1.0, 0.0]), (size, &missing(c, &[(keys[0], DimensionName::Width), (keys[1], DimensionName::Height)])), (MaterialRole::Timber, binding, name, tag(&keys)), out));
+     }
+     let pin = ch.min(cb).max(0.06);
+     for (k, &(x, z)) in joints.iter().enumerate() {
+         let name = loc(&format!("Joint pin {} of {}", k + 1, c.label_en), &format!("Knotenbolzen {} von {}", k + 1, c.label_de));
+-        kids.push(beam(c, at, &format!("joint{}", k + 1), ([x, -0.01, z], [x, cb + 0.01, z], [1.0, 0.0, 0.0]), (pin, pin), (MaterialRole::Bolt, binding, name, tag(&["span", "height", "bays"])), out));
++        kids.push(beam(c, at, &format!("joint{}", k + 1), ([x, -0.01, z], [x, cb + 0.01, z], [1.0, 0.0, 0.0]), ((pin, pin), &DimensionName::BOX), (MaterialRole::Bolt, binding, name, tag(&["span", "height", "bays"])), out));
+     }
+     Some((kids, height + ch))
+ }
+@@ -219,7 +219,7 @@ fn bracing(c: &CaseRow, at: At<'_>, binding: &Option<UtilisationBinding>, tag: T
+     let mut kids = Vec::new();
+     for i in 0..k {
+         let name = loc(&format!("Stabilised member {} of {}", i + 1, c.label_en), &format!("Ausgesteiftes Bauteil {} von {}", i + 1, c.label_de));
+-        kids.push(beam(c, at, &format!("member{}", i + 1), ([0.0, y(i), mh / 2.0], [l, y(i), mh / 2.0], [0.0, 1.0, 0.0]), (mb, mh), (MaterialRole::Timber, binding, name, tag(&["l_m", "n_braced", "spacing"])), out));
++        kids.push(beam(c, at, &format!("member{}", i + 1), ([0.0, y(i), mh / 2.0], [l, y(i), mh / 2.0], [0.0, 1.0, 0.0]), ((mb, mh), &missing(c, &[("member_b", DimensionName::Width), ("member_h", DimensionName::Height)])), (MaterialRole::Timber, binding, name, tag(&["l_m", "n_braced", "spacing"])), out));
+     }
+     let named = |n: &str| (MaterialRole::Neutral, binding, loc(&format!("Bracing member {n} of {}", c.label_en), &format!("Aussteifungsstab {n} von {}", c.label_de)), tag(&["brace_b", "brace_h", "n_d"]));
+     let mut bars: Vec<(String, P, P, P, (f64, f64))> = (0..k).map(|i| (format!("force{}", i + 1), [-(l / 4.0).min(0.5), y(i), mh / 2.0], [0.0, y(i), mh / 2.0], [0.0, 0.0, 1.0], (0.03, 0.03))).collect();
+@@ -230,7 +230,7 @@ fn bracing(c: &CaseRow, at: At<'_>, binding: &Option<UtilisationBinding>, tag: T
+         _ => {}
+     }
+     for (name, a, b, side, size) in bars {
+-        kids.push(beam(c, at, &name, (a, b, side), size, named(&name), out));
++        kids.push(beam(c, at, &name, (a, b, side), (size, &missing_of_brace(c, &name)), named(&name), out));
+     }
+     Some((kids, mh + bh))
+ }
+@@ -246,7 +246,7 @@ fn jointed(c: &CaseRow, g: &Geo, at: At<'_>, binding: &Option<UtilisationBinding
+     for (n, s) in stack.iter().enumerate() {
+         let (ka, kh) = (format!("a{}", s.index), format!("h{}", s.index));
+         let name = loc(&format!("Part {} of {}", s.index, c.label_en), &format!("Teil {} von {}", s.index, c.label_de));
+-        kids.push(place(c, plain(&format!("part{}", s.index), boxed(at, g.len / 2.0, wide / 2.0, z, Vec3::new(g.len, s.w, s.h)), s.role(), binding, name, sized([g.entered[0], s.w, s.h], [g.len, s.w, s.h]), tag(&[&ka, &kh, "l"])), &[at(0.0, 0.0, z), at(g.len, wide, z + s.h)], out));
++        kids.push(place(c, plain(&format!("part{}", s.index), boxed(at, g.len / 2.0, wide / 2.0, z, Vec3::new(g.len, s.w, s.h)), s.role(), binding, name, sized([g.entered[0], s.w, s.h], [g.len, s.w, s.h], &missing(c, &[("l", DimensionName::Length)])), tag(&[&ka, &kh, "l"])), &[at(0.0, 0.0, z), at(g.len, wide, z + s.h)], out));
+         z += s.h;
+         if let Some(next) = stack.get(n + 1) {
+             let owner = if s.index == 2 { next } else { s };
+@@ -279,7 +279,7 @@ fn spaced_column(c: &CaseRow, at: At<'_>, binding: &Option<UtilisationBinding>,
+     let pitch = 2.0 * side;
+     let mut kids = Vec::new();
+     for j in 0..n {
+-        kids.push(place(c, plain(&format!("part{}", j + 1), boxed(at, j as f64 * pitch + side / 2.0, side / 2.0, 0.0, Vec3::new(side, side, height)), MaterialRole::Timber, binding, loc(&format!("Column part {} of {}", j + 1, c.label_en), &format!("Stabteil {} von {}", j + 1, c.label_de)), sized([side, side, stated(mm(c, "lef"), height)], [side, side, height]), tag(&["lef", "n_parts"])), &[at(j as f64 * pitch, 0.0, 0.0), at(j as f64 * pitch + side, side, height)], out));
++        kids.push(place(c, plain(&format!("part{}", j + 1), boxed(at, j as f64 * pitch + side / 2.0, side / 2.0, 0.0, Vec3::new(side, side, height)), MaterialRole::Timber, binding, loc(&format!("Column part {} of {}", j + 1, c.label_en), &format!("Stabteil {} von {}", j + 1, c.label_de)), sized([column_side(c, n), column_side(c, n), stated(mm(c, "lef"), height)], [side, side, height], &missing(c, &[("area", DimensionName::Length), ("area", DimensionName::Width), ("lef", DimensionName::Height)])), tag(&["lef", "n_parts"])), &[at(j as f64 * pitch, 0.0, 0.0), at(j as f64 * pitch + side, side, height)], out));
+     }
+     let (spacing, levels, _) = spacer_levels(c, height);
+     let pack = (0.5 * side).max(0.04);
+@@ -287,7 +287,7 @@ fn spaced_column(c: &CaseRow, at: At<'_>, binding: &Option<UtilisationBinding>,
+         let z = (level as f64 * spacing).min(height - pack);
+         for j in 0..n.saturating_sub(1) {
+             let x = j as f64 * pitch + side + side / 2.0;
+-            kids.push(place(c, plain(&format!("spacer{j}-{level}"), boxed(at, x, side / 2.0, z, Vec3::new(side, side, pack)), MaterialRole::Neutral, binding, loc(&format!("Spacer block of {}", c.label_en), &format!("Distanzholz von {}", c.label_de)), dims(side, side, pack), tag(&["l1"])), &[at(x - side / 2.0, 0.0, z), at(x + side / 2.0, side, z + pack)], out));
++            kids.push(place(c, plain(&format!("spacer{j}-{level}"), boxed(at, x, side / 2.0, z, Vec3::new(side, side, pack)), MaterialRole::Neutral, binding, loc(&format!("Spacer block of {}", c.label_en), &format!("Distanzholz von {}", c.label_de)), dims([side, side, pack], &DimensionName::BOX), tag(&["l1"])), &[at(x - side / 2.0, 0.0, z), at(x + side / 2.0, side, z + pack)], out));
+         }
+     }
+     (kids, height)
+@@ -299,7 +299,7 @@ fn fatigue(c: &CaseRow, at: At<'_>, binding: &Option<UtilisationBinding>, out: &
+         return None;
+     }
+     let (len, width, depth) = GIRDER;
+-    let mut kids = vec![place(c, plain("girder", boxed(at, len / 2.0, width / 2.0, 0.0, Vec3::new(len, width, depth)), MaterialRole::Timber, binding, loc(&format!("Girder of {}", c.label_en), &format!("Träger von {}", c.label_de)), dims(len, width, depth), Vec::new()), &[at(0.0, 0.0, 0.0), at(len, width, depth)], out)];
++    let mut kids = vec![place(c, plain("girder", boxed(at, len / 2.0, width / 2.0, 0.0, Vec3::new(len, width, depth)), MaterialRole::Timber, binding, loc(&format!("Girder of {}", c.label_en), &format!("Träger von {}", c.label_de)), dims([len, width, depth], &DimensionName::BOX), Vec::new()), &[at(0.0, 0.0, 0.0), at(len, width, depth)], out)];
+     let mut top = depth + DAMAGE_UNIT;
+     for (j, (k, ds, n)) in list.iter().enumerate() {
+         let d = damage_of(c, *ds, *n)?;
+@@ -318,14 +318,14 @@ fn deck(c: &CaseRow, at: At<'_>, binding: &Option<UtilisationBinding>, tag: Tag<
+     let count = laminations(c, width).1;
+     let layers = (0..count).map(|i| GrainLayer { thickness: width / count as f64, role: MaterialRole::Timber, grain: 0.0, label: loc(&format!("Lamination {}", i + 1), &format!("Brettlage {}", i + 1)) }).collect();
+     let frame = Frame { origin: at(len / 2.0, width, depth / 2.0), x: Vec3::X, y: Vec3::Z, z: Vec3::new(0.0, -1.0, 0.0) };
+-    let mut kids = vec![place(c, plain("laminations", Geometry::Solid(SolidGeometry { shape: SolidShape::Laminate { frame, footprint: rect(len, depth), layers } }), MaterialRole::Timber, &binding_of(input.report, &c.id, "en1995.t-122.prestress_min"), loc(&format!("Laminations of {}", c.label_en), &format!("Brettlagen von {}", c.label_de)), sized(entered_deck(c, [len, width, depth]), [len, width, depth]), tag(&["span_m", "deck_width_m", "deck_depth"])), &[at(0.0, 0.0, 0.0), at(len, width, depth)], out)];
+-    let side = (num(c, "plate_a").unwrap_or(10000.0).sqrt() / 1e3).clamp(0.04, 0.6);
++    let mut kids = vec![place(c, plain("laminations", Geometry::Solid(SolidGeometry { shape: SolidShape::Laminate { frame, footprint: rect(len, depth), layers } }), MaterialRole::Timber, &binding_of(input.report, &c.id, "en1995.t-122.prestress_min"), loc(&format!("Laminations of {}", c.label_en), &format!("Brettlagen von {}", c.label_de)), sized(entered_deck(c, [len, width, depth]), [len, width, depth], &missing(c, &[("span_m", DimensionName::Length), ("deck_width_m", DimensionName::Width), ("deck_depth", DimensionName::Height)])), tag(&["span_m", "deck_width_m", "deck_depth"])), &[at(0.0, 0.0, 0.0), at(len, width, depth)], out)];
++    let side = plate_side(c).clamp(0.04, 0.6);
+     let bar_d = mm(c, "bar_d").unwrap_or(0.02).clamp(0.005, 0.1);
+     for (i, x) in bars(c, len).positions().enumerate() {
+         let (from, to) = (at(x, -0.05, depth / 2.0), at(x, width + 0.05, depth / 2.0));
+         kids.push(place(c, plain(&format!("bar{i}"), Geometry::Fastener(FastenerGeometry { kind: FastenerKind::Dowel, axis: Segment3 { from: from.clone(), to: to.clone() }, diameter: bar_d, head: HeadShape::None, pattern: None, hole_clearance: None }), MaterialRole::Bolt, &binding_of(input.report, &c.id, "en1995.t-122.bar_force"), loc(&format!("Prestress bar {} of {}", i + 1, c.label_en), &format!("Spannstab {} von {}", i + 1, c.label_de)), loc("prestress bar", "Spannstab"), tag(&["bar_spacing"])), &[from, to], out));
+         for (side_y, label) in [(-0.06, "a"), (width + 0.06, "b")] {
+-            kids.push(place(c, Part { appearance: Some(tinted((90, 90, 100), 1.0, StyleState::Normal)), ..plain(&format!("plate{i}{label}"), boxed(at, x, side_y, depth / 2.0 - side / 2.0, Vec3::new(side, 0.02, side)), MaterialRole::Neutral, &binding_of(input.report, &c.id, "en1995.t-122.plate_bearing"), loc("Anchor plate", "Ankerplatte"), dims(side, 0.02, side), Vec::new()) }, &[at(x - side / 2.0, side_y, 0.0), at(x + side / 2.0, side_y, depth)], out));
++            kids.push(place(c, Part { appearance: Some(tinted((90, 90, 100), 1.0, StyleState::Normal)), ..plain(&format!("plate{i}{label}"), boxed(at, x, side_y, depth / 2.0 - side / 2.0, Vec3::new(side, 0.02, side)), MaterialRole::Neutral, &binding_of(input.report, &c.id, "en1995.t-122.plate_bearing"), loc("Anchor plate", "Ankerplatte"), sized([plate_side(c), 0.02, plate_side(c)], [side, 0.02, side], &missing(c, &[("plate_a", DimensionName::Length), ("", DimensionName::Thickness), ("plate_a", DimensionName::Height)])), Vec::new()) }, &[at(x - side / 2.0, side_y, 0.0), at(x + side / 2.0, side_y, depth)], out));
+         }
+     }
+     if let (Some(wheel), Some(contact)) = (num(c, "wheel_n"), mm(c, "contact_mm").filter(|a| *a > 0.0)) {
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\261\357\270\217entities/\360\237\247\251\357\270\217cases/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\261\357\270\217entities/\360\237\247\251\357\270\217cases/\360\237\246\200\357\270\217.rs"
+index a455f78..833159e 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\261\357\270\217entities/\360\237\247\251\357\270\217cases/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\261\357\270\217entities/\360\237\247\251\357\270\217cases/\360\237\246\200\357\270\217.rs"
+@@ -4,8 +4,8 @@ use super::facts;
+ use super::kit::{band, Span2, FIRE_LAYERS, FIRE_MINUTES, FRONT_RGB, FRONT_THICKNESS, LAYER_FIRE, LAYER_MEMBERS};
+ use super::model::{CaseRow, TrussKind};
+ use super::norm;
+-use super::rows::{bars, cached_mode, entered_deck, interface_row, laminations, left_out, lies_flat, nail_line, persons, product_of, spacer_levels, Drawn, special::jointed_parts};
+-use super::scene::projection_kit::design_case::forms::{self, size_text, stated, Assembly, Char, CharPart, Extras, Follow, Grip, GripKind, Mode, ModeGrid, Note, PinKind, Pins, Size, SizeUnit, Sub, SubShape};
++use super::rows::{assumed_words, bars, cached_mode, column_side, entered_deck, interface_row, laminations, left_out, lies_flat, missing, missing_of_brace, nail_line, persons, plate_side, positive, product_of, spacer_levels, Drawn, special::jointed_parts};
++use super::scene::projection_kit::design_case::forms::{self, size_text, stated, Assembly, Char, CharPart, DimensionName, Extras, Follow, Grip, GripKind, Mode, ModeGrid, Note, PinKind, Pins, Size, SizeUnit, Sub, SubShape};
+ use super::scene::{MaterialRole, Polygon2, QuantityKind};
+ use super::schema::checks::timber as t;
+ 
+@@ -42,10 +42,6 @@ fn same(text: String) -> Text {
+     (text.clone(), text)
+ }
+ 
+-fn dims(w: f64, d: f64, t: f64) -> Text {
+-    size_text([w, d, t], [w, d, t], SizeUnit::Millimetre)
+-}
+-
+ fn named(en: &str, de: &str, c: &CaseRow) -> Text {
+     (format!("{en} of {}", c.label_en), format!("{de} von {}", c.label_de))
+ }
+@@ -71,24 +67,19 @@ fn tint(mut sub: Sub, rgb: (u8, u8, u8), opacity: f64) -> Sub {
+     sub
+ }
+ 
+-/// 🧱️ A box standing on the plan point `(x, y)` at height `z`.
+-fn boxed(tag: &str, name: Text, role: MaterialRole, (x, y, z): (f64, f64, f64), size: P) -> Sub {
+-    part(tag, name, dims(size[0], size[1], size[2]), role, [x, y, z], SubShape::Box { size })
+-}
+-
+-/// 🧱️ [`boxed`] with the text of the entered size, for a part whose drawn size is limited.
+-fn limited(tag: &str, name: Text, role: MaterialRole, at: (f64, f64, f64), size: P, entered: P) -> Sub {
+-    Sub { detail: size_text(entered, size, SizeUnit::Millimetre), ..boxed(tag, name, role, at, size) }
++/// 🧱️ A box standing on the plan point `(x, y)` at height `z`, with the text of its entered size and the names of its assumed dimensions.
++fn boxed(tag: &str, name: Text, role: MaterialRole, (x, y, z): (f64, f64, f64), size: P, (entered, assumed): (P, &[DimensionName])) -> Sub {
++    part(tag, name, size_text(entered, size, assumed, SizeUnit::Millimetre), role, [x, y, z], SubShape::Box { size })
+ }
+ 
+ /// 🧱️ A box from `a` to `b` whose width runs along the unit vector `side` and whose depth along `(b - a) × side`.
+-fn beam(tag: &str, (a, b, side): (P, P, P), size: (f64, f64), role: MaterialRole, name: Text) -> Sub {
++fn beam(tag: &str, (a, b, side): (P, P, P), (size, assumed): ((f64, f64), &[DimensionName]), role: MaterialRole, name: Text) -> Sub {
+     let d = [0, 1, 2].map(|i| b[i] - a[i]);
+     let len = d.iter().map(|v| v * v).sum::<f64>().sqrt().max(1e-6);
+     let x = d.map(|v| v / len);
+     let n = [x[1] * side[2] - x[2] * side[1], x[2] * side[0] - x[0] * side[2], x[0] * side[1] - x[1] * side[0]];
+     let at = [0, 1, 2].map(|i| (a[i] + b[i]) / 2.0 - n[i] * size.1 / 2.0);
+-    Sub { axes: Some([x, side, n]), ..part(tag, name, dims(len, size.0, size.1), role, at, SubShape::Box { size: [len, size.0, size.1] }) }
++    Sub { axes: Some([x, side, n]), ..part(tag, name, size_text([len, size.0, size.1], [len, size.0, size.1], assumed, SizeUnit::Millimetre), role, at, SubShape::Box { size: [len, size.0, size.1] }) }
+ }
+ 
+ /// 🧩️ The sub-forms of an assembly drawn from the corner of its footprint, before they are centred.
+@@ -290,7 +281,7 @@ fn jointed(c: &CaseRow, size: Size) -> Option<Extras> {
+     let mut draft = Draft::new((len, wide));
+     let (mut z, mut interfaces) = (0.0, Vec::new());
+     for (n, s) in stack.iter().enumerate() {
+-        draft.subs.push(limited(&format!("part{}", s.index), named(&format!("Part {}", s.index), &format!("Teil {}", s.index), c), s.role(), (len / 2.0, wide / 2.0, z), [len, s.w, s.h], [stated(mm(c, "l"), len), s.w, s.h]));
++        draft.subs.push(boxed(&format!("part{}", s.index), named(&format!("Part {}", s.index), &format!("Teil {}", s.index), c), s.role(), (len / 2.0, wide / 2.0, z), [len, s.w, s.h], ([stated(mm(c, "l"), len), s.w, s.h], &missing(c, &[("l", DimensionName::Length)]))));
+         draft.lift(&format!("h{}", s.index), &format!("h{}", s.index), [len / 2.0, wide / 2.0, z + s.h]);
+         let (h_mm, i_unit) = (s.h * 1e3, s.h.powi(3) * 1e9 / 12.0);
+         let follow = Follow { key: format!("i{}", s.index), base: s.w * 1e3 * i_unit, k: 2e3 * i_unit, step: 1e4 };
+@@ -325,11 +316,11 @@ fn jointed(c: &CaseRow, size: Size) -> Option<Extras> {
+ /// 🏛️ The spaced column T-93: `n_parts` posts side by side with a spacer block at every spacing.
+ fn spaced_column(c: &CaseRow, size: Size) -> Extras {
+     let n = num(c, "n_parts").unwrap_or(2.0).clamp(1.0, 4.0) as usize;
+-    let side = ((num(c, "area").unwrap_or(40000.0) / n as f64).sqrt() / 1e3).clamp(0.03, 0.4);
++    let side = column_side(c, n).clamp(0.03, 0.4);
+     let (height, pitch) = (size.h, 2.0 * side);
+     let mut draft = Draft::new((n as f64 * side + (n - 1) as f64 * side, side));
+     for j in 0..n {
+-        draft.subs.push(limited(&format!("part{}", j + 1), named(&format!("Column part {}", j + 1), &format!("Stabteil {}", j + 1), c), MaterialRole::Timber, (j as f64 * pitch + side / 2.0, side / 2.0, 0.0), [side, side, height], [side, side, stated(mm(c, "lef"), height)]));
++        draft.subs.push(boxed(&format!("part{}", j + 1), named(&format!("Column part {}", j + 1), &format!("Stabteil {}", j + 1), c), MaterialRole::Timber, (j as f64 * pitch + side / 2.0, side / 2.0, 0.0), [side, side, height], ([column_side(c, n), column_side(c, n), stated(mm(c, "lef"), height)], &missing(c, &[("area", DimensionName::Length), ("area", DimensionName::Width), ("lef", DimensionName::Height)]))));
+     }
+     let (spacing, levels, _) = spacer_levels(c, height);
+     let pack = (0.5 * side).max(0.04);
+@@ -339,7 +330,7 @@ fn spaced_column(c: &CaseRow, size: Size) -> Extras {
+     for level in 0..levels {
+         let z = (level as f64 * spacing).min(height - pack);
+         for j in 0..n.saturating_sub(1) {
+-            draft.subs.push(boxed(&format!("spacer{j}-{level}"), named("Spacer block", "Distanzholz", c), MaterialRole::Neutral, (j as f64 * pitch + side + side / 2.0, side / 2.0, z), [side, side, pack]));
++            draft.subs.push(boxed(&format!("spacer{j}-{level}"), named("Spacer block", "Distanzholz", c), MaterialRole::Neutral, (j as f64 * pitch + side + side / 2.0, side / 2.0, z), [side, side, pack], ([side, side, pack], &DimensionName::BOX)));
+         }
+     }
+     draft.top = height;
+@@ -362,7 +353,7 @@ fn diaphragm(c: &CaseRow) -> Option<Extras> {
+     for i in 0..n {
+         let (lo, hi) = (i as f64 * b, (i + 1) as f64 * b);
+         let side = if flat { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] };
+-        draft.subs.push(beam(&format!("panel{}", i + 1), (p(0.0, (lo + hi) / 2.0, SHEATHING / 2.0), p(l, (lo + hi) / 2.0, SHEATHING / 2.0), side), (b, SHEATHING), MaterialRole::Timber, named(&format!("Sheathing panel {}", i + 1), &format!("Beplankungsplatte {}", i + 1), c)));
++        draft.subs.push(beam(&format!("panel{}", i + 1), (p(0.0, (lo + hi) / 2.0, SHEATHING / 2.0), p(l, (lo + hi) / 2.0, SHEATHING / 2.0), side), ((b, SHEATHING), &[DimensionName::Thickness]), MaterialRole::Timber, named(&format!("Sheathing panel {}", i + 1), &format!("Beplankungsplatte {}", i + 1), c)));
+         for edge in [lo + 0.02, hi - 0.02] {
+             nails.extend((0..line.drawn).map(|k| (0.05 + k as f64 * s, edge)));
+         }
+@@ -371,7 +362,7 @@ fn diaphragm(c: &CaseRow) -> Option<Extras> {
+     let (a0, c0) = nails.first().copied()?;
+     let offsets = nails.iter().map(|&(a, cc)| if flat { [0.0, cc - c0, -(a - a0)] } else { [0.0, -(a - a0), -(cc - c0)] }).collect();
+     let (from, to) = (p(a0, c0, -0.01), p(a0, c0, SHEATHING + 0.01));
+-    let text = (format!("{} nails at s = {:.0} mm along the panel edges", count, s * 1e3), format!("{} Nägel im Abstand s = {:.0} mm entlang der Plattenränder", count, s * 1e3));
++    let text = (format!("{} nails at s = {:.0} mm{} along the panel edges", count, s * 1e3, assumed_words(positive(c, "s")).0), format!("{} Nägel im Abstand s = {:.0} mm{} entlang der Plattenränder", count, s * 1e3, assumed_words(positive(c, "s")).1));
+     draft.subs.push(part("fastener-lines", named("Fastener lines", "Verbindungsmittellinien", c), text, MaterialRole::Bolt, from, SubShape::Pins { kind: PinKind::Nail, diameter: 0.003, to: [0, 1, 2].map(|i| to[i] - from[i]), pattern: Pins::Points(offsets) }));
+     draft.top = if flat { SHEATHING } else { l };
+     draft.drag("s", "s", 1.0, GripKind::Spacing, if flat { X } else { Z }, p(0.05 + s, 0.02, SHEATHING));
+@@ -390,12 +381,12 @@ fn truss(c: &CaseRow) -> Option<Extras> {
+     let ((cb, ch), (wb, wh)) = ((mm(c, "chord_b").unwrap_or(0.1), mm(c, "chord_h").unwrap_or(0.2)), (mm(c, "web_b").unwrap_or(0.08), mm(c, "web_h").unwrap_or(0.12)));
+     let mut draft = Draft::new((span, cb));
+     for (k, &(a, b, chord)) in members.iter().enumerate() {
+-        let (size, en, de) = if chord { ((cb, ch), "Chord member", "Gurtstab") } else { ((wb, wh), "Web member", "Füllstab") };
+-        draft.subs.push(beam(&format!("member{}", k + 1), ([joints[a].0, cb / 2.0, joints[a].1], [joints[b].0, cb / 2.0, joints[b].1], [0.0, 1.0, 0.0]), size, MaterialRole::Timber, named(&format!("{en} {}", k + 1), &format!("{de} {}", k + 1), c)));
++        let (size, keys, en, de) = if chord { ((cb, ch), ["chord_b", "chord_h"], "Chord member", "Gurtstab") } else { ((wb, wh), ["web_b", "web_h"], "Web member", "Füllstab") };
++        draft.subs.push(beam(&format!("member{}", k + 1), ([joints[a].0, cb / 2.0, joints[a].1], [joints[b].0, cb / 2.0, joints[b].1], [0.0, 1.0, 0.0]), (size, &missing(c, &[(keys[0], DimensionName::Width), (keys[1], DimensionName::Height)])), MaterialRole::Timber, named(&format!("{en} {}", k + 1), &format!("{de} {}", k + 1), c)));
+     }
+     let pin = ch.min(cb).max(0.06);
+     for (k, &(x, z)) in joints.iter().enumerate() {
+-        draft.subs.push(beam(&format!("joint{}", k + 1), ([x, -0.01, z], [x, cb + 0.01, z], [1.0, 0.0, 0.0]), (pin, pin), MaterialRole::Bolt, named(&format!("Joint pin {}", k + 1), &format!("Knotenbolzen {}", k + 1), c)));
++        draft.subs.push(beam(&format!("joint{}", k + 1), ([x, -0.01, z], [x, cb + 0.01, z], [1.0, 0.0, 0.0]), ((pin, pin), &DimensionName::BOX), MaterialRole::Bolt, named(&format!("Joint pin {}", k + 1), &format!("Knotenbolzen {}", k + 1), c)));
+     }
+     draft.top = height + ch;
+     draft.lift("span", "span", [span, cb / 2.0, 0.0]);
+@@ -418,7 +409,7 @@ fn bracing(c: &CaseRow) -> Option<Extras> {
+     let (y, z) = (|i: usize| i as f64 * sp + mb / 2.0, mh + bh / 2.0);
+     let mut draft = Draft::new((l, (k as f64 - 1.0) * sp + mb));
+     for i in 0..k {
+-        draft.subs.push(beam(&format!("member{}", i + 1), ([0.0, y(i), mh / 2.0], [l, y(i), mh / 2.0], [0.0, 1.0, 0.0]), (mb, mh), MaterialRole::Timber, named(&format!("Stabilised member {}", i + 1), &format!("Ausgesteiftes Bauteil {}", i + 1), c)));
++        draft.subs.push(beam(&format!("member{}", i + 1), ([0.0, y(i), mh / 2.0], [l, y(i), mh / 2.0], [0.0, 1.0, 0.0]), ((mb, mh), &missing(c, &[("member_b", DimensionName::Width), ("member_h", DimensionName::Height)])), MaterialRole::Timber, named(&format!("Stabilised member {}", i + 1), &format!("Ausgesteiftes Bauteil {}", i + 1), c)));
+     }
+     let mut bars: Vec<(String, P, P, P, (f64, f64))> = (0..k).map(|i| (format!("force{}", i + 1), [-(l / 4.0).min(0.5), y(i), mh / 2.0], [0.0, y(i), mh / 2.0], [0.0, 0.0, 1.0], (0.03, 0.03))).collect();
+     match word(c, "kind") {
+@@ -428,7 +419,7 @@ fn bracing(c: &CaseRow) -> Option<Extras> {
+         _ => {}
+     }
+     for (name, a, b, side, size) in bars {
+-        draft.subs.push(beam(&name, (a, b, side), size, MaterialRole::Neutral, named(&format!("Bracing member {name}"), &format!("Aussteifungsstab {name}"), c)));
++        draft.subs.push(beam(&name, (a, b, side), (size, &missing_of_brace(c, &name)), MaterialRole::Neutral, named(&format!("Bracing member {name}"), &format!("Aussteifungsstab {name}"), c)));
+     }
+     draft.top = mh + bh;
+     draft.count("n_braced", "n_braced", (1.0, 24.0), [l / 2.0, y(k - 1) + mb, mh / 2.0]);
+@@ -447,7 +438,7 @@ fn fatigue(c: &CaseRow) -> Option<Extras> {
+     let (len, width, depth) = GIRDER;
+     let (a, b, cut, years) = (num(c, "sn_a")?, num(c, "sn_b")?, num(c, "ds_cut")?, num(c, "years")?);
+     let mut draft = Draft::new((len, width));
+-    draft.subs.push(boxed("girder", named("Girder", "Träger", c), MaterialRole::Timber, (len / 2.0, width / 2.0, 0.0), [len, width, depth]));
++    draft.subs.push(boxed("girder", named("Girder", "Träger", c), MaterialRole::Timber, (len / 2.0, width / 2.0, 0.0), [len, width, depth], ([len, width, depth], &DimensionName::BOX)));
+     let mut top = depth + DAMAGE_UNIT;
+     let mut tallest: Option<(f64, f64)> = None;
+     for (j, (k, ds, n)) in list.iter().enumerate() {
+@@ -482,15 +473,15 @@ fn deck(c: &CaseRow, size: Size) -> Extras {
+     let mut draft = Draft::new((width, len));
+     let plies = vec![(width / count as f64, true); count];
+     let [span, across, deep] = entered_deck(c, [len, width, depth]);
+-    let lamination = Sub { axes: Some([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]]), ..part("", named("Laminations", "Brettlagen", c), size_text([across, span, deep], [width, len, depth], SizeUnit::Millimetre), MaterialRole::Timber, [0.0, len / 2.0, depth / 2.0], SubShape::Laminate { length: len, width: depth, plies }) };
++    let lamination = Sub { axes: Some([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]]), ..part("", named("Laminations", "Brettlagen", c), size_text([across, span, deep], [width, len, depth], &missing(c, &[("deck_width_m", DimensionName::Width), ("span_m", DimensionName::Length), ("deck_depth", DimensionName::Height)]), SizeUnit::Millimetre), MaterialRole::Timber, [0.0, len / 2.0, depth / 2.0], SubShape::Laminate { length: len, width: depth, plies }) };
+     draft.subs.push(lamination);
+     let row = bars(c, len);
+     let spacing = row.spacing;
+-    let side = (num(c, "plate_a").unwrap_or(10000.0).sqrt() / 1e3).clamp(0.04, 0.3);
++    let side = plate_side(c).clamp(0.04, 0.3);
+     for (i, y) in row.positions().enumerate() {
+         draft.subs.push(part(&format!("bar{i}"), named(&format!("Prestress bar {}", i + 1), &format!("Spannstab {}", i + 1), c), ("prestress bar".into(), "Spannstab".into()), MaterialRole::Bolt, [-0.05, y, depth / 2.0], SubShape::Pins { kind: PinKind::Dowel, diameter: 0.02, to: [width + 0.1, 0.0, 0.0], pattern: Pins::Points(vec![[0.0, 0.0, 0.0]]) }));
+         for (x, label) in [(-0.06, "a"), (width + 0.06, "b")] {
+-            draft.subs.push(tint(boxed(&format!("plate{i}{label}"), ("Anchor plate".into(), "Ankerplatte".into()), MaterialRole::Neutral, (x, y, depth / 2.0 - side / 2.0), [0.02, side, side]), (90, 90, 100), 1.0));
++            draft.subs.push(tint(boxed(&format!("plate{i}{label}"), ("Anchor plate".into(), "Ankerplatte".into()), MaterialRole::Neutral, (x, y, depth / 2.0 - side / 2.0), [0.02, side, side], ([0.02, plate_side(c), plate_side(c)], &missing(c, &[("", DimensionName::Thickness), ("plate_a", DimensionName::Length), ("plate_a", DimensionName::Height)]))), (90, 90, 100), 1.0));
+         }
+     }
+     draft.lift("deck_depth", "deck_depth", [width / 2.0, len / 2.0, depth]);

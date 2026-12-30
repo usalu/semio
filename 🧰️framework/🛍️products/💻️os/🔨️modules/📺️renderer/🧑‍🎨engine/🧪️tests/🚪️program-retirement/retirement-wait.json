@@ -1,0 +1,10 @@
+[
+  {
+    "cause": "timeout",
+    "expected": "program-retirement.timeout"
+  },
+  {
+    "cause": "cancel",
+    "expected": "program-retirement.cancelled"
+  }
+]

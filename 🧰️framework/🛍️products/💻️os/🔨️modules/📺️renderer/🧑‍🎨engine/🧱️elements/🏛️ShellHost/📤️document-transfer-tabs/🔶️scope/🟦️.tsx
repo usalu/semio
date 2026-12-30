@@ -96,11 +96,12 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       breadcrumb: spawned.breadcrumb ?? [],
     }));
   /** 📂️ Shows the program of a document the user opened ({@link openedProgramPublicationV1}): a host focuses it as a tab; a standalone program host adopts it as its one program through the session switch, which persists and retires the predecessor, so every window of the layout follows the opened document. The predecessor's uncommitted edits are checkpointed first, while it still owns the canvas: the check-in that runs once the session changed would address the program that replaced it and be refused. `false` when it could not be shown. */
-  const publishOpenedProgram = async (opened: Readonly<{ handle: PluginWasmHandle; app: AppDefinition; instanceId: number; label: string | undefined; breadcrumb: readonly string[] | undefined }>, task: Readonly<{ signal: AbortSignal; progress: (completed: number, total: number | null) => void }>, current: () => boolean): Promise<boolean> => {
+  const publishOpenedProgram = async (opened: Readonly<{ handle: PluginWasmHandle; app: AppDefinition; instanceId: number; label: string | undefined; breadcrumb: readonly string[] | undefined }>, task: Readonly<{ signal: AbortSignal; progress: (completed: number, total: number | null) => void }>, current: () => boolean, adopted?: () => void): Promise<boolean> => {
     const primary = core.sessionRef.current;
     const publication = openedProgramPublicationV1(hostMode, primary === null ? null : { pluginId: primary.pluginId, appId: primary.app.id, instanceId: primary.instanceId }, { pluginId: opened.handle.pluginId, appId: opened.app.id, instanceId: opened.instanceId });
-    if (publication === "focus-tab") return focusSpawnedProgram({ pluginId: opened.handle.pluginId, appId: opened.app.id, instanceId: opened.instanceId, label: opened.label, breadcrumb: opened.breadcrumb });
-    if (publication === "already-primary") return true;
+    if (!current() || task.signal.aborted) return false;
+    if (publication === "focus-tab") { const focused = focusSpawnedProgram({ pluginId: opened.handle.pluginId, appId: opened.app.id, instanceId: opened.instanceId, label: opened.label, breadcrumb: opened.breadcrumb }); if (focused) adopted?.(); return focused; }
+    if (publication === "already-primary") { adopted?.(); return true; }
     if (primary !== null && shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"), core.localDataDir)) {
       await runAfterGestureLanesV1(core.scope.rootRef, async () => {});
       await quiesceSessionWorkV1(() => core.sessionWorkRef.current.pending(primary.pluginId, primary.instanceId));
@@ -117,7 +118,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       await core.adoptPreparedPrimarySession(opened.app.id, {
         handle: opened.handle, instanceId: opened.instanceId, current: () => current() && !task.signal.aborted,
         retirement: { signal: task.signal, persist: (owner, signal) => persistProgramDocument(owner, { signal, progress: task.progress }) },
-        onPublished: () => { published = true; },
+        onPublished: () => { published = true; adopted?.(); },
       });
       if (published) core.dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: EMPTY_EXAMPLE_ID });
     } catch (error) {
@@ -174,7 +175,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     return handle === undefined ? null : { target, handle };
   };
   /** 📤️ Export Document: the focused program's archive, written as one `.semio-archive` file. */
-  const exportDocumentArchive = async (retried?: NonNullable<ReturnType<typeof documentTransferTarget>>, limit?: Readonly<{ maximumBytes: number; revision: bigint; current: () => Promise<boolean>; alive: () => boolean }>): Promise<SupersedeSaveV1> => {
+  const exportDocumentArchive = async (retried?: NonNullable<ReturnType<typeof documentTransferTarget>> & Readonly<{ signal?: AbortSignal }>, limit?: Readonly<{ maximumBytes: number; revision: bigint; current: () => Promise<boolean>; alive: () => boolean }>): Promise<SupersedeSaveV1> => {
     const owned = retried ?? documentTransferTarget();
     if (owned === null) {
       notifyDocumentTransfer("no-document", "", "info");
@@ -182,6 +183,9 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     }
     const file = documentArchiveFileNameV1(owned.target.app.id, new Date());
     const task = trackDocumentTransfer(file, owned.target.pluginId, "documentExport");
+    const cancel = (): void => task.cancel();
+    retried?.signal?.addEventListener("abort", cancel, { once: true });
+    if (retried?.signal?.aborted) task.cancel();
     const again: DocumentTransferDetailV1 = {
       available: () => successorOf(owned.handle, owned.target) !== null,
       retry: () => {
@@ -248,6 +252,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       notifyDocumentTransfer(error instanceof PortableArchiveReadbackErrorV1 ? "export-beyond-reader" : documentExportFailureNoticeV1(error), file, "error", again);
       return "failed";
     } finally {
+      retried?.signal?.removeEventListener("abort", cancel);
       task.finish();
     }
   };
@@ -273,7 +278,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
             else await entry.persistence.published(false);
           },
           wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
-          saveFile: async () => (await exportDocumentArchive(owned)) === "saved",
+          saveFile: async (signal) => (await exportDocumentArchive({ ...owned, signal })) === "saved",
         });
       }
       return captureSupersedeTargetV1({
@@ -293,6 +298,11 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
   const importDocumentArchive = async (): Promise<void> => {
     const owned = documentTransferTarget();
     if (owned === null || session === null) return notifyDocumentTransfer("no-document", "", "info");
+    const hostOwner = core.sessionRef.current;
+    const stillOwned = (): boolean => {
+      const target = documentTransferTarget(), host = core.sessionRef.current;
+      return hostOwner !== null && host?.pluginId === hostOwner.pluginId && host.app.id === hostOwner.app.id && host.instanceId === hostOwner.instanceId && target !== null && target.handle === owned.handle && target.target.pluginId === owned.target.pluginId && target.target.app.id === owned.target.app.id && target.target.instanceId === owned.target.instanceId && currentOwner(owned.target);
+    };
     let picked: File | undefined;
     try {
       [picked] = await requestFileSelectionV1(`${DOCUMENT_ARCHIVE_FILE_EXTENSION},${DOCUMENT_ARCHIVE_MEDIA_TYPE}`);
@@ -300,7 +310,11 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       console.warn(`[os-shell] ${documentTransferNoticeCodeV1("import-failed")} file selection`, error);
       return notifyDocumentTransfer("import-failed", "", "error");
     }
-    if (picked !== undefined && (await supersedeGateV1(core.sessionRef).allow())) await importDocumentArchiveFile(picked);
+    if (picked === undefined) return;
+    if (!stillOwned()) return notifyDocumentTransfer("import-cancelled", picked.name, "info");
+    if (!(await supersedeGateV1(core.sessionRef).allow())) return;
+    if (!stillOwned()) return notifyDocumentTransfer("import-cancelled", picked.name, "info");
+    await importDocumentArchiveFile(picked);
   };
   /** 📥️ Opens the given archive as a new document of the focused program. */
   const importDocumentArchiveFile = async (picked: File, accepted?: () => void): Promise<boolean> => {
@@ -474,7 +488,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       unattached: (error, retry) => {
         void core.documents.storeShownV1(uiLocaleRef.current);
         console.warn(`[os-shell] ${documentTransferNoticeCodeV1("import-original-not-kept")} ${name}`, error);
-        notifyDocumentTransfer("import-original-not-kept", name, "warning", { available: () => current(), retry });
+        notifyDocumentTransfer("import-original-not-kept", name, "warning", { available: () => { const shown = core.sessionRef.current; return (hostMode && current()) || (held() && shown?.pluginId === owner.handle.pluginId && shown.app.id === owner.app.id && shown.instanceId === instanceId && core.loadedPluginsRef.current.some((entry) => entry.handle === owner.handle)); }, retry });
       },
     });
   };
@@ -485,7 +499,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     };
     const identity = await owner.handle.readAppDocumentIdentity(instanceId);
     if (!current()) throw task.signal.reason ?? new Error("natural-file.persistence-owner-unavailable");
-    const kept = core.localCatalogRef.current.documents.find(entry => entry.documentId === identity.parent_document_id);
+    const kept = folderListedDocumentV1(documentLibraryModeV1(core.localDataDir), core.localCatalogRef.current.documents, identity.parent_document_id);
     if (kept === undefined) { await keepProgramDocument(owner, instanceId, name, task, hostOwner, held, () => true); return; }
     if (kept.surface?.pluginId !== owner.handle.pluginId || kept.surface.appId !== owner.app.id || kept.schema !== owner.app.io?.artifactSchema || !owner.handle.readAppDocumentArchive) throw new Error("natural-file.kept-owner-mismatch");
     const stillKept = (): boolean => {
@@ -516,17 +530,32 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       throw task.signal.reason ?? new Error("natural-file.persistence-owner-unavailable");
     }
   };
+  const settleBrowserWrite = async (entry: OpenDocumentSession, owner: () => boolean, signal: AbortSignal): Promise<void> => {
+    if (!entry.persistence.writable) throw new Error("natural-file.archive-not-persisted");
+    let finished = false, failed = false, failure: unknown, previousFailure = entry.status?.writeFailure?.code;
+    void entry.persistence.published(false).then(() => { finished = true; }, (error: unknown) => { failure = error; failed = true; finished = true; });
+    const deadline = Date.now() + LOCAL_CATALOG_WRITE_DEADLINE_MS_V1;
+    for (;;) {
+      if (signal.aborted || !owner() || !entry.persistence.writable) throw signal.reason ?? new Error("natural-file.persistence-owner-unavailable");
+      if (failed) throw failure;
+      const writeFailure = entry.status?.writeFailure?.code;
+      if (writeFailure === undefined) previousFailure = undefined;
+      else if (writeFailure !== previousFailure) throw new Error("natural-file.archive-not-persisted");
+      if (writeFailure === undefined && finished && !entry.persistence.owing && !entry.persistence.stalled && (entry.pendingMutations ?? 0) === 0) return;
+      if (Date.now() >= deadline) throw new Error("natural-file.archive-not-persisted");
+      await new Promise<void>((resolve) => setTimeout(resolve, 50));
+    }
+  };
   /** 💾️ Writes the attached document and waits for the exact read-back. One too large to open again is not written over its last saved state; `kept` says which. */
   const persistAttachedProgramDocument = async (owned: { readonly handle: PluginWasmHandle; readonly target: ActiveSession; readonly verifyExisting?: boolean }, signal: AbortSignal, current: () => boolean = () => true, inspectCurrent: () => Record<string, boolean> = () => ({})) => {
     const entries = [...core.openDocumentSessionsRef.current.entries()].filter(([, entry]) => entry.plugin === owned.handle && entry.session.instanceId === owned.target.instanceId && entry.session.app.id === owned.target.app.id);
       if (entries.length !== 1) throw new Error("natural-file.archive-owner-ambiguous");
       const [runtimeKey, entry] = entries[0]!;
-      const archive = await readOwnedDocumentArchiveV1(owned.handle, entry, runtimeKey, core.openDocumentSessionsRef.current, owned.verifyExisting);
-      if (archive === null) throw new Error("natural-file.archive-owner-retired");
+      const browser = entry.persistenceBindings.find((binding) => binding.kind === "browser");
       const worker = core.ensureBackboneWorker();
       const heldArchive = (): boolean => {
         const callerCurrent = current(), entryCurrent = core.openDocumentSessionsRef.current.get(runtimeKey) === entry, workerCurrent = core.backboneWorkerRef.current === worker, pluginCurrent = core.loadedPluginsRef.current.some((candidate) => candidate.handle === owned.handle);
-        const held = callerCurrent && entryCurrent && workerCurrent && pluginCurrent;
+        const held = callerCurrent && entryCurrent && workerCurrent && pluginCurrent && (browser === undefined || (entry.persistenceBindings.includes(browser) && !core.documents.browserWriteGoneV1(browser)));
         if (!held) try {
           if (globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS_MEDIA_EXPORT") === "1") {
             const name = "semio.natural-file.owner";
@@ -536,7 +565,18 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
         } catch {}
         return held;
       };
+      const before = await readOwnedDocumentArchiveV1(owned.handle, entry, runtimeKey, core.openDocumentSessionsRef.current, owned.verifyExisting);
+      if (before === null || !heldArchive() || signal.aborted) throw signal.reason ?? new Error("natural-file.archive-owner-retired");
+      if (archiveExcessV1(before) !== null) return { runtimeKey, entry, archive: before, heldArchive, kept: false as const };
+      if (browser !== undefined) await settleBrowserWrite(entry, heldArchive, signal);
+      const archive = browser === undefined ? before : await readOwnedDocumentArchiveV1(owned.handle, entry, runtimeKey, core.openDocumentSessionsRef.current, owned.verifyExisting);
+      if (archive === null || !heldArchive() || signal.aborted) throw signal.reason ?? new Error("natural-file.archive-owner-retired");
       if (archiveExcessV1(archive) !== null) return { runtimeKey, entry, archive, heldArchive, kept: false as const };
+      if (browser !== undefined) {
+        const expected = encodeDocumentArchiveBytes(archive);
+        if (entry.heldArchive === undefined || !sameLocalDocumentArchiveV1(entry.heldArchive, expected)) throw new Error("natural-file.saved-revision-changed");
+        return { runtimeKey, entry, expected, heldArchive, kept: true as const };
+      }
       const expected = encodeDocumentArchiveBytes(archive), references = await archiveByteFileLinesV1(owned.handle, entry.session.app, entry.session.instanceId, archive, signal);
       const readFolder = async (readSignal = signal): Promise<Uint8Array | null> => {
         const folder = entry.persistenceBindings.find((binding) => binding.kind === "folder" && binding.dataClass === "persistedLocalOnly");
@@ -761,7 +801,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       transferInFlightRef.current = false;
     }
   };
-  const settleProgramRetirements = (): Promise<void> => settleProgramRetirementsV1(core.programRetirementsInFlightRef.current);
+  const settleProgramRetirements = (signal?: AbortSignal): Promise<void> => settleProgramRetirementsV1(core.programRetirementsInFlightRef.current, { signal });
   const activeBrowserAttachment = (key: string | null = null, replacing = false) => {
     const session = resolveSyncTargetSession();
     if (session === null) return undefined;
@@ -860,7 +900,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       signal.addEventListener("abort", cancel, { once: true });
       if (signal.aborted) task.cancel();
       try {
-        await settleProgramRetirements();
+        await settleProgramRetirements(task.signal);
         await run(task);
       } finally {
         signal.removeEventListener("abort", cancel);
@@ -898,7 +938,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       task.progress(completed, 4);
     };
     try {
-      await settleProgramRetirements();
+      await settleProgramRetirements(task.signal);
       checkpoint(0);
       if (surface === undefined) throw new Error("natural-file.kept-surface-unavailable");
       const role = parseSurfaceAppId(surface.appId).role;
@@ -984,10 +1024,30 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     const name = untitledDocumentName();
     const task = trackDocumentTransfer(name, target.pluginId);
     try {
+      const current = () => !task.signal.aborted && programShown(target) && !core.pluginOpInFlightRef.current.has(target.pluginId) && core.loadedPluginsRef.current.some((entry) => entry.handle === handle);
       await runAfterGestureLanesV1(core.scope.rootRef, async () => {});
+      if (!current()) throw new Error("natural-file.persistence-owner-unavailable");
       const { parent_document_id: documentId } = await handle.readAppDocumentIdentity(target.instanceId);
-      const kept = folderListedDocumentV1(documentLibraryModeV1(core.localDataDir), core.localCatalogRef.current.documents, documentId);
-      if (kept === undefined && !(await keepProgramDocument({ handle, app: target.app }, target.instanceId, "", task, hostSession, () => !core.pluginOpInFlightRef.current.has(target.pluginId), () => true))) throw new Error("natural-file.persistence-refused");
+      if (!current()) throw new Error("natural-file.persistence-owner-unavailable");
+      const library = documentLibraryModeV1(core.localDataDir);
+      const kept = folderListedDocumentV1(library, core.localCatalogRef.current.documents, documentId);
+      const attached = library ? uniqueLibraryAttachmentV1(core.openDocumentSessionsRef.current, { pluginId: target.pluginId, appId: target.app.id, instanceId: target.instanceId }, null) : undefined;
+      if (attached === null) throw new Error("natural-file.archive-owner-ambiguous");
+      if (attached !== undefined) {
+        const [runtimeKey, entry] = attached, binding = entry.persistenceBindings.find((value) => value.kind === "browser");
+        if (documentId === null || entry.documentId !== documentId) throw new Error("natural-file.archive-owner-changed");
+        const owner = () => current() && core.openDocumentSessionsRef.current.get(runtimeKey) === entry && binding !== undefined && entry.persistenceBindings.includes(binding) && !core.documents.browserWriteGoneV1(binding);
+        if (!owner()) throw new Error("natural-file.persistence-owner-unavailable");
+        task.progress(0, 1);
+        await saveNewestRevisionV1(async () => {
+          const saved = await persistAttachedProgramDocument({ handle, target }, task.signal, owner);
+          if (!saved.kept) throw new Error("program-retirement.document-too-large");
+          const archive = await readOwnedDocumentArchiveV1(handle, entry, runtimeKey, core.openDocumentSessionsRef.current);
+          if (!owner() || !saved.heldArchive() || archive === null || !sameLocalDocumentArchiveV1(encodeDocumentArchiveBytes(archive), saved.expected)) throw new Error("natural-file.saved-revision-changed");
+        }, { signal: task.signal });
+        task.progress(1, 1);
+      } else if (kept === undefined && !(await keepProgramDocument({ handle, app: target.app }, target.instanceId, "", task, hostSession, current, () => current()))) throw new Error("natural-file.persistence-refused");
+      if (!current()) throw new Error("natural-file.persistence-owner-unavailable");
       notifyDocumentTransfer("document-saved", kept?.name ?? name, "info");
       return documentId;
     } catch (error) {
@@ -1022,7 +1082,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       notifyDocumentTransfer("documents-unavailable", "", "error");
       return false;
     }
-    if (!(await supersededForNewDocumentV1(supersedeGateV1(core.sessionRef), () => core.sessionRef.current?.instanceId, hostSession.instanceId)) || externalSignal?.aborted) return false;
+    if (!(await supersededForNewDocumentV1(supersedeGateV1(core.sessionRef), () => core.sessionRef.current?.instanceId, hostSession.instanceId, externalSignal)) || externalSignal?.aborted) return false;
     const switched = await newDocumentBySwitchV1({
       library: documentLibraryModeV1(core.localDataDir),
       examples: appOffersRegisteredExamples(app, examplesForApp(core.loadedPluginsRef.current.find((entry) => entry.handle === handle)?.manifest?.examples ?? [], app).length) ? 1 : 0,
@@ -1100,13 +1160,13 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       select: async () => {
         const picked = dropped ?? (await requestFileSelectionV1(bind?.extensions.join(",") ?? acceptedExtensions))[0];
         if (picked !== undefined && !(await supersedeGateV1(core.sessionRef).allow())) return undefined;
-        await settleProgramRetirements();
         return picked;
       },
       claim: () => beginDocumentTransferV1(transferInFlightRef),
       release: () => { transferInFlightRef.current = false; },
       track: (name) => trackDocumentTransfer(name, "open-file"),
       route: async (picked, signal) => {
+        await settleProgramRetirements(signal);
         const route = await routePickedFileV1(catalog, picked, (bytes) => readPickedFileHeadV1(picked, bytes, signal), { source: { size: picked.size, read: (start, end) => readPickedFileRangeV1(picked, start, end, signal) }, signal });
         if (route.kind !== "refused" || route.reason !== "format-unresolved") return route;
         const host = hostSession === null ? null : { pluginId: hostSession.pluginId, appId: hostSession.app.id };
@@ -1186,11 +1246,11 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
           throw error;
         });
       },
-      commit: async (owner, instanceId, task) => {
+      commit: async (owner, instanceId, task, adopted) => {
         if (core.pluginOpInFlightRef.current.has(owner.handle.pluginId)) throw new Error("natural-file.program-retiring");
         const program = spacePrograms.find((entry) => entry.pluginId === owner.handle.pluginId && entry.appId === owner.app.id);
         const held = (): boolean => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId);
-        const publish = (current: () => boolean) => publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current);
+        const publish = (current: () => boolean) => publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current, adopted);
         const archive = await owner.handle.readAppDocumentArchive?.(instanceId);
         const excess = archive === undefined ? null : archiveExcessV1(archive);
         if (excess === null) return keepProgramDocument(owner, instanceId, pickedName, task, hostSession, held, publish);
@@ -1260,7 +1320,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       }));
   };
   core.openKeptDocumentRef.current = async (documentId: string): Promise<boolean> => {
-    const kept = core.localCatalogRef.current.documents.find((entry) => entry.documentId === documentId);
+    const kept = folderListedDocumentV1(documentLibraryModeV1(core.localDataDir), core.localCatalogRef.current.documents, documentId);
     if (kept === undefined) return core.documents.openCreatedBrowserDocumentV1(documentId);
     return openKeptFile(kept, new AbortController().signal);
   };

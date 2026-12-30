@@ -87,6 +87,12 @@ pub mod standards {
                             pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_sheet::inverse;
                         }
                         #[path = "."]
+                        pub mod set_shot_sources {
+                            pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_sources::*;
+                            pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_sources::diff;
+                            pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_sources::inverse;
+                        }
+                        #[path = "."]
                         pub mod set_shot_section {
                             pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_section::*;
                             pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_section::diff;

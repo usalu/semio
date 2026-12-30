@@ -1,0 +1,21 @@
+import {readFile,writeFile,cp} from "node:fs/promises";
+import {createHash} from "node:crypto";
+import {join,dirname} from "node:path";
+import {fileURLToPath} from "node:url";
+import {strict as assert} from "node:assert";
+const ticket=dirname(fileURLToPath(import.meta.url)),gen=join(ticket,"🗑️generated"),from=join(gen,"nr"),to=join(gen,"nr2"),receipt=JSON.parse(await readFile(join(gen,"cancellation-nr-receipt.json"),"utf8"));
+const hash=b=>createHash("sha256").update(b).digest("hex");
+for(const [p,h] of Object.entries(receipt.live))assert.equal(hash(await readFile(p)),h,p);
+for(const [p,h] of Object.entries(receipt.files)){assert(join(to,p).length<=256,p);assert.equal(hash(await readFile(join(from,p))),h,p);}
+const path=Object.keys(receipt.files).find(p=>p.includes("🎟️turn/🧪️tests/🦀️.rs"));assert(path);
+let text=await readFile(join(from,path),"utf8");
+const first='let poll=caller.turn(grant,|cx|cx.with_scoped_cancel_observation(&lease,|same|first.pump_one_for_interactive_turn(same))).unwrap();assert_eq!(poll,WorkerJobPoll::Outcome);assert_eq!(first.checked_out_job().unwrap().steps,1);assert_eq!(first.checked_out_job().unwrap().cancel_calls,0);';
+const next='let mut entered=false;for _ in 0..100{let poll=caller.turn(grant,|cx|cx.with_scoped_cancel_observation(&lease,|same|first.pump_one_for_interactive_turn(same))).unwrap();if poll==WorkerJobPoll::Idle{continue}assert_eq!(poll,WorkerJobPoll::Outcome);let(_,receipt)=first.take_checked_out_retained_step_receipt().expect("pre-cancel worker receipt");assert!(receipt.fits(grant));assert!(first.checked_out_outcome().unwrap().is_none());assert_eq!(first.checked_out_job().unwrap().cancel_calls,0);if first.checked_out_job().unwrap().steps==1{entered=true;break}assert_eq!(first.checked_out_job().unwrap().steps,0);first.resume().unwrap();}assert!(entered,"the real worker must enter its first business step");';
+const old='let(_,receipt)=first.take_checked_out_retained_step_receipt().expect("pre-cancel nonterminal receipt");assert!(receipt.fits(grant));assert!(caller.turn(grant,|cx|first.acknowledge_checked_out_outcome(cx)).unwrap());first.resume().unwrap();';
+const replacement='assert!(caller.turn(grant,|cx|first.acknowledge_checked_out_outcome(cx)).unwrap());first.resume().unwrap();';
+const sib='let poll=caller.turn(grant,|cx|cx.with_scoped_cancel_observation(&other,|same|sibling.pump_one_for_interactive_turn(same))).unwrap();assert_eq!(poll,WorkerJobPoll::Outcome);let(_,receipt)=sibling.take_checked_out_retained_step_receipt().unwrap();assert!(receipt.fits(grant));assert_eq!(sibling.checked_out_job().unwrap().cancel_calls,0);assert_eq!(sibling.checked_out_job().unwrap().steps,1);';
+const sibNew='let mut sibling_entered=false;for _ in 0..100{let poll=caller.turn(grant,|cx|cx.with_scoped_cancel_observation(&other,|same|sibling.pump_one_for_interactive_turn(same))).unwrap();if poll==WorkerJobPoll::Idle{continue}assert_eq!(poll,WorkerJobPoll::Outcome);let(_,receipt)=sibling.take_checked_out_retained_step_receipt().unwrap();assert!(receipt.fits(grant));assert!(sibling.checked_out_outcome().unwrap().is_none());assert_eq!(sibling.checked_out_job().unwrap().cancel_calls,0);if sibling.checked_out_job().unwrap().steps==1{sibling_entered=true;break}assert_eq!(sibling.checked_out_job().unwrap().steps,0);sibling.resume().unwrap();}assert!(sibling_entered,"the sibling must enter its own business step");';
+for(const [a,b] of [[first,next],[old,replacement],[sib,sibNew]]){assert.equal(text.split(a).length,2);text=text.replace(a,b);}
+await cp(from,to,{recursive:true,errorOnExist:true,force:false});const meta=JSON.parse(await readFile(join(to,"stage.json"),"utf8"));assert.equal(meta.id,"nr");meta.id="nr2";await writeFile(join(to,"stage.json"),JSON.stringify(meta,null,2)+"\n");await writeFile(join(to,path),text);
+const files={...receipt.files,[path]:hash(Buffer.from(text))};let nextReceipt={...receipt,stage:"nr2",files};await writeFile(join(gen,"cancellation-nr2-receipt.json"),JSON.stringify(nextReceipt,null,2)+"\n",{flag:"wx"});
+console.log(JSON.stringify({file:path,before:receipt.files[path],after:files[path],manifest:hash(await readFile(join(to,"stage.json"))),receipt:hash(await readFile(join(gen,"cancellation-nr2-receipt.json")))}));

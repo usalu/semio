@@ -265,6 +265,20 @@ describe("🌑️ shadow flags", () => {
 describe("✂️ section cut", () => {
   const section = { normal: fixture.section.normal, origin: fixture.section.origin, cap: true } as never;
 
+  it("carries distinct authored cap colors into the unlit stencil material", async () => {
+    for (const color of ["#E02040", "#12aBcF"]) {
+      const section = { normal: [0, 0, 1], origin: [0, 0, 0], cap: { tone: "secondary", color } } as const;
+      const mounted = await mount(createElement(World3dSectionClip, { section, groupRef: { current: null }, capHex: color, outlineHex: "#000000", extent: 10 }));
+      const [cap] = collect<three.Mesh>(mounted.scene, (object) => object.userData.world3dSectionCap === true);
+      expect(cap).toBeDefined();
+      const material = cap!.material as three.MeshBasicMaterial;
+      expect(material.isMeshBasicMaterial).toBe(true);
+      expect(material.stencilWrite).toBe(true);
+      expect(new three.Color(material.color).getHexString(three.SRGBColorSpace)).toBe(color.slice(1).toLowerCase());
+      await act(async () => mounted.root.unmount());
+    }
+  });
+
   it("caps batched solids with stencil passes that share their instances", async () => {
     const batch = await mountBatch("opaque", 3);
     const group = batch.scene;

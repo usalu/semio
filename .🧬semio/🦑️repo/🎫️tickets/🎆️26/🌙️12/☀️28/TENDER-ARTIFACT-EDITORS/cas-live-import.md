@@ -1,0 +1,3 @@
+# Live CAS export recheck
+
+The shared worktree now exports `casRoleHolderV1` in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🌡️partition/🟦️.ts`; the guard imports it from that file. No CAS source edit was needed. Direct Bun imports of the actual partition and guard modules both succeeded and exposed their expected functions. The existing one-host guard suite passed all six cases (21 assertions), including its independent Python model, live and dead holders, ownership handover and bounded waiting. The running release may hold an earlier captured implementation, so this check does not establish that its existing process has reloaded the live source. No release or shared service was restarted.

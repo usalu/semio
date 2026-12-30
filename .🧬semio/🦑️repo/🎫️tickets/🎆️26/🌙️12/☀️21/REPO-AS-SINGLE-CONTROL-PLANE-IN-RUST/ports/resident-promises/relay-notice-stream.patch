@@ -1,0 +1,43 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts
+@@ -1,5 +1,6 @@
+ import {spawn,type ChildProcess,type SpawnOptions} from "node:child_process";
+ import {sayBuildV1} from "../../../📖️texts/📣️say/🟦️.ts";
++import {createCliSinkV1,withProgressSinkV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
+ import {processPidEndedV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ import {ownedChildDecisionV1,ownedChildNoticeV1} from "../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🟦️.ts";
+ import settlement from "../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🧬️schema/🔣️.json" with {type:"json"};
+@@ -27,7 +28,10 @@
+    if(finished||outcome===undefined)return;
+    finished=true;clearInterval(watch);clearTimeout(timer);clearTimeout(ceiling);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);
+    for(const pipe of [child.stdout,child.stderr])if(pipe){pipe.unpipe();pipe.destroy();}
+-   if(orphaned)sayBuildV1("host-capacity.capacity-a-background-process-still-holds-the");
++   if(orphaned){
++    const say=():void=>sayBuildV1("host-capacity.capacity-a-background-process-still-holds-the");
++    if(streams.stderr===process.stderr)say();else withProgressSinkV1(createCliSinkV1({write:line=>{streams.stderr.write(line+"\n");}}),say);
++   }
+    resolve(outcome);
+   };
+   child.once("error",error=>{if(!finished){finished=true;clearInterval(watch);clearTimeout(timer);clearTimeout(ceiling);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);reject(error);}});
+@@ -38,7 +42,7 @@
+    const known=typeof child.exitCode==="number"||typeof child.signalCode==="string",ended=known||child.pid!==undefined&&processPidEndedV1(child.pid);
+    endedAt=ended?endedAt??Date.now():undefined;
+    if(endedAt===undefined||ownedChildDecisionV1({exited:false,closed:false,alive:false,sinceExitMilliseconds:0,sinceVanishedMilliseconds:Date.now()-endedAt},lost.graceMilliseconds)!=="lost")return;
+-   if(!known)process.stderr.write(ownedChildNoticeV1({pid:child.pid,label:"capacity",milliseconds:Date.now()-endedAt,kind:"lost"},process.env));
++   if(!known)streams.stderr.write(ownedChildNoticeV1({pid:child.pid,label:"capacity",milliseconds:Date.now()-endedAt,kind:"lost"},process.env));
+    settle(child.exitCode??null,child.signalCode??null);
+   },lost.livenessMilliseconds);
+   child.once("exit",settle);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/🟦️.ts
+@@ -61,7 +61,9 @@
+  const {pid,holder}=await zombie();
+  try{
+   const ghost=Object.assign(new EventEmitter(),{pid,stdout:null,stderr:null}),started=Date.now();
+-  const outcome=await awaitBlockingStdioExitV1(ghost as never,{stdout:silent() as never,stderr:silent() as never},50,200,vectors.lost);
++  let notice="";const heard=new Writable({write(chunk,_encoding,done){notice+=chunk;done();}});
++  const outcome=await awaitBlockingStdioExitV1(ghost as never,{stdout:silent() as never,stderr:heard as never},50,200,vectors.lost);
++  expect(notice,"the notice goes to the passed stream").toContain(String(pid));
+   expect(outcome).toEqual({code:null,signal:null});
+   expect(Date.now()-started).toBeGreaterThanOrEqual(vectors.lost.graceMilliseconds);expect(Date.now()-started).toBeLessThan(vectors.lost.maximumMilliseconds);
+  }finally{holder.kill("SIGKILL");}

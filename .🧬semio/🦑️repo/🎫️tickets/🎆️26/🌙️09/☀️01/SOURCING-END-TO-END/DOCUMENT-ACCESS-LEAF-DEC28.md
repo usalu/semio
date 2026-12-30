@@ -1,0 +1,9 @@
+# Host document-access leaf regression — 28 December
+
+The live `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🪝️host-ports/🟦️.ts:7,52` imports and uses `./📄️document-access/🟦️.ts`, but that directory is absent. The package's public `./host-ports/document-access` export still resolves to this exact path. A framework TypeScript scan found no alternate `DOCUMENT_ACCESS_PORT_V1` definition. These facts support a missing leaf, but cannot distinguish replica loss from an in-flight refactor.
+
+The renderer port is `DocumentAccessPortV1.permitsDocumentWrite(role: DirectorySpaceRole): boolean`. `📺️renderer/🧑‍🎨engine/🧪️tests/🚪️opening/🟦️.ts:68–105` imports the public leaf, exercises role-folded space events and compares author/spectator to the Hub open-plan fixture. `📺️renderer/🧑‍🎨engine/🧪️tests/🪝️host-ports/🟦️.ts:23–24` checks author true and spectator false. The shell selects viewer when the policy does not permit write. Recover the exact authored leaf from a verified peer or held cut; do not infer a replacement policy solely from two role examples. Rerun the linked entry and focused policy tests after recovery. No build or source change was performed.
+
+## Repair and verification
+
+The public package wrapper was also missing. The live opening suite initially failed during import. The two leaves were restored using the current directory access policy and its strict parser, with a thin public re-export. The port delegates `document.write` to the policy for the supplied `DirectorySpaceRole`. Neither the grants nor shared opening policy changed. The actual opening suite then passed seven cases and 63 assertions, including the language-neutral Hub open-plan oracle. The full Sourcing browser linker checked 2,432 modules with zero unresolved imports. Read-only calls to g1-m10 and g1-m12 found neither leaf there, so they could not supply a prior copy. The restoration was derived from the existing policy and declared call contract.

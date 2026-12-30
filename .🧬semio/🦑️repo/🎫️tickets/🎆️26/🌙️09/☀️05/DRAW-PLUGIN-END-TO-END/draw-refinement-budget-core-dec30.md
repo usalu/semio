@@ -1,0 +1,7 @@
+# Incremental source-raster budget
+
+`DocumentSceneCursor::advance_refining` accepts an optional borrowed `RasterRefinementBudget` without cloning or retaining its baseline. It credits cached pages only when the candidate ordinal, asset ID and `Arc<PagedRaster>` all match. It independently enforces the full candidate source limit and the additional-byte allowance; newly decoded pages charge both. Ordinary `advance` passes no refinement budget and retains the original full-plan behavior.
+
+The same baseline slice allocation, length and additional allowance must be passed throughout the job; the cursor detects changes in those values. The caller must guarantee that the slice contents and authoritative snapshot remain unchanged and live during every turn: address checks do not prove source identity or prevent mutation/reuse between turns. Mounting, ownership, cancellation and publication are outside this core change.
+
+The neutral fixture includes exact page identity, wrong ID, wrong ordinal, separate allocation, funded non-sharing and absolute-limit refusal. The authored `DocumentSceneJob` regression exercises actual plan preparation and rejects changing baseline slices. SQLite independently checked fixture threshold arithmetic: 1 test / 6 assertions, run 20261230T082059457Z-45568-jjidf8. This does not execute Rust. Native tests and mounted end-to-end integration remain unrun; no duplicate compiler was started.

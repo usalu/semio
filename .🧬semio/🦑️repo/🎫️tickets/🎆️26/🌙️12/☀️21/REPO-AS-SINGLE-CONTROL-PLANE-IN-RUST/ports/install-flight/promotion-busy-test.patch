@@ -1,0 +1,20 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/busy-promotion.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/busy-promotion.json
+@@ -12,14 +12,14 @@
+     "exit": 75
+   },
+   {
+-    "name": "live source refuses busy without retry",
++    "name": "live source waits for a busy promotion too",
+     "source": "live",
+-    "retry": false,
++    "retry": true,
+     "statuses": [
+       "busy",
+       "blocked"
+     ],
+-    "calls": 1,
++    "calls": 2,
+     "exit": 75
+   }
+ ]

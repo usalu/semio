@@ -51,8 +51,11 @@ const VIEW = `varying vec2 vUv;
 uniform sampler2D depthMap;
 uniform mat4 projectionInverse;
 uniform vec2 size;
-vec3 viewAt(vec2 at) {
-  vec4 point = projectionInverse * vec4(vec3(at, texture2D(depthMap, at).x) * 2.0 - 1.0, 1.0);
+float sceneDepth(vec2 at) {
+  return texture2D(depthMap, at).x;
+}
+vec3 viewAt(vec2 at, float depth) {
+  vec4 point = projectionInverse * vec4(vec3(at, depth) * 2.0 - 1.0, 1.0);
   return point.xyz / point.w;
 }`;
 
@@ -61,15 +64,27 @@ uniform mat4 projection;
 uniform float radius;
 const int SAMPLES = 16;
 vec3 slope(vec3 point, vec2 step) {
-  vec3 ahead = viewAt(vUv + step) - point;
-  vec3 behind = point - viewAt(vUv - step);
+  vec2 aheadAt = vUv + step;
+  vec2 behindAt = vUv - step;
+  float aheadDepth = sceneDepth(aheadAt);
+  float behindDepth = sceneDepth(behindAt);
+  if (aheadDepth >= 1.0) {
+    return behindDepth >= 1.0 ? vec3(0.0) : point - viewAt(behindAt, behindDepth);
+  }
+  vec3 ahead = viewAt(aheadAt, aheadDepth) - point;
+  if (behindDepth >= 1.0) return ahead;
+  vec3 behind = point - viewAt(behindAt, behindDepth);
   return abs(ahead.z) < abs(behind.z) ? ahead : behind;
 }
 void main() {
   gl_FragColor = vec4(1.0);
-  if (texture2D(depthMap, vUv).x >= 1.0) return;
-  vec3 point = viewAt(vUv);
-  vec3 normal = normalize(cross(slope(point, vec2(1.0 / size.x, 0.0)), slope(point, vec2(0.0, 1.0 / size.y))));
+  float depth = sceneDepth(vUv);
+  if (depth >= 1.0) return;
+  vec3 point = viewAt(vUv, depth);
+  vec3 normal = cross(slope(point, vec2(1.0 / size.x, 0.0)), slope(point, vec2(0.0, 1.0 / size.y)));
+  float normalLength = dot(normal, normal);
+  if (normalLength <= 0.0) return;
+  normal *= inversesqrt(normalLength);
   float away = projection[3][3] == 0.0 ? -point.z : 1.0;
   float reach = min(radius * projection[1][1] * 0.5 * size.y / away, 0.06 * size.y);
   if (reach < 1.5) return;
@@ -77,7 +92,10 @@ void main() {
   float blocked = 0.0;
   for (int i = 0; i < SAMPLES; i++) {
     float angle = float(i) * 2.3999632 + turn;
-    vec3 to = viewAt(vUv + vec2(cos(angle), sin(angle)) * sqrt((float(i) + 0.5) / float(SAMPLES)) * reach / size) - point;
+    vec2 at = vUv + vec2(cos(angle), sin(angle)) * sqrt((float(i) + 0.5) / float(SAMPLES)) * reach / size;
+    float sampleDepth = sceneDepth(at);
+    if (sampleDepth >= 1.0) continue;
+    vec3 to = viewAt(at, sampleDepth) - point;
     float squared = dot(to, to);
     blocked += max(dot(to, normal) - radius * 0.05, 0.0) / sqrt(squared + 1e-6) * clamp(1.0 - squared / (radius * radius), 0.0, 1.0);
   }
@@ -88,13 +106,18 @@ const COMPOSITE = `${VIEW}
 uniform sampler2D occlusionMap;
 uniform float radius;
 void main() {
-  float depth = viewAt(vUv).z;
+  gl_FragColor = vec4(1.0);
+  float depth = sceneDepth(vUv);
+  if (depth >= 1.0) return;
+  float viewDepth = viewAt(vUv, depth).z;
   float sum = 0.0;
   float weight = 0.0;
   for (int x = -2; x < 2; x++) {
     for (int y = -2; y < 2; y++) {
       vec2 at = vUv + (vec2(float(x), float(y)) + 0.5) / size;
-      float alike = max(1.0 - abs(viewAt(at).z - depth) / (radius * 0.5 + 1e-6), 0.001);
+      float sampleDepth = sceneDepth(at);
+      if (sampleDepth >= 1.0) continue;
+      float alike = max(1.0 - abs(viewAt(at, sampleDepth).z - viewDepth) / (radius * 0.5 + 1e-6), 0.001);
       sum += texture2D(occlusionMap, at).x * alike;
       weight += alike;
     }

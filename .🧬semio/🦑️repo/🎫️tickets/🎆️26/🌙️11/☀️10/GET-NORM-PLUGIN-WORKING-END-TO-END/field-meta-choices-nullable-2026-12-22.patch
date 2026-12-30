@@ -1,0 +1,13 @@
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️choices.py
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️choices.py
+@@ -83,7 +83,9 @@
+         nodes = nxt
+         if not nodes:
+             return None
+-    return next((n for n in nodes if "enum" in n), None)
++    found = next((n for n in nodes if "enum" in n), None)
++    nullable = found and None not in found["enum"] and any(n.get("type") == "null" for n in nodes)
++    return {**found, "enum": [*found["enum"], None]} if nullable else found
+ 
+ 
+ def norm_path(path):

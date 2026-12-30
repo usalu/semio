@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-construction-state/schema.json",
+  "title": "ChangeConstructionState",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "newConstructionState"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeConstructionState"
+    },
+    "newConstructionState": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/ConstructionState",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Construction state",
+          "de": "Bauzustand des Gebäudes"
+        },
+        "description": {
+          "en": "New building or existing building. The limits for new buildings do not decide for an existing building.",
+          "de": "Neubau oder Bestandsgebäude. Die Grenzwerte für Neubauten entscheiden bei einem Bestandsgebäude nicht."
+        },
+        "group": "building",
+        "order": 90
+      }
+    }
+  }
+}

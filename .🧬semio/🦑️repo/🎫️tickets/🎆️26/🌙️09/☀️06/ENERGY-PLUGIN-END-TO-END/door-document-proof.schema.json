@@ -1,0 +1,110 @@
+{
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "hosts",
+          "cancelAfter",
+          "replaceAfter",
+          "expected",
+          "maxPage"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "ring",
+                "openings"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "ring": {
+                  "type": "array",
+                  "minItems": 4,
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "openings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "host",
+                      "ring"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "host": {
+                        "type": "string"
+                      },
+                      "ring": {
+                        "type": "array",
+                        "minItems": 4,
+                        "items": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "items": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "cancelAfter": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "replaceAfter": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "expected": {
+            "enum": [
+              "ready",
+              "invalid",
+              "cancelled",
+              "changed"
+            ]
+          },
+          "maxPage": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

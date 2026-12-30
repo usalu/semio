@@ -1,0 +1,4 @@
+{
+  "window": ["minimize", "maximize", "close"],
+  "tutorial": ["play", "stop", "rate", "mute", "captions", "record", "addChapter"]
+}

@@ -8,4 +8,4 @@ export interface ChangeFm {
   newMortarStrengthPa: number;
 }
 
-export const parseChangeFm: NormWireReader<ChangeFm> = normWireObject<ChangeFm>({ id: normWireRequired(normWireString), newMortarStrengthPa: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":1000000000000})) });
+export const parseChangeFm: NormWireReader<ChangeFm> = normWireObject<ChangeFm>({ id: normWireRequired(normWireString), newMortarStrengthPa: normWireRequired(normWireRange(normWireNumber, {"maximum":1000000000000,"exclusiveMinimum":0})) });

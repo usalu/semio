@@ -30,7 +30,7 @@ mod subject {
             for (key, text) in texts {
                 case = case.with_s(key, text);
             }
-            Ok(evaluate_outcomes(entry, &case)?.into_iter().map(|outcome| (outcome.key.to_string(), outcome.capacity)).collect())
+            Ok(evaluate_outcomes(entry, &case).map_err(|refusal| refusal.to_string())?.into_iter().map(|outcome| (outcome.key.to_string(), outcome.capacity)).collect())
         });
         bound
     }

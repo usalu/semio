@@ -1,0 +1,12 @@
+[
+  {
+    "id": "single-page",
+    "pack": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🖼️assets/🧊️solid/🎒️.pack.semio",
+    "bytes": 657
+  },
+  {
+    "id": "multi-page",
+    "pack": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧪️tests/🧫️fixtures/🧊️mutate-semio-brep/🎒️.pack.semio",
+    "bytes": 19150
+  }
+]

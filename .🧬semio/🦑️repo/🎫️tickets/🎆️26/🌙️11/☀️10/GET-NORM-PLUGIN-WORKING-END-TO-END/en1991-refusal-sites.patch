@@ -1,0 +1,887 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -62,6 +62,17 @@
+     }
+     /// 📏 Positive input, rejected when non-positive or not finite.
+     pub fn pos(&self, key: &str) -> Result<f64, String> { let v = self.n(key)?; if v.is_finite() && v > 0.0 { Ok(v) } else { Err(format!("input {key} must be positive")) } }
++    /// 📏 Input of zero or more, rejected when negative or not finite.
++    pub fn non_negative(&self, key: &str) -> Result<f64, String> { let v = self.n(key)?; if v.is_finite() && v >= 0.0 { Ok(v) } else { Err(format!("input {key} must not be negative")) } }
++}
++
++/// 🎛️ Refusal of a value the calculation does not know: names the input and the values it takes, in a sentence of the shared [`semio_s_plugin_norm_compliance::explain_reason`] table.
++fn not_offered<S: std::borrow::Borrow<str> + std::fmt::Display>(key: &str, choices: &[S]) -> String {
++    match choices.split_last() {
++        Some((last, [first])) => format!("{key} must be {first} or {last}"),
++        Some((last, rest)) => format!("input {key} must be {} or {last}", rest.join(", ")),
++        None => format!("missing input {key}"),
++    }
+ }
+ 
+ /// 🎚️ Whether an outcome is information, a hard limit, a warning-only limit or a limit of the calculation model, which leaves the row open on either side.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs
+@@ -7,7 +7,7 @@
+     let gamma = match c.opt(&format!("gamma{suffix}")) {
+         Some(g) if g > 0.0 => g,
+         Some(_) => return Err(format!("input gamma{suffix} must be positive")),
+-        None => part_1_1::self_weight_n_m3(&name, c.annex).ok_or_else(|| format!("unknown material {name}"))?,
++        None => part_1_1::self_weight_n_m3(&name, c.annex).ok_or_else(|| format!("missing input gamma{suffix} (material{suffix} = {name})"))?,
+     };
+     Ok((name, gamma))
+ }
+@@ -28,11 +28,11 @@
+ }
+ 
+ fn e11_02(c: &Case) -> R {
+-    let line = match c.opt("wall_load") {
+-        Some(v) => v,
+-        None => c.pos("wall_gamma")? * c.pos("wall_thickness")? * c.pos("wall_height")? + c.n("finish")?,
++    let (line, source) = match c.opt("wall_load") {
++        Some(v) => (v, "wall_load"),
++        None => (c.pos("wall_gamma")? * c.pos("wall_thickness")? * c.pos("wall_height")? + c.n("finish")?, "wall_gamma · wall_thickness · wall_height + finish"),
+     };
+-    let q = part_1_1::partition_allowance_pa(line / 1000.0, c.annex).ok_or_else(|| format!("wall load {:.2} kN/m exceeds the equivalent-load range; apply the wall as an individual line load", line / 1000.0))?;
++    let q = part_1_1::partition_allowance_pa(line / 1000.0, c.annex).ok_or_else(|| format!("wall load {source} = {:.2} kN/m exceeds the equivalent-load range; apply the wall as an individual line load", line / 1000.0))?;
+     Ok(vec![
+         Outcome::info("line", "Wall line load g", "Wandlast g", QuantityKind::Force, line).steps(format!("g = {:.3} kN/m.", line / 1000.0)).basis(&["ndp.en1991.e11.partition"]),
+         Outcome::info("delta_q", "Equivalent uniform load Δq_k", "Ersatzflächenlast Δq_k", QuantityKind::Pressure, q).steps(format!("Δq_k = {:.2} kN/m² for g = {:.3} kN/m.", q / 1000.0, line / 1000.0)).steps_de(format!("Δq_k = {:.2} kN/m² für g = {:.3} kN/m.", q / 1000.0, line / 1000.0)).basis(&["ndp.en1991.e11.partition"]),
+@@ -41,14 +41,14 @@
+ 
+ fn category_row(c: &Case) -> Result<(String, f64, f64), String> {
+     let cat = c.s("category")?.to_string();
+-    let (q, big_q) = part_1_1::imposed_row(&cat, c.annex).ok_or_else(|| format!("unknown category {cat}; admissible: {}", part_1_1::categories(c.annex).join(", ")))?;
++    let (q, big_q) = part_1_1::imposed_row(&cat, c.annex).ok_or_else(|| not_offered("category", &part_1_1::categories(c.annex)))?;
+     Ok((cat, q * 1000.0, big_q * 1000.0))
+ }
+ 
+ /// 🏷️ The entered use category; one that neither annex knows is refused.
+ fn known_category(c: &Case) -> Result<String, String> {
+     let category = c.s("category")?.trim().to_ascii_uppercase();
+-    if part_1_1::is_category(&category) { Ok(category) } else { Err(format!("unknown category {category}; admissible: {}", part_1_1::categories(c.annex).join(", "))) }
++    if part_1_1::is_category(&category) { Ok(category) } else { Err(not_offered("category", &part_1_1::categories(c.annex))) }
+ }
+ 
+ fn e11_03(c: &Case) -> R {
+@@ -66,26 +66,31 @@
+ fn e11_04(c: &Case) -> R {
+     let cat = known_category(c)?;
+     let area = c.pos("area")?;
+-    let n = c.n("storeys")?;
+-    if !(1.0..=255.0).contains(&n) || n.fract() != 0.0 { return Err("input storeys must be a whole number from 1 to 255".into()); }
++    let n = c.whole("storeys")?;
++    if n == 0 { return Err("input storeys must lie within 1 to 255".into()); }
+     let a = part_1_1::alpha_a(&cat, area, c.annex);
+-    let an = part_1_1::alpha_n(&cat, n as u8, c.annex);
++    let an = part_1_1::alpha_n(&cat, n, c.annex);
+     let (area_clause, storey_clause) = if c.de() { ("6.1a/b DE", "6.2 DE") } else { ("6.1", "6.2") };
+     Ok(vec![
+         Outcome::info("alpha_a", "Area reduction α_A for a secondary member", "Flächenabminderung α_A für ein sekundäres Tragglied", QuantityKind::Dimensionless, a).steps(format!("({area_clause}) · {cat} · A = {area:.1} m² · α_A = {a:.4}.")),
+-        Outcome::info("alpha_n", "Storey reduction α_n for a vertical member", "Geschossabminderung α_n für ein vertikales Tragglied", QuantityKind::Dimensionless, an).steps(format!("({storey_clause}) · {cat} · n = {n:.0} · α_n = {an:.4}.")),
++        Outcome::info("alpha_n", "Storey reduction α_n for a vertical member", "Geschossabminderung α_n für ein vertikales Tragglied", QuantityKind::Dimensionless, an).steps(format!("({storey_clause}) · {cat} · n = {n} · α_n = {an:.4}.")),
+     ])
++}
++
++/// 🚧 Barrier line load in kN/m of a use category, `None` for the categories without one.
++fn barrier_kn_m(category: &str) -> Option<f64> {
++    match category.chars().next() {
++        Some('A' | 'B') => Some(0.5),
++        Some('C') if category == "C5" => Some(3.0),
++        Some('C' | 'D') => Some(1.0),
++        Some('E') => Some(2.0),
++        _ => None,
++    }
+ }
+ 
+ fn e11_05(c: &Case) -> R {
+     let cat = known_category(c)?;
+-    let line = match (c.annex, cat.chars().next()) {
+-        (_, Some('A' | 'B')) => 0.5,
+-        (_, Some('C')) if cat == "C5" => 3.0,
+-        (_, Some('C' | 'D')) => 1.0,
+-        (_, Some('E')) => 2.0,
+-        _ => return Err(format!("no barrier line load for category {cat}")),
+-    };
++    let line = barrier_kn_m(&cat).ok_or_else(|| not_offered("category", &part_1_1::categories(c.annex).into_iter().filter(|category| barrier_kn_m(category).is_some()).collect::<Vec<_>>()))?;
+     let mut out = vec![Outcome::info("q_k", "Barrier line load q_k at 1.2 m", "Geländerlast q_k in 1,2 m Höhe", QuantityKind::Force, line * 1000.0).steps(format!("Category {cat}: q_k = {line:.1} kN/m.")).basis(&["ndp.en1991.e11.barrier"])];
+     if let Some([m, v, _, _]) = c.together(["mass", "speed", "delta_c", "delta_b"])? {
+         let travel = c.pos("delta_c")? + c.pos("delta_b")?;
+@@ -106,8 +111,8 @@
+ 
+ fn e11_07(c: &Case) -> R {
+     let class = c.whole("class")?;
+-    let (net, hoist) = match class { 1 => (21.0, 10.0), 2 => (31.0, 15.0), 3 => (44.0, 25.0), 4 => (60.0, 40.0), 5 => (90.0, 60.0), 6 => (110.0, 60.0), _ => return Err("forklift class must be 1 to 6".into()) };
+-    let phi = match c.s("tyres")? { "pneumatic" => 1.4, "solid" => 2.0, other => return Err(format!("unknown tyres {other}; admissible: pneumatic, solid")) };
++    let (net, hoist) = match class { 1 => (21.0, 10.0), 2 => (31.0, 15.0), 3 => (44.0, 25.0), 4 => (60.0, 40.0), 5 => (90.0, 60.0), 6 => (110.0, 60.0), _ => return Err("input class must lie within 1 to 6".into()) };
++    let phi = match c.s("tyres")? { "pneumatic" => 1.4, "solid" => 2.0, _ => return Err(not_offered("tyres", &["pneumatic", "solid"])) };
+     let q = phi * (net + hoist) * 1000.0;
+     Ok(vec![Outcome::info("axle", "Dynamic axle load φ(net + hoist)", "Dynamische Achslast φ(Eigen- + Hubgewicht)", QuantityKind::Force, q).steps(format!("FL{class}: φ = {phi}, net {net} kN + hoist {hoist} kN → {:.1} kN.", q / 1000.0)).steps_de(format!("FL{class}: φ = {phi}, netto {net} kN + Hubkraft {hoist} kN → {:.1} kN.", q / 1000.0)).basis(&["ndp.en1991.e11.forklift"])])
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs
+@@ -6,10 +6,9 @@
+ fn kelvin(c: f64) -> f64 { c + 273.15 }
+ 
+ fn e12_01(c: &Case) -> R {
+-    let t = c.n("t_min")?;
+-    if t < 0.0 { return Err("input t_min must not be negative".into()); }
+-    let curve = match c.s("curve")? { "standard" => FireCurve::Standard, "external" => FireCurve::External, "hydrocarbon" => FireCurve::Hydrocarbon, other => return Err(format!("unknown curve {other}; admissible: standard, external, hydrocarbon")) };
+-    let theta = part_1_2::nominal_gas_temp_k(curve, t * 60.0).ok_or("curve needs compartment data")?;
++    let t = c.non_negative("t_min")?;
++    let curve = match c.s("curve")? { "standard" => FireCurve::Standard, "external" => FireCurve::External, "hydrocarbon" => FireCurve::Hydrocarbon, _ => return Err(not_offered("curve", &["standard", "external", "hydrocarbon"])) };
++    let theta = part_1_2::nominal_gas_temp_k(curve, t * 60.0).ok_or_else(|| not_offered("curve", &["standard", "external", "hydrocarbon"]))?;
+     Ok(vec![
+         Outcome::info("theta_g", "Gas temperature θ_g", "Gastemperatur θ_g", QuantityKind::Temperature, theta).steps(format!("θ_g({t:.1} min) = {:.1} °C.", theta - 273.15)).basis(&["ndp.en1991.e12.firecurves"]),
+         Outcome::info("alpha_c", "Convection coefficient α_c", "Wärmeübergangskoeffizient α_c", QuantityKind::HeatTransferCoefficient, part_1_2::alpha_c_for_curve(curve)).steps("α_c = 25 W/m²K (50 for the hydrocarbon curve).").steps_de("α_c = 25 W/m²K (50 bei der Kohlenwasserstoffkurve)."),
+@@ -56,10 +55,10 @@
+         Some(_) => return Err("input q_fk_mj must be positive".into()),
+         None => {
+             let occ = c.s("occupancy")?;
+-            (part_1_2::characteristic_fire_load_j_m2(c.annex, occ).ok_or_else(|| format!("unknown occupancy {occ}; admissible: {}", part_1_2::OCCUPANCIES.join(", ")))?, occ.to_string())
++            (part_1_2::characteristic_fire_load_j_m2(c.annex, occ).ok_or_else(|| not_offered("occupancy", &part_1_2::OCCUPANCIES))?, occ.to_string())
+         }
+     };
+-    let dq2 = match c.opt("delta_q2") { Some(v) => v, None => part_1_2::occupancy_row(c.annex, c.s("occupancy")?).ok_or("unknown occupancy")?.1 };
++    let dq2 = match c.opt("delta_q2") { Some(v) => v, None => part_1_2::occupancy_row(c.annex, c.s("occupancy")?).ok_or_else(|| not_offered("occupancy", &part_1_2::OCCUPANCIES))?.1 };
+     let dn = delta_n(c)?;
+     let dq1 = part_1_2::delta_q1(area);
+     let qfd = qfk * part_1_2::combustion_factor_m() * dq1 * dq2 * dn;
+@@ -76,24 +75,19 @@
+         "typical_use" => {
+             let occupancy = c.s("occupancy")?;
+             let q_occ = part_1_2::characteristic_fire_load_j_m2(AnnexChoice::De, occupancy)
+-                .ok_or_else(|| format!("No typical-use row in Table BB.1 for {occupancy}"))? / 1.0e6;
++                .ok_or_else(|| not_offered("occupancy", &part_1_2::OCCUPANCIES))? / 1.0e6;
+             let chi = c.pos("bb_use_chi")?;
+-            let construction = c.n("bb_construction_mj")?;
+-            if chi > 1.0 || construction < 0.0 {
+-                return Err("BB.3.2 requires combustion efficiency at most 1 and nonnegative construction fire load".into());
+-            }
++            if chi > 1.0 { return Err("input bb_use_chi must lie within > 0 to 1".into()); }
++            let construction = c.non_negative("bb_construction_mj")?;
+             let load = gamma * (chi * q_occ + construction);
+             (load, format!("BB.1 · {occupancy} · q_f,d = {gamma:.3} ({chi:.2} × {q_occ:.0} + {construction:.1}) = {load:.1} MJ/m²."))
+         }
+         "survey" => {
+-            let survey = c.n("bb_survey_mj")?;
+-            if survey < 0.0 {
+-                return Err("BB.2 requires a nonnegative effective surveyed fire load".into());
+-            }
++            let survey = c.non_negative("bb_survey_mj")?;
+             let load = (gamma * survey).max(50.0);
+             (load, format!("BB.2 · q_f,d = max(50, {gamma:.3} × {survey:.1}) = {load:.1} MJ/m²."))
+         }
+-        source => return Err(format!("unknown fire load basis {source}")),
++        _ => return Err(not_offered("bb_source", &["typical_use", "survey"])),
+     };
+     Ok(vec![Outcome::info("q_fd", "Design fire load q_f,d", "Bemessungsbrandlast q_f,d", QuantityKind::EnergyPerArea, qfd * 1.0e6)
+         .steps(steps)])
+@@ -106,25 +100,35 @@
+     if !c.de() { return Err("Use the German annex for the Annex BB.5 reliability method".into()); }
+     let area = c.pos("area")?;
+     let occupancy = c.s("bb_ignition_use")?;
+-    let (coefficient, exponent, average) = ignition_model(occupancy).ok_or("Select an occupancy covered by Table BB.3")?;
++    let (coefficient, exponent, average) = ignition_model(occupancy).ok_or_else(|| not_offered("bb_ignition_use", &["residential", "office", "hospital", "hotel", "school", "retail", "theatre", "assembly"]))?;
+     let area_probability = ignition_probability(area, coefficient, exponent);
+     let p1 = match c.s("bb_probability_method")? {
+         "area" => area_probability,
+         "average" => average,
+         "conservative" => area_probability.max(average),
+-        _ => return Err("Select a supported Table BB.3 probability method".into()),
++        _ => return Err(not_offered("bb_probability_method", &["conservative", "area", "average"])),
+     };
+ 
+     let occupants = c.n("bb_occupant_failure")?;
+-    if !(occupants > 0.0 && occupants <= 1.0) { return Err("The occupant response failure probability must lie within (0, 1]".into()); }
+-    let brigade = brigade_failure(c.s("bb_brigade")?, c.n("bb_response_min")?, c.n("bb_brigade_project")?)
+-        .ok_or("Supply an applicable brigade response time or a substantiated project failure probability")?;
+-    let automatic = suppression_failure(c.s("bb_suppression")?).ok_or("Select a supported suppression system")?;
+-    let target = annual_failure_target(c.s("bb_failure_group")?, c.s("bb_consequence")?, c.n("bb_project_failure")?)
+-        .ok_or("Select the applicable Table BB.5 class or a substantiated project target probability")?;
++    if !(occupants > 0.0 && occupants <= 1.0) { return Err("input bb_occupant_failure must lie within > 0 to 1".into()); }
++    let service = c.s("bb_brigade")?;
++    let brigade = brigade_failure(service, c.n("bb_response_min")?, c.n("bb_brigade_project")?).ok_or_else(|| match service {
++        "public" => "input bb_response_min must be positive".to_string(),
++        "onsite_four" | "onsite_two" => "input bb_response_min must lie within > 0 to < 10".to_string(),
++        "project" => "input bb_brigade_project must lie within > 0 to 1".to_string(),
++        _ => not_offered("bb_brigade", &["public", "onsite_four", "onsite_two", "project"]),
++    })?;
++    let automatic = suppression_failure(c.s("bb_suppression")?).ok_or_else(|| not_offered("bb_suppression", &["absent", "standard", "other_sprinkler", "water", "gas"]))?;
++    let group = c.s("bb_failure_group")?;
++    let target = annual_failure_target(group, c.s("bb_consequence")?, c.n("bb_project_failure")?).ok_or_else(|| match group {
++        "project" => "input bb_project_failure must lie within > 0 to < 1".to_string(),
++        "agricultural" => not_offered("bb_consequence", &["medium", "low"]),
++        "office" | "other" => not_offered("bb_consequence", &["high", "medium", "low"]),
++        _ => not_offered("bb_failure_group", &["office", "other", "agricultural", "project"]),
++    })?;
+     let manual = occupants * brigade;
+     let reliability = CompartmentReliability::evaluate(p1, manual, automatic, target)
+-        .ok_or("The ratio of target to fire probability must permit a finite positive fire design factor")?;
++        .ok_or("p_f / (p₁·p₂·p₃) (bb_failure_group; area, bb_ignition_use, bb_occupant_failure, bb_brigade, bb_suppression) must be within 0..1")?;
+ 
+     Ok(vec![
+         Outcome::info("p1", "Annual probability of an initial fire", "Jährliche Wahrscheinlichkeit eines Entstehungsbrandes", QuantityKind::Dimensionless, p1)
+@@ -160,7 +164,7 @@
+     let d = if c.opt("d").is_none() && c.opt("fire_area").is_some() { (4.0 * c.pos("fire_area")? / std::f64::consts::PI).sqrt() } else { c.pos("d")? };
+     let (q, z) = (c.pos("q_w")?, c.pos("z")?);
+     let (lf, z0, th) = part_1_2::local_fire(d, q, z);
+-    if z <= z0 { return Err("height z must lie above the virtual origin".into()); }
++    if z <= z0 { return Err(format!("input z must lie within > {z0:.3} to ∞")); }
+     let mut out = vec![
+         Outcome::info("L_f", "Flame length L_f", "Flammenlänge L_f", QuantityKind::Length, lf).steps(format!("L_f = −1.02·D + 0.0148·Q^0.4 = {lf:.3} m (D = {d:.3} m).")).basis(&["ndp.en1991.e12.annex-c"]),
+         Outcome::info("z_0", "Virtual origin z_0", "Virtueller Ursprung z_0", QuantityKind::Length, z0).steps(format!("z_0 = {z0:.4} m.")).basis(&["ndp.en1991.e12.annex-c"]),
+@@ -204,7 +208,7 @@
+ 
+ fn e12_10(c: &Case) -> R {
+     let (times, temps) = (c.v("times_min")?, c.v("temps_c")?);
+-    if times.len() != temps.len() || times.len() < 2 || times.windows(2).any(|w| w[1] <= w[0]) { return Err("times_min and temps_c must be strictly increasing series of equal length ≥ 2".into()); }
++    if times.len() != temps.len() || times.len() < 2 || times.windows(2).any(|w| w[1] <= w[0]) { return Err("series times_min (t₁ < … < tₙ), temps_c (n ≥ 2) required".into()); }
+     let t = c.n("t_min")?;
+     let rows: Vec<(f64, f64)> = times.iter().copied().zip(temps.iter().copied()).collect();
+     let th = numeric::table(&rows, t);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs
+@@ -6,15 +6,14 @@
+     match c.annex {
+         AnnexChoice::De => {
+             let zone = c.s("zone")?;
+-            part_1_3::ground_snow_pa(zone, c.n("altitude")?).ok_or_else(|| format!("unknown snow zone {zone}; admissible: {}", na_de::SnowZone::ADMISSIBLE.join(", ")))
++            part_1_3::ground_snow_pa(zone, c.n("altitude")?).ok_or_else(|| not_offered("zone", &na_de::SnowZone::ADMISSIBLE))
+         }
+         AnnexChoice::En => c.pos("s_k"),
+     }
+ }
+ 
+ fn e13_01(c: &Case) -> R {
+-    let (mu, ce, ct) = (c.n("mu")?, c.n("c_e")?, c.n("c_t")?);
+-    if mu < 0.0 || ce <= 0.0 || ct <= 0.0 { return Err("mu must not be negative and C_e, C_t must be positive".into()); }
++    let (mu, ce, ct) = (c.non_negative("mu")?, c.pos("c_e")?, c.pos("c_t")?);
+     let sk = if c.opt("s_k").is_some() { c.pos("s_k")? } else { ground(c)? };
+     let s = part_1_3::roof_snow_pa(sk, mu, ce, ct);
+     Ok(vec![Outcome::info("s", "Roof snow load s", "Dachschneelast s", QuantityKind::Pressure, s).steps(format!("s = μ·C_e·C_t·s_k = {mu:.3}·{ce}·{ct}·{:.4} = {:.4} kN/m².", sk / 1000.0, s / 1000.0))])
+@@ -29,7 +28,7 @@
+             "alpine" => (0.642 * z + 0.009) * (1.0 + (a / 728.0).powi(2)),
+             "central_east" => (0.264 * z - 0.002) * (1.0 + (a / 256.0).powi(2)),
+             "mediterranean" => (0.498 * z - 0.209) * (1.0 + (a / 452.0).powi(2)),
+-            other => return Err(format!("unknown CEN zone {other}; admissible: alpine, central_east, mediterranean")),
++            _ => return Err(not_offered("cen_zone", &["alpine", "central_east", "mediterranean"])),
+         };
+         kn * 1000.0
+     } else { ground(c)? };
+@@ -116,21 +115,21 @@
+ fn e13_09(c: &Case) -> R {
+     let sk = ground(c)?;
+     let ad = if c.de() {
+-        if !c.yes("north_german_lowland")? { return Err("exceptional snow load applies to the North German lowland only".into()); }
++        if !c.yes("north_german_lowland")? { return Err("input north_german_lowland must be at least 1".into()); }
+         part_1_3::exceptional_snow_pa(sk)
+     } else { c.pos("c_esl")? * sk };
+     Ok(vec![Outcome::info("s_Ad", "Exceptional snow load s_Ad", "Außergewöhnliche Schneelast s_Ad", QuantityKind::Pressure, ad).steps(format!("s_Ad = {:.4} kN/m².", ad / 1000.0)).basis(&["ndp.en1991.e13.na-zones"])])
+ }
+ 
+ fn e13_10(c: &Case) -> R {
+-    let (v, n) = (c.n("v")?, c.n("n_years")?);
++    let (v, n) = (c.non_negative("v")?, c.pos("n_years")?);
+     let f = part_1_3::return_period_factor(v, 1.0 / n)
+-        .ok_or("Annex D requires a snow return period of at least five years and a nonnegative coefficient of variation")?;
++        .ok_or_else(|| format!("input n_years must lie within {} to ∞", 1.0 / part_1_3::return_period_probability_max()))?;
+     Ok(vec![Outcome::info("factor", "Ratio s_n/s_k", "Verhältnis s_n/s_k", QuantityKind::Dimensionless, f).steps(format!("V = {v}, n = {n} a: s_n/s_k = {f:.5}."))])
+ }
+ 
+ fn e13_11(c: &Case) -> R {
+-    let kn = match c.s("state")? { "fresh" => 1.0, "settled_days" => 2.0, "settled_months" => 3.0, "wet" => 4.0, other => return Err(format!("unknown snow state {other}; admissible: fresh, settled_days, settled_months, wet")) };
++    let kn = match c.s("state")? { "fresh" => 1.0, "settled_days" => 2.0, "settled_months" => 3.0, "wet" => 4.0, _ => return Err(not_offered("state", &["fresh", "settled_days", "settled_months", "wet"])) };
+     Ok(vec![Outcome::info("gamma", "Snow density γ", "Schneewichte γ", QuantityKind::Dimensionless, kn * 1000.0).steps(format!("γ = {kn} kN/m³.")).basis(&["ndp.en1991.e13.weights"])])
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs
+@@ -3,12 +3,12 @@
+ use super::*;
+ use part_1_4::TerrainCategory;
+ 
+-fn terrain(c: &Case) -> Result<TerrainCategory, String> { let t = c.whole("terrain")?; TerrainCategory::from_u8(t).ok_or_else(|| format!("unknown terrain category {t}; admissible: 0, 1, 2, 3, 4")) }
++fn terrain(c: &Case) -> Result<TerrainCategory, String> { let t = c.whole("terrain")?; TerrainCategory::from_u8(t).ok_or_else(|| not_offered("terrain", &["0", "1", "2", "3", "4"])) }
+ 
+ fn e14_01(c: &Case) -> R {
+     let (vb0, name) = if c.de() {
+         let z = c.whole("zone")?;
+-        (na_de::WindZone::from_u8(z).ok_or_else(|| format!("unknown wind zone {z}; admissible: 1, 2, 3, 4"))?.v_b0_m_s(), "NA-DE wind zone")
++        (na_de::WindZone::from_u8(z).ok_or_else(|| not_offered("zone", &na_de::WindZone::ADMISSIBLE))?.v_b0_m_s(), "NA-DE wind zone")
+     } else { (c.pos("v_b0")?, "EN v_b,0") };
+     let vb = c.pos("c_dir")? * c.pos("c_season")? * vb0;
+     let qb = part_1_4::basic_velocity_pressure_pa(c.pos("rho")?, vb);
+@@ -27,7 +27,7 @@
+ fn e14_02(c: &Case) -> R {
+     let z = c.pos("z")?;
+     let zone = c.whole("zone")?;
+-    let w = na_de::WindZone::from_u8(zone).ok_or_else(|| format!("unknown wind zone {zone}; admissible: 1, 2, 3, 4"))?;
++    let w = na_de::WindZone::from_u8(zone).ok_or_else(|| not_offered("zone", &na_de::WindZone::ADMISSIBLE))?;
+     let coast = c.yes("coast")?;
+     let qb0 = part_1_4::basic_velocity_pressure_pa(1.25, w.v_b0_m_s());
+     let qp = part_1_4::na_profile_pa(qb0, z, coast);
+@@ -64,8 +64,11 @@
+ }
+ 
+ fn e14_06(c: &Case) -> R {
+-    let p = match c.opt("p") { Some(p) => p, None => 1.0 / c.pos("n_years")? };
+-    if !(p > 0.0 && p < 1.0) { return Err("annual exceedance probability must lie within (0, 1)".into()); }
++    let p = match c.opt("p") {
++        Some(p) if p > 0.0 && p < 1.0 => p,
++        Some(_) => return Err("input p must lie within > 0 to < 1".into()),
++        None => { let years = c.pos("n_years")?; if years > 1.0 { 1.0 / years } else { return Err("input n_years must exceed 1".into()); } }
++    };
+     let f = part_1_6::c_prob(p);
+     Ok(vec![Outcome::info("c_prob", "Probability factor c_prob", "Wahrscheinlichkeitsbeiwert c_prob", QuantityKind::Dimensionless, f).steps(format!("p = {p}: c_prob = ((1 − K ln(−ln(1−p)))/(1 − K ln(−ln 0.98)))^n = {f:.6}.")).basis(&["ndp.en1991.e16.returns"])])
+ }
+@@ -89,15 +92,15 @@
+     let roof_type = c.text.get("roof_type").map(String::as_str);
+     let wall = matches!(zone.trim().to_ascii_uppercase().as_str(), "A" | "B" | "C" | "D" | "E");
+     let roof = if wall { "" } else { c.s("roof_type")? };
+-    let missing = || format!("no c_pe table for zone {zone} and roof type {roof}");
++    let missing = |table: &str| format!("no c_pe table for zone {zone} and roof type {roof} (zone, roof_type{table})");
+     let cands = if wall {
+-        part_1_4::face_cpe_candidates(zone, c.pos("h_over_d")?, None, 0.0, 0.0).ok_or_else(missing)?
++        part_1_4::face_cpe_candidates(zone, c.pos("h_over_d")?, None, 0.0, 0.0).ok_or_else(|| missing(""))?
+     } else if let Some(gap) = part_1_4::roof_table_gap(roof) {
+         let registered = part_1_4::roof_zone_gap(roof, zone).filter(|_| part_1_4::is_hipped_roof(roof)).and_then(|_| part_1_4::hipped_cpe(c.annex, zone));
+-        vec![registered.ok_or_else(|| format!("{} (EN 1991-1-4, {})", missing(), gap.number))?]
++        vec![registered.ok_or_else(|| missing(&format!("; EN 1991-1-4, {}", gap.number)))?]
+     } else {
+         let (pitch, hp_over_h) = if roof.contains("flat") { (0.0, c.n("hp_over_h")?) } else { (c.n("pitch")?, 0.0) };
+-        part_1_4::face_cpe_candidates(zone, 0.0, Some(roof), pitch, hp_over_h).ok_or_else(missing)?
++        part_1_4::face_cpe_candidates(zone, 0.0, Some(roof), pitch, hp_over_h).ok_or_else(|| missing(""))?
+     };
+     let area = c.pos("area")?;
+     let mut out = Vec::new();
+@@ -191,8 +194,8 @@
+ fn e14_15(c: &Case) -> R {
+     let h = c.pos("h")?;
+     let n1 = 46.0 / h;
+-    let zeta = match c.s("mode")? { mode @ ("framed" | "core" | "cantilever" | "lattice") => semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1991.1-4.mode-exponent.{mode}")), other => return Err(format!("unknown mode {other}; admissible: framed, core, cantilever, lattice")) };
+-    let delta_s = match c.s("structure")? { structure @ ("concrete" | "steel" | "mixed") => semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1991.1-4.delta-s.{structure}")), other => return Err(format!("unknown structure {other}; admissible: concrete, steel, mixed")) };
++    let zeta = match c.s("mode")? { mode @ ("framed" | "core" | "cantilever" | "lattice") => semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1991.1-4.mode-exponent.{mode}")), _ => return Err(not_offered("mode", &["framed", "core", "cantilever", "lattice"])) };
++    let delta_s = match c.s("structure")? { structure @ ("concrete" | "steel" | "mixed") => semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1991.1-4.delta-s.{structure}")), _ => return Err(not_offered("structure", &["concrete", "steel", "mixed"])) };
+     let phi = (c.n("z")? / h).powf(zeta);
+     Ok(vec![
+         Outcome::info("n_1", "Natural frequency n₁ = 46/h", "Eigenfrequenz n₁ = 46/h", QuantityKind::Dimensionless, n1).steps(format!("n₁ = {n1:.4} Hz.")).basis(&["ndp.en1991.e14.annex-b"]),
+@@ -213,7 +216,7 @@
+         let f = part_1_4::friction_force_n(cfr, qp, a);
+         out.push(Outcome::info("F_fr", "Frictional drag F_fr", "Reibungskraft F_fr", QuantityKind::Force, f).steps(format!("F_fr = c_fr q_p A_fr = {:.3} kN.", f / 1000.0)));
+     }
+-    if out.is_empty() { return Err("missing input b or c_fr and a_fr".into()); }
++    if out.is_empty() { return Err("missing inputs: b / c_fr, a_fr".into()); }
+     Ok(out)
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
+@@ -7,8 +7,8 @@
+ fn e15_01(c: &Case) -> R {
+     let ty = c.whole("deck_type")?;
+     let (t_min, t_max, t_0) = (c.n("t_min_c")?, c.n("t_max_c")?, c.n("t_0_c")?);
+-    let (dn, dx) = part_1_5::bridge_shift(ty).ok_or_else(|| format!("unknown deck type {ty}; admissible: 1 steel, 2 composite, 3 concrete"))?;
+-    let (con, exp) = part_1_5::bridge_delta_t_n(ty, t_min, t_max, t_0).ok_or("unknown deck type")?;
++    let (dn, dx) = part_1_5::bridge_shift(ty).ok_or_else(|| not_offered("deck_type", &["1", "2", "3"]))?;
++    let (con, exp) = part_1_5::bridge_delta_t_n(ty, t_min, t_max, t_0).ok_or_else(|| not_offered("deck_type", &["1", "2", "3"]))?;
+     let alpha = if ty == 3 { 10e-6 } else { 12e-6 };
+     let l = c.pos("length")?;
+     Ok(vec![
+@@ -22,10 +22,10 @@
+ }
+ 
+ fn e15_02(c: &Case) -> R {
+-    let (heat, cool) = match c.s("deck")? { "steel" => (18.0, 13.0), "composite" => (15.0, 18.0), "slab" => (15.0, 8.0), "box" => (10.0, 5.0), "beam" => (15.0, 8.0), other => return Err(format!("unknown deck {other}; admissible: steel, composite, slab, box, beam")) };
++    let (heat, cool) = match c.s("deck")? { "steel" => (18.0, 13.0), "composite" => (15.0, 18.0), "slab" => (15.0, 8.0), "box" => (10.0, 5.0), "beam" => (15.0, 8.0), _ => return Err(not_offered("deck", &["steel", "composite", "slab", "box", "beam"])) };
+     let (kh, kc) = match c.together(["k_sur_heat", "k_sur_cool"])? {
+         Some([heat, cool]) => (heat, cool),
+-        None => match c.s("surfacing")? { "unsurfaced" => (0.7, 0.9), "waterproofed" => (1.6, 1.1), "50mm" => (1.0, 1.0), "100mm" | "150mm" => (0.7, 1.2), "ballast" => (0.6, 1.4), other => return Err(format!("unknown surfacing {other}; admissible: unsurfaced, waterproofed, 50mm, 100mm, 150mm, ballast")) },
++        None => match c.s("surfacing")? { "unsurfaced" => (0.7, 0.9), "waterproofed" => (1.6, 1.1), "50mm" => (1.0, 1.0), "100mm" | "150mm" => (0.7, 1.2), "ballast" => (0.6, 1.4), _ => return Err(not_offered("surfacing", &["unsurfaced", "waterproofed", "50mm", "100mm", "150mm", "ballast"])) },
+     };
+     Ok(vec![
+         Outcome::info("dT_M_heat", "Heating gradient ΔT_M,heat", "Erwärmungsgradient ΔT_M,heat", QuantityKind::Temperature, heat * kh).steps(format!("ΔT_M,heat = {heat}·{kh} = {:.2} K.", heat * kh)).basis(&["ndp.en1991.e15.shifts"]),
+@@ -135,7 +135,7 @@
+ }
+ 
+ fn e17_01(c: &Case) -> R {
+-    let (fx, fy) = match c.s("road")? { "motorway" => (1000.0, 500.0), "urban" => (750.0, 375.0), "courtyard_cars" => (50.0, 25.0), "courtyard_lorries" => (150.0, 75.0), other => return Err(format!("unknown road {other}; admissible: motorway, urban, courtyard_cars, courtyard_lorries")) };
++    let (fx, fy) = match c.s("road")? { "motorway" => (1000.0, 500.0), "urban" => (750.0, 375.0), "courtyard_cars" => (50.0, 25.0), "courtyard_lorries" => (150.0, 75.0), _ => return Err(not_offered("road", &["motorway", "urban", "courtyard_cars", "courtyard_lorries"])) };
+     Ok(vec![
+         Outcome::info("F_dx", "Impact force F_d,x in driving direction", "Anprallkraft F_d,x in Fahrtrichtung", QuantityKind::Force, fx * 1000.0).steps(format!("F_d,x = {fx} kN.")).basis(&["ndp.en1991.e17.impact"]),
+         Outcome::info("F_dy", "Impact force F_d,y across", "Anprallkraft F_d,y quer", QuantityKind::Force, fy * 1000.0).steps(format!("F_d,y = {fy} kN.")).basis(&["ndp.en1991.e17.impact"]),
+@@ -171,7 +171,7 @@
+ 
+ fn e17_07(c: &Case) -> R {
+     let (ph, pd, cc) = (c.v("p_h")?, c.v("p_d_h")?, c.v("consequence")?);
+-    if ph.len() != pd.len() || ph.len() != cc.len() || ph.is_empty() { return Err("p_h, p_d_h and consequence must be non-empty series of equal length".into()); }
++    if ph.len() != pd.len() || ph.len() != cc.len() || ph.is_empty() { return Err("series p_h, p_d_h, consequence (n ≥ 1) required".into()); }
+     let risk: f64 = ph.iter().zip(pd.iter()).zip(cc.iter()).map(|((a, b), k)| a * b * k).sum();
+     let mut out = vec![Outcome::info("risk", "Risk R = Σ P(H) P(D|H) C(D)", "Risiko R = Σ P(H) P(D|H) C(D)", QuantityKind::Dimensionless, risk).steps(format!("R = {risk:.6e}."))];
+     if let Some(acc) = c.opt("r_acc") { out.push(Outcome::limit("acceptance", "R against acceptable risk", "R gegen akzeptables Risiko", QuantityKind::Dimensionless, risk, acc).steps(format!("R = {risk:.3e} against {acc:.3e}.")).steps_de(format!("R = {risk:.3e} gegenüber {acc:.3e}."))); }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs
+@@ -82,7 +82,7 @@
+ 
+ fn e2_09(c: &Case) -> R {
+     let g = c.s("group")?;
+-    let m = part_2::group_members(g).ok_or_else(|| format!("unknown load group {g}; admissible: {}", part_2::GROUPS.join(", ")))?;
++    let m = part_2::group_members(g).ok_or_else(|| not_offered("group", &part_2::GROUPS))?;
+     let flag = |b: bool| if b { 1.0 } else { 0.0 };
+     let mut out = vec![
+         Outcome::info("lm1", "LM1 included", "LM1 enthalten", QuantityKind::Dimensionless, flag(m.lm1)).steps(format!("Group {g}.")),
+@@ -105,7 +105,7 @@
+ }
+ 
+ fn e2_11(c: &Case) -> R {
+-    let (fx, fy) = match c.s("member")? { "deck" => (500.0, 250.0), "pier" => (1000.0, 500.0), other => return Err(format!("unknown member {other}; admissible: deck, pier")) };
++    let (fx, fy) = match c.s("member")? { "deck" => (500.0, 250.0), "pier" => (1000.0, 500.0), _ => return Err(not_offered("member", &["deck", "pier"])) };
+     Ok(vec![
+         Outcome::info("F_dx", "Collision force F_d,x", "Anprallkraft F_d,x", QuantityKind::Force, fx * 1000.0).steps(format!("{fx} kN.")).basis(&["ndp.en1991.e17.impact"]),
+         Outcome::info("F_dy", "Collision force F_d,y", "Anprallkraft F_d,y", QuantityKind::Force, fy * 1000.0).steps(format!("{fy} kN.")).basis(&["ndp.en1991.e17.impact"]),
+@@ -129,7 +129,7 @@
+         "vertical" => (&["ndp.en1991.2.footbridge-band-vertical-max"][..], 0.0, read("ndp.en1991.2.footbridge-band-vertical-max")),
+         "horizontal" => (&["ndp.en1991.2.footbridge-band-horizontal-max"][..], 0.0, read("ndp.en1991.2.footbridge-band-horizontal-max")),
+         "jogging" => (&["ndp.en1991.2.footbridge-band-jogging-min", "ndp.en1991.2.footbridge-band-jogging-max"][..], read("ndp.en1991.2.footbridge-band-jogging-min"), read("ndp.en1991.2.footbridge-band-jogging-max")),
+-        other => return Err(format!("unknown direction {other}; admissible: vertical, horizontal, jogging")),
++        _ => return Err(not_offered("direction", &["vertical", "horizontal", "jogging"])),
+     };
+     let inside = (lo..=hi).contains(&f);
+     Ok(vec![Outcome::info("resonance", "Natural frequency against the band needing the comfort check (EN 1990 A2.4.3.2)", "Eigenfrequenz gegenüber dem Band der Komfortnachweispflicht (EN 1990 A2.4.3.2)", QuantityKind::Dimensionless, f).steps(format!("f = {f} Hz lies {} the band {lo} to {hi} Hz: the comfort check is {}required.", if inside { "inside" } else { "outside" }, if inside { "" } else { "not " })).steps_de(format!("f = {f} Hz liegt {} des Bands {lo} bis {hi} Hz: der Komfortnachweis ist {}erforderlich.", if inside { "innerhalb" } else { "außerhalb" }, if inside { "" } else { "nicht " })).basis(ids)])
+@@ -137,7 +137,7 @@
+ 
+ fn e2_14(c: &Case) -> R {
+     let alpha = c.pos("alpha")?;
+-    if ![0.75, 0.83, 0.91, 1.0, 1.1, 1.21, 1.33, 1.46].iter().any(|a| (a - alpha).abs() < 1e-9) { return Err("classification factor alpha must be one of 0.75, 0.83, 0.91, 1.00, 1.10, 1.21, 1.33, 1.46".into()); }
++    if ![0.75, 0.83, 0.91, 1.0, 1.1, 1.21, 1.33, 1.46].iter().any(|a| (a - alpha).abs() < 1e-9) { return Err(not_offered("alpha", &["0.75", "0.83", "0.91", "1.00", "1.10", "1.21", "1.33", "1.46"])); }
+     Ok(vec![
+         Outcome::info("axle", "LM71 axle load α·250 kN", "LM71 Achslast α·250 kN", QuantityKind::Force, alpha * 250_000.0).steps(format!("4 axles at 1.6 m, α = {alpha}.")).steps_de(format!("4 Achsen im Abstand 1,6 m, α = {alpha}.")).basis(&["ndp.en1991.e2.rail"]),
+         Outcome::info("udl", "LM71 UDL α·80 kN/m", "LM71 Gleichlast α·80 kN/m", QuantityKind::Force, alpha * 80_000.0).steps("Starting 0.8 m beyond the end axles.").steps_de("Beginn 0,8 m hinter den Endachsen.").basis(&["ndp.en1991.e2.rail"]),
+@@ -146,7 +146,7 @@
+ 
+ fn e2_15(c: &Case) -> R {
+     let kind = c.s("model")?;
+-    let (q, l, gap) = match kind { "sw0" => (133.0, 15.0, 5.3), "sw2" => (150.0, 25.0, 7.0), other => return Err(format!("unknown model {other}; admissible: sw0, sw2")) };
++    let (q, l, gap) = match kind { "sw0" => (133.0, 15.0, 5.3), "sw2" => (150.0, 25.0, 7.0), _ => return Err(not_offered("model", &["sw0", "sw2"])) };
+     let alpha = c.pos("alpha")?;
+     Ok(vec![
+         Outcome::info("udl", "SW UDL", "SW Gleichlast", QuantityKind::Force, alpha * q * 1000.0).steps(format!("{} kN/m over {l} m, gap {gap} m.", alpha * q)).steps_de(format!("{} kN/m über {l} m, Lücke {gap} m.", alpha * q)).basis(&["ndp.en1991.e2.rail"]),
+@@ -170,8 +170,8 @@
+         Outcome::info("f", "Reduction factor f", "Abminderungsfaktor f", QuantityKind::Dimensionless, f).steps(format!("f = {f:.6}.")).basis(&["ndp.en1991.e2.rail"]),
+         Outcome::info("Q_tk", "Centrifugal force Q_tk", "Fliehkraft Q_tk", QuantityKind::Force, q).steps(format!("Q_tk = v²/(127r)·f·Q_vk = {:.3} kN.", q / 1000.0)).basis(&["ndp.en1991.e2.rail"]),
+     ];
+-    if let Some(l) = c.opt("loaded_length") {
+-        if l <= 0.0 { return Err("loaded_length must be positive".into()); }
++    if c.opt("loaded_length").is_some() {
++        let l = c.pos("loaded_length")?;
+         let (traction, braking) = ((33_000.0 * l).min(1_000_000.0), (20_000.0 * l).min(6_000_000.0));
+         out.push(Outcome::info("traction", "Traction force Q_lak = 33 kN/m·L ≤ 1000 kN", "Anfahrkraft Q_lak = 33 kN/m·L ≤ 1000 kN", QuantityKind::Force, traction).steps(format!("{:.0} kN.", traction / 1000.0)).basis(&["ndp.en1991.e2.rail"]));
+         out.push(Outcome::info("braking", "Braking force Q_lbk = 20 kN/m·L ≤ 6000 kN", "Bremskraft Q_lbk = 20 kN/m·L ≤ 6000 kN", QuantityKind::Force, braking).steps(format!("{:.0} kN.", braking / 1000.0)).basis(&["ndp.en1991.e2.rail"]));
+@@ -179,9 +179,12 @@
+     Ok(out)
+ }
+ 
++/// 🏷️ Hoisting classes of the dynamic factor φ₂.
++const HOIST_CLASSES: [&str; 4] = ["HC1", "HC2", "HC3", "HC4"];
++
+ fn e3_01(c: &Case) -> R {
+     let class = c.s("hoist_class")?;
+-    let phi2 = part_3::phi_2(class, c.n("v_h")?).ok_or_else(|| format!("unknown hoist class {class}; admissible: HC1, HC2, HC3, HC4"))?;
++    let phi2 = part_3::phi_2(class, c.n("v_h")?).ok_or_else(|| not_offered("hoist_class", &HOIST_CLASSES))?;
+     let mut out = vec![
+         Outcome::info("phi_1_up", "φ₁ unfavourable", "φ₁ ungünstig", QuantityKind::Dimensionless, 1.1).steps("φ₁ = 1 ± 0.1.").basis(&["ndp.en1991.e3.cranes"]),
+         Outcome::info("phi_1_down", "φ₁ favourable", "φ₁ günstig", QuantityKind::Dimensionless, 0.9).steps("φ₁ = 1 ± 0.1.").basis(&["ndp.en1991.e3.cranes"]),
+@@ -193,12 +196,10 @@
+ }
+ 
+ fn e3_02(c: &Case) -> R {
+-    let (qc, qh, nw) = (c.n("q_c")?, c.n("q_h")?, c.pos("wheels")?);
+-    if qc < 0.0 || qh < 0.0 || nw.fract() != 0.0 {
+-        return Err("Crane loads must be nonnegative and the number of wheels must be a whole number".into());
+-    }
++    let (qc, qh, nw) = (c.non_negative("q_c")?, c.non_negative("q_h")?, c.pos("wheels")?);
++    if nw.fract() != 0.0 { return Err("input wheels must be a whole number".into()); }
+     let class = c.s("hoist_class")?;
+-    let phi2 = part_3::phi_2(class, c.n("v_h")?).ok_or_else(|| format!("unknown hoist class {class}"))?;
++    let phi2 = part_3::phi_2(class, c.n("v_h")?).ok_or_else(|| not_offered("hoist_class", &HOIST_CLASSES))?;
+     let q = (c.pos("phi_1")? * qc + phi2 * qh) / nw;
+     Ok(vec![Outcome::info("Q_r_max", "Maximum wheel load of load group 1", "Maximale Radlast Lastgruppe 1", QuantityKind::Force, q).steps(format!("Q_r = (φ₁Q_c + φ₂Q_H)/n = {:.3} kN.", q / 1000.0)).basis(&["ndp.en1991.e3.cranes"])])
+ }
+@@ -213,7 +214,7 @@
+     if let Some([xi, m, a]) = c.together(["xi", "m_drive", "a"])? { out.push(Outcome::info("H_T", "Transverse force H_T = ξ M/a", "Querkraft H_T = ξ M/a", QuantityKind::Force, xi * m / a).steps(format!("H_T = {:.2} kN.", xi * m / a / 1000.0)).basis(&["ndp.en1991.e3.cranes"])); }
+     if let Some(alpha) = c.opt("skew_rad") { out.push(Outcome::info("f_skew", "Skewing factor f", "Schiefstellungsfaktor f", QuantityKind::Dimensionless, part_3::skew_factor(alpha)).steps(format!("f = 0.3(1 − e^(−250α)) = {:.6}.", part_3::skew_factor(alpha))).basis(&["ndp.en1991.e3.cranes"])); }
+     if let Some([p7, v1, mc, sb]) = c.together(["phi_7", "v_1", "m_c", "s_b"])? { let h = part_3::buffer_force_n(p7, v1, mc, sb); out.push(Outcome::info("H_B", "Buffer force H_B", "Pufferkraft H_B", QuantityKind::Force, h).steps(format!("H_B = φ₇ v₁ √(m_c S_B) = {:.1} kN.", h / 1000.0)).basis(&["ndp.en1991.e3.cranes"])); }
+-    if out.is_empty() { return Err("missing inputs: give sum_q_r and runway_beams, or xi, m_drive and a, or skew_rad, or phi_7, v_1, m_c and s_b".into()); }
++    if out.is_empty() { return Err("missing inputs: sum_q_r, runway_beams / xi, m_drive, a / skew_rad / phi_7, v_1, m_c, s_b".into()); }
+     Ok(out)
+ }
+ 
+@@ -231,13 +232,10 @@
+ }
+ 
+ fn e3_07(c: &Case) -> R {
+-    let (mass, eccentricity, rpm) = (c.pos("mass")?, c.n("eccentricity")?, c.pos("rpm")?);
+-    if !eccentricity.is_finite() || eccentricity < 0.0 {
+-        return Err("input eccentricity must not be negative".into());
+-    }
++    let (mass, eccentricity, rpm) = (c.pos("mass")?, c.non_negative("eccentricity")?, c.pos("rpm")?);
+     let force = part_3::machine_dynamic_force_n(mass, eccentricity, rpm / 60.0);
+     if !force.is_finite() {
+-        return Err("F_s must be finite".into());
++        return Err("F_s (mass, eccentricity, rpm) must be finite".into());
+     }
+     Ok(vec![Outcome::info("F_dyn", "Rotor free force m e ω²", "Freie Rotorkraft m e ω²", QuantityKind::Force, force)
+         .steps(format!("Equation 3.1: F_s = {:.3} kN.", force / 1000.0))
+@@ -262,7 +260,7 @@
+         out.push(Outcome::info("slenderness", "Slenderness h_c/d_c", "Schlankheit h_c/d_c", QuantityKind::Dimensionless, r).steps(format!("h_c/d_c = {r:.4}: {class}.")).basis(&[&["ndp.en1991.e4.silo"][..], &bounds[..]].concat()));
+         if let Some(g) = c.opt("gamma") { let mass = part_4::silo_mass_t(g, dc, hc); out.push(Outcome::info("mass", "Mass held", "Gelagerte Masse", QuantityKind::Mass, mass * 1000.0).steps(format!("m = π/4 d² h γ/g = {mass:.2} t."))); }
+     }
+-    if out.is_empty() { return Err("missing input capacity_t or hc and dc".into()); }
++    if out.is_empty() { return Err("missing inputs: capacity_t / hc, dc".into()); }
+     Ok(out)
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs
+@@ -7,10 +7,7 @@
+     let thickness = c.pos("silo_wall_thickness")?;
+     let expansion = c.pos("silo_wall_expansion")? * 1e-6;
+     let wall_modulus = c.pos("silo_wall_modulus")?;
+-    let delta = c.n("silo_delta_cooling")?;
+-    if !delta.is_finite() || delta < 0.0 {
+-        return Err("input silo_delta_cooling must not be negative".into());
+-    }
++    let delta = c.non_negative("silo_delta_cooling")?;
+     let poisson = c.n("silo_solid_poisson")?;
+     if !(0.0..=0.5).contains(&poisson) {
+         return Err("input silo_solid_poisson must lie within 0 to 0.5".into());
+@@ -24,16 +21,16 @@
+             let estimated = 7.0 * unit_weight_kn_m3.powf(1.5) * base_stress;
+             (3.0, estimated, "C.15–C.16 estimates the modulus from unit weight and base filling stress to assess the need for testing.", "C.15–C.16 schätzt den Modul aus Wichte und Füllspannung am Wandfuß zur Beurteilung des Prüfbedarfs.")
+         }
+-        source => return Err(format!("unknown model {source}")),
++        _ => return Err(not_offered("silo_modulus_source", &["tested", "density"])),
+     };
+     if !unloading_modulus.is_finite() || unloading_modulus <= 0.0 {
+-        return Err("E_sU must be a positive finite number".into());
++        return Err("E_sU (silo_solid_weight, silo_base_filling_stress) must be a positive finite number".into());
+     }
+ 
+     let radial_compliance = radius / thickness / wall_modulus + (1.0 - poisson) / unloading_modulus;
+     let pressure = temperature_multiplier * expansion * delta / radial_compliance;
+     if !pressure.is_finite() {
+-        return Err("p_hT must be finite".into());
++        return Err("p_hT (silo_wall_expansion, silo_delta_cooling, silo_wall_thickness, silo_wall_modulus) must be finite".into());
+     }
+     Ok(vec![
+         Outcome::info("unloading_modulus", "Unloading modulus E_sU", "Entlastungsmodul E_sU", QuantityKind::Stress, unloading_modulus)
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs
+@@ -2,16 +2,8 @@
+ 
+ use super::*;
+ 
+-fn non_negative(c: &Case, key: &str) -> Result<f64, String> {
+-    let number = c.n(key)?;
+-    if !number.is_finite() || number < 0.0 {
+-        return Err(format!("input {key} must not be negative"));
+-    }
+-    Ok(number)
+-}
+-
+ fn end_factor(c: &Case) -> Result<f64, String> {
+-    Ok(if non_negative(c, "rail_aero_end")? <= 5.0 { 2.0 } else { 1.0 })
++    Ok(if c.non_negative("rail_aero_end")? <= 5.0 { 2.0 } else { 1.0 })
+ }
+ 
+ fn train_factor(c: &Case, key: &str) -> Result<f64, String> {
+@@ -19,7 +11,7 @@
+         "unfavourable" => Ok(1.0),
+         "smooth" => Ok(0.85),
+         "streamlined" => Ok(0.6),
+-        train => Err(format!("unknown model {train}")),
++        _ => Err(not_offered(key, &["unfavourable", "smooth", "streamlined"])),
+     }
+ }
+ 
+@@ -27,14 +19,14 @@
+     let panel = match c.s("rail_aero_small_panel")? {
+         "full" => 1.0,
+         "small" => 1.3,
+-        panel => return Err(format!("unknown model {panel}")),
++        _ => return Err(not_offered("rail_aero_small_panel", &["full", "small"])),
+     };
+-    Ok(non_negative(c, "rail_aero_q")? * train_factor(c, "rail_aero_train")? * panel)
++    Ok(c.non_negative("rail_aero_q")? * train_factor(c, "rail_aero_train")? * panel)
+ }
+ 
+-fn pressures(pressure: f64) -> R {
++fn pressures(pressure: f64, sources: &str) -> R {
+     if !pressure.is_finite() {
+-        return Err("q_k must be finite".into());
++        return Err(format!("q_k ({sources}) must be finite"));
+     }
+     Ok(vec![
+         Outcome::info("pressure", "Characteristic pressure", "Charakteristischer Druck", QuantityKind::Pressure, pressure)
+@@ -45,17 +37,17 @@
+ }
+ 
+ pub(super) fn vertical(c: &Case) -> R {
+-    pressures(end_factor(c)? * vertical_magnitude(c)?)
++    pressures(end_factor(c)? * vertical_magnitude(c)?, "rail_aero_q")
+ }
+ 
+ pub(super) fn crossing_surface(c: &Case) -> R {
+-    let first = non_negative(c, "rail_aero_q")? * train_factor(c, "rail_aero_train")?;
+-    let second = match non_negative(c, "rail_aero_q_other")? {
++    let first = c.non_negative("rail_aero_q")? * train_factor(c, "rail_aero_train")?;
++    let second = match c.non_negative("rail_aero_q_other")? {
+         0.0 => 0.0,
+         pressure => pressure * train_factor(c, "rail_aero_other_train")?,
+     };
+-    let edge_factor = if non_negative(c, "rail_aero_edge")? <= 1.5 { 0.75 } else { 1.0 };
+-    let mut outcomes = pressures(end_factor(c)? * edge_factor * (first + second))?;
++    let edge_factor = if c.non_negative("rail_aero_edge")? <= 1.5 { 0.75 } else { 1.0 };
++    let mut outcomes = pressures(end_factor(c)? * edge_factor * (first + second), "rail_aero_q, rail_aero_q_other")?;
+     outcomes.push(Outcome::info("loaded_half_width", "Loaded width on each side of the track", "Belastete Breite je Seite der Gleisachse", QuantityKind::Length, 10.0)
+         .steps("Section 6.6.3 adds the actions of up to two opposing trains.")
+         .steps_de("Abschnitt 6.6.3 addiert die Einwirkungen von bis zu zwei entgegenkommenden Zügen."));
+@@ -64,19 +56,19 @@
+ 
+ pub(super) fn adjacent_surface(c: &Case) -> R {
+     let height_factor = |height: f64| ((7.5 - height) / 3.7).clamp(0.0, 1.0);
+-    let first = non_negative(c, "rail_aero_q")? * height_factor(c.pos("rail_aero_height")?);
+-    let second = match non_negative(c, "rail_aero_q_other")? {
++    let first = c.non_negative("rail_aero_q")? * height_factor(c.pos("rail_aero_height")?);
++    let second = match c.non_negative("rail_aero_q_other")? {
+         0.0 => 0.0,
+         pressure => pressure * height_factor(c.pos("rail_aero_other_height")?),
+     };
+-    pressures(end_factor(c)? * (first + second))
++    pressures(end_factor(c)? * (first + second), "rail_aero_q, rail_aero_q_other")
+ }
+ 
+ pub(super) fn multiple_surfaces(c: &Case) -> R {
+     let min = c.pos("rail_aero_clearance_min")?;
+     let max = c.pos("rail_aero_clearance_max")?;
+     if min > max {
+-        return Err("rail_aero_clearance_min must not exceed rail_aero_clearance_max".into());
++        return Err("input rail_aero_clearance_min must lie within > 0 to rail_aero_clearance_max".into());
+     }
+     let effective_distance = (0.6 * min + 0.4 * max.min(6.0)).min(6.0);
+     let mut outcomes = vertical(c)?;
+@@ -92,15 +84,15 @@
+     let overhead_factor = match c.s("rail_aero_enclosed_tracks")? {
+         "one" => 2.5,
+         "two" => 3.5,
+-        count => return Err(format!("unknown model {count}")),
++        _ => return Err(not_offered("rail_aero_enclosed_tracks", &["one", "two"])),
+     };
+     let end = end_factor(c)?;
+-    let wall_pressure = 2.0 * end * non_negative(c, "rail_aero_q")?;
+-    let overhead_pressure = overhead_factor * end * non_negative(c, "rail_aero_enclosed_overhead")?;
++    let wall_pressure = 2.0 * end * c.non_negative("rail_aero_q")?;
++    let overhead_pressure = overhead_factor * end * c.non_negative("rail_aero_enclosed_overhead")?;
+     if !overhead_pressure.is_finite() {
+-        return Err("q_2k must be finite".into());
++        return Err("q_2k (rail_aero_enclosed_overhead) must be finite".into());
+     }
+-    let mut outcomes = pressures(wall_pressure)?;
++    let mut outcomes = pressures(wall_pressure, "rail_aero_q")?;
+     outcomes.extend([
+         Outcome::info("overhead_pressure", "Characteristic overhead pressure", "Charakteristischer Druck oben", QuantityKind::Pressure, overhead_pressure),
+         Outcome::info("overhead_suction", "Characteristic overhead suction", "Charakteristischer Sog oben", QuantityKind::Pressure, -overhead_pressure),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚄️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚄️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚄️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚄️.rs
+@@ -49,7 +49,7 @@
+ pub(super) fn universal_train(c: &Case) -> R {
+     let id = c.s("rail_hslm_a_train")?;
+     let (_, train) = UNIVERSAL_TRAINS.iter().find(|(name, _)| *name == id)
+-        .ok_or_else(|| format!("unknown model {id}"))?;
++        .ok_or_else(|| not_offered("rail_hslm_a_train", &UNIVERSAL_TRAINS.iter().map(|(name, _)| *name).collect::<Vec<_>>()))?;
+     let force = f64::from(train.force_kn) * 1000.0;
+     let distance = |mm: u32| f64::from(mm) / 1000.0;
+     let mut results = vec![
+@@ -94,11 +94,11 @@
+     };
+     let (count, spacing, en, de) = match (published, manual) {
+         (Some(&(_, n, d)), Some(inputs)) if inputs != (n, d) => {
+-            return Err("inputs rail_hslm_b_count and rail_hslm_b_spacing must match Figure 6.14".into());
++            return Err(format!("missing inputs: rail_hslm_b_count = {n}, rail_hslm_b_spacing = {d}"));
+         }
+         (Some(&(_, n, d)), _) => (n, d, "Read from the labelled span in Figure 6.14.", "Aus der beschrifteten Stützweite in Bild 6.14 abgelesen."),
+         (None, Some((n, d))) => (n, d, "Uses the supplied Figure 6.14 inputs for this span.", "Verwendet die eingegebenen Werte aus Bild 6.14 für diese Stützweite."),
+-        (None, None) => return Err("missing inputs: rail_hslm_b_count, rail_hslm_b_spacing (Figure 6.14)".into()),
++        (None, None) => return Err("missing inputs: rail_hslm_b_count, rail_hslm_b_spacing".into()),
+     };
+     let mut results = vec![
+         Outcome::info("axle_count", "Number of axle loads N", "Anzahl der Achslasten N", QuantityKind::Dimensionless, f64::from(count)).steps(en).steps_de(de),
+@@ -126,7 +126,7 @@
+         "simple" => (1.0, 1.0, 0.0),
+         "continuous" | "complex" => (1.0, 0.0, 0.0),
+         "complex_floor" => (1.0, 0.0, 1.0),
+-        shape => return Err(format!("unknown structure {shape}")),
++        _ => return Err(not_offered("rail_hslm_structure", &["simple", "continuous", "complex", "complex_floor"])),
+     };
+     Ok(vec![
+         Outcome::info("a_all", "HSLM-A applies", "HSLM-A ist anzuwenden", QuantityKind::Dimensionless, a_all)
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚆️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚆️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚆️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚆️.rs
+@@ -29,17 +29,14 @@
+     let gamma_f = c.pos("rail_fatigue_gamma_f")?;
+     let gamma_m = c.pos("rail_fatigue_gamma_m")?;
+     let strength = c.pos("rail_fatigue_strength")?;
+-    let stress = c.n("rail_fatigue_stress")?;
+-    if !stress.is_finite() || stress < 0.0 {
+-        return Err("input rail_fatigue_stress must not be negative".into());
+-    }
++    let stress = c.non_negative("rail_fatigue_stress")?;
+     let demand = gamma_f * lambda * phi_2 * stress;
+     let capacity = strength / gamma_m;
+     if !capacity.is_finite() || capacity <= 0.0 {
+-        return Err("Δσ_C / γ_Mf must be a positive finite number".into());
++        return Err("Δσ_C / γ_Mf (rail_fatigue_strength, rail_fatigue_gamma_m) must be a positive finite number".into());
+     }
+     if !(demand / capacity).is_finite() {
+-        return Err("γ_Ff·λ·Φ₂·Δσ_71 / (Δσ_C/γ_Mf) must be finite".into());
++        return Err("γ_Ff·λ·Φ₂·Δσ_71 / (Δσ_C/γ_Mf) (rail_fatigue_gamma_f, rail_fatigue_lambda, rail_fatigue_stress, rail_fatigue_strength, rail_fatigue_gamma_m) must be finite".into());
+     }
+ 
+     let equation = format!("D.6: γ_Ff·λ·{phi_2:.5}·Δσ_71 ≤ Δσ_C/γ_Mf.");
+@@ -80,7 +77,7 @@
+         "standard" => ("D.1", STANDARD),
+         "heavy" => ("D.2", HEAVY),
+         "light" => ("D.3", LIGHT),
+-        _ => return Err("input rail_fatigue_mix must be standard, heavy or light".into()),
++        _ => return Err(not_offered("rail_fatigue_mix", &["standard", "heavy", "light"])),
+     };
+     let passages: f64 = trains.iter().map(|train| f64::from(train.passages)).sum();
+     let mass: f64 = trains.iter().map(|train| f64::from(train.passages) * f64::from(train.tonnes) * 1000.0).sum();
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🛢️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🛢️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🛢️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🛢️.rs
+@@ -6,21 +6,16 @@
+     let internal = match c.s("tank_wind_enclosure")? {
+         "open_tank" | "open_basin" => -0.6,
+         "small_vents" => -0.4,
+-        enclosure => return Err(format!("unknown structure {enclosure}")),
++        _ => return Err(not_offered("tank_wind_enclosure", &["open_tank", "open_basin", "small_vents"])),
+     };
+     let external = c.n("tank_wind_cpe")?;
+-    let external_q = c.n("tank_wind_qe")?;
+-    let internal_q = c.n("tank_wind_qi")?;
+-    for (key, q) in [("tank_wind_qe", external_q), ("tank_wind_qi", internal_q)] {
+-        if !q.is_finite() || q < 0.0 {
+-            return Err(format!("input {key} must not be negative"));
+-        }
+-    }
++    let external_q = c.non_negative("tank_wind_qe")?;
++    let internal_q = c.non_negative("tank_wind_qi")?;
+     let external_wind = external_q * external;
+     let internal_wind = internal_q * internal;
+     let net_wind = external_wind - internal_wind;
+     if !net_wind.is_finite() {
+-        return Err("w_net must be finite".into());
++        return Err("w_net (tank_wind_cpe, tank_wind_qe, tank_wind_qi) must be finite".into());
+     }
+     Ok(vec![
+         Outcome::info("c_pi", "Internal wind pressure coefficient c_pi", "Innendruckbeiwert für Wind c_pi", QuantityKind::Dimensionless, internal),
+@@ -36,16 +31,16 @@
+     let (en, de) = match c.s("tank_pressure_situation")? {
+         "operation" => ("Operating pressures, B.2.2(1).", "Betriebsdrücke, B.2.2(1)."),
+         "test" => ("Test pressures, B.2.2(2).", "Prüfdrücke, B.2.2(2)."),
+-        situation => return Err(format!("unknown situation {situation}")),
++        _ => return Err(not_offered("tank_pressure_situation", &["operation", "test"])),
+     };
+     let min = c.n("tank_pressure_min")?;
+     let max = c.n("tank_pressure_max")?;
+     let range = max - min;
+     if !range.is_finite() {
+-        return Err("p_max − p_min must be finite".into());
++        return Err("p_max − p_min (tank_pressure_max, tank_pressure_min) must be finite".into());
+     }
+     if min > max {
+-        return Err("tank_pressure_min must not exceed tank_pressure_max".into());
++        return Err("input tank_pressure_min must lie within −∞ to tank_pressure_max".into());
+     }
+     Ok(vec![
+         Outcome::info("min_pressure", "Minimum internal gauge pressure", "Minimaler innerer Relativdruck", QuantityKind::Pressure, min).steps(en).steps_de(de),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🗣️german-reasons/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🗣️german-reasons/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🗣️german-reasons/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🗣️german-reasons/🦀️.rs
+@@ -19,3 +19,66 @@
+     assert!(unmapped.is_empty(), "reasons without a rule in the shared reason table: {unmapped:#?}");
+     assert!(leaks.is_empty(), "English sentences in German check texts: {leaks:#?}");
+ }
++
++fn demo(id: &str, annex: AnnexChoice) -> Case {
++    let row = catalogue_demo_cases().into_iter().find(|row| row.entry_id == id).unwrap_or_else(|| panic!("{id} has a demo case"));
++    case_input(annex, &semio_s_plugin_norm_compliance::design_case::DesignCase::from(&row))
++}
++
++fn names(check: &CheckResult, key: &str) -> bool { check.remedies.iter().any(|remedy| remedy.target.path.contains(&format!("[id={key}]")) || remedy.target.path.contains(&format!("[id={key}."))) }
++
++/// 🎯️ Every input of every complete demo case is replaced by wrong values: each refusal has a coded reason, a German text and at least one input to correct; an unknown choice names itself unless another input is missing first.
++#[test]
++fn every_refusal_of_a_wrong_value_is_german_and_names_an_input() {
++    let (mut faults, mut refusals) = (Vec::new(), 0);
++    for entry in registry() {
++        for annex in [AnnexChoice::En, AnnexChoice::De] {
++            let full = demo(entry.id, annex);
++            if evaluate_outcomes(entry.id, &full).is_err() { continue; }
++            let numbers = full.num.keys().flat_map(|key| [-1.0, 0.0, 0.5, 1.0e300, f64::NAN].map(|value| (key, full.clone().with_n(key, value))));
++            let texts = full.text.keys().map(|key| (key, full.clone().with_s(key, "not offered")));
++            let series = full.vec.keys().map(|key| (key, full.clone().with_v(key, &[])));
++            for (key, case) in numbers.chain(texts).chain(series) {
++                let Err(reason) = evaluate_outcomes(entry.id, &case) else { continue };
++                refusals += 1;
++                let checks = evaluate_case(entry.id, &case);
++                let itself = !full.text.contains_key(key) || reason.starts_with("missing input ") || names(&checks[0], key);
++                if explain_reason(&reason).code == UNMAPPED_REASON || !german_check_leaks(&checks).is_empty() || checks[0].remedies.is_empty() || !itself {
++                    faults.push(format!("{} {key}: {reason} | {}", entry.id, checks[0].explanation.de));
++                }
++            }
++        }
++    }
++    assert!(faults.is_empty(), "refusals without a rule, a German text or an input: {faults:#?}");
++    assert!(refusals > 300, "{refusals} refusals");
++}
++
++/// 🗣️ Refusals the demo cases do not reach, with their German sentence and the inputs they point at.
++#[test]
++fn refusals_beyond_the_demo_cases_say_what_to_correct() {
++    let (en, de) = (|id: &str| demo(id, AnnexChoice::En), |id: &str| demo(id, AnnexChoice::De));
++    let cases: [(&str, Case, &str, &[&str]); 17] = [
++        ("E11.02", de("E11.02").with_n("wall_load", 7000.0), "Wandlast wall_load = 7.00 kN/m überschreitet", &["wall_load"]),
++        ("E11.05", de("E11.05").with_s("category", "F"), "Eingabe category muss A1, A2, A3, B1, B2, B3, C1, C2, C3, C4, C5, C6, D1, D2, D3 oder E1 sein", &["category"]),
++        ("E12.03", de("E12.03").with_s("bb_source", "typical_use").with_n("bb_use_chi", 1.5), "Eingabe bb_use_chi muss zwischen > 0 und 1 liegen", &["bb_use_chi"]),
++        ("E12.03", de("E12.03").with_s("bb_source", "survey").with_n("bb_survey_mj", -1.0), "Eingabe bb_survey_mj darf nicht negativ sein", &["bb_survey_mj"]),
++        ("E12.03.1", de("E12.03.1").with_s("bb_brigade", "onsite_two").with_n("bb_response_min", 12.0), "Eingabe bb_response_min muss zwischen > 0 und < 10 liegen", &["bb_response_min"]),
++        ("E12.03.1", de("E12.03.1").with_s("bb_failure_group", "agricultural").with_s("bb_consequence", "high"), "bb_consequence muss medium oder low sein", &["bb_consequence"]),
++        ("E12.10", en("E12.10").with_v("times_min", &[0.0, 0.0]).with_v("temps_c", &[20.0, 30.0]), "Reihen times_min (t₁ < … < tₙ), temps_c (n ≥ 2) erforderlich", &["times_min", "temps_c"]),
++        ("E13.01", de("E13.01").with_n("c_e", 0.0), "Eingabe c_e muss positiv sein", &["c_e"]),
++        ("E13.09", de("E13.09").with_n("north_german_lowland", 0.0), "Eingabe north_german_lowland muss mindestens 1 sein", &["north_german_lowland"]),
++        ("E13.10", de("E13.10").with_n("n_years", 4.0), "Eingabe n_years muss zwischen 5 und ∞ liegen", &["n_years"]),
++        ("E14.06", Case::new("years", AnnexChoice::En).with_n("n_years", 1.0), "Eingabe n_years muss größer als 1 sein", &["n_years"]),
++        ("E14.16", Case::new("drag", AnnexChoice::En).with_n("q_p", 500.0), "Eingaben fehlen: b / c_fr, a_fr", &["b", "c_fr", "a_fr"]),
++        ("E2.18.3", en("E2.18.3").with_n("rail_aero_clearance_min", 5.0).with_n("rail_aero_clearance_max", 3.0), "Eingabe rail_aero_clearance_min muss zwischen > 0 und rail_aero_clearance_max liegen", &["rail_aero_clearance_min", "rail_aero_clearance_max"]),
++        ("E3.02", en("E3.02").with_n("wheels", 2.5), "Eingabe wheels muss ganzzahlig sein", &["wheels"]),
++        ("E3.03", Case::new("runway", AnnexChoice::En), "Eingaben fehlen: sum_q_r, runway_beams / xi, m_drive, a / skew_rad / phi_7, v_1, m_c, s_b", &["sum_q_r", "skew_rad", "s_b"]),
++        ("E4.01", Case::new("silo", AnnexChoice::En), "Eingaben fehlen: capacity_t / hc, dc", &["capacity_t", "hc", "dc"]),
++        ("E4.09.1", en("E4.09.1").with_n("tank_pressure_min", 9.0e3).with_n("tank_pressure_max", 1.0e3), "Eingabe tank_pressure_min muss zwischen −∞ und tank_pressure_max liegen", &["tank_pressure_min", "tank_pressure_max"]),
++    ];
++    for (entry, case, sentence, keys) in cases {
++        let check = &evaluate_case(entry, &case)[0];
++        assert!(check.explanation.de.contains(sentence), "{entry}: {}", check.explanation.de);
++        for key in keys { assert!(names(check, key), "{entry} points at {key}: {}", check.explanation.de); }
++    }
++}

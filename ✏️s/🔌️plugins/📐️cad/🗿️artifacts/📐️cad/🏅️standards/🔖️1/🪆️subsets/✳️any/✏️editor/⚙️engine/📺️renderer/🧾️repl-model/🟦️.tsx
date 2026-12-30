@@ -15,7 +15,6 @@ import {
   usePaneSlot,
   useLabel,
   windowMeasuresBodyClass,
-  WINDOW_SEARCH_USER,
   type Anchor,
   type EngagementControl,
   type EngagementSpec,
@@ -515,7 +514,7 @@ export interface InteractionReplLayoutProps {
   readonly showEngagement?: boolean;
   /** 📐️ Size the REPL to its host instead of the viewport (`100vh`); stacks aside under the canvas. */
   readonly fillHost?: boolean;
-  /** ⌨️ Registers document-level REPL key capture; disable on inactive hosts (e.g. CAD play quad panes). */
+  /** ⌨️ Captures keys inside this REPL. Disable on inactive hosts such as CAD play quad panes. */
   readonly captureGlobalKeys?: boolean;
   /** 🙈️ Hides model-definition and transformation dropdowns (e.g. play hosts them in `asideExtra`). */
   readonly hideModelDefinitionControls?: boolean;
@@ -758,7 +757,6 @@ export function buildInteractionReplSearch(inputs: InteractionReplEngagementInpu
       ? {
           id: "search-input",
           value: inputs.cmdLine,
-          placeholder: uiDataLabel(inputs.boundInteractionSession ? WINDOW_SEARCH_USER.actionPlaceholderActive : WINDOW_SEARCH_USER.actionPlaceholder),
           onChange: inputs.onInputChange,
           onSubmit: inputs.onInputSubmit,
           onRepeatLast: inputs.onRepeatLast,

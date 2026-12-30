@@ -1,0 +1,20 @@
+{
+  "schema": "semio.run-record-path/v1",
+  "cases": [
+    {
+      "id": "default",
+      "placement": "default",
+      "expected": "workspace/.cache/f/runs"
+    },
+    {
+      "id": "checkout",
+      "placement": "checkout",
+      "expected": "workspace/.cache/f/runs"
+    },
+    {
+      "id": "explicit",
+      "placement": "explicit",
+      "expected": "state/f/runs"
+    }
+  ]
+}

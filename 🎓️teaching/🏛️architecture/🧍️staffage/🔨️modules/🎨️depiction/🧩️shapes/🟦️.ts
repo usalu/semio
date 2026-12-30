@@ -12,7 +12,7 @@ import type { EvaluatedState, Fill, ItemValue, LayerId, Legend, PathCommand, Vie
 import type { Canvas, Ctx } from "../🧱️canvas/🟦️.ts";
 import { type Theme, THEMES, toneColour } from "../🖍️palette/🟦️.ts";
 import { depthOrder } from "../🧊️depth/🟦️.ts";
-import { DEFAULT_PAINT, type MaterialPaint, type PaintMode, beyondColour, cutColour, deepened, paintsOf, themedColour } from "../🖌️paint/🟦️.ts";
+import { DEFAULT_PAINT, type MaterialPaint, type PaintMode, NARROW_PENS, beyondColour, cutColour, deepened, meanWidth, narrowTone, paintsOf, themedColour } from "../🖌️paint/🟦️.ts";
 import { StyleError } from "../🎭️style/🚫️error/🟦️.ts";
 import { type Box, type Occluder, type Ring, type Run, type Vec, boxOf, circleCommands, clipSegmentToRings, boundaryRuns, commandsOf, pointInside, ringsCommands, simplify, visibleRuns } from "../📐️geometry/🟦️.ts";
 import * as portable from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
@@ -118,6 +118,44 @@ export function penOfShape(pens: PenSet, shape: Shape): number | null {
   return shape.cut === true && role !== null ? Math.max(role, pens.ground) : role;
 }
 
+/** 🗄️ The points of simplified rings that are remembered by their values. */
+export const RING_POINTS_KEPT = 500_000;
+
+const SETTLED = new WeakMap<readonly { readonly x: number; readonly y: number }[], Map<string, Vec[]>>();
+const RINGS = new Map<number, Vec[]>();
+let ringPoints = 0;
+const word = new Float64Array(1);
+const halves = new Int32Array(word.buffer);
+
+/** 🪙️ The one array that stands for a ring of these very points, so what is found out about a ring is known again for an equal one. */
+function same(ring: Vec[]): Vec[] {
+  let h = ring.length;
+  for (const { x, y } of ring) {
+    word[0] = x;
+    h = Math.imul(h ^ halves[0]! ^ halves[1]!, 16777619);
+    word[0] = y;
+    h = Math.imul(h ^ halves[0]! ^ halves[1]!, 16777619);
+  }
+  const hit = RINGS.get(h);
+  if (hit !== undefined && hit.length === ring.length && hit.every((p, i) => Object.is(p.x, ring[i]!.x) && Object.is(p.y, ring[i]!.y))) return hit;
+  ringPoints += ring.length;
+  if (ringPoints > RING_POINTS_KEPT) {
+    RINGS.clear();
+    ringPoints = ring.length;
+  }
+  RINGS.set(h, ring);
+  return ring;
+}
+
+/** 📌️ A world ring on paper: simplified once per ring object and paper map, and equal results are one array. */
+function settledRing(source: readonly { readonly x: number; readonly y: number }[], paper: string, make: () => Vec[]): Vec[] {
+  let made = SETTLED.get(source);
+  if (made === undefined) SETTLED.set(source, (made = new Map()));
+  let ring = made.get(paper);
+  if (ring === undefined) made.set(paper, (ring = same(make())));
+  return ring;
+}
+
 /** 🔭️ Selects the shapes the representation draws, maps them to paper millimetres (`k` paper mm per metre; paper-unit symbols sit at the model origin), simplifies them and sorts them by z, then by physical depth where a pose reverses it or turns a bone ({@link depthOrder}). */
 export function prepare(state: EvaluatedState, viewpoint: PlanarViewpoint, source: Source, k: number): Prepared[] {
   const hatches = new Map(source.hatches.map((hatch) => [hatch.id, hatch]));
@@ -125,7 +163,7 @@ export function prepare(state: EvaluatedState, viewpoint: PlanarViewpoint, sourc
     const weight = e.shape.mask === true ? 0 : penOfShape(source.pens, e.shape);
     if (weight === null) return [];
     const map = (p: { readonly x: number; readonly y: number }): Vec => (source.paperUnits ? { x: p.x, y: -p.y } : { x: p.x * k, y: -p.y * k });
-    const rings = e.rings.map((r) => simplify(r.map(map), e.closed, SIMPLIFY_MM));
+    const rings = e.rings.map((r) => settledRing(r, `${k} ${e.closed} ${source.paperUnits}`, () => simplify(r.map(map), e.closed, SIMPLIFY_MM)));
     const box = boxOf(rings);
     return box === null ? [] : [{ e, index, rings, box, weight }];
   });
@@ -279,12 +317,22 @@ export function drawShapes(canvas: Canvas, ctx: Ctx, shapes: readonly Prepared[]
   }
   if (!ANALYTIC_VIEWS.includes(ctx.options.view)) drawHatches(canvas, ctx, shapes, shared);
   const edged = solid && !outlineAll && shapes.some((p) => p.paint !== null);
+  const tones = new Map<Prepared, string | null>();
+  const toneOf = (p: Prepared, penMm: number): string | null => {
+    let tone = tones.get(p);
+    if (tone === undefined) {
+      const fill = material && p.paint !== null && p.shape.cut !== true ? styleOf(p).fill : null;
+      tones.set(p, (tone = fill?.color === undefined || fill.opacity !== undefined || meanWidth(p.rings) >= NARROW_PENS * penMm ? null : narrowTone(ctx.theme, fill.color)));
+    }
+    return tone;
+  };
   for (const { p, run, n } of shared.runs(shapes, outlineAll || (edged && detailed))) {
     const filled = p.closed && p.shape.filled;
     if (edged && filled && p.paint === null) continue;
     const coloured = material && !filled && p.paint !== null && p.shape.cut !== true;
+    const widthMm = edged && filled && p.shape.cut !== true ? p.weightMm * 0.5 : p.weightMm;
     canvas.path(ROLE_LAYER[p.shape.role], `outline:${p.shape.id}:${n}`, commandsOf(run.points, run.closed), {
-      stroke: { color: coloured ? themedColour(ctx.theme, p.paint.colour) : ink, widthMm: edged && filled && p.shape.cut !== true ? p.weightMm * 0.5 : p.weightMm, cap: "round", join: "round" },
+      stroke: { color: coloured ? themedColour(ctx.theme, p.paint.colour) : ((filled ? toneOf(p, widthMm) : null) ?? ink), widthMm, cap: "round", join: "round" },
       bone: p.shape.bone,
       ...(p.shape.region ? { region: p.shape.region } : {}),
     });
@@ -311,15 +359,40 @@ export type OutlineRun = { readonly p: Prepared; readonly run: Run; readonly n: 
 
 const joined = (a: Prepared, b: Prepared): boolean => a.shape.region !== undefined && a.shape.region === b.shape.region && (a.shape.bone === b.shape.bone || a.parent === b.shape.bone || b.parent === a.shape.bone);
 
+/** 📦️ Whether an occluder of this box can hide any point of an outline of that box. */
+const reaching = (box: Prepared["box"], other: Prepared["box"]): boolean => box.minX <= other.maxX + CLIP_EPS_MM && box.maxX >= other.minX - CLIP_EPS_MM && box.minY <= other.maxY + CLIP_EPS_MM && box.maxY >= other.minY - CLIP_EPS_MM;
+
 /** ✂️ The visible outline runs of every shape (filled closed shapes only when `includeFilled`): hidden lines behind higher-z filled shapes are removed, and filled shapes of one region on the same or adjacent bones hide each other's inner outlines so they read as one silhouette. Unfilled strokes (lines, paths, unfilled rings and rects) take no part in that merge: a drawn detail inside a same-region body survives unless a nearer filled shape genuinely covers it. */
 export function* outlineRuns(shapes: readonly Prepared[], includeFilled: boolean): Generator<OutlineRun> {
   for (const p of shapes) {
     if (p.shape.mask === true || (p.closed && p.shape.filled && !includeFilled)) continue;
     const merges = p.closed && p.shape.filled;
-    const hiders = shapes.flatMap((q) => (q.occluder !== null && q !== p && (q.order > p.order || (merges && p.paint === null && joined(p, q))) ? [q.occluder] : []));
+    const hiders = shapes.flatMap((q) => (q.occluder !== null && q !== p && reaching(p.box, q.occluder.box) && (q.order > p.order || (merges && p.paint === null && joined(p, q))) ? [q.occluder] : []));
     const mates = merges && p.surface !== null ? shapes.flatMap((q) => (q !== p && q.surface === p.surface && q.box.minX <= p.box.maxX + PROBE_MM && q.box.maxX >= p.box.minX - PROBE_MM && q.box.minY <= p.box.maxY + PROBE_MM && q.box.maxY >= p.box.minY - PROBE_MM ? [{ rings: q.rings, box: q.box }] : [])) : [];
-    const own = { rings: p.rings, box: p.box };
     let n = 0;
-    for (const ring of p.rings) for (const run of boundaryRuns(visibleRuns(ring, p.closed, hiders, CLIP_EPS_MM), own, mates, PROBE_MM)) yield { p, run, n: n++ };
+    for (const run of runsOf(p, hiders, mates)) yield { p, run, n: n++ };
   }
+}
+
+type Outlined = { readonly rings: Prepared["rings"]; readonly closed: boolean; readonly hiders: readonly Occluder[]; readonly mates: readonly Occluder[]; readonly runs: readonly Run[] };
+
+const OUTLINED = new WeakMap<Prepared["rings"][number], Outlined[]>();
+
+const sameRings = (a: Prepared["rings"], b: Prepared["rings"]): boolean => a.length === b.length && a.every((ring, i) => ring === b[i]);
+
+const sameOccluders = (a: readonly Occluder[], b: readonly Occluder[]): boolean => a.length === b.length && a.every((occluder, i) => sameRings(occluder.rings, b[i]!.rings));
+
+/** ♻️ The visible runs of the outline of a shape, kept while its rings and the rings that hide and join it are the same. */
+function runsOf(p: Prepared, hiders: readonly Occluder[], mates: readonly Occluder[]): readonly Run[] {
+  const first = p.rings[0];
+  if (first === undefined) return [];
+  let kept = OUTLINED.get(first);
+  if (kept === undefined) OUTLINED.set(first, (kept = []));
+  const hit = kept.find((entry) => entry.closed === p.closed && sameRings(entry.rings, p.rings) && sameOccluders(entry.hiders, hiders) && sameOccluders(entry.mates, mates));
+  if (hit !== undefined) return hit.runs;
+  const own = { rings: p.rings, box: p.box };
+  const runs = p.rings.flatMap((ring) => boundaryRuns(visibleRuns(ring, p.closed, hiders, CLIP_EPS_MM), own, mates, PROBE_MM));
+  kept.push({ rings: p.rings, closed: p.closed, hiders, mates, runs });
+  if (kept.length > 4) kept.shift();
+  return runs;
 }

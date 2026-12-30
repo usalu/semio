@@ -1,0 +1,1855 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/📊️facts/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/📊️facts/🦀️.rs
+index 04be6efd1ccfa8b7aec230f9e2cce86cf0c3e397..5cb24bfc63f620c6b56a8ddd2b4321281afa43fb 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/📊️facts/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/📊️facts/🦀️.rs
+@@ -1,14 +1,12 @@
+-//! 📊️ The facts of `repo replica status` that need the local state and the store: files and queue from `state.ckp`, the apply disk reserve, the preserved overwritten files, the refusal record, the Git state, the lag per origin, the journal and snapshot of the store, the attested latency and the retirement of this origin; twin of `statusV1`.
+-//! @see ../../../../../../🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
++//! 📊️ The facts of `repo replica status`: the counts and store facts of the daemon's summary, joined with what the checkout itself holds; `--deep` alone reads the whole local state.
++//! @see ../../../../../../🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🦀️.rs
+ 
+ use semio_framework_replica_apply::guard::{judge_apply, read_apply_space};
+ use semio_framework_replica_boundary::{ignore::Ignore, policy::shared};
+-use semio_framework_replica_engine_persist::{load_state, Loaded};
+-use semio_framework_replica_journal::{event::Operation, hlc::parse_hlc, read::read_head, store::{list_origins, store_paths}};
++use semio_framework_replica_engine_persist::Loaded;
++use semio_framework_replica_journal::event::Operation;
+ use serde_json::{json, Value};
+-use std::{collections::BTreeMap, fs, io::Read, path::Path};
+-
+-const COUNT_LIMIT: u64 = 64 << 20;
++use std::{fs, path::Path};
+ 
+ fn json_of(file: &Path) -> Option<Value> { serde_json::from_str(&fs::read_to_string(file).ok()?).ok() }
+ 
+@@ -16,44 +14,8 @@ fn files_below(directory: &Path) -> u64 {
+     fs::read_dir(directory).into_iter().flatten().flatten().map(|item| if item.file_type().is_ok_and(|kind| kind.is_dir()) { files_below(&item.path()) } else { 1 }).sum()
+ }
+ 
+-fn segments_of(directory: &Path) -> BTreeMap<u64, u64> {
+-    fs::read_dir(directory).into_iter().flatten().flatten().filter_map(|item| Some((item.file_name().to_str()?.strip_suffix(".jsonl")?.parse::<u64>().ok()?, item.metadata().ok()?.len()))).collect()
+-}
+-
+-fn newlines(file: &Path, from: u64, to: u64) -> u64 {
+-    let Ok(mut handle) = fs::File::open(file) else { return 0 };
+-    let (mut buffer, mut seen, mut count) = (vec![0u8; 1 << 20], 0u64, 0u64);
+-    let _ = std::io::Seek::seek(&mut handle, std::io::SeekFrom::Start(from));
+-    while seen < to.saturating_sub(from) {
+-        let wanted = buffer.len().min((to - from - seen) as usize);
+-        let Ok(read) = handle.read(&mut buffer[..wanted]) else { break };
+-        if read == 0 { break; }
+-        count += buffer[..read].iter().filter(|byte| **byte == b'\n').count() as u64;
+-        seen += read as u64;
+-    }
+-    count
+-}
+-
+-/// 📉️ How far this replica is behind one origin: events and bytes after its cursor, and whether its segments were compacted past the cursor.
+-pub fn lag(store: &Path, origin: &str, cursor: Option<(u64, u64)>, head_segment: u64, head_bytes: u64, head_events: u64) -> (u64, u64, bool) {
+-    let directory = store_paths(store).origins.join(origin).join("segments");
+-    let sizes = segments_of(&directory);
+-    let (segment, bytes) = cursor.unwrap_or((sizes.keys().next().copied().unwrap_or(head_segment), 0));
+-    if cursor.is_some() && segment < head_segment && !sizes.contains_key(&segment) { return (0, 0, true); }
+-    let (mut behind, mut events) = (0u64, 0u64);
+-    let total: u64 = sizes.iter().map(|(number, size)| if *number == head_segment { head_bytes } else { *size }).sum();
+-    for number in segment..=head_segment {
+-        let end = if number == head_segment { head_bytes } else { sizes.get(&number).copied().unwrap_or(0) };
+-        let start = if number == segment { bytes.min(end) } else { 0 };
+-        behind += end - start;
+-    }
+-    if behind <= COUNT_LIMIT { for number in segment..=head_segment { let end = if number == head_segment { head_bytes } else { sizes.get(&number).copied().unwrap_or(0) }; events += newlines(&directory.join(format!("{number:012}.jsonl")), if number == segment { bytes.min(end) } else { 0 }, end); } }
+-    else if total > 0 { events = (head_events as f64 * behind as f64 / total as f64) as u64; }
+-    (events, behind, false)
+-}
+-
+-/// 🗃️ The facts the local state and the store give.
+-pub struct Facts { pub files: u64, pub incoming: u64, pub lost: u64, pub refused_paths: Value, pub git: Value, pub origins: Vec<Value>, pub store: Value, pub latency: Value, pub retired: Value, pub disk: Value, pub state: Option<Loaded> }
++/// 🗃️ The facts of the summary and of the checkout; a fact nobody has gathered is null or empty.
++pub struct Facts { pub files: Value, pub incoming: Value, pub lost: u64, pub refused_paths: Value, pub git: Value, pub origins: Value, pub store: Value, pub latency: Value, pub retired: Value, pub disk: Value }
+ 
+ fn disk_of(worktree: &Path, incoming: f64) -> Value {
+     let verdict = judge_apply(read_apply_space(worktree), incoming);
+@@ -61,29 +23,10 @@ fn disk_of(worktree: &Path, incoming: f64) -> Value {
+     json!({"freeBytes": verdict.free.max(0.0).floor() as u64, "reserveBytes": verdict.reserve as u64, "short": verdict.short})
+ }
+ 
+-fn git_of(worktree: &Path, state: Option<&Loaded>, attested: &Value) -> Value {
++fn git_of(worktree: &Path, index_base: Option<bool>, tree: &Value) -> Value {
+     let present = std::env::var_os("PATH").is_some_and(|paths| std::env::split_paths(&paths).any(|directory| directory.join(if cfg!(windows) { "git.exe" } else { "git" }).is_file()));
+-    let tree = attested["indexTree"].as_str().map(str::to_owned);
+-    let (shared, reason) = if !present { (false, "no-git") } else if !worktree.join(".git").exists() { (false, "no-repository") } else if state.is_some_and(|loaded| !loaded.files.contains_key(".cache/f/index-base")) { (false, "waiting-for-base") } else { (true, "shared") };
+-    json!({"shared": shared, "reason": reason, "indexTree": if shared { tree } else { None }})
+-}
+-
+-fn store_of(store: &Path, reachable: bool, now: u64) -> Value {
+-    if !reachable { return Value::Null; }
+-    let (mut origins, mut segments, mut bytes) = (0u64, 0u64, 0u64);
+-    for origin in list_origins(store).unwrap_or_default() {
+-        origins += 1;
+-        for size in segments_of(&store_paths(store).origins.join(&origin).join("segments")).values() { segments += 1; bytes += size; }
+-    }
+-    let mut newest: Option<(String, String, u64)> = None;
+-    for origin in fs::read_dir(store_paths(store).snapshots).into_iter().flatten().flatten() {
+-        for file in fs::read_dir(origin.path()).into_iter().flatten().flatten() {
+-            let (name, size) = (file.file_name().to_string_lossy().into_owned(), file.metadata().map_or(0, |meta| meta.len()));
+-            if newest.as_ref().is_none_or(|held| name > held.1) { newest = Some((origin.file_name().to_string_lossy().into_owned(), name, size)); }
+-        }
+-    }
+-    let snapshot = newest.map_or(Value::Null, |(origin, name, size)| json!({"origin": origin, "ageSeconds": now.saturating_sub(name.get(..13).and_then(|digits| digits.parse::<u64>().ok()).unwrap_or(now)) / 1000, "bytes": size}));
+-    json!({"journal": {"origins": origins, "segments": segments, "bytes": bytes}, "snapshot": snapshot, "last": Value::Null})
++    let (shared, reason) = if !present { (false, "no-git") } else if !worktree.join(".git").exists() { (false, "no-repository") } else if index_base == Some(false) { (false, "waiting-for-base") } else { (true, "shared") };
++    json!({"shared": shared, "reason": reason, "indexTree": if shared { tree.clone() } else { Value::Null }})
+ }
+ 
+ /// 🔍️ Counts the paths whose file differs from what this replica holds or that were never published (`--deep`); stops with `None` when cancelled.
+@@ -119,26 +62,9 @@ pub fn outgoing(worktree: &Path, state: &Loaded, cancelled: &dyn Fn() -> bool) -
+     Some(count)
+ }
+ 
+-/// 🗃️ Gathers every fact; unreadable parts are null or empty, never an error.
+-pub fn gather(worktree: &Path, store: &Path, origin: &str, reachable: bool, now: u64) -> Facts {
+-    let state = load_state(worktree).ok().flatten();
++/// 🗃️ Joins the summary and the store facts with the checkout; reads neither the state nor the store.
++pub fn gather(worktree: &Path, summary: &Value, gathered: &Value) -> Facts {
+     let local = worktree.join(".cache").join("f");
+-    let incoming = state.as_ref().map_or(0, |loaded| loaded.manifest.iter().filter(|(path, entry)| loaded.files.get(*path).is_none_or(|known| known.entry.hlc != entry.hlc)).count() as u64);
+-    let incoming_bytes: f64 = state.as_ref().map_or(0.0, |loaded| loaded.manifest.iter().filter(|(path, entry)| loaded.files.get(*path).is_none_or(|known| known.entry.hlc != entry.hlc)).filter_map(|(_, entry)| match &entry.operation { Operation::Put { bytes, .. } => Some(*bytes as f64), _ => None }).sum());
+-    let attested = if reachable { json_of(&store_paths(store).origins.join(origin).join("attest.json")).unwrap_or(Value::Null) } else { Value::Null };
+     let refused = json_of(&local.join("refused-paths.json")).filter(|value| value["version"] == 1).unwrap_or_else(|| json!({"version": 1, "total": 0, "recent": []}));
+-    let mut origins = Vec::new();
+-    let mut retired = Value::Null;
+-    if reachable {
+-        let retirements: BTreeMap<String, Value> = list_origins(store).unwrap_or_default().into_iter().filter_map(|name| Some((name.clone(), json_of(&store_paths(store).origins.join(&name).join("retired.json"))?))).collect();
+-        if let Some(record) = retirements.get(origin).filter(|record| record["retired"] == true) { retired = json!({"by": record["by"], "reason": record["reason"], "wallMs": record["wallMs"]}); }
+-        for name in list_origins(store).unwrap_or_default() {
+-            let Ok(Some(head)) = read_head(store, &name) else { continue };
+-            let is_retired = retirements.get(&name).is_some_and(|record| record["retired"] == true);
+-            let cursor = state.as_ref().and_then(|loaded| loaded.cursors.get(&name)).map(|cursor| (cursor.segment, cursor.bytes));
+-            let (events, bytes, rejoin) = if name == origin || is_retired { (0, 0, false) } else { lag(store, &name, cursor, head.segment, head.bytes, head.events) };
+-            origins.push(json!({"origin": name, "behindEvents": events, "behindBytes": bytes, "lastHlc": head.hlc, "ageSeconds": parse_hlc(&head.hlc).ok().map(|parsed| now.saturating_sub(parsed.ms) / 1000), "rejoinRequired": rejoin, "retired": is_retired}));
+-        }
+-    }
+-    Facts { files: state.as_ref().map_or(0, |loaded| loaded.files.len() as u64), incoming, lost: files_below(&local.join("lost")), refused_paths: refused, git: git_of(worktree, state.as_ref(), &attested), origins, store: store_of(store, reachable, now), latency: attested.get("latency").cloned().unwrap_or(Value::Null), retired, disk: disk_of(worktree, incoming_bytes), state }
++    Facts { files: summary["files"].clone(), incoming: summary["incoming"].clone(), lost: files_below(&local.join("lost")), refused_paths: refused, git: git_of(worktree, summary["indexBase"].as_bool(), &gathered["indexTree"]), origins: gathered.get("origins").cloned().unwrap_or_else(|| json!([])), store: gathered["store"].clone(), latency: gathered["latency"].clone(), retired: gathered["retired"].clone(), disk: disk_of(worktree, summary["incomingBytes"].as_f64().unwrap_or(0.0)) }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
+index 076e9d80f2a3305d485805eb53e85651b257942a..9502fd688ff9d0d9d52120cd03183faafbae93b4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 📋️ `repo replica status`: what the lock, the beat, the health record, the converge record, the status record and the local state say, and what the store says of the lag, the journal, the snapshots and the attested latency, without opening the replica; `--deep` also scans the tree for the outgoing queue.
++//! 📋️ `repo replica status`: what the lock, the beat, the health record, the converge record, the status record and the daemon's summary say. The command never touches the store: what it knows about the store is what the daemon last gathered; `--deep` also scans the tree for the outgoing queue.
+ //! @see ../🧬️schema/🔣️.json `Status`
+ 
+ #[path = "📊️facts/🦀️.rs"]
+@@ -9,6 +9,8 @@ mod local;
+ use super::{both, locate, machine_of, notice_languages, parse, Context, Voice};
+ use semio_framework_replica_lock::{health, paths, read::{beat_pid, read_lock}, wall_ms, Paths};
+ use serde_json::{json, Map, Value};
++use semio_framework_replica_daemon::{healer, summary};
++use semio_framework_replica_engine_persist::load_state;
+ use std::fs;
+ 
+ fn json_of(file: &std::path::Path) -> Option<Value> { serde_json::from_str(&fs::read_to_string(file).ok()?).ok() }
+@@ -45,10 +47,14 @@ fn show(context: &mut Context<'_>, voice: &Voice, report: &Value, now: u64) -> R
+     let number = |value: &Value| value.as_u64().map_or("-".to_owned(), |number| number.to_string());
+     let seconds = |since: &Value| (now.saturating_sub(since.as_u64().unwrap_or(now)) / 1000).to_string();
+     let gib = |value: &Value| format!("{:.1} GiB", value.as_f64().unwrap_or(0.0) / 1_073_741_824.0);
+-    voice.say(context, "status.header", &[("origin", text(&report["originId"])), ("group", text(&report["groupId"])), ("store", text(&report["storeRoot"])), ("state", if report["reachable"] == true { "@status.reachable" } else { "@status.unreachable" }.to_owned())])?;
++    voice.say(context, "status.header", &[("origin", text(&report["originId"])), ("group", text(&report["groupId"])), ("store", text(&report["storeRoot"])), ("state", match report["reachable"].as_bool() { Some(true) => "@status.reachable", Some(false) => "@status.unreachable", None => "@status.unchecked" }.to_owned())])?;
+     voice.say(context, if report["sync"] == true { "status.sync.on" } else { "status.sync.off" }, &[])?;
+     let daemon = &report["daemon"];
+     if daemon["running"] == true { voice.say(context, "status.daemon.running", &[("pid", number(&daemon["pid"]))])?; } else { voice.say(context, "status.daemon.stopped", &[])?; }
++    if let Some(source) = report["summary"]["source"].as_str().filter(|source| *source != "daemon") { voice.say(context, &format!("status.summary.{source}"), &[("seconds", number(&report["summary"]["ageSeconds"]))])?; }
++    if report["summary"]["storeStale"] == true { voice.say(context, "status.summary.store-stale", &[("seconds", number(&report["summary"]["storeAgeSeconds"]))])?; }
++    let healing = &report["healer"];
++    if let Some(state) = healing["state"].as_str().filter(|state| *state != "idle") { voice.say(context, &format!("status.healer.{state}"), &[("failures", number(&healing["failures"])), ("seconds", number(&healing["retryInSeconds"])), ("reason", text(&healing["reason"]))])?; }
+     let disk = &report["disk"];
+     if disk.is_object() { voice.say(context, if disk["short"] == true { "status.disk.short" } else { "status.disk.ok" }, &[("free", gib(&disk["freeBytes"])), ("reserve", gib(&disk["reserveBytes"])), ("waiting", number(&report["queue"]["incoming"]))])?; }
+     voice.say(context, "status.queue", &[("files", number(&report["files"])), ("incoming", number(&report["queue"]["incoming"])), ("outgoing", report["queue"]["outgoing"].as_u64().map_or("?".to_owned(), |count| count.to_string())), ("lost", number(&report["lost"]))])?;
+@@ -127,13 +133,21 @@ fn full(context: &mut Context<'_>, parsed: super::Arguments, voice: Voice, workt
+     let store = parsed.values.get("--store").map_or_else(|| machine_store.clone(), |given| locate(&context.root, given).to_string_lossy().into_owned());
+     let (local, now) = (paths(worktree), wall_ms());
+     let (daemon, code) = daemon_of(&local, now);
+-    let reachable = std::path::Path::new(&store).is_dir();
+-    let found = facts::gather(worktree, std::path::Path::new(&store), &origin, reachable, now);
+-    let outgoing = if parsed.flags.contains("--deep") { found.state.as_ref().and_then(|state| facts::outgoing(worktree, state, context.cancelled)) } else { None };
++    let running = daemon["running"] == true;
++    let reading = summary::read(worktree, running, now);
++    let own = std::path::Path::new(&store) == std::path::Path::new(&machine_store);
++    let gathered = if own { reading.summary["store"].clone() } else { Value::Null };
++    let health = health::read(&local).map(|mut record| { if let Some(object) = record.as_object_mut() { object.remove("version"); object.remove("pid"); } record });
++    let reachable = health.as_ref().filter(|_| running && own).and_then(|record| record["store"].as_str()).map(|state| state == "ok");
++    let found = facts::gather(worktree, &reading.summary, &gathered);
++    let state = if parsed.flags.contains("--deep") { load_state(worktree).ok().flatten() } else { None };
++    let outgoing = state.as_ref().and_then(|state| facts::outgoing(worktree, state, context.cancelled));
+     if parsed.flags.contains("--deep") && (context.cancelled)() { return Ok(130); }
+     let mut report = json!({"version": 1, "source": "native", "originId": origin, "groupId": group, "storeRoot": store, "reachable": reachable, "sync": sync_of(&local), "daemon": daemon,
+         "files": found.files, "queue": {"incoming": found.incoming, "outgoing": outgoing}, "disk": found.disk, "lost": found.lost, "refused": null, "refusedPaths": found.refused_paths, "git": found.git, "origins": found.origins, "latency": found.latency, "retired": found.retired, "store": found.store,
+-        "health": health::read(&local).map(|mut record| { if let Some(object) = record.as_object_mut() { object.remove("version"); object.remove("pid"); } record }), "converge": json_of(&local.converge), "record": json_of(&local.directory.join("replica-status.json"))});
++        "health": health, "converge": json_of(&local.converge), "record": json_of(&local.directory.join("replica-status.json"))});
++    report["summary"] = json!({"source": reading.source, "ageSeconds": reading.age_seconds, "storeAgeSeconds": reading.store_age_seconds, "storeStale": reading.store_stale});
++    report["healer"] = healer::view(healer::read(worktree).as_ref(), sync_of(&local), now);
+     if let Some(code) = code { report["code"] = code; }
+     if parsed.flags.contains("--json") { (context.write)(&report.to_string()); } else { show(context, &voice, &report, now)?; }
+     Ok(0)
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧪️tests/🔣️.json
+index 73ef320847229689af5418c3c4e46806270dfec3..e73e0a874a7fa1dc1fdca3af6260561cebebd012 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧪️tests/🔣️.json
+@@ -428,103 +428,9 @@
+    "after": [],
+    "thrown": true
+   },
+-  {
+-   "name": "status --json reports lock, health and sync",
+-   "engines": [
+-    "rust"
+-   ],
+-   "args": [
+-    "status",
+-    "--worktree",
+-    "$worktree",
+-    "--json"
+-   ],
+-   "files": [
+-    {
+-     "path": ".cache/f/machine.json",
+-     "text": "{\"version\": 1, \"originId\": \"a\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\"}"
+-    },
+-    {
+-     "path": "store/.keep",
+-     "text": ""
+-    },
+-    {
+-     "path": ".cache/f/health.json",
+-     "text": "{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 9, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 9\", \"de\": \"DE Befund publish-paused a 9\"}]}"
+-    },
+-    {
+-     "path": ".cache/f/sync.json",
+-     "text": "{\"version\": 1, \"enabled\": false}"
+-    }
+-   ],
+-   "exit": 0,
+-   "notice": [],
+-   "out": [
+-    {
+-     "version": 1,
+-     "source": "native",
+-     "originId": "a",
+-     "groupId": "g1",
+-     "reachable": true,
+-     "sync": false,
+-     "daemon": {
+-      "running": false,
+-      "pid": null
+-     },
+-     "health": {
+-      "store": "ok",
+-      "findings": [
+-       {
+-        "kind": "publish-paused",
+-        "count": 9
+-       }
+-      ]
+-     }
+-    }
+-   ],
+-   "after": []
+-  },
+-  {
+-   "name": "status in German shows the header, the switch and the finding",
+-   "engines": [
+-    "rust"
+-   ],
+-   "args": [
+-    "status",
+-    "--worktree",
+-    "$worktree",
+-    "--language",
+-    "de"
+-   ],
+-   "files": [
+-    {
+-     "path": ".cache/f/machine.json",
+-     "text": "{\"version\": 1, \"originId\": \"a\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\"}"
+-    },
+-    {
+-     "path": "store/.keep",
+-     "text": ""
+-    },
+-    {
+-     "path": ".cache/f/health.json",
+-     "text": "{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 9, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 9\", \"de\": \"DE Befund publish-paused a 9\"}]}"
+-    },
+-    {
+-     "path": ".cache/f/sync.json",
+-     "text": "{\"version\": 1, \"enabled\": false}"
+-    }
+-   ],
+-   "exit": 0,
+-   "notice": [
+-    "Replica a der Gruppe g1",
+-    "Synchronisierung: aus",
+-    "Daemon: läuft nicht",
+-    "Wartet auf Sie (publish-paused, a, 9)",
+-    "0 Dateien verfolgt"
+-   ],
+-   "out": [],
+-   "after": []
+-  },
++  {"name":"status --json reports lock, health and sync","engines":["rust"],"args":["status","--worktree","$worktree","--json"],"files":[{"path":".cache/f/machine.json","text":"{\"version\": 1, \"originId\": \"a\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\"}"},{"path":"store/.keep","text":""},{"path":".cache/f/health.json","text":"{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 9, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 9\", \"de\": \"DE Befund publish-paused a 9\"}]}"},{"path":".cache/f/sync.json","text":"{\"version\": 1, \"enabled\": false}"}],"exit":0,"notice":[],"out":[{"version":1,"source":"native","originId":"a","groupId":"g1","reachable":null,"sync":false,"daemon":{"running":false,"pid":null},"health":{"store":"ok","findings":[{"kind":"publish-paused","count":9}]},"files":null,"store":null,"origins":[],"summary":{"source":"none","ageSeconds":null,"storeStale":false}}],"after":[]},
++  {"name":"status in German shows the header, the switch and the finding","engines":["rust"],"args":["status","--worktree","$worktree","--language","de"],"files":[{"path":".cache/f/machine.json","text":"{\"version\": 1, \"originId\": \"a\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\"}"},{"path":"store/.keep","text":""},{"path":".cache/f/health.json","text":"{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 9, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 9\", \"de\": \"DE Befund publish-paused a 9\"}]}"},{"path":".cache/f/sync.json","text":"{\"version\": 1, \"enabled\": false}"},{"path":".cache/f/replica-summary.json","text":"{\"version\":1,\"wallMs\":1,\"files\":0,\"incoming\":0,\"incomingBytes\":0}"}],"exit":0,"notice":["Replica a der Gruppe g1","Synchronisierung: aus","Daemon: läuft nicht","Wartet auf Sie (publish-paused, a, 9)","0 Dateien verfolgt","nicht geprüft (kein laufender Daemon meldet es)","und stammen vom zuletzt laufenden Daemon","Die Zahlen sind ","Nativer Build: angehalten, solange die Synchronisierung aus ist"],"out":[],"after":[]},
++  {"name":"status without a daemon says the age of the summary and does not check the store","engines":["rust"],"args":["status","--worktree","$worktree","--language","en"],"files":[{"path":".cache/f/machine.json","text":"{\"version\": 1, \"originId\": \"a\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\"}"},{"path":"store/.keep","text":""},{"path":".cache/f/health.json","text":"{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 9, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 9\", \"de\": \"DE Befund publish-paused a 9\"}]}"},{"path":".cache/f/sync.json","text":"{\"version\": 1, \"enabled\": false}"},{"path":".cache/f/replica-summary.json","text":"{\"version\":1,\"wallMs\":1,\"files\":7,\"incoming\":0,\"incomingBytes\":0}"}],"exit":0,"notice":["not checked (no running daemon says)","Native build: held while sync is off","Counts are ","from the daemon that last ran","Daemon: not running"],"out":[],"after":[]},
+   {
+    "name": "run without an identity says so in both languages",
+    "engines": [
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json
+index f285d810e867889d16f600b42d9e6abfec4cb474..86c61e01ab84498f2f015cdeb8a9df6c4d8dfaf4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json
+@@ -401,7 +401,7 @@
+           "type": "string"
+         },
+         "reachable": {
+-          "type": "boolean"
++          "anyOf": [{"type": "null"}, {"type": "boolean"}]
+         },
+         "sync": {
+           "type": "boolean"
+@@ -492,9 +492,10 @@
+           ]
+         },
+         "files": {
+-          "type": "integer",
+-          "minimum": 0
++          "anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]
+         },
++        "healer": {"type": "object", "additionalProperties": false, "required": ["state", "digest", "failures", "reason", "retryInSeconds"], "properties": {"state": {"enum": ["idle", "sync-off", "failed", "later", "due"]}, "digest": {"type": ["string", "null"]}, "failures": {"type": ["integer", "null"], "minimum": 0}, "reason": {"type": ["string", "null"]}, "retryInSeconds": {"type": ["integer", "null"], "minimum": 0}}},
++        "summary": {"type": "object", "additionalProperties": false, "required": ["source", "ageSeconds", "storeAgeSeconds", "storeStale"], "properties": {"source": {"enum": ["daemon", "daemon-stale", "summary", "none", "broken"]}, "ageSeconds": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]}, "storeAgeSeconds": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]}, "storeStale": {"type": "boolean"}}},
+         "queue": {
+           "type": "object",
+           "additionalProperties": false,
+@@ -504,8 +505,7 @@
+           ],
+           "properties": {
+             "incoming": {
+-              "type": "integer",
+-              "minimum": 0
++              "anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]
+             },
+             "outgoing": {
+               "anyOf": [
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
+index c2cef668267d3ebe0e73fc9ca4d561b30c1aa0a9..4a8f04d263d87448f1d28f0c25c1c96fd6305cbf 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
+@@ -502,10 +502,9 @@ fn defer_fingerprint_admission(launch:&Launch<'_>, error:&admission::Error) -> b
+ }
+ 
+ /// 🚫 The bilingual refusal of a bounded operation whose capacity wait ended without a grant.
+-/// 🚫️ Writes the typed refusal of a request no release can satisfy to the file the caller named in `SEMIO_CAPACITY_REFUSAL_FILE` (`{kind,requestedMegabytes,grantableMegabytes}`), so a caller sizes its next ask from the number and never from the text; best effort, nothing when no file is named.
+-fn write_unreachable_refusal(requested_megabytes:u64,grantable_megabytes:u64){
++/// 🚫️ Writes the typed refusal of a request that got no capacity (`{kind: "unreachable", requestedMegabytes, grantableMegabytes}` when no release can satisfy it, `{kind: "deadline"}` when a bounded wait ended) to the file the caller named in `SEMIO_CAPACITY_REFUSAL_FILE`, so a caller reads the kind and the number and never the text; best effort, nothing when no file is named.
++fn write_refusal(row:serde_json::Value){
+     let Some(path)=std::env::var_os("SEMIO_CAPACITY_REFUSAL_FILE").filter(|path|!path.is_empty()) else{return};
+-    let row=serde_json::json!({"kind":"unreachable","requestedMegabytes":requested_megabytes,"grantableMegabytes":grantable_megabytes});
+     let _=std::fs::write(path,row.to_string());
+ }
+ 
+@@ -591,13 +590,17 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
+         Err(admission::Error::Unreachable{text,requested_megabytes,grantable_megabytes,..})=>{
+             let reduced=reshapes.then(|| smaller_request(&shaped.request,requested_megabytes,grantable_megabytes,hard)).flatten();
+             let Some(reduced)=reduced else {
+-                write_unreachable_refusal(requested_megabytes,grantable_megabytes);
++                write_refusal(serde_json::json!({"kind":"unreachable","requestedMegabytes":requested_megabytes,"grantableMegabytes":grantable_megabytes}));
+                 return Err(text);
+             };
+             diagnostic_line(diagnostic,format_args!("{}",degraded_text(&shaped.request.operation,requested_megabytes,grantable_megabytes,de)));
+             shaped.request=reduced;
+         },
+-        Err(admission::Error::Deadline)=>return Err(bounded_wait_text(&prepared.request.operation,bound.unwrap_or_default(),de)), Err(error)=>return Err(format!("{error:?}")),
++        Err(admission::Error::Deadline)=>{
++            write_refusal(serde_json::json!({"kind":"deadline"}));
++            return Err(bounded_wait_text(&prepared.request.operation,bound.unwrap_or_default(),de));
++        },
++        Err(error)=>return Err(format!("{error:?}")),
+     }};
+     let prepared=&shaped;
+     let previous=std::sync::Mutex::new(previous);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index 4f6a4edc2ca521c11371033146afe7311b92140a..0769768eb2d165d98447e1dc1f2d705425f3741d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -415,7 +415,7 @@ fn the_walk_publishes_only_the_working_tree_and_nothing_below_the_git_folder() {
+     let mut a = Replica::open(settings_of("git-a", &store)).unwrap();
+     let root = a.settings.worktree.clone();
+     put(&root, ".git/HEAD", "ref: refs/heads/main\n", 1_700_000_000);
+-    put(&root, ".git/refs/heads/main", "0000000000000000000000000000000000000001\n", 1_700_000_000);
++    put(&root, ".git/refs/tags/v1", "0000000000000000000000000000000000000001\n", 1_700_000_000);
+     put(&root, ".git/objects/ab/cdef", "object", 1_700_000_000);
+     put(&root, ".git/config", "[core]\n", 1_700_000_000);
+     put(&root, ".git/index", "index", 1_700_000_000);
+@@ -5533,6 +5533,7 @@ fn a_missing_history_holds_past_the_limit_and_an_overdue_file_is_found_once() {
+     }
+     assert!(fs::read_to_string(sa.worktree.join(".cache").join("f").join("publish-pending.json")).unwrap().contains("\"missing\":true"));
+     a.replay_budget = Some(std::time::Duration::from_secs(3_600));
++    a.history_wait = None;
+     assert_eq!(a.publish_paths(&paths).unwrap().published, 2);
+     put(&sa.worktree, "ghost.ts", "g\n", time.get() / 1_000);
+     for round in 0..3 {
+@@ -6376,7 +6377,11 @@ fn case_k_plain_burst_of_own_re_applies_goes_out_and_one_foreign_older_file_hold
+     let mixed = plain_burst_world(3, 1, 3_456_000, &[true, true, false]);
+     assert!(mixed.disks.iter().all(|text| text == WORLD_HEAD), "the whole burst is held, the head replaces every file: {:?} {:?}", mixed.disks, mixed.sent);
+     assert!(mixed.finding.contains("3 files") && mixed.finding.contains("Konflikt"), "{}", mixed.finding);
+-    assert_eq!(mixed.lost.len(), 3, "the bytes of every file are kept under lost/: {:?}", mixed.lost);
++    let mine = semio_framework_hash::sha256_hex(b"w1\nOLD\nw3\nw4\n");
++    for name in ["f0.ts", "f1.ts", "f2.ts"] {
++        assert!(mixed.lost.iter().any(|kept| kept.rsplit('/').next() == Some(name)), "the bytes of {name} are kept under lost/: {:?}", mixed.lost);
++        assert!(mixed.rows.iter().any(|row| row["path"] == format!("plain/{name}") && row["retrievable"] == true && row["loserSha256"] == mine.as_str()), "the record names the local bytes of {name}: {:?}", mixed.rows);
++    }
+ }
+ 
+ #[test]
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/⏳️healer/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/⏳️healer/🦀️.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7e8662ce7e493bf1e65206c55f39b79ed58a3bfb
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/⏳️healer/🦀️.rs
+@@ -0,0 +1,71 @@
++//! ⏳️ The pace of the native healer: after a failed native build the next one of the same code waits, twice as long after every further failure up to a cap; a refusal of machine capacity only postpones, whatever the code. The record `.cache/f/native-healer.json` carries this over a daemon restart; a success ends it, another digest only the pause after a failure. While the sync switch is off nothing is built.
++//! @see ../🧬️schema/🔣️.json `Healer` and `Pace`
++//! @see ./🧪️tests/🔣️.json
++
++use serde_json::{json, Value};
++use std::{fs, io, path::{Path, PathBuf}};
++
++/// 📄️ The file name below `.cache/f`.
++pub const FILE: &str = "native-healer.json";
++const REASON_CHARACTERS: usize = 512;
++
++/// 🏁️ How one build ended.
++#[derive(Clone, Copy, Debug)]
++pub enum Outcome<'a> { Built, Failed(&'a str), Later(&'a str) }
++
++/// 🚦️ Whether a build of a digest may start now.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Gate { Build, SyncOff, Paused(u64) }
++
++fn retry_at(record: &Value, now: u64) -> u64 { record["retryAtMs"].as_u64().unwrap_or(0).min(now.saturating_add(super::pace("healerCapMilliseconds"))) }
++
++/// 🚦️ Judges the held record for `digest`; a failure of another digest does not count, a capacity refusal does, and one that lies further ahead than the cap (a clock set back) is cut to it.
++pub fn gate(held: Option<&Value>, digest: &str, sync: bool, now: u64) -> Gate {
++    if !sync { return Gate::SyncOff; }
++    match held.filter(|record| record["kind"] == "later" || record["digest"] == digest).map(|record| retry_at(record, now)) { Some(until) if now < until => Gate::Paused(until), _ => Gate::Build }
++}
++
++/// 📒️ The record after a build of `digest` ended, `None` after a success.
++pub fn after(held: Option<&Value>, digest: &str, outcome: Outcome<'_>, now: u64) -> Option<Value> {
++    let before = held.filter(|record| record["digest"] == digest).and_then(|record| record["failures"].as_u64()).unwrap_or(0);
++    let (kind, failures, reason, pause) = match outcome {
++        Outcome::Built => return None,
++        Outcome::Later(reason) => ("later", before, reason, super::pace("healerLaterMilliseconds")),
++        Outcome::Failed(reason) => {
++            let failures = before.saturating_add(1);
++            ("failed", failures, reason, super::pace("healerStartMilliseconds").saturating_mul(1 << (failures - 1).min(32)).min(super::pace("healerCapMilliseconds")))
++        }
++    };
++    let reason: String = reason.chars().take(REASON_CHARACTERS).collect();
++    Some(json!({"version": 1, "digest": digest, "kind": kind, "failures": failures, "reason": reason, "atMs": now, "retryAtMs": now.saturating_add(pause)}))
++}
++
++/// 🗣️ What `repo replica status` says about the healer: `sync-off`, `failed` or `later` while paused, `due` once the pause has passed, `idle` without a record.
++pub fn view(held: Option<&Value>, sync: bool, now: u64) -> Value {
++    let wait = held.map_or(0, |record| retry_at(record, now).saturating_sub(now));
++    let state = match held { _ if !sync => "sync-off", None => "idle", Some(_) if wait == 0 => "due", Some(record) if record["kind"] == "later" => "later", Some(_) => "failed" };
++    let of = |key: &str| held.map_or(Value::Null, |record| record[key].clone());
++    json!({"state": state, "digest": of("digest"), "failures": of("failures"), "reason": of("reason"), "retryInSeconds": held.map(|_| wait.div_ceil(1000))})
++}
++
++fn file(worktree: &Path) -> PathBuf { worktree.join(".cache").join("f").join(FILE) }
++
++/// 📥️ The record of a worktree; a missing or broken one is `None`.
++pub fn read(worktree: &Path) -> Option<Value> {
++    let record: Value = serde_json::from_str(&fs::read_to_string(file(worktree)).ok()?).ok()?;
++    (record["version"] == 1 && record["digest"].is_string() && record["failures"].is_u64() && record["retryAtMs"].is_u64()).then_some(record)
++}
++
++/// 📤️ Replaces the record of a worktree, or removes it.
++pub fn store(worktree: &Path, record: Option<&Value>) -> io::Result<()> {
++    let path = file(worktree);
++    let Some(record) = record else { return match fs::remove_file(&path) { Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error), _ => Ok(()) } };
++    if let Some(parent) = path.parent() { fs::create_dir_all(parent)?; }
++    let temporary = path.with_extension(format!("json.{}.tmp", std::process::id()));
++    fs::write(&temporary, record.to_string())?;
++    fs::rename(&temporary, &path).inspect_err(|_| { let _ = fs::remove_file(&temporary); })
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/⏳️healer/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/⏳️healer/🧪️tests/🐍️.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7d01db0fe7d9eb7dcd98fa6985a97bddf1ccbbab
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/⏳️healer/🧪️tests/🐍️.py
+@@ -0,0 +1,32 @@
++"""🐍️ The oracle of the healer timelines: the pause is computed here a second time from the pace of the daemon schema."""
++import json
++import pathlib
++
++here = pathlib.Path(__file__).resolve().parent
++pace = json.loads((here.parents[1] / "\U0001F9EC\ufe0fschema" / "\U0001F523\ufe0f.json").read_text(encoding="utf-8"))["definitions"]["Pace"]["const"]
++start, cap, later = (pace[f"healer{name}Milliseconds"] for name in ("Start", "Cap", "Later"))
++for case in json.loads((here / "\U0001F523\ufe0f.json").read_text(encoding="utf-8"))["cases"]:
++    held = None
++    for step in case["steps"]:
++        own = held if held and held[0] == step["digest"] else None
++        waiting = held if held and (held[3] == "later" or own) else None
++        if not step.get("sync", True):
++            gate = "sync-off"
++        elif waiting and step["at"] < min(waiting[2], step["at"] + cap):
++            gate = "paused"
++        else:
++            gate = "build"
++        if gate == "build":
++            failures = own[1] if own else 0
++            if step["end"] == "built":
++                held = None
++            elif step["end"] == "later":
++                held = (step["digest"], failures, step["at"] + later, "later")
++            else:
++                pause = start
++                for _ in range(failures):
++                    pause = min(cap, pause * 2)
++                held = (step["digest"], failures + 1, step["at"] + pause, "failed")
++        seen = (gate, held[1] if held else None, held[2] if held else None)
++        assert seen == (step["gate"], step["failures"], step["retryAt"]), (case["id"], step, seen)
++print("healer timelines agree")
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/⏳️healer/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/⏳️healer/🧪️tests/🔣️.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b195410f43c6894839c5d5fe28cab0af9b948cbf
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/⏳️healer/🧪️tests/🔣️.json
+@@ -0,0 +1,50 @@
++{
++  "cases": [
++    {"id": "the pause doubles up to the cap", "steps": [
++      {"at": 0, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 60000},
++      {"at": 59999, "digest": "a", "end": "failed", "gate": "paused", "failures": 1, "retryAt": 60000},
++      {"at": 60000, "digest": "a", "end": "failed", "gate": "build", "failures": 2, "retryAt": 180000},
++      {"at": 180000, "digest": "a", "end": "failed", "gate": "build", "failures": 3, "retryAt": 420000},
++      {"at": 420000, "digest": "a", "end": "failed", "gate": "build", "failures": 4, "retryAt": 900000},
++      {"at": 900000, "digest": "a", "end": "failed", "gate": "build", "failures": 5, "retryAt": 1860000},
++      {"at": 1860000, "digest": "a", "end": "failed", "gate": "build", "failures": 6, "retryAt": 3780000},
++      {"at": 3780000, "digest": "a", "end": "failed", "gate": "build", "failures": 7, "retryAt": 7380000},
++      {"at": 7380000, "digest": "a", "end": "failed", "gate": "build", "failures": 8, "retryAt": 10980000}
++    ]},
++    {"id": "another digest starts over", "steps": [
++      {"at": 0, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 60000},
++      {"at": 60000, "digest": "a", "end": "failed", "gate": "build", "failures": 2, "retryAt": 180000},
++      {"at": 60001, "digest": "b", "end": "failed", "gate": "build", "failures": 1, "retryAt": 120001}
++    ]},
++    {"id": "a success ends the record", "steps": [
++      {"at": 0, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 60000},
++      {"at": 60000, "digest": "a", "end": "built", "gate": "build", "failures": null, "retryAt": null},
++      {"at": 60001, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 120001}
++    ]},
++    {"id": "a capacity refusal is later, not a failure", "steps": [
++      {"at": 0, "digest": "a", "end": "later", "gate": "build", "failures": 0, "retryAt": 600000},
++      {"at": 599999, "digest": "a", "end": "failed", "gate": "paused", "failures": 0, "retryAt": 600000},
++      {"at": 600000, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 660000},
++      {"at": 660000, "digest": "a", "end": "later", "gate": "build", "failures": 1, "retryAt": 1260000},
++      {"at": 1260000, "digest": "a", "end": "failed", "gate": "build", "failures": 2, "retryAt": 1380000}
++    ]},
++    {"id": "a capacity pause holds for every digest, a failure pause only for its own", "steps": [
++      {"at": 0, "digest": "a", "end": "later", "gate": "build", "failures": 0, "retryAt": 600000},
++      {"at": 1000, "digest": "b", "end": "failed", "gate": "paused", "failures": 0, "retryAt": 600000},
++      {"at": 599999, "digest": "c", "end": "failed", "gate": "paused", "failures": 0, "retryAt": 600000},
++      {"at": 600000, "digest": "b", "end": "failed", "gate": "build", "failures": 1, "retryAt": 660000},
++      {"at": 600001, "digest": "c", "end": "later", "gate": "build", "failures": 0, "retryAt": 1200001},
++      {"at": 600002, "digest": "b", "end": "failed", "gate": "paused", "failures": 0, "retryAt": 1200001}
++    ]},
++    {"id": "nothing is built while sync is off", "steps": [
++      {"at": 0, "digest": "a", "sync": false, "end": "failed", "gate": "sync-off", "failures": null, "retryAt": null},
++      {"at": 1, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 60001},
++      {"at": 90000, "digest": "a", "sync": false, "end": "failed", "gate": "sync-off", "failures": 1, "retryAt": 60001}
++    ]},
++    {"id": "a clock set back cannot pause longer than the cap", "steps": [
++      {"at": 100000000, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 100060000},
++      {"at": 0, "digest": "a", "end": "failed", "gate": "paused", "failures": 1, "retryAt": 100060000},
++      {"at": 100060000, "digest": "a", "end": "failed", "gate": "build", "failures": 2, "retryAt": 100180000}
++    ]}
++  ]
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/⏳️healer/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/⏳️healer/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0ce70071c0ec5f8b1abad402552b537784e44792
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/⏳️healer/🧪️tests/🦀️.rs
+@@ -0,0 +1,40 @@
++//! 🧪️ The timelines of the fixture, each step read back from the file as after a daemon restart; `🐍️.py` computes them a second time.
++
++use super::*;
++
++const CASES: &str = include_str!("🔣️.json");
++
++#[test]
++fn every_timeline_of_the_fixture_holds_across_restarts() {
++    let cases: Value = serde_json::from_str(CASES).unwrap();
++    for (index, case) in cases["cases"].as_array().unwrap().iter().enumerate() {
++        let worktree = std::env::temp_dir().join(format!("healer-{}-{index}", std::process::id()));
++        store(&worktree, None).unwrap();
++        for step in case["steps"].as_array().unwrap() {
++            let (at, digest) = (step["at"].as_u64().unwrap(), step["digest"].as_str().unwrap());
++            let held = read(&worktree);
++            let judged = gate(held.as_ref(), digest, step["sync"] != false, at);
++            let name = match judged { Gate::Build => "build", Gate::SyncOff => "sync-off", Gate::Paused(_) => "paused" };
++            assert_eq!(step["gate"], name, "{} at {at}", case["id"]);
++            if judged == Gate::Build {
++                let outcome = match step["end"].as_str().unwrap() { "built" => Outcome::Built, "later" => Outcome::Later("busy"), _ => Outcome::Failed("broken") };
++                store(&worktree, after(held.as_ref(), digest, outcome, at).as_ref()).unwrap();
++            }
++            let now = read(&worktree);
++            assert_eq!(now.as_ref().map_or(Value::Null, |record| record["failures"].clone()), step["failures"], "{} at {at}", case["id"]);
++            assert_eq!(now.as_ref().map_or(Value::Null, |record| record["retryAtMs"].clone()), step["retryAt"], "{} at {at}", case["id"]);
++        }
++        let _ = std::fs::remove_dir_all(&worktree);
++    }
++}
++
++#[test]
++fn the_view_names_each_state() {
++    let record = after(None, "a", Outcome::Failed("broken"), 0).unwrap();
++    for (held, sync, now, state) in [(None, true, 0, "idle"), (None, false, 0, "sync-off"), (Some(&record), true, 1, "failed"), (Some(&record), true, 60_000, "due"), (Some(&record), false, 1, "sync-off")] {
++        assert_eq!(view(held, sync, now)["state"], state);
++    }
++    assert_eq!(view(after(None, "a", Outcome::Later("busy"), 0).as_ref(), true, 1)["state"], "later");
++    assert_eq!(view(Some(&record), true, 1)["retryInSeconds"], 60);
++    assert_eq!(after(None, "a", Outcome::Failed(&"x".repeat(900)), 0).unwrap()["reason"].as_str().unwrap().len(), 512);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📡️tiers/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📡️tiers/🦀️.rs
+index 2c647d8633bcff2c7cba427f96112c8131eaa3b7..0ac2654d07680f60a35af47528914c3d62e3598f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📡️tiers/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📡️tiers/🦀️.rs
+@@ -71,6 +71,13 @@ impl Tiers {
+     /// 🏷️ The name of the watcher backend in use, `none` once it stopped.
+     pub fn backend(&self) -> &'static str { self.watch.as_ref().map_or("none", Watch::backend) }
+ 
++    /// 🚰️ Empties the queue of the watcher while the daemon does not work, so that it never grows; the walk on resume finds what changed meanwhile. A watcher that failed is closed and said.
++    pub fn discard(&mut self) -> Option<Value> {
++        let reason = self.watch.as_mut()?.drain().into_iter().find_map(|message| match message { Message::Failed(reason) => Some(reason), _ => None })?;
++        self.watch = None;
++        Some(notice("error", "daemon.watch.failed", &[("reason", reason)]))
++    }
++
+     /// 📥️ The paths the watcher reported since the last turn: directories that appeared are listed, losses of events and a changed `.gitignore` ask for a full walk.
+     pub fn watch(&mut self, replica: &Replica) -> Seen {
+         let mut seen = Seen::default();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🦀️.rs
+index 18043705e78084246bb4cadf3e21ad6080873ec6..af16fa4dcf59c3856b7a3c9212a3e60406f2a83a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🦀️.rs
+@@ -1,15 +1,16 @@
+-//! 🔄️ The self-update of a native machine: when the code of the worktree moved on and the fleet admitted it (`Ports::check` of the attester), the binary for that code is made ready without a human: taken from the sealed snapshot of the store, else built with the toolchain of the machine (`native/build.json`), checked with the self-check of the new binary and renamed over `native/repo`. The restart that follows runs the new binary. It never blocks the loop: the work runs on a thread and the answer comes back on a later call.
++//! 🔄️ The self-update of a native machine: when the code of the worktree moved on and the fleet admitted it (`Ports::check` of the attester), the binary for that code is made ready without a human: taken from the sealed snapshot of the store, else built with the toolchain of the machine (`native/build.json`), checked with the self-check of the new binary and renamed over `native/repo`. A build waits as the healer pace says; the store is asked every time. The restart that follows runs the new binary. It never blocks the loop: the work runs on a thread and the answer comes back on a later call.
+ //! @see ../../🔄️native/🦀️.rs
+ //! @see ../../🩺️attest/🩺️attester/🦀️.rs
+ 
+ use semio_framework_attest::{attester::Check, code::{native_digest, native_sources}};
++use semio_framework_replica_lock::wall_ms;
+ use semio_framework_replica_native as native;
+ use std::{collections::HashMap, fs, io, path::{Path, PathBuf}, sync::mpsc::{channel, Receiver}, thread, time::Duration};
+ 
+-use crate::supervise::check_binary;
++use crate::{healer::{self, Gate, Outcome}, supervise::check_binary};
+ 
+ /// 🧯️ Why the binary is not ready.
+-enum Failure { Missing, Retry(String), Refuse(String) }
++enum Failure { Missing, Held, Retry(String), Refuse(String) }
+ 
+ /// 🔄️ The updater of one daemon.
+ pub struct Updater { entry: PathBuf, worktree: PathBuf, store: PathBuf, check: Duration, job: Option<(String, Receiver<Result<(), Failure>>)>, failed: HashMap<String, Failure> }
+@@ -96,7 +97,7 @@ impl Updater {
+     /// 🔏️ The digest of the code the installed binary was built from.
+     pub fn installed(&self) -> Option<String> { native::installed_digest(&self.entry) }
+ 
+-    fn start(&mut self, digest: &str) {
++    fn start(&mut self, digest: &str, may_build: bool) {
+         let (entry, worktree, store, limit, wanted) = (self.entry.clone(), self.worktree.clone(), self.store.clone(), self.check, digest.to_owned());
+         let (sender, receiver) = channel();
+         self.job = Some((digest.to_owned(), receiver));
+@@ -104,17 +105,31 @@ impl Updater {
+             let accept = |file: &std::path::Path| check_binary(file, limit, &|| false);
+             let outcome = (|| -> Result<(), Failure> {
+                 let refused = |reason: String| if reason.starts_with("self-check") { Failure::Refuse(reason) } else { Failure::Retry(reason) };
++                let settle = |end: Outcome<'_>| {
++                    let held = healer::read(&worktree);
++                    let _ = healer::store(&worktree, healer::after(held.as_ref(), &wanted, end, wall_ms()).as_ref());
++                };
+                 match native::fetch(&entry, &store, &wanted, &accept) {
+-                    Ok(()) => return Ok(()),
++                    Ok(()) => { settle(Outcome::Built); return Ok(()); }
+                     Err(Some(reason)) => return Err(refused(reason)),
+                     Err(None) => {}
+                 }
+                 if native::builder(&entry).is_none() { return Err(Failure::Missing); }
+-                let source = pin(&entry, &worktree, &wanted).map_err(Failure::Retry)?;
+-                let built = native::build(&entry, &source, &|| false).map_err(Failure::Retry)?;
+-                let now = native_digest(&source).map_err(|error| Failure::Retry(error.to_string()))?;
+-                if now != wanted { return Err(Failure::Retry("the pinned sources changed while they were built".to_owned())); }
+-                native::stage(&entry, &built, &wanted, &accept).map_err(refused)
++                if !may_build { return Err(Failure::Held); }
++                let failed = |failure: Failure| {
++                    if let Failure::Retry(reason) | Failure::Refuse(reason) = &failure { settle(Outcome::Failed(reason)); }
++                    failure
++                };
++                let source = pin(&entry, &worktree, &wanted).map_err(Failure::Retry).map_err(failed)?;
++                let built = native::build(&entry, &source, &|| false).map_err(|unbuilt| match unbuilt {
++                    native::Unbuilt::Later(reason) => { settle(Outcome::Later(&reason)); Failure::Retry(reason) }
++                    native::Unbuilt::Failed(reason) => failed(Failure::Retry(reason)),
++                })?;
++                let now = native_digest(&source).map_err(|error| failed(Failure::Retry(error.to_string())))?;
++                if now != wanted { return Err(failed(Failure::Retry("the pinned sources changed while they were built".to_owned()))); }
++                native::stage(&entry, &built, &wanted, &accept).map_err(|reason| failed(refused(reason)))?;
++                settle(Outcome::Built);
++                Ok(())
+             })();
+             let _ = sender.send(outcome);
+         });
+@@ -135,9 +150,14 @@ impl Updater {
+         }
+         match self.failed.remove(digest) {
+             Some(Failure::Missing) => Check::Failed { reason: format!("no native code of {} is in the store and this machine does not build", &digest[..12.min(digest.len())]), again: true },
++            Some(Failure::Held) => Check::Failed { reason: "the native build waits".to_owned(), again: true },
+             Some(Failure::Retry(reason)) => Check::Failed { reason, again: true },
+             Some(Failure::Refuse(reason)) => Check::Failed { reason, again: false },
+-            None => { self.start(digest); Check::Failed { reason: "the native code is being prepared".to_owned(), again: true } }
++            None => {
++                let gate = healer::gate(healer::read(&self.worktree).as_ref(), digest, semio_framework_replica_lock::sync_enabled(&self.worktree), wall_ms());
++                self.start(digest, gate == Gate::Build);
++                Check::Failed { reason: "the native code is being prepared".to_owned(), again: true }
++            }
+         }
+     }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🧪️tests/🦀️.rs
+index 2126b5619ab8995e4507c3dcc1076fc1a5becb0a..f22a031b19c1a4916b7581257e54b1231530eab1 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🧪️tests/🦀️.rs
+@@ -115,3 +115,28 @@ fn the_pinned_tree_keeps_the_companion_crates_the_workspace_members_name_so_its_
+     assert!(source.join("🧰️framework/a/🧪️tests/🌱️companion/🦀️.rs").is_file(), "its library file is pinned");
+     assert_eq!(native_digest(&source).unwrap(), wanted, "the digest stays that of the sources");
+ }
++
++#[test]
++fn a_failed_build_is_not_repeated_while_its_pause_runs_and_none_starts_while_sync_is_off() {
++    let (entry, store, worktree) = (scratch("entry"), scratch("store"), scratch("worktree"));
++    fs::create_dir_all(native::directory(&entry)).unwrap();
++    let runs = scratch("runs").join("count");
++    let build = serde_json::json!({"command": ["sh", "-c", "echo run >> \"$0\"; exit 3", runs.to_str().unwrap()], "output": "none"});
++    fs::write(native::directory(&entry).join("build.json"), build.to_string()).unwrap();
++    for (path, text) in [("Cargo.toml", "[workspace]"), ("🧰️framework/a/🦀️.rs", "fn a(){}"), (".cache/f/sync.json", "{\"version\": 1, \"enabled\": false}")] {
++        let target = path.split('/').fold(worktree.clone(), |base, part| base.join(part));
++        fs::create_dir_all(target.parent().unwrap()).unwrap();
++        fs::write(target, text).unwrap();
++    }
++    let digest = native_digest(&worktree).unwrap();
++    let mut updater = Updater::new(entry.clone(), worktree.clone(), store.clone());
++    let reason = |updater: &mut Updater| match settle(updater, &digest) { Check::Failed { reason, .. } => reason, Check::Passed => "passed".to_owned() };
++    let count = || fs::read_to_string(&runs).map_or(0, |text| text.lines().count());
++    assert_eq!((reason(&mut updater).as_str(), count()), ("the native build waits", 0));
++    fs::remove_file(worktree.join(".cache").join("f").join("sync.json")).unwrap();
++    assert!(reason(&mut updater).starts_with("build failed"));
++    assert_eq!((reason(&mut updater).as_str(), count()), ("the native build waits", 1));
++    let mut restarted = Updater::new(entry, worktree.clone(), store);
++    assert_eq!((reason(&mut restarted).as_str(), count()), ("the native build waits", 1));
++    assert_eq!(crate::healer::read(&worktree).unwrap()["failures"], 1);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🦀️.rs
+index 2563e9aaa8ddf356622bdf438b0cd0743729fb21..ac14cde8b0b13fa81c34fd1d5a4250752cb0243a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🦀️.rs
+@@ -33,6 +33,19 @@ const VIEW_MILLISECONDS: u64 = 5000;
+ /// 🧮️ How long the manifest digest of an unchanged tree (same epoch of the loop) is kept before it is computed again, so that the walk over every file does not run on each attestation.
+ const DIGEST_MILLISECONDS: u64 = 60_000;
+ 
++/// 🧾️ What the facts of the whole manifest are made from: the epoch of the tree, the clock (every own and received event moves it), the folded events and the sizes of the manifest, the register and the queue.
++type Basis = [u64; 7];
++
++fn inputs_of(replica: &Replica, epoch: u64) -> Basis {
++    [epoch, replica.clock.ms, replica.clock.counter, replica.stats.folded_events as u64, replica.manifest.len() as u64, replica.files.len() as u64, replica.queue.len() as u64]
++}
++
++/// 💤️ Whether a fact `made` from some inputs at a time is made again: only when its inputs changed, then after `every` milliseconds, or at once when `urgent` and the first of them, the epoch, moved.
++/// @see ./🧪️tests/💤️due.json
++fn due(made: Option<(Basis, u64)>, inputs: Basis, now: u64, every: u64, urgent: bool) -> bool {
++    made.is_none_or(|(seen, at)| seen != inputs && (now.saturating_sub(at) >= every || (urgent && seen[0] != inputs[0])))
++}
++
+ /// 🕰️ How old the snapshot of the loop may be before the thread of the duties attests `sync: false` with it: the loop does not sync while no turn ends, so no peer, status, canary or lift takes this machine for a healthy one on the strength of a heartbeat.
+ const SNAPSHOT_STALE_MILLISECONDS: u64 = 30_000;
+ 
+@@ -106,7 +119,7 @@ impl ConvergePorts for Machine {
+ }
+ 
+ /// 🛡️ The fleet duties of one daemon.
+-pub struct Fleet { first: Arc<AtomicBool>, view: Arc<Mutex<View>>, stop: Arc<AtomicBool>, shared: Arc<Mutex<Shared>>, work: Sender<Work>, done: Receiver<Done>, idle: Arc<AtomicBool>, running: String, trust: Tracker, noted: BTreeMap<String, u64>, origin: String, restart: bool, digest: report::ManifestDigest, digest_at: Option<(u64, u64, (String, u64, u64))>, rounds: Arc<AtomicU64>, store: PathBuf, heads_at: Option<(u64, u64)>, heads_busy: Arc<AtomicBool> }
++pub struct Fleet { first: Arc<AtomicBool>, view: Arc<Mutex<View>>, stop: Arc<AtomicBool>, shared: Arc<Mutex<Shared>>, work: Sender<Work>, done: Receiver<Done>, idle: Arc<AtomicBool>, running: String, trust: Tracker, noted: BTreeMap<String, u64>, origin: String, restart: bool, digest: report::ManifestDigest, digest_at: Option<(Basis, u64, (String, u64, u64))>, rounds: Arc<AtomicU64>, store: PathBuf, heads_at: Option<(Basis, u64)>, heads_busy: Arc<AtomicBool> }
+ 
+ /// 🩺️ What one round of the fleet duties needs from the replica, copied so that the round can run on the thread of the duties.
+ struct Work { snapshot: Snapshot, now: u64 }
+@@ -208,7 +221,7 @@ impl Fleet {
+         while let Ok(done) = self.done.try_recv() { notices.extend(done.notices); if done.restart { self.restart = true; } }
+         if !self.view.lock().is_ok_and(|held| held.filled) || !self.idle.load(Ordering::Acquire) { return notices; }
+         held(&self.shared).latency = Some(replica.latency.report());
+-        let (manifest, files, expected) = match &self.digest_at { Some((at, seen, known)) if *seen == epoch && now.saturating_sub(*at) < DIGEST_MILLISECONDS => known.clone(), _ => { let found = self.digest.of(replica); self.digest_at = Some((now, epoch, found.clone())); found } };
++        let (manifest, files, expected) = match &self.digest_at { Some((made, at, known)) if !due(Some((*made, *at)), inputs_of(replica, epoch), now, DIGEST_MILLISECONDS, true) => known.clone(), _ => { let found = self.digest.of(replica); self.digest_at = Some((inputs_of(replica, epoch), now, found.clone())); found } };
+         let cursors: Cut = replica.cursors.iter().map(|(origin, cursor)| (origin.clone(), Cursor { segment: cursor.segment, bytes: cursor.bytes })).collect();
+         self.publish_heads(replica, &cursors, now, epoch);
+         let hlc = semio_framework_replica_journal::hlc::format_hlc(replica.clock, &self.origin).unwrap_or_default();
+@@ -226,10 +239,10 @@ impl Fleet {
+     fn publish_heads(&mut self, replica: &Replica, cursors: &Cut, now: u64, epoch: u64) {
+         let policy = semio_framework_replica_tiers::heads::policy();
+         let interval = policy["intervalMilliseconds"].as_u64().unwrap_or(30_000);
+-        if self.heads_busy.load(Ordering::Acquire) || self.heads_at.is_some_and(|(_, at)| now.saturating_sub(at) < interval) || replica.refold_active() || replica.seed_active() { return; }
++        if self.heads_busy.load(Ordering::Acquire) || !due(self.heads_at, inputs_of(replica, epoch), now, interval, false) || replica.refold_active() || replica.seed_active() { return; }
+         let summary = replica.heads_summary(policy["sampleLimit"].as_u64().unwrap_or(256) as usize);
+         let record = semio_framework_replica_tiers::heads::record(&self.origin, now, cut_to_value(cursors), summary);
+-        self.heads_at = Some((epoch, now));
++        self.heads_at = Some((inputs_of(replica, epoch), now));
+         self.heads_busy.store(true, Ordering::Release);
+         let (store, busy) = (self.store.clone(), self.heads_busy.clone());
+         thread::spawn(move || { let _ = semio_framework_attest::record::write_heads(&store, &record); busy.store(false, Ordering::Release); });
+@@ -241,3 +254,7 @@ impl Fleet {
+     /// 🔁️ Whether the code on disk is admitted and the daemon shall stop to be started on it.
+     pub fn restarting(&self) -> bool { self.restart }
+ }
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod due_tests;
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🧪️tests/💤️due.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🧪️tests/💤️due.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..95f31aea7bf09991af7e50b5b84fd8e14dfa86be
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🧪️tests/💤️due.json
+@@ -0,0 +1,8 @@
++{"cases": [
++ {"name": "never made", "made": false, "changed": false, "epochMoved": false, "ageMs": 0, "urgent": false, "due": true},
++ {"name": "unchanged for a day", "made": true, "changed": false, "epochMoved": false, "ageMs": 86400000, "urgent": true, "due": false},
++ {"name": "changed, fresh", "made": true, "changed": true, "epochMoved": false, "ageMs": 59999, "urgent": true, "due": false},
++ {"name": "changed, old", "made": true, "changed": true, "epochMoved": false, "ageMs": 60000, "urgent": false, "due": true},
++ {"name": "the epoch moved, urgent", "made": true, "changed": true, "epochMoved": true, "ageMs": 1, "urgent": true, "due": true},
++ {"name": "the epoch moved, on its interval only", "made": true, "changed": true, "epochMoved": true, "ageMs": 1, "urgent": false, "due": false}
++]}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..bb2ac1f2cdbaa6ee17a6c1c7fdb3bde0111d2083
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🧪️tests/🦀️.rs
+@@ -0,0 +1,15 @@
++//! 🧪️ The shared cases of when a fact of the whole manifest is made again.
++
++use super::*;
++
++#[test]
++fn a_fact_of_the_manifest_is_made_again_as_the_fixture_says() {
++    let fixture: Value = serde_json::from_str(include_str!("💤️due.json")).expect("cases");
++    for case in fixture["cases"].as_array().expect("cases") {
++        let made = (case["made"] == true).then_some(([0u64; 7], 0u64));
++        let mut inputs = [0u64; 7];
++        if case["epochMoved"] == true { inputs[0] = 1; } else if case["changed"] == true { inputs[4] = 1; }
++        let found = due(made, inputs, case["ageMs"].as_u64().expect("age"), 60_000, case["urgent"] == true);
++        assert_eq!(found, case["due"] == true, "{}", case["name"]);
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+index 8a4170ac11b17d90566ce62849413667487186bf..e730b02a4b69ef2b0674653b25f9b92a93b8c952 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -26,8 +26,12 @@ pub mod hints;
+ pub mod fleet;
+ #[path = "♻️retirement/🦀️.rs"]
+ pub mod retirement;
++#[path = "⏳️healer/🦀️.rs"]
++pub mod healer;
+ #[path = "🩺️report/🦀️.rs"]
+ pub mod report;
++#[path = "🧾️summary/🦀️.rs"]
++pub mod summary;
+ #[path = "🔄️update/🦀️.rs"]
+ pub mod update;
+ #[path = "🔬️selfcheck/🦀️.rs"]
+@@ -380,6 +384,7 @@ fn turns(options: &Options, reaper: Option<Arc<dyn ReapPorts + Send + Sync>>, re
+     let mut clock = Clock { drift: 0, git: 0, follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0, duties: 0 };
+     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
+     let mut retired: Option<bool> = None;
++    let mut gatherer = summary::Gatherer::default();
+     let mut retirement_latched = false;
+     let (mut was_working, mut last_turn) = (true, wall_ms());
+     let (mut touched, mut hot) = (BTreeSet::<String>::new(), BTreeMap::<String, u64>::new());
+@@ -426,6 +431,7 @@ fn turns(options: &Options, reaper: Option<Arc<dyn ReapPorts + Send + Sync>>, re
+         }
+         was_working = working;
+         last_turn = now;
++        if !working { if let Some(line) = watched.discard() { emit(line); } }
+         if !replica.probation_breaches.is_empty() { for (breached, path, hlc) in replica.confirm_breaches() { retirement::retire_after_breach(&replica.settings.store, &origin, &breached, &path, &hlc, now); if breached == origin { retirement_latched = true; } } }
+         let rebasing = replica.rebaseline_active();
+         let draining = drains(replica.receive_only, rebasing, replica.open_queue());
+@@ -610,6 +616,14 @@ fn turns(options: &Options, reaper: Option<Arc<dyn ReapPorts + Send + Sync>>, re
+         }
+         laps.mark("health");
+         if now >= clock.modes + report::dir_modes_refresh() { clock.modes = now; modes = report::dir_modes(&worktree); }
++        if now >= clock.status + pace("statusMilliseconds") {
++            let gathered = gatherer.tick(now, pace("summaryStoreMilliseconds"), || {
++                let (store, origin) = (replica.settings.store.clone(), origin.clone());
++                let cursors: std::collections::BTreeMap<String, (u64, u64)> = replica.cursors.iter().map(|(name, cursor)| (name.clone(), (cursor.segment, cursor.bytes))).collect();
++                Box::new(move || summary::store_facts(&store, &origin, &cursors, wall_ms()))
++            });
++            let _ = summary::write(&worktree, &summary::record(replica, now, gathered));
++        }
+         if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let sample = changes.sample(now, replica.stats.folded_events); let _ = report::write_status(&worktree, &origin, now, &over, &modes, &sample); }
+         { let cut: std::collections::BTreeMap<String, (u64, u64)> = replica.cursors.iter().map(|(name, cursor)| (name.clone(), (cursor.segment, cursor.bytes))).collect(); live_cut.tick(&worktree, &origin, now, &cut); }
+         laps.mark("status");
+@@ -624,6 +638,7 @@ fn turns(options: &Options, reaper: Option<Arc<dyn ReapPorts + Send + Sync>>, re
+         sleep_until(wait.max(failures.backoff()), cancelled);
+     }
+     if let Some(running) = saving.take() { let _ = running.finish(); }
++    let _ = summary::write(&worktree, &summary::record(replica, wall_ms(), gatherer.held()));
+     if supervision.restarting() && flushes_on_restart(store_ok, synced, retired) {
+         touched.extend(watched.recent(replica, u64::MAX));
+         let list: Vec<_> = touched.into_iter().collect();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json
+index 295ce0443ce75ea9e46b99020376de5014cbbae1..a0250bf470fa0a5009387ca5e634ad4375242c1e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json
+@@ -9,6 +9,21 @@
+   "WatchProofFixture": {"type":"object","required":["version","cases"],"additionalProperties":false,"properties":{"version":{"const":1},"cases":{"type":"array","items":{"type":"object","required":["name","backend","probed","live","verified"],"additionalProperties":false,"properties":{"name":{"type":"string"},"backend":{"type":["string","null"]},"probed":{"type":"boolean"},"live":{"type":"boolean"},"verified":{"type":"boolean"}}}}}},
+   "WalkObservationFixture": {"type":"object","required":["version","cases"],"additionalProperties":false,"properties":{"version":{"const":1},"cases":{"type":"array","items":{"type":"object","required":["name","previous","full","resubscribed","observing","continuous"],"additionalProperties":false,"properties":{"name":{"type":"string"},"previous":{"type":"boolean"},"full":{"type":"boolean"},"resubscribed":{"type":"boolean"},"observing":{"type":"boolean"},"continuous":{"type":"boolean"}}}}}},
+   "WalkTrustFixture": {"type":"object","required":["version","cases"],"additionalProperties":false,"properties":{"version":{"const":1},"cases":{"type":"array","items":{"type":"object","required":["started","finished","spent","loss","startEpoch","endEpoch","published","deleted","uninterrupted","held","eligible","trusted","name","settled"],"additionalProperties":false,"properties":{"started":{"type":"integer","minimum":0},"finished":{"type":"integer","minimum":0},"spent":{"type":"integer","minimum":0},"loss":{"type":"integer","minimum":0},"startEpoch":{"type":"integer","minimum":0},"endEpoch":{"type":"integer","minimum":0},"published":{"type":"integer","minimum":0},"deleted":{"type":"integer","minimum":0},"uninterrupted":{"type":"boolean"},"held":{"type":"boolean"},"eligible":{"type":"boolean"},"trusted":{"type":"boolean"},"name":{"type":"string"},"settled":{"type":"boolean"}}}}}},
++  "Healer": {
++    "description": "EN: `.cache/f/native-healer.json`: what holds the next native build of one digest back. DE: `.cache/f/native-healer.json`: was den nächsten nativen Build eines Digests zurückhält.",
++    "type": "object",
++    "additionalProperties": false,
++    "required": ["version", "digest", "kind", "failures", "reason", "atMs", "retryAtMs"],
++    "properties": {
++      "version": {"const": 1},
++      "digest": {"type": "string"},
++      "kind": {"enum": ["failed", "later"]},
++      "failures": {"type": "integer", "minimum": 0},
++      "reason": {"type": "string", "maxLength": 512},
++      "atMs": {"type": "integer", "minimum": 0},
++      "retryAtMs": {"type": "integer", "minimum": 0}
++    }
++  },
+   "Pace": {
+    "const": {
+     "pollMilliseconds": 250,
+@@ -22,6 +37,11 @@
+     "attestDutyPercent": 20,
+     "attestMaximumMilliseconds": 20000,
+     "statusMilliseconds": 20000,
++    "healerStartMilliseconds": 60000,
++    "healerCapMilliseconds": 3600000,
++    "healerLaterMilliseconds": 600000,
++    "summaryStoreMilliseconds": 60000,
++    "summaryFreshMilliseconds": 90000,
+     "persistMilliseconds": 60000,
+     "persistDutyPercent": 5,
+     "walkSeconds": 60,
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🦀️.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4bdf7f7ff872b021847c2103f281414a3ce4ab5a
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🦀️.rs
+@@ -0,0 +1,140 @@
++//! 🧾️ The status summary `.cache/f/replica-summary.json`: the counts `repo replica status` shows, written by the daemon so that reading them needs neither `state.ckp` nor the store. The store facts are gathered on a thread of their own.
++//! @see ./🧪️tests/🔣️.json
++
++use semio_framework_replica_engine::Replica;
++use semio_framework_replica_journal::{event::Operation, hlc::parse_hlc, read::read_head, store::{list_origins, store_paths}};
++use serde_json::{json, Value};
++use std::{collections::BTreeMap, fs, io::{self, Read, Seek, SeekFrom}, path::{Path, PathBuf}, thread::JoinHandle};
++
++/// 📄️ The file name below `.cache/f`.
++pub const FILE: &str = "replica-summary.json";
++const MAXIMUM_BYTES: u64 = 1 << 20;
++const COUNT_LIMIT: u64 = 64 << 20;
++
++/// 📨️ What reading the summary gave: where the counts come from, how old they are and the summary itself.
++pub struct Reading { pub source: &'static str, pub age_seconds: Option<u64>, pub store_age_seconds: Option<u64>, pub store_stale: bool, pub summary: Value }
++
++/// ⚖️ Judges the text of a summary file: `daemon` while the running daemon keeps it fresh, `daemon-stale` when it runs and does not, `summary` without a daemon, `none` without a file, `broken` when it is not a summary.
++pub fn judge(text: Option<Result<&[u8], ()>>, daemon_running: bool, now: u64, fresh: u64) -> Reading {
++    let none = |source| Reading { source, age_seconds: None, store_age_seconds: None, store_stale: false, summary: Value::Null };
++    let bytes = match text { None => return none("none"), Some(Err(())) => return none("broken"), Some(Ok(bytes)) => bytes };
++    let Ok(summary) = serde_json::from_slice::<Value>(bytes) else { return none("broken") };
++    let complete = summary["version"] == 1 && ["wallMs", "files", "incoming", "incomingBytes"].iter().all(|key| summary[*key].as_u64().is_some());
++    if !complete { return none("broken"); }
++    let age = now.saturating_sub(summary["wallMs"].as_u64().unwrap_or(now));
++    let source = match (daemon_running, age <= fresh) { (true, true) => "daemon", (true, false) => "daemon-stale", (false, _) => "summary" };
++    let gathered = summary["storeWallMs"].as_u64().map(|at| now.saturating_sub(at));
++    Reading { source, age_seconds: Some(age / 1000), store_age_seconds: gathered.map(|age| age / 1000), store_stale: gathered.is_some_and(|age| age > fresh.saturating_mul(2)), summary }
++}
++
++fn file(worktree: &Path) -> PathBuf { worktree.join(".cache").join("f").join(FILE) }
++
++/// 📥️ Reads and judges the summary of a worktree.
++pub fn read(worktree: &Path, daemon_running: bool, now: u64) -> Reading {
++    let path = file(worktree);
++    let held = match fs::File::open(&path) {
++        Err(error) if error.kind() == io::ErrorKind::NotFound => None,
++        Err(_) => Some(Err(())),
++        Ok(handle) => {
++            let mut bytes = Vec::new();
++            Some(match handle.take(MAXIMUM_BYTES + 1).read_to_end(&mut bytes) { Ok(_) if bytes.len() as u64 <= MAXIMUM_BYTES => Ok(bytes), _ => Err(()) })
++        }
++    };
++    judge(held.as_ref().map(|found| found.as_ref().map(Vec::as_slice).map_err(|_| ())), daemon_running, now, super::pace("summaryFreshMilliseconds"))
++}
++
++/// 📤️ Replaces the summary of a worktree.
++pub fn write(worktree: &Path, summary: &Value) -> io::Result<()> {
++    let path = file(worktree);
++    let temporary = path.with_extension(format!("json.{}.tmp", std::process::id()));
++    fs::write(&temporary, summary.to_string())?;
++    fs::rename(&temporary, &path).inspect_err(|_| { let _ = fs::remove_file(&temporary); })
++}
++
++/// 📸️ The counts the replica holds in memory, joined with the store facts gathered last.
++pub fn record(replica: &Replica, wall: u64, gathered: Option<&(u64, Value)>) -> Value {
++    let incoming_bytes: u64 = replica.queue.iter().filter_map(|path| replica.manifest.get(path)).filter_map(|entry| match &entry.operation { Operation::Put { bytes, .. } => Some(*bytes), _ => None }).sum();
++    json!({"version": 1, "wallMs": wall, "files": replica.files.len(), "incoming": replica.queue.len(), "incomingBytes": incoming_bytes, "indexBase": replica.files.contains_key(".cache/f/index-base"),
++        "storeWallMs": gathered.map(|(at, _)| *at), "store": gathered.map_or(Value::Null, |(_, facts)| facts.clone())})
++}
++
++fn segments_of(directory: &Path) -> BTreeMap<u64, u64> {
++    fs::read_dir(directory).into_iter().flatten().flatten().filter_map(|item| Some((item.file_name().to_str()?.strip_suffix(".jsonl")?.parse::<u64>().ok()?, item.metadata().ok()?.len()))).collect()
++}
++
++fn newlines(file: &Path, from: u64, to: u64) -> u64 {
++    let Ok(mut handle) = fs::File::open(file) else { return 0 };
++    let (mut buffer, mut seen, mut count) = (vec![0u8; 1 << 20], 0u64, 0u64);
++    let _ = handle.seek(SeekFrom::Start(from));
++    while seen < to.saturating_sub(from) {
++        let wanted = buffer.len().min((to - from - seen) as usize);
++        let Ok(read) = handle.read(&mut buffer[..wanted]) else { break };
++        if read == 0 { break; }
++        count += buffer[..read].iter().filter(|byte| **byte == b'\n').count() as u64;
++        seen += read as u64;
++    }
++    count
++}
++
++fn lag(directory: &Path, sizes: &BTreeMap<u64, u64>, cursor: Option<(u64, u64)>, head_segment: u64, head_bytes: u64, head_events: u64) -> (u64, u64, bool) {
++    let (segment, bytes) = cursor.unwrap_or((sizes.keys().next().copied().unwrap_or(head_segment), 0));
++    if cursor.is_some() && segment < head_segment && !sizes.contains_key(&segment) { return (0, 0, true); }
++    let size = |number: u64| if number == head_segment { head_bytes } else { sizes.get(&number).copied().unwrap_or(0) };
++    let behind: u64 = (segment..=head_segment).map(|number| size(number) - if number == segment { bytes.min(size(number)) } else { 0 }).sum();
++    let total: u64 = sizes.keys().map(|number| size(*number)).sum();
++    let events = if behind <= COUNT_LIMIT { (segment..=head_segment).map(|number| newlines(&directory.join(format!("{number:012}.jsonl")), if number == segment { bytes.min(size(number)) } else { 0 }, size(number))).sum() }
++        else if total > 0 { (head_events as f64 * behind as f64 / total as f64) as u64 } else { 0 };
++    (events, behind, false)
++}
++
++fn json_of(file: &Path) -> Option<Value> { serde_json::from_str(&fs::read_to_string(file).ok()?).ok() }
++
++/// 🗃️ What the store says about the fleet for `origin`: the lag behind every origin, the journal and snapshot totals, the own attestation and retirement. Each journal is listed once. `Null` when the store is not there.
++pub fn store_facts(store: &Path, origin: &str, cursors: &BTreeMap<String, (u64, u64)>, now: u64) -> Value {
++    if !store.is_dir() { return Value::Null; }
++    let paths = store_paths(store);
++    let (mut origins, mut retired, mut segments, mut bytes, mut count) = (Vec::new(), Value::Null, 0u64, 0u64, 0u64);
++    for name in list_origins(store).unwrap_or_default() {
++        let directory = paths.origins.join(&name).join("segments");
++        let sizes = segments_of(&directory);
++        (count, segments, bytes) = (count + 1, segments + sizes.len() as u64, bytes + sizes.values().sum::<u64>());
++        let retirement = json_of(&paths.origins.join(&name).join("retired.json")).filter(|record| record["retired"] == true);
++        if name == origin { if let Some(record) = &retirement { retired = json!({"by": record["by"], "reason": record["reason"], "wallMs": record["wallMs"]}); } }
++        let Ok(Some(head)) = read_head(store, &name) else { continue };
++        let (events, behind, rejoin) = if name == origin || retirement.is_some() { (0, 0, false) } else { lag(&directory, &sizes, cursors.get(&name).copied(), head.segment, head.bytes, head.events) };
++        origins.push(json!({"origin": name, "behindEvents": events, "behindBytes": behind, "lastHlc": head.hlc, "ageSeconds": parse_hlc(&head.hlc).ok().map(|parsed| now.saturating_sub(parsed.ms) / 1000), "rejoinRequired": rejoin, "retired": retirement.is_some()}));
++    }
++    let mut newest: Option<(String, String, u64)> = None;
++    for owner in fs::read_dir(&paths.snapshots).into_iter().flatten().flatten() {
++        for file in fs::read_dir(owner.path()).into_iter().flatten().flatten() {
++            let (name, size) = (file.file_name().to_string_lossy().into_owned(), file.metadata().map_or(0, |meta| meta.len()));
++            if newest.as_ref().is_none_or(|held| name > held.1) { newest = Some((owner.file_name().to_string_lossy().into_owned(), name, size)); }
++        }
++    }
++    let snapshot = newest.map_or(Value::Null, |(owner, name, size)| json!({"origin": owner, "ageSeconds": now.saturating_sub(name.get(..13).and_then(|digits| digits.parse::<u64>().ok()).unwrap_or(now)) / 1000, "bytes": size}));
++    let attested = json_of(&paths.origins.join(origin).join("attest.json")).unwrap_or(Value::Null);
++    json!({"origins": origins, "retired": retired, "indexTree": attested["indexTree"], "latency": attested.get("latency").cloned().unwrap_or(Value::Null), "store": {"journal": {"origins": count, "segments": segments, "bytes": bytes}, "snapshot": snapshot, "last": Value::Null}})
++}
++
++/// 🧵️ Gathers the store facts beside the daemon's loop, one run at a time.
++#[derive(Default)]
++pub struct Gatherer { running: Option<JoinHandle<(u64, Value)>>, held: Option<(u64, Value)>, started: u64 }
++
++impl Gatherer {
++    /// 📦️ The facts gathered last.
++    pub fn held(&self) -> Option<&(u64, Value)> { self.held.as_ref() }
++
++    /// 🔁️ Takes a finished run and starts the next one when `every` milliseconds have passed; returns the facts gathered last.
++    pub fn tick(&mut self, now: u64, every: u64, make: impl FnOnce() -> Box<dyn FnOnce() -> Value + Send>) -> Option<&(u64, Value)> {
++        if let Some(run) = self.running.take_if(|run| run.is_finished()) { if let Ok(found) = run.join() { self.held = Some(found); } }
++        if self.running.is_none() && now >= self.started.saturating_add(every) {
++            let work = make();
++            (self.started, self.running) = (now, Some(std::thread::spawn(move || (now, work()))));
++        }
++        self.held.as_ref()
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🧪️tests/🐍️.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..51cc87fdb3927b78fecb1285c08e783476c52a3e
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🧪️tests/🐍️.py
+@@ -0,0 +1,32 @@
++"""🐍️ Independent judgement of the shared status-summary cases."""
++import json
++import pathlib
++import sys
++
++fixture = json.loads((pathlib.Path(__file__).parent / "🔣️.json").read_text(encoding="utf-8"))
++
++
++def judge(text, daemon):
++    if text is None:
++        return "none", None
++    try:
++        summary = json.loads(text)
++        counts = [summary[key] for key in ("wallMs", "files", "incoming", "incomingBytes")]
++        if summary["version"] != 1 or not all(isinstance(value, int) and value >= 0 for value in counts):
++            return "broken", None
++    except (ValueError, KeyError, TypeError):
++        return "broken", None
++    age = max(fixture["now"] - summary["wallMs"], 0)
++    source = "summary" if not daemon else "daemon" if age <= fixture["freshMilliseconds"] else "daemon-stale"
++    return source, age // 1000
++
++
++def gathered(text, source):
++    at = None if source in ("none", "broken") else json.loads(text).get("storeWallMs")
++    age = None if at is None else max(fixture["now"] - at, 0)
++    return None if age is None else age // 1000, age is not None and age > 2 * fixture["freshMilliseconds"]
++
++
++wrong = [case["id"] for case in fixture["cases"] if judge(case["text"], case["daemon"]) != (case["source"], case["ageSeconds"]) or gathered(case["text"], case["source"]) != (case["storeAgeSeconds"], case["storeStale"])]
++print(json.dumps({"cases": len(fixture["cases"]), "wrong": wrong}))
++sys.exit(1 if wrong else 0)
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🧪️tests/🔣️.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..692ccca35ee1d25751925131e94e5799b0587500
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🧪️tests/🔣️.json
+@@ -0,0 +1,96 @@
++{
++ "now": 1000000,
++ "freshMilliseconds": 90000,
++ "cases": [
++  {
++   "id": "daemon",
++   "daemon": true,
++   "text": "{\"version\":1,\"wallMs\":995000,\"files\":3,\"incoming\":1,\"incomingBytes\":10}",
++   "source": "daemon",
++   "ageSeconds": 5,
++   "storeAgeSeconds": null,
++   "storeStale": false
++  },
++  {
++   "id": "no daemon",
++   "daemon": false,
++   "text": "{\"version\":1,\"wallMs\":900000,\"files\":3,\"incoming\":1,\"incomingBytes\":10}",
++   "source": "summary",
++   "ageSeconds": 100,
++   "storeAgeSeconds": null,
++   "storeStale": false
++  },
++  {
++   "id": "old summary under a running daemon",
++   "daemon": true,
++   "text": "{\"version\":1,\"wallMs\":100000,\"files\":3,\"incoming\":1,\"incomingBytes\":10}",
++   "source": "daemon-stale",
++   "ageSeconds": 900,
++   "storeAgeSeconds": null,
++   "storeStale": false
++  },
++  {
++   "id": "old summary without a daemon",
++   "daemon": false,
++   "text": "{\"version\":1,\"wallMs\":0,\"files\":3,\"incoming\":1,\"incomingBytes\":10}",
++   "source": "summary",
++   "ageSeconds": 1000,
++   "storeAgeSeconds": null,
++   "storeStale": false
++  },
++  {
++   "id": "no file",
++   "daemon": false,
++   "text": null,
++   "source": "none",
++   "ageSeconds": null,
++   "storeAgeSeconds": null,
++   "storeStale": false
++  },
++  {
++   "id": "cut off",
++   "daemon": true,
++   "text": "{\"version\":1,\"wallMs",
++   "source": "broken",
++   "ageSeconds": null,
++   "storeAgeSeconds": null,
++   "storeStale": false
++  },
++  {
++   "id": "other version",
++   "daemon": false,
++   "text": "{\"version\":2,\"wallMs\":1,\"files\":0,\"incoming\":0,\"incomingBytes\":0}",
++   "source": "broken",
++   "ageSeconds": null,
++   "storeAgeSeconds": null,
++   "storeStale": false
++  },
++  {
++   "id": "a count is missing",
++   "daemon": true,
++   "text": "{\"version\":1,\"wallMs\":1,\"files\":0}",
++   "source": "broken",
++   "ageSeconds": null,
++   "storeAgeSeconds": null,
++   "storeStale": false
++  },
++  {
++   "id": "store facts just gathered",
++   "daemon": true,
++   "text": "{\"version\":1,\"wallMs\":995000,\"files\":3,\"incoming\":1,\"incomingBytes\":10,\"storeWallMs\":990000}",
++   "source": "daemon",
++   "ageSeconds": 5,
++   "storeAgeSeconds": 10,
++   "storeStale": false
++  },
++  {
++   "id": "store facts older than the summary",
++   "daemon": true,
++   "text": "{\"version\":1,\"wallMs\":995000,\"files\":3,\"incoming\":1,\"incomingBytes\":10,\"storeWallMs\":700000}",
++   "source": "daemon",
++   "ageSeconds": 5,
++   "storeAgeSeconds": 300,
++   "storeStale": true
++  }
++ ]
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b7b2170471da8d79862199f1e1cf7968b7100a34
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🧪️tests/🦀️.rs
+@@ -0,0 +1,27 @@
++//! 🧪️ The shared cases of the status summary.
++
++use super::*;
++
++#[test]
++fn every_case_is_judged_as_the_fixture_says() {
++    let fixture: Value = serde_json::from_str(include_str!("🔣️.json")).expect("cases");
++    let (now, fresh) = (fixture["now"].as_u64().expect("now"), fixture["freshMilliseconds"].as_u64().expect("fresh"));
++    for case in fixture["cases"].as_array().expect("cases") {
++        let text = case["text"].as_str().map(str::as_bytes).map(Ok);
++        let found = judge(text, case["daemon"] == true, now, fresh);
++        assert_eq!((found.source, found.age_seconds), (case["source"].as_str().expect("source"), case["ageSeconds"].as_u64()), "{}", case["id"]);
++        assert_eq!((found.store_age_seconds, found.store_stale), (case["storeAgeSeconds"].as_u64(), case["storeStale"] == true), "{}", case["id"]);
++    }
++}
++
++#[test]
++fn a_written_summary_is_read_back_and_an_oversized_one_is_broken() {
++    let root = std::env::temp_dir().join(format!("replica-summary-{}", std::process::id()));
++    fs::create_dir_all(root.join(".cache").join("f")).expect("scratch");
++    assert_eq!(read(&root, false, 1).source, "none");
++    write(&root, &json!({"version": 1, "wallMs": 1000, "files": 1, "incoming": 0, "incomingBytes": 0})).expect("write");
++    assert_eq!((read(&root, false, 61_000).source, read(&root, false, 61_000).age_seconds), ("summary", Some(60)));
++    fs::write(file(&root), vec![b' '; MAXIMUM_BYTES as usize + 1]).expect("oversize");
++    assert_eq!(read(&root, true, 1).source, "broken");
++    let _ = fs::remove_dir_all(root);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🍎️fsevents/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🍎️fsevents/🦀️.rs
+index 6388b60379cce555f81e989075a8d218ff40e357..31f1973928c92c9ddc0bec4930af25ac3eebaa09 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🍎️fsevents/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🍎️fsevents/🦀️.rs
+@@ -90,7 +90,7 @@ extern "C" fn deliver(_: Stream, info: *mut c_void, count: usize, paths: *mut c_
+         if !shared.layout.accepts(&path) { continue; }
+         out.push(Message::Event { kind: if flag & (CREATED | REMOVED | RENAMED) != 0 { Kind::Rename } else { Kind::Change }, path });
+     }
+-    if !out.is_empty() { if let Ok(mut queue) = shared.queue.lock() { queue.extend(out); } }
++    if !out.is_empty() { if let Ok(mut queue) = shared.queue.lock() { super::enqueue(&mut queue, out, super::QUEUE_LIMIT); } }
+     #[cfg(test)]
+     probe.running.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🦀️.rs
+index 37bca768745c1b7fcd13d202c4e5adafe21c5d52..cc9b5df3423777772a5ae4a9e4d3d1228ecc07e9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🦀️.rs
+@@ -27,6 +27,24 @@ pub enum Kind { Change, Rename }
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum Message { Event { kind: Kind, path: String }, Overflow, Failed(String) }
+ 
++/// 🪣️ The most messages a delivery queue holds before it gives them up for one `Overflow`.
++pub const QUEUE_LIMIT: usize = 65_536;
++
++/// 🪣️ Appends what arrived to a delivery queue without blocking and within `limit`: a queue that would pass it becomes one `Overflow`, which asks for one walk, and takes no further event until it is drained.
++/// @see ./🧪️tests/🧫️fixtures/🪣️queue.json
++pub fn enqueue(queue: &mut Vec<Message>, arrived: impl IntoIterator<Item = Message>, limit: usize) {
++    for message in arrived {
++        let lost = queue.first() == Some(&Message::Overflow);
++        if lost && !matches!(message, Message::Failed(_)) { continue; }
++        queue.push(message);
++        if queue.len() > limit {
++            queue.retain(|held| matches!(held, Message::Failed(_)));
++            queue.insert(0, Message::Overflow);
++            queue.shrink_to_fit();
++        }
++    }
++}
++
+ /// 🔌️ One way to learn of changes; `drain` never blocks and returns what arrived since the last call.
+ pub trait Backend: Send {
+     /// 🏷️ The name of the backend (`fsevents`, `inotify`, `windows`, `poll`).
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🧪️tests/🦀️.rs
+index 05e4c442891b1e4f0a53bbb0f86442ab663169da..c89a717125247254ecbc0c34cf7a205911e59910 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🧪️tests/🦀️.rs
+@@ -113,3 +113,18 @@ fn closing_the_watcher_waits_for_a_delivery_that_is_still_running() {
+     assert_eq!(probe.started.load(SeqCst), started, "a closed watcher delivers nothing");
+     let _ = fs::remove_dir_all(&root);
+ }
++
++#[test]
++fn a_delivery_queue_stays_within_its_bound_as_the_fixture_says() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🪣️queue.json")).unwrap();
++    let message = |word: &Value| match word.as_str().unwrap() { "!overflow" => Message::Overflow, "!failed" => Message::Failed(String::new()), path => Message::Event { kind: Kind::Change, path: path.to_owned() } };
++    let messages = |list: &Value| list.as_array().unwrap().iter().map(message).collect::<Vec<_>>();
++    for case in fixture["cases"].as_array().unwrap() {
++        let (limit, mut queue) = (case["limit"].as_u64().unwrap() as usize, Vec::new());
++        for arrival in case["arrivals"].as_array().unwrap() {
++            enqueue(&mut queue, messages(arrival), limit);
++            assert!(queue.len() <= limit + 1, "{}", case["name"]);
++        }
++        assert_eq!(queue, messages(&case["queue"]), "{}", case["name"]);
++    }
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🧪️tests/🧫️fixtures/🪣️queue.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🧪️tests/🧫️fixtures/🪣️queue.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..4583c7b1db9b39fd2cbe632b85bf85fd13ec82b1
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🧪️tests/🧫️fixtures/🪣️queue.json
+@@ -0,0 +1,6 @@
++{"cases": [
++ {"name": "within the bound", "limit": 3, "arrivals": [["a", "b"], ["c"]], "queue": ["a", "b", "c"]},
++ {"name": "past the bound", "limit": 3, "arrivals": [["a", "b"], ["c", "d"], ["e"]], "queue": ["!overflow"]},
++ {"name": "a failure survives", "limit": 2, "arrivals": [["a", "b", "c"], ["!failed", "d"]], "queue": ["!overflow", "!failed"]},
++ {"name": "a long burst", "limit": 2, "arrivals": [["a", "a", "a", "a", "a", "a"], ["b", "b", "b", "b", "b", "b"]], "queue": ["!overflow"]}
++]}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🪟️windows/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🪟️windows/🦀️.rs
+index 49593a341b2c00beab93dca20da05a9c1003c306..6c8d6be3a7d59b37f289255e8ab7023be47d62e9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🪟️windows/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/🪟️windows/🦀️.rs
+@@ -49,7 +49,7 @@ pub fn open(root: &Path, layout: &Layout) -> Result<Windows, String> {
+             let ok = unsafe { ReadDirectoryChangesW(reader.0, buffer.as_mut_ptr().cast(), buffer.len() as u32, 1, FILTER, &mut returned, std::ptr::null_mut(), std::ptr::null()) };
+             if flag.load(Ordering::Relaxed) { break; }
+             let mut out = Vec::new();
+-            if ok == 0 { out.push(Message::Failed(std::io::Error::last_os_error().to_string())); if let Ok(mut queue) = shared.lock() { queue.extend(out); } break; }
++            if ok == 0 { out.push(Message::Failed(std::io::Error::last_os_error().to_string())); if let Ok(mut queue) = shared.lock() { super::enqueue(&mut queue, out, super::QUEUE_LIMIT); } break; }
+             if returned == 0 { out.push(Message::Overflow); }
+             let mut offset = 0usize;
+             while returned > 0 {
+@@ -61,7 +61,7 @@ pub fn open(root: &Path, layout: &Layout) -> Result<Windows, String> {
+                 if next == 0 { break; }
+                 offset += next;
+             }
+-            if let Ok(mut queue) = shared.lock() { queue.extend(out); }
++            if let Ok(mut queue) = shared.lock() { super::enqueue(&mut queue, out, super::QUEUE_LIMIT); }
+         }
+     });
+     Ok(Windows { handle, queue, stop, thread: Some(thread) })
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+index 014189b605aae7ff788210ccf42f152691503376..71576c8efdd3137008d44b14d1715f81164bc836 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+@@ -509,6 +509,10 @@
+       "en": "reachable",
+       "de": "erreichbar"
+     },
++    "status.unchecked": {
++      "en": "not checked (no running daemon says)",
++      "de": "nicht geprüft (kein laufender Daemon meldet es)"
++    },
+     "status.unreachable": {
+       "en": "unreachable",
+       "de": "nicht erreichbar"
+@@ -557,6 +561,42 @@
+       "en": "running",
+       "de": "läuft"
+     },
++    "status.summary.daemon-stale": {
++      "en": "Counts are {seconds} s old: the daemon has not renewed them",
++      "de": "Die Zahlen sind {seconds} s alt: Der Daemon hat sie nicht erneuert"
++    },
++    "status.summary.summary": {
++      "en": "Counts are {seconds} s old, from the daemon that last ran",
++      "de": "Die Zahlen sind {seconds} s alt und stammen vom zuletzt laufenden Daemon"
++    },
++    "status.summary.store-stale": {
++      "en": "What is said about the store is {seconds} s old",
++      "de": "Die Angaben zum Speicher sind {seconds} s alt"
++    },
++    "status.summary.none": {
++      "en": "No counts yet: no daemon has written a summary",
++      "de": "Noch keine Zahlen: Kein Daemon hat eine Zusammenfassung geschrieben"
++    },
++    "status.summary.broken": {
++      "en": "No counts: the summary file is broken; a running daemon rewrites it",
++      "de": "Keine Zahlen: Die Zusammenfassung ist beschädigt; ein laufender Daemon schreibt sie neu"
++    },
++    "status.healer.sync-off": {
++      "en": "Native build: held while sync is off",
++      "de": "Nativer Build: angehalten, solange die Synchronisierung aus ist"
++    },
++    "status.healer.failed": {
++      "en": "Native build failed {failures} times in a row; the next try is in {seconds} s: {reason}",
++      "de": "Nativer Build {failures}-mal in Folge fehlgeschlagen; nächster Versuch in {seconds} s: {reason}"
++    },
++    "status.healer.later": {
++      "en": "Native build waits for machine capacity; the next try is in {seconds} s",
++      "de": "Nativer Build wartet auf Rechnerkapazität; nächster Versuch in {seconds} s"
++    },
++    "status.healer.due": {
++      "en": "Native build: the last one did not finish ({failures} failures in a row); the next try is due",
++      "de": "Nativer Build: der letzte wurde nicht fertig ({failures} Fehlschläge in Folge); nächster Versuch ist fällig"
++    },
+     "status.daemon.stopped": {
+       "en": "Daemon: not running",
+       "de": "Daemon: läuft nicht"
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs
+index ac0445681cd4df5752528aa2a1bffe016d6e2a3f..24c5dcec822aa797d05726116693feb5081409ba 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs
+@@ -99,14 +99,29 @@ pub fn builder(entry: &Path) -> Option<Value> {
+     serde_json::from_str(&text).ok()
+ }
+ 
++/// 🧯️ Why no binary came out of a build: the machine had no capacity for it now, or it failed.
++#[derive(Debug, PartialEq, Eq)]
++pub enum Unbuilt { Later(String), Failed(String) }
++
++/// 🚫️ Whether the capacity gate left a typed refusal in `file` (`SEMIO_CAPACITY_REFUSAL_FILE`).
++fn refused_capacity(file: &Path) -> bool {
++    fs::read_to_string(file).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).is_some_and(|row| row["kind"] == "unreachable" || row["kind"] == "deadline")
++}
++
+ /// 🏗️ Builds the binary with the command of `build.json` in `worktree`, its output going to `native/build.log`; returns the path of the built file. `cancelled` is polled while the command runs.
+-pub fn build(entry: &Path, worktree: &Path, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, String> {
++pub fn build(entry: &Path, worktree: &Path, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, Unbuilt> {
++    let refusal = directory(entry).join(layout("refusal"));
++    let _ = fs::remove_file(&refusal);
++    command(entry, worktree, &refusal, cancelled).map_err(|reason| if refused_capacity(&refusal) { Unbuilt::Later(format!("no machine capacity: {reason}")) } else { Unbuilt::Failed(reason) })
++}
++
++fn command(entry: &Path, worktree: &Path, refusal: &Path, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, String> {
+     let spec = builder(entry).ok_or("no build.json")?;
+     let words: Vec<String> = spec["command"].as_array().into_iter().flatten().filter_map(|word| word.as_str().map(str::to_owned)).collect();
+     let (program, arguments) = words.split_first().ok_or("empty command")?;
+     fs::create_dir_all(directory(entry)).map_err(|error| error.to_string())?;
+     let log = fs::File::create(directory(entry).join(layout("log"))).map_err(|error| error.to_string())?;
+-    let mut child = Command::new(program).args(arguments).current_dir(worktree).env("SEMIO_NATIVE_SOURCE", worktree).stdin(Stdio::null()).stdout(log.try_clone().map_err(|error| error.to_string())?).stderr(log).spawn().map_err(|error| format!("build could not start: {error}"))?;
++    let mut child = Command::new(program).args(arguments).current_dir(worktree).env("SEMIO_NATIVE_SOURCE", worktree).env("SEMIO_CAPACITY_REFUSAL_FILE", refusal).stdin(Stdio::null()).stdout(log.try_clone().map_err(|error| error.to_string())?).stderr(log).spawn().map_err(|error| format!("build could not start: {error}"))?;
+     let (started, limit) = (Instant::now(), Duration::from_secs(spec["timeoutSeconds"].as_u64().unwrap_or(7200)));
+     loop {
+         match child.try_wait() {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs
+index 9d95282602993a2c4ab6addae4aadddd43d97749..72776cbb3668f44916d1118cd1ab923bd17f5d28 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs
+@@ -95,5 +95,13 @@ fn the_toolchain_build_runs_the_declared_command_and_names_its_output() {
+     fs::write(directory(&entry).join("build.json"), json!({"command": ["sh", "-c", "exit 3"], "output": "out.bin"}).to_string()).unwrap();
+     assert!(build(&entry, &worktree, &|| false).is_err());
+     fs::write(directory(&entry).join("build.json"), json!({"command": ["sh", "-c", "sleep 30"], "output": "out.bin"}).to_string()).unwrap();
+-    assert_eq!(build(&entry, &worktree, &|| true), Err("build cancelled".to_owned()));
++    assert_eq!(build(&entry, &worktree, &|| true), Err(Unbuilt::Failed("build cancelled".to_owned())));
++    if cfg!(windows) { return; }
++    for (kind, later) in [("deadline", true), ("unreachable", true), ("other", false)] {
++        let script = format!("printf '{{\"kind\":\"{kind}\"}}' > \"$SEMIO_CAPACITY_REFUSAL_FILE\"; exit 2");
++        fs::write(directory(&entry).join("build.json"), json!({"command": ["sh", "-c", script], "output": "out.bin"}).to_string()).unwrap();
++        assert_eq!(matches!(build(&entry, &worktree, &|| false), Err(Unbuilt::Later(_))), later, "{kind}");
++    }
++    fs::write(directory(&entry).join("build.json"), json!({"command": ["sh", "-c", "exit 2"], "output": "out.bin"}).to_string()).unwrap();
++    assert!(matches!(build(&entry, &worktree, &|| false), Err(Unbuilt::Failed(_))), "an old refusal file does not count for the next build");
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧬️schema/🔣️.json
+index f150a4a9906157165dddfdcf62fc9f3243d97ca2..055024543de7b89c33610b3c446d458476fce675 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧬️schema/🔣️.json
+@@ -3,7 +3,7 @@
+   "description": "EN: The native daemon binary of a machine: where it lives in the entry directory, how its file is named in a sealed code snapshot of the store and how a machine that has the toolchain builds it. DE: Die native Daemon-Binärdatei einer Maschine: wo sie im Entry-Verzeichnis liegt, wie ihre Datei in einem versiegelten Code-Snapshot des Stores heißt und wie eine Maschine mit Werkzeugkette sie baut.",
+   "definitions": {
+     "Layout": {
+-      "const": {"directory": "native", "binary": "repo", "binaryWindows": "repo.exe", "digest": "repo.digest", "log": "build.log", "build": "build.json", "snapshotPrefix": "bin/repo-"},
++      "const": {"directory": "native", "binary": "repo", "binaryWindows": "repo.exe", "digest": "repo.digest", "log": "build.log", "build": "build.json", "refusal": "build.refusal.json", "snapshotPrefix": "bin/repo-"},
+       "description": "EN: Names below the entry directory (native/repo, native/repo.digest) and the prefix of the binary inside a snapshot (bin/repo-<os>-<arch>). DE: Namen unter dem Entry-Verzeichnis und das Präfix der Binärdatei im Snapshot."
+     },
+     "Build": {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️engine-base/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️engine-base/🦀️.rs
+index 26b0c8da494e0acfc62d5d97f5b67d35d256322f..7815fbd2112dd2954d22e517cd6eb50d0540aa35 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️engine-base/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️engine-base/🦀️.rs
+@@ -5,6 +5,9 @@ use semio_framework_replica_journal::{event::Entry, Error as JournalError};
+ use serde_json::Value;
+ use std::{io, path::PathBuf, rc::Rc, sync::LazyLock};
+ 
++#[path = "../🪦️expiry/🦀️.rs"]
++pub mod expiry;
++
+ const SCHEMA: &str = include_str!("../⚙️engine/🧬️schema/🔣️.json");
+ 
+ static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(SCHEMA).expect("engine schema")["definitions"]["Policy"]["const"].clone());
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🦀️.rs
+index c9f6a2b57b3e3dbce1ecf67f88d212779c1c2adf..d8e9aeb84894c0ac8fda9fb308cc2b912b291b88 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🦀️.rs
+@@ -22,7 +22,15 @@ static ROOT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(SCHEMA).exp
+ /// 📐️ The protocol times in milliseconds (`Protocol` of the schema): lease renewal, record write, record liveness, lease life, log bounds.
+ pub fn protocol(key: &str) -> u64 { ROOT["definitions"]["Protocol"]["const"][key].as_u64().expect("sidecars protocol key") }
+ 
+-fn validator(definition: &str) -> OwnedJsonSchemaValidator {
++static RECORD: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| compile("Record"));
++static LEASE: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| compile("Lease"));
++
++/// 📐️ The validator of a definition of the sidecar files, compiled once for the life of the process.
++fn validator(definition: &str) -> &'static OwnedJsonSchemaValidator {
++    match definition { "Record" => &RECORD, "Lease" => &LEASE, other => panic!("sidecars definition {other}") }
++}
++
++fn compile(definition: &str) -> OwnedJsonSchemaValidator {
+     let mut root = ROOT.clone();
+     root["$ref"] = json!(format!("#/definitions/{definition}"));
+     OwnedJsonSchemaValidator::compile(&root.to_string()).expect("sidecars definition")
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🦀️.rs
+index 1b7427446d2823c2863e847195115c749cfbb943..263fe699fb10df56de113f4cb329109422ec7412 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🦀️.rs
+@@ -279,3 +279,8 @@ mod processes {
+ 
+     fn now() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 }
+ }
++
++#[test]
++fn every_definition_is_compiled_once() {
++    for definition in ["Record", "Lease"] { assert!(std::ptr::eq(super::validator(definition), super::validator(definition)), "{definition}"); }
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🦀️.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..fe92f574576085ae41d7a63c90c7a83d67bf1fb1
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🦀️.rs
+@@ -0,0 +1,38 @@
++//! 🪦️ When a delete row may be forgotten, and which puts must be held once rows have been. The rule alone: nothing forgets a row yet.
++//! @see ./🧪️tests/🔣️.json
++
++use std::collections::BTreeMap;
++
++/// 🪦️ What is known here about the path of one delete row.
++pub struct Row<'a> {
++    pub origin: &'a str,
++    pub deleted_ms: u64,
++    pub present: bool,
++    pub queued: bool,
++    pub in_open_set: bool,
++    pub in_held_round: bool,
++    pub pending_entry: bool,
++    pub register_live: bool,
++}
++
++/// 👥️ One origin of the store: retired, and per journal the time of the newest event before its attested cursor; `None` without a fresh attestation.
++pub struct Member {
++    pub retired: bool,
++    pub attested: Option<BTreeMap<String, u64>>,
++}
++
++/// 🤝️ Whether every member that is not retired has passed the delete and nothing here still reads the row.
++pub fn expired(row: &Row<'_>, members: &[Member]) -> bool {
++    let unread = !(row.present || row.queued || row.in_open_set || row.in_held_round || row.pending_entry || row.register_live);
++    let mut live = members.iter().filter(|member| !member.retired).peekable();
++    unread && live.peek().is_some() && live.all(|member| member.attested.as_ref().and_then(|cursors| cursors.get(row.origin)).is_some_and(|passed| *passed > row.deleted_ms))
++}
++
++/// 🚧️ Whether a put without base on a path without head and tombstone is held because rows were forgotten: its sender is behind what was forgotten, or is retired or on probation while anything was.
++pub fn held_after_forgetting(head_or_tombstone: bool, sender_doubtful: bool, sender_behind: bool, anything_forgotten: bool) -> bool {
++    !head_or_tombstone && (sender_behind || (sender_doubtful && anything_forgotten))
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🐍️.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c4a9bcc93c27e12b1ec3526baa6f406eedcc571d
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🐍️.py
+@@ -0,0 +1,22 @@
++"""🐍️ Independent judgement of the shared expiry cases."""
++import json
++import pathlib
++import sys
++
++fixture = json.loads((pathlib.Path(__file__).parent / "🔣️.json").read_text(encoding="utf-8"))
++READERS = ("present", "queued", "inOpenSet", "inHeldRound", "pendingEntry", "registerLive")
++
++
++def expired(row, members):
++    live = [member for member in members if not member["retired"]]
++    return bool(live) and not any(row[key] for key in READERS) and all((member["attested"] or {}).get(row["origin"], -1) > row["deletedMs"] for member in live)
++
++
++def held(case):
++    return not case["headOrTombstone"] and (case["behind"] or (case["doubtful"] and case["anythingForgotten"]))
++
++
++wrong = [case["name"] for case in fixture["rows"] if expired(case["row"], case["members"]) != case["expired"]]
++wrong += [case["name"] for case in fixture["puts"] if held(case) != case["held"]]
++print(json.dumps({"cases": len(fixture["rows"]) + len(fixture["puts"]), "wrong": wrong}))
++sys.exit(1 if wrong else 0)
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🔣️.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b1059f710c1e1265ca9f3a20511393323bd6a1e0
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🔣️.json
+@@ -0,0 +1,20 @@
++{"rows": [
++ {"name": "every member passed it", "row": {"origin": "a", "deletedMs": 100, "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, "members": [{"retired": false, "attested": {"a": 101}}, {"retired": false, "attested": {"a": 101}}], "expired": true},
++ {"name": "a member lags", "row": {"origin": "a", "deletedMs": 100, "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, "members": [{"retired": false, "attested": {"a": 101}}, {"retired": false, "attested": {"a": 100}}], "expired": false},
++ {"name": "a member never attested", "row": {"origin": "a", "deletedMs": 100, "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, "members": [{"retired": false, "attested": {"a": 101}}, {"retired": false, "attested": null}], "expired": false},
++ {"name": "a member does not know the journal", "row": {"origin": "a", "deletedMs": 100, "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, "members": [{"retired": false, "attested": {"a": 101}}, {"retired": false, "attested": {"b": 999}}], "expired": false},
++ {"name": "a retired origin does not hold it back", "row": {"origin": "a", "deletedMs": 100, "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, "members": [{"retired": false, "attested": {"a": 101}}, {"retired": true, "attested": null}], "expired": true},
++ {"name": "no member at all", "row": {"origin": "a", "deletedMs": 100, "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, "members": [{"retired": true, "attested": null}], "expired": false},
++ {"name": "the path is here", "row": {"origin": "a", "deletedMs": 100, "present": true, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, "members": [{"retired": false, "attested": {"a": 101}}], "expired": false},
++ {"name": "queued", "row": {"origin": "a", "deletedMs": 100, "present": false, "queued": true, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, "members": [{"retired": false, "attested": {"a": 101}}], "expired": false},
++ {"name": "in an open or stalled change set", "row": {"origin": "a", "deletedMs": 100, "present": false, "queued": false, "inOpenSet": true, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, "members": [{"retired": false, "attested": {"a": 101}}], "expired": false},
++ {"name": "in a held round", "row": {"origin": "a", "deletedMs": 100, "present": false, "queued": false, "inOpenSet": false, "inHeldRound": true, "pendingEntry": false, "registerLive": false}, "members": [{"retired": false, "attested": {"a": 101}}], "expired": false},
++ {"name": "pending, held back or conflicted", "row": {"origin": "a", "deletedMs": 100, "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": true, "registerLive": false}, "members": [{"retired": false, "attested": {"a": 101}}], "expired": false},
++ {"name": "the register still holds a put", "row": {"origin": "a", "deletedMs": 100, "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": true}, "members": [{"retired": false, "attested": {"a": 101}}], "expired": false}
++], "puts": [
++ {"name": "a retired sender puts a forgotten path", "headOrTombstone": false, "doubtful": true, "behind": false, "anythingForgotten": true, "held": true},
++ {"name": "a sender behind what was forgotten", "headOrTombstone": false, "doubtful": false, "behind": true, "anythingForgotten": true, "held": true},
++ {"name": "a current sender puts a new path", "headOrTombstone": false, "doubtful": false, "behind": false, "anythingForgotten": true, "held": false},
++ {"name": "a retired sender before anything was forgotten", "headOrTombstone": false, "doubtful": true, "behind": false, "anythingForgotten": false, "held": false},
++ {"name": "a head or tombstone decides as before", "headOrTombstone": true, "doubtful": true, "behind": true, "anythingForgotten": true, "held": false}
++]}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1a9fb56f29edcfdbd1c821e5d8ed8388fa87bc88
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🦀️.rs
+@@ -0,0 +1,19 @@
++//! 🧪️ The shared cases of the expiry of delete rows.
++
++use super::*;
++use serde_json::Value;
++
++#[test]
++fn every_row_and_put_is_judged_as_the_fixture_says() {
++    let fixture: Value = serde_json::from_str(include_str!("🔣️.json")).expect("cases");
++    for case in fixture["rows"].as_array().expect("rows") {
++        let (row, flag) = (&case["row"], |key: &str| case["row"][key] == true);
++        let row = Row { origin: row["origin"].as_str().expect("origin"), deleted_ms: row["deletedMs"].as_u64().expect("time"), present: flag("present"), queued: flag("queued"), in_open_set: flag("inOpenSet"), in_held_round: flag("inHeldRound"), pending_entry: flag("pendingEntry"), register_live: flag("registerLive") };
++        let members: Vec<Member> = case["members"].as_array().expect("members").iter().map(|member| Member { retired: member["retired"] == true, attested: member["attested"].as_object().map(|cursors| cursors.iter().filter_map(|(name, at)| Some((name.clone(), at.as_u64()?))).collect()) }).collect();
++        assert_eq!(expired(&row, &members), case["expired"] == true, "{}", case["name"]);
++    }
++    for case in fixture["puts"].as_array().expect("puts") {
++        let flag = |key: &str| case[key] == true;
++        assert_eq!(held_after_forgetting(flag("headOrTombstone"), flag("doubtful"), flag("behind"), flag("anythingForgotten")), flag("held"), "{}", case["name"]);
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/⌨️command/🟦️.ts
+index 388e926de302a5302e7298310ae929313e525d9d..5d902d22749cbb4fb6600e1e49466f03e36c700c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/⌨️command/🟦️.ts
+@@ -232,7 +232,7 @@ export type PreflightProbesV1=Readonly<{
+ }>;
+ 
+ /** 📋️ The part of the report of `repo replica status --json` that the preflight reads (the closed `Status` definition of the replica verbs schema holds the rest). */
+-export type StatusReportV1=Readonly<{reachable:boolean;storeRoot:string;daemon:Readonly<{running:boolean}>;files:number;queue:Readonly<{incoming:number;outgoing:number|null}>;origins:readonly Readonly<{origin:string;behindEvents:number;rejoinRequired:boolean}>[];latency:Readonly<{samples:Readonly<{apply:number}>;applyMs:Readonly<{p50:number|null;p95:number|null}>}>|null;health:Readonly<{failures:readonly Readonly<{kind:string}>[]}>|null}>;
++export type StatusReportV1=Readonly<{reachable:boolean|null;storeRoot:string;daemon:Readonly<{running:boolean}>;files:number;queue:Readonly<{incoming:number;outgoing:number|null}>;origins:readonly Readonly<{origin:string;behindEvents:number;rejoinRequired:boolean}>[];latency:Readonly<{samples:Readonly<{apply:number}>;applyMs:Readonly<{p50:number|null;p95:number|null}>}>|null;health:Readonly<{failures:readonly Readonly<{kind:string}>[]}>|null}>;
+ 
+ /** 🦀️ Runs `repo replica <args>` of the native binary (`SEMIO_REPO_BIN`, else `repo` of the path) and collects its standard output lines; a signal that aborts ends the child. */
+ export function runNativeReplicaV1(args:readonly string[],environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal):Promise<Readonly<{code:number;lines:readonly string[]}>>{
+@@ -637,7 +637,7 @@ export async function preflightV1(topology:FleetTopologyV1,options:Readonly<{pla
+  });
+  add("replica",Math.max(timeoutMilliseconds,15000),async()=>{
+   const report=await status();
+-  if(!report.reachable)return fail("replica.unreachable",{store:report.storeRoot});
++  if(report.reachable===false)return fail("replica.unreachable",{store:report.storeRoot});
+   if(!report.daemon.running)return fail("replica.stopped");
+   const rejoin=report.origins.filter(entry=>entry.rejoinRequired).map(entry=>entry.origin);
+   if(rejoin.length>0)return fail("replica.rejoin",{origins:rejoin.join(", ")});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/📮️record/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/📮️record/🦀️.rs
+index f467145167daf8308a20e7180d9ec7222af2eba0..423cef7a3f7bf181ecce0dfad700765b515264a4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/📮️record/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/📮️record/🦀️.rs
+@@ -5,7 +5,7 @@ use semio_framework_hash::{hex_lower, Sha256};
+ use semio_framework_replica_journal::{hlc::require_origin, read::through_replacement, store::{ensure_directory, list_origins, replace_origin_file, store_paths}, Error};
+ use semio_framework_schema_validator::OwnedJsonSchemaValidator;
+ use serde_json::{json, Value};
+-use std::{collections::BTreeMap, fs, io::{Read, Write}, path::{Path, PathBuf}, sync::{LazyLock, OnceLock}};
++use std::{collections::{BTreeMap, HashMap}, fs, io::{Read, Write}, path::{Path, PathBuf}, sync::{LazyLock, Mutex, OnceLock, PoisonError}, time::SystemTime};
+ 
+ pub(crate) const SCHEMA: &str = include_str!("../🧬️schema/🔣️.json");
+ 
+@@ -135,6 +135,22 @@ pub fn retirement_honored(record: &Value, author_retired: bool) -> bool {
+ 
+ /// 👀️ Reads the retirement record of one origin; `None` when there is none or it is invalid. A breach record of a retired author is replaced by the newest audited record of the origin (`retirement_honored`).
+ pub fn read_retirement(store: &Path, origin: &str) -> Option<Value> {
++    let path = retired_path(store, origin);
++    let stamp = through_replacement(|| fs::metadata(&path)).ok().flatten().and_then(|meta| Some((meta.modified().ok()?, meta.len())))?;
++    let kept = |map: &HashMap<PathBuf, Kept>| map.get(&path).filter(|held| held.0 == stamp).map(|held| held.1.clone());
++    if let Some(known) = kept(&RETIRED.lock().unwrap_or_else(PoisonError::into_inner)) { return Some(known); }
++    let found = judge_retirement(store, origin)?;
++    if found["by"] == origin || found["retired"] != true { RETIRED.lock().unwrap_or_else(PoisonError::into_inner).insert(path, (stamp, found.clone())); }
++    Some(found)
++}
++
++type Kept = ((SystemTime, u64), Value);
++
++/// 🗃️ The retirement records that hang on their own file alone, by path, with the time and size they were read at; a record by another author also hangs on that author's record and is read every time.
++static RETIRED: LazyLock<Mutex<HashMap<PathBuf, Kept>>> = LazyLock::new(Mutex::default);
++
++/// 🔎️ Reads and judges the record from the store.
++fn judge_retirement(store: &Path, origin: &str) -> Option<Value> {
+     let value: Value = serde_json::from_str(&read_text(&retired_path(store, origin))?).ok()?;
+     if !(RETIREMENT.validate_json(&value.to_string()).is_ok() && value["originId"] == origin) { return None; }
+     let author = value["by"].as_str().unwrap_or("");
+@@ -158,3 +174,7 @@ pub fn read_restart(store: &Path, origin: &str) -> Option<Value> {
+ 
+ /// 📚️ Reads the retirement records of all origins of a store, undone ones included.
+ pub fn read_retirements(store: &Path) -> BTreeMap<String, Value> { list_origins(store).unwrap_or_default().into_iter().filter_map(|origin| read_retirement(store, &origin).map(|found| (origin, found))).collect() }
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/📮️record/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/📮️record/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a45ae1083f4b308018c8f545818b9e6184c85dcf
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/📮️record/🧪️tests/🦀️.rs
+@@ -0,0 +1,25 @@
++//! 🧪️ An unchanged retirement record is read once, a rewritten one again.
++
++use super::*;
++
++#[test]
++fn a_retirement_is_read_again_only_when_its_file_changed() {
++    let store = std::env::temp_dir().join(format!("retirement-kept-{}", std::process::id()));
++    let path = retired_path(&store, "g1-m01");
++    fs::create_dir_all(path.parent().expect("origin folder")).expect("scratch");
++    let text = |reason: &str| format!(r#"{{"version":1,"originId":"g1-m01","retired":true,"by":"g1-m01","reason":"{reason}","hlc":"0000000001000-000000-g1-m01","wallMs":1000}}"#);
++    let put = |reason: &str, at: u64| {
++        fs::write(&path, text(reason)).expect("write");
++        fs::File::options().write(true).open(&path).expect("open").set_modified(SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(at)).expect("stamp");
++    };
++    let reason = || read_retirement(&store, "g1-m01").map(|found| found["reason"].as_str().unwrap_or_default().to_owned());
++    put("first", 1000);
++    assert_eq!(reason().as_deref(), Some("first"));
++    put("other", 1000);
++    assert_eq!(reason().as_deref(), Some("first"), "the same time and size: not read again");
++    put("third", 2000);
++    assert_eq!(reason().as_deref(), Some("third"));
++    fs::remove_file(&path).expect("remove");
++    assert_eq!(reason(), None);
++    let _ = fs::remove_dir_all(store);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️code/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️code/🦀️.rs
+index af1db0dc88a48d635e2d6f7bceef90875204f591..23c8dedf196e9f8563a66e0a69b2255b174914d7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️code/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️code/🦀️.rs
+@@ -3,7 +3,7 @@
+ //! @see ../../🛡️resilience/🧱️attestation-support/🟦️.ts `moduleSourcesV1` `importClosureV1`
+ 
+ use semio_framework_hash::{hex_lower, Sha256};
+-use std::{collections::{BTreeMap, BTreeSet}, fs, io, path::{Component, Path, PathBuf}, rc::Rc, time::{Duration, Instant}};
++use std::{collections::{BTreeMap, BTreeSet}, fs, io, path::{Component, Path, PathBuf}, rc::Rc, time::{Duration, Instant, SystemTime}};
+ 
+ const SOURCE_NAMES: [&str; 2] = ["🟦️.ts", "📜️script.ts"];
+ const TESTS: &str = "🧪️tests";
+@@ -362,19 +362,37 @@ pub fn native_watched(worktree: &Path) -> Vec<PathBuf> {
+     found
+ }
+ 
+-/// 🔭️ A cached reader of the native digest: the sources are walked at most once per `every`, since the walk touches every Rust file of the worktree.
+-pub struct NativeProbe { worktree: PathBuf, every: Duration, at: Option<Instant>, digest: Option<String> }
++type Stamp = Vec<(String, u64, SystemTime)>;
++
++/// 🧾️ Path, size and time of every native source: what tells that the digest may have moved, without reading a file.
++fn native_stamp(worktree: &Path) -> io::Result<Stamp> {
++    native_sources(worktree)?.into_iter().map(|path| {
++        let meta = fs::metadata(path.split('/').fold(worktree.to_owned(), |base, part| base.join(part)))?;
++        Ok((path, meta.len(), meta.modified()?))
++    }).collect()
++}
++
++/// 🔭️ A cached reader of the native digest: at most once per `every` the sources are listed, and read only after a path, size or time changed.
++pub struct NativeProbe { worktree: PathBuf, every: Duration, at: Option<Instant>, digest: Option<String>, stamp: Option<Stamp> }
+ 
+ impl NativeProbe {
+     /// 🏭️ A probe of the worktree that rereads at most every `every`.
+-    pub fn new(worktree: PathBuf, every: Duration) -> Self { Self { worktree, every, at: None, digest: None } }
++    pub fn new(worktree: PathBuf, every: Duration) -> Self { Self { worktree, every, at: None, digest: None, stamp: None } }
+ 
+     /// 🦀️ The current native digest; the last known one while a read fails, `None` before the first success.
+     pub fn digest(&mut self) -> Option<String> {
+         if self.at.is_none_or(|at| at.elapsed() >= self.every) {
+             self.at = Some(Instant::now());
+-            if let Ok(fresh) = native_digest(&self.worktree) { self.digest = Some(fresh); }
++            if let Ok(stamp) = native_stamp(&self.worktree) {
++                if self.stamp.as_ref() != Some(&stamp) {
++                    if let Ok(fresh) = native_digest(&self.worktree) { (self.digest, self.stamp) = (Some(fresh), Some(stamp)); }
++                }
++            }
+         }
+         self.digest.clone()
+     }
+ }
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod probe_tests;
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️code/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️code/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..36fe679a728dfcaba01214c58ad221f7f2feb5a5
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️code/🧪️tests/🦀️.rs
+@@ -0,0 +1,22 @@
++//! 🧪️ The probe reads the sources only after one changed.
++
++use super::*;
++
++#[test]
++fn the_sources_are_read_only_after_a_path_size_or_time_changed() {
++    let root = std::env::temp_dir().join(format!("native-probe-{}", std::process::id()));
++    let file = root.join(NATIVE_ROOT).join("probe.rs");
++    fs::create_dir_all(file.parent().expect("source folder")).expect("scratch");
++    let put = |text: &str, at: u64| {
++        fs::write(&file, text).expect("write");
++        fs::File::options().write(true).open(&file).expect("open").set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(at)).expect("stamp");
++    };
++    let mut probe = NativeProbe::new(root.clone(), Duration::ZERO);
++    put("//a", 1000);
++    let first = probe.digest().expect("digest");
++    put("//b", 1000);
++    assert_eq!(probe.digest(), Some(first.clone()), "the same size and time: not read again");
++    put("//b", 2000);
++    assert_ne!(probe.digest(), Some(first));
++    let _ = fs::remove_dir_all(root);
++}

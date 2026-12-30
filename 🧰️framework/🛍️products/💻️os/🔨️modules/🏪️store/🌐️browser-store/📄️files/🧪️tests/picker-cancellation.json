@@ -1,0 +1,14 @@
+[
+  {
+    "phase": "native",
+    "result": null
+  },
+  {
+    "phase": "fallback",
+    "result": null
+  },
+  {
+    "phase": "reading",
+    "result": null
+  }
+]

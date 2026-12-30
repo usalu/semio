@@ -15,7 +15,7 @@ CREATE TABLE shooting_scene (
  material_emissive_intensity_bits INTEGER NOT NULL,material_emissive_intensity_class TEXT NOT NULL CHECK(material_emissive_intensity_class IN ('finite','positiveInfinity','negativeInfinity','nan'))
 );
 CREATE TABLE shooting_asset (
- id INTEGER PRIMARY KEY CHECK(id>0),document_id INTEGER NOT NULL REFERENCES shooting_document(id) CHECK(document_id=1),ordinal INTEGER NOT NULL CHECK(ordinal>=0),
+ id INTEGER PRIMARY KEY CHECK(id>0),document_id INTEGER NOT NULL REFERENCES shooting_document(id) CHECK(document_id=1),ordinal INTEGER NOT NULL CHECK(ordinal BETWEEN 0 AND 255),
  asset_id TEXT NOT NULL,name TEXT NOT NULL,url TEXT NOT NULL,format TEXT NOT NULL,origin_x REAL,origin_y REAL,origin_z REAL,
  orientation_x REAL,orientation_y REAL,orientation_z REAL,orientation_w REAL,scale_x REAL,scale_y REAL,scale_z REAL,
  origin_x_bits INTEGER NOT NULL,origin_x_class TEXT NOT NULL CHECK(origin_x_class IN ('finite','positiveInfinity','negativeInfinity','nan')),
@@ -74,8 +74,8 @@ CREATE TABLE shooting_emblem (
 CREATE TABLE shooting_layer_mapping (
  id INTEGER PRIMARY KEY CHECK(id>0),document_id INTEGER NOT NULL REFERENCES shooting_document(id) CHECK(document_id=1),
  shot INTEGER NOT NULL REFERENCES shooting_shot(id),ordinal INTEGER NOT NULL CHECK(ordinal BETWEEN 0 AND 255),
- source TEXT NOT NULL CHECK(length(source) BETWEEN 1 AND 256),target TEXT,color TEXT,width REAL,fill_color TEXT,visible INTEGER NOT NULL CHECK(visible IN (0,1)),
- width_bits INTEGER,width_class TEXT CHECK(width_class='finite')
+ source TEXT NOT NULL CHECK(length(source) BETWEEN 1 AND 256),target TEXT,color TEXT,width REAL,fill_color TEXT,visible INTEGER NOT NULL CHECK(visible IN (0,1)),opacity REAL,
+ width_bits INTEGER,width_class TEXT CHECK(width_class='finite'),opacity_bits INTEGER,opacity_class TEXT CHECK(opacity_class='finite')
 );
 CREATE TABLE shooting_section (
  id INTEGER PRIMARY KEY CHECK(id>0),document_id INTEGER NOT NULL REFERENCES shooting_document(id) CHECK(document_id=1),
@@ -87,4 +87,14 @@ CREATE TABLE shooting_section (
  normal_x_bits INTEGER NOT NULL,normal_x_class TEXT NOT NULL CHECK(normal_x_class='finite'),
  normal_y_bits INTEGER NOT NULL,normal_y_class TEXT NOT NULL CHECK(normal_y_class='finite'),
  normal_z_bits INTEGER NOT NULL,normal_z_class TEXT NOT NULL CHECK(normal_z_class='finite')
+);
+
+CREATE TABLE shooting_shot_sources (
+ id INTEGER PRIMARY KEY CHECK(id>0),document_id INTEGER NOT NULL REFERENCES shooting_document(id) CHECK(document_id=1),
+ shot INTEGER NOT NULL REFERENCES shooting_shot(id)
+);
+CREATE TABLE shooting_shot_source (
+ id INTEGER PRIMARY KEY CHECK(id>0),document_id INTEGER NOT NULL REFERENCES shooting_document(id) CHECK(document_id=1),
+ owner INTEGER NOT NULL REFERENCES shooting_shot_sources(id),ordinal INTEGER NOT NULL CHECK(ordinal BETWEEN 0 AND 255),
+ asset_id TEXT NOT NULL CHECK(length(asset_id)>0),opacity REAL,role TEXT CHECK(role IN ('subject','cutter')),opacity_bits INTEGER,opacity_class TEXT CHECK(opacity_class='finite')
 );

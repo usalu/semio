@@ -31,6 +31,7 @@
     },
     "newBucklingLengthY": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Buckling length L_cr,y",

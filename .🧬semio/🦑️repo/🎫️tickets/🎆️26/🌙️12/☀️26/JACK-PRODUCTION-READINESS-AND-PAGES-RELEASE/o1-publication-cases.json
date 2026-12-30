@@ -1,0 +1,10 @@
+[
+ {"id":"base","actual":"base","base":"base","final":"final","predecessor":null,"allowed":true},
+ {"id":"final","actual":"final","base":"base","final":"final","predecessor":null,"allowed":true},
+ {"id":"named-predecessor","actual":"prior","base":"base","final":"final","predecessor":"prior","allowed":true},
+ {"id":"unknown","actual":"other","base":"base","final":"final","predecessor":"prior","allowed":false},
+ {"id":"missing-existing","actual":null,"base":"base","final":"final","predecessor":null,"allowed":false},
+ {"id":"not-yet-created","actual":null,"base":null,"final":"final","predecessor":null,"allowed":true},
+ {"id":"already-deleted","actual":null,"base":"base","final":null,"predecessor":null,"allowed":true},
+ {"id":"unknown-at-new-path","actual":"other","base":null,"final":"final","predecessor":null,"allowed":false}
+]

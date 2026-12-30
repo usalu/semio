@@ -1,0 +1,9 @@
+[
+  { "name": "closed and foreign history is removed", "roster": ["plan-a", "sheet"], "recent": ["closed", "sheet", "other::plan", "plan-a"], "expected": ["sheet", "plan-a"] },
+  { "name": "absent roster cannot authorize history", "roster": null, "recent": ["plan-a"], "expected": [] },
+  { "name": "valid roster preserves order", "roster": ["plan-a", "sheet"], "recent": ["sheet", "plan-a"], "expected": ["sheet", "plan-a"] },
+  { "name": "absent history remains absent", "roster": ["plan-a", "sheet"], "recent": null, "expected": null },
+  { "name": "invalid nonstring remains invalid", "roster": ["sheet"], "recent": [null, "closed"], "expected": [null, "closed"], "invalid": true },
+  { "name": "duplicate history remains invalid", "roster": ["sheet"], "recent": ["closed", "closed"], "expected": ["closed", "closed"], "invalid": true },
+  { "name": "empty identifier remains invalid", "roster": ["sheet"], "recent": ["", "closed"], "expected": ["", "closed"], "invalid": true }
+]

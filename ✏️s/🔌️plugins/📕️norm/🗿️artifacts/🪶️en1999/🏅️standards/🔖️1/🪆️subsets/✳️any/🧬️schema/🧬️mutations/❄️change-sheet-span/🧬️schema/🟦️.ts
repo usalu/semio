@@ -1,7 +1,7 @@
 /** ❄️ `change-sheet-span` wire twin: the leaf payload `ChangeSheetSpan`, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
-import { normWireLiteral, normWireNumber, normWireObject, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+import { normWireLiteral, normWireNumber, normWireObject, normWireRange, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
 
 export interface ChangeSheetSpan {
   mutation: "changeSheetSpan";
@@ -9,4 +9,4 @@ export interface ChangeSheetSpan {
   newSpan: number;
 }
 
-export const parseChangeSheetSpan: NormWireReader<ChangeSheetSpan> = normWireObject<ChangeSheetSpan>({ mutation: normWireRequired(normWireLiteral("changeSheetSpan")), coldFormedId: normWireRequired(normWireString), newSpan: normWireRequired(normWireNumber) });
+export const parseChangeSheetSpan: NormWireReader<ChangeSheetSpan> = normWireObject<ChangeSheetSpan>({ mutation: normWireRequired(normWireLiteral("changeSheetSpan")), coldFormedId: normWireRequired(normWireString), newSpan: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

@@ -249,7 +249,7 @@ function BrowserDocumentListV1({ folder, path, appId, locale, state, edited, com
     </>
   );
   return (
-    <SharedBorderRow as="section" orientation="vertical" aria-label={text(labels.region)} data-semio-browser-documents={state} style={{ maxHeight: "40dvh" }} className="pointer-events-auto min-h-0 w-full shrink-0 overflow-y-auto overscroll-contain [overflow-wrap:anywhere] text-sm">
+    <SharedBorderRow as="section" orientation="vertical" aria-label={text(labels.region)} data-semio-browser-documents={state} scrollable={{ frameClassName: "pointer-events-auto w-full max-h-[40dvh] shrink-0" }} className="text-sm">
       <SharedBorderRow ref={bar} wrap={!compact} className="w-full shrink-0">
         <span data-shared-border-cell="" role="status" aria-live="polite" title={[text(BROWSER_DOCUMENT_STATE_TEXT_V1[state]), ...(persisted === false ? [text(labels.evictable)] : [])].join("\n")} className={`${compact ? "min-w-0" : "min-w-[min(100%,8rem)]"} flex-1 self-center px-single ${CALM_STATES.has(state) ? "truncate" : ""}`}>{text(BROWSER_DOCUMENT_STATE_TEXT_V1[state])}</span>
         {!compact ? barActions : (

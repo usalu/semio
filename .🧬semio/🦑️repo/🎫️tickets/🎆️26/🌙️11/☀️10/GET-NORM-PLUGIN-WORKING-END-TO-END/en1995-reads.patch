@@ -1,0 +1,890 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️entity-curves/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️entity-curves/🦀️.rs
+index cd79f72..da8d209 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️entity-curves/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️entity-curves/🦀️.rs
+@@ -135,7 +135,7 @@ fn notch_depth(document: &En1995Snapshot, report: &CheckReport, c: &CaseRow) ->
+         twin.push(column("Shear utilisation", "Schubausnutzung", "1", ys(&utilisation)));
+     }
+     if document.annex == crate::norm::AnnexChoice::De {
+-        series.push(vertical("na-depth", &format!("NA-DE: h_ef ≥ {} h", t::NOTCH_NA_MIN_RATIO), &format!("NA-DE: h_ef ≥ {} h", format!("{}", t::NOTCH_NA_MIN_RATIO).replace('.', ",")), (1.0 - t::NOTCH_NA_MIN_RATIO) * p.h, 3.0));
++        series.push(vertical("na-depth", &format!("NA-DE: h_ef ≥ {} h", t::notch_na_min_ratio()), &format!("NA-DE: h_ef ≥ {} h", t::decimal_comma(t::notch_na_min_ratio())), (1.0 - t::notch_na_min_ratio()) * p.h, 3.0));
+     }
+     Some(diagram(c, "case-notch-depth", ("Notch: k_v over the notch depth", "Ausklinkung: k_v über der Ausklinkungstiefe"), ("k_v of EN 1995-1-1 (6.62) and the shear utilisation at the notch over the notch depth a = h − h_ef with the limit 1 (k_v never exceeds 1); the marker drags the depth.", "k_v nach EN 1995-1-1 (6.62) und Schubausnutzung an der Ausklinkung über der Ausklinkungstiefe a = h − h_ef mit der Grenze 1 (k_v überschreitet 1 nie); der Marker ändert die Tiefe."), vec![length_axis("Notch depth a", "Ausklinkungstiefe a", "mm", (0.0, top)), ratio_axis("Factor and utilisation", "Beiwert und Ausnutzung", Some((0.0, 3.0)))], series, vec![m], twin))
+ }
+@@ -165,7 +165,7 @@ fn hole_net(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
+     let u = |d: f64| (check.utilization * net(d0) / net(d)).min(3.0);
+     let curve = curves::sample(u, 0.0, top, SAMPLES);
+     let m = marker("marker-hole-d", Vec2::new(d0.min(top), u(d0.min(top))), tone_of(Some(check)), format!("d = {d0:.0} mm, N_t,d / (A_net f_t,0,d) = {:.3}", check.utilization), Some(check.utilization), Some(check.id.clone()), leaf(c, "hole_d", "mm", 1.0));
+-    let series = vec![polyline("net-section", "N_t,d / (A_net f_t,0,d)", "N_t,d / (A_net f_t,0,d)", curve.clone(), stroke(Tone::Warning, 2.0, Dash::Solid)), limit("limit", "Utilisation 1", "Ausnutzung 1", (0.0, top), 1.0), vertical("hole-limit", &format!("d ≤ {} h (NCI)", t::HOLE_LIMIT_RATIO), &format!("d ≤ {} h (NCI)", format!("{}", t::HOLE_LIMIT_RATIO).replace('.', ",")), t::HOLE_LIMIT_RATIO * h, 3.0)];
++    let series = vec![polyline("net-section", "N_t,d / (A_net f_t,0,d)", "N_t,d / (A_net f_t,0,d)", curve.clone(), stroke(Tone::Warning, 2.0, Dash::Solid)), limit("limit", "Utilisation 1", "Ausnutzung 1", (0.0, top), 1.0), vertical("hole-limit", &format!("d ≤ {} h (NCI)", t::hole_limit_ratio()), &format!("d ≤ {} h (NCI)", t::decimal_comma(t::hole_limit_ratio())), t::hole_limit_ratio() * h, 3.0)];
+     let twin = vec![column("Hole diameter d", "Lochdurchmesser d", "mm", xs(&curve)), column("Net-section utilisation", "Ausnutzung des Nettoquerschnitts", "1", ys(&curve))];
+     Some(diagram(c, "case-hole-net", ("Hole: net-section utilisation over the diameter", "Loch: Ausnutzung des Nettoquerschnitts über dem Durchmesser"), ("Tension utilisation of the net section A_net = b (h − n d) (EN 1995-1-1 5.2) over the hole diameter d with the hole limit of the NCI; the marker drags the diameter.", "Zugausnutzung des Nettoquerschnitts A_net = b (h − n d) (EN 1995-1-1 5.2) über dem Lochdurchmesser d mit der Lochgrenze des NCI; der Marker ändert den Durchmesser."), vec![length_axis("Hole diameter d", "Lochdurchmesser d", "mm", (0.0, top)), ratio_axis("Utilisation", "Ausnutzung", Some((0.0, 3.0)))], series, vec![m], twin))
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️special/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️special/🦀️.rs
+index 52a77d4..ee64435 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️special/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️special/🦀️.rs
+@@ -165,18 +165,19 @@ fn prestress_stages(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
+ 
+ fn crowd_acceleration_curve(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
+     let (span, ei, mass, density, width) = (val(c, "span_m")?, val(c, "ei_nm2")?, val(c, "mass_kg_m")?, val(c, "crowd_density")?, val(c, "deck_width_m")?);
+-    let zeta = val(c, "zeta").unwrap_or(0.015);
++    let zeta = val(c, "zeta").unwrap_or_else(|| norm::ndp_common("ndp.en1995.bridge.damping-joints"));
+     let limit = val(c, "a_limit").unwrap_or(0.7).min(0.7);
+     let f1 = t::bridge_f1(span, ei, mass);
+     let single = t::single_pedestrian_acceleration(f1, mass * span / 2.0, zeta, true);
+     let harmonic = |d: f64| t::crowd_acceleration(span, width, d, f1, mass, zeta);
+-    let group = |d: f64| if d * span * width > 1.0 { 0.23 * single * d * span * width } else { single };
++    let share = t::crowd_share(true);
++    let group = |d: f64| if d * span * width > 1.0 { share * single * d * span * width } else { single };
+     let top = (density * 2.0).max(1.5);
+     let setra = curves::sample(harmonic, 0.0, top, SAMPLES);
+     let en = curves::sample(group, 0.0, top, SAMPLES);
+     let check = worst(report, &c.id, "en1995.t-120.a_crowd");
+     let m = marker("marker-density", Vec2::new(density, harmonic(density)), check.map_or(Tone::Neutral, |k| scene::verdict_tone(k.status, k.utilization)), format!("{density:.2} persons/m²: a = {:.2} m/s²", harmonic(density)), check.map(|k| k.utilization), check.map(|k| k.id.clone()), Some(binding(case_binding(c, "crowd_density"), "1", Affine::IDENTITY, 0.05)));
+-    Some(diagram(c, "case-crowd", ("Footbridge acceleration over the crowd density", "Brückenbeschleunigung über der Personendichte"), ("Resonant vertical acceleration of the harmonic crowd model and of the group formula 0.23·a₁·n against the comfort limit; the marker drags the density.", "Resonante vertikale Beschleunigung des harmonischen Menschenmengenmodells und der Gruppenformel 0,23·a₁·n gegen die Komfortgrenze; der Marker ändert die Dichte."), vec![axis("Crowd density", "Personendichte", QuantityKind::Dimensionless, "1/m²", Some((0.0, top)), TickRule::Auto), axis("Acceleration", "Beschleunigung", QuantityKind::Acceleration, "m/s²", None, TickRule::Auto)], vec![polyline("harmonic-crowd", "Harmonic crowd", "Harmonische Menschenmenge", setra.clone(), stroke(Tone::Info, 2.0, Dash::Solid)), polyline("group-formula", "Group formula", "Gruppenformel", en.clone(), stroke(Tone::Warning, 1.5, Dash::Dashed)), polyline("limit", "Comfort limit", "Komfortgrenze", vec![[0.0, limit], [top, limit]], stroke(Tone::Error, 1.5, Dash::Dotted))], vec![m], vec![column("Crowd density", "Personendichte", "1/m²", setra.iter().map(|q| q[0]).collect()), column("Harmonic crowd", "Harmonische Menschenmenge", "m/s²", setra.iter().map(|q| q[1]).collect()), column("Group formula", "Gruppenformel", "m/s²", en.iter().map(|q| q[1]).collect())]))
++    Some(diagram(c, "case-crowd", ("Footbridge acceleration over the crowd density", "Brückenbeschleunigung über der Personendichte"), (&format!("Resonant vertical acceleration of the harmonic crowd model and of the group formula {share}·a₁·n against the comfort limit; the marker drags the density."), &format!("Resonante vertikale Beschleunigung des harmonischen Menschenmengenmodells und der Gruppenformel {}·a₁·n gegen die Komfortgrenze; der Marker ändert die Dichte.", t::decimal_comma(share))), vec![axis("Crowd density", "Personendichte", QuantityKind::Dimensionless, "1/m²", Some((0.0, top)), TickRule::Auto), axis("Acceleration", "Beschleunigung", QuantityKind::Acceleration, "m/s²", None, TickRule::Auto)], vec![polyline("harmonic-crowd", "Harmonic crowd", "Harmonische Menschenmenge", setra.clone(), stroke(Tone::Info, 2.0, Dash::Solid)), polyline("group-formula", "Group formula", "Gruppenformel", en.clone(), stroke(Tone::Warning, 1.5, Dash::Dashed)), polyline("limit", "Comfort limit", "Komfortgrenze", vec![[0.0, limit], [top, limit]], stroke(Tone::Error, 1.5, Dash::Dotted))], vec![m], vec![column("Crowd density", "Personendichte", "1/m²", setra.iter().map(|q| q[0]).collect()), column("Harmonic crowd", "Harmonische Menschenmenge", "m/s²", setra.iter().map(|q| q[1]).collect()), column("Group formula", "Gruppenformel", "m/s²", en.iter().map(|q| q[1]).collect())]))
+ }
+ 
+ /// 📈️ The stress over the depth of a jointed beam (EN 1995-1-1 Annex B) with the slip of the fasteners against the rigid composite: per part the fibre stress at its bottom and top face, so the jump at an interface shows the part carrying its own bending; part 1 on top.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧩️curves/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧩️curves/🦀️.rs
+index 60a5ffe..89af34f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧩️curves/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧩️curves/🦀️.rs
+@@ -172,7 +172,7 @@ fn the_entity_curves_follow_the_checks_and_their_markers_drag_the_entity_fields(
+     let net = polyline(hole, "net-section");
+     assert!(net.windows(2).all(|w| w[1].y >= w[0].y - 1e-12), "a bigger hole loads the net section more");
+     let h_mm = document.members[0].h_m * 1e3;
+-    assert!(polyline(hole, "hole-limit").iter().all(|p| (p.x - schema::checks::timber::HOLE_LIMIT_RATIO * h_mm).abs() < 1e-9), "the NCI hole limit stands at 0.15 h");
++    assert!(polyline(hole, "hole-limit").iter().all(|p| (p.x - schema::checks::timber::hole_limit_ratio() * h_mm).abs() < 1e-9), "the NCI hole limit stands at 0.15 h");
+     assert!((hole.markers[0].at.y - utilisation(&report, "cutout-2", "en1995.t-18.net_section").min(3.0)).abs() < 1e-9);
+ 
+     let apex = by("case-apex:taper-1");
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️facts/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️facts/🦀️.rs
+index 92a981b..307e299 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️facts/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️facts/🦀️.rs
+@@ -164,7 +164,7 @@ pub fn dynamics(annex: AnnexChoice, m: &TimberMember, props: &TimberProperties)
+         MemberRole::Floor => {
+             let strip = if m.mass_kg_per_m > 0.0 && m.mass_kg_per_m2 > 0.0 { m.mass_kg_per_m / m.mass_kg_per_m2 } else { m.b_m.max(0.05) };
+             let mass = if m.mass_kg_per_m2 > 0.0 { m.mass_kg_per_m2 } else { (if m.mass_kg_per_m > 0.0 { m.mass_kg_per_m } else { props.rho_k * t::area_m2(m) }) / strip };
+-            Some(Dynamics { ei_l: props.e_0_mean * t::i_m4(m) / strip, ei_b: props.e_0_mean * 0.022_f64.powi(3) / 12.0, mass, zeta: if m.damping_xi > 0.0 { m.damping_xi } else { 0.01 }, f1_limit: norm::ndp_number("ndp.en1995.floor.f1-limit", annex), unit_limit: norm::ndp_number("ndp.en1995.floor.a-limit", annex), bridge: false })
++            Some(Dynamics { ei_l: props.e_0_mean * t::i_m4(m) / strip, ei_b: props.e_0_mean * 0.022_f64.powi(3) / 12.0, mass, zeta: if m.damping_xi > 0.0 { m.damping_xi } else { t::velocity_base().1 }, f1_limit: norm::ndp_number("ndp.en1995.floor.f1-limit", annex), unit_limit: norm::ndp_number("ndp.en1995.floor.a-limit", annex), bridge: false })
+         }
+         MemberRole::Bridge if m.mass_kg_per_m > 0.0 => Some(Dynamics { ei_l: props.e_0_mean * t::i_m4(m), ei_b: props.e_0_mean * 0.022_f64.powi(3) / 12.0, mass: m.mass_kg_per_m, zeta: m.damping_xi.max(1e-4), f1_limit: 5.0, unit_limit: 0.0, bridge: true }),
+         _ => None,
+@@ -191,7 +191,7 @@ impl Dynamics {
+     }
+ 
+     pub fn velocity_limit(&self, span: f64) -> f64 {
+-        100.0_f64.powf(self.f1(span) * self.zeta - 1.0)
++        t::velocity_base().0.powf(self.f1(span) * self.zeta - 1.0)
+     }
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️entities/🗂️rows/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️entities/🗂️rows/🦀️.rs
+index 0c8f7ca..c3be63d 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️entities/🗂️rows/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️entities/🗂️rows/🦀️.rs
+@@ -115,7 +115,7 @@ pub fn geo(c: &CaseRow) -> Geo {
+     let (nx, ny) = (number("rows").map_or(2, |v| v.clamp(1.0, 6.0) as u32), number("n").map_or(3, |v| v.clamp(1.0, 12.0) as u32));
+     let face = |key: &str, default: f64| number(key).unwrap_or(default).clamp(0.0, 1.0).round();
+     let faces = [face("face_left", 1.0), face("face_right", 1.0), face("face_top", 0.0), face("face_bottom", 1.0)];
+-    let plate = vibration.zip(number("width_m").zip(number("ei_b"))).filter(|((span, ei, mass), (width, ei_b))| *span > 0.0 && *ei > 0.0 && *mass > 0.0 && *width > 0.0 && *ei_b > 0.0).map(|(_, (width, ei_b))| Plate { width, ei_b, zeta: number("zeta").unwrap_or(0.01) });
++    let plate = vibration.zip(number("width_m").zip(number("ei_b"))).filter(|((span, ei, mass), (width, ei_b))| *span > 0.0 && *ei > 0.0 && *mass > 0.0 && *width > 0.0 && *ei_b > 0.0).map(|(_, (width, ei_b))| Plate { width, ei_b, zeta: number("zeta").unwrap_or_else(|| crate::schema::checks::timber::velocity_base().1) });
+     Geo { fasteners, b: b.max(0.02), h, len, spans, d, t1: mm(c, "t1").unwrap_or(0.06), t2: mm(c, "t2").or_else(|| mm(c, "t_steel")).unwrap_or(0.06), a1, a2, end, edge, notch: (h - h_ef).max(0.0), notch_x: mm(c, "x").unwrap_or(0.0), notch_len: mm(c, "notch_l").unwrap_or(0.0), t_req_min: number("t_req").unwrap_or(0.0), nx, ny, points, explicit: number("explicit").is_some_and(|v| v >= 0.5), profile, layers, vibration, faces, plate }
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🌉️bridges/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🌉️bridges/🦀️.rs
+index 3fac559..54724ef 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🌉️bridges/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🌉️bridges/🦀️.rs
+@@ -10,7 +10,13 @@ pub fn bridge_f1(span: f64, ei: f64, mass: f64) -> f64 {
+ 
+ /// 🚶 Acceleration of one pedestrian a₁ = 200/(M·ζ) (1.0–2.5 Hz), 100/(M·ζ) (2.5–5 Hz) vertical and 50/(M·ζ) horizontal (EN 1995-2 7.3).
+ pub fn single_pedestrian_acceleration(f1: f64, modal_mass: f64, zeta: f64, vertical: bool) -> f64 {
+-    let k = if vertical { if f1 <= 2.5 { 200.0 } else { 100.0 } } else { 50.0 };
++    let k = if !vertical {
++        ndp_common("ndp.en1995.bridge.pedestrian-horizontal")
++    } else if f1 <= ndp_common("ndp.en1995.bridge.pedestrian-vertical-step") {
++        ndp_common("ndp.en1995.bridge.pedestrian-vertical-low")
++    } else {
++        ndp_common("ndp.en1995.bridge.pedestrian-vertical-high")
++    };
+     k / (modal_mass * zeta)
+ }
+ 
+@@ -30,20 +36,34 @@ pub fn crowd_acceleration(span: f64, width: f64, density: f64, f1: f64, mass: f6
+     2.0 * p * width / (PI * zeta * mass)
+ }
+ 
+-/// 🚶️ The numbers of the single pedestrian and of the group that stand in the code only.
+-pub const CROWD_BASIS: (&str, &str) = ("the pedestrian forces and crowd factors 0.23 and 0.18 of EN 1995-2 Annex B", "die Fußgängerkräfte und Gruppenbeiwerte 0,23 und 0,18 der EN 1995-2 Anhang B");
++/// 👥️ The share of the acceleration of one pedestrian that each member of a group adds (EN 1995-2 Annex B): the factor of a_vert,n or of a_hor,n.
++pub fn crowd_share(vertical: bool) -> f64 {
++    ndp_common(if vertical { "ndp.en1995.bridge.crowd-share-vertical" } else { "ndp.en1995.bridge.crowd-share-horizontal" })
++}
++
++/// 〰️ The damping ratio of a bridge member without an entered one: timber without mechanical joints (EN 1995-2 7).
++pub fn default_damping() -> f64 {
++    ndp_common("ndp.en1995.bridge.damping")
++}
+ 
+-/// 📉️ The numbers of the Miner check that stand in the code only.
+-const MINER_BASIS: (&str, &str) = ("the limit 1 of the damage sum of EN 1995-2 Annex A", "die Grenze 1 der Schädigungssumme der EN 1995-2 Anhang A");
++/// 📉️ The largest damage sum D of EN 1995-2 Annex A.
++pub fn miner_limit() -> f64 {
++    ndp_common("ndp.en1995.fatigue.miner-limit")
++}
++
++/// 👥️ The share of the crowd load that the fatigue load of a footbridge takes (EN 1995-2 Annex A).
++pub fn fatigue_crowd_share() -> f64 {
++    ndp_common("ndp.en1995.fatigue.crowd-share")
++}
+ 
+ fn t120(c: &Case) -> R {
+-    let (l, ei, m, z) = (c.n("span_m")?, c.n("ei_nm2")?, c.n("mass_kg_m")?, c.o("zeta", 0.015));
++    let (l, ei, m, z) = (c.n("span_m")?, c.n("ei_nm2")?, c.n("mass_kg_m")?, c.o("zeta", ndp_common("ndp.en1995.bridge.damping-joints")));
+     let f1 = bridge_f1(l, ei, m);
+     let big_m = m * l / 2.0;
+     let npeds = c.most_known("n_peds", c.n("crowd_density").and_then(|density| Ok(density * l * c.n("deck_width_m")?)))?;
+     let a1v = single_pedestrian_acceleration(f1, big_m, z, true);
+     let a1h = single_pedestrian_acceleration(f1, big_m, z, false);
+-    let (av, ah) = if npeds > 1.0 { (0.23 * a1v * npeds, 0.18 * a1h * npeds) } else { (a1v, a1h) };
++    let (av, ah) = if npeds > 1.0 { (crowd_share(true) * a1v * npeds, crowd_share(false) * a1h * npeds) } else { (a1v, a1h) };
+     let limit = |id: &str| ndp_number(id, c.annex);
+     let (lim_v, lim_h) = (limit("ndp.en1990.a2.footbridge.acc_v"), limit(if c.so("comfort", "normal") == "crowd" { "ndp.en1990.a2.footbridge.acc_h_crowd" } else { "ndp.en1990.a2.footbridge.acc_h" }));
+     let (band_v, band_h) = (limit("ndp.en1991.2.footbridge-band-vertical-max"), limit("ndp.en1991.2.footbridge-band-horizontal-max"));
+@@ -53,8 +73,8 @@ fn t120(c: &Case) -> R {
+     let horizontal = Outcome::accel("a_hor", "Horizontal acceleration (7.3)", "Horizontale Beschleunigung (7.3)", if skip_h { 0.0 } else { ah }, lim_h, format!("a_hor = {} m/s²{}", f(ah), above(skip_h, band_h)));
+     let mut out = vec![
+         Outcome::info("f1", "First vertical frequency f₁", "Erste vertikale Eigenfrequenz f₁", QuantityKind::Dimensionless, f1, format!("f₁ = {} Hz", f(f1))),
+-        Outcome::accel("a_vert", "Vertical acceleration (7.3)", "Vertikale Beschleunigung (7.3)", if skip_v { 0.0 } else { av }, lim_v, format!("a_vert = {} m/s²{}", f(av), above(skip_v, band_v))).coded(CROWD_BASIS.0, CROWD_BASIS.1),
+-        if lateral.is_some() { horizontal.coded(CROWD_BASIS.0, CROWD_BASIS.1) } else { horizontal.open("the lateral frequency is not entered, so it is not known whether this check applies", "die horizontale Eigenfrequenz ist nicht eingegeben, daher ist offen, ob dieser Nachweis gilt") },
++        Outcome::accel("a_vert", "Vertical acceleration (7.3)", "Vertikale Beschleunigung (7.3)", if skip_v { 0.0 } else { av }, lim_v, format!("a_vert = {} m/s²{}", f(av), above(skip_v, band_v))),
++        if lateral.is_some() { horizontal } else { horizontal.open("the lateral frequency is not entered, so it is not known whether this check applies", "die horizontale Eigenfrequenz ist nicht eingegeben, daher ist offen, ob dieser Nachweis gilt") },
+     ];
+     if c.so("crowd_model", "en1995-2") == "setra" {
+         let (d, b) = (c.n("crowd_density")?, c.n("deck_width_m")?);
+@@ -88,10 +108,10 @@ fn t121(c: &Case) -> R {
+         return Err("missing input ds1 and n1".into());
+     }
+     let damage: f64 = blocks.iter().map(|b| b.1).sum();
+-    let mut out = vec![Outcome::ratio("miner", "Fatigue damage sum (Miner)", "Schädigungssumme (Miner)", damage, 1.0, format!("D = Σ n_i/N_i = {} over {} blocks and {} years, N = 10^({} − {}·log Δσ)", f(damage), blocks.len(), f(years), f(a), f(b))).coded(MINER_BASIS.0, MINER_BASIS.1)];
++    let mut out = vec![Outcome::ratio("miner", "Fatigue damage sum (Miner)", "Schädigungssumme (Miner)", damage, miner_limit(), format!("D = Σ n_i/N_i = {} over {} blocks and {} years, N = 10^({} − {}·log Δσ)", f(damage), blocks.len(), f(years), f(a), f(b)))];
+     out.extend(blocks.iter().map(|(k, d)| Outcome::info(&format!("damage_{k}"), &format!("Damage of block {k}"), &format!("Schädigung Block {k}"), QuantityKind::Dimensionless, *d, format!("D_{k} = {}", f(*d)))));
+     if c.opt("years").is_some() && damage > 0.0 {
+-        out.push(Outcome::info("life_years", "Fatigue life until D = 1", "Ermüdungslebensdauer bis D = 1", QuantityKind::Time, years / damage * 31_557_600.0, format!("{} years", f(years / damage))));
++        out.push(Outcome::info("life_years", "Fatigue life until the limit of D", "Ermüdungslebensdauer bis zur Grenze von D", QuantityKind::Time, years * miner_limit() / damage * 31_557_600.0, format!("{} years", f(years * miner_limit() / damage))));
+     }
+     Ok(out)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/🦀️.rs
+index e460ff8..a6f0403 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/🦀️.rs
+@@ -51,7 +51,7 @@ impl Case {
+     }
+     /// 📏️ The size exponent s of laminated veneer lumber (EN 1995-1-1 3.4); no other product has one, so none is read or said for it.
+     pub fn size_exponent(&self, product: TimberProduct) -> f64 {
+-        if product == TimberProduct::Lvl { self.o("s_lvl", 0.12) } else { 0.0 }
++        if product == TimberProduct::Lvl { self.o("s_lvl", default_size_exponent(product)) } else { 0.0 }
+     }
+     pub fn s(&self, key: &str) -> Result<&str, String> {
+         self.text.get(key).map(String::as_str).ok_or_else(|| format!("missing input {key}"))
+@@ -209,14 +209,14 @@ pub enum Mode {
+ #[derive(Clone, Debug, PartialEq)]
+ pub enum Basis {
+     Registry,
+-    Coded(LocalizedCopy),
++    Withheld(LocalizedCopy),
+     Open(LocalizedCopy),
+ }
+ 
+ impl Basis {
+-    /// 🔢️ A number of a known clause that stands in the code only: the check gives no pass, a fail stays.
+-    pub fn coded(en: &str, de: &str) -> Self {
+-        Self::Coded(loc(&format!("Only in the code, no registry row yet: {en}. The check gives no pass."), &format!("Nur im Programm, noch kein Registereintrag: {de}. Der Nachweis gilt nicht als erfüllt.")))
++    /// ✋️ A comparison outside the bounds of the model of this program: the check gives no pass, a fail stays.
++    pub fn withheld(en: &str, de: &str) -> Self {
++        Self::Withheld(loc(&format!("No pass: {en}."), &format!("Nicht erfüllt: {de}.")))
+     }
+     /// 🚧️ A comparison that proves nothing: the check gives neither a pass nor a fail.
+     pub fn open(en: &str, de: &str) -> Self {
+@@ -226,7 +226,7 @@ impl Basis {
+     pub fn judged(&self, builder: CheckBuilder, utilization: f64) -> CheckBuilder {
+         match self {
+             Self::Open(_) => builder.status(CheckStatus::UnverifiedBasis),
+-            Self::Coded(_) if semio_s_plugin_norm_compliance::within_limit(utilization) => builder.status(CheckStatus::UnverifiedBasis),
++            Self::Withheld(_) if semio_s_plugin_norm_compliance::within_limit(utilization) => builder.status(CheckStatus::UnverifiedBasis),
+             _ => builder,
+         }
+     }
+@@ -234,7 +234,7 @@ impl Basis {
+     pub fn said(&self, text: &LocalizedCopy) -> LocalizedCopy {
+         match self {
+             Self::Registry => text.clone(),
+-            Self::Coded(reason) | Self::Open(reason) => loc(&format!("{} {}", text.en, reason.en), &format!("{} {}", text.de, reason.de)),
++            Self::Withheld(reason) | Self::Open(reason) => loc(&format!("{} {}", text.en, reason.en), &format!("{} {}", text.de, reason.de)),
+         }
+     }
+ }
+@@ -258,9 +258,9 @@ impl Outcome {
+     fn make(kind: QuantityKind, mode: Mode, key: &str, en: &str, de: &str, demand: f64, capacity: f64, steps: String) -> Self {
+         Self { key: key.into(), en: en.into(), de: de.into(), kind, demand, capacity, mode, basis: Basis::Registry, ndps: Vec::new(), steps }
+     }
+-    /// 🔢️ This outcome on [`Basis::coded`].
+-    pub fn coded(self, en: &str, de: &str) -> Self {
+-        Self { basis: Basis::coded(en, de), ..self }
++    /// ✋️ This outcome on [`Basis::withheld`].
++    pub fn withheld(self, en: &str, de: &str) -> Self {
++        Self { basis: Basis::withheld(en, de), ..self }
+     }
+     /// 🚧️ This outcome on [`Basis::open`].
+     pub fn open(self, en: &str, de: &str) -> Self {
+@@ -428,6 +428,11 @@ impl Mat {
+     }
+ }
+ 
++/// 📏️ The size exponent s of a product without a declared value: the registry row for laminated veneer lumber (EN 1995-1-1 3.4), 0 for every other product.
++pub fn default_size_exponent(product: TimberProduct) -> f64 {
++    if product == TimberProduct::Lvl { ndp_common("ndp.en1995.lvl.size-exponent") } else { 0.0 }
++}
++
+ /// 📏 Size factor k_h of EN 1995-1-1 3.2(3), 3.3, 3.4 for the dimension that governs the strength; solid timber has no size factor when its characteristic density `rho_k` (kg/m³, from the strength-class row) is above the limit of the registry row `ndp.en1995.kh.density-limit` (700 kg/m³, EN 1995-1-1 3.2(3)), every other solid class including the hardwood classes up to D60 has.
+ pub fn size_factor_kh(product: TimberProduct, rho_k: f64, dim_mm: f64, lvl_exponent: f64) -> f64 {
+     let h = dim_mm.max(1.0);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📐️stability/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📐️stability/🦀️.rs
+index a39c9c2..7db5e45 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📐️stability/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📐️stability/🦀️.rs
+@@ -210,7 +210,7 @@ fn t24(c: &Case) -> R {
+     let s = Sec::load(c)?;
+     let lef = c.n("lef_y")?;
+     let n = c.n("n_c")?;
+-    let bow = lef / if m.row.product == TimberProduct::Solid { 300.0 } else { 500.0 };
++    let bow = lef / ndp_common(if m.row.product == TimberProduct::Solid { "ndp.en1995.bow-divisor.solid" } else { "ndp.en1995.bow-divisor.glued" });
+     let ncr = PI * PI * m.row.e_0_05 * s.iy / (lef * lef);
+     let amp = 1.0 / (1.0 - n / ncr).max(1e-6);
+     let m2 = (c.n("m_y")? + n * bow) * amp;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔥️fire/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔥️fire/🦀️.rs
+index 35edc79..cf5d90f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔥️fire/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔥️fire/🦀️.rs
+@@ -131,8 +131,8 @@ fn t102(c: &Case) -> R {
+ 
+ /// 🛡️ Protection times of a gypsum board layer in minutes: start of charring behind it t_ch = 2.8·h_p − 14 (EN 1995-1-2 3.4.3.3); failure time t_f = t_ch for type F boards and 0.8·t_ch otherwise.
+ pub fn cladding_times(hp: f64, board: &str) -> (f64, f64) {
+-    let tch = (2.8 * hp - 14.0).max(0.0);
+-    (tch, if board == "F" { tch } else { 0.8 * tch })
++    let tch = (ndp_common("ndp.en1995.fire.cladding-slope") * hp - ndp_common("ndp.en1995.fire.cladding-offset")).max(0.0);
++    (tch, if board == "F" { tch } else { ndp_common("ndp.en1995.fire.cladding-type-a-share") * tch })
+ }
+ 
+ /// 🧭 What the protection diagram of T-103 needs: the basic charring rate in mm/min, the board thickness in mm and type, the start of charring and the failure time of the cladding in minutes; [`ProtectedProbe::depth_at`] gives the char depth at any time.
+@@ -177,14 +177,15 @@ fn t103(c: &Case) -> R {
+ 
+ fn t104(c: &Case) -> R {
+     let (rk, t) = (c.n("f_v_rk")?, c.n("t_req")?);
+-    let kfi = if c.so("side_members", "timber") == "steel" { 1.05 } else { 1.15 };
++    let (kfi, kfi_reads) = record_ndp_reads(|| ndp_common(if c.so("side_members", "timber") == "steel" { "ndp.en1995.fire.connection-k-fi.steel" } else { "ndp.en1995.fire.connection-k-fi.timber" }));
++    let (flux, flux_reads) = record_ndp_reads(|| ndp_common("ndp.en1995.fire.k-flux"));
+     let rd = kfi * rk;
+-    let (rate, rate_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| ndp_common("ndp.en1995.beta-n.solid"));
++    let (rate, rate_reads) = record_ndp_reads(|| ndp_common("ndp.en1995.beta-n.solid"));
+     let beta = c.o("beta_n", rate);
+-    let afi = beta * t * c.o("k_flux", 1.5);
++    let afi = beta * t * c.o("k_flux", flux);
+     let mut out = vec![Outcome::info("a_fi", "Additional edge distance a_fi", "Zusätzlicher Randabstand a_fi", QuantityKind::Length, afi / 1e3, format!("a_fi = β_n t k_flux = {} mm", f(afi)))];
+     if let Some(e) = c.opt("f_fi_d") {
+-        out.push(Outcome::force("connection_fire", "Connection resistance in fire", "Verbindungstragfähigkeit im Brandfall", e, rd * c.o("n_ef", 1.0) * c.o("shear_planes", 1.0), format!("F_v,Rd,fi = k_fi F_v,Rk/γ_M,fi = {} N", f(rd))).coded("k_fi = 1.15 and 1.05 of the connections of EN 1995-1-2", "k_fi = 1,15 und 1,05 der Verbindungen der EN 1995-1-2"));
++        out.push(Outcome::force("connection_fire", "Connection resistance in fire", "Verbindungstragfähigkeit im Brandfall", e, rd * c.o("n_ef", 1.0) * c.o("shear_planes", 1.0), format!("F_v,Rd,fi = k_fi F_v,Rk/γ_M,fi = {} N", f(rd))).citing(&kfi_reads));
+         if let Some(r20) = c.opt("f_rd_20") {
+             let eta = e / r20;
+             out.push(Outcome::info("eta", "Load level η = E_fi,d / R_d", "Ausnutzungsgrad η = E_fi,d / R_d", QuantityKind::Dimensionless, eta, format!("η = {} N / {} N", f(e), f(r20))));
+@@ -195,7 +196,7 @@ fn t104(c: &Case) -> R {
+         }
+     }
+     if let Some(prov) = c.opt("a_provided") {
+-        out.push(Outcome::length("edge_distance_fire", "Edge distance incl. a_fi", "Randabstand inkl. a_fi", c.n("a_required")? + afi, prov, "a_req + a_fi ≤ a_provided".into()).coded("k_flux = 1.5 of EN 1995-1-2, 6.2.1", "k_flux = 1,5 der EN 1995-1-2, 6.2.1").citing(&rate_reads));
++        out.push(Outcome::length("edge_distance_fire", "Edge distance incl. a_fi", "Randabstand inkl. a_fi", c.n("a_required")? + afi, prov, "a_req + a_fi ≤ a_provided".into()).citing(&flux_reads).citing(&rate_reads));
+     }
+     Ok(out)
+ }
+@@ -207,12 +208,12 @@ fn t105(c: &Case) -> R {
+         let hp = c.n(&format!("h{k}"))?;
+         sum += match c.so(&format!("kind{k}"), "gypsum_f") {
+             "timber" => hp / c.o("beta_0", 0.65),
+-            "insulation" => 0.5 * hp.powf(1.4),
++            "insulation" => ndp_common("ndp.en1995.fire.insulation-factor") * hp.powf(ndp_common("ndp.en1995.fire.insulation-exponent")),
+             "gypsum_a" => cladding_times(hp, "A").0,
+             _ => cladding_times(hp, "F").0,
+         };
+     }
+-    Ok(vec![Outcome::ratio("separating_function", "Separating function t_ins ≥ t_req", "Raumabschluss t_ins ≥ t_req", c.n("t_req")?, sum.max(1e-6), format!("t_ins = Σ t_prot,i = {} min", f(sum))).coded("the protection times of the layers of EN 1995-1-2 Annex E", "die Schutzzeiten der Schichten der EN 1995-1-2 Anhang E")])
++    Ok(vec![Outcome::ratio("separating_function", "Separating function t_ins ≥ t_req", "Raumabschluss t_ins ≥ t_req", c.n("t_req")?, sum.max(1e-6), format!("t_ins = Σ t_prot,i = {} min", f(sum)))])
+ }
+ 
+ /// 🔥 Residual section of the reduced-properties method (EN 1995-1-2 4.2.3): width and depth after d_char,n, the exposed perimeter over the area `p/A_r` in 1/m and the factors k_mod,fi for bending, compression and tension; linear in time up to 20 min (to be confirmed against the printed standard).
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔩️connections/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔩️connections/🦀️.rs
+index 71ad670..124c0b6 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔩️connections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔩️connections/🦀️.rs
+@@ -252,33 +252,33 @@ fn t73(c: &Case) -> R {
+     johansen(c, c.so("config", "single"))
+ }
+ 
+-/// 📏 Minimum spacings and distances in mm per Tables 8.2, 8.4, 8.5 and 8.6: `(name, value)` for a1, a2, a3t, a3c, a4t, a4c.
++/// 📏 Minimum spacings and distances in mm per Tables 8.2, 8.4, 8.5 and 8.6: `(name, value)` for a1, a2, a3t, a3c, a4t, a4c; every factor is a registry row `ndp.en1995.spacing.<fastener>.<factor>`.
+ pub fn spacing_table(kind: &str, d: f64, alpha_deg: f64, rho_k: f64) -> Vec<(&'static str, f64)> {
+     let a = alpha_deg.to_radians();
+-    let (ca, sa) = (a.cos().abs(), a.sin().abs());
+-    let a3c_bolt = {
+-        let deg = alpha_deg.rem_euclid(360.0);
+-        if (150.0..210.0).contains(&deg) { 4.0 * d } else { ((1.0 + 6.0 * sa) * d).max(4.0 * d) }
+-    };
++    let (cos, ca, sa) = (a.cos(), a.cos().abs(), a.sin().abs());
++    let row = |group: &str, key: &str| ndp_common(&format!("ndp.en1995.spacing.{group}.{key}"));
++    let thin = || d < row("nail", "diameter-step");
+     match kind {
+         "nail" | "nail_square" | "nail_other" | "staple" | "screw" => {
+-            let k = if rho_k > 420.0 { 1.5 } else { 1.0 };
+-            if d < 5.0 {
+-                vec![("a1", (5.0 + 5.0 * ca) * d * k), ("a2", 5.0 * d * k), ("a3t", (10.0 + 5.0 * a.cos()) * d * k), ("a3c", 10.0 * d * k), ("a4t", (5.0 + 2.0 * sa) * d * k), ("a4c", 5.0 * d * k)]
+-            } else {
+-                vec![("a1", (5.0 + 7.0 * ca) * d * k), ("a2", 5.0 * d * k), ("a3t", (10.0 + 5.0 * a.cos()) * d * k), ("a3c", 10.0 * d * k), ("a4t", (5.0 + 5.0 * sa) * d * k), ("a4c", 5.0 * d * k)]
+-            }
++            let (group, dense) = (if thin() { "nail-small" } else { "nail-large" }, rho_k > row("nail", "density-step"));
++            let of = |key: &str| row(group, key) * d * if dense { row("nail", "density-factor") } else { 1.0 };
++            vec![("a1", of("a1-base") + of("a1-angle") * ca), ("a2", of("a2")), ("a3t", of("a3t-base") + of("a3t-angle") * cos), ("a3c", of("a3c")), ("a4t", of("a4t-base") + of("a4t-angle") * sa), ("a4c", of("a4c"))]
++        }
++        "nail_predrilled" => {
++            let of = |key: &str| row("nail-predrilled", key) * d;
++            vec![("a1", of("a1-base") + of("a1-angle") * ca), ("a2", of("a2")), ("a3t", of("a3t-base") + of("a3t-angle") * cos), ("a3c", of("a3c")), ("a4t", of("a4t-base") + of(if thin() { "a4t-angle-small" } else { "a4t-angle-large" }) * sa), ("a4c", of("a4c"))]
++        }
++        "screw_axial" => ["a1", "a2", "a1cg", "a2cg", "a3cg", "a4cg"].map(|key| (key, row("screw-axial", key) * d)).to_vec(),
++        _ => {
++            let group = if kind == "bolt" { "bolt" } else { "dowel" };
++            let of = |key: &str| row(group, key) * d;
++            let away = (150.0..210.0).contains(&alpha_deg.rem_euclid(360.0));
++            let a3c = if away { of("a3c-min") } else { (of("a3c-base") + of("a3c-angle") * sa).max(of("a3c-min")) };
++            vec![("a1", of("a1-base") + of("a1-angle") * ca), ("a2", of("a2")), ("a3t", of("a3t").max(row(group, "a3t-min"))), ("a3c", a3c), ("a4t", (of("a4t-base") + of("a4t-angle") * sa).max(of("a4t-min"))), ("a4c", of("a4c"))]
+         }
+-        "nail_predrilled" => vec![("a1", (3.0 + 2.0 * ca) * d), ("a2", 3.0 * d), ("a3t", (7.0 + 5.0 * a.cos()) * d), ("a3c", 7.0 * d), ("a4t", if d < 5.0 { (3.0 + 2.0 * sa) * d } else { (3.0 + 4.0 * sa) * d }), ("a4c", 3.0 * d)],
+-        "bolt" => vec![("a1", (4.0 + ca) * d), ("a2", 4.0 * d), ("a3t", (7.0 * d).max(80.0)), ("a3c", a3c_bolt), ("a4t", ((2.0 + 2.0 * sa) * d).max(3.0 * d)), ("a4c", 3.0 * d)],
+-        "screw_axial" => vec![("a1", 7.0 * d), ("a2", 5.0 * d), ("a1cg", 10.0 * d), ("a2cg", 4.0 * d), ("a3cg", 12.0 * d), ("a4cg", 3.0 * d)],
+-        _ => vec![("a1", (3.0 + 2.0 * ca) * d), ("a2", 3.0 * d), ("a3t", (7.0 * d).max(80.0)), ("a3c", a3c_bolt), ("a4t", ((2.0 + 2.0 * sa) * d).max(3.0 * d)), ("a4c", 3.0 * d)],
+     }
+ }
+ 
+-/// 📏️ The numbers of the spacing checks that stand in the code only.
+-pub const SPACING_BASIS: (&str, &str) = ("the spacing factors of Tables 8.2 to 8.6", "die Abstandsbeiwerte der Tabellen 8.2 bis 8.6");
+-
+ fn t74(c: &Case) -> R {
+     let kind = kind_of(c);
+     let d = c.n("d")?;
+@@ -288,7 +288,7 @@ fn t74(c: &Case) -> R {
+     let mut out = Vec::new();
+     for (name, req) in table {
+         if let Some(prov) = c.opt(name) {
+-            out.push(Outcome::length(name, &format!("Spacing/distance {name}"), &format!("Abstand/Randabstand {name}"), req, prov, format!("required {} mm ≤ provided {} mm ({kind}, α={}°)", f(req), f(prov), f(alpha))).coded(SPACING_BASIS.0, SPACING_BASIS.1));
++            out.push(Outcome::length(name, &format!("Spacing/distance {name}"), &format!("Abstand/Randabstand {name}"), req, prov, format!("required {} mm ≤ provided {} mm ({kind}, α={}°)", f(req), f(prov), f(alpha))));
+         }
+     }
+     if out.is_empty() {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🛋️serviceability/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🛋️serviceability/🦀️.rs
+index 194d278..9a29010 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🛋️serviceability/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🛋️serviceability/🦀️.rs
+@@ -101,14 +101,14 @@ pub fn deflection_probe(c: &Case) -> Result<DeflectionProbe, String> {
+     let w_q2 = c.n("w_q2")?;
+     let second = |key: &str| if w_q2 == 0.0 { Ok(0.0) } else { c.n(key) };
+     let div_net = c.o_most("limit_net_divisor", ndp_number("ndp.en1995.w-fin-divisor", c.annex));
+-    Ok(DeflectionProbe { w_g: d.wg, w_q: d.wq, w_q2, psi_2: if d.wq == 0.0 { 0.0 } else { c.psi_2()? }, psi_0_2: second("psi_0_2")?, psi_2_2: second("psi_2_2")?, k_def, w_c: c.o("w_c", 0.0), limit_fin: d.leff / c.o_most("limit_fin_divisor", 150.0), limit_net: d.leff / div_net })
++    Ok(DeflectionProbe { w_g: d.wg, w_q: d.wq, w_q2, psi_2: if d.wq == 0.0 { 0.0 } else { c.psi_2()? }, psi_0_2: second("psi_0_2")?, psi_2_2: second("psi_2_2")?, k_def, w_c: c.o("w_c", 0.0), limit_fin: d.leff / c.o_most("limit_fin_divisor", ndp_number("ndp.en1995.w-fin-gross-divisor", c.annex)), limit_net: d.leff / div_net })
+ }
+ 
+ fn t61(c: &Case) -> R {
+     let p = deflection_probe(c)?;
+     let (w_fin, net) = p.at(p.k_def);
+     Ok(vec![
+-        Outcome::length("w_fin", "Final deflection w_fin", "Enddurchbiegung w_fin", w_fin, p.limit_fin, format!("w_fin = w_G(1+k_def) + w_Q(1+ψ₂k_def) = {} mm", f(w_fin))).coded("the limit L/150 of w_fin of Table 7.2", "die Grenze L/150 für w_fin der Tabelle 7.2"),
++        Outcome::length("w_fin", "Final deflection w_fin", "Enddurchbiegung w_fin", w_fin, p.limit_fin, format!("w_fin = w_G(1+k_def) + w_Q(1+ψ₂k_def) = {} mm", f(w_fin))),
+         Outcome::length("w_net_fin", "Net final deflection w_net,fin (7.2)", "Netto-Enddurchbiegung w_net,fin (7.2)", net, p.limit_net, format!("w_net,fin = {} − w_c = {} mm ≤ {} mm", f(w_fin), f(net), f(p.limit_net))),
+     ])
+ }
+@@ -178,15 +178,18 @@ pub fn floor_plate_peak_acceleration(span: f64, width: f64, ei_l: f64, ei_b: f64
+     2.0 * PI * floor_plate_f1(span, width, ei_l, ei_b, mass) * v
+ }
+ 
+-/// 🌊️ The numbers of the velocity check that stand in the code only.
+-pub const VELOCITY_BASIS: (&str, &str) = ("b = 100 and the damping 0.01 of 7.3.3", "b = 100 und die Dämpfung 0,01 aus 7.3.3");
++/// 🌊️ The base b of the velocity limit b^(f₁ζ−1) and the damping ratio ζ of a floor without an entered one (EN 1995-1-1 7.3.3).
++pub fn velocity_base() -> (f64, f64) {
++    (ndp_common("ndp.en1995.floor.velocity-b"), ndp_common("ndp.en1995.floor.damping"))
++}
+ 
+ fn t65(c: &Case) -> R {
+-    let (l, bw, ei_l, ei_b, m, z) = (c.n("span_m")?, c.n("width_m")?, c.n("ei_l")?, c.n("ei_b")?, c.n("mass_kg_m2")?, c.o("zeta", 0.01));
++    let (base, damping) = velocity_base();
++    let (l, bw, ei_l, ei_b, m, z) = (c.n("span_m")?, c.n("width_m")?, c.n("ei_l")?, c.n("ei_b")?, c.n("mass_kg_m2")?, c.o("zeta", damping));
+     let f1 = floor_f1(l, ei_l, m);
+     let (v, n40) = velocity_response(f1, l, bw, m, ei_l, ei_b);
+-    let lim = c.o("b_vel", 100.0).powf(f1 * z - 1.0);
+-    Ok(vec![Outcome::ratio("velocity", "Unit impulse velocity v ≤ b^(f₁ζ−1) (7.3.3)", "Einheitsimpuls-Geschwindigkeit v ≤ b^(f₁ζ−1) (7.3.3)", v * 1e3, lim * 1e3, format!("f₁={} Hz n₄₀={} v={} m/(Ns²) limit {}", f(f1), f(n40), f(v), f(lim))).coded(VELOCITY_BASIS.0, VELOCITY_BASIS.1)])
++    let lim = c.o("b_vel", base).powf(f1 * z - 1.0);
++    Ok(vec![Outcome::ratio("velocity", "Unit impulse velocity v ≤ b^(f₁ζ−1) (7.3.3)", "Einheitsimpuls-Geschwindigkeit v ≤ b^(f₁ζ−1) (7.3.3)", v * 1e3, lim * 1e3, format!("f₁={} Hz n₄₀={} v={} m/(Ns²) limit {}", f(f1), f(n40), f(v), f(lim)))])
+ }
+ 
+ /// ⏳ Creep factor φ(t) = k_def (1 − e^(−t/τ)) of the deflection time curve; the end value φ(∞) = k_def is the normative one of EN 1995-1-1 2.3.2.2, the time constant τ is the registry value `ndp.en1995.creep.time-constant-years` (an own assumption: no standard gives the shape of the curve).
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🦀️.rs
+index 687b91e..6afdd86 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🦀️.rs
+@@ -2,7 +2,12 @@
+ 
+ use semio_s_artifact_norm_en1995_model::{TimberProduct, TimberProperties};
+ pub use semio_s_plugin_norm_mechanics::BeamSupports;
+-use semio_s_plugin_norm_compliance::{ndp_common, ndp_number, ndp_number_opt, AnnexChoice, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef};
++use semio_s_plugin_norm_compliance::{ndp_common, ndp_number, ndp_number_opt, record_ndp_reads, AnnexChoice, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef};
++
++/// 🇩🇪️ A number as German text writes it.
++pub fn decimal_comma(value: f64) -> String {
++    value.to_string().replace('.', ",")
++}
+ 
+ fn loc(en: &str, de: &str) -> LocalizedCopy {
+     LocalizedCopy::new(en, de)
+@@ -86,10 +91,10 @@ mod fire;
+ mod bridges;
+ 
+ pub use components::{bracing_qd, clt_gamma, gamma_beam, is_mineral_part, joint_profile, ultimate_slip_modulus, FibreStress, JointProfile, racking_factor, wall_panel_racking, GammaOut, Part};
+-pub use connections::{case_modes, embedment_fh, embedment_probe, EmbedmentProbe, kser_value, Modes, modes_steel_timber, modes_tt_double, modes_tt_single, n_ef_value, rope_share, rope_share_of, screw_withdrawal, screw_withdrawal_n, spacing_table, splitting_f90_rk, yield_moment, SPACING_BASIS};
+-pub use serviceability::{creep_deflection, deflection_case, deflection_probe, DeflectionProbe, creep_factor, deflection_tapered_udl, floor_strip_deflection, floor_f1, floor_plate_f1, floor_plate_mode, floor_plate_peak_acceleration, unit_point_deflection, velocity_response, VELOCITY_BASIS};
++pub use connections::{case_modes, embedment_fh, embedment_probe, EmbedmentProbe, kser_value, Modes, modes_steel_timber, modes_tt_double, modes_tt_single, n_ef_value, rope_share, rope_share_of, screw_withdrawal, screw_withdrawal_n, spacing_table, splitting_f90_rk, yield_moment};
++pub use serviceability::{creep_deflection, deflection_case, deflection_probe, DeflectionProbe, creep_factor, deflection_tapered_udl, floor_strip_deflection, floor_f1, floor_plate_f1, floor_plate_mode, floor_plate_peak_acceleration, unit_point_deflection, velocity_base, velocity_response};
+ pub use stability::{column_probe, kc_factor, kcrit_factor, lef_ltb, ltb_probe, BucklingAxis, ColumnProbe, LtbProbe, sigma_m_crit_exact, sigma_m_crit_simplified};
+-pub use bridges::{bridge_f1, crowd_acceleration, crowd_psi, miner_damage, sn_curve, single_pedestrian_acceleration, CROWD_BASIS};
+-pub use cross_sections::{bearing_length_ef, k_c90_factor, k_cr_factor, HOLE_LIMIT_RATIO};
+-pub use varying_sections::{apex_kl, apex_kp, apex_kr, km_alpha, notch_ft90, notch_kv, moment_shape, moment_signed, notch_probe, taper_probe, MomentLine, NotchProbe, TaperProbe, TaperSection, NOTCH_NA_BASIS, NOTCH_NA_MIN_RATIO, TAPER_MODEL_DEG};
++pub use bridges::{bridge_f1, crowd_acceleration, crowd_psi, miner_damage, sn_curve, crowd_share, default_damping, fatigue_crowd_share, miner_limit, single_pedestrian_acceleration};
++pub use cross_sections::{bearing_length_ef, k_c90_factor, k_cr_factor, hole_limit_ratio};
++pub use varying_sections::{apex_kl, apex_kp, apex_kr, km_alpha, notch_ft90, notch_kv, moment_shape, moment_signed, notch_probe, taper_probe, MomentLine, NotchProbe, TaperProbe, TaperSection, notch_na_max_distance_ratio, notch_na_min_ratio, TAPER_MODEL_DEG};
+ pub use fire::{protected_probe, ProtectedProbe, charring_rates, cladding_times, clt_char_depth, clt_residual_parts, clt_residual_stress, d_ef_mm, reduced_properties, Reduced};
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🧩️components/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🧩️components/🦀️.rs
+index 92f1254..77e4322 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🧩️components/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🧩️components/🦀️.rs
+@@ -171,11 +171,12 @@ fn t91(c: &Case) -> R {
+     let mean = mom * t.z / t.ei;
+     let ext = mom * (hw / 2.0 + hf) / t.ei;
+     let fwv = c.o("f_v_web_d", m.fd(m.row.f_v_k));
++    let (slenderness, reads) = record_ndp_reads(|| ndp_common("ndp.en1995.web.slenderness"));
+     let mut out = vec![
+         Outcome::stress("flange_mean_c", "Flange mean stress (9.1.1)", "Mittlere Gurtspannung (9.1.1)", mean, m.fd(m.row.f_c_0_k).min(m.fd(m.row.f_t_0_k)), format!("σ_f,mean = {} N/mm²", f(mean))),
+         Outcome::stress("flange_max", "Flange extreme fibre stress (9.1.1)", "Gurtrandspannung (9.1.1)", ext, m.kh_bending(c, hf) * m.fd(m.row.f_m_k), format!("σ_f,max = {} N/mm²", f(ext))),
+         Outcome::stress("web_shear", "Web shear stress (9.1.1)", "Stegschubspannung (9.1.1)", v * s_max / (t.ei * bw), fwv, format!("S_max = {} mm³, (EI) = {} N·mm²", f(s_max), f(t.ei))),
+-        Outcome::ratio("web_slenderness", "Web slenderness h_w ≤ 70 b_w", "Stegschlankheit h_w ≤ 70 b_w", hw, 70.0 * bw, "web buckling limit".into()).coded("the ratio 70 of 9.1.1", "das Verhältnis 70 aus 9.1.1"),
++        Outcome::ratio("web_slenderness", &format!("Web slenderness h_w ≤ {slenderness} b_w"), &format!("Stegschlankheit h_w ≤ {slenderness} b_w"), hw, slenderness * bw, "web buckling limit".into()).citing(&reads),
+     ];
+     if let Some(fg) = c.opt("f_glue_d") {
+         out.push(Outcome::stress("glue_line", "Glue line shear", "Klebfugenschub", v * s_f / (t.ei * c.o("b_glue", bw)), fg, "τ_gl = V S_f/(I b_glue)".into()));
+@@ -239,9 +240,9 @@ fn t93(c: &Case) -> R {
+     ])
+ }
+ 
+-/// 🧮 Racking resistance per wall panel by Method A: F_i,v,Rd = F_f,Rd·b_i·c_i/s with c_i = 1 for b_i ≥ b₀ = h/2 else b_i/b₀ (EN 1995-1-1 9.2.4.2).
++/// 🧮 Racking resistance per wall panel by Method A: F_i,v,Rd = F_f,Rd·b_i·c_i/s with c_i = 1 for b_i ≥ b₀ else b_i/b₀, b₀ the wall height h over the divisor of the registry (EN 1995-1-1 9.2.4.2).
+ pub fn wall_panel_racking(ff_rd: f64, b_i: f64, h: f64, s: f64) -> f64 {
+-    let b0 = h / 2.0;
++    let b0 = h / ndp_common("ndp.en1995.racking.b0-divisor");
+     ff_rd * b_i * (b_i / b0).min(1.0) / s
+ }
+ 
+@@ -255,9 +256,10 @@ fn t94(c: &Case) -> R {
+     if c.opt("f_v_ed").is_some() || c.opt("f_f_rd").is_some() {
+         let (ff, bi, h, s) = (c.n("f_f_rd")?, c.n("b_i")?, c.n("h")?, c.n("s")?);
+         let kk = racking_factor(c);
+-        let fi = kk * c.o("n_panels", 1.0) * wall_panel_racking(ff, bi, h, s);
++        let (panel, reads) = record_ndp_reads(|| wall_panel_racking(ff, bi, h, s));
++        let fi = kk * c.o("n_panels", 1.0) * panel;
+         if let Some(fed) = c.opt("f_v_ed") {
+-            out.push(Outcome::force("racking", "Wall racking resistance (9.2.4)", "Wandscheibentragfähigkeit (9.2.4)", fed, fi, format!("Method {}: ΣF_i,v,Rd = {} N", c.so("method", "A"), f(fi))).coded("the panel width b₀ = h/2 of 9.2.4.2", "die Plattenbreite b₀ = h/2 aus 9.2.4.2"));
++            out.push(Outcome::force("racking", "Wall racking resistance (9.2.4)", "Wandscheibentragfähigkeit (9.2.4)", fed, fi, format!("Method {}: ΣF_i,v,Rd = {} N", c.so("method", "A"), f(fi))).citing(&reads));
+             if let Some(hd) = c.opt("r_hold_down") {
+                 let ft = fed * h / bi - c.o("q_v", 0.0) * bi / 2.0;
+                 out.push(Outcome::force("hold_down", "Hold-down tension", "Zuganker", ft.max(0.0), hd, format!("F_t,Ed = F h/b − q b/2 = {} N", f(ft))));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🧱️cross-sections/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🧱️cross-sections/🦀️.rs
+index 608a331..c1e2cc3 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🧱️cross-sections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🧱️cross-sections/🦀️.rs
+@@ -293,8 +293,10 @@ fn t17(c: &Case) -> R {
+     ])
+ }
+ 
+-/// 🕳️ The hole diameter limit d ≤ 0.15·h of the NCI to EN 1995-1-1 5.2, shared by the check and the net-section diagram.
+-pub const HOLE_LIMIT_RATIO: f64 = 0.15;
++/// 🕳️ The largest d/h of an unreinforced hole in the NCI to EN 1995-1-1 5.2, shared by the check and the net-section diagram.
++pub fn hole_limit_ratio() -> f64 {
++    ndp_number("ndp.en1995.hole.max-depth-ratio", AnnexChoice::De)
++}
+ 
+ fn t18(c: &Case) -> R {
+     let m = Mat::load(c)?;
+@@ -305,7 +307,8 @@ fn t18(c: &Case) -> R {
+     let ft = m.kh_bending(c, tension_dim(c, &m, &s)) * m.fd(m.row.f_t_0_k);
+     let mut out = vec![Outcome::stress("net_section", "Net section tension (5.2)", "Nettoquerschnitt Zug (5.2)", n / a_net, ft, format!("A_net = {} − {}·{} = {} mm²", f(s.a), f(holes), f(s.b), f(a_net)))];
+     if let Some(d) = c.opt("hole_d") {
+-        out.push(Outcome::length("hole_limit", "Hole diameter limit d ≤ 0.15·h (NCI)", "Lochdurchmesser d ≤ 0,15·h (NCI)", d, HOLE_LIMIT_RATIO * s.h, format!("d = {} mm vs {HOLE_LIMIT_RATIO} h = {} mm", f(d), f(HOLE_LIMIT_RATIO * s.h))).coded("the hole limit 0.15 h of the German annex", "die Lochgrenze 0,15 h des deutschen Anhangs"));
++        let (ratio, reads) = record_ndp_reads(hole_limit_ratio);
++        out.push(Outcome::length("hole_limit", &format!("Hole diameter limit d ≤ {ratio}·h (NCI)"), &format!("Lochdurchmesser d ≤ {}·h (NCI)", decimal_comma(ratio)), d, ratio * s.h, format!("d = {} mm vs {ratio} h = {} mm", f(d), f(ratio * s.h))).citing(&reads));
+     }
+     Ok(out)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🪚️varying-sections/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🪚️varying-sections/🦀️.rs
+index bfb8896..669f343 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🪚️varying-sections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🪚️varying-sections/🦀️.rs
+@@ -191,7 +191,7 @@ fn t30(c: &Case) -> R {
+     let at = format!(" at x = {} mm, h = {} mm, M = {} N·mm", f(g.x), f(g.h), f(g.m));
+     let edge = if g.tension { "tension" } else { "compression" };
+     let inside = p.alpha_deg <= TAPER_MODEL_DEG;
+-    let modelled = |outcome: Outcome| if inside { outcome } else { Outcome { basis: Basis::Coded(loc(&format!("No pass: {}.", TAPER_BASIS.0), &format!("Nicht erfüllt: {}.", TAPER_BASIS.1))), ..outcome } };
++    let modelled = |outcome: Outcome| if inside { outcome } else { outcome.withheld(TAPER_BASIS.0, TAPER_BASIS.1) };
+     let angle = if inside {
+         Outcome::info("taper_angle", "Taper angle α", "Neigungswinkel α", QuantityKind::Dimensionless, p.alpha_deg, "α in degrees, no limit in the standard".into())
+     } else {
+@@ -340,11 +340,15 @@ impl NotchProbe {
+     }
+ }
+ 
+-/// ✂️ The NA-DE bounds of an unreinforced support-side notch: h_ef ≥ 0.5·h and x ≤ 0.4·h.
+-pub const NOTCH_NA_MIN_RATIO: f64 = 0.5;
++/// ✂️ The least h_ef/h of an unreinforced support-side notch in the German annex to EN 1995-1-1 6.5.2.
++pub fn notch_na_min_ratio() -> f64 {
++    ndp_number("ndp.en1995.notch.min-depth-ratio", AnnexChoice::De)
++}
+ 
+-/// ✂️ The numbers of the notch bounds that stand in the code only.
+-pub const NOTCH_NA_BASIS: (&str, &str) = ("h_ef ≥ 0.5 h and x ≤ 0.4 h of the German annex to 6.5.2", "h_ef ≥ 0,5 h und x ≤ 0,4 h des deutschen Anhangs zu 6.5.2");
++/// ✂️ The largest x/h of an unreinforced support-side notch in the German annex to EN 1995-1-1 6.5.2.
++pub fn notch_na_max_distance_ratio() -> f64 {
++    ndp_number("ndp.en1995.notch.max-distance-ratio", AnnexChoice::De)
++}
+ 
+ fn t45(c: &Case) -> R {
+     let p = notch_probe(c)?;
+@@ -353,8 +357,10 @@ fn t45(c: &Case) -> R {
+     let tau = 1.5 * p.v_d / (p.kcr * p.b * p.hef);
+     let mut out = vec![Outcome::stress("notch_shear", "Notch shear (6.60)", "Schub an der Ausklinkung (6.60)", tau, kv * p.fvd, format!("α={} k_v={} k_cr={} τ_d={} ≤ k_v f_v,d = {}", f(alpha), f(kv), f(p.kcr), f(tau), f(kv * p.fvd)))];
+     if c.de() {
+-        out.push(Outcome::ratio("notch_depth_na", "NA-DE notch depth h_ef ≥ 0.5 h", "NA-DE Ausklinkungstiefe h_ef ≥ 0,5 h", NOTCH_NA_MIN_RATIO, alpha, "unreinforced support-side notch".into()).coded(NOTCH_NA_BASIS.0, NOTCH_NA_BASIS.1));
+-        out.push(Outcome::ratio("notch_position_na", "NA-DE notch position x ≤ 0.4 h", "NA-DE Lage der Ausklinkung x ≤ 0,4 h", p.x, 0.4 * p.h, "x/h".into()).coded(NOTCH_NA_BASIS.0, NOTCH_NA_BASIS.1));
++        let (depth, depth_reads) = record_ndp_reads(notch_na_min_ratio);
++        let (distance, distance_reads) = record_ndp_reads(notch_na_max_distance_ratio);
++        out.push(Outcome::ratio("notch_depth_na", &format!("NA-DE notch depth h_ef ≥ {depth} h"), &format!("NA-DE Ausklinkungstiefe h_ef ≥ {} h", decimal_comma(depth)), depth, alpha, "unreinforced support-side notch".into()).citing(&depth_reads));
++        out.push(Outcome::ratio("notch_position_na", &format!("NA-DE notch position x ≤ {distance} h"), &format!("NA-DE Lage der Ausklinkung x ≤ {} h", decimal_comma(distance)), p.x, distance * p.h, "x/h".into()).citing(&distance_reads));
+     }
+     Ok(out)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌉️bridge-and-connections/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌉️bridge-and-connections/🦀️.rs
+index 9466458..5592252 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌉️bridge-and-connections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌉️bridge-and-connections/🦀️.rs
+@@ -19,7 +19,8 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+     let governing = worst(&ultimate, &|c| (if wsec > 0.0 { c.m_ed_nm.abs() / wsec } else { 0.0 }, bending(c.duration, c.kind), String::new()));
+     let (sigma_m, f_m_d, combination, bending_reads) = governing.map_or_else(|| (0.0, bending(LoadDuration::Medium, ComboKind::Uls), String::new(), Vec::new()), |w| (w.demand, w.capacity, w.text, w.ndps));
+ 
+-    let m_fat = 0.4 * m_crowd;
++    let ((share, limit), fatigue_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (fatigue_crowd_share(), miner_limit()));
++    let m_fat = share * m_crowd;
+     let delta_sigma = if wsec > 0.0 { m_fat / wsec } else { 0.0 };
+     let delta_mpa = (delta_sigma / 1e6).max(1e-6);
+     let crowded = positive(m.bridge_crowd_per_m2);
+@@ -30,14 +31,14 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+         assessed(
+             head(format!("en1995.2.a.fatigue.{}", m.id), ClauseId::new("EN 1995-2", "§6.2", "6.2"), "bridgeNObs", "Bridge fatigue (Miner sum)", "Brückenermüdung (Miner-Summe)"),
+             Quantity::new(QuantityKind::Dimensionless, damage),
+-            Quantity::new(QuantityKind::Dimensionless, 1.0),
++            Quantity::new(QuantityKind::Dimensionless, limit),
+             loc(
+-                &format!("D=n/N_R={damage:.3}: Δσ={delta_mpa:.3} MPa (0.4·crowd LM), n={n:.0}, N_R=10^({a_w:.1}−{b_w:.1}·log Δσ)={n_r:.0}."),
+-                &format!("D=n/N_R={damage:.3}: Δσ={delta_mpa:.3} MPa (0,4·Personenlast), n={n:.0}, N_R=10^({a_w:.1}−{b_w:.1}·log Δσ)={n_r:.0}."),
++                &format!("D=n/N_R={damage:.3}: Δσ={delta_mpa:.3} MPa ({share}·crowd LM), n={n:.0}, N_R=10^({a_w:.1}−{b_w:.1}·log Δσ)={n_r:.0}."),
++                &format!("D=n/N_R={damage:.3}: Δσ={delta_mpa:.3} MPa ({}·Personenlast), n={n:.0}, N_R=10^({a_w:.1}−{b_w:.1}·log Δσ)={n_r:.0}.", decimal_comma(share)),
+             ),
+             DEPTH_LEVERS,
+         )
+-        .coded(("the limit 1 of the damage sum and the crowd share 0.4 of EN 1995-2 Annex A", "die Grenze 1 der Schädigungssumme und der Lastanteil 0,4 der EN 1995-2 Anhang A"))
++        .citing(&fatigue_reads)
+         .citing(&assumed)
+     };
+     let mut out: Vec<Assessed<TimberMember>> = fatigue_cycles(m).filter(|_| crowded).map(fatigue).into_iter().collect();
+@@ -45,7 +46,7 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+     let ei = props.e_0_mean * i_m4(m);
+     let mu = if m.mass_kg_per_m > 0.0 { m.mass_kg_per_m } else { props.rho_k * area_m2(m) };
+     let f1 = bridge_f1(m.span_m, ei, mu);
+-    let zeta = if m.damping_xi > 0.0 { m.damping_xi } else { 0.01 };
++    let (zeta, zeta_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| if m.damping_xi > 0.0 { m.damping_xi } else { default_damping() });
+     let n_peds = m.bridge_crowd_per_m2.max(0.0) * m.span_m * m.b_m.max(0.05);
+     let modal_mass = mu * m.span_m / 2.0;
+     let crowd = |a1: f64, factor: f64| if n_peds > 1.0 { factor * a1 * n_peds } else { a1 };
+@@ -54,9 +55,9 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+         (limit("ndp.en1990.a2.footbridge.acc_v"), limit("ndp.en1990.a2.footbridge.acc_h"), limit("ndp.en1991.2.footbridge-band-vertical-max"), limit("ndp.en1991.2.footbridge-band-horizontal-max"))
+     });
+     let above = |frequency: f64, band: f64| if frequency > band { loc(&format!(" Above {band} Hz no check is required."), &format!(" Über {band} Hz ist kein Nachweis erforderlich.")) } else { loc("", "") };
+-    let a_vert = if f1 > band_v { 0.0 } else { crowd(single_pedestrian_acceleration(f1, modal_mass, zeta, true), 0.23) };
++    let (a_vert, vertical_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| if f1 > band_v { 0.0 } else { crowd(single_pedestrian_acceleration(f1, modal_mass, zeta, true), crowd_share(true)) });
+     let f_lat = bridge_f1(m.span_m, props.e_0_mean * m.h_m * m.b_m.powi(3) / 12.0, mu);
+-    let a_hor = if f_lat > band_h { 0.0 } else { crowd(single_pedestrian_acceleration(f_lat, modal_mass, zeta, false), 0.18) };
++    let (a_hor, horizontal_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| if f_lat > band_h { 0.0 } else { crowd(single_pedestrian_acceleration(f_lat, modal_mass, zeta, false), crowd_share(false)) });
+     if crowded {
+         let (free_v, free_h) = (above(f1, band_v), above(f_lat, band_h));
+         out.push(assessed(
+@@ -66,7 +67,8 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+             loc(&format!("a_vert={a_vert:.3} m/s² vs ≤ {lim_v:.3} m/s² (f1={f1:.2} Hz).{}", free_v.en), &format!("a_vert={a_vert:.3} m/s² gegen ≤ {lim_v:.3} m/s² (f1={f1:.2} Hz).{}", free_v.de)),
+             DEPTH_LEVERS,
+         )
+-        .coded(CROWD_BASIS)
++        .citing(&zeta_reads)
++        .citing(&vertical_reads)
+         .citing(&comfort_reads));
+         out.push(assessed(
+             head(format!("en1995.2.b.ahor.{}", m.id), ClauseId::new("EN 1995-2", "Annex B", "B"), "bridgeCrowdPerM2", "Bridge pedestrian a_hor", "Brücke Fußgänger a_hor"),
+@@ -75,7 +77,8 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+             loc(&format!("a_hor={a_hor:.3} m/s² vs ≤ {lim_h:.3} m/s² (f_lat={f_lat:.2} Hz).{}", free_h.en), &format!("a_hor={a_hor:.3} m/s² gegen ≤ {lim_h:.3} m/s² (f_lat={f_lat:.2} Hz).{}", free_h.de)),
+             DEPTH_LEVERS,
+         )
+-        .coded(CROWD_BASIS)
++        .citing(&zeta_reads)
++        .citing(&horizontal_reads)
+         .citing(&comfort_reads));
+     }
+     out.push(assessed(
+@@ -94,15 +97,16 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+     if crowded {
+         let (q, f) = deflecting_load(m.support, (q_crowd, 0.0), (q_crowd, 0.0));
+         let w = deflection_m(m, props, q, f);
+-        let lim = m.span_m / 400.0;
++        let (divisor, divisor_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| semio_s_plugin_norm_compliance::ndp_number("ndp.en1995.bridge.w-divisor", annex));
++        let lim = m.span_m / divisor;
+         out.push(assessed(
+             head(format!("en1995.2.sls.deflection.{}", m.id), ClauseId::new("EN 1995-2", "§7", "7"), "bridgeCrowdPerM2", "Bridge SLS deflection", "Brücke GZG Durchbiegung"),
+             Quantity::length_m(w),
+             Quantity::length_m(lim),
+-            loc(&format!("w={:.1} mm vs L/400={:.1} mm.", w * 1000.0, lim * 1000.0), &format!("w={:.1} mm gegen L/400={:.1} mm.", w * 1000.0, lim * 1000.0)),
++            loc(&format!("w={:.1} mm vs L/{divisor}={:.1} mm.", w * 1000.0, lim * 1000.0), &format!("w={:.1} mm gegen L/{divisor}={:.1} mm.", w * 1000.0, lim * 1000.0)),
+             DEPTH_LEVERS,
+         )
+-        .coded(("the limit L/400 of EN 1995-2, 7", "die Grenze L/400 der EN 1995-2, 7"))
++        .citing(&divisor_reads)
+         .citing(material));
+     }
+     out
+@@ -206,7 +210,7 @@ fn assess_connection(annex: AnnexChoice, params: &AnnexParams, c: &TimberConnect
+     if !positive(c.diameter_m) {
+         return out;
+     }
+-    let table = spacing_table(if kind == "screw" { "nail" } else { kind }, d, 0.0, rho);
++    let (table, spacing_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| spacing_table(if kind == "screw" { "nail" } else { kind }, d, 0.0, rho));
+     let pick = |name: &str| table.iter().find(|r| r.0 == name).map(|r| r.1).unwrap_or(0.0) / 1000.0;
+     for (kind_id, leaf, minimum, provided, en, de, levers) in [
+         ("a1", "spacingM", pick("a1"), c.spacing_m, "Fastener spacing a₁", "Verbindungsmittelabstand a₁", SPACING_LEVERS),
+@@ -223,7 +227,7 @@ fn assess_connection(annex: AnnexChoice, params: &AnnexParams, c: &TimberConnect
+             ),
+             levers,
+         )
+-        .coded(SPACING_BASIS));
++        .citing(&spacing_reads));
+     }
+     out
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌲️material-and-annex-factors/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌲️material-and-annex-factors/🦀️.rs
+index 9044ee8..4fd07a7 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌲️material-and-annex-factors/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌲️material-and-annex-factors/🦀️.rs
+@@ -138,7 +138,7 @@ pub fn k_def(service: ServiceClass, product: TimberProduct) -> f64 {
+ }
+ 
+ pub fn k_h(h_m: f64, product: TimberProduct, rho_k: f64) -> f64 {
+-    size_factor_kh(product, rho_k, h_m * 1000.0, 0.12)
++    size_factor_kh(product, rho_k, h_m * 1000.0, default_size_exponent(product))
+ }
+ 
+ pub fn k_crit(lambda_rel_m: f64) -> f64 {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🏗️structure-and-members/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🏗️structure-and-members/🦀️.rs
+index 3cc492f..1b05461 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🏗️structure-and-members/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🏗️structure-and-members/🦀️.rs
+@@ -321,7 +321,7 @@ fn assess_member(annex: AnnexChoice, params: &AnnexParams, m: &TimberMember, pro
+     let a = area_m2(m);
+     let wsec = w_m3(m);
+     let (h_mm, b_mm) = (m.h_m * 1000.0, m.b_m * 1000.0);
+-    let ((kh_b, kh_t), size_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (size_factor_kh(props.product, props.rho_k, h_mm, 0.12), size_factor_kh(props.product, props.rho_k, if props.product == TimberProduct::Solid { h_mm.max(b_mm) } else { b_mm }, 0.12)));
++    let ((kh_b, kh_t), size_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (size_factor_kh(props.product, props.rho_k, h_mm, default_size_exponent(props.product)), size_factor_kh(props.product, props.rho_k, if props.product == TimberProduct::Solid { h_mm.max(b_mm) } else { b_mm }, default_size_exponent(props.product))));
+     let m_crit = effective_m_crit_nm(m, props.e_0_05);
+     let kcrit = kcrit_factor(lambda_rel_m(wsec, props.f_m_k, m_crit));
+     let km = 0.7;
+@@ -408,14 +408,15 @@ fn assess_member(annex: AnnexChoice, params: &AnnexParams, m: &TimberMember, pro
+     }
+ 
+     if annex == AnnexChoice::De && m.notch_depth_m > 0.0 {
++        let ((depth, distance), notch_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (notch_na_min_ratio(), notch_na_max_distance_ratio()));
+         out.push(assessed(
+             head("notch-na", "6.5.2", "notchDepthM", "Notch depth (NA-DE)", "Ausklinkungstiefe (NA-DE)"),
+-            Quantity::new(QuantityKind::Dimensionless, 0.5),
++            Quantity::new(QuantityKind::Dimensionless, depth),
+             Quantity::new(QuantityKind::Dimensionless, alpha_n),
+-            loc(&format!("h_ef/h={alpha_n:.2} ≥ 0.5 required; x/h={:.2} ≤ 0.4 recommended.", m.notch_distance_m / m.h_m), &format!("h_ef/h={alpha_n:.2} ≥ 0,5 erforderlich; x/h={:.2} ≤ 0,4 empfohlen.", m.notch_distance_m / m.h_m)),
++            loc(&format!("h_ef/h={alpha_n:.2} ≥ {depth} required; x/h={:.2} ≤ {distance} recommended.", m.notch_distance_m / m.h_m), &format!("h_ef/h={alpha_n:.2} ≥ {} erforderlich; x/h={:.2} ≤ {} empfohlen.", decimal_comma(depth), m.notch_distance_m / m.h_m, decimal_comma(distance))),
+             DEPTH_LEVERS,
+         )
+-        .coded(NOTCH_NA_BASIS));
++        .citing(&notch_reads));
+     }
+ 
+     if m.fire_duration_s > 0.0 {
+@@ -470,7 +471,8 @@ fn assess_floor(annex: AnnexChoice, m: &TimberMember, props: &TimberProperties,
+     let w_unit = unit_point_deflection(1000.0, l, l, ei_l, ei_b);
+     let (f1_lim, f1_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| semio_s_plugin_norm_compliance::ndp_number("ndp.en1995.floor.f1-limit", annex));
+     let (a_lim, a_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| semio_s_plugin_norm_compliance::ndp_number("ndp.en1995.floor.a-limit", annex));
+-    let zeta = if m.damping_xi > 0.0 { m.damping_xi } else { 0.01 };
++    let ((base, damping), velocity_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(velocity_base);
++    let zeta = if m.damping_xi > 0.0 { m.damping_xi } else { damping };
+     let head = |kind: &str, leaf: &str, en: &str, de_t: &str| Head {
+         id: format!("en1995.7.3.{kind}.{}", m.id),
+         part: "EN 1995-1-1",
+@@ -503,15 +505,15 @@ fn assess_floor(annex: AnnexChoice, m: &TimberMember, props: &TimberProperties,
+     let (from, from_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| semio_s_plugin_norm_compliance::ndp_number("ndp.en1995.floor.f1-limit", AnnexChoice::En));
+     if f1 >= from {
+         let (v, n40) = velocity_response(f1, l, l, mass, ei_l, ei_b);
+-        let lim = 100.0_f64.powf(f1 * zeta - 1.0);
++        let lim = base.powf(f1 * zeta - 1.0);
+         out.push(assessed(
+             head("velocity", "massKgPerM2", "Floor unit-impulse velocity", "Einheitsimpuls-Geschwindigkeit Decke"),
+             Quantity::new(QuantityKind::Dimensionless, v * 1e3),
+             Quantity::new(QuantityKind::Dimensionless, lim * 1e3),
+-            loc(&format!("v={v:.5} m/(N·s²) (n₄₀={n40:.2}) vs b^(f₁ζ−1)={lim:.5} (b=100, ζ={zeta:.3}); {note}"), &format!("v={v:.5} m/(N·s²) (n₄₀={n40:.2}) gegen b^(f₁ζ−1)={lim:.5} (b=100, ζ={zeta:.3}); {note}")),
++            loc(&format!("v={v:.5} m/(N·s²) (n₄₀={n40:.2}) vs b^(f₁ζ−1)={lim:.5} (b={base}, ζ={zeta:.3}); {note}"), &format!("v={v:.5} m/(N·s²) (n₄₀={n40:.2}) gegen b^(f₁ζ−1)={lim:.5} (b={base}, ζ={zeta:.3}); {note}")),
+             MASS_LEVERS,
+         )
+-        .coded(VELOCITY_BASIS)
++        .citing(&velocity_reads)
+         .citing(material)
+         .citing(&from_reads));
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧰️assessment-vocabulary/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧰️assessment-vocabulary/🦀️.rs
+index 943da2b..94b6af4 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧰️assessment-vocabulary/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧰️assessment-vocabulary/🦀️.rs
+@@ -20,8 +20,6 @@ pub(super) struct Assessed<T: 'static> {
+     pub(super) id: String,
+     pub(super) utilization: f64,
+     builder: CheckBuilder,
+-    explanation: LocalizedCopy,
+-    basis: Basis,
+     ndps: Vec<&'static str>,
+     pub(super) levers: &'static [Lever<T>],
+ }
+@@ -131,14 +129,15 @@ pub(super) fn assessed<T>(head: Head, computed: Quantity, limit: Quantity, expla
+     let builder = CheckResult::assess(head.id.clone(), head.part, head.clause, head.subject, head.title)
+         .remedies_attached_by("finish")
+         .utilization(computed, limit)
+-        .annex(head.annex);
+-    Assessed { id: head.id, utilization, builder, explanation, basis: Basis::Registry, ndps: Vec::new(), levers }
++        .annex(head.annex)
++        .explanation(explanation);
++    Assessed { id: head.id, utilization, builder, ndps: Vec::new(), levers }
+ }
+ 
+ /// ℹ️ A value of the member that no clause limits: information without a utilisation and without a limit.
+ pub(super) fn stated<T>(head: Head, value: Quantity, explanation: LocalizedCopy) -> Assessed<T> {
+-    let builder = CheckResult::assess(head.id.clone(), head.part, head.clause, head.subject, head.title).informative(value).annex(head.annex);
+-    Assessed { id: head.id, utilization: 0.0, builder, explanation, basis: Basis::Registry, ndps: Vec::new(), levers: &[] }
++    let builder = CheckResult::assess(head.id.clone(), head.part, head.clause, head.subject, head.title).informative(value).annex(head.annex).explanation(explanation);
++    Assessed { id: head.id, utilization: 0.0, builder, ndps: Vec::new(), levers: &[] }
+ }
+ 
+ impl<T: 'static> Assessed<T> {
+@@ -147,12 +146,6 @@ impl<T: 'static> Assessed<T> {
+         self.ndps.extend(reads);
+         self
+     }
+-
+-    /// 🔢️ This check on [`Basis::coded`].
+-    pub(super) fn coded(mut self, (en, de): (&str, &str)) -> Self {
+-        self.basis = Basis::coded(en, de);
+-        self
+-    }
+ }
+ 
+ impl<T: 'static> Assessed<T> {
+@@ -237,7 +230,7 @@ pub(super) fn finish<T: Clone>(item: &T, checks: Vec<Assessed<T>>, subject: fn(&
+     checks
+         .into_iter()
+         .map(|check| {
+-            let mut builder = check.basis.judged(check.builder, check.utilization).explanation(check.basis.said(&check.explanation));
++            let mut builder = check.builder;
+             if check.utilization > 1.0 {
+                 let mut solved = 0usize;
+                 for lever in check.levers {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+index eb4d514..15dc1c8 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -2074,7 +2074,7 @@ fn the_entity_curves_of_the_tapers_and_cutouts_match_hand_values_and_the_numpy_o
+     assert!(compared >= 19, "only {compared} values compared");
+     assert!((notch_ft90(1.0, 0.9) - 0.0364).abs() < 1e-12 && (notch_ft90(1.0, 0.75) - 0.203_125).abs() < 1e-12, "F_t,90,d / V_d = 1.3 (3·0.1² − 2·0.1³) and 1.3 (3·0.25² − 2·0.25³)");
+     assert!((apex_kr(3000.0, 33.0) - (0.76 + 0.001 * 3000.0 / 33.0)).abs() < 1e-12 && apex_kr(7920.0, 33.0) == 1.0, "k_r is 1 from r_in / t = 240");
+-    assert!(HOLE_LIMIT_RATIO == 0.15 && NOTCH_NA_MIN_RATIO == 0.5);
++    assert_eq!((hole_limit_ratio(), notch_na_min_ratio(), notch_na_max_distance_ratio()), (0.15, 0.5, 0.4));
+ }
+ 
+ #[test]
+@@ -2701,7 +2701,7 @@ fn fatigue_without_entered_s_n_parameters_rests_on_the_registered_assumption_and
+         check(&report_of(&document), "en1995.2.a.fatigue.bridge-G1").clone()
+     };
+     let (entered, assumed) = (fatigue(15.0, 4.0, 1.0), fatigue(0.0, 0.0, 1.0));
+-    assert_eq!((entered.status, assumed.status), (CheckStatus::UnverifiedBasis, CheckStatus::UnverifiedBasis), "the Miner limit and the crowd share have no registry row");
++    assert_eq!((entered.status, assumed.status), (CheckStatus::UnverifiedBasis, CheckStatus::UnverifiedBasis), "the rows of the Miner limit and the crowd share are unverified");
+     assert_eq!(entered.utilization, assumed.utilization);
+     for row in ["ndp.en1995.fatigue.sn-a", "ndp.en1995.fatigue.sn-b"] {
+         assert!(assumed.ndps().iter().any(|id| id == row) && !entered.ndps().iter().any(|id| id == row), "{row}");
+@@ -2720,7 +2720,7 @@ fn outcome_of(entry: &str, case: &Case, key: &str) -> semio_s_plugin_norm_compli
+ }
+ 
+ #[test]
+-fn a_check_whose_number_stands_in_the_code_only_never_passes_and_still_fails() {
++fn a_check_on_an_unverified_registry_row_never_passes_still_fails_and_names_the_row() {
+     let case = |numbers: &[(&str, f64)]| numbers.iter().fold(Case::new("coded", AnnexChoice::En), |case, (key, value)| case.with_n(key, *value));
+     let bolt = |a1: f64| case(&[("d", 12.0), ("alpha_deg", 0.0), ("a1", a1)]).with_s("kind", "bolt");
+     let floor = |mass: f64| case(&[("span_m", 4.5), ("width_m", 4.0), ("ei_l", 12.5e6), ("ei_b", 1e6), ("mass_kg_m2", mass), ("zeta", 0.02)]);
+@@ -2729,19 +2729,19 @@ fn a_check_whose_number_stands_in_the_code_only_never_passes_and_still_fails() {
+     let board = |minutes: f64| case(&[("n_layers", 1.0), ("h1", 18.0), ("t_req", minutes)]).with_s("kind1", "gypsum_f");
+     let blocks = |cycles: f64| case(&[("sn_a", 12.0), ("sn_b", 4.0), ("ds1", 1.0), ("n1", cycles)]);
+     let wall = |force: f64| case(&[("f_f_rd", 1000.0), ("b_i", 1200.0), ("h", 2400.0), ("s", 75.0), ("f_v_ed", force)]);
+-    for (entry, key, small, large) in [
+-        ("T-74", "a1", bolt(100.0), bolt(20.0)),
+-        ("T-65", "velocity", floor(150.0), floor(150.0).with_n("b_vel", 1e9)),
+-        ("T-104", "connection_fire", fire(100.0), fire(1e6)),
+-        ("T-104", "edge_distance_fire", edge(200.0), edge(10.0)),
+-        ("T-105", "separating_function", board(1.0), board(1e4)),
+-        ("T-121", "miner", blocks(1.0), blocks(1e15)),
+-        ("T-94", "racking", wall(1.0), wall(1e9)),
++    for (entry, key, row, small, large) in [
++        ("T-74", "a1", "spacing.bolt.a1-base", bolt(100.0), bolt(20.0)),
++        ("T-65", "velocity", "floor.velocity-b", floor(150.0), floor(150.0).with_n("b_vel", 1e9)),
++        ("T-104", "connection_fire", "fire.connection-k-fi.timber", fire(100.0), fire(1e6)),
++        ("T-104", "edge_distance_fire", "fire.k-flux", edge(200.0), edge(10.0)),
++        ("T-105", "separating_function", "fire.cladding-slope", board(1.0), board(1e4)),
++        ("T-121", "miner", "fatigue.miner-limit", blocks(1.0), blocks(1e15)),
++        ("T-94", "racking", "racking.b0-divisor", wall(1.0), wall(1e9)),
+     ] {
+         let (open, failed) = (outcome_of(entry, &small, key), outcome_of(entry, &large, key));
+         assert!(open.utilization <= 1.0 && failed.utilization > 1.0, "{entry} {key}: {} {}", open.utilization, failed.utilization);
+         assert_eq!((open.status, failed.status), (CheckStatus::UnverifiedBasis, CheckStatus::Fail), "{entry} {key}");
+-        assert!(open.explanation.en.contains("no registry row yet") && open.explanation.de.contains("kein Registereintrag"), "{entry} {key}: {:?}", open.explanation);
++        assert!(open.ndps().iter().any(|id| *id == format!("ndp.en1995.{row}")), "{entry} {key}: {:?}", open.ndps());
+     }
+     let bridge = report_of(&En1995Snapshot::compliant_bridge());
+     for id in ["en1995.2.a.fatigue.", "en1995.2.b.avert.", "en1995.2.b.ahor.", "en1995.2.sls.deflection."] {

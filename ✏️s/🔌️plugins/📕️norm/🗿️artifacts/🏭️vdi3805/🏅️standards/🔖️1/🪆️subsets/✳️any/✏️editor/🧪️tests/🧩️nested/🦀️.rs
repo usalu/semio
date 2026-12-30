@@ -22,7 +22,7 @@ fn a_nested_heat_exponent_edit_recomputes_the_real_radiator_check_without_mutati
     let check_before = before.checks.iter().find(|check| check.id == law["checkId"].as_str().expect("check id")).expect("original exponent check");
     assert_eq!(check_before.computed.value, number("valueBefore"));
     assert!((check_before.utilization - number("numeratorBefore") / number("denominator")).abs() < 1e-12);
-    assert_eq!(check_before.status, CheckStatus::Pass);
+    assert_eq!(check_before.status, CheckStatus::UnverifiedBasis);
     let operations = resolve_edit(&document, &NormEdit::SetField {
         path: law["path"].as_str().expect("path").into(),
         value: DslValue::float(number("value")),
@@ -41,7 +41,7 @@ fn a_nested_heat_exponent_edit_recomputes_the_real_radiator_check_without_mutati
     let check_after = after.checks.iter().find(|check| check.id == law["checkId"].as_str().expect("check id")).expect("changed exponent check");
     assert_eq!(check_after.computed.value, number("value"));
     assert!((check_after.utilization - number("numeratorAfter") / number("denominator")).abs() < 1e-12);
-    assert_eq!(check_after.status, CheckStatus::Pass);
+    assert_eq!(check_after.status, CheckStatus::UnverifiedBasis);
 }
 
 #[test]
@@ -62,8 +62,8 @@ fn a_rendered_product_row_removes_its_owned_identity_without_mutating_the_origin
     assert!(messages.is_empty(), "typed removal diagnostics: {messages:?}");
     let mut expected = original.clone();
     expected.pointer_mut(&pointer).and_then(serde_json::Value::as_array_mut).expect("independent collection").remove(0);
-    expected.pointer_mut("/index/entries").and_then(serde_json::Value::as_array_mut).expect("derived index").retain(|entry| entry["productId"] != id);
     assert_eq!(serde_json::to_value(&changed).expect("changed document"), expected);
+    assert!(changed.index().entries.iter().all(|entry| entry.product_id != id), "the derived index drops the removed product");
     assert_eq!(serde_json::to_value(&document).expect("unchanged original"), original);
 }
 

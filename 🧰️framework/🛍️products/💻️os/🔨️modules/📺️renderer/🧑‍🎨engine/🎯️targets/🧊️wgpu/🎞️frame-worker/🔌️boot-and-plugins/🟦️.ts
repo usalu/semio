@@ -2,7 +2,7 @@ import { publishLazyPrepared } from "../🧩️lazy-install/🟦️.ts";
 import { fetchPackageDescriptor, onDemandStatusLabel, openExampleAfterActivation, PlaygroundBootPlanner, pluginGraphErrorMessage } from "@semio-tech/framework";
 import { loadPluginModule, preparePluginModule } from "../../🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts";
 import { admittedHubSourceSuppressed, manualPluginSuppression, setHubPluginGenerationAvailable, setHubPluginDiscoveryAvailable, setBrowserExtensionStoreConfigured } from "../🧵️state/🟦️.ts";
-import { pluginHandleForBridge } from "../../🐚️plugin-bridge/🟦️.ts";
+import { framePluginBridge as pluginHandleForBridge } from "../📤️segmented-download/bridge.ts";
 import { declaredStep, driveChunks, macrotask, monitoredSuspension, ownedStep, post, progress } from "../⏱️steps-and-reporting/🟦️.ts";
 import { admittedPluginModules, hubPluginOwnerAuthority, bindings, bootAbort, closed, closing, consumedTopics, diagnosticsStamp, explicitPluginModules, frameTurns, frameTurnTasks, lifecycle, onDemandActivator, onDemandModules, originalFrameSource, runtime, scope, setBindings, setOnDemandActivator, setBootDeclarationsOpen, setExplicitPluginModules, setFrameInput, setFrameTurns, setFrameTurnTasks, setInteractiveJobs, setLifecycle, setOriginalFrameSource, setRuntime, setWorkerCatalog, suspensionLedger, typedMediaPlugins, workerCatalog } from "../🧵️state/🟦️.ts";
 import type { BrowserRendererBootStep, RendererBindings } from "../🧬️bindings-types/🟦️.ts";

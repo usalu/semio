@@ -2,6 +2,7 @@
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}; the mesh style palette, the instance celebration store, the mesh parsing and residency, the mesh geometry and appearance and the GLB bounds and styling live in its child folders, and every importer names the owner of the item it uses.
  */
+import { applyWorldMaterialOpacityV1 } from "./🌫️instance-opacity/🟦️.ts";
 
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ComponentProps } from "../../⚛️react-port/🟦️.ts";
@@ -282,7 +283,7 @@ export function PaintTexturedMesh({
   readonly children?: React.ReactNode;
 } & ComponentProps<"mesh">) {
   const flat = flatShading || geometry.userData.world3dFlat === true;
-  const orientationMaterial = useMemo(() => (orientation ? worldFaceOrientationMaterialV1() : null), [orientation]);
+  const orientationMaterial = useMemo(() => (orientation ? applyWorldMaterialOpacityV1(worldFaceOrientationMaterialV1(), style.opacity) : null), [orientation, style.opacity]);
   useEffect(() => () => orientationMaterial?.dispose(), [orientationMaterial]);
   const paintMap = textureBase64 ? useLoader(TextureLoader, paintTextureUrl(textureBase64)) : null;
   const invalidate=useThree(state=>state.invalidate);
@@ -294,6 +295,8 @@ export function PaintTexturedMesh({
   const authored = Boolean(appearance && !appearance.closed && appearance.materials.length > 0) && !provisional && !celebrating;
   const replaced = provisional || celebrating;
   const override = !replaced && viewShading && viewShading !== "material" && viewShading !== "overlay" ? worldShadingMaterial(renderer, viewShading, flat) : null;
+  const overrideMaterial = useMemo(() => override && style.opacity < 1 ? applyWorldMaterialOpacityV1(override.clone(), style.opacity) : override, [override, style.opacity]);
+  useEffect(() => () => { if (overrideMaterial && overrideMaterial !== override) overrideMaterial.dispose(); }, [overrideMaterial, override]);
   const overlayTint = override && !orientationMaterial ? WORLD_SELECTION_TINTS[styleKind] : undefined;
   const bindMorphs = useCallback((mesh: Mesh | null) => {
     if (mesh?.geometry.morphAttributes.position && mesh.morphTargetInfluences?.length !== mesh.geometry.morphAttributes.position.length) mesh.updateMorphTargets();
@@ -307,8 +310,8 @@ export function PaintTexturedMesh({
   const surface = useMemo(() => {
     if (orientation || celebrating || override) return null;
     if (authored) {
-      if (!tinted) return { material: appearance!.materials, owned: [] };
-      const copies = appearance!.materials.map((source) => applyWorldSurfaceTint(worldSurfaceCopy(source as MeshStandardMaterial), "uniform"));
+      if (!tinted && style.opacity === 1) return { material: appearance!.materials, owned: [] };
+      const copies = appearance!.materials.map((source) => applyWorldMaterialOpacityV1(applyWorldSurfaceTint(worldSurfaceCopy(source as MeshStandardMaterial), "uniform"), style.opacity));
       return { material: copies, owned: copies };
     }
     const base = applyWorldSurfaceTint(new MeshStandardMaterial({ ...WORLD_SURFACE_DEPTH_OFFSET, color, vertexColors, map: paintMap, side: DoubleSide, flatShading: flat === true, metalness: 0, roughness: 1, emissive, emissiveIntensity: provisional ? style.emissiveIntensity : 0, transparent: style.opacity < 1, opacity: style.opacity, depthWrite: !seeThrough }), "uniform");
@@ -325,7 +328,7 @@ export function PaintTexturedMesh({
   });
   return (
     <mesh ref={bindMorphs} geometry={geometry} userData={WORLD_SOLID_MESH_USER_DATA} castShadow={!seeThrough && worldShadowCastsV1(geometry)} receiveShadow {...(geometry.userData.world3dBlended === true ? WORLD_BLENDED_SHADOW_HOOKS : {})} {...meshProps}>
-      {orientationMaterial ? <primitive object={orientationMaterial} attach="material" dispose={null} /> : override ? <primitive object={override} attach="material" dispose={null} /> : surface ? <primitive object={surface.material} attach="material" dispose={null} /> : <CelebratingConicMaterial opacity={style.opacity} />}
+      {orientationMaterial ? <primitive object={orientationMaterial} attach="material" dispose={null} /> : overrideMaterial ? <primitive object={overrideMaterial} attach="material" dispose={null} /> : surface ? <primitive object={surface.material} attach="material" dispose={null} /> : <CelebratingConicMaterial opacity={style.opacity} />}
       {overlayTint !== undefined ? (
         <mesh ref={bindMorphs} geometry={geometry} raycast={() => null} renderOrder={1}>
           <meshBasicMaterial color={style.lineColor} transparent opacity={overlayTint} side={DoubleSide} depthWrite={false} polygonOffset polygonOffsetFactor={-1} />

@@ -1,3 +1,4 @@
+import {gitQuietEnvironmentV1} from "../../../../../../🔨️modules/🏃️process/🧰️tools/🌿️git/🔕️monitor/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {existsSync,readFileSync,realpathSync,statSync} from "node:fs";
 import {dirname,isAbsolute,posix as unix,relative,resolve,sep} from "node:path";
@@ -207,7 +208,7 @@ export function testFileNativeExtensionV1(file:string,rules:Pick<TestFilePolicyV
 /** 🧩️ The crates whose sources include `file` through `#[path = "…"]` (their nearest manifest names the crate), found with `git grep` on the last two path segments; empty when the checkout is no git work tree or nothing includes it. @see https://git-scm.com/docs/git-grep */
 export function testFileIncludingCratesV1(root:string,file:string):readonly string[]{
  const base=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT??root,read=(path:string):string|null=>{try{return readFileSync(resolve(base,path),"utf8");}catch{return null;}};
- const tail=file.split("/").slice(-2).join("/"),found=spawnSync("git",["-C",base,"grep","-l","-F","-e",tail,"--","*.rs"],{encoding:"utf8",timeout:30000});
+ const tail=file.split("/").slice(-2).join("/"),found=spawnSync("git",["-C",base,"grep","-l","-F","-e",tail,"--","*.rs"],{encoding:"utf8",env:gitQuietEnvironmentV1(process.env),timeout:30000});
  if(found.status!==0||typeof found.stdout!=="string")return [];
  const crates=new Set<string>();
  for(const includer of found.stdout.split("\n").filter(line=>line!==""&&line!==file)){

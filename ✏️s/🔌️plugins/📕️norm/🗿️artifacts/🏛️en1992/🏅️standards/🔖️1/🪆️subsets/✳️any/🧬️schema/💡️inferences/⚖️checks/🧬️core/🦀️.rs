@@ -17,6 +17,9 @@ pub fn ndp(annex: AnnexChoice, id: &str) -> f64 {
     semio_s_plugin_norm_compliance::ndp_number(id, annex)
 }
 
+#[path = "../⏱️effort/🦀️.rs"]
+pub mod effort;
+
 #[path = "../📇️catalogue/🦀️.rs"]
 pub mod catalogue;
 pub use catalogue::*;

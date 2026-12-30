@@ -13,7 +13,7 @@ fn measured_coupon_requires_evidence_and_checks_boundary() {
     case.values.numbers.insert("material_area".into(), 2.0);
     case.values.numbers.insert("material_flow".into(), 0.2);
     assert_eq!(evaluate_case::<Din4108Cases>(&case, AnnexChoice::De).last().unwrap().status, CheckStatus::Info);
-    for (flow, status) in [(0.2, CheckStatus::Info), (0.2002, CheckStatus::Warning), (0.0, CheckStatus::Info), (f64::NAN, CheckStatus::UnverifiedBasis), (-1.0, CheckStatus::UnverifiedBasis)] {
+    for (flow, status) in [(0.2, CheckStatus::Info), (0.2002, CheckStatus::Warning), (0.0, CheckStatus::Info), (f64::NAN, CheckStatus::Fail), (-1.0, CheckStatus::Fail)] {
         case.values.numbers.insert("material_flow".into(), flow);
         assert_eq!(evaluate_case::<Din4108Cases>(&case, AnnexChoice::De).last().unwrap().status, status);
     }
@@ -28,7 +28,7 @@ fn measured_coupon_requires_evidence_and_checks_boundary() {
         for (key, value) in ["material_flow", "material_area", "material_pressure"].into_iter().zip(&fields) {
             case.values.numbers.insert(key.into(), value.parse().unwrap());
         }
-        let expected = match fields[3] { "pass" => CheckStatus::Info, "fail" => CheckStatus::Warning, _ => CheckStatus::UnverifiedBasis };
+        let expected = match fields[3] { "pass" => CheckStatus::Info, "fail" => CheckStatus::Warning, "refused" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
         assert_eq!(evaluate_case::<Din4108Cases>(&case, AnnexChoice::De).last().unwrap().status, expected, "{line}");
     }
 }

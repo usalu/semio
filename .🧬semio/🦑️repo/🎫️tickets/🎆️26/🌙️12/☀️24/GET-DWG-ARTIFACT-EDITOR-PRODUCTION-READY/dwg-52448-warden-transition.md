@@ -1,0 +1,3 @@
+# 52448 warden transition
+
+The ordinary CAD pass reported intermittent `frozen` samples at 27.0–27.5 min. At 28.0 min it recorded one admitted wait with `selected-gates physical=0 warden=1 swap=0`. Subsequent samples resumed from 796 to 812 processed units by 29.0 min, one running, 55% aggregate CPU; no terminal error was shown in that tail. Fresh read-only capacity status reported warden guard/enforce, trigger pressure and no suspended entries. It does not expose a matching live rustc identity in the sampled process tree. The last explicit `Compiling` line observed was DWG snapshot objects tables, but this alone does not establish that it remained the active package. No signal, policy or reservation was changed.

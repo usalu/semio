@@ -1,0 +1,7 @@
+# Release storage recheck
+
+Read-only recheck on 2026-12-29: no newly supported compiler placement or safely eligible ≥2 GiB candidate was established. The prior [placement audit](📓️release-placement-audit.md) and [cut-state audit](📓️cut-state-disk-audit.md) still govern: the shared NFS store is a coordination/content store, not a supported compiler placement; cut-state lacks an admitted custody and pin plan. Do not infer reclaim from APFS allocated blocks.
+
+The managed unit-lane registry at /Volumes/SemioBuild/state/b/r/m/u/l currently contains only p27d234, a semio-hub-nest-component release lane. Its state is changing while work runs, and neither its supersession nor ownership was established. It is not a Remodel cleanup candidate. The earlier exact-lane operator requires an identified inactive, superseded lane and its own eligible plan; no GC was run. The .rb directory contains separate serving, snapshot, and work roots; directory age does not establish a retirement contract or physical reclaim.
+
+At the check, df -k reported 9,006,332 KiB available for both the workspace and /Volumes/SemioBuild, confirming they share the APFS free-space pool. The shared storage plan in 🗑️generated/78-storage-reclaim-plan.log reports no retired source-cut products, and leaves multiple collector areas for later bounded passes; it does not prove a specific ≥2 GiB deletion. Ongoing writes make this a point-in-time figure. No cleanup, mount change, config change, release or heavyweight build was performed.

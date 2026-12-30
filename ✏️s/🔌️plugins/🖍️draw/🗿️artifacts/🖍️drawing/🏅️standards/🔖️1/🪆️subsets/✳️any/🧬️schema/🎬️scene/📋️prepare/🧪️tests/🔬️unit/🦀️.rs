@@ -330,3 +330,125 @@ fn exports_at_other_scales_are_the_same_drawing(){
   }
  }
 }
+
+#[test]
+fn preparation_reuses_natural_picture_pages_across_screen_tiers_and_whole(){
+ use semio_s_artifact_draw_drawing_scene::picture::PicturePixels;
+ let cases:Value=serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();
+ let row=cases.as_array().unwrap().iter().find(|row|row["name"]=="shared asset geometry").unwrap();
+ let doc:DrawingSnapshot=serde_json::from_value(row["document"].clone()).unwrap();let mut wallet=scene_test_work();let mut plans=Vec::new();
+ for pictures in [PicturePixels::Screen,PicturePixels::ScreenSide(3072),PicturePixels::Whole]{
+  let mut requested=limits(&row["limits"]);requested.pictures=pictures;let mut job=DocumentSceneJob::new(&doc,requested).unwrap();
+  let plan=finish(&mut job,4096,&mut wallet);let(mut close,extra)=job.into_retirement();assert!(extra.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,4096);plans.push(plan);
+ }
+ assert!(Arc::ptr_eq(&plans[0].assets[0].image,&plans[1].assets[0].image));
+ assert!(Arc::ptr_eq(&plans[0].assets[0].image,&plans[2].assets[0].image));
+ let mut constrained=limits(&row["limits"]);constrained.pictures=PicturePixels::ScreenSide(3072);constrained.max_source_bytes=3;
+ let mut refused=DocumentSceneJob::new(&doc,constrained).unwrap();let _=scene_failure!(refused,4096,wallet);
+ let(mut close,extra)=refused.into_retirement();assert!(extra.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,4096);
+ for plan in plans{wallet.close_owned(plan);}
+}
+
+#[test]
+fn refinement_budget_credits_only_the_same_ordinal_id_and_page(){
+ use semio_s_artifact_draw_drawing_scene::picture::PicturePixels;
+ let cases:Value=serde_json::from_str(include_str!("../🔣️refinement.json")).unwrap();
+ let input:Value=serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();
+ let row=input.as_array().unwrap().iter().find(|row|row["name"]=="shared asset geometry").unwrap();
+ let doc:DrawingSnapshot=serde_json::from_value(row["document"].clone()).unwrap();let mut wallet=scene_test_work();
+ let mut baseline_job=DocumentSceneJob::new(&doc,limits(&row["limits"])).unwrap();let baseline=finish(&mut baseline_job,4096,&mut wallet);
+ let(mut closed,extra)=baseline_job.into_retirement();assert!(extra.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(closed,wallet,4096);
+ for case in cases.as_array().unwrap(){
+  let mut borrowed=baseline.assets.clone();match case["mode"].as_str().unwrap(){
+   "id"=>borrowed[0].id.push('!'),
+   "page"=>{let old=&borrowed[0].image;let copy=semio_framework_pixels::PagedRaster{width:old.width,height:old.height,samples:(0..old.samples.len()).map(|i|*old.samples.get(i).unwrap()).collect()};borrowed[0].image=Arc::new(copy);},
+   "ordinal"=>borrowed.clear(),_=>{}
+  }
+  let mut requested=limits(&row["limits"]);requested.pictures=PicturePixels::ScreenSide(3072);requested.max_source_bytes=case["absolute"].as_u64().unwrap() as usize;
+  let additional=case["additional"].as_u64().unwrap() as usize;let mut job=DocumentSceneJob::new(&doc,requested).unwrap();let mut success=false;let mut failure=false;
+  for _ in 0..100000{let result=wallet.turn_effect(4096,|work,effect|job.cursor.advance_refining(&doc,4096,work,effect,Some(RasterRefinementBudget{baseline:&borrowed,additional_bytes:additional,selection:None})));match result{Ok(progress) if progress.done=>{success=true;break},Err(_)=>{failure=true;break},_=>{}}}
+  assert_eq!(success,case["passes"].as_bool().unwrap(),"{}",case["name"]);assert_ne!(success,failure);
+  let(mut close,plan)=job.into_retirement();if let Some(plan)=plan{wallet.close_owned(plan)}semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,4096);drop(borrowed);
+ }
+ let mut changed=DocumentSceneJob::new(&doc,limits(&row["limits"])).unwrap();
+ let first=baseline.assets.clone();let second=baseline.assets.clone();
+ wallet.turn_effect(1,|work,effect|changed.cursor.advance_refining(&doc,1,work,effect,Some(RasterRefinementBudget{baseline:&first,additional_bytes:4,selection:None}))).unwrap();
+ assert!(wallet.turn_effect(1,|work,effect|changed.cursor.advance_refining(&doc,1,work,effect,Some(RasterRefinementBudget{baseline:&second,additional_bytes:4,selection:None}))).is_err());
+ assert_eq!(changed.cursor.last_turn_work(),0);assert_eq!(changed.cursor.last_turn_semantic_work(),0);
+ let(mut close,plan)=changed.into_retirement();assert!(plan.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,4096);
+ drop(first);drop(second);wallet.close_owned(baseline);
+}
+
+#[test]
+fn selected_ordinals_refine_only_their_actual_scene_assets(){
+ use semio_s_artifact_draw_drawing_scene::picture::PicturePixels;
+ let fixture:Value=serde_json::from_str(include_str!("../🔣️selection.json")).unwrap();
+ let rows:Value=serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();
+ let row=rows.as_array().unwrap().iter().find(|row|row["name"]=="shared asset geometry").unwrap();let mut input=row["document"].clone();
+ input["assets"]["shared"]=fixture["image"].clone();input["assets"]["other"]=fixture["image"].clone();input["layers"][1]["imageKey"]=json!("other");
+ let doc:DrawingSnapshot=serde_json::from_value(input).unwrap();let mut limits=limits(&row["limits"]);limits.max_source_bytes=1_000_000;limits.pictures=PicturePixels::Screen;
+ let mut wallet=scene_test_work();let mut job=DocumentSceneJob::new(&doc,limits).unwrap();let baseline=finish(&mut job,4096,&mut wallet);
+ let(mut close,extra)=job.into_retirement();assert!(extra.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,4096);
+ assert_eq!(baseline.assets.len(),2);assert!(baseline.assets.iter().all(|asset|asset.image.width==2048));
+ for case in fixture["cases"].as_array().unwrap(){
+  let selection=case["selection"].as_array().map(|ordinals|{let mut result=RasterDetailSelection::empty();for ordinal in ordinals{assert!(result.insert(ordinal.as_u64().unwrap() as usize));}result});
+  limits.pictures=PicturePixels::ScreenSide(2050);let mut job=DocumentSceneJob::new(&doc,limits).unwrap();let mut done=false;
+  for _ in 0..100000{let p=wallet.turn_effect(4096,|work,effect|job.cursor.advance_refining(&doc,4096,work,effect,Some(RasterRefinementBudget{baseline:&baseline.assets,additional_bytes:1_000_000,selection}))).unwrap();if p.done{done=true;break;}}assert!(done);
+  let(mut close,plan)=job.into_retirement();let plan=plan.unwrap();let expected:Vec<u32>=serde_json::from_value(case["expected"].clone()).unwrap();assert_eq!(plan.assets.iter().map(|asset|asset.image.width).collect::<Vec<_>>(),expected,"{}",case["name"]);
+  for (index,asset) in plan.assets.iter().enumerate(){assert!(Arc::ptr_eq(asset.picture.as_ref().unwrap(),source_plan.assets[index].picture.as_ref().unwrap()));if traced||!selection.contains(index){assert!(Arc::ptr_eq(&asset.image,&source_plan.assets[index].image));}}
+  wallet.close_owned(plan);semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,4096);
+ }
+ limits.pictures=PicturePixels::Whole;let mut whole=DocumentSceneJob::new(&doc,limits).unwrap();let none=RasterDetailSelection::empty();let mut done=false;
+ for _ in 0..100000{let p=wallet.turn_effect(4096,|work,effect|whole.cursor.advance_refining(&doc,4096,work,effect,Some(RasterRefinementBudget{baseline:&baseline.assets,additional_bytes:1_000_000,selection:Some(none)}))).unwrap();if p.done{done=true;break;}}assert!(done);
+ let(mut close,plan)=whole.into_retirement();let plan=plan.unwrap();assert!(plan.assets.iter().all(|asset|asset.image.width==2050));wallet.close_owned(plan);semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,4096);
+ let mut selection=RasterDetailSelection::empty();for ordinal in fixture["ordinals"].as_array().unwrap(){let index=ordinal.as_u64().unwrap() as usize;assert!(selection.insert(index));assert!(selection.contains(index));}
+ for ordinal in fixture["outside"].as_array().unwrap(){let index=ordinal.as_u64().unwrap() as usize;assert!(!selection.insert(index));assert!(!selection.contains(index));}
+ let mut other=RasterDetailSelection::empty();assert!(other.insert(2));assert!(!selection.covers(other));let both=selection.union(other);assert!(both.covers(selection)&&both.covers(other));
+ let mut changed=DocumentSceneJob::new(&doc,limits).unwrap();let none=RasterDetailSelection::empty();
+ wallet.turn_effect(1,|work,effect|changed.cursor.advance_refining(&doc,1,work,effect,Some(RasterRefinementBudget{baseline:&baseline.assets,additional_bytes:1_000_000,selection:Some(none)}))).unwrap();
+ assert!(wallet.turn_effect(1,|work,effect|changed.cursor.advance_refining(&doc,1,work,effect,Some(RasterRefinementBudget{baseline:&baseline.assets,additional_bytes:1_000_000,selection:Some(other)}))).is_err());
+ let(mut close,plan)=changed.into_retirement();assert!(plan.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,4096);
+ wallet.close_owned(baseline);
+}
+
+#[test]
+fn raster_only_preparation_borrows_the_exact_catalogue_without_visiting_roots(){
+ use semio_s_artifact_draw_drawing_scene::picture::{PicturePixels,ScenePicture};
+ let tiers:Value=serde_json::from_str(include_str!("../🔣️raster-reuse.json")).unwrap();
+ for row in tiers.as_array().unwrap(){
+  let picture=ScenePicture::new(row["width"].as_u64().unwrap() as u32,row["height"].as_u64().unwrap() as u32,"image/png",semio_framework_pixels::Orientation::NoTransforms,Arc::new(Vec::new()));
+  let traced=row["traced"].as_bool().unwrap();let side=|name:&str|if traced{None}else{PicturePixels::ScreenSide(row[name].as_u64().unwrap() as u32).side_for(&picture)};
+  assert_eq!(side("baseline")==side("requested"),row["same"].as_bool().unwrap(),"{}",row["name"]);
+ }
+ struct Assets<'a>(&'a DrawingSnapshot);
+ impl DrawingSceneSource for Assets<'_>{
+  fn root_count(&self)->usize{panic!("raster-only preparation counted roots")}
+  fn root(&self,_:usize)->Option<&DrawingLayerNode>{panic!("raster-only preparation visited a root")}
+  fn asset_count(&self)->usize{self.0.asset_count()}
+  fn asset_at(&self,index:usize)->Option<(&dyn Utf8Text,&semio_s_artifact_draw_drawing_model::DrawingImageAsset)>{self.0.asset_at(index)}
+  fn asset(&self,key:&str)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>{self.0.asset(key)}
+ }
+ let fixture:Value=serde_json::from_str(include_str!("../🔣️selection.json")).unwrap();let cases:Value=serde_json::from_str(include_str!("../🔣️raster-only.json")).unwrap();
+ let rows:Value=serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();
+ let row=rows.as_array().unwrap().iter().find(|row|row["name"]=="shared asset geometry").unwrap();let mut input=row["document"].clone();
+ input["assets"]["shared"]=fixture["image"].clone();input["assets"]["other"]=fixture["image"].clone();input["layers"][1]["imageKey"]=json!("other");
+ let doc:DrawingSnapshot=serde_json::from_value(input).unwrap();let source=Assets(&doc);let mut requested=limits(&row["limits"]);requested.max_source_bytes=1_000_000;requested.pictures=PicturePixels::Screen;
+ let mut wallet=scene_test_work();let mut normal=DocumentSceneJob::new(&doc,requested).unwrap();let baseline=finish(&mut normal,4096,&mut wallet);
+ let(mut closed,extra)=normal.into_retirement();assert!(extra.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(closed,wallet,4096);
+ requested.pictures=PicturePixels::Whole;let mut whole=DocumentSceneJob::new(&doc,requested).unwrap();let baseline_full=finish(&mut whole,4096,&mut wallet);
+ let(mut closed,extra)=whole.into_retirement();assert!(extra.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(closed,wallet,4096);
+ for case in cases.as_array().unwrap(){
+  requested.pictures=PicturePixels::ScreenSide(2050);let mut selection=RasterDetailSelection::empty();for ordinal in case["selection"].as_array().unwrap(){assert!(selection.insert(ordinal.as_u64().unwrap() as usize));}
+  let traced=case["traced"].as_bool().unwrap();let source_plan=if traced{&baseline_full}else{&baseline};let additional=if traced||case["selection"].as_array().unwrap().is_empty(){0}else{1_000_000};
+  let mut cursor=DocumentSceneCursor::new_rasters(&source,requested,traced,PicturePixels::Screen).unwrap();let mut done=false;
+  for _ in 0..100000{let p=wallet.turn_effect(4096,|work,effect|cursor.advance_refining(&source,4096,work,effect,Some(RasterRefinementBudget{baseline:&source_plan.assets,additional_bytes:additional,selection:Some(selection)}))).unwrap();assert_eq!(p.layers,0);if p.done{done=true;break;}}assert!(done);
+  let(mut close,plan)=cursor.into_retirement();let plan=plan.unwrap();let expected:Vec<u32>=serde_json::from_value(case["expected"].clone()).unwrap();assert!(plan.nodes.is_empty());assert_eq!(plan.assets.iter().map(|asset|asset.image.width).collect::<Vec<_>>(),expected,"{}",case["name"]);
+  wallet.close_owned(plan);semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,4096);
+ }
+ let mut missing=DocumentSceneCursor::new_rasters(&source,requested,false,PicturePixels::Screen).unwrap();
+ assert!(wallet.turn_effect(1,|work,effect|missing.advance(&source,1,work,effect)).is_err());
+ let(mut close,plan)=missing.into_retirement();assert!(plan.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,4096);
+ let mut wrong=baseline.assets.clone();wrong[0].id.push('!');let mut cursor=DocumentSceneCursor::new_rasters(&source,requested,false,PicturePixels::Screen).unwrap();let mut refused=false;
+ for _ in 0..100000{if wallet.turn_effect(4096,|work,effect|cursor.advance_refining(&source,4096,work,effect,Some(RasterRefinementBudget{baseline:&wrong,additional_bytes:1_000_000,selection:None}))).is_err(){refused=true;break;}}assert!(refused);
+ let(mut close,plan)=cursor.into_retirement();assert!(plan.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,4096);drop(wrong);wallet.close_owned(baseline_full);wallet.close_owned(baseline);
+}

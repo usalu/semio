@@ -1,0 +1,30 @@
+[
+  [
+    "semio_s_artifact_forms_forms_commands_try",
+    "editor::forms::commands::set_try_value::address_tests::generation_witness_follows_only_the_accepted_complete_answer"
+  ],
+  [
+    "semio_s_artifact_forms_forms_commands_try",
+    "editor::forms::commands::set_try_value::address_tests::single_select_generation_witness_requires_the_exact_current_option"
+  ],
+  [
+    "semio_s_artifact_forms_forms_config_tests",
+    "editor::forms::modes::blueprint::windows::try_wizard::config::tests::captured_generations_round_trip_with_an_independent_json_oracle"
+  ],
+  [
+    "semio_s_artifact_forms_forms_config_tests",
+    "editor::forms::modes::blueprint::windows::try_wizard::config::tests::coalesced_generations_follow_the_last_input_and_reset"
+  ],
+  [
+    "semio_s_artifact_forms_forms_forms",
+    "mirror::editor::forms::modes::blueprint::windows::builder::tests::ranking_preview_counts_all_options_without_projecting_them_all"
+  ],
+  [
+    "semio_s_artifact_forms_forms_tests_2",
+    "mirror::editor::forms::modes::responses::results::tests::cached_large_table_pages_saved_columns_and_keeps_off_page_sort"
+  ],
+  [
+    "semio_s_artifact_forms_forms_definition",
+    "standards::v1::subsets::any::schema::response::report::tests::staged_report_discovers_and_sorts_a_late_removed_question"
+  ]
+]

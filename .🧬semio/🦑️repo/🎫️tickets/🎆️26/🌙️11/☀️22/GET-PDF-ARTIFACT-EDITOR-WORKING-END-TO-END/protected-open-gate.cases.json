@@ -1,0 +1,392 @@
+[
+  {
+    "name": "English exact",
+    "locale": "en",
+    "verdict": [
+      {
+        "step": "en: encrypted-aes256 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "retry": true,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      {
+        "step": "en: encrypted-aes256 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "preserved": true
+        }
+      },
+      {
+        "step": "en: encrypted-rc4 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "retry": true,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      {
+        "step": "en: encrypted-rc4 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "preserved": true
+        }
+      }
+    ],
+    "expected": true
+  },
+  {
+    "name": "German exact",
+    "locale": "de",
+    "verdict": [
+      {
+        "step": "de: encrypted-aes256 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "retry": true,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      {
+        "step": "de: encrypted-aes256 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "preserved": true
+        }
+      },
+      {
+        "step": "de: encrypted-rc4 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "retry": true,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      {
+        "step": "de: encrypted-rc4 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "preserved": true
+        }
+      }
+    ],
+    "expected": true
+  },
+  {
+    "name": "other locale",
+    "locale": "de",
+    "verdict": [
+      {
+        "step": "en: encrypted-aes256 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "retry": true,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      {
+        "step": "en: encrypted-aes256 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "preserved": true
+        }
+      },
+      {
+        "step": "en: encrypted-rc4 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "retry": true,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      {
+        "step": "en: encrypted-rc4 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "preserved": true
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "reordered",
+    "locale": "en",
+    "verdict": [
+      {
+        "step": "en: encrypted-rc4 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "preserved": true
+        }
+      },
+      {
+        "step": "en: encrypted-rc4 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "retry": true,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      {
+        "step": "en: encrypted-aes256 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "preserved": true
+        }
+      },
+      {
+        "step": "en: encrypted-aes256 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "retry": true,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "cancel parsed but no preservation proof",
+    "locale": "en",
+    "verdict": [
+      {
+        "step": "en: encrypted-aes256 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "retry": true,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      {
+        "step": "en: encrypted-aes256 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf"
+        }
+      },
+      {
+        "step": "en: encrypted-rc4 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "retry": true,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      {
+        "step": "en: encrypted-rc4 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "preserved": true
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "retry parsed but no encrypted output proof",
+    "locale": "en",
+    "verdict": [
+      {
+        "step": "en: encrypted-aes256 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "retry": true,
+          "verified": null
+        }
+      },
+      {
+        "step": "en: encrypted-aes256 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "preserved": true
+        }
+      },
+      {
+        "step": "en: encrypted-rc4 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "retry": true,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      {
+        "step": "en: encrypted-rc4 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "preserved": true
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "no retry negative control",
+    "locale": "en",
+    "verdict": [
+      {
+        "step": "en: encrypted-aes256 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "retry": true,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      {
+        "step": "en: encrypted-aes256 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-aes256.pdf",
+          "preserved": true
+        }
+      },
+      {
+        "step": "en: encrypted-rc4 refuses a wrong password and opens after retry",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "retry": false,
+          "verified": {
+            "readers": [
+              "pypdf",
+              "PyMuPDF"
+            ],
+            "passwordRequired": true,
+            "pages": 1,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      {
+        "step": "en: encrypted-rc4 cancels and preserves the current document",
+        "pass": true,
+        "evidence": {
+          "source": "encrypted-rc4.pdf",
+          "preserved": true
+        }
+      }
+    ],
+    "expected": false
+  }
+]

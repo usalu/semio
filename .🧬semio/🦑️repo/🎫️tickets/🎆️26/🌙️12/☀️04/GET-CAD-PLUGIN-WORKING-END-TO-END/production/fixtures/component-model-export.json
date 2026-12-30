@@ -1,0 +1,12 @@
+{
+  "generation": "0123456789abcdef01234567",
+  "files": {
+    "🧾️receipt.json": "receipt",
+    "model.wasm": "guest"
+  },
+  "head": {
+    "version": 1,
+    "generation": "0123456789abcdef01234567",
+    "previous": []
+  }
+}

@@ -1,0 +1,15 @@
+# Draw canvas viewport and delayed input checkpoint
+
+One WasmCanvas measurement now supplies the owning Canvas2dHost overlays. It reports exact CSS width and height plus display scale after sizing and painting the mounted session. The host uses the CSS extent for its navigator and overlays, skips unchanged dimensions, and no longer observes the same pane size separately from the canvas. The measurement type is explicitly re-exported by the canvas SDK. This browser-side callback does not publish to the Draw actor.
+
+The long-press effect now follows scene availability. A Draw host that starts without a scene binds the touch menu when its canvas arrives and cancels held input when the scene disappears. The real host regression also checks that the navigator mounts after a late scene. The focused JSDOM test passed in `20261230T071400445Z-27111-a8bclr`; the canvas touch-adjacent suite passed 46/46 in `20261230T071412447Z-42116-jzm1xf`. An earlier mounted run reached the navigator but failed to observe a menu before the fix. Its test double also needed ResizeObserver.unobserve. Host memory cancelled some fork workers; the passing runs used Vitest's threaded pool. These are mounted simulations, not device tests.
+
+The fractional CSS and display-scale measurement regression failed before the callback carried values (`20261230T071111362Z-20861-wgebk5`), then passed with the WasmCanvas gesture suite, 24/24 (`20261230T071152506Z-81078-3bsfws`). TypeScript parsed the affected modules and confirmed the SDK re-export in `20261230T071555313Z-62013-rrnmrh`. This was a targeted source check, without a project-wide typecheck.
+
+The one-page selection outline now exposes the Layers and Select multiple controls when the drawing has several layers. Row activation returns focus to the list and pagination remains conditional on actual pages. The mounted outline suite passed 8/8. [One-page outline evidence](draw-outline-one-page-multiselect-dec30.md)
+
+The Draw native raster preparation hook was absent again on the shared tree in `20261230T071434942Z-68410-3r8o0o`. The reviewed hook was reapplied in `20261230T071453709Z-91707-j5xajf` and directly verified present in `20261230T071453829Z-91714-74w6wi`. The exact path has no live claimant and no recorded replica conflict. The cause of the recurring fallback is unverified. [Reconciliation evidence](draw-play-app-reconciliation-audit-dec30.md)
+
+The remaining Draw device measurement route needs a coordinated native command catalog, strict transient schema, and native publication and prepare coverage. The neutral roster and wake model cannot prove real actor behavior. [Command scope](draw-viewport-command-scope-dec30.md) [Mounted preparation contract](draw-mounted-transient-contract-dec30.md)
+
+The native and frontend producers, exact staging, browser acceptance and authorized local promotion jobs were live when checked. The frontend source witness and fresh release manifest were still absent. The Pages checkout therefore still contains the prior preview. [Release gates](draw-mobile-upgrade-delivery-checkpoint-dec30.md)

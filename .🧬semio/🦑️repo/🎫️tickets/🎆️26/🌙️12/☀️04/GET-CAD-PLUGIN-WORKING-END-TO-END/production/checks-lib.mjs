@@ -8,6 +8,44 @@ export const text = JSON.stringify;
 let browser;
 export const close = async () => browser?.isConnected() && browser.close();
 
+/** 📂️ Creates a local CAD document and waits for the documented identity and scene transition. */
+export async function createFreshCadDocument(page, { requireEmpty = false } = {}) {
+  const documents = page.locator("[data-semio-browser-documents]:visible").first();
+  const dialog = page.locator('[data-semio-documents][role="dialog"]');
+  const list = documents.locator('[data-semio-browser-document-action="list"]');
+  const active = '[data-semio-documents] [data-document-open][aria-current="true"], [data-semio-browser-documents] [data-semio-browser-document][aria-current="true"]';
+  const openList = async () => {
+    if (!await dialog.isVisible() && await list.getAttribute("aria-expanded") !== "true") await list.click();
+  };
+  const closeDialog = async () => {
+    if (!await dialog.isVisible()) return;
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await dialog.waitFor({ state: "hidden" });
+  };
+  await openList();
+  const before = await page.waitForFunction(selector => {
+    const row = document.querySelector(selector);
+    return row?.getAttribute("data-document-open") ?? row?.getAttribute("data-semio-browser-document");
+  }, active, { timeout: 15000 });
+  const previous = await before.jsonValue();
+  await before.dispose();
+  await closeDialog();
+  await documents.locator('[data-semio-browser-document-action="new"]').click();
+  await openList();
+  try {
+    const ready = await page.waitForFunction(({ active, previous, requireEmpty, shape }) => {
+      const row = document.querySelector(active);
+      const current = row?.getAttribute("data-document-open") ?? row?.getAttribute("data-semio-browser-document");
+      const scene = document.querySelector(shape)?.getAttribute("data-instances-json");
+      return Boolean(current && current !== previous && scene !== null && scene !== undefined &&
+        (!requireEmpty || JSON.parse(scene).length === 0));
+    }, { active, previous, requireEmpty, shape }, { timeout: 30000 });
+    await ready.dispose();
+  } finally {
+    await closeDialog();
+  }
+}
+
 /** A new context in the one browser, or with `kept` a new page in that context: the site's files stay cached and only the stored documents
  * are removed, which makes a case several times faster. A browser that died with the last case is started again. */
 export async function session(url, kept, contextOptions = {}) {
@@ -92,12 +130,8 @@ export async function session(url, kept, contextOptions = {}) {
   s.box = async (x, y) => { await page.keyboard.press("Shift+B"); await sleep(500); for (const [a, b] of [[x, y], [x + 55, y + 22], [x + 55, y - 40]]) await s.click(a, b); await sleep(800); };
   s.newDocument = async () => {
     const action = page.locator(`[data-semio-browser-document-action="new"]:visible`).first();
-    if (await action.count()) {
-      await Promise.all([page.waitForEvent("framenavigated", { predicate: frame => frame === page.mainFrame(), timeout: 30000 }), action.click()]);
-    } else {
-      await page.getByText("New document", { exact: true }).click();
-      await sleep(5000);
-    }
+    await action.waitFor();
+    await createFreshCadDocument(page, { requireEmpty: process.env.CAD_REQUIRE_EMPTY_NEW === "1" });
     await s.load();
   };
   s.step = () => page.evaluate(() => document.querySelector("#cad-play-shape [data-slot='window-tool-step-text']")?.innerText ?? "-");

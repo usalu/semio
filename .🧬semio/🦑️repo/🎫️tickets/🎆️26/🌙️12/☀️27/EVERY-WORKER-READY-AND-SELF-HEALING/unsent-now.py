@@ -54,7 +54,7 @@ for p,x in X.items():
 J={p:[] for p in O}
 for o in os.listdir('/Users/Shared/semio-store/v1/origins'): ev(o,lambda r:J[r['path']].append((r['hlc'],r.get('sha256'),r['operation'])) if r.get('path') in J else None)
 new=[(w,p,v,'last in journal '+(f(int(max(J[p])[0][:13]))+' '+max(J[p])[0].split('-',2)[2]+' '+max(J[p])[2] if J[p] else 'none in this time')) for p,(s,b,w,v) in O.items() if not any(e[1]==s for e in J[p])]
-old=len(O)-len(new);fresh=[x for x in new if x[0]>(time.time()-180)*1000];U=[x for x in new if x not in fresh]
+oldn=[(w,p,s,v) for p,(s,b,w,v) in O.items() if any(e[1]==s for e in J[p])];old=len(O)-len(new);fresh=[x for x in new if x[0]>(time.time()-180)*1000];U=[x for x in new if x not in fresh]
 Z=H+f"{m}-unpublished-now{time.strftime('%H%M')}-2026-12-29/";os.makedirs(Z+'tree',exist_ok=True)
 with open(Z+'manifest.tsv','w') as M:
     M.write('path\tsha256\tbytes\tmtime_ms\tsha256_live\tclass\tstate\n')
@@ -63,3 +63,4 @@ with open(Z+'manifest.tsv','w') as M:
 print(time.strftime('%H:%M:%S'),m,len(asked),'folders,',nf,'files,',len(C),'compared; NOWHERE ELSE',len(U),'; written in the last 3 min',len(fresh),'; an older text the journal knows',old,'; above 1 MB',len(big),'; refused',sum(x is None for x in X.values()),';',round(time.time()-t0),'s')
 for w,p,v,j in sorted(U)[-40:]: print('  ',f(w),'live '+('has none' if v=='-' else 'other'),'|',j,'|',p[-120:])
 for p in big[:5]: print('   >1MB',f(C[p][1]),p[-100:])
+for w,p,s,v in sorted(oldn)[-25:]: print('   older text kept:',f(w),s[:8],'live',v[:8],'| last in journal',f(int(max(J[p])[0][:13])),max(J[p])[0].split('-',2)[2],(max(J[p])[1] or 'delete')[:8],'|',p[-110:])

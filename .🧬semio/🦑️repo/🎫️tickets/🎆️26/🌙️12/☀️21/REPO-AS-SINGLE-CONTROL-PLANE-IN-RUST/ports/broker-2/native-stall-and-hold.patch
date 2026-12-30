@@ -1,0 +1,393 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs	2026-12-22 11:42:13
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs	2026-12-22 11:42:13
+@@ -89,14 +89,14 @@
+     if fleet.is_none() || largest.0 >= need { Verdict::BeyondHost { holdable_megabytes: holdable, largest_megabytes: largest.0, largest_origin: largest.1 } } else { Verdict::Refused { largest_megabytes: largest.0, largest_origin: largest.1 } }
+ }
+ 
+-/// ⏱️ The authored numbers of growth: how long a unit waits for its grant, how often it says so and how many rounds it asks.
++/// ⏱️ The authored numbers of growth: how long a unit waits for its grant, how often it says so, how many rounds it asks and how long a unit whose growth timed out is held.
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+-pub struct Policy { pub wait: Duration, pub retry_wait: Duration, pub overhead_wait: Duration, pub progress: Duration, pub grace: Duration, pub rounds: u32 }
++pub struct Policy { pub wait: Duration, pub retry_wait: Duration, pub overhead_wait: Duration, pub progress: Duration, pub grace: Duration, pub rounds: u32, pub hold: Duration }
+ 
+ impl Default for Policy {
+     fn default() -> Self {
+         let time = |name: &str| Duration::from_millis(constant(name));
+-        Self { wait: time("waitMilliseconds"), retry_wait: time("retryWaitMilliseconds"), overhead_wait: time("overheadWaitMilliseconds"), progress: time("progressMilliseconds"), grace: time("graceMilliseconds"), rounds: constant("rounds") as u32 }
++        Self { wait: time("waitMilliseconds"), retry_wait: time("retryWaitMilliseconds"), overhead_wait: time("overheadWaitMilliseconds"), progress: time("progressMilliseconds"), grace: time("graceMilliseconds"), rounds: constant("rounds") as u32, hold: Duration::from_millis(ADMISSION["definitions"]["Policy"]["const"]["bounds"]["tempfailMilliseconds"].as_u64().expect("tempfail bound")) }
+     }
+ }
+ 
+@@ -163,7 +163,7 @@
+ 
+ /// 🚫️ Why a unit above its grant is refused: the reason of the wire refusal, the memory the refusal names and whether the unit waited for its growth.
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+-pub struct Denied { pub reason: &'static str, pub allowance_bytes: u64, pub waited: bool }
++pub struct Denied { pub reason: &'static str, pub allowance_bytes: u64, pub waited: bool, pub timed_out: bool }
+ 
+ enum Outcome { Grown(Grown), Denied(Denied), Alone, Cancelled }
+ 
+@@ -197,9 +197,9 @@
+ /// 🌱️ Asks the host to grow the grant for a unit that needs `predicted_bytes`: carried, refused (beyond the host, no host fits), cancelled when the client leaves, or grown by what the host books; `queued` is called at every progress line to keep the client's connection alive and answers whether it is still there.
+ fn grow_parent(account: &Arc<Account>, unit: &str, predicted_bytes: u64, allowance_bytes: u64, gone: &Arc<AtomicBool>, queued: &mut dyn FnMut() -> bool, wait: Duration, offered: bool) -> Outcome {
+     let growth = account.growth.as_ref().expect("growth wiring");
+-    let held = |waited: bool| Outcome::Denied(Denied { reason: "parent-memory", allowance_bytes, waited });
++    let held = |waited: bool, timed_out: bool| Outcome::Denied(Denied { reason: "parent-memory", allowance_bytes, waited, timed_out });
+     let port = &growth.port;
+-    let Some(local) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| port.local())).ok().flatten() else { return held(false) };
++    let Some(local) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| port.local())).ok().flatten() else { return held(false, false) };
+     let (need, grant) = (predicted_bytes.div_ceil(MEBI), allowance_bytes / MEBI);
+     let fleet = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| port.fleet())).ok().flatten();
+     let base = [("unit", unit.to_owned()), ("predicted", need.to_string()), ("grant", grant.to_string())];
+@@ -216,11 +216,11 @@
+         }
+         Verdict::BeyondHost { holdable_megabytes, largest_megabytes, .. } => {
+             say(growth, "beyondHost", &with(&[("holdable", holdable_megabytes.to_string()), ("largest", largest_megabytes.to_string())]));
+-            return Outcome::Denied(Denied { reason: "beyond-host", allowance_bytes: holdable_megabytes * MEBI, waited: false });
++            return Outcome::Denied(Denied { reason: "beyond-host", allowance_bytes: holdable_megabytes * MEBI, waited: false, timed_out: false });
+         }
+         Verdict::Refused { largest_megabytes, largest_origin } => {
+             say(growth, "refused", &with(&[("origin", largest_origin), ("largest", largest_megabytes.to_string())]));
+-            return Outcome::Denied(Denied { reason: "no-host-fits", allowance_bytes: largest_megabytes * MEBI, waited: false });
++            return Outcome::Denied(Denied { reason: "no-host-fits", allowance_bytes: largest_megabytes * MEBI, waited: false, timed_out: false });
+         }
+         Verdict::Grow { extra_megabytes, .. } | Verdict::Step { extra_megabytes, .. } | Verdict::Wait { extra_megabytes, .. } => extra_megabytes,
+     };
+@@ -260,8 +260,8 @@
+             Outcome::Grown(Grown { extra_bytes: paid * MEBI, releases: vec![booking.release], settling: account.settling.clone() })
+         }
+         Err(Refusal::Cancelled) if gone.load(Ordering::Acquire) || account.stop.load(Ordering::Acquire) => { say(growth, "cancelled", &with(&[("seconds", seconds())])); Outcome::Cancelled }
+-        Err(Refusal::Authentication) => { say(growth, "authentication", &with(&[])); held(true) }
+-        Err(_) => { say(growth, "timeout", &with(&[("minutes", minutes.to_string())])); held(true) }
++        Err(Refusal::Authentication) => { say(growth, "authentication", &with(&[])); held(true, false) }
++        Err(_) => { say(growth, "timeout", &with(&[("minutes", minutes.to_string())])); held(true, true) }
+     }
+ }
+ 
+@@ -295,10 +295,10 @@
+ }
+ 
+ /// 🧭️ What a unit asking for admission carries through the growth stage.
+-pub struct Stage { pub predicted: u64, pub grown: Option<Grown>, pub refusal: Option<Denied>, pub overhead_tried: bool, pub serial: bool, pub offered: bool, pub alone: bool }
++pub struct Stage { pub predicted: u64, pub grown: Option<Grown>, pub refusal: Option<Denied>, pub overhead_tried: bool, pub serial: bool, pub offered: bool, pub alone: bool, pub held: Option<u64> }
+ 
+ impl Stage {
+-    pub fn new(predicted: u64) -> Self { Self { predicted, grown: None, refusal: None, overhead_tried: false, serial: false, offered: false, alone: false } }
++    pub fn new(predicted: u64) -> Self { Self { predicted, grown: None, refusal: None, overhead_tried: false, serial: false, offered: false, alone: false, held: None } }
+ 
+     fn take(&mut self, grown: Grown, account: &Account, gone: &AtomicBool) -> bool {
+         if gone.load(Ordering::Acquire) { grown.release(); return false; }
+@@ -320,7 +320,7 @@
+             }
+         }
+         if let (None, false, Some(allowance)) = (self.refusal, self.alone, account.allowance().filter(|allowance| *allowance > 0)) {
+-            if self.predicted > allowance { self.refusal = Some(Denied { reason: "parent-memory", allowance_bytes: allowance, waited: true }); }
++            if self.predicted > allowance { self.refusal = Some(Denied { reason: "parent-memory", allowance_bytes: allowance, waited: true, timed_out: false }); }
+         }
+         true
+     }
+@@ -348,9 +348,11 @@
+         }
+         if let Some(allowance) = account.allowance() {
+             let permitted = self.refusal.is_none_or(|denied| denied.reason == "parent-memory");
+-            let lone = (cold && self.refusal.is_none_or(|denied| !denied.waited)) || (self.overhead_tried && self.predicted <= allowance);
++            let timed_out = self.refusal.is_some_and(|denied| denied.timed_out);
++            let lone = (cold && self.refusal.is_none_or(|denied| !denied.waited)) || timed_out || (self.overhead_tried && self.predicted <= allowance);
+             if !strict && self.predicted + overhead > allowance && permitted && lone {
+                 if let Some(growth) = account.growth.as_ref() { say(growth, "serial", &[("unit", unit.to_owned()), ("predicted", self.predicted.div_ceil(MEBI).to_string()), ("grant", (allowance / MEBI).to_string())]); }
++                self.held = Some(self.predicted).filter(|&predicted| timed_out && predicted > allowance);
+                 self.predicted = self.predicted.min(allowance);
+                 self.serial = true;
+                 self.refusal = None;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs	2026-12-22 11:42:13
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs	2026-12-22 11:42:13
+@@ -469,6 +469,37 @@
+     if waited_out { (true, "waited-out") } else { (false, "available") }
+ }
+ 
++/// 🧱️ An open stall rescue (`open`: the queue goes on one unit at a time at persisting warden danger) and the instant since which the stall bound counts afresh.
++#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
++pub struct StallRescue { pub open: bool, pub since_ms: u64 }
++
++/// ⏳️ What becomes of a unit above its grant whose growth timed out: admitted alone once nothing runs, the host is calm and its spendable memory (unknown counts as enough) covers the estimate; else held, and refused retryably once it was held for the bound.
++/// @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🧱️grant-timeout/held-admission.json
++pub fn held_admission(estimate_bytes: u64, spendable_bytes: Option<i128>, running_units: usize, level: Option<&str>, swapping: bool, held_ms: u64, bound_ms: u64) -> &'static str {
++    let calm = !matches!(level, Some("guard" | "danger")) && !swapping;
++    if calm && running_units == 0 && spendable_bytes.is_none_or(|spendable| estimate_bytes as i128 <= spendable) { return "admit"; }
++    if held_ms >= bound_ms { "refuse" } else { "wait" }
++}
++
++/// 🧱️ Whether the head of the queue is forced: while nothing runs, once it waited `stall_ms`; a rescue that opened at warden danger forces every following head as soon as nothing runs, until the danger ends, from which instant the bound counts afresh.
++/// @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🧱️danger-solo/stall-rescue.json
++pub fn stall_rescue(state: StallRescue, level: Option<&str>, now_ms: u64, running_units: usize, head_request_ms: Option<u64>, stall_ms: u64) -> (StallRescue, bool) {
++    let danger = level == Some("danger");
++    let open = state.open && danger;
++    let since_ms = if state.open && !open { now_ms } else { state.since_ms };
++    let rescue = StallRescue { open, since_ms };
++    let Some(head) = head_request_ms.filter(|_| running_units == 0) else { return (rescue, false) };
++    if open { return (rescue, true); }
++    let force = now_ms.saturating_sub(head.max(since_ms)) >= stall_ms;
++    (StallRescue { open: force && danger, since_ms }, force)
++}
++
++/// 📣️ One broker wait line about a unit, in one language of the admission schema.
++fn waits_line(language: &str, name: &str, values: &[(&str, String)]) -> String {
++    let template = ADMISSION_BOUNDS["definitions"]["Messages"]["const"][language]["waits"][name].as_str().expect("wait message");
++    values.iter().fold(template.to_owned(), |line, (name, value)| line.replace(&format!("{{{name}}}"), value))
++}
++
+ /// 💽️ The memory the host has available for new work right now, by the platform's own call through plain FFI.
+ pub fn host_available_bytes() -> Option<u64> {
+     #[cfg(target_os = "linux")]
+@@ -585,10 +616,13 @@
+     unit: Option<String>,
+     grown: Option<growth::Grown>,
+     owned_extra: Option<u64>,
++    forced: bool,
++    rescued: bool,
++    holding: Option<(u64, u64)>,
+ }
+ 
+ #[derive(Default)]
+-struct Book { entries: BTreeMap<u64, Entry>, next: u64, frozen: bool, completed: u64, warden: warden::Monitor, unit_pressure: Option<warden::Pressure> }
++struct Book { entries: BTreeMap<u64, Entry>, next: u64, frozen: bool, completed: u64, warden: warden::Monitor, unit_pressure: Option<warden::Pressure>, rescue: StallRescue }
+ 
+ /// ⚙️ What a broker needs to start.
+ pub struct Config {
+@@ -642,6 +676,8 @@
+         Some(grown)
+     }
+ 
++    fn hold_ms(&self) -> u64 { self.config.growth.as_ref().map_or(0, |growth| u64::try_from(growth.policy.hold.as_millis()).unwrap_or(u64::MAX)) }
++
+     fn budget(&self) -> u64 { budget_bytes(self.config.physical_bytes, reserve_bytes(self.config.physical_bytes), self.allowance(), 0) }
+ 
+     fn schedule<'a>(&'a self, book: std::sync::MutexGuard<'a, Book>) -> bool {
+@@ -694,9 +730,35 @@
+         let waiters: Vec<Waiter> = waiting.iter().map(|row| row.1).collect();
+         let order = admission_order(&waiters, now);
+         let ordered: Vec<Waiter> = order.iter().map(|&index| waiters[index]).collect();
+-        let candidates = admit_waiters(&state, &ordered);
+-        if candidates.is_empty() { return Schedule::Settled(false); }
++        let mut candidates = admit_waiters(&state, &ordered);
++        let head = order.first().map(|&index| waiting[index].0);
++        let head_request_ms = head.map(|id| book.entries[&id].request_ms);
++        let stall_ms = broker_rule_of_admission("stallMilliseconds");
++        let due = state.running.is_empty() && (book.rescue.open || head_request_ms.is_some_and(|at| now.saturating_sub(at.max(book.rescue.since_ms)) >= stall_ms));
++        if candidates.is_empty() && !due && !book.rescue.open && !waiting.iter().any(|(id, _)| book.entries[id].forced) { return Schedule::Settled(false); }
+         if self.config.holds && self.config.warden_directory.is_some() && warden.is_none() { return Schedule::ObserveWarden; }
++        if self.config.holds {
++            let level = match &warden { Some((warden::Signal::Observed, sample)) => Some(sample.map_or("calm", |sample| sample.level)), _ => None };
++            let (next, force) = stall_rescue(book.rescue, level, now, state.running.len(), head_request_ms, stall_ms);
++            let previous = std::mem::replace(&mut book.rescue, next);
++            if previous.open && !next.open {
++                for entry in book.entries.values_mut().filter(|entry| entry.rescued) { entry.forced = false; entry.rescued = false; }
++            }
++            if let Some(entry) = head.filter(|_| force).and_then(|id| book.entries.get_mut(&id)).filter(|entry| !entry.forced) {
++                entry.forced = true;
++                entry.rescued = true;
++                if !previous.open {
++                    let values = [("unit", entry.unit.clone().unwrap_or_default()), ("seconds", (now.saturating_sub(entry.request_ms) / 1000).to_string()), ("predicted", entry.predicted_bytes.div_ceil(1 << 20).to_string()), ("budget", (budget >> 20).to_string())];
++                    eprintln!("[admission] {} / {}", waits_line("en", "stalled", &values), waits_line("de", "stalled", &values));
++                }
++            }
++        }
++        let door = order.iter().position(|&index| book.entries[&waiting[index].0].forced);
++        if let Some(door) = door {
++            candidates.retain(|&position| position == door);
++            if candidates.is_empty() && state.running.is_empty() { candidates.push(door); }
++        }
++        if candidates.is_empty() { return Schedule::Settled(false); }
+         let available = if self.config.holds { host_available_bytes() } else { None };
+         let mut running_units = state.running.len();
+         let mut started = false;
+@@ -704,14 +766,21 @@
+         for position in candidates {
+             let id = waiting[order[position]].0;
+             let Some(entry) = book.entries.get_mut(&id) else { continue };
+-            let granted = allowance.is_some() && !entry.require_room && running_units == 0 && (entry.waiter.serial || allowance.is_some_and(|bytes| entry.predicted_bytes <= bytes));
++            let granted = allowance.is_some() && !entry.require_room && running_units == 0 && (entry.forced || entry.waiter.serial || allowance.is_some_and(|bytes| entry.predicted_bytes <= bytes));
+             let alone = allowance.is_some_and(|bytes| running_units == 0 && entry.predicted_bytes <= bytes);
+-            let verdict = if matches!(&warden, Some((warden::Signal::Lost, _))) { (false, "warden") } else if self.config.holds {
++            let verdict = if matches!(&warden, Some((warden::Signal::Lost, _))) { (false, "warden") } else if let Some((estimate_bytes, since_ms)) = entry.holding {
+                 let sample = match &warden { Some((warden::Signal::Observed, sample)) => *sample, _ => None };
++                let level = sample.map(|sample| sample.level);
++                let swapping = sample.and_then(|sample| sample.swap_out_bytes_per_second).is_some_and(|rate| rate as f64 > number("swapOutBytesPerSecond"));
++                let margin = (self.config.physical_bytes as f64 * policy()["available"]["marginBasisPoints"].as_f64().expect("margin") / 10000.0).floor() as i128;
++                let spendable = available.map(|bytes| bytes as i128 - margin - unrealized as i128);
++                if held_admission(estimate_bytes, spendable, running_units, level, swapping, now.saturating_sub(since_ms), self.hold_ms()) == "admit" { (true, "granted") } else if matches!(level, Some("guard" | "danger")) { (false, "warden") } else { (false, "available") }
++            } else if self.config.holds {
++                let sample = match &warden { Some((warden::Signal::Observed, sample)) => *sample, _ => None };
+                 available_admission(&Availability {
+                     predicted_bytes: entry.predicted_bytes, available_bytes: available, total_bytes: self.config.physical_bytes, running_unrealized_bytes: unrealized, running_units,
+                     waited_milliseconds: now.saturating_sub(entry.request_ms), require_physical_room: entry.require_room, strict_physical_room: entry.strict && allowance.is_some(),
+-                    forced: false, granted, alone, warden_level: warden.as_ref().map(|_| sample.map_or("calm", |sample| sample.level).to_owned()), warden_trigger: sample.and_then(|sample| sample.trigger).map(str::to_owned),
++                    forced: entry.forced, granted, alone, warden_level: warden.as_ref().map(|_| sample.map_or("calm", |sample| sample.level).to_owned()), warden_trigger: sample.and_then(|sample| sample.trigger).map(str::to_owned),
+                     warden_shedding: sample.is_some_and(|sample| sample.shedding), swap_out_bytes_per_second: sample.and_then(|sample| sample.swap_out_bytes_per_second), cancelled: false,
+                 })
+             } else { (true, "fits") };
+@@ -951,11 +1020,12 @@
+     waiter.serial = stage.serial;
+     waiter.first_asked_ms = Some(shared.first_asks.take(&key, wall_ms()));
+     let require_room = owned_extra.is_some() || strict || (allowance.is_some() && admit.target != "host" && admit.crate_types.iter().any(|kind| kind == "cdylib"));
++    let holding = stage.held.map(|estimate| (estimate, wall_ms()));
+     let id = {
+         let mut book = shared.lock();
+         let id = book.next;
+         book.next += 1;
+-        book.entries.insert(id, Entry { waiter: Waiter { arrival: id, ..waiter }, predicted_bytes: waiter.predicted_bytes, charged_bytes: 0, expected_end_ms: None, running: false, heavy: waiter.heavy, request_ms: wall_ms(), strict, require_room, held: None, unit: unit_waits::unit_name(if admit.crate_name=="build_script_build" {&admit.package} else {&admit.crate_name}), grown: stage.grown.take(), owned_extra });
++        book.entries.insert(id, Entry { waiter: Waiter { arrival: id, ..waiter }, predicted_bytes: waiter.predicted_bytes, charged_bytes: 0, expected_end_ms: None, running: false, heavy: waiter.heavy, request_ms: wall_ms(), strict, require_room, held: None, forced: holding.is_some(), rescued: false, holding, unit: unit_waits::unit_name(if admit.crate_name=="build_script_build" {&admit.package} else {&admit.crate_name}), grown: stage.grown.take(), owned_extra });
+         shared.schedule(book);
+         id
+     };
+@@ -980,12 +1050,24 @@
+             leave(&shared);
+             return;
+         }
++        let expired = book.entries.get(&id).and_then(|entry| entry.holding).filter(|&(_, since_ms)| wall_ms().saturating_sub(since_ms) >= shared.hold_ms());
++        if let Some((estimate_bytes, since_ms)) = expired {
++            book = shared.reschedule(book).0;
++            if book.entries.get(&id).is_some_and(|entry| entry.running) { continue; }
++            drop(book);
++            leave(&shared);
++            let values = [("unit", unit.clone()), ("seconds", (wall_ms().saturating_sub(since_ms) / 1000).to_string()), ("minutes", shared.hold_ms().div_ceil(60000).to_string())];
++            eprintln!("[admission] {} / {}", waits_line("en", "expired", &values), waits_line("de", "expired", &values));
++            refuse(&mut writer, "parent-memory", estimate_bytes, shared.allowance().unwrap_or(0), false);
++            return;
++        }
+         if !say(&mut writer, &format!(r#"{{"v":1,"op":"verdict","admitted":false,"progress":{}}}"#, book.completed)) {
+             drop(book);
+             leave(&shared);
+             return;
+         }
+-        book = shared.changed.wait_timeout(book, heartbeat).unwrap_or_else(|poisoned| poisoned.into_inner()).0;
++        let pause = if holding.is_some() { heartbeat.min(Duration::from_millis(shared.hold_ms().max(1))) } else { heartbeat };
++        book = shared.changed.wait_timeout(book, pause).unwrap_or_else(|poisoned| poisoned.into_inner()).0;
+         if owned.is_some() {
+             drop(book);
+             if !owned_live() || !funded_live() {
+@@ -995,7 +1077,7 @@
+             }
+             book = shared.lock();
+         }
+-        if shared.config.holds || shared.owned_port.get().is_some() { book = shared.reschedule(book).0; }
++        if shared.config.holds || holding.is_some() || shared.owned_port.get().is_some() { book = shared.reschedule(book).0; }
+         if shared.publication.is_some() {
+             drop(book);
+             shared.publish_waits(false);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs	2026-12-22 11:42:13
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs	2026-12-22 11:42:13
+@@ -161,8 +161,8 @@
+ }
+ 
+ #[test]
+-fn a_growth_that_does_not_come_or_cannot_be_authenticated_leaves_the_grant_refused() {
+-    for (name, mode, needle) in [("timeout", Mode::Timeout, "no grant growth within"), ("auth", Mode::Authentication, "authenticated parent rebuild capacity")] {
++fn a_growth_that_cannot_be_authenticated_leaves_the_grant_refused() {
++    for (name, mode, needle) in [("auth", Mode::Authentication, "authenticated parent rebuild capacity")] {
+         let rig = start(name, Fake::new(mode, Some(vec![])), Some(GIB), 3 * GIB, quick(), true);
+         let row = connect(&rig).answer(10).unwrap();
+         assert_eq!((row["op"].as_str(), row["reason"].as_str(), row["allowanceBytes"].as_u64()), (Some("refused"), Some("parent-memory"), Some(GIB)), "{name}");
+@@ -172,10 +172,23 @@
+ }
+ 
+ #[test]
++fn a_unit_whose_growth_times_out_is_held_runs_alone_and_is_refused_retryably_past_the_bound() {
++    let policy = growth::Policy { hold: Duration::from_millis(300), ..quick() };
++    let rig = start("held", Fake::new(Mode::Timeout, Some(vec![])), Some(GIB), 3 * GIB, policy, true);
++    let mut first = connect(&rig);
++    assert_eq!(first.answer(10).map(|row| row["admitted"].clone()), Some(Value::Bool(true)));
++    assert!(said(&rig, "no grant growth within"));
++    let row = connect(&rig).answer(10).unwrap();
++    assert_eq!((row["op"].as_str(), row["reason"].as_str(), row["allowanceBytes"].as_u64(), row["retryable"].as_bool()), (Some("refused"), Some("parent-memory"), Some(GIB), None));
++    assert!(row["predictedBytes"].as_u64().unwrap() > GIB);
++    assert!(until(|| rig.broker.stats().waiting == 0));
++}
++
++#[test]
+ fn a_booking_that_outlasts_the_guard_is_a_timeout() {
+     let policy = growth::Policy { wait: Duration::from_millis(200), grace: Duration::from_millis(100), ..quick() };
+     let rig = start("guard", Fake::new(Mode::Hold, Some(vec![])), Some(GIB), 3 * GIB, policy, true);
+-    assert_eq!(connect(&rig).answer(10).unwrap()["reason"], "parent-memory");
++    assert_eq!(connect(&rig).answer(10).unwrap()["admitted"], Value::Bool(true));
+     assert!(until(|| rig.fake.aborted.load(Ordering::Acquire)) && said(&rig, "no grant growth within"));
+ }
+ 
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs	2026-12-22 11:42:13
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs	2026-12-22 11:42:13
+@@ -24,7 +24,7 @@
+     let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, first_asked_ms: None, serial: false, heavy: false };
+     book.entries.insert(0, broker::Entry {
+         waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false,
+-        request_ms: 0, strict: false, require_room: false, held: None, unit: None, grown: None, owned_extra: None,
++        request_ms: broker::wall_ms(), strict: false, require_room: false, held: None, unit: None, grown: None, owned_extra: None, forced: false, rescued: false, holding: None,
+     });
+     let rows = json(include_str!("🔣️stall.json"));
+     for row in rows["pressure"].as_array().unwrap() {
+@@ -48,6 +48,26 @@
+ }
+ 
+ #[test]
++fn the_stall_rescue_follows_the_shared_steps() {
++    let corpus = json(include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🧱️danger-solo/stall-rescue.json"));
++    let mut state = broker::StallRescue::default();
++    for step in corpus["steps"].as_array().unwrap() {
++        let (next, force) = broker::stall_rescue(state, step["wardenLevel"].as_str(), step["nowMs"].as_u64().unwrap(), step["runningUnits"].as_u64().unwrap() as usize, step["headRequestMs"].as_u64(), corpus["stallMs"].as_u64().unwrap());
++        state = next;
++        assert_eq!(serde_json::json!({ "open": next.open, "force": force, "sinceMs": next.since_ms }), step["expected"], "{step}");
++    }
++}
++
++#[test]
++fn the_held_admission_follows_the_shared_cases() {
++    let corpus = json(include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🧱️grant-timeout/held-admission.json"));
++    for case in corpus["cases"].as_array().unwrap() {
++        let decided = broker::held_admission(case["estimateMegabytes"].as_u64().unwrap() << 20, case["spendableMegabytes"].as_u64().map(|megabytes| i128::from(megabytes) << 20), case["runningUnits"].as_u64().unwrap() as usize, case["wardenLevel"].as_str(), false, case["heldMs"].as_u64().unwrap(), corpus["boundMs"].as_u64().unwrap());
++        assert_eq!(Some(decided), case["expected"].as_str(), "{case}");
++    }
++}
++
++#[test]
+ fn only_schedulable_candidates_ask_for_a_warden_read() {
+     let directory = scratch("warden-candidates");
+     let shared = broker::Shared::new(broker::Config {
+@@ -59,7 +79,7 @@
+     let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, first_asked_ms: None, serial: false, heavy: false };
+     book.entries.insert(0, broker::Entry {
+         waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false,
+-        request_ms: 0, strict: false, require_room: false, held: None, unit: None, grown: None, owned_extra: None,
++        request_ms: 0, strict: false, require_room: false, held: None, unit: None, grown: None, owned_extra: None, forced: false, rescued: false, holding: None,
+     });
+     assert!(matches!(shared.reschedule_locked(&mut book, None), broker::Schedule::ObserveWarden));
+     book.entries.remove(&0);
+@@ -73,7 +93,7 @@
+     assert!(!shared.schedule(shared.lock()));
+     let mut book = shared.lock();
+     let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, first_asked_ms: None, serial: false, heavy: false };
+-    book.entries.insert(0, broker::Entry { waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false, request_ms: 0, strict: false, require_room: false, held: None, unit: None, grown: None, owned_extra: None });
++    book.entries.insert(0, broker::Entry { waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false, request_ms: 0, strict: false, require_room: false, held: None, unit: None, grown: None, owned_extra: None, forced: false, rescued: false, holding: None });
+     assert!(shared.schedule(book));
+     assert!(!shared.schedule(shared.lock()));
+ }
+@@ -85,7 +105,7 @@
+     let shared = broker::Shared::new(broker::Config { endpoint: directory.join("unused.sock"), physical_bytes: 4 << 30, parent_allowance_bytes: Some(base), store: directory, profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None, parent_grant_scope: None });
+     let entry = |id, predicted_bytes, running, owned_extra| broker::Entry {
+         waiter: Waiter { arrival: id, predicted_bytes, expected_wall_ms: None, remaining_ms: 0, first_asked_ms: None, serial: false, heavy: false },
+-        predicted_bytes, charged_bytes: 0, expected_end_ms: None, running, heavy: false, request_ms: 0, strict: false, require_room: false, held: None, unit: None, grown: None, owned_extra,
++        predicted_bytes, charged_bytes: 0, expected_end_ms: None, running, heavy: false, request_ms: 0, strict: false, require_room: false, held: None, unit: None, grown: None, owned_extra, forced: false, rescued: false, holding: None,
+     };
+     let mut book = shared.lock();
+     book.entries.insert(0, entry(0, 400 << 20, true, None));
+@@ -203,7 +223,7 @@
+             let waiter=Waiter { predicted_bytes:peak,expected_wall_ms:None,remaining_ms:0,arrival,first_asked_ms: None, serial:false,heavy:false };
+             book.entries.insert(arrival,broker::Entry {waiter,predicted_bytes:peak,charged_bytes:0,expected_end_ms:None,
+                 running:false,heavy:false,request_ms:broker::wall_ms(),strict:false,require_room:false,
+-                held:row["observed"].as_str().and_then(broker::unit_waits::Reason::observed),unit:Some(format!("unit{index}")),grown:None,owned_extra:None});
++                held:row["observed"].as_str().and_then(broker::unit_waits::Reason::observed),unit:Some(format!("unit{index}")),grown:None,owned_extra:None, forced: false, rescued: false, holding: None});
+         }
+     }
+     first.publish_waits(false);

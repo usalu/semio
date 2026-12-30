@@ -1,0 +1,504 @@
+{
+  "schemaVersion": 1,
+  "description": "➗️ Hand-computed vectors of Eq. 6.10a and 6.10b with ξ; the rule, the signs and the units are described in `../../🧬️schema/🔣️.json`. The factors are test inputs, not values of a National Annex.",
+  "factors": {
+    "fundamental": {
+      "permanentSup": 1.35,
+      "permanentInf": 1.0,
+      "variable": 1.5
+    },
+    "equilibrium": {
+      "permanentSup": 1.1,
+      "permanentInf": 0.9,
+      "variable": 1.5
+    },
+    "xi": 0.85
+  },
+  "cases": [
+    {
+      "id": "reduced-permanent-pair",
+      "title": {
+        "en": "Beam: Eq. 6.10a governs the shear, Eq. 6.10b the moment",
+        "de": "Träger: Gl. 6.10a ist für die Querkraft maßgebend, Gl. 6.10b für das Moment"
+      },
+      "patterns": [
+        1,
+        3
+      ],
+      "system": {
+        "kind": "beam",
+        "length": 6,
+        "supports": [
+          0,
+          6
+        ]
+      },
+      "loads": [
+        {
+          "id": "g",
+          "source": "dead",
+          "class": "permanent",
+          "psi": null,
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 6,
+            "value": 10
+          }
+        },
+        {
+          "id": "q",
+          "source": "office",
+          "class": "variable",
+          "psi": [
+            0.7,
+            0.5,
+            0.3
+          ],
+          "shape": {
+            "kind": "point",
+            "at": 3,
+            "value": 20
+          }
+        }
+      ],
+      "effects": [
+        {
+          "id": "M-mid",
+          "kind": "moment",
+          "at": 3,
+          "characteristic": {
+            "g": 45,
+            "q": 30
+          }
+        },
+        {
+          "id": "V-left",
+          "kind": "shear",
+          "at": 0,
+          "characteristic": {
+            "g": 30,
+            "q": 10
+          }
+        }
+      ],
+      "interactions": [],
+      "situations": [
+        {
+          "situation": "fundamentalA",
+          "effects": {
+            "M-mid": {
+              "max": {
+                "value": 92.25,
+                "leading": null,
+                "factors": {
+                  "g": 1.35,
+                  "q": 1.05
+                },
+                "hand": "1.35*45 + 1.5*0.7*30"
+              },
+              "min": {
+                "value": 45.0,
+                "leading": null,
+                "factors": {
+                  "g": 1.0,
+                  "q": 0
+                },
+                "hand": "1.0*45"
+              }
+            },
+            "V-left": {
+              "max": {
+                "value": 51.0,
+                "leading": null,
+                "factors": {
+                  "g": 1.35,
+                  "q": 1.05
+                },
+                "hand": "1.35*30 + 1.5*0.7*10"
+              },
+              "min": {
+                "value": 30.0,
+                "leading": null,
+                "factors": {
+                  "g": 1.0,
+                  "q": 0
+                },
+                "hand": "1.0*30"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {
+            "M-mid": {
+              "positive": 95,
+              "negative": 95
+            },
+            "V-left": {
+              "positive": 50,
+              "negative": 50
+            }
+          },
+          "utilisations": {
+            "M-mid": 0.9710526316,
+            "V-left": 1.02
+          }
+        },
+        {
+          "situation": "fundamentalB",
+          "effects": {
+            "M-mid": {
+              "max": {
+                "value": 96.6375,
+                "leading": "office",
+                "factors": {
+                  "g": 1.1475,
+                  "q": 1.5
+                },
+                "hand": "0.85*1.35*45 + 1.5*30"
+              },
+              "min": {
+                "value": 45.0,
+                "leading": null,
+                "factors": {
+                  "g": 1.0,
+                  "q": 0
+                },
+                "hand": "1.0*45"
+              }
+            },
+            "V-left": {
+              "max": {
+                "value": 49.425,
+                "leading": "office",
+                "factors": {
+                  "g": 1.1475,
+                  "q": 1.5
+                },
+                "hand": "0.85*1.35*30 + 1.5*10"
+              },
+              "min": {
+                "value": 30.0,
+                "leading": null,
+                "factors": {
+                  "g": 1.0,
+                  "q": 0
+                },
+                "hand": "1.0*30"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {
+            "M-mid": {
+              "positive": 95,
+              "negative": 95
+            },
+            "V-left": {
+              "positive": 50,
+              "negative": 50
+            }
+          },
+          "utilisations": {
+            "M-mid": 1.0172368421,
+            "V-left": 0.9885
+          }
+        }
+      ],
+      "traps": [
+        {
+          "pattern": 3,
+          "situation": "fundamentalA",
+          "target": "M-mid",
+          "side": "max",
+          "value": 105.75,
+          "hand": "1.35*45 + 1.5*30",
+          "mistake": {
+            "en": "Leading action not reduced by ψ0 in Eq. 6.10a",
+            "de": "Leiteinwirkung in Gl. 6.10a nicht mit ψ0 abgemindert"
+          }
+        },
+        {
+          "pattern": 1,
+          "situation": "fundamentalB",
+          "target": "M-mid",
+          "side": "max",
+          "value": 105.75,
+          "hand": "1.35*45 + 1.5*30",
+          "mistake": {
+            "en": "ξ left out in Eq. 6.10b",
+            "de": "ξ in Gl. 6.10b vergessen"
+          }
+        },
+        {
+          "pattern": 1,
+          "situation": "fundamentalA",
+          "target": "V-left",
+          "side": "utilisation",
+          "value": 0.9885,
+          "hand": "49.425/50",
+          "mistake": {
+            "en": "Only Eq. 6.10b checked, although Eq. 6.10a governs the shear",
+            "de": "Nur Gl. 6.10b nachgewiesen, obwohl Gl. 6.10a für die Querkraft maßgebend ist"
+          }
+        },
+        {
+          "pattern": 1,
+          "situation": "fundamentalB",
+          "target": "M-mid",
+          "side": "utilisation",
+          "value": 0.9710526316,
+          "hand": "92.25/95",
+          "mistake": {
+            "en": "Only Eq. 6.10a checked, although Eq. 6.10b governs the moment",
+            "de": "Nur Gl. 6.10a nachgewiesen, obwohl Gl. 6.10b für das Moment maßgebend ist"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reduced-permanent-relief",
+      "title": {
+        "en": "Beam with a facade on the cantilever: ξ only on the adverse permanent load",
+        "de": "Träger mit Fassade am Kragarm: ξ nur auf der ungünstigen ständigen Last"
+      },
+      "patterns": [
+        1,
+        4,
+        5
+      ],
+      "system": {
+        "kind": "beam",
+        "length": 8,
+        "supports": [
+          0,
+          6
+        ]
+      },
+      "loads": [
+        {
+          "id": "floor",
+          "source": "floor",
+          "class": "permanent",
+          "psi": null,
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 6,
+            "value": 10
+          }
+        },
+        {
+          "id": "facade",
+          "source": "facade",
+          "class": "permanent",
+          "psi": null,
+          "shape": {
+            "kind": "point",
+            "at": 8,
+            "value": 15
+          }
+        },
+        {
+          "id": "q",
+          "source": "office",
+          "class": "variable",
+          "psi": [
+            0.7,
+            0.5,
+            0.3
+          ],
+          "shape": {
+            "kind": "uniform",
+            "from": 0,
+            "to": 6,
+            "value": 6
+          }
+        }
+      ],
+      "effects": [
+        {
+          "id": "M-span",
+          "kind": "moment",
+          "at": 3,
+          "characteristic": {
+            "floor": 45,
+            "facade": -15,
+            "q": 27
+          }
+        },
+        {
+          "id": "M-support",
+          "kind": "moment",
+          "at": 6,
+          "characteristic": {
+            "floor": 0,
+            "facade": -30,
+            "q": 0
+          }
+        }
+      ],
+      "interactions": [],
+      "situations": [
+        {
+          "situation": "fundamentalA",
+          "effects": {
+            "M-span": {
+              "max": {
+                "value": 74.1,
+                "leading": null,
+                "factors": {
+                  "floor": 1.35,
+                  "facade": 1.0,
+                  "q": 1.05
+                },
+                "hand": "1.35*45 - 1.0*15 + 1.5*0.7*27"
+              },
+              "min": {
+                "value": 24.75,
+                "leading": null,
+                "factors": {
+                  "floor": 1.0,
+                  "facade": 1.35,
+                  "q": 0
+                },
+                "hand": "1.0*45 - 1.35*15"
+              }
+            },
+            "M-support": {
+              "max": {
+                "value": -30.0,
+                "leading": null,
+                "factors": {
+                  "facade": 1.0
+                },
+                "hand": "-1.0*30"
+              },
+              "min": {
+                "value": -40.5,
+                "leading": null,
+                "factors": {
+                  "facade": 1.35
+                },
+                "hand": "-1.35*30"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {
+            "M-span": {
+              "positive": 76,
+              "negative": 76
+            },
+            "M-support": {
+              "positive": 40,
+              "negative": 40
+            }
+          },
+          "utilisations": {
+            "M-span": 0.975,
+            "M-support": 1.0125
+          }
+        },
+        {
+          "situation": "fundamentalB",
+          "effects": {
+            "M-span": {
+              "max": {
+                "value": 77.1375,
+                "leading": "office",
+                "factors": {
+                  "floor": 1.1475,
+                  "facade": 1.0,
+                  "q": 1.5
+                },
+                "hand": "0.85*1.35*45 - 1.0*15 + 1.5*27"
+              },
+              "min": {
+                "value": 27.7875,
+                "leading": null,
+                "factors": {
+                  "floor": 1.0,
+                  "facade": 1.1475,
+                  "q": 0
+                },
+                "hand": "1.0*45 - 0.85*1.35*15"
+              }
+            },
+            "M-support": {
+              "max": {
+                "value": -30.0,
+                "leading": null,
+                "factors": {
+                  "facade": 1.0
+                },
+                "hand": "-1.0*30"
+              },
+              "min": {
+                "value": -34.425,
+                "leading": null,
+                "factors": {
+                  "facade": 1.1475
+                },
+                "hand": "-0.85*1.35*30"
+              }
+            }
+          },
+          "interactions": {},
+          "resistances": {
+            "M-span": {
+              "positive": 76,
+              "negative": 76
+            },
+            "M-support": {
+              "positive": 40,
+              "negative": 40
+            }
+          },
+          "utilisations": {
+            "M-span": 1.0149671053,
+            "M-support": 0.860625
+          }
+        }
+      ],
+      "traps": [
+        {
+          "pattern": 1,
+          "situation": "fundamentalB",
+          "target": "M-span",
+          "side": "max",
+          "value": 79.3875,
+          "hand": "0.85*1.35*45 - 0.85*1.0*15 + 1.5*27",
+          "mistake": {
+            "en": "ξ applied to the relieving permanent load",
+            "de": "ξ auf die entlastende ständige Last angewendet"
+          }
+        },
+        {
+          "pattern": 1,
+          "situation": "fundamentalB",
+          "target": "M-span",
+          "side": "max",
+          "value": 74.925,
+          "hand": "0.85*1.35*(45 - 15) + 1.5*27",
+          "mistake": {
+            "en": "Relieving permanent load taken with ξ·γ_G,sup",
+            "de": "Entlastende ständige Last mit ξ·γ_G,sup angesetzt"
+          }
+        },
+        {
+          "pattern": 1,
+          "situation": "fundamentalB",
+          "target": "M-span",
+          "side": "utilisation",
+          "value": 0.9858552632,
+          "hand": "74.925/76",
+          "mistake": {
+            "en": "Beam passes with ξ·γ_G,sup on the relieving load",
+            "de": "Träger erfüllt mit ξ·γ_G,sup auf der entlastenden Last"
+          }
+        }
+      ]
+    }
+  ]
+}

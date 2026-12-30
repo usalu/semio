@@ -1,0 +1,490 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
+index d36d0e2..600cf45 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
+@@ -55,6 +55,8 @@ pub enum PdfFault {
+     NoFontCovers,
+     NoArabicFont,
+     MixedDirection,
++    FontFileUnusable,
++    FontEmbeddingForbidden,
+     ScriptUnsupported,
+     RedactSigned,
+     RedactUnmarked,
+@@ -72,7 +74,7 @@
+ }
+ 
+ impl PdfFault {
+-    pub const ALL: [PdfFault; 61] = [
++    pub const ALL: [PdfFault; 63] = [
+         PdfFault::PageEdit,
+         PdfFault::UnhandledAction,
+         PdfFault::ArgumentMissing,
+@@ -119,6 +121,8 @@ impl PdfFault {
+         PdfFault::NoFontCovers,
+         PdfFault::NoArabicFont,
+         PdfFault::MixedDirection,
++        PdfFault::FontFileUnusable,
++        PdfFault::FontEmbeddingForbidden,
+         PdfFault::ScriptUnsupported,
+         PdfFault::RedactSigned,
+         PdfFault::RedactUnmarked,
+@@ -183,6 +187,8 @@ impl PdfFault {
+             PdfFault::NoFontCovers => "stdio.pdf.no-font-covers",
+             PdfFault::NoArabicFont => "stdio.pdf.no-arabic-font",
+             PdfFault::MixedDirection => "stdio.pdf.mixed-direction",
++            PdfFault::FontFileUnusable => "stdio.pdf.font-file-unusable",
++            PdfFault::FontEmbeddingForbidden => "stdio.pdf.font-embedding-forbidden",
+             PdfFault::ScriptUnsupported => "stdio.pdf.script-unsupported",
+             PdfFault::RedactSigned => "stdio.pdf.redaction-signed",
+             PdfFault::RedactUnmarked => "stdio.pdf.redaction-unmarked",
+@@ -248,6 +254,8 @@ impl PdfFault {
+             PdfFault::NoFontCovers => "Neither the document nor Semio has a font with the character {character}. Semio includes fonts for Latin, Greek, Cyrillic, Hebrew, Chinese, Japanese and Korean text, but not for emoji and rare characters. Nothing was changed.",
+             PdfFault::NoArabicFont => "Semio includes no Arabic font, so it cannot show the character {character}. Arabic text can only be typed in a document that already embeds an Arabic font with all joined letter forms. Nothing was changed.",
+             PdfFault::MixedDirection => "The document's font can show these letters, but it cannot record the order of a line that mixes right-to-left and left-to-right text. Type the two parts as separate text objects. Nothing was changed.",
++            PdfFault::FontFileUnusable => "This file cannot be embedded. Pick a TrueType font (.ttf) of at most 4 MiB that maps Unicode characters. Nothing was changed.",
++            PdfFault::FontEmbeddingForbidden => "The licence information of this font forbids embedding it in a document. Pick another font. Nothing was changed.",
+             PdfFault::ScriptUnsupported => "The character {character} is a combining mark, a direction control or a letter of a script that needs complex shaping, such as Devanagari or Thai. Semio cannot place it correctly yet. Nothing was changed.",
+             PdfFault::RedactSigned => "This document is signed. Removing content rewrites the whole file and would break the signature. Choose Remove Signatures first. Nothing was changed.",
+             PdfFault::RedactUnmarked => "No area is marked for redaction. Add a redaction mark first. Nothing was changed.",
+@@ -313,6 +321,8 @@ impl PdfFault {
+             PdfFault::NoFontCovers => "Weder das Dokument noch Semio hat eine Schrift mit dem Zeichen {character}. Semio enthält Schriften für lateinischen, griechischen, kyrillischen, hebräischen, chinesischen, japanischen und koreanischen Text, aber nicht für Emojis und seltene Zeichen. Es wurde nichts geändert.",
+             PdfFault::NoArabicFont => "Semio enthält keine arabische Schrift und kann das Zeichen {character} deshalb nicht darstellen. Arabischer Text lässt sich nur in einem Dokument eingeben, das bereits eine arabische Schrift mit allen verbundenen Buchstabenformen einbettet. Es wurde nichts geändert.",
+             PdfFault::MixedDirection => "Die Schrift des Dokuments kann diese Buchstaben darstellen, aber nicht die Reihenfolge einer Zeile festhalten, die Text von rechts nach links und von links nach rechts mischt. Geben Sie die beiden Teile als getrennte Textobjekte ein. Es wurde nichts geändert.",
++            PdfFault::FontFileUnusable => "Diese Datei lässt sich nicht einbetten. Wählen Sie eine TrueType-Schrift (.ttf) von höchstens 4 MiB mit Unicode-Zuordnung. Es wurde nichts geändert.",
++            PdfFault::FontEmbeddingForbidden => "Die Lizenzangabe dieser Schrift verbietet das Einbetten in ein Dokument. Wählen Sie eine andere Schrift. Es wurde nichts geändert.",
+             PdfFault::ScriptUnsupported => "Das Zeichen {character} ist ein kombinierendes Zeichen, ein Richtungssteuerzeichen oder ein Buchstabe einer Schrift mit komplexer Zeichenformung, etwa Devanagari oder Thailändisch. Semio kann es noch nicht richtig setzen. Es wurde nichts geändert.",
+             PdfFault::RedactSigned => "Dieses Dokument ist signiert. Das Entfernen von Inhalten schreibt die ganze Datei neu und würde die Signatur zerstören. Wählen Sie zuerst „Signaturen entfernen“. Es wurde nichts geändert.",
+             PdfFault::RedactUnmarked => "Es ist kein Bereich zum Schwärzen markiert. Fügen Sie zuerst eine Schwärzungsmarkierung hinzu. Es wurde nichts geändert.",
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
+index fb70e69..8a20b98 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
+@@ -105,6 +105,8 @@ pub fn edit_from_action(action: &str, args: Option<&semio_framework_value::DslVa
+         "print-document" => (opt_page(args, "page"), String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "replace-page" | "merge-document" => (page_number()?, String::new(), text_arg(args, "payload"), text_arg(args, "extra"), 0.0, 0.0, opt_num(args, "width", 0.0), opt_num(args, "height", 0.0), 0.0, 0.0, 0.0),
+         "replace-page-pick" | "merge-pick" => (page_number()?, String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
++        "font-pick" => (None, String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
++        "embed-font" => (None, String::new(), text_arg(args, "payload"), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "extract-pages" => (None, String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "apply-redactions" | "remove-hidden-information" => (None, String::new(), removal_confirmation(args), String::new(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "remove-signatures" => (None, String::new(), String::new(), String::new(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+@@ -270,9 +272,10 @@ pub fn apply_payload(snapshot: &PdfSnapshot, action: &str, payload: &str) -> Res
+         "fill-form-field" => fill_field(snapshot, &object, &text),
+         "replace-page" => replace_page_with(snapshot, page, &text, &extra, width, height),
+         "merge-document" => merge_document(snapshot, page, &text, &extra),
++        "embed-font" => embed_font_file(snapshot, &extra, &text),
+         "remove-signatures" => Ok(remove_signatures(snapshot)),
+         "transform-objects" => apply_changes(snapshot, &text),
+-        "replace-page-pick" | "merge-pick" | "extract-pages" | "canvasPointerDown" | "canvasPointerMove" | "canvasPointerUp" | "canvasDoubleClick" => Ok(Vec::new()),
++        "replace-page-pick" | "merge-pick" | "font-pick" | "extract-pages" | "canvasPointerDown" | "canvasPointerMove" | "canvasPointerUp" | "canvasDoubleClick" => Ok(Vec::new()),
+         _ => edit_object(snapshot, action, &object, x, y, width, height, red, green, blue, &text),
+     }
+ }
+@@ -308,6 +311,11 @@ pub fn emit_page_edit(snapshot: &PdfSnapshot, action: &str, payload: &str) -> Re
+             Ok(semio_plugin::Emit { effects, ..Default::default() })
+         }
+         "apply-redactions" | "remove-hidden-information" => emit_removal(snapshot, action, payload),
++        "font-pick" => {
++            let value: Value = serde_json::from_str(payload).map_err(|error| fault(error.to_string()))?;
++            let object = value.get("extra").and_then(Value::as_str).unwrap_or("");
++            Ok(semio_plugin::Emit { effects: vec![pick_font_effect(object)], ..Default::default() })
++        }
+         "replace-page-pick" | "merge-pick" => {
+             let value: Value = serde_json::from_str(payload).map_err(|error| fault(error.to_string()))?;
+             let number = value.get("page").and_then(Value::as_u64).unwrap_or(0);
+@@ -418,3 +426,16 @@ fn pointer_flag(args: Option<&semio_framework_value::DslValue>, name: &str) -> b
+     })
+ }
+ //#endregion 🎬️Actions
++
++/// 📥️ Asks the host for a TrueType file and re-dispatches `embed-font` with its data URL for the text `object`.
++pub fn pick_font_effect(object: &str) -> semio_plugin::Effect {
++    semio_plugin::Effect::RequestFileOpen {
++        req: semio_plugin::RequestId(0x5044_4651),
++        accept: "font/ttf,.ttf".into(),
++        read_as: Some("dataUrl".into()),
++        import_action: "embed-font".into(),
++        args: Some(semio_framework_value::DslValue::from(json!({ "extra": object }))),
++        multiple: false,
++        max_file_bytes: Some(4 * 1024 * 1024),
++    }
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔎️inspector/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔎️inspector/🦀️.rs
+index 11ea722..1f56d04 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔎️inspector/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔎️inspector/🦀️.rs
+@@ -139,7 +139,9 @@ pub fn object_actions(snapshot: &PdfSnapshot, object: &PageObject, selected: &st
+     let say = |en: &'static str, de: &'static str| pick_label(locale, en, de);
+     match object.kind {
+         ObjectKind::Text => [("pdf-object-highlight", "highlight", say("Highlight text", "Text hervorheben")), ("pdf-object-underline", "underline", say("Underline text", "Text unterstreichen")), ("pdf-object-strikeout", "strikeOut", say("Strike out text", "Text durchstreichen")), ("pdf-object-squiggly", "squiggly", say("Squiggly underline", "Text unterschlängeln"))]
+-            .into_iter().map(|(id, kind, label)| ObjectRow::Action(ActionRow { id, label, icon: "plus", action: "create-annotation", page: object.page, object: String::new(), kind, numbers: Vec::new(), extra: selected.to_string() })).collect(),
++            .into_iter().map(|(id, kind, label)| ObjectRow::Action(ActionRow { id, label, icon: "plus", action: "create-annotation", page: object.page, object: String::new(), kind, numbers: Vec::new(), extra: selected.to_string() }))
++            .chain(std::iter::once(ObjectRow::Action(ActionRow { id: "pdf-object-font-file", label: say("Use a font file…", "Schriftdatei verwenden…"), icon: "file-code", action: "font-pick", page: object.page, object: String::new(), kind: "", numbers: Vec::new(), extra: selected.to_string() })))
++            .collect(),
+         ObjectKind::Annotation => match annotation_at(snapshot, object.page, &object.id) {
+             Ok((_, annotation)) => match &annotation.kind {
+                 PdfAnnotationKind::Widget { field: Some(name), .. } => fill_rows(snapshot, &annotation, name, locale),
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/📦️packages/🦀️rust/🦀️.rs
+index 3883b13..3028f24 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/📦️packages/🦀️rust/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🧩️ PDF page editor edits: document mutations of the page: objects, text, resources, annotations, document structure and navigation targets.
+ 
+ use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::{insert_object::InsertObject, remove_object::RemoveObject, replace_page::ReplacePage, set_annotation::SetAnnotation, set_acro_form::SetAcroForm, set_color_space::SetColorSpace, set_ext_g_state::SetExtGState, set_font::SetFont, set_form::SetForm, set_pattern::SetPattern, set_properties::SetProperties, set_image::SetImage, set_info::SetInfo, set_metadata::SetMetadata, set_object_value::SetObjectValue, set_optional_content::SetOptionalContent, set_outlines::SetOutlines, set_page_content::SetPageContent, set_shading::SetShading, set_viewer_preferences::SetViewerPreferences, PdfMutation};
+-use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{PdfProgram, pdf_content, ObjRef, PdfDate, PdfInfo, PdfAction, PdfAnnotation, PdfAnnotationKind, PdfAppearance, PdfAppearanceEntry, PdfBaseEncoding, PdfBorderStyle, PdfCharProc, PdfColorSpace, PdfDestination, PdfDestinationFit, PdfDictEntry, PdfExtGState, PdfFileSpecification, PdfFont, PdfLineCap, PdfLineJoin, PdfFontDescriptor, PdfFontKind, PdfFontProgram, PdfFormFieldKind, PdfFunction, PdfFormXObject, PdfImage, PdfImageBody, PdfImageMask, PdfMarkupAnnotation, PdfNamedColorSpace, PdfNamedProperties, PdfObject, PdfPattern, PdfPatternKind, PdfSimpleEncoding, PdfOp, PdfPage, PdfShadingKind, PdfTextArrayItem, PdfTextString, PdfTransparencyGroup, PdfViewerPreferences, PDF_IDENTITY_MATRIX};
++use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{PdfIndirectObject, PdfProgram, pdf_content, ObjRef, PdfDate, PdfInfo, PdfAction, PdfAnnotation, PdfAnnotationKind, PdfAppearance, PdfAppearanceEntry, PdfBaseEncoding, PdfBorderStyle, PdfCharProc, PdfColorSpace, PdfDestination, PdfDestinationFit, PdfDictEntry, PdfExtGState, PdfFileSpecification, PdfFont, PdfLineCap, PdfLineJoin, PdfFontDescriptor, PdfFontKind, PdfFontProgram, PdfFormFieldKind, PdfFunction, PdfFormXObject, PdfImage, PdfImageBody, PdfImageMask, PdfMarkupAnnotation, PdfNamedColorSpace, PdfNamedProperties, PdfObject, PdfPattern, PdfPatternKind, PdfSimpleEncoding, PdfOp, PdfPage, PdfShadingKind, PdfTextArrayItem, PdfTextString, PdfTransparencyGroup, PdfViewerPreferences, PDF_IDENTITY_MATRIX};
+ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::PdfSnapshot;
+ use semio_plugin::Fault;
+ use semio_s_artifact_stdio_pdf_page_editor_base::*;
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
+index 49c521f..04d45d9 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
+@@ -179,6 +179,33 @@ pub fn replace_image_samples(snapshot: &PdfSnapshot, object_id: &str, width: f64
+     Ok(vec![PdfMutation::SetPageContent(SetPageContent::over(snapshot, object.page, pdf_content(content)))])
+ }
+ 
++pub fn embed_font_file(snapshot: &PdfSnapshot, object_id: &str, payload: &str) -> Result<Vec<PdfMutation>, Fault> {
++    use semio_s_artifact_stdio_pdf_fonts::standards::v1_7::subsets::base::modules::fonts::embedding::{embed_file, FontFileRefusal, MAXIMUM_FONT_FILE_BYTES};
++    let encoded = payload.split_once("base64,").map_or(payload, |(_, data)| data).trim();
++    let unusable = || refuse(PdfFault::FontFileUnusable, "the picked file is not an embeddable TrueType font");
++    if encoded.len() > MAXIMUM_FONT_FILE_BYTES.div_ceil(3) * 4 { return Err(unusable()); }
++    let bytes = semio_framework_io_base64::base64_standard_decode(encoded).map_err(|_| unusable())?;
++    let id = (1..).map(|index| format!("F{index}")).find(|id| snapshot.font(id).is_none()).expect("available PDF font id");
++    let embedded = embed_file(&id, &bytes).map_err(|refusal| match refusal {
++        FontFileRefusal::Unusable => unusable(),
++        FontFileRefusal::Forbidden => refuse(PdfFault::FontEmbeddingForbidden, "the font's permission forbids embedding it"),
++    })?;
++    let base_font = embedded.font.base_font().to_string();
++    let mut changes = Vec::new();
++    let mut working = snapshot.clone();
++    if !snapshot.fonts.iter().any(|font| font.base_font() == base_font) {
++        let number = snapshot.objects.iter().map(|object| object.id.num).max().unwrap_or(0).checked_add(1).ok_or_else(|| fault("PDF object numbers are exhausted"))?;
++        let object = PdfIndirectObject { id: ObjRef { num: number, gen: 0 }, value: embedded.program };
++        working.objects.push(object.clone());
++        working.fonts.push(embedded.font.clone());
++        changes.push(PdfMutation::InsertObject(InsertObject { id: object.id, value: object.value, index: None, admitted_stream_roles: None }));
++        changes.push(PdfMutation::SetFont(SetFont { font: embedded.font, index: None }));
++    }
++    if !object_id.is_empty() { changes.extend(set_font_of_text(&working, object_id, &base_font)?); }
++    Ok(changes)
++}
++
++/// 🔠️ Shows the text `object_id` names in the font called `base_font`.
+ pub fn set_font_of_text(snapshot: &PdfSnapshot, object_id: &str, base_font: &str) -> Result<Vec<PdfMutation>, Fault> {
+     if base_font.is_empty() {
+         return Err(fault("a text run needs a font name"));
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🔤️font-file/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🔤️font-file/🔣️.json
+new file mode 100644
+index 0000000..73c8d9d
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🔤️font-file/🔣️.json
+@@ -0,0 +1,24 @@
++{
++  "text": "Hello world",
++  "font": "Anta-Regular",
++  "junk": "bm90IGEgZm9udA==",
++  "refusals": [
++    {
++      "fsType": 2,
++      "code": "stdio.pdf.font-embedding-forbidden"
++    },
++    {
++      "fsType": 512,
++      "code": "stdio.pdf.font-embedding-forbidden"
++    }
++  ],
++  "allowed": [
++    {
++      "fsType": 4
++    },
++    {
++      "fsType": 8
++    }
++  ],
++  "script": "😀"
++}
+\ No newline at end of file
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🔤️font-file/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🔤️font-file/🦀️.rs
+new file mode 100644
+index 0000000..603d01d
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🔤️font-file/🦀️.rs
+@@ -0,0 +1,94 @@
++//! 🔤️ A picked TrueType file is embedded and shows the selected text; lopdf reads the font and the words; a restricted or unusable file is refused.
++
++use super::*;
++use crate::editor::page::*;
++use crate::standards::v1_7::subsets::base::io::{export::encode_pdf, import::decode_pdf, mutation_bridge::apply_pdf_mutation};
++use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfFont, PdfOp, PdfPage, PdfSnapshot, PdfTextString};
++use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base as oracle;
++use serde_json::Value;
++
++const FONT: &[u8] = include_bytes!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🏛️latin/📖️regular/🔤️outline.ttf");
++const SCRIPT_FONT: &[u8] = include_bytes!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/😀️faces/📖️regular/🔤️outline.ttf");
++
++fn fixture() -> Value {
++    serde_json::from_str(include_str!("🔣️.json")).unwrap()
++}
++
++fn document(text: &str) -> PdfSnapshot {
++    let mut page = PdfPage::new(300.0, 200.0);
++    page.content = vec![PdfOp::BeginText, PdfOp::SetFont { name: "F1".into(), size: 24.0 }, PdfOp::SetTextMatrix { matrix: [1.0, 0.0, 0.0, 1.0, 20.0, 100.0] }, PdfOp::ShowText { text: PdfTextString::text(text) }, PdfOp::EndText].into();
++    let mut snapshot = PdfSnapshot::default();
++    snapshot.fonts.push(PdfFont::standard("F1", "Helvetica"));
++    snapshot.pages.push(page);
++    decode_pdf(&encode_pdf(&snapshot).unwrap()).unwrap()
++}
++
++fn data_url(bytes: &[u8]) -> String {
++    format!("data:font/ttf;base64,{}", semio_framework_io_base64::base64_standard_encode(bytes))
++}
++
++/// 🔏️ The font with its `OS/2` embedding permission replaced.
++fn permitted(permission: u16) -> Vec<u8> {
++    let mut bytes = FONT.to_vec();
++    let tables = u16::from_be_bytes([bytes[4], bytes[5]]);
++    let record = (0..usize::from(tables)).map(|index| 12 + index * 16).find(|record| &bytes[*record..*record + 4] == b"OS/2").unwrap();
++    let offset = u32::from_be_bytes(bytes[record + 8..record + 12].try_into().unwrap()) as usize;
++    bytes[offset + 8..offset + 10].copy_from_slice(&permission.to_be_bytes());
++    bytes
++}
++
++fn embed(snapshot: &PdfSnapshot, object: &str, payload: String) -> Result<PdfSnapshot, String> {
++    let request = serde_json::json!({ "extra": object, "text": payload }).to_string();
++    let emitted = emit_page_edit(snapshot, "embed-font", &request).map_err(|fault| format!("{fault:?}"))?;
++    let mut next = snapshot.clone();
++    for mutation in &emitted.artifact_mutations {
++        apply_pdf_mutation(&mut next, mutation);
++    }
++    Ok(next)
++}
++
++#[test]
++fn a_font_file_is_embedded_and_shows_the_selected_text() {
++    let law = fixture();
++    let text = law["text"].as_str().unwrap();
++    let snapshot = document(text);
++    let object = objects(&snapshot).into_iter().find(|object| object.kind == ObjectKind::Text).unwrap();
++    let written = encode_pdf(&embed(&snapshot, &object.id, data_url(FONT)).unwrap()).unwrap();
++    let fonts = oracle::reference_page_fonts(&written).unwrap();
++    assert!(fonts[0].iter().any(|(_, subtype, base)| subtype == "Type0" && base.as_deref() == law["font"].as_str()), "{fonts:?}");
++    assert_eq!(oracle::reference_page_texts(&written).unwrap()[0].trim(), text);
++    let shown = objects(&decode_pdf(&written).unwrap()).into_iter().find(|object| object.kind == ObjectKind::Text).unwrap();
++    assert_eq!((shown.text.as_str(), shown.font_size), (text, 24.0));
++}
++
++#[test]
++fn a_restricted_or_unusable_file_is_refused() {
++    let law = fixture();
++    let snapshot = document(law["text"].as_str().unwrap());
++    for case in law["refusals"].as_array().unwrap() {
++        let refused = embed(&snapshot, "", data_url(&permitted(case["fsType"].as_u64().unwrap() as u16))).unwrap_err();
++        assert!(refused.contains(case["code"].as_str().unwrap()), "{case}: {refused}");
++    }
++    for case in law["allowed"].as_array().unwrap() {
++        embed(&snapshot, "", data_url(&permitted(case["fsType"].as_u64().unwrap() as u16))).unwrap();
++    }
++    let refused = embed(&snapshot, "", law["junk"].as_str().unwrap().to_owned()).unwrap_err();
++    assert!(refused.contains("stdio.pdf.font-file-unusable"), "{refused}");
++}
++
++/// 🌍️ LAW: a script no bundled face covers is refused until a font file that has it is embedded, then typed text uses that font.
++#[test]
++fn an_embedded_font_carries_a_script_the_bundled_faces_lack() {
++    let law = fixture();
++    let script = law["script"].as_str().unwrap();
++    let snapshot = document(law["text"].as_str().unwrap());
++    let object = objects(&snapshot).into_iter().find(|object| object.kind == ObjectKind::Text).unwrap().id;
++    let typed = |snapshot: &PdfSnapshot| emit_page_edit(snapshot, "set-text", &serde_json::json!({ "object": object, "text": script }).to_string());
++    assert!(typed(&snapshot).is_err());
++    let mut next = embed(&snapshot, "", data_url(SCRIPT_FONT)).unwrap();
++    for mutation in &typed(&next).unwrap().artifact_mutations {
++        apply_pdf_mutation(&mut next, mutation);
++    }
++    let written = encode_pdf(&next).unwrap();
++    assert_eq!(oracle::reference_page_texts(&written).unwrap()[0].trim(), script);
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
+index e35eca0..0863ecf 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
+@@ -2632,3 +2632,6 @@ fn an_opened_file_says_that_save_keeps_removed_content() {
+         }
+     }
+ }
++
++#[path = "🔤️font-file/🦀️.rs"]
++mod font_file;
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧮️content-ops/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧮️content-ops/🦀️.rs
+index 395e972..3047a69 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧮️content-ops/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧮️content-ops/🦀️.rs
+@@ -117,16 +117,18 @@ fn map_unicode(fonts: &mut FontMeasurements<'_>, changes: &mut Vec<PdfMutation>,
+     changes.push(PdfMutation::SetFont(SetFont { font, index: None }));
+ }
+ 
+-/// 🧩️ Shows `text` with the embedded subset `former`, else with the document's subset of the same style, else with a new one, growing it as needed; refused when no bundled face has a character.
++/// 🧩️ Shows `text` with the embedded subset `former`, else with the document's subset of the same style, else with a new one, growing it as needed; when no bundled face has a character, with a document font that shows the whole text (an embedded font file), else refused.
+ fn embed(snapshot: &PdfSnapshot, changes: &mut Vec<PdfMutation>, style: &str, former: Option<PdfFont>, text: &str) -> Result<String, Fault> {
+     let covered = |character: &char| fonts::direction::DIRECTION_MARKS.contains(character) || fonts::embedding::embedded_face_covers(*character);
+-    let painted = painted_characters(text).filter(|painted| painted.iter().all(covered)).ok_or_else(|| {
+-        if shown_out_of_order(snapshot, text) { return refuse(PdfFault::MixedDirection, "the document font has no direction marks"); }
++    let Some(painted) = painted_characters(text).filter(|painted| painted.iter().all(covered)) else {
++        let mut fonts = FontMeasurements::new(snapshot);
++        if let Some(font) = snapshot.fonts.iter().find(|font| fonts.codec(&font.id).is_some_and(|codec| lines(text).all(|line| codec.shows_text(line)))) { return Ok(font.id.clone()); }
++        if shown_out_of_order(snapshot, text) { return Err(refuse(PdfFault::MixedDirection, "the document font has no direction marks")); }
+         let shows = |character: char| painted_characters(character.encode_utf8(&mut [0; 4])).is_some_and(|painted| painted.iter().all(covered));
+         let character = lines(text).flat_map(str::chars).find(|character| !shows(*character)).unwrap_or(char::REPLACEMENT_CHARACTER);
+         let kind = if fonts::embedding::is_arabic(character) { PdfFault::NoArabicFont } else { PdfFault::NoFontCovers };
+-        refuse_character(kind, "no available PDF font shows", character)
+-    })?;
++        return Err(refuse_character(kind, "no available PDF font shows", character));
++    };
+     let ids: std::collections::BTreeSet<&str> = snapshot.fonts.iter().map(|font| font.id.as_str()).chain(changes.iter().filter_map(|change| match change { PdfMutation::SetFont(change) => Some(change.font.id.as_str()), _ => None })).collect();
+     let former = former.or_else(|| ids.into_iter().filter_map(|id| staged_font(snapshot, changes, id)).find(|font| fonts::embedding::embedded_characters(font).is_some_and(|(known, _)| known == style)));
+     let mut characters = former.as_ref().and_then(fonts::embedding::embedded_characters).map(|(_, characters)| characters).unwrap_or_default();
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs
+index f2afc5a..e021398 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs
+@@ -58,6 +58,8 @@ const PAGE_ACTIONS: &[&str] = &[
+     "toggle-layer",
+     "go-to-target",
+     "merge-pick",
++    "font-pick",
++    "embed-font",
+     "extract-pages",
+     "remove-signatures",
+     "create-form-field",
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+index db2fb7c..ecfc536 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -239,6 +239,8 @@ fn edit_command_declarations() -> Vec<CommandDefinition> {
+         action("replace-page", "Replace Page", "Seite ersetzen", vec![page(), ActionArgDef::text("payload", LocalizedLabel::native("PDF Data", "PDF-Daten")).min_length(0), ActionArgDef::text("extra", LocalizedLabel::native("Source Page", "Quellseite")).min_length(0), ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")), ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe"))]),
+         action("replace-page-pick", "Replace Page from PDF", "Seite aus PDF ersetzen", vec![page(), ActionArgDef::text("extra", LocalizedLabel::native("Source Page", "Quellseite")).min_length(0)]),
+         action("merge-document", "Merge PDF Pages", "PDF-Seiten zusammenführen", vec![page(), ActionArgDef::text("payload", LocalizedLabel::native("PDF Data", "PDF-Daten")).min_length(1).required(), ActionArgDef::text("extra", LocalizedLabel::native("Source Pages", "Quellseiten")).min_length(0)]),
++        action("font-pick", "Use a Font File", "Schriftdatei verwenden", vec![ActionArgDef::text("extra", LocalizedLabel::native("Text Object", "Textobjekt")).min_length(0)]),
++        action("embed-font", "Embed Font File", "Schriftdatei einbetten", vec![ActionArgDef::text("payload", LocalizedLabel::native("Font Data", "Schriftdaten")).min_length(1).required(), ActionArgDef::text("extra", LocalizedLabel::native("Text Object", "Textobjekt")).min_length(0)]),
+         action("merge-pick", "Insert Pages from PDF", "Seiten aus PDF einfügen", vec![page(), ActionArgDef::text("extra", LocalizedLabel::native("Source Pages", "Quellseiten")).min_length(0)]),
+         action("extract-pages", "Extract Pages to PDF", "Seiten als PDF extrahieren", vec![ActionArgDef::text("extra", LocalizedLabel::native("Pages (1-3,5; next file after ;)", "Seiten (1-3,5; weitere Datei nach ;)")).min_length(1).required()]),
+         action("remove-signatures", "Remove Signatures", "Signaturen entfernen", Vec::new()),
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
+index 354f489..598078f 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
+@@ -101,7 +101,7 @@ impl protocol::OpBinary for Pdf17EditorCommand {
+         <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record).map_err(|error| protocol::ProtocolError::Malformed { what: "op record", offset: reader.position() as u64, detail: error.to_string() })
+     }
+ }
+-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(Pdf17EditorCommand, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-image", "replace-image", "import-local-image", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
++semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(Pdf17EditorCommand, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-image", "replace-image", "import-local-image", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
+ //#endregion 🔖️OpCodec
+ //#endregion 🔖️Command
+ 
+@@ -374,7 +374,7 @@ impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for Pdf17Ed
+ 
+ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
+     editor: Pdf17Editor,
+-    tools: ["set-page", "transform-objects", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
++    tools: ["set-page", "transform-objects", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
+     payload_schema: "semio.stdio.document-text-edit-command.v1",
+     reduce: |command, snapshot| {
+         match command {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
+index 556a928..b2f99b0 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
+@@ -81,7 +81,7 @@ impl protocol::OpBinary for $command {
+         <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record).map_err(|error| protocol::ProtocolError::Malformed { what: "op record", offset: reader.position() as u64, detail: error.to_string() })
+     }
+ }
+-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!($command, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
++semio_s_artifact_stdio_contract::snapshot_editing_command_roster!($command, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
+ 
+ semio_s_artifact_stdio_pdf_view_lane::view_native!($command);
+ 
+@@ -298,7 +298,7 @@ impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for $editor
+ 
+ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
+     editor: $editor,
+-    tools: ["set-page", "transform-objects", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
++    tools: ["set-page", "transform-objects", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
+     payload_schema: "semio.stdio.document-text-edit-command.v1",
+     reduce: |command, snapshot| {
+         match command {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🦀️.rs
+index 57955ef..d68e66f 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🦀️.rs
+@@ -128,6 +128,67 @@ pub fn is_staged_subset(value: &PdfObject, font: Option<&PdfFont>) -> bool {
+     NativePdfArtifactResources::default().admit("s.stdio.font.truetype", value.clone()).is_ok_and(|reference| &reference == program.reference())
+ }
+ 
++/// 🧱️ The most bytes a font file embedded whole may have.
++pub const MAXIMUM_FONT_FILE_BYTES: usize = 4 * 1024 * 1024;
++
++/// 🚫️ Why a font file cannot be embedded.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum FontFileRefusal {
++    /// Not a TrueType file with glyph outlines and a Unicode character map, or larger than [`MAXIMUM_FONT_FILE_BYTES`].
++    Unusable,
++    /// The font's `OS/2` embedding permission forbids embedding it.
++    Forbidden,
++}
++
++/// 📥️ Embeds a whole TrueType file (`glyf` outlines) as font resource `id`, shown with Identity-H: glyph ids are the character codes, and `ToUnicode` maps each back to the first character the file's map gives it. A file whose `OS/2` table restricts embedding, or allows bitmaps only, is refused.
++pub fn embed_file(id: &str, data: &[u8]) -> Result<EmbeddedSubset, FontFileRefusal> {
++    if data.len() > MAXIMUM_FONT_FILE_BYTES { return Err(FontFileRefusal::Unusable); }
++    let font = TrueTypeFont::parse(data).map_err(|_| FontFileRefusal::Unusable)?;
++    if font.table("glyf").is_none() || font.unicode_map.is_empty() || font.units_per_em == 0 { return Err(FontFileRefusal::Unusable); }
++    let permission = font.table("OS/2").and_then(|table| Some(u16::from_be_bytes([*table.get(8)?, *table.get(9)?]))).unwrap_or(0);
++    if permission & 0x000E == 0x0002 || permission & 0x0200 != 0 { return Err(FontFileRefusal::Forbidden); }
++    let program = PdfObject::Stream {
++        dict: vec![PdfDictEntry::new("Length1", PdfObject::Int(data.len() as i64)), PdfDictEntry::new(STAGED_SUBSET_KEY, PdfObject::Bool(true))],
++        data: stream_bytes(data),
++        filters: Vec::new(),
++    };
++    let reference = NativePdfArtifactResources::default().admit("s.stdio.font.truetype", program.clone()).map_err(|_| FontFileRefusal::Unusable)?;
++    let name: String = font.postscript_name.as_deref().unwrap_or("").chars().filter(|character| character.is_ascii_alphanumeric() || "-_+.".contains(*character)).take(63).collect();
++    let base_font = if name.is_empty() { "EmbeddedFont".to_owned() } else { name };
++    let scaled = |value: i16| font.scale_1000(value).round();
++    let descriptor = PdfFontDescriptor {
++        font_name: base_font.clone(),
++        flags: 32 | u32::from(font.fixed_pitch) | if font.italic_angle == 0.0 { 0 } else { 64 },
++        font_bbox: font.bbox.map(scaled),
++        italic_angle: font.italic_angle,
++        ascent: scaled(font.ascender),
++        descent: scaled(font.descender),
++        cap_height: scaled(font.cap_height.unwrap_or(font.ascender)),
++        stem_v: if font.weight_class.is_some_and(|weight| weight >= 600) { 120.0 } else { 80.0 },
++        ..PdfFontDescriptor::default()
++    };
++    let descendant = PdfCidFont {
++        true_type: true,
++        base_font: base_font.clone(),
++        system_info: PdfCidSystemInfo::default(),
++        descriptor,
++        default_width: 1000.0,
++        widths: vec![PdfCidWidthRun { start_cid: 0, widths: (0..font.num_glyphs).map(|glyph| font.advance_1000(glyph).round()).collect() }],
++        default_vertical: None,
++        vertical_metrics: Vec::new(),
++        cid_to_gid: Some(PdfCidToGid::Identity),
++        program: Some(PdfFontProgram::TrueType { reference }),
++        extra: Vec::new(),
++    };
++    let mut characters = BTreeMap::new();
++    for (scalar, glyph) in &font.unicode_map {
++        if let Some(character) = char::from_u32(*scalar).filter(|_| *glyph != 0) { characters.entry(u32::from(*glyph)).or_insert(character); }
++    }
++    let mappings = characters.into_iter().map(|(code, character)| PdfToUnicodeMapping::Char { code, text: character.to_string() }).collect();
++    let font = PdfFont { id: id.to_owned(), kind: PdfFontKind::Type0 { base_font, cmap: PdfCMap::identity_h(), descendant }, to_unicode: Some(PdfToUnicode { byte_width: 2, mappings }), extra: Vec::new() };
++    Ok(EmbeddedSubset { font, program })
++}
++
+ /// ✂️ Cuts the subset showing `characters`, whose first glyph id is 1, in the style of a standard text font as font resource `id`; `None` when no bundled face has one of them. Direction marks become empty zero-width glyphs.
+ pub fn embed_subset(id: &str, style: &str, characters: &[char]) -> Option<EmbeddedSubset> {
+     let (style, name) = STYLES.iter().find(|(known, _)| *known == style)?;

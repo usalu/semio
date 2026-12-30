@@ -15,6 +15,8 @@
         "maximumOverlayCharacters": 64,
         "fallbackLabel": "stage",
         "commands": ["test", "typecheck", "lock", "cargo", "quickcheck"],
+        "lockBatchOption": "--batch",
+        "lockOnlineOption": "--online",
         "niceness": 10,
         "realFolders": ["✏️s", ".🧬semio", "🌎️hub"],
         "mirrorSkip": ["node_modules", "target", ".git", "🗑️generated"],
@@ -45,7 +47,9 @@
         "store": "isolated",
         "manifest": "Cargo.toml",
         "lock": "Cargo.lock",
-        "arguments": ["update", "--workspace", "--offline", "--manifest-path", "{manifest}"]
+        "arguments": ["update", "--workspace", "--offline", "--manifest-path", "{manifest}"],
+        "onlineArguments": ["update", "--workspace", "--manifest-path", "{manifest}"],
+        "capacityWaitLine": "^(?:\\[tools\\] cargo waits for machine capacity\\.$|\\[capacity\\] waiting )"
       }
     },
     "NativeCompiler": {
@@ -82,6 +86,7 @@
         "version": {"const": 1},
         "command": {"enum": ["test", "typecheck", "lock", "cargo", "quickcheck"]},
         "stage": {"type": "string"},
+        "stages": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
         "overlay": {"type": "string"},
         "status": {"enum": ["passed", "failed", "unverified", "cancelled", "banned"]},
         "seconds": {"type": "number", "minimum": 0},

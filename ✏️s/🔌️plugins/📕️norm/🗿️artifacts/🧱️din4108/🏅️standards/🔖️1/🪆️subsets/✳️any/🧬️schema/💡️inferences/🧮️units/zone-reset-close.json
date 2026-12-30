@@ -1,0 +1,42 @@
+[
+  {
+    "name": "vacant",
+    "link": false,
+    "ready": false,
+    "pending": false,
+    "retiring": false,
+    "expected": false
+  },
+  {
+    "name": "unsettled",
+    "link": true,
+    "ready": false,
+    "pending": true,
+    "retiring": false,
+    "expected": false
+  },
+  {
+    "name": "accepted",
+    "link": true,
+    "ready": true,
+    "pending": true,
+    "retiring": false,
+    "expected": true
+  },
+  {
+    "name": "closing",
+    "link": true,
+    "ready": false,
+    "pending": false,
+    "retiring": false,
+    "expected": true
+  },
+  {
+    "name": "retirement-finalizer",
+    "link": false,
+    "ready": false,
+    "pending": false,
+    "retiring": true,
+    "expected": true
+  }
+]

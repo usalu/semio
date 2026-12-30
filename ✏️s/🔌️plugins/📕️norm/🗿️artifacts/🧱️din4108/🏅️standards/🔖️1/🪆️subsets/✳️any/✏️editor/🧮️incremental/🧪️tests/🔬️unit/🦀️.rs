@@ -17,7 +17,7 @@ fn a_row_field_edit_leaves_the_non_row_units_clean() {
     assert!(global.covers("zones.0.id") && global.covers("elements.0.zoneId") && global.covers("thermalBridges.0.id"));
     assert!(!global.overlaps("airtightnessN50") && !global.overlaps("tIntC"), "a scalar edit leaves the integrity unit clean");
     let airtightness = reads("part:airtightness");
-    assert!(airtightness.covers("airtightnessN50") && airtightness.covers("hasMechanicalVentilation"));
+    assert!(airtightness.covers("airtightnessN50") && airtightness.covers("hasMechanicalVentilation") && airtightness.covers("cases.0.entryId"));
     assert!(!airtightness.overlaps("elements.0.layers.0.thicknessM"), "a layer edit leaves the airtightness verdict clean");
 }
 
@@ -89,12 +89,13 @@ fn moisture_cases_drive_the_live_period_scope_and_roof_evidence() {
     assert_eq!(site.status, CheckStatus::Info);
     assert!(roof.explanation.en.contains("2000"));
     for (id, expected) in [
-        ("slab-case", CheckStatus::Info), ("attic-case", CheckStatus::Pass),
-        ("perimeter", CheckStatus::Pass), ("wall", CheckStatus::Pass),
-        ("roof-table3", CheckStatus::Pass), ("condensate-materials", CheckStatus::Info),
+        ("slab-case", CheckStatus::Info), ("attic-case", CheckStatus::UnverifiedBasis),
+        ("perimeter", CheckStatus::UnverifiedBasis), ("wall", CheckStatus::UnverifiedBasis),
+        ("roof-table3", CheckStatus::UnverifiedBasis), ("condensate-materials", CheckStatus::Info),
     ] {
         let result = report.checks.iter().find(|check| check.id == format!("din4108-3.annex-a.basis.{id}")).unwrap();
         assert_eq!(result.status, expected, "{id}");
+        assert_eq!(result.explanation.en.contains("Unverified basis, not a compliant verdict"), expected == CheckStatus::UnverifiedBasis, "{id}");
     }
     let planning: Vec<_> = report.checks.iter().filter(|check| check.id.starts_with("din4108-7.plan.")).collect();
     assert_eq!(planning.len(), 4);
@@ -105,7 +106,8 @@ fn moisture_cases_drive_the_live_period_scope_and_roof_evidence() {
     document.cases[0].numbers[0].value = 700.01;
     let report = live::report(&document, &live());
     let wall = report.checks.iter().find(|c| c.id == "din4108-3.glaser.wall-north").unwrap();
-    assert_eq!(wall.status, CheckStatus::NotApplicable);
+    assert_eq!(wall.status, CheckStatus::UnverifiedBasis);
+    assert!(wall.explanation.en.contains("exclude the Annex A period method"), "{}", wall.explanation.en);
 }
 
 /// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.

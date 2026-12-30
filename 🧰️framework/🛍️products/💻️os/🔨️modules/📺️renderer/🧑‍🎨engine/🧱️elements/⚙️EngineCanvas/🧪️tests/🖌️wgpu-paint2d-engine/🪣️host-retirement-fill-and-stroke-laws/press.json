@@ -1,0 +1,5 @@
+{
+  "actions": ["fillRegion", "paintStroke"],
+  "identity": "press",
+  "absent": ["gesture"]
+}

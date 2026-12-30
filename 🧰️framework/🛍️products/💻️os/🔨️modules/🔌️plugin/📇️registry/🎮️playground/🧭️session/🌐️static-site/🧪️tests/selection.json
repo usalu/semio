@@ -4,9 +4,7 @@
     {
       "pluginId": "alpha",
       "cratePath": "crate/a",
-      "dependsOn": [
-        "beta"
-      ],
+      "dependsOn": [],
       "consumes": [
         "topic-1"
       ]
@@ -14,7 +12,8 @@
     {
       "pluginId": "beta",
       "cratePath": "crate/b",
-      "dependsOn": [],
+      "dependsOn": ["alpha"],
+      "extends": "alpha",
       "consumes": []
     },
     {
@@ -29,7 +28,7 @@
     "beta": [
       "topic-1"
     ],
-    "unused": []
+    "unused": ["unrelated-topic"]
   },
   "playground": {
     "variant": "demo",

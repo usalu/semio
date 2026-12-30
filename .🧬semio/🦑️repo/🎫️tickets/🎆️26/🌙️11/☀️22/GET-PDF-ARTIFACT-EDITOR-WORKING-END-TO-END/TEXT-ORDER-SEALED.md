@@ -1,0 +1,9 @@
+# Ordered Text export candidate-bound acceptance
+
+The optional EN/DE browser wrapper text-order-sealed.ts creates a three-page PDF containing CAFÉ ONE, a blank middle page, and GRÖSSE THREE. It uses Helvetica with WinAnsi encoding. pypdf and MuPDF agree on texts, and the fixture includes the independent page raster hashes and dimensions. The visible inspector exports all pages. The Actions rail command supplies 3,2,1,3. Each actual download must be document.txt, with one trailing line feed per page, a single form feed between pages, and the expected UTF-8 bytes for the blank and repeated pages. Save must preserve the page content, order, dimensions and rendered pixels. The exact seal, physical downloads and browser verdicts are bound in the terminal receipt.
+
+The previous scaffold expected form feeds without per-page newlines and used ASCII. The corrected oracle is aligned with the actual mounted TextExport page formatting and independently exercises accented WinAnsi text. It passes exact whole/selected bytes and both PDF readers, and correctly refuses a reordered selection and missing newlines in 20261228T163936977Z-23926-no0tni. The terminal gates passed 11 assertions for physical bytes, adjusted hash, symlink, console, identity and seal failures in 20261228T163936984Z-23928-6w9iv1. The repository native regression includes the independently generated original PDF bytes and expected results.
+
+The exact browser journey, command-form selectors, guest decoder and actual Save await a fresh linked candidate. The fixture establishes two WinAnsi accented characters and does not generalize to all CJK, right-to-left shaping or arbitrary CID fonts.
+
+Previous scaffold result IDs are retained here for provenance: 20261228T162326051Z-24429-pqr7us, 20261228T162359158Z-27750-qgki1l, 20261228T162312437Z-22870-ocwocq.

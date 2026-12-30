@@ -42,7 +42,9 @@
             "inserted": [],
             "moved": [],
             "modified": []
-          }
+          },
+          "spacing": null,
+          "clearSpacing": null
         }
       }
     ]

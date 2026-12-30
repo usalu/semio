@@ -1,0 +1,12 @@
+{
+  "notice": "Downloading Draw",
+  "total": 8000000,
+  "progress": [
+    0,
+    262144,
+    524288,
+    786432
+  ],
+  "spoken": "0.8 / 8.0 MB",
+  "finished": "Download cancelled."
+}

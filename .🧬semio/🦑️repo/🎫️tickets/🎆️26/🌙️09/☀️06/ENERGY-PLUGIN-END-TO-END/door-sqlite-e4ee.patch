@@ -1,0 +1,559 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🏘️envelope/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🏘️envelope/🦀️.rs	
+@@ -2,6 +2,7 @@
+ use super::*;
+ const ZONE:&[FloatColumn]=&[FloatColumn::Binary64(5)];
+ const SPACE:&[FloatColumn]=&[FloatColumn::Binary64(6)];
++const DOOR:&[FloatColumn]=&[FloatColumn::Binary64(7),FloatColumn::Binary64(8),FloatColumn::Binary64(9)];
+ const FENESTRATION:&[FloatColumn]=&[FloatColumn::Binary64(6),FloatColumn::Binary64(7),FloatColumn::Binary64(8),FloatColumn::Binary64(9),FloatColumn::Binary64(10),FloatColumn::Binary64(11),FloatColumn::Binary64(12),FloatColumn::Binary64(13),FloatColumn::Binary64(14),FloatColumn::Binary64(15),FloatColumn::Binary64(16),FloatColumn::Binary64(17)];
+ const MATERIAL:&[FloatColumn]=&[FloatColumn::Binary64(6),FloatColumn::Binary64(7),FloatColumn::Binary64(8),FloatColumn::Binary64(9),FloatColumn::Binary64(10),FloatColumn::Binary64(11),FloatColumn::Binary64(12)];
+ const GLAZING:&[FloatColumn]=&[FloatColumn::Binary64(5),FloatColumn::Binary64(6),FloatColumn::Binary64(7),FloatColumn::Binary64(8),FloatColumn::Binary64(9),FloatColumn::Binary64(10),FloatColumn::Binary64(11),FloatColumn::Binary64(12),FloatColumn::Binary64(13),FloatColumn::Binary64(14),FloatColumn::Binary64(15)];
+@@ -17,6 +18,7 @@
+  for(n,v)in m.spaces.iter().enumerate(){emit(p,"energy_space",n,&[i(v.id.0),Cell::Text(&v.name),i(v.zone_id.0),Cell::Real(v.floor_area_m2)],SPACE)?;}
+  for(n,v)in m.surfaces.iter().enumerate(){let(kind,partner)=match v.outside_boundary_condition{OutsideBoundary::OutdoorAir=>("OutdoorAir",Cell::Null),OutsideBoundary::Ground=>("Ground",Cell::Null),OutsideBoundary::OtherSideTemperature=>("OtherSideTemperature",Cell::Null),OutsideBoundary::Adiabatic=>("Adiabatic",Cell::Null),OutsideBoundary::Interzone(id)=>("Interzone",i(id.0))};let parent=emit(p,"energy_surface",n,&[i(v.id.0),Cell::Text(&v.name),i(v.zone_id.0),Cell::Text(surface_class(v.class)),i(v.construction_id.0),Cell::Text(kind),partner,b(v.sun_exposed),b(v.wind_exposed),i(v.multiplier)],&[])?;vertices(p,"energy_surface_vertex",parent,&v.vertices_m)?;}
+  for(n,v)in m.fenestrations.iter().enumerate(){let parent=emit(p,"energy_fenestration",n,&[i(v.id.0),Cell::Text(&v.name),i(v.surface_id.0),Cell::Real(v.u_value_w_m2k),Cell::Real(v.shgc),Cell::Real(v.vlt),Cell::Real(v.area_m2),Cell::Real(v.height_m),Cell::Real(v.sill_height_m),Cell::Real(v.frame_conductance_w_k),Cell::Real(v.divider_conductance_w_k),Cell::Real(v.overhang_depth_m),Cell::Real(v.overhang_offset_m),Cell::Real(v.fin_depth_m),Cell::Real(v.fin_offset_m),optional_id(v.glazing_construction_id)],FENESTRATION)?;vertices(p,"energy_fenestration_vertex",parent,&v.vertices_m)?;}
++ for(n,v)in m.doors.iter().enumerate(){let parent=emit(p,"energy_door",n,&[i(v.id.0),Cell::Text(&v.name),i(v.surface_id.0),i(v.construction_id.0),Cell::Real(v.area_m2),Cell::Real(v.height_m),Cell::Real(v.sill_height_m)],DOOR)?;vertices(p,"energy_door_vertex",parent,&v.vertices_m)?;}
+  for(n,v)in m.materials.iter().enumerate(){emit(p,"energy_material",n,&[i(v.id.0),Cell::Text(&v.name),Cell::Text(roughness(v.roughness)),Cell::Real(v.thickness_m),Cell::Real(v.conductivity_w_m_k),Cell::Real(v.density_kg_m3),Cell::Real(v.specific_heat_j_kg_k),Cell::Real(v.thermal_absorptance),Cell::Real(v.solar_absorptance),Cell::Real(v.visible_absorptance)],MATERIAL)?;}
+  for(n,v)in m.glazing_materials.iter().enumerate(){emit(p,"energy_glazing_material",n,&[i(v.id.0),Cell::Text(&v.name),Cell::Real(v.thickness_m),Cell::Real(v.conductivity_w_m_k),Cell::Real(v.solar_transmittance),Cell::Real(v.solar_reflectance_front),Cell::Real(v.solar_reflectance_back),Cell::Real(v.visible_transmittance),Cell::Real(v.visible_reflectance_front),Cell::Real(v.visible_reflectance_back),Cell::Real(v.infrared_transmittance),Cell::Real(v.infrared_emissivity_front),Cell::Real(v.infrared_emissivity_back)],GLAZING)?;}
+  for(n,v)in m.gas_materials.iter().enumerate(){emit(p,"energy_gas_material",n,&[i(v.id.0),Cell::Text(&v.name),Cell::Real(v.thickness_m),Cell::Text(gas(v.gas))],GAS)?;}
+@@ -31,6 +33,7 @@
+  for v in r.rows("energy_space",1,7,SPACE)?{m.spaces.push(Space{id:entity(v,3)?,name:r.text(v,4)?,zone_id:entity(v,5)?,floor_area_m2:v.real(6)?});}
+  for v in r.rows("energy_surface",1,13,&[])?{let partner=optional_entity(v,9)?;let boundary=match(v.text(8)?,partner){("OutdoorAir",None)=>OutsideBoundary::OutdoorAir,("Ground",None)=>OutsideBoundary::Ground,("OtherSideTemperature",None)=>OutsideBoundary::OtherSideTemperature,("Adiabatic",None)=>OutsideBoundary::Adiabatic,("Interzone",Some(id))=>OutsideBoundary::Interzone(id),_=>return Err(invalid("Energy boundary tag or presence differs"))};m.surfaces.push(Surface{id:entity(v,3)?,name:r.text(v,4)?,zone_id:entity(v,5)?,class:read_class(v.text(6)?)?,construction_id:entity(v,7)?,outside_boundary_condition:boundary,sun_exposed:boolean(v,10)?,wind_exposed:boolean(v,11)?,multiplier:u32_value(v,12)?,vertices_m:read_vertices(r,"energy_surface_vertex",v.rowid)?});}
+  for v in r.rows("energy_fenestration",1,19,FENESTRATION)?{m.fenestrations.push(Fenestration{id:entity(v,3)?,name:r.text(v,4)?,surface_id:entity(v,5)?,u_value_w_m2k:v.real(6)?,shgc:v.real(7)?,vlt:v.real(8)?,area_m2:v.real(9)?,height_m:v.real(10)?,sill_height_m:v.real(11)?,frame_conductance_w_k:v.real(12)?,divider_conductance_w_k:v.real(13)?,overhang_depth_m:v.real(14)?,overhang_offset_m:v.real(15)?,fin_depth_m:v.real(16)?,fin_offset_m:v.real(17)?,glazing_construction_id:optional_entity(v,18)?,vertices_m:read_vertices(r,"energy_fenestration_vertex",v.rowid)?});}
++ for v in r.rows("energy_door",1,10,DOOR)?{m.doors.push(Door{id:entity(v,3)?,name:r.text(v,4)?,surface_id:entity(v,5)?,construction_id:entity(v,6)?,area_m2:v.real(7)?,height_m:v.real(8)?,sill_height_m:v.real(9)?,vertices_m:read_vertices(r,"energy_door_vertex",v.rowid)?});}
+  for v in r.rows("energy_material",1,13,MATERIAL)?{m.materials.push(Material{id:entity(v,3)?,name:r.text(v,4)?,roughness:read_roughness(v.text(5)?)?,thickness_m:v.real(6)?,conductivity_w_m_k:v.real(7)?,density_kg_m3:v.real(8)?,specific_heat_j_kg_k:v.real(9)?,thermal_absorptance:v.real(10)?,solar_absorptance:v.real(11)?,visible_absorptance:v.real(12)?});}
+  for v in r.rows("energy_glazing_material",1,16,GLAZING)?{m.glazing_materials.push(GlazingMaterial{id:entity(v,3)?,name:r.text(v,4)?,thickness_m:v.real(5)?,conductivity_w_m_k:v.real(6)?,solar_transmittance:v.real(7)?,solar_reflectance_front:v.real(8)?,solar_reflectance_back:v.real(9)?,visible_transmittance:v.real(10)?,visible_reflectance_front:v.real(11)?,visible_reflectance_back:v.real(12)?,infrared_transmittance:v.real(13)?,infrared_emissivity_front:v.real(14)?,infrared_emissivity_back:v.real(15)?});}
+  for v in r.rows("energy_gas_material",1,7,GAS)?{m.gas_materials.push(GasMaterial{id:entity(v,3)?,name:r.text(v,4)?,thickness_m:v.real(5)?,gas:read_gas(v.text(6)?)?});}
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🏘️envelope/🟦️.ts	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🏘️envelope/🟦️.ts	
+@@ -3,13 +3,14 @@
+ import { columns, emit, vertices, ids, uint, bool, optionalId, literal, readVertices, readIds } from "../🧾️row-codec/🟦️.ts";
+ import type { Reader, Options } from "../🧾️row-codec/🟦️.ts";
+ import type {ArtifactSqliteProjection} from "@semio-tech/framework/io/sqlite-snapshot/artifact";
+-const ZONE=columns([5]),SPACE=columns([6]),FENESTRATION=columns([6,7,8,9,10,11,12,13,14,15,16,17]),MATERIAL=columns([6,7,8,9,10,11,12]),GLAZING=columns([5,6,7,8,9,10,11,12,13,14,15]),GAS=columns([5]);
++const DOOR=columns([7,8,9]),ZONE=columns([5]),SPACE=columns([6]),FENESTRATION=columns([6,7,8,9,10,11,12,13,14,15,16,17]),MATERIAL=columns([6,7,8,9,10,11,12]),GLAZING=columns([5,6,7,8,9,10,11,12,13,14,15]),GAS=columns([5]);
+ const CLASSES=["ExteriorWall","InteriorWall","Roof","Ceiling","Floor","Interzone","Adiabatic","Ground"]as const,ROUGHNESS=["VeryRough","Rough","MediumRough","MediumSmooth","Smooth","VerySmooth"]as const,GASES=["Air","Argon","Krypton","Xenon"]as const;
+ export async function projectEnvelope(m:EnergyModel,p:ArtifactSqliteProjection,o:Options):Promise<void>{
+  for(let n=0;n<m.zones.length;n++){const v=m.zones[n]!;await emit(p,"energy_zone",n,[uint(v.id),v.name,v.volume_m3,uint(v.multiplier),bool(v.conditioned),bool(v.part_of_total_floor_area)],ZONE,o)}
+  for(let n=0;n<m.spaces.length;n++){const v=m.spaces[n]!;await emit(p,"energy_space",n,[uint(v.id),v.name,uint(v.zone_id),v.floor_area_m2],SPACE,o)}
+  for(let n=0;n<m.surfaces.length;n++){const v=m.surfaces[n]!,b=v.outside_boundary_condition;const parent=await emit(p,"energy_surface",n,[uint(v.id),v.name,uint(v.zone_id),literal(v.class,CLASSES),uint(v.construction_id),b.kind,b.kind==="Interzone"?uint(b.partner):null,bool(v.sun_exposed),bool(v.wind_exposed),uint(v.multiplier)],[],o);await vertices(p,"energy_surface_vertex",parent,v.vertices_m,o)}
+  for(let n=0;n<m.fenestrations.length;n++){const v=m.fenestrations[n]!,parent=await emit(p,"energy_fenestration",n,[uint(v.id),v.name,uint(v.surface_id),v.u_value_w_m2k,v.shgc,v.vlt,v.area_m2,v.height_m,v.sill_height_m,v.frame_conductance_w_k,v.divider_conductance_w_k,v.overhang_depth_m,v.overhang_offset_m,v.fin_depth_m,v.fin_offset_m,optionalId(v.glazing_construction_id)],FENESTRATION,o);await vertices(p,"energy_fenestration_vertex",parent,v.vertices_m,o)}
++ for(let n=0;n<m.doors.length;n++){const v=m.doors[n]!,parent=await emit(p,"energy_door",n,[uint(v.id),v.name,uint(v.surface_id),uint(v.construction_id),v.area_m2,v.height_m,v.sill_height_m],DOOR,o);await vertices(p,"energy_door_vertex",parent,v.vertices_m,o)}
+  for(let n=0;n<m.materials.length;n++){const v=m.materials[n]!;await emit(p,"energy_material",n,[uint(v.id),v.name,literal(v.roughness,ROUGHNESS),v.thickness_m,v.conductivity_w_m_k,v.density_kg_m3,v.specific_heat_j_kg_k,v.thermal_absorptance,v.solar_absorptance,v.visible_absorptance],MATERIAL,o)}
+  for(let n=0;n<m.glazing_materials.length;n++){const v=m.glazing_materials[n]!;await emit(p,"energy_glazing_material",n,[uint(v.id),v.name,v.thickness_m,v.conductivity_w_m_k,v.solar_transmittance,v.solar_reflectance_front,v.solar_reflectance_back,v.visible_transmittance,v.visible_reflectance_front,v.visible_reflectance_back,v.infrared_transmittance,v.infrared_emissivity_front,v.infrared_emissivity_back],GLAZING,o)}
+  for(let n=0;n<m.gas_materials.length;n++){const v=m.gas_materials[n]!;await emit(p,"energy_gas_material",n,[uint(v.id),v.name,v.thickness_m,literal(v.gas,GASES)],GAS,o)}
+@@ -19,13 +20,14 @@
+  for(let n=0;n<m.thermal_enclosures.length;n++){const v=m.thermal_enclosures[n]!,parent=await emit(p,"energy_thermal_enclosure",n,[uint(v.id),v.name],[],o);await ids(p,"energy_thermal_enclosure_zone",parent,v.zone_ids,o)}
+  for(let n=0;n<m.adjacency_pairs.length;n++){const v=m.adjacency_pairs[n]!;await emit(p,"energy_adjacency_pair",n,[uint(v.surface_a_id),uint(v.surface_b_id)],[],o)}
+ }
+-type Envelope=Pick<EnergyModel,"zones"|"spaces"|"surfaces"|"fenestrations"|"materials"|"glazing_materials"|"gas_materials"|"constructions"|"shading_surfaces"|"space_lists"|"thermal_enclosures"|"adjacency_pairs">;
++type Envelope=Pick<EnergyModel,"zones"|"spaces"|"surfaces"|"fenestrations"|"doors"|"materials"|"glazing_materials"|"gas_materials"|"constructions"|"shading_surfaces"|"space_lists"|"thermal_enclosures"|"adjacency_pairs">;
+ export async function reconstructEnvelope(r:Reader):Promise<Envelope>{
+- const m:Envelope={zones:[],spaces:[],surfaces:[],fenestrations:[],materials:[],glazing_materials:[],gas_materials:[],constructions:[],shading_surfaces:[],space_lists:[],thermal_enclosures:[],adjacency_pairs:[]};
++ const m:Envelope={zones:[],spaces:[],surfaces:[],fenestrations:[],doors:[],materials:[],glazing_materials:[],gas_materials:[],constructions:[],shading_surfaces:[],space_lists:[],thermal_enclosures:[],adjacency_pairs:[]};
+  for(const v of await r.rows("energy_zone",1n,9,ZONE))m.zones.push({id:v.u(3),name:v.text(4),volume_m3:v.float(5),multiplier:v.u(6),conditioned:v.boolean(7),part_of_total_floor_area:v.boolean(8)});
+  for(const v of await r.rows("energy_space",1n,7,SPACE))m.spaces.push({id:v.u(3),name:v.text(4),zone_id:v.u(5),floor_area_m2:v.float(6)});
+  for(const v of await r.rows("energy_surface",1n,13,[])){const kind=literal(v.text(8),["OutdoorAir","Ground","OtherSideTemperature","Adiabatic","Interzone"]as const),partner=v.optionalId(9);let boundary:EnergyOutsideBoundary;if(kind==="Interzone"){if(partner===null)throw Error("Energy interzone partner missing");boundary={kind,partner}}else{if(partner!==null)throw Error("Energy boundary has extra partner");boundary={kind}}m.surfaces.push({id:v.u(3),name:v.text(4),zone_id:v.u(5),class:literal(v.text(6),CLASSES),construction_id:v.u(7),outside_boundary_condition:boundary,sun_exposed:v.boolean(10),wind_exposed:v.boolean(11),multiplier:v.u(12),vertices_m:await readVertices(r,"energy_surface_vertex",v.id)})}
+  for(const v of await r.rows("energy_fenestration",1n,19,FENESTRATION))m.fenestrations.push({id:v.u(3),name:v.text(4),surface_id:v.u(5),u_value_w_m2k:v.float(6),shgc:v.float(7),vlt:v.float(8),area_m2:v.float(9),height_m:v.float(10),sill_height_m:v.float(11),frame_conductance_w_k:v.float(12),divider_conductance_w_k:v.float(13),overhang_depth_m:v.float(14),overhang_offset_m:v.float(15),fin_depth_m:v.float(16),fin_offset_m:v.float(17),glazing_construction_id:v.optionalId(18),vertices_m:await readVertices(r,"energy_fenestration_vertex",v.id)});
++ for(const v of await r.rows("energy_door",1n,10,DOOR))m.doors.push({id:v.u(3),name:v.text(4),surface_id:v.u(5),construction_id:v.u(6),area_m2:v.float(7),height_m:v.float(8),sill_height_m:v.float(9),vertices_m:await readVertices(r,"energy_door_vertex",v.id)});
+  for(const v of await r.rows("energy_material",1n,13,MATERIAL))m.materials.push({id:v.u(3),name:v.text(4),roughness:literal(v.text(5),ROUGHNESS),thickness_m:v.float(6),conductivity_w_m_k:v.float(7),density_kg_m3:v.float(8),specific_heat_j_kg_k:v.float(9),thermal_absorptance:v.float(10),solar_absorptance:v.float(11),visible_absorptance:v.float(12)});
+  for(const v of await r.rows("energy_glazing_material",1n,16,GLAZING))m.glazing_materials.push({id:v.u(3),name:v.text(4),thickness_m:v.float(5),conductivity_w_m_k:v.float(6),solar_transmittance:v.float(7),solar_reflectance_front:v.float(8),solar_reflectance_back:v.float(9),visible_transmittance:v.float(10),visible_reflectance_front:v.float(11),visible_reflectance_back:v.float(12),infrared_transmittance:v.float(13),infrared_emissivity_front:v.float(14),infrared_emissivity_back:v.float(15)});
+  for(const v of await r.rows("energy_gas_material",1n,7,GAS))m.gas_materials.push({id:v.u(3),name:v.text(4),thickness_m:v.float(5),gas:literal(v.text(6),GASES)});
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/⚙️systems/🟦️.ts	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/⚙️systems/🟦️.ts	
+@@ -43,7 +43,7 @@
+  for(let n=0;n<m.daylight_zones.length;n++){const v=m.daylight_zones[n]!;await emit(p,"energy_daylight_zone",n,[uint(v.id),uint(v.zone_id),v.illuminance_target_lux,v.glare_limit,v.window_transmittance],DAYLIGHT,o)}
+  for(let n=0;n<m.room_air_models.length;n++){const v=m.room_air_models[n]!;await emit(p,"energy_room_air_model",n,[uint(v.zone_id),literal(v.model,ROOM_TYPES)],[],o)}
+ }
+-type Systems=Omit<EnergyModel,"name"|"version"|"site"|"ground_temperature"|"run_period"|"schedules"|"zones"|"spaces"|"surfaces"|"fenestrations"|"materials"|"glazing_materials"|"gas_materials"|"constructions"|"shading_surfaces"|"space_lists"|"thermal_enclosures"|"adjacency_pairs">;
++type Systems=Omit<EnergyModel,"name"|"version"|"site"|"ground_temperature"|"run_period"|"schedules"|"zones"|"spaces"|"surfaces"|"fenestrations"|"doors"|"materials"|"glazing_materials"|"gas_materials"|"constructions"|"shading_surfaces"|"space_lists"|"thermal_enclosures"|"adjacency_pairs">;
+ export async function reconstructSystems(r:Reader):Promise<Systems>{
+  const m:Systems={people:[],lighting:[],equipment:[],thermostats:[],humidistats:[],setpoint_managers:[],ideal_loads:[],zone_equipment:[],air_loops:[],air_system_designs:[],plant_loops:[],outdoor_air_systems:[],infiltrations:[],mechanical_ventilations:[],airflow_network:null,electrical_load_centers:[],pv_systems:[],battery_storage:[],shw_systems:[],solar_thermal_systems:[],refrigeration_systems:[],water_systems:[],faults:[],output_variables:[],sizing_objects:[],daylight_zones:[],room_air_models:[]};
+  for(const v of await r.rows("energy_people",1n,11,PEOPLE))m.people.push({id:v.u(3),zone_id:v.u(4),schedule_id:v.u(5),activity_schedule_id:v.u(6),people_per_area:v.float(7),sensible_fraction:v.float(8),latent_fraction:v.float(9),radiant_fraction:v.float(10)});
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/📏️cells/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/📏️cells/🦀️.rs	
+@@ -23,6 +23,8 @@
+ ("energy_surface_vertex",12),
+ ("energy_fenestration",43),
+ ("energy_fenestration_vertex",12),
++("energy_door",16),
++("energy_door_vertex",12),
+ ("energy_material",27),
+ ("energy_glazing_material",38),
+ ("energy_gas_material",9),
+@@ -155,6 +157,7 @@
+   let bytes=fields(v,&[("id",U32),("name",Text),("zone_id",U32),("class",Enum(&["ExteriorWall","InteriorWall","Roof","Ceiling","Floor","Interzone","Adiabatic","Ground"])),("construction_id",U32),("sun_exposed",Bool),("wind_exposed",Bool),("multiplier",U32)],n)?;
+   c.row("energy_surface",add(24,add(bytes,extra)?)?,n)?;vertices(member(v,"vertices_m",n)?,"energy_surface_vertex",c,n)?;
+  }
++ for v in items(member(m,"doors",n)?)?{entity("energy_door",v,&[("id",U32),("name",Text),("surface_id",U32),("construction_id",U32),("area_m2",Float),("height_m",Float),("sill_height_m",Float)],c,n)?;vertices(member(v,"vertices_m",n)?,"energy_door_vertex",c,n)?;}
+  for v in items(member(m,"fenestrations",n)?)?{entity("energy_fenestration",v,&[("id",U32),("name",Text),("surface_id",U32),("u_value_w_m2k",Float),("shgc",Float),("vlt",Float),("area_m2",Float),("height_m",Float),("sill_height_m",Float),("frame_conductance_w_k",Float),("divider_conductance_w_k",Float),("overhang_depth_m",Float),("overhang_offset_m",Float),("fin_depth_m",Float),("fin_offset_m",Float),("glazing_construction_id",OptionalId)],c,n)?;vertices(member(v,"vertices_m",n)?,"energy_fenestration_vertex",c,n)?;}
+  collection(m,"materials","energy_material",&[("id",U32),("name",Text),("roughness",Enum(&["VeryRough","Rough","MediumRough","MediumSmooth","Smooth","VerySmooth"])),("thickness_m",Float),("conductivity_w_m_k",Float),("density_kg_m3",Float),("specific_heat_j_kg_k",Float),("thermal_absorptance",Float),("solar_absorptance",Float),("visible_absorptance",Float)],c,n)?;
+  collection(m,"glazing_materials","energy_glazing_material",&[("id",U32),("name",Text),("thickness_m",Float),("conductivity_w_m_k",Float),("solar_transmittance",Float),("solar_reflectance_front",Float),("solar_reflectance_back",Float),("visible_transmittance",Float),("visible_reflectance_front",Float),("visible_reflectance_back",Float),("infrared_transmittance",Float),("infrared_emissivity_front",Float),("infrared_emissivity_back",Float)],c,n)?;
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	
+@@ -19,6 +19,8 @@
+  u_value_w_m2k_ieee754_bits INTEGER NOT NULL, u_value_w_m2k_ieee754_class TEXT NOT NULL, shgc_ieee754_bits INTEGER NOT NULL, shgc_ieee754_class TEXT NOT NULL, vlt_ieee754_bits INTEGER NOT NULL, vlt_ieee754_class TEXT NOT NULL, area_m2_ieee754_bits INTEGER NOT NULL, area_m2_ieee754_class TEXT NOT NULL, height_m_ieee754_bits INTEGER NOT NULL, height_m_ieee754_class TEXT NOT NULL, sill_height_m_ieee754_bits INTEGER NOT NULL, sill_height_m_ieee754_class TEXT NOT NULL, frame_conductance_w_k_ieee754_bits INTEGER NOT NULL, frame_conductance_w_k_ieee754_class TEXT NOT NULL, divider_conductance_w_k_ieee754_bits INTEGER NOT NULL, divider_conductance_w_k_ieee754_class TEXT NOT NULL, overhang_depth_m_ieee754_bits INTEGER NOT NULL, overhang_depth_m_ieee754_class TEXT NOT NULL, overhang_offset_m_ieee754_bits INTEGER NOT NULL, overhang_offset_m_ieee754_class TEXT NOT NULL, fin_depth_m_ieee754_bits INTEGER NOT NULL, fin_depth_m_ieee754_class TEXT NOT NULL, fin_offset_m_ieee754_bits INTEGER NOT NULL, fin_offset_m_ieee754_class TEXT NOT NULL
+ );
+ CREATE TABLE energy_fenestration_vertex (id INTEGER PRIMARY KEY, fenestration_id INTEGER NOT NULL REFERENCES energy_fenestration(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), x_m REAL, y_m REAL, z_m REAL, x_m_ieee754_bits INTEGER NOT NULL, x_m_ieee754_class TEXT NOT NULL, y_m_ieee754_bits INTEGER NOT NULL, y_m_ieee754_class TEXT NOT NULL, z_m_ieee754_bits INTEGER NOT NULL, z_m_ieee754_class TEXT NOT NULL);
++CREATE TABLE energy_door (id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES energy_document(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), entity_id INTEGER NOT NULL CHECK(entity_id BETWEEN 0 AND 4294967295), name TEXT NOT NULL, surface_id INTEGER NOT NULL CHECK(surface_id BETWEEN 0 AND 4294967295), construction_id INTEGER NOT NULL CHECK(construction_id BETWEEN 0 AND 4294967295), area_m2 REAL, height_m REAL, sill_height_m REAL, area_m2_ieee754_bits INTEGER NOT NULL, area_m2_ieee754_class TEXT NOT NULL, height_m_ieee754_bits INTEGER NOT NULL, height_m_ieee754_class TEXT NOT NULL, sill_height_m_ieee754_bits INTEGER NOT NULL, sill_height_m_ieee754_class TEXT NOT NULL);
++CREATE TABLE energy_door_vertex (id INTEGER PRIMARY KEY, door_id INTEGER NOT NULL REFERENCES energy_door(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), x_m REAL, y_m REAL, z_m REAL, x_m_ieee754_bits INTEGER NOT NULL, x_m_ieee754_class TEXT NOT NULL, y_m_ieee754_bits INTEGER NOT NULL, y_m_ieee754_class TEXT NOT NULL, z_m_ieee754_bits INTEGER NOT NULL, z_m_ieee754_class TEXT NOT NULL);
+ CREATE TABLE energy_material (id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES energy_document(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), entity_id INTEGER NOT NULL CHECK(entity_id BETWEEN 0 AND 4294967295), name TEXT NOT NULL, roughness TEXT NOT NULL CHECK(roughness IN ('VeryRough','Rough','MediumRough','MediumSmooth','Smooth','VerySmooth')), thickness_m REAL, conductivity_w_m_k REAL, density_kg_m3 REAL, specific_heat_j_kg_k REAL, thermal_absorptance REAL, solar_absorptance REAL, visible_absorptance REAL,
+  thickness_m_ieee754_bits INTEGER NOT NULL, thickness_m_ieee754_class TEXT NOT NULL, conductivity_w_m_k_ieee754_bits INTEGER NOT NULL, conductivity_w_m_k_ieee754_class TEXT NOT NULL, density_kg_m3_ieee754_bits INTEGER NOT NULL, density_kg_m3_ieee754_class TEXT NOT NULL, specific_heat_j_kg_k_ieee754_bits INTEGER NOT NULL, specific_heat_j_kg_k_ieee754_class TEXT NOT NULL, thermal_absorptance_ieee754_bits INTEGER NOT NULL, thermal_absorptance_ieee754_class TEXT NOT NULL, solar_absorptance_ieee754_bits INTEGER NOT NULL, solar_absorptance_ieee754_class TEXT NOT NULL, visible_absorptance_ieee754_bits INTEGER NOT NULL, visible_absorptance_ieee754_class TEXT NOT NULL
+ );
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	
+@@ -57,6 +57,7 @@
+     "spaces",
+     "surfaces",
+     "fenestrations",
++    "doors",
+     "materials",
+     "glazing_materials",
+     "gas_materials",
+@@ -181,6 +182,7 @@
+         ]
+       }
+     ],
++    "doors": [{"id": 42, "name": "Door", "surface_id": 6, "construction_id": 7, "area_m2": 2.0, "height_m": 2.0, "sill_height_m": 0.0, "vertices_m": [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 2.0]]}],
+     "materials": [
+       {
+         "id": 7,
+@@ -759,5 +761,5 @@
+       "value": "256"
+     }
+   ],
+-  "populatedBinary64Fields": 173
++  "populatedBinary64Fields": 185
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️corpus/🟦️.ts	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️corpus/🟦️.ts	
+@@ -12,6 +12,7 @@
+  ...m,site:{latitude_deg:f(m.site.latitude_deg),longitude_deg:f(m.site.longitude_deg),elevation_m:f(m.site.elevation_m),time_zone_hours:f(m.site.time_zone_hours),north_axis_deg:f(m.site.north_axis_deg)},ground_temperature:{building_surface_c:m.ground_temperature.building_surface_c.map(f),shallow_c:m.ground_temperature.shallow_c.map(f),deep_c:f(m.ground_temperature.deep_c)},
+  zones:m.zones.map(v=>({...v,volume_m3:f(v.volume_m3)})),spaces:m.spaces.map(v=>({...v,floor_area_m2:f(v.floor_area_m2)})),surfaces:m.surfaces.map(v=>({...v,class:"Ground",outside_boundary_condition:{kind:"Interzone",partner:v.outside_boundary_condition.Interzone},vertices_m:v.vertices_m.map(vertex)})),
+  fenestrations:m.fenestrations.map(v=>({...v,u_value_w_m2k:f(v.u_value_w_m2k),shgc:f(v.shgc),vlt:f(v.vlt),area_m2:f(v.area_m2),height_m:f(v.height_m),sill_height_m:f(v.sill_height_m),frame_conductance_w_k:f(v.frame_conductance_w_k),divider_conductance_w_k:f(v.divider_conductance_w_k),overhang_depth_m:f(v.overhang_depth_m),overhang_offset_m:f(v.overhang_offset_m),fin_depth_m:f(v.fin_depth_m),fin_offset_m:f(v.fin_offset_m),vertices_m:v.vertices_m.map(vertex)})),
++ doors:m.doors.map(v=>({...v,area_m2:f(v.area_m2),height_m:f(v.height_m),sill_height_m:f(v.sill_height_m),vertices_m:v.vertices_m.map(vertex)})),
+  materials:m.materials.map(v=>({...v,roughness:"VerySmooth",thickness_m:f(v.thickness_m),conductivity_w_m_k:f(v.conductivity_w_m_k),density_kg_m3:f(v.density_kg_m3),specific_heat_j_kg_k:f(v.specific_heat_j_kg_k),thermal_absorptance:f(v.thermal_absorptance),solar_absorptance:f(v.solar_absorptance),visible_absorptance:f(v.visible_absorptance)})),
+  glazing_materials:m.glazing_materials.map(v=>({...v,thickness_m:f(v.thickness_m),conductivity_w_m_k:f(v.conductivity_w_m_k),solar_transmittance:f(v.solar_transmittance),solar_reflectance_front:f(v.solar_reflectance_front),solar_reflectance_back:f(v.solar_reflectance_back),visible_transmittance:f(v.visible_transmittance),visible_reflectance_front:f(v.visible_reflectance_front),visible_reflectance_back:f(v.visible_reflectance_back),infrared_transmittance:f(v.infrared_transmittance),infrared_emissivity_front:f(v.infrared_emissivity_front),infrared_emissivity_back:f(v.infrared_emissivity_back)})),gas_materials:m.gas_materials.map(v=>({...v,gas:"Xenon",thickness_m:f(v.thickness_m)})),
+  people:m.people.map(v=>({...v,people_per_area:f(v.people_per_area),sensible_fraction:f(v.sensible_fraction),latent_fraction:f(v.latent_fraction),radiant_fraction:f(v.radiant_fraction)})),lighting:m.lighting.map(v=>({...v,watts_per_area:f(v.watts_per_area),radiant_fraction:f(v.radiant_fraction),visible_fraction:f(v.visible_fraction),return_air_fraction:f(v.return_air_fraction)})),equipment:m.equipment.map(v=>({...v,watts_per_area:f(v.watts_per_area),radiant_fraction:f(v.radiant_fraction),latent_fraction:f(v.latent_fraction)})),
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
+@@ -9,7 +9,7 @@
+ #[test]
+ fn sqlite_snapshot_energy_actual_owner_declares_capability(){
+     let corpus:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+-    assert_eq!(corpus["modelCollections"].as_array().unwrap().len(),38);
++    assert_eq!(corpus["modelCollections"].as_array().unwrap().len(),39);
+     assert_eq!(corpus["scheduleCollections"].as_array().unwrap().len(),5);
+     assert!(<EnergyModelSnapshot as ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot>::sqlite_snapshot_codec().is_some(),"actual Energy owner is missing its relational capability");
+ }
+@@ -72,14 +72,14 @@
+ #[test]
+ fn sqlite_snapshot_energy_typed_full_document_and_independent_edits(){
+  let mut source=EnergyModelSnapshot::empty().unwrap();source.schema="custom\0🌍".into();source.model.name="full native root".into();source.model.zones=vec![crate::model::Zone{id:crate::model::EntityId(u32::MAX),name:"duplicate domain".into(),volume_m3:f64::from_bits(0x7ff8000000000042),multiplier:u32::MAX,conditioned:true,part_of_total_floor_area:false},crate::model::Zone{id:crate::model::EntityId(u32::MAX),name:"unresolved".into(),volume_m3:-0.0,multiplier:0,conditioned:false,part_of_total_floor_area:true}];
+- let database=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|source.to_sqlite_database(sqlite_control)).unwrap();assert_eq!(database.tables.len(),77);let reconstructed=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|EnergyModelSnapshot::from_sqlite_database(&database, sqlite_control)).unwrap();assert_eq!(reconstructed.schema,source.schema);assert_eq!(reconstructed.model.zones[0].volume_m3.to_bits(),source.model.zones[0].volume_m3.to_bits());assert_eq!(reconstructed.model.zones[1].volume_m3.to_bits(),source.model.zones[1].volume_m3.to_bits());assert_eq!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|reconstructed.to_sqlite_database(sqlite_control)).unwrap(),database);
++ let database=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|source.to_sqlite_database(sqlite_control)).unwrap();assert_eq!(database.tables.len(),79);let reconstructed=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|EnergyModelSnapshot::from_sqlite_database(&database, sqlite_control)).unwrap();assert_eq!(reconstructed.schema,source.schema);assert_eq!(reconstructed.model.zones[0].volume_m3.to_bits(),source.model.zones[0].volume_m3.to_bits());assert_eq!(reconstructed.model.zones[1].volume_m3.to_bits(),source.model.zones[1].volume_m3.to_bits());assert_eq!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|reconstructed.to_sqlite_database(sqlite_control)).unwrap(),database);
+  let mut edited=database.clone();edited.table_mut("energy_zone").unwrap().rows[0].values[4]=SqliteValue::Text("edited entity".into());assert_eq!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|EnergyModelSnapshot::from_sqlite_database(&edited, sqlite_control)).unwrap().model.zones[0].name,"edited entity");
+ }
+ 
+ #[test]
+ fn sqlite_snapshot_energy_every_typed_collection_matches_independent_serde_corpus(){
+  let corpus:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let model:crate::model::Model=serde_json::from_value(corpus["completeModel"].clone()).unwrap();let mut source=EnergyModelSnapshot::empty().unwrap();source.schema=corpus["schema"].as_str().unwrap().into();source.model=model;
+- let db=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|source.to_sqlite_database(sqlite_control)).unwrap();let result=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|EnergyModelSnapshot::from_sqlite_database(&db, sqlite_control)).unwrap();assert_eq!(result.model,source.model);assert_eq!(serde_json::to_value(&result.model).unwrap(),serde_json::to_value(&source.model).unwrap());assert!(db.tables.iter().filter(|table|!table.rows.is_empty()).count()>=65);
++ let db=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|source.to_sqlite_database(sqlite_control)).unwrap();let result=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|EnergyModelSnapshot::from_sqlite_database(&db, sqlite_control)).unwrap();assert_eq!(result.model,source.model);assert_eq!(serde_json::to_value(&result.model).unwrap(),serde_json::to_value(&source.model).unwrap());assert_eq!(serde_json::to_value(&result.model.doors).unwrap(),corpus["completeModel"]["doors"]);assert!(db.tables.iter().filter(|table|!table.rows.is_empty()).count()>=65);
+ }
+ 
+ #[test]
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	
+@@ -8,7 +8,7 @@
+ test("Energy handcrafted SQL has exact relational IEEE and structural foreign-key domains",()=>{
+  const db=new Database(":memory:");try{db.exec("PRAGMA foreign_keys=ON");db.exec(ddl);
+  const tables=db.query("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name").all() as {name:string}[];
+- expect(tables.length).toBe(77);
++ expect(tables.length).toBe(79);
+  for(const {name} of tables){const columns=db.query(`PRAGMA table_info(${name})`).all() as {name:string,type:string}[];const names=columns.map(column=>column.name);for(const column of columns.filter(column=>column.type==="REAL")){expect(names).toContain(`${column.name}_ieee754_bits`);expect(names).toContain(`${column.name}_ieee754_class`);}expect(names.some(name=>name==="json"||name==="payload")).toBe(false);}
+  expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
+  }finally{db.close();}
+@@ -47,7 +47,7 @@
+ });
+ test("Energy complete typed source and physical SQLite roundtrip keeps every collection",async()=>{
+  const source=fixture(),database=await energyModelToSqliteDatabase(source);expect(database.tables.filter(t=>t.rows.length>0).length).toBeGreaterThanOrEqual(65);expect(await energyModelFromSqliteDatabase(database)).toEqual(source);const bytes=await exportSqliteDatabase(database);expect(await energyModelFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(source);
+- const root=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!root)throw Error("ticket output directory missing");const dir=mkdtempSync(join(root,"energy-oracle-")),file=join(dir,"model.sqlite");writeFileSync(file,bytes);const db=new Database(file);try{db.exec("PRAGMA foreign_keys=ON");expect(db.query("PRAGMA integrity_check").get()).toEqual({integrity_check:"ok"});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);expect(db.query("SELECT COUNT(*) AS count FROM energy_surface_vertex").get()).toEqual({count:source.model.surfaces.reduce((count,surface)=>count+surface.vertices_m.length,0)});db.query("UPDATE energy_zone SET name=? WHERE id=1").run("edited by independent SQLite");}finally{db.close()}
++ const root=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!root)throw Error("ticket output directory missing");const dir=mkdtempSync(join(root,"energy-oracle-")),file=join(dir,"model.sqlite");writeFileSync(file,bytes);const db=new Database(file);try{db.exec("PRAGMA foreign_keys=ON");expect(db.query("PRAGMA integrity_check").get()).toEqual({integrity_check:"ok"});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);expect(db.query("SELECT COUNT(*) AS count FROM energy_surface_vertex").get()).toEqual({count:source.model.surfaces.reduce((count,surface)=>count+surface.vertices_m.length,0)});expect(db.query("SELECT entity_id,name,surface_id,construction_id,area_m2,height_m,sill_height_m FROM energy_door ORDER BY ordinal").all()).toEqual(corpus.completeModel.doors.map(({id,name,surface_id,construction_id,area_m2,height_m,sill_height_m})=>({entity_id:id,name,surface_id,construction_id,area_m2,height_m,sill_height_m})));expect(db.query("SELECT x_m,y_m,z_m FROM energy_door_vertex ORDER BY ordinal").all()).toEqual(corpus.completeModel.doors[0]!.vertices_m.map(([x_m,y_m,z_m])=>({x_m,y_m,z_m})));db.query("UPDATE energy_zone SET name=? WHERE id=1").run("edited by independent SQLite");}finally{db.close()}
+  try{const edited=await energyModelFromSqliteDatabase(await importSqliteDatabase(readFileSync(file)));expect(edited.model.zones[0]!.name).toBe("edited by independent SQLite");expect(edited.structure.childId).not.toBe(edited.structure.target.artifactId);}finally{rmSync(dir,{recursive:true,force:true})}
+ });
+ test("Energy full raw-word scalar states and optional presence are queryable",async()=>{
+@@ -67,7 +67,7 @@
+  const wide=fixture();wide.model.zones=Array.from({length:corpus.controls.wideRows},(_,n)=>({...wide.model.zones[0]!,name:`${n}`}));const controller=new AbortController();let interior=false;await expect(energyModelToSqliteDatabase(wide,{signal:controller.signal,onProgress:p=>{if(p.phase==="projectSnapshot"&&p.completed===corpus.controls.rowCheckpoint&&p.total===0){interior=true;controller.abort()}}})).rejects.toThrow();expect(interior).toBe(true);
+ });
+ test("Energy every populated IEEE field survives an independent SQLite edit",async()=>{
+- const seed=await exportSqliteDatabase(await energyModelToSqliteDatabase(fixture()));for(const word of corpus.binary64Words){const bits=BigInt(`0x${word}`),buffer=new ArrayBuffer(8),view=new DataView(buffer);view.setBigUint64(0,bits);const value=view.getFloat64(0),kind=Number.isNaN(value)?"nan":value===Infinity?"positiveInfinity":value===-Infinity?"negativeInfinity":"finite",db=Database.deserialize(seed,{safeIntegers:true});let count=0;let bytes:Uint8Array;try{for(const table of db.query("SELECT name FROM sqlite_schema WHERE type='table'").all()as{name:string}[]){for(const c of db.query(`PRAGMA table_info(${table.name})`).all()as{name:string;type:string}[]){if(c.type!=="REAL")continue;count+=Number((db.query(`SELECT COUNT(*) AS count FROM ${table.name} WHERE ${c.name}_ieee754_bits IS NOT NULL`).get()as{count:bigint}).count);db.query(`UPDATE ${table.name} SET ${c.name}=?,${c.name}_ieee754_bits=?,${c.name}_ieee754_class=? WHERE ${c.name}_ieee754_bits IS NOT NULL`).run(Number.isNaN(value)?null:value,BigInt.asIntN(64,bits),kind)}}expect(count).toBe(176);bytes=db.serialize()}finally{db.close()}
++ const seed=await exportSqliteDatabase(await energyModelToSqliteDatabase(fixture()));for(const word of corpus.binary64Words){const bits=BigInt(`0x${word}`),buffer=new ArrayBuffer(8),view=new DataView(buffer);view.setBigUint64(0,bits);const value=view.getFloat64(0),kind=Number.isNaN(value)?"nan":value===Infinity?"positiveInfinity":value===-Infinity?"negativeInfinity":"finite",db=Database.deserialize(seed,{safeIntegers:true});let count=0;let bytes:Uint8Array;try{for(const table of db.query("SELECT name FROM sqlite_schema WHERE type='table'").all()as{name:string}[]){for(const c of db.query(`PRAGMA table_info(${table.name})`).all()as{name:string;type:string}[]){if(c.type!=="REAL")continue;count+=Number((db.query(`SELECT COUNT(*) AS count FROM ${table.name} WHERE ${c.name}_ieee754_bits IS NOT NULL`).get()as{count:bigint}).count);db.query(`UPDATE ${table.name} SET ${c.name}=?,${c.name}_ieee754_bits=?,${c.name}_ieee754_class=? WHERE ${c.name}_ieee754_bits IS NOT NULL`).run(Number.isNaN(value)?null:value,BigInt.asIntN(64,bits),kind)}}expect(count).toBe(188);bytes=db.serialize()}finally{db.close()}
+  const snapshot=await energyModelFromSqliteDatabase(await importSqliteDatabase(bytes));const checked=Database.deserialize(await exportSqliteDatabase(await energyModelToSqliteDatabase(snapshot)),{safeIntegers:true});try{let actual=0;for(const table of checked.query("SELECT name FROM sqlite_schema WHERE type='table'").all()as{name:string}[]){for(const c of checked.query(`PRAGMA table_info(${table.name})`).all()as{name:string;type:string}[]){if(!c.name.endsWith("_ieee754_bits"))continue;for(const row of checked.query(`SELECT ${c.name} AS bits FROM ${table.name} WHERE ${c.name} IS NOT NULL`).all()as{bits:bigint}[]){expect(row.bits).toBe(BigInt.asIntN(64,bits));actual++}}}expect(actual).toBe(count);expect(checked.query("PRAGMA foreign_key_check").all()).toEqual([])}finally{checked.close()}}
+ },30_000);
+ 
+@@ -80,14 +80,14 @@
+   const extent=db.query("SELECT COUNT(*) AS rows,COALESCE(SUM("+expression+"),0) AS bytes FROM "+name).get() as {rows:bigint;bytes:bigint};
+   return {table:name,rows:Number(extent.rows),semanticBytes:Number(extent.bytes)};
+  });
+- expect(tables.length).toBe(77);return{tables,rows:tables.reduce((n,t)=>n+t.rows,0),semanticBytes:tables.reduce((n,t)=>n+t.semanticBytes,0)};
++ expect(tables.length).toBe(79);return{tables,rows:tables.reduce((n,t)=>n+t.rows,0),semanticBytes:tables.reduce((n,t)=>n+t.semanticBytes,0)};
+ }
+ test("Energy independent complete physical semantic census authority",async()=>{
+  const seed=await exportSqliteDatabase(await energyModelToSqliteDatabase(fixture())),cases=[];
+  {const db=Database.deserialize(seed,{safeIntegers:true});try{cases.push({case:"authored",...energyPhysicalCensus(db)})}finally{db.close()}}
+  for(const word of corpus.binary64Words){
+   const bits=BigInt("0x"+word),view=new DataView(new ArrayBuffer(8));view.setBigUint64(0,bits);const value=view.getFloat64(0),kind=Number.isNaN(value)?"nan":value===Infinity?"positiveInfinity":value===-Infinity?"negativeInfinity":"finite",db=Database.deserialize(seed,{safeIntegers:true});let bytes:Uint8Array;let expected;let changed=0;
+-  try{for(const {name} of db.query("SELECT name FROM sqlite_schema WHERE type='table'").all() as {name:string}[]){for(const column of db.query("PRAGMA table_info("+name+")").all() as {name:string;type:string}[]){if(column.type!=="REAL")continue;const c=column.name;changed+=Number((db.query("SELECT COUNT(*) AS count FROM "+name+" WHERE "+c+"_ieee754_bits IS NOT NULL").get() as {count:bigint}).count);db.query("UPDATE "+name+" SET "+c+"=?,"+c+"_ieee754_bits=?,"+c+"_ieee754_class=? WHERE "+c+"_ieee754_bits IS NOT NULL").run(Number.isNaN(value)?null:value,BigInt.asIntN(64,bits),kind)}}expect(changed).toBe(176);expected=energyPhysicalCensus(db);bytes=db.serialize()}finally{db.close()}
++  try{for(const {name} of db.query("SELECT name FROM sqlite_schema WHERE type='table'").all() as {name:string}[]){for(const column of db.query("PRAGMA table_info("+name+")").all() as {name:string;type:string}[]){if(column.type!=="REAL")continue;const c=column.name;changed+=Number((db.query("SELECT COUNT(*) AS count FROM "+name+" WHERE "+c+"_ieee754_bits IS NOT NULL").get() as {count:bigint}).count);db.query("UPDATE "+name+" SET "+c+"=?,"+c+"_ieee754_bits=?,"+c+"_ieee754_class=? WHERE "+c+"_ieee754_bits IS NOT NULL").run(Number.isNaN(value)?null:value,BigInt.asIntN(64,bits),kind)}}expect(changed).toBe(188);expected=energyPhysicalCensus(db);bytes=db.serialize()}finally{db.close()}
+   const restored=await energyModelFromSqliteDatabase(await importSqliteDatabase(bytes)),check=Database.deserialize(await exportSqliteDatabase(await energyModelToSqliteDatabase(restored)),{safeIntegers:true});try{expect(energyPhysicalCensus(check)).toEqual(expected);cases.push({case:word,...expected})}finally{check.close()}
+  }
+  for(const pin of [{kind:"head"}as const,{kind:"checkpoint",id:"\0!@/🌍"}as const,{kind:"snapshot",blob:{hash:"h\0🌍",size:0xffffffffffffffffn,mediaType:"m\0🌍"}}as const]){
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/📏️cells/🔣️.json	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/📏️cells/🔣️.json	
+@@ -125,6 +125,16 @@
+           "semanticBytes": 234
+         },
+         {
++          "table": "energy_door",
++          "rows": 1,
++          "semanticBytes": 118
++        },
++        {
++          "table": "energy_door_vertex",
++          "rows": 3,
++          "semanticBytes": 270
++        },
++        {
+           "table": "energy_electrical_battery",
+           "rows": 2,
+           "semanticBytes": 64
+@@ -390,8 +400,8 @@
+           "semanticBytes": 39
+         }
+       ],
+-      "rows": 129,
+-      "semanticBytes": 8444
++      "rows": 133,
++      "semanticBytes": 8832
+     },
+     {
+       "case": "0000000000000000",
+@@ -517,6 +527,16 @@
+           "semanticBytes": 234
+         },
+         {
++          "table": "energy_door",
++          "rows": 1,
++          "semanticBytes": 118
++        },
++        {
++          "table": "energy_door_vertex",
++          "rows": 3,
++          "semanticBytes": 270
++        },
++        {
+           "table": "energy_electrical_battery",
+           "rows": 2,
+           "semanticBytes": 64
+@@ -782,8 +802,8 @@
+           "semanticBytes": 39
+         }
+       ],
+-      "rows": 129,
+-      "semanticBytes": 8444
++      "rows": 133,
++      "semanticBytes": 8832
+     },
+     {
+       "case": "8000000000000000",
+@@ -909,6 +929,16 @@
+           "semanticBytes": 234
+         },
+         {
++          "table": "energy_door",
++          "rows": 1,
++          "semanticBytes": 118
++        },
++        {
++          "table": "energy_door_vertex",
++          "rows": 3,
++          "semanticBytes": 270
++        },
++        {
+           "table": "energy_electrical_battery",
+           "rows": 2,
+           "semanticBytes": 64
+@@ -1174,8 +1204,8 @@
+           "semanticBytes": 39
+         }
+       ],
+-      "rows": 129,
+-      "semanticBytes": 8444
++      "rows": 133,
++      "semanticBytes": 8832
+     },
+     {
+       "case": "7ff0000000000000",
+@@ -1301,6 +1331,16 @@
+           "semanticBytes": 294
+         },
+         {
++          "table": "energy_door",
++          "rows": 1,
++          "semanticBytes": 148
++        },
++        {
++          "table": "energy_door_vertex",
++          "rows": 3,
++          "semanticBytes": 360
++        },
++        {
+           "table": "energy_electrical_battery",
+           "rows": 2,
+           "semanticBytes": 64
+@@ -1566,8 +1606,8 @@
+           "semanticBytes": 39
+         }
+       ],
+-      "rows": 129,
+-      "semanticBytes": 10204
++      "rows": 133,
++      "semanticBytes": 10712
+     },
+     {
+       "case": "fff0000000000000",
+@@ -1693,6 +1733,16 @@
+           "semanticBytes": 294
+         },
+         {
++          "table": "energy_door",
++          "rows": 1,
++          "semanticBytes": 148
++        },
++        {
++          "table": "energy_door_vertex",
++          "rows": 3,
++          "semanticBytes": 360
++        },
++        {
+           "table": "energy_electrical_battery",
+           "rows": 2,
+           "semanticBytes": 64
+@@ -1958,8 +2008,8 @@
+           "semanticBytes": 39
+         }
+       ],
+-      "rows": 129,
+-      "semanticBytes": 10204
++      "rows": 133,
++      "semanticBytes": 10712
+     },
+     {
+       "case": "7ff8000000000042",
+@@ -2085,6 +2135,16 @@
+           "semanticBytes": 168
+         },
+         {
++          "table": "energy_door",
++          "rows": 1,
++          "semanticBytes": 85
++        },
++        {
++          "table": "energy_door_vertex",
++          "rows": 3,
++          "semanticBytes": 171
++        },
++        {
+           "table": "energy_electrical_battery",
+           "rows": 2,
+           "semanticBytes": 64
+@@ -2350,8 +2410,8 @@
+           "semanticBytes": 39
+         }
+       ],
+-      "rows": 129,
+-      "semanticBytes": 6508
++      "rows": 133,
++      "semanticBytes": 6764
+     },
+     {
+       "case": "7ff0000000000042",
+@@ -2477,6 +2537,16 @@
+           "semanticBytes": 168
+         },
+         {
++          "table": "energy_door",
++          "rows": 1,
++          "semanticBytes": 85
++        },
++        {
++          "table": "energy_door_vertex",
++          "rows": 3,
++          "semanticBytes": 171
++        },
++        {
+           "table": "energy_electrical_battery",
+           "rows": 2,
+           "semanticBytes": 64
+@@ -2742,8 +2812,8 @@
+           "semanticBytes": 39
+         }
+       ],
+-      "rows": 129,
+-      "semanticBytes": 6508
++      "rows": 133,
++      "semanticBytes": 6764
+     },
+     {
+       "case": "0000000000000001",
+@@ -2869,6 +2939,16 @@
+           "semanticBytes": 234
+         },
+         {
++          "table": "energy_door",
++          "rows": 1,
++          "semanticBytes": 118
++        },
++        {
++          "table": "energy_door_vertex",
++          "rows": 3,
++          "semanticBytes": 270
++        },
++        {
+           "table": "energy_electrical_battery",
+           "rows": 2,
+           "semanticBytes": 64
+@@ -3134,8 +3214,8 @@
+           "semanticBytes": 39
+         }
+       ],
+-      "rows": 129,
+-      "semanticBytes": 8444
++      "rows": 133,
++      "semanticBytes": 8832
+     },
+     {
+       "case": "7fefffffffffffff",
+@@ -3261,6 +3341,16 @@
+           "semanticBytes": 234
+         },
+         {
++          "table": "energy_door",
++          "rows": 1,
++          "semanticBytes": 118
++        },
++        {
++          "table": "energy_door_vertex",
++          "rows": 3,
++          "semanticBytes": 270
++        },
++        {
+           "table": "energy_electrical_battery",
+           "rows": 2,
+           "semanticBytes": 64
+@@ -3526,8 +3616,8 @@
+           "semanticBytes": 39
+         }
+       ],
+-      "rows": 129,
+-      "semanticBytes": 8444
++      "rows": 133,
++      "semanticBytes": 8832
+     },
+     {
+       "case": "head",
+@@ -3653,6 +3743,16 @@
+           "semanticBytes": 234
+         },
+         {
++          "table": "energy_door",
++          "rows": 1,
++          "semanticBytes": 118
++        },
++        {
++          "table": "energy_door_vertex",
++          "rows": 3,
++          "semanticBytes": 270
++        },
++        {
+           "table": "energy_electrical_battery",
+           "rows": 2,
+           "semanticBytes": 64
+@@ -3918,8 +4018,8 @@
+           "semanticBytes": 39
+         }
+       ],
+-      "rows": 131,
+-      "semanticBytes": 8518
++      "rows": 135,
++      "semanticBytes": 8906
+     },
+     {
+       "case": "checkpoint",
+@@ -4045,6 +4145,16 @@
+           "semanticBytes": 234
+         },
+         {
++          "table": "energy_door",
++          "rows": 1,
++          "semanticBytes": 118
++        },
++        {
++          "table": "energy_door_vertex",
++          "rows": 3,
++          "semanticBytes": 270
++        },
++        {
+           "table": "energy_electrical_battery",
+           "rows": 2,
+           "semanticBytes": 64
+@@ -4310,8 +4420,8 @@
+           "semanticBytes": 39
+         }
+       ],
+-      "rows": 131,
+-      "semanticBytes": 8546
++      "rows": 135,
++      "semanticBytes": 8934
+     },
+     {
+       "case": "snapshot",
+@@ -4437,6 +4547,16 @@
+           "semanticBytes": 234
+         },
+         {
++          "table": "energy_door",
++          "rows": 1,
++          "semanticBytes": 118
++        },
++        {
++          "table": "energy_door_vertex",
++          "rows": 3,
++          "semanticBytes": 270
++        },
++        {
+           "table": "energy_electrical_battery",
+           "rows": 2,
+           "semanticBytes": 64
+@@ -4702,8 +4822,8 @@
+           "semanticBytes": 39
+         }
+       ],
+-      "rows": 131,
+-      "semanticBytes": 8582
++      "rows": 135,
++      "semanticBytes": 8970
+     }
+   ]
+ }

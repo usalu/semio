@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "version",
+    "format",
+    "parts"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "format": {
+      "enum": [
+        "glb",
+        "gltf",
+        "obj",
+        "stl",
+        "ply",
+        "png"
+      ]
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "url",
+          "translation",
+          "rotation",
+          "scale"
+        ]
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "parts": {
+            "contains": {
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "pattern": "^semio-blob:"
+                }
+              },
+              "required": [
+                "url"
+              ]
+            }
+          }
+        },
+        "required": [
+          "parts"
+        ]
+      },
+      "then": {
+        "required": [
+          "revision"
+        ]
+      }
+    }
+  ]
+}

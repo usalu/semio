@@ -1,0 +1,7 @@
+# Find within one long natural text run
+
+find-long-run-sealed.ts <site> <seal> <fresh-run> stages an optional EN/DE candidate-bound browser journey. The generated one-page natural PDF has one literal Tj operator containing 34,112 ASCII scalars: Needle starts at offsets 1,000 and 34,006. Pypdf verifies the exact one-operator stream and both readers independently extract two matches. A tiny font keeps the whole run on the page; whether the mounted PDF parser preserves that as one search object remains an actual browser/runtime precondition, not established by the file alone.
+
+The journey opens the fixture, fills the ordinary Find field and requires the visible localized final count of two. It then replaces the query with AbsentZX and requires the localized no-matches result to remain after a bounded one-second observation. A bounded MutationObserver records visible status transitions without requiring an intermediate paint; fast batching may yield none. The sealed receipt checks both locales, exact fixture facts and hash, clean console and unchanged candidate. It does not claim that a pending scan was observed or that an older query was superseded while still pending.
+
+The real fixture passed both independent readers and exact operator validation; Bun parsed the journey and wrapper; neutral receipt controls rejected incorrect counts, split operator and console faults. No browser/build was run. Actual input visibility, app decoding/object shape, final status and timing remain unverified.

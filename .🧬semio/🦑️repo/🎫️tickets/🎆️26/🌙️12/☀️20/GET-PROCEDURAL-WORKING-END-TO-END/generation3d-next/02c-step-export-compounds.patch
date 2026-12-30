@@ -1,0 +1,169 @@
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/✍️writer/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/✍️writer/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/✍️writer/🦀️.rs	2026-12-22 23:51:46
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/✍️writer/🦀️.rs	2026-12-22 23:51:46
+@@ -7,6 +7,12 @@
+     pub(super) definition: u64,
+ }
+ 
++#[derive(Clone, Copy)]
++pub(super) struct ApplicationIds {
++    application: u64,
++    mechanical: u64,
++}
++
+ pub(super) struct StepWriteContext {
+     pub(super) next: u64,
+     pub(super) entities: String,
+@@ -70,15 +76,20 @@
+         ctx
+     }
+ 
+-    pub(super) fn write_product_structure(&mut self) -> ProductIds {
++    pub(super) fn write_application(&mut self) -> ApplicationIds {
+         let app_context = self.next_id();
+         self.write_entity(app_context, "APPLICATION_CONTEXT", "'configuration controlled 3D design of mechanical parts and assemblies')");
+         let mech_context = self.next_id();
+         self.write_entity(mech_context, "MECHANICAL_CONTEXT", &format!("'', #{app_context}, 'mechanical')"));
+         let protocol_def = self.next_id();
+         self.write_entity(protocol_def, "APPLICATION_PROTOCOL_DEFINITION", &format!("'international standard', 'config_control_design', 1994, #{app_context})"));
++        ApplicationIds { application: app_context, mechanical: mech_context }
++    }
++
++    /// 📦️ One product with its own definition inside the shared application context.
++    pub(super) fn write_product(&mut self, ApplicationIds { application: app_context, mechanical: mech_context }: ApplicationIds, name: &str) -> ProductIds {
+         let product = self.next_id();
+-        self.write_entity(product, "PRODUCT", &format!("'semio_solid', 'semio_solid', '', (#{mech_context}))"));
++        self.write_entity(product, "PRODUCT", &format!("'{name}', '{name}', '', (#{mech_context}))"));
+         let formation = self.next_id();
+         self.write_entity(formation, "PRODUCT_DEFINITION_FORMATION", &format!("'', '', #{product})"));
+         let def_context = self.next_id();
+@@ -86,6 +97,18 @@
+         let definition = self.next_id();
+         self.write_entity(definition, "PRODUCT_DEFINITION", &format!("'design', '', #{formation}, #{def_context})"));
+         ProductIds { definition }
++    }
++
++    /// 🧩️ The shape of one product: its definition shape and the representations of its items.
++    pub(super) fn write_shape(&mut self, product: ProductIds, context: u64, representations: &[(&str, u64)]) {
++        let shape = self.next_id();
++        self.write_entity(shape, "PRODUCT_DEFINITION_SHAPE", &format!("'','',#{})", product.definition));
++        for &(entity, item) in representations {
++            let representation = self.next_id();
++            self.write_entity(representation, entity, &format!("'semio export', (#{item}), #{context})"));
++            let definition = self.next_id();
++            self.write_entity(definition, "SHAPE_DEFINITION_REPRESENTATION", &format!("#{shape}, #{representation})"));
++        }
+     }
+ 
+     fn write_vertex(&mut self, body: &Body, vid: VertexId) -> Result<u64, StepError> {
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs	2026-12-22 23:51:11
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs	2026-12-22 23:51:46
+@@ -53,27 +53,24 @@
+     }
+     let mut ctx = StepWriteContext::new();
+     let repr_context_id = ctx.write_geometric_context(length_prefix);
+-    let product_ids = ctx.write_product_structure();
++    let application = ctx.write_application();
++    let product_ids = ctx.write_product(application, "semio_solid");
+     let mut brep_ids = Vec::new();
+     for &solid_id in solids {
+         brep_ids.push(ctx.write_solid(body, solid_id)?);
+     }
+     let mut representations = Vec::new();
+-    if !brep_ids.is_empty() {
+-        representations.push(("ADVANCED_BREP_SHAPE_REPRESENTATION", brep_ids));
++    if let Some(&first) = brep_ids.first() {
++        representations.push(("ADVANCED_BREP_SHAPE_REPRESENTATION", first));
+     }
+     if !wires.is_empty() {
+         let wireframe = ctx.write_wireframe(body, wires)?;
+-        representations.push(("EDGE_BASED_WIREFRAME_SHAPE_REPRESENTATION", vec![wireframe]));
++        representations.push(("EDGE_BASED_WIREFRAME_SHAPE_REPRESENTATION", wireframe));
+     }
+-    let prod_def_shape_id = ctx.next_id();
+-    ctx.write_entity(prod_def_shape_id, "PRODUCT_DEFINITION_SHAPE", &format!("'','',#{})", product_ids.definition));
+-    for (entity, ids) in representations {
+-        let items: Vec<String> = ids.iter().map(|id| format!("#{id}")).collect();
+-        let shape_repr_id = ctx.next_id();
+-        ctx.write_entity(shape_repr_id, entity, &format!("'semio export', ({}), #{repr_context_id})", items.join(", ")));
+-        let shape_def_repr_id = ctx.next_id();
+-        ctx.write_entity(shape_def_repr_id, "SHAPE_DEFINITION_REPRESENTATION", &format!("#{prod_def_shape_id}, #{shape_repr_id})"));
++    ctx.write_shape(product_ids, repr_context_id, &representations);
++    for (index, &brep) in brep_ids.iter().enumerate().skip(1) {
++        let product_ids = ctx.write_product(application, &format!("semio_solid_{}", index + 1));
++        ctx.write_shape(product_ids, repr_context_id, &[("ADVANCED_BREP_SHAPE_REPRESENTATION", brep)]);
+     }
+     Ok(ctx.finish())
+ }
+@@ -135,8 +132,10 @@
+ fn export_step_with_length_prefix(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semio_framework_3d_brep_engine::GeometryHandle], length_prefix: &str) -> Result<String,semio_framework_3d_brep_engine::BrepError> {
+     let (mut solids, mut wires) = (Vec::new(), Vec::new());
+     for shape in shapes {
+-        match kernel.geometry_solid(shape) {
+-            Ok(solid) => solids.push(solid),
++        match kernel.geometry_solids(shape) {
++            Ok(members) => for solid in members {
++                if !solids.contains(&solid) { solids.push(solid); }
++            },
+             Err(refused) => wires.push(kernel.wire_edge_ids(shape).map_err(|_| refused)?),
+         }
+     }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:51:11
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:51:46
+@@ -134,3 +134,24 @@
+         assert_eq!(adjustments.first(), Some(&StepAdjustment::PlacementsNotApplied { count: 1 }), "{sizes}");
+     }
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn compounds_export_one_product_per_solid_and_shared_solids_once() {
++    for row in include_str!("import-solids.tsv").lines() {
++        let [sizes, volume] = row.split('\t').collect::<Vec<_>>()[..] else { panic!("malformed fixture row") };
++        let mut source = semio_framework_3d_brep_engine::Brep::new();
++        let solids: Vec<_> = sizes.split(';').map(|size| {
++            let [w, d, h] = size.split(' ').map(|value| value.parse::<f64>().unwrap()).collect::<Vec<_>>()[..] else { panic!("malformed fixture size") };
++            source.box_prim_sync(w, d, h).unwrap()
++        }).collect();
++        let compound = source.compound_sync(&solids).unwrap();
++        let text = export_step(&source, &[compound, solids[0].clone()]).unwrap();
++        for entity in ["= PRODUCT(", "= MANIFOLD_SOLID_BREP(", "= SHAPE_DEFINITION_REPRESENTATION("] {
++            assert_eq!(text.matches(entity).count(), solids.len(), "{sizes}: {entity}");
++        }
++        let mut target = semio_framework_3d_brep_engine::Brep::new();
++        let (shape, _) = import_step_solid(&mut target, &text).unwrap();
++        let expected: f64 = volume.parse().unwrap();
++        assert!((target.volume(&shape).unwrap() - expected).abs() < 1e-6 * expected, "{sizes}");
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs	2026-12-22 23:51:11
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs	2026-12-22 23:51:46
+@@ -68,6 +68,9 @@
+     /// 🧵️ Borrows the face identity and original topology revision for exact sewing.
+     pub fn cuboid_sew_source(&self, key: &str) -> Result<(FaceId, u64, usize), ValueError> { match self.native.original_query_entity(key)? { Entity::Face(id) => Ok((*id, self.native.shape_mutation_revision, self.native.tessellation_source_depth_demand(key)?)), _ => Err(ValueError::literal(ValueRefusalKind::InvalidValue, "sewing requires face inputs")) } }
+ 
++    /// 🧱️ Resolves a live solid, or every solid root of a live compound.
++    pub fn geometry_solids(&self, handle: &GeometryHandle) -> Result<Vec<SolidId>,BrepError> { self.native.geometry_solids(handle) }
++
+     /// 🧊️ Resolves a live solid without exposing handle registry mutation.
+     pub fn geometry_solid(&self, handle: &GeometryHandle) -> Result<SolidId,BrepError> {
+         self.native.geometry_solid(handle)
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🗃️session-state/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🗃️session-state/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🗃️session-state/🦀️.rs	2026-12-22 23:51:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🗃️session-state/🦀️.rs	2026-12-22 23:51:46
+@@ -70,6 +70,13 @@
+     pub fn representation(&self) -> &Body { &self.body }
+     /// 🧊️ Resolves a live solid without exposing handle registry mutation.
+     pub fn geometry_solid(&self, handle: &GeometryHandle) -> Result<SolidId,BrepError> { self.solid_id(handle) }
++    /// 🧱️ Resolves a live solid, or every solid root of a live compound.
++    pub fn geometry_solids(&self, handle: &GeometryHandle) -> Result<Vec<SolidId>,BrepError> {
++        match self.entity(handle)? {
++            Entity::Compound(solids, _) => Ok(solids.clone()),
++            _ => self.solid_id(handle).map(|solid| vec![solid]),
++        }
++    }
+     /// 📥️ Merges mathematical topology while preserving every prior live handle.
+     pub fn merge_representation(&mut self, imported: Body) -> Vec<GeometryHandle> {
+         let solids = imported.solids.ids().collect::<Vec<_>>();

@@ -1,0 +1,7 @@
+# Staged Stock command-to-row custody law
+
+`stock-projection-rows-stage.py` is a guarded dry-run script. Its default mode checks the live Stock smoke source hash and that the destination fixture does not already exist. It writes no native source unless explicitly invoked with `--apply` after the source cut is frozen; any intervening source edit refuses the operation. The proposed native law feeds the real paid original command payload projection to `StockCsvRows`, rejects an independently retained equal-content foreign payload, checks row boundaries, and closes the row owner before both original sources. It is a test of the existing command-to-row custody boundary, not the picker-to-command or Store publication boundary.
+
+The neutral cases cover plain, quoted multibyte and escaped-quote CSV. Three Node tests passed using d3-dsv for row widths and incremental fatal TextDecoder for exact UTF-8 bytes. The staged Rust test was not compiled or run. The proposed fixture destination is 172 absolute characters. No live native source was changed.
+
+The unresolved production bridge remains the owned signed picker input plus current loan and StepContext on one side and `RetainedCloneRef<String>` on the other. The mounted actor must fund and retain its UTF-8 source, handle split scalars and paid terminal retirement, capture and recheck the Store source, and deliver actual mutation and Store receipts. A textual clone or test fixture cannot substitute for that authority; no UI was mounted.

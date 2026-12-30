@@ -6,7 +6,7 @@ import type { ReplTestKit } from "../🧰️repl-test-kit/🟦️.tsx";
 
 /** 🧭 Registers the interaction repl engagement and search builder tests. */
 export function registerReplEngagementAndSearchTests(kit: ReplTestKit): void {
-  const { WINDOW_SEARCH_USER, buildInteractionReplEngagement, buildInteractionReplSearch, describe, expect, it, uiDataLabel } = kit;
+  const { buildInteractionReplEngagement, buildInteractionReplSearch, describe, expect, it, uiDataLabel } = kit;
   describe("buildInteractionReplEngagement / buildInteractionReplSearch", () => {
     const english: CadReplEngagementText = {
       resolve: (label) => label.native.en,
@@ -78,7 +78,7 @@ export function registerReplEngagementAndSearchTests(kit: ReplTestKit): void {
         onTransition: (row) => transitionRuns.push(row.key),
       });
       expect(spec?.sessionActive).toBe(true);
-      expect(spec?.input?.placeholder).toBe(WINDOW_SEARCH_USER.actionPlaceholderActive);
+      expect(spec?.input?.placeholder).toBeUndefined();
       expect(spec?.possibles?.[0]?.label).toBe("CConfirm");
       expect(spec?.possibles?.[0]?.shortcut).toBe("c");
       spec?.possibles?.[0]?.onSelect?.();
@@ -95,7 +95,8 @@ export function registerReplEngagementAndSearchTests(kit: ReplTestKit): void {
         onInputSubmit: (value) => submitted.push(value),
         onStartInteraction: (id) => started.push(id),
       });
-      expect(spec?.input?.placeholder).toBe(WINDOW_SEARCH_USER.actionPlaceholder);
+      expect(spec?.sessionActive).toBe(false);
+      expect(spec?.input?.placeholder).toBeUndefined();
       expect(spec?.possibles?.map((row) => row.label)).toEqual(["Box"]);
       spec?.input?.onSubmit?.("box");
       expect(submitted).toEqual(["box"]);

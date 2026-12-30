@@ -1,0 +1,158 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Actor checkpoint owner wire",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "owner",
+        "sequence"
+      ],
+      "properties": {
+        "kind": {
+          "const": "checkpoint-observe"
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "sequence": {
+          "$ref": "#/$defs/sequence"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "owner",
+        "sequence"
+      ],
+      "properties": {
+        "kind": {
+          "const": "checkpoint-cancel"
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "sequence": {
+          "$ref": "#/$defs/sequence"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "owner",
+        "sequence",
+        "outcome",
+        "evidence"
+      ],
+      "properties": {
+        "kind": {
+          "const": "checkpoint-result"
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "sequence": {
+          "$ref": "#/$defs/sequence"
+        },
+        "outcome": {
+          "const": "answered"
+        },
+        "evidence": {
+          "$ref": "./ifc-actor-checkpoint-observation.schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "owner",
+        "sequence",
+        "outcome"
+      ],
+      "properties": {
+        "kind": {
+          "const": "checkpoint-result"
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "sequence": {
+          "$ref": "#/$defs/sequence"
+        },
+        "outcome": {
+          "enum": [
+            "refused",
+            "cancelled"
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spaceId",
+        "documentId",
+        "clientInstanceId",
+        "verifiedSurfaceId",
+        "activationGeneration",
+        "surfaceKey",
+        "surfaceRevision"
+      ],
+      "properties": {
+        "spaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "clientInstanceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "verifiedSurfaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "activationGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "maxLength": 20
+        },
+        "surfaceKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "surfaceRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    }
+  }
+}

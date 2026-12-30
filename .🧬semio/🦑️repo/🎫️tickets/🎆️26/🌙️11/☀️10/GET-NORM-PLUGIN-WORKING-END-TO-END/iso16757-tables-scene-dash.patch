@@ -1,0 +1,593 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🛰️live-scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🛰️live-scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🛰️live-scene/🦀️.rs	2026-12-23 12:07:10
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🛰️live-scene/🦀️.rs	2026-12-23 12:07:00
+@@ -16,7 +16,7 @@
+             "" => &mut evaluation.global,
+             id => evaluation.entities.entry(id.to_owned()).or_default(),
+         };
+-        slot.checks.push(CheckSample { check_id: check.id.clone(), utilisation: check.utilization.max(0.0), status: scene_status(check.status), severity: check.status.severity() });
++        slot.checks.push(CheckSample { check_id: check.id.clone(), utilisation: check.rated_utilisation().map(|ratio| ratio.max(0.0)), status: scene_status(check.status), severity: check.status.severity() });
+         let stations = station_values(check);
+         if !stations.is_empty() && slot.stations.as_ref().is_none_or(|known| known.len() < stations.len()) {
+             slot.stations = Some(stations);
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🛰️live-scene/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🛰️live-scene/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🛰️live-scene/🧪️tests/🦀️.rs	2026-12-23 12:07:10
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🛰️live-scene/🧪️tests/🦀️.rs	2026-12-23 12:07:00
+@@ -26,9 +26,21 @@
+ fn a_report_maps_onto_the_subject_entities() {
+     let evaluation = evaluation_of(&report(&[("m0", 0.64), ("m1", 1.2)]), 7);
+     assert_eq!(evaluation.report_seq, 7);
+-    assert_eq!(evaluation.of("m0").worst().map(|sample| (sample.check_id.as_str(), sample.utilisation, sample.status)), Some(("m0.bending", 0.64, CheckStatus::Pass)));
++    assert_eq!(evaluation.of("m0").worst().map(|sample| (sample.check_id.as_str(), sample.utilisation, sample.status)), Some(("m0.bending", Some(0.64), CheckStatus::Pass)));
+     assert_eq!(evaluation.of("m1").worst().map(|sample| sample.status), Some(CheckStatus::Fail));
+     assert!(evaluation.of("m2").checks.is_empty());
++}
++
++#[test]
++fn an_entity_has_no_ratio_when_nothing_was_compared_and_keeps_a_compared_zero() {
++    let mut open = check("m0", 0.0);
++    open.evidence_only = true;
++    let mut compared = report(&[("m1", 0.0)]);
++    compared.push(open);
++    let evaluation = evaluation_of(&compared, 1);
++    assert_eq!(evaluation.of("m0").worst().map(|sample| sample.utilisation), Some(None));
++    assert_eq!(evaluation.of("m0").reported_utilisation(), None);
++    assert_eq!(evaluation.of("m1").reported_utilisation(), Some(0.0));
+ }
+ 
+ #[test]
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs	2026-12-23 12:07:10
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs	2026-12-23 12:07:00
+@@ -61,12 +61,12 @@
+     pub visible_layers: Option<Vec<String>>,
+ }
+ 
+-/// 🚦️ One check outcome of an entity as the projection needs it; the artifact maps its report rows onto this.
++/// 🚦️ One check outcome of an entity as the projection needs it; the artifact maps its report rows onto this. `utilisation` is `None` when the check compared nothing.
+ #[derive(Clone, Debug, PartialEq, value_derive::ToValue)]
+ #[value(rename_all = "camelCase")]
+ pub struct CheckSample {
+     pub check_id: String,
+-    pub utilisation: f64,
++    pub utilisation: Option<f64>,
+     pub status: CheckStatus,
+     pub severity: u8,
+ }
+@@ -106,17 +106,17 @@
+     /// 🏆️ The governing check: the most severe status, then the highest utilisation; the first wins ties.
+     pub fn worst(&self) -> Option<&CheckSample> {
+         self.checks.iter().fold(None, |best: Option<&CheckSample>, c| match best {
+-            Some(b) if b.severity.cmp(&c.severity).then(b.utilisation.total_cmp(&c.utilisation)).is_ge() => Some(b),
++            Some(b) if b.severity.cmp(&c.severity).then(b.utilisation.unwrap_or(0.0).total_cmp(&c.utilisation.unwrap_or(0.0))).is_ge() => Some(b),
+             _ => Some(c),
+         })
+     }
+ }
+ 
+ impl EntityEvaluation {
+-    /// 📶️ The ratio the entity reports: that of the governing sample among those with a ratio; a sample of 0 has none.
++    /// 📶️ The ratio the entity reports: that of the governing sample among those with a ratio; a compared 0 is a ratio.
+     pub fn reported_utilisation(&self) -> Option<f64> {
+-        let rated = Self { checks: self.checks.iter().filter(|c| c.utilisation > 0.0).cloned().collect(), ..Self::default() };
+-        rated.worst().map(|c| c.utilisation)
++        let rated = Self { checks: self.checks.iter().filter(|c| c.utilisation.is_some()).cloned().collect(), ..Self::default() };
++        rated.worst().and_then(|c| c.utilisation)
+     }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧪️tests/🦀️.rs	2026-12-23 12:07:10
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧪️tests/🦀️.rs	2026-12-23 12:07:00
+@@ -68,7 +68,7 @@
+ #[test]
+ fn worst_check_wins_and_stale_marks_the_style() {
+     let ev = EntityEvaluation {
+-        checks: vec![CheckSample { check_id: "a".into(), utilisation: 0.4, status: CheckStatus::Pass, severity: CheckStatus::Pass.severity() }, CheckSample { check_id: "b".into(), utilisation: 1.2, status: CheckStatus::Fail, severity: CheckStatus::Fail.severity() }, CheckSample { check_id: "c".into(), utilisation: 1.2, status: CheckStatus::Fail, severity: CheckStatus::Fail.severity() }],
++        checks: vec![CheckSample { check_id: "a".into(), utilisation: Some(0.4), status: CheckStatus::Pass, severity: CheckStatus::Pass.severity() }, CheckSample { check_id: "b".into(), utilisation: Some(1.2), status: CheckStatus::Fail, severity: CheckStatus::Fail.severity() }, CheckSample { check_id: "c".into(), utilisation: Some(1.2), status: CheckStatus::Fail, severity: CheckStatus::Fail.severity() }],
+         stale: true,
+         stations: None,
+     };
+@@ -299,7 +299,7 @@
+ 
+ #[test]
+ fn a_failing_or_unverified_sample_governs_a_higher_pass() {
+-    let sample = |id: &str, utilisation, status: norm::CheckStatus, scene| CheckSample { check_id: id.into(), utilisation, status: scene, severity: status.severity() };
++    let sample = |id: &str, utilisation, status: norm::CheckStatus, scene| CheckSample { check_id: id.into(), utilisation: Some(utilisation), status: scene, severity: status.severity() };
+     let mut evaluation = EntityEvaluation { checks: vec![sample("pass", 0.95, norm::CheckStatus::Pass, CheckStatus::Pass), sample("unverified", 0.4, norm::CheckStatus::UnverifiedBasis, CheckStatus::Warning)], stale: false, stations: None };
+     assert_eq!(evaluation.worst().map(|sample| sample.check_id.as_str()), Some("unverified"));
+     evaluation.checks.push(sample("fail", 0.2, norm::CheckStatus::Fail, CheckStatus::Fail));
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🧫️fixtures/🎭️mock-projection/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🧫️fixtures/🎭️mock-projection/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🧫️fixtures/🎭️mock-projection/🦀️.rs	2026-12-23 12:07:10
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🧫️fixtures/🎭️mock-projection/🦀️.rs	2026-12-23 12:07:00
+@@ -150,7 +150,7 @@
+     let mut e = Evaluation { report_seq: 1, ..Evaluation::default() };
+     for (id, u) in utils {
+         let status = if *u > 1.0 { CheckStatus::Fail } else { CheckStatus::Pass };
+-        e.entities.insert((*id).into(), EntityEvaluation { checks: vec![CheckSample { check_id: format!("{id}.c1"), utilisation: *u, status, severity: status.severity() }], stale: false, stations: None });
++        e.entities.insert((*id).into(), EntityEvaluation { checks: vec![CheckSample { check_id: format!("{id}.c1"), utilisation: Some(*u), status, severity: status.severity() }], stale: false, stations: None });
+     }
+     e
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs	2026-12-23 12:07:10
+@@ -22,15 +22,17 @@
+     UtilisationBinding { check_id: c.id.clone(), ratio: c.rated_utilisation().map(|ratio| ratio.max(0.0)), status: status(c.status), per_station: Some(station_values(c)).filter(|v| !v.is_empty()), stale: false }
+ }
+ 
+-/// 🌡️ `base` re-aimed at one sample of its own check: `ratio` replaces the governing ratio, so a part of the entity is toned by its own value (failure beyond the limit, warning from 0.9). A part is a pass only when its check is one: under a check that warns, rests on an unverified basis or fails, a part within its limit is a warning. An infinite ratio fails, an unknown one is a warning at best; neither is shown as a number.
++/// 🌡️ `base` re-aimed at one sample of its own check: `ratio` replaces the governing ratio, so a part of the entity is toned by its own value (failure beyond the limit, warning from 0.9). A part is a pass only when its check is one: under a check that warns, rests on an unverified basis or fails, a part within its limit is a warning. An infinite ratio fails, an unknown one is a warning at best; neither is shown as a number, nor is any ratio of a check that compared nothing.
+ pub fn binding_at_ratio(base: &UtilisationBinding, ratio: f64) -> UtilisationBinding {
+     let status = match base.status {
+         CheckStatus::NotApplicable => CheckStatus::NotApplicable,
++        status if base.ratio.is_none() => status,
+         _ if ratio > 1.0 && !norm::within_limit(ratio) => CheckStatus::Fail,
+         CheckStatus::Pass if ratio < 0.9 => CheckStatus::Pass,
+         _ => CheckStatus::Warning,
+     };
+-    UtilisationBinding { check_id: base.check_id.clone(), ratio: ratio.is_finite().then_some(ratio.max(0.0)), status, per_station: None, stale: base.stale }
++    let shown = base.ratio.is_some() && ratio.is_finite();
++    UtilisationBinding { check_id: base.check_id.clone(), ratio: shown.then_some(ratio.max(0.0)), status, per_station: None, stale: base.stale }
+ }
+ 
+ /// 📶️ The governing binding among the checks accepted by `keep`: status of the governing check, ratio by [`norm::reported_utilisation`].
+@@ -71,6 +73,16 @@
+         Some(CheckStatus::Pass) => Tone::Info,
+         _ => Tone::Neutral,
+     }
++}
++
++/// 📶️ The worst ratio of `checks` as text by `text`; a dash when none of them compared anything.
++pub fn compared_text<'a>(checks: impl IntoIterator<Item = &'a CheckResult>, worst: f64, text: impl Fn(f64) -> String) -> String {
++    if checks.into_iter().any(|check| check.rated_utilisation().is_some()) { text(worst) } else { "—".to_owned() }
++}
++
++/// 📶️ The worst utilisation of a report as a scene description names it: `84 %`, or a dash when nothing was compared.
++pub fn worst_percent(report: &CheckReport) -> String {
++    compared_text(&report.checks, report.summary.worst_utilization, |worst| format!("{:.0} %", worst * 100.0))
+ }
+ 
+ /// 🗣️ The bilingual suffix `, utilisation 0.83` an accessible detail appends to a bound entity.
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs	2026-12-23 12:07:10
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs	2026-12-23 12:07:00
+@@ -1,6 +1,6 @@
+ //! 🔦️ Highlight: the owner of a check is its entity. Every fragment colours the entity of each owner by the worst check filed under it, whichever module drew the entity, and the checks filed under none (the documented document-level checks) become one global badge label. The audit behind the per-artifact ownership law lives here too.
+ 
+-use super::{base_id, binding_of_check, status as scene_status};
++use super::{base_id, binding_of_check, compared_text, status as scene_status};
+ use crate::projection::{Fragment, Part, SceneBuilder, SITE_ENTITY};
+ use super::legends::SITE_LAYER;
+ use crate::*;
+@@ -116,10 +116,11 @@
+         _ => Tone::Info,
+     };
+     let count = rows.len();
++    let worst = compared_text(rows.iter().copied(), worst, |worst| format!("{worst:.2}"));
+     Some(Annotation::Label {
+         id: GLOBAL_BADGE.into(),
+         anchor: Vec3::ZERO,
+-        text: LocalizedCopy::new(format!("{count} document-level checks, worst {worst:.2}"), format!("{count} Dokument-Prüfungen, größte Ausnutzung {worst:.2}")),
++        text: LocalizedCopy::new(format!("{count} document-level checks, worst {worst}"), format!("{count} Dokument-Prüfungen, größte Ausnutzung {worst}")),
+         tone,
+     })
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs	2026-12-23 12:07:10
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs	2026-12-23 12:07:00
+@@ -1,5 +1,6 @@
+ use super::*;
+ use crate::projection::{merge, SceneBuilder};
++use crate::projection_kit::worst_percent;
+ use norm::{AnnexChoice, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef};
+ use std::sync::Arc;
+ 
+@@ -70,6 +71,23 @@
+         assert!(matches!(tone, Tone::Error));
+     }
+     assert!(global_badge(&report(&[("a.m", "m1", 10.0)])).is_none());
++}
++
++#[test]
++fn the_badge_and_the_scene_text_show_a_dash_when_nothing_was_compared() {
++    let mut open = check("g.open", "", 0.0);
++    open.evidence_only = true;
++    let mut rows = CheckReport::default();
++    rows.push(open);
++    let text = |rows: &CheckReport| match global_badge(rows) {
++        Some(Annotation::Label { text, .. }) => (text.en, text.de),
++        other => panic!("{other:?}"),
++    };
++    assert_eq!(text(&rows), ("1 document-level checks, worst —".to_owned(), "1 Dokument-Prüfungen, größte Ausnutzung —".to_owned()));
++    assert_eq!(worst_percent(&rows), "—");
++    rows.push(check("g.zero", "", 0.0));
++    assert_eq!(text(&rows).0, "2 document-level checks, worst 0.00");
++    assert_eq!(worst_percent(&rows), "0 %");
+ }
+ 
+ #[test]
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:07:00
+@@ -520,6 +520,15 @@
+ }
+ 
+ #[test]
++fn a_part_never_shows_a_ratio_that_nothing_was_compared_for() {
++    let mut check = member_check();
++    check.status = norm::CheckStatus::UnverifiedBasis;
++    check.evidence_only = true;
++    let part = binding_at_ratio(&binding_of_check(&check), 0.0);
++    assert_eq!((part.ratio, part.status), (None, CheckStatus::Warning));
++}
++
++#[test]
+ fn the_tone_of_a_check_follows_its_status_alone() {
+     let vectors: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎨️verdict-tone/🔣️.json")).unwrap();
+     for row in vectors.as_array().unwrap() {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏷️ids-chrome-and-labels/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏷️ids-chrome-and-labels/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏷️ids-chrome-and-labels/🦀️.rs	2026-12-23 12:07:10
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏷️ids-chrome-and-labels/🦀️.rs	2026-12-23 12:07:00
+@@ -61,7 +61,7 @@
+     ]
+ }
+ 
+-/// 📊️ `TableWindowKit` rows for a norm `CheckReport` — columns matching [`report_table_columns`].
++/// 📊️ `TableWindowKit` rows for a norm `CheckReport` — columns matching [`report_table_columns`]; a check that compared nothing shows a dash as its utilisation.
+ pub fn report_table_rows(report: &CheckReport, locale: Locale) -> Vec<Vec<String>> {
+     let protocol_locale = protocol_locale(locale);
+     report
+@@ -78,7 +78,7 @@
+                 check.clause.text(&locale),
+                 check.subject.label.resolve(&protocol_locale).to_string(),
+                 status_label(check.status, locale),
+-                format!("{:.2}", check.utilization),
++                check.rated_utilisation().map_or_else(|| "—".to_string(), |ratio| format!("{ratio:.2}")),
+                 check.title.resolve(&protocol_locale).to_string(),
+                 remedy,
+             ]
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs	2026-12-23 12:07:10
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs	2026-12-23 12:07:00
+@@ -146,7 +146,7 @@
+                         CatalogueCell::text(entry.part),
+                         CatalogueCell::text(entry.title(&locale)),
+                         CatalogueCell::text(status_label(result.status, locale)),
+-                        if result.utilization.is_finite() && result.status != CheckStatus::NotApplicable { CatalogueCell::number(result.utilization, 2) } else { CatalogueCell::Empty },
++                        result.rated_utilisation().map_or(CatalogueCell::Empty, |ratio| CatalogueCell::number(ratio, 2)),
+                         CatalogueCell::localized(result.explanation.en.clone(), result.explanation.de.clone()),
+                     ],
+                     None => vec![CatalogueCell::text(entry.id), CatalogueCell::text(semio_s_plugin_norm_compliance::designator(entry.clause, &locale)), CatalogueCell::text(entry.part), CatalogueCell::text(entry.title(&locale)), CatalogueCell::text(status_label(CheckStatus::NotApplicable, locale)), CatalogueCell::Empty, CatalogueCell::Empty],
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:07:10
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:07:00
+@@ -161,3 +161,28 @@
+     assert_eq!(en.rows[0].cells[3], CatalogueCell::text("Tension"));
+     assert_eq!(verification_catalogue_table::<Verifying>("EN TOY", AnnexChoice::De, "druck", Locale::De).rows.len(), 1);
+ }
++
++struct Rating;
++
++impl CaseCatalogue for Rating {
++    fn entries() -> Vec<CaseEntry> {
++        ENTRIES.to_vec()
++    }
++
++    fn vocabulary() -> &'static [InputSpec] {
++        VOCABULARY
++    }
++
++    fn evaluate(entry: &CaseEntry, annex: AnnexChoice, _case: &DesignCase) -> Vec<CheckResult> {
++        use semio_s_plugin_norm_compliance::{ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef};
++        let quantity = |value| Quantity::new(QuantityKind::Dimensionless, value);
++        let check = CheckResult::assess("rating", entry.part, ClauseId::new(entry.part, entry.clause, entry.clause), SubjectRef::whole(LocalizedCopy::new("Tie", "Zugstab")), LocalizedCopy::new("Tension", "Zug")).annex(annex);
++        vec![if entry.id == "T-01" { check.informative(quantity(64.0)).build() } else { check.utilization(quantity(0.0), quantity(1.0)).build() }]
++    }
++}
++
++#[test]
++fn verification_table_shows_a_ratio_only_when_something_was_compared() {
++    let table = verification_catalogue_table::<Rating>("EN TOY", AnnexChoice::En, "", Locale::En);
++    assert_eq!(table.rows.iter().map(|row| row.cells[5].clone()).collect::<Vec<_>>(), [CatalogueCell::Empty, CatalogueCell::number(0.0, 2)]);
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:07:10
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:07:00
+@@ -164,6 +164,11 @@
+     assert!(rows[0][5].contains("demo check"));
+     let rows_de = report_table_rows(&report, Locale::De);
+     assert!(rows_de[0][5].contains("Demo-Prüfung"));
++    let mut open = demo_check("1.2");
++    open.evidence_only = true;
++    report.push(open);
++    let shown: Vec<String> = report_table_rows(&report, Locale::En).into_iter().map(|row| row[4].clone()).collect();
++    assert_eq!(shown, ["0.50", "—"]);
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:07:00
+@@ -146,12 +146,12 @@
+ 
+ fn summary(input: &SceneInput, combinations: usize) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     let actions = d.permanents.len() + d.variables.len() + d.accidentals.len() + d.seismics.len();
+     let analyses = d.fatigue_spectra.len() + d.reliability_analyses.len() + d.test_series.len();
+     LocalizedCopy::new(
+-        format!("EN 1990 basis of design with {} members, {actions} actions, {analyses} analysis rows and {combinations} combinations; worst utilisation {:.0} %.", d.members.len(), worst * 100.0),
+-        format!("EN-1990-Tragwerksplanung mit {} Bauteilen, {actions} Einwirkungen, {analyses} Analysezeilen und {combinations} Kombinationen; größte Ausnutzung {:.0} %.", d.members.len(), worst * 100.0),
++        format!("EN 1990 basis of design with {} members, {actions} actions, {analyses} analysis rows and {combinations} combinations; worst utilisation {worst}.", d.members.len()),
++        format!("EN-1990-Tragwerksplanung mit {} Bauteilen, {actions} Einwirkungen, {analyses} Analysezeilen und {combinations} Kombinationen; größte Ausnutzung {worst}.", d.members.len()),
+     )
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:07:00
+@@ -136,10 +136,10 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     LocalizedCopy::new(
+-        format!("DIN V 18599 building model with {} thermal zones and {} envelope elements; worst utilisation {:.0} %.", d.zones.len(), d.elements.len(), worst * 100.0),
+-        format!("DIN-V-18599-Gebäudemodell mit {} thermischen Zonen und {} Hüllbauteilen; größte Ausnutzung {:.0} %.", d.zones.len(), d.elements.len(), worst * 100.0),
++        format!("DIN V 18599 building model with {} thermal zones and {} envelope elements; worst utilisation {worst}.", d.zones.len(), d.elements.len()),
++        format!("DIN-V-18599-Gebäudemodell mit {} thermischen Zonen und {} Hüllbauteilen; größte Ausnutzung {worst}.", d.zones.len(), d.elements.len()),
+     )
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs	2026-12-23 12:07:00
+@@ -173,11 +173,11 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     let counts = (d.layers.len(), d.footings.len(), d.piles.len() + d.pile_groups.len(), d.retaining_walls.len() + d.embedded_walls.len(), d.slopes.len());
+     LocalizedCopy::new(
+-        format!("EN 1997 ground model with {} layers, {} footings, {} pile groups, {} walls and {} slopes; worst utilisation {:.0} %.", counts.0, counts.1, counts.2, counts.3, counts.4, worst * 100.0),
+-        format!("EN-1997-Baugrundmodell mit {} Schichten, {} Fundamenten, {} Pfahlgruppen, {} Wänden und {} Böschungen; größte Ausnutzung {:.0} %.", counts.0, counts.1, counts.2, counts.3, counts.4, worst * 100.0),
++        format!("EN 1997 ground model with {} layers, {} footings, {} pile groups, {} walls and {} slopes; worst utilisation {worst}.", counts.0, counts.1, counts.2, counts.3, counts.4),
++        format!("EN-1997-Baugrundmodell mit {} Schichten, {} Fundamenten, {} Pfahlgruppen, {} Wänden und {} Böschungen; größte Ausnutzung {worst}.", counts.0, counts.1, counts.2, counts.3, counts.4),
+     )
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:07:00
+@@ -108,10 +108,10 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     LocalizedCopy::new(
+-        format!("DIN EN 16798 indoor environment with {} rooms and {} ventilation systems; worst utilisation {:.0} %.", d.zones.len(), d.vent_systems.len(), worst * 100.0),
+-        format!("DIN-EN-16798-Raumklima mit {} Räumen und {} Lüftungsanlagen; größte Ausnutzung {:.0} %.", d.zones.len(), d.vent_systems.len(), worst * 100.0),
++        format!("DIN EN 16798 indoor environment with {} rooms and {} ventilation systems; worst utilisation {worst}.", d.zones.len(), d.vent_systems.len()),
++        format!("DIN-EN-16798-Raumklima mit {} Räumen und {} Lüftungsanlagen; größte Ausnutzung {worst}.", d.zones.len(), d.vent_systems.len()),
+     )
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:07:00
+@@ -91,13 +91,13 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     let counts = (d.floors.len(), d.roofs.len(), d.wind_faces.len(), d.accidental_cases.len());
+     kit::bi(|de| {
+         if de {
+-            format!("EN-1991-Einwirkungsmodell mit {} Geschossflächen, {} Dächern, {} Windflächen und {} außergewöhnlichen Fällen; größte Ausnutzung {} %.", counts.0, counts.1, counts.2, counts.3, kit::num(worst * 100.0, 0, true))
++            format!("EN-1991-Einwirkungsmodell mit {} Geschossflächen, {} Dächern, {} Windflächen und {} außergewöhnlichen Fällen; größte Ausnutzung {worst}.", counts.0, counts.1, counts.2, counts.3)
+         } else {
+-            format!("EN 1991 actions model with {} floors, {} roofs, {} wind faces and {} accidental cases; worst utilisation {} %.", counts.0, counts.1, counts.2, counts.3, kit::num(worst * 100.0, 0, false))
++            format!("EN 1991 actions model with {} floors, {} roofs, {} wind faces and {} accidental cases; worst utilisation {worst}.", counts.0, counts.1, counts.2, counts.3)
+         }
+     })
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:07:00
+@@ -216,10 +216,10 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     LocalizedCopy::new(
+-        format!("EN 1992 concrete model with {} members and {} anchors; worst utilisation {:.0} %.", d.members.len(), d.anchors.len(), worst * 100.0),
+-        format!("EN-1992-Betonmodell mit {} Bauteilen und {} Dübeln; größte Ausnutzung {:.0} %.", d.members.len(), d.anchors.len(), worst * 100.0),
++        format!("EN 1992 concrete model with {} members and {} anchors; worst utilisation {worst}.", d.members.len(), d.anchors.len()),
++        format!("EN-1992-Betonmodell mit {} Bauteilen und {} Dübeln; größte Ausnutzung {worst}.", d.members.len(), d.anchors.len()),
+     )
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:07:00
+@@ -166,11 +166,11 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     let left_out = Layout::left_out(d);
+     LocalizedCopy::new(
+-        format!("VDI 3805 manufacturer dataset with {} products, {} geometries and {} characteristic curves; worst utilisation {:.0} %{}.", d.catalog.products.len(), d.geometry.len(), d.curves.len(), worst * 100.0, left_out.en),
+-        format!("VDI-3805-Herstellerdatensatz mit {} Produkten, {} Geometrien und {} Kennlinien; größte Ausnutzung {:.0} %{}.", d.catalog.products.len(), d.geometry.len(), d.curves.len(), worst * 100.0, left_out.de),
++        format!("VDI 3805 manufacturer dataset with {} products, {} geometries and {} characteristic curves; worst utilisation {worst}{}.", d.catalog.products.len(), d.geometry.len(), d.curves.len(), left_out.en),
++        format!("VDI-3805-Herstellerdatensatz mit {} Produkten, {} Geometrien und {} Kennlinien; größte Ausnutzung {worst}{}.", d.catalog.products.len(), d.geometry.len(), d.curves.len(), left_out.de),
+     )
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:07:00
+@@ -113,12 +113,12 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     let (objects, products, variants) = (d.geometry.objects.len(), d.catalogue.products.len(), d.catalogue.products.iter().map(|p| p.variants.len()).sum::<usize>());
+     let (gap_en, gap_de) = undrawn_words(Layout::of(d, input.placements).undrawn());
+     LocalizedCopy::new(
+-        format!("ISO 16757 catalogue with {products} products, {variants} variants and {objects} geometry objects; worst utilisation {:.0} %.{gap_en}", worst * 100.0),
+-        format!("ISO-16757-Katalog mit {products} Produkten, {variants} Varianten und {objects} Geometrieobjekten; größte Ausnutzung {:.0} %.{gap_de}", worst * 100.0),
++        format!("ISO 16757 catalogue with {products} products, {variants} variants and {objects} geometry objects; worst utilisation {worst}.{gap_en}"),
++        format!("ISO-16757-Katalog mit {products} Produkten, {variants} Varianten und {objects} Geometrieobjekten; größte Ausnutzung {worst}.{gap_de}"),
+     )
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:07:00
+@@ -93,11 +93,11 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     let counts = (d.members.len(), d.joints.len(), d.plated_panels.len() + d.silo_shells.len() + d.piles.len() + d.tension_components.len() + d.cold_formed_members.len());
+     LocalizedCopy::new(
+-        format!("EN 1993 steel model with {} members, {} joints and {} further elements; worst utilisation {:.0} %.", counts.0, counts.1, counts.2, worst * 100.0),
+-        format!("EN-1993-Stahlmodell mit {} Bauteilen, {} Anschlüssen und {} weiteren Elementen; größte Ausnutzung {:.0} %.", counts.0, counts.1, counts.2, worst * 100.0),
++        format!("EN 1993 steel model with {} members, {} joints and {} further elements; worst utilisation {worst}.", counts.0, counts.1, counts.2),
++        format!("EN-1993-Stahlmodell mit {} Bauteilen, {} Anschlüssen und {} weiteren Elementen; größte Ausnutzung {worst}.", counts.0, counts.1, counts.2),
+     )
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️beams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️beams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️beams/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️beams/🦀️.rs	2026-12-23 12:07:00
+@@ -236,9 +236,10 @@
+                 _ => gov.as_ref().map(|g| g.ratio.map_or_else(|| g.clone(), |ratio| binding_at_ratio(g, ratio * (f.flow_share(row.x_m) / first_share).clamp(0.02, 1.0)))),
+             };
+             let name = loc(&format!("Shear stud {} of {}", row.id, f.beam.id), &format!("Kopfbolzendübel {} von {}", row.id, f.beam.id));
++            let shown = ratio.filter(|_| per.as_ref().is_some_and(|p| p.ratio.is_some()));
+             let detail = loc(
+-                &format!("x = {:.3} m, Ø{:.0} mm, h = {:.0} mm, {} per rib, k_t/k_l = {:.2}, P_Rd = {:.1} kN{}", row.x_m, d * 1e3, h_sc * 1e3, row.n_r, row.reduction, row.p_rd_n / 1e3, ratio.map_or_else(String::new, |u| format!(", utilisation {:.0} %", u * 100.0))),
+-                &format!("x = {:.3} m, Ø{:.0} mm, h = {:.0} mm, {} je Rippe, k_t/k_l = {:.2}, P_Rd = {:.1} kN{}", row.x_m, d * 1e3, h_sc * 1e3, row.n_r, row.reduction, row.p_rd_n / 1e3, ratio.map_or_else(String::new, |u| format!(", Ausnutzung {:.0} %", u * 100.0))),
++                &format!("x = {:.3} m, Ø{:.0} mm, h = {:.0} mm, {} per rib, k_t/k_l = {:.2}, P_Rd = {:.1} kN{}", row.x_m, d * 1e3, h_sc * 1e3, row.n_r, row.reduction, row.p_rd_n / 1e3, shown.map_or_else(String::new, |u| format!(", utilisation {:.0} %", u * 100.0))),
++                &format!("x = {:.3} m, Ø{:.0} mm, h = {:.0} mm, {} je Rippe, k_t/k_l = {:.2}, P_Rd = {:.1} kN{}", row.x_m, d * 1e3, h_sc * 1e3, row.n_r, row.reduction, row.p_rd_n / 1e3, shown.map_or_else(String::new, |u| format!(", Ausnutzung {:.0} %", u * 100.0))),
+             );
+             let spec = Spec::new(EntityKind::Fastener, format!("{}:stud-{}", f.beam.id, row.id), "beams", geometry, MaterialRole::Steel, name, LAYER_CONNECTORS).bound(bound).detailed(detail);
+             self.out.push(spec, &[from, top]);
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:07:00
+@@ -136,10 +136,10 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     let kind = if d.structure_kind == semio_s_artifact_norm_en1994_model::StructureKind::Bridge { ("bridge", "Brücke") } else { ("building", "Hochbau") };
+     LocalizedCopy::new(
+-        format!("EN 1994 composite {} model with {} beams, {} columns and {} slabs; worst utilisation {:.0} %.", kind.0, d.beams.len(), d.columns.len(), d.slabs.len(), worst * 100.0),
+-        format!("EN-1994-Verbundmodell ({}) mit {} Trägern, {} Stützen und {} Decken; größte Ausnutzung {:.0} %.", kind.1, d.beams.len(), d.columns.len(), d.slabs.len(), worst * 100.0),
++        format!("EN 1994 composite {} model with {} beams, {} columns and {} slabs; worst utilisation {worst}.", kind.0, d.beams.len(), d.columns.len(), d.slabs.len()),
++        format!("EN-1994-Verbundmodell ({}) mit {} Trägern, {} Stützen und {} Decken; größte Ausnutzung {worst}.", kind.1, d.beams.len(), d.columns.len(), d.slabs.len()),
+     )
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:07:00
+@@ -102,10 +102,10 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     LocalizedCopy::new(
+-        format!("DIN 4108 envelope with {} elements, {} thermal zones and {} thermal bridges; worst utilisation {:.0} %.", d.elements.len(), d.zones.len(), d.thermal_bridges.len(), worst * 100.0),
+-        format!("DIN-4108-Gebäudehülle mit {} Bauteilen, {} thermischen Zonen und {} Wärmebrücken; größte Ausnutzung {:.0} %.", d.elements.len(), d.zones.len(), d.thermal_bridges.len(), worst * 100.0),
++        format!("DIN 4108 envelope with {} elements, {} thermal zones and {} thermal bridges; worst utilisation {worst}.", d.elements.len(), d.zones.len(), d.thermal_bridges.len()),
++        format!("DIN-4108-Gebäudehülle mit {} Bauteilen, {} thermischen Zonen und {} Wärmebrücken; größte Ausnutzung {worst}.", d.elements.len(), d.zones.len(), d.thermal_bridges.len()),
+     )
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:07:00
+@@ -174,11 +174,11 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     let openings: usize = d.walls.iter().map(|w| w.openings.len()).sum();
+     LocalizedCopy::new(
+-        format!("EN 1996 masonry model with {} walls, {} openings and {} storeys; worst utilisation {:.0} %.", d.walls.len(), openings, d.storeys, worst * 100.0),
+-        format!("EN-1996-Mauerwerksmodell mit {} Wänden, {} Öffnungen und {} Geschossen; größte Ausnutzung {:.0} %.", d.walls.len(), openings, d.storeys, worst * 100.0),
++        format!("EN 1996 masonry model with {} walls, {} openings and {} storeys; worst utilisation {worst}.", d.walls.len(), openings, d.storeys),
++        format!("EN-1996-Mauerwerksmodell mit {} Wänden, {} Öffnungen und {} Geschossen; größte Ausnutzung {worst}.", d.walls.len(), openings, d.storeys),
+     )
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:07:00
+@@ -129,10 +129,10 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     LocalizedCopy::new(
+-        format!("EN 1995 timber model with {} members, {} connections and {} catalogue cases; worst utilisation {:.0} %.", d.members.len(), d.connections.len(), d.cases.len(), worst * 100.0),
+-        format!("EN-1995-Holzmodell mit {} Bauteilen, {} Verbindungen und {} Katalogfällen; größte Ausnutzung {:.0} %.", d.members.len(), d.connections.len(), d.cases.len(), worst * 100.0),
++        format!("EN 1995 timber model with {} members, {} connections and {} catalogue cases; worst utilisation {worst}.", d.members.len(), d.connections.len(), d.cases.len()),
++        format!("EN-1995-Holzmodell mit {} Bauteilen, {} Verbindungen und {} Katalogfällen; größte Ausnutzung {worst}.", d.members.len(), d.connections.len(), d.cases.len()),
+     )
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs	2026-12-23 12:07:00
+@@ -126,11 +126,11 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     let counts = (d.members.len(), d.connections.len(), d.cold_formed.len() + d.shells.len());
+     LocalizedCopy::new(
+-        format!("EN 1999 aluminium model with {} members, {} connections and {} further elements; worst utilisation {:.0} %.", counts.0, counts.1, counts.2, worst * 100.0),
+-        format!("EN-1999-Aluminiummodell mit {} Bauteilen, {} Anschlüssen und {} weiteren Elementen; größte Ausnutzung {:.0} %.", counts.0, counts.1, counts.2, worst * 100.0),
++        format!("EN 1999 aluminium model with {} members, {} connections and {} further elements; worst utilisation {worst}.", counts.0, counts.1, counts.2),
++        format!("EN-1999-Aluminiummodell mit {} Bauteilen, {} Anschlüssen und {} weiteren Elementen; größte Ausnutzung {worst}.", counts.0, counts.1, counts.2),
+     )
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs	2026-12-23 12:06:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs	2026-12-23 12:07:00
+@@ -98,12 +98,12 @@
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+-    let worst = input.report.summary.worst_utilization;
++    let worst = projection_kit::worst_percent(input.report);
+     let storeys: usize = d.buildings.iter().map(|b| b.storeys.len()).sum();
+     let others = d.bridges.len() + d.silos.len() + d.tanks.len() + d.towers.len() + d.foundations.len() + d.retaining_walls.len();
+     LocalizedCopy::new(
+-        format!("EN 1998 seismic model with {} buildings, {storeys} storeys and {others} further structures; worst utilisation {:.0} %.", d.buildings.len(), worst * 100.0),
+-        format!("EN-1998-Erdbebenmodell mit {} Geb\u{e4}uden, {storeys} Geschossen und {others} weiteren Bauwerken; gr\u{f6}\u{df}te Ausnutzung {:.0} %.", d.buildings.len(), worst * 100.0),
++        format!("EN 1998 seismic model with {} buildings, {storeys} storeys and {others} further structures; worst utilisation {worst}.", d.buildings.len()),
++        format!("EN-1998-Erdbebenmodell mit {} Geb\u{e4}uden, {storeys} Geschossen und {others} weiteren Bauwerken; gr\u{f6}\u{df}te Ausnutzung {worst}.", d.buildings.len()),
+     )
+ }
+ 

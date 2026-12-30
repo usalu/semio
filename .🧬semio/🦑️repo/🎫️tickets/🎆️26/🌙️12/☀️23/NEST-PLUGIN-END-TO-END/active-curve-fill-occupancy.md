@@ -1,0 +1,11 @@
+# Active Curve Fill and warm occupancy transfer
+
+An active Curve Fill request is currently suppressed when a nest run exists. The typed ToolRun reconfiguration interface only carries config, and the 2D job does not interpret it as a command. The framework now lends an instance-owner handle both to retained command work and to run-job construction, but the 2D editor has no instance-owned signal or wake registration. Wiring active Fill safely also needs a source- and generation-bound live preview capture, treatment of active held edits, and retirement of the old run and any partially captured data. No persisted-config signal or uncustodied held copy was introduced.
+
+As an immediately used prerequisite, the linear engine's warm preparation now transfers the ordered occupied intervals one per credit instead of collecting the entire map in a single completion step. The 2D linear preparation includes these intervals in warm and total progress, so the existing hosted Curve Fill schedules and displays the work. The original seed ordering and pin/warm occupancy semantics are preserved; the synchronous batch constructor drains the same cursor.
+
+## Verification
+
+The focused `linear-warm-fill-check.py` initially failed because occupancy progress was absent. It now passes using SQLite as an independent interval-count oracle, with zero and one-credit checks, every transfer cut, fixed pins and warm rows, budgets 1, 2 and 7, and equality of batch and retained placements. It also compiles the real foundation and linear engine crates with `rustc`; the 2D source and job functions are exercised in the focused stub harness. `linear-progress-check.py` passed its progress, cancellation, 20,000-element solve and publication checks with a fake mutation codec. `repo limits '✏️s/🔌️plugins/🪺️nest' --json` reported zero over-limit units.
+
+The cursor's logical unit does not bound BTreeMap or vector allocator work. Initial pin/element validation, construction of the initial indexes and occupied map, and final solver ownership release remain synchronous. Dropping a partially transferred warm preparation is not yet a cooperative, funded retirement path. This change does not enable Fill against a resident run or claim active-held-edit custody.

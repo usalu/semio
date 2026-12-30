@@ -1,0 +1,671 @@
+{
+ "edits": [
+  {
+   "file": "📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs",
+   "whole": true,
+   "old": "            return Some(2);",
+   "new": "            return Some(semio_framework_repo_outcome::Outcome::Usage.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs",
+   "whole": true,
+   "old": "        if kept.iter().take_while(|word| **word != \"--\").any(|word| held(word)) { diagnostic_line(&semio_framework_repo_cargo_capture::message(\"captureUnsupported\", &[])); return Some(2); }",
+   "new": "        if kept.iter().take_while(|word| **word != \"--\").any(|word| held(word)) { diagnostic_line(&semio_framework_repo_cargo_capture::message(\"captureUnsupported\", &[])); return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs",
+   "whole": true,
+   "old": "        if std::env::var_os(semio_framework_repo_cargo_receipts::request_variable()).is_some() { diagnostic_line(&message(\"receiptNeedsCompile\", &[])); return Some(2); }",
+   "new": "        if std::env::var_os(semio_framework_repo_cargo_receipts::request_variable()).is_some() { diagnostic_line(&message(\"receiptNeedsCompile\", &[])); return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs",
+   "whole": true,
+   "old": "                if !semio_framework_repo_cargo_request::retained_test::supports(&root) { return Some(2); }",
+   "new": "                if !semio_framework_repo_cargo_request::retained_test::supports(&root) { return Some(semio_framework_repo_outcome::Outcome::Unavailable.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs",
+   "whole": true,
+   "old": "                        return Some(2);",
+   "new": "                        return Some(semio_framework_repo_outcome::Outcome::Refused.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    if io::stdin().lock().take(maximum+1).read_to_end(&mut bytes).is_err() || bytes.len() as u64>maximum { return Some(2); }",
+   "new": "    if io::stdin().lock().take(maximum+1).read_to_end(&mut bytes).is_err() || bytes.len() as u64>maximum { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    let Some(value)=serde_json::from_slice::<Vec<String>>(&bytes).ok().and_then(|input|parse(&input)) else { return Some(75); };",
+   "new": "    let Some(value)=serde_json::from_slice::<Vec<String>>(&bytes).ok().and_then(|input|parse(&input)) else { return Some(semio_framework_repo_outcome::Outcome::Deferred.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🎯️placement/🏅️ranking/🦀️.rs",
+   "whole": true,
+   "old": "        return Some(2);",
+   "new": "        return Some(semio_framework_repo_outcome::Outcome::Usage.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🎯️placement/🏅️ranking/🦀️.rs",
+   "whole": true,
+   "old": "    let Some(result)=select(&input) else { return Some(2) };",
+   "new": "    let Some(result)=select(&input) else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()) };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🎯️placement/🦀️.rs",
+   "whole": true,
+   "old": "    if io::stdin().lock().take(maximum_bytes() as u64 + 1).read_to_end(&mut input).is_err() || input.len() > maximum_bytes() { return Some(2); }",
+   "new": "    if io::stdin().lock().take(maximum_bytes() as u64 + 1).read_to_end(&mut input).is_err() || input.len() > maximum_bytes() { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🎯️placement/🦀️.rs",
+   "whole": true,
+   "old": "    let Some(result) = receive(&input) else { return Some(2) };",
+   "new": "    let Some(result) = receive(&input) else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()) };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/supervisor.rs",
+   "whole": true,
+   "old": "    if matches!(error,request::Error::Cancelled){return Some(130);}",
+   "new": "    if matches!(error,request::Error::Cancelled){return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit());}",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        let [_,amount]=argv else{return Some(2);};",
+   "new": "        let [_,amount]=argv else{return Some(semio_framework_repo_outcome::Outcome::Usage.exit());};",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        let [_,phase,at]=argv else{return Some(2);};",
+   "new": "        let [_,phase,at]=argv else{return Some(semio_framework_repo_outcome::Outcome::Usage.exit());};",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        let [_, pid] = argv else { return Some(2); };",
+   "new": "        let [_, pid] = argv else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        let [_, pid, minimum] = argv else { return Some(2); };",
+   "new": "        let [_, pid, minimum] = argv else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    if !root.is_absolute(){return Some(2);}",
+   "new": "    if !root.is_absolute(){return Some(semio_framework_repo_outcome::Outcome::Usage.exit());}",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    let observation=match observe(root,&env,&||false){Ok(Some(value))=>value.snapshot,Ok(None)=>return Some(3),Err(code)=>return Some(code)};",
+   "new": "    let observation=match observe(root,&env,&||false){Ok(Some(value))=>value.snapshot,Ok(None)=>return Some(semio_framework_repo_outcome::Outcome::Unavailable.exit()),Err(code)=>return Some(code)};",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    let Some(data)=status_output::json(&observation,false,max,&||false) else{return Some(1)};",
+   "new": "    let Some(data)=status_output::json(&observation,false,max,&||false) else{return Some(semio_framework_repo_outcome::Outcome::Failed.exit())};",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🦀️.rs",
+   "whole": true,
+   "old": "    let Ok(source) = String::from_utf8(bytes) else { return Some(2); };",
+   "new": "    let Ok(source) = String::from_utf8(bytes) else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/📥️source/🔬️observation/🦀️.rs",
+   "whole": true,
+   "old": "        Err(_) if cancelled() => return Some(130),",
+   "new": "        Err(_) if cancelled() => return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()),",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/📥️source/🔬️observation/🦀️.rs",
+   "whole": true,
+   "old": "        Err(_) => return Some(2),",
+   "new": "        Err(_) => return Some(semio_framework_repo_outcome::Outcome::Usage.exit()),",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/📥️source/🔬️observation/🦀️.rs",
+   "whole": true,
+   "old": "    let mut request = match serde_json::from_slice::<serde_json::Map<String, Value>>(&raw) { Ok(request) => request, Err(_) => return Some(2) };",
+   "new": "    let mut request = match serde_json::from_slice::<serde_json::Map<String, Value>>(&raw) { Ok(request) => request, Err(_) => return Some(semio_framework_repo_outcome::Outcome::Usage.exit()) };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/📥️source/🔬️observation/🦀️.rs",
+   "whole": true,
+   "old": "    if request.len() != 2 || request.remove(\"version\").and_then(|value| value.as_f64()) != Some(version as f64) { return Some(2); }",
+   "new": "    if request.len() != 2 || request.remove(\"version\").and_then(|value| value.as_f64()) != Some(version as f64) { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/📥️source/🔬️observation/🦀️.rs",
+   "whole": true,
+   "old": "    let Some(Value::Array(paths)) = request.remove(\"paths\") else { return Some(2); };",
+   "new": "    let Some(Value::Array(paths)) = request.remove(\"paths\") else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/📥️source/🔬️observation/🦀️.rs",
+   "whole": true,
+   "old": "    let Some(paths) = paths.into_iter().map(|value| if let Value::String(path) = value { Some(path) } else { None }).collect::<Option<Vec<_>>>() else { return Some(2); };",
+   "new": "    let Some(paths) = paths.into_iter().map(|value| if let Value::String(path) = value { Some(path) } else { None }).collect::<Option<Vec<_>>>() else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/📥️source/🔬️observation/🦀️.rs",
+   "whole": true,
+   "old": "    if cancelled() { return Some(130); }",
+   "new": "    if cancelled() { return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()); }",
+   "count": 2
+  },
+  {
+   "file": "📚️library/🏗️build/📥️source/🔬️observation/🦀️.rs",
+   "whole": true,
+   "old": "            Err(_) if cancelled() => return Some(130),",
+   "new": "            Err(_) if cancelled() => return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()),",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/📸️snapshot/📋️inventory/🦀️.rs",
+   "whole": true,
+   "old": "    let Ok(text) = std::str::from_utf8(&input_bytes) else { return Some(2); };",
+   "new": "    let Ok(text) = std::str::from_utf8(&input_bytes) else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/📸️snapshot/📋️inventory/🦀️.rs",
+   "whole": true,
+   "old": "    if schema.validate_json(text).is_err() { return Some(2); }",
+   "new": "    if schema.validate_json(text).is_err() { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/📸️snapshot/📋️inventory/🦀️.rs",
+   "whole": true,
+   "old": "    let Ok(input) = serde_json::from_str::<Value>(text) else { return Some(2); };",
+   "new": "    let Ok(input) = serde_json::from_str::<Value>(text) else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🔒️leases/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "            return Some(1);",
+   "new": "            return Some(semio_framework_repo_outcome::Outcome::Failed.exit());",
+   "count": 2
+  },
+  {
+   "file": "📚️library/🏗️build/🔧️tools/🐙️semio/🔑️action-key/🦀️.rs",
+   "whole": true,
+   "old": "    if cancelled() { return Some(130); }",
+   "new": "    if cancelled() { return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🔧️tools/🐙️semio/🔑️action-key/🦀️.rs",
+   "whole": true,
+   "old": "    let Ok(mut input) = WorkerInput::stdin(chunk, cancelled) else { return Some(2); };",
+   "new": "    let Ok(mut input) = WorkerInput::stdin(chunk, cancelled) else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🔧️tools/🐙️semio/🔑️action-key/🦀️.rs",
+   "whole": true,
+   "old": "    if writeln!(output, \"{}\", port[\"ready\"].as_str().expect(\"action key handshake\")).and_then(|_| output.flush()).is_err() { return Some(1); }",
+   "new": "    if writeln!(output, \"{}\", port[\"ready\"].as_str().expect(\"action key handshake\")).and_then(|_| output.flush()).is_err() { return Some(semio_framework_repo_outcome::Outcome::Failed.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🔧️tools/🐙️semio/🔑️action-key/🦀️.rs",
+   "whole": true,
+   "old": "        let frame = match serde_json::from_slice(&line) { Ok(frame) => frame, Err(_) => return Some(2) };",
+   "new": "        let frame = match serde_json::from_slice(&line) { Ok(frame) => frame, Err(_) => return Some(semio_framework_repo_outcome::Outcome::Usage.exit()) };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🔧️tools/🐙️semio/🔑️action-key/🦀️.rs",
+   "whole": true,
+   "old": "        if index == frames && matches!(frame, Frame::Key { .. }) { return Some(2); }",
+   "new": "        if index == frames && matches!(frame, Frame::Key { .. }) { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🔧️tools/🐙️semio/🔑️action-key/🦀️.rs",
+   "whole": true,
+   "old": "        let key = match hash_frame(frame, cancelled) { Ok(Some(key)) => key, Ok(None) => return Some(0), Err(code) => return Some(code) };",
+   "new": "        let key = match hash_frame(frame, cancelled) { Ok(Some(key)) => key, Ok(None) => return Some(semio_framework_repo_outcome::Outcome::Done.exit()), Err(code) => return Some(code) };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🔧️tools/🐙️semio/🔑️action-key/🦀️.rs",
+   "whole": true,
+   "old": "        if cancelled() { return Some(130); }",
+   "new": "        if cancelled() { return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🔧️tools/🐙️semio/🔑️action-key/🦀️.rs",
+   "whole": true,
+   "old": "        if writeln!(output, \"{}\", json!({\"version\":1,\"key\":key})).and_then(|_| output.flush()).is_err() { return Some(1); }",
+   "new": "        if writeln!(output, \"{}\", json!({\"version\":1,\"key\":key})).and_then(|_| output.flush()).is_err() { return Some(semio_framework_repo_outcome::Outcome::Failed.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🔬️typecheck/⚙️compiler/🦀️.rs",
+   "whole": true,
+   "old": "    let Ok(output) = output else { return Some(1); };",
+   "new": "    let Ok(output) = output else { return Some(semio_framework_repo_outcome::Outcome::Failed.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🔬️typecheck/⚙️compiler/🦀️.rs",
+   "whole": true,
+   "old": "        return Some(2);",
+   "new": "        return Some(semio_framework_repo_outcome::Outcome::Usage.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🕸️graph/🏭️native-producer/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        Err(semio_framework_repo_graph_producer::Error::Cancelled) => Some(130),",
+   "new": "        Err(semio_framework_repo_graph_producer::Error::Cancelled) => Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()),",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🕸️graph/🔍️projection/📡️worker/🦀️.rs",
+   "whole": true,
+   "old": "        let Ok(sink) = WorkerOutput::stdout(cancelled) else { return Some(1); };",
+   "new": "        let Ok(sink) = WorkerOutput::stdout(cancelled) else { return Some(semio_framework_repo_outcome::Outcome::Failed.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🕸️graph/🔍️projection/📡️worker/🦀️.rs",
+   "whole": true,
+   "old": "        let Ok(source) = WorkerInput::stdin(assembly[\"chunkBytes\"].as_u64().unwrap() as usize, cancelled) else { return Some(1); };",
+   "new": "        let Ok(source) = WorkerInput::stdin(assembly[\"chunkBytes\"].as_u64().unwrap() as usize, cancelled) else { return Some(semio_framework_repo_outcome::Outcome::Failed.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🕸️graph/🔍️projection/📡️worker/🦀️.rs",
+   "whole": true,
+   "old": "    let Ok(source) = String::from_utf8(bytes) else { return Some(2); };",
+   "new": "    let Ok(source) = String::from_utf8(bytes) else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🕸️graph/🔍️projection/📡️worker/🦀️.rs",
+   "whole": true,
+   "old": "        Err(_) => return Some(2),",
+   "new": "        Err(_) => return Some(semio_framework_repo_outcome::Outcome::Usage.exit()),",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🕸️graph/🔍️projection/📡️worker/🦀️.rs",
+   "whole": true,
+   "old": "    let request: Value = match serde_json::from_str(source) { Ok(request) => request, Err(_) => return Some(2) };",
+   "new": "    let request: Value = match serde_json::from_str(source) { Ok(request) => request, Err(_) => return Some(semio_framework_repo_outcome::Outcome::Usage.exit()) };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🕸️graph/🔍️projection/📡️worker/🦀️.rs",
+   "whole": true,
+   "old": "        let Some(names) = super::projection::catalogue_names(rows, cancelled) else { return Some(130); };",
+   "new": "        let Some(names) = super::projection::catalogue_names(rows, cancelled) else { return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🕸️graph/🔍️projection/📡️worker/🦀️.rs",
+   "whole": true,
+   "old": "        return Some(2);",
+   "new": "        return Some(semio_framework_repo_outcome::Outcome::Usage.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🗂️queries/current_plan.rs",
+   "whole": true,
+   "old": "    if let Some(record) = run.take() { record.finish(0); }",
+   "new": "    if let Some(record) = run.take() { record.finish(semio_framework_repo_outcome::Outcome::Done.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚉️land/🗃️staging/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    let (root, locale) = match prepared { Ok(value) => value, Err(error) => { eprintln!(\"{error}\"); return Some(2); } };",
+   "new": "    let (root, locale) = match prepared { Ok(value) => value, Err(error) => { eprintln!(\"{error}\"); return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); } };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        Err(refusal) => { eprintln!(\"{}\", refusal.text()); return Some(1); }",
+   "new": "        Err(refusal) => { eprintln!(\"{}\", refusal.text()); return Some(semio_framework_repo_outcome::Outcome::Failed.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚢️fleet-status/📝️worker-report/🦀️.rs",
+   "whole": true,
+   "old": "        std::process::exit(124);",
+   "new": "        std::process::exit(semio_framework_repo_outcome::Outcome::TimedOut.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚢️fleet-status/📥️readers/🧭️native/🦀️.rs",
+   "whole": true,
+   "old": "        std::process::exit(124);",
+   "new": "        std::process::exit(semio_framework_repo_outcome::Outcome::TimedOut.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    if request.usage{notice(\"usage\",&Value::Null);return Some(2);}",
+   "new": "    if request.usage{notice(\"usage\",&Value::Null);return Some(semio_framework_repo_outcome::Outcome::Usage.exit());}",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        Err(fault)=>{notice(fault.key(),&fault.values());return Some(2);}",
+   "new": "        Err(fault)=>{notice(fault.key(),&fault.values());return Some(semio_framework_repo_outcome::Outcome::Usage.exit());}",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        let Some(machine)=change_journal::machine(&canonical,&env)else{notice(\"machine.missing\",&Value::Null);return Some(2);};",
+   "new": "        let Some(machine)=change_journal::machine(&canonical,&env)else{notice(\"machine.missing\",&Value::Null);return Some(semio_framework_repo_outcome::Outcome::Unavailable.exit());};",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        if cancelled(){return Some(0);}",
+   "new": "        if cancelled(){return Some(semio_framework_repo_outcome::Outcome::Done.exit());}",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "            return Some(2);",
+   "new": "            return Some(semio_framework_repo_outcome::Outcome::Usage.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        let relative=if let Ok(relative)=absolute.strip_prefix(root){relative.to_str()?}else{notice(\"path.outside\",&json!({\"path\":path}));return Some(2)};",
+   "new": "        let relative=if let Ok(relative)=absolute.strip_prefix(root){relative.to_str()?}else{notice(\"path.outside\",&json!({\"path\":path}));return Some(semio_framework_repo_outcome::Outcome::Usage.exit())};",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        let Some(relative)=inventory::relative(relative)else{notice(\"path.outside\",&json!({\"path\":path}));return Some(2)};",
+   "new": "        let Some(relative)=inventory::relative(relative)else{notice(\"path.outside\",&json!({\"path\":path}));return Some(semio_framework_repo_outcome::Outcome::Usage.exit())};",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        if !absolute.exists(){notice(\"path.missing\",&json!({\"path\":path}));return Some(2);}",
+   "new": "        if !absolute.exists(){notice(\"path.missing\",&json!({\"path\":path}));return Some(semio_framework_repo_outcome::Outcome::Usage.exit());}",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        Ok(result)=>result,Err(error) if error.kind()==io::ErrorKind::Interrupted=>return Some(130),Err(_)=>return None,",
+   "new": "        Ok(result)=>result,Err(error) if error.kind()==io::ErrorKind::Interrupted=>return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()),Err(_)=>return None,",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    if cancelled(){return Some(130);}",
+   "new": "    if cancelled(){return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit());}",
+   "count": 2
+  },
+  {
+   "file": "📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    let Some(value)=evaluate(&canonical,&source,fleet.peaks,now,request.page,&cancelled,&notice)else{return Some(130);};",
+   "new": "    let Some(value)=evaluate(&canonical,&source,fleet.peaks,now,request.page,&cancelled,&notice)else{return Some(semio_framework_repo_outcome::Outcome::Failed.exit());};",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🚧️limits/📁️inventory/🦀️.rs",
+   "whole": true,
+   "old": "    let Ok(payload) = String::from_utf8(bytes) else { return Some(2); };",
+   "new": "    let Ok(payload) = String::from_utf8(bytes) else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🛫️prelaunch/🦀️.rs",
+   "whole": true,
+   "old": "        Err(message) => { eprintln!(\"{message}\"); return Some(2) }",
+   "new": "        Err(message) => { eprintln!(\"{message}\"); return Some(semio_framework_repo_outcome::Outcome::Usage.exit()) }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🛰️serve/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    let Some(cancelled) = version::observe_cancellation() else { return Some(2) };",
+   "new": "    let Some(cancelled) = version::observe_cancellation() else { return Some(semio_framework_repo_outcome::Outcome::Unavailable.exit()) };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🛰️serve/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "            let Some(list) = read_all(&base, session_store::now(), &cancelled) else { return Some(130) };",
+   "new": "            let Some(list) = read_all(&base, session_store::now(), &cancelled) else { return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()) };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🛰️serve/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "            if cancelled() { return Some(130); }",
+   "new": "            if cancelled() { return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🦀️test-rust/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "            return Some(1);",
+   "new": "            return Some(semio_framework_repo_outcome::Outcome::Failed.exit());",
+   "count": 2
+  },
+  {
+   "file": "📚️library/🏗️build/🦀️test-rust/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "                return Some(1);",
+   "new": "                return Some(semio_framework_repo_outcome::Outcome::Failed.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🦀️test-rust/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "            return Some(130);",
+   "new": "            return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit());",
+   "count": 3
+  },
+  {
+   "file": "📚️library/🏗️build/🦀️test-rust/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "            if cancelled() { return Some(130); }",
+   "new": "            if cancelled() { return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()); }",
+   "count": 2
+  },
+  {
+   "file": "📚️library/🏗️build/🦀️test-rust/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "                    return Some(2);",
+   "new": "                    return Some(semio_framework_repo_outcome::Outcome::Usage.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🦀️test-rust/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "                return Some(2);",
+   "new": "                return Some(semio_framework_repo_outcome::Outcome::Usage.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🦀️test-rust/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        return Some(2);",
+   "new": "        return Some(semio_framework_repo_outcome::Outcome::Usage.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🦀️test-rust/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "            Ok(run) if matches!(run.interruption.or(run.child_signal), Some(2 | 15)) || run.exit == Some(130) => return Some(130),",
+   "new": "            Ok(run) if matches!(run.interruption.or(run.child_signal), Some(2 | 15)) || run.exit == Some(130) => return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()),",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🧩️units/📁️inventory/🦀️.rs",
+   "whole": true,
+   "old": "        Err(_) if check() => return Some(130),",
+   "new": "        Err(_) if check() => return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()),",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🧩️units/📁️inventory/🦀️.rs",
+   "whole": true,
+   "old": "        _ => return Some(2),",
+   "new": "        _ => return Some(semio_framework_repo_outcome::Outcome::Usage.exit()),",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🧩️units/📁️inventory/🦀️.rs",
+   "whole": true,
+   "old": "    if check() { return Some(130); }",
+   "new": "    if check() { return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🧩️units/📁️inventory/🦀️.rs",
+   "whole": true,
+   "old": "    let Ok(payload) = std::str::from_utf8(&bytes) else { return Some(2); };",
+   "new": "    let Ok(payload) = std::str::from_utf8(&bytes) else { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🧩️units/📁️inventory/🦀️.rs",
+   "whole": true,
+   "old": "    if VALIDATOR.validate_json(payload).is_err() { return Some(2); }",
+   "new": "    if VALIDATOR.validate_json(payload).is_err() { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🧩️units/📁️inventory/🦀️.rs",
+   "whole": true,
+   "old": "            if check() { return Some(130); }",
+   "new": "            if check() { return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    let Ok(request) = parsed else { eprintln!(\"{}\", unit_policy::say(\"mixed\", language, &[(\"area\", unit_policy::area().to_owned())])); return Some(2); };",
+   "new": "    let Ok(request) = parsed else { eprintln!(\"{}\", unit_policy::say(\"mixed\", language, &[(\"area\", unit_policy::area().to_owned())])); return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    if request.sample { unit_hashes::fill::sample(&store, true); return Some(0); }",
+   "new": "    if request.sample { unit_hashes::fill::sample(&store, true); return Some(semio_framework_repo_outcome::Outcome::Done.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        return Some(2);",
+   "new": "        return Some(semio_framework_repo_outcome::Outcome::Usage.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🩺️doctor/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    let parsed = match arguments::parse(rest) { Ok(parsed) => parsed, Err(error) => { eprintln!(\"{error}\"); return Some(2); } };",
+   "new": "    let parsed = match arguments::parse(rest) { Ok(parsed) => parsed, Err(error) => { eprintln!(\"{error}\"); return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); } };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🩺️doctor/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    let (root, detected) = match setup() { Ok(found) => found, Err(error) => { eprintln!(\"{error}\"); return Some(2); } };",
+   "new": "    let (root, detected) = match setup() { Ok(found) => found, Err(error) => { eprintln!(\"{error}\"); return Some(semio_framework_repo_outcome::Outcome::Unavailable.exit()); } };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🩺️doctor/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "    let languages = match arguments::languages(parsed.language.as_deref(), detected) { Ok(languages) => languages, Err(error) => { eprintln!(\"{error}\"); return Some(2); } };",
+   "new": "    let languages = match arguments::languages(parsed.language.as_deref(), detected) { Ok(languages) => languages, Err(error) => { eprintln!(\"{error}\"); return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); } };",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🩺️preflight/⌨️command/🦀️.rs",
+   "whole": true,
+   "old": "        return Some(1);",
+   "new": "        return Some(semio_framework_repo_outcome::Outcome::Unavailable.exit());",
+   "count": 1
+  }
+ ],
+ "crates": [
+  "⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+  "🎛️dashboard/📊️fleet/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🌡️host-capacity/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/📸️snapshot/📋️inventory/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🔒️leases/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🔬️typecheck/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🕸️graph/🏭️native-producer/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🕸️graph/🦀️rust/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🚉️land/🗃️staging/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🚢️fleet-status/📝️worker-report/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🚢️fleet-status/📥️readers/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🚧️limits/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🚧️limits/📁️inventory/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🛫️prelaunch/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🛰️serve/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🦀️test-rust/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🧩️units/📁️inventory/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/🏗️build/🩺️preflight/⌨️command/📦️packages/🦀️rust/Cargo.toml"
+ ]
+}

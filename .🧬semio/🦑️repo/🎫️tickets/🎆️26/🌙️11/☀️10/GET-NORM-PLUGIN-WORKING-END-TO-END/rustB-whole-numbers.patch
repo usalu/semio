@@ -1,0 +1,1413 @@
+diff -ruN a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️01/NORM-COMPLETE-VISUAL-EUROCODE-PLUGINS/🧰️scripts/catalogue-bridge-gen-inputs.py b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️01/NORM-COMPLETE-VISUAL-EUROCODE-PLUGINS/🧰️scripts/catalogue-bridge-gen-inputs.py
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️01/NORM-COMPLETE-VISUAL-EUROCODE-PLUGINS/🧰️scripts/catalogue-bridge-gen-inputs.py	2026-12-23 17:34:39
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️01/NORM-COMPLETE-VISUAL-EUROCODE-PLUGINS/🧰️scripts/catalogue-bridge-gen-inputs.py	2026-12-23 17:34:40
+@@ -64,6 +64,8 @@
+         for flag in flags.split(","):
+             if flag == "L":
+                 row["lever"] = True
++            elif flag == "W":
++                row["whole"] = True
+             elif flag.startswith("r"):
+                 lo, hi = flag[1:].split(":")
+                 row["min"], row["max"] = float(lo), float(hi)
+@@ -93,6 +95,7 @@
+         if "min" in r: s += f'.range({num(r["min"])}, {num(r["max"])})'
+         if "example" in r: s += f'.example({num(r["example"])})'
+         if r.get("lever"): s += ".lever()"
++        if r.get("whole"): s += ".whole()"
+     elif r["kind"] == "choice":
+         cs = ", ".join(f'InputChoice::new({q(c["value"])}, {q(c["en"])}, {q(c["de"])})' for c in r["choices"])
+         s = f'InputSpec::choice({q(r["key"])}, {q(r["en"])}, {q(r["de"])}, &[{cs}])'
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🔮️oracles/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🔮️oracles/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🔮️oracles/🐍️.py	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🔮️oracles/🐍️.py	2026-12-23 17:34:40
+@@ -32,6 +32,8 @@
+     """🕳️ Outside its bounds a value is wrong; a 0 inside them is open only where the input is marked as needed."""
+     if min(max(value, rule["min"]), rule["max"]) != value:
+         return "outOfRange"
++    if rule.get("whole") and value != int(value):
++        return "fraction"
+     return "zero" if rule["needed"] and not value else "none"
+ 
+ 
+@@ -44,7 +46,7 @@
+         assert abs(lever["current"] * lever["utilization"] - lever["required"]) < 1e-9, lever
+     for row in fixture["values"]:
+         found = issue(fixture["inputs"][row["key"]], row["value"])
+-        assert (found, found != "outOfRange") == (row["issue"], row["calculates"]), row
++        assert (found, found not in ("outOfRange", "fraction")) == (row["issue"], row["calculates"]), row
+     return len(fixture["searches"]), len(fixture["levers"])
+ 
+ 
+@@ -59,6 +61,8 @@
+         assert ident not in seen, ("duplicate row", ident)
+         seen.add(ident)
+         assert row["en"].strip() and row["de"].strip(), ("unlabelled", ident)
++        if row.get("whole"):
++            assert row["kind"] in ("number", "vector", "series") and all(float(row[k]).is_integer() for k in ("min", "max", "example") if k in row), ident
+         if row["kind"] in ("number", "vector", "series"):
+             units.unit(row["unit"])
+             assert "choices" not in row
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🦀️.rs	2026-12-23 17:34:40
+@@ -36,13 +36,14 @@
+     pub range: Option<(f64, f64)>,
+     pub needed: bool,
+     pub lever: bool,
++    pub whole: bool,
+     pub example: Option<f64>,
+     pub example_text: Option<&'static str>,
+     pub choices: &'static [InputChoice],
+ }
+ impl InputSpec {
+     const fn base(key: &'static str, en: &'static str, de: &'static str, kind: InputKind, unit: UnitId, choices: &'static [InputChoice]) -> Self {
+-        Self { key, en, de, scope: "", kind, unit, range: None, needed: false, lever: false, example: None, example_text: None, choices }
++        Self { key, en, de, scope: "", kind, unit, range: None, needed: false, lever: false, whole: false, example: None, example_text: None, choices }
+     }
+     pub const fn number(key: &'static str, en: &'static str, de: &'static str, unit: UnitId) -> Self { Self::base(key, en, de, InputKind::Number, unit, &[]) }
+     pub const fn vector(key: &'static str, en: &'static str, de: &'static str, unit: UnitId) -> Self { Self::base(key, en, de, InputKind::Vector, unit, &[]) }
+@@ -52,6 +53,8 @@
+     pub const fn range(mut self, min: f64, max: f64) -> Self { self.range = Some((min, max)); self }
+     /// 🕳️ Marks a number whose 0 has no meaning of its own or favours the check: an entered 0 is reported as open and names the input. An input whose label says what 0 means is not marked.
+     pub const fn needed(mut self) -> Self { self.needed = true; self }
++    /// 🔢️ Marks a count or a class: a fraction is refused.
++    pub const fn whole(mut self) -> Self { self.whole = true; self }
+     pub const fn lever(mut self) -> Self { self.lever = true; self }
+     pub const fn example(mut self, value: f64) -> Self { self.example = Some(value); self }
+     pub const fn example_text(mut self, value: &'static str) -> Self { self.example_text = Some(value); self }
+@@ -332,6 +335,7 @@
+     WrongKind { key: String },
+     OutOfRange { key: String, value: f64, min: f64, max: f64 },
+     Zero { key: String },
++    Fraction { key: String },
+     NotAChoice { key: String, value: String },
+ }
+ /// 🧪 Every issue of `values` against the vocabulary of `entry`; a key that is not a vocabulary row at all is unknown, a number stored as text (or the reverse) is of the wrong kind.
+@@ -344,6 +348,8 @@
+             Some(row) => {
+                 if let Some((min, max)) = row.range.filter(|(min, max)| !(*min..=*max).contains(value)) {
+                     out.push(CaseIssue::OutOfRange { key: key.clone(), value: *value, min, max });
++                } else if row.whole && value.fract() != 0.0 {
++                    out.push(CaseIssue::Fraction { key: key.clone() });
+                 } else if row.needed && *value == 0.0 {
+                     out.push(CaseIssue::Zero { key: key.clone() });
+                 }
+@@ -373,7 +379,7 @@
+ fn issue_result<C: CaseCatalogue>(entry: &CaseEntry, case: &DesignCase, annex: AnnexChoice, issue: &CaseIssue) -> CheckResult {
+     let (key, number) = match issue {
+         CaseIssue::UnknownInput { key } | CaseIssue::WrongKind { key } => (key.as_str(), case.values.numbers.contains_key(key)),
+-        CaseIssue::OutOfRange { key, .. } | CaseIssue::Zero { key } => (key.as_str(), true),
++        CaseIssue::OutOfRange { key, .. } | CaseIssue::Zero { key } | CaseIssue::Fraction { key } => (key.as_str(), true),
+         CaseIssue::NotAChoice { key, .. } => (key.as_str(), false),
+     };
+     let row = spec::<C>(entry.id, key);
+@@ -395,6 +401,14 @@
+                 .remedy(Remedy::advisory(target, loc(&format!("Check the input {en}."), &format!("Die Eingabe {de} prüfen."))))
+                 .build()
+         }
++        CaseIssue::Fraction { .. } => {
++            let words = crate::Refusal::whole_number(key).copy::<C>(entry.id);
++            let (en, de) = row.map_or((key, key), |r| (r.en, r.de));
++            builder
++                .explanation(loc(&format!("{} The case is not calculated.", words.en), &format!("{} Der Fall wird nicht berechnet.", words.de)))
++                .remedy(Remedy::advisory(target, loc(&format!("Enter a whole number for {en}."), &format!("Für {de} eine ganze Zahl eingeben."))))
++                .build()
++        }
+         CaseIssue::UnknownInput { .. } => builder
+             .explanation(loc(&format!("Input {key} is not defined by the catalogue."), &format!("Die Eingabe {key} ist im Katalog nicht definiert.")))
+             .remedy(Remedy::remove(row_target(&target), loc(&format!("Remove the input {key}; the catalogue does not define it."), &format!("Die Eingabe {key} entfernen; der Katalog definiert sie nicht."))))
+@@ -445,7 +459,7 @@
+ //#endregion 🔖️Validation
+ 
+ //#region 🔖️Evaluation
+-/// 🧮 Evaluates one design case: input issues first; with an input outside its range they are the whole result and nothing is calculated, otherwise the catalogue results follow, re-addressed to the case row (a remedy aimed at the catalogue row is dropped: the row is no field); failing results gain a sizing remedy on the first lever input that is set.
++/// 🧮 Evaluates one design case: input issues first; with an input outside its range or a fraction for a count they are the whole result and nothing is calculated, otherwise the catalogue results follow, re-addressed to the case row (a remedy aimed at the catalogue row is dropped: the row is no field); failing results gain a sizing remedy on the first lever input that is set.
+ pub fn evaluate_case<C: CaseCatalogue>(case: &DesignCase, annex: AnnexChoice) -> Vec<CheckResult> {
+     let subject = case.subject();
+     let Some(entry) = entry::<C>(&case.entry_id) else {
+@@ -458,7 +472,7 @@
+     };
+     let issues = issues::<C>(&entry, &case.values);
+     let mut out: Vec<CheckResult> = issues.iter().map(|issue| issue_result::<C>(&entry, case, annex, issue)).collect();
+-    if issues.iter().any(|issue| matches!(issue, CaseIssue::OutOfRange { .. })) {
++    if issues.iter().any(|issue| matches!(issue, CaseIssue::OutOfRange { .. } | CaseIssue::Fraction { .. })) {
+         return out;
+     }
+     for mut result in C::evaluate(&entry, annex, case) {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:34:40
+@@ -11,6 +11,7 @@
+     InputSpec::choice("class", "Class", "Klasse", &[InputChoice::new("C24", "C24", "C24"), InputChoice::new("GL24h", "GL24h", "GL24h")]).example_text("C24"),
+     InputSpec::number("settlement", "Settlement", "Setzung", UnitId::Millimetre).range(0.0, 500.0).needed(),
+     InputSpec::text("note", "Note", "Notiz"),
++    InputSpec::number("legs", "Legs", "Beine", UnitId::One).range(1.0, 4.0).whole(),
+ ];
+ 
+ static ENTRIES: [CaseEntry; 2] = [
+@@ -152,6 +153,7 @@
+             [] => "none",
+             [CaseIssue::Zero { .. }] => "zero",
+             [CaseIssue::OutOfRange { .. }] => "outOfRange",
++            [CaseIssue::Fraction { .. }] => "fraction",
+             other => panic!("{key} = {value}: {other:?}"),
+         };
+         assert_eq!(found, row["issue"].as_str().unwrap(), "{key} = {value}");
+@@ -160,6 +162,17 @@
+         let calculated = evaluate_case::<Toy>(&entered, AnnexChoice::En).iter().any(|r| r.id.starts_with("toy."));
+         assert_eq!(calculated, row["calculates"].as_bool().unwrap(), "{key} = {value}");
+     }
++}
++
++#[test]
++fn a_fraction_for_a_count_is_refused_in_both_languages() {
++    let mut entered = case("T-01", 200.0, 1.0);
++    entered.values = entered.values.with_number("legs", 2.9);
++    let found = evaluate_case::<Toy>(&entered, AnnexChoice::En);
++    assert_eq!(found.len(), 1);
++    assert_eq!(found[0].explanation.en, "T-01: “Legs” must be a whole number. The case is not calculated.");
++    assert_eq!(found[0].explanation.de, "T-01: „Beine“ muss eine ganze Zahl sein. Der Fall wird nicht berechnet.");
++    assert_eq!(found[0].remedies.len(), 1);
+ }
+ 
+ #[test]
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 17:34:40
+@@ -24,7 +24,8 @@
+   ],
+   "inputs": {
+     "angle": { "min": 0.0, "max": 90.0, "needed": false },
+-    "settlement": { "min": 0.0, "max": 500.0, "needed": true }
++    "settlement": { "min": 0.0, "max": 500.0, "needed": true },
++    "legs": { "min": 1.0, "max": 4.0, "needed": false, "whole": true }
+   },
+   "values": [
+     { "key": "angle", "value": 0.0, "issue": "none", "calculates": true },
+@@ -32,6 +33,9 @@
+     { "key": "settlement", "value": 0.0, "issue": "zero", "calculates": true },
+     { "key": "settlement", "value": -0.001, "issue": "outOfRange", "calculates": false },
+     { "key": "settlement", "value": 0.001, "issue": "none", "calculates": true },
+-    { "key": "settlement", "value": 500.0, "issue": "none", "calculates": true }
++    { "key": "settlement", "value": 500.0, "issue": "none", "calculates": true },
++    { "key": "legs", "value": 2.0, "issue": "none", "calculates": true },
++    { "key": "legs", "value": 2.9, "issue": "fraction", "calculates": false },
++    { "key": "legs", "value": 4.5, "issue": "outOfRange", "calculates": false }
+   ]
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🔗️.graphql b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🔗️.graphql
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🔗️.graphql	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🔗️.graphql	2026-12-23 17:34:40
+@@ -29,6 +29,7 @@
+   confidence: String
+   note: String
+   lever: Boolean
++  whole: Boolean
+   example: JSON
+   choices: [InputChoice!]
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🔣️.json	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🔣️.json	2026-12-23 17:34:40
+@@ -134,6 +134,10 @@
+           "type": "string",
+           "description": "Why the unit or label was inferred; the review hint for the owner."
+         },
++        "whole": {
++          "type": "boolean",
++          "description": "The number is a count or a class: a fraction is refused."
++        },
+         "lever": {
+           "type": "boolean",
+           "description": "Raising the input raises the capacity roughly in proportion; used for sizing remedies."
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🛰️.proto b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🛰️.proto
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🛰️.proto	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🛰️.proto	2026-12-23 17:34:40
+@@ -31,6 +31,7 @@
+   optional bool lever = 12;
+   optional InputSpecExample example = 13;
+   repeated InputChoice choices = 14;
++  optional bool whole = 15;
+ }
+ message InputSpecExample {
+   oneof value {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🟦️.ts b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🟦️.ts	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🟦️.ts	2026-12-23 17:34:40
+@@ -30,6 +30,7 @@
+   confidence?: "high" | "medium" | "low";
+   note?: string;
+   lever?: boolean;
++  whole?: boolean;
+   example?: number | string;
+   choices?: InputChoice[];
+ }
+@@ -171,7 +172,7 @@
+ export const parseInputVocabulary: NormWireReader<InputVocabulary> = normWireObject<InputVocabulary>({ "$schema": normWireOptional(normWireString), artifact: normWireRequired(normWireString), inputs: normWireRequired(normWireArray(normWireRef(() => parseInputSpec))) });
+ export const parseInputKind: NormWireReader<InputKind> = normWireLiteral("number", "vector", "series", "choice", "text");
+ export const parseInputChoice: NormWireReader<InputChoice> = normWireObject<InputChoice>({ value: normWireRequired(normWireLength(normWireString, {"minLength":1})), en: normWireRequired(normWireLength(normWireString, {"minLength":1})), de: normWireRequired(normWireLength(normWireString, {"minLength":1})) });
+-export const parseInputSpec: NormWireReader<InputSpec> = normWireObject<InputSpec>({ key: normWireRequired(normWirePattern(normWireString, "^[a-z][a-z0-9_]*$")), scope: normWireRequired(normWireString), kind: normWireRequired(normWireRef(() => parseInputKind)), en: normWireRequired(normWireLength(normWireString, {"minLength":1})), de: normWireRequired(normWireLength(normWireString, {"minLength":1})), unit: normWireOptional(normWireString), unitId: normWireOptional(normWireString), min: normWireOptional(normWireNumber), max: normWireOptional(normWireNumber), confidence: normWireOptional(normWireLiteral("high", "medium", "low")), note: normWireOptional(normWireString), lever: normWireOptional(normWireBoolean), example: normWireOptional(normWireAny<[number, string]>(normWireNumber, normWireString)), choices: normWireOptional(normWireArray(normWireRef(() => parseInputChoice))) });
++export const parseInputSpec: NormWireReader<InputSpec> = normWireObject<InputSpec>({ key: normWireRequired(normWirePattern(normWireString, "^[a-z][a-z0-9_]*$")), scope: normWireRequired(normWireString), kind: normWireRequired(normWireRef(() => parseInputKind)), en: normWireRequired(normWireLength(normWireString, {"minLength":1})), de: normWireRequired(normWireLength(normWireString, {"minLength":1})), unit: normWireOptional(normWireString), unitId: normWireOptional(normWireString), min: normWireOptional(normWireNumber), max: normWireOptional(normWireNumber), confidence: normWireOptional(normWireLiteral("high", "medium", "low")), note: normWireOptional(normWireString), lever: normWireOptional(normWireBoolean), whole: normWireOptional(normWireBoolean), example: normWireOptional(normWireAny<[number, string]>(normWireNumber, normWireString)), choices: normWireOptional(normWireArray(normWireRef(() => parseInputChoice))) });
+ export const parseCaseEntryGeometry: NormWireReader<CaseEntryGeometry> = normWireObject<CaseEntryGeometry>({ width: normWireRequired(normWireString), height: normWireRequired(normWireString) });
+ export const parseCaseEntry: NormWireReader<CaseEntry> = normWireObject<CaseEntry>({ id: normWireRequired(normWireLength(normWireString, {"minLength":1})), part: normWireRequired(normWireString), clause: normWireRequired(normWireString), en: normWireRequired(normWireLength(normWireString, {"minLength":1})), de: normWireRequired(normWireLength(normWireString, {"minLength":1})), inputs: normWireRequired(normWireArray(normWireString)), geometry: normWireOptional(normWireRef(() => parseCaseEntryGeometry)) });
+ export const parseCaseNumber: NormWireReader<CaseNumber> = normWireObject<CaseNumber>({ id: normWireRequired(normWireString), value: normWireRequired(normWireNumber) });
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/⌨️command-args-and-dispatch/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/⌨️command-args-and-dispatch/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/⌨️command-args-and-dispatch/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/⌨️command-args-and-dispatch/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:34:40
+@@ -1,6 +1,6 @@
+ use super::*;
+ use semio_framework_value::DslValue;
+-use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
++use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, RemedyBound, SubjectRef};
+ use crate::edit_commands::tests::model;
+ 
+ fn args(entries: Vec<(&str, DslValue)>) -> DslValue {
+@@ -30,9 +30,21 @@
+     let emit = handle_set_fields(&model::document(), &writes, model::resolve).expect("emit");
+     assert_eq!(emit.artifact_mutations.len(), 2);
+     assert_eq!(model::replay(&model::document(), &emit.artifact_mutations).configuration, model::Configuration { a: 4.25, b: 2.0, count: 6 });
+-    assert_eq!(coerce_like(&DslValue::uint(1), &DslValue::float(5.6)), DslValue::uint(6));
+-    assert_eq!(coerce_like(&DslValue::int(1), &DslValue::float(-2.4)), DslValue::int(-2));
+-    assert_eq!(coerce_like(&DslValue::String("x".into()), &DslValue::float(1.0)), DslValue::float(1.0));
++    assert_eq!(coerce_like("n", &DslValue::uint(1), &DslValue::float(6.0)), Ok(DslValue::uint(6)));
++    assert_eq!(coerce_like("n", &DslValue::uint(1), &DslValue::String("3,0".into())), Ok(DslValue::uint(3)));
++    assert_eq!(coerce_like("n", &DslValue::int(1), &DslValue::String("3.0".into())), Ok(DslValue::int(3)));
++    assert_eq!(coerce_like("x", &DslValue::String("x".into()), &DslValue::float(1.0)), Ok(DslValue::float(1.0)));
++}
++
++#[test]
++fn a_fraction_for_a_count_is_refused_with_its_field_and_step() {
++    let refused = coerce_like("studs", &DslValue::uint(1), &DslValue::float(2.9)).unwrap_err();
++    assert!(refused.contains("“studs” takes whole numbers only, in steps of 1") && refused.contains("„studs“") && refused.ends_with("2,9."), "{refused}");
++    assert!(coerce_like("n", &DslValue::int(1), &DslValue::String("-2,4".into())).is_err());
++    assert_eq!(whole_limit(&RemedyBound::AtLeast, 4.2), Some(5.0));
++    assert_eq!(whole_limit(&RemedyBound::AtMost, 4.8), Some(4.0));
++    assert_eq!(whole_limit(&RemedyBound::Exactly, 4.5), None);
++    assert_eq!(whole_limit(&RemedyBound::Exactly, 3.000000000001), Some(3.0));
+ }
+ 
+ #[test]
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🦀️.rs	2026-12-23 17:34:40
+@@ -128,16 +128,17 @@
+         RemedyBound::AtLeast | RemedyBound::AtMost | RemedyBound::Exactly => match current {
+             semio_framework_value::DslValue::Bool(_) => semio_framework_value::DslValue::Bool(remedy.required.value >= 0.5),
+             semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(_)) => {
+-                if !remedy.required.value.is_finite() || remedy.required.value < 0.0 {
++                let count = whole_limit(&remedy.bound, remedy.required.value).filter(|count| *count >= 0.0);
++                let Some(count) = count else {
+                     return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-uint"), format!("required {} is not a u64 for '{path}'", remedy.required.value)));
+-                }
+-                semio_framework_value::DslValue::uint(remedy.required.value.round() as u64)
++                };
++                semio_framework_value::DslValue::uint(count as u64)
+             }
+             semio_framework_value::DslValue::Number(semio_framework_value::Number::Int(_)) => {
+-                if !remedy.required.value.is_finite() {
++                let Some(count) = whole_limit(&remedy.bound, remedy.required.value) else {
+                     return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-int"), format!("required {} is not an i64 for '{path}'", remedy.required.value)));
+-                }
+-                semio_framework_value::DslValue::int(remedy.required.value.round() as i64)
++                };
++                semio_framework_value::DslValue::int(count as i64)
+             }
+             semio_framework_value::DslValue::String(_) => semio_framework_value::DslValue::String(format!("{}", remedy.required.value)),
+             _ => semio_framework_value::DslValue::float(remedy.required.value),
+@@ -235,18 +236,40 @@
+     Ok(())
+ }
+ 
+-/// 🔢️ Carries a numeric write over to the leaf's own number kind (counts stay integers) and a `true` or `false` choice token over to a flag leaf; other kinds pass through.
+-pub fn coerce_like(current: &semio_framework_value::DslValue, value: &semio_framework_value::DslValue) -> semio_framework_value::DslValue {
++/// 🔢️ Carries a numeric write over to the leaf's own number kind and a `true` or `false` choice token over to a flag leaf; a count takes whole numbers only, also as typed text such as `3,0`, and refuses a fraction with its field and step; other kinds pass through.
++pub fn coerce_like(path: &str, current: &semio_framework_value::DslValue, value: &semio_framework_value::DslValue) -> Result<semio_framework_value::DslValue, String> {
+     use semio_framework_value::{DslValue, Number};
+-    match (current, value) {
+-        (DslValue::Number(Number::UInt(_)), DslValue::Number(number)) if number.as_f64() >= 0.0 => DslValue::uint(number.as_f64().round() as u64),
+-        (DslValue::Number(Number::Int(_)), DslValue::Number(number)) => DslValue::int(number.as_f64().round() as i64),
+-        (DslValue::Number(Number::Float(_)), DslValue::Number(number)) => DslValue::float(number.as_f64()),
+-        (DslValue::Bool(_), DslValue::String(token)) if token == "true" || token == "false" => DslValue::Bool(token == "true"),
++    let count = matches!(current, DslValue::Number(Number::UInt(_) | Number::Int(_)));
++    let number = match value {
++        DslValue::Number(number) => Some(number.as_f64()),
++        DslValue::String(token) if count => token.trim().replace(',', ".").parse::<f64>().ok(),
++        _ => None,
++    };
++    Ok(match (current, number, value) {
++        (_, Some(number), _) if count && number.fract() != 0.0 => {
++            let german = semio_s_plugin_norm_compliance::german_number(number);
++            return Err(format!("“{path}” takes whole numbers only, in steps of 1; {number} was entered. / „{path}“ nimmt nur ganze Zahlen in Schritten von 1 an; eingegeben wurde {german}."));
++        }
++        (DslValue::Number(Number::UInt(_)), Some(number), _) if number >= 0.0 => DslValue::uint(number as u64),
++        (DslValue::Number(Number::Int(_)), Some(number), _) => DslValue::int(number as i64),
++        (DslValue::Number(Number::Float(_)), Some(number), _) => DslValue::float(number),
++        (DslValue::Bool(_), _, DslValue::String(token)) if token == "true" || token == "false" => DslValue::Bool(token == "true"),
+         _ => value.clone(),
+-    }
++    })
+ }
+ 
++/// 🧮️ The count a numeric remedy asks for: a lower limit rounds up, an upper limit down, an exact value must be whole.
++pub fn whole_limit(bound: &RemedyBound, value: f64) -> Option<f64> {
++    let nearest = value.round();
++    let whole = match bound {
++        _ if (value - nearest).abs() <= 1e-9 * nearest.abs().max(1.0) => nearest,
++        RemedyBound::AtLeast => value.ceil(),
++        RemedyBound::AtMost => value.floor(),
++        _ => return None,
++    };
++    whole.is_finite().then_some(whole)
++}
++
+ /// 🧪️ Resolves ordered intents against one privately owned typed projection, admitting every operation before exposing the bundle.
+ pub fn resolve_norm_edits<D, M, F>(document: &D, edits: &[NormEdit], mut resolve: F) -> Result<Vec<M>, String>
+ where
+@@ -289,7 +312,10 @@
+     resolve_norm_edits(document, edits, |current, edit| match edit {
+         NormEdit::SetField { path, value } => {
+             let tree = semio_framework_value::ToValue::to_value(current);
+-            let value = get_value_at_path(&tree, path).map_or_else(|_| value.clone(), |stored| coerce_like(stored, value));
++            let value = match get_value_at_path(&tree, path) {
++                Ok(stored) => coerce_like(path, stored, value)?,
++                Err(_) => value.clone(),
++            };
+             resolve(current, &NormEdit::SetField { path: path.clone(), value })
+         }
+         _ => resolve(current, edit),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs	2026-12-23 17:34:40
+@@ -19,6 +19,7 @@
+         InputKind::Number | InputKind::Vector | InputKind::Series => FieldSpec {
+             kind: FieldKind::Quantity { stored: spec.unit, display: spec.unit, units: if spec.unit == UnitId::One { &[UnitId::One] } else { &[] } },
+             range: spec.range.map(|(min, max)| FieldRange::new(min, max)),
++            help: spec.whole.then_some(FieldLabel::new("Whole number", "Ganze Zahl")),
+             ..base
+         },
+         InputKind::Choice => FieldSpec { kind: FieldKind::Choice(leaked_choices(spec)), ..base },
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 17:34:40
+@@ -186,3 +186,10 @@
+     let table = verification_catalogue_table::<Rating>("EN TOY", AnnexChoice::En, "", Locale::En);
+     assert_eq!(table.rows.iter().map(|row| row.cells[5].clone()).collect::<Vec<_>>(), [CatalogueCell::Empty, CatalogueCell::number(0.0, 2)]);
+ }
++
++#[test]
++fn a_count_input_says_in_both_languages_that_it_takes_whole_numbers() {
++    static COUNT: InputSpec = InputSpec::number("legs", "Legs", "Beine", UnitId::One).whole();
++    let help = input_field_spec(&COUNT, 0).help.expect("help");
++    assert_eq!((help.en, help.de), ("Whole number", "Ganze Zahl"));
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:40
+@@ -239,6 +239,7 @@
+       "key": "category",
+       "scope": "E90.03",
+       "kind": "number",
++      "whole": true,
+       "en": "Design working life category",
+       "de": "Kategorie der Nutzungsdauer",
+       "confidence": "high",
+@@ -303,6 +304,7 @@
+       "key": "cc",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Consequence class CC",
+       "de": "Schadensfolgeklasse CC",
+       "confidence": "high",
+@@ -314,6 +316,7 @@
+       "key": "rc",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Reliability class RC",
+       "de": "Zuverlässigkeitsklasse RC",
+       "confidence": "high",
+@@ -325,6 +328,7 @@
+       "key": "dsl",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Design supervision level DSL",
+       "de": "Entwurfsüberwachungsstufe DSL",
+       "confidence": "high",
+@@ -335,6 +339,7 @@
+       "key": "il",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Inspection level IL",
+       "de": "Ausführungsüberwachungsstufe IL",
+       "confidence": "high",
+@@ -584,6 +589,7 @@
+       "key": "n",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of tests",
+       "de": "Anzahl der Versuche",
+       "confidence": "high",
+@@ -731,6 +737,7 @@
+       "key": "cantilever",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Cantilever (1) or not (0)",
+       "de": "Kragarm (1) oder nicht (0)",
+       "confidence": "high",
+@@ -926,6 +933,7 @@
+       "key": "crowd",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Crowd loading (1) or not (0)",
+       "de": "Menschenansammlung (1) oder nicht (0)",
+       "confidence": "high",
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:40
+@@ -16,17 +16,17 @@
+     InputSpec::choice("nature", "Nature", "Art der Beanspruchung", &[InputChoice::new("static", "Static", "Statisch"), InputChoice::new("dynamic", "Dynamic", "Dynamisch")]).example_text("static"),
+     InputSpec::choice("effect", "Effect", "Wirkung", &[InputChoice::new("favourable", "Favourable", "Günstig"), InputChoice::new("unfavourable", "Unfavourable", "Ungünstig")]).example_text("unfavourable"),
+     InputSpec::text("use", "Use category of the structure", "Nutzungskategorie"),
+-    InputSpec::number("category", "Design working life category", "Kategorie der Nutzungsdauer", UnitId::One).scope("E90.03"),
++    InputSpec::number("category", "Design working life category", "Kategorie der Nutzungsdauer", UnitId::One).whole().scope("E90.03"),
+     InputSpec::text("category", "Action category", "Einwirkungskategorie").scope("E90.09,E90.22,E90.23,E90.25"),
+     InputSpec::text("material", "Material", "Werkstoff"),
+     InputSpec::text("analysis", "Analysis model flag (1 to 4)", "Berechnungsmodellkennung (1 bis 4)"),
+     InputSpec::text("actions", "Actions list", "Einwirkungsliste"),
+     InputSpec::text("situations", "Design situations, comma separated", "Bemessungssituationen, kommagetrennt"),
+     InputSpec::text("spectrum", "Stress range spectrum range:cycles;…", "Spannungsschwingbreitenspektrum Schwingbreite:Zyklen;…"),
+-    InputSpec::number("cc", "Consequence class CC", "Schadensfolgeklasse CC", UnitId::One),
+-    InputSpec::number("rc", "Reliability class RC", "Zuverlässigkeitsklasse RC", UnitId::One),
+-    InputSpec::number("dsl", "Design supervision level DSL", "Entwurfsüberwachungsstufe DSL", UnitId::One),
+-    InputSpec::number("il", "Inspection level IL", "Ausführungsüberwachungsstufe IL", UnitId::One),
++    InputSpec::number("cc", "Consequence class CC", "Schadensfolgeklasse CC", UnitId::One).whole(),
++    InputSpec::number("rc", "Reliability class RC", "Zuverlässigkeitsklasse RC", UnitId::One).whole(),
++    InputSpec::number("dsl", "Design supervision level DSL", "Entwurfsüberwachungsstufe DSL", UnitId::One).whole(),
++    InputSpec::number("il", "Inspection level IL", "Ausführungsüberwachungsstufe IL", UnitId::One).whole(),
+     InputSpec::number("gamma_f", "Partial factor γ_F", "Teilsicherheitsbeiwert γ_F", UnitId::One),
+     InputSpec::number("gamma_sd", "Model uncertainty factor γ_Sd", "Modellunsicherheitsbeiwert γ_Sd", UnitId::One),
+     InputSpec::number("gamma_rd", "Model uncertainty factor γ_Rd", "Modellunsicherheitsbeiwert γ_Rd", UnitId::One),
+@@ -50,7 +50,7 @@
+     InputSpec::number("a_nom", "Nominal geometric value a_nom", "Nennwert a_nom der Geometrie", UnitId::Millimetre),
+     InputSpec::number("delta_a", "Geometric deviation Δa", "Geometrische Abweichung Δa", UnitId::Millimetre),
+     InputSpec::number("alpha_cr", "Elastic critical load factor α_cr", "Verzweigungslastfaktor α_cr", UnitId::One),
+-    InputSpec::number("n", "Number of tests", "Anzahl der Versuche", UnitId::One),
++    InputSpec::number("n", "Number of tests", "Anzahl der Versuche", UnitId::One).whole(),
+     InputSpec::number("mean", "Sample mean", "Stichprobenmittelwert", UnitId::One),
+     InputSpec::number("v", "Coefficient of variation V_x", "Variationskoeffizient V_x", UnitId::One),
+     InputSpec::number("v_known", "Known coefficient of variation", "Bekannter Variationskoeffizient", UnitId::One),
+@@ -64,7 +64,7 @@
+     InputSpec::number("cd_freq", "Serviceability criterion, frequent", "Gebrauchstauglichkeitskriterium häufig", UnitId::Millimetre),
+     InputSpec::number("cd_qp", "Serviceability criterion, quasi-permanent", "Gebrauchstauglichkeitskriterium quasi-ständig", UnitId::Millimetre),
+     InputSpec::number("span", "Span L", "Spannweite L", UnitId::Metre),
+-    InputSpec::number("cantilever", "Cantilever (1) or not (0)", "Kragarm (1) oder nicht (0)", UnitId::One),
++    InputSpec::number("cantilever", "Cantilever (1) or not (0)", "Kragarm (1) oder nicht (0)", UnitId::One).whole(),
+     InputSpec::number("w_c", "Pre-camber w_c", "Überhöhung w_c", UnitId::Millimetre),
+     InputSpec::number("w1", "Initial deflection w₁", "Anfangsverformung w₁", UnitId::Millimetre),
+     InputSpec::number("w2", "Long-term deflection w₂", "Langzeitverformung w₂", UnitId::Millimetre),
+@@ -83,7 +83,7 @@
+     InputSpec::number("acc_h", "Horizontal acceleration", "Horizontalbeschleunigung", UnitId::MetrePerSecondSquared),
+     InputSpec::number("acc_v_limit", "Vertical acceleration limit", "Grenzwert der Vertikalbeschleunigung", UnitId::MetrePerSecondSquared),
+     InputSpec::number("acc_h_limit", "Horizontal acceleration limit", "Grenzwert der Horizontalbeschleunigung", UnitId::MetrePerSecondSquared),
+-    InputSpec::number("crowd", "Crowd loading (1) or not (0)", "Menschenansammlung (1) oder nicht (0)", UnitId::One),
++    InputSpec::number("crowd", "Crowd loading (1) or not (0)", "Menschenansammlung (1) oder nicht (0)", UnitId::One).whole(),
+     InputSpec::number("deck_acc", "Deck acceleration", "Brückenbeschleunigung", UnitId::MetrePerSecondSquared),
+     InputSpec::number("twist", "Track twist", "Gleisverwindung", UnitId::One),
+     InputSpec::number("v_kmh", "Train speed", "Zuggeschwindigkeit", UnitId::KilometrePerHour),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:40
+@@ -1070,6 +1070,7 @@
+       "key": "gk",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Geotechnical category",
+       "de": "Geotechnische Kategorie",
+       "confidence": "high",
+@@ -1472,6 +1473,7 @@
+       "key": "m",
+       "scope": "PILE-06,PILE-12",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of pile rows m",
+       "de": "Anzahl Pfahlreihen m",
+       "confidence": "high",
+@@ -1608,6 +1610,7 @@
+       "key": "n",
+       "scope": "PILE-06,PILE-12",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of pile columns n",
+       "de": "Anzahl Pfahlspalten n",
+       "confidence": "high",
+@@ -2482,6 +2485,7 @@
+       "key": "slices",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of slices",
+       "de": "Anzahl Lamellen",
+       "confidence": "high",
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:40
+@@ -145,7 +145,7 @@
+     InputSpec::number("g_dst", "Destabilising permanent action G_dst", "Destabilisierende ständige Einwirkung G_dst", UnitId::Newton),
+     InputSpec::number("g_stb", "Stabilising permanent action G_stb", "Stabilisierende ständige Einwirkung G_stb", UnitId::Newton),
+     InputSpec::number("g_pile", "Pile self-weight G", "Pfahleigengewicht G", UnitId::Newton),
+-    InputSpec::number("gk", "Geotechnical category", "Geotechnische Kategorie", UnitId::One),
++    InputSpec::number("gk", "Geotechnical category", "Geotechnische Kategorie", UnitId::One).whole(),
+     InputSpec::number("gwl_level", "Groundwater level under the crest, height above the toe", "Grundwasserstand unter der Böschungsschulter, Höhe über dem Böschungsfuß", UnitId::Metre),
+     InputSpec::number("include_depth", "Include the depth factors d_q, d_c (1) or not (0); not in EN 1997-1 Annex D, Hansen/DIN 4017 convention", "Tiefenfaktoren d_q, d_c berücksichtigen (1) oder nicht (0); nicht in EN 1997-1 Anhang D, Hansen/DIN-4017-Konvention", UnitId::One),
+     InputSpec::number("k", "Earth pressure coefficient k", "Erddruckbeiwert k", UnitId::One).scope("RW-09"),
+@@ -156,7 +156,7 @@
+     InputSpec::number("kh", "Horizontal seismic coefficient k_h", "Horizontaler Erdbebenbeiwert k_h", UnitId::One),
+     InputSpec::number("kv", "Vertical seismic coefficient k_v", "Vertikaler Erdbebenbeiwert k_v", UnitId::One),
+     InputSpec::number("limit_den", "Limit denominator 1/x of the angular distortion", "Grenznenner 1/x der Winkelverdrehung", UnitId::One),
+-    InputSpec::number("m", "Number of pile rows m", "Anzahl Pfahlreihen m", UnitId::One).scope("PILE-06,PILE-12"),
++    InputSpec::number("m", "Number of pile rows m", "Anzahl Pfahlreihen m", UnitId::One).whole().scope("PILE-06,PILE-12"),
+     InputSpec::number("m_dst_g", "Destabilising permanent moment", "Destabilisierendes ständiges Moment", UnitId::NewtonMetre),
+     InputSpec::number("m_dst_q", "Destabilising variable moment", "Destabilisierendes veränderliches Moment", UnitId::NewtonMetre),
+     InputSpec::number("m_stb_g", "Stabilising permanent moment", "Stabilisierendes ständiges Moment", UnitId::NewtonMetre),
+@@ -167,7 +167,7 @@
+     InputSpec::number("mx", "Design moment M_x,d on the pile group", "Bemessungsmoment M_x,d auf die Pfahlgruppe", UnitId::NewtonMetre),
+     InputSpec::number("my", "Design moment M_y,d on the pile group", "Bemessungsmoment M_y,d auf die Pfahlgruppe", UnitId::NewtonMetre),
+     InputSpec::number("n", "Axial pile force N", "Pfahlnormalkraft N", UnitId::Newton).scope("PILE-09"),
+-    InputSpec::number("n", "Number of pile columns n", "Anzahl Pfahlspalten n", UnitId::One).scope("PILE-06,PILE-12"),
++    InputSpec::number("n", "Number of pile columns n", "Anzahl Pfahlspalten n", UnitId::One).whole().scope("PILE-06,PILE-12"),
+     InputSpec::number("n", "SPT blow count N", "SPT-Schlagzahl N", UnitId::One).scope("GI-06"),
+     InputSpec::number("n10", "Dynamic probing blow count N₁₀", "Schlagzahl N₁₀ der Rammsondierung", UnitId::One),
+     InputSpec::number("n1_60", "Corrected SPT blow count (N₁)₆₀", "Korrigierte SPT-Schlagzahl (N₁)₆₀", UnitId::One),
+@@ -224,7 +224,7 @@
+     InputSpec::number("sigma_v", "Vertical stress σ_v", "Vertikalspannung σ_v", UnitId::Pascal),
+     InputSpec::number("sigma_v0", "Total vertical stress σ_v0", "Totale Vertikalspannung σ_v0", UnitId::Pascal),
+     InputSpec::number("sigma_v0_eff", "Effective vertical stress σ'_v0", "Effektive Vertikalspannung σ'_v0", UnitId::Pascal),
+-    InputSpec::number("slices", "Number of slices", "Anzahl Lamellen", UnitId::One).example(60.0),
++    InputSpec::number("slices", "Number of slices", "Anzahl Lamellen", UnitId::One).whole().example(60.0),
+     InputSpec::number("stiff", "Stiff structure (1) or not (0)", "Steifes Tragwerk (1) oder nicht (0)", UnitId::One),
+     InputSpec::series("sv1", "Vertical stress of layer 1 (series)", "Vertikalspannung der Schicht 1 (Reihe)", UnitId::Pascal).scope("PILE-05"),
+     InputSpec::number("sx", "Pile spacing s_x", "Pfahlabstand s_x", UnitId::Metre),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:40
+@@ -265,6 +265,7 @@
+       "key": "axles",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of axle lines",
+       "de": "Anzahl der Achslinien",
+       "confidence": "high",
+@@ -668,6 +669,7 @@
+       "key": "class",
+       "scope": "E11.07",
+       "kind": "number",
++      "whole": true,
+       "en": "Forklift class FL (1 to 6)",
+       "de": "Gabelstaplerklasse FL (1 bis 6)",
+       "confidence": "high",
+@@ -2559,6 +2561,7 @@
+       "key": "runway_beams",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of runway beams",
+       "de": "Anzahl der Kranbahnträger",
+       "confidence": "high",
+@@ -2754,6 +2757,7 @@
+       "key": "storeys",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of storeys",
+       "de": "Anzahl der Geschosse",
+       "confidence": "high",
+@@ -2913,6 +2917,7 @@
+       "key": "terrain",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Terrain category (0 to 4)",
+       "de": "Geländekategorie (0 bis 4)",
+       "confidence": "high",
+@@ -3121,6 +3126,7 @@
+       "key": "water_supplies",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of water supplies (0 to 2)",
+       "de": "Anzahl der Löschwasserversorgungen (0 bis 2)",
+       "confidence": "high",
+@@ -3145,6 +3151,7 @@
+       "key": "wheels",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of wheels",
+       "de": "Anzahl der Räder",
+       "confidence": "high",
+@@ -3550,6 +3557,7 @@
+       "key": "rail_hslm_b_count",
+       "scope": "E2.22.1",
+       "kind": "number",
++      "whole": true,
+       "en": "Axle count read from Figure 6.14",
+       "de": "Anzahl der Achsen aus Bild 6.14",
+       "confidence": "high",
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:40
+@@ -28,7 +28,7 @@
+     InputSpec::number("av_over_v", "Vent area ratio A_v/V", "Entlastungsflächenverhältnis A_v/V", UnitId::PerMetre).example(0.1),
+     InputSpec::number("axle", "Axle load", "Achslast", UnitId::Newton).example(400000.0),
+     InputSpec::number("axle_load", "Axle load of the special vehicle", "Achslast des Sonderfahrzeugs", UnitId::Newton).example(300000.0),
+-    InputSpec::number("axles", "Number of axle lines", "Anzahl der Achslinien", UnitId::One).example(6.0),
++    InputSpec::number("axles", "Number of axle lines", "Anzahl der Achslinien", UnitId::One).whole().example(6.0),
+     InputSpec::number("b", "Thermal absorptivity b of the enclosure", "Wärmeeindringkoeffizient b der Umfassung", UnitId::JoulePerSquareMetreRootSecondKelvin).range(100.0, 2200.0).example(1000.0).scope("E12.02"),
+     InputSpec::number("b", "Thermal absorptivity b of the enclosure", "Wärmeeindringkoeffizient b der Umfassung", UnitId::JoulePerSquareMetreRootSecondKelvin).example(1000.0).scope("E12.04"),
+     InputSpec::number("b", "Width b", "Breite b", UnitId::Metre),
+@@ -55,7 +55,7 @@
+     InputSpec::choice("category", "Use category", "Nutzungskategorie", &[InputChoice::new("A", "Category A", "Kategorie A"), InputChoice::new("A1", "Category A1", "Kategorie A1"), InputChoice::new("A2", "Category A2", "Kategorie A2"), InputChoice::new("A3", "Category A3", "Kategorie A3"), InputChoice::new("B", "Category B", "Kategorie B"), InputChoice::new("B1", "Category B1", "Kategorie B1"), InputChoice::new("B2", "Category B2", "Kategorie B2"), InputChoice::new("B3", "Category B3", "Kategorie B3"), InputChoice::new("C1", "Category C1", "Kategorie C1"), InputChoice::new("C2", "Category C2", "Kategorie C2"), InputChoice::new("C3", "Category C3", "Kategorie C3"), InputChoice::new("C4", "Category C4", "Kategorie C4"), InputChoice::new("C5", "Category C5", "Kategorie C5"), InputChoice::new("C6", "Category C6", "Kategorie C6"), InputChoice::new("D1", "Category D1", "Kategorie D1"), InputChoice::new("D2", "Category D2", "Kategorie D2"), InputChoice::new("D3", "Category D3", "Kategorie D3"), InputChoice::new("E1", "Category E1", "Kategorie E1"), InputChoice::new("T1", "Category T1", "Kategorie T1"), InputChoice::new("T2", "Category T2", "Kategorie T2"), InputChoice::new("Z", "Category Z", "Kategorie Z"), InputChoice::new("F", "Category F", "Kategorie F"), InputChoice::new("G", "Category G", "Kategorie G"), InputChoice::new("H", "Category H", "Kategorie H")]).example_text("B2"),
+     InputSpec::number("ceiling_height", "Ceiling height", "Deckenhöhe", UnitId::Metre),
+     InputSpec::number("charge_kg", "Explosive charge", "Sprengstoffmenge", UnitId::Kilogram),
+-    InputSpec::number("class", "Forklift class FL (1 to 6)", "Gabelstaplerklasse FL (1 bis 6)", UnitId::One).range(1.0, 6.0).example(2.0).scope("E11.07"),
++    InputSpec::number("class", "Forklift class FL (1 to 6)", "Gabelstaplerklasse FL (1 bis 6)", UnitId::One).whole().range(1.0, 6.0).example(2.0).scope("E11.07"),
+     InputSpec::vector("consequence", "Consequence C(D) per hazard", "Folge C(D) je Gefahr", UnitId::One).scope("E17.07"),
+     InputSpec::number("cover", "Cover thickness (0 = none)", "Überdeckungsdicke (0 = keine)", UnitId::Metre).example(0.1),
+     InputSpec::choice("curve", "Temperature-time curve", "Temperatur-Zeit-Kurve", &[InputChoice::new("standard", "Standard (ISO 834) curve", "Einheits-Temperaturzeitkurve (ISO 834)"), InputChoice::new("external", "External fire curve", "Außenbrandkurve"), InputChoice::new("hydrocarbon", "Hydrocarbon curve", "Kohlenwasserstoffkurve")]).example_text("standard"),
+@@ -173,7 +173,7 @@
+     InputSpec::choice("road", "Road type", "Straßenart", &[InputChoice::new("motorway", "Motorway", "Autobahn"), InputChoice::new("urban", "Urban road", "Innerortsstraße"), InputChoice::new("courtyard_cars", "Courtyard, cars", "Hof, Pkw"), InputChoice::new("courtyard_lorries", "Courtyard, lorries", "Hof, Lkw")]).example_text("motorway"),
+     InputSpec::choice("roof_type", "Roof type", "Dachform", &[InputChoice::new("flat", "Flat roof", "Flachdach"), InputChoice::new("monopitch", "Monopitch roof", "Pultdach"), InputChoice::new("duopitch", "Duopitch roof", "Satteldach"), InputChoice::new("hipped", "Hipped roof", "Walmdach")]).example_text("duopitch"),
+     InputSpec::number("rpm", "Rotational speed in rpm (1/min)", "Drehzahl in U/min", UnitId::One).example(1500.0),
+-    InputSpec::number("runway_beams", "Number of runway beams", "Anzahl der Kranbahnträger", UnitId::One).example(2.0),
++    InputSpec::number("runway_beams", "Number of runway beams", "Anzahl der Kranbahnträger", UnitId::One).whole().example(2.0),
+     InputSpec::number("s", "Snow load s on the roof", "Schneelast s auf dem Dach", UnitId::Pascal).example(2000.0).scope("E13.07,E13.08,E13.13"),
+     InputSpec::number("s", "Tie spacing s", "Zugliedabstand s", UnitId::Metre).example(5.0).scope("E17.06"),
+     InputSpec::number("s", "Orography scale factor s", "Orographie-Faktor s", UnitId::One).example(1.0).scope("E14.03"),
+@@ -189,7 +189,7 @@
+     InputSpec::number("st", "Strouhal number St", "Strouhal-Zahl St", UnitId::One),
+     InputSpec::number("standoff", "Stand-off distance", "Abstand der Detonation", UnitId::Metre),
+     InputSpec::choice("state", "Snow state", "Schneezustand", &[InputChoice::new("fresh", "Fresh snow", "Neuschnee"), InputChoice::new("settled_days", "Settled snow, days old", "Setzungsschnee, Tage alt"), InputChoice::new("settled_months", "Settled snow, months old", "Setzungsschnee, Monate alt"), InputChoice::new("wet", "Wet snow", "Nassschnee")]).example_text("fresh"),
+-    InputSpec::number("storeys", "Number of storeys", "Anzahl der Geschosse", UnitId::One),
++    InputSpec::number("storeys", "Number of storeys", "Anzahl der Geschosse", UnitId::One).whole(),
+     InputSpec::choice("structure", "Structure type", "Bauwerksart", &[InputChoice::new("concrete", "Concrete", "Beton"), InputChoice::new("steel", "Steel", "Stahl"), InputChoice::new("mixed", "Mixed", "Gemischt")]).example_text("concrete"),
+     InputSpec::number("sum_q_r", "Sum of wheel loads ΣQ_r", "Summe der Radlasten ΣQ_r", UnitId::Newton).example(400000.0),
+     InputSpec::choice("surfacing", "Surfacing type", "Belagart", &[InputChoice::new("unsurfaced", "Unsurfaced", "Ohne Belag"), InputChoice::new("waterproofed", "Waterproofed", "Abgedichtet"), InputChoice::new("50mm", "50 mm surfacing", "Belag 50 mm"), InputChoice::new("100mm", "100 mm surfacing", "Belag 100 mm"), InputChoice::new("150mm", "150 mm surfacing", "Belag 150 mm"), InputChoice::new("ballast", "Ballast", "Schotter")]).example_text("50mm"),
+@@ -200,7 +200,7 @@
+     InputSpec::number("t_min", "Time in minutes", "Zeit in Minuten", UnitId::Minute).example(30.0),
+     InputSpec::number("t_min_c", "Minimum shade air temperature", "Niedrigste Lufttemperatur im Schatten", UnitId::Celsius),
+     InputSpec::vector("temps_c", "Temperature series (vector)", "Temperaturreihe (Vektor)", UnitId::Celsius).scope("E12.10"),
+-    InputSpec::number("terrain", "Terrain category (0 to 4)", "Geländekategorie (0 bis 4)", UnitId::One).range(0.0, 4.0).example(2.0),
++    InputSpec::number("terrain", "Terrain category (0 to 4)", "Geländekategorie (0 bis 4)", UnitId::One).whole().range(0.0, 4.0).example(2.0),
+     InputSpec::number("theta_g_c", "Gas temperature θ_g", "Gastemperatur θ_g", UnitId::Celsius),
+     InputSpec::number("theta_m_c", "Surface temperature θ_m", "Oberflächentemperatur θ_m", UnitId::Celsius),
+     InputSpec::number("thickness", "Layer thickness", "Schichtdicke", UnitId::Metre),
+@@ -219,9 +219,9 @@
+     InputSpec::number("wall_height", "Wall height", "Wandhöhe", UnitId::Metre),
+     InputSpec::number("wall_load", "Wall load per metre", "Wandlast je Meter", UnitId::NewtonPerMetre).example(3000.0),
+     InputSpec::number("wall_thickness", "Wall thickness", "Wanddicke", UnitId::Metre),
+-    InputSpec::number("water_supplies", "Number of water supplies (0 to 2)", "Anzahl der Löschwasserversorgungen (0 bis 2)", UnitId::One).range(0.0, 2.0).example(0.0),
++    InputSpec::number("water_supplies", "Number of water supplies (0 to 2)", "Anzahl der Löschwasserversorgungen (0 bis 2)", UnitId::One).whole().range(0.0, 2.0).example(0.0),
+     InputSpec::number("weight", "Weight", "Gewicht", UnitId::Newton).example(30000.0),
+-    InputSpec::number("wheels", "Number of wheels", "Anzahl der Räder", UnitId::One).example(4.0),
++    InputSpec::number("wheels", "Number of wheels", "Anzahl der Räder", UnitId::One).whole().example(4.0),
+     InputSpec::number("width", "Width", "Breite", UnitId::Metre),
+     InputSpec::number("xi", "Factor ξ", "Beiwert ξ", UnitId::One).example(0.2),
+     InputSpec::number("y_allowed", "Allowed displacement", "Zulässige Verschiebung", UnitId::Metre).example(0.5),
+@@ -244,7 +244,7 @@
+     InputSpec::choice("rail_fatigue_mix", "Traffic mix", "Verkehrsmischung", &[InputChoice::new("standard", "Standard traffic", "Standardverkehr"), InputChoice::new("heavy", "Heavy traffic, 250 kN axles", "Schwerverkehr mit 250-kN-Achsen"), InputChoice::new("light", "Light traffic", "Leichtverkehr")]).scope("E2.21.3"),
+     InputSpec::choice("rail_hslm_a_train", "HSLM-A universal train", "HSLM-A-Universalzug", &[InputChoice::new("A1", "A1", "A1"), InputChoice::new("A2", "A2", "A2"), InputChoice::new("A3", "A3", "A3"), InputChoice::new("A4", "A4", "A4"), InputChoice::new("A5", "A5", "A5"), InputChoice::new("A6", "A6", "A6"), InputChoice::new("A7", "A7", "A7"), InputChoice::new("A8", "A8", "A8"), InputChoice::new("A9", "A9", "A9"), InputChoice::new("A10", "A10", "A10")]).scope("E2.22"),
+     InputSpec::number("rail_hslm_b_span", "Span for Figure 6.14", "Stützweite für Bild 6.14", UnitId::Metre).range(0.0, 7.0).scope("E2.22.1"),
+-    InputSpec::number("rail_hslm_b_count", "Axle count read from Figure 6.14", "Anzahl der Achsen aus Bild 6.14", UnitId::One).range(10.0, 20.0).scope("E2.22.1"),
++    InputSpec::number("rail_hslm_b_count", "Axle count read from Figure 6.14", "Anzahl der Achsen aus Bild 6.14", UnitId::One).whole().range(10.0, 20.0).scope("E2.22.1"),
+     InputSpec::number("rail_hslm_b_spacing", "Axle spacing read from Figure 6.14", "Achsabstand aus Bild 6.14", UnitId::Metre).range(2.5, 3.5).scope("E2.22.1"),
+     InputSpec::choice("rail_hslm_structure", "Structural configuration for Table 6.4", "Tragwerkskonfiguration für Tabelle 6.4", &[InputChoice::new("simple", "Simply supported line beam or simple plate, negligible skew, rigid supports", "Einfeldträger oder einfache Platte, vernachlässigbare Schiefe, starre Auflager"), InputChoice::new("continuous", "Continuous line beam or simple plate, negligible skew, rigid supports", "Durchlaufträger oder einfache Platte, vernachlässigbare Schiefe, starre Auflager"), InputChoice::new("complex", "Complex structure without significant floor vibration modes", "Komplexes Tragwerk ohne maßgebende Fahrbahnplattenschwingungen"), InputChoice::new("complex_floor", "Complex structure with significant floor vibration modes", "Komplexes Tragwerk mit maßgebenden Fahrbahnplattenschwingungen")]).scope("E2.22.2"),
+     InputSpec::choice("crane_duty", "Crane use in Table B.1", "Kraneinsatz nach Tabelle B.1", &[InputChoice::new("1", "Manual hoisting", "Handbetriebener Kran"), InputChoice::new("2", "Assembly work", "Montagekran"), InputChoice::new("3", "Power station service", "Kraftwerkskran"), InputChoice::new("4", "Warehouse, intermittent duty", "Lagerkran im Aussetzbetrieb"), InputChoice::new("5", "Warehouse, spreader or scrap handling, continuous duty", "Lagerkran, Kran mit Lasttraverse oder Schrottplatzkran im Dauerbetrieb"), InputChoice::new("6", "Workshop use", "Werkstattkran"), InputChoice::new("7", "Travelling bridge or ram, grab or magnet", "Brücken- oder Stempelkran mit Greifer oder Magnet"), InputChoice::new("8", "Casting service", "Gießereikran"), InputChoice::new("9", "Soaking-pit service", "Tiefofenkran"), InputChoice::new("10", "Stripping or charging", "Blockauszieh- oder Beschickungskran"), InputChoice::new("11", "Forging service", "Schmiedekran"), InputChoice::new("12", "Transporter bridge or portal system, hook duty", "Verladebrücke, Halbportal- oder Portalkran mit Laufkatze oder Drehwerk, Hakenbetrieb"), InputChoice::new("13", "Transporter bridge or portal system, grab or magnet duty", "Verladebrücke, Halbportal- oder Portalkran mit Laufkatze oder Drehwerk, Greifer- oder Magnetbetrieb"), InputChoice::new("14", "Travelling conveyor bridge, fixed or sliding belts", "Fahrbare Bandbrücke mit festem oder verschiebbarem Förderband"), InputChoice::new("15", "Dockyard, slipway or fitting-out, hook duty", "Werft-, Helling- oder Ausrüstungskran, Hakenbetrieb"), InputChoice::new("16", "Quay, slewing or floating service, hook duty", "Kai-, Dreh-, Schwimm- oder Wippdrehkran, Hakenbetrieb"), InputChoice::new("17", "Quay, slewing or floating service, grab or magnet duty", "Kai-, Dreh-, Schwimm- oder Wippdrehkran, Greifer- oder Magnetbetrieb"), InputChoice::new("18", "Heavy floating or gantry service", "Schwerlast-Schwimm- oder -Portalkran"), InputChoice::new("19", "Shipboard cargo, hook duty", "Schiffsladekran, Hakenbetrieb"), InputChoice::new("20", "Shipboard cargo, grab or magnet duty", "Schiffsladekran, Greifer- oder Magnetbetrieb"), InputChoice::new("21", "Construction tower crane with slewing gear", "Turmdrehkran für den Baubetrieb"), InputChoice::new("22", "Erection or derrick, hook duty", "Aufricht- oder Derrickkran, Hakenbetrieb"), InputChoice::new("23", "Rail-mounted slewing crane, hook duty", "Schienengebundener Drehkran, Hakenbetrieb"), InputChoice::new("24", "Rail-mounted slewing crane, grab or magnet duty", "Schienengebundener Drehkran, Greifer- oder Magnetbetrieb"), InputChoice::new("25", "Railway crane authorised to travel in trains", "Für die Beförderung in Zügen zugelassener Eisenbahnkran"), InputChoice::new("26", "Truck or mobile crane, hook duty", "Fahrzeug- oder Mobilkran, Hakenbetrieb"), InputChoice::new("27", "Truck or mobile crane, grab or magnet duty", "Fahrzeug- oder Mobilkran, Greifer- oder Magnetbetrieb"), InputChoice::new("28", "Heavy truck or mobile crane", "Schwerlast-Fahrzeug- oder -Mobilkran")]).scope("E3.06"),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/📚️inputs/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/📚️inputs/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/📚️inputs/🔣️.json	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/📚️inputs/🔣️.json	2026-12-23 17:34:40
+@@ -878,6 +878,7 @@
+       "key": "bars",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of longitudinal bars",
+       "de": "Anzahl der Längsstäbe",
+       "confidence": "high",
+@@ -1000,6 +1001,7 @@
+       "key": "bisect",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of bisection steps (range of our model)",
+       "de": "Anzahl der Intervallhalbierungen (Bereich unseres Modells)",
+       "confidence": "high",
+@@ -1355,6 +1357,7 @@
+       "key": "class",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Tightness class (0 to 3)",
+       "de": "Dichtheitsklasse (0 bis 3)",
+       "confidence": "high",
+@@ -2920,6 +2923,7 @@
+       "key": "kappa_points",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of curvature points (range of our model)",
+       "de": "Anzahl der Krümmungspunkte (Bereich unseres Modells)",
+       "confidence": "high",
+@@ -3365,6 +3369,7 @@
+       "key": "m",
+       "scope": "A-03",
+       "kind": "number",
++      "whole": true,
+       "en": "Number m of vertical members carrying the horizontal load",
+       "de": "Anzahl m der lastabtragenden lotrechten Bauteile",
+       "confidence": "medium",
+@@ -3377,6 +3382,7 @@
+       "key": "m",
+       "scope": "A-05",
+       "kind": "number",
++      "whole": true,
+       "en": "Bending moment M for the cracked stiffness",
+       "de": "Biegemoment M für die gerissene Steifigkeit",
+       "confidence": "high",
+@@ -3735,6 +3741,7 @@
+       "key": "n_bars",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of bars in the corner tie",
+       "de": "Anzahl der Stäbe der Eckbewehrung",
+       "confidence": "high",
+@@ -3902,6 +3909,7 @@
+       "key": "n_s",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of storeys n_s",
+       "de": "Anzahl der Geschosse n_s",
+       "confidence": "high",
+@@ -3914,6 +3922,7 @@
+       "key": "n_tendons",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number n of tendons tensioned in sequence",
+       "de": "Anzahl n der nacheinander gespannten Spannglieder",
+       "confidence": "high",
+@@ -3940,6 +3949,7 @@
+       "key": "nb",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number n_b of bars in the bundle",
+       "de": "Anzahl n_b der Stäbe im Bündel",
+       "confidence": "high",
+@@ -4012,6 +4022,7 @@
+       "key": "nonlinear_creep_proven",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Non-linear creep taken into account (1 = yes)",
+       "de": "Nichtlineares Kriechen berücksichtigt (1 = ja)",
+       "confidence": "high",
+@@ -4331,6 +4342,7 @@
+       "key": "points",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of points of the interaction curve (range of our model)",
+       "de": "Anzahl der Punkte der Interaktionskurve (Bereich unseres Modells)",
+       "confidence": "high",
+@@ -4620,6 +4632,7 @@
+       "key": "relax_class",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Relaxation class (1, 2 or 3)",
+       "de": "Relaxationsklasse (1, 2 oder 3)",
+       "confidence": "high",
+@@ -5128,6 +5141,7 @@
+       "key": "slab",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Slab (structural class reduced by one) (1 = yes)",
+       "de": "Platte (Anforderungsklasse um eins verringert) (1 = ja)",
+       "confidence": "high",
+@@ -5166,6 +5180,7 @@
+       "key": "special",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Special quality control (structural class reduced by one) (1 = yes)",
+       "de": "Besondere Qualitätskontrolle (Anforderungsklasse um eins verringert) (1 = ja)",
+       "confidence": "high",
+@@ -5366,6 +5381,7 @@
+       "key": "steps",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of integration steps (range of our model)",
+       "de": "Anzahl der Integrationsschritte (Bereich unseres Modells)",
+       "confidence": "high",
+@@ -5391,6 +5407,7 @@
+       "key": "structural_class",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Structural class S (1 to 6)",
+       "de": "Anforderungsklasse S (1 bis 6)",
+       "confidence": "high",
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/📚️inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/📚️inputs/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/📚️inputs/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/📚️inputs/🦀️.rs	2026-12-23 17:34:40
+@@ -76,7 +76,7 @@
+     InputSpec::vector("bar_y", "Bar y coordinates", "Stabkoordinaten y", UnitId::Millimetre),
+     InputSpec::number("bar_y", "Bar y coordinate", "Stabkoordinate y", UnitId::Millimetre).scope("R-03"),
+     InputSpec::vector("bar_z", "Bar z coordinates", "Stabkoordinaten z", UnitId::Millimetre),
+-    InputSpec::number("bars", "Number of longitudinal bars", "Anzahl der Längsstäbe", UnitId::One).example(4.0),
++    InputSpec::number("bars", "Number of longitudinal bars", "Anzahl der Längsstäbe", UnitId::One).whole().example(4.0),
+     InputSpec::number("beff_over_bw", "Flange ratio b_eff/b_w", "Gurtverhältnis b_eff/b_w", UnitId::One).example(1.0),
+     InputSpec::number("beta", "Ratio β of the longitudinal force of the added concrete to the total", "Verhältnis β der Längskraft im ergänzten Beton zur Gesamtkraft", UnitId::One).example(1.0).scope("V-05"),
+     InputSpec::number("beta", "Load duration factor β (1.0 short-term, 0.5 long-term)", "Beiwert β der Lastdauer (1,0 kurzzeitig, 0,5 langzeitig)", UnitId::One).example(0.5).scope("SL-08"),
+@@ -86,7 +86,7 @@
+     InputSpec::number("bf", "Flange width b_f", "Gurtbreite b_f", UnitId::Millimetre).example(1200.0),
+     InputSpec::number("bi", "Width b_i of the interface", "Breite b_i der Fuge", UnitId::Millimetre).example(300.0),
+     InputSpec::number("bimoment", "Bimoment B [N·mm²]", "Wölbbimoment B [N·mm²]", UnitId::One).example(4000000000.0),
+-    InputSpec::number("bisect", "Number of bisection steps (range of our model)", "Anzahl der Intervallhalbierungen (Bereich unseres Modells)", UnitId::One).range(4.0, 24.0).example(14.0),
++    InputSpec::number("bisect", "Number of bisection steps (range of our model)", "Anzahl der Intervallhalbierungen (Bereich unseres Modells)", UnitId::One).whole().range(4.0, 24.0).example(14.0),
+     InputSpec::choice("bond", "Bond condition", "Verbundbedingung", &[InputChoice::new("good", "Good bond", "Guter Verbund"), InputChoice::new("poor", "Poor bond", "Mäßiger Verbund")]).example_text("good"),
+     InputSpec::choice("bond", "Tendon bond", "Verbund des Spannglieds", &[InputChoice::new("post_bonded", "Post-tensioned, bonded", "Nachträglicher Verbund"), InputChoice::new("pre_tensioned", "Pre-tensioned", "Sofortiger Verbund"), InputChoice::new("unbonded", "Unbonded", "Ohne Verbund")]).example_text("post_bonded").scope("PR-07"),
+     InputSpec::number("box", "Box section (adds the web shear from torsion) (1 = yes)", "Kastenquerschnitt (Stegschub aus Torsion) (1 = ja)", UnitId::One).range(0.0, 1.0).example(0.0),
+@@ -111,7 +111,7 @@
+     InputSpec::vector("checklist", "Checklist items (1 = satisfied, 0 = open)", "Prüfpunkte (1 = erfüllt, 0 = offen)", UnitId::One),
+     InputSpec::number("chi", "Ageing coefficient χ", "Alterungsbeiwert χ", UnitId::One).example(0.8),
+     InputSpec::number("circular", "Circular column (1 = yes)", "Runde Stütze (1 = ja)", UnitId::One).range(0.0, 1.0).example(0.0),
+-    InputSpec::number("class", "Tightness class (0 to 3)", "Dichtheitsklasse (0 bis 3)", UnitId::One).range(0.0, 3.0).example(1.0),
++    InputSpec::number("class", "Tightness class (0 to 3)", "Dichtheitsklasse (0 bis 3)", UnitId::One).whole().range(0.0, 3.0).example(1.0),
+     InputSpec::text("classes", "Exposure classes, comma separated (e.g. XC1,XC3)", "Expositionsklassen, durch Komma getrennt (z. B. XC1,XC3)"),
+     InputSpec::number("clear", "Clear distance between bars", "Lichter Stababstand", UnitId::Millimetre).example(60.0),
+     InputSpec::number("clear_distance", "Clear distance of the lapped bars", "Lichter Abstand der Stoßstäbe", UnitId::Millimetre).example(60.0),
+@@ -244,7 +244,7 @@
+     InputSpec::number("k2", "Relative stiffness k_2 of the restraint at end 2", "Bezogene Steifigkeit k_2 der Einspannung an Ende 2", UnitId::One).example(0.1),
+     InputSpec::number("k_conf", "Confinement coefficient K of the transverse bars", "Beiwert K der Querbewehrung", UnitId::One).example(0.1),
+     InputSpec::vector("kappa", "Curvatures κ to evaluate", "Auszuwertende Krümmungen κ", UnitId::PerMetre),
+-    InputSpec::number("kappa_points", "Number of curvature points (range of our model)", "Anzahl der Krümmungspunkte (Bereich unseres Modells)", UnitId::One).range(5.0, 60.0).example(28.0),
++    InputSpec::number("kappa_points", "Number of curvature points (range of our model)", "Anzahl der Krümmungspunkte (Bereich unseres Modells)", UnitId::One).whole().range(5.0, 60.0).example(28.0),
+     InputSpec::number("kc", "Coefficient k_c of the stress distribution", "Beiwert k_c der Spannungsverteilung", UnitId::One).example(0.4),
+     InputSpec::choice("kind", "S-N curve of the steel", "Wöhlerlinie des Stahls", &[InputChoice::new("straight", "Straight and bent bars", "Gerade und gebogene Stäbe"), InputChoice::new("welded", "Welded bars and mesh", "Geschweißte Stäbe und Matten"), InputChoice::new("coupler", "Couplers", "Kopplungen"), InputChoice::new("pretensioned", "Pretensioning strand", "Spannstahl im sofortigen Verbund"), InputChoice::new("post_strand_plastic", "Post-tensioning strand in plastic ducts", "Litzen im Kunststoffhüllrohr"), InputChoice::new("post_straight_plastic", "Straight tendons in plastic ducts", "Gerade Spannglieder im Kunststoffhüllrohr"), InputChoice::new("post_curved_steel", "Curved tendons in steel ducts", "Gekrümmte Spannglieder im Stahlhüllrohr"), InputChoice::new("prestress_coupler", "Prestressing couplers", "Spannstahlkopplungen")]).example_text("straight").scope("F-03,F-04,F-07,BR-04"),
+     InputSpec::choice("kind", "Member kind", "Bauteilart", &[InputChoice::new("beam", "Beam", "Balken"), InputChoice::new("beam_ss", "Simply supported beam", "Einfeldbalken"), InputChoice::new("beam_cont", "Continuous beam", "Durchlaufbalken"), InputChoice::new("slab", "Slab", "Platte"), InputChoice::new("flat_slab", "Flat slab", "Flachdecke"), InputChoice::new("column", "Column", "Stütze"), InputChoice::new("wall", "Wall", "Wand"), InputChoice::new("tension", "Tension member", "Zugglied")]).example_text("beam").scope("R-01,D-06"),
+@@ -272,8 +272,8 @@
+     InputSpec::vector("load_x", "Node loads in x direction", "Knotenlasten in x-Richtung", UnitId::Newton),
+     InputSpec::vector("load_y", "Node loads in y direction", "Knotenlasten in y-Richtung", UnitId::Newton),
+     InputSpec::choice("loading", "Loading of the bar", "Beanspruchung des Stabes", &[InputChoice::new("tension", "Tension", "Zug"), InputChoice::new("compression", "Compression", "Druck")]).example_text("tension"),
+-    InputSpec::number("m", "Number m of vertical members carrying the horizontal load", "Anzahl m der lastabtragenden lotrechten Bauteile", UnitId::One).example(1.0).scope("A-03"),
+-    InputSpec::number("m", "Bending moment M for the cracked stiffness", "Biegemoment M für die gerissene Steifigkeit", UnitId::NewtonMillimetre).example(150000000.0).scope("A-05"),
++    InputSpec::number("m", "Number m of vertical members carrying the horizontal load", "Anzahl m der lastabtragenden lotrechten Bauteile", UnitId::One).whole().example(1.0).scope("A-03"),
++    InputSpec::number("m", "Bending moment M for the cracked stiffness", "Biegemoment M für die gerissene Steifigkeit", UnitId::NewtonMillimetre).whole().example(150000000.0).scope("A-05"),
+     InputSpec::number("m1", "Moment M_1 before the system change", "Moment M_1 vor dem Systemwechsel", UnitId::NewtonMillimetre).example(100000000.0),
+     InputSpec::number("m2", "Moment M_2 after the system change", "Moment M_2 nach dem Systemwechsel", UnitId::NewtonMillimetre).example(200000000.0),
+     InputSpec::number("m_0ed", "First-order moment M_0Ed", "Moment M_0Ed nach Theorie 1. Ordnung", UnitId::NewtonMillimetre).example(100000000.0),
+@@ -301,7 +301,7 @@
+     InputSpec::number("mx", "Plate moment m_x per unit width [N·mm/mm]", "Plattenmoment m_x je Breite [N·mm/mm]", UnitId::Newton).example(20000.0),
+     InputSpec::number("mxy", "Plate twisting moment m_xy per unit width [N·mm/mm]", "Plattendrillmoment m_xy je Breite [N·mm/mm]", UnitId::Newton).example(5000.0),
+     InputSpec::number("my", "Plate moment m_y per unit width [N·mm/mm]", "Plattenmoment m_y je Breite [N·mm/mm]", UnitId::Newton).example(20000.0),
+-    InputSpec::number("n_bars", "Number of bars in the corner tie", "Anzahl der Stäbe der Eckbewehrung", UnitId::One).example(4.0),
++    InputSpec::number("n_bars", "Number of bars in the corner tie", "Anzahl der Stäbe der Eckbewehrung", UnitId::One).whole().example(4.0),
+     InputSpec::number("n_ed", "Axial force N_Ed (compression positive)", "Normalkraft N_Ed (Druck positiv)", UnitId::Newton).example(500000.0),
+     InputSpec::number("n_ed", "Axial force N_Ed (tension positive)", "Normalkraft N_Ed (Zug positiv)", UnitId::Newton).scope("DT-02"),
+     InputSpec::number("n_ed", "Tension load N_Ed (tension positive)", "Zuglast N_Ed (Zug positiv)", UnitId::Newton).example(20000.0).scope("FA-01,FA-02,FA-03,FA-04,FA-05,FA-06,FA-07,FA-10"),
+@@ -315,15 +315,15 @@
+     InputSpec::number("n_rd_sp", "Design resistance N_Rd,sp (splitting)", "Bemessungswiderstand N_Rd,sp (Spalten)", UnitId::Newton).example(100000.0),
+     InputSpec::number("n_rk_p", "Characteristic pull-out resistance N_Rk,p", "Charakteristischer Widerstand N_Rk,p gegen Herausziehen", UnitId::Newton).example(80000.0),
+     InputSpec::number("n_rk_p0", "Basic pull-out resistance N_Rk,p0 at f_ck = 20 N/mm²", "Grundwert N_Rk,p0 des Herausziehwiderstands bei f_ck = 20 N/mm²", UnitId::Newton).example(80000.0),
+-    InputSpec::number("n_s", "Number of storeys n_s", "Anzahl der Geschosse n_s", UnitId::One).example(5.0),
+-    InputSpec::number("n_tendons", "Number n of tendons tensioned in sequence", "Anzahl n der nacheinander gespannten Spannglieder", UnitId::One).example(4.0),
++    InputSpec::number("n_s", "Number of storeys n_s", "Anzahl der Geschosse n_s", UnitId::One).whole().example(5.0),
++    InputSpec::number("n_tendons", "Number n of tendons tensioned in sequence", "Anzahl n der nacheinander gespannten Spannglieder", UnitId::One).whole().example(4.0),
+     InputSpec::number("narrowing", "Narrowing compression zone (NA-DE) (1 = yes)", "Verengte Druckzone (NA-DE) (1 = ja)", UnitId::One).range(0.0, 1.0).example(0.0),
+-    InputSpec::number("nb", "Number n_b of bars in the bundle", "Anzahl n_b der Stäbe im Bündel", UnitId::One).example(1.0),
++    InputSpec::number("nb", "Number n_b of bars in the bundle", "Anzahl n_b der Stäbe im Bündel", UnitId::One).whole().example(1.0),
+     InputSpec::vector("ni", "Tension forces N_i of the anchors", "Zugkräfte N_i der Anker", UnitId::Newton),
+     InputSpec::choice("node", "Node kind", "Knotenart", &[InputChoice::new("CCC", "CCC (compression only)", "CCC (nur Druck)"), InputChoice::new("CCT", "CCT (one tie)", "CCT (ein Zugband)"), InputChoice::new("CTT", "CTT (several ties)", "CTT (mehrere Zugbänder)")]).example_text("CCC"),
+     InputSpec::vector("node_x", "Node x coordinates", "Knotenkoordinaten x", UnitId::Millimetre),
+     InputSpec::vector("node_y", "Node y coordinates", "Knotenkoordinaten y", UnitId::Millimetre),
+-    InputSpec::number("nonlinear_creep_proven", "Non-linear creep taken into account (1 = yes)", "Nichtlineares Kriechen berücksichtigt (1 = ja)", UnitId::One).range(0.0, 1.0).example(0.0),
++    InputSpec::number("nonlinear_creep_proven", "Non-linear creep taken into account (1 = yes)", "Nichtlineares Kriechen berücksichtigt (1 = ja)", UnitId::One).whole().range(0.0, 1.0).example(0.0),
+     InputSpec::number("nx", "Membrane force n_x per unit width", "Membrankraft n_x je Breite", UnitId::NewtonPerMillimetre).example(100.0),
+     InputSpec::number("nxy", "Membrane shear force n_xy per unit width", "Membranschubkraft n_xy je Breite", UnitId::NewtonPerMillimetre).example(20.0),
+     InputSpec::number("ny", "Membrane force n_y per unit width", "Membrankraft n_y je Breite", UnitId::NewtonPerMillimetre).example(50.0),
+@@ -349,7 +349,7 @@
+     InputSpec::number("pmax", "Maximum tendon force P_max", "Größte Spanngliedkraft P_max", UnitId::Newton).example(1000000.0),
+     InputSpec::vector("point_y", "y coordinates of the temperature points", "y-Koordinaten der Temperaturpunkte", UnitId::Millimetre),
+     InputSpec::vector("point_z", "z coordinates of the temperature points", "z-Koordinaten der Temperaturpunkte", UnitId::Millimetre),
+-    InputSpec::number("points", "Number of points of the interaction curve (range of our model)", "Anzahl der Punkte der Interaktionskurve (Bereich unseres Modells)", UnitId::One).range(2.0, 200.0).example(24.0),
++    InputSpec::number("points", "Number of points of the interaction curve (range of our model)", "Anzahl der Punkte der Interaktionskurve (Bereich unseres Modells)", UnitId::One).whole().range(2.0, 200.0).example(24.0),
+     InputSpec::vector("poly_y", "Outline y coordinates", "Umrisskoordinaten y", UnitId::Millimetre),
+     InputSpec::vector("poly_z", "Outline z coordinates", "Umrisskoordinaten z", UnitId::Millimetre),
+     InputSpec::vector("hole_y", "Hole outline y coordinates", "Aussparungskoordinaten y", UnitId::Millimetre),
+@@ -371,7 +371,7 @@
+     InputSpec::number("radius_m", "Radius of curvature r of the duct", "Krümmungsradius r des Hüllrohrs", UnitId::Metre).example(5.0),
+     InputSpec::vector("ranges", "Stress ranges Δσ_i", "Spannungsschwingbreiten Δσ_i", UnitId::NewtonPerSquareMillimetre),
+     InputSpec::number("rax", "Restraint degree R_ax", "Zwangsgrad R_ax", UnitId::One).example(0.5),
+-    InputSpec::number("relax_class", "Relaxation class (1, 2 or 3)", "Relaxationsklasse (1, 2 oder 3)", UnitId::One).range(1.0, 3.0).example(2.0),
++    InputSpec::number("relax_class", "Relaxation class (1, 2 or 3)", "Relaxationsklasse (1, 2 oder 3)", UnitId::One).whole().range(1.0, 3.0).example(2.0),
+     InputSpec::choice("release", "Release of the prestress", "Spannkraftübertragung", &[InputChoice::new("gradual", "Gradual", "Allmählich"), InputChoice::new("sudden", "Sudden", "Schlagartig")]).example_text("gradual"),
+     InputSpec::number("restraint", "Restrained imposed deformation (1 = yes)", "Behinderte aufgezwungene Verformung (1 = ja)", UnitId::One).range(0.0, 1.0).example(0.0),
+     InputSpec::number("rh", "Relative humidity RH", "Relative Luftfeuchte RH", UnitId::Percent).range(1.0, 100.0).example(50.0),
+@@ -407,10 +407,10 @@
+     InputSpec::number("sigma_sd", "Design stress σ_sd of the bar at the anchorage", "Bemessungsspannung σ_sd des Stabes an der Verankerung", UnitId::NewtonPerSquareMillimetre).example(250.0),
+     InputSpec::choice("situation", "Design situation", "Bemessungssituation", &[InputChoice::new("persistent", "Persistent or transient", "Ständig oder vorübergehend"), InputChoice::new("accidental", "Accidental", "Außergewöhnlich")]).example_text("persistent"),
+     InputSpec::choice("situation", "Bar loading in the bundle", "Beanspruchung der Stäbe im Bündel", &[InputChoice::new("other", "Other", "Sonstige"), InputChoice::new("compression", "Compression or lap", "Druck oder Stoß")]).example_text("other").scope("B-05"),
+-    InputSpec::number("slab", "Slab (structural class reduced by one) (1 = yes)", "Platte (Anforderungsklasse um eins verringert) (1 = ja)", UnitId::One).range(0.0, 1.0).example(0.0),
++    InputSpec::number("slab", "Slab (structural class reduced by one) (1 = yes)", "Platte (Anforderungsklasse um eins verringert) (1 = ja)", UnitId::One).whole().range(0.0, 1.0).example(0.0),
+     InputSpec::number("slip", "Anchorage slip Δ_sl", "Verankerungsschlupf Δ_sl", UnitId::Millimetre).example(6.0),
+     InputSpec::number("span", "Span l", "Stützweite l", UnitId::Millimetre).example(9000.0),
+-    InputSpec::number("special", "Special quality control (structural class reduced by one) (1 = yes)", "Besondere Qualitätskontrolle (Anforderungsklasse um eins verringert) (1 = ja)", UnitId::One).range(0.0, 1.0).example(0.0),
++    InputSpec::number("special", "Special quality control (structural class reduced by one) (1 = yes)", "Besondere Qualitätskontrolle (Anforderungsklasse um eins verringert) (1 = ja)", UnitId::One).whole().range(0.0, 1.0).example(0.0),
+     InputSpec::number("splitting_reinforcement", "Splitting reinforcement provided (1 = yes)", "Spaltbewehrung vorhanden (1 = ja)", UnitId::One).range(0.0, 1.0).example(1.0),
+     InputSpec::number("sr", "Radial spacing s_r of the studs", "Radialer Abstand s_r der Dübel", UnitId::Millimetre).example(300.0),
+     InputSpec::number("sr_max", "Maximum crack spacing s_r,max", "Maximaler Rissabstand s_r,max", UnitId::Millimetre).example(300.0),
+@@ -422,9 +422,9 @@
+     InputSpec::choice("steel_class", "Ductility class of the reinforcement", "Duktilitätsklasse der Bewehrung", &[InputChoice::new("A", "Class A", "Klasse A"), InputChoice::new("B", "Class B", "Klasse B"), InputChoice::new("C", "Class C", "Klasse C")]).example_text("B").scope("A-06"),
+     InputSpec::choice("steel_class", "Ductility class of the reinforcement", "Duktilitätsklasse der Bewehrung", &[InputChoice::new("B", "Class B", "Klasse B"), InputChoice::new("C", "Class C", "Klasse C")]).example_text("B").scope("A-07"),
+     InputSpec::number("step_deg", "Angle step of the biaxial slice (range of our model)", "Winkelschritt des zweiachsigen Schnitts (Bereich unseres Modells)", UnitId::Degree).range(1.0, 45.0).example(15.0),
+-    InputSpec::number("steps", "Number of integration steps (range of our model)", "Anzahl der Integrationsschritte (Bereich unseres Modells)", UnitId::One).range(20.0, 240.0).example(120.0),
++    InputSpec::number("steps", "Number of integration steps (range of our model)", "Anzahl der Integrationsschritte (Bereich unseres Modells)", UnitId::One).whole().range(20.0, 240.0).example(120.0),
+     InputSpec::vector("stiffness", "Torsional stiffnesses T_i of the parts (relative values)", "Torsionssteifigkeiten T_i der Teile (Relativwerte)", UnitId::One),
+-    InputSpec::number("structural_class", "Structural class S (1 to 6)", "Anforderungsklasse S (1 bis 6)", UnitId::One).range(1.0, 6.0).example(4.0),
++    InputSpec::number("structural_class", "Structural class S (1 to 6)", "Anforderungsklasse S (1 bis 6)", UnitId::One).whole().range(1.0, 6.0).example(4.0),
+     InputSpec::choice("structure", "Kind of structure", "Art des Bauwerks", &[InputChoice::new("building", "Building", "Hochbau"), InputChoice::new("bridge", "Bridge", "Brücke"), InputChoice::new("crane", "Crane runway", "Kranbahn"), InputChoice::new("railway", "Railway", "Eisenbahn")]).example_text("building"),
+     InputSpec::number("strut_force", "Strut force F_c", "Druckstrebenkraft F_c", UnitId::Newton).example(300000.0),
+     InputSpec::choice("sub", "Slab spanning", "Plattentragwirkung", &[InputChoice::new("one_way", "One-way slab", "Einachsig gespannt"), InputChoice::new("two_way", "Two-way slab", "Zweiachsig gespannt")]).example_text("one_way"),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:40
+@@ -110,6 +110,7 @@
+       "key": "n_r",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Studs per rib nr",
+       "de": "Dübel je Rippe nr",
+       "confidence": "high",
+@@ -1288,6 +1289,7 @@
+       "key": "fire_enc_bar_count",
+       "scope": "C94-15",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of longitudinal bars",
+       "de": "Anzahl der Längsstäbe",
+       "confidence": "high",
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:40
+@@ -13,7 +13,7 @@
+     InputSpec::number("h_p", "Sheeting rib height hp (0 for a solid slab)", "Profilhöhe hp (0 für Vollplatte)", UnitId::Metre).range(0.0, 0.2).example(0.06),
+     InputSpec::number("b_0", "Mean rib width b0", "Mittlere Rippenbreite b0", UnitId::Metre).range(0.0, 0.5).example(0.1),
+     InputSpec::number("t_sheet", "Sheeting thickness t", "Profilblechdicke t", UnitId::Metre).range(0.0003, 0.003).example(0.001),
+-    InputSpec::number("n_r", "Studs per rib nr", "Dübel je Rippe nr", UnitId::One).range(1.0, 2.0).example(1.0),
++    InputSpec::number("n_r", "Studs per rib nr", "Dübel je Rippe nr", UnitId::One).whole().range(1.0, 2.0).example(1.0),
+     InputSpec::choice("ribs", "Rib direction", "Rippenrichtung", &[InputChoice::new("transverse", "Ribs transverse to the beam", "Rippen quer zum Träger"), InputChoice::new("parallel", "Ribs parallel to the beam", "Rippen parallel zum Träger")]).example_text("transverse"),
+     InputSpec::number("p_ed", "Design force per stud PEd", "Bemessungskraft je Dübel PEd", UnitId::Newton).range(0.0, 10000000.0).example(60000.0),
+     InputSpec::number("h_w", "Web depth hw", "Stegmaß hw", UnitId::Metre).range(0.05, 3.0).example(0.5),
+@@ -93,7 +93,7 @@
+     InputSpec::choice("fire_fill_rebar", "Longitudinal reinforcement grade", "Betonstahlgüte der Längsbewehrung", &[InputChoice::new("S500", "S500", "S500"), InputChoice::new("none", "Unreinforced", "Unbewehrt"), InputChoice::new("other", "Other reinforcement grade", "Andere Betonstahlgüte")]).example_text("S500").scope("C94-14"),
+     InputSpec::choice("fire_enc_basis", "Fire exposure and ambient design basis", "Brandbeanspruchung und Bemessungsgrundlage bei Normaltemperatur", &[InputChoice::new("table", "Braced, fully encased under standard fire, ambient resistance and reinforcement detailing verified", "Ausgesteift, vollständig einbetoniert unter Normbrand, Tragfähigkeit und Bewehrungsdetails bei Normaltemperatur nachgewiesen"), InputChoice::new("other", "Other conditions", "Andere Bedingungen")]).example_text("table").scope("C94-15"),
+     InputSpec::number("fire_enc_steel_cover", "Smallest concrete cover of the structural steel section", "Kleinste Betondeckung des Baustahlquerschnitts", UnitId::Metre).example(0.06).scope("C94-15"),
+-    InputSpec::number("fire_enc_bar_count", "Number of longitudinal bars", "Anzahl der Längsstäbe", UnitId::One).example(4.0).scope("C94-15"),
++    InputSpec::number("fire_enc_bar_count", "Number of longitudinal bars", "Anzahl der Längsstäbe", UnitId::One).whole().example(4.0).scope("C94-15"),
+     InputSpec::number("fire_enc_bar_diameter", "Smallest longitudinal bar diameter", "Kleinster Durchmesser der Längsstäbe", UnitId::Metre).example(0.016).scope("C94-15"),
+     InputSpec::choice("fire_ins_beam_basis", "Applicability of Table 4.3", "Anwendbarkeit der Tabelle 4.3", &[InputChoice::new("unverified", "Conditions still to be confirmed", "Bedingungen noch zu bestätigen"), InputChoice::new("verified", "Standard fire exposure from below, web compartments filled and secured, concrete used only as insulation, member basis and detailing verified", "Normbrand von unten, Kammern am Steg ausbetoniert und gesichert, Beton nur zur Isolierung, Bauteilgrundlage und Ausführung bestätigt")]).example_text("unverified").scope("C94-16"),
+     InputSpec::choice("fire_ins_column_basis", "Applicability of Table 4.5", "Anwendbarkeit der Tabelle 4.5", &[InputChoice::new("unverified", "Conditions still to be confirmed", "Bedingungen noch zu bestätigen"), InputChoice::new("verified", "Four-sided standard fire, web compartments filled and secured, concrete used only as insulation, member basis and detailing verified", "Vierseitiger Normbrand, Kammern am Steg ausbetoniert und gesichert, Beton nur zur Isolierung, Bauteilgrundlage und Ausführung bestätigt")]).example_text("unverified").scope("C94-17"),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs	2026-12-23 17:34:40
+@@ -23,21 +23,21 @@
+     CATALOGUE.iter().copied().filter_map(|designation| semio_s_artifact_norm_en1994_model::SteelSection::from_catalogue(designation).map(|section| (designation, section.height_m))).min_by(|a, b| (a.1 - height_m).abs().total_cmp(&(b.1 - height_m).abs())).map(|(designation, _)| designation)
+ }
+ 
+-/// 🔀️ Conforms a handle or panel write to the leaf it addresses: a number written to a flag becomes a flag, a count is rounded, and a number written to `steel.designation` is the catalogue pick by section height.
+-fn conform(document: &En1994Snapshot, path: &str, value: &DslValue) -> DslValue {
++/// 🔀️ Conforms a handle or panel write to the leaf it addresses: a number written to a flag becomes a flag, a count takes whole numbers only, and a number written to `steel.designation` is the catalogue pick by section height.
++fn conform(document: &En1994Snapshot, path: &str, value: &DslValue) -> Result<DslValue, String> {
+     let tree = document.to_value();
+-    match (get_value_at_path(&tree, path), value) {
++    Ok(match (get_value_at_path(&tree, path), value) {
+         (Ok(DslValue::Bool(_)), DslValue::Number(number)) => DslValue::Bool(number.as_f64() >= 0.5),
+         (Ok(DslValue::String(_)), DslValue::Number(number)) if path.ends_with(".steel.designation") => catalogue_designation(number.as_f64()).map_or_else(|| value.clone(), |designation| DslValue::String(designation.to_string())),
+-        (Ok(current), _) => coerce_like(current, value),
++        (Ok(current), _) => return coerce_like(path, current, value),
+         _ => value.clone(),
+-    }
++    })
+ }
+ 
+ /// 🎯️ Resolves an editor edit into the concrete per-leaf kind mutations it denotes through [`EDIT_RULES`]; every editable leaf owns one kind and a nested action removal is raised by [`ID_REMOVALS`].
+ pub fn resolve_edit(document: &En1994Snapshot, edit: &NormEdit) -> Result<Vec<En1994Mutation>, String> {
+     match edit {
+-        NormEdit::SetField { path, value } => EDIT_RULES.resolve(document, &NormEdit::SetField { path: path.clone(), value: conform(document, path, value) }),
++        NormEdit::SetField { path, value } => EDIT_RULES.resolve(document, &NormEdit::SetField { path: path.clone(), value: conform(document, path, value)? }),
+         _ => EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, edit),
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:40
+@@ -262,6 +262,7 @@
+       "key": "class",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Execution class",
+       "de": "Ausführungsklasse",
+       "confidence": "medium",
+@@ -643,6 +644,7 @@
+       "key": "frost_class",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Frost resistance class",
+       "de": "Frostwiderstandsklasse",
+       "confidence": "medium",
+@@ -747,6 +749,7 @@
+       "key": "group",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Masonry unit group",
+       "de": "Steingruppe",
+       "confidence": "high",
+@@ -1422,6 +1425,7 @@
+       "key": "rei",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Fire resistance class REI in minutes",
+       "de": "Feuerwiderstandsklasse REI in Minuten",
+       "confidence": "high",
+@@ -1500,6 +1504,7 @@
+       "key": "sides",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of supported sides",
+       "de": "Anzahl der gehaltenen Ränder",
+       "confidence": "high",
+@@ -1640,6 +1645,7 @@
+       "key": "storeys",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of storeys",
+       "de": "Anzahl der Geschosse",
+       "confidence": "high",
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:40
+@@ -25,7 +25,7 @@
+     InputSpec::number("chase_depth_m", "Chase depth", "Schlitztiefe", UnitId::Metre).range(0.0, 10000.0),
+     InputSpec::number("chase_length_m", "Chase or recess length", "Schlitz- oder Aussparungslänge", UnitId::Metre).range(0.0, 10000.0),
+     InputSpec::number("chase_width_m", "Chase or recess width", "Schlitz- oder Aussparungsbreite", UnitId::Metre).range(0.0, 10000.0),
+-    InputSpec::number("class", "Execution class", "Ausführungsklasse", UnitId::One).range(1.0, 5.0),
++    InputSpec::number("class", "Execution class", "Ausführungsklasse", UnitId::One).whole().range(1.0, 5.0),
+     InputSpec::number("col_a_m2", "Confining column cross-section area", "Querschnittsfläche der Einfassungsstütze", UnitId::SquareMetre).range(1e-06, 1000000.0),
+     InputSpec::number("col_as_m2", "Confining column reinforcement area", "Bewehrungsfläche der Einfassungsstütze", UnitId::SquareMetre).range(0.0, 1000000.0),
+     InputSpec::number("col_min_m", "Minimum column dimension", "Kleinstes Stützenmaß", UnitId::Metre).range(0.001, 10000.0),
+@@ -53,7 +53,7 @@
+     InputSpec::number("flange_t_m", "Flange thickness", "Flanschdicke", UnitId::Metre).range(0.0, 10000.0),
+     InputSpec::number("fm_pa", "Mortar compressive strength f_m", "Mörteldruckfestigkeit f_m", UnitId::Pascal).range(1.0, 1000000000000.0),
+     InputSpec::number("fpk_pa", "Characteristic prestressing steel strength f_pk", "Charakteristische Spannstahlfestigkeit f_pk", UnitId::Pascal).range(1.0, 1000000000000.0),
+-    InputSpec::number("frost_class", "Frost resistance class", "Frostwiderstandsklasse", UnitId::One).range(0.0, 2.0),
++    InputSpec::number("frost_class", "Frost resistance class", "Frostwiderstandsklasse", UnitId::One).whole().range(0.0, 2.0),
+     InputSpec::number("fvk0_pa", "Initial shear strength f_vk0", "Haftscherfestigkeit f_vk0", UnitId::Pascal).range(0.0, 1000000000000.0),
+     InputSpec::number("fvk_pa", "Characteristic shear strength f_vk", "Charakteristische Schubfestigkeit f_vk", UnitId::Pascal).range(0.0, 1000000000000.0),
+     InputSpec::number("fxk1_pa", "Flexural strength f_xk1 (parallel to bed joints)", "Biegezugfestigkeit f_xk1 (parallel zur Lagerfuge)", UnitId::Pascal).range(0.0, 1000000000000.0),
+@@ -61,7 +61,7 @@
+     InputSpec::number("fyd_pa", "Design yield strength f_yd", "Bemessungsstreckgrenze f_yd", UnitId::Pascal).range(0.0, 1000000000000.0),
+     InputSpec::number("gamma_m", "Partial factor γ_M", "Teilsicherheitsbeiwert γ_M", UnitId::One).range(0.001, 100.0),
+     InputSpec::number("gamma_soil_n_m3", "Unit weight of the soil γ", "Wichte des Bodens γ", UnitId::NewtonPerCubicMetre).range(0.0, 1000000.0),
+-    InputSpec::number("group", "Masonry unit group", "Steingruppe", UnitId::One).range(1.0, 4.0),
++    InputSpec::number("group", "Masonry unit group", "Steingruppe", UnitId::One).whole().range(1.0, 4.0),
+     InputSpec::number("h_m", "Wall height h", "Wandhöhe h", UnitId::Metre).range(0.001, 10000.0),
+     InputSpec::number("h_trib_m", "Tributary height", "Einflusshöhe", UnitId::Metre).range(0.001, 10000.0),
+     InputSpec::number("h_wall_m", "Wall height", "Wandhöhe", UnitId::Metre).range(0.001, 10000.0),
+@@ -113,13 +113,13 @@
+     InputSpec::number("q", "Behaviour factor q", "Verhaltensbeiwert q", UnitId::One),
+     InputSpec::number("qk_pa", "Characteristic surcharge q_k", "Charakteristische Auflast q_k", UnitId::Pascal).range(0.0, 1000000000000.0),
+     InputSpec::number("qp_pa", "Peak velocity pressure q_p", "Böengeschwindigkeitsdruck q_p", UnitId::Pascal).range(0.0, 1000000000000.0),
+-    InputSpec::number("rei", "Fire resistance class REI in minutes", "Feuerwiderstandsklasse REI in Minuten", UnitId::Minute).range(0.0, 240.0),
++    InputSpec::number("rei", "Fire resistance class REI in minutes", "Feuerwiderstandsklasse REI in Minuten", UnitId::Minute).whole().range(0.0, 240.0),
+     InputSpec::number("rho_e_n_m3", "Unit weight of the backfill ρ_e", "Wichte der Hinterfüllung ρ_e", UnitId::NewtonPerCubicMetre).range(0.0, 1000000.0),
+     InputSpec::number("rho_relax", "Relaxation loss ρ", "Relaxationsverlust ρ", UnitId::One).range(0.0, 1.0),
+     InputSpec::number("ring_tie_n", "Ring beam tie force", "Zugkraft des Ringbalkens", UnitId::Newton).range(0.0, 1000000000000.0),
+     InputSpec::number("s_anchor_m", "Anchor spacing", "Ankerabstand", UnitId::Metre).range(0.001, 10000.0),
+     InputSpec::number("s_m", "Spacing s", "Abstand s", UnitId::Metre).range(0.001, 10000.0),
+-    InputSpec::number("sides", "Number of supported sides", "Anzahl der gehaltenen Ränder", UnitId::One).range(0.0, 4.0),
++    InputSpec::number("sides", "Number of supported sides", "Anzahl der gehaltenen Ränder", UnitId::One).whole().range(0.0, 4.0),
+     InputSpec::number("sigma_d_pa", "Design compressive stress σ_d", "Bemessungsdruckspannung σ_d", UnitId::Pascal),
+     InputSpec::number("sigma_pa", "Compressive stress σ", "Druckspannung σ", UnitId::Pascal),
+     InputSpec::number("sigma_s_pa", "Reinforcement stress σ_s", "Bewehrungsspannung σ_s", UnitId::Pascal),
+@@ -129,7 +129,7 @@
+     InputSpec::number("spacing_m", "Movement joint spacing", "Dehnfugenabstand", UnitId::Metre).range(0.001, 10000.0),
+     InputSpec::number("stiff_len_m", "Length of the stiffening wall", "Länge der aussteifenden Wand", UnitId::Metre).range(0.0, 10000.0),
+     InputSpec::number("stiff_t_m", "Thickness of the stiffening wall", "Dicke der aussteifenden Wand", UnitId::Metre).range(0.0, 10000.0),
+-    InputSpec::number("storeys", "Number of storeys", "Anzahl der Geschosse", UnitId::One).range(0.0, 1000.0),
++    InputSpec::number("storeys", "Number of storeys", "Anzahl der Geschosse", UnitId::One).whole().range(0.0, 1000.0),
+     InputSpec::choice("support", "Support condition", "Lagerungsart", &[InputChoice::new("pinned", "Pinned", "Gelenkig"), InputChoice::new("simple", "Simply supported", "Frei drehbar"), InputChoice::new("fixed", "Fixed", "Eingespannt"), InputChoice::new("cantilever", "Cantilever", "Kragarm")]).example_text("pinned").scope("M-30"),
+     InputSpec::choice("support", "Support condition", "Lagerungsart", &[InputChoice::new("simple", "Simply supported", "Frei drehbar"), InputChoice::new("cantilever", "Cantilever", "Kragarm"), InputChoice::new("continuous", "Continuous", "Durchlaufend")]).example_text("simple").scope("M-61"),
+     InputSpec::text("system", "Masonry system", "Mauerwerkssystem"),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/📚️inputs/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/📚️inputs/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:40
+@@ -335,6 +335,7 @@
+       "key": "bays",
+       "scope": "T-95",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of bays",
+       "de": "Anzahl der Felder",
+       "unit": "1",
+@@ -1932,6 +1933,7 @@
+       "key": "hole_count",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of holes in the section",
+       "de": "Anzahl Löcher im Querschnitt",
+       "unit": "1",
+@@ -3254,6 +3256,7 @@
+       "key": "n",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of fasteners",
+       "de": "Anzahl Verbindungsmittel",
+       "unit": "1",
+@@ -3290,6 +3293,7 @@
+       "key": "n_bolts",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of bolts",
+       "de": "Anzahl Bolzen",
+       "unit": "1",
+@@ -3300,6 +3304,7 @@
+       "key": "n_braced",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of members to be braced n",
+       "de": "Anzahl der auszusteifenden Bauteile n",
+       "unit": "1",
+@@ -3355,6 +3360,7 @@
+       "key": "n_layers",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of layers",
+       "de": "Anzahl Lagen",
+       "unit": "1",
+@@ -3364,6 +3370,7 @@
+       "key": "n_members",
+       "scope": "T-50",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of load-sharing members",
+       "de": "Anzahl lastverteilender Bauteile",
+       "unit": "1",
+@@ -3373,6 +3380,7 @@
+       "key": "n_panels",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of panels",
+       "de": "Anzahl Tafeln",
+       "unit": "1",
+@@ -3383,6 +3391,7 @@
+       "key": "n_parts",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of column parts",
+       "de": "Anzahl Stabteile",
+       "unit": "1",
+@@ -3401,6 +3410,7 @@
+       "key": "n_rods",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of reinforcing rods",
+       "de": "Anzahl Verstärkungsstäbe",
+       "unit": "1",
+@@ -3893,6 +3903,7 @@
+       "key": "sc",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Service class",
+       "de": "Nutzungsklasse",
+       "unit": "1",
+@@ -3954,6 +3965,7 @@
+       "key": "shear_planes",
+       "scope": "",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of shear planes",
+       "de": "Anzahl Scherfugen",
+       "unit": "1",
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/📚️inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/📚️inputs/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:40
+@@ -7,7 +7,7 @@
+ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::choice("class", "Strength class", "Festigkeitsklasse", &[InputChoice::new("C14", "C14", "C14"), InputChoice::new("C16", "C16", "C16"), InputChoice::new("C18", "C18", "C18"), InputChoice::new("C20", "C20", "C20"), InputChoice::new("C22", "C22", "C22"), InputChoice::new("C24", "C24", "C24"), InputChoice::new("C27", "C27", "C27"), InputChoice::new("C30", "C30", "C30"), InputChoice::new("C35", "C35", "C35"), InputChoice::new("C40", "C40", "C40"), InputChoice::new("C45", "C45", "C45"), InputChoice::new("C50", "C50", "C50"), InputChoice::new("D18", "D18", "D18"), InputChoice::new("D24", "D24", "D24"), InputChoice::new("D30", "D30", "D30"), InputChoice::new("D35", "D35", "D35"), InputChoice::new("D40", "D40", "D40"), InputChoice::new("D50", "D50", "D50"), InputChoice::new("D60", "D60", "D60"), InputChoice::new("D70", "D70", "D70"), InputChoice::new("GL20h", "GL20h", "GL20h"), InputChoice::new("GL22h", "GL22h", "GL22h"), InputChoice::new("GL24h", "GL24h", "GL24h"), InputChoice::new("GL26h", "GL26h", "GL26h"), InputChoice::new("GL28h", "GL28h", "GL28h"), InputChoice::new("GL30h", "GL30h", "GL30h"), InputChoice::new("GL32h", "GL32h", "GL32h"), InputChoice::new("GL20c", "GL20c", "GL20c"), InputChoice::new("GL22c", "GL22c", "GL22c"), InputChoice::new("GL24c", "GL24c", "GL24c"), InputChoice::new("GL26c", "GL26c", "GL26c"), InputChoice::new("GL28c", "GL28c", "GL28c"), InputChoice::new("GL30c", "GL30c", "GL30c"), InputChoice::new("GL32c", "GL32c", "GL32c"), InputChoice::new("LVL32", "LVL32", "LVL32"), InputChoice::new("CLT100", "CLT100", "CLT100"), InputChoice::new("T14", "T14", "T14"), InputChoice::new("T22", "T22", "T22"), InputChoice::new("T30", "T30", "T30")]).example_text("GL24h"),
+     InputSpec::choice("class_2", "Strength class of member 2", "Festigkeitsklasse Bauteil 2", &[InputChoice::new("C14", "C14", "C14"), InputChoice::new("C16", "C16", "C16"), InputChoice::new("C18", "C18", "C18"), InputChoice::new("C20", "C20", "C20"), InputChoice::new("C22", "C22", "C22"), InputChoice::new("C24", "C24", "C24"), InputChoice::new("C27", "C27", "C27"), InputChoice::new("C30", "C30", "C30"), InputChoice::new("C35", "C35", "C35"), InputChoice::new("C40", "C40", "C40"), InputChoice::new("C45", "C45", "C45"), InputChoice::new("C50", "C50", "C50"), InputChoice::new("D18", "D18", "D18"), InputChoice::new("D24", "D24", "D24"), InputChoice::new("D30", "D30", "D30"), InputChoice::new("D35", "D35", "D35"), InputChoice::new("D40", "D40", "D40"), InputChoice::new("D50", "D50", "D50"), InputChoice::new("D60", "D60", "D60"), InputChoice::new("D70", "D70", "D70"), InputChoice::new("GL20h", "GL20h", "GL20h"), InputChoice::new("GL22h", "GL22h", "GL22h"), InputChoice::new("GL24h", "GL24h", "GL24h"), InputChoice::new("GL26h", "GL26h", "GL26h"), InputChoice::new("GL28h", "GL28h", "GL28h"), InputChoice::new("GL30h", "GL30h", "GL30h"), InputChoice::new("GL32h", "GL32h", "GL32h"), InputChoice::new("GL20c", "GL20c", "GL20c"), InputChoice::new("GL22c", "GL22c", "GL22c"), InputChoice::new("GL24c", "GL24c", "GL24c"), InputChoice::new("GL26c", "GL26c", "GL26c"), InputChoice::new("GL28c", "GL28c", "GL28c"), InputChoice::new("GL30c", "GL30c", "GL30c"), InputChoice::new("GL32c", "GL32c", "GL32c"), InputChoice::new("LVL32", "LVL32", "LVL32"), InputChoice::new("CLT100", "CLT100", "CLT100"), InputChoice::new("T14", "T14", "T14"), InputChoice::new("T22", "T22", "T22"), InputChoice::new("T30", "T30", "T30")]).example_text("GL24h"),
+-    InputSpec::number("sc", "Service class", "Nutzungsklasse", UnitId::One).range(1.0, 3.0).example(1.0),
++    InputSpec::number("sc", "Service class", "Nutzungsklasse", UnitId::One).whole().range(1.0, 3.0).example(1.0),
+     InputSpec::choice("duration", "Load duration class", "Klasse der Lasteinwirkungsdauer", &[InputChoice::new("permanent", "Permanent", "Ständig"), InputChoice::new("long", "Long-term", "Lang"), InputChoice::new("medium", "Medium-term", "Mittel"), InputChoice::new("short", "Short-term", "Kurz"), InputChoice::new("instantaneous", "Instantaneous", "Sehr kurz")]).example_text("medium"),
+     InputSpec::text("durations", "Load duration classes, comma separated", "Lasteinwirkungsdauern, kommagetrennt"),
+     InputSpec::choice("situation", "Design situation", "Bemessungssituation", &[InputChoice::new("persistent", "Persistent and transient", "Ständig und vorübergehend"), InputChoice::new("accidental", "Accidental", "Außergewöhnlich"), InputChoice::new("fire", "Fire", "Brand")]).example_text("persistent"),
+@@ -49,7 +49,7 @@
+     InputSpec::number("f_c90", "Compressive force F_c,90,d perpendicular to the grain", "Querdruckkraft F_c,90,d", UnitId::Newton),
+     InputSpec::choice("support", "Support type", "Auflagerart", &[InputChoice::new("discrete", "Discrete support", "Punktuelle Lagerung"), InputChoice::new("continuous", "Continuous support", "Durchlaufende Lagerung")]).example_text("discrete"),
+     InputSpec::number("hole_d", "Hole diameter", "Lochdurchmesser", UnitId::Millimetre),
+-    InputSpec::number("hole_count", "Number of holes in the section", "Anzahl Löcher im Querschnitt", UnitId::One),
++    InputSpec::number("hole_count", "Number of holes in the section", "Anzahl Löcher im Querschnitt", UnitId::One).whole(),
+     InputSpec::choice("members", "Member material", "Bauteilwerkstoff", &[InputChoice::new("timber", "Timber", "Holz"), InputChoice::new("steel", "Steel", "Stahl")]).example_text("timber"),
+     InputSpec::number("spacing_m", "Member spacing", "Bauteilabstand", UnitId::Metre),
+     InputSpec::choice("load_case", "Load case", "Lastfall", &[InputChoice::new("udl_ss", "UDL, simply supported", "Gleichlast, Einfeldträger"), InputChoice::new("udl", "Uniform load", "Gleichlast"), InputChoice::new("point_mid", "Point load at midspan", "Einzellast in Feldmitte"), InputChoice::new("cantilever_udl", "Cantilever, UDL", "Kragarm, Gleichlast"), InputChoice::new("cantilever_point", "Cantilever, point load", "Kragarm, Einzellast"), InputChoice::new("two_span_udl", "Two spans, UDL (moment line)", "Zweifeldträger, Gleichlast (Momentenlinie)"), InputChoice::new("two_span_point", "Two spans, point load at midspan (moment line)", "Zweifeldträger, Einzellast in Feldmitte (Momentenlinie)")]).example_text("udl_ss"),
+@@ -91,7 +91,7 @@
+     InputSpec::number("tau_h", "Horizontal shear stress τ_h", "Horizontalschubspannung τ_h", UnitId::NewtonPerSquareMillimetre),
+     InputSpec::number("mu", "Friction coefficient μ", "Reibungsbeiwert μ", UnitId::One).example(0.3),
+     InputSpec::number("f_v_rk", "Characteristic load-carrying capacity F_v,Rk", "Charakteristische Tragfähigkeit F_v,Rk", UnitId::Newton),
+-    InputSpec::number("n", "Number of fasteners", "Anzahl Verbindungsmittel", UnitId::One),
++    InputSpec::number("n", "Number of fasteners", "Anzahl Verbindungsmittel", UnitId::One).whole(),
+     InputSpec::number("f_ed", "Design force F_Ed", "Bemessungskraft F_Ed", UnitId::Newton),
+     InputSpec::number("d", "Fastener diameter d", "Durchmesser d des Verbindungsmittels", UnitId::Millimetre),
+     InputSpec::number("rho_k1", "Characteristic density ρ_k of member 1", "Charakteristische Rohdichte ρ_k Bauteil 1", UnitId::KilogramPerCubicMetre),
+@@ -167,7 +167,7 @@
+     InputSpec::number("f_fi_d", "Design capacity in fire F_fi,d", "Bemessungstragfähigkeit im Brandfall F_fi,d", UnitId::Newton),
+     InputSpec::number("a_required", "Required distance", "Erforderlicher Abstand", UnitId::Millimetre),
+     InputSpec::number("a_provided", "Provided distance", "Vorhandener Abstand", UnitId::Millimetre),
+-    InputSpec::number("n_layers", "Number of layers", "Anzahl Lagen", UnitId::One),
++    InputSpec::number("n_layers", "Number of layers", "Anzahl Lagen", UnitId::One).whole(),
+     InputSpec::number("h1", "Height or thickness h₁ of part or layer 1", "Höhe oder Dicke h₁ von Teil oder Lage 1", UnitId::Millimetre),
+     InputSpec::number("a1", "Area A₁ of part 1", "Fläche A₁ von Teil 1", UnitId::SquareMillimetre).scope("T-62,T-90"),
+     InputSpec::number("a2", "Area A₂ of part 2", "Fläche A₂ von Teil 2", UnitId::SquareMillimetre).scope("T-62,T-90"),
+@@ -205,23 +205,23 @@
+     InputSpec::number("f_flange_d", "Design flange strength", "Bemessungsfestigkeit des Gurts", UnitId::NewtonPerSquareMillimetre),
+     InputSpec::number("outstand", "Flange outstand", "Gurtüberstand", UnitId::Millimetre),
+     InputSpec::number("i1", "Radius of gyration i₁ of one part", "Trägheitsradius i₁ eines Einzelquerschnitts", UnitId::Millimetre).scope("T-93"),
+-    InputSpec::number("n_members", "Number of load-sharing members", "Anzahl lastverteilender Bauteile", UnitId::One).scope("T-50"),
++    InputSpec::number("n_members", "Number of load-sharing members", "Anzahl lastverteilender Bauteile", UnitId::One).whole().scope("T-50"),
+     InputSpec::number("i_tot", "Radius of gyration i of the whole column", "Trägheitsradius i des gesamten Stabes", UnitId::Millimetre),
+-    InputSpec::number("n_parts", "Number of column parts", "Anzahl Stabteile", UnitId::One),
++    InputSpec::number("n_parts", "Number of column parts", "Anzahl Stabteile", UnitId::One).whole(),
+     InputSpec::choice("joint", "Joint type", "Verbindungsart", &[InputChoice::new("nailed", "Nailed", "Genagelt"), InputChoice::new("bolted", "Bolted", "Gebolzt"), InputChoice::new("glued", "Glued", "Geklebt"), InputChoice::new("connectors", "Connectors", "Verbinder")]).example_text("nailed"),
+     InputSpec::number("f_f_rd", "Fastener capacity F_f,Rd", "Tragfähigkeit F_f,Rd des Verbindungsmittels", UnitId::Newton),
+     InputSpec::number("b_i", "Panel width b_i", "Tafelbreite b_i", UnitId::Millimetre),
+     InputSpec::number("s", "Fastener spacing s", "Verbindungsmittelabstand s", UnitId::Millimetre),
+-    InputSpec::number("n_panels", "Number of panels", "Anzahl Tafeln", UnitId::One).example(1.0),
++    InputSpec::number("n_panels", "Number of panels", "Anzahl Tafeln", UnitId::One).whole().example(1.0),
+     InputSpec::choice("method", "Racking method", "Verfahren Wandscheibe", &[InputChoice::new("A", "Method A", "Verfahren A"), InputChoice::new("B", "Method B", "Verfahren B")]).example_text("A"),
+     InputSpec::number("r_hold_down", "Hold-down capacity", "Tragfähigkeit der Zuganker", UnitId::Newton),
+     InputSpec::number("f_d", "Diaphragm force", "Scheibenkraft", UnitId::Newton),
+     InputSpec::number("l_dia", "Diaphragm length", "Scheibenlänge", UnitId::Millimetre),
+     InputSpec::number("q_v_rd", "Diaphragm shear capacity", "Scheibenschubtragfähigkeit", UnitId::NewtonPerMillimetre),
+-    InputSpec::number("n_braced", "Number of members to be braced n", "Anzahl der auszusteifenden Bauteile n", UnitId::One).example(1.0),
++    InputSpec::number("n_braced", "Number of members to be braced n", "Anzahl der auszusteifenden Bauteile n", UnitId::One).whole().example(1.0),
+     InputSpec::number("span", "Truss span", "Fachwerkspannweite", UnitId::Millimetre).scope("T-95"),
+     InputSpec::number("height", "Truss height", "Fachwerkhöhe", UnitId::Millimetre).scope("T-95"),
+-    InputSpec::number("bays", "Number of bays", "Anzahl der Felder", UnitId::One).range(2.0, 24.0).scope("T-95"),
++    InputSpec::number("bays", "Number of bays", "Anzahl der Felder", UnitId::One).whole().range(2.0, 24.0).scope("T-95"),
+     InputSpec::number("chord_b", "Chord width", "Gurtbreite", UnitId::Millimetre).scope("T-95"),
+     InputSpec::number("chord_h", "Chord depth", "Gurthöhe", UnitId::Millimetre).scope("T-95"),
+     InputSpec::number("web_b", "Web member width", "Füllstabbreite", UnitId::Millimetre).scope("T-95"),
+@@ -253,7 +253,7 @@
+     InputSpec::choice("shape", "Beam shape", "Trägerform", &[InputChoice::new("double_tapered", "Double tapered", "Satteldach"), InputChoice::new("pitched_cambered", "Pitched cambered", "Gekrümmter Satteldachträger")]).example_text("double_tapered").scope("T-32"),
+     InputSpec::number("p_d", "Design line load p_d at the apex", "Bemessungsstreckenlast p_d am First", UnitId::NewtonPerMillimetre),
+     InputSpec::number("tau_d", "Shear stress τ_d", "Schubspannung τ_d", UnitId::NewtonPerSquareMillimetre),
+-    InputSpec::number("n_rods", "Number of reinforcing rods", "Anzahl Verstärkungsstäbe", UnitId::One),
++    InputSpec::number("n_rods", "Number of reinforcing rods", "Anzahl Verstärkungsstäbe", UnitId::One).whole(),
+     InputSpec::number("r_ax_k", "Characteristic axial capacity per rod", "Charakteristische Ausziehtragfähigkeit je Stab", UnitId::Newton),
+     InputSpec::number("x", "Notch offset x", "Ausklinkungsabstand x", UnitId::Millimetre),
+     InputSpec::number("incl", "Notch inclination i", "Neigung i der Ausklinkung", UnitId::One),
+@@ -310,13 +310,13 @@
+     InputSpec::number("limit_divisor", "Deflection limit divisor l/x", "Durchbiegungsgrenze l/x", UnitId::One).example(300.0),
+     InputSpec::number("limit_fin_divisor", "Final deflection limit divisor l/x", "Enddurchbiegungsgrenze l/x", UnitId::One).example(150.0),
+     InputSpec::number("limit_net_divisor", "Net final deflection limit divisor l/x", "Nettoenddurchbiegungsgrenze l/x", UnitId::One),
+-    InputSpec::number("n_bolts", "Number of bolts", "Anzahl Bolzen", UnitId::One).example(1.0),
++    InputSpec::number("n_bolts", "Number of bolts", "Anzahl Bolzen", UnitId::One).whole().example(1.0),
+     InputSpec::number("psi_0_2", "Combination factor ψ₀ of action 2", "Kombinationsbeiwert ψ₀ der Einwirkung 2", UnitId::One),
+     InputSpec::number("psi_2_2", "Combination factor ψ₂ of action 2", "Kombinationsbeiwert ψ₂ der Einwirkung 2", UnitId::One),
+     InputSpec::number("q_v", "Vertical line load on the wall", "Vertikale Streckenlast auf die Wand", UnitId::NewtonPerMillimetre),
+     InputSpec::number("s_first", "First moment of area S_f", "Statisches Moment S_f", UnitId::CubicMillimetre),
+     InputSpec::number("s_lvl", "LVL size exponent", "LVL-Größenexponent", UnitId::One).example(0.12),
+-    InputSpec::number("shear_planes", "Number of shear planes", "Anzahl Scherfugen", UnitId::One),
++    InputSpec::number("shear_planes", "Number of shear planes", "Anzahl Scherfugen", UnitId::One).whole(),
+     InputSpec::number("t_a1", "Distance t_a1", "Abstand t_a1", UnitId::Millimetre),
+     InputSpec::number("t_a2", "Distance t_a2", "Abstand t_a2", UnitId::Millimetre),
+     InputSpec::number("t_head_side", "Head side member thickness", "Dicke des kopfseitigen Holzes", UnitId::Millimetre),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json	2026-12-23 17:34:40
+@@ -1603,6 +1603,7 @@
+       "de": "Schraubenreihen auf der nahen Seite senkrecht zur Belastung",
+       "confidence": "high",
+       "kind": "number",
++      "whole": true,
+       "unit": "1",
+       "unitId": "One",
+       "example": 2.0
+@@ -1614,6 +1615,7 @@
+       "de": "Schraubenreihen auf der gegenüberliegenden Seite senkrecht zur Belastung",
+       "confidence": "high",
+       "kind": "number",
++      "whole": true,
+       "unit": "1",
+       "unitId": "One",
+       "example": 2.0
+@@ -2775,6 +2777,7 @@
+       "key": "frp_splice_count",
+       "scope": "C98-27,C98-31",
+       "kind": "number",
++      "whole": true,
+       "en": "Number of spliced bars on that perimeter",
+       "de": "Anzahl der gestoßenen Stäbe auf der Umfangslinie",
+       "confidence": "high",
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:39
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs	2026-12-23 17:34:40
+@@ -127,8 +127,8 @@
+     InputSpec::choice("jacket_splice_location", "Splice location and bolt layout at the column base", "Stoßlage und Schraubenanordnung am Stützenfuß", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("away", "Splice away from the column base", "Stoß außerhalb des Stützenfußes"), InputChoice::new("base-confirmed", "At the base, with rows at the splice top and one-third from the bottom", "Am Fuß mit Reihen am oberen Stoßende und bei einem Drittel von unten"), InputChoice::new("base-unverified", "At the base, required row positions unconfirmed", "Am Fuß, erforderliche Reihenlagen unbestätigt")]).example_text("base-confirmed").scope("C98-17"),
+     InputSpec::number("jacket_splice_length", "Length of the lap region", "Länge des Übergreifungsbereichs", UnitId::Metre).example(0.8).scope("C98-17"),
+     InputSpec::number("jacket_length", "Length of the jacket", "Länge des Stahlmantels", UnitId::Metre).example(1.25).scope("C98-17"),
+-    InputSpec::number("jacket_bolts_near", "Bolt rows on the near face normal to loading", "Schraubenreihen auf der nahen Seite senkrecht zur Belastung", UnitId::One).example(2.0).scope("C98-17"),
+-    InputSpec::number("jacket_bolts_far", "Bolt rows on the opposite face normal to loading", "Schraubenreihen auf der gegenüberliegenden Seite senkrecht zur Belastung", UnitId::One).example(2.0).scope("C98-17"),
++    InputSpec::number("jacket_bolts_near", "Bolt rows on the near face normal to loading", "Schraubenreihen auf der nahen Seite senkrecht zur Belastung", UnitId::One).whole().example(2.0).scope("C98-17"),
++    InputSpec::number("jacket_bolts_far", "Bolt rows on the opposite face normal to loading", "Schraubenreihen auf der gegenüberliegenden Seite senkrecht zur Belastung", UnitId::One).whole().example(2.0).scope("C98-17"),
+     InputSpec::choice("frp_basis", "Qualification of the FRP and concrete resistance inputs", "Qualifikation der Faserverbund- und Betonwiderstände", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("confirmed", "Section, materials and concrete resistances confirmed", "Querschnitt, Werkstoffe und Betonwiderstände bestätigt")]).example_text("confirmed").scope("C98-18"),
+     InputSpec::choice("frp_configuration", "Section and FRP arrangement", "Querschnitt und Faserverbundanordnung", &[InputChoice::new("closed", "Rectangular, fully wrapped or properly anchored", "Rechteckig, vollständig umwickelt oder ausreichend verankert"), InputChoice::new("u", "Rectangular, U-shaped", "Rechteckig, U-förmig"), InputChoice::new("side", "Rectangular, side bonded", "Rechteckig, seitlich verklebt"), InputChoice::new("circular", "Circular column, fully wrapped", "Runde Stütze, vollständig umwickelt")]).example_text("closed").scope("C98-18"),
+     InputSpec::choice("frp_layout", "Rectangular section FRP layout", "Faserverbundanordnung am Rechteckquerschnitt", &[InputChoice::new("strips", "Strips", "Streifen"), InputChoice::new("sheet", "Continuous sheet", "Durchgehende Bahn")]).example_text("strips").scope("C98-18"),
+@@ -225,7 +225,7 @@
+     InputSpec::number("frp_splice_bar_area", "Area of each spliced bar", "Querschnitt je gestoßenem Stab", UnitId::SquareMillimetre).example(314.0).scope("C98-27,C98-31"),
+     InputSpec::number("frp_splice_strength", "Documented adjusted longitudinal steel yield strength", "Dokumentierte angepasste Streckgrenze des Längsstahls", UnitId::NewtonPerSquareMillimetre).example(450.0).scope("C98-27,C98-31"),
+     InputSpec::number("frp_splice_perimeter", "Perimeter along inside of longitudinal reinforcement", "Umfangslinie innerhalb der Längsbewehrung", UnitId::Millimetre).example(1200.0).scope("C98-27,C98-31"),
+-    InputSpec::number("frp_splice_count", "Number of spliced bars on that perimeter", "Anzahl der gestoßenen Stäbe auf der Umfangslinie", UnitId::One).example(8.0).scope("C98-27,C98-31"),
++    InputSpec::number("frp_splice_count", "Number of spliced bars on that perimeter", "Anzahl der gestoßenen Stäbe auf der Umfangslinie", UnitId::One).whole().example(8.0).scope("C98-27,C98-31"),
+     InputSpec::number("frp_splice_bar_diameter", "Largest longitudinal bar diameter", "Größter Durchmesser der Längsstäbe", UnitId::Millimetre).example(20.0).scope("C98-27,C98-31"),
+     InputSpec::number("frp_splice_cover", "Concrete cover", "Betondeckung", UnitId::Millimetre).example(30.0).scope("C98-27,C98-31"),
+     InputSpec::number("frp_splice_length", "Lap-splice length", "Länge des Bewehrungsstoßes", UnitId::Millimetre).example(500.0).scope("C98-27,C98-31"),

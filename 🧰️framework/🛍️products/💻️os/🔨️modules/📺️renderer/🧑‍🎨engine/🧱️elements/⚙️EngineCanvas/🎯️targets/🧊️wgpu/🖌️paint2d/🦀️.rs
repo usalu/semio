@@ -895,8 +895,7 @@ fn write_paint2d_transform(scene: &UiComponentSceneNode, edit: &semio_framework_
  * `{ surfaceId, layerId, shape, startX, startY, endX, endY, dither }`, all in the layer image's pixels; the editor reads
  * brush, colour, tolerance, target and selection from its session.
  *
- * Every edit carries the id of its gesture, as `gesture` on a `paintStroke` and as `press` otherwise, which the guest's
- * press ledger names.
+ * Every edit carries one `press` identifier through streaming, commit and abort.
  *
  * @see `🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx` — `pick`/`up`/`move` */
 fn write_paint2d_edit(scene: &UiComponentSceneNode, edit: &semio_framework_surface::paint::PaintEditCommand, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
@@ -981,7 +980,7 @@ fn write_paint2d_edit(scene: &UiComponentSceneNode, edit: &semio_framework_surfa
                 }
             }
         }
-        builder.string(Some(press), &edit.press)?;
+        builder.string(Some("press"), &edit.press)?;
         builder.end_container()
     })?;
     batch.publish()?;

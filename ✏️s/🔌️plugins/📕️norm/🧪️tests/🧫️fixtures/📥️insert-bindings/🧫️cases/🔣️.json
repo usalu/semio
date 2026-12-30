@@ -218,6 +218,19 @@
     },
     {
       "family": "🌍️en1997",
+      "path": "footings[].loadCases[].variableActions",
+      "kind": "insert-variable-action",
+      "selectors": [
+        "footingId",
+        "loadCaseId"
+      ],
+      "index": "index",
+      "item": "variableAction",
+      "source": "🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
+      "schema": "🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕️insert-variable-action/🧬️schema/🔣️.json"
+    },
+    {
+      "family": "🌍️en1997",
       "path": "investigations",
       "kind": "insert-ground-investigation",
       "selectors": [],
@@ -311,6 +324,30 @@
       "item": "testProfile",
       "source": "🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
       "schema": "🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕️insert-test-profile/🧬️schema/🔣️.json"
+    },
+    {
+      "family": "🌍️en1997",
+      "path": "piles[].variableActions",
+      "kind": "insert-pile-action",
+      "selectors": [
+        "pileId"
+      ],
+      "index": "index",
+      "item": "pileAction",
+      "source": "🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
+      "schema": "🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕️insert-pile-action/🧬️schema/🔣️.json"
+    },
+    {
+      "family": "🌍️en1997",
+      "path": "upliftCases[].variableActions",
+      "kind": "insert-uplift-action",
+      "selectors": [
+        "upliftCaseId"
+      ],
+      "index": "index",
+      "item": "upliftAction",
+      "source": "🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
+      "schema": "🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕️insert-uplift-action/🧬️schema/🔣️.json"
     },
     {
       "family": "🌍️en1997",

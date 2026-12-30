@@ -1,0 +1,15 @@
+# Indexed archive sidecar lookup
+
+The retained archive owner now exposes the existing paid package-index probe to an immutable normalized key without copying archive paths or scanning all entries. Each lookup checks the original source, archive ordinal, epoch, selected snapshot and the key identity before advancing. The result distinguishes pending work from a completed missing key. Package closure returns an active probe before releasing its pages.
+
+The editor archive law covers an unfunded start, a key with identical bytes from a different owner, the present `textures/buffer.bin` ordinal, the missing `textures/missing.bin` key, and cancellation of an admitted probe. Python ZIP and JSON agree with the neutral fixture. Resource URI normalization and delivery of a resolved sidecar body into the snapshot remain separate work. The native law has not run.
+
+The 03:21 authenticated fleet comparison still saw six stale archive source files on g1-m21 and that worker declined admission. The governed local model and editor native commands were still waiting. All ten current Rust source files in this slice parsed successfully, and the scoped whitespace check passed.
+
+The archive owner now captures the selected member's directory through the original name index. The editor law elects a nested root over a deeper competing document, checks stable directory bytes and rejects a different archive ordinal. The same typed receiver supplies an encoded external URI with a query and fragment. The retained normalizer binds the exact document and buffer ordinal, verifies the typed URI identity between turns, and sends the completed immutable key through the existing index probe. It owns its scratch until paid closure, before the directory and snapshot close. The law rejects an identical typed document backed by a different owner. The external member's body is still a separate assembly step. Native Rust type and lifecycle execution remain unverified.
+
+An independent Python ZIP and URI check matched the elected root, its directory, the encoded sidecar and the exact declared byte count. The independent fast-uri check passed all 16 normalization fixture cases.
+
+The resolved member now has a capacity-checked, one-shot handoff to a controlled buffer slot. Admission checks the full original member extent before allocating. Bounded page turns copy into one reserved allocation, and the final handoff moves its vector header. The typed buffer binding is retained until the completed lookup is explicitly finished. Package cancellation closes the partial copy before freeing the URI key and selected directory.
+
+The nested fixture law now checks refusal when the resource budget is 12 bytes for a 13-byte member, refuses substitution of the typed document or buffer ordinal, and follows the exact allocation through existing buffer rows and snapshot admission. The law removes the resolved URI through its own paid move before publication. This remains a test-mounted assembly path. The syntax parser and independent fflate fixture passed, with native execution still needed.

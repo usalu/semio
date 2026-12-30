@@ -1,0 +1,20 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Checkout change log",
+ "definitions": {
+  "Policy": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "directory", "argument", "everyMilliseconds", "idleMilliseconds", "maximumBytes", "coalesced"],
+   "properties": {"version": {"const": 1}, "directory": {"type": "string"}, "argument": {"type": "string"}, "everyMilliseconds": {"type": "integer", "minimum": 1}, "idleMilliseconds": {"type": "integer", "minimum": 1}, "maximumBytes": {"type": "integer", "minimum": 1}, "coalesced": {"type": "array", "items": {"type": "string"}}}
+  },
+  "Line": {
+   "oneOf": [
+    {"type": "object", "additionalProperties": false, "required": ["log"], "properties": {"log": {"type": "string", "minLength": 1}}},
+    {"type": "object", "additionalProperties": false, "required": ["path", "rescan"], "properties": {"path": {"type": "string"}, "rescan": {"type": "boolean"}}},
+    {"type": "object", "additionalProperties": false, "required": ["everything"], "properties": {"everything": {"const": true}}},
+    {"type": "object", "additionalProperties": false, "required": ["token"], "properties": {"token": {"type": "string"}}}
+   ]
+  }
+ }
+}

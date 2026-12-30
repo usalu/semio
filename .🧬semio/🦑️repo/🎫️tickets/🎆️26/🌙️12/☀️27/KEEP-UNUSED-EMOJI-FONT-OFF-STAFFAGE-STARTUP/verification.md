@@ -1,0 +1,13 @@
+# Keep unused emoji font off Staffage startup
+
+A cold direct link to the Walking Commuter model at 390 px started the complete regular Noto Emoji face alongside the mesh. The font accounted for 477,596 encoded body bytes. The browser reported that the face loaded, while Chromium's platform-font inspection found no displayed nodes using it. In one 4× CPU / 150 ms / 200,000 B/s run, the model was visible at 6,870 ms and the font landed at 7,136 ms. The page reported 781,379 resource bytes at first model frame and 1,258,975 bytes after requests settled. An earlier preload comparison caught the same late request on opposite sides of its first-frame boundary.
+
+The palette sets an explicit Unicode range for the complete regular face. It contains 1,447 code points from the source TTF cmap, plus the missing text variation selector. The emoji variation selector was already mapped. The site keeps the same font file, family and styling. Limiting coverage keeps browsers from downloading it when trying to match an unsupported character.
+
+The independent OpenType.js verifier was red on the previous palette and now matches all 1,448 code points across 164 ranges. The Gherkin file specifies cold direct navigation and supported emoji rendering after startup. Chromium CSS interception with an equivalent cmap-only range skipped the full font. Its intercepted baseline and candidate used uncompressed CSS, so the resulting first-frame measurements are exploratory.
+
+Chromium and WebKit each passed the production CSS interception test at 390 px in English and 1,440 px in German. Before the range, each direct view made one full emoji request. With the authored range, each made zero before rendering added emoji and exactly one after. A face-rendered smile, joined astronaut, keycap and flag had byte-identical screenshot pixels in each browser and viewport.
+
+The sealed Pages build `🌐️-B9rokRYp.js` repeated all four browser and viewport checks with packaged CSS and no response interception. Baseline requests before the modeled view was ready were one per run. The candidate made zero in each case. The four supported emoji samples loaded the same exact face afterward, with identical pixels in the screenshots.
+
+Across three paired Chromium runs at 390 px, 4× CPU slowdown, 150 ms latency and 200,000 B/s, first model frame median moved from 6,452 ms to 6,078 ms. Median settled resource bodies fell from 1,259,660 bytes to 783,438 bytes. The paired build also includes linked-scene recovery and precise sharing, so the latency comparison is package-level. The font accounted for 477,596 encoded body bytes and was absent on all three candidate cold runs.

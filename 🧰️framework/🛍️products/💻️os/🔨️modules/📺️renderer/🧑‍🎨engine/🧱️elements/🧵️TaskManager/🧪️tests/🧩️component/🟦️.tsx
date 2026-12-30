@@ -1,3 +1,4 @@
+import bands from "./bands.json" with { type: "json" };
 import { fixtureOriginalWorkStock } from "@semio-tech/framework/actor/retained-turn/bootstrap/testing/fixtures";
 // #region 🧲️Header
 // 🎨️ framework/products/os/modules/renderer/engine/elements/🧵️TaskManager/component.test.tsx
@@ -379,6 +380,26 @@ describe("running tasks", () => {
     expect([onSuspend.mock.calls[0]?.[0].id, onResume.mock.calls[0]?.[0].id, onCancel.mock.calls[0]?.[0].id]).toEqual(["toolRun:wfc-2#1", "toolRun:wfc-2#2", "toolRun:wfc-2#2"]);
   });
 
+  it("keeps running tasks available when the actor table folds", () => {
+    const { container } = render(<TaskManagerWindow sources={sourcesFor(null, fixtureToolRuns())} />);
+    const view = container.querySelector("[data-semio-task-manager-window]")!;
+    expect(view.getAttribute("data-shared-border-scroll")).toBe(bands.axis);
+    expect(view.parentElement?.hasAttribute("data-shared-border-frame")).toBe(true);
+    expect(Number.parseFloat(getComputedStyle(view).rowGap || "0")).toBe(bands.gap);
+    const tasks = view.querySelector("[data-semio-task-manager-task]");
+    expect(tasks).toBeTruthy();
+    expect(tasks?.querySelector('[data-slot="task-manager-task-actions"]')?.hasAttribute("data-shared-border-wrap")).toBe(true);
+    const toggle = screen.getByRole("button", { name: bands.actorTitle });
+    expect(toggle.getAttribute("aria-expanded")).toBe(String(bands.initial));
+    toggle.focus();
+    for (const expanded of bands.toggles) {
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute("aria-expanded")).toBe(String(expanded));
+      expect(Boolean(view.querySelector("[data-semio-task-manager-empty]"))).toBe(expanded);
+      expect(document.activeElement).toBe(toggle);
+      expect(view.querySelector("[data-semio-task-manager-task]")).toBe(tasks);
+    }
+  });
   /** 📐️ A live tool run's progress line ("Matching features (3/10): 227 of 374 decisions (60 %) · 61 s") used to share one
    * unwrapping row with its controls, so in the narrow Tasks window Cancel sat outside the panel — unreachable by pointer
    * (Playwright: "element is outside of the viewport", ticket 26/09/23 U5). The controls now live in their own group

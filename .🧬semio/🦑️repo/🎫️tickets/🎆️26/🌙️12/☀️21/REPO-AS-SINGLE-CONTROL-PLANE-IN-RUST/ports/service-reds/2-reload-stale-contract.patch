@@ -1,0 +1,73 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔄️reload/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔄️reload/🟦️.ts
+@@ -87,16 +87,20 @@
+   expect(calls.at(-1)).toBe("release");
+   expect(calls.filter(call=>call==="claim-draining").length).toBeGreaterThan(3);
+  },30000);
+- test("a plan that makes no progress for the stall bound is cut by the draining host",async()=>{
+-  let wanted="";const env=environment("stall"),implementation=digestOf("old-stall"),runtime=hostEndpointsV1(implementation,env),graph=JSON.parse(readFileSync(GRAPH,"utf8"));
+-  const planner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>graph,loadSlice:async({signal}:any)=>{wanted=digestOf("new-stall");await sleep(4000);signal?.throwIfAborted();return{graph};}});
+-  const service=createHostServiceV1({runtime,implementation,ports:{planner,reload:{identify:async()=>({implementation:wanted||implementation}),replace:async()=>({started:true})}},policy:{residentCheckMilliseconds:5000,reload:reloadPolicy}});
++ test("a plan that makes no progress holds the draining host while its consumer waits and is let go when the consumer leaves",async()=>{
++  let wanted="",spawned=false;const consumer=new AbortController();const events:string[]=[],env=environment("stall"),implementation=digestOf("old-stall"),runtime=hostEndpointsV1(implementation,env),graph=JSON.parse(readFileSync(GRAPH,"utf8"));
++  const planner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>graph,loadSlice:async({signal}:any)=>{wanted=digestOf("new-stall");await new Promise<void>(done=>signal.addEventListener("abort",()=>done(),{once:true}));signal.throwIfAborted();return{graph};}});
++  const service=createHostServiceV1({runtime,implementation,ports:{planner,reload:{identify:async()=>({implementation:wanted||implementation}),replace:async()=>({started:true})}},policy:{residentCheckMilliseconds:5000,reload:reloadPolicy},log:event=>events.push(event)});
+   await service.start();
+-  const plan=requestPlanV1({root:workspace("w-stall"),implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,spawnService:async()=>{await service.start();}}).then(()=>"answered",()=>"cut"),began=Date.now();
+-  expect(await service.closed).toBe("reload");expect(Date.now()-began).toBeLessThan(3500);
++  const plan=requestPlanV1({root:workspace("w-stall"),implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,signal:consumer.signal,spawnService:async()=>{if(!spawned){spawned=true;await service.start();}}}).then(()=>"answered",()=>"cut");
++  let closed:string|undefined;void service.closed.then(reason=>{closed=String(reason);});
++  await sleep(reloadPolicy.drainStallMilliseconds*4);
++  expect(events).toContain("reload-draining");expect(closed).toBeUndefined();
++  const began=Date.now();consumer.abort();
++  expect(await service.closed).toBe("reload");expect(Date.now()-began).toBeLessThan(2000);
+   expect(await plan).toBe("cut");
+  },30000);
+- test("resident drain renews from a new worker observation while replayed detail only keeps the client connected",async()=>{
++ test("a draining host waits for a consumer through live and replayed detail and lets go when the consumer leaves",async()=>{
+   const spec=JSON.parse(readFileSync(CASES,"utf8")),model=JSON.parse(spawnSync(process.env.SEMIO_PYTHON??"python3",["-I",ORACLE,CASES],{encoding:"utf8"}).stdout).drain as Record<string,string>;
+   for(const row of spec.drain.cases){
+    let wanted="",loads=0,frames=0;const env=environment(row.name),implementation=digestOf("old-"+row.name),runtime=hostEndpointsV1(implementation,env),graph=JSON.parse(readFileSync(GRAPH,"utf8"));
+@@ -111,7 +115,7 @@
+    const service=createHostServiceV1({runtime,implementation,ports:{planner,reload:{identify:async()=>({implementation:wanted||implementation}),replace:async()=>({started:true})}},policy:{residentCheckMilliseconds:5000,reload:{...reloadPolicy,drainStallMilliseconds:spec.drain.stallMs}}});
+    try{
+     await service.start();
+-    const answer=await requestPlanV1({root:workspace("w-"+row.name),implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,spawnService:async()=>{await service.start();},
++    const answer=await requestPlanV1({root:workspace("w-"+row.name),implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,...row.consumerLeavesMs===undefined?{}:{signal:AbortSignal.timeout(row.consumerLeavesMs)},spawnService:async()=>{await service.start();},
+      onProgress:frame=>{if(frame.phase==="slice"){frames++;wanted=digestOf("new-"+row.name);}}}).then(()=>"answered",()=>"cut");
+     expect(answer,row.name).toBe(model[row.name]);
+     expect(await service.closed).toBe("reload");expect(loads).toBe(1);expect(frames).toBeGreaterThan(2);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔄️reload/🧫️cases.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔄️reload/🧫️cases.json
+@@ -3,7 +3,8 @@
+  "implementation": "old",
+  "drain": {"stallMs": 400, "cases": [
+   {"name": "drain-replayed-detail", "beatMs": 40, "durationMs": 1400, "advances": false},
+-  {"name": "drain-live-detail", "beatMs": 40, "durationMs": 1000, "advances": true}
++  {"name": "drain-live-detail", "beatMs": 40, "durationMs": 1000, "advances": true},
++  {"name": "drain-consumer-leaves", "beatMs": 40, "durationMs": 20000, "advances": false, "consumerLeavesMs": 900}
+  ]},
+  "cases": [
+   {"name": "same implementation keeps the service", "ticks": [
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔄️reload/🐍️oracle.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔄️reload/🐍️oracle.py
+@@ -30,15 +30,10 @@
+     return trace
+ 
+ spec = json.load(open(sys.argv[1], encoding="utf8"))
+-def drain(spec, case):
+-    progress = 0
+-    for tick in range(case["beatMs"], case["durationMs"], case["beatMs"]):
+-        if case["advances"]:
+-            progress = tick
+-        if tick - progress >= spec["stallMs"]:
+-            return "cut"
+-    return "answered"
++def drain(case):
++    leaves = case.get("consumerLeavesMs")
++    return "cut" if leaves is not None and leaves < case["durationMs"] else "answered"
+ 
+ results = {case["name"]: run(spec, case) for case in spec["cases"]}
+-results["drain"] = {case["name"]: drain(spec["drain"], case) for case in spec["drain"]["cases"]}
++results["drain"] = {case["name"]: drain(case) for case in spec["drain"]["cases"]}
+ print(json.dumps(results))

@@ -1,0 +1,38 @@
+[
+  {
+    "name": "natural for both",
+    "width": 1024,
+    "height": 1,
+    "baseline": 2048,
+    "requested": 3072,
+    "traced": false,
+    "same": true
+  },
+  {
+    "name": "same screen tier",
+    "width": 2050,
+    "height": 1,
+    "baseline": 2048,
+    "requested": 2048,
+    "traced": false,
+    "same": true
+  },
+  {
+    "name": "upgrade",
+    "width": 2050,
+    "height": 1,
+    "baseline": 2048,
+    "requested": 2050,
+    "traced": false,
+    "same": false
+  },
+  {
+    "name": "trace whole",
+    "width": 2050,
+    "height": 1,
+    "baseline": 2048,
+    "requested": 2050,
+    "traced": true,
+    "same": true
+  }
+]

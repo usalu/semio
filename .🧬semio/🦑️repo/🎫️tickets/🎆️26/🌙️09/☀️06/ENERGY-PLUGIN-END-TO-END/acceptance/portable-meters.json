@@ -1,0 +1,5 @@
+{
+  "html": "<div id=\"energy-simulation-live-region\"><span id=\"energy-run\">Run: 1 · Generation: 1</span><span id=\"energy-meter-heating\">Heating: 123.456 kWh</span><span id=\"energy-meter-cooling\">Cooling: 0.000 kWh</span><span id=\"energy-meter-facility\">Facility electricity: 7.008 kWh</span></div>",
+  "meters": [123456, 0, 7008],
+  "invalid": ["Heating: Pending", "Heating: 1.2 kWh", "Heating: Infinity kWh", "Heating: 9007199254741.000 kWh", "Heating: 1.234 MWh"]
+}

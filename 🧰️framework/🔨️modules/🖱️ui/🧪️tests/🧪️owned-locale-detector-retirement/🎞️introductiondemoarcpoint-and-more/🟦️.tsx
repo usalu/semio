@@ -387,11 +387,11 @@ export async function registerIntroductiondemoarcpointAndMoreTests(vitest: Tests
     it("sizes the frame from fixed width and height", () => {
       const landscape = iconShotFrameStyle(512, 256);
       expect(landscape.aspectRatio).toBe("512 / 256");
-      expect(landscape.width).toBe("100%");
+      expect(landscape.width).toBe("min(100cqw, 200cqh)");
       expect(landscape.height).toBe("auto");
       const portrait = iconShotFrameStyle(256, 512);
-      expect(portrait.width).toBe("auto");
-      expect(portrait.height).toBe("100%");
+      expect(portrait.width).toBe("min(100cqw, 50cqh)");
+      expect(portrait.height).toBe("auto");
     });
 
     it("masks ellipse shots with a rounded frame", () => {

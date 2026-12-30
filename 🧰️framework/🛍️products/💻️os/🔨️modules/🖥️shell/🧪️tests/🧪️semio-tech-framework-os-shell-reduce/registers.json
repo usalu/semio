@@ -1,0 +1,10 @@
+[
+  {"command":{"type":"setActiveTool","toolId":"draw"},"tool":"draw","windows":{},"event":"activeToolChanged"},
+  {"command":{"type":"setActiveUtility","windowId":"left","utilityId":"inspect"},"tool":"draw","windows":{"left":"inspect"},"event":"activeUtilityChanged"},
+  {"command":{"type":"setActiveUtility","windowId":"right","utilityId":"pan"},"tool":"draw","windows":{"left":"inspect","right":"pan"},"event":"activeUtilityChanged"},
+  {"command":{"type":"setActiveTool","toolId":"line"},"tool":"line","windows":{"left":"inspect","right":"pan"},"event":"activeToolChanged"},
+  {"command":{"type":"setActiveTool","toolId":"line"},"tool":"line","windows":{"left":"inspect","right":"pan"},"event":null},
+  {"command":{"type":"setActiveUtility","windowId":"right","utilityId":null},"tool":"line","windows":{"left":"inspect","right":null},"event":"activeUtilityChanged"},
+  {"command":{"type":"setActiveTool","toolId":null},"tool":null,"windows":{"left":"inspect","right":null},"event":"activeToolChanged"},
+  {"command":{"type":"setActiveUtility","windowId":"left","utilityId":null},"tool":null,"windows":{"left":null,"right":null},"event":"activeUtilityChanged"}
+]

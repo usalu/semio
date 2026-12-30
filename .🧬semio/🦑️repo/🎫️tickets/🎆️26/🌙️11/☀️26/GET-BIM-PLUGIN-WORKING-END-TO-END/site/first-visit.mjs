@@ -16,7 +16,7 @@ for (let run = 1; run <= Number(visits); run += 1) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, locale: "en-GB" }), page = await context.newPage();
   const look = async (name) => {
     await page.locator("[data-semio-os-ready]").first().waitFor({ state: "attached", timeout: 120000 }); await page.waitForTimeout(9000);
-    const window = await page.locator(`[data-surface-id^="window:"][data-surface-id$='"bim-edit-world"]']`).first().boundingBox();
+    const window = await page.locator('[data-surface-id="window:bim-edit-world"]').first().boundingBox();
     if (!window) throw new Error("there is no 3D window");
     const found = measure(await page.screenshot({ path: join(folder, `${name}.png`) }), [window.x, window.y, window.width, window.height]);
     console.log(`${name}: model ${(found.share * 100).toFixed(1)} % at ${found.box?.map((value) => value.toFixed(2)).join(" ")}`);

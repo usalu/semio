@@ -1,0 +1,80 @@
+{
+  "title": "Staffage smooth route geometry",
+  "emoji": "〰️",
+  "status": "closed",
+  "description": "Implement shared smooth movement geometry with arc-length sampling for Staffage 2D, 3D and SVG.",
+  "summary": "Prevented route overshoot with bounded monotone cubic geometry, reused cached route geometry during frames, and verified eight focused movement tests.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 00:52:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "prompt": "Implement shared smooth movement geometry with arc-length sampling for Staffage 2D, 3D and SVG."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 00:58:12",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "summary": "Implemented shared smooth arc-length route sampling and plan path visualization; movement suite passes seven cases including Three.js comparison and 3D parity. Repo test and typecheck infrastructure blockers reported.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🚶️movement/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚶️movement/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚶️movement/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-SMOOTH-ROUTE-GEOMETRY/📝️geometry.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 01:11:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Prevent ground-bound overshoot and avoid recreating route geometry on recurring frames."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:13:22",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Prevented route overshoot with bounded monotone cubic geometry, reused cached route geometry during frames, and verified eight focused movement tests.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🚶️movement/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚶️movement/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚶️movement/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-SMOOTH-ROUTE-GEOMETRY/📝️geometry.md"
+        }
+      ]
+    }
+  ]
+}

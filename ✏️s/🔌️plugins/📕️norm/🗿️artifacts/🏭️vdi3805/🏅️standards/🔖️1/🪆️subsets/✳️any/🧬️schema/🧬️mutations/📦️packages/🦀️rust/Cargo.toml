@@ -41,7 +41,7 @@ semio-s-artifact-norm-vdi3805-model = { workspace = true }
 semio-s-artifact-norm-vdi3805-mut-file = { workspace = true }
 semio-s-artifact-norm-vdi3805-mut-geometry = { workspace = true }
 semio-s-artifact-norm-vdi3805-mut-products = { workspace = true }
-semio-s-plugin-norm-app-surface = { workspace = true }
+semio-s-plugin-norm-app-surface-live-core = { path = "../../../../../../../../../../📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust" }
 
 [features]
 test-support = ["dep:serde", "semio-s-artifact-norm-vdi3805-diff/test-support", "semio-s-artifact-norm-vdi3805-model/test-support", "semio-s-artifact-norm-vdi3805-mut-file/test-support", "semio-s-artifact-norm-vdi3805-mut-geometry/test-support", "semio-s-artifact-norm-vdi3805-mut-products/test-support"]
@@ -55,3 +55,4 @@ semio-s-plugin-norm-app-surface = { workspace = true, features = ["compliance-te
 semio-s-mutation-vectors = { workspace = true }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 serde = { workspace = true }
+serde_json = { workspace = true }

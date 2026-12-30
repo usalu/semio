@@ -8,6 +8,9 @@ use semio_framework_value::RetainedAllocationEffect;
 pub trait ScalarLeafSpec<L,M>:ScalarRowPath{
  const INVALID_REFERENCE:protocol::RetainedDiagnosticSpec=Self::INVALID;
  const INVALID:RetainedDiagnosticSpec;
+ const REFERENCED:RetainedDiagnosticSpec=Self::INVALID;
+ const INVALID_CONTEXT:RetainedDiagnosticSpec=Self::INVALID;
+ const DUPLICATE:RetainedDiagnosticSpec=Self::INVALID;
  const UNCHANGED:RetainedDiagnosticSpec;
  const MISSING:RetainedDiagnosticSpec;
  fn input(payload:RetainedCloneRef<'_,L>)->RetainedCloneRef<'_,Self::Scalar>;
@@ -19,7 +22,7 @@ pub trait ScalarLeafSpec<L,M>:ScalarRowPath{
 
 /// 🧭️ Scalar recipe policy keeps its copied inverse type while sharing the diagnostic and factory owner.
 pub struct ScalarSpec<S>(std::marker::PhantomData<fn()->S>);
-impl<L,M,S:ScalarLeafSpec<L,M>> RowLeafSpec<L,M> for ScalarSpec<S>{type Input=S::Scalar;type Inverse=S::Scalar;type Core=ScalarRowPreparation<S>;const INVALID:RetainedDiagnosticSpec=S::INVALID;const INVALID_REFERENCE:RetainedDiagnosticSpec=S::INVALID_REFERENCE;const UNCHANGED:RetainedDiagnosticSpec=S::UNCHANGED;const MISSING:RetainedDiagnosticSpec=S::MISSING;fn input(p:RetainedCloneRef<'_,L>)->RetainedCloneRef<'_,Self::Input>{S::input(p)}fn key(p:RetainedCloneRef<'_,L>)->Option<RetainedCloneRef<'_,u32>>{Some(S::key(p))}fn inverse(p:RetainedCloneRef<'_,L>,v:Self::Inverse)->M{S::inverse(p,v)}fn diagnostic_targets(p:RetainedCloneRef<'_,L>,o:ScalarOutcome)->Result<[protocol::RetainedDiagnosticTarget<'_>;1],ValueError>{Ok([protocol::RetainedDiagnosticTarget::Unsigned(if o==ScalarOutcome::InvalidReference{S::reference_target(p)}else{S::key(p)})])}}
+impl<L,M,S:ScalarLeafSpec<L,M>> RowLeafSpec<L,M> for ScalarSpec<S>{type Input=S::Scalar;type Inverse=S::Scalar;type Core=ScalarRowPreparation<S>;const INVALID:RetainedDiagnosticSpec=S::INVALID;const REFERENCED:RetainedDiagnosticSpec=S::REFERENCED;const INVALID_CONTEXT:RetainedDiagnosticSpec=S::INVALID_CONTEXT;const DUPLICATE:RetainedDiagnosticSpec=S::DUPLICATE;const INVALID_REFERENCE:RetainedDiagnosticSpec=S::INVALID_REFERENCE;const UNCHANGED:RetainedDiagnosticSpec=S::UNCHANGED;const MISSING:RetainedDiagnosticSpec=S::MISSING;fn input(p:RetainedCloneRef<'_,L>)->RetainedCloneRef<'_,Self::Input>{S::input(p)}fn key(p:RetainedCloneRef<'_,L>)->Option<RetainedCloneRef<'_,u32>>{Some(S::key(p))}fn inverse(p:RetainedCloneRef<'_,L>,v:Self::Inverse)->M{S::inverse(p,v)}fn diagnostic_targets(p:RetainedCloneRef<'_,L>,o:ScalarOutcome)->Result<[protocol::RetainedDiagnosticTarget<'_>;1],ValueError>{Ok([protocol::RetainedDiagnosticTarget::Unsigned(if o==ScalarOutcome::InvalidReference{S::reference_target(p)}else{S::key(p)})])}}
 pub type ScalarLeafPreparation<L,M,S>=RowLeafPreparation<L,M,ScalarSpec<S>>;
 impl<S:ScalarRowPath> RowFieldPreparation for ScalarRowPreparation<S>{
  type Input=S::Scalar;type Inverse=S::Scalar;

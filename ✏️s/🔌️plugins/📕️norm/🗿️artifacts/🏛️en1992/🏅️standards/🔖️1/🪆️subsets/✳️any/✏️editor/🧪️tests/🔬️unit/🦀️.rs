@@ -68,11 +68,31 @@ pub(crate) mod context {
     pub async fn render(app: &mut NormApp, body_key: &str) -> String {
         semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
     }
+
+    /// ⏳️ Whether `rendered` shows the state of an evaluation that is still running.
+    pub fn is_pending(rendered: &str) -> bool {
+        rendered.contains("norm-checks.summary.pending") || rendered.contains("Evaluating…") || rendered.contains("Berechnung läuft…")
+    }
+
+    /// 🔁️ Repaints `body_key` the way the host does until its live evaluation has settled: the first paint of a heavy document may show the pending state.
+    pub async fn render_settled(app: &mut NormApp, body_key: &str) -> String {
+        let mut rendered = render(app, body_key).await;
+        for _ in 0..600 {
+            if !is_pending(&rendered) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            rendered = render(app, body_key).await;
+        }
+        assert!(!is_pending(&rendered), "the evaluation settles: {rendered}");
+        rendered
+    }
 }
 
 use crate::*;
 use semio_plugin::PluginApp;
 use semio_s_artifact_norm_en1992_editor::commands::selected_check;
+use semio_s_artifact_norm_en1992_editor::commands::apply_remedy;
 use semio_s_artifact_norm_en1992_editor::commands::set_field;
 use semio_s_artifact_norm_en1992_editor::modes::edit::windows::standard::standard;
 use semio_s_artifact_norm_en1992_editor::modes::edit::windows::diagrams;
@@ -209,8 +229,7 @@ fn outliner_selection_declares_the_same_results_target_as_publication() {
 async fn selected_check_id_is_a_config_only_edit() {
     let mut app = context::app_with_registry().await;
     let before = app.snapshot().expect("projection");
-    let result = context::dispatch(&mut app, En1992Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
-    assert!(result.mutations.is_empty(), "a Results-window-config-only command must emit no document operations");
+    context::dispatch(&mut app, En1992Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
     assert_eq!(before, app.snapshot().expect("projection"), "a Results-window-config-only command must never mutate the document");
     context::close(&mut app);
 }
@@ -220,8 +239,9 @@ async fn selected_check_id_is_a_config_only_edit() {
 #[semio_framework_async_macros::async_test]
 async fn view_actions_never_emit_artifact_mutations_under_the_real_registry() {
     let mut app = context::app_with_registry().await;
-    let result = context::dispatch(&mut app, En1992Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
-    assert!(result.mutations.is_empty());
+    let before = app.snapshot().expect("projection");
+    context::dispatch(&mut app, En1992Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
+    assert_eq!(app.snapshot().expect("projection"), before, "a view action never edits the document");
     context::close(&mut app);
 }
 
@@ -236,6 +256,41 @@ async fn undo_redo_round_trips_through_the_wrapper() {
     assert_eq!(app.snapshot().expect("projection"), base);
     semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "redo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     assert_eq!(app.snapshot().expect("projection"), edited);
+    context::close(&mut app);
+}
+
+/// 🩹️ The remedy cycle of the hosted acceptance (`🛣️browser-routes` → `remedy`): on the failing anchor of the under-reinforced fixture one `applyRemedy` writes embedment, edge distance and steel area together, clears the interaction check, and one undo restores the failing document exactly.
+#[semio_framework_async_macros::async_test]
+async fn apply_remedy_clears_the_failing_anchor_interaction_in_one_undoable_edit() {
+    use semio_s_plugin_norm_compliance::{CheckResult, CheckStatus};
+    const CHECK: &str = "en1992-4.interaction.anc-1";
+    let checked = |document: &En1992Snapshot| -> CheckResult { semio_s_artifact_norm_en1992_inferences::evaluate(document).checks.into_iter().find(|check| check.id == CHECK).expect(CHECK) };
+    let mut app = context::app_with_registry().await;
+    for (path, value) in [("anchors[id=anc-1].hEf", "0.05"), ("anchors[id=anc-1].headDiameter", "0.03"), ("anchors[id=anc-1].actions[id=Q-office].nK", "35000"), ("anchors[id=anc-1].actions[id=Q-office].vK", "15000")] {
+        let before = app.snapshot().expect("projection");
+        context::dispatch(&mut app, En1992Command::SetField(set_field::SetField { path: path.into(), value_json: value.into() })).await;
+        assert_ne!(app.snapshot().expect("projection"), before, "{path} moves the document");
+    }
+    let failing = app.snapshot().expect("projection");
+    assert_eq!(failing.anchors, En1992Snapshot::failing_under_reinforced().anchors);
+    let before = checked(&failing);
+    assert_eq!(before.status, CheckStatus::Fail);
+    assert!(before.utilization > 1.0);
+    let remedy_index = before.remedies.iter().position(|remedy| remedy.applicable).expect("an applicable remedy");
+    let action = &before.remedies[remedy_index].action;
+    assert!(action.en.contains("anchor anc-1") && action.en.contains("written together"), "{}", action.en);
+    assert!(action.de.contains("Dübel anc-1") && action.de.contains("gemeinsam"), "{}", action.de);
+    context::dispatch(&mut app, En1992Command::ApplyRemedy(apply_remedy::ApplyRemedy { check_id: CHECK.into(), remedy_index: remedy_index as u32 })).await;
+    let fixed = app.snapshot().expect("projection");
+    let (was, now) = (&failing.anchors[0], &fixed.anchors[0]);
+    assert!(now.h_ef > was.h_ef && now.c1 > was.c1 && now.a_s > was.a_s, "all three fields are written: {now:?}");
+    let after = checked(&fixed);
+    assert_ne!(after.status, CheckStatus::Fail);
+    assert!(after.utilization <= 1.0, "{}", after.utilization);
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    let undone = app.snapshot().expect("projection");
+    assert_eq!(undone, failing);
+    assert_eq!(checked(&undone).utilization, before.utilization);
     context::close(&mut app);
 }
 
@@ -261,10 +316,8 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let edited = app.snapshot().expect("projection");
     let expected = semio_s_plugin_norm_compliance::incremental_evaluation::owned::<En1992Family>(&edited, semio_s_artifact_norm_en1992_inferences::evaluate(&edited));
     assert_eq!(*<En1992Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited, &live()), expected, "the retained session equals the full fold filed under its owners");
-    use semio_s_plugin_norm_compliance::CheckStatus;
-    let applicable = |check: &semio_s_plugin_norm_compliance::CheckResult| check.status != CheckStatus::NotApplicable;
-    let worst = expected.checks.iter().enumerate().min_by(|(i, a), (j, b)| applicable(b).cmp(&applicable(a)).then(b.utilization.total_cmp(&a.utilization)).then(i.cmp(j))).map(|(_, check)| check).expect("the edited document still has checks");
-    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    let worst = semio_s_plugin_norm_compliance::governing_check(&expected.checks).expect("the edited document still has checks");
+    let rendered = context::render_settled(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
     let escaped = worst.title.en.replace('\\', "\\\\").replace('"', "\\\"");
     assert!(rendered.contains(&escaped), "the checks window shows the edited report: {rendered}");

@@ -225,8 +225,8 @@ fn scan_segments(rings: &[Vec<[f64; 2]>], theta: f64, spacing: f64) -> Vec<([f64
     let (lo, hi) = turned.iter().flatten().fold((f64::MAX, f64::MIN), |(l, h), p| (l.min(p[1]), h.max(p[1])));
     let mut out = Vec::new();
     if !(hi > lo) || spacing <= 0.0 { return out; }
-    let first = (lo / spacing).floor() as i64 + 1;
-    for k in first..=((hi / spacing).ceil() as i64).min(first + 400) {
+    let first = ((lo / spacing).floor() as i64).saturating_add(1);
+    for k in first..=((hi / spacing).ceil() as i64).min(first.saturating_add(400)) {
         let y = k as f64 * spacing;
         let mut xs: Vec<f64> = turned.iter().flat_map(|r| (0..r.len()).filter_map(move |i| {
             let (a, b) = (r[i], r[(i + 1) % r.len()]);

@@ -17,6 +17,39 @@
     "weatherLink": {
       "$ref": "#/$defs/EnergyLinkSlotDelta",
       "x-semio-state": "artifact"
+    },
+    "portableWeather": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "detached"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "capture"
+          ],
+          "properties": {
+            "kind": {
+              "const": "attached"
+            },
+            "capture": {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/snapshot/portable-weather/schema.json"
+            }
+          }
+        }
+      ],
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {
@@ -6281,6 +6314,12 @@
         },
         "air_loops": {
           "$ref": "#/$defs/ModelAirLoopRows"
+        },
+        "air_system_designs": {
+          "type": "array",
+          "items": {
+            "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/model.json#/$defs/AirSystemDesign"
+          }
         },
         "plant_loops": {
           "$ref": "#/$defs/PlantLoopConfigRows"

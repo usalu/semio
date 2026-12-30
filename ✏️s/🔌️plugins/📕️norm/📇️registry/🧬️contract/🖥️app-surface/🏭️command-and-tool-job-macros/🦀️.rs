@@ -33,6 +33,7 @@ macro_rules! norm_command_from_action {
         fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<semio_plugin::Fault>) -> Result<$command, semio_plugin::Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
             let args = args.as_ref();
+            let refused = |message: String| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.editor.invalid-position"), message);
             match action {
                 "setSelectedCheckId" => Ok($command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: $crate::selected_check_id_arg(args) })),
                 "setField" => Ok($command::SetField(set_field::SetField {
@@ -41,7 +42,7 @@ macro_rules! norm_command_from_action {
                 })),
                 "insertItem" => Ok($command::InsertItem(insert_item::InsertItem {
                     path: $crate::path_arg(args),
-                    index: $crate::index_arg(args, "index") as u32,
+                    index: $crate::index_arg(args, "index").map_err(refused)?,
                     value_json: {
                         let raw = $crate::value_arg_json(args);
                         if raw == "null" { None } else { Some(raw) }
@@ -49,11 +50,11 @@ macro_rules! norm_command_from_action {
                 })),
                 "removeItem" => Ok($command::RemoveItem(remove_item::RemoveItem {
                     path: $crate::path_arg(args),
-                    index: $crate::index_arg(args, "index") as u32,
+                    index: $crate::index_arg(args, "index").map_err(refused)?,
                 })),
                 "applyRemedy" => Ok($command::ApplyRemedy(apply_remedy::ApplyRemedy {
                     check_id: $crate::check_id_arg(args),
-                    remedy_index: $crate::index_arg(args, "remedyIndex") as u32,
+                    remedy_index: $crate::index_arg(args, "remedyIndex").map_err(refused)?,
                 })),
                 other => Err(semio_plugin::Fault::new(
                     semio_plugin::FaultOrigin::App,
@@ -74,6 +75,7 @@ macro_rules! norm_command_from_action {
         fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<semio_plugin::Fault>) -> Result<$command, semio_plugin::Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
             let args = args.as_ref();
+            let refused = |message: String| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.editor.invalid-position"), message);
             match action {
                 "setSelectedCheckId" => Ok($command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: $crate::selected_check_id_arg(args) })),
                 "setField" => Ok($command::SetField(set_field::SetField {
@@ -82,7 +84,7 @@ macro_rules! norm_command_from_action {
                 })),
                 "insertItem" => Ok($command::InsertItem(insert_item::InsertItem {
                     path: $crate::path_arg(args),
-                    index: $crate::index_arg(args, "index") as u32,
+                    index: $crate::index_arg(args, "index").map_err(refused)?,
                     value_json: {
                         let raw = $crate::value_arg_json(args);
                         if raw == "null" { None } else { Some(raw) }
@@ -90,11 +92,11 @@ macro_rules! norm_command_from_action {
                 })),
                 "removeItem" => Ok($command::RemoveItem(remove_item::RemoveItem {
                     path: $crate::path_arg(args),
-                    index: $crate::index_arg(args, "index") as u32,
+                    index: $crate::index_arg(args, "index").map_err(refused)?,
                 })),
                 "applyRemedy" => Ok($command::ApplyRemedy(apply_remedy::ApplyRemedy {
                     check_id: $crate::check_id_arg(args),
-                    remedy_index: $crate::index_arg(args, "remedyIndex") as u32,
+                    remedy_index: $crate::index_arg(args, "remedyIndex").map_err(refused)?,
                 })),
                 "exportInputs" => Ok($command::ExportInputs(export_inputs::ExportInputs { format: $crate::text_arg(args, "format") })),
                 "exportReport" => Ok($command::ExportReport(export_report::ExportReport { format: $crate::text_arg(args, "format"), locale: $crate::text_arg(args, "locale") })),
@@ -110,16 +112,13 @@ macro_rules! norm_command_from_action {
                 }
                 "previewRemedy" => Ok($command::PreviewRemedy(preview_remedy::PreviewRemedy {
                     check_id: $crate::check_id_arg(args),
-                    remedy_index: $crate::index_arg(args, "remedyIndex") as u32,
-                    option_index: $crate::index_arg(args, "optionIndex") as u32,
+                    remedy_index: $crate::index_arg(args, "remedyIndex").map_err(refused)?,
+                    option_index: $crate::index_arg(args, "optionIndex").map_err(refused)?,
                     insert_json: $crate::insert_json_arg(args, "insertSpec"),
                 })),
                 "clearPreview" => Ok($command::ClearPreview(clear_preview::ClearPreview {})),
                 "cancelEvaluation" => Ok($command::CancelEvaluation(cancel_evaluation::CancelEvaluation {})),
-                "evaluateUnits" => Ok($command::EvaluateUnits(evaluate_units::EvaluateUnits {
-                    units_json: args.and_then(|value| value.get("units")).filter(|units| !units.is_null()).map(semio_framework_pack_json::to_json_string),
-                    reason: args.and_then(|value| value.get("reason")).and_then(semio_framework_value::DslValue::as_str).unwrap_or("manual").to_string(),
-                })),
+                "evaluateUnits" => Ok($command::EvaluateUnits($crate::EvaluateUnitsArguments::from_action(args)?)),
                 "viewportAct" => Ok($command::ViewportAct(viewport_act::ViewportAct {
                     action: args.and_then(|value| value.get("action")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string(),
                     text: args.and_then(|value| value.get("text")).and_then(semio_framework_value::DslValue::as_str).map(str::to_string),
@@ -135,7 +134,7 @@ macro_rules! norm_command_from_action {
                 })),
                 "pasteEntities" => Ok($command::PasteEntities(paste_entities::PasteEntities {
                     clip_json: args.and_then(|value| value.get("clip")).map(semio_framework_pack_json::to_json_string).unwrap_or_default(),
-                    at: args.and_then(|value| value.get("at")).and_then(semio_framework_value::DslValue::as_f64).map(|at| at as u32),
+                    at: $crate::position_arg(args, "at").map_err(refused)?,
                 })),
                 "deleteEntities" => Ok($command::DeleteEntities(delete_entities::DeleteEntities {
                     collection: args.and_then(|value| value.get("collection")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string(),
@@ -144,7 +143,7 @@ macro_rules! norm_command_from_action {
                 "moveEntity" => Ok($command::MoveEntity(move_entity::MoveEntity {
                     path: args.and_then(|value| value.get("path")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string(),
                     id: args.and_then(|value| value.get("id")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string(),
-                    to: args.and_then(|value| value.get("to")).and_then(semio_framework_value::DslValue::as_f64).map(|to| to as u32),
+                    to: $crate::position_arg(args, "to").map_err(refused)?,
                     over: args.and_then(|value| value.get("over")).and_then(semio_framework_value::DslValue::as_str).map(str::to_string),
                     step: args.and_then(|value| value.get("step")).and_then(semio_framework_value::DslValue::as_f64),
                 })),
@@ -153,7 +152,7 @@ macro_rules! norm_command_from_action {
                     Some((action, direction)) => Ok($command::ViewportAct(viewport_act::ViewportAct { action: action.to_string(), text: None, number: Some(direction) })),
                     None => match $crate::host_entity_call(other, &$crate::host_context()) {
                         Some(Ok((tool, tool_args))) => Self::command_from_action(tool, &mut Some(tool_args), original_fault),
-                        Some(Err(message)) => Err(semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.host-route"), message)),
+                        Some(Err(message)) => Err(semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.view.host-route"), message)),
                         None => Err(semio_plugin::Fault::new(
                             semio_plugin::FaultOrigin::App,
                             semio_plugin::FaultCode::new("norm.editor.unhandled-action"),
@@ -175,6 +174,7 @@ macro_rules! norm_command_from_action {
         fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<semio_plugin::Fault>) -> Result<$command, semio_plugin::Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
             let args = args.as_ref();
+            let refused = |message: String| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.editor.invalid-position"), message);
             match action {
                 "setSelectedCheckId" => Ok($command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: $crate::selected_check_id_arg(args) })),
                 "setField" => Ok($command::SetField(set_field::SetField {
@@ -183,7 +183,7 @@ macro_rules! norm_command_from_action {
                 })),
                 "insertItem" => Ok($command::InsertItem(insert_item::InsertItem {
                     path: $crate::path_arg(args),
-                    index: $crate::index_arg(args, "index") as u32,
+                    index: $crate::index_arg(args, "index").map_err(refused)?,
                     value_json: {
                         let raw = $crate::value_arg_json(args);
                         if raw == "null" { None } else { Some(raw) }
@@ -191,11 +191,11 @@ macro_rules! norm_command_from_action {
                 })),
                 "removeItem" => Ok($command::RemoveItem(remove_item::RemoveItem {
                     path: $crate::path_arg(args),
-                    index: $crate::index_arg(args, "index") as u32,
+                    index: $crate::index_arg(args, "index").map_err(refused)?,
                 })),
                 "applyRemedy" => Ok($command::ApplyRemedy(apply_remedy::ApplyRemedy {
                     check_id: $crate::check_id_arg(args),
-                    remedy_index: $crate::index_arg(args, "remedyIndex") as u32,
+                    remedy_index: $crate::index_arg(args, "remedyIndex").map_err(refused)?,
                 })),
                 other => Err(semio_plugin::Fault::new(
                     semio_plugin::FaultOrigin::App,

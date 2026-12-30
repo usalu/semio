@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-framework-replication-mutation-messages-tests",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919472157,
+ "digest": "a83b680be65cd7cc",
+ "firstError": {
+  "target": "lib:semio_framework_replication_mutation_messages_tests",
+  "message": "couldn't find file `🔨️modules/📡️replication/🎮️mutation/📨️messages/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../w_message_publication_tests/../../../📤️publication/🧪️tests/🦀️.rs`",
+  "file": "🔨️modules/📡️replication/🎮️mutation/📨️messages/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 14
+ }
+}

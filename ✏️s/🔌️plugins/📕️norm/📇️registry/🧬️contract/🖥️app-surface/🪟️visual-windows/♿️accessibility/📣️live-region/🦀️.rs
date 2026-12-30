@@ -35,7 +35,7 @@ pub struct Announcement {
 pub struct Utilisation {
     pub id: String,
     pub name: LocalizedCopy,
-    pub ratio: f64,
+    pub ratio: Option<f64>,
     pub status: CheckStatus,
 }
 
@@ -47,6 +47,9 @@ pub fn utilisations(scene: &StructuralScene) -> Vec<Utilisation> {
 }
 
 fn percent(ratio: f64, de: bool) -> String {
+    if ratio > semio_s_plugin_norm_compliance::SPOKEN_UTILISATION_MAX {
+        return "> 9999 %".to_owned();
+    }
     format!("{} %", number(ratio * 100.0, de, 0))
 }
 
@@ -58,9 +61,9 @@ fn words(status: CheckStatus) -> LocalizedCopy {
 pub fn announce_evaluation(results: &[Utilisation]) -> Announcement {
     let failing = results.iter().filter(|u| u.status == CheckStatus::Fail).count();
     let warning = results.iter().filter(|u| u.status == CheckStatus::Warning).count();
-    let worst = results.iter().filter(|u| u.status != CheckStatus::NotApplicable).max_by(|a, b| a.ratio.total_cmp(&b.ratio));
+    let worst = results.iter().filter(|u| u.status != CheckStatus::NotApplicable).filter_map(|u| u.ratio.map(|ratio| (u, ratio))).max_by(|a, b| a.1.total_cmp(&b.1));
     let (en_tail, de_tail) = match worst {
-        Some(w) => (format!(" Highest utilisation: {} at {}, {}.", w.name.en, percent(w.ratio, false), status_word(w.status, Lang::En)), format!(" Höchste Ausnutzung: {} mit {}, {}.", w.name.de, percent(w.ratio, true), status_word(w.status, Lang::De))),
+        Some((w, ratio)) => (format!(" Highest utilisation: {} at {}, {}.", w.name.en, percent(ratio, false), status_word(w.status, Lang::En)), format!(" Höchste Ausnutzung: {} mit {}, {}.", w.name.de, percent(ratio, true), status_word(w.status, Lang::De))),
         None => (String::new(), String::new()),
     };
     let text = LocalizedCopy::new(
@@ -74,16 +77,16 @@ pub fn announce_evaluation(results: &[Utilisation]) -> Announcement {
 pub fn announce_changes(before: &[Utilisation], after: &[Utilisation]) -> Vec<Announcement> {
     after.iter().filter_map(|now| {
         let was = before.iter().find(|b| b.id == now.id);
-        let changed = was.is_none_or(|b| b.status != now.status || (b.ratio - now.ratio).abs() >= RATIO_STEP);
+        let changed = was.is_none_or(|b| b.status != now.status || b.ratio.zip(now.ratio).map_or(b.ratio.is_some() != now.ratio.is_some(), |(a, b)| (a - b).abs() >= RATIO_STEP));
         if !changed {
             return None;
         }
         let new_failure = now.status == CheckStatus::Fail && was.is_none_or(|b| b.status != CheckStatus::Fail);
-        let (en_from, de_from) = was.map_or((String::new(), String::new()), |b| (format!("from {} ", percent(b.ratio, false)), format!("von {} ", percent(b.ratio, true))));
+        let (en_from, de_from) = was.and_then(|b| b.ratio).map_or((String::new(), String::new()), |ratio| (format!("from {} ", percent(ratio, false)), format!("von {} ", percent(ratio, true))));
         let w = words(now.status);
         Some(Announcement {
             key: format!("utilisation:{}", now.id),
-            text: LocalizedCopy::new(format!("{} utilisation {en_from}to {}, {}", now.name.en, percent(now.ratio, false), w.en), format!("{} Ausnutzung {de_from}auf {}, {}", now.name.de, percent(now.ratio, true), w.de)),
+            text: now.ratio.map_or_else(|| LocalizedCopy::new(format!("{}: {}", now.name.en, w.en), format!("{}: {}", now.name.de, w.de)), |ratio| LocalizedCopy::new(format!("{} utilisation {en_from}to {}, {}", now.name.en, percent(ratio, false), w.en), format!("{} Ausnutzung {de_from}auf {}, {}", now.name.de, percent(ratio, true), w.de))),
             politeness: if new_failure { Politeness::Assertive } else { Politeness::Polite },
         })
     }).collect()

@@ -26,12 +26,15 @@ def polar(lines, n=20000):
 
 
 def main():
-    b, d, a, f, e, fu, beta, gm2 = 100.0, 200.0, 5.0, 100e3, 150.0, 510.0, 0.9, 1.25
+    b, d, a, f, e, fu, beta, gm2 = 100.0, 200.0, 5.0, 100e3, 150.0, 490.0, 0.9, 1.25
     length, ip = polar(segments("twoLines", b, d))
     t = f * e
     q = math.hypot(f / length + t * (b / 2) / ip, t * (d / 2) / ip)
     rd = fu / math.sqrt(3) / (beta * gm2) * a
-    print(json.dumps({"length": length, "ip": ip, "q": q, "rd": rd, "util": q / rd}))
+    exact = 2 * d ** 3 / 12 + 2 * d * (b / 2) ** 2
+    closed = math.hypot(f / (2 * d) + t * (b / 2) / exact, t * (d / 2) / exact) / rd
+    assert abs(q / rd / closed - 1) < 1e-8
+    print(json.dumps({"length": length, "ip": ip, "q": q, "rd": rd, "util": q / rd, "closed": closed}))
 
 
 main()

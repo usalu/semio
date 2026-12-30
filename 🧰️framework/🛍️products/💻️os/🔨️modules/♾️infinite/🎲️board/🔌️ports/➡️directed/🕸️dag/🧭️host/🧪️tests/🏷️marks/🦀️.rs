@@ -2,7 +2,7 @@
 
 use semio_framework_canvas::draw_list::{scene_draw_list_json, DrawListOptions};
 use semio_framework_canvas::Scene;
-use semio_framework_test_fixtures::fixture_text;
+use semio_framework_test_fixtures::repo_text;
 use semio_os_infinite_board_dag_host::DagHost;
 use semio_os_infinite_board_dag_model::{computation_node_height, computation_node_width, dag_graph_edit_rows_json, DagDropRows, DagMarkTone, DagMarks, DagWireInsert};
 use semio_os_infinite_board_engine::CanvasPalette;
@@ -10,7 +10,7 @@ use semio_os_infinite_directed_presentation::*;
 use serde_json::{json, Value};
 
 fn fixture() -> Value {
-    serde_json::from_str(fixture_text!("../../../../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🎨️node-graph-marks/🔣️.json")).expect("node graph marks fixture")
+    serde_json::from_str(repo_text!("🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🎨️node-graph-marks/🔣️.json")).expect("node graph marks fixture")
 }
 
 fn node(id: &str, x: f64) -> DagNodeSpec {
@@ -116,6 +116,8 @@ fn drag_port_to_empty_canvas(host: &mut DagHost, endpoint: &str) {
 fn drop_rows_are_sent_only_when_declared() {
     let mut host = host(false);
     drag_port_to_empty_canvas(&mut host, "b@out");
+    let pending = &fixture()["pendingWireAfterRelease"];
+    assert_eq!(host.take_wire_drop().is_some(), pending["undeclared"]);
     assert!(!host.drop_palette_item("atom", 512.0, 296.0));
     host.graph.set_selection(&["a".to_string()]);
     assert!(!host.delete_selection_row());
@@ -124,7 +126,9 @@ fn drop_rows_are_sent_only_when_declared() {
     host.pointer.drop_rows = DagDropRows { insert: true, insert_wired: Some(DagWireInsert { neuron_kind: "node".into(), input_port: Some("in".into()), output_port: None }), delete: true };
     drag_port_to_empty_canvas(&mut host, "b@out");
     assert_eq!(rows(&mut host), vec![json!({ "operation": "insertWired", "neuronKind": "node", "x": 0.0, "y": 260.0, "nodeId": "b", "portId": "out", "direction": "output", "newPortId": "in" })]);
+    assert_eq!(host.take_wire_drop().is_some(), pending["inserted"]);
     drag_port_to_empty_canvas(&mut host, "a@in");
+    assert_eq!(host.take_wire_drop().is_some(), pending["undeclaredPort"]);
     assert_eq!(rows(&mut host), Vec::<Value>::new(), "no port is declared for a drag from an input");
     for case in fixture()["palette"].as_array().expect("palette") {
         let sent = host.drop_palette_item(case["payload"].as_str().expect("payload"), 512.0, 296.0);

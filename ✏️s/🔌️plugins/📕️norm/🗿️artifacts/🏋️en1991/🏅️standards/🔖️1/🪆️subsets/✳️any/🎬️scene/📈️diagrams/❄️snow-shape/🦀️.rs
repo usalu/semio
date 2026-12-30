@@ -1,7 +1,7 @@
 //! ❄️ Snow shape diagrams: the roof of every roof area drawn in section (monopitch, duopitch, multi-span or cylindrical as the model holds it) with the snow load arrangements of EN 1991-1-3 5.3 on top of it, the μ₁ and μ₂ ordinates, the drift at an obstruction or parapet, each with its table twin.
 
 use super::*;
-use part_1_3::{mu_1, mu_2, mu_3, obstruction_drift, shape_mu};
+use part_1_3::{mu_2, mu_3, obstruction_drift, roof_mu, shape_mu, slope_mu};
 
 const POINTS: usize = 33;
 const LOAD_SCALE: f64 = 0.08;
@@ -69,7 +69,7 @@ fn shape_of(d: &En1991Snapshot, r: &model::RoofArea) -> Shape {
         return cylindrical(span, r.pitch_deg, mu);
     }
     if r.multi_span || kind.contains("multi") {
-        return multispan(span * 2.0, r.pitch_deg, mu_1(r.pitch_deg), mu_2(r.pitch_deg).min(SNOW_MU2_CAP));
+        return multispan(span * 2.0, r.pitch_deg, slope_mu(d, r), mu_2(r.pitch_deg).min(SNOW_MU2_CAP));
     }
     let obstruction = if r.has_parapet { r.parapet_height.max(r.drift_obstruction_height) } else { r.drift_obstruction_height };
     if kind.contains("flat") || r.pitch_deg < 1.0 {
@@ -77,7 +77,7 @@ fn shape_of(d: &En1991Snapshot, r: &model::RoofArea) -> Shape {
         let mu = shape_mu(kind, r.pitch_deg, r.has_parapet, r.parapet_height, 0.0, false, sk, d.annex);
         return flat_with_drift(span, mu, if obstruction > 0.0 { peak } else { mu }, length);
     }
-    if kind.contains("mono") { monopitch(span, r.pitch_deg, mu_1(r.pitch_deg)) } else { duopitch(span, r.pitch_deg, mu_1(r.pitch_deg)) }
+    if kind.contains("mono") { monopitch(span, r.pitch_deg, slope_mu(d, r)) } else { duopitch(span, r.pitch_deg, slope_mu(d, r)) }
 }
 
 fn diagram_of(d: &En1991Snapshot, report: &CheckReport, r: &model::RoofArea) -> Diagram2d {
@@ -86,7 +86,7 @@ fn diagram_of(d: &En1991Snapshot, report: &CheckReport, r: &model::RoofArea) -> 
     let roof: Vec<Xy> = grid.iter().map(|x| [*x, (shape.roof)(*x)]).collect();
     let tones = [(Tone::Info, Dash::Solid), (Tone::Warning, Dash::Dashed)];
     let mut series = vec![line("roof", "Roof section", "Dachschnitt", roof.clone(), Tone::Neutral, 3.0, Dash::Solid)];
-    let mut columns = vec![column("Position x", "Position x", "m", grid.clone()), column("Roof height", "Dachhöhe", "m", roof.iter().map(|q| q[1]).collect())];
+    let mut columns = vec![column("Position x", "Lage x", "m", grid.clone()), column("Roof height", "Dachhöhe", "m", roof.iter().map(|q| q[1]).collect())];
     for (index, (key, en, de, mu)) in shape.cases.iter().enumerate() {
         let top: Vec<Xy> = grid.iter().map(|x| [*x, (shape.roof)(*x) + mu(*x) * shape.span * LOAD_SCALE]).collect();
         let (tone, dash) = tones[index.min(1)];
@@ -95,14 +95,14 @@ fn diagram_of(d: &En1991Snapshot, report: &CheckReport, r: &model::RoofArea) -> 
     }
     let ridge = roof.iter().copied().fold([0.0, f64::MIN], |best, q| if q[1] > best[1] { q } else { best });
     let sk = part_1_3::design_ground_snow_pa(d.annex, &d.snow_zone, d.altitude, d.en_sk).unwrap_or(0.0);
-    let mu = shape_mu(&r.roof_type, r.pitch_deg, r.has_parapet, r.parapet_height, r.drift_obstruction_height, r.multi_span, sk, d.annex);
+    let mu = roof_mu(d, r, sk);
     Diagram2d {
-        id: format!("snow:shape:{}", r.id),
-        title: loc(&format!("Snow on the roof {} ({})", r.id, r.roof_type), &format!("Schnee auf dem Dach {} ({})", r.id, r.roof_type)),
+        id: format!("snow-shape:{}", r.id),
+        title: loc(&format!("Snow on the roof {} ({})", r.id, checks::catalogue::form_word("roofType", &r.roof_type, false)), &format!("Schnee auf dem Dach {} ({})", r.id, checks::catalogue::form_word("roofType", &r.roof_type, true))),
         description: loc("Roof section with the snow load arrangements of EN 1991-1-3 5.3: the thin line is the roof, the lines above it add the snow load ordinate μ·s_k scaled to the span; μ₁ of the pitch, μ₂ in the valleys of multi-span roofs, μ₃ of cylindrical roofs and the drift at an obstruction.", "Dachschnitt mit den Schneelastanordnungen nach EN 1991-1-3 5.3: die dicke Linie ist das Dach, die Linien darüber tragen die Schneelastordinate μ·s_k im Maßstab der Spannweite auf; μ₁ der Neigung, μ₂ in den Kehlen mehrfeldriger Dächer, μ₃ zylindrischer Dächer und die Verwehung am Hindernis."),
-        axes: vec![axis("Position x", "Position x", QuantityKind::Length, "m", AxisScale::Linear, None), axis("Height", "Höhe", QuantityKind::Length, "m", AxisScale::Linear, None)],
+        axes: vec![axis("Position x", "Lage x", QuantityKind::Length, "m", AxisScale::Linear, None), axis("Height", "Höhe", QuantityKind::Length, "m", AxisScale::Linear, None)],
         series,
-        markers: vec![marker(report, &format!("shape-{}", r.id), ridge, Some(format!("en1991.1-3.snow.{}", r.id)), loc(&format!("{}: α = {:.1}°, μ = {mu:.2}", r.id, r.pitch_deg), &format!("{}: α = {:.1}°, μ = {mu:.2}", r.id, r.pitch_deg)), None)],
+        markers: vec![marker(report, &format!("shape-{}", r.id), ridge, Some(format!("en1991.1-3.snow.{}", r.id)), loc(&format!("{}: α = {:.1}°, μ = {mu:.2}", r.id, r.pitch_deg), &format!("{}: α = {}°, μ = {}", r.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", r.pitch_deg)), semio_s_plugin_norm_compliance::german_number(format_args!("{mu:.2}")))), None)],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Surface, &r.id, format!("roofs[id={}]", r.id))),
         legend: true,

@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "siteSha256",
+    "captureSha256",
+    "componentSha256",
+    "generation",
+    "assets",
+    "coreRoutes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.pdf.offline-release-inventory/v1"
+    },
+    "siteSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "captureSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "componentSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "generation": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "assets": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "length",
+          "sha256"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^/[^?#]*$"
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "coreRoutes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset",
+          "request"
+        ],
+        "properties": {
+          "asset": {
+            "type": "string",
+            "pattern": "^/[^?#]*$"
+          },
+          "request": {
+            "type": "string",
+            "pattern": "^/[^?#]+\\?h=[a-f0-9]{32}$"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+# Host capacity preflight observation 08:27 UTC
+
+`repo fleet why-not-ready g1-m22` still reports native stage degraded with `process.source.unresolved-module` and truncates its file at `🌡️host-cap`; it does not identify the missing module or cut. A bounded read-only scan of explicit Rust `#[path = ... .rs]` references in the live host-capacity tree found no missing direct references outside two companion test modules with virtual nested path bases. This scan does not resolve implicit modules or prove the frozen source cut complete; it cannot distinguish a stale remote cut from an unreported live source issue. Obtain the full native readiness error and its source cut before editing. No remote build was attempted.

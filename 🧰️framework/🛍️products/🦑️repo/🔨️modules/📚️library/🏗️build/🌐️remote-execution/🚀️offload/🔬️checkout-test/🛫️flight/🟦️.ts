@@ -1,17 +1,18 @@
 import {createHash} from "node:crypto";
 import type {SealedLiveExactV1} from "../../../../🏛️sealed/🪞️live-exact/🟦️.ts";
 import {promotionCauseV1,promotionRetryAtV1,type PromotionCauseV1} from "../🩺️cause/🟦️.ts";
+import {implementationBehindSinceV1,type ImplementationBehindMemoryV1} from "./🧠️memory/🟦️.ts";
 import {checkoutTestCoversV1,type CheckoutTestCutV1} from "../📐️policy/🟦️.ts";
 import type {CheckoutTestImplementationPortV1,CheckoutTestPromotionV1,CheckoutTestPromotionEndV1,CheckoutTestWaitingV1} from "../👷️worker/🟦️.ts";
 import type {CheckoutServesMemoryV1,CheckoutServesWaitingV1} from "../🍽️serves/🟦️.ts";
 
-/** 🔌️ What one flight runs: `prove` says whether the sealed implementation is exactly the live tree (and why not, `unavailable` when it cannot run), `promote` brings it there and tells `waiting` while it waits for memory. */
-export type ImplementationFlightPortsV1=Readonly<{prove(signal:AbortSignal):Promise<SealedLiveExactV1>;promote(signal:AbortSignal,waiting:CheckoutTestWaitingV1):Promise<CheckoutTestPromotionV1>;now():number;inputs?(also:readonly string[]):string|undefined;debounce?:ImplementationDebounceV1}>;
+/** 🔌️ What one flight runs: `prove` says whether the sealed implementation is exactly the live tree (and why not, `unavailable` when it cannot run), `promote` brings it there and tells `waiting` while it waits for memory, and `memory` keeps since when it is behind over a restart. */
+export type ImplementationFlightPortsV1=Readonly<{prove(signal:AbortSignal):Promise<SealedLiveExactV1>;promote(signal:AbortSignal,waiting:CheckoutTestWaitingV1):Promise<CheckoutTestPromotionV1>;now():number;inputs?(also:readonly string[]):string|undefined;debounce?:ImplementationDebounceV1;memory?:ImplementationBehindMemoryV1}>;
 
 /** 🫳️ How long a promotion nobody waits for is put off: until the implementation inputs stood still for `quietMilliseconds`, at the latest `maximumMilliseconds` after the worker fell behind, both later by the worker's own `offsetMilliseconds`. */
 export type ImplementationDebounceV1=Readonly<{quietMilliseconds:number;maximumMilliseconds:number;offsetMilliseconds:number}>;
 
-/** ⏲️ Whether a put-off promotion is due. Pure.
+/** ⏲️ Whether a put-off promotion is due. A `sinceMs` remembered from an earlier process is due at once through the maximum rule, on purpose. Pure.
  * @see ../../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🍽️serving/🛟️last-good/🔣️.json */
 export const implementationPromotionDueV1=(behind:Readonly<{sinceMs:number;changedMs:number}>,nowMs:number,debounce:ImplementationDebounceV1):boolean=>nowMs-behind.changedMs>=debounce.quietMilliseconds+debounce.offsetMilliseconds||nowMs-behind.sinceMs>=debounce.maximumMilliseconds+debounce.offsetMilliseconds;
 
@@ -45,7 +46,7 @@ export function createImplementationFlightV1(ports:ImplementationFlightPortsV1):
    else{
     signal.throwIfAborted();
     const inputsNow=ports.debounce===undefined?undefined:ports.inputs?.([]),at=ports.now();
-    if(behind===undefined)behind={sinceMs:at,changedMs:at,inputs:inputsNow};else if(inputsNow!==behind.inputs)behind={sinceMs:behind.sinceMs,changedMs:at,inputs:inputsNow};
+    if(behind===undefined){behind={sinceMs:implementationBehindSinceV1(ports.memory?.read(),at),changedMs:at,inputs:inputsNow};ports.memory?.write(behind.sinceMs);}else if(inputsNow!==behind.inputs)behind={sinceMs:behind.sinceMs,changedMs:at,inputs:inputsNow};
     const watched=(cause:PromotionCauseV1|undefined):readonly string[]=>cause?.file==null?[]:[cause.file],inputs=ports.inputs?.(watched(last?.cause));
     if(!slot.eager&&!due())answer={ready:false,detail:"",deferred:true};
     else if(last!==undefined&&inputs!==undefined&&inputs===last.inputs&&ports.now()<promotionRetryAtV1(last.cause,last.atMs))answer={ready:false,detail:last.detail,cause:last.cause};
@@ -60,7 +61,7 @@ export function createImplementationFlightV1(ports:ImplementationFlightPortsV1):
    }
   }catch(error){answer={ready:false,detail:detailOf(error)};}
   putOff=answer.deferred===true?slot.cut:undefined;
-  if(answer.ready){settled=slot.cut==="none"?undefined:slot.cut;failed=undefined;last=undefined;behind=undefined;}else if(!signal.aborted&&answer.deferred!==true){failed={cut:slot.cut,atMs:ports.now(),detail:answer.detail,...answer.cause===undefined?{}:{cause:answer.cause},...answer.memory===undefined?{}:{memory:answer.memory}};if(settled===slot.cut)settled=undefined;}
+  if(answer.ready){settled=slot.cut==="none"?undefined:slot.cut;failed=undefined;last=undefined;behind=undefined;ports.memory?.write(undefined);}else if(!signal.aborted&&answer.deferred!==true){failed={cut:slot.cut,atMs:ports.now(),detail:answer.detail,...answer.cause===undefined?{}:{cause:answer.cause},...answer.memory===undefined?{}:{memory:answer.memory}};if(settled===slot.cut)settled=undefined;}
   slot.answer=answer;running=undefined;
   const next=queued;queued=undefined;
   if(next!==undefined)void run(next);

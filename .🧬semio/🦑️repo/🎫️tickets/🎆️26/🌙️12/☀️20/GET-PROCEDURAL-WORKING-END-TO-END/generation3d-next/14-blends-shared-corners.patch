@@ -1,0 +1,173 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🎨️blend-law/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🎨️blend-law/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🎨️blend-law/🔣️.json	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🎨️blend-law/🔣️.json	2026-12-22 23:46:00
+@@ -17,7 +17,8 @@
+     {"id": "fillet-all-thin-plate", "solid": {"size": [2, 2, 0.5], "bores": []}, "edges": "all", "operation": {"kind": "fillet", "radius": 0.4}, "used": {"kind": "fillet", "radius": 0.25}, "volume": 1.7794984694978735, "adjustments": ["blend.amount-clamped: The radius or distance 0.4 does not fit: 0.25, the largest that fits, was used (edges: 12) / Der Radius oder Abstand 0.4 passt nicht: 0.25, der größtmögliche Wert, wurde verwendet (Kanten: 12)"]},
+     {"id": "fillet-all-cube-to-sphere", "solid": {"size": [2, 2, 2], "bores": []}, "edges": "all", "operation": {"kind": "fillet", "radius": 1.5}, "used": {"kind": "fillet", "radius": 1}, "volume": 4.1887902047863905, "adjustments": ["blend.amount-clamped: The radius or distance 1.5 does not fit: 1, the largest that fits, was used (edges: 12) / Der Radius oder Abstand 1.5 passt nicht: 1, der größtmögliche Wert, wurde verwendet (Kanten: 12)"]},
+     {"id": "chamfers-cross-on-face", "solid": {"size": [2, 3, 2], "bores": []}, "edges": [{"midpoint": [0, 1.5, 2]}, {"midpoint": [2, 1.5, 2]}], "operation": {"kind": "chamfer", "first": 1.2, "second": 1.2}, "used": {"kind": "chamfer", "first": 1, "second": 1}, "volume": 9, "adjustments": ["blend.amount-clamped: The radius or distance 1.2 does not fit: 1, the largest that fits, was used (edges: 2) / Der Radius oder Abstand 1.2 passt nicht: 1, der größtmögliche Wert, wurde verwendet (Kanten: 2)"]},
+-    {"id": "chamfer-second-distance-past-face", "solid": {"size": [2, 2, 2], "bores": []}, "edges": [{"midpoint": [0, 0, 1]}], "operation": {"kind": "chamfer", "first": 0.2, "second": 5}, "used": {"kind": "chamfer", "first": 0.08, "second": 2}, "volume": 7.84, "adjustments": ["blend.amount-clamped: The radius or distance 0.2 and 5 does not fit: 0.08 and 2, the largest that fits, was used (edges: 1) / Der Radius oder Abstand 0.2 und 5 passt nicht: 0.08 und 2, der größtmögliche Wert, wurde verwendet (Kanten: 1)"]}
++    {"id": "chamfer-second-distance-past-face", "solid": {"size": [2, 2, 2], "bores": []}, "edges": [{"midpoint": [0, 0, 1]}], "operation": {"kind": "chamfer", "first": 0.2, "second": 5}, "used": {"kind": "chamfer", "first": 0.08, "second": 2}, "volume": 7.84, "adjustments": ["blend.amount-clamped: The radius or distance 0.2 and 5 does not fit: 0.08 and 2, the largest that fits, was used (edges: 1) / Der Radius oder Abstand 0.2 und 5 passt nicht: 0.08 und 2, der größtmögliche Wert, wurde verwendet (Kanten: 1)"]},
++    {"id": "variable-all-edges-share-corners", "solid": {"size": [2, 2, 2], "bores": []}, "edges": "all", "operation": {"kind": "filletVariable", "radiusStart": 0.2, "radiusEnd": 0.4}, "used": {"kind": "fillet", "radius": 0.2}, "volume": 7.804696111127533, "adjustments": ["blend.variable-shared-corner: Edges meeting at a corner were blended with the smaller radius 0.2 instead of 0.2 to 0.4 (edges: 12, corners: 8) / Kanten mit gemeinsamer Ecke wurden mit dem kleineren Radius 0.2 statt 0.2 bis 0.4 verrundet (Kanten: 12, Ecken: 8)"]}
+   ],
+   "refused": [
+     {"id": "fillet-into-through-bore", "solid": {"size": [4, 3, 1], "bores": [{"center": [0.6, 0.6], "radius": 0.3, "from": -1, "to": 2}]}, "edges": [{"midpoint": [0, 0, 0.5]}], "operation": {"kind": "fillet", "radius": 1.0}, "refusal": "blend.hole-in-blend-region"},
+@@ -25,12 +26,10 @@
+     {"id": "fillet-hole-rim", "solid": {"size": [4, 3, 1], "bores": [{"center": [2, 1.5], "radius": 0.5, "from": -1, "to": 2}]}, "edges": [{"rimAt": 1}], "operation": {"kind": "fillet", "radius": 0.1}, "refusal": "blend.hole-rim-unsupported"},
+     {"id": "chamfer-first-distance-nan", "solid": {"size": [2, 2, 2], "bores": []}, "edges": [{"midpoint": [0, 0, 1]}], "operation": {"kind": "chamfer", "first": "nan", "second": 0.1}, "refusal": "blend.amount-not-positive"},
+     {"id": "chamfer-second-distance-negative", "solid": {"size": [2, 2, 2], "bores": []}, "edges": [{"midpoint": [0, 0, 1]}], "operation": {"kind": "chamfer", "first": 0.1, "second": -0.1}, "refusal": "blend.amount-not-positive"},
+-    {"id": "variable-end-radius-nan", "solid": {"size": [2, 2, 2], "bores": []}, "edges": [{"midpoint": [0, 0, 1]}], "operation": {"kind": "filletVariable", "radiusStart": 0.1, "radiusEnd": "nan"}, "refusal": "blend.amount-not-positive"},
+-    {"id": "variable-edges-share-corner", "solid": {"size": [2, 2, 2], "bores": []}, "edges": [{"midpoint": [0, 0, 1]}, {"midpoint": [1, 0, 0]}], "operation": {"kind": "filletVariable", "radiusStart": 0.1, "radiusEnd": 0.2}, "refusal": "blend.variable-shared-vertex"}
++    {"id": "variable-end-radius-nan", "solid": {"size": [2, 2, 2], "bores": []}, "edges": [{"midpoint": [0, 0, 1]}], "operation": {"kind": "filletVariable", "radiusStart": 0.1, "radiusEnd": "nan"}, "refusal": "blend.amount-not-positive"}
+   ],
+   "texts": {
+     "blend.amount-not-positive": {"en": "Radii and chamfer distances must be finite and positive", "de": "Radien und Fasenabstände müssen endlich und positiv sein"},
+-    "blend.variable-shared-vertex": {"en": "A variable radius blends only edges that share no corner", "de": "Ein variabler Radius verrundet nur Kanten ohne gemeinsame Ecke"},
+     "blend.cavity-unsupported": {"en": "Solids with an internal cavity cannot be blended", "de": "Körper mit innerem Hohlraum können nicht verrundet oder gefast werden"},
+     "blend.blends-overlap": {"en": "The blends overlap or run past the end of an edge; reduce the radius or distance", "de": "Die Übergänge überschneiden sich oder reichen über das Ende einer Kante hinaus; Radius oder Abstand verkleinern"},
+     "blend.hole-rim-unsupported": {"en": "Edges on the rim of a hole or pocket cannot be blended", "de": "Kanten am Rand einer Bohrung oder Tasche können nicht verrundet oder gefast werden"},
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-22 23:46:00
+@@ -169,6 +169,7 @@
+     pub(super) faces: Vec<FaceId>,
+     plan: Plan,
+     adjustments: Vec<BlendAdjustment>,
++    constant: BTreeSet<EdgeId>,
+ }
+ 
+ impl BlendJob {
+@@ -179,20 +180,27 @@
+         Self::plan(body, solid, edges, BlendSpec::Fillet(radius))
+     }
+ 
+-    /// 🎨️ Plans a linearly varying fillet of every one of `edges` after validating the request; edges
+-    /// sharing a vertex have no exact corner and are refused.
++    /// 🎨️ Plans a linearly varying fillet of every one of `edges` after validating the request. Edges
++    /// sharing a vertex take the smaller radius over their whole length, so that their corner exists.
+     pub fn variable_fillet(body: &Body, solid: SolidId, edges: &[EdgeId], r0: f64, r1: f64) -> Result<Self, KernelError> {
+         require_amounts(&[r0, r1])?;
+         validate_blend_request(body, solid, edges)?;
+-        let mut reached = BTreeSet::new();
+-        for edge in edges.iter().collect::<BTreeSet<_>>() {
+-            let ent = body.edges.get(*edge).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
+-            let ends = BTreeSet::from([ent.v0, ent.v1]);
+-            if ends.iter().any(|vertex| !reached.insert(*vertex)) {
+-                return Err(BlendRefusal::SharedVertexVariableRadius.into());
++        let mut reached: BTreeMap<VertexId, Vec<EdgeId>> = BTreeMap::new();
++        for &edge in edges.iter().collect::<BTreeSet<_>>() {
++            let ent = body.edges.get(edge).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
++            for vertex in BTreeSet::from([ent.v0, ent.v1]) {
++                reached.entry(vertex).or_default().push(edge);
+             }
+         }
+-        Self::plan(body, solid, edges, BlendSpec::VariableFillet(r0, r1))
++        reached.retain(|_, here| here.len() > 1);
++        let mut job = Self::plan(body, solid, edges, BlendSpec::VariableFillet(r0, r1))?;
++        if r0 != r1 {
++            job.constant = reached.values().flatten().copied().collect();
++        }
++        if !job.constant.is_empty() {
++            job.adjustments.push(BlendAdjustment::SharedCornerRadius { requested: [r0, r1], used: r0.min(r1), edges: job.constant.len(), corners: reached.len() });
++        }
++        Ok(job)
+     }
+ 
+     /// 🎨️ Plans an asymmetric chamfer of `edges` of `solid` after validating the request.
+@@ -230,7 +238,7 @@
+             ("assemble", 1),
+         ]);
+         let minted = Minted::default();
+-        Ok(Self { spec, solid_faces, selected, incident: incident.into_iter().collect(), carried, face_order, hole_edges, patches: BTreeMap::new(), corners: BTreeMap::new(), minted, faces: Vec::new(), plan, adjustments: Vec::new() })
++        Ok(Self { spec, solid_faces, selected, incident: incident.into_iter().collect(), carried, face_order, hole_edges, patches: BTreeMap::new(), corners: BTreeMap::new(), minted, faces: Vec::new(), plan, adjustments: Vec::new(), constant: BTreeSet::new() })
+     }
+ 
+     /// 🔧️ What the job changed so far; final once it is done.
+@@ -238,16 +246,25 @@
+         &self.adjustments
+     }
+ 
++    /// 🎨️ What is built along `edge`: the request's blend, or the smaller constant radius where
++    /// variable edges share a corner.
++    fn spec_of(&self, edge: EdgeId) -> BlendSpec {
++        match self.spec {
++            BlendSpec::VariableFillet(r0, r1) if self.constant.contains(&edge) => BlendSpec::Fillet(r0.min(r1)),
++            spec => spec,
++        }
++    }
++
+     /// 🎨️ Builds the patch of one selected edge.
+     fn patch(&mut self, body: &Body, edge: EdgeId) -> Result<(), KernelError> {
+-        self.patches.insert(edge, build_patch(body, edge, &self.solid_faces, self.spec)?);
++        self.patches.insert(edge, build_patch(body, edge, &self.solid_faces, self.spec_of(edge))?);
+         Ok(())
+     }
+ 
+     /// 🎨️ Classifies the corner at one reached vertex.
+     fn corner(&mut self, body: &Body, index: usize) -> Result<(), KernelError> {
+         let (vertex, here) = &self.incident[index];
+-        self.corners.insert(*vertex, build_corner(body, *vertex, here, &self.patches, &self.solid_faces, self.spec)?);
++        self.corners.insert(*vertex, build_corner(body, *vertex, here, &self.patches, &self.solid_faces, self.spec_of(here[0]))?);
+         Ok(())
+     }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs	2026-12-22 23:46:00
+@@ -6,6 +6,7 @@
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ pub enum BlendAdjustment {
+     AmountClamped { requested: [f64; 2], used: [f64; 2], edges: usize },
++    SharedCornerRadius { requested: [f64; 2], used: f64, edges: usize, corners: usize },
+ }
+ 
+ impl BlendAdjustment {
+@@ -13,6 +14,7 @@
+     pub const fn code(self) -> &'static str {
+         match self {
+             Self::AmountClamped { .. } => "blend.amount-clamped",
++            Self::SharedCornerRadius { .. } => "blend.variable-shared-corner",
+         }
+     }
+ 
+@@ -23,6 +25,10 @@
+                 format!("The radius or distance {} does not fit: {}, the largest that fits, was used (edges: {edges})", amounts(requested, "and"), amounts(used, "and")),
+                 format!("Der Radius oder Abstand {} passt nicht: {}, der größtmögliche Wert, wurde verwendet (Kanten: {edges})", amounts(requested, "und"), amounts(used, "und")),
+             ),
++            Self::SharedCornerRadius { requested: [first, second], used, edges, corners } => (
++                format!("Edges meeting at a corner were blended with the smaller radius {} instead of {} to {} (edges: {edges}, corners: {corners})", amount(used), amount(first), amount(second)),
++                format!("Kanten mit gemeinsamer Ecke wurden mit dem kleineren Radius {} statt {} bis {} verrundet (Kanten: {edges}, Ecken: {corners})", amount(used), amount(first), amount(second)),
++            ),
+         }
+     }
+ }
+@@ -50,7 +56,6 @@
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum BlendRefusal {
+     AmountNotPositive,
+-    SharedVertexVariableRadius,
+     SolidWithCavity,
+     BlendsOverlap,
+     HoleRim,
+@@ -60,13 +65,12 @@
+ 
+ impl BlendRefusal {
+     /// 📋️ Every refusal, in declaration order.
+-    pub const ALL: [Self; 7] = [Self::AmountNotPositive, Self::SharedVertexVariableRadius, Self::SolidWithCavity, Self::BlendsOverlap, Self::HoleRim, Self::HoleInBlendRegion, Self::HoleSurface];
++    pub const ALL: [Self; 6] = [Self::AmountNotPositive, Self::SolidWithCavity, Self::BlendsOverlap, Self::HoleRim, Self::HoleInBlendRegion, Self::HoleSurface];
+ 
+     /// 🔖️ Stable language-neutral identifier.
+     pub const fn code(self) -> &'static str {
+         match self {
+             Self::AmountNotPositive => "blend.amount-not-positive",
+-            Self::SharedVertexVariableRadius => "blend.variable-shared-vertex",
+             Self::SolidWithCavity => "blend.cavity-unsupported",
+             Self::BlendsOverlap => "blend.blends-overlap",
+             Self::HoleRim => "blend.hole-rim-unsupported",
+@@ -79,7 +83,6 @@
+     pub const fn text(self) -> (&'static str, &'static str) {
+         match self {
+             Self::AmountNotPositive => ("Radii and chamfer distances must be finite and positive", "Radien und Fasenabstände müssen endlich und positiv sein"),
+-            Self::SharedVertexVariableRadius => ("A variable radius blends only edges that share no corner", "Ein variabler Radius verrundet nur Kanten ohne gemeinsame Ecke"),
+             Self::SolidWithCavity => ("Solids with an internal cavity cannot be blended", "Körper mit innerem Hohlraum können nicht verrundet oder gefast werden"),
+             Self::BlendsOverlap => ("The blends overlap or run past the end of an edge; reduce the radius or distance", "Die Übergänge überschneiden sich oder reichen über das Ende einer Kante hinaus; Radius oder Abstand verkleinern"),
+             Self::HoleRim => ("Edges on the rim of a hole or pocket cannot be blended", "Kanten am Rand einer Bohrung oder Tasche können nicht verrundet oder gefast werden"),

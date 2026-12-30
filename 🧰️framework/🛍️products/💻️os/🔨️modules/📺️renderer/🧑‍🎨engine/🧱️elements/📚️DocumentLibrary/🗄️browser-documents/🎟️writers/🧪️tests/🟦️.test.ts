@@ -1,0 +1,133 @@
+import { Database } from "bun:sqlite";
+import { expect, test } from "bun:test";
+import { createBrowserDocumentWritersV1 } from "../🟦️.ts";
+import vectors from "./🔣️.json" with { type: "json" };
+
+test.each(vectors.cases)("refuses a competing entry while finishing $name", async ({ owner, first, second, commit }) => {
+  const db = new Database(":memory:");
+  db.run("CREATE TABLE writers (owner INTEGER PRIMARY KEY, entry TEXT NOT NULL)");
+  const reserve = db.query("INSERT OR IGNORE INTO writers VALUES (?, ?)");
+  expect(reserve.run(owner, first).changes).toBe(1);
+  expect(reserve.run(owner, second).changes).toBe(0);
+  const epochs = new Map<string, number>();
+  const granted: string[] = [];
+  const tab = {
+    async claim(key: string) {
+      granted.push(key);
+      const epoch = granted.length;
+      epochs.set(key, epoch);
+      return { role: "editor" as const, epoch };
+    },
+    epoch: (key: string) => epochs.get(key),
+    release: (key: string) => { epochs.delete(key); },
+  };
+  let refused = 0;
+  const writers = createBrowserDocumentWritersV1(async () => tab, () => { refused++; });
+  const program = { handle: {}, instanceId: owner };
+  const signal = new AbortController().signal;
+  const entered = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const pending = writers.open(first, program, signal, async binding => {
+    entered.resolve();
+    await finish.promise;
+    return commit ? binding : null;
+  });
+  try {
+    await entered.promise;
+    await expect(writers.open(second, program, signal, async binding => binding)).rejects.toThrow("browser-document.other-entry");
+    expect(refused).toBe(1);
+    expect(granted).toEqual([first]);
+    const otherOwner = { handle: program.handle, instanceId: owner + 1 };
+    expect(reserve.run(otherOwner.instanceId, second).changes).toBe(1);
+    const admitted = await writers.open(second, otherOwner, signal, async binding => binding);
+    expect(admitted?.key).toBe(second);
+    if (admitted) await writers.release(admitted);
+    db.run("DELETE FROM writers WHERE owner = ?", [otherOwner.instanceId]);
+  } finally {
+    finish.resolve();
+    const held = await pending;
+    if (held) await writers.release(held);
+    db.run("DELETE FROM writers WHERE owner = ?", [owner]);
+  }
+  try {
+    expect(reserve.run(owner, second).changes).toBe(1);
+    const admitted = await writers.open(second, program, signal, async binding => binding);
+    expect(admitted?.key).toBe(second);
+    expect(granted).toEqual([first, second, second]);
+    if (admitted) await writers.release(admitted);
+    expect(epochs.size).toBe(0);
+  } finally {
+    db.close();
+  }
+});
+
+test("recovery transfers only the exact live binding and retains the epoch", async () => {
+  const { key, other, epoch, previous, successor } = vectors.recovery;
+  const db = new Database(":memory:");
+  db.run("CREATE TABLE claims (entry TEXT PRIMARY KEY, epoch INTEGER NOT NULL, owner INTEGER NOT NULL)");
+  db.run("INSERT INTO claims VALUES (?, ?, ?)", [key, epoch, previous]);
+  let held: number | undefined = epoch;
+  let claims = 0;
+  let releases = 0;
+  const tab = {
+    async claim() { claims++; return { role: "editor" as const, epoch }; },
+    epoch: (entry: string) => entry === key ? held : undefined,
+    release: () => { releases++; held = undefined; },
+  };
+  const writers = createBrowserDocumentWritersV1(async () => tab);
+  const oldOwner = { handle: {}, instanceId: previous };
+  const newOwner = { handle: {}, instanceId: successor };
+  const old = await writers.open(key, oldOwner, new AbortController().signal, async binding => binding);
+  expect(old).not.toBeNull();
+  if (!old) throw new Error("missing binding");
+  expect(await writers.rebind({ ...old }, oldOwner, newOwner, async binding => binding)).toBeNull();
+  expect(await writers.rebind(old, newOwner, newOwner, async binding => binding)).toBeNull();
+  expect(await writers.rebind(old, oldOwner, newOwner, async () => null)).toBeNull();
+  expect(writers.binding(key, oldOwner)).toBe(old);
+  expect(held).toBe(epoch);
+  const entered = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const pending = writers.rebind(old, oldOwner, newOwner, async binding => {
+    entered.resolve();
+    await finish.promise;
+    return binding;
+  });
+  await entered.promise;
+  await expect(writers.open(other, newOwner, new AbortController().signal, async binding => binding)).rejects.toThrow("browser-document.other-entry");
+  finish.resolve();
+  const result = await pending;
+  expect(result?.adopted).toBe(true);
+  expect(result?.receipt).not.toBe(old);
+  expect(result?.receipt).toEqual(old);
+  db.run("UPDATE claims SET owner = ? WHERE entry = ? AND epoch = ? AND owner = ?", [successor, key, epoch, previous]);
+  await writers.release(old);
+  expect(db.query("SELECT entry, epoch, owner FROM claims").get()).toEqual({ entry: key, epoch: held, owner: successor });
+  expect(writers.binding(key, newOwner)).toBe(result?.receipt);
+  expect(claims).toBe(1);
+  expect(releases).toBe(0);
+  if (result) await writers.release(result.receipt);
+  expect(releases).toBe(1);
+  db.close();
+});
+
+test("recovery returns the receipt if its epoch is lost while attaching", async () => {
+  const { key, epoch, previous, successor } = vectors.recovery;
+  let held: number | undefined = epoch;
+  const tab = {
+    async claim() { return { role: "editor" as const, epoch }; },
+    epoch: () => held,
+    release: () => { held = undefined; },
+  };
+  const writers = createBrowserDocumentWritersV1(async () => tab);
+  const oldOwner = { handle: {}, instanceId: previous };
+  const newOwner = { handle: {}, instanceId: successor };
+  const old = await writers.open(key, oldOwner, new AbortController().signal, async binding => binding);
+  if (!old) throw new Error("missing binding");
+  const result = await writers.rebind(old, oldOwner, newOwner, async binding => { held = epoch + 1; return binding; });
+  expect(result?.adopted).toBe(false);
+  expect(result?.receipt.epoch).toBe(epoch);
+  expect(writers.binding(key, newOwner).epoch).toBeUndefined();
+  expect(writers.binding(key, oldOwner).epoch).toBeUndefined();
+  if (result) await writers.release(result.receipt);
+  expect(held).toBe(epoch + 1);
+});

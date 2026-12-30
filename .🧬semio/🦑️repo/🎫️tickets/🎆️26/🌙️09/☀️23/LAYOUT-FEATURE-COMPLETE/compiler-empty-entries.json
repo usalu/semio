@@ -1,0 +1,9 @@
+[
+  {"name":"protected-cache","state":"empty","known":true,"kept":true},
+  {"name":"abandoned-empty","state":"empty","known":false,"kept":false},
+  {"name":"owned-data","state":"nonempty","known":false,"kept":true},
+  {"name":"nested-empty","state":"nested","known":false,"kept":true},
+  {"name":"notes","state":"file","known":false,"kept":true},
+  {"name":"outside-link","state":"link","known":false,"kept":true},
+  {"name":"file-created-after-check","state":"arrives","known":false,"kept":true}
+]

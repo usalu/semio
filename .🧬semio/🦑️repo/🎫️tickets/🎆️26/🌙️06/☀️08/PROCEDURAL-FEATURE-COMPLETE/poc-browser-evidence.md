@@ -1,0 +1,9 @@
+# Browser proof evidence
+
+The 2D smoke records the baseline and edited drawing after its numerical canvas checks pass. The 3D smoke records the evaluated Mesh Workbench and the result of its fillet size edit after its mesh and instance checks pass. The 3D screenshots complement the geometry assertions. They do not assert GPU pixels independently.
+
+The two smoke scripts write screenshots and JSON timing into the ticket's generated directory keyed by the static site's published build ID. They record the elapsed time around the actual UI actions and the sum of successful loopback file response bodies, including duplicates. The local server uses raw static files, so production transfer sizes and compression can differ.
+
+Node syntax checks passed for all three scripts. A small fixture verified text and binary output, build addressing, and rejection of an invalid build ID under the ticket scratch directory, receipt `20261227T060031062Z-38035-lw3nyb`. Neither editor has passed these new proof captures yet.
+
+Each editor's smoke now separates loopback responses marked by the site's explicit storage downloader from ordinary requests. It records unique files, repeated body bytes, and counters when the editor first displays its example picker. The successful scenario writes a path-level response inventory alongside its screenshots. Failure diagnostics include aggregate completed responses without producing a successful proof. These counts exclude network framing, partial bodies, caching from prior requests, and server compression. The neutral counting case failed without the collector and passed with it, receipts `20261227T071220524Z-1294-ed0c5t` and `20261227T071258735Z-2338-nvlvv1`. Both smoke scripts pass Node syntax checks. No native application transfer measurement is available yet.

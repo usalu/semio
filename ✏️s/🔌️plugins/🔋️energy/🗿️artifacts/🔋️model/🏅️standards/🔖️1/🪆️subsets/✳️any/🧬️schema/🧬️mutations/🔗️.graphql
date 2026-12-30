@@ -87,6 +87,11 @@ type BindWeatherFile {
   link: ArtifactLink!
 }
 
+type SetPortableWeather {
+  weatherLink: JSON
+  portableWeather: JSON
+}
+
 type UnbindWeatherFile {
   mutation: String!
 }
@@ -197,6 +202,17 @@ type ChangeSurfaceZone {
 type ChangeSurfaceClass {
   id: Int!
   newClass: String!
+}
+
+type CompoundApertureVertices {
+  id: Int!
+  newVerticesM: [[Float!]!]!
+}
+
+type ReplaceSurfaceWithApertures {
+  id: Int!
+  newVerticesM: [[Float!]!]!
+  apertures: [CompoundApertureVertices!]!
 }
 
 type ReplaceSurfaceVertices {
@@ -1067,6 +1083,67 @@ type ChangeAirLoopDesignSupplyAirFlow {
   newDesignSupplyAirFlowM3S: Float!
 }
 
+enum AirHeatingSource {
+  Electricity
+  NaturalGas
+  HeatPump
+}
+
+type AirHeatingCoilDesign {
+  source: AirHeatingSource!
+  efficiency: Float!
+  capacityW: Float!
+}
+
+type AirCoolingCoilDesign {
+  capacityW: Float!
+  cop: Float!
+  sensibleHeatRatio: Float!
+}
+
+enum DifferentialAirEconomizerMode {
+  DifferentialDryBulb
+  DifferentialEnthalpy
+}
+
+type DifferentialAirEconomizerDesign {
+  mode: DifferentialAirEconomizerMode!
+}
+
+type FixedDryBulbAirEconomizerDesign {
+  lockoutC: Float!
+}
+
+union AirEconomizerDesign = DifferentialAirEconomizerDesign | FixedDryBulbAirEconomizerDesign
+
+type AirTerminalDesign {
+  zoneId: Int!
+  supplyFlowM3S: Float!
+  reheat: AirHeatingCoilDesign
+}
+
+type AirSystemDesign {
+  id: Int!
+  airLoopId: Int!
+  availabilityScheduleId: Int!
+  setpointManagerId: Int!
+  minimumSupplyTemperatureC: Float!
+  maximumSupplyTemperatureC: Float!
+  fanPressurePa: Float!
+  fanEfficiency: Float!
+  heating: AirHeatingCoilDesign
+  cooling: AirCoolingCoilDesign
+  economizer: AirEconomizerDesign
+  heatRecoveryEffectiveness: Float
+  terminals: [AirTerminalDesign!]!
+}
+
+type ConfigureAirSystem {
+  airLoopId: Int!
+  design: AirSystemDesign
+  index: Int
+}
+
 type AddAirLoopTerminalZone {
   id: Int!
   zoneId: Int!
@@ -1730,6 +1807,7 @@ union EnergyModelMutation =
   | AddOutputVariable
   | RemoveOutputVariable
   | BindWeatherFile
+  | SetPortableWeather
   | UnbindWeatherFile
   | ConnectReferencedModel
   | DisconnectReferencedModel
@@ -1751,6 +1829,7 @@ union EnergyModelMutation =
   | ChangeSurfaceZone
   | ChangeSurfaceClass
   | ReplaceSurfaceVertices
+  | ReplaceSurfaceWithApertures
   | ChangeSurfaceConstruction
   | ChangeSurfaceBoundaryCondition
   | ChangeSurfaceSunExposed
@@ -1913,6 +1992,7 @@ union EnergyModelMutation =
   | ChangeOutdoorAirSystemAirLoop
   | ChangeOutdoorAirSystemMinOaFlow
   | ChangeOutdoorAirSystemEconomizerEnabled
+  | ConfigureAirSystem
   | CreateElectricalLoadCenter
   | DeleteElectricalLoadCenter
   | RenameElectricalLoadCenter

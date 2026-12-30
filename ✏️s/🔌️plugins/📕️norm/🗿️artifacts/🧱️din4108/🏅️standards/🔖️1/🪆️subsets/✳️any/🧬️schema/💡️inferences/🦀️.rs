@@ -17,7 +17,7 @@ use framework_schema::ArtifactSchema;
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-#[artifact_schema(id = "s.norm.din4108.inference")]
+#[artifact_schema(id = "s.norm-energy.din4108.inference")]
 pub struct Din4108Inference {
     #[derived]
     pub outline: Din4108Outline,
@@ -34,14 +34,14 @@ impl protocol::Inference<Din4108Snapshot> for Din4108Inference {
 
 impl protocol::InferenceSpec<Din4108Snapshot> for Din4108Inference {
     fn inference_schema_id() -> &'static str {
-        "s.norm.din4108.inference"
+        "s.norm-energy.din4108.inference"
     }
     fn schema_version() -> u32 {
         1
     }
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
         &[protocol::InferenceFieldSpec {
-            id: "s.norm.din4108.inference.outline",
+            id: "s.norm-energy.din4108.inference.outline",
             reads: &[
                 "climateZone",
                 "usage",
@@ -60,10 +60,10 @@ impl protocol::InferenceSpec<Din4108Snapshot> for Din4108Inference {
 //#endregion 🔖️Inference
 
 //#region 🔖️Descriptor
-/// 💡️ Registers `s.norm.din4108.inference` facet leaves.
+/// 💡️ Registers `s.norm-energy.din4108.inference` facet leaves.
 pub fn din4108_artifact_inference_descriptor() -> semio_framework_schema_registry::ArtifactInferenceDescriptor {
     semio_framework_schema_registry::ArtifactInferenceDescriptor {
-        id: "s.norm.din4108.inference",
+        id: "s.norm-energy.din4108.inference",
         inference: semio_framework_schema_registry::FacetLeaves {
             rust: include_str!("🦀️.rs"),
             typescript: include_str!("🟦️.ts"),
@@ -84,13 +84,14 @@ mod tests;
 //#region 🔖️ComplianceReport
 use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
 use semio_s_plugin_norm_compliance::CheckReport;
-use semio_s_artifact_norm_din4108_checks::{bb_2, opaque_envelope_area, part_2, part_3, part_4, part_6, part_7, part_10};
+use semio_s_artifact_norm_din4108_checks::{bb_2, part_2, part_3, part_4, part_6, part_7, part_10};
 
 fn loc(en: impl Into<String>, de: impl Into<String>) -> semio_s_plugin_norm_compliance::LocalizedCopy {
     semio_s_plugin_norm_compliance::LocalizedCopy::new(en, de)
 }
 
-fn push_duplicate_ids(report: &mut CheckReport, table: &str, ids: &[String], path_for: &dyn Fn(&str) -> String) {
+/// 🆔️ Fails every id that several rows of one list share; `list` names the list, and what it belongs to, as the editor does.
+fn push_duplicate_ids(report: &mut CheckReport, table: &str, list: (&str, &str), ids: &[String], path_for: &dyn Fn(&str) -> String) {
     let mut counts = std::collections::BTreeMap::<String, usize>::new();
     for id in ids {
         *counts.entry(id.clone()).or_insert(0) += 1;
@@ -100,19 +101,19 @@ fn push_duplicate_ids(report: &mut CheckReport, table: &str, ids: &[String], pat
             continue;
         }
         let path = path_for(&id);
-        let subject = semio_s_plugin_norm_compliance::SubjectRef::new(id.clone(), &path, loc(format!("Duplicate {table} id"), format!("Doppelte {table}-Id")));
+        let subject = semio_s_plugin_norm_compliance::SubjectRef::new(id.clone(), &path, loc(format!("Duplicate id: {}", list.0), format!("Doppelte Id: {}", list.1)));
         let options: Vec<String> = ids.iter().filter(|x| x.as_str() != id).cloned().collect();
         let mut builder = semio_s_plugin_norm_compliance::CheckResult::assess(
             format!("din4108.integrity.duplicate.{table}.{id}"),
             "DIN 4108 integrity",
-            semio_s_plugin_norm_compliance::ClauseId::new("DIN 4108", "§1", "id"),
+            semio_s_plugin_norm_compliance::ClauseId::new("DIN 4108", "", ""),
             subject.clone(),
-            loc(format!("Unique {table} id"), format!("Eindeutige {table}-Id")),
+            loc(format!("Unique ids: {}", list.0), format!("Eindeutige Ids: {}", list.1)),
         )
         .annex(semio_s_plugin_norm_compliance::AnnexChoice::De)
         .explanation(loc(
-            format!("Duplicate {table} id '{id}' appears {count} times; each entity id must be unique."),
-            format!("Doppelte {table}-Id '{id}' kommt {count}-mal vor; jede Entitäts-Id muss eindeutig sein."),
+            format!("{}: the id '{id}' appears {count} times. Each entry needs an id of its own.", list.0),
+            format!("{}: Die Id '{id}' kommt {count}-mal vor. Jeder Eintrag braucht eine eigene Id.", list.1),
         ))
         .status(semio_s_plugin_norm_compliance::CheckStatus::Fail);
         builder = builder.remedy(semio_s_plugin_norm_compliance::Remedy::one_of(
@@ -127,29 +128,31 @@ fn push_duplicate_ids(report: &mut CheckReport, table: &str, ids: &[String], pat
     }
 }
 
-fn push_dangling_ref(report: &mut CheckReport, check_id: String, path: String, subject_id: &str, label_en: &str, label_de: &str, current: &str, options: Vec<String>) {
-    let subject = semio_s_plugin_norm_compliance::SubjectRef::new(subject_id, &path, loc(label_en, label_de));
+/// 🔗️ Fails a field whose stored value `current` is no entry of its list; `label` names the field and its owner, `missing` ends the sentence that says so.
+fn push_dangling_ref(report: &mut CheckReport, check_id: String, path: String, subject_id: &str, label: (String, String), current: &str, missing: (&str, &str), options: Vec<String>) {
+    let (label_en, label_de) = label;
+    let subject = semio_s_plugin_norm_compliance::SubjectRef::new(subject_id, &path, loc(label_en.clone(), label_de.clone()));
     let opts = if options.is_empty() { vec![format!("{current}-fix")] } else { options };
     report.push(
         semio_s_plugin_norm_compliance::CheckResult::assess(
             check_id,
             "DIN 4108 integrity",
-            semio_s_plugin_norm_compliance::ClauseId::new("DIN 4108", "§1", "reference"),
+            semio_s_plugin_norm_compliance::ClauseId::new("DIN 4108", "", ""),
             subject.clone(),
-            loc(format!("Referential integrity — {label_en}"), format!("Referenzintegrität — {label_de}")),
+            loc(format!("Broken link: {label_en}"), format!("Verweis ins Leere: {label_de}")),
         )
         .annex(semio_s_plugin_norm_compliance::AnnexChoice::De)
         .explanation(loc(
-            format!("'{current}' does not reference a valid target."),
-            format!("'{current}' verweist auf kein gültiges Ziel."),
+            format!("{label_en}: '{current}' {}", missing.0),
+            format!("{label_de}: '{current}' {}", missing.1),
         ))
         .status(semio_s_plugin_norm_compliance::CheckStatus::Fail)
         .remedy(semio_s_plugin_norm_compliance::Remedy::one_of(
             subject,
             opts,
             loc(
-                format!("Set {label_en} to one of the valid target ids."),
-                format!("{label_de} auf eine der gültigen Ziel-Ids setzen."),
+                format!("{label_en}: choose one of the existing entries."),
+                format!("{label_de}: einen der vorhandenen Einträge wählen."),
             ),
         ))
         .build(),
@@ -163,15 +166,16 @@ fn push_referential_integrity(report: &mut CheckReport, document: &Din4108Snapsh
     let catalogue = part_4::design_lambda_material_ids();
     let catalogue_set: std::collections::BTreeSet<&str> = catalogue.iter().map(String::as_str).collect();
 
-    push_duplicate_ids(report, "zones", &zone_ids, &|id| format!("zones[id={id}].id"));
-    push_duplicate_ids(report, "elements", &document.elements.iter().map(|e| e.id.clone()).collect::<Vec<_>>(), &|id| format!("elements[id={id}].id"));
-    push_duplicate_ids(report, "thermalBridges", &document.thermal_bridges.iter().map(|b| b.id.clone()).collect::<Vec<_>>(), &|id| format!("thermalBridges[id={id}].id"));
-    push_duplicate_ids(report, "cases", &document.cases.iter().map(|case| case.id.clone()).collect::<Vec<_>>(), &|id| format!("cases[id={id}].id"));
+    push_duplicate_ids(report, "zones", ("Thermal zones", "Thermische Zonen"), &zone_ids, &|id| format!("zones[id={id}].id"));
+    push_duplicate_ids(report, "elements", ("Envelope elements", "Hüllflächen"), &document.elements.iter().map(|e| e.id.clone()).collect::<Vec<_>>(), &|id| format!("elements[id={id}].id"));
+    push_duplicate_ids(report, "thermalBridges", ("Thermal bridges", "Wärmebrücken"), &document.thermal_bridges.iter().map(|b| b.id.clone()).collect::<Vec<_>>(), &|id| format!("thermalBridges[id={id}].id"));
+    push_duplicate_ids(report, "cases", ("Design cases", "Nachweisfälle"), &document.cases.iter().map(|case| case.id.clone()).collect::<Vec<_>>(), &|id| format!("cases[id={id}].id"));
 
     for zone in &document.zones {
         push_duplicate_ids(
             report,
             "windows",
+            (&format!("Windows of zone '{}'", zone.id), &format!("Fenster der Zone '{}'", zone.id)),
             &zone.windows.iter().map(|w| w.id.clone()).collect::<Vec<_>>(),
             &|id| format!("zones[id={}].windows[id={id}].id", zone.id),
         );
@@ -180,6 +184,7 @@ fn push_referential_integrity(report: &mut CheckReport, document: &Din4108Snapsh
         push_duplicate_ids(
             report,
             "layers",
+            (&format!("Layers of element '{}'", element.id), &format!("Schichten des Bauteils '{}'", element.id)),
             &element.layers.iter().map(|l| l.id.clone()).collect::<Vec<_>>(),
             &|id| format!("elements[id={}].layers[id={id}].id", element.id),
         );
@@ -187,6 +192,7 @@ fn push_referential_integrity(report: &mut CheckReport, document: &Din4108Snapsh
             push_duplicate_ids(
                 report,
                 "segments",
+                (&format!("Inhomogeneous segments of layer '{}'", layer.id), &format!("Inhomogene Abschnitte der Schicht '{}'", layer.id)),
                 &layer.segments.iter().map(|s| s.id.clone()).collect::<Vec<_>>(),
                 &|id| format!("elements[id={}].layers[id={}].segments[id={id}].id", element.id, layer.id),
             );
@@ -200,9 +206,9 @@ fn push_referential_integrity(report: &mut CheckReport, document: &Din4108Snapsh
                 format!("din4108.integrity.elements.{}.zoneId", element.id),
                 format!("elements[id={}].zoneId", element.id),
                 &element.id,
-                "Element zoneId",
-                "Bauteil zoneId",
+                (format!("Zone id of element '{}'", element.id), format!("Zonen-Id des Bauteils '{}'", element.id)),
                 &element.zone_id,
+                ("is none of the recorded thermal zones.", "ist keine der erfassten thermischen Zonen."),
                 zone_ids.clone(),
             );
         }
@@ -213,9 +219,9 @@ fn push_referential_integrity(report: &mut CheckReport, document: &Din4108Snapsh
                     format!("din4108.integrity.layers.{}.{}.materialId", element.id, layer.id),
                     format!("elements[id={}].layers[id={}].materialId", element.id, layer.id),
                     &layer.id,
-                    "Layer materialId",
-                    "Schicht materialId",
+                    (format!("Material of layer '{}'", layer.id), format!("Baustoff der Schicht '{}'", layer.id)),
                     &layer.material_id,
+                    ("is not in the list of materials.", "steht nicht in der Liste der Baustoffe."),
                     catalogue.clone(),
                 );
             }
@@ -226,9 +232,9 @@ fn push_referential_integrity(report: &mut CheckReport, document: &Din4108Snapsh
                         format!("din4108.integrity.segments.{}.{}.{}.materialId", element.id, layer.id, seg.id),
                         format!("elements[id={}].layers[id={}].segments[id={}].materialId", element.id, layer.id, seg.id),
                         &seg.id,
-                        "Segment materialId",
-                        "Abschnitt materialId",
+                        (format!("Material of segment '{}'", seg.id), format!("Baustoff des Abschnitts '{}'", seg.id)),
                         &seg.material_id,
+                        ("is not in the list of materials.", "steht nicht in der Liste der Baustoffe."),
                         catalogue.clone(),
                     );
                 }
@@ -265,8 +271,8 @@ fn evaluate_zones_none(document: &Din4108Snapshot) -> Option<semio_s_plugin_norm
                 semio_s_plugin_norm_compliance::Quantity::new(semio_s_plugin_norm_compliance::QuantityKind::Dimensionless, 0.0),
                 semio_s_plugin_norm_compliance::Quantity::new(semio_s_plugin_norm_compliance::QuantityKind::Dimensionless, 1.0),
                 semio_s_plugin_norm_compliance::LocalizedCopy::new(
-                    "Insert at least one thermal zone (use insertItem on `zones`).",
-                    "Mindestens eine thermische Zone einfügen (insertItem auf `zones`).",
+                    "Insert at least one thermal zone.",
+                    "Mindestens eine thermische Zone einfügen.",
                 ),
             );
             remedy.applicable = false;
@@ -299,7 +305,6 @@ pub fn evaluate_scoped(document: &Din4108Snapshot, scope: Scope<'_>) -> CheckRep
         }
     }
 
-    let opaque_area = opaque_envelope_area(&document.elements);
     for (_, element) in document.elements.iter().enumerate().filter(|(i, _)| scope.admits("elements", *i)) {
         report.push(part_2::check_minimum_r(element, &document.usage, document.t_int_c));
         report.push(part_2::check_surface_mass(element));
@@ -309,7 +314,7 @@ pub fn evaluate_scoped(document: &Din4108Snapshot, scope: Scope<'_>) -> CheckRep
             report.push(check);
         }
         report.push(part_6::check_u_value(element, &document.usage, document.t_int_c));
-        report.push(part_6::check_u_prime(element, &document.thermal_bridges, opaque_area, &document.usage, document.t_int_c));
+        report.push(part_6::check_u_prime(element, &document.thermal_bridges, &document.elements, &document.usage, document.t_int_c));
         for li in 0..element.layers.len() {
             report.push(part_4::check_design_lambda(element, li));
             report.push(part_10::check_application(element, li));
@@ -342,8 +347,8 @@ pub fn evaluate_scoped(document: &Din4108Snapshot, scope: Scope<'_>) -> CheckRep
                     semio_s_plugin_norm_compliance::Quantity::new(semio_s_plugin_norm_compliance::QuantityKind::Dimensionless, 0.0),
                     semio_s_plugin_norm_compliance::Quantity::new(semio_s_plugin_norm_compliance::QuantityKind::Dimensionless, 1.0),
                     semio_s_plugin_norm_compliance::LocalizedCopy::new(
-                        "Insert at least one opaque envelope element (use insertItem on `elements`).",
-                        "Mindestens ein opakes Hüllflächenbauteil einfügen (insertItem auf `elements`).",
+                        "Insert at least one opaque envelope element.",
+                        "Mindestens ein opakes Hüllflächenbauteil einfügen.",
                     ),
                 );
                 remedy.applicable = false;
@@ -355,7 +360,7 @@ pub fn evaluate_scoped(document: &Din4108Snapshot, scope: Scope<'_>) -> CheckRep
     }
 
     if scope.part("airtightness") {
-        report.push(part_7::record_airtightness(document.airtightness_n50));
+        report.push(part_7::check_airtightness(document.airtightness_n50, document.has_mechanical_ventilation, part_7::pressure_test::judged_by_envelope_area(&document.cases)));
     }
     for (_, bridge) in document.thermal_bridges.iter().enumerate().filter(|(i, _)| scope.admits("thermalBridges", *i)) {
         report.push(bb_2::check_bridge_category(bridge));
@@ -376,7 +381,7 @@ pub fn evaluate_scoped(document: &Din4108Snapshot, scope: Scope<'_>) -> CheckRep
     }
 
     if scope.part("equivalence") {
-        report.push(bb_2::check_equivalence(&document.thermal_bridges, opaque_area, document.bb2_details_conform));
+        report.push(bb_2::check_equivalence(&document.thermal_bridges, &document.elements, document.bb2_details_conform));
     }
     report
 }
@@ -386,6 +391,18 @@ pub fn evaluate_scoped(document: &Din4108Snapshot, scope: Scope<'_>) -> CheckRep
 #[cfg(test)]
 #[path = "🧪️tests/🔬️compliance-report/🦀️.rs"]
 mod compliance_report_tests;
+#[cfg(test)]
+#[path = "🧪️tests/🚫️input-gaps/🦀️.rs"]
+mod input_gap_tests;
+#[cfg(test)]
+#[path = "🧪️tests/🌉️bridge-remedies/🦀️.rs"]
+mod bridge_remedy_tests;
+#[cfg(test)]
+#[path = "🧪️tests/🔗️linked-cases/🦀️.rs"]
+mod linked_case_tests;
+#[cfg(test)]
+#[path = "🧪️tests/🔪️layer-sections/🦀️.rs"]
+mod layer_section_tests;
 //#endregion 🧪️ComplianceReportTests
 
 //#region 🔁️Re-exports

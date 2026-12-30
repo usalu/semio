@@ -270,6 +270,7 @@
     "lightningcss": "1.32.0",
     "lines-and-columns": "2.0.3",
     "lodash-es": "4.17.23",
+    "luxon": "3.7.2",
     "manifold-3d": "3.5.1",
     "markdown-it": "^15.0.2",
     "mathjs": "14.0.0",

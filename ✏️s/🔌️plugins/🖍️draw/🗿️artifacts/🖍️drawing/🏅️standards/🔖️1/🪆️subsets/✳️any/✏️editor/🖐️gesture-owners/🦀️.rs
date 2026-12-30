@@ -3,11 +3,14 @@
 use super::*;
 use semio_framework_job::{InteractiveJobCloseStep, StepContext};
 use semio_framework_job_registry::FixedOperationKey;
+#[path = "🪟️windows/🦀️.rs"]
+mod window_gestures;
+pub use window_gestures::{DrawingGestureWindow, DrawingGestureWindows};
 
 //#region 🧵️GestureOperationJobs
 pub const DRAWING_GESTURE_TOOL_IDS: &[&str] = &["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasCommitDraft", "canvasDraftBackspace", "canvasEscape"];
 
-pub const DRAWING_GESTURE_RAW_BYTES: usize = 8_192;
+pub const DRAWING_GESTURE_RAW_BYTES: usize = 16_384;
 
 pub const DRAWING_GESTURE_RETAINED_BYTES: usize = 131_072;
 
@@ -80,19 +83,13 @@ const DRAWING_PRESENCE_INTERVAL_MS: u64 = 66;
 
 pub struct DrawingInstanceOperationOwner {
     pub operations: semio_framework_job_registry::FixedOperationRegistry<DrawingGestureOperationOwner, DRAWING_GESTURE_OPERATION_SLOTS>,
-    pub active: Option<(FixedOperationKey, SceneIdentity)>,
+    pub windows: DrawingGestureWindows,
     pub(super) closing: bool,
-    /// 📢️ A notice still to be emitted.
-    notice: Option<String>,
     /// 📡️ The gesture last shared with other authors, and when.
     shared: canvas_pointer_down::DrawingSharedGesture,
     shared_at: u64,
     /// 🚪️ Sweep the slots before advancing the shared retirement cursor.
     close_begun: bool,
-    /// ⏳️ The session whose hit test waits for its scene, when it began to wait and the steps it has waited.
-    waiting: Option<(FixedOperationKey, Option<u64>, u32)>,
-    /// 🔁️ The press that asked to be sent again: which asking, with which tool and over which selection.
-    asking: Option<(u64, String, Vec<String>)>,
 }
 
 /// ⏳️ How long a hit test waits for the scene of its revision. The commands behind it run one at a time, so a hover, which the next move repeats, gives up
@@ -106,7 +103,7 @@ const PRESS_ASKS_AGAIN: u64 = 3;
 
 impl DrawingInstanceOperationOwner {
     pub fn new() -> Self {
-        Self { operations: semio_framework_job_registry::FixedOperationRegistry::new(DRAWING_GESTURE_OPERATION_SLOTS * DRAWING_GESTURE_RETAINED_BYTES), active: None, closing: false, notice: None, shared: Default::default(), shared_at: 0, close_begun: false, waiting: None, asking: None }
+        Self { operations: semio_framework_job_registry::FixedOperationRegistry::new(DRAWING_GESTURE_OPERATION_SLOTS * DRAWING_GESTURE_RETAINED_BYTES), windows: DrawingGestureWindows::default(), closing: false, shared: Default::default(), shared_at: 0, close_begun: false }
     }
 
     /// 🔀️ Whether the gesture under `key` outlives the document moving from `observed` to `live`: the same app instance, and
@@ -118,15 +115,15 @@ impl DrawingInstanceOperationOwner {
     /// 🗑️ Cancels the owner under `key` and forgets the active gesture.
     fn abandon(&mut self, key: FixedOperationKey) {
         self.operations.cancel(key);
-        self.active = None;
+        self.windows.forget(key);
     }
 
     /// 🫳️ Whether `command` is a hover of an older revision than the session at rest: it has nothing left to say. A move while the session owns a press is never one, so a drag keeps every point.
-    pub fn hover_is_superseded(&mut self, command: &DrawingCommand, source: SceneIdentity) -> bool {
+    pub fn hover_is_superseded(&mut self, command: &DrawingCommand, source: SceneIdentity, window: Option<&str>) -> bool {
         if !matches!(command, DrawingCommand::CanvasPointerMove(_)) {
             return false;
         }
-        let Some((active, observed)) = self.active else { return false };
+        let Some((active, observed)) = self.windows.active(self.windows.find(window, &self.operations)) else { return false };
         observed.instance == source.instance && source.generation < observed.generation && self.operations.get_mut(active).and_then(|owner| owner.session.as_ref()).is_some_and(|session| session.tool.at_rest())
     }
 
@@ -156,7 +153,8 @@ impl DrawingInstanceOperationOwner {
     /// 📡️ The presence change the last dispatch calls for: at most one outline per DRAWING_PRESENCE_INTERVAL_MS while a
     /// gesture runs, and always the clearing one when it ends.
     pub(super) fn shared_gesture(&mut self) -> Option<DrawingPresenceMutation> {
-        let current = self.active.and_then(|(key, _)| self.operations.get_mut(key)).and_then(|owner| owner.session.as_ref()).map(DrawingSession::shared_gesture).unwrap_or_default();
+        let active = self.windows.active(self.windows.current).or_else(|| self.windows.slots.iter().find_map(|slot| slot.active));
+        let current = active.and_then(|(key, _)| self.operations.get_mut(key)).and_then(|owner| owner.session.as_ref()).map(DrawingSession::shared_gesture).unwrap_or_default();
         if current == self.shared { return None; }
         let now = semio_framework_job::default_now_ms().unwrap_or(0);
         let ending = current == Default::default();
@@ -174,25 +172,30 @@ impl DrawingInstanceOperationOwner {
                 semio_s_artifact_draw_drawing_editor_tool::place_in_entered_group(original.snapshot.as_ref(), selection, emit);
                 semio_s_artifact_draw_drawing_mutations::admit_growth(original.snapshot.as_ref(), &emit.artifact_mutations)?;
             }
-            let live = self.active.and_then(|(key, _)| self.operations.get_mut(key)).and_then(|owner| owner.session.as_mut()).and_then(|session| session.notice.take());
-            emit.effects.extend(self.notice.take().or(live).map(|message| semio_plugin::Effect::Notify { message }));
+            let live = self.windows.active(self.windows.current).and_then(|(key, _)| self.operations.get_mut(key)).and_then(|owner| owner.session.as_mut()).and_then(|session| session.notice.take());
+            emit.effects.extend(live.map(|message| semio_plugin::Effect::Notify { message }));
         }
         if let Some(original) = payload.original.as_ref() {
-            let draft = self.active.and_then(|(key, _)| self.operations.get_mut(key)).and_then(|owner| owner.session.as_ref()).filter(|session| session.drafting()).map(|session| session.active_utility_id.clone());
-            semio_s_artifact_draw_drawing_editor_tool::keep_open_draft(original.app_instance_id, draft);
+            let draft = self.windows.active(self.windows.current).and_then(|(key, _)| self.operations.get(key)).and_then(|owner| owner.session.as_ref()).filter(|session| session.drafting()).map(|session| session.active_utility_id.as_str());
+            semio_s_artifact_draw_drawing_editor_tool::keep_open_draft(original.app_instance_id, original.context.view_state.as_deref().and_then(|view| view.window_id.as_deref()), &original.snapshot.id.to_string_owner(), draft);
         }
         Ok(dispatched)
     }
 
     fn dispatch_gesture(&mut self, payload: &DrawingGestureOperationPayload, context:&mut StepContext<'_>) -> Result<Option<(Emit<DrawingMutation, NoConfigMutation, NoDraftMutation>, DrawingCanvasWindowTransient)>, Fault> {
         let original = payload.original.as_ref().ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing.gesture-payload-missing"))?;
-        let key = FixedOperationKey::new(original.operation.operation, original.operation.generation);
         let source_identity = payload.source_identity;
         let command = original.command.as_ref();
         let snapshot = original.snapshot.as_ref();
         let config = original.config.as_ref();
         let view = original.context.view_state.as_deref().expect("admitted original Drawing Canvas view");
-        let active_utility_id = drawing_active_utility(view);
+        let window_id = DrawingGestureWindows::canvas_window_id(view).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.window"), "drawing canvas window is not addressed"))?;
+        let slot = self.windows.reserve(Some(window_id), &self.operations).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.saturated"), "the fixed Drawing window gesture authority is saturated"))?;
+        self.windows.current = Some(slot);
+        let continuing = matches!(command, DrawingCommand::CanvasPointerMove(_) | DrawingCommand::CanvasPointerUp(_)) || matches!(command, DrawingCommand::CanvasPointerDown(press) if press.checkpoint_pending_work.is_some());
+        let captured = (continuing && view.window_input().is_none()).then(|| self.windows.slots[slot].active.and_then(|(key, _)| self.operations.get(key)).and_then(|owner| owner.session.as_ref()).filter(|session| session.continues_unarmed_tool()).map(|session| session.active_utility_id.clone())).flatten();
+        let active_utility_id = captured.as_deref().unwrap_or_else(|| drawing_active_utility(view));
+        let key = DrawingGestureWindows::operation_key(slot, original.operation.generation);
         let history = original.history.as_ref();
         let operation = semio_plugin::AppOperationContext {
             app_instance_id: original.app_instance_id,
@@ -206,50 +209,52 @@ impl DrawingInstanceOperationOwner {
         if self.closing {
             return Err(Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.closing"), "the Drawing gesture operation owner is closing"));
         }
-        if self.hover_is_superseded(command, source_identity) {
+        if self.hover_is_superseded(command, source_identity, Some(window_id)) {
             return Ok(Some((Emit::default(), canvas_window::transient::from_snapshot(original.context.window_transient.as_ref()))));
         }
         let selected = original.interaction_state.selection.get(DRAWING_INTERACTION_DOMAIN).map(|selection| selection.ids.as_slice()).unwrap_or(&[]);
         match command {
             DrawingCommand::CanvasPointerDown(press) if press.generation.is_none() && press.checkpoint_pending_work.is_some() => {
-                let wanted = self.asking.take().is_some_and(|(asked, utility, ids)| Some(asked) == press.checkpoint_pending_work && utility == active_utility_id && ids.as_slice() == selected);
+                let wanted = self.windows.slots[slot].active.and_then(|(key, _)| self.operations.get_mut(key)).and_then(|owner| owner.session.as_mut()).is_some_and(|session| session.pending_retry.take().is_some_and(|(asked, ids)| Some(asked) == press.checkpoint_pending_work && session.active_utility_id == active_utility_id && ids.as_slice() == selected));
                 if !wanted {
+                    if let Some((key, _)) = self.windows.slots[slot].active { self.abandon(key); }
                     return Ok(Some((Emit::default(), canvas_window::transient::from_snapshot(original.context.window_transient.as_ref()))));
                 }
             }
-            DrawingCommand::CanvasPointerMove(_) | DrawingCommand::CanvasPointerUp(_) => {}
-            _ => self.asking = None,
+            DrawingCommand::CanvasPointerMove(_) | DrawingCommand::CanvasPointerUp(_) => {
+                let waiting = self.windows.slots[slot].active.and_then(|(key, _)| self.operations.get(key)).and_then(|owner| owner.session.as_ref()).is_some_and(|session| session.pending_retry.is_some());
+                if waiting { return Ok(Some((Emit::default(), canvas_window::transient::from_snapshot(original.context.window_transient.as_ref())))); }
+            }
+            _ => { if let Some((key, _)) = self.windows.slots[slot].active { if let Some(session) = self.operations.get_mut(key).and_then(|owner| owner.session.as_mut()) { session.pending_retry = None; } } },
         }
         let mut moved = false;
-        if let Some((active, observed_revision)) = self.active {
-            let same_utility = self.operations.get(active).and_then(|owner| owner.session.as_ref()).is_some_and(|session| session.active_utility_id == active_utility_id);
+        if let Some((active, observed_revision)) = self.windows.slots[slot].active {
+            let same_utility = self.operations.get(active).and_then(|owner| owner.session.as_ref()).is_some_and(|session| session.window_id.as_deref() == Some(window_id) && session.active_utility_id == active_utility_id);
             moved = !observed_revision.matches(source_identity);
             if !same_utility || moved && !self.carries_over(active, observed_revision, source_identity) {
                 self.abandon(active);
                 moved = false;
             } else if moved {
-                self.active = Some((active, source_identity));
+                self.windows.slots[slot].active = Some((active, source_identity));
             }
         }
-        let live_key = self.active.map_or(key, |(active, _)| active);
+        let live_key = self.windows.slots[slot].active.map_or(key, |(active, _)| active);
         if self.operations.get(live_key).is_none() {
             if !self.admit_live(live_key, active_utility_id, &operation.authoring_seed, context)? {
                 return Ok(None);
             }
-            self.active = Some((live_key, source_identity));
+            self.windows.slots[slot].active = Some((live_key, source_identity));
         }
         let retained = self.operations.get_mut(live_key).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.owner"), "the exact Drawing gesture owner changed before its bounded reducer step"))?;
         let session = retained.session.as_mut().ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.owner"), "the Drawing gesture session is already closing"))?;
         session.identity_cancel=Some(context.cancel_token());
         session.source_identity=Some(source_identity);
+        if session.window_id.as_deref() != Some(window_id) { session.window_id = Some(window_id.to_string()); }
         if let Some(view) = original.context.view_state.as_deref() { session.labels = semio_plugin::resolve_labels::<semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels>(view); }
         session.window_config = canvas_window::config::from_snapshot(original.context.window_config.as_ref());
         session.window_transient = canvas_window::transient::from_snapshot(original.context.window_transient.as_ref());
         if let DrawingCommand::CanvasPointerDown(press) = command { session.touch = press.pointer_type.as_deref() == Some("touch"); }
-        if moved {
-            session.rebase(snapshot);
-            self.notice = session.notice.take().or(self.notice.take());
-        }
+        if moved { session.rebase(snapshot); }
         session.base = Some(canvas_pointer_down::DrawingToolBase { document: original.snapshot.clone(), operation: Some(operation.clone()) });
         if let DrawingCommand::CanvasPointerMove(pointer) = command { session.snapping.suspended = pointer.ctrl || pointer.meta;
             session.translating = pointer.space;
@@ -287,30 +292,32 @@ impl DrawingInstanceOperationOwner {
             });
             let admitted=match admitted{Ok(admitted)=>admitted,Err(fault)=>{
                 let(hover,window_transient)=(query.hover,session.window_transient.clone());
-                self.waiting=None;self.abandon(live_key);
-                if !gone{return Err(fault)}
-                if hover{return Ok(Some((Emit::default(),window_transient)))}
-                let DrawingCommand::CanvasPointerDown(press)=command else{return Err(fault)};
+                self.windows.slots[slot].waiting=None;
+                if !gone { self.abandon(live_key); return Err(fault) }
+                if hover { self.abandon(live_key); return Ok(Some((Emit::default(),window_transient))) }
+                let DrawingCommand::CanvasPointerDown(press)=command else { self.abandon(live_key); return Err(fault) };
                 let asked=press.checkpoint_pending_work.unwrap_or(0);
-                if press.generation.is_some()||asked>=PRESS_ASKS_AGAIN{return Err(fault)}
+                if press.generation.is_some()||asked>=PRESS_ASKS_AGAIN { self.abandon(live_key); return Err(fault) }
+                session.point_query=None;
+                let _ = session.cancel();
+                session.pending_retry=Some((asked+1,selected.to_vec()));
                 let mut emit=Emit::default();
-                self.asking=Some((asked+1,active_utility_id.to_string(),selected.to_vec()));
                 emit.effects.push(canvas_pointer_down::ask_again(press,asked+1));
                 return Ok(Some((emit,window_transient)))
             }};
             let Some(complete)=admitted else{
                 let patience=if query.hover{HOVER_PATIENCE_MS}else{PRESS_PATIENCE_MS};
                 let now=semio_framework_job::default_now_ms();
-                let(since,steps)=match self.waiting{Some((key,since,steps))if key==live_key=>(since,steps.saturating_add(1)),_=>(now,1)};
-                self.waiting=Some((live_key,since,steps));
+                let(since,steps)=match self.windows.slots[slot].waiting{Some((key,since,steps))if key==live_key=>(since,steps.saturating_add(1)),_=>(now,1)};
+                self.windows.slots[slot].waiting=Some((live_key,since,steps));
                 if since.zip(now).is_some_and(|(since,now)|now.saturating_sub(since)>=patience)||steps>PATIENCE_STEPS{
                     let(hover,window_transient)=(query.hover,session.window_transient.clone());
-                    self.waiting=None;self.abandon(live_key);
+                    self.windows.slots[slot].waiting=None;self.abandon(live_key);
                     return if hover{Ok(Some((Emit::default(),window_transient)))}else{Err(Fault::new(FaultOrigin::App,FaultCode::new("drawing.gesture.press-unanswered"),"the Drawing scene of the pressed revision did not become ready"))};
                 }
                 return Ok(None)
             };
-            self.waiting=None;
+            self.windows.slots[slot].waiting=None;
             if !query.traversal_complete {
                 if !complete {
                     return Ok(None);
@@ -437,7 +444,8 @@ impl DrawingInstanceOperationOwner {
             DrawingCommand::CanvasPointerMove(payload) if session.tool.matches("marqueeing") && session.tool.context().method == "lasso" => Some(session.advance_lasso_move(payload)?),
             DrawingCommand::CanvasPointerUp(payload) if payload.cancelled => Some(Some(session.cancel())),
             DrawingCommand::CanvasPointerUp(payload) => {
-                let (world_x, world_y) = canvas_pointer_down::canvas_point_to_world(&session.window_config.viewport, payload.x, payload.y, payload.width, payload.height);
+                let fallback = canvas_pointer_down::canvas_point_to_world(&session.window_config.viewport, payload.x, payload.y, payload.width, payload.height);
+                let (world_x, world_y) = if matches!(session.active_utility_id.as_str(), "pencil" | "brush" | "eraser") { canvas_pointer_down::freehand_world_pair(payload.world_x, payload.world_y, fallback)? } else { fallback };
                 let pointer = canvas_pointer_down::DrawingPointer { utility: session.active_utility_id.clone(), world: [world_x, world_y], shift: payload.shift, alt: payload.alt, ctrl: payload.ctrl, meta: payload.meta };
                 let base = canvas_pointer_down::DrawingToolBase { document: document_owner, operation: Some(operation.clone()) };
                 let mut released = session.release(command.command_id(), pointer, base)?;
@@ -468,9 +476,10 @@ impl DrawingInstanceOperationOwner {
             _ => None,
         };
         if let Some(retained_emit) = retained_emit {
-            let Some(emit) = retained_emit else { return Ok(None) };
+            let Some(mut emit) = retained_emit else { return Ok(None) };
+            emit.effects.extend(session.notice.take().map(|message| semio_plugin::Effect::Notify { message }));
             let window_transient = session.window_transient.clone();
-            if session.tool.at_rest() && session.trace_pointer.is_none() && session.point_query.is_none() {
+            if session.tool.at_rest() && session.trace_pointer.is_none() && session.point_query.is_none() && session.pending_retry.is_none() {
                 self.abandon(live_key);
             }
             return Ok(Some((emit, window_transient)));
@@ -478,7 +487,7 @@ impl DrawingInstanceOperationOwner {
         if matches!(command, DrawingCommand::CanvasEscape(_)) { session.interaction.ids = original.interaction_state.selection.get(DRAWING_INTERACTION_DOMAIN).map(|selection| selection.ids.as_slice().to_vec()).unwrap_or_default(); }
         let doc = ArtifactView::with_operation(snapshot, history, operation);
         let cfg = ConfigView { snapshot: config, window: None };
-        let emit = match command {
+        let mut emit = match command {
             DrawingCommand::CanvasPointerDown(payload) => canvas_pointer_down::handle(payload, &doc, &cfg, session),
             DrawingCommand::CanvasPointerMove(payload) => {
                 use semio_framework::kernel::UiDirtyScope;
@@ -506,25 +515,28 @@ impl DrawingInstanceOperationOwner {
             self.abandon(live_key);
             return Err(Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.point-capacity"), "the fixed Drawing gesture point capacity was exceeded"));
         }
+        emit.effects.extend(session.notice.take().map(|message| semio_plugin::Effect::Notify { message }));
         let window_transient = session.window_transient.clone();
-        if session.tool.at_rest() && session.trace_pointer.is_none() {
+        if session.tool.at_rest() && session.trace_pointer.is_none() && session.pending_retry.is_none() {
             self.abandon(live_key);
         }
         Ok(Some((emit, window_transient)))
     }
 
-    pub fn preview_projection(&mut self, source_identity: SceneIdentity, active_utility: &str) -> Option<DrawingGesturePreview> {
-        let (key, observed_revision) = self.active?;
+    pub fn preview_projection(&mut self, source_identity: SceneIdentity, window_id: Option<&str>, active_utility: &str, unarmed: bool) -> Option<DrawingGesturePreview> {
+        let slot = self.windows.find(window_id, &self.operations)?;
+        let (key, observed_revision) = self.windows.slots[slot].active?;
         if !observed_revision.matches(source_identity) && !self.carries_over(key, observed_revision, source_identity) {
             self.abandon(key);
             return None;
         }
         let session = self.operations.get_mut(key).and_then(|owner| owner.session.as_mut())?;
-        if session.active_utility_id != active_utility {
+        if session.window_id.as_deref() != window_id { return None; }
+        if session.active_utility_id != active_utility && !(unarmed && (session.continues_unarmed_tool())) {
             self.abandon(key);
             return None;
         }
-        if session.tool.at_rest() && session.trace_pointer.is_none() && session.point_query.is_none() && !session.pen_hovering() {
+        if session.tool.at_rest() && session.trace_pointer.is_none() && session.point_query.is_none() && session.pending_retry.is_none() && !session.pen_hovering() {
             self.abandon(key);
             return None;
         }
@@ -535,6 +547,16 @@ impl DrawingInstanceOperationOwner {
 impl semio_plugin::ArtifactInstanceOperationOwner for DrawingInstanceOperationOwner {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
+    }
+
+    fn retire_window(&mut self, instance: u32, window: &str) {
+        if let Some(slot) = self.windows.find(Some(window), &self.operations) {
+            if let Some((key, identity)) = self.windows.slots[slot].active {
+                if identity.instance == instance { self.abandon(key); }
+            }
+        }
+        semio_s_artifact_draw_drawing_editor_tool::keep_open_draft(instance, Some(window), "", None);
+        semio_s_artifact_draw_drawing_editor_tool::keep_held_nudge(instance, Some(window), "", None);
     }
 
     fn retirement_demands(&self, _body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
@@ -568,6 +590,15 @@ impl semio_plugin::ArtifactInstanceOperationOwner for DrawingInstanceOperationOw
             cx.consume_retained(progress)?;
             cx.consume_fuel(1);
             self.closing = true;
+            for slot in &self.windows.slots {
+                if let Some((key, identity)) = slot.active {
+                    if let Some(window) = self.operations.get(key).and_then(|owner| owner.session.as_ref()).and_then(|session| session.window_id.as_deref()) {
+                        semio_s_artifact_draw_drawing_editor_tool::keep_open_draft(identity.instance, Some(window), "", None);
+                        semio_s_artifact_draw_drawing_editor_tool::keep_held_nudge(identity.instance, Some(window), "", None);
+                    }
+                }
+            }
+            self.windows.clear();
             return Ok(if self.operations.is_empty() { semio_plugin::PluginLifecycleStep::Complete(progress) } else { semio_plugin::PluginLifecycleStep::Progress(progress) });
         }
         if self.operations.is_empty() {

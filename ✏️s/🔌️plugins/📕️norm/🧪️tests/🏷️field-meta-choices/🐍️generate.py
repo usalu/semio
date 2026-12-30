@@ -24,26 +24,25 @@ def main():
         clearing = c.sentinels(root)
         for meta in c.meta_files(root):
             text = open(meta, encoding="utf-8").read()
-            consts, uses = c.parse_meta(text)
+            before = text
+            tables, _ = c.parse_meta(text)
             literal = "const fn choice" not in text
-            for name, paths in uses.items():
+            for table in sorted(tables, key=lambda table: -table.start):
+                paths = list(dict.fromkeys(p for key_path in table.paths for p in c.targets(key_path, before, tables, schemas)))
                 enums = [next((n for n in (c.enum_node(d, c.norm_path(p)) for d in schemas) if n), None) for p in paths]
                 enums = [e for e in enums if e is not None]
                 if not enums or any(e["enum"] != enums[0]["enum"] for e in enums):
-                    print(f"[{key}] {name}: kept (no single schema enum for {paths[:3]})")
+                    print(f"[{key}] {table.name}: kept (no single schema enum for {paths[:3]})")
                     continue
-                rows, fallback = c.expected_rows(enums[0], consts[name], clearing.get(c.field_of(paths[0])))
+                rows, fallback = c.expected_rows(enums[0], table.rows, clearing.get(c.field_of(paths[0])))
                 if fallback:
-                    print(f"[{key}] {name}: tokens without any label {fallback}")
-                body = "\n" + c.render(rows, literal) + "\n"
-                pattern = c.CONST
-                for m in pattern.finditer(text):
-                    if m.group(2) == name and m.group(3) != body:
-                        text = text[: m.start(3)] + body + text[m.end(3):]
-                        changed += 1
-                        print(f"[{key}] {name}: regenerated ({len(rows)} rows)")
-                        break
-            if not "--dry" in args:
+                    print(f"[{key}] {table.name}: tokens without any label {fallback}")
+                if rows != table.rows:
+                    line = before[before.rfind("\n", 0, table.start) + 1:table.start]
+                    text = text[:table.start] + c.render(rows, literal, line[:len(line) - len(line.lstrip())]) + text[table.end:]
+                    changed += 1
+                    print(f"[{key}] {table.name}: regenerated ({len(rows)} rows)")
+            if text != before and "--dry" not in args:
                 open(meta, "w", encoding="utf-8").write(text)
     print(f"tables regenerated={changed}")
 

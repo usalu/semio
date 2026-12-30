@@ -1,0 +1,114 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📦️packages/🦀️rust/Cargo.toml
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,34 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-framework-repo-snapshot-lane"
++version = "0.1.0"
++edition = "2024"
++rust-version.workspace = true
++description = "Native advance of the persistent source snapshot and its lanes"
++
++[package.metadata.semio]
++role = "tool"
++id = "repo-snapshot-lane"
++
++[package.metadata.semio.rust-source-boundary]
++maxSourceBytes = 262144
++maxSourceFiles = 32
++maxActiveLines = 4000
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[[example]]
++name = "snapshot-advance-interop"
++path = "../../⏭️advance/🧪️tests/🦀️.rs"
++
++[dependencies]
++semio-framework-filesystem-stat-walk = { path = "../../../../../../../../🔨️modules/📁️filesystem/🚶️stat-walk/📦️packages/🦀️rust" }
++semio-framework-hash = { workspace = true }
++semio-framework-process-lease-transaction = { path = "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🗃️transaction/📦️packages/🦀️rust" }
++semio-framework-replica-lock = { path = "../../../../../🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust" }
++serde = { workspace = true }
++serde_json = { workspace = true }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📦️packages/🦀️rust/📋️project.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📦️packages/🦀️rust/📋️project.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/repo-snapshot-lane-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff --git a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -872,6 +872,7 @@
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/📊️compare/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔒️leases/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📦️packages/🦀️rust",
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -10928,6 +10928,18 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-repo-snapshot-lane"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-filesystem-stat-walk",
++ "semio-framework-hash",
++ "semio-framework-process-lease-transaction",
++ "semio-framework-replica-lock",
++ "serde",
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-framework-repo-source-inventory"
+ version = "0.1.0"
+ dependencies = [
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json
+@@ -66,6 +66,7 @@
+     "timeoutMilliseconds": 5000,
+     "maximumBytes": 134217728
+   },
++  "settle": {"quietMilliseconds": 2000, "expiryMilliseconds": 600000},
+   "incremental": {
+     "lane": "main",
+     "fullVerifySeconds": 1800,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json
+@@ -28,6 +28,7 @@
+         "capture",
+         "storage",
+         "feed",
++        "settle",
+         "incremental",
+         "defaultMode",
+         "ownWrites",
+@@ -202,6 +203,7 @@
+             "maximumBytes": {"type": "integer", "minimum": 1}
+           }
+         },
++        "settle": {"type": "object", "additionalProperties": false, "required": ["quietMilliseconds", "expiryMilliseconds"], "properties": {"quietMilliseconds": {"type": "integer", "minimum": 0}, "expiryMilliseconds": {"type": "integer", "minimum": 1}}},
+         "incremental": {
+           "type": "object",
+           "additionalProperties": false,

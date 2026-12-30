@@ -1,0 +1,12 @@
+{
+  "requestedStates": [
+    true,
+    true,
+    false,
+    false
+  ],
+  "publishedStates": [
+    true,
+    false
+  ]
+}

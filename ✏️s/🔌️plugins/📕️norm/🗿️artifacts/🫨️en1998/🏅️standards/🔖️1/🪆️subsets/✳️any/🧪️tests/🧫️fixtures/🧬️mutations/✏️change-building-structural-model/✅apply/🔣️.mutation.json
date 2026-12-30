@@ -1,0 +1,5 @@
+{
+  "mutation": "changeBuildingStructuralModel",
+  "id": "bldg-office",
+  "newStructuralModel": "spatial"
+}

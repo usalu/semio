@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "canonicalRevision": {
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "filename": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "canonicalRevision",
+    "filename"
+  ],
+  "x-wire": {
+    "tag": 1,
+    "id": "varuint UTF-8 byte length then exact bytes up to 4096",
+    "canonicalRevision": "32 raw bytes",
+    "filename": "varuint UTF-8 byte length then exact bytes up to 4096",
+    "extent": 8229
+  }
+}

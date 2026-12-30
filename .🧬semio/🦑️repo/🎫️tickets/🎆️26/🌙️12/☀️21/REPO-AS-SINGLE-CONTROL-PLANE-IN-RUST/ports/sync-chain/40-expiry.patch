@@ -1,0 +1,1170 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🟦️.ts
+@@ -0,0 +1,90 @@
++/** 🪦️ The expiry of delete rows: who holds forgetting back, what a `forget` says, when it folds, which rows go and how a late or returning state is judged. The rule alone; the replica does not call it yet. Twin of `🦀️.rs`.
++ * @see ./🧬️schema/🔣️.json
++ * @see ./🧪️tests/🔣️.json */
++export type ExpiryPositionV1=Readonly<{segment:number;bytes:number}>;
++export type ExpiryCursorsV1=Readonly<Record<string,ExpiryPositionV1>>;
++export type ExpiryForgetV1=Readonly<{through:string;cursors:ExpiryCursorsV1}>;
++export type ExpiryForgetStateV1=Readonly<{forgotten:string;pending:readonly ExpiryForgetV1[]}>;
++export type ExpiryOriginV1=Readonly<{id:string;retired:boolean;end:ExpiryPositionV1|null;attestation:Readonly<{wallMs:number;hlc:string;cursors:ExpiryCursorsV1;forgets:boolean}>|null}>;
++export type ExpiryHolderV1=Readonly<{origin:string;reason:"unattested"|"silent"|"old-code"|"unread"}>;
++export type ExpiryForgettableV1=Readonly<{through:string|null;cursors:ExpiryCursorsV1;holders:readonly ExpiryHolderV1[]}>;
++export type ExpiryRowV1=Readonly<{operation:"put"|"link"|"delete";hlc:string;present:boolean;queued:boolean;inOpenSet:boolean;inHeldRound:boolean;pendingEntry:boolean;registerLive:boolean}>;
++export type ExpiryIssueV1=Readonly<{through:string|null;forgotten:string;newestForgetMs:number|null;now:number;droppable:number;intervalMilliseconds:number;minimumRows:number}>;
++export type ExpiryJumpV1=Readonly<{operation:"put"|"link"|"delete";hlc:string;inSnapshot:boolean;shared:boolean;forgotten:string;file:"absent"|"same"|"changed"}>;
++export type ExpiryLateV1=Readonly<{operation:"put"|"link"|"delete";hlc:string;hasRow:boolean;readBefore:boolean;retiredSince:string|null;forgotten:string}>;
++export type ExpiryLocalV1=Readonly<{joining:boolean;mtimeMs:number;forgotten:string}>;
++
++const start:ExpiryPositionV1=Object.freeze({segment:0,bytes:0});
++const compare=(left:ExpiryPositionV1,right:ExpiryPositionV1):number=>left.segment!==right.segment?left.segment-right.segment:left.bytes-right.bytes;
++
++/** ✍️ An origin only appends behind its own head, so its hlcs only grow. */
++export function appendAdmitsV1(head:string,hlc:string):boolean{return head===""||hlc>head;}
++
++/** 📍️ Per journal the position every member has read: the lowest one a member attested. */
++export function readCursorsV1(origins:readonly ExpiryOriginV1[]):ExpiryCursorsV1{
++ const attested=origins.filter(origin=>!origin.retired&&origin.attestation!==null).map(origin=>origin.attestation!.cursors);
++ return Object.fromEntries(origins.filter(origin=>origin.end!==null).map(origin=>[origin.id,attested.map(cursors=>cursors[origin.id]??start).reduce<ExpiryPositionV1|undefined>((low,position)=>low===undefined||compare(position,low)<0?position:low,undefined)??start]));
++}
++
++/** 🧮️ The `through` and `cursors` of a `forget`, or who holds it back; `lastBefore` names per journal the hlc of the last event before the position of `readCursorsV1`. */
++export function forgettableV1(now:number,freshMilliseconds:number,origins:readonly ExpiryOriginV1[],lastBefore:Readonly<Record<string,string|null>>):ExpiryForgettableV1{
++ const cursors=readCursorsV1(origins),floors:string[]=[],holders:ExpiryHolderV1[]=[];
++ let members=0;
++ for(const {id,retired,end,attestation} of origins){
++  const all=end===null||compare(cursors[id]!,end)>=0;
++  if(retired){if(all)continue;}
++  else{
++   members++;
++   if(attestation===null){holders.push({origin:id,reason:"unattested"});continue;}
++   if(now-attestation.wallMs>freshMilliseconds){holders.push({origin:id,reason:"silent"});continue;}
++   if(!attestation.forgets){holders.push({origin:id,reason:"old-code"});continue;}
++   if(all&&(end===null||compare(attestation.cursors[id]??start,end)>=0)){floors.push(attestation.hlc);continue;}
++  }
++  const last=lastBefore[id]??null;
++  if(last===null)holders.push({origin:id,reason:"unread"});else floors.push(last);
++ }
++ const through=members>0&&holders.length===0?floors.reduce((low,hlc)=>hlc<low?hlc:low):null;
++ return {through,cursors,holders};
++}
++
++/** 🕰️ Whether this machine issues a `forget` now. */
++export function mayIssueV1(input:ExpiryIssueV1):"issue"|"held"|"nothing-new"|"too-soon"|"too-few"{
++ if(input.through===null)return "held";
++ if(input.through<=input.forgotten)return "nothing-new";
++ if(input.newestForgetMs!==null&&input.now-input.newestForgetMs<input.intervalMilliseconds)return "too-soon";
++ return input.droppable<input.minimumRows?"too-few":"issue";
++}
++
++/** 🧮️ Folds every pending forget whose cursors the own cursors reached; a journal that left the store holds nothing back. */
++export function foldForgetsV1(state:ExpiryForgetStateV1,cursors:ExpiryCursorsV1,origins:readonly string[]):ExpiryForgetStateV1{
++ let {forgotten}=state;
++ const pending:ExpiryForgetV1[]=[];
++ for(const forget of state.pending){
++  if(!Object.entries(forget.cursors).every(([origin,position])=>!origins.includes(origin)||compare(cursors[origin]??start,position)>=0))pending.push(forget);
++  else if(forget.through>forgotten)forgotten=forget.through;
++ }
++ return {forgotten,pending};
++}
++
++/** 🪦️ Whether a delete row goes: at or before the mark and nothing here reads it. */
++export function rowGoesV1(row:ExpiryRowV1,forgotten:string):boolean{
++ return row.operation==="delete"&&forgotten!==""&&row.hlc<=forgotten&&!(row.present||row.queued||row.inOpenSet||row.inHeldRound||row.pendingEntry||row.registerLive);
++}
++
++/** 🦘️ What a snapshot jump does with a register row: `keep`, `drop` the row, move the file to `lost`, or `publish` the changed file as new. */
++export function jumpVerdictV1(input:ExpiryJumpV1):"keep"|"drop"|"lost"|"publish"{
++ if(input.inSnapshot||!input.shared||input.forgotten===""||input.hlc>input.forgotten)return "keep";
++ if(input.operation==="delete"||input.file==="absent")return "drop";
++ return input.file==="same"?"lost":"publish";
++}
++
++/** 🛂️ An incoming event against the retirement of its sender and the mark: `retired` (refused), `late` (held and shown) or `ordinary`. A held event that is released was read before and is not judged by the mark, because its hold kept the rows of its path. */
++export function lateVerdictV1(input:ExpiryLateV1):"ordinary"|"retired"|"late"{
++ if(input.retiredSince!==null&&input.hlc>input.retiredSince&&input.operation!=="delete")return "retired";
++ return !input.hasRow&&!input.readBefore&&input.forgotten!==""&&input.hlc<=input.forgotten?"late":"ordinary";
++}
++
++/** 🧳️ A local file that neither the head nor a row knows: a joining machine keeps an old one to itself. */
++export function localVerdictV1(input:ExpiryLocalV1):"publish"|"hold"{
++ return input.joining&&input.forgotten!==""&&input.mtimeMs<=Number(input.forgotten.slice(0,13))?"hold":"publish";
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🦀️.rs
+@@ -0,0 +1,136 @@
++//! 🪦️ The expiry of delete rows: who holds forgetting back, what a `forget` says, when it folds, which rows go and how a late or returning state is judged. The rule alone; the replica does not call it yet. Twin of `🟦️.ts`.
++//! @see ./🧬️schema/🔣️.json
++//! @see ./🧪️tests/🔣️.json
++
++use std::collections::BTreeMap;
++
++/// 📍️ A journal position: segment and byte.
++pub type Position = (u64, u64);
++/// 📍️ One position per origin.
++pub type Cursors = BTreeMap<String, Position>;
++
++/// 🧽️ A `forget`: every delete at or before `through` may go once `cursors` are reached.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Forget { pub through: String, pub cursors: Cursors }
++
++/// 🧠️ The highest `through` folded (empty: none) and the forgets not reached yet.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct State { pub forgotten: String, pub pending: Vec<Forget> }
++
++/// 🧾️ What an origin attested: when, its clock, its positions and whether its code reads a `forget`.
++#[derive(Clone, Debug)]
++pub struct Attested { pub wall_ms: u64, pub hlc: String, pub cursors: Cursors, pub forgets: bool }
++
++/// 👥️ One origin of the store; `end` is the end of its journal, `None` without one.
++#[derive(Clone, Debug)]
++pub struct Origin { pub id: String, pub retired: bool, pub end: Option<Position>, pub attestation: Option<Attested> }
++
++/// ✋️ Why an origin holds forgetting back.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Reason { Unattested, Silent, OldCode, Unread }
++
++/// 🧮️ The `through` and `cursors` of a `forget`, or who holds it back.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Forgettable { pub through: Option<String>, pub cursors: Cursors, pub holders: Vec<(String, Reason)> }
++
++/// ✍️ An origin only appends behind its own head, so its hlcs only grow.
++pub fn append_admits(head: &str, hlc: &str) -> bool { head.is_empty() || hlc > head }
++
++/// 📍️ Per journal the position every member has read: the lowest one a member attested.
++pub fn read_cursors(origins: &[Origin]) -> Cursors {
++    let attested: Vec<&Cursors> = origins.iter().filter(|origin| !origin.retired).filter_map(|origin| origin.attestation.as_ref()).map(|attestation| &attestation.cursors).collect();
++    origins.iter().filter(|origin| origin.end.is_some()).map(|origin| (origin.id.clone(), attested.iter().map(|cursors| cursors.get(&origin.id).copied().unwrap_or_default()).min().unwrap_or_default())).collect()
++}
++
++/// 🧮️ Judges every origin; `last_before` names per journal the hlc of the last event before the position of `read_cursors`.
++pub fn forgettable(now: u64, fresh_ms: u64, origins: &[Origin], last_before: &BTreeMap<String, String>) -> Forgettable {
++    let cursors = read_cursors(origins);
++    let (mut floors, mut holders, mut members) = (Vec::<&str>::new(), Vec::new(), 0usize);
++    for origin in origins {
++        let read = cursors.get(&origin.id).copied().unwrap_or_default();
++        let all = origin.end.is_none_or(|end| read >= end);
++        if origin.retired {
++            if all { continue; }
++        } else {
++            members += 1;
++            let Some(attestation) = &origin.attestation else { holders.push((origin.id.clone(), Reason::Unattested)); continue };
++            if now.saturating_sub(attestation.wall_ms) > fresh_ms { holders.push((origin.id.clone(), Reason::Silent)); continue; }
++            if !attestation.forgets { holders.push((origin.id.clone(), Reason::OldCode)); continue; }
++            if all && origin.end.is_none_or(|end| attestation.cursors.get(&origin.id).copied().unwrap_or_default() >= end) { floors.push(&attestation.hlc); continue; }
++        }
++        match last_before.get(&origin.id) { Some(last) => floors.push(last), None => holders.push((origin.id.clone(), Reason::Unread)) }
++    }
++    let through = (members > 0 && holders.is_empty()).then(|| floors.into_iter().min().map(str::to_owned)).flatten();
++    Forgettable { through, cursors, holders }
++}
++
++/// 🕰️ The inputs of the pacing of `forget`.
++pub struct Issue<'a> { pub through: Option<&'a str>, pub forgotten: &'a str, pub newest_forget_ms: Option<u64>, pub now: u64, pub droppable: u64, pub interval_ms: u64, pub minimum_rows: u64 }
++
++/// 🕰️ Whether this machine issues a `forget` now: `issue`, `held`, `nothing-new`, `too-soon` or `too-few`.
++pub fn may_issue(input: &Issue<'_>) -> &'static str {
++    let Some(through) = input.through else { return "held" };
++    if through <= input.forgotten { return "nothing-new"; }
++    if input.newest_forget_ms.is_some_and(|newest| input.now.saturating_sub(newest) < input.interval_ms) { return "too-soon"; }
++    if input.droppable < input.minimum_rows { "too-few" } else { "issue" }
++}
++
++/// 🧮️ Folds every pending forget whose cursors the own cursors reached; a journal that left the store holds nothing back.
++pub fn fold_forgets(state: &State, cursors: &Cursors, origins: &[String]) -> State {
++    let mut next = State { forgotten: state.forgotten.clone(), pending: Vec::new() };
++    for forget in &state.pending {
++        let reached = forget.cursors.iter().all(|(origin, position)| !origins.contains(origin) || cursors.get(origin).copied().unwrap_or_default() >= *position);
++        if !reached { next.pending.push(forget.clone()); } else if forget.through > next.forgotten { next.forgotten = forget.through.clone(); }
++    }
++    next
++}
++
++/// 🪦️ What is known here about one row.
++pub struct Row<'a> {
++    pub delete: bool,
++    pub hlc: &'a str,
++    pub present: bool,
++    pub queued: bool,
++    pub in_open_set: bool,
++    pub in_held_round: bool,
++    pub pending_entry: bool,
++    pub register_live: bool,
++}
++
++/// 🪦️ Whether a delete row goes: at or before the mark and nothing here reads it.
++pub fn row_goes(row: &Row<'_>, forgotten: &str) -> bool {
++    row.delete && !forgotten.is_empty() && row.hlc <= forgotten && !(row.present || row.queued || row.in_open_set || row.in_held_round || row.pending_entry || row.register_live)
++}
++
++/// 📄️ The file of a register row against the bytes the row records.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum File { Absent, Same, Changed }
++
++/// 🦘️ One register row at a snapshot jump.
++pub struct Jump<'a> { pub delete: bool, pub hlc: &'a str, pub in_snapshot: bool, pub shared: bool, pub forgotten: &'a str, pub file: File }
++
++/// 🦘️ `keep`, `drop` the row, move the file to `lost`, or `publish` the changed file as new.
++pub fn jump_verdict(input: &Jump<'_>) -> &'static str {
++    if input.in_snapshot || !input.shared || input.forgotten.is_empty() || input.hlc > input.forgotten { return "keep"; }
++    if input.delete || input.file == File::Absent { return "drop"; }
++    if input.file == File::Same { "lost" } else { "publish" }
++}
++
++/// 🛂️ One incoming event against the retirement of its sender and the mark.
++pub struct Late<'a> { pub delete: bool, pub hlc: &'a str, pub has_row: bool, pub read_before: bool, pub retired_since: Option<&'a str>, pub forgotten: &'a str }
++
++/// 🛂️ `retired` (refused), `late` (held and shown) or `ordinary`. A held event that is released was read before and is not judged by the mark, because its hold kept the rows of its path.
++pub fn late_verdict(input: &Late<'_>) -> &'static str {
++    if !input.delete && input.retired_since.is_some_and(|since| input.hlc > since) { return "retired"; }
++    if !input.has_row && !input.read_before && !input.forgotten.is_empty() && input.hlc <= input.forgotten { "late" } else { "ordinary" }
++}
++
++/// 🧳️ A local file that neither the head nor a row knows: a joining machine keeps an old one to itself (`hold`), every other one is published (`publish`).
++pub fn local_verdict(joining: bool, mtime_ms: u64, forgotten: &str) -> &'static str {
++    let mark = forgotten.get(..13).and_then(|text| text.parse::<u64>().ok());
++    if joining && mark.is_some_and(|mark| mtime_ms <= mark) { "hold" } else { "publish" }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🎲️model.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🎲️model.py
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🎲️model.py
+@@ -0,0 +1,547 @@
++"""🎲️ Model test of the expiry of delete rows: machines play the same random schedule with and without `forget`; all must reach the same live tree and no deleted path may return. Every condition removed once must be found, or the test proves nothing."""
++import copy
++import importlib.util
++import json
++import pathlib
++import itertools
++import random
++import sys
++import time
++
++_spec = importlib.util.spec_from_file_location("oracle", pathlib.Path(__file__).parent / "🐍️.py")
++oracle = importlib.util.module_from_spec(_spec)
++_spec.loader.exec_module(oracle)
++
++PATHS = ("p0", "p1", "p2", "p3")
++MACHINES = ("a", "b", "c")
++FRESH, INTERVAL, STEPS = 150, 5, 160
++DEFAULT_SEEDS, LONG_SEEDS, SEARCH = 1000, 20000, 6000
++KNOWN = {"lag-ignored": 12261, "silent-ignored": 361, "fold-early": 207, "restart-folds-pending": 2700, "readers-ignored": 3757, "no-late-net": 134, "jump-keeps-rows": 95, "held-round-ignored": 1, "jump-keeps-holds": 420, "jump-discards-changed": 95, "retired-new-path": 34, "join-publishes": 134}
++MUTATIONS = {
++    "lag-ignored": "`through` is the oldest attested clock, whatever each member read",
++    "silent-ignored": "a member without a fresh attestation does not hold forgetting back",
++    "fold-early": "a `forget` folds before the own cursors reached its cursors",
++    "restart-folds-pending": "after a crash a pending `forget` folds without its cursors",
++    "readers-ignored": "a delete row goes although the file, the queue or the register still reads it",
++    "no-late-net": "an event at or before the mark without a row is admitted",
++    "jump-keeps-rows": "a jump keeps the rows the snapshot lacks",
++    "held-round-ignored": "a delete row goes although a held put of its path waits",
++    "jump-keeps-holds": "a jump keeps the holds of paths the snapshot lacks",
++    "jump-discards-changed": "a jump removes a changed file without publishing it or keeping a copy",
++    "retired-new-path": "a retired sender's put without a row is admitted as a new path",
++    "join-publishes": "a joining machine publishes every file the head does not know",
++}
++WEIGHTS = (("write", 14), ("delete", 10), ("publish", 14), ("round", 12), ("sync", 14), ("peek", 6), ("apply", 8), ("attest", 6), ("issue", 14), ("snapshot", 4), ("reclaim", 4), ("away", 2), ("back", 4), ("retire", 1), ("lift", 2), ("crash", 3), ("hold", 3), ("release", 2), ("backup", 2), ("join", 1), ("stray", 1), ("cut", 3))
++
++
++def hlc_of(ms, counter, origin):
++    return f"{ms:013d}-{counter:06d}-{origin}"
++
++
++def position(index):
++    return {"segment": 0, "bytes": index}
++
++
++class Machine:
++    """🖥️ One replica: its state, its disk and what it attested."""
++
++    def __init__(self, name):
++        self.name = name
++        self.clock = (0, 0)
++        self.cursors, self.head, self.register, self.disk = {}, {}, {}, {}
++        self.forgotten, self.pending = "", []
++        self.attestation, self.online = None, True
++        self.held, self.lost = {}, set()
++        self.kept, self.holding, self.saved = [], 0, None
++
++
++class World:
++    """🌍️ The store (journals, retirements, the newest snapshot) and the machines."""
++
++    def __init__(self, forgetting, mutation):
++        self.forgetting, self.mutation = forgetting, mutation
++        self.now = 1000
++        self.machines = {name: Machine(name) for name in MACHINES}
++        self.journals = {name: [] for name in MACHINES}
++        self.base = {name: 0 for name in MACHINES}
++        self.retired = {}
++        self.snapshot = None
++        self.serial = 0
++        self.forgot = 0
++        self.written, self.removed = set(), set()
++        self.backups = []
++        self.seen = {"jumpedBehindMark": 0, "lifted": 0, "joinedWithOldFiles": 0, "crashedWithPending": 0, "heldReleased": 0}
++
++    def tick(self, machine):
++        ms = max(self.now, machine.clock[0])
++        machine.clock = (ms, 0 if ms > machine.clock[0] else machine.clock[1] + 1)
++        return hlc_of(*machine.clock, machine.name)
++
++    def merge(self, machine, hlc):
++        if hlc:
++            ms, counter, _ = hlc.split("-")
++            machine.clock = max(machine.clock, (int(ms), int(counter)))
++
++    def retired_since(self, origin, hlc):
++        for since, until in self.retired.get(origin, ()):
++            if hlc > since and (until is None or hlc < until):
++                return since
++        return None
++
++    def is_retired(self, origin):
++        return any(until is None for _, until in self.retired.get(origin, ()))
++
++    def append(self, machine, event):
++        journal = self.journals[machine.name]
++        assert oracle.append_admitted(journal[-1]["hlc"] if journal else "", event["hlc"]), "an origin appended behind its own head"
++        caught_up = machine.cursors.get(machine.name, 0) == len(journal)
++        journal.append(event)
++        if event["operation"] == "forget":
++            self.seen["forgets"] = self.seen.get("forgets", 0) + 1
++        if caught_up:
++            machine.cursors[machine.name] = len(journal)
++
++    def admits(self, origin, event, has_row, forgotten, read_before=False):
++        since = self.retired_since(origin, event["hlc"])
++        if self.mutation == "retired-new-path" and since is not None and not has_row:
++            since = None
++        mark = "" if self.mutation == "no-late-net" else forgotten
++        return oracle.late_verdict(event["operation"], event["hlc"], has_row, read_before, since, mark) == "ordinary"
++
++    def write(self, name, path):
++        machine = self.machines[name]
++        self.serial += 1
++        if path in machine.disk:
++            self.removed.add(machine.disk[path][0])
++        self.written.add(self.serial)
++        machine.disk[path] = (self.serial, self.now)
++        machine.held.pop(path, None)
++
++    def delete(self, name, path):
++        file = self.machines[name].disk.pop(path, None)
++        if file:
++            self.removed.add(file[0])
++
++    def publish(self, name):
++        machine = self.machines[name]
++        if not machine.online:
++            return
++        retired = self.is_retired(name)
++        for path in sorted(set(machine.disk) | set(machine.register)):
++            head, row, file = machine.head.get(path), machine.register.get(path), machine.disk.get(path)
++            if head != row or (path in machine.held and file and machine.held[path] == file[0]):
++                continue
++            live = row is not None and row["operation"] == "put"
++            if file and not (live and row["content"] == file[0]):
++                event = {"operation": "put", "path": path, "content": file[0], "base": row["content"] if live else None}
++            elif live and not file and not retired:
++                event = {"operation": "delete", "path": path, "content": None, "base": row["content"]}
++            else:
++                continue
++            if retired and (row is not None or self.mutation != "retired-new-path"):
++                continue
++            event["hlc"] = self.tick(machine)
++            self.append(machine, event)
++            if not retired:
++                machine.head[path] = machine.register[path] = {"operation": event["operation"], "hlc": event["hlc"], "content": event["content"]}
++
++    def jump(self, machine):
++        snapshot = self.snapshot
++        if machine.head and snapshot["forgotten"] > machine.forgotten:
++            self.seen["jumpedBehindMark"] += 1
++        for path in sorted(set(machine.head) | set(machine.register)):
++            if path in snapshot["rows"]:
++                continue
++            row, seen = machine.register.get(path), machine.head.get(path)
++            if self.mutation == "jump-keeps-rows":
++                continue
++            if row is not None:
++                file = machine.disk.get(path)
++                state = "absent" if not file else "same" if file[0] == row["content"] else "changed"
++                verdict = oracle.jump_verdict(row["operation"], row["hlc"], False, True, snapshot["forgotten"], state)
++                if verdict == "keep":
++                    continue
++                if verdict == "lost":
++                    machine.lost.add(machine.disk.pop(path)[0])
++                if verdict == "publish" and self.mutation == "jump-discards-changed":
++                    del machine.disk[path]
++                del machine.register[path]
++            if seen is not None and seen["hlc"] <= snapshot["forgotten"]:
++                del machine.head[path]
++        if self.mutation != "jump-keeps-holds":
++            machine.kept = [(origin, event) for origin, event in machine.kept if event["path"] in snapshot["rows"] or event["hlc"] > snapshot["forgotten"]]
++        for path, row in snapshot["rows"].items():
++            if path not in machine.head or row["hlc"] > machine.head[path]["hlc"]:
++                machine.head[path] = dict(row)
++        for origin, index in snapshot["cursors"].items():
++            machine.cursors[origin] = max(machine.cursors.get(origin, 0), index)
++        machine.forgotten = max(machine.forgotten, snapshot["forgotten"])
++        self.merge(machine, snapshot["hlc"])
++        self.merge(machine, snapshot["forgotten"])
++
++    def sync(self, name, limit, order=0, only=None):
++        machine = self.machines[name]
++        if not machine.online:
++            return
++        if any(machine.cursors.get(origin, 0) < self.base[origin] for origin in self.journals):
++            self.jump(machine)
++        origins = sorted(self.journals)
++        random.Random(order).shuffle(origins)
++        if only is not None:
++            issued = [origin for origin in origins if any(event["operation"] == "forget" for event in self.journals[origin][machine.cursors.get(origin, 0):])]
++            origins = (issued or origins)[:only]
++        for origin in origins:
++            start = machine.cursors.get(origin, 0)
++            batch = self.journals[origin][start:start + limit]
++            for event in batch:
++                self.merge(machine, event["hlc"])
++                if event["operation"] == "forget":
++                    machine.pending.append({"through": event["through"], "cursors": event["cursors"]})
++                    continue
++                path = event["path"]
++                held = bool(machine.holding) and origin != machine.name and event["operation"] == "put"
++                machine.holding -= held
++                if not self.admits(origin, event, path in machine.head or path in machine.register, machine.forgotten):
++                    continue
++                if held:
++                    machine.kept.append((origin, event))
++                    continue
++                if path not in machine.head or event["hlc"] > machine.head[path]["hlc"]:
++                    machine.head[path] = {"operation": event["operation"], "hlc": event["hlc"], "content": event["content"]}
++            if batch:
++                machine.cursors[origin] = start + len(batch)
++            self.fold(machine)
++
++    def hold(self, name):
++        self.machines[name].holding = 1
++
++    def release(self, name):
++        machine = self.machines[name]
++        kept, machine.kept = machine.kept, []
++        for origin, event in kept:
++            path = event["path"]
++            self.seen["heldReleased"] += 1
++            if self.admits(origin, event, path in machine.head or path in machine.register, machine.forgotten, True) and (path not in machine.head or event["hlc"] > machine.head[path]["hlc"]):
++                machine.head[path] = {"operation": event["operation"], "hlc": event["hlc"], "content": event["content"]}
++
++    def fold(self, machine):
++        """🪦️ The run without forgetting reads the same `forget` events and folds none, so both runs read and issue alike."""
++        if not self.forgetting:
++            machine.pending = []
++            return
++        own = {origin: position(index) for origin, index in machine.cursors.items()}
++        if self.mutation == "fold-early":
++            for forget in machine.pending:
++                machine.forgotten = max(machine.forgotten, forget["through"])
++            machine.pending = []
++        else:
++            machine.forgotten, machine.pending = oracle.fold_forgets(machine.forgotten, machine.pending, own, set(self.journals))
++        self.merge(machine, machine.forgotten)
++        before = self.live(machine)
++        for path in sorted(set(machine.head) | set(machine.register)):
++            head, row = machine.head.get(path), machine.register.get(path)
++            seen = head or row
++            readers = self.mutation != "readers-ignored"
++            facts = {"operation": seen["operation"], "hlc": seen["hlc"], "present": readers and path in machine.disk, "queued": readers and head != row and row is not None, "inOpenSet": False, "inHeldRound": False, "pendingEntry": False, "registerLive": readers and row is not None and row["operation"] == "put"}
++            facts["inHeldRound"] = self.mutation != "held-round-ignored" and any(event["path"] == path for _, event in machine.kept)
++            if oracle.row_goes(facts, machine.forgotten):
++                machine.head.pop(path, None)
++                machine.register.pop(path, None)
++                self.forgot += 1
++        assert self.mutation or self.live(machine) == before, "forgetting changed the live paths"
++
++    def live(self, machine):
++        return {path: row["content"] for path, row in machine.head.items() if row["operation"] == "put"}
++
++    def apply(self, name):
++        machine = self.machines[name]
++        for path in sorted(set(machine.head) | set(machine.register)):
++            head, row, file = machine.head.get(path), machine.register.get(path), machine.disk.get(path)
++            if head is None or head == row:
++                continue
++            recorded = row["content"] if row and row["operation"] == "put" else None
++            if file and machine.held.get(path) == file[0]:
++                machine.lost.add(machine.disk.pop(path)[0])
++                del machine.held[path]
++                file, recorded = None, None
++            if (file[0] if file else None) == recorded:
++                if head["operation"] == "put":
++                    machine.disk[path] = (head["content"], int(head["hlc"].split("-")[0]))
++                else:
++                    machine.disk.pop(path, None)
++            machine.register[path] = dict(head)
++
++    def attest(self, name):
++        machine = self.machines[name]
++        if machine.online:
++            machine.attestation = {"wallMs": self.now, "hlc": hlc_of(*machine.clock, name), "cursors": {origin: position(index) for origin, index in machine.cursors.items()}, "forgets": True}
++
++    def issue(self, name):
++        machine = self.machines[name]
++        if not machine.online or self.is_retired(name):
++            return
++        origins = [{"id": origin, "retired": self.is_retired(origin), "end": position(len(journal)) if journal else None, "attestation": self.machines[origin].attestation if origin in self.machines else None} for origin, journal in sorted(self.journals.items())]
++        if self.mutation == "silent-ignored":
++            origins = [o for o in origins if o["retired"] or (o["attestation"] and self.now - o["attestation"]["wallMs"] <= FRESH)]
++        _, read, _ = oracle.forgettable(self.now, FRESH, origins, {})
++        last = {origin: self.journals[origin][index - 1]["hlc"] if index > self.base[origin] else None for origin, (_, index) in read.items()}
++        through, read, _ = oracle.forgettable(self.now, FRESH, origins, last)
++        cursors = {origin: position(index) for origin, (_, index) in read.items()}
++        if self.mutation == "lag-ignored":
++            clocks = [o["attestation"]["hlc"] for o in origins if not o["retired"] and o["attestation"]]
++            through = min(clocks) if clocks else None
++            cursors = {origin: position(index) for origin, index in machine.cursors.items()}
++        seen = [event["through"] for journal in self.journals.values() for event in journal if event["operation"] == "forget"]
++        newest = max((int(event["hlc"].split("-")[0]) for journal in self.journals.values() for event in journal if event["operation"] == "forget"), default=None)
++        droppable = sum(1 for journal in self.journals.values() for event in journal if through and event["operation"] == "delete" and event["hlc"] <= through)
++        if oracle.may_issue(through, max([machine.forgotten, *seen]), newest, self.now, droppable, INTERVAL, 1) == "issue":
++            self.append(machine, {"operation": "forget", "hlc": self.tick(machine), "through": through, "cursors": cursors})
++
++    def write_snapshot(self):
++        previous = self.snapshot or {"rows": {}, "cursors": {}, "forgotten": "", "hlc": ""}
++        rows, forgotten, newest, pending = copy.deepcopy(previous["rows"]), previous["forgotten"], previous["hlc"], []
++        cursors = dict(previous["cursors"])
++        for origin, journal in sorted(self.journals.items()):
++            for event in journal[cursors.get(origin, 0):]:
++                newest = max(newest, event["hlc"])
++                if event["operation"] == "forget":
++                    pending.append(event)
++                elif self.admits(origin, event, event["path"] in rows, previous["forgotten"]) and (event["path"] not in rows or event["hlc"] > rows[event["path"]]["hlc"]):
++                    rows[event["path"]] = {"operation": event["operation"], "hlc": event["hlc"], "content": event["content"]}
++            cursors[origin] = len(journal)
++        forgotten = max([forgotten, *(event["through"] for event in pending)]) if self.forgetting else ""
++        rows = {path: row for path, row in rows.items() if not (row["operation"] == "delete" and row["hlc"] <= forgotten)}
++        self.snapshot = {"rows": rows, "cursors": cursors, "forgotten": forgotten, "hlc": newest}
++
++    def reclaim(self, share):
++        if self.snapshot:
++            for origin, index in self.snapshot["cursors"].items():
++                self.base[origin] = max(self.base[origin], int(index * share))
++
++    def save(self, name):
++        machine = self.machines[name]
++        machine.saved = json.dumps({"cursors": machine.cursors, "head": machine.head, "register": machine.register, "forgotten": machine.forgotten, "pending": machine.pending, "kept": machine.kept})
++
++    def crash(self, name):
++        """💥️ Memory is lost: the state is the last saved one, the disk and the store stay."""
++        machine = self.machines[name]
++        if not machine.online or machine.saved is None:
++            return
++        for key, value in json.loads(machine.saved).items():
++            setattr(machine, key, value)
++        if machine.pending:
++            self.seen["crashedWithPending"] += 1
++        machine.clock = (0, 0)
++        journal = self.journals[name]
++        if journal:
++            self.merge(machine, journal[-1]["hlc"])
++        self.merge(machine, machine.forgotten)
++        if self.mutation == "restart-folds-pending" and self.forgetting:
++            for forget in machine.pending:
++                machine.forgotten = max(machine.forgotten, forget["through"])
++            machine.pending = []
++
++    def stray(self, source):
++        """🕳️ A new origin whose clock is far behind publishes an old file before it has read anything."""
++        if not self.backups or "s" in self.journals:
++            return
++        old = self.backups[0]
++        if not old:
++            return
++        path = min(old)
++        content, written = old[path]
++        self.journals["s"], self.base["s"] = [{"operation": "put", "path": path, "content": content, "base": None, "hlc": hlc_of(written, 0, "s")}], 0
++        self.retired["s"] = [[hlc_of(self.now, 0, "s"), None]]
++        self.seen["strayWrites"] = self.seen.get("strayWrites", 0) + 1
++
++    def retire(self, name):
++        working = [each for each in self.machines if not self.is_retired(each)]
++        if not self.is_retired(name) and len(working) > 1:
++            self.retired.setdefault(name, []).append([hlc_of(self.now, 0, name), None])
++
++    def lift(self, name):
++        if not self.is_retired(name) or not self.machines[name].online:
++            return
++        self.retired[name][-1][1] = hlc_of(self.now, 0, name)
++        self.seen["lifted"] += 1
++        self.sync(name, 10_000)
++        machine = self.machines[name]
++        for path in sorted(set(machine.disk) | set(machine.head)):
++            head, file = machine.head.get(path), machine.disk.get(path)
++            wanted = head["content"] if head and head["operation"] == "put" else None
++            if file and file[0] != wanted:
++                machine.lost.add(file[0])
++                del machine.disk[path]
++            if wanted is not None:
++                machine.disk[path] = (wanted, int(head["hlc"].split("-")[0]))
++            if head:
++                machine.register[path] = dict(head)
++        self.save(name)
++
++    def backup(self, source):
++        old = self.machines[source]
++        self.backups.append({path: file for path, file in old.disk.items() if path in old.register and old.register[path]["content"] == file[0]})
++
++    def join(self, source):
++        if len(self.machines) >= 5 or not self.backups:
++            return
++        name = "j" + str(len(self.machines))
++        machine = self.machines[name] = Machine(name)
++        machine.disk = dict(self.backups[0])
++        self.seen["joinedWithOldFiles"] += 1
++        self.journals[name], self.base[name] = [], 0
++        if any(self.base.values()):
++            self.jump(machine)
++        self.sync(name, 10_000)
++        for path, file in sorted(machine.disk.items()):
++            head = machine.head.get(path)
++            if head is None:
++                self.seen["joinedWithOldRowless"] = self.seen.get("joinedWithOldRowless", 0) + 1
++                if self.mutation != "join-publishes" and oracle.local_verdict(True, file[1], machine.forgotten) == "hold":
++                    machine.held[path] = file[0]
++            elif head["operation"] == "put":
++                machine.disk[path] = (head["content"], int(head["hlc"].split("-")[0]))
++            else:
++                del machine.disk[path]
++        machine.register = copy.deepcopy(machine.head)
++        self.apply(name)
++        self.save(name)
++        for path, head in machine.head.items():
++            if head["operation"] == "put":
++                machine.disk[path] = (head["content"], int(head["hlc"].split("-")[0]))
++
++    def quiesce(self):
++        for name, machine in sorted(self.machines.items()):
++            machine.online, machine.holding = True, 0
++        for name in sorted(self.machines):
++            self.now += 1
++            self.lift(name)
++        for _ in range(6):
++            for name in sorted(self.machines):
++                self.now += 1
++                self.release(name)
++                self.sync(name, 10_000)
++                self.apply(name)
++                self.publish(name)
++        for name in sorted(self.machines):
++            self.sync(name, 10_000)
++            self.apply(name)
++
++    def faults(self):
++        found = []
++        trees = {name: self.live(machine) for name, machine in self.machines.items()}
++        first = trees[min(trees)]
++        for name, machine in sorted(self.machines.items()):
++            disk = {path: file[0] for path, file in machine.disk.items() if machine.held.get(path) != file[0]}
++            if trees[name] != first:
++                found.append(f"{name} has another live tree")
++            if disk != trees[name]:
++                found.append(f"{name} disk differs from its live tree")
++        deleted = {(event["path"], event["base"]) for journal in self.journals.values() for event in journal if event["operation"] == "delete"}
++        for name, tree in sorted(trees.items()):
++            found += [f"{name} brought back {path}" for path, content in tree.items() if (path, content) in deleted]
++        kept = {file[0] for machine in self.machines.values() for file in machine.disk.values()}
++        kept |= {content for machine in self.machines.values() for content in machine.lost}
++        kept |= {event.get("content") for journal in self.journals.values() for event in journal}
++        found += [f"local content {content} is gone without a copy" for content in sorted(self.written - self.removed - kept)]
++        return found, first
++
++
++def schedule(seed, length):
++    """🎲️ The same actions for both runs: every random choice is made here."""
++    dice = random.Random(seed)
++    names, weights = zip(*WEIGHTS)
++    steps = []
++    for _ in range(length):
++        kind = dice.choices(names, weights)[0]
++        steps.append((kind, dice.randrange(6), dice.choice(PATHS), dice.choice((1, 2, 3, 50)), dice.randrange(1 << 30), dice.choice((1,) * 15 + (200,))))
++    return steps
++
++
++def step(world, kind, pick, path, limit, order):
++    names = sorted(world.machines)
++    name = names[pick % len(names)]
++    if kind in ("write", "delete"):
++        getattr(world, kind)(name, path)
++    elif kind == "sync":
++        world.sync(name, limit, order)
++    elif kind == "peek":
++        world.sync(name, 10_000, order, only=1)
++        if world.machines[name].online:
++            world.save(name)
++    elif kind == "cut":
++        if world.machines[name].online:
++            world.sync(name, 10_000, order, only=1)
++            world.save(name)
++            world.crash(name)
++    elif kind == "round":
++        for each in names:
++            world.sync(each, 10_000, order)
++            world.apply(each)
++            world.publish(each)
++            world.save(each)
++            world.attest(each)
++    elif kind in ("away", "back"):
++        world.machines[name].online = kind == "back"
++    elif kind == "snapshot":
++        world.write_snapshot()
++    elif kind == "reclaim":
++        world.reclaim((order % 100 + 1) / 100)
++    else:
++        getattr(world, kind)(name)
++    if kind in ("apply", "publish") and world.machines[name].online:
++        world.save(name)
++
++
++def run(steps, forgetting, mutation):
++    world = World(forgetting, mutation)
++    for kind, pick, path, limit, order, delay in steps:
++        world.now += delay
++        step(world, kind, pick, path, limit, order)
++    world.quiesce()
++    return world
++
++
++def judge(seed, mutation):
++    steps = schedule(seed, STEPS)
++    with_forget, without = run(steps, True, mutation), run(steps, False, mutation)
++    found, tree = with_forget.faults()
++    reference_faults, reference = without.faults()
++    if tree != reference:
++        found.append("the live tree differs from the run without forgetting")
++    return found, reference_faults, with_forget
++
++
++def search(mutation):
++    """🔎️ The first schedule that shows the broken rule: the one found before, else a new search."""
++    for seed in itertools.chain((KNOWN[mutation],), range(SEARCH)):
++        try:
++            found, reference, _ = judge(seed, mutation)
++        except AssertionError as error:
++            found, reference = [str(error)], []
++        added = [fault for fault in found if fault not in reference]
++        if added or (found and mutation == "retired-new-path"):
++            return {"seed": seed, "fault": (added or found)[0]}
++    return None
++
++
++def main():
++    long = "--long" in sys.argv
++    seeds = LONG_SEEDS if long else DEFAULT_SEEDS
++    started, wrong, forgot, seen, republished = time.monotonic(), [], 0, {}, []
++    for seed in range(seeds):
++        found, reference, world = judge(seed, None)
++        forgot += world.forgot
++        for key, value in world.seen.items():
++            seen[key] = seen.get(key, 0) + value
++        if reference and all(" brought back " in fault for fault in reference) and set(found) <= set(reference):
++            republished.append(seed)
++        elif found or reference:
++            wrong.append({"seed": seed, "forgetting": found[:3], "reference": reference[:3]})
++    caught = {name: search(name) for name in MUTATIONS}
++    print(json.dumps({"seeds": seeds, "rowsForgotten": forgot, "situations": seen, "wrong": wrong[:5], "wrongSeeds": len(wrong), "republishedAfterCrashWithAndWithoutForgetting": republished[:5], "mutations": caught, "seconds": round(time.monotonic() - started, 1)}))
++    sys.exit(1 if wrong or not all(caught.values()) or forgot == 0 else 0)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🐍️.py
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🐍️.py
+@@ -0,0 +1,147 @@
++"""🐍️ Independent oracle of the expiry of delete rows, written from the design text (sync-chain/design.md and expiry-premises.md), and the check of the shared vectors."""
++import json
++import pathlib
++import sys
++
++START = (0, 0)
++
++
++def at(position):
++    """📍️ A journal position as an orderable pair."""
++    return START if position is None else (position["segment"], position["bytes"])
++
++
++def millis(hlc):
++    """⏰️ The wall part of an hlc."""
++    return int(hlc.split("-")[0])
++
++
++def append_admitted(head, hlc):
++    """✍️ An origin only appends behind its own head."""
++    return head == "" or hlc > head
++
++
++def forgettable(now, fresh, origins, last_before):
++    """🧮️ `through`, `cursors` and who holds forgetting back; `last_before` is the hlc of the last event before the position read by everybody."""
++    members = [o for o in origins if not o["retired"]]
++    read = {}
++    for origin in origins:
++        if origin["end"] is None:
++            continue
++        seen = [at((m["attestation"]["cursors"] or {}).get(origin["id"])) for m in members if m["attestation"]]
++        read[origin["id"]] = min(seen) if seen else START
++    floors, holders = [], []
++    for origin in origins:
++        name, end, own = origin["id"], origin["end"], origin["attestation"]
++        if not origin["retired"]:
++            if own is None:
++                holders.append((name, "unattested"))
++                continue
++            if now - own["wallMs"] > fresh:
++                holders.append((name, "silent"))
++                continue
++            if not own["forgets"]:
++                holders.append((name, "old-code"))
++                continue
++            names_end = end is None or (read[name] >= at(end) and at(own["cursors"].get(name)) >= at(end))
++            if names_end:
++                floors.append(own["hlc"])
++                continue
++        elif end is None or read[name] >= at(end):
++            continue
++        if last_before.get(name) is None:
++            holders.append((name, "unread"))
++        else:
++            floors.append(last_before[name])
++    through = min(floors) if floors and members and not holders else None
++    return through, read, holders
++
++
++def may_issue(through, forgotten, newest_ms, now, droppable, interval, minimum):
++    """🕰️ The pacing of `forget`."""
++    if through is None:
++        return "held"
++    if through <= forgotten:
++        return "nothing-new"
++    if newest_ms is not None and now - newest_ms < interval:
++        return "too-soon"
++    return "too-few" if droppable < minimum else "issue"
++
++
++def fold_forgets(forgotten, pending, cursors, origins):
++    """🧮️ A forget folds once the own cursors reached its cursors; until then it waits."""
++    waiting = []
++    for forget in pending:
++        if all(name not in origins or at(cursors.get(name)) >= at(want) for name, want in forget["cursors"].items()):
++            forgotten = max(forgotten, forget["through"])
++        else:
++            waiting.append(forget)
++    return forgotten, waiting
++
++
++def row_goes(row, forgotten):
++    """🪦️ A delete row at or before the mark that nothing here reads."""
++    read_here = any(row[key] for key in ("present", "queued", "inOpenSet", "inHeldRound", "pendingEntry", "registerLive"))
++    return row["operation"] == "delete" and forgotten != "" and row["hlc"] <= forgotten and not read_here
++
++
++def jump_verdict(operation, hlc, in_snapshot, shared, forgotten, file):
++    """🦘️ What a snapshot jump does with a register row the snapshot lacks."""
++    if in_snapshot or not shared or forgotten == "" or hlc > forgotten:
++        return "keep"
++    if operation == "delete" or file == "absent":
++        return "drop"
++    return "lost" if file == "same" else "publish"
++
++
++def late_verdict(operation, hlc, has_row, read_before, retired_since, forgotten):
++    """🛂️ An incoming event against retirement and the mark; a released hold was read before."""
++    if retired_since is not None and hlc > retired_since and operation != "delete":
++        return "retired"
++    if not has_row and not read_before and forgotten != "" and hlc <= forgotten:
++        return "late"
++    return "ordinary"
++
++
++def local_verdict(joining, mtime_ms, forgotten):
++    """🧳️ A local file that neither the head nor a row knows."""
++    return "hold" if joining and forgotten != "" and mtime_ms <= millis(forgotten) else "publish"
++
++
++def judge(rule, given):
++    if rule == "append":
++        return append_admitted(given["head"], given["hlc"])
++    if rule == "forgettable":
++        through, read, holders = forgettable(given["now"], given["freshMilliseconds"], given["origins"], given["lastBefore"])
++        return {"through": through, "cursors": {k: {"segment": s, "bytes": b} for k, (s, b) in read.items()}, "holders": [{"origin": o, "reason": r} for o, r in holders]}
++    if rule == "issue":
++        return may_issue(given["through"], given["forgotten"], given["newestForgetMs"], given["now"], given["droppable"], given["intervalMilliseconds"], given["minimumRows"])
++    if rule == "fold":
++        forgotten, pending = fold_forgets(given["forgotten"], given["pending"], given["cursors"], given["origins"])
++        return {"forgotten": forgotten, "pending": pending}
++    if rule == "rows":
++        return [row["path"] for row in given["rows"] if not row_goes(row, given["forgotten"])]
++    if rule == "jump":
++        return jump_verdict(given["operation"], given["hlc"], given["inSnapshot"], given["shared"], given["forgotten"], given["file"])
++    if rule == "late":
++        return late_verdict(given["operation"], given["hlc"], given["hasRow"], given["readBefore"], given["retiredSince"], given["forgotten"])
++    return local_verdict(given["joining"], given["mtimeMs"], given["forgotten"])
++
++
++def live(rows):
++    return sorted(row["path"] for row in rows if row["operation"] != "delete")
++
++
++def main():
++    fixture = json.loads((pathlib.Path(__file__).parent / "🔣️.json").read_text(encoding="utf-8"))
++    wrong = [vector["name"] for vector in fixture["vectors"] if judge(vector["rule"], vector["input"]) != vector["expected"]]
++    wrong += [f"case without vector: {case}" for case in fixture["cases"] if not any(v["case"] == case for v in fixture["vectors"])]
++    for vector in fixture["vectors"]:
++        if vector["rule"] == "rows" and live(vector["input"]["rows"]) != live([r for r in vector["input"]["rows"] if r["path"] in vector["expected"]]):
++            wrong.append(f"live paths changed: {vector['name']}")
++    print(json.dumps({"cases": len(fixture["cases"]), "vectors": len(fixture["vectors"]), "wrong": wrong}, ensure_ascii=False))
++    sys.exit(1 if wrong else 0)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🔣️.json
+@@ -0,0 +1,71 @@
++{"cases": ["current member", "lagging member", "silent member", "away with journals", "away without journals", "retired and returned", "late put of a lagging member", "restart between event and fold", "two issuers at once", "path deleted, forgotten and created again", "live paths unchanged"],
++"vectors": [
++{"case": "current member", "name": "everybody read everything: the oldest attested clock", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 900, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 40}}, "forgets": true}}, {"id": "b", "retired": false, "end": {"segment": 0, "bytes": 40}, "attestation": {"wallMs": 950, "hlc": "0000000000060-000000-b", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 40}}, "forgets": true}}], "lastBefore": {}}, "expected": {"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 40}}, "holders": []}},
++{"case": "current member", "name": "one member alone forgets up to its own clock", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 900, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}, "forgets": true}}], "lastBefore": {}}, "expected": {"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}, "holders": []}},
++{"case": "current member", "name": "a member without a journal counts with its clock", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 900, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}, "forgets": true}}, {"id": "b", "retired": false, "end": null, "attestation": {"wallMs": 900, "hlc": "0000000000030-000000-b", "cursors": {"a": {"segment": 0, "bytes": 100}}, "forgets": true}}], "lastBefore": {}}, "expected": {"through": "0000000000030-000000-b", "cursors": {"a": {"segment": 0, "bytes": 100}}, "holders": []}},
++{"case": "current member", "name": "no member at all", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": true, "end": {"segment": 0, "bytes": 100}, "attestation": null}], "lastBefore": {"a": null}}, "expected": {"through": null, "cursors": {"a": {"segment": 0, "bytes": 0}}, "holders": [{"origin": "a", "reason": "unread"}]}},
++{"case": "current member", "name": "an origin that only was retired without a journal", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": true, "end": null, "attestation": null}], "lastBefore": {}}, "expected": {"through": null, "cursors": {}, "holders": []}},
++{"case": "current member", "name": "a new hlc appends after the head", "rule": "append", "input": {"head": "0000000000005-000000-a", "hlc": "0000000000005-000001-a"}, "expected": true},
++{"case": "current member", "name": "a clock set back does not append behind the head", "rule": "append", "input": {"head": "0000000000005-000000-a", "hlc": "0000000000004-000000-a"}, "expected": false},
++{"case": "current member", "name": "the head itself is not appended twice", "rule": "append", "input": {"head": "0000000000005-000000-a", "hlc": "0000000000005-000000-a"}, "expected": false},
++{"case": "current member", "name": "an empty journal takes any hlc", "rule": "append", "input": {"head": "", "hlc": "0000000000001-000000-a"}, "expected": true},
++{"case": "current member", "name": "enough rows and no forget yet", "rule": "issue", "input": {"through": "0000000000050-000000-a", "forgotten": "", "newestForgetMs": null, "now": 1000, "droppable": 10, "intervalMilliseconds": 100, "minimumRows": 10}, "expected": "issue"},
++{"case": "current member", "name": "held back", "rule": "issue", "input": {"through": null, "forgotten": "", "newestForgetMs": null, "now": 1000, "droppable": 10, "intervalMilliseconds": 100, "minimumRows": 10}, "expected": "held"},
++{"case": "current member", "name": "nothing above what was forgotten", "rule": "issue", "input": {"through": "0000000000050-000000-a", "forgotten": "0000000000050-000000-a", "newestForgetMs": null, "now": 1000, "droppable": 10, "intervalMilliseconds": 100, "minimumRows": 10}, "expected": "nothing-new"},
++{"case": "current member", "name": "the last one is too young", "rule": "issue", "input": {"through": "0000000000050-000000-a", "forgotten": "", "newestForgetMs": 950, "now": 1000, "droppable": 10, "intervalMilliseconds": 100, "minimumRows": 10}, "expected": "too-soon"},
++{"case": "current member", "name": "the interval passed", "rule": "issue", "input": {"through": "0000000000050-000000-a", "forgotten": "", "newestForgetMs": 900, "now": 1000, "droppable": 10, "intervalMilliseconds": 100, "minimumRows": 10}, "expected": "issue"},
++{"case": "current member", "name": "too few rows", "rule": "issue", "input": {"through": "0000000000050-000000-a", "forgotten": "", "newestForgetMs": null, "now": 1000, "droppable": 9, "intervalMilliseconds": 100, "minimumRows": 10}, "expected": "too-few"},
++{"case": "lagging member", "name": "a member has not read a journal to its end: the event before its position", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 900, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 40}}, "forgets": true}}, {"id": "b", "retired": false, "end": {"segment": 0, "bytes": 40}, "attestation": {"wallMs": 900, "hlc": "0000000000060-000000-b", "cursors": {"a": {"segment": 0, "bytes": 70}, "b": {"segment": 0, "bytes": 40}}, "forgets": true}}], "lastBefore": {"a": "0000000000020-000000-a"}}, "expected": {"through": "0000000000020-000000-a", "cursors": {"a": {"segment": 0, "bytes": 70}, "b": {"segment": 0, "bytes": 40}}, "holders": []}},
++{"case": "lagging member", "name": "a member has read nothing of a journal", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 900, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}, "forgets": true}}, {"id": "b", "retired": false, "end": null, "attestation": {"wallMs": 900, "hlc": "0000000000060-000000-b", "cursors": {}, "forgets": true}}], "lastBefore": {"a": null}}, "expected": {"through": null, "cursors": {"a": {"segment": 0, "bytes": 0}}, "holders": [{"origin": "a", "reason": "unread"}]}},
++{"case": "lagging member", "name": "an attestation behind its own journal end", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 900, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 80}}, "forgets": true}}, {"id": "b", "retired": false, "end": null, "attestation": {"wallMs": 900, "hlc": "0000000000060-000000-b", "cursors": {"a": {"segment": 0, "bytes": 100}}, "forgets": true}}], "lastBefore": {"a": "0000000000040-000000-a"}}, "expected": {"through": "0000000000040-000000-a", "cursors": {"a": {"segment": 0, "bytes": 80}}, "holders": []}},
++{"case": "lagging member", "name": "the slowest position of a journal counts", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 900, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 7}}, "forgets": true}}, {"id": "b", "retired": false, "end": {"segment": 0, "bytes": 9}, "attestation": {"wallMs": 900, "hlc": "0000000000060-000000-b", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 5}}, "forgets": true}}], "lastBefore": {"b": "0000000000007-000000-b"}}, "expected": {"through": "0000000000007-000000-b", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 5}}, "holders": []}},
++{"case": "silent member", "name": "a member never attested", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 900, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}, "forgets": true}}, {"id": "b", "retired": false, "end": {"segment": 0, "bytes": 40}, "attestation": null}], "lastBefore": {"a": "0000000000045-000000-a", "b": null}}, "expected": {"through": null, "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 0}}, "holders": [{"origin": "b", "reason": "unattested"}]}},
++{"case": "silent member", "name": "a member stopped attesting", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 900, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}, "forgets": true}}, {"id": "b", "retired": false, "end": null, "attestation": {"wallMs": 499, "hlc": "0000000000060-000000-b", "cursors": {"a": {"segment": 0, "bytes": 100}}, "forgets": true}}], "lastBefore": {}}, "expected": {"through": null, "cursors": {"a": {"segment": 0, "bytes": 100}}, "holders": [{"origin": "b", "reason": "silent"}]}},
++{"case": "silent member", "name": "a member on code that cannot read a forget", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 900, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}, "forgets": true}}, {"id": "b", "retired": false, "end": null, "attestation": {"wallMs": 900, "hlc": "0000000000060-000000-b", "cursors": {"a": {"segment": 0, "bytes": 100}}, "forgets": false}}], "lastBefore": {}}, "expected": {"through": null, "cursors": {"a": {"segment": 0, "bytes": 100}}, "holders": [{"origin": "b", "reason": "old-code"}]}},
++{"case": "silent member", "name": "exactly as old as allowed is fresh", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 500, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}, "forgets": true}}], "lastBefore": {}}, "expected": {"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}, "holders": []}},
++{"case": "away with journals", "name": "the deletes are read, then the forget folds", "rule": "fold", "input": {"forgotten": "", "pending": [{"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 40}}}], "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 40}}, "origins": ["a", "b"]}, "expected": {"forgotten": "0000000000050-000000-a", "pending": []}},
++{"case": "away with journals", "name": "a journal not yet read to the position: the forget waits", "rule": "fold", "input": {"forgotten": "", "pending": [{"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 40}}}], "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 39}}, "origins": ["a", "b"]}, "expected": {"forgotten": "", "pending": [{"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 40}}}]}},
++{"case": "away with journals", "name": "an unknown journal is read from the start", "rule": "fold", "input": {"forgotten": "", "pending": [{"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 40}}}], "cursors": {"a": {"segment": 0, "bytes": 100}}, "origins": ["a", "b"]}, "expected": {"forgotten": "", "pending": [{"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 40}}}]}},
++{"case": "away with journals", "name": "a journal that left the store holds nothing back", "rule": "fold", "input": {"forgotten": "", "pending": [{"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "c": {"segment": 0, "bytes": 40}}}], "cursors": {"a": {"segment": 0, "bytes": 100}}, "origins": ["a"]}, "expected": {"forgotten": "0000000000050-000000-a", "pending": []}},
++{"case": "away with journals", "name": "a delete row whose file is still here stays", "rule": "rows", "input": {"forgotten": "0000000000050-000000-a", "rows": [{"path": "kept", "operation": "delete", "hlc": "0000000000040-000000-a", "present": true, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "gone", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}]}, "expected": ["kept"]},
++{"case": "away without journals", "name": "unchanged bytes move to lost", "rule": "jump", "input": {"operation": "put", "hlc": "0000000000040-000000-a", "inSnapshot": false, "shared": true, "forgotten": "0000000000050-000000-a", "file": "same"}, "expected": "lost"},
++{"case": "away without journals", "name": "changed bytes are published as new", "rule": "jump", "input": {"operation": "put", "hlc": "0000000000040-000000-a", "inSnapshot": false, "shared": true, "forgotten": "0000000000050-000000-a", "file": "changed"}, "expected": "publish"},
++{"case": "away without journals", "name": "no file, only the row goes", "rule": "jump", "input": {"operation": "put", "hlc": "0000000000040-000000-a", "inSnapshot": false, "shared": true, "forgotten": "0000000000050-000000-a", "file": "absent"}, "expected": "drop"},
++{"case": "away without journals", "name": "a delete row the snapshot lacks goes", "rule": "jump", "input": {"operation": "delete", "hlc": "0000000000040-000000-a", "inSnapshot": false, "shared": true, "forgotten": "0000000000050-000000-a", "file": "absent"}, "expected": "drop"},
++{"case": "away without journals", "name": "a link goes like a put", "rule": "jump", "input": {"operation": "link", "hlc": "0000000000040-000000-a", "inSnapshot": false, "shared": true, "forgotten": "0000000000050-000000-a", "file": "same"}, "expected": "lost"},
++{"case": "away without journals", "name": "a row newer than what was forgotten stays", "rule": "jump", "input": {"operation": "put", "hlc": "0000000000051-000000-a", "inSnapshot": false, "shared": true, "forgotten": "0000000000050-000000-a", "file": "same"}, "expected": "keep"},
++{"case": "away without journals", "name": "a row the snapshot holds is folded as ever", "rule": "jump", "input": {"operation": "put", "hlc": "0000000000040-000000-a", "inSnapshot": true, "shared": true, "forgotten": "0000000000050-000000-a", "file": "same"}, "expected": "keep"},
++{"case": "away without journals", "name": "a path that is not shared is not judged", "rule": "jump", "input": {"operation": "put", "hlc": "0000000000040-000000-a", "inSnapshot": false, "shared": false, "forgotten": "0000000000050-000000-a", "file": "same"}, "expected": "keep"},
++{"case": "away without journals", "name": "nothing forgotten yet", "rule": "jump", "input": {"operation": "put", "hlc": "0000000000040-000000-a", "inSnapshot": false, "shared": true, "forgotten": "", "file": "same"}, "expected": "keep"},
++{"case": "away without journals", "name": "an old file of a machine without state is held", "rule": "local", "input": {"joining": true, "mtimeMs": 40, "forgotten": "0000000000050-000000-a"}, "expected": "hold"},
++{"case": "away without journals", "name": "a file written after what was forgotten is new", "rule": "local", "input": {"joining": true, "mtimeMs": 51, "forgotten": "0000000000050-000000-a"}, "expected": "publish"},
++{"case": "away without journals", "name": "a machine with state publishes its new files", "rule": "local", "input": {"joining": false, "mtimeMs": 40, "forgotten": "0000000000050-000000-a"}, "expected": "publish"},
++{"case": "away without journals", "name": "nothing forgotten yet", "rule": "local", "input": {"joining": true, "mtimeMs": 40, "forgotten": ""}, "expected": "publish"},
++{"case": "retired and returned", "name": "a retired sender puts a forgotten path again", "rule": "late", "input": {"operation": "put", "hlc": "0000000000090-000000-a", "hasRow": false, "readBefore": false, "retiredSince": "0000000000060-000000-a", "forgotten": "0000000000050-000000-a"}, "expected": "retired"},
++{"case": "retired and returned", "name": "a retired sender over a row it is refused too", "rule": "late", "input": {"operation": "put", "hlc": "0000000000090-000000-a", "hasRow": true, "readBefore": false, "retiredSince": "0000000000060-000000-a", "forgotten": "0000000000050-000000-a"}, "expected": "retired"},
++{"case": "retired and returned", "name": "before anything was forgotten it is refused alike", "rule": "late", "input": {"operation": "put", "hlc": "0000000000090-000000-a", "hasRow": false, "readBefore": false, "retiredSince": "0000000000060-000000-a", "forgotten": ""}, "expected": "retired"},
++{"case": "retired and returned", "name": "what it wrote before its retirement is judged as ever", "rule": "late", "input": {"operation": "put", "hlc": "0000000000055-000000-a", "hasRow": false, "readBefore": false, "retiredSince": "0000000000060-000000-a", "forgotten": "0000000000050-000000-a"}, "expected": "ordinary"},
++{"case": "retired and returned", "name": "its delete is judged as ever", "rule": "late", "input": {"operation": "delete", "hlc": "0000000000090-000000-a", "hasRow": false, "readBefore": false, "retiredSince": "0000000000060-000000-a", "forgotten": "0000000000050-000000-a"}, "expected": "ordinary"},
++{"case": "retired and returned", "name": "returned: its new put counts", "rule": "late", "input": {"operation": "put", "hlc": "0000000000090-000000-a", "hasRow": false, "readBefore": false, "retiredSince": null, "forgotten": "0000000000050-000000-a"}, "expected": "ordinary"},
++{"case": "retired and returned", "name": "a retired origin does not hold forgetting back", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 900, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "r": {"segment": 0, "bytes": 30}}, "forgets": true}}, {"id": "r", "retired": true, "end": {"segment": 0, "bytes": 30}, "attestation": null}], "lastBefore": {}}, "expected": {"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "r": {"segment": 0, "bytes": 30}}, "holders": []}},
++{"case": "retired and returned", "name": "what a retired origin wrote and not everybody read holds it back", "rule": "forgettable", "input": {"now": 1000, "freshMilliseconds": 500, "origins": [{"id": "a", "retired": false, "end": {"segment": 0, "bytes": 100}, "attestation": {"wallMs": 900, "hlc": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}, "r": {"segment": 0, "bytes": 10}}, "forgets": true}}, {"id": "r", "retired": true, "end": {"segment": 0, "bytes": 30}, "attestation": null}], "lastBefore": {"r": "0000000000005-000000-r"}}, "expected": {"through": "0000000000005-000000-r", "cursors": {"a": {"segment": 0, "bytes": 100}, "r": {"segment": 0, "bytes": 10}}, "holders": []}},
++{"case": "retired and returned", "name": "returned and behind: its unchanged old file moves to lost", "rule": "jump", "input": {"operation": "put", "hlc": "0000000000040-000000-a", "inSnapshot": false, "shared": true, "forgotten": "0000000000050-000000-a", "file": "same"}, "expected": "lost"},
++{"case": "late put of a lagging member", "name": "older than what was forgotten and no row", "rule": "late", "input": {"operation": "put", "hlc": "0000000000040-000000-a", "hasRow": false, "readBefore": false, "retiredSince": null, "forgotten": "0000000000050-000000-a"}, "expected": "late"},
++{"case": "late put of a lagging member", "name": "at the mark itself", "rule": "late", "input": {"operation": "put", "hlc": "0000000000050-000000-a", "hasRow": false, "readBefore": false, "retiredSince": null, "forgotten": "0000000000050-000000-a"}, "expected": "late"},
++{"case": "late put of a lagging member", "name": "newer than the mark", "rule": "late", "input": {"operation": "put", "hlc": "0000000000051-000000-a", "hasRow": false, "readBefore": false, "retiredSince": null, "forgotten": "0000000000050-000000-a"}, "expected": "ordinary"},
++{"case": "late put of a lagging member", "name": "a row decides as ever", "rule": "late", "input": {"operation": "put", "hlc": "0000000000040-000000-a", "hasRow": true, "readBefore": false, "retiredSince": null, "forgotten": "0000000000050-000000-a"}, "expected": "ordinary"},
++{"case": "late put of a lagging member", "name": "nothing forgotten", "rule": "late", "input": {"operation": "put", "hlc": "0000000000040-000000-a", "hasRow": false, "readBefore": false, "retiredSince": null, "forgotten": ""}, "expected": "ordinary"},
++{"case": "late put of a lagging member", "name": "a late delete makes no row", "rule": "late", "input": {"operation": "delete", "hlc": "0000000000040-000000-a", "hasRow": false, "readBefore": false, "retiredSince": null, "forgotten": "0000000000050-000000-a"}, "expected": "late"},
++{"case": "late put of a lagging member", "name": "a released hold was read before anything was forgotten", "rule": "late", "input": {"operation": "put", "hlc": "0000000000040-000000-a", "hasRow": false, "readBefore": true, "retiredSince": null, "forgotten": "0000000000050-000000-a"}, "expected": "ordinary"},
++{"case": "restart between event and fold", "name": "the pending forget is in the saved state and waits on", "rule": "fold", "input": {"forgotten": "", "pending": [{"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}}], "cursors": {"a": {"segment": 0, "bytes": 99}}, "origins": ["a", "b"]}, "expected": {"forgotten": "", "pending": [{"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}}]}},
++{"case": "restart between event and fold", "name": "after the restart the cursor reaches it", "rule": "fold", "input": {"forgotten": "", "pending": [{"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}}], "cursors": {"a": {"segment": 0, "bytes": 120}}, "origins": ["a", "b"]}, "expected": {"forgotten": "0000000000050-000000-a", "pending": []}},
++{"case": "restart between event and fold", "name": "read again after an older save: the mark never falls", "rule": "fold", "input": {"forgotten": "0000000000070-000000-a", "pending": [{"through": "0000000000050-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}}], "cursors": {"a": {"segment": 0, "bytes": 100}}, "origins": ["a", "b"]}, "expected": {"forgotten": "0000000000070-000000-a", "pending": []}},
++{"case": "two issuers at once", "name": "both reached: the higher mark", "rule": "fold", "input": {"forgotten": "", "pending": [{"through": "0000000000060-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}}, {"through": "0000000000050-000000-a", "cursors": {"b": {"segment": 0, "bytes": 40}}}], "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 40}}, "origins": ["a", "b"]}, "expected": {"forgotten": "0000000000060-000000-a", "pending": []}},
++{"case": "two issuers at once", "name": "one reached, one waits", "rule": "fold", "input": {"forgotten": "", "pending": [{"through": "0000000000060-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}}, {"through": "0000000000050-000000-a", "cursors": {"b": {"segment": 0, "bytes": 40}}}], "cursors": {"a": {"segment": 0, "bytes": 10}, "b": {"segment": 0, "bytes": 40}}, "origins": ["a", "b"]}, "expected": {"forgotten": "0000000000050-000000-a", "pending": [{"through": "0000000000060-000000-a", "cursors": {"a": {"segment": 0, "bytes": 100}}}]}},
++{"case": "two issuers at once", "name": "the second issuer sees the first and waits", "rule": "issue", "input": {"through": "0000000000055-000000-a", "forgotten": "0000000000050-000000-a", "newestForgetMs": 990, "now": 1000, "droppable": 10, "intervalMilliseconds": 100, "minimumRows": 10}, "expected": "too-soon"},
++{"case": "path deleted, forgotten and created again", "name": "the new put is newer than the mark", "rule": "late", "input": {"operation": "put", "hlc": "0000000000080-000000-a", "hasRow": false, "readBefore": false, "retiredSince": null, "forgotten": "0000000000050-000000-a"}, "expected": "ordinary"},
++{"case": "path deleted, forgotten and created again", "name": "the row of the new put stays", "rule": "rows", "input": {"forgotten": "0000000000050-000000-a", "rows": [{"path": "x", "operation": "put", "hlc": "0000000000080-000000-a", "present": true, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": true}]}, "expected": ["x"]},
++{"case": "path deleted, forgotten and created again", "name": "an old held put of the path does not come back", "rule": "late", "input": {"operation": "put", "hlc": "0000000000030-000000-a", "hasRow": false, "readBefore": false, "retiredSince": null, "forgotten": "0000000000050-000000-a"}, "expected": "late"},
++{"case": "live paths unchanged", "name": "only unread delete rows at or before the mark go", "rule": "rows", "input": {"forgotten": "0000000000050-000000-a", "rows": [{"path": "live", "operation": "put", "hlc": "0000000000010-000000-a", "present": true, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": true}, {"path": "unapplied", "operation": "put", "hlc": "0000000000010-000000-a", "present": false, "queued": true, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "old", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "edge", "operation": "delete", "hlc": "0000000000050-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "young", "operation": "delete", "hlc": "0000000000051-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "present", "operation": "delete", "hlc": "0000000000040-000000-a", "present": true, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "queued", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": true, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "open", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": false, "inOpenSet": true, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "held", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": true, "pendingEntry": false, "registerLive": false}, {"path": "pending", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": true, "registerLive": false}, {"path": "register", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": true}]}, "expected": ["live", "unapplied", "young", "present", "queued", "open", "held", "pending", "register"]},
++{"case": "live paths unchanged", "name": "nothing forgotten, nothing goes", "rule": "rows", "input": {"forgotten": "", "rows": [{"path": "live", "operation": "put", "hlc": "0000000000010-000000-a", "present": true, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": true}, {"path": "unapplied", "operation": "put", "hlc": "0000000000010-000000-a", "present": false, "queued": true, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "old", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "edge", "operation": "delete", "hlc": "0000000000050-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "young", "operation": "delete", "hlc": "0000000000051-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "present", "operation": "delete", "hlc": "0000000000040-000000-a", "present": true, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "queued", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": true, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "open", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": false, "inOpenSet": true, "inHeldRound": false, "pendingEntry": false, "registerLive": false}, {"path": "held", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": true, "pendingEntry": false, "registerLive": false}, {"path": "pending", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": true, "registerLive": false}, {"path": "register", "operation": "delete", "hlc": "0000000000040-000000-a", "present": false, "queued": false, "inOpenSet": false, "inHeldRound": false, "pendingEntry": false, "registerLive": true}]}, "expected": ["live", "unapplied", "old", "edge", "young", "present", "queued", "open", "held", "pending", "register"]}
++]}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🟦️.ts
+@@ -0,0 +1,52 @@
++/** 🧪️ The shared vectors of the expiry of delete rows against the schema, the TypeScript rule, the Python oracle and the model. */
++import {expect,test} from "bun:test";
++import Ajv from "ajv";
++import {join} from "node:path";
++import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import fixture from "./🔣️.json" with {type:"json"};
++import {appendAdmitsV1,foldForgetsV1,forgettableV1,jumpVerdictV1,lateVerdictV1,localVerdictV1,mayIssueV1,rowGoesV1} from "../🟦️.ts";
++
++const ajv=new Ajv({strict:true,allowUnionTypes:true}),python=testPythonV1();
++const validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
++const rules:Record<string,(input:any)=>unknown>={
++ append:input=>appendAdmitsV1(input.head,input.hlc),
++ forgettable:input=>forgettableV1(input.now,input.freshMilliseconds,input.origins,input.lastBefore),
++ issue:mayIssueV1,
++ fold:input=>foldForgetsV1(input,input.cursors,input.origins),
++ rows:input=>input.rows.filter((row:any)=>!rowGoesV1(row,input.forgotten)).map((row:any)=>row.path),
++ jump:jumpVerdictV1,
++ late:lateVerdictV1,
++ local:localVerdictV1
++};
++
++test("the vectors satisfy the closed schema and every listed case has one",()=>{
++ const validate=validator("Vectors");
++ expect(validate(fixture),JSON.stringify(validate.errors?.[0])).toBe(true);
++ expect(fixture.cases.filter(name=>!fixture.vectors.some(vector=>vector.case===name))).toEqual([]);
++});
++
++test("every vector is judged as written",()=>{
++ expect(fixture.vectors.filter(vector=>!Bun.deepEquals(rules[vector.rule]!(vector.input),vector.expected,true)).map(vector=>vector.name)).toEqual([]);
++});
++
++test("the states, events, pacing and texts satisfy their schema",()=>{
++ const state=validator("ForgetState"),event=validator("ForgetEvent");
++ for(const vector of fixture.vectors.filter(item=>item.rule==="fold")){
++  const {forgotten,pending}=vector.input as any;
++  expect(state({forgotten,pending}),JSON.stringify(state.errors?.[0])).toBe(true);
++  for(const forget of pending)expect(event({version:1,hlc:"0000000000099-000000-a",operation:"forget",...forget}),JSON.stringify(event.errors?.[0])).toBe(true);
++ }
++ expect(validator("Pacing")(schema.definitions.Pacing.const)).toBe(true);
++ expect(Object.values(schema.definitions.Texts.const).every(text=>text.en.length>0&&text.de.length>0)).toBe(true);
++});
++
++test.skipIf(python===null)("the Python oracle agrees with every vector",()=>{
++ const result=Bun.spawnSync([python!,"-I",join(import.meta.dirname,"🐍️.py")],{stdout:"pipe",stderr:"pipe"});
++ expect(result.exitCode,result.stdout.toString()+result.stderr.toString()).toBe(0);
++});
++
++test.skipIf(python===null)("the model machines converge with and without forgetting and every removed condition is found",()=>{
++ const result=Bun.spawnSync([python!,"-B",join(import.meta.dirname,"🎲️model.py")],{stdout:"pipe",stderr:"pipe"});
++ expect(result.exitCode,result.stdout.toString()+result.stderr.toString()).toBe(0);
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🦀️.rs
+@@ -0,0 +1,54 @@
++//! 🧪️ The shared vectors of the expiry of delete rows.
++
++use super::*;
++use serde_json::{json, Value};
++
++fn text(value: &Value) -> &str { value.as_str().unwrap_or_default() }
++fn flag(value: &Value) -> bool { value.as_bool().expect("flag") }
++fn number(value: &Value) -> u64 { value.as_u64().expect("number") }
++fn position(value: &Value) -> Position { (number(&value["segment"]), number(&value["bytes"])) }
++fn cursors(value: &Value) -> Cursors { value.as_object().expect("cursors").iter().map(|(origin, at)| (origin.clone(), position(at))).collect() }
++fn cursors_value(value: &Cursors) -> Value { Value::Object(value.iter().map(|(origin, at)| (origin.clone(), json!({"segment": at.0, "bytes": at.1}))).collect()) }
++fn forget(value: &Value) -> Forget { Forget { through: text(&value["through"]).to_owned(), cursors: cursors(&value["cursors"]) } }
++
++fn origin(value: &Value) -> Origin {
++    let own = &value["attestation"];
++    Origin { id: text(&value["id"]).to_owned(), retired: flag(&value["retired"]), end: (!value["end"].is_null()).then(|| position(&value["end"])), attestation: (!own.is_null()).then(|| Attested { wall_ms: number(&own["wallMs"]), hlc: text(&own["hlc"]).to_owned(), cursors: cursors(&own["cursors"]), forgets: flag(&own["forgets"]) }) }
++}
++
++fn row(value: &Value) -> Row<'_> {
++    Row { delete: value["operation"] == "delete", hlc: text(&value["hlc"]), present: flag(&value["present"]), queued: flag(&value["queued"]), in_open_set: flag(&value["inOpenSet"]), in_held_round: flag(&value["inHeldRound"]), pending_entry: flag(&value["pendingEntry"]), register_live: flag(&value["registerLive"]) }
++}
++
++fn judge(rule: &str, given: &Value) -> Value {
++    let list = |name: &str| given[name].as_array().expect("list").iter();
++    match rule {
++        "append" => json!(append_admits(text(&given["head"]), text(&given["hlc"]))),
++        "forgettable" => {
++            let origins: Vec<Origin> = list("origins").map(origin).collect();
++            let last = given["lastBefore"].as_object().expect("lastBefore").iter().filter_map(|(name, hlc)| Some((name.clone(), hlc.as_str()?.to_owned()))).collect();
++            let found = forgettable(number(&given["now"]), number(&given["freshMilliseconds"]), &origins, &last);
++            let holders: Vec<Value> = found.holders.iter().map(|(origin, reason)| json!({"origin": origin, "reason": match reason { Reason::Unattested => "unattested", Reason::Silent => "silent", Reason::OldCode => "old-code", Reason::Unread => "unread" }})).collect();
++            json!({"through": found.through, "cursors": cursors_value(&found.cursors), "holders": holders})
++        }
++        "issue" => json!(may_issue(&Issue { through: given["through"].as_str(), forgotten: text(&given["forgotten"]), newest_forget_ms: given["newestForgetMs"].as_u64(), now: number(&given["now"]), droppable: number(&given["droppable"]), interval_ms: number(&given["intervalMilliseconds"]), minimum_rows: number(&given["minimumRows"]) })),
++        "fold" => {
++            let origins: Vec<String> = list("origins").map(|name| text(name).to_owned()).collect();
++            let next = fold_forgets(&State { forgotten: text(&given["forgotten"]).to_owned(), pending: list("pending").map(forget).collect() }, &cursors(&given["cursors"]), &origins);
++            json!({"forgotten": next.forgotten, "pending": next.pending.iter().map(|forget| json!({"through": forget.through, "cursors": cursors_value(&forget.cursors)})).collect::<Vec<_>>()})
++        }
++        "rows" => json!(list("rows").filter(|each| !row_goes(&row(each), text(&given["forgotten"]))).map(|each| text(&each["path"])).collect::<Vec<_>>()),
++        "jump" => json!(jump_verdict(&Jump { delete: given["operation"] == "delete", hlc: text(&given["hlc"]), in_snapshot: flag(&given["inSnapshot"]), shared: flag(&given["shared"]), forgotten: text(&given["forgotten"]), file: match text(&given["file"]) { "absent" => File::Absent, "same" => File::Same, _ => File::Changed } })),
++        "late" => json!(late_verdict(&Late { delete: given["operation"] == "delete", hlc: text(&given["hlc"]), has_row: flag(&given["hasRow"]), read_before: flag(&given["readBefore"]), retired_since: given["retiredSince"].as_str(), forgotten: text(&given["forgotten"]) })),
++        "local" => json!(local_verdict(flag(&given["joining"]), number(&given["mtimeMs"]), text(&given["forgotten"]))),
++        other => panic!("unknown rule {other}"),
++    }
++}
++
++#[test]
++fn every_vector_is_judged_as_written() {
++    let fixture: Value = serde_json::from_str(include_str!("🔣️.json")).expect("vectors");
++    for vector in fixture["vectors"].as_array().expect("vectors") {
++        assert_eq!(judge(text(&vector["rule"]), &vector["input"]), vector["expected"], "{}", vector["name"]);
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧬️schema/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧬️schema/🔣️.json
+@@ -0,0 +1,33 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "semio:shared-worktree-replica-expiry:v1",
++  "title": "Shared Worktree Replica Expiry",
++  "description": "EN: The expiry of delete rows: the forget event, what a state and a snapshot remember of it, its pacing and the shared vectors of the pure rule. DE: Der Verfall der Löschzeilen: das Vergessen-Ereignis, was Zustand und Momentaufnahme davon behalten, sein Takt und die gemeinsamen Prüffälle der reinen Regel.",
++  "definitions": {
++    "OriginId": {"type": "string", "pattern": "^[0-9a-z][0-9a-z-]{0,39}$"},
++    "Hlc": {"type": "string", "pattern": "^[0-9]{13}-[0-9]{6}-[0-9a-z][0-9a-z-]{0,39}$"},
++    "Mark": {"anyOf": [{"const": ""}, {"$ref": "#/definitions/Hlc"}]},
++    "Count": {"type": "integer", "minimum": 0},
++    "Position": {"type": "object", "additionalProperties": false, "required": ["segment", "bytes"], "properties": {"segment": {"$ref": "#/definitions/Count"}, "bytes": {"$ref": "#/definitions/Count"}}},
++    "Cursors": {"type": "object", "propertyNames": {"$ref": "#/definitions/OriginId"}, "additionalProperties": {"$ref": "#/definitions/Position"}},
++    "Forget": {"type": "object", "additionalProperties": false, "required": ["through", "cursors"], "properties": {"through": {"$ref": "#/definitions/Hlc"}, "cursors": {"$ref": "#/definitions/Cursors"}}},
++    "ForgetEvent": {"description": "EN: A line of the journal of the machine that issues it; `through` is older than `hlc`. DE: Eine Zeile im Journal der ausgebenden Maschine; `through` ist älter als `hlc`.", "type": "object", "additionalProperties": false, "required": ["version", "hlc", "operation", "through", "cursors"], "properties": {"version": {"const": 1}, "hlc": {"$ref": "#/definitions/Hlc"}, "operation": {"const": "forget"}, "through": {"$ref": "#/definitions/Hlc"}, "cursors": {"$ref": "#/definitions/Cursors"}}},
++    "ForgetState": {"description": "EN: Kept in the state with the cursors: the highest `through` folded and the forgets read but not reached. DE: Mit den Lesepositionen gespeichert: das höchste gefaltete `through` und die gelesenen, noch nicht erreichten Vergessen-Ereignisse.", "type": "object", "additionalProperties": false, "required": ["forgotten", "pending"], "properties": {"forgotten": {"$ref": "#/definitions/Mark"}, "pending": {"type": "array", "items": {"$ref": "#/definitions/Forget"}}}},
++    "SnapshotForgotten": {"description": "EN: The member `forgotten` of a snapshot document, written before `cursors`. DE: Das Feld `forgotten` eines Momentaufnahme-Dokuments, vor `cursors` geschrieben.", "$ref": "#/definitions/Mark"},
++    "Pacing": {"const": {"intervalMilliseconds": 3600000, "minimumRows": 1000, "freshMilliseconds": 600000}},
++    "Reason": {"enum": ["unattested", "silent", "old-code", "unread"]},
++    "Texts": {"const": {
++      "unattested": {"en": "has never attested; forgetting waits until it attests or is retired", "de": "hat nie bezeugt; das Vergessen wartet, bis er bezeugt oder stillgelegt ist"},
++      "silent": {"en": "is silent; forgetting waits until it attests again or is retired", "de": "schweigt; das Vergessen wartet, bis er wieder bezeugt oder stillgelegt ist"},
++      "old-code": {"en": "runs code that cannot read a forget; forgetting waits for its update", "de": "läuft mit Code, der kein Vergessen lesen kann; das Vergessen wartet auf seine Aktualisierung"},
++      "unread": {"en": "wrote events that not every member has read; forgetting waits", "de": "hat Ereignisse geschrieben, die noch nicht alle Mitglieder gelesen haben; das Vergessen wartet"},
++      "late": {"en": "held: older than deletes that were already forgotten", "de": "zurückgehalten: älter als bereits vergessene Löschungen"},
++      "retired": {"en": "refused: the sender is retired", "de": "abgelehnt: der Absender ist stillgelegt"},
++      "hold": {"en": "kept here, not published: it may be a forgotten delete; save it again to share it", "de": "bleibt hier, nicht veröffentlicht: möglicherweise eine vergessene Löschung; erneut speichern, um es zu teilen"}
++    }},
++    "Vectors": {"type": "object", "additionalProperties": false, "required": ["cases", "vectors"], "properties": {
++      "cases": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true},
++      "vectors": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["case", "name", "rule", "input", "expected"], "properties": {"case": {"type": "string"}, "name": {"type": "string"}, "rule": {"enum": ["append", "forgettable", "issue", "fold", "rows", "jump", "late", "local"]}, "input": {"type": "object"}, "expected": {}}}}
++    }}
++  }
++}

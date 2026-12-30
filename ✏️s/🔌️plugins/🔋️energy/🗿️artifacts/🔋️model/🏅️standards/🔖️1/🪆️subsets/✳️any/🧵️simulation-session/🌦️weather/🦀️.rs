@@ -17,6 +17,9 @@ type RowClose=ControlledRetirement<(Option<FieldValue>,EpwRecord)>;
 use semio_s_plugin_energy_engine_site::{WeatherData, WeatherRecord};
 use std::mem::{ManuallyDrop, size_of};
 
+#[path="🌧️portable.rs"]
+pub(crate) mod portable;
+
 struct Owned {
     wire: Option<Vec<u8>>,
     fault: Option<semio_framework::Fault>,

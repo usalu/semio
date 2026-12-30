@@ -1,0 +1,9 @@
+[
+  { "tool": "ticket_list", "arguments": {} },
+  { "tool": "ticket_list", "arguments": { "status": "open", "format": "json" } },
+  { "tool": "todo_list", "arguments": {} },
+  { "tool": "goal_list", "arguments": { "language": "de" } },
+  { "tool": "contributor_list", "arguments": {} },
+  { "tool": "section_list", "arguments": { "file": "folder/note.md" } },
+  { "tool": "ticket_show", "arguments": {} }
+]

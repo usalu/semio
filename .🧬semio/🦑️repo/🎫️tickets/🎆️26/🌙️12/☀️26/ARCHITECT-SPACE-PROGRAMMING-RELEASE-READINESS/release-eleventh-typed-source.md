@@ -1,0 +1,5 @@
+# Eleventh browser component failure
+
+Release `20261228T144514454Z-16484-xacz7m` published its verified native emitter and compiled the Store byte-reference owner for both targets. The browser component pass `wKx1JsA` reached 768 processed units before Cargo returned six E0599 cases in `semio-plugin-instance-commands`. All come from `📥️staging/🚦️actions/🦀️.rs`: three calls to `abandon`, two to `abandoned`, and one to `held_by_intent` on the same `OriginalTypedCommandSource`. The bound Pages watcher exited without preparing the checkout. See `20261228T153005277Z-74657-3wjrn1` and the grouped native diagnostics `20261228T153024632Z-83682-svzraf`.
+
+The live typed command source and current sealed input both had the same owner digest `728ef05494f20e64…` and lacked all three methods at inspection. The older currently retained cut also lacked them (`20261228T153117235Z-8638-05gs65`). The live repair must connect the existing custody and funded retirement transitions. Reuse of the already published emitter and browser prerequisites needs the exact next run's receipts. No duplicate producer was started against the known failing cut.

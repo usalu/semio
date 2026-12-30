@@ -8,6 +8,12 @@ use semio_framework_3d_brep_engine::{MeshTextExport, MeshTextFormat, PrimitivePr
 use semio_framework_value::RetirementDemand;
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
 
+#[allow(dead_code)]
+#[path = "🧊️v2-reach/🦀️.rs"]
+mod v2_reach;
+#[allow(dead_code)]
+#[path = "🧊️v2-vertices/🦀️.rs"]
+mod v2_vertices;
 #[path = "🧊️certified-payload/🦀️.rs"]
 mod certified_payload;
 pub use certified_payload::CertifiedBrepPayload;

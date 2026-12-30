@@ -1,0 +1,10 @@
+{
+ "cases": [
+  {"name": "ended two hours ago", "state": "finished", "endedMinutes": 120, "writtenMinutes": 120, "bytes": 40000, "packs": true},
+  {"name": "failed exactly an hour ago", "state": "failed", "endedMinutes": 60, "writtenMinutes": 60, "bytes": 40000, "packs": true},
+  {"name": "ended 59 minutes ago", "state": "finished", "endedMinutes": 59, "writtenMinutes": 59, "bytes": 40000, "packs": false},
+  {"name": "ended long ago, somebody wrote to it just now", "state": "cancelled", "endedMinutes": 600, "writtenMinutes": 1, "bytes": 40000, "packs": false},
+  {"name": "still running after a day", "state": "running", "endedMinutes": null, "writtenMinutes": 1440, "bytes": 40000, "packs": false},
+  {"name": "a short output", "state": "finished", "endedMinutes": 600, "writtenMinutes": 600, "bytes": 16383, "packs": false}
+ ]
+}

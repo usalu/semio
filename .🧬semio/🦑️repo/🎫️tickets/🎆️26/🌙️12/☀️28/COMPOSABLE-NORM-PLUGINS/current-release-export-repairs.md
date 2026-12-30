@@ -1,0 +1,9 @@
+# Current release export repairs
+
+The active release build `20261229T152604422Z-52418-l8htpf` reached `semio-os-store-engine-derived` and reported five missing-symbol errors. Three refer to `RetainedTransitionRowComparison`, already implemented by the canonical replication causal crate. The replication facade now forwards it through to the existing SPR causal surface. Two refer to the private edit-size name. Store replay now uses the published operation payload limit, which is defined from that exact same canonical edit-size constant and has the same `usize` type. No lockfile or new runtime dependency was needed.
+
+The export-chain check failed before the comparison re-export and passed all eight checks after it (`20261229T161908573Z-15176-3qmmlv`, `20261229T161918602Z-17456-i0yswj`). The existing Cargo run continues under `--keep-going` with those original diagnostics. The failure continuation `20261229T161938151Z-21887-z9lox1` waits for its terminal compiler-failure capture before starting the repaired, held incremental release. The success continuation handles only an original exit zero. The two routes cannot both start. The next actual compile and native guest-law result determine the release verdict.
+
+The Norms site had an independent renderer facade omission. The public entry now re-exports its existing retained renderer selector from the implementation owner. The scoped site and facade checks passed individually, and the full focused site rerun passed 49 tests and 297 assertions across 11 files (`20261229T161925721Z-19199-0xtlpe`). This site test used the authentic package sources through ticket-local aliases. The managed site test and deployed site were outside that run.
+
+[Transition comparison evidence](transition-comparison-export.md) · [Retained renderer facade evidence](norms-retained-engine-export.md)

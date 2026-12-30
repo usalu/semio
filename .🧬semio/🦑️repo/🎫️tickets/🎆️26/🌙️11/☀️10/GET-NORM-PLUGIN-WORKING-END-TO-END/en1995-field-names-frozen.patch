@@ -1,0 +1,537 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs
+@@ -33,3 +33,14 @@
+     assert!(kind.choices().is_some_and(|c| c.iter().any(|x| x.value == "screw" && x.label_de == "Schraube")));
+     assert!(en1995_field_meta("cases[id=case-1].numbers[id=not_in_the_vocabulary].value").is_some_and(|m| m.label.en == "Number value"));
+ }
++
++/// 🏷️ The checks name every list as the editor labels it.
++#[test]
++fn the_checks_name_the_lists_as_the_editor_labels_them() {
++    let nested = [("members[].actions", "memberActions"), ("connections[].actions", "connectionActions"), ("cases[].numbers", "caseNumbers"), ("cases[].texts", "caseTexts")];
++    let lists = ["members", "connections", "cases", "placements", "tapers", "cutouts", "fasteners", "panels", "floors", "diaphragms", "trusses", "bracings", "decks"].map(|list| (list, list));
++    for (path, list) in lists.into_iter().chain(nested) {
++        let label = &TABLE.iter().find(|(known, _)| *known == path).unwrap_or_else(|| panic!("{path}")).1.label;
++        assert_eq!(semio_s_artifact_norm_en1995_schema::checks::timber::list_label(list), (label.en, label.de), "{path}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+@@ -1840,3 +1840,45 @@
+     let (scene, _) = scene_of(&document, &[]);
+     assert!(!scene.entities.is_empty());
+ }
++
++/// 🙈️ No caption, label or description of a drawing shows a document path, an id of the registry or the compound name of a field, in both languages.
++#[test]
++fn no_text_of_a_drawing_names_an_internal_field() {
++    use serde_json::Value;
++    fn names_of(value: &Value, names: &mut BTreeSet<String>) {
++        match value {
++            Value::Object(map) => map.iter().for_each(|(name, inner)| {
++                if name.contains(char::is_uppercase) {
++                    names.insert(name.clone());
++                }
++                names_of(inner, names);
++            }),
++            Value::Array(rows) => rows.iter().for_each(|row| names_of(row, names)),
++            _ => {}
++        }
++    }
++    fn texts_of(value: &Value, texts: &mut Vec<String>) {
++        match value {
++            Value::Object(map) => {
++                if map.contains_key("en") && map.contains_key("de") {
++                    texts.extend(["en", "de"].into_iter().filter_map(|language| map[language].as_str()).map(str::to_owned));
++                }
++                map.values().for_each(|inner| texts_of(inner, texts));
++            }
++            Value::Array(items) => items.iter().for_each(|item| texts_of(item, texts)),
++            _ => {}
++        }
++    }
++    let documents = [En1995Snapshot::full_showcase(), schema::checks::timber::entity_demo_document(), schema::checks::timber::catalogue_demo_document(), burning(), En1995Snapshot::noncompliant_bridge()];
++    let (mut names, mut texts) = (BTreeSet::new(), Vec::new());
++    for document in &documents {
++        names_of(&serde_json::to_value(document).expect("document"), &mut names);
++        for json in all_diagrams(document).iter().map(canonical_json).chain([canonical_json(&scene_of(document, &[]).0)]) {
++            texts_of(&serde_json::from_str(&json).expect("the drawing is JSON"), &mut texts);
++        }
++    }
++    assert!(names.len() > 100 && texts.len() > 500, "{} names, {} texts", names.len(), texts.len());
++    let internal = |text: &str| text.contains("[id=") || text.contains("ndp.") || text.split(|letter: char| !letter.is_alphanumeric() && letter != '_').any(|word| names.contains(word));
++    let wrong: BTreeSet<&String> = texts.iter().filter(|text| internal(text)).collect();
++    assert!(wrong.is_empty(), "{wrong:#?}");
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/🗂️cases/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/🗂️cases/🦀️.rs
+@@ -18,7 +18,7 @@
+             let subject = SubjectRef::new(&owner.entity_id, format!("{}.numbers[id={key}].value", owner.path), owner.label.clone());
+             CheckResult::assess(format!("en1995.{}.input.{key}.{}", entry.id.to_ascii_lowercase(), case.id), entry.part, ClauseId::new(entry.part, format!("§{}", entry.clause), entry.clause), subject.clone(), loc(&format!("Input out of range: {en}"), &format!("Eingabe außerhalb des zulässigen Bereichs: {de}")))
+                 .annex(annex)
+-                .explanation(loc(&format!("{en} must be 0 or greater, but {key} = {value}; enter the magnitude."), &format!("{de} muss mindestens 0 sein, aber {key} = {}; den Betrag eingeben.", decimal_comma(*value))))
++                .explanation(loc(&format!("{en} must be 0 or greater, but {value} is entered; enter the magnitude."), &format!("{de} muss mindestens 0 sein, eingegeben ist aber {}; den Betrag eingeben.", decimal_comma(*value))))
+                 .status(semio_s_plugin_norm_compliance::CheckStatus::Fail)
+                 .remedy(semio_s_plugin_norm_compliance::Remedy::advisory(subject, loc(&format!("Enter {en} as 0 or greater."), &format!("{de} mit mindestens 0 eingeben."))))
+                 .build()
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📇️catalogue/🦀️.rs
+@@ -206,7 +206,8 @@
+ /// ♾️ A default of at least this size stands for a length or a strength without a bound.
+ const UNBOUNDED: f64 = 1e9;
+ 
+-fn input_row(entry_id: &str, key: &str) -> Option<&'static semio_s_plugin_norm_compliance::design_case::InputSpec> {
++/// 🏷️ The vocabulary row of the input `key` of a catalogue entry, the one scoped to it before a general one.
++pub fn input_row(entry_id: &str, key: &str) -> Option<&'static semio_s_plugin_norm_compliance::design_case::InputSpec> {
+     let mut rows = case_inputs::VOCABULARY.iter().filter(|row| row.key == key && row.applies_to(entry_id));
+     let first = rows.next()?;
+     Some(rows.find(|row| !row.scope.is_empty()).unwrap_or(first))
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔥️fire/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔥️fire/🦀️.rs
+@@ -238,7 +238,7 @@
+         }
+     }
+     if let Some([required, provided]) = c.together(["a_required", "a_provided"])? {
+-        out.push(Outcome::length("edge_distance_fire", "Edge distance incl. a_fi", "Randabstand inkl. a_fi", required + afi, provided, loc("a_req + a_fi ≤ a_provided", "a_erf + a_fi ≤ a_vorh")).citing(&flux_reads));
++        out.push(Outcome::length("edge_distance_fire", "Edge distance incl. a_fi", "Randabstand inkl. a_fi", required + afi, provided, loc("a_req + a_fi ≤ a_prov", "a_erf + a_fi ≤ a_vorh")).citing(&flux_reads));
+     }
+     Ok(out)
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔩️connections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔩️connections/🦀️.rs
+@@ -361,7 +361,8 @@
+     let mut out = Vec::new();
+     for (name, req) in table {
+         if let Some(prov) = c.opt(name) {
+-            out.push(Outcome::length(name, &format!("Spacing/distance {name}"), &format!("Abstand/Randabstand {name}"), req, prov, said(|f| format!("required {} mm ≤ provided {} mm ({}, α={}°)", f(req), f(prov), input_choice_label("kind", kind).en, f(alpha)), |f| format!("erforderlich {} mm ≤ vorhanden {} mm ({}, α={}°)", f(req), f(prov), input_choice_label("kind", kind).de, f(alpha)))).held(needs_predrilling(kind, rho), PREDRILL));
++            let (en, de) = input_row("T-74", name).map_or((name, name), |row| (row.en, row.de));
++            out.push(Outcome::length(name, en, de, req, prov, said(|f| format!("required {} mm ≤ provided {} mm ({}, α={}°)", f(req), f(prov), input_choice_label("kind", kind).en, f(alpha)), |f| format!("erforderlich {} mm ≤ vorhanden {} mm ({}, α={}°)", f(req), f(prov), input_choice_label("kind", kind).de, f(alpha)))).held(needs_predrilling(kind, rho), PREDRILL));
+         }
+     }
+     if out.is_empty() {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🧩️components/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🧩️components/🦀️.rs
+@@ -192,7 +192,7 @@
+     ];
+     if let Some(fg) = c.opt("f_glue_d") {
+         let even = (2.0 * bw / hf).min(1.0).powf(0.8);
+-        out.push(Outcome::stress("glue_line", "Glue line shear", "Klebfugenschub", v * s_f / (t.ei * c.n("b_glue")?), even * fg, said(|f| format!("τ_gl = V S_f/(I b_glue), strength times min(1, 4 b_ef/h_f)^0.8 = {} with b_ef = b_w/2 (9.10, 9.11)", f(even)), |f| format!("τ_gl = V S_f/(I b_glue), Festigkeit mal min(1; 4 b_ef/h_f)^0,8 = {} mit b_ef = b_w/2 (9.10, 9.11)", f(even)))));
++        out.push(Outcome::stress("glue_line", "Glue line shear", "Klebfugenschub", v * s_f / (t.ei * c.n("b_glue")?), even * fg, said(|f| format!("τ_gl = V S_f/(I b_gl), strength times min(1, 4 b_ef/h_f)^0.8 = {} with b_ef = b_w/2 (9.10, 9.11)", f(even)), |f| format!("τ_gl = V S_f/(I b_gl), Festigkeit mal min(1; 4 b_ef/h_f)^0,8 = {} mit b_ef = b_w/2 (9.10, 9.11)", f(even)))));
+     }
+     out.push(Outcome::info("ei", "Section stiffness (EI)", "Querschnittssteifigkeit (EI)", QuantityKind::Dimensionless, t.ei, both(|f| format!("{} N·mm²", f(t.ei)))));
+     Ok(out)
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🧱️cross-sections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🧱️cross-sections/🦀️.rs
+@@ -10,11 +10,16 @@
+     list.split(',').map(parse_load_duration).try_fold(LoadDuration::Permanent, |shortest, class| Ok(shortest.max(class?)))
+ }
+ 
++/// 🔣️ The symbol a title ends with, as the standard writes it: `f_m,k` of “Bending strength f_m,k”.
++fn symbol(title: &str) -> &str {
++    title.rsplit(' ').next().unwrap_or(title)
++}
++
+ fn t01(c: &Case) -> R {
+     let class = c.s("class")?;
+     let r = strength_row(class).ok_or_else(|| Refusal::not_offered("class", class))?;
+     let (src, src_de) = (format!("{} {} ({})", r.source, r.name, if r.verified { "pinned" } else { "unverified" }), format!("{} {} ({})", r.source, r.name, if r.verified { "belegt" } else { "ungeprüft" }));
+-    let st = |k: &str, en: &str, de: &str, v: f64| Outcome::info(k, en, de, QuantityKind::Stress, v * 1e6, said(|f| format!("{k} = {} N/mm², {src}", f(v)), |f| format!("{k} = {} N/mm², {src_de}", f(v))));
++    let st = |k: &str, en: &str, de: &str, v: f64| Outcome::info(k, en, de, QuantityKind::Stress, v * 1e6, said(|f| format!("{} = {} N/mm², {src}", symbol(en), f(v)), |f| format!("{} = {} N/mm², {src_de}", symbol(de), f(v))));
+     Ok(vec![
+         st("f_m_k", "Bending strength f_m,k", "Biegefestigkeit f_m,k", r.f_m_k),
+         st("f_t_0_k", "Tension parallel f_t,0,k", "Zugfestigkeit parallel f_t,0,k", r.f_t_0_k),
+@@ -100,7 +105,7 @@
+     let r = m.row;
+     let d = |k: &str, en: &str, de: &str, fk: f64, factor: f64| {
+         let v = factor * m.fd(fk);
+-        Outcome::info(k, en, de, QuantityKind::Stress, v * 1e6, both(|f| format!("{k} = {}·k_mod·f_k/γ_M = {}·{}·{}/{} = {} N/mm²", f(factor), f(factor), f(m.kmod), f(fk), f(m.gamma), f(v))))
++        Outcome::info(k, en, de, QuantityKind::Stress, v * 1e6, both(|f| format!("{} = {}·k_mod·f_k/γ_M = {}·{}·{}/{} = {} N/mm²", symbol(en), f(factor), f(factor), f(m.kmod), f(fk), f(m.gamma), f(v))))
+     };
+     Ok(vec![
+         d("f_m_d", "Design bending f_m,d", "Bemessungsbiegefestigkeit f_m,d", r.f_m_k, kh),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌉️bridge-and-connections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌉️bridge-and-connections/🦀️.rs
+@@ -61,7 +61,7 @@
+     let mu = if m.mass_kg_per_m > 0.0 { m.mass_kg_per_m } else { props.rho_k * area_m2(m) };
+     let f1 = bridge_f1(m.span_m, ei, mu);
+     let (zeta, zeta_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| if m.damping_xi > 0.0 { m.damping_xi } else { default_damping() });
+-    let (zeta_en, zeta_de) = assumed_damping(zeta, "ndp.en1995.bridge.damping");
++    let (zeta_en, zeta_de) = assumed_damping(zeta);
+     let n_peds = m.bridge_crowd_per_m2.max(0.0) * m.span_m * crowd_width_m(m);
+     let modal_mass = mu * m.span_m / 2.0;
+     let ((lim_v, lim_h, band_v, band_h), comfort_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🏗️structure-and-members/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🏗️structure-and-members/🦀️.rs
+@@ -2,14 +2,39 @@
+ 
+ use super::*;
+ 
++/// 🏷️ The name of a list as the editor shows it.
++pub fn list_label(table: &str) -> (&'static str, &'static str) {
++    match table {
++        "members" => ("Members", "Bauteile"),
++        "memberActions" => ("Characteristic actions", "Charakteristische Einwirkungen"),
++        "connections" => ("Connections", "Verbindungen"),
++        "connectionActions" => ("Characteristic fastener actions", "Charakteristische Verbindungsmitteleinwirkungen"),
++        "cases" => ("Catalogue cases", "Katalogfälle"),
++        "caseNumbers" => ("Case numbers", "Fallzahlen"),
++        "caseTexts" => ("Case texts", "Falltexte"),
++        "placements" => ("Placements", "Platzierungen"),
++        "tapers" => ("Tapered and curved members", "Verjüngte und gekrümmte Bauteile"),
++        "cutouts" => ("Notches and holes", "Ausklinkungen und Löcher"),
++        "fasteners" => ("Fastener patterns", "Verbindungsmittelbilder"),
++        "panels" => ("CLT panels", "BSP-Platten"),
++        "floors" => ("Timber floors", "Holzdecken"),
++        "diaphragms" => ("Diaphragms", "Scheiben"),
++        "trusses" => ("Trusses", "Fachwerkträger"),
++        "bracings" => ("Bracings", "Aussteifungen"),
++        "decks" => ("Stress-laminated decks", "Vorgespannte Brettstapeldecks"),
++        other => unreachable!("{other} is no list of the document"),
++    }
++}
++
+ /// 🏗 Evaluate all members and connections for the chosen annex.
+ fn push_duplicate_ids(report: &mut CheckReport, annex: AnnexChoice, table: &str, ids: &[String], path_for: &dyn Fn(&str) -> String) {
+-    push_duplicate_ids_in(report, annex, table, ids, "", path_for);
++    push_duplicate_ids_in(report, annex, table, ids, None, path_for);
+ }
+ 
+-/// 🆔️ Duplicate ids of the rows nested in the row `owner` (a case's numbers or texts): the verdict is filed under `owner` and its id carries `owner`, so two cases may repeat the same key.
+-fn push_duplicate_ids_in(report: &mut CheckReport, annex: AnnexChoice, table: &str, ids: &[String], owner: &str, path_for: &dyn Fn(&str) -> String) {
+-    let (entity, scope) = (|id: &str| if owner.is_empty() { id.to_string() } else { owner.to_string() }, if owner.is_empty() { String::new() } else { format!("{owner}.") });
++/// 🆔️ Duplicate ids of the rows nested in the design case `owner` (its numbers or texts): the verdict is filed under the case and its id carries the case, so two cases may repeat the same key; there the text calls the row by the label of its input.
++fn push_duplicate_ids_in(report: &mut CheckReport, annex: AnnexChoice, table: &str, ids: &[String], owner: Option<&CaseRow>, path_for: &dyn Fn(&str) -> String) {
++    let (entity, scope) = (|id: &str| owner.map_or(id, |case| case.id.as_str()).to_string(), owner.map_or(String::new(), |case| format!("{}.", case.id)));
++    let (list_en, list_de) = list_label(table);
+     let mut counts = std::collections::BTreeMap::<String, usize>::new();
+     for id in ids {
+         *counts.entry(id.clone()).or_insert(0) += 1;
+@@ -19,7 +44,20 @@
+             continue;
+         }
+         let path = path_for(&id);
+-        let subject = SubjectRef::new(entity(&id), &path, loc(&format!("Duplicate {table} id"), &format!("Doppelte {table}-Id")));
++        let subject = SubjectRef::new(entity(&id), &path, loc(list_en, list_de));
++        let (repeated, rename) = match owner {
++            None => (
++                loc(&format!("Id '{id}' appears {count} times in “{list_en}”; each id must be unique."), &format!("Id '{id}' kommt in „{list_de}“ {count}-mal vor; jede Id muss eindeutig sein.")),
++                loc(&format!("Rename one entry '{id}' to a free id."), &format!("Einen Eintrag '{id}' auf eine freie Id umbenennen.")),
++            ),
++            Some(case) => {
++                let (en, de) = input_row(&case.entry_id, &id).map_or((id.as_str(), id.as_str()), |row| (row.en, row.de));
++                (
++                    loc(&format!("“{en}” is entered {count} times in case '{}'; each input may be entered once.", case.id), &format!("„{de}“ ist im Fall '{}' {count}-mal eingegeben; jede Eingabe darf nur einmal vorkommen.", case.id)),
++                    loc(&format!("Keep “{en}” once."), &format!("„{de}“ nur einmal stehen lassen.")),
++                )
++            }
++        };
+         let options: Vec<String> = ids.iter().filter(|x| x.as_str() != id).cloned().collect();
+         let free = if options.is_empty() { vec![format!("{id}-unique")] } else { options };
+         report.push(
+@@ -28,21 +66,15 @@
+                 "EN 1995 integrity",
+                 ClauseId::new("EN 1995-1-1", "§1", "id"),
+                 subject.clone(),
+-                loc(&format!("Unique {table} id"), &format!("Eindeutige {table}-Id")),
++                loc(&format!("Unique ids in “{list_en}”"), &format!("Eindeutige Ids in „{list_de}“")),
+             )
+             .annex(annex)
+-            .explanation(loc(
+-                &format!("Duplicate {table} id '{id}' appears {count} times; each entity id must be unique."),
+-                &format!("Doppelte {table}-Id '{id}' kommt {count}-mal vor; jede Entitäts-Id muss eindeutig sein."),
+-            ))
++            .explanation(repeated)
+             .status(semio_s_plugin_norm_compliance::CheckStatus::Fail)
+             .remedy(Remedy::one_of(
+                 subject,
+                 free,
+-                loc(
+-                    &format!("Rename the duplicated '{id}' entry to a free id."),
+-                    &format!("Den doppelten '{id}'-Eintrag auf eine freie Id umbenennen."),
+-                ),
++                rename,
+             ))
+             .build(),
+         );
+@@ -117,8 +149,8 @@
+         push_duplicate_ids(&mut report, annex, "cases", &document.cases.iter().map(|c| c.id.clone()).collect::<Vec<_>>(), &|id| format!("cases[id={id}].id"));
+         for c in &document.cases {
+             let cid = &c.id;
+-            push_duplicate_ids_in(&mut report, annex, "caseNumbers", &c.numbers.iter().map(|n| n.id.clone()).collect::<Vec<_>>(), cid, &|id| format!("cases[id={cid}].numbers[id={id}].id"));
+-            push_duplicate_ids_in(&mut report, annex, "caseTexts", &c.texts.iter().map(|t| t.id.clone()).collect::<Vec<_>>(), cid, &|id| format!("cases[id={cid}].texts[id={id}].id"));
++            push_duplicate_ids_in(&mut report, annex, "caseNumbers", &c.numbers.iter().map(|n| n.id.clone()).collect::<Vec<_>>(), Some(c), &|id| format!("cases[id={cid}].numbers[id={id}].id"));
++            push_duplicate_ids_in(&mut report, annex, "caseTexts", &c.texts.iter().map(|t| t.id.clone()).collect::<Vec<_>>(), Some(c), &|id| format!("cases[id={cid}].texts[id={id}].id"));
+         }
+         if members.is_empty() && document.cases.is_empty() {
+             report.push(
+@@ -346,9 +378,9 @@
+     "der Abstand x der Ausklinkung vom Auflager ist null, was den größten Beiwert k_v ergibt; die Null kann vergessen sein",
+ );
+ 
+-/// 💧️ The damping ratio that stands in for a missing one, with its registry row.
+-pub(super) fn assumed_damping(zeta: f64, row: &str) -> (String, String) {
+-    (format!("ζ = {zeta} (registry row {row}, unverified)"), format!("ζ = {} (Registerzeile {row}, ungeprüft)", decimal_comma(zeta)))
++/// 💧️ The damping ratio that stands in for a missing one.
++pub(super) fn assumed_damping(zeta: f64) -> (String, String) {
++    (format!("ζ = {zeta} (unverified)"), format!("ζ = {} (ungeprüft)", decimal_comma(zeta)))
+ }
+ 
+ fn assess_member(annex: AnnexChoice, params: &AnnexParams, m: &TimberMember, props: &TimberProperties, material: &[&'static str]) -> Vec<Assessed<TimberMember>> {
+@@ -543,8 +575,8 @@
+     let note = format!("(EI)_ℓ={ei_l:.0} N·m²/m from strip {strip:.2} m, (EI)_b={ei_b:.0} N·m²/m for an assumed 22 mm deck, m={mass:.0} kg/m², square panel.");
+     let note_de = format!("(EI)_ℓ={ei_l:.0} N·m²/m aus Streifen {} m, (EI)_b={ei_b:.0} N·m²/m für eine angenommene Beplankung von 22 mm, m={mass:.0} kg/m², quadratisches Feld.", semio_s_plugin_norm_compliance::german_number(format_args!("{strip:.2}")));
+     let (deck_en, deck_de) = ("the deck of 22 mm and the floor width equal to the span are own assumptions without a source; a member has no field for them", "die Beplankung von 22 mm und die Deckenbreite gleich der Stützweite sind eigene Annahmen ohne Quelle; ein Bauteil hat dafür kein Feld");
+-    let enter_floor = || loc("Enter the floor under \"Floors\" with its width and its stiffness across the span.", "Die Decke unter „Decken“ mit Breite und Biegesteifigkeit quer zur Spannrichtung eingeben.");
+-    let (zeta_en, zeta_de) = assumed_damping(zeta, "ndp.en1995.floor.damping");
++    let enter_floor = || loc("Enter the floor under “Timber floors” with its width and its stiffness across the span.", "Die Decke unter „Holzdecken“ mit Breite und Biegesteifigkeit quer zur Spannrichtung eingeben.");
++    let (zeta_en, zeta_de) = assumed_damping(zeta);
+     let (from, from_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| semio_s_plugin_norm_compliance::ndp_number("ndp.en1995.floor.f1-limit", AnnexChoice::En));
+     let slow = if f1 < from { loc(&format!(" Below {from:.0} Hz the velocity response is not checked here; the floor needs a special investigation (7.3.3)."), &format!(" Unter {from:.0} Hz wird die Geschwindigkeitsantwort hier nicht nachgewiesen; die Decke braucht eine besondere Untersuchung (7.3.3).")) } else { loc("", "") };
+     let mut out = vec![
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/📏️input-bounds/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/📏️input-bounds/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 📏️ Input bounds of the EN 1995 rows: a number the snapshot schema forbids (`minimum`, `exclusiveMinimum`, `maximum`) can still reach the checks, because the Rust readers and mutations accept every finite number, and could make a demand vanish or a resistance grow. Each such number is a failed check that names its field. See [`super`].
++//! 📏️ Input bounds of the EN 1995 rows: a number the snapshot schema forbids (`minimum`, `exclusiveMinimum`, `maximum`) can still reach the checks, because the Rust readers and mutations accept every finite number, and could make a demand vanish or a resistance grow. Each such number is a failed check that names its field by the label. See [`super`].
+ 
+ use super::*;
+ use semio_s_artifact_norm_en1995_model::PanelLayer;
+@@ -85,7 +85,7 @@
+                 ("EN 1995-1-1", "1"),
+                 field,
+                 ("Count outside the range of our model", "Anzahl außerhalb des Bereichs unseres Modells"),
+-                (&format!("{}: {field} = {value} is outside the range of our model, which ends at {MODEL_COUNT_MAX}; the standard names no such limit.", name.0), &format!("{}: {field} = {value} liegt außerhalb des Bereichs unseres Modells, der bei {MODEL_COUNT_MAX} endet; die Norm nennt keine solche Grenze.", name.1)),
++                (&format!("{} of “{}”: {value} is outside the range of our model, which ends at {MODEL_COUNT_MAX}; the standard names no such limit.", name.0, owner.id), &format!("{} von „{}“: {value} liegt außerhalb des Bereichs unseres Modells, der bei {MODEL_COUNT_MAX} endet; die Norm nennt keine solche Grenze.", name.1, owner.id)),
+                 ("Enter the count that is built, or divide the component.", "Die ausgeführte Anzahl eingeben oder das Bauteil aufteilen."),
+             )
+         })
+@@ -262,8 +262,8 @@
+     .concat()
+ }
+ 
+-/// 🚫️ The failed checks of the numbers of one row outside their bounds; `at` is the path from the owner to a nested row.
+-fn violations<T>(owner: &Owner, at: &str, key: &str, bounds: &[Bound<T>], row: &T) -> Vec<CheckResult> {
++/// 🚫️ The failed checks of the numbers of one row outside their bounds; `at` is the path from the owner to a nested row and `id` the id of the row itself.
++fn violations<T>(owner: &Owner, at: &str, id: &str, key: &str, bounds: &[Bound<T>], row: &T) -> Vec<CheckResult> {
+     bounds
+         .iter()
+         .map(|bound| (bound, (bound.read)(row)))
+@@ -273,7 +273,7 @@
+             let leaf = format!("{at}{field}");
+             owner
+                 .check(format!("en1995.input.{key}.{field}.{}", owner.id), ("EN 1995-1-1", "1"), &leaf, loc(&format!("Input out of range: {}", name.0), &format!("Eingabe außerhalb des zulässigen Bereichs: {}", name.1)))
+-                .explanation(loc(&format!("{} {}, but {field} = {value}; the checks that read it are not valid.", name.0, rule.0), &format!("{} {}, aber {field} = {}; die Nachweise, die den Wert lesen, sind nicht gültig.", name.1, rule.1, decimal_comma(value))))
++                .explanation(loc(&format!("{} of “{id}” {}, but {value} is entered; the checks that read it are not valid.", name.0, rule.0), &format!("{} von „{id}“ {}, eingegeben ist aber {}; die Nachweise, die den Wert lesen, sind nicht gültig.", name.1, rule.1, decimal_comma(value))))
+                 .status(CheckStatus::Fail)
+                 .remedy(Remedy::advisory(owner.subject(&leaf), loc(&format!("Correct the input. {} {}.", name.0, rule.0), &format!("Eingabe korrigieren. {} {}.", name.1, rule.1))))
+                 .build()
+@@ -291,7 +291,7 @@
+ 
+ fn row_violations<T>(annex: AnnexChoice, collection: &'static str, id: &str, label: (&str, &str), bounds: &[Bound<T>], counts: &[Count<T>], row: &T) -> Vec<CheckResult> {
+     let owner = Owner { annex, collection, id, label };
+-    let mut out = violations(&owner, "", collection, bounds, row);
++    let mut out = violations(&owner, "", id, collection, bounds, row);
+     out.extend(beyond_model(&owner, counts, row));
+     out
+ }
+@@ -306,8 +306,8 @@
+         "panels" => document.panels.get(index).map(|row| {
+             let label = (format!("CLT panel {}", row.id), format!("BSP-Platte {}", row.id));
+             let owner = Owner { annex, collection: "panels", id: &row.id, label: (&label.0, &label.1) };
+-            let mut out = violations(&owner, "", "panels", PANEL, row);
+-            out.extend(row.layers.iter().flat_map(|layer| violations(&owner, &format!("layers[id={}].", layer.id), &format!("layers.{}", layer.id), LAYER, layer)));
++            let mut out = violations(&owner, "", &row.id, "panels", PANEL, row);
++            out.extend(row.layers.iter().flat_map(|layer| violations(&owner, &format!("layers[id={}].", layer.id), &layer.id, &format!("layers.{}", layer.id), LAYER, layer)));
+             out
+         }),
+         "floors" => document.floors.get(index).map(|row| row_violations(annex, "floors", &row.id, (&format!("Timber floor {}", row.id), &format!("Holzdecke {}", row.id)), FLOOR, &[], row)),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧱️entities/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧱️entities/🦀️.rs
+@@ -1003,7 +1003,7 @@
+         "bracingCapacityNPerM",
+         ("Number of trusses on the bracing", "Anzahl der Fachwerkträger an der Aussteifung"),
+         ("The bracing load q_d is the one of this truss alone; every further truss on the same bracing adds its share.", "Die Aussteifungslast q_d gilt für diesen Träger allein; jeder weitere Träger an derselben Aussteifung kommt mit seinem Anteil hinzu."),
+-        ("Enter the bracing under \"Bracings\" with the number of stabilised members.", "Die Aussteifung unter „Aussteifungen“ mit der Anzahl der ausgesteiften Bauteile eingeben."),
++        ("Enter the bracing under “Bracings” with the number of stabilised members.", "Die Aussteifung unter „Aussteifungen“ mit der Anzahl der ausgesteiften Bauteile eingeben."),
+     ));
+     out.push(owner(annex, "trusses", &t.id, &label).unverified(
+         "bars.trusses",
+@@ -1233,7 +1233,7 @@
+         .collect();
+     out.push(floor_creep_check(document, f, &label));
+     if !positive(f.damping_ratio) {
+-        let (en, de) = assumed_damping(zeta, "ndp.en1995.floor.damping");
++        let (en, de) = assumed_damping(zeta);
+         out.push(floor_owner.unverified(
+             "damping.floors",
+             ("EN 1995-1-1", "7.3.3"),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -699,6 +699,7 @@
+         .iter()
+         .find(|c| c.id.contains("integrity.duplicate.members") && c.status == CheckStatus::Fail)
+         .expect("duplicate member Fail");
++    assert!(fail.explanation.en.contains("appears 2 times in “Members”") && fail.explanation.de.contains("kommt in „Bauteile“ 2-mal vor"), "{:?}", fail.explanation);
+     assert!(!fail.remedies.is_empty());
+     assert!(fail.remedies.iter().any(|r| !r.options.is_empty() || r.applicable));
+ 
+@@ -1209,6 +1210,7 @@
+         let report = report_of(&snap);
+         let fails: Vec<_> = report.checks.iter().filter(|c| c.id.contains("integrity.duplicate.caseNumbers") && c.status == CheckStatus::Fail).collect();
+         assert_eq!(fails.iter().map(|c| (c.id.as_str(), c.subject.entity_id.as_str())).collect::<Vec<_>>(), vec![("en1995.integrity.duplicate.caseNumbers.c1.b", "c1"), ("en1995.integrity.duplicate.caseNumbers.c2.b", "c2")]);
++        assert!(fails[0].explanation.en.contains("“Width b” is entered 2 times in case 'c1'") && fails[0].explanation.de.contains("„Breite b“ ist im Fall 'c1' 2-mal eingegeben"), "{:?}", fails[0].explanation);
+     }
+ 
+     #[test]
+@@ -3109,7 +3111,7 @@
+         assert_eq!(gaps_of(&beam_with(|m| m.notch_distance_m = value)), ["members.notchDistanceM.beam-B1"]);
+     }
+     let member = check(&report_of(&beam_with(|m| m.damping_xi = 1.5)), "en1995.input.members.dampingXi.beam-B1").clone();
+-    assert!(member.explanation.en.contains("must be between 0 and 1, but dampingXi = 1.5") && member.explanation.de.contains("muss zwischen 0 und 1 liegen, aber dampingXi = 1,5"), "{:?}", member.explanation);
++    assert!(member.explanation.en.contains("Modal damping ratio ξ of “beam-B1” must be between 0 and 1, but 1.5 is entered") && member.explanation.de.contains("Modales Dämpfungsmaß ξ von „beam-B1“ muss zwischen 0 und 1 liegen, eingegeben ist aber 1,5"), "{:?}", member.explanation);
+ }
+ 
+ /// 📏️ A negative demand of a case used to pass with a negative utilisation; it fails under the name of its input.
+@@ -3118,7 +3120,7 @@
+     let report = report_of(&effect_document("input-bounds-fail"));
+     let refused = check(&report, "en1995.t-14.input.m_y.bending-negative");
+     assert_eq!((refused.status, refused.subject.path.as_str()), (CheckStatus::Fail, "cases[id=bending-negative].numbers[id=m_y].value"));
+-    assert!(refused.explanation.en.contains("m_y = -900000000") && refused.explanation.de.contains("m_y = -900000000"), "{:?}", refused.explanation);
++    assert!(refused.explanation.en.contains("Design moment M_y,Ed must be 0 or greater, but -900000000 is entered") && refused.explanation.de.contains("Bemessungsmoment M_y,Ed muss mindestens 0 sein, eingegeben ist aber -900000000"), "{:?}", refused.explanation);
+     assert_eq!(report.checks.iter().filter(|c| c.subject.entity_id == "bending-negative").count(), 1, "no verdict beside the refused input");
+ }
+ 
+@@ -3150,8 +3152,8 @@
+             assert_eq!(rows.len(), usize::from(open), "{collection}.{field} = {count}");
+             for row in rows {
+                 assert_eq!(row.status, CheckStatus::UnverifiedBasis);
+-                assert!(row.explanation.en.contains(&format!("{field} = {count} is outside the range of our model")), "{}", row.explanation.en);
+-                assert!(row.explanation.de.contains(&format!("{field} = {count} liegt außerhalb des Bereichs unseres Modells")), "{}", row.explanation.de);
++                assert!(row.explanation.en.contains(&format!("”: {count} is outside the range of our model")), "{}", row.explanation.en);
++                assert!(row.explanation.de.contains(&format!("“: {count} liegt außerhalb des Bereichs unseres Modells")), "{}", row.explanation.de);
+             }
+         }
+     }
+@@ -3413,10 +3415,10 @@
+         ("6.1.5.c90.beam-free", "no part of the member beyond the support", "kein Überstand"),
+         ("6.1.7.shear.beam-notch", "No pass: the distance x of the notch from the support is zero", "Nicht erfüllt: der Abstand x der Ausklinkung"),
+         ("7.3.stiffness.floor-still", "No verdict: the deck of 22 mm", "Kein Urteil: die Beplankung von 22 mm"),
+-        ("7.3.velocity.floor-still", "ζ = 0.01 (registry row ndp.en1995.floor.damping, unverified)", "ζ = 0,01 (Registerzeile ndp.en1995.floor.damping, ungeprüft)"),
++        ("7.3.velocity.floor-still", "ζ = 0.01 (unverified)", "ζ = 0,01 (ungeprüft)"),
+         ("2.a.fatigue.girder", "No pass: the damage consequence factor β is not entered", "Nicht erfüllt: der Beiwert β für die Schadensfolgen ist nicht eingegeben"),
+         ("2.a.fatigue.girder", "label and curve do not match", "Bezeichnung und Kurve passen nicht zusammen"),
+-        ("2.b.avert.girder", "registry row ndp.en1995.bridge.damping", "Registerzeile ndp.en1995.bridge.damping"),
++        ("2.b.avert.girder", "taken as: ζ = 0.01 (unverified)", "angesetzt: ζ = 0,01 (ungeprüft)"),
+         ("2.uls.bending.girder", "acts on the width b = 0.24 m of the girder only", "wirkt nur auf die Breite b = 0,24 m des Trägers"),
+         ("8.2.3.johansen.conn-steel", "taken as: a thin steel plate", "angesetzt: ein dünnes Stahlblech"),
+         ("8.2.3.johansen.conn-steel", "No pass: the steel plate is taken in the centre", "Nicht erfüllt: das Stahlblech ist innenliegend angesetzt"),
+@@ -3445,7 +3447,7 @@
+     let notched = beam_with(|m| (m.notch_depth_m, m.notch_distance_m, m.b_m) = (0.2, 0.0, 0.02));
+     assert_eq!(check(&report_of(&notched), "en1995.6.1.7.shear.beam-B1").status, CheckStatus::Fail);
+     let soft = check(&report_of(&effect_document("vibration-fail")), "en1995.7.3.velocity.beam-B1").clone();
+-    assert!(soft.utilization > 1.0 && soft.status == CheckStatus::UnverifiedBasis && soft.remedies.iter().any(|r| !r.applicable && r.action.en.contains("Floors")), "{soft:?}");
++    assert!(soft.utilization > 1.0 && soft.status == CheckStatus::UnverifiedBasis && soft.remedies.iter().any(|r| !r.applicable && r.action.en.contains("“Timber floors”")), "{soft:?}");
+ }
+ 
+ /// 🌉️ The factor β multiplies the load cycles of the fatigue check; it used to be read by no check.
+@@ -3814,4 +3816,78 @@
+         outcome_of("T-14", &held.map_or(case.clone(), |held| case.with_n("restrained", held)), "bending_6_11").explanation.en.contains("lateral buckling")
+     };
+     assert_eq!((beam(300.0, None), beam(300.0, Some(0.0)), beam(300.0, Some(1.0)), beam(100.0, None)), (true, true, false, false));
++}
++
++/// 🏷️ The compound names of the fields and lists below `value`, such as `bearingLengthM`.
++fn compound_names(value: &serde_json::Value, names: &mut BTreeSet<String>) {
++    match value {
++        serde_json::Value::Object(map) => map.iter().for_each(|(name, inner)| {
++            if name.contains(char::is_uppercase) {
++                names.insert(name.clone());
++            }
++            compound_names(inner, names);
++        }),
++        serde_json::Value::Array(rows) => rows.iter().for_each(|row| compound_names(row, names)),
++        _ => {}
++    }
++}
++
++/// ✏️ Every object below `value`, changed by `change`, the inner ones first.
++fn each_object(value: &mut serde_json::Value, change: &dyn Fn(&mut serde_json::Map<String, serde_json::Value>)) {
++    match value {
++        serde_json::Value::Object(map) => {
++            map.values_mut().for_each(|inner| each_object(inner, change));
++            change(map);
++        }
++        serde_json::Value::Array(rows) => rows.iter_mut().for_each(|row| each_object(row, change)),
++        _ => {}
++    }
++}
++
++/// 🙈️ Titles, explanations, remedies and labels call a list, a field and an input of a design case as the editor does, in both languages, and show no document path and no id of the registry. Read are all check-outcome documents, the showcase and the demo, the last two also with links that point nowhere, with every row twice and with every decimal number 0 and -1, and every stored design case, complete and with each input missing. The symbol k_flux of EN 1995-1-2 6.2 is also the key of its input and stays.
++#[test]
++fn no_text_of_a_check_names_an_internal_field() {
++    use serde_json::Value;
++    let bases = [En1995Snapshot::full_showcase(), catalogue_demo_document()];
++    let mut names: BTreeSet<String> = ["memberActions", "connectionActions", "caseNumbers", "caseTexts"].map(str::to_owned).into();
++    bases.iter().for_each(|base| compound_names(&serde_json::to_value(base).expect("document"), &mut names));
++    let coded = |key: &str| key != "k_flux" && key.contains('_') && key.split('_').any(|part| part.len() > 3);
++    names.extend(case_inputs::VOCABULARY.iter().map(|row| row.key).filter(|key| coded(key)).map(str::to_owned));
++    assert!(names.len() > 120, "{}", names.len());
++    let internal = |text: &str| text.contains("[id=") || text.contains("ndp.") || text.split(|letter: char| !letter.is_alphanumeric() && letter != '_').any(|word| names.contains(word));
++    assert!(internal("Width b, but bearingLengthM = 0") && internal("members[id=m].b") && internal("the load_case") && internal("row ndp.en1995.floor.damping") && !internal("a_fi = β_n t k_flux, λ_rel,y of “beam-B1”"));
++    let changes: [&dyn Fn(&mut serde_json::Map<String, Value>); 4] = [
++        &|row| row.iter_mut().filter(|(name, value)| name.ends_with("Id") && *name != "entryId" && value.is_string()).for_each(|(_, value)| *value = "gone".into()),
++        &|row| row.values_mut().filter_map(Value::as_array_mut).filter(|rows| rows.iter().all(|row| row.get("id").is_some())).for_each(|rows| rows.extend(rows.clone())),
++        &|row| row.values_mut().filter(|value| value.is_f64()).for_each(|value| *value = Value::from(0.0_f64)),
++        &|row| row.values_mut().filter(|value| value.is_f64()).for_each(|value| *value = Value::from(-1.0_f64)),
++    ];
++    let mut documents: Vec<En1995Snapshot> = std::fs::read_dir(family_any_dir().join("🧪️tests/🧫️fixtures/🚦️check-outcome")).expect("fixtures").filter_map(|entry| entry.expect("entry").file_name().into_string().ok()).filter(|name| !name.starts_with('.')).map(|name| effect_document(&name)).collect();
++    assert!(documents.len() > 40, "{}", documents.len());
++    for base in &bases {
++        for change in changes {
++            let mut tree = serde_json::to_value(base).expect("document");
++            each_object(&mut tree, change);
++            documents.push(serde_json::from_value(tree).expect("the changed document decodes"));
++        }
++    }
++    documents.extend(bases);
++    let mut found = BTreeSet::new();
++    let mut read = |checks: &[semio_s_plugin_norm_compliance::CheckResult]| {
++        for check in checks {
++            let copies = [&check.title, &check.explanation, &check.subject.label].into_iter().chain(check.remedies.iter().flat_map(|remedy| [&remedy.action, &remedy.target.label]));
++            found.extend(copies.flat_map(|copy| [&copy.en, &copy.de]).filter(|text| internal(text)).map(|text| format!("{}: {text}", check.id)));
++        }
++    };
++    documents.iter().for_each(|document| read(&report_of(document).checks));
++    for (entry, case) in complete_cases() {
++        read(&evaluate_case(&entry, &case));
++        for key in case.num.keys().chain(case.text.keys()) {
++            let mut less = case.clone();
++            less.num.remove(key);
++            less.text.remove(key);
++            read(&evaluate_case(&entry, &less));
++        }
++    }
++    assert!(found.is_empty(), "{} texts:\n{}", found.len(), found.iter().take(60).cloned().collect::<Vec<_>>().join("\n"));
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔢️change-case-number/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔢️change-case-number/🦀️.rs
+@@ -10,7 +10,7 @@
+ impl<Op> protocol::MutationKind<En1995Snapshot, Op> for ChangeCaseNumber where Op: protocol::Mutation<En1995Snapshot, Diff = semio_s_artifact_norm_en1995_diff::En1995Diff> + From<crate::change_case_number::ChangeCaseNumber> {
+     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "set", entity: "case-number", kind: "change-case-number", record: "ChangeCaseNumber" };
+ 
+-    fn label(&self) -> semio_ui_locale::LocalizedLabel { semio_ui_locale::LocalizedLabel::native(&format!("Set number input {1} of case {0}", self.case_id, self.key), &format!("Zahleneingabe {1} von Fall {0} setzen", self.case_id, self.key)) }
++    fn label(&self) -> semio_ui_locale::LocalizedLabel { semio_ui_locale::LocalizedLabel::native(&format!("Set a number input of case {}", self.case_id), &format!("Zahleneingabe von Fall {} setzen", self.case_id)) }
+     fn target(&self) -> Vec<String> { vec![self.case_id.clone(), self.key.clone()] }
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤️change-case-text/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤️change-case-text/🦀️.rs
+@@ -10,7 +10,7 @@
+ impl<Op> protocol::MutationKind<En1995Snapshot, Op> for ChangeCaseText where Op: protocol::Mutation<En1995Snapshot, Diff = semio_s_artifact_norm_en1995_diff::En1995Diff> + From<crate::change_case_text::ChangeCaseText> {
+     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "set", entity: "case-text", kind: "change-case-text", record: "ChangeCaseText" };
+ 
+-    fn label(&self) -> semio_ui_locale::LocalizedLabel { semio_ui_locale::LocalizedLabel::native(&format!("Set text input {1} of case {0}", self.case_id, self.key), &format!("Texteingabe {1} von Fall {0} setzen", self.case_id, self.key)) }
++    fn label(&self) -> semio_ui_locale::LocalizedLabel { semio_ui_locale::LocalizedLabel::native(&format!("Set a text input of case {}", self.case_id), &format!("Texteingabe von Fall {} setzen", self.case_id)) }
+     fn target(&self) -> Vec<String> { vec![self.case_id.clone(), self.key.clone()] }
+ }
+ 

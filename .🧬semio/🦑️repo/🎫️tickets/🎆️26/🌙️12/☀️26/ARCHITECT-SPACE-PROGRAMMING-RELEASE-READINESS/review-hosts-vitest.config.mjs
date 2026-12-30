@@ -1,0 +1,1 @@
+export default { test: { include: ["🧱️elements/🗣️Interpreter/🖱️surface-menu/🧪️tests/🎛️review-hosts/🟦️.tsx", "🧱️elements/🌳️GraphTimelineHost/🧪️tests/{🎨️layout,🎯️checkpoint-hit}/🟦️.tsx"], environment: "jsdom", maxWorkers: 1 } };

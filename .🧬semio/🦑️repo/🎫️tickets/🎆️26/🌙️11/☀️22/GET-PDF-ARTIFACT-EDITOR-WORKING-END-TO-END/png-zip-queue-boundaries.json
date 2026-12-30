@@ -1,0 +1,8 @@
+{
+  "chunkBytes": 4096,
+  "sourceLengths": [0, 1, 4095, 4096, 4097],
+  "queuePagesBeforeTailRollover": 256,
+  "rolloverCasePages": 257,
+  "writeWindows": [7, 4096],
+  "entries": [{"name": "page-1.png", "width": 281, "height": 37}, {"name": "page-2.png", "width": 67, "height": 45}]
+}

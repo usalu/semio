@@ -1,0 +1,27 @@
+{
+  "mutation": "replaceSurfaceWithApertures",
+  "id": 999,
+  "newVerticesM": [
+    [
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      8.0,
+      0.0,
+      0.0
+    ],
+    [
+      8.0,
+      0.0,
+      2.7
+    ],
+    [
+      0.0,
+      0.0,
+      2.7
+    ]
+  ],
+  "apertures": []
+}

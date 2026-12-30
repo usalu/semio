@@ -44,7 +44,9 @@
                 }
               }
             ]
-          }
+          },
+          "spacing": null,
+          "clearSpacing": null
         }
       }
     ]

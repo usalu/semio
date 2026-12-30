@@ -2,6 +2,7 @@
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}, which re-exports every public name below so import specifiers stay unchanged.
  */
+import { applyWorldMaterialOpacityV1 } from "../🎨️mesh-render/🌫️instance-opacity/🟦️.ts";
 
 import { parseByteFileUrl } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { httpWorldMeshUrl, ownedWorldMeshRequests, readWorldMeshDependency, worldHttpMeshTransfers } from "../🌐️http-mesh-transfer/🟦️.ts";
@@ -29,6 +30,7 @@ import {
   NoColorSpace,
   Vector3,
   GLTFLoader,
+  enableGltfMeshopt,
   sourceLayerNames,
   type SourceLayerList,
   type WebGLRenderer,
@@ -56,9 +58,9 @@ export function cloneWorldGlbSurface(source:Object3D,revision:MeshStyleKind,styl
     if(revision === "neutral" || revision === "disabled"){
       const clone=(material:MeshStandardMaterial)=>{
         let result=retained.get(material);
-        if(!result && worldGltfMaterialUnauthoredV1(material)){result=worldNeutralGltfMaterialV1(material,{...style,emissive});retained.set(material,result);owned.add(result);}
+        if(!result && worldGltfMaterialUnauthoredV1(material)){result=worldNeutralGltfMaterialV1(material,{...style,emissive});if(style.opacity<1)result.depthWrite=false;retained.set(material,result);owned.add(result);}
         if(!result){
-          result=material.clone();retained.set(material,result);owned.add(result);
+          result=applyWorldMaterialOpacityV1(material.clone(),style.opacity);retained.set(material,result);owned.add(result);
           for(const role of ["map","metalnessMap","roughnessMap","normalMap","aoMap","emissiveMap"] as const){
             const texture=material[role];if(!texture)continue;
             const colorSpace=role === "map" || role === "emissiveMap" ? SRGBColorSpace : NoColorSpace;
@@ -76,8 +78,12 @@ export function cloneWorldGlbSurface(source:Object3D,revision:MeshStyleKind,styl
       if(missing.length){const geometry=child.geometry.clone();for(const set of missing){const attribute=geometry.getAttribute(`texcoord_${set}`);if(!attribute){geometry.dispose();throw new Error("GLB texture references an absent UV set");}geometry.setAttribute(set?`uv${set}`:"uv",attribute);}child.geometry=geometry;geometries.add(geometry);}
 
     }else{
-      const material=revision === "celebrated" ? createCelebratingConicMaterial(style.opacity,brand) : new MeshStandardMaterial({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,color:new Color(style.meshColor),emissive:new Color(emissive),emissiveIntensity:style.emissiveIntensity,metalness:0,roughness:1,transparent:style.opacity<1,opacity:style.opacity,flatShading:!child.geometry.hasAttribute("normal")});
-      child.material=material;owned.add(material);
+      const paint=(source:MeshStandardMaterial)=>{
+        const opacity=style.opacity*source.opacity;
+        const material=revision === "celebrated" ? createCelebratingConicMaterial(opacity,brand) : new MeshStandardMaterial({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,color:new Color(style.meshColor),emissive:new Color(emissive),emissiveIntensity:style.emissiveIntensity,metalness:0,roughness:1,transparent:opacity<1,opacity,depthWrite:opacity>=1,flatShading:!child.geometry.hasAttribute("normal")});
+        owned.add(material);return material;
+      };
+      child.material=Array.isArray(child.material) ? child.material.map(source=>paint(source as MeshStandardMaterial)) : paint(child.material as MeshStandardMaterial);
     }
   });}catch(error){cloned.userData.semioOwnedSurfaceTextures=new Set([...textures.values()].flatMap(roles=>[...roles.values()]));disposeWorldGlbSurface(cloned);throw error;}
   cloned.userData.semioOwnedSurfaceTextures=new Set([...textures.values()].flatMap(roles=>[...roles.values()]));
@@ -111,14 +117,14 @@ const httpAssets = ownedWorldMeshRequests(async (url, signal) => {
     }
   };
   try {
-    const loaded = await parseWorldGlb(new GLTFLoader(), await read(url), read, signal);
+    const loaded = await parseWorldGlb(enableGltfMeshopt(new GLTFLoader()), await read(url), read, signal);
     signal.throwIfAborted();
     return loaded;
   } finally {
     if (activeHttpAssets.get(url) === active) activeHttpAssets.delete(url);
     worldMeshProgressEvents.update();
   }
-}, url => useLoader.clear(WorldGlbLoader, url));
+}, url => { loadingHttpAssets.delete(url); useLoader.clear(WorldGlbLoader, url); });
 
 /** 📊️ Lists active, known-length transfers for one pending scene mesh. */
 export const worldGlbProgress: WorldMeshProgress = {
@@ -141,19 +147,28 @@ export const worldGlbProgress: WorldMeshProgress = {
   },
 };
 
-const loadingHttpAssets = new Map<string, Promise<unknown>>();
+const loadingHttpAssets = new Map<string, { readonly promise: Promise<unknown>; failed: boolean }>();
+const openingHttpAssets = new Map<string, number>();
 
-class WorldGlbLoader extends GLTFLoader {
+export class WorldGlbLoader extends GLTFLoader {
+  constructor(manager?: ConstructorParameters<typeof GLTFLoader>[0]) {
+    super(manager);
+    enableGltfMeshopt(this);
+  }
+
   override load(...args: Parameters<GLTFLoader["load"]>) {
     const [url, onLoad, , onError] = args;
     if (!/^https?:\/\//u.test(url)) return super.load(...args);
     const job = httpAssets.load(url);
-    loadingHttpAssets.set(url, job);
-    const settled = () => { if (loadingHttpAssets.get(url) === job) loadingHttpAssets.delete(url); };
-    void job.then(settled, settled);
+    const entry = { promise: job, failed: false };
+    loadingHttpAssets.set(url, entry);
+    void job.then(() => {}, () => { entry.failed = true; });
     void job.then(onLoad, onError);
   }
 }
+
+const stopByteFileEviction = pageByteFileSources.onEvicted((_source, objectUrl) => useLoader.clear(WorldGlbLoader, objectUrl));
+import.meta.hot?.dispose(stopByteFileEviction);
 
 function worldGlbDeliveryUrl(url: string): string {
   const delivery = publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG));
@@ -182,8 +197,23 @@ export function openWorldGlbSource(url: string): { readonly ready: Promise<unkno
   const delivery = worldGlbDeliveryUrl(url);
   if (!/^https?:\/\//u.test(delivery)) return undefined;
   const release = httpAssets.retain(delivery);
+  openingHttpAssets.set(delivery, (openingHttpAssets.get(delivery) ?? 0) + 1);
   useLoader.preload(WorldGlbLoader, delivery);
-  return { ready: loadingHttpAssets.get(delivery) ?? Promise.resolve(), release };
+  let active = true;
+  return { ready: loadingHttpAssets.get(delivery)?.promise ?? Promise.resolve(), release: () => {
+    if (!active) return;
+    active = false;
+    release();
+    const count = openingHttpAssets.get(delivery)! - 1;
+    if (count) { openingHttpAssets.set(delivery, count); return; }
+    openingHttpAssets.delete(delivery);
+    const entry = loadingHttpAssets.get(delivery);
+    queueMicrotask(() => {
+      if (openingHttpAssets.has(delivery) || loadingHttpAssets.get(delivery) !== entry || !entry) return;
+      loadingHttpAssets.delete(delivery);
+      if (entry.failed) useLoader.clear(WorldGlbLoader, delivery);
+    });
+  } };
 }
 
 /** 🔄️ Clears exactly the renderer cache entry keyed by this mesh's delivery URL. */
@@ -191,7 +221,7 @@ export function resetWorldGlbCache(url: string): void {
   const replicated = parseByteFileUrl(url) !== null;
   if (replicated) pageByteFileSources.resetFailed(url);
   const delivery = replicated ? pageByteFileSources.resolvedUrl(url) : worldGlbDeliveryUrl(url);
-  if (delivery !== undefined) useLoader.clear(WorldGlbLoader, delivery);
+  if (delivery !== undefined) { loadingHttpAssets.delete(delivery); useLoader.clear(WorldGlbLoader, delivery); }
 }
 
 export function GlbInstanceMesh({
@@ -236,7 +266,7 @@ export function GlbInstanceMesh({
   const brand = celebrating ? palette : undefined;
   const scene = useMemo(() => {
     const cloned=cloneWorldGlbSurface(gltf.scene,revision,{meshColor:color,emissiveIntensity,opacity},emissive,brand);
-    cloned.traverse(child=>{if(child instanceof Mesh){child.castShadow=shadowEnabled===true;child.receiveShadow=shadowEnabled===true;}});
+    cloned.traverse(child=>{if(child instanceof Mesh){child.castShadow=shadowEnabled===true && opacity>=1;child.receiveShadow=shadowEnabled===true;}});
     applyGlbMeshEdgeBorders(cloned, borderColor);
     return cloned;
   }, [gltf.scene, material?.metalness, material?.roughness, shadowEnabled, color, emissive, emissiveIntensity, opacity, borderColor, revision, brand]);

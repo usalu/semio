@@ -1,0 +1,5 @@
+# lb Vitest configuration refusal
+
+The formal stage test's config selector reports only the first line of the loader's stderr. Running the same Vite config loader against the held pool-0 config exposed four esbuild diagnostics in `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts`: duplicate exports at lines 130 and 1350 and duplicate declarations at line 1350. The file actually contains three `export function describeHostHolderCommandV1` declarations at lines 12, 130 and 1350.
+
+The live and pool-0 decision files had the same SHA-256 `a993bd5ed5b144b91cfec91123fe0897a4847d245b0b89eaca724057a592adfd` at inspection. The `lb` stage neither writes nor deletes that file. This is shared source drift, not an `lb` test assertion. The Vitest config itself matched live; its test-output module imported cleanly in the narrow probe. The affected tests did not run, and the formal run's later capacity wait is separate. No stage or overlay file was edited and no compiler was started.

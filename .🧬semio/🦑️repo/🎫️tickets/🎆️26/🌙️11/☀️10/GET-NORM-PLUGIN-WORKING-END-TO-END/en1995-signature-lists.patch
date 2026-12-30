@@ -1,0 +1,271 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\247\252\357\270\217tests/\360\237\226\220\357\270\217handcrafted/\360\237\224\243\357\270\217.json" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\247\252\357\270\217tests/\360\237\226\220\357\270\217handcrafted/\360\237\224\243\357\270\217.json"
+index d79ca4b..f634a65 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\247\252\357\270\217tests/\360\237\226\220\357\270\217handcrafted/\360\237\224\243\357\270\217.json"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\247\252\357\270\217tests/\360\237\226\220\357\270\217handcrafted/\360\237\224\243\357\270\217.json"
+@@ -24,5 +24,10 @@
+     "fasteners": "norm-en1995-fasteners",
+     "charring": "norm-en1995-charring"
+   },
+-  "devices": ["desktop", "tablet", "mobile"]
++  "devices": ["desktop", "tablet", "mobile"],
++  "longLists": [
++    { "role": "notch", "path": "cutouts", "list": "{body}.notches", "entry": "{body}.notch." },
++    { "role": "fasteners", "path": "fasteners[id=fastener-1].positions", "list": "{body}.positions", "entry": "{body}.position." },
++    { "role": "kmod", "path": "members[id=beam-B1].actions", "list": "{body}.actions", "entry": "{body}.action." }
++  ]
+ }
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\247\252\357\270\217tests/\360\237\226\220\357\270\217handcrafted/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\247\252\357\270\217tests/\360\237\226\220\357\270\217handcrafted/\360\237\246\200\357\270\217.rs"
+index f511303..6397301 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\247\252\357\270\217tests/\360\237\226\220\357\270\217handcrafted/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\247\252\357\270\217tests/\360\237\226\220\357\270\217handcrafted/\360\237\246\200\357\270\217.rs"
+@@ -20,11 +20,17 @@ fn expected() -> Vec<ModeSummary> {
+ }
+ 
+ fn rendered(role: &str, locale: Locale, controller: Option<&'static str>, selected: &[String]) -> String {
++    rendered_open(role, locale, controller, selected, &[])
++}
++
++/// 🗂️ A signature window whose list `list` has the entry `entry` open, as after a click of the user; both are keys below the body.
++fn rendered_open(role: &str, locale: Locale, controller: Option<&'static str>, selected: &[String], opened: &[(&str, String)]) -> String {
+     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = En1995Snapshot::full_showcase();
+     let host = Host::live(document.clone(), &live());
+-    let view = ViewModel::new(locale, Terminology::Native);
++    let mut view = ViewModel::new(locale, Terminology::Native);
+     let body = blocks::body_key(handcrafted::VARIANT, controller.is_none(), role);
++    view.tree_windows.extend(opened.iter().map(|(list, entry)| semio_plugin::TreeWindowRequest { body_key: body.clone(), node_key: [format!("{body}.{list}"), format!("{body}.{entry}")].join(semio_plugin::TREE_WINDOW_PATH_SEPARATOR), open: Some(true), offset: 0, rows: 8 }));
+     let windows = TreeWindows::for_body(&view, &body);
+     let ctx = Ctx { document: &document, report: host.report(), selected, controller, meta_fn: Some(field_meta::en1995_field_meta), locale, windows: &windows };
+     let node = handcrafted::render(role, &body, &ctx).expect("a signature role").expect("the window renders");
+@@ -188,7 +194,8 @@ fn the_notch_window_commits_insert_and_remove_item_with_the_row_and_its_index()
+     let row = insert.row().expect("the inserted row is JSON");
+     assert_eq!((row["memberId"].as_str(), row["kind"].as_str()), (Some(member.id.as_str()), Some("notch")));
+     for (index, cutout) in document.cutouts.iter().enumerate().filter(|(_, cutout)| cutout.member_id == member.id) {
+-        assert!(all.iter().any(|command| command.action == "removeItem" && command.has("cutouts") && command.numbers.contains(&(index as f64))), "no removeItem for {}", cutout.id);
++        let open = commands_of(&rendered_open("notch", Locale::En, Some(CONTROLLER_ID), &[], &[("notches", format!("notch.{}", cutout.id))]));
++        assert!(open.iter().any(|command| command.action == "removeItem" && command.has("cutouts") && command.numbers.contains(&(index as f64))), "no removeItem for {}", cutout.id);
+     }
+ }
+ 
+@@ -228,3 +235,52 @@ fn the_app_definition_agrees_with_its_workspace_and_the_shell_hook() {
+ fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
+     semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
+ }
++
++/// 📜️ However many notches, fastener positions and actions the document holds, every one is reached by scrolling and the window stays inside the node budget, in the editor and the viewer, in English and German.
++#[test]
++fn every_entry_of_every_list_is_reached_inside_the_node_budget() {
++    use semio_s_plugin_norm_app_surface::signature_windows::{signature_window_findings, SignatureList, SignatureWindows};
++    let fixture = fixture();
++    let field = |row: &serde_json::Value, key: &str| row[key].as_str().expect("text").to_owned();
++    let rows: Vec<[String; 4]> = fixture["longLists"].as_array().expect("lists").iter().map(|row| ["role", "path", "list", "entry"].map(|key| field(row, key))).collect();
++    let lists: Vec<SignatureList<'_>> = rows.iter().map(|[role, path, list, entry]| SignatureList { role, path, list, entry }).collect();
++    let windows = SignatureWindows::<En1995Snapshot, (semio_s_plugin_norm_compliance::CheckReport, En1995Snapshot)> {
++        body: &|role, editor| blocks::body_key(handcrafted::VARIANT, !editor, role),
++        prepare: &|document: En1995Snapshot| (semio_s_artifact_norm_en1995_inferences::evaluate(&document), document),
++        draw: &|(report, document), body, locale, editor, view| {
++            let windows = TreeWindows::for_body(view, body);
++            let ctx = Ctx { document, report, selected: &[], controller: editor.then_some(CONTROLLER_ID), meta_fn: Some(field_meta::en1995_field_meta), locale, windows: &windows };
++            handcrafted::render(handcrafted::role_of_body(!editor, body).expect("a signature role"), body, &ctx).expect("signature window")
++        },
++    };
++    assert_eq!(signature_window_findings(&En1995Snapshot::full_showcase(), &windows, &lists), Vec::<String>::new());
++}
++
++/// 🆔️ The row a list inserts never has the id of an existing one, also when an id further on is taken by another member or an earlier row was removed.
++#[test]
++fn a_new_notch_and_a_new_position_get_an_id_that_is_free() {
++    let mut document = En1995Snapshot::full_showcase();
++    let member = document.members[0].id.clone();
++    let owned = document.cutouts.iter().filter(|cutout| cutout.member_id == member).count();
++    let mut foreign = document.cutouts[0].clone();
++    (foreign.id, foreign.member_id) = (format!("notch-{}", owned + 1), "another-member".into());
++    document.cutouts.push(foreign);
++    let connection = document.connections[0].id.clone();
++    let pattern = document.fasteners.iter_mut().find(|pattern| pattern.connection_id == connection).expect("a pattern");
++    let count = pattern.positions.len();
++    pattern.positions[0].id = format!("p{}", count + 1);
++    let taken: Vec<String> = document.cutouts.iter().map(|cutout| cutout.id.clone()).chain(document.fasteners.iter().flat_map(|pattern| pattern.positions.iter().map(|position| position.id.clone()))).collect();
++    let host = Host::live(document.clone(), &live());
++    for (role, id) in [("notch", format!("notch-{}", owned + 2)), ("fasteners", format!("p{}", count + 2))] {
++        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++        let view = ViewModel::new(Locale::En, Terminology::Native);
++        let body = blocks::body_key(handcrafted::VARIANT, false, role);
++        let windows = TreeWindows::for_body(&view, &body);
++        let ctx = Ctx { document: &document, report: host.report(), selected: &[], controller: Some(CONTROLLER_ID), meta_fn: Some(field_meta::en1995_field_meta), locale: Locale::En, windows: &windows };
++        let node = handcrafted::render(role, &body, &ctx).expect("a signature role").expect("the window renders");
++        let tree = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project the window");
++        let row = commands_of(&tree).iter().find(|command| command.action == "insertItem").and_then(Command::row).expect("the inserted row");
++        assert_eq!(row["id"].as_str(), Some(id.as_str()), "{role}");
++        assert!(!taken.contains(&id), "{role}: {id} is free");
++    }
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\220\357\270\217handcrafted/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\220\357\270\217handcrafted/\360\237\246\200\357\270\217.rs"
+index bedd045..5f6ffaf 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\220\357\270\217handcrafted/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\252\265\357\270\217en1995/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\226\220\357\270\217handcrafted/\360\237\246\200\357\270\217.rs"
+@@ -4,10 +4,10 @@
+ 
+ use semio_framework_value::ToValue;
+ use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult};
+-use semio_s_artifact_norm_en1995_model::{En1995Snapshot, TimberConnection, TimberMember};
++use semio_s_artifact_norm_en1995_model::{Cutout, CutoutKind, En1995Snapshot, TimberConnection, TimberMember};
+ use semio_s_artifact_norm_en1995_scene::{diagrams, handcrafted};
+ use semio_s_plugin_norm_app_surface::diagrams2d::format_number;
+-use semio_s_plugin_norm_app_surface::{chrome, norm_ui_label, pane_column, pane_row, pane_tabs, pane_tabs_active, pane_window, pick_diagrams, render_signature_window, render_text, signature_choice_rows, signature_entity_of, signature_field_rows, signature_insert_row, signature_remove_row, signature_status_row, signature_table_row, blocks, ChoiceOption, ChoiceValue, NormFieldMetaFn, SignatureContext, SignatureGroup, UnitSystem, Workspace, WorkspaceMode};
++use semio_s_plugin_norm_app_surface::{chrome, norm_ui_label, pane_column, pane_row, pane_tabs, pane_tabs_active, pane_window, pick_diagrams, render_signature_window, render_text, signature_choice_rows, signature_entity_of, signature_field_rows, signature_insert_row, signature_status_row, signature_table_row, blocks, ChoiceOption, ChoiceValue, NormFieldMetaFn, SignatureContext, SignatureEntry, SignatureSection, SignatureGroup, UnitSystem, Workspace, WorkspaceMode};
+ use semio_s_plugin_norm_compliance::CheckReport;
+ use semio_ui_locale::Locale;
+ 
+@@ -131,6 +131,16 @@ fn status_group(ctx: &Ctx<'_>, base: &str, entity: &str) -> UiAssemblyResult<Sig
+     Ok(SignatureGroup { key: format!("{base}.status-group"), title: chrome("Governing check", "Maßgebender Nachweis", ctx.locale), rows })
+ }
+ 
++/// 🆔️ The first id `<prefix>-<n>` or `<prefix><n>` (as `prefix` is given) from `count + 1` on that none of `taken` uses, so a new row is never refused as a duplicate.
++fn free_id<'i>(prefix: &str, count: usize, taken: impl Iterator<Item = &'i str>) -> String {
++    let taken: std::collections::BTreeSet<&str> = taken.collect();
++    (count + 1..).map(|n| format!("{prefix}{n}")).find(|id| !taken.contains(id.as_str())).unwrap_or_default()
++}
++
++/// ➕️ The last row of a list, which inserts a new entry; asked for only while the window edits.
++fn insert_row(row: UiAssemblyResult<Option<BuiltNode>>) -> UiAssemblyResult<BuiltNode> {
++    row?.ok_or_else(|| semio_s_plugin_norm_app_surface::ui_error("ui.node.child"))
++}
+ //#endregion 🔖️Context
+ 
+ //#region 🔖️Kmod
+@@ -170,18 +180,29 @@ pub fn render_kmod(body: &str, ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode> {
+         .map(|index| ChoiceOption { value: ChoiceValue::Text((index + 1).to_string()), en: format!("Service class {}", index + 1), de: format!("Nutzungsklasse {}", index + 1), detail: governing.and_then(|row| matrix.get(row - 1)).map(|values| format!("k_mod = {}", cell(values[index]))) })
+         .collect();
+     let class_rows = signature_choice_rows(body, &signature, &format!("members[id={}].serviceClass", member.id), &options, &ChoiceValue::Text(member.service_class.to_string()))?;
+-    let action_paths: Vec<String> = member.actions.iter().map(|action| format!("members[id={}].actions[id={}].loadDuration", member.id, action.id)).collect();
+-    let groups = vec![
+-        SignatureGroup { key: format!("{body}.matrix"), title: chrome("k_mod, EN 1995-1-1 Table 3.1 (service class in brackets)", "k_mod, EN 1995-1-1 Tabelle 3.1 (Nutzungsklasse in Klammern)", ctx.locale), rows },
+-        SignatureGroup { key: format!("{body}.class"), title: chrome("Service class of the member (3.1.3)", "Nutzungsklasse des Bauteils (3.1.3)", ctx.locale), rows: class_rows },
+-        SignatureGroup { key: format!("{body}.actions"), title: chrome("Load-duration class of the actions (2.3.1.2)", "Klasse der Lasteinwirkungsdauer der Einwirkungen (2.3.1.2)", ctx.locale), rows: signature_field_rows(body, &signature, &action_paths)? },
+-        status_group(ctx, body, &member.id)?,
++    let durations = SignatureSection::listed(format!("{body}.actions"), chrome("Load-duration class of the actions (2.3.1.2)", "Klasse der Lasteinwirkungsdauer der Einwirkungen (2.3.1.2)", ctx.locale), member.actions.len(), |at| {
++        let action = &member.actions[at];
++        SignatureEntry {
++            id: format!("{body}.action.{}", action.id),
++            title: chrome(&format!("Action {}", action.id), &format!("Einwirkung {}", action.id), ctx.locale),
++            open: true,
++            values: None,
++            paths: vec![format!("members[id={}].actions[id={}].loadDuration", member.id, action.id)],
++            remove: None,
++        }
++        .build(body, &signature)
++    });
++    let sections = vec![
++        SignatureGroup { key: format!("{body}.matrix"), title: chrome("k_mod, EN 1995-1-1 Table 3.1 (service class in brackets)", "k_mod, EN 1995-1-1 Tabelle 3.1 (Nutzungsklasse in Klammern)", ctx.locale), rows }.into(),
++        SignatureGroup { key: format!("{body}.class"), title: chrome("Service class of the member (3.1.3)", "Nutzungsklasse des Bauteils (3.1.3)", ctx.locale), rows: class_rows }.into(),
++        durations,
++        status_group(ctx, body, &member.id)?.into(),
+     ];
+     let alternative = match (governing.and_then(|row| matrix.get(row - 1)).and_then(|values| values[class]), governing) {
+         (Some(value), Some(row)) => format!("{} {}: {} {}, {} {} → k_mod = {}.", chrome("Member", "Bauteil", ctx.locale), member.id, chrome("service class", "Nutzungsklasse", ctx.locale), member.service_class, chrome("shortest action", "kürzeste Einwirkung", ctx.locale), chrome(DURATIONS[row - 1].0, DURATIONS[row - 1].1, ctx.locale), format_number(value, ctx.locale)),
+         _ => chrome("The matrix lists k_mod of five load-duration classes in rows and three service classes in columns.", "Die Matrix führt k_mod von fünf Klassen der Lasteinwirkungsdauer in Zeilen und drei Nutzungsklassen in Spalten.", ctx.locale),
+     };
+-    render_signature_window(body, &chrome("k_mod matrix — service class × load duration", "k_mod-Matrix — Nutzungsklasse × Lasteinwirkungsdauer", ctx.locale), &alternative, groups, &drawn, ctx.controller, ctx.windows, ctx.locale)
++    render_signature_window(body, &chrome("k_mod matrix — service class × load duration", "k_mod-Matrix — Nutzungsklasse × Lasteinwirkungsdauer", ctx.locale), &alternative, sections, &drawn, ctx.controller, ctx.windows, ctx.locale)
+ }
+ //#endregion 🔖️Kmod
+ 
+@@ -190,27 +211,36 @@ fn new_notch_json(member: &TimberMember, id: &str) -> String {
+     format!("{{\"id\":\"{id}\",\"memberId\":\"{}\",\"kind\":\"notch\",\"face\":\"bottom\",\"distanceM\":0.0,\"lengthM\":0.1,\"depthM\":0.05,\"centreHeightM\":0.0,\"slope\":0.0,\"rods\":0,\"rodResistanceN\":0.0}}", member.id)
+ }
+ 
+-/// 🪟️ The notched-member window: the elevation with the end notch and the typed notches, the geometry rows of EN 1995-1-1 6.5.2 (depth, span, bearing, notch depth and distance) and one row group per typed notch with insert and remove.
++/// 🪟️ The notched-member window: the elevation with the end notch and the typed notches, the geometry rows of EN 1995-1-1 6.5.2 (depth, span, bearing, notch depth and distance) and a scrolling list of the typed notches and holes with insert and remove.
+ pub fn render_notch(body: &str, ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode> {
+     let Some(member) = pick_member(ctx.document, ctx.selected) else { return empty(ctx, "No member in the document.", "Kein Bauteil im Dokument.") };
+     let tree = ctx.document.to_value();
+     let signature = signature_context(ctx, &tree);
+     let drawing = handcrafted::notch_elevation(ctx.document, member);
+-    let notches: Vec<(usize, &semio_s_artifact_norm_en1995_model::Cutout)> = ctx.document.cutouts.iter().enumerate().filter(|(_, cutout)| cutout.member_id == member.id).collect();
+-    let mut notch_rows = Vec::new();
+-    for (index, cutout) in &notches {
+-        notch_rows.extend(signature_field_rows(body, &signature, &blocks::paths(&cutout.id, "cutouts", &["kind", "face", "distanceM", "lengthM", "depthM"]))?);
+-        notch_rows.extend(signature_remove_row(body, &signature, "cutouts", *index, &format!("Remove notch {}", cutout.id), &format!("Ausklinkung {} entfernen", cutout.id))?);
+-    }
+-    let next = format!("notch-{}", notches.len() + 1);
+-    notch_rows.extend(signature_insert_row(body, &signature, "cutouts", ctx.document.cutouts.len(), &new_notch_json(member, &next), "Add a notch", "Ausklinkung hinzufügen")?);
+-    let groups = vec![
+-        SignatureGroup { key: format!("{body}.geometry"), title: chrome("Member and end notch (6.5.2)", "Bauteil und Endausklinkung (6.5.2)", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&member.id, "members", &["hM", "spanM", "bearingLengthM", "notchDepthM", "notchDistanceM"]))? },
+-        SignatureGroup { key: format!("{body}.notches"), title: chrome("Notches and holes (5.2, 6.5)", "Ausklinkungen und Löcher (5.2, 6.5)", ctx.locale), rows: notch_rows },
+-        status_group(ctx, body, &member.id)?,
++    let notches: Vec<(usize, &Cutout)> = ctx.document.cutouts.iter().enumerate().filter(|(_, cutout)| cutout.member_id == member.id).collect();
++    let next = free_id("notch-", notches.len(), ctx.document.cutouts.iter().map(|cutout| cutout.id.as_str()));
++    let listed = SignatureSection::listed(format!("{body}.notches"), chrome("Notches and holes (5.2, 6.5)", "Ausklinkungen und Löcher (5.2, 6.5)", ctx.locale), notches.len() + usize::from(ctx.controller.is_some()), |at| {
++        let Some((index, cutout)) = notches.get(at) else {
++            return insert_row(signature_insert_row(body, &signature, "cutouts", ctx.document.cutouts.len(), &new_notch_json(member, &next), "Add a notch", "Ausklinkung hinzufügen"));
++        };
++        let ((en, de), remove) = if cutout.kind == CutoutKind::Hole { (("Hole", "Loch"), ("Remove the hole", "Loch entfernen")) } else { (("Notch", "Ausklinkung"), ("Remove the notch", "Ausklinkung entfernen")) };
++        SignatureEntry {
++            id: format!("{body}.notch.{}", cutout.id),
++            title: chrome(&format!("{en} {}", cutout.id), &format!("{de} {}", cutout.id), ctx.locale),
++            open: at == 0,
++            values: None,
++            paths: blocks::paths(&cutout.id, "cutouts", &["kind", "face", "distanceM", "lengthM", "depthM"]),
++            remove: Some(("cutouts", *index, remove)),
++        }
++        .build(body, &signature)
++    });
++    let sections = vec![
++        SignatureGroup { key: format!("{body}.geometry"), title: chrome("Member and end notch (6.5.2)", "Bauteil und Endausklinkung (6.5.2)", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&member.id, "members", &["hM", "spanM", "bearingLengthM", "notchDepthM", "notchDistanceM"]))? }.into(),
++        listed,
++        status_group(ctx, body, &member.id)?.into(),
+     ];
+     let alternative = format!("{} {}: h = {:.0} mm, {} {:.0} mm, h_ef = {:.0} mm.", chrome("Member", "Bauteil", ctx.locale), member.id, member.h_m * 1000.0, chrome("notch depth", "Ausklinkungstiefe", ctx.locale), member.notch_depth_m * 1000.0, (member.h_m - member.notch_depth_m) * 1000.0);
+-    render_signature_window(body, &chrome("Member with end notch — EN 1995-1-1, 6.5.2", "Bauteil mit Endausklinkung — EN 1995-1-1, 6.5.2", ctx.locale), &alternative, groups, &[drawing], ctx.controller, ctx.windows, ctx.locale)
++    render_signature_window(body, &chrome("Member with end notch — EN 1995-1-1, 6.5.2", "Bauteil mit Endausklinkung — EN 1995-1-1, 6.5.2", ctx.locale), &alternative, sections, &[drawing], ctx.controller, ctx.windows, ctx.locale)
+ }
+ //#endregion 🔖️Notch
+ 
+@@ -223,25 +253,33 @@ pub fn render_fasteners(body: &str, ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode
+     let plan = handcrafted::fastener_plan(ctx.document, connection);
+     let spacing = pick_diagrams(&diagrams(ctx.document, ctx.report, Some(&connection.id)), &["spacing:"]);
+     let pattern = ctx.document.fasteners.iter().find(|pattern| pattern.connection_id == connection.id);
+-    let mut position_rows = Vec::new();
+-    if let Some(pattern) = pattern {
+-        for (index, position) in pattern.positions.iter().enumerate() {
+-            position_rows.extend(signature_field_rows(body, &signature, &[format!("fasteners[id={}].positions[id={}].xM", pattern.id, position.id), format!("fasteners[id={}].positions[id={}].yM", pattern.id, position.id)])?);
+-            position_rows.extend(signature_remove_row(body, &signature, &format!("fasteners[id={}].positions", pattern.id), index, &format!("Remove position {}", position.id), &format!("Lage {} entfernen", position.id))?);
++    let positions = pattern.map(|pattern| pattern.positions.as_slice()).unwrap_or_default();
++    let list = pattern.map(|pattern| format!("fasteners[id={}].positions", pattern.id)).unwrap_or_default();
++    let next = free_id("p", positions.len(), positions.iter().map(|position| position.id.as_str()));
++    let listed = SignatureSection::listed(format!("{body}.positions"), chrome("Explicit fastener positions (8.3)", "Explizite Verbindungsmittellagen (8.3)", ctx.locale), positions.len() + usize::from(ctx.controller.is_some() && pattern.is_some()), |at| {
++        let Some(position) = positions.get(at) else {
++            return insert_row(signature_insert_row(body, &signature, &list, positions.len(), &format!("{{\"id\":\"{next}\",\"xM\":0.1,\"yM\":0.05}}"), "Add a fastener position", "Verbindungsmittellage hinzufügen"));
++        };
++        SignatureEntry {
++            id: format!("{body}.position.{}", position.id),
++            title: chrome(&format!("Position {}", position.id), &format!("Lage {}", position.id), ctx.locale),
++            open: at == 0,
++            values: None,
++            paths: ["xM", "yM"].map(|field| format!("{list}[id={}].{field}", position.id)).to_vec(),
++            remove: Some((list.as_str(), at, ("Remove the position", "Lage entfernen"))),
+         }
+-        let next = format!("p{}", pattern.positions.len() + 1);
+-        position_rows.extend(signature_insert_row(body, &signature, &format!("fasteners[id={}].positions", pattern.id), pattern.positions.len(), &format!("{{\"id\":\"{next}\",\"xM\":0.1,\"yM\":0.05}}"), "Add a fastener position", "Verbindungsmittellage hinzufügen")?);
+-    }
+-    let groups = vec![
+-        SignatureGroup { key: format!("{body}.connection"), title: chrome("Fasteners and distances (8.1, 8.3)", "Verbindungsmittel und Abstände (8.1, 8.3)", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&connection.id, "connections", &["fastenerType", "diameterM", "number", "rows", "shearPlanes", "spacingM", "endDistanceM", "edgeDistanceM", "t1M", "t2M"]))? },
+-        SignatureGroup { key: format!("{body}.positions"), title: chrome("Explicit fastener positions (8.3)", "Explizite Verbindungsmittellagen (8.3)", ctx.locale), rows: position_rows },
+-        status_group(ctx, body, &connection.id)?,
++        .build(body, &signature)
++    });
++    let sections = vec![
++        SignatureGroup { key: format!("{body}.connection"), title: chrome("Fasteners and distances (8.1, 8.3)", "Verbindungsmittel und Abstände (8.1, 8.3)", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&connection.id, "connections", &["fastenerType", "diameterM", "number", "rows", "shearPlanes", "spacingM", "endDistanceM", "edgeDistanceM", "t1M", "t2M"]))? }.into(),
++        listed,
++        status_group(ctx, body, &connection.id)?.into(),
+     ];
+     let partial = handcrafted::partial_plan(ctx.document, connection);
+     let (points, a1, _, a3, a4) = handcrafted::fastener_points(ctx.document, connection);
+     let alternative = format!("{} {}: {} {} Ø {:.1} mm, a₁ = {a1:.0} mm, a₃,t = {a3:.0} mm, a₄,t = {a4:.0} mm.{}", chrome("Connection", "Verbindung", ctx.locale), connection.id, points.len(), chrome("fasteners", "Verbindungsmittel", ctx.locale), connection.diameter_m * 1000.0, chrome(&partial.0, &partial.1, ctx.locale));
+     let drawings: Vec<_> = std::iter::once(plan).chain(spacing).collect();
+-    render_signature_window(body, &chrome("Dowel and nail connection layout — EN 1995-1-1, Section 8", "Anordnung der Stabdübel und Nägel — EN 1995-1-1, Abschnitt 8", ctx.locale), &alternative, groups, &drawings, ctx.controller, ctx.windows, ctx.locale)
++    render_signature_window(body, &chrome("Dowel and nail connection layout — EN 1995-1-1, Section 8", "Anordnung der Stabdübel und Nägel — EN 1995-1-1, Abschnitt 8", ctx.locale), &alternative, sections, &drawings, ctx.controller, ctx.windows, ctx.locale)
+ }
+ //#endregion 🔖️Fasteners
+ 

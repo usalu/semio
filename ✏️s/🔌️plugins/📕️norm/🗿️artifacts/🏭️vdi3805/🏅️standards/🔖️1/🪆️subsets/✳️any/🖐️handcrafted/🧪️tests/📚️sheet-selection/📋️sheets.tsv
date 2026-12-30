@@ -1,0 +1,6 @@
+sheet	titleEn	titleDe	products	admitsProducts	attributeEn	attributeDe
+1	Part 1 · Fundamentals	Teil 1 · Grundlagen	0	false	-	-
+2	Sheet 2 · Heating valve assemblies	Blatt 2 · Armaturen für Heizungen	2	true	Pressure class	Druckstufe
+4	Sheet 4 · Centrifugal pumps	Blatt 4 · Kreiselpumpen	0	true	Nominal head [m]	Nennförderhöhe [m]
+15	Sheet 15	Blatt 15	0	false	-	-
+100	Sheet 100 · Systems	Blatt 100 · Systeme	0	true	-	-

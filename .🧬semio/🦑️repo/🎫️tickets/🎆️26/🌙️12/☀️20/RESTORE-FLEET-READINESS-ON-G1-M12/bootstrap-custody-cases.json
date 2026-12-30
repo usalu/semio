@@ -1,0 +1,15 @@
+[
+  {"name":"create new","mode":"new","outcome":"created","target":"published","pending":false},
+  {"name":"existing intact","mode":"intact","outcome":"unchanged","target":"existing","pending":false},
+  {"name":"existing damaged","mode":"damaged","outcome":"refused","target":"existing","pending":false},
+  {"name":"existing target symlink","mode":"target-link","outcome":"refused","target":"symlink","pending":false},
+  {"name":"preexisting staging directory","mode":"preexisting-stage","outcome":"refused","target":"absent","pending":true},
+  {"name":"late competing target","mode":"late-target","outcome":"refused","target":"competitor","pending":true},
+  {"name":"staged collision","mode":"stage-collision","outcome":"refused","target":"absent","pending":true},
+  {"name":"staged content changed","mode":"stage-changed","outcome":"refused","target":"absent","pending":true},
+  {"name":"staging directory replaced","mode":"stage-swapped","outcome":"refused","target":"absent","pending":true},
+  {"name":"source is a symlink","mode":"source-link","outcome":"refused","target":"absent","pending":false},
+  {"name":"unsupported no-replace","mode":"unsupported","outcome":"refused","target":"absent","pending":false},
+  {"name":"commit failure","mode":"commit-failure","outcome":"refused","target":"absent","pending":true},
+  {"name":"post-commit sync failure","mode":"post-commit-failure","outcome":"uncertain","target":"published","pending":false}
+]

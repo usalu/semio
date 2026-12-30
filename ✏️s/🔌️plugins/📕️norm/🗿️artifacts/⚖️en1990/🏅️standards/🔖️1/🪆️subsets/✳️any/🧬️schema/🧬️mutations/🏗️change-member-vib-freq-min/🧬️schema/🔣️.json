@@ -35,6 +35,7 @@
     },
     "newVibrationFrequencyMin": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Minimum natural frequency f_min",

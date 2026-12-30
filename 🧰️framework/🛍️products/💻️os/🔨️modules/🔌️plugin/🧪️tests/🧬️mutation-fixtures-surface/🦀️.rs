@@ -39,7 +39,11 @@ use serde::{Deserialize, Serialize};
 
 include!("🗃️snapshot-diff-and-commands/🦀️.rs");
 include!("🏭️registered-factory-and-natural-decode/🦀️.rs");
-thread_local! { static SURFACE_MOUNTED_REFRESH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+thread_local! {
+    static SURFACE_MOUNTED_REFRESH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static SURFACE_MOUNTED_PANEL: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
+    static SURFACE_MOUNTED_PANEL_OWNER: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 include!("🪟️editor-and-viewer-fixtures/🦀️.rs");
 include!("👁️viewer-and-editor-lifecycle-laws/🦀️.rs");
 include!("📄️natural-file-reserved-job-laws/🦀️.rs");
@@ -51,17 +55,33 @@ include!("🧵️retained-work-and-child-emission-laws/🦀️.rs");
 fn mounted_editor_refresh_and_retry_demand_forward_original_values() {
     use crate::app_contract::ArtifactApp;
     type App = EditorApp<SurfaceEditorFixture>;
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️mounted-refresh.json")).unwrap();
-    let instance = fixture["instance"].as_u64().unwrap() as u32;
-    let other = fixture["otherInstance"].as_u64().unwrap() as u32;
-    let copy = fixture["copyBytes"].as_i64().unwrap() as i32;
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Refresh<'a> {
+        instance: u32,
+        other_instance: u32,
+        panel: &'a str,
+        other_panel: &'a str,
+        copy_bytes: i32,
+    }
+    let Refresh { instance, other_instance: other, panel, other_panel, copy_bytes: copy }: Refresh<'static> =
+        serde_json::from_str(include_str!("🧫️mounted-refresh.json")).unwrap();
     SURFACE_MOUNTED_REFRESH.with(|pending| pending.set(true));
     assert!(App::mounted_ui_refresh_pending(instance));
     assert!(!App::take_mounted_ui_refresh(other));
     assert!(App::take_mounted_ui_refresh(instance));
     assert!(!App::mounted_ui_refresh_pending(instance));
+    let owner = crate::tool_contract::ArtifactInstanceOperationOwnerHandle::new(App::build_instance_operation_owner());
+    SURFACE_MOUNTED_PANEL.with(|pending| pending.set(Some(panel)));
+    assert_eq!(App::mounted_ui_refresh_panel(&owner, other), None);
+    assert_eq!(App::mounted_ui_refresh_panel(&owner, instance), Some(panel));
+    assert!(!App::take_mounted_ui_refresh_panel(&owner, other, panel));
+    assert!(!App::take_mounted_ui_refresh_panel(&owner, instance, other_panel));
+    assert!(App::take_mounted_ui_refresh_panel(&owner, instance, panel));
+    assert_eq!(App::mounted_ui_refresh_panel(&owner, instance), None);
     let operation = crate::app_views::AppRenderOperationContext { app_instance_id: instance, base_revision: semio_framework_job::RevisionId(0), generation: semio_framework_job::Generation(0), canonical_base_revision: [0; 32], mounted_policy: crate::app_testing::artifact_app_laws::fixture_mounted_policy() };
     let demand = App::mounted_job_preparation_retry_demand(operation, &SurfaceSnapshot { count: copy }).unwrap();
     assert_eq!(demand.copy_bytes, copy as usize);
     assert_eq!(demand.depth, 1);
 }
+

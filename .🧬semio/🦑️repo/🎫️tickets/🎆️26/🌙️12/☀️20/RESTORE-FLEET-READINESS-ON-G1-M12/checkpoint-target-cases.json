@@ -1,0 +1,8 @@
+{
+  "target": "folder/🟦.ts",
+  "absentSubstring": "folder",
+  "generation": 9,
+  "cursors": {"g1-test": {"segment": 2, "bytes": 31}},
+  "files": {"operation": "put", "hlc": "1700000000000-000002-g1-test", "sha256": "1212121212121212121212121212121212121212121212121212121212121212"},
+  "queue": {"operation": "put", "hlc": "1700000000001-000003-g1-test", "sha256": "3434343434343434343434343434343434343434343434343434343434343434"}
+}

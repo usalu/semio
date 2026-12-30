@@ -4,6 +4,19 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import opentype from "opentype.js";
+import Ajv from "ajv";
+import lineGoalSchema from "../🧫️fixtures/📝️text/line-goal.schema.json" with { type: "json" };
+import { bisectRight, leastIndex } from "d3-array";
+import { DatabaseSync } from "node:sqlite";
+import emptyFirstLine from "../🧫️fixtures/📝️text/empty-first-line.json" with { type: "json" };
+import curvedTouch from "../🧫️fixtures/📝️text/curved-touch.json" with { type: "json" };
+import imeKeys from "../🧫️fixtures/📝️text/ime-keys.json" with { type: "json" };
+import lineGoal from "../🧫️fixtures/📝️text/line-goal.json" with { type: "json" };
+import curvedWordHit from "../🧫️fixtures/📝️text/word-curved-hit.json" with { type: "json" };
+import wordHit from "../🧫️fixtures/📝️text/word-hit.json" with { type: "json" };
+import wordHitSchema from "../🧫️fixtures/📝️text/word-hit.schema.json" with { type: "json" };
+import modifiedLineGoal from "../🧫️fixtures/📝️text/modified-line-goal.json" with { type: "json" };
+import modifiedLineGoalSchema from "../🧫️fixtures/📝️text/modified-line-goal.schema.json" with { type: "json" };
 import { afterEach, expect, it, vi } from "vitest";
 import corpus from "../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🔤️text-overlay/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import { Canvas2dTextOverlay } from "../../🔤️text-overlay/🟦️.tsx";
@@ -53,6 +66,26 @@ it("reports composed text as typed, keeps Escape for the input method and ignore
   expect(field()).toBe(textarea);
   expect(textarea.value).toBe("Hin");
   expect(onDispatch.mock.calls).toEqual([["textEditInput", { id: "a", value: "Hin" }]]);
+});
+
+it.each(imeKeys.cases)("leaves $key to an active input method when the key event omits composition state", ({key,ctrlKey}) => {
+  const { field, onDispatch } = mount(corpus.overlay);
+  const textarea=field()!;fireEvent.compositionStart(textarea);
+  fireEvent.keyDown(textarea,{key,ctrlKey,isComposing:false});
+  expect(field()).toBe(textarea);expect(onDispatch).not.toHaveBeenCalled();
+  fireEvent.compositionEnd(textarea);fireEvent.keyDown(textarea,{key:"Escape"});
+  using sqlite=new DatabaseSync(":memory:");
+  const expected=sqlite.prepare("select ? as action").get(imeKeys.afterComposition) as {action:string};
+  expect(onDispatch.mock.calls.map(([action])=>action)).toEqual([expected.action]);
+});
+
+it("keeps an over-limit provisional composition intact until it ends", () => {
+  const { field,onDispatch }=mount({...corpus.overlay,limit:6}),textarea=field()!;
+  fireEvent.compositionStart(textarea);fireEvent.input(textarea,{target:{value:imeKeys.provisional},isComposing:false});
+  expect(textarea.value).toBe(imeKeys.provisional);expect(onDispatch).not.toHaveBeenCalled();
+  fireEvent.compositionEnd(textarea);
+  expect(textarea.value).toBe(corpus.overlay.value);
+  expect(onDispatch.mock.calls).toEqual([["textEditInput",{id:"a",value:corpus.overlay.value,refused:true}]]);
 });
 
 it("sends a known formatting chord with value and selection and keeps the field, its caret and selection", () => {
@@ -156,6 +189,38 @@ it("edits along a curved baseline: pieces, a normal caret and presses by arc len
   expect(["x1", "y1", "x2", "y2"].map((name) => Number(line.getAttribute(name)))).toEqual([20, 10, 10, 10]);
 });
 
+it.each(["touch", "pen"] as const)("selects curved text by %s drag", (pointerType) => {
+  const { field, onDispatch } = mount({ ...corpus.overlay, value: "abc", lines: corpus.curve.lines });
+  const textarea = field()!, hit = textarea.parentElement!.querySelector<SVGGElement>("[data-text-hit]")!;
+  const capture = vi.fn();Object.defineProperty(hit,"setPointerCapture",{value:capture,configurable:true});
+  const send = (type:string, point:readonly number[], buttons:number) => {
+    const event = new MouseEvent(type,{bubbles:true,cancelable:true,button:0,buttons,clientX:400+2*point[0]!,clientY:300+2*point[1]!});
+    Object.defineProperties(event,{pointerType:{value:pointerType},pointerId:{value:curvedTouch.pointerId}});act(()=>hit.dispatchEvent(event));
+  };
+  const closest = (point:readonly number[]) => leastIndex(corpus.curve.lines[0]!.stops, stop => Math.hypot(stop.frame![0]!-point[0]!,stop.frame![1]!-point[1]!));
+  send("pointerdown",curvedTouch.from,1);send("pointermove",curvedTouch.to,1);send("pointerup",curvedTouch.to,0);
+  expect([textarea.selectionStart,textarea.selectionEnd]).toEqual(curvedTouch.selection);
+  expect(curvedTouch.selection).toEqual([closest(curvedTouch.from),closest(curvedTouch.to)]);
+  expect(capture).toHaveBeenCalledWith(curvedTouch.pointerId);expect(onDispatch).not.toHaveBeenCalled();
+});
+
+it("ignores a second pointer and stops selecting after pointer cancellation", () => {
+  const { field } = mount({ ...corpus.overlay, value:"abc", lines:corpus.curve.lines });
+  const textarea=field()!,hit=textarea.parentElement!.querySelector<SVGGElement>("[data-text-hit]")!;
+  Object.defineProperty(hit,"setPointerCapture",{value:vi.fn(),configurable:true});
+  const send = (type:string, id:number, point:readonly number[], buttons:number) => {
+    const event=new MouseEvent(type,{bubbles:true,cancelable:true,button:0,buttons,clientX:400+2*point[0]!,clientY:300+2*point[1]!});
+    Object.defineProperties(event,{pointerType:{value:"touch"},pointerId:{value:id}});act(()=>hit.dispatchEvent(event));return event.defaultPrevented;
+  };
+  expect(send("pointerdown",1,curvedTouch.from,1)).toBe(true);
+  send("pointerdown",2,curvedTouch.to,1);send("pointermove",2,curvedTouch.to,1);
+  expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([1,1]);
+  send("pointercancel",1,curvedTouch.from,0);send("pointermove",1,curvedTouch.to,1);
+  expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([1,1]);
+  send("pointerdown",2,curvedTouch.to,1);send("pointerup",2,curvedTouch.to,0);
+  expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([3,3]);
+});
+
 it("hands the wheel to the canvas under it", () => {
   const onWheel = vi.fn((event: Event) => (event as WheelEvent).deltaY);
   const surface = { current: null as HTMLElement | null };
@@ -168,4 +233,59 @@ it("hands the wheel to the canvas under it", () => {
   view.container.querySelector("canvas")!.addEventListener("wheel", onWheel);
   fireEvent.wheel(view.container.querySelector("textarea")!, { deltaY: 40 });
   expect(onWheel).toHaveReturnedWith(40);
+});
+
+it("line movement cases satisfy their neutral schema",()=>expect(new Ajv().validate(lineGoalSchema,lineGoal)).toBe(true));
+
+it.each(lineGoal.cases)("resets remembered column after $key before vertical movement", ({key,start,goal}) => {
+  const {field}=mount({...corpus.overlay,value:lineGoal.value,lines:lineGoal.lines});
+  const textarea=field()!;textarea.setSelectionRange(start,start);fireEvent.select(textarea);
+  fireEvent.keyDown(textarea,{key:"ArrowDown"});fireEvent.keyDown(textarea,{key});fireEvent.keyDown(textarea,{key:"ArrowDown"});
+  const last=lineGoal.lines[2]!, nearest=leastIndex(last.stops,stop=>Math.abs(stop.x-goal));
+  expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([last.stops[nearest]!.offset,last.stops[nearest]!.offset]);
+});
+
+it("modified navigation cases satisfy their neutral schema",()=>expect(new Ajv().validate(modifiedLineGoalSchema,modifiedLineGoal)).toBe(true));
+it.each(modifiedLineGoal)("forgets vertical goal after native $modifier $key", ({key,modifier,nativeOffset,goal}) => {
+  const {field}=mount({...corpus.overlay,value:lineGoal.value,lines:lineGoal.lines});
+  const textarea=field()!;textarea.setSelectionRange(3,3);fireEvent.select(textarea);fireEvent.keyDown(textarea,{key:"ArrowDown"});
+  expect(fireEvent.keyDown(textarea,{key,[modifier]:true})).toBe(true);
+  textarea.setSelectionRange(nativeOffset,nativeOffset);fireEvent.select(textarea);
+  fireEvent.keyDown(textarea,{key:"ArrowDown"});
+  const last=lineGoal.lines[2]!, nearest=leastIndex(last.stops,stop=>Math.abs(stop.x-goal));
+  expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([last.stops[nearest]!.offset,last.stops[nearest]!.offset]);
+});
+
+it("word hit cases satisfy their neutral schema",()=>expect(new Ajv().validate(wordHitSchema,wordHit)).toBe(true));
+it.each(wordHit)("selects the word under the right half of a glyph on line $line", ({line,x,y}) => {
+  const {field}=mount({...corpus.overlay,value:lineGoal.value,lines:lineGoal.lines});const textarea=field()!;
+  fireEvent.mouseDown(textarea,{button:0,detail:2,clientX:400+2*x,clientY:300+2*y});
+  const stops=lineGoal.lines[line]!.stops, index=bisectRight(stops.map(stop=>stop.x),x)-1, offset=stops[index]!.offset;
+  const word=[...new Intl.Segmenter("en",{granularity:"word"}).segment(lineGoal.value)].find(part=>part.index<=offset&&offset<part.index+part.segment.length)!;
+  expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([word.index,word.index+word.segment.length]);
+});
+
+it("single press still uses the nearest caret stop",()=>{
+ const {field}=mount({...corpus.overlay,value:lineGoal.value,lines:lineGoal.lines});const textarea=field()!,row=wordHit[0]!;
+ fireEvent.mouseDown(textarea,{button:0,detail:1,clientX:400+2*row.x,clientY:300+2*row.y});
+ const stops=lineGoal.lines[row.line]!.stops, nearest=leastIndex(stops,stop=>Math.abs(stop.x-row.x));
+ expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([stops[nearest]!.offset,stops[nearest]!.offset]);
+});
+it("double press uses the touched cluster on a curved text baseline",()=>{
+ expect(new Ajv().validate(wordHitSchema,curvedWordHit)).toBe(true);
+ const {field}=mount({...corpus.overlay,value:"abc",lines:corpus.curve.lines}),textarea=field()!,row=curvedWordHit[0]!;
+ const hit=textarea.parentElement!.querySelector("[data-text-hit]")!;
+ fireEvent.mouseDown(hit,{button:0,detail:2,clientX:400+2*row.x,clientY:300+2*row.y});
+ const word=[...new Intl.Segmenter("en",{granularity:"word"}).segment("abc")][0]!;
+ expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([word.index,word.index+word.segment.length]);
+});
+
+it("a triple press on the empty first paragraph keeps its newline", () => {
+  using sqlite = new DatabaseSync(":memory:");
+  const { end } = sqlite.prepare("select instr(?, char(10)) - 1 as end").get(emptyFirstLine.value) as { end: number };
+  expect(emptyFirstLine.selection).toEqual([0, end]);
+  const { field } = mount({ ...corpus.overlay, value: emptyFirstLine.value, lines: emptyFirstLine.lines });
+  const textarea = field()!;
+  fireEvent.mouseDown(textarea, { button: 0, detail: 3, clientX: 400, clientY: 302 });
+  expect([textarea.selectionStart, textarea.selectionEnd]).toEqual(emptyFirstLine.selection);
 });

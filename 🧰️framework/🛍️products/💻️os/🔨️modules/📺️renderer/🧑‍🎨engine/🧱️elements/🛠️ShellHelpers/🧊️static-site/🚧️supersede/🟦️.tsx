@@ -11,7 +11,8 @@ export function SupersedeDialogV1({ gate, locale }: Readonly<{ gate: SupersedeGa
   const cancel = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => () => gate.cancel(), [gate]);
   if (prompt === null) return null;
-  if (prompt.saveFile !== undefined) return <DocumentCloseDialog name={prompt.name ?? localizedLabelTextV1(SUPERSEDE_LABELS_V1.unnamed, locale)} locale={locale} failure={null} onKeep={() => prompt.answer("cancel")} onRetry={() => prompt.answer("save")} onSaveFile={prompt.saveFile} onDiscard={() => prompt.answer("continue")} />;
+  const failureMessage = prompt.failed === null ? null : localizedLabelTextV1(SUPERSEDE_LABELS_V1[prompt.failed === "too-large" ? "tooLarge" : "failed"], locale);
+  if (prompt.saveFile !== undefined) return <DocumentCloseDialog name={prompt.name ?? localizedLabelTextV1(SUPERSEDE_LABELS_V1.unnamed, locale)} locale={locale} failure={null} failureMessage={failureMessage} saving={prompt.saving === true} onKeep={() => prompt.answer("cancel")} onRetry={() => prompt.answer("save")} onSaveFile={prompt.saveFile} onDiscard={() => prompt.answer("continue")} />;
   const portal = scope?.portalLayerRef.current;
   if (scope && !portal) return null;
   const text = (key: keyof typeof SUPERSEDE_LABELS_V1) => localizedLabelTextV1(SUPERSEDE_LABELS_V1[key], locale);
@@ -25,7 +26,7 @@ export function SupersedeDialogV1({ gate, locale }: Readonly<{ gate: SupersedeGa
           <DialogHeader>
             <DialogTitle>{text("title")}</DialogTitle>
             <DialogDescription>{text("body").replace("{name}", prompt.name ?? text("unnamed"))}</DialogDescription>
-            {prompt.failed === null ? null : <p role="alert">{text(prompt.failed === "too-large" ? "tooLarge" : "failed")}</p>}
+            {failureMessage === null ? null : <p role="alert">{failureMessage}</p>}
           </DialogHeader>
           <DialogFooter>
             <Button ref={cancel} type="button" icon="x" variant="ghost" text={text("cancel")} onClick={() => prompt.answer("cancel")} />

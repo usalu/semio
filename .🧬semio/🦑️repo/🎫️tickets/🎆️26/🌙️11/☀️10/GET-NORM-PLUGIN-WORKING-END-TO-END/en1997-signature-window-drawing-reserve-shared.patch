@@ -1,0 +1,269 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🪟️window/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🪟️window/🦀️.rs
+@@ -182,6 +182,23 @@
+     Ok(count)
+ }
+ 
++/// 🧮️ What the only drawing of a window costs while its data rows are closed: all its nodes, and how many of them its own windows charge to the ledger.
++pub fn drawing_nodes(body_key: &str, diagram: &Diagram2d, spec: &DiagramsWindowSpec, locale: Locale) -> UiAssemblyResult<(usize, usize)> {
++    let windows = TreeWindows::unhosted();
++    let before = windows.nodes_remaining();
++    let nodes = single_drawing(body_key, diagram, spec, &windows, locale)?;
++    let count = 1 + nodes.iter().map(node_count).sum::<usize>();
++    nodes.into_iter().for_each(semio_plugin::retire_unplaced);
++    Ok((count, before - windows.nodes_remaining()))
++}
++
++/// 📈️ The parts of the only drawing of a window: its texts, its canvas and its table twin.
++fn single_drawing(body_key: &str, diagram: &Diagram2d, spec: &DiagramsWindowSpec, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
++    let mut children = diagram_nodes(body_key, diagram, spec, locale, true)?;
++    push_or_retire(&mut children, table_tree(&surface_id(body_key, diagram), diagram, &table_twin(diagram, locale), Some(windows), spec.controller_id, locale, false))?;
++    Ok(children)
++}
++
+ /// 🎟️ Which diagrams of a window are drawn, as the nodes each then holds: failing ones first, then in order, while `nodes_max` lasts; the first of them always.
+ pub fn drawn_diagrams(body_key: &str, diagrams: &[Diagram2d], spec: &DiagramsWindowSpec, locale: Locale, nodes_max: usize) -> UiAssemblyResult<Vec<Option<usize>>> {
+     let mut order: Vec<usize> = (0..diagrams.len()).collect();
+@@ -242,13 +259,23 @@
+     Ok(row)
+ }
+ 
+-/// 📈️ The drawings of a window that also holds other rows: a scrolling list of cards on the ledger those rows are charged to, unlike [`render_diagrams`], whose gallery owns the whole body.
++/// 📈️ The drawings of a window that also holds other rows: a scrolling list of cards on the ledger those rows are charged to, where a card larger than what is left is a title row, unlike [`render_diagrams`], whose gallery owns the whole body.
+ pub fn render_diagram_cards(body_key: &str, diagrams: &[Diagram2d], spec: &DiagramsWindowSpec, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+     let nodes = crate::accessibility::published_nodes::diagram_window_nodes(diagrams, crate::viewport3d::config::Lang::of(locale));
+     crate::accessibility::published_nodes::publish("diagrams", &crate::accessibility::published_nodes::domain_of_body(body_key), nodes);
+-    let drawn = drawn_diagrams(body_key, diagrams, spec, locale, CARDS_NODES_MAX)?;
++    let room = windows.nodes_remaining().saturating_sub(1);
++    let drawn: Vec<Option<usize>> = drawn_diagrams(body_key, diagrams, spec, locale, CARDS_NODES_MAX)?.into_iter().map(|nodes| nodes.filter(|nodes| *nodes <= room)).collect();
+     PanelTreeBuilder::new(format!("{body_key}.gallery").as_str())?
+         .window_indexed_section(windows, &cards_key(body_key), Some(norm_ui_label(chrome("Diagrams", "Diagramme", locale))?), true, diagrams.len(), |index| budgeted_card(body_key, &diagrams[index], drawn[index], spec, windows, locale))?
++        .build()
++}
++
++/// 📕️ The drawings of a window that has no room for any of them: a scrolling list of their titles, each saying how to see it.
++pub fn render_undrawn_diagrams(body_key: &str, diagrams: &[Diagram2d], windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    let nodes = crate::accessibility::published_nodes::diagram_window_nodes(diagrams, crate::viewport3d::config::Lang::of(locale));
++    crate::accessibility::published_nodes::publish("diagrams", &crate::accessibility::published_nodes::domain_of_body(body_key), nodes);
++    PanelTreeBuilder::new(format!("{body_key}.gallery").as_str())?
++        .window_indexed_section(windows, &cards_key(body_key), Some(norm_ui_label(chrome("Diagrams", "Diagramme", locale))?), true, diagrams.len(), |index| undrawn_card(body_key, &diagrams[index], locale))?
+         .build()
+ }
+ 
+@@ -263,8 +290,5 @@
+         let drawn = drawn_diagrams(body_key, diagrams, spec, locale, DRAWINGS_NODES_MAX)?;
+         return PanelTreeBuilder::indexed_body(&format!("{body_key}.gallery"), windows, &cards_key(body_key), norm_ui_label(chrome("Diagrams", "Diagramme", locale))?, diagrams.len(), |index| budgeted_card(body_key, &diagrams[index], drawn[index], spec, windows, locale));
+     }
+-    let diagram = &diagrams[0];
+-    let mut children = diagram_nodes(body_key, diagram, spec, locale, true)?;
+-    push_or_retire(&mut children, table_tree(&surface_id(body_key, diagram), diagram, &table_twin(diagram, locale), Some(windows), spec.controller_id, locale, false))?;
+-    ui::column().try_children(children).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
+-}
++    ui::column().try_children(single_drawing(body_key, &diagrams[0], spec, windows, locale)?).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
++}
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🦀️.rs
+@@ -3,7 +3,7 @@
+ //! 🔗️ Ledger: `semio_plugin::TreeWindows`; budget: `semio_ui_contract::{TREE_WINDOW_BODY_NODE_BUDGET, TREE_WINDOW_FIXED_NODE_HEADROOM}`.
+ 
+ use super::*;
+-use crate::diagrams2d::{clipped_text, render_diagram_cards, render_diagrams, DiagramsWindowSpec};
++use crate::diagrams2d::{clipped_text, drawing_nodes, drawn_diagrams, render_diagram_cards, render_diagrams, render_undrawn_diagrams, DiagramsWindowSpec};
+ use semio_plugin::{retire_unplaced, tree_window_indexed_item, TREE_WINDOW_BODY_NODE_BUDGET, TREE_WINDOW_FIXED_NODE_HEADROOM};
+ use semio_ui_contract::UI_FIXED_LIST_ITEMS;
+ 
+@@ -20,8 +20,11 @@
+ /// 🖼️ The markers up to which a single drawing shows its table twin as fixed rows; a drawing with more becomes a card, whose markers scroll.
+ pub const FIXED_DRAWING_MARKERS: usize = 8;
+ 
+-/// 🖼️ The records the fixed rows leave to the drawings: canvas, texts and the marker rows of one drawing.
++/// 🖼️ The records the fixed rows leave to a list of cards, or more if its first drawn card needs more.
+ pub const DRAWING_RESERVE: usize = 36;
++
++/// 🖼️ The records of a list of cards beside its rows: the tree and its section.
++const GALLERY_FRAME: usize = 2;
+ 
+ /// ✂️ The records below which a disclosure is dropped instead of shortened: itself, one row with a control and the note.
+ pub const SHORTENED_RECORDS: usize = 6;
+@@ -197,15 +200,19 @@
+     Ok(node)
+ }
+ 
++/// 🧮️ The records of the rows of a fixed group; a scrolling list charges its own.
++fn fixed_records(section: &SignatureSection<'_>) -> usize {
++    match section {
++        SignatureSection::Fixed { group, .. } => group.rows.iter().map(records).sum(),
++        SignatureSection::Listed { .. } => 0,
++    }
++}
++
+ /// 🧮️ Fits the fixed groups into `room` records, the cheapest first, so that one long group is shortened before a short one loses a row; every group keeps its title and its note.
+ fn fit_groups<'r>(sections: Vec<SignatureSection<'r>>, room: usize, locale: Locale) -> UiAssemblyResult<(Vec<SignatureSection<'r>>, usize)> {
+-    let cost = |section: &SignatureSection<'_>| match section {
+-        SignatureSection::Fixed { group, .. } => group.rows.iter().map(records).sum::<usize>(),
+-        SignatureSection::Listed { .. } => 0,
+-    };
+     let fixed = sections.iter().filter(|section| matches!(section, SignatureSection::Fixed { .. })).count();
+     let mut order: Vec<usize> = (0..sections.len()).collect();
+-    order.sort_by_key(|index| cost(&sections[*index]));
++    order.sort_by_key(|index| fixed_records(&sections[*index]));
+     let mut slots: Vec<Option<SignatureSection<'r>>> = sections.into_iter().map(Some).collect();
+     let mut spent = 2 * fixed;
+     for index in order {
+@@ -233,42 +240,98 @@
+     }
+ }
+ 
+-/// 🖼️ Charges what the window owes and builds its drawings; a refused drawing is retired before the error leaves.
+-fn draw(body_key: &str, diagrams: &[Diagram2d], controller: Option<&'static str>, windows: &TreeWindows<'_>, headroom: usize, owed: usize, locale: Locale) -> UiAssemblyResult<Option<BuiltNode>> {
+-    charge(windows, body_key, owed.saturating_sub(headroom))?;
+-    if diagrams.is_empty() {
+-        return Ok(None);
+-    }
+-    let spec = DiagramsWindowSpec { controller_id: controller, ..DiagramsWindowSpec::default() };
+-    let held = windows.nodes_remaining();
+-    let cards = diagrams.len() > 1 || diagrams[0].markers.len() > FIXED_DRAWING_MARKERS;
+-    let mut drawn = if cards { render_diagram_cards(body_key, diagrams, &spec, windows, locale)? } else { render_diagrams(body_key, diagrams, &spec, windows, locale)? };
+-    let uncharged = records(&drawn).saturating_sub(held - windows.nodes_remaining());
+-    let keyed = ui_text(format!("{body_key}.drawings")).and_then(|key| charge(windows, body_key, uncharged.saturating_sub(headroom.saturating_sub(owed))).map(|()| key));
+-    match keyed {
+-        Ok(key) => {
+-            drawn.key = key;
+-            Ok(Some(drawn))
+-        }
+-        Err(error) => {
+-            retire_unplaced(drawn);
+-            Err(error)
+-        }
+-    }
+-}
+-
+-/// 🪟️ The signature window body: the heading, the text alternative of the drawing, the sections in one tree and the drawings of the diagram set with their own screen-reader text and table twin. Texts and fixed groups are charged to the ledger first, then the drawings, and the scrolling lists build what the surface still holds; a fixed group that does not fit is shortened and says so.
++/// 🖼️ How the drawings of a signature window are shown, chosen by what they cost before the fixed rows are fitted.
++#[derive(Clone, Copy)]
++enum Drawings {
++    None,
++    /// The only drawing with its table twin as fixed rows: all its records and those its own windows charge.
++    Whole { records: usize, charged: usize },
++    /// A scrolling list of cards that `records` are kept for: its frame, the titles above the first drawn card and that card.
++    Cards { records: usize },
++    /// The titles alone, because the window cannot hold a drawing beside its other rows.
++    Titles,
++}
++
++impl Drawings {
++    /// 🎟️ The fullest way that costs at most `most` records.
++    fn within(most: usize, body_key: &str, diagrams: &[Diagram2d], spec: &DiagramsWindowSpec, locale: Locale) -> UiAssemblyResult<Self> {
++        if diagrams.is_empty() {
++            return Ok(Self::None);
++        }
++        if diagrams.len() == 1 && diagrams[0].markers.len() <= FIXED_DRAWING_MARKERS {
++            let (records, charged) = drawing_nodes(body_key, &diagrams[0], spec, locale)?;
++            if records <= most {
++                return Ok(Self::Whole { records, charged });
++            }
++        }
++        let first = drawn_diagrams(body_key, diagrams, spec, locale, 1)?.into_iter().enumerate().find_map(|(index, nodes)| Some((index, nodes?)));
++        Ok(match first {
++            Some((index, nodes)) if GALLERY_FRAME + nodes <= most => Self::Cards { records: (GALLERY_FRAME + index + nodes).max(DRAWING_RESERVE).min(most) },
++            _ => Self::Titles,
++        })
++    }
++
++    /// 🧾️ The records the fixed rows leave to the drawings.
++    fn reserve(self) -> usize {
++        match self {
++            Self::None => 0,
++            Self::Whole { records, .. } | Self::Cards { records } => records,
++            Self::Titles => GALLERY_FRAME + 1,
++        }
++    }
++
++    /// 💳️ The records nobody else charges: the drawing beside its windows, or the tree around the list of cards.
++    fn uncharged(self) -> usize {
++        match self {
++            Self::None => 0,
++            Self::Whole { records, charged } => records.saturating_sub(charged),
++            Self::Cards { .. } | Self::Titles => 1,
++        }
++    }
++
++    fn render(self, body_key: &str, diagrams: &[Diagram2d], spec: &DiagramsWindowSpec, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<Option<BuiltNode>> {
++        let mut drawn = match self {
++            Self::None => return Ok(None),
++            Self::Whole { .. } => render_diagrams(body_key, diagrams, spec, windows, locale)?,
++            Self::Cards { .. } => render_diagram_cards(body_key, diagrams, spec, windows, locale)?,
++            Self::Titles => render_undrawn_diagrams(body_key, diagrams, windows, locale)?,
++        };
++        match ui_text(format!("{body_key}.drawings")) {
++            Ok(key) => {
++                drawn.key = key;
++                Ok(Some(drawn))
++            }
++            Err(error) => {
++                retire_unplaced(drawn);
++                Err(error)
++            }
++        }
++    }
++}
++
++/// 🪟️ The signature window body: the heading, the text alternative of the drawing, the sections in one tree and the drawings of the diagram set with their own screen-reader text and table twin. The drawings are priced first and leave the fixed groups up to half of the room, then the groups are fitted into what the drawings and the lists leave; a group that does not fit is shortened and says so. All of it is charged to the ledger before the drawings are built, so the rows a reader opens in a table twin and the scrolling lists take only what is left and the window is never refused for its length.
+ pub fn render_signature_window<'r, S: Into<SignatureSection<'r>>>(body_key: &str, heading: &str, alternative: &str, sections: Vec<S>, diagrams: &[Diagram2d], controller: Option<&'static str>, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+     let sections: Vec<SignatureSection<'r>> = sections.into_iter().map(Into::into).collect();
+     let mut parts = vec![keyed_text(format!("{body_key}.heading"), heading, locale)?, keyed_text(format!("{body_key}.alternative"), alternative, locale)?];
++    let spec = DiagramsWindowSpec { controller_id: controller, ..DiagramsWindowSpec::default() };
+     let lists = sections.iter().filter(|section| matches!(section, SignatureSection::Listed { .. })).count();
+     let headroom = TREE_WINDOW_FIXED_NODE_HEADROOM.saturating_sub(lists + usize::from(!diagrams.is_empty()));
+     let texts = 2 + parts.iter().map(records).sum::<usize>();
+-    let reserve = if lists > 0 { LIST_RESERVE } else { 0 } + if diagrams.is_empty() { 0 } else { DRAWING_RESERVE };
++    let room = (TREE_WINDOW_BODY_NODE_BUDGET + headroom).saturating_sub(texts + if lists > 0 { LIST_RESERVE } else { 0 });
+     let before = TREE_WINDOW_BODY_NODE_BUDGET - windows.nodes_remaining();
+-    let (sections, groups) = fit_groups(sections, (TREE_WINDOW_BODY_NODE_BUDGET + headroom).saturating_sub(texts + reserve), locale)?;
+-    let owed = (texts + groups).saturating_sub(before);
+-    let drawn = match draw(body_key, diagrams, controller, windows, headroom, owed, locale) {
++    let titles = 2 * (sections.len() - lists);
++    let least = (titles + sections.iter().map(fixed_records).sum::<usize>()).min(room / 2).max(titles + SHORTENED_RECORDS);
++    let drawings = match Drawings::within(room.saturating_sub(least), body_key, diagrams, &spec, locale) {
++        Ok(drawings) => drawings,
++        Err(error) => {
++            parts.into_iter().for_each(retire_unplaced);
++            sections.into_iter().for_each(retire_section);
++            return Err(error);
++        }
++    };
++    let (sections, groups) = fit_groups(sections, room.saturating_sub(drawings.reserve()), locale)?;
++    let owed = (texts + groups + drawings.uncharged()).saturating_sub(before + headroom);
++    let drawn = match charge(windows, body_key, owed).and_then(|()| drawings.render(body_key, diagrams, &spec, windows, locale)) {
+         Ok(drawn) => drawn,
+         Err(error) => {
+             parts.into_iter().for_each(retire_unplaced);
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🦀️.rs
+@@ -122,19 +122,21 @@
+     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let rows = |id: &str, count: usize| -> Vec<BuiltNode> { (0..count).map(|index| row(format!("{id}.{index}")).expect("row")).collect() };
+     for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+-        for drawings in numbers(&fixture["drawings"]) {
+-            let drawings: Vec<Diagram2d> = (0..drawings).map(|index| drawing(index, 8)).collect();
++        for (total, markers) in numbers(&fixture["drawings"]).into_iter().flat_map(|total| numbers(&fixture["markers"]).into_iter().map(move |markers| (total, markers))) {
++            let name = format!("{key}, {total} drawings of {markers} markers");
++            let drawings: Vec<Diagram2d> = (0..total).map(|index| drawing(index, markers)).collect();
+             let open = |id: &str, rows: Vec<BuiltNode>| blocks::group_row(id.to_owned(), "Entry".into(), true, rows).expect("disclosure");
+             let mut outer = rows(&format!("{BODY}.outer"), 20);
+             outer.push(open(&format!("{BODY}.inner"), rows(&format!("{BODY}.inner-row"), 30)));
+             outer.extend(rows(&format!("{BODY}.late"), 5));
+             let group = SignatureGroup { key: format!("{BODY}.fixed"), title: "Fixed".into(), rows: (0..4).map(|index| if index == 0 { open(&format!("{BODY}.entry"), std::mem::take(&mut outer)) } else { open(&format!("{BODY}.entry-{index}"), rows(&format!("{BODY}.entry-{index}-row"), 30)) }).collect() };
+             let shown = drawn(vec![group.into()], &drawings, &semio_plugin::ViewModel::new(locale, Terminology::Native));
+-            assert!(count(&shown) <= maximum, "{key}: {} nodes", count(&shown));
++            assert!(count(&shown) <= maximum, "{name}: {} nodes", count(&shown));
+             let entry = find(&shown, &format!("{BODY}.entry")).expect("the first entry stays");
+-            assert!(find(entry, &format!("{BODY}.outer.0")).is_some() && find(entry, &format!("{BODY}.outer.19")).is_some(), "its first rows stay");
++            assert!(find(entry, &format!("{BODY}.outer.0")).is_some() && find(entry, &format!("{BODY}.outer.19")).is_some(), "{name}: its first rows stay");
++            assert!(total == 0 || find(&shown, &format!("{BODY}.drawing-0")).is_some(), "{name}: the first drawing stays");
+             let note = fixture["partial"][key].as_str().expect("wording");
+-            assert!(shown.to_string().contains(note), "{key} says {note}");
++            assert!(shown.to_string().contains(note), "{name} says {note}");
+         }
+     }
+ }

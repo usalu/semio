@@ -1,0 +1,10 @@
+[package]
+name = "native-receipt-witness"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[[bin]]
+name = "native-receipt-witness"
+path = "../🗑️generated/native-receipt-witness/main.rs"

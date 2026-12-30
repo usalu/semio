@@ -1,0 +1,541 @@
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/recovery-retry.schema.json b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/recovery-retry.schema.json
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/recovery-retry.schema.json	2026-12-22 03:03:45
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/recovery-retry.schema.json	2026-12-22 03:03:45
+@@ -5,7 +5,11 @@
+     "refusedRetryable",
+     "completedRetryable",
+     "pausedRetryable",
+-    "resumedRetryable"
++    "resumedRetryable",
++    "pausedCompleted",
++    "pausedResumable",
++    "resumedCompleted",
++    "completedResumable"
+   ],
+   "properties": {
+     "untouchedRetryable": {
+@@ -21,6 +25,18 @@
+       "const": false
+     },
+     "resumedRetryable": {
++      "const": false
++    },
++    "pausedCompleted": {
++      "const": false
++    },
++    "pausedResumable": {
++      "const": true
++    },
++    "resumedCompleted": {
++      "const": true
++    },
++    "completedResumable": {
+       "const": false
+     }
+   }
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/recovery-slot.json b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/recovery-slot.json
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/recovery-slot.json	2026-12-22 03:03:45
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/recovery-slot.json	2026-12-22 03:03:45
+@@ -22,5 +22,9 @@
+   "completedRetryable": false,
+   "pausedRetryable": false,
+   "resumedRetryable": false,
+-  "resumedIdentityPreserved": true
++  "resumedIdentityPreserved": true,
++  "pausedCompleted": false,
++  "pausedResumable": true,
++  "resumedCompleted": true,
++  "completedResumable": false
+ }
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs	2026-12-22 03:03:45
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs	2026-12-22 03:03:45
+@@ -284,12 +284,19 @@
+  let mut ack=OriginalEffectAuthority::new(Acknowledge{source:bank.source.clone(),interrupt:false,calls:Arc::new(AtomicUsize::new(0)),recovers:Arc::new(AtomicUsize::new(0))});let demand=NativeReceivingEffect::<ValueError>::acknowledge_success_demand::<ValueError>().unwrap();let mut value_meta=NativeReceivingEffect::default();assert!(complete(acknowledge(&mut bank,&mut control,&mut output,&mut value_meta,&mut ack,demand,1)).result.is_ok());assert!(output.is_none());assert!(counter.into_producer().is_ok());assert!(producer.into_producer().is_ok());assert!(foreign_producer.into_producer().is_ok());assert!(sibling_producer.into_producer().is_ok());assert!(ack.into_producer().is_ok());
+ }
+ #[test]
+-fn observed_pending_then_resume_is_not_single_invocation_completion(){
++fn observed_pending_then_resume_is_not_single_invocation_completion(){paused_observed_law(false)}
++#[test]
++fn observed_pending_then_cancel_recovers_without_another_poll(){paused_observed_law(true)}
++fn paused_observed_law(cancelled:bool){
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("recovery-slot.json")).unwrap();let stock=law();let mut bank=Bank::from_stock(&stock["stock"],false);let mut observer=|_|true;let mut control=NativeDecodeControl::new(0,&mut observer);let grant=bank.wallet.lock().unwrap().left;let mut child=Child::default();let mut arm=OriginalEffectAuthority::new(ProofFreshArmTwo);let(mut arm_frame,mut arm_binding)=(NativeReceivingEffect::default(),None);let armed=bank.run(&mut control,|native|native.receive_original_effect_preserving_receipt_with(Child::fresh_request_demand(),1,&mut arm_frame,&mut arm,|_,effect,owner,action,actual|{arm_binding=Some(*actual);owner.drive(&mut (&mut child,grant),effect,action)})).unwrap();assert!(matches!(armed,NativeReceivingEffectState::Ready{..}));let arm_binding=arm_binding.unwrap();
+- let mut semantic=OriginalEffectAuthority::new(PausedCounter{source:bank.source.clone(),calls:0});let demand=RetirementDemand{copy_bytes:size_of::<u64>(),depth:1,..Default::default()};let(first_permit,first_key)=semio_framework_value_native_receiver_protocol::NativeReceivingInvocation::issue().unwrap();let first=bank.run_with_turn(&mut control,|turn,native|{let proof=native.with_original_work_and_construction(|work,recipient|arm_frame.settled_receipt_proof(recipient,work,arm_binding))?.ok_or_else(||ValueError::invariant("arm Post absent"))?;let mut context=turn;Ok(child.poll_local_retained_observed(first_permit,&proof,native,demand,grant,2,16,2,&mut semantic,|_,effect,owner,action|owner.drive(&mut context,effect,action)))}).unwrap();assert!(first.matches(&first_key)&&first.observation().0);assert_eq!(first.retryable_without_semantic_custody(),fixture["pausedRetryable"].as_bool().unwrap());assert_eq!(first.completed_in_invocation(),fixture["twoTurnComplete"].as_bool().unwrap());
+- let(second_permit,second_key)=semio_framework_value_native_receiver_protocol::NativeReceivingInvocation::issue().unwrap();let second=bank.run_with_turn(&mut control,|turn,native|{let proof=native.with_original_work_and_construction(|work,recipient|arm_frame.settled_receipt_proof(recipient,work,arm_binding))?.ok_or_else(||ValueError::invariant("arm Post absent"))?;let mut context=turn;Ok(child.poll_local_retained_observed(second_permit,&proof,native,demand,grant,2,16,2,&mut semantic,|_,effect,owner,action|owner.drive(&mut context,effect,action)))}).unwrap();assert!(second.matches(&second_key)&&!second.matches(&first_key)&&second.observation().0);assert_eq!(second.retryable_without_semantic_custody(),fixture["resumedRetryable"].as_bool().unwrap());assert_eq!(second.completed_in_invocation(),fixture["twoTurnComplete"].as_bool().unwrap());assert_eq!(semantic.producer().calls,2);assert!(child.transfer_ready());
++ let mut semantic=OriginalEffectAuthority::new(PausedCounter{source:bank.source.clone(),calls:0});let demand=RetirementDemand{copy_bytes:size_of::<u64>(),depth:1,..Default::default()};let(first_permit,first_key)=semio_framework_value_native_receiver_protocol::NativeReceivingInvocation::issue().unwrap();let first=bank.run_with_turn(&mut control,|turn,native|{let proof=native.with_original_work_and_construction(|work,recipient|arm_frame.settled_receipt_proof(recipient,work,arm_binding))?.ok_or_else(||ValueError::invariant("arm Post absent"))?;let mut context=turn;Ok(child.poll_local_retained_observed(first_permit,&proof,native,demand,grant,2,16,2,&mut semantic,|_,effect,owner,action|owner.drive(&mut context,effect,action)))}).unwrap();assert!(first.matches(&first_key)&&first.observation().0);assert_eq!(first.retryable_without_semantic_custody(),fixture["pausedRetryable"].as_bool().unwrap());assert_eq!(first.completed_in_invocation(),fixture["twoTurnComplete"].as_bool().unwrap());assert_eq!(first.completed(),fixture["pausedCompleted"].as_bool().unwrap());assert_eq!(first.resumable(),fixture["pausedResumable"].as_bool().unwrap());
++ if cancelled{
++  let recovered=bank.run_with_turn(&mut control,|turn,native|native.with_retirement(grant,|retirement|{let mut context=turn;child.recover_original_retained(retirement,&mut semantic,|_,effect,owner,action|owner.drive(&mut context,effect,action))})).unwrap();assert!(matches!(recovered,NativeReceivingEffectState::Ready{..}));assert_eq!(semantic.producer().calls,2);assert!(child.transfer_ready());
++ }else{
++ let(second_permit,second_key)=semio_framework_value_native_receiver_protocol::NativeReceivingInvocation::issue().unwrap();let second=bank.run_with_turn(&mut control,|turn,native|{let proof=native.with_original_work_and_construction(|work,recipient|arm_frame.settled_receipt_proof(recipient,work,arm_binding))?.ok_or_else(||ValueError::invariant("arm Post absent"))?;let mut context=turn;Ok(child.poll_local_retained_observed(second_permit,&proof,native,demand,grant,2,16,2,&mut semantic,|_,effect,owner,action|owner.drive(&mut context,effect,action)))}).unwrap();assert!(second.matches(&second_key)&&!second.matches(&first_key)&&second.observation().0);assert_eq!(second.completed(),fixture["resumedCompleted"].as_bool().unwrap());assert_eq!(second.resumable(),fixture["completedResumable"].as_bool().unwrap());assert_eq!(second.retryable_without_semantic_custody(),fixture["resumedRetryable"].as_bool().unwrap());assert_eq!(second.completed_in_invocation(),fixture["twoTurnComplete"].as_bool().unwrap());assert_eq!(semantic.producer().calls,2);assert!(child.transfer_ready());
+  let resumed_identity=first.witness().zip(second.witness()).is_some_and(|(first,second)|first.semantic_identity()==second.semantic_identity());
+  assert_eq!(resumed_identity,fixture["resumedIdentityPreserved"].as_bool().unwrap());
++ }
+  let mut output=None;let mut meta=NativeReceivingEffect::default();let mut transfer=OriginalEffectAuthority::new(ChildTransfer{source:bank.source.clone()});let transfer_demand=child.transfer_demand().unwrap();assert!(complete(step_child(&mut bank,&mut control,&mut child,&mut output,&mut meta,&mut transfer,transfer_demand)).result.is_ok());
+  let(mut cancel_frame,mut cancel_binding,mut cancel_ack)=(NativeReceivingEffect::default(),None,None);let mut cancel=OriginalEffectAuthority::new(ProofFreshCancel{interrupt:false,calls:0});let cancel_demand=Child::cancel_fresh_request_linked_demand().unwrap();let cancelled=bank.run(&mut control,|native|native.receive_settled_receipt_effect_preserving(&arm_frame,arm_binding,cancel_demand,1,&mut cancel_frame,&mut cancel,|_,effect,owner,action,proof,actual|{cancel_binding=Some(*actual);owner.drive(&mut (&mut child,proof,arm_binding,&mut cancel_ack),effect,action)})).unwrap();assert!(matches!(cancelled,NativeReceivingEffectState::Ready{..}));let cancel_binding=cancel_binding.unwrap();let accepted=bank.run(&mut control,|native|native.with_original_work_and_construction(|work,recipient|{let proof=cancel_frame.settled_receipt_proof(recipient,work,cancel_binding)?.ok_or_else(||ValueError::invariant("cancel Post absent"))?;Ok(cancel_ack.as_ref().unwrap().accepts(arm_binding,&proof))})).unwrap();assert!(accepted);for(frame,binding)in[(&mut arm_frame,arm_binding),(&mut cancel_frame,cancel_binding)]{discard_settled(&mut bank,&mut control,&mut *frame,binding)}
+  let mut ack=OriginalEffectAuthority::new(Acknowledge{source:bank.source.clone(),interrupt:false,calls:Arc::new(AtomicUsize::new(0)),recovers:Arc::new(AtomicUsize::new(0))});let ack_demand=NativeReceivingEffect::<ValueError>::acknowledge_success_demand::<ValueError>().unwrap();assert!(complete(acknowledge(&mut bank,&mut control,&mut output,&mut meta,&mut ack,ack_demand,1)).result.is_ok());assert!(child.terminal_is_empty());assert!(arm.into_producer().is_ok()&&semantic.into_producer().is_ok()&&transfer.into_producer().is_ok()&&cancel.into_producer().is_ok()&&ack.into_producer().is_ok());
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️protocol/📦️packages/🦀️rust/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️protocol/📦️packages/🦀️rust/🦀️.rs
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️protocol/📦️packages/🦀️rust/🦀️.rs	2026-12-22 03:03:45
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️protocol/📦️packages/🦀️rust/🦀️.rs	2026-12-22 03:03:45
+@@ -44,7 +44,7 @@
+ }
+ /// 🧳️ Owns the complete result and authenticated action of one permitted child poll.
+ pub struct NativeReceivingObservedPoll{
+- identity:usize,pending:bool,work:u128,step:Option<RetainedCloneStep>,failure:Option<NativeReceivingFailure>,witness:Option<semio_framework_value_native_decoding::native_decoding::NativeReceivingPendingWitness>,observation_failure:Option<ValueError>,completed_in_invocation:bool,retryable_without_semantic_custody:bool,
++ identity:usize,pending:bool,work:u128,step:Option<RetainedCloneStep>,failure:Option<NativeReceivingFailure>,witness:Option<semio_framework_value_native_decoding::native_decoding::NativeReceivingPendingWitness>,observation_failure:Option<ValueError>,completed_in_invocation:bool,retryable_without_semantic_custody:bool,completed:bool,resumable:bool,
+ }
+ impl NativeReceivingObservedPoll{
+  /// 🔎️ Checks the exact Source invocation without consuming either owner.
+@@ -53,6 +53,10 @@
+  pub fn witness(&self)->Option<&semio_framework_value_native_decoding::native_decoding::NativeReceivingPendingWitness>{self.witness.as_ref()}
+  /// 🏁️ Reports that this same poll started and completed the semantic child.
+  pub fn completed_in_invocation(&self)->bool{self.completed_in_invocation}
++ /// 🏆️ Reports that this poll entered the semantic child and left it complete, including a child paused by an earlier poll.
++ pub fn completed(&self)->bool{self.completed}
++ /// ⏸️ Reports a pause that keeps the semantic custody resident for another permitted poll.
++ pub fn resumable(&self)->bool{self.resumable}
+  /// 🔁️ Allows retry only when the child never entered and left no work or failure.
+  pub fn retryable_without_semantic_custody(&self)->bool{self.retryable_without_semantic_custody}
+  /// 📊️ Borrows the complete poll and its independent observation refusal.
+@@ -395,9 +399,12 @@
+   let unstarted=self.effect.has_no_retained_custody();let mut entered=false;let poll=self.poll_local_retained_inner(Some(proof),control,demand,grant,work,body,maximum,authority,&mut entered,invoke);
+   let (pending,work,step,failure)=match poll{crate::RetainedWorkPoll::Pending{work}=>(true,work,None,None),crate::RetainedWorkPoll::Complete(turn)=>match turn.result{Ok(step)=>(false,turn.work,Some(step),None),Err(error)=>(false,turn.work,None,Some(error))}};
+   let (witness,observation_failure)=if entered{match self.effect.started_semantic_witness(control){Ok(witness)=>(witness,None),Err(error)=>(None,Some(error))}}else{(None,None)};
+-  let completed_in_invocation=unstarted&&entered&&self.effect.transfer_ready()&&witness.is_some()&&observation_failure.is_none();
++  let ready=self.effect.transfer_ready();
++  let completed=entered&&ready&&witness.is_some()&&observation_failure.is_none();
++  let completed_in_invocation=unstarted&&completed;
++  let resumable=!ready&&!self.effect.has_no_retained_custody()&&failure.is_none()&&observation_failure.is_none();
+   let retryable_without_semantic_custody=unstarted&&!entered&&work==0&&failure.is_none();
+-  NativeReceivingObservedPoll{identity:permit.identity,pending,work,step,failure,witness,observation_failure,completed_in_invocation,retryable_without_semantic_custody}
++  NativeReceivingObservedPoll{identity:permit.identity,pending,work,step,failure,witness,observation_failure,completed_in_invocation,retryable_without_semantic_custody,completed,resumable}
+  }
+  fn poll_local_retained_inner<P>(&mut self,proof:Option<&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>>,control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,work:u64,body:usize,maximum:u64,authority:&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,entered:&mut bool,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut RetainedAllocationEffect<'_>,&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,&mut Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectAction<RetainedCloneStep,E>>)->Result<bool,ValueError>)->crate::RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure> where E:NativeReceivingChildError,P:semio_framework_value_native_decoding::native_decoding::OriginalEffectProducer<Output=RetainedCloneStep,Failure=E>{
+   use semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectState;
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🦀️.rs	2026-12-22 03:03:45
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🦀️.rs	2026-12-22 03:03:45
+@@ -5,8 +5,19 @@
+ pub use source_child::OriginalSourceReceivingChild;
+ 
+ /// 🧳️ Keeps one observed child poll and its Source settlement in the same typed owner.
+-pub struct OriginalObservedReceivingPoll{poll:semio_framework_value_native_owned::owned::NativeReceivingObservedPoll,staged:Option<RetainedCloneProgress>,staged_work:Option<u64>,confirmed:bool}
++pub struct OriginalObservedReceivingPoll{poll:semio_framework_value_native_owned::owned::NativeReceivingObservedPoll,staged:Option<RetainedCloneProgress>,staged_work:Option<u64>,carried:Option<u128>,confirmed:bool}
++#[derive(Clone,Copy)]
++struct ObservedCoverage{resumed:bool,completed_in_invocation:bool,completed:bool,resumable:bool,staged:RetainedCloneProgress,source_work:u64,poll_work:u128}
+ fn semantic_work_matches(source:u64,poll:u128,proof:u128)->bool{poll==proof&&poll<=u128::from(source)}
++fn covers_completion(seen:ObservedCoverage,progress:RetainedCloneProgress,work:u128)->bool{(if seen.resumed{seen.completed}else{seen.completed_in_invocation})&&seen.staged==progress&&semantic_work_matches(seen.source_work,seen.poll_work,work)}
++fn covers_cancellation(seen:ObservedCoverage,progress:RetainedCloneProgress,work:u128)->bool{
++ let within=seen.staged.copied_items<=progress.copied_items&&seen.staged.copied_bytes<=progress.copied_bytes&&seen.staged.retained_capacity_bytes<=progress.retained_capacity_bytes&&seen.staged.released_bytes<=progress.released_bytes;
++ seen.resumable&&within&&seen.poll_work<=work&&seen.poll_work<=u128::from(seen.source_work)
++}
++fn carried_observation(prior:(RetainedCloneProgress,u64,u128),next:(RetainedCloneProgress,u64,u128))->Result<(RetainedCloneProgress,u64,u128),ValueError>{
++ let overflow=||ValueError::literal(ValueRefusalKind::WorkLimit,"resumed observation Work overflow");
++ Ok((prior.0.checked_add(next.0)?,prior.1.checked_add(next.1).ok_or_else(overflow)?,prior.2.checked_add(next.2).ok_or_else(overflow)?))
++}
+ impl OriginalObservedReceivingPoll{
+  /// 🔎️ Borrows the original child poll without transferring any owned refusal.
+  pub fn poll(&self)->&semio_framework_value_native_owned::owned::NativeReceivingObservedPoll{&self.poll}
+@@ -14,14 +25,29 @@
+  pub fn source_settled(&self)->bool{self.confirmed}
+  /// 📐️ Quotes consuming the already-receipted matching observation.
+  pub fn reconcile_equal_demand()->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<Option<RetainedCloneProgress>>()+std::mem::size_of::<Option<u64>>()+std::mem::size_of::<bool>(),depth:1,..Default::default()}}
+- /// 🧾️ Consumes one Source observation only when it already covers the exact semantic receipt.
+- pub fn reconcile_equal<'reply,E:semio_framework_value_native_owned::native_decoding::NativeReceivingEffectError>(&mut self,evidence:&semio_framework_value_native_owned::owned::NativeReceivingHandoffEvidence<'_,E>,effect:&mut semio_framework_value_retained_clone::RetainedAllocationEffect<'_>,reply:semio_framework_value_native_owned::native_decoding::OriginalEffectReply<'reply,RetainedCloneStep,semio_framework_value_retained_clone::OriginalRetirementFailure>)->Result<semio_framework_value_native_owned::native_decoding::OriginalEffectReplyComplete<'reply,RetainedCloneStep,semio_framework_value_retained_clone::OriginalRetirementFailure>,ValueError>{
++ /// 🧾️ Consumes one Source observation only when it already covers the exact semantic receipt, summed over every resumed poll.
++ pub fn reconcile_equal<'reply,E:semio_framework_value_native_owned::native_decoding::NativeReceivingEffectError>(&mut self,evidence:&semio_framework_value_native_owned::owned::NativeReceivingHandoffEvidence<'_,E>,effect:&mut semio_framework_value_retained_clone::RetainedAllocationEffect<'_>,reply:semio_framework_value_native_owned::native_decoding::OriginalEffectReply<'reply,RetainedCloneStep,semio_framework_value_retained_clone::OriginalRetirementFailure>)->Result<semio_framework_value_native_owned::native_decoding::OriginalEffectReplyComplete<'reply,RetainedCloneStep,semio_framework_value_retained_clone::OriginalRetirementFailure>,ValueError>{self.reconcile(covers_completion,evidence,effect,reply)}
++ /// 🛑️ Consumes the observation of a paused child whose cancelled remainder was recovered without a Source poll.
++ pub fn reconcile_cancelled<'reply,E:semio_framework_value_native_owned::native_decoding::NativeReceivingEffectError>(&mut self,evidence:&semio_framework_value_native_owned::owned::NativeReceivingHandoffEvidence<'_,E>,effect:&mut semio_framework_value_retained_clone::RetainedAllocationEffect<'_>,reply:semio_framework_value_native_owned::native_decoding::OriginalEffectReply<'reply,RetainedCloneStep,semio_framework_value_retained_clone::OriginalRetirementFailure>)->Result<semio_framework_value_native_owned::native_decoding::OriginalEffectReplyComplete<'reply,RetainedCloneStep,semio_framework_value_retained_clone::OriginalRetirementFailure>,ValueError>{self.reconcile(covers_cancellation,evidence,effect,reply)}
++ fn reconcile<'reply,E:semio_framework_value_native_owned::native_decoding::NativeReceivingEffectError>(&mut self,covers:fn(ObservedCoverage,RetainedCloneProgress,u128)->bool,evidence:&semio_framework_value_native_owned::owned::NativeReceivingHandoffEvidence<'_,E>,effect:&mut semio_framework_value_retained_clone::RetainedAllocationEffect<'_>,reply:semio_framework_value_native_owned::native_decoding::OriginalEffectReply<'reply,RetainedCloneStep,semio_framework_value_retained_clone::OriginalRetirementFailure>)->Result<semio_framework_value_native_owned::native_decoding::OriginalEffectReplyComplete<'reply,RetainedCloneStep,semio_framework_value_retained_clone::OriginalRetirementFailure>,ValueError>{
+   let identity=self.poll.witness().map(|witness|witness.semantic_identity());
+-  if !self.confirmed||!self.poll.completed_in_invocation()||identity!=Some(evidence.semantic_identity())||!evidence.semantic_identity().0.matches_effect(effect)||self.staged!=Some(evidence.retained_progress())||!self.staged_work.is_some_and(|source|semantic_work_matches(source,self.poll.observation().1,evidence.semantic_work())){return Ok(reply.complete(Err(ValueError::invariant("observed Source receipt does not exactly cover this original child").into())))}
++  let covered=self.confirmed&&identity.is_none_or(|identity|identity==evidence.semantic_identity())&&evidence.semantic_identity().0.matches_effect(effect)&&self.coverage().is_some_and(|seen|covers(seen,evidence.retained_progress(),evidence.semantic_work()));
++  if !covered{return Ok(reply.complete(Err(ValueError::invariant("observed Source receipt does not exactly cover this original child").into())))}
+   let demand=Self::reconcile_equal_demand();if !semio_framework_value_retained_clone::retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+-  if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"observed Source reconciliation exceeded Work"))}self.staged=None;self.staged_work=None;self.confirmed=false;
++  if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"observed Source reconciliation exceeded Work"))}self.staged=None;self.staged_work=None;self.carried=None;self.confirmed=false;
+   Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
+  }
++ fn coverage(&self)->Option<ObservedCoverage>{
++  let poll_work=self.carried.unwrap_or(0).checked_add(self.poll.observation().1)?;
++  Some(ObservedCoverage{resumed:self.carried.is_some(),completed_in_invocation:self.poll.completed_in_invocation(),completed:self.poll.completed(),resumable:self.poll.resumable(),staged:self.staged?,source_work:self.staged_work?,poll_work})
++ }
++ fn carry(&mut self,prior:&Self)->Result<(),ValueError>{
++  let witness=prior.poll.witness().map(|witness|witness.semantic_identity());
++  if witness.is_some()&&witness!=self.poll.witness().map(|witness|witness.semantic_identity()){return Err(ValueError::invariant("resumed observation changed its semantic action"))}
++  let(Some(before),Some(after))=(prior.coverage(),self.coverage())else{return Err(ValueError::invariant("resumed observation requires both Source receipts"))};
++  let(progress,work,poll_work)=carried_observation((before.staged,before.source_work,before.poll_work),(after.staged,after.source_work,0))?;
++  self.staged=Some(progress);self.staged_work=Some(work);self.carried=Some(poll_work);Ok(())
++ }
+ }
+ impl semio_framework_value_retained_clone::retirement::RetireOwned for OriginalObservedReceivingPoll{
+  type RetirementCursor=<semio_framework_value_native_owned::owned::NativeReceivingObservedPoll as semio_framework_value_retained_clone::retirement::RetireOwned>::RetirementCursor;
+@@ -83,11 +109,23 @@
+  pub fn with_native_receiving_exact_observed(&mut self,out:&mut Option<OriginalNativeReceivingOutcome<OriginalObservedReceivingPoll>>,quote:(RetainedCloneGrant,u64),operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant,semio_framework_value_native_owned::owned::NativeReceivingInvocation)->Result<semio_framework_value_native_owned::owned::NativeReceivingObservedPoll,ValueError>)->Result<bool,OriginalTurnFailure>{
+   self.ledger.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;let (permit,key)=semio_framework_value_native_owned::owned::NativeReceivingInvocation::issue().map_err(OriginalTurnFailure::from)?;
+   let mut operation=Some(operation);let mut permit=Some(permit);
+-  let mut run=|native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,grant,_|{let poll=operation.take().expect("observed callback runs once")(native,grant,permit.take().expect("observed permit runs once"))?;Ok(OriginalObservedReceivingPoll{poll,staged:None,staged_work:None,confirmed:false})};
++  let mut run=|native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,grant,_|{let poll=operation.take().expect("observed callback runs once")(native,grant,permit.take().expect("observed permit runs once"))?;Ok(OriginalObservedReceivingPoll{poll,staged:None,staged_work:None,carried:None,confirmed:false})};
+   let mut finish=|value:&mut OriginalObservedReceivingPoll,progress,work|{if !value.poll.matches(&key){return Err(ValueError::invariant("observed child changed its Source invocation"))}value.staged=Some(progress);value.staged_work=Some(work);Ok(())};
+   let floor=Self::quote_floor(quote.0);let result=self.original_receiving_outcome_exact(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::ReceiveScoped{run:&mut run,observe:Some(&mut finish)},true,None,None);
+   if matches!(&result,Ok(true)){if let Some(outcome)=out.as_mut(){if can_confirm(outcome){if let Ok(value)=&mut outcome.call{value.confirmed=value.staged.is_some()&&value.staged_work.is_some()}}}}result
+  }
++ /// ⏯️ Polls a paused observed child again and keeps one summed Source receipt in the same resident outcome.
++ pub fn with_native_receiving_resumed_observed(&mut self,out:&mut Option<OriginalNativeReceivingOutcome<OriginalObservedReceivingPoll>>,quote:(RetainedCloneGrant,u64),operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant,semio_framework_value_native_owned::owned::NativeReceivingInvocation)->Result<semio_framework_value_native_owned::owned::NativeReceivingObservedPoll,ValueError>)->Result<bool,OriginalTurnFailure>{
++  if out.as_ref().and_then(|outcome|outcome.observed_receiving_receipt()).is_none_or(|receipt|!receipt.poll().resumable()){return Err(ValueError::invariant("resumed receiving requires its paused observed child").into())}
++  let mut next=None;let result=self.with_native_receiving_exact_observed(&mut next,quote,operation);
++  if let Some(mut outcome)=next{
++   if outcome.is_refused(){*out=Some(outcome)}else if outcome.observed_receiving_receipt().is_some(){
++    if let(Some(Ok(prior)),Ok(value))=(out.take().map(|prior|prior.call),&mut outcome.call){if let Err(error)=value.carry(&prior){outcome.observation_refusal=Some(error)}}
++    *out=Some(outcome);
++   }
++  }
++  result
++ }
+ }
+ 
+ #[cfg(test)]
+@@ -118,5 +156,19 @@
+    assert_eq!(confirmed_receipt(confirmed,progress,work).is_some(),case["available"].as_bool().unwrap());
+   }
+  }
+-
++ #[test]
++ fn resumed_observation_sums_and_covers_the_original_child(){
++  let cases:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/resume.json")).unwrap();
++  for case in cases.as_array().unwrap(){
++   let name=case["name"].as_str().unwrap();
++   let receipt=|row:&serde_json::Value|{let n=|key:&str|row[key].as_u64().unwrap();(RetainedCloneProgress{copied_items:n("items") as usize,copied_bytes:n("bytes") as usize,..Default::default()},n("sourceWork"),u128::from(n("pollWork")))};
++   let turns=case["turns"].as_array().unwrap();
++   let sum=turns[1..].iter().try_fold(receipt(&turns[0]),|sum,turn|carried_observation(sum,receipt(turn))).unwrap();
++   let last=turns.last().unwrap();let resumed=turns.len()>1;
++   let seen=ObservedCoverage{resumed,completed_in_invocation:!resumed&&last["completed"].as_bool().unwrap(),completed:last["completed"].as_bool().unwrap(),resumable:!last["completed"].as_bool().unwrap(),staged:sum.0,source_work:sum.1,poll_work:sum.2};
++   let proof=receipt(&case["proof"]);
++   assert_eq!(covers_completion(seen,proof.0,proof.2),case["reconciles"].as_bool().unwrap(),"{name}");
++   assert_eq!(covers_cancellation(seen,proof.0,proof.2),case["cancels"].as_bool().unwrap(),"{name}");
++  }
++ }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/resume.json b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/resume.json
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/resume.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/resume.json	2026-12-22 03:03:45
+@@ -0,0 +1,197 @@
++[
++  {
++    "name": "single paid poll reconciles",
++    "turns": [
++      {
++        "items": 1,
++        "bytes": 8,
++        "sourceWork": 2,
++        "pollWork": 2,
++        "completed": true
++      }
++    ],
++    "proof": {
++      "items": 1,
++      "bytes": 8,
++      "sourceWork": 2,
++      "pollWork": 2
++    },
++    "reconciles": true,
++    "cancels": false
++  },
++  {
++    "name": "pause keeps custody and reconciles nothing",
++    "turns": [
++      {
++        "items": 0,
++        "bytes": 0,
++        "sourceWork": 1,
++        "pollWork": 1,
++        "completed": false
++      }
++    ],
++    "proof": {
++      "items": 1,
++      "bytes": 8,
++      "sourceWork": 2,
++      "pollWork": 2
++    },
++    "reconciles": false,
++    "cancels": true
++  },
++  {
++    "name": "second poll reconciles the summed receipts",
++    "turns": [
++      {
++        "items": 0,
++        "bytes": 0,
++        "sourceWork": 1,
++        "pollWork": 1,
++        "completed": false
++      },
++      {
++        "items": 1,
++        "bytes": 8,
++        "sourceWork": 1,
++        "pollWork": 1,
++        "completed": true
++      }
++    ],
++    "proof": {
++      "items": 1,
++      "bytes": 8,
++      "sourceWork": 2,
++      "pollWork": 2
++    },
++    "reconciles": true,
++    "cancels": false
++  },
++  {
++    "name": "third poll reconciles the summed receipts",
++    "turns": [
++      {
++        "items": 0,
++        "bytes": 0,
++        "sourceWork": 1,
++        "pollWork": 1,
++        "completed": false
++      },
++      {
++        "items": 0,
++        "bytes": 0,
++        "sourceWork": 0,
++        "pollWork": 0,
++        "completed": false
++      },
++      {
++        "items": 1,
++        "bytes": 8,
++        "sourceWork": 1,
++        "pollWork": 1,
++        "completed": true
++      }
++    ],
++    "proof": {
++      "items": 1,
++      "bytes": 8,
++      "sourceWork": 2,
++      "pollWork": 2
++    },
++    "reconciles": true,
++    "cancels": false
++  },
++  {
++    "name": "cancel while paused consumes the partial receipt",
++    "turns": [
++      {
++        "items": 0,
++        "bytes": 0,
++        "sourceWork": 1,
++        "pollWork": 1,
++        "completed": false
++      },
++      {
++        "items": 0,
++        "bytes": 0,
++        "sourceWork": 0,
++        "pollWork": 0,
++        "completed": false
++      }
++    ],
++    "proof": {
++      "items": 1,
++      "bytes": 8,
++      "sourceWork": 2,
++      "pollWork": 2
++    },
++    "reconciles": false,
++    "cancels": true
++  },
++  {
++    "name": "cancel refuses work beyond the proof",
++    "turns": [
++      {
++        "items": 0,
++        "bytes": 0,
++        "sourceWork": 3,
++        "pollWork": 3,
++        "completed": false
++      }
++    ],
++    "proof": {
++      "items": 1,
++      "bytes": 8,
++      "sourceWork": 2,
++      "pollWork": 2
++    },
++    "reconciles": false,
++    "cancels": false
++  },
++  {
++    "name": "unobserved first poll is not reconciled",
++    "turns": [
++      {
++        "items": 1,
++        "bytes": 8,
++        "sourceWork": 1,
++        "pollWork": 1,
++        "completed": true
++      }
++    ],
++    "proof": {
++      "items": 1,
++      "bytes": 8,
++      "sourceWork": 2,
++      "pollWork": 2
++    },
++    "reconciles": false,
++    "cancels": false
++  },
++  {
++    "name": "replayed receipt exceeds the proof",
++    "turns": [
++      {
++        "items": 1,
++        "bytes": 8,
++        "sourceWork": 1,
++        "pollWork": 1,
++        "completed": false
++      },
++      {
++        "items": 1,
++        "bytes": 8,
++        "sourceWork": 1,
++        "pollWork": 1,
++        "completed": true
++      }
++    ],
++    "proof": {
++      "items": 1,
++      "bytes": 8,
++      "sourceWork": 1,
++      "pollWork": 1
++    },
++    "reconciles": false,
++    "cancels": false
++  }
++]
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/resume.schema.json b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/resume.schema.json
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/resume.schema.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/resume.schema.json	2026-12-22 03:03:45
+@@ -0,0 +1,93 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "type": "array",
++  "minItems": 1,
++  "items": {
++    "type": "object",
++    "additionalProperties": false,
++    "required": [
++      "name",
++      "turns",
++      "proof",
++      "reconciles",
++      "cancels"
++    ],
++    "properties": {
++      "name": {
++        "type": "string"
++      },
++      "turns": {
++        "type": "array",
++        "minItems": 1,
++        "items": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "items",
++            "bytes",
++            "sourceWork",
++            "pollWork"
++          ],
++          "properties": {
++            "items": {
++              "type": "integer",
++              "minimum": 0
++            },
++            "bytes": {
++              "type": "integer",
++              "minimum": 0
++            },
++            "sourceWork": {
++              "type": "integer",
++              "minimum": 0
++            },
++            "pollWork": {
++              "type": "integer",
++              "minimum": 0
++            },
++            "completed": {
++              "type": "boolean"
++            }
++          }
++        }
++      },
++      "proof": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "items",
++          "bytes",
++          "sourceWork",
++          "pollWork"
++        ],
++        "properties": {
++          "items": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "bytes": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "sourceWork": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "pollWork": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "completed": {
++            "type": "boolean"
++          }
++        }
++      },
++      "reconciles": {
++        "type": "boolean"
++      },
++      "cancels": {
++        "type": "boolean"
++      }
++    }
++  }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/resume.test.ts b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/resume.test.ts
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/resume.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/resume.test.ts	2026-12-22 03:03:45
+@@ -0,0 +1,22 @@
++import { expect, test } from "bun:test";
++import { Database } from "bun:sqlite";
++import Ajv2020 from "ajv/dist/2020";
++import schema from "./resume.schema.json";
++import cases from "./resume.json";
++
++test("summed Source receipts cover a resumed child as SQLite decides", () => {
++  expect(new Ajv2020().validate(schema, cases)).toBe(true);
++  const db = new Database(":memory:");
++  try {
++    for (const row of cases) {
++      db.run("DROP TABLE IF EXISTS turn");
++      db.run("CREATE TABLE turn(ordinal INTEGER PRIMARY KEY, items INTEGER, bytes INTEGER, source INTEGER, poll INTEGER, completed INTEGER)");
++      for (const turn of row.turns) db.run("INSERT INTO turn(items,bytes,source,poll,completed) VALUES(?,?,?,?,?)", [turn.items, turn.bytes, turn.sourceWork, turn.pollWork, Number(turn.completed)]);
++      const result = db.query(`
++        WITH sum AS (SELECT total(items) i, total(bytes) b, total(source) s, total(poll) p, (SELECT completed FROM turn ORDER BY ordinal DESC LIMIT 1) done FROM turn)
++        SELECT done AND i=?1 AND b=?2 AND p=?3 AND p<=s AS reconciles, NOT done AND i<=?1 AND b<=?2 AND p<=?3 AND p<=s AS cancels FROM sum
++      `).get(row.proof.items, row.proof.bytes, row.proof.pollWork) as { reconciles: number; cancels: number };
++      expect([row.name, Boolean(result.reconciles), Boolean(result.cancels)]).toEqual([row.name, row.reconciles, row.cancels]);
++    }
++  } finally { db.close(); }
++});

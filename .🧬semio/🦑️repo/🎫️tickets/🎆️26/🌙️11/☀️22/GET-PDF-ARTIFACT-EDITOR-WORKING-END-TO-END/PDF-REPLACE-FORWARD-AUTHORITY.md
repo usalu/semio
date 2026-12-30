@@ -1,0 +1,5 @@
+# Replace Hit second-hop authority
+
+`replace-forward-authority-vectors.json` and `replace-forward-authority.test.cjs` model a strict forwarded claim compared with the receiving operation's actual app instance, parent document and full 32-byte revision. Twelve cases pass with the independent SQLite oracle in `replace-forward-authority-oracle.py`: matching owner, different instance/document, a revision sharing its first eight bytes but changing its last byte, missing fields, malformed/short revision, invalid instance type, empty document and unexpected fields. The model uses lowercase canonical hex as its candidate wire format; this is not an assertion that the mounted product serializes that format.
+
+This guard concerns the second hop only. It cannot prove the original UI gesture displayed a particular hit, that an action's supplied claim was host-authenticated, or that a closed/reopened window has the same incarnation. Exact producer/receiver serialization, actual retained operation ownership, mutation behavior and real browser routing remain separate tests. No product files or builds changed.

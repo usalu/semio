@@ -1,0 +1,128 @@
+{
+  "object": "geom-valve-50",
+  "undrawn": [
+    {
+      "id": "cycle",
+      "shape": {
+        "node": "reference",
+        "geometryId": "geom-valve-50"
+      },
+      "symbolic": null,
+      "place": {
+        "en": "Detailed body of 'geom-valve-50'",
+        "de": "Detailkörper von 'geom-valve-50'"
+      },
+      "en": "the references form a cycle",
+      "de": "die Verweise bilden einen Kreis"
+    },
+    {
+      "id": "dead-reference",
+      "shape": {
+        "node": "reference",
+        "geometryId": "geom-gone"
+      },
+      "symbolic": null,
+      "place": {
+        "en": "Detailed body of 'geom-valve-50'",
+        "de": "Detailkörper von 'geom-valve-50'"
+      },
+      "en": "a reference leads to no shape",
+      "de": "ein Verweis führt zu keiner Form"
+    },
+    {
+      "id": "missing-dimension",
+      "shape": {
+        "node": "primitive",
+        "kind": "box",
+        "parameters": {
+          "height": 1,
+          "depth": 1
+        }
+      },
+      "symbolic": null,
+      "place": {
+        "en": "Detailed body of 'geom-valve-50'",
+        "de": "Detailkörper von 'geom-valve-50'"
+      },
+      "en": "the dimension 'width' is missing",
+      "de": "die Abmessung 'Breite' fehlt"
+    },
+    {
+      "id": "unknown-primitive",
+      "shape": {
+        "node": "primitive",
+        "kind": "cone",
+        "parameters": {}
+      },
+      "symbolic": null,
+      "place": {
+        "en": "Detailed body of 'geom-valve-50'",
+        "de": "Detailkörper von 'geom-valve-50'"
+      },
+      "en": "this application does not compute the primitive",
+      "de": "diese Anwendung berechnet das Primitiv nicht"
+    },
+    {
+      "id": "empty-boolean",
+      "shape": {
+        "node": "boolean",
+        "operator": "Union",
+        "children": []
+      },
+      "symbolic": null,
+      "place": {
+        "en": "Detailed body of 'geom-valve-50'",
+        "de": "Detailkörper von 'geom-valve-50'"
+      },
+      "en": "a boolean node has no children",
+      "de": "ein boolescher Knoten hat keine Kinder"
+    },
+    {
+      "id": "huge-shift",
+      "shape": {
+        "node": "transform",
+        "translation": [
+          1000000000000.0,
+          0,
+          0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ],
+        "child": {
+          "node": "primitive",
+          "kind": "box",
+          "parameters": {
+            "width": 1,
+            "height": 1,
+            "depth": 1
+          }
+        }
+      },
+      "symbolic": null,
+      "place": {
+        "en": "Detailed body of 'geom-valve-50'",
+        "de": "Detailkörper von 'geom-valve-50'"
+      },
+      "en": "outside the range of our model",
+      "de": "außerhalb des Bereichs unseres Modells"
+    },
+    {
+      "id": "symbolic-only",
+      "shape": null,
+      "symbolic": {
+        "node": "boolean",
+        "operator": "Union",
+        "children": []
+      },
+      "place": {
+        "en": "Symbolic representation of 'geom-valve-50'",
+        "de": "Sinnbild von 'geom-valve-50'"
+      },
+      "en": "a boolean node has no children",
+      "de": "ein boolescher Knoten hat keine Kinder"
+    }
+  ]
+}

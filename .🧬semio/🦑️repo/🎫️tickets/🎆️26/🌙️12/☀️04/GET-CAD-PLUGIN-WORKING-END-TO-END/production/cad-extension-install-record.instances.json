@@ -1,0 +1,6 @@
+[
+  {"id": "cad-extension-aec-building", "version": "0.1.0", "en": "CAD AEC Building", "de": "CAD AEC Gebäude"},
+  {"id": "cad-extension-aec-building-energy", "version": "0.1.0", "en": "CAD AEC Building Energy", "de": "CAD AEC Gebäudeenergie"},
+  {"id": "cad-extension-aec-building-structure", "version": "0.1.0", "en": "CAD AEC Building Structure", "de": "CAD AEC Gebäudetragwerk"},
+  {"id": "cad-extension-spatial-shape", "version": "0.1.0", "en": "CAD Spatial Shape", "de": "CAD Raumform"}
+]

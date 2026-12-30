@@ -555,14 +555,14 @@ async fn a_dragged_inline_slider_is_one_child_transaction_and_a_cancel_leaves_ze
 async fn patching_a_widget_value_is_one_absolute_node_param_leaf() {
     let mut app = flow_app_closing().await;
     let patch = |value: &str| semio_framework_value::DslValue::from(serde_json::json!({ "widgetIds": ["slider"], "field": "value", "value": value }));
-    semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "patchFlowWidgets", Some(patch("7.5")), &crate::editor::flow::unit_tests::context::flow_main_window_meta(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("patch admission");
+    semio_plugin::artifact_app_laws::dispatch_fixture_app_command(&mut app.0, "patchFlowWidgets", Some(patch("7.5")), &crate::editor::flow::unit_tests::context::flow_main_window_meta(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("patch admission");
     settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("patch publication");
     assert_eq!(slider_value(&content_snapshot(&app).await).as_deref(), Some("7.5"));
     let rows = member_rows(&mut app).await;
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert_eq!(rows[0].mutations.len(), 1, "one leaf, not a whole-content snapshot: {:?}", rows[0].mutations);
     assert!(rows[0].op_lines.iter().all(|line| !line.contains("set-snapshot")), "{:?}", rows[0].op_lines);
-    semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "patchFlowWidgets", Some(patch("7.5")), &crate::editor::flow::unit_tests::context::flow_main_window_meta(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("unchanged patch admission");
+    semio_plugin::artifact_app_laws::dispatch_fixture_app_command(&mut app.0, "patchFlowWidgets", Some(patch("7.5")), &crate::editor::flow::unit_tests::context::flow_main_window_meta(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("unchanged patch admission");
     let _ = settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     assert_eq!(member_rows(&mut app).await.len(), 1, "a value the widget already holds is no edit");
 }

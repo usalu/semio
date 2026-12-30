@@ -1,0 +1,5 @@
+# Spatial stock-count commit
+
+Part and container quantity inputs previously bound `Number` to `Trigger::Change`; intermediate typed digits could dispatch a quantity reduction and prune placements during a running solver. They now retain numeric input and bind `commit: blur` to `Trigger::Commit`, so entry commits on Enter or blur. Other numeric fields keep their prior behavior.
+
+The React input renderer selects the noncontinuous draft path for this convention, and the WGPU renderer recognizes `blur` independently of input kind. `spatial-stock-quantity-commit-check.py` executes the extracted inspector predicate and WGPU commit predicate, checks the React source path, and uses SQLite to verify fixture drafts do not prune placements before the final commit. A native UI-tree fixture asserts actual numeric props and binding for both stock types and locales; the managed native test was not run. The guard still captures the current document at dispatch; this change does not add a focus-time peer revision witness.

@@ -2,11 +2,12 @@
 use semio_framework_job::{OriginalSourceBinding, OriginalTurnFailure, StepContext};
 use semio_framework_job_native_decode::OriginalNativeDecodePolicy;
 use semio_framework_pack_json::JsonReadLimits;
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::{io::GltfAssetVersionCheck, schema::snapshot::GltfDocument};
 use semio_framework_pack_json_output_receiving::{
     OriginalJsonOutputClose, OriginalJsonOutputFailure, OriginalJsonOutputSource,
 };
 use semio_framework_value::{
-    DslValue, NativeReceive, RetainedCloneStep, RetirementDemand, ValueError, ValueRefusalKind,
+    DslValue, NativeReceive, RetainedCloneProgress, RetainedCloneStep, RetirementDemand, ValueError, ValueRefusalKind,
     retirement::controlled::ControlledRetirement,
 };
 
@@ -28,6 +29,7 @@ pub(super) struct WireReceive<T: NativeReceive<DslValue> + Sync> {
     closing: bool,
     settled: bool,
     input: Option<WireIdentity>,
+    version_check: GltfAssetVersionCheck,
 }
 
 impl<T: NativeReceive<DslValue> + Sync> WireReceive<T> {
@@ -39,6 +41,7 @@ impl<T: NativeReceive<DslValue> + Sync> WireReceive<T> {
             closing: false,
             settled: false,
             input: None,
+            version_check: GltfAssetVersionCheck::default(),
         }
     }
 
@@ -110,13 +113,6 @@ impl<T: NativeReceive<DslValue> + Sync> WireReceive<T> {
         Some(WireReleaseProof { identity: self.input?, lifetime: std::marker::PhantomData })
     }
 
-    /// ♻️ Returns the decoder while keeping the confirmed typed document in this owner.
-    pub(super) fn finish_wire(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
-        if self.closing || !self.settled { return Err(ValueError::invariant("glTF document is not available for wire release").into()); }
-        if cx.is_cancelled() { self.closing = true; return Err(ValueError::literal(ValueRefusalKind::Canceled, "glTF import was cancelled").into()); }
-        self.close_source(cx)
-    }
-
     fn close_source(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if self.source.terminal_is_empty() { return Ok(true); }
         if let OriginalJsonOutputClose::Producer(Some(outcome)) = self.source.close_step(cx)? {
@@ -147,6 +143,40 @@ impl<T: NativeReceive<DslValue> + Sync> WireReceive<T> {
 
     pub(super) fn terminal_is_empty(&self) -> bool {
         self.source.terminal_is_empty() && self.output.terminal_is_empty()
+    }
+}
+
+impl WireReceive<GltfDocument> {
+    /// ♻️ Checks the typed asset header in funded pages before returning decoder custody.
+    pub(super) fn finish_wire(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if self.closing || !self.settled || self.input.is_none_or(|input| !input.source.matches(cx)) {
+            return Err(ValueError::invariant("glTF document is not available for wire release").into());
+        }
+        if cx.is_cancelled() {
+            self.closing = true;
+            return Err(ValueError::literal(ValueRefusalKind::Canceled, "glTF import was cancelled").into());
+        }
+        if !self.version_check.finished() {
+            let demand = RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<GltfAssetVersionCheck>(), ..Default::default() };
+            let budget = cx.fuel_remaining().min(128);
+            if cx.should_yield() || budget == 0 || cx.retained_grant().maximum_depth == 0 || !demand.fits(cx.retained_grant()) {
+                return Ok(false);
+            }
+            let document = self.output().ok_or_else(|| ValueError::invariant("glTF version check lost its document"))?;
+            let mut version = self.version_check;
+            let mut work = 0;
+            let mut result = Ok(false);
+            while work < budget && result == Ok(false) {
+                result = version.advance(&document.asset);
+                work += 1;
+            }
+            cx.consume_fuel(work);
+            result.map_err(|message| ValueError::literal(ValueRefusalKind::InvalidValue, message))?;
+            cx.consume_retained(demand)?;
+            self.version_check = version;
+            return Ok(false);
+        }
+        self.close_source(cx)
     }
 }
 

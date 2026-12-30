@@ -1,0 +1,5 @@
+# Pages reload smoke
+
+Run from the checkout root with repo tools exec --light bun -- followed by pages-reload-smoke.mjs in this folder. Set SEMIO_PROBE_URL to the actual Pages-style host; the default is http://127.0.0.1:54022/?plugin=layout&example=demo. The probe creates a fresh Chromium context, opens the Demo story, commits a unique marker, waits for the replacement input and the visible browser-document saved state, reloads the same context and asserts the exact marker through the rendered Inspector DOM. It closes the context without using or modifying an existing browser profile.
+
+Run 20261226T150642312Z-27355-kamr7t against the cached guest failed at open story: after selecting Page 1 the host logged plugin.internal: presence publication requires an explicit app-owned retained preparation factory; the Inspector panel did not become visible within 45 seconds. The edit, autosave and reload assertions were not reached. This does not establish a persistence result. Rerun against the freshly built guest.

@@ -1,0 +1,26 @@
+[
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/project-measure-unit.ts",
+    "before": "5139aef42053aeba5e2dd31506a384010dc444a8c683c28745e9bab1a23532f5",
+    "after": "145e0b810edede77e4dd07c8b78f5d029e761b860b44139f487a694b7b1f0f43",
+    "bytes": 4943
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "before": "94fbf0f7d2042cc9fdaf8df92bbe7deef03288789110a3943ee8e47b854373a0",
+    "after": "0a8417257ddb243e62713412c9dd7c3ca069446c9d123a9d8c625becad1795ac",
+    "bytes": 37774
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🔎️details/✏️edit/earlier_property_query.ts",
+    "before": "be43a6d344083eb389b00337fa59ec1c160a63591f84600a3b64714d5d86840f",
+    "after": "5ec63126bafb08effc54b1d350ca40ff5f3f3678abdf4ed5a45dda626a20f25f",
+    "bytes": 21748
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-panel.ts",
+    "before": "9a776849f67ab3e744c50c10f7ab846f32abdb489986a6222ec1e8ed417fe9ed",
+    "after": "894d9dc02ebb521a24c0ac699e6fc29b24d2b16d80906a989c0de3ad45c0fc7b",
+    "bytes": 35071
+  }
+]

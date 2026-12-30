@@ -1,0 +1,69 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🏠️envelope-and-heating-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🏠️envelope-and-heating-checks/🦀️.rs
+index c9f86c5..e0c2743 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🏠️envelope-and-heating-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🏠️envelope-and-heating-checks/🦀️.rs
+@@ -170,6 +170,8 @@ fn check_annex3_envelope(doc: &Din18599Snapshot, report: &mut CheckReport, annex
+         report.push(check.build());
+     }
+     if missing_basis || groups.is_empty() {
++        let heated: Vec<_> = doc.zones.iter().filter(|zone| !(zone.theta_i_heat_c < 12.0)).collect();
++        let heated_names = |pick: fn(&ThermalZone) -> &str| heated.iter().map(|zone| if pick(zone).is_empty() { zone.id.as_str() } else { pick(zone) }).collect::<Vec<_>>().join(", ");
+         let check = CheckResult::assess(
+             "din18599.geg.mean-u.basis", "GModG §19 / Annex 3",
+             ClauseId::new("GModG", "Anlage 3", "Anwendungsbereich"),
+@@ -185,6 +187,11 @@ fn check_annex3_envelope(doc: &Din18599Snapshot, report: &mut CheckReport, annex
+                 "No exterior component is recorded, so the envelope cannot be assessed.",
+                 "Es ist kein Außenbauteil erfasst; die Gebäudehülle kann nicht bewertet werden.",
+             ))
++        } else if !heated.is_empty() {
++            check.status(CheckStatus::UnverifiedBasis).explanation(copy(
++                &format!("No exterior component that Annex 3 assesses is recorded for the zones heated to at least 12 °C: {}. Record their walls, roofs, windows and doors; interior ground slabs do not count.", heated_names(|zone| &zone.label_en)),
++                &format!("Für die auf mindestens 12 °C beheizten Zonen ist kein nach Anlage 3 zu bewertendes Außenbauteil erfasst: {}. Wände, Dächer, Fenster und Türen erfassen; innere Bodenplattenbereiche zählen nicht.", heated_names(|zone| &zone.label_de)),
++            ))
+         } else {
+             check.not_applicable(copy(
+                 "No represented exterior components serve zones heated to at least 12 °C.",
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+index db8c568..6e713b6 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -1753,6 +1753,39 @@ fn every_zone_without_persons_is_its_own_entry() {
+     assert!(named(&office).is_empty());
+ }
+ 
++/// 🕳️ No envelope row may drop out as not applicable while a heated zone has no assessed component; only a building without such a zone needs none.
++#[test]
++fn a_heated_zone_without_an_assessed_component_keeps_the_mean_transmittance_open() {
++    let office = semio_s_artifact_norm_din18599_model::subjects::cooled_office_building();
++    let basis = |edit: fn(&mut Din18599Snapshot)| {
++        let mut doc = office.clone();
++        edit(&mut doc);
++        let report = evaluate_document(&doc);
++        assert!(report.checks.iter().filter(|check| check.id.starts_with("din18599.geg.mean-u.")).all(|check| check.id == "din18599.geg.mean-u.basis"));
++        row(&report, "din18599.geg.mean-u.basis").clone()
++    };
++    let interior_slab_only = |doc: &mut Din18599Snapshot| {
++        doc.elements.truncate(1);
++        doc.elements[0].kind = ElementKind::GroundSlabInterior;
++        doc.elements[0].adjacency = Adjacency::Ground;
++    };
++    let other_zone_only = |doc: &mut Din18599Snapshot| {
++        let mut store = doc.zones[0].clone();
++        store.id = "store".into();
++        store.theta_i_heat_c = 8.0;
++        doc.zones.push(store);
++        doc.elements.iter_mut().for_each(|element| element.zone_id = "store".into());
++    };
++    assert_eq!(basis(|doc| doc.elements.clear()).status, CheckStatus::UnverifiedBasis);
++    assert_eq!(basis(|doc| doc.elements.iter_mut().for_each(|element| element.adjacency = Adjacency::Heated)).status, CheckStatus::UnverifiedBasis);
++    for edit in [interior_slab_only as fn(&mut Din18599Snapshot), other_zone_only] {
++        let check = basis(edit);
++        assert_eq!(check.status, CheckStatus::UnverifiedBasis);
++        assert!(check.explanation.en.contains(&office.zones[0].label_en) && check.explanation.de.contains(&office.zones[0].label_de), "{:?}", check.explanation);
++    }
++    assert_eq!(basis(|doc| doc.zones.iter_mut().for_each(|zone| zone.theta_i_heat_c = 8.0)).status, CheckStatus::NotApplicable);
++}
++
+ #[test]
+ fn a_missing_envelope_leaves_the_transmission_limit_unverified() {
+     let mut doc = Din18599Snapshot::default();

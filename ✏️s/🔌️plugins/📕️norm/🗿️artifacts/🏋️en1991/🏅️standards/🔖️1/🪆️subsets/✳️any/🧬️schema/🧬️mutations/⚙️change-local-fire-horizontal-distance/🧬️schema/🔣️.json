@@ -31,6 +31,7 @@
     },
     "newHorizontalDistance": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Rotation horizontal_distance f",

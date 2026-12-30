@@ -20,6 +20,7 @@ async fn renders_this_standards_catalogue_headline() {
 
 #[test]
 fn renders_reference_tables_with_examples() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let node = render(Vec::new(), semio_ui_locale::Locale::En, "norm.catalogue", &semio_plugin::TreeWindows::unhosted(), &[], None).expect("catalogue");
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
     assert!(json.contains("norm-catalogue.examples") || json.contains("Examples") || json.contains("Beispiele") || json.contains("catalogue"), "{json}");
@@ -74,6 +75,7 @@ fn the_verification_catalogue_table_has_one_row_per_catalogue_entry() {
 
 #[test]
 fn catalogue_exposes_linked_direct_design_cases_in_both_languages() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
         let node = render(Vec::new(), locale, "norm.catalogue", &semio_plugin::TreeWindows::unhosted(), &[], None).expect("catalogue");
         semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");

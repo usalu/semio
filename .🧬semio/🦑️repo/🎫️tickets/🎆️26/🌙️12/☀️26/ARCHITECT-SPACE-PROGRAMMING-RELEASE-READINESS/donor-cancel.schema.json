@@ -1,0 +1,28 @@
+{
+  "type": "array",
+  "minItems": 2,
+  "maxItems": 2,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "stage",
+      "frame",
+      "donor"
+    ],
+    "properties": {
+      "stage": {
+        "enum": [
+          "beforeBirth",
+          "candidate"
+        ]
+      },
+      "frame": {
+        "type": "boolean"
+      },
+      "donor": {
+        "type": "boolean"
+      }
+    }
+  }
+}

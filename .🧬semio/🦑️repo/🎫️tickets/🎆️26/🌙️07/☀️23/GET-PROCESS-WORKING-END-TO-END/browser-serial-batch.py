@@ -17,15 +17,16 @@ from case_retry import TreeSampler, archive_attempt, suspension_evidence
 TICKET = Path(__file__).resolve().parent
 GENERATED = TICKET / "🗑️generated"
 CASES = {
-    "light": [("panels", 9533), ("docs", 9534), ("place", 9535), ("steps", 9533), ("transfer", 9534), ("history", 9535), ("viewer", 9536), ("responsive", 9541), ("locale", 9542), ("tutorial-recording", 9544)],
-    "heavy": [("historyedit", 9533), ("history-reference", 9533), ("history-capability", 9533), ("world", 9534), ("viewer-copy", 9546), ("edited-roundtrip", 9545), ("machines-all", 9535), ("machines-update", 9536), ("machines-import", 9533), ("machines-closed-glb", 9540), ("machines-metal", 9534), ("machines-concrete", 9535), ("machines-robotic", 9536), ("reconnect", 9543), ("interactions", 9536), ("cancel-load", 9537), ("load-trace", 9538), ("role-cycle", 9539)],
+    "light": [("panels", 9533), ("docs", 9534), ("place", 9535), ("steps", 9533), ("transfer", 9534), ("history", 9535), ("viewer", 9536), ("responsive", 9541), ("locale", 9542), ("tutorial-recording", 9544), ("remove-workshop-machine", 9551), ("drop-step", 9552), ("place-de", 9566), ("remove-workshop-machine-de", 9567), ("faults", 9568), ("range", 9569), ("stock", 9570), ("hover", 9571), ("range-import", 9572)],
+    "heavy": [("historyedit", 9533), ("history-reference", 9533), ("history-capability", 9533), ("world", 9534), ("viewer-copy", 9546), ("edited-roundtrip", 9545), ("machines", 9548), ("machines-all", 9535), ("machines-update", 9536), ("machines-import", 9533), ("machines-closed-glb", 9540), ("machines-metal", 9534), ("machines-concrete", 9535), ("machines-robotic", 9536), ("constraints", 9550), ("reconnect", 9543), ("interactions", 9536), ("cancel-load", 9537), ("load-trace", 9538), ("role-cycle", 9539)],
+    "diagnostic": [("cdiag", 9553), ("cdiag2", 9554), ("cdiag3", 9555), ("idiag", 9556), ("mdiag", 9557), ("mexplore", 9558), ("open", 9559), ("pldiag", 9560), ("transferdiag", 9562), ("vdiag", 9563), ("wu", 9564), ("hprobe", 9565), ("viewer-close-diagnostic", 9547)],
 }
 ACTION = {name for stage in CASES.values() for name, _ in stage} - {"interactions", "cancel-load", "load-trace", "role-cycle"}
 
 
 def selection(stage, requested):
     gated = {"history-reference": os.environ.get("PROCESS_BROWSER_HISTORY_REFERENCE") == "1",
-             "history-capability": bool(os.environ.get("PROCESS_BROWSER_HISTORY_CAPABILITY_SCENARIO"))}
+             "history-capability": os.environ.get("PROCESS_BROWSER_HISTORY_CAPABILITY") == "1"}
     choices = [case for case in CASES.get(stage, ()) if gated.get(case[0], True)]
     if not choices or len(requested) != len(set(requested)) or any(name not in dict(choices) for name in requested):
         raise ValueError("unknown stage, duplicate or out-of-stage case")
@@ -33,11 +34,6 @@ def selection(stage, requested):
 
 
 def scenario(name):
-    if name == "history-capability":
-        path = os.environ.get("PROCESS_BROWSER_HISTORY_CAPABILITY_SCENARIO", "")
-        if not re.fullmatch(r"🗑️generated/[a-zA-Z0-9][a-zA-Z0-9._-]{0,40}-scenario-inputs/history-capability\.json", path):
-            raise ValueError("History capability requires a generated grouped scenario path")
-        return path
     return f"process-actions-{name}.json" if name in ACTION else f"process-{name}.json"
 
 

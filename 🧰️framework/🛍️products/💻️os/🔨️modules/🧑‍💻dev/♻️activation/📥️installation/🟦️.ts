@@ -45,9 +45,12 @@ import {
   transpilePluginComponentAsync,
 } from "../../../🔌️plugin/📦️packages/🦀️rust/🌐️browser-bundle/🏗️materialization/🟦️.ts";
 
-import { defaultExtensionInstallRoot, EXTENSION_INSTALL_META, EXTENSION_WATCH_MARKER } from "../../../🔌️plugin/🏪️store/📥️installation/🟦️.ts";
+import { defaultExtensionInstallRoot, EXTENSION_DESCRIPTOR_FILE, EXTENSION_INSTALL_META, EXTENSION_WATCH_MARKER } from "../../../🔌️plugin/🏪️store/📥️installation/🟦️.ts";
+import { createInstalledExtensionRecordV1 } from "../../../🔌️plugin/🏪️store/📥️installation/🏷️metadata/🟦️.ts";
+import { CATALOG_DESCRIPTOR_MAX_BYTES, CATALOG_DESCRIPTOR_PACK_FILENAME } from "../../../🔌️plugin/📇️registry/✅️catalog-verification/🟦️.ts";
+import { readArtifactBytesV1 } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
 
-import { MODULE_BRIDGE_FILE, MODULE_SHARD_DIRECTORY, MODULE_HOT_SWAP_FILE, MODULE_PLUGIN_ROUTE, MODULE_EXTENSION_ROUTE, moduleDirectoryName, parseModuleDirectories, moduleIdForDirectoryName, moduleRoutePath,componentModuleOwnerV1 } from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
+import { MODULE_SHARD_DIRECTORY, MODULE_HOT_SWAP_FILE, MODULE_PLUGIN_ROUTE, moduleDirectoryName, parseModuleDirectories, moduleIdForDirectoryName, moduleRoutePath,componentModuleOwnerV1 } from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
 
 
 
@@ -58,8 +61,15 @@ async function installRetainedExtensionV1(workspace:string,invocation:ScriptInvo
  const mode=readNativeCallerAuthorityV1(invocation.capabilities).original.buildMode,name=moduleDirectoryName(target.pluginId,parseModuleDirectories({version:1,modules:[{pluginId:target.pluginId,directoryName:target.directoryName}]})),output=join(installRoot,name);
  await withArtifactScratchV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:artifact.control,request:{version:1,mode,owner:"browser/extension/"+target.pluginId}},token=>withArtifactDestinationTaskV1(token,invocation,async sink=>{
   const files=new Map(artifact.files.map(name=>[name,join(artifact.path,name)]));
+  const json=files.get(EXTENSION_DESCRIPTOR_FILE),pack=files.get(CATALOG_DESCRIPTOR_PACK_FILENAME);
+  if(!json||!pack)throw new Error(`${target.pluginId}: retained extension descriptor pair is missing`);
+  const [jsonBytes,packBytes]=await Promise.all([
+   readArtifactBytesV1(json,CATALOG_DESCRIPTOR_MAX_BYTES,sink.control.signal),
+   readArtifactBytesV1(pack,CATALOG_DESCRIPTOR_MAX_BYTES,sink.control.signal),
+  ]);
+  const record=createInstalledExtensionRecordV1({jsonBytes,packBytes,pluginId:target.pluginId,packageId:target.packageId,extendsHost:target.extends,directoryName:name,packageHash:artifactSha256,installedAt:rebuiltAt});
   for(const[name,path]of files)if(name.endsWith(".js")){sink.control.signal.throwIfAborted();const rewritten=rewritePreview2ShimImportSource(readFileSync(path,"utf8"),`../..${MODULE_PLUGIN_ROUTE}/${PREVIEW2_VENDOR_RELATIVE}/`),destination=join(sink.directory,name);mkdirSync(dirname(destination),{recursive:true});writeFileSync(destination,rewritten);files.set(name,destination);}
-  const record={extensionId:target.pluginId,directoryName:name,version:"0.0.0-dev",label:target.pluginId,extends:target.extends??"",moduleUrl:`${MODULE_EXTENSION_ROUTE}/${name}/${MODULE_BRIDGE_FILE}`,packageHash:artifactSha256,installedAt:rebuiltAt},metadata=join(sink.directory,EXTENSION_INSTALL_META);
+  const metadata=join(sink.directory,EXTENSION_INSTALL_META);
   writeFileSync(metadata,JSON.stringify(record)+"\n");files.set(EXTENSION_INSTALL_META,metadata);
   await withRepositoryArtifactDestinationV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:output},destination=>stageRepositoryArtifacts(destination,"development-extension:"+target.pluginId,files));await artifact.recheck();console.log(`Activated extension ${target.pluginId}`);
  }));

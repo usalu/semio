@@ -2198,6 +2198,10 @@
       "en": "Physical Cargo configuration file required",
       "de": "Physische Cargo-Konfigurationsdatei erforderlich"
     },
+    "snapshot.path-leaves-lane": {
+      "en": "A snapshot path names something outside its lane",
+      "de": "Ein Snapshot-Pfad nennt etwas außerhalb seiner Lane"
+    },
     "snapshot.physical-cargo-configuration-directory-required": {
       "en": "Physical Cargo configuration directory required",
       "de": "Physisches Cargo-Konfigurationsverzeichnis erforderlich"

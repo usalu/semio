@@ -1,0 +1,22 @@
+[
+  {
+    "case": "exact",
+    "accepted": true
+  },
+  {
+    "case": "wrong-guide",
+    "accepted": false
+  },
+  {
+    "case": "wrong-contract",
+    "accepted": false
+  },
+  {
+    "case": "wrong-checkout",
+    "accepted": false
+  },
+  {
+    "case": "wrong-digest",
+    "accepted": false
+  }
+]

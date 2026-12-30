@@ -1,0 +1,765 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "exact committed restart",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": true
+    },
+    {
+      "name": "cancelled",
+      "state": "cancelled",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "prepared only",
+      "state": "prepared",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "foreign issuer",
+      "state": "committed",
+      "issuer": "foreign",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "absent issuer",
+      "state": "committed",
+      "issuer": "absent",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "missing holder",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": false,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "other operation",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-2",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "other holder",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-2",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "different document",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-B",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "different app",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "other-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "different plugin",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.other",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "different format",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1018",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "advanced revision with same bytes",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "43"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "source corruption same size",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010204",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "archive corruption same size",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0d"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "revision changed during delivery",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "43"
+      },
+      "expected": false
+    },
+    {
+      "name": "document changed during delivery",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "42"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-B",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "42"
+      },
+      "expected": false
+    },
+    {
+      "name": "full u64 revision",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "18446744073709551615"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "18446744073709551615"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "18446744073709551615"
+      },
+      "expected": true
+    },
+    {
+      "name": "revision exceeds u64",
+      "state": "committed",
+      "issuer": "verified",
+      "holderPresent": true,
+      "committed": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "18446744073709551616"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "reopened": {
+        "operation": "open-1",
+        "holder": "holder-1",
+        "identity": {
+          "plugin": "s.stdio.dwg",
+          "app": "dwg-editor",
+          "document": "doc-A",
+          "format": "s.stdio.dwg@ac1024",
+          "revision": "18446744073709551616"
+        },
+        "sourceHex": "41433130323400010203",
+        "archiveHex": "53454d494f000a0b0c"
+      },
+      "deliveryIdentity": {
+        "plugin": "s.stdio.dwg",
+        "app": "dwg-editor",
+        "document": "doc-A",
+        "format": "s.stdio.dwg@ac1024",
+        "revision": "18446744073709551616"
+      },
+      "expected": false
+    }
+  ]
+}

@@ -56,7 +56,7 @@ def hits(line, rule):
         if found == -1:
             return False
         position = found + len(fragment)
-    return not any(fragment in line for fragment in rule.get("excludes", []))
+    return not any(fragment in line for fragment in rule.get("excludes", [])) and ("regex" not in rule or re.search(rule["regex"], line) is not None)
 
 
 def take(line, rule):

@@ -1,4 +1,4 @@
-import { ESCAPE_OWNER_SELECTOR, isEditableEventTarget, isEditorControlTarget } from "../../../⌨️editor-input/🟦️.ts";
+import { ESCAPE_OWNER_SELECTOR, isEditableEventTarget, isEditorControlTarget, isEditorElement } from "../../../⌨️editor-input/🟦️.ts";
 export { isEditableEventTarget };
 
 /** ⌨️ Window panes, keyboard chords: the editable-target and keyboard-ownership guards, the canonical chord tokens, the chord matcher and the keybinding intent. */
@@ -19,12 +19,16 @@ export function isHistoryChord(event: KeyboardEventLike): boolean {
 /** ⏪️ Input types that edit no text: the browser keeps no text undo for them, so a history chord has nothing native to yield to. */
 const INPUT_TYPES_WITHOUT_TEXT_HISTORY: ReadonlySet<string> = new Set(["checkbox", "radio", "range", "button", "submit", "reset", "color", "file", "image"]);
 
+function isNonTextInput(target: EventTarget | null): boolean {
+  return isEditorElement(target) && target.tagName === "INPUT" && INPUT_TYPES_WITHOUT_TEXT_HISTORY.has((target as HTMLInputElement).type);
+}
+
 /** ⏪️ A Details field with no uncommitted draft has nothing of its own to undo, so history chords reach the editor's history; a dirty draft (`data-draft-dirty`) keeps native text undo. Qualifying fields are the ones the interpreter owns (`data-ui-node-id`) and every field that edits no text (a `select`, a checkbox, a slider, ...), because a focus left there by an earlier edit must never swallow Ctrl+Z. */
 export function cleanInterpreterFieldYieldsHistory(event: KeyboardEventLike & { readonly target: EventTarget | null }): boolean {
-  if (!isHistoryChord(event) || !(event.target instanceof Element)) return false;
+  if (!isHistoryChord(event) || !isEditorElement(event.target)) return false;
   const field = event.target.closest("input,textarea,select");
   if (field === null) return false;
-  if (field.tagName === "SELECT" || (field.tagName === "INPUT" && INPUT_TYPES_WITHOUT_TEXT_HISTORY.has((field as HTMLInputElement).type))) return true;
+  if (field.tagName === "SELECT" || isNonTextInput(field)) return true;
   return field.hasAttribute("data-ui-node-id") && field.getAttribute("data-draft-dirty") !== "true";
 }
 
@@ -59,10 +63,10 @@ function panelElementYieldsKey(event: KeyboardEventLike, target: Element): boole
 
 /** 🎹️ Focused widgets own ordinary keys; text editors also retain modified editing chords. */
 export function controlOwnsKeyboardEvent(event: KeyboardEventLike & { readonly target: EventTarget | null; readonly isComposing?: boolean }): boolean {
-  if (event.isComposing || (event.target instanceof Element && event.target.closest("[data-semio-document-opening]"))) return true;
+  if (event.isComposing || (isEditorElement(event.target) && event.target.closest("[data-semio-document-opening]"))) return true;
   if (cleanInterpreterFieldYieldsHistory(event)) return false;
   if (isEditableEventTarget(event.target)) return true;
-  if (event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof Element)) return false;
+  if (event.ctrlKey || event.metaKey || event.altKey || !isEditorElement(event.target)) return false;
   if (treeRowYieldsRemovalKey(event, event.target)) return false;
   if (controlYieldsEscape(event, event.target)) return false;
   if (panelElementYieldsKey(event, event.target)) return false;
@@ -143,8 +147,8 @@ const TOOL_SHORTCUT_TYPEAHEAD_SELECTOR = '[role="combobox"],[role="listbox"],[ro
 /** 🛠️ True when focus is in a text-editing surface (or mid-composition) or a typeahead/value widget, so a bare tool shortcut must stay out of the way. */
 export function toolShortcutBlockedByFocus(event: { readonly target: EventTarget | null; readonly isComposing?: boolean }): boolean {
   if (event.isComposing) return true;
-  if (isEditableEventTarget(event.target) && !(event.target instanceof HTMLInputElement && INPUT_TYPES_WITHOUT_TEXT_HISTORY.has(event.target.type))) return true;
-  return event.target instanceof Element && event.target.closest(TOOL_SHORTCUT_TYPEAHEAD_SELECTOR) !== null;
+  if (isEditableEventTarget(event.target) && !isNonTextInput(event.target)) return true;
+  return isEditorElement(event.target) && event.target.closest(TOOL_SHORTCUT_TYPEAHEAD_SELECTOR) !== null;
 }
 
 /** ⌨️ Whether the focused element keeps a key from the app's shortcuts: a printable key without a modifier only where it is typed or typed ahead (`toolShortcutBlockedByFocus`), every other key wherever the control owns it (`controlOwnsKeyboardEvent`). */

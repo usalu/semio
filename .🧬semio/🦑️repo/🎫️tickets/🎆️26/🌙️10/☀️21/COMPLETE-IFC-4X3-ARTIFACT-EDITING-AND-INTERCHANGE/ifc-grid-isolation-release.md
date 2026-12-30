@@ -1,0 +1,9 @@
+# Isolate a drawn grid
+
+On the R275-composed package, hide body #293, show the original grid-placement IFCGRID #283, and select the grid. Isolate remains disabled: exact browser red `20261229T233634726Z-30957-9yrdeb`.
+
+Ticket-only `ifc-grid-isolation-overlay.ts` exports `source`; SHA-256 `9c0b64b48b9d19718f53bfe8cfa3f773e13f4ea7c63c316b77f69355948f4aae`. R275 app preimage `872c089cce166eef3a748ec60589cab80f5166f435ae4b7b9d833f87132fe877` maps to `e43924d826d884d3201ebf1d7e2e5d6a13a3c1a5b4fdc3d4d1e4273aa43840c5`. Ordinary source was not edited.
+
+Only an explicitly drawn, visible IFCGRID with established grid bounds can enter the new branch. Existing ModelIsolation stores and restores the prior camera, section and visibility; an empty-mesh isolated preview is framed directly from the selected grid bounds, and existing axis filtering limits drawn/pickable lines to the isolated grid. Grid-axis visibility can still be toggled while isolated. Hidden, undrawn, degenerate and cancelled cases are refused. No IFC geometry or export is modified.
+
+The R275-composed virtual package `🗑️generated/grid-isolation-a` inventory is `a4c5a449a2bda9b698de9780b1e962b7b021849d2ef8969bfdf3e222350c066a`. Strict `20261229T234020529Z-36537-0xuoj6`; focused browser `20261229T234157820Z-39113-utsepe` passed 6 tests / 59 assertions across grid isolation, grid visibility, existing axis isolation/section, German keyboard focus and mixed Fit. The exact grid case verifies all 10 axes fitted within bounds, zero surface fills, selected grid and keyboard focus, axis off/on, prior hidden body, pixel-exact restored frame, saved section axis/side/offset and byte-exact IFC download. Ajv schema/Three.js independent bounds and cancellation `20261229T234031624Z-36813-woc45d` passed 10 assertions. A separately attempted historical fork test still expects obsolete one-copy wording; this is unrelated and was not changed.

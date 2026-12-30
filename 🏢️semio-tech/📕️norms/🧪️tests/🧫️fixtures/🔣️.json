@@ -1,0 +1,40 @@
+{
+  "limits": { "host": "norms.semio-tech.com", "fileLimitBytes": 400, "siteLimitBytes": 900, "requiredFiles": ["index.html", "404.html", "CNAME"] },
+  "sites": [
+    { "name": "publishable", "files": { "index.html": "<script type=\"module\" src=\"/assets/a.js\"></script><a href=\"https://github.com/usalu\">source</a>", "404.html": "<link rel=\"stylesheet\" href=\"/assets/a.css\">", "CNAME": "norms.semio-tech.com\n", "assets/a.js": "fetch(\"https://norms.semio-tech.com/x\");const only=\"file://\"", "assets/a.css": "body{background:url(data:image/png;base64,AA==)}" }, "findings": [] },
+    { "name": "missing", "files": { "index.html": "<script src=\"./assets/gone.js\"></script>", "CNAME": "norms.semio-tech.com\n" }, "findings": ["missing 404.html", "index.html: missing ./assets/gone.js"] },
+    { "name": "other hosts", "files": { "index.html": "<script src=\"https://cdn.example.com/a.js\"></script>", "404.html": "", "CNAME": "play.semio-tech.com\n", "assets/a.js": "const a=\"https://assets.semio-tech.com/f\"" }, "findings": ["assets/a.js: names the other host assets.semio-tech.com", "index.html: loads from another host: https://cdn.example.com/a.js", "CNAME: is not norms.semio-tech.com"] },
+    { "name": "built machine", "files": { "index.html": "", "404.html": "", "CNAME": "norms.semio-tech.com\n", "m/a.js": "import a from './b.js';import c from '../../.cache/d.js';import 'bare';export * from './gone.js';const e = () => import('/m/b.js');", "m/b.js": "const h = 'file:///x';", "m/c.json": "{\"root\":\"/Users/someone\"}" }, "findings": ["m/a.js: holds .cache/", "m/a.js: missing ../../.cache/d.js", "m/a.js: unresolved import bare", "m/a.js: missing ./gone.js", "m/b.js: holds file:///", "m/c.json: holds /Users/"] },
+    { "name": "too large", "files": { "index.html": "", "404.html": "", "CNAME": "norms.semio-tech.com\n" }, "sizes": { "big.bin": 400, "second.bin": 399, "third.bin": 399 }, "findings": ["big.bin: 400 bytes, limit 400", "site: 1219 bytes, limit 900"] },
+    { "name": "Pages checkout", "files": { "index.html": "", "404.html": "", "CNAME": "norms.semio-tech.com\n" }, "sizes": { ".git/objects/pack/history.pack": 901 }, "findings": [] }
+  ],
+  "starts": [
+    { "observed": { "ready": false, "error": false, "elapsedMs": 0 }, "state": "starting" },
+    { "observed": { "ready": true, "error": false, "elapsedMs": 999999 }, "state": "ready" },
+    { "observed": { "ready": false, "error": true, "elapsedMs": 10 }, "state": "failed" },
+    { "observed": { "ready": false, "error": false, "elapsedMs": 180000 }, "state": "failed" }
+  ],
+  "legal": [
+    { "name": "nothing filled in", "locale": "en", "configuration": { "imprint": { "address": "", "text": { "en": "", "de": "" } }, "privacy": { "address": "", "text": { "en": " ", "de": "" } } }, "links": [] },
+    { "name": "no configuration", "locale": "de", "configuration": null, "links": [] },
+    { "name": "addresses", "locale": "de", "configuration": { "imprint": { "address": "https://example.org/impressum" }, "privacy": { "address": "javascript:alert(1)" } }, "links": [{ "id": "imprint", "title": "Impressum", "address": "https://example.org/impressum" }] },
+    { "name": "texts", "locale": "en", "configuration": { "imprint": { "text": { "de": "Name, Anschrift" } }, "privacy": { "text": { "en": "No cookies.", "de": "Keine Cookies." } } }, "links": [{ "id": "imprint", "title": "Legal notice", "text": "Name, Anschrift", "lang": "de" }, { "id": "privacy", "title": "Privacy", "text": "No cookies.", "lang": "en" }] }
+  ],
+  "licenceClasses": [{"expression": "MIT OR Apache-2.0", "class": "permissive"}, {"expression": "MIT/Apache-2.0", "class": "permissive"}, {"expression": "(MIT OR Apache-2.0) AND Unicode-3.0", "class": "permissive"}, {"expression": "Apache-2.0 WITH LLVM-exception", "class": "permissive"}, {"expression": "MIT OR GPL-3.0-only", "class": "permissive"}, {"expression": "MIT AND GPL-3.0-only", "class": "copyleft"}, {"expression": "MPL-2.0", "class": "copyleft"}, {"expression": "SEE LICENSE IN x", "class": "unknown"}, {"expression": null, "class": "unknown"}],
+  "font": {"names": {"0": "Copyright 2019 The Example Authors", "1": "Example Sans", "14": "https://openfontlicense.org"}},
+  "notices": {"files": {"node_modules/a/package.json": "{\"name\": \"a\", \"version\": \"1.0.0\", \"license\": \"MIT\"}", "node_modules/a/LICENSE": "MIT License\n\nPermission is granted.\n", "node_modules/@s/b/package.json": "{\"name\": \"@s/b\", \"version\": \"2.0.0\", \"license\": \"MPL-2.0\"}", "node_modules/@semio-tech/own/package.json": "{\"name\": \"@semio-tech/own\", \"version\": \"1.0.0\"}", "crates/c/LICENSE-MIT": "MIT License\r\n\r\nPermission is granted.\r\n", "crates/d/LICENSE": "build only", "crates/e/LICENSE": "macro only"}, "modules": ["node_modules/a/index.js", "node_modules/a/other.js?url", "node_modules/@s/b/x.js", "node_modules/@semio-tech/own/x.js"], "metadata": {"packages": [{"id": "app", "name": "app", "version": "0.0.0", "license": null, "source": null, "manifest_path": "crates/app/Cargo.toml", "targets": [{"kind": ["lib"]}]}, {"id": "c", "name": "c", "version": "0.1.0", "license": "MIT", "source": "registry+x", "manifest_path": "crates/c/Cargo.toml", "targets": [{"kind": ["lib"]}]}, {"id": "d", "name": "d-build", "version": "0.1.0", "license": "MIT", "source": "registry+x", "manifest_path": "crates/d/Cargo.toml", "targets": [{"kind": ["lib"]}]}, {"id": "e", "name": "e-macro", "version": "0.1.0", "license": "MIT", "source": "registry+x", "manifest_path": "crates/e/Cargo.toml", "targets": [{"kind": ["proc-macro"]}]}], "resolve": {"nodes": [{"id": "app", "deps": [{"pkg": "c", "dep_kinds": [{"kind": null}]}, {"pkg": "d", "dep_kinds": [{"kind": "build"}]}, {"pkg": "e", "dep_kinds": [{"kind": null}]}]}, {"id": "c", "deps": []}, {"id": "d", "deps": []}, {"id": "e", "deps": []}]}}, "withoutText": ["@s/b 2.0.0 (npm, MPL-2.0)"], "flagged": ["copyleft: @s/b 2.0.0 (npm, MPL-2.0)"], "lines": ["c 0.1.0 (Rust, MIT)\na 1.0.0 (npm, MIT)", "without a text / ohne Lizenztext (1)"], "absent": ["d-build", "e-macro", "@semio-tech/own"]},
+  "counts": [
+    { "locale": "en", "count": 1, "text": "1 norm" },
+    { "locale": "en", "count": 15, "text": "15 norms" },
+    { "locale": "de", "count": 1, "text": "1 Norm" },
+    { "locale": "de", "count": 15, "text": "15 Normen" }
+  ],
+  "gate": [
+    { "probe": { "jspi": true, "decompression": true }, "verdict": "open" },
+    { "probe": { "jspi": true, "decompression": true, "deviceMemoryGiB": 8 }, "verdict": "open" },
+    { "probe": { "jspi": true, "decompression": true, "deviceMemoryGiB": 2 }, "verdict": "low-memory" },
+    { "probe": { "jspi": false, "decompression": true, "deviceMemoryGiB": 8 }, "verdict": "unsupported" },
+    { "probe": { "jspi": true, "decompression": false }, "verdict": "unsupported" }
+  ],
+  "download": { "catalog": { "version": 1, "modules": [{ "pluginId": "norm-energy", "files": [{ "path": "n/a.wasm.gz.bin", "bytes": 3 }, { "path": "n/b.wasm.gz.bin", "bytes": 5 }] }] }, "percentages": [0, 37, 100], "bootVersion": 1234, "queries": ["?v=1234", "?v=1234", "?v=1234"] }
+}

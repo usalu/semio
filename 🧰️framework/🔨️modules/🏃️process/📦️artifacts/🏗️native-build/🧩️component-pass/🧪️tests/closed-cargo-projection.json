@@ -11,5 +11,11 @@
       "expected": "src/a.rs"
     }
   ],
-  "content": "same source\n"
+  "content": "same source\n",
+  "sourceCoverage": {
+    "complete": "shooting-component",
+    "empty": "shooting-editor",
+    "external": "format-decoder",
+    "path": "src/a.rs"
+  }
 }

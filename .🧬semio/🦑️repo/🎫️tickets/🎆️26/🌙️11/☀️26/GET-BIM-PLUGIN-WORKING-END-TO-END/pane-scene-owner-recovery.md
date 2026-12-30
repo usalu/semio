@@ -1,0 +1,5 @@
+# Pane and scene test owners
+
+Recovered the missing `📍️PaneOverlay/🟦️.tsx` and `🌐️World3dHost/🧪️tests/🧊️scene-refs/🟦️.ts` create-only from authenticated g1-m21 receipt `20261228T092525979Z-34023-v1oid9`. Their verified SHA-256 values are respectively `aafd925e02b5c4860176584a9186513c52db8eac772a86dba01d97bec67e4068` and `85a3d4a9cf8122d7f38598101adbd4bfb643d2aa8b7997f2f2cc444c655824d0`. PaneOverlay's relative React type port exists and exports its requested names; the UI package declares the requested shared row and class utility. Scene refs has only external Three and Vitest imports. Live NodeGraph and TiledMap callers use the restored component and placement helper; six World3d tests import the restored setup.
+
+Attempted the existing BIM entry linker via `repo tools exec bun`, receipt `20261228T092605352Z-35797-bubpdn`; it remained queued behind managed capacity and was canceled without execution to avoid competing with active release and native work. No test or actual link result is claimed.

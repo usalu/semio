@@ -1,0 +1,35 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧱️graph-writer.rs	2026-12-25 00:35:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧱️graph-writer.rs	2026-12-25 00:35:00
+@@ -121,7 +121,7 @@
+         })
+     }
+ 
+-    /// 📥️ Produces the next registered InsertObject once its exact stream owner and recipient are funded.
++    /// 📥️ Produces the next registered InsertObject once its exact stream owner and recipient are funded; a byte window is never larger than the work the turn has left, because asking for more fails the whole effect.
+     pub fn advance<S: ByteReadSource>(
+         &mut self, source: &S, current: &[u8; 32], id: ObjRef, recipient: &mut Option<PdfMutation>,
+         effect: &mut RetainedAllocationEffect<'_>,
+@@ -131,17 +131,21 @@
+             return Err(ValueError::literal(ValueRefusalKind::Canceled, "original PDF PNG graph writer is closed"));
+         }
+         if self.rows_done() || recipient.is_some() { return Ok(Default::default()); }
+-        let demand = self.demand()?;
++        let mut demand = self.demand()?;
+         if !retained_clone_grant_admits(effect.grant(), demand) {
+             return Ok(Default::default());
+         }
+         let length = if self.hashed == self.extent { (self.extent - self.ordinal * IMAGE_GRAPH_CHUNK_BYTES).min(IMAGE_GRAPH_CHUNK_BYTES) } else { 0 };
+         if self.hashed == self.extent {
+             if let Some(data) = self.pending.original_mut().and_then(Option::as_mut).filter(|data| data.len() < length && data.cold_free_slots() == 0) {
++                if data.byte_backing_work()? > effect.remaining_work_units()? { return Ok(Default::default()); }
+                 return data.reserve_byte_backing_funded(effect);
+             }
+         }
+-        if !effect.performed(demand.copy_bytes.max(1) as u64)? {
++        let window = self.hashed != self.extent || self.pending.original().and_then(Option::as_ref).is_some_and(|data| data.len() < length);
++        let work = usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX);
++        if window { demand.copy_bytes = demand.copy_bytes.min(work); }
++        if work < demand.copy_bytes.max(1) || !effect.performed(demand.copy_bytes.max(1) as u64)? {
+             return Ok(Default::default());
+         }
+         let mut scratch = [0; READ_QUANTUM];

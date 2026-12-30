@@ -1,0 +1,23 @@
+# DIN native Post lineage
+
+The real empty and cancellation laws on executable `rDFV6T` failed after decoder-quote and the first evaluation-arm step with “DIN local admission changed its original Work or retained Post.” The first arm owner is born through the StepContext Source effect. That effect creates a fresh `OriginalWorkAuthority`; the next native receiving control borrows the decoder's authority. Comparing these unrelated Work identities for equality before the pristine frame has issued any native action rejects the owner despite its same original Source dispatch.
+
+The local arm and standalone admission now follow the decoder binding only while their native frame is pristine and the exact nonempty Source dispatch agrees. A pending or settled frame still requires the exact recorded Work binding. Siblings born after a predecessor require the same nonempty Source and its settled Post, then preserve the predecessor's native Work binding in the newly born pristine owner. Subsequent consumers retain the existing exact predecessor binding and native Post proofs. Original Post cleanup still runs through the native retirement control and retains its exact effect/Work checks; no general source-only acceptance was introduced for in-flight native frames.
+
+Closed neutral fixtures cover pristine transition, foreign Source, mismatched pending Work and predecessor Post absence. SQLite verified 11 cases in `20261221T020655232Z-60219-n89k53`; Ajv validated the two schemas in `20261221T020435693Z-53596-vxpr08` and `20261221T020655194Z-60220-w43nqq`. The two Rust fixture tests and the real empty/cancellation integrations are authored but not yet compiled or executed; the coordinator owns the unified managed native rerun. No claim of an end-to-end pass is made.
+
+## Cleanup lookahead
+
+Source inspection found no direct temporary Source-effect close of an already settled reset Post: reset, arm, transfer, take and sibling Post reconciliation and close route through the native retirement control and retain the frame's exact Work/Post guard. The separate `local_clear.birth_after` is a Source-effect birth followed by inherited predecessor Work.
+
+A distinct cancellation edge is reachable after `local_arm` is born under a temporary Source effect but before its first native receive. The pristine owner still carries temporary Work; eventual native `close_post_owner` compares the native effect against that different Work. Similarly, a pristine standalone `local_admission` can be reached by cancellation before its first native call, and its retirement admission currently compares against the temporary binding. These need a genuine paid pristine-only transition or disposal path; no in-flight or settled frame should change binding.
+
+The currently authored `follow_native` changes the stored binding before a paid native effect is constructed. Its physical metadata overwrite is not separately reflected in a receipt. The sibling `birth_after` binding assignment occurs inside the already funded birth action. The coordinator was notified and the follow transition should not be considered fully verified until its physical debit is fixed and the real native tests run. No cleanup source was changed in this audit.
+
+## Paid binding transition
+
+The unreceipted provisional follow was replaced by a separate paid native Work action. On a pristine frame with the same nonempty Source but a different Work binding, it quotes one metadata slot, waits if Work or copy is insufficient, records the binding once, and returns its physical progress before starting any Post action. A repeated exact binding performs no second adoption. The original retirement path performs the same paid transition before closing a pristine unentered owner. A nonpristine frame still requires exact Work and the existing native Post guard.
+
+The coordinator carries the additional physical receipt through the typed frame result. Neutral vectors for source identity, pending frame, work/copy shortage, no duplicate adoption and predecessor Post passed SQLite (`20261221T021544064Z-85750-u5uazj`) and their closed schemas passed Ajv. The combined Rust implementation and real integration are not yet compiled or run; in particular, receipt posting through the coordinator remains an explicit verification point.
+
+The coordinated receiver now posts the binding-copy progress through the issued receiving scope, or through direct retained settlement when no scope was issued. A follow-up changed sibling birth to pass the predecessor binding directly into the funded birth rather than writing a temporary binding and overwriting it under a single-copy receipt (`20261221T021816055Z-91765-0lz1vg`). Native compilation and actual lifecycle tests remain outstanding.

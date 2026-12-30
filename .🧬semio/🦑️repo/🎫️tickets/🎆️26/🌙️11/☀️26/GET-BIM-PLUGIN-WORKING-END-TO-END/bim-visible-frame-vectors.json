@@ -1,0 +1,17 @@
+[
+  {
+    "name": "revision before pixels",
+    "pixelFrame": 3,
+    "expectedMs": 30
+  },
+  {
+    "name": "pixels in first frame",
+    "pixelFrame": 1,
+    "expectedMs": 10
+  },
+  {
+    "name": "revision without changed pixels",
+    "pixelFrame": null,
+    "expectedMs": null
+  }
+]

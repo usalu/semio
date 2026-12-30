@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+import site from "../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🀄️wfc/🌐️site/🔣️.json" with { type: "json" };
+import schema from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/🧬️schema/🔣️.json" with { type: "json" };
+import { siteShellEnvironmentV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🐚️shell-environment/🟦️.ts";
+import { siteStorageDefinesV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts";
+assert.ok(new Ajv({strict:false}).compile(schema)(site));
+const env=siteShellEnvironmentV1(site,{});
+assert.equal(env.SEMIO_SITE_STATIC_LOCAL_STORAGE,"1");
+assert.deepEqual(siteStorageDefinesV1("build",undefined,{...env,SEMIO_STATIC_SITE:"1"}),{"import.meta.env.VITE_S_DATA_DIR":'"/@browser"',"import.meta.env.VITE_S_BROWSER_STORE":'"1"'});
+assert.throws(()=>siteShellEnvironmentV1({...site,unrouted:true},{}),/unrouted/);
+console.log(JSON.stringify({variantCount:site.editors.length,oracle:"ajv",result:"passed"}));

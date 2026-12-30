@@ -37,3 +37,24 @@ fn canonical_image_hash_matches_the_independent_neutral_digest_per_byte_grant() 
         assert_eq!(child.capacity(),RASTER_IMAGE_CHILD_ID_BYTES);
     }
 }
+
+#[test]
+fn checkpointed_child_keeps_independent_digest_and_cancels_within_bytes() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let image: SemioImageSnapshot = semio_framework_pack_json::from_json_str(&fixture["image"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let original = semio_s_artifact_raster_raster_model::image_content_child_handle("fixture", &image);
+    let checked = semio_s_artifact_raster_raster_model::image_content_child_handle_with("fixture", &image, &mut || Ok::<(), ()>(())).unwrap();
+    assert_eq!(checked.child_id, original.child_id);
+    assert_eq!(checked.child_id, format!("raster-asset-{}", fixture["digest"].as_str().unwrap()));
+    assert_eq!(checked.target.artifact_id, original.target.artifact_id);
+    let image = semio_image_from_rgba8(256, 256, vec![17; 256 * 256 * 4]);
+    let mut calls = 0;
+    let result = semio_s_artifact_raster_raster_model::image_content_child_handle_with("large", &image, &mut || { calls += 1; if calls == 2 { Err("cancel") } else { Ok(()) } });
+    assert!(matches!(result, Err("cancel")));
+    assert_eq!(calls, 2);
+    let original = semio_s_artifact_raster_raster_model::image_content_child_handle("large", &image);
+    let mut turns = 0;
+    let checked = semio_s_artifact_raster_raster_model::image_content_child_handle_with("large", &image, &mut || { turns += 1; Ok::<(), ()>(()) }).unwrap();
+    assert!(turns > 2);
+    assert_eq!(checked.child_id, original.child_id);
+}

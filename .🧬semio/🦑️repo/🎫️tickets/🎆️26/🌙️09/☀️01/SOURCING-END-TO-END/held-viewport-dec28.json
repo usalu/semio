@@ -1,0 +1,22 @@
+{
+  "events": [
+    {
+      "type": "pointerdown",
+      "x": 23,
+      "y": 19,
+      "shift": true
+    },
+    {
+      "type": "pointermove",
+      "x": 61,
+      "y": 33,
+      "shift": true
+    },
+    {
+      "type": "pointerup",
+      "x": 79,
+      "y": 43,
+      "shift": false
+    }
+  ]
+}

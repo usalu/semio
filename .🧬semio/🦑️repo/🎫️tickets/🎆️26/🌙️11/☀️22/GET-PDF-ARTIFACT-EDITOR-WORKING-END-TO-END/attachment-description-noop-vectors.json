@@ -1,0 +1,58 @@
+[
+  [
+    "empty absent",
+    null,
+    "",
+    false,
+    null
+  ],
+  [
+    "same exact",
+    "Size é",
+    "Size é",
+    false,
+    "Size é"
+  ],
+  [
+    "no Unicode normalization",
+    "é",
+    "é",
+    true,
+    "é"
+  ],
+  [
+    "case changed",
+    "A",
+    "a",
+    true,
+    "a"
+  ],
+  [
+    "controlled whitespace",
+    " ",
+    " ",
+    false,
+    " "
+  ],
+  [
+    "clear nonempty",
+    "saved",
+    "",
+    true,
+    null
+  ],
+  [
+    "normalize present empty",
+    "",
+    "",
+    true,
+    null
+  ],
+  [
+    "set from absent",
+    null,
+    "text",
+    true,
+    "text"
+  ]
+]

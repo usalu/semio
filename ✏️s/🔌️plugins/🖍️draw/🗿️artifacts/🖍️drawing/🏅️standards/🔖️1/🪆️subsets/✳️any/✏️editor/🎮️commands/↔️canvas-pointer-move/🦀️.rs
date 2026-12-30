@@ -4,7 +4,7 @@
 //! a freehand stroke consumes every sample of its batch at once;
 //! hover, shape and draft cursor projections consume the newest position.
 
-use crate::{canvas_point_to_world, DrawingSession};
+use crate::{canvas_point_to_world, freehand_world_pair, DrawingSession};
 use semio_plugin::{NoConfig, NoConfigMutation};
 use semio_s_artifact_draw_drawing_mutations::DrawingMutation;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
@@ -32,6 +32,12 @@ pub struct CanvasPointerMove {
     /// 🧵️ Every pointer sample of this batch, oldest first; an empty batch uses the current x/y.
     #[value(default)]
     pub samples: Vec<[f64; 2]>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub world_x: Option<f64>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub world_y: Option<f64>,
+    #[value(default)]
+    pub world_samples: Vec<[f64; 2]>,
     /// 🖊️ Pen pressure of the newest sample; absent for every other pointer.
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub pressure: Option<f64>,
@@ -51,6 +57,23 @@ impl CanvasPointerMove {
         }
     }
 
+    /// 🌍️ Resolves a complete captured freehand batch in sample order.
+    pub fn freehand_samples(&self, viewport: &store::Viewport2d) -> Result<Vec<[f64; 2]>, Fault> {
+        let count = self.samples.len().max(1);
+        let fallback = canvas_point_to_world(viewport, self.x, self.y, self.width, self.height);
+        let last = freehand_world_pair(self.world_x, self.world_y, fallback)?;
+        if self.world_samples.is_empty() && self.world_x.is_none() && self.world_y.is_none() {
+            return Ok(self.samples_or_last().into_iter().map(|[x, y]| canvas_point_to_world(viewport, x, y, self.width, self.height).into()).collect());
+        }
+        if self.samples.is_empty() && self.world_samples.is_empty() && self.world_x.is_some() && self.world_y.is_some() {
+            return Ok(vec![[last.0, last.1]]);
+        }
+        if self.world_x.is_none() || self.world_y.is_none() || self.world_samples.len() != count || self.world_samples.last() != Some(&[last.0, last.1]) || self.world_samples.iter().flatten().any(|value| !value.is_finite()) {
+            return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.gesture.invalid-world"), "freehand world samples must match the captured samples"));
+        }
+        Ok(self.world_samples.clone())
+    }
+
     /// 🧵️ The newest sample of the batch, or the current x/y.
     pub fn last_sample(&self) -> [f64; 2] {
         self.samples.last().copied().unwrap_or([self.x, self.y])
@@ -68,13 +91,12 @@ pub fn handle(payload: &CanvasPointerMove, _doc: &ArtifactView<'_, DrawingSnapsh
     session.snapping.view = Some([payload.width, payload.height]);
     session.translating = payload.space;
     if session.tool.matches("sketching") {
-        let samples = payload.samples_or_last().into_iter().map(|[x, y]| canvas_point_to_world(&session.window_config.viewport, x, y, payload.width, payload.height).into()).collect();
+        let samples = payload.freehand_samples(&session.window_config.viewport)?;
         return session.sketch(samples);
     }
     if session.tool.matches("painting") {
-        let samples = payload.samples_or_last().into_iter().enumerate().map(|(index, [x, y])| {
-            let (world_x, world_y) = canvas_point_to_world(&session.window_config.viewport, x, y, payload.width, payload.height);
-            ([world_x, world_y], payload.pressures.get(index).copied().or(payload.pressure))
+        let samples = payload.freehand_samples(&session.window_config.viewport)?.into_iter().enumerate().map(|(index, world)| {
+            (world, payload.pressures.get(index).copied().or(payload.pressure))
         }).collect();
         return session.paint(samples);
     }

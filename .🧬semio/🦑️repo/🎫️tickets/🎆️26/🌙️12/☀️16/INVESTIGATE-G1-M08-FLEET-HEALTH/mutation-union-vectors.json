@@ -1,0 +1,6 @@
+[
+  {"id":"https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-zone-occupancy-profile/schema.json","accepted":true},
+  {"id":"https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-zone-facade-daylight/schema.json","accepted":true},
+  {"id":"https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-zone-lighting-room-index/schema.json","accepted":true},
+  {"id":"https://example.invalid/unregistered","accepted":false}
+]

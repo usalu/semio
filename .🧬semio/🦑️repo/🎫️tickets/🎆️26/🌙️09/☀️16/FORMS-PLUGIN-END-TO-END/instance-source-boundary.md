@@ -1,0 +1,13 @@
+# Instance crate source-boundary investigation
+
+The observed rustc admission failure reported 268,113 bytes against 262,144, a 5,969-byte excess. The root-read allowance was only the residual crate budget, not an independent root-read cap. A simple scan of explicit path attributes is not canonical and counted 259,604 bytes including test modules; it cannot reproduce the actual production configuration. The coordinator is running the canonical closure with target cfg for live and frozen source.
+
+If a source reduction is still required, one candidate is the standalone 8,087-byte artifact schema description module currently in instance/🔌️plugin-app-impl/📐️description, and its neutral fixture tests. It can be moved without algorithm changes into the existing instance/📄️docs owner, replacing the private local module with a re-export import. The receiving crate already references semio-framework, semio-framework-value and semio-os-kernel; it additionally needs direct pack-json and schema-registry dependencies and a test-only instance-members dependency. A preliminary noncanonical explicit-path inventory of the receiving crate is 150,719 bytes; its exact target-cfg boundary and dependency graph must be checked before doing the move. No product files were changed during this investigation.
+
+## Test ownership reduction
+
+Canonical target closure run 20261229T145128639Z-91103-fvysc1 measured frozen production at 268,113 bytes and live production at 254,058; the latter had already been reduced by another source owner. Live test plus artifact-app-testing measured 262,681, exceeding the 262,144 boundary by 537 bytes.
+
+The existing fixture-driven address law tested only member_address_v1 and split_mutation_address_v1, both exported by instance-members. The same test and original two-row neutral fixture are now mounted under instance-members cfg(test); the app description retains its own other tests and no production implementation, dependency or lockfile changed.
+
+Canonical source-closure script instance-test-boundary.ts run 20261229T145520817Z-98257-p6otcv measured host and wasm cfg with test and artifact-app-testing: instance-app 261,693 bytes / 262,144, 17 files, 3,334 active lines; instance-members 88,187 bytes / 262,144, 10 files, 1,009 active lines. The moved test and its original fixture are both in the members closure. The app has only 451 bytes of margin. These cfg sets are the repo limits sets, not fresh rustc --print cfg; the source closure establishes discovery and fixture inclusion, not Rust compilation or test execution. An attempted rustfmt parse was cancelled while waiting for capacity (run 20261229T145530380Z-98512-zc0gf8, exit 130); no build was started.

@@ -1,0 +1,63 @@
+[
+  {
+    "change": "valid"
+  },
+  {
+    "change": "snapshot",
+    "error": "Managed checkout digest mismatch"
+  },
+  {
+    "change": "inactive",
+    "error": "expected generation"
+  },
+  {
+    "change": "physical-lock",
+    "error": "pinned Cargo lock disagree"
+  },
+  {
+    "change": "recorded-lock",
+    "error": "pinned Cargo lock disagree"
+  },
+  {
+    "change": "digest",
+    "error": "Raw component SHA-256 mismatch"
+  },
+  {
+    "change": "header",
+    "error": "not a WebAssembly component"
+  },
+  {
+    "change": "profile",
+    "error": "not the selected WASI release"
+  },
+  {
+    "change": "target",
+    "error": "component receipt"
+  },
+  {
+    "change": "generation",
+    "error": "Model generation digest mismatch"
+  },
+  {
+    "change": "plugin",
+    "error": "not the selected WASI release"
+  },
+  {
+    "change": "package",
+    "error": "not the selected WASI release"
+  },
+  {
+    "change": "valid",
+    "custody": "export"
+  },
+  {
+    "change": "digest",
+    "custody": "export",
+    "error": "Raw component SHA-256 mismatch"
+  },
+  {
+    "change": "historic-head",
+    "custody": "export",
+    "error": "Exported model head must select only the exported generation"
+  }
+]

@@ -8,7 +8,9 @@
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
   "thermalBridgeCorrection": null,
+  "airTreatmentEvidence": null,
   "automationClass": null,
+  "constructionState": null,
   "zones": null,
   "elements": null,
   "heating": null,
@@ -17,33 +19,32 @@
   "cooling": null,
   "lighting": null,
   "renewables": {
-    "pvAreaM2": 19.8,
-    "pvEfficiency": null,
-    "solarThermalKwhA": null,
     "pvMonthly": {
       "value": {
         "meanPeakPowerKw": 5.75,
         "performanceFactor": 0.82,
         "planeIrradiationKwhM2": [
-          21,
+          21.0,
           35.25,
-          76,
-          108,
+          76.0,
+          108.0,
           140.5,
-          145,
-          151,
-          134,
-          95,
+          145.0,
+          151.0,
+          134.0,
+          95.0,
           58.5,
-          31,
-          16
+          31.0,
+          16.0
         ],
         "operatingMode": "siteUse"
       }
     },
+    "heatLedCogeneration": null,
     "windProduction": null,
-    "heatLedCogeneration": null
+    "pvAreaM2": 19.8,
+    "pvEfficiency": null,
+    "solarThermalKwhA": null
   },
-  "climate": null,
-  "airTreatmentEvidence": null
+  "climate": null
 }

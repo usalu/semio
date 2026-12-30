@@ -1,0 +1,3 @@
+# Host-port erasable constructors
+
+The strict scoped TypeScript run `20261230T061133502Z-70945-ssh606` reported parameter properties in `🔌️host-ports/📦️model-cache/🟦️.ts` and `🔌️host-ports/🔪️solid-cut/🟦️.ts`. These constructors now declare readonly fields explicitly and assign them in their bodies. An isolated strict, `erasableSyntaxOnly` TypeScript check of both source files passed in run `20261230T061240559Z-87562-cdgv8i`; this does not cover the wider project. The cache suite passed 6/6 in `20261230T061240560Z-87561-xpn317`. A direct closed-tetrahedron `solidFaces`/`subtractSolid` self-subtraction smoke passed in `20261230T061256105Z-91615-yqf76l`; it is not an end-to-end icon cutter test.

@@ -1,0 +1,23 @@
+[
+  {
+    "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx",
+    "stage": "host",
+    "source": "object",
+    "before": "64e6fae6c88eb729fc376b8eb9c04ccf165cdc42d46291c439cdbf03c802132a",
+    "after": "eca25959806a5638c4983a2ed5ba53c34487304e15ddee273a3a123ca123a14a"
+  },
+  {
+    "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/📦️model-cache/🟦️.ts",
+    "stage": "host",
+    "source": "object",
+    "before": null,
+    "after": "746aa92069508a09c8eee44e3160289f1224c954bbe9cf33d33b68e6ae2941db"
+  },
+  {
+    "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/📦️model-cache/🧊️estimate/🟦️.ts",
+    "stage": "host",
+    "source": "object",
+    "before": null,
+    "after": "40cbf0411a34a88ed2b6a178d28257f6353fa5d5c101e80600d1bf8c8c2ab1cd"
+  }
+]

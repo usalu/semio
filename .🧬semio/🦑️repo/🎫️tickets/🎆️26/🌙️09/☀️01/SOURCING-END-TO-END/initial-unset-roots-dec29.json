@@ -1,0 +1,587 @@
+[
+  {
+    "fields": [
+      {
+        "name": "length",
+        "default": false
+      },
+      {
+        "name": "width",
+        "default": true
+      },
+      {
+        "name": "height",
+        "default": false
+      }
+    ],
+    "givens": [
+      "height"
+    ],
+    "roots": [
+      [
+        "length",
+        "length"
+      ]
+    ]
+  },
+  {
+    "fields": [
+      {
+        "name": "a",
+        "default": false
+      },
+      {
+        "name": "ab",
+        "default": false
+      },
+      {
+        "name": "ä",
+        "default": false
+      }
+    ],
+    "givens": [
+      "a",
+      "ä"
+    ],
+    "roots": [
+      [
+        "ab",
+        "ab"
+      ]
+    ]
+  },
+  {
+    "fields": [],
+    "givens": [],
+    "roots": []
+  },
+  {
+    "fields": [
+      {
+        "name": "f0",
+        "default": true
+      },
+      {
+        "name": "f1",
+        "default": true
+      },
+      {
+        "name": "f2",
+        "default": true
+      },
+      {
+        "name": "f3",
+        "default": true
+      },
+      {
+        "name": "f4",
+        "default": true
+      },
+      {
+        "name": "f5",
+        "default": true
+      },
+      {
+        "name": "f6",
+        "default": true
+      },
+      {
+        "name": "f7",
+        "default": true
+      },
+      {
+        "name": "f8",
+        "default": true
+      },
+      {
+        "name": "f9",
+        "default": true
+      },
+      {
+        "name": "f10",
+        "default": true
+      },
+      {
+        "name": "f11",
+        "default": true
+      },
+      {
+        "name": "f12",
+        "default": true
+      },
+      {
+        "name": "f13",
+        "default": true
+      },
+      {
+        "name": "f14",
+        "default": true
+      },
+      {
+        "name": "f15",
+        "default": true
+      },
+      {
+        "name": "f16",
+        "default": true
+      },
+      {
+        "name": "f17",
+        "default": true
+      },
+      {
+        "name": "f18",
+        "default": true
+      },
+      {
+        "name": "f19",
+        "default": true
+      },
+      {
+        "name": "f20",
+        "default": true
+      },
+      {
+        "name": "f21",
+        "default": true
+      },
+      {
+        "name": "f22",
+        "default": true
+      },
+      {
+        "name": "f23",
+        "default": true
+      },
+      {
+        "name": "f24",
+        "default": true
+      },
+      {
+        "name": "f25",
+        "default": true
+      },
+      {
+        "name": "f26",
+        "default": true
+      },
+      {
+        "name": "f27",
+        "default": true
+      },
+      {
+        "name": "f28",
+        "default": true
+      },
+      {
+        "name": "f29",
+        "default": true
+      },
+      {
+        "name": "f30",
+        "default": true
+      },
+      {
+        "name": "f31",
+        "default": true
+      },
+      {
+        "name": "f32",
+        "default": true
+      },
+      {
+        "name": "f33",
+        "default": true
+      },
+      {
+        "name": "f34",
+        "default": true
+      },
+      {
+        "name": "f35",
+        "default": true
+      },
+      {
+        "name": "f36",
+        "default": true
+      },
+      {
+        "name": "f37",
+        "default": true
+      },
+      {
+        "name": "f38",
+        "default": true
+      },
+      {
+        "name": "f39",
+        "default": true
+      },
+      {
+        "name": "f40",
+        "default": true
+      },
+      {
+        "name": "f41",
+        "default": true
+      },
+      {
+        "name": "f42",
+        "default": true
+      },
+      {
+        "name": "f43",
+        "default": true
+      },
+      {
+        "name": "f44",
+        "default": true
+      },
+      {
+        "name": "f45",
+        "default": true
+      },
+      {
+        "name": "f46",
+        "default": true
+      },
+      {
+        "name": "f47",
+        "default": true
+      },
+      {
+        "name": "f48",
+        "default": true
+      },
+      {
+        "name": "f49",
+        "default": true
+      },
+      {
+        "name": "f50",
+        "default": true
+      },
+      {
+        "name": "f51",
+        "default": true
+      },
+      {
+        "name": "f52",
+        "default": true
+      },
+      {
+        "name": "f53",
+        "default": true
+      },
+      {
+        "name": "f54",
+        "default": true
+      },
+      {
+        "name": "f55",
+        "default": true
+      },
+      {
+        "name": "f56",
+        "default": true
+      },
+      {
+        "name": "f57",
+        "default": true
+      },
+      {
+        "name": "f58",
+        "default": true
+      },
+      {
+        "name": "f59",
+        "default": true
+      },
+      {
+        "name": "f60",
+        "default": true
+      },
+      {
+        "name": "f61",
+        "default": true
+      },
+      {
+        "name": "f62",
+        "default": true
+      },
+      {
+        "name": "f63",
+        "default": false
+      },
+      {
+        "name": "f64",
+        "default": false
+      },
+      {
+        "name": "f65",
+        "default": true
+      },
+      {
+        "name": "f66",
+        "default": true
+      },
+      {
+        "name": "f67",
+        "default": true
+      },
+      {
+        "name": "f68",
+        "default": true
+      },
+      {
+        "name": "f69",
+        "default": true
+      },
+      {
+        "name": "f70",
+        "default": true
+      },
+      {
+        "name": "f71",
+        "default": true
+      },
+      {
+        "name": "f72",
+        "default": true
+      },
+      {
+        "name": "f73",
+        "default": true
+      },
+      {
+        "name": "f74",
+        "default": true
+      },
+      {
+        "name": "f75",
+        "default": true
+      },
+      {
+        "name": "f76",
+        "default": true
+      },
+      {
+        "name": "f77",
+        "default": true
+      },
+      {
+        "name": "f78",
+        "default": true
+      },
+      {
+        "name": "f79",
+        "default": true
+      },
+      {
+        "name": "f80",
+        "default": true
+      },
+      {
+        "name": "f81",
+        "default": true
+      },
+      {
+        "name": "f82",
+        "default": true
+      },
+      {
+        "name": "f83",
+        "default": true
+      },
+      {
+        "name": "f84",
+        "default": true
+      },
+      {
+        "name": "f85",
+        "default": true
+      },
+      {
+        "name": "f86",
+        "default": true
+      },
+      {
+        "name": "f87",
+        "default": true
+      },
+      {
+        "name": "f88",
+        "default": true
+      },
+      {
+        "name": "f89",
+        "default": true
+      },
+      {
+        "name": "f90",
+        "default": true
+      },
+      {
+        "name": "f91",
+        "default": true
+      },
+      {
+        "name": "f92",
+        "default": true
+      },
+      {
+        "name": "f93",
+        "default": true
+      },
+      {
+        "name": "f94",
+        "default": true
+      },
+      {
+        "name": "f95",
+        "default": true
+      },
+      {
+        "name": "f96",
+        "default": true
+      },
+      {
+        "name": "f97",
+        "default": true
+      },
+      {
+        "name": "f98",
+        "default": true
+      },
+      {
+        "name": "f99",
+        "default": true
+      },
+      {
+        "name": "f100",
+        "default": true
+      },
+      {
+        "name": "f101",
+        "default": true
+      },
+      {
+        "name": "f102",
+        "default": true
+      },
+      {
+        "name": "f103",
+        "default": true
+      },
+      {
+        "name": "f104",
+        "default": true
+      },
+      {
+        "name": "f105",
+        "default": true
+      },
+      {
+        "name": "f106",
+        "default": true
+      },
+      {
+        "name": "f107",
+        "default": true
+      },
+      {
+        "name": "f108",
+        "default": true
+      },
+      {
+        "name": "f109",
+        "default": true
+      },
+      {
+        "name": "f110",
+        "default": true
+      },
+      {
+        "name": "f111",
+        "default": true
+      },
+      {
+        "name": "f112",
+        "default": true
+      },
+      {
+        "name": "f113",
+        "default": true
+      },
+      {
+        "name": "f114",
+        "default": true
+      },
+      {
+        "name": "f115",
+        "default": true
+      },
+      {
+        "name": "f116",
+        "default": true
+      },
+      {
+        "name": "f117",
+        "default": true
+      },
+      {
+        "name": "f118",
+        "default": true
+      },
+      {
+        "name": "f119",
+        "default": true
+      },
+      {
+        "name": "f120",
+        "default": true
+      },
+      {
+        "name": "f121",
+        "default": true
+      },
+      {
+        "name": "f122",
+        "default": true
+      },
+      {
+        "name": "f123",
+        "default": true
+      },
+      {
+        "name": "f124",
+        "default": true
+      },
+      {
+        "name": "f125",
+        "default": true
+      },
+      {
+        "name": "f126",
+        "default": true
+      },
+      {
+        "name": "f127",
+        "default": false
+      }
+    ],
+    "givens": [
+      "f64"
+    ],
+    "roots": [
+      [
+        "f63",
+        "f63"
+      ],
+      [
+        "f127",
+        "f127"
+      ]
+    ]
+  }
+]

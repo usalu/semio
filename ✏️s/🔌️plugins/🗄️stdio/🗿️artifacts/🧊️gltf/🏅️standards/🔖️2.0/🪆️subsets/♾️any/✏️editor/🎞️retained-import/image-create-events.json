@@ -1,0 +1,28 @@
+{
+  "source": {
+    "image": 0,
+    "buffer": 0,
+    "view": 0,
+    "bytes": [
+      137,
+      80,
+      78,
+      71,
+      13,
+      10,
+      26,
+      10
+    ],
+    "name": "A 🖼️ image",
+    "mime": "image/png"
+  },
+  "order": [
+    "createBuffer",
+    "createBufferView",
+    "changeImage"
+  ],
+  "extent": {
+    "offset": 0,
+    "length": 8
+  }
+}

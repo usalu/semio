@@ -1,0 +1,244 @@
+{
+  "cases": [
+    {
+      "name": "running hides prior report and updates paid progress",
+      "events": [
+        {
+          "type": "begin",
+          "id": "a",
+          "generation": 1
+        },
+        {
+          "type": "progress",
+          "id": "a",
+          "generation": 1,
+          "units": 3
+        }
+      ],
+      "expect": {
+        "state": "working",
+        "id": "a",
+        "generation": 1,
+        "units": 3,
+        "report": null
+      }
+    },
+    {
+      "name": "complete shows current report",
+      "events": [
+        {
+          "type": "begin",
+          "id": "a",
+          "generation": 1
+        },
+        {
+          "type": "complete",
+          "id": "a",
+          "generation": 1,
+          "report": "new"
+        }
+      ],
+      "expect": {
+        "state": "ready",
+        "id": null,
+        "generation": null,
+        "units": 0,
+        "report": "new"
+      }
+    },
+    {
+      "name": "clear fences late effect",
+      "events": [
+        {
+          "type": "begin",
+          "id": "a",
+          "generation": 1
+        },
+        {
+          "type": "clear"
+        },
+        {
+          "type": "complete",
+          "id": "a",
+          "generation": 1,
+          "report": "stale"
+        }
+      ],
+      "expect": {
+        "state": "empty",
+        "id": null,
+        "generation": null,
+        "units": 0,
+        "report": null
+      }
+    },
+    {
+      "name": "replacement fences old generation",
+      "events": [
+        {
+          "type": "begin",
+          "id": "a",
+          "generation": 1
+        },
+        {
+          "type": "begin",
+          "id": "b",
+          "generation": 2
+        },
+        {
+          "type": "complete",
+          "id": "a",
+          "generation": 1,
+          "report": "stale"
+        },
+        {
+          "type": "complete",
+          "id": "b",
+          "generation": 2,
+          "report": "new"
+        }
+      ],
+      "expect": {
+        "state": "ready",
+        "id": null,
+        "generation": null,
+        "units": 0,
+        "report": "new"
+      }
+    },
+    {
+      "name": "cancel suppresses raced completion",
+      "events": [
+        {
+          "type": "begin",
+          "id": "a",
+          "generation": 1
+        },
+        {
+          "type": "cancel",
+          "id": "a",
+          "generation": 1
+        },
+        {
+          "type": "complete",
+          "id": "a",
+          "generation": 1,
+          "report": "stale"
+        },
+        {
+          "type": "cancelled",
+          "id": "a",
+          "generation": 1
+        }
+      ],
+      "expect": {
+        "state": "empty",
+        "id": null,
+        "generation": null,
+        "units": 0,
+        "report": null
+      }
+    },
+    {
+      "name": "wrong generation cannot change or cancel",
+      "events": [
+        {
+          "type": "begin",
+          "id": "a",
+          "generation": 3
+        },
+        {
+          "type": "progress",
+          "id": "a",
+          "generation": 2,
+          "units": 40
+        },
+        {
+          "type": "cancel",
+          "id": "a",
+          "generation": 2
+        }
+      ],
+      "expect": {
+        "state": "working",
+        "id": "a",
+        "generation": 3,
+        "units": 0,
+        "report": null
+      }
+    },
+    {
+      "name": "late progress cannot regress",
+      "events": [
+        {
+          "type": "begin",
+          "id": "a",
+          "generation": 1
+        },
+        {
+          "type": "progress",
+          "id": "a",
+          "generation": 1,
+          "units": 9
+        },
+        {
+          "type": "progress",
+          "id": "a",
+          "generation": 1,
+          "units": 4
+        }
+      ],
+      "expect": {
+        "state": "working",
+        "id": "a",
+        "generation": 1,
+        "units": 9,
+        "report": null
+      }
+    },
+    {
+      "name": "cancel preserves previous completed comparison",
+      "events": [
+        {
+          "type": "begin",
+          "id": "a",
+          "generation": 1
+        },
+        {
+          "type": "complete",
+          "id": "a",
+          "generation": 1,
+          "report": "prior"
+        },
+        {
+          "type": "begin",
+          "id": "b",
+          "generation": 2
+        },
+        {
+          "type": "cancel",
+          "id": "b",
+          "generation": 2
+        },
+        {
+          "type": "cancelled",
+          "id": "b",
+          "generation": 2
+        },
+        {
+          "type": "complete",
+          "id": "b",
+          "generation": 2,
+          "report": "stale"
+        }
+      ],
+      "expect": {
+        "state": "ready",
+        "id": null,
+        "generation": null,
+        "units": 0,
+        "report": "prior"
+      }
+    }
+  ]
+}

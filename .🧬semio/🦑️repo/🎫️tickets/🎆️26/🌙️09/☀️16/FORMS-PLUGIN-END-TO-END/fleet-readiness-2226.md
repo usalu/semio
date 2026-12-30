@@ -1,0 +1,3 @@
+# Fleet readiness recheck
+
+Read-only `fleet why-not-ready` reports g1-m14 still in dependencies stage 3/7, failing to compile `semio-framework-repo-cache-custody` (lib). Host telemetry showed 6530 MB available memory and 59.2 GB disk free but execution worker absent. g1-m21, g1-m07 and g1-m17 are stage-held. g1-m16 is degraded in native stage: dependency image needs 27890 MiB while the host had 19040 MiB available when assessed. g1-m18 is degraded in native stage after frozen release Cargo preflight exit 101 (reference `8c2e9220`); its earlier graph backing publication also lacked headroom. No worker was established as exact-ready for the requested native work. No dispatch or remote mutation was performed.

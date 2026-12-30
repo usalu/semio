@@ -1,0 +1,149 @@
+{
+  "current": "20261229T130736985Z-97481-zl0daq",
+  "cancel": "20261229T134019113Z-98476-49qtpi",
+  "editor": "20261229T134426366Z-8246-c7xoof",
+  "wrong": "20261229T125025267Z-82546-7ylojh",
+  "lock": "20261229T132608717Z-52387-a3ynvm",
+  "otherLock": "20261229T143244667Z-8062-qsxpwm",
+  "preparationCases": [
+    {
+      "name": "all preparatory stages published",
+      "accepted": true,
+      "report": {
+        "version": 1,
+        "status": "landed",
+        "landed": [
+          "mm",
+          "nn",
+          "mp",
+          "r",
+          "ne"
+        ],
+        "left": [],
+        "results": [
+          {
+            "id": "mm",
+            "status": "landed"
+          },
+          {
+            "id": "nn",
+            "status": "landed"
+          },
+          {
+            "id": "mp",
+            "status": "landed"
+          },
+          {
+            "id": "r",
+            "status": "landed"
+          },
+          {
+            "id": "ne",
+            "status": "landed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "exporter omitted",
+      "accepted": false,
+      "report": {
+        "version": 1,
+        "status": "landed",
+        "landed": [
+          "mm",
+          "nn",
+          "mp",
+          "r"
+        ],
+        "left": [
+          {
+            "id": "ne"
+          }
+        ],
+        "results": [
+          {
+            "id": "mm",
+            "status": "landed"
+          },
+          {
+            "id": "nn",
+            "status": "landed"
+          },
+          {
+            "id": "mp",
+            "status": "landed"
+          },
+          {
+            "id": "r",
+            "status": "landed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accessibility remains unpublished",
+      "accepted": false,
+      "report": {
+        "version": 1,
+        "status": "landed",
+        "landed": [
+          "mm",
+          "nn",
+          "mp",
+          "r",
+          "ne"
+        ],
+        "left": [],
+        "results": [
+          {
+            "id": "mm",
+            "status": "landed"
+          },
+          {
+            "id": "nn",
+            "status": "landed",
+            "unpublished": [
+              "file"
+            ]
+          },
+          {
+            "id": "mp",
+            "status": "landed"
+          },
+          {
+            "id": "r",
+            "status": "landed"
+          },
+          {
+            "id": "ne",
+            "status": "landed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "only transport stages published",
+      "accepted": false,
+      "report": {
+        "version": 1,
+        "status": "landed",
+        "landed": [
+          "mp",
+          "r"
+        ],
+        "left": [],
+        "results": [
+          {
+            "id": "mp",
+            "status": "landed"
+          },
+          {
+            "id": "r",
+            "status": "landed"
+          }
+        ]
+      }
+    }
+  ]
+}

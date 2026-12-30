@@ -1,0 +1,148 @@
+{
+  "asset": "draw.js",
+  "payload": "export const notebook = 1;",
+  "conditions": [
+    {
+      "operation": "install",
+      "fault": "first tab refuses messages",
+      "notices": [
+        "semio.progress"
+      ],
+      "retained": 1,
+      "updates": 0
+    },
+    {
+      "operation": "install",
+      "fault": "client enumeration unavailable",
+      "notices": [],
+      "retained": 1,
+      "updates": 0
+    },
+    {
+      "operation": "refill",
+      "fault": "first tab refuses messages",
+      "notices": [
+        "semio.rest-started",
+        "semio.rest-progress",
+        "semio.ready"
+      ],
+      "retained": 1,
+      "updates": 0
+    },
+    {
+      "operation": "stale",
+      "fault": "first tab refuses messages",
+      "notices": [
+        "semio.cache-miss",
+        "semio.stale"
+      ],
+      "retained": 0,
+      "updates": 1
+    },
+    {
+      "operation": "update",
+      "fault": "first tab refuses messages",
+      "notices": [
+        "semio.prepare",
+        "semio.update-refused"
+      ],
+      "retained": 0,
+      "updates": 0
+    },
+    {
+      "operation": "asset",
+      "fault": "client enumeration paused",
+      "notices": [
+        "semio.cache-miss"
+      ],
+      "retained": 1,
+      "updates": 0
+    },
+    {
+      "operation": "stale",
+      "fault": "client enumeration paused",
+      "notices": [
+        "semio.cache-miss",
+        "semio.stale"
+      ],
+      "retained": 0,
+      "updates": 1
+    },
+    {
+      "operation": "install",
+      "fault": "client enumeration stuck",
+      "notices": [],
+      "retained": 1,
+      "updates": 0
+    },
+    {
+      "operation": "install",
+      "fault": "client enumeration paused",
+      "notices": [
+        "semio.progress"
+      ],
+      "retained": 1,
+      "updates": 0
+    },
+    {
+      "operation": "install",
+      "fault": "client enumeration paused after verification",
+      "cancel": true,
+      "notices": [],
+      "retained": 1,
+      "updates": 0
+    },
+    {
+      "operation": "refill",
+      "fault": "client enumeration unavailable",
+      "requester": "current",
+      "notices": [
+        "semio.rest-started",
+        "semio.rest-progress",
+        "semio.ready"
+      ],
+      "retained": 1,
+      "updates": 0
+    },
+    {
+      "operation": "refill",
+      "fault": "client enumeration unavailable",
+      "requester": "outside",
+      "notices": [],
+      "retained": 1,
+      "updates": 0
+    },
+    {
+      "operation": "refill",
+      "fault": "client enumeration stuck",
+      "requester": "current",
+      "notices": [
+        "semio.rest-started",
+        "semio.rest-progress",
+        "semio.ready"
+      ],
+      "retained": 1,
+      "updates": 0
+    },
+    {
+      "operation": "refill",
+      "fault": "first tab refuses messages",
+      "requester": "current",
+      "notices": [
+        "semio.rest-started",
+        "semio.rest-progress",
+        "semio.ready"
+      ],
+      "retained": 1,
+      "updates": 0
+    },
+    {
+      "operation": "install",
+      "fault": "response headers held",
+      "cancel": true,
+      "notices": [],
+      "retained": 0,
+      "updates": 0
+    }
+  ]
+}

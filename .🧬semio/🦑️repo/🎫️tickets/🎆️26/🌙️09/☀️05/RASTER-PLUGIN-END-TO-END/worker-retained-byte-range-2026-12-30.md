@@ -1,0 +1,7 @@
+# Retained worker byte-range read
+
+A strict check of the browser archive worker reached two real failures in the existing retained byte-range path. The current-file query owner exposed whole-file reads only, while its worker requested a bounded range and then rechecked a specific file inside the final admitted turn. The earlier unconditional fallback to a fault was reproduced by the two existing execution laws (`20261230T005126292Z-93028-ujb7eq`).
+
+The shared document-query owner now routes full-file and bounded-range requests through the same active-operation and file-identity checks. It calls the existing authenticated byte-tree range reader only after validating the half-open interval and its caller-provided byte ceiling. The final assertion can recheck the exact file; callers relying on the no-argument identity check keep that behavior. No whole-file allocation is needed to read a small range.
+
+The actual worker suite passed all five cases, including exact range bytes, a final-turn revision change, absent authority, cancellation during storage and saturation (`20261230T005159219Z-94908-h5f7na`). SQLite independently returned `[14, 17, 19]` for the neutral bytes `[12, 14, 17, 19, 21]` and interval `[1, 4)` (`20261230T005238425Z-96890-svpaax`). The strict isolated compiler check over both archive worker entry files and their resolved dependencies then passed with zero diagnostics (`20261230T005217004Z-95832-b0cmgu`). The packed browser remains a separate release test.

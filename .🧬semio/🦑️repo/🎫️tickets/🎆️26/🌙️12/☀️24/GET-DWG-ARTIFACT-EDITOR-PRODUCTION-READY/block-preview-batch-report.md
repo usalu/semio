@@ -1,0 +1,7 @@
+# 🖼️ Block preview batch
+
+The library lazily constructs one immutable drawing lookup and one batch index for the page when a thumbnail misses its revision cache. The batch groups fallback members, sort entries and reverse layout references in one traversal. It reuses the lookup for every scene; all cache hits avoid constructing a batch. Direct block_preview retains its original path. The batch still honors direct and reverse layout references, viewport suppression, owned-first order and sort overrides. Lookup clones share an immutable map, and later scene updates replace the map rather than mutate it.
+
+The language-neutral block-preview-batch.json specifies two blocks, expected order and bounds. An independent JavaScript geometry probe verified orders [31, 42, 47] and [11] and the fixture bounds. A synthetic JavaScript 100,000-entry lookup probe measured 49.19 ms for five map builds versus 6.99 ms for one on this machine. This is not a Rust or end-to-end rendering benchmark; it isolates the index-building work removed by reuse. The probe source is block-preview-probe.cjs.
+
+Scene regressions compare batched and general SVG, fixture geometry and order, shared lookup identity, and direct/reverse layout resolution. A panel regression exercises actual revision-cache hits and compares batched previews to general previews. Focused repo test-rust requests were submitted for scene and panel tests and are still pending; no native compilation or passing test result is claimed.

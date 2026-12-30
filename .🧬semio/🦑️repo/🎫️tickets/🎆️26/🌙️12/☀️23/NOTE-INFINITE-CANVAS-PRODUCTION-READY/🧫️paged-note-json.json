@@ -1,0 +1,16 @@
+{
+  "fileName": "paged.note.json",
+  "documentTitle": "Paged JSON import",
+  "idPrefix": "paged-text-",
+  "repeatText": "München • 東京 • 🧭 ",
+  "repeatsPerBlock": 800,
+  "blockCount": 384,
+  "columns": 16,
+  "columnSpacing": 400,
+  "rowSpacing": 240,
+  "contentCheckIndices": [
+    0,
+    192,
+    383
+  ]
+}

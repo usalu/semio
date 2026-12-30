@@ -1,0 +1,351 @@
+Identify registrations by explicit id, never by function address (lost from commit 934560b5ec9, was in 31ba7e90684).
+Rust may merge or duplicate functions, so two addresses prove neither identity nor difference.
+Apply from the repository root: patch -p1 < this file. Claim the files first. Not compiled, not run.
+By hand: inference identical_to stays as today (metadata only, already address-free); identity keeps today's executable-identity test module.
+The serializer factories get their ids of 31ba7e90684 back, because OwnedSerializerFactory gains the field `id`.
+
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🦀️.rs
+@@ -102,6 +102,7 @@
+ 
+ impl std::error::Error for DocumentCodecRegistryError {}
+ 
++/// 🪪 A codec is identified by its schema, extension, native identity (type id or guest package) and snapshot capability; its reference operations are pinned by that identity, never compared by function address.
+ pub fn same_document_codec(left: &ArtifactCodec, right: &ArtifactCodec) -> bool {
+     left.schema == right.schema
+         && left.extension == right.extension
+@@ -114,7 +115,7 @@
+         && left.pack_schema_hash == right.pack_schema_hash
+         && match(left.reference.as_ref(),right.reference.as_ref()){
+             (None,None)=>true,
+-            (Some(left),Some(right))=>std::ptr::fn_addr_eq(left.compile_dsl,right.compile_dsl)&&std::ptr::fn_addr_eq(left.print_mirror,right.print_mirror)&&std::ptr::fn_addr_eq(left.edit_text_from_envelope,right.edit_text_from_envelope)&&std::ptr::fn_addr_eq(left.apply_ops_binary,right.apply_ops_binary)&&std::ptr::fn_addr_eq(left.replay_envelopes,right.replay_envelopes),
++            (Some(_),Some(_))=>true,
+             _=>false,
+         }
+ }
+@@ -335,8 +336,9 @@
+     Rejected(String),
+ }
+ 
++/// 🪪 A migration is identified by its dialect pair and fidelity, never by function address.
+ pub fn same_dialect_migration(left: &DialectMigration, right: &DialectMigration) -> bool {
+-    left.from == right.from && left.to == right.to && left.lossless == right.lossless && std::ptr::fn_addr_eq(left.migrate_pack, right.migrate_pack)
++    left.from == right.from && left.to == right.to && left.lossless == right.lossless
+ }
+ 
+ pub fn validate_dialect_migrations(registry: &BTreeMap<(semio_framework_artifact_reference::ArtifactDialect, semio_framework_artifact_reference::ArtifactDialect), DialectMigration>, migrations: &[DialectMigration]) -> Result<(), DialectMigrationRegistryError> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📥️lifted/🚪️io/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📥️lifted/🚪️io/🦀️.rs
+@@ -142,8 +142,9 @@
+ 
+ impl std::error::Error for IoRegistryRegistrationError {}
+ 
++/// 🪪 A composer is identified by the dialect it writes and the dialects it reads, never by function address.
+ pub fn same_composer_entry(left: &ComposerEntry, right: &ComposerEntry) -> bool {
+-    left.writes == right.writes && left.reads == right.reads && std::ptr::fn_addr_eq(left.compose, right.compose)
++    left.writes == right.writes && left.reads == right.reads
+ }
+ 
+ pub fn composer_entries_by_key<'entry>(entries: impl IntoIterator<Item = &'entry ComposerEntry>) -> Result<BTreeMap<IoKey, &'entry ComposerEntry>, IoRegistryRegistrationError> {
+@@ -245,12 +246,9 @@
+ 
+ //#region 🔖️ErasedRegistry
+ //#region 🔖️SubsetValidator
++/// 🪪 A subset validator is identified by its dialect and its snapshot capability, never by function address.
+ pub fn same_subset_validator_entry(left: &SubsetValidatorEntry, right: &SubsetValidatorEntry) -> bool {
+-    left.dialect == right.dialect && std::ptr::fn_addr_eq(left.validate, right.validate) && match (left.validate_snapshot, right.validate_snapshot) {
+-        (Some(left), Some(right)) => std::ptr::fn_addr_eq(left, right),
+-        (None, None) => true,
+-        _ => false,
+-    }
++    left.dialect == right.dialect && left.validate_snapshot.is_some() == right.validate_snapshot.is_some()
+ }
+ //#endregion 🔖️SubsetValidator
+ //#endregion 🔖️ErasedRegistry
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/🦀️.rs
+@@ -211,9 +211,9 @@
+ }
+ 
+ impl ArtifactSqliteSnapshotCodec {
+-    /// 🧬️ Compares the explicit schema and concrete native conversion ownership.
++    /// 🧬️ Compares the explicit schema, native type and file capabilities, never function addresses, which differ per codegen unit in optimized builds.
+     pub fn identical_to(&self, other: &Self) -> bool {
+-        self.schema == other.schema && self.snapshot_type == other.snapshot_type && std::ptr::fn_addr_eq(self.export, other.export) && std::ptr::fn_addr_eq(self.import, other.import)&&match(self.export_file,other.export_file){(Some(left),Some(right))=>std::ptr::fn_addr_eq(left,right),(None,None)=>true,_=>false}&&match(self.import_file,other.import_file){(Some(left),Some(right))=>std::ptr::fn_addr_eq(left,right),(None,None)=>true,_=>false}
++        self.schema == other.schema && self.snapshot_type == other.snapshot_type && self.export_file.is_some() == other.export_file.is_some() && self.import_file.is_some() == other.import_file.is_some()
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📤️serialization/📦️owned/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📤️serialization/📦️owned/🦀️.rs
+@@ -82,12 +82,14 @@
+ /// 🎟️ Declares constructor demand before any allocation or transfer into a job.
+ #[derive(Clone,Copy)]
+ pub struct OwnedSerializerFactory {
++ pub id:&'static str,
+  pub demand:fn(&OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>,
+  pub admit:fn(OwnedSerializerRequest,RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>,
+ }
+ 
++/// 🪪 Serializer factories are one registration when their explicit `id` is equal, never by function address.
+ pub(super) fn same_owned_serializer(left:Option<OwnedSerializerFactory>,right:Option<OwnedSerializerFactory>)->bool{
+- match(left,right){(None,None)=>true,(Some(left),Some(right))=>std::ptr::fn_addr_eq(left.demand,right.demand)&&std::ptr::fn_addr_eq(left.admit,right.admit),_=>false}
++ match(left,right){(None,None)=>true,(Some(left),Some(right))=>left.id==right.id,_=>false}
+ }
+ 
+ impl IoEntry {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🧭️io-mechanism/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🧭️io-mechanism/🦀️.rs
+@@ -135,13 +135,10 @@
+     pub run: fn(&IoPayload, &mut IoRunControl<'_, '_>) -> IoResult<IoPayload>,
+ }
+ 
++/// 🪪 Entry identity is the explicit hop (`from`, `into`, fidelity, direction), the sniff capability and the serializer id, never a function address, which differs per codegen unit in optimized builds.
+ fn same_io_entry(left: &IoEntry, right: &IoEntry) -> bool {
+-    let same_sniff = match (left.sniff, right.sniff) {
+-        (Some(a), Some(b)) => std::ptr::fn_addr_eq(a, b),
+-        (None, None) => true,
+-        _ => false,
+-    };
+-    ArtifactDialect::from(left.from) == ArtifactDialect::from(right.from) && ArtifactDialect::from(left.into) == ArtifactDialect::from(right.into) && left.fidelity == right.fidelity && left.direction == right.direction && same_sniff && std::ptr::fn_addr_eq(left.run, right.run) && same_owned_serializer(left.owned_serializer,right.owned_serializer)
++    let same_sniff = left.sniff.is_some() == right.sniff.is_some();
++    ArtifactDialect::from(left.from) == ArtifactDialect::from(right.from) && ArtifactDialect::from(left.into) == ArtifactDialect::from(right.into) && left.fidelity == right.fidelity && left.direction == right.direction && same_sniff && same_owned_serializer(left.owned_serializer,right.owned_serializer)
+ }
+ 
+ fn descriptor_of(entry: &IoEntry) -> IoEntryDescriptor {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🏠️native/🗂️origin-registry.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🏠️native/🗂️origin-registry.rs
+@@ -14,7 +14,7 @@
+ pub fn next_identity()->u64{static NEXT:AtomicU64=AtomicU64::new(1);NEXT.fetch_add(1,Ordering::Relaxed)}
+ /// 🌱️ Registers one immutable parent while its run host still retains the same runtime and compiled owner.
+ pub fn register_step(identity:u64,runtime:&Arc<GuestRuntimes>,compiled:&CompiledHandle,out:&mut Option<GuestRelayNativeOrigin>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+- if identity==0{return Err(refusal().into())}if let Some(existing)=out.as_ref(){if existing.cache_identity!=identity||existing.package_hash!=compiled.package_hash||!std::ptr::fn_addr_eq(existing.acquire,acquire as super::GuestRelayNativeCustody)||!std::ptr::fn_addr_eq(existing.resolve,resolve as super::GuestRelayNativeResolver)||!std::ptr::fn_addr_eq(existing.release,release as super::GuestRelayNativeCustody){return Err(refusal().into())}}let Ok(mut slots)=registry().try_lock()else{return Ok(false)};let found=slots.iter().position(|entry|entry.as_ref().is_some_and(|entry|entry.identity==identity&&entry.hash==compiled.package_hash));
++ if identity==0{return Err(refusal().into())}if let Some(existing)=out.as_ref(){if existing.cache_identity!=identity||existing.package_hash!=compiled.package_hash{return Err(refusal().into())}}let Ok(mut slots)=registry().try_lock()else{return Ok(false)};let found=slots.iter().position(|entry|entry.as_ref().is_some_and(|entry|entry.identity==identity&&entry.hash==compiled.package_hash));
+  if let Some(index)=found{let entry=slots[index].as_ref().unwrap();if entry.closing||!Arc::ptr_eq(&entry.runtime,runtime)||!entry.compiled.same_origin(compiled){return Err(refusal().into())}if out.is_some(){return Ok(true)}if !pay(cx,size_of::<Option<GuestRelayNativeOrigin>>(),false)?{return Ok(false)}*out=Some(origin(identity,compiled.package_hash));return Ok(true)}
+  if out.is_some(){return Err(refusal().into())}let Some(index)=slots.iter().position(Option::is_none)else{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"run origin registry is full").into())};if !pay(cx,size_of::<Entry>()+size_of::<Option<GuestRelayNativeOrigin>>(),false)?{return Ok(false)}slots[index]=Some(Entry{identity,hash:compiled.package_hash,runtime:Arc::clone(runtime),compiled:compiled.clone(),homes:0,closing:false});*out=Some(origin(identity,compiled.package_hash));Ok(true)
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🧪️tests/🔬️io-mechanism-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🧪️tests/🔬️io-mechanism-laws/🦀️.rs
+@@ -272,18 +272,41 @@
+     }
+ 
+     #[test]
++    fn composer_and_subset_validator_identity_is_the_explicit_dialect_key_never_a_function_address(){
++        use crate::{ComposeError, ComposeFuture, ComposerEntry, ErasedComposeSource, SubsetValidatorEntry, same_composer_entry, same_subset_validator_entry};
++        fn compose_a<'a>(_: &'a [ErasedComposeSource]) -> ComposeFuture<'a> { Box::pin(async { Err(ComposeError { message: "a".into(), diagnostics: Vec::new() }) }) }
++        fn compose_b<'a>(_: &'a [ErasedComposeSource]) -> ComposeFuture<'a> { Box::pin(async { Err(ComposeError { message: "b".into(), diagnostics: Vec::new() }) }) }
++        static READS: [Dialect; 1] = [B];
++        let first = ComposerEntry { writes: A, reads: &READS, compose: compose_a };
++        let twin = ComposerEntry { writes: A, reads: &READS, compose: compose_b };
++        assert!(!std::ptr::fn_addr_eq(first.compose, twin.compose), "the twin carries another function address");
++        assert!(same_composer_entry(&first, &twin), "distinct addresses with the same dialect key are one registration in every profile");
++        assert!(!same_composer_entry(&first, &ComposerEntry { writes: C, reads: &READS, compose: compose_a }), "another written dialect is another registration");
++        fn validate_a(_: &IoPayload) -> Vec<semio_framework_diagnostic::Diagnostic> { Vec::new() }
++        static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++        fn validate_b(_: &IoPayload) -> Vec<semio_framework_diagnostic::Diagnostic> { CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst); Vec::new() }
++        let validator = SubsetValidatorEntry { dialect: A, validate: validate_a, validate_snapshot: None };
++        let validator_twin = SubsetValidatorEntry { dialect: A, validate: validate_b, validate_snapshot: None };
++        assert!(!std::ptr::fn_addr_eq(validator.validate, validator_twin.validate), "the twin carries another function address");
++        assert!(same_subset_validator_entry(&validator, &validator_twin), "distinct addresses with the same dialect are one registration in every profile");
++        assert!(!same_subset_validator_entry(&validator, &SubsetValidatorEntry { dialect: C, validate: validate_a, validate_snapshot: None }));
++    }
++
++    #[test]
+     fn owned_serializer_factory_identity_is_part_of_registration(){
+         use semio_framework_value::retained_clone::{RetainedCloneBirthDemand,RetainedCloneGrant};
+         fn demand_a(_: &OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>{Ok(RetainedCloneBirthDemand{capacity_bytes:128,depth:1})}
+         fn demand_b(_: &OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>{Ok(RetainedCloneBirthDemand{capacity_bytes:129,depth:1})}
+         fn admit_a(request:OwnedSerializerRequest,_:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{Err(OwnedSerializerRefusal{error:ValueError::literal(ValueRefusalKind::UnsupportedOwner,"identity A preserves original request"),request,progress:Default::default()})}
+         fn admit_b(request:OwnedSerializerRequest,_:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{Err(OwnedSerializerRefusal{error:ValueError::literal(ValueRefusalKind::UnsupportedOwner,"identity B preserves original request"),request,progress:Default::default()})}
+-        static ORIGINAL:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{demand:demand_a,admit:admit_a})};
+-        static IDENTICAL:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{demand:demand_a,admit:admit_a})};
+-        static DIFFERENT_DEMAND:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{demand:demand_b,admit:admit_a})};
+-        static DIFFERENT_ADMISSION:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{demand:demand_a,admit:admit_b})};
++        static ORIGINAL:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{id:"law.a",demand:demand_a,admit:admit_a})};
++        static IDENTICAL:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{id:"law.a",demand:demand_a,admit:admit_a})};
++        static DIFFERENT_DEMAND:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{id:"law.b",demand:demand_b,admit:admit_a})};
++        static DIFFERENT_ADMISSION:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{id:"law.c",demand:demand_a,admit:admit_b})};
++        static TWIN:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{id:"law.a",demand:demand_b,admit:admit_b})};
+         static MISSING:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:None};
+         let expected:serde_json::Value=serde_json::from_str(include_str!("../../📤️serialization/📦️owned/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();assert_eq!(expected["cases"].as_array().unwrap().len(),21);
++        assert!(same_io_entry(&ORIGINAL,&TWIN),"distinct function addresses with the same serializer id are one registration in every profile");
+         assert!(same_io_entry(&ORIGINAL,&IDENTICAL));assert_eq!(build_proposed(&[&ORIGINAL,&IDENTICAL]).unwrap().len(),1);
+         for changed in [&DIFFERENT_DEMAND,&DIFFERENT_ADMISSION,&MISSING]{assert!(!same_io_entry(&ORIGINAL,changed));assert!(matches!(build_proposed(&[&ORIGINAL,changed]),Err(IoRegistryError::Duplicate{..})));}
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌌️bin-04/🔬️unit/📮️document-codec-replay-and-projection-gate-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌌️bin-04/🔬️unit/📮️document-codec-replay-and-projection-gate-laws/🦀️.rs
+@@ -175,6 +175,13 @@
+     register_dialect_migrations(vec![migration.clone()]).expect("batch migration registration");
+     assert_eq!(migrate_document(&from, &to, b"seed").await.expect("registered migration"), b"seed-migrated");
+ 
++    fn twin_marker(bytes: &[u8]) -> Result<Vec<u8>, String> {
++        Ok([bytes, b"-twin"].concat())
++    }
++    let twin = DialectMigration { migrate_pack: twin_marker, ..migration.clone() };
++    assert!(!std::ptr::fn_addr_eq(twin.migrate_pack, migration.migrate_pack), "the twin carries another function address");
++    assert!(same_dialect_migration(&twin, &migration), "distinct function addresses with the same dialect pair are one registration in every profile");
++    preflight_dialect_migrations(std::slice::from_ref(&twin)).await.expect("a twin with another address is idempotent");
+     let conflict = DialectMigration { lossless: false, ..migration };
+     assert!(matches!(preflight_dialect_migrations(std::slice::from_ref(&conflict)).await, Err(DialectMigrationRegistryError::Conflict { .. })), "preflight must reject a descriptor change before batch commit");
+     assert_eq!(migrate_document(&from, &to, b"seed").await.expect("first migration remains authoritative"), b"seed-migrated");
+@@ -405,3 +412,20 @@
+     assert_eq!(undone.into_snapshot().n, Some(fixture["expected"]["undo"].as_i64().unwrap() as i32));
+     close_test_store(&mut author);
+ }
++
++fn twin_replay<'a>(_: &'a [u8], _: &'a [u8], _: &'a [u8]) -> ArtifactCodecApplyFuture<'a> {
++    Box::pin(async { Err(VcsError::NothingToUndo) })
++}
++
++#[semio_framework_async_macros::async_test]
++async fn document_codec_identity_is_the_explicit_schema_and_native_identity_never_a_function_address() {
++    let first = artifact_codec::<DemoSnapshot, DemoMutation>("test.codec-twin-probe/v1");
++    let mut twin = first.clone();
++    twin.reference.as_mut().expect("reference").replay_envelopes = twin_replay;
++    assert!(!std::ptr::fn_addr_eq(first.reference().unwrap().replay_envelopes, twin.reference().unwrap().replay_envelopes), "the twin carries another function address");
++    assert!(same_document_codec(&first, &twin), "distinct function addresses with the same schema and native identity are one registration in every profile");
++    register_document_codec(first.clone()).expect("first registration");
++    register_document_codec(twin).expect("a twin with another address is idempotent");
++    let other = ArtifactCodec { extension: "other", ..first.clone() };
++    assert!(!same_document_codec(&first, &other), "a different explicit extension is a different registration");
++}
+--- a/🧰️framework/🔨️modules/🗣️dsl/🗣️idiom/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗣️dsl/🗣️idiom/🧪️tests/🔬️unit/🦀️.rs
+@@ -42,3 +42,20 @@
+     assert!((hooks.canonicalize)("not a greeting").is_err(), "a malformed idiom body must surface the idiom's own parse error");
+     assert!(idiom("never-registered-lang").is_none(), "an unregistered lang must resolve to None, never a default/error");
+ }
++
++fn twin_spec(id: &'static str, lang: &'static str, canonicalize: fn(&str) -> Result<String, TextError>) -> LanguageSpec {
++    LanguageSpec { id, extension: None, role: LanguageRole::Embedded, grammar: None, grammar_path: None, protocol: None, protocol_path: None, hooks: IdiomHooks { lang, canonicalize, classify: |_| Vec::new(), complete: |_, _| Vec::new() } }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn language_registration_identity_is_the_explicit_lang_id_never_a_function_address() {
++    let first = twin_spec("identity-law", "identity-law", |text| Ok(text.to_string()));
++    let twin = twin_spec("identity-law", "identity-law", |text| Ok(text.trim().to_string()));
++    assert!(!std::ptr::fn_addr_eq(first.hooks.canonicalize, twin.hooks.canonicalize), "the twin hooks carry distinct function addresses");
++    assert!(same_language(first, twin), "distinct addresses with the same lang id are one registration in every profile");
++    assert!(register_languages(vec![first, twin]).is_ok());
++    assert!(register_languages(vec![twin]).is_ok(), "a re-registration with another address does not conflict");
++    let other = twin_spec("identity-law", "identity-law-other", |text| Ok(text.to_string()));
++    assert!(!same_language(first, other), "a different lang id is a different registration");
++    assert!(register_languages(vec![other]).is_err());
++}
+--- a/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs
++++ b/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs
+@@ -85,7 +85,7 @@
+     Ok(OwnedSerializerAdmission { job: unsafe { Box::from_raw(pointer) }, progress })
+ }
+ /// 🏭️ Admits the native JSON producer against the original snapshot read.
+-pub const JSON_FACTORY: OwnedSerializerFactory = OwnedSerializerFactory { demand, admit };
++pub const JSON_FACTORY: OwnedSerializerFactory = OwnedSerializerFactory {id:"puzzle.2d.export.json", demand, admit };
+ 
+ #[derive(Clone, Copy, PartialEq, Eq)]
+ enum Phase {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs
+@@ -293,13 +293,13 @@
+ fn txt_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{serializer_admit(request,grant,"txt")}
+ fn json_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{serializer_admit(request,grant,"json")}
+ fn pdf_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{serializer_admit(request,grant,"pdf")}
+-pub const PNG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:png_demand,admit:png_admit};
+-pub const SVG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:svg_demand,admit:svg_admit};
+-pub const DXF_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:dxf_demand,admit:dxf_admit};
+-pub const DWG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:dwg_demand,admit:dwg_admit};
+-pub const TXT_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:txt_demand,admit:txt_admit};
+-pub const JSON_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:json_demand,admit:json_admit};
+-pub const PDF_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:pdf_demand,admit:pdf_admit};
++pub const PNG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.png",demand:png_demand,admit:png_admit};
++pub const SVG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.svg",demand:svg_demand,admit:svg_admit};
++pub const DXF_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.dxf",demand:dxf_demand,admit:dxf_admit};
++pub const DWG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.dwg",demand:dwg_demand,admit:dwg_admit};
++pub const TXT_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.txt",demand:txt_demand,admit:txt_admit};
++pub const JSON_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.json",demand:json_demand,admit:json_admit};
++pub const PDF_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.pdf",demand:pdf_demand,admit:pdf_admit};
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+ mod tests;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📤️serialization/📦️owned/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📤️serialization/📦️owned/🧪️tests/🦀️.rs
+@@ -28,7 +28,7 @@
+   let lease=registry.try_issue(source.clone()).unwrap_or_else(|_|panic!("genuine captured source"));let read=SnapshotRead::new_captured(source.clone(),lease,9,revision).into_erased();
+   let options=semio_framework_value::DslValue::String(format!("original-options-{}",row["id"]));let options_pointer=options.as_str().unwrap().as_ptr();
+   let request=OwnedSerializerRequest{source:read,route:(semio_framework_artifact_reference::schema::ArtifactDialect::from(NATIVE),semio_framework_artifact_reference::schema::ArtifactDialect::from(foreign)),generation:if row["current"].as_bool().unwrap(){9}else{8},revision,options,children:None};
+-  let entry=IoEntry{from:NATIVE,into:foreign,fidelity:IoFidelity::Exact,direction:if row["direction"]=="export"{IoEntryDirection::Export}else{IoEntryDirection::Import},sniff:None,run:transport,owned_serializer:row["capability"].as_bool().unwrap().then_some(OwnedSerializerFactory{demand,admit:refuse})};
++  let entry=IoEntry{from:NATIVE,into:foreign,fidelity:IoFidelity::Exact,direction:if row["direction"]=="export"{IoEntryDirection::Export}else{IoEntryDirection::Import},sniff:None,run:transport,owned_serializer:row["capability"].as_bool().unwrap().then_some(OwnedSerializerFactory{id:"owned-law.serializer",demand,admit:refuse})};
+   let g=&row["grant"];let grant=RetainedCloneGrant{maximum_items:g["items"].as_u64().unwrap()as usize,maximum_copy_bytes:g["copy"].as_u64().unwrap()as usize,maximum_capacity_bytes:g["capacity"].as_u64().unwrap()as usize,maximum_release_bytes:g["release"].as_u64().unwrap()as usize,maximum_depth:g["depth"].as_u64().unwrap()as usize};let calls=CALLS.load(std::sync::atomic::Ordering::Relaxed);
+   let(missing,heap)=observe(||semio_os_io::io_mechanism::owned_serialization::io_begin_owned_serialization(request,grant));let missing=match missing{Err(refused)=>refused,Ok(_)=>panic!("unregistered original source route admitted")};assert_eq!(missing.error.kind,semio_framework_value::ValueRefusalKind::UnsupportedOwner);assert_eq!(missing.progress,Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(missing.request.source.get::<u32>().unwrap()as*const u32,Arc::as_ptr(&source));assert_eq!(missing.request.options.as_str().unwrap().as_ptr(),options_pointer);let request=missing.request;
+   let(result,heap)=observe(||entry.begin_owned_serialization(request,grant));let refused=match result{Err(refused)=>refused,Ok(_)=>panic!("deliberately rejecting fixture admitted a job")};assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(refused.progress,Default::default());assert_eq!(refused.request.source.get::<u32>().unwrap()as*const u32,Arc::as_ptr(&source));assert_eq!(refused.request.options.as_str().unwrap().as_ptr(),options_pointer);assert_eq!(CALLS.load(std::sync::atomic::Ordering::Relaxed)-calls,row["factoryCalls"].as_u64().unwrap()as usize);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🛬️lifted/💡️inference/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🛬️lifted/💡️inference/🦀️.rs
+@@ -237,7 +237,7 @@
+         match self.infer { ArtifactInferenceExecutable::Retained(factory) => Some(factory), _ => None }
+     }
+     pub const fn metadata(&self)->ArtifactInferenceServiceMetadata{self.metadata}
+-    /// 🧷️ Returns the capability identity of the actual request-aware executable.
++    /// 🧷️ Returns the capability identity of the executable: the explicit inference schema id, stable in every profile.
+     pub fn executable_identity(&self)->ArtifactExecutableIdentity{ArtifactExecutableIdentity::named(self.metadata.inference_schema)}
+     pub fn infer(&self,request:&ArtifactInferenceExecutionRequest<'_>,cx:&mut ArtifactInferenceStepContext<'_>)->Result<ArtifactInferenceExecutionStep,ArtifactInferenceExecutionError>{match self.infer{ArtifactInferenceExecutable::Pure(infer,_)=>infer(request,cx),ArtifactInferenceExecutable::Contextual(_,_)=>Err(ArtifactInferenceExecutionError::new("artifact-inference.context-required","inference requires its owning instance resource context")),ArtifactInferenceExecutable::Retained(_)=>Err(ArtifactInferenceExecutionError::native(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"inference requires its retained gateway operation"),true))}}
+     /// 🧩️ Executes with the resource owner already retained by the calling instance.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪪️identity/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪪️identity/🦀️.rs
+@@ -404,28 +404,21 @@
+     localizations: Vec<ArtifactLocalization>,
+ }
+ 
+-/// ⚙️ Stable process-local identity of a non-capturing capability executable.
++/// ⚙️ Stable identity of a capability executable: a hash of its explicit id, never a code address, so it is equal in every build profile and process.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+-pub struct ArtifactExecutableIdentity(usize);
++pub struct ArtifactExecutableIdentity(u64);
+ 
+ impl ArtifactExecutableIdentity {
+-    /// 🧷️ Captures executable identity without exposing a runtime dependency type.
+-    pub fn from_function(function: fn()) -> Self {
+-        Self(function as usize)
+-    }
+-
+-    /// 🏷️ Derives the identity of an executable bound by explicit schema id (64-bit FNV-1a of the id), stable across processes and distinct per id.
+-    pub fn named(identity: &str) -> Self {
++    /// 🪪️ Derives the identity from the executable's explicit id (64-bit FNV-1a).
++    pub const fn named(id: &str) -> Self {
++        let bytes = id.as_bytes();
+         let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+-        for byte in identity.as_bytes() {
+-            hash = (hash ^ u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3);
+-        }
+-        Self(hash as usize)
+-    }
+-
+-    /// 🧬️ Captures an actual typed function pointer erased to its process-local code address.
+-    pub fn from_function_pointer(function: *const ()) -> Self {
+-        Self(function as usize)
++        let mut index = 0;
++        while index < bytes.len() {
++            hash = (hash ^ bytes[index] as u64).wrapping_mul(0x0100_0000_01b3);
++            index += 1;
++        }
++        Self(hash)
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧪️tests/🗿️bundled-definitions/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧪️tests/🗿️bundled-definitions/🦀️.rs
+@@ -1,7 +1,5 @@
+ use super::*;
+ use std::path::PathBuf;
+-
+-fn fixture_executable() {}
+ 
+ fn bundled() -> Vec<(String, &'static str)> {
+     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../../🗿️artifacts");
+@@ -51,7 +49,7 @@
+         match source(text) {
+             Err(error) => report.push(format!("{directory}: {}", error.message)),
+             Ok(parsed) => {
+-                let executables = expected_executable_ids(&parsed).into_iter().map(|identity| ArtifactExecutable { identity, executable: ArtifactExecutableIdentity::from_function(fixture_executable) });
++                let executables = expected_executable_ids(&parsed).into_iter().map(|identity| ArtifactExecutable::named(identity));
+                 if let Err(error) = definition_from_schema_with_executables(text, executables) {
+                     report.push(format!("{directory}: build: {}", error.message));
+                 }

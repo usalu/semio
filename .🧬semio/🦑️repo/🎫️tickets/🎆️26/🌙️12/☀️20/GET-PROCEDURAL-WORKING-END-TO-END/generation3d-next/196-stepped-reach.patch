@@ -1,0 +1,1091 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📏️measures/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📏️measures/🦀️.rs
+@@ -2,7 +2,7 @@
+ 
+ use neural_engine::{Dictionary, EvalError};
+ use semio_framework_3d_brep_engine::Measure;
+-use semio_s_spatial_kernel_semio_session::read_geometry;
++use semio_s_spatial_kernel_semio_session::{read_geometry, read_xyz};
+ 
+ use super::super::staged::{Plan, Stages};
+ use super::query::queried;
+@@ -15,6 +15,11 @@
+         "CenterOfMass" => Some(center_of_mass as Plan),
+         "Validate" => Some(validate as Plan),
+         "MassProperties" => Some(mass_properties as Plan),
++        "Length" => Some(length as Plan),
++        "BoundingBox" => Some(bounding_box as Plan),
++        "ClassifyPoint" => Some(classify_point as Plan),
++        "ClosestPoint" => Some(closest_point as Plan),
++        "Distance" => Some(distance as Plan),
+         _ => None,
+     }
+ }
+@@ -45,3 +50,31 @@
+ fn center_of_mass(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
+     measure(input, Measure::CenterOfMass)
+ }
++
++fn length(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    Ok(queried("length", move |kernel| kernel.length_job_sync(&shape)))
++}
++
++fn bounding_box(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    Ok(queried("box", move |kernel| kernel.bounding_box_job_sync(&shape)))
++}
++
++fn classify_point(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let solid = read_geometry(input, "solid")?;
++    let point = read_xyz(input, "point")?;
++    Ok(queried("classification", move |kernel| kernel.classify_point_job_sync(&solid, point)))
++}
++
++fn closest_point(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    let point = read_xyz(input, "point")?;
++    Ok(queried("pointOut", move |kernel| kernel.closest_point_job_sync(&shape, point)))
++}
++
++fn distance(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let a = read_geometry(input, "a")?;
++    let b = read_geometry(input, "b")?;
++    Ok(queried("distance", move |kernel| kernel.distance_job_sync(&a, &b)))
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🔭️query/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🔭️query/🦀️.rs
+@@ -1,9 +1,9 @@
+ //! 🔭️ The stages of an engine query job, advanced one unit per turn; a dropped job leaves the session as it was.
+ 
+-use neural_engine::EvalError;
++use neural_engine::{channel_output, EvalError};
+ use semio_framework_3d_brep_engine::{Brep, BrepError, BrepQueryAnswer, BrepQueryJob};
+ use semio_framework_value::{DslValue, ToValue};
+-use semio_s_spatial_kernel_semio_session::map_kernel_error;
++use semio_s_spatial_kernel_semio_session::{classify_number, map_kernel_error, number_dictionary, point_dictionary};
+ 
+ use super::super::staged::{listed, object, text, Ledger, Stages};
+ 
+@@ -38,6 +38,9 @@
+             }
+             Some(BrepQueryAnswer::Mass { mass, inside_out }) => Some(super::super::measure_utilities_and_io::mass_outputs(&mass, inside_out).to_value()),
+             Some(BrepQueryAnswer::Measured(measured)) => Some(super::super::measure_utilities_and_io::measured_outputs(&measured).to_value()),
++            Some(BrepQueryAnswer::Number(value)) => Some(channel_output(self.channel, number_dictionary(value)).to_value()),
++            Some(BrepQueryAnswer::Nearest(closest)) => Some(channel_output(self.channel, point_dictionary(closest.point)).to_value()),
++            Some(BrepQueryAnswer::Classification(classification)) => Some(channel_output(self.channel, number_dictionary(classify_number(classification))).to_value()),
+         })
+     }
+ 
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-reach.test.ts
+@@ -0,0 +1,24 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import { Box3, Vector3 } from "three";
++import fixture from "./🔣️stepped-reach.json";
++
++const manifold = await loadManifold();
++manifold.setup();
++const { Manifold } = manifold;
++
++type Point = [number, number, number];
++
++const boxOf = (name: string) => new Box3().setFromPoints(fixture.stock.find((row) => row.name === name)!.inputs.points.list.map((point) => new Vector3(...(point as Point))));
++const hullOf = (name: string) => Manifold.hull(fixture.stock.find((row) => row.name === name)!.inputs.points.list as Point[]);
++const row = (name: string) => fixture.cases.find((entry) => entry.name === name)!;
++
++test("manifold and three reproduce every measure", () => {
++  const cube = boxOf("hull");
++  const size = cube.getSize(new Vector3());
++  expect(4 * (size.x + size.y + size.z)).toBeCloseTo(row("edge length of a cube").expected!, 6);
++  expect(hullOf("hull").volume()).toBeCloseTo(row("bounding box of a cube").expected!, 6);
++  expect(cube.containsPoint(new Vector3(1, 1, 1))).toBe(true);
++  expect(cube.clampPoint(new Vector3(5, 1, 1), new Vector3()).toArray()).toEqual(row("closest point of a cube").point!);
++  expect(hullOf("hull").minGap(hullOf("apart"), 10)).toBeCloseTo(row("gap between two cubes").expected!, 6);
++});
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-measures.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-measures.json
+@@ -1,12 +1,12 @@
+ {"cases":[
+  {"operator":"brep.measure.volume","key":"Volume","stepped":true,"inputs":{"geometry":{"shape":"turned"}}},
+  {"operator":"brep.measure.area","key":"Area","stepped":true,"inputs":{"geometry":{"shape":"turned"}}},
+- {"operator":"brep.measure.length","key":"Length","stepped":false,"inputs":{"geometry":{"shape":"spline"}}},
++ {"operator":"brep.measure.length","key":"Length","stepped":true,"inputs":{"geometry":{"shape":"spline"}}},
+  {"operator":"brep.measure.centerOfMass","key":"CenterOfMass","stepped":true,"inputs":{"geometry":{"shape":"turned"}}},
+  {"operator":"brep.measure.massProperties","key":"MassProperties","stepped":true,"inputs":{"geometry":{"shape":"turned"}}},
+- {"operator":"brep.measure.boundingBox","key":"BoundingBox","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
+- {"operator":"brep.measure.classify","key":"ClassifyPoint","stepped":false,"inputs":{"solid":{"shape":"turned"},"point":[1,4,4]}},
+- {"operator":"brep.measure.closestPoint","key":"ClosestPoint","stepped":false,"inputs":{"geometry":{"shape":"turned"},"point":[9,9,9]}},
+- {"operator":"brep.measure.distance","key":"Distance","stepped":false,"inputs":{"a":{"shape":"turned"},"b":{"shape":"saddle"}}},
++ {"operator":"brep.measure.boundingBox","key":"BoundingBox","stepped":true,"inputs":{"geometry":{"shape":"turned"}}},
++ {"operator":"brep.measure.classify","key":"ClassifyPoint","stepped":true,"inputs":{"solid":{"shape":"turned"},"point":[1,4,4]}},
++ {"operator":"brep.measure.closestPoint","key":"ClosestPoint","stepped":true,"inputs":{"geometry":{"shape":"turned"},"point":[9,9,9]}},
++ {"operator":"brep.measure.distance","key":"Distance","stepped":true,"inputs":{"a":{"shape":"turned"},"b":{"shape":"saddle"}}},
+  {"operator":"brep.measure.validate","key":"Validate","stepped":true,"inputs":{"geometry":{"shape":"turned"}}}
+ ]}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-reach.json
+@@ -0,0 +1,10 @@
++{"cancelAfter":2,"stock":[
++ {"name":"hull","operator":"brep.prim3d.convexHull","inputs":{"points":{"list":[[0,0,0],[2,0,0],[2,2,0],[0,2,0],[0,0,2],[2,0,2],[2,2,2],[0,2,2]]}}},
++ {"name":"apart","operator":"brep.prim3d.convexHull","inputs":{"points":{"list":[[5,0,0],[7,0,0],[7,2,0],[5,2,0],[5,0,2],[7,0,2],[7,2,2],[5,2,2]]}}}
++],"cases":[
++ {"name":"edge length of a cube","operator":"brep.measure.length","inputs":{"geometry":{"shape":"hull"}},"measure":null,"channel":"length","expected":24,"minimumTurns":12},
++ {"name":"bounding box of a cube","operator":"brep.measure.boundingBox","inputs":{"geometry":{"shape":"hull"}},"measure":"volume","expected":8,"minimumTurns":6},
++ {"name":"point inside a cube","operator":"brep.measure.classify","inputs":{"solid":{"shape":"hull"},"point":[1,1,1]},"measure":null,"channel":"classification","expected":0,"minimumTurns":12},
++ {"name":"closest point of a cube","operator":"brep.measure.closestPoint","inputs":{"geometry":{"shape":"hull"},"point":[5,1,1]},"measure":null,"point":[2,1,1],"minimumTurns":6},
++ {"name":"gap between two cubes","operator":"brep.measure.distance","inputs":{"a":{"shape":"hull"},"b":{"shape":"apart"}},"measure":null,"channel":"distance","expected":3,"minimumTurns":30}
++]}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+@@ -703,6 +703,14 @@
+         assert!(working >= minimum, "{name} ran in {working} turns");
+         let output = output.unwrap_or_else(|| panic!("{name}: no output"));
+         assert_eq!(world.canonical(&Value::Dictionary((*output).clone())), world.canonical(&Value::Dictionary((*direct).clone())), "{name}");
++        if let Some(channel) = row["channel"].as_str() {
++            let got = semio_s_spatial_kernel_semio_session::read_channel_number(&output, channel).unwrap();
++            assert!((got - row["expected"].as_f64().unwrap()).abs() < 1e-6, "{name}: {got}");
++        }
++        if let Some(expected) = row["point"].as_array() {
++            let got = semio_s_spatial_kernel_semio_session::read_xyz(&output, "pointOut").unwrap();
++            assert!(got.iter().zip(expected).all(|(got, expected)| (got - expected.as_f64().unwrap()).abs() < 1e-6), "{name}: {got:?}");
++        }
+         let Some(measure) = row["measure"].as_str() else { continue };
+         let measured = registry.dispatch_cold(&format!("brep.measure.{measure}"), Dictionary::new().insert("geometry", first_value(&output))).unwrap();
+         let measured = semio_s_spatial_kernel_semio_session::read_channel_number(&measured, measure).unwrap();
+@@ -769,3 +777,9 @@
+     let _direct = semio_s_plugin_flow_brep::direct_routes_only();
+     staged(include_str!("🔣️stepped-hull.json"), 97225);
+ }
++
++#[test]
++fn measures_that_walk_a_shape_run_one_unit_per_turn() {
++    let _direct = semio_s_plugin_flow_brep::direct_routes_only();
++    staged(include_str!("🔣️stepped-reach.json"), 97226);
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🔭️queries/🔎️scan/🦀️.rs
+@@ -0,0 +1,234 @@
++//! 🔎️ The measures that walk a shape: length, closest point, axis bounds, point classification and solid distance, one edge,
++//! face or search unit at a time. The one-shot calls drain the same scan, so each has one implementation.
++
++use super::*;
++use semio_framework_3d_brep_representation::arena::VertexId;
++use semio_framework_3d_brep_queries::classification::PointInSolidJob;
++use semio_framework_3d_brep_queries::mass_properties::{face_axis_bounds, full_sphere_bounds, SolidDistanceJob};
++
++/// 📬️ What a finished scan answers.
++pub(crate) enum ScanAnswer {
++    Number(f64),
++    Nearest(ClosestPoint),
++    Classification(PointClassification),
++    Extent([Pnt3; 2]),
++}
++
++/// 🎯️ One candidate of a closest point search.
++#[derive(Clone, Copy)]
++pub(crate) enum Item {
++    Vertex(VertexId),
++    Edge(EdgeId),
++    Face(FaceId),
++}
++
++/// 🪜️ One walk over a shape; it owns ids only and reads the session it is stepped against.
++pub(crate) enum Scan {
++    Number(f64),
++    CurveLength(GeometryHandle),
++    Length { edges: Vec<EdgeId>, next: usize, total: f64 },
++    CarrierNearest { shape: GeometryHandle, point: EVec3 },
++    Nearest { point: EVec3, items: Vec<Item>, next: usize, best: Option<ClosestPoint> },
++    Extent([Pnt3; 2]),
++    Bounds { solids: Vec<SolidId>, faces: Vec<FaceId>, solid: usize, next: usize, own: Option<[Pnt3; 2]>, extent: Option<[Pnt3; 2]> },
++    Classify(Box<PointInSolidJob>),
++    Distance(Box<SolidDistanceJob>),
++}
++
++fn joined(extent: Option<[Pnt3; 2]>, [low, high]: [Pnt3; 2]) -> [Pnt3; 2] {
++    extent.map_or([low, high], |[min, max]| [Pnt3::new(min.x.min(low.x), min.y.min(low.y), min.z.min(low.z)), Pnt3::new(max.x.max(high.x), max.y.max(high.y), max.z.max(high.z))])
++}
++
++impl Scan {
++    /// 📈️ Units done and units known so far.
++    pub(super) fn progress(&self) -> (usize, usize) {
++        match self {
++            Self::Length { edges, next, .. } => (*next, edges.len().max(1)),
++            Self::Nearest { items, next, .. } => (*next, items.len().max(1)),
++            Self::Bounds { solids, faces, solid, next, .. } => (*solid + *next, (solids.len() + faces.len()).max(*solid + *next + 1)),
++            Self::Classify(job) => job.progress(),
++            Self::Distance(job) => job.progress(),
++            Self::Number(_) | Self::CurveLength(_) | Self::CarrierNearest { .. } | Self::Extent(_) => (0, 1),
++        }
++    }
++
++    /// 👣️ Advances by one unit; the answer once, in the unit that finds it.
++    pub(crate) fn step(&mut self, brep: &Brep) -> Result<Option<ScanAnswer>, BrepError> {
++        let body = &brep.native.body;
++        Ok(match self {
++            Self::Number(value) => Some(ScanAnswer::Number(*value)),
++            Self::CurveLength(shape) => Some(ScanAnswer::Number(brep.curve_length(shape)?)),
++            Self::Length { edges, next, total } => {
++                if let Some(&edge) = edges.get(*next) {
++                    *total += kernel(edge_length(body, edge))?;
++                    *next += 1;
++                }
++                (*next == edges.len()).then_some(ScanAnswer::Number(*total))
++            }
++            Self::CarrierNearest { shape, point } => Some(ScanAnswer::Nearest(brep.carrier_closest_point(shape, *point)?)),
++            Self::Nearest { point, items, next, best } => {
++                if let Some(&item) = items.get(*next) {
++                    let candidate = brep.item_closest_point(item, *point)?;
++                    if best.as_ref().is_none_or(|best| candidate.distance < best.distance) {
++                        *best = Some(candidate);
++                    }
++                    *next += 1;
++                }
++                if *next < items.len() {
++                    None
++                } else {
++                    Some(ScanAnswer::Nearest(best.take().ok_or_else(|| BrepError::InvalidInput("shape has no closest-point support".into()))?))
++                }
++            }
++            Self::Extent(extent) => Some(ScanAnswer::Extent(*extent)),
++            Self::Bounds { solids, faces, solid, next, own, extent } => {
++                if let Some(&face) = faces.get(*next) {
++                    if let Some(bounds) = kernel(face_axis_bounds(body, face))? {
++                        *own = Some(joined(*own, [bounds.min, bounds.max]));
++                    }
++                    *next += 1;
++                    return Ok(None);
++                }
++                if *solid > 0 {
++                    let bounds = own.take().ok_or_else(|| map_err(&KernelError::InvalidInput("solid has no geometry samples".into())))?;
++                    *extent = Some(joined(*extent, bounds));
++                }
++                let Some(&id) = solids.get(*solid) else {
++                    return Ok(Some(ScanAnswer::Extent(extent.ok_or_else(|| BrepError::InvalidInput("the shape has no extent".into()))?)));
++                };
++                *solid += 1;
++                *next = 0;
++                *faces = body.solid_faces(id);
++                if faces.is_empty() {
++                    return Err(map_err(&KernelError::MissingEntity("solid has no faces".into())));
++                }
++                if let Some(bounds) = full_sphere_bounds(body, id) {
++                    *own = Some([bounds.min, bounds.max]);
++                    *next = faces.len();
++                }
++                None
++            }
++            Self::Classify(job) => kernel(job.step(body))?.map(ScanAnswer::Classification),
++            Self::Distance(job) => kernel(job.step(body))?.map(ScanAnswer::Number),
++        })
++    }
++
++    /// ♾️ Runs every remaining unit.
++    pub(crate) fn drive(mut self, brep: &Brep) -> Result<ScanAnswer, BrepError> {
++        loop {
++            if let Some(answer) = self.step(brep)? {
++                return Ok(answer);
++            }
++        }
++    }
++}
++
++impl Brep {
++    pub(crate) fn length_scan(&self, shape: &GeometryHandle) -> Result<Scan, BrepError> {
++        Ok(match self.native.entity(shape)? {
++            Entity::Vertex(_) => Scan::Number(0.0),
++            Entity::Edge(id) => Scan::Length { edges: vec![*id], next: 0, total: 0.0 },
++            Entity::Curve(_, _) => Scan::CurveLength(shape.clone()),
++            Entity::Surface(_, _) => return Err(BrepError::InvalidInput("length requires a curve or topological boundary".into())),
++            entity => {
++                let mut edges: Vec<_> = self.native.body.reachable_from(&entity_roots(entity)).edges.into_iter().collect();
++                edges.sort_unstable_by_key(|id| id.raw_index());
++                Scan::Length { edges, next: 0, total: 0.0 }
++            }
++        })
++    }
++
++    fn curve_length(&self, shape: &GeometryHandle) -> Result<f64, BrepError> {
++        use semio_framework_3d_brep_curve::curve_ops::{arc_length, ellipse_perimeter};
++        let curve = self.native.curve_ref(shape)?;
++        let (start, end) = curve.domain();
++        if !start.is_finite() || !end.is_finite() {
++            return Err(BrepError::InvalidInput("length requires a bounded curve".into()));
++        }
++        let length = match curve {
++            Curve3::Circle { radius, .. } => std::f64::consts::TAU * radius.abs(),
++            Curve3::Ellipse { major_radius, minor_radius, .. } => ellipse_perimeter(*major_radius, *minor_radius),
++            _ => arc_length(curve, start, end, 1e-9),
++        };
++        if !length.is_finite() {
++            return Err(BrepError::InvalidInput("curve length is not finite".into()));
++        }
++        Ok(length)
++    }
++
++    pub(crate) fn closest_point_scan(&self, shape: &GeometryHandle, point: EVec3) -> Result<Scan, BrepError> {
++        let items = match self.native.entity(shape)? {
++            Entity::Vertex(id) => vec![Item::Vertex(*id)],
++            Entity::Edge(id) => vec![Item::Edge(*id)],
++            Entity::Curve(_, _) | Entity::Surface(_, _) => return Ok(Scan::CarrierNearest { shape: shape.clone(), point }),
++            Entity::Solid(id, _) => {
++                let faces = self.native.body.solid_faces(*id);
++                if faces.is_empty() {
++                    return Err(map_err(&KernelError::MissingEntity("solid has no faces".into())));
++                }
++                faces.into_iter().map(Item::Face).collect()
++            }
++            entity => {
++                let reach = self.native.body.reachable_from(&entity_roots(entity));
++                let mut faces: Vec<_> = reach.faces.into_iter().collect();
++                faces.sort_by_key(|id| id.raw_index());
++                if faces.is_empty() {
++                    let mut edges: Vec<_> = reach.edges.into_iter().collect();
++                    edges.sort_by_key(|id| id.raw_index());
++                    let mut vertices: Vec<_> = reach.vertices.into_iter().collect();
++                    vertices.sort_by_key(|id| id.raw_index());
++                    edges.into_iter().map(Item::Edge).chain(vertices.into_iter().map(Item::Vertex)).collect()
++                } else {
++                    faces.into_iter().map(Item::Face).collect()
++                }
++            }
++        };
++        Ok(Scan::Nearest { point, items, next: 0, best: None })
++    }
++
++    fn carrier_closest_point(&self, shape: &GeometryHandle, point: EVec3) -> Result<ClosestPoint, BrepError> {
++        if self.native.curve_ref(shape).is_ok() {
++            let (t, p, d) = self.curve_closest_parameter_sync(shape, point)?;
++            return Ok(ClosestPoint { distance: d, point: p, parameter: Some(t), uv: None });
++        }
++        let (u, v, p, d) = self.surface_closest_uv_sync(shape, point)?;
++        Ok(ClosestPoint { distance: d, point: p, parameter: None, uv: Some([u, v]) })
++    }
++
++    fn item_closest_point(&self, item: Item, point: EVec3) -> Result<ClosestPoint, BrepError> {
++        let body = &self.native.body;
++        Ok(match item {
++            Item::Vertex(id) => {
++                let position = body.vertices.get(id).ok_or_else(|| BrepError::InvalidInput("missing vertex".into()))?.position;
++                ClosestPoint { distance: (position - pnt(point)).norm(), point: evec(position), parameter: None, uv: None }
++            }
++            Item::Edge(id) => {
++                let edge = body.edges.get(id).ok_or_else(|| BrepError::InvalidInput("missing edge".into()))?;
++                let curve = body.curves3.get(edge.curve).ok_or_else(|| BrepError::InvalidInput("missing edge curve".into()))?;
++                let closest = curve_closest_parameter_fn(curve, edge.range, pnt(point), 1e-9);
++                ClosestPoint { distance: closest.distance, point: evec(closest.point), parameter: Some(closest.t), uv: None }
++            }
++            Item::Face(id) => {
++                let (position, distance) = kernel(closest_point_on_face(body, id, pnt(point)))?;
++                ClosestPoint { distance, point: evec(position), parameter: None, uv: None }
++            }
++        })
++    }
++
++    pub(crate) fn bounds_scan(&self, shape: &GeometryHandle) -> Result<Scan, BrepError> {
++        Ok(match self.native.original_axis_bounds(shape.as_str()) {
++            Ok(Some(bounds)) => Scan::Extent(bounds),
++            _ => Scan::Bounds { solids: self.measured_solids(shape)?, faces: Vec::new(), solid: 0, next: 0, own: None, extent: None },
++        })
++    }
++
++    pub(crate) fn classify_scan(&self, solid: &GeometryHandle, point: EVec3) -> Result<Scan, BrepError> {
++        let id = self.native.solid_id(solid)?;
++        Ok(Scan::Classify(Box::new(kernel(PointInSolidJob::new(&self.native.body, id, pnt(point), 1e-6))?)))
++    }
++
++    pub(crate) fn distance_scan(&self, a: &GeometryHandle, b: &GeometryHandle) -> Result<Scan, BrepError> {
++        let (a, b) = (self.native.solid_id(a)?, self.native.solid_id(b)?);
++        Ok(Scan::Distance(Box::new(kernel(SolidDistanceJob::new(&self.native.body, a, b))?)))
++    }
++}
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🔭️queries/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🔭️queries/🦀️.rs
+@@ -8,6 +8,10 @@
+ use semio_framework_3d_brep_construction::sew::{HealJob, SewJob};
+ use semio_framework_3d_brep_queries::mass_properties::{Measurable, Measure, MeasureJob, Measured};
+ 
++#[path = "🔎️scan/🦀️.rs"]
++mod scan;
++pub(crate) use scan::{Scan, ScanAnswer};
++
+ /// 📬️ What a finished query answers.
+ pub enum BrepQueryAnswer {
+     /// 🧊️ One shape.
+@@ -20,6 +24,12 @@
+     Mass { mass: SolidMassProperties, inside_out: bool },
+     /// 📏️ One volume, area or centre of mass.
+     Measured(Measured),
++    /// 🔢️ One length or distance.
++    Number(f64),
++    /// 📍️ The closest point of a shape.
++    Nearest(ClosestPoint),
++    /// 🏷️ Where a point lies against a solid.
++    Classification(PointClassification),
+ }
+ 
+ enum Work {
+@@ -29,6 +39,7 @@
+     Mass { shape: GeometryHandle, body: Box<Body>, job: Box<MassPropertiesJob> },
+     Intersection(Box<SurfaceIntersection>),
+     Measure(Box<MeasureJob>),
++    Scan(Box<Scan>),
+     Finished,
+ }
+ 
+@@ -61,6 +72,7 @@
+                 (progress.done, progress.total)
+             }
+             Work::Measure(job) => job.progress(),
++            Work::Scan(scan) => scan.progress(),
+             Work::Finished => self.last,
+         }
+     }
+@@ -127,6 +139,31 @@
+         Ok(BrepQueryJob::admit(Work::Measure(Box::new(job))))
+     }
+ 
++    /// 📐️ Opens the stepped form of [`Self::length_sync`].
++    pub fn length_job_sync(&self, shape: &GeometryHandle) -> Result<BrepQueryJob, BrepError> {
++        Ok(BrepQueryJob::admit(Work::Scan(Box::new(self.length_scan(shape)?))))
++    }
++
++    /// 📍️ Opens the stepped form of [`Self::closest_point_sync`].
++    pub fn closest_point_job_sync(&self, shape: &GeometryHandle, point: EVec3) -> Result<BrepQueryJob, BrepError> {
++        Ok(BrepQueryJob::admit(Work::Scan(Box::new(self.closest_point_scan(shape, point)?))))
++    }
++
++    /// 📦️ Opens the stepped form of [`Self::bounding_box_sync`].
++    pub fn bounding_box_job_sync(&self, shape: &GeometryHandle) -> Result<BrepQueryJob, BrepError> {
++        Ok(BrepQueryJob::admit(Work::Scan(Box::new(self.bounds_scan(shape)?))))
++    }
++
++    /// 🏷️ Opens the stepped form of [`Self::classify_point_sync`].
++    pub fn classify_point_job_sync(&self, solid: &GeometryHandle, point: EVec3) -> Result<BrepQueryJob, BrepError> {
++        Ok(BrepQueryJob::admit(Work::Scan(Box::new(self.classify_scan(solid, point)?))))
++    }
++
++    /// ↔️ Opens the stepped form of [`Self::distance_sync`].
++    pub fn distance_job_sync(&self, a: &GeometryHandle, b: &GeometryHandle) -> Result<BrepQueryJob, BrepError> {
++        Ok(BrepQueryJob::admit(Work::Scan(Box::new(self.distance_scan(a, b)?))))
++    }
++
+     /// ✂️ Opens the stepped form of [`Self::surface_surface_intersect_sync`].
+     pub fn surface_intersection_job_sync(&self, a: &GeometryHandle, b: &GeometryHandle, tolerance: f64) -> Result<BrepQueryJob, BrepError> {
+         let job = SurfaceIntersection::new(self.native.surface_ref(a)?, self.native.surface_ref(b)?, tolerance);
+@@ -172,6 +209,13 @@
+                 }
+             },
+             Work::Measure(measuring) => kernel(measuring.step(&self.native.body))?.map(BrepQueryAnswer::Measured),
++            Work::Scan(scan) => match scan.step(self)? {
++                None => None,
++                Some(ScanAnswer::Number(value)) => Some(BrepQueryAnswer::Number(value)),
++                Some(ScanAnswer::Nearest(closest)) => Some(BrepQueryAnswer::Nearest(closest)),
++                Some(ScanAnswer::Classification(classification)) => Some(BrepQueryAnswer::Classification(classification)),
++                Some(ScanAnswer::Extent(extent)) => Some(BrepQueryAnswer::Shape(self.extent_box(extent)?)),
++            },
+             Work::Finished => return Err(BrepError::Operation("the query already finished".into())),
+         };
+         if answer.is_some() {
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+@@ -33,6 +33,7 @@
+ #[path = "🔭️queries/🦀️.rs"]
+ mod queries;
+ pub use queries::{BrepQueryAnswer, BrepQueryJob};
++pub(crate) use queries::ScanAnswer;
+ pub use staged::{BrepStagedOperation, BrepStagedStep};
+ 
+ /// 🧮️ Largest pattern instance count admitted before any transform is built; larger requests are typed refusals.
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+@@ -19,7 +19,7 @@
+ use semio_framework_3d_brep_engine_session::all_edges;
+ 
+ use semio_framework_3d_brep_representation::contract::*;
+-pub use semio_framework_3d_brep_representation::contract::{CurveContactNotice, CurveCurveReport, CurveStretch, EvaluationAdjustment};
++pub use semio_framework_3d_brep_representation::contract::{CurveContactNotice, CurveCurveReport, CurveStretch, EvaluationAdjustment, PointClassification};
+ 
+ pub use semio_framework_3d_brep_shape_value::{ImportedShape, ShapeComponent, ShapeRoot, ShapeTessellationJob, ShapeValue, ShapeWire, TessellationAdjustment, TessellationProgress, TessellationReport};
+ pub use semio_framework_3d_brep_kernel_contract::{BrepError, BrepKernel, BrepOperation, HoleHead, BrepTopology, ClosestPoint, GeometryHandle, GeometryKind, SolidFaceLoops, SolidMassProperties};
+@@ -37,7 +37,7 @@
+ use {semio_framework_3d_brep_construction::primitives::make_planar_face_from_wire, semio_framework_3d_brep_representation::topology::Wire};
+ use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_shell, transform_solid, transform_wire};
+ use semio_framework_3d_brep_queries::classification::point_in_solid;
+-use semio_framework_3d_brep_queries::mass_properties::{closest_point_on_face, closest_point_on_solid, edge_length, solid_bounding_box};
++use semio_framework_3d_brep_queries::mass_properties::{closest_point_on_face, edge_length, solid_bounding_box};
+ #[cfg(test)] use semio_framework_3d_brep_queries::mass_properties::solid_surface_area;
+ #[cfg(test)] use semio_framework_3d_brep_tessellation::tessellate_solid;
+ pub use semio_framework_3d_brep_validation::SolidHealing;
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📍️location/🏷️classification/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📍️location/🏷️classification/🦀️.rs
+@@ -12,7 +12,7 @@
+ use semio_framework_3d_brep_intersect::intersect_curve_surface;
+ use semio_framework_3d_brep_representation::contract::PointClassification;
+ use crate::bounding_volume::{build_face_bvh, FaceBvh};
+-use crate::face_samples_and_closest_point::closest_point_on_solid;
++use crate::face_samples_and_closest_point::closest_point_on_face;
+ use semio_framework_3d_brep_representation::arena::{FaceId, LoopId, SolidId};
+ use semio_framework_3d_brep_curve::Curve3;
+ use semio_framework_3d_brep_representation::error::{IntersectError, KernelError};
+@@ -106,18 +106,12 @@
+ /// `FaceBvh` parameter it never dereferenced).
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn point_in_solid(body: &Body, solid: SolidId, point: Pnt3, tol: f64) -> Result<PointClassification, KernelError> {
+-    if body.solids.get(solid).is_none() {
+-        return Err(KernelError::MissingEntity("solid".into()));
+-    }
+-    if !(tol.is_finite() && tol > 0.0) {
+-        return Err(KernelError::InvalidInput("tolerance must be positive and finite".into()));
+-    }
+-    let (_, dist) = closest_point_on_solid(body, solid, point)?;
+-    if dist <= tol {
+-        return Ok(PointClassification::OnBoundary);
++    let mut job = PointInSolidJob::new(body, solid, point, tol)?;
++    loop {
++        if let Some(classification) = job.step(body)? {
++            return Ok(classification);
++        }
+     }
+-    let bvh = build_face_bvh(body, solid)?;
+-    classify_by_ray_consensus(body, &bvh, point, tol)
+ }
+ 
+ // #endregion 🔖️Api
+@@ -320,75 +314,133 @@
+     Grazing,
+ }
+ 
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn classify_by_ray_consensus(body: &Body, bvh: &FaceBvh, point: Pnt3, tol: f64) -> Result<PointClassification, KernelError> {
+-    let mut inside_votes = 0u32;
+-    let mut outside_votes = 0u32;
+-    for i in 0..RAY_RETRY_DIRS.len() {
+-        let dir = retry_dir(i);
+-        match count_ray_crossings(body, bvh, point, dir, tol)? {
+-            RayCrossingOutcome::Grazing => continue,
+-            RayCrossingOutcome::Count(crossings) => {
+-                if crossings % 2 == 1 {
+-                    inside_votes += 1;
+-                } else {
+-                    outside_votes += 1;
+-                }
+-                if inside_votes >= 2 {
+-                    return Ok(PointClassification::Inside);
+-                }
+-                if outside_votes >= 2 {
+-                    return Ok(PointClassification::Outside);
+-                }
++/// 🏹️ One retry ray and the faces its bounding boxes let through, crossed one face at a time.
++struct Ray {
++    dir: Vec3,
++    candidates: Vec<FaceId>,
++    next: usize,
++    hits: Vec<f64>,
++}
++
++impl Ray {
++    fn new(bvh: &FaceBvh, origin: Pnt3, dir: Vec3) -> Self {
++        Self { dir, candidates: bvh.query_ray(origin.to_array(), dir.to_array()), next: 0, hits: Vec::new() }
++    }
++
++    /// 🏷️ Crosses one face; the outcome once every candidate is crossed. It counts DISTINCT crossings: near-duplicate roots
++    /// within `10 * tol` are one crossing seen from two faces sharing a boundary, and any grazing hit discards the whole ray.
++    fn step(&mut self, body: &Body, origin: Pnt3, tol: f64) -> Result<Option<RayCrossingOutcome>, KernelError> {
++        if let Some(&face) = self.candidates.get(self.next) {
++            let line = Curve3::Line { origin, dir: self.dir };
++            let Some(hits) = face_ray_hits(body, face, &line, origin, self.dir, tol)? else { return Ok(Some(RayCrossingOutcome::Grazing)) };
++            self.hits.extend(hits.into_iter().filter(|&t| t > RAY_T_MIN));
++            self.next += 1;
++            if self.next < self.candidates.len() {
++                return Ok(None);
+             }
+         }
++        self.hits.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
++        let merge_tol = tol * 10.0;
++        let mut crossings = 0u32;
++        let mut last: Option<f64> = None;
++        for &t in &self.hits {
++            if last.is_none_or(|last| (t - last).abs() > merge_tol) {
++                crossings += 1;
++                last = Some(t);
++            }
++        }
++        Ok(Some(RayCrossingOutcome::Count(crossings)))
+     }
+-    if inside_votes > outside_votes {
+-        Ok(PointClassification::Inside)
+-    } else if outside_votes > inside_votes {
+-        Ok(PointClassification::Outside)
+-    } else {
+-        Err(KernelError::Operation("point classification: every retry direction was grazing or degenerate".into()))
+-    }
+ }
+ 
+-/// 🏷️ Counts DISTINCT ray/face crossings across every BVH-culled candidate face (not one hit per
+-/// face, and not one hit per solid — a single non-planar face's trim can be crossed by the same
+-/// ray more than once, e.g. a torus's far and near lobes). Near-duplicate roots within `10 * tol`
+-/// are merged into one crossing (the same physical event seen from two adjacent faces sharing a
+-/// boundary), and any grazing/tangent/on-boundary hit aborts the whole ray as degenerate.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++#[cfg(test)]
+ fn count_ray_crossings(body: &Body, bvh: &FaceBvh, origin: Pnt3, dir: Vec3, tol: f64) -> Result<RayCrossingOutcome, KernelError> {
+-    let ray = Curve3::Line { origin, dir };
+-    let candidates = bvh.query_ray(origin.to_array(), dir.to_array());
+-    let mut all_hits: Vec<f64> = Vec::new();
+-    for face in candidates {
+-        match face_ray_hits(body, face, &ray, origin, dir, tol)? {
+-            None => return Ok(RayCrossingOutcome::Grazing),
+-            Some(hits) => {
+-                for t in hits {
+-                    if t > RAY_T_MIN {
+-                        all_hits.push(t);
+-                    }
+-                }
+-            }
++    let mut ray = Ray::new(bvh, origin, dir);
++    loop {
++        if let Some(outcome) = ray.step(body, origin, tol)? {
++            return Ok(outcome);
+         }
+     }
+-    all_hits.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+-    let merge_tol = tol * 10.0;
+-    let mut crossings = 0u32;
+-    let mut last: Option<f64> = None;
+-    for t in all_hits {
+-        let is_new = match last {
+-            Some(l) => (t - l).abs() > merge_tol,
+-            None => true,
+-        };
+-        if is_new {
+-            crossings += 1;
+-            last = Some(t);
++}
++
++/// 🪜️ [`point_in_solid`] with one face per unit: the distance to every face, the face index, then the faces each retry ray
++/// crosses until two rays agree.
++pub struct PointInSolidJob {
++    solid: SolidId,
++    point: Pnt3,
++    tol: f64,
++    faces: Vec<FaceId>,
++    next: usize,
++    distance: f64,
++    bvh: Option<FaceBvh>,
++    ray: Option<Ray>,
++    direction: usize,
++    inside: u32,
++    outside: u32,
++    done: usize,
++}
++
++impl PointInSolidJob {
++    /// 🌱️ Admits the classification of `point` against `solid`.
++    pub fn new(body: &Body, solid: SolidId, point: Pnt3, tol: f64) -> Result<Self, KernelError> {
++        if body.solids.get(solid).is_none() {
++            return Err(KernelError::MissingEntity("solid".into()));
+         }
++        if !(tol.is_finite() && tol > 0.0) {
++            return Err(KernelError::InvalidInput("tolerance must be positive and finite".into()));
++        }
++        let faces = body.solid_faces(solid);
++        if faces.is_empty() {
++            return Err(KernelError::MissingEntity("solid has no faces".into()));
++        }
++        Ok(Self { solid, point, tol, faces, next: 0, distance: f64::INFINITY, bvh: None, ray: None, direction: 0, inside: 0, outside: 0, done: 0 })
+     }
+-    Ok(RayCrossingOutcome::Count(crossings))
++
++    /// 📈️ Units done and units known so far: every face once for its distance and once per needed ray.
++    pub fn progress(&self) -> (usize, usize) {
++        (self.done, (3 * self.faces.len() + 1).max(self.done + 1))
++    }
++
++    /// 👣️ Advances by one unit; the classification once, in the unit that decides it.
++    pub fn step(&mut self, body: &Body) -> Result<Option<PointClassification>, KernelError> {
++        self.done += 1;
++        if let Some(&face) = self.faces.get(self.next) {
++            let (_, distance) = closest_point_on_face(body, face, self.point)?;
++            self.distance = self.distance.min(distance);
++            self.next += 1;
++            return Ok((self.next == self.faces.len() && self.distance <= self.tol).then_some(PointClassification::OnBoundary));
++        }
++        if self.bvh.is_none() {
++            self.bvh = Some(build_face_bvh(body, self.solid)?);
++            return Ok(None);
++        }
++        let bvh = self.bvh.as_ref().expect("built above");
++        let ray = self.ray.get_or_insert_with(|| Ray::new(bvh, self.point, retry_dir(self.direction)));
++        let Some(outcome) = ray.step(body, self.point, self.tol)? else { return Ok(None) };
++        self.ray = None;
++        self.direction += 1;
++        if let RayCrossingOutcome::Count(crossings) = outcome {
++            if crossings % 2 == 1 {
++                self.inside += 1;
++            } else {
++                self.outside += 1;
++            }
++        }
++        if self.inside >= 2 {
++            return Ok(Some(PointClassification::Inside));
++        }
++        if self.outside >= 2 {
++            return Ok(Some(PointClassification::Outside));
++        }
++        if self.direction < RAY_RETRY_DIRS.len() {
++            return Ok(None);
++        }
++        match self.inside.cmp(&self.outside) {
++            std::cmp::Ordering::Greater => Ok(Some(PointClassification::Inside)),
++            std::cmp::Ordering::Less => Ok(Some(PointClassification::Outside)),
++            std::cmp::Ordering::Equal => Err(KernelError::Operation("point classification: every retry direction was grazing or degenerate".into())),
++        }
++    }
+ }
+ 
+ /// 🏷️ One face's ray-crossing candidates, or `None` when the ray is degenerate against this face
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📍️face-edge-and-solid-distance/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📍️face-edge-and-solid-distance/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 📍️ Face, edge and solid distance: face area, edge length, and the exact solid to solid distance and overlap tests. See [`super`].
+ 
+ use super::*;
++use crate::classification::PointInSolidJob;
+ 
+ // #region 🔖️FaceEdge
+ /// 📐 Area of one face (`outer` minus `inner` loops).
+@@ -34,21 +35,131 @@
+ /// upper bound of a [`SeparationJob`].
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn distance_solid_solid(body: &Body, a: SolidId, b: SolidId) -> Result<f64, KernelError> {
+-    match (full_sphere(body, a), full_sphere(body, b)) {
+-        (Some((ca, ra, _)), Some((cb, rb, _))) => Ok((ca.distance(cb) - ra - rb).max(0.0)),
+-        (Some((center, radius, _)), None) if is_polyhedron(body, b)? => ball_distance(body, center, radius, b),
+-        (None, Some((center, radius, _))) if is_polyhedron(body, a)? => ball_distance(body, center, radius, a),
+-        (None, None) if is_polyhedron(body, a)? && is_polyhedron(body, b)? => polyhedron_distance(body, a, b),
+-        _ => Ok(SeparationJob::new(body, SeparationOperand::solid(body, a), SeparationOperand::solid(body, b))?.run(body)?.upper),
++    let mut job = SolidDistanceJob::new(body, a, b)?;
++    loop {
++        if let Some(distance) = job.step(body)? {
++            return Ok(distance);
++        }
+     }
+ }
+ 
+-fn ball_distance(body: &Body, center: Pnt3, radius: f64, solid: SolidId) -> Result<f64, KernelError> {
+-    use semio_framework_3d_brep_representation::contract::PointClassification;
+-    if !matches!(crate::classification::point_in_solid(body, solid, center, 1e-9)?, PointClassification::Outside) {
+-        return Ok(0.0);
++/// 🧮️ Segment pairs one unit of the polyhedron search measures.
++const SEGMENT_PAIRS_PER_UNIT: usize = 256;
++
++/// 🔢️ Surface cells one unit of the general search splits.
++const SEPARATION_CELLS_PER_UNIT: usize = 16;
++
++enum DistanceWork {
++    Known(f64),
++    Ball { center: Pnt3, radius: f64, solid: SolidId, inside: Box<PointInSolidJob> },
++    Outside { center: Pnt3, radius: f64, solid: SolidId },
++    Pierce { solids: [SolidId; 2], edges: [Vec<(Pnt3, Pnt3)>; 2], faces: [Vec<FaceId>; 2], side: usize, next: usize },
++    Vertices { solids: [SolidId; 2], edges: [Vec<(Pnt3, Pnt3)>; 2], side: usize, next: usize, best: f64 },
++    Segments { edges: [Vec<(Pnt3, Pnt3)>; 2], next: usize, best: f64 },
++    Separation(Box<SeparationJob>),
++}
++
++/// 🪜️ [`distance_solid_solid`] in units: a face of the piercing test, a vertex, [`SEGMENT_PAIRS_PER_UNIT`] edge pairs or
++/// [`SEPARATION_CELLS_PER_UNIT`] cells of the general search.
++pub struct SolidDistanceJob {
++    work: DistanceWork,
++    done: usize,
++    total: usize,
++}
++
++impl SolidDistanceJob {
++    /// 🌱️ Picks the search of the two solids.
++    pub fn new(body: &Body, a: SolidId, b: SolidId) -> Result<Self, KernelError> {
++        let ball = |center: Pnt3, radius: f64, solid: SolidId| -> Result<DistanceWork, KernelError> {
++            Ok(DistanceWork::Ball { center, radius, solid, inside: Box::new(PointInSolidJob::new(body, solid, center, 1e-9)?) })
++        };
++        let work = match (full_sphere(body, a), full_sphere(body, b)) {
++            (Some((ca, ra, _)), Some((cb, rb, _))) => DistanceWork::Known((ca.distance(cb) - ra - rb).max(0.0)),
++            (Some((center, radius, _)), None) if is_polyhedron(body, b)? => ball(center, radius, b)?,
++            (None, Some((center, radius, _))) if is_polyhedron(body, a)? => ball(center, radius, a)?,
++            (None, None) if is_polyhedron(body, a)? && is_polyhedron(body, b)? => DistanceWork::Pierce { solids: [a, b], edges: [segments(body, a)?, segments(body, b)?], faces: [body.solid_faces(a), body.solid_faces(b)], side: 0, next: 0 },
++            _ => DistanceWork::Separation(Box::new(SeparationJob::new(body, SeparationOperand::solid(body, a), SeparationOperand::solid(body, b))?)),
++        };
++        let total = match &work {
++            DistanceWork::Known(_) | DistanceWork::Outside { .. } => 1,
++            DistanceWork::Ball { inside, .. } => inside.progress().1 + 1,
++            DistanceWork::Pierce { edges, faces, .. } => faces[0].len() + faces[1].len() + edges[0].len() + edges[1].len() + (edges[0].len() * edges[1].len()).div_ceil(SEGMENT_PAIRS_PER_UNIT),
++            DistanceWork::Vertices { .. } | DistanceWork::Segments { .. } | DistanceWork::Separation(_) => 100,
++        };
++        Ok(Self { work, done: 0, total })
+     }
+-    Ok((closest_point_on_solid(body, solid, center)?.1 - radius).max(0.0))
++
++    /// 📈️ Units done and units known so far.
++    pub fn progress(&self) -> (usize, usize) {
++        match &self.work {
++            DistanceWork::Separation(job) => ((job.progress() * 100.0) as usize, 100),
++            _ => (self.done, self.total.max(self.done + 1)),
++        }
++    }
++
++    /// 👣️ Advances by one unit; the distance once, in the unit that finds it.
++    pub fn step(&mut self, body: &Body) -> Result<Option<f64>, KernelError> {
++        use semio_framework_3d_brep_representation::contract::PointClassification;
++        self.done += 1;
++        match &mut self.work {
++            DistanceWork::Known(distance) => Ok(Some(*distance)),
++            DistanceWork::Ball { center, radius, solid, inside } => {
++                let Some(classification) = inside.step(body)? else { return Ok(None) };
++                if !matches!(classification, PointClassification::Outside) {
++                    return Ok(Some(0.0));
++                }
++                self.work = DistanceWork::Outside { center: *center, radius: *radius, solid: *solid };
++                Ok(None)
++            }
++            DistanceWork::Outside { center, radius, solid } => Ok(Some((closest_point_on_solid(body, *solid, *center)?.1 - *radius).max(0.0))),
++            DistanceWork::Pierce { solids, edges, faces, side, next } => {
++                if let Some(&face) = faces[1 - *side].get(*next) {
++                    *next += 1;
++                    return Ok(face_pierced(body, &edges[*side], face)?.then_some(0.0));
++                }
++                *next = 0;
++                *side += 1;
++                if *side == 2 {
++                    self.work = DistanceWork::Vertices { solids: *solids, edges: std::mem::take(edges), side: 0, next: 0, best: f64::INFINITY };
++                }
++                Ok(None)
++            }
++            DistanceWork::Vertices { solids, edges, side, next, best } => {
++                if let Some(&(vertex, _)) = edges[*side].get(*next) {
++                    *next += 1;
++                    let other = solids[1 - *side];
++                    if matches!(crate::classification::point_in_solid(body, other, vertex, 1e-9)?, PointClassification::Inside) {
++                        return Ok(Some(0.0));
++                    }
++                    *best = best.min(closest_point_on_solid(body, other, vertex)?.1);
++                    return Ok(None);
++                }
++                *next = 0;
++                *side += 1;
++                if *side == 2 {
++                    self.work = DistanceWork::Segments { edges: std::mem::take(edges), next: 0, best: *best };
++                }
++                Ok(None)
++            }
++            DistanceWork::Segments { edges, next, best } => {
++                let pairs = edges[0].len() * edges[1].len();
++                let end = pairs.min(*next + SEGMENT_PAIRS_PER_UNIT);
++                for index in *next..end {
++                    let ((p, q), (r, s)) = (edges[0][index / edges[1].len()], edges[1][index % edges[1].len()]);
++                    *best = best.min(segment_distance(p, q, r, s));
++                }
++                *next = end;
++                if end < pairs {
++                    return Ok(None);
++                }
++                if !best.is_finite() {
++                    return Err(KernelError::Operation("distance_solid_solid: no finite candidate distance found".into()));
++                }
++                Ok(Some(*best))
++            }
++            DistanceWork::Separation(job) => Ok(job.step(body, SEPARATION_CELLS_PER_UNIT)?.map(|separation| separation.upper)),
++        }
++    }
+ }
+ 
+ fn is_polyhedron(body: &Body, solid: SolidId) -> Result<bool, KernelError> {
+@@ -68,32 +179,6 @@
+     Ok(true)
+ }
+ 
+-fn polyhedron_distance(body: &Body, a: SolidId, b: SolidId) -> Result<f64, KernelError> {
+-    use semio_framework_3d_brep_representation::contract::PointClassification;
+-    let (edges_a, edges_b) = (segments(body, a)?, segments(body, b)?);
+-    if pierces(body, &edges_a, b)? || pierces(body, &edges_b, a)? {
+-        return Ok(0.0);
+-    }
+-    let mut best = f64::INFINITY;
+-    for (edges, other) in [(&edges_a, b), (&edges_b, a)] {
+-        for &(vertex, _) in edges.iter() {
+-            if matches!(crate::classification::point_in_solid(body, other, vertex, 1e-9)?, PointClassification::Inside) {
+-                return Ok(0.0);
+-            }
+-            best = best.min(closest_point_on_solid(body, other, vertex)?.1);
+-        }
+-    }
+-    for &(p, q) in &edges_a {
+-        for &(r, s) in &edges_b {
+-            best = best.min(segment_distance(p, q, r, s));
+-        }
+-    }
+-    if !best.is_finite() {
+-        return Err(KernelError::Operation("distance_solid_solid: no finite candidate distance found".into()));
+-    }
+-    Ok(best)
+-}
+-
+ /// ✂️ Both directed ends of every edge, so each vertex leads one segment.
+ fn segments(body: &Body, solid: SolidId) -> Result<Vec<(Pnt3, Pnt3)>, KernelError> {
+     let mut out = Vec::new();
+@@ -106,15 +191,13 @@
+     Ok(out)
+ }
+ 
+-fn pierces(body: &Body, edges: &[(Pnt3, Pnt3)], solid: SolidId) -> Result<bool, KernelError> {
+-    for face in body.solid_faces(solid) {
+-        let Surface::Plane { frame } = face_surface(body, face)? else { continue };
+-        let Some(normal) = frame.z.normalized() else { continue };
+-        for &(p, q) in edges {
+-            let (from, to) = ((p - frame.origin).dot(normal), (q - frame.origin).dot(normal));
+-            if from < -1e-9 && to > 1e-9 && closest_point_on_face(body, face, p + (q - p) * (from / (from - to)))?.1 <= 1e-9 {
+-                return Ok(true);
+-            }
++fn face_pierced(body: &Body, edges: &[(Pnt3, Pnt3)], face: FaceId) -> Result<bool, KernelError> {
++    let Surface::Plane { frame } = face_surface(body, face)? else { return Ok(false) };
++    let Some(normal) = frame.z.normalized() else { return Ok(false) };
++    for &(p, q) in edges {
++        let (from, to) = ((p - frame.origin).dot(normal), (q - frame.origin).dot(normal));
++        if from < -1e-9 && to > 1e-9 && closest_point_on_face(body, face, p + (q - p) * (from / (from - to)))?.1 <= 1e-9 {
++            return Ok(true);
+         }
+     }
+     Ok(false)
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs
+@@ -81,7 +81,7 @@
+ #[path = "📍️face-edge-and-solid-distance/🦀️.rs"]
+ mod face_edge_and_solid_distance;
+ use face_edge_and_solid_distance::solid_unique_edges;
+-pub use face_edge_and_solid_distance::{distance_solid_solid, edge_length, face_area, solids_overlap};
++pub use face_edge_and_solid_distance::{distance_solid_solid, edge_length, face_area, solids_overlap, SolidDistanceJob};
+ 
+ #[path = "📐️general-distance/🦀️.rs"]
+ mod general_distance;
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🎯️one-shot-solving/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🎯️one-shot-solving/🦀️.rs
+@@ -2,6 +2,7 @@
+ //! point, the validation report, the face from a boundary, the sewing and the healing. See [`super`].
+ 
+ use super::*;
++use super::operation_jobs::ScanAnswer;
+ 
+ // #region 🔖️SyncApi
+ impl Brep {
+@@ -16,44 +17,19 @@
+         }
+     }
+     pub fn length_sync(&self, shape: &GeometryHandle) -> Result<f64, BrepError> {
+-        match self.native.entity(shape)? {
+-            Entity::Vertex(_) => Ok(0.0),
+-            Entity::Edge(id) => edge_length(&self.native.body, *id).map_err(|error| map_err(&error)),
+-            Entity::Curve(curve, _) => {
+-                let (start, end) = curve.domain();
+-                if !start.is_finite() || !end.is_finite() { return Err(BrepError::InvalidInput("length requires a bounded curve".into())); }
+-                use semio_framework_3d_brep_curve::curve_ops::{arc_length, ellipse_perimeter};
+-                let length = match curve {
+-                    Curve3::Circle { radius, .. } => std::f64::consts::TAU * radius.abs(),
+-                    Curve3::Ellipse { major_radius, minor_radius, .. } => ellipse_perimeter(*major_radius, *minor_radius),
+-                    _ => arc_length(curve, start, end, 1e-9),
+-                };
+-                if !length.is_finite() { return Err(BrepError::InvalidInput("curve length is not finite".into())); }
+-                Ok(length)
+-            }
+-            Entity::Surface(_, _) => Err(BrepError::InvalidInput("length requires a curve or topological boundary".into())),
+-            entity => {
+-                let mut edges: Vec<_> = self.native.body.reachable_from(&entity_roots(entity)).edges.into_iter().collect();
+-                edges.sort_unstable_by_key(|id| id.raw_index());
+-                edges.into_iter().try_fold(0.0, |total, id| edge_length(&self.native.body, id).map(|value| total + value).map_err(|error| map_err(&error)))
+-            }
++        match self.length_scan(shape)?.drive(self)? {
++            ScanAnswer::Number(length) => Ok(length),
++            _ => Err(BrepError::Operation("the length scan answers no number".into())),
+         }
+     }
+     pub fn bounding_box_sync(&mut self, shape: &GeometryHandle) -> Result<GeometryHandle, BrepError> {
+-        let [min, max] = match self.native.original_axis_bounds(shape.as_str()) {
+-            Ok(Some(bounds)) => bounds,
+-            _ => {
+-                let mut extent: Option<[Pnt3; 2]> = None;
+-                for solid in self.measured_solids(shape)? {
+-                    let bounds = solid_bounding_box(&self.native.body, solid).map_err(|error| map_err(&error))?;
+-                    extent = Some(extent.map_or([bounds.min, bounds.max], |[min, max]| [
+-                        Pnt3::new(min.x.min(bounds.min.x), min.y.min(bounds.min.y), min.z.min(bounds.min.z)),
+-                        Pnt3::new(max.x.max(bounds.max.x), max.y.max(bounds.max.y), max.z.max(bounds.max.z)),
+-                    ]));
+-                }
+-                extent.ok_or_else(|| BrepError::InvalidInput("the shape has no extent".into()))?
+-            }
+-        };
++        match self.bounds_scan(shape)?.drive(self)? {
++            ScanAnswer::Extent(extent) => self.extent_box(extent),
++            _ => Err(BrepError::Operation("the bounds scan answers no extent".into())),
++        }
++    }
++    /// 📦️ The box solid spanning `extent`.
++    pub(super) fn extent_box(&mut self, [min, max]: [Pnt3; 2]) -> Result<GeometryHandle, BrepError> {
+         let corners = [
+             evec(min),
+             evec(Pnt3::new(max.x, min.y, min.z)),
+@@ -67,53 +43,9 @@
+         self.convex_hull_sync(&corners)
+     }
+     pub fn closest_point_sync(&self, shape: &GeometryHandle, point: EVec3) -> Result<ClosestPoint, BrepError> {
+-        let vertex = |id| {
+-            let position = self.native.body.vertices.get(id).ok_or_else(|| BrepError::InvalidInput("missing vertex".into()))?.position;
+-            Ok(ClosestPoint { distance: (position - pnt(point)).norm(), point: evec(position), parameter: None, uv: None })
+-        };
+-        let edge = |id| {
+-            let edge = self.native.body.edges.get(id).ok_or_else(|| BrepError::InvalidInput("missing edge".into()))?;
+-            let curve = self.native.body.curves3.get(edge.curve).ok_or_else(|| BrepError::InvalidInput("missing edge curve".into()))?;
+-            let closest = curve_closest_parameter_fn(curve, edge.range, pnt(point), 1e-9);
+-            Ok(ClosestPoint { distance: closest.distance, point: evec(closest.point), parameter: Some(closest.t), uv: None })
+-        };
+-        match self.native.entity(shape)? {
+-            Entity::Vertex(id) => vertex(*id),
+-            Entity::Edge(id) => edge(*id),
+-            Entity::Curve(_, _) => {
+-                let (t, p, d) = self.curve_closest_parameter_sync(shape, point)?;
+-                Ok(ClosestPoint { distance: d, point: p, parameter: Some(t), uv: None })
+-            }
+-            Entity::Surface(_, _) => {
+-                let (u, v, p, d) = self.surface_closest_uv_sync(shape, point)?;
+-                Ok(ClosestPoint { distance: d, point: p, parameter: None, uv: Some([u, v]) })
+-            }
+-            Entity::Solid(id, _) => {
+-                let (p, d) = closest_point_on_solid(&self.native.body, *id, pnt(point)).map_err(|error| map_err(&error))?;
+-                Ok(ClosestPoint { distance: d, point: evec(p), parameter: None, uv: None })
+-            }
+-            entity => {
+-                let reach = self.native.body.reachable_from(&entity_roots(entity));
+-                let mut best: Option<ClosestPoint> = None;
+-                let mut consider = |candidate: ClosestPoint| {
+-                    if best.as_ref().is_none_or(|best| candidate.distance < best.distance) { best = Some(candidate); }
+-                };
+-                let mut faces: Vec<_> = reach.faces.into_iter().collect();
+-                faces.sort_by_key(|id| id.raw_index());
+-                for face in &faces {
+-                    let (position, distance) = closest_point_on_face(&self.native.body, *face, pnt(point)).map_err(|error| map_err(&error))?;
+-                    consider(ClosestPoint { distance, point: evec(position), parameter: None, uv: None });
+-                }
+-                if faces.is_empty() {
+-                    let mut edges: Vec<_> = reach.edges.into_iter().collect();
+-                    edges.sort_by_key(|id| id.raw_index());
+-                    for id in edges { consider(edge(id)?); }
+-                    let mut vertices: Vec<_> = reach.vertices.into_iter().collect();
+-                    vertices.sort_by_key(|id| id.raw_index());
+-                    for id in vertices { consider(vertex(id)?); }
+-                }
+-                best.ok_or_else(|| BrepError::InvalidInput("shape has no closest-point support".into()))
+-            }
++        match self.closest_point_scan(shape, point)?.drive(self)? {
++            ScanAnswer::Nearest(closest) => Ok(closest),
++            _ => Err(BrepError::Operation("the closest point scan answers no point".into())),
+         }
+     }
+     pub fn validate_sync(&self, shape: &GeometryHandle) -> Result<String, BrepError> {

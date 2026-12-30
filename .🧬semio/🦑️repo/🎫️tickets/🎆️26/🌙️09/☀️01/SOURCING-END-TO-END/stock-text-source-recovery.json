@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "cancel-before-inbox",
+      "events": [
+        "arm",
+        "cancel"
+      ],
+      "result": {
+        "deliveries": 0,
+        "recoveries": 0,
+        "returns": 1,
+        "chargedBytes": 0,
+        "terminal": true
+      }
+    },
+    {
+      "name": "delivered-then-recovered",
+      "events": [
+        "arm",
+        "deliver:12",
+        "cancel",
+        "recover:12",
+        "close:12"
+      ],
+      "result": {
+        "deliveries": 1,
+        "recoveries": 1,
+        "returns": 1,
+        "chargedBytes": 12,
+        "terminal": true
+      }
+    },
+    {
+      "name": "duplicate-recovery",
+      "events": [
+        "arm",
+        "deliver:12",
+        "cancel",
+        "recover:12",
+        "recover:12"
+      ],
+      "result": {
+        "deliveries": 1,
+        "recoveries": 1,
+        "returns": 0,
+        "chargedBytes": 12,
+        "terminal": false,
+        "refused": true
+      }
+    },
+    {
+      "name": "foreign-close",
+      "events": [
+        "arm",
+        "deliver:12",
+        "cancel",
+        "recover:12",
+        "foreign-close:12"
+      ],
+      "result": {
+        "deliveries": 1,
+        "recoveries": 1,
+        "returns": 0,
+        "chargedBytes": 12,
+        "terminal": false,
+        "refused": true
+      }
+    }
+  ],
+  "loanSelection": [
+    {
+      "phase": "admission",
+      "requiresOriginal": false,
+      "loan": false
+    },
+    {
+      "phase": "source-requires-original",
+      "requiresOriginal": true,
+      "loan": true
+    },
+    {
+      "phase": "settled-no-loan",
+      "requiresOriginal": false,
+      "loan": false
+    }
+  ]
+}

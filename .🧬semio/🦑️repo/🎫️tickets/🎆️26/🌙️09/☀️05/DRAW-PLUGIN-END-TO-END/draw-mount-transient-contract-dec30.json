@@ -1,0 +1,13 @@
+{
+  "schema": "draw.mounted-viewport-demand.contract.v1",
+  "baseline": 2048,
+  "detail": 3072,
+  "cases": [
+    {"name":"absent roster", "generation":4, "roster":[], "partitions":[{"id":"a","kind":"canvas","owner":"canvas","generation":4,"tier":3072}], "expected":2048},
+    {"name":"two panes maximum", "generation":4, "roster":[{"id":"a","kind":"canvas"},{"id":"b","kind":"canvas"}], "partitions":[{"id":"a","kind":"canvas","owner":"canvas","generation":4,"tier":2048},{"id":"b","kind":"canvas","owner":"canvas","generation":4,"tier":3072}], "expected":3072},
+    {"name":"removed high pane", "generation":4, "roster":[{"id":"a","kind":"canvas"}], "partitions":[{"id":"a","kind":"canvas","owner":"canvas","generation":4,"tier":2048},{"id":"b","kind":"canvas","owner":"canvas","generation":4,"tier":3072}], "expected":2048},
+    {"name":"wrong kind owner generation and missing partition", "generation":4, "roster":[{"id":"a","kind":"canvas"},{"id":"b","kind":"canvas"},{"id":"c","kind":"inspector"},{"id":"d","kind":"canvas"}], "partitions":[{"id":"a","kind":"canvas","owner":"canvas","generation":3,"tier":3072},{"id":"b","kind":"canvas","owner":"other","generation":4,"tier":3072},{"id":"c","kind":"canvas","owner":"canvas","generation":4,"tier":3072}], "expected":2048},
+    {"name":"unaccepted tier is baseline", "generation":4, "roster":[{"id":"a","kind":"canvas"}], "partitions":[{"id":"a","kind":"canvas","owner":"canvas","generation":4,"tier":99999}], "expected":2048}
+  ],
+  "wake": {"noFurtherInput":true,"events":["report","publication-receipt","ui-progress","refresh-prepare","candidate-spawn","candidate-complete","terminal-refresh"],"requiredResult":"settled","withoutUiProgressResult":"pending"}
+}

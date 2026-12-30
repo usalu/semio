@@ -219,6 +219,7 @@ pub mod testing {
                 }
                 ArtifactCommandWorkStep::Complete(emit) | ArtifactCommandWorkStep::CompleteWithEphemeral { emit, .. } => PuzzleCommandWorkStep::Complete(emit),
                 ArtifactCommandWorkStep::CompleteDownload { download, .. } => PuzzleCommandWorkStep::Download(download),
+                ArtifactCommandWorkStep::CompleteGenesis => return Err(Fault::from("puzzle-fixture-genesis-unsupported").into()),
             })
         })
     }

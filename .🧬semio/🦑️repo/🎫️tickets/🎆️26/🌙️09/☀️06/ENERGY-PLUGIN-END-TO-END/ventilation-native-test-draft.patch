@@ -1,0 +1,66 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🔬️unit/🦀️.rs
+@@ -136,3 +136,63 @@
+         assert!(about.contains(&wanted), "{wanted:?} is missing from {about:?}");
+     }
+ }
++
++#[test]
++fn mechanical_ventilation_bestest_authored_roundtrip_and_refusal() {
++    for case in ["650", "950"] {
++        let model = crate::bestest::model(case).expect("case");
++        let (document, notices) = crate::export::epjson::encode_model_with_diagnostics(&model);
++        assert!(!notices.iter().any(|notice| notice.code.as_str() == "epjson.mechanical-ventilation-unsupported"));
++        let imported = decode_model(&document).expect("epJSON").model;
++        let before = &model.mechanical_ventilations[0];
++        let after = &imported.mechanical_ventilations[0];
++        assert_eq!((after.id, after.zone_id, after.schedule_id), (before.id, before.zone_id, before.schedule_id));
++        assert_eq!((after.design_flow_m3_s, after.fan_delta_pressure_pa, after.fan_total_efficiency), (before.design_flow_m3_s, before.fan_delta_pressure_pa, before.fan_total_efficiency));
++        assert_eq!(imported.schedules.daily.iter().find(|s| s.id == after.schedule_id).unwrap().hourly_values, model.schedules.daily.iter().find(|s| s.id == before.schedule_id).unwrap().hourly_values);
++        let records = crate::export::idf::epjson_to_records(&document, crate::export::idf::DICTIONARY).expect("IDF records");
++        let text = crate::export::idf::write_records(&records).expect("IDF text");
++        let idf = crate::idf::import_bytes(text.as_bytes()).expect("IDF import").model;
++        let unsupported_idf = text.replace("ZoneVentilation:DesignFlowRate", "ZoneVentilation:WindandStackOpenArea");
++        assert!(crate::idf::import_bytes(unsupported_idf.as_bytes()).is_err());
++        assert_eq!(idf.mechanical_ventilations[0].design_flow_m3_s, before.design_flow_m3_s);
++        assert_eq!(idf.mechanical_ventilations[0].schedule_id, before.schedule_id);
++        assert_eq!((idf.mechanical_ventilations[0].id, idf.mechanical_ventilations[0].zone_id), (before.id, before.zone_id));
++        assert_eq!((idf.mechanical_ventilations[0].fan_delta_pressure_pa, idf.mechanical_ventilations[0].fan_total_efficiency), (before.fan_delta_pressure_pa, before.fan_total_efficiency));
++        assert_eq!(idf.schedules.daily.iter().find(|s| s.id == before.schedule_id).unwrap().hourly_values, model.schedules.daily.iter().find(|s| s.id == before.schedule_id).unwrap().hourly_values);
++        let mut fan_model = model.clone();
++        fan_model.mechanical_ventilations[0].fan_delta_pressure_pa = 300.0;
++        fan_model.mechanical_ventilations[0].fan_total_efficiency = 0.6;
++        let (fan_doc, _) = crate::export::epjson::encode_model_with_diagnostics(&fan_model);
++        let fan_result = decode_model(&fan_doc).expect("fan").model;
++        assert_eq!((fan_result.mechanical_ventilations[0].fan_delta_pressure_pa, fan_result.mechanical_ventilations[0].fan_total_efficiency), (300.0, 0.6));
++        let mut duplicate = model.clone();
++        duplicate.mechanical_ventilations.push(before.clone());
++        let (refused, diagnostics) = crate::export::epjson::encode_model_with_diagnostics(&duplicate);
++        assert!(diagnostics.iter().any(|n| n.code.as_str() == "epjson.mechanical-ventilation-unsupported"));
++        assert!(refused.as_object().unwrap().get("ZoneVentilation:DesignFlowRate").is_none());
++        for (field, value) in [("ventilation_type", Value::String("Balanced".into())), ("delta_temperature", Value::from(2.0))] {
++            let mut changed = document.clone();
++            let Value::Object(root) = &mut changed else { unreachable!() };
++            let Some(Value::Object(group)) = root.get_mut("ZoneVentilation:DesignFlowRate") else { unreachable!() };
++            let Some(Value::Object(vent)) = group.get_mut("MechanicalVentilation 64") else { unreachable!() };
++            vent.insert(field, value);
++            assert!(decode_model(&changed).is_err(), "{field}");
++        }
++        let mut changed = document.clone();
++        let Value::Object(root) = &mut changed else { unreachable!() };
++        let Some(Value::Object(group)) = root.get_mut("ZoneVentilation:DesignFlowRate") else { unreachable!() };
++        let duplicate = group.get("MechanicalVentilation 64").unwrap().clone();
++        group.insert("mechanicalventilation 64", duplicate);
++        assert!(decode_model(&changed).is_err());
++        let mut changed = document.clone();
++        let Value::Object(root) = &mut changed else { unreachable!() };
++        let Some(Value::Object(group)) = root.get_mut("Schedule:Compact") else { unreachable!() };
++        let duplicate = group.get("Schedule 7").unwrap().clone();
++        group.insert("SCHEDULE 7", duplicate);
++        assert!(decode_model(&changed).is_err());
++        let mut changed = document.clone();
++        let Value::Object(root) = &mut changed else { unreachable!() };
++        root.insert("ZoneVentilation:WindandStackOpenArea", Value::Object(Object::new()));
++        assert!(decode_model(&changed).is_err());
++    }
++}

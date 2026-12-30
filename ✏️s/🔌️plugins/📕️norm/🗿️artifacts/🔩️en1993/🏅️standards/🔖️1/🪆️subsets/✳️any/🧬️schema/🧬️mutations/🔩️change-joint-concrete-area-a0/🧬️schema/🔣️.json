@@ -31,6 +31,7 @@
     },
     "newConcreteAreaA0": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Loaded concrete area A_c0",

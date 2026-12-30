@@ -14,6 +14,10 @@ pub use component::*;
 mod payload_equivalence;
 pub use payload_equivalence::RetainedMutationPayloadComparison;
 
+#[path = "../../transition-row-comparison.rs"]
+mod transition_row_comparison;
+pub use transition_row_comparison::{RetainedTransitionRowComparison, ScopedTransitionRowComparison};
+
 #[path = "../../../🚪️io/💾️binary/🔗️causal/🦀️.rs"]
 pub mod binary;
 

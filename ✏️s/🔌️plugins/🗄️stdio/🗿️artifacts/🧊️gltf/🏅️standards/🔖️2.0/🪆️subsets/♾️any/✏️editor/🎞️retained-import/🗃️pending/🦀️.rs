@@ -1,5 +1,5 @@
 //! 🗃️ An instance-owned, funded pending pick; each file keeps its original allocation.
-use semio_framework_job::{admit_original_construction_settled,OriginalConstructionAdmission,OriginalConstructionDemand,OriginalTurnFailure,StepContext};
+use semio_framework_job::{admit_original_construction_settled,OriginalConstructionAdmission,OriginalConstructionDemand,OriginalSourceBinding,OriginalTurnFailure,StepContext};
 use semio_framework_value::{RetainedCloneProgress,RetainedWorkOutcome,ValueError,ValueRefusalKind,retirement::controlled::ControlledRetirement};
 use semio_plugin::{ArtifactInferenceSessionAccess,ArtifactInstanceOperationOwnerHandle};
 use std::mem::size_of;
@@ -15,8 +15,17 @@ fn parse_sequence(text:&str)->Result<u64,ValueError>{if text.is_empty()||text.le
 fn lifecycle_debit(cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let grant=cx.retained_grant();let copy=size_of::<Option<u64>>()+4*size_of::<bool>();if cx.is_cancelled()||cx.should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<copy||grant.maximum_depth==0{return Ok(false)}cx.consume_fuel(1);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})?;Ok(true)}
 
 /// 🪪️ Original pick metadata donated by the initiating command.
-#[derive(semio_framework_value::RetireOwned)]
+#[derive(Default,semio_framework_value::RetireOwned)]
 pub struct PickIdentity{pub sequence:Option<String>,pub mode:Option<String>,pub id:Option<String>,pub slot:Option<String>}
+/// 🚦️ The shipped file operation selected by the completed pick.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum ImportMode{Open,Add,Image}
+/// 🪪️ A turn-local view of the completed operation-owned target.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct PickDecision<'a>{pub mode:ImportMode,pub id:Option<&'a str>,pub slot:Option<&'a str>}
+impl PickIdentity{
+ fn decision(&self)->PickDecision<'_>{let mode=match self.mode.as_deref(){Some("add")=>ImportMode::Add,Some("image")=>ImportMode::Image,_=>ImportMode::Open};PickDecision{mode,id:self.id.as_deref(),slot:self.slot.as_deref()}}
+}
 /// 📏️ Bounds and source identity for one new pick.
 #[derive(semio_framework_value::RetireOwned)]
 pub struct PickStart{pub identity:PickIdentity,pub total:usize,pub file_limit:usize,pub pick_limit:usize}
@@ -75,11 +84,13 @@ impl PendingPickSession{
  }
  /// 📤️ Donates the whole complete package into the final job without copying its files.
  pub fn finish(&mut self,key:PickKey<'_>,turn:&mut FinishTurn,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  if turn.binding.is_some_and(|binding|!binding.matches(cx)){return Err(ValueError::invariant("completed pick source changed").into())}
   if turn.done{return Ok(true)}
   self.validate_sequence(key.sequence)?;let pick=self.pick.original_mut().ok_or_else(||invalid("the pick is not active"))?;
   if turn.output.is_none(){if !pick.ready||pick.stage_inflight||pick.finished||pick.files.len()!=pick.total{return Err(invalid("the files of this pick are incomplete").into())}if !turn.identity.matches(&pick.identity,key,cx)?{return Ok(false)}}
-  let copy=size_of::<Files>()+size_of::<Option<Files>>();
-  let ready=admit_original_construction_settled(cx,&mut turn.admission,&mut turn.output,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{pick.finished=true;let files=std::mem::take(&mut pick.files);RetainedWorkOutcome{result:Ok((files,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),work:1}})?;if ready{self.complete=true}turn.done=ready;Ok(ready)
+  let copy=size_of::<Files>()+size_of::<Option<Files>>()+size_of::<PickIdentity>()+size_of::<Option<PickIdentity>>()+size_of::<Option<OriginalSourceBinding>>()+size_of::<bool>();
+  let owner=OriginalSourceBinding::borrow(cx);let binding=&mut turn.binding;let completed=&mut turn.completed;
+  let ready=admit_original_construction_settled(cx,&mut turn.admission,&mut turn.output,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{pick.finished=true;let files=std::mem::take(&mut pick.files);*completed=Some(std::mem::take(&mut pick.identity));*binding=Some(owner);RetainedWorkOutcome{result:Ok((files,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),work:1}})?;if ready{self.complete=true}turn.done=ready;Ok(ready)
  }
  /// ♻️ Drains the pick in funded steps, including after an owner-scoped Abort.
  pub fn abandon(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{super::retirement::step(&mut self.pick,cx)}
@@ -110,8 +121,12 @@ pub struct StageTurn{admission:OriginalConstructionAdmission,identity:IdentityMa
 impl StageTurn{pub fn done(&self)->bool{self.done}}
 /// 🧵️ One operation's resumable completed-package donation.
 #[derive(Default,semio_framework_value::RetireOwned)]
-pub struct FinishTurn{admission:OriginalConstructionAdmission,identity:IdentityMatch,output:Option<Files>,done:bool}
+pub struct FinishTurn{admission:OriginalConstructionAdmission,identity:IdentityMatch,output:Option<Files>,completed:Option<PickIdentity>,binding:Option<OriginalSourceBinding>,done:bool}
 impl FinishTurn{pub fn done(&self)->bool{self.done}
+ /// 🪪️ Lends the settled original target only to the same finishing operation.
+ pub fn decision(&self,cx:&StepContext<'_>)->Option<PickDecision<'_>>{if cx.is_cancelled()||!self.done||self.binding.is_none_or(|binding|!binding.matches(cx)){return None}self.completed.as_ref().map(PickIdentity::decision)}
+ /// 🗂️ Lends the settled original files with their completed identity.
+ pub fn files(&self)->Option<&Files>{if self.done{self.output.as_ref()}else{None}}
  /// 📦️ Borrows the settled package as part of this final work owner.
  pub fn files_mut(&mut self)->Option<&mut Option<Files>>{if self.done{Some(&mut self.output)}else{None}}}
 

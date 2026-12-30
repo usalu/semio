@@ -26,7 +26,7 @@ try {
   });
   const page = await context.newPage();
   const faults: string[] = [];
-  page.on("pageerror", error => faults.push(error.message));
+  page.on("pageerror", error => { faults.push(error.message); if (process.env.SEMIO_MESH_ERROR_TRACE === "1") console.error(error.stack); });
   try {
    const url = new URL("/" + variant + "/", origin);
    url.searchParams.set("example", forest.example);

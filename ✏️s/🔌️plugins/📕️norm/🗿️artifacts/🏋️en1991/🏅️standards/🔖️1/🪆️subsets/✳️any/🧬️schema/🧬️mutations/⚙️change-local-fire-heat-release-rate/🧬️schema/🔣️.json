@@ -31,6 +31,7 @@
     },
     "newHeatReleaseRate": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Rotation heat_release_rate f",

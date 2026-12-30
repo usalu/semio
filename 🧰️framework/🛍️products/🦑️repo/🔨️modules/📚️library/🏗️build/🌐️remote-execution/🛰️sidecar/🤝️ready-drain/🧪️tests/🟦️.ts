@@ -43,3 +43,33 @@ test("a missing child acknowledgment cannot exceed the agent drain deadline",()=
  for(let i=0;i<20&&!events.includes("abort");i++){now+=10;timers.shift()?.();}
  expect(events).toEqual(["begin","abort"]);
 });
+
+test("a readiness child that never acknowledges is ended after its own bound, and an agent without other work goes on at once",async()=>{
+ const scratch=mkdtempSync(join(tmpdir(),"ready-drain-")),events=join(scratch,"events"),cancel=new AbortController(),drain=new AbortController(),work:SidecarWorkV1={busy:false,restartPending:false},logs:string[]=[],child=superviseGraphChildV1({root:process.cwd(),environment:{MODE:"silent",EVENTS:events},signal:cancel.signal,drain:drain.signal,work,write:line=>logs.push(line)},join(import.meta.dir,"🧪️child.mjs"),"ready",{graceMilliseconds:1000,drainMilliseconds:300});
+ try{
+  for(let i=0;i<100;i++){try{if(readFileSync(events,"utf8").includes("started"))break;}catch{}await Bun.sleep(20);}
+  drain.abort();expect(work.childDraining).toBe(true);
+  const asked=performance.now();await Promise.race([child.stop(),Bun.sleep(3000)]);
+  expect(work.childDraining,"the agent no longer waits for it").toBe(false);
+  expect(performance.now()-asked).toBeGreaterThanOrEqual(290);
+  expect(readFileSync(events,"utf8").trim().split("\n")).toEqual(["started","drain","term"]);
+  expect(logs.filter(line=>line.includes("the bound of the drain")&&line.includes("der Grenze des Auslaufens"))).toHaveLength(1);
+  expect(logs.some(line=>line.includes("starting again"))).toBe(false);
+ }finally{cancel.abort();await child.stop();rmSync(scratch,{recursive:true,force:true});}
+},8000);
+
+test("the bound of the readiness child is the one of its own restart, far below the one of the agent",()=>{
+ expect(sidecarRestartPolicyForV1("ready").drainMilliseconds!).toBeLessThan(sidecarRestartPolicyForV1("agent").drainMilliseconds!);
+});
+
+test("remote work served for others is never cut when the readiness child reaches its bound: the agent ends only after that work",()=>{
+ let now=0,digest="old";const timers:{at:number;run:()=>void}[]=[],events:string[]=[],work:SidecarWorkV1={busy:true,running:1,restartPending:false},policy=sidecarRestartPolicyForV1("agent");
+ const restart=createSidecarRestartV1({role:"agent",watch:{baseline:"old",closure:()=>({files:new Map<string,string>(),ownDigest:digest,digest}),changes:()=>[]},work,policy:{...policy,quietMilliseconds:0,maximumDeferralMilliseconds:0,minimumIntervalMilliseconds:0,serveDeferralMilliseconds:0},begin:()=>events.push("begin"),drain:()=>{work.childDraining=true;},abort:()=>events.push("abort"),write:()=>{},now:()=>now,after:(milliseconds,run)=>timers.push({at:now+milliseconds,run})});
+ const until=(end:number):void=>{while(timers.length>0&&timers[0]!.at<=end){const next=timers.shift()!;now=next.at;next.run();}now=end;};
+ digest="new";restart.tick();restart.tick();
+ const child=sidecarRestartPolicyForV1("ready").drainMilliseconds!;
+ until(child);work.childDraining=false;until(child*4);
+ expect(events,"the served action still runs").toEqual(["begin"]);
+ work.busy=false;work.running=0;until(child*4+policy.drainPollMilliseconds!);
+ expect(events).toEqual(["begin","abort"]);
+});

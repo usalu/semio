@@ -31,6 +31,7 @@
     },
     "newDynamicFactor": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Structural factor c_s·c_d",

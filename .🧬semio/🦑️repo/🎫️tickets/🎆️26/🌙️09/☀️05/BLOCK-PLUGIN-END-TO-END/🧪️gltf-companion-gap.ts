@@ -1,0 +1,17 @@
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { modelFileSetV1, normalizedOriginalModelV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🟦️.ts";
+import { ModelFault } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🔄️conversion/🟦️.ts";
+globalThis.ProgressEvent ??= class extends Event {} as unknown as typeof ProgressEvent;
+const fixture = JSON.parse(readFileSync("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set.json", "utf8"));
+const document = new File([JSON.stringify(fixture.document)], "model.gltf");
+const resource = new File([Uint8Array.from(fixture.resources[0].bytes)], fixture.resources[0].path);
+const control = { signal: new AbortController().signal, progress: () => {} };
+await assert.rejects(normalizedOriginalModelV1(document, 1048576, control), (error: unknown) => error instanceof ModelFault && error.fault === "external");
+const selection = await modelFileSetV1([document, resource], 1048576, control);
+assert.equal(selection.length, 1); assert.ok("file" in selection[0]!);
+const gltf = await new GLTFLoader().parseAsync(await selection[0].file.arrayBuffer(), "");
+const mesh: any = gltf.scene.children[0];
+assert.deepEqual(Array.from(mesh.geometry.attributes.position.array), fixture.positions);
+console.log("single original rejects external glTF; explicit set restores Three.js geometry");

@@ -1,0 +1,228 @@
+{
+  "annex": "De",
+  "reliabilityClass": "RC2",
+  "materials": [
+    {
+      "id": "mat-6082",
+      "designation": "aw6082-t6",
+      "productForm": "extrudedProfile"
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-angle",
+      "kind": "angle",
+      "height": 0.1,
+      "width": 0.1,
+      "flangeThickness": 0.01,
+      "webThickness": 0.01,
+      "outerDiameter": 0.0,
+      "elements": [
+        {
+          "id": "leg-1",
+          "width": 0.09,
+          "thickness": 0.01,
+          "outstand": true,
+          "welded": false,
+          "weldPosition": 0.0,
+          "weldProcess": "mig",
+          "weldTJunction": false,
+          "weldDirection": "longitudinal",
+          "edgeStiffenerDepth": 0.0,
+          "edgeStiffenerThickness": 0.0
+        },
+        {
+          "id": "leg-2",
+          "width": 0.09,
+          "thickness": 0.01,
+          "outstand": true,
+          "welded": false,
+          "weldPosition": 0.0,
+          "weldProcess": "mig",
+          "weldTJunction": false,
+          "weldDirection": "longitudinal",
+          "edgeStiffenerDepth": 0.0,
+          "edgeStiffenerThickness": 0.0
+        }
+      ]
+    },
+    {
+      "id": "sec-channel",
+      "kind": "channel",
+      "height": 0.14,
+      "width": 0.06,
+      "flangeThickness": 0.008,
+      "webThickness": 0.006,
+      "outerDiameter": 0.0,
+      "elements": [
+        {
+          "id": "flange-top",
+          "width": 0.054,
+          "thickness": 0.008,
+          "outstand": true,
+          "welded": false,
+          "weldPosition": 0.0,
+          "weldProcess": "mig",
+          "weldTJunction": false,
+          "weldDirection": "longitudinal",
+          "edgeStiffenerDepth": 0.0,
+          "edgeStiffenerThickness": 0.0
+        },
+        {
+          "id": "flange-bot",
+          "width": 0.054,
+          "thickness": 0.008,
+          "outstand": true,
+          "welded": false,
+          "weldPosition": 0.0,
+          "weldProcess": "mig",
+          "weldTJunction": false,
+          "weldDirection": "longitudinal",
+          "edgeStiffenerDepth": 0.0,
+          "edgeStiffenerThickness": 0.0
+        },
+        {
+          "id": "web",
+          "width": 0.124,
+          "thickness": 0.006,
+          "outstand": false,
+          "welded": false,
+          "weldPosition": 0.0,
+          "weldProcess": "mig",
+          "weldTJunction": false,
+          "weldDirection": "longitudinal",
+          "edgeStiffenerDepth": 0.0,
+          "edgeStiffenerThickness": 0.0
+        }
+      ]
+    }
+  ],
+  "members": [
+    {
+      "id": "leg",
+      "sectionId": "sec-angle",
+      "materialId": "mat-6082",
+      "length": 3.0,
+      "support": "simplySupported",
+      "bucklingLengthY": 3.0,
+      "bucklingLengthZ": 1.0,
+      "bucklingLengthT": 3.0,
+      "ltbLength": 3.0,
+      "c1": 1.132,
+      "restrainedLtb": false,
+      "bearingLength": 0.0,
+      "transverseWeld": false,
+      "transverseWeldOffset": 0.0,
+      "actions": [
+        {
+          "id": "G",
+          "kind": "permanent",
+          "category": "selfWeight",
+          "source": "udl",
+          "gKLine": 0.0,
+          "qKLine": 0.0,
+          "nK": -20000.0,
+          "vYK": 0.0,
+          "vZK": 0.0,
+          "mYK": 0.0,
+          "mZK": 0.0,
+          "torsionK": 0.0,
+          "localLoadK": 0.0
+        }
+      ]
+    },
+    {
+      "id": "post",
+      "sectionId": "sec-channel",
+      "materialId": "mat-6082",
+      "length": 3.0,
+      "support": "simplySupported",
+      "bucklingLengthY": 3.0,
+      "bucklingLengthZ": 1.0,
+      "bucklingLengthT": 3.0,
+      "ltbLength": 3.0,
+      "c1": 1.132,
+      "restrainedLtb": false,
+      "bearingLength": 0.0,
+      "transverseWeld": false,
+      "transverseWeldOffset": 0.0,
+      "actions": [
+        {
+          "id": "G",
+          "kind": "permanent",
+          "category": "selfWeight",
+          "source": "udl",
+          "gKLine": 0.0,
+          "qKLine": 0.0,
+          "nK": -40000.0,
+          "vYK": 0.0,
+          "vZK": 0.0,
+          "mYK": 0.0,
+          "mZK": 0.0,
+          "torsionK": 0.0,
+          "localLoadK": 0.0
+        }
+      ]
+    },
+    {
+      "id": "post-over",
+      "sectionId": "sec-channel",
+      "materialId": "mat-6082",
+      "length": 3.0,
+      "support": "simplySupported",
+      "bucklingLengthY": 3.0,
+      "bucklingLengthZ": 1.0,
+      "bucklingLengthT": 3.0,
+      "ltbLength": 3.0,
+      "c1": 1.132,
+      "restrainedLtb": false,
+      "bearingLength": 0.0,
+      "transverseWeld": false,
+      "transverseWeldOffset": 0.0,
+      "actions": [
+        {
+          "id": "G",
+          "kind": "permanent",
+          "category": "selfWeight",
+          "source": "udl",
+          "gKLine": 0.0,
+          "qKLine": 0.0,
+          "nK": -130000.0,
+          "vYK": 0.0,
+          "vZK": 0.0,
+          "mYK": 0.0,
+          "mZK": 0.0,
+          "torsionK": 0.0,
+          "localLoadK": 0.0
+        }
+      ]
+    }
+  ],
+  "connections": [],
+  "fireScenarios": [
+    {
+      "id": "fire-post",
+      "memberId": "post",
+      "thetaA": 20.0,
+      "durationS": 60.0
+    },
+    {
+      "id": "fire-leg",
+      "memberId": "leg",
+      "thetaA": 20.0,
+      "durationS": 60.0
+    }
+  ],
+  "fatigueDetails": [],
+  "coldFormed": [],
+  "placements": [],
+  "weldRuns": [],
+  "outlineVertices": [],
+  "fatigueCategories": [],
+  "patchLoads": [],
+  "ringStiffeners": [],
+  "transverseStiffeners": [],
+  "sheetProfiles": [],
+  "fireInsulations": [],
+  "shells": []
+}

@@ -284,6 +284,24 @@
         "tools",
         "browser-wasm"
       ]
+    },
+    "NativeScopedCargo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "manifest"
+      ],
+      "properties": {
+        "kind": {
+          "const": "cargo"
+        },
+        "manifest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
     }
   }
 }

@@ -55,7 +55,10 @@ fn quantities(line: &str) -> Vec<(String, f64)> {
             let g = SteelPartialFactors { f_uk_max: 800.0, ratio_max: 0.8, slope_n: 1.2, min_n: 1.4, slope_v: 1.0, min_v: 1.25, other: 1.5 };
             vec![(format!("{id}.n_rk_s"), steel_n_rk_s(n("a_s"), n("f_uk"))), (format!("{id}.gamma_n"), g.gamma_ms(n("f_uk"), n("f_yk"), false)), (format!("{id}.gamma_v"), g.gamma_ms(n("f_uk"), n("f_yk"), true))]
         }
-        "edge" => vec![(format!("{id}.v_rk_c"), edge_breakout(&EdgeInput::single(n("f_ck"), n("k9"), n("d_nom"), n("h_ef"), n("c1"), n("h"))).v_rk_c)],
+        "edge" => {
+            let alpha_v_deg = if line.contains("\"alpha_v_deg\"") { n("alpha_v_deg") } else { 0.0 };
+            vec![(format!("{id}.v_rk_c"), edge_breakout(&EdgeInput { alpha_v_deg, ..EdgeInput::single(n("f_ck"), n("k9"), n("d_nom"), n("h_ef"), n("c1"), n("h")) }).v_rk_c)]
+        }
         "pryout" => vec![(format!("{id}.v_rk_cp"), pryout_v_rk_cp(n("n_rk_c"), n("h_ef")))],
         "interaction" => vec![(format!("{id}.value"), interaction(n("n_ed"), n("n_rd"), n("v_ed"), n("v_rd"), n("exponent")))],
         other => panic!("kind {other}"),

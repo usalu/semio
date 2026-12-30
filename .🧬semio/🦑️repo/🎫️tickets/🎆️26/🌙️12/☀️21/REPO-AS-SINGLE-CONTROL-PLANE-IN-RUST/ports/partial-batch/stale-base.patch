@@ -1,0 +1,900 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
+index d40001c..15ae85b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
+@@ -440,6 +440,9 @@ export function echoRevertVerdictV1(record:EchoRecordV1|null,sha256:string,write
+ 
+ /** 🧓 The stale-base guard of the machine: how long before the event of its base a file may have been written last.
+  * @see ./🧬️schema/🔣️.json */
++/** 🪃️ The limits of `takeBackBaseV1` (schema `TakeBackPolicy`). */
++export const TAKE_BACK_POLICY_V1:Readonly<{holdPaths:number;minimumAddedLines:number;significantCharacters:number}>=Object.freeze(tiersSchema.definitions.TakeBackPolicy.const);
++
+ export const STALE_BASE_POLICY_V1=tiersSchema.definitions.StaleBasePolicy.const;
+ 
+ /** 🧓 The verdict on one local write on top of a base: `stale` when the file was last written more than `slackSeconds` before the event that created the base content (no edit on that base can predate it: a stale copy written back by a snapshot jump or an old checkout, however long ago it was written) and not before `floorMilliseconds` (an older stamp is a synthetic time, no evidence), `publish` otherwise. Pure; the Rust twin and the Python oracle read the same vectors.
+@@ -672,6 +675,31 @@ export function publishBaseVerdictV1(head:string|null,base:string|null,sha256:st
+  return base!==null&&merge==="clean"?"merge":"hold";
+ }
+ 
++/** 🪃️ The lines of a text that carry its work: trimmed and longer than `significantCharacters` of `TakeBackPolicy`; none for bytes holding a NUL. */
++const takeBackSetV1=(bytes:Uint8Array):ReadonlySet<string>=>bytes.includes(0)?new Set():new Set(new TextDecoder().decode(bytes).split("\n").map(line=>line.trim()).filter(line=>[...line].length>TAKE_BACK_POLICY_V1.significantCharacters));
++
++/** 🪃️ How many lines the head added over the previous version of its path and how many of those the content still holds. */
++export function takeBackLinesV1(previous:Uint8Array,head:Uint8Array,content:Uint8Array):Readonly<{added:number;kept:number}>{
++ const before=takeBackSetV1(previous),mine=takeBackSetV1(content),added=[...takeBackSetV1(head)].filter(line=>!before.has(line));
++ return {added:added.length,kept:added.filter(line=>mine.has(line)).length};
++}
++
++/** 🪃️ The base a put was really written on. The recorded base is the register row of the publisher, not what a tool that wrote the whole file had read, so a put recorded on the head of another origin is moved back when its bytes show otherwise: an earlier version of the path is its own base, and bytes that hold less than half of the lines the head added were written on the previous version. Every other put keeps its recorded base (schema `TakeBackCase`).
++ * @see ./🧬️schema/🔣️.json `TakeBackCase` */
++export function takeBackBaseV1(headForeign:boolean,base:string|null,head:string,sha256:string,earlier:readonly string[],previous:string|null,added:number,kept:number):string|null{
++ if(!headForeign||base!==head||sha256===head)return base;
++ if(earlier.includes(sha256))return sha256;
++ return previous!==null&&added>=TAKE_BACK_POLICY_V1.minimumAddedLines&&kept*2<added?previous:base;
++}
++
++/** 🚦️ The reaction of one publish round to the puts that take work back: `keep` publishes and keeps what it replaces, `hold` does not publish. A burst of `holdPaths` unreleased takes holds every unreleased path of the round; below it only what an earlier round held stays held. The number never decides whether a take is noticed (schema `TakeBackRoundCase`).
++ * @see ./🧬️schema/🔣️.json `TakeBackRoundCase` */
++export function takeBackRoundV1(rows:readonly Readonly<{path:string;takes:boolean;held:boolean;released:boolean}>[]):{hold:string[];keep:string[]}{
++ const burst=rows.filter(row=>row.takes&&!row.released).length>=TAKE_BACK_POLICY_V1.holdPaths;
++ const holds=(row:Readonly<{held:boolean;released:boolean}>):boolean=>!row.released&&(burst||row.held);
++ return {hold:rows.filter(holds).map(row=>row.path),keep:rows.filter(row=>row.takes&&!holds(row)).map(row=>row.path)};
++}
++
+ /** 🕳️ One event of the journal of a path as the blind-put verdict reads it: its hlc, the content of a put (`null` for a delete) and the mode of a put when known. */
+ export type BlindJournalEventV1=Readonly<{hlc:string;sha256:string|null;executable?:boolean}>;
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
+index b70fa15..91ca82c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
+@@ -2,6 +2,7 @@
+ //! @see ./🧬️schema/🔣️.json
+ //! @see ./🧪️tests/🧫️fixtures/🔣️.json
+ 
++use std::collections::HashSet;
+ use serde_json::{json, Value};
+ use std::collections::{BTreeMap, HashMap, VecDeque};
+ 
+@@ -576,6 +577,40 @@ pub fn publish_base_verdict(head: Option<&str>, base: Option<&str>, sha256: &str
+     if base.is_some() && merge == "clean" { "merge" } else { "hold" }
+ }
+ 
++/// 🪃️ How many lines the head added over the previous version of its path and how many of those the content still holds; a line counts when it is trimmed longer than `significantCharacters` of `TakeBackPolicy`, and bytes holding a NUL have none.
++pub fn take_back_lines(previous: &[u8], head: &[u8], content: &[u8]) -> (u64, u64) {
++    let limit = take_back_policy("significantCharacters") as usize;
++    let lines = |bytes: &[u8]| if bytes.contains(&0) { HashSet::new() } else { String::from_utf8_lossy(bytes).split('\n').map(str::trim).filter(|line| line.chars().count() > limit).map(str::to_owned).collect::<HashSet<String>>() };
++    let (before, now, mine) = (lines(previous), lines(head), lines(content));
++    let added: Vec<&String> = now.difference(&before).collect();
++    (added.len() as u64, added.iter().filter(|line| mine.contains(**line)).count() as u64)
++}
++
++/// 🪃️ A limit of `TakeBackPolicy`.
++pub fn take_back_policy(key: &str) -> u64 { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["TakeBackPolicy"]["const"][key].as_u64().unwrap() }
++
++/// 🪃️ The base a put was really written on, twin of `takeBackBaseV1`: a put recorded on the head of another origin is moved back to its own bytes when they are an earlier version, or to the previous version when they hold less than half of the lines the head added (schema `TakeBackCase`).
++///
++/// See `🧬️schema/🔣️.json` `TakeBackCase`.
++pub fn take_back_base(head_foreign: bool, base: Option<&str>, head: &str, sha256: &str, earlier: &[String], previous: Option<&str>, added: u64, kept: u64) -> Option<String> {
++    let recorded = base.map(str::to_owned);
++    if !head_foreign || base != Some(head) || sha256 == head { return recorded; }
++    if earlier.iter().any(|item| item == sha256) { return Some(sha256.to_owned()); }
++    match previous { Some(previous) if added >= take_back_policy("minimumAddedLines") && kept * 2 < added => Some(previous.to_owned()), _ => recorded }
++}
++
++/// 🚦️ One changed path of a publish round as `take_back_round` judges it.
++pub struct TakeBackRow { pub path: String, pub takes: bool, pub held: bool, pub released: bool }
++
++/// 🚦️ The reaction of one publish round to the puts that take work back, twin of `takeBackRoundV1`: the paths to hold and the taking paths that publish while what they replace is kept.
++///
++/// See `🧬️schema/🔣️.json` `TakeBackRoundCase`.
++pub fn take_back_round(rows: &[TakeBackRow]) -> (Vec<String>, Vec<String>) {
++    let burst = rows.iter().filter(|row| row.takes && !row.released).count() as u64 >= take_back_policy("holdPaths");
++    let holds = |row: &TakeBackRow| !row.released && (burst || row.held);
++    (rows.iter().filter(|row| holds(row)).map(|row| row.path.clone()).collect(), rows.iter().filter(|row| row.takes && !holds(row)).map(|row| row.path.clone()).collect())
++}
++
+ /// 🕳️ The verdict on one put against the journal of its path, whatever the register and manifest of the machine hold (schema `BlindPutCase`, twin of `blindPutVerdictV1`): `journal` holds `(hlc, content of a put or None for a delete, mode of a put when known)` per event of any origin. `adopt` when the newest event is a put of exactly this content and mode (the fleet head already is this, nothing is published), `stale` when there is no base, the newest event is a put of other content and an older event carried exactly these bytes, else `publish`.
+ ///
+ /// See `🧬️schema/🔣️.json` `BlindPutCase`.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py
+index 14ba61d..5e096b5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py
+@@ -297,6 +297,19 @@ for case in FIXTURE["publishBases"]:
+     else: verdict="merge" if base is not None and case["merge"]=="clean" else "hold"
+     check(verdict==case["verdict"],"publish base: "+case["name"])
+ 
++for case in FIXTURE["takeBackRounds"]:
++    burst=sum(1 for row in case["rows"] if row["takes"] and not row["released"])>=SCHEMA["definitions"]["TakeBackPolicy"]["const"]["holdPaths"]
++    held={row["path"] for row in case["rows"] if not row["released"] and (burst or row["held"])}
++    got=([row["path"] for row in case["rows"] if row["path"] in held],[row["path"] for row in case["rows"] if row["takes"] and row["path"] not in held])
++    if got!=(case["hold"],case["keep"]): raise SystemExit(f"take back round {case['name']}: {got}")
++for case in FIXTURE["takeBacks"]:
++    base,head,sha=case["base"],case["head"],case["sha256"]
++    moved=case["headForeign"] and base==head and sha!=head
++    if moved and sha in case["earlier"]: effective=sha
++    elif moved and case["previous"] is not None and case["added"]>2 and case["added"]-case["kept"]>case["kept"]: effective=case["previous"]
++    else: effective=base
++    check(effective==case["effective"],"take back: "+case["name"])
++
+ for case in FIXTURE["blindPuts"]:
+     newest=max(case["journal"],key=lambda event:event["hlc"],default=None)
+     if newest is None or newest["sha256"] is None: verdict="publish"
+@@ -538,6 +551,6 @@ for case in FIXTURE["eventDaemons"]:
+         check(((known[0] if known else None),restarted)==(step["pid"],step["restarted"]),"event daemon %s step %d"%(case["name"],index))
+ 
+ for message in failures: print("MISMATCH",message)
+-total=len(FIXTURE["keptClashes"])+len(FIXTURE["keptBursts"])+len(FIXTURE["keptReapplies"])+len(FIXTURE["runContinuities"])+len(FIXTURE["putBases"])+len(FIXTURE["replays"])+len(FIXTURE["keptEdits"])+len(FIXTURE["fileBeforeApplies"])+len(FIXTURE["contentFirstSeen"])+len(FIXTURE["publishBases"])+len(FIXTURE["blindPuts"])+len(FIXTURE["staleWriters"])+len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["heldPuts"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])+len(FIXTURE["gitBlobs"])+len(FIXTURE["ancestorPuts"])+len(FIXTURE["baseGuards"])+len(FIXTURE["setVerdicts"])+len(FIXTURE["setPlans"])+len(FIXTURE["lineageRelations"])+len(FIXTURE["incomingFates"])+len(FIXTURE["unprovenReverts"])+len(FIXTURE["unpublishedEdits"])+len(FIXTURE["setGateRecords"])
++total=len(FIXTURE["takeBackRounds"])+len(FIXTURE["keptClashes"])+len(FIXTURE["keptBursts"])+len(FIXTURE["keptReapplies"])+len(FIXTURE["runContinuities"])+len(FIXTURE["putBases"])+len(FIXTURE["replays"])+len(FIXTURE["keptEdits"])+len(FIXTURE["fileBeforeApplies"])+len(FIXTURE["contentFirstSeen"])+len(FIXTURE["publishBases"])+len(FIXTURE["takeBacks"])+len(FIXTURE["blindPuts"])+len(FIXTURE["staleWriters"])+len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["heldPuts"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])+len(FIXTURE["gitBlobs"])+len(FIXTURE["ancestorPuts"])+len(FIXTURE["baseGuards"])+len(FIXTURE["setVerdicts"])+len(FIXTURE["setPlans"])+len(FIXTURE["lineageRelations"])+len(FIXTURE["incomingFates"])+len(FIXTURE["unprovenReverts"])+len(FIXTURE["unpublishedEdits"])+len(FIXTURE["setGateRecords"])
+ print("%d vectors, %d mismatches"%(total,len(failures)))
+ sys.exit(1 if failures else 0)
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts
+index cdec609..8b45ac7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts
+@@ -7,7 +7,7 @@ import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+ import {ReplicaBookV1} from "../../🔁️replica/🟦️.ts";
+-import {rebaselineDiscardVerdictV1,STALE_WRITER_POLICY_V1,blindPutVerdictV1,publishBaseVerdictV1,fileBeforeApplyV1,keptEditVerdictV1,replayVerdictV1,keptClashVerdictV1,keptBurstV1,keptReapplyV1,appliedRunContinuousV1,putBaseVerdictV1,KEPT_CLASH_POLICY_V1,contentFirstSeenV1,staleWriterVerdictV1,ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,gitBlobIdV1,baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,setVerdictV1,setPlanV1,SET_POLICY_V1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,unprovenRevertIsStaleV1,unpublishedEditVerdictV1,UNPUBLISHED_EDIT_POLICY_V1,incomingFateV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,LIFT_REASON_TEXTS_V1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,driftAuditVerdictV1,driftAuditDueV1,driftAuditStarvedV1,heldBatchReleasedV1,staleHoldReleaseVerdictV1,DRIFT_AUDIT_POLICY_V1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
++import {rebaselineDiscardVerdictV1,STALE_WRITER_POLICY_V1,blindPutVerdictV1,publishBaseVerdictV1,takeBackBaseV1,fileBeforeApplyV1,keptEditVerdictV1,replayVerdictV1,keptClashVerdictV1,keptBurstV1,keptReapplyV1,appliedRunContinuousV1,putBaseVerdictV1,KEPT_CLASH_POLICY_V1,contentFirstSeenV1,staleWriterVerdictV1,ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,gitBlobIdV1,baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,setVerdictV1,setPlanV1,SET_POLICY_V1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,unprovenRevertIsStaleV1,unpublishedEditVerdictV1,UNPUBLISHED_EDIT_POLICY_V1,incomingFateV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,LIFT_REASON_TEXTS_V1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,driftAuditVerdictV1,driftAuditDueV1,driftAuditStarvedV1,heldBatchReleasedV1,staleHoldReleaseVerdictV1,DRIFT_AUDIT_POLICY_V1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
+ 
+ const readAndAcknowledge=async(root:string,limit?:number):Promise<string[]>=>{
+  const receipts=await readHintsV1(root,limit);
+@@ -454,6 +454,12 @@ for(const row of fixture.publishBases)test(`publish base vector: ${row.name}`,()
+  expect(publishBaseVerdictV1(row.head,row.base,row.sha256,row.earlier,row.headApplied,row.fileBeforeHead,row.merge as never)).toBe((row.verdict) as never);
+ });
+ 
++for(const row of fixture.takeBacks)test(`take back vector: ${row.name}`,()=>{
++ const effective=takeBackBaseV1(row.headForeign,row.base,row.head,row.sha256,row.earlier,row.previous,row.added,row.kept);
++ expect(effective).toBe(row.effective as never);
++ expect(publishBaseVerdictV1(row.head,effective,row.sha256,row.earlier,effective===row.head,false,"conflict")).toBe(row.verdict as never);
++});
++
+ for(const row of fixture.blindPuts)test(`blind put vector: ${row.name}`,()=>{
+  expect(blindPutVerdictV1(row.journal,row.sha256,row.base,row.executable)).toBe((row.verdict) as never);
+ });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
+index 4462370..bb0418e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
+@@ -251,6 +251,28 @@ fn committed_ancestors_and_git_blobs_follow_the_shared_vectors() {
+     }
+ }
+ 
++#[test]
++fn take_back_round_follows_the_shared_vectors() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    let names = |value: &serde_json::Value| value.as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect::<Vec<_>>();
++    for case in fixture["takeBackRounds"].as_array().unwrap() {
++        let rows = case["rows"].as_array().unwrap().iter().map(|row| semio_framework_replica_tiers::TakeBackRow { path: row["path"].as_str().unwrap().to_owned(), takes: row["takes"].as_bool().unwrap(), held: row["held"].as_bool().unwrap(), released: row["released"].as_bool().unwrap() }).collect::<Vec<_>>();
++        assert_eq!(semio_framework_replica_tiers::take_back_round(&rows), (names(&case["hold"]), names(&case["keep"])), "{}", case["name"]);
++    }
++}
++
++#[test]
++fn take_back_base_follows_the_shared_vectors() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    for row in fixture["takeBacks"].as_array().unwrap() {
++        let earlier: Vec<String> = row["earlier"].as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect();
++        let (head, sha256) = (row["head"].as_str().unwrap(), row["sha256"].as_str().unwrap());
++        let effective = take_back_base(row["headForeign"].as_bool().unwrap(), row["base"].as_str(), head, sha256, &earlier, row["previous"].as_str(), row["added"].as_u64().unwrap(), row["kept"].as_u64().unwrap());
++        assert_eq!(effective.as_deref(), row["effective"].as_str(), "{}", row["name"]);
++        assert_eq!(publish_base_verdict(Some(head), effective.as_deref(), sha256, &earlier, effective.as_deref() == Some(head), false, "conflict"), row["verdict"].as_str().unwrap(), "{}", row["name"]);
++    }
++}
++
+ #[test]
+ fn rings_and_jumps_follow_the_shared_vectors() {
+     assert_eq!((ring_depth(), ring_paths(), ring_saved(), ring_save_seconds()), (12, 100_000, 20_000, 30));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json
+index dc0fa61..f37839a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json
+@@ -6162,7 +6162,26 @@
+    "verdict": "release"
+   }
+  ],
+- "publishBases": [
++   "takeBackRounds": [
++    {"name": "one file that takes work back publishes and its predecessor is kept", "rows": [{"path": "a", "takes": true, "held": false, "released": false}, {"path": "b", "takes": false, "held": false, "released": false}], "hold": [], "keep": ["a"]},
++    {"name": "four are still noticed one by one", "rows": [{"path": "f0", "takes": true, "held": false, "released": false}, {"path": "f1", "takes": true, "held": false, "released": false}, {"path": "f2", "takes": true, "held": false, "released": false}, {"path": "f3", "takes": true, "held": false, "released": false}], "hold": [], "keep": ["f0", "f1", "f2", "f3"]},
++    {"name": "five hold the whole round, the untouched file with them", "rows": [{"path": "f0", "takes": true, "held": false, "released": false}, {"path": "f1", "takes": true, "held": false, "released": false}, {"path": "f2", "takes": true, "held": false, "released": false}, {"path": "f3", "takes": true, "held": false, "released": false}, {"path": "f4", "takes": true, "held": false, "released": false}, {"path": "n", "takes": false, "held": false, "released": false}], "hold": ["f0", "f1", "f2", "f3", "f4", "n"], "keep": []},
++    {"name": "a held path stays held when it comes back alone", "rows": [{"path": "a", "takes": true, "held": true, "released": false}, {"path": "b", "takes": false, "held": false, "released": false}], "hold": ["a"], "keep": []},
++    {"name": "a released round publishes and its predecessors are kept", "rows": [{"path": "f0", "takes": true, "held": false, "released": true}, {"path": "f1", "takes": true, "held": false, "released": true}, {"path": "f2", "takes": true, "held": false, "released": true}, {"path": "f3", "takes": true, "held": false, "released": true}, {"path": "f4", "takes": true, "held": false, "released": true}, {"path": "n", "takes": false, "held": false, "released": true}], "hold": [], "keep": ["f0", "f1", "f2", "f3", "f4"]},
++    {"name": "released takes do not count towards the next burst", "rows": [{"path": "f0", "takes": true, "held": false, "released": true}, {"path": "f1", "takes": true, "held": false, "released": true}, {"path": "f2", "takes": true, "held": false, "released": true}, {"path": "f3", "takes": true, "held": false, "released": true}, {"path": "f4", "takes": true, "held": false, "released": true}, {"path": "x", "takes": true, "held": false, "released": false}], "hold": [], "keep": ["f0", "f1", "f2", "f3", "f4", "x"]}
++  ],
++  "takeBacks": [
++    {"name": "2026-12-17 18:47 catalogue: the recorded base 0d98 is older than the head d3aa and the bytes are a version of 12-15", "headForeign": true, "base": "0d98daa041", "head": "d3aa3f91ae", "sha256": "5d42bd8ea5", "earlier": ["5d42bd8ea5"], "previous": "0d98daa041", "added": 0, "kept": 0, "effective": "0d98daa041", "verdict": "old-file"},
++    {"name": "2026-12-17 18:03 ticket script: the recorded base is the head and the bytes are a version of 12-15", "headForeign": true, "base": "e0e84a12b4", "head": "e0e84a12b4", "sha256": "6a5f6f4365", "earlier": ["6a5f6f4365"], "previous": "9205f6c5a5", "added": 0, "kept": 0, "effective": "6a5f6f4365", "verdict": "old-file"},
++    {"name": "2026-12-17 12:36 viewer test: the recorded base is the head and the bytes are the version before it", "headForeign": true, "base": "94903a7f4c", "head": "94903a7f4c", "sha256": "2170fb75fd", "earlier": ["2170fb75fd"], "previous": "6889c3d524", "added": 0, "kept": 0, "effective": "2170fb75fd", "verdict": "old-file"},
++    {"name": "2026-12-22 05:45 worker status: the recorded base is the head, new bytes hold 1 of the 23 lines it added", "headForeign": true, "base": "f2d9f5d881", "head": "f2d9f5d881", "sha256": "b55a621db7", "earlier": [], "previous": "28ce93b394", "added": 23, "kept": 1, "effective": "28ce93b394", "verdict": "hold"},
++    {"name": "2026-12-22 05:45 lifecycle test: none of the 8 lines the head added is left", "headForeign": true, "base": "7612d40f91", "head": "7612d40f91", "sha256": "725e7247e3", "earlier": [], "previous": "2a3a113e17", "added": 8, "kept": 0, "effective": "2a3a113e17", "verdict": "hold"},
++    {"name": "an edit that keeps what the head added is published", "headForeign": true, "base": "aa", "head": "aa", "sha256": "bb", "earlier": [], "previous": "cc", "added": 23, "kept": 23, "effective": "aa", "verdict": "publish"},
++    {"name": "half of the added lines kept is an edit", "headForeign": true, "base": "aa", "head": "aa", "sha256": "bb", "earlier": [], "previous": "cc", "added": 4, "kept": 2, "effective": "aa", "verdict": "publish"},
++    {"name": "a head that added two lines is not judged by its lines", "headForeign": true, "base": "aa", "head": "aa", "sha256": "bb", "earlier": [], "previous": "cc", "added": 2, "kept": 0, "effective": "aa", "verdict": "publish"},
++    {"name": "the own head is taken back freely", "headForeign": false, "base": "aa", "head": "aa", "sha256": "cc", "earlier": ["cc"], "previous": "cc", "added": 23, "kept": 0, "effective": "aa", "verdict": "publish"}
++  ],
++"publishBases": [
+   {
+    "name": "replay 2026-12-20 case A1: new content on no base over the head of another origin is held",
+    "head": "c473cc5b",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json
+index 18d417a..8861b08 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json
+@@ -196,6 +196,8 @@
+         "fileBeforeApplies",
+         "contentFirstSeen",
+         "publishBases",
++        "takeBacks",
++        "takeBackRounds",
+         "staleWriters",
+         "staleBases",
+         "staleContents",
+@@ -287,6 +289,18 @@
+             "$ref": "#/definitions/RingCase"
+           }
+         },
++        "takeBackRounds": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/TakeBackRoundCase"
++          }
++        },
++        "takeBacks": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/TakeBackCase"
++          }
++        },
+         "publishBases": {
+           "type": "array",
+           "items": {
+@@ -1730,6 +1744,45 @@
+         "graceSeconds": 900
+       }
+     },
++    "TakeBackPolicy": {
++      "description": "EN: the limits of taking work back: every put that takes back work is noticed; from `holdPaths` of them in one publish round the whole round is held until it is released, below it each publishes and what it replaces is kept under lost/. A head counts from `minimumAddedLines` added lines, a line from more than `significantCharacters` trimmed characters. DE: die Grenzen beim Zurücknehmen von Arbeit: jeder Put, der Arbeit zurücknimmt, wird bemerkt; ab `holdPaths` davon in einer Veröffentlichungsrunde wird die ganze Runde angehalten, bis sie freigegeben ist, darunter wird jeder veröffentlicht und das Ersetzte unter lost/ aufbewahrt. Ein Stand zählt ab `minimumAddedLines` neuen Zeilen, eine Zeile ab mehr als `significantCharacters` Zeichen ohne Randleerraum.",
++      "const": {
++        "holdPaths": 5,
++        "minimumAddedLines": 3,
++        "significantCharacters": 12
++      }
++    },
++    "TakeBackRoundCase": {
++      "description": "EN: the reaction of one publish round (`takeBackRoundV1`): `rows` its changed paths, `hold` the paths that do not publish, `keep` the taking paths that publish while what they replace is kept. DE: die Reaktion einer Veröffentlichungsrunde (`takeBackRoundV1`): `rows` ihre geänderten Pfade, `hold` die nicht veröffentlichten Pfade, `keep` die zurücknehmenden Pfade, die veröffentlicht werden, während das Ersetzte aufbewahrt wird.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["name", "rows", "hold", "keep"],
++      "properties": {
++        "name": {"type": "string"},
++        "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "takes", "held", "released"], "properties": {"path": {"type": "string"}, "takes": {"type": "boolean"}, "held": {"type": "boolean"}, "released": {"type": "boolean"}}}},
++        "hold": {"type": "array", "items": {"type": "string"}},
++        "keep": {"type": "array", "items": {"type": "string"}}
++      }
++    },
++    "TakeBackCase": {
++      "description": "EN: the base a put was really written on, against a head of another origin whose recorded base it is (`takeBackBaseV1`): `added` the lines the head added over `previous`, `kept` how many of them the put still holds. DE: die Basis, auf der ein Put wirklich geschrieben wurde, gegen den Stand eines anderen Ursprungs, der als Basis eingetragen ist (`takeBackBaseV1`): `added` die Zeilen, die der Stand gegenüber `previous` ergänzt hat, `kept` wie viele davon der Put noch enthält.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["name", "headForeign", "base", "head", "sha256", "earlier", "previous", "added", "kept", "effective", "verdict"],
++      "properties": {
++        "name": {"type": "string"},
++        "headForeign": {"type": "boolean"},
++        "base": {"type": ["string", "null"]},
++        "head": {"type": "string"},
++        "sha256": {"type": "string"},
++        "earlier": {"type": "array", "items": {"type": "string"}},
++        "previous": {"type": ["string", "null"]},
++        "added": {"type": "integer", "minimum": 0},
++        "kept": {"type": "integer", "minimum": 0},
++        "effective": {"type": ["string", "null"]},
++        "verdict": {"enum": ["publish", "old-file", "hold", "merge"]}
++      }
++    },
+     "PublishBaseCase": {
+       "description": "EN: the verdict on one put by the base it is written on, against the head of its path at publish time (`publishBaseVerdictV1`): `head` the content of the live put head the replica folded (null without), `base` the content the replica last applied to disk at the path (null when it has none or only folded one), `sha256` the content of the put, `earlier` the contents the path held before its head, `headApplied` whether the register row of the replica holds the content of the head (applied, not only folded; a republish of the same content with a younger hlc does not unapply it), `fileBeforeHead` whether the file was last written before the head was published or before the register row of the head was written (a file older than the apply that is said to have written it), `merge` the outcome of the line merge of base, local and head (`clean`, `conflict`, `unavailable` when the base or head bytes are not at hand). old-file: the bytes are an earlier version of the path and either the head is not applied yet, the base is not the head or the file predates the head: the old file, not an edit, so nothing is published and the head is applied over it (the bytes stay under lost/); merge: the base is known and older than the head and the line merge is clean: the merge is written and published on the head as base; hold: the base is unknown or older than the head and the sides clash or cannot be merged: nothing is published, the bytes stay under lost/ as a recorded conflict and the head stays; publish: anything else (no head, the content of the head, an edit on the applied head, a deliberate revert on the applied head, a new path, a delete). DE: das Urteil über einen Put nach der Basis, auf der er geschrieben wurde, gegen den Stand seines Pfads zur Veröffentlichungszeit: old-file: die Bytes sind ein früherer Stand des Pfads und entweder ist der Stand noch nicht angewendet, die Basis ist nicht der Stand oder die Datei ist älter als der Stand: die alte Datei, keine Änderung, also wird nichts veröffentlicht und der Stand darüber angewendet (die Bytes bleiben unter lost/); merge: die Basis ist bekannt und älter als der Stand und der Zeilenabgleich ist sauber: der Abgleich wird geschrieben und auf dem Stand als Basis veröffentlicht; hold: die Basis ist unbekannt oder älter als der Stand und die Seiten widersprechen sich oder lassen sich nicht abgleichen: nichts wird veröffentlicht, die Bytes bleiben unter lost/ als erfasster Konflikt und der Stand bleibt; publish: alles andere (kein Stand, der Inhalt des Stands, eine Änderung auf dem angewendeten Stand, eine gewollte Rücknahme auf dem angewendeten Stand, ein neuer Pfad, eine Löschung).",
+       "type": "object",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+index 4c4a0d2..02e7819 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -7,6 +7,7 @@ import {dirname,join} from "node:path";
+ import {isAbsolute,resolve} from "node:path";
+ import {groupV1,macosReplicaAgentV1,peerStorePathV1,platformV1,readTopologyV1,responsibleBinaryV1} from "../../🗺️topology/🟦️.ts";
+ import {compactV1,dryOpenReplicaV1,localPathsV1,fleetCompactV1,joinV1,OriginTakenV1,ReplicaBusyV1,StateKeptV1,requestRepairV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,pendingTextV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
++import {releaseTakeBackV1} from "../🪃️take-back/🟦️.ts";
+ import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
+ import {readinessReportV1,type ReadinessRowV1} from "../../🩺️attest/🚦️readiness/🟦️.ts";
+ import {attestPathV1,readActivityV1,codeDigestV1,fleetReportV1,freshSecondsV1,readAttestationV1,readRetirementV1,requireAttestShapeV1,viewDiffV1,writeRetirementV1,type FleetReportV1} from "../../🩺️attest/🟦️.ts";
+@@ -46,7 +47,7 @@ export type ReplicaCommandResultV1=Readonly<{exitCode:number}>;
+ /** 🗣️ The languages of all messages; there is no default among them. */
+ export type ReplicaLanguageV1="en"|"de";
+ 
+-type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"park"|"unpark"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts"|"confirm"|"undo"|"intend"|"restore"|"quarantine"|"sets";
++type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"park"|"unpark"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts"|"confirm"|"undo"|"intend"|"restore"|"quarantine"|"sets"|"rounds";
+ type Variables=Readonly<Record<string,string|number>>;
+ 
+ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
+@@ -67,6 +68,7 @@ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
+   "bootstrap-settle":{valued:["--worktree","--store","--language"],plain:[]},
+   sync:{valued:["--worktree","--language","--intent"],plain:["--on","--off"]},
+   sets:{valued:["--worktree","--store","--language"],plain:[]},
++  rounds:{valued:["--worktree","--store","--language"],plain:[]},
+   rebase:{valued:["--worktree","--language"],plain:[]},
+   "edit-health":{valued:["--worktree","--store","--language","--wait"],plain:["--json","--own"]},
+   repair:{valued:["--worktree","--language"],plain:[]},
+@@ -119,6 +121,15 @@ function sayStalled(sets:readonly StalledSetV1[],say:(key:string,variables?:Vari
+  for(const set of sets)say("status.sets.stalled",{origin:set.origin,missing:set.missingCount,size:set.size,paths:set.missing.slice(0,3).join(", "),command:set.command});
+ }
+ 
++/** 🪃️ `rounds release <id>` lets a round go that is held because it takes back work of another machine (the verdict pass in its record). */
++function rounds(parsed:ReplicaArgumentsV1,options:ReplicaOptionsV1,say:(key:string,variables?:Variables)=>void):ReplicaCommandResultV1{
++ const [action,id]=parsed.paths;
++ if(action!=="release"||id===undefined||!/^[0-9]+-[0-9a-f]{8}$/u.test(id))throw Error(both("error.rounds"));
++ const released=releaseTakeBackV1(join(options.worktree,".cache","f"),id);
++ say(released?"rounds.released":"error.rounds.unknown",{id});
++ return {exitCode:released?0:1};
++}
++
+ /** 🧳️ `sets release <id>` lets a stalled change set of another machine go (a gate record with the verdict pass); `sets withdraw <id>` tells every receiver that this machine will not complete one of its own sets. */
+ async function sets(parsed:ReplicaArgumentsV1,options:ReplicaOptionsV1,storeRoot:string,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
+  const [action,id]=parsed.paths;
+@@ -149,7 +160,7 @@ export function parseReplicaArgumentsV1(args:readonly string[]):ReplicaArguments
+  const target=(operation==="retire"||operation==="park"||operation==="unpark")&&args[1]!==undefined&&!args[1].startsWith("--")?args[1]:undefined;
+  for(let index=target===undefined?1:2;index<args.length;index++){
+   const argument=args[index]!,cut=argument.indexOf("="),name=cut<0?argument:argument.slice(0,cut);
+-  if((operation==="touch"||operation==="sets")&&!argument.startsWith("--")){paths.push(argument);continue;}
++  if((operation==="touch"||operation==="sets"||operation==="rounds")&&!argument.startsWith("--")){paths.push(argument);continue;}
+   if(seen.has(name))throw Error(both("error.repeated",{option:name}));
+   if(allowed.valued.includes(name)){
+    const value=cut<0?args[++index]:argument.slice(cut+1);
+@@ -658,6 +669,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
+   return {exitCode:0};
+  }
+  if(parsed.operation==="sets")return sets(parsed,options,storeRoot,say);
++  if(parsed.operation==="rounds")return rounds(parsed,options,say);
+  if(parsed.operation==="repair"){
+   await requestRepairV1(resolved.worktree);
+   say("repair.requested",{worktree:resolved.worktree});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+index b30ebcf..7176a31 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+@@ -685,6 +685,18 @@
+       "en": "Held: a change set of {origin} misses {missing} of {size} files ({paths}); nothing newer from that machine is applied. Release it: {command}",
+       "de": "Gehalten: einem Änderungspaket von {origin} fehlen {missing} von {size} Dateien ({paths}); nichts Neueres von diesem Rechner wird angewendet. Freigeben: {command}"
+     },
++    "rounds.released": {
++      "en": "The held round {id} is released; it publishes with the next pass, and what it replaces is kept under lost/.",
++      "de": "Die angehaltene Runde {id} ist freigegeben; sie wird im nächsten Durchlauf veröffentlicht, und das Ersetzte wird unter lost/ aufbewahrt."
++    },
++    "error.rounds": {
++      "en": "Usage: repo replica rounds release <id>",
++      "de": "Aufruf: repo replica rounds release <id>"
++    },
++    "error.rounds.unknown": {
++      "en": "There is no held round {id}.",
++      "de": "Es gibt keine angehaltene Runde {id}."
++    },
+     "sets.released": {
+       "en": "Set {id} is released; its files are applied in the next round.",
+       "de": "Paket {id} ist freigegeben; seine Dateien werden in der nächsten Runde angewendet."
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+index b47e81c..1476eda 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -21,6 +21,9 @@ use serde_json::{Value, json};
+ use std::{fs, io, collections::{BTreeMap, HashMap, HashSet}, path::Path};
+ use crate::unpublished::UnpublishedSteps;
+ 
++#[path = "🪃️take-back/🦀️.rs"]
++mod take_back;
++
+ pub trait Publish {
+     /// 🔭️ Publishes the whole shared tree: every file and link of the worktree and every path this replica holds as live.
+     fn publish_all(&mut self) -> Result<Report, Error>;
+@@ -254,6 +257,8 @@ impl PublishSteps for Replica {
+         modules::warm(&self.settings, &self.files, &mut self.module_hold, &mut self.module_cursor, &mut self.module_stamps);
+         let mut report = Report { scanned: paths.len() as u64, ..Report::default() };
+         self.paused = false;
++        let (stalled, released) = take_back::gate(self, paths, wall(&self.settings) as u64);
++        report.retry.extend(stalled.iter().cloned());
+         let (mut events, mut updates, mut deletions): (Vec<Event>, Vec<(String, Known)>, Vec<String>) = (vec![], vec![], vec![]);
+         let wall_ms = wall(&self.settings) as f64;
+         let mut folded: Option<HashMap<String, String>> = None;
+@@ -261,7 +266,8 @@ impl PublishSteps for Replica {
+         let mut history: Option<HashSet<String>> = None;
+         let mut path_history: Option<history::PathHistory> = None;
+         let mut replay_asked = 0usize;
+-        let burst = burst_members(self, paths);
++        let mut burst = burst_members(self, paths);
++        burst.retain(|path, _| !released.contains(path));
+         let mut burst_noted = false;
+         let mut replay_held = 0usize;
+         let mut history_set: Option<Result<std::sync::Arc<history_paths::Set>, Committed>> = None;
+@@ -275,7 +281,7 @@ impl PublishSteps for Replica {
+         let mut ordered: Vec<&String> = paths.iter().collect();
+         ordered.sort();
+         ordered.dedup();
+-        ordered.retain(|path| !semio_framework_replica_git::index_realm(path));
++        ordered.retain(|path| !semio_framework_replica_git::index_realm(path) && !stalled.contains(path.as_str()));
+         ordered.sort_by_key(|path| !self.new_path(path));
+         let mut metas: Vec<Option<fs::Metadata>> = Vec::with_capacity(ordered.len());
+         for path in &ordered {
+@@ -432,7 +438,7 @@ impl PublishSteps for Replica {
+                 }
+             }
+             let origin = self.settings.origin.clone();
+-            let revert = reasserted.as_ref().is_some_and(|row| row.0 == sha256) || current.as_ref().is_some_and(|known| matches!(&known.entry.operation, Operation::Put { sha256: held, .. } if *held != sha256)) && self.gate.revert_covers(&self.settings, &origin, wall_ms as u64, path);
++            let revert = reasserted.as_ref().is_some_and(|row| row.0 == sha256) || current.as_ref().is_some_and(|known| matches!(&known.entry.operation, Operation::Put { sha256: held, .. } if *held != sha256)) && (released.contains(path.as_str()) || self.gate.revert_covers(&self.settings, &origin, wall_ms as u64, path));
+             let echo = if revert { EchoVerdict::Publish } else { self.echo_verdict(path, &sha256, mtime_ms as u64, wall_ms as u64) };
+             if echo != EchoVerdict::Publish {
+                 if let (EchoVerdict::Hold, Some(record)) = (echo, self.echoes.get(path)) { report.echo.push((path.clone(), record.replaced.clone(), record.applied.clone())); }
+@@ -628,7 +634,7 @@ impl PublishSteps for Replica {
+                     }
+                     base_verdict = publish_base_verdict(Some(&head_sha), base_sha.as_deref(), &sha256, &earlier, head_applied, before, state);
+                     if content_wins && before_raw && !kept_row && matches!(publish_base_verdict(Some(&head_sha), base_sha.as_deref(), &sha256, &earlier, head_applied, true, state), "old-file" | "hold") { stamp_override = true; }
+-                    if base_verdict == "hold" && (kept_row || hlc_origin(&head_hlc) == self.settings.origin) { base_verdict = "publish"; }
++                    if base_verdict == "hold" && base_sha.is_some() && (kept_row || hlc_origin(&head_hlc) == self.settings.origin) { base_verdict = "publish"; }
+                     if kept_row && self.kept_marks.get(path.as_str()).is_some_and(|(mark, base)| *mark == mtime_ms as u64 && base.is_none()) && sha256 != head_sha && hlc_origin(&head_hlc) != self.settings.origin && mtime_ms as u64 >= stale_base_floor_milliseconds() && (mtime_ms as u64) + stale_base_slack_seconds() * 1000 < head_ms as u64 {
+                         let (journal, _) = history::path_journal(&self.settings.store, &mut path_history, path);
+                         let rows: Vec<(String, Option<String>)> = journal.into_iter().map(|event| (event.0, event.1)).collect();
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🪃️take-back/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🪃️take-back/🦀️.rs
+new file mode 100644
+index 0000000..79c5c03
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🪃️take-back/🦀️.rs
+@@ -0,0 +1,120 @@
++//! 🪃️ The gate of one publish round against puts that take work back, twin of `takeBackGateV1`: held rounds live in `.cache/f/gates/rounds/<id>.json` and are listed in `.cache/f/rounds-held.json`; `repo replica rounds release <id>` sets the verdict `pass`.
++//! @see ../../../../🎣️tiers/🧬️schema/🔣️.json `TakeBackRoundCase`
++
++use super::{PublishSteps, history};
++use semio_framework_replica_boundary::hash::hash_file;
++use semio_framework_replica_engine::{Replica, hlc_origin};
++use semio_framework_replica_engine_base::{absolute, mtime_of, policy};
++use semio_framework_replica_engine_follow as follow;
++use semio_framework_replica_journal::{blob::blob_path, event::{Entry, Operation}};
++use semio_framework_replica_tiers::{TakeBackRow, take_back_base, take_back_lines, take_back_round};
++use serde_json::{Value, json};
++use std::{collections::{HashMap, HashSet}, fs, hash::{DefaultHasher, Hash, Hasher}, path::{Path, PathBuf}};
++
++/// 🪃️ A put that takes work back: the bytes it has and the head it would replace.
++struct Take { sha256: String, head: String, hlc: String }
++
++fn state(replica: &Replica) -> PathBuf { replica.settings.worktree.join(".cache").join("f") }
++
++fn write_atomic(file: &Path, value: &Value) {
++    let temporary = file.with_extension("tmp");
++    if file.parent().is_some_and(|parent| fs::create_dir_all(parent).is_ok()) && fs::write(&temporary, value.to_string()).is_ok() { let _ = fs::rename(temporary, file); }
++}
++
++fn records(replica: &Replica) -> Vec<Value> {
++    let mut files: Vec<PathBuf> = fs::read_dir(state(replica).join("gates").join("rounds")).into_iter().flatten().flatten().map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|extension| extension == "json")).collect();
++    files.sort();
++    files.iter().filter_map(|file| serde_json::from_str(&fs::read_to_string(file).ok()?).ok()).collect()
++}
++
++fn listed(record: &Value, path: &str) -> bool { record["paths"].as_array().is_some_and(|paths| paths.iter().any(|item| item == path)) }
++
++/// 🪃️ Whether a record still concerns a put: one of its takers has its recorded bytes and they are not the head.
++fn stands(replica: &Replica, record: &Value) -> bool {
++    record["takers"].as_object().is_some_and(|takers| takers.iter().any(|(path, sha256)| {
++        let head = replica.manifest.get(path).and_then(|entry| match &entry.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None });
++        hash_file(&absolute(&replica.settings.worktree, path)).ok().is_some_and(|hashed| sha256.as_str() == Some(hashed.sha256.as_str()) && head.as_deref() != Some(hashed.sha256.as_str()))
++    }))
++}
++
++/// 🪃️ Whether the changed file of a put takes back work of the head of another origin this replica applied (`take_back_base`); a side that cannot be read leaves the put as it is.
++fn take_of(replica: &mut Replica, index: &mut Option<history::PathHistory>, path: &str) -> Option<Take> {
++    if path.starts_with(".git/") || path.starts_with(".cache/f/") { return None; }
++    let target = absolute(&replica.settings.worktree, path);
++    let meta = fs::symlink_metadata(&target).ok().filter(|meta| meta.is_file() && meta.len() <= policy("mergeBytes"))?;
++    let Some(Entry { hlc, operation: Operation::Put { sha256: head, .. } }) = replica.manifest.get(path).cloned() else { return None };
++    if hlc_origin(&hlc) == replica.settings.origin { return None; }
++    if !replica.files.get(path).is_some_and(|known| !known.unverified && known.mtime_ms != mtime_of(&meta) && matches!(&known.entry.operation, Operation::Put { sha256: held, .. } if *held == head)) { return None; }
++    let sha256 = hash_file(&target).ok()?.sha256;
++    if sha256 == head { return None; }
++    let (mut journal, _) = history::path_journal(&replica.settings.store, index, path);
++    journal.sort_by(|left, right| left.0.cmp(&right.0));
++    let earlier: Vec<String> = journal.into_iter().filter(|event| event.0 < hlc).filter_map(|event| event.1).filter(|content| *content != head).collect();
++    let previous = earlier.last().cloned();
++    let read = |sha: &str| blob_path(&replica.settings.store, sha).ok().and_then(|file| fs::read(file).ok());
++    let (added, kept) = match previous.as_ref().filter(|_| !earlier.contains(&sha256)) {
++        Some(previous) => match (read(previous), read(&head), fs::read(&target)) { (Some(before), Some(now), Ok(mine)) => take_back_lines(&before, &now, &mine), _ => (0, 0) },
++        None => (0, 0),
++    };
++    let effective = take_back_base(true, Some(&head), &head, &sha256, &earlier, previous.as_deref(), added, kept);
++    (effective.as_deref() != Some(head.as_str())).then_some(Take { sha256, head, hlc })
++}
++
++/// 🪃️ Keeps the head a taking put replaces under `lost/`.
++fn keep(replica: &Replica, path: &str, take: &Take) -> std::io::Result<PathBuf> {
++    let source = blob_path(&replica.settings.store, &take.head).map_err(|error| std::io::Error::other(error.to_string()))?;
++    let proof = follow::secure_copy(&source, &follow::lost_copy(&replica.settings.worktree, &take.hlc, path))?;
++    follow::write_lost_manifest(&proof.copy, &take.hlc, path);
++    Ok(proof.copy)
++}
++
++/// 🚦️ The gate of one publish round over its changed paths: every put that takes back work is noticed; the number of them in the round only chooses the reaction (`take_back_round`). Returns the paths this round must leave alone and those it was told to publish, which the older holds of copied-back content do not judge again.
++pub(super) fn gate(replica: &mut Replica, paths: &[String], wall_ms: u64) -> (HashSet<String>, HashSet<String>) {
++    let home = state(replica).join("gates").join("rounds");
++    let mut alive = Vec::new();
++    for record in records(replica) {
++        if stands(replica, &record) { alive.push(record); } else if let Some(id) = record["id"].as_str() { let _ = fs::remove_file(home.join(format!("{id}.json"))); }
++    }
++    let (mut index, mut takes, mut rows) = (None, HashMap::<String, Take>::new(), Vec::new());
++    for path in paths {
++        let take = take_of(replica, &mut index, path);
++        let released = alive.iter().any(|record| record["verdict"] == "pass" && match record["takers"].get(path) { Some(sha256) => take.as_ref().is_some_and(|take| sha256.as_str() == Some(take.sha256.as_str())), None => listed(record, path) });
++        rows.push(TakeBackRow { path: path.clone(), takes: take.is_some(), held: alive.iter().any(|record| record["verdict"] == "held" && listed(record, path)), released });
++        if let Some(take) = take { takes.insert(path.clone(), take); }
++    }
++    let (mut hold, kept) = take_back_round(&rows);
++    let fresh: Vec<String> = hold.iter().filter(|path| !alive.iter().any(|record| record["verdict"] == "held" && listed(record, path))).cloned().collect();
++    let takers: Vec<&String> = fresh.iter().filter(|path| takes.contains_key(*path)).collect();
++    if !takers.is_empty() {
++        let mut origins: HashMap<String, usize> = HashMap::new();
++        for path in &takers { *origins.entry(hlc_origin(&takes[*path].hlc)).or_default() += 1; }
++        let origin = origins.iter().max_by(|left, right| left.1.cmp(right.1).then_with(|| right.0.cmp(left.0))).map(|(origin, _)| origin.clone()).unwrap_or_default();
++        let mut hasher = DefaultHasher::new();
++        for path in &takers { (path, &takes[*path].sha256).hash(&mut hasher); }
++        let id = format!("{wall_ms}-{:08x}", hasher.finish() as u32);
++        let record = json!({"version": 1, "id": id, "verdict": "held", "sinceMs": wall_ms, "origin": origin, "takers": takers.iter().map(|path| ((*path).clone(), Value::from(takes[*path].sha256.clone()))).collect::<serde_json::Map<_, _>>(), "paths": fresh});
++        write_atomic(&home.join(format!("{id}.json")), &record);
++        alive.push(record);
++        let first = takers[0].clone();
++        let reason = format!("{} files of this round take back work of {origin}: all {} files of the round are held until `repo replica rounds release {id}` / {} Dateien dieser Runde nehmen Arbeit von {origin} zurück: alle {} Dateien der Runde werden angehalten bis `repo replica rounds release {id}`", takers.len(), fresh.len(), takers.len(), fresh.len());
++        replica.note_stale_write(&first, &takes[&first].sha256, &takes[&first].head, &takes[&first].hlc, reason, wall_ms);
++    }
++    for path in kept {
++        let take = &takes[&path];
++        let origin = hlc_origin(&take.hlc);
++        let reason = match keep(replica, &path, take) {
++            Ok(copy) => format!("{path} takes back work of {origin}; what it replaces is kept under {} / {path} nimmt Arbeit von {origin} zurück; was ersetzt wird, liegt unter {}", copy.display(), copy.display()),
++            Err(error) => { hold.push(path.clone()); format!("{path}: the replaced content could not be kept ({error}), nothing is published / {path}: der ersetzte Inhalt konnte nicht gesichert werden ({error}), nichts wird veröffentlicht") }
++        };
++        replica.note_stale_write(&path, &take.sha256, &take.head, &take.hlc, reason, wall_ms);
++    }
++    let listing: Vec<Value> = alive.iter().filter(|record| record["verdict"] == "held").map(|record| {
++        let mut held: Vec<&str> = record["paths"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
++        held.sort_unstable();
++        let id = record["id"].as_str().unwrap_or_default();
++        json!({"id": id, "sinceMs": record["sinceMs"], "pathCount": held.len(), "paths": held.iter().take(20).collect::<Vec<_>>(), "origin": record["origin"], "command": format!("repo replica rounds release {id}")})
++    }).collect();
++    let file = state(replica).join("rounds-held.json");
++    if listing.is_empty() { let _ = fs::remove_file(file); } else { write_atomic(&file, &json!({"version": 1, "rounds": listing})); }
++    (hold.into_iter().collect(), rows.into_iter().filter(|row| row.released).map(|row| row.path).collect())
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🕳️blind-journal/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🕳️blind-journal/🟦️.ts
+index 976c522..b1f0ba7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🕳️blind-journal/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🕳️blind-journal/🟦️.ts
+@@ -10,7 +10,7 @@ export type BlindOutcomeV1=Readonly<{verdict:"adopt"|"publish"|"stale"|"hold";ol
+ export type BlindItemV1=Readonly<{path:string;sha256:string;base:string|null;executable:boolean|null}>;
+ 
+ type Newest={hlc:string;sha:string|null;bytes:number;executable:boolean};
+-type Row={newest:Newest;events:[string,string|null,string|null?][]};
++type Row={newest:Newest;previous?:{hlc:string;sha:string};events:[string,string|null,string|null?][]};
+ type Index={rows:Map<string,Row>;cursors:Map<string,FleetCursorV1>;building:Promise<void>|undefined;idleTimer:ReturnType<typeof setTimeout>|undefined};
+ 
+ const indexes=new Map<string,Index>(),prefix=16,idleMilliseconds=600_000,segmentsPerRead=8,eventsPerRead=20_000;
+@@ -22,6 +22,8 @@ function take(index:Index,event:FleetEventV1):void{
+  const short=sha===null?null:sha.slice(0,prefix);
+  if(row===undefined){index.rows.set(event.path,{newest:next,events:[[next.hlc,short,event.operation==="delete"?event.base??null:null]]});return;}
+  row.events.push([next.hlc,short,event.operation==="delete"?event.base??null:null]);
++ const before=next.hlc>row.newest.hlc?row.newest:next;
++ if(before.sha!==null&&next.sha!==row.newest.sha&&(row.previous===undefined||before.hlc>row.previous.hlc))row.previous={hlc:before.hlc,sha:before.sha};
+  if(next.hlc>row.newest.hlc)row.newest=next;
+ }
+ 
+@@ -109,6 +111,15 @@ export async function pathJournalsV1(storeRoot:string,paths:readonly string[],si
+  return rows;
+ }
+ 
++/** 🪃️ The newest content of each given path and the whole hash of the different content before it (null when there is none): what the lines a head added are counted against (`takeBackLinesV1`). A journal that cannot be read answers nothing for the path. */
++export async function previousContentsV1(storeRoot:string,paths:readonly string[],signal?:AbortSignal):Promise<ReadonlyMap<string,Readonly<{head:string|null;previous:string|null}>>>{
++ const rows=new Map<string,Readonly<{head:string|null;previous:string|null}>>();
++ if((await pathJournalsV1(storeRoot,paths,signal)).size===0)return rows;
++ const held=indexes.get(storeRoot);
++ for(const path of paths){const row=held?.rows.get(path);if(row!==undefined)rows.set(path,{head:row.newest.sha,previous:row.previous?.sha??null});}
++ return rows;
++}
++
+ /** 🕳️ Forgets the journal index of a store (tests and a closing replica). */
+ export function dropBlindJournalV1(storeRoot:string):void{
+  const index=indexes.get(storeRoot);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+index aead85f..38b2dbe 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+@@ -136,7 +136,7 @@ pub fn lost_copy(worktree: &Path, hlc: &str, path: &str) -> PathBuf {
+ }
+ 
+ /// 🧾️ Writes the manifest of the folder of a kept file: the original path, the hlc, its origin, the name and the size and digest of the kept bytes; a failing write never fails the keep.
+-fn write_lost_manifest(copy: &Path, hlc: &str, path: &str) {
++pub fn write_lost_manifest(copy: &Path, hlc: &str, path: &str) {
+     let Some(folder) = copy.parent() else { return };
+     let kept = hash_file(copy).ok();
+     let manifest = json!({"version": 1, "path": path, "hlc": hlc, "origin": hlc.splitn(3, '-').nth(2).unwrap_or_default(), "name": copy.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(), "bytes": kept.as_ref().map_or(0, |hashed| hashed.bytes), "sha256": kept.map(|hashed| hashed.sha256).unwrap_or_default()});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+index 7ed4599..57c8a08 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -31,6 +31,7 @@ import {dryImportRefusalV1,supervisorEntryOfV1,swapRefusedMessageV1} from "./
+ import {KeptCopyFailedV1,lostCopyV1,lostEventPathV1} from "./🗃️lost-layout/🟦️.ts";
+ import {blindOutcomesV1,contentFirstSeenAtV1,pathJournalsV1,type BlindOutcomeV1} from "./🕳️blind-journal/🟦️.ts";
+ import {recordConflictStoredV1} from "./📣️conflicts/🟦️.ts";
++import {takeBackGateV1} from "./🪃️take-back/🟦️.ts";
+ import {BLIND_PUT_POLICY_V1,fileBeforeApplyV1,gitBlobIdOfFileV1,KEPT_CLASH_POLICY_V1,keptBurstV1,keptReapplyV1,appliedRunContinuousV1,putBaseVerdictV1,keptClashVerdictV1,keptEditVerdictV1,publishBaseVerdictV1,replayVerdictV1} from "../🎣️tiers/🟦️.ts";
+ import {committedBlobsV1,historyPathsV1,historyProgressV1,type CommittedBlobsV1} from "../🌿️git/🟦️.ts";
+ import {WaitingV1} from "./🧩️change-set/🟦️.ts";
+@@ -396,7 +397,7 @@ const listed=async(root:string,path:string):Promise<boolean>=>(await readdir(dir
+ const asciiOnly=/^[\u0000-\u007f]*$/u;
+ export const segmentName=(segment:number):string=>`${String(segment).padStart(12,"0")}.jsonl`;
+ export const plain=(entry:FleetManifestEntryV1):FleetManifestEntryV1=>entry.operation==="put"?{hlc:entry.hlc,operation:"put",sha256:entry.sha256!,bytes:entry.bytes!,executable:entry.executable!}:entry.operation==="link"?{hlc:entry.hlc,operation:"link",target:entry.target!}:{hlc:entry.hlc,operation:"delete"};
+-const sealed=(path:string):boolean=>path===".cache/f"||path.startsWith(".cache/f/");
++export const sealed=(path:string):boolean=>path===".cache/f"||path.startsWith(".cache/f/");
+ export const guarded=(ignore:FleetIgnoreV1,local?:(path:string)=>boolean):FleetIgnoreV1=>({digest:ignore.digest,ignores:(path,isDirectory)=>sealed(path)||localOnlyPathV1(path)||litterPathV1(path)||ignore.ignores(path,isDirectory),child:(path,isDirectory)=>sealed(path)||localOnlyPathV1(path)||litterPathV1(path)||(ignore.child??ignore.ignores)(path,isDirectory),...local===undefined?{}:{local}});
+ 
+ const fleetPackMemo=new WeakMap<ReplicaV1,Readonly<{at:number;has:boolean}>>();
+@@ -2772,6 +2773,13 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
+  }
+  let touched=0,published=0,bytes=0,deleted=0,cursor=0,rounds=0,rebased=0;
+  const retry:string[]=[...deferredPaths],noted:string[]=[];
++ const {hold:stalled,released}=await phased(replica,"publish:take-back",()=>takeBackGateV1(replica,[...Array.from({length:found.length},(_,index)=>replica.book.name(found.ids[index]!)),...deletions]));
++ if(stalled.size>0){
++  const open=new ReplicaFoundV1(replica.book);
++  for(let index=0;index<found.length;index++){const entry=found.at(index);if(stalled.has(entry.path))retry.push(entry.path);else open.push(entry);}
++  found=open;
++  for(let index=deletions.length-1;index>=0;index--)if(stalled.has(deletions[index]!))retry.push(...deletions.splice(index,1));
++ }
+  for(let index=deletions.length-1;index>=0;index--)if(await moduleDeleteHeldV1(replica,deletions[index]!)){retry.push(deletions[index]!);deletions.splice(index,1);}
+  const deleting=new Set(deletions);
+  let fenced:Promise<CatchUpV1>|undefined;
+@@ -2857,7 +2865,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
+   const events:FleetEventV1[]=[],updates:[string,StateEntry,boolean][]=[],chmods:string[]=[],echoActs:[string,"hold"|"restore",string][]=[],staleActs:[string,string,string,string][]=[],mergeActs:[string,Uint8Array,FleetManifestEntryV1,string,string,Readonly<{mtimeMs:number;bytes:number}>][]=[],holdActs:[string,string,FleetManifestEntryV1,Readonly<{mtimeMs:number;bytes:number}>,"before-head"|"replay"|"clash"][]=[],discards:[string,string][]=[];
+   const packsHere=new Set(slice.filter((job,index)=>prepared[index]!==undefined&&!prepared[index]!.touch&&job.entry.path.startsWith(packPrefix)&&job.entry.path.endsWith(".pack")).map(job=>job.entry.path)),openPacks=slice.some(job=>job.entry.path===midxPath)?(await unpublishedPacks(replica)).filter(path=>!packsHere.has(path)):[];
+   const blinds=await phased(replica,"publish:blind",()=>blindLookupV1(replica,slice,prepared,signal));
+-  const merges=await phased(replica,"publish:merge",()=>mergeProbeV1(replica,slice,prepared));
++    const merges=await phased(replica,"publish:merge",()=>mergeProbeV1(replica,slice,prepared));
+   const bursts=await burstLookupV1(replica,slice,prepared,signal);
+   const storeHeads=await headLookupV1(replica,slice,prepared,signal);
+   let burstNoted=false;
+@@ -2879,11 +2887,11 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
+      return;
+     }
+    }
+-   const revert=entry.kind!=="link"&&item.sha256!==undefined&&current?.operation==="put"&&item.sha256!==current.sha256&&reverting(entry.path);
++   const revert=entry.kind!=="link"&&item.sha256!==undefined&&current?.operation==="put"&&item.sha256!==current.sha256&&(released.has(entry.path)||reverting(entry.path));
+    let onTopBase:string|undefined;
+    let stampOverride=false;
+    const trackedApplied=entry.kind!=="link"&&item.sha256!==undefined&&current?.operation==="put"&&current.unverified===true&&((mark,head)=>mark!==undefined&&mark.base!==null&&shortSha(mark.base)!==shortSha(item.sha256)&&head?.operation==="put"&&head.hlc===current.hlc&&parseHlcV1(head.hlc).originId!==replica.settings.originId)(keptBaseV1(replica,entry.path,entry.mtimeMs),replica.manifest.get(entry.path));
+-   const plainBurst=bursts.get(entry.path);
++   const plainBurst=released.has(entry.path)?undefined:bursts.get(entry.path);
+    if(plainBurst!==undefined&&plainBurst!==null&&item.sha256!==undefined){
+     if(!burstNoted){
+      burstNoted=true;
+@@ -2939,7 +2947,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
+      const olderOf=blind?.older===true||replacedByHeadV1(replica,entry.path,item.sha256);
+      const appliedWinsHere=applied&&shortSha(current!.sha256)!==shortSha(item.sha256)&&runContinuousV1(replica,entry.path),rawBefore=fileBeforeApplyV1(parseHlcV1(live.hlc).originId,replica.settings.originId,parseHlcV1(live.hlc).ms,applied?current!.mtimeMs:null,entry.mtimeMs);
+      if(appliedWinsHere&&rawBefore&&["old-file","hold"].includes(publishBaseVerdictV1(shortSha(live.sha256)!,baseSha===null?null:shortSha(baseSha),shortSha(item.sha256)!,olderOf?[shortSha(item.sha256)!]:[],applied&&shortSha(current!.sha256)===shortSha(live.sha256),true,probe.state)))stampOverride=true;
+-     const keptRow=current?.operation==="put"&&current.unverified===true&&current.hlc===live.hlc&&shortSha(current.sha256)===shortSha(live.sha256);const mark=keptRow?keptBaseV1(replica,entry.path,entry.mtimeMs):undefined,tracked=keptRow&&mark!==undefined&&mark.base!==null&&parseHlcV1(live.hlc).originId!==replica.settings.originId,raw=publishBaseVerdictV1(shortSha(live.sha256)!,baseSha===null?null:shortSha(baseSha),shortSha(item.sha256)!,olderOf?[shortSha(item.sha256)!]:[],applied&&shortSha(current!.sha256)===shortSha(live.sha256),appliedWinsHere?false:rawBefore,probe.state),verdict=tracked?"publish" as const:(raw==="hold"||raw==="merge")&&(keptRow||parseHlcV1(live.hlc).originId===replica.settings.originId)?"publish" as const:raw;
++     const keptRow=current?.operation==="put"&&current.unverified===true&&current.hlc===live.hlc&&shortSha(current.sha256)===shortSha(live.sha256);const mark=keptRow?keptBaseV1(replica,entry.path,entry.mtimeMs):undefined,tracked=keptRow&&mark!==undefined&&mark.base!==null&&parseHlcV1(live.hlc).originId!==replica.settings.originId,raw=publishBaseVerdictV1(shortSha(live.sha256)!,baseSha===null?null:shortSha(baseSha),shortSha(item.sha256)!,olderOf?[shortSha(item.sha256)!]:[],applied&&shortSha(current!.sha256)===shortSha(live.sha256),appliedWinsHere?false:rawBefore,probe.state),verdict=tracked?"publish" as const:(raw==="hold"||raw==="merge")&&baseSha!==null&&(keptRow||parseHlcV1(live.hlc).originId===replica.settings.originId)?"publish" as const:raw;
+      if(tracked&&shortSha(item.sha256)!==shortSha(mark!.base!)){
+       const headMs=parseHlcV1(live.hlc).ms,start=runs.get(entry.path),moment=Math.min(headMs,start?parseHlcV1(start).ms:Infinity),older=entry.mtimeMs>=STALE_BASE_POLICY_V1.floorMilliseconds&&entry.mtimeMs+STALE_BASE_POLICY_V1.slackSeconds*1000<moment;
+       const standing=contentStandingV1(replica,entry.path,item.sha256,mark!.base,replacedByHeadV1(replica,entry.path,item.sha256)),clash=keptClashVerdictV1(probe.state,"differs",standing,bursts.has(entry.path),older,KEPT_CLASH_POLICY_V1.olderLocalEdit);
+@@ -3543,7 +3551,7 @@ export const rings=new WeakMap<ReplicaV1,Map<string,PathRingV1>>(),savedRing=new
+ 
+ /** 🗃️ The recent-hash ring of one path: the contents its head replaced, oldest first, bounded by the schema policy (newest `paths` paths in memory, `depth` contents each) and kept in the replica state. A path whose head moved since the last look (an apply, an own publish) pushes the content it replaced.
+  * @see ../🎣️tiers/🧬️schema/🔣️.json `RecentHashRingPolicy` */
+-function ringOf(replica:ReplicaV1,path:string,head:string|null):PathRingV1{
++export function ringOf(replica:ReplicaV1,path:string,head:string|null):PathRingV1{
+  let table=rings.get(replica);
+  if(table===undefined){table=new Map();rings.set(replica,table);}
+  const found=table.get(path)??{head:null,ring:[]};
+@@ -3559,7 +3567,7 @@ function markRing(replica:ReplicaV1):void{
+ }
+ 
+ /** 🗃️ The contents the head of a path replaced, oldest first, as short hashes: the ring (learned only when an incoming event looked at the path) followed by every content the history of the path saw before the head, own publishes and applies included, so a head that moved several times between two looks still has every content it left behind in the evidence. */
+-function replacedContents(replica:ReplicaV1,id:number,ring:readonly string[]):string[]{
++export function replacedContents(replica:ReplicaV1,id:number,ring:readonly string[]):string[]{
+  const seen=ring.map(item=>shortSha(item)!),headAt=replica.manifest.hlcAt(id),head=shortSha(replica.manifest.shaAt(id));
+  for(const item of histories.get(replica)?.get(id)??[])if(item.hlc<headAt&&item.sha256!==null&&!item.sha256.startsWith("link ")&&item.sha256!==head&&seen.at(-1)!==item.sha256)seen.push(item.sha256);
+  return seen;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts
+index 4e10a2e..3dc67ab 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts
+@@ -2,12 +2,13 @@
+  * @see ../../🎣️tiers/🧬️schema/🔣️.json `PublishBaseCase` */
+ import {afterAll,expect,test} from "bun:test";
+ import {createHash} from "node:crypto";
+-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {appendEventsV1,blobPathV1,formatHlcV1,readHeadV1,writeBlobV1} from "../../📒️journal/🟦️.ts";
+ import {closeReplicaV1,followOnceV1,holdKeptEditV1,openReplicaV1,plain,publishOnceV1,refreshV1,setFile} from "../🟦️.ts";
+ import {dropBlindJournalV1} from "../🕳️blind-journal/🟦️.ts";
++import {releaseTakeBackV1} from "../🪃️take-back/🟦️.ts";
+ 
+ const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-base-${label}-`));scratch.push(path);return path;};
+ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+@@ -176,3 +177,65 @@ test("case C: a file older than the first event of its content goes out in a run
+  const result=await republished("a\nb\n",-7_200_000);
+  expect(result.published).toBe(1);assertHeadRecorded(result.ledger,result.store,"a\n");
+ },120_000);
++
++const prose=(name:string,count:number,from:number=0):string=>Array.from({length:count},(_,index)=>`${name} line of real work ${from+index}\n`).join("");
++
++type Held={id:string;pathCount:number;origin:string;command:string};
++type Round={published:number;local:number;kept:number;held:Held[];released:{published:number;kept:number;listed:boolean}|null};
++
++async function round(files:number,versions:readonly[string,string],local:string,release:boolean=false):Promise<Round>{
++ const store=temp("store"),source=temp("blobs"),tree=temp("tree"),now=Date.now(),paths=Array.from({length:files},(_,index)=>`🎣️tiers/round-${index}.txt`);
++ let step=0;
++ for(const [index,text] of versions.entries())for(const file of paths){
++  const staged=join(source,sha(file+text));writeFileSync(staged,file+"\n"+text);await writeBlobV1(store,"good",sha(file+"\n"+text),staged);
++  await appendEventsV1(store,"good",[{version:1,hlc:formatHlcV1({ms:now-20_000+index*1000,counter:step++},"good"),operation:"put",path:file,sha256:sha(file+"\n"+text),bytes:Buffer.byteLength(file+"\n"+text),executable:false,base:index===0?null:sha(file+"\n"+versions[0])}]);
++ }
++ const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()});
++ const state=join(tree,".cache","f"),listing=join(state,"rounds-held.json");
++ const held=():Held[]=>existsSync(listing)?(JSON.parse(readFileSync(listing,"utf8")) as {rounds:Held[]}).rounds:[];
++ const kept=():number=>{
++  const lost=join(state,"lost");
++  const copies=existsSync(lost)?readdirSync(lost,{recursive:true}).map(name=>join(lost,String(name))).filter(name=>statSync(name).isFile()).map(name=>readFileSync(name,"utf8")):[];
++  return paths.filter(file=>copies.includes(file+"\n"+versions[1])).length;
++ };
++ try{
++  await followOnceV1(replica);
++  for(const file of paths){writeFileSync(join(tree,file),file+"\n"+local);const at=(now+5_000)/1000;utimesSync(join(tree,file),at,at);}
++  const published=(await publishOnceV1(replica,undefined,paths)).published;
++  const first={published,local:paths.filter(file=>readFileSync(join(tree,file),"utf8")===file+"\n"+local).length,kept:kept(),held:held()};
++  if(!release)return {...first,released:null};
++  expect(releaseTakeBackV1(state,first.held[0]!.id)).toBe(true);
++  const again=(await publishOnceV1(replica,undefined,paths)).published;
++  return {...first,released:{published:again,kept:kept(),listed:existsSync(listing)}};
++ }finally{await closeReplicaV1(replica);dropBlindJournalV1(store);}
++}
++
++const old:readonly[string,string]=[prose("old",4),prose("new",4)],grown:readonly[string,string]=[prose("base",4),prose("base",4)+prose("head",6)];
++
++test("2026-12-17: a round that writes earlier versions back over the head of another machine is held whole, the files stay as written",async()=>{
++ const result=await round(5,old,prose("old",4));
++ expect([result.published,result.local,result.held.length,result.held[0]?.pathCount,result.held[0]?.origin]).toEqual([0,5,1,5,"good"]);
++ expect(result.held[0]!.command).toBe(`repo replica rounds release ${result.held[0]!.id}`);
++},120_000);
++
++test("2026-12-22 05:45: a round of new content that holds nothing of the lines the other machine added is held",async()=>{
++ const result=await round(5,grown,prose("base",4)+prose("mine",6));
++ expect([result.published,result.held[0]?.pathCount]).toEqual([0,5]);
++},120_000);
++
++test("a released round publishes and what it replaces is under lost/",async()=>{
++ const result=await round(5,old,prose("old",4),true);
++ expect(result.released).toEqual({published:5,kept:5,listed:false});
++},120_000);
++
++test("a round that keeps what the other machine added is published and nothing is noted",async()=>{
++ const result=await round(5,grown,prose("base",4)+prose("head",6)+prose("mine",2));
++ expect([result.published,result.kept,result.held.length]).toEqual([5,0,0]);
++},120_000);
++
++test("below the number that holds a round nothing is held and what a taking put would replace is under lost/",async()=>{
++ for(const [files,versions,local] of [[1,old,prose("old",4)],[4,grown,prose("base",4)+prose("mine",6)]] as const){
++  const result=await round(files,versions,local);
++  expect([result.published,result.kept,result.held.length]).toEqual([files,files,0]);
++ }
++},180_000);
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪃️take-back/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪃️take-back/🟦️.ts
+new file mode 100644
+index 0000000..ea0c695
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪃️take-back/🟦️.ts
+@@ -0,0 +1,102 @@
++import {existsSync,mkdirSync,readdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
++import {createHash} from "node:crypto";
++import {lstat,readFile} from "node:fs/promises";
++import {join} from "node:path";
++import {blobPathV1,parseHlcV1} from "../../📒️journal/🟦️.ts";
++import {hashFileV1} from "../../🚧️boundary/🟦️.ts";
++import {takeBackBaseV1,takeBackLinesV1,takeBackRoundV1} from "../../🎣️tiers/🟦️.ts";
++import {previousContentsV1} from "../🕳️blind-journal/🟦️.ts";
++import {KeptCopyFailedV1,lostEventPathV1,lostKeepV1} from "../🗃️lost-layout/🟦️.ts";
++import {mergeBytesLimitV1} from "../🔀️merge/🟦️.ts";
++import {absolute,noteOnce,replacedContents,ringOf,sealed,shortSha,type ReplicaV1} from "../🟦️.ts";
++
++/** 🪃️ One held round (schema `HeldRounds`): `takers` the puts that take work back with the bytes they had, `paths` everything the round would have published; the verdict `pass` is the release. */
++export type TakeBackRecordV1={version:1;id:string;verdict:"held"|"pass";sinceMs:number;origin:string;takers:Record<string,string>;paths:string[]};
++type TakeV1=Readonly<{path:string;sha256:string;head:string;hlc:string;bytes:number}>;
++
++const directoryOf=(replica:ReplicaV1):string=>join(replica.paths.directory,"gates","rounds");
++const writeAtomic=(file:string,value:unknown):void=>{writeFileSync(`${file}.tmp`,JSON.stringify(value));renameSync(`${file}.tmp`,file);};
++const hashOf=async(replica:ReplicaV1,path:string):Promise<string|null>=>{const target=absolute(replica.settings.worktree,path);return (await lstat(target).catch(()=>undefined))?.isFile()===true?(await hashFileV1(target)).sha256:null;};
++
++/** 📖️ The records of the rounds this replica holds or was told to let go. */
++export function takeBackRecordsV1(directory:string):TakeBackRecordV1[]{
++ const home=join(directory,"gates","rounds");
++ if(!existsSync(home))return [];
++ return readdirSync(home).filter(name=>name.endsWith(".json")).sort().map(name=>JSON.parse(readFileSync(join(home,name),"utf8")) as TakeBackRecordV1);
++}
++
++/** 🔓️ Releases one held round (`repo replica rounds release <id>`): false when there is no such record. */
++export function releaseTakeBackV1(directory:string,id:string):boolean{
++ const found=takeBackRecordsV1(directory).find(record=>record.id===id);
++ if(found===undefined)return false;
++ writeAtomic(join(directory,"gates","rounds",`${id}.json`),{...found,verdict:"pass"});
++ return true;
++}
++
++/** 🪃️ Whether the changed file of a put takes back work of the head of another origin this replica applied (`takeBackBaseV1`); a side that cannot be read leaves the put as it is. */
++async function takeOf(replica:ReplicaV1,path:string):Promise<TakeV1|undefined>{
++ if(path.startsWith(".git/")||path.startsWith(".cache/f/")||sealed(path))return;
++ const head=replica.manifest.get(path),known=replica.files.get(path);
++ if(head?.operation!=="put"||head.sha256===undefined||known?.operation!=="put"||known.unverified===true||known.sha256!==head.sha256||parseHlcV1(head.hlc).originId===replica.settings.originId)return;
++ const target=absolute(replica.settings.worktree,path),here=await lstat(target).catch(()=>undefined);
++ if(here===undefined||!here.isFile()||here.mtimeMs===known.mtimeMs||here.size>mergeBytesLimitV1)return;
++ const sha256=(await hashFileV1(target)).sha256;
++ if(sha256===head.sha256)return;
++ const id=replica.book.find(path)!,earlier=replacedContents(replica,id,ringOf(replica,path,head.sha256).ring),mine=shortSha(sha256)!;
++ const row=earlier.includes(mine)?undefined:(await previousContentsV1(replica.settings.storeRoot,[path])).get(path),full=row?.head===head.sha256?row.previous:null;
++ let lines={added:0,kept:0};
++ if(full!==null&&full.length===64){
++  try{
++   const [before,now,ours]=await Promise.all([readFile(blobPathV1(replica.settings.storeRoot,full)),readFile(blobPathV1(replica.settings.storeRoot,head.sha256)),readFile(target)]);
++   lines=takeBackLinesV1(before,now,ours);
++  }catch(error){if((error as NodeJS.ErrnoException).syscall===undefined)throw error;}
++ }
++ const effective=takeBackBaseV1(true,head.sha256,head.sha256,sha256,earlier.includes(mine)?[sha256]:[],full,lines.added,lines.kept);
++ return effective===head.sha256?undefined:{path,sha256,head:head.sha256,hlc:head.hlc,bytes:head.bytes??0};
++}
++
++/** 🚦️ The gate of one publish round over its changed paths: every put that takes back work is noticed; the number of them in the round only chooses the reaction. Below `holdPaths` the content the put replaces is kept under `lost/` and the put publishes; from `holdPaths` on nothing of the round publishes until the round is released. Returns the paths this round must leave alone and those it was told to publish (`released`), which the older holds of copied-back content do not judge again.
++ * @see ../../🎣️tiers/🧬️schema/🔣️.json `TakeBackRoundCase` */
++export async function takeBackGateV1(replica:ReplicaV1,paths:readonly string[]):Promise<Readonly<{hold:ReadonlySet<string>;released:ReadonlySet<string>}>>{
++ const records=takeBackRecordsV1(replica.paths.directory),alive:TakeBackRecordV1[]=[];
++ for(const record of records){
++  let stands=false;
++  for(const [path,sha256] of Object.entries(record.takers))if(await hashOf(replica,path)===sha256&&(replica.manifest.get(path) as {sha256?:string}|undefined)?.sha256!==sha256){stands=true;break;}
++  if(stands)alive.push(record);else rmSync(join(directoryOf(replica),`${record.id}.json`),{force:true});
++ }
++ const takes=new Map<string,TakeV1>(),rows:{path:string;takes:boolean;held:boolean;released:boolean}[]=[];
++ for(const path of paths){
++  const take=await takeOf(replica,path);
++  if(take!==undefined)takes.set(path,take);
++  const released=alive.some(record=>record.verdict==="pass"&&(Object.hasOwn(record.takers,path)?record.takers[path]===take?.sha256:record.paths.includes(path)));
++  rows.push({path,takes:take!==undefined,held:alive.some(record=>record.verdict==="held"&&record.paths.includes(path)),released});
++ }
++ const verdict=takeBackRoundV1(rows);
++ const fresh=verdict.hold.filter(path=>!alive.some(record=>record.verdict==="held"&&record.paths.includes(path)));
++ const takers=fresh.filter(path=>takes.has(path));
++ if(takers.length>0){
++  const origins=takers.map(path=>parseHlcV1(takes.get(path)!.hlc).originId),origin=[...new Set(origins)].sort((left,right)=>origins.filter(item=>item===right).length-origins.filter(item=>item===left).length||left.localeCompare(right))[0]!;
++  const sinceMs=replica.settings.now(),id=`${Math.floor(sinceMs)}-${createHash("sha256").update(takers.map(path=>`${path}\0${takes.get(path)!.sha256}\n`).join("")).digest("hex").slice(0,8)}`;
++  const record:TakeBackRecordV1={version:1,id,verdict:"held",sinceMs,origin,takers:Object.fromEntries(takers.map(path=>[path,takes.get(path)!.sha256])),paths:fresh};
++  mkdirSync(directoryOf(replica),{recursive:true});
++  writeAtomic(join(directoryOf(replica),`${id}.json`),record);
++  alive.push(record);
++  noteOnce(replica,`take-back-round:${id}`,{event:"held-back",path:takers[0]!,reason:"take-back-round",count:fresh.length,message:`${takers.length} files of this round take back work of ${origin}: all ${fresh.length} files of the round are held until \`repo replica rounds release ${id}\` / ${takers.length} Dateien dieser Runde nehmen Arbeit von ${origin} zurück: alle ${fresh.length} Dateien der Runde werden angehalten bis \`repo replica rounds release ${id}\``});
++ }
++ for(const path of verdict.keep){
++  const take=takes.get(path)!,origin=parseHlcV1(take.hlc).originId,where=lostEventPathV1(take.hlc,path);
++  try{await lostKeepV1(replica.paths.lost,take.hlc,path,origin,{file:blobPathV1(replica.settings.storeRoot,take.head)});}
++  catch(error){
++   noteOnce(replica,`blocked:${path}:held-copy`,{event:"blocked",path,reason:"held-copy",message:new KeptCopyFailedV1(path,error).message});
++   verdict.hold.push(path);continue;
++  }
++  noteOnce(replica,`take-back:${path}:${take.sha256}`,{event:"kept",path,reason:"take-back",hlc:take.hlc,loser:take.head,winner:take.sha256,lost:where,message:`${path} takes back work of ${origin}; what it replaces is kept under ${where} / ${path} nimmt Arbeit von ${origin} zurück; was ersetzt wird, liegt unter ${where}`});
++ }
++ const stalled=alive.filter(record=>record.verdict==="held"),file=join(replica.paths.directory,"rounds-held.json");
++ if(stalled.length===0)rmSync(file,{force:true});
++ else{
++  mkdirSync(replica.paths.directory,{recursive:true});
++  writeAtomic(file,{version:1,rounds:stalled.map(record=>({id:record.id,sinceMs:Math.floor(record.sinceMs),pathCount:record.paths.length,paths:[...record.paths].sort().slice(0,20),origin:record.origin,command:`repo replica rounds release ${record.id}`}))});
++ }
++ return {hold:new Set(verdict.hold),released:new Set(rows.filter(row=>row.released).map(row=>row.path))};
++}

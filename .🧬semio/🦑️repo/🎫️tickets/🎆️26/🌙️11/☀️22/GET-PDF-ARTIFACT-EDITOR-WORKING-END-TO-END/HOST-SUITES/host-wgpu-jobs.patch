@@ -1,0 +1,188 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧵️shard-and-actor-calls/job-arrivals.ts
+@@ -0,0 +1,25 @@
++/** 🧺️ Takes a turn's job effects out of it where the turn enters the wgpu host, before anything that can fail after it. */
++import { wireHostEffect, type WireVariant } from "@semio-tech/framework/actor/wire-turn";
++
++const receivers = new Map<string, (effect: WireVariant) => boolean>();
++
++/** 🪝️ Registers one actor's job owner; it answers whether it took the effect. Returns the release. */
++export function registerWgpuActorJobs(actorId: string, take: (effect: WireVariant) => boolean): () => void {
++  if (receivers.has(actorId)) throw new Error("wgpu-job.owner-exists");
++  receivers.set(actorId, take);
++  return () => { if (receivers.get(actorId) === take) receivers.delete(actorId); };
++}
++
++/** 📥️ Offers the job effects of a turn, or of each turn of an acknowledgement answer, to the actor's owner; the answer keeps its identity. */
++export function takeWgpuActorJobs(actorId: string, answer: unknown): void {
++  const take = receivers.get(actorId);
++  if (!take || !answer || typeof answer !== "object") return;
++  const turns = Array.isArray((answer as { results?: unknown }).results) ? (answer as { results: unknown[] }).results : [answer];
++  for (const turn of turns as { effects?: unknown }[]) {
++    if (!Array.isArray(turn?.effects)) continue;
++    turn.effects = turn.effects.filter(raw => {
++      const tag = (raw as { tag?: unknown }).tag;
++      return (tag !== "spawn-job" && tag !== "cancel-job") || !take(wireHostEffect(raw));
++    });
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧵️shard-and-actor-calls/job-arrivals.test.ts
+@@ -0,0 +1,40 @@
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { registerWgpuActorJobs } from "./job-arrivals.ts";
++import { serializeWgpuActorCall, submitActorWork, submitTurn } from "./🟦️.ts";
++
++const effects = () => [{ tag: "cancel-job", val: { job: 41n } }, { tag: "spawn-job", val: { job: 42n, kind: "fixture.job", input: new Uint8Array(), placement: "isolated" } }, { tag: "notify", val: { message: "kept" } }];
++const answer = () => ({ uiPatches: [], effects: effects(), status: { tag: "idle" }, nextWake: null, commandIngress: { tag: "idle" }, coldPairIngress: { tag: "idle" } });
++const owner = (actorId: string) => {
++  const taken: string[] = [];
++  return { taken, release: registerWgpuActorJobs(actorId, effect => (taken.push(effect.tag), true)) };
++};
++
++describe("wgpu job effects leave every turn as it arrives", () => {
++  test("a submitted turn hands them over even when the caller then fails", async () => {
++    const jobs = owner("wgpu#1");
++    await expect(serializeWgpuActorCall("wgpu#1", async () => {
++      const turn = await submitTurn("wgpu#1", [], undefined, { actorId: "wgpu#1", turn: async () => answer() } as never);
++      expect(turn.effects.map(effect => effect.tag)).toEqual(["notify"]);
++      throw new Error("patch acceptance failed");
++    })).rejects.toThrow("patch acceptance failed");
++    expect(jobs.taken).toEqual(["cancel-job", "spawn-job"]);
++    jobs.release();
++  });
++
++  test("lifecycle and acknowledgement answers hand them over without losing their identity", async () => {
++    const jobs = owner("wgpu#2");
++    const opened = answer();
++    expect(await submitActorWork("wgpu#2", async () => opened)).toBe(opened);
++    const acknowledged = { results: [answer()], receipts: [{}] };
++    expect(await submitActorWork("wgpu#2", async () => acknowledged)).toBe(acknowledged);
++    expect(jobs.taken).toEqual(["cancel-job", "spawn-job", "cancel-job", "spawn-job"]);
++    jobs.release();
++  });
++
++  test("every opened instance owns its jobs and releases them with it", () => {
++    const handle = readFileSync(new URL("../🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts", import.meta.url), "utf8");
++    expect(handle).toMatch(/jobOwners\.set\(instanceId, ownSpawnedJobs\(instanceId, actorId\)\);/);
++    expect(handle).toMatch(/jobOwners\.get\(instanceId\)\?\.\(\);/);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧵️shard-and-actor-calls/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧵️shard-and-actor-calls/🟦️.ts
+@@ -1,4 +1,5 @@
+ import { observeWgpuActorTimers, retireWgpuActorTimers } from "../⏱️timers/🟦️.ts";
++import { takeWgpuActorJobs } from "./job-arrivals.ts";
+ import { type ActivationReason, ActivationRegistry, ON_EXTENSION_REQUEST_ACTIVATION_PREFIX } from "@semio-tech/framework";
+ import { ShardWorkerLike } from "@semio-tech/framework-actor/shard-client/quota";
+ import { createPooledActorRuntime, DEFAULT_SHARD_BUDGET, type PooledActorRuntime, SHARD_WORKER_URL } from "@semio-tech/framework-actor/shard-runtime";
+@@ -154,6 +155,7 @@
+     try {
+       const result = await work();
+       observeWgpuActorTimers(actorId, result);
++      takeWgpuActorJobs(actorId, result);
+       return result;
+     } finally {
+       if (actorTurnChains.get(actorId) === next) actorTurnChains.delete(actorId);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts
+@@ -305,6 +305,11 @@
+   return true;
+ }
+ 
++/** 🔎️ Whether a job of this instance still waits for a drain. */
++export function hasSpawnedJobs(instanceId: number): boolean {
++  return pendingSpawnedJobs.has(instanceId);
++}
++
+ export function takeSpawnedJobs(instanceId: number): readonly Extract<Effect, { readonly spawnJob: unknown }>["spawnJob"][] {
+   const queue = pendingSpawnedJobs.get(instanceId);
+   if (!queue || queue.size === 0) return [];
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts
+@@ -6,8 +6,9 @@
+ import { decodeAppFrame } from "@semio-tech/framework/app-channel";
+ import { encodePackValue } from "@semio-tech/framework/packs";
+ import { stashOperationProgress, stashOperationPublication, WGPU_TYPED_OPERATION_DRAIN_BUDGET, WGPU_TYPED_OPERATION_EFFECT_CAPACITY, WGPU_TYPED_OPERATION_SETTLE_LIMIT, WgpuTypedOperationDrive } from "../../🧾️typed-operations-and-handle/🟦️.ts";
+-import { admitSpawnedJob, declareWgpuBootSubphase, forgetSpawnedJobs, leftoverFriendlyEffects, pendingTurnEffects, registerIsolatedJobCancellation, shellFrameAnswersACaller, stashLeftoverHostEffects, takeSpawnedJobs, WGPU_SPAWNED_JOB_ROUNDS, wgpuHostEffect, type WgpuSpawnedJobDrain } from "../../🎛️contributions-and-effects/🟦️.ts";
++import { admitSpawnedJob, declareWgpuBootSubphase, forgetSpawnedJobs, hasSpawnedJobs, leftoverFriendlyEffects, pendingTurnEffects, registerIsolatedJobCancellation, shellFrameAnswersACaller, stashLeftoverHostEffects, takeSpawnedJobs, WGPU_SPAWNED_JOB_ROUNDS, wgpuHostEffect, type WgpuSpawnedJobDrain } from "../../🎛️contributions-and-effects/🟦️.ts";
+ import { getShardClient, serializeWgpuActorCall, submitTurn } from "../../🧵️shard-and-actor-calls/🟦️.ts";
++import { registerWgpuActorJobs } from "../../🧵️shard-and-actor-calls/job-arrivals.ts";
+ import { RETAINED_DOCUMENT_OPPORTUNITIES, type WgpuOwnedUiProjection, yieldWgpuUi } from "../../🍽️ui-intake-and-route/🟦️.ts";
+ import { wgpuDocumentEffectHandoffs } from "../../📥️operation-document-load/🟦️.ts";
+ import { coerceTurnResult, drainTypedOperationBatches, shellFrameBytes, TYPED_OPERATION_LANE_HOST_CANCEL, type TypedOperationAckEvent, typedOperationResult, type WireTurnResult, type WireVariant } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
+@@ -479,5 +480,14 @@
+     },
+     outcomes: turnOutcomes.stream,
+   };
+-  return { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects };
++  /** 🧺️ Queues an instance's jobs as each turn arrives; the drain queued behind the current call drives whatever that call left undriven. */
++  const ownSpawnedJobs = (instanceId: number, actorId: string): (() => void) => {
++    const release = registerWgpuActorJobs(actorId, effect => {
++      const taken = admitSpawnedJob(instanceId, effect);
++      if (taken && effect.tag === "spawn-job") void serializeWgpuActorCall(actorId, async () => { if (hasSpawnedJobs(instanceId)) void drainTypedOperations(instanceId); }).catch(error => turnOutcomes.push({ instanceId, error }));
++      return taken;
++    });
++    return () => { release(); forgetSpawnedJobs(instanceId); };
++  };
++  return { ownSpawnedJobs, drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts
+@@ -14,12 +14,12 @@
+ export async function loadPluginModule(pluginId: string, moduleUrl: string, signal: AbortSignal | undefined, admittedDescriptor: import("@semio-tech/framework").PluginPackageDescriptor | undefined, consumedTopicsFor: (appId: string) => readonly string[], host?: string, requestRuntimeWake?: () => void): Promise<WgpuPluginHandle> {
+   const { registry, manifest, packageId, componentSha256, shardClient } = await acquirePluginDescriptor({ signal, admittedDescriptor, pluginId, moduleUrl, host });
+   const { requireActorId, requireUiRoute, executeFor, uiRouteByInstance, state, closingInstances, actorIdByInstance, channelRequests, requireChannel, lifecycleByInstance, channelByInstance, openingInstances, retiringInstances, releaseInstance, codecActorId } = createInstanceBookkeeping({ pluginId });
+-  const { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects } = createTurnDrivers({ requireUiRoute, executeFor, state, closingInstances, actorIdByInstance, requireActorId, pluginId, requestRuntimeWake });
++  const { ownSpawnedJobs, drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects } = createTurnDrivers({ requireUiRoute, executeFor, state, closingInstances, actorIdByInstance, requireActorId, pluginId, requestRuntimeWake });
+   const { renderSurface } = createRenderSurface({ requireActorId, requireUiRoute, executeFor, uiRouteByInstance, drainTypedOperations });
+   const { captureExtensionCompletion, emptyInvocation } = createExtensionCompletion({ requireActorId, requireUiRoute, executeFor, drainSpawnedJobs, turnOutcomes, drainTypedOperations });
+   const { invoke, dispatchInvokeExtension, retireRequestActor } = createRequestActor({ state, pluginId, registry, captureExtensionCompletion });
+   const { pushScopedContributions, documentBackbone, receiveDocumentBackbone } = createContributionsAndBackbone({ pluginId, consumedTopicsFor, emptyInvocation, channelRequests, requireChannel, manifest, requireActorId, requireUiRoute, executeFor, drainSpawnedJobs, turnOutcomes });
+-  const { handle } = buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects });
++  const { handle } = buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, ownSpawnedJobs, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects });
+   loadedWgpuHandles.set(pluginId, handle);
+   return handle;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts
+@@ -22,8 +22,9 @@
+ import { globalInstanceIds } from "./🧰️module-instance-ids/🟦️.ts";
+ 
+ /** 🧷️ Assembles the plugin handle over the closure state of the earlier groups. */
+-export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects }: { readonly pluginId: string } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes" | "deliverTimer" | "adoptHostDocumentEffect" | "takeAttributedDocumentEffect" | "acknowledgeHostDocumentOutcome" | "notifyHostDocumentProgress" | "retireHostDocumentEffects"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
++export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, ownSpawnedJobs, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects }: { readonly pluginId: string } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes" | "deliverTimer" | "ownSpawnedJobs" | "adoptHostDocumentEffect" | "takeAttributedDocumentEffect" | "acknowledgeHostDocumentOutcome" | "notifyHostDocumentProgress" | "retireHostDocumentEffects"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
+   const timerOwners = new Map<number, () => void>();
++  const jobOwners = new Map<number, () => void>();
+   const handle: WgpuPluginHandle = {
+     pluginId,
+     manifest,
+@@ -55,6 +56,7 @@
+         };
+         const timers = createWgpuActorTimers(live, id => deliverTimer(instanceId, actorId, activation, id), error => { if (live()) turnOutcomes.push({ instanceId, error }); });
+         timerOwners.set(instanceId, registerWgpuActorTimers(actorId, timers));
++        jobOwners.set(instanceId, ownSpawnedJobs(instanceId, actorId));
+         const opened = coerceTurnResult(await execute(() => lifecycle.open({ appId, purpose: { tag: "ordinary" }, actor: "local", config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue({})) }, DEFAULT_SHARD_BUDGET)));
+         const openingTurns = await collectWgpuOpeningTurns(opened, timers, {
+           check: requireOpening,
+@@ -100,6 +102,8 @@
+       closingInstances.add(instanceId);
+       timerOwners.get(instanceId)?.();
+       timerOwners.delete(instanceId);
++      jobOwners.get(instanceId)?.();
++      jobOwners.delete(instanceId);
+       const opening = openingInstances.get(instanceId);
+       const retirement = Promise.resolve().then(async () => {
+         await opening?.then(() => {}, () => {});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🧪️tests/🟦️.ts
+@@ -358,7 +358,7 @@
+   const lifecycle = { activation: { assertActive() {} }, open: async () => { throw Error("fixture-open-failed"); } };
+   const ports = { globalInstanceIds: { next: 7 }, activationReasonForAppId: () => "test", declareWgpuBootSubphase: () => ({ leave() {} }), DEFAULT_SHARD_BUDGET: {}, encodePackValue: () => [], createWgpuActorTimers: () => ({}), registerWgpuActorTimers: () => () => { closed++; }, mediaTransportPort: () => ({}), settleFailedInstanceOpen: async (error: unknown, cleanup: () => Promise<void>) => { await cleanup(); throw error; } };
+   const build = loadProductFunctionsSyncV1(new URL("../../🔌️plugin-handle/🟦️.ts", import.meta.url), ["buildPluginHandle"], ports).buildPluginHandle;
+-  const { handle } = build({ pluginId: "fixture", manifest: {}, packageId: "fixture", componentSha256: "", state: { disposing: false, eventSeq: 0 }, actorIdByInstance: actors, closingInstances: new Set(), registry: { activate: async () => {}, cancel: () => { cancelled++; } }, shardClient: { captureInstanceLifecycle: () => lifecycle }, lifecycleByInstance: lifecycles, executeFor: () => (work: () => Promise<unknown>) => work(), uiRouteByInstance: routes, channelHandle: {}, channelRequests: {}, channelByInstance: new Map(), openingInstances: new Map(), retiringInstances: new Map(), releaseInstance: (id: number) => { actors.delete(id); lifecycles.delete(id); }, requireChannel: () => {}, renderSurface: () => {}, requireActorId: () => {}, deliverTimer: async () => {}, captureExtensionCompletion: () => {}, invoke: () => {}, dispatchInvokeExtension: () => {}, pushScopedContributions: () => {}, documentBackbone: () => {}, receiveDocumentBackbone: () => {}, codecActorId: () => {}, retireRequestActor: async () => {}, turnOutcomes: { push() {}, complete() {} }, retireHostDocumentEffects: () => { retiredEffects++; } });
++  const { handle } = build({ pluginId: "fixture", manifest: {}, packageId: "fixture", componentSha256: "", state: { disposing: false, eventSeq: 0 }, actorIdByInstance: actors, closingInstances: new Set(), registry: { activate: async () => {}, cancel: () => { cancelled++; } }, shardClient: { captureInstanceLifecycle: () => lifecycle }, lifecycleByInstance: lifecycles, executeFor: () => (work: () => Promise<unknown>) => work(), uiRouteByInstance: routes, channelHandle: {}, channelRequests: {}, channelByInstance: new Map(), openingInstances: new Map(), retiringInstances: new Map(), releaseInstance: (id: number) => { actors.delete(id); lifecycles.delete(id); }, requireChannel: () => {}, ownSpawnedJobs: () => () => {}, renderSurface: () => {}, requireActorId: () => {}, deliverTimer: async () => {}, captureExtensionCompletion: () => {}, invoke: () => {}, dispatchInvokeExtension: () => {}, pushScopedContributions: () => {}, documentBackbone: () => {}, receiveDocumentBackbone: () => {}, codecActorId: () => {}, retireRequestActor: async () => {}, turnOutcomes: { push() {}, complete() {} }, retireHostDocumentEffects: () => { retiredEffects++; } });
+   await expect(handle.createApp("fixture-app")).rejects.toThrow("fixture-open-failed");
+   expect(closed).toBe(1);
+   expect(retiredEffects).toBe(1);

@@ -1,0 +1,5 @@
+[
+  {"frozen":["release contribution","release site"],"live":["release contribution","release site"],"admit":true},
+  {"frozen":["release contribution","release site"],"live":["different contribution","release site"],"admit":false},
+  {"frozen":["release contribution","release site"],"live":["release contribution","different site"],"admit":false}
+]

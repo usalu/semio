@@ -1,0 +1,30 @@
+[
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs",
+    "before": "bd71db99beb4b8f6d06298fc8baebb8a4b82d52a8b91a384d6ed3e0f0de8a2e9",
+    "after": "249d8ecc3d39274b732d4a0ee9da5d434e9cf14cdc7e61a3739d01a88edb8c89",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs",
+    "before": "6d84d5ddf469ff7a2a0d53b7529813a5c9f56a74ffffbb48576e4a1fda40779f",
+    "after": "c422c88ce138892e215e6f82f5d3804f5492588aa5e693fe7b8b718fcd495246",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🧫️crop.json",
+    "before": null,
+    "after": "2520f4f225cac724dbc21b1b17ad1d1199232cd71878193fe0b7f6af077de839",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🧫️crop.schema.json",
+    "before": null,
+    "after": "7714f364029717d116d0c7139d7b45c2089fe88e2da02381eec8662fdfd158e4",
+    "source": "object"
+  }
+]

@@ -79,9 +79,28 @@ impl ArtifactEditor for $editor {
     type DraftMutation = NoDraftMutation;
     type Presence = NoPresence;
     type PresenceMutation = NoPresenceMutation;
-    type Transient = $crate::editor::dwg_ac1024::transient::DwgCanvasTransient;
-    type TransientMutation = $crate::editor::dwg_ac1024::transient::DwgCanvasTransientMutation;
+    type Transient = semio_plugin::NoTransient;
+    type TransientMutation = semio_plugin::NoTransientMutation;
     type Command = SnapshotEditingCommand<$crate::editor::dwg_ac1024::commands::DwgEditorCommand>;
+
+    fn register_window_transient_owners(registry: &mut semio_plugin::WindowTransientOwnerRegistry) -> Result<(), semio_plugin::Fault> {
+        $crate::editor::dwg_ac1024::transient::register(registry)
+    }
+
+    fn retained_window_transient_target<'a>(command: &'a Self::Command, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, semio_plugin::Fault> {
+        Ok(match command {
+            SnapshotEditingCommand::Native(_) => view.and_then($crate::editor::dwg_ac1024::commands::canvas_window).map(|id| (id, $crate::editor::dwg_ac1024::commands::WINDOW_KIND_ID)),
+            _ => None,
+        })
+    }
+
+    fn render_window_transient_target<'a>(body_key: &str, view_state: &'a semio_plugin::ViewModel) -> Option<(&'a str, &'static str)> {
+        match body_key {
+            $crate::editor::dwg_ac1024::panels::LAYERS_WINDOW_KIND_ID | $crate::editor::dwg_ac1024::panels::PROPERTIES_WINDOW_KIND_ID | $crate::editor::dwg_ac1024::panels::DRAWING_WINDOW_KIND_ID =>
+                $crate::editor::dwg_ac1024::commands::canvas_window(view_state).map(|id| (id, $crate::editor::dwg_ac1024::commands::WINDOW_KIND_ID)),
+            _ => None,
+        }
+    }
 
     const DIALECT: Dialect = $dialect;
     const DOCUMENT_SCHEMA: &'static str = $crate::editor::dwg_ac1024::DOCUMENT_SCHEMA;
@@ -197,16 +216,17 @@ impl ArtifactEditor for $editor {
         interaction: &semio_plugin::app::InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<ComponentTree> {
-        let session = $crate::editor::dwg_ac1024::session::DwgSession::decode(&transient_view.snapshot.session);
+        let session_text = transient_view.window::<$crate::editor::dwg_ac1024::transient::DwgCanvasTransientOwner>()
+            .or_else(|| doc.linked_window_transient().and_then(|window| window.get::<$crate::editor::dwg_ac1024::transient::DwgCanvasTransientOwner>()))
+            .map_or("", |state| state.session.as_str());
+        let session = $crate::editor::dwg_ac1024::session::DwgSession::decode(session_text);
         let selection: Vec<u64> = interaction.selection($crate::editor::dwg_ac1024::commands::DOMAIN).ids.iter().filter_map(|id| id.parse().ok()).collect();
-        let active = $crate::editor::dwg_ac1024::commands::active_tool(view_state);
+        let active = $crate::editor::dwg_ac1024::commands::active_gesture(view_state);
         let peers = $crate::viewer::dwg_ac1024::canvas::peer_selections(interaction, $crate::editor::dwg_ac1024::commands::DOMAIN);
         let mut session = session;
         let document = $crate::editor::dwg_ac1024::commands::document_of(doc.snapshot);
         if session.document != 0 && session.document != document { session.reset(document); }
-        if let Some(tool) = active.filter(|tool| $crate::editor::dwg_ac1024::interaction::TOOLS.contains(&tool.as_str())) {
-            session.adopt_tool(&tool);
-        }
+        session.adopt_tool(active.as_deref().unwrap_or("select"));
         let revision = doc.render_operation_ref().filter(|_| doc.provisional_generation() == 0).map(|operation| operation.canonical_base_revision);
         $crate::viewer::dwg_ac1024::canvas::pinned(revision, || $crate::editor::dwg_ac1024::render_body($controller, body_key, doc, view_state, &session, &selection, &peers)).map(Some).map_err(Into::into)
     }
@@ -293,8 +313,8 @@ pub fn topology(snapshot: &DwgSnapshot) -> semio_plugin::InteractionTopology {
 
 //#region 🔖️Manifest
 /// 🕹️ Declares the selection domain of drawing objects.
-pub fn install_interaction(definition: &mut AppDefinition) {
-    definition.interactions.push(InteractionDefinition {
+pub fn interaction_definitions() -> Vec<InteractionDefinition> {
+    vec![InteractionDefinition {
         id: DOMAIN.into(),
         label: labels::label("Drawing Objects", "Zeichnungsobjekte"),
         granularities: vec![semio_plugin::GranularityDefinition { id: GRANULARITY.into(), label: labels::label("Object", "Objekt"), icon_id: "square".into() }],
@@ -307,8 +327,8 @@ pub fn install_interaction(definition: &mut AppDefinition) {
             transitive: false,
             broadcast: true,
         },
-    });
-    definition.interactions.push(InteractionDefinition {
+    },
+    InteractionDefinition {
         id: SPACE_DOMAIN.into(),
         label: labels::label("Shown Space", "Gezeigter Bereich"),
         granularities: vec![semio_plugin::GranularityDefinition { id: SPACE_GRANULARITY.into(), label: labels::label("Model or Layout", "Modell oder Layout"), icon_id: "square".into() }],
@@ -321,12 +341,7 @@ pub fn install_interaction(definition: &mut AppDefinition) {
             transitive: false,
             broadcast: false,
         },
-    });
-    for action in semio_plugin::interaction_action_definitions(definition) {
-        if !definition.actions.iter().any(|declared| declared.id == action.id) {
-            definition.actions.push(action);
-        }
-    }
+    }]
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -342,6 +357,12 @@ pub fn editor_definition(builder: semio_plugin::app::EditorBuilder) -> AppDefini
         builder = builder.window_kind_def(window);
     }
     builder = builder.window_kind_def(editing::snapshot_details_window_definition()).window_kind_def(editing::snapshot_source_window_definition()).default_layout(edit::layout());
+    for interaction in interaction_definitions() {
+        builder = builder.interaction(interaction);
+    }
+    for tool in commands::tools() {
+        builder = builder.tool(tool);
+    }
     for utility in commands::utilities() {
         builder = builder.utility(utility);
     }
@@ -360,7 +381,11 @@ pub fn editor_definition(builder: semio_plugin::app::EditorBuilder) -> AppDefini
         builder = builder.keybinding(keys, action);
     }
     let mut definition = editing::snapshot_edit_commands_with(builder).build_definition();
-    install_interaction(&mut definition);
+    for action in semio_plugin::interaction_action_definitions(&definition) {
+        if !definition.actions.iter().any(|declared| declared.id == action.id) {
+            definition.actions.push(action);
+        }
+    }
     definition
 }
 //#endregion 🔖️Manifest

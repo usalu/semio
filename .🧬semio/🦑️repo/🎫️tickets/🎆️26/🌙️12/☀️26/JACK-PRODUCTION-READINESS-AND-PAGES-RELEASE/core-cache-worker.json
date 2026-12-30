@@ -1,0 +1,21 @@
+{
+  "grant": 8388608,
+  "firstHolder": "actor:1",
+  "secondHolder": "sibling:1",
+  "replacement": "actor:2",
+  "initialHolders": 2,
+  "afterFirstRelease": 1,
+  "requests": 2,
+  "cancelled": 2,
+  "compilations": 2,
+  "wasmHeader": [
+    0,
+    97,
+    115,
+    109,
+    1,
+    0,
+    0,
+    0
+  ]
+}

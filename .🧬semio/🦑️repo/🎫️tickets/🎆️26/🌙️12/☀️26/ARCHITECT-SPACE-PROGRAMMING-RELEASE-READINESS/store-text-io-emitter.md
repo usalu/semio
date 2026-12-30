@@ -1,0 +1,5 @@
+# Store text I/O emitter failure
+
+Descriptor 20261228T142424101Z-55130-p3hfsd ended with one reported Rust error, E0433 for semio_framework_replication::ByteReference in store/io/🦀️.rs:73. The frozen tenth source contains that path; current live source already uses semio_os_spr::ByteReference. The SPR crate publicly reexports the same protocol type at 📡️spr/🦀️.rs:110, and the text I/O crate already declares semio-os-spr in production dependencies.
+
+At inspection both live and captured manifests also declared semio-framework-replication, and both Hub locks listed both package edges. This does not explain the earlier missing extern. The Cargo log path printed by the failed run no longer existed after the run ended, so the exact compiler invocation was unavailable. No dependency or lock edit is justified by this observation alone. Receipts 20261228T144518691Z-16680-0sxkc6, 20261228T144547941Z-17950-vq4s0a and 20261228T144606481Z-18856-jde17c. No build or source edit was initiated by this audit.

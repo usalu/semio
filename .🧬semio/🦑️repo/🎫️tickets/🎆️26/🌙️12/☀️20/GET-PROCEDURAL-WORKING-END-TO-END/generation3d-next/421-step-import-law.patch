@@ -1,0 +1,49 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 22:09:12
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 22:09:14
+@@ -2,7 +2,7 @@
+ //! (`semio_framework::kernel::ImportStaging`), so the one size rule this command owns is one Artifact-lane
+ //! edit, refused by name before anything is decoded.
+ 
+-use super::{admit_payload, document_io, model_leaves, Generation3dMutation, GENERATION3D_IMPORT_CAPACITY_CODE, GENERATION3D_IMPORT_TOTAL_BYTES};
++use super::{admit_payload, document_io, model_leaves, Generation3dMutation, Widget, GENERATION3D_IMPORT_CAPACITY_CODE, GENERATION3D_IMPORT_TOTAL_BYTES};
+ 
+ /// ⚖️ LAW: a payload at the budget reaches the decoder, one byte more is refused with the capacity code the
+ /// language-agnostic surface fixture names (`🧫️fixtures/🚪️io/🗿️artifact-surface.json` `faultCodes.capacity`).
+@@ -28,4 +28,24 @@
+     assert!(created.iter().all(|id| fragment.host_snapshot.widgets.iter().all(|widget| semio_s_artifact_procedural_3d_model::widget_id(widget) != *id)));
+     assert_eq!(leaves.iter().filter(|leaf| matches!(leaf, Generation3dMutation::ConnectSynapse(_))).count(), fragment.host_snapshot.synapses.len());
+     fragment.retire_cold();
++}
++
++/// 🧊️ A STEP file of either extension joins the graph as its untouched text, the STEP import node and a preview.
++#[test]
++fn a_step_file_joins_the_graph_as_content_and_an_import_node() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧊️step-import.json")).expect("the STEP fixture is valid json");
++    let text = fixture["text"].as_str().expect("text");
++    for name in fixture["names"].as_array().expect("names").iter().map(|name| name.as_str().expect("name")) {
++        assert!(document_io::is_model_name(name), "{name} joins the graph");
++        let fragment = document_io::import_document(name, text).expect("the fixture imports");
++        let widgets: Vec<&str> = fragment.host_snapshot.widgets.iter().map(semio_s_artifact_procedural_3d_model::widget_id).collect();
++        assert_eq!(serde_json::json!(widgets), fixture["widgets"]);
++        assert!(fragment.host_snapshot.widgets.iter().any(|widget| matches!(widget, Widget::InputNote { text: held, .. } if held == text)));
++        assert!(fragment.host_snapshot.widgets.iter().any(|widget| matches!(widget, Widget::Neuron { neuron_kind, .. } if fixture["neuronKind"].as_str() == Some(neuron_kind.as_str()))));
++        let wires: Vec<[&str; 4]> = fragment.host_snapshot.synapses.iter().map(|wire| [wire.from.as_str(), wire.from_port.as_str(), wire.to.as_str(), wire.to_port.as_str()]).collect();
++        assert_eq!(serde_json::json!(wires), fixture["wires"]);
++        fragment.retire_cold();
++    }
++    let refused = document_io::import_document("part.step", fixture["notText"].as_str().expect("notText")).map(|fragment| fragment.retire_cold()).expect_err("bytes that are not text are refused").to_string();
++    assert!(refused.contains("is not STEP text") && refused.contains("ist kein STEP-Text"), "{refused}");
+ }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🧫️fixtures/🧊️step-import.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🧫️fixtures/🧊️step-import.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🧫️fixtures/🧊️step-import.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🧫️fixtures/🧊️step-import.json	2026-12-23 22:09:14
+@@ -0,0 +1,8 @@
++{
++  "names": ["part.step", "PART.STP"],
++  "text": "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n",
++  "notText": "data:model/step;base64,/w==",
++  "neuronKind": "brep.io.importStep",
++  "widgets": ["imported-source", "imported-geometry", "imported-preview"],
++  "wires": [["imported-source", "text", "imported-geometry", "data"], ["imported-geometry", "geometry", "imported-preview", ""]]
++}

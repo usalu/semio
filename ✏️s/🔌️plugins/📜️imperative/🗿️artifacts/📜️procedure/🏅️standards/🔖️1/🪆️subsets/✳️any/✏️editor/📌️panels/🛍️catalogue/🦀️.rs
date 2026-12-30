@@ -41,7 +41,6 @@ pub fn render(labels: &ImperativeLabels, windows: &TreeWindows<'_>) -> semio_plu
             args.push("kind".to_owned(), kind_value).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.catalogue.args.kind", "fixed action kind argument admission failed"))?;
             tree_item_with_action(format!("imperative-play-catalogue.action.{kind}"), label.as_str(), Some((*kind).into()), action_factory.action("addStep", Some(semio_plugin::UiValue::Map(args.finish())))?)
         })?
-        .selected([])?
         .build()
 }
 //#endregion 🔖️Render

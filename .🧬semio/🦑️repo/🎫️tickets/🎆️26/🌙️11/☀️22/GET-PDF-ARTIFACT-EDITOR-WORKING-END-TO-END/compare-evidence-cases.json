@@ -1,0 +1,326 @@
+{
+  "cases": [
+    {
+      "id": "compare-en-valid",
+      "mode": "compare",
+      "lang": "en",
+      "change": "none",
+      "expected": true
+    },
+    {
+      "id": "compare-en-unrelated",
+      "mode": "compare",
+      "lang": "en",
+      "change": "unrelated",
+      "expected": false
+    },
+    {
+      "id": "compare-en-missing",
+      "mode": "compare",
+      "lang": "en",
+      "change": "missing-result",
+      "expected": false
+    },
+    {
+      "id": "compare-en-wrong-locale",
+      "mode": "compare",
+      "lang": "en",
+      "change": "wrong-locale",
+      "expected": false
+    },
+    {
+      "id": "compare-en-bad-report",
+      "mode": "compare",
+      "lang": "en",
+      "change": "bad-report",
+      "expected": false
+    },
+    {
+      "id": "compare-en-fault",
+      "mode": "compare",
+      "lang": "en",
+      "change": "fault",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-valid",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "none",
+      "expected": true
+    },
+    {
+      "id": "compare-status-en-unrelated",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "unrelated",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-missing",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "missing-result",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-wrong-locale",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "wrong-locale",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-bad-report",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "bad-report",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-fault",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "fault",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-missing-status",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "missing-status",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-hidden-status",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "hidden-status",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-wrong-file",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "wrong-file",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-duplicate-status",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "duplicate-status",
+      "expected": false
+    },
+    {
+      "id": "compare-de-valid",
+      "mode": "compare",
+      "lang": "de",
+      "change": "none",
+      "expected": true
+    },
+    {
+      "id": "compare-de-unrelated",
+      "mode": "compare",
+      "lang": "de",
+      "change": "unrelated",
+      "expected": false
+    },
+    {
+      "id": "compare-de-missing",
+      "mode": "compare",
+      "lang": "de",
+      "change": "missing-result",
+      "expected": false
+    },
+    {
+      "id": "compare-de-wrong-locale",
+      "mode": "compare",
+      "lang": "de",
+      "change": "wrong-locale",
+      "expected": false
+    },
+    {
+      "id": "compare-de-bad-report",
+      "mode": "compare",
+      "lang": "de",
+      "change": "bad-report",
+      "expected": false
+    },
+    {
+      "id": "compare-de-fault",
+      "mode": "compare",
+      "lang": "de",
+      "change": "fault",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-valid",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "none",
+      "expected": true
+    },
+    {
+      "id": "compare-status-de-unrelated",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "unrelated",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-missing",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "missing-result",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-wrong-locale",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "wrong-locale",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-bad-report",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "bad-report",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-fault",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "fault",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-missing-status",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "missing-status",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-hidden-status",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "hidden-status",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-wrong-file",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "wrong-file",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-duplicate-status",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "duplicate-status",
+      "expected": false
+    },
+    {
+      "id": "compare-en-bad-oracle",
+      "mode": "compare",
+      "lang": "en",
+      "change": "bad-oracle",
+      "expected": false
+    },
+    {
+      "id": "compare-en-bad-same",
+      "mode": "compare",
+      "lang": "en",
+      "change": "bad-same",
+      "expected": false
+    },
+    {
+      "id": "compare-de-bad-oracle",
+      "mode": "compare",
+      "lang": "de",
+      "change": "bad-oracle",
+      "expected": false
+    },
+    {
+      "id": "compare-de-bad-same",
+      "mode": "compare",
+      "lang": "de",
+      "change": "bad-same",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-bad-oracle",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "bad-oracle",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-bad-same",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "bad-same",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-not-retired",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "not-retired",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-bad-oracle",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "bad-oracle",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-bad-same",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "bad-same",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-not-retired",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "not-retired",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-idle-overlap",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "idle-overlap",
+      "expected": false
+    },
+    {
+      "id": "compare-status-en-missing-idle-proof",
+      "mode": "compare-status",
+      "lang": "en",
+      "change": "missing-idle-proof",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-idle-overlap",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "idle-overlap",
+      "expected": false
+    },
+    {
+      "id": "compare-status-de-missing-idle-proof",
+      "mode": "compare-status",
+      "lang": "de",
+      "change": "missing-idle-proof",
+      "expected": false
+    }
+  ]
+}

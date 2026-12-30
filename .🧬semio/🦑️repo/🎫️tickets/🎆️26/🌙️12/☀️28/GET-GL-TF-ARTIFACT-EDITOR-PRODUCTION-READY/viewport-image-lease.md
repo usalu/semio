@@ -1,0 +1,5 @@
+# Viewport image lease lifetime
+
+The shared viewport image store previously retained pending decode listeners after a texture lease was released. Replacing or closing a material during a slow or stalled decode could retain its disposed appearance closure until the decoder settled, and that stale callback would still run. Each lease now removes its own queued listeners immediately on release and ignores later registrations; other active leases for the same texture remain subscribed. Existing source/texture sharing, deferred disposal and decode behavior are unchanged.
+
+The existing language-neutral image fixture drives a held-decoder regression that failed before the change because the released callback fired. A second case covers a replacement entry, closing the old decoded bitmap without closing the new one, and decode failure delivery only to the active lease. `repo tools exec --light vitest -- run --config '<ticket>/image-lease.vitest.ts'` passed 3/3 tests after the fix. This exercises the real image store, not a release-browser WebGL rendering pass.

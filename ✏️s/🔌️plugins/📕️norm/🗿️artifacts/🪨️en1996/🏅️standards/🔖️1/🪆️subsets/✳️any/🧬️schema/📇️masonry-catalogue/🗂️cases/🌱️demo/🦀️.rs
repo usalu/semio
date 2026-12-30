@@ -10,7 +10,7 @@ struct Demo {
 }
 
 const DEMOS: &[Demo] = &[
-    Demo { entry: "M-44", numbers: &[("a_m2", 0.365), ("ap_m2", 0.00014), ("e_pa", 6000000000.0), ("ep_pa", 195000000000.0), ("eps_cs", 0.0003), ("fd_pa", 5957000.0), ("fpk_pa", 1860000000.0), ("fxk1_pa", 200000.0), ("n_ed_n", 300000.0), ("p0_n", 200000.0), ("phi_inf", 1.5), ("rho_relax", 0.025), ("z_m3", 0.06)], texts: &[], vectors: &[] },
+    Demo { entry: "M-44", numbers: &[("a_m2", 0.365), ("ap_m2", 0.00014), ("e_pa", 6000000000.0), ("ep_pa", 195000000000.0), ("eps_cs", 0.0003), ("fd_pa", 5957000.0), ("fpk_pa", 1860000000.0), ("fxk1_pa", 200000.0), ("gamma_m", 1.5), ("n_ed_n", 300000.0), ("p0_n", 200000.0), ("phi_inf", 1.5), ("rho_relax", 0.025), ("z_m3", 0.06)], texts: &[], vectors: &[] },
     Demo { entry: "M-45", numbers: &[("diameter_m", 0.012), ("fyd_pa", 435000000.0), ("gamma_m", 1.5), ("provided_m", 1.0)], texts: &[], vectors: &[] },
     Demo { entry: "M-95", numbers: &[("k_diaphragm_n_m", 50000000.0), ("q", 2.0)], texts: &[("system", "confined")], vectors: &[] },
 ];

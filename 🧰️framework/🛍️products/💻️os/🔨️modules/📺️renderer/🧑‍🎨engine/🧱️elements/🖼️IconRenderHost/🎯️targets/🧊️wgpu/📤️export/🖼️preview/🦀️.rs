@@ -7,7 +7,7 @@ use semio_framework_async::CancelToken;
 use semio_framework_pixels::RasterImage;
 use semio_renderer_wgpu_host_base::RuntimeHostWaker;
 
-use super::{IconSvgExport, IconSvgRejected};
+use super::{IconSvgAssembly, IconSvgExport, IconSvgRejected};
 
 #[path = "📐️extent/🦀️.rs"]
 mod extent;
@@ -28,14 +28,23 @@ pub struct IconSvgPreview {
 impl IconSvgPreview {
     #[expect(clippy::result_large_err, reason = "Preview refusal preserves the exact SVG asset owner.")]
     pub fn new(request: &str, asset: World3dMeshAsset, cancel: CancelToken, byte_budget: usize, pane: (u32, u32)) -> Result<Self, IconSvgRejected> {
-        let vector = IconSvgExport::new(request, asset)?;
+        Ok(Self::from_vector(IconSvgExport::new(request, asset)?, cancel, byte_budget, pane))
+    }
+
+    /// 🧩️ Previews all retained sources through the same shared SVG projection as export.
+    #[expect(clippy::result_large_err, reason = "Preview refusal preserves every retained source model.")]
+    pub fn with_assembly(request: &str, assembly: IconSvgAssembly, cancel: CancelToken, byte_budget: usize, pane: (u32, u32)) -> Result<Self, IconSvgRejected> {
+        Ok(Self::from_vector(IconSvgExport::with_assembly(request, assembly)?, cancel, byte_budget, pane))
+    }
+
+    fn from_vector(vector: IconSvgExport, cancel: CancelToken, byte_budget: usize, pane: (u32, u32)) -> Self {
         #[cfg(target_arch = "wasm32")]
         let dimensions = vector.dimensions();
-        Ok(Self {
+        Self {
             vector: Some(vector), contents: None, raster: None, cancel, wake: None, byte_budget, pane,
             #[cfg(target_arch = "wasm32")]
             dimensions,
-        })
+        }
     }
 
     pub fn with_waker(mut self, wake: Option<RuntimeHostWaker>) -> Self {

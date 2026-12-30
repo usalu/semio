@@ -1,0 +1,1100 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -10166,6 +10166,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-io-ordered-json",
++ "semio-framework-process-identity",
+  "semio-framework-process-machine-state",
+  "semio-framework-repo-dashboard-fleet",
+  "semio-framework-repo-fleet-status",
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts
+@@ -151,17 +151,19 @@
+ }
+ 
+ /** 🪢️ Names the component set of a plan, independent of the order of its passes and packages, and when this build of it started. */
+-export function nativeBuildSetMarkerV1(plan: Readonly<{ passes: readonly Readonly<{ id: string; profile: string; target: string; packages: readonly Readonly<{ name: string }>[] }>[] }>, startedMs: number): Readonly<{ version: 1; set: string; startedMs: number }> {
++type NativeBuildSetPlanV1 = Readonly<{ passes: readonly Readonly<{ id: string; profile: string; target: string; packages: readonly Readonly<{ name: string; manifest: string }>[] }>[] }>;
++
++export function nativeBuildSetMarkerV1(plan: NativeBuildSetPlanV1, startedMs: number, root: string): Readonly<{ version: 1; set: string; startedMs: number; manifests: readonly string[] }> {
+   const passes = [...plan.passes].sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0).map((pass) => [pass.id, pass.profile, pass.target, pass.packages.map((row) => row.name).sort()]);
+-  return Object.freeze({ version: 1, set: createHash("sha256").update(JSON.stringify(passes), "utf8").digest("hex").slice(0, 32), startedMs });
++  return Object.freeze({ version: 1, set: createHash("sha256").update(JSON.stringify(passes), "utf8").digest("hex").slice(0, 32), startedMs, manifests: [...new Set(plan.passes.flatMap((pass) => pass.packages.map((row) => relative(root, resolve(root, row.manifest)).split(sep).join("/"))))].sort() });
+ }
+ 
+ /** ✍️ Records in a fresh generation which process runs it and which set it builds, so a newer build of the set may replace it once that process is gone; a warm run directory holds no marker. */
+-export function writeNativeBuildSetMarkerV1(generation: Pick<NativeBuildGenerationV1, "kind" | "root">, plan: Parameters<typeof nativeBuildSetMarkerV1>[0], startedMs: number): void {
++export function writeNativeBuildSetMarkerV1(generation: Pick<NativeBuildGenerationV1, "kind" | "root">, plan: NativeBuildSetPlanV1, startedMs: number, root: string): void {
+   if (generation.kind !== "fresh") return;
+   writeRunOwnerV1(generation.root);
+   const path = join(generation.root, NATIVE_BUILD_DRIVER_POLICY_V1.setMarker);
+-  writeFileSync(path + ".tmp", JSON.stringify(nativeBuildSetMarkerV1(plan, startedMs)));
++  writeFileSync(path + ".tmp", JSON.stringify(nativeBuildSetMarkerV1(plan, startedMs, root)));
+   renameSync(path + ".tmp", path);
+ }
+ 
+@@ -596,7 +598,7 @@
+   for (const name of jobLogNames.values()) requireMaterializedPathV1(nativeBuildJobAttemptLogPathV1(join(planned.logs, name), lastJobAttempt) + ".tail");
+   requireMaterializedPathV1(unitHistoryPathV1(options.cacheRoot));
+   const generation = nativeBuildGenerationV1(options.generation, options.cacheRoot, options.shared), startedMs = Date.now();
+-  writeNativeBuildSetMarkerV1(generation, plan, startedMs);
++  writeNativeBuildSetMarkerV1(generation, plan, startedMs, resolve(options.cwd));
+   const cache = (options.decorateStageCache ?? ((local: StageCacheV1) => local))(stageCacheV1(generation.stages));
+   const signal = options.control.signal, children = new Set<ChildProcess>(), stages: StageRecordV1[] = [], runs: BuildScriptRunV1[] = [], staged: string[] = [], failures: { pass: string; package: string }[] = [];
+   const planningChildren = new Set<ChildProcess>();
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🪢️set-marker/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🪢️set-marker/🐍️.py
+@@ -1,6 +1,7 @@
+-"""Independent Python model of the set marker of a native build: the set is the first 32 hexadecimal digits of the SHA-256 of the compact JSON of the passes ordered by id, each as [id, profile, target, sorted package names]."""
++"""Independent Python model of the set marker of a native build: the set is the first 32 hexadecimal digits of the SHA-256 of the compact JSON of the passes ordered by id, each as [id, profile, target, sorted package names]; the manifests are the package manifests relative to the workspace root."""
+ import hashlib
+ import json
++import posixpath
+ import sys
+ 
+ corpus = json.load(open(sys.argv[1]))
+@@ -8,5 +9,5 @@
+ for row in corpus["cases"]:
+     passes = sorted(([p["id"], p["profile"], p["target"], sorted(k["name"] for k in p["packages"])] for p in row["plan"]["passes"]), key=lambda p: p[0])
+     digest = hashlib.sha256(json.dumps(passes, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()[:32]
+-    out.append({"version": 1, "set": digest, "startedMs": row["startedMs"]})
++    out.append({"version": 1, "set": digest, "startedMs": row["startedMs"], "manifests": sorted({posixpath.relpath(posixpath.join(row["root"], k["manifest"]), row["root"]) for p in row["plan"]["passes"] for k in p["packages"]})})
+ print(json.dumps(out))
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🪢️set-marker/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🪢️set-marker/🔣️.json
+@@ -4,21 +4,25 @@
+     {
+       "name": "one release pass of one component",
+       "startedMs": 1765760000000,
++      "root": "/w",
+       "plan": {"version": 1, "passes": [{"id": "release-00-lean", "manifest": "Cargo.toml", "target": "wasm32-wasip2", "profile": "release", "packages": [{"name": "cad", "manifest": "a/Cargo.toml"}]}]}
+     },
+     {
+       "name": "package and pass order and the start do not change the set",
+       "startedMs": 1765770000000,
+-      "plan": {"version": 1, "passes": [{"id": "release-01", "manifest": "Cargo.toml", "target": "wasm32-wasip2", "profile": "release", "packages": [{"name": "z", "manifest": "z/Cargo.toml"}, {"name": "a", "manifest": "a/Cargo.toml"}]}, {"id": "release-00-lean", "manifest": "Cargo.toml", "target": "wasm32-wasip2", "profile": "release", "packages": [{"name": "cad", "manifest": "a/Cargo.toml"}]}]}
++      "root": "/w",
++      "plan": {"version": 1, "passes": [{"id": "release-01", "manifest": "Cargo.toml", "target": "wasm32-wasip2", "profile": "release", "packages": [{"name": "z", "manifest": "/w/z/Cargo.toml"}, {"name": "a", "manifest": "a/Cargo.toml"}]}, {"id": "release-00-lean", "manifest": "Cargo.toml", "target": "wasm32-wasip2", "profile": "release", "packages": [{"name": "cad", "manifest": "a/Cargo.toml"}]}]}
+     },
+     {
+       "name": "another package makes another set",
+       "startedMs": 1765760000000,
++      "root": "/w",
+       "plan": {"version": 1, "passes": [{"id": "release-00-lean", "manifest": "Cargo.toml", "target": "wasm32-wasip2", "profile": "release", "packages": [{"name": "hub", "manifest": "h/Cargo.toml"}]}]}
+     },
+     {
+       "name": "another profile makes another set",
+       "startedMs": 1765760000000,
++      "root": "/w",
+       "plan": {"version": 1, "passes": [{"id": "release-00-lean", "manifest": "Cargo.toml", "target": "wasm32-wasip2", "profile": "dev", "packages": [{"name": "cad", "manifest": "a/Cargo.toml"}]}]}
+     }
+   ],
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🪢️set-marker/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🪢️set-marker/🟦️.test.ts
+@@ -12,12 +12,12 @@
+ 
+ test("a build marker names the component set and the start, as the independent Python model computes it",()=>{
+  corpus.cases.forEach((row:any,at:number)=>{
+-  const marker=nativeBuildSetMarkerV1(row.plan,row.startedMs);
++  const marker=nativeBuildSetMarkerV1(row.plan,row.startedMs,row.root);
+   expect(marker,row.name).toEqual(model[at]);
+-  expect(readCacheSupersedeManifestV1(JSON.stringify(marker)),row.name).toEqual({family:model[at].set,startedMs:row.startedMs});
++  expect(readCacheSupersedeManifestV1(JSON.stringify(marker)),row.name).toEqual({family:model[at].set,startedMs:row.startedMs,manifests:model[at].manifests});
+  });
+- for(const[left,right]of corpus.sameSet)expect(nativeBuildSetMarkerV1(corpus.cases[left].plan,1).set).toBe(nativeBuildSetMarkerV1(corpus.cases[right].plan,2).set);
+- for(const[left,right]of corpus.differentSet)expect(nativeBuildSetMarkerV1(corpus.cases[left].plan,1).set).not.toBe(nativeBuildSetMarkerV1(corpus.cases[right].plan,1).set);
++ for(const[left,right]of corpus.sameSet)expect(nativeBuildSetMarkerV1(corpus.cases[left].plan,1,"/w").set).toBe(nativeBuildSetMarkerV1(corpus.cases[right].plan,2,"/w").set);
++ for(const[left,right]of corpus.differentSet)expect(nativeBuildSetMarkerV1(corpus.cases[left].plan,1,"/w").set).not.toBe(nativeBuildSetMarkerV1(corpus.cases[right].plan,1,"/w").set);
+ });
+ 
+ test("a fresh generation holds its marker under the name the ledger supersedes by; a warm run directory holds none",()=>{
+@@ -25,13 +25,13 @@
+  const root=mkdtempSync(join(tmpdir(),"nb-marker-")),shared={target:join(root,"t"),build:join(root,"b")};
+  try{
+   const fresh=nativeBuildGenerationV1("fresh",root,shared),warm=nativeBuildGenerationV1("warm",root,shared);
+-  writeNativeBuildSetMarkerV1(fresh,corpus.cases[0].plan,corpus.cases[0].startedMs);writeNativeBuildSetMarkerV1(warm,corpus.cases[0].plan,corpus.cases[0].startedMs);
++  writeNativeBuildSetMarkerV1(fresh,corpus.cases[0].plan,corpus.cases[0].startedMs,corpus.cases[0].root);writeNativeBuildSetMarkerV1(warm,corpus.cases[0].plan,corpus.cases[0].startedMs,corpus.cases[0].root);
+   expect(JSON.parse(readFileSync(join(fresh.root,NATIVE_BUILD_DRIVER_POLICY_V1.setMarker),"utf8"))).toEqual(model[0]);
+   expect(()=>readFileSync(join(warm.root,NATIVE_BUILD_DRIVER_POLICY_V1.setMarker))).toThrow();
+   const marker=()=>readCacheSupersedeManifestV1(readFileSync(join(fresh.root,NATIVE_BUILD_DRIVER_POLICY_V1.setMarker),"utf8"))!;
+   expect(marker().succeeded).toBeUndefined();
+   markNativeBuildSetSucceededV1(warm,1);markNativeBuildSetSucceededV1(fresh,corpus.cases[0].startedMs+1);
+-  expect(marker()).toEqual({family:model[0].set,startedMs:corpus.cases[0].startedMs,succeeded:true});
++  expect(marker()).toEqual({family:model[0].set,startedMs:corpus.cases[0].startedMs,manifests:model[0].manifests,succeeded:true});
+   expect(()=>readFileSync(join(warm.root,NATIVE_BUILD_DRIVER_POLICY_V1.setMarker))).toThrow();
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust/Cargo.toml
+@@ -16,5 +16,9 @@
+ [lib]
+ path = "../../🦀️.rs"
+ 
++[[test]]
++name = "host-name"
++path = "../../🧪️tests/🏷️host-name/🦀️.rs"
++
+ [dev-dependencies]
+ serde_json = { workspace = true }
+--- a/🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs
+@@ -8,6 +8,35 @@
+ #[path = "🔗️peer/🦀️.rs"]
+ pub mod socket_peer;
+ 
++/// 🏷️ This machine's host name as Node's `os.hostname()` reads it, so a record one language writes is judged the same by the other.
++/// @see ./🧪️tests/🏷️host-name/🔣️.json
++#[cfg(unix)]
++pub fn host_name() -> Option<String> {
++    use std::ffi::{c_char, c_int};
++    unsafe extern "C" { fn gethostname(name: *mut c_char, length: usize) -> c_int; }
++    let mut buffer = [0 as c_char; 257];
++    if unsafe { gethostname(buffer.as_mut_ptr(), buffer.len() - 1) } != 0 { return None; }
++    String::from_utf8(buffer.iter().take_while(|byte| **byte != 0).map(|byte| *byte as u8).collect()).ok()
++}
++
++/// 🏷️ This machine's host name as Node's `os.hostname()` reads it (the DNS name `GetHostNameW` gives, not the upper-cased `COMPUTERNAME`).
++/// @see ./🧪️tests/🏷️host-name/🔣️.json
++#[cfg(windows)]
++pub fn host_name() -> Option<String> {
++    #[link(name = "ws2_32")]
++    unsafe extern "system" {
++        fn WSAStartup(version: u16, data: *mut u64) -> i32;
++        fn GetHostNameW(name: *mut u16, length: i32) -> i32;
++        fn WSACleanup() -> i32;
++    }
++    let (mut data, mut buffer) = ([0_u64; 64], [0_u16; 257]);
++    if unsafe { WSAStartup(0x0202, data.as_mut_ptr()) } != 0 { return None; }
++    let status = unsafe { GetHostNameW(buffer.as_mut_ptr(), 256) };
++    unsafe { WSACleanup() };
++    if status != 0 { return None; }
++    String::from_utf16(&buffer[..buffer.iter().position(|&unit| unit == 0)?]).ok()
++}
++
+ use std::sync::OnceLock;
+ use std::time::{SystemTime,UNIX_EPOCH};
+ #[cfg(any(test,target_os="linux"))]
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️tests/🏷️host-name/🔣️.json
+@@ -0,0 +1,4 @@
++{
++  "version": 1,
++  "oracle": { "command": "hostname", "arguments": [] }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️tests/🏷️host-name/🟦️.test.ts
+@@ -0,0 +1,10 @@
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {hostname} from "node:os";
++import cases from "./🔣️.json" with {type:"json"};
++
++test("the host name is the one the operating system prints",()=>{
++ const run=spawnSync(cases.oracle.command,cases.oracle.arguments,{encoding:"utf8"});
++ expect(run.status,run.stderr).toBe(0);
++ expect(hostname()).toBe(run.stdout.trim());
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️tests/🏷️host-name/🦀️.rs
+@@ -0,0 +1,11 @@
++//! 🏷️ The host name equals what the operating system's own `hostname` command prints, as the TypeScript side requires of `os.hostname()`.
++
++use semio_framework_process_identity::host_name;
++
++#[test]
++fn the_host_name_is_the_one_the_operating_system_prints() {
++    let cases: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).expect("shared case");
++    let run = std::process::Command::new(cases["oracle"]["command"].as_str().expect("command")).output().expect("hostname");
++    assert!(run.status.success());
++    assert_eq!(host_name().as_deref(), Some(String::from_utf8_lossy(&run.stdout).trim()));
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
+@@ -657,7 +657,7 @@
+         "parent": "darwinCompilerParent"
+       },
+       "budget": {
+-        "bytes": 2147483648
++        "bytes": 6442450944
+       },
+       "collect": {
+         "unusedAgeMs": 604800000,
+@@ -665,15 +665,16 @@
+         "custody": "quiet",
+         "units": "^f[^.]{6}$",
+         "supersede": {
+-          "manifest": "set.json"
++          "manifest": "set.json",
++          "newestUsedWithinMs": 2592000000
+         }
+       },
+       "writers": [
+         "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts"
+       ],
+       "purpose": {
+-        "en": "One folder per fresh component build with its own compiler targets; only the newest build of a component set is kept while nobody runs an older one.",
+-        "de": "Ein Ordner je frischem Komponenten-Build mit eigenen Compiler-Zielen; je Komponentenmenge bleibt nur der neueste Build, solange keinen älteren jemand ausführt."
++        "en": "Per fresh component build one folder; a set keeps its newest one while its projects exist and it was used in 30 days. 6 GiB: one build measured 5.4 GiB (ticket 26/12/04 lane-growth-eviction.md), from the cargo-store rest, 58 GiB stay.",
++        "de": "Je frischem Komponenten-Build ein Ordner; je Menge bleibt der neueste, solange seine Projekte da sind, 30 Tage nach Nutzung. 6 GiB: ein Build maß 5,4 GiB (Ticket 26/12/04 lane-growth-eviction.md), aus dem cargo-store-Rest (58 GiB bleiben)."
+       }
+     },
+     {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
+@@ -26,7 +26,7 @@
+ /** 💰️ One declared budget: explicit bytes, a share of the partition, or whatever its siblings leave. */
+ export type CacheBudgetV1=Readonly<{bytes:number}>|Readonly<{basisPoints:number}>|Readonly<{remainder:true}>;
+ /** 🧹️ How an area is collected: how long it may stay unused, how long a unit must be quiet, what proves a unit is in use (`pid`: the unit name carries the process id, `(?<pid>…)` in `units`, and a live process holds it), whether a unit is a child (default) or a grandchild of the area directory, and which children of the directory are units at all (`units`, a nested area may then share its directory with the homes of other areas). */
+-export type CacheCollectV1=Readonly<{unusedAgeMs:number|null;quietMs:number;custody:"quiet"|"sqlite"|"lease"|"pid";stages?:true;guard?:"snapshot"|"mounts";lease?:string;supersede?:Readonly<{manifest:string}>;depth?:1|2;units?:string;pressure?:"reclaimable"|"pinned";admission?:"evict"}>;
++export type CacheCollectV1=Readonly<{unusedAgeMs:number|null;quietMs:number;custody:"quiet"|"sqlite"|"lease"|"pid";stages?:true;guard?:"snapshot"|"mounts";lease?:string;supersede?:Readonly<{manifest:string;newestUsedWithinMs:number}>;depth?:1|2;units?:string;pressure?:"reclaimable"|"pinned";admission?:"evict"}>;
+ /** 🚰️ The free space below which an owner is asked to reclaim in the background, and the free space it reclaims up to. */
+ export type CacheReclaimV1=Readonly<{softAvailableBytes:number;targetAvailableBytes:number}>;
+ /** 📐️ The same thresholds relative to the volume of an image, for images whose size differs per machine: a share of the volume in basis points, raised to a floor that never exceeds one and a half times the share, so a small image can always satisfy it and soft stays below target. */
+@@ -247,29 +247,33 @@
+ }
+ 
+ /** 🧱️ One independently removable child of an area, with the newest file time inside it and the holder that proves it is in use. */
+-export type CacheUnitV1=Readonly<{name:string;bytes:number;recencyMs:number;files?:number;held?:string;family?:string;startedMs?:number;succeeded?:true}>;
++export type CacheUnitV1=Readonly<{name:string;bytes:number;recencyMs:number;files?:number;held?:string;family?:string;startedMs?:number;succeeded?:true;orphaned?:true}>;
+ /** 🎯️ One thing the collector may shrink: a declared area, a retired root or the undeclared entries of a root. */
+-export type CacheTargetV1=Readonly<{id:string;kind:"area"|"retired"|"undeclared";budgetBytes:number|null;unusedAgeMs:number|null;quietMs:number;heldBy?:string;pinned?:true;units:readonly CacheUnitV1[]}>;
++export type CacheTargetV1=Readonly<{id:string;kind:"area"|"retired"|"undeclared";budgetBytes:number|null;unusedAgeMs:number|null;quietMs:number;heldBy?:string;pinned?:true;newestUsedWithinMs?:number;units:readonly CacheUnitV1[]}>;
+ /** 🗑️ One planned removal and why. */
+ export type CacheRemovalV1=Readonly<{target:string;name:string;bytes:number;reason:"retired"|"undeclared"|"superseded"|"age"|"budget"|"pressure"}>;
+ /** 🛡️ One unit the plan wanted to remove but its holder or its recent use forbids. */
+ export type CacheKeptV1=Readonly<{target:string;name:string;bytes:number;reason:"held"|"newest"|"quiet"}>;
+-/** 🪢️ Reads the set marker of one build: the set, its start and whether it ever succeeded; anything that is not a well formed marker names no set.
++/** 🪢️ Reads the set marker of one build: the set, its start, the package manifests it builds and whether it ever succeeded; anything that is not a well formed marker names no set.
+  * @see ../../../🏗️build/🧹️cache-gc/🧪️tests/🪢️superseded/🟦️.ts */
+-export function readCacheSupersedeManifestV1(text:string):Readonly<{family:string;startedMs:number;succeeded?:true}>|null{
++export function readCacheSupersedeManifestV1(text:string):Readonly<{family:string;startedMs:number;manifests:readonly string[];succeeded?:true}>|null{
+  let value:unknown;try{value=JSON.parse(text);}catch{return null;}
+  if(typeof value!=="object"||value===null||Array.isArray(value))return null;
+- const{version,set,startedMs,succeededMs,...rest}=value as{version?:unknown;set?:unknown;startedMs?:unknown;succeededMs?:unknown};
+- const instant=(ms:unknown):boolean=>Number.isSafeInteger(ms)&&(ms as number)>=0;
+- return Object.keys(rest).length===0&&version===1&&typeof set==="string"&&set.length>0&&set.length<=128&&instant(startedMs)&&(succeededMs===undefined||instant(succeededMs))?{family:set,startedMs:startedMs as number,...succeededMs===undefined?{}:{succeeded:true as const}}:null;
++ const{version,set,startedMs,manifests,succeededMs,...rest}=value as{version?:unknown;set?:unknown;startedMs?:unknown;manifests?:unknown;succeededMs?:unknown};
++ const instant=(ms:unknown):boolean=>Number.isSafeInteger(ms)&&(ms as number)>=0,named=(path:unknown):boolean=>typeof path==="string"&&path!==""&&!path.startsWith("/")&&!/[\\:]/u.test(path);
++ return Object.keys(rest).length===0&&version===1&&typeof set==="string"&&set.length>0&&set.length<=128&&instant(startedMs)&&Array.isArray(manifests)&&manifests.every(named)&&(succeededMs===undefined||instant(succeededMs))?{family:set,startedMs:startedMs as number,manifests:manifests as string[],...succeededMs===undefined?{}:{succeeded:true as const}}:null;
+ }
+ 
+-/** 🥇️ The newest successful build of each set, by start and then by name: it replaces the older ones and nothing takes it away. A failed or unfinished build replaces nothing. */
++/** 🥇️ The newest successful build of each set, by start and then by name: it replaces the older ones and replaces them whether or not it is still protected itself. A failed or unfinished build replaces nothing. */
+ export function cacheNewestBuildsV1(units:readonly CacheUnitV1[]):ReadonlyMap<string,CacheUnitV1>{
+  const newest=new Map<string,CacheUnitV1>();
+  for(const unit of [...units].sort((left,right)=>(left.startedMs??0)-(right.startedMs??0)||byName(left.name,right.name)))if(unit.family!==undefined&&unit.succeeded)newest.set(unit.family,unit);
+  return newest;
+ }
++/** 🛟️ The newest builds that age, budget and pressure leave alone: those whose projects still exist and that were used within the target's time. */
++export function cacheProtectedBuildsV1(target:CacheTargetV1,nowMs:number):ReadonlySet<CacheUnitV1>{
++ return new Set([...cacheNewestBuildsV1(target.units).values()].filter(unit=>!unit.orphaned&&nowMs-unit.recencyMs<(target.newestUsedWithinMs??Infinity)));
++}
+ export type CacheTargetPlanV1=Readonly<{id:string;kind:CacheTargetV1["kind"];totalBytes:number;retainedBytes:number;budgetBytes:number|null;overBudgetBytes:number;removals:readonly CacheRemovalV1[];kept:readonly CacheKeptV1[]}>;
+ const byName=(left:string,right:string):number=>left<right?-1:left>right?1:0;
+ 
+@@ -285,7 +289,7 @@
+ const planCacheTargetsV1=(targets:readonly CacheTargetV1[],nowMs:number):readonly CacheTargetPlanV1[]=>{
+  return targets.map(target=>{
+   const base:CacheRemovalV1["reason"]=target.kind==="retired"?"retired":target.kind==="undeclared"?"undeclared":"age",units=[...target.units].sort((left,right)=>byName(left.name,right.name)),removals:CacheRemovalV1[]=[],kept=new Map<string,CacheKeptV1>(),removed=new Set<string>();
+-  const newest=cacheNewestBuildsV1(units),leads=new Set(newest.values());
++  const newest=cacheNewestBuildsV1(units),leads=cacheProtectedBuildsV1(target,nowMs);
+   const block=(unit:CacheUnitV1):CacheKeptV1["reason"]|null=>target.heldBy!==undefined||unit.held!==undefined?"held":leads.has(unit)?"newest":nowMs-unit.recencyMs<target.quietMs?"quiet":null;
+   const keep=(unit:CacheUnitV1,reason:CacheKeptV1["reason"]):void=>{kept.set(unit.name,{target:target.id,name:unit.name,bytes:unit.bytes,reason});};
+   const older=(unit:CacheUnitV1):boolean=>{const leader=unit.family===undefined?undefined:newest.get(unit.family);return leader!==undefined&&((unit.startedMs??0)-(leader.startedMs??0)||byName(unit.name,leader.name))<0;};
+@@ -309,7 +313,7 @@
+  let remaining=reclaimFiles-plans.reduce((sum,plan)=>sum+plan.removals.reduce((inner,removal)=>inner+filesOf(targets.find(target=>target.id===plan.id)!,removal.name),0),0);
+  if(remaining<=0)return plans;
+  const gone=new Set(plans.flatMap(plan=>plan.removals.map(removal=>plan.id+"\0"+removal.name))),extra=new Map<string,CacheRemovalV1[]>();
+- const candidates=targets.flatMap(target=>target.kind!=="area"||target.heldBy!==undefined||target.pinned?[]:target.units.filter(unit=>unit.held===undefined&&![...cacheNewestBuildsV1(target.units).values()].includes(unit)&&(unit.files??0)>0&&nowMs-unit.recencyMs>=target.quietMs&&!gone.has(target.id+"\0"+unit.name)).map(unit=>({target,unit}))).sort((left,right)=>(right.unit.files??0)-(left.unit.files??0)||left.unit.recencyMs-right.unit.recencyMs||byName(left.target.id,right.target.id)||byName(left.unit.name,right.unit.name));
++ const candidates=targets.flatMap(target=>target.kind!=="area"||target.heldBy!==undefined||target.pinned?[]:target.units.filter(unit=>unit.held===undefined&&!cacheProtectedBuildsV1(target,nowMs).has(unit)&&(unit.files??0)>0&&nowMs-unit.recencyMs>=target.quietMs&&!gone.has(target.id+"\0"+unit.name)).map(unit=>({target,unit}))).sort((left,right)=>(right.unit.files??0)-(left.unit.files??0)||left.unit.recencyMs-right.unit.recencyMs||byName(left.target.id,right.target.id)||byName(left.unit.name,right.unit.name));
+  for(const{target,unit}of candidates){
+   if(remaining<=0)break;
+   extra.set(target.id,[...extra.get(target.id)??[],{target:target.id,name:unit.name,bytes:unit.bytes,reason:"pressure"}]);remaining-=unit.files!;
+@@ -328,7 +332,7 @@
+  let remaining=reclaimBytes-plans.reduce((sum,plan)=>sum+plan.removals.reduce((inner,removal)=>inner+removal.bytes,0),0);
+  if(remaining<=0)return plans;
+  const gone=new Set(plans.flatMap(plan=>plan.removals.map(removal=>plan.id+"\0"+removal.name))),extra=new Map<string,CacheRemovalV1[]>();
+- const candidates=targets.flatMap(target=>target.kind!=="area"||target.heldBy!==undefined||target.pinned?[]:target.units.filter(unit=>unit.held===undefined&&![...cacheNewestBuildsV1(target.units).values()].includes(unit)&&nowMs-unit.recencyMs>=target.quietMs&&!gone.has(target.id+"\0"+unit.name)).map(unit=>({target,unit}))).sort((left,right)=>left.unit.recencyMs-right.unit.recencyMs||byName(left.target.id,right.target.id)||byName(left.unit.name,right.unit.name));
++ const candidates=targets.flatMap(target=>target.kind!=="area"||target.heldBy!==undefined||target.pinned?[]:target.units.filter(unit=>unit.held===undefined&&!cacheProtectedBuildsV1(target,nowMs).has(unit)&&nowMs-unit.recencyMs>=target.quietMs&&!gone.has(target.id+"\0"+unit.name)).map(unit=>({target,unit}))).sort((left,right)=>left.unit.recencyMs-right.unit.recencyMs||byName(left.target.id,right.target.id)||byName(left.unit.name,right.unit.name));
+  for(const{target,unit}of candidates){
+   if(remaining<=0)break;
+   extra.set(target.id,[...extra.get(target.id)??[],{target:target.id,name:unit.name,bytes:unit.bytes,reason:"pressure"}]);remaining-=unit.bytes;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/🟦️.ts
+@@ -76,7 +76,7 @@
+  expect(bytes("nx-artifacts")).toBe(3*1024**3);
+  expect(bytes("bazel-actions")).toBe(Math.floor(budgetPolicy.partitions.products.maximumLogicalBytes*4000/10000));
+  expect(bytes("fleet-cache-index")).toBe(Math.floor(budgetPolicy.partitions.products.maximumLogicalBytes*1000/10000));
+- expect(bytes("cargo-home")).toBe(3*1024**3);expect(bytes("unit-cache")).toBe(24*1024**3);expect(bytes("cargo-store")).toBe(budgetPolicy.partitions.rust.maximumLogicalBytes-34*1024**3);
++ expect(bytes("cargo-home")).toBe(3*1024**3);expect(bytes("unit-cache")).toBe(24*1024**3);expect(bytes("cargo-store")).toBe(budgetPolicy.partitions.rust.maximumLogicalBytes-38*1024**3);
+  expect(bytes("rust")).toBe(Math.min(budgetPolicy.partitions.rust.capacityBytes,budgetPolicy.partitions.rust.maximumLogicalBytes));
+  expect(bytes("control")).toBeNull();
+  const loose=ledger.areas.filter(area=>area.root==="repository"&&area.kind==="tree").reduce((sum,area)=>sum+(bytes(area.id)??0),0);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json
+@@ -261,13 +261,18 @@
+           ]
+         },
+         "supersede": {
+-          "description": "Every unit may name its set and start in a marker file; of one set only the newest stays under the ordinary rules, every older one goes at once unless held. / Jede Einheit kann in einer Markierungsdatei ihre Menge und ihren Beginn nennen; je Menge bleibt nur die neueste unter den gewöhnlichen Regeln, jede ältere geht sofort, sofern niemand sie hält.",
++          "description": "Every unit may name its set and start in a marker file; of one set every build older than the newest successful one goes at once unless held, and that newest one stays while its projects exist and it was used within the given time, after which the ordinary rules apply. / Jede Einheit kann in einer Markierungsdatei ihre Menge und ihren Beginn nennen; je Menge geht jeder Build, der älter als der neueste erfolgreiche ist, sofort, sofern niemand ihn hält, und dieser neueste bleibt, solange seine Projekte existieren und er innerhalb der angegebenen Zeit benutzt wurde; danach gelten die gewöhnlichen Regeln.",
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+-            "manifest"
++            "manifest",
++            "newestUsedWithinMs"
+           ],
+           "properties": {
++            "newestUsedWithinMs": {
++              "type": "integer",
++              "minimum": 0
++            },
+             "manifest": {
+               "type": "string",
+               "minLength": 1,
+@@ -602,6 +607,7 @@
+       "const": {
+         "statusEntriesPerTarget": 200000,
+         "collectEntriesPerUnit": 5000000,
++        "setMarkerBytes": 262144,
+         "progressEvery": 2000,
+         "checkEvery": 128,
+         "statConcurrency": 64,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🦀️.rs
+@@ -42,9 +42,9 @@
+     pub ticket_pids: Vec<u32>,
+ }
+ 
+-/// 🏗️ What the set marker of one build says: its set, its start and whether it ever succeeded.
++/// 🏗️ What the set marker of one build says: its set, its start, the package manifests it builds and whether it ever succeeded; `orphaned` is set by whoever looked and found one of them gone.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct Build { pub family: String, pub started_ms: u64, pub succeeded: bool }
++pub struct Build { pub family: String, pub started_ms: u64, pub succeeded: bool, pub manifests: Vec<String>, pub orphaned: bool }
+ 
+ /// 🧱️ One independently removable child of a target.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+@@ -58,6 +58,7 @@
+     pub budget_bytes: Option<u64>,
+     pub unused_age_ms: Option<i64>,
+     pub quiet_ms: i64,
++    pub newest_used_within_ms: Option<i64>,
+     pub held_by: Option<String>,
+     pub pinned: bool,
+     pub units: Vec<Unit>,
+@@ -139,10 +140,12 @@
+ pub fn build_marker(text: &str) -> Option<Build> {
+     let value: Value = serde_json::from_str(text).ok()?;
+     let fields = value.as_object()?;
+-    if fields.keys().any(|key| !["version", "set", "startedMs", "succeededMs"].contains(&key.as_str())) || value["version"].as_u64() != Some(1) { return None; }
++    if fields.keys().any(|key| !["version", "set", "startedMs", "manifests", "succeededMs"].contains(&key.as_str())) || value["version"].as_u64() != Some(1) { return None; }
+     let family = value["set"].as_str().filter(|set| !set.is_empty() && set.encode_utf16().count() <= 128)?;
+     if fields.contains_key("succeededMs") && value["succeededMs"].as_u64().is_none() { return None; }
+-    Some(Build { family: family.to_owned(), started_ms: value["startedMs"].as_u64()?, succeeded: fields.contains_key("succeededMs") })
++    let named = |path: &Value| path.as_str().filter(|path| !path.is_empty() && !path.starts_with('/') && !path.contains(['\\', ':'])).map(str::to_owned);
++    let manifests = value["manifests"].as_array()?.iter().map(named).collect::<Option<Vec<_>>>()?;
++    Some(Build { family: family.to_owned(), started_ms: value["startedMs"].as_u64()?, succeeded: fields.contains_key("succeededMs"), manifests, orphaned: false })
+ }
+ 
+ /// 🏃️ Whether the run record of a build still holds it: the owner lives, or the record cannot be judged, such as one of another host.
+@@ -165,6 +168,12 @@
+     newest.into_values().map(|(_, name)| name).collect()
+ }
+ 
++/// 🛟️ The newest builds that age, budget and pressure leave alone: those whose projects still exist and that were used within the target's time.
++fn protected_builds(target: &Target, now_ms: i64) -> HashSet<&str> {
++    let newest = newest_builds(&target.units);
++    target.units.iter().filter(|unit| newest.contains(unit.name.as_str()) && !unit.build.as_ref().is_some_and(|build| build.orphaned) && target.newest_used_within_ms.is_none_or(|within| now_ms.saturating_sub(unit.recency_ms) < within)).map(|unit| unit.name.as_str()).collect()
++}
++
+ fn older(unit: &Unit, units: &[Unit], newest: &HashSet<&str>) -> bool {
+     let Some(build) = &unit.build else { return false };
+     units.iter().filter(|leader| newest.contains(leader.name.as_str())).any(|leader| leader.build.as_ref().is_some_and(|found| found.family == build.family && build.started_ms.cmp(&found.started_ms).then_with(|| name_order(&unit.name, &leader.name)).is_lt()))
+@@ -183,13 +192,13 @@
+         let row = Kept { name: unit.name.clone(), bytes: unit.bytes, reason };
+         match kept.iter_mut().find(|row| row.name == unit.name) { Some(old) => *old = row, None => kept.push(row) }
+     };
+-    let newest = newest_builds(&target.units);
++    let (newest, protected) = (newest_builds(&target.units), protected_builds(target, now_ms));
+     for unit in units.iter().filter(|unit| older(unit, &target.units, &newest)) {
+         if target.held_by.is_some() || unit.held.is_some() { keep(unit, Block::Held); } else { removals.push(Removal { name: unit.name.clone(), bytes: unit.bytes, reason: Reason::Superseded }); removed.insert(&unit.name); }
+     }
+     for unit in &units {
+         if !removed.contains(unit.name.as_str()) && target.unused_age_ms.is_some_and(|age| now_ms.saturating_sub(unit.recency_ms) >= age) {
+-            match block(target, unit, &newest, now_ms) {
++            match block(target, unit, &protected, now_ms) {
+                 Some(reason) => keep(unit, reason),
+                 None => { removals.push(Removal { name: unit.name.clone(), bytes: unit.bytes, reason: base }); removed.insert(&unit.name); }
+             }
+@@ -202,7 +211,7 @@
+         oldest.sort_by(|left, right| left.recency_ms.cmp(&right.recency_ms).then_with(|| name_order(&left.name, &right.name)));
+         for unit in oldest {
+             if remaining <= budget { break; }
+-            if let Some(reason) = block(target, unit, &newest, now_ms) { keep(unit, reason); continue; }
++            if let Some(reason) = block(target, unit, &protected, now_ms) { keep(unit, reason); continue; }
+             removals.push(Removal { name: unit.name.clone(), bytes: unit.bytes, reason: Reason::Budget });
+             removed.insert(&unit.name);
+             remaining -= unit.bytes;
+@@ -221,7 +230,7 @@
+     let mut remaining = goal.saturating_sub(freed);
+     if remaining == 0 { return; }
+     let gone: HashSet<(&str, String)> = targets.iter().zip(plans.iter()).flat_map(|(target, plan)| plan.removals.iter().map(|removal| (target.id.as_str(), removal.name.clone()))).collect();
+-    let newest: HashMap<&str, HashSet<&str>> = targets.iter().map(|target| (target.id.as_str(), newest_builds(&target.units))).collect();
++    let newest: HashMap<&str, HashSet<&str>> = targets.iter().map(|target| (target.id.as_str(), protected_builds(target, now_ms))).collect();
+     let mut candidates: Vec<(&Target, &Unit)> = targets.iter().filter(|target| target.kind == Kind::Area && target.held_by.is_none() && !target.pinned)
+         .flat_map(|target| target.units.iter().map(move |unit| (target, unit)))
+         .filter(|(target, unit)| unit.held.is_none() && !newest[target.id.as_str()].contains(unit.name.as_str()) && weight(unit) > 0 && now_ms.saturating_sub(unit.recency_ms) >= target.quiet_ms && !gone.contains(&(target.id.as_str(), unit.name.clone())))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🧪️tests/🦀️.rs
+@@ -20,9 +20,10 @@
+         budget_bytes: row["budgetBytes"].as_u64(),
+         unused_age_ms: row["unusedAgeMs"].as_i64(),
+         quiet_ms: row["quietMs"].as_i64().expect("quiet time"),
++        newest_used_within_ms: row["newestUsedWithinMs"].as_i64(),
+         held_by: row["heldBy"].as_str().map(str::to_owned),
+         pinned: row["pinned"].as_bool().unwrap_or(false),
+-        units: rows(&row["units"]).iter().map(|unit| Unit { name: string(&unit["name"]), bytes: number(&unit["bytes"]), recency_ms: unit["recencyMs"].as_i64().expect("recency"), files: unit["files"].as_u64().unwrap_or(0), held: unit["held"].as_str().map(str::to_owned), build: unit["family"].as_str().map(|family| Build { family: family.to_owned(), started_ms: number(&unit["startedMs"]), succeeded: unit["succeeded"] == true }) }).collect(),
++        units: rows(&row["units"]).iter().map(|unit| Unit { name: string(&unit["name"]), bytes: number(&unit["bytes"]), recency_ms: unit["recencyMs"].as_i64().expect("recency"), files: unit["files"].as_u64().unwrap_or(0), held: unit["held"].as_str().map(str::to_owned), build: unit["family"].as_str().map(|family| Build { family: family.to_owned(), started_ms: number(&unit["startedMs"]), succeeded: unit["succeeded"] == true, manifests: Vec::new(), orphaned: unit["orphaned"] == true }) }).collect(),
+     }
+ }
+ 
+@@ -91,6 +92,7 @@
+         budget_bytes: row["budgetBytes"].as_u64(),
+         unused_age_ms: row["unusedAgeMs"].as_i64(),
+         quiet_ms: row["quietMs"].as_i64().expect("quiet time"),
++        newest_used_within_ms: None,
+         held_by: leased.then(|| "gc-lease".to_owned()),
+         pinned: row["pinned"].as_bool().unwrap_or(false),
+         id,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/💻️machine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/💻️machine/🦀️.rs
+@@ -11,7 +11,7 @@
+ static INSTALL: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/📍️install-layout.json")).expect("installation layout"));
+ 
+ /// 🏦️ What the machine budget is asked with: the checkout, the total named on the command line, the loose caches as measured and how to measure a directory.
+-pub struct Budget<'a> { pub workspace: &'a Path, pub home: &'a Path, pub total: Option<&'a str>, pub loose_used: u64, pub loose_evictable: u64, pub measure: &'a dyn Fn(&Path) -> Option<u64>, pub cancelled: &'a (dyn Fn() -> bool + Sync) }
++pub struct Budget<'a> { pub workspace: &'a Path, pub home: &'a Path, pub total: Option<&'a str>, pub loose_used: u64, pub loose_evictable: u64, pub measure: &'a dyn Fn(&Path) -> Option<u64>, pub cancelled: &'a (dyn Fn() -> bool + Sync), pub language: &'a str }
+ 
+ /// 🔌️ What a plan asks of the machine; tests replace it.
+ pub trait Machine {
+@@ -133,9 +133,9 @@
+ 
+     fn writer(&self, pid: u32, start_ms: u64) -> bool { semio_framework_process_identity::writer_alive(u64::from(pid), Some(start_ms)) }
+ 
+-    fn host(&self) -> Option<String> { host_name() }
++    fn host(&self) -> Option<String> { semio_framework_process_identity::host_name() }
+ 
+-    fn budget(&self, ask: &Budget<'_>) -> status::CollectionMachine { status::collection_machine(ask.workspace, ask.home, ask.total, ask.loose_used, ask.loose_evictable, ask.measure, ask.cancelled) }
++    fn budget(&self, ask: &Budget<'_>) -> status::CollectionMachine { status::collection_machine(ask.workspace, ask.home, ask.total, ask.loose_used, ask.loose_evictable, ask.measure, ask.cancelled, ask.language) }
+ 
+     fn atime_reliable(&self, _: &Path) -> Option<bool> { None }
+ 
+@@ -190,15 +190,3 @@
+         installed_captures(&parts.iter().filter_map(Value::as_str).fold(base, |path, part| path.join(part)), id_characters)
+     }
+ }
+-
+-#[cfg(unix)]
+-fn host_name() -> Option<String> {
+-    use std::ffi::{c_char, c_int};
+-    unsafe extern "C" { fn gethostname(name: *mut c_char, length: usize) -> c_int; }
+-    let mut buffer = [0 as c_char; 256];
+-    if unsafe { gethostname(buffer.as_mut_ptr(), buffer.len()) } != 0 { return None; }
+-    String::from_utf8(buffer.iter().take_while(|byte| **byte != 0).map(|byte| *byte as u8).collect()).ok()
+-}
+-
+-#[cfg(not(unix))]
+-fn host_name() -> Option<String> { std::env::var("COMPUTERNAME").ok() }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
+@@ -49,7 +49,7 @@
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum Failure { Cancelled, Ledger(String) }
+ 
+-struct Ask { id: String, kind: Kind, budget_bytes: Option<u64>, unused_age_ms: Option<i64>, quiet_ms: i64, pinned: bool, base: PathBuf, names: Vec<String>, custody: Custody, guard: Option<Guard>, pid: Option<String>, recent_ms: Option<i64>, capture: bool, supersede: Option<String>, loose: bool }
++struct Ask { id: String, kind: Kind, budget_bytes: Option<u64>, unused_age_ms: Option<i64>, quiet_ms: i64, pinned: bool, base: PathBuf, names: Vec<String>, custody: Custody, guard: Option<Guard>, pid: Option<String>, recent_ms: Option<i64>, capture: bool, supersede: Option<(String, Option<i64>)>, loose: bool }
+ 
+ struct Scanner<'a> { request: &'a Request, machine: &'a dyn Machine, cancelled: &'a AtomicBool, mounts: Vec<PathBuf>, notes: Vec<String>, asks: Vec<Ask>, not_ported: Vec<String> }
+ 
+@@ -157,7 +157,7 @@
+             let custody = match word(collect, "custody")? { "quiet" => Custody::Quiet, "sqlite" => Custody::Sqlite, "lease" => Custody::Lease, "pid" => Custody::Pid, other => return Err(Failure::Ledger(other.to_owned())) };
+             let guard = match collect["guard"].as_str() { Some("snapshot") => Some(Guard::Snapshot), Some("mounts") => Some(Guard::Mounts), _ => None };
+             if custody == Custody::Lease { unchecked.push(id.to_owned()); }
+-            self.asks.push(Ask { id: id.to_owned(), kind: Kind::Area, budget_bytes: area["budget"]["bytes"].as_u64().or_else(|| status::area_budget_bytes(id)), unused_age_ms: collect["unusedAgeMs"].as_i64(), quiet_ms: number(collect, "quietMs")?, pinned: collect["pressure"] == "pinned", base, names, custody, guard, pid: collect["units"].as_str().map(str::to_owned), recent_ms: None, capture: false, supersede: collect["supersede"]["manifest"].as_str().map(str::to_owned), loose: matches!(kind, "tree" | "control") });
++            self.asks.push(Ask { id: id.to_owned(), kind: Kind::Area, budget_bytes: area["budget"]["bytes"].as_u64().or_else(|| status::area_budget_bytes(id)), unused_age_ms: collect["unusedAgeMs"].as_i64(), quiet_ms: number(collect, "quietMs")?, pinned: collect["pressure"] == "pinned", base, names, custody, guard, pid: collect["units"].as_str().map(str::to_owned), recent_ms: None, capture: false, supersede: collect["supersede"]["manifest"].as_str().map(|manifest| (manifest.to_owned(), collect["supersede"]["newestUsedWithinMs"].as_i64())), loose: matches!(kind, "tree" | "control") });
+         }
+         if !delegated.is_empty() {
+             let line = self.say("gc.notPorted", &[("path", &delegated.join(", "))]);
+@@ -327,15 +327,15 @@
+         let members: Vec<Share> = loose().filter(|((target, _), _)| target.kind == Kind::Area).map(|((target, plan), _)| Share { id: target.id.clone(), weight: target.budget_bytes.unwrap_or(plan.retained_bytes).max(1), demand: plan.retained_bytes }).collect();
+         let cancelled = || self.cancelled.load(Ordering::Relaxed);
+         let measure = |directory: &Path| self.measured(directory, now_ms, bound);
+-        let found = self.machine.budget(&Budget { workspace: &self.request.workspace, home: &self.request.home, total: budget.total.as_deref(), loose_used: used, loose_evictable: evictable, measure: &measure, cancelled: &cancelled });
+-        let (machine, fleet_bytes) = match found {
+-            status::CollectionMachine::Planned { plan, fleet_bytes } => (plan, fleet_bytes),
++        let found = self.machine.budget(&Budget { workspace: &self.request.workspace, home: &self.request.home, total: budget.total.as_deref(), loose_used: used, loose_evictable: evictable, measure: &measure, cancelled: &cancelled, language: match self.request.language { Language::En => "en", Language::De => "de" } });
++        let (machine, fleet_bytes, lines) = match found {
++            status::CollectionMachine::Planned { plan, fleet_bytes, lines } => (plan, fleet_bytes, lines),
+             status::CollectionMachine::FleetIncomplete => { let line = self.say("machine.gc.fleetIncomplete", &[]); self.notes.push(line); return Ok((None, true)); }
+             status::CollectionMachine::Unavailable => { self.keep("machine", "unreadable"); return Ok((None, false)); }
+             status::CollectionMachine::Refused(message) => return Err(Failure::Ledger(message)),
+             status::CollectionMachine::Cancelled => return Err(Failure::Cancelled),
+         };
+-        let Some(quota) = entries(&machine["stores"]).find(|store| store["id"] == "loose").cloned() else { return Ok((Some(machine), false)) };
++        let Some(quota) = entries(&machine["stores"]).find(|store| store["id"] == "loose").cloned() else { self.notes.extend(lines); return Ok((Some(machine), false)) };
+         let limit = quota["contentLimitBytes"].as_u64().unwrap_or(0);
+         let shares = split_quota(limit.saturating_sub(fleet_bytes), &members);
+         for (target, place) in targets.iter_mut().zip(places) {
+@@ -351,6 +351,7 @@
+         let over = quota["excessBytes"].as_u64().unwrap_or(0);
+         let line = self.say("machine.gc.quota", &[("quota", &format_bytes(limit)), ("over", &format_bytes(over))]);
+         self.notes.push(line);
++        self.notes.extend(lines);
+         Ok((Some(machine), false))
+     }
+ 
+@@ -363,7 +364,7 @@
+             let paths: Vec<PathBuf> = ask.names.iter().map(|name| name.split('/').fold(ask.base.clone(), |path, part| path.join(part))).collect();
+             let limit = Limit { entries: request.entry_limit.unwrap_or_else(|| runtime("collectEntriesPerUnit")), recent_ms: ask.recent_ms };
+             let roots: Vec<(PathBuf, Limit)> = paths.iter().map(|path| (path.clone(), limit)).collect();
+-            let unaged: Vec<&str> = ask.supersede.as_deref().map_or_else(Vec::new, |manifest| vec![manifest, owner_file()]);
++            let unaged: Vec<&str> = ask.supersede.as_ref().map_or_else(Vec::new, |(manifest, _)| vec![manifest.as_str(), owner_file()]);
+             let walk = Walk { unaged: &unaged, now_ms: now, future_skew_ms: runtime("futureSkewMs") as i64, probes: runtime("sqliteProbesPerUnit") as usize, threads: request.threads, cancelled: self.cancelled };
+             let measures = walk.measure(&roots, &mut |entries, bytes| progress(Progress { stage: &ask.id, entries, bytes }));
+             if self.cancelled.load(Ordering::Relaxed) { return Err(Failure::Cancelled); }
+@@ -382,7 +383,7 @@
+                 let held = holder(ask.custody, ask.guard, &probes, &alive)
+                     .or_else(|| captured.as_ref().and_then(|(newest, installed, open)| self.capture(&ask.base, name, newest.as_ref() == Some(name), installed.as_ref(), open.as_deref())));
+                 let held = held.or_else(|| ask.supersede.as_ref().and_then(|_| self.run(name, path)));
+-                let build = ask.supersede.as_ref().and_then(|manifest| marker(&path.join(manifest)));
++                let build = ask.supersede.as_ref().and_then(|(manifest, _)| marker(&path.join(manifest))).map(|build| orphaning(&self.request.workspace, build));
+                 units.push(Unit { name: name.clone(), bytes: found.bytes, recency_ms: found.recency_ms, files: found.entries, held, build });
+             }
+             if unknown {
+@@ -390,7 +391,7 @@
+                 self.notes.push(line);
+             }
+             places.push((ask.loose, ask.custody, ask.base.clone()));
+-            targets.push(Target { id: ask.id, kind: ask.kind, budget_bytes: ask.budget_bytes, unused_age_ms: ask.unused_age_ms, quiet_ms: ask.quiet_ms, held_by: None, pinned: ask.pinned, units });
++            targets.push(Target { id: ask.id, kind: ask.kind, budget_bytes: ask.budget_bytes, unused_age_ms: ask.unused_age_ms, quiet_ms: ask.quiet_ms, newest_used_within_ms: ask.supersede.and_then(|(_, within)| within), held_by: None, pinned: ask.pinned, units });
+         }
+         let (machine, fleet_state_partial) = match &request.machine {
+             Some(budget) => self.tighten(budget, &mut targets, &places, now, request.entry_limit.unwrap_or_else(|| runtime("statusEntriesPerTarget")))?,
+@@ -404,10 +405,16 @@
+ 
+ fn marker(path: &Path) -> Option<semio_framework_repo_cache_gc_decision::Build> {
+     let info = fs::symlink_metadata(path).ok()?;
+-    if !info.is_file() || info.len() > 4096 { return None; }
++    if !info.is_file() || info.len() > runtime("setMarkerBytes") { return None; }
+     build_marker(&fs::read_to_string(path).ok()?)
+ }
+ 
++/// 🕳️ Marks a build whose projects are no longer all in the tree; a manifest that cannot be looked at counts as there.
++fn orphaning(workspace: &Path, mut build: semio_framework_repo_cache_gc_decision::Build) -> semio_framework_repo_cache_gc_decision::Build {
++    build.orphaned = build.manifests.iter().any(|manifest| fs::symlink_metadata(manifest.split('/').fold(workspace.to_owned(), |path, part| path.join(part))).is_err_and(|error| matches!(error.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory)));
++    build
++}
++
+ /// 🔭️ Plans one collection from what is on disk. It never writes and never removes.
+ pub fn scan(request: &Request, machine: &dyn Machine, cancelled: &AtomicBool, progress: &mut dyn FnMut(Progress<'_>)) -> Result<Scan, Failure> {
+     let mut scanner = Scanner { request, machine, cancelled, mounts: machine.mounts(), notes: Vec::new(), asks: Vec::new(), not_ported: Vec::new() };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
+@@ -34,7 +34,7 @@
+     fn writer(&self, pid: u32, _: u64) -> bool { self.alive(pid) }
+     fn host(&self) -> Option<String> { Some("here".to_owned()) }
+     fn budget(&self, ask: &Budget<'_>) -> CollectionMachine {
+-        match self.quota { None => CollectionMachine::FleetIncomplete, Some(limit) => CollectionMachine::Planned { plan: json!({"usedBytes": ask.loose_used, "stores": [{"id": "loose", "contentLimitBytes": limit, "excessBytes": ask.loose_used.saturating_sub(limit)}]}), fleet_bytes: 0 } }
++        match self.quota { None => CollectionMachine::FleetIncomplete, Some(limit) => CollectionMachine::Planned { lines: vec![format!("machine plan {}", ask.language)], plan: json!({"usedBytes": ask.loose_used, "stores": [{"id": "loose", "contentLimitBytes": limit, "excessBytes": ask.loose_used.saturating_sub(limit)}]}), fleet_bytes: 0 } }
+     }
+     fn atime_reliable(&self, _: &Path) -> Option<bool> { self.atime }
+     fn locked(&self, file: &Path) -> Option<bool> { Some(self.locked.contains(file)) }
+@@ -163,7 +163,7 @@
+ #[test]
+ fn a_build_stays_as_the_shared_run_records_say_and_the_newest_success_stays() {
+     let cases: Value = serde_json::from_str(include_str!("../../🧹️cache-gc/🧪️tests/🪢️superseded/🔣️.json")).unwrap();
+-    let ledger = json!({"roots": {"repository": {"directory": "r", "undeclaredQuietMs": 0}}, "areas": [{"id": "a", "root": "repository", "kind": "tree", "directory": "a", "collect": {"unusedAgeMs": 0, "quietMs": 0, "custody": "quiet", "supersede": {"manifest": "set.json"}}}], "retirements": []});
++    let ledger = json!({"roots": {"repository": {"directory": "r", "undeclaredQuietMs": 0}}, "areas": [{"id": "a", "root": "repository", "kind": "tree", "directory": "a", "collect": {"unusedAgeMs": 0, "quietMs": 0, "custody": "quiet", "supersede": {"manifest": "set.json", "newestUsedWithinMs": i64::MAX}}}], "retirements": []});
+     let removed = |scratch: &Scratch, alive: bool| -> BTreeSet<String> {
+         let fake = Fake { now: i64::MAX / 2, alive: if alive { vec![41] } else { Vec::new() }, ..Fake::default() };
+         let found = scan(&request(&scratch.0, ledger.clone(), Language::En), &fake, &AtomicBool::new(false), &mut |_| {}).unwrap();
+@@ -176,10 +176,12 @@
+         assert_eq!(removed(&scratch, row["alive"] == true).is_empty(), row["held"] == true, "{}", row["name"]);
+     }
+     let scratch = Scratch::new();
+-    for (name, marker) in [("good", r#"{"version":1,"set":"s","startedMs":1,"succeededMs":2}"#), ("failed", r#"{"version":1,"set":"s","startedMs":3}"#), ("older", r#"{"version":1,"set":"s","startedMs":0,"succeededMs":1}"#)] {
++    for (name, marker) in [("good", r#"{"version":1,"set":"s","startedMs":1,"manifests":[],"succeededMs":2}"#), ("failed", r#"{"version":1,"set":"s","startedMs":3,"manifests":[]}"#), ("older", r#"{"version":1,"set":"s","startedMs":0,"manifests":[],"succeededMs":1}"#)] {
+         put(&scratch.0.join("r/a").join(name).join("set.json"), marker, 0);
+     }
+     assert_eq!(removed(&scratch, false), BTreeSet::from(["failed".to_owned(), "older".to_owned()]));
++    put(&scratch.0.join("r/a/good/set.json"), r#"{"version":1,"set":"s","startedMs":1,"manifests":["gone/Cargo.toml"],"succeededMs":2}"#, 0);
++    assert_eq!(removed(&scratch, false), BTreeSet::from(["failed".to_owned(), "good".to_owned(), "older".to_owned()]));
+ }
+ 
+ #[test]
+@@ -196,6 +198,7 @@
+         let found = run(Some(1), atime);
+         assert_eq!(found.document()["removed"].as_array().unwrap().len(), removed, "{atime:?}");
+         assert!(found.machine.is_some() && !found.fleet_state_partial);
++        assert!(found.lines.iter().any(|line| line == "machine plan en"), "{:?}", found.lines);
+     }
+     let found = run(None, Some(true));
+     assert_eq!((found.machine.is_none(), found.fleet_state_partial, found.document()["fleetStatePartial"].clone()), (true, true, json!(true)));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🛡️memory/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🛡️memory/🦀️.rs
+@@ -12,19 +12,6 @@
+ use std::sync::mpsc;
+ use std::time::Instant;
+ 
+-#[cfg(unix)]
+-pub(super) fn machine_name() -> Option<String> {
+-    use std::ffi::{c_char, c_int};
+-    unsafe extern "C" { fn gethostname(name: *mut c_char, length: usize) -> c_int; }
+-    let mut buffer = [0 as c_char; 256];
+-    if unsafe { gethostname(buffer.as_mut_ptr(), buffer.len()) } != 0 { return None; }
+-    let bytes: Vec<u8> = buffer.iter().take_while(|byte| **byte != 0).map(|byte| *byte as u8).collect();
+-    String::from_utf8(bytes).ok()
+-}
+-
+-#[cfg(not(unix))]
+-pub(super) fn machine_name() -> Option<String> { std::env::var("COMPUTERNAME").ok() }
+-
+ /// 🛡️ The memory fact of one origin from a validated warden state or mirror, in the order of the twin; absent mirrors have empty fields.
+ pub fn memory_of(origin: &str, mirror: &Json, now: u64) -> Json {
+     let age = ((now as f64 - mirror.at("atMs").num()) / 1000.0).floor().max(0.0);
+@@ -59,7 +46,7 @@
+ 
+ /// 🛡️ The memory facts of this machine and of every origin of the fleet store; a missing, oversized or invalid record is `null` for its origin.
+ pub fn read(ctx: &Context) -> Result<Json, String> {
+-    let name = ctx.env("SEMIO_FLEET_ORIGIN").filter(|value| !value.is_empty()).or_else(machine_name).unwrap_or_default();
++    let name = ctx.env("SEMIO_FLEET_ORIGIN").filter(|value| !value.is_empty()).or_else(semio_framework_process_identity::host_name).unwrap_or_default();
+     let local = local_state(ctx).map_or(Json::Null, |state| memory_of(&name, &state, ctx.now));
+     let mut origins = BTreeMap::new();
+     let Some(store) = ctx.store()? else { return Ok(snapshot(&local, &origins)) };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🩺️workers/🌳️trees/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🩺️workers/🌳️trees/🦀️.rs
+@@ -66,7 +66,7 @@
+     let env = |name: &str| ctx.env(name);
+     let file = machine_state::path(&ctx.root, [".cache", "f", "machine.json"], &env);
+     if let Some(id) = std::fs::read(file).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()).and_then(|value| value["originId"].as_str().map(str::to_owned)).filter(|id| origin_name(id)) { return id; }
+-    let name: String = super::memory::machine_name().unwrap_or_default().chars().map(|character| if character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-') { character } else { '-' }).collect();
++    let name: String = semio_framework_process_identity::host_name().unwrap_or_default().chars().map(|character| if character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-') { character } else { '-' }).collect();
+     let name: String = name.trim_start_matches(|character: char| !character.is_ascii_alphanumeric()).chars().take(64).collect();
+     if name.is_empty() { "machine".to_owned() } else { name }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🩺️workers/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🩺️workers/📦️packages/🦀️rust/Cargo.toml
+@@ -19,6 +19,7 @@
+ context = { package = "semio-framework-repo-fleet-status-reader-context", path = "../../../🔌️context/📦️packages/🦀️rust" }
+ replica = { package = "semio-framework-repo-fleet-status-reader-replica", path = "../../../🌊️backlog/📦️packages/🦀️rust" }
+ semio-framework-io-ordered-json = { path = "../../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
++semio-framework-process-identity = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+ semio-framework-repo-dashboard-fleet = { path = "../../../../../../../🎛️dashboard/📊️fleet/📦️packages/🦀️rust" }
+ semio-framework-repo-fleet-status = { path = "../../../../📦️packages/🦀️rust" }
+ semio-framework-repo-fleet-worker-memory = { path = "../../../../🛡️memory/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -1,6 +1,6 @@
+ import {processWriterAliveV1,recordWrittenMsV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ import {cacheStageClaimV1,cacheStageFoldersV1,cacheStageHolderV1} from "../🪣️stage-sweep/🟦️.ts";
+-import {existsSync} from "node:fs";
++import {existsSync,lstatSync} from "node:fs";
+ import {RUN_OWNER_FILE_V1,readRunOwnerV1,runOwnerStateV1,type RunOwnerV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️run-owner/🟦️.ts";
+ import {spawn,spawnSync} from "node:child_process";
+ import {chmod,lstat,mkdir,readdir,readFile,realpath,rename,rmdir,stat,unlink,utimes,writeFile} from "node:fs/promises";
+@@ -408,11 +408,16 @@
+ export type CacheCollectionV1=Readonly<{dryRun:boolean;plans:readonly CacheTargetPlanV1[];removed:readonly CacheRemovalV1[];kept:number;failed:readonly Readonly<{target:string;name:string;message:string}>[];freedBytes:number;delegated:readonly Readonly<{owner:string;text:string}>[];machine:MachinePlanV1|null;fleetStatePartial:boolean;sizeUpdates:Readonly<Record<string,CacheSizeRecordV1|null>>;seconds:Readonly<Record<string,number>>}>;
+ 
+ /** 🪢️ Reads the set marker of one unit; absent, unreadable or oversized names no set. */
+-async function cacheSetOfV1(unit:string,manifest:string,ports:CacheRunnerPortsV1):Promise<ReturnType<typeof readCacheSupersedeManifestV1>>{
++async function cacheSetOfV1(unit:string,manifest:string,workspace:string,ports:CacheRunnerPortsV1):Promise<Pick<CacheUnitV1,"family"|"startedMs"|"succeeded"|"orphaned">>{
+  const path=join(unit,manifest),reader=cacheImageReaderOfV1(ports.images,path);
+- try{return await reader.run(async()=>{const info=await lstat(path);return info.isFile()&&info.size<=4096?readCacheSupersedeManifestV1(await readFile(path,"utf8")):null;});}catch(error){if(cacheLeaseRefusedV1(error))throw error;return null;}
++ try{const read=await reader.run(async()=>{const info=await lstat(path);return info.isFile()&&info.size<=runtime.setMarkerBytes?readCacheSupersedeManifestV1(await readFile(path,"utf8")):null;});if(read===null)return{};const{manifests,...set}=read,gone=manifests.some(project=>cachePathGoneV1(join(workspace,...project.split("/"))));return gone?{...set,orphaned:true}:set;}catch(error){if(cacheLeaseRefusedV1(error))throw error;return{};}
+ }
+ 
++/** 🕳️ Whether a path is certainly absent; one that cannot be looked at counts as there. */
++function cachePathGoneV1(path:string):boolean{
++ try{return lstatSync(path,{throwIfNoEntry:false})===undefined;}catch(error){return(error as NodeJS.ErrnoException).code==="ENOTDIR";}
++}
++
+ /** 🏃️ Names the run that still owns a generation: its owner record says the process lives, or the record cannot be judged. A unit without a record has no run to name. */
+ export function cacheRunHolderV1(unit:string,host?:string,alive?:(owner:RunOwnerV1)=>boolean):string|undefined{
+  return existsSync(join(unit,RUN_OWNER_FILE_V1))&&runOwnerStateV1(readRunOwnerV1(unit),host,alive)!=="settled"?"run:"+basename(unit):undefined;
+@@ -483,16 +488,16 @@
+  return undefined;
+ }
+ 
+-async function observe(base:string,names:readonly string[],id:string,custody:"quiet"|"sqlite"|"lease"|"pid",ports:CacheRunnerPortsV1,pattern?:RegExp,guard?:"snapshot"|"mounts",rejectPartial:boolean=false,recentMs?:number,manifest?:string):Promise<CacheUnitV1[]>{
++async function observe(base:string,names:readonly string[],id:string,custody:"quiet"|"sqlite"|"lease"|"pid",ports:CacheRunnerPortsV1,pattern?:RegExp,guard?:"snapshot"|"mounts",rejectPartial:boolean=false,recentMs?:number,marker?:Readonly<{manifest:string;workspace:string}>):Promise<CacheUnitV1[]>{
+  const units:CacheUnitV1[]=[];let current="";const tick=ticker(ports,()=>"scan:"+id+"/"+current);
+  for(const name of names){
+   current=name;await tick();
+   const unit=join(base,...name.split("/")),holder=guard===undefined?undefined:await cacheSnapshotHolderV1(unit,ports,guard==="snapshot");
+-  const measure=await measureCacheTreeV1(unit,ports,holder===undefined?ports.entryLimit??runtime.collectEntriesPerUnit:runtime.heldEntriesPerUnit,id,recentMs,manifest===undefined?undefined:[manifest,RUN_OWNER_FILE_V1]);
++  const measure=await measureCacheTreeV1(unit,ports,holder===undefined?ports.entryLimit??runtime.collectEntriesPerUnit:runtime.heldEntriesPerUnit,id,recentMs,marker===undefined?undefined:[marker.manifest,RUN_OWNER_FILE_V1]);
+   if(!measure.present)continue;
+-  const set=manifest===undefined?null:await cacheSetOfV1(unit,manifest,ports),running=manifest===undefined?undefined:cacheRunHolderV1(unit);
++  const set=marker===undefined?{}:await cacheSetOfV1(unit,marker.manifest,marker.workspace,ports),running=marker===undefined?undefined:cacheRunHolderV1(unit);
+   const held=(measure.unreadable?"unreadable":undefined)??(rejectPartial&&measure.partial?"partial":undefined)??holder??running??(measure.truncated?"incomplete":undefined)??(custody==="lease"?undefined:custody==="pid"?cachePidHolderV1(name,pattern,ports,recordWrittenMsV1(unit))??await probeCacheHeldV1(measure,ports):await probeCacheHeldV1(measure,ports));
+-  units.push({name,bytes:measure.bytes,recencyMs:measure.recencyMs,files:measure.entries,...held?{held}:{},...set??{}});
++  units.push({name,bytes:measure.bytes,recencyMs:measure.recencyMs,files:measure.entries,...held?{held}:{},...set});
+  }
+  return units;
+ }
+@@ -534,13 +539,13 @@
+     if(directory!==null){base=directory;names=(await unitNamesV1(directory,area.collect.depth??1,ports)).filter(name=>matcher===undefined||matcher.test(name));}
+     else{base=cacheRootDirectoryV1(workspace,ledger,area.root);const matcher=new RegExp(area.pattern!,"u"),reader=cacheImageReaderOfV1(ports.images,base);try{names=(await reader.run(()=>readdir(base))).filter(name=>matcher.test(name));}catch(error){if(cacheLeaseRefusedV1(error))throw error;names=[];}}
+     lease=area.collect.custody==="lease"?await ports.exclusive(area.collect.lease!):undefined;heldBy=area.collect.custody==="lease"&&!lease?area.collect.lease!:area.partition==="rust"&&await rustCompilersActiveV1(workspace,ledger,partitions,ports)?"cargo build":undefined;
+-    units=heldBy?[]:await observe(base,names,area.id,area.collect.custody,ports,matcher,area.collect.guard,request.inodePressure!==undefined,undefined,area.collect.supersede?.manifest);
++    units=heldBy?[]:await observe(base,names,area.id,area.collect.custody,ports,matcher,area.collect.guard,request.inodePressure!==undefined,undefined,area.collect.supersede&&{manifest:area.collect.supersede.manifest,workspace});
+    }catch(error){
+     lease?.release();
+     if(ports.signal.aborted||!cacheLeaseRefusedV1(error))throw error;
+     notes.push(text("gc.held",{path:area.id,holder:"image:"+(area.partition??area.id)}));continue;
+    }
+-   resolved.push({target:{id:area.id,kind:"area",budgetBytes:cacheAreaBudgetBytesV1(ledger,area,partitions),unusedAgeMs:area.collect.unusedAgeMs,quietMs:area.collect.quietMs,...heldBy?{heldBy}:{},...area.collect.pressure==="pinned"?{pinned:true as const}:{},units},base,prefix:[],unusedAgeMs:area.collect.unusedAgeMs,loose:area.kind==="tree"||area.kind==="control",custody:area.collect.custody,...area.collect.guard?{guard:area.collect.guard}:{},...matcher?{units:matcher}:{},...area.collect.supersede?{supersede:area.collect.supersede.manifest}:{},...lease?{release:()=>lease.release()}:{}});
++   resolved.push({target:{id:area.id,kind:"area",budgetBytes:cacheAreaBudgetBytesV1(ledger,area,partitions),unusedAgeMs:area.collect.unusedAgeMs,quietMs:area.collect.quietMs,...heldBy?{heldBy}:{},...area.collect.pressure==="pinned"?{pinned:true as const}:{},...area.collect.supersede?{newestUsedWithinMs:area.collect.supersede.newestUsedWithinMs}:{},units},base,prefix:[],unusedAgeMs:area.collect.unusedAgeMs,loose:area.kind==="tree"||area.kind==="control",custody:area.collect.custody,...area.collect.guard?{guard:area.collect.guard}:{},...matcher?{units:matcher}:{},...area.collect.supersede?{supersede:area.collect.supersede.manifest}:{},...lease?{release:()=>lease.release()}:{}});
+    if(heldBy)notes.push(text("gc.held",{path:area.id,holder:heldBy}));
+     seconds[area.id]=(Date.now()-began)/1000;
+   }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/📖️render/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/📖️render/🦀️.rs
+@@ -125,7 +125,8 @@
+     lines.join("\n")
+ }
+ 
+-fn machine_lines(language: &str, plan: &super::machine::Plan, lines: &mut Vec<String>) {
++/// 🖨️ The lines of one machine plan, as the status report and the collection print them.
++pub(super) fn machine_lines(language: &str, plan: &super::machine::Plan, lines: &mut Vec<String>) {
+     let message = |key:&str, variables: &[(&str,String)]|text(language,key,variables);
+     let derived = plan.host_budget_bytes.filter(|bytes|plan.source=="default" && *bytes<plan.total_bytes);
+     let source = if derived.is_some() { "derived" } else { plan.source };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🦀️.rs
+@@ -197,11 +197,11 @@
+ }
+ 
+ /// 🏬️ What a collection needs of the machine budget: the plan and where its total came from, or why there is none.
+-pub enum CollectionMachine { Planned { plan: Value, fleet_bytes: u64 }, FleetIncomplete, Unavailable, Refused(String), Cancelled }
++pub enum CollectionMachine { Planned { plan: Value, fleet_bytes: u64, lines: Vec<String> }, FleetIncomplete, Unavailable, Refused(String), Cancelled }
+ 
+ /// 🧮️ Plans the machine budget as `repo cache gc` does: the fixed images from the shallow report, the loose caches as the collection measured them, and fleet state from its record or from `measure`; incomplete fleet state plans nothing.
+ /// @see ../🏃️runner/🟦️.ts `machineUsesV1`
+-pub fn collection_machine(workspace: &Path, home: &Path, budget: Option<&str>, loose_used: u64, loose_evictable: u64, measure: &dyn Fn(&Path) -> Option<u64>, cancelled: &(dyn Fn() -> bool + Sync)) -> CollectionMachine {
++pub fn collection_machine(workspace: &Path, home: &Path, budget: Option<&str>, loose_used: u64, loose_evictable: u64, measure: &dyn Fn(&Path) -> Option<u64>, cancelled: &(dyn Fn() -> bool + Sync), language: &str) -> CollectionMachine {
+     let request = Request { json: false, deep: false, budget: budget.map(str::to_owned), only: None };
+     let report = match build_report(workspace, home, &request, cancelled, &|_, _| {}) {
+         Ok(report) => report,
+@@ -220,7 +220,9 @@
+     uses.push(machine::Use { id: "loose".to_owned(), used_bytes: loose_used + fleet_bytes, evictable_bytes: Some(loose_used.min(loose_evictable)), ..machine::Use::default() });
+     let volume = semio_framework_repo_preflight::physical::volume(workspace).ok();
+     let plan = machine::plan(total, volume.map(|volume| volume.available_bytes), volume.map(|volume| volume.total_bytes), &uses);
+-    serde_json::to_value(&plan).map_or(CollectionMachine::Unavailable, |plan| CollectionMachine::Planned { plan, fleet_bytes })
++    let mut lines = Vec::new();
++    render::machine_lines(language, &plan, &mut lines);
++    serde_json::to_value(&plan).map_or(CollectionMachine::Unavailable, |plan| CollectionMachine::Planned { plan, fleet_bytes, lines })
+ }
+ 
+ /// 🔄️ A valid shallow request describes only the native ledger operation.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🔢️inode-pressure/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🔢️inode-pressure/🟦️.ts
+@@ -2,7 +2,7 @@
+ import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import {isAbsolute,resolve,sep} from "node:path";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+-import {cacheNewestBuildsV1,type CacheTargetPlanV1,type CacheTargetV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
++import {cacheProtectedBuildsV1,type CacheTargetPlanV1,type CacheTargetV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import {withArtifactRelativeDirectoryV1,type ArtifactRelativeDirectoryV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ 
+@@ -17,7 +17,7 @@
+ /** 🧮️ Adds a bounded oldest-first inode-pressure selection without interpreting bytes as inodes. */
+ export function inodePressurePlansV1(targets:readonly CacheTargetV1[],plans:readonly CacheTargetPlanV1[],now:number):readonly CacheTargetPlanV1[]{
+  return plans.map((plan,index)=>{const target=targets[index]!;if(target.id!==INODE_PRESSURE_V1.owner||target.heldBy!==undefined||target.pinned)return{...plan,removals:[]};
+-  const normal=plan.removals.slice(0,INODE_PRESSURE_V1.maximumUnits),seen=new Set(normal.map(row=>row.name)),leads=new Set(cacheNewestBuildsV1(target.units).values()),extra=target.units.filter(unit=>!seen.has(unit.name)&&unit.held===undefined&&!leads.has(unit)&&now-unit.recencyMs>=target.quietMs).sort((a,b)=>a.recencyMs-b.recencyMs||a.name.localeCompare(b.name)).slice(0,INODE_PRESSURE_V1.maximumUnits-normal.length).map(unit=>({target:target.id,name:unit.name,bytes:unit.bytes,reason:"pressure" as const}));
++  const normal=plan.removals.slice(0,INODE_PRESSURE_V1.maximumUnits),seen=new Set(normal.map(row=>row.name)),leads=cacheProtectedBuildsV1(target,now),extra=target.units.filter(unit=>!seen.has(unit.name)&&unit.held===undefined&&!leads.has(unit)&&now-unit.recencyMs>=target.quietMs).sort((a,b)=>a.recencyMs-b.recencyMs||a.name.localeCompare(b.name)).slice(0,INODE_PRESSURE_V1.maximumUnits-normal.length).map(unit=>({target:target.id,name:unit.name,bytes:unit.bytes,reason:"pressure" as const}));
+   const removed=[...normal,...extra],retained=target.units.reduce((sum,unit)=>sum+unit.bytes,0)-removed.reduce((sum,unit)=>sum+unit.bytes,0);
+   return{...plan,removals:removed,retainedBytes:retained,overBudgetBytes:plan.budgetBytes===null?0:Math.max(0,retained-plan.budgetBytes)};
+  });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🪢️superseded/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🪢️superseded/🐍️.py
+@@ -19,10 +19,12 @@
+     leaders = newest(units)
+     removed, kept = [], {}
+ 
++    protected = {name for started, name in leaders.values() for u in units if u["name"] == name and not u.get("orphaned") and now - u["recencyMs"] < target.get("newestUsedWithinMs", float("inf"))}
++
+     def block(unit):
+         if "heldBy" in target or "held" in unit:
+             return "held"
+-        if leaders.get(unit.get("family")) == (unit.get("startedMs"), unit["name"]):
++        if unit["name"] in protected:
+             return "newest"
+         return "quiet" if now - unit["recencyMs"] < target["quietMs"] else None
+ 
+@@ -66,19 +68,25 @@
+         value = json.loads(text)
+     except ValueError:
+         return None
+-    if not isinstance(value, dict) or not {"version", "set", "startedMs"} <= set(value) <= {"version", "set", "startedMs", "succeededMs"}:
++    if not isinstance(value, dict) or not {"version", "set", "startedMs", "manifests"} <= set(value) <= {"version", "set", "startedMs", "manifests", "succeededMs"}:
+         return None
+     if value["version"] != 1 or not isinstance(value["set"], str) or not value["set"] or len(value["set"]) > 128:
+         return None
+     if not whole(value["startedMs"]) or ("succeededMs" in value and not whole(value["succeededMs"])):
+         return None
++    paths = value["manifests"]
++    if not isinstance(paths, list) or not all(isinstance(p, str) and p and not p.startswith("/") and "\\" not in p and ":" not in p for p in paths):
++        return None
+     return {"family": value["set"], "startedMs": value["startedMs"], **({"succeeded": True} if "succeededMs" in value else {})}
+ 
+ 
+ def scenario(row):
+     units = [{"name": u["name"], "family": u["set"], "startedMs": -u["startedAgoMs"], "succeeded": u.get("succeeded")} for u in row["units"] if u["set"] is not None]
+     leaders = newest(units)
+-    return sorted(u["name"] for u in units if u["family"] in leaders and (u["startedMs"], u["name"]) < leaders[u["family"]])
++    older = {u["name"] for u in units if u["family"] in leaders and (u["startedMs"], u["name"]) < leaders[u["family"]]}
++    day = 86400000
++    protected = {u["name"] for u in row["units"] if u["set"] in leaders and leaders[u["set"]][1] == u["name"] and "project" not in u and u["ageMs"] < 30 * day}
++    return sorted(older | {u["name"] for u in row["units"] if u["set"] is not None and u["ageMs"] >= 7 * day and u["name"] not in protected})
+ 
+ 
+ def held(row):
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🪢️superseded/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🪢️superseded/🔣️.json
+@@ -412,155 +412,39 @@
+      "reason": "quiet"
+     }
+    ]
+-  }
+- ],
+- "manifests": [
+-  {
+-   "name": "a well formed manifest",
+-   "text": "{\"version\":1,\"set\":\"0123456789abcdef\",\"startedMs\":1765760000000}",
+-   "family": "0123456789abcdef",
+-   "startedMs": 1765760000000
+-  },
+-  {
+-   "name": "not json",
+-   "text": "{",
+-   "family": null
+-  },
+-  {
+-   "name": "wrong version",
+-   "text": "{\"version\":2,\"set\":\"abc\",\"startedMs\":1}",
+-   "family": null
+-  },
+-  {
+-   "name": "empty set",
+-   "text": "{\"version\":1,\"set\":\"\",\"startedMs\":1}",
+-   "family": null
+   },
+-  {
+-   "name": "fractional start",
+-   "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1.5}",
+-   "family": null
+-  },
+-  {
+-   "name": "extra member",
+-   "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"x\":0}",
+-   "family": null
+-  },
+-  {
+-   "name": "an array",
+-   "text": "[]",
+-   "family": null
+-  },
+-  {
+-   "name": "a success mark",
+-   "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"succeededMs\":2}",
+-   "family": "abc",
+-   "startedMs": 1,
+-   "succeeded": true
+-  },
+-  {
+-   "name": "a fractional success",
+-   "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"succeededMs\":2.5}",
+-   "family": null
+-  },
+-  {
+-   "name": "a negative success",
+-   "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"succeededMs\":-1}",
+-   "family": null
+-  }
+- ],
++    {"name": "the newest build stays past the age rule while its project exists and it was used within the time", "nowMs": 10000000000, "target": {"id": "b", "kind": "area", "budgetBytes": null, "unusedAgeMs": 604800000, "quietMs": 7200000, "newestUsedWithinMs": 2592000000, "units": [{"name": "aaaaaaa", "bytes": 5, "recencyMs": 9308800000, "family": "s1", "startedMs": 1, "succeeded": true}, {"name": "bbbbbbb", "bytes": 5, "recencyMs": 7408000001, "family": "s2", "startedMs": 1, "succeeded": true}]}, "removed": [], "kept": [{"name": "aaaaaaa", "reason": "newest"}, {"name": "bbbbbbb", "reason": "newest"}]},
++    {"name": "unused for the whole time the newest build follows the age rule", "nowMs": 10000000000, "target": {"id": "b", "kind": "area", "budgetBytes": null, "unusedAgeMs": 604800000, "quietMs": 7200000, "newestUsedWithinMs": 2592000000, "units": [{"name": "aaaaaaa", "bytes": 5, "recencyMs": 7408000000, "family": "s1", "startedMs": 1, "succeeded": true}]}, "removed": ["aaaaaaa"], "kept": []},
++    {"name": "a newest build whose project is gone follows the age rule", "nowMs": 10000000000, "target": {"id": "b", "kind": "area", "budgetBytes": null, "unusedAgeMs": 604800000, "quietMs": 7200000, "newestUsedWithinMs": 2592000000, "units": [{"name": "aaaaaaa", "bytes": 5, "recencyMs": 9308800000, "family": "s1", "startedMs": 1, "succeeded": true, "orphaned": true}, {"name": "bbbbbbb", "bytes": 5, "recencyMs": 9481600000, "family": "s2", "startedMs": 1, "succeeded": true, "orphaned": true}]}, "removed": ["aaaaaaa"], "kept": []},
++    {"name": "a newest build whose project is gone follows the budget rule once quiet", "nowMs": 10000000000, "target": {"id": "b", "kind": "area", "budgetBytes": 4, "unusedAgeMs": null, "quietMs": 7200000, "newestUsedWithinMs": 2592000000, "units": [{"name": "aaaaaaa", "bytes": 5, "recencyMs": 9913600000, "family": "s1", "startedMs": 1, "succeeded": true, "orphaned": true}, {"name": "bbbbbbb", "bytes": 5, "recencyMs": 9827200000, "family": "s2", "startedMs": 1, "succeeded": true}, {"name": "ccccccc", "bytes": 5, "recencyMs": 9996400000, "family": "s3", "startedMs": 1, "succeeded": true, "orphaned": true}]}, "removed": ["aaaaaaa"], "kept": [{"name": "bbbbbbb", "reason": "newest"}, {"name": "ccccccc", "reason": "quiet"}]},
++    {"name": "an orphaned newest build still replaces the older ones of its set", "nowMs": 10000000000, "target": {"id": "b", "kind": "area", "budgetBytes": null, "unusedAgeMs": 604800000, "quietMs": 7200000, "newestUsedWithinMs": 2592000000, "units": [{"name": "aaaaaaa", "bytes": 5, "recencyMs": 9913600000, "family": "s1", "startedMs": 1, "succeeded": true}, {"name": "bbbbbbb", "bytes": 5, "recencyMs": 9913600000, "family": "s1", "startedMs": 2, "succeeded": true, "orphaned": true}]}, "removed": ["aaaaaaa"], "kept": []},
++    {"name": "pressure takes an unprotected newest build and leaves the protected one", "nowMs": 10000000000, "target": {"id": "b", "kind": "area", "budgetBytes": null, "unusedAgeMs": null, "quietMs": 7200000, "newestUsedWithinMs": 2592000000, "units": [{"name": "aaaaaaa", "bytes": 5, "recencyMs": 9913600000, "family": "s1", "startedMs": 1, "succeeded": true, "orphaned": true}, {"name": "bbbbbbb", "bytes": 5, "recencyMs": 9827200000, "family": "s2", "startedMs": 1, "succeeded": true}]}, "removed": ["aaaaaaa"], "kept": [], "reclaimBytes": 10}
++  ],
++ "manifests": [
++    {"name": "a well formed manifest", "text": "{\"version\":1,\"set\":\"0123456789abcdef\",\"startedMs\":1765760000000,\"manifests\":[\"a/Cargo.toml\"]}", "family": "0123456789abcdef", "startedMs": 1765760000000},
++    {"name": "not json", "text": "{", "family": null},
++    {"name": "wrong version", "text": "{\"version\":2,\"set\":\"abc\",\"startedMs\":1,\"manifests\":[\"a/Cargo.toml\"]}", "family": null},
++    {"name": "empty set", "text": "{\"version\":1,\"set\":\"\",\"startedMs\":1,\"manifests\":[\"a/Cargo.toml\"]}", "family": null},
++    {"name": "fractional start", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1.5,\"manifests\":[\"a/Cargo.toml\"]}", "family": null},
++    {"name": "extra member", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"x\":0,\"manifests\":[\"a/Cargo.toml\"]}", "family": null},
++    {"name": "an array", "text": "[]", "family": null},
++    {"name": "a success mark", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"succeededMs\":2,\"manifests\":[\"a/Cargo.toml\"]}", "family": "abc", "startedMs": 1, "succeeded": true},
++    {"name": "a fractional success", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"succeededMs\":2.5,\"manifests\":[\"a/Cargo.toml\"]}", "family": null},
++    {"name": "a negative success", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"succeededMs\":-1,\"manifests\":[\"a/Cargo.toml\"]}", "family": null},
++    {"name": "no manifests named", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1}", "family": null},
++    {"name": "a set without a package", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"manifests\":[]}", "family": "abc", "startedMs": 1},
++    {"name": "manifests that are not a list", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"manifests\":\"a/Cargo.toml\"}", "family": null},
++    {"name": "an empty path", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"manifests\":[\"\"]}", "family": null},
++    {"name": "an absolute path", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"manifests\":[\"/a/Cargo.toml\"]}", "family": null},
++    {"name": "a drive path", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"manifests\":[\"C:/a/Cargo.toml\"]}", "family": null},
++    {"name": "a backslashed path", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"manifests\":[\"a\\\\Cargo.toml\"]}", "family": null}
++  ],
+  "scenarios": [
+-  {
+-   "name": "the failed older build and the older successful one of the same set are removed, the other set and the unmarked build stay",
+-   "now": "now",
+-   "units": [
+-    {
+-     "name": "fUk5mX6",
+-     "set": "cad",
+-     "startedAgoMs": 90000000,
+-     "ageMs": 3600000,
+-     "succeeded": true
+-    },
+-    {
+-     "name": "fduXXKy",
+-     "set": "cad",
+-     "startedAgoMs": 20000000,
+-     "ageMs": 10800000,
+-     "succeeded": true
+-    },
+-    {
+-     "name": "fAAAAAA",
+-     "set": "cad",
+-     "startedAgoMs": 60000000,
+-     "ageMs": 3600000,
+-     "succeeded": true
+-    },
+-    {
+-     "name": "fOther1",
+-     "set": "hub",
+-     "startedAgoMs": 80000000,
+-     "ageMs": 3600000,
+-     "succeeded": true
+-    },
+-    {
+-     "name": "fNoMark",
+-     "set": null,
+-     "ageMs": 3600000
+-    },
+-    {
+-     "name": "runs",
+-     "set": null,
+-     "ageMs": 3600000
+-    }
+-   ],
+-   "removed": [
+-    "fAAAAAA",
+-    "fUk5mX6"
+-   ]
+-  },
+-  {
+-   "name": "a lone build is never superseded",
+-   "now": "now",
+-   "units": [
+-    {
+-     "name": "fOnly11",
+-     "set": "cad",
+-     "startedAgoMs": 1000,
+-     "ageMs": 1000,
+-     "succeeded": true
+-    }
+-   ],
+-   "removed": []
+-  },
+-  {
+-   "name": "a failed newer build leaves the older successful one, and a success removes the older failure",
+-   "now": "now",
+-   "units": [
+-    {
+-     "name": "fGood11",
+-     "set": "cad",
+-     "succeeded": true,
+-     "startedAgoMs": 50000000,
+-     "ageMs": 10800000
+-    },
+-    {
+-     "name": "fFail11",
+-     "set": "cad",
+-     "startedAgoMs": 10000,
+-     "ageMs": 3600000
+-    },
+-    {
+-     "name": "fFail00",
+-     "set": "cad",
+-     "startedAgoMs": 90000000,
+-     "ageMs": 3600000
+-    }
+-   ],
+-   "removed": [
+-    "fFail00"
+-   ]
+-  }
+- ],
++    {"name": "the failed older build and the older successful one of the same set are removed, the other set and the unmarked build stay", "now": "now", "units": [{"name": "fUk5mX6", "set": "cad", "startedAgoMs": 90000000, "ageMs": 3600000, "succeeded": true}, {"name": "fduXXKy", "set": "cad", "startedAgoMs": 20000000, "ageMs": 10800000, "succeeded": true}, {"name": "fAAAAAA", "set": "cad", "startedAgoMs": 60000000, "ageMs": 3600000, "succeeded": true}, {"name": "fOther1", "set": "hub", "startedAgoMs": 80000000, "ageMs": 3600000, "succeeded": true}, {"name": "fNoMark", "set": null, "ageMs": 3600000}, {"name": "runs", "set": null, "ageMs": 3600000}], "removed": ["fAAAAAA", "fUk5mX6"]},
++    {"name": "a lone build is never superseded", "now": "now", "units": [{"name": "fOnly11", "set": "cad", "startedAgoMs": 1000, "ageMs": 1000, "succeeded": true}], "removed": []},
++    {"name": "a failed newer build leaves the older successful one, and a success removes the older failure", "now": "now", "units": [{"name": "fGood11", "set": "cad", "succeeded": true, "startedAgoMs": 50000000, "ageMs": 10800000}, {"name": "fFail11", "set": "cad", "startedAgoMs": 10000, "ageMs": 3600000}, {"name": "fFail00", "set": "cad", "startedAgoMs": 90000000, "ageMs": 3600000}], "removed": ["fFail00"]},
++    {"name": "past the age rule the newest build stays only while its project exists and it was used in the last 30 days", "now": "now", "units": [{"name": "fKept11", "set": "cad", "startedAgoMs": 1000, "ageMs": 691200000, "succeeded": true}, {"name": "fGone11", "set": "hub", "startedAgoMs": 1000, "ageMs": 691200000, "succeeded": true, "project": "gone"}, {"name": "fStale1", "set": "pix", "startedAgoMs": 1000, "ageMs": 2678400000, "succeeded": true}, {"name": "fNew111", "set": "dot", "startedAgoMs": 1000, "ageMs": 86400000, "succeeded": true, "project": "gone"}], "removed": ["fGone11", "fStale1"]}
++  ],
+  "records": [
+   {
+    "name": "no record",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🪢️superseded/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🪢️superseded/🟦️.ts
+@@ -15,7 +15,7 @@
+  roots:{repository:{directory:"r/cache",maximumBytes:1<<30,undeclaredUnusedAgeMs:14*DAY,undeclaredQuietMs:HOUR,ignored:[]},native:{directory:".cache",maximumBytes:1<<20,undeclaredUnusedAgeMs:7*DAY,undeclaredQuietMs:HOUR,ignored:[]},rust:{directory:".r",maximumBytes:0,undeclaredUnusedAgeMs:1000,undeclaredQuietMs:0,ignored:[]}},
+  areas:[
+   {id:"alpha",root:"native",kind:"partition",directory:"b/a",partition:"alpha",managed:{owner:"image"},recreate:"derived",writers:["w"],purpose},
+-  {id:"builds",root:"native",kind:"nested",directory:"components",partition:"alpha",budget:{bytes:1<<20},collect:{unusedAgeMs:7*DAY,quietMs:2*HOUR,custody:"quiet",units:"^[A-Za-z0-9]{7}$",supersede:{manifest:corpus.manifest}},writers:["w"],purpose}
++  {id:"builds",root:"native",kind:"nested",directory:"components",partition:"alpha",budget:{bytes:1<<20},collect:{unusedAgeMs:7*DAY,quietMs:2*HOUR,custody:"quiet",units:"^[A-Za-z0-9]{7}$",supersede:{manifest:corpus.manifest,newestUsedWithinMs:30*DAY}},writers:["w"],purpose}
+  ],
+  retirements:[]
+ });
+@@ -47,21 +47,22 @@
+  expect(()=>readCacheLedgerV1(document(),partitions)).not.toThrow();
+  const refused:Array<[string,(value:any)=>void]>=[
+   ["an empty marker",value=>{value.areas[1].collect.supersede.manifest="";}],
++  ["no time for the newest",value=>{delete value.areas[1].collect.supersede.newestUsedWithinMs;}],
+   ["a marker path",value=>{value.areas[1].collect.supersede.manifest="a/b.json";}],
+   ["a pid area",value=>{value.areas[1].collect.custody="pid";value.areas[1].collect.units="^(?<pid>[0-9]+)$";}],
+   ["a lease area",value=>{value.areas[1].collect.custody="lease";value.areas[1].collect.lease="x";}]
+  ];
+  for(const[name,mutate]of refused){const value=document();mutate(value);expect(()=>readCacheLedgerV1(value,partitions),name).toThrow();}
+- expect(cacheLedgerV1().areas.find(area=>area.id==="component-builds")!.collect?.supersede).toEqual({manifest:corpus.manifest});
++ expect(cacheLedgerV1().areas.find(area=>area.id==="component-builds")!.collect?.supersede).toEqual({manifest:corpus.manifest,newestUsedWithinMs:30*DAY});
+ });
+ 
+ test("collecting a real directory keeps the newest build of each set and removes the older ones with their bytes",async()=>{
+  const now=Date.now(),ledger=readCacheLedgerV1(document(),partitions),ports=cacheRunnerPortsV1({signal:new AbortController().signal,now:()=>now,progress:async()=>{},exclusive:async()=>({release:()=>{}}),alive:()=>false}),output={write:(_line:string)=>{},language:"en" as const};
+  for(const[at,row]of corpus.scenarios.entries()){
+-  const root=join(workspace,"s"+at),base=join(root,".cache/b/a/m/components");mkdirSync(base,{recursive:true});
++  const root=join(workspace,"s"+at),base=join(root,".cache/b/a/m/components");mkdirSync(base,{recursive:true});mkdirSync(join(root,"project"));writeFileSync(join(root,"project","Cargo.toml"),"");
+   for(const unit of row.units){
+    const directory=join(base,unit.name),payload=join(directory,"payload.bin"),files=[payload];mkdirSync(directory,{recursive:true});writeFileSync(payload,"x".repeat(1000));
+-   if(unit.set!==null){const marker=join(directory,corpus.manifest);writeFileSync(marker,JSON.stringify({version:1,set:unit.set,startedMs:now-unit.startedAgoMs,...unit.succeeded?{succeededMs:now}:{}}));files.push(marker);}
++   if(unit.set!==null){const marker=join(directory,corpus.manifest);writeFileSync(marker,JSON.stringify({version:1,set:unit.set,startedMs:now-unit.startedAgoMs,manifests:[unit.project??"project/Cargo.toml"],...unit.succeeded?{succeededMs:now}:{}}));files.push(marker);}
+    for(const file of files){const time=(now-unit.ageMs)/1000;utimesSync(file,time,time);}
+   }
+   const names=row.units.map((unit:any)=>unit.name).sort(),dry=await collectCacheV1(root,ledger,{dryRun:true,only:new Set(["builds"])},ports,output,partitions);
+@@ -82,7 +83,7 @@
+  let at=0;
+  for(const[name,owner]of Object.entries(owners)){
+   const directory=join(base,name);mkdirSync(directory,{recursive:true});
+-  writeFileSync(join(directory,corpus.manifest),JSON.stringify({version:1,set:"s",startedMs:name==="newestx"?now:at++,succeededMs:now}));
++  writeFileSync(join(directory,corpus.manifest),JSON.stringify({version:1,set:"s",startedMs:name==="newestx"?now:at++,manifests:[],succeededMs:now}));
+   if(name==="livelyx")writeRunOwnerV1(directory);else if(owner!==null)writeFileSync(join(directory,RUN_OWNER_FILE_V1),owner);
+  }
+  const real=await collectCacheV1(root,ledger,{dryRun:false,only:new Set(["builds"])},ports,{write:()=>{},language:"en"},partitions);

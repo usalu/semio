@@ -7,4 +7,4 @@ export interface ChangeFireDuration {
   newFireDuration: number;
 }
 
-export const parseChangeFireDuration: NormWireReader<ChangeFireDuration> = normWireObject<ChangeFireDuration>({ newFireDuration: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeFireDuration: NormWireReader<ChangeFireDuration> = normWireObject<ChangeFireDuration>({ newFireDuration: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

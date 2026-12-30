@@ -7,4 +7,4 @@ export interface ChangeFireThermalInertia {
   newFireThermalInertia: number;
 }
 
-export const parseChangeFireThermalInertia: NormWireReader<ChangeFireThermalInertia> = normWireObject<ChangeFireThermalInertia>({ newFireThermalInertia: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeFireThermalInertia: NormWireReader<ChangeFireThermalInertia> = normWireObject<ChangeFireThermalInertia>({ newFireThermalInertia: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

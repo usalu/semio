@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "name": "optional webp",
+      "required": false,
+      "webp": true,
+      "expectedImage": "image-1",
+      "fallback": "image-0"
+    },
+    {
+      "name": "required webp",
+      "required": true,
+      "webp": true,
+      "expectedImage": "image-1",
+      "fallback": null
+    },
+    {
+      "name": "unavailable optional",
+      "required": false,
+      "webp": false,
+      "expectedImage": "image-0",
+      "fallback": null
+    },
+    {
+      "name": "unavailable required",
+      "required": true,
+      "webp": false,
+      "expectedImage": null,
+      "fallback": null
+    }
+  ]
+}

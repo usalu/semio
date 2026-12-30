@@ -1,0 +1,5 @@
+# Executive Summary language
+
+Retained report dispatch passes the invoking ViewModel into runReport; its locale now selects the Executive Summary's generated section heading, count phrases and lifecycle status names. German count phrases distinguish singular and plural. The program-authored title and purpose are preserved verbatim. Reports authored without a view retain the existing headless English output, and other report kinds retain their existing behavior. Existing picker labels are unchanged. Locale is explicit at the localized inference boundary and the saved record carries its generated text.
+
+The schema-backed neutral fixture exercises English and German wording, singular/plural German counts, and all lifecycle statuses. Independent Ajv and Intl.PluralRules verification passed one Bun test with five assertions. Rust tests compare both languages, authored content, English headless parity, status vocabulary, and the actual command emission path; rustfmt parsed both changed Rust files. Native execution and the integrated browser path remain pending.

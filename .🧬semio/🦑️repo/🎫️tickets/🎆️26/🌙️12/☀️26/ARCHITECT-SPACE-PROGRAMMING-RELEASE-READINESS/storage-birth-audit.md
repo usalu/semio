@@ -1,0 +1,3 @@
+# Storage birth audit
+
+Receipt `20261226T212209171Z-97738-xhxmk1` records `repo tools setup all --language=en`, exit 0. Its output provisions the build backends, including Bazel and its fixed module catalog; it does not claim to provision the Rust partition. A subsequent read-only `repo doctor --only=storage` reported OK with zero findings. Thus the absence fact alone is not evidence that setup promised or failed to create a partition. Doctor distinguishes a published receipt whose backing is missing or unverified, for which it requires verified custody rather than replacement. No standalone authorized birth command was established by this inspection; do not infer one from tool setup or manufacture backing.

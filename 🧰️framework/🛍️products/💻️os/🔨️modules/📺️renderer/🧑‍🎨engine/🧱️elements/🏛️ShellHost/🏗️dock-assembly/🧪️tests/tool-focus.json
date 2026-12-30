@@ -1,0 +1,24 @@
+{
+  "windows": [
+    "canvas",
+    "extra-canvas"
+  ],
+  "expected": [
+    {
+      "windowId": "canvas",
+      "focusedWindowId": "canvas",
+      "activeUtilityId": "select",
+      "activeToolId": "brush"
+    },
+    {
+      "windowId": "extra-canvas",
+      "focusedWindowId": "extra-canvas",
+      "activeUtilityId": "pan",
+      "activeToolId": "brush"
+    }
+  ],
+  "tools": [
+    "brush"
+  ],
+  "panelBodies": []
+}

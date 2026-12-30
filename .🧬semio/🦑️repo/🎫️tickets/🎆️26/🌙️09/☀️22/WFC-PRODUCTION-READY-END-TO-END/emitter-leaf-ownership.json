@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "owners": [
+    {
+      "package": "semio-plugin-interpreter-runtime",
+      "leaves": [
+        "semio-os-vcs-entity-identity",
+        "semio-os-identity",
+        "semio-os-channel"
+      ]
+    },
+    {
+      "package": "semio-plugin-interpreter-imports",
+      "leaves": [
+        "semio-os-vcs-entity-identity",
+        "semio-os-identity"
+      ]
+    }
+  ],
+  "capabilities": [
+    "original-operation-identity-and-receipt",
+    "platform-entropy",
+    "guest-channel-version-and-refusal"
+  ],
+  "commands": [
+    "capabilities",
+    "describe",
+    "describe-prepare-actor",
+    "codecs"
+  ],
+  "forbiddenNormalOwner": "semio-os-kernel",
+  "forbiddenEmitterDependency": "semio-os-store-engine-derived",
+  "testKernelCustody": "dev-only"
+}

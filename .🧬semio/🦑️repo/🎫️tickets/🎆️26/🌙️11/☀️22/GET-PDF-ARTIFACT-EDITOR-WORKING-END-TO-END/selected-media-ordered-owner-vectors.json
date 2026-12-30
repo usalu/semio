@@ -1,0 +1,59 @@
+[
+  {
+    "n": "empty",
+    "effects": [],
+    "old": null
+  },
+  {
+    "n": "alternating",
+    "effects": [
+      "o1",
+      "s1",
+      "o2",
+      "s2"
+    ],
+    "old": null
+  },
+  {
+    "n": "runs",
+    "effects": [
+      "s1",
+      "s2",
+      "o1",
+      "o2",
+      "s3"
+    ],
+    "old": [
+      "prior",
+      9
+    ]
+  },
+  {
+    "n": "all-ordinary",
+    "effects": [
+      "o1",
+      "o2"
+    ],
+    "old": [
+      "prior",
+      9
+    ]
+  },
+  {
+    "n": "all-selected",
+    "effects": [
+      "s1",
+      "s2"
+    ],
+    "old": null
+  },
+  {
+    "n": "load-before-selected",
+    "effects": [
+      "load",
+      "s1",
+      "o1"
+    ],
+    "old": null
+  }
+]

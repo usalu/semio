@@ -90,3 +90,20 @@ fn bridges_round_trip_apply_and_invert_every_kind() {
         assert_eq!(restored, base, "{kind}: inverse must restore the base");
     }
 }
+
+/// 🕳️ A case input edit without its `value` is refused; an explicit `null` removes the input.
+#[test]
+fn a_case_input_without_its_value_is_refused_and_null_removes_it() {
+    let base = En1995Snapshot::full_showcase();
+    let number = base.cases.iter().find_map(|case| case.numbers.first().map(|input| (case.id.clone(), input.id.clone()))).expect("a case with a number input");
+    let text = base.cases.iter().find_map(|case| case.texts.first().map(|input| (case.id.clone(), input.id.clone()))).expect("a case with a text input");
+    for (kind, (case, key)) in [("ChangeCaseNumber", &number), ("ChangeCaseText", &text)] {
+        let error = decode_en1995_mutation_json(&format!(r#"{{"{kind}":{{"caseId":"{case}","key":"{key}"}}}}"#)).expect_err("the schema requires the value");
+        assert!(error.contains("value"), "{kind}: {error}");
+        let mutation = decode_en1995_mutation_json(&format!(r#"{{"{kind}":{{"caseId":"{case}","key":"{key}","value":null}}}}"#)).expect("null is a value");
+        let (after, messages) = apply_en1995_mutation(&base, &mutation).expect("applies");
+        assert!(messages.is_empty(), "{kind}: {messages:?}");
+        let row = after.cases.iter().find(|row| &row.id == case).expect("the case stays");
+        assert!(!row.numbers.iter().map(|input| &input.id).chain(row.texts.iter().map(|input| &input.id)).any(|id| id == key), "{kind}: {key} must be removed");
+    }
+}

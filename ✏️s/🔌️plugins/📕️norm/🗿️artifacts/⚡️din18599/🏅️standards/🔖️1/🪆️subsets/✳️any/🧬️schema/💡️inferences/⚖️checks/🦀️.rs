@@ -8,11 +8,11 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
-use semio_s_artifact_norm_din18599_model::{Adjacency, AutomationClass, BuildingCategory, CalculationMethod, EnvelopeElement, FanOperatingSchedule, MonthlyClimate, ThermalMassClass, ThermalZone, UsageProfile, UseClass};
+use semio_s_artifact_norm_din18599_model::{Adjacency, AutomationClass, BuildingCategory, CalculationMethod, ConstructionState, EnvelopeElement, FanOperatingSchedule, MonthlyClimate, ThermalMassClass, ThermalZone, UsageProfile, UseClass};
 
 //#region 🔖️ComplianceHelpers
 use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+use semio_s_plugin_norm_compliance::{fault_copy, rests_on_zeros, statement_faults, within_limit, zero_basis, ZeroBasis, AnnexChoice, CheckBuilder, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
 use semio_s_artifact_norm_din18599_model::{Din18599Snapshot, ElementKind};
 
 #[path = "☀️facade-daylight/🦀️.rs"]
@@ -81,6 +81,17 @@ pub use norm_tables::*;
 mod potsdam_irradiance;
 pub use potsdam_irradiance::{potsdam_irradiance_w_m2, potsdam_pv_irradiation_kwh_m2};
 
+#[path = "☀️photovoltaic/🦀️.rs"]
+mod photovoltaic;
+pub use photovoltaic::{standard_photovoltaic_mean_peak_kw, PvCrystallineCell};
+
+#[path = "🌬️fan-specific-power/🦀️.rs"]
+mod fan_specific_power;
+pub use fan_specific_power::specific_fan_power;
+
+#[path = "🌦️reference-climate/🦀️.rs"]
+mod reference_climate;
+
 #[path = "🏢annex-2-reference/🦀️.rs"]
 mod annex_2_reference;
 pub use annex_2_reference::*;
@@ -95,15 +106,6 @@ pub use derived_balance::*;
 
 //#endregion 🔖️ComplianceHelpers
 
-#[path = "🌦️reference-climate/🦀️.rs"]
-mod reference_climate;
-#[path = "☀️photovoltaic/🦀️.rs"]
-mod photovoltaic;
-pub use photovoltaic::{standard_photovoltaic_mean_peak_kw, PvCrystallineCell};
-#[path = "🌬️fan-specific-power/🦀️.rs"]
-mod fan_specific_power;
-use fan_specific_power::specific_fan_power;
-
 #[path = "🩺️document-evaluation/🦀️.rs"]
 mod document_evaluation;
 pub use document_evaluation::*;
@@ -117,8 +119,9 @@ mod compliance_tests;
 
 /// ☀️ Monthly PV net electricity from module-plane irradiation and mean peak power, DIN V 18599-9:2018-09 §7.2.1 equation 64.
 pub fn monthly_photovoltaic_yield_kwh(irradiation_kwh_m2: f64, peak_kw: f64, performance: f64) -> Option<f64> {
-    if ![irradiation_kwh_m2, peak_kw, performance].into_iter().all(|v| v.is_finite() && v >= 0.0) { return None; }
-    if irradiation_kwh_m2 == 0.0 || peak_kw == 0.0 || performance == 0.0 { return Some(0.0); }
-    let result = irradiation_kwh_m2 * peak_kw * performance;
+    let mut factors = [irradiation_kwh_m2, peak_kw, performance];
+    if !factors.into_iter().all(|v| v.is_finite() && v >= 0.0) { return None; }
+    factors.sort_by(f64::total_cmp);
+    let result = factors[0] * factors[2] * factors[1];
     result.is_finite().then_some(result)
 }

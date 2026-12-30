@@ -87,7 +87,7 @@ async fn law(case_name: &str) {
     }
     run(&mut app, "gltfRenameEntity", Some(DslValue::object([("id".to_string(), DslValue::String("node-0".into())), ("value".to_string(), DslValue::String("Renamed".into()))])), &meta, scope.cx()).await.unwrap_or_else(|failure| panic!("{name}: the next command: {failure}"));
     assert_eq!(app.snapshot().expect("projection").document.nodes[0].name.as_deref(), Some("Renamed"), "{name}");
-    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_s_artifact_stdio_contract::editing::fixture_mounted_owner_policy(), scope.cx()).expect("original caller paid app close");
+    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_s_artifact_stdio_contract::testing::mounted_policy(), scope.cx()).expect("original caller paid app close");
 }
 
 macro_rules! laws {

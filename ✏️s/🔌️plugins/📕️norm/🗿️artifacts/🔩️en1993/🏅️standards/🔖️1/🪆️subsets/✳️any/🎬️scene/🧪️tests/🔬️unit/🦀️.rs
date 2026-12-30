@@ -1,10 +1,15 @@
 use super::*;
-use scene::projection_kit::test_support::{revision, entity, assert_handle_laws};
+use scene::projection_kit::test_support::{revision, entity, assert_handle_laws, assert_scene_laws};
 use scene::{canonical_json, Validate};
 use std::collections::BTreeSet;
 
+/// 🧾️ The report as the product draws it: the units of the document, every check filed under its owner.
+pub(crate) fn report_of(document: &En1993Snapshot) -> CheckReport {
+    norm::incremental_evaluation::evaluate_units::<checks::En1993Units>(document)
+}
+
 fn scene_of(document: &En1993Snapshot, placements: &[Placement]) -> (StructuralScene, CheckReport) {
-    let report = checks::check_full_steel_structure(document);
+    let report = report_of(document);
     let scene = project(&SceneInput { document, report: &report, placements, revision: revision() });
     (scene, report)
 }
@@ -88,8 +93,8 @@ fn utilisation_colouring_follows_the_governing_check() {
     let (scene, report) = scene_of(&compliant(), &[]);
     let member = entity(&scene, "member-b1");
     let binding = member.utilisation.as_ref().expect("binding");
-    let expected = report.checks.iter().filter(|c| !matches!(c.status, norm::CheckStatus::NotApplicable | norm::CheckStatus::Info)).filter(|c| ["member-b1", "fat-1", "fire-1", "br-1", "tw-1", "crane-1"].contains(&c.subject.entity_id.as_str())).map(|c| c.utilization).fold(0.0_f64, f64::max);
-    assert!((binding.ratio - expected).abs() < 1e-12);
+    let expected = report.checks.iter().filter(|c| !matches!(c.status, norm::CheckStatus::NotApplicable | norm::CheckStatus::Info)).filter(|c| ["member-b1", "mat-s355", "fat-1", "fire-1", "br-1", "tw-1", "crane-1"].contains(&c.subject.entity_id.as_str())).map(|c| c.utilization).fold(0.0_f64, f64::max);
+    assert!((binding.ratio.expect("rated") - expected).abs() < 1e-12);
     assert_eq!(member.appearance.channel, scene::ColourChannel::Utilisation);
 }
 
@@ -226,7 +231,7 @@ fn dependencies_name_what_a_projection_reads() {
 #[test]
 fn every_diagram_validates_and_has_a_table_twin() {
     for document in [compliant(), overloaded()] {
-        let report = checks::check_full_steel_structure(&document);
+        let report = report_of(&document);
         let all = diagrams(&document, &report, None);
         let ids: BTreeSet<_> = all.iter().map(|d| d.id.clone()).collect();
         for expected in ["buckling:member-b1", "ltb:member-b1", "ltb-spacing:member-b1", "mn:member-b1", "class:member-b1", "sn:fat-1", "fire:fire-1", "fire-k:fire-1", "fire-utilisation:fire-1"] {
@@ -239,10 +244,29 @@ fn every_diagram_validates_and_has_a_table_twin() {
     }
 }
 
+/// 🌀️ The drawn χ_LT of a cantilever changes by the same factor against the same beam between forks as the resistance of the check.
+#[test]
+fn the_lateral_torsional_marker_of_a_cantilever_follows_the_check() {
+    use semio_s_artifact_norm_en1993_model::{MomentDiagram, WarpingSupport};
+    let seen = |support: WarpingSupport| {
+        let mut document = compliant();
+        let member = &mut document.members[0];
+        (member.length, member.ltb_length, member.ltb_restraint_spacing) = (6.0, 6.0, 0.0);
+        (member.moment_diagram, member.end_moment_ratio_psi, member.warping_support) = (MomentDiagram::Uniform, 1.0, support);
+        let report = report_of(&document);
+        let limit = report.checks.iter().filter(|check| check.id.starts_with("en1993.6.3.2.mb.")).map(|check| check.limit.value).reduce(f64::min).expect("row");
+        let drawn = diagrams(&document, &report, Some("member-b1")).into_iter().find(|d| d.id == "ltb:member-b1").expect("ltb");
+        (drawn.markers.iter().find(|m| m.id == "marker-ltb").expect("marker").at.y, limit)
+    };
+    let (forks, cantilever) = (seen(WarpingSupport::Fork), seen(WarpingSupport::Cantilever));
+    assert!(cantilever.1 < 0.98 * forks.1, "{cantilever:?} {forks:?}");
+    assert!((cantilever.0 / forks.0 - cantilever.1 / forks.1).abs() < 1e-6, "{cantilever:?} {forks:?}");
+}
+
 #[test]
 fn the_buckling_marker_sits_on_the_member_curve() {
     let document = compliant();
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     let all = diagrams(&document, &report, Some("member-b1"));
     let diagram = all.iter().find(|d| d.id == "buckling:member-b1").expect("buckling");
     let section = &document.sections[0];
@@ -261,7 +285,7 @@ fn the_buckling_marker_sits_on_the_member_curve() {
 #[test]
 fn the_interaction_demand_lies_inside_the_polygon_when_compliant() {
     let document = compliant();
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     let diagram = diagrams(&document, &report, Some("member-b1")).into_iter().find(|d| d.id == "mn:member-b1").expect("mn");
     let marker = diagram.markers.iter().find(|m| m.id == "demand").expect("demand");
     let scene::Series::Polygon { ring, .. } = &diagram.series[0] else { panic!("polygon first") };
@@ -273,7 +297,7 @@ fn the_interaction_demand_lies_inside_the_polygon_when_compliant() {
 #[test]
 fn focus_narrows_the_diagram_set() {
     let document = compliant();
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     let fatigue_only = diagrams(&document, &report, Some("fat-1"));
     let ids: Vec<&str> = fatigue_only.iter().map(|d| d.id.as_str()).collect();
     assert!(ids.contains(&"sn:fat-1") && ids.iter().all(|id| id.ends_with(":fat-1")), "{ids:?}");
@@ -283,7 +307,7 @@ fn focus_narrows_the_diagram_set() {
 #[test]
 fn the_sn_diagram_keeps_the_spectrum_on_log_axes() {
     let document = compliant();
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     let diagram = diagrams(&document, &report, Some("fat-1")).remove(0);
     assert!(diagram.axes.iter().all(|a| a.scale == scene::AxisScale::Log10));
     let scene::Series::Scatter { points, .. } = diagram.series.iter().find(|s| matches!(s, scene::Series::Scatter { .. })).expect("scatter") else { panic!("scatter") };
@@ -301,7 +325,7 @@ fn golden_scene_matches_committed_bytes() {
 #[test]
 fn the_independent_oracle_agrees() {
     let document = compliant();
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     let (scene, _) = scene_of(&document, &[]);
     let diagram_set = diagrams(&document, &report, None);
     let diagram_json: Vec<String> = diagram_set.iter().map(canonical_json).collect();
@@ -312,13 +336,27 @@ fn the_independent_oracle_agrees() {
     assert!(verdict.contains("\"ok\": true"), "oracle verdict: {verdict}");
 }
 
-#[test]
-fn projecting_a_thousand_members_stays_interactive() {
+/// 🏗️ A frame with a thousand members; the first keeps its id, so the rows that refer to it stay valid.
+fn thousand_members() -> En1993Snapshot {
     let mut document = compliant();
     let template = document.members[0].clone();
-    document.members = (0..1000).map(|i| model::SteelMember { id: format!("m{i}"), ..template.clone() }).collect();
+    document.members.extend((1..1000).map(|i| model::SteelMember { id: format!("m{i}"), ..template.clone() }));
     document.member_actions.clear();
     document.joints.clear();
+    document
+}
+
+#[test]
+fn a_thousand_members_project_to_a_lawful_scene() {
+    let scene = project(&SceneInput { document: &thousand_members(), report: &CheckReport::default(), placements: &[], revision: revision() });
+    assert!(scene.entities.len() >= 1000);
+    assert_scene_laws(&scene);
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore = "latency gate: the 2.0 s budget of projecting a thousand members holds for a release build; run it there by name")]
+fn projecting_a_thousand_members_stays_interactive() {
+    let document = thousand_members();
     let report = CheckReport::default();
     let started = std::time::Instant::now();
     let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision() });
@@ -529,6 +567,51 @@ fn the_full_showcase_projects_a_valid_scene_with_an_entity_per_populated_collect
     assert!(scene.entities.iter().all(|e| e.content_hash == e.compute_hash()));
 }
 
+/// 🗨️ Every English and German text below `value`.
+fn texts_of(value: &serde_json::Value, texts: &mut Vec<String>) {
+    match value {
+        serde_json::Value::Object(map) => {
+            if map.contains_key("en") && map.contains_key("de") {
+                texts.extend(["en", "de"].into_iter().filter_map(|language| map[language].as_str()).map(str::to_owned));
+            }
+            map.values().for_each(|inner| texts_of(inner, texts));
+        }
+        serde_json::Value::Array(items) => items.iter().for_each(|item| texts_of(item, texts)),
+        _ => {}
+    }
+}
+
+/// 🏷️ The compound names of the fields and tables below `value`, such as `flangeThickness`.
+fn compound_names(value: &serde_json::Value, names: &mut BTreeSet<String>) {
+    match value {
+        serde_json::Value::Object(map) => map.iter().for_each(|(name, inner)| {
+            if name.contains(char::is_uppercase) {
+                names.insert(name.clone());
+            }
+            compound_names(inner, names);
+        }),
+        serde_json::Value::Array(rows) => rows.iter().for_each(|row| compound_names(row, names)),
+        _ => {}
+    }
+}
+
+/// 🙈️ No caption, label or description of a drawing shows a path or the internal name of a field.
+#[test]
+fn no_text_of_a_drawing_names_an_internal_field() {
+    let (scene, report, document) = showcase_scene();
+    let mut names = BTreeSet::new();
+    compound_names(&serde_json::to_value(&document).expect("document"), &mut names);
+    assert!(names.len() > 250, "{} names", names.len());
+    let mut texts = Vec::new();
+    for json in std::iter::once(canonical_json(&scene)).chain(diagrams(&document, &report, None).iter().map(canonical_json)) {
+        texts_of(&serde_json::from_str(&json).expect("the drawing is JSON"), &mut texts);
+    }
+    assert!(texts.len() > 500, "{} texts", texts.len());
+    let internal = |text: &str| text.contains("[id=") || text.split(|c: char| !c.is_alphanumeric()).any(|word| names.contains(word));
+    let wrong: BTreeSet<&String> = texts.iter().filter(|text| internal(text)).collect();
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
 fn showcase_scene() -> (StructuralScene, CheckReport, En1993Snapshot) {
     let document = semio_s_artifact_norm_en1993_showcase::full_showcase();
     let (scene, report) = scene_of(&document, &[]);
@@ -700,7 +783,7 @@ fn joint_plates_and_foundation_blocks_own_their_plates_bolts_block_grout_and_anc
     }
     assert!(matches!(entity(&scene, "block-bp:block").geometry, scene::Geometry::Solid(_)));
     assert!(matches!(entity(&scene, "block-bp:anchor-1").geometry, scene::Geometry::Fastener(_)));
-    assert!(scene.entities.iter().filter(|e| e.entity.id.starts_with("plate-fin:bolt-")).count() == 3);
+    assert_eq!(scene.entities.iter().filter(|e| e.entity.id.strip_prefix("plate-fin:bolt-").is_some_and(|n| n.chars().all(|c| c.is_ascii_digit()))).map(|e| e.entity.id.as_str()).collect::<Vec<_>>(), ["plate-fin:bolt-1", "plate-fin:bolt-2", "plate-fin:bolt-3"]);
     let selection: Vec<_> = ["plate-fin", "plate-flange", "block-bp"].iter().map(|id| scene.entities.iter().find(|e| e.entity.id == *id).expect("group").entity.clone()).collect();
     let all = handles(&document, &[], &selection);
     assert_handle_laws(&all);
@@ -716,7 +799,7 @@ fn joint_plates_and_foundation_blocks_own_their_plates_bolts_block_grout_and_anc
         let zone = entity(&scene, id);
         assert!(zone.appearance.opacity < 1.0, "{id} is translucent");
         let bound = zone.utilisation.as_ref().expect("zone utilisation");
-        close_to(bound.ratio, report.checks.iter().find(|c| c.id == check).expect("zone check").utilization);
+        close_to(bound.ratio.expect("rated"), report.checks.iter().find(|c| c.id == check).expect("zone check").utilization);
     }
 }
 
@@ -727,7 +810,7 @@ fn close_to(a: f64, b: f64) {
 #[test]
 fn the_design_point_diagrams_exist_validate_and_carry_the_operating_point() {
     let document = semio_s_artifact_norm_en1993_showcase::full_showcase();
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     let all = diagrams(&document, &report, None);
     for id in ["pile-mv:pile-1", "bridge-sn:br-1", "crane-wheel:crane-1", "panel-rho:pp-1", "load-case-n:g-permanent"] {
         let diagram = all.iter().find(|d| d.id == id).unwrap_or_else(|| panic!("missing {id}"));
@@ -748,7 +831,7 @@ fn the_design_point_diagrams_exist_validate_and_carry_the_operating_point() {
 #[test]
 fn every_check_carrying_collection_gets_a_utilisation_ladder() {
     let document = semio_s_artifact_norm_en1993_showcase::full_showcase();
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     let all = diagrams(&document, &report, None);
     let ids: BTreeSet<_> = all.iter().map(|d| d.id.clone()).collect();
     let owners = document.tower_legs.iter().map(|x| x.id.clone()).chain(document.tension_components.iter().map(|x| x.id.clone())).chain(document.storeys.iter().map(|x| x.id.clone())).chain(document.built_up_members.iter().map(|x| x.id.clone()));
@@ -766,7 +849,7 @@ fn every_check_carrying_collection_gets_a_utilisation_ladder() {
 #[test]
 fn every_frame_bar_gets_n_v_and_m_courses_that_validate_and_match_the_statical_moment() {
     let document = En1993Snapshot::frame_portal_showcase();
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     let all = diagrams(&document, &report, None);
     for bar in &document.frame_bars {
         for key in ["n", "v", "m"] {
@@ -819,7 +902,7 @@ fn frame_actions_get_glyphs_with_grips_on_their_load_case_layer_and_per_case_cou
 #[test]
 fn a_tower_leg_gets_its_n_m_interaction_with_the_design_point_from_the_tower_and_member_rows() {
     let document = semio_s_artifact_norm_en1993_showcase::full_showcase();
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     for tower in &document.tower_legs {
         let all = diagrams(&document, &report, Some(&tower.id));
         let diagram = all.iter().find(|d| d.id == format!("tower-nm:{}", tower.id)).expect("tower N-M diagram");
@@ -851,7 +934,7 @@ fn a_member_gets_its_toughness_diagram_with_the_live_design_point() {
     document.sections.iter_mut().filter(|s| s.id == section_id).for_each(|s| s.tf = 0.045);
     document.materials.iter_mut().filter(|m| m.id == material_id).for_each(|m| { m.grade = "S355".into(); m.subgrade = "J2".into(); });
     document.members.iter_mut().filter(|m| m.id == "member-b1").for_each(|m| m.design_temperature = -20.0);
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     let all = diagrams(&document, &report, Some("member-b1"));
     let diagram = all.iter().find(|d| d.id == "toughness:member-b1").expect("toughness diagram");
     assert_eq!(diagram.validate(), Ok(()));
@@ -880,7 +963,7 @@ fn a_tower_leg_with_member_bending_gets_a_n_m_check_and_a_design_point_off_the_a
     let rows: Vec<_> = document.member_actions.iter().filter(|a| a.member_id == tower.member_id).cloned().collect();
     assert!(!rows.is_empty(), "the showcase tower member carries member rows");
     document.member_actions.iter_mut().filter(|a| a.member_id == tower.member_id).for_each(|a| a.action.my = 40_000.0);
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     assert!(report.checks.iter().any(|c| c.id == format!("en1993.3-1.tower.nm.{}", tower.id)));
     let point = checks::tower_design_point(&document, &tower);
     assert!(point.my > 0.0);
@@ -895,6 +978,7 @@ fn tower_document_of_kind(kind: semio_s_artifact_norm_en1993_model::SectionKind,
     let section_id = document.members.iter().find(|m| m.id == tower.member_id).map(|m| m.section_id.clone()).expect("member");
     document.sections.iter_mut().filter(|s| s.id == section_id).for_each(|s| {
         s.kind = kind;
+        s.fabrication = semio_s_artifact_norm_en1993_model::HollowFabrication::HotFinished;
         (s.h, s.b, s.tw, s.tf, s.r, s.area, s.iy, s.iz) = (h, b, t, t, 0.0, area, iy, iz);
         (s.w_el_y, s.w_el_z, s.w_pl_y, s.w_pl_z) = (iy / (h / 2.0), iz / (b / 2.0), 1.3 * iy / (h / 2.0), 1.3 * iz / (b / 2.0));
     });
@@ -905,7 +989,7 @@ fn tower_document_of_kind(kind: semio_s_artifact_norm_en1993_model::SectionKind,
 #[test]
 fn a_circular_hollow_tower_leg_gets_its_n_m_diagram_with_the_hollow_section_resistance() {
     let (document, tower) = tower_document_of_kind(semio_s_artifact_norm_en1993_model::SectionKind::Chs, 0.1683, 0.1683, 0.0063, 3.205e-3, 1.0526e-5, 1.0526e-5);
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     assert!(report.checks.iter().any(|c| c.id == format!("en1993.3-1.tower.nm.{tower}")));
     let all = diagrams(&document, &report, Some(&tower));
     let diagram = all.iter().find(|d| d.id == format!("tower-nm:{tower}")).expect("tower N-M diagram");
@@ -917,7 +1001,7 @@ fn a_circular_hollow_tower_leg_gets_its_n_m_diagram_with_the_hollow_section_resi
 #[test]
 fn an_angle_tower_leg_gets_its_n_m_diagram_on_the_principal_axes() {
     let (document, tower) = tower_document_of_kind(semio_s_artifact_norm_en1993_model::SectionKind::Angle, 0.1, 0.1, 0.01, 1.9e-3, 2.8658e-6, 7.3425e-7);
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     assert!(report.checks.iter().any(|c| c.id == format!("en1993.3-1.tower.nm.{tower}")));
     let all = diagrams(&document, &report, Some(&tower));
     let diagram = all.iter().find(|d| d.id == format!("tower-nm:{tower}")).expect("tower N-M diagram");
@@ -1060,4 +1144,311 @@ fn the_basis_badge_follows_the_document_annex_in_the_scene_and_every_diagram() {
         let (scene, report) = scene_of(&document, &[]);
         (scene, diagrams(&document, &report, None))
     });
+}
+
+fn row(id: &str, status: norm::CheckStatus, utilization: f64, report: &CheckReport) -> norm::CheckResult {
+    let mut check = report.checks[0].clone();
+    (check.id, check.status, check.utilization) = (id.to_string(), status, utilization);
+    check
+}
+
+/// 🚦️ A failure, a warning and an unverified basis govern over a pass with a larger utilisation, and no drawing governed by them is toned as a pass.
+#[test]
+fn the_governing_check_is_ranked_by_its_status_before_its_utilisation() {
+    use norm::CheckStatus::{Fail, Pass, UnverifiedBasis, Warning};
+    let mut report = report_of(&compliant());
+    report.checks.retain(|check| !check.subject.entity_id.is_empty());
+    let subject = report.checks[0].subject.entity_id.clone();
+    for (status, tone) in [(Fail, scene::Tone::Error), (Warning, scene::Tone::Warning), (UnverifiedBasis, scene::Tone::Warning)] {
+        report.checks = vec![row("x.pass", Pass, 0.7, &report), row("x.open", status, 0.2, &report)];
+        let governing = projection_kit::worst_of_subject(&report, &subject, &["x."]).expect("governing check");
+        assert_eq!(governing.id, "x.open");
+        assert_eq!(kit::governed_tone(Some(governing), 0.1), tone);
+    }
+    let pass = row("x.pass", Pass, 0.2, &report);
+    assert_eq!(kit::governed_tone(Some(&pass), 0.1), scene::Tone::Info);
+    assert_eq!(kit::governed_tone(Some(&pass), 1.5), scene::Tone::Info, "the status decides, not a drawn ratio");
+    let failed = row("x.fail", Fail, 1.4, &report);
+    assert_eq!((kit::sample_tone(Some(&failed), 0.3), kit::sample_tone(Some(&failed), 1.4)), (scene::Tone::Warning, scene::Tone::Error));
+    assert_eq!((kit::governed_tone(None, 0.3), kit::sample_tone(None, 1.4)), (scene::Tone::Neutral, scene::Tone::Neutral));
+}
+
+type Edit = (String, String, serde_json::Value);
+
+/// 🧮️ The full showcase with the rows of each of its units, so an edit evaluates only the units that read the edited field, as the editor does.
+struct Edited {
+    tree: serde_json::Value,
+    rows: std::collections::BTreeMap<String, Vec<norm::CheckResult>>,
+}
+
+impl Edited {
+    fn new() -> Self {
+        let document = semio_s_artifact_norm_en1993_showcase::full_showcase();
+        let units = <checks::En1993Units as norm::incremental_evaluation::UnitSource>::units(&document);
+        Self { tree: serde_json::to_value(&document).expect("showcase"), rows: units.iter().map(|unit| (format!("{:?}", unit.id), unit.execute(&document))).collect() }
+    }
+
+    /// ✏️ The showcase with the value of every edit in its field of every row of its collection, and the report on it.
+    fn with(&self, edits: &[Edit]) -> (En1993Snapshot, CheckReport) {
+        let mut tree = self.tree.clone();
+        let mut paths = Vec::new();
+        for (collection, field, value) in edits {
+            for (index, row) in tree[collection.as_str()].as_array_mut().expect("rows").iter_mut().enumerate() {
+                row[field.as_str()] = value.clone();
+                paths.push(format!("{collection}.{index}.{field}"));
+            }
+        }
+        let document: En1993Snapshot = serde_json::from_value(tree).expect("document");
+        let mut report = CheckReport::default();
+        for unit in <checks::En1993Units as norm::incremental_evaluation::UnitSource>::units(&document) {
+            let known = self.rows.get(&format!("{:?}", unit.id)).filter(|_| !paths.iter().any(|path| unit.reads.covers(path)));
+            report.extend(known.cloned().unwrap_or_else(|| unit.execute(&document)));
+        }
+        let report = norm::incremental_evaluation::owned::<checks::En1993Units>(&document, report);
+        (document, report)
+    }
+}
+
+/// ♻️ The report from the kept rows is the full evaluation of the edited document.
+#[test]
+fn an_edit_that_keeps_unread_rows_gives_the_full_report() {
+    let base = Edited::new();
+    for (collection, field, value) in [("siloShells", "ringSpacing", 0.02), ("members", "length", 7.0), ("frameNodes", "x", 3.0)] {
+        let (document, report) = base.with(&[(collection.into(), field.into(), value.into())]);
+        assert_eq!(report, report_of(&document), "{collection}.{field}");
+    }
+}
+
+fn vertices_of(scene: &StructuralScene) -> usize {
+    use scene::tessellation::{Lod, Tessellate, Tolerance};
+    scene.entities.iter().map(|e| e.geometry.mesh(Tolerance::default(), Lod::Lod2).positions.len()).sum()
+}
+
+/// 🧊️ What a browser tab can hold: the shipped documents stay below 60,000 vertices; the showcase with the lengths, spacings and counts that decide how many pieces are drawn at their extremes, stays below 200,000 vertices one by one and 600,000 all together (about 20 MB of positions, normals and indices).
+#[test]
+fn every_shipped_and_extreme_document_stays_below_the_vertex_budget() {
+    let base = Edited::new();
+    let edits: Vec<Edit> = serde_json::from_str(include_str!("../🧫️fixtures/🧊️extremes/🔣️.json")).expect("extremes");
+    let single = edits.iter().map(|edit| (format!("{}.{} = {}", edit.0, edit.1, edit.2), base.with(std::slice::from_ref(edit))));
+    let shipped = [("new", En1993Snapshot::default()), ("portal", En1993Snapshot::frame_portal_showcase()), ("frame cases", En1993Snapshot::frame_cases_showcase()), ("special parts", En1993Snapshot::special_parts_showcase())];
+    let shipped = shipped.into_iter().map(|(name, document)| (name.to_owned(), (document.clone(), report_of(&document))));
+    let mut over = Vec::new();
+    for (name, (document, report)) in shipped.chain([("full showcase".to_owned(), base.with(&[])), ("all extremes".to_owned(), base.with(&edits))]).chain(single) {
+        let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision() });
+        let (vertices, entities) = (vertices_of(&scene), scene.entities.len());
+        assert!(vertices > 0, "{name} is drawn");
+        let (most_vertices, most_entities) = if name == "all extremes" { (600_000, 5_000) } else if name.contains(" = ") { (200_000, 1_200) } else { (60_000, 400) };
+        if vertices > most_vertices || entities > most_entities {
+            over.push(format!("{name}: {vertices} vertices, {entities} entities"));
+        }
+    }
+    assert_eq!(over, Vec::<String>::new());
+}
+
+/// 🧨️ The edits of the full showcase that crash the checks, the scene, the diagrams or the handles, take longer than `budget` or give a utilisation that is negative or not finite, which would count as met; an edit writes one value into its field of every row of its collection.
+fn broken_by(edits: &[Edit], budget: std::time::Duration) -> Vec<String> {
+    let base = &Edited::new();
+    let fails = &|edit: &Edit| {
+        let (collection, field, value) = edit;
+        let started = std::time::Instant::now();
+        let survived = std::panic::catch_unwind(|| {
+            let (document, report) = base.with(std::slice::from_ref(edit));
+            let senseless: Vec<String> = report.checks.iter().filter(|check| !(check.utilization >= 0.0 && check.utilization.is_finite())).map(|check| format!("{} {}", check.id, check.utilization)).collect();
+            let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision() });
+            let selection: Vec<scene::EntityRef> = scene.entities.iter().map(|e| e.entity.clone()).collect();
+            let drawn = (diagrams(&document, &report, None).len(), handles(&document, &[], &selection).len());
+            assert!(drawn.0 > 0, "{drawn:?}");
+            senseless
+        });
+        let took = started.elapsed();
+        let fault = match survived {
+            Err(_) => "crash".to_owned(),
+            Ok(senseless) if !senseless.is_empty() => format!("senseless utilisation {senseless:?}"),
+            Ok(_) if took > budget => "too slow".to_owned(),
+            Ok(_) => return None,
+        };
+        Some(format!("{collection}.{field} = {value}: {fault} after {took:?}"))
+    };
+    let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
+    std::thread::scope(|scope| {
+        let runs: Vec<_> = edits.chunks(edits.len().div_ceil(workers).max(1)).map(|part| scope.spawn(move || part.iter().filter_map(fails).collect::<Vec<_>>())).collect();
+        runs.into_iter().flat_map(|run| run.join().expect("worker")).collect()
+    })
+}
+
+/// 🗂️ One entry per field of a row collection of the document: collection, field and schema.
+fn row_fields() -> Vec<Edit> {
+    let schema: serde_json::Value = serde_json::from_str(include_str!("../../../🧬️schema/📸️snapshot/🔣️.json")).expect("schema");
+    let mut fields = Vec::new();
+    for (collection, property) in schema["properties"].as_object().expect("collections") {
+        let Some(row) = property["items"]["$ref"].as_str().and_then(|reference| reference.rsplit('/').next()) else { continue };
+        fields.extend(schema["$defs"][row]["properties"].as_object().expect("fields").iter().map(|(field, shape)| (collection.clone(), field.clone(), shape.clone())));
+    }
+    fields
+}
+
+const EDIT_BUDGET: std::time::Duration = std::time::Duration::from_secs(60);
+
+#[test]
+fn a_zero_negative_or_huge_length_never_crashes_the_checks_or_the_scene() {
+    let lengths = row_fields().into_iter().filter(|(_, _, shape)| shape["type"] == "number" && shape["x-semio-ui"]["unit"] == "m");
+    let edits: Vec<_> = lengths.flat_map(|(collection, field, _)| [0.0, -1.0, 1.0e6].map(|value| (collection.clone(), field.clone(), value.into()))).collect();
+    assert!(edits.len() > 500, "{} edits", edits.len());
+    assert_eq!(broken_by(&edits, EDIT_BUDGET), Vec::<String>::new());
+}
+
+#[test]
+fn every_count_and_duration_is_evaluated_and_drawn_within_the_time_budget() {
+    let mut edits = Vec::new();
+    for (collection, field, shape) in row_fields() {
+        if shape["type"] == "integer" {
+            let most = shape["maximum"].as_u64().expect("maximum");
+            edits.extend([0, 1, 1_000_000_000, most].map(|value| (collection.clone(), field.clone(), value.min(most).into())));
+        } else if shape["x-semio-ui"]["unit"] == "a" || shape["x-semio-ui"]["unit"] == "Hz" {
+            edits.extend([0.0, 1.0, 1.0e9, f64::MAX].map(|value| (collection.clone(), field.clone(), value.into())));
+        }
+    }
+    assert!(edits.len() >= 100, "{} edits", edits.len());
+    assert_eq!(broken_by(&edits, EDIT_BUDGET), Vec::<String>::new());
+}
+
+#[test]
+fn a_drawing_that_leaves_pieces_out_says_how_many() {
+    let base = serde_json::to_value(semio_s_artifact_norm_en1993_showcase::full_showcase()).expect("showcase");
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../🧫️fixtures/✂️left-out/🔣️.json")).expect("cases");
+    assert!(cases.len() >= 18, "{} cases", cases.len());
+    for case in &cases {
+        let text = |key: &str| case[key].as_str().expect("text");
+        let mut tree = base.clone();
+        let row = tree[text("collection")].as_array_mut().expect("rows").iter_mut().find(|row| row["id"] == case["id"]).expect("row");
+        row[text("field")] = case["value"].clone();
+        case["also"].as_object().into_iter().flatten().for_each(|(field, value)| row[field.as_str()] = value.clone());
+        let document: En1993Snapshot = serde_json::from_value(tree).expect("document");
+        let (scene, _) = scene_of(&document, &[]);
+        if let Some(prefix) = case["piecePrefix"].as_str() {
+            let drawn = scene.entities.iter().filter(|e| e.entity.id.strip_prefix(prefix).is_some_and(|rest| rest.parse::<usize>().is_ok())).count();
+            assert_eq!(Some(drawn as u64), case["drawn"].as_u64(), "{case}");
+        }
+        let detail = &entity(&scene, text("saidBy")).accessible_detail;
+        for (said, sentence, mark) in [(&detail.en, text("en"), "; only "), (&detail.de, text("de"), "; nur ")] {
+            assert_eq!(said.contains(mark), !sentence.is_empty(), "{case}: {said}");
+            assert!(said.contains(sentence), "{case}: {said}");
+        }
+    }
+}
+
+#[test]
+fn the_fire_drawings_show_the_temperatures_the_check_uses() {
+    let base = serde_json::to_value(semio_s_artifact_norm_en1993_showcase::full_showcase()).expect("showcase");
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../🧫️fixtures/🔥️fire-display/🔣️.json")).expect("cases");
+    assert!(cases.len() >= 6, "{} cases", cases.len());
+    for case in &cases {
+        let number = |key: &str| case[key].as_f64().expect("number");
+        let mut tree = base.clone();
+        let fire = tree["fireExposures"].as_array_mut().expect("rows").iter_mut().find(|row| row["id"] == "fire-1").expect("row");
+        for key in ["designTemperature", "protectionThickness", "rating", "mu0"] {
+            fire[key] = case[key].clone();
+        }
+        if case["class4"] == true {
+            for section in tree["sections"].as_array_mut().expect("rows").iter_mut().filter(|row| row["id"] == "sec-heb240") {
+                for key in ["tw", "tf", "r"] {
+                    section[key] = serde_json::json!(0.005);
+                }
+            }
+        }
+        let document: En1993Snapshot = serde_json::from_value(tree).expect("document");
+        let (scene, report) = scene_of(&document, &[]);
+        let check = report.checks.iter().find(|c| c.id == "en1993.1-2.theta.fire-1").expect("critical temperature check");
+        let [critical, steel] = [check.computed, check.limit].map(|q| norm::UnitId::Celsius.from_si(q.value));
+        let same = |shown: f64, expected: f64| (shown - expected).abs() < 1e-9;
+        assert!((steel - number("steelTemperature")).abs() < 0.5 && (critical - number("criticalTemperature")).abs() < 0.5, "{case}: {steel} °C against {critical} °C");
+        let drawn = diagrams(&document, &report, Some("fire-1"));
+        let diagram = |id: &str| drawn.iter().find(|d| d.id == format!("{id}:fire-1")).unwrap_or_else(|| panic!("{case}: {id}"));
+        let marker = |id: &str, marker: &str| diagram(id).markers.iter().find(|m| m.id == marker).unwrap_or_else(|| panic!("{case}: {marker}")).at.clone();
+        assert!(same(marker("fire", "steel-at-rating").y, steel), "{case}");
+        let shown = diagram("fire").markers.iter().find(|m| m.id == "steel-at-rating").and_then(|m| m.utilisation).expect("utilisation");
+        assert!(same(shown, steel / critical) && same(shown.max(if check.status == norm::CheckStatus::Fail { 1.0 } else { 0.0 }), check.utilization), "{case}: {shown} against {}", check.utilization);
+        assert!(same(marker("fire-k", "ky-at-end").x, steel.clamp(20.0, 1200.0)), "{case}");
+        assert!(same(marker("fire-utilisation", "utilisation-at-rating").y, (number("mu0") / checks::part_1_2::k_y_theta(steel).max(1e-3)).min(2.0)), "{case}");
+        for id in ["fire", "fire-k"] {
+            let limits: Vec<f64> = diagram(id).series.iter().filter_map(|series| match series { scene::Series::Limit { id, value, .. } if id == "theta-cr" => Some(*value), _ => None }).collect();
+            assert!(limits.len() == 1 && same(limits[0], critical), "{case}: {id}: {limits:?}");
+        }
+        if let Some(curve) = drawn.iter().find(|d| d.id == "fire-ltb:fire-1") {
+            assert!(same(curve.markers[0].at.x, steel.clamp(20.0, 1000.0)), "{case}");
+        }
+        let scene::Geometry::Load(scene::LoadGlyph::Thermal { delta_t, .. }) = &entity(&scene, "fire-1").geometry else { panic!("{case}: thermal glyph") };
+        assert!((delta_t.value - (steel - 20.0).max(0.0)).abs() < 1e-9, "{case}: {}", delta_t.value);
+        if case["class4"] == true {
+            let protection = report.checks.iter().find(|c| c.id == "en1993.1-2.prot.fire-1").expect("protection check");
+            assert_eq!(protection.status, norm::CheckStatus::Fail, "{case}: the protection is sized for the class 4 temperature");
+            assert!(check.remedies.iter().all(|remedy| !remedy.target.path.ends_with(".mu0")), "{case}: a lower load level does not help a class 4 section");
+        }
+    }
+}
+
+/// 🎬️ The new document, every showcase, the stored examples and a document without any row are drawn by the live scene itself: it carries no refusal note and as many entities as the plain projection.
+#[test]
+fn no_shipped_document_is_drawn_with_a_refusal_note() {
+    let stored = |text: &str| serde_json::from_str::<En1993Snapshot>(text).expect("stored example");
+    let mut emptied = serde_json::to_value(En1993Snapshot::default()).expect("new document");
+    emptied.as_object_mut().expect("document").values_mut().filter_map(serde_json::Value::as_array_mut).for_each(Vec::clear);
+    let documents = [
+        ("new", En1993Snapshot::default()),
+        ("overloaded", overloaded()),
+        ("frame cases", En1993Snapshot::frame_cases_showcase()),
+        ("frame portal", En1993Snapshot::frame_portal_showcase()),
+        ("annexes", En1993Snapshot::annex_showcase()),
+        ("special parts", En1993Snapshot::special_parts_showcase()),
+        ("full showcase", semio_s_artifact_norm_en1993_showcase::full_showcase()),
+        ("heb240-compliant", stored(include_str!("../../../🖼️assets/✅️heb240-compliant/snapshot.json"))),
+        ("high-strength-connection", stored(include_str!("../../../🖼️assets/🔩️high-strength-connection/snapshot.json"))),
+        ("emptied", serde_json::from_value(emptied).expect("emptied document")),
+    ];
+    for (name, document) in documents {
+        let (plain, report) = scene_of(&document, &projection_kit::placements_of(&document));
+        let live = live_scene_of(&document, &report);
+        assert!(live.annotations.iter().all(|note| note.id() != scene::projection::refusal::REFUSAL_NOTE_ID), "{name}: {}", live.description.en);
+        assert_eq!(live.entities.len(), plain.entities.len(), "{name}");
+    }
+}
+
+/// 🌍️ The edits of the web check list (`web-check-en1993.md`) on the stored HEB 240 example: the rows with their numbers and verdicts before and after, the parts that appear, vanish or change their shape in the live scene, and the parts that keep it.
+#[test]
+fn the_edits_of_the_web_page_give_the_stated_numbers() {
+    let stored: serde_json::Value = serde_json::from_str(include_str!("../../../🖼️assets/✅️heb240-compliant/snapshot.json")).expect("example");
+    let seen = |tree: &serde_json::Value| {
+        let document: En1993Snapshot = serde_json::from_value(tree.clone()).expect("document");
+        let report = report_of(&document);
+        (live_scene_of(&document, &report), report)
+    };
+    let (scene, report) = seen(&stored);
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../🧫️fixtures/🌍️web-edits/🔣️.json")).expect("edits");
+    assert_eq!(cases.len(), 3);
+    for case in &cases {
+        let edit = &case["edit"];
+        let mut tree = stored.clone();
+        let field = &mut tree[edit["collection"].as_str().expect("collection")][0][edit["field"].as_str().expect("field")];
+        match edit["leaf"].as_str() {
+            Some(leaf) => field[leaf] = edit["value"].clone(),
+            None => *field = edit["value"].clone(),
+        }
+        let (after_scene, after_report) = seen(&tree);
+        for row in case["rows"].as_array().expect("rows") {
+            for (report, number, status) in [(&report, &row[1], &row[2]), (&after_report, &row[3], &row[4])] {
+                let check = report.checks.iter().find(|check| Some(check.id.as_str()) == row[0].as_str()).unwrap_or_else(|| panic!("{edit}: no row {row}"));
+                assert!((check.utilization - number.as_f64().expect("number")).abs() < 6e-5, "{edit}: {row} gives {}", check.utilization);
+                assert_eq!(Some(format!("{:?}", check.status).as_str()), status.as_str(), "{edit}: {row}");
+            }
+        }
+        let ids = |key: &str| case[key].as_array().expect("ids").iter().map(|id| id.as_str().expect("id").to_owned()).collect::<BTreeSet<String>>();
+        let drawn = |scene: &StructuralScene| scene.entities.iter().map(|part| part.entity.id.clone()).collect::<BTreeSet<String>>();
+        let (before, after) = (drawn(&scene), drawn(&after_scene));
+        assert_eq!((after.difference(&before).cloned().collect::<BTreeSet<_>>(), before.difference(&after).cloned().collect::<BTreeSet<_>>()), (ids("added"), ids("removed")), "{edit}");
+        for (key, changes) in [("reshaped", true), ("still", false)] {
+            for id in ids(key) {
+                assert_eq!(canonical_json(&entity(&scene, &id).geometry) != canonical_json(&entity(&after_scene, &id).geometry), changes, "{edit}: {id}");
+            }
+        }
+    }
 }

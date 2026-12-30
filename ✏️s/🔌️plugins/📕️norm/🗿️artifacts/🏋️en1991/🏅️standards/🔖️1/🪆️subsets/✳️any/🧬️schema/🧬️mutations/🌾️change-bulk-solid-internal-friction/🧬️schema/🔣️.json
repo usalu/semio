@@ -31,6 +31,7 @@
     },
     "newInternalFriction": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Angle of internal friction φ_i",

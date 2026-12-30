@@ -1,0 +1,172 @@
+{
+  "cases": [
+    {
+      "name": "soft clips finite stock",
+      "exact": false,
+      "quantum": {
+        "capacity": 100,
+        "release": 90,
+        "work": 50
+      },
+      "fresh": {
+        "capacity": 30,
+        "release": 40,
+        "work": 27
+      },
+      "held": {
+        "capacity": 5,
+        "release": 0,
+        "work": 3
+      },
+      "overhead": 10,
+      "floor": {
+        "capacity": 20,
+        "release": 35,
+        "work": 1
+      },
+      "expected": {
+        "capacity": 35,
+        "release": 40,
+        "work": 20
+      }
+    },
+    {
+      "name": "soft ample stock",
+      "exact": false,
+      "quantum": {
+        "capacity": 10,
+        "release": 12,
+        "work": 15
+      },
+      "fresh": {
+        "capacity": 30,
+        "release": 30,
+        "work": 50
+      },
+      "held": {
+        "capacity": 0,
+        "release": 0,
+        "work": 0
+      },
+      "overhead": 10,
+      "floor": {
+        "capacity": 4,
+        "release": 5,
+        "work": 1
+      },
+      "expected": {
+        "capacity": 10,
+        "release": 12,
+        "work": 15
+      }
+    },
+    {
+      "name": "soft capacity below floor waits",
+      "exact": false,
+      "quantum": {
+        "capacity": 100,
+        "release": 90,
+        "work": 50
+      },
+      "fresh": {
+        "capacity": 10,
+        "release": 40,
+        "work": 27
+      },
+      "held": {
+        "capacity": 5,
+        "release": 0,
+        "work": 3
+      },
+      "overhead": 10,
+      "floor": {
+        "capacity": 20,
+        "release": 35,
+        "work": 1
+      },
+      "expected": null
+    },
+    {
+      "name": "soft work below floor waits",
+      "exact": false,
+      "quantum": {
+        "capacity": 100,
+        "release": 90,
+        "work": 50
+      },
+      "fresh": {
+        "capacity": 30,
+        "release": 40,
+        "work": 9
+      },
+      "held": {
+        "capacity": 5,
+        "release": 0,
+        "work": 0
+      },
+      "overhead": 10,
+      "floor": {
+        "capacity": 20,
+        "release": 35,
+        "work": 1
+      },
+      "expected": null
+    },
+    {
+      "name": "exact insufficient waits",
+      "exact": true,
+      "quantum": {
+        "capacity": 100,
+        "release": 90,
+        "work": 50
+      },
+      "fresh": {
+        "capacity": 30,
+        "release": 40,
+        "work": 27
+      },
+      "held": {
+        "capacity": 5,
+        "release": 0,
+        "work": 3
+      },
+      "overhead": 10,
+      "floor": {
+        "capacity": 20,
+        "release": 35,
+        "work": 1
+      },
+      "expected": null
+    },
+    {
+      "name": "exact fully funded remains exact",
+      "exact": true,
+      "quantum": {
+        "capacity": 100,
+        "release": 90,
+        "work": 50
+      },
+      "fresh": {
+        "capacity": 100,
+        "release": 90,
+        "work": 60
+      },
+      "held": {
+        "capacity": 0,
+        "release": 0,
+        "work": 0
+      },
+      "overhead": 10,
+      "floor": {
+        "capacity": 20,
+        "release": 35,
+        "work": 1
+      },
+      "expected": {
+        "capacity": 100,
+        "release": 90,
+        "work": 50
+      }
+    }
+  ]
+}

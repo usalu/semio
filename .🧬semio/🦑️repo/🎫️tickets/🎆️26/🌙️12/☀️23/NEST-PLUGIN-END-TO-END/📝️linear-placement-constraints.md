@@ -1,0 +1,9 @@
+# Linear placement constraints
+
+Linear elements carry an optional pinned arc midpoint. The engine reserves all fixed intervals before incrementally placing the remaining elements, checks that each fixed element fits a single straight run, and rejects duplicate, overlapping or invalid pins atomically. Free placement uses the ordered pin intervals to avoid scanning them all for every candidate.
+
+The 2D JSON schema, snapshot validation and SQLite projection preserve the authored midpoint. The editor supports pin and unpin actions, the pin tool, keyboard nudges and single-element pointer repositioning. A transient drag solves a preview; release emits one rules mutation when valid. A dropped position is a fixed constraint. A dashed segment indicates a pinned copy. Editing the element list preserves pins for unchanged identities.
+
+The neutral fixture `⚙️engine/📏️linear/🧪️tests/🧫️fixtures/📌️pins.json` describes the reserved interval and expected placements. SQLite independently accepted the complete DDL and matched the fixture calculation. The direct stable Rust compiler compiled the actual engine through `linear-pins-smoke.rs`; placement, collision and bend rejection passed. The compiler parser accepted all ten touched Rust sources. Engine, inference, relational round-trip and editor tests have been added. The repository Cargo test was cancelled after more than five minutes queued at the machine capacity gate, so the complete native crate and interactive UI have not been verified. The smoke executable was removed; the shared generated directory contained other workers' output and was retained.
+
+The preview currently solves synchronously when the pointer changes; large problems have not been profiled for interaction latency. Dragging a single element is supported; group repositioning is not implemented.

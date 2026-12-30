@@ -1,3 +1,4 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 import { expect, test } from "bun:test";
 import { chromium } from "playwright";
 import { readFile } from "node:fs/promises";
@@ -16,11 +17,13 @@ test("the browser opens native IFC4 and IFC2x3 hierarchies and updates renamed o
     await page.goto(origin);
     await page.locator("#language").selectOption("en");
     await page.locator("#editor").waitFor();
-    for (const fixture of vectors.cases) {
+    for (const [index, fixture] of vectors.cases.entries()) {
       const source = await readFile(fixture.fixture, "utf8");
       const tail = source.lastIndexOf("ENDSEC;");
       const text = source.slice(0, tail) + fixture.additions.map(line => line + "\n").join("") + source.slice(tail);
-      await page.locator("#file").setInputFiles({ name: fixture.edition + ".ifc", mimeType: "application/x-ifc", buffer: Buffer.from(text) });
+      const filename = fixture.edition + ".ifc";
+      await page.locator("#file").setInputFiles({ name: filename, mimeType: "application/x-ifc", buffer: Buffer.from(text) });
+      await awaitIfcBrowserOpen(page,filename,index>0);
       await page.locator("#spatial-open").click({ timeout: 5000 });
       const beforeLeaf = fixture.parents.slice(0, 2);
       for (const [id] of beforeLeaf) await page.locator(`[data-spatial-open="${id}"]`).click();

@@ -1,0 +1,7 @@
+# Combined held receive exclusions
+
+The private receive exclusion inventory contains 1,375 exact paths: the 1,021 previously protected paths plus all 309 stable preserved working paths and all 45 unresolved capture paths from the remaining held-delete observation. The additions were canonical and unique, with no exact or case-folded collision against the prior inventory. A collision, noncanonical addition, changed pinned input, inconsistent summary, or unexpected status prevents creation. The original inputs remain intact.
+
+The create-only mode-0600 output is `/Users/ueli/.local/share/semio/replica-recovery/protected-receive-paths-1375.json`, SHA-256 `5e31ee2851d21e442cb3f653c45dec5735a541523c056085f2756e38ba12c25e`. Creation run `20261227T103141833Z-3654-yl0aqw`; independent Node byte digest, count and permission check `20261227T103156117Z-5041-vhovrt`; independent set-union check `20261227T103208538Z-6115-7azq2g`.
+
+The prior inventory is pinned to `80524156eaf67efdac7079e3a7056fbed527e5af4a553a964605ace5d8e26b15`; the newer custody manifest to `404be404228b8d967348e48c95c0b08282f49422ab494c7d46da0a0ffb796fb8`; and its summary to `f8f8c32e2f4063217baf96f9aeea311ca4e569bccf51ce133f4a8b4e54630400`. The creation input is `held-combined-exclusions.py`. The list expresses deferral only: it is not an accepted cut, authorization to apply other paths, or a substitute for private, engine and ambiguous-path denial in the receive preflight.

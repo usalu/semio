@@ -1,0 +1,3 @@
+# Descriptor startup capacity at 11:25
+
+Owner 20261227T111230631Z-13193-cwoq6w admitted source and planned 4 compiler cores with a minimum 2 to start. It continued to emit shared semio.compiler.host-capacity/v1 activity at 444 seconds (20261227T112515193Z-46819-xvuvy8, 20261227T112548437Z-48270-nhdrh3). Capacity status 20261227T112508722Z-46576-m6a4s4 reported 131 MB headroom over the 2457 MB floor and empty ordinary queue and waiters. This is a point-in-time indication of contention; it neither proves deadlock nor identifies the exact internal wait. No official smaller startup grant for this live owner was established. No build, policy change, signal, or environment alteration was made.

@@ -1,0 +1,83 @@
+{
+ "outputs": [
+  {
+   "name": "a missing export",
+   "output": "bun test v1.4.2\n\nx.test.ts:\n\n# Unhandled error between tests\n-------------------------------\nSyntaxError: Export named 'nope' not found in module '/w/b.ts'.\n-------------------------------\n\n\n 0 pass\n 1 fail\n 1 error\n",
+   "red": [
+    "(the file does not load)"
+   ],
+   "says": "Export named 'nope'"
+  },
+  {
+   "name": "a missing module",
+   "output": "\ny.test.ts:\n\n# Unhandled error between tests\n-------------------------------\nerror: Cannot find module './gone.ts' from '/w/y.test.ts'\n-------------------------------\n\n\n 0 pass\n 1 fail\n 1 error\n",
+   "red": [
+    "(the file does not load)"
+   ],
+   "says": "Cannot find module"
+  },
+  {
+   "name": "an error after some tests passed",
+   "output": "(pass) one [1ms]\n\n# Unhandled error between tests\n-------------------------------\nerror: late\n-------------------------------\n\n 1 pass\n 1 fail\n 1 error\n",
+   "red": [
+    "(an error outside every test)"
+   ],
+   "says": "late"
+  },
+  {
+   "name": "a failing test and a loose error",
+   "output": "error: expect(1).toBe(2)\n(fail) two [1ms]\n\n# Unhandled error between tests\n-------------------------------\nerror: late\n-------------------------------\n\n 3 pass\n 2 fail\n 1 error\n",
+   "red": [
+    "(an error outside every test)",
+    "two"
+   ],
+   "says": "late"
+  },
+  {
+   "name": "only a failing test",
+   "output": "error: expect(1).toBe(2)\n(fail) two [1ms]\n\n 3 pass\n 1 fail\n",
+   "red": [
+    "two"
+   ],
+   "says": null
+  },
+  {
+   "name": "all green",
+   "output": "(pass) one [1ms]\n\n 1 pass\n 0 fail\n",
+   "red": [],
+   "says": null
+  }
+ ],
+ "answers": [
+  {
+   "asked": "a/🧪️tests/🟦️.ts",
+   "answered": "a/🧪️tests/🟦️.ts",
+   "about": true
+  },
+  {
+   "asked": "a/🧪️tests/🟦️.ts",
+   "answered": "a/🧪️tests/b.ts",
+   "about": false
+  },
+  {
+   "asked": "a/🧪️tests/🟦️.ts",
+   "answered": "b/🧪️tests/🟦️.ts",
+   "about": false
+  },
+  {
+   "asked": "a/🧪️tests/🥚️case/🟦️.ts",
+   "answered": "a/🧪️tests/🥚️case/🥒️.feature",
+   "about": true
+  },
+  {
+   "asked": "a/🧪️tests/🥚️case/🟦️.ts",
+   "answered": "a/🧪️tests/🍳️other/🥒️.feature",
+   "about": false
+  },
+  {
+   "asked": "a/src/case/🟦️.ts",
+   "answered": "a/src/case/🥒️.feature",
+   "about": false
+  }
+ ]
+}

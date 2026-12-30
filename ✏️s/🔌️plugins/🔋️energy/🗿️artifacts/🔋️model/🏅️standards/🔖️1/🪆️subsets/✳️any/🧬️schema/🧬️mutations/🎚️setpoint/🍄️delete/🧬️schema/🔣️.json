@@ -84,6 +84,13 @@
         "message": "A live original source references this setpoint manager."
       }
     },
-    "restriction": "none"
+    "restriction": {
+      "kind": "references",
+      "row": "StateAirSystemDesign",
+      "branch": "systems",
+      "collection": "air_system_designs",
+      "field": "setpoint_manager_id",
+      "storage": "direct"
+    }
   }
 }

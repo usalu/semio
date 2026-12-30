@@ -1,0 +1,108 @@
+[
+  {
+    "name": "unclipped",
+    "mask": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "clips": [],
+    "expected": true
+  },
+  {
+    "name": "empty",
+    "mask": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "clips": [],
+    "expected": false
+  },
+  {
+    "name": "disjoint clip",
+    "mask": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "clips": [
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "expected": false
+  },
+  {
+    "name": "partial pixel",
+    "mask": [
+      0,
+      0.2,
+      0,
+      0
+    ],
+    "clips": [
+      [
+        0,
+        0.1,
+        0,
+        0
+      ]
+    ],
+    "expected": true
+  },
+  {
+    "name": "multiple clips disagree",
+    "mask": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "clips": [
+      [
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0
+      ]
+    ],
+    "expected": false
+  },
+  {
+    "name": "multiple clips overlap",
+    "mask": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "clips": [
+      [
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0
+      ]
+    ],
+    "expected": true
+  }
+]

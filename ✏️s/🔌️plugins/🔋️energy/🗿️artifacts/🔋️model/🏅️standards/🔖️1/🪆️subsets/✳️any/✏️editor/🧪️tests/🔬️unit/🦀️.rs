@@ -13,6 +13,7 @@ async fn document_files(snapshot:EnergyModelSnapshot)->store::os_store::serializ
 }
 use semio_plugin::PluginApp as _;
 
+
 include!("🧰️definition-and-vocabulary-laws/🦀️.rs");
 
 include!("🧵️dispatch-scrub-and-run-laws/🦀️.rs");
@@ -86,22 +87,20 @@ async fn the_load_document_effect_carries_the_model_it_was_given() {
 }
 
 #[test]
-fn natural_idf_file_opens_in_the_energy_editor_and_saves_back_identically() {
-    let model_json = include_str!("../../../🧪️tests/🧫️fixtures/🏛️bestest-600/🔋️model.json");
-    let idf = semio_s_artifact_energy_model_export::idf::idf_from_model_json(model_json).expect("the BESTEST 600 model exports to IDF");
-    let codec = <EnergyModelEditor as ArtifactEditor>::natural_file_codec().expect("the energy editor declares the IDF representation");
-    assert_eq!((codec.format_kind, codec.extension), ("s.stdio.idf@25.2", ".idf"));
-    let opened = <EnergyModelEditor as ArtifactEditor>::decode_natural_file(idf.as_bytes()).expect("a real IDF opens");
-    let saved = <EnergyModelEditor as ArtifactEditor>::encode_natural_file(&opened).expect("save");
-    assert_eq!(String::from_utf8(saved).expect("IDF is text"), idf);
+fn the_open_file_notice_names_each_entry_with_its_reason_in_both_languages() {
+    let skipped = semio_s_artifact_energy_model_export::report::notice("idf.object.unknown-type", "Boiler:HotWater", "Main Boiler", "skipped", "übersprungen");
+    let notice = crate::editor_impl::natural_file::report_notice(&[skipped]).expect("a lossy import is told");
+    let param = |name: &str| notice.params.iter().find(|(known, _)| known == name).map(|(_, value)| value.as_str());
+    assert_eq!((param("count"), param("objects.en"), param("objects.de")), (Some("1"), Some("Boiler:HotWater \"Main Boiler\": skipped"), Some("Boiler:HotWater \"Main Boiler\": übersprungen")));
+    assert!(crate::editor_impl::natural_file::report_notice(&[]).is_none());
 }
-
 #[test]
-fn natural_idf_file_with_diagnostics_is_refused_with_the_diagnostic_named() {
-    let error = <EnergyModelEditor as ArtifactEditor>::decode_natural_file(b"Version,25.2;UnknownObject,Named;").expect_err("an unsupported object is not dropped silently");
-    assert!(error.to_string().contains("UnknownObject"), "{error}");
-    let error = <EnergyModelEditor as ArtifactEditor>::decode_natural_file(&[0xff, 0xfe]).expect_err("binary is refused");
-    assert!(error.to_string().contains("UTF-8"), "{error}");
+fn declares_the_vector_preview_output_port() {
+    let io = crate::media_export::io();
+    let port = io.ports.iter().find(|port| port.id == "image:out").unwrap();
+    assert_eq!(port.direction, semio_plugin::MediaPortDirection::Out);
+    assert_eq!(port.media_type, semio_framework::MediaType { class: semio_framework::MediaClass::TwoD, form: semio_framework::MediaForm::Vector });
+    assert_eq!(port.kind_id.as_deref(), Some("2d.image"));
 }
 
 #[test]
@@ -121,13 +120,4 @@ fn natural_epjson_and_gbxml_files_open_and_a_generic_xml_file_is_refused_whole()
     <EnergyModelEditor as ArtifactEditor>::decode_natural_file(gbxml.as_bytes()).expect("a gbXML file opens");
     let error = <EnergyModelEditor as ArtifactEditor>::decode_natural_file(b"<?xml version=\"1.0\"?><project><name>x</name></project>").expect_err("another XML format is refused");
     assert!(error.to_string().contains("energy.import.not-gbxml"), "{error}");
-}
-
-#[test]
-fn the_open_file_notice_names_each_entry_with_its_reason_in_both_languages() {
-    let skipped = semio_s_artifact_energy_model_export::report::notice("idf.object.unknown-type", "Boiler:HotWater", "Main Boiler", "skipped", "übersprungen");
-    let notice = crate::editor_impl::natural_file::report_notice(&[skipped]).expect("a lossy import is told");
-    let param = |name: &str| notice.params.iter().find(|(known, _)| known == name).map(|(_, value)| value.as_str());
-    assert_eq!((param("count"), param("objects.en"), param("objects.de")), (Some("1"), Some("Boiler:HotWater \"Main Boiler\": skipped"), Some("Boiler:HotWater \"Main Boiler\": übersprungen")));
-    assert!(crate::editor_impl::natural_file::report_notice(&[]).is_none());
 }

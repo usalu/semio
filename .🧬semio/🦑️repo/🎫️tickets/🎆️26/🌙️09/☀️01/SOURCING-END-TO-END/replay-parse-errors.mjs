@@ -1,0 +1,3 @@
+import {readFile} from "node:fs/promises";import {createRequire} from "node:module";import Parser from "web-tree-sitter";
+const require=createRequire(import.meta.url);await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(require.resolve("tree-sitter-wasms/out/tree-sitter-rust.wasm")));
+for(const path of process.argv.slice(2)){const tree=parser.parse(await readFile(path,"utf8"));const visit=n=>{if(n.type==="ERROR"||n.isMissing())console.log(path,n.type,n.startPosition,n.endPosition,n.text.slice(0,200));for(const c of n.children)if(c.hasError()||c.type==="ERROR"||c.isMissing())visit(c)};visit(tree.rootNode);tree.delete()}parser.delete();

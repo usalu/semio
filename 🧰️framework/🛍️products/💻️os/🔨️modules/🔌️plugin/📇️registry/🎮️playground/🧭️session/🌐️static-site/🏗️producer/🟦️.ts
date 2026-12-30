@@ -23,8 +23,15 @@ import {stageLocalSiteSessionV1} from "../../🟦️.ts";
 /** 🎯️ Discovers the exact authored component closure of one playground variant. */
 export function localSiteComponentSelectionV1(workspace:string,variant:string){
  const view=registryCatalogInputView(workspace,TAXONOMY),packages=discoverCatalogPackages(workspace,TAXONOMY,view);
- const source=generateComponentSourceRegistry(workspace,{packages,view});
- const candidates=source.filter(row=>{const manifest=runtimeParseTomlV1(view.readText(join(row.cratePath,"Cargo.toml").replaceAll("\\","/"))) as {package?:{metadata?:{semio?:{playground?:readonly {variant?:string}[]}}}};return manifest.package?.metadata?.semio?.playground?.some(item=>item.variant===variant);});
+ const authored=generateComponentSourceRegistry(workspace,{packages,view}).map(row=>{
+  const manifest=runtimeParseTomlV1(view.readText(join(row.cratePath,"Cargo.toml").replaceAll("\\","/"))) as {package?:{metadata?:{semio?:{playground?:readonly {variant?:string}[]; contributes?:unknown}}}};
+  const metadata=manifest.package?.metadata?.semio,topics=metadata?.contributes;
+  const contributes=topics===undefined?[]:topics;
+  if(!Array.isArray(contributes)||contributes.some(topic=>typeof topic!=="string"||!topic)||new Set(contributes).size!==contributes.length)throw Error("Invalid authored site contribution topics for "+row.pluginId);
+  return {source:{...row,contributes:contributes as readonly string[]},playgrounds:metadata?.playground};
+ });
+ const source=authored.map(row=>row.source);
+ const candidates=authored.filter(row=>row.playgrounds?.some(item=>item.variant===variant)).map(row=>row.source);
  const rows=candidates.flatMap(row=>parsePlaygroundsForCrate(join(workspace,row.cratePath,"Cargo.toml"),row.pluginId,row.cratePath,workspace,view)).filter(row=>row.variant===variant);
  if(rows.length!==1)throw Error("Unique authored playground required");
  const playground=rows[0]!,declared=runtimeComponentClosure(source,playgroundClosureRootsV1(playground));
@@ -48,15 +55,12 @@ export class LocalSiteSessionScript extends BundleScript {
   const phase=pinned?.control??scriptCompilerAdmissionControlV1(this.invocation,"browser:local-site-session",0),held:ComponentModelV1[]=[];
   const validate=async(sourceRecheck:()=>Promise<void>)=>{
    await sourceRecheck();
-   const authoredContributions=new Map<string,readonly string[]>();
    for(const model of held){
     const entry=parseCompiledComponentOwnerV1(join(workspace,model.intent.cratePath,"Cargo.toml"),workspace,view),pair=validateCatalogDescriptorPair(entry,workspace);
     if(pair.semanticSha256!==model.pair.semanticSha256||entry.pluginId!==model.intent.pluginId||entry.packageId!==model.receipt.packageId)throw Error("Published component and authored descriptor pair differ");
     if(staleChannelDescribeOutputsV1([{path:pair.jsonPath,text:new TextDecoder("utf-8",{fatal:true}).decode(pair.jsonBytes)}],pinnedChannelVersion(workspace)).length)throw Error("Selected component descriptor channel differs");
     await model.recheck();
-    authoredContributions.set(entry.pluginId,entry.contributes);
    }
-   return authoredContributions;
   };
   const retain=async(index:number,control:typeof phase):Promise<void>=>{
    if(index<owners.length){const owner=owners[index]!;return withComponentModelV1(workspace,this.invocation,{version:1,mode:"release",pluginId:owner.pluginId,cratePath:owner.cratePath},control,async model=>{held.push(model);try{await retain(index+1,model.control)}finally{held.pop()}});}
@@ -64,20 +68,15 @@ export class LocalSiteSessionScript extends BundleScript {
    return withProof(async sourceRecheck=>{
    const recheck=async()=>{await validate(sourceRecheck);};
    console.log(`Verifying ${owners.length} local site components`);
-   const authoredContributions=await validate(sourceRecheck);
+   await recheck();
    const descriptors=new Map<string,Uint8Array>();
    for(const model of held)descriptors.set(relative(workspace,resolve(workspace,model.intent.cratePath,...DESCRIPTOR_JSON_REL_PATH)).replaceAll("\\","/"),await readArtifactBytesV1(model.descriptor,CATALOG_DESCRIPTOR_MAX_BYTES,model.control.signal));
    if(descriptors.size!==owners.length)throw Error("Exact held descriptor set required");
    const retainedView={...view,readBytes:(path:string)=>descriptors.get(path)??view.readBytes(path)};
    const entries=generatePluginRegistry(workspace,{packages:selectedPackages,view:retainedView}),playgrounds=projectPlaygroundRegistryV1(workspace,entries,retainedView);
-   const compact=(row:typeof source[number])=>({pluginId:row.pluginId,dependsOn:row.dependsOn,consumes:row.consumes,...row.extends?{extends:row.extends}:{},...row.host?{host:true}:{}});
-   const sourceOwners=owners.map(row=>{
-    const contributes=authoredContributions.get(row.pluginId);
-    if(!contributes)throw Error("Authored component contributions required");
-    return {...compact(row),contributes};
-   });
-   resolveLocalSiteClosureV1({version:1,variant,hubUrl:null,playground:{pluginId:playground.pluginId,...playground.app?{app:playground.app}:{},...playground.guests?{guests:playground.guests}:{}},declared,source:sourceOwners,verified:entries.map(row=>({...compact(row),contributes:row.contributes}))});
-   const projection=parseGeneratedCatalogProjectionV1({entries,playgrounds});
+   const compact=(row:typeof source[number])=>({pluginId:row.pluginId,dependsOn:row.dependsOn,consumes:row.consumes,contributes:row.contributes,...row.extends?{extends:row.extends}:{},...row.host?{host:true}:{}});
+    resolveLocalSiteClosureV1({version:1,variant,hubUrl:null,playground:{pluginId:playground.pluginId,...playground.app?{app:playground.app}:{},...playground.guests?{guests:playground.guests}:{}},declared,source:source.map(compact),verified:entries.map(compact)});
+    const projection=parseGeneratedCatalogProjectionV1({entries,playgrounds});
    if(!projection.playgrounds.some(row=>row.variant===variant))throw Error("Projected local playground required");
    const result=await stageLocalSiteSessionV1(workspace,this.invocation,variant,projection,control,recheck);
    console.log(`Local site session ${variant}: ${result.session.plugins.length} verified plugins staged`);

@@ -1,0 +1,23 @@
+{
+  "file": "sectioned-solid-horizontal.ifc",
+  "product": "107",
+  "item": "116",
+  "points": [
+    "118",
+    "120"
+  ],
+  "before": [
+    300,
+    600
+  ],
+  "after": [
+    325,
+    575
+  ],
+  "curveLength": 950.000277057236,
+  "authoredVerticalSegments": [
+    450.000218741065,
+    100.00001881,
+    400.000039506171
+  ]
+}

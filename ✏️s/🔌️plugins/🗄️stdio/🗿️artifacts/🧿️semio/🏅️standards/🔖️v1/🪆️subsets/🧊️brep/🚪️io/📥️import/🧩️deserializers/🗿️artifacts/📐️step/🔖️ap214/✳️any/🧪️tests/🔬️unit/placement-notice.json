@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "placement": "referenced",
+      "referenceDirection": true,
+      "noticeCount": 1
+    },
+    {
+      "placement": "referenced",
+      "referenceDirection": false,
+      "noticeCount": 0
+    },
+    {
+      "placement": "unused",
+      "referenceDirection": true,
+      "noticeCount": 0
+    }
+  ]
+}

@@ -1,5 +1,10 @@
 //! 🪟️ EN 1993-1-5 §4.4 effective widths of class 4 plate elements (mm, MPa). See [EN 1993-1-5 Table 4.1/4.2](https://eurocodes.jrc.ec.europa.eu/).
 
+/// 🔖️ Number of the registry row `ndp.en1993.1-5.4.4.<key>`.
+fn row(key: &str) -> f64 {
+    semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1993.1-5.4.4.{key}"))
+}
+
 pub fn k_sigma_internal(psi: f64) -> f64 {
     if psi >= 1.0 {
         4.0
@@ -24,26 +29,27 @@ pub fn k_sigma_outstand(psi: f64, tip_compression: bool) -> f64 {
     }
 }
 
-/// 🪟️ Plate slenderness λ̄_p = (b̄/t)/(28.4 ε √k_σ).
+/// 🪟️ Plate slenderness λ̄_p = (b̄/t)/(k ε √k_σ) with k of `4.4.lambda-p`.
 pub fn lambda_p(b_bar: f64, t: f64, eps: f64, k_sigma: f64) -> f64 {
-    (b_bar / t) / (28.4 * eps * k_sigma.sqrt())
+    (b_bar / t) / (row("lambda-p") * eps * k_sigma.sqrt())
 }
 
 /// 🪟️ ρ for an internal element including the ψ term (Eq. 4.2).
 pub fn rho_internal(lambda_p: f64, psi: f64) -> f64 {
-    if lambda_p <= 0.5 + (0.085 - 0.055 * psi).max(0.0).sqrt() {
+    let factor = row("rho-internal.psi");
+    if lambda_p <= row("rho-internal.limit") + (row("rho-internal.limit-root") - factor * psi).max(0.0).sqrt() {
         1.0
     } else {
-        ((lambda_p - 0.055 * (3.0 + psi)) / (lambda_p * lambda_p)).min(1.0)
+        ((lambda_p - factor * (3.0 + psi)) / (lambda_p * lambda_p)).min(1.0)
     }
 }
 
 /// 🪟️ ρ for an outstand element (Eq. 4.3).
 pub fn rho_outstand(lambda_p: f64) -> f64 {
-    if lambda_p <= 0.748 {
+    if lambda_p <= row("rho-outstand.limit") {
         1.0
     } else {
-        ((lambda_p - 0.188) / (lambda_p * lambda_p)).min(1.0)
+        ((lambda_p - row("rho-outstand.constant")) / (lambda_p * lambda_p)).min(1.0)
     }
 }
 

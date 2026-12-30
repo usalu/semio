@@ -15,7 +15,7 @@ pub fn case_input(annex: AnnexChoice, case: &DesignCase) -> Case {
     let mut input = Case::new(&case.id, annex);
     input.num.extend(case.values.numbers.iter().map(|(key, value)| (key.clone(), *value)));
     input.text.extend(case.values.texts.iter().map(|(key, value)| (key.clone(), value.clone())));
-    for spec in super::case_inputs::VOCABULARY.iter().filter(|spec| spec.kind == design_case::InputKind::Vector) {
+    for spec in case_inputs::VOCABULARY.iter().filter(|spec| spec.kind == design_case::InputKind::Vector) {
         if let Some(values) = case.values.vector(spec.key) {
             input.vec.insert(spec.key.into(), values);
         }
@@ -29,7 +29,7 @@ impl CaseCatalogue for En1991Cases {
     }
 
     fn vocabulary() -> &'static [InputSpec] {
-        super::case_inputs::VOCABULARY
+        case_inputs::VOCABULARY
     }
 
     fn evaluate(entry: &CaseEntry, annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> {

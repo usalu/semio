@@ -1,0 +1,653 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🏗️precompute-builder/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🏗️precompute-builder/🦀️.rs
+@@ -54,6 +54,8 @@
+     reserve_cursor: u8,
+     backing_rejected: bool,
+     projection_cursor: u8,
++    projection_vertex_cursor: usize,
++    projection_extrema: [f64; 4],
+ }
+ 
+ impl PrecomputeBuilder {
+@@ -63,7 +65,7 @@
+             self.cursor as u64,
+             self.reserve_cursor as u64,
+             self.backing_rejected as u64,
+-            self.projection_cursor as u64,
++            (self.projection_cursor as u64).wrapping_add((self.projection_vertex_cursor as u64).wrapping_mul(3)),
+             self.output.casters.len() as u64,
+             self.output.maximum_enclosure_faces as u64,
+             self.output.zone_order.len().wrapping_add(self.output.surface_order.len()).wrapping_add(self.output.window_order.len()) as u64,
+@@ -78,6 +80,8 @@
+             reserve_cursor: 0,
+             backing_rejected: false,
+             projection_cursor: 0,
++            projection_vertex_cursor: 0,
++            projection_extrema: [0.0; 4],
+         }
+     }
+ 
+@@ -120,6 +124,7 @@
+         self.stage = stage;
+         self.cursor = 0;
+         self.projection_cursor = 0;
++        self.projection_vertex_cursor = 0;
+     }
+ 
+     fn reject(&mut self) {
+@@ -397,17 +402,35 @@
+             self.cursor += 1;
+             return;
+         };
+-        let (p0, p1, p3) = (window.polygon[0], window.polygon[1], window.polygon[3]);
++        if fenestration.overhang_depth_m <= 0.0 && fenestration.fin_depth_m <= 0.0 {
++            self.advance_projection();
++            return;
++        }
++        if window.polygon.len() < 3 {
++            return self.reject();
++        }
+         let normal = window.normal;
++        let (horizontal, vertical) = aperture_axes(normal);
++        let origin = window.polygon[0];
++        if let Some(point) = window.polygon.get(self.projection_vertex_cursor) {
++            let delta = [point[0] - origin[0], point[1] - origin[1], point[2] - origin[2]];
++            let (u, v) = (dot(delta, horizontal), dot(delta, vertical));
++            if self.projection_vertex_cursor == 0 {
++                self.projection_extrema = [u, u, v, v];
++            } else {
++                let [u_min, u_max, v_min, v_max] = &mut self.projection_extrema;
++                *u_min = u_min.min(u);
++                *u_max = u_max.max(u);
++                *v_min = v_min.min(v);
++                *v_max = v_max.max(v);
++            }
++            self.projection_vertex_cursor += 1;
++            return;
++        }
++        let [u_min, u_max, v_min, v_max] = self.projection_extrema;
+         let along = |point: [f64; 3], direction: [f64; 3], distance: f64| [point[0] + direction[0] * distance, point[1] + direction[1] * distance, point[2] + direction[2] * distance];
+-        let unit = |a: [f64; 3], b: [f64; 3]| {
+-            let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+-            let length = dot(d, d).sqrt().max(1e-12);
+-            [d[0] / length, d[1] / length, d[2] / length]
+-        };
+-        let (horizontal, vertical) = (unit(p0, p1), unit(p0, p3));
+-        let width = dot([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], horizontal);
+-        let height = dot([p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]], vertical);
++        let p0 = along(along(origin, horizontal, u_min), vertical, v_min);
++        let (width, height) = (u_max - u_min, v_max - v_min);
+         let polygon: Option<[[f64; 3]; 4]> = match self.projection_cursor {
+             0 if fenestration.overhang_depth_m > 0.0 => {
+                 let edge = along(p0, vertical, height + fenestration.overhang_offset_m.max(0.0));
+@@ -426,8 +449,13 @@
+                 return self.reject();
+             }
+         }
++        self.advance_projection();
++    }
++
++    fn advance_projection(&mut self) {
+         if self.projection_cursor >= 2 {
+             self.projection_cursor = 0;
++            self.projection_vertex_cursor = 0;
+             self.cursor += 1;
+         } else {
+             self.projection_cursor += 1;
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🔺️geometry-and-enclosure-factors/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🔺️geometry-and-enclosure-factors/🦀️.rs
+@@ -11,12 +11,8 @@
+     [point[0] * cosine + point[1] * sine, -point[0] * sine + point[1] * cosine, point[2]]
+ }
+ 
+-/// 🪟️ Rectangle of a window on its host polygon: `count` windows share the host's horizontal
+-/// extent in equal bays, this one (`position`) centred in its bay, `sill_m` above the host's lowest
+-/// point, `area_m2 / height_m` wide. Vertices wind counter-clockwise seen from outside.
+-pub fn place_window(host: &[[f64; 3]], normal: [f64; 3], count: usize, position: usize, area_m2: f64, height_m: f64, sill_m: f64) -> Vec<[f64; 3]> {
+-    let height = height_m.max(1e-3);
+-    let width = area_m2 / height;
++/// 🧭️ Host-local horizontal and upward axes for scalar aperture placement.
++pub fn aperture_axes(normal: [f64; 3]) -> ([f64; 3], [f64; 3]) {
+     let horizontal = if normal[2].abs() > 0.99 {
+         [1.0, 0.0, 0.0]
+     } else {
+@@ -25,6 +21,16 @@
+         [h[0] / length, h[1] / length, 0.0]
+     };
+     let upward = [normal[1] * horizontal[2] - normal[2] * horizontal[1], normal[2] * horizontal[0] - normal[0] * horizontal[2], normal[0] * horizontal[1] - normal[1] * horizontal[0]];
++    (horizontal, upward)
++}
++
++/// 🪟️ Rectangle of a window on its host polygon: `count` windows share the host's horizontal
++/// extent in equal bays, this one (`position`) centred in its bay, `sill_m` above the host's lowest
++/// point, `area_m2 / height_m` wide. Vertices wind counter-clockwise seen from outside.
++pub fn place_window(host: &[[f64; 3]], normal: [f64; 3], count: usize, position: usize, area_m2: f64, height_m: f64, sill_m: f64) -> Vec<[f64; 3]> {
++    let height = height_m.max(1e-3);
++    let width = area_m2 / height;
++    let (horizontal, upward) = aperture_axes(normal);
+     let origin = host[0];
+     let coordinate = |point: [f64; 3], axis: [f64; 3]| dot([point[0] - origin[0], point[1] - origin[1], point[2] - origin[2]], axis);
+     let (mut u_min, mut u_max, mut v_min) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY);
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🔬️unit/🦀️.rs
+@@ -19,3 +19,46 @@
+     assert!((sp.heating_throttle_k - 3.0).abs() < 1e-9);
+     assert!((sp.cooling_throttle_k - 4.0).abs() < 1e-9);
+ }
++
++#[test]
++fn imported_aperture_projection_uses_host_local_envelope() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/projection.json")).unwrap();
++    for row in fixture["cases"].as_array().unwrap() {
++        let mut model = crate::model::test_model_single_zone();
++        let polygon: Vec<[f64; 3]> = serde_json::from_value(row["polygon"].clone()).unwrap();
++        model.fenestrations.push(Fenestration {
++            id: EntityId(31), name: row["id"].as_str().unwrap().into(), surface_id: EntityId(30),
++            u_value_w_m2k: 2.0, shgc: 0.5, vlt: 0.5, area_m2: 2.0, height_m: 1.0, sill_height_m: 1.0,
++            frame_conductance_w_k: 0.0, divider_conductance_w_k: 0.0,
++            overhang_depth_m: row["overhang"].as_f64().unwrap(), overhang_offset_m: 0.2,
++            fin_depth_m: row["fin"].as_f64().unwrap(), fin_offset_m: 0.2, glazing_construction_id: None, vertices_m: polygon,
++        });
++        let mut builder = PrecomputeBuilder::new(60, 60);
++        for _ in 0..10_000 {
++            if builder.stage() == PrecomputeStage::Projections { break; }
++            builder.step(&model);
++        }
++        assert_eq!(builder.stage(), PrecomputeStage::Projections);
++        let before = builder.retained_wire_signature()[4];
++        builder.step(&model);
++        let shaded = row["overhang"].as_f64().unwrap() > 0.0 || row["fin"].as_f64().unwrap() > 0.0;
++        assert_eq!(builder.retained_wire_signature()[4], before + if shaded { 3 } else { 1 });
++        let wire = serde_json::to_vec(&builder).unwrap();
++        let mut builder: PrecomputeBuilder = serde_json::from_slice(&wire).unwrap();
++        for _ in 0..10_000 {
++            if builder.is_complete() { break; }
++            builder.step(&model);
++        }
++        assert!(builder.is_complete());
++        assert!(!builder.backing_rejected());
++        let pre = builder.finish();
++        let expected: Vec<Vec<[f64; 3]>> = serde_json::from_value(row["expected"].clone()).unwrap();
++        assert_eq!(pre.casters.len(), expected.len(), "{}", row["id"]);
++        for (actual, expected) in pre.casters.iter().zip(expected) {
++            assert_eq!(actual.len(), expected.len());
++            for (point, expected) in actual.iter().zip(expected) {
++                for axis in 0..3 { assert!((point[axis] - expected[axis]).abs() < 1e-9, "{}", row["id"]); }
++            }
++        }
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🧫️fixtures/projection.json
+@@ -0,0 +1,402 @@
++{
++  "cases": [
++    {
++      "id": "unshaded-triangle",
++      "polygon": [
++        [
++          1,
++          0,
++          1
++        ],
++        [
++          3,
++          0,
++          1
++        ],
++        [
++          1,
++          0,
++          2
++        ]
++      ],
++      "overhang": 0,
++      "fin": 0,
++      "expected": []
++    },
++    {
++      "id": "rectangle",
++      "polygon": [
++        [
++          1,
++          0,
++          1
++        ],
++        [
++          3,
++          0,
++          1
++        ],
++        [
++          3,
++          0,
++          2
++        ],
++        [
++          1,
++          0,
++          2
++        ]
++      ],
++      "overhang": 1,
++      "fin": 0.5,
++      "expected": [
++        [
++          [
++            1,
++            0,
++            2.2
++          ],
++          [
++            1,
++            -1,
++            2.2
++          ],
++          [
++            3,
++            -1,
++            2.2
++          ],
++          [
++            3,
++            0,
++            2.2
++          ]
++        ],
++        [
++          [
++            0.8,
++            0,
++            1
++          ],
++          [
++            0.8,
++            0,
++            2
++          ],
++          [
++            0.8,
++            -0.5,
++            2
++          ],
++          [
++            0.8,
++            -0.5,
++            1
++          ]
++        ],
++        [
++          [
++            3.2,
++            0,
++            1
++          ],
++          [
++            3.2,
++            0,
++            2
++          ],
++          [
++            3.2,
++            -0.5,
++            2
++          ],
++          [
++            3.2,
++            -0.5,
++            1
++          ]
++        ]
++      ]
++    },
++    {
++      "id": "cyclic-rectangle",
++      "polygon": [
++        [
++          3,
++          0,
++          2
++        ],
++        [
++          1,
++          0,
++          2
++        ],
++        [
++          1,
++          0,
++          1
++        ],
++        [
++          3,
++          0,
++          1
++        ]
++      ],
++      "overhang": 1,
++      "fin": 0.5,
++      "expected": [
++        [
++          [
++            1,
++            0,
++            2.2
++          ],
++          [
++            1,
++            -1,
++            2.2
++          ],
++          [
++            3,
++            -1,
++            2.2
++          ],
++          [
++            3,
++            0,
++            2.2
++          ]
++        ],
++        [
++          [
++            0.8,
++            0,
++            1
++          ],
++          [
++            0.8,
++            0,
++            2
++          ],
++          [
++            0.8,
++            -0.5,
++            2
++          ],
++          [
++            0.8,
++            -0.5,
++            1
++          ]
++        ],
++        [
++          [
++            3.2,
++            0,
++            1
++          ],
++          [
++            3.2,
++            0,
++            2
++          ],
++          [
++            3.2,
++            -0.5,
++            2
++          ],
++          [
++            3.2,
++            -0.5,
++            1
++          ]
++        ]
++      ]
++    },
++    {
++      "id": "reversed-rectangle",
++      "polygon": [
++        [
++          1,
++          0,
++          2
++        ],
++        [
++          3,
++          0,
++          2
++        ],
++        [
++          3,
++          0,
++          1
++        ],
++        [
++          1,
++          0,
++          1
++        ]
++      ],
++      "overhang": 1,
++      "fin": 0.5,
++      "expected": [
++        [
++          [
++            1,
++            0,
++            2.2
++          ],
++          [
++            1,
++            -1,
++            2.2
++          ],
++          [
++            3,
++            -1,
++            2.2
++          ],
++          [
++            3,
++            0,
++            2.2
++          ]
++        ],
++        [
++          [
++            0.8,
++            0,
++            1
++          ],
++          [
++            0.8,
++            0,
++            2
++          ],
++          [
++            0.8,
++            -0.5,
++            2
++          ],
++          [
++            0.8,
++            -0.5,
++            1
++          ]
++        ],
++        [
++          [
++            3.2,
++            0,
++            1
++          ],
++          [
++            3.2,
++            0,
++            2
++          ],
++          [
++            3.2,
++            -0.5,
++            2
++          ],
++          [
++            3.2,
++            -0.5,
++            1
++          ]
++        ]
++      ]
++    },
++    {
++      "id": "shaded-triangle-envelope",
++      "polygon": [
++        [
++          1,
++          0,
++          1
++        ],
++        [
++          3,
++          0,
++          1
++        ],
++        [
++          1,
++          0,
++          2
++        ]
++      ],
++      "overhang": 1,
++      "fin": 0.5,
++      "expected": [
++        [
++          [
++            1,
++            0,
++            2.2
++          ],
++          [
++            1,
++            -1,
++            2.2
++          ],
++          [
++            3,
++            -1,
++            2.2
++          ],
++          [
++            3,
++            0,
++            2.2
++          ]
++        ],
++        [
++          [
++            0.8,
++            0,
++            1
++          ],
++          [
++            0.8,
++            0,
++            2
++          ],
++          [
++            0.8,
++            -0.5,
++            2
++          ],
++          [
++            0.8,
++            -0.5,
++            1
++          ]
++        ],
++        [
++          [
++            3.2,
++            0,
++            1
++          ],
++          [
++            3.2,
++            0,
++            2
++          ],
++          [
++            3.2,
++            -0.5,
++            2
++          ],
++          [
++            3.2,
++            -0.5,
++            1
++          ]
++        ]
++      ]
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🧫️fixtures/projection.schema.json
+@@ -0,0 +1,66 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "cases"
++  ],
++  "properties": {
++    "cases": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "required": [
++          "id",
++          "polygon",
++          "overhang",
++          "fin",
++          "expected"
++        ],
++        "additionalProperties": false,
++        "properties": {
++          "id": {
++            "type": "string"
++          },
++          "polygon": {
++            "type": "array",
++            "minItems": 3,
++            "items": {
++              "$ref": "#/$defs/point"
++            }
++          },
++          "overhang": {
++            "type": "number",
++            "minimum": 0
++          },
++          "fin": {
++            "type": "number",
++            "minimum": 0
++          },
++          "expected": {
++            "type": "array",
++            "items": {
++              "type": "array",
++              "minItems": 4,
++              "maxItems": 4,
++              "items": {
++                "$ref": "#/$defs/point"
++              }
++            }
++          }
++        }
++      }
++    }
++  },
++  "$defs": {
++    "point": {
++      "type": "array",
++      "minItems": 3,
++      "maxItems": 3,
++      "items": {
++        "type": "number"
++      }
++    }
++  }
++}

@@ -1,0 +1,166 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🟦️.ts	2026-12-22 18:27:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🟦️.ts	2026-12-22 23:20:20
+@@ -5,6 +5,7 @@
+ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+ import { dirname, join, relative, resolve, sep } from "node:path";
+ import { fileURLToPath } from "node:url";
++import { droppedFieldFindingsV1, type FieldFactsV1 } from "../🕳️fields/🟦️.ts";
+ import compiler from "typescript/package.json" with { type: "json" };
+ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+ import texts from "./📖️texts/🔣️.json" with { type: "json" };
+@@ -172,8 +173,15 @@
+   const known = new Map<string, Survey | null>();
+   const files = releaseNameFilesV1(root, known);
+   if (!files.length) throw new Error(words(options.language, "empty", { root }));
+-  const { verdict, findings, error } = await checkDefinedNamesV1(root, files, options, known);
++  const law = fileURLToPath(new URL("../🕳️fields/🟦️.ts", import.meta.url));
++  const { verdict, findings, error, facts } = await checkDefinedNamesV1(root, files, { ...options, collectors: [law] }, known);
+   if (verdict !== "passed") throw new Error([words(options.language, verdict, { count: findings.length, error }), ...findings.slice(0, 20).map((row) => words(options.language, "finding", row))].join("\n"));
++  const store = join(dirname(definedNamesStoreV1(root)), "declared-fields.json");
++  const held = existsSync(store) ? JSON.parse(readFileSync(store, "utf8")) as Record<string, readonly string[]> : {};
++  const fields = droppedFieldFindingsV1(new Map([...facts].map(([file, row]) => [file, row["dropped-field"] as FieldFactsV1])), held);
++  mkdirSync(dirname(store), { recursive: true });
++  writeFileSync(store, JSON.stringify(fields.baseline));
++  if (fields.uses.length) throw new Error(fields.uses.slice(0, 20).map((use) => `${use.file}:${use.line} ${use.kind} "${use.field}", which no type of ${use.declaring} declares any more / kein Typ von ${use.declaring} deklariert es noch`).join("\n"));
+ }
+ 
+ if (import.meta.main) {
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🟦️.ts	2026-12-22 23:20:20
+@@ -0,0 +1,61 @@
++/** 🕳️ Finds the places that still build or read a field that a type lost, from syntax alone and one file at a time, so it needs no type check and little memory.
++ * @see ./🧫️fixtures/🔣️.json */
++import ts from "typescript";
++import{dirname,join,normalize}from"node:path";
++
++export type DroppedFieldUseV1=Readonly<{file:string;line:number;field:string;kind:"build"|"read"}>;
++
++/** 🧾️ The member names of every named type and interface of one parsed file. */
++export function declaredFieldsV1(source:ts.SourceFile):readonly string[]{
++ const found=new Set<string>();
++ const members=(node:ts.Node):void=>{if((ts.isPropertySignature(node)||ts.isMethodSignature(node))&&(ts.isIdentifier(node.name)||ts.isStringLiteral(node.name))){found.add(node.name.text);return;}node.forEachChild(members);};
++ for(const node of source.statements)if(ts.isTypeAliasDeclaration(node)||ts.isInterfaceDeclaration(node))members(node);
++ return[...found].sort();
++}
++
++/** ✂️ The names a file no longer declares in any of its types. */
++export function droppedFieldsV1(before:readonly string[],after:readonly string[]):ReadonlySet<string>{
++ const kept=new Set(after);
++ return new Set(before.filter(field=>!kept.has(field)));
++}
++
++export type FieldFactsV1=Readonly<{edges:readonly Readonly<{from:string;specifier:string;names:readonly string[];passes:boolean}>[];uses:readonly Readonly<{line:number;field:string;kind:DroppedFieldUseV1["kind"]}>[];fields:readonly string[]}>;
++export const id="dropped-field";
++
++/** 🪝️ The collector of the shared name walk: the relative import and re-export edges of one parsed file and every name it builds or reads. It depends on the file's content only, so its value can be stored with the content digest. */
++export function collect(source:ts.SourceFile,file:string):FieldFactsV1{
++ const edges:FieldFactsV1["edges"][number][]=[],uses:FieldFactsV1["uses"][number][]=[];
++ for(const node of source.statements){
++  if(!(ts.isImportDeclaration(node)||ts.isExportDeclaration(node))||!node.moduleSpecifier||!ts.isStringLiteral(node.moduleSpecifier)||!node.moduleSpecifier.text.startsWith("."))continue;
++  const list=ts.isImportDeclaration(node)?node.importClause?.namedBindings:node.exportClause;
++  edges.push({from:file,specifier:node.moduleSpecifier.text,names:list&&(ts.isNamedImports(list)||ts.isNamedExports(list))?list.elements.map(element=>(element.propertyName??element.name).text):[],passes:ts.isExportDeclaration(node)});
++ }
++ const note=(node:ts.Node,field:string,kind:DroppedFieldUseV1["kind"])=>{uses.push({line:source.getLineAndCharacterOfPosition(node.getStart(source)).line+1,field,kind});};
++ const visit=(node:ts.Node):void=>{
++  if(ts.isPropertyAccessExpression(node))note(node.name,node.name.text,"read");
++  else if(ts.isElementAccessExpression(node)&&ts.isStringLiteral(node.argumentExpression))note(node.argumentExpression,node.argumentExpression.text,"read");
++  else if((ts.isPropertyAssignment(node)||ts.isShorthandPropertyAssignment(node))&&(ts.isIdentifier(node.name)||ts.isStringLiteral(node.name)))note(node.name,node.name.text,"build");
++  else if(ts.isBindingElement(node)&&ts.isObjectBindingPattern(node.parent)){const name=node.propertyName??node.name;if(ts.isIdentifier(name))note(name,name.text,"read");}
++  node.forEachChild(visit);
++ };
++ visit(source);
++ return{edges,uses,fields:declaredFieldsV1(source)};
++}
++
++/** 🕸️ Keeps the dropped names in the files that import the declaring file, directly or through a re-export; parses nothing. */
++export function resolveFieldUsesV1(declaring:string,dropped:ReadonlySet<string>,facts:ReadonlyMap<string,FieldFactsV1>):readonly DroppedFieldUseV1[]{
++ const sources=new Set([normalize(declaring)]),reached=new Set([normalize(declaring)]);
++ for(let grew=true;grew;){grew=false;for(const[file,{edges}]of facts)for(const edge of edges){const at=normalize(file);if(!sources.has(normalize(join(dirname(edge.from),edge.specifier))))continue;reached.add(at);if(edge.passes&&!sources.has(at)){sources.add(at);grew=true;}}}
++ return[...facts].flatMap(([file,{uses}])=>reached.has(normalize(file))?uses.filter(use=>dropped.has(use.field)).map(use=>({file,...use})):[]);
++}
++
++/** ⚖️ The law over one walk: per file with a baseline, the builds and reads of the names its types lost. The next baseline keeps the old names of a file for as long as such a use remains, so the finding cannot vanish by running twice. */
++export function droppedFieldFindingsV1(facts:ReadonlyMap<string,FieldFactsV1>,baseline:Readonly<Record<string,readonly string[]>>):Readonly<{uses:readonly (DroppedFieldUseV1&{declaring:string})[];baseline:Record<string,readonly string[]>}>{
++ const uses:(DroppedFieldUseV1&{declaring:string})[]=[],next:Record<string,readonly string[]>={...baseline};
++ for(const[declaring,{fields}]of facts){
++  const before=baseline[declaring]??fields,dropped=droppedFieldsV1(before,fields),found=dropped.size?resolveFieldUsesV1(declaring,dropped,facts):[];
++  uses.push(...found.map(use=>({declaring,...use})));
++  next[declaring]=found.length?before:fields;
++ }
++ return{uses,baseline:next};
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🧪️tests/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🧪️tests/🟦️.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🧪️tests/🟦️.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🧪️tests/🟦️.test.ts	2026-12-22 23:21:35
+@@ -0,0 +1,22 @@
++import{expect,test}from"bun:test";
++import ts from"typescript";
++import{collect,droppedFieldFindingsV1,type FieldFactsV1}from"../🟦️.ts";
++import corpus from"../🧫️fixtures/🔣️.json";
++
++const parse=(file:string,text:string)=>ts.createSourceFile(file,text,ts.ScriptTarget.Latest,true);
++const facts=(files:Record<string,string>)=>new Map<string,FieldFactsV1>(Object.entries(files).map(([file,text])=>[file,collect(parse(file,text),file)]));
++
++function compilerLines(files:Record<string,string>):string[]{
++ const options:ts.CompilerOptions={noEmit:true,strict:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,allowImportingTsExtensions:true,types:[]},base=ts.createCompilerHost(options),real=(name:string)=>files[name.replace(/^\/law\//u,"")];
++ const host:ts.CompilerHost={...base,getCurrentDirectory:()=>"/law",fileExists:name=>real(name)!==undefined||base.fileExists(name),readFile:name=>real(name)??base.readFile(name),directoryExists:name=>name.startsWith("/law")||base.directoryExists!(name),getSourceFile:(name,language)=>{const text=real(name)??base.readFile(name);return text===undefined?undefined:ts.createSourceFile(name,text,language,true);}};
++ const program=ts.createProgram(Object.keys(files).map(file=>"/law/"+file),options,host);
++ return ts.getPreEmitDiagnostics(program).flatMap(item=>item.file&&[2339,2353].includes(item.code)?[item.file.fileName.replace(/^\/law\//u,"")+":"+(item.file.getLineAndCharacterOfPosition(item.start!).line+1)]:[]);
++}
++
++for(const row of corpus.cases)test(row.name,()=>{
++ const files=row.files as Record<string,string>,baseline={[row.declaring]:collect(parse(row.declaring,row.before),row.declaring).fields};
++ const first=droppedFieldFindingsV1(facts(files),baseline),second=droppedFieldFindingsV1(facts(files),first.baseline);
++ expect(first.uses.map(use=>[use.file,use.line,use.kind]).sort()).toEqual([...row.uses].sort() as never);
++ expect(second.uses).toEqual(first.uses);
++ expect([...new Set(first.uses.map(use=>use.file+":"+use.line))].sort()).toEqual([...new Set(compilerLines(files))].sort());
++},60_000);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🧫️fixtures/🔣️.json	2026-12-22 23:20:20
+@@ -0,0 +1,43 @@
++{
++ "cases": [
++  {
++   "name": "a dropped field is found where it is built, read, destructured and passed on through a re-export",
++   "declaring": "a/types.ts",
++   "before": "export type Staged={path:string;sources?:ReadonlyMap<string,string>};\n",
++   "files": {
++    "a/types.ts": "export type Staged={path:string};\n",
++    "a/build.ts": "import type{Staged}from\"./types.ts\";\ndeclare const sources:Map<string,string>;\nexport const staged:Staged={path:\"x\",sources};\n",
++    "a/pass.ts": "export type{Staged}from\"./types.ts\";\n",
++    "b/read.ts": "import type{Staged}from\"../a/pass.ts\";\ndeclare const staged:Staged;\nexport const read=staged.sources;\nexport const{sources}=staged;\n",
++    "b/other.ts": "export const unrelated={sources:1}.sources;\n"
++   },
++   "uses": [
++    [
++     "a/build.ts",
++     3,
++     "build"
++    ],
++    [
++     "b/read.ts",
++     3,
++     "read"
++    ],
++    [
++     "b/read.ts",
++     4,
++     "read"
++    ]
++   ]
++  },
++  {
++   "name": "a field another type of the file still has is not reported",
++   "declaring": "a/types.ts",
++   "before": "export type One={path:string};\nexport type Two={path:string};\n",
++   "files": {
++    "a/types.ts": "export type One={};\nexport type Two={path:string};\n",
++    "a/read.ts": "import type{Two}from\"./types.ts\";\ndeclare const two:Two;\nexport const path=two.path;\n"
++   },
++   "uses": []
++  }
++ ]
++}

@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "const": {
+    "vertices": 8,
+    "curves3": 12,
+    "curves2": 24,
+    "surfaces": 6,
+    "edges": 12,
+    "loops": 6,
+    "faces": 6,
+    "shells": 1,
+    "solids": 1,
+    "volume": 1
+  }
+}

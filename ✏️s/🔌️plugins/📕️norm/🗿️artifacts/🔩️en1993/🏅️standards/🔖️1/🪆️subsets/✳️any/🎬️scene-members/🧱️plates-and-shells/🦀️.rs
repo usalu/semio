@@ -60,20 +60,24 @@ fn longitudinal_section(p: &super::model::PlatedPanel) -> SectionShape {
     SectionShape::parametric(ProfileKind::Rect, &[("h", h.max(1e-3)), ("b", b.max(1e-3))])
 }
 
+/// 🧱️ The most longitudinal stiffeners of one panel the scene draws.
+const STIFFENERS_DRAWN: usize = 40;
+
+fn stiffener_count(p: &super::model::PlatedPanel) -> usize {
+    if p.stiffener_spacing <= 1e-6 || p.stiffener_spacing >= p.b { 0 } else { ((p.b - 1e-9) / p.stiffener_spacing).floor() as usize }
+}
+
 fn stiffeners(p: &super::model::PlatedPanel) -> Vec<Stiffener> {
-    if p.stiffener_spacing <= 1e-6 || p.stiffener_spacing >= p.b {
-        return Vec::new();
-    }
-    let count = ((p.b - 1e-9) / p.stiffener_spacing).floor() as usize;
-    (1..=count.min(40)).map(|k| { let y = -p.b / 2.0 + k as f64 * p.stiffener_spacing; Stiffener { path: Polyline2 { points: vec![Vec2::new(-p.a / 2.0, y), Vec2::new(p.a / 2.0, y)] }, section: longitudinal_section(p) } }).collect()
+    (1..=stiffener_count(p).min(STIFFENERS_DRAWN)).map(|k| { let y = -p.b / 2.0 + k as f64 * p.stiffener_spacing; Stiffener { path: Polyline2 { points: vec![Vec2::new(-p.a / 2.0, y), Vec2::new(p.a / 2.0, y)] }, section: longitudinal_section(p) } }).collect()
 }
 
 fn stiffened_words(p: &super::model::PlatedPanel) -> (String, String) {
-    let longitudinal = stiffeners(p).len();
+    let longitudinal = stiffener_count(p);
+    let rest = left_out(longitudinal, STIFFENERS_DRAWN, ("stiffeners", "Längssteifen"));
     let (mut en, mut de) = (String::new(), String::new());
     if longitudinal > 0 {
-        en += &format!(", {longitudinal} longitudinal stiffeners");
-        de += &format!(", {longitudinal} Längssteifen");
+        en += &format!(", {longitudinal} longitudinal stiffeners{}", rest.0);
+        de += &format!(", {longitudinal} Längssteifen{}", rest.1);
     }
     let (shape_en, shape_de) = match p.stiffener_shape {
         semio_s_artifact_norm_en1993_model::StiffenerShape::None => ("", ""),
@@ -121,7 +125,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 role: MaterialRole::Steel,
                 binding: binding(input.report, &[panel.id.as_str()]),
                 name: loc(&format!("Plated panel {}", panel.id), &format!("Beulfeld {}", panel.id)),
-                detail: loc(&format!("{:.2} × {:.2} m, t = {:.0} mm{}", panel.a, panel.b, panel.thickness * 1e3, stiffened_words(panel).0), &format!("{:.2} × {:.2} m, t = {:.0} mm{}", panel.a, panel.b, panel.thickness * 1e3, stiffened_words(panel).1)),
+                detail: loc(&format!("{:.2} × {:.2} m, t = {:.0} mm{}", panel.a, panel.b, panel.thickness * 1e3, stiffened_words(panel).0), &format!("{} × {} m, t = {:.0} mm{}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", panel.a)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", panel.b)), panel.thickness * 1e3, stiffened_words(panel).1)),
                 layer: LAYER_PLATES,
                 handles: handles::ids(d, layout, &panel.id),
                 deformation: plate_details::deflection(panel).or_else(|| plate_details::shear_mode(panel).filter(|_| panel.shear_force != 0.0)),
@@ -143,7 +147,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 role: MaterialRole::Steel,
                 binding: binding(input.report, &[silo.id.as_str()]),
                 name: loc(&format!("Silo shell {}", silo.id), &format!("Silo-Schale {}", silo.id)),
-                detail: loc(&format!("R = {:.2} m, height {:.2} m, t = {:.0} mm", silo.radius, silo.depth, silo.thickness * 1e3), &format!("R = {:.2} m, Höhe {:.2} m, t = {:.0} mm", silo.radius, silo.depth, silo.thickness * 1e3)),
+                detail: loc(&format!("R = {:.2} m, height {:.2} m, t = {:.0} mm", silo.radius, silo.depth, silo.thickness * 1e3), &format!("R = {} m, Höhe {} m, t = {:.0} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", silo.radius)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", silo.depth)), silo.thickness * 1e3)),
                 layer: LAYER_SHELLS,
                 handles: handles::ids(d, layout, &silo.id),
                 deformation: None,
@@ -190,7 +194,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 section: SectionShape::parametric(ProfileKind::Cee, &[("h", cf.b_bar), ("b", 0.6 * cf.b_bar), ("t", cf.thickness), ("c", 0.2 * cf.b_bar)]),
                 release: EndRelease::Pinned,
                 name: loc(&format!("Cold-formed member {}", cf.id), &format!("Kaltprofil {}", cf.id)),
-                detail: loc(&format!("b = {:.0} mm, t = {:.1} mm", cf.b_bar * 1e3, cf.thickness * 1e3), &format!("b = {:.0} mm, t = {:.1} mm", cf.b_bar * 1e3, cf.thickness * 1e3)),
+                detail: loc(&format!("b = {:.0} mm, t = {:.1} mm", cf.b_bar * 1e3, cf.thickness * 1e3), &format!("b = {:.0} mm, t = {} mm", cf.b_bar * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", cf.thickness * 1e3)))),
                 layer: LAYER_MEMBERS,
             },
             out,
@@ -213,7 +217,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 section: shape,
                 release: EndRelease::Pinned,
                 name: loc(&format!("Parametric section {}", p.id), &format!("Parametrischer Querschnitt {}", p.id)),
-                detail: loc(&format!("{}: h = {:.0} mm, b = {:.0} mm, t = {:.1} mm", p.shape, p.height * 1e3, p.width * 1e3, p.web_thickness * 1e3), &format!("{}: h = {:.0} mm, b = {:.0} mm, t = {:.1} mm", p.shape, p.height * 1e3, p.width * 1e3, p.web_thickness * 1e3)),
+                detail: loc(&format!("{}: h = {:.0} mm, b = {:.0} mm, t = {:.1} mm", super::checks::choice_en(p.shape), p.height * 1e3, p.width * 1e3, p.web_thickness * 1e3), &format!("{}: h = {:.0} mm, b = {:.0} mm, t = {} mm", super::checks::choice_de(p.shape), p.height * 1e3, p.width * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", p.web_thickness * 1e3)))),
                 layer: LAYER_MEMBERS,
             },
             out,
@@ -224,7 +228,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
             continue;
         }
         let o = layout.origin(&s.id);
-        let words = |name: &str, verb: &str| format!("{name} {}: {verb} h = {:.0} mm, b = {:.0} mm, t_w = {:.1} mm, t_f = {:.1} mm", s.designation, s.h * 1e3, s.b * 1e3, s.tw * 1e3, s.tf * 1e3);
+        let size = format!("h = {:.0} mm, b = {:.0} mm, t_w = {:.1} mm, t_f = {:.1} mm", s.h * 1e3, s.b * 1e3, s.tw * 1e3, s.tf * 1e3);
         emit_bar(
             input,
             layout,
@@ -236,7 +240,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 section: section_shape(s),
                 release: EndRelease::Pinned,
                 name: loc(&format!("Section {}", s.designation), &format!("Querschnitt {}", s.designation)),
-                detail: loc(&words("Section", "dimensions"), &words("Querschnitt", "Abmessungen")),
+                detail: loc(&format!("Section {}: dimensions {size}", s.designation), &format!("Querschnitt {}: Abmessungen {}", s.designation, semio_s_plugin_norm_compliance::german_number(&size))),
                 layer: LAYER_MEMBERS,
             },
             out,
@@ -259,7 +263,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 section,
                 release: EndRelease::Rigid,
                 name: loc(&format!("Pile {}", pile.id), &format!("Pfahl {}", pile.id)),
-                detail: loc(&format!("embedded {:.1} m", pile.embedded_length), &format!("Einbindung {:.1} m", pile.embedded_length)),
+                detail: loc(&format!("embedded {:.1} m", pile.embedded_length), &format!("Einbindung {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", pile.embedded_length)))),
                 layer: LAYER_SHELLS,
             },
             out,

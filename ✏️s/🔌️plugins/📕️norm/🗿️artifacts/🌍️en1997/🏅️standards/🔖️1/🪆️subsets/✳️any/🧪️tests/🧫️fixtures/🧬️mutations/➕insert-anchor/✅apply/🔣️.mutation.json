@@ -28,6 +28,7 @@
         "id": "atest-3",
         "pullOutResistance": 660000.0
       }
-    ]
+    ],
+    "spacing": null
   }
 }

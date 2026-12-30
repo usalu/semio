@@ -1,0 +1,273 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Proposed owner-bound Note asset lookup and page ingress",
+  "definitions": {
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controllerId",
+        "appInstanceId",
+        "parentDocumentId",
+        "revision",
+        "mountGeneration",
+        "assetKey",
+        "pluginId",
+        "windowId",
+        "surfaceGeneration",
+        "sceneNodeKey",
+        "sceneHostId",
+        "componentGeneration"
+      ],
+      "properties": {
+        "controllerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "appInstanceId": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "parentDocumentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "mountGeneration": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "assetKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pluginId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "windowId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sceneNodeKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sceneHostId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surfaceGeneration": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "componentGeneration": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        }
+      }
+    },
+    "handle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "operation",
+        "receipt"
+      ],
+      "properties": {
+        "owner": {
+          "$ref": "#/definitions/owner"
+        },
+        "operation": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "receipt": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "owner",
+        "operation",
+        "receipt",
+        "purpose",
+        "maximumBytes"
+      ],
+      "properties": {
+        "kind": {
+          "const": "open"
+        },
+        "owner": {
+          "$ref": "#/definitions/owner"
+        },
+        "operation": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "receipt": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "purpose": {
+          "enum": [
+            "save",
+            "playback"
+          ]
+        },
+        "maximumBytes": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle",
+        "mime",
+        "decodedExtent"
+      ],
+      "properties": {
+        "kind": {
+          "const": "opened"
+        },
+        "handle": {
+          "$ref": "#/definitions/handle"
+        },
+        "mime": {
+          "type": "string"
+        },
+        "decodedExtent": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle",
+        "offset",
+        "maximumBytes"
+      ],
+      "properties": {
+        "kind": {
+          "const": "read"
+        },
+        "handle": {
+          "$ref": "#/definitions/handle"
+        },
+        "offset": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "maximumBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle",
+        "offset",
+        "bytesBase64",
+        "terminal"
+      ],
+      "properties": {
+        "kind": {
+          "const": "page"
+        },
+        "handle": {
+          "$ref": "#/definitions/handle"
+        },
+        "offset": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "bytesBase64": {
+          "type": "string"
+        },
+        "terminal": {
+          "type": "boolean"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle"
+      ],
+      "properties": {
+        "kind": {
+          "const": "cancel"
+        },
+        "handle": {
+          "$ref": "#/definitions/handle"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle"
+      ],
+      "properties": {
+        "kind": {
+          "const": "acknowledge"
+        },
+        "handle": {
+          "$ref": "#/definitions/handle"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle"
+      ],
+      "properties": {
+        "kind": {
+          "const": "closed"
+        },
+        "handle": {
+          "$ref": "#/definitions/handle"
+        }
+      }
+    }
+  ]
+}

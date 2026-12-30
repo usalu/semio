@@ -78,3 +78,45 @@ m15 whole list: 3691 files, 3727 texts; edits rows without a text on the hub: {'
 13:14:32 m11 189766 folders known, 9297 to go, 406064 files, 2807 to look at
 13:14:55 m02 187479 folders known, 14808 to go, 404123 files, 1789 to look at
 13:16:35 m11 194101 folders known, 32 to go, 418652 files, 2809 to look at
+13:17:16 m02 191578 folders known, 6907 to go, 414779 files, 1796 to look at
+13:18:35 m11 194158 folders known, 0 to go, 418717 files, 2809 to look at
+13:19:27 m02 194408 folders known, 344 to go, 423614 files, 1796 to look at
+13:21:32 m02 194789 folders known, 8 to go, 424145 files, 1796 to look at
+13:26:15 m02 wide 194789 folders, 424153 files; {'COPIED': 36, 'same as live': 1759} ; refused or gone 0 [] ; above 1 MB [('🌎️hub/Cargo.lock', 3.0)] 1 ; folders without answer 0 ; 2719 s, 141 MB
+m02 8 copies, 5885 files, 6185 contents; checksum wrong or missing: 0 [] ; may be cut off: 4
+
+13:27:08 m11 wide 194158 folders, 418717 files; {'same as live': 2631, 'COPIED': 173, 'text already copied': 3} ; refused or gone 0 [] ; above 1 MB [('.🧬semio/🦑️repo/🚧️blockers/g1-m11.jsonl', 3.6), ('🌎️hub/Cargo.lock', 3.0)] 2 ; folders without answer 0 ; 2783 s, 141 MB
+m11 3 copies, 1986 files, 2007 contents; checksum wrong or missing: 0 [] ; may be cut off: 0
+m11 whole list: 6981 files, 7079 texts; edits rows without a text on the hub: {'old-version': 1034}
+13:28:31 m03 14194 folders known, 7623 to go, 9132 files, 67 to look at
+13:29:32 m17 14125 folders known, 7552 to go, 9157 files, 70 to look at
+13:30:43 m03 26430 folders known, 13859 to go, 16763 files, 87 to look at
+13:31:33 m17 26288 folders known, 13715 to go, 16802 files, 91 to look at
+13:33:39 m17 33236 folders known, 14663 to go, 25376 files, 112 to look at
+13:34:03 m03 31650 folders known, 15079 to go, 21902 files, 100 to look at
+13:35:59 m17 34317 folders known, 13744 to go, 45997 files, 114 to look at
+13:37:00 m03 33723 folders known, 13152 to go, 38603 files, 102 to look at
+13:38:33 m17 39171 folders known, 14376 to go, 92559 files, 253 to look at
+13:39:42 m03 39450 folders known, 14594 to go, 83054 files, 230 to look at
+13:41:07 m17 46604 folders known, 15809 to go, 100520 files, 292 to look at
+13:41:55 m03 40809 folders known, 13953 to go, 86072 files, 237 to look at
+13:43:44 m17 51362 folders known, 14134 to go, 156814 files, 1295 to look at
+13:44:47 m03 48378 folders known, 15522 to go, 97097 files, 261 to look at
+13:46:36 m17 55995 folders known, 12767 to go, 164480 files, 1348 to look at
+13:47:29 m03 51841 folders known, 16471 to go, 137426 files, 2700 to look at
+13:49:10 m17 59948 folders known, 12720 to go, 178501 files, 1355 to look at
+13:49:53 m03 54149 folders known, 12779 to go, 144814 files, 2738 to look at
+13:51:15 m17 65143 folders known, 12068 to go, 221293 files, 2936 to look at
+13:51:59 m03 60590 folders known, 13220 to go, 158989 files, 2754 to look at
+13:54:16 m17 72568 folders known, 11493 to go, 241354 files, 2990 to look at
+13:55:00 m03 62699 folders known, 13408 to go, 198921 files, 2922 to look at
+13:56:33 m17 83024 folders known, 13949 to go, 266895 files, 4605 to look at
+13:57:01 m03 67521 folders known, 12230 to go, 218823 files, 4568 to look at
+13:59:28 m17 90633 folders known, 15558 to go, 281344 files, 5896 to look at
+13:59:28 m03 70517 folders known, 11226 to go, 225621 files, 4586 to look at
+14:01:28 m03 75588 folders known, 12297 to go, 255795 files, 5573 to look at
+14:02:25 m17 103637 folders known, 22562 to go, 289209 files, 5931 to look at
+14:04:17 m03 83874 folders known, 14583 to go, 264534 files, 5625 to look at
+14:04:50 m17 107051 folders known, 19976 to go, 301968 files, 6228 to look at
+14:06:20 m03 89339 folders known, 14048 to go, 282270 files, 5785 to look at
+14:07:14 m17 120585 folders known, 27510 to go, 312238 files, 6251 to look at

@@ -1,0 +1,31 @@
+[
+  {
+    "name": "baseline tier",
+    "traced": false,
+    "selection": [],
+    "expected": [
+      2048,
+      2048
+    ]
+  },
+  {
+    "name": "selected detail",
+    "traced": false,
+    "selection": [
+      0
+    ],
+    "expected": [
+      2050,
+      2048
+    ]
+  },
+  {
+    "name": "trace requires whole",
+    "traced": true,
+    "selection": [],
+    "expected": [
+      2050,
+      2050
+    ]
+  }
+]

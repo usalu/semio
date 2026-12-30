@@ -1,0 +1,476 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/💼️spawned-job-ledger/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/💼️spawned-job-ledger/🦀️.rs
+@@ -3,115 +3,9 @@
+ use std::collections::BTreeMap;
+ use std::sync::{Arc, Mutex};
+ 
+-/// 💼️ What a drive states when it opens its entry.
+-#[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct SpawnedJob {
+-    pub key: String,
+-    pub plugin_id: String,
+-    pub actor_id: String,
+-    pub instance_id: u32,
+-    pub job: u64,
+-    pub kind: String,
+-    pub started_at_ms: u64,
+-}
+-
+-/// 💼️ One live spawned job as the Task Manager shows it.
+-#[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct SpawnedJobRow {
+-    pub job: SpawnedJob,
+-    pub steps: u64,
+-    pub reports_progress: bool,
+-    pub progress_at_ms: u64,
+-    pub cancelling: bool,
+-}
+-
+-type Cancel = Arc<dyn Fn() + Send + Sync>;
+-
+-/// 📒️ The entries keyed by `${actor}#${job}`.
+-#[derive(Default)]
+-pub struct JobLedger(BTreeMap<String, (SpawnedJobRow, Cancel)>);
+-
+-impl JobLedger {
+-    pub const fn new() -> Self {
+-        Self(BTreeMap::new())
+-    }
+-
+-    /// 💼️ Opens the entry; `false` when the key is still live, so a duplicated spawn can never close the real drive's row and its drive must not call [`Self::end`].
+-    pub fn begin(&mut self, job: SpawnedJob, cancel: Cancel) -> bool {
+-        if self.0.contains_key(&job.key) {
+-            return false;
+-        }
+-        let progress_at_ms = job.started_at_ms;
+-        self.0.insert(job.key.clone(), (SpawnedJobRow { job, steps: 0, reports_progress: false, progress_at_ms, cancelling: false }, cancel));
+-        true
+-    }
+-
+-    pub fn step(&mut self, key: &str, steps: u64, progressed: bool, at_ms: u64) {
+-        if let Some((row, _)) = self.0.get_mut(key) {
+-            (row.steps, row.reports_progress, row.progress_at_ms) = (steps, row.reports_progress || progressed, at_ms);
+-        }
+-    }
+-
+-    /// 📈️ [`Self::step`] for an observer that polls: nothing changes (so `progress_at_ms` keeps the last real advance) until the step count moved or progress was reported for the first time.
+-    fn advance(&mut self, key: &str, steps: u64, progressed: bool, at_ms: u64) {
+-        if self.0.get(key).is_some_and(|(row, _)| row.steps != steps || (progressed && !row.reports_progress)) {
+-            self.step(key, steps, progressed, at_ms);
+-        }
+-    }
+-
+-    pub fn end(&mut self, key: &str) {
+-        self.0.remove(key);
+-    }
+-
+-    /// 🛑️ Marks the row `cancelling` and hands back the owner's cancel to call once the caller released the ledger; `None` when no such job is live or it was already asked.
+-    pub fn request_cancel(&mut self, key: &str) -> Option<Cancel> {
+-        let (row, cancel) = self.0.get_mut(key).filter(|(row, _)| !row.cancelling)?;
+-        row.cancelling = true;
+-        Some(cancel.clone())
+-    }
+-
+-    /// 📸️ The live rows, oldest first.
+-    pub fn snapshot(&self) -> Vec<SpawnedJobRow> {
+-        let mut rows: Vec<SpawnedJobRow> = self.0.values().map(|(row, _)| row.clone()).collect();
+-        rows.sort_by(|left, right| (left.job.started_at_ms, &left.job.key).cmp(&(right.job.started_at_ms, &right.job.key)));
+-        rows
+-    }
+-}
+-
+-static LEDGER: Mutex<JobLedger> = Mutex::new(JobLedger::new());
+-
+-fn with_ledger<T>(use_ledger: impl FnOnce(&mut JobLedger) -> T) -> Option<T> {
+-    LEDGER.lock().ok().map(|mut ledger| use_ledger(&mut ledger))
+-}
+-
+-/// 💼️ Opens the process ledger's entry of one job drive.
+-pub fn begin_spawned_job(job: SpawnedJob, cancel: impl Fn() + Send + Sync + 'static) -> bool {
+-    with_ledger(|ledger| ledger.begin(job, Arc::new(cancel))).unwrap_or(false)
+-}
+-
+-fn advance_spawned_job(key: &str, steps: u64, progressed: bool, at_ms: u64) {
+-    with_ledger(|ledger| ledger.advance(key, steps, progressed, at_ms));
+-}
+-
+-pub fn step_spawned_job(key: &str, steps: u64, progressed: bool, at_ms: u64) {
+-    with_ledger(|ledger| ledger.step(key, steps, progressed, at_ms));
+-}
+-
+-pub fn end_spawned_job(key: &str) {
+-    with_ledger(|ledger| ledger.end(key));
+-}
+-
+-/// 🛑️ Asks the job's own owner to stop it; `false` when no such job is live or it was already asked.
+-pub fn cancel_spawned_job(key: &str) -> bool {
+-    let Some(cancel) = with_ledger(|ledger| ledger.request_cancel(key)).flatten() else { return false };
+-    cancel();
+-    true
+-}
+-
+-/// 📸️ The live rows of the process ledger, oldest first.
+-pub fn spawned_jobs_snapshot() -> Vec<SpawnedJobRow> {
+-    with_ledger(|ledger| ledger.snapshot()).unwrap_or_default()
+-}
++#[path = "📒️facts/🦀️.rs"]
++mod facts;
++pub use facts::*;
+ 
+ /// 🔭️ One job a shard drives right now; `reports_progress` once a step of it handed the shell progress bytes (React's `progressed`, here a published preview).
+ #[derive(Clone, Debug, PartialEq, Eq)]
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/💼️spawned-job-ledger/📒️facts/🦀️.rs
+@@ -0,0 +1,178 @@
++//! 📒️ The job ledger itself: the live rows, the facts a drive states about them and the process ledger. Pure state, so the
++//! browser shell (which has no shard) compiles the same file the native shard does.
++
++use std::collections::BTreeMap;
++use std::sync::{Arc, Mutex};
++
++/// 💼️ What a drive states when it opens its entry.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct SpawnedJob {
++    pub key: String,
++    pub plugin_id: String,
++    pub actor_id: String,
++    pub instance_id: u32,
++    pub job: u64,
++    pub kind: String,
++    pub started_at_ms: u64,
++}
++
++/// 💼️ One live spawned job as the Task Manager shows it.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct SpawnedJobRow {
++    pub job: SpawnedJob,
++    pub steps: u64,
++    pub reports_progress: bool,
++    pub progress_at_ms: u64,
++    pub cancelling: bool,
++    /// 🪫️ The guest deferred the start until a running job frees its stock.
++    pub waiting: bool,
++}
++
++pub type Cancel = Arc<dyn Fn() + Send + Sync>;
++
++const JOB_EVENT_MAXIMUM_BYTES: usize = 4096;
++
++/// 🧾️ One fact of a spawned job's life as its drive states it (`🧵️spawned-job/🧾️job-events/🧬️schema`).
++#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
++#[serde(tag = "event", rename_all = "camelCase", rename_all_fields = "camelCase", deny_unknown_fields)]
++pub enum JobEvent {
++    Started {
++        key: String,
++        plugin_id: String,
++        actor_id: String,
++        instance_id: u32,
++        #[serde(deserialize_with = "decimal_job")]
++        job: u64,
++        kind: String,
++        at_ms: u64,
++    },
++    Stepped { key: String, steps: u64, progressed: bool, at_ms: u64 },
++    Waiting { key: String },
++    Resumed { key: String },
++    Finished { key: String },
++}
++
++fn decimal_job<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<u64, D::Error> {
++    let text = <String as serde::Deserialize>::deserialize(deserializer)?;
++    text.parse().map_err(serde::de::Error::custom)
++}
++
++/// 📥️ The event of `bytes`, `None` for anything the schema does not admit.
++pub fn decode_job_event(bytes: &[u8]) -> Option<JobEvent> {
++    if bytes.len() > JOB_EVENT_MAXIMUM_BYTES {
++        return None;
++    }
++    serde_json::from_slice(bytes).ok()
++}
++
++/// 📒️ The entries keyed by `${actor}#${job}`.
++#[derive(Default)]
++pub struct JobLedger(BTreeMap<String, (SpawnedJobRow, Cancel)>);
++
++impl JobLedger {
++    pub const fn new() -> Self {
++        Self(BTreeMap::new())
++    }
++
++    /// 💼️ Opens the entry; `false` when the key is still live, so a duplicated spawn can never close the real drive's row and its drive must not call [`Self::end`].
++    pub fn begin(&mut self, job: SpawnedJob, cancel: Cancel) -> bool {
++        if self.0.contains_key(&job.key) {
++            return false;
++        }
++        let progress_at_ms = job.started_at_ms;
++        self.0.insert(job.key.clone(), (SpawnedJobRow { job, steps: 0, reports_progress: false, progress_at_ms, cancelling: false, waiting: false }, cancel));
++        true
++    }
++
++    pub fn step(&mut self, key: &str, steps: u64, progressed: bool, at_ms: u64) {
++        if let Some((row, _)) = self.0.get_mut(key) {
++            (row.steps, row.reports_progress, row.progress_at_ms) = (steps, row.reports_progress || progressed, at_ms);
++        }
++    }
++
++    /// 📈️ [`Self::step`] for an observer that polls: nothing changes (so `progress_at_ms` keeps the last real advance) until the step count moved or progress was reported for the first time.
++    pub fn advance(&mut self, key: &str, steps: u64, progressed: bool, at_ms: u64) {
++        if self.0.get(key).is_some_and(|(row, _)| row.steps != steps || (progressed && !row.reports_progress)) {
++            self.step(key, steps, progressed, at_ms);
++        }
++    }
++
++    pub fn end(&mut self, key: &str) {
++        self.0.remove(key);
++    }
++
++    /// 🧾️ Folds one stated fact into the rows; `cancel_of` builds the Cancel a newly opened row hands to its owner.
++    pub fn apply(&mut self, event: JobEvent, cancel_of: impl FnOnce(&str) -> Cancel) {
++        match event {
++            JobEvent::Started { key, plugin_id, actor_id, instance_id, job, kind, at_ms } => {
++                let cancel = cancel_of(&key);
++                self.begin(SpawnedJob { key, plugin_id, actor_id, instance_id, job, kind, started_at_ms: at_ms }, cancel);
++            }
++            JobEvent::Stepped { key, steps, progressed, at_ms } => self.step(&key, steps, progressed, at_ms),
++            JobEvent::Waiting { key } => self.wait(&key, true),
++            JobEvent::Resumed { key } => self.wait(&key, false),
++            JobEvent::Finished { key } => self.end(&key),
++        }
++    }
++
++    fn wait(&mut self, key: &str, waiting: bool) {
++        if let Some((row, _)) = self.0.get_mut(key) {
++            row.waiting = waiting;
++        }
++    }
++
++    /// 🛑️ Marks the row `cancelling` and hands back the owner's cancel to call once the caller released the ledger; `None` when no such job is live or it was already asked.
++    pub fn request_cancel(&mut self, key: &str) -> Option<Cancel> {
++        let (row, cancel) = self.0.get_mut(key).filter(|(row, _)| !row.cancelling)?;
++        row.cancelling = true;
++        Some(cancel.clone())
++    }
++
++    /// 📸️ The live rows, oldest first.
++    pub fn snapshot(&self) -> Vec<SpawnedJobRow> {
++        let mut rows: Vec<SpawnedJobRow> = self.0.values().map(|(row, _)| row.clone()).collect();
++        rows.sort_by(|left, right| (left.job.started_at_ms, &left.job.key).cmp(&(right.job.started_at_ms, &right.job.key)));
++        rows
++    }
++}
++
++static LEDGER: Mutex<JobLedger> = Mutex::new(JobLedger::new());
++
++pub fn with_ledger<T>(use_ledger: impl FnOnce(&mut JobLedger) -> T) -> Option<T> {
++    LEDGER.lock().ok().map(|mut ledger| use_ledger(&mut ledger))
++}
++
++/// 💼️ Opens the process ledger's entry of one job drive.
++pub fn begin_spawned_job(job: SpawnedJob, cancel: impl Fn() + Send + Sync + 'static) -> bool {
++    with_ledger(|ledger| ledger.begin(job, Arc::new(cancel))).unwrap_or(false)
++}
++
++pub fn advance_spawned_job(key: &str, steps: u64, progressed: bool, at_ms: u64) {
++    with_ledger(|ledger| ledger.advance(key, steps, progressed, at_ms));
++}
++
++pub fn step_spawned_job(key: &str, steps: u64, progressed: bool, at_ms: u64) {
++    with_ledger(|ledger| ledger.step(key, steps, progressed, at_ms));
++}
++
++pub fn end_spawned_job(key: &str) {
++    with_ledger(|ledger| ledger.end(key));
++}
++
++/// 🛑️ Asks the job's own owner to stop it; `false` when no such job is live or it was already asked.
++pub fn cancel_spawned_job(key: &str) -> bool {
++    let Some(cancel) = with_ledger(|ledger| ledger.request_cancel(key)).flatten() else { return false };
++    cancel();
++    true
++}
++
++/// 📸️ The live rows of the process ledger, oldest first.
++pub fn spawned_jobs_snapshot() -> Vec<SpawnedJobRow> {
++    with_ledger(|ledger| ledger.snapshot()).unwrap_or_default()
++}
++
++/// 📨️ Folds one event of a drive outside this process's shard into the process ledger; `false` when the bytes are no event.
++pub fn apply_spawned_job_event(bytes: &[u8], cancel_of: impl FnOnce(&str) -> Cancel) -> bool {
++    let Some(event) = decode_job_event(bytes) else { return false };
++    with_ledger(|ledger| ledger.apply(event, cancel_of)).is_some()
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/📦️packages/🦀️rust/Cargo.toml
+@@ -58,6 +58,10 @@
+ semio-plugin-host-process-transport = { path = "../../🚚️process-transport/📦️packages/🦀️rust" }
+ semio-os-kernel = { workspace = true }
+ 
++[[test]]
++name = "spawned_job_event_replay"
++path = "../../🧪️tests/🔬️unit/🧾️spawned-job-event-replay/🦀️.rs"
++
+ [dev-dependencies]
+ semio-framework-async-macros = { workspace = true }
+ semio-plugin-host-operation = { path = "../../../🚪️io/🎛️operation/📦️packages/🦀️rust", features = ["testkit"] }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/🦀️.rs
+@@ -638,6 +638,11 @@
+ 
+ #[cfg(not(target_arch = "wasm32"))]
+ pub use semio_plugin_host_shard::{begin_spawned_job, cancel_spawned_job, end_spawned_job, spawned_jobs_snapshot, step_spawned_job, JobLedger, SpawnedJob, SpawnedJobRow};
++#[cfg(target_arch = "wasm32")]
++#[path = "../../../../../🔌️plugin/🖥️host/🧵️shard/💼️spawned-job-ledger/📒️facts/🦀️.rs"]
++mod spawned_job_facts;
++#[cfg(target_arch = "wasm32")]
++pub use spawned_job_facts::*;
+ 
+ // 🥽️ Target-neutral: the catalog is `include_str!`-embedded, and `scenes::render_icon_render` needs
+ // `mesh_asset_transport_url` on the browser build too — the same public-id → transport-path rewrite
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦀️.rs
+@@ -147,6 +147,28 @@
+     set_host_locale(&tag);
+ }
+ //#endregion 🗣️HostLocale
++
++//#region 💼️SpawnedJobs
++/// 💼️ wasm door of the plugin bridge's job drive: one stated event into the job ledger the Task Manager lists; its row's Cancel
++/// presses `semioCancelSpawnedJob(key)` of this realm. `false` when the bytes are no event.
++#[cfg(target_arch = "wasm32")]
++#[wasm_bindgen(js_name = semioWgpuApplySpawnedJobEvent)]
++pub fn semio_wgpu_apply_spawned_job_event(event: &[u8]) -> bool {
++    semio_renderer_wgpu_host_base::apply_spawned_job_event(event, |key| {
++        let key = key.to_owned();
++        Arc::new(move || cancel_bridge_job(&key))
++    })
++}
++
++#[cfg(target_arch = "wasm32")]
++fn cancel_bridge_job(key: &str) {
++    let global = js_sys::global();
++    let Ok(door) = js_sys::Reflect::get(&global, &JsValue::from_str("semioCancelSpawnedJob")) else { return };
++    if let Some(door) = wasm_bindgen::JsCast::dyn_ref::<js_sys::Function>(&door) {
++        let _ = door.call1(&global, &JsValue::from_str(key));
++    }
++}
++//#endregion 💼️SpawnedJobs
+ 
+ //#region 🧭️BootDescriptor
+ /// 🌐️ wasm boot hook — the frame Worker (`🎞️frame-worker/🟦️.ts`) and the page-mounted library door
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧵️task-manager-runtime/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧵️task-manager-runtime/🦀️.rs
+@@ -545,12 +545,10 @@
+         let ids: Vec<String> = installing.map(str::to_string).into_iter().collect();
+         let started: HashMap<String, u64> = self.runtime_tasks.iter().map(|task| (task.id.clone(), task.started_at_ms)).collect();
+         #[cfg(not(target_arch = "wasm32"))]
+-        let jobs: Vec<SpawnedJobRow> = {
+-            let plugin_of: HashMap<String, String> = semio_renderer_wgpu_host_base::observed_actors().unwrap_or_default().into_iter().map(|actor| (actor.actor_id, actor.plugin_id)).collect();
+-            semio_renderer_wgpu_host_base::spawned_jobs_snapshot().into_iter().map(|row| SpawnedJobRow { plugin_id: plugin_of.get(&row.job.actor_id).cloned().unwrap_or(row.job.plugin_id), key: row.job.key, kind: row.job.kind, steps: row.steps, started_at_ms: row.job.started_at_ms, cancelling: row.cancelling }).collect()
+-        };
++        let plugin_of: HashMap<String, String> = semio_renderer_wgpu_host_base::observed_actors().unwrap_or_default().into_iter().map(|actor| (actor.actor_id, actor.plugin_id)).collect();
+         #[cfg(target_arch = "wasm32")]
+-        let jobs: Vec<SpawnedJobRow> = Vec::new();
++        let plugin_of: HashMap<String, String> = HashMap::new();
++        let jobs: Vec<SpawnedJobRow> = semio_renderer_wgpu_host_base::spawned_jobs_snapshot().into_iter().map(|row| SpawnedJobRow { plugin_id: plugin_of.get(&row.job.actor_id).cloned().unwrap_or(row.job.plugin_id), key: row.job.key, kind: row.job.kind, steps: row.steps, started_at_ms: row.job.started_at_ms, cancelling: row.cancelling }).collect();
+         self.runtime_tasks = install_tasks(&ids, &started, now_ms).into_iter().chain(spawned_job_tasks(&jobs)).chain(tool_run_tasks(&self.tool_runs, &self.tool_run_owner, "", &started, now_ms)).collect();
+     }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
+@@ -173,7 +173,6 @@
+                         self.plugins.cancel_plugin_install();
+                     }
+                     self.settle.deferred_actions.extend(self.opening.take_tool_run_control_actions());
+-                    #[cfg(not(target_arch = "wasm32"))]
+                     for key in self.opening.take_job_cancel_requests() {
+                         semio_renderer_wgpu_host_base::cancel_spawned_job(&key);
+                     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🧬️bindings-types/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🧬️bindings-types/🟦️.ts
+@@ -69,6 +69,8 @@
+    * is not the page's promise, so the UI isolate's read (the boot message's `locale`) crosses here once,
+    * before the shell resolves its tongue: a lock, then the stored preference, then this. */
+   semioWgpuSetHostLocale?: (locale: string) => void;
++  /** 💼️ The job door (`🧊️renderer/🦀️.rs`, region 💼️SpawnedJobs): one event of the plugin bridge's job drive into the Task Manager's ledger. */
++  semioWgpuApplySpawnedJobEvent?: (event: Uint8Array) => boolean;
+   /** 🎛️ The platform-preferences door (`🧊️renderer/🦀️.rs`, region 🎛️HostPlatformPrefs): forced colours, more contrast, dark scheme, reduced motion. */
+   semioWgpuSetHostPlatformPrefs?: (forcedColors: boolean, prefersContrastMore: boolean, prefersDark: boolean, prefersReducedMotion: boolean) => void;
+   semioWgpuSetHostIntroductionSuppressed?: (suppressed: boolean) => void;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🔌️boot-and-plugins/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🔌️boot-and-plugins/🟦️.ts
+@@ -1,6 +1,7 @@
+ import { fetchPackageDescriptor, onDemandStatusLabel, openExampleAfterActivation, PlaygroundBootPlanner, pluginGraphErrorMessage } from "@semio-tech/framework";
+ import { loadPluginModule } from "../../🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts";
+ import { pluginHandleForBridge } from "../../🐚️plugin-bridge/🟦️.ts";
++import { installSpawnedJobLedgerBridge } from "../../🐚️plugin-bridge/🧾️job-ledger-bridge/🟦️.ts";
+ import { declaredStep, driveChunks, macrotask, monitoredSuspension, ownedStep, post, progress } from "../⏱️steps-and-reporting/🟦️.ts";
+ import { bindings, bootAbort, closed, closing, consumedTopics, diagnosticsStamp, explicitPluginModules, frameTurns, frameTurnTasks, lifecycle, onDemandActivator, onDemandModules, originalFrameSource, runtime, scope, setBindings, setOnDemandActivator, setBootDeclarationsOpen, setExplicitPluginModules, setFrameInput, setFrameTurns, setFrameTurnTasks, setInteractiveJobs, setLifecycle, setOriginalFrameSource, setRuntime, setWorkerCatalog, suspensionLedger, typedMediaPlugins, workerCatalog } from "../🧵️state/🟦️.ts";
+ import type { BrowserRendererBootStep, RendererBindings } from "../🧬️bindings-types/🟦️.ts";
+@@ -138,6 +139,8 @@
+       loaded.semioWgpuSetHostPlatform?.(message.platform);
+       if (message.platformPrefs) loaded.semioWgpuSetHostPlatformPrefs?.(message.platformPrefs.forcedColors, message.platformPrefs.prefersContrastMore, message.platformPrefs.prefersDark, message.platformPrefs.prefersReducedMotion);
+       loaded.semioWgpuSetHostLocale?.(message.locale);
++      const applyJobEvent = loaded.semioWgpuApplySpawnedJobEvent;
++      if (applyJobEvent) installSpawnedJobLedgerBridge(event => { const applied = applyJobEvent(event); frameTurns?.requestRuntimeWake(); return applied; });
+       loaded.semioWgpuSetHostIntroductionSuppressed?.(message.introductionSuppressed === true);
+       if (message.descriptor.hub) loaded.semioWgpuSetHubEnv?.(message.descriptor.hub.hubUrl, message.descriptor.hub.user, message.descriptor.hub.dataDir);
+     }, suspensionLedger);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️job-ledger-bridge/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️job-ledger-bridge/🧪️tests/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🧪️ A drive's job facts reach the renderer's job-event door as the bytes the Rust ledger decodes, and a Cancel press reaches the drive. */
+ import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
+ import { driveSpawnedJob } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🟦️.ts";
+ import { actorJobs } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🪫️stock-deferral/🟦️.ts";
+ import { registerIsolatedJobCancellation } from "../../🎛️contributions-and-effects/🟦️.ts";
+@@ -38,3 +39,8 @@
+   expect(cancelled).toBe(1);
+   uninstall();
+ });
++
++test("the frame Worker installs the bridge on the renderer's job door and wakes a frame per event", () => {
++  const boot = readFileSync(new URL("../../../🎞️frame-worker/🔌️boot-and-plugins/🟦️.ts", import.meta.url), "utf8");
++  expect(boot).toMatch(/installSpawnedJobLedgerBridge\(event => \{ const applied = applyJobEvent\(event\); frameTurns\?\.requestRuntimeWake\(\); return applied; \}\)/);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json
+@@ -31915,6 +31915,8 @@
+             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🚚️more-work-drive/🟦️.ts",
+             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🟦️.ts",
+             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🟦️.ts",
++            "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🧾️job-events/🟦️.ts",
++            "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🪫️stock-deferral/🟦️.ts",
+             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🩹️retained-ui-patch/🟦️.ts",
+             "🧰️framework/🔨️modules/🎭️actor/🚪️lifetime/🟦️.ts",
+             "🧰️framework/🔨️modules/🎭️actor/🚪️lifetime/🧬️schema/🔣️.json",
+@@ -32189,7 +32191,9 @@
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🧲️contributions-and-backbone/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🪪️descriptor-and-instance-state/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts",
++            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧵️shard-and-actor-calls/job-arrivals.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧵️shard-and-actor-calls/🟦️.ts",
++            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️job-ledger-bridge/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️typed-operations-and-handle/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📇️interactive-job-registry/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔌️browser-interactive-job-port/🟦️.ts",
+@@ -32445,6 +32449,8 @@
+         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🚚️more-work-drive/🟦️.ts",
+         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🟦️.ts",
+         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🟦️.ts",
++        "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🧾️job-events/🟦️.ts",
++        "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🪫️stock-deferral/🟦️.ts",
+         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🩹️retained-ui-patch/🟦️.ts",
+         "🧰️framework/🔨️modules/🎭️actor/🚪️lifetime/🟦️.ts",
+         "🧰️framework/🔨️modules/🎭️actor/🚪️lifetime/🧬️schema/🔣️.json",
+@@ -32736,7 +32742,9 @@
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🧲️contributions-and-backbone/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🪪️descriptor-and-instance-state/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧵️shard-and-actor-calls/job-arrivals.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧵️shard-and-actor-calls/🟦️.ts",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️job-ledger-bridge/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️typed-operations-and-handle/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📇️interactive-job-registry/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📐️surface-lane/🦀️.rs",

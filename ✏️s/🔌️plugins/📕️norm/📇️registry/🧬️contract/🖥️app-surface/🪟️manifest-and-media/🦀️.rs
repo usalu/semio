@@ -211,34 +211,9 @@ pub fn panel_definition(id: &str, label: LocalizedLabel, group: PanelGroup, body
     PanelTabDefinition { kind: PanelTabKind::App(id.into()), label, group, body_key: Some(body_key.into()), children: Vec::new() }
 }
 
-/// 🗿️ A norm artifact kind — Data × Value document per owner-table (IO coverage lattice). `artifact_schema` is the
-/// family's DOCUMENT_SCHEMA — the ONE schema identity the hub's codec rows, open targets and genesis key on (the same
-/// value [`norm_io`] declares); the former `norm.<variant>.document` media string stays declared as `source_format`.
-pub fn artifact_kind_spec(variant: &str, label: &str, artifact_schema: &str) -> ArtifactKindSpec {
-    ArtifactKindSpec {
-        id: artifact_kind_id(variant),
-        label: LocalizedLabel::data(label),
-        source_format: format!("norm.{variant}.document"),
-        component_kind: "norm".into(),
-        dimension: "data".into(),
-        media_capability: OsMediaCapability::MeshOnly,
-        media_type: MediaType { class: MediaClass::Data, form: MediaForm::Value },
-        schema: artifact_schema.into(),
-        export_formats: vec![],
-        import_formats: vec![],
-        export_stdio_kinds: vec![],
-        import_stdio_kinds: vec![],
-    }
-}
-
-/// 🆔️ `computation.norm.<variant>` — the artifact kind id `report:out` pins itself to.
-pub fn artifact_kind_id(variant: &str) -> String {
-    format!("computation.norm.{variant}")
-}
-
 /// 🔌️ Every norm family's typed media I/O surface — the implicit `document:in`/`document:out` pair
 /// (auto-injected by `AppIo::all_ports`) plus the two extra workflow ports every norm app gets:
-/// `model:in` (a generic upstream-model input — an honest pass-through, no family `Document` shape has
+/// `model:in` (a generic upstream-model input that `import_media` refuses with a reason, no family `Document` shape has
 /// a generic "raw model" field to receive one into yet) and `report:out` (the computed `CheckReport`,
 /// pinned to this family's own already-declared `computation.norm.{variant}` artifact kind via
 /// `kind_id`). One function serves both the builder's `.io(...)` declaration and each app's
@@ -296,13 +271,12 @@ where
     Ok(Media { media_type: MediaType { class: MediaClass::Data, form: MediaForm::Value }, payload: MediaPayload::Structured { schema: artifact_schema.to_string(), json: store::pack_rt::pack_value_to_base64(&bytes) } })
 }
 
-/// 🎞️ Nothing arrives through a media port as mutations, so every input is refused and no payload is silently discarded: no
-/// norm document has a field that receives a model, inputs are imported from a file (`requestImport`), and a whole document is
-/// the shell's document load path (genesis/load, not a history row).
+/// 🎞️ No port takes a payload, and each refusal says why in English and German: no family `Document` has a field that
+/// receives a `"model:in"` model, and a whole `"artifact:in"` document is loaded by the shell (genesis/load, not a history row).
 pub fn import_media<M>(port: &str, _media: &Media) -> Result<Emit<M, NoConfigMutation>, MediaError> {
     match port {
-        "model:in" => Err(MediaError::Payload(port.to_string(), "a norm document takes no model; import an inputs file with requestImport".into())),
-        "artifact:in" => Err(MediaError::Payload(port.to_string(), "a whole document is loaded by the shell's document load path, never imported as mutations".into())),
+        "model:in" => Err(MediaError::Payload(port.to_string(), "this norm has no field that receives a model, so nothing was imported / diese Norm hat kein Feld, das ein Modell aufnimmt, es wurde nichts importiert".into())),
+        "artifact:in" => Err(MediaError::Payload(port.to_string(), "a whole document is loaded by opening it, not by importing it here / ein ganzes Dokument wird durch Öffnen geladen, nicht durch Import an dieser Stelle".into())),
         _ => Err(MediaError::NotImplemented),
     }
 }

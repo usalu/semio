@@ -8,4 +8,4 @@ export interface ChangeFloorArea {
   newArea: number;
 }
 
-export const parseChangeFloorArea: NormWireReader<ChangeFloorArea> = normWireObject<ChangeFloorArea>({ id: normWireRequired(normWireString), newArea: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeFloorArea: NormWireReader<ChangeFloorArea> = normWireObject<ChangeFloorArea>({ id: normWireRequired(normWireString), newArea: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

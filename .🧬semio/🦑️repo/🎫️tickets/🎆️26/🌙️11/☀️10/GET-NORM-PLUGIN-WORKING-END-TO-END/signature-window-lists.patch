@@ -1,0 +1,1215 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/🦀️.rs
+index 83ab70b..0d0a3c5 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/🦀️.rs
+@@ -70,6 +70,10 @@ mod live_acceptance;
+ #[path = "../🧪️tests/🔬️picker-choices/🦀️.rs"]
+ pub mod picker_choices;
+ 
++#[cfg(any(test, feature = "compliance-testing"))]
++#[path = "../🧪️tests/🔬️signature-windows/🦀️.rs"]
++pub mod signature_windows;
++
+ 
+ pub use semio_s_plugin_norm_inspector_forms::*;
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🦀️.rs
+index 1a96a15..2f3cb02 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🦀️.rs
+@@ -25,7 +25,7 @@ pub use semio_s_plugin_norm_app_surface_live_core::*;
+ pub use semio_s_plugin_norm_app_surface_visual_chrome::*;
+ pub use semio_s_plugin_norm_app_surface_panels::*;
+ pub use semio_s_plugin_norm_app_surface_live_editor::*;
+-pub use semio_s_plugin_norm_app_surface_visual_chrome::diagrams2d::{render_diagrams, DiagramsWindowSpec};
++pub use semio_s_plugin_norm_app_surface_visual_chrome::diagrams2d::{render_diagram_cards, render_diagrams, DiagramsWindowSpec};
+ 
+ #[path = "🖐️handcrafted-windows/🦀️.rs"]
+ mod handcrafted_windows;
+diff --git b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️signature-windows/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️signature-windows/🦀️.rs
+new file mode 100644
+index 0000000..bbcd9ff
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️signature-windows/🦀️.rs
+@@ -0,0 +1,106 @@
++//! 📜️ The list law of the signature windows: a norm hands over its windows and the document lists they show, and every window stays inside the node budget and reaches every entry with 0, 1, 33 and 200 entries, in the editor and the read-only app, in English and German.
++
++use super::*;
++use semio_framework_value::{DslValue, FromValue, ToValue};
++use std::collections::BTreeSet;
++
++/// 🔢️ The lengths every list is drawn with: empty, single, one more than a fixed list holds, and far more than one surface holds.
++pub const COUNTS: [usize; 4] = [0, 1, semio_ui_contract::UI_FIXED_LIST_ITEMS + 1, 200];
++
++const PAGE: usize = 16;
++
++/// 📜️ One list of a signature window: the window `role`, the document list at `path`, the key of the scrolling list and the key prefix of its entries; `{body}` in a key stands for the body key.
++#[derive(Clone, Copy, Debug)]
++pub struct SignatureList<'l> {
++    pub role: &'l str,
++    pub path: &'l str,
++    pub list: &'l str,
++    pub entry: &'l str,
++}
++
++/// 🪟️ How a norm draws its signature windows: the body key of a role in the editor or the read-only app, what a paint needs of a document (its report), and the paint.
++pub struct SignatureWindows<'w, D, P> {
++    pub body: &'w dyn Fn(&str, bool) -> String,
++    pub prepare: &'w dyn Fn(D) -> P,
++    pub draw: &'w dyn Fn(&P, &str, Locale, bool, &semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode>,
++}
++
++fn stretched<D: ToValue + FromValue>(document: &D, path: &str, count: usize) -> D {
++    let mut tree = document.to_value();
++    let Ok(DslValue::Array(rows)) = get_value_at_path(&tree, path) else { panic!("{path} is a list") };
++    let first = rows.first().unwrap_or_else(|| panic!("{path} holds an entry to repeat")).clone();
++    let rows = (0..count).map(|index| {
++        let mut row = first.clone();
++        let DslValue::Object(fields) = &mut row else { panic!("{path} holds objects") };
++        let id = fields.iter_mut().find(|(key, _)| key == "id").unwrap_or_else(|| panic!("the entries of {path} have an id"));
++        id.1 = DslValue::String(entry_id(index));
++        row
++    }).collect();
++    set_value_at_path(&mut tree, path, DslValue::Array(rows)).unwrap_or_else(|error| panic!("{path}: {error}"));
++    D::from_value(tree).unwrap_or_else(|error| panic!("{path} with {count} entries: {error:?}"))
++}
++
++fn entry_id(index: usize) -> String {
++    format!("entry-{index}")
++}
++
++fn nodes(node: &serde_json::Value) -> usize {
++    1 + node["children"].as_array().map_or(0, |children| children.iter().map(nodes).sum())
++}
++
++fn find<'n>(node: &'n serde_json::Value, key: &str) -> Option<&'n serde_json::Value> {
++    if node["key"] == key { Some(node) } else { node["children"].as_array()?.iter().find_map(|child| find(child, key)) }
++}
++
++/// ⚖️ The findings of one window with one list of `count` entries.
++fn findings<D, P>(windows: &SignatureWindows<'_, D, P>, painted: &P, list: &SignatureList<'_>, count: usize, locale: Locale, editor: bool) -> Vec<String> {
++    let body = (windows.body)(list.role, editor);
++    let (key, entry) = (list.list.replace("{body}", &body), list.entry.replace("{body}", &body));
++    let name = format!("{} with {count} entries of {} ({locale:?}, editor {editor})", list.role, list.path);
++    let paint = |asked: Option<(usize, usize)>| -> Result<serde_json::Value, String> {
++        let _arena = law_ui_arena();
++        let mut view = semio_plugin::ViewModel::new(locale, Terminology::Native);
++        view.tree_windows.extend(asked.map(|(offset, rows)| semio_plugin::TreeWindowRequest { body_key: body.clone(), node_key: key.clone(), open: Some(true), offset: offset as u32, rows: rows as u32 }));
++        let node = (windows.draw)(painted, &body, locale, editor, &view).map_err(|fault| format!("{name} does not render: {fault:?}"))?;
++        let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).map_err(|error| format!("{name}: {error}"))?;
++        let tree: serde_json::Value = serde_json::from_str(&text).map_err(|error| format!("{name}: {error}"))?;
++        match nodes(&tree) {
++            held if held > semio_ui_contract::UI_DOCUMENT_NODES => Err(format!("{name} holds {held} of {} nodes at {asked:?}", semio_ui_contract::UI_DOCUMENT_NODES)),
++            _ => Ok(tree),
++        }
++    };
++    let walk = || -> Result<(), String> {
++        paint(None)?;
++        let (mut offset, mut rows, mut total, mut reached) = (0, PAGE, count, BTreeSet::new());
++        while offset < total {
++            let tree = paint(Some((offset, rows)))?;
++            let section = find(&tree, &key).ok_or_else(|| format!("{name} has no list {key}"))?;
++            let window = &section["component"]["window"];
++            total = window["total"].as_u64().ok_or_else(|| format!("{name}: {key} is no scrolling list"))? as usize;
++            let shown: Vec<&str> = section["children"].as_array().into_iter().flatten().filter_map(|row| row["key"].as_str()).collect();
++            let next = window["offset"].as_u64().unwrap_or(0) as usize + shown.len();
++            if shown.is_empty() || (next <= offset && shown.len() >= rows) {
++                return Err(format!("{name} stops at row {offset} of {total}"));
++            }
++            (offset, rows) = (offset.max(next), rows.min(shown.len()));
++            reached.extend(shown.into_iter().filter_map(|row| row.strip_prefix(&entry)).map(str::to_owned));
++        }
++        let missing: Vec<String> = (0..count).map(entry_id).filter(|id| !reached.contains(id)).collect();
++        if missing.is_empty() { Ok(()) } else { Err(format!("{name} never shows {} entries, first {}", missing.len(), missing[0])) }
++    };
++    walk().err().into_iter().collect()
++}
++
++/// ⚖️ Every finding of the list law for the `lists` of a norm; empty when the law holds.
++pub fn signature_window_findings<D: ToValue + FromValue, P>(document: &D, windows: &SignatureWindows<'_, D, P>, lists: &[SignatureList<'_>]) -> Vec<String> {
++    let mut found = Vec::new();
++    for list in lists {
++        for count in COUNTS {
++            let painted = (windows.prepare)(stretched(document, list.path, count));
++            for (locale, editor) in [(Locale::En, true), (Locale::De, false)] {
++                found.extend(findings(windows, &painted, list, count, locale, editor));
++            }
++        }
++    }
++    found
++}
+diff --git b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🦀️.rs
+new file mode 100644
+index 0000000..6297477
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🦀️.rs
+@@ -0,0 +1,221 @@
++//! 📜️ The sections of a signature window: small fixed groups of rows and scrolling lists of any length, together with the drawings on the one node ledger of the window body. A list builds only the rows the host shows, so every entry of the document stays reachable.
++//!
++//! 🔗️ Ledger: `semio_plugin::TreeWindows`; budget: `semio_ui_contract::{TREE_WINDOW_BODY_NODE_BUDGET, TREE_WINDOW_FIXED_NODE_HEADROOM}`.
++
++use super::*;
++use crate::diagrams2d::{clipped_text, render_diagram_cards, render_diagrams, DiagramsWindowSpec};
++use semio_plugin::{retire_unplaced, tree_window_indexed_item, TREE_WINDOW_BODY_NODE_BUDGET, TREE_WINDOW_FIXED_NODE_HEADROOM};
++use semio_ui_contract::UI_FIXED_LIST_ITEMS;
++
++//#region 🔖️Limits
++/// 🔢️ The entries a text alternative names before it counts the rest.
++pub const NAMED_ENTRIES: usize = 8;
++
++/// 🔽️ The rows up to which an overview list starts open; a longer one starts closed so the entries to edit come first.
++pub const OPEN_OVERVIEW_ROWS: usize = 8;
++
++/// 🧾️ The records the fixed rows leave to the scrolling lists: one open entry and its neighbours.
++pub const LIST_RESERVE: usize = 32;
++
++/// 🖼️ The markers up to which a single drawing shows its table twin as fixed rows; a drawing with more becomes a card, whose markers scroll.
++pub const FIXED_DRAWING_MARKERS: usize = 8;
++
++/// 🖼️ The records the fixed rows leave to the drawings: canvas, texts and the marker rows of one drawing.
++pub const DRAWING_RESERVE: usize = 36;
++//#endregion 🔖️Limits
++
++//#region 🔖️Sections
++/// 🗣️ An English and a German wording.
++pub type Wording<'t> = (&'t str, &'t str);
++
++/// 🧱️ The row `index` of a scrolling list, built only while it is in view and possibly more than once per paint.
++pub type SignatureRow<'r> = Box<dyn FnMut(usize) -> UiAssemblyResult<BuiltNode> + 'r>;
++
++/// 📜️ One section of a signature window. `place` says where all rows of a fixed group are listed if the window has no room for them (`in the outliner`, `in der Gliederung`).
++pub enum SignatureSection<'r> {
++    Fixed { group: SignatureGroup, place: Option<Wording<'r>> },
++    Listed { key: String, title: String, open: bool, total: usize, row: SignatureRow<'r> },
++}
++
++impl From<SignatureGroup> for SignatureSection<'_> {
++    fn from(group: SignatureGroup) -> Self {
++        Self::Fixed { group, place: None }
++    }
++}
++
++impl<'r> SignatureSection<'r> {
++    /// 📜️ A scrolling list of `total` rows.
++    pub fn listed(key: String, title: String, total: usize, row: impl FnMut(usize) -> UiAssemblyResult<BuiltNode> + 'r) -> Self {
++        Self::Listed { key, title, open: true, total, row: Box::new(row) }
++    }
++
++    /// 📋️ A read-only overview of `total` rows that starts closed when it is long.
++    pub fn overview(key: String, title: String, total: usize, row: impl FnMut(usize) -> UiAssemblyResult<BuiltNode> + 'r) -> Self {
++        Self::Listed { key, title, open: total <= OPEN_OVERVIEW_ROWS, total, row: Box::new(row) }
++    }
++
++    /// ✏️ The `total` entries of a document list, followed by the row that inserts one at `add` (list path and wording) while the window edits.
++    pub fn entries(context: SignatureContext<'r>, base: &'r str, key: String, title: String, total: usize, add: Option<(String, Wording<'r>)>, mut row: impl FnMut(usize) -> UiAssemblyResult<BuiltNode> + 'r) -> Self {
++        let add = add.filter(|_| context.controller.is_some());
++        let rows = total + usize::from(add.is_some());
++        Self::listed(key, title, rows, move |index| match &add {
++            Some((path, (en, de))) if index == total => blocks::add_row(context.controller, context.locale, base, path, total, en, de)?.ok_or_else(|| ui_error("ui.node.child")),
++            _ => row(index),
++        })
++    }
++}
++
++/// 🗂️ One entry of a list as a disclosure of `total` rows, built only while it is open; an entry whose id is too long for the host to address starts open, so its rows are never out of reach. `id` is unique in its list and `windows` are those of the body.
++pub fn signature_entry(windows: &TreeWindows<'_>, id: &str, title: String, open: bool, total: usize, row: impl FnMut(usize) -> UiAssemblyResult<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
++    let open = open || windows.path_of(id).chars().count() > semio_plugin::VIEW_CONTEXT_IDENTIFIER_CHARS;
++    let item = ui::tree_item(norm_ui_label(title)?).try_id(id).map_err(|_| ui_error("ui.node.id"))?;
++    tree_window_indexed_item(windows, item, id, open, total, row)
++}
++
++/// 🗂️ One entry of a document list: its characteristic values (row id, label, cells), one control per path and the row that removes it (list path, index, wording).
++pub struct SignatureEntry<'e> {
++    pub id: String,
++    pub title: String,
++    pub open: bool,
++    pub values: Option<(String, String, Vec<String>)>,
++    pub paths: Vec<String>,
++    pub remove: Option<(&'e str, usize, Wording<'e>)>,
++}
++
++impl SignatureEntry<'_> {
++    /// 🗂️ The disclosure row of the entry.
++    pub fn build(self, base: &str, context: &SignatureContext<'_>) -> UiAssemblyResult<BuiltNode> {
++        let values = usize::from(self.values.is_some());
++        let remove = self.remove.filter(|_| context.controller.is_some());
++        let total = values + self.paths.len() + usize::from(remove.is_some());
++        signature_entry(context.windows, &self.id, self.title, self.open, total, |slot| {
++            if let Some((id, label, cells)) = self.values.as_ref().filter(|_| slot == 0) {
++                return signature_table_row(id.clone(), label, cells);
++            }
++            let row = match (self.paths.get(slot - values), remove) {
++                (Some(path), _) => signature_field_rows(base, context, std::slice::from_ref(path))?.pop(),
++                (None, Some((list, index, (en, de)))) => signature_remove_row(base, context, list, index, en, de)?,
++                (None, None) => None,
++            };
++            row.ok_or_else(|| ui_error("ui.node.child"))
++        })
++    }
++}
++//#endregion 🔖️Sections
++
++//#region 🔖️Shortened
++/// 📝️ The first [`NAMED_ENTRIES`] of `total` entries in words, joined by `separator`, then how many more there are and the `place` that lists them (`in the list below`, `in der Liste unten`).
++pub fn named_entries(total: usize, separator: &str, (place_en, place_de): Wording<'_>, locale: Locale, entry: impl Fn(usize) -> String) -> String {
++    let words = (0..total.min(NAMED_ENTRIES)).map(entry).collect::<Vec<_>>().join(separator);
++    match total.saturating_sub(NAMED_ENTRIES) {
++        0 => words,
++        more => format!("{words}{separator}{}", chrome(&format!("and {more} more {place_en}"), &format!("und {more} weitere {place_de}"), locale)),
++    }
++}
++
++/// ✂️ The row that says how many of `total` entries a shortened list shows and where all of them are listed; `None` while the list is complete.
++pub fn shortened_row(base: &str, shown: usize, total: usize, (en, de): Wording<'_>, place: Option<Wording<'_>>, locale: Locale) -> UiAssemblyResult<Option<BuiltNode>> {
++    if shown >= total {
++        return Ok(None);
++    }
++    let (rest_en, rest_de) = place.map_or_else(|| ("the window has no room for more".to_owned(), "mehr fasst das Fenster nicht".to_owned()), |(en, de)| (format!("all of them {en}"), format!("alle {de}")));
++    let text = chrome(&format!("{en}: {shown} of {total}, {rest_en}"), &format!("{de}: {shown} von {total}, {rest_de}"), locale);
++    tree_item_desc(format!("{base}.shortened"), norm_ui_label(text)?, None).map(Some)
++}
++
++/// ✂️ Keeps the rows of `group` that fit `room` records and one fixed list, retires the rest and says so; returns the records the kept rows cost. The note itself is paid by the caller.
++fn fit(mut group: SignatureGroup, place: Option<Wording<'_>>, room: usize, locale: Locale) -> UiAssemblyResult<(SignatureGroup, usize)> {
++    let costs: Vec<usize> = group.rows.iter().map(records).collect();
++    let whole: usize = costs.iter().sum();
++    if costs.len() <= UI_FIXED_LIST_ITEMS && whole <= room {
++        return Ok((group, whole));
++    }
++    let mut spent = 0;
++    let kept = costs.iter().take(UI_FIXED_LIST_ITEMS - 1).take_while(|cost| {
++        spent += **cost;
++        spent <= room
++    }).count();
++    group.rows.drain(kept..).for_each(retire_unplaced);
++    group.rows.extend(shortened_row(&group.key, kept, costs.len(), ("Rows shown", "Gezeigte Zeilen"), place, locale)?);
++    Ok((group, costs[..kept].iter().sum()))
++}
++//#endregion 🔖️Shortened
++
++//#region 🔖️Body
++/// 🧮️ The node records of one built subtree.
++fn records(node: &BuiltNode) -> usize {
++    1 + node.children.iter().map(records).sum::<usize>()
++}
++
++/// 🔑️ One text under an explicit reconciliation key: a built node keeps the key it was built with, so two unkeyed text siblings would share the positional key of their own build.
++fn keyed_text(key: String, value: &str, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    let mut node = render_text_chunks(&clipped_text(value, None, locale))?;
++    node.key = ui_text(key)?;
++    Ok(node)
++}
++
++/// 🧮️ Fits the fixed groups into `room` records, the cheapest first, so that one long group is shortened before a short one loses a row; every group keeps its title and its note.
++fn fit_groups<'r>(sections: Vec<SignatureSection<'r>>, room: usize, locale: Locale) -> UiAssemblyResult<(Vec<SignatureSection<'r>>, usize)> {
++    let cost = |section: &SignatureSection<'_>| match section {
++        SignatureSection::Fixed { group, .. } => group.rows.iter().map(records).sum::<usize>(),
++        SignatureSection::Listed { .. } => 0,
++    };
++    let fixed = sections.iter().filter(|section| matches!(section, SignatureSection::Fixed { .. })).count();
++    let mut order: Vec<usize> = (0..sections.len()).collect();
++    order.sort_by_key(|index| cost(&sections[*index]));
++    let mut slots: Vec<Option<SignatureSection<'r>>> = sections.into_iter().map(Some).collect();
++    let mut spent = 2 * fixed;
++    for index in order {
++        slots[index] = match slots[index].take() {
++            Some(SignatureSection::Fixed { group, place }) => {
++                let (group, used) = fit(group, place, room.saturating_sub(spent), locale)?;
++                spent += used;
++                Some(SignatureSection::Fixed { group, place })
++            }
++            listed => listed,
++        };
++    }
++    Ok((slots.into_iter().flatten().collect(), spent))
++}
++
++/// 🪟️ The signature window body: the heading, the text alternative of the drawing, the sections in one tree and the drawings of the diagram set with their own screen-reader text and table twin. Texts and fixed groups are charged to the ledger first, then the drawings, and the scrolling lists build what the surface still holds; a fixed group that does not fit is shortened and says so.
++pub fn render_signature_window<'r, S: Into<SignatureSection<'r>>>(body_key: &str, heading: &str, alternative: &str, sections: Vec<S>, diagrams: &[Diagram2d], controller: Option<&'static str>, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    let sections: Vec<SignatureSection<'r>> = sections.into_iter().map(Into::into).collect();
++    let mut parts = vec![keyed_text(format!("{body_key}.heading"), heading, locale)?, keyed_text(format!("{body_key}.alternative"), alternative, locale)?];
++    let lists = sections.iter().filter(|section| matches!(section, SignatureSection::Listed { .. })).count();
++    let headroom = TREE_WINDOW_FIXED_NODE_HEADROOM.saturating_sub(lists + usize::from(!diagrams.is_empty()));
++    let texts = 2 + parts.iter().map(records).sum::<usize>();
++    let reserve = if lists > 0 { LIST_RESERVE } else { 0 } + if diagrams.is_empty() { 0 } else { DRAWING_RESERVE };
++    let before = TREE_WINDOW_BODY_NODE_BUDGET - windows.nodes_remaining();
++    let (sections, groups) = fit_groups(sections, (TREE_WINDOW_BODY_NODE_BUDGET + headroom).saturating_sub(texts + reserve), locale)?;
++    let owed = (texts + groups).saturating_sub(before);
++    let charge = |records: usize| if windows.try_debit_row_chrome(body_key, records) { Ok(()) } else { Err(ui_error("ui.fixed-capacity")) };
++    charge(owed.saturating_sub(headroom))?;
++    let drawn = if diagrams.is_empty() {
++        None
++    } else {
++        let spec = DiagramsWindowSpec { controller_id: controller, ..DiagramsWindowSpec::default() };
++        let held = windows.nodes_remaining();
++        let cards = diagrams.len() > 1 || diagrams[0].markers.len() > FIXED_DRAWING_MARKERS;
++        let mut drawn = if cards { render_diagram_cards(body_key, diagrams, &spec, windows, locale)? } else { render_diagrams(body_key, diagrams, &spec, windows, locale)? };
++        drawn.key = ui_text(format!("{body_key}.drawings"))?;
++        let uncharged = records(&drawn).saturating_sub(held - windows.nodes_remaining());
++        charge(uncharged.saturating_sub(headroom.saturating_sub(owed)))?;
++        Some(drawn)
++    };
++    let mut tree = PanelTreeBuilder::new(format!("{body_key}.signature").as_str())?;
++    for section in sections {
++        tree = match section {
++            SignatureSection::Fixed { group, .. } => tree.section(group.key.as_str(), Some(norm_ui_label(group.title)?), true, ui_node_list(group.rows.into_iter().map(Ok))?)?,
++            SignatureSection::Listed { key, title, open, total, row } => tree.window_indexed_section(windows, &key, Some(norm_ui_label(title)?), open, total, row)?,
++        };
++    }
++    parts.push(tree.build()?);
++    parts.extend(drawn);
++    ui::column().try_children(parts).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
++}
++//#endregion 🔖️Body
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🔣️.json b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🔣️.json
+new file mode 100644
+index 0000000..9564722
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🔣️.json
+@@ -0,0 +1,19 @@
++{
++  "maximumNodes": 128,
++  "counts": [0, 1, 33, 200],
++  "drawings": [0, 1, 2, 9],
++  "markers": [0, 8, 9, 40],
++  "page": 16,
++  "shortened": {
++    "en": "Rows shown: 31 of 33, all of them in the outliner",
++    "de": "Gezeigte Zeilen: 31 von 33, alle in der Gliederung"
++  },
++  "unplaced": {
++    "en": "Rows shown: 31 of 33, the window has no room for more",
++    "de": "Gezeigte Zeilen: 31 von 33, mehr fasst das Fenster nicht"
++  },
++  "named": {
++    "en": "0, 1, 2, 3, 4, 5, 6, 7, and 25 more in the list below",
++    "de": "0, 1, 2, 3, 4, 5, 6, 7, und 25 weitere in der Liste unten"
++  }
++}
+diff --git b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000..f78a0d0
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🦀️.rs
+@@ -0,0 +1,124 @@
++//! 🧪️ The body of a signature window against the language-agnostic fixture `🔣️.json`: any number of fixed rows, list entries, drawings and markers stays inside the node budget, and every list entry is reached by scrolling.
++
++use super::*;
++use semio_s_plugin_norm_structural_scene::{Axis, AxisScale, Marker, MarkerShape, TickRule, Tone, Vec2};
++use serde_json::Value;
++
++const BODY: &str = "norm.test.play.window";
++
++fn fixture() -> Value {
++    serde_json::from_str(include_str!("🔣️.json")).expect("fixture")
++}
++
++fn numbers(value: &Value) -> Vec<usize> {
++    value.as_array().expect("numbers").iter().map(|number| number.as_u64().expect("number") as usize).collect()
++}
++
++fn copy(text: &str) -> semio_s_plugin_norm_compliance::LocalizedCopy {
++    semio_s_plugin_norm_compliance::LocalizedCopy::new(text, text)
++}
++
++fn drawing(index: usize, markers: usize) -> Diagram2d {
++    let axis = |name: &str| Axis { label: copy(name), quantity: QuantityKind::Dimensionless, unit: "1".into(), scale: AxisScale::Linear, domain: Some((0.0, 1.0)), ticks: TickRule::Auto };
++    let marker = |at: usize| Marker { id: format!("m-{at}"), at: Vec2::new(at as f64 / 100.0, 0.5), shape: MarkerShape::Circle, tone: Tone::Neutral, label: copy(&format!("Marker {at}")), utilisation: None, bound_check: None, binding: None };
++    Diagram2d {
++        id: format!("drawing-{index}"),
++        title: copy(&format!("Drawing {index}")),
++        description: copy("A drawing of the test."),
++        axes: vec![axis("x"), axis("y")],
++        series: Vec::new(),
++        markers: (0..markers).map(marker).collect(),
++        annotations: Vec::new(),
++        focus: None,
++        legend: false,
++        table_twin: semio_s_plugin_norm_structural_scene::DataTable { columns: Vec::new() },
++    }
++}
++
++fn row(id: String) -> UiAssemblyResult<BuiltNode> {
++    signature_table_row(id, "Row", &["value".to_owned()])
++}
++
++fn group(rows: usize) -> SignatureGroup {
++    SignatureGroup { key: format!("{BODY}.fixed"), title: "Fixed".into(), rows: (0..rows).map(|index| row(format!("{BODY}.row.{index}")).expect("row")).collect() }
++}
++
++fn drawn(sections: Vec<SignatureSection<'static>>, drawings: &[Diagram2d], view: &semio_plugin::ViewModel) -> Value {
++    let windows = TreeWindows::for_body(view, BODY);
++    let node = render_signature_window(BODY, "Heading", "Alternative", sections, drawings, None, &windows, view.locale).expect("window");
++    let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projection");
++    serde_json::from_str(&text).expect("json")
++}
++
++fn count(node: &Value) -> usize {
++    1 + node["children"].as_array().map_or(0, |children| children.iter().map(count).sum())
++}
++
++fn find<'n>(node: &'n Value, key: &str) -> Option<&'n Value> {
++    if node["key"] == key { Some(node) } else { node["children"].as_array()?.iter().find_map(|child| find(child, key)) }
++}
++
++fn view(locale: Locale, offset: usize, rows: usize) -> semio_plugin::ViewModel {
++    let request = semio_plugin::TreeWindowRequest { body_key: BODY.into(), node_key: format!("{BODY}.list"), open: Some(true), offset: offset as u32, rows: rows as u32 };
++    semio_plugin::ViewModel { tree_windows: vec![request], ..semio_plugin::ViewModel::new(locale, Terminology::Native) }
++}
++
++fn list(total: usize) -> SignatureSection<'static> {
++    SignatureSection::listed(format!("{BODY}.list"), "List".into(), total, |index| row(format!("{BODY}.entry.{index}")))
++}
++
++#[test]
++fn every_mix_of_rows_entries_and_drawings_stays_inside_the_budget_and_reaches_every_entry() {
++    let fixture = fixture();
++    let maximum = fixture["maximumNodes"].as_u64().expect("maximum") as usize;
++    assert_eq!(maximum, semio_ui_contract::UI_DOCUMENT_NODES, "the fixture names the budget of the framework");
++    let page = fixture["page"].as_u64().expect("page") as usize;
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++    for fixed in numbers(&fixture["counts"]) {
++        for total in numbers(&fixture["counts"]) {
++            for (drawings, markers) in numbers(&fixture["drawings"]).into_iter().flat_map(|drawings| numbers(&fixture["markers"]).into_iter().map(move |markers| (drawings, markers))) {
++                let name = format!("{fixed} fixed rows, {total} entries, {drawings} drawings of {markers} markers");
++                let drawings: Vec<Diagram2d> = (0..drawings).map(|index| drawing(index, markers)).collect();
++                let first = drawn(vec![group(fixed).into(), list(total)], &drawings, &semio_plugin::ViewModel::new(Locale::En, Terminology::Native));
++                assert!(count(&first) <= maximum, "{name}: {} nodes at first", count(&first));
++                let (mut offset, mut rows, mut reached) = (0, page, std::collections::BTreeSet::new());
++                while offset < total {
++                    let shown = drawn(vec![group(fixed).into(), list(total)], &drawings, &view(Locale::De, offset, rows));
++                    assert!(count(&shown) <= maximum, "{name}: {} nodes at {offset}", count(&shown));
++                    let section = find(&shown, &format!("{BODY}.list")).expect("list");
++                    let keys: Vec<String> = section["children"].as_array().expect("rows").iter().map(|row| row["key"].as_str().expect("key").to_owned()).collect();
++                    assert!(!keys.is_empty(), "{name}: rows at {offset}");
++                    let next = section["component"]["window"]["offset"].as_u64().expect("offset") as usize + keys.len();
++                    assert!(next > offset || keys.len() < rows, "{name}: moves on from {offset}");
++                    (offset, rows) = (offset.max(next), rows.min(keys.len()));
++                    reached.extend(keys);
++                }
++                assert_eq!(reached.len(), total, "{name}");
++            }
++        }
++    }
++}
++
++#[test]
++fn a_fixed_group_that_does_not_fit_says_how_many_rows_it_shows_and_where_the_rest_is() {
++    let fixture = fixture();
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++    for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
++        for (name, place) in [("shortened", Some(("in the outliner", "in der Gliederung"))), ("unplaced", None)] {
++            let shown = drawn(vec![SignatureSection::Fixed { group: group(33), place }], &[], &semio_plugin::ViewModel::new(locale, Terminology::Native));
++            let expected = fixture[name][key].as_str().expect("wording");
++            assert!(shown.to_string().contains(expected), "{name} in {key}: {expected}");
++        }
++        assert!(!drawn(vec![group(31).into()], &[], &semio_plugin::ViewModel::new(locale, Terminology::Native)).to_string().contains(".shortened"), "a group that fits has no note");
++        let named = named_entries(33, ", ", ("in the list below", "in der Liste unten"), locale, |index| index.to_string());
++        assert_eq!(named, fixture["named"][key].as_str().expect("wording"));
++    }
++}
++
++#[test]
++fn a_long_text_states_how_much_of_it_is_shown() {
++    let long = "Entry; ".repeat(1_000);
++    let shown = clipped_text(&long, Some(("the table below holds every marker", "die Tabelle unten enthält alle Markierungen")), Locale::De);
++    assert!(shown.len() < 2_400 && shown.contains("von 7000 Zeichen, die Tabelle unten enthält alle Markierungen"), "{shown}");
++    assert_eq!(clipped_text("short", None, Locale::En), "short");
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/🦀️.rs
+index 01f9aa5..acdfc74 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/🦀️.rs
+@@ -16,7 +16,7 @@ pub struct SignatureContext<'a> {
+     pub windows: &'a TreeWindows<'a>,
+ }
+ 
+-/// 🧱️ One titled group of rows of a signature window, ordered as the standard orders its clauses.
++/// 🧱️ One titled group of a few built rows of a signature window, ordered as the standard orders its clauses; the entries of a document list belong into [`SignatureSection::entries`].
+ pub struct SignatureGroup {
+     pub key: String,
+     pub title: String,
+@@ -124,23 +124,9 @@ pub fn signature_entity_of(selected: &str) -> &str {
+ //#endregion 🔖️Rows
+ 
+ //#region 🔖️Window
+-/// 🔑️ One text node under an explicit reconciliation key: a built node keeps the key it was built with, so two unkeyed text siblings would share the positional key of their own build.
+-fn keyed_text(key: String, value: &str) -> UiAssemblyResult<BuiltNode> {
+-    ui::text(norm_ui_label(value)?).try_id(key).map_err(|_| ui_error("ui.node.id"))?.try_build().map_err(|_| ui_error("ui.node.build"))
+-}
+-
+-/// 🪟️ The signature window body: the heading, the text alternative of the drawing, the groups of rows (the table twin and the controls) in one tree, and the drawings of the diagram set with their own screen-reader text and table twin.
+-pub fn render_signature_window(body_key: &str, heading: &str, alternative: &str, groups: Vec<SignatureGroup>, diagrams: &[Diagram2d], controller: Option<&'static str>, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+-    let mut tree = PanelTreeBuilder::new(format!("{body_key}.signature").as_str())?;
+-    for group in groups {
+-        tree = tree.section(group.key.as_str(), Some(norm_ui_label(group.title)?), true, ui_node_list(group.rows.into_iter().map(Ok))?)?;
+-    }
+-    let mut parts = vec![keyed_text(format!("{body_key}.heading"), heading)?, keyed_text(format!("{body_key}.alternative"), alternative)?, tree.build()?];
+-    if !diagrams.is_empty() {
+-        parts.push(diagrams2d::render_diagrams(body_key, diagrams, &diagrams2d::DiagramsWindowSpec { controller_id: controller, ..diagrams2d::DiagramsWindowSpec::default() }, windows, locale)?);
+-    }
+-    ui::column().try_children(parts).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
+-}
++#[path = "📜️sections/🦀️.rs"]
++mod sections;
++pub use sections::*;
+ 
+ /// 🔎️ The diagrams of a set whose id starts with one of `prefixes`, in set order; a signature window picks the drawings of its domain object out of the norm's diagram set.
+ pub fn pick_diagrams(all: &[Diagram2d], prefixes: &[&str]) -> Vec<Diagram2d> {
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🪟️window/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🪟️window/🦀️.rs
+index d8c7f6e..caac492 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🪟️window/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🪟️window/🦀️.rs
+@@ -121,10 +121,28 @@ fn diagram_nodes(body_key: &str, diagram: &Diagram2d, spec: &DiagramsWindowSpec,
+     }
+     let summary = semio_ui_contract::UiText::clipped(&surface_description(diagram, locale));
+     children.push(scene_surface(&base, semio_ui_contract::SurfaceKind::Canvas2d, &canvas, copy_text(&diagram.title, locale), Some(summary.as_str()))?);
+-    children.push(diagram_text(&base, "description", &accessible_description(diagram, locale))?);
++    children.push(diagram_text(&base, "description", &clipped_text(&accessible_description(diagram, locale), Some(("the table below holds every marker", "die Tabelle unten enthält alle Markierungen")), locale))?);
+     Ok(children)
+ }
+ 
++/// ✂️ The bytes of one text a window shows before it is shortened; a text of this length still leaves room for the rows around it.
++pub const TEXT_BYTES_MAX: usize = 2_048;
++
++/// ✂️ `text`, or its first clauses with how much of it they are and the `place` that holds the rest, so that a text naming every entry of a long list cannot use up the window.
++pub fn clipped_text(text: &str, place: Option<(&str, &str)>, locale: Locale) -> String {
++    if text.len() <= TEXT_BYTES_MAX {
++        return text.to_owned();
++    }
++    let mut end = TEXT_BYTES_MAX;
++    while !text.is_char_boundary(end) {
++        end -= 1;
++    }
++    let end = text[..end].rfind([';', '.', ',']).map_or(end, |at| at + 1);
++    let (shown, total) = (text[..end].chars().count(), text.chars().count());
++    let (rest_en, rest_de) = place.map_or_else(Default::default, |(en, de)| (format!(", {en}"), format!(", {de}")));
++    format!("{} {}", &text[..end], chrome(&format!("[Text shortened: {shown} of {total} characters{rest_en}.]"), &format!("[Text gekürzt: {shown} von {total} Zeichen{rest_de}.]"), locale))
++}
++
+ /// ♻️ Refuses a built node: it is retired before the error leaves, so no arena value is dropped unretired.
+ fn refuse(node: BuiltNode, error: PluginAssemblyError) -> UiAssemblyResult<BuiltNode> {
+     semio_plugin::retire_unplaced(node);
+@@ -143,6 +161,45 @@ fn push_or_retire(children: &mut Vec<BuiltNode>, node: UiAssemblyResult<BuiltNod
+     Ok(())
+ }
+ 
++/// 🔑️ The key of the scrolling list of cards of the body `body_key`.
++pub fn cards_key(body_key: &str) -> String {
++    format!("{body_key}.cards")
++}
++
++fn gallery_card(body_key: &str, diagram: &Diagram2d, spec: &DiagramsWindowSpec, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    let base = surface_id(body_key, diagram);
++    let table = table_twin(diagram, locale);
++    let mut children = diagram_nodes(body_key, diagram, spec, locale, false)?;
++    push_or_retire(&mut children, table_tree(&base, diagram, &table, None, spec.controller_id, locale, true))?;
++    let card = ui::column()
++        .try_id(format!("{base}.card")).map_err(|_| ui_error("ui.node.id"))?
++        .try_children(children).map_err(|_| ui_error("ui.node.children"))?
++        .try_build().map_err(|_| ui_error("ui.node.build"))?;
++    let mut row = ui::tree_item(norm_ui_label(copy_text(&diagram.title, locale))?)
++        .try_id(format!("{base}.item")).map_err(|_| ui_error("ui.node.id"))?
++        .try_child(card).map_err(|_| ui_error("ui.node.child"))?
++        .try_build().map_err(|_| ui_error("ui.node.build"))?;
++    let table = match windows.with_row_chrome(&row, || table_tree(&base, diagram, &table, Some(windows), spec.controller_id, locale, true)) {
++        Ok(table) => table,
++        Err(error) => return refuse(row, error),
++    };
++    let Some(slot) = row.children.get_mut(0).and_then(|card| card.children.iter_mut().next_back()) else {
++        semio_plugin::retire_unplaced(table);
++        return refuse(row, ui_error("ui.node.child"));
++    };
++    semio_plugin::retire_unplaced(std::mem::replace(slot, table));
++    Ok(row)
++}
++
++/// 📈️ The drawings of a window that also holds other rows: a scrolling list of cards on the ledger those rows are charged to, unlike [`render_diagrams`], whose gallery owns the whole body.
++pub fn render_diagram_cards(body_key: &str, diagrams: &[Diagram2d], spec: &DiagramsWindowSpec, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    let nodes = crate::accessibility::published_nodes::diagram_window_nodes(diagrams, crate::viewport3d::config::Lang::of(locale));
++    crate::accessibility::published_nodes::publish("diagrams", &crate::accessibility::published_nodes::domain_of_body(body_key), nodes);
++    PanelTreeBuilder::new(format!("{body_key}.gallery").as_str())?
++        .window_indexed_section(windows, &cards_key(body_key), Some(norm_ui_label(chrome("Diagrams", "Diagramme", locale))?), true, diagrams.len(), |index| gallery_card(body_key, &diagrams[index], spec, windows, locale))?
++        .build()
++}
++
+ /// 📈️ The diagrams window body for `body_key`; an empty set shows a hint instead of an empty canvas. The ledger of `windows` alone prices the cards: it may build a card several times with fewer nested rows, so a count kept here would charge every attempt. Every diagram is published for the screen reader as an image node described by the table node of its twin.
+ pub fn render_diagrams(body_key: &str, diagrams: &[Diagram2d], spec: &DiagramsWindowSpec, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+     let lang = crate::viewport3d::config::Lang::of(locale);
+@@ -151,31 +208,7 @@ pub fn render_diagrams(body_key: &str, diagrams: &[Diagram2d], spec: &DiagramsWi
+         return render_text(chrome("Select a member, joint or check to see its diagrams.", "Bauteil, Anschluss oder Nachweis wählen, um dessen Diagramme zu sehen.", locale));
+     }
+     if diagrams.len() > 1 {
+-        return PanelTreeBuilder::indexed_body(&format!("{body_key}.gallery"), windows, &format!("{body_key}.cards"), norm_ui_label(chrome("Diagrams", "Diagramme", locale))?, diagrams.len(), |index| {
+-            let diagram = &diagrams[index];
+-            let base = surface_id(body_key, diagram);
+-            let table = table_twin(diagram, locale);
+-            let mut children = diagram_nodes(body_key, diagram, spec, locale, false)?;
+-            push_or_retire(&mut children, table_tree(&base, diagram, &table, None, spec.controller_id, locale, true))?;
+-            let card = ui::column()
+-                .try_id(format!("{base}.card")).map_err(|_| ui_error("ui.node.id"))?
+-                .try_children(children).map_err(|_| ui_error("ui.node.children"))?
+-                .try_build().map_err(|_| ui_error("ui.node.build"))?;
+-            let mut row = ui::tree_item(norm_ui_label(copy_text(&diagram.title, locale))?)
+-                .try_id(format!("{base}.item")).map_err(|_| ui_error("ui.node.id"))?
+-                .try_child(card).map_err(|_| ui_error("ui.node.child"))?
+-                .try_build().map_err(|_| ui_error("ui.node.build"))?;
+-            let table = match windows.with_row_chrome(&row, || table_tree(&base, diagram, &table, Some(windows), spec.controller_id, locale, true)) {
+-                Ok(table) => table,
+-                Err(error) => return refuse(row, error),
+-            };
+-            let Some(slot) = row.children.get_mut(0).and_then(|card| card.children.iter_mut().next_back()) else {
+-                semio_plugin::retire_unplaced(table);
+-                return refuse(row, ui_error("ui.node.child"));
+-            };
+-            semio_plugin::retire_unplaced(std::mem::replace(slot, table));
+-            Ok(row)
+-        });
++        return PanelTreeBuilder::indexed_body(&format!("{body_key}.gallery"), windows, &cards_key(body_key), norm_ui_label(chrome("Diagrams", "Diagramme", locale))?, diagrams.len(), |index| gallery_card(body_key, &diagrams[index], spec, windows, locale));
+     }
+     let diagram = &diagrams[0];
+     let mut children = diagram_nodes(body_key, diagram, spec, locale, true)?;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🔣️.json
+index c593634..b7a833b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🔣️.json
+@@ -26,17 +26,14 @@
+     { "role": "thermal-bridges", "title": { "en": "Thermal bridges ψ", "de": "Wärmebrücken ψ" }, "vocabulary": { "en": ["Thermal bridges ψ", "Surcharge ΔU_WB (Beiblatt 2)", "Add thermal bridge"], "de": ["Wärmebrücken ψ", "Zuschlag ΔU_WB (Beiblatt 2)", "Wärmebrücke hinzufügen"] }, "commands": ["setField", "insertItem", "removeItem"] }
+   ],
+   "longLists": {
+-    "counts": [9, 16, 33, 200],
+-    "page": 16,
+-    "maximumNodes": 128,
+     "lists": [
+-      { "role": "layer-stack", "list": "elements", "entry": "element", "id": "element" },
+-      { "role": "layer-stack", "list": "layers", "entry": "layer", "id": "layer" },
+-      { "role": "moisture", "list": "layers", "entry": "layer", "id": "layer" },
+-      { "role": "solar-input", "list": "zones", "entry": "zone", "id": "zone" },
+-      { "role": "solar-input", "list": "windows", "entry": "window", "id": "window" },
+-      { "role": "thermal-bridges", "list": "twin", "entry": "twin", "id": "bridge" },
+-      { "role": "thermal-bridges", "list": "bridges", "entry": "bridge", "id": "bridge" }
++      { "role": "layer-stack", "path": "elements", "list": "{body}.elements", "entry": "{body}.element." },
++      { "role": "layer-stack", "path": "elements[{layered}].layers", "list": "{body}.layers", "entry": "{body}.layer." },
++      { "role": "moisture", "path": "elements[{layered}].layers", "list": "{body}.layers", "entry": "{body}.layer." },
++      { "role": "solar-input", "path": "zones", "list": "{body}.zones", "entry": "{body}.zone." },
++      { "role": "solar-input", "path": "zones[0].windows", "list": "{body}.windows", "entry": "{body}.window." },
++      { "role": "thermal-bridges", "path": "thermalBridges", "list": "{body}.twin", "entry": "{body}.twin." },
++      { "role": "thermal-bridges", "path": "thermalBridges", "list": "{body}.bridges", "entry": "{body}.bridge." }
+     ],
+     "alternative": {
+       "count": 20,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
+index a32f30c..512bbd1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
+@@ -156,66 +156,24 @@ fn long_document(count: usize) -> Din4108Snapshot {
+     document
+ }
+ 
+-fn list_node<'n>(node: &'n Value, key: &str) -> Option<&'n Value> {
+-    if node["key"] == key { Some(node) } else { node["children"].as_array()?.iter().find_map(|child| list_node(child, key)) }
+-}
+-
+-fn nodes(node: &Value) -> usize {
+-    1 + node["children"].as_array().map_or(0, |children| children.iter().map(nodes).sum())
+-}
+-
+-fn drawn(document: &Din4108Snapshot, report: &semio_s_plugin_norm_compliance::CheckReport, role: &str, locale: Locale, controller: Option<&'static str>, asked: Option<(&str, u32, u32)>) -> Value {
+-    let _arena = semio_s_plugin_norm_app_surface::law_ui_arena();
+-    let editor = controller.is_some();
+-    let body = semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, !editor, role);
+-    let focus = document.elements.iter().find(|element| !element.layers.is_empty()).map(|element| element.id.as_str());
+-    let cx = handcrafted::Cx { document, report, controller, meta_fn: editor.then_some(field_meta::din4108_field_meta), locale, focus };
+-    let mut view = ViewModel::new(locale, Terminology::Native);
+-    view.tree_windows.extend(asked.map(|(node_key, offset, rows)| semio_plugin::TreeWindowRequest { body_key: body.clone(), node_key: format!("{body}.{node_key}"), open: Some(true), offset, rows }));
+-    let node = handcrafted::render(editor, &body, &cx, &view).expect("signature window").unwrap_or_else(|fault| panic!("{role} assembles: {fault:?}"));
+-    let shown = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projection");
+-    serde_json::from_str(&shown).expect("projection json")
+-}
+-
+ #[test]
+-fn every_entry_of_a_long_list_is_reached_by_scrolling_inside_the_node_budget() {
++fn every_entry_of_every_list_is_reached_inside_the_node_budget() {
++    use semio_s_plugin_norm_app_surface::signature_windows::{signature_window_findings, SignatureList, SignatureWindows};
+     let fixture = fixture();
+-    let law = &fixture["longLists"];
+-    let maximum = law["maximumNodes"].as_u64().expect("nodes") as usize;
+-    let page = law["page"].as_u64().expect("page") as usize;
+-    assert_eq!(maximum, semio_plugin::TREE_WINDOW_BODY_NODE_BUDGET + semio_plugin::TREE_WINDOW_FIXED_NODE_HEADROOM + 1, "the fixture names the budget of the framework");
+-    for count in law["counts"].as_array().expect("counts").iter().map(|count| count.as_u64().expect("count") as usize) {
+-        let document = long_document(count);
+-        let report = semio_s_artifact_norm_din4108_inferences::evaluate(&document);
+-        for (locale, controller) in [(Locale::En, Some(CONTROLLER_ID)), (Locale::De, None)] {
+-            for (role, ..) in handcrafted::SIGNATURE {
+-                let first = drawn(&document, &report, role, locale, controller, None);
+-                assert!(nodes(&first) <= maximum, "{role} with {count} entries first paints {} nodes", nodes(&first));
+-            }
+-            for list in law["lists"].as_array().expect("lists") {
+-                let (role, key, entry) = (list["role"].as_str().expect("role"), list["list"].as_str().expect("list"), list["entry"].as_str().expect("entry"));
+-                let body = semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, controller.is_none(), role);
+-                let mut reached = std::collections::BTreeSet::new();
+-                let (mut offset, mut asked, mut total) = (0, page, count);
+-                while offset < total {
+-                    let shown = drawn(&document, &report, role, locale, controller, Some((key, offset as u32, asked as u32)));
+-                    assert!(nodes(&shown) <= maximum, "{role}.{key} with {count} entries at {offset} holds {} nodes", nodes(&shown));
+-                    let section = list_node(&shown, &format!("{body}.{key}")).unwrap_or_else(|| panic!("{role} holds the list {key}"));
+-                    let window = &section["component"]["window"];
+-                    total = window["total"].as_u64().expect("the list states its full length") as usize;
+-                    let rows: Vec<&str> = section["children"].as_array().expect("rows").iter().filter_map(|row| row["key"].as_str()).collect();
+-                    assert!(!rows.is_empty(), "{role}.{key} with {count} entries shows rows at {offset}");
+-                    let next = window["offset"].as_u64().expect("offset") as usize + rows.len();
+-                    assert!(next > offset || rows.len() < asked, "{role}.{key} with {count} entries moves on from {offset}");
+-                    (offset, asked) = (offset.max(next), asked.min(rows.len()));
+-                    reached.extend(rows.into_iter().filter_map(|row| row.strip_prefix(&format!("{body}.{entry}."))).map(str::to_owned));
+-                }
+-                let prefix = list["id"].as_str().expect("id");
+-                let missing: Vec<String> = (0..count).map(|index| format!("{prefix}-{index}")).filter(|id| !reached.contains(id)).take(3).collect();
+-                assert!(missing.is_empty(), "{role}.{key} with {count} entries never shows {missing:?}");
+-            }
+-        }
+-    }
++    let document = Din4108Snapshot::default();
++    let layered = document.elements.iter().position(|element| !element.layers.is_empty()).expect("element");
++    let rows = fixture["longLists"]["lists"].as_array().expect("lists");
++    let paths: Vec<String> = rows.iter().map(|row| row["path"].as_str().expect("path").replace("{layered}", &layered.to_string())).collect();
++    let lists: Vec<SignatureList<'_>> = rows.iter().zip(&paths).map(|(row, path)| SignatureList { role: row["role"].as_str().expect("role"), path, list: row["list"].as_str().expect("list"), entry: row["entry"].as_str().expect("entry") }).collect();
++    let windows = SignatureWindows::<Din4108Snapshot, (semio_s_plugin_norm_compliance::CheckReport, Din4108Snapshot)> {
++        body: &|role, editor| semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, !editor, role),
++        prepare: &|document: Din4108Snapshot| (semio_s_artifact_norm_din4108_inferences::evaluate(&document), document),
++        draw: &|(report, document), body, locale, editor, view| {
++            let cx = handcrafted::Cx { document, report, controller: editor.then_some(CONTROLLER_ID), meta_fn: editor.then_some(field_meta::din4108_field_meta), locale, focus: None };
++            handcrafted::render(editor, body, &cx, view).expect("signature window")
++        },
++    };
++    assert_eq!(signature_window_findings(&document, &windows, &lists), Vec::<String>::new());
+ }
+ 
+ #[test]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+index d275a4d..f85ddc4 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -160,8 +160,6 @@ pub fn is_signature_body(editor: bool, body: &str) -> bool {
+ //#region 🪢️Mounts
+ #[path = "."]
+ pub mod windows {
+-    #[path = "🪟️windows/📜️sections/🦀️.rs"]
+-    pub mod sections;
+     #[path = "🪟️windows/🧱️layer-stack/🦀️.rs"]
+     pub mod layer_stack;
+     #[path = "🪟️windows/💧️moisture/🦀️.rs"]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/☀️solar-input/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/☀️solar-input/🦀️.rs
+index 3c93879..b8c2758 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/☀️solar-input/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/☀️solar-input/🦀️.rs
+@@ -3,11 +3,10 @@
+ //! 🔗️ DIN 4108-2 §8 (Sommerlicher Wärmeschutz), Tabelle 7 (Anforderungswerte).
+ 
+ use crate::handcrafted::Cx;
+-use crate::handcrafted::windows::sections::{body, named, Entry, Section};
+ use semio_framework_value::DslValue;
+ use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult};
+ use semio_s_artifact_norm_din4108_model::{ThermalZone, ZoneWindow};
+-use semio_s_plugin_norm_app_surface::{signature_field_rows, signature_table_row, SignatureGroup};
++use semio_s_plugin_norm_app_surface::{named_entries, render_signature_window, signature_field_rows, signature_table_row, SignatureEntry, SignatureGroup, SignatureSection};
+ 
+ /// 📐️ The path of a field of the zone `zone`.
+ pub fn zone_path(zone: &str, field: &str) -> String {
+@@ -35,7 +34,7 @@ pub fn alternative(cx: &Cx<'_>) -> String {
+     if cx.document.zones.is_empty() {
+         return cx.say("The model has no thermal zone yet.", "Das Modell hat noch keine Zone.");
+     }
+-    let zones = named(cx, cx.document.zones.len(), "; ", |index| {
++    let zones = named_entries(cx.document.zones.len(), "; ", ("in the list below", "in der Liste unten"), cx.locale, |index| {
+         let zone = &cx.document.zones[index];
+         format!("{} {} m²: {}", zone.id, cx.num(zone.floor_area_m2, 0), s_line(cx, zone))
+     });
+@@ -57,8 +56,8 @@ fn orientation_word(cx: &Cx<'_>, wire: &str) -> String {
+     cx.say(en, de)
+ }
+ 
+-fn window_entry<'e>(cx: &Cx<'_>, base: &str, list: &'e str, index: usize, window: &ZoneWindow) -> Entry<'e> {
+-    Entry {
++fn window_entry<'e>(cx: &Cx<'_>, base: &str, list: &'e str, index: usize, window: &ZoneWindow) -> SignatureEntry<'e> {
++    SignatureEntry {
+         id: format!("{base}.window.{}", window.id),
+         title: format!("{} · {} · {} m²", window.id, orientation_word(cx, &window.orientation), cx.num(window.area_m2, 1)),
+         open: index == 0,
+@@ -68,7 +67,7 @@ fn window_entry<'e>(cx: &Cx<'_>, base: &str, list: &'e str, index: usize, window
+             vec![format!("A {} m²", cx.num(window.area_m2, 1)), format!("g {}", cx.num(window.g_value, 2)), format!("F_C {}", cx.num(window.shading_fc, 2)), format!("{} {}", cx.say("orientation", "Orientierung"), orientation_word(cx, &window.orientation))],
+         )),
+         paths: ["areaM2", "gValue", "shadingFc", "orientation", "inclinationDeg"].iter().map(|field| format!("{list}[id={}].{field}", window.id)).collect(),
+-        remove: Some((list, index, "Remove window", "Fenster entfernen")),
++        remove: Some((list, index, ("Remove window", "Fenster entfernen"))),
+     }
+ }
+ 
+@@ -78,8 +77,8 @@ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindow
+     let zones = &cx.document.zones;
+     let climate: Vec<String> = vec!["climateZone".to_owned()];
+     let mut sections = vec![
+-        Section::Fixed(SignatureGroup { key: format!("{body_key}.climate"), title: cx.say("Summer climate region (DIN 4108-2, figure 1)", "Sommerklimaregion (DIN 4108-2, Bild 1)"), rows: signature_field_rows(body_key, &sig, &climate)? }),
+-        Section::overview(format!("{body_key}.zones"), cx.say(&format!("Thermal zones ({})", zones.len()), &format!("Thermische Zonen ({})", zones.len())), zones.len(), |index| {
++        SignatureGroup { key: format!("{body_key}.climate"), title: cx.say("Summer climate region (DIN 4108-2, figure 1)", "Sommerklimaregion (DIN 4108-2, Bild 1)"), rows: signature_field_rows(body_key, &sig, &climate)? }.into(),
++        SignatureSection::overview(format!("{body_key}.zones"), cx.say(&format!("Thermal zones ({})", zones.len()), &format!("Thermische Zonen ({})", zones.len())), zones.len(), |index| {
+             let zone = &zones[index];
+             signature_table_row(format!("{body_key}.zone.{}", zone.id), &format!("{} · {} m²", zone.id, cx.num(zone.floor_area_m2, 0)), &[s_line(cx, zone)])
+         }),
+@@ -88,11 +87,11 @@ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindow
+     let list = zone.map_or_else(String::new, |zone| windows_path(&zone.id));
+     if let Some(zone) = zone {
+         let paths: Vec<String> = ["floorAreaM2", "heaviness", "nightVentilation"].iter().map(|field| zone_path(&zone.id, field)).collect();
+-        sections.push(Section::Fixed(SignatureGroup { key: format!("{body_key}.construction"), title: cx.say(&format!("Construction of {}", zone.id), &format!("Bauweise von {}", zone.id)), rows: signature_field_rows(body_key, &sig, &paths)? }));
++        sections.push(SignatureGroup { key: format!("{body_key}.construction"), title: cx.say(&format!("Construction of {}", zone.id), &format!("Bauweise von {}", zone.id)), rows: signature_field_rows(body_key, &sig, &paths)? }.into());
+         let title = cx.say(&format!("Windows of {} ({})", zone.id, zone.windows.len()), &format!("Fenster von {} ({})", zone.id, zone.windows.len()));
+         let list = list.as_str();
+         let row = move |index: usize| window_entry(cx, body_key, list, index, &zone.windows[index]).build(body_key, &sig);
+-        sections.push(Section::entries(cx, body_key, format!("{body_key}.windows"), title, zone.windows.len(), Some((list.to_owned(), "Add window", "Fenster hinzufügen")), row));
++        sections.push(SignatureSection::entries(sig, body_key, format!("{body_key}.windows"), title, zone.windows.len(), Some((list.to_owned(), ("Add window", "Fenster hinzufügen"))), row));
+     }
+-    body(cx, body_key, &cx.say("Solar input value S", "Sonneneintragskennwert S"), &alternative(cx), sections, &[], windows)
++    render_signature_window(body_key, &cx.say("Solar input value S", "Sonneneintragskennwert S"), &alternative(cx), sections, &[], cx.controller, windows, cx.locale)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🌉️thermal-bridges/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🌉️thermal-bridges/🦀️.rs
+index 3ae0d33..080f59e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🌉️thermal-bridges/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🌉️thermal-bridges/🦀️.rs
+@@ -3,11 +3,10 @@
+ //! 🔗️ DIN 4108 Beiblatt 2 (Wärmebrücken), DIN 4108-6 (Wärmebrückenzuschlag ΔU_WB).
+ 
+ use crate::handcrafted::Cx;
+-use crate::handcrafted::windows::sections::{body, Entry, Section};
+ use semio_framework_value::DslValue;
+ use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult};
+ use semio_s_artifact_norm_din4108_model::ThermalBridge;
+-use semio_s_plugin_norm_app_surface::{signature_field_rows, signature_table_row, SignatureGroup};
++use semio_s_plugin_norm_app_surface::{render_signature_window, signature_field_rows, signature_table_row, SignatureEntry, SignatureGroup, SignatureSection};
+ 
+ /// 📐️ The path of a field of the bridge `bridge`.
+ pub fn bridge_path(bridge: &str, field: &str) -> String {
+@@ -39,14 +38,14 @@ pub fn alternative(cx: &Cx<'_>) -> String {
+     format!("{} {}, Σψ·l = {} W/K. {}", cx.document.thermal_bridges.len(), cx.say("thermal bridges", "Wärmebrücken"), cx.num(sum, 2), surcharge_line(cx))
+ }
+ 
+-fn bridge_entry(cx: &Cx<'_>, base: &str, index: usize, bridge: &ThermalBridge) -> Entry<'static> {
+-    Entry {
++fn bridge_entry(cx: &Cx<'_>, base: &str, index: usize, bridge: &ThermalBridge) -> SignatureEntry<'static> {
++    SignatureEntry {
+         id: format!("{base}.bridge.{}", bridge.id),
+         title: format!("{} · ψ {} W/(m·K) · {} m", bridge.id, cx.num(bridge.psi, 3), cx.num(bridge.length_m, 1)),
+         open: index == 0,
+         values: None,
+         paths: ["psi", "lengthM", "bb2Type"].iter().map(|field| bridge_path(&bridge.id, field)).collect(),
+-        remove: Some(("thermalBridges", index, "Remove thermal bridge", "Wärmebrücke entfernen")),
++        remove: Some(("thermalBridges", index, ("Remove thermal bridge", "Wärmebrücke entfernen"))),
+     }
+ }
+ 
+@@ -62,11 +61,11 @@ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindow
+         signature_table_row(format!("{body_key}.twin.{}", bridge.id), &bridge.id, &[format!("ψ {} W/(m·K)", cx.num(bridge.psi, 3)), format!("l {} m", cx.num(bridge.length_m, 1)), format!("ψ·l {} W/K", cx.num(bridge.psi * bridge.length_m, 2)), category_name(cx, &bridge.bb2_type)])
+     };
+     let sections = vec![
+-        Section::Fixed(verdict),
+-        Section::overview(format!("{body_key}.twin"), cx.say(&format!("Table of the bridges ({})", bridges.len()), &format!("Tabelle der Wärmebrücken ({})", bridges.len())), bridges.len(), twin),
+-        Section::entries(cx, body_key, format!("{body_key}.bridges"), cx.say("Edit thermal bridges", "Wärmebrücken bearbeiten"), bridges.len(), Some(("thermalBridges".to_owned(), "Add thermal bridge", "Wärmebrücke hinzufügen")), |index| bridge_entry(cx, body_key, index, &bridges[index]).build(body_key, &sig)),
++        verdict.into(),
++        SignatureSection::overview(format!("{body_key}.twin"), cx.say(&format!("Table of the bridges ({})", bridges.len()), &format!("Tabelle der Wärmebrücken ({})", bridges.len())), bridges.len(), twin),
++        SignatureSection::entries(sig, body_key, format!("{body_key}.bridges"), cx.say("Edit thermal bridges", "Wärmebrücken bearbeiten"), bridges.len(), Some(("thermalBridges".to_owned(), ("Add thermal bridge", "Wärmebrücke hinzufügen"))), |index| bridge_entry(cx, body_key, index, &bridges[index]).build(body_key, &sig)),
+     ];
+-    body(cx, body_key, &cx.say("Thermal bridges ψ", "Wärmebrücken ψ"), &alternative(cx), sections, &[], windows)
++    render_signature_window(body_key, &cx.say("Thermal bridges ψ", "Wärmebrücken ψ"), &alternative(cx), sections, &[], cx.controller, windows, cx.locale)
+ }
+ 
+ fn switches_group(cx: &Cx<'_>, sig: &semio_s_plugin_norm_app_surface::SignatureContext<'_>, body_key: &str, paths: &[String]) -> UiAssemblyResult<SignatureGroup> {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/💧️moisture/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/💧️moisture/🦀️.rs
+index 21635e7..fbfe971 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/💧️moisture/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/💧️moisture/🦀️.rs
+@@ -3,13 +3,13 @@
+ //! 🔗️ DIN 4108-3 (Klimabedingter Feuchteschutz), EN ISO 13788, DIN 4108 Beiblatt 2.
+ 
+ use crate::handcrafted::windows::layer_stack::layer_path;
+-use crate::handcrafted::windows::sections::{body, undrawn, Entry, Section, DRAWN_LAYERS};
++use crate::handcrafted::windows::layer_stack::{undrawn, DRAWN_LAYERS};
+ use crate::handcrafted::Cx;
+ use semio_framework_value::DslValue;
+ use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult};
+ use semio_s_artifact_norm_din4108_model::EnvelopeElement;
+ use semio_s_artifact_norm_din4108_scene::diagrams;
+-use semio_s_plugin_norm_app_surface::{signature_field_rows, signature_table_row, SignatureGroup};
++use semio_s_plugin_norm_app_surface::{render_signature_window, signature_field_rows, signature_table_row, SignatureEntry, SignatureGroup, SignatureSection};
+ use semio_s_plugin_norm_structural_scene::Diagram2d;
+ 
+ /// 💧️ The verifications of DIN 4108-3 of an element: every check whose id names the part and the element.
+@@ -35,9 +35,9 @@ pub fn alternative(cx: &Cx<'_>) -> String {
+     if verdicts.is_empty() { format!("{head} {}", cx.say("The Glaser verification does not apply to this element.", "Das Glaser-Verfahren ist für dieses Bauteil nicht anwendbar.")) } else { format!("{head} {}", verdicts.join("; ")) }
+ }
+ 
+-fn layer_entry(cx: &Cx<'_>, base: &str, element: &EnvelopeElement, index: usize) -> Entry<'static> {
++fn layer_entry(cx: &Cx<'_>, base: &str, element: &EnvelopeElement, index: usize) -> SignatureEntry<'static> {
+     let layer = &element.layers[index];
+-    Entry {
++    SignatureEntry {
+         id: format!("{base}.layer.{}", layer.id),
+         title: format!("{} · {}", index + 1, cx.material(&layer.material_id)),
+         open: index == 0,
+@@ -51,15 +51,15 @@ fn layer_entry(cx: &Cx<'_>, base: &str, element: &EnvelopeElement, index: usize)
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+     let sig = cx.signature(tree, windows);
+     let climate: Vec<String> = ["tIntC", "rhInt", "hasMechanicalVentilation"].iter().map(|path| (*path).to_owned()).collect();
+-    let mut sections = vec![Section::Fixed(SignatureGroup { key: format!("{body_key}.climate"), title: cx.say("Indoor climate (DIN 4108-3)", "Raumklima (DIN 4108-3)"), rows: signature_field_rows(body_key, &sig, &climate)? })];
++    let mut sections = vec![SignatureGroup { key: format!("{body_key}.climate"), title: cx.say("Indoor climate (DIN 4108-3)", "Raumklima (DIN 4108-3)"), rows: signature_field_rows(body_key, &sig, &climate)? }.into()];
+     let mut drawn = Vec::new();
+     if let Some(element) = cx.element() {
+         let verdicts = checks_of(cx, element).into_iter().enumerate().map(|(index, check)| signature_table_row(format!("{body_key}.check.{index}"), &check.title.resolve(&cx.locale), &[cx.check_line(check), format!("{} {}", cx.say("computed", "berechnet"), cx.num(check.computed.value, 3)), format!("{} {}", cx.say("limit", "Grenzwert"), cx.num(check.limit.value, 3))])).collect::<UiAssemblyResult<Vec<_>>>()?;
+-        sections.push(Section::Fixed(SignatureGroup { key: format!("{body_key}.verdicts"), title: cx.say(&format!("Verifications of {}", element.id), &format!("Nachweise von {}", element.id)), rows: verdicts }));
++        sections.push(SignatureGroup { key: format!("{body_key}.verdicts"), title: cx.say(&format!("Verifications of {}", element.id), &format!("Nachweise von {}", element.id)), rows: verdicts }.into());
+         let count = element.layers.len();
+         let title = cx.say(&format!("Vapour resistance of the layers ({count})"), &format!("Dampfdiffusionswiderstand der Schichten ({count})"));
+-        sections.push(Section::entries(cx, body_key, format!("{body_key}.layers"), title, count, None, move |index| layer_entry(cx, body_key, element, index).build(body_key, &sig)));
++        sections.push(SignatureSection::entries(sig, body_key, format!("{body_key}.layers"), title, count, None, move |index| layer_entry(cx, body_key, element, index).build(body_key, &sig)));
+         drawn = drawings(cx, element);
+     }
+-    body(cx, body_key, &cx.say("Moisture protection (Glaser)", "Feuchteschutz (Glaser-Verfahren)"), &alternative(cx), sections, &drawn, windows)
++    render_signature_window(body_key, &cx.say("Moisture protection (Glaser)", "Feuchteschutz (Glaser-Verfahren)"), &alternative(cx), sections, &drawn, cx.controller, windows, cx.locale)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/📜️sections/🦀️.rs a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/📜️sections/🦀️.rs
+deleted file mode 100644
+index 4cf4a12..0000000
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/📜️sections/🦀️.rs
++++ /dev/null
+@@ -1,144 +0,0 @@
+-//! 📜️ The sections of a signature window whose lists have no upper limit: a few fixed groups of rows and any number of scrolling lists, all priced against the one node ledger of the window body, so every layer, window and bridge stays reachable however many the document holds.
+-//!
+-//! 🔗️ Ledger and scrolling lists: `semio_plugin::TreeWindows`; rows: `semio_s_plugin_norm_app_surface::{signature_field_rows, signature_table_row}`.
+-
+-use crate::handcrafted::Cx;
+-use semio_plugin::plugin_app_close_prelude as ui;
+-use semio_plugin::{tree_window_indexed_item, ui_node_list, Buildable, BuiltNode, HasBase, HasChildren, PanelTreeBuilder, TreeWindows, UiAssemblyResult};
+-use semio_s_plugin_norm_app_surface::accessibility::published_nodes;
+-use semio_s_plugin_norm_app_surface::blocks::add_row;
+-use semio_s_plugin_norm_app_surface::viewport3d::config::Lang;
+-use semio_s_plugin_norm_app_surface::{norm_ui_label, render_diagrams, render_text_chunks, signature_field_rows, signature_remove_row, signature_table_row, ui_error, ui_text, DiagramsWindowSpec, SignatureContext, SignatureGroup};
+-use semio_s_plugin_norm_structural_scene::Diagram2d;
+-
+-/// 🔢️ The entries a text alternative names before it counts the rest.
+-pub const NAMED_ENTRIES: usize = 8;
+-
+-/// 🔽️ The rows up to which an overview list starts open; a longer one starts closed so the entries to edit come first.
+-pub const OPEN_OVERVIEW_ROWS: usize = 8;
+-
+-/// 🖼️ The layers up to which an element is drawn; the boundaries of more layers would use up the surface the list needs.
+-pub const DRAWN_LAYERS: usize = 16;
+-
+-type Row<'r> = Box<dyn Fn(usize) -> UiAssemblyResult<BuiltNode> + 'r>;
+-
+-/// 📜️ One section of a signature window: a small fixed group, or a scrolling list that builds only the rows the host shows.
+-pub enum Section<'r> {
+-    Fixed(SignatureGroup),
+-    Listed { key: String, title: String, open: bool, total: usize, row: Row<'r> },
+-}
+-
+-impl<'r> Section<'r> {
+-    /// 📋️ A read-only overview of `total` rows.
+-    pub fn overview(key: String, title: String, total: usize, row: impl Fn(usize) -> UiAssemblyResult<BuiltNode> + 'r) -> Self {
+-        Self::Listed { key, title, open: total <= OPEN_OVERVIEW_ROWS, total, row: Box::new(row) }
+-    }
+-
+-    /// ✏️ The `total` entries of a document list, followed by the row that adds one while the window edits.
+-    pub fn entries(cx: &'r Cx<'r>, base: &'r str, key: String, title: String, total: usize, add: Option<(String, &'r str, &'r str)>, row: impl Fn(usize) -> UiAssemblyResult<BuiltNode> + 'r) -> Self {
+-        let add = add.filter(|_| cx.controller.is_some());
+-        let rows = total + usize::from(add.is_some());
+-        let row = move |index: usize| match &add {
+-            Some((path, en, de)) if index == total => add_row(cx.controller, cx.locale, base, path, total, en, de)?.ok_or_else(|| ui_error("ui.node.child")),
+-            _ => row(index),
+-        };
+-        Self::Listed { key, title, open: true, total: rows, row: Box::new(row) }
+-    }
+-}
+-
+-/// 🗂️ One entry of a list as a disclosure: its characteristic values, one control per path and the row that removes it. Its rows are built only while it is open.
+-pub struct Entry<'e> {
+-    pub id: String,
+-    pub title: String,
+-    pub open: bool,
+-    pub values: Option<(String, String, Vec<String>)>,
+-    pub paths: Vec<String>,
+-    pub remove: Option<(&'e str, usize, &'e str, &'e str)>,
+-}
+-
+-impl Entry<'_> {
+-    /// 🗂️ The disclosure row; an entry whose id is too long for the host to address starts open, so its controls are never out of reach.
+-    pub fn build(self, base: &str, context: &SignatureContext<'_>) -> UiAssemblyResult<BuiltNode> {
+-        let values = usize::from(self.values.is_some());
+-        let remove = self.remove.filter(|_| context.controller.is_some());
+-        let total = values + self.paths.len() + usize::from(remove.is_some());
+-        let open = self.open || context.windows.path_of(&self.id).chars().count() > semio_plugin::VIEW_CONTEXT_IDENTIFIER_CHARS;
+-        let item = ui::tree_item_builder(norm_ui_label(self.title)?).try_id(&self.id).map_err(|_| ui_error("ui.node.id"))?;
+-        tree_window_indexed_item(context.windows, item, &self.id, open, total, |slot| {
+-            if let Some((id, label, cells)) = self.values.as_ref().filter(|_| slot == 0) {
+-                return signature_table_row(id.clone(), label, cells);
+-            }
+-            let row = match (self.paths.get(slot - values), remove) {
+-                (Some(path), _) => signature_field_rows(base, context, std::slice::from_ref(path))?.pop(),
+-                (None, Some((list, index, en, de))) => signature_remove_row(base, context, list, index, en, de)?,
+-                (None, None) => None,
+-            };
+-            row.ok_or_else(|| ui_error("ui.node.child"))
+-        })
+-    }
+-}
+-
+-/// 📝️ The first [`NAMED_ENTRIES`] of `total` entries in words, joined by `separator`, and how many more the list of the window holds.
+-pub fn named(cx: &Cx<'_>, total: usize, separator: &str, entry: impl Fn(usize) -> String) -> String {
+-    let words: Vec<String> = (0..total.min(NAMED_ENTRIES)).map(entry).collect();
+-    let words = words.join(separator);
+-    match total.saturating_sub(NAMED_ENTRIES) {
+-        0 => words,
+-        more => format!("{words}{separator}{}", cx.say(&format!("and {more} more in the list below"), &format!("und {more} weitere in der Liste unten"))),
+-    }
+-}
+-
+-/// 🖼️ The sentence that says why an element of `layers` layers is not drawn, empty while it is.
+-pub fn undrawn(cx: &Cx<'_>, layers: usize) -> String {
+-    if layers <= DRAWN_LAYERS {
+-        return String::new();
+-    }
+-    cx.say(&format!(" Not drawn: the drawing holds up to {DRAWN_LAYERS} layers, this element has {layers}; all {layers} are in the list."), &format!(" Nicht gezeichnet: Die Zeichnung fasst bis zu {DRAWN_LAYERS} Schichten, dieses Bauteil hat {layers}; alle {layers} stehen in der Liste."))
+-}
+-
+-fn records(node: &BuiltNode) -> usize {
+-    1 + node.children.iter().map(records).sum::<usize>()
+-}
+-
+-fn keyed_text(key: String, value: &str) -> UiAssemblyResult<BuiltNode> {
+-    let mut node = render_text_chunks(value)?;
+-    node.key = ui_text(key)?;
+-    Ok(node)
+-}
+-
+-/// 🪟️ The body of a signature window: heading, text alternative, the sections in one tree, then the drawings. Every node outside a list is charged to the ledger first, so the lists only build what the surface still holds.
+-pub fn body(cx: &Cx<'_>, body_key: &str, heading: &str, alternative: &str, sections: Vec<Section<'_>>, drawings: &[Diagram2d], windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let spec = DiagramsWindowSpec { controller_id: cx.controller, ..DiagramsWindowSpec::default() };
+-    let texts = [keyed_text(format!("{body_key}.heading"), heading)?, keyed_text(format!("{body_key}.alternative"), alternative)?];
+-    let drawn = drawings
+-        .iter()
+-        .enumerate()
+-        .map(|(index, drawing)| {
+-            let mut node = render_diagrams(body_key, std::slice::from_ref(drawing), &spec, windows, cx.locale)?;
+-            node.key = ui_text(format!("{body_key}.drawing.{index}"))?;
+-            Ok(node)
+-        })
+-        .collect::<UiAssemblyResult<Vec<_>>>()?;
+-    if drawings.len() > 1 {
+-        published_nodes::publish("diagrams", &published_nodes::domain_of_body(body_key), published_nodes::diagram_window_nodes(drawings, Lang::of(cx.locale)));
+-    }
+-    let lists = sections.iter().filter(|section| matches!(section, Section::Listed { .. })).count();
+-    let groups: usize = sections.iter().map(|section| if let Section::Fixed(group) = section { 1 + group.rows.iter().map(records).sum::<usize>() } else { 0 }).sum();
+-    let fixed = 1 + groups + texts.iter().chain(&drawn).map(records).sum::<usize>();
+-    let charged = semio_plugin::TREE_WINDOW_BODY_NODE_BUDGET - windows.nodes_remaining();
+-    let owed = fixed.saturating_sub(charged + semio_plugin::TREE_WINDOW_FIXED_NODE_HEADROOM.saturating_sub(lists));
+-    if !windows.try_debit_row_chrome(body_key, owed) {
+-        return Err(ui_error("ui.fixed-capacity"));
+-    }
+-    let mut tree = PanelTreeBuilder::new(format!("{body_key}.signature").as_str())?;
+-    for section in sections {
+-        tree = match section {
+-            Section::Fixed(group) => tree.section(group.key.as_str(), Some(norm_ui_label(group.title)?), true, ui_node_list(group.rows.into_iter().map(Ok))?)?,
+-            Section::Listed { key, title, open, total, row } => tree.window_indexed_section(windows, &key, Some(norm_ui_label(title)?), open, total, |index| row(index))?,
+-        };
+-    }
+-    let mut parts = Vec::from(texts);
+-    parts.push(tree.build()?);
+-    parts.extend(drawn);
+-    ui::column().try_children(parts).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
+-}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🧱️layer-stack/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🧱️layer-stack/🦀️.rs
+index 640f860..9c48edd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🧱️layer-stack/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🧱️layer-stack/🦀️.rs
+@@ -3,12 +3,22 @@
+ //! 🔗️ EN ISO 6946 (Wärmedurchgangskoeffizient), DIN 4108-2 (Mindestwärmeschutz), DIN 4108-4 (Bemessungswerte).
+ 
+ use crate::handcrafted::Cx;
+-use crate::handcrafted::windows::sections::{body, named, undrawn, Entry, Section, DRAWN_LAYERS};
+ use semio_framework_value::DslValue;
+ use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult};
+ use semio_s_artifact_norm_din4108_model::{EnvelopeElement, LayerDocument};
+ use semio_s_artifact_norm_din4108_scene::{layer_stack, u_value_of};
+-use semio_s_plugin_norm_app_surface::{remedy_chip_rows, signature_table_row, SignatureGroup};
++use semio_s_plugin_norm_app_surface::{named_entries, remedy_chip_rows, render_signature_window, signature_table_row, SignatureEntry, SignatureGroup, SignatureSection};
++
++/// 🖼️ The layers up to which an element is drawn; more would leave no readable hatch.
++pub const DRAWN_LAYERS: usize = 16;
++
++/// 🖼️ The sentence that says why an element of `layers` layers is not drawn, empty while it is.
++pub fn undrawn(cx: &Cx<'_>, layers: usize) -> String {
++    if layers <= DRAWN_LAYERS {
++        return String::new();
++    }
++    cx.say(&format!(" Not drawn: the drawing holds up to {DRAWN_LAYERS} layers, this element has {layers}; all {layers} are in the list."), &format!(" Nicht gezeichnet: Die Zeichnung fasst bis zu {DRAWN_LAYERS} Schichten, dieses Bauteil hat {layers}; alle {layers} stehen in der Liste."))
++}
+ 
+ /// 📐️ The path of a field of the layer `layer` of the element `element`.
+ pub fn layer_path(element: &str, layer: &str, field: &str) -> String {
+@@ -33,7 +43,7 @@ pub fn u_value_line(cx: &Cx<'_>, element: &EnvelopeElement) -> String {
+ pub fn alternative(cx: &Cx<'_>) -> String {
+     let Some(element) = cx.element() else { return cx.say("The model has no envelope element yet.", "Das Modell hat noch kein Bauteil.") };
+     let total: f64 = element.layers.iter().map(|layer| layer.thickness_m).sum();
+-    let layers = named(cx, element.layers.len(), ", ", |index| {
++    let layers = named_entries(element.layers.len(), ", ", ("in the list below", "in der Liste unten"), cx.locale, |index| {
+         let layer = &element.layers[index];
+         format!("{} {} mm", cx.material(&layer.material_id), cx.num(layer.thickness_m * 1000.0, 0))
+     });
+@@ -51,9 +61,9 @@ pub fn alternative(cx: &Cx<'_>) -> String {
+     )
+ }
+ 
+-fn layer_entry<'e>(cx: &Cx<'_>, base: &str, element: &EnvelopeElement, list: &'e str, index: usize, layer: &LayerDocument) -> Entry<'e> {
++fn layer_entry<'e>(cx: &Cx<'_>, base: &str, element: &EnvelopeElement, list: &'e str, index: usize, layer: &LayerDocument) -> SignatureEntry<'e> {
+     let resistance = if layer.lambda > 0.0 { layer.thickness_m / layer.lambda } else { 0.0 };
+-    Entry {
++    SignatureEntry {
+         id: format!("{base}.layer.{}", layer.id),
+         title: format!("{} · {} · {} mm", index + 1, cx.material(&layer.material_id), cx.num(layer.thickness_m * 1000.0, 0)),
+         open: index == 0,
+@@ -63,7 +73,7 @@ fn layer_entry<'e>(cx: &Cx<'_>, base: &str, element: &EnvelopeElement, list: &'e
+             vec![format!("d {} mm", cx.num(layer.thickness_m * 1000.0, 0)), format!("λ {} W/(m·K)", cx.num(layer.lambda, 3)), format!("μ {}", cx.num(layer.mu, 0)), format!("R {} m²·K/W", cx.num(resistance, 3))],
+         )),
+         paths: ["thicknessM", "lambda", "mu"].iter().map(|field| layer_path(&element.id, &layer.id, field)).collect(),
+-        remove: Some((list, index, "Remove layer", "Schicht entfernen")),
++        remove: Some((list, index, ("Remove layer", "Schicht entfernen"))),
+     }
+ }
+ 
+@@ -71,7 +81,7 @@ fn layer_entry<'e>(cx: &Cx<'_>, base: &str, element: &EnvelopeElement, list: &'e
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+     let sig = cx.signature(tree, windows);
+     let elements = &cx.document.elements;
+-    let mut sections = vec![Section::overview(format!("{body_key}.elements"), cx.say(&format!("Envelope elements ({})", elements.len()), &format!("Bauteile ({})", elements.len())), elements.len(), |index| {
++    let mut sections = vec![SignatureSection::overview(format!("{body_key}.elements"), cx.say(&format!("Envelope elements ({})", elements.len()), &format!("Bauteile ({})", elements.len())), elements.len(), |index| {
+         let element = &elements[index];
+         signature_table_row(format!("{body_key}.element.{}", element.id), &format!("{} {}", cx.kind(&element.kind), element.id), &[format!("{} m²", cx.num(element.area_m2, 1)), u_value_line(cx, element)])
+     })];
+@@ -81,14 +91,14 @@ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindow
+         let id = format!("{body_key}.verdict");
+         let mut rows = vec![signature_table_row(id.clone(), &check.title.resolve(&cx.locale), &[cx.check_line(check)])?];
+         rows.extend(remedy_chip_rows(&id, check, cx.locale, cx.controller)?);
+-        sections.push(Section::Fixed(SignatureGroup { key: format!("{id}.group"), title: cx.say("Verification of the U-value and its remedies", "Nachweis des U-Werts und seine Abhilfen"), rows }));
++        sections.push(SignatureGroup { key: format!("{id}.group"), title: cx.say("Verification of the U-value and its remedies", "Nachweis des U-Werts und seine Abhilfen"), rows }.into());
+     }
+     if let Some(element) = element {
+         let title = cx.say(&format!("Layers of {} ({})", element.id, element.layers.len()), &format!("Schichten von {} ({})", element.id, element.layers.len()));
+         let list = list.as_str();
+         let row = move |index: usize| layer_entry(cx, body_key, element, list, index, &element.layers[index]).build(body_key, &sig);
+-        sections.push(Section::entries(cx, body_key, format!("{body_key}.layers"), title, element.layers.len(), Some((list.to_owned(), "Add layer", "Schicht hinzufügen")), row));
++        sections.push(SignatureSection::entries(sig, body_key, format!("{body_key}.layers"), title, element.layers.len(), Some((list.to_owned(), ("Add layer", "Schicht hinzufügen"))), row));
+     }
+     let drawing: Vec<_> = element.filter(|element| element.layers.len() <= DRAWN_LAYERS).and_then(|element| layer_stack(cx.report, element)).into_iter().collect();
+-    body(cx, body_key, &cx.say("Layer build-up with U-value", "Bauteilaufbau mit U-Wert"), &alternative(cx), sections, &drawing, windows)
++    render_signature_window(body_key, &cx.say("Layer build-up with U-value", "Bauteilaufbau mit U-Wert"), &alternative(cx), sections, &drawing, cx.controller, windows, cx.locale)
+ }

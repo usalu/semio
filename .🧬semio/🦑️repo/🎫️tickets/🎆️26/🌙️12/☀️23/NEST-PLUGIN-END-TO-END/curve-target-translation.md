@@ -1,0 +1,7 @@
+# Whole Curve target movement
+
+Transform mode now lets a user drag an exposed Curve body or its separate cross-shaped move grip. The grip sits opposite the existing first-vertex grip and works when placement marks cover the Curve. Hover and hold use the existing target identity. Modifier clicks retain selection behavior and placement hit priority remains in the normal body hit test.
+
+The draft and commit share the existing guarded linear gesture. The move uses a single layout-space delta for every point and preserves pin distances, gap and stock. A simultaneous non-geometry update uses the current plan; an intervening target geometry edit invalidates the gesture. Cancellation releases the hold through the existing gesture path. Keyboard and pointer movement share the same validated translation.
+
+The product fixture passed six cases in the independent SQLite oracle. The extracted actual Rust projection and captured-plan guard passed five applicable fixture cases and three invalid inputs. That harness substitutes simple plan binding and validation for the external JSON codec and snapshot type. The keyboard extraction and SQL test passed after moving translation to the shared operation. A source-native retained-run pointer test covers hover, selection, movement, cancellation, concurrent gap change and stale target geometry. It has not been run by the native test target. The mounted behavior and populated-frame presentation remain pending. The 39f native release snapshot predates this live edit.

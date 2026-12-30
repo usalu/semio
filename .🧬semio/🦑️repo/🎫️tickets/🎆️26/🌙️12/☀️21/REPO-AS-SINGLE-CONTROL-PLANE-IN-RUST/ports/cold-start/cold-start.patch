@@ -1,0 +1,114 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json
+@@ -216,7 +216,7 @@
+         {"if": {"required": ["rendererSourceCutDigest"]}, "then": {"properties": {"variant": {"const": "shooting"}, "renderer": {"const": "wgpu"}, "profile": {"const": "prototype"}}, "not": {"anyOf": [{"required": ["sourceCut"]}, {"required": ["publishedEmitter"]}, {"required": ["freshLane"]}]}}},
+         {
+           "if": {"properties": {"sourceCutDigest": true}, "required": ["sourceCutDigest"]},
+-          "then": {"required": ["sourceCut"], "properties": {"sourceCut": true, "variant": {"enum": ["shooting", "generation3d", "process3d", "layout", "raster", "gis2d", "gis3d", "s", "sourcing", "bim", "draw", "cad", "flow", "stdio-pdf-1-7", "bitmap", "grid2d", "wfc2d", "grid3d", "wfc3d"]}}}
++          "then": {"required": ["sourceCut"], "properties": {"sourceCut": true, "variant": {"enum": ["shooting", "generation2d", "generation3d", "process3d", "layout", "raster", "gis2d", "gis3d", "s", "sourcing", "bim", "draw", "cad", "flow", "stdio-pdf-1-7", "bitmap", "grid2d", "wfc2d", "grid3d", "wfc3d"]}}}
+         },
+         {
+           "if": {"properties": {"sourceCutDigest": true, "variant": {"const": "s"}}, "required": ["sourceCutDigest", "variant"]},
+@@ -266,7 +266,7 @@
+             "type": "object",
+             "properties": {
+               "variant": {
+-                "enum": ["shooting", "s", "generation3d", "process3d", "layout", "raster", "gis2d", "gis3d", "sourcing", "stdio-xlsx", "bim", "draw", "cad", "flow", "stdio-pdf-1-7", "bitmap", "grid2d", "wfc2d", "grid3d", "wfc3d"]
++                "enum": ["shooting", "s", "generation2d", "generation3d", "process3d", "layout", "raster", "gis2d", "gis3d", "sourcing", "stdio-xlsx", "bim", "draw", "cad", "flow", "stdio-pdf-1-7", "bitmap", "grid2d", "wfc2d", "grid3d", "wfc3d"]
+               },
+               "renderer": {
+                 "enum": ["react", "wgpu"]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🏁️host/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🏁️host/🟦️.ts
+@@ -3,7 +3,9 @@
+ import sourcePolicy from "../../../../../🏗️build/📥️source/🔏️closure/🧬️schema/🔣️.json" with {type:"json"};
+ import {captureCompilerBuildSourceInventoryV1} from "../../../../../🏗️build/📥️source/🔏️closure/🏗️compiler/🟦️.ts";
+ import {nativeSourceMaterializerV1,sourceSnapshotFileVariableV1,withNativeSourceSnapshotV1} from "../../../../../🏗️build/📥️source/🔏️closure/🧱️materialization/🟦️.ts";
+-import {buildSourceClosureStreamLoaderV1} from "../../../../../🏗️build/📥️source/🔏️closure/🟦️.ts";
++import {buildSourceClosureStreamLoaderV1,leaseBuildSourceContentsV1} from "../../../../../🏗️build/📥️source/🔏️closure/🟦️.ts";
++import {contentStoreDirectoryV1} from "../../../../../🏗️build/🏛️sealed/🌳️state/🟦️.ts";
++import contentStoreSchema from "../../../../../🏗️build/🏛️sealed/🌳️state/🧬️schema/🔣️.json" with {type:"json"};
+ import {capturedLoaderArgumentsV1,capturedCommandLineFitsV1} from "../../../../../🏗️build/📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
+ import {readOwnedBuildInvocationV1} from "../../../../../🏗️build/📥️caller/🟦️.ts";
+ import {hostGuestContractRowsIdentityV1,hostGuestContractRowsV1,readHostGuestContractIdentityV1} from "../../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
+@@ -53,14 +55,15 @@
+   if(!record||record.schema!==cutContract.schema||record.digest!==cutContract.digest)throw Error("Retained model contract differs");await held.model.recheck();
+  });
+  const executable=nativeSourceMaterializerV1(workspace,environment);if(!executable)throw Error("Admitted native host snapshot materializer required");
+- let result:T|undefined,called=false;
+- const used=await withNativeSourceSnapshotV1(executable,completeInventory,invocation,control,async file=>{
++ let result:T|undefined,called=false,used=false;
++ const contents=contentStoreDirectoryV1(workspace),release=leaseBuildSourceContentsV1(contents,completeInventory.files.map(row=>row.sha256));
++ try{used=await withNativeSourceSnapshotV1(executable,completeInventory,invocation,control,contents,async file=>{
+   const [hostRows,retainedRows]=await Promise.all([hostGuestContractRowsV1(inventory.root,control.signal),hostGuestContractRowsV1(cut.sourceRoot,control.signal)]);
+   if(JSON.stringify(hostRows)!==JSON.stringify(contractRows)||JSON.stringify(retainedRows)!==JSON.stringify(contractRows))throw Error("Admitted host contract changed during capture");
+   const args=Object.freeze(capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[file.sha256]));if(!capturedCommandLineFitsV1(process.execPath,[...args,...argv]))throw Error("Bounded successor host command required");
+-  const token=Object.freeze({}) as RetainedBrowserHostLaunchV1;scopes.set(token,{invocation,control,command:process.execPath,args,environment:Object.freeze({[sourceSnapshotFileVariableV1]:file.file,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"})});called=true;
++  const token=Object.freeze({}) as RetainedBrowserHostLaunchV1;scopes.set(token,{invocation,control,command:process.execPath,args,environment:Object.freeze({[sourceSnapshotFileVariableV1]:file.file,[contentStoreSchema.definitions.Policy.const.contentsEnvironment]:contents,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"})});called=true;
+   try{result=await body(token);requireRetainedBrowserHostLaunchV1(token,invocation,control);}finally{scopes.delete(token);}
+- });
++ });}finally{release();}
+  if(!used||!called)throw Error("Native host source snapshot was not admitted");return result as T;
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {mkdtemp, realpath, rm} from "node:fs/promises";
++import reinstall from "../../../⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json" with {type:"json"};
+ import {isAbsolute, join} from "node:path";
+ import {tmpdir} from "node:os";
+ import {captureOwnedCommandResultV1,writeOwnedCommandOutputV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+@@ -33,7 +34,7 @@
+   const bytes=Buffer.from(JSON.stringify({...inventory,contents,output:file}));
+   if(bytes.length>port.maximumInventoryBytes)return false;
+   const result=await profilePhaseV1("source.materialize.native",()=>captureOwnedCommandResultV1(executable,[port.argument],inventory.root,{
+-   control,env:Object.fromEntries(port.languageEnvironment.map(name=>[name,process.env[name]])),input:{version:1,base64:bytes.toString("base64")},output:{maximumBytes:port.maximumOutputBytes,maximumLines:port.maximumOutputLines},
++   control,env:Object.fromEntries([...port.languageEnvironment,reinstall.optOut].map(name=>[name,process.env[name]])),input:{version:1,base64:bytes.toString("base64")},output:{maximumBytes:port.maximumOutputBytes,maximumLines:port.maximumOutputLines},
+   }));
+   checkResourceLeaseControl(control);
+   if(result.status===port.unavailable&&result.signal===null){if(result.stderr!=="")await writeOwnedCommandOutputV1(process.stderr,result.stderr,control);return false;}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🧪️tests/captured-hello.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🧪️tests/captured-hello.test.ts
+@@ -2,6 +2,7 @@
+ import {mkdtemp,realpath,rm} from "node:fs/promises";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
++import {testReinstallEnvironmentV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🔒️reinstall-optout/🟦️.ts";
+ import {registeredToolExecutableV1} from "../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
+ import {completeRetainedHostContractV1} from "../🏁️host/🟦️.ts";
+ import {hostGuestContractRowsV1} from "../../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
+@@ -9,7 +10,9 @@
+ import {captureCompilerBuildSourceInventoryV1} from "../../../../../🏗️build/📥️source/🔏️closure/🏗️compiler/🟦️.ts";
+ import {withNativeSourceSnapshotV1,sourceSnapshotFileVariableV1} from "../../../../../🏗️build/📥️source/🔏️closure/🧱️materialization/🟦️.ts";
+ import {capturedLoaderArgumentsV1} from "../../../../../🏗️build/📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
+-import {buildSourceClosureStreamLoaderV1} from "../../../../../🏗️build/📥️source/🔏️closure/🟦️.ts";
++import {buildSourceClosureStreamLoaderV1,leaseBuildSourceContentsV1} from "../../../../../🏗️build/📥️source/🔏️closure/🟦️.ts";
++import {contentStoreDirectoryV1} from "../../../../../🏗️build/🏛️sealed/🌳️state/🟦️.ts";
++import contentStoreSchema from "../../../../../🏗️build/🏛️sealed/🌳️state/🧬️schema/🔣️.json" with {type:"json"};
+ import {withOwnedCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelDiagnosticsV1,closeOwnedCommandChannelV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+ import {createIssuedResourceControlV1,createScriptProcessEnvelope,scriptInvocationEnvironment,withScriptProcessEnvelope} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ 
+@@ -17,17 +20,18 @@
+  const root=process.cwd(),executable=process.env.SEMIO_TEST_SOURCE_MATERIALIZER??registeredToolExecutableV1("repo",root),supplied=process.env.SEMIO_TEST_PROBE_CWD,probe=supplied??await mkdtemp(join(await realpath(tmpdir()),"semio-captured-hello-"));
+  if(probe===root)throw Error("Distinct owned child cwd required");
+  try{
+- const argv=["dev","playground","bim","react","prototype","--serve-existing","--source-cut=5f47d07cc8c22f8015836e29c9339a5df1602e97f4651a768741796f7ce87e32"],environment:Record<string,string|undefined>={...process.env,SEMIO_WORKSPACE_ROOT:root,SEMIO_BUILD_MODE:"prototype"};
++ const argv=["dev","playground","bim","react","prototype","--serve-existing","--source-cut=5f47d07cc8c22f8015836e29c9339a5df1602e97f4651a768741796f7ce87e32"],environment:Record<string,string|undefined>=testReinstallEnvironmentV1({...process.env,SEMIO_WORKSPACE_ROOT:root,SEMIO_BUILD_MODE:"prototype"});
+  delete environment.SEMIO_SCRIPT_CAPABILITIES;
+  const capabilities=await createBuildBootstrapCapabilitiesV1(root,argv,environment);
+  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:captured-hello",maximumElapsedMilliseconds:90000},capabilities,Date.now()),async invocation=>{
+   const control=createIssuedResourceControlV1(invocation,"test:captured-hello",60000),entry="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/📥️captured/🟦️.ts";
+   const captured=await captureCompilerBuildSourceInventoryV1(root,entry,invocation,control,environment,true),rows=await hostGuestContractRowsV1(root,control.signal),inventory=completeRetainedHostContractV1(captured,rows,rows);let hello:string|null=null,diagnostics="",childPid:number|null=null;
+-  const used=await withNativeSourceSnapshotV1(executable,inventory,invocation,control,async snapshot=>{
+-   try{await withOwnedCommandChannelV1(process.execPath,[...capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[snapshot.sha256]),...argv],probe,{control,env:{...scriptInvocationEnvironment(invocation,environment),[sourceSnapshotFileVariableV1]:snapshot.file,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},output:{maximumBytes:65536,maximumLines:512}},async channel=>{
++  const contents=contentStoreDirectoryV1(root),release=leaseBuildSourceContentsV1(contents,inventory.files.map(row=>row.sha256));let used=false;
++  try{used=await withNativeSourceSnapshotV1(executable,inventory,invocation,control,contents,async snapshot=>{
++   try{await withOwnedCommandChannelV1(process.execPath,[...capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[snapshot.sha256]),...argv],probe,{control,env:{...scriptInvocationEnvironment(invocation,environment),[sourceSnapshotFileVariableV1]:snapshot.file,[contentStoreSchema.definitions.Policy.const.contentsEnvironment]:contents,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},output:{maximumBytes:65536,maximumLines:512}},async channel=>{
+     childPid=channel.pid;hello=await readOwnedCommandChannelLineV1(channel);diagnostics=readOwnedCommandChannelDiagnosticsV1(channel);await closeOwnedCommandChannelV1(channel);
+    });}catch(error){diagnostics+="\n"+String(error);}
+-  });
++  });}finally{release();}
+   expect(used).toBe(true);expect(hello,diagnostics).not.toBeNull();
+   const value=JSON.parse(hello!);expect(value).toMatchObject({version:1,kind:"hello"});expect(value.pid).toBe(childPid);expect(value.nonce).toMatch(/^[a-f0-9]{64}$/u);
+  });

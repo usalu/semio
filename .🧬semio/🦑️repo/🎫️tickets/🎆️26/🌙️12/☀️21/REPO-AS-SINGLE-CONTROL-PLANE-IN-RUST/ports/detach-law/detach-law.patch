@@ -1,0 +1,200 @@
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🛡️law/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🛡️law/🟦️.ts
+@@ -57,7 +57,7 @@
+ }, 600000);
+ 
+ test("the standalone gate copies equal the build of the port and import nothing but node built-ins", () => {
+-  const built = spawnSync("bun", ["build", join(root, dirname(law.standaloneBuild), "🟦️.ts"), "--target=node", "--format=esm"], { encoding: "utf8", maxBuffer: 1 << 26 }).stdout;
++  const built = spawnSync(process.execPath, ["build", join(root, dirname(law.standaloneBuild), "🟦️.ts"), "--target=node", "--format=esm"], { encoding: "utf8", maxBuffer: 1 << 26 }).stdout;
+   expect(built.length).toBeGreaterThan(1000);
+   for (const path of [law.standaloneBuild, ...law.standaloneCopies]) {
+     const text = readFileSync(join(root, path), "utf8");
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🔶️asif/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🔶️asif/🧪️tests/🟦️.ts
+@@ -8,7 +8,7 @@
+ import{createNativeImageVolumeSilenceSeedV1}from"../../../🤫️silence/🟦️.ts";
+ import{nativeImageIsAsifV1}from"../../../🩺️storagekit/🟦️.ts";
+ import{createNativeImageDarwinKickPortV1,kickNativeImageV1}from"../../../👟️kick/🟦️.ts";
+-import{nativeImageAsifBlankArgumentsV1,nativeImageAsifCaseProbeArgumentsV1,nativeImageAsifNoMountArgumentsV1,nativeImageAsifFormatArgumentsV1,nativeImageAsifDetachArgumentsV1,nativeImageAsifMagicV1,nativeImageAsifSupportedV1,nativeImageBirthPlanV1,nativeImageDarwinMajorV1,nativeImageIsAsifFileV1,runNativeImageBirthV1}from"../🟦️.ts";
++import{nativeImageAsifBlankArgumentsV1,nativeImageAsifCaseProbeArgumentsV1,nativeImageAsifNoMountArgumentsV1,nativeImageAsifFormatArgumentsV1,nativeImageAsifMagicV1,nativeImageAsifSupportedV1,nativeImageBirthPlanV1,nativeImageDarwinMajorV1,nativeImageIsAsifFileV1,runNativeImageBirthV1}from"../🟦️.ts";
+ const oracle=()=>{const run=spawnSync("/usr/bin/python3",["-I",join(import.meta.dir,"🐍️.py")],{input:JSON.stringify(fixture),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout)as{plans:[string,string[]][][];platforms:boolean[];blank:string[][];caseProbe:string[][];deviceCommands:string[][][]};};
+ test("the birth plan of every fixture case equals the independent Python model: legacy seeds in place and stretches with hdiutil, ASIF seeds in a staging directory, converts and stretches with diskutil",()=>{
+  const expected=oracle().plans;
+@@ -61,4 +61,4 @@
+ 
+ test("the APFSX case probe stays a distinct candidate command",()=>{const expected=oracle().caseProbe;fixture.blank.forEach((row,index)=>expect(nativeImageAsifCaseProbeArgumentsV1(row.filesystemBytes,row.image)).toEqual(expected[index]!));});
+ 
+-test("device command arguments preserve the proven whole-disk target",()=>{const expected=oracle().deviceCommands;fixture.deviceCommands.forEach((row,index)=>expect([nativeImageAsifNoMountArgumentsV1(row.image),nativeImageAsifFormatArgumentsV1(row.device,row.name),nativeImageAsifDetachArgumentsV1(row.device)]).toEqual(expected[index]!));for(const bad of ["/dev/disk22s1","disk22","/dev/disk22;echo"]){expect(()=>nativeImageAsifFormatArgumentsV1(bad,"semio-asif-0123456789abcdef01234567")).toThrow();expect(()=>nativeImageAsifDetachArgumentsV1(bad)).toThrow();}expect(()=>nativeImageAsifFormatArgumentsV1("/dev/disk22","semio")).toThrow();});
++test("device command arguments preserve the proven whole-disk target",()=>{const expected=oracle().deviceCommands;fixture.deviceCommands.forEach((row,index)=>expect([nativeImageAsifNoMountArgumentsV1(row.image),nativeImageAsifFormatArgumentsV1(row.device,row.name)]).toEqual(expected[index]!));for(const bad of ["/dev/disk22s1","disk22","/dev/disk22;echo"]){expect(()=>nativeImageAsifFormatArgumentsV1(bad,"semio-asif-0123456789abcdef01234567")).toThrow();expect(()=>nativeImageAsifDetachArgumentsV1(bad)).toThrow();}expect(()=>nativeImageAsifFormatArgumentsV1("/dev/disk22","semio")).toThrow();});
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/📥️invocation/🧹️teardown/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/📥️invocation/🧹️teardown/🧪️tests/🟦️.ts
+@@ -3,6 +3,7 @@
+ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
++import { detachDiskImageV1 } from "../../../../💿️image-detach/🟦️.ts";
+ import corpus from "./🔣️.json" with { type: "json" };
+ import { createIsolatedTestScratchV1, isolatedScratchSentinelV1, isolatedTeardownFindingV1, retireIsolatedTestImagesV1, withSecondaryFindingV1, type IsolatedImagePortsV1 } from "../🟦️.ts";
+ 
+@@ -14,7 +15,7 @@
+ afterAll(() => {
+   for (const parent of parents) {
+     const left = attachedBelow(parent);
+-    for (const image of left) spawnSync("hdiutil", ["detach", "-force", join(parent, "m")]);
++    for (const image of left) detachDiskImageV1({ image, mount: join(parent, "m"), force: "always" });
+     rmSync(parent, { recursive: true, force: true });
+     expect(left).toEqual([]);
+   }
+@@ -72,7 +73,7 @@
+       expect(isolatedTeardownFindingV1(teardown)).toBeUndefined();
+     } finally {
+       holder.kill("SIGKILL");
+-      spawnSync("hdiutil", ["detach", "-force", mount]);
++      detachDiskImageV1({ image, mount, force: "always" });
+     }
+   }, 120000);
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/dead-birth.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/dead-birth.test.ts
+@@ -4,6 +4,7 @@
+ import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
++import{detachDiskImageV1}from"../../../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
+ import {anchorlessStoreV1} from "../♻️retire/🟦️.ts";
+ import {recordCompilerImageCustodyV1} from "../../📍️layout/🏷️custody.ts";
+ import {compilerImageCommittedV1,compilerLeftoverPortsV1,retireDeadCompilerBirthV1} from "../♻️retire/💀️birth.ts";
+@@ -64,7 +65,7 @@
+   expect(compilerImageMountedV1(child)).toBe(true);
+   expect(await retireDeadCompilerBirthV1(child,join(directory,"leases"),control,declared)).toBe("retired");
+   expect(()=>realpathSync(child)).toThrow();expect(()=>realpathSync(child+".orphaned")).toThrow();
+- }finally{spawnSync("hdiutil",["detach","-force",join(directory,"child","m")]);rmSync(directory,{recursive:true,force:true});}
++ }finally{detachDiskImageV1({image:join(directory,"child","fixed.dmg"),mount:join(directory,"child","m"),force:"always"});rmSync(directory,{recursive:true,force:true});}
+ },60000);
+ 
+ test("a healthy idle published parent keeps its custody after the lease sweep dropped every lease row",async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/leftover-adoption.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/leftover-adoption.test.ts
+@@ -4,6 +4,7 @@
+ import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
++import{detachDiskImageV1}from"../../../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
+ import {fileURLToPath} from "node:url";
+ import {recordCompilerImageCustodyV1} from "../../📍️layout/🏷️custody.ts";
+ import {compilerImageCommittedV1,compilerLeftoverAdoptableV1,compilerLeftoverPortsV1,retireDeadCompilerBirthV1} from "../♻️retire/💀️birth.ts";
+@@ -66,7 +67,7 @@
+   expect(await compilerLeftoverAdoptableV1(child,leases,control,{...declared,filesystemBytes:2*bytes})).toBe(false);
+   expect(await retireDeadCompilerBirthV1(child,leases,control,{...declared,filesystemBytes:2*bytes})).toBe("retired");
+   expect(()=>realpathSync(child)).toThrow();
+- }finally{spawnSync("hdiutil",["detach","-force",join(directory,"child","m")]);rmSync(directory,{recursive:true,force:true});}
++ }finally{detachDiskImageV1({image:join(directory,"child","fixed.dmg"),mount:join(directory,"child","m"),force:"always"});rmSync(directory,{recursive:true,force:true});}
+ });
+ 
+ test.skipIf(process.platform!=="darwin")("a real unmounted, published, idle image of the declared geometry is attached and adopted",async()=>{
+@@ -79,5 +80,5 @@
+   expect(await compilerLeftoverAdoptableV1(child,leases,control,declared,compilerImageCommittedV1,{...compilerLeftoverPortsV1(declared),healthy:async()=>false})).toBe(false);
+   expect(await retireDeadCompilerBirthV1(child,leases,control,declared,compilerImageCommittedV1,{...compilerLeftoverPortsV1(declared),healthy:async()=>false})).toBe("retired");
+   expect(()=>realpathSync(child)).toThrow();
+- }finally{spawnSync("hdiutil",["detach","-force",join(directory,"child","m")]);rmSync(directory,{recursive:true,force:true});}
++ }finally{detachDiskImageV1({image:join(directory,"child","fixed.dmg"),mount:join(directory,"child","m"),force:"always"});rmSync(directory,{recursive:true,force:true});}
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts
+@@ -5,6 +5,7 @@
+ import{existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
+ import{tmpdir}from"node:os";
+ import{dirname,join,sep}from"node:path";
++import{detachDiskImageV1}from"../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
+ import{buildOutputsCollectV1,buildOutputsDiscoverV1,buildOutputsGitIgnoredV1,buildOutputsGitTrackedV1,buildOutputsHoldersV1,buildOutputsListV1,buildOutputsPortsV1,buildOutputsTryRemoveV1}from"../🟨️.mjs";
+ import{meshCollectV1,meshDiskCensusV1,meshOutputImagePortsV1,meshPolicyV1,meshSchemaV1}from"../../🟨️.mjs";
+ import{compileJsonSchemaSubset}from"../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+@@ -108,7 +109,7 @@
+   expect(ports.attachment(image)).toBe("detached");
+   const found={rel:"case.sparseimage",kind:"image" as const,path:image,local:true},done=buildOutputsCollectV1(root,policy,Date.now(),{...buildOutputsPortsV1(root),...ports},{eligible:[found],pressure:true});
+   expect(done.rows[0]!.state).toBe("kept");expect(done.rows[0]!.reason).toBe("young");
+- }finally{spawnSync("hdiutil",["detach","-force",join(mounts,"semio-outputs-test")],{encoding:"utf8"});}
++ }finally{detachDiskImageV1({image,mount:join(mounts,"semio-outputs-test"),force:"always"});}
+ });
+ 
+ test("git, as the third-party check, answers the same ignore and tracked sets as the replica boundary on the vector tree",()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/💽️observe/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/💽️observe/🦀️.rs
+@@ -237,9 +237,14 @@
+ #[cfg(all(test,target_os="macos"))]
+ #[test]
+ fn an_image_attached_below_its_partition_directory_is_observed_as_mounted_and_a_detached_one_is_not() {
+-    use std::process::{Command,Stdio};
+-    struct Attached(PathBuf);
+-    impl Drop for Attached { fn drop(&mut self) { let _ = Command::new("hdiutil").args(["detach","-force"]).arg(&self.0).stdout(Stdio::null()).stderr(Stdio::null()).status(); } }
++    use std::process::Command;
++    use semio_framework_image_detach as image_detach;
++    struct Attached(PathBuf,PathBuf);
++    impl Drop for Attached { fn drop(&mut self) {
++        let (image,mount)=(self.0.to_string_lossy(),self.1.to_string_lossy());
++        let request=image_detach::Request{image:&image,mount:Some(&mount),device:None,device_attached_by_caller:false,root:None,force:image_detach::Force::Always};
++        let _=image_detach::detach(&image_detach::SystemPorts,&request,None,&image_detach::real_path,&||false);
++    } }
+     let parent=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+     let root=parent.canonicalize().unwrap().join(format!("observe-image-{}-{}",std::process::id(),super::now_ms()));
+     fs::create_dir_all(root.join(mount_name())).unwrap();
+@@ -254,7 +259,7 @@
+     assert!(detached.measure.used_bytes.is_none());
+     let attach=Command::new("hdiutil").args(["attach","-nobrowse","-quiet","-mountpoint"]).arg(root.join(mount_name())).arg(&image).status().unwrap();
+     assert!(attach.success());
+-    let _guard=Attached(root.join(mount_name()));
++    let _guard=Attached(image.clone(),root.join(mount_name()));
+     let mounted=observe(&root,0,&||false).unwrap();
+     assert_eq!(mounted.name,"mounted");
+     assert!(mounted.capacity_bytes.is_some_and(|bytes|bytes>0));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/📦️packages/🦀️rust/Cargo.toml
+@@ -24,3 +24,6 @@
+ semio-framework-schema-validator = { workspace = true }
+ serde = { workspace = true }
+ serde_json = { workspace = true }
++
++[dev-dependencies]
++semio-framework-image-detach = { path = "../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🔶️asif/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🔶️asif/🟦️.ts
+@@ -20,8 +20,6 @@
+ export const nativeImageAsifNoMountArgumentsV1=(image:string):readonly string[]=>Object.freeze(fill(asif.noMountArguments,{image}));
+ /** 🧰️ Plans formatting only for a whole virtual device already authenticated by the owner. */
+ export function nativeImageAsifFormatArgumentsV1(device:string,name:string):readonly string[]{if(!/^\/dev\/disk[0-9]+$/u.test(device)||!new RegExp(asif.privateNamePattern,"u").test(name))throw Error("Exact whole device and private Native volume name required");return Object.freeze(fill(asif.formatArguments,{device,name}));}
+-/** ⏏️ Plans non-forced release of the original whole image device. */
+-export function nativeImageAsifDetachArgumentsV1(device:string):readonly string[]{if(!/^\/dev\/disk[0-9]+$/u.test(device))throw Error("Exact whole Native image device required");return Object.freeze(fill(asif.detachArguments,{device}));}
+ /** 🔶️ The closed `diskutil image create from` arguments that convert one image to ASIF; source and destination may be the same file (conversion in place). */
+ export const nativeImageAsifConvertArgumentsV1=(source:string,destination:string):readonly string[]=>Object.freeze(fill(asif.convertArguments,{source,destination}));
+ /** 🔶️ The closed `diskutil image resize` arguments that stretch a detached ASIF image to `bytes` (whole mebibytes) without writing a byte. */
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🔶️asif/🧪️tests/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🔶️asif/🧪️tests/🐍️.py
+@@ -11,4 +11,4 @@
+         if initial!=size: steps.append(["/usr/sbin/diskutil",["image","resize","--size",str(size),c["image"]]])
+     elif initial!=size: steps.append(["/usr/bin/hdiutil",["resize","-size",str(size//MIB)+"m",c["image"]]])
+     return steps
+-print(json.dumps({"plans":[plan(c) for c in spec["cases"]],"platforms":[bool(p["platform"]=="darwin" and p["darwinMajor"] is not None and p["darwinMajor"]>=25) for p in spec["platforms"]],"blank":[["image","create","blank","--fs","none","--format","ASIF","--size",str(c["filesystemBytes"]),c["image"]] for c in spec["blank"]],"caseProbe":[["image","create","blank","--format","ASIF","--size",str(c["filesystemBytes"]),"--volumeName","semio","-fs","APFSX",c["image"]] for c in spec["blank"]],"deviceCommands":[[["image","attach","--noMount","--plist",c["image"]],["eraseDisk","APFSX",c["name"],"GPT",c["device"]],["detach",c["device"]]] for c in spec["deviceCommands"]]}))
++print(json.dumps({"plans":[plan(c) for c in spec["cases"]],"platforms":[bool(p["platform"]=="darwin" and p["darwinMajor"] is not None and p["darwinMajor"]>=25) for p in spec["platforms"]],"blank":[["image","create","blank","--fs","none","--format","ASIF","--size",str(c["filesystemBytes"]),c["image"]] for c in spec["blank"]],"caseProbe":[["image","create","blank","--format","ASIF","--size",str(c["filesystemBytes"]),"--volumeName","semio","-fs","APFSX",c["image"]] for c in spec["blank"]],"deviceCommands":[[["image","attach","--noMount","--plist",c["image"]],["eraseDisk","APFSX",c["name"],"GPT",c["device"]]] for c in spec["deviceCommands"]]}))
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🧬️schema/🔣️.json
+@@ -70,10 +70,6 @@
+             "GPT",
+             "<device>"
+           ],
+-          "detachArguments": [
+-            "detach",
+-            "<device>"
+-          ],
+           "privateNamePattern": "^semio-asif-[a-f0-9]{24}$",
+           "calibration": {
+             "version": 1,
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -8432,6 +8432,7 @@
+ dependencies = [
+  "semio-framework-filesystem-workspace",
+  "semio-framework-hash",
++ "semio-framework-image-detach",
+  "semio-framework-native-storage-sibling",
+  "semio-framework-repo-preflight",
+  "semio-framework-schema-validator",

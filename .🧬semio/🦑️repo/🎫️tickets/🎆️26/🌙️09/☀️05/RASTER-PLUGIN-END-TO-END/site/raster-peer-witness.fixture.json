@@ -1,0 +1,80 @@
+{
+  "document": "doc",
+  "rows": [
+    {
+      "kind": "event",
+      "documentId": "other",
+      "event": {
+        "kind": "documentEditsStored",
+        "ids": [
+          "b"
+        ]
+      }
+    },
+    {
+      "kind": "event",
+      "documentId": "doc",
+      "event": {
+        "kind": "documentEditsStored",
+        "ids": [
+          "a"
+        ]
+      }
+    },
+    {
+      "kind": "event",
+      "documentId": "doc",
+      "event": {
+        "kind": "status",
+        "pendingMutations": 1
+      }
+    },
+    {
+      "kind": "event",
+      "documentId": "doc",
+      "event": {
+        "kind": "documentEditsStored",
+        "ids": [
+          "c"
+        ]
+      }
+    }
+  ],
+  "expected": [
+    "a",
+    "c"
+  ],
+  "tracked": [
+    {
+      "direction": "out",
+      "value": {
+        "kind": "event",
+        "documentId": "doc",
+        "clientInstanceId": "client",
+        "archiveReceiptId": 7,
+        "archiveNeedsEditProof": true,
+        "event": {
+          "kind": "documentArchiveReplaced"
+        }
+      }
+    },
+    {
+      "direction": "in",
+      "value": {
+        "kind": "document-archive-application-receipt",
+        "documentId": "doc",
+        "clientInstanceId": "client",
+        "receiptId": 7,
+        "status": "applied",
+        "coveredLocalEditIds": [
+          "a",
+          "b"
+        ]
+      }
+    }
+  ],
+  "trackedExpected": [
+    "a",
+    "b"
+  ]
+}

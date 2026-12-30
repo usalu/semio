@@ -1,0 +1,23 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/✍️applying/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/✍️applying/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/✍️applying/🦀️.rs	2026-12-23 09:50:47
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/✍️applying/🦀️.rs	2026-12-23 09:50:47
+@@ -36,8 +36,8 @@
+     }
+ }
+ 
+-/// 📣️ Whether a start writes a marked path again that a person may have deleted: a new file of an unfinished batch that is not there.
+-pub fn reapplies(delete: bool, saved_file: bool, disk: Disk, batch: Batch) -> bool { !delete && !saved_file && disk == Disk::Missing && batch == Batch::Open }
++/// 📣️ Whether a start makes a change again that a person may have undone: an unfinished batch is applied to a path that is not there, or deletes a file that was written anew with the same content.
++pub fn reapplies(delete: bool, saved_file: bool, disk: Disk, batch: Batch) -> bool { batch == Batch::Open && (disk == Disk::Missing || delete && disk == Disk::Touched) && judge(delete, saved_file, disk, batch) == Verdict::Apply }
+ 
+ /// 📌️ One marked path: the entry a batch brings into the tree, what is known of its write, the time stamp the written file got and the change set it belongs to.
+ #[derive(Debug)]
+@@ -217,7 +217,7 @@
+         Ok(())
+     }
+ 
+-    /// 🧷️ After a start: judges every marked entry newer than its saved row and takes what the batch wrote, or a person deleted, as applied. Members of a change set that did not land whole are left to the set. The new files it writes again are named in one report. Answers whether there was a mark.
++    /// 🧷️ After a start: judges every marked entry newer than its saved row and takes what the batch wrote, or a person deleted, as applied. Members of a change set that did not land whole are left to the set. The changes it makes again are named in one report. Answers whether there was a mark.
+     pub(crate) fn adopt_applying(&mut self) -> Result<bool, Error> {
+         let Some(reading) = read(&self.settings.worktree) else { return Ok(false) };
+         let removed = semio_framework_replica_engine_sets::placed_then_removed(&self.settings.worktree);

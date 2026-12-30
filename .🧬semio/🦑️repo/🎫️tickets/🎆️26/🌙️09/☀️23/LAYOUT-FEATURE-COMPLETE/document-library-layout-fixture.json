@@ -1,0 +1,46 @@
+{
+  "schema": "layout.layout",
+  "identity": "layout-document",
+  "blank": {
+    "key": "blank",
+    "bytes": [
+      1,
+      0,
+      7
+    ],
+    "steps": [
+      "start:layout.layout",
+      "archive",
+      "identity",
+      "attach:layout-document:blank",
+      "publish:"
+    ]
+  },
+  "saved": {
+    "key": "restored",
+    "name": "Cover",
+    "bytes": [
+      2,
+      19,
+      0,
+      42
+    ],
+    "steps": [
+      "start:layout.layout",
+      "load:2,19,0,42",
+      "identity",
+      "attach:layout-document:restored",
+      "publish:Cover"
+    ]
+  },
+  "refused": {
+    "key": "refused",
+    "steps": [
+      "start:layout.layout",
+      "archive",
+      "identity",
+      "attach:layout-document:refused",
+      "discard"
+    ]
+  }
+}

@@ -1,0 +1,223 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/🛠️brep-feature/📣️notices.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/🛠️brep-feature/📣️notices.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/🛠️brep-feature/📣️notices.json	2026-12-23 00:02:39
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/🛠️brep-feature/📣️notices.json	2026-12-23 00:03:04
+@@ -50,6 +50,14 @@
+       },
+       "edge": false,
+       "code": "blend.amount-clamped"
++    },
++    {
++      "kind": "brep.feature.offsetSolid",
++      "numbers": {
++        "distance": 0
++      },
++      "edge": false,
++      "code": "offset.amount-zero"
+     }
+   ]
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️wired-notices.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️wired-notices.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️wired-notices.rs	2026-12-23 00:02:39
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️wired-notices.rs	2026-12-23 00:02:53
+@@ -35,10 +35,11 @@
+         "box" => cube(content),
+         "line" => built("brep.curve.line", Dictionary::new().insert("start", Value::Dictionary(point_dictionary(triple(&content[0])))).insert("end", Value::Dictionary(point_dictionary(triple(&content[1])))), "curve"),
+         "grid" => built("brep.surf.nurbsGrid", Dictionary::new().insert("points", Value::Dictionary(points(content))).insert("rows", Value::Dictionary(number_dictionary(2.0))).insert("degreeU", Value::Dictionary(number_dictionary(1.0))).insert("degreeV", Value::Dictionary(number_dictionary(1.0))), "surface"),
+-        "edgeOf" => {
++        "edgeOf" | "faceOf" => {
+             let solid = cube(&content["box"]);
+             let parts = registry.dispatch_cold("brep.brep", Dictionary::new().insert("brep", Value::Dictionary(solid)).insert("edgeLabels", Value::Dictionary(text_dictionary("[]"))).insert("faceLabels", Value::Dictionary(text_dictionary("[]"))).insert("sourceHandle", Value::Dictionary(text_dictionary("")))).unwrap();
+-            let edge = parts.get("edge").and_then(Value::as_dictionary).and_then(|edges| edges.get("0")).and_then(Value::as_dictionary).cloned().unwrap();
++            let part = if kind == "edgeOf" { "edge" } else { "face" };
++            let edge = parts.get(part).and_then(Value::as_dictionary).and_then(|edges| edges.get("0")).and_then(Value::as_dictionary).cloned().unwrap();
+             list(std::iter::once(edge))
+         }
+         "file" => {
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️wired-notices.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️wired-notices.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️wired-notices.json	2026-12-23 00:02:39
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️wired-notices.json	2026-12-23 00:02:53
+@@ -386,6 +386,71 @@
+         }
+       },
+       "code": "step.import.solids-combined"
++    },
++    {
++      "operator": "brep.solid.offsetSolid",
++      "inputs": {
++        "geometry": {
++          "box": [
++            1,
++            1,
++            1
++          ]
++        },
++        "distance": 0
++      },
++      "code": "offset.amount-zero"
++    },
++    {
++      "operator": "brep.solid.shell",
++      "inputs": {
++        "geometry": {
++          "box": [
++            1,
++            1,
++            1
++          ]
++        },
++        "thickness": 0
++      },
++      "code": "offset.amount-zero"
++    },
++    {
++      "operator": "brep.solid.draft",
++      "inputs": {
++        "geometry": {
++          "box": [
++            1,
++            1,
++            1
++          ]
++        },
++        "faces": {
++          "faceOf": {
++            "box": [
++              1,
++              1,
++              1
++            ]
++          }
++        },
++        "pullDirection": {
++          "vector": [
++            0,
++            0,
++            1
++          ]
++        },
++        "neutralPoint": {
++          "point": [
++            0,
++            0,
++            0
++          ]
++        },
++        "angle": 0
++      },
++      "code": "offset.amount-zero"
+     }
+   ]
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs	2026-12-23 00:02:39
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs	2026-12-23 00:02:53
+@@ -104,11 +104,12 @@
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+-            let geometry = read_geometry(input, "geometry")?;
++            let shape = read_geometry(input, "geometry")?;
+             let thickness = read_channel_number(input, "thickness")?;
+             let open_faces = read_geometry_list_or_empty(input, "openFaces")?;
+-            let handle = kernel.shell(&geometry, thickness, &open_faces).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("solid", geometry_dict(kernel, &handle)?))
++            let adjusted = kernel.run_operation_noticed_sync(BrepOperation::Shell { shape, thickness, open_faces }).map_err(|error| map_kernel_error(&error))?;
++            let handle = adjusted.value.first().ok_or_else(|| EvalError::InvalidInput("the operation produced no result / die Operation ergab kein Ergebnis".into()))?;
++            Ok(with_notices(channel_output("solid", geometry_dict(kernel, handle)?), &adjusted.notices))
+         })
+     }
+ }
+@@ -121,15 +122,33 @@
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+-            let geometry = read_geometry(input, "geometry")?;
++            let shape = read_geometry(input, "geometry")?;
+             let faces = read_geometry_list(input, "faces")?;
+-            let handle = kernel.draft(&geometry, &faces, read_xyz(input, "pullDirection")?, read_xyz(input, "neutralPoint")?, read_channel_number(input, "angle")?).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("solid", geometry_dict(kernel, &handle)?))
++            let (pull_direction, neutral_point) = (read_xyz(input, "pullDirection")?, read_xyz(input, "neutralPoint")?);
++            let angle = read_channel_number(input, "angle")?;
++            let adjusted = kernel.run_operation_noticed_sync(BrepOperation::Draft { shape, faces, pull_direction, neutral_point, angle }).map_err(|error| map_kernel_error(&error))?;
++            let handle = adjusted.value.first().ok_or_else(|| EvalError::InvalidInput("the operation produced no result / die Operation ergab kein Ergebnis".into()))?;
++            Ok(with_notices(channel_output("solid", geometry_dict(kernel, handle)?), &adjusted.notices))
+         })
+     }
+ }
+ 
+-geo_operation!(OffsetSolid, "solid", |k, i| k.offset_solid(&read_geometry(i, "geometry")?, read_channel_number(i, "distance")?), OffsetSolid);
++pub(super) struct OffsetSolid(pub(super) SessionCapture);
++
++impl Operator for OffsetSolid {
++    retire_geometry_capture!(0);
++    retained_geometry_job!(OffsetSolid);
++
++    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
++        self.0.with_kernel(|kernel| {
++            let shape = read_geometry(input, "geometry")?;
++            let distance = read_channel_number(input, "distance")?;
++            let adjusted = kernel.run_operation_noticed_sync(BrepOperation::OffsetSolid { shape, distance }).map_err(|error| map_kernel_error(&error))?;
++            let handle = adjusted.value.first().ok_or_else(|| EvalError::InvalidInput("the operation produced no result / die Operation ergab kein Ergebnis".into()))?;
++            Ok(with_notices(channel_output("solid", geometry_dict(kernel, handle)?), &adjusted.notices))
++        })
++    }
++}
+ 
+ pub(super) struct Defeature(pub(super) SessionCapture);
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs	2026-12-23 00:02:39
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs	2026-12-23 00:03:46
+@@ -250,7 +250,7 @@
+             }
+             member_lists.push(members);
+         }
+-        let flipped = face_data.flipped != self.policy.flips_new_faces() != self.turned.contains(&f);
++        let flipped = (face_data.flipped != self.policy.flips_new_faces()) != self.turned.contains(&f);
+         let new_face = attach_face(body, ns_id, &member_lists[0], flipped, face_data.tol, rec);
+         for members in &member_lists[1..] {
+             let lp = make_loop(body, new_face, members);
+@@ -625,6 +625,10 @@
+ }
+ 
+ impl StagedOperation for OffsetSolidJob {
++    fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
++        self.adjustments().iter().map(|adjustment| adjustment.notice()).collect()
++    }
++
+     fn progress(&self) -> StageProgress {
+         self.unchanged.as_ref().map_or_else(|| self.plan.progress(), |job| job.progress())
+     }
+@@ -1091,6 +1095,10 @@
+ }
+ 
+ impl StagedOperation for ShellJob {
++    fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
++        self.adjustments().iter().map(|adjustment| adjustment.notice()).collect()
++    }
++
+     fn progress(&self) -> StageProgress {
+         match self {
+             Self::Closed(job) => job.progress(),
+@@ -1210,6 +1218,10 @@
+ }
+ 
+ impl StagedOperation for DraftJob {
++    fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
++        self.adjustments().iter().map(|adjustment| adjustment.notice()).collect()
++    }
++
+     fn progress(&self) -> StageProgress {
+         self.plan.progress()
+     }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 00:02:39
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 00:03:46
+@@ -376,6 +376,7 @@
+         }
+         Ok(())
+     }
++}
+ 
+ impl StagedOperation for BlendJob {
+     fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {

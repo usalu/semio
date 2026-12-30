@@ -1,0 +1,1 @@
+import {register} from "./ifc-profile-name-overlay.ts"; register();

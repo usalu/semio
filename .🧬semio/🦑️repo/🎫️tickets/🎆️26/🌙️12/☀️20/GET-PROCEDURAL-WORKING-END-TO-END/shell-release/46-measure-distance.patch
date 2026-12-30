@@ -1,0 +1,297 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/📏️modelling/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/📏️modelling/🟦️.tsx
+@@ -344,8 +344,8 @@
+   useEffect(() => {
+     seen.current = { layer: null, view: seen.current.view, width: -1, height: -1 };
+     invalidate();
+-    return () => store.set([]);
+-  }, [layer, invalidate, store]);
++  }, [layer, invalidate]);
++  useEffect(() => () => store.set([]), [store]);
+   useFrame(({ camera, size }) => {
+     camera.updateMatrixWorld();
+     const view = seen.current.view;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+@@ -13,6 +13,7 @@
+ import { attachTouchContextMenuV1 } from "../👆️long-press/🟦️.ts";
+ import { useWorld3dToolPick } from "./🎯️tool-pick/🪝️use-tool-pick/🟦️.tsx";
+ import { useWorld3dSectionTool, World3dSectionTool, WORLD3D_SECTION_START } from "./✂️section-tool/🟦️.tsx";
++import { useWorld3dMeasureTool, World3dMeasureTool } from "./📐️measure-tool/🟦️.tsx";
+ import { localizedLabelTextV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
+ 
+ // #region 🔌️Adapters
+@@ -157,6 +158,7 @@
+   const openSuggestionsAtRef = useRef(openSuggestionsAt);
+   openSuggestionsAtRef.current = openSuggestionsAt;
+   const toolPick = useWorld3dToolPick({ request: selection.toolPick, instances, meshes, cameraRef, hostRef, dispatch, surfaceId: node.surfaceId, locale: suggestionsLocale, section: modellingOptions?.section });
++  const measure = useWorld3dMeasureTool({ instances, meshes, cameraRef, hostRef, section: modellingOptions?.section, layer: annotationLayer });
+   const claimTouchPressRef = useRef((_x: number, _y: number): boolean => false);
+   claimTouchPressRef.current = (x, y) => {
+     if (selection.interactive === false || terrainCapturesPrimary) return true;
+@@ -248,12 +250,19 @@
+       role="group"
+       aria-label={viewportLabel}
+       aria-description={localizedLabelTextV1(WORLD3D_SUGGESTIONS_LABELS_V1.hint, suggestionsLocale)}
+-      aria-keyshortcuts="x ContextMenu Shift+F10 ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown + -"
++      aria-keyshortcuts="x m ContextMenu Shift+F10 ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown + -"
+       onKeyDown={(event) => {
+-        if (event.key === "Escape" && sectionTool.view) {
++        if (event.key === "Escape" && (measure.state.active || sectionTool.view)) {
+           event.preventDefault();
+           event.stopPropagation();
+-          sectionTool.setView(null);
++          if (measure.state.active) measure.send({ type: "end" });
++          else sectionTool.setView(null);
++          return;
++        }
++        if (event.key === "m" && selection.interactive !== false && event.target === event.currentTarget && !event.ctrlKey && !event.metaKey && !event.altKey && !event.defaultPrevented) {
++          event.preventDefault();
++          event.stopPropagation();
++          measure.send({ type: "toggle" });
+           return;
+         }
+         if (event.key === "x" && selection.interactive !== false && event.target === event.currentTarget && !event.ctrlKey && !event.metaKey && !event.altKey && !event.defaultPrevented) {
+@@ -281,12 +290,12 @@
+         if (requestContextMenu && world3dSuggestionsGestureTarget(hoveredVortexFullIdRef.current) === null) event.currentTarget.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 0, ...centre }));
+         else openSuggestionsAt(centre.clientX, centre.clientY);
+       }}
+-      onPointerDown={(event) => { if (selection.interactive !== false && !terrainCapturesPrimary) { if (event.isPrimary === false) toolPick.cancel(); handlePointerDown(event, () => toolPick.down(event)); } }}
+-      onPointerMove={(event) => { if (selection.interactive !== false && !terrainCapturesPrimary) { toolPick.move(event); handlePointerMove(event); } }}
+-      onPointerUp={(event) => { if (selection.interactive !== false) { toolPick.up(event); handlePointerUp(event); } }}
++      onPointerDown={(event) => { if (selection.interactive !== false && !terrainCapturesPrimary) { if (event.isPrimary === false) toolPick.cancel(); if (measure.down(event)) return; handlePointerDown(event, () => toolPick.down(event)); } }}
++      onPointerMove={(event) => { if (selection.interactive !== false && !terrainCapturesPrimary) { measure.move(event); toolPick.move(event); handlePointerMove(event); } }}
++      onPointerUp={(event) => { if (selection.interactive !== false && !measure.up(event)) { toolPick.up(event); handlePointerUp(event); } }}
+       onPointerCancel={(event) => { if (selection.interactive !== false) { toolPick.up(event); handlePointerUp(event); } }}
+-      onDoubleClick={() => { if (selection.doubleClickAction && (lastPickedGranularityRef.current === "edge" || lastPickedGranularityRef.current === "face")) void dispatch(selection.doubleClickAction); }}
+-      onPointerLeave={() => { toolPick.leave(); setTerrainFeatureName(null); releaseLocalHover(); publishWorldPresenceView(null); }}
++      onDoubleClick={() => { if (!measure.state.active && selection.doubleClickAction && (lastPickedGranularityRef.current === "edge" || lastPickedGranularityRef.current === "face")) void dispatch(selection.doubleClickAction); }}
++      onPointerLeave={() => { measure.leave(); toolPick.leave(); setTerrainFeatureName(null); releaseLocalHover(); publishWorldPresenceView(null); }}
+       onDragEnter={onCatalogueDragEnter}
+       onDragLeave={onCatalogueDragLeave}
+       onDragOver={onCatalogueDragOver}
+@@ -306,11 +315,11 @@
+         background={environment && !isTransparentWorldBackground(environment.background) ? environment.background : undefined}
+         gl={environment && isTransparentWorldBackground(environment.background) ? { antialias: true, alpha: true, stencil: true } : undefined}
+         shadows={environment?.shadow?.enabled === true ? "percentage" : undefined}
+-        onPointerMissed={terrainCapturesPrimary || selection.interactive === false ? undefined : handleEmptyClick}
++        onPointerMissed={terrainCapturesPrimary || selection.interactive === false || measure.state.active ? undefined : handleEmptyClick}
+         overlay={
+           <>
+             {frame ? <IconShotFrame width={frame.width} height={frame.height} shape={frame.shape === "ellipse" ? "ellipse" : "rectangle"} badge={frame.badge !== false} background={frame.background} /> : null}
+-            {annotationLayer ? <World3dAnnotationOverlay layer={annotationLayer} store={annotationStore} locale={shellScope?.i18n.language} /> : null}
++            {measure.layer ? <World3dAnnotationOverlay layer={measure.layer} store={annotationStore} locale={shellScope?.i18n.language} /> : null}
+             {terrainFeatures.overlays ? (
+               <ul className="sr-only" data-slot="terrain-feature-list">
+                 {(["positions", "routes", "regions"] as const).flatMap((kind) => terrainFeatures.overlays![kind].map((feature) => <li key={`${kind}:${feature.id}`}>{feature.name}</li>))}
+@@ -351,6 +360,7 @@
+               <WorldSurfaceStatusPane visuals={meshVisuals} locale={shellScope?.i18n.language} glassClass={glassClass} />
+               <WorldComputeStatusPane status={computeStatus} glassClass={glassClass} locale={shellScope?.i18n.language} onCancel={() => dispatch(computeStatus.cancelAction, computeStatus.cancelArgs)} />
+               {selection.interactive === false ? null : <World3dSectionTool view={sectionTool.view} bounds={sectionTool.bounds} locale={shellScope?.i18n.language ?? suggestionsLocale} onView={sectionTool.setView} className={glassClass} />}
++              {selection.interactive === false ? null : <World3dMeasureTool state={measure.state} locale={shellScope?.i18n.language ?? suggestionsLocale} onEvent={measure.send} className={glassClass} />}
+               {scene.fitJson && instances.length > 0 ? <ViewFitControlV1 locale={shellScope?.i18n.language ?? suggestionsLocale} hasSelection={(selection.ids?.length ?? 0) > 0 || instances.some((instance) => instance.selected)} onFit={(scope) => void viewFitRef.current?.(scope)} style={{ flexWrap: "wrap", justifyContent: "flex-end" }} /> : null}
+             </div>
+             {world3dEngagedEverywhere(selection) ? (
+@@ -400,7 +410,7 @@
+             projection={cameraState.explicitProjection ? cameraState.projection : undefined}
+             constraints={worldOrbitConstraints}
+             onRightPointerDown={handleWorldOrbitRightPointerDown}
+-            onLeftPointerDown={(event) => world3dLeftPressOrbits(event, { activeUtility: interaction.activeUtility, paintMode, engagementSessionActive: world3dEngagedEverywhere(selection) || (!!hostRef.current && !!cameraRef.current && world3dPressEngages(event, selection, instances, meshes, hostRef.current.getBoundingClientRect(), cameraRef.current, modellingOptions?.section)) })}
++            onLeftPointerDown={(event) => measure.state.active || world3dLeftPressOrbits(event, { activeUtility: interaction.activeUtility, paintMode, engagementSessionActive: world3dEngagedEverywhere(selection) || (!!hostRef.current && !!cameraRef.current && world3dPressEngages(event, selection, instances, meshes, hostRef.current.getBoundingClientRect(), cameraRef.current, modellingOptions?.section)) })}
+             onNavigationGestures={(gestures) => dispatch(NOTE_WORLD_NAVIGATION_ACTION_ID, { windowId: windowInstanceId ?? node.surfaceId, gestures })}
+           />
+           <WorldOrbitViewControls
+@@ -517,13 +527,13 @@
+                 mergedComponentIds={visibleSelectionPreview.mergedComponentIds}
+                 mergedInstanceIds={visibleSelectionPreview.mergedInstanceIds}
+                 mergedComponentTargets={visibleSelectionPreview.mergedComponentTargets}
+-                blockPick={relocateDragActive || worldInstancePickBlocked(activeUtility)}
++                blockPick={measure.state.active || relocateDragActive || worldInstancePickBlocked(activeUtility)}
+                 environment={environment}
+                 subElementPaint={subElementPaint}
+                 onBatchStatus={batchStatusStore.publish}
+               />
+             </group>
+-            {annotationLayer ? <World3dAnnotationProjector layer={annotationLayer} store={annotationStore} /> : null}
++            {measure.layer ? <World3dAnnotationProjector layer={measure.layer} store={annotationStore} /> : null}
+             {modellingOptions?.section ? <World3dSectionClip section={modellingOptions.section} groupRef={instancesGroupRef} capHex={sectionCapHex} extent={sectionExtent} /> : null}
+             <WorldVortexMarkers
+               vortices={previewVortices}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/📐️measure-tool/🟦️.tsx
+@@ -0,0 +1,175 @@
++/** 📐️ The measuring tool of a 3D window: distances between picked points, kept as a temporary view of this window until they are cleared. It reads the meshes and sends no command, so nothing is evaluated again; a drag stays the camera's.
++ *
++ * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}.
++ */
++
++import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "../../⚛️react-port/🟦️.ts";
++import { Vector3, type ThreeCamera } from "@semio-tech/ui-react";
++import type { World3dAnnotation, World3dAnnotationLayer, World3dSection } from "@semio-tech/framework";
++import { world3dLeftReleaseIsDrag } from "../🔗️instance-selection/🟦️.ts";
++import type { WorldInstanceRecord, WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
++import { world3dToolPickResolve, type World3dPoint } from "../🎯️tool-pick/🟦️.ts";
++import { WORLD3D_TOOL_BUTTON_CLASS, world3dModelNumber, world3dSectionKeeps, world3dToolOwnEvents } from "../✂️section-tool/🟦️.tsx";
++
++export type World3dMeasurement = { readonly from: World3dPoint; readonly to: World3dPoint };
++export type World3dMeasureState = { readonly active: boolean; readonly first: World3dPoint | null; readonly list: readonly World3dMeasurement[] };
++export type World3dMeasureEvent = { readonly type: "toggle" } | { readonly type: "end" } | { readonly type: "clear" } | { readonly type: "pick"; readonly point: World3dPoint };
++
++export const WORLD3D_MEASURE_START: World3dMeasureState = { active: false, first: null, list: [] };
++
++/** 📏️ One step of measuring: a first pick is held, a second one closes a measurement; ending keeps what was measured. */
++export function world3dMeasureStep(state: World3dMeasureState, event: World3dMeasureEvent): World3dMeasureState {
++  switch (event.type) {
++    case "toggle":
++      return { ...state, active: !state.active, first: null };
++    case "end":
++      return { ...state, active: false, first: null };
++    case "clear":
++      return { ...state, first: null, list: [] };
++    case "pick":
++      if (!state.active) return state;
++      return state.first ? { ...state, first: null, list: [...state.list, { from: state.first, to: event.point }] } : { ...state, first: event.point };
++  }
++}
++
++export function world3dMeasureFigures({ from, to }: World3dMeasurement): { readonly distance: number; readonly dx: number; readonly dy: number; readonly dz: number } {
++  const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
++  return { distance: Math.hypot(dx, dy, dz), dx, dy, dz };
++}
++
++const LABELS = {
++  en: { measure: "Measure", clear: "Clear measurements", list: "Measurements", row: "Measurement", distance: "distance", units: "model units", off: "Measuring off", first: "Measuring: pick the first point", second: "Measuring: first point set, pick the second point" },
++  de: { measure: "Messen", clear: "Messungen löschen", list: "Messungen", row: "Messung", distance: "Abstand", units: "Modelleinheiten", off: "Messen aus", first: "Messen: ersten Punkt wählen", second: "Messen: erster Punkt gesetzt, zweiten Punkt wählen" },
++} as const;
++
++const labelsOf = (locale: string) => LABELS[locale.toLowerCase().split(/[-_]/)[0] === "de" ? "de" : "en"];
++
++/** 🗣️ One measurement in words: the distance and the offsets along the axes, in the model's own unnamed units. */
++export function world3dMeasureText(measurement: World3dMeasurement, ordinal: number, locale: string): string {
++  const labels = labelsOf(locale);
++  const { distance, dx, dy, dz } = world3dMeasureFigures(measurement);
++  const number = (value: number) => world3dModelNumber(value, locale);
++  return `${labels.row} ${ordinal}: ${labels.distance} ${number(distance)}, dx ${number(dx)}, dy ${number(dy)}, dz ${number(dz)} (${labels.units})`;
++}
++
++/** ✏️ The measurements as dimensions of the annotation layer, and while measuring the held and the pointed point as marks. */
++export function world3dMeasureAnnotations(state: World3dMeasureState, pointed: World3dPoint | null): readonly World3dAnnotation[] {
++  const dimensions = state.list.map((measurement, index): World3dAnnotation => {
++    const { distance } = world3dMeasureFigures(measurement);
++    return { kind: "dimension", id: `view.measure.${index}`, from: measurement.from, to: measurement.to, offset: [0, 0, 0], text: { en: world3dModelNumber(distance, "en"), de: world3dModelNumber(distance, "de") }, tone: "primary" };
++  });
++  const marks = state.active ? [state.first, pointed].flatMap((point, index): World3dAnnotation[] => (point ? [{ kind: "marker", id: `view.measure.mark.${index}`, position: point, shape: index === 0 ? "dot" : "ring", text: { en: index === 0 ? "First point" : "Pointed point", de: index === 0 ? "Erster Punkt" : "Gezeigter Punkt" }, tone: "primary" }] : [])) : [];
++  return [...dimensions, ...marks];
++}
++
++type Press = { readonly button: number; readonly buttons: number; readonly isPrimary?: boolean; readonly clientX: number; readonly clientY: number };
++
++/** 🪝️ The measuring state of one window and its pointer: a press that stays put takes the vertex, edge point or surface point under it that the section leaves visible. */
++export function useWorld3dMeasureTool({ instances, meshes, cameraRef, hostRef, section, layer }: {
++  readonly instances: readonly WorldInstanceRecord[];
++  readonly meshes: readonly WorldMeshRecord[];
++  readonly cameraRef: MutableRefObject<ThreeCamera | null>;
++  readonly hostRef: MutableRefObject<HTMLDivElement | null>;
++  readonly section: World3dSection | undefined;
++  readonly layer?: World3dAnnotationLayer;
++}) {
++  const [state, setState] = useState(WORLD3D_MEASURE_START);
++  const [pointed, setPointed] = useState<World3dPoint | null>(null);
++  const live = useRef(state);
++  live.current = state;
++  const landed = useRef<{ readonly clientX: number; readonly clientY: number } | null>(null);
++  const frame = useRef(0);
++  const keeps = useMemo(() => world3dSectionKeeps(section), [section]);
++  const send = useCallback((event: World3dMeasureEvent) => {
++    live.current = world3dMeasureStep(live.current, event);
++    setState(live.current);
++    if (!live.current.active) setPointed(null);
++  }, []);
++  const stopHover = () => {
++    if (frame.current) cancelAnimationFrame(frame.current);
++    frame.current = 0;
++  };
++  useEffect(() => stopHover, []);
++  const shown = useMemo(() => {
++    const items = world3dMeasureAnnotations(state, pointed);
++    return items.length ? { ...layer, items: [...(layer?.items ?? []), ...items] } : layer;
++  }, [layer, state, pointed]);
++
++  const pointAt = (clientX: number, clientY: number): World3dPoint | null => {
++    const host = hostRef.current, camera = cameraRef.current;
++    if (!host || !camera) return null;
++    const rect = host.getBoundingClientRect();
++    const scratch = new Vector3();
++    const result = world3dToolPickResolve(instances, meshes, [clientX - rect.left, clientY - rect.top], ["vertex", "edge", "face"], (point) => {
++      scratch.set(point[0], point[1], point[2]).project(camera);
++      return scratch.z < -1 || scratch.z > 1 ? null : { x: ((scratch.x + 1) / 2) * rect.width, y: ((1 - scratch.y) / 2) * rect.height, depth: scratch.z };
++    }, keeps);
++    return result.type === "pick" ? result.point : null;
++  };
++
++  return {
++    state,
++    layer: shown,
++    send,
++    down(press: Press): boolean {
++      stopHover();
++      landed.current = null;
++      if (!live.current.active || press.button !== 0 || press.isPrimary === false) return false;
++      landed.current = { clientX: press.clientX, clientY: press.clientY };
++      setPointed(null);
++      return true;
++    },
++    up(press: Press): boolean {
++      const start = landed.current;
++      landed.current = null;
++      if (!start) return false;
++      const point = world3dLeftReleaseIsDrag(start.clientX, start.clientY, press.clientX, press.clientY) ? null : pointAt(press.clientX, press.clientY);
++      if (point) send({ type: "pick", point });
++      return true;
++    },
++    move(press: Press): void {
++      if (!live.current.active) return;
++      stopHover();
++      if (press.buttons !== 0) return;
++      const { clientX, clientY } = press;
++      frame.current = requestAnimationFrame(() => {
++        frame.current = 0;
++        setPointed(pointAt(clientX, clientY));
++      });
++    },
++    leave(): void {
++      stopHover();
++      setPointed(null);
++    },
++  };
++}
++
++export function World3dMeasureTool({ state, locale, onEvent, className = "" }: { readonly state: World3dMeasureState; readonly locale: string; readonly onEvent: (event: World3dMeasureEvent) => void; readonly className?: string }) {
++  const labels = labelsOf(locale);
++  const used = useRef(false);
++  used.current ||= state.active;
++  const last = state.list.length ? world3dMeasureText(state.list[state.list.length - 1]!, state.list.length, locale) : "";
++  const said = state.active ? (state.first ? labels.second : last || labels.first) : used.current ? labels.off : "";
++  return (
++    <div {...world3dToolOwnEvents} data-slot="world-measure-tool" className="pointer-events-auto flex max-w-72 flex-col items-end gap-half text-xs">
++      <button type="button" aria-pressed={state.active} aria-keyshortcuts="m" className={`${WORLD3D_TOOL_BUTTON_CLASS} ${className}`} onClick={() => onEvent({ type: "toggle" })}>
++        {labels.measure}
++      </button>
++      {state.list.length ? (
++        <div className={`flex w-full flex-col gap-half px-single py-half ${className}`}>
++          <ol aria-label={labels.list} className="max-h-40 overflow-auto [overflow-wrap:anywhere]">
++            {state.list.map((measurement, index) => (
++              <li key={index}>{world3dMeasureText(measurement, index + 1, locale)}</li>
++            ))}
++          </ol>
++          <button type="button" className={WORLD3D_TOOL_BUTTON_CLASS} onClick={() => onEvent({ type: "clear" })}>
++            {labels.clear}
++          </button>
++        </div>
++      ) : null}
++      <span role="status" aria-live="polite" className="sr-only">
++        {said}
++      </span>
++    </div>
++  );
++}

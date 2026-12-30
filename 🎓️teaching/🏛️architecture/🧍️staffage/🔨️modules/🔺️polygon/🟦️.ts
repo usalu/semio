@@ -463,6 +463,13 @@ const distinct = (ring: readonly Point[]): Point[] => {
   return kept;
 };
 
+/** 🥚️ The union of one simple counter-clockwise polygon, as {@link unionPolygons} gives it: the ring itself without repeated and collinear points, nothing when it has no area. No arrangement is built for it. */
+export function simpleRing(ring: readonly Point[]): Point[][] {
+  const clean = distinct(ring);
+  if (clean.length > 1 && within(clean[0]!.x - clean[clean.length - 1]!.x, clean[0]!.y - clean[clean.length - 1]!.y, SAME_M)) clean.pop();
+  return clean.length >= 3 && solid(clean) ? dropCollinear([clean]) : [];
+}
+
 /** 🌟️ The union of simple polygons (each at least three points, any orientation) as the rings of its boundary; polygons without area, or slivers thinner than a micrometre, are ignored (an empty result then means no polygon had area). A part of such an outline without width that reaches beyond the area stays in the boundary as a line run there and back. Consecutive duplicate points are removed first and collinear points last. The polygons are made an arrangement ({@link arrange}), largest first, whose boundary is the union ({@link boundaryOf}). Should either not come to an end, or should the area of the returned rings differ from the independently computed one ({@link coveredArea}) by more than the resolution times the length of all outlines, a {@link PolygonUnionError} is thrown: polygons with area never silently produce nothing or lose a part. */
 export function unionPolygons(input: readonly (readonly Point[])[]): Point[][] {
   const clean = input.map(distinct).map((ring) => (ring.length > 1 && within(ring[0]!.x - ring[ring.length - 1]!.x, ring[0]!.y - ring[ring.length - 1]!.y, SAME_M) ? ring.slice(0, -1) : ring));

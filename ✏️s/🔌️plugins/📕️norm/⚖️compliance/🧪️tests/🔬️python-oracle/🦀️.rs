@@ -25,7 +25,7 @@ pub fn interpreter() -> PathBuf {
 /// 🧰️ An isolated (`-I`) command on the resolved interpreter, ready for a script path or `-c` code.
 pub fn command() -> Command {
     let mut command = Command::new(interpreter());
-    command.arg("-I");
+    command.args(["-I", "-B"]);
     command
 }
 

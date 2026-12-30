@@ -1,0 +1,42 @@
+{
+  "pages": 96,
+  "printedOn": [
+    3,
+    80
+  ],
+  "query": "Needle",
+  "paintedSlices": [
+    {"previous": 0, "scanned": 32, "painted": [3, 4], "visible": true, "controls": true, "pending": true},
+    {"previous": 0, "scanned": 32, "painted": [4, 8], "visible": false, "controls": true, "pending": true},
+    {"previous": 32, "scanned": 64, "painted": [80, 81], "visible": false, "controls": true, "pending": true},
+    {"previous": 64, "scanned": 96, "painted": [80, 81], "visible": true, "controls": true, "pending": false},
+    {"previous": 96, "scanned": 96, "painted": [80, 81], "visible": false, "controls": false, "pending": false}
+  ],
+  "steps": [
+    {
+      "asOf": 0,
+      "target": 0,
+      "expectedScanned": 4
+    },
+    {
+      "asOf": 4,
+      "target": 1,
+      "expectedScanned": 81
+    },
+    {
+      "asOf": 81,
+      "target": 0,
+      "expectedScanned": 81
+    },
+    {
+      "asOf": 81,
+      "target": null,
+      "expectedScanned": 96
+    },
+    {
+      "asOf": 0,
+      "target": 2,
+      "expectedScanned": 96
+    }
+  ]
+}

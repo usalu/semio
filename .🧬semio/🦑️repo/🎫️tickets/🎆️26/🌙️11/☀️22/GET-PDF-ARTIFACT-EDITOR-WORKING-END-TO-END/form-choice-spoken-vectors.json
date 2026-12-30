@@ -1,0 +1,44 @@
+[
+  {
+    "locale": "en",
+    "mode": "radio",
+    "selected": true,
+    "value": "true",
+    "valid": true
+  },
+  {
+    "locale": "de",
+    "mode": "radio",
+    "selected": false,
+    "value": "false",
+    "valid": true
+  },
+  {
+    "locale": "en",
+    "mode": "multiple",
+    "selected": true,
+    "value": "Selected",
+    "valid": true
+  },
+  {
+    "locale": "de",
+    "mode": "multiple",
+    "selected": false,
+    "value": "Nicht ausgewählt",
+    "valid": true
+  },
+  {
+    "locale": "en",
+    "mode": "multiple",
+    "selected": false,
+    "value": "Selected",
+    "valid": false
+  },
+  {
+    "locale": "de",
+    "mode": "radio",
+    "selected": true,
+    "value": "false",
+    "valid": false
+  }
+]

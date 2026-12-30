@@ -9,8 +9,7 @@ use semio_plugin::PanelTabDefinition;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL;
 
-#[path = "../../../🧭️spec-trace/🦀️.rs"]
-mod spec_trace;
+use semio_s_artifact_norm_iso16757_spec_trace as spec_trace;
 
 //#region 🔖️Constants
 pub const BODY_CATALOGUE: &str = "norm.iso16757.play.catalogue";
@@ -25,7 +24,7 @@ pub fn definition() -> PanelTabDefinition {
 //#region 🔖️Tables
 /// 📚️ Normative reference tables beside examples — same consts `evaluate()` reads.
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    let mut tables = semio_s_plugin_norm_app_surface::spec_trace_section_tables(&spec_trace::TABLE, spec_trace::SECTIONS);
+    let mut tables = semio_s_plugin_norm_app_surface::spec_trace_section_tables(&spec_trace::TABLE, spec_trace::SECTIONS, Some(crate::field_meta::iso16757_field_meta));
     tables.extend([
         edition_profile_table(),
         exchange_process_table(),
@@ -33,7 +32,6 @@ pub fn reference_tables() -> Vec<CatalogueTable> {
         constraint_operator_table(),
         space_kind_table(),
         property_kind_table(),
-        installation_clearance_table(),
     ]);
     tables
 }
@@ -71,7 +69,7 @@ fn exchange_process_table() -> CatalogueTable {
         id: "iso16757-5-exchange-process",
         title_en: "Exchange process stages",
         title_de: "Austauschprozess-Stufen",
-        clause: ClauseId::new("ISO 16757", "5", "6.1"),
+        clause: ClauseId::new("ISO 16757", "5", "4.1"),
         columns: code_list_columns(),
         rows: code_list_rows(part_5::EXCHANGE_PROCESS_ROWS),
     }
@@ -82,7 +80,7 @@ fn lifecycle_status_table() -> CatalogueTable {
         id: "iso16757-1-lifecycle-status",
         title_en: "Catalogue lifecycle statuses",
         title_de: "Katalog-Lebenszyklusstatus",
-        clause: ClauseId::new("ISO 16757", "1", "5.1"),
+        clause: ClauseId::new("ISO 16757", "1", "3.1"),
         columns: code_list_columns(),
         rows: code_list_rows(part_1::LIFECYCLE_STATUS_ROWS),
     }
@@ -93,7 +91,7 @@ fn constraint_operator_table() -> CatalogueTable {
         id: "iso16757-1-constraint-operators",
         title_en: "Selection constraint operators",
         title_de: "Auswahl-Einschränkungsoperatoren",
-        clause: ClauseId::new("ISO 16757", "1", "6.3"),
+        clause: ClauseId::new("ISO 16757", "1", "4.2"),
         columns: code_list_columns(),
         rows: code_list_rows(part_1::CONSTRAINT_OPERATOR_ROWS),
     }
@@ -104,7 +102,7 @@ fn space_kind_table() -> CatalogueTable {
         id: "iso16757-2-space-kinds",
         title_en: "Geometry space kinds",
         title_de: "Geometrie-Raumarten",
-        clause: ClauseId::new("ISO 16757", "2", "5.3.5"),
+        clause: ClauseId::new("ISO 16757", "2", "5.3"),
         columns: code_list_columns(),
         rows: code_list_rows(part_2::SPACE_KIND_ROWS),
     }
@@ -115,33 +113,9 @@ fn property_kind_table() -> CatalogueTable {
         id: "iso16757-1-property-kinds",
         title_en: "Property definition kinds",
         title_de: "Eigenschaftsdefinitionsarten",
-        clause: ClauseId::new("ISO 16757", "1", "5.3"),
+        clause: ClauseId::new("ISO 16757", "1", "5"),
         columns: code_list_columns(),
         rows: code_list_rows(part_1::PROPERTY_KIND_ROWS),
-    }
-}
-
-fn installation_clearance_table() -> CatalogueTable {
-    CatalogueTable {
-        id: "iso16757-2-installation-clearance",
-        title_en: "Installation clearance",
-        title_de: "Einbau-Freiraum",
-        clause: ClauseId::new("ISO 16757", "2", "7.1"),
-        columns: vec![
-            CatalogueColumn { id: "symbol", label_en: "Symbol", label_de: "Symbol", unit: None },
-            CatalogueColumn { id: "value", label_en: "Clearance", label_de: "Freiraum", unit: Some("m") },
-            CatalogueColumn { id: "en", label_en: "English", label_de: "Englisch", unit: None },
-            CatalogueColumn { id: "de", label_en: "German", label_de: "Deutsch", unit: None },
-        ],
-        rows: vec![CatalogueRow {
-            id: "clearance".into(),
-            cells: vec![
-                CatalogueCell::text("c_install"),
-                CatalogueCell::number(part_2::INSTALL_CLEARANCE_M, 2),
-                CatalogueCell::text("Minimum clearance around product solid"),
-                CatalogueCell::text("Mindestfreiraum um den Produktkörper"),
-            ],
-        }],
     }
 }
 //#endregion 🔖️Tables

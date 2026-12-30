@@ -82,7 +82,7 @@ pub fn styled(entity: &SceneEntity, base: Rgb) -> Rgb {
 /// 🖍️ Flat base colour of an entity under the window configuration; entities with scalar fields are baked per vertex by the lowering and fall back to their role colour here.
 pub fn entity_rgb(entity: &SceneEntity, config: &Viewport3dWindowConfig, role: &MaterialRole) -> Rgb {
     let base = match (&entity.appearance.channel, &entity.utilisation) {
-        (ColourChannel::Utilisation, Some(u)) => ramp_rgb(config.ramp, u.ratio, config.domain_max),
+        (ColourChannel::Utilisation, Some(u)) => u.ratio.map_or_else(|| status_rgb(u.status), |ratio| ramp_rgb(config.ramp, ratio, config.domain_max)),
         (ColourChannel::Status, Some(u)) => status_rgb(u.status),
         (ColourChannel::Custom { rgb }, _) => [f64::from(rgb.r) / 255.0, f64::from(rgb.g) / 255.0, f64::from(rgb.b) / 255.0],
         _ => role_rgb(role),

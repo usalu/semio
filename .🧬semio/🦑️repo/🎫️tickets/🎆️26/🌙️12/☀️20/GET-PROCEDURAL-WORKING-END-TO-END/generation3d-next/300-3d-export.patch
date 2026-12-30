@@ -1,0 +1,509 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
+@@ -414,6 +414,10 @@
+         let cfg = ConfigView { snapshot: input.config, window: None };
+         let emit = match input.command {
+             Generation3dCommand::ImportDocumentRequest(payload) => import_document_request::emit(payload, &doc.snapshot.host_snapshot)?,
++            Generation3dCommand::ExportShapesResolve(payload) => export_document::download_shapes(payload)?,
++            Generation3dCommand::ExportDocument(payload) if export_document::is_shape_format(&payload.format) => {
++                self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| owner.with_session(|session| export_document::request_shapes(payload, &doc, session)))??
++            }
+             Generation3dCommand::ExportDocument(payload) => {
+                 let meshes = if semio_s_artifact_procedural_3d_io::document_io::is_document_format(&payload.format) { None } else {
+                     self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| owner.with_session(|session| export_document::retained_meshes(&doc, &cfg, session, payload.widget_id.as_deref())))??
+@@ -533,6 +537,7 @@
+         ArtifactToolPublicationContract { tool_id: "importDocumentRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+         ArtifactToolPublicationContract { tool_id: "importDocument", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[ArtifactToolPublicationLane::HostOnly] },
++        ArtifactToolPublicationContract { tool_id: "exportShapesResolve", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+     ];
+ }
+ 
+@@ -547,7 +552,7 @@
+         factory: "Generation3dDocumentIoJobFactory",
+         factory_type: Generation3dDocumentIoJobFactory,
+         contract: generation3d_document_io_contract(),
+-        tools: ["importDocumentRequest", "importDocument", "exportDocument"]
++        tools: ["importDocumentRequest", "importDocument", "exportDocument", "exportShapesResolve"]
+     }
+ }
+ //#endregion 📄️DocumentIoRoute
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs
+@@ -65,6 +65,9 @@
+     cfg: &ConfigView<'_, Generation3dConfig>,
+     session: &mut FlowEvalSession,
+ ) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
++    if is_shape_format(&payload.format) {
++        return request_shapes(payload, doc, session);
++    }
+     let meshes = if document_io::is_document_format(&payload.format) { None } else { retained_meshes(doc, cfg, session, payload.widget_id.as_deref())? };
+     emit(payload, doc, meshes.as_deref())
+ }
+@@ -81,6 +84,48 @@
+         .map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_EXPORT), error.to_string()))
+ }
+ 
++//#region 🧊️ShapeExport
++/// 🧊️ Whether the picked format is written by the component that owns the B-Rep.
++pub fn is_shape_format(format: &str) -> bool {
++    document_io::shape_export_format(format).is_some()
++}
++
++/// 📨️ Starts one STEP export of the picked node, or of the whole result.
++pub fn request_shapes(payload: &ExportDocument, doc: &ArtifactView<'_, Generation3dSnapshot>, session: &FlowEvalSession) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
++    let invocation = semio_s_artifact_procedural_3d_preview_eval::export_shapes_invocation(&doc.snapshot.host_snapshot, session, payload.widget_id.as_deref(), &payload.format)
++        .map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_EXPORT), error.to_string()))?;
++    let mut emit = Emit::effect(Effect::Notify { message: "en: Writing the file, the download follows | de: Datei wird geschrieben, der Download folgt".into() });
++    emit.extension_invocations.push(invocation);
++    Ok(emit)
++}
++
++/// 📥️ The component's answer: the file, ready to download.
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++#[dsl(keyword = "export-shapes-resolve")]
++#[value(rename_all = "camelCase")]
++pub struct ExportShapesResolve {
++    pub format: String,
++    pub data: String,
++    pub binary: bool,
++}
++
++/// 📤️ Hands the shell the download through the shared door.
++pub fn download_shapes(payload: &ExportShapesResolve) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
++    let format = document_io::shape_export_format(&payload.format).ok_or_else(|| Fault::from("unknown export answer"))?;
++    let file = semio_plugin::file_transfer::DownloadFile { data: payload.data.clone(), encoding: payload.binary.then_some("base64") };
++    Ok(Emit { effects: semio_plugin::file_transfer::download(format, file, &[]), ..Default::default() })
++}
++/// 📨️ The command module of the component's answer.
++pub mod shapes_resolve {
++    use super::*;
++    pub use super::ExportShapesResolve;
++
++    pub fn handle(payload: &ExportShapesResolve, _doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
++        download_shapes(payload)
++    }
++}
++//#endregion 🧊️ShapeExport
++
+ //#region 🧪️Tests
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
+@@ -11,6 +11,7 @@
+ use semio_s_artifact_procedural_3d_add_widget as add_widget;
+ use semio_s_artifact_procedural_3d_delete_selection as delete_selection;
+ use semio_s_artifact_procedural_3d_export_document as export_document;
++use semio_s_artifact_procedural_3d_export_document::shapes_resolve as export_shapes_resolve;
+ use semio_s_artifact_procedural_3d_flow_eval_tick as flow_eval_tick;
+ use semio_s_artifact_procedural_3d_import_document as import_document;
+ use semio_s_artifact_procedural_3d_node_graph_edit as node_graph_edit;
+@@ -56,6 +57,7 @@
+         "importDocumentRequest" as "import-document-request" => import_document_request::ImportDocumentRequest,
+         "importDocument" as "import-document" => import_document::ImportDocument,
+         "exportDocument" as "export-document" => export_document::ExportDocument,
++        "exportShapesResolve" as "export-shapes-resolve" => export_shapes_resolve::ExportShapesResolve,
+         "cycleShowMode" as "cycle-show-mode" => cycle_show_mode::CycleShowMode,
+         "cycleLodMode" as "cycle-lod-mode" => cycle_lod_mode::CycleLodMode,
+         "selectNextNode" as "select-next-node" => select_next_node::SelectNextNode,
+@@ -302,6 +304,14 @@
+             payload: str_arg(&["payload", "contents"]).unwrap_or_default(),
+             widget_id: str_arg(&["widgetId"]), channel: str_arg(&["channel"]), texture_id: str_arg(&["textureId"]),
+         })),
++        "exportShapesResolve" => {
++            let field = |key: &str| args.get("output").and_then(|output| output.get(key));
++            Ok(Generation3dCommand::ExportShapesResolve(export_document::ExportShapesResolve {
++                format: field("format").and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string(),
++                data: field("data").and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string(),
++                binary: field("binary").and_then(semio_framework_value::DslValue::as_bool).unwrap_or(false),
++            }))
++        }
+         "exportDocument" => Ok(Generation3dCommand::ExportDocument(export_document::ExportDocument { format: str_arg(&["format", "value"]).unwrap_or_else(|| "stl".into()), widget_id: str_arg(&["widgetId"]) })),
+         other => Err(Fault::from(format!(
+             "action '{other}' is not a framework-reserved action (history/clipboard/revert/filter/noteShellCommand) — \
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs
+@@ -95,7 +95,7 @@
+ /// (`semio_framework::kernel::ImportStaging`) and bounded by one Artifact-lane edit. Widening the
+ /// 8 KiB gesture quota to admit it would widen 23 unrelated interactive routes with it
+ /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, io-surface lane).
+-pub const GENERATION3D_DOCUMENT_IO_TOOL_IDS: &[&str] = &["importDocumentRequest", "importDocument", "exportDocument"];
++pub const GENERATION3D_DOCUMENT_IO_TOOL_IDS: &[&str] = &["importDocumentRequest", "importDocument", "exportDocument", "exportShapesResolve"];
+ 
+ pub(super) const GENERATION3D_DOCUMENT_IO_PAYLOAD_SCHEMA: &str = "generation.3d.document-io-command.v1";
+ 
+@@ -104,7 +104,7 @@
+ /// id — the whole public-invocation body the host may send, pinned to
+ /// `PUBLIC_INVOCATION_BODY_BYTES` by `document_io_route_declares_a_reachable_wire_ceiling` rather
+ /// than guessed.
+-pub const GENERATION3D_DOCUMENT_IO_RAW_BYTES: usize = semio_framework::PUBLIC_INVOCATION_BODY_BYTES;
++pub const GENERATION3D_DOCUMENT_IO_RAW_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES;
+ 
+ pub(super) const GENERATION3D_RETAINED_PAYLOAD_SCHEMA: &str = "generation.3d.tool-command.v1";
+ 
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📤️export-document/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📤️export-document/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📤️export-document/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📤️export-document/🦀️.rs
+@@ -51,3 +51,36 @@
+     }).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_EXPORT), error.to_string()))?;
+     Ok(ViewEmit::effect(Effect::DownloadMediaExport { filename: export.filename, mime_type: export.mime_type, data: export.data, encoding: export.encoding }))
+ }
++
++/// 📨️ Starts one STEP export of the shown result.
++pub fn request_shapes(payload: &ExportDocument, doc: &ArtifactView<'_, Generation3dSnapshot>, session: &semio_os_flow::FlowEvalSession) -> Result<semio_plugin::ExtensionInvocation, Fault> {
++    semio_s_artifact_procedural_3d_preview_eval::export_shapes_invocation(&doc.snapshot.host_snapshot, session, None, &payload.format)
++        .map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_EXPORT), error.to_string()))
++}
++
++/// 📥️ The component's answer: the file, ready to download.
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++#[dsl(keyword = "export-shapes-resolve")]
++#[value(rename_all = "camelCase")]
++pub struct ExportShapesResolve {
++    pub format: String,
++    pub data: String,
++    pub binary: bool,
++}
++
++/// 📤️ The download of an answered export, through the shared door.
++pub fn download_shapes(payload: &ExportShapesResolve) -> Result<Vec<Effect>, Fault> {
++    let format = document_io::shape_export_format(&payload.format).ok_or_else(|| Fault::from("unknown export answer"))?;
++    let file = semio_plugin::file_transfer::DownloadFile { data: payload.data.clone(), encoding: payload.binary.then_some("base64") };
++    Ok(semio_plugin::file_transfer::download(format, file, &[]))
++}
++
++/// 📨️ The command module of the component's answer.
++pub mod shapes_resolve {
++    use super::*;
++    pub use super::ExportShapesResolve;
++
++    pub fn handle(payload: &ExportShapesResolve, _doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dViewConfig>) -> Result<ViewEmit<Generation3dViewConfigMutation>, Fault> {
++        download_shapes(payload)?.into_iter().next().map(ViewEmit::effect).ok_or_else(|| Fault::from("the export answer holds no file"))
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📜️viewer-manifest/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📜️viewer-manifest/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📜️viewer-manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📜️viewer-manifest/🦀️.rs
+@@ -44,8 +44,10 @@
+         .action_interactive_job("setSunIntensity", InteractiveJobClassification::Migrated)
+         .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
+         .command_args("setActiveExample", vec![semio_plugin::ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), generation3d_view_example_options()).required()])
+-        .command(semio_plugin::CommandDefinition::new("exportDocument", LocalizedLabel::native("Export Artifact", "Artefakt exportieren"), "transfer", "download", ActionKind::View))
++        .command(semio_plugin::CommandDefinition::new("exportDocument", LocalizedLabel::native("Export Model", "Modell exportieren"), "transfer", "download", ActionKind::View))
+         .action_interactive_job("exportDocument", InteractiveJobClassification::Migrated)
++        .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("exportShapesResolve", LocalizedLabel::native("Download Exported Model", "Exportiertes Modell herunterladen"), "transfer", ActionKind::View) })
++        .action_interactive_job("exportShapesResolve", InteractiveJobClassification::Migrated)
+         .action_destructive("exportDocument")
+         .command_args("exportDocument", vec![semio_plugin::ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), semio_s_artifact_procedural_3d_io::document_io::export_format_options()).required().default_value(&"stl")])
+         .keybinding("mod+shift+e", "exportDocument")
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs
+@@ -123,13 +123,14 @@
+ /// camera and show mode as ephemeral presence after every command, and an export changes neither —
+ /// publishing presence for it would tell every co-viewer something moved when nothing did.
+ pub(super) struct Generation3dViewDocumentIoWork {
++    pub(super) tool_id: &'static str,
+     pub(super) instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
+     pub(super) consumed: bool,
+ }
+ 
+ impl ArtifactCommandWork<ViewerApp<Generation3dViewer>> for Generation3dViewDocumentIoWork {
+     fn tool_id(&self) -> &'static str {
+-        "exportDocument"
++        self.tool_id
+     }
+ 
+     fn extent(
+@@ -156,6 +157,9 @@
+             return Err(Fault::from("generation3d-view-document-io-work-repeated"));
+         }
+         self.consumed = true;
++        if let Generation3dViewCommand::ExportShapesResolve(payload) = input.command {
++            return Ok(ArtifactCommandWorkStep::Complete(Emit { effects: export_document::download_shapes(payload)?, ..Default::default() }));
++        }
+         let Generation3dViewCommand::ExportDocument(payload) = input.command else {
+             return Err(Fault::from("generation3d-view-document-io-route-rejected"));
+         };
+@@ -167,6 +171,16 @@
+         /// screen (measured on :6023, ticket 26/09/09/PROCEDURAL-3D-END-TO-END gap F2).
+         let viewed = Generation3dViewedDocument::resolve(input.snapshot, input.config);
+         let cfg = ConfigView { snapshot: input.config, window: None };
++        if semio_s_artifact_procedural_3d_io::document_io::shape_export_format(&payload.format).is_some() {
++            let invocation = {
++                let doc = ArtifactView::with_operation(viewed.snapshot(), input.history, input.operation.clone());
++                self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.with_session(|session| export_document::request_shapes(payload, &doc, session))).and_then(|invocation| invocation)
++            };
++            viewed.retire();
++            let mut emit = Emit { effects: vec![semio_plugin::Effect::Notify { message: "en: Writing the file, the download follows | de: Datei wird geschrieben, der Download folgt".into() }], ..Default::default() };
++            emit.extension_invocations.push(invocation?);
++            return Ok(ArtifactCommandWorkStep::Complete(emit));
++        }
+         let emitted = {
+             let doc = ArtifactView::with_operation(viewed.snapshot(), input.history, input.operation.clone());
+             if semio_s_artifact_procedural_3d_io::document_io::is_document_format(&payload.format) { export_document::emit(payload, &doc, None) } else { self.instance_owner
+@@ -222,7 +236,7 @@
+     const DOCUMENT_SCHEMA: &'static str = GENERATION_3D_SCHEMA;
+     /// 🔒️ `HostOnly` — an export writes no store lane at all, which is precisely why a VIEWER may
+     /// own it. `no_viewer_tool_publishes_on_the_artifact_lane` reads this row like every other.
+-    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[ArtifactToolPublicationLane::HostOnly] }];
++    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[ArtifactToolPublicationLane::HostOnly] }, ArtifactToolPublicationContract { tool_id: "exportShapesResolve", lanes: &[ArtifactToolPublicationLane::HostOnly] }];
+ }
+ 
+ pub(super) struct Generation3dViewDocumentIoJobFactoryProofs;
+@@ -236,7 +250,7 @@
+         factory: "Generation3dViewDocumentIoJobFactory",
+         factory_type: Generation3dViewDocumentIoJobFactory,
+         contract: generation3d_view_document_io_contract(),
+-        tools: ["exportDocument"]
++        tools: ["exportDocument", "exportShapesResolve"]
+     }
+ }
+ //#endregion 📤️DocumentIoRoute
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔭️viewer-and-interaction-topology/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔭️viewer-and-interaction-topology/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔭️viewer-and-interaction-topology/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔭️viewer-and-interaction-topology/🦀️.rs
+@@ -173,7 +173,7 @@
+             } else {
+                 GENERATION3D_VIEW_RAW_BYTES
+             }, GENERATION3D_VIEW_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<ViewerApp<Generation3dViewer>>> { if GENERATION3D_VIEW_DOCUMENT_IO_TOOL_IDS.contains(&tool_id) {
+-            Box::new(Generation3dViewDocumentIoWork { instance_owner: request.instance_operation_owner.clone(), consumed: false })
++            Box::new(Generation3dViewDocumentIoWork { tool_id, instance_owner: request.instance_operation_owner.clone(), consumed: false })
+         } else if contributions {
+             Box::new(Generation3dViewContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false, registered: false })
+         } else if GENERATION3D_VIEW_FLOW_EVAL_WINDOW_TOOL_IDS.contains(&tool_id) {
+@@ -264,6 +264,14 @@
+                 math_parked: args.get("mathParked").and_then(semio_framework_value::DslValue::as_bool).unwrap_or(false),
+             })),
+             "flowTessellateCancelResolve"=>{let input_valid=original_reply_valid(&args,false,true);if !input_valid{return Ok(Generation3dViewCommand::FlowTessellateCancelResolve(semio_s_artifact_procedural_3d_preview_eval::FlowTessellateCancelResolve{window_id:String::new(),window_kind_id:String::new(),output:semio_framework_value::DslValue::Null,ok:original_fault.is_none(),fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid}))}let window_id=original_reply_text(&mut args,"windowId",true)?;let window_kind_id=original_reply_text(&mut args,"windowKindId",true)?;let output=original_reply_output(&mut args)?;Ok(Generation3dViewCommand::FlowTessellateCancelResolve(semio_s_artifact_procedural_3d_preview_eval::FlowTessellateCancelResolve{window_id,window_kind_id,output,ok:original_fault.is_none(),fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid}))},
++            "exportShapesResolve" => {
++                let field = |key: &str| args.get("output").and_then(|output| output.get(key));
++                Ok(Generation3dViewCommand::ExportShapesResolve(export_document::ExportShapesResolve {
++                    format: field("format").and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string(),
++                    data: field("data").and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string(),
++                    binary: field("binary").and_then(semio_framework_value::DslValue::as_bool).unwrap_or(false),
++                }))
++            }
+             "exportDocument" => Ok(Generation3dViewCommand::ExportDocument(export_document::ExportDocument { format: str_arg(&["format", "value"]).unwrap_or_else(|| "stl".into()) })),
+             other => Err(Fault::from(format!("action '{other}' is not declared by the generation3d viewer"))),
+         }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -18,6 +18,7 @@
+ 
+ use semio_s_artifact_procedural_3d_preview_eval as preview_eval;
+ use semio_s_artifact_procedural_3d_viewer_commands::export_document;
++use semio_s_artifact_procedural_3d_viewer_commands::export_document::shapes_resolve as export_shapes_resolve;
+ use semio_s_artifact_procedural_3d_viewer_commands::flow_eval_release;
+ use semio_s_artifact_procedural_3d_viewer_commands::flow_eval_resolve;
+ use semio_s_artifact_procedural_3d_viewer_commands::flow_eval_tick;
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧲️retained-view-commands/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧲️retained-view-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧲️retained-view-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧲️retained-view-commands/🦀️.rs
+@@ -32,14 +32,14 @@
+ /// stays out of [`GENERATION3D_VIEW_TOOL_IDS`], whose every row writes the Config lane and
+ /// broadcasts presence. Import replaces a document and therefore lives only on the editor
+ /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, io-surface lane).
+-pub(super) const GENERATION3D_VIEW_DOCUMENT_IO_TOOL_IDS: &[&str] = &["exportDocument"];
++pub(super) const GENERATION3D_VIEW_DOCUMENT_IO_TOOL_IDS: &[&str] = &["exportDocument", "exportShapesResolve"];
+ 
+ pub(super) const GENERATION3D_VIEW_DOCUMENT_IO_PAYLOAD_SCHEMA: &str = "generation.3d.view-document-io-command.v1";
+ 
+ /// 🎒️ One format id and its addressed envelope — nothing this route carries INBOUND is larger than
+ /// a gesture, so it shares the gesture quota rather than declaring a second literal. The bytes flow
+ /// the other way, in a `DownloadMediaExport` effect, which no wire bound governs.
+-pub(super) const GENERATION3D_VIEW_DOCUMENT_IO_RAW_BYTES: usize = GENERATION3D_VIEW_RAW_BYTES;
++pub(super) const GENERATION3D_VIEW_DOCUMENT_IO_RAW_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES;
+ 
+ pub(super) const GENERATION3D_VIEW_PAYLOAD_SCHEMA: &str = "generation.3d.view-command.v1";
+ 
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🪪️view-constants-and-instance-operation-owner/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🪪️view-constants-and-instance-operation-owner/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🪪️view-constants-and-instance-operation-owner/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🪪️view-constants-and-instance-operation-owner/🦀️.rs
+@@ -236,7 +236,8 @@
+         "flowEvalRelease" as "flow-eval-release" => flow_eval_release::FlowEvalRelease,
+         "flowTessellateCancelResolve" as "flow-tessellate-cancel-resolve" => flow_tessellate_cancel_resolve::FlowTessellateCancelResolve,
+         "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
+-        "exportDocument" as "export-document" => export_document::ExportDocument}
++        "exportDocument" as "export-document" => export_document::ExportDocument,
++        "exportShapesResolve" as "export-shapes-resolve" => export_shapes_resolve::ExportShapesResolve}
+ }
+ 
+ impl Default for Generation3dViewCommand {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+@@ -123,7 +123,19 @@
+     /// the viewer's are THE SAME list, built once here rather than spelled twice, so a format this
+     /// artifact stops claiming disappears from both surfaces at once.
+     pub fn export_format_options() -> Vec<semio_plugin::ActionArgOption> {
+-        EXPORT_FORMATS.iter().map(|row| semio_plugin::ActionArgOption::new(row.id, semio_ui_locale::LocalizedLabel::native(row.label_en, row.label_de))).collect()
++        let mut options: Vec<semio_plugin::ActionArgOption> = EXPORT_FORMATS.iter().map(|row| semio_plugin::ActionArgOption::new(row.id, semio_ui_locale::LocalizedLabel::native(row.label_en, row.label_de))).collect();
++        options.extend(semio_plugin::file_transfer::format_options(SHAPE_EXPORT_FORMATS.iter()));
++        options
++    }
++
++    /// 🧊️ The files the component that owns the B-Rep writes: exact STEP (millimetres). Meshes are [`EXPORT_FORMATS`] rows.
++    pub const SHAPE_EXPORT_FORMATS: [semio_plugin::file_transfer::FileFormat; 1] = [
++        semio_plugin::file_transfer::FileFormat { id: "step", mime: "model/step", filename: "model.step", label: ["STEP Solid (exact, mm)", "STEP-Körper (exakt, mm)"] },
++    ];
++
++    /// 🔎️ The row of a format the owning component writes.
++    pub fn shape_export_format(id: &str) -> Option<&'static semio_plugin::file_transfer::FileFormat> {
++        SHAPE_EXPORT_FORMATS.iter().find(|format| format.id == id)
+     }
+ 
+     /// 🗂️ The file picker's `accept` filter — every importable extension, comma-joined, exactly the
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
+@@ -235,6 +235,29 @@
+     (nodes, edges)
+ }
+ 
++/// 🧊️ Asks the B-Rep component for one file of the shapes the given widget, or every output, holds. The answer comes back
++/// on `exportShapesResolve`.
++pub fn export_shapes_invocation(snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, session: &FlowEvalSession, widget_id: Option<&str>, format: &str) -> Result<ExtensionInvocation, semio_framework_diagnostic::TextError> {
++    use semio_s_artifact_procedural_3d_mesh_bridge::io_error;
++    if session.preview_chain_status().working || session.preview_eval_status().in_flight > 0 { return Err(io_error("the geometry is still being computed | die Geometrie wird noch berechnet")); }
++    let sources = semio_s_artifact_procedural_3d_mesh_bridge::export_source_channels(snapshot, widget_id)?;
++    let eval = semio_framework_pack_json::parse(session.eval_json(), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| io_error(error.to_string()))?;
++    let mut handles = Vec::new();
++    let mut seen = std::collections::BTreeSet::new();
++    for (source, channel) in sources {
++        for item in preview_channel_items_for_widget(&eval, &source).into_iter().filter(|item| channel.as_ref().is_none_or(|channel| *channel == item.channel)) {
++            if !item.handle.is_empty() && seen.insert(item.handle.clone()) { handles.push(semio_framework_pack_json::Value::String(item.handle)); }
++        }
++    }
++    if handles.is_empty() { return Err(io_error("there is no solid to export | es gibt keinen Körper zum Exportieren")); }
++    let request = semio_framework_pack_json::object([
++        ("extensionId".to_string(), semio_framework_pack_json::Value::String("brep".into())),
++        ("format".to_string(), semio_framework_pack_json::Value::String(format.into())),
++        ("handles".to_string(), semio_framework_pack_json::array(handles)),
++    ]);
++    Ok(ExtensionInvocation::new("brep", "exportShapes", semio_framework_pack_json::to_string(&request), "exportShapesResolve"))
++}
++
+ /// 🪪️ Reads exact retained channel packs without display filtering or another kernel evaluation.
+ pub fn export_meshes_from_evaluation(snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, session: &FlowEvalSession, widget_id: Option<&str>) -> Result<Vec<semio_plugin::MeshData>, semio_framework_diagnostic::TextError> {
+     use semio_s_artifact_procedural_3d_mesh_bridge::io_error;
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
+@@ -171,6 +171,7 @@
+                     ActionArgDef::text("windowId", LocalizedLabel::native("Window ID", "Fenster-ID")),
+                     ActionArgDef::text("windowKindId", LocalizedLabel::native("Window Kind ID", "Fenstertyp-ID")),
+                 ]) }))
++                .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("exportShapesResolve", LocalizedLabel::native("Download Exported Model", "Exportiertes Modell herunterladen"), "transfer", ActionKind::View) }))
+                 .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("flowEvalResolve", LocalizedLabel::native("Resolve Flow Evaluation", "Flow-Auswertung aufnehmen"), "runtime", ActionKind::View) }))
+                 .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("flowTessellateResolve", LocalizedLabel::native("Resolve Preview Tessellation", "Vorschau-Tessellierung aufnehmen"), "runtime", ActionKind::View) }))
+                 .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("flowEvalRelease", LocalizedLabel::native("Release Preview Kernel Work", "Vorschau-Kernelarbeit freigeben"), "runtime", ActionKind::View) }))
+@@ -224,7 +225,7 @@
+                 .mutation_command("renameGeneration", LocalizedLabel::native("Rename Generation", "Generation umbenennen"), "document")
+                 .mutation_command("updateGenerationValues", LocalizedLabel::native("Update Generation Values", "Generationswerte aktualisieren"), "document")
+                 .shell_command("importDocumentRequest", LocalizedLabel::native("Import 3D File…", "3D-Datei importieren…"), "transfer")
+-                .shell_command("exportDocument", LocalizedLabel::native("Export Artifact", "Artefakt exportieren"), "transfer")
++                .shell_command("exportDocument", LocalizedLabel::native("Export Model", "Modell exportieren"), "transfer")
+                 .command(CommandDefinition::bounded_catalog("importDocument", LocalizedLabel::native("Import 3D File", "3D-Datei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+                 .action_with(ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Set Viewport", "Ansicht festlegen"), ActionKind::View, "camera"))
+                 .action_with(ActionDefinition::new("setLodMode", LocalizedLabel::native("Set Lod Mode", "LOD-Modus festlegen"), ActionKind::View, "layers"))
+@@ -297,6 +298,7 @@
+                 .action_interactive_job("selectGeneration", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("flowEvalTick", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("flowEvalResolve", InteractiveJobClassification::Migrated)
++                .action_interactive_job("exportShapesResolve", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("flowTessellateResolve", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("flowTessellateCancelResolve", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("setContributions", InteractiveJobClassification::Migrated)
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
+@@ -202,16 +202,67 @@
+                 .inference_service(super::evaluation_inference::flow_evaluation_inference_service()).await).await
+         });
+         let bundle = bundle.contributes_topic(topic.topic, topic.payload);
+-        bundle.resource_owner(BrepExtensionResources { context, claims: ExtensionClaimLedger::default() }).owned_handler("evaluate").owned_handler("tessellate").owned_handler("evaluateCancel").owned_handler("tessellateCancel")
++        bundle.resource_owner(BrepExtensionResources { context, claims: ExtensionClaimLedger::default(), export: None }).owned_handler("exportShapes").owned_handler("evaluate").owned_handler("tessellate").owned_handler("evaluateCancel").owned_handler("tessellateCancel")
+     }
+ 
+     pub fn scoped_bundle()->(ExtensionBundle,neural_engine::SharedRegistry) {let context=super::geometry_inference::GeometryInferenceContext::new(super::Session::new().capture());let scope=context.evaluation().registry().expect("original fixture must admit its registry before reader handoff").clone();(owned_bundle(context),scope)}
+ 
+-    struct BrepExtensionResources { context:super::geometry_inference::GeometryInferenceContext, claims:ExtensionClaimLedger }
++    struct BrepExtensionResources { context:super::geometry_inference::GeometryInferenceContext, claims:ExtensionClaimLedger, export:Option<(Vec<u8>,Vec<u8>)> }
+ 
++    /// 📏️ Largest file one export answer carries: the host takes at most 8 MiB per answer, less its envelope.
++    pub const EXPORT_SHAPES_MAXIMUM_BYTES: usize = semio_framework::kernel::extension_routing::EXTENSION_ANSWER_CEILING_BYTES - 65_536;
++
++    impl BrepExtensionResources {
++        /// 📤️ Answers one exact or tessellated file of the named shapes; a turn whose grant cannot carry it waits.
++        fn export_shapes(&mut self, request: &[u8], cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::ExtensionInvokeStep, Fault> {
++            use semio_framework_value::{DslValue, RetainedCloneProgress};
++            let pending = semio_plugin::ExtensionInvokeStep { payload: None, retained_progress: Default::default(), refusal: None };
++            if cx.should_yield() {
++                return Ok(pending);
++            }
++            if self.export.as_ref().is_none_or(|(held, _)| held != request) {
++                self.export = Some((request.to_vec(), self.encode_shapes(request)?));
++            }
++            let length = self.export.as_ref().map_or(0, |(_, answer)| answer.len());
++            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: length, retained_capacity_bytes: length, ..Default::default() };
++            if !progress.fits(cx.retained_grant()) {
++                return Ok(pending);
++            }
++            cx.consume_fuel(1);
++            cx.consume_retained(progress).map_err(|error| export_fault(error.to_string()))?;
++            Ok(semio_plugin::ExtensionInvokeStep { payload: self.export.take().map(|(_, answer)| answer), retained_progress: progress, refusal: None })
++        }
++
++        fn encode_shapes(&self, request: &[u8]) -> Result<Vec<u8>, Fault> {
++            use semio_framework_value::DslValue;
++            let text = std::str::from_utf8(request).map_err(|error| export_fault(error.to_string()))?;
++            let value = semio_framework_pack_json::from_json_str::<DslValue>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| export_fault(error.to_string()))?;
++            let format = value.get("format").and_then(DslValue::as_str).filter(|format| matches!(*format, "step" | "glb")).ok_or_else(|| export_fault("a shape export writes STEP or GLB | ein Formexport schreibt STEP oder GLB"))?;
++            let handles: Vec<String> = value.get("handles").and_then(DslValue::as_array).map(|rows| rows.iter().filter_map(|row| row.as_str().map(str::to_string)).collect()).unwrap_or_default();
++            if handles.is_empty() {
++                return Err(export_fault("there is no solid to export | es gibt keinen Körper zum Exportieren"));
++            }
++            let deflection = value.get("deflection").and_then(DslValue::as_f64).filter(|deflection| deflection.is_finite() && *deflection > 0.0).unwrap_or(0.01);
++            let answer = self.context.session().export_solid_json(&handles, format, deflection);
++            if answer.len() > EXPORT_SHAPES_MAXIMUM_BYTES {
++                return Err(semio_plugin::file_transfer::size_refusal("brep.export.size", answer.len(), EXPORT_SHAPES_MAXIMUM_BYTES));
++            }
++            let answer = semio_framework_pack_json::from_json_str::<DslValue>(&answer, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| export_fault(error.to_string()))?;
++            if let Some(error) = answer.get("error").and_then(DslValue::as_str) {
++                return Err(export_fault(error.to_string()));
++            }
++            Ok(semio_plugin::plugin_app_close_prelude::store::pack_rt::encode_wire_value(&answer))
++        }
++    }
++
++    fn export_fault(message: impl Into<String>) -> Fault {
++        Fault::new(FaultOrigin::Plugin, FaultCode::new("brep.export"), message.into())
++    }
++
+     impl ExtensionResourceOwner for BrepExtensionResources {
+         fn invoke(&mut self, capability: &str, request: &[u8], cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::ExtensionInvokeStep, Fault> {
+             match capability {
++                "exportShapes" => self.export_shapes(request, cx),
+                 "evaluate" => self.context.evaluate_raw(request, cx),
+                 "tessellate" => self.context.tessellate_raw(request, cx),
+                 "evaluateCancel" => flow_extension_sdk::cancel_evaluation_invoke(self.context.evaluation().registry(), request, cx),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
+@@ -1821,7 +1821,8 @@
+             "dwg",
+             "png",
+             "json",
+-            "txt"
++            "txt",
++            "step"
+           ]
+         },
+         "widgetId": {

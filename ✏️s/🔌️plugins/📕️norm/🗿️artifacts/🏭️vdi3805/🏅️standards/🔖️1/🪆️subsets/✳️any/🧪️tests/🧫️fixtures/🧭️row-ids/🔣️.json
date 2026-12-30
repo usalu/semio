@@ -1,0 +1,97 @@
+{
+  "mapIds": [
+    {
+      "id": "geom-new",
+      "accepted": true
+    },
+    {
+      "id": "Kennlinie 1",
+      "accepted": true
+    },
+    {
+      "id": "DN50/PN16",
+      "accepted": true
+    },
+    {
+      "id": "a[b",
+      "accepted": true
+    },
+    {
+      "id": "",
+      "accepted": false
+    },
+    {
+      "id": "geom.new",
+      "accepted": false
+    },
+    {
+      "id": "a]b",
+      "accepted": false
+    },
+    {
+      "id": "a=b",
+      "accepted": false
+    }
+  ],
+  "products": [
+    {
+      "ids": [
+        "VLV-1",
+        "VLV-2"
+      ],
+      "paths": [
+        "catalog.products[id=VLV-1]",
+        "catalog.products[id=VLV-2]"
+      ]
+    },
+    {
+      "ids": [
+        "VLV.1",
+        "VLV-2"
+      ],
+      "paths": [
+        "catalog.products[0]",
+        "catalog.products[id=VLV-2]"
+      ]
+    },
+    {
+      "ids": [
+        "",
+        "A]1"
+      ],
+      "paths": [
+        "catalog.products[0]",
+        "catalog.products[1]"
+      ]
+    },
+    {
+      "ids": [
+        "A=1",
+        "dup"
+      ],
+      "paths": [
+        "catalog.products[0]",
+        "catalog.products[id=dup]"
+      ]
+    },
+    {
+      "ids": [
+        "dup",
+        "dup"
+      ],
+      "paths": [
+        "catalog.products[0]",
+        "catalog.products[1]"
+      ]
+    }
+  ],
+  "extensionNames": [
+    "delivery",
+    "supplier.region",
+    "a]b",
+    "a=b",
+    "[0]",
+    "Lieferzeit 2",
+    "名"
+  ]
+}

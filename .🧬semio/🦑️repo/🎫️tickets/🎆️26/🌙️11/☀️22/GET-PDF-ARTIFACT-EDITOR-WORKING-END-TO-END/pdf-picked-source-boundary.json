@@ -1,0 +1,137 @@
+{
+  "maximum": 16777216,
+  "cases": [
+    {
+      "name": "minimum",
+      "extent": 1,
+      "owner": true,
+      "revision": true,
+      "operation": true,
+      "sealed": true,
+      "active": true,
+      "unspent": true,
+      "expected": "admit"
+    },
+    {
+      "name": "ordinary ceiling",
+      "extent": 524288,
+      "owner": true,
+      "revision": true,
+      "operation": true,
+      "sealed": true,
+      "active": true,
+      "unspent": true,
+      "expected": "admit"
+    },
+    {
+      "name": "over command ceiling",
+      "extent": 524289,
+      "owner": true,
+      "revision": true,
+      "operation": true,
+      "sealed": true,
+      "active": true,
+      "unspent": true,
+      "expected": "admit"
+    },
+    {
+      "name": "source maximum",
+      "extent": 16777216,
+      "owner": true,
+      "revision": true,
+      "operation": true,
+      "sealed": true,
+      "active": true,
+      "unspent": true,
+      "expected": "admit"
+    },
+    {
+      "name": "empty",
+      "extent": 0,
+      "owner": true,
+      "revision": true,
+      "operation": true,
+      "sealed": true,
+      "active": true,
+      "unspent": true,
+      "expected": "refuse"
+    },
+    {
+      "name": "over maximum",
+      "extent": 16777217,
+      "owner": true,
+      "revision": true,
+      "operation": true,
+      "sealed": true,
+      "active": true,
+      "unspent": true,
+      "expected": "refuse"
+    },
+    {
+      "name": "foreign owner",
+      "extent": 4096,
+      "owner": false,
+      "revision": true,
+      "operation": true,
+      "sealed": true,
+      "active": true,
+      "unspent": true,
+      "expected": "refuse"
+    },
+    {
+      "name": "different revision",
+      "extent": 4096,
+      "owner": true,
+      "revision": false,
+      "operation": true,
+      "sealed": true,
+      "active": true,
+      "unspent": true,
+      "expected": "refuse"
+    },
+    {
+      "name": "wrong operation generation",
+      "extent": 4096,
+      "owner": true,
+      "revision": true,
+      "operation": false,
+      "sealed": true,
+      "active": true,
+      "unspent": true,
+      "expected": "refuse"
+    },
+    {
+      "name": "unsealed input",
+      "extent": 4096,
+      "owner": true,
+      "revision": true,
+      "operation": true,
+      "sealed": false,
+      "active": true,
+      "unspent": true,
+      "expected": "refuse"
+    },
+    {
+      "name": "cancelled",
+      "extent": 4096,
+      "owner": true,
+      "revision": true,
+      "operation": true,
+      "sealed": true,
+      "active": false,
+      "unspent": true,
+      "expected": "refuse"
+    },
+    {
+      "name": "duplicate transfer",
+      "extent": 4096,
+      "owner": true,
+      "revision": true,
+      "operation": true,
+      "sealed": true,
+      "active": true,
+      "unspent": false,
+      "expected": "refuse"
+    }
+  ]
+}

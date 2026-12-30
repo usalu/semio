@@ -87,7 +87,7 @@ async fn composition_cycle_detected() {
 async fn script_rejects_forbidden_import() {
     let runtime = part_5::DefaultScriptRuntime;
     let err = runtime.execute("import fs", &HashMap::new(), semio_s_artifact_norm_iso16757_model::part_5::ScriptLimits::default()).unwrap_err();
-    assert!(matches!(err, semio_s_artifact_norm_iso16757_model::part_5::ScriptError::InvalidExpression(_)));
+    assert_eq!(err, semio_s_artifact_norm_iso16757_model::part_5::ScriptError::ForbiddenConstruct);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -145,13 +145,13 @@ async fn select_products_records_missing_property_and_constraint_failures() {
     doc.selection.constraints.push(semio_s_artifact_norm_iso16757_model::part_1::SelectionConstraint { id: "constraint-default".into(), property_id: "prop-missing".into(), operator: semio_s_artifact_norm_iso16757_model::part_1::ConstraintOperator::Equal, value: CatalogueValue::Decimal { value: 1.0 } });
     let selection = part_1::select_products(&doc.catalogue, &doc.selection);
     assert!(selection.matches.is_empty());
-    assert!(selection.explanations.iter().any(|e| e.contains("missing property")));
+    assert_eq!(selection.misses, [semio_s_artifact_norm_iso16757_model::part_1::SelectionMiss::MissingProperty { index: "index-cv50".into(), property: "prop-missing".into() }]);
 
     doc.selection.constraints.clear();
     doc.selection.constraints.push(semio_s_artifact_norm_iso16757_model::part_1::SelectionConstraint { id: "constraint-default".into(), property_id: "prop-dn".into(), operator: semio_s_artifact_norm_iso16757_model::part_1::ConstraintOperator::Equal, value: CatalogueValue::Decimal { value: 999.0 } });
     let selection = part_1::select_products(&doc.catalogue, &doc.selection);
     assert!(selection.matches.is_empty());
-    assert!(selection.explanations.iter().any(|e| e.contains("constraint failed")));
+    assert_eq!(selection.misses, [semio_s_artifact_norm_iso16757_model::part_1::SelectionMiss::ConstraintNotMet { index: "index-cv50".into(), property: "prop-dn".into() }]);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -166,28 +166,28 @@ async fn select_products_flags_ambiguity_with_multiple_matches() {
 #[semio_framework_async_macros::async_test]
 async fn resolve_bim_embedding_error_paths() {
     let doc = Iso16757Snapshot::default();
-    let unknown_index = part_1::resolve_bim_embedding(&doc.catalogue, "index.unknown", HashMap::new());
-    assert!(matches!(unknown_index, Err(NormError::InvalidValue { field, .. }) if field == "index_id"));
+    let unknown_index = part_1::resolve_bim_embedding(&doc.catalogue, "index.unknown", std::collections::BTreeMap::new());
+    assert!(matches!(unknown_index, Err(part_1::EmbeddingError::UnknownIndex(id)) if id == "index.unknown"));
 
     let mut catalogue_no_product = doc.catalogue.clone();
     catalogue_no_product.product_indexes[0].product_id = "product.unknown".into();
-    let unknown_product = part_1::resolve_bim_embedding(&catalogue_no_product, "index-cv50", HashMap::new());
-    assert!(matches!(unknown_product, Err(NormError::InvalidValue { field, .. }) if field == "product_id"));
+    let unknown_product = part_1::resolve_bim_embedding(&catalogue_no_product, "index-cv50", std::collections::BTreeMap::new());
+    assert!(matches!(unknown_product, Err(part_1::EmbeddingError::UnknownProduct(id)) if id == "product.unknown"));
 
     let mut catalogue_no_variant = doc.catalogue.clone();
     catalogue_no_variant.product_indexes[0].variant_id = None;
-    let missing_variant = part_1::resolve_bim_embedding(&catalogue_no_variant, "index-cv50", HashMap::new());
-    assert!(matches!(missing_variant, Err(NormError::IncompleteInput { field }) if field == "variant_id"));
+    let missing_variant = part_1::resolve_bim_embedding(&catalogue_no_variant, "index-cv50", std::collections::BTreeMap::new());
+    assert!(matches!(missing_variant, Err(part_1::EmbeddingError::UnknownVariant(None))));
 
-    let out_of_domain = part_1::resolve_bim_embedding(&doc.catalogue, "index-cv50", HashMap::from([("dn".into(), CatalogueValue::Decimal { value: 12345.0 })]));
-    assert!(matches!(out_of_domain, Err(NormError::InvalidValue { field, .. }) if field == "dn"));
+    let out_of_domain = part_1::resolve_bim_embedding(&doc.catalogue, "index-cv50", std::collections::BTreeMap::from([("dn".into(), CatalogueValue::Decimal { value: 12345.0 })]));
+    assert!(matches!(out_of_domain, Err(part_1::EmbeddingError::OutsideDomain(id)) if id == "dn"));
 }
 
 #[semio_framework_async_macros::async_test]
 async fn resolve_bim_embedding_falls_back_to_series_geometry() {
     let mut doc = Iso16757Snapshot::default();
     doc.catalogue.products[0].variants[0].geometry_id = None;
-    let embedding = part_1::resolve_bim_embedding(&doc.catalogue, "index-cv50", HashMap::new()).expect("embedding");
+    let embedding = part_1::resolve_bim_embedding(&doc.catalogue, "index-cv50", std::collections::BTreeMap::new()).expect("embedding");
     assert_eq!(embedding.resolved_geometry_id, doc.catalogue.product_series[0].geometry_id);
 }
 
@@ -246,16 +246,16 @@ async fn substitute_parameters_recurses_through_node_kinds() {
 async fn evaluate_bounding_box_error_paths() {
     let catalogue = semio_s_artifact_norm_iso16757_model::part_2::GeometryCatalogue::default();
     let missing_width = semio_s_artifact_norm_iso16757_model::part_2::GeometryNode::Primitive { kind: "box".into(), parameters: IdMap::new() };
-    assert!(matches!(part_2::evaluate_bounding_box(&missing_width, &catalogue), Err(NormError::IncompleteInput { field }) if field == "width"));
+    assert!(matches!(part_2::evaluate_bounding_box(&missing_width, &catalogue), Err(crate::solid_volume::SolidError::Missing("width"))));
 
     let unknown_kind = semio_s_artifact_norm_iso16757_model::part_2::GeometryNode::Primitive { kind: "cone".into(), parameters: IdMap::new() };
-    assert!(matches!(part_2::evaluate_bounding_box(&unknown_kind, &catalogue), Err(NormError::OutOfScope { .. })));
+    assert!(matches!(part_2::evaluate_bounding_box(&unknown_kind, &catalogue), Err(crate::solid_volume::SolidError::UnknownKind)));
 
     let empty_boolean = semio_s_artifact_norm_iso16757_model::part_2::GeometryNode::Boolean { operator: semio_s_artifact_norm_iso16757_model::part_2::BooleanOperator::Union, children: Vec::new() };
-    assert!(matches!(part_2::evaluate_bounding_box(&empty_boolean, &catalogue), Err(NormError::IncompleteInput { field }) if field == "boolean_children"));
+    assert!(matches!(part_2::evaluate_bounding_box(&empty_boolean, &catalogue), Err(crate::solid_volume::SolidError::EmptyBoolean)));
 
     let unresolved_ref = semio_s_artifact_norm_iso16757_model::part_2::GeometryNode::Reference { geometry_id: "missing".into() };
-    assert!(matches!(part_2::evaluate_bounding_box(&unresolved_ref, &catalogue), Err(NormError::InvalidValue { field, .. }) if field == "geometry_id"));
+    assert!(matches!(part_2::evaluate_bounding_box(&unresolved_ref, &catalogue), Err(crate::solid_volume::SolidError::Unresolved)));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -315,7 +315,7 @@ async fn validate_geometry_graph_self_reference_and_cycle() {
     let catalogue = semio_s_artifact_norm_iso16757_model::part_2::GeometryCatalogue { objects, primitive_registry: Vec::new() };
     let mut visited = HashSet::new();
     let issues = part_2::validate_geometry_graph(&self_ref, &catalogue, &mut visited);
-    assert!(issues.iter().any(|i| i.contains("self-reference")));
+    assert_eq!(issues, [part_2::GraphIssue::SelfReference("geom-self".into())]);
     assert!(visited.is_empty());
 
     let mut objects = IdMap::new();
@@ -342,7 +342,7 @@ async fn validate_geometry_graph_self_reference_and_cycle() {
     let catalogue = semio_s_artifact_norm_iso16757_model::part_2::GeometryCatalogue { objects, primitive_registry: Vec::new() };
     let mut visited = HashSet::new();
     let issues = part_2::validate_geometry_graph(&a, &catalogue, &mut visited);
-    assert!(issues.iter().any(|i| i.contains("cycle in geometry reference")));
+    assert_eq!(issues, [part_2::GraphIssue::Cycle("geom-b".into())]);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -351,7 +351,7 @@ async fn validate_geometry_graph_empty_parameter_binding() {
     let catalogue = semio_s_artifact_norm_iso16757_model::part_2::GeometryCatalogue::default();
     let mut visited = HashSet::new();
     let issues = part_2::validate_geometry_graph(&object, &catalogue, &mut visited);
-    assert!(issues.iter().any(|i| i.contains("empty parameter binding")));
+    assert_eq!(issues, [part_2::GraphIssue::EmptyBinding("geom-bind".into())]);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -419,8 +419,8 @@ async fn validate_dictionary_flags_dangling_and_cardinality_review() {
         cardinality: semio_s_artifact_norm_iso16757_model::Cardinality { min: 2, max: Some(3) },
     });
     let issues = part_4::validate_dictionary(&doc.dictionary);
-    assert!(issues.iter().any(|i| i.contains("dangling endpoints")));
-    assert!(issues.iter().any(|i| i.contains("cardinality review")));
+    assert!(issues.contains(&part_4::DictionaryIssue::UnknownSubject { relationship: "r-dangling".into(), end: part_4::RelationshipEnd::Target, subject: "subject-unknown".into() }));
+    assert!(issues.contains(&part_4::DictionaryIssue::Cardinality { relationship: "r-cardinality".into() }));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -454,11 +454,15 @@ async fn calculate_part_number_table_rule_paths() {
 
     let no_match_inputs = IdMap::from([("dn".into(), CatalogueValue::Decimal { value: 999.0 })]);
     let err = part_5::calculate_part_number(&rule, &no_match_inputs, &runtime).unwrap_err();
-    assert!(matches!(err, NormError::InvalidValue { field, .. } if field == "part_number_table"));
+    assert_eq!(err, part_5::PartNumberError::NoMatchingRow);
 
     let missing_output_rule = semio_s_artifact_norm_iso16757_model::part_5::PartNumberRule::Table { rows: vec![IdMap::from([("dn".to_string(), "50".to_string())])], output_column: "code".into() };
     let err = part_5::calculate_part_number(&missing_output_rule, &inputs, &runtime).unwrap_err();
-    assert!(matches!(err, NormError::IncompleteInput { field } if field == "code"));
+    assert_eq!(err, part_5::PartNumberError::MissingOutput("code".into()));
+
+    let twice = |other: &str| semio_s_artifact_norm_iso16757_model::part_5::PartNumberRule::Table { rows: ["CV50", other].map(|code| IdMap::from([("dn".to_string(), "50".to_string()), ("code".to_string(), code.to_string())])).to_vec(), output_column: "code".into() };
+    assert_eq!(part_5::calculate_part_number(&twice("CV50"), &inputs, &runtime).expect("one number"), "CV50");
+    assert_eq!(part_5::calculate_part_number(&twice("CV50B"), &inputs, &runtime), Err(part_5::PartNumberError::Ambiguous("CV50".into(), "CV50B".into())));
 
     let literal_rule = semio_s_artifact_norm_iso16757_model::part_5::PartNumberRule::Literal { value: "LIT-1".into() };
     assert_eq!(part_5::calculate_part_number(&literal_rule, &inputs, &runtime).expect("literal"), "LIT-1");
@@ -481,7 +485,7 @@ async fn script_runtime_limit_errors() {
 
     let step_limits = semio_s_artifact_norm_iso16757_model::part_5::ScriptLimits { max_steps: 1, max_recursion: 100, timeout_ms: 5_000 };
     let err = runtime.execute("1+1", &HashMap::new(), step_limits).unwrap_err();
-    assert!(matches!(err, semio_s_artifact_norm_iso16757_model::part_5::ScriptError::StepLimit(0)));
+    assert!(matches!(err, semio_s_artifact_norm_iso16757_model::part_5::ScriptError::StepLimit(1)));
 
     let err = runtime.execute("unknownVar", &HashMap::new(), semio_s_artifact_norm_iso16757_model::part_5::ScriptLimits::default()).unwrap_err();
     assert!(matches!(err, semio_s_artifact_norm_iso16757_model::part_5::ScriptError::InvalidExpression(ref e) if e == "unknownVar"));

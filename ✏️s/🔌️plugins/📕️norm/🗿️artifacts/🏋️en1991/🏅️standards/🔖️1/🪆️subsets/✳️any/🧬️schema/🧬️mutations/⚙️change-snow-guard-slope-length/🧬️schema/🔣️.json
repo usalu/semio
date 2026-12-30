@@ -31,6 +31,7 @@
     },
     "newSlopeLength": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Rotation slope_length f",

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-water-well-water-depth/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-water-well-water-depth/schema.json",
   "title": "ChangeWaterWellWaterDepth",
   "type": "object",
   "additionalProperties": false,
@@ -35,10 +35,11 @@
     },
     "newWellWaterDepth": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
-          "en": "Water depth in the well",
-          "de": "Wassertiefe im Brunnen"
+          "en": "Water level in the well below ground",
+          "de": "Wasserspiegel im Brunnen unter Gelände"
         },
         "widget": "stepper",
         "precision": 3,

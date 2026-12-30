@@ -77,15 +77,20 @@ fn text(value: &str) -> String {
 /// 📦️ The parts list of the shown representations: what the host reads, where each stands in the Z-up world, and the format it
 /// writes. Refused only when a representation names no geometry the host can read.
 pub fn mesh_parts(shown: &[ShownMesh<'_>], format: &str) -> Result<String, MeshRefusal> {
+    mesh_parts_at_revision(shown, format, None)
+}
+
+pub fn mesh_parts_at_revision(shown: &[ShownMesh<'_>], format: &str, revision: Option<[u8; 32]>) -> Result<String, MeshRefusal> {
     if shown.is_empty() { return Err(MeshRefusal::NothingShown); }
     let url = |mesh: &ShownMesh<'_>| mesh.representation.mesh_url.clone().unwrap_or_default();
-    let broken: Vec<String> = shown.iter().filter(|mesh| !readable(&url(mesh))).map(|mesh| name(mesh.representation)).collect();
+    let broken: Vec<String> = shown.iter().filter(|mesh| !readable(&url(mesh)) || (revision.is_none() && is_stored_mesh(&url(mesh)))).map(|mesh| name(mesh.representation)).collect();
     if !broken.is_empty() { return Err(MeshRefusal::Unreadable(broken)); }
     let parts: Vec<String> = shown.iter().map(|mesh| {
         let [x, y, z] = mesh.offset.map(|axis| if axis.is_finite() { axis } else { 0.0 });
         format!("{{\"name\":{},\"url\":{},\"translation\":[{x},{y},{z}],\"rotation\":[0,0,0,1],\"scale\":[1,1,1]}}", text(&name(mesh.representation)), text(&url(mesh)))
     }).collect();
-    Ok(format!("{{\"version\":1,\"format\":{},\"parts\":[{}]}}", text(format), parts.join(",")))
+    let revision = revision.map(|value| format!(",\"revision\":\"{}\"", value.iter().map(|byte| format!("{byte:02x}")).collect::<String>())).unwrap_or_default();
+    Ok(format!("{{\"version\":1{revision},\"format\":{},\"parts\":[{}]}}", text(format), parts.join(",")))
 }
 
 impl MeshRefusal {

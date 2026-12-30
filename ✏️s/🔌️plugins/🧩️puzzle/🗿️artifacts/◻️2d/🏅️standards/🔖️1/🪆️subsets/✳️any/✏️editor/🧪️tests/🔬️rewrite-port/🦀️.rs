@@ -130,7 +130,7 @@ async fn a_cancelled_rewrite_publishes_nothing() {
 
 #[test]
 fn design_out_answers_the_board_document() {
-    let snapshot = crate::editor::puzzle2d::snapshot::Puzzle2dPlaySnapshot::default();
+    let snapshot = crate::editor::puzzle2d::snapshot::Puzzle2dPlaySnapshot::new(crate::standards::v1::subsets::any::schema::empty_puzzle2d_snapshot());
     let history = semio_plugin::HistoryView::empty();
     let view = semio_plugin::ArtifactView::new(&snapshot, &history);
     let media = <Puzzle2dPlayApp as ArtifactEditor>::export_media("design:out", &view).expect("design:out exports");

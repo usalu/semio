@@ -1,0 +1,14 @@
+{
+  "model": "office",
+  "exports": [
+    ["json", "model.json", "{}"],
+    ["csv", "model.csv", "Name,Area"],
+    ["ifc4", "model.ifc", "ISO-10303-21"],
+    ["gbxml", "model.gbxml", "<gbxml/>"],
+    ["energy", "model.energy", "energy"],
+    ["glb", "model.glb", "glTF"]
+  ],
+  "declaredBadFormat": "csv",
+  "tamperedFile": "model.gbxml",
+  "sameLengthReplacement": "<gbXML/>"
+}

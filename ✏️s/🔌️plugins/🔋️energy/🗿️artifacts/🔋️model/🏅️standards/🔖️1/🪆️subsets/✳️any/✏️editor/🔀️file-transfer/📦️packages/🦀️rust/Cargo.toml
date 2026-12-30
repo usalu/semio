@@ -1,0 +1,40 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-energy-model-editor-file-transfer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Energy editor file admission, exports and retained elevation preview"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-diagnostic = { workspace = true }
+semio-framework-io-base64 = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-framework-value = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-energy-model-editor-commands = { workspace = true }
+semio-s-artifact-energy-model-editor-results = { workspace = true }
+semio-s-artifact-energy-model-export = { workspace = true }
+semio-s-artifact-energy-model-import = { workspace = true }
+semio-s-artifact-energy-model-session = { workspace = true }
+semio-s-artifact-energy-model-snapshot = { workspace = true }
+semio-s-plugin-energy-engine-model = { workspace = true }
+semio-ui-locale = { workspace = true }
+
+[dev-dependencies]
+quick-xml = "0.41"
+semio-framework-job = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-tool-run = { workspace = true }
+semio-s-plugin-energy-engine-bestest = { workspace = true }
+serde_json = { workspace = true }
+zip = { version = "6", default-features = false, features = ["deflate"] }

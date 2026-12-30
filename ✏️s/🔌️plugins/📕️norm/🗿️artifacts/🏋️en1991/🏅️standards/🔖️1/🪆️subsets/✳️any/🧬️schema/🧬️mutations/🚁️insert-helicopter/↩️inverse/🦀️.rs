@@ -4,10 +4,10 @@ use crate::insert_helicopter::InsertHelicopter;
 use crate::remove_helicopter::RemoveHelicopter;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &InsertHelicopter, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::remove_helicopter::RemoveHelicopter> {
+pub fn inverse<Op>(payload: &InsertHelicopter, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<RemoveHelicopter> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 
-fn previous(payload: &InsertHelicopter, base: &En1991Snapshot) -> Option<RemoveHelicopter> {
+fn previous(payload: &InsertHelicopter, _base: &En1991Snapshot) -> Option<RemoveHelicopter> {
     Some(RemoveHelicopter { id: payload.item.id.clone() })
 }

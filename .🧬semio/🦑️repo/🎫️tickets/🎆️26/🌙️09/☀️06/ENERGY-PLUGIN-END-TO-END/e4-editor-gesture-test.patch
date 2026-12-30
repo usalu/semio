@@ -1,0 +1,104 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -23,7 +23,6 @@
+ 
+ include!("🌉️host-merge-ownership-and-recolour-laws/🦀️.rs");
+ 
+-include!("✏️direct-editing-laws/🦀️.rs");
+ 
+ include!("🧺️multi-edit-laws/🦀️.rs");
+ 
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🌦️portable-weather-law/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🌦️portable-weather-law/🦀️.rs
+@@ -1,27 +1,9 @@
+ //! 🌦️ Portable weather publication through the real Energy editor and shared Store.
+ extern crate semio_os_kernel as store;
+ extern crate semio_s_artifact_energy_model_editor_commands as editor_commands;
+-use semio_plugin::{EditorApp, PluginApp as _};
+-use semio_s_artifact_energy_model_editor::{EnergyModelEditor, create_energy_model_editor, examples};
++use semio_plugin::PluginApp as _;
+ 
+-struct EnergyEditorApp(semio_plugin::VcsArtifactApp<EditorApp<EnergyModelEditor>, semio_s_artifact_stdio_semio::SemioMembers>, semio_plugin::artifact_app_laws::OriginalFixtureScope);
+-impl std::ops::Deref for EnergyEditorApp {
+-    type Target = semio_plugin::VcsArtifactApp<EditorApp<EnergyModelEditor>, semio_s_artifact_stdio_semio::SemioMembers>;
+-    fn deref(&self) -> &Self::Target { &self.0 }
+-}
+-impl std::ops::DerefMut for EnergyEditorApp {
+-    fn deref_mut(&mut self) -> &mut Self::Target { &mut self.0 }
+-}
+-fn manifest() -> semio_plugin::App {
+-    semio_plugin::App { definition: create_energy_model_editor(), examples: examples().into_iter().map(Into::into).collect() }
+-}
+-async fn dispatchable_app() -> EnergyEditorApp {
+-    let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
+-    let mut app = semio_plugin::artifact_app_laws::new_app_with_registry_and_members::<EditorApp<EnergyModelEditor>, semio_s_artifact_stdio_semio::SemioMembers>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+-    app.bind_instance_id(semio_plugin::artifact_app_laws::meta("local").instance_id).await;
+-    EnergyEditorApp(app, scope)
+-}
+-fn close(mut app: EnergyEditorApp) {
+-    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::artifact_app_laws::fixture_mounted_policy(), app.1.cx()).expect("original caller paid app close");
+-}
++#[path = "../🔧️mounted/🦀️.rs"]
++mod mounted;
++use mounted::{close, dispatchable_app, EnergyEditorApp};
+ include!("../🔬️unit/🌧️capture-epw-laws/🦀️.rs");
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,10 @@
+ [[test]]
+ name = "natural_file_law"
+ path = "../../🧪️tests/🚪️natural-file-law/🦀️.rs"
++
++[[test]]
++name = "direct_editing_law"
++path = "../../🧪️tests/✏️direct-editing-law/🦀️.rs"
+ 
+ [dependencies]
+ semio-framework-diagnostic = { workspace = true }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔧️mounted/🦀️.rs
+@@ -0,0 +1,23 @@
++use semio_plugin::{EditorApp, PluginApp as _};
++use semio_s_artifact_energy_model_editor::{EnergyModelEditor, create_energy_model_editor, examples};
++
++pub(crate) struct EnergyEditorApp(pub(crate) semio_plugin::VcsArtifactApp<EditorApp<EnergyModelEditor>, semio_s_artifact_stdio_semio::SemioMembers>, pub(crate) semio_plugin::artifact_app_laws::OriginalFixtureScope);
++impl std::ops::Deref for EnergyEditorApp {
++    type Target = semio_plugin::VcsArtifactApp<EditorApp<EnergyModelEditor>, semio_s_artifact_stdio_semio::SemioMembers>;
++    fn deref(&self) -> &Self::Target { &self.0 }
++}
++impl std::ops::DerefMut for EnergyEditorApp {
++    fn deref_mut(&mut self) -> &mut Self::Target { &mut self.0 }
++}
++fn manifest() -> semio_plugin::App {
++    semio_plugin::App { definition: create_energy_model_editor(), examples: examples().into_iter().map(Into::into).collect() }
++}
++pub(crate) async fn dispatchable_app() -> EnergyEditorApp {
++    let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
++    let mut app = semio_plugin::artifact_app_laws::new_app_with_registry_and_members::<EditorApp<EnergyModelEditor>, semio_s_artifact_stdio_semio::SemioMembers>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
++    app.bind_instance_id(semio_plugin::artifact_app_laws::meta("local").instance_id).await;
++    EnergyEditorApp(app, scope)
++}
++pub(crate) fn close(mut app: EnergyEditorApp) {
++    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::artifact_app_laws::fixture_mounted_policy(), app.1.cx()).expect("original caller paid app close");
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/✏️direct-editing-law/🦀️.rs
+@@ -0,0 +1,18 @@
++//! ✏️ Paid native gesture commit, cancellation and ownership laws.
++extern crate semio_s_plugin_energy_engine_model as model;
++use semio_plugin::PluginApp as _;
++use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
++use semio_s_artifact_energy_model_editor_edit::windows::model as model_window;
++#[path = "../🔧️mounted/🦀️.rs"]
++mod mounted;
++use mounted::{close, dispatchable_app, EnergyEditorApp};
++
++fn plain_model(snapshot: &EnergyModelSnapshot) -> model::Model {
++    let value = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(snapshot)).unwrap()["model"].clone();
++    serde_json::from_value(value).expect("the snapshot projects to a plain model")
++}
++async fn history_rows_and_mutations(app: &mut EnergyEditorApp) -> (usize, usize) {
++    let upserts = app.history_snapshot().await.expect("history").upserts;
++    (upserts.len(), upserts.iter().map(|entry| entry.mutations.len()).sum())
++}
++include!("../🔬️unit/✏️direct-editing-laws/🦀️.rs");

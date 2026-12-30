@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "writerDepth": 2,
+      "sourceDepth": 9,
+      "expectedDepth": 10
+    },
+    {
+      "writerDepth": 12,
+      "sourceDepth": 3,
+      "expectedDepth": 12
+    },
+    {
+      "writerDepth": 0,
+      "sourceDepth": 1,
+      "expectedDepth": 2
+    }
+  ],
+  "deniedWork": 0,
+  "initialCursor": "unadvanced"
+}

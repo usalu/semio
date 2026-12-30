@@ -1,0 +1,10 @@
+[
+  {"case":"exact-original-rebased","accepted":true},
+  {"case":"exact-replacement","accepted":true},
+  {"case":"uncommitted-member","accepted":false},
+  {"case":"stale-worker","accepted":false},
+  {"case":"nonworker-drift","accepted":false},
+  {"case":"missing-file","accepted":false},
+  {"case":"duplicate-entry","accepted":false},
+  {"case":"missing-rollback","accepted":false}
+]

@@ -237,8 +237,33 @@ field vent-id
 record change-envelope-pressure-test tag=64
 field value
 
+record change-zone-ventilation-effectiveness tag=60
+field zone-id
+field new-ventilation-effectiveness
+
+record clear-zone-ventilation-effectiveness tag=61
+field zone-id
+
+record change-zone-ventilation-effectiveness-reference tag=62
+field zone-id
+field new-ventilation-effectiveness-reference
+
+record clear-zone-ventilation-effectiveness-reference tag=63
+field zone-id
+
 record change-site-wind tag=65
 field value
 
 record change-steady-pressure tag=66
 field value
+
+record change-zone-local-air-temperature-c tag=67
+field zone-id
+field new-local-air-temperature-c
+
+record clear-zone-local-air-temperature-c tag=68
+field zone-id
+
+record change-zone-mechanical-cooling tag=69
+field zone-id
+field new-mechanical-cooling

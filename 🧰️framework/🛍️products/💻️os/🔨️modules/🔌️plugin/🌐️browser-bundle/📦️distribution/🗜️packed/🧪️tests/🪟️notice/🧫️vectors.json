@@ -1,0 +1,162 @@
+{
+  "events": {
+    "first": {
+      "kind": "deferred-load",
+      "operationId": "operation-a",
+      "attempt": 0,
+      "revision": 1,
+      "file": "core.wasm",
+      "stage": "loading",
+      "loadedBytes": 2,
+      "totalBytes": 8,
+      "unpackedBytes": 1,
+      "sizeBytes": 16
+    },
+    "paused": {
+      "kind": "deferred-load",
+      "operationId": "operation-a",
+      "attempt": 0,
+      "revision": 2,
+      "file": "core.wasm",
+      "stage": "paused",
+      "loadedBytes": 2,
+      "totalBytes": 8,
+      "unpackedBytes": 1,
+      "sizeBytes": 16,
+      "code": "network"
+    },
+    "stale": {
+      "kind": "deferred-load",
+      "operationId": "operation-a",
+      "attempt": 0,
+      "revision": 1,
+      "file": "core.wasm",
+      "stage": "loading",
+      "loadedBytes": 2,
+      "totalBytes": 8,
+      "unpackedBytes": 1,
+      "sizeBytes": 16
+    },
+    "duplicate": {
+      "kind": "deferred-load",
+      "operationId": "operation-a",
+      "attempt": 0,
+      "revision": 2,
+      "file": "core.wasm",
+      "stage": "paused",
+      "loadedBytes": 2,
+      "totalBytes": 8,
+      "unpackedBytes": 1,
+      "sizeBytes": 16,
+      "code": "network"
+    },
+    "second": {
+      "kind": "deferred-load",
+      "operationId": "operation-b",
+      "attempt": 0,
+      "revision": 0,
+      "file": "core.wasm",
+      "stage": "paused",
+      "loadedBytes": 2,
+      "totalBytes": 8,
+      "unpackedBytes": 1,
+      "sizeBytes": 16,
+      "code": "missing",
+      "part": "part.gz"
+    },
+    "retrying": {
+      "kind": "deferred-load",
+      "operationId": "operation-a",
+      "attempt": 1,
+      "revision": 0,
+      "file": "core.wasm",
+      "stage": "loading",
+      "loadedBytes": 2,
+      "totalBytes": 8,
+      "unpackedBytes": 1,
+      "sizeBytes": 16
+    },
+    "repaused": {
+      "kind": "deferred-load",
+      "operationId": "operation-a",
+      "attempt": 1,
+      "revision": 1,
+      "file": "core.wasm",
+      "stage": "paused",
+      "loadedBytes": 2,
+      "totalBytes": 8,
+      "unpackedBytes": 1,
+      "sizeBytes": 16,
+      "code": "network"
+    },
+    "ready": {
+      "kind": "deferred-load",
+      "operationId": "operation-a",
+      "attempt": 1,
+      "revision": 2,
+      "file": "core.wasm",
+      "stage": "ready",
+      "loadedBytes": 2,
+      "totalBytes": 8,
+      "unpackedBytes": 1,
+      "sizeBytes": 16
+    },
+    "late": {
+      "kind": "deferred-load",
+      "operationId": "operation-a",
+      "attempt": 2,
+      "revision": 0,
+      "file": "core.wasm",
+      "stage": "loading",
+      "loadedBytes": 2,
+      "totalBytes": 8,
+      "unpackedBytes": 1,
+      "sizeBytes": 16
+    },
+    "cancelled": {
+      "kind": "deferred-load",
+      "operationId": "operation-b",
+      "attempt": 0,
+      "revision": 1,
+      "file": "core.wasm",
+      "stage": "cancelled",
+      "loadedBytes": 2,
+      "totalBytes": 8,
+      "unpackedBytes": 1,
+      "sizeBytes": 16
+    },
+    "failed": {
+      "kind": "deferred-load",
+      "operationId": "operation-c",
+      "attempt": 0,
+      "revision": 2,
+      "file": "core.wasm",
+      "stage": "failed",
+      "loadedBytes": 2,
+      "totalBytes": 8,
+      "unpackedBytes": 1,
+      "sizeBytes": 16,
+      "code": "compile"
+    }
+  },
+  "commands": [
+    {
+      "kind": "deferred-load-command",
+      "operationId": "operation-a",
+      "attempt": 0,
+      "action": "retry"
+    },
+    {
+      "kind": "deferred-load-command",
+      "operationId": "operation-a",
+      "attempt": 1,
+      "action": "cancel"
+    },
+    {
+      "kind": "deferred-load-command",
+      "operationId": "operation-b",
+      "attempt": 0,
+      "action": "cancel"
+    }
+  ]
+}

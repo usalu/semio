@@ -3,6 +3,7 @@
  * 🧫️ `📇️registry/🧬️contract/🧪️tests/🧫️fixtures/🗑️delete-entities/🔣️.json`; 🔗️ executor `📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🗑️delete/🟦️.ts`. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { commandOnly } from "../🧰️law-harness/🟦️.ts";
 import { entitiesArgsV1, executeDeleteEntitiesV1, executeDeleteSelectionV1, NORM_DELETE_NOTICES_V1, type BilingualTextV1, type DocumentTreeV1 } from "../../📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🗑️delete/🟦️.ts";
 
 type CaseV1 = Readonly<{ id: string; collection: string; ids: readonly string[]; outcome: "emitted" | "refused"; edits?: readonly unknown[]; remaining: readonly string[]; mutations?: number; undoSteps?: number; code?: string; message?: BilingualTextV1; refuseRemovalAt?: number; resolverError?: string }>;
@@ -56,3 +57,5 @@ export function deleteEntitiesFailuresV1(fixture: DeleteEntitiesFixtureV1 = read
   }
   return failures;
 }
+
+commandOnly(import.meta.path, "bun test ./✏️s/🔌️plugins/📕️norm/🧪️tests/🗑️delete-entities/🧪️tests/🟦️.ts");

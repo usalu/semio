@@ -1,0 +1,8 @@
+[
+  { "key": "n", "view": "north-up", "label": "N" },
+  { "key": "1", "view": "top", "label": "1" },
+  { "key": "2", "view": "north", "label": "2" },
+  { "key": "3", "view": "east", "label": "3" },
+  { "key": "4", "view": "south", "label": "4" },
+  { "key": "5", "view": "west", "label": "5" }
+]

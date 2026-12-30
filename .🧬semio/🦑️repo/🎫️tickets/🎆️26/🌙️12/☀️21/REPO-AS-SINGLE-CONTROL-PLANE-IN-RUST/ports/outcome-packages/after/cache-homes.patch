@@ -1,0 +1,108 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/README.md b/🧰️framework/🛍️products/🦑️repo/README.md
+index 01912dd027db52505cbb3a15ca7c70fba26614c6..cf93c68d9d04e11ef3d4d43738deed2e00eca4ac 100644
+--- a/🧰️framework/🛍️products/🦑️repo/README.md
++++ b/🧰️framework/🛍️products/🦑️repo/README.md
+@@ -567,7 +567,7 @@ Caches are shared where sharing is safe and private where a second writer would
+ 
+ The partitions and their capacities are described in Cache partitions.
+ 
+-**Cache ledger** (live). Every cache byte has exactly one home: a fixed partition, a nested area inside a partition with its own budget (`nx-artifacts` 3 GiB, `cargo-store` the remainder of the rust partition, `bazel-actions` 40 percent of products), or a budgeted area of a declared loose root (`repository` capped at 32 GiB, `native` at 9.4 GiB; `rust` contains only the fixed image at `.r/i`). Anything else is `retired` (a one-time rule in the ledger, removed after its quiet time; dead installs of old tools, the old lease, closure and preparation roots) or `undeclared` (no declared writer; collected after 14 days without use, native after 7). The runtime door `repoCacheDirectory` refuses an undeclared first segment with an English or German message, and a law scans the tracked sources for `⚡️cache` literals, so a new cache needs a ledger entry first.
++**Cache ledger** (live). Every cache byte has exactly one home: a fixed partition, a nested area inside a partition with its own budget (`nx-artifacts` 3 GiB, `cargo-store` the remainder of the rust partition, `bazel-actions` 40 percent of products), or a budgeted area of a declared loose root (`repository` capped at 32 GiB, `native` at 10.5 GiB; `rust` contains only the fixed image at `.r/i`). Anything else is `retired` (a one-time rule in the ledger, removed after its quiet time; dead installs of old tools, the old lease, closure and preparation roots) or `undeclared` (no declared writer; collected after 14 days without use, native after 7). The runtime door `repoCacheDirectory` refuses an undeclared first segment with an English or German message, and a law scans the tracked sources for `⚡️cache` literals, so a new cache needs a ledger entry first.
+ 
+ ```bash
+ repo cache status
+@@ -1782,7 +1782,7 @@ Caches werden geteilt, wo Teilen sicher ist, und bleiben privat, wo ein zweiter
+ 
+ Die Partitionen und ihre Kapazitäten stehen unter „Cache-Partitionen und Wiederherstellung“.
+ 
+-**Cache-Ledger** (live). Jedes Cache-Byte hat genau eine Heimat: eine feste Partition, einen verschachtelten Bereich in einer Partition mit eigenem Budget (`nx-artifacts` 3 GiB, `cargo-store` der Rest der Rust-Partition, `bazel-actions` 40 Prozent der Produkte) oder einen Bereich mit Budget in einer deklarierten losen Wurzel (`repository` gedeckelt bei 32 GiB, `native` bei 9,4 GiB; `rust` enthält ausschließlich das feste Image unter `.r/i`). Alles andere ist `retired` (eine einmalige Regel im Ledger, nach ihrer Ruhezeit entfernt; tote Installationen alter Werkzeuge, die alten Lease-, Abschluss- und Vorbereitungs-Wurzeln) oder `undeclared` (kein deklarierter Schreiber; nach 14 Tagen ohne Nutzung bereinigt, `native` nach 7). Die Laufzeit-Tür `repoCacheDirectory` lehnt ein nicht deklariertes erstes Segment mit einer englischen oder deutschen Meldung ab, und ein Gesetz durchsucht die verfolgten Quellen nach `⚡️cache`-Literalen; ein neuer Cache braucht also zuerst einen Ledger-Eintrag.
++**Cache-Ledger** (live). Jedes Cache-Byte hat genau eine Heimat: eine feste Partition, einen verschachtelten Bereich in einer Partition mit eigenem Budget (`nx-artifacts` 3 GiB, `cargo-store` der Rest der Rust-Partition, `bazel-actions` 40 Prozent der Produkte) oder einen Bereich mit Budget in einer deklarierten losen Wurzel (`repository` gedeckelt bei 32 GiB, `native` bei 10,5 GiB; `rust` enthält ausschließlich das feste Image unter `.r/i`). Alles andere ist `retired` (eine einmalige Regel im Ledger, nach ihrer Ruhezeit entfernt; tote Installationen alter Werkzeuge, die alten Lease-, Abschluss- und Vorbereitungs-Wurzeln) oder `undeclared` (kein deklarierter Schreiber; nach 14 Tagen ohne Nutzung bereinigt, `native` nach 7). Die Laufzeit-Tür `repoCacheDirectory` lehnt ein nicht deklariertes erstes Segment mit einer englischen oder deutschen Meldung ab, und ein Gesetz durchsucht die verfolgten Quellen nach `⚡️cache`-Literalen; ein neuer Cache braucht also zuerst einen Ledger-Eintrag.
+ 
+ ```bash
+ repo cache status
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
+index f9bfa8877cca166124cd1b0b9e25ddf4176f26cc..eeff12c4b9247e9ee1d8911bcfa8595d84f027f8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
+@@ -16,7 +16,7 @@
+     },
+     "native": {
+       "directory": ".cache",
+-      "maximumBytes": 10099884032,
++      "maximumBytes": 11240734720,
+       "undeclaredUnusedAgeMs": 604800000,
+       "undeclaredQuietMs": 3600000,
+       "ignored": [
+@@ -850,6 +850,48 @@
+         "de": "Temporäre Verzeichnisse von Repo-Werkzeugen und Testprozessen (<pid>-<name>-<zufall>), auf der Platte statt im temporären Betriebssystemverzeichnis (oft RAM); das eines beendeten Prozesses geht, sobald es alt ist, das eines lebenden nie."
+       }
+     },
++    {
++      "id": "dashboard-console",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": false,
++      "directory": "dashboard",
++      "budget": {
++        "bytes": 1073741824
++      },
++      "managed": {
++        "owner": "dashboard"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/🦀️.rs"
++      ],
++      "purpose": {
++        "en": "Recorded history of the dashboard console: events, samples, inventories and topology of each hour. The console itself removes what is older than its retention period; nothing rebuilds it.",
++        "de": "Aufgezeichneter Verlauf der Dashboard-Konsole: Ereignisse, Messwerte, Bestände und Topologie je Stunde. Die Konsole entfernt selbst, was älter als ihre Aufbewahrungsfrist ist; nichts baut ihn neu auf."
++      }
++    },
++    {
++      "id": "name-verdicts",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "names",
++      "budget": {
++        "bytes": 67108864
++      },
++      "collect": {
++        "unusedAgeMs": 2592000000,
++        "quietMs": 3600000,
++        "custody": "quiet"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🟦️.ts"
++      ],
++      "purpose": {
++        "en": "Remembered verdicts of the defined-names check and the declared fields it read, derived from the checkout and rebuilt by the next check.",
++        "de": "Gemerkte Urteile der Prüfung definierter Namen und die dabei gelesenen deklarierten Felder, aus dem Checkout abgeleitet und von der nächsten Prüfung neu gebaut."
++      }
++    },
+     {
+       "id": "rustc-ice",
+       "root": "native",
+@@ -2087,6 +2129,23 @@
+         "de": "Gepinnte Test-Orakel."
+       }
+     },
++    {
++      "id": "coordinator-outbox",
++      "root": "repository",
++      "kind": "control",
++      "restorableOffline": false,
++      "directory": "coordinator-outbox",
++      "managed": {
++        "owner": "control"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/📮️outbox/🦀️.rs"
++      ],
++      "purpose": {
++        "en": "Ticket commands the coordinator has not taken yet, and the ones it refused. The outbox keeps at most 1000 of each and removes a command once it is delivered.",
++        "de": "Ticketbefehle, die der Koordinator noch nicht angenommen hat, und die von ihm abgelehnten. Der Ausgang behält höchstens 1000 von jeder Art und entfernt einen Befehl, sobald er zugestellt ist."
++      }
++    },
+     {
+       "id": "dashboard",
+       "root": "repository",

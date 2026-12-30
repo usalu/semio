@@ -1,0 +1,5 @@
+# Writer resolver capacity, 02:39
+
+Owned receipt `20261230T012420857Z-5715-d7h83a` remains running for `repo tools exec ... cargo -- update --workspace --manifest-path .../pool-0/✏️s/Cargo.toml`; its log contains only the machine-capacity wait. Capacity status reports waiter `46fcc2a1dd601ce9affd05aa98f03f8a`, PID 5715, 512 MB, waiting 4,508 s and 270 MB short in that sample. Host memory pressure is warn with 2,658 MB swap; the six-second estimate is a heuristic and gives no guarantee that competing holders or pressure will clear. The standby request remains behind it.
+
+Doctor lists other-owner worker-status, MCP and active energy work as holders; it does not establish a task-owned inactive grant safe for us to release. The latest BIM handoff still reports no managed lock output or real candidate, and this bounded review identified no new exact release provenance. Natural admission remains possible as conditions change, but the observation does not predict when. No cancellation, override, remote build or other intervention occurred.

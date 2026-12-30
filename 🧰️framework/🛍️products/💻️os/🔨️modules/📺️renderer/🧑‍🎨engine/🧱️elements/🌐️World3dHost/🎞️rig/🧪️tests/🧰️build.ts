@@ -125,7 +125,7 @@ export function laneOfGlb(bytes: Uint8Array): Record<string, any> {
       const camera = json.cameras?.[node.camera];
       if (!camera) return [];
       const projection = camera[camera.type];
-      return [{ node: at, id: `camera-${node.camera}`, name: camera.name ?? "", type: camera.type, yfov: projection.yfov, aspectRatio: projection.aspectRatio ?? null, znear: projection.znear, zfar: projection.zfar ?? null, xmag: projection.xmag, ymag: projection.ymag }];
+      return [{ node: at, id: `camera-node-${at}`, name: camera.name ?? "", type: camera.type, yfov: projection.yfov, aspectRatio: projection.aspectRatio ?? null, znear: projection.znear, zfar: projection.zfar ?? null, xmag: projection.xmag, ymag: projection.ymag }];
     }),
   };
 }

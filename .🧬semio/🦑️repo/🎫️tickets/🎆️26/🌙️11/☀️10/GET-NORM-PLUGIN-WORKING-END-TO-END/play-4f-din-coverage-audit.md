@@ -1,0 +1,9 @@
+# Held Play 4f and DIN reset coverage
+
+The held `accept-release-norms` source launches the entire `browser-routes/🧪️tests/🟦️.ts` suite with `NORM_ROUTE_IDS` removed. The DIN 18599 route vector uses the Demo picker and `compliant-two-zone` geometry alternative; its checks include route, canvas, picker and example receipts, zero faults, pane and locale. Additional imported mounted DIN 18599 cases cover PV evidence save/reopen/clear, thermal-bridge evidence save/clear, wind output and facade/daylight checks in both locales. The terminal-fault tests inject synthetic diagnostic text into the browser driver; they are not an execution of native cancellation.
+
+A bounded text review of the held browser-routes tree found no explicit empty-zone scenario or `cancelEvaluation` command. This is not a proof that ordinary mounted evaluation cannot reach the same reset owner indirectly. The failing s9BFsm probes specifically observed empty-zone and cancellation stalling at a binding-only reset frontier; their exact native successor must pass to establish that repair.
+
+A successful 4f browser run would be valid evidence for its listed mounted workflows on the 4f publication, and a passing newer native replay would separately evidence its exact native cases on newer bytes. These results cannot establish one coherent released browser cohort containing the reset fix, nor that the fixed bytes work on the mounted DIN route. That claim requires a new source-coherent publication and browser acceptance after the repair. The acceptance runner requires published Norm source digests to match the held build source before and after the browser stage; it is not an authority to splice a newer component into the 4f receipt. Existing supported action-cache reuse can only apply where normal inputs and policy authorize it; no shortcut for this changed component was established by this audit.
+
+No run, held source or process was modified.

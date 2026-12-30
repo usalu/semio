@@ -7,4 +7,4 @@ export interface ChangeSiloBulkDensity {
   newSiloBulkDensity: number;
 }
 
-export const parseChangeSiloBulkDensity: NormWireReader<ChangeSiloBulkDensity> = normWireObject<ChangeSiloBulkDensity>({ newSiloBulkDensity: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeSiloBulkDensity: NormWireReader<ChangeSiloBulkDensity> = normWireObject<ChangeSiloBulkDensity>({ newSiloBulkDensity: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

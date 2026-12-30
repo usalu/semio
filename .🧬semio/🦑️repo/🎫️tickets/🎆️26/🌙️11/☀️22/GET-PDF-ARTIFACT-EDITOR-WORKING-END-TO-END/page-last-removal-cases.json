@@ -1,0 +1,52 @@
+[
+  {
+    "name": "single route removes sole page",
+    "count": 1,
+    "picks": [
+      0
+    ],
+    "directAdmits": false,
+    "batchAdmits": false,
+    "directBefore": true
+  },
+  {
+    "name": "single route with two pages",
+    "count": 2,
+    "picks": [
+      0
+    ],
+    "directAdmits": true,
+    "batchAdmits": true,
+    "directBefore": true
+  },
+  {
+    "name": "batch all pages refused",
+    "count": 2,
+    "picks": [
+      0,
+      1
+    ],
+    "directAdmits": null,
+    "batchAdmits": false
+  },
+  {
+    "name": "batch duplicate selection normalized",
+    "count": 2,
+    "picks": [
+      0,
+      0
+    ],
+    "directAdmits": null,
+    "batchAdmits": true
+  },
+  {
+    "name": "batch mixed out of range refused",
+    "count": 2,
+    "picks": [
+      0,
+      2
+    ],
+    "directAdmits": null,
+    "batchAdmits": false
+  }
+]

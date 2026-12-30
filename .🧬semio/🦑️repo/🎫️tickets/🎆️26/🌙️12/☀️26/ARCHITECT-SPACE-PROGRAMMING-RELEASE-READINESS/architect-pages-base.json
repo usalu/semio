@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "command": "build",
+      "staticSite": "1",
+      "base": "./"
+    },
+    {
+      "command": "build",
+      "staticSite": null,
+      "base": "/"
+    },
+    {
+      "command": "serve",
+      "staticSite": "1",
+      "base": "/"
+    },
+    {
+      "command": "serve",
+      "staticSite": null,
+      "base": "/"
+    }
+  ],
+  "assetDirectory": "🧶️bundles",
+  "style": "rgb(17, 91, 143)"
+}

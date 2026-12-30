@@ -1,0 +1,13 @@
+{
+  "burstMs": 15000,
+  "deadlineMs": 75000,
+  "cases": [
+    { "id": "burst-and-duplicate", "events": [{"at":0,"generation":7,"prepare":0,"bytes":0},{"at":14999,"generation":7,"prepare":0,"bytes":0},{"at":15000,"generation":7,"prepare":0,"bytes":0}], "expected": ["progress:burst", "duplicate:burst", "duplicate:backoff"] },
+    { "id": "preparation-refresh", "events": [{"at":0,"generation":7,"prepare":0,"bytes":0},{"at":15000,"generation":7,"prepare":1,"bytes":0},{"at":29999,"generation":7,"prepare":1,"bytes":0},{"at":30000,"generation":7,"prepare":1,"bytes":0}], "expected": ["progress:burst", "progress:burst", "duplicate:burst", "duplicate:backoff"] },
+    { "id": "output-refresh", "events": [{"at":0,"generation":7,"prepare":0,"bytes":0},{"at":14999,"generation":7,"prepare":0,"bytes":65536},{"at":29999,"generation":7,"prepare":0,"bytes":65536}], "expected": ["progress:burst", "progress:burst", "duplicate:backoff"] },
+    { "id": "wrong-generation", "events": [{"at":0,"generation":7,"prepare":0,"bytes":0},{"at":100,"generation":8,"prepare":1,"bytes":0},{"at":15000,"generation":7,"prepare":0,"bytes":0}], "expected": ["progress:burst", "wrong-owner", "duplicate:backoff"] },
+    { "id": "regressions", "events": [{"at":0,"generation":7,"prepare":2,"bytes":10},{"at":1,"generation":7,"prepare":1,"bytes":11},{"at":2,"generation":7,"prepare":3,"bytes":9},{"at":15000,"generation":7,"prepare":2,"bytes":10}], "expected": ["progress:burst", "regression", "regression", "duplicate:backoff"] },
+    { "id": "cancellation", "events": [{"at":0,"generation":7,"prepare":0,"bytes":0},{"at":10,"generation":7,"prepare":1,"bytes":0,"cancel":true},{"at":20,"generation":7,"prepare":2,"bytes":0}], "expected": ["progress:burst", "cancelled", "terminal"] },
+    { "id": "absolute-deadline", "events": [{"at":0,"generation":7,"prepare":0,"bytes":0},{"at":14000,"generation":7,"prepare":1,"bytes":0},{"at":28000,"generation":7,"prepare":2,"bytes":0},{"at":42000,"generation":7,"prepare":3,"bytes":0},{"at":56000,"generation":7,"prepare":4,"bytes":0},{"at":70000,"generation":7,"prepare":5,"bytes":0},{"at":75000,"generation":7,"prepare":6,"bytes":0}], "expected": ["progress:burst", "progress:burst", "progress:burst", "progress:burst", "progress:burst", "progress:burst", "deadline"] }
+  ]
+}

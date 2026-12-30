@@ -28,10 +28,10 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for InsertConstructionStage 
 
 impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for InsertConstructionStage where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::remove_construction_stage::RemoveConstructionStage> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::insert_construction_stage::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::insert_construction_stage::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

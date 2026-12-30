@@ -23,7 +23,7 @@ pub struct VectorInputBuilder {
 
 /// 🆕️ An empty vector input reading `label`.
 pub fn vector_input(label: crate::Label) -> VectorInputBuilder {
-    let group = ContainerBuilder { base: NodeBase::stack(crate::Axis::Horizontal), role: crate::ContainerRole::Group, label, description: None, required: None, error: None, default_open: None, drop_overlay: None }.wrap(true).gap(crate::SpaceToken::Sm);
+    let group = ContainerBuilder { base: NodeBase::stack(crate::Axis::Horizontal), role: crate::ContainerRole::Group, label, description: None, required: None, error: None, default_open: None, drop_overlay: None }.wrap(true);
     VectorInputBuilder { group, unit: None, step: None, min: None, max: None, precision: None, commit: None, snaps: Vec::new(), display_factor: None, limits: None }
 }
 
@@ -162,9 +162,9 @@ pub struct ReferenceListBuilder {
 
 /// 🖇️ An empty reference list reading `label`.
 pub fn reference_list(label: crate::Label, labels: ReferenceListLabels) -> ReferenceListBuilder {
-    let chips = ContainerBuilder { base: NodeBase::stack(crate::Axis::Horizontal), role: crate::ContainerRole::Toolbar, label: label.clone(), description: None, required: None, error: None, default_open: None, drop_overlay: None }.wrap(true).gap(crate::SpaceToken::Xs);
-    let group = ContainerBuilder::new(crate::ContainerRole::Group, label).gap(crate::SpaceToken::Xs);
-    let actions = row().gap(crate::SpaceToken::Xs).wrap(true);
+    let chips = ContainerBuilder { base: NodeBase::stack(crate::Axis::Horizontal), role: crate::ContainerRole::Toolbar, label: label.clone(), description: None, required: None, error: None, default_open: None, drop_overlay: None }.wrap(true);
+    let group = ContainerBuilder::new(crate::ContainerRole::Group, label);
+    let actions = row().wrap(true);
     let use_selection = button(labels.use_selection).icon(crate::UiText::clipped("crosshair"));
     let actions = match use_selection.try_id("useSelection") {
         Ok(use_selection) => actions.try_child(use_selection).unwrap_or_else(|(actions, _)| actions),
@@ -280,7 +280,7 @@ pub struct ColorInputBuilder {
 
 /// 🫙️ An empty colour input reading `label`.
 pub fn color_input(label: crate::Label, labels: ColorInputLabels) -> ColorInputBuilder {
-    let group = ContainerBuilder { base: NodeBase::stack(crate::Axis::Horizontal), role: crate::ContainerRole::Group, label, description: None, required: None, error: None, default_open: None, drop_overlay: None }.wrap(true).gap(crate::SpaceToken::Sm);
+    let group = ContainerBuilder { base: NodeBase::stack(crate::Axis::Horizontal), role: crate::ContainerRole::Group, label, description: None, required: None, error: None, default_open: None, drop_overlay: None }.wrap(true);
     ColorInputBuilder { group, labels }
 }
 

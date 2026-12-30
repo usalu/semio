@@ -1,0 +1,15 @@
+{
+  "first": 11,
+  "second": 12,
+  "firstPosition": [
+    15,
+    20
+  ],
+  "secondPosition": [
+    30,
+    20
+  ],
+  "travel": 12,
+  "firstInterrupted": 1,
+  "secondReleased": 1
+}

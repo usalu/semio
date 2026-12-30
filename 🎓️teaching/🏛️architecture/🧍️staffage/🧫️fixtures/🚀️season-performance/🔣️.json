@@ -1,0 +1,173 @@
+{
+  "scaleDenominator": 50,
+  "chord": {
+    "chordM": 0.002,
+    "minSegments": 8,
+    "maxSegments": 32
+  },
+  "maps": {
+    "side": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "turned": [
+      0.8,
+      0.36,
+      0.48,
+      0.1,
+      -0.6,
+      0.48,
+      0.64,
+      -0.2
+    ]
+  },
+  "solids": [
+    {
+      "id": "twig",
+      "node": "root",
+      "material": "m",
+      "kind": "capsule",
+      "p0": [
+        0,
+        0,
+        0
+      ],
+      "p1": [
+        0.02,
+        0.4,
+        0.05
+      ],
+      "r0": 0.01,
+      "r1": 0.003
+    },
+    {
+      "id": "bud",
+      "node": "root",
+      "material": "m",
+      "kind": "ellipsoid",
+      "radii": [
+        0.02,
+        0.03,
+        0.015
+      ]
+    },
+    {
+      "id": "block",
+      "node": "root",
+      "material": "m",
+      "kind": "box",
+      "size": [
+        0.2,
+        0.1,
+        0.3
+      ]
+    },
+    {
+      "id": "ring",
+      "node": "root",
+      "material": "m",
+      "kind": "revolve",
+      "profile": [
+        [
+          0,
+          0.3
+        ],
+        [
+          0.05,
+          0.35
+        ],
+        [
+          0,
+          0.4
+        ],
+        [
+          -0.05,
+          0.35
+        ],
+        [
+          0,
+          0.3
+        ]
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "convex": {
+    "twig": true,
+    "bud": true,
+    "block": true,
+    "ring": false
+  },
+  "areaRelative": 1e-09,
+  "growth": {
+    "asset": "lavender-bush",
+    "stages": 3,
+    "progress": [
+      0.25,
+      0.75
+    ]
+  },
+  "paint": {
+    "asset": "lavender-bush",
+    "stage": "winter-rest",
+    "progress": [
+      0.25,
+      0.75
+    ]
+  },
+  "axonometric": {
+    "plants": [
+      { "asset": "norway-maple", "stage": "dormant" },
+      { "asset": "small-leaved-lime", "stage": "flowering" },
+      { "asset": "weeping-willow", "stage": "full-leaf" }
+    ],
+    "cpuSeconds": 12,
+    "stopAfterSteps": 3
+  },
+  "paperDeviation": {
+    "limitMm": 0.02,
+    "referenceMm": 0.003,
+    "fineSegments": 384,
+    "turns": [
+      { "axis": [1, 0, 0], "deg": 0 },
+      { "axis": [1, 0, 0], "deg": 37 },
+      { "axis": [0.6, 0, 0.8], "deg": 90 }
+    ],
+    "solids": [
+      { "id": "leaf-blade", "node": "root", "material": "m", "kind": "ellipsoid", "radii": [0.03, 0.001, 0.006], "triangles": 48 },
+      { "id": "leaf-cluster", "node": "root", "material": "m", "kind": "ellipsoid", "radii": [0.02, 0.012, 0.02], "triangles": 120 },
+      { "id": "needle-tuft", "node": "root", "material": "m", "kind": "ellipsoid", "radii": [0.004, 0.015, 0.004], "triangles": 48 },
+      { "id": "crown", "node": "root", "material": "m", "kind": "ellipsoid", "radii": [1.4, 1.1, 1.3], "triangles": 12000 },
+      { "id": "flattened-fruit", "node": "root", "material": "m", "kind": "ellipsoid", "radii": [0.1, 0.1, 0.1], "transform": { "scale": [1, 0.3, 2] }, "triangles": 2200 },
+      { "id": "trunk", "node": "root", "material": "m", "kind": "capsule", "p0": [0, 0, 0], "p1": [0.1, 2, 0], "r0": 0.2, "r1": 0.12, "triangles": 3000 },
+      { "id": "shoot", "node": "root", "material": "m", "kind": "capsule", "p0": [0, 0, 0], "p1": [0.02, 0.4, 0.05], "r0": 0.004, "r1": 0.002, "triangles": 170 },
+      { "id": "pot-ring", "node": "root", "material": "m", "kind": "revolve", "profile": [[0, 0.3], [0.05, 0.35], [0, 0.4], [-0.05, 0.35], [0, 0.3]], "axis": [0, 1, 0], "origin": [0, 0, 0], "triangles": 600 },
+      { "id": "planter", "node": "root", "material": "m", "kind": "box", "size": [0.4, 0.2, 0.3], "cornerRadius": 0.05, "triangles": 1000 },
+      { "id": "waist", "node": "root", "material": "m", "kind": "loft", "sections": [{ "at": [0, 0, 0], "rx": 0.3, "ry": 0.1 }, { "at": [0, 0.5, 0], "rx": 0.15, "ry": 0.05 }, { "at": [0, 1, 0], "rx": 0.25, "ry": 0.25, "exponent": 4 }], "capStart": true, "capEnd": true, "triangles": 2000 }
+    ],
+    "plants": [
+      { "asset": "weeping-willow", "stage": "full-leaf", "triangles": 720000 },
+      { "asset": "weeping-willow", "stage": "leaf-out", "triangles": 950000 },
+      { "asset": "sycamore-maple", "stage": "full-leaf", "triangles": 390000 }
+    ]
+  },
+  "cpuSeconds": {
+    "first": 20,
+    "change": 8
+  }
+}

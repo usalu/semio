@@ -1,0 +1,14 @@
+import {expect,test} from 'bun:test';
+import {readFile,writeFile} from 'node:fs/promises';
+import {resolve,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {chromium} from 'playwright';
+import {hollowHeightFixture} from './ifc-hollow-height-fixture.ts';
+const directory=process.env.IFC_POC_TEST_DIR;if(!directory)throw Error('Set IFC_POC_TEST_DIR');
+const host=resolve('🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts');
+const {serveStaticSite,closeStaticSite}=await import(pathToFileURL(host).href);
+test('hollow column height updates while its bore, neighbor and source history remain intact',async()=>{const input=Buffer.from(await hollowHeightFixture()),{server,origin}=await serveStaticSite(resolve(directory)),browser=await chromium.launch();
+ try{const page=await browser.newPage({acceptDownloads:true});const save=async()=>{const [f]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);return readFile(await f.path());};await page.goto(origin);await page.locator('#language').selectOption('en');await page.locator('#editor').waitFor({state:'visible'});await page.locator('#file').setInputFiles({name:'hollow.ifc',mimeType:'application/x-ifc',buffer:input});await page.locator('#entity option[value="21"]').waitFor({state:'attached'});await page.locator('#entity').selectOption('21');await page.locator('#inspect-geometry').click();const depth=page.locator('#extrusion-depth');await depth.waitFor({state:'visible',timeout:3000});expect(await depth.inputValue()).toBe('3');expect(await page.locator('#round-radius-field').isHidden()).toBe(true);
+ await depth.fill('3.0');await page.locator('#extrusion-apply').click();await page.waitForFunction(()=>(document.querySelector('#extrusion-depth') as HTMLInputElement).value==='3');expect(await save()).toEqual(input);expect(await page.locator('#undo').isDisabled()).toBe(true);
+ await depth.fill('4');await page.locator('#extrusion-apply').click();await page.waitForFunction(()=>!(document.querySelector('#undo') as HTMLButtonElement).disabled);const edited=await save();expect(edited.toString()).toBe(input.toString().replace('#18=IFCEXTRUDEDAREASOLID(#17,$,#3,3.);','#18=IFCEXTRUDEDAREASOLID(#17,$,#3,4.);'));await writeFile(join(import.meta.dirname,'🗑️generated/ifc-hollow-height-export.ifc'),edited);await page.locator('#undo').click();expect(await save()).toEqual(input);await page.locator('#redo').click();expect(await save()).toEqual(edited);
+ }finally{await browser.close();await closeStaticSite(server);}},60000);

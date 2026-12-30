@@ -16,6 +16,7 @@ extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_s_artifact_energy_model_mut_air_loop as air_loop_mutations;
+pub use air_loop_mutations::configure_air_system::ConfigureAirSystem;
 extern crate semio_s_artifact_energy_model_mut_air_loop_nodes as air_loop_nodes_mutations;
 extern crate semio_s_artifact_energy_model_mut_battery as battery_mutations;
 extern crate semio_s_artifact_energy_model_mut_boundary as boundary_mutations;
@@ -42,6 +43,8 @@ extern crate semio_s_artifact_energy_model_mut_load_center as load_center_mutati
 extern crate semio_s_artifact_energy_model_mut_material as material_mutations;
 extern crate semio_s_artifact_energy_model_mut_model as model_mutations;
 extern crate semio_s_artifact_energy_model_mut_model_weather as model_weather_mutations;
+pub use model_weather_mutations::SetPortableWeather;
+pub use surface_mutations::{CompoundApertureVertices, ReplaceSurfaceWithApertures};
 extern crate semio_s_artifact_energy_model_mut_model_simulation as model_simulation_mutations;
 extern crate semio_s_artifact_energy_model_mut_outdoor_air as outdoor_air_mutations;
 extern crate semio_s_artifact_energy_model_mut_people_gain as people_gain_mutations;
@@ -284,6 +287,7 @@ pub enum EnergyModelMutation {
     ChangeAirLoopDesignSupplyAirFlow(crate::air_loop_nodes_mutations::ChangeAirLoopDesignSupplyAirFlow),
     AddAirLoopTerminalZone(crate::air_loop_mutations::AddAirLoopTerminalZone),
     RemoveAirLoopTerminalZone(crate::air_loop_mutations::RemoveAirLoopTerminalZone),
+    ConfigureAirSystem(crate::air_loop_mutations::configure_air_system::ConfigureAirSystem),
     CreatePlantLoop(crate::plant_loop_mutations::CreatePlantLoop),
     DeletePlantLoop(crate::plant_loop_mutations::DeletePlantLoop),
     RenamePlantLoop(crate::plant_loop_mutations::RenamePlantLoop),
@@ -406,6 +410,8 @@ pub enum EnergyModelMutation {
     DeleteGlazingMaterial(crate::window_layer_mutations::DeleteGlazingMaterial),
     CreateGasMaterial(crate::window_layer_gas_mutations::CreateGasMaterial),
     DeleteGasMaterial(crate::window_layer_gas_mutations::DeleteGasMaterial),
+    SetPortableWeather(crate::model_weather_mutations::SetPortableWeather),
+    ReplaceSurfaceWithApertures(crate::surface_mutations::ReplaceSurfaceWithApertures),
 }
 
 

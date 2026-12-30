@@ -1,0 +1,26 @@
+[
+  [
+    ".nojekyll",
+    false
+  ],
+  [
+    "CNAME",
+    false
+  ],
+  [
+    "index.html",
+    true
+  ],
+  [
+    "offline-register.js",
+    true
+  ],
+  [
+    "🧶️bundles/chunks/CNAME.js",
+    true
+  ],
+  [
+    "🧶️bundles/assets/app.wasm",
+    true
+  ]
+]

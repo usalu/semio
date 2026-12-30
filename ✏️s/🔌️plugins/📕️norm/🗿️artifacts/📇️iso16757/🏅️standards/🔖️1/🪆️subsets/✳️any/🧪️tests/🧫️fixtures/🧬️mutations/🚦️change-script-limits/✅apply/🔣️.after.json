@@ -1,17 +1,17 @@
 {
   "catalogue": {
-    "id": "cat.fixture",
+    "id": "cat.mfg-demo",
     "metadata": {
       "names": {
         "preferred": {
           "locale": "en",
-          "text": "Fixture Radiator Catalogue"
+          "text": "Demo HVAC catalogue"
         },
-        "shortName": "Fixture",
+        "shortName": "Demo",
         "alternatives": [
           {
             "locale": "de",
-            "text": "Musterkatalog Heizkörper"
+            "text": "Demo TGA-Katalog"
           }
         ]
       },
@@ -24,97 +24,184 @@
       "editionProfile": "FullPublished"
     },
     "manufacturer": {
-      "id": "mfg.fixture",
+      "id": "mfg-demo",
       "names": {
         "preferred": {
           "locale": "en",
-          "text": "Fixture Heating Works"
+          "text": "Demo Manufacturer"
         },
         "shortName": null,
-        "alternatives": []
+        "alternatives": [
+          {
+            "locale": "de",
+            "text": "Demo Hersteller"
+          }
+        ]
       }
     },
     "dictionary": {
-      "id": "bsdd.fixture",
-      "version": "2026-01"
+      "id": "hvac-dict",
+      "version": "2025-01"
     },
     "productGroups": [
       {
-        "id": "group.radiators",
+        "id": "group-valves",
         "names": {
           "preferred": {
             "locale": "en",
-            "text": "Radiators"
+            "text": "Valves"
           },
           "shortName": null,
-          "alternatives": []
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Ventile"
+            }
+          ]
         },
-        "dictionarySubjectId": "subject.radiator"
+        "dictionarySubjectId": "subject-valve"
       }
     ],
     "productClasses": [
       {
-        "id": "class.panel-radiator",
-        "groupId": "group.radiators",
+        "id": "class-valve",
+        "groupId": "group-valves",
         "parentId": null,
         "names": {
           "preferred": {
             "locale": "en",
-            "text": "Panel radiator"
+            "text": "Control valve"
           },
           "shortName": null,
-          "alternatives": []
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Regelventil"
+            }
+          ]
         },
         "requiredPropertyIds": [
-          "prop.height"
+          "prop-dn"
         ],
         "optionalPropertyIds": []
       }
     ],
     "productSeries": [
       {
-        "id": "series-pr",
-        "classId": "class.panel-radiator",
+        "id": "series-cv",
+        "classId": "class-valve",
         "names": {
           "preferred": {
             "locale": "en",
-            "text": "PR series"
+            "text": "CV series"
           },
           "shortName": null,
-          "alternatives": []
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "CV-Serie"
+            }
+          ]
         },
         "sharedPropertyValues": {},
-        "geometryId": null
+        "geometryId": "geom-valve-50"
       }
     ],
     "products": [
       {
-        "id": "product.pr600",
-        "seriesId": "series-pr",
+        "id": "product-cv",
+        "seriesId": "series-cv",
         "names": {
           "preferred": {
             "locale": "en",
-            "text": "PR-600"
+            "text": "CV-50"
           },
           "shortName": null,
-          "alternatives": []
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "CV-50"
+            }
+          ]
         },
-        "parameterDomains": [],
-        "variants": [],
-        "staticProperties": []
+        "parameterDomains": [
+          {
+            "parameterId": "dn",
+            "allowedValues": [
+              {
+                "kind": "decimal",
+                "value": 50.0
+              }
+            ],
+            "defaultValue": {
+              "kind": "decimal",
+              "value": 50.0
+            }
+          }
+        ],
+        "variants": [
+          {
+            "id": "variant-50",
+            "parameterValues": {
+              "dn": {
+                "kind": "decimal",
+                "value": 50.0
+              }
+            },
+            "propertyValues": [
+              {
+                "definitionId": "prop-dn",
+                "value": {
+                  "kind": "decimal",
+                  "value": 50.0
+                },
+                "functionId": null
+              },
+              {
+                "definitionId": "prop-width",
+                "value": {
+                  "kind": "decimal",
+                  "value": 150.0
+                },
+                "functionId": null
+              }
+            ],
+            "articleNumber": "CV-50",
+            "geometryId": "geom-valve-50",
+            "type5": null
+          }
+        ],
+        "staticProperties": [],
+        "type5": null
       }
     ],
-    "productIndexes": [],
+    "productIndexes": [
+      {
+        "id": "index-cv50",
+        "productId": "product-cv",
+        "variantId": "variant-50",
+        "searchTags": [
+          "CV-50",
+          "product-cv",
+          "dn50"
+        ]
+      }
+    ],
     "propertyDefinitions": [
       {
-        "id": "prop.height",
+        "id": "prop-dn",
         "names": {
           "preferred": {
             "locale": "en",
-            "text": "Height"
+            "text": "Nominal diameter"
           },
           "shortName": null,
-          "alternatives": []
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Nennweite"
+            }
+          ]
         },
         "dataType": "decimal",
         "unit": {
@@ -132,7 +219,40 @@
           "max": 1
         },
         "kind": "Static",
-        "dictionaryPropertyId": "prop.height"
+        "dictionaryPropertyId": "prop-dn"
+      },
+      {
+        "id": "prop-width",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "Width"
+          },
+          "shortName": null,
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Breite"
+            }
+          ]
+        },
+        "dataType": "decimal",
+        "unit": {
+          "symbol": "mm",
+          "dimension": {
+            "length": 1,
+            "mass": 0,
+            "time": 0,
+            "temperature": 0
+          },
+          "siFactor": 0.001
+        },
+        "cardinality": {
+          "min": 1,
+          "max": 1
+        },
+        "kind": "Static",
+        "dictionaryPropertyId": "prop-width"
       }
     ],
     "accessories": {},
@@ -144,35 +264,180 @@
   },
   "dictionary": {
     "reference": {
-      "id": "bsdd.fixture",
-      "version": "2026-01"
+      "id": "hvac-dict",
+      "version": "2025-01"
     },
     "subjects": [
       {
-        "id": "subject.radiator",
+        "id": "subject-valve",
         "kind": "ProductClass",
         "names": {
           "preferred": {
             "locale": "en",
-            "text": "Radiator"
+            "text": "Control valve"
           },
-          "shortName": null,
-          "alternatives": []
+          "shortName": "Valve",
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Regelventil"
+            },
+            {
+              "locale": "fr",
+              "text": "Vanne de régulation"
+            }
+          ]
         },
         "definition": {
           "locale": "en",
-          "text": "Space heating emitter"
+          "text": "Flow control valve"
         },
         "parentId": null
       }
     ],
     "relationships": [],
-    "properties": [],
-    "controlledLists": [],
+    "properties": [
+      {
+        "id": "prop-dn",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "Nominal diameter"
+          },
+          "shortName": null,
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Nennweite"
+            }
+          ]
+        },
+        "kind": "Static",
+        "dataType": "decimal",
+        "unit": {
+          "symbol": "mm",
+          "dimension": {
+            "length": 1,
+            "mass": 0,
+            "time": 0,
+            "temperature": 0
+          },
+          "siFactor": 0.001
+        },
+        "applicableSubjectIds": [
+          "subject-valve"
+        ],
+        "valueConstraints": [
+          {
+            "min": 15.0,
+            "max": 300.0,
+            "allowedValues": []
+          }
+        ]
+      },
+      {
+        "id": "prop-width",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "Width"
+          },
+          "shortName": null,
+          "alternatives": [
+            {
+              "locale": "de",
+              "text": "Breite"
+            }
+          ]
+        },
+        "kind": "Static",
+        "dataType": "decimal",
+        "unit": {
+          "symbol": "mm",
+          "dimension": {
+            "length": 1,
+            "mass": 0,
+            "time": 0,
+            "temperature": 0
+          },
+          "siFactor": 0.001
+        },
+        "applicableSubjectIds": [
+          "subject-valve"
+        ],
+        "valueConstraints": []
+      }
+    ],
+    "controlledLists": [
+      {
+        "id": "dn-list",
+        "values": [
+          "50",
+          "80",
+          "100"
+        ],
+        "contextSubjectIds": [
+          "subject-valve"
+        ]
+      }
+    ],
     "metaSubjects": []
   },
   "geometry": {
-    "objects": {},
+    "objects": {
+      "geom-valve-50": {
+        "id": "geom-valve-50",
+        "shape": {
+          "node": "primitive",
+          "kind": "box",
+          "parameters": {
+            "depth": 0.1,
+            "height": 0.2,
+            "width": 0.15
+          }
+        },
+        "symbolic": null,
+        "spaces": [
+          {
+            "id": "installation",
+            "kind": "Installation",
+            "bounds": {
+              "min": [
+                -0.05,
+                -0.05,
+                -0.05
+              ],
+              "max": [
+                0.2,
+                0.25,
+                0.15
+              ]
+            }
+          }
+        ],
+        "surfaces": [],
+        "ports": [
+          {
+            "id": "port-in",
+            "medium": "water",
+            "position": [
+              0.0,
+              0.1,
+              0.05
+            ],
+            "direction": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "portType": "inlet"
+          }
+        ],
+        "parameterBindings": {
+          "width": "prop-width"
+        }
+      }
+    },
     "primitiveRegistry": [
       {
         "id": "box",
@@ -181,51 +446,52 @@
           "height",
           "depth"
         ]
+      },
+      {
+        "id": "cylinder",
+        "parameters": [
+          "radius",
+          "height"
+        ]
+      },
+      {
+        "id": "sphere",
+        "parameters": [
+          "radius"
+        ]
       }
     ]
   },
   "selection": {
-    "classId": "class.panel-radiator",
+    "classId": "class-valve",
     "constraints": [
       {
-        "id": "constraint-prop.height-0",
-        "propertyId": "prop.height",
+        "id": "constraint-dn",
+        "propertyId": "prop-dn",
         "operator": "Equal",
         "value": {
           "kind": "decimal",
-          "value": 600.0
-        }
-      },
-      {
-        "id": "constraint-prop.length-1",
-        "propertyId": "prop.length",
-        "operator": "GreaterThan",
-        "value": {
-          "kind": "decimal",
-          "value": 1000.0
+          "value": 50.0
         }
       }
     ],
-    "seriesId": "series-pr"
+    "seriesId": "series-cv"
   },
   "partNumberRule": {
-    "kind": "literal",
-    "value": "PR-600"
+    "kind": "script",
+    "functionId": "partno",
+    "source": "dn * 10 + 50"
   },
   "partNumberInputs": {
-    "height": {
+    "dn": {
       "kind": "decimal",
-      "value": 600.0
-    },
-    "length": {
-      "kind": "decimal",
-      "value": 1200.0
+      "value": 50.0
     }
   },
   "scriptLimits": {
-    "maxSteps": 20000,
-    "maxRecursion": 128,
-    "timeoutMs": 250
+    "maxSteps": 10000,
+    "maxRecursion": 1200,
+    "timeoutMs": 50
   },
-  "exchangeProcess": "ProvideCatalogue"
+  "exchangeProcess": "DetermineProduct"
 }

@@ -1,7 +1,7 @@
 /** 🎛️ TiledMapHost action bar: the visible buttons that finish, step back, cancel, delete and split without a keyboard or a double click. */
 import type { ReactNode } from "../../⚛️react-port/🟦️.ts";
 import { SharedBorderRow, useLabel } from "@semio-tech/ui-react";
-import { MAP_CHIP_CONTRAST_CLASS } from "../🫵️map-input/🟦️.ts";
+import { mapChipScrollV1 } from "../🫵️map-input/🟦️.ts";
 
 export type MapActionId = "finishDraft" | "undoVertex" | "cancelDraft" | "deleteVertex" | "splitRoute";
 /** 🕹️ `run` learns whether the keyboard activated the button, so focus can return to the map. */
@@ -11,7 +11,7 @@ export type MapAction = { readonly id: MapActionId; readonly disabled?: boolean;
 export function MapOverlayColumn({ side, children }: { side: "start" | "end"; children: ReactNode }) {
   const edge = side === "start" ? "left-0 items-start" : "right-0 items-end";
   return (
-    <div data-map-column={side} className={`pointer-events-none absolute top-[max(var(--window-chrome-top-start,0px),var(--window-chrome-top-end,0px))] bottom-[max(var(--window-chrome-bottom-start,0px),var(--window-chrome-bottom-end,0px))] z-20 flex min-h-0 w-1/2 flex-col ${edge}`}>
+    <div data-map-column={side} className={`pointer-events-none absolute top-[max(var(--window-chrome-top-start,0px),var(--window-chrome-top-end,0px))] bottom-[max(var(--window-chrome-bottom-start,0px),var(--window-chrome-bottom-end,0px))] z-20 flex min-h-0 w-1/2 flex-col overflow-y-auto overscroll-contain ${edge}`}>
       {children}
     </div>
   );
@@ -31,7 +31,7 @@ export function MapActionBar({ actions, coarse }: { actions: readonly MapAction[
   const label = useLabel("ui.map.draftActions");
   if (actions.length === 0) return null;
   return (
-    <SharedBorderRow overlay="menu" wrap data-map-actions="" data-map-coarse={coarse ? "" : undefined} role="group" aria-label={label} className={`pointer-events-auto min-h-0 max-h-full max-w-full overflow-y-auto overscroll-contain text-xs ${MAP_CHIP_CONTRAST_CLASS} ${coarse ? "[&_button]:min-h-[44px] [&_button]:min-w-[44px]" : ""}`}>
+    <SharedBorderRow overlay="menu" wrap scrollable={mapChipScrollV1({ "data-map-actions": "", "data-map-coarse": coarse ? "" : undefined }, coarse ? "min-h-11 [&_button]:min-h-[44px] [&_button]:min-w-[44px]" : "min-h-6 pointer-coarse:min-h-11")} role="group" aria-label={label} className="text-xs">
       {actions.map((action) => <ActionButton key={action.id} action={action} />)}
     </SharedBorderRow>
   );

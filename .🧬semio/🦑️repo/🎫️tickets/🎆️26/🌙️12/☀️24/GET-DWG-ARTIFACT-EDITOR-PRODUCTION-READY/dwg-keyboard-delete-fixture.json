@@ -1,0 +1,69 @@
+{
+  "entities": [
+    {
+      "id": "target",
+      "type": "LINE",
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        20,
+        0
+      ]
+    },
+    {
+      "id": "survivor",
+      "type": "LINE",
+      "start": [
+        0,
+        20
+      ],
+      "end": [
+        20,
+        20
+      ]
+    }
+  ],
+  "expected": {
+    "selected": [
+      "target"
+    ],
+    "initial": [
+      "survivor",
+      "target"
+    ],
+    "cancel": [
+      "survivor",
+      "target"
+    ],
+    "deleted": [
+      "survivor"
+    ],
+    "undo": [
+      "survivor",
+      "target"
+    ],
+    "redo": [
+      "survivor"
+    ]
+  },
+  "locales": [
+    {
+      "locale": "en-US",
+      "window": "Drawing",
+      "select": "Select",
+      "properties": "Properties",
+      "selected": "Selected objects: 1",
+      "empty": "Select objects on the canvas."
+    },
+    {
+      "locale": "de-DE",
+      "window": "Zeichnung",
+      "select": "Auswählen",
+      "properties": "Eigenschaften",
+      "selected": "Ausgewählte Objekte: 1",
+      "empty": "Objekte auf der Zeichenfläche auswählen."
+    }
+  ]
+}

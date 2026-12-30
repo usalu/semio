@@ -1,0 +1,7 @@
+{
+  "lockAvailableDuringCapacity": true,
+  "peerPromotion": "promoted",
+  "servedAfterPeer": "served",
+  "duplicateCaptures": 0,
+  "cancellationReleasesLock": true
+}

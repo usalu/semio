@@ -66,13 +66,13 @@ async fn python_oracle_agrees_with_the_catalogue() {
     let extra = [
         ("E12.09", de_case("x1").with_n("width", 1.0).with_n("height", 1.0).with_n("distance", 1.0)),
         ("E12.09", de_case("x2").with_n("width", 3.0).with_n("height", 2.0).with_n("distance", 4.0)),
-        ("E12.06", de_case("x3").with_n("theta_g_c", 841.8).with_n("theta_m_c", 500.0)),
+        ("E12.06", de_case("x3").with_n("theta_g_c", 841.8).with_n("theta_m_c", 500.0).with_n("alpha_c", 25.0).with_n("eps_m", 0.8)),
         ("E13.10", de_case("x4").with_n("v", 0.4).with_n("n_years", 100.0)),
         ("E16.01", de_case("x5").with_n("duration_days", 2.0)),
-        ("E14.12", Case::new("x6", AnnexChoice::En).with_n("h", 80.0).with_n("b", 25.0).with_n("terrain", 2.0).with_n("v_b", 27.0).with_n("delta", 0.08)),
+        ("E14.12", Case::new("x6", AnnexChoice::En).with_n("h", 80.0).with_n("b", 25.0).with_n("terrain", 2.0).with_n("v_b", 27.0).with_n("delta", 0.08).with_n("n_1", 0.575)),
         ("E4.03", Case::new("x7", AnnexChoice::En).with_n("gamma", 7000.0).with_n("phi", 35.0).with_n("dc", 8.0).with_n("z", 15.0)),
-        ("E12.02", Case::new("x8", AnnexChoice::En).with_n("a_f", 50.0).with_n("a_t", 184.84).with_n("a_v", 20.0).with_n("h_eq", 2.0).with_n("b", 1160.0).with_n("q_fd_mj", 80.0)),
-        ("E14.05", Case::new("x9", AnnexChoice::En).with_n("z", 45.0).with_n("terrain", 4.0).with_n("v_b", 30.0).with_n("rho", 1.2)),
+        ("E12.02", Case::new("x8", AnnexChoice::En).with_n("a_f", 50.0).with_n("a_t", 184.84).with_n("a_v", 20.0).with_n("h_eq", 2.0).with_n("b", 1160.0).with_n("q_fd_mj", 80.0).with_n("t_lim_min", 20.0)),
+        ("E14.05", Case::new("x9", AnnexChoice::En).with_n("z", 45.0).with_n("terrain", 4.0).with_n("v_b", 30.0).with_n("rho", 1.2).with_n("c_o", 1.0)),
     ];
     for (entry, case) in extra { cases.push((entry.to_string(), case)); }
     let stdin: String = cases.iter().map(|(e, c)| encode(e, c) + "\n").collect();

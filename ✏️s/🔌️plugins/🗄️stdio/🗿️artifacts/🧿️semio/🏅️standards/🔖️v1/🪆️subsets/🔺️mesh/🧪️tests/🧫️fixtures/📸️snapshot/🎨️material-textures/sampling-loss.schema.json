@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "input",
+    "currentOutput"
+  ],
+  "properties": {
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wrapS",
+        "wrapT",
+        "texCoord"
+      ],
+      "properties": {
+        "wrapS": {
+          "type": "integer"
+        },
+        "wrapT": {
+          "type": "integer"
+        },
+        "texCoord": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "currentOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sampler",
+        "texCoord"
+      ],
+      "properties": {
+        "sampler": {
+          "type": "null"
+        },
+        "texCoord": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

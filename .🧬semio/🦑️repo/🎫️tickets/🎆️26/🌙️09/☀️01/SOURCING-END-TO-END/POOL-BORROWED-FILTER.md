@@ -1,0 +1,5 @@
+# Pool borrowed prefilter
+
+The active scene domain reexports stock_of and object_from_extra from editor/presence; stock_of maps every snapshot stock_extra row through object_from_extra. Search now performs module, typology prefix, minimum/available and curated tests on the original rows before reconstructing surviving kinds. Text search and range verdicts remain in their original order after reconstruction. Pool total uses stock_extra.len(), the exact source of stock_of, avoiding a second full reconstruction.
+
+The new neutral five-row fixture and registered public Rust law cover combined and individual cheap filters and stable order; the independent SQLite oracle passed all four cases. For the combined fixture, old Pool performed 10 row reconstructions (five for search and five for count); the new path reconstructs one, saving nine. This is a count derived from the paths and fixture, not a measured runtime benchmark. The Rust law is authored but was not compiled or run while native is active; text/range behavior still needs native verification.

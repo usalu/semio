@@ -154,12 +154,12 @@
       "de": "Ein anderer Sammler hält {lock}; nichts wurde entfernt."
     },
     "gc.summary.plan": {
-      "en": "Would remove {entries} of {total} entries ({bytes}): {stale} stale, {age} idle too long, {budget} over the bound, {dangling} dangling, plus {blobs} unreferenced blobs ({freed}); {remaining} entries ({left}) would remain.",
-      "de": "Würde {entries} von {total} Einträgen entfernen ({bytes}): {stale} veraltet, {age} zu lange ungenutzt, {budget} über der Grenze, {dangling} verwaist, dazu {blobs} unreferenzierte Blobs ({freed}); {remaining} Einträge ({left}) blieben."
+      "en": "Would remove {entries} of {total} entries ({bytes}): {stale} stale, {age} idle too long, {budget} over the bound, {dangling} dangling, {ended} pieces of ended output, plus {blobs} unreferenced blobs ({freed}); {remaining} entries ({left}) would remain.",
+      "de": "Würde {entries} von {total} Einträgen entfernen ({bytes}): {stale} veraltet, {age} zu lange ungenutzt, {budget} über der Grenze, {dangling} verwaist, {ended} Stücke beendeter Ausgabe, dazu {blobs} unreferenzierte Blobs ({freed}); {remaining} Einträge ({left}) blieben."
     },
     "gc.summary.apply": {
-      "en": "Removed {entries} of {total} entries ({bytes}): {stale} stale, {age} idle too long, {budget} over the bound, {dangling} dangling, plus {blobs} unreferenced blobs ({freed}); {remaining} entries ({left}) remain.",
-      "de": "{entries} von {total} Einträgen entfernt ({bytes}): {stale} veraltet, {age} zu lange ungenutzt, {budget} über der Grenze, {dangling} verwaist, dazu {blobs} unreferenzierte Blobs ({freed}); {remaining} Einträge ({left}) bleiben."
+      "en": "Removed {entries} of {total} entries ({bytes}): {stale} stale, {age} idle too long, {budget} over the bound, {dangling} dangling, {ended} pieces of ended output, plus {blobs} unreferenced blobs ({freed}); {remaining} entries ({left}) remain.",
+      "de": "{entries} von {total} Einträgen entfernt ({bytes}): {stale} veraltet, {age} zu lange ungenutzt, {budget} über der Grenze, {dangling} verwaist, {ended} Stücke beendeter Ausgabe, dazu {blobs} unreferenzierte Blobs ({freed}); {remaining} Einträge ({left}) bleiben."
     },
     "gc.deferred": {
       "en": "A server is running here: it holds the claims, so stale entries were left to its own collector.",

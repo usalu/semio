@@ -1,0 +1,5 @@
+# Wasip2 interaction diagnostics
+
+The full captured compiler output in 20261227T100910635Z-5849-g3vsv0 reports exactly one compiler diagnostic: E0599 in semio-plugin-instance-jobs for InteractionView::peers_selecting_matching. The other occurrences repeat or wrap it. The unit failed and downstream compilation is incomplete; absence of further reported errors is not proof of a complete build (20261227T104435621Z-41934-m5ysrm).
+
+InteractionView in plugin/📜️declaration/👁️view/🔍️lane-views/🦀️.rs exposes peers_selecting and peers_hovering unconditionally in its implementation, with no host/wasip2 conditional around either method (20261227T104455342Z-42635-lqawbr). The failed immutable source cut 6ac0eeac733c uses the nonexistent peers_selecting_matching; the current live jobs source instead directly filters interaction.peers and calls peers_hovering (20261227T104536887Z-44751-y8f3a6). This read-only audit did not establish compile or behavioral validity of the live change. No source was edited and no build was started.

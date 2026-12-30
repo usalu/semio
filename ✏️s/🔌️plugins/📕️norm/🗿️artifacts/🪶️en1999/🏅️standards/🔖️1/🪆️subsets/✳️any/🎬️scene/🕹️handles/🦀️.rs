@@ -9,7 +9,7 @@ pub mod gauges;
 
 const LIP_MARK: &str = ":edge-";
 use super::checks;
-use super::layout::{Layout, Placement};
+use super::layout::{laid_out, Layout, Placement, MIN_LENGTH};
 use super::model::{AluminiumSection, En1999Snapshot, PlateElement};
 use super::scene::*;
 use super::scene::projection_kit::handle_kit::{choice_handle, grid, handle, HandleSpec as Spec, identity_binding as binding, round};
@@ -186,17 +186,17 @@ fn run_anchor(d: &En1999Snapshot, member: &super::model::AluminiumMember, sectio
 fn weld_run_handles(d: &En1999Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
     let Some(run) = d.weld_runs.iter().find(|r| r.id == id) else { return Vec::new() };
     let Some(member) = d.members.iter().find(|m| m.id == run.member_id) else { return Vec::new() };
-    let (Some(pose), Some(section)) = (layout.member(&member.id), d.sections.iter().find(|s| s.id == member.section_id)) else { return Vec::new() };
+    let (Some(pose), Some(section)) = (layout.host(&member.id), d.sections.iter().find(|s| s.id == member.section_id)) else { return Vec::new() };
     let Some((y, z, web)) = run_anchor(d, member, section, run, run.offset) else { return Vec::new() };
     let entity = entity_ref(EntityKind::Fastener, id, "weldRuns");
     let f = &pose.frame;
     let point = |x: f64, y: f64, z: f64| along(&along(&along(&f.origin, &f.x, x), &f.y, y), &f.z, z);
     let path = |leaf: &str| format!("weldRuns[id={id}].{leaf}");
     let named = |en: &str, de: &str| loc(&format!("{en} of {id}"), &format!("{de} von {id}"));
-    let mut out = vec![handle(Spec { entity: &entity, tag: "start", kind: HandleKind::ScalarAlong { axis: f.x.clone() }, anchor: point(run.start, y, z), grip: GripStyle::Arrow, writes: vec![binding(path("start"), "m", round(0.005))], snap: grid(0.01), limits: (0.0, member.length), name: named("Weld start", "Nahtanfang") })];
-    if run.direction != semio_s_artifact_norm_en1999_model::WeldDirection::Transverse {
+    let mut out = vec![handle(Spec { entity: &entity, tag: "start", kind: HandleKind::ScalarAlong { axis: f.x.clone() }, anchor: point(run.start, y, z), grip: GripStyle::Arrow, writes: vec![binding(path("start"), "m", round(0.005))], snap: grid(0.01), limits: (0.0, pose.length), name: named("Weld start", "Nahtanfang") })];
+    if run.direction != semio_s_artifact_norm_en1999_model::WeldDirection::Transverse && run.start < pose.length {
         let length = FieldBinding { path: path("length"), map: Affine { base: -run.start, k: 1.0 }, unit: "m".into(), quantise: round(0.005) };
-        out.push(handle(Spec { entity: &entity, tag: "length", kind: HandleKind::ScalarAlong { axis: f.x.clone() }, anchor: point((run.start + run.length).min(member.length), y, z), grip: GripStyle::Arrow, writes: vec![length], snap: grid(0.01), limits: (run.start, member.length), name: named("Weld length", "Nahtlänge") }));
+        out.push(handle(Spec { entity: &entity, tag: "length", kind: HandleKind::ScalarAlong { axis: f.x.clone() }, anchor: point((run.start + run.length).min(pose.length), y, z), grip: GripStyle::Arrow, writes: vec![length], snap: grid(0.01), limits: (run.start, pose.length), name: named("Weld length", "Nahtlänge") }));
     }
     if let Some((y1, z1, _)) = run_anchor(d, member, section, run, run.offset + 1.0) {
         let (a0, a1) = if web { (z, z1) } else { (y, y1) };
@@ -331,16 +331,16 @@ pub struct PatchPose {
 
 pub fn patch_pose(d: &En1999Snapshot, layout: &Layout, load: &super::model::PatchLoad) -> Option<PatchPose> {
     if let Some(member) = d.members.iter().find(|m| m.id == load.subject_id) {
-        let (pose, section) = layout.member(&member.id).zip(d.sections.iter().find(|s| s.id == member.section_id))?;
+        let (pose, section) = layout.host(&member.id).zip(d.sections.iter().find(|s| s.id == member.section_id))?;
         return Some(PatchPose { origin: pose.frame.origin.clone(), x: pose.frame.x.clone(), y: pose.frame.y.clone(), z: pose.frame.z.clone(), length: pose.length, depth: section_depth(section) });
     }
-    let sheet = d.cold_formed.iter().find(|s| s.id == load.subject_id)?;
+    let sheet = d.cold_formed.iter().find(|s| s.id == load.subject_id && laid_out(s.span) > MIN_LENGTH)?;
     Some(PatchPose { origin: layout.origin(&sheet.id), x: Vec3::X, y: Vec3::Y, z: Vec3::Z, length: sheet.span, depth: 0.2 * sheet.width })
 }
 
 fn site_handles(d: &En1999Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
     let Some(cat) = d.fatigue_categories.iter().find(|c| c.id == id) else { return Vec::new() };
-    let Some((pose, section)) = layout.member(&cat.member_id).zip(d.members.iter().find(|m| m.id == cat.member_id).and_then(|m| d.sections.iter().find(|s| s.id == m.section_id))) else { return Vec::new() };
+    let Some((pose, section)) = layout.host(&cat.member_id).zip(d.members.iter().find(|m| m.id == cat.member_id).and_then(|m| d.sections.iter().find(|s| s.id == m.section_id))) else { return Vec::new() };
     let entity = entity_ref(EntityKind::Solid, id, "fatigueCategories");
     let f = &pose.frame;
     let at = along(&along(&f.origin, &f.x, cat.location_x.clamp(0.0, pose.length)), &f.z, section_depth(section) / 2.0);
@@ -368,7 +368,7 @@ fn patch_handles(d: &En1999Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
 
 fn ring_handles(d: &En1999Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
     let Some(ring) = d.ring_stiffeners.iter().find(|r| r.id == id) else { return Vec::new() };
-    let Some(shell) = d.shells.iter().find(|s| s.id == ring.shell_id) else { return Vec::new() };
+    let Some(shell) = d.shells.iter().find(|s| s.id == ring.shell_id && laid_out(s.length) > MIN_LENGTH) else { return Vec::new() };
     let o = layout.origin(&shell.id);
     let entity = entity_ref(EntityKind::Shell, id, "ringStiffeners");
     let rim = v3(o.x + shell.radius, o.y, o.z + ring.x);
@@ -383,7 +383,7 @@ fn ring_handles(d: &En1999Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
 fn web_stiffener_handles(d: &En1999Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
     let Some(st) = d.transverse_stiffeners.iter().find(|s| s.id == id) else { return Vec::new() };
     let Some(member) = d.members.iter().find(|m| m.id == st.girder_id) else { return Vec::new() };
-    let (Some(pose), Some(section)) = (layout.member(&member.id), d.sections.iter().find(|s| s.id == member.section_id)) else { return Vec::new() };
+    let (Some(pose), Some(section)) = (layout.host(&member.id), d.sections.iter().find(|s| s.id == member.section_id)) else { return Vec::new() };
     let [h, _, tf, tw] = dims(section);
     let h_w = h - 2.0 * tf;
     if h_w <= 1e-6 { return Vec::new() }
@@ -392,7 +392,7 @@ fn web_stiffener_handles(d: &En1999Snapshot, layout: &Layout, id: &str) -> Vec<H
     let at = |x: f64, y: f64, z: f64| along(&along(&along(&f.origin, &f.x, x), &f.y, y), &f.z, z);
     let path = |leaf: &str| format!("transverseStiffeners[id={id}].{leaf}");
     vec![
-        handle(Spec { entity: &entity, tag: "position", kind: HandleKind::ScalarAlong { axis: f.x.clone() }, anchor: at(st.position, 0.5 * tw + 0.5 * st.width, 0.5 * h_w), grip: GripStyle::Arrow, writes: vec![binding(path("position"), "m", round(0.01))], snap: grid(0.01), limits: (0.0, member.length), name: loc("Stiffener position along the girder", "Lage der Quersteife entlang des Trägers") }),
+        handle(Spec { entity: &entity, tag: "position", kind: HandleKind::ScalarAlong { axis: f.x.clone() }, anchor: at(st.position, 0.5 * tw + 0.5 * st.width, 0.5 * h_w), grip: GripStyle::Arrow, writes: vec![binding(path("position"), "m", round(0.01))], snap: grid(0.01), limits: (0.0, pose.length), name: loc("Stiffener position along the girder", "Lage der Quersteife entlang des Trägers") }),
         handle(Spec { entity: &entity, tag: "width", kind: HandleKind::DimensionLine, anchor: at(st.position, 0.5 * tw + st.width, 0.0), grip: GripStyle::Ring, writes: vec![binding(path("width"), "m", round(0.005))], snap: grid(0.005), limits: (0.01, 0.5), name: loc("Stiffener width b_st", "Steifenbreite b_st") }),
         handle(Spec { entity: &entity, tag: "thickness", kind: HandleKind::FaceOffset { normal: f.x.clone() }, anchor: at(st.position + 0.5 * st.thickness, 0.5 * tw + 0.5 * st.width, -0.5 * h_w), grip: GripStyle::Diamond, writes: vec![binding(path("thickness"), "m", round(0.0005))], snap: grid(0.0005), limits: (0.002, 0.05), name: loc("Stiffener thickness t_st", "Steifendicke t_st") }),
     ]

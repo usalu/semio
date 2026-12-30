@@ -1,0 +1,36 @@
+{
+  "title": "Staffage scene performance audit",
+  "emoji": "🔍",
+  "status": "closed",
+  "description": "Audit startup and scene scaling bottlenecks for 10–100 placements and handheld devices",
+  "summary": "Audited scene scaling and measured UI-created static scenes at 10, 50 and 100 placements; documented limitations and optimization locations.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 02:29:20",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Audit startup and scene scaling bottlenecks for 10–100 placements and handheld devices"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 02:32:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Audited scene scaling and measured UI-created static scenes at 10, 50 and 100 placements; documented limitations and optimization locations.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-SCENE-PERFORMANCE-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-SCENE-PERFORMANCE-AUDIT/probe.cjs"
+        }
+      ]
+    }
+  ]
+}

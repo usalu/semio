@@ -1,0 +1,13 @@
+[
+  {"focused":false,"skipFirst":false,"statuses":{},"calls":["first","suite","deferredWeather","portableWeather","centralAir","timings","matrix","accessibility","mobileCamera","fileDrop","offline","resume"],"exit":0},
+  {"focused":false,"skipFirst":true,"statuses":{"first":1},"calls":["first"],"exit":1},
+  {"focused":false,"skipFirst":false,"statuses":{"suite":2},"calls":["first","suite"],"exit":2},
+  {"focused":false,"skipFirst":false,"statuses":{"deferredWeather":1},"calls":["first","suite","deferredWeather"],"exit":1},
+  {"focused":false,"skipFirst":false,"statuses":{"portableWeather":1},"calls":["first","suite","deferredWeather","portableWeather"],"exit":1},
+  {"focused":false,"skipFirst":false,"statuses":{"centralAir":1},"calls":["first","suite","deferredWeather","portableWeather","centralAir"],"exit":1},
+  {"focused":false,"skipFirst":false,"statuses":{"timings":1},"calls":["first","suite","deferredWeather","portableWeather","centralAir","timings"],"exit":1},
+  {"focused":false,"skipFirst":false,"statuses":{"accessibility":3},"calls":["first","suite","deferredWeather","portableWeather","centralAir","timings","matrix","accessibility"],"exit":3},
+  {"focused":false,"skipFirst":false,"statuses":{"mobileCamera":1},"calls":["first","suite","deferredWeather","portableWeather","centralAir","timings","matrix","accessibility","mobileCamera"],"exit":1},
+  {"focused":true,"skipFirst":false,"statuses":{},"calls":["first","suite"],"exit":0},
+  {"focused":true,"skipFirst":true,"statuses":{"first":1},"calls":["suite"],"exit":0}
+]

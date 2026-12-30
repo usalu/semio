@@ -336,12 +336,12 @@ impl Pass {
         let triangle = &model.triangles[frame.source(index)];
         let primitive = &model.primitives[triangle.primitive as usize];
         let surface = self.settings.shading.material.unwrap_or(primitive.surface);
-        let opacity = surface.opacity(triangle.tint);
-        let Some(route) = self.settings.layers.route(primitive.layer).filter(|_| opacity > 0.0) else {
+        let Some(route) = self.settings.layers.route(primitive.layer).filter(|_| surface.opacity(triangle.tint) > 0.0) else {
             self.faces.push(UNSEEN);
             self.facing.push(f64::NAN);
             return;
         };
+        let opacity = surface.opacity(triangle.tint) * route.opacity * primitive.opacity;
         let points = frame.points[index];
         let normal = frame.normal(index);
         let facing = self.settings.view.facing(points[0], normal);
@@ -539,7 +539,7 @@ impl Pass {
     fn sample(&mut self, cut: Option<&FrameCut>) -> Result<(), String> {
         let Some((curve, target)) = self.curve.as_mut() else { return Ok(()) };
         let target = *target;
-        let (segment, finished) = curve.step(&self.settings.view)?;
+        let (segment, finished) = curve.step(&self.settings.view, cut)?;
         if finished {
             self.curve = None;
         }

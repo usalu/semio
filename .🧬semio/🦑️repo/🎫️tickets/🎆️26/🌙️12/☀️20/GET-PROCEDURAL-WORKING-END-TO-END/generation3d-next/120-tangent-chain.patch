@@ -1,0 +1,682 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛠️brep-feature/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛠️brep-feature/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛠️brep-feature/🦀️.rs	2026-12-23 03:21:04
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/🛠️brep-feature/🦀️.rs	2026-12-23 03:21:04
+@@ -42,7 +42,7 @@
+ fn fillet_edges(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
+     feature(kind, &inputs, "shape", |inputs| Ok((inputs.number("radius")?, selected(inputs, "edges")?)), |work, (radius, edges)| {
+         let edges = work.pick(0, &edges, SelectionKind::Edge, "edges")?;
+-        Ok(BrepOperation::FilletEdges { shape: work.handle(0)?, edges, radius })
++        Ok(BrepOperation::FilletEdges { shape: work.handle(0)?, edges, radius, tangent_chain: false })
+     })
+ }
+ 
+@@ -60,7 +60,7 @@
+ fn chamfer_edges(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
+     feature(kind, &inputs, "shape", |inputs| Ok((inputs.number("distance")?, selected(inputs, "edges")?)), |work, (distance, edges)| {
+         let edges = work.pick(0, &edges, SelectionKind::Edge, "edges")?;
+-        Ok(BrepOperation::ChamferEdges { shape: work.handle(0)?, edges, distance })
++        Ok(BrepOperation::ChamferEdges { shape: work.handle(0)?, edges, distance, tangent_chain: false })
+     })
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs	2026-12-23 03:14:33
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs	2026-12-23 03:21:04
+@@ -2,7 +2,7 @@
+ //! algorithm and publication each in units of their own), the same adjustments and notices as the direct operator, and
+ //! receipts that state what the allocator recorded.
+ 
+-use neural_engine::{channel_output, with_notices, Dictionary, EvalError};
++use neural_engine::{channel_output, with_notices, Atom, Dictionary, EvalError, Value};
+ use semio_framework_3d_brep_engine::{Brep, BrepOperation, BrepStagedOperation, BrepStagedStep, GeometryHandle, PolygonFacePublication};
+ use semio_framework_trace::observe_heap_allocations_on_this_thread;
+ use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress as Progress, RetainedCloneStep as Step, RetirementDemand, ValueError, ValueRefusalKind};
+@@ -126,14 +126,23 @@
+     Ok(channel_output(channel, geometry_dict(kernel, handle)?))
+ }
+ 
++/// 🔗️ Whether the input asks for the tangent chain of its selection.
++fn tangent_chain(input: &Dictionary) -> bool {
++    let value = match input.get("tangentChain") {
++        Some(Value::Dictionary(scalar)) => scalar.get("value"),
++        other => other,
++    };
++    matches!(value, Some(Value::Atom(Atom::Boolean(true))))
++}
++
+ /// 🧭️ The request the direct operator makes of the same input.
+ fn operation(kind: GeometryOperation, input: &Dictionary) -> Result<BrepOperation, EvalError> {
+     let shape = read_geometry(input, "geometry")?;
+     Ok(match kind {
+         GeometryOperation::FilletAll => BrepOperation::Fillet { shape, radius: read_channel_number(input, "radius")? },
+         GeometryOperation::ChamferAll => BrepOperation::Chamfer { shape, distance: read_channel_number(input, "distance")? },
+-        GeometryOperation::FilletEdges => BrepOperation::FilletEdges { shape, edges: read_geometry_list(input, "edges")?, radius: read_channel_number(input, "radius")? },
+-        GeometryOperation::ChamferEdges => BrepOperation::ChamferEdges { shape, edges: read_geometry_list(input, "edges")?, distance: read_channel_number(input, "distance")? },
++        GeometryOperation::FilletEdges => BrepOperation::FilletEdges { shape, edges: read_geometry_list(input, "edges")?, radius: read_channel_number(input, "radius")?, tangent_chain: tangent_chain(input) },
++        GeometryOperation::ChamferEdges => BrepOperation::ChamferEdges { shape, edges: read_geometry_list(input, "edges")?, distance: read_channel_number(input, "distance")?, tangent_chain: tangent_chain(input) },
+         GeometryOperation::Shell => BrepOperation::Shell { shape, thickness: read_channel_number(input, "thickness")?, open_faces: read_geometry_list_or_empty(input, "openFaces")? },
+         GeometryOperation::OffsetSolid => BrepOperation::OffsetSolid { shape, distance: read_channel_number(input, "distance")? },
+         GeometryOperation::Draft => BrepOperation::Draft {
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json	2026-12-23 03:14:33
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json	2026-12-23 03:21:04
+@@ -140,12 +140,12 @@
+   "brep.shell": {"group": {"en": "Schemas", "de": "Schemata"}, "name": {"en": "Shell", "de": "Schale"}, "summary": {"en": "Carries one shell.", "de": "Trägt eine Schale."}, "channels": {"shell": {"en": "Shell", "de": "Schale"}, "handle": {"en": "Handle", "de": "Verweis"}, "shellOut": {"en": "Shell Result", "de": "Schalen-Ergebnis"}, "handleOut": {"en": "Handle Result", "de": "Verweis-Ergebnis"}, "errors": {"en": "Errors", "de": "Fehler"}}},
+   "brep.solid.chamfer": {"group": {"en": "Features", "de": "Formelemente"}, "name": {"en": "Chamfer", "de": "Fasen"}, "summary": {"en": "Chamfers all edges.", "de": "Fast alle Kanten an."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "distance": {"en": "Distance", "de": "Abstand"}, "solid": {"en": "Solid", "de": "Körper"}}},
+   "brep.solid.chamferAsymmetric": {"group": {"en": "Features", "de": "Formelemente"}, "name": {"en": "Uneven Chamfer", "de": "Ungleich fasen"}, "summary": {"en": "Chamfers all edges with two distances.", "de": "Fast alle Kanten mit zwei Abständen an."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "d1": {"en": "First Distance", "de": "Erster Abstand"}, "d2": {"en": "Second Distance", "de": "Zweiter Abstand"}, "solid": {"en": "Solid", "de": "Körper"}}},
+-  "brep.solid.chamferEdges": {"group": {"en": "Features", "de": "Formelemente"}, "name": {"en": "Chamfer Edges", "de": "Kanten fasen"}, "summary": {"en": "Chamfers chosen edges.", "de": "Fast gewählte Kanten an."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "edges": {"en": "Edges", "de": "Kanten"}, "distance": {"en": "Distance", "de": "Abstand"}, "solid": {"en": "Solid", "de": "Körper"}}},
++  "brep.solid.chamferEdges": {"group": {"en": "Features", "de": "Formelemente"}, "name": {"en": "Chamfer Edges", "de": "Kanten fasen"}, "summary": {"en": "Chamfers chosen edges.", "de": "Fast gewählte Kanten an."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "edges": {"en": "Edges", "de": "Kanten"}, "distance": {"en": "Distance", "de": "Abstand"}, "tangentChain": {"en": "Tangent Chain", "de": "Tangentenkette"}, "solid": {"en": "Solid", "de": "Körper"}}},
+   "brep.solid.defeature": {"group": {"en": "Features", "de": "Formelemente"}, "name": {"en": "Defeature", "de": "Merkmale entfernen"}, "summary": {"en": "Removes chosen faces and heals the solid.", "de": "Entfernt gewählte Flächen und heilt den Körper."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "faces": {"en": "Faces", "de": "Flächen"}, "solid": {"en": "Solid", "de": "Körper"}}},
+   "brep.solid.draft": {"group": {"en": "Features", "de": "Formelemente"}, "name": {"en": "Draft", "de": "Formschräge"}, "summary": {"en": "Tilts chosen faces by a draft angle.", "de": "Neigt gewählte Flächen um eine Formschräge."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "faces": {"en": "Faces", "de": "Flächen"}, "pullDirection": {"en": "Pull Direction", "de": "Entformrichtung"}, "neutralPoint": {"en": "Neutral Point", "de": "Neutraler Punkt"}, "angle": {"en": "Angle", "de": "Winkel"}, "solid": {"en": "Solid", "de": "Körper"}}},
+   "brep.solid.extrude": {"group": {"en": "Solids", "de": "Körper"}, "name": {"en": "Extrude Wire", "de": "Linienzug extrudieren"}, "summary": {"en": "Sweeps a closed wire along a vector.", "de": "Zieht einen geschlossenen Linienzug entlang eines Vektors."}, "channels": {"wire": {"en": "Wire", "de": "Linienzug"}, "vector": {"en": "Vector", "de": "Vektor"}, "solid": {"en": "Solid", "de": "Körper"}}},
+   "brep.solid.fillet": {"group": {"en": "Features", "de": "Formelemente"}, "name": {"en": "Fillet", "de": "Verrunden"}, "summary": {"en": "Rounds all edges.", "de": "Rundet alle Kanten ab."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "radius": {"en": "Radius", "de": "Halbmesser"}, "solid": {"en": "Solid", "de": "Körper"}}},
+-  "brep.solid.filletEdges": {"group": {"en": "Features", "de": "Formelemente"}, "name": {"en": "Fillet Edges", "de": "Kanten verrunden"}, "summary": {"en": "Rounds chosen edges.", "de": "Rundet gewählte Kanten ab."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "edges": {"en": "Edges", "de": "Kanten"}, "radius": {"en": "Radius", "de": "Halbmesser"}, "solid": {"en": "Solid", "de": "Körper"}}},
++  "brep.solid.filletEdges": {"group": {"en": "Features", "de": "Formelemente"}, "name": {"en": "Fillet Edges", "de": "Kanten verrunden"}, "summary": {"en": "Rounds chosen edges.", "de": "Rundet gewählte Kanten ab."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "edges": {"en": "Edges", "de": "Kanten"}, "radius": {"en": "Radius", "de": "Halbmesser"}, "tangentChain": {"en": "Tangent Chain", "de": "Tangentenkette"}, "solid": {"en": "Solid", "de": "Körper"}}},
+   "brep.solid.filletVariable": {"group": {"en": "Features", "de": "Formelemente"}, "name": {"en": "Variable Fillet", "de": "Variabel verrunden"}, "summary": {"en": "Rounds edges with a changing radius.", "de": "Rundet Kanten mit veränderlichem Radius."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "edges": {"en": "Edges", "de": "Kanten"}, "radiusStart": {"en": "Start Radius", "de": "Anfangsradius"}, "radiusEnd": {"en": "End Radius", "de": "Endradius"}, "solid": {"en": "Solid", "de": "Körper"}}},
+   "brep.solid.offsetSolid": {"group": {"en": "Features", "de": "Formelemente"}, "name": {"en": "Offset Solid", "de": "Körper versetzen"}, "summary": {"en": "Grows or shrinks a solid by a distance.", "de": "Vergrößert oder verkleinert einen Körper."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "distance": {"en": "Distance", "de": "Abstand"}, "solid": {"en": "Solid", "de": "Körper"}}},
+   "brep.solid.shell": {"group": {"en": "Features", "de": "Formelemente"}, "name": {"en": "Hollow", "de": "Aushöhlen"}, "summary": {"en": "Hollows a solid to a wall thickness.", "de": "Höhlt einen Körper auf eine Wandstärke aus."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "thickness": {"en": "Thickness", "de": "Dicke"}, "openFaces": {"en": "Open Faces", "de": "Offene Flächen"}, "solid": {"en": "Solid", "de": "Körper"}}},
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs	2026-12-23 03:14:33
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs	2026-12-23 03:21:04
+@@ -71,7 +71,8 @@
+             let shape = read_geometry(input, "geometry")?;
+             let edges = read_geometry_list(input, "edges")?;
+             let radius = read_channel_number(input, "radius")?;
+-            let blended = kernel.run_operation_noticed_sync(BrepOperation::FilletEdges { shape, edges, radius }).map_err(|error| map_kernel_error(&error))?;
++            let tangent_chain = input.get("tangentChain").is_some() && flow::authoring::read_boolean(input, "tangentChain")?;
++            let blended = kernel.run_operation_noticed_sync(BrepOperation::FilletEdges { shape, edges, radius, tangent_chain }).map_err(|error| map_kernel_error(&error))?;
+             let handle = blended.value.first().ok_or_else(|| EvalError::InvalidInput("the blend produced no result / das Verrunden ergab kein Ergebnis".into()))?;
+             Ok(with_notices(channel_output("solid", geometry_dict(kernel, handle)?), &blended.notices))
+         })
+@@ -89,7 +90,8 @@
+             let shape = read_geometry(input, "geometry")?;
+             let edges = read_geometry_list(input, "edges")?;
+             let distance = read_channel_number(input, "distance")?;
+-            let blended = kernel.run_operation_noticed_sync(BrepOperation::ChamferEdges { shape, edges, distance }).map_err(|error| map_kernel_error(&error))?;
++            let tangent_chain = input.get("tangentChain").is_some() && flow::authoring::read_boolean(input, "tangentChain")?;
++            let blended = kernel.run_operation_noticed_sync(BrepOperation::ChamferEdges { shape, edges, distance, tangent_chain }).map_err(|error| map_kernel_error(&error))?;
+             let handle = blended.value.first().ok_or_else(|| EvalError::InvalidInput("the blend produced no result / das Verrunden ergab kein Ergebnis".into()))?;
+             Ok(with_notices(channel_output("solid", geometry_dict(kernel, handle)?), &blended.notices))
+         })
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧮️booleans-transforms-and-solid-features/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧮️booleans-transforms-and-solid-features/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧮️booleans-transforms-and-solid-features/🦀️.rs	2026-12-22 16:06:25
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧮️booleans-transforms-and-solid-features/🦀️.rs	2026-12-23 03:21:04
+@@ -146,7 +146,7 @@
+     reg_geo(
+         registry,
+         "brep.solid.filletEdges",
+-        vec![geometry_channel("geometry", "brep.solid.filletEdges"), list_channel("edges", "brep.solid.filletEdges"), number_channel("radius", "brep.solid.filletEdges", 0.1)],
++        vec![geometry_channel("geometry", "brep.solid.filletEdges"), list_channel("edges", "brep.solid.filletEdges"), number_channel("radius", "brep.solid.filletEdges", 0.1), ChannelSpec::boolean_default("tangentChain", false, &["brep.solid.filletEdges"])],
+         out_solid("FilletedEdgesSolid"),
+         &["Features"],
+         Box::new(FilletEdges(session.capture())),
+@@ -154,7 +154,7 @@
+     reg_geo(
+         registry,
+         "brep.solid.chamferEdges",
+-        vec![geometry_channel("geometry", "brep.solid.chamferEdges"), list_channel("edges", "brep.solid.chamferEdges"), number_channel("distance", "brep.solid.chamferEdges", 0.1)],
++        vec![geometry_channel("geometry", "brep.solid.chamferEdges"), list_channel("edges", "brep.solid.chamferEdges"), number_channel("distance", "brep.solid.chamferEdges", 0.1), ChannelSpec::boolean_default("tangentChain", false, &["brep.solid.chamferEdges"])],
+         out_solid("ChamferedEdgesSolid"),
+         &["Features"],
+         Box::new(ChamferEdges(session.capture())),
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:14:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:21:04
+@@ -281,20 +281,22 @@
+                 let stage = kernel(BlendJob::variable_fillet(&x.body, x.solid(solid)?, &x.edges(&selected)?, *radius_start, *radius_end))?;
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+-            BrepOperation::FilletEdges { shape, edges, radius } => {
++            BrepOperation::FilletEdges { shape, edges, radius, tangent_chain } => {
+                 let solid = self.native.solid_id(shape)?;
+                 let selected = self.scoped_solid_edges(solid, edges)?;
+                 let x = self.working(prepared, &[shape])?;
+-                let stage = kernel(BlendJob::fillet(&x.body, x.solid(solid)?, &x.edges(&selected)?, *radius))?;
++                let scope = x.solid(solid)?;
++                let stage = kernel(BlendJob::chained(&x.body, scope, &x.edges(&selected)?, *tangent_chain, |edges| BlendJob::fillet(&x.body, scope, edges, *radius)))?;
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+             BrepOperation::Chamfer { shape, distance } => self.plan_chamfer_all(shape, *distance, *distance, prepared),
+             BrepOperation::ChamferAsymmetric { shape, first, second } => self.plan_chamfer_all(shape, *first, *second, prepared),
+-            BrepOperation::ChamferEdges { shape, edges, distance } => {
++            BrepOperation::ChamferEdges { shape, edges, distance, tangent_chain } => {
+                 let solid = self.native.solid_id(shape)?;
+                 let selected = self.scoped_solid_edges(solid, edges)?;
+                 let x = self.working(prepared, &[shape])?;
+-                let stage = kernel(BlendJob::chamfer(&x.body, x.solid(solid)?, &x.edges(&selected)?, *distance, *distance))?;
++                let scope = x.solid(solid)?;
++                let stage = kernel(BlendJob::chained(&x.body, scope, &x.edges(&selected)?, *tangent_chain, |edges| BlendJob::chamfer(&x.body, scope, edges, *distance, *distance)))?;
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+             BrepOperation::Shell { shape, thickness, open_faces } => {
+@@ -712,7 +714,7 @@
+         self.run_single(BrepOperation::FilletVariable { shape: shape.clone(), edges: edges.to_vec(), radius_start, radius_end })
+     }
+     pub fn fillet_edges_sync(&mut self, shape: &GeometryHandle, edges: &[GeometryHandle], radius: f64) -> Result<GeometryHandle, BrepError> {
+-        self.run_single(BrepOperation::FilletEdges { shape: shape.clone(), edges: edges.to_vec(), radius })
++        self.run_single(BrepOperation::FilletEdges { shape: shape.clone(), edges: edges.to_vec(), radius, tangent_chain: false })
+     }
+     pub fn chamfer_sync(&mut self, shape: &GeometryHandle, distance: f64) -> Result<GeometryHandle, BrepError> {
+         self.run_single(BrepOperation::Chamfer { shape: shape.clone(), distance })
+@@ -721,7 +723,7 @@
+         self.run_single(BrepOperation::ChamferAsymmetric { shape: shape.clone(), first: d1, second: d2 })
+     }
+     pub fn chamfer_edges_sync(&mut self, shape: &GeometryHandle, edges: &[GeometryHandle], distance: f64) -> Result<GeometryHandle, BrepError> {
+-        self.run_single(BrepOperation::ChamferEdges { shape: shape.clone(), edges: edges.to_vec(), distance })
++        self.run_single(BrepOperation::ChamferEdges { shape: shape.clone(), edges: edges.to_vec(), distance, tangent_chain: false })
+     }
+     pub fn shell_sync(&mut self, shape: &GeometryHandle, thickness: f64, open_faces: &[GeometryHandle]) -> Result<GeometryHandle, BrepError> {
+         self.run_single(BrepOperation::Shell { shape: shape.clone(), thickness, open_faces: open_faces.to_vec() })
+@@ -762,6 +764,9 @@
+ 
+ // #endregion 🔖️OneShot
+ 
++#[cfg(test)]
++#[path = "🧪️tests/⚖️tangent-chain/🦀️.rs"]
++mod tangent_chain_tests;
+ #[cfg(test)]
+ #[path = "🧪️tests/⚖️blend-law/🦀️.rs"]
+ mod blend_law_tests;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs	2026-12-23 03:14:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs	2026-12-23 03:21:04
+@@ -289,20 +289,22 @@
+                 let stage = kernel(BlendJob::variable_fillet(&x.body, x.solid(solid)?, &x.edges(&selected)?, *radius_start, *radius_end))?;
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+-            BrepOperation::FilletEdges { shape, edges, radius } => {
++            BrepOperation::FilletEdges { shape, edges, radius, tangent_chain } => {
+                 let solid = self.solid_id(shape)?;
+                 let selected = self.scoped_solid_edges(solid, edges)?;
+                 let x = self.extraction(&[shape])?;
+-                let stage = kernel(BlendJob::fillet(&x.body, x.solid(solid)?, &x.edges(&selected)?, *radius))?;
++                let scope = x.solid(solid)?;
++                let stage = kernel(BlendJob::chained(&x.body, scope, &x.edges(&selected)?, *tangent_chain, |edges| BlendJob::fillet(&x.body, scope, edges, *radius)))?;
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+             BrepOperation::Chamfer { shape, distance } => self.plan_chamfer_all(shape, *distance, *distance),
+             BrepOperation::ChamferAsymmetric { shape, first, second } => self.plan_chamfer_all(shape, *first, *second),
+-            BrepOperation::ChamferEdges { shape, edges, distance } => {
++            BrepOperation::ChamferEdges { shape, edges, distance, tangent_chain } => {
+                 let solid = self.solid_id(shape)?;
+                 let selected = self.scoped_solid_edges(solid, edges)?;
+                 let x = self.extraction(&[shape])?;
+-                let stage = kernel(BlendJob::chamfer(&x.body, x.solid(solid)?, &x.edges(&selected)?, *distance, *distance))?;
++                let scope = x.solid(solid)?;
++                let stage = kernel(BlendJob::chained(&x.body, scope, &x.edges(&selected)?, *tangent_chain, |edges| BlendJob::chamfer(&x.body, scope, edges, *distance, *distance)))?;
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+             BrepOperation::Shell { shape, thickness, open_faces } => {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/🦀️.rs	2026-12-23 03:14:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/🦀️.rs	2026-12-23 03:21:04
+@@ -132,10 +132,10 @@
+         match op["kind"].as_str().unwrap() {
+             "fillet" => BrepOperation::Fillet { shape: self.one("shape"), radius: number(op, "radius") },
+             "filletVariable" => BrepOperation::FilletVariable { shape: self.one("shape"), edges: self.edges(&op["edges"]), radius_start: number(op, "radiusStart"), radius_end: number(op, "radiusEnd") },
+-            "filletEdges" => BrepOperation::FilletEdges { shape: self.one("shape"), edges: self.edges(&op["edges"]), radius: number(op, "radius") },
++            "filletEdges" => BrepOperation::FilletEdges { shape: self.one("shape"), edges: self.edges(&op["edges"]), radius: number(op, "radius"), tangent_chain: false },
+             "chamfer" => BrepOperation::Chamfer { shape: self.one("shape"), distance: number(op, "distance") },
+             "chamferAsymmetric" => BrepOperation::ChamferAsymmetric { shape: self.one("shape"), first: number(op, "first"), second: number(op, "second") },
+-            "chamferEdges" => BrepOperation::ChamferEdges { shape: self.one("shape"), edges: self.edges(&op["edges"]), distance: number(op, "distance") },
++            "chamferEdges" => BrepOperation::ChamferEdges { shape: self.one("shape"), edges: self.edges(&op["edges"]), distance: number(op, "distance"), tangent_chain: false },
+             "shell" => BrepOperation::Shell { shape: self.one("shape"), thickness: number(op, "thickness"), open_faces: self.faces(&op["openFaces"]) },
+             "draft" => BrepOperation::Draft { shape: self.one("shape"), faces: self.faces(&op["faces"]), pull_direction: vec3(&op["pullDirection"]), neutral_point: vec3(&op["neutralPoint"]), angle: number(op, "angle") },
+             "offsetSolid" => BrepOperation::OffsetSolid { shape: self.one("shape"), distance: number(op, "distance") },
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️tangent-chain/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️tangent-chain/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️tangent-chain/🟦️.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️tangent-chain/🟦️.test.ts	2026-12-23 03:21:04
+@@ -0,0 +1,38 @@
++/** 🔗️ Manifold oracle for the tangent-chain law: https://github.com/elalish/manifold */
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import law from "../🧫️fixtures/🔗️tangent-chain/🔣️.json";
++
++const wasm = await loadManifold();
++wasm.setup();
++const { Manifold } = wasm;
++type Vec3 = [number, number, number];
++const SEGMENTS = 256;
++const [width, depth, height] = law.box as Vec3;
++const { corner, amount } = law;
++
++/** 📐️ The convex hull of one (inset, height) profile carried around the rounded rectangle. */
++function volume(profile: [number, number][]): number {
++  const centers = [[width - corner, depth - corner], [corner, depth - corner], [corner, corner], [width - corner, corner]];
++  const points = centers.flatMap(([x, y], quarter) =>
++    Array.from({ length: SEGMENTS + 1 }, (_, i) => (Math.PI / 2) * (quarter + i / SEGMENTS)).flatMap((angle) =>
++      profile.map(([inset, z]): Vec3 => [x! + (corner - inset) * Math.cos(angle), y! + (corner - inset) * Math.sin(angle), z]),
++    ),
++  );
++  const solid = Manifold.hull(points);
++  const result = solid.volume();
++  solid.delete();
++  return result;
++}
++
++test("the rounded top chain has the recorded volume", () => {
++  const arc = Array.from({ length: 65 }, (_, i): [number, number] => {
++    const t = (Math.PI / 2) * (i / 64);
++    return [amount * (1 - Math.cos(t)), height - amount + amount * Math.sin(t)];
++  });
++  expect(volume([[0, 0], ...arc])).toBeCloseTo(law.fillet.volume, 2);
++});
++
++test("the chamfered top chain has the recorded volume", () => {
++  expect(volume([[0, 0], [0, height - amount], [amount, height]])).toBeCloseTo(law.chamfer.volume, 2);
++});
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️tangent-chain/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️tangent-chain/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️tangent-chain/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️tangent-chain/🦀️.rs	2026-12-23 03:21:04
+@@ -0,0 +1,63 @@
++//! 🔗️ One selected top edge of a box with rounded upright edges takes its whole tangent chain; the
++//! volumes of `🧫️fixtures/🔗️tangent-chain` are shared with the Manifold oracle in `🟦️.test.ts`.
++
++use super::super::*;
++use super::*;
++use serde_json::Value;
++
++const LAW: &str = include_str!("../🧫️fixtures/🔗️tangent-chain/🔣️.json");
++
++/// 🧱️ The box of the law with its four upright edges rounded, and one straight edge of its top face.
++fn rounded(kernel: &mut Brep, law: &Value) -> (GeometryHandle, GeometryHandle) {
++    let [width, depth, height] = [0, 1, 2].map(|axis| law["box"][axis].as_f64().unwrap());
++    let stock = kernel.box_prim_sync(width, depth, height).unwrap();
++    let pick = |kernel: &mut Brep, shape: &GeometryHandle, wanted: &dyn Fn([f64; 3], [f64; 3]) -> bool| -> Vec<GeometryHandle> {
++        let all = kernel.deconstruct_sync(shape).unwrap().edges;
++        all.into_iter()
++            .filter(|handle| {
++                let body = &kernel.native.body;
++                let edge = body.edges.get(kernel.native.edge_id(handle).unwrap()).unwrap();
++                let [a, b] = [edge.v0, edge.v1].map(|v| body.vertices.get(v).unwrap().position);
++                wanted([a.x, a.y, a.z], [b.x, b.y, b.z])
++            })
++            .collect()
++    };
++    let upright = pick(kernel, &stock, &|a, b| (a[2] - b[2]).abs() > 1.0);
++    assert_eq!(upright.len(), 4);
++    let shape = kernel.fillet_edges_sync(&stock, &upright, law["corner"].as_f64().unwrap()).unwrap();
++    let top = pick(kernel, &shape, &|a, b| (a[2] - height).abs() < 1e-9 && (b[2] - height).abs() < 1e-9 && a[1].abs() < 1e-9 && b[1].abs() < 1e-9);
++    assert_eq!(top.len(), 1);
++    (shape, top[0].clone())
++}
++
++#[test]
++fn one_top_edge_takes_its_tangent_chain_and_keeps_the_analytic_volume() {
++    let law: Value = serde_json::from_str(LAW).unwrap();
++    let amount = law["amount"].as_f64().unwrap();
++    for kind in ["fillet", "chamfer"] {
++        let mut kernel = Brep::new();
++        let (shape, edge) = rounded(&mut kernel, &law);
++        let edges = vec![edge];
++        let operation = match kind {
++            "fillet" => BrepOperation::FilletEdges { shape, edges, radius: amount, tangent_chain: true },
++            _ => BrepOperation::ChamferEdges { shape, edges, distance: amount, tangent_chain: true },
++        };
++        let blended = kernel.run_operation_noticed_sync(operation).unwrap_or_else(|error| panic!("{kind}: {error}"));
++        assert_eq!(blended.notices.len(), 1, "{kind}");
++        assert_eq!(blended.notices[0].code, "blend.tangent-chain", "{kind}");
++        let out = &blended.value[0];
++        let expected = law[kind]["volume"].as_f64().unwrap();
++        let volume = kernel.volume_sync(out).unwrap();
++        assert!((volume - expected).abs() < 1e-3 * expected, "{kind}: {volume} vs {expected}");
++        let report: Value = serde_json::from_str(&kernel.validate_sync(out).unwrap()).unwrap();
++        assert_eq!(report["ok"].as_bool(), Some(true), "{kind}: {report}");
++    }
++}
++
++#[test]
++fn without_the_chain_one_edge_of_a_tangent_run_stays_refused() {
++    let law: Value = serde_json::from_str(LAW).unwrap();
++    let mut kernel = Brep::new();
++    let (shape, edge) = rounded(&mut kernel, &law);
++    assert!(kernel.fillet_edges_sync(&shape, &[edge], law["amount"].as_f64().unwrap()).is_err());
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🔗️tangent-chain/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🔗️tangent-chain/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🔗️tangent-chain/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🔗️tangent-chain/🔣️.json	2026-12-23 03:21:04
+@@ -0,0 +1,20 @@
++{
++  "box": [
++    4,
++    3,
++    2
++  ],
++  "corner": 1,
++  "amount": 0.3,
++  "chain": {
++    "edges": 8,
++    "added": 7
++  },
++  "fillet": {
++    "volume": 22.054078
++  },
++  "chamfer": {
++    "volume": 21.758716
++  },
++  "notice": "blend.tangent-chain: The selection was extended along tangent edges (added: 7, edges: 8) / Die Auswahl wurde entlang tangentialer Kanten erweitert (hinzugefügt: 7, Kanten: 8)"
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧬️kernel-contract/🧭️operation/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧬️kernel-contract/🧭️operation/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧬️kernel-contract/🧭️operation/🦀️.rs	2026-12-22 15:11:47
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧬️kernel-contract/🧭️operation/🦀️.rs	2026-12-23 03:21:04
+@@ -8,10 +8,10 @@
+ pub enum BrepOperation {
+     Fillet { shape: GeometryHandle, radius: f64 },
+     FilletVariable { shape: GeometryHandle, edges: Vec<GeometryHandle>, radius_start: f64, radius_end: f64 },
+-    FilletEdges { shape: GeometryHandle, edges: Vec<GeometryHandle>, radius: f64 },
++    FilletEdges { shape: GeometryHandle, edges: Vec<GeometryHandle>, radius: f64, tangent_chain: bool },
+     Chamfer { shape: GeometryHandle, distance: f64 },
+     ChamferAsymmetric { shape: GeometryHandle, first: f64, second: f64 },
+-    ChamferEdges { shape: GeometryHandle, edges: Vec<GeometryHandle>, distance: f64 },
++    ChamferEdges { shape: GeometryHandle, edges: Vec<GeometryHandle>, distance: f64, tangent_chain: bool },
+     Shell { shape: GeometryHandle, thickness: f64, open_faces: Vec<GeometryHandle> },
+     Draft { shape: GeometryHandle, faces: Vec<GeometryHandle>, pull_direction: Vec3, neutral_point: Vec3, angle: f64 },
+     OffsetSolid { shape: GeometryHandle, distance: f64 },
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 03:14:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 03:21:04
+@@ -233,6 +233,21 @@
+         Self::plan(body, solid, edges, BlendSpec::Chamfer(d1, d2))
+     }
+ 
++    /// 🔗️ The job `plan` makes of `edges`, or, when `chain` is set, of their tangent chain
++    /// ([`tangent_chain`]), saying how many edges that added.
++    pub fn chained(body: &Body, solid: SolidId, edges: &[EdgeId], chain: bool, plan: impl FnOnce(&[EdgeId]) -> Result<Self, KernelError>) -> Result<Self, KernelError> {
++        if !chain {
++            return plan(edges);
++        }
++        validate_blend_request(body, solid, edges)?;
++        let (selected, added) = tangent_chain(body, solid, edges)?;
++        let mut job = plan(&selected)?;
++        if added > 0 {
++            job.adjustments.insert(0, BlendAdjustment::TangentChain { selected: selected.len(), added });
++        }
++        Ok(job)
++    }
++
+     fn plan(body: &Body, solid: SolidId, edges: &[EdgeId], spec: BlendSpec) -> Result<Self, KernelError> {
+         let record = body.solids.get(solid).ok_or_else(|| KernelError::MissingEntity("solid".into()))?;
+         let solid_faces: BTreeSet<FaceId> = body.shell_faces(record.outer).into_iter().collect();
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔗️tangent-chain/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔗️tangent-chain/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔗️tangent-chain/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔗️tangent-chain/🦀️.rs	2026-12-23 03:21:04
+@@ -0,0 +1,74 @@
++//! 🔗️ Tangent chains: the edges that continue a selected edge without a kink. See [`super`].
++
++use super::*;
++
++/// 📐️ The largest sine of the angle between two directions taken as one.
++const TANGENT: f64 = 1e-6;
++
++/// 🧭️ The unit direction in which `edge` leaves `vertex`.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn leaving(body: &Body, edge: EdgeId, vertex: VertexId) -> Option<Vec3> {
++    let entity = body.edges.get(edge)?;
++    let curve = body.curves3.get(entity.curve)?;
++    let sense = (entity.range.1 - entity.range.0).signum();
++    let tangent = if entity.v0 == vertex {
++        curve.d1(entity.range.0) * sense
++    } else if entity.v1 == vertex {
++        -(curve.d1(entity.range.1) * sense)
++    } else {
++        return None;
++    };
++    tangent.normalized()
++}
++
++/// 🔪️ Whether the two faces of `edge` meet at an angle, so that there is something to blend.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn sharp(body: &Body, solid_faces: &BTreeSet<FaceId>, edge: EdgeId) -> bool {
++    let faces = edge_faces(body, solid_faces, edge);
++    let Some(entity) = body.edges.get(edge) else { return false };
++    let Some(curve) = body.curves3.get(entity.curve) else { return false };
++    let middle = curve.eval(0.5 * (entity.range.0 + entity.range.1));
++    match faces.as_slice() {
++        &[first, second] => matches!((outward_normal_at(body, first, middle), outward_normal_at(body, second, middle)), (Ok(a), Ok(b)) if a.cross(b).norm() > TANGENT),
++        _ => false,
++    }
++}
++
++/// 🔗️ `edges` of `solid` together with every sharp outer edge that runs tangentially out of them, and
++/// how many were added. A vertex with two tangential continuations ends the chain.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub fn tangent_chain(body: &Body, solid: SolidId, edges: &[EdgeId]) -> Result<(Vec<EdgeId>, usize), KernelError> {
++    let record = body.solids.get(solid).ok_or_else(|| KernelError::MissingEntity("solid".into()))?;
++    let solid_faces: BTreeSet<FaceId> = body.shell_faces(record.outer).into_iter().collect();
++    let mut at: BTreeMap<VertexId, BTreeSet<EdgeId>> = BTreeMap::new();
++    for coedge in solid_faces.iter().flat_map(|&face| body.face_coedges(face)) {
++        let Some(edge) = body.coedges.get(coedge).map(|c| c.edge) else { continue };
++        let Some(entity) = body.edges.get(edge) else { continue };
++        if entity.v0 != entity.v1 {
++            at.entry(entity.v0).or_default().insert(edge);
++            at.entry(entity.v1).or_default().insert(edge);
++        }
++    }
++    let mut chain: BTreeSet<EdgeId> = edges.iter().copied().collect();
++    let requested = chain.len();
++    let mut open: Vec<EdgeId> = chain.iter().copied().collect();
++    while let Some(edge) = open.pop() {
++        let Some(entity) = body.edges.get(edge) else { continue };
++        for vertex in [entity.v0, entity.v1] {
++            let (Some(here), Some(away)) = (at.get(&vertex), leaving(body, edge, vertex)) else { continue };
++            if !here.contains(&edge) {
++                continue;
++            }
++            let mut next = here.iter().copied().filter(|&other| {
++                other != edge && leaving(body, other, vertex).is_some_and(|direction| direction.dot(away) < 0.0 && direction.cross(away).norm() <= TANGENT) && sharp(body, &solid_faces, other)
++            });
++            if let (Some(other), None) = (next.next(), next.next()) {
++                if chain.insert(other) {
++                    open.push(other);
++                }
++            }
++        }
++    }
++    let added = chain.len() - requested;
++    Ok((chain.into_iter().collect(), added))
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs	2026-12-23 03:14:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs	2026-12-23 03:21:04
+@@ -112,13 +112,13 @@
+     Ok(())
+ }
+ 
+-/// 🎨️ The single blended face an unblended edge touches at a corner — the face whose own boundary
+-/// pulled that edge's endpoint back to the corner point.
++/// 🎨️ A blended face an unblended edge touches at a corner — the face whose own boundary pulled that
++/// edge's endpoint back to the corner point. At a tangent joint both its faces do, to one point.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn blended_face_of(body: &Body, edge: EdgeId, corner: &Corner, solid_faces: &BTreeSet<FaceId>) -> Result<FaceId, KernelError> {
+     let hits: Vec<FaceId> = edge_faces(body, solid_faces, edge).into_iter().filter(|f| corner.points.contains_key(f)).collect();
+-    match hits.len() {
+-        1 => Ok(hits[0]),
++    match hits.as_slice() {
++        [first, rest @ ..] if rest.iter().all(|face| corner.points[face].distance(corner.points[first]) <= WELD) => Ok(*first),
+         _ => Err(KernelError::Operation("blend: an unblended edge at a blended vertex touches no single blended face".into())),
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔺️blend-corners/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔺️blend-corners/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔺️blend-corners/🦀️.rs	2026-12-20 14:21:32
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔺️blend-corners/🦀️.rs	2026-12-23 03:21:04
+@@ -39,6 +39,44 @@
+     curve_param_at(&patch.tangency(i), point, (f64::NEG_INFINITY, f64::INFINITY)).ok_or_else(|| KernelError::Operation("blend: the corner point does not lie on the patch's own tangency curve".into()))
+ }
+ 
++/// 🧭️ Where the tangency curve `i` of `patch` passes the station of `vertex`, and its run parameter there.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn station(patch: &Patch, i: usize, vertex: VertexId, position: Pnt3) -> Result<(f64, Pnt3), KernelError> {
++    let curve = patch.tangency(i);
++    let run = match curve {
++        Curve3::Line { origin, dir } => (position - origin).dot(dir) / dir.norm_sq(),
++        Curve3::Circle { .. } if patch.end_vertex[0] == vertex => patch.run[i].0,
++        Curve3::Circle { .. } => patch.run[i].1,
++        _ => return Err(KernelError::Operation("blend: a tangent joint needs straight or circular tangency curves".into())),
++    };
++    Ok((run, curve.eval(run)))
++}
++
++/// 🔗️ The corner where one blend runs tangentially into the next: both end in one common cross-section,
++/// so there is no corner patch, and the third edge is shortened to the point both reach on it. `None`
++/// when the two do not share that section.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn tangent_joint(body: &Body, vertex: VertexId, incident: &[EdgeId], patches: &BTreeMap<EdgeId, Patch>) -> Result<Option<Corner>, KernelError> {
++    let position = body.vertices.get(vertex).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
++    let mut corner = Corner { points: BTreeMap::new(), verts: BTreeMap::new(), runs: BTreeMap::new(), cap: None, corner_surface: None, corner_edges: incident.to_vec() };
++    for edge in incident {
++        let patch = &patches[edge];
++        for i in 0..2 {
++            let (run, point) = station(patch, i, vertex, position)?;
++            corner.runs.insert((*edge, patch.faces[i]), run);
++            if corner.points.insert(patch.faces[i], point).is_some_and(|other| other.distance(point) > WELD) {
++                return Ok(None);
++            }
++        }
++    }
++    let [first, second] = [patches[&incident[0]].faces, patches[&incident[1]].faces];
++    let sides: Vec<FaceId> = first.iter().filter(|face| !second.contains(face)).chain(second.iter().filter(|face| !first.contains(face))).copied().collect();
++    Ok(match sides.as_slice() {
++        &[a, b] if corner.points[&a].distance(corner.points[&b]) <= WELD => Some(corner),
++        _ => None,
++    })
++}
++
+ /// 🎨️ Classifies one vertex a blend reaches and derives its corner geometry.
+ ///
+ /// * a CLOSED band's seam vertex splits into one vertex per adjacent face, joined by the band's own
+@@ -114,9 +152,16 @@
+             corner.corner_edges = incident.to_vec();
+             corner.corner_surface = Some(corner_surface(&corner.points, &normals, spec)?);
+         }
+-        _ => return Err(KernelError::Operation(format!("blend: vertex {vertex} has {} of its 3 edges blended — an exact corner needs either one or all", incident.len()))),
++        count => return tangent_joint_or_refuse(body, vertex, incident, patches, count),
+     }
+     Ok(corner)
++}
++
++/// 🚫️ The [`tangent_joint`] of two blended edges; every other count below three has no exact corner.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn tangent_joint_or_refuse(body: &Body, vertex: VertexId, incident: &[EdgeId], patches: &BTreeMap<EdgeId, Patch>, count: usize) -> Result<Corner, KernelError> {
++    let joint = if count == 2 { tangent_joint(body, vertex, incident, patches)? } else { None };
++    joint.ok_or_else(|| KernelError::Operation(format!("blend: vertex {vertex} has {count} of its 3 edges blended — an exact corner needs either one or all")))
+ }
+ 
+ /// 🎨️ The corner patch closing a fully blended trihedral vertex: a sphere of the fillet's own
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🕳️hole-clearance/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🕳️hole-clearance/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🕳️hole-clearance/🦀️.rs	2026-12-23 03:14:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🕳️hole-clearance/🦀️.rs	2026-12-23 03:21:04
+@@ -95,6 +95,8 @@
+         };
+         let depth = (cap.origin - lateral.origin).dot(normal);
+         holes.iter().all(|&(curve, range)| widest(curve, range, cap.origin, normal) < radius - CLEARANCE || lowest(curve, range, cap.origin, -normal) > depth + CLEARANCE)
++    } else if !matches!(patch.tangency(0), Curve3::Line { .. }) {
++        return Err(BlendRefusal::HoleInBlendRegion.into());
+     } else {
+         let first = patch.tangency(0);
+         let (a, b) = (first.eval(patch.run[0].0), first.eval(patch.run[0].1));
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs	2026-12-23 03:14:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs	2026-12-23 03:21:04
+@@ -6,6 +6,7 @@
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ pub enum BlendAdjustment {
+     AmountClamped { requested: [f64; 2], used: [f64; 2], edges: usize },
++    TangentChain { selected: usize, added: usize },
+     SharedCornerRadius { requested: [f64; 2], used: f64, edges: usize, corners: usize },
+     ZeroAmount,
+     CavitiesCarried { cavities: usize },
+@@ -17,6 +18,7 @@
+     pub const fn code(self) -> &'static str {
+         match self {
+             Self::AmountClamped { .. } => "blend.amount-clamped",
++            Self::TangentChain { .. } => "blend.tangent-chain",
+             Self::SharedCornerRadius { .. } => "blend.variable-shared-corner",
+             Self::ZeroAmount => "blend.amount-zero",
+             Self::CavitiesCarried { .. } => "blend.cavities-carried",
+@@ -34,6 +36,10 @@
+                 format!("The radius or distance {} does not fit: {}, the largest that fits, was used (edges: {edges})", amounts(requested, "and"), amounts(used, "and")),
+                 format!("Der Radius oder Abstand {} passt nicht: {}, der größtmögliche Wert, wurde verwendet (Kanten: {edges})", amounts(requested, "und"), amounts(used, "und")),
+             ),
++            Self::TangentChain { selected, added } => (
++                format!("The selection was extended along tangent edges (added: {added}, edges: {selected})"),
++                format!("Die Auswahl wurde entlang tangentialer Kanten erweitert (hinzugefügt: {added}, Kanten: {selected})"),
++            ),
+             Self::SharedCornerRadius { requested: [first, second], used, edges, corners } => (
+                 format!("Edges meeting at a corner were blended with the smaller radius {} instead of {} to {} (edges: {edges}, corners: {corners})", amount(used), amount(first), amount(second)),
+                 format!("Kanten mit gemeinsamer Ecke wurden mit dem kleineren Radius {} statt {} bis {} verrundet (Kanten: {edges}, Ecken: {corners})", amount(used), amount(first), amount(second)),
+@@ -117,6 +123,7 @@
+         let (english, german) = self.text();
+         let params: Vec<(&str, String)> = match self {
+             Self::AmountClamped { used: [first, second], edges, .. } => vec![("first", first.to_string()), ("second", second.to_string()), ("edges", edges.to_string())],
++            Self::TangentChain { selected, added } => vec![("added", added.to_string()), ("edges", selected.to_string())],
+             Self::SharedCornerRadius { used, edges, corners, .. } => vec![("used", used.to_string()), ("edges", edges.to_string()), ("corners", corners.to_string())],
+             Self::CavitiesCarried { cavities } => vec![("cavities", cavities.to_string())],
+             Self::CavityEdgesSkipped { edges } => vec![("edges", edges.to_string())],
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs	2026-12-23 03:14:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs	2026-12-23 03:21:04
+@@ -23,6 +23,9 @@
+ //! are left out and coinciding edges become one. A larger amount is reduced to the largest that fits
+ //! and reported as a [`BlendAdjustment`].
+ //!
++//! On request the selection grows to its tangent-continuous chain ([`tangent_chain`]). Straight edges and
++//! arcs of a plane/cylinder pair that run tangentially into each other share their cross-section.
++//!
+ //! A zero radius or distance returns the input. Cavities are carried over unchanged; only the outer
+ //! shell is blended.
+ //!
+@@ -74,6 +77,10 @@
+ #[path = "🚫️refusal/🦀️.rs"]
+ mod refusal;
+ pub use refusal::{BlendAdjustment, BlendRefusal};
++
++#[path = "🔗️tangent-chain/🦀️.rs"]
++mod tangent_chain;
++pub use tangent_chain::tangent_chain;
+ 
+ #[path = "✅️blend-validation-and-geometry/🦀️.rs"]
+ mod blend_validation_and_geometry;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs	2026-12-23 03:14:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs	2026-12-23 03:21:04
+@@ -270,13 +270,12 @@
+ /// tangency at `v = 0` to the cap's at `v = π/2`) and a chamfer's is exactly a cone frustum (whose
+ /// two tangency circles are `v = const` iso-lines too). The band is closed in the azimuth, so its
+ /// two ends are one seam curve used twice — the same device `make_cylinder`'s own lateral face uses.
++/// A partial arc keeps the same support over its own azimuth, run counter-clockwise about the
++/// support's axis.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn cap_patch(body: &Body, base: Patch, lateral_index: usize, plane_index: usize, spec: BlendSpec) -> Result<Patch, KernelError> {
+     let lateral = base.faces[lateral_index];
+     let plane_face = base.faces[plane_index];
+-    if !base.closed {
+-        return Err(KernelError::Operation("blend: a plane/cylinder edge must be the cylinder's own full cap circle".into()));
+-    }
+     let ent = body.edges.get(base.edge).unwrap().clone();
+     let Curve3::Circle { frame: circle_frame, radius: cap_radius } = body.curves3.get(ent.curve).unwrap().clone() else {
+         return Err(KernelError::Operation("blend: expected a circular cap edge".into()));
+@@ -291,12 +290,22 @@
+     if cyl_frame.z.cross(plane_normal).norm() > DIR_EPS {
+         return Err(KernelError::Operation("blend: an exact cap blend needs the cap plane perpendicular to the cylinder axis".into()));
+     }
+-    let seam_point = body.vertices.get(ent.v0).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
++    let into_solid = -plane_normal;
++    let mut base = base;
++    let mut seam_point = body.vertices.get(ent.v0).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
++    if !base.closed {
++        let axis = if matches!(spec, BlendSpec::Chamfer(..)) { into_solid } else { plane_normal };
++        let sweep = (ent.range.1 - ent.range.0) * circle_frame.z.dot(axis).signum();
++        if sweep < 0.0 {
++            base.end_vertex = [ent.v1, ent.v0];
++            seam_point = body.vertices.get(ent.v1).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
++        }
++        base.run = [(0.0, sweep.abs()); 2];
++    }
+     let radial = unit(seam_point - circle_frame.origin, "cap seam radial")?;
+     if outward_normal_at(body, lateral, seam_point)?.dot(radial) <= 0.0 {
+         return Err(KernelError::Operation("blend: only convex cap edges have a blend on this side".into()));
+     }
+-    let into_solid = -plane_normal;
+     let (surface, cross) = match spec {
+         BlendSpec::Fillet(r) => {
+             if r >= cap_radius {

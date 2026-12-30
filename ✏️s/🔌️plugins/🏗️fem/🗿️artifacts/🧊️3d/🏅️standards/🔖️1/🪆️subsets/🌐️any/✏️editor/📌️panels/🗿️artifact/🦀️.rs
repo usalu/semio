@@ -13,7 +13,6 @@
 
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_entity_target;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_load_target;
-use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::Fem3dInteractionSnapshot;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_COMBINATION;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_ELEMENT;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_LOAD;
@@ -67,9 +66,6 @@ pub const TREE_NAMESPACE: &str = "fem3d-play-artifact";
 /// 🧾️ Sections this tree assembles, in order — nodes, elements, solids, supports, load cases,
 /// combinations, materials, sections.
 pub const SECTIONS: usize = 8;
-/// 🎯️ Ids the builder records as selected/hovered — one `UiFixedList`, so a wider selection marks
-/// its first page rather than refusing the whole render.
-pub const MARKED_IDS_LIMIT: usize = semio_ui_contract::UI_FIXED_LIST_ITEMS;
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -255,14 +251,9 @@ fn load_is_dangling(document: &Fem3dSnapshot, load: &FemLoad) -> bool {
 //#endregion 🔖️Predicates
 
 //#region 🔖️Render
-pub fn marked_ids(ids: &[String]) -> Vec<String> {
-    ids.iter().take(MARKED_IDS_LIMIT).cloned().collect()
-}
-
-/// 🌳️ The outliner: nine windowed sections bound to the `"fem3d"` domain and marked from the live
-/// interaction snapshot. Each section (and each load case / combination row that nests children)
+/// 🌳️ The outliner: nine windowed sections bound to the `"fem3d"` domain with framework-owned selection and hover. Each section (and each load case / combination row that nests children)
 /// materialises only the slice the host is looking at and stamps its own `total`.
-pub fn build_artifact_tree(document: &Fem3dSnapshot, interaction: &Fem3dInteractionSnapshot, labels: &Fem3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn build_artifact_tree(document: &Fem3dSnapshot, labels: &Fem3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let placeholder = ui_label(labels.none.as_str())?;
     let nodes: Vec<&FemNode> = document.nodes.iter().collect();
     let materials: Vec<&FemMaterial> = document.materials.iter().collect();
@@ -354,13 +345,11 @@ pub fn build_artifact_tree(document: &Fem3dSnapshot, interaction: &Fem3dInteract
             placeholder,
         )?
         .interaction_domain(FEM3D_PLAY_CONTROLLER_ID, FEM3D_INTERACTION_DOMAIN)?
-        .selected(marked_ids(&interaction.selected_ids))?
-        .highlighted(marked_ids(&interaction.hovered_ids))?
         .build()
 }
 
-pub fn render(doc: &Fem3dSnapshot, interaction: &Fem3dInteractionSnapshot, labels: &Fem3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    build_artifact_tree(doc, interaction, labels, windows)
+pub fn render(doc: &Fem3dSnapshot, labels: &Fem3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    build_artifact_tree(doc, labels, windows)
 }
 //#endregion 🔖️Render
 

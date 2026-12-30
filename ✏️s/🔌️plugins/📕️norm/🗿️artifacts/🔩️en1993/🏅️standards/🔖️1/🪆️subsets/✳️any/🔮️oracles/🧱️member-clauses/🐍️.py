@@ -34,11 +34,11 @@ SPEC_ROWS = {
     "V-091": ("en1993.7.2.3.freq", "scipy.linalg.eigh Hermite beam finite elements"),
     "V-014": ("part_1_8::bolt_fub", "blueprints FastenerClass of EN 1993-1-8 Table 3.1"),
 }
-TABLE_31 = {"S235": (235.0, 360.0), "S275": (275.0, 430.0), "S355": (355.0, 510.0), "S450": (440.0, 550.0)}
-BLUEPRINTS_FU_DIFFERS = {"S355": (510.0, 490.0)}
+TABLE_31 = {"S235": (235.0, 360.0), "S275": (275.0, 430.0), "S355": (355.0, 490.0), "S450": (440.0, 550.0)}
+S355_BEFORE_CORRIGENDUM = 510.0
 BOW_ELASTIC = {"a0": 350.0, "a": 300.0, "b": 250.0, "c": 200.0, "d": 150.0}
 BOW_PLASTIC = {"a0": 300.0, "a": 250.0, "b": 200.0, "c": 150.0, "d": 100.0}
-EQUATION_6_67_C1 = 2.752
+EQUATION_6_67_C1 = 2.55
 
 
 def _close(name, ours, theirs, rel):
@@ -47,14 +47,15 @@ def _close(name, ours, theirs, rel):
 
 
 def grade_ratio(material):
-    """🏷️ max(f_y / f_y,nom, f_u / f_u,nom) of a carbon material against Table 3.1 for t <= 40 mm; the nominal values of `blueprints` must agree with the clause except for the entries of `BLUEPRINTS_FU_DIFFERS` (S355: the clause 510 MPa, `blueprints` 490 MPa)."""
+    """🏷️ max(f_y / f_y,nom, f_u / f_u,nom) of a carbon material against Table 3.1 for t <= 40 mm; the nominal values of `blueprints` must agree with the clause (DIN EN 1993-1-1:2010-12, page 28). An f_u of S355 up to the 510 MPa from before the corrigendum of 2009 is rated against that value, because the check then stays open with a reason."""
     name = next((g for g in TABLE_31 if material["grade"].upper().startswith(g)), None)
     if name is None:
         return None
     table = Table3Dot1NominalValuesHotRolledStructuralSteel(SteelStrengthClass[name], 20)
     assert float(table.fy) == TABLE_31[name][0], (name, table.fy)
-    assert float(table.fu) == BLUEPRINTS_FU_DIFFERS.get(name, TABLE_31[name])[1], (name, table.fu)
-    return max(material["fy"] / 1e6 / TABLE_31[name][0], material["fu"] / 1e6 / TABLE_31[name][1])
+    assert float(table.fu) == TABLE_31[name][1], (name, table.fu)
+    ultimate = S355_BEFORE_CORRIGENDUM if name == "S355" and TABLE_31[name][1] < material["fu"] / 1e6 <= S355_BEFORE_CORRIGENDUM else TABLE_31[name][1]
+    return max(material["fy"] / 1e6 / TABLE_31[name][0], material["fu"] / 1e6 / ultimate)
 
 
 def bolt_class_cross_check(core):
@@ -287,7 +288,8 @@ def ltb_cross_check(core):
     for name, member, shape in cases:
         theirs = galerkin_mcr(length, material["eModulus"], material["gModulus"], third["iz"], third["it"], third["iw"], shape)
         out[name] = _close(f"M_cr {name}", core.critical_moment(s, material, length, member), theirs, 0.08)
-        assert name in ("psi=-0.5", "psi=-0.25") or abs(out[name]["core"] / theirs - 1) <= 0.03, (name, out[name])
+        ratio = out[name]["core"] / theirs
+        assert (0.85 <= ratio <= 1.005) if name.startswith("psi=") else abs(ratio - 1) <= 0.03, (name, out[name])
     for lam in (0.3, 0.6, 1.0, 1.6):
         mine = _chi_lt(lam, 0.34, 1.0, 0.2)
         out[f"chi({lam})"] = _close("chi_LT limit", mine, core.chi(lam, "b"), 1e-12)
@@ -365,7 +367,7 @@ def toughness_cross_check(core):
 
 
 def stable_length_cross_check():
-    """📏 L_m of 6.3.5.3 (Eq. 6.67) for HEB 240 under psi = -1 (C_1 = 2.752) against the Galerkin M_cr of `scipy`: L_m = 38 i_z / sqrt(N / (57.4 A) + W_pl,y^2 / (756 C_1^2 A I_t) (f_y / 235)^2)."""
+    """📏 L_m of 6.3.5.3 (Eq. 6.67) for HEB 240 under psi = -1 (C_1 = 2.55) against the Galerkin M_cr of `scipy`: L_m = 38 i_z / sqrt(N / (57.4 A) + W_pl,y^2 / (756 C_1^2 A I_t) (f_y / 235)^2)."""
     i_z, area, wpl, it, fy = math.sqrt(3.923e-5 / 0.0106), 0.0106, 1.053e-3, 1.037e-6, 355.0
     ours = 38 * i_z / math.sqrt(wpl**2 / (756 * EQUATION_6_67_C1**2 * area * it) * (fy / 235) ** 2) * 1.0
     x = sympy.symbols("x", positive=True)

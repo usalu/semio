@@ -1,0 +1,9 @@
+# Sealed group recovery audit
+
+Receipts 20261228T092530324Z-13637-tqumzq and 20261228T092602533Z-15218-3pxfkz returned exit 75: no usable group after 26 stored candidates, including mismatched bun.lock across runtime, preflight, dependencies and ledger and a missing door receipt. A subsequent scheduler status reproduced that refusal. Narrow light node tool calls did run, showing that availability depends on the selected kernel group, not that every verb is recovered.
+
+Current sealed trampoline treats light tool exec, scheduler controls, fleet status, and worker recovery commands as stored-only; without a usable group they do not themselves promote (🚦️trampoline/🟦️.ts:65–72,236,270–301). The current explicit-policy commands that require current-source promotion are repo run repo-mcp:install and repo run repo:install (🏛️sealed/🔣️.json). The earlier successful ordinary run 20261228T061245885Z-25671-qohv7l did promote multiple members, but this alone does not establish an equivalent supported refresh under the present policy. Installs have their own daemon lifecycle; this audit did not establish them to be non-disruptive.
+
+The partition owner publishes coherent groups atomically and pins live readers; its collector retains pinned roots (🔀️partition/📌️retention/🟦️.ts:77–82,105–118). Detached background refresh uses a separate speculative capacity grant and strips inherited scheduling authority (🚦️trampoline/🌡️background/🟦️.ts:3–24). These protect held source groups and capacity policy, but do not by themselves prove that a particular install cannot affect the live descriptor, catalog or assets.
+
+A bounded read of the latest 300 local 09xx run records showed live Canvas assets, publisher and cache collectors, but no explicit install/promotion command. Detached or older workers are not excluded. No refresh, install, override, mutation or job cancellation was performed; coordinator is tracing the native owner independently.

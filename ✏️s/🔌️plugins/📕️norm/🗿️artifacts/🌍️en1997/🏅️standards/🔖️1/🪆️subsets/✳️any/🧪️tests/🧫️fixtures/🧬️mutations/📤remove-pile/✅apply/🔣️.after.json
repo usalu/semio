@@ -53,11 +53,17 @@
           "id": "lc-bsP",
           "designSituation": "persistent",
           "verticalPermanent": 400000.0,
-          "verticalVariable": 150000.0,
           "horizontalPermanent": 20000.0,
-          "horizontalVariable": 40000.0,
           "momentPermanent": 30000.0,
-          "momentVariable": 50000.0
+          "variableActions": [
+            {
+              "id": "live-load",
+              "category": "office",
+              "vertical": 150000.0,
+              "horizontal": 40000.0,
+              "moment": 50000.0
+            }
+          ]
         }
       ]
     }
@@ -91,7 +97,7 @@
     {
       "id": "slope-S1",
       "angleDeg": 25.0,
-      "height": 6.0,
+      "height": 4.0,
       "length": 14.0,
       "governingLayerId": "layer-sand",
       "circleCentreX": 0.0,
@@ -105,7 +111,13 @@
       "id": "upl-U1",
       "permanentStabilizing": 900000.0,
       "permanentDestabilizing": 500000.0,
-      "variableDestabilizing": 50000.0,
+      "variableActions": [
+        {
+          "id": "variable-uplift",
+          "category": "other",
+          "destabilizing": 50000.0
+        }
+      ],
       "porePressure": 40000.0,
       "totalStress": 120000.0
     }

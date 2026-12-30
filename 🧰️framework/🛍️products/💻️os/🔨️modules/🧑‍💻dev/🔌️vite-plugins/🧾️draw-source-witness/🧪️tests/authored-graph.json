@@ -1,0 +1,20 @@
+{
+  "entry": "entry.ts",
+  "lazy": "dynamic.ts",
+  "transitive": "transitive.ts",
+  "unused": "unused.ts",
+  "queried": "c.ts",
+  "witnessed": [
+    "dynamic.ts",
+    "entry.ts",
+    "transitive.ts",
+    "worker.ts",
+    "worker-dependency.ts",
+    "presentation.css",
+    "palette.css"
+  ],
+  "worker": "worker.ts",
+  "workerDependency": "worker-dependency.ts",
+  "style": "presentation.css",
+  "palette": "palette.css"
+}

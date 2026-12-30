@@ -1,0 +1,1716 @@
+DO NOT APPLY BEFORE APPROVAL (NICHT VOR DER FREIGABE ANWENDEN). Written only against a scratch copy; not part of apply-all.sh. See c-notes.md.
+Step 1: content reference {hash,size,mediaType,name} and the 64 KiB blob tree in the framework content module. Apply first: patch -p1 -F0 -i <this file> from the repo root.
+
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📦️content/🌳️tree/🟦️.ts
+@@ -0,0 +1,120 @@
++/** 🌳️ The blob tree of a file: 64 KiB leaves under index blobs of up to 2048 raw child addresses. The layout follows from the
++ * size alone and every blob is verified against its address and its place when it is read.
++ * @see https://github.com/BLAKE3-team/BLAKE3-specs */
++import { blake3Hex } from "../../🔏️hash/🟦️.ts";
++import { CONTENT_BLOB_BYTES, CONTENT_INDEX_CHILDREN, ContentFault, parseContentReference, type ContentReference } from "../🧬️schema/🟦️.ts";
++
++/** 📤️ Anything blobs can be taken from: this device's store, a peer relay or the hub. */
++export type ContentSource = Readonly<{ getBlob(hash: string, signal?: AbortSignal): Promise<Uint8Array | undefined> }>;
++/** 📥️ Anything blobs can be given to; `hasBlob` is what makes a transfer resumable. */
++export type ContentSink = ContentSource & Readonly<{ hasBlob(hash: string): Promise<boolean>; putBlob(hash: string, bytes: Uint8Array): Promise<void> }>;
++/** 🍃️ The place of a blob in its tree; level 0 is a leaf. */
++export type ContentNode = Readonly<{ hash: string; level: number; ordinal: number }>;
++export type ContentPage = Readonly<{ offset: number; bytes: Uint8Array }>;
++
++const HASH_BYTES = 32;
++
++/** 🔏️ BLAKE3 of `bytes` as lower case hex, the address of a blob. */
++export async function contentDigest(bytes: Uint8Array): Promise<string> {
++  return blake3Hex(bytes);
++}
++
++/** 🔢️ Leaves of a file of `size` bytes. */
++export const contentLeafCount = (size: number): number => Math.ceil(size / CONTENT_BLOB_BYTES);
++
++/** 🪜️ Index levels above the leaves. */
++export function contentDepth(size: number): number {
++  let depth = 0;
++  for (let nodes = contentLeafCount(size); nodes > 1; nodes = Math.ceil(nodes / CONTENT_INDEX_CHILDREN)) depth += 1;
++  return depth;
++}
++
++/** 🧮️ Blobs on one level of the tree. */
++export const contentNodeCount = (size: number, level: number): number => Math.ceil(contentLeafCount(size) / CONTENT_INDEX_CHILDREN ** level);
++
++/** 📏️ Exact byte length of one blob of the tree; refuses a place outside it. */
++export function contentNodeLength(size: number, level: number, ordinal: number): number {
++  if (!Number.isInteger(ordinal) || ordinal < 0 || level < 0 || level > contentDepth(size) || ordinal >= contentNodeCount(size, level)) throw new ContentFault("content.reference-invalid");
++  if (level === 0) return Math.min(CONTENT_BLOB_BYTES, size - ordinal * CONTENT_BLOB_BYTES);
++  return HASH_BYTES * Math.min(CONTENT_INDEX_CHILDREN, contentNodeCount(size, level - 1) - ordinal * CONTENT_INDEX_CHILDREN);
++}
++
++export const contentRootNode = (reference: ContentReference): ContentNode => ({ hash: reference.hash, level: contentDepth(reference.size), ordinal: 0 });
++
++/** 🗂️ The index blob naming `hashes`. */
++export function contentIndexBytes(hashes: readonly string[]): Uint8Array {
++  const bytes = new Uint8Array(hashes.length * HASH_BYTES);
++  hashes.forEach((hash, child) => {
++    for (let at = 0; at < HASH_BYTES; at++) bytes[child * HASH_BYTES + at] = Number.parseInt(hash.slice(at * 2, at * 2 + 2), 16);
++  });
++  return bytes;
++}
++
++/** 👶️ The children an index blob names. */
++export function contentChildren(node: ContentNode, bytes: Uint8Array): ContentNode[] {
++  return Array.from({ length: bytes.byteLength / HASH_BYTES }, (_, child) => ({
++    hash: Array.from(bytes.subarray(child * HASH_BYTES, (child + 1) * HASH_BYTES), byte => byte.toString(16).padStart(2, "0")).join(""),
++    level: node.level - 1,
++    ordinal: node.ordinal * CONTENT_INDEX_CHILDREN + child,
++  }));
++}
++
++/** 🛡️ One verified blob of a file, or nothing while the source does not have it. */
++export async function fetchContentBlob(source: ContentSource, reference: ContentReference, node: ContentNode, signal?: AbortSignal): Promise<Uint8Array | undefined> {
++  const bytes = await source.getBlob(node.hash, signal);
++  if (!bytes) return undefined;
++  if (bytes.byteLength !== contentNodeLength(reference.size, node.level, node.ordinal) || (await contentDigest(bytes)) !== node.hash) throw new ContentFault("content.damaged");
++  return bytes;
++}
++
++/** 📖️ Random access by leaf. Verified indexes are kept, so reading a whole file reads each index once. */
++export function contentReader(source: ContentSource, reference: ContentReference) {
++  parseContentReference(reference);
++  const indexes = new Map<string, ContentNode[]>();
++  return {
++    async page(offset: number, signal?: AbortSignal): Promise<ContentPage | undefined> {
++      if (!Number.isSafeInteger(offset) || offset < 0 || offset >= reference.size) throw new ContentFault("content.reference-invalid");
++      const leaf = Math.floor(offset / CONTENT_BLOB_BYTES);
++      let node = contentRootNode(reference);
++      while (node.level > 0) {
++        const key = `${node.level}:${node.ordinal}`;
++        let children = indexes.get(key);
++        if (!children) {
++          const bytes = await fetchContentBlob(source, reference, node, signal);
++          if (!bytes) return undefined;
++          indexes.set(key, (children = contentChildren(node, bytes)));
++        }
++        node = children[Math.floor(leaf / CONTENT_INDEX_CHILDREN ** (node.level - 1)) - node.ordinal * CONTENT_INDEX_CHILDREN]!;
++      }
++      const bytes = await fetchContentBlob(source, reference, node, signal);
++      return bytes && { offset: leaf * CONTENT_BLOB_BYTES, bytes };
++    },
++  };
++}
++
++/** 🧱️ Writes a file leaf by leaf, so a producer never holds it whole. Every leaf but the last is full. */
++export function contentBuilder(sink: ContentSink) {
++  const leaves: string[] = [];
++  let size = 0;
++  const put = async (bytes: Uint8Array) => {
++    const hash = await contentDigest(bytes);
++    await sink.putBlob(hash, bytes);
++    return hash;
++  };
++  return {
++    async push(bytes: Uint8Array): Promise<void> {
++      if (bytes.byteLength === 0 || bytes.byteLength > CONTENT_BLOB_BYTES || size % CONTENT_BLOB_BYTES !== 0) throw new ContentFault("content.reference-invalid");
++      leaves.push(await put(bytes));
++      size += bytes.byteLength;
++    },
++    async finish(mediaType: string, name: string): Promise<ContentReference> {
++      let level = leaves;
++      while (level.length > 1) {
++        const above: string[] = [];
++        for (let at = 0; at < level.length; at += CONTENT_INDEX_CHILDREN) above.push(await put(contentIndexBytes(level.slice(at, at + CONTENT_INDEX_CHILDREN))));
++        level = above;
++      }
++      return parseContentReference({ hash: level[0], size, mediaType, name });
++    },
++  };
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📦️content/🌳️tree/🦀️.rs
+@@ -0,0 +1,162 @@
++//! 🌳️ The blob tree of a file, the native twin of `🟦️.ts`: 64 KiB leaves under index blobs of up to 2048 raw child
++//! addresses. The layout follows from the size alone and every blob is verified against its address and its place.
++
++use super::{ContentFault, ContentReference, CONTENT_BLOB_BYTES, CONTENT_INDEX_CHILDREN};
++use semio_framework_hash::hash;
++use std::collections::BTreeMap;
++
++/// 🏷️ The address of a blob: the BLAKE3 of its bytes.
++pub type ContentHash = [u8; 32];
++
++/// 📤️ Anything blobs can be taken from.
++pub trait ContentSource {
++    /// 🧱️ The bytes under `address`, or nothing while the source does not have them.
++    fn blob(&self, address: &ContentHash) -> Option<Vec<u8>>;
++}
++
++/// 📥️ Anything blobs can be given to.
++pub trait ContentSink: ContentSource {
++    /// 🔎️ Whether the blob is here, which is what makes a transfer resumable.
++    fn has_blob(&self, address: &ContentHash) -> bool;
++    /// ✍️ Keeps a verified blob.
++    fn put_blob(&mut self, address: ContentHash, bytes: &[u8], now_ms: u64) -> Result<(), ContentFault>;
++}
++
++/// 🍃️ The place of a blob in its tree; level 0 is a leaf.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct ContentNode {
++    pub hash: ContentHash,
++    pub level: u32,
++    pub ordinal: u64,
++}
++
++impl ContentReference {
++    /// 🔢️ Leaves of the file.
++    pub fn leaf_count(&self) -> u64 {
++        self.size.div_ceil(CONTENT_BLOB_BYTES as u64)
++    }
++
++    /// 🧮️ Blobs on one level of the tree.
++    pub fn node_count(&self, level: u32) -> u64 {
++        (0..level).fold(self.leaf_count(), |nodes, _| nodes.div_ceil(CONTENT_INDEX_CHILDREN))
++    }
++
++    /// 🪜️ Index levels above the leaves.
++    pub fn depth(&self) -> u32 {
++        let (mut depth, mut nodes) = (0, self.leaf_count());
++        while nodes > 1 {
++            nodes = nodes.div_ceil(CONTENT_INDEX_CHILDREN);
++            depth += 1;
++        }
++        depth
++    }
++
++    /// 📏️ Exact byte length of one blob of the tree; refuses a place outside it.
++    pub fn node_length(&self, level: u32, ordinal: u64) -> Result<usize, ContentFault> {
++        if level > self.depth() || ordinal >= self.node_count(level) {
++            return Err(ContentFault::ReferenceInvalid);
++        }
++        Ok(match level {
++            0 => (self.size - ordinal * CONTENT_BLOB_BYTES as u64).min(CONTENT_BLOB_BYTES as u64) as usize,
++            _ => 32 * (self.node_count(level - 1) - ordinal * CONTENT_INDEX_CHILDREN).min(CONTENT_INDEX_CHILDREN) as usize,
++        })
++    }
++
++    /// 🌱️ The blob the reference names.
++    pub fn root(&self) -> ContentNode {
++        ContentNode { hash: self.hash, level: self.depth(), ordinal: 0 }
++    }
++}
++
++/// 👶️ The children an index blob names.
++pub fn content_children(node: ContentNode, bytes: &[u8]) -> Vec<ContentNode> {
++    bytes
++        .as_chunks::<32>()
++        .0
++        .iter()
++        .enumerate()
++        .map(|(child, &hash)| {
++            ContentNode { hash, level: node.level - 1, ordinal: node.ordinal * CONTENT_INDEX_CHILDREN + child as u64 }
++        })
++        .collect()
++}
++
++/// 🛡️ One verified blob of a file, or nothing while the source does not have it.
++pub fn content_blob<S: ContentSource + ?Sized>(source: &S, reference: &ContentReference, node: ContentNode) -> Result<Option<Vec<u8>>, ContentFault> {
++    let Some(bytes) = source.blob(&node.hash) else { return Ok(None) };
++    if bytes.len() != reference.node_length(node.level, node.ordinal)? || *hash(&bytes).as_bytes() != node.hash {
++        return Err(ContentFault::Damaged);
++    }
++    Ok(Some(bytes))
++}
++
++/// 📖️ Random access by leaf. Verified indexes are kept, so reading a whole file reads each index once.
++pub struct ContentReader {
++    reference: ContentReference,
++    indexes: BTreeMap<(u32, u64), Vec<ContentNode>>,
++}
++
++impl ContentReader {
++    /// 🆕️ A reader of one file.
++    pub fn new(reference: ContentReference) -> Self {
++        Self { reference, indexes: BTreeMap::new() }
++    }
++
++    /// 📄️ The verified leaf holding `offset` and where it starts.
++    pub fn page<S: ContentSource + ?Sized>(&mut self, source: &S, offset: u64) -> Result<Option<(u64, Vec<u8>)>, ContentFault> {
++        if offset >= self.reference.size {
++            return Err(ContentFault::ReferenceInvalid);
++        }
++        let leaf = offset / CONTENT_BLOB_BYTES as u64;
++        let mut node = self.reference.root();
++        while node.level > 0 {
++            let key = (node.level, node.ordinal);
++            if !self.indexes.contains_key(&key) {
++                let Some(bytes) = content_blob(source, &self.reference, node)? else { return Ok(None) };
++                self.indexes.insert(key, content_children(node, &bytes));
++            }
++            let child = leaf / CONTENT_INDEX_CHILDREN.pow(node.level - 1) - node.ordinal * CONTENT_INDEX_CHILDREN;
++            node = self.indexes[&key][child as usize];
++        }
++        Ok(content_blob(source, &self.reference, node)?.map(|bytes| (leaf * CONTENT_BLOB_BYTES as u64, bytes)))
++    }
++}
++
++/// 🧱️ Writes a file leaf by leaf, so a producer never holds it whole. Every leaf but the last is full.
++#[derive(Default)]
++pub struct ContentBuilder {
++    leaves: Vec<ContentHash>,
++    size: u64,
++}
++
++impl ContentBuilder {
++    /// ➕️ Appends the next leaf.
++    pub fn push<K: ContentSink + ?Sized>(&mut self, sink: &mut K, bytes: &[u8], now_ms: u64) -> Result<(), ContentFault> {
++        if bytes.is_empty() || bytes.len() > CONTENT_BLOB_BYTES || !self.size.is_multiple_of(CONTENT_BLOB_BYTES as u64) {
++            return Err(ContentFault::ReferenceInvalid);
++        }
++        let address = *hash(bytes).as_bytes();
++        sink.put_blob(address, bytes, now_ms)?;
++        self.size += bytes.len() as u64;
++        self.leaves.push(address);
++        Ok(())
++    }
++
++    /// 🏁️ Writes the index blobs and answers the reference.
++    pub fn finish<K: ContentSink + ?Sized>(self, sink: &mut K, media_type: &str, name: &str, now_ms: u64) -> Result<ContentReference, ContentFault> {
++        let mut level = self.leaves;
++        while level.len() > 1 {
++            let mut above = Vec::new();
++            for children in level.chunks(CONTENT_INDEX_CHILDREN as usize) {
++                let bytes = children.concat();
++                let address = *hash(&bytes).as_bytes();
++                sink.put_blob(address, &bytes, now_ms)?;
++                above.push(address);
++            }
++            level = above;
++        }
++        let root = level.first().ok_or(ContentFault::ReferenceInvalid)?;
++        let hex: String = root.iter().map(|byte| format!("{byte:02x}")).collect();
++        ContentReference::parse(&hex, self.size, media_type, name)
++    }
++}
+--- a/🧰️framework/🔨️modules/📦️content/🟦️.ts
++++ b/🧰️framework/🔨️modules/📦️content/🟦️.ts
+@@ -1,94 +1,71 @@
+-/** 📦️ Content-addressed transport of the files an edit only names: images now, fonts with the same calls. A store holds chunks
+- * of any number of documents by digest, so a file pasted between documents travels once.
++/** 📦️ Content-addressed transport of the files an edit only names. A store holds blobs of any number of documents by address,
++ * so a file pasted between documents travels once and equal leaves are stored once.
+  * @see https://github.com/BLAKE3-team/BLAKE3-specs */
+-import { blake3Hex } from "../🔏️hash/🟦️.ts";
+-import { CONTENT_PARALLEL_CHUNKS, CONTENT_UNREFERENCED_GRACE_MS, ContentFault, contentChunkCount, contentChunkLength, contentRetryDelayMs, parseContentReference, type ContentChunk, type ContentMediaType, type ContentProgress, type ContentReference } from "./🧬️schema/🟦️.ts";
++import { CONTENT_BLOB_BYTES, CONTENT_PARALLEL_CHUNKS, CONTENT_UNREFERENCED_GRACE_MS, ContentFault, contentPause, contentRetryDelayMs, parseContentReference, type ContentProgress, type ContentReference } from "./🧬️schema/🟦️.ts";
++import { contentBuilder, contentChildren, contentDigest, contentLeafCount, contentNodeLength, contentReader, contentRootNode, fetchContentBlob, type ContentNode, type ContentSink, type ContentSource } from "./🌳️tree/🟦️.ts";
+ 
+ export * from "./🧬️schema/🟦️.ts";
++export * from "./🌳️tree/🟦️.ts";
+ 
+-/** 📤️ Anything chunks can be taken from: this device's store, a peer relay or the hub. */
+-export type ContentSource = Readonly<{ getChunk(reference: ContentReference, ordinal: number, signal?: AbortSignal): Promise<ContentChunk | undefined> }>;
+-/** 📥️ Anything chunks can be given to; `missing` is what makes a transfer resumable. */
+-export type ContentSink = Readonly<{ missing(reference: ContentReference): Promise<number[]>; putChunk(reference: ContentReference, ordinal: number, chunk: ContentChunk): Promise<void> }>;
+-export type ContentStore = ContentSource &
+-  ContentSink &
++export type ContentStore = ContentSink &
+   Readonly<{
+     read(reference: ContentReference): Promise<Uint8Array | undefined>;
+     keep(owner: string, references: readonly ContentReference[]): Promise<void>;
+     collect(): Promise<string[]>;
+-    subscribe(arrived: (digest: string) => void): () => void;
++    subscribe(arrived: (hash: string) => void): () => void;
+   }>;
+ export type ContentTransfer = Readonly<{ state: "complete" | "waiting"; progress: ContentProgress }>;
+ export type ContentTransferOptions = Readonly<{ signal?: AbortSignal; onProgress?: (progress: ContentProgress) => void }>;
+ 
+-/** 🔏️ BLAKE3 of `bytes` as lower case hex, the one content hash of every store. */
+-export async function contentDigest(bytes: Uint8Array): Promise<string> {
+-  return blake3Hex(bytes);
+-}
++type Entry = { bytes: Uint8Array; unreferencedSince: number };
+ 
+-type Entry = { byteSize: number; chunks: (Uint8Array | undefined)[]; complete: boolean; unreferencedSince: number };
+-
+ /** 🧠️ The store in memory: the behaviour every persisted store has to reproduce. */
+ export function memoryContentStore(now: () => number = Date.now): ContentStore {
+-  const entries = new Map<string, Entry>(), owners = new Map<string, Set<string>>(), listeners = new Set<(digest: string) => void>();
+-  const referenced = (digest: string) => [...owners.values()].some(set => set.has(digest));
+-  const found = (reference: ContentReference): Entry | undefined => {
+-    const entry = entries.get(parseContentReference(reference).digest);
+-    if (entry && entry.byteSize !== reference.byteSize) throw new ContentFault("content.damaged");
+-    return entry;
+-  };
+-  const joined = (entry: Entry): Uint8Array => {
+-    const bytes = new Uint8Array(entry.byteSize);
+-    let at = 0;
+-    for (const chunk of entry.chunks) {
+-      bytes.set(chunk!, at);
+-      at += chunk!.byteLength;
++  const blobs = new Map<string, Entry>(), owners = new Map<string, readonly ContentReference[]>(), listeners = new Set<(hash: string) => void>();
++  const reachable = (): Set<string> => {
++    const found = new Set<string>(), open: (readonly [ContentReference, ContentNode])[] = [...owners.values()].flat().map(reference => [reference, contentRootNode(reference)] as const);
++    while (open.length > 0) {
++      const [reference, node] = open.pop()!, bytes = blobs.get(node.hash)?.bytes;
++      found.add(node.hash);
++      if (node.level > 0 && bytes?.byteLength === contentNodeLength(reference.size, node.level, node.ordinal)) for (const child of contentChildren(node, bytes)) open.push([reference, child]);
+     }
+-    return bytes;
++    return found;
+   };
+-  return {
+-    async missing(reference) {
+-      const entry = found(reference);
+-      return Array.from({ length: contentChunkCount(reference.byteSize) }, (_, ordinal) => ordinal).filter(ordinal => !entry?.chunks[ordinal]);
++  const store: ContentStore = {
++    async getBlob(hash) {
++      return blobs.get(hash)?.bytes.slice();
+     },
+-    async getChunk(reference, ordinal) {
+-      contentChunkLength(reference.byteSize, ordinal);
+-      const bytes = found(reference)?.chunks[ordinal];
+-      return bytes && { bytes: bytes.slice(), digest: await contentDigest(bytes) };
++    async hasBlob(hash) {
++      return blobs.has(hash);
+     },
+-    async putChunk(reference, ordinal, chunk) {
+-      const length = contentChunkLength(reference.byteSize, ordinal), bytes = chunk.bytes.slice();
+-      if (bytes.byteLength !== length || (await contentDigest(bytes)) !== chunk.digest) throw new ContentFault("content.damaged");
+-      let entry = found(reference);
+-      if (!entry) entries.set(reference.digest, (entry = { byteSize: reference.byteSize, chunks: new Array(contentChunkCount(reference.byteSize)), complete: false, unreferencedSince: now() }));
+-      if (entry.complete) return;
+-      entry.chunks[ordinal] = bytes;
+-      entry.unreferencedSince = now();
+-      if (entry.chunks.includes(undefined)) return;
+-      const digest = await contentDigest(joined(entry));
+-      if (entry.complete) return;
+-      if (digest !== reference.digest) {
+-        entries.delete(reference.digest);
+-        throw new ContentFault("content.damaged");
+-      }
+-      entry.complete = true;
+-      for (const arrived of listeners) arrived(reference.digest);
++    async putBlob(hash, value) {
++      const bytes = value.slice();
++      if (bytes.byteLength === 0 || bytes.byteLength > CONTENT_BLOB_BYTES || (await contentDigest(bytes)) !== hash) throw new ContentFault("content.damaged");
++      const known = blobs.has(hash);
++      blobs.set(hash, { bytes, unreferencedSince: now() });
++      if (!known) for (const arrived of listeners) arrived(hash);
+     },
+     async read(reference) {
+-      const entry = found(reference);
+-      return entry?.complete ? joined(entry) : undefined;
++      const reader = contentReader(store, reference), bytes = new Uint8Array(reference.size);
++      for (let offset = 0; offset < reference.size; offset += CONTENT_BLOB_BYTES) {
++        const page = await reader.page(offset);
++        if (!page) return undefined;
++        bytes.set(page.bytes, offset);
++      }
++      return bytes;
+     },
+     async keep(owner, references) {
+-      const next = new Set(references.map(reference => parseContentReference(reference).digest)), before = owners.get(owner) ?? new Set<string>();
++      const next = references.map(parseContentReference), before = reachable();
+       owners.set(owner, next);
+-      for (const digest of before) {
+-        const entry = entries.get(digest);
+-        if (entry && !next.has(digest) && !referenced(digest)) entry.unreferencedSince = now();
++      const after = reachable();
++      for (const hash of before) {
++        const entry = blobs.get(hash);
++        if (entry && !after.has(hash)) entry.unreferencedSince = now();
+       }
+     },
+     async collect() {
+-      const collected = [...entries].filter(([digest, entry]) => !referenced(digest) && now() - entry.unreferencedSince >= CONTENT_UNREFERENCED_GRACE_MS).map(([digest]) => digest);
+-      for (const digest of collected) entries.delete(digest);
++      const named = reachable(), collected = [...blobs].filter(([hash, entry]) => !named.has(hash) && now() - entry.unreferencedSince >= CONTENT_UNREFERENCED_GRACE_MS).map(([hash]) => hash);
++      for (const hash of collected) blobs.delete(hash);
+       return collected.sort();
+     },
+     subscribe(arrived) {
+@@ -96,51 +73,85 @@
+       return () => void listeners.delete(arrived);
+     },
+   };
++  return store;
+ }
+ 
+ /** 🌱️ Stores an original file on this device before any edit names it, and answers the reference the edit carries. */
+-export async function ingestContent(store: ContentSink, bytes: Uint8Array, mediaType: ContentMediaType, options: ContentTransferOptions = {}): Promise<ContentReference> {
+-  const reference = parseContentReference({ digest: await contentDigest(bytes), byteSize: bytes.byteLength, mediaType });
+-  const missing = await store.missing(reference), total = contentChunkCount(reference.byteSize);
+-  let completed = total - missing.length, completedBytes = reference.byteSize - missing.reduce((sum, ordinal) => sum + contentChunkLength(reference.byteSize, ordinal), 0);
+-  for (const ordinal of missing) {
++export async function ingestContent(sink: ContentSink, bytes: Uint8Array, file: Readonly<{ mediaType: string; name: string }>, options: ContentTransferOptions = {}): Promise<ContentReference> {
++  parseContentReference({ hash: "0".repeat(64), size: bytes.byteLength, mediaType: file.mediaType, name: file.name });
++  const builder = contentBuilder(sink), total = contentLeafCount(bytes.byteLength);
++  for (let completed = 0; completed < total; ) {
+     options.signal?.throwIfAborted();
+-    const chunk = bytes.subarray(ordinal * contentChunkLength(reference.byteSize, 0), ordinal * contentChunkLength(reference.byteSize, 0) + contentChunkLength(reference.byteSize, ordinal));
+-    await store.putChunk(reference, ordinal, { bytes: chunk, digest: await contentDigest(chunk) });
+-    completedBytes += chunk.byteLength;
+-    options.onProgress?.({ completed: ++completed, total, completedBytes, totalBytes: reference.byteSize });
++    const leaf = bytes.subarray(completed * CONTENT_BLOB_BYTES, (completed + 1) * CONTENT_BLOB_BYTES);
++    await builder.push(leaf);
++    completed += 1;
++    options.onProgress?.({ completed, total, completedBytes: (completed - 1) * CONTENT_BLOB_BYTES + leaf.byteLength, totalBytes: bytes.byteLength });
+   }
+-  return reference;
++  options.signal?.throwIfAborted();
++  return builder.finish(file.mediaType, file.name);
+ }
+ 
+-/** 🚚️ Moves the chunks the sink still misses, a few at a time. `waiting` means the source does not have all of them yet; calling
+- * again continues where this call stopped, and an upload and a download are the same call with the ends swapped. */
++/** 🕳️ The addresses a sink is known to miss. Children of a missing index are unknown until it arrives. */
++export async function missingContent(sink: ContentSink, reference: ContentReference): Promise<string[]> {
++  const open = [contentRootNode(parseContentReference(reference))], missing: string[] = [];
++  for (let at = 0; at < open.length; at++) {
++    const node = open[at]!;
++    if (!(await sink.hasBlob(node.hash))) missing.push(node.hash);
++    else if (node.level > 0) open.push(...contentChildren(node, (await fetchContentBlob(sink, reference, node))!));
++  }
++  return missing;
++}
++
++/** 🚚️ Moves the blobs the sink still misses, indexes first, then a few leaves at a time. `waiting` means the source does not
++ * have all of them yet; calling again continues where this call stopped, and an upload and a download are the same call with the
++ * ends swapped. Progress counts leaves. */
+ export async function transferContent(source: ContentSource, sink: ContentSink, reference: ContentReference, options: ContentTransferOptions = {}): Promise<ContentTransfer> {
+-  const queue = await sink.missing(parseContentReference(reference)), total = contentChunkCount(reference.byteSize);
+-  let completed = total - queue.length, completedBytes = reference.byteSize - queue.reduce((sum, ordinal) => sum + contentChunkLength(reference.byteSize, ordinal), 0), waiting = false;
+-  const progress = (): ContentProgress => ({ completed, total, completedBytes, totalBytes: reference.byteSize });
++  const open = [contentRootNode(parseContentReference(reference))], leaves: ContentNode[] = [], total = contentLeafCount(reference.size);
++  let completed = 0, completedBytes = 0, waiting = false;
++  const progress = (): ContentProgress => ({ completed, total, completedBytes, totalBytes: reference.size });
++  const moved = (node: ContentNode) => {
++    completed += 1;
++    completedBytes += contentNodeLength(reference.size, 0, node.ordinal);
++  };
++  for (let at = 0; at < open.length; at++) {
++    const node = open[at]!;
++    if (node.level === 0) {
++      leaves.push(node);
++      continue;
++    }
++    options.signal?.throwIfAborted();
++    const held = await sink.hasBlob(node.hash), bytes = await fetchContentBlob(held ? sink : source, reference, node, options.signal);
++    if (!bytes) return { state: "waiting", progress: progress() };
++    if (!held) await sink.putBlob(node.hash, bytes);
++    open.push(...contentChildren(node, bytes));
++  }
++  const queue: ContentNode[] = [];
++  for (const node of leaves) {
++    if (await sink.hasBlob(node.hash)) moved(node);
++    else queue.push(node);
++  }
+   options.onProgress?.(progress());
+   const worker = async () => {
+     while (queue.length > 0 && !waiting) {
+       options.signal?.throwIfAborted();
+-      const ordinal = queue.shift()!, chunk = await source.getChunk(reference, ordinal, options.signal);
+-      if (!chunk) {
++      const node = queue.shift()!, bytes = await fetchContentBlob(source, reference, node, options.signal);
++      if (!bytes) {
+         waiting = true;
+         return;
+       }
+-      await sink.putChunk(reference, ordinal, chunk);
+-      completed += 1;
+-      completedBytes += chunk.bytes.byteLength;
++      await sink.putBlob(node.hash, bytes);
++      moved(node);
+       options.onProgress?.(progress());
+     }
+   };
+-  await Promise.all(Array.from({ length: CONTENT_PARALLEL_CHUNKS }, worker));
++  const ended = await Promise.allSettled(Array.from({ length: CONTENT_PARALLEL_CHUNKS }, worker));
++  for (const end of ended) if (end.status === "rejected") throw end.reason;
+   return { state: waiting ? "waiting" : "complete", progress: progress() };
+ }
+ 
+ /** 🔁️ Asks until the content is there or the caller gives up, pausing longer after each empty answer. */
+ export async function awaitContent(source: ContentSource, sink: ContentSink, reference: ContentReference, options: ContentTransferOptions & Readonly<{ pause?: (milliseconds: number, signal?: AbortSignal) => Promise<void> }> = {}): Promise<ContentProgress> {
+-  const pause = options.pause ?? ((milliseconds: number) => new Promise<void>(resolve => setTimeout(resolve, milliseconds)));
++  const pause = options.pause ?? contentPause;
+   for (let attempt = 0; ; attempt++) {
+     options.signal?.throwIfAborted();
+     const transfer = await transferContent(source, sink, reference, options);
+@@ -157,11 +168,11 @@
+     const value = open.pop();
+     if (typeof value !== "object" || value === null || ArrayBuffer.isView(value)) continue;
+     const row = value as Record<string, unknown>;
+-    if (typeof row.digest === "string" && typeof row.byteSize === "number" && typeof row.mediaType === "string") {
+-      found.set(row.digest, parseContentReference(row));
++    if (typeof row.hash === "string" && typeof row.size === "number" && typeof row.mediaType === "string" && typeof row.name === "string") {
++      found.set(`${row.hash}:${row.size}`, parseContentReference(row));
+       continue;
+     }
+     for (const child of Object.values(row)) open.push(child);
+   }
+-  return [...found.values()].sort((left, right) => (left.digest < right.digest ? -1 : 1));
++  return [...found.values()].sort((left, right) => (left.hash < right.hash ? -1 : left.hash > right.hash ? 1 : left.size - right.size));
+ }
+--- a/🧰️framework/🔨️modules/📦️content/🦀️.rs
++++ b/🧰️framework/🔨️modules/📦️content/🦀️.rs
+@@ -1,140 +1,183 @@
+-//! 📦️ Content-addressed transport of the files an edit only names, the native twin of `🟦️.ts`. A store holds chunks of any
+-//! number of documents by digest. Every call does at most one chunk of work, so callers show progress and cancel between calls.
++//! 📦️ Content-addressed transport of the files an edit only names, the native twin of `🟦️.ts`. A store holds blobs of any
++//! number of documents by address. Every transfer step moves at most one blob, so callers show progress and cancel between
++//! steps.
+ 
+-use semio_framework_hash::{hash, Hasher};
+-use std::collections::{BTreeMap, BTreeSet};
++use semio_framework_hash::hash;
++use std::collections::{BTreeMap, BTreeSet, VecDeque};
+ 
+ #[path = "🧬️schema/🦀️.rs"]
+ mod schema;
+ pub use schema::*;
+ 
++#[path = "🌳️tree/🦀️.rs"]
++mod tree;
++pub use tree::*;
++
+ #[path = "📏️probe/🦀️.rs"]
+ pub mod probe;
+ 
+-/// 📤️ Anything chunks can be taken from.
+-pub trait ContentSource {
+-    /// 🧱️ Chunk `ordinal` with its BLAKE3, or nothing while the source does not have it.
+-    fn chunk(&self, reference: ContentReference, ordinal: usize) -> Result<Option<(Vec<u8>, [u8; 32])>, ContentFault>;
+-}
+-
+-/// 📥️ Anything chunks can be given to.
+-pub trait ContentSink {
+-    /// 🕳️ The ordinals still needed, which is what makes a transfer resumable.
+-    fn missing(&self, reference: ContentReference) -> Result<Vec<usize>, ContentFault>;
+-    /// ✍️ Keeps a verified chunk; `true` when this chunk completed the file.
+-    fn put_chunk(&mut self, reference: ContentReference, ordinal: usize, bytes: &[u8], digest: [u8; 32], now_ms: u64) -> Result<bool, ContentFault>;
+-}
+-
+ struct Entry {
+-    byte_size: u64,
+-    chunks: Vec<Option<Vec<u8>>>,
+-    complete: bool,
++    bytes: Vec<u8>,
+     unreferenced_since_ms: u64,
+ }
+ 
+ /// 🧠️ The store in memory: the behaviour every persisted store has to reproduce.
+ #[derive(Default)]
+ pub struct MemoryContentStore {
+-    entries: BTreeMap<[u8; 32], Entry>,
+-    owners: BTreeMap<String, BTreeSet<[u8; 32]>>,
+-    arrived: Vec<[u8; 32]>,
++    blobs: BTreeMap<ContentHash, Entry>,
++    owners: BTreeMap<String, Vec<ContentReference>>,
++    arrived: Vec<ContentHash>,
+ }
+ 
+ impl MemoryContentStore {
+-    fn entry(&self, reference: ContentReference) -> Result<Option<&Entry>, ContentFault> {
+-        match self.entries.get(&reference.digest) {
+-            Some(entry) if entry.byte_size != reference.byte_size => Err(ContentFault::Damaged),
+-            entry => Ok(entry),
++    fn reachable(&self) -> BTreeSet<ContentHash> {
++        let mut found = BTreeSet::new();
++        for reference in self.owners.values().flatten() {
++            let mut open = vec![reference.root()];
++            while let Some(node) = open.pop() {
++                found.insert(node.hash);
++                if node.level == 0 {
++                    continue;
++                }
++                if let Some(entry) = self.blobs.get(&node.hash) {
++                    if reference.node_length(node.level, node.ordinal) == Ok(entry.bytes.len()) {
++                        open.extend(content_children(node, &entry.bytes));
++                    }
++                }
++            }
+         }
++        found
+     }
+ 
+-    fn referenced(&self, digest: &[u8; 32]) -> bool {
+-        self.owners.values().any(|set| set.contains(digest))
++    /// 📖️ The whole file once every blob is here.
++    pub fn read(&self, reference: &ContentReference) -> Result<Option<Vec<u8>>, ContentFault> {
++        let (mut reader, mut bytes) = (ContentReader::new(reference.clone()), Vec::new());
++        while (bytes.len() as u64) < reference.size {
++            let Some((_, page)) = reader.page(self, bytes.len() as u64)? else { return Ok(None) };
++            bytes.extend_from_slice(&page);
++        }
++        Ok(Some(bytes))
+     }
+ 
+-    /// 📖️ The whole file once every chunk is here.
+-    pub fn read(&self, reference: ContentReference) -> Result<Option<Vec<u8>>, ContentFault> {
+-        Ok(self.entry(reference)?.filter(|entry| entry.complete).map(|entry| entry.chunks.iter().flatten().flatten().copied().collect()))
+-    }
+-
+     /// 📌️ Replaces what `owner` refers to: its document and every retained edit, forward and inverse.
+     pub fn keep(&mut self, owner: &str, references: &[ContentReference], now_ms: u64) {
+-        let next: BTreeSet<_> = references.iter().map(|reference| reference.digest).collect();
+-        let before = self.owners.insert(owner.to_owned(), next).unwrap_or_default();
+-        for digest in before {
+-            if !self.referenced(&digest) {
+-                if let Some(entry) = self.entries.get_mut(&digest) {
+-                    entry.unreferenced_since_ms = now_ms;
+-                }
++        let before = self.reachable();
++        self.owners.insert(owner.to_owned(), references.to_vec());
++        let after = self.reachable();
++        for address in before.difference(&after) {
++            if let Some(entry) = self.blobs.get_mut(address) {
++                entry.unreferenced_since_ms = now_ms;
+             }
+         }
+     }
+ 
+-    /// 🧹️ Drops what nothing has referred to for the grace period and answers its digests.
+-    pub fn collect(&mut self, now_ms: u64) -> Vec<[u8; 32]> {
+-        let collected: Vec<_> = self.entries.iter().filter(|(digest, entry)| !self.referenced(digest) && now_ms.saturating_sub(entry.unreferenced_since_ms) >= CONTENT_UNREFERENCED_GRACE_MS).map(|(digest, _)| *digest).collect();
+-        for digest in &collected {
+-            self.entries.remove(digest);
++    /// 🧹️ Drops what nothing has referred to for the grace period and answers its addresses.
++    pub fn collect(&mut self, now_ms: u64) -> Vec<ContentHash> {
++        let named = self.reachable();
++        let collected: Vec<_> = self.blobs.iter().filter(|(address, entry)| !named.contains(*address) && now_ms.saturating_sub(entry.unreferenced_since_ms) >= CONTENT_UNREFERENCED_GRACE_MS).map(|(address, _)| *address).collect();
++        for address in &collected {
++            self.blobs.remove(address);
+         }
+         collected
+     }
+ 
+-    /// 🔔️ Digests completed since the last call, so that waiting jobs run again.
+-    pub fn take_arrived(&mut self) -> Vec<[u8; 32]> {
++    /// 🔔️ Blobs that arrived since the last call, so that waiting jobs run again.
++    pub fn take_arrived(&mut self) -> Vec<ContentHash> {
+         std::mem::take(&mut self.arrived)
+     }
+ }
+ 
+ impl ContentSource for MemoryContentStore {
+-    fn chunk(&self, reference: ContentReference, ordinal: usize) -> Result<Option<(Vec<u8>, [u8; 32])>, ContentFault> {
+-        reference.chunk_length(ordinal)?;
+-        Ok(self.entry(reference)?.and_then(|entry| entry.chunks[ordinal].as_ref()).map(|bytes| (bytes.clone(), *hash(bytes).as_bytes())))
++    fn blob(&self, address: &ContentHash) -> Option<Vec<u8>> {
++        self.blobs.get(address).map(|entry| entry.bytes.clone())
+     }
+ }
+ 
+ impl ContentSink for MemoryContentStore {
+-    fn missing(&self, reference: ContentReference) -> Result<Vec<usize>, ContentFault> {
+-        let entry = self.entry(reference)?;
+-        Ok((0..reference.chunk_count()).filter(|ordinal| entry.is_none_or(|entry| entry.chunks[*ordinal].is_none())).collect())
++    fn has_blob(&self, address: &ContentHash) -> bool {
++        self.blobs.contains_key(address)
+     }
+ 
+-    fn put_chunk(&mut self, reference: ContentReference, ordinal: usize, bytes: &[u8], digest: [u8; 32], now_ms: u64) -> Result<bool, ContentFault> {
+-        if bytes.len() != reference.chunk_length(ordinal)? || *hash(bytes).as_bytes() != digest {
++    fn put_blob(&mut self, address: ContentHash, bytes: &[u8], now_ms: u64) -> Result<(), ContentFault> {
++        if bytes.is_empty() || bytes.len() > CONTENT_BLOB_BYTES || *hash(bytes).as_bytes() != address {
+             return Err(ContentFault::Damaged);
+         }
+-        self.entry(reference)?;
+-        let entry = self.entries.entry(reference.digest).or_insert_with(|| Entry { byte_size: reference.byte_size, chunks: vec![None; reference.chunk_count()], complete: false, unreferenced_since_ms: now_ms });
+-        if entry.complete {
+-            return Ok(false);
++        if self.blobs.insert(address, Entry { bytes: bytes.to_vec(), unreferenced_since_ms: now_ms }).is_none() {
++            self.arrived.push(address);
+         }
+-        entry.chunks[ordinal] = Some(bytes.to_vec());
+-        entry.unreferenced_since_ms = now_ms;
+-        if entry.chunks.iter().any(Option::is_none) {
+-            return Ok(false);
++        Ok(())
++    }
++}
++
++/// 🕳️ The addresses a sink is known to miss. Children of a missing index are unknown until it arrives.
++pub fn missing_content<K: ContentSink + ?Sized>(sink: &K, reference: &ContentReference) -> Result<Vec<ContentHash>, ContentFault> {
++    let (mut open, mut missing) = (VecDeque::from([reference.root()]), Vec::new());
++    while let Some(node) = open.pop_front() {
++        if !sink.has_blob(&node.hash) {
++            missing.push(node.hash);
++        } else if node.level > 0 {
++            if let Some(bytes) = content_blob(sink, reference, node)? {
++                open.extend(content_children(node, &bytes));
++            }
+         }
+-        let mut whole = Hasher::new();
+-        for chunk in entry.chunks.iter().flatten() {
+-            whole.update(chunk);
+-        }
+-        if *whole.finalize().as_bytes() != reference.digest {
+-            self.entries.remove(&reference.digest);
+-            return Err(ContentFault::Damaged);
+-        }
+-        entry.complete = true;
+-        self.arrived.push(reference.digest);
+-        Ok(true)
+     }
++    Ok(missing)
+ }
+ 
+-/// 🚚️ Moves one missing chunk. Answers how many are still missing, or nothing when the source cannot give the next one yet.
+-pub fn transfer_chunk(source: &dyn ContentSource, sink: &mut dyn ContentSink, reference: ContentReference, now_ms: u64) -> Result<Option<usize>, ContentFault> {
+-    let missing = sink.missing(reference)?;
+-    let Some(&ordinal) = missing.first() else { return Ok(Some(0)) };
+-    let Some((bytes, digest)) = source.chunk(reference, ordinal)? else { return Ok(None) };
+-    sink.put_chunk(reference, ordinal, &bytes, digest, now_ms)?;
+-    Ok(Some(missing.len() - 1))
++/// 👣️ What one transfer step did.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum ContentStep {
++    Moved,
++    Waiting,
++    Complete,
+ }
+ 
++/// 🚚️ Moves the blobs a sink misses, indexes before what they name. A new transfer over the same sink resumes.
++pub struct ContentTransfer {
++    reference: ContentReference,
++    open: VecDeque<ContentNode>,
++    completed_bytes: u64,
++}
++
++impl ContentTransfer {
++    /// 🆕️ A transfer of one file.
++    pub fn new(reference: ContentReference) -> Self {
++        let open = VecDeque::from([reference.root()]);
++        Self { reference, open, completed_bytes: 0 }
++    }
++
++    /// 📊️ File bytes the sink holds so far, of the size of the reference.
++    pub fn completed_bytes(&self) -> u64 {
++        self.completed_bytes
++    }
++
++    /// 👣️ Moves at most one blob.
++    pub fn step<S: ContentSource + ?Sized, K: ContentSink + ?Sized>(&mut self, source: &S, sink: &mut K, now_ms: u64) -> Result<ContentStep, ContentFault> {
++        while let Some(&node) = self.open.front() {
++            let held = sink.has_blob(&node.hash);
++            let bytes = match (held, node.level) {
++                (true, 0) => None,
++                (true, _) => content_blob(sink, &self.reference, node)?,
++                (false, _) => {
++                    let Some(bytes) = content_blob(source, &self.reference, node)? else { return Ok(ContentStep::Waiting) };
++                    sink.put_blob(node.hash, &bytes, now_ms)?;
++                    Some(bytes)
++                }
++            };
++            self.open.pop_front();
++            if node.level == 0 {
++                self.completed_bytes += self.reference.node_length(0, node.ordinal)? as u64;
++            } else if let Some(bytes) = bytes {
++                self.open.extend(content_children(node, &bytes));
++            }
++            if !held {
++                return Ok(ContentStep::Moved);
++            }
++        }
++        Ok(ContentStep::Complete)
++    }
++}
++
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
+--- a/🧰️framework/🔨️modules/📦️content/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/📦️content/🧪️tests/🟦️.ts
+@@ -4,7 +4,7 @@
+ import Ajv from "ajv";
+ import sharp from "sharp";
+ 
+-import { awaitContent, contentChunkCount, ContentFault, CONTENT_CHUNK_BYTES, CONTENT_UNREFERENCED_GRACE_MS, ingestContent, memoryContentStore, parseContentReference, referencedContent, transferContent, type ContentReference, type ContentSource } from "../🟦️.ts";
++import { awaitContent, contentBuilder, contentDepth, contentLeafCount, contentNodeCount, contentNodeLength, contentReader, ContentFault, CONTENT_BLOB_BYTES, CONTENT_INDEX_CHILDREN, CONTENT_UNREFERENCED_GRACE_MS, ingestContent, memoryContentStore, missingContent, parseContentReference, referencedContent, transferContent, type ContentSource } from "../🟦️.ts";
+ import { probeContentImage } from "../📏️probe/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+ import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
+@@ -14,6 +14,12 @@
+   return Uint8Array.from({ length }, () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) >>> 24);
+ };
+ const oracle = (bytes: Uint8Array) => Buffer.from(blake3(bytes)).toString("hex");
++const oracleRoot = (bytes: Uint8Array) => {
++  let level: string[] = [];
++  for (let at = 0; at < bytes.length; at += 65_536) level.push(oracle(bytes.subarray(at, at + 65_536)));
++  while (level.length > 1) level = Array.from({ length: Math.ceil(level.length / 2_048) }, (_, index) => oracle(Buffer.from(level.slice(index * 2_048, (index + 1) * 2_048).join(""), "hex")));
++  return level[0];
++};
+ const faultOf = (run: () => unknown) => {
+   try {
+     run();
+@@ -22,60 +28,125 @@
+     return (error as ContentFault).code;
+   }
+ };
++const fileNamed = (name: string) => fixture.files.find(file => file.name === name)!;
++const only = (source: ContentSource, answers: number): ContentSource => ({ getBlob: async hash => (answers-- > 0 ? source.getBlob(hash) : undefined) });
+ 
+ test("references are admitted like the schema admits them", () => {
+   const valid = new Ajv({ strict: false }).compile(schema);
+   for (const row of fixture.references) {
+     expect(faultOf(() => parseContentReference(row.value)), row.name).toBe(row.fault as never);
+-    expect(valid(row.value), row.name).toBe(row.fault === null);
++    expect(valid(row.value), row.name).toBe(row.schema);
+   }
+ });
+ 
+-test("a file travels in verified chunks and resumes where it stopped", async () => {
+-  expect(fixture.chunkBytes).toBe(CONTENT_CHUNK_BYTES);
++test("the layout of a tree follows from the size alone", () => {
++  expect([fixture.blobBytes, fixture.indexChildren]).toEqual([CONTENT_BLOB_BYTES, CONTENT_INDEX_CHILDREN]);
++  for (const row of fixture.layouts) {
++    expect(contentDepth(row.size), `${row.size}`).toBe(row.depth);
++    expect(contentLeafCount(row.size)).toBe(row.nodes[0]!);
++    row.nodes.forEach((nodes, level) => {
++      expect(contentNodeCount(row.size, level)).toBe(nodes);
++      expect(contentNodeLength(row.size, level, nodes - 1)).toBe(row.last[level]!);
++    });
++  }
++});
++
++test("a file travels in verified blobs and resumes where it stopped", async () => {
+   for (const file of fixture.files) {
+-    const bytes = noise(file.seed, file.reference.byteSize), author = memoryContentStore(), peer = memoryContentStore(), arrived: string[] = [];
+-    peer.subscribe(digest => arrived.push(digest));
+-    const reference = await ingestContent(author, bytes, file.reference.mediaType as ContentReference["mediaType"]);
+-    expect(reference, file.name).toEqual(file.reference as ContentReference);
+-    expect(reference.digest).toBe(oracle(bytes));
+-    expect(contentChunkCount(reference.byteSize)).toBe(file.chunks.length);
+-    let allowed = 1;
+-    const interrupted: ContentSource = { getChunk: async (wanted, ordinal) => (allowed-- > 0 ? author.getChunk(wanted, ordinal) : undefined) };
+-    const first = await transferContent(interrupted, peer, reference);
+-    expect(first.state).toBe(file.chunks.length > 1 ? "waiting" : "complete");
+-    expect((await peer.missing(reference)).length).toBe(file.chunks.length - 1);
+-    if (file.chunks.length > 1) expect(await peer.read(reference)).toBeUndefined();
++    const bytes = noise(file.seed, file.reference.size), author = memoryContentStore(), peer = memoryContentStore();
++    const reference = await ingestContent(author, bytes, file.reference);
++    expect(reference, file.name).toEqual(file.reference);
++    expect(reference.hash).toBe(oracleRoot(bytes)!);
++    const interrupted = await transferContent(only(author, 1), peer, reference);
++    expect(interrupted.state).toBe(file.indexes.length + file.leaves.length > 1 ? "waiting" : "complete");
++    if (file.leaves.length > 1) {
++      expect((await missingContent(peer, reference)).length).toBe(file.leaves.length);
++      expect(await peer.read(reference)).toBeUndefined();
++    }
+     expect((await transferContent(author, peer, reference)).state).toBe("complete");
+-    for (const [ordinal, digest] of file.chunks.entries()) expect((await peer.getChunk(reference, ordinal))!.digest).toBe(digest);
+-    expect(oracle((await peer.read(reference))!)).toBe(reference.digest);
+-    expect(arrived).toEqual([reference.digest]);
++    expect(await missingContent(peer, reference)).toEqual([]);
++    for (const hash of [...file.leaves, ...file.indexes]) expect(oracle((await peer.getBlob(hash))!)).toBe(hash);
++    expect(Buffer.from((await peer.read(reference))!).equals(Buffer.from(bytes)), file.name).toBe(true);
+   }
+ });
+ 
+-test("damaged chunks and damaged files are refused and asked for again", async () => {
+-  const bytes = noise(9, CONTENT_CHUNK_BYTES + 7), author = memoryContentStore(), peer = memoryContentStore();
+-  const reference = await ingestContent(author, bytes, "image/png"), chunk = (await author.getChunk(reference, 1))!;
+-  await expect(peer.putChunk(reference, 1, { bytes: chunk.bytes.map(byte => byte ^ 1), digest: chunk.digest })).rejects.toThrow("content.damaged");
+-  const wrong = { ...reference, digest: "0".repeat(64) };
+-  await peer.putChunk(wrong, 0, (await author.getChunk(reference, 0))!);
+-  await expect(peer.putChunk(wrong, 1, chunk)).rejects.toThrow("content.damaged");
+-  expect(await peer.missing(wrong)).toEqual([0, 1]);
++test("any offset is read as its verified leaf", async () => {
++  const file = fileNamed("several leaves"), bytes = noise(file.seed, file.reference.size), store = memoryContentStore();
++  const reader = contentReader(store, await ingestContent(store, bytes, file.reference));
++  for (const offset of [199_999, 0, 65_535, 65_536, 131_073, 200_000]) {
++    const page = (await reader.page(offset))!, start = offset - (offset % 65_536);
++    expect(page.offset).toBe(start);
++    expect(oracle(page.bytes)).toBe(oracle(bytes.subarray(start, start + 65_536)));
++  }
++  for (const offset of [-1, 200_001, 0.5]) await expect(reader.page(offset)).rejects.toThrow("content.reference-invalid");
+ });
+ 
++test("ingest reports progress and cancels without a reference", async () => {
++  const file = fileNamed("several leaves"), bytes = noise(file.seed, file.reference.size), store = memoryContentStore(), abort = new AbortController(), seen: number[] = [];
++  await expect(ingestContent(store, bytes, file.reference, { signal: abort.signal, onProgress: progress => (seen.push(progress.completedBytes), abort.abort()) })).rejects.toThrow();
++  expect(seen).toEqual([65_536]);
++  seen.length = 0;
++  expect(await ingestContent(store, bytes, file.reference, { onProgress: progress => void seen.push(progress.completedBytes) })).toEqual(file.reference);
++  expect(seen).toEqual([65_536, 131_072, 196_608, 200_001]);
++});
++
++test("cancel ends a pause and leaves no transfer running behind", async () => {
++  const file = fileNamed("several leaves"), bytes = noise(file.seed, file.reference.size), author = memoryContentStore(), peer = memoryContentStore(), abort = new AbortController();
++  const reference = await ingestContent(author, bytes, file.reference);
++  const waiting = new AbortController(), idle = awaitContent({ getBlob: async () => undefined }, memoryContentStore(), reference, { signal: waiting.signal });
++  setTimeout(() => waiting.abort(), 10);
++  const started = Date.now();
++  await expect(idle).rejects.toThrow();
++  expect(Date.now() - started < 400).toBe(true);
++  let reports = 0;
++  const long = await ingestContent(author, noise(6, 12 * CONTENT_BLOB_BYTES), file.reference);
++  await expect(transferContent(author, peer, long, { signal: abort.signal, onProgress: () => void (++reports === 2 && abort.abort()) })).rejects.toThrow();
++  const seen = reports;
++  await new Promise(resolve => setTimeout(resolve, 20));
++  expect(reports).toBe(seen);
++});
++
++test("a short leaf ends a file", async () => {
++  const builder = contentBuilder(memoryContentStore());
++  await builder.push(noise(1, 10));
++  await expect(builder.push(noise(1, 10))).rejects.toThrow("content.reference-invalid");
++});
++
++test("a file of two index levels", async () => {
++  for (const row of fixture.zeroFiles) {
++    const store = memoryContentStore(), arrived: string[] = [];
++    store.subscribe(hash => arrived.push(hash));
++    const builder = contentBuilder(store), full = new Uint8Array(CONTENT_BLOB_BYTES);
++    for (let at = 0; at < row.reference.size; at += CONTENT_BLOB_BYTES) await builder.push(full.subarray(0, Math.min(CONTENT_BLOB_BYTES, row.reference.size - at)));
++    expect(await builder.finish(row.reference.mediaType, row.reference.name), row.name).toEqual(row.reference);
++    expect(arrived.length).toBe(row.distinctBlobs);
++    const page = (await contentReader(store, row.reference).page(row.reference.size - 1))!;
++    expect([page.offset, page.bytes.length]).toEqual([row.reference.size - 1, 1]);
++  }
++}, 120_000);
++
++test("damaged blobs and wrong sizes are refused", async () => {
++  const file = fileNamed("one byte over"), bytes = noise(file.seed, file.reference.size), author = memoryContentStore(), peer = memoryContentStore();
++  const reference = await ingestContent(author, bytes, file.reference), leaf = (await author.getBlob(file.leaves[0]!))!;
++  await expect(peer.putBlob(file.leaves[0]!, leaf.map(byte => byte ^ 1))).rejects.toThrow("content.damaged");
++  const lying: ContentSource = { getBlob: async hash => (await author.getBlob(hash))?.map(byte => byte ^ 1) };
++  await expect(transferContent(lying, peer, reference)).rejects.toThrow("content.damaged");
++  await expect(author.read({ ...reference, size: reference.size + 65_536 })).rejects.toThrow("content.damaged");
++});
++
+ test("content nobody has yet is asked for again with growing pauses until cancelled", async () => {
+   const author = memoryContentStore(), peer = memoryContentStore(), pauses: number[] = [];
+-  const reference = await ingestContent(author, noise(5, 10), "font/ttf"), abort = new AbortController();
+-  const source: ContentSource = { getChunk: async (wanted, ordinal) => (pauses.length < 8 ? undefined : author.getChunk(wanted, ordinal)) };
++  const reference = await ingestContent(author, noise(5, 10), { mediaType: "font/ttf", name: "a.ttf" }), abort = new AbortController();
++  const source: ContentSource = { getBlob: async hash => (pauses.length < 8 ? undefined : author.getBlob(hash)) };
+   await awaitContent(source, peer, reference, { pause: async milliseconds => void pauses.push(milliseconds) });
+   expect(pauses).toEqual([500, 1000, 2000, 4000, 8000, 16000, 30000, 30000]);
+-  await expect(awaitContent({ getChunk: async () => undefined }, memoryContentStore(), reference, { signal: abort.signal, pause: async () => abort.abort() })).rejects.toThrow();
++  await expect(awaitContent({ getBlob: async () => undefined }, memoryContentStore(), reference, { signal: abort.signal, pause: async () => abort.abort() })).rejects.toThrow();
+ });
+ 
+ test("content stays while a document or an undo step names it and goes after the grace period", async () => {
+   let clock = 0;
+   const store = memoryContentStore(() => clock);
+-  const first = await ingestContent(store, noise(1, 10), "image/png"), second = await ingestContent(store, noise(2, 10), "image/png");
++  const first = await ingestContent(store, noise(1, 70_000), { mediaType: "model/stl", name: "a.stl" }), second = await ingestContent(store, noise(2, 10), { mediaType: "image/png", name: "b.png" });
+   const history = [{ forward: { asset: { content: second } }, inverse: { asset: { content: first } } }];
+   await store.keep("document-a", referencedContent(history));
+   await store.keep("document-b", [first]);
+@@ -84,7 +155,7 @@
+   await store.keep("document-a", []);
+   expect(await store.collect()).toEqual([]);
+   clock += CONTENT_UNREFERENCED_GRACE_MS;
+-  expect(await store.collect()).toEqual([second.digest]);
++  expect(await store.collect()).toEqual([second.hash]);
+   expect(await store.read(first)).toBeDefined();
+ });
+ 
+--- a/🧰️framework/🔨️modules/📦️content/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/📦️content/🧪️tests/🦀️.rs
+@@ -1,8 +1,7 @@
+-//! 🧪️ The shared content fixtures; their digests come from `@noble/hashes` and their image sizes from sharp.
++//! 🧪️ The shared content fixtures; their addresses come from `@noble/hashes` and their image sizes from sharp.
+ 
+ use super::probe::probe_content_image;
+ use super::*;
+-use semio_framework_hash::hash;
+ 
+ fn fixture() -> serde_json::Value {
+     serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap()
+@@ -31,13 +30,27 @@
+ }
+ 
+ fn parse(value: &serde_json::Value) -> Result<ContentReference, ContentFault> {
+-    ContentReference::parse(value["digest"].as_str().unwrap(), value["byteSize"].as_u64().unwrap(), value["mediaType"].as_str().unwrap())
++    let text = |key: &str| value[key].as_str().unwrap_or("");
++    ContentReference::parse(text("hash"), value["size"].as_u64().unwrap_or(0), text("mediaType"), text("name"))
+ }
+ 
++fn address(value: &serde_json::Value) -> ContentHash {
++    content_hash_from_hex(value.as_str().unwrap()).unwrap()
++}
++
++fn ingest(store: &mut MemoryContentStore, bytes: &[u8], media_type: &str, name: &str) -> ContentReference {
++    let mut builder = ContentBuilder::default();
++    for leaf in bytes.chunks(CONTENT_BLOB_BYTES) {
++        builder.push(store, leaf, 0).unwrap();
++    }
++    builder.finish(store, media_type, name, 0).unwrap()
++}
++
+ #[test]
+ fn references_are_admitted_like_the_schema_admits_them() {
+     for row in fixture()["references"].as_array().unwrap() {
+-        if row["value"].as_object().unwrap().len() != 3 {
++        let keys = row["value"].as_object().unwrap().len();
++        if keys != 4 {
+             continue;
+         }
+         assert_eq!(parse(&row["value"]).err().map(ContentFault::code), row["fault"].as_str(), "{}", row["name"]);
+@@ -45,42 +58,70 @@
+ }
+ 
+ #[test]
+-fn a_file_travels_in_verified_chunks_and_resumes() {
++fn the_layout_of_a_tree_follows_from_the_size() {
++    for row in fixture()["layouts"].as_array().unwrap() {
++        let reference = ContentReference { hash: [0; 32], size: row["size"].as_u64().unwrap(), media_type: "model/step".to_owned(), name: "a".to_owned() };
++        assert_eq!(u64::from(reference.depth()), row["depth"].as_u64().unwrap());
++        for (level, nodes) in row["nodes"].as_array().unwrap().iter().enumerate() {
++            let nodes = nodes.as_u64().unwrap();
++            assert_eq!(reference.node_count(level as u32), nodes);
++            assert_eq!(reference.node_length(level as u32, nodes - 1).unwrap() as u64, row["last"][level].as_u64().unwrap());
++        }
++    }
++}
++
++#[test]
++fn a_file_travels_in_verified_blobs_and_resumes() {
+     for file in fixture()["files"].as_array().unwrap() {
+         let reference = parse(&file["reference"]).unwrap();
+-        let bytes = noise(file["seed"].as_u64().unwrap() as u32, reference.byte_size as usize);
+-        assert_eq!(*hash(&bytes).as_bytes(), reference.digest);
++        let bytes = noise(file["seed"].as_u64().unwrap() as u32, reference.size as usize);
+         let (mut author, mut peer) = (MemoryContentStore::default(), MemoryContentStore::default());
+-        for (ordinal, chunk) in bytes.chunks(CONTENT_CHUNK_BYTES).enumerate() {
+-            author.put_chunk(reference, ordinal, chunk, *hash(chunk).as_bytes(), 0).unwrap();
++        assert_eq!(ingest(&mut author, &bytes, &reference.media_type, &reference.name), reference, "{}", file["name"]);
++        assert_eq!(ContentTransfer::new(reference.clone()).step(&MemoryContentStore::default(), &mut peer, 0), Ok(ContentStep::Waiting));
++        assert_eq!(ContentTransfer::new(reference.clone()).step(&author, &mut peer, 0), Ok(ContentStep::Moved));
++        let mut transfer = ContentTransfer::new(reference.clone());
++        while transfer.step(&author, &mut peer, 0).unwrap() == ContentStep::Moved {}
++        assert_eq!(transfer.completed_bytes(), reference.size);
++        assert!(missing_content(&peer, &reference).unwrap().is_empty());
++        for blob in file["leaves"].as_array().unwrap().iter().chain(file["indexes"].as_array().unwrap()) {
++            assert!(peer.has_blob(&address(blob)));
+         }
+-        assert_eq!(transfer_chunk(&MemoryContentStore::default(), &mut peer, reference, 0), Ok(None));
+-        while transfer_chunk(&author, &mut peer, reference, 0).unwrap() != Some(0) {}
+-        assert_eq!(peer.read(reference).unwrap().unwrap(), bytes, "{}", file["name"]);
+-        assert_eq!(peer.take_arrived(), [reference.digest]);
++        assert_eq!(peer.read(&reference).unwrap().unwrap(), bytes, "{}", file["name"]);
+     }
+ }
+ 
+ #[test]
+-fn a_damaged_file_is_dropped_whole() {
+-    let bytes = noise(9, 10);
+-    let wrong = ContentReference { digest: [0; 32], byte_size: 10, media_type: ContentMediaType::Png };
++fn a_file_of_two_index_levels() {
++    for row in fixture()["zeroFiles"].as_array().unwrap() {
++        let reference = parse(&row["reference"]).unwrap();
++        let mut store = MemoryContentStore::default();
++        let zeros = vec![0; reference.size as usize];
++        assert_eq!(ingest(&mut store, &zeros, &reference.media_type, &reference.name), reference);
++        assert_eq!(store.take_arrived().len() as u64, row["distinctBlobs"].as_u64().unwrap());
++        let (start, page) = ContentReader::new(reference.clone()).page(&store, reference.size - 1).unwrap().unwrap();
++        assert_eq!((start, page.len()), (reference.size - 1, 1));
++    }
++}
++
++#[test]
++fn damaged_blobs_and_wrong_sizes_are_refused() {
++    let bytes = noise(9, CONTENT_BLOB_BYTES + 7);
+     let mut store = MemoryContentStore::default();
+-    assert_eq!(store.put_chunk(wrong, 0, &bytes, *hash(&bytes).as_bytes(), 0), Err(ContentFault::Damaged));
+-    assert_eq!(store.missing(wrong).unwrap(), [0]);
++    assert_eq!(store.put_blob([0; 32], &bytes[..10], 0), Err(ContentFault::Damaged));
++    let mut reference = ingest(&mut store, &bytes, "model/stl", "a.stl");
++    reference.size += CONTENT_BLOB_BYTES as u64;
++    assert_eq!(store.read(&reference), Err(ContentFault::Damaged));
+ }
+ 
+ #[test]
+ fn content_stays_while_named_and_goes_after_the_grace_period() {
+-    let bytes = noise(1, 10);
+-    let reference = ContentReference { digest: *hash(&bytes).as_bytes(), byte_size: 10, media_type: ContentMediaType::Png };
+     let mut store = MemoryContentStore::default();
+-    store.put_chunk(reference, 0, &bytes, reference.digest, 0).unwrap();
+-    store.keep("document", &[reference], 0);
++    let reference = ingest(&mut store, &noise(1, 70_000), "model/stl", "a.stl");
++    store.keep("document", std::slice::from_ref(&reference), 0);
+     assert!(store.collect(CONTENT_UNREFERENCED_GRACE_MS).is_empty());
+     store.keep("document", &[], CONTENT_UNREFERENCED_GRACE_MS);
+     assert!(store.collect(CONTENT_UNREFERENCED_GRACE_MS).is_empty());
+-    assert_eq!(store.collect(2 * CONTENT_UNREFERENCED_GRACE_MS), [reference.digest]);
++    assert_eq!(store.collect(2 * CONTENT_UNREFERENCED_GRACE_MS).len(), 3);
+ }
+ 
+ #[test]
+--- a/🧰️framework/🔨️modules/📦️content/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/📦️content/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1,122 +1,313 @@
+ {
+-  "chunkBytes": 262144,
++  "blobBytes": 65536,
++  "indexChildren": 2048,
+   "files": [
+     {
+       "name": "one byte",
+       "seed": 1,
+       "reference": {
+-        "digest": "68a4bd2fafb95914128d5a5b89c268c9993f498fd04748cdb453dcaf8670a995",
+-        "byteSize": 1,
+-        "mediaType": "image/png"
++        "hash": "68a4bd2fafb95914128d5a5b89c268c9993f498fd04748cdb453dcaf8670a995",
++        "size": 1,
++        "mediaType": "image/png",
++        "name": "pixel.png"
+       },
+-      "chunks": [
++      "leaves": [
+         "68a4bd2fafb95914128d5a5b89c268c9993f498fd04748cdb453dcaf8670a995"
+-      ]
++      ],
++      "indexes": []
+     },
+     {
+-      "name": "exactly one chunk",
++      "name": "exactly one blob",
+       "seed": 2,
+       "reference": {
+-        "digest": "d85ec5c0a285d431ae74d9dfebda8816e5cf74bca81ab976f99573db24781345",
+-        "byteSize": 262144,
+-        "mediaType": "image/jpeg"
++        "hash": "63b300001363e7b1f00c9dce11f3c874b3ac15246561475b5ac5183716556087",
++        "size": 65536,
++        "mediaType": "model/step",
++        "name": "bracket.step"
+       },
+-      "chunks": [
+-        "d85ec5c0a285d431ae74d9dfebda8816e5cf74bca81ab976f99573db24781345"
+-      ]
++      "leaves": [
++        "63b300001363e7b1f00c9dce11f3c874b3ac15246561475b5ac5183716556087"
++      ],
++      "indexes": []
+     },
+     {
+       "name": "one byte over",
+       "seed": 3,
+       "reference": {
+-        "digest": "0dffa4c328b1e1b704ac0bddbfc09584d0f554c92ac4aad583bdfb2ea8bbe912",
+-        "byteSize": 262145,
+-        "mediaType": "image/webp"
++        "hash": "c3f35d9223bf7803a8b697841c72695de10fb80a0b4ff2641a881234cf623125",
++        "size": 65537,
++        "mediaType": "model/stl",
++        "name": "Gehäuse.stl"
+       },
+-      "chunks": [
+-        "c0774b557c924fff607eb49ba1209e2e70ae7f6fc6e51e15d93e5406b3208056",
+-        "d63bd9a826af91c1fea371965a64e11ee20f13e46b5f52c59901136605b3a487"
++      "leaves": [
++        "04c9e9e98b874406ec13f126ad6e78bad5d1cb3182fa4f0cc8fbfb2a92d36d07",
++        "026ed82c4fff0dc3c84dc96cf999e00578522d5f7c16921808de90a01745d66b"
++      ],
++      "indexes": [
++        "c3f35d9223bf7803a8b697841c72695de10fb80a0b4ff2641a881234cf623125"
+       ]
+     },
+     {
+-      "name": "several chunks",
++      "name": "several leaves",
+       "seed": 4,
+       "reference": {
+-        "digest": "2b207fb5342aa2462b5c567dd4d8638b2bbac4d9d4706afbdcba4e00ac55af54",
+-        "byteSize": 700001,
+-        "mediaType": "font/ttf"
++        "hash": "24452a5550e35c38ddbfc0e9fab3cdc12f91d26340b0ff319242a352d3721b03",
++        "size": 200001,
++        "mediaType": "application/vnd.semio.draw-scene+jsonl",
++        "name": "plan.jsonl"
+       },
+-      "chunks": [
+-        "39214ba0cf2716e9199dfa1d056e80cc484bad52c5b33d666c3536a19d7cfbac",
+-        "81cd4991cff61437cbe103b36007602062a52f6f071842e708428dacfe8cfe90",
+-        "ba4498cbe5eabdea250a3ca6a008b4bab109492f908da173e1eac97a8fad0168"
++      "leaves": [
++        "f63a7e22d5e8af8e49d0ef7853a2a6b4f8d026a968c6c84272539040d46e45d4",
++        "6dcd6e7a42426c6941bb877892f79b1ce14d9e70f687fa00b1a33d01d7794b47",
++        "071eb585f6610ad9b9dd107800b82b917226be21d955769cca2d915e17eaf73f",
++        "35357dc342880754faa2cb96096f3dec46b5462a25e123d14ba3b99c48f2ee56"
++      ],
++      "indexes": [
++        "24452a5550e35c38ddbfc0e9fab3cdc12f91d26340b0ff319242a352d3721b03"
+       ]
+     }
+   ],
+-  "references": [
++  "zeroFiles": [
+     {
+-      "name": "image at its limit",
+-      "value": {
+-        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-        "byteSize": 67108864,
+-        "mediaType": "image/png"
++      "name": "two index levels",
++      "reference": {
++        "hash": "daf60c91f8ac297e3ac486d88725387e4c3aa7634eddb037b7b06c6c9493fc17",
++        "size": 134217729,
++        "mediaType": "model/step",
++        "name": "zeros.step"
+       },
+-      "fault": null
++      "leaves": 2049,
++      "distinctBlobs": 5
++    }
++  ],
++  "layouts": [
++    {
++      "size": 1,
++      "depth": 0,
++      "nodes": [
++        1
++      ],
++      "last": [
++        1
++      ]
+     },
+     {
+-      "name": "image above its limit",
+-      "value": {
+-        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-        "byteSize": 67108865,
+-        "mediaType": "image/png"
++      "size": 65536,
++      "depth": 0,
++      "nodes": [
++        1
++      ],
++      "last": [
++        65536
++      ]
++    },
++    {
++      "size": 65537,
++      "depth": 1,
++      "nodes": [
++        2,
++        1
++      ],
++      "last": [
++        1,
++        64
++      ]
++    },
++    {
++      "size": 134217728,
++      "depth": 1,
++      "nodes": [
++        2048,
++        1
++      ],
++      "last": [
++        65536,
++        65536
++      ]
++    },
++    {
++      "size": 134217729,
++      "depth": 2,
++      "nodes": [
++        2049,
++        2,
++        1
++      ],
++      "last": [
++        1,
++        32,
++        64
++      ]
++    },
++    {
++      "size": 536870912,
++      "depth": 2,
++      "nodes": [
++        8192,
++        4,
++        1
++      ],
++      "last": [
++        65536,
++        65536,
++        128
++      ]
++    }
++  ],
++  "references": [
++    {
++      "name": "image at its limit",
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 67108864,
++        "mediaType": "image/png",
++        "name": "a"
+       },
+-      "fault": "content.too-large"
++      "fault": null,
++      "schema": true
+     },
+     {
++      "name": "image above its limit",
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 67108865,
++        "mediaType": "image/png",
++        "name": "a"
++      },
++      "fault": "content.too-large",
++      "schema": false
++    },
++    {
+       "name": "font above its limit",
+       "value": {
+-        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-        "byteSize": 33554433,
+-        "mediaType": "font/otf"
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 33554433,
++        "mediaType": "font/otf",
++        "name": "a"
+       },
+-      "fault": "content.too-large"
++      "fault": "content.too-large",
++      "schema": false
+     },
+     {
++      "name": "model at the transport limit",
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 536870912,
++        "mediaType": "model/step",
++        "name": "a"
++      },
++      "fault": null,
++      "schema": true
++    },
++    {
++      "name": "model above the transport limit",
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 536870913,
++        "mediaType": "model/step",
++        "name": "a"
++      },
++      "fault": "content.too-large",
++      "schema": false
++    },
++    {
++      "name": "type without a decoder here",
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 1,
++        "mediaType": "image/vnd.dwg",
++        "name": "a"
++      },
++      "fault": null,
++      "schema": true
++    },
++    {
++      "name": "malformed type",
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 1,
++        "mediaType": "STEP",
++        "name": "a"
++      },
++      "fault": "content.reference-invalid",
++      "schema": false
++    },
++    {
+       "name": "empty file",
+       "value": {
+-        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-        "byteSize": 0,
+-        "mediaType": "image/png"
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 0,
++        "mediaType": "image/png",
++        "name": "a"
+       },
+-      "fault": "content.reference-invalid"
++      "fault": "content.reference-invalid",
++      "schema": false
+     },
+     {
+-      "name": "upper case digest",
++      "name": "upper case hash",
+       "value": {
+-        "digest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+-        "byteSize": 1,
+-        "mediaType": "image/png"
++        "hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
++        "size": 1,
++        "mediaType": "image/png",
++        "name": "a"
+       },
+-      "fault": "content.reference-invalid"
++      "fault": "content.reference-invalid",
++      "schema": false
+     },
+     {
+-      "name": "unknown type",
++      "name": "empty name",
+       "value": {
+-        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-        "byteSize": 1,
+-        "mediaType": "image/gif"
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 1,
++        "mediaType": "image/png",
++        "name": ""
+       },
+-      "fault": "content.unsupported"
++      "fault": "content.reference-invalid",
++      "schema": false
+     },
+     {
++      "name": "name of 255 bytes",
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 1,
++        "mediaType": "image/png",
++        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
++      },
++      "fault": null,
++      "schema": true
++    },
++    {
++      "name": "name over 255 bytes but under 255 characters",
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 1,
++        "mediaType": "image/png",
++        "name": "ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"
++      },
++      "fault": "content.reference-invalid",
++      "schema": true
++    },
++    {
++      "name": "missing name",
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 1,
++        "mediaType": "image/png"
++      },
++      "fault": "content.reference-invalid",
++      "schema": false
++    },
++    {
+       "name": "extra field",
+       "value": {
+-        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-        "byteSize": 1,
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 1,
+         "mediaType": "image/png",
++        "name": "a",
+         "data": ""
+       },
+-      "fault": "content.reference-invalid"
++      "fault": "content.reference-invalid",
++      "schema": false
+     }
+   ],
+   "images": [
+--- a/🧰️framework/🔨️modules/📦️content/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/📦️content/🧬️schema/🔣️.json
+@@ -2,14 +2,18 @@
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "https://json.schemas.assets.semio-tech.com/content/component.json",
+   "title": "ContentReference",
+-  "description": "Everything an edit says about a file. The bytes never enter the edit; they travel as chunks of 262144 bytes addressed by this digest and are verified against it.",
++  "description": "Everything an edit says about a file. The bytes never enter the edit; they travel as blobs of at most 65536 bytes addressed by the BLAKE3 of their own bytes. A file of one blob is addressed by that blob; a longer file by the index blob at the root of its tree, which lists up to 2048 raw 32-byte child addresses. The layout follows from size alone, so hash and size together identify the bytes; name does not.",
+   "type": "object",
+   "additionalProperties": false,
+-  "required": ["digest", "byteSize", "mediaType"],
++  "required": ["hash", "size", "mediaType", "name"],
+   "properties": {
+-    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "BLAKE3 of the original file bytes, lower case hex." },
+-    "byteSize": { "type": "integer", "minimum": 1, "maximum": 67108864 },
+-    "mediaType": { "enum": ["image/png", "image/jpeg", "image/webp", "font/ttf", "font/otf"] }
++    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Root address of the blob tree, lower case hex." },
++    "size": { "type": "integer", "minimum": 1, "maximum": 536870912 },
++    "mediaType": { "type": "string", "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$", "description": "Picks the decoder, which refuses a type it cannot read." },
++    "name": { "type": "string", "minLength": 1, "maxLength": 255, "description": "File name shown to people, at most 255 UTF-8 bytes." }
+   },
+-  "allOf": [{ "if": { "properties": { "mediaType": { "enum": ["font/ttf", "font/otf"] } }, "required": ["mediaType"] }, "then": { "properties": { "byteSize": { "maximum": 33554432 } } } }]
++  "allOf": [
++    { "if": { "properties": { "mediaType": { "enum": ["image/png", "image/jpeg", "image/webp"] } }, "required": ["mediaType"] }, "then": { "properties": { "size": { "maximum": 67108864 } } } },
++    { "if": { "properties": { "mediaType": { "enum": ["font/ttf", "font/otf"] } }, "required": ["mediaType"] }, "then": { "properties": { "size": { "maximum": 33554432 } } } }
++  ]
+ }
+--- a/🧰️framework/🔨️modules/📦️content/🧬️schema/🟦️.ts
++++ b/🧰️framework/🔨️modules/📦️content/🧬️schema/🟦️.ts
+@@ -1,5 +1,8 @@
+ /** 🧾️ Content references, their limits and typed refusals (`🔣️.json`). */
+-export const CONTENT_CHUNK_BYTES = 262_144;
++export const CONTENT_BLOB_BYTES = 65_536;
++export const CONTENT_INDEX_CHILDREN = 2_048;
++export const CONTENT_SIZE_MAXIMUM = 536_870_912;
++export const CONTENT_NAME_MAXIMUM_BYTES = 255;
+ export const CONTENT_PARALLEL_CHUNKS = 4;
+ export const CONTENT_RETRY_FIRST_MS = 500;
+ export const CONTENT_RETRY_CEILING_MS = 30_000;
+@@ -13,8 +16,7 @@
+ } as const;
+ 
+ export type ContentMediaType = keyof typeof CONTENT_MEDIA_LIMITS;
+-export type ContentReference = Readonly<{ digest: string; byteSize: number; mediaType: ContentMediaType }>;
+-export type ContentChunk = Readonly<{ bytes: Uint8Array; digest: string }>;
++export type ContentReference = Readonly<{ hash: string; size: number; mediaType: string; name: string }>;
+ export type ContentProgress = Readonly<{ completed: number; total: number; completedBytes: number; totalBytes: number }>;
+ 
+ export const CONTENT_FAULT_TEXTS = {
+@@ -37,25 +39,31 @@
+   }
+ }
+ 
+-/** 🛂️ Admits exactly the three fields of a reference within the limit of its media type. */
++/** 📏️ Largest file of a media type; types without a limit of their own are bounded by the transport. */
++export const contentMediaLimit = (mediaType: string): number => (Object.hasOwn(CONTENT_MEDIA_LIMITS, mediaType) ? CONTENT_MEDIA_LIMITS[mediaType as ContentMediaType] : CONTENT_SIZE_MAXIMUM);
++
++const MEDIA_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/;
++
++/** 🛂️ Admits exactly the four fields of a reference within the limit of its media type. */
+ export function parseContentReference(value: unknown): ContentReference {
+   const row = value as Record<string, unknown> | null;
+-  if (typeof row !== "object" || row === null || Object.keys(row).sort().join() !== "byteSize,digest,mediaType") throw new ContentFault("content.reference-invalid");
+-  const { digest, byteSize, mediaType } = row;
+-  if (typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest) || !Number.isSafeInteger(byteSize) || (byteSize as number) < 1) throw new ContentFault("content.reference-invalid");
+-  if (typeof mediaType !== "string" || !Object.hasOwn(CONTENT_MEDIA_LIMITS, mediaType)) throw new ContentFault("content.unsupported");
+-  if ((byteSize as number) > CONTENT_MEDIA_LIMITS[mediaType as ContentMediaType]) throw new ContentFault("content.too-large");
+-  return { digest, byteSize: byteSize as number, mediaType: mediaType as ContentMediaType };
++  if (typeof row !== "object" || row === null || Object.keys(row).sort().join() !== "hash,mediaType,name,size") throw new ContentFault("content.reference-invalid");
++  const { hash, size, mediaType, name } = row;
++  if (typeof hash !== "string" || !/^[0-9a-f]{64}$/.test(hash) || !Number.isSafeInteger(size) || (size as number) < 1) throw new ContentFault("content.reference-invalid");
++  if (typeof mediaType !== "string" || !MEDIA_TYPE.test(mediaType)) throw new ContentFault("content.reference-invalid");
++  if (typeof name !== "string" || name.length === 0 || new TextEncoder().encode(name).byteLength > CONTENT_NAME_MAXIMUM_BYTES) throw new ContentFault("content.reference-invalid");
++  if ((size as number) > contentMediaLimit(mediaType)) throw new ContentFault("content.too-large");
++  return { hash, size: size as number, mediaType, name };
+ }
+ 
+-/** 🔢️ Chunks a file of `byteSize` bytes travels in. */
+-export const contentChunkCount = (byteSize: number): number => Math.ceil(byteSize / CONTENT_CHUNK_BYTES);
++/** 💤️ Waits, and rejects at once when the signal aborts, also when it already has. */
++export const contentPause = (milliseconds: number, signal?: AbortSignal): Promise<void> =>
++  new Promise<void>((resolve, reject) => {
++    signal?.throwIfAborted();
++    const cancelled = () => (clearTimeout(timer), reject(signal!.reason));
++    const timer = setTimeout(() => (signal?.removeEventListener("abort", cancelled), resolve()), milliseconds);
++    signal?.addEventListener("abort", cancelled, { once: true });
++  });
+ 
+-/** 📏️ Exact length of chunk `ordinal`; refuses an ordinal outside the file. */
+-export function contentChunkLength(byteSize: number, ordinal: number): number {
+-  if (!Number.isInteger(ordinal) || ordinal < 0 || ordinal >= contentChunkCount(byteSize)) throw new ContentFault("content.reference-invalid");
+-  return Math.min(CONTENT_CHUNK_BYTES, byteSize - ordinal * CONTENT_CHUNK_BYTES);
+-}
+-
+ /** ⏳️ Pause before asking again for content nobody has yet. */
+ export const contentRetryDelayMs = (attempt: number): number => Math.min(CONTENT_RETRY_CEILING_MS, CONTENT_RETRY_FIRST_MS * 2 ** Math.min(attempt, 16));
+--- a/🧰️framework/🔨️modules/📦️content/🧬️schema/🦀️.rs
++++ b/🧰️framework/🔨️modules/📦️content/🧬️schema/🦀️.rs
+@@ -1,13 +1,19 @@
+ //! 🧾️ Content references, their limits and typed refusals (`🔣️.json`).
+ 
+-/// 🧱️ Bytes of every chunk but the last.
+-pub const CONTENT_CHUNK_BYTES: usize = 262_144;
++/// 🧱️ Most bytes of one blob; every leaf but the last holds exactly this many.
++pub const CONTENT_BLOB_BYTES: usize = 65_536;
++/// 🌿️ Most child addresses of one index blob.
++pub const CONTENT_INDEX_CHILDREN: u64 = 2_048;
++/// 🧯️ Largest file of any type.
++pub const CONTENT_SIZE_MAXIMUM: u64 = 536_870_912;
++/// 🏷️ Most UTF-8 bytes of a file name.
++pub const CONTENT_NAME_MAXIMUM_BYTES: usize = 255;
+ /// 🕰️ How long content nothing refers to is kept.
+ pub const CONTENT_UNREFERENCED_GRACE_MS: u64 = 24 * 60 * 60 * 1000;
+ /// ⏳️ The first and the longest pause before asking again.
+ pub const CONTENT_RETRY_MS: (u64, u64) = (500, 30_000);
+ 
+-/// 🏷️ The file types an edit may name.
++/// 🏷️ The file types with a size limit of their own.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum ContentMediaType {
+     Png,
+@@ -74,41 +80,48 @@
+     }
+ }
+ 
++/// 📏️ Largest file of a media type; types without a limit of their own are bounded by the transport.
++pub fn content_media_limit(media_type: &str) -> u64 {
++    ContentMediaType::parse(media_type).map_or(CONTENT_SIZE_MAXIMUM, ContentMediaType::maximum_bytes)
++}
++
++fn media_name(text: &str, maximum: usize) -> bool {
++    let inner = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"!#$&^_.+-".contains(&byte);
++    text.len() <= maximum && text.bytes().next().is_some_and(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit()) && text.bytes().all(inner)
++}
++
++/// 🔡️ A 64 character lower case hex address.
++pub fn content_hash_from_hex(text: &str) -> Result<[u8; 32], ContentFault> {
++    if text.len() != 64 || !text.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) {
++        return Err(ContentFault::ReferenceInvalid);
++    }
++    let mut bytes = [0; 32];
++    for (index, byte) in bytes.iter_mut().enumerate() {
++        *byte = u8::from_str_radix(&text[index * 2..index * 2 + 2], 16).map_err(|_| ContentFault::ReferenceInvalid)?;
++    }
++    Ok(bytes)
++}
++
+ /// 🪪️ Everything an edit says about a file.
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++#[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct ContentReference {
+-    pub digest: [u8; 32],
+-    pub byte_size: u64,
+-    pub media_type: ContentMediaType,
++    pub hash: [u8; 32],
++    pub size: u64,
++    pub media_type: String,
++    pub name: String,
+ }
+ 
+ impl ContentReference {
+-    /// 🛂️ Admits a 64 character lower case hex digest and a size within the limit of the type.
+-    pub fn parse(digest: &str, byte_size: u64, media_type: &str) -> Result<Self, ContentFault> {
+-        if digest.len() != 64 || !digest.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) || byte_size == 0 {
++    /// 🛂️ Admits a hex root address, a media type, a name and a size within the limit of the type.
++    pub fn parse(hash: &str, size: u64, media_type: &str, name: &str) -> Result<Self, ContentFault> {
++        let hash = content_hash_from_hex(hash)?;
++        let typed = media_type.split_once('/').is_some_and(|(kind, subtype)| media_name(kind, 64) && media_name(subtype, 127));
++        if size == 0 || !typed || name.is_empty() || name.len() > CONTENT_NAME_MAXIMUM_BYTES {
+             return Err(ContentFault::ReferenceInvalid);
+         }
+-        let media_type = ContentMediaType::parse(media_type).ok_or(ContentFault::Unsupported)?;
+-        if byte_size > media_type.maximum_bytes() {
++        if size > content_media_limit(media_type) {
+             return Err(ContentFault::TooLarge);
+         }
+-        let mut bytes = [0; 32];
+-        for (index, byte) in bytes.iter_mut().enumerate() {
+-            *byte = u8::from_str_radix(&digest[index * 2..index * 2 + 2], 16).map_err(|_| ContentFault::ReferenceInvalid)?;
+-        }
+-        Ok(Self { digest: bytes, byte_size, media_type })
++        Ok(Self { hash, size, media_type: media_type.to_owned(), name: name.to_owned() })
+     }
+-
+-    /// 🔢️ Chunks the file travels in.
+-    pub fn chunk_count(self) -> usize {
+-        (self.byte_size as usize).div_ceil(CONTENT_CHUNK_BYTES)
+-    }
+-
+-    /// 📏️ Exact length of chunk `ordinal`.
+-    pub fn chunk_length(self, ordinal: usize) -> Result<usize, ContentFault> {
+-        if ordinal >= self.chunk_count() {
+-            return Err(ContentFault::ReferenceInvalid);
+-        }
+-        Ok((self.byte_size as usize - ordinal * CONTENT_CHUNK_BYTES).min(CONTENT_CHUNK_BYTES))
+-    }
+ }

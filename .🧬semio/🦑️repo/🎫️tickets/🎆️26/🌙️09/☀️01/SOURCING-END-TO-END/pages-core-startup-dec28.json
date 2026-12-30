@@ -1,0 +1,24 @@
+{
+  "notes": [
+    "server boot",
+    "[semio:core-startup] compile-start https://site.test/a.core.wasm.gz.bin 21.25",
+    "[semio:core-startup] instance-end façade core 55.8",
+    "[semio:core-startup] compile-end https://site.test/a.core.wasm.gz.bin -1",
+    "[semio:core-startup] unrelated /a -3",
+    "[semio:core-startup] instance-start 12"
+  ],
+  "expected": [
+    {
+      "phase": "compile-start",
+      "target": "https://site.test/a.core.wasm.gz.bin",
+      "workerMilliseconds": 21.25,
+      "source": "worker.js"
+    },
+    {
+      "phase": "instance-end",
+      "target": "façade core",
+      "workerMilliseconds": 55.8,
+      "source": "worker.js"
+    }
+  ]
+}

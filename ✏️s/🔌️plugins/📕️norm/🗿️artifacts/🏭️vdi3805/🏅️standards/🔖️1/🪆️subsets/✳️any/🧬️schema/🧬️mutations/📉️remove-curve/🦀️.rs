@@ -13,18 +13,18 @@ pub struct RemoveCurve {
     pub id: String,
 }
 
-impl<Op> protocol::MutationKind<Vdi3805Snapshot, Op> for RemoveCurve where Op: protocol::Mutation<Vdi3805Snapshot, Diff = semio_s_artifact_norm_vdi3805_diff::Vdi3805Diff> + From<crate::add_curve::AddCurve> {
+impl<Op> protocol::MutationKind<Vdi3805Snapshot, Op> for RemoveCurve where Op: protocol::Mutation<Vdi3805Snapshot, Diff = semio_s_artifact_norm_vdi3805_diff::Vdi3805Diff> + From<crate::add_curve::AddCurve> + From<semio_s_artifact_norm_vdi3805_mut_file::change_stated_zero::ChangeStatedZero> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "remove", entity: "curve", kind: "remove-curve", record: "RemovedCurve" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Delete curve \"{}\"", self.id), &format!("Kurve \"{}\" löschen", self.id))
+        semio_ui_locale::LocalizedLabel::native(&format!("Delete curve \"{}\"", self.id), &format!("Kennlinie \"{}\" löschen", self.id))
     }
     fn target(&self) -> Vec<String> {
         vec![self.id.clone()]
     }
 }
 
-impl<Op> protocol::ColdMutationKind<Vdi3805Snapshot, Op> for RemoveCurve where Op: protocol::ColdMutation<Vdi3805Snapshot, ReferenceDiff = semio_s_artifact_norm_vdi3805_diff::Vdi3805Diff> + From<crate::add_curve::AddCurve> {
+impl<Op> protocol::ColdMutationKind<Vdi3805Snapshot, Op> for RemoveCurve where Op: protocol::ColdMutation<Vdi3805Snapshot, ReferenceDiff = semio_s_artifact_norm_vdi3805_diff::Vdi3805Diff> + From<crate::add_curve::AddCurve> + From<semio_s_artifact_norm_vdi3805_mut_file::change_stated_zero::ChangeStatedZero> {
     fn diff(&self, base: &Vdi3805Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<Vdi3805Snapshot>>::ReferenceDiff> {
         crate::remove_curve::diff::diff(self, base)
     }

@@ -1,0 +1,1 @@
+{"cases":[{"rows":[],"length":8,"result":"create","offset":0,"padding":0},{"rows":[1],"length":8,"result":"existing","index":0,"offset":4,"padding":3},{"rows":[4],"length":3,"result":"existing","index":0,"offset":4,"padding":0},{"rows":[7],"length":0,"result":"size"}]}

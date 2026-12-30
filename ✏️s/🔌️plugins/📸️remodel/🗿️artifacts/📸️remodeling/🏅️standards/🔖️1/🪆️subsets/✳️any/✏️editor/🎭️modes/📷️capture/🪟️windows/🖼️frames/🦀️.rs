@@ -275,7 +275,7 @@ fn empty_state(locale: semio_plugin::Locale, labels: &RemodelingLabels) -> semio
     let failed = || semio_plugin::PluginAssemblyError::new("ui.frames-empty", "the empty frames view could not be assembled");
     let line = |id: &str, message: &str| semio_ui_contract::text(ui_label(message)?).try_id(id).map_err(|_| failed())?.try_build().map_err(|_| failed());
     let next = semio_plugin::surface_name(locale, "Import photos or a video to start. Take overlapping pictures all around the object, then run the reconstruction.", "Zuerst Fotos oder ein Video importieren. Das Objekt rundherum mit Überlappung aufnehmen, dann die Rekonstruktion starten.");
-    let mut body = semio_ui_contract::column().grow(true).gap(SpaceToken::Sm).padding(EMPTY_STATE_PADDING).try_id("remodeling-frames.media").map_err(|_| failed())?;
+    let mut body = semio_ui_contract::column().grow(true).padding(EMPTY_STATE_PADDING).try_id("remodeling-frames.media").map_err(|_| failed())?;
     let lines = [line("remodeling-frames.empty", labels.no_streams.as_str())?, line("remodeling-frames.next", next)?];
     for child in lines.into_iter().chain(import_buttons("remodeling-frames", labels.import_photos.as_str(), labels.import_video.as_str())?) {
         body = body.try_child(child).map_err(|_| failed())?;

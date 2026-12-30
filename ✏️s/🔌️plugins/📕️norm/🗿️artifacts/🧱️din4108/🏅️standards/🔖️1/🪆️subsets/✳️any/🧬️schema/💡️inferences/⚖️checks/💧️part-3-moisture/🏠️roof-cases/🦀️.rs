@@ -4,7 +4,7 @@ use semio_s_artifact_norm_din4108_construction_rules::{
     FoamRafterRoof, InvertedRoofResistance, above_structure_roof_limits, above_structure_waterproofing, fibre_rafter_roof_limits, foam_rafter_roof_limits, foam_roof_diffusion_limits, inverted_roof_resistance, joist_roof_diffusion, joist_roof_limits, retrofit_roof_layers, under_rafter_roof_limits, variable_roof_limits,
 };
 use semio_s_plugin_norm_compliance::design_case::{CaseCatalogue, CaseEntry, CaseValues, DesignCase, InputChoice, InputSpec};
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, SubjectRef, UnitId};
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, SubjectRef, UnitId, ndp_common, record_ndp_reads};
 
 const STANDARD: &str = "DIN 4108-3:2024-03";
 const ROOF_VARIABLE_ENTRY: &str = "DINA-12";
@@ -253,6 +253,23 @@ const INPUTS: &[InputSpec] = &[
     InputSpec::number("inverted_roof_resistance", "Thermal resistance below the waterproofing", "Wärmedurchlasswiderstand unter der Abdichtung", UnitId::SquareMetreKelvinPerWatt).scope(INVERTED_ROOF_ENTRY),
 ];
 
+/// 🗣️ A limit sentence with every `{key}` replaced by the number of the registry row `ndp.din4108-3.key`, and `{key*factor}` by its multiple. The sentence only repeats limits, so its reads are not logged as the basis of a check.
+pub fn hint(en: &str, de: &str) -> LocalizedCopy {
+    let number = |place: &str| {
+        let (key, factor) = place.split_once('*').map_or((place, 1.0), |(key, factor)| (key, factor.parse().unwrap_or(f64::NAN)));
+        ((ndp_common(&format!("ndp.din4108-3.{key}")) * factor * 1e6).round() / 1e6).to_string()
+    };
+    let filled = |text: &str, mark: &str| {
+        let mut parts = text.split('{');
+        let head = parts.next().unwrap_or_default().to_owned();
+        parts.fold(head, |done, part| match part.split_once('}') {
+            Some((place, rest)) => format!("{done}{}{rest}", number(place).replace('.', mark)),
+            None => format!("{done}{{{part}"),
+        })
+    };
+    record_ndp_reads(|| LocalizedCopy::new(filled(en, "."), filled(de, ","))).0
+}
+
 /// 🏘️ The authored roof criteria and their evidence controls.
 pub struct Din4108RoofCases;
 
@@ -308,13 +325,13 @@ fn above_structure_roof_report(annex: AnnexChoice, case: &DesignCase) -> Vec<Che
     let number = |key| case.values.numbers.get(key).copied().unwrap_or(f64::NAN);
     let documented = text("above_roof_basis") == "confirmed" && !text("above_roof_record").trim().is_empty();
     let insulation_sd = number("above_roof_insulation_sd");
-    let requirements = above_structure_roof_limits(text("above_roof_route"), number("above_roof_sd"), insulation_sd, text("above_roof_timber"), number("above_roof_share")).map(|met| match met {
+    let requirements = above_structure_roof_limits(ndp_common, text("above_roof_route"), number("above_roof_sd"), insulation_sd, text("above_roof_timber"), number("above_roof_share")).map(|met| match met {
         Some(true) => CheckStatus::Pass,
         Some(false) => CheckStatus::Fail,
         None => CheckStatus::UnverifiedBasis,
     });
     let waterproofing = match text("above_roof_cover") {
-        "green-or-bedded" => match above_structure_waterproofing(number("above_roof_waterproofing_sd"), insulation_sd) {
+        "green-or-bedded" => match above_structure_waterproofing(ndp_common, number("above_roof_waterproofing_sd"), insulation_sd) {
             Some(true) => CheckStatus::Pass,
             Some(false) => CheckStatus::Warning,
             None => CheckStatus::UnverifiedBasis,
@@ -323,15 +340,15 @@ fn above_structure_roof_report(annex: AnnexChoice, case: &DesignCase) -> Vec<Che
         _ => CheckStatus::UnverifiedBasis,
     };
     [
-        ("vapour", "Room-side diffusion protection", "Raumseitiger Diffusionsschutz", "The separate layer needs s_d of at least 100 m. Evidence may instead establish the fully bonded slab route or the NABau route with insulation s_d of at least 1,500 m.", "Die gesonderte Schicht benötigt mindestens 100 m s_d. Alternativ sind die vollflächig verklebte Bauart oder der NABau-Ausnahmefall mit mindestens 1.500 m s_d der Dämmung nachzuweisen."),
+        ("vapour", "Room-side diffusion protection", "Raumseitiger Diffusionsschutz", "The separate layer needs s_d of at least {roof-above-structure.vapour.sd-min} m. Evidence may instead establish the fully bonded slab route or the NABau route with insulation s_d of at least {roof-above-structure.vapour.tight-insulation-sd} m.", "Die gesonderte Schicht benötigt mindestens {roof-above-structure.vapour.sd-min} m s_d. Alternativ sind die vollflächig verklebte Bauart oder der NABau-Ausnahmefall mit mindestens {roof-above-structure.vapour.tight-insulation-sd} m s_d der Dämmung nachzuweisen."),
         ("timber", "Timber in the insulation plane", "Holz in der Dämmebene", "The insulation plane may contain timber or wood products only for details of secondary structural importance.", "Die Dämmebene darf Holz und Holzwerkstoffe nur für statisch untergeordnete Details enthalten."),
-        ("share", "Thermal resistance share of structure and lining", "Wärmedurchlasswiderstandsanteil von Tragkonstruktion und Bekleidung", "The supporting structure and ceiling lining together may contribute at most 20% of the total resistance.", "Tragkonstruktion und raumseitige Bekleidung dürfen zusammen höchstens 20 % des gesamten Wärmedurchlasswiderstands beitragen."),
-        ("waterproofing", "Diffusion resistance of roof waterproofing", "Diffusionswiderstand der Dachabdichtung", "Vegetation and massive bedded terrace finishes call for waterproofing s_d of at least 100 m as a recommendation. Insulation elements with s_d of at least 1,500 m allow a lower value.", "Bei Dachbegrünung oder massiven Terrassenbelägen in Bettungsschicht werden mindestens 100 m s_d für die Abdichtung empfohlen. Dämmelemente mit mindestens 1.500 m s_d erlauben einen niedrigeren Wert."),
+        ("share", "Thermal resistance share of structure and lining", "Wärmedurchlasswiderstandsanteil von Tragkonstruktion und Bekleidung", "The supporting structure and ceiling lining together may contribute at most {roof-above-structure.share.max}% of the total resistance.", "Tragkonstruktion und raumseitige Bekleidung dürfen zusammen höchstens {roof-above-structure.share.max} % des gesamten Wärmedurchlasswiderstands beitragen."),
+        ("waterproofing", "Diffusion resistance of roof waterproofing", "Diffusionswiderstand der Dachabdichtung", "Vegetation and massive bedded terrace finishes call for waterproofing s_d of at least {roof-above-structure.waterproofing.sd-min} m as a recommendation. Insulation elements with s_d of at least {roof-above-structure.waterproofing.tight-insulation-sd} m allow a lower value.", "Bei Dachbegrünung oder massiven Terrassenbelägen in Bettungsschicht werden mindestens {roof-above-structure.waterproofing.sd-min} m s_d für die Abdichtung empfohlen. Dämmelemente mit mindestens {roof-above-structure.waterproofing.tight-insulation-sd} m s_d erlauben einen niedrigeren Wert."),
     ].into_iter().zip(requirements.into_iter().chain([waterproofing])).map(|((key, en, de, hint_en, hint_de), status)| {
         let title = LocalizedCopy::new(en, de);
         let subject = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), title.clone());
         let status = if documented { status } else { CheckStatus::UnverifiedBasis };
-        let explanation = if documented { LocalizedCopy::new(hint_en, hint_de) } else {
+        let explanation = if documented { hint(hint_en, hint_de) } else {
             LocalizedCopy::new("Document the roof assembly and its evidence reference.", "Dachaufbau und Nachweisreferenz erfassen.")
         };
         CheckResult::assess(format!("din4108-3.roof-above-structure.{key}.{}", case.id), STANDARD, ClauseId::new("DIN 4108-3", "5", "5.3.4.2.10"), subject, title)
@@ -343,7 +360,7 @@ fn foam_rafter_roof_report(annex: AnnexChoice, case: &DesignCase) -> Vec<CheckRe
     let text = |key| case.values.texts.get(key).map_or("", String::as_str);
     let number = |key| case.values.numbers.get(key).copied().unwrap_or(f64::NAN);
     let documented = text("foam_roof_basis") == "confirmed" && !text("foam_roof_record").trim().is_empty();
-    let results = foam_rafter_roof_limits(FoamRafterRoof {
+    let results = foam_rafter_roof_limits(ndp_common, FoamRafterRoof {
         figure: text("foam_roof_figure"), cavity_material: text("foam_roof_cavity_material"),
         exterior_sd: number("foam_roof_exterior_sd"), foam_sd: number("foam_roof_foam_sd"),
         foam_thickness: number("foam_roof_thickness"), cavity_r: number("foam_roof_cavity_r"), cavity_r_share: number("foam_roof_cavity_share"),
@@ -351,10 +368,10 @@ fn foam_rafter_roof_report(annex: AnnexChoice, case: &DesignCase) -> Vec<CheckRe
         rafters_exposed: match text("foam_roof_rafter_visibility") { "visible" => Some(true), "concealed" => Some(false), _ => None },
     });
     [
-        ("exterior", "Exterior underlay diffusion thickness", "Diffusionsdicke der äußeren Unterdeckung", "The exterior s_d limit is 0.5 m, or 25 m when the above-rafter insulation s_d is at least 1,500 m.", "Der äußere s_d-Grenzwert beträgt 0,5 m oder 25 m bei mindestens 1.500 m s_d der Aufsparrendämmung."),
-        ("thickness", "Above-rafter rigid foam thickness", "Dicke der Hartschaum-Aufsparrendämmung", "The PU or PF insulation must be at least 80 mm thick.", "Die PU- oder PF-Dämmung muss mindestens 80 mm dick sein."),
-        ("cavity", "Combined cavity insulation and room lining resistance", "Wärmedurchlasswiderstand von Gefachdämmung und raumseitiger Bekleidung", "For mineral wool the limits are 5.7, 5.2 and 4.0 m²·K/W in Figures 8, 9 and 10. For wood fibre they are 5.2, 4.0 and 4.0 m²·K/W.", "Für Mineralwolle gelten in Bild 8, 9 und 10 höchstens 5,7, 5,2 und 4,0 m²·K/W. Für Holzfaser gelten 5,2, 4,0 und 4,0 m²·K/W."),
-        ("colour", "Roof-covering colour", "Farbton der Dachdeckung oder Abdichtung", "Use medium or darker unless the cavity insulation and lining contribute at most 20% of the total resistance. Figure 10 also permits unrestricted colour with exposed rafters.", "Mittleren oder dunkleren Farbton wählen. Bei höchstens 20 % Widerstandsanteil von Gefachdämmung und Bekleidung oder bei sichtbaren Sparren nach Bild 10 ist der Farbton frei wählbar."),
+        ("exterior", "Exterior underlay diffusion thickness", "Diffusionsdicke der äußeren Unterdeckung", "The exterior s_d limit is {roof-foam-rafter.exterior.sd-max} m, or {roof-foam-rafter.exterior.sd-max-tight} m when the above-rafter insulation s_d is at least {roof-foam-rafter.exterior.tight-insulation-sd} m.", "Der äußere s_d-Grenzwert beträgt {roof-foam-rafter.exterior.sd-max} m oder {roof-foam-rafter.exterior.sd-max-tight} m bei mindestens {roof-foam-rafter.exterior.tight-insulation-sd} m s_d der Aufsparrendämmung."),
+        ("thickness", "Above-rafter rigid foam thickness", "Dicke der Hartschaum-Aufsparrendämmung", "The PU or PF insulation must be at least {roof-foam-rafter.thickness.min*1000} mm thick.", "Die PU- oder PF-Dämmung muss mindestens {roof-foam-rafter.thickness.min*1000} mm dick sein."),
+        ("cavity", "Combined cavity insulation and room lining resistance", "Wärmedurchlasswiderstand von Gefachdämmung und raumseitiger Bekleidung", "For mineral wool the limits are {roof-foam-rafter.cavity.r-max.figure-8.mineral-wool}, {roof-foam-rafter.cavity.r-max.figure-9.mineral-wool} and {roof-foam-rafter.cavity.r-max.figure-10.mineral-wool} m²·K/W in Figures 8, 9 and 10. For wood fibre they are {roof-foam-rafter.cavity.r-max.figure-8.wood-fibre}, {roof-foam-rafter.cavity.r-max.figure-9.wood-fibre} and {roof-foam-rafter.cavity.r-max.figure-10.wood-fibre} m²·K/W.", "Für Mineralwolle gelten in Bild 8, 9 und 10 höchstens {roof-foam-rafter.cavity.r-max.figure-8.mineral-wool}, {roof-foam-rafter.cavity.r-max.figure-9.mineral-wool} und {roof-foam-rafter.cavity.r-max.figure-10.mineral-wool} m²·K/W. Für Holzfaser gelten {roof-foam-rafter.cavity.r-max.figure-8.wood-fibre}, {roof-foam-rafter.cavity.r-max.figure-9.wood-fibre} und {roof-foam-rafter.cavity.r-max.figure-10.wood-fibre} m²·K/W."),
+        ("colour", "Roof-covering colour", "Farbton der Dachdeckung oder Abdichtung", "Use medium or darker unless the cavity insulation and lining contribute at most {roof-foam-rafter.colour.free-share-max}% of the total resistance. Figure 10 also permits unrestricted colour with exposed rafters.", "Mittleren oder dunkleren Farbton wählen. Bei höchstens {roof-foam-rafter.colour.free-share-max} % Widerstandsanteil von Gefachdämmung und Bekleidung oder bei sichtbaren Sparren nach Bild 10 ist der Farbton frei wählbar."),
     ].into_iter().zip(results).map(|((key, en, de, hint_en, hint_de), met)| {
         let title = LocalizedCopy::new(en, de);
         let subject = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), title.clone());
@@ -363,7 +380,7 @@ fn foam_rafter_roof_report(annex: AnnexChoice, case: &DesignCase) -> Vec<CheckRe
             (true, Some(false)) => CheckStatus::Fail,
             _ => CheckStatus::UnverifiedBasis,
         };
-        let explanation = if documented { LocalizedCopy::new(hint_en, hint_de) } else {
+        let explanation = if documented { hint(hint_en, hint_de) } else {
             LocalizedCopy::new("Document the roof assembly and its evidence reference.", "Dachaufbau und Nachweisreferenz erfassen.")
         };
         CheckResult::assess(format!("din4108-3.roof-foam-rafter.{key}.{}", case.id), STANDARD, ClauseId::new("DIN 4108-3", "5", "5.3.4.2.5–5.3.4.2.7"), subject, title)
@@ -377,12 +394,12 @@ fn foam_roof_diffusion_report(annex: AnnexChoice, case: &DesignCase) -> Vec<Chec
     let figure = text("foam_diffusion_figure");
     let mode = text("foam_diffusion_mode");
     let documented = text("foam_diffusion_basis") == "confirmed" && !text("foam_diffusion_record").trim().is_empty();
-    let results = foam_roof_diffusion_limits(figure, mode, number("foam_diffusion_air_sd"), number("foam_diffusion_lining_sd"), number("foam_diffusion_room_share"));
+    let results = foam_roof_diffusion_limits(ndp_common, figure, mode, number("foam_diffusion_air_sd"), number("foam_diffusion_lining_sd"), number("foam_diffusion_room_share"));
     let count = match figure { "10" => 3, "9" => 2, _ => 1 };
     [
-        ("air", "Airtightness layer diffusion thickness", "Diffusionsdicke der Luftdichtheitsschicht", "Figure 8 permits a constant s_d from 2 to 10 m. Figures 9 and 10 require at least 2 m.", "Bild 8 erlaubt einen konstanten s_d-Wert von 2 bis 10 m. Nach Bild 9 und 10 sind mindestens 2 m erforderlich."),
-        ("lining", "Room-side lining diffusion thickness", "Diffusionsdicke der raumseitigen Bekleidung", "Figures 9 and 10 require lining s_d from 0.1 to 10 m.", "Bild 9 und 10 fordern einen s_d-Wert der Bekleidung von 0,1 bis 10 m."),
-        ("share", "Room-side thermal resistance share in Figure 10", "Raumseitiger Wärmedurchlasswiderstandsanteil nach Bild 10", "Use the bay with the lowest total resistance. The room-side layers may contribute at most 20%.", "Gefach mit dem kleinsten Gesamtwiderstand zugrunde legen. Die raumseitigen Schichten dürfen höchstens 20 % beitragen."),
+        ("air", "Airtightness layer diffusion thickness", "Diffusionsdicke der Luftdichtheitsschicht", "Figure 8 permits a constant s_d from {roof-foam-diffusion.air.sd-min.figure-8} to {roof-foam-diffusion.air.sd-max.figure-8} m. Figures 9 and 10 require at least {roof-foam-diffusion.air.sd-min.figures-9-10} m.", "Bild 8 erlaubt einen konstanten s_d-Wert von {roof-foam-diffusion.air.sd-min.figure-8} bis {roof-foam-diffusion.air.sd-max.figure-8} m. Nach Bild 9 und 10 sind mindestens {roof-foam-diffusion.air.sd-min.figures-9-10} m erforderlich."),
+        ("lining", "Room-side lining diffusion thickness", "Diffusionsdicke der raumseitigen Bekleidung", "Figures 9 and 10 require lining s_d from {roof-foam-diffusion.lining.sd-min} to {roof-foam-diffusion.lining.sd-max} m.", "Bild 9 und 10 fordern einen s_d-Wert der Bekleidung von {roof-foam-diffusion.lining.sd-min} bis {roof-foam-diffusion.lining.sd-max} m."),
+        ("share", "Room-side thermal resistance share in Figure 10", "Raumseitiger Wärmedurchlasswiderstandsanteil nach Bild 10", "Use the bay with the lowest total resistance. The room-side layers may contribute at most {roof-foam-diffusion.share.max}%.", "Gefach mit dem kleinsten Gesamtwiderstand zugrunde legen. Die raumseitigen Schichten dürfen höchstens {roof-foam-diffusion.share.max} % beitragen."),
     ].into_iter().zip(results).take(count).map(|((key, en, de, hint_en, hint_de), met)| {
         let title = LocalizedCopy::new(en, de);
         let subject = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), title.clone());
@@ -391,9 +408,9 @@ fn foam_roof_diffusion_report(annex: AnnexChoice, case: &DesignCase) -> Vec<Chec
                 "Assess the variable layer's wet and dry measurements in the Table 4 case DINA-12.",
                 "Feucht- und Trockenmessungen der variablen Schicht im Fall DINA-12 nach Tabelle 4 bewerten.",
             )),
-            (true, _, _, Some(true)) => (CheckStatus::Pass, LocalizedCopy::new(hint_en, hint_de)),
-            (true, _, _, Some(false)) => (CheckStatus::Fail, LocalizedCopy::new(hint_en, hint_de)),
-            (true, _, _, None) => (CheckStatus::UnverifiedBasis, LocalizedCopy::new(hint_en, hint_de)),
+            (true, _, _, Some(true)) => (CheckStatus::Pass, hint(hint_en, hint_de)),
+            (true, _, _, Some(false)) => (CheckStatus::Fail, hint(hint_en, hint_de)),
+            (true, _, _, None) => (CheckStatus::UnverifiedBasis, hint(hint_en, hint_de)),
             _ => (CheckStatus::UnverifiedBasis, LocalizedCopy::new("Document the roof assembly and its evidence reference.", "Dachaufbau und Nachweisreferenz erfassen.")),
         };
         let clause = if key == "share" { "5.3.4.2.1" } else { "5.3.4.2.5–5.3.4.2.7" };
@@ -407,14 +424,14 @@ fn joist_roof_report(annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> 
     let number = |key| case.values.numbers.get(key).copied().unwrap_or(f64::NAN);
     let documented = text("joist_roof_basis") == "confirmed" && !text("joist_roof_record").trim().is_empty();
     let cover = match text("joist_roof_cover") { "present" => Some(true), "absent" => Some(false), _ => None };
-    let basic = joist_roof_limits(number("joist_roof_height"), number("joist_roof_share"), cover, number("joist_roof_absorptance"));
-    let diffusion = joist_roof_diffusion(number("joist_roof_layer2_sd"), number("joist_roof_layer4_sd"), number("joist_roof_layer3_sd"), !text("joist_roof_layer3_record").trim().is_empty());
+    let basic = joist_roof_limits(ndp_common, number("joist_roof_height"), number("joist_roof_share"), cover, number("joist_roof_absorptance"));
+    let diffusion = joist_roof_diffusion(ndp_common, number("joist_roof_layer2_sd"), number("joist_roof_layer4_sd"), number("joist_roof_layer3_sd"), !text("joist_roof_layer3_record").trim().is_empty());
     let results = [basic[0], basic[1], diffusion[0], diffusion[1]];
     [
-        ("height", "Building height under Figure 14", "Gebäudehöhe nach Bild 14", "Figure 14 applies to buildings at most 10 m high.", "Bild 14 gilt bis zu einer Gebäudehöhe von 10 m."),
-        ("share", "Thermal resistance share of the joist cavity insulation", "Wärmedurchlasswiderstandsanteil der Gefachdämmung", "The share may be at most 50%, or 60% on an uncovered roof at most 8 m high with short-wave absorptance of at least 0.9.", "Der Anteil darf höchstens 50 % betragen oder 60 % bei einem Dach ohne Belag, einer Gebäudehöhe bis 8 m und einer kurzwelligen Strahlungsabsorptionszahl von mindestens 0,9."),
-        ("layer2", "Figure 14 waterproofing diffusion thickness", "Diffusionsdicke der Dachabdichtung nach Bild 14", "Layer 2 requires sd ≥ 100 m; a lower value is permitted with documented diffusion-tight layer 3 insulation, sd ≥ 1500 m. Check variable layer 8 separately in DINA-12.", "Schicht 2 erfordert sd ≥ 100 m; ein niedrigerer Wert ist bei nachgewiesener diffusionsdichter Dämmung der Schicht 3 mit sd ≥ 1500 m zulässig. Die variable Schicht 8 gesondert in DINA-12 prüfen."),
-        ("layer4", "Figure 14 barrier diffusion thickness", "Diffusionsdicke der Sperrschicht nach Bild 14", "Layer 4 requires sd ≥ 100 m; a lower value is permitted with documented diffusion-tight layer 3 insulation, sd ≥ 1500 m. Check variable layer 8 separately in DINA-12.", "Schicht 4 erfordert sd ≥ 100 m; ein niedrigerer Wert ist bei nachgewiesener diffusionsdichter Dämmung der Schicht 3 mit sd ≥ 1500 m zulässig. Die variable Schicht 8 gesondert in DINA-12 prüfen."),
+        ("height", "Building height under Figure 14", "Gebäudehöhe nach Bild 14", "Figure 14 applies to buildings at most {roof-joist.height.max} m high.", "Bild 14 gilt bis zu einer Gebäudehöhe von {roof-joist.height.max} m."),
+        ("share", "Thermal resistance share of the joist cavity insulation", "Wärmedurchlasswiderstandsanteil der Gefachdämmung", "The share may be at most {roof-joist.share.max}%, or {roof-joist.share.raised-max}% on an uncovered roof at most {roof-joist.share.raised-height-max} m high with short-wave absorptance of at least {roof-joist.share.raised-absorptance-min}.", "Der Anteil darf höchstens {roof-joist.share.max} % betragen oder {roof-joist.share.raised-max} % bei einem Dach ohne Belag, einer Gebäudehöhe bis {roof-joist.share.raised-height-max} m und einer kurzwelligen Strahlungsabsorptionszahl von mindestens {roof-joist.share.raised-absorptance-min}."),
+        ("layer2", "Figure 14 waterproofing diffusion thickness", "Diffusionsdicke der Dachabdichtung nach Bild 14", "Layer 2 requires sd ≥ {roof-joist.layer2.sd-min} m; a lower value is permitted with documented diffusion-tight layer 3 insulation, sd ≥ {roof-joist.layer2.tight-insulation-sd} m. Check variable layer 8 separately in DINA-12.", "Schicht 2 erfordert sd ≥ {roof-joist.layer2.sd-min} m; ein niedrigerer Wert ist bei nachgewiesener diffusionsdichter Dämmung der Schicht 3 mit sd ≥ {roof-joist.layer2.tight-insulation-sd} m zulässig. Die variable Schicht 8 gesondert in DINA-12 prüfen."),
+        ("layer4", "Figure 14 barrier diffusion thickness", "Diffusionsdicke der Sperrschicht nach Bild 14", "Layer 4 requires sd ≥ {roof-joist.layer4.sd-min} m; a lower value is permitted with documented diffusion-tight layer 3 insulation, sd ≥ {roof-joist.layer4.tight-insulation-sd} m. Check variable layer 8 separately in DINA-12.", "Schicht 4 erfordert sd ≥ {roof-joist.layer4.sd-min} m; ein niedrigerer Wert ist bei nachgewiesener diffusionsdichter Dämmung der Schicht 3 mit sd ≥ {roof-joist.layer4.tight-insulation-sd} m zulässig. Die variable Schicht 8 gesondert in DINA-12 prüfen."),
     ].into_iter().zip(results).map(|((key, en, de, hint_en, hint_de), met)| {
         let title = LocalizedCopy::new(en, de);
         let subject = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), title.clone());
@@ -423,7 +440,7 @@ fn joist_roof_report(annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> 
             (true, Some(false)) => CheckStatus::Fail,
             _ => CheckStatus::UnverifiedBasis,
         };
-        let explanation = if documented { LocalizedCopy::new(hint_en, hint_de) } else {
+        let explanation = if documented { hint(hint_en, hint_de) } else {
             LocalizedCopy::new("Document the roof assembly and its evidence reference.", "Dachaufbau und Nachweisreferenz erfassen.")
         };
         CheckResult::assess(format!("din4108-3.roof-joist.{key}.{}", case.id), STANDARD, ClauseId::new("DIN 4108-3", "5", "5.3.4.2.11"), subject, title)
@@ -436,18 +453,18 @@ fn variable_roof_report(annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResul
     let num = |key| case.values.numbers.get(key).copied().unwrap_or(f64::NAN);
     let figure = text("variable_roof_figure");
     let documented = text("variable_roof_basis") == "confirmed" && !text("variable_roof_report").trim().is_empty();
-    let results = variable_roof_limits(figure, num("variable_roof_wet_rh"), num("variable_roof_wet_sd"), num("variable_roof_dry_rh"), num("variable_roof_dry_sd"), num("variable_roof_room_r"), num("variable_roof_total_r"));
+    let results = variable_roof_limits(ndp_common, figure, num("variable_roof_wet_rh"), num("variable_roof_wet_sd"), num("variable_roof_dry_rh"), num("variable_roof_dry_sd"), num("variable_roof_room_r"), num("variable_roof_total_r"));
     let conditions = [
-        ("wet", "Wet-test diffusion thickness", "Diffusionsdicke der Feuchtprüfung", "Wet test at 88–92% RH. Maximum s_d is 0.5 m for Figure 11 and 1.0 m for Figures 8 and 14.", "Feuchtprüfung bei 88–92 % r. F. Höchstwert s_d 0,5 m für Bild 11 und 1,0 m für Bild 8 und 14."),
-        ("dry", "Dry-test diffusion thickness", "Diffusionsdicke der Trockenprüfung", "Dry test at 23–27% RH. Figure 11 requires s_d from 2.0 to 10.0 m. Figures 8 and 14 require at least 4.0 m.", "Trockenprüfung bei 23–27 % r. F. Bild 11 fordert s_d von 2,0 bis 10,0 m. Bild 8 und 14 fordern mindestens 4,0 m."),
-        ("room", "Room-side thermal resistance share", "Raumseitiger Wärmedurchlasswiderstandsanteil", "Use the bay with the lowest total layer resistance. Room-side layers may contribute at most 20%.", "Gefach mit dem kleinsten gesamten Schichtwiderstand zugrunde legen. Raumseitige Schichten dürfen höchstens 20 % beitragen."),
+        ("wet", "Wet-test diffusion thickness", "Diffusionsdicke der Feuchtprüfung", "Wet test at {roof-variable-sd.wet.rh-min}–{roof-variable-sd.wet.rh-max}% RH. Maximum s_d is {roof-variable-sd.wet.sd-max.figure-11} m for Figure 11 and {roof-variable-sd.wet.sd-max.figures-8-14} m for Figures 8 and 14.", "Feuchtprüfung bei {roof-variable-sd.wet.rh-min}–{roof-variable-sd.wet.rh-max} % r. F. Höchstwert s_d {roof-variable-sd.wet.sd-max.figure-11} m für Bild 11 und {roof-variable-sd.wet.sd-max.figures-8-14} m für Bild 8 und 14."),
+        ("dry", "Dry-test diffusion thickness", "Diffusionsdicke der Trockenprüfung", "Dry test at {roof-variable-sd.dry.rh-min}–{roof-variable-sd.dry.rh-max}% RH. Figure 11 requires s_d from {roof-variable-sd.dry.sd-min.figure-11} to {roof-variable-sd.dry.sd-max.figure-11} m. Figures 8 and 14 require at least {roof-variable-sd.dry.sd-min.figures-8-14} m.", "Trockenprüfung bei {roof-variable-sd.dry.rh-min}–{roof-variable-sd.dry.rh-max} % r. F. Bild 11 fordert s_d von {roof-variable-sd.dry.sd-min.figure-11} bis {roof-variable-sd.dry.sd-max.figure-11} m. Bild 8 und 14 fordern mindestens {roof-variable-sd.dry.sd-min.figures-8-14} m."),
+        ("room", "Room-side thermal resistance share", "Raumseitiger Wärmedurchlasswiderstandsanteil", "Use the bay with the lowest total layer resistance. Room-side layers may contribute at most {roof-variable-sd.room.share-max*100}%.", "Gefach mit dem kleinsten gesamten Schichtwiderstand zugrunde legen. Raumseitige Schichten dürfen höchstens {roof-variable-sd.room.share-max*100} % beitragen."),
     ];
     conditions.into_iter().zip(results).take(if figure == "11" { 3 } else { 2 }).map(|((key, en, de, hint_en, hint_de), result)| {
         let title = LocalizedCopy::new(en, de);
         let subject = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), title.clone());
         let (status, explanation) = match (documented, result) {
-            (true, Some(met)) => (if met { CheckStatus::Pass } else { CheckStatus::Fail }, LocalizedCopy::new(hint_en, hint_de)),
-            (true, None) => (CheckStatus::UnverifiedBasis, LocalizedCopy::new(hint_en, hint_de)),
+            (true, Some(met)) => (if met { CheckStatus::Pass } else { CheckStatus::Fail }, hint(hint_en, hint_de)),
+            (true, None) => (CheckStatus::UnverifiedBasis, hint(hint_en, hint_de)),
             _ => (CheckStatus::UnverifiedBasis, LocalizedCopy::new("Identify the roof figure and provide the assessment and product test reference.", "Dachbild angeben und Aufbaubeurteilung sowie Produktprüfnachweis erfassen.")),
         };
         CheckResult::assess(format!("din4108-3.roof-variable-sd.{key}.{}", case.id), STANDARD, ClauseId::new("DIN 4108-3", "5", if key == "room" { "5.3.4.2.1" } else { "Table 4" }), subject, title)
@@ -463,15 +480,15 @@ fn roof_assembly_criterion(entry: &str, values: &CaseValues) -> (CheckStatus, Lo
             let text = |key| values.texts.get(key).map_or("", String::as_str);
             let documented = confirmed("fibre_roof_basis") && !text("fibre_roof_record").trim().is_empty();
             let colour = match text("fibre_roof_cover") { "medium-dark" => Some(true), "light" => Some(false), _ => None };
-            let result = documented.then(|| fibre_rafter_roof_limits(text("fibre_roof_figure"), text("fibre_roof_underlay"), number("fibre_roof_underlay_sd"), number("fibre_roof_above_r"), number("fibre_roof_airtight_sd"), number("fibre_roof_cavity"), number("fibre_roof_inside_r"), number("fibre_roof_inside_sd"), colour)).flatten();
+            let result = documented.then(|| fibre_rafter_roof_limits(ndp_common, text("fibre_roof_figure"), text("fibre_roof_underlay"), number("fibre_roof_underlay_sd"), number("fibre_roof_above_r"), number("fibre_roof_airtight_sd"), number("fibre_roof_cavity"), number("fibre_roof_inside_r"), number("fibre_roof_inside_sd"), colour)).flatten();
             let status = match result {
                 Some(true) => CheckStatus::Pass,
                 Some(false) => CheckStatus::Fail,
                 None => CheckStatus::UnverifiedBasis,
             };
-            (status, LocalizedCopy::new(
-                "Both figures require a medium or darker roof covering, above-rafter resistance of at least 1.6 m²·K/W, airtight-layer s_d of at most 0.1 m and any additional underlay s_d of at most 0.2 m. Figure 6 uses room-side limits of R ≤ 5.2 and s_d ≥ 2.0 m. Figure 7 uses R ≤ 3.0 and s_d ≥ 0.1 m, with a still air layer no thicker than 80 mm.",
-                "Beide Bilder verlangen einen mittleren oder dunkleren Dachfarbton, mindestens 1,6 m²·K/W Aufsparrenwiderstand, höchstens 0,1 m s_d der Luftdichtheitsschicht und höchstens 0,2 m s_d bei zusätzlicher Unterdeckung. Bild 6 fordert raumseitig R ≤ 5,2 und s_d ≥ 2,0 m. Bild 7 fordert R ≤ 3,0 und s_d ≥ 0,1 m bei höchstens 80 mm ruhender Luftschicht.",
+            (status, hint(
+                "Both figures require a medium or darker roof covering, above-rafter resistance of at least {fibre-rafter-roof.above-r-min} m²·K/W, airtight-layer s_d of at most {fibre-rafter-roof.airtight-sd-max} m and any additional underlay s_d of at most {fibre-rafter-roof.underlay-sd-max} m. Figure 6 uses room-side limits of R ≤ {fibre-rafter-roof.inside-r-max.figure-6} and s_d ≥ {fibre-rafter-roof.inside-sd-min.figure-6} m. Figure 7 uses R ≤ {fibre-rafter-roof.inside-r-max.figure-7} and s_d ≥ {fibre-rafter-roof.inside-sd-min.figure-7} m, with a still air layer no thicker than {fibre-rafter-roof.cavity-max*1000} mm.",
+                "Beide Bilder verlangen einen mittleren oder dunkleren Dachfarbton, mindestens {fibre-rafter-roof.above-r-min} m²·K/W Aufsparrenwiderstand, höchstens {fibre-rafter-roof.airtight-sd-max} m s_d der Luftdichtheitsschicht und höchstens {fibre-rafter-roof.underlay-sd-max} m s_d bei zusätzlicher Unterdeckung. Bild 6 fordert raumseitig R ≤ {fibre-rafter-roof.inside-r-max.figure-6} und s_d ≥ {fibre-rafter-roof.inside-sd-min.figure-6} m. Bild 7 fordert R ≤ {fibre-rafter-roof.inside-r-max.figure-7} und s_d ≥ {fibre-rafter-roof.inside-sd-min.figure-7} m bei höchstens {fibre-rafter-roof.cavity-max*1000} mm ruhender Luftschicht.",
             ))
         }
         RETROFIT_ROOF_ENTRY => {
@@ -485,7 +502,7 @@ fn roof_assembly_criterion(entry: &str, values: &CaseValues) -> (CheckStatus, Lo
             let compression = match values.texts.get("retrofit_roof_compression").map(String::as_str) {
                 Some("yes") => Some(true), Some("no") => Some(false), _ => None,
             };
-            let result = documented.then(|| retrofit_roof_layers(number("retrofit_roof_underlay_sd"), number("retrofit_roof_boards"),
+            let result = documented.then(|| retrofit_roof_layers(ndp_common, number("retrofit_roof_underlay_sd"), number("retrofit_roof_boards"),
                 number("retrofit_roof_wool"), number("retrofit_roof_rafters"), colour, material,
                 number("retrofit_roof_above_thickness"), compression)).flatten();
             let status = match result {
@@ -493,22 +510,22 @@ fn roof_assembly_criterion(entry: &str, values: &CaseValues) -> (CheckStatus, Lo
                 Some(false) => CheckStatus::Fail,
                 None => CheckStatus::UnverifiedBasis,
             };
-            (status, LocalizedCopy::new(
-                "Document the existing roof. The underlay s_d may be at most 0.5 m, boards may be at most 24 mm thick, the mineral wool and rafters must measure 120–200 mm, and the roof covering must be medium or darker. Document continuous linear compression. Eligible foam above the rafters must be at least 50 mm thick.",
-                "Bestandsdach nachweisen. Der s_d-Wert der Unterdeckung darf höchstens 0,5 m betragen, die Bretter dürfen höchstens 24 mm dick sein, Mineralwolle und Sparren müssen 120–200 mm messen, und der Farbton der Dachdeckung oder Abdichtung muss mittel oder dunkler sein. Durchgehende lineare Anpressung nachweisen. Geeigneter Hartschaum oberhalb der Sparren muss mindestens 50 mm dick sein.",
+            (status, hint(
+                "Document the existing roof. The underlay s_d may be at most {retrofit-roof.underlay-sd-max} m, boards may be at most {retrofit-roof.boards-max*1000} mm thick, the mineral wool must measure {retrofit-roof.wool-min*1000}–{retrofit-roof.wool-max*1000} mm and the rafters {retrofit-roof.rafters-min*1000}–{retrofit-roof.rafters-max*1000} mm, and the roof covering must be medium or darker. Document continuous linear compression. Eligible foam above the rafters must be at least {retrofit-roof.above-foam-min*1000} mm thick.",
+                "Bestandsdach nachweisen. Der s_d-Wert der Unterdeckung darf höchstens {retrofit-roof.underlay-sd-max} m betragen, die Bretter dürfen höchstens {retrofit-roof.boards-max*1000} mm dick sein, die Mineralwolle muss {retrofit-roof.wool-min*1000}–{retrofit-roof.wool-max*1000} mm und die Sparren {retrofit-roof.rafters-min*1000}–{retrofit-roof.rafters-max*1000} mm messen, und der Farbton der Dachdeckung oder Abdichtung muss mittel oder dunkler sein. Durchgehende lineare Anpressung nachweisen. Geeigneter Hartschaum oberhalb der Sparren muss mindestens {retrofit-roof.above-foam-min*1000} mm dick sein.",
             ))
         }
         UNDER_RAFTER_ROOF_ENTRY => {
             let documented = confirmed("under_rafter_basis") && values.texts.get("under_rafter_record").is_some_and(|id| !id.trim().is_empty());
-            let result = documented.then(|| under_rafter_roof_limits(number("under_rafter_outboard_sd"), number("under_rafter_insulation_sd"), number("under_rafter_room_share"))).flatten();
+            let result = documented.then(|| under_rafter_roof_limits(ndp_common, number("under_rafter_outboard_sd"), number("under_rafter_insulation_sd"), number("under_rafter_room_share"))).flatten();
             let status = match result {
                 Some(true) => CheckStatus::Pass,
                 Some(false) => CheckStatus::Fail,
                 None => CheckStatus::UnverifiedBasis,
             };
-            (status, LocalizedCopy::new(
-                "Document the roof assembly. The exterior s_d may be at most 0.5 m, the under-rafter insulation s_d must be at least 1,500 m, and the room-side resistance share may be at most 20%.",
-                "Dachaufbau nachweisen. Der äußere s_d-Wert darf höchstens 0,5 m betragen, der s_d-Wert der Untersparrendämmung muss mindestens 1.500 m betragen und der raumseitige Widerstandsanteil darf höchstens 20 % betragen.",
+            (status, hint(
+                "Document the roof assembly. The exterior s_d may be at most {under-rafter-roof.outboard-sd-max} m, the under-rafter insulation s_d must be at least {under-rafter-roof.insulation-sd-min} m, and the room-side resistance share may be at most {under-rafter-roof.inboard-share-max}%.",
+                "Dachaufbau nachweisen. Der äußere s_d-Wert darf höchstens {under-rafter-roof.outboard-sd-max} m betragen, der s_d-Wert der Untersparrendämmung muss mindestens {under-rafter-roof.insulation-sd-min} m betragen und der raumseitige Widerstandsanteil darf höchstens {under-rafter-roof.inboard-share-max} % betragen.",
             ))
         }
         AAC_ROOF_ENTRY => {
@@ -523,23 +540,23 @@ fn roof_assembly_criterion(entry: &str, values: &CaseValues) -> (CheckStatus, Lo
             } else {
                 CheckStatus::UnverifiedBasis
             };
-            (status, LocalizedCopy::new(
+            (status, hint(
                 "Document an unventilated EN 12602 aerated-concrete roof with waterproofing, without an underside vapour-retarding layer and without additional thermal insulation.",
                 "Nicht belüftetes Porenbetondach nach EN 12602 mit Dachabdichtung, ohne unterseitige diffusionshemmende Schicht und ohne zusätzliche Wärmedämmung nachweisen.",
             ))
         }
         INVERTED_ROOF_ENTRY => {
             let documented = confirmed("inverted_roof_basis") && values.texts.get("inverted_roof_record").is_some_and(|id| !id.trim().is_empty());
-            let result = documented.then(|| inverted_roof_resistance(number("inverted_roof_mass"), number("inverted_roof_resistance"))).flatten();
+            let result = documented.then(|| inverted_roof_resistance(ndp_common, number("inverted_roof_mass"), number("inverted_roof_resistance"))).flatten();
             let status = match result {
                 Some(InvertedRoofResistance::Heavy) => CheckStatus::NotApplicable,
                 Some(InvertedRoofResistance::Light { meets_minimum: true }) => CheckStatus::Pass,
                 Some(InvertedRoofResistance::Light { meets_minimum: false }) => CheckStatus::Fail,
                 None => CheckStatus::UnverifiedBasis,
             };
-            (status, LocalizedCopy::new(
-                "Document the inverted roof assembly and supporting mass per area. Below 250 kg/m², the thermal resistance below the waterproofing must be at least 0.15 m²·K/W.",
-                "Umkehrdachaufbau und flächenbezogene Masse der Unterkonstruktion nachweisen. Bei einer Masse unter 250 kg/m² muss der Wärmedurchlasswiderstand unter der Abdichtung mindestens 0,15 m²·K/W betragen.",
+            (status, hint(
+                "Document the inverted roof assembly and supporting mass per area. Below {inverted-roof.light-mass} kg/m², the thermal resistance below the waterproofing must be at least {inverted-roof.resistance-min} m²·K/W.",
+                "Umkehrdachaufbau und flächenbezogene Masse der Unterkonstruktion nachweisen. Bei einer Masse unter {inverted-roof.light-mass} kg/m² muss der Wärmedurchlasswiderstand unter der Abdichtung mindestens {inverted-roof.resistance-min} m²·K/W betragen.",
             ))
         }
         _ => unreachable!("only roof assembly criteria reach this function"),

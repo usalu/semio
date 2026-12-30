@@ -33,6 +33,13 @@
     }
   ],
   "expectedUniqueOwners": 5,
+  "borrowCommitted": {
+    "documentGeneration": 0,
+    "wrongDocumentGeneration": 1,
+    "missingWindow": "missing",
+    "sameKindDifferentOwnerReturnsNone": true,
+    "requestedBytes": 0
+  },
   "documentReplacement": {
     "before": {
       "canvas-left": 5,

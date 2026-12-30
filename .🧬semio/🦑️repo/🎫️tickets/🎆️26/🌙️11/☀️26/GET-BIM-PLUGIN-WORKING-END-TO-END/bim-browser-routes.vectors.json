@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "route": "/🔌️plugin-modules.1234567890abcdef/🏬️bim/",
+      "shard": "/🔌️plugin-modules.1234567890abcdef/🧵️shard/🟨️shard-worker.js"
+    },
+    {
+      "route": "/🔌️plugin-modules/🏬️bim/",
+      "shard": "/🔌️plugin-modules/🧵️shard/🟨️shard-worker.js"
+    }
+  ]
+}

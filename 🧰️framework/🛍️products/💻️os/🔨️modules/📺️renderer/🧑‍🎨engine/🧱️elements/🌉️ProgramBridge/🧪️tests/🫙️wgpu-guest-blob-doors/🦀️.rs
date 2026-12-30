@@ -92,4 +92,31 @@ mod guest_blob_door_tests {
             assert_eq!(seen, expected(row["event"].as_str().unwrap(), raised), "{door}");
         }
     }
+    #[test]
+    fn range_refusal_preserves_the_completion_turns_typed_page() {
+        use semio_renderer_wgpu_kernel_protocol::{TypedOperationResultPage, TypedOperationResultToken};
+        let queue = Arc::new(KernelRequestQueue::default());
+        let client = KernelClient::scripted(queue.clone());
+        let req = semio_framework::kernel::RequestId(42);
+        let token = TypedOperationResultToken { receiver: INSTANCE, operation: 8, generation: 3, sequence: 0, attempt: 1 };
+        let page = TypedOperationResultPage::try_copy_from(token, 10, b"typed-operation-complete").unwrap();
+        let mut turn = outcome(Vec::new(), vec![Effect::CurrentByteRange { req, operation: 8, generation: 3, revision: [1; 32], url: format!("semio-blob:{}:17b", "ab".repeat(32)), offset: 0, length: 17 }]);
+        {
+            let mut work = std::pin::pin!(settle_guest_blobs(&client, INSTANCE, &mut turn));
+            let mut cx = Context::from_waker(Waker::noop());
+            loop {
+                if let Poll::Ready(result) = work.as_mut().poll(&mut cx) { result.unwrap(); break; }
+                while let Some((request, slot)) = queue.try_next() {
+                    let KernelRequest::Exchange { event, .. } = request else { panic!("expected completion") };
+                    assert!(matches!(event.into_event(), Event::Completed { req: actual, result: semio_framework::kernel::RequestOutcome::Err(_) } if actual == req));
+                    let mut completion = outcome(Vec::new(), Vec::new());
+                    completion.typed_results.push(page.clone());
+                    slot.deliver(KernelOutcome::Exchanged(Ok(completion)));
+                }
+            }
+        }
+        assert_eq!(turn.typed_results.len(), 1);
+        assert_eq!(turn.typed_results[0].token, token);
+    }
+
 }

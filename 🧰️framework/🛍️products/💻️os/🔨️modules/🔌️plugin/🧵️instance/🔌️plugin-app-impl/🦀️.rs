@@ -642,9 +642,6 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
             #[cfg(not(feature = "artifact-app-testing"))]
             return format!("TimeTravel residue={:?}", self.time_travel.residue());
         }
-        if matches!(ladder.close_rung(), CloseRung::FinalBackings) {
-            return format!("FinalBackings owner={:?}", ladder.first_occupied_mounted_backing());
-        }
         ladder.close_rung_name()
     }
 
@@ -760,9 +757,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     }
 
     fn original_picker_custody(&self)->Option<(semio_framework::kernel::MountedUiActionOrigin,u64,u64,u32)>{
-        use semio_plugin_instance_jobs::jobs_components::HostEffectOwner;
-        let owned=self.tools.typed_effect_outbox.items.front().filter(|owned|pending_picker_effect(&owned.effect))?;
-        match owned.owner{HostEffectOwner::Mounted{origin:Some(origin),operation,generation,instance}=>Some((origin,operation,generation,instance)),_=>None}
+        self.tools.typed_effect_outbox.items.front().filter(|owned|pending_picker_effect(&owned.effect))?.mounted_action_custody()
     }
 
     fn original_picker_retained_bytes(&self)->usize { std::mem::size_of::<Option<semio_plugin_instance_jobs::jobs_components::OwnedHostEffect>>() }
@@ -1234,13 +1229,14 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         if !source.folder_witness_matches(self.document_witness_state()) { return Err(plugin_sdk_fault("paged archive admission has a stale or absent folder witness").into()); }
         let capacity = size_of::<protocol::DocumentArchivePack>();
         let charge = RetainedCloneProgress {
-            copied_items: 1, copied_bytes: size_of::<ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>>() + capacity,
+            copied_items: 1, copied_bytes: size_of::<ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>>() + capacity + self.ingest.archive_witness_invalidation_copy_bytes(),
             retained_capacity_bytes: capacity, ..Default::default()
         };
         if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || !charge.fits(cx.retained_grant()) {
             return Ok(false);
         }
         let history = document_archive_history_decoder(source.spr_len()).map_err(|error| plugin_sdk_fault(error.to_string()))?;
+        self.ingest.invalidate_strict_archive_witness()?;
         let load = ActiveDocumentArchiveLoad::new_paged(operation, archive.take().expect("checked verified archive pages"), Vec::new(), history);
         self.ingest.document_archive_loads.insert_admitted(operation, load);
         cx.consume_retained(charge)?;
@@ -1250,6 +1246,14 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     fn begin_command_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,pages:&mut protocol::channel::archive_ingress::DocumentArchiveParentPages,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,Some(pages),admission,semio_plugin_document_media::ArchiveLoadIntent::Restore,cx)}
     fn begin_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,None,admission,semio_plugin_document_media::ArchiveLoadIntent::Restore,cx)}
+    fn replay_coverage_turn(
+        &mut self,
+        request: protocol::channel::replay_coverage_wire::Command<'_>,
+        cx: &mut StepContext<'_>,
+    ) -> Result<Option<protocol::channel::replay_coverage_wire::Reply<'static>>, OriginalTurnFailure> {
+        self.ingest.replay_coverage_turn(&mut self.stores, &self.child_composition, request, cx)
+    }
+
     fn begin_document_archive_inspection(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,pages:Option<&mut protocol::channel::archive_ingress::DocumentArchiveParentPages>,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,pages,admission,semio_plugin_document_media::ArchiveLoadIntent::Inspect,cx)}
     fn begin_document_archive_copy(&mut self, operation: u64, archive: &mut protocol::DocumentArchivePack, pages: Option<&mut protocol::channel::archive_ingress::DocumentArchiveParentPages>, admission: &mut semio_plugin_document_media::OriginalDocumentArchiveAdmission, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         self.members_ctx().begin_document_archive_load(operation, archive, pages, admission, semio_plugin_document_media::ArchiveLoadIntent::Copy, cx)

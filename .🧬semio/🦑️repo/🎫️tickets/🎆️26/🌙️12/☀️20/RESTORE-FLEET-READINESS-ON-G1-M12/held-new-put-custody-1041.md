@@ -1,0 +1,18 @@
+# Additional held-put working custody
+
+The digest-pinned `queue-working-delta-1034.json` contained 1,170 newly identified queued puts, distinct from the earlier 906 overlap scope. The actual shared boundary, `.gitignore`, private-path and AppleDouble checks selected only `🧰️framework` and `✏️s` roots: 1,049 candidate paths, 51 boundary-excluded and 70 excluded roots, including private `.🧬semio` and other roots whose scope was not established. The other roots remain deferred; no excluded content was opened. Boundary-profile run `20261227T103817189Z-31549-wcmzsp`; profile SHA-256 `f7a794bff7ea7b5f23e3e6394bdc4ad682bfa6ee8ce10197d7c267f23b920de4`.
+
+The metadata-only physical path pass held no-follow parent descriptors and checked same-device and parent identity. It found 1,047 regular paths totaling 22,494,465 bytes, one sampled absent final leaf, and one uncertain path. The sampled absence is not a permanent absence or apply authority. The pinned Git index and `.gitignore` matched before and after. Run `20261227T103843818Z-33193-thqi3e`; metadata SHA-256 `6107a3f51319e4b5eb879edda0c4451cc5f915121925bf92a718a26fea999b1d`.
+
+All 1,047 profiled regular working variants were captured into four new private same-volume vault siblings `~/.local/share/semio/replica-recovery/g1-m12-20261227-put-working-1038-{0,1,2,3}`, totaling 22,494,465 bytes. Each batch was capped at 300 files, 8 MiB of retained artifacts and ten seconds of candidate work, with each source read bounded by its profiled size and the remaining budget. The capture reuses the earlier same-device, no-follow parent, stable inode, clone-or-create-only copy, before/after byte hash, durable intent and private receipt protocol. Index and `.gitignore` were rehashed before and after each batch and matched their pinned digests. All per-file results were preserved; no capture failures or deferred entries arose among the 1,047 candidates. The 256 MB managed request `20261227T103955482Z-37301-iyz2ff` remained pre-admission and ended exit 130 before any vault existed. After its terminal state and coordinator instruction, each bounded batch ran separately through registered `repo tools exec --light python`.
+
+| Batch | Files | Bytes | Capture run | Independent Node rehash run |
+| --- | ---: | ---: | --- | --- |
+| 0 | 300 | 7,093,364 | `20261227T104053252Z-41351-cmah2o` | `20261227T104128553Z-43587-y7jrn3` |
+| 1 | 300 | 5,695,480 | `20261227T104059439Z-41640-4fb91r` | `20261227T104132929Z-43843-2vkoea` |
+| 2 | 300 | 5,542,490 | `20261227T104104196Z-41993-88re5r` | `20261227T104137781Z-44164-fjw9dq` |
+| 3 | 147 | 4,163,131 | `20261227T104108578Z-42253-3e48su` | `20261227T104142359Z-44477-kn09ig` |
+
+The independent Node checks rehashed every stored blob and checked its intent path, byte count and working hash, and found no unrecorded blob. `working.jsonl` and `summary.json` in each vault are the path-to-private-blob receipt. These are individual observations, not an atomic snapshot, peer winner or permission to apply the queue. The 121 boundary/root exclusions, sampled absence and uncertain path remain unresolved and protected by the separately maintained private exclusion inventory. Capture did not modify source files, the Git index, live store or queue.
+
+Inputs: `held-new-put-profile.ts`, `held-new-put-metadata.py`, `held-new-put-custody.py`, and `held-new-put-rehash.cjs`. They rely on prior tested `working-preimage.py`, `queue-overlap-working-custody.py`, and `held-other-delete-custody.py`. The new selection and orchestration were syntax-checked and exercised in the bounded production custody run; no separate scratch test of this wrapper was performed.

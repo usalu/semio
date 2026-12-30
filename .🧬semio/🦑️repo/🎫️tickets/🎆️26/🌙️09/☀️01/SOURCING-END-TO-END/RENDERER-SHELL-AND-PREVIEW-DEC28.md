@@ -1,0 +1,13 @@
+# Renderer shell ownership and retained preview handover
+
+At 11:50 UTC the Sourcing entry had six unresolved references. Five consumers had moved to a shared shell-input leaf that was absent. The sixth referred to a replaced pending-paint API. The shell activity registry was recovered from the earlier immutable source, retaining its original registration refcounts and activity subscriptions. The pane, popover and select now resolve the same innermost shell and page popup rules. The neutral matrix covers sibling and nested shells, page-level input, and page menus. Both the shell and popup suites passed, 33 tests.
+
+The inherited retained-preview handover could retire a local preview when a different shell or controller reported a same-named drawn window. Its global window-keyed camera adopter could also deliver a camera outside the document's shell. The new mounted regression reproduced early dismissal. The handover now reads the mounted real window inside the exact shell, document, controller and surface and reads the preview camera inside its own local overlay. It requires a unique address, and retires the saved picture after the matching local rendering is ready. The saved-picture writer now measures only windows inside its own shell. All 15 mounted preview tests passed, including sibling and nested shells.
+
+Paint2d now mounts the canonical pending import component with the parsed paint document identity. It retains the existing shared held-release barrier. The targeted Vitest configuration ran four mounted pending-import tests successfully. JSDOM emitted its standard canvas limitations while running those tests. No current hosted browser verdict is claimed.
+
+A later source update introduced a panel ghost bridge reference and the associated exact shell-input root lookup. The root lookup now resolves the deepest registered shell. The team is reconciling the separate panel ghost export before rechecking the full release graph.
+
+The final shell suite stayed green at 33 cases after exporting exact direct shell-root resolution. Canvas template drags now rely on Tree's existing per-shell ghost controller. A focused mounted drag test verified that the origin provider ghosts and clears while the sibling remains unaffected. The final source-link read saw 2,448 reachable frontend modules with zero unresolved imports.
+
+The preview watcher also retired its saved picture immediately when a different document started loading. The focused case reproduced the stale overlay when the observable's kind stayed `loading`. The repaired watcher tracks document identity in addition to kind, and rechecks the opening before transferring a camera. The complete mounted preview suite passed all 16 cases.

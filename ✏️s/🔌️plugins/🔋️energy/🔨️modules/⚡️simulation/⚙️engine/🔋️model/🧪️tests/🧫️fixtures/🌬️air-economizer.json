@@ -1,0 +1,9 @@
+[
+  "DifferentialDryBulb",
+  "DifferentialEnthalpy",
+  {
+    "FixedDryBulb": {
+      "lockout_c": 23.5
+    }
+  }
+]

@@ -9,12 +9,12 @@ import cases from "./cases.json" with { type: "json" };
 test("root load-case precaution evidence retains optional strings and rejects unknown fields", () => {
   const ajv = new Ajv2020({ strict: false, formats: { double: true } });
   const validate = ajv.compile({ $defs: schema.$defs, $ref: "#/$defs/FoundationLoadCase" });
-  const base = { id: "load", designSituation: "persistent", verticalPermanent: 1, verticalVariable: 2, horizontalPermanent: 3, horizontalVariable: 4, momentPermanent: 5, momentVariable: 6 };
+  const base = { id: "load", designSituation: "persistent", verticalPermanent: 1, horizontalPermanent: 3, momentPermanent: 5, variableActions: [{ id: "live-load", category: "office", vertical: 2, horizontal: 4, moment: 6 }] };
   for (const entry of cases) expect([entry.name, validate({ ...base, ...entry.extra })]).toEqual([entry.name, entry.valid]);
 });
 
 test("root and snapshot wire readers retain the same independent evidence cases", () => {
-  const base = { id: "load", designSituation: "persistent", verticalPermanent: 1, verticalVariable: 2, horizontalPermanent: 3, horizontalVariable: 4, momentPermanent: 5, momentVariable: 6 };
+  const base = { id: "load", designSituation: "persistent", verticalPermanent: 1, horizontalPermanent: 3, momentPermanent: 5, variableActions: [{ id: "live-load", category: "office", vertical: 2, horizontal: 4, moment: 6 }] };
   for (const entry of cases) {
     const value = { ...base, ...entry.extra };
     if (entry.valid) {

@@ -1,0 +1,15 @@
+{
+  "scope": {
+    "user": "local",
+    "document": "energy:entry:example"
+  },
+  "other": {
+    "user": "local",
+    "document": "other"
+  },
+  "id": "edit-queued",
+  "otherId": "other-edit",
+  "newId": "new-edit",
+  "expectedStale": "superseded",
+  "expectedNew": "written"
+}

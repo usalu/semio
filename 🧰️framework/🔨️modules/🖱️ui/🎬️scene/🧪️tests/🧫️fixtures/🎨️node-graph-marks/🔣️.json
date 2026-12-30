@@ -306,6 +306,8 @@
     "delete": true
   },
   "palette": [
+    { "payload": "  ", "row": null },
+    { "payload": "{\"kind\":\"\"}", "row": null },
     {
       "payload": "{\"kind\":\"atom\"}",
       "row": {
@@ -341,6 +343,11 @@
       "row": null
     }
   ],
+  "pendingWireAfterRelease": {
+    "undeclared": true,
+    "inserted": false,
+    "undeclaredPort": true
+  },
   "wires": [
     {
       "direction": "output",

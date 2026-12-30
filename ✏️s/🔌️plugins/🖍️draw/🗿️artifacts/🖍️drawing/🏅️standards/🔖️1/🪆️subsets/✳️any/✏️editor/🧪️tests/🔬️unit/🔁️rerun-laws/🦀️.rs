@@ -14,7 +14,8 @@ async fn window(actor: &str) -> DrawingAppFixture {
 
 fn author(actor: &str, utility: &str) -> semio_plugin::ActionMeta {
     let mut action = meta(actor);
-    action.view_state = Some(ViewModel { active_utility_id: Some(utility.into()), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.into());
+    let authoring = semio_s_artifact_draw_drawing_editor_interaction::DRAWING_AUTHORING_TOOLS.contains(&utility);
+    action.view_state = Some(ViewModel { window_id: Some("drawing-canvas".into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: "drawing-canvas".into(), window_kind_id: "drawing-composite".into() }], active_utility_id: (!authoring).then(|| utility.into()), active_tool_id: authoring.then(|| utility.into()), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.into());
     action
 }
 
@@ -30,11 +31,11 @@ fn down(x: f64, y: f64) -> DrawingCommand {
 }
 
 fn travel(x: f64, y: f64) -> DrawingCommand {
-    DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, shift: false, alt: false, x, y, width: 1000.0, height: 800.0, samples: Vec::new() })
+    DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, shift: false, alt: false, x, y, width: 1000.0, height: 800.0, samples: Vec::new() })
 }
 
 fn up(x: f64, y: f64) -> DrawingCommand {
-    DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false })
+    DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x, y, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false })
 }
 
 fn position(app: &DrawingAppFixture, id: &str) -> (f64, f64) {
@@ -135,8 +136,8 @@ async fn a_pen_path_finished_by_enter_and_overtaken_is_not_lost() {
 /// 🖐️ A press, a travel and a release with the platform modifier `held`.
 async fn gesture(app: &mut DrawingAppFixture, from: [f64; 2], to: [f64; 2], held: bool, meta: &semio_plugin::ActionMeta) -> DrawingCommand {
     settled(app, down(from[0], from[1]), meta).await;
-    settled(app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: held, meta: false, shift: false, alt: false, x: to[0], y: to[1], width: 1000.0, height: 800.0, samples: Vec::new() }), meta).await;
-    DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: to[0], y: to[1], width: 1000.0, height: 800.0, shift: false, ctrl: held, meta: false, cancelled: false })
+    settled(app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: held, meta: false, shift: false, alt: false, x: to[0], y: to[1], width: 1000.0, height: 800.0, samples: Vec::new() }), meta).await;
+    DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x: to[0], y: to[1], width: 1000.0, height: 800.0, shift: false, ctrl: held, meta: false, cancelled: false })
 }
 
 async fn select(app: &mut DrawingAppFixture, id: &str, meta: &semio_plugin::ActionMeta) {

@@ -1,7 +1,7 @@
 //! 🌡️ Strain-compatibility N–M curve of a composite column: plane sections, parabola-rectangle concrete without tension (EN 1992-1-1, 3.1.7), elastic perfectly plastic steel and bars, strain plane from the tension edge through pivot B to pivot C. Reference only: the EN 1994-1-1 polygon (6.7.3.2) governs the verdict.
 
 use super::constants::{E_A, E_S};
-use super::ColSection;
+use super::{within, ColSection};
 
 /// 🌡️ Concrete strain at the end of the parabola, ε_c2 (EN 1992-1-1, Table 3.1, fck ≤ 50 MPa).
 pub const EPS_C2: f64 = 0.002;
@@ -55,13 +55,13 @@ impl Strips {
                     let e = strain(self.top - y);
                     let ratio = (e / EPS_C2).clamp(0.0, 1.0);
                     let sigma_c = if e > 0.0 { self.fcd * (1.0 - (1.0 - ratio).powi(2)) } else { 0.0 };
-                    let sigma_a = (E_A * e).clamp(-self.fyd, self.fyd);
+                    let sigma_a = within(E_A * e, -self.fyd, self.fyd);
                     let f = (sigma_c * concrete + sigma_a * steel) * dy;
                     n += f;
                     m += f * y;
                 }
                 for (y, area) in self.bars {
-                    let f = area * (E_S * strain(self.top - y)).clamp(-self.fsd, self.fsd);
+                    let f = area * within(E_S * strain(self.top - y), -self.fsd, self.fsd);
                     n += f;
                     m += f * y;
                 }

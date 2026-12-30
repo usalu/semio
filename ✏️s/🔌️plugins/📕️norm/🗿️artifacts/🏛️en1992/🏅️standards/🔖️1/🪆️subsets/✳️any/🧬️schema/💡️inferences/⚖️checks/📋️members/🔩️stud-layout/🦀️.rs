@@ -25,8 +25,7 @@ pub(super) struct StudLayout {
 
 impl StudLayout {
     fn terms(&self, d: f64) -> [(&'static str, f64); 4] {
-        let low = if self.s0 < S0_MIN * d { S0_MIN * d / self.s0.max(1e-9) } else { 0.0 };
-        [("s_0", (self.s0 / (S0_MAX * d).max(1e-9)).max(low)), ("s_r", self.s_r / (S_R_MAX * d).max(1e-9)), ("s_t", self.s_t / (self.st_limit_factor * d).max(1e-9)), ("slab edge", if self.outside { 1.0 + 1e-6 } else { 0.0 })]
+        [("s_0", first_spacing_ratio(self.s0, d)), ("s_r", self.s_r / (S_R_MAX * d).max(1e-9)), ("s_t", self.s_t / (self.st_limit_factor * d).max(1e-9)), ("slab edge", if self.outside { 1.0 + 1e-6 } else { 0.0 })]
     }
 
     /// 📈 Governing utilisation of the layout rules (largest of s_0, s_r, s_t; a stud beyond a free slab edge counts as failed).
@@ -38,6 +37,11 @@ impl StudLayout {
     pub(super) fn governing(&self, d: f64) -> &'static str {
         self.terms(d).iter().fold(("s_0", f64::MIN), |a, t| if t.1 > a.1 { *t } else { a }).0
     }
+}
+
+/// 📏 Utilisation of the distance `s0` of a first stud from the column face, which may be neither too large nor too small.
+fn first_spacing_ratio(s0: f64, d: f64) -> f64 {
+    (s0 / (S0_MAX * d).max(1e-9)).max(if s0 < S0_MIN * d { S0_MIN * d / s0.max(1e-9) } else { 0.0 })
 }
 
 /// 📍 Position of the k-th stud of `row` in the column frame (m).
@@ -53,24 +57,25 @@ fn beyond_free_edge(position: Position, p: (f64, f64), c1: f64, c2: f64) -> bool
     }
 }
 
-/// 🔩 Layout of the stud rows of `member` around a column `c1 × c2` [m]; `None` without a row with studs. The tangential spacing at the k-th stud position is the chord between the k-th studs of angularly adjacent rows (the first and last row are adjacent around an interior column only); the radial spacing is the largest `s_r` of a row with two or more studs.
-pub(super) fn stud_layout(member: &RcMember, position: Position, c1: f64, c2: f64) -> Option<StudLayout> {
+/// 🔩 Layout of the stud rows of `member` around a column `c1 × c2` [m]; `None` without a row with studs. The tangential spacing at the k-th stud position is the chord between the k-th studs of angularly adjacent rows (the first and last row are adjacent around an interior column only), over the column centre where half a turn or more has no row; the radial spacing is the largest `s_r` of a row with two or more studs.
+pub(super) fn stud_layout(member: &RcMember, position: Position, c1: f64, c2: f64, d: f64) -> Option<StudLayout> {
     let mut rows: Vec<&semio_s_artifact_norm_en1992_model::StudRow> = member.stud_rows.iter().filter(|r| r.count > 0 && r.diameter > 0.0).collect();
     rows.sort_by(|a, b| a.angle.rem_euclid(2.0 * std::f64::consts::PI).total_cmp(&b.angle.rem_euclid(2.0 * std::f64::consts::PI)));
     let first = rows.first()?;
-    let d = member.effective_depth;
     let studs = rows.iter().map(|r| r.count).max().unwrap_or(0);
-    let s0 = rows.iter().map(|r| r.spacing_first).fold(first.spacing_first, f64::min);
+    let s0 = rows.iter().map(|r| r.spacing_first).fold(first.spacing_first, |worst, s| if first_spacing_ratio(s, d) > first_spacing_ratio(worst, d) { s } else { worst });
     let s_r = rows.iter().filter(|r| r.count > 1).map(|r| r.spacing_radial).fold(0.0, f64::max);
     let mut outside = false;
     let (mut s_t, mut s_t_radius, mut factor) = (0.0, first.spacing_first, S_T_NEAR);
     for k in 0..studs {
         let at_k: Vec<(&semio_s_artifact_norm_en1992_model::StudRow, (f64, f64))> = rows.iter().filter(|r| r.count > k).map(|r| (*r, stud_position(r, k, c1, c2))).collect();
         outside |= at_k.iter().any(|(_, p)| beyond_free_edge(position, *p, c1, c2));
-        let pairs = if matches!(position, Position::Interior) && at_k.len() > 2 { at_k.len() } else { at_k.len().saturating_sub(1) };
+        let pairs = if matches!(position, Position::Interior) { at_k.len() } else { at_k.len().saturating_sub(1) };
         for i in 0..pairs {
             let (a, b) = (at_k[i], at_k[(i + 1) % at_k.len()]);
-            let chord = (a.1 .0 - b.1 .0).hypot(a.1 .1 - b.1 .1);
+            let turn = (b.0.angle - a.0.angle).rem_euclid(2.0 * std::f64::consts::PI);
+            let around = at_k.len() == 1 || turn >= std::f64::consts::PI - EDGE_TOLERANCE;
+            let chord = if around { a.1 .0.hypot(a.1 .1) + b.1 .0.hypot(b.1 .1) } else { (a.1 .0 - b.1 .0).hypot(a.1 .1 - b.1 .1) };
             let radius = a.0.spacing_first + f64::from(k) * a.0.spacing_radial;
             let limit = if radius <= NEAR_ZONE * d { S_T_NEAR } else { S_T_FAR };
             if chord / limit > s_t / factor {

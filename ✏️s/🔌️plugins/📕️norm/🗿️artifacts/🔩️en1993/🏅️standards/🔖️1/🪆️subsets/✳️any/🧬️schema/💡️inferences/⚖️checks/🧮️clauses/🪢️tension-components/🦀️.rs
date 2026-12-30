@@ -1,5 +1,10 @@
 //! 🪢️ EN 1993-1-11 cables, rods and pin joints (mm, N, MPa). See [EN 1993-1-11](https://eurocodes.jrc.ec.europa.eu/).
 
+/// 🔖️ Number of the registry row `ndp.en1993.1-8.<key>`.
+fn row(key: &str) -> f64 {
+    semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1993.1-8.{key}"))
+}
+
 /// 🪢️ Minimum breaking force of a rope F_min = K d² R_r (EN 12385), K the breaking force factor, d in mm, R_r in MPa, result in N.
 pub fn rope_min_breaking(k: f64, d: f64, r_r: f64) -> f64 {
     k * d * d * r_r
@@ -10,7 +15,7 @@ pub fn strand_breaking(area_metallic: f64, f_uk: f64, spinning_factor: f64) -> f
     area_metallic * f_uk * spinning_factor
 }
 
-/// 🪢️ Design resistance F_Rd = F_uk/γR with γR = 1.5 (§6.2).
+/// 🪢️ Design resistance F_Rd = F_uk/γR with γR of `ndp.en1993.v-860.1`.
 pub fn cable_f_rd(f_uk: f64, gamma_r: f64) -> f64 {
     f_uk / gamma_r
 }
@@ -35,21 +40,27 @@ pub fn rod_tension_rd(k_t: f64, a_s: f64, fu: f64, gm2: f64) -> f64 {
     k_t * a_s * fu / gm2
 }
 
-/// 🪢️ Pin shear resistance F_v,Rd = 0.6 A f_up/γM2 (EN 1993-1-8 Table 3.10).
+/// 🪢️ Pin shear resistance F_v,Rd = k A f_up/γM2 (EN 1993-1-8 Table 3.10, k of `3.13.pin-shear`).
 pub fn pin_shear_rd(a: f64, fup: f64, gm2: f64) -> f64 {
-    0.6 * a * fup / gm2
+    row("3.13.pin-shear") * a * fup / gm2
 }
 
-/// 🪢️ Bearing resistance of plate and pin F_b,Rd = 1.5 t d f_y/γM0, serviceability 0.6 t d f_y/γM6,ser.
+/// 🪢️ Factor k of the bearing resistance of plate and pin from `3.13.pin-bearing`.
+pub fn pin_bearing_factor() -> f64 {
+    row("3.13.pin-bearing")
+}
+
+/// 🪢️ Bearing resistance of plate and pin F_b,Rd = k t d f_y/γM0.
 pub fn pin_bearing_rd(t: f64, d: f64, fy: f64, gm0: f64) -> f64 {
-    1.5 * t * d * fy / gm0
+    pin_bearing_factor() * t * d * fy / gm0
 }
 
+/// 🪢️ Serviceability bearing resistance k t d f_y/γM6,ser (k of `3.13.pin-bearing-ser`).
 pub fn pin_bearing_ser(t: f64, d: f64, fy: f64, gm6_ser: f64) -> f64 {
-    0.6 * t * d * fy / gm6_ser
+    row("3.13.pin-bearing-ser") * t * d * fy / gm6_ser
 }
 
-/// 🪢️ Pin bending moment M_Ed = F_Ed (b + 4c + 2a)/8 and resistance M_Rd = 1.5 W_el f_yp/γM0.
+/// 🪢️ Pin bending moment M_Ed = F_Ed (b + 4c + 2a)/8 and resistance M_Rd = k W_el f_yp/γM0 (k of `3.13.pin-bending`).
 pub fn pin_moment_ed(f_ed: f64, a: f64, b: f64, c: f64) -> f64 {
     f_ed * (b + 4.0 * c + 2.0 * a) / 8.0
 }
@@ -60,7 +71,7 @@ pub fn pin_moment_of_plates(f_ed: f64, outer: f64, inner: f64, gap: f64) -> f64 
 }
 
 pub fn pin_moment_rd(w_el: f64, fyp: f64, gm0: f64) -> f64 {
-    1.5 * w_el * fyp / gm0
+    row("3.13.pin-bending") * w_el * fyp / gm0
 }
 
 /// 🪢️ Combined pin utilisation (M_Ed/M_Rd)² + (F_v,Ed/F_v,Rd)² ≤ 1.

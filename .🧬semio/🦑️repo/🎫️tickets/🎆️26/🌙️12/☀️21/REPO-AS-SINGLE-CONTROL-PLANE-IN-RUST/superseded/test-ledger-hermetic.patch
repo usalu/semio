@@ -1,0 +1,54 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/📜️script.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/📜️script.ts
+@@ -1,16 +1,22 @@
+ /** 🧹️ Test preload: every test process gets a private scratch directory below the declared scratch home as its temporary directory and removes it when it ends, and names it as `SEMIO_TEST_ARTIFACT_DIR` when the harness did not declare an artifact root (a plain `bun test` needs no set-up), so no test leaves entries in the (RAM backed on many hosts) operating system temporary directory and a killed process is swept by `repo cache gc`.
+  * @see ../../../🧹️scratch/🟦️.ts */
+ import {setDefaultTimeout} from "bun:test";
+-import {tmpdir} from "node:os";
+-import {join} from "node:path";
++import {homedir,tmpdir} from "node:os";
++import {join,relative,resolve,sep} from "node:path";
++import {hostCapacityDirectoryV1} from "../../../🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
+ import {isolateProcessScratchV1} from "../../../🧹️scratch/🟦️.ts";
+ 
++const inheritedScratch=[process.env.SEMIO_TEST_ARTIFACT_DIR,tmpdir(),process.platform==="win32"?undefined:"/tmp"].filter((root):root is string=>!!root);
+ const scratch=isolateProcessScratchV1({root:import.meta.dir});
+ process.env.SEMIO_TEST_ARTIFACT_DIR??=scratch??process.env.TMPDIR??tmpdir();
+ 
+-/** 🏠️ The capacity ledger of a test process: a private directory in its scratch, so no test and no code it runs (a gate, the warden, the scheduler store, a spawned `repo`) ever writes a grant row into the ledger of the machine, whose readers are the installed binaries (`Protocol.directoryEnvironment` of the host capacity schema). A test that names its own directory is unaffected.
++/** 🏠️ The capacity ledger of a test process: the inherited directory only when it lies in a scratch directory (a test that passes its own ledger to a child), else a private one, because a harness such as `repo capacity run` exports the ledger of the machine to its children; the ledger of the machine is refused even below a scratch root.
+  * @see ../../../../🏗️build/🌡️host-capacity/🧪️tests/🏠️hermetic-ledger/🟦️.test.ts */
+-process.env.SEMIO_HOST_CAPACITY_DIRECTORY??=join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"host-capacity");
++export function testCapacityDirectoryV1(inherited:string|undefined,scratchRoots:readonly string[],own:string,live:string=hostCapacityDirectoryV1({},process.platform,homedir())):string{
++ const below=(path:string,root:string)=>{const tail=relative(resolve(root),resolve(path));return tail!==""&&tail!==".."&&!tail.startsWith(".."+sep)&&resolve(root,tail)===resolve(path);};
++ return inherited&&resolve(inherited)!==resolve(live)&&scratchRoots.some(root=>below(inherited,root))?inherited:own;
++}
++process.env.SEMIO_HOST_CAPACITY_DIRECTORY=testCapacityDirectoryV1(process.env.SEMIO_HOST_CAPACITY_DIRECTORY,[...inheritedScratch,process.env.SEMIO_TEST_ARTIFACT_DIR!],join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"host-capacity"));
+ 
+ /** ⏳️ The per-test timeout of every test process: tests that spawn `python3`, `git` or other children take many seconds on a loaded host, so the 5 s default of bun never decides their verdict; a test file that needs more sets its own. */
+ export const testTimeoutMillisecondsV1=120_000;
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🏠️hermetic-ledger/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🏠️hermetic-ledger/🟦️.test.ts
+@@ -4,9 +4,22 @@
+ import {homedir} from "node:os";
+ import {join} from "node:path";
+ import {hostCapacityDirectoryV1} from "../../🎫️gate/📖️status/🟦️.ts";
++import {testCapacityDirectoryV1} from "../../../../🧪️testing/🟨️bun/🧹️scratch/📜️script.ts";
+ 
+ test("the capacity ledger a test resolves is its own, never the machine's",()=>{
+  const directory=hostCapacityDirectoryV1();
+  expect(directory.startsWith(join(homedir(),"Library","Caches","semio"))||directory.startsWith(join(homedir(),".cache","semio"))).toBe(false);
+  expect(directory.startsWith(process.env.SEMIO_TEST_ARTIFACT_DIR!)).toBe(true);
+ });
++
++test("an inherited ledger is kept only when it is scratch and never when it is the machine's",()=>{
++ const live=join(homedir(),"Library","Caches","semio","host-capacity"),root=join(homedir(),"scratch-root"),own=join(root,"own");
++ const chosen=(inherited:string|undefined,roots:readonly string[]=[root])=>testCapacityDirectoryV1(inherited,roots,own,live);
++ expect(chosen(undefined)).toBe(own);
++ expect(chosen(live)).toBe(own);
++ expect(chosen(live,[homedir()])).toBe(own);
++ expect(chosen(join(homedir(),"elsewhere"))).toBe(own);
++ expect(chosen(root)).toBe(own);
++ expect(chosen(join(root,"..","elsewhere"))).toBe(own);
++ expect(chosen(join(root,"ledger"))).toBe(join(root,"ledger"));
++});

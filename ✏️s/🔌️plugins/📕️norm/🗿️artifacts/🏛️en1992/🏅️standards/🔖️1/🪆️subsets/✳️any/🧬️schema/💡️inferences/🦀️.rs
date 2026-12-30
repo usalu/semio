@@ -70,7 +70,7 @@ mod tests;
 
 //#region 🔖️ComplianceReport
 use semio_s_plugin_norm_compliance::{CheckReport, CheckResult};
-use semio_s_artifact_norm_en1992_checks::{evaluate_anchor, evaluate_material_cases, evaluate_member};
+use semio_s_artifact_norm_en1992_checks::{evaluate_anchor, evaluate_document_inputs, evaluate_material_cases, evaluate_member};
 use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
 
 /// 📋️ `En1992Snapshot -> CheckReport` — full hierarchical structure assessment.
@@ -107,6 +107,7 @@ fn evaluate_scoped_with_remedies(document: &En1992Snapshot, scope: Scope<'_>, re
         if document.annex == semio_s_plugin_norm_compliance::AnnexChoice::De {
             report.push(na_edition_check(document));
         }
+        report.extend(evaluate_document_inputs(document));
         report.extend(evaluate_material_cases(document));
     }
     for (index, member) in document.members.iter().enumerate().filter(|(index, _)| scope.admits("members", *index)).inspect(|_| isolate()) {
@@ -148,19 +149,20 @@ fn push_duplicate_ids(report: &mut CheckReport, document: &En1992Snapshot, table
             continue;
         }
         let path = path_for(&id);
-        let subject = SubjectRef::new(id.clone(), &path, LocalizedCopy::new(format!("Duplicate {table} id"), format!("Doppelte {table}-Id")));
+        let LocalizedCopy { en: row_en, de: row_de } = semio_s_artifact_norm_en1992_checks::names::row(table);
+        let subject = SubjectRef::new(id.clone(), &path, LocalizedCopy::new(format!("Duplicate {row_en} id"), format!("Doppelte {row_de}-Id")));
         let options: Vec<String> = ids.iter().filter(|x| x.as_str() != id).cloned().collect();
         let mut builder = CheckResult::assess(
             format!("en1992.integrity.duplicate.{table}.{id}"),
             "EN 1992 integrity",
             ClauseId::new("EN 1992-1-1", "§1", "id"),
             subject.clone(),
-            LocalizedCopy::new(format!("Unique {table} id"), format!("Eindeutige {table}-Id")),
+            LocalizedCopy::new(format!("Unique {row_en} id"), format!("Eindeutige {row_de}-Id")),
         )
         .annex(document.annex)
         .explanation(LocalizedCopy::new(
-            format!("Duplicate {table} id '{id}' appears {count} times; each entity id must be unique."),
-            format!("Doppelte {table}-Id '{id}' kommt {count}-mal vor; jede Entitäts-Id muss eindeutig sein."),
+            format!("The {row_en} id '{id}' appears {count} times; each id must be unique."),
+            format!("Die {row_de}-Id '{id}' kommt {count}-mal vor; jede Id muss eindeutig sein."),
         ))
         .status(CheckStatus::Fail);
         builder = builder.remedy(Remedy::one_of(

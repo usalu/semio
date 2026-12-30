@@ -1,5 +1,7 @@
 {
   "collectionCases": [
+    {"id": "clear-suppresses-default", "text": "  ", "defaultUnits": ["part:default"]},
+    {"id": "explicit-empty-beats-default", "text": "[]", "defaultUnits": ["part:default"], "units": []},
     {"id":"unset","text":""},
     {"id":"all-explicitly-excluded","text":"[]","units":[]},
     {"id":"selected","text":"[\"part:zones-none\"]","units":["part:zones-none"]},

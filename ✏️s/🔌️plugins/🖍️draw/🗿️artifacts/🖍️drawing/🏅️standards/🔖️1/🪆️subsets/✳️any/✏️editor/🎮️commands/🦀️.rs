@@ -43,6 +43,8 @@ pub mod paste_style;
 pub mod patch_layers;
 #[path = "📷️set-camera/🦀️.rs"]
 pub mod set_camera;
+#[path = "📏️canvas-viewport/🦀️.rs"]
+pub mod canvas_viewport;
 #[path = "🌐️set-snap-grid/🦀️.rs"]
 pub mod set_snap_grid;
 #[path = "🧲️set-snap-objects/🦀️.rs"]

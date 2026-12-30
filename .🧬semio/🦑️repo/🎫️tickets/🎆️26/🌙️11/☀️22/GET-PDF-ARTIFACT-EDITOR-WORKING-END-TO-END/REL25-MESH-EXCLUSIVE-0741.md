@@ -1,0 +1,7 @@
+# Exclusive PDF build units behind the mesh edge
+
+The historical Rel25 captured graph has 890 units reachable from the PDF prototype component. Deleting the prototype's direct edge to the framework umbrella in a read-only graph calculation leaves all 890 reachable, because other dependencies reach the umbrella. Removing the umbrella's mesh-engine edge from that same model leaves 888 reachable. The two exclusive packages are `semio-framework-mesh-engine` and `semio-framework-mesh-model`. The mesh engine itself reaches a large shared closure, as measured in [the earlier route audit](REL25-MESH-CLOSURE-AUDIT.md).
+
+A JavaScript traversal and an independent SQLite recursive query agreed on all cut cases. These are historical reachability counts. To quantify build savings, time the actual mesh units and inspect native link reachability in the current capture. The graph agrees neither on how much code survives the Wasm link nor on whether the framework umbrella exports can be narrowed without changing a caller contract.
+
+The direct artifact PDF edge has 126 exclusive captured units and is central to the app. A graph cut of every edge leading to the shared `semio-plugin` package leaves 167 fewer units, but that shared package owns essential plugin behavior. A useful decomposition requires identifying a particular unnecessary sub-capability within it and verifying the rest of the contract. The exact current source or compiled artifacts were left untouched.

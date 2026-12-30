@@ -1,10 +1,11 @@
 /** 🧊️ The view-independent part of a drawing: world triangles, adjacency per body, authored lines and surface contacts. */
 import * as THREE from "three";
+import { isIconInstancedMesh, isIconLine, isIconMesh } from "../../🧊️scene-objects/🟦️.ts";
 import { MeshTopologyBuilder, type MeshTopology } from "../../🕸️mesh-topology/🟦️.ts";
 import { Floats, Ints } from "../../🧺️flat-lists/🟦️.ts";
 import { authoredLineSegments } from "../../📏️authored-lines/🟦️.ts";
 import { Intersections, type IntersectionSegment, type Point } from "../../✂️surface-intersections/🟦️.ts";
-import { ICON_SOURCE_LAYER, ICON_SOURCE_NODE } from "../🗂️layers/🟦️.ts";
+import { ICON_SOURCE_LAYER, ICON_SOURCE_NODE, ICON_SOURCE_ROOT } from "../🗂️layers/🟦️.ts";
 import type { ModelSection } from "../✂️section/🟦️.ts";
 import type { Slices } from "../⏱️slices/🟦️.ts";
 
@@ -43,32 +44,41 @@ export function collectPrimitives(scene: THREE.Scene, camera: THREE.Camera): Pri
   const primitives: Primitive[] = [];
   scene.updateMatrixWorld(true);
   scene.traverseVisible((object) => {
-    if (!camera.layers.test(object.layers) || !(object instanceof THREE.Mesh || object instanceof THREE.Line)) return;
+    if (!camera.layers.test(object.layers) || !(isIconMesh(object) || isIconLine(object))) return;
     const layer = typeof object.userData[ICON_SOURCE_LAYER] === "string" ? (object.userData[ICON_SOURCE_LAYER] as string) : "";
-    const count = object instanceof THREE.InstancedMesh ? object.count : 1;
+    const count = isIconInstancedMesh(object) ? object.count : 1;
     for (let instance = 0; instance < count; instance++) primitives.push({ object, instance, layer });
   });
   return primitives;
 }
 
-function worldMatrix({ object, instance }: Primitive, matrix: THREE.Matrix4): THREE.Matrix4 {
-  if (!(object instanceof THREE.InstancedMesh)) return matrix.copy(object.matrixWorld);
+export function meshPrimitiveWorldMatrix({ object, instance }: Primitive, matrix: THREE.Matrix4): THREE.Matrix4 {
+  if (!(isIconInstancedMesh(object))) return matrix.copy(object.matrixWorld);
   const local = new THREE.Matrix4();
   object.getMatrixAt(instance, local);
   return matrix.multiplyMatrices(object.matrixWorld, local);
 }
 
-function posed(primitive: Primitive): THREE.Mesh {
+export function posedMeshPrimitive(primitive: Primitive): THREE.Mesh {
   const object = primitive.object as THREE.Mesh;
-  if (!(object instanceof THREE.InstancedMesh) || !object.morphTexture) return object;
+  if (!(isIconInstancedMesh(object)) || !object.morphTexture) return object;
   const mesh = new THREE.Mesh(object.geometry, object.material);
   object.getMorphAt(primitive.instance, mesh);
   return mesh;
 }
 
+function bodyIdentity(object: THREE.Object3D, instance: number): string {
+  const node = object.userData[ICON_SOURCE_NODE];
+  if (node === undefined) return `${object.uuid}:${instance}`;
+  for (let ancestor: THREE.Object3D | null = object; ancestor; ancestor = ancestor.parent) {
+    if (ancestor.userData[ICON_SOURCE_ROOT] === true) return `${ancestor.uuid}:${node}:${instance}`;
+  }
+  return `${node}:${instance}`;
+}
+
 /** 🏗️ Bakes deformed and instanced meshes to world space and welds each body across its primitives. */
 export async function bakeModel(primitives: readonly Primitive[], slices: Slices): Promise<DrawingModel> {
-  const expected = primitives.reduce((sum, { object }) => sum + (object instanceof THREE.Mesh ? Math.ceil((object.geometry.getIndex()?.count ?? object.geometry.getAttribute("position")?.count ?? 0) / 3) : 0), 0);
+  const expected = primitives.reduce((sum, { object }) => sum + (isIconMesh(object) ? Math.ceil((object.geometry.getIndex()?.count ?? object.geometry.getAttribute("position")?.count ?? 0) / 3) : 0), 0);
   const corners = new Floats(9 * expected), normals = new Floats(3 * expected), slots = new Ints(expected), materials = new Ints(expected);
   const tints: DrawingModel["tints"] = [];
   const lines: DrawingModel["lines"] = [];
@@ -77,11 +87,11 @@ export async function bakeModel(primitives: readonly Primitive[], slices: Slices
   const vertex = new THREE.Vector3();
   for (const [slot, primitive] of primitives.entries()) {
     const { object } = primitive;
-    worldMatrix(primitive, matrix);
+    meshPrimitiveWorldMatrix(primitive, matrix);
     const geometry = object.geometry;
     const position = geometry.getAttribute("position");
     if (!position) continue;
-    if (object instanceof THREE.Line) {
+    if (isIconLine(object)) {
       for (const pair of authoredLineSegments(object)) {
         if (slices.due()) await slices.pause();
         const points = pair.map((index) => vertex.fromBufferAttribute(position, index).applyMatrix4(matrix).toArray()) as unknown as [Point, Point];
@@ -89,7 +99,7 @@ export async function bakeModel(primitives: readonly Primitive[], slices: Slices
       }
       continue;
     }
-    const mesh = posed(primitive);
+    const mesh = posedMeshPrimitive(primitive);
     const world = new Float64Array(position.count * 3), welded = new Int32Array(position.count).fill(-1);
     for (let index = 0; index < position.count; index++) {
       if (slices.due()) await slices.pause();
@@ -102,7 +112,7 @@ export async function bakeModel(primitives: readonly Primitive[], slices: Slices
     const ranges = Array.isArray(mesh.material) ? geometry.groups : [{ start: 0, count: total, materialIndex: 0 }];
     const start = geometry.drawRange.start;
     const end = Math.min(total, start + geometry.drawRange.count);
-    const node = `${object.userData[ICON_SOURCE_NODE] ?? object.uuid}:${primitive.instance}`;
+    const node = bodyIdentity(object, primitive.instance);
     let body = builders.get(node);
     if (!body) builders.set(node, (body = { builder: new MeshTopologyBuilder(), faces: new Ints() }));
     const { builder, faces } = body;
@@ -116,7 +126,9 @@ export async function bakeModel(primitives: readonly Primitive[], slices: Slices
         const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
         const length = Math.sqrt(nx * nx + ny * ny + nz * nz);
         if (!(length > 0 && Number.isFinite(length))) continue;
-        for (const id of [a, b, c]) if (welded[id]! < 0) welded[id] = builder.vertex(world[id * 3]!, world[id * 3 + 1]!, world[id * 3 + 2]!);
+        if (welded[a]! < 0) welded[a] = builder.vertex(world[a * 3]!, world[a * 3 + 1]!, world[a * 3 + 2]!);
+        if (welded[b]! < 0) welded[b] = builder.vertex(world[b * 3]!, world[b * 3 + 1]!, world[b * 3 + 2]!);
+        if (welded[c]! < 0) welded[c] = builder.vertex(world[c * 3]!, world[c * 3 + 1]!, world[c * 3 + 2]!);
         builder.face(welded[a]!, welded[b]!, welded[c]!);
         const face = slots.push(slot), corner = corners.extend(9), normal = normals.extend(3);
         faces.push(face);

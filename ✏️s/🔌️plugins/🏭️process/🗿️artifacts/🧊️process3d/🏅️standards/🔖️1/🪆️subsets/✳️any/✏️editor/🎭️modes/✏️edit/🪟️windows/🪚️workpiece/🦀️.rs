@@ -258,6 +258,21 @@ pub fn render_with_placement(snapshot: &Process3dSnapshot, config: &Process3dCon
     render_with_route_placement(snapshot, config, active_utility, selected_ids, hovered_ids, granularity, position, chosen, None, None, None, None, None, None, false, None, None, false, None, None, None, None, None, locale)
 }
 
+/// 🪚️ Projects the placement session and pending request separately for each workpiece.
+pub fn window_engagements(snapshot: &Process3dSnapshot, config: &Process3dConfig, view: &semio_plugin::ViewModel) -> std::collections::HashMap<String, WindowEngagement> {
+    use semio_s_artifact_process_process3d_config::PROCESS3D_DEFAULT_UTILITY;
+    use semio_s_artifact_process_process3d_kit::editor::process3d::terminology::process3d_labels;
+
+    let main = PROCESS_3D_PLAY_WINDOW_MAIN;
+    let labels = process3d_labels(view);
+    std::iter::once(main).chain(view.window_instances.iter().filter(|window| window.window_kind_id == main).map(|window| window.id.as_str()))
+        .map(|id| {
+            let utility = view.window_utility(Some(id)).unwrap_or(PROCESS3D_DEFAULT_UTILITY);
+            (id.to_owned(), WindowEngagement { requested_utility: requested_utility(config, id), ..engagement(snapshot, config, utility, labels) })
+        })
+        .collect()
+}
+
 /// 🛤️ Renders the live swept footprint of the captured routed-pass anchor and cursor.
 pub fn render_with_route_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, anchor: Option<[f64; 3]>, curve_point: Option<[f64; 3]>, orbital_hold: Option<&semio_s_artifact_process_process3d_model::snapshot::AssumedVacuumHold>, wall_saw_fixture: Option<&semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure>, diamond_power_fixture: Option<&[[[f64;3];2];2]>, palletizer_fixture: Option<&semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure>, grinder_confirmed: bool, floor_saw_supports: Option<&[[[f64;2];2];2]>, cnc_fixture: Option<&semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure>, spray_ready: bool, counterbore_fixture: Option<&[[[f64;3];2];2]>, mortiser_fixture: Option<&[[[f64;3];2];3]>, screw_gun_fixture: Option<&[[[f64;3];2];2]>, nail_fixture: Option<(&str,&[[[f64;3];2];2])>, rotary_fixture: Option<&[[[f64;3];2];2]>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let active_capability = chosen.filter(|_| placement::is_placement_utility(active_utility))

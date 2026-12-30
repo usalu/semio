@@ -4,12 +4,14 @@
     "schema",
     "model",
     "referencedModel",
-    "weatherLink"
+    "weatherLink",
+    "portableWeather"
   ],
   "document": {
     "schema": "energy.model",
     "referencedModel": null,
-    "weatherLink": null
+    "weatherLink": null,
+    "portableWeather": null
   },
   "projection": {
     "maximumCopyBytes": 4096,

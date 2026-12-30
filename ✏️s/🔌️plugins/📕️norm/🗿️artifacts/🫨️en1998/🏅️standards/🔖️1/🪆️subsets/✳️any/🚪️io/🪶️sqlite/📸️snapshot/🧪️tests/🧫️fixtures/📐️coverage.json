@@ -1,6 +1,6 @@
 {
-  "tableCount": 33,
-  "scalarWords": 218,
+  "tableCount": 34,
+  "scalarWords": 223,
   "scalarTables": [
     "site",
     "building",
@@ -45,6 +45,7 @@
   "nonScalarTables": [
     "document",
     "case",
-    "case_text"
+    "case_text",
+    "stated_zero"
   ]
 }

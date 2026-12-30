@@ -271,6 +271,12 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
         }
     }
 
+    /// 🔎️ Borrows only the strict inspection receipt matching this live parent instance and document.
+    pub fn strict_archive_witness<'a>(&'a self,stores:&'a InstanceStores<A>,children:&'a ChildComposition<M>,document:&str,operation:u64)->Option<&'a crate::envelope_jobs::StrictArchiveWitness>{
+        let witness=self.strict_archive_witness.as_ref()?;let envelope=stores.store.envelope();
+        if !witness.matches(self.inspection_epoch,children.document_incarnation,stores.store.generation_now(),stores.store.content_revision_now(),children.child_content_generation,envelope.id==document&&envelope.owner.is_none()&&witness.operation==operation){return None}Some(witness)
+    }
+
     /// 🧵️ One granted unit of a whole-document archive load: decode, hydrate, admit every member, seal and await the replacement.
     ///
     /// The archive owns the candidate's member handoff until it begins and seals the roster.
@@ -691,7 +697,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                     ArtifactEnvelopeDecodeOperationPoll::Fault => ActiveDocumentArchiveLoadState::Fault,
                 };
                 let frontier = if target == ActiveDocumentArchiveLoadState::Ready {
-                    let copy_bytes = size_of::<Option<(u64, [u8; 32])>>() + if active.mounted_archive.is_some(){size_of::<Option<u64>>()}else{0};
+                    let copy_bytes = size_of::<Option<(u64, [u8; 32])>>() + if active.mounted_archive.is_some(){size_of::<Option<u64>>()}else{0} + if active.intent==ArchiveLoadIntent::Inspect {size_of::<Option<crate::envelope_jobs::StrictArchiveWitness>>()}else{0};
                     let demand = RetirementDemand { copy_bytes, depth: 1, ..Default::default() };
                     if !cx.retained_work_can_enter(demand) { return Ok(PluginLifecycleStep::Progress(empty)); }
                     Some(self.artifact_store_replacement_frontier(handle).ok_or_else(|| missing("ready archive replacement lost its committed frontier"))?)
@@ -707,7 +713,8 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                 if let Some(frontier) = frontier {
                     active.committed_frontier = Some(frontier);
                     active.committed_incarnation=incarnation;
-                    progress.copied_bytes = size_of::<Option<(u64, [u8; 32])>>() + if active.mounted_archive.is_some(){size_of::<Option<u64>>()}else{0};
+                    progress.copied_bytes = size_of::<Option<(u64, [u8; 32])>>() + if active.mounted_archive.is_some(){size_of::<Option<u64>>()}else{0} + if active.intent==ArchiveLoadIntent::Inspect {size_of::<Option<crate::envelope_jobs::StrictArchiveWitness>>()}else{0};
+                    if crate::envelope_jobs::StrictArchiveWitness::may_issue(active.intent==ArchiveLoadIntent::Inspect,target==ActiveDocumentArchiveLoadState::Ready,active.inspection_epoch,self.inspection_epoch,frontier,(stores.store.generation_now(),stores.store.content_revision_now())) {self.strict_archive_witness=Some(crate::envelope_jobs::StrictArchiveWitness{operation:active.operation,epoch:active.inspection_epoch,incarnation:child_composition.document_incarnation,generation:frontier.0,revision:frontier.1,children:child_composition.child_content_generation});}
                     cx.consume_retained(progress)?;
                 }
                 active.replacement = None;

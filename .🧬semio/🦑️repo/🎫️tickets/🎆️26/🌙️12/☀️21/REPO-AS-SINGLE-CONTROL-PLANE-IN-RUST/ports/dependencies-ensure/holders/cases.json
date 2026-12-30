@@ -1,0 +1,13 @@
+[
+ {"name": "a snapshot lane, a checkout copy and an overlay keep what the checkout has left", "recorded": ["pkg/node_modules"], "stamps": {"s/lane.linked.json": ["pkg", "other/deep"]},
+  "links": [
+   {"at": "checkout", "path": "pkg/node_modules", "key": "a"},
+   {"at": "overlay", "path": "s/lane/pkg/node_modules/left-pad", "key": "b"},
+   {"at": "overlay", "path": "s/lane/other/deep/node_modules", "key": "c"},
+   {"at": "overlay", "path": "c/0123/pkg/node_modules/@scope/name", "key": "d"},
+   {"at": "overlay", "path": "o-1/pkg/node_modules/.bin", "key": "e"}
+  ]},
+ {"name": "a link no row records pins as well", "recorded": ["node_modules"], "stamps": {"s/lane.linked.json": ["site"]},
+  "links": [{"at": "checkout", "path": "site/node_modules", "key": "f"}]},
+ {"name": "without links nothing is pinned by links", "recorded": ["pkg/node_modules"], "stamps": {}, "links": []}
+]

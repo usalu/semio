@@ -1,0 +1,5 @@
+# Prepared Vite distribution recovery
+
+The live distribution script lacked prepared local-bundle routing from retained source cut dcdfb15d3336. Restored exact Original selection with the component snapshot, the selected catalog parameter, the browser artifact/model group hold during Vite packaging, and LocalBundleBuildScript.runWithCatalogV1(args, catalog), which checks the owned release Original before invoking the build. Preserved the current NativePinnedLocalSiteSourceV1 and LocalSiteBuildScript authority checks. The browser-group consumer matches the retained cut and did not need changes.
+
+The prepared-bundle.json language-independent fixture checks exact Original, variant, release mode and snapshot; a SQLite query independently computes the expected result. The focused fixture initially failed on the missing export, then passed with the existing distribution selection tests: 3 tests and 29 assertions using repo tools exec --light bun -- test. This is a lightweight source-level validation; no Vite build was run.

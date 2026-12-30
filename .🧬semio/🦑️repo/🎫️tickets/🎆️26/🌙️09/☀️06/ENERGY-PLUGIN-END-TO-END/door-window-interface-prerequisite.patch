@@ -1,0 +1,14 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🟦️.ts
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🟦️.ts
+@@ -63,3 +63,11 @@
+   readonly id: number;
+   readonly newMultiplier: number;
+ }
++
++/** 🪟️ One atomic host and hosted aperture replacement. */
++export interface ReplaceSurfaceWithApertures {
++  readonly mutation: "replaceSurfaceWithApertures";
++  readonly id: number;
++  readonly newVerticesM: readonly (readonly [number, number, number])[];
++  readonly apertures: readonly { readonly id: number; readonly newVerticesM: readonly (readonly [number, number, number])[] }[];
++}

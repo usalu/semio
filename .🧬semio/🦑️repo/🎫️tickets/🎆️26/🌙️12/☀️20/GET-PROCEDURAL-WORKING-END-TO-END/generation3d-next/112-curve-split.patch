@@ -1,0 +1,167 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs	2026-12-23 03:18:07
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs	2026-12-23 03:18:08
+@@ -1,9 +1,9 @@
+ //! 〽️ Curves, edges, wires and face outlines read as one directed path of exact curve pieces, and the operators that
+-//! divide, frame, offset, trim, join and project such paths.
++//! divide, frame, offset, trim, split, join and project such paths.
+ 
+ use crate::planes::frame_value;
+ use crate::staged::{deferred, each, listed, noticed, number, object, once, triple, Ledger, Stages};
+-use flow::authoring::{read_integer, read_number};
++use flow::authoring::{atom_of, read_integer, read_items, read_number};
+ use neural_engine::{Dictionary, EvalError, Notice};
+ use semio_framework_3d_brep_curve::curve_ops::{arc_length, interpolate_curve, param_at_length, reverse_nurbs, split_nurbs, ParamMethod};
+ use semio_framework_3d_brep_curve::{Curve3, NurbsCurve3};
+@@ -447,6 +447,62 @@
+         }
+         let handle = create_path(kernel, &part)?;
+         Ok(noticed(object([("result", ledger.publish(kernel, handle)?)]), &notices))
++    }))
++}
++
++struct Splitting {
++    path: Path,
++    curves: Vec<DslValue>,
++}
++
++/// 🔪️ The curves a path falls into when cut at fractions of its length. A closed curve starts its first part at the first
++/// cut; fractions that cut nothing off are left out and reported.
++pub fn split(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let curve = read_geometry(input, "curve")?;
++    let fractions = read_items(input, "at")?
++        .into_iter()
++        .map(|value| atom_of(value).and_then(|atom| atom.as_f64()).filter(|fraction| fraction.is_finite()).ok_or_else(|| invalid("every cut must be a number")))
++        .collect::<Result<Vec<_>, _>>()?;
++    if fractions.len() > COUNT_LIMIT as usize {
++        return Err(invalid(format!("at most {COUNT_LIMIT} cuts are possible")));
++    }
++    Ok(deferred(move |kernel, _| {
++        let path = read_path(kernel, &curve)?;
++        let length = path.length();
++        let mut cuts: Vec<f64> = fractions
++            .iter()
++            .filter(|fraction| (0.0..=1.0).contains(*fraction))
++            .map(|fraction| fraction * length)
++            .map(|cut| if path.closed && cut >= length - JOIN_TOLERANCE { 0.0 } else { cut })
++            .filter(|cut| path.closed || (*cut > JOIN_TOLERANCE && *cut < length - JOIN_TOLERANCE))
++            .collect();
++        cuts.sort_by(f64::total_cmp);
++        cuts.dedup_by(|next, kept| *next - *kept <= JOIN_TOLERANCE);
++        let ignored = fractions.len() - cuts.len();
++        let spans: Vec<(f64, f64)> = match cuts.first().copied() {
++            None => Vec::new(),
++            Some(first) => {
++                if path.closed {
++                    cuts.push(first + length);
++                } else {
++                    cuts.insert(0, 0.0);
++                    cuts.push(length);
++                }
++                cuts.windows(2).map(|pair| (pair[0], pair[1])).collect()
++            }
++        };
++        let notices = (ignored > 0).then(|| Notice::new("curve.split.ignored", &[("count", ignored.to_string())], format!("{ignored} cuts were left out: they repeat another cut, lie at an end or lie outside the curve."), format!("{ignored} Schnitte wurden ausgelassen: Sie wiederholen einen anderen, liegen an einem Ende oder außerhalb der Kurve.")));
++        Ok(each(
++            spans.len().max(1),
++            Splitting { path, curves: Vec::new() },
++            move |state, index, kernel, ledger| {
++                let part = spans.get(index).map_or_else(|| state.path.clone(), |&(start, end)| state.path.span(start, end));
++                let handle = create_path(kernel, &part)?;
++                state.curves.push(ledger.publish(kernel, handle)?);
++                Ok(())
++            },
++            move |state, _, _| Ok(noticed(object([("curves", listed(state.curves))]), notices.as_slice())),
++        ))
+     }))
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json	2026-12-23 03:15:58
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json	2026-12-23 03:18:08
+@@ -22,6 +22,7 @@
+   "brep.curve.project": {"group": {"en": "Curves", "de": "Kurven"}, "name": {"en": "Project Curve", "de": "Kurve projizieren"}, "summary": {"en": "Drops a curve onto a surface along its normals.", "de": "Lotet eine Kurve entlang der Normalen auf eine Fläche."}, "channels": {"curve": {"en": "Curve", "de": "Kurve"}, "surface": {"en": "Surface", "de": "Freiformfläche"}, "result": {"en": "Result", "de": "Ergebnis"}}},
+   "brep.curve.rectangle": {"group": {"en": "Curves", "de": "Kurven"}, "name": {"en": "Rectangle", "de": "Rechteck"}, "summary": {"en": "A rectangle outline.", "de": "Der Umriss eines Rechtecks."}, "channels": {"width": {"en": "Width", "de": "Breite"}, "height": {"en": "Height", "de": "Höhe"}, "wire": {"en": "Wire", "de": "Linienzug"}}},
+   "brep.curve.trim": {"group": {"en": "Curves", "de": "Kurven"}, "name": {"en": "Trim Curve", "de": "Kurve kürzen"}, "summary": {"en": "The part between two fractions of the curve length.", "de": "Der Teil zwischen zwei Anteilen der Kurvenlänge."}, "channels": {"curve": {"en": "Curve", "de": "Kurve"}, "start": {"en": "Start", "de": "Anfang"}, "end": {"en": "End", "de": "Ende"}, "result": {"en": "Result", "de": "Ergebnis"}}},
++  "brep.curve.split": {"group": {"en": "Curves", "de": "Kurven"}, "name": {"en": "Split Curve", "de": "Kurve trennen"}, "summary": {"en": "The parts of a curve cut at fractions of its length.", "de": "Die Teile einer Kurve, getrennt an Anteilen ihrer Länge."}, "channels": {"curve": {"en": "Curve", "de": "Kurve"}, "at": {"en": "Cuts", "de": "Schnitte"}, "curves": {"en": "Curves", "de": "Kurven"}}},
+   "brep.edge": {"group": {"en": "Schemas", "de": "Schemata"}, "name": {"en": "Edge", "de": "Kante"}, "summary": {"en": "Carries one edge.", "de": "Trägt eine Kante."}, "channels": {"edge": {"en": "Edge", "de": "Kante"}, "handle": {"en": "Handle", "de": "Verweis"}, "edgeOut": {"en": "Edge Result", "de": "Kanten-Ergebnis"}, "handleOut": {"en": "Handle Result", "de": "Verweis-Ergebnis"}, "errors": {"en": "Errors", "de": "Fehler"}}},
+   "brep.eval.curveClosestParameter": {"group": {"en": "Evaluate", "de": "Auswerten"}, "name": {"en": "Closest on Curve", "de": "Nächster Kurvenpunkt"}, "summary": {"en": "The point of a curve nearest to a point.", "de": "Der Kurvenpunkt, der einem Punkt am nächsten liegt."}, "channels": {"curve": {"en": "Curve", "de": "Kurve"}, "point": {"en": "Point", "de": "Punkt"}, "parameter": {"en": "Parameter", "de": "Parameterwert"}, "pointOut": {"en": "Point Result", "de": "Punkt-Ergebnis"}, "distance": {"en": "Distance", "de": "Abstand"}}},
+   "brep.eval.curveCurvature": {"group": {"en": "Evaluate", "de": "Auswerten"}, "name": {"en": "Curve Curvature", "de": "Kurvenkrümmung"}, "summary": {"en": "The curvature of a curve at a parameter.", "de": "Die Krümmung einer Kurve an einem Parameter."}, "channels": {"curve": {"en": "Curve", "de": "Kurve"}, "parameter": {"en": "Parameter", "de": "Parameterwert"}, "curvature": {"en": "Curvature", "de": "Krümmung"}}},
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🏷️catalogue/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🏷️catalogue/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🏷️catalogue/🔣️.json	2026-12-23 03:04:40
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🏷️catalogue/🔣️.json	2026-12-23 03:18:08
+@@ -22,6 +22,7 @@
+     "brep.curve.project": {"icon": "emoji:🔦️", "abbreviation": "Proj"},
+     "brep.curve.rectangle": {"icon": "emoji:🖼️", "abbreviation": "Rect"},
+     "brep.curve.trim": {"icon": "emoji:🪓️", "abbreviation": "Trim"},
++    "brep.curve.split": {"icon": "emoji:🔪️", "abbreviation": "Splt"},
+     "brep.edge": {"icon": "emoji:📐️", "abbreviation": "Edge"},
+     "brep.eval.curveClosestParameter": {"icon": "emoji:🎯️", "abbreviation": "ClsC"},
+     "brep.eval.curveCurvature": {"icon": "emoji:➰️", "abbreviation": "Curv"},
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 03:15:58
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 03:18:08
+@@ -29,6 +29,7 @@
+     ("brep.xform.curveArray", OpQuality::ExactAnalytic),
+     ("brep.curve.join", OpQuality::ExactAnalytic),
+     ("brep.curve.trim", OpQuality::ExactAnalytic),
++    ("brep.curve.split", OpQuality::ExactAnalytic),
+     ("brep.topology.faces", OpQuality::ExactAnalytic),
+     ("brep.topology.edges", OpQuality::ExactAnalytic),
+     ("brep.topology.vertices", OpQuality::ExactAnalytic),
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts	2026-12-23 03:18:07
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts	2026-12-23 03:18:08
+@@ -41,3 +41,12 @@
+   chain.add(line([1, 1, 0], [2, 1, 0]));
+   close(chain.getLength(), wanted("join orders curves given out of order", "wire"));
+ });
++
++test("three.js reproduces the lengths of the split parts", () => {
++  const straight = line([0, 0, 0], [10, 0, 0]);
++  [[0, 0.2], [0.2, 0.5], [0.5, 1]].forEach(([from, to], index) => close(measured(straight, from!, to!), wanted("split a line twice", `curves.${index}`)));
++  const circle = arc(0, turn);
++  circle.arcLengthDivisions = 20000;
++  close(measured(circle, 0.25, 0.75), wanted("split a circle in two", "curves.0"));
++  close(measured(circle, 0, 1), wanted("split a circle in two", "curves"));
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json	2026-12-23 03:18:07
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json	2026-12-23 03:18:08
+@@ -98,6 +98,12 @@
+     {"name": "trim limits a range to the curve", "operator": "brep.curve.trim", "input": {"curve": {"ref": "line.curve"}, "start": -0.5, "end": 0.7}, "expect": [{"channel": "result", "length": 7}], "notices": ["curve.trim.clamped"]},
+     {"name": "trim runs through the seam of a circle", "operator": "brep.curve.trim", "input": {"curve": {"ref": "circle.curve"}, "start": 0.75, "end": 0.25}, "expect": [{"channel": "result", "length": 3.141592653589793}], "notices": ["curve.trim.wrapped"]},
+     {"name": "trim refuses an empty range", "operator": "brep.curve.trim", "input": {"curve": {"ref": "line.curve"}, "start": 0.5, "end": 0.5}, "refusal": "no length"},
++    {"name": "split a line twice", "operator": "brep.curve.split", "input": {"curve": {"ref": "line.curve"}, "at": {"list": [0.2, 0.5]}}, "expect": [{"channel": "curves", "count": 3, "length": 10}, {"channel": "curves.0", "length": 2}, {"channel": "curves.1", "length": 3}, {"channel": "curves.2", "length": 5}], "notices": []},
++    {"name": "split leaves out cuts that cut nothing", "operator": "brep.curve.split", "input": {"curve": {"ref": "line.curve"}, "at": {"list": [0.5, 0.2, 0.5, 1.5, 0]}}, "expect": [{"channel": "curves", "count": 3, "length": 10}], "notices": ["curve.split.ignored"]},
++    {"name": "split a circle in two", "operator": "brep.curve.split", "input": {"curve": {"ref": "circle.curve"}, "at": {"list": [0.25, 0.75]}}, "expect": [{"channel": "curves", "count": 2, "length": 6.283185307179586}, {"channel": "curves.0", "length": 3.141592653589793}]},
++    {"name": "split a closed wire once", "operator": "brep.curve.split", "input": {"curve": {"ref": "rectangle.wire"}, "at": {"list": [0.3]}}, "expect": [{"channel": "curves", "count": 1, "length": 10}]},
++    {"name": "split without cuts keeps the curve", "operator": "brep.curve.split", "input": {"curve": {"ref": "line.curve"}, "at": {"list": []}}, "expect": [{"channel": "curves", "count": 1, "length": 10}], "notices": []},
++    {"name": "split refuses a solid", "operator": "brep.curve.split", "input": {"curve": {"ref": "box.solid"}}, "refusal": "curve, edge, wire or face"},
+     {"name": "join two legs given head to head", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legOne.curve"}, {"ref": "legTwo.curve"}]}}, "expect": [{"channel": "wire", "length": 2}]},
+     {"name": "join orders curves given out of order", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legOne.curve"}, {"ref": "legThree.curve"}, {"ref": "legTwo.curve"}]}}, "expect": [{"channel": "wire", "length": 3}], "notices": ["curve.join.reordered"]},
+     {"name": "join prepends a curve that meets the start", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legTwo.curve"}, {"ref": "legOne.curve"}, {"ref": "legThree.curve"}]}}, "expect": [{"channel": "wire", "length": 3}], "notices": ["curve.join.reordered"]},
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧺️whole-ports/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧺️whole-ports/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧺️whole-ports/🔣️.json	2026-12-22 19:51:34
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧺️whole-ports/🔣️.json	2026-12-23 03:18:08
+@@ -8,6 +8,7 @@
+     "brep.curve.interpolate.points",
+     "brep.curve.join.curves",
+     "brep.curve.polyline.points",
++    "brep.curve.split.at",
+     "brep.intersect.contours.heights",
+     "brep.mesh.transform.matrix",
+     "brep.prim3d.convexHull.points",
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧭️modelling-operators/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧭️modelling-operators/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧭️modelling-operators/🦀️.rs	2026-12-22 16:36:42
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧭️modelling-operators/🦀️.rs	2026-12-23 03:18:08
+@@ -98,6 +98,9 @@
+     add(registry, session, id, vec![geometry("curve", id), number("distance", id, 0.1), vector("normal", id, [0.0; 3])], vec![output("result", GEOMETRY)], "Curves", paths::offset, GEOMETRY);
+     let id = "brep.curve.trim";
+     add(registry, session, id, vec![geometry("curve", id), number("start", id, 0.0), number("end", id, 0.5)], vec![output("result", GEOMETRY)], "Curves", paths::trim, GEOMETRY);
++    let id = "brep.curve.split";
++    let halfway = Value::Dictionary(Dictionary::with_schema("list").insert("0", Value::Dictionary(number_dictionary(0.5))));
++    add(registry, session, id, vec![geometry("curve", id), list_channel("at", id).with_item_types(&[NUMBER]).with_default(halfway)], vec![outputs("curves", GEOMETRY)], "Curves", paths::split, "list");
+     let id = "brep.curve.join";
+     add(registry, session, id, vec![geometries("curves", id)], vec![output("wire", GEOMETRY)], "Curves", paths::join, GEOMETRY);
+     let id = "brep.curve.project";

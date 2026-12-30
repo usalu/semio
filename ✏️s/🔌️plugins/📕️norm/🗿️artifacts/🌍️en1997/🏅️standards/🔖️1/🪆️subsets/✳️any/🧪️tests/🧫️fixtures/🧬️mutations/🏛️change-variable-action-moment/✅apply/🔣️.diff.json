@@ -1,0 +1,95 @@
+{
+  "structureId": null,
+  "geotechnicalCategory": null,
+  "designSituation": null,
+  "designApproach": null,
+  "annex": null,
+  "groundwaterLevel": null,
+  "investigationDepth": null,
+  "layers": null,
+  "footings": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "footing-F1",
+        "patch": {
+          "width": null,
+          "length": null,
+          "embedment": null,
+          "baseInclinationDeg": null,
+          "settlementLimit": null,
+          "loadCases": {
+            "removed": [],
+            "inserted": [],
+            "moved": [],
+            "modified": [
+              {
+                "id": "lc-bsP",
+                "patch": {
+                  "designSituation": null,
+                  "verticalPermanent": null,
+                  "horizontalPermanent": null,
+                  "momentPermanent": null,
+                  "variableActions": {
+                    "removed": [],
+                    "inserted": [],
+                    "moved": [],
+                    "modified": [
+                      {
+                        "id": "live-load",
+                        "patch": {
+                          "category": null,
+                          "vertical": null,
+                          "horizontal": null,
+                          "moment": 90000.0,
+                          "horizontalLengthwise": null,
+                          "clearHorizontalLengthwise": null,
+                          "momentLengthwise": null,
+                          "clearMomentLengthwise": null
+                        }
+                      }
+                    ]
+                  },
+                  "precautionReference": null,
+                  "clearPrecautionReference": null,
+                  "precautionAssessment": null,
+                  "clearPrecautionAssessment": null,
+                  "precautionConclusion": null,
+                  "clearPrecautionConclusion": null,
+                  "horizontalPermanentLengthwise": null,
+                  "clearHorizontalPermanentLengthwise": null,
+                  "momentPermanentLengthwise": null,
+                  "clearMomentPermanentLengthwise": null
+                }
+              }
+            ]
+          },
+          "baseInterfaceFrictionDeg": null,
+          "clearBaseInterfaceFrictionDeg": null,
+          "baseInterfaceReference": null,
+          "clearBaseInterfaceReference": null
+        }
+      }
+    ]
+  },
+  "piles": null,
+  "retainingWalls": null,
+  "slopes": null,
+  "upliftCases": null,
+  "anchors": null,
+  "embeddedWalls": null,
+  "pileGroups": null,
+  "labTests": null,
+  "layerWaters": null,
+  "placements": null,
+  "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "investigations": null,
+  "characteristicBases": null
+}

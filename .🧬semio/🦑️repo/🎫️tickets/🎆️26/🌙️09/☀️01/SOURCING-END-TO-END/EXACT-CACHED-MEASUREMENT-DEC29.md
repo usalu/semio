@@ -1,0 +1,11 @@
+# Exact cached measurement boundary — 29 December
+
+Geometry cache totals retain only GeometryKey to Totals. An Entry owns definition and converted values only while unprepared; prepare takes and drops those values, and totals deliberately outlive entries. The key contains compact definition and values fingerprints, with no exact original source witness. The existing completed total cannot attest either exact definition or original given equality. It must not be used as an export authority.
+
+The value-key module now has ExactValuesCursor, which checks both retained original value bindings on every turn, pays for one pair of canonical feed bytes, and detects exact bitwise scalar and bytewise name/text differences without comparing hashes or allocating. Its original source identities cannot change after progress and its completed answer is rechecked against both live leases. This is a prerequisite, not a cache measurement owner: it does not bind a definition, establish evaluation provenance, or prove that a cached total was produced from either source. Existing renderer cache lookup and core cache file were not changed.
+
+A registered Rust law was authored before the cursor for equal and different original values, foreign source refusal, denied funding, allocation observation and owner close; it is uncompiled and unrun. The neutral exact-givens-dec29.json fixture and independent lodash oracle passed six cases, including exact signed-zero representation. The oracle checks fixture semantics, not Rust implementation.
+
+The production source-envelope scan passed 41 packages; the domain measured 32 files, 278758 bytes and 4098 lines against 34, 286720 and 4352. The domain test-cfg scan exceeded its separate 32-file, 262144-byte, 4000-line limits at 34 files, 316102 bytes and 4574 lines. No compiler was run.
+
+To activate stock export, a producer must retain the actual original definition and original values through paid preparation and evaluation, retain or publish a source-bound completed total under controlled retirement, and prove active-definition provenance. A compact-key cache hit cannot reconstruct this missing custody. The evaluator, geometry traversal, stock job, and end-to-end export remain unfinished.

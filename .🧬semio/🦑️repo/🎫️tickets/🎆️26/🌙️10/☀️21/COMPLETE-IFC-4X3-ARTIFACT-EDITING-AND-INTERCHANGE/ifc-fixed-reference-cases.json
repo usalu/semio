@@ -1,0 +1,22 @@
+{
+  "fixture": "fixed-reference-swept-area-solid.ifc",
+  "entity": 113,
+  "product": 107,
+  "first": [
+    299.9998500001125,
+    -4,
+    149.7000001499999
+  ],
+  "last": [
+    597.6559158621,
+    -21.2928733412,
+    149.5444443395
+  ],
+  "tolerance": 1e-8,
+  "refusals": [
+    "nonvertical reference",
+    "unsupported derived axis",
+    "reversed lengths",
+    "parameter-valued trim"
+  ]
+}

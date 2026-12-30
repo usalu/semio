@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Central air standard density fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases",
+    "energyplus_25_2",
+    "energyplus_density_tolerance_kg_m3"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "elevation_m",
+          "standard_pressure_pa",
+          "density_kg_m3",
+          "flow_m3_s",
+          "mass_kg_s",
+          "weather_pressures_pa"
+        ],
+        "properties": {
+          "elevation_m": {
+            "type": "number"
+          },
+          "standard_pressure_pa": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "density_kg_m3": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "flow_m3_s": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "mass_kg_s": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "weather_pressures_pa": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      }
+    },
+    "energyplus_25_2": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "elevation_m",
+          "weather_pressure_pa",
+          "density_kg_m3"
+        ],
+        "properties": {
+          "elevation_m": {
+            "type": "number"
+          },
+          "weather_pressure_pa": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "density_kg_m3": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "energyplus_density_tolerance_kg_m3": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  }
+}

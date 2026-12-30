@@ -380,3 +380,18 @@ async fn native_text_checks_every_field_byte_limit() {
         }
     }
 }
+
+#[test]
+fn an_import_with_an_unaddressable_geometry_or_curve_id_is_refused_in_both_languages() {
+    use crate::snapshot::{decode_vdi3805_dsl, decode_vdi3805_snapshot_json, encode_vdi3805_dsl, encode_vdi3805_snapshot_json};
+    for key in ["", "g.1", "g]1", "g=1"] {
+        let mut document = semio_s_artifact_norm_vdi3805_model::reference_fixture();
+        let mut geometry = document.geometry.get("geom-valve-50").expect("geometry").clone();
+        geometry.id = key.into();
+        document.geometry.cold_insert(key.into(), geometry);
+        for refusal in [decode_vdi3805_snapshot_json(&encode_vdi3805_snapshot_json(&document)), decode_vdi3805_dsl(&encode_vdi3805_dsl(&document))] {
+            let refusal = refusal.expect_err("refused");
+            assert!(refusal.contains("must not") && refusal.contains("darf nicht"), "{key:?}: {refusal}");
+        }
+    }
+}

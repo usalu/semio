@@ -1,0 +1,50 @@
+[
+  {
+    "id": "sibling-remains",
+    "waiters": 2,
+    "abort": [
+      0
+    ],
+    "settle": "success",
+    "cancels": 0,
+    "outcomes": [
+      "aborted",
+      "ready"
+    ]
+  },
+  {
+    "id": "last-waiter",
+    "waiters": 2,
+    "abort": [
+      0,
+      1
+    ],
+    "settle": "failure",
+    "cancels": 1,
+    "outcomes": [
+      "aborted",
+      "aborted"
+    ]
+  },
+  {
+    "id": "failure",
+    "waiters": 2,
+    "abort": [],
+    "settle": "failure",
+    "cancels": 0,
+    "outcomes": [
+      "failed",
+      "failed"
+    ]
+  },
+  {
+    "id": "single-success",
+    "waiters": 1,
+    "abort": [],
+    "settle": "success",
+    "cancels": 0,
+    "outcomes": [
+      "ready"
+    ]
+  }
+]

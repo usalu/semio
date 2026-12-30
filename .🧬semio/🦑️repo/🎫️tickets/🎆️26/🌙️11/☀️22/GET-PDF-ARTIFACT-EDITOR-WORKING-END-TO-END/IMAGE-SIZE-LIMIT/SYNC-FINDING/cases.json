@@ -1,0 +1,9 @@
+{
+  "causalBatchBytes": 262144,
+  "atomicBytes": 2097152,
+  "cases": [
+    { "kibibytes": 180, "ordinary": "admitted", "atomic": "admitted" },
+    { "kibibytes": 260, "ordinary": "refused", "atomic": "refused" },
+    { "kibibytes": 500, "ordinary": "refused", "atomic": "refused" }
+  ]
+}

@@ -1,6 +1,6 @@
 use super::*;
+use super::test_report::report_of;
 use checks::{catalogue_demo_cases, En1992Cases};
-use norm::design_case::DesignCase;
 use scene::projection_kit::design_case::forms;
 use scene::projection_kit::test_support::{assert_case_laws, assert_handle_laws, assert_scene_laws, entity, revision};
 
@@ -9,11 +9,7 @@ fn document() -> En1992Snapshot {
 }
 
 fn built_with(document: &En1992Snapshot, placements: &[Placement]) -> Built {
-    let mut report = CheckReport::default();
-    for case in &document.cases {
-        report.extend(checks::evaluate_design_case(&DesignCase::from(case), document.annex));
-    }
-    build(&SceneInput { document, report: &report, placements, revision: revision() })
+    build(&SceneInput { document, report: &report_of(document), placements, revision: revision() })
 }
 
 #[test]

@@ -1,0 +1,101 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
+@@ -222,6 +222,9 @@
+     exactValue: { label: { normal: "Genauen Wert für {{name}} eingeben", beginner: "Genauen Wert für {{name}} eingeben" } },
+     noteText: { label: { normal: "Notiztext", beginner: "Text der Notiz" } },
+     clusterName: { label: { normal: "Clustername", beginner: "Name des Clusters" } },
++    copy: { label: { normal: "Kopieren", beginner: "Ausgewählte Knoten kopieren" } },
++    cut: { label: { normal: "Ausschneiden", beginner: "Ausgewählte Knoten ausschneiden" } },
++    paste: { label: { normal: "Einfügen", beginner: "Kopierte Knoten einfügen" } },
+     tidySelection: { label: { normal: "Auswahl anordnen", beginner: "Auswahl anordnen" } },
+     editInput: { label: { normal: "{{name}} bearbeiten", beginner: "Eingang {{name}} ändern" } },
+     resetInput: { label: { normal: "Zurücksetzen", beginner: "Auf den Standardwert zurücksetzen" } },
+@@ -543,6 +546,9 @@
+     exactValue: { label: { normal: "Enter the exact value of {{name}}", beginner: "Enter the exact value of {{name}}" } },
+     noteText: { label: { normal: "Note text", beginner: "Text of the note" } },
+     clusterName: { label: { normal: "Cluster name", beginner: "Name of the cluster" } },
++    copy: { label: { normal: "Copy", beginner: "Copy the selected nodes" } },
++    cut: { label: { normal: "Cut", beginner: "Cut the selected nodes" } },
++    paste: { label: { normal: "Paste", beginner: "Paste the copied nodes" } },
+     tidySelection: { label: { normal: "Tidy up selection", beginner: "Tidy up selection" } },
+     editInput: { label: { normal: "Edit {{name}}", beginner: "Change the input {{name}}" } },
+     resetInput: { label: { normal: "Reset", beginner: "Reset to the default value" } },
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -690,6 +690,9 @@
+       readonly exactValue: UiLabelValue;
+       readonly noteText: UiLabelValue;
+       readonly clusterName: UiLabelValue;
++      readonly copy: UiLabelValue;
++      readonly cut: UiLabelValue;
++      readonly paste: UiLabelValue;
+       readonly tidySelection: UiLabelValue;
+       readonly editInput: UiLabelValue;
+       readonly resetInput: UiLabelValue;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/📋️clipboard/🟦️.ts
+@@ -0,0 +1,18 @@
++/** 📋️ The clipboard entries of the graph context menu. They send the same `copy`, `cut` and `paste` commands the shell answers Mod+C, Mod+X and Mod+V with, so only the commands the app binds are offered.
++ *
++ * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
++ */
++
++import { formatKeybindingShortcut, type ContextMenuItem } from "@semio-tech/ui-react";
++
++export const GRAPH_CLIPBOARD_VERBS = ["copy", "cut", "paste"] as const;
++
++export type GraphClipboardVerb = (typeof GRAPH_CLIPBOARD_VERBS)[number];
++
++/** 📋️ One entry per bound clipboard command; copy and cut need a selected node. */
++export function graphClipboardMenuItems(query: { readonly keys: ReadonlyMap<string, string>; readonly selected: number; readonly labels: Readonly<Record<GraphClipboardVerb, ContextMenuItem["label"]>>; readonly run: (verb: GraphClipboardVerb) => void }): ContextMenuItem[] {
++  return GRAPH_CLIPBOARD_VERBS.flatMap((verb): ContextMenuItem[] => {
++    const keys = query.keys.get(verb);
++    return keys === undefined ? [] : [{ id: `nodeGraph.${verb}`, label: query.labels[verb], shortcut: formatKeybindingShortcut(keys), disabled: verb !== "paste" && query.selected === 0, onSelect: () => query.run(verb) }];
++  });
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -64,6 +64,7 @@
+ import { GraphProvisionalMarks, provisionalMarks, provisionalNodes } from "./✋️provisional/🟦️.tsx";
+ import { useFlowKeys } from "./⌨️flow-keys/🟦️.ts";
+ import { useFlowViewTools } from "./🪟️view-tools/🟦️.ts";
++import { graphClipboardMenuItems, type GraphClipboardVerb } from "./📋️clipboard/🟦️.ts";
+ import { useAppCatalogue } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
+ import { catalogueProblems, catalogueTranslations, localizeCatalogueSections } from "./🧩️extension-texts/🟦️.ts";
+ import { droppedNodeRows } from "./🧲️placement/🟦️.ts";
+@@ -424,6 +425,11 @@
+   const appCatalogue = useAppCatalogue();
+   const language = useUiTranslation().i18n.language;
+   const viewTools = useFlowViewTools(core, language, useLabel("ui.nodeGraph.tidySelection"));
++  const clipboardLabels = { copy: useLabel("ui.nodeGraph.copy"), cut: useLabel("ui.nodeGraph.cut"), paste: useLabel("ui.nodeGraph.paste") };
++  const runClipboard = async (verb: GraphClipboardVerb, nodeIds: readonly string[]) => {
++    if (verb !== "paste" && nodeIds.some((id) => !(scene.selection ?? []).includes(id))) await publishNodeGraphSelection(dispatch, scene.interactionDomain, { nodeIds: [...nodeIds] });
++    props.onAction({ controllerId, action: verb, args: windowInstanceId ? { windowId: windowInstanceId } : {} });
++  };
+   const noteLabel = useLabel("ui.nodeGraph.noteText");
+   const clusterNameLabel = useLabel("ui.nodeGraph.clusterName");
+   const variableNameLabel = useLabel("ui.nodeGraph.kind.variable");
+@@ -513,7 +519,8 @@
+           const tidy = viewTools.tidyMenuItem(domains.nodes.length);
+           const bounds = containerRef.current!.getBoundingClientRect();
+           const added = additions.menuItems({ x: event.clientX - bounds.left, y: event.clientY - bounds.top }, domains.nodes);
+-          setContextMenu({ x: event.clientX, y: event.clientY, widgetId, ...menu, items: [...menu.items, ...(tidy ? [tidy] : []), ...added] });
++          const clipboard = graphClipboardMenuItems({ keys: flowMenuKeysByActionId, selected: domains.nodes.length, labels: clipboardLabels, run: (verb) => void runClipboard(verb, domains.nodes) });
++          setContextMenu({ x: event.clientX, y: event.clientY, widgetId, ...menu, items: [...menu.items, ...clipboard, ...(tidy ? [tidy] : []), ...added] });
+           paintOverlays();
+         })();
+       }}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧰️graph-core/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧰️graph-core/🟦️.ts
+@@ -217,9 +217,9 @@
+   return { domainId: domain.id, channel: "pointer", targets: JSON.stringify(targets) };
+ }
+ 
+-export function publishNodeGraphSelection(dispatch: (action: string, args?: Record<string, unknown>) => unknown, domain: NodeGraphInteractionDomain | undefined, ids: NodeGraphInteractionIds): void {
++export function publishNodeGraphSelection(dispatch: (action: string, args?: Record<string, unknown>) => unknown, domain: NodeGraphInteractionDomain | undefined, ids: NodeGraphInteractionIds): unknown {
+   const args = nodeGraphSelectionActionArgs(domain, ids);
+-  if (args) dispatch(nodeGraphActions.select, args);
++  return args ? dispatch(nodeGraphActions.select, args) : undefined;
+ }
+ 
+ export function publishNodeGraphHover(

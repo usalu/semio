@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["nodes","edges","chars","maxTotalNodes"],"properties":{"nodes":{"const":32768},"edges":{"const":65536},"chars":{"const":400000},"maxTotalNodes":{"const":1000000}},"additionalProperties":false}

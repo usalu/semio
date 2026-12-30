@@ -1,0 +1,68 @@
+[
+  {
+    "operation": "open",
+    "fetches": 1,
+    "methods": [
+      "GET",
+      "HEAD",
+      "GET"
+    ],
+    "problem": "fails"
+  },
+  {
+    "operation": "match",
+    "fetches": 1,
+    "methods": [
+      "GET",
+      "HEAD",
+      "GET"
+    ],
+    "problem": "fails"
+  },
+  {
+    "operation": "put",
+    "fetches": 1,
+    "methods": [
+      "GET"
+    ],
+    "problem": "fails"
+  },
+  {
+    "operation": "open",
+    "fetches": 1,
+    "methods": [
+      "GET",
+      "HEAD",
+      "GET"
+    ],
+    "problem": "stalls"
+  },
+  {
+    "operation": "match",
+    "fetches": 1,
+    "methods": [
+      "GET",
+      "HEAD",
+      "GET"
+    ],
+    "problem": "stalls"
+  },
+  {
+    "operation": "put",
+    "fetches": 1,
+    "methods": [
+      "GET"
+    ],
+    "problem": "stalls"
+  },
+  {
+    "operation": "put",
+    "problem": "evicts",
+    "fetches": 1,
+    "methods": [
+      "GET",
+      "HEAD",
+      "GET"
+    ]
+  }
+]

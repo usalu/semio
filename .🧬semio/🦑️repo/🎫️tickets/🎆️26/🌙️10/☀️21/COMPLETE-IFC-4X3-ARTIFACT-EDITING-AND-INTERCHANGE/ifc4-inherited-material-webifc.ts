@@ -1,0 +1,7 @@
+/** 🛁 Independent WebIFC witness for the authentic inherited material chain. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {createRequire} from "node:module";
+import {resolve} from "node:path";
+const pkg=resolve(import.meta.dirname,"🗑️generated/web-ifc-proof"),path=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/🧊️boolean/🧪️tests/official-bath.ifc"),bytes=new Uint8Array(await Bun.file(path).arrayBuffer()),web=createRequire(resolve(pkg,"package.json"))(resolve(pkg,"web-ifc-api-node.js")),api=new web.IfcAPI();
+assert.equal((await Bun.file(resolve(pkg,"package.json")).json()).version,"0.0.81");await api.Init();const model=api.OpenModel(bytes);try{const occurrence=api.GetLine(model,225),typeLink=api.GetLine(model,215),type=api.GetLine(model,214),materialLink=api.GetLine(model,213),material=api.GetLine(model,212);assert.ok(occurrence);assert.ok(type);assert.deepEqual(typeLink.RelatedObjects.map((x:any)=>x.value),[225]);assert.equal(typeLink.RelatingType.value,214);assert.deepEqual(materialLink.RelatedObjects.map((x:any)=>x.value),[214]);assert.equal(materialLink.RelatingMaterial.value,212);assert.equal(material.Name.value,"Ceramic");console.log(JSON.stringify({version:"0.0.81",occurrence:225,typeLink:215,type:214,materialLink:213,material:212,name:material.Name.value,sha256:createHash("sha256").update(bytes).digest("hex")}))}finally{api.CloseModel(model);api.Dispose()}

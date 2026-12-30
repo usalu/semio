@@ -1,0 +1,13 @@
+# Retained WebKit axe triage
+
+Read-only inspection of `🗑️generated/wfc-axe/webkit.json` (SHA-256 `970d01cde6b90b580ac8d75f17686ba7cb63e6fb1706fe79587bc1f8bb391ba9`) and `🗑️generated/staged-pages-c8a4-webkit-axe.log` (run `20261228T020912069Z-536-bs6cnh`). The report has `browser`, `scope`, and route rows but no embedded publication digest; the log's staged c8a4 association is historical and does not prove a current candidate.
+
+Each English desktop editor row reported `aria-prohibited-attr` on `.text-emphasized` and a preview window `data-slot=drag-handle`; `aria-required-children` on two `data-slot=mode-dock-tabs`; and `label-content-name-mismatch` on the editor/viewer role button IDs. English and German home have no violations, but English contrast was incomplete. German editor rows failed before axe when the browser or context closed.
+
+The historical `.text-emphasized` selector alone contains no node markup, role or attributes and is not unique. One plausible current projection is the active dock-tab grip: `🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/⚓️dock/🟦️.tsx:194` sets `emphasized={tabWindowActive}` on `DragHandle`; `🧱️DragHandle/🟦️.tsx:44-49` uses `ChromeControlHint` on a span with the emphasized class and explicit `role="img"`; `💡️ChromeControlHint/🟦️.tsx:79-82` supplies an accessible label by cloning that span. The explicit current role permits naming, but the retained selector does not establish that the historical node was that grip.
+
+The hint component generically clones any child with `aria-label`. The existing test fixture `💡️ChromeControlHint/🧪️tests/🧩️component/🟦️.tsx:59` wraps a bare span without an explicit name-permitting role, a static counterexample to universal safety of that generic API. A bounded scan of direct production hint calls under UI elements and the renderer found no direct bare-span wrapper (`20261228T203807090Z-72904-nmkmsi`, `20261228T203813172Z-73037-iwf2pg`). It does not prove all transitive custom-component projections safe, or that WFC currently hits this fixture.
+
+Current Canvas dock source emits a distinct `role="tablist"` with `aria-owns`; the `🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx` role switch uses the same resolved app label for desktop visible text, with an explicit label only on mobile. These are source observations identifying likely owners, not proof the next packed candidate passes.
+
+Incomplete-check rows contain IDs and counts but no targets: English editor rows list `aria-valid-attr-value`, `bypass`, `color-contrast`, and `label-content-name-mismatch`; WFC3D additionally lists `aria-prohibited-attr`. They cannot support a specific additional fix. No browser, build, source edit, or test was performed.

@@ -1,0 +1,7 @@
+# XLSX guest boundary lookahead
+
+The current WASI p2 default-feature scan `20261229T175118423Z-56884-vi7wli` reports nine XLSX base crates beyond the default source boundary. The lockfile intersection `20261229T175313459Z-69263-k14ksa` alone does not prove production selection: its displayed chain through `semio-hub-stdio` crosses that crate’s dev-dependencies.
+
+There is a separate real normal dependency chain for the selected `stdio-office` release: `semio-hub-stdio-office-component` depends on `semio-hub-stdio-office`, whose ordinary nonoptional dependencies include XLSX base, model and mutations. Base has ordinary dependencies on commands, reference-work and calculation. Their current default-feature WASI measurements include base 56 files, 697889 bytes, 10846 lines; model 22 files, 267715 bytes, 4667 lines; and mutations 40 files, 418791 bytes, 6081 lines, against defaults 32, 262144 and 4000. This is strong source-based risk for the office guest, but is not an observed Cargo admission verdict for its selected features and a coherent final cut. Generated references were deferred.
+
+Both prior guest runs stopped before XLSX: the 14:50 producer failed at glTF around unit 1028; the 17:00 producer failed at typed operations unit 819. Neither reports an XLSX admission outcome. The first established actual blocker remains `semio-plugin-instance-typed-ops`; ordering and final source/feature selection for later units are not proven. No production edit or build was made.

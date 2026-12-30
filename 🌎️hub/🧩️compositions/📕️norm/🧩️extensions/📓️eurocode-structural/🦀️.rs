@@ -45,8 +45,7 @@ apps_from_instance! {
 }
 //#endregion 🗃️Apps
 
-/// 🔌️ Builds the Norm Eurocode Structural plugin: one artifact declaration, editor/viewer pair and activation per family,
-/// split from `norm` so each component stays below the wasm function-count limit.
+/// 🔌️ Builds the Norm Eurocode Structural plugin: one artifact declaration, editor/viewer pair and activation per family.
 pub fn plugin() -> Result<Plugin<NormEurocodeStructuralApps>, PluginAssemblyError> {
     let en1992 = semio_s_artifact_norm_en1992::declaration(semio_s_artifact_norm_en1992::definition().map_err(PluginAssemblyError::definition)?).map_err(PluginAssemblyError::definition)?;
     let en1993 = semio_s_artifact_norm_en1993::declaration(semio_s_artifact_norm_en1993::definition().map_err(PluginAssemblyError::definition)?).map_err(PluginAssemblyError::definition)?;
@@ -54,6 +53,7 @@ pub fn plugin() -> Result<Plugin<NormEurocodeStructuralApps>, PluginAssemblyErro
     PluginBuilder::<_, NormEurocodeStructuralApps>::new("norm-eurocode-structural")
         .label(semio_plugin::LocalizedLabel::native("Norm Eurocode Structural", "Norm Eurocode Tragwerk"))
         .version("0.1.0")
+        .tags(["norm", "eurocodes"])
         .package_id("semio:norm-eurocode-structural")
         .shell_hooks(std::sync::Arc::new(semio_s_plugin_norm_app_surface::NormShellHooks))
         .artifact(en1992)
@@ -87,3 +87,15 @@ mod surface_tests;
 #[path = "🧪️tests/🎯️action-args/🦀️.rs"]
 mod action_args_tests;
 //#endregion 🧪️SurfaceTests
+
+#[cfg(test)]
+#[path = "../../🧪️tests/🧩️composition/🦀️.rs"]
+mod composition_tests;
+
+#[cfg(test)]
+mod descriptor_tests {
+    type Apps = super::NormEurocodeStructuralApps;
+    const ID: &str = "norm-eurocode-structural";
+    const POLICY: semio_plugin::MountedOwnerPolicyV1 = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    include!("../../🧪️tests/🛂️descriptor/🦀️.rs");
+}

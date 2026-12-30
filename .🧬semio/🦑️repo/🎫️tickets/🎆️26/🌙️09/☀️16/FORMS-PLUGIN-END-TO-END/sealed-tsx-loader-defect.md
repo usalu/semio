@@ -1,0 +1,5 @@
+# Sealed capture TSX loader defect
+
+Sealed dependencies and preflight promotion report `(capture): Parse error` on NodeGraph `🟦️.tsx` with `loader=ts`. The authorizer's literal import scanner at `⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts:19` uses `/\.[cm]?tsx?$/` to choose `ts`, so it classifies TSX as TS. Line 20 adds the exact source/loader diagnostic. Calling the actual `closureLiteralSitesV1` with a minimal TSX JSX expression reproduces the parse refusal and `loader=ts` (`20261227T050716127Z-81192-2o6u4q`).
+
+The capture bundler `🔏️authorizers/📦️snapshot/🟦️.ts:57` repeats the same selection for its transform, so scanner-only correction would leave a downstream TSX failure. The runtime interface already supports `js | jsx | ts | tsx` (`20261227T050740577Z-82278-9475rm`). An extension-based shared selector should distinguish TSX and JSX from TS/MTS/CTS and JS/MJS/CJS, retaining inline type-only site handling for TSX as well as TS. A focused regression should cover scanner and actual capture transform for JSX plus static and inline-type imports, and preserve non-JSX extension behavior. No code or promotion was changed.

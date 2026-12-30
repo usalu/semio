@@ -1,0 +1,7 @@
+# Linked-part keyboard transforms
+
+Keyboard nudge and quarter-turn now accept selected linked placed copies only when the exact captured child geometry compiles, every selected identity has a displayed placement, and the complete transformed group verifies. Rotation uses captured mesh bounds; results are emitted as one guarded placement batch. Both the displayed candidate and the authoritative committed layout with the replacements overlaid are checked, so a solver preview that omitted a committed copy cannot hide an existing collision. Missing geometry, missing selected rows, invalid or partial transforms, and any detected violation refuse the entire operation. Other linked keyboard operations remain blocked.
+
+The shared language-neutral fixture covers the nudge and quarter-turn geometry; independent SQLite checks pass. An unrun native regression covers accepted nudge and rotation, unavailable child capture, outside-target motion, partial selection and an omitted committed collision. Four changed Rust files passed parse-only checks; no native build or mounted UI run was started.
+
+The grouped mutation checks selected expected rows, not every unselected placement: a peer edit to another copy after validation and before mutation admission can still invalidate a geometric result. A parent head fence or admission-time geometry revalidation is required for strict concurrent global collision safety. The framework child-generation fence is separately coordinated.

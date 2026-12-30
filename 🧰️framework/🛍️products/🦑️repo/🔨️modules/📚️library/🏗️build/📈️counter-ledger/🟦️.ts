@@ -1,5 +1,5 @@
 import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
-import{appendFileSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
+import{appendFileSync,linkSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{mkdir as mkdirAsync,rename as renameAsync,rm as rmAsync,writeFile as writeFileAsync}from"node:fs/promises";
 import{basename,dirname,join}from"node:path";
 import{processPidExistsV1}from"../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -138,10 +138,55 @@ export function countEventBatchedV1(directory:string|undefined,event:string,now:
  if(batchTimer===undefined){batchTimer=setTimeout(flushEventCountsV1,flushMilliseconds);batchTimer.unref?.();}
 }
 
-/** 📖️ The counts of the `events` of `directory` (the size of each file; 0 when the file is missing) and the time of the first count in milliseconds, `undefined` before it. */
+type FoldV1=Readonly<{names:readonly string[];generation:number;count:number;merged:Readonly<Record<string,number>>;parts:readonly string[]}>;
+const sizeOf=(path:string):number|undefined=>{try{return statSync(path).size;}catch{return undefined;}};
+const foldNames=(folder:string):readonly string[]=>{try{return readdirSync(folder).filter(name=>/^(?:base-\d+\.json|part-\d+-\d+)$/u.test(name)).sort();}catch{return[];}};
+const readFold=(folder:string,names:readonly string[]=foldNames(folder)):FoldV1|undefined=>{
+ const generation=Math.max(0,...names.filter(name=>name.startsWith("base-")).map(name=>Number(name.slice(5,-5)))),parts=names.filter(name=>name.startsWith("part-"));
+ if(generation===0)return{names,generation,count:0,merged:{},parts};
+ try{const base=JSON.parse(readFileSync(join(folder,`base-${generation}.json`),"utf8")) as unknown;return isRecord(base)&&base.version===1&&isCount(base.count)&&isRecord(base.merged)?{names,generation,count:base.count,merged:base.merged as Record<string,number>,parts}:undefined;}catch{return undefined;}
+};
+
+/** 🧮️ The count of one event: its file, the highest base and what every part holds beyond its merged size, read again while a fold changes the names in between. */
+const eventCount=(directory:string,event:string):number=>{
+ const folder=join(directory,P.foldDirectory,event);let total=0;
+ for(let attempt=0;attempt<8;attempt++){
+  const fold=readFold(folder);if(fold===undefined)continue;
+  total=fold.count+(sizeOf(join(directory,event))??0)+fold.parts.reduce((sum,name)=>{const size=sizeOf(join(folder,name));return sum+(size===undefined?0:size-(fold.merged[name]??0));},0);
+  if(foldNames(folder).join()===fold.names.join())return total;
+ }
+ return total;
+};
+
+/** 🗜️ Folds the files of `events` that have grown to `foldMinimumBytes` into a number, one step per call: rename the file to a part, merge the parts that have rested `foldSettledMilliseconds` into the next base (created exclusively, so of two folding processes one wins), remove a part that a base has counted in full. No event is lost while other processes append: an append that still reaches a part is what the part holds beyond its merged size. Never throws.
+ * @see ./🧬️schema/🔣️.json */
+export function foldEventCountsV1(directory:string,events:readonly string[],now:()=>number=Date.now,policy:Readonly<{foldMinimumBytes:number;foldSettledMilliseconds:number}>=P):void{
+ for(const event of events)try{
+  const live=join(directory,event),folder=join(directory,P.foldDirectory,event),fold=readFold(folder);if(fold===undefined||!NAME.test(event))continue;
+  if(fold.parts.length===0&&(sizeOf(live)??0)>=policy.foldMinimumBytes){mkdirSync(folder,{recursive:true});renameSync(live,join(folder,`part-${now()}-${process.pid}`));continue;}
+  const rested=fold.parts.filter(name=>fold.merged[name]!==undefined||now()-Number(name.split("-")[1])>=policy.foldSettledMilliseconds).map(name=>({name,size:sizeOf(join(folder,name))??0,merged:fold.merged[name]??0}));
+  if(rested.some(part=>part.size>part.merged)){
+   const base=join(folder,`base-${fold.generation+1}.json`),temporary=`${base}.${process.pid}.tmp`,sizes=Object.fromEntries(rested.map(part=>[part.name,Math.max(part.size,part.merged)]));
+   try{writeFileSync(temporary,JSON.stringify({version:1,count:fold.count+rested.reduce((sum,part)=>sum+Math.max(0,part.size-part.merged),0),merged:sizes}));linkSync(temporary,base);}finally{rmSync(temporary,{force:true});}
+   continue;
+  }
+  for(const part of rested)rmSync(join(folder,part.name),{force:true});
+  for(const name of fold.names)if(name.startsWith("base-")&&name!==`base-${fold.generation}.json`)rmSync(join(folder,name),{force:true});
+ }catch{}
+}
+
+const foldedAt=new Map<string,number>();
+
+/** ⏲️ Folds like `foldEventCountsV1`, at most every `foldIntervalMilliseconds` per directory: whoever reads the counts of a directory again and again calls it before it reads, so one byte per event never fills the disk. */
+export function foldEventCountsWhenDueV1(directory:string,events:readonly string[],now:()=>number=Date.now):void{
+ if(now()-(foldedAt.get(directory)??-Infinity)<P.foldIntervalMilliseconds)return;
+ foldedAt.set(directory,now());foldEventCountsV1(directory,events,now);
+}
+
+/** 📖️ The counts of the `events` of `directory` (the size of each file and what was folded of it; 0 when there is none) and the time of the first count in milliseconds, `undefined` before it. */
 export function readEventCountsV1(directory:string,events:readonly string[]):Readonly<{counts:Readonly<Record<string,number>>;sinceMs?:number}>{
  const counts:Record<string,number>={};
- for(const event of events){let size=0;try{size=statSync(join(directory,event)).size;}catch{}counts[event]=size;}
+ for(const event of events)counts[event]=eventCount(directory,event);
  let sinceMs:number|undefined;try{const value=Number(readFileSync(join(directory,P.sinceFile),"utf8"));if(isCount(value))sinceMs=value;}catch{}
  return Object.freeze({counts,...sinceMs===undefined?{}:{sinceMs}});
 }

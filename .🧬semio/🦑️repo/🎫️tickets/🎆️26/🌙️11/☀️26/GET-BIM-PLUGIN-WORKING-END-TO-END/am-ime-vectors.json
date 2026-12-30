@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "composing": true,
+      "key": "ArrowUp",
+      "result": false,
+      "prevented": 0,
+      "commits": 0
+    },
+    {
+      "composing": false,
+      "key": "ArrowUp",
+      "result": true,
+      "prevented": 1,
+      "commits": 1
+    },
+    {
+      "composing": true,
+      "key": "PageDown",
+      "result": false,
+      "prevented": 0,
+      "commits": 0
+    },
+    {
+      "composing": false,
+      "key": "x",
+      "result": false,
+      "prevented": 0,
+      "commits": 0
+    }
+  ]
+}

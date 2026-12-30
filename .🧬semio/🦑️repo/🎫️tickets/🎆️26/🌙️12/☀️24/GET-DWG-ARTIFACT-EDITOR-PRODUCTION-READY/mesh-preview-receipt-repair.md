@@ -1,0 +1,9 @@
+# Mesh preview receipt repair
+
+The referenced staging module was absent locally, on g1-m08, g1-m18, g1-m21, g1-m16 and g1-server; the local lost and replica conflict searches found no retained source. The staging parent gained the handoff-state export during the investigation. The exact missing file was claimed before adding a new implementation; no parent or consumer was edited.
+
+The implementation uses bounded, exact gesture and base identity, atomic consecutive page acknowledgment, a sealed final page, explicit invalidation and wakeup, plus shared-allocation admission and retirement shaped after the adjacent raster upload receipt. Dropping an incomplete presenter invalidates its observer; dropping a sealed presenter preserves the sealed result. The handoff state names the same observed status. The receipt records presentation acknowledgments; it does not independently establish a mesh lease or artifact freshness. The caller must enforce those checks.
+
+The existing neutral JSON fixture specifies page order and invalid page behavior. A small isolated Rust harness imports the actual module and passed two behavioral tests, including pending and sealed drop behavior, in run 20261227T074640444Z-67000-ncmcne. Its framework allocation types are mocks, so it is not evidence that the full crate or its real allocation effects compile. Tree-sitter syntax passed in 20261227T074525028Z-63917-cdghb2. The probe input files remain in this ticket and its generated binary was removed. Full integration and actual mesh lease/freshness verification remain with the release preflight.
+
+The fixture was independently validated with Zod in 20261227T075523645Z-91595-lnahtk. The probe was updated to consume that fixture, but its rerun waited for host recovery and was cancelled to protect the release build (20261227T075421643Z-87987-egefyk). The earlier probe passed with the same authored values embedded in its test.

@@ -1,0 +1,72 @@
+{
+  "cases": [
+    {
+      "name": "cancel after first copy",
+      "sourceIds": [
+        "a",
+        "b"
+      ],
+      "admitted": 1,
+      "cancel": true,
+      "transferred": [],
+      "retired": [
+        "a"
+      ]
+    },
+    {
+      "name": "transfer complete set",
+      "sourceIds": [
+        "a",
+        "b",
+        "c"
+      ],
+      "admitted": 3,
+      "cancel": false,
+      "transferred": [
+        "a",
+        "b",
+        "c"
+      ],
+      "retired": []
+    },
+    {
+      "name": "empty complete set",
+      "sourceIds": [],
+      "admitted": 0,
+      "cancel": false,
+      "transferred": [],
+      "retired": []
+    },
+    {
+      "name": "repeated selection order",
+      "sourceIds": [
+        "c",
+        "a",
+        "c"
+      ],
+      "admitted": 3,
+      "cancel": false,
+      "transferred": [
+        "c",
+        "a",
+        "c"
+      ],
+      "retired": []
+    },
+    {
+      "name": "cancel repeated selection",
+      "sourceIds": [
+        "c",
+        "a",
+        "c"
+      ],
+      "admitted": 2,
+      "cancel": true,
+      "transferred": [],
+      "retired": [
+        "c",
+        "a"
+      ]
+    }
+  ]
+}

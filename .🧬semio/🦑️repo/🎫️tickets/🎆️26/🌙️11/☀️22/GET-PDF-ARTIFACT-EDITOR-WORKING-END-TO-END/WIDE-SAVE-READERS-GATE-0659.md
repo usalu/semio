@@ -1,0 +1,5 @@
+# Two-reader verification for 200-page Save acceptance
+
+The wide Save gate now requires pypdf and PyMuPDF to inspect both actual downloads, before and after the document is reopened from browser persistence. Both readers must find the expected original line on every page and the expected presence or absence of that page's number. They read the same in-memory export bytes. The browser receipt records bytes, SHA-256, page count, mode and elapsed Save time for each download. Evidence rejection is checked both in the runner and in the sealed release reconciliation.
+
+The old gate accepted all seven negative receipt variants. The updated acceptance suite passed all 49 Node tests, and an independent SQLite query agreed on all nine wide Save vectors. The strengthened reader independently accepted all four retained Rel5 browser outputs with 200 original pages each. It rejected each of those same files in the opposite mode. Bun transpiled the two affected TypeScript entry points. The preview still serves the milestone build. The current-candidate browser run is pending.

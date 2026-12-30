@@ -5,7 +5,7 @@
 use super::scene::projection_kit::{along, base_id, entity_ref, loc, mul, v3, Placement};
 use super::actions::{affected, factor_symbol, lift, present_groups, rows, selector_anchor, GROUP_LANE};
 use super::analyses;
-use super::kit::{member_depth, raw_value, COMBINATION_ENTITY};
+use super::kit::{german, member_depth, raw_value, COMBINATION_ENTITY};
 use super::layout::Layout;
 use super::members::exaggeration;
 use super::model::{self, En1990Snapshot};
@@ -118,7 +118,7 @@ fn member_handles(d: &En1990Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
     let (Some(member), Some(pose)) = (d.members.iter().find(|m| m.id == id), layout.member(id)) else { return Vec::new() };
     let entity = entity_ref(EntityKind::Member, id, "members");
     let f = &pose.frame;
-    let net = member.deflection_w1 + member.deflection_w2 + member.deflection_w3 - member.precamber;
+    let net = super::inferences::net_deflection(member);
     let scale = exaggeration(member.span, net.abs());
     let soffit = along(&along(&f.origin, &f.x, member.span / 2.0), &f.z, -member_depth(member.span) / 2.0);
     vec![
@@ -141,7 +141,7 @@ fn member_handles(d: &En1990Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
             grip: GripStyle::Diamond,
             writes: vec![binding(format!("members[id={id}].precamber"), Affine { base: 0.0, k: 1.0 / scale }, "m", Some(Quantise::Round { step: 0.001 }))],
             snap: grid(0.01),
-            limits: (0.0, member.span / 50.0 * scale),
+            limits: (0.0, member.span.max(0.0) / 50.0 * scale),
             name: loc(&format!("Pre-camber w_c of {}", member.label_en), &format!("Überhöhung w_c von {}", member.label_de)),
         })),
     ]
@@ -152,22 +152,26 @@ fn member_handles(d: &En1990Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
     .collect()
 }
 
-/// 📏️ The design resistances R_d of the limit states and the serviceability criteria C_d of a member as diamond grips above its axis; the grip height is the force over a decade scale of its own value, spread along the span.
+/// 📏️ The design resistances R_d of the limit states and the serviceability criteria C_d of a member as diamond grips above its axis; the grip height is the force over a decade scale of its own value, spread along the span; a resistance of the accidental or seismic situation sits between them and appears once it is entered.
 fn resistance_handles(member: &model::Member, entity: &EntityRef, f: &Frame) -> Vec<Handle> {
-    let rows: [(&str, f64, &str, &str); 8] = [
-        ("rdStr", member.rd_str, "Design resistance R_d (STR)", "Bemessungswiderstand R_d (STR)"),
-        ("rdGeo", member.rd_geo, "Design resistance R_d (GEO)", "Bemessungswiderstand R_d (GEO)"),
-        ("rdEquStab", member.rd_equ_stab, "Stabilising effect (EQU)", "Stabilisierende Wirkung (EQU)"),
-        ("rdEquDestab", member.rd_equ_destab, "Destabilising effect (EQU)", "Destabilisierende Wirkung (EQU)"),
-        ("rdFat", member.rd_fat, "Fatigue resistance (FAT)", "Ermüdungswiderstand (FAT)"),
-        ("slsLimitChar", member.sls_limit_char, "SLS criterion C_d, characteristic", "GZG-Kriterium C_d, charakteristisch"),
-        ("slsLimitFreq", member.sls_limit_freq, "SLS criterion C_d, frequent", "GZG-Kriterium C_d, häufig"),
-        ("slsLimitQp", member.sls_limit_qp, "SLS criterion C_d, quasi-permanent", "GZG-Kriterium C_d, quasi-ständig"),
+    let rows: [(f64, &str, f64, &str, &str); 12] = [
+        (1.0, "rdStr", member.rd_str, "Design resistance R_d (STR)", "Bemessungswiderstand R_d (STR)"),
+        (2.0, "rdGeo", member.rd_geo, "Design resistance R_d (GEO)", "Bemessungswiderstand R_d (GEO)"),
+        (3.0, "rdEquStab", member.rd_equ_stab, "Stabilising effect (EQU)", "Stabilisierende Wirkung (EQU)"),
+        (4.0, "rdEquDestab", member.rd_equ_destab, "Destabilising effect (EQU)", "Destabilisierende Wirkung (EQU)"),
+        (5.0, "rdFat", member.rd_fat, "Fatigue resistance (FAT)", "Ermüdungswiderstand (FAT)"),
+        (6.0, "slsLimitChar", member.sls_limit_char, "SLS criterion C_d, characteristic", "GZG-Kriterium C_d, charakteristisch"),
+        (7.0, "slsLimitFreq", member.sls_limit_freq, "SLS criterion C_d, frequent", "GZG-Kriterium C_d, häufig"),
+        (8.0, "slsLimitQp", member.sls_limit_qp, "SLS criterion C_d, quasi-permanent", "GZG-Kriterium C_d, quasi-ständig"),
+        (1.5, "rdStrAccidental", member.rd_str_accidental, "Design resistance R_d (STR), accidental", "Bemessungswiderstand R_d (STR), außergewöhnlich"),
+        (2.5, "rdGeoAccidental", member.rd_geo_accidental, "Design resistance R_d (GEO), accidental", "Bemessungswiderstand R_d (GEO), außergewöhnlich"),
+        (3.5, "rdStrSeismic", member.rd_str_seismic, "Design resistance R_d (STR), seismic", "Bemessungswiderstand R_d (STR), Erdbeben"),
+        (4.5, "rdGeoSeismic", member.rd_geo_seismic, "Design resistance R_d (GEO), seismic", "Bemessungswiderstand R_d (GEO), Erdbeben"),
     ];
     let depth = member_depth(member.span);
-    rows.into_iter().enumerate().filter(|(_, (_, value, ..))| *value > 0.0).map(|(slot, (field, value, en, de))| {
+    rows.into_iter().filter(|(_, _, value, ..)| *value > 0.0).map(|(slot, field, value, en, de)| {
         let per_metre = analyses::decade_scale(value.abs());
-        let at = along(&along(&f.origin, &f.x, member.span * (slot as f64 + 1.0) / 9.0), &f.z, depth / 2.0 + 0.5);
+        let at = along(&along(&f.origin, &f.x, member.span * slot / 9.0), &f.z, depth / 2.0 + 0.5);
         from_origin(&at, bare(Spec {
             entity,
             tag: field,
@@ -184,7 +188,7 @@ fn resistance_handles(member: &model::Member, entity: &EntityRef, f: &Frame) -> 
 
 /// 📏️ The grips of the deflection components w_1, w_2, w_3 of Fig. A1.1 at the cumulative tips of the dimension stack; the exaggeration is the one of the stack.
 fn deflection_handles(member: &model::Member, entity: &EntityRef, up: &Vec3, soffit: &Vec3, scale: f64) -> Vec<Handle> {
-    let limit = member.span / 10.0;
+    let limit = member.span.max(0.0) / 10.0;
     let mut cumulative = 0.0;
     [("w1", "deflectionW1", member.deflection_w1, "Permanent deflection w_1", "Ständige Durchbiegung w_1"), ("w2", "deflectionW2", member.deflection_w2, "Long-term deflection w_2", "Langzeitdurchbiegung w_2"), ("w3", "deflectionW3", member.deflection_w3, "Variable deflection w_3", "Durchbiegung w_3 aus veränderlicher Einwirkung")]
         .into_iter()
@@ -253,16 +257,16 @@ fn seismic_handles(d: &En1990Snapshot, layout: &Layout, id: &str) -> Vec<Handle>
     let f = &pose.frame;
     let anchor = along(&along(&f.origin, &f.x, member.span / 2.0), &f.z, member_depth(member.span) / 2.0 + lift(index));
     let options: Vec<(String, &str, &str)> = IMPORTANCE_TOKENS.iter().map(|(token, en, de)| ((*token).to_string(), *en, *de)).collect();
-    vec![choice_handle(&entity_ref(EntityKind::Load, id, row.collection), "importance", along(&anchor, &f.y, -OVERRIDE_REACH), format!("seismics[id={id}].importanceClass"), &options, loc(&format!("Importance class of {} (A_Ed = {:.1} kN)", row.name.en, seismic.a_ed() / 1e3), &format!("Bedeutungskategorie von {} (A_Ed = {:.1} kN)", row.name.de, seismic.a_ed() / 1e3)))]
+    vec![choice_handle(&entity_ref(EntityKind::Load, id, row.collection), "importance", along(&anchor, &f.y, -OVERRIDE_REACH), format!("seismics[id={id}].importanceClass"), &options, loc(&format!("Importance class of {} (A_Ed = {:.1} kN)", row.name.en, seismic.a_ed() / 1e3), &format!("Bedeutungskategorie von {} (A_Ed = {} kN)", row.name.de, german(format_args!("{:.1}", seismic.a_ed() / 1e3)))))]
 }
 
 /// 🧪️ The mean and the standard deviation grips of a test series on its design-value bar; the name carries the live design value X_d with the 5 % fractile factor k_n of Annex D.
 fn test_series_handles(d: &En1990Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
     let (Some(series), Some(bar)) = (d.test_series.iter().find(|s| s.id == id), analyses::bars(d, layout).into_iter().find(|b| b.owner == id && b.collection == "testSeries" && b.suffix.is_none())) else { return Vec::new() };
-    let design = super::checks::test_design_value(series.distribution.as_str(), series.sample_size, series.mean, series.std_dev, series.variation_known, series.conversion_factor).unwrap_or(0.0);
+    let design = super::checks::test_design_value(d.annex, series.distribution.as_str(), series.sample_size, series.mean, series.std_dev, series.variation_known, series.conversion_factor).unwrap_or(0.0);
     let entity = entity_ref(EntityKind::Plate, id, "testSeries");
-    let live = |en: &str, de: &str, symbol: &str| loc(&format!("{en} of {id} (X_d = {design:.3}, {symbol})"), &format!("{de} von {id} (X_d = {design:.3}, {symbol})"));
-    let fractile = format!("k_n = {}", super::checks::k_n(f64::from(series.sample_size), series.variation_known > 0.0).map_or_else(|| "-".to_string(), |k| format!("{k:.2}")));
+    let live = |en: &str, de: &str, symbol: &str| loc(&format!("{en} of {id} (X_d = {design:.3}, {symbol})"), &format!("{de} von {id} (X_d = {}, {})", german(format_args!("{design:.3}")), german(format_args!("{symbol}"))));
+    let fractile = format!("k_n = {}", super::checks::k_n(d.annex, f64::from(series.sample_size), series.variation_known > 0.0).map_or_else(|| "-".to_string(), |k| format!("{k:.2}")));
     [("mean", "mean", series.mean, "Sample mean", "Stichprobenmittel", (0.0, 12.0), true), ("sd", "stdDev", series.mean + series.std_dev, "Sample standard deviation", "Stichprobenstandardabweichung", (0.0, 12.0), false)]
         .into_iter()
         .map(|(tag, field, height, en, de, limits, is_mean)| {
@@ -317,7 +321,7 @@ fn override_tag(row_id: &str) -> String {
 
 fn combination_handles(d: &En1990Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
     let (true, Some(anchor)) = (id == COMBINATION_ENTITY, selector_anchor(d, layout)) else { return Vec::new() };
-    let count = super::combinations::columns(d).len();
+    let count = super::combinations::generated(d).columns.len();
     let entity = entity_ref(EntityKind::Group, COMBINATION_ENTITY, "combinations");
     let groups = present_groups(d).len();
     let select = handle(Spec {

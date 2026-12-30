@@ -29,11 +29,11 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for InsertSelfWeightElement 
 
 impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for InsertSelfWeightElement where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::remove_self_weight_element::RemoveSelfWeightElement> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::insert_self_weight_element::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::insert_self_weight_element::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

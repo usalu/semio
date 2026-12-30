@@ -44,18 +44,38 @@ try {
   assert.notEqual(await row.getAttribute("aria-selected"), "true");
 
   const bounds = await panVisibleCanvas(page, canvas, fixture.camera.x * fixture.camera.zoom / 4, fixture.camera.y * fixture.camera.zoom / 4, 4);
-  const camera = await readCanvasTransform(page, "window:block5d-board");
   const planX = fixture.grip.radius2d * Math.cos(fixture.grip.angle);
   const planY = fixture.grip.radius2d * Math.sin(fixture.grip.angle);
+  const before = await readCanvasTransform(page, "window:block5d-board");
+  assert.ok(before);
+  const destination = await canvas.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    for (const x of [0.75, 0.65, 0.55, 0.45, 0.35, 0.25]) for (const y of [0.5, 0.35, 0.65, 0.25, 0.75]) {
+      const point = { x: r.left + r.width * x, y: r.top + r.height * y };
+      if (document.elementFromPoint(point.x, point.y) === el) return point;
+    }
+    return null;
+  });
+  assert.ok(destination);
+  const projectedX = bounds.x + bounds.width / 2 + (planX - before.x) * before.zoom;
+  const projectedY = bounds.y + bounds.height / 2 + (planY - before.y) * before.zoom;
+  await panVisibleCanvas(page, canvas, (destination.x - projectedX) / 4, (destination.y - projectedY) / 4, 4);
+  const camera = await readCanvasTransform(page, "window:block5d-board");
+  assert.ok(camera);
+  const beforeClick = await world.getAttribute("data-guest-selection-json");
+  const clickX = bounds.x + bounds.width / 2 + (planX - camera.x) * camera.zoom;
+  const clickY = bounds.y + bounds.height / 2 + (planY - camera.y) * camera.zoom;
+  const hit = await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y); return { tag: el?.tagName, surface: el?.closest('[data-surface-id]')?.getAttribute('data-surface-id') }; }, { x: clickX, y: clickY });
+  assert.equal(hit.surface, "window:block5d-board", JSON.stringify({ clickX, clickY, hit }));
   await page.mouse.click(
-    bounds.x + bounds.width / 2 + planX * fixture.camera.zoom,
-    bounds.y + bounds.height / 2 + planY * fixture.camera.zoom,
+    clickX,
+    clickY,
   );
   try {
     await row.and(page.locator('[aria-selected="true"]')).waitFor({ timeout: 10_000 });
   } catch (error) {
     const currentCamera = await readCanvasTransform(page, "window:block5d-board");
-    console.error(JSON.stringify({ bounds, camera, currentCamera, planX, planY }));
+    console.error(JSON.stringify({ bounds, camera, currentCamera, planX, planY, clickX, clickY, hit, beforeClick, guest: await world.getAttribute('data-guest-selection-json'), painted: await world.getAttribute('data-selection-json'), selected: await page.locator('[aria-selected="true"]').evaluateAll(els => els.map(el => ({key: el.getAttribute('data-ui-node-key'), text: el.textContent}))) }));
     throw error;
   }
   try {

@@ -1,0 +1,27 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts
+@@ -181,7 +181,8 @@
+ }
+ 
+ /** 🧲️ Joins recovered physical retirement and original reader closure before discharging its actual parent charge. */
+-export function retireNativePlatformFundedChildStorageV1(parent:NativeImageStorageV1,reservation:NativeStorageReservationV1,reservationControl:ResourceLeaseControl,control:ResourceLeaseControl,invocation:import("../../../../🧭️routing/📥️invocation/🟦️.ts").ScriptInvocation):Promise<void>{
++export function retireNativePlatformFundedChildStorageV1(parent:NativeImageStorageV1,reservation:NativeStorageReservationV1,reservationControl:ResourceLeaseControl,control:ResourceLeaseControl,invocation:import("../../../../🧭️routing/📥️invocation/🟦️.ts").ScriptInvocation,mode:"ordinary"|"recoverable"="ordinary"):Promise<void>{
++ if(mode!=="ordinary"&&mode!=="recoverable")throw Error("Declared funded retirement mode required: "+String(mode));
+  requireNativePlatformImageV1(parent,control);requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlInvocationV1(reservationControl,invocation);requireIssuedResourceControlRefinementV1(reservationControl,control);
+  const policy=readNativeStorageReservationPolicyV1(reservation,reservationControl),child=reservation.allocation.child,phase=reservation.allocation.phase;
+  if(!child||phase!=="committed"&&!(phase==="retiring"&&!existsSync(child.directory))||reservation.allocation.kind!=="compiler-state"||reservation.backing.root!==parent.root||policy.root!==parent.root)throw nativeRecoveredChildRetirementFailureV1({allocationId:reservation.allocation.id,phase,kind:reservation.allocation.kind,child:!!child,backingRoot:reservation.backing.root,policyRoot:policy.root,parentRoot:parent.root});
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/funded-retirement.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/funded-retirement.test.ts
+@@ -25,3 +25,12 @@
+  if(row.failure==="none")await run(parent,reservation,control,control,invocation);else await expect(run(parent,reservation,control,control,invocation)).rejects.toThrow();
+  expect(events).toEqual(JSON.parse(oracle.value));
+ });
++
++test("an unknown retirement mode is refused before anything is read, never dropped",()=>{
++ const source=ts.createSourceFile("platform.ts",readFileSync(new URL("./🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),owner=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="retireNativePlatformFundedChildStorageV1");
++ if(!owner)throw Error("Native funded platform owner required");
++ const js=ts.transpileModule(owner.getText(source).replace(/^export /u,"")+";return retireNativePlatformFundedChildStorageV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
++ let reads=0;const run=new Function("requireNativePlatformImageV1",js)(()=>{reads++;});
++ expect(()=>run({},{},{},{},{},"recoverabel")).toThrow("Declared funded retirement mode required: recoverabel");
++ expect(reads).toBe(0);
++});

@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { XMLValidator } from "fast-xml-parser";
 import { unzipSync } from "fflate";
 import { expect } from "vitest";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
@@ -223,6 +224,58 @@ describe("🧊️ the batch export of the 3D models", () => {
     expect(() => parseBatchArguments(["--language", "en", "--style", "realistic", "--view", "sepia"])).toThrow(/must be among[\s\S]*muss unter/);
     expect(parseBatchArguments(["--language", "en", "--style", "goofy", "--scale", "100,50", "--view", "thermal,light-solid"])).toMatchObject({ scales: [100, 50], views: ["thermal", "light-solid"] });
     expect(parseBatchArguments(["--language", "de", "--style", "realistic", "--asset", "a,b", "--force"])).toMatchObject({ language: "de", style: "realistic", assets: ["a", "b"], force: true });
+    const reference = ["--language", "en", "--style", "realistic", "--house-month"];
+    expect(parseBatchArguments([...reference, "12"])).toMatchObject({ houseMonth: 12 });
+    for (const month of ["0", "13", "1.5"]) expect(() => parseBatchArguments([...reference, month])).toThrow(/--house-month/);
+  });
+
+  it("writes each requested house season into the neutral model and its ZIP", async () => {
+    const { asset } = JSON.parse(readFileSync(new URL("../../🗂️catalog/🏠️houses/courtyard-pool-house/🔣️.json", import.meta.url), "utf8")) as { asset: Asset };
+    const catalog = catalogOf([{ ...asset, volumes: { "500": asset.volumes["500"] } } as Asset]);
+    const out = temporary();
+    const options = { out, catalog, producer: PRODUCER, style: "realistic", assets: [asset.id], clips: [asset.presentation.defaultClip], poses: [], views: [] } as const;
+    const run = async (houseMonth: number, clip = asset.presentation.defaultClip) => {
+      const result = await exportModels({ ...options, clips: [clip], houseMonth });
+      const model = result.manifest.files.find((file) => file.kind === "model" && file.item === clip);
+      const zip = result.manifest.files.find((file) => file.kind === "zip");
+      if (model === undefined || zip === undefined) throw Error("missing seasonal model or ZIP");
+      const bytes = readFileSync(join(out, model.file));
+      const archive = unzipSync(readFileSync(join(out, zip.file)));
+      expect(Object.values(archive).map((member) => sha(member))).toContain(sha(bytes));
+      expect(bytes.toString("utf8")).toContain("garden-tree");
+      expect(bytes.toString("utf8")).toContain("pv-roof-");
+      expect(result.manifest.settings.houseMonth).toBe(houseMonth);
+      return { result, key: model.key, digest: model.sha256, file: model.file, members: Object.keys(archive) };
+    };
+    const winter = await run(1);
+    const resumed = await run(1);
+    expect(resumed.key).toBe(winter.key);
+    expect(resumed.result.summary.written).toBe(0);
+    const otherClip = asset.clips.find((clip) => clip.id !== asset.presentation.defaultClip)!;
+    const partialSummer = await run(7, otherClip.id);
+    expect(partialSummer.members).toHaveLength(1);
+    expect(sha(readFileSync(join(out, winter.file)))).toBe(winter.digest);
+    const summer = await run(7);
+    expect(summer.members).toHaveLength(2);
+    expect(summer.key).not.toBe(winter.key);
+    expect(summer.digest).not.toBe(winter.digest);
+    expect(summer.result.manifest.assets).toEqual(winter.result.manifest.assets);
+  });
+
+  it("writes distinct house site plans for the local winter and summer", async () => {
+    const out = temporary();
+    const flags = ["--language", "en", "--style", "realistic", "--asset", "courtyard-pool-house", "--pose", "self-weight", "--drawing", "site-plan", "--view", "light-solid", "--scale", "500", "--format", "svg", "--out", out, "--season-place", "site"];
+    const [winter] = await runExport(parseArguments([...flags, "--season-day", "15", "--season-snow", "10"]));
+    const [summer] = await runExport(parseArguments([...flags, "--season-day", "196"]));
+    expect(winter).toContain("site-d15-snow");
+    expect(summer).toContain("site-d196-clear");
+    const snowy = readFileSync(winter!, "utf8");
+    const sunny = readFileSync(summer!, "utf8");
+    expect(XMLValidator.validate(snowy)).toBe(true);
+    expect(XMLValidator.validate(sunny)).toBe(true);
+    expect(snowy).toContain("View");
+    expect(sunny).toContain("View");
+    expect(snowy).not.toBe(sunny);
   });
 
   it("stops the emit loops of the export command when the signal aborts", async () => {
@@ -252,6 +305,8 @@ export default defineTestAdapter({
     "unauthored-listed": scenario(/^lists an asset without an authored scale/u),
     "cancellation": scenario(/^cancels between and inside files/u),
     "command-line": scenario(/^refuses a malformed command line/u),
+    "seasonal-site-plan": scenario(/^writes distinct house site plans/u),
+    "seasonal-houses": scenario(/^writes each requested house season/u),
     "emit-loops-cancel": scenario(/^stops the emit loops/u),
   },
 });

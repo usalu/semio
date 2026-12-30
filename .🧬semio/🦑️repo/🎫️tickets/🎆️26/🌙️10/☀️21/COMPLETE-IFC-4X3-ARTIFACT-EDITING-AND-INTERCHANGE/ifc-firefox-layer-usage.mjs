@@ -1,0 +1,10 @@
+/** 🏢 Verify an original IFC4 office beam's direct material in stock Firefox. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFile} from "node:fs/promises";
+import {resolve} from "node:path";
+import {captureExactIfc} from "./ifc-firefox-native-download.mjs";
+export async function checkLayerUsage(c){
+ const {context,command,evaluate,until,set,click}=c,path=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/🧊️boolean/🧪️tests/official-slab-openings.ifc"),source=await readFile(path);
+ await set("language","de");const {nodes}=await command("browsingContext.locateNodes",{context,locator:{type:"css",value:"#file"}});assert.equal(nodes.length,1);await command("input.setFiles",{context,element:{sharedId:nodes[0].sharedId},files:[path]});await until('!document.querySelector("#entity-search")?.disabled');await set("entity-search","303");await until('!!document.querySelector(\'#entity option[value="303"]\')');await set("entity","303");assert.equal(await evaluate('document.querySelector("#focus-selection").disabled'),false);await click("inspect-materials");await until('!!document.querySelector(\'#material-rows button[data-material-id="310"]\')');assert.ok((await evaluate('document.querySelector("#material-rows").textContent')).includes("200mm Concrete"));assert.ok((await evaluate('document.querySelector("#material-status").textContent')).includes("1 zugeordnetes Objekt · Schreibgeschützt"));assert.equal(await evaluate('document.querySelector("#material-open-type").hidden'),true);assert.equal(await evaluate('document.querySelector("#create-material-assignment").hidden'),true);await evaluate("document.querySelector(\"#material-rows button\").click()");await until("document.querySelector(\"#material-attributes\")?.textContent.includes(\"-200 mm\")");await captureExactIfc({...c,input:source});return{product:303,relation:311,material:310,associated:1,language:"de",readOnly:true,sha256:createHash("sha256").update(source).digest("hex")};
+}

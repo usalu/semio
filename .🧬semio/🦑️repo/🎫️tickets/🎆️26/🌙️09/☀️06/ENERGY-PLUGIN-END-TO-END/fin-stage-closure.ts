@@ -1,0 +1,13 @@
+import { readFileSync } from "node:fs";
+import { resolve, relative, dirname } from "node:path";
+import { readPatchStageV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🟦️.ts";
+import { readLandPolicyV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🟦️.ts";
+import { createRustSourceAnalysisV1, readRustSourceClosureV1, rustSourceCountsV1, rustEmbeddedCeilingV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🟦️.ts";
+import { effectiveCargoSourceBoundaryV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
+import policy from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json" with {type:"json"};
+const root=process.cwd(), stage=resolve(import.meta.dir, "🗑️generated", process.argv[2] ?? "fin"), result=readPatchStageV1(root,stage,readLandPolicyV1());
+const cfg=["test","debug_assertions","target_arch=aarch64","target_os=macos","target_family=unix","target_vendor=apple","unix","target_pointer_width=64","target_endian=little","panic=unwind",...["8","16","32","64","ptr"].map(x=>"target_has_atomic="+x)];
+const base="✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import", manifest=resolve(root,base+"/📦️packages/🦀️rust/Cargo.toml"), directory=dirname(manifest), entry=resolve(root,base+"/🦀️.rs"), doc=Bun.TOML.parse(readFileSync(manifest,"utf8")) as any;
+let last="";try{const inputs=await readRustSourceClosureV1([entry],root,cfg,async path=>{last=relative(root,path);const data=result.changeset.bytes.get(last);if(data)return Buffer.from(data);try{return readFileSync(path)}catch{return null;}},{manifestDirectory:directory,generated(){},compilerGenerated(){}},createRustSourceAnalysisV1(),false);
+const counts=rustSourceCountsV1(inputs), maximum=effectiveCargoSourceBoundaryV1(policy.storage.sourceBoundary as any,doc.package.metadata?.semio?.["rust-source-boundary"],{manifest:relative(root,manifest),packageName:doc.package.name,target:doc.package.name.replaceAll("-","_"),kind:"test"}); const exceeded=counts.bytes>maximum.maxSourceBytes||counts.files>maximum.maxSourceFiles||counts.lines>maximum.maxActiveLines||counts.embedded.bytes>rustEmbeddedCeilingV1.bytes||counts.embedded.files>rustEmbeddedCeilingV1.files; console.log(JSON.stringify({counts,maximum,embeddedMaximum:rustEmbeddedCeilingV1,exceeded},null,2));result.verify();if(exceeded)process.exitCode=1;
+}catch(e){console.error(JSON.stringify({error:String(e),lastRead:last}));process.exitCode=1;}

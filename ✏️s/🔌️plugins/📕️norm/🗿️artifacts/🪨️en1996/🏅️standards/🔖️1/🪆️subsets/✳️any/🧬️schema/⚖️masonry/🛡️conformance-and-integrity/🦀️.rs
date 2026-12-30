@@ -2,6 +2,14 @@
 
 use super::*;
 
+/// 📐️ Closes a check of entered geometry: no clause limits it, so a fitting entry is information with its `value`, and one that does not fit is an input error.
+pub(super) fn entered(row: semio_s_plugin_norm_compliance::CheckBuilder, value: Quantity, fits: bool) -> semio_s_plugin_norm_compliance::CheckBuilder {
+    if fits { row.informative(value) } else { row.evidence_only(CheckStatus::Fail) }
+}
+
+/// 📏️ Slack of a comparison of entered lengths [m].
+pub(super) const LENGTH_SLACK_M: f64 = 1e-9;
+
 //#region ⚖️MaterialConformance
 /// 🧱 Ratios of the unit and mortar conformance rules; every rule is met when its ratio is at most one.
 pub(super) struct MaterialConformance {
@@ -269,8 +277,8 @@ pub fn evaluate_scoped(
             );
         }
     }
-    if scope.globals() {
-        if let Some(case) = bracing_case(annex, walls) {
+    if scope.globals() && walls.iter().all(MasonryWall::is_sound) {
+        if let Some(case) = bracing_case(annex, masonry_class, design_situation, walls) {
             report.extend(evaluate_case("M-21", &case));
         }
         if let Some(case) = system_case(annex, walls) {

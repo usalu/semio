@@ -1,0 +1,994 @@
+diff -ruN a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock	2026-12-22 23:51:55
++++ b/Cargo.lock	2026-12-22 23:52:55
+@@ -15418,6 +15418,7 @@
+ name = "semio-os-kernel-neural-engine-model"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-diagnostic",
+  "semio-framework-dsl-record",
+  "semio-framework-dsl-record-derive",
+  "semio-framework-job",
+diff -ruN a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🟦️.ts b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🟦️.ts
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🟦️.ts	2026-12-22 23:52:55
+@@ -0,0 +1,33 @@
++/** 📣️ Notices: an operation gave a result and says what it adjusted. Wire schema `./🧬️schema/🔣️.json`. */
++
++export const NOTICES_KEY = "$notices";
++
++export interface NoticeText { readonly en: string; readonly de: string }
++export interface Notice { readonly code: string; readonly params: Readonly<Record<string, string>>; readonly text: NoticeText }
++export interface ItemNotice { readonly item: readonly number[]; readonly notice: Notice }
++
++/** ➕️ The output with `notices` after those it already has; the output itself when there are none to add. */
++export function withNotices(output: Readonly<Record<string, unknown>>, notices: readonly Notice[]): Readonly<Record<string, unknown>> {
++  if (!notices.length) return output;
++  const all = [...readNotices(output).map((found) => found.notice), ...notices];
++  return { ...output, [NOTICES_KEY]: { $schema: "notices", ...Object.fromEntries(all.entries()) } };
++}
++
++/** 📥️ Every notice of an operator output, in item order. */
++export function readNotices(output: Readonly<Record<string, unknown>>): ItemNotice[] {
++  const collect = (value: unknown, item: readonly number[]): ItemNotice[] => {
++    if (typeof value !== "object" || value === null) return [];
++    const entries = value as Record<string, unknown>;
++    const numbered = Object.keys(entries).filter((key) => /^\d+$/.test(key)).map(Number).sort((left, right) => left - right);
++    if (entries["$schema"] === "notices") return numbered.map((index) => ({ item, notice: entries[index] as Notice }));
++    return entries["$schema"] === "list" ? numbered.flatMap((index) => collect(entries[index], [...item, index])) : [];
++  };
++  return collect(output[NOTICES_KEY], []);
++}
++
++/** 🔤️ All notices as one line in `locale`, items as `[2]`; `undefined` without notices or words. */
++export function noticeLine(notices: readonly ItemNotice[], locale: string): string | undefined {
++  if (locale !== "en" && locale !== "de") return undefined;
++  const lines = notices.map(({ item, notice }) => `${item.map((index) => `[${index}]`).join("")}${item.length ? " " : ""}${notice.text[locale]}`);
++  return lines.length ? lines.join(" · ") : undefined;
++}
+diff -ruN a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🦀️.rs b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🦀️.rs
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🦀️.rs	2026-12-22 23:52:55
+@@ -0,0 +1,121 @@
++//! 📣️ Notices: an operation gave a result and says what it adjusted. Wire schema `🧬️schema/🔣️.json`.
++
++use crate::{FaultCode, FaultParams};
++use semio_framework_value::{DslValue, FromValue, ToValue};
++
++/// 🗝️ The reserved key of an operator output that holds its notices; never a channel.
++pub const NOTICES_KEY: &str = "$notices";
++const SCHEMA_KEY: &str = "$schema";
++const NOTICES: &str = "notices";
++const LIST: &str = "list";
++
++/// 🌐️ One sentence in every supported language.
++#[derive(Clone, Debug, PartialEq, Eq, ToValue, FromValue)]
++pub struct NoticeText {
++    pub en: String,
++    pub de: String,
++}
++
++impl NoticeText {
++    /// 🔎️ The sentence in `locale`; `None` for a language without words.
++    pub fn in_locale(&self, locale: &str) -> Option<&str> {
++        match locale {
++            "en" => Some(&self.en),
++            "de" => Some(&self.de),
++            _ => None,
++        }
++    }
++}
++
++/// 📣️ One adjustment: a stable code, its named values and the finished sentences.
++#[derive(Clone, Debug, PartialEq, Eq, ToValue, FromValue)]
++pub struct Notice {
++    pub code: FaultCode,
++    pub params: FaultParams,
++    pub text: NoticeText,
++}
++
++impl Notice {
++    /// 🏗️ `params` names follow [`crate::is_fault_param_name`].
++    pub fn new(code: &str, params: &[(&str, String)], en: impl Into<String>, de: impl Into<String>) -> Self {
++        Self { code: FaultCode::new(code), params: FaultParams(params.iter().map(|(name, value)| (name.to_string(), value.clone())).collect()), text: NoticeText { en: en.into(), de: de.into() } }
++    }
++}
++
++/// 🎁️ A result together with what was adjusted to give it.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Noticed<T> {
++    pub value: T,
++    pub notices: Vec<Notice>,
++}
++
++impl<T> Noticed<T> {
++    /// 🫙️ A result that needed no adjustment.
++    pub fn plain(value: T) -> Self {
++        Self { value, notices: Vec::new() }
++    }
++    /// ➕️ The same result with one more notice.
++    pub fn with(mut self, notice: Notice) -> Self {
++        self.notices.push(notice);
++        self
++    }
++    /// 🔁️ Converts the result and keeps the notices.
++    pub fn map<U>(self, convert: impl FnOnce(T) -> U) -> Noticed<U> {
++        Noticed { value: convert(self.value), notices: self.notices }
++    }
++}
++
++/// 📍️ One notice and the item of a mapped run it belongs to, outermost list first; empty for a single run.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ItemNotice {
++    pub item: Vec<usize>,
++    pub notice: Notice,
++}
++
++/// 📤️ The value an output holds under [`NOTICES_KEY`].
++pub fn notices_value(notices: &[Notice]) -> DslValue {
++    let entries = notices.iter().enumerate().map(|(index, notice)| (index.to_string(), notice.to_value()));
++    DslValue::Object(std::iter::once((SCHEMA_KEY.to_string(), DslValue::String(NOTICES.to_string()))).chain(entries).collect())
++}
++
++/// 📥️ Every notice of the value under [`NOTICES_KEY`], in item order.
++pub fn read_notices(value: &DslValue) -> Vec<ItemNotice> {
++    let mut found = Vec::new();
++    collect(value, &mut Vec::new(), &mut found);
++    found
++}
++
++fn collect(value: &DslValue, item: &mut Vec<usize>, found: &mut Vec<ItemNotice>) {
++    let DslValue::Object(entries) = value else { return };
++    let Some((_, DslValue::String(schema))) = entries.iter().find(|(key, _)| key == SCHEMA_KEY) else { return };
++    let mut numbered: Vec<(usize, &DslValue)> = entries.iter().filter_map(|(key, value)| Some((key.parse().ok()?, value))).collect();
++    numbered.sort_by_key(|(index, _)| *index);
++    for (index, value) in numbered {
++        match schema.as_str() {
++            NOTICES => found.extend(Notice::from_value(value.clone()).ok().map(|notice| ItemNotice { item: item.clone(), notice })),
++            LIST => {
++                item.push(index);
++                collect(value, item, found);
++                item.pop();
++            }
++            _ => {}
++        }
++    }
++}
++
++/// 🔤️ All notices as one line in `locale`, items as `[2]`; `None` without notices or words.
++pub fn notice_line(notices: &[ItemNotice], locale: &str) -> Option<String> {
++    let lines: Vec<String> = notices
++        .iter()
++        .filter_map(|found| {
++            let text = found.notice.text.in_locale(locale)?;
++            let item: String = found.item.iter().map(|index| format!("[{index}]")).collect();
++            Some(if item.is_empty() { text.to_string() } else { format!("{item} {text}") })
++        })
++        .collect();
++    (!lines.is_empty()).then(|| lines.join(" · "))
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧪️tests/🟦️.ts
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧪️tests/🟦️.ts	2026-12-22 23:52:55
+@@ -0,0 +1,34 @@
++import assert from "node:assert/strict";
++import { test } from "bun:test";
++import { Database } from "bun:sqlite";
++import Ajv from "ajv";
++import { noticeLine, readNotices, withNotices, type Notice } from "../🟦️.ts";
++import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
++import schema from "../🧬️schema/🔣️.json" with { type: "json" };
++
++test("notice outputs keep the schema and read the same as SQLite json_tree", () => {
++  const validate = new Ajv({ strict: false }).addSchema(schema).getSchema(`${schema.$id}#/$defs/Output`);
++  assert(validate);
++  const db = new Database(":memory:");
++  const query = db.query("SELECT b.fullkey AS path, n.value AS notice FROM json_tree(?) b JOIN json_each(b.value) n WHERE b.type = 'object' AND json_extract(b.value, '$.\"$schema\"') = 'notices' AND n.key <> '$schema'");
++  try {
++    for (const row of fixture.cases) {
++      assert(validate(row.output), row.id);
++      const found = readNotices(row.output);
++      assert.deepEqual(found, row.expected, row.id);
++      const reference = (query.all(JSON.stringify(row.output)) as { path: string; notice: string }[]).map((entry) => ({ item: [...entry.path.matchAll(/\."?(\d+)"?/g)].map((match) => Number(match[1])), notice: JSON.parse(entry.notice) as Notice }));
++      reference.sort((left, right) => left.item.join("/").localeCompare(right.item.join("/"), undefined, { numeric: true }));
++      assert.deepEqual(found, reference, row.id);
++      for (const locale of ["en", "de"] as const) assert.equal(noticeLine(found, locale) ?? null, row.line[locale], row.id);
++    }
++  } finally { db.close(); }
++});
++
++test("added notices follow the ones an output already has", () => {
++  for (const row of fixture.appends) {
++    const before = withNotices({}, row.before as unknown as Notice[]);
++    const after = withNotices(before, row.add as unknown as Notice[]);
++    assert.deepEqual(after["$notices"] ?? null, row.after, row.id);
++    if (!row.add.length) assert.equal(after, before, row.id);
++  }
++});
+diff -ruN a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧪️tests/🦀️.rs	2026-12-22 23:52:55
+@@ -0,0 +1,49 @@
++//! 📣️ Notice laws over the shared fixture.
++
++use super::*;
++use semio_framework_value::Number;
++
++fn intrinsic(value: &serde_json::Value) -> DslValue {
++    match value {
++        serde_json::Value::Null => DslValue::Null,
++        serde_json::Value::Bool(value) => DslValue::Bool(*value),
++        serde_json::Value::Number(value) => DslValue::Number(value.as_u64().map_or_else(|| Number::Float(value.as_f64().unwrap()), Number::UInt)),
++        serde_json::Value::String(value) => DslValue::String(value.clone()),
++        serde_json::Value::Array(values) => DslValue::Array(values.iter().map(intrinsic).collect()),
++        serde_json::Value::Object(values) => DslValue::Object(values.iter().map(|(key, value)| (key.clone(), intrinsic(value))).collect()),
++    }
++}
++
++fn notices(value: &serde_json::Value) -> Vec<Notice> {
++    value.as_array().unwrap().iter().map(|entry| Notice::from_value(intrinsic(entry)).unwrap()).collect()
++}
++
++#[test]
++fn outputs_read_as_the_fixture_says() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let found = case["output"].get(NOTICES_KEY).map(|value| read_notices(&intrinsic(value))).unwrap_or_default();
++        let expected: Vec<ItemNotice> = case["expected"]
++            .as_array()
++            .unwrap()
++            .iter()
++            .map(|row| ItemNotice { item: row["item"].as_array().unwrap().iter().map(|index| index.as_u64().unwrap() as usize).collect(), notice: Notice::from_value(intrinsic(&row["notice"])).unwrap() })
++            .collect();
++        assert_eq!(found, expected, "{}", case["id"]);
++        for locale in ["en", "de"] {
++            assert_eq!(notice_line(&found, locale).as_deref(), case["line"][locale].as_str(), "{}", case["id"]);
++        }
++        assert_eq!(notice_line(&found, "fr"), None);
++    }
++}
++
++#[test]
++fn written_notices_match_the_fixture() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    for case in fixture["appends"].as_array().unwrap().iter().filter(|case| !case["after"].is_null()) {
++        let all = [notices(&case["before"]), notices(&case["add"])].concat();
++        let written = notices_value(&all);
++        assert_eq!(read_notices(&written).into_iter().map(|found| found.notice).collect::<Vec<_>>(), all, "{}", case["id"]);
++        assert_eq!(read_notices(&written), read_notices(&intrinsic(&case["after"])), "{}", case["id"]);
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧪️tests/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧪️tests/🧫️fixtures/🔣️.json	2026-12-22 23:52:55
+@@ -0,0 +1,373 @@
++{
++  "cases": [
++    {
++      "id": "plain",
++      "output": {
++        "out": {
++          "$schema": "number",
++          "value": 1
++        }
++      },
++      "expected": [],
++      "line": {
++        "en": null,
++        "de": null
++      }
++    },
++    {
++      "id": "one",
++      "output": {
++        "out": {
++          "$schema": "number",
++          "value": 0
++        },
++        "$notices": {
++          "$schema": "notices",
++          "0": {
++            "code": "number.clamped",
++            "params": {
++              "given": "-2",
++              "used": "0"
++            },
++            "text": {
++              "en": "-2 was raised to 0.",
++              "de": "-2 wurde auf 0 angehoben."
++            }
++          }
++        }
++      },
++      "expected": [
++        {
++          "item": [],
++          "notice": {
++            "code": "number.clamped",
++            "params": {
++              "given": "-2",
++              "used": "0"
++            },
++            "text": {
++              "en": "-2 was raised to 0.",
++              "de": "-2 wurde auf 0 angehoben."
++            }
++          }
++        }
++      ],
++      "line": {
++        "en": "-2 was raised to 0.",
++        "de": "-2 wurde auf 0 angehoben."
++      }
++    },
++    {
++      "id": "two",
++      "output": {
++        "$notices": {
++          "$schema": "notices",
++          "0": {
++            "code": "number.clamped",
++            "params": {
++              "given": "-2",
++              "used": "0"
++            },
++            "text": {
++              "en": "-2 was raised to 0.",
++              "de": "-2 wurde auf 0 angehoben."
++            }
++          },
++          "1": {
++            "code": "export.textSkipped",
++            "params": {
++              "count": "3"
++            },
++            "text": {
++              "en": "3 texts were left out of the export.",
++              "de": "3 Texte fehlen im Export."
++            }
++          }
++        }
++      },
++      "expected": [
++        {
++          "item": [],
++          "notice": {
++            "code": "number.clamped",
++            "params": {
++              "given": "-2",
++              "used": "0"
++            },
++            "text": {
++              "en": "-2 was raised to 0.",
++              "de": "-2 wurde auf 0 angehoben."
++            }
++          }
++        },
++        {
++          "item": [],
++          "notice": {
++            "code": "export.textSkipped",
++            "params": {
++              "count": "3"
++            },
++            "text": {
++              "en": "3 texts were left out of the export.",
++              "de": "3 Texte fehlen im Export."
++            }
++          }
++        }
++      ],
++      "line": {
++        "en": "-2 was raised to 0. · 3 texts were left out of the export.",
++        "de": "-2 wurde auf 0 angehoben. · 3 Texte fehlen im Export."
++      }
++    },
++    {
++      "id": "mapped-in-item-order",
++      "output": {
++        "$notices": {
++          "$schema": "list",
++          "0": null,
++          "1": null,
++          "2": {
++            "$schema": "notices",
++            "0": {
++              "code": "number.clamped",
++              "params": {
++                "given": "-2",
++                "used": "0"
++              },
++              "text": {
++                "en": "-2 was raised to 0.",
++                "de": "-2 wurde auf 0 angehoben."
++              }
++            }
++          },
++          "3": null,
++          "4": null,
++          "5": null,
++          "6": null,
++          "7": null,
++          "8": null,
++          "9": null,
++          "10": {
++            "$schema": "notices",
++            "0": {
++              "code": "number.clamped",
++              "params": {
++                "given": "-10",
++                "used": "0"
++              },
++              "text": {
++                "en": "-10 was raised to 0.",
++                "de": "-10 wurde auf 0 angehoben."
++              }
++            }
++          }
++        }
++      },
++      "expected": [
++        {
++          "item": [
++            2
++          ],
++          "notice": {
++            "code": "number.clamped",
++            "params": {
++              "given": "-2",
++              "used": "0"
++            },
++            "text": {
++              "en": "-2 was raised to 0.",
++              "de": "-2 wurde auf 0 angehoben."
++            }
++          }
++        },
++        {
++          "item": [
++            10
++          ],
++          "notice": {
++            "code": "number.clamped",
++            "params": {
++              "given": "-10",
++              "used": "0"
++            },
++            "text": {
++              "en": "-10 was raised to 0.",
++              "de": "-10 wurde auf 0 angehoben."
++            }
++          }
++        }
++      ],
++      "line": {
++        "en": "[2] -2 was raised to 0. · [10] -10 was raised to 0.",
++        "de": "[2] -2 wurde auf 0 angehoben. · [10] -10 wurde auf 0 angehoben."
++      }
++    },
++    {
++      "id": "mapped-nested",
++      "output": {
++        "$notices": {
++          "$schema": "list",
++          "0": null,
++          "1": {
++            "$schema": "list",
++            "0": {
++              "$schema": "notices",
++              "0": {
++                "code": "export.textSkipped",
++                "params": {
++                  "count": "3"
++                },
++                "text": {
++                  "en": "3 texts were left out of the export.",
++                  "de": "3 Texte fehlen im Export."
++                }
++              }
++            },
++            "1": {
++              "$schema": "notices",
++              "0": {
++                "code": "number.clamped",
++                "params": {
++                  "given": "-1",
++                  "used": "0"
++                },
++                "text": {
++                  "en": "-1 was raised to 0.",
++                  "de": "-1 wurde auf 0 angehoben."
++                }
++              }
++            }
++          }
++        }
++      },
++      "expected": [
++        {
++          "item": [
++            1,
++            0
++          ],
++          "notice": {
++            "code": "export.textSkipped",
++            "params": {
++              "count": "3"
++            },
++            "text": {
++              "en": "3 texts were left out of the export.",
++              "de": "3 Texte fehlen im Export."
++            }
++          }
++        },
++        {
++          "item": [
++            1,
++            1
++          ],
++          "notice": {
++            "code": "number.clamped",
++            "params": {
++              "given": "-1",
++              "used": "0"
++            },
++            "text": {
++              "en": "-1 was raised to 0.",
++              "de": "-1 wurde auf 0 angehoben."
++            }
++          }
++        }
++      ],
++      "line": {
++        "en": "[1][0] 3 texts were left out of the export. · [1][1] -1 was raised to 0.",
++        "de": "[1][0] 3 Texte fehlen im Export. · [1][1] -1 wurde auf 0 angehoben."
++      }
++    }
++  ],
++  "appends": [
++    {
++      "id": "none",
++      "before": [],
++      "add": [],
++      "after": null
++    },
++    {
++      "id": "first",
++      "before": [],
++      "add": [
++        {
++          "code": "export.textSkipped",
++          "params": {
++            "count": "3"
++          },
++          "text": {
++            "en": "3 texts were left out of the export.",
++            "de": "3 Texte fehlen im Export."
++          }
++        }
++      ],
++      "after": {
++        "$schema": "notices",
++        "0": {
++          "code": "export.textSkipped",
++          "params": {
++            "count": "3"
++          },
++          "text": {
++            "en": "3 texts were left out of the export.",
++            "de": "3 Texte fehlen im Export."
++          }
++        }
++      }
++    },
++    {
++      "id": "appended",
++      "before": [
++        {
++          "code": "number.clamped",
++          "params": {
++            "given": "-2",
++            "used": "0"
++          },
++          "text": {
++            "en": "-2 was raised to 0.",
++            "de": "-2 wurde auf 0 angehoben."
++          }
++        }
++      ],
++      "add": [
++        {
++          "code": "export.textSkipped",
++          "params": {
++            "count": "3"
++          },
++          "text": {
++            "en": "3 texts were left out of the export.",
++            "de": "3 Texte fehlen im Export."
++          }
++        }
++      ],
++      "after": {
++        "$schema": "notices",
++        "0": {
++          "code": "number.clamped",
++          "params": {
++            "given": "-2",
++            "used": "0"
++          },
++          "text": {
++            "en": "-2 was raised to 0.",
++            "de": "-2 wurde auf 0 angehoben."
++          }
++        },
++        "1": {
++          "code": "export.textSkipped",
++          "params": {
++            "count": "3"
++          },
++          "text": {
++            "en": "3 texts were left out of the export.",
++            "de": "3 Texte fehlen im Export."
++          }
++        }
++      }
++    }
++  ]
++}
+\ No newline at end of file
+diff -ruN a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧬️schema/🔣️.json
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🧬️schema/🔣️.json	2026-12-22 23:52:55
+@@ -0,0 +1,42 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://semio.tech/schema/diagnostic/notice",
++  "$defs": {
++    "Notice": {
++      "description": "One thing an operation adjusted to give its result: a stable code, the named values of the adjustment and the finished sentence in English and German.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["code", "params", "text"],
++      "properties": {
++        "code": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*$" },
++        "params": { "type": "object", "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]*$" }, "additionalProperties": { "type": "string" } },
++        "text": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["en", "de"],
++          "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
++        }
++      }
++    },
++    "Notices": {
++      "description": "The value under `$notices` of one operator run: numbered notices.",
++      "type": "object",
++      "required": ["$schema"],
++      "properties": { "$schema": { "const": "notices" } },
++      "patternProperties": { "^(0|[1-9][0-9]*)$": { "$ref": "#/$defs/Notice" } },
++      "additionalProperties": false
++    },
++    "MappedNotices": {
++      "description": "The value under `$notices` of a node run once per item: one entry per item, null where an item was not adjusted.",
++      "type": "object",
++      "required": ["$schema"],
++      "properties": { "$schema": { "const": "list" } },
++      "patternProperties": { "^(0|[1-9][0-9]*)$": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Notices" }, { "$ref": "#/$defs/MappedNotices" }] } },
++      "additionalProperties": false
++    },
++    "Output": {
++      "type": "object",
++      "properties": { "$notices": { "anyOf": [{ "$ref": "#/$defs/Notices" }, { "$ref": "#/$defs/MappedNotices" }] } }
++    }
++  }
++}
+diff -ruN a/🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🟦️typescript/package.json b/🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🟦️typescript/package.json
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🟦️typescript/package.json	2026-12-22 23:51:55
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🟦️typescript/package.json	2026-12-22 23:52:55
+@@ -4,6 +4,7 @@
+   "type": "module",
+   "exports": {
+     "./controlled": "./🎛️controlled/🟦️.ts",
++    "./notice": "./📣️notice/🟦️.ts",
+     "./retained": "./🧾️retained/🟦️.ts",
+     "./testing/fixtures": "./🧪️testing/🧫️fixtures/🟦️.ts",
+     "./text-error": "./🚧️text-error/🟦️.ts"
+diff -ruN a/🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🟦️typescript/📣️notice/🟦️.ts b/🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🟦️typescript/📣️notice/🟦️.ts
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🟦️typescript/📣️notice/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🟦️typescript/📣️notice/🟦️.ts	2026-12-22 23:52:55
+@@ -0,0 +1,2 @@
++/** 📣️ Public entry `@semio-tech/framework-diagnostic-ts/notice`: the explicit surface that importers outside the module use. */
++export { NOTICES_KEY, noticeLine, readNotices, withNotices, type ItemNotice, type Notice, type NoticeText } from "../../../📣️notice/🟦️.ts";
+diff -ruN a/🧰️framework/🔨️modules/⚠️diagnostic/🦀️.rs b/🧰️framework/🔨️modules/⚠️diagnostic/🦀️.rs
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/🦀️.rs	2026-12-22 23:51:55
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/🦀️.rs	2026-12-22 23:52:55
+@@ -5,6 +5,8 @@
+ use semio_framework_value::{DslValue, FromValue, ToValue, ValueError, ValueRefusalKind};
+ #[path = "🎛️controlled/🦀️.rs"]
+ pub(crate) mod controlled;
++#[path = "📣️notice/🦀️.rs"]
++pub mod notice;
+ 
+ //#region 🔖️Errors
+ /// 🚧️ Span-carrying parse/print failure — the one error type every DSL surface returns.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🏷️node-rows/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🏷️node-rows/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🏷️node-rows/🦀️.rs	2026-12-22 23:51:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🏷️node-rows/🦀️.rs	2026-12-22 23:52:55
+@@ -636,6 +636,10 @@
+         sink.text("error", DagRowRole::Error, &[&error.message, &error.short, "!"], left, y, budget, px, DagRowAlign::Left, DagRowTone::Error);
+         return;
+     }
++    if let Some(notice) = facts.and_then(|facts| facts.notice.as_deref()) {
++        sink.text("notice", DagRowRole::Summary, &[notice, &dag_cut_typed_text(notice, budget, px), "ℹ"], left, y, budget, px, DagRowAlign::Left, DagRowTone::Secondary);
++        return;
++    }
+     if level != DagDrawLod::Micro {
+         return;
+     }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧪️tests/📐️layout-check/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧪️tests/📐️layout-check/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧪️tests/📐️layout-check/🦀️.rs	2026-12-22 23:51:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧪️tests/📐️layout-check/🦀️.rs	2026-12-22 23:52:55
+@@ -62,6 +62,7 @@
+         short_title: text(value, "shortTitle"),
+         category: text(value, "category"),
+         summary: text(value, "summary"),
++        notice: text(value, "notice"),
+         error: value.get("error").map(|error| DagErrorFact { message: text(error, "message").unwrap_or_default(), short: text(error, "short").unwrap_or_default(), persistent: error["persistent"].as_bool().unwrap_or(false) }),
+         control: value.get("control").map(|control| DagControlFact { kind: control_kind(&text(control, "kind").unwrap_or_default()), value: text(control, "value").unwrap_or_default() }),
+         inputs: ports(value, "inputs"),
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧾️node-facts/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧾️node-facts/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧾️node-facts/🦀️.rs	2026-12-22 23:51:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧾️node-facts/🦀️.rs	2026-12-22 23:52:55
+@@ -97,6 +97,8 @@
+     pub category: Option<String>,
+     pub summary: Option<String>,
+     pub error: Option<DagErrorFact>,
++    /// 📣️ What the last evaluation adjusted, in the language of the node.
++    pub notice: Option<String>,
+     pub control: Option<DagControlFact>,
+     pub inputs: BTreeMap<String, DagPortFacts>,
+     pub outputs: BTreeMap<String, DagPortFacts>,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🧪️tests/🖼️scene-pictures/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🧪️tests/🖼️scene-pictures/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🧪️tests/🖼️scene-pictures/🦀️.rs	2026-12-22 23:51:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🧪️tests/🖼️scene-pictures/🦀️.rs	2026-12-22 23:52:55
+@@ -34,6 +34,7 @@
+         short_title: text_of(value, "shortTitle"),
+         category: text_of(value, "category"),
+         summary: text_of(value, "summary"),
++        notice: text_of(value, "notice"),
+         error: value.get("error").map(|error| DagErrorFact { message: text_of(error, "message").unwrap_or_default(), short: text_of(error, "short").unwrap_or_default(), persistent: error["persistent"].as_bool().unwrap_or(false) }),
+         control: value.get("control").map(|control| DagControlFact { kind: kind(control["kind"].as_str().unwrap_or_default()), value: text_of(control, "value").unwrap_or_default() }),
+         inputs: ports(value, "inputs"),
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🏠️host-glue/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🏠️host-glue/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🏠️host-glue/🦀️.rs	2026-12-22 23:51:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🏠️host-glue/🦀️.rs	2026-12-22 23:52:55
+@@ -36,7 +36,7 @@
+             }
+             if let Some(channels) = channels.filter(|channels| channels.outputs.get(id).is_some()) {
+                 let params = if let Widget::Neuron { params, .. } = widget { Some(params) } else { None };
+-                flow_apply_outcome(&mut facts, node, FlowNodeOutcome { inputs: channels.inputs.get(id), outputs: channels.outputs.get(id), params, error: None });
++                flow_apply_outcome(&mut facts, node, FlowNodeOutcome { inputs: channels.inputs.get(id), outputs: channels.outputs.get(id), params, error: None, locale: self.dag.graph.scene.locale.as_deref() });
+                 if let Some((text, error)) = reworded(channels.outputs.get(id), self.dag.graph.scene.locale.as_deref()).zip(facts.error.as_mut().filter(|error| !error.persistent)) {
+                     *error = flow_evaluation_error(&text);
+                 }
+@@ -58,7 +58,7 @@
+             let previous = self.dag.graph.scene.facts.get(id);
+             let mut facts = previous.cloned().unwrap_or_default();
+             let params = if let Widget::Neuron { params, .. } = widget { Some(params) } else { None };
+-            flow_apply_outcome(&mut facts, node, FlowNodeOutcome { inputs: inputs.get(id), outputs: outputs.get(id), params, error: errors.get(&id.to_string()).map(String::as_str) });
++            flow_apply_outcome(&mut facts, node, FlowNodeOutcome { inputs: inputs.get(id), outputs: outputs.get(id), params, error: errors.get(&id.to_string()).map(String::as_str), locale: self.dag.graph.scene.locale.as_deref() });
+             if let Some((text, error)) = reworded(outputs.get(id), self.dag.graph.scene.locale.as_deref()).zip(facts.error.as_mut().filter(|error| !error.persistent)) {
+                 *error = flow_evaluation_error(&text);
+             }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🦀️.rs	2026-12-22 23:51:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🦀️.rs	2026-12-22 23:52:55
+@@ -248,9 +248,10 @@
+     pub outputs: Option<&'a Dictionary>,
+     pub params: Option<&'a Dictionary>,
+     pub error: Option<&'a str>,
++    pub locale: Option<&'a str>,
+ }
+ 
+-/// 🔁️ Replaces the values and the evaluation error in `facts`; a lasting error such as a missing extension stays.
++/// 🔁️ Replaces the values, the notices and the evaluation error in `facts`; a lasting error such as a missing extension stays.
+ pub fn flow_apply_outcome(facts: &mut DagNodeFacts, node: &DagNodeSpec, outcome: FlowNodeOutcome<'_>) {
+     let write = |ports: &mut BTreeMap<String, DagPortFacts>, specs: &[IoPortSpec], values: Option<&Dictionary>, held: Option<&Dictionary>| {
+         for port in specs {
+@@ -264,6 +265,7 @@
+     };
+     write(&mut facts.inputs, node.inputs(), outcome.inputs, outcome.params);
+     write(&mut facts.outputs, node.outputs(), outcome.outputs, None);
++    facts.notice = outcome.outputs.zip(outcome.locale).and_then(|(outputs, locale)| neural_engine::output_notice_line(outputs, locale));
+     if !facts.error.as_ref().is_some_and(|error| error.persistent) {
+         let reported = outcome.error.or_else(|| outcome.outputs.and_then(|outputs| outputs.get("error")).and_then(Value::as_atom).and_then(Atom::as_str));
+         facts.error = reported.map(flow_evaluation_error);
+@@ -282,5 +284,8 @@
+     }
+     if facts.error.is_none() {
+         facts.error = previous.error.clone().filter(|error| !error.persistent);
++    }
++    if facts.notice.is_none() {
++        facts.notice = previous.notice.clone();
+     }
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs	2026-12-22 23:51:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs	2026-12-22 23:52:55
+@@ -12,7 +12,7 @@
+ #[cfg(test)]
+ use semio_framework_value::ValueType;
+ 
+-pub use semio_os_kernel_neural_engine_model::{accepts_errors, boundary_label, function_operator_info, Atom, CLUSTER_KIND, Cardinality, ChannelSpec, ColdDictionaryBuilder, ColdOwner, ColdRetire, ColdValueOwner, Dictionary, EvalChannels, EvalError, FieldSpec, INPUT_KIND, Key, NeuralEngineError, Neuron, OUTPUT_KIND, Operator, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, OriginalDictionaryLookup, PendingOperatorMetadata, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, SCHEMA_KEY, Schema, SchemaRef, Synapse, Tree, TreeSnapshot, VALUE_TYPE_BOOLEAN, VALUE_TYPE_GEOMETRY, VALUE_TYPE_LIST, VALUE_TYPE_NUMBER, VALUE_TYPE_POINT, VALUE_TYPE_TEXT, VALUE_TYPE_VECTOR, Value, ValueRetirement, VariadicSpec, broadcast_item, broadcast_rows, channel_output, cluster_operator_info, cold, compute_dirty_set, contract_channel, declared_operator_info, derive_channel_names, missing_default, node_hash, operator_signature, retirement, validate_neuron_inputs, validate_operator_outputs, variadic_port_id, InputValidation};
++pub use semio_os_kernel_neural_engine_model::{accepts_errors, boundary_label, function_operator_info, Atom, CLUSTER_KIND, Cardinality, ChannelSpec, ColdDictionaryBuilder, ColdOwner, ColdRetire, ColdValueOwner, Dictionary, EvalChannels, EvalError, FieldSpec, INPUT_KIND, Key, NeuralEngineError, Neuron, OUTPUT_KIND, Operator, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, OriginalDictionaryLookup, PendingOperatorMetadata, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, SCHEMA_KEY, Schema, SchemaRef, Synapse, Tree, TreeSnapshot, VALUE_TYPE_BOOLEAN, VALUE_TYPE_GEOMETRY, VALUE_TYPE_LIST, VALUE_TYPE_NUMBER, VALUE_TYPE_POINT, VALUE_TYPE_TEXT, VALUE_TYPE_VECTOR, Value, ValueRetirement, VariadicSpec, broadcast_item, broadcast_rows, channel_output, cluster_operator_info, cold, compute_dirty_set, contract_channel, declared_operator_info, derive_channel_names, missing_default, node_hash, operator_signature, retirement, validate_neuron_inputs, validate_operator_outputs, variadic_port_id, InputValidation, ItemNotice, NOTICES_KEY, Notice, NoticeText, Noticed, output_notice_line, output_notices, with_notices, without_notices};
+ pub use semio_os_kernel_neural_engine_registry::{OperatorFinishCursor, OperatorImpl, OperatorPlanCursor, OperatorPlanStep, OperatorRecord, Registry, RegistryIdentity, RegistryLeaseRetirement, RegistryRetirement, SchemaComponent, SharedRegistry, SharedRegistryAdmissionStep, SharedRegistryIssuer, produced_channel_id, schema_component_info};
+ pub use semio_os_kernel_neural_engine_budgeted::{BudgetedEval, BudgetedEvalState, BudgetedEvalStep, BudgetedInputMerge, BudgetedOwnedEntry, BudgetedTreeCopy, EvalStepBudget, EvalStepDeadline, NeuralCache, NeuralCacheInsert, NeuralCacheRetirement, PendingExtensionEval, LevelPick, LevelRecord, LevelRecorder, budgeted_remaining, cache_insert, eval_error_dictionary, evaluate_cached_output, input, topology, tree_copy, waits_on_parked};
+ pub use semio_os_kernel_neural_engine_registry as registry;
+@@ -477,6 +477,9 @@
+ }
+ 
+ fn synapse_source_value(src_out: &Dictionary, from_port: &str) -> Option<Value> {
++    if src_out.get(NOTICES_KEY).is_some() {
++        return synapse_source_value(&ColdOwner::new(without_notices(src_out)), from_port);
++    }
+     if from_port.is_empty() {
+         return Some(Value::Dictionary(src_out.clone()));
+     }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/📣️notice-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/📣️notice-laws/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/📣️notice-laws/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/📣️notice-laws/🦀️.rs	2026-12-22 23:53:59
+@@ -0,0 +1,66 @@
++/// 📣️ Notice laws: cached and item-wise runs keep the notices, wires carry only channels.
++
++struct Raise;
++
++impl Operator for Raise {
++    fn step_plan(&self,input:Dictionary,grant:RetainedCloneGrant)->Result<(OperatorPlanAdmission,RetainedCloneProgress),(EvalError,Dictionary)>{OperatorPlanAdmission::immediate(input,grant)}
++    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,ValueError>{Ok(0)}
++    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_copy:usize)->Result<usize,ValueError>{Ok(0)}
++    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,ValueError>{Ok(0)}
++    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,ValueError>{Ok(1)}
++
++    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
++        let given = input.get("number").and_then(|v| v.as_dictionary()).and_then(|d| d.get("value")).and_then(|v| v.as_atom()).and_then(|a| a.as_f64()).ok_or_else(|| EvalError::MissingInput("number".into()))?;
++        let notices = (given < 0.0).then(|| Notice::new("number.raised", &[("given", given.to_string())], format!("{given} was raised to 0."), format!("{given} wurde auf 0 angehoben.")));
++        Ok(with_notices(channel_output("raised", number_dictionary(given.max(0.0))), notices.as_slice()))
++    }
++}
++
++fn raise_info() -> OperatorInfo {
++    OperatorInfo { id: "raise".into(), extension: "test".into(), name: "Raise".into(), abbreviation: "Rse".into(), icon: "emoji:⬆️".into(), summary: "Raises negatives to zero".into(), inputs: vec![ChannelSpec::requires("number", &["raise"]).with_value_types(&["number"])], outputs: vec![ChannelSpec::named("R", "Rse", "raised", "RaisedNumber")], ..Default::default() }
++}
++
++#[test]
++fn cached_and_item_wise_runs_keep_notices_and_wires_drop_them() {
++    use std::sync::atomic::{AtomicUsize, Ordering};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/📣️notices.json")).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let numbers = |key: &str| case[key].as_array().unwrap().iter().map(|entry| entry.as_f64().unwrap()).collect::<Vec<_>>();
++        let given = numbers("given");
++        let value = if case["mapped"].as_bool().unwrap() {
++            Value::Dictionary(given.iter().enumerate().fold(Dictionary::with_schema("list"), |list, (index, value)| list.insert(index.to_string(), Value::Dictionary(number_dictionary(*value)))))
++        } else {
++            Value::Dictionary(number_dictionary(given[0]))
++        };
++        let tree = Tree {
++            neurons: vec![Neuron::with_kind("a", "raise", Dictionary::new().insert("number", value)), Neuron::with_kind("b", "double", Dictionary::new())],
++            synapses: vec![Synapse { id: "s1".into(), from: "a".into(), to: "b".into(), from_port: "out".into(), to_port: "number".into() }],
++        };
++        let mut reg = Registry::new();
++        reg.register_schema(number_schema());
++        reg.register_operator(raise_info(), vec![OperatorImpl { schemas: vec![], operator: Box::new(Raise) }], &[]);
++        reg.register_operator(double_info(), vec![OperatorImpl { schemas: vec!["number".into()], operator: Box::new(Double) }], &["number"]);
++        let evaluator = Evaluator::new(&reg);
++        let cache = NeuralCache::new();
++        let calls = AtomicUsize::new(0);
++        let dispatch = |kind: &str, input: &Dictionary| {
++            calls.fetch_add(1, Ordering::Relaxed);
++            reg.dispatch(kind, input)
++        };
++        let expected: Vec<(Vec<usize>, String)> = case["items"].as_array().unwrap().iter().zip(case["given_text"].as_array().unwrap()).map(|(item, text)| (item.as_array().unwrap().iter().map(|index| index.as_u64().unwrap() as usize).collect(), text.as_str().unwrap().to_string())).collect();
++        for _ in 0..2 {
++            cache.begin_epoch();
++            let channels = evaluator.evaluate_channels_cached(&tree, &HashMap::new(), &HistoryFoldIndex::new(), &dispatch, &cache, &HashSet::new(), None).unwrap();
++            let found: Vec<(Vec<usize>, String)> = output_notices(channels.outputs.get(&"a".to_string()).unwrap()).into_iter().map(|found| (found.item, found.notice.params.get("given").unwrap().to_string())).collect();
++            assert_eq!(found, expected, "{}", case["id"]);
++            assert!(channels.inputs.get(&"b".to_string()).unwrap().get(NOTICES_KEY).is_none(), "{}", case["id"]);
++            assert!(output_notices(channels.outputs.get(&"b".to_string()).unwrap()).is_empty(), "{}", case["id"]);
++            assert!(channels.outputs.get(&"b".to_string()).unwrap().get("error").is_none(), "{}", case["id"]);
++            channels.retire_cold();
++        }
++        assert_eq!(calls.load(Ordering::Relaxed), 2, "{}", case["id"]);
++        cache.retire_cold();
++        tree.retire_cold();
++        reg.retire_cold();
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:51:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:52:55
+@@ -18,3 +18,5 @@
+ include!("🚦️owned-control-laws/🦀️.rs");
+ 
+ include!("🔌️item-port-laws/🦀️.rs");
++
++include!("📣️notice-laws/🦀️.rs");
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🧫️fixtures/📣️notices.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🧫️fixtures/📣️notices.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🧫️fixtures/📣️notices.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧪️tests/🧫️fixtures/📣️notices.json	2026-12-22 23:52:55
+@@ -0,0 +1,7 @@
++{
++  "cases": [
++    { "id": "single", "given": [-2], "mapped": false, "used": [0], "items": [[]], "given_text": ["-2"] },
++    { "id": "untouched", "given": [3], "mapped": false, "used": [3], "items": [], "given_text": [] },
++    { "id": "mapped", "given": [1, -2, -3], "mapped": true, "used": [1, 0, 0], "items": [[1], [2]], "given_text": ["-2", "-3"] }
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/📣️notices/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/📣️notices/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/📣️notices/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/📣️notices/🦀️.rs	2026-12-22 23:52:55
+@@ -0,0 +1,35 @@
++//! 📣️ Notices of operator outputs: the reserved `$notices` entry of a [`Dictionary`].
++
++use super::*;
++pub use semio_framework_diagnostic::notice::{ItemNotice, NOTICES_KEY, Notice, NoticeText, Noticed};
++use semio_framework_diagnostic::notice::{notice_line, notices_value, read_notices};
++
++/// 📥️ Every notice of `output`, in item order.
++pub fn output_notices(output: &Dictionary) -> Vec<ItemNotice> {
++    output.get(NOTICES_KEY).map(|value| read_notices(&value.to_value())).unwrap_or_default()
++}
++
++/// 🔤️ The notices of `output` as one line in `locale`.
++pub fn output_notice_line(output: &Dictionary, locale: &str) -> Option<String> {
++    notice_line(&output_notices(output), locale)
++}
++
++/// ➕️ `output` with `notices` after those it already has; unchanged when there are none to add.
++pub fn with_notices(output: Dictionary, notices: &[Notice]) -> Dictionary {
++    if notices.is_empty() {
++        return output;
++    }
++    let mut all: Vec<Notice> = output_notices(&output).into_iter().map(|found| found.notice).collect();
++    all.extend_from_slice(notices);
++    let value = Value::from_value(notices_value(&all)).expect("notices are an object of texts");
++    output.insert(NOTICES_KEY, value)
++}
++
++/// 🧽️ The channels of `output` alone.
++pub fn without_notices(output: &Dictionary) -> Dictionary {
++    let mut channels = ColdDictionaryBuilder::new();
++    for (key, value) in output.iter().filter(|(key, _)| key.as_str() != NOTICES_KEY) {
++        channels.insert(key.clone(), value.clone());
++    }
++    channels.finish()
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:51:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:52:55
+@@ -26,6 +26,7 @@
+ 
+ [dependencies]
+ semio-framework-job.workspace = true
++semio-framework-diagnostic = { path = "../../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+ semio-framework-dsl-record = { path = "../../../../../../../../🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-dsl-record-derive = { path = "../../../../../../../../🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+ semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/🦀️.rs	2026-12-22 23:51:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/🦀️.rs	2026-12-22 23:52:55
+@@ -28,6 +28,10 @@
+ mod dictionary;
+ pub use dictionary::*;
+ 
++#[path = "📣️notices/🦀️.rs"]
++mod notices;
++pub use notices::*;
++
+ #[path = "🏷️schema-model/🦀️.rs"]
+ mod schema_model;
+ pub use schema_model::*;

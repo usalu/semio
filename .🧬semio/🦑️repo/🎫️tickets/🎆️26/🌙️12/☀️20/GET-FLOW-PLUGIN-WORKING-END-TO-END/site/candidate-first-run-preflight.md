@@ -1,0 +1,7 @@
+# Candidate acceptance preflight
+
+Read-only source and local-file sample 2026-12-28 04:42 UTC. No concrete harness blocker was found. The ticket acceptance entrypoint resolves Playwright and @playwright/test from repository node_modules; both entry files exist, as does /Applications/Google Chrome.app/Contents/MacOS/Google Chrome. All nine translation JSON paths loaded eagerly by the harness exist and parse. This is file availability only, not a Chrome launch or proof the browser works.
+
+For the actual candidate, supply --candidate=<published-folder> --browser-channel=chrome. The harness resolves the folder, reads and hashes .semio-site.json, validates the promotion candidate, serves only its receipt-listed files on loopback with exact names and per-response SHA-256 checks, and admits the eleven required component descriptors before launching Chrome. It rejects --only and --locale in candidate mode; both languages and all cases run. The first-visit case removes the demo query; other cases use it. Promotion must use the exact receipt SHA-256 recorded in accepted-candidate.json, not a fresh mutable publication. Unlisted or modified candidate assets and missing required descriptors are intentional pre-browser refusals, not proof of a server defect.
+
+No candidate was available to validate in this check; no browser, compiler, Vite, staging, or promotion was launched. Browser support and actual candidate content therefore remain unverified.

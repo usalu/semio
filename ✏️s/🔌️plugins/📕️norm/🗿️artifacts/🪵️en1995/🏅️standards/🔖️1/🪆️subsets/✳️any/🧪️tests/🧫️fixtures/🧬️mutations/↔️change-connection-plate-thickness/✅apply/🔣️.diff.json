@@ -31,6 +31,8 @@
           "steelPlateThicknessM": 0.008,
           "shearPlanes": null,
           "fUK": null,
+          "loadDirection": null,
+          "loadAngleRad": null,
           "actions": {
             "removed": [],
             "inserted": [],

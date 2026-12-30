@@ -21,11 +21,13 @@ pub mod change_bridge_period_ratio;
 pub mod change_bridge_fundamental_period_s;
 #[path = "../✏️change-bridge-bearing-d-rd-m/🦀️.rs"]
 pub mod change_bridge_bearing_d_rd_m;
+#[path = "../✏️change-bridge-bearing-offset-m/🦀️.rs"]
+pub mod change_bridge_bearing_offset_m;
 #[path = "../✏️change-bridge-permanent-gk-n/🦀️.rs"]
 pub mod change_bridge_permanent_gk_n;
 //#endregion 🪢️Mounts
 
-pub use semio_s_artifact_norm_en1998_mut_towers_bridge_tower::{change_bridge_correlated_occupancy, change_tower_correlated_occupancy};
+pub use semio_s_artifact_norm_en1998_mut_towers_bridge_tower::{change_tower_correlated_occupancy};
 
 pub use semio_s_artifact_norm_en1998_mut_bridges_towers_tower::{change_tower_height_m, change_tower_is_chimney, change_tower_m_rd_nm, change_tower_permanent_gk_n, change_tower_q_nominal, insert_tower, remove_tower};
 
@@ -37,7 +39,7 @@ pub use semio_s_artifact_norm_en1998_mut_towers_variables::{change_tower_variabl
 
 pub use semio_s_artifact_norm_en1998_mut_bridges_piers::{change_pier_bridge_id, change_pier_x_m, change_pier_height_m, change_pier_section_b_m, change_pier_section_h_m, change_pier_modulus_mpa, change_pier_moment_rd_nm, change_pier_shear_rd_n, insert_pier, remove_pier, change_pier_reinforcement_ratio, change_pier_cover_m, change_pier_concrete_fck_mpa, change_pier_steel_fyk_mpa, change_pier_axial_load_n, change_pier_stiffness_basis};
 
-pub use semio_s_artifact_norm_en1998_mut_bridges_bearings::{change_bearing_bridge_id, change_bearing_pier_id, change_bearing_device, change_bearing_x_m, change_bearing_stiffness_n_per_m, change_bearing_d_rd_m, change_bearing_seat_length_m, change_bearing_min_support_m, insert_bearing, remove_bearing};
+pub use semio_s_artifact_norm_en1998_mut_bridges_bearings::{change_bearing_bridge_id, change_bearing_pier_id, change_bearing_device, change_bearing_x_m, change_bearing_stiffness_n_per_m, change_bearing_d_rd_m, change_bearing_offset_m, change_bearing_seat_length_m, change_bearing_min_support_m, insert_bearing, remove_bearing};
 
 pub use semio_s_artifact_norm_en1998_mut_towers_foundation::{change_tower_base_rot_stiff_nm};
 
@@ -50,7 +52,7 @@ use semio_s_artifact_norm_en1998_model::En1998Snapshot;
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
-#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode-ground.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
 #[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
 pub enum BridgesTowersMutation {
     InsertBridge(insert_bridge::InsertBridge),
@@ -59,5 +61,6 @@ pub enum BridgesTowersMutation {
     ChangeBridgePeriodRatio(change_bridge_period_ratio::ChangeBridgePeriodRatio),
     ChangeBridgeFundamentalPeriodS(change_bridge_fundamental_period_s::ChangeBridgeFundamentalPeriodS),
     ChangeBridgeBearingDRdM(change_bridge_bearing_d_rd_m::ChangeBridgeBearingDRdM),
+    ChangeBridgeBearingOffsetM(change_bridge_bearing_offset_m::ChangeBridgeBearingOffsetM),
     ChangeBridgePermanentGkN(change_bridge_permanent_gk_n::ChangeBridgePermanentGkN),
 }

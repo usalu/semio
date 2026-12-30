@@ -1,0 +1,130 @@
+{
+  "cases": [
+    {
+      "name": "a crate with a static reading of its sources but none of its tests",
+      "facts": {
+        "root": "a",
+        "owner": "a",
+        "tools": [
+          "javascript",
+          "cargo"
+        ],
+        "nativeManifest": "a/Cargo.toml",
+        "nativeSources": [
+          "{workspaceRoot}/a/src/lib.rs",
+          "{workspaceRoot}/a/Cargo.toml"
+        ],
+        "nativeTests": null,
+        "declarations": {},
+        "examples": [
+          "!{projectRoot}/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+          "!{projectRoot}/**/!(🔨️modules)/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+          "!{workspaceRoot}/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+          "!{workspaceRoot}/**/!(🔨️modules)/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*"
+        ],
+        "opaque": [
+          "!{projectRoot}/**/.p[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]",
+          "!{projectRoot}/**/.p[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]/**/*",
+          "!{projectRoot}/**/.d[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]",
+          "!{projectRoot}/**/.d[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]/**/*"
+        ],
+        "exclusions": [],
+        "generatedDirectories": [
+          "out"
+        ],
+        "ownerPrivate": [],
+        "cargoFiles": [
+          "Cargo.toml"
+        ],
+        "lockToken": "SEMIO_CARGO_LOCK_x"
+      },
+      "expected": [
+        [
+          "cargoToolchain",
+          [
+            "{workspaceRoot}/Cargo.toml",
+            {
+              "env": "SEMIO_CARGO_LOCK_x"
+            }
+          ]
+        ],
+        [
+          "nativeSources",
+          [
+            "{workspaceRoot}/a/Cargo.toml",
+            "{workspaceRoot}/a/src/lib.rs",
+            "!{projectRoot}/**/🧪️tests/**/*",
+            "!{projectRoot}/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+            "!{projectRoot}/**/!(🔨️modules)/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+            "!{workspaceRoot}/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+            "!{workspaceRoot}/**/!(🔨️modules)/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+            "!{projectRoot}/**/out/**/*",
+            "!{projectRoot}/**/.p[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]",
+            "!{projectRoot}/**/.p[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]/**/*",
+            "!{projectRoot}/**/.d[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]",
+            "!{projectRoot}/**/.d[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]/**/*"
+          ]
+        ],
+        [
+          "nativeInterface",
+          [
+            "{workspaceRoot}/a/Cargo.toml",
+            "{workspaceRoot}/a/src/lib.rs",
+            "!{projectRoot}/**/🧪️tests/**/*",
+            "!{projectRoot}/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+            "!{projectRoot}/**/!(🔨️modules)/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+            "!{workspaceRoot}/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+            "!{workspaceRoot}/**/!(🔨️modules)/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+            "!{projectRoot}/**/out/**/*",
+            "!{projectRoot}/**/.p[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]",
+            "!{projectRoot}/**/.p[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]/**/*",
+            "!{projectRoot}/**/.d[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]",
+            "!{projectRoot}/**/.d[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]/**/*"
+          ]
+        ],
+        [
+          "nativeTestSources",
+          [
+            "{projectRoot}/**/*",
+            "!{projectRoot}/**/out/**/*",
+            "!{projectRoot}/**/.p[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]",
+            "!{projectRoot}/**/.p[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]/**/*",
+            "!{projectRoot}/**/.d[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]",
+            "!{projectRoot}/**/.d[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]/**/*"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "a project without a crate reads its production group",
+      "facts": {
+        "root": "b",
+        "owner": "b",
+        "tools": [
+          "javascript"
+        ],
+        "declarations": {
+          "nativeSources": [
+            "!{workspaceRoot}/z"
+          ]
+        },
+        "generatedDirectories": [],
+        "ownerPrivate": []
+      },
+      "expected": [
+        [
+          "nativeSources",
+          [
+            "production"
+          ]
+        ],
+        [
+          "nativeTestSources",
+          [
+            "production"
+          ]
+        ]
+      ]
+    }
+  ]
+}

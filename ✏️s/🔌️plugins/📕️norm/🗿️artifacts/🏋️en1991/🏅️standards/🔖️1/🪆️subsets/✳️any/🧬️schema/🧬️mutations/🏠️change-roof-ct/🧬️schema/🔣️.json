@@ -31,10 +31,11 @@
     },
     "newCT": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
-          "en": "Thermal coefficient cT",
-          "de": "Wärmebeiwert cT"
+          "en": "Thermal coefficient C_t",
+          "de": "Temperaturkoeffizient C_t"
         },
         "widget": "stepper",
         "precision": 2,

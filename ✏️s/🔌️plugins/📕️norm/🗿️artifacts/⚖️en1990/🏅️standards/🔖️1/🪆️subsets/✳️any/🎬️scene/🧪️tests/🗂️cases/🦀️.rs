@@ -8,7 +8,7 @@ fn document() -> En1990Snapshot {
 }
 
 fn projected(document: &En1990Snapshot, placements: &[Placement]) -> StructuralScene {
-    let report = inferences::evaluate(document);
+    let report = super::unit::report_of(document);
     project(&SceneInput { document, report: &report, placements, revision: revision(), combination: None, traffic_group: None })
 }
 

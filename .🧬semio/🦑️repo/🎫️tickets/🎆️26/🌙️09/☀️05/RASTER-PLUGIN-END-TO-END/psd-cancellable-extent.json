@@ -1,0 +1,18 @@
+{
+  "width": 2048,
+  "height": 2048,
+  "channels": 4,
+  "depth": 8,
+  "mode": 3,
+  "pixel": [
+    32,
+    64,
+    96,
+    255
+  ],
+  "rowBytes": 32,
+  "declaredBytes": 557192,
+  "ingressMaximumBytes": 16777216,
+  "expectedLayer": "Cancellable",
+  "layerCount": 1
+}

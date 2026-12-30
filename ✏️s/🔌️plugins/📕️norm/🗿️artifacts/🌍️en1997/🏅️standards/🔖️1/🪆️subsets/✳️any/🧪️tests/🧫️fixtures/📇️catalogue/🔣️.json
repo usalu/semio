@@ -166,9 +166,14 @@
           "h": 5,
           "phi_deg": 30,
           "delta_deg": 20,
-          "q": 10000
+          "q": 10000,
+          "alpha_deg": 0.0,
+          "beta_deg": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -185,7 +190,10 @@
           "beta_deg": 10,
           "q": 0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -197,9 +205,14 @@
           "gamma": 19000,
           "h": 5,
           "phi_deg": 30,
-          "c": 10000
+          "c": 10000,
+          "beta_deg": 0.0,
+          "z": 5
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -212,9 +225,13 @@
           "h": 4,
           "phi_deg": 35,
           "beta_deg": 15,
-          "z": 3
+          "z": 3,
+          "c": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -228,9 +245,13 @@
           "phi_deg": 30,
           "delta_deg": 0,
           "c": 0,
-          "q": 0
+          "q": 0,
+          "mobilisation": 1.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -247,7 +268,10 @@
           "q": 10000,
           "mobilisation": 0.5
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -259,9 +283,15 @@
           "gamma": 18000,
           "t": 2,
           "phi_deg": 30,
-          "delta_deg": 30
+          "delta_deg": 30,
+          "c": 0.0,
+          "q": 0.0,
+          "mobilisation": 1.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -295,9 +325,12 @@
           "strip_q": 50000,
           "strip_b": 2,
           "strip_a": 1,
-          "strip_z": 3
+          "strip_z": 3,
+          "gamma_w": 10000.0
         },
-        "text": {}
+        "text": {
+          "water_table": "level"
+        }
       }
     },
     {
@@ -317,7 +350,10 @@
           "x_v": 2.8,
           "phi_base_deg": 30
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -337,7 +373,9 @@
           "nc": 5.7
         },
         "text": {
-          "kind": "free_earth"
+          "kind": "free_earth",
+          "approach": "da2",
+          "situation": "bsP"
         }
       }
     },
@@ -350,10 +388,14 @@
           "h": 3,
           "gamma": 18000,
           "phi_deg": 32.5,
-          "delta_a_deg": 0
+          "delta_a_deg": 0,
+          "q": 0.0,
+          "delta_p_deg": 0.0
         },
         "text": {
-          "kind": "cantilever"
+          "kind": "cantilever",
+          "approach": "da2",
+          "situation": "bsP"
         }
       }
     },
@@ -368,7 +410,9 @@
           "phi_deg": 33,
           "delta_deg": 11,
           "kh": 0.15,
-          "kv": 0.05
+          "kv": 0.05,
+          "alpha_deg": 0.0,
+          "beta_deg": 0.0
         },
         "text": {}
       }
@@ -414,9 +458,19 @@
           "v_d": 555000000000.0,
           "phi_k_deg": 30,
           "gamma1": 18000,
-          "gamma2": 18000
+          "gamma2": 18000,
+          "alpha_deg": 0.0,
+          "hb_d": 0.0,
+          "hl_d": 0.0,
+          "mb_d": 0.0,
+          "ml_d": 0.0,
+          "c_k": 0.0,
+          "include_depth": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -434,10 +488,15 @@
           "phi_k_deg": 30,
           "c_k": 5000,
           "gamma1": 19000,
-          "gamma2": 19000
+          "gamma2": 19000,
+          "alpha_deg": 0.0,
+          "hb_d": 0.0,
+          "hl_d": 0.0,
+          "include_depth": 0.0
         },
         "text": {
-          "approach": "da1str"
+          "approach": "da1str",
+          "situation": "bsP"
         }
       }
     },
@@ -457,10 +516,14 @@
           "phi_k_deg": 30,
           "c_k": 5000,
           "gamma1": 19000,
-          "gamma2": 19000
+          "gamma2": 19000,
+          "alpha_deg": 0.0,
+          "hl_d": 0.0,
+          "include_depth": 0.0
         },
         "text": {
-          "approach": "da1str"
+          "approach": "da1str",
+          "situation": "bsP"
         }
       }
     },
@@ -481,9 +544,14 @@
           "phi_k_deg": 34,
           "c_k": 0,
           "gamma1": 10000,
-          "gamma2": 18000
+          "gamma2": 18000,
+          "ml_d": 0.0,
+          "include_depth": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -499,10 +567,17 @@
           "phi_k_deg": 30,
           "c_k": 2000,
           "gamma1": 18000,
-          "gamma2": 18000
+          "gamma2": 18000,
+          "alpha_deg": 0.0,
+          "hb_d": 0.0,
+          "hl_d": 0.0,
+          "mb_d": 0.0,
+          "ml_d": 0.0,
+          "include_depth": 0.0
         },
         "text": {
-          "approach": "da1geo"
+          "approach": "da1geo",
+          "situation": "bsP"
         }
       }
     },
@@ -517,9 +592,17 @@
           "d": 1,
           "v_d": 1000000,
           "cu_k": 60000,
-          "gamma2": 19000
+          "gamma2": 19000,
+          "alpha_deg": 0.0,
+          "hb_d": 0.0,
+          "hl_d": 0.0,
+          "mb_d": 0.0,
+          "ml_d": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -535,10 +618,14 @@
           "v_d": 1500000,
           "hb_d": 200000,
           "cu_k": 50000,
-          "gamma2": 19000
+          "gamma2": 19000,
+          "hl_d": 0.0,
+          "mb_d": 0.0,
+          "ml_d": 0.0
         },
         "text": {
-          "situation": "bsT"
+          "situation": "bsT",
+          "approach": "da2"
         }
       }
     },
@@ -557,9 +644,14 @@
           "phi_k_deg": 30,
           "c_k": 5000,
           "gamma1": 19000,
-          "gamma2": 19000
+          "gamma2": 19000,
+          "hl_d": 0.0,
+          "ml_d": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -571,9 +663,13 @@
           "h_g": 100000,
           "h_q": 80000,
           "v_k": 800000,
-          "delta_deg": 30
+          "delta_deg": 30,
+          "e_p_k": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -589,7 +685,10 @@
           "e_p_k": 60000,
           "passive_share": 0.5
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -600,9 +699,12 @@
         "num": {
           "m_dst_g": 135000,
           "m_dst_q": 44000,
-          "m_stb_g": 360000
+          "m_stb_g": 360000,
+          "m_tension": 0.0
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -613,9 +715,12 @@
         "num": {
           "m_dst_g": 135000,
           "m_dst_q": 44000,
-          "m_stb_g": 360000
+          "m_stb_g": 360000,
+          "m_tension": 0.0
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -625,9 +730,14 @@
         "annex": "De",
         "num": {
           "g_dst": 30,
-          "g_stb": 33
+          "g_stb": 33,
+          "head": 0.0,
+          "q_dst": 0.0,
+          "r_d": 0.0
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -639,9 +749,14 @@
           "g_stb": 40000,
           "head": 3,
           "r_d": 5000,
-          "q_dst": 2000
+          "q_dst": 2000,
+          "gamma_w": 9810.0,
+          "area": 1.0,
+          "g_dst": 0.0
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -655,7 +770,9 @@
           "gamma_prime": 9.5,
           "gamma_w": 10
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -669,7 +786,9 @@
           "gamma_prime": 9.5,
           "gamma_w": 10
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -683,7 +802,9 @@
           "h1": 2,
           "e1": 8000000.0,
           "h2": 2,
-          "e2": 12000000.0
+          "e2": 12000000.0,
+          "z_start": 0.0,
+          "rigid_factor": 1.0
         },
         "text": {
           "shape": "circle"
@@ -705,7 +826,9 @@
           "e2": 20000000.0,
           "h3": 3,
           "e3": 40000000.0,
-          "s_lim": 0.03
+          "s_lim": 0.03,
+          "z_start": 0.0,
+          "rigid_factor": 1.0
         },
         "text": {
           "shape": "rect"
@@ -723,7 +846,9 @@
           "h1": 2,
           "e1": 15000000.0,
           "h2": 2,
-          "e2": 15000000.0
+          "e2": 15000000.0,
+          "z_start": 0.0,
+          "rigid_factor": 1.0
         },
         "text": {
           "shape": "strip"
@@ -740,7 +865,9 @@
           "b": 2,
           "l": 3,
           "h1": 2,
-          "e1": 15000000.0
+          "e1": 15000000.0,
+          "z_start": 0.0,
+          "rigid_factor": 1.0
         },
         "text": {
           "shape": "two_to_one"
@@ -807,7 +934,8 @@
           "sigma0": 60000,
           "dsigma": 80000,
           "cv": 1e-07,
-          "h_dr": 1.5
+          "h_dr": 1.5,
+          "sigma_p": 60000
         },
         "text": {}
       }
@@ -870,9 +998,13 @@
           "rm1": 1450000.0,
           "rm2": 1500000.0,
           "rm3": 1650000.0,
-          "f_cd": 1000000.0
+          "f_cd": 1000000.0,
+          "stiff": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -886,7 +1018,10 @@
           "rm3": 1650000.0,
           "stiff": 1
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -899,9 +1034,13 @@
           "rm2": 1700000.0,
           "rm3": 1900000.0,
           "rm4": 1750000.0,
-          "rm5": 1850000.0
+          "rm5": 1850000.0,
+          "stiff": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -916,9 +1055,13 @@
           "rs1": 900000.0,
           "rs2": 950000.0,
           "rs3": 870000.0,
-          "f_cd": 900000.0
+          "f_cd": 900000.0,
+          "empirical": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -938,9 +1081,13 @@
           "rs3": 870000.0,
           "rs4": 910000.0,
           "rs5": 880000.0,
-          "rs6": 960000.0
+          "rs6": 960000.0,
+          "empirical": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -953,7 +1100,10 @@
           "g_pile": 80000.0,
           "f_td": 500000.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -964,9 +1114,13 @@
         "num": {
           "rt1": 500000.0,
           "rt2": 550000.0,
-          "f_td": 300000.0
+          "f_td": 300000.0,
+          "g_pile": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -986,7 +1140,10 @@
           "phi_deg": 32,
           "row": 2
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1004,7 +1161,10 @@
           "f_cd": 600000.0,
           "r_c_d": 1200000.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1024,9 +1184,15 @@
           "block_b": 5,
           "block_l": 7,
           "cu_h_sum": 300000.0,
-          "cu_b": 100000.0
+          "cu_b": 100000.0,
+          "sx": 1.8,
+          "sy": 1.8,
+          "nc": 9.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1061,7 +1227,10 @@
           "s_set": 0.003,
           "s_e": 0.012
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1090,9 +1259,13 @@
           "ra1": 600000.0,
           "ra2": 650000.0,
           "ra3": 620000.0,
-          "a_d": 450000.0
+          "a_d": 450000.0,
+          "xi_a": 1.1
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1106,7 +1279,10 @@
           "tau_f": 200000.0,
           "a_d": 500000.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1124,7 +1300,8 @@
           "gamma": 19000,
           "phi_deg": 30,
           "e1": 50000.0,
-          "e2": 120000.0
+          "e2": 120000.0,
+          "q": 0.0
         },
         "text": {}
       }
@@ -1137,7 +1314,8 @@
         "num": {
           "a_d": 500000.0,
           "p_t_k": 900000.0,
-          "l_free": 6
+          "l_free": 6,
+          "l_min": 4.5
         },
         "text": {
           "tendon": "strand"
@@ -1156,7 +1334,10 @@
           "r_well": 0.3,
           "q_well": 0.005
         },
-        "text": {}
+        "text": {
+          "radius": "sichardt",
+          "aquifer": "unconfined"
+        }
       }
     },
     {
@@ -1198,7 +1379,9 @@
           "thickness": 10,
           "r_well": 0.3
         },
-        "text": {}
+        "text": {
+          "radius": "sichardt"
+        }
       }
     },
     {
@@ -1209,7 +1392,8 @@
         "num": {
           "delta_h": 3,
           "h": 5,
-          "e_oed": 20000000.0
+          "e_oed": 20000000.0,
+          "gamma_w": 10000.0
         },
         "text": {}
       }
@@ -1226,7 +1410,10 @@
           "w": 720000.0,
           "x_w": 1.5
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1245,9 +1432,15 @@
           "phi_k_deg": 30,
           "c_k": 5000,
           "gwl_level": 1.5,
-          "q": 10000
+          "q": 10000,
+          "ru": 0.0,
+          "slices": 60.0
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP",
+          "water_table": "standing"
+        }
       }
     },
     {
@@ -1263,9 +1456,16 @@
           "r": 11,
           "gamma": 18000,
           "phi_k_deg": 30,
-          "c_k": 5000
+          "c_k": 5000,
+          "ru": 0.0,
+          "q": 0.0,
+          "slices": 60.0
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP",
+          "water_table": "none"
+        }
       }
     },
     {
@@ -1281,9 +1481,16 @@
           "r": 11,
           "gamma": 18000,
           "phi_k_deg": 30,
-          "c_k": 5000
+          "c_k": 5000,
+          "ru": 0.0,
+          "q": 0.0,
+          "slices": 60.0
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP",
+          "water_table": "none"
+        }
       }
     },
     {
@@ -1293,9 +1500,14 @@
         "annex": "De",
         "num": {
           "beta_deg": 25,
-          "phi_k_deg": 30
+          "phi_k_deg": 30,
+          "seepage": 0.0,
+          "c_k": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1308,9 +1520,13 @@
           "phi_k_deg": 32,
           "gamma": 18000,
           "gamma_sat": 20000,
-          "seepage": 1
+          "seepage": 1,
+          "gamma_w": 10000.0
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1323,9 +1539,13 @@
           "phi_k_deg": 28,
           "c_k": 5000,
           "z": 2,
-          "gamma": 18000
+          "gamma": 18000,
+          "seepage": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1340,7 +1560,10 @@
           "phi_k_deg": 30,
           "c_k": 5000
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1361,7 +1584,9 @@
           "z_w": 1.5,
           "gamma_w": 10000
         },
-        "text": {}
+        "text": {
+          "water_table": "level"
+        }
       }
     },
     {
@@ -1376,7 +1601,9 @@
           "x4": 31,
           "x5": 33
         },
-        "text": {}
+        "text": {
+          "mode": "mean"
+        }
       }
     },
     {
@@ -1416,7 +1643,9 @@
           "x5": 33,
           "v_known": 0.1
         },
-        "text": {}
+        "text": {
+          "mode": "mean"
+        }
       }
     },
     {
@@ -1673,9 +1902,17 @@
           "c_k": 3000,
           "gamma1": 19000,
           "gamma2": 19000,
-          "include_depth": 1
+          "include_depth": 1,
+          "alpha_deg": 0.0,
+          "hb_d": 0.0,
+          "hl_d": 0.0,
+          "mb_d": 0.0,
+          "ml_d": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1692,7 +1929,9 @@
           "d85_b": 0.2,
           "d15_b": 0.05
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1714,7 +1953,9 @@
           "phi_assumed_deg": 30.0,
           "c_assumed": 10000.0
         },
-        "text": {}
+        "text": {
+          "kind": "shear"
+        }
       }
     },
     {
@@ -1762,9 +2003,14 @@
           "d": 0.6,
           "rm1": 1500000.0,
           "rm2": 1650000.0,
-          "f_cd": 1000000.0
+          "f_cd": 1000000.0,
+          "s_crit_factor": 0.1,
+          "stiff": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1786,9 +2032,14 @@
           "tq5": 1500000.0,
           "tq6": 1580000.0,
           "d": 0.8,
-          "f_cd": 1000000.0
+          "f_cd": 1000000.0,
+          "s_crit_factor": 0.1,
+          "stiff": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1808,9 +2059,13 @@
           "p2_qs1": 35000.0,
           "p2_qs2": 70000.0,
           "p2_qb": 2500000.0,
-          "f_cd": 1200000.0
+          "f_cd": 1200000.0,
+          "empirical": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1826,9 +2081,12 @@
           "lh1": 12.0,
           "c_lane": 7.0,
           "c_bligh": 9.0,
-          "k": 0.0001
+          "k": 0.0001,
+          "gamma_w": 10000.0
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1839,9 +2097,12 @@
         "num": {
           "delta_h": 2.5,
           "gamma_prime": 9500.0,
-          "d_embed": 3.0
+          "d_embed": 3.0,
+          "gamma_w": 10000.0
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1853,9 +2114,12 @@
           "delta_h": 2.0,
           "gamma_prime": 9500.0,
           "i_exit": 0.4,
-          "k": 2e-05
+          "k": 2e-05,
+          "gamma_w": 9810.0
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1875,9 +2139,15 @@
           "gwl_level": 1.5,
           "q": 10000,
           "c_k": 5000,
-          "width": 20
+          "width": 20,
+          "ru": 0.0,
+          "slices": 60.0
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP",
+          "water_table": "standing"
+        }
       }
     },
     {
@@ -1897,9 +2167,15 @@
           "gwl_level": 1.5,
           "q": 10000,
           "c_k": 15000,
-          "width": 60
+          "width": 60,
+          "ru": 0.0,
+          "slices": 60.0
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP",
+          "water_table": "standing"
+        }
       }
     },
     {
@@ -1912,9 +2188,13 @@
           "d_embed": 3.0,
           "t_layer": 9.0,
           "gamma_prime": 9500.0,
-          "k": 0.0001
+          "k": 0.0001,
+          "cells": 12.0,
+          "gamma_w": 10000.0
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1927,9 +2207,12 @@
           "d_embed": 3.0,
           "t_layer": 1000.0,
           "gamma_prime": 9500.0,
-          "cells": 8
+          "cells": 8,
+          "gamma_w": 9810.0
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1947,9 +2230,15 @@
           "phi_deg": 32.0,
           "q": 10000.0,
           "d_toe": 0.5,
-          "sigma_rd": 400000.0
+          "sigma_rd": 400000.0,
+          "gamma_c": 25000.0,
+          "delta_deg": 21.333333333333332,
+          "phi_base_deg": 32.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1966,9 +2255,15 @@
           "gamma": 19000.0,
           "phi_deg": 30.0,
           "delta_deg": 20.0,
-          "phi_base_deg": 28.0
+          "phi_base_deg": 28.0,
+          "gamma_c": 25000.0,
+          "q": 0.0,
+          "d_toe": 0.0
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -1987,10 +2282,14 @@
           "prop_depth": 1.0,
           "z_w": 2.5,
           "z_wf": 5.5,
-          "t_provided": 5.0
+          "t_provided": 5.0,
+          "gamma_w": 10000.0
         },
         "text": {
-          "kind": "free_earth"
+          "kind": "free_earth",
+          "approach": "da2",
+          "situation": "bsP",
+          "water_table": "level"
         }
       }
     },
@@ -2010,10 +2309,14 @@
           "prop_depth": 1.0,
           "z_w": 2.5,
           "z_wf": 5.5,
-          "t_provided": 6.0
+          "t_provided": 6.0,
+          "gamma_w": 10000.0
         },
         "text": {
-          "kind": "fixed_earth"
+          "kind": "fixed_earth",
+          "approach": "da2",
+          "situation": "bsP",
+          "water_table": "level"
         }
       }
     },
@@ -2031,7 +2334,10 @@
           "q": 5000.0
         },
         "text": {
-          "kind": "cantilever"
+          "kind": "cantilever",
+          "approach": "da2",
+          "situation": "bsP",
+          "water_table": "none"
         }
       }
     },
@@ -2052,7 +2358,10 @@
           "q": 10000.0,
           "s_lim": 0.5
         },
-        "text": {}
+        "text": {
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -2068,10 +2377,12 @@
           "phi_deg": 35.0,
           "cu_k": 15000.0,
           "t_soft": 12.0,
-          "e_oed": 2000000.0
+          "e_oed": 2000000.0,
+          "q": 0.0
         },
         "text": {
-          "approach": "da1geo"
+          "approach": "da1geo",
+          "situation": "bsP"
         }
       }
     },
@@ -2086,10 +2397,12 @@
           "phi_deg": 30,
           "delta_deg": 0,
           "c": 10000,
-          "q": 0
+          "q": 0,
+          "mobilisation": 1.0
         },
         "text": {
-          "approach": "da3"
+          "approach": "da3",
+          "situation": "bsP"
         }
       }
     },
@@ -2104,10 +2417,12 @@
           "phi_deg": 30,
           "delta_deg": 0,
           "c": 5000,
-          "q": 20000
+          "q": 20000,
+          "mobilisation": 1.0
         },
         "text": {
-          "approach": "da1geo"
+          "approach": "da1geo",
+          "situation": "bsP"
         }
       }
     },
@@ -2121,9 +2436,12 @@
           "d_embed": 2.0,
           "t_layer": 8.0,
           "gamma_prime": 9500.0,
-          "cells": 12.0
+          "cells": 12.0,
+          "gamma_w": 9810.0
         },
-        "text": {}
+        "text": {
+          "situation": "bsP"
+        }
       }
     },
     {
@@ -2197,7 +2515,9 @@
           "h2": 6.0,
           "e1": 15000000.0,
           "e2": 30000000.0,
-          "s_lim": 0.05
+          "s_lim": 0.05,
+          "sx": 1.8,
+          "sy": 1.8
         },
         "text": {}
       }
@@ -2222,7 +2542,8 @@
           "h3": 8.0,
           "e1": 12000000.0,
           "e2": 20000000.0,
-          "e3": 40000000.0
+          "e3": 40000000.0,
+          "sx": 2.5
         },
         "text": {}
       }
@@ -2243,9 +2564,15 @@
           "phi_k_deg": 30,
           "c_k": 5000,
           "gwl_level": 1.5,
-          "q": 10000
+          "q": 10000,
+          "ru": 0.0,
+          "slices": 60.0
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP",
+          "water_table": "standing"
+        }
       }
     },
     {
@@ -2261,9 +2588,16 @@
           "r": 15,
           "gamma": 19000,
           "phi_k_deg": 35,
-          "c_k": 0
+          "c_k": 0,
+          "ru": 0.0,
+          "q": 0.0,
+          "slices": 60.0
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP",
+          "water_table": "none"
+        }
       }
     },
     {
@@ -2281,9 +2615,120 @@
           "gamma_sat": 19500,
           "phi_k_deg": 22,
           "c_k": 12000,
-          "ru": 0.25
+          "ru": 0.25,
+          "q": 0.0,
+          "slices": 60.0
         },
-        "text": {}
+        "text": {
+          "approach": "geo3",
+          "situation": "bsP",
+          "water_table": "none"
+        }
+      }
+    },
+    {
+      "entry": "SLOPE-01",
+      "label": "Bishop, horizontal groundwater level leaving the ground at the slope face",
+      "case": {
+        "annex": "De",
+        "num": {
+          "h": 6,
+          "beta_deg": 30,
+          "xc": 6,
+          "yc": 10,
+          "r": 11,
+          "gamma": 18000,
+          "gamma_sat": 20000,
+          "phi_k_deg": 30,
+          "c_k": 5000,
+          "gwl_level": 3.5,
+          "q": 10000,
+          "ru": 0.0,
+          "slices": 60.0
+        },
+        "text": {
+          "water_table": "horizontal",
+          "approach": "geo3",
+          "situation": "bsP"
+        }
+      }
+    },
+    {
+      "entry": "SLOPE-01",
+      "label": "Bishop, groundwater table following the ground surface",
+      "case": {
+        "annex": "De",
+        "num": {
+          "h": 6,
+          "beta_deg": 30,
+          "xc": 6,
+          "yc": 10,
+          "r": 11,
+          "gamma": 18000,
+          "gamma_sat": 20000,
+          "phi_k_deg": 30,
+          "c_k": 5000,
+          "gwl_level": 3.5,
+          "q": 10000,
+          "ru": 0.0,
+          "slices": 60.0
+        },
+        "text": {
+          "water_table": "parallel",
+          "approach": "geo3",
+          "situation": "bsP"
+        }
+      }
+    },
+    {
+      "entry": "SLOPE-05",
+      "label": "cohesive end planes, horizontal groundwater level",
+      "case": {
+        "annex": "De",
+        "num": {
+          "h": 6,
+          "beta_deg": 30,
+          "xc": 6,
+          "yc": 10,
+          "r": 11,
+          "gamma": 18000,
+          "gamma_sat": 20000,
+          "phi_k_deg": 30,
+          "gwl_level": 1.5,
+          "q": 10000,
+          "c_k": 5000,
+          "width": 20,
+          "ru": 0.0,
+          "slices": 60.0
+        },
+        "text": {
+          "water_table": "horizontal",
+          "approach": "geo3",
+          "situation": "bsP"
+        }
+      }
+    },
+    {
+      "entry": "RW-07",
+      "label": "propped sheet pile, fixed earth",
+      "case": {
+        "annex": "De",
+        "num": {
+          "h": 4,
+          "gamma": 18000,
+          "phi_deg": 32.5,
+          "delta_a_deg": 10,
+          "delta_p_deg": 0,
+          "q": 5000,
+          "prop_depth": 0.5,
+          "cu_k": 40000,
+          "nc": 5.7
+        },
+        "text": {
+          "kind": "fixed_earth",
+          "approach": "da2",
+          "situation": "bsP"
+        }
       }
     }
   ]

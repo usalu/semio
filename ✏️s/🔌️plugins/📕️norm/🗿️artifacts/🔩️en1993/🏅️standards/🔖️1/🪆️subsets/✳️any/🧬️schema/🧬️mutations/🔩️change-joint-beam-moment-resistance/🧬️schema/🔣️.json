@@ -31,6 +31,7 @@
     },
     "newBeamMomentResistance": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Beam plastic moment M_b,pl,Rd",

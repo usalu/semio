@@ -1,0 +1,7 @@
+# 🕰️ AC1018 header menu and time segment
+
+ODA specification section 9, printed pages 75–76, and the older-version Header reader agree on inline R13–R18 TV MENUNAME, TDCREATE and TDUPDATE (two BL each), three R2004 unknown BL values, TDINDWG and TDUSRTIMER (two BL each), followed by CMC CECOLOR. The isolated encoder consumes the existing menu string and DwgHeaderTimeState, requires the three unknown longs from the caller, validates the codepage text and BS length before writing, and leaves the full-file guard untouched.
+
+The neutral fixture r2004-header-menu-time.json covers an unaligned three-bit prefix, Windows-1252 text, compact and full-width BL values and all four time pairs. An independently implemented bit reader with the WHATWG Windows-1252 decoder recovered the fixture values and stopped at bit 171. The Rust test checks the fixture, the repository reader and atomic rejection of unrepresentable text. Native execution and a third-party DWG parser comparison remain outstanding; no additional Cargo job was started.
+
+The older-version reader discards the three unknown longs, so the snapshot must retain them before lossless serialization. It also decodes inline text to Unicode: preserving original text bytes and the original codepage is needed where exact byte reconstruction matters, and compressed BL wire forms likewise are not retained. The next CMC color requires its own wire-retention audit before this segment can be joined into a complete Header writer.

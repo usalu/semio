@@ -1,0 +1,20 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌉️bridge-and-connections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌉️bridge-and-connections/🦀️.rs
+@@ -240,6 +240,8 @@
+         let per_fastener = f_v_rd / nef.max(1e-9);
+         let columns = (n_per_row as usize).clamp(1, 16);
+         let shares = row_shares(columns, nef / (rows as f64) * columns as f64 / n_per_row);
++        let peak = shares.iter().copied().fold(0.0, f64::max) * columns as f64 * nef / n_per_row / f64::from(rows);
++        let lift = if peak < 1.0 - 1e-9 { 1.0 / peak } else { 1.0 };
+         let stations: Vec<Station> = (0..rows.min(4) as usize)
+             .flat_map(|r| {
+                 let v = if rows.min(4) > 1 { r as f64 / (rows.min(4) - 1) as f64 } else { 0.5 };
+@@ -247,7 +249,7 @@
+             })
+             .map(|(_, v, k, w)| {
+                 let u = if columns > 1 { k as f64 / (columns - 1) as f64 } else { 0.5 };
+-                let force = f_ed * w * columns as f64 / n_per_row / f64::from(rows);
++                let force = lift * f_ed * w * columns as f64 / n_per_row / f64::from(rows);
+                 Station::ratio_of(&[u, v], Quantity::force_kn(force / 1000.0), Quantity::force_kn(per_fastener.max(1e-9) / 1000.0))
+             })
+             .collect();

@@ -10,8 +10,14 @@
     "index.html"
   ],
   "unpackedSizeCases": [
-    { "lengthDelta": -1, "code": "corrupt" },
-    { "lengthDelta": 1, "code": "corrupt" }
+    {
+      "lengthDelta": -1,
+      "code": "corrupt"
+    },
+    {
+      "lengthDelta": 1,
+      "code": "corrupt"
+    }
   ],
   "faults": [
     {
@@ -39,7 +45,13 @@
   "cacheFaults": [
     "match",
     "read",
-    "delete"
+    "delete",
+    "open-reject",
+    "open-throw",
+    "global-throw",
+    "match-throw",
+    "read-throw",
+    "put-throw"
   ],
   "manifestFailureStatus": 503,
   "manifestRecovery": [

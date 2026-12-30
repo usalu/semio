@@ -1,0 +1,29 @@
+{
+  "width": 133,
+  "height": 73,
+  "displays": [
+    {
+      "dpr": 1,
+      "pixels": [
+        133,
+        73
+      ]
+    },
+    {
+      "dpr": 1.25,
+      "pixels": [
+        166,
+        91
+      ]
+    },
+    {
+      "dpr": 2,
+      "pixels": [
+        266,
+        146
+      ]
+    }
+  ],
+  "cssWidth": 133.25,
+  "cssHeight": 73.25
+}

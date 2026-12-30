@@ -1,6 +1,6 @@
 use super::*;
 use semio_framework_value::DslValue;
-use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, RemedyBound, SubjectRef};
 use crate::edit_commands::tests::model;
 
 fn args(entries: Vec<(&str, DslValue)>) -> DslValue {
@@ -30,9 +30,21 @@ fn a_write_bundle_is_one_emit_with_one_mutation_per_leaf_and_typed_like_the_leaf
     let emit = handle_set_fields(&model::document(), &writes, model::resolve).expect("emit");
     assert_eq!(emit.artifact_mutations.len(), 2);
     assert_eq!(model::replay(&model::document(), &emit.artifact_mutations).configuration, model::Configuration { a: 4.25, b: 2.0, count: 6 });
-    assert_eq!(coerce_like(&DslValue::uint(1), &DslValue::float(5.6)), DslValue::uint(6));
-    assert_eq!(coerce_like(&DslValue::int(1), &DslValue::float(-2.4)), DslValue::int(-2));
-    assert_eq!(coerce_like(&DslValue::String("x".into()), &DslValue::float(1.0)), DslValue::float(1.0));
+    assert_eq!(coerce_like("n", &DslValue::uint(1), &DslValue::float(6.0)), Ok(DslValue::uint(6)));
+    assert_eq!(coerce_like("n", &DslValue::uint(1), &DslValue::String("3,0".into())), Ok(DslValue::uint(3)));
+    assert_eq!(coerce_like("n", &DslValue::int(1), &DslValue::String("3.0".into())), Ok(DslValue::int(3)));
+    assert_eq!(coerce_like("x", &DslValue::String("x".into()), &DslValue::float(1.0)), Ok(DslValue::float(1.0)));
+}
+
+#[test]
+fn a_fraction_for_a_count_is_refused_with_its_field_and_step() {
+    let refused = coerce_like("studs", &DslValue::uint(1), &DslValue::float(2.9)).unwrap_err();
+    assert!(refused.contains("“studs” takes whole numbers only, in steps of 1") && refused.contains("„studs“") && refused.ends_with("2,9."), "{refused}");
+    assert!(coerce_like("n", &DslValue::int(1), &DslValue::String("-2,4".into())).is_err());
+    assert_eq!(whole_limit(&RemedyBound::AtLeast, 4.2), Some(5.0));
+    assert_eq!(whole_limit(&RemedyBound::AtMost, 4.8), Some(4.0));
+    assert_eq!(whole_limit(&RemedyBound::Exactly, 4.5), None);
+    assert_eq!(whole_limit(&RemedyBound::Exactly, 3.000000000001), Some(3.0));
 }
 
 #[test]
@@ -124,11 +136,39 @@ fn entity_positions_follow_the_json_integer_contract() {
         let paste_result = LiveCommand::parse("pasteEntities", Some(&pasted));
         assert_eq!(move_result.is_ok(), valid, "move: {expected}");
         assert_eq!(paste_result.is_ok(), valid, "paste: {expected}");
-        assert_eq!(position_arg(Some(&pasted), "at").is_ok(), valid);
+        assert_eq!(position_arg(Some(&pasted), "at").ok().flatten().map(|at| at as usize), position, "bridge: {expected}");
         if let Some(position) = position {
             assert!(matches!(move_result, Ok(LiveCommand::MoveEntity { target: MoveTarget::To(n), .. }) if n == position));
             assert!(matches!(paste_result, Ok(LiveCommand::PasteEntities { at: Some(n), .. }) if n == position));
         }
+    }
+}
+
+#[test]
+fn entity_indexes_follow_the_json_integer_contract_and_default_to_the_first_row() {
+    let fixture = include_str!("../../../positions.json");
+    let oracle: serde_json::Value = serde_json::from_str(fixture).unwrap();
+    let cases: DslValue = semio_framework_pack_json::from_json_str(fixture, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for (case, expected) in cases.as_array().unwrap().iter().zip(oracle.as_array().unwrap()) {
+        let value = case.get("value").unwrap().clone();
+        let position = expected["position"].as_u64().map(|n| n as u32);
+        for (key, sent) in [("index", "index"), ("remedyIndex", "remedy_index"), ("optionIndex", "optionIndex")] {
+            assert_eq!(index_arg(Some(&args(vec![(sent, value.clone())])), key).ok(), position, "{key}: {expected}");
+        }
+        for key in ["remedyIndex", "optionIndex"] {
+            let preview = LiveCommand::parse("previewRemedy", Some(&args(vec![("checkId", DslValue::String("c.uls".into())), (key, value.clone())])));
+            assert_eq!(preview.is_ok(), position.is_some(), "previewRemedy {key}: {expected}");
+        }
+    }
+    assert_eq!(index_arg(Some(&args(vec![])), "index"), Ok(0));
+    assert_eq!(index_arg(None, "index"), Ok(0));
+}
+
+#[test]
+fn a_move_step_is_one_row_up_or_down_and_nothing_else() {
+    for (step, valid) in [(DslValue::float(1.0), true), (DslValue::float(-1.0), true), (DslValue::float(1.5), false), (DslValue::float(2.0), false), (DslValue::String("1".into()), false)] {
+        let moved = args(vec![("path", DslValue::String("members".into())), ("id", DslValue::String("a".into())), ("step", step.clone())]);
+        assert_eq!(LiveCommand::parse("moveEntity", Some(&moved)).is_ok(), valid, "{step:?}");
     }
 }
 
@@ -172,7 +212,7 @@ fn the_insert_ghost_command_parses_with_an_optional_spec_and_position() {
 #[test]
 fn evaluation_arguments_preserve_explicit_selection() {
     let fixture = include_str!("../../../evaluation-args.json");
-    let values = semio_framework_pack_json::from_json_str(fixture, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let values: DslValue = semio_framework_pack_json::from_json_str(fixture, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let oracle: Vec<serde_json::Value> = serde_json::from_str(fixture).unwrap();
     for (case, expected) in values.as_array().unwrap().iter().zip(oracle) {
         let parsed = LiveCommand::parse("evaluateUnits", case.get("args").filter(|args| !args.is_null()));
@@ -182,8 +222,9 @@ fn evaluation_arguments_preserve_explicit_selection() {
             continue;
         }
         let Ok(LiveCommand::EvaluateUnits { units, reason }) = parsed else { panic!("{case:?}: {parsed:?}") };
-        assert_eq!(evaluation_has_units(units.as_deref()), expected["units"].as_array().is_none_or(|items| !items.is_empty()));
+        assert_eq!(units.as_ref().is_none_or(|items| !items.is_empty()), expected["units"].as_array().is_none_or(|items| !items.is_empty()));
         assert_eq!(units, serde_json::from_value::<Option<Vec<String>>>(expected["units"].take()).unwrap());
         assert_eq!(Some(reason), EvalReason::parse(expected["reason"].as_str().unwrap()));
+        assert_eq!(reason.as_str(), expected["reason"].as_str().unwrap());
     }
 }

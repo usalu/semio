@@ -17,14 +17,14 @@ fn base() -> Base {
 }
 
 fn bridge(capacity: f64) -> Bridge {
-    Bridge { id: "br-1".into(), period_ratio: 2.0, fundamental_period_s: 0.5, v_rd_n: 2.0e6, bearing_d_rd_m: capacity, permanent_gk_n: 8.0e6, correlated_occupancy: true, variables: Vec::new(), pier_height_m: 0.0, pier_moment_rd_nm: 0.0, pier_shear_rd_n: 0.0, deck_length_m: 60.0, deck_ei_nm2: 5.0e11, importance_class: 2.0, vertical_period_s: 0.3, pier_cracked_inertia_ratio: 0.5 }
+    Bridge { id: "br-1".into(), period_ratio: 2.0, fundamental_period_s: 0.5, v_rd_n: 2.0e6, bearing_d_rd_m: capacity, permanent_gk_n: 8.0e6, variables: Vec::new(), pier_height_m: 0.0, pier_moment_rd_nm: 0.0, pier_shear_rd_n: 0.0, deck_length_m: 60.0, deck_ei_nm2: 5.0e11, importance_class: 2.0, vertical_period_s: 0.3, pier_cracked_inertia_ratio: 0.5, bearing_offset_displacement_m: 0.0 }
 }
 
 fn run(base: &Base, capacity: f64, t_fixed: f64) -> CheckReport {
     let mut document = En1998Snapshot::compliant_de_office();
     document.piers = vec![pier()];
     document.bridges = vec![bridge(capacity)];
-    let ground = super::super::Ground { a_g: 0.15 * 9.81 / 1.2, s: 1.2, tb: 0.15, tc: 0.5, td: 2.0, gamma_i: 1.0 };
+    let ground = super::super::Ground { a_g: 0.15 * 9.81 / 1.2, s: 1.2, tb: 0.15, tc: 0.5, td: 2.0, gamma_i: 1.0, ndps: Vec::new() };
     let mut report = CheckReport::default();
     check_pier_base(&mut report, AnnexChoice::En, &document, &bridge(capacity), base, &ground, t_fixed);
     report

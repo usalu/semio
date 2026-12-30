@@ -20,3 +20,21 @@ it("keeps nested utility installation and removal observable", () => {
   expect(windowPaneMutationRelevantV1(body, null, observer.takeRecords())).toBe(true);
   observer.disconnect();
 });
+
+it("recognizes controls created in a detached window", () => {
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  try {
+    const body = document.createElement("div"), host = document.createElement("div");
+    body.append(host);
+    const observer = new MutationObserver(() => {});
+    observer.observe(body, { childList: true, subtree: true });
+    const line = frame.contentDocument!.createElement("div");
+    line.dataset.slot = "window-interaction-line";
+    host.append(line);
+    expect(windowPaneMutationRelevantV1(body, null, observer.takeRecords())).toBe(true);
+    observer.disconnect();
+  } finally {
+    frame.remove();
+  }
+});

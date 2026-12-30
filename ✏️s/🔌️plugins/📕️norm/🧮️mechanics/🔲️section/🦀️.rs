@@ -1,6 +1,6 @@
 //! 🔲️ Cross-section analysis: `analyse_section(polygon, holes, material) -> SectionConstants` meshes the outline with six-node triangles and solves the Saint-Venant torsion, warping and shear problems (St Venant J, warping constant I_w about the shear centre, shear centre, shear areas, plastic moduli); `analyse_thin_walled` is the open thin-wall alternative. Progress and cancellation through [`Control`]. SI units, y horizontal and z up. Reference: <https://github.com/robbievanleeuwen/section-properties>.
 
-use crate::{Control, Material, MechanicsResult, Section, SectionConstants, SectionMethod, SectionOptions, ThinWall};
+use crate::{Control, Material, MechanicsError, MechanicsResult, Section, SectionConstants, SectionMethod, SectionOptions, ThinWall};
 use mesh::P2;
 
 #[path = "🕸️mesh/🦀️.rs"]
@@ -140,9 +140,7 @@ pub fn analyse_section_with(outer: &[[f64; 2]], holes: &[Vec<[f64; 2]>], materia
     let rings = mesh::normalise(outer, holes)?;
     let g = geometry(&rings);
     let nu = poisson(material);
-    let target = mesh::target_edge(&rings, options.cells_across_wall, options.max_edge, options.max_triangles);
-    let grid = mesh::generate(&rings, target, options.max_triangles, control)?;
-    let solved = fem::solve(&grid, &g, nu, control)?;
+    let (grid, solved) = mesh_and_solve(&rings, &g, nu, options, control)?;
     let (major, minor) = principal(g.ixx, g.iyy, g.ixy);
     Ok(SectionConstants {
         area: g.area,
@@ -171,6 +169,24 @@ pub fn analyse_section_with(outer: &[[f64; 2]], holes: &[Vec<[f64; 2]>], materia
         nodes: solved.nodes,
         max_edge: longest_edge(&grid),
     })
+}
+
+/// 🧮️ Most numbers of the factorised matrix (64 MB): ordinary rolled sections need about a tenth, a slender plate girder would need 0.5 GB with four cells across the wall.
+const MAX_PROFILE: usize = 8_000_000;
+/// 📏️ How much longer the edges of the next mesh are when the matrix of this one is too large, and how often that is tried.
+const COARSER: (f64, usize) = (1.4, 16);
+
+/// 🕸️ The finest mesh of the options whose matrix stays within [`MAX_PROFILE`], with its solution; coarser six-node meshes of slender walls change the constants by about 0.1 %.
+fn mesh_and_solve(rings: &[Vec<P2>], g: &Geometry, nu: f64, options: &SectionOptions, control: &Control<'_>) -> MechanicsResult<(mesh::Mesh, fem::Solved)> {
+    let mut target = mesh::target_edge(rings, options.cells_across_wall, options.max_edge, options.max_triangles);
+    for _ in 0..COARSER.1 {
+        let grid = mesh::generate(rings, target, options.max_triangles, control)?;
+        if let Some(solved) = fem::solve(&grid, g, nu, MAX_PROFILE, control)? {
+            return Ok((grid, solved));
+        }
+        target *= COARSER.0;
+    }
+    Err(MechanicsError::NoConvergence)
 }
 
 /// 🪶️ Constants of an open thin-walled section from centreline walls: A, I, J = Σ l t³ / 3, I_w and the shear centre by sectorial coordinates, shear areas from the shear-flow energy. Elastic and plastic moduli are not derived (zero) because the walls carry no outline. Closed cells and disconnected walls are refused; use [`analyse_section`] for them.

@@ -1,0 +1,30 @@
+{
+ "folders": {
+  "paths": ["Cargo.toml", "🧰️framework/pkg/package.json", "🧰️framework/pkg/src/a.ts", "✏️s/tool/x.ts", "🧰️framework/dist/package.json"],
+  "expected": ["", "✏️s", "🧰️framework", "🧰️framework/pkg"]
+ },
+ "live": {
+  "files": ["node_modules/third/index.js", "node_modules/.vite/cache", "node_modules/.store/dep/index.js", "🧰️framework/pkg/package.json", "✏️s/tool/x.ts", "🧰️framework/apart/y.ts"],
+  "external": ["elsewhere/z.js"],
+  "links": [
+   ["node_modules/@s/pkg", "relative", "🧰️framework/pkg"],
+   ["node_modules/tool", "absolute", "✏️s/tool"],
+   ["node_modules/apart", "absolute", "🧰️framework/apart"],
+   ["node_modules/out", "external", "elsewhere"],
+   ["node_modules/gone", "absolute", "🧰️framework/nothing"],
+   ["🧰️framework/pkg/node_modules", "relative", "node_modules/.store"]
+  ]
+ },
+ "lane": ["🧰️framework/pkg/package.json", "✏️s/tool/x.ts"],
+ "expected": {
+  "node_modules/third": ["live", "node_modules/third"],
+  "node_modules/@s/pkg": ["lane", "🧰️framework/pkg"],
+  "node_modules/tool": ["lane", "✏️s/tool"],
+  "node_modules/apart": ["lane", "🧰️framework/apart"],
+  "node_modules/out": ["external", "elsewhere"],
+  "node_modules/gone": null,
+  "node_modules/.vite": null,
+  "🧰️framework/pkg/node_modules": ["live", "node_modules/.store"]
+ },
+ "typescriptDiffers": ["node_modules/apart"]
+}

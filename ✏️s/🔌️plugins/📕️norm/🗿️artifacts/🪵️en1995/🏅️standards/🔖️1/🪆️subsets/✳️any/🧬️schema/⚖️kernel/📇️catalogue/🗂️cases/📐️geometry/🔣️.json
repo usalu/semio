@@ -325,8 +325,7 @@
    "load": "f_ed",
    "aux": {
     "thickness2": "t_steel",
-    "diameter": "d",
-    "dim_z": "t2"
+    "diameter": "d"
    }
   },
   "T-74": {
@@ -710,11 +709,12 @@
   "T-95": {
    "form": "Member",
    "width": "",
-   "length": "l_m",
+   "length": "span",
    "height": "",
    "load": "n_d",
    "aux": {
-    "grain": ""
+    "grain": "",
+    "dim_x": "l_m"
    }
   },
   "T-96": {

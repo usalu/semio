@@ -1,0 +1,536 @@
+{
+  "version": 1,
+  "designation": {
+    "version": 1,
+    "providers": {
+      "artifact-package": {},
+      "artifact-staging": {},
+      "cargo-admission": {},
+      "cargo-workspace": {},
+      "extension-package": {},
+      "repository-tooling": {},
+      "styling-python": {},
+      "typescript-check": {},
+      "wasm-build": {}
+    }
+  },
+  "policy": {
+    "group": {
+      "prefix": "scriptProvider:",
+      "separator": ":"
+    },
+    "views": {
+      "native": {},
+      "scheduling": {}
+    },
+    "tools": {
+      "prefix": "toolClosure:",
+      "closures": {
+        "cargo-command": {
+          "view": "native"
+        },
+        "cargo-execution": {
+          "view": "native"
+        },
+        "cargo-lock-owner": {
+          "view": "native"
+        },
+        "driver-stages": {
+          "view": "scheduling"
+        },
+        "extension-package": {
+          "view": "scheduling"
+        },
+        "free-space": {
+          "view": "scheduling"
+        },
+        "inventory-index": {
+          "view": "scheduling"
+        },
+        "module-tree": {
+          "view": "scheduling"
+        },
+        "native-toolchain": {
+          "view": "native"
+        },
+        "normalization-digests": {
+          "view": "scheduling"
+        },
+        "orphans-parent-script": {
+          "view": "scheduling"
+        },
+        "owned-execution": {
+          "view": "scheduling"
+        },
+        "owner-command": {
+          "view": "scheduling"
+        },
+        "package-budget": {
+          "view": "scheduling"
+        },
+        "package-execution": {
+          "view": "scheduling"
+        },
+        "package-router": {
+          "view": "scheduling"
+        },
+        "process-router": {
+          "view": "scheduling"
+        },
+        "runtime-identity": {
+          "view": "scheduling"
+        },
+        "runtime-main-module": {
+          "view": "scheduling"
+        },
+        "runtime-main-package": {
+          "view": "scheduling"
+        },
+        "runtime-parse": {
+          "view": "scheduling"
+        },
+        "runtime-sqlite": {
+          "view": "scheduling"
+        },
+        "test-adapter": {
+          "view": "scheduling"
+        },
+        "test-source-text": {
+          "view": "scheduling"
+        },
+        "testing-budget": {
+          "view": "scheduling"
+        },
+        "testing-cargo": {
+          "view": "scheduling"
+        },
+        "testing-execution": {
+          "view": "scheduling"
+        },
+        "testing-framework": {
+          "view": "scheduling"
+        },
+        "testing-vitest": {
+          "view": "scheduling"
+        },
+        "typescript-build": {
+          "view": "scheduling"
+        },
+        "validator-oracles": {
+          "view": "scheduling"
+        }
+      }
+    }
+  },
+  "expected": [
+    [
+      "scriptProvider:artifact-package:native",
+      {
+        "fn": "script-provider",
+        "port": "artifact-package",
+        "view": "native"
+      }
+    ],
+    [
+      "scriptProvider:artifact-package:scheduling",
+      {
+        "fn": "script-provider",
+        "port": "artifact-package",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "scriptProvider:artifact-staging:native",
+      {
+        "fn": "script-provider",
+        "port": "artifact-staging",
+        "view": "native"
+      }
+    ],
+    [
+      "scriptProvider:artifact-staging:scheduling",
+      {
+        "fn": "script-provider",
+        "port": "artifact-staging",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "scriptProvider:cargo-admission:native",
+      {
+        "fn": "script-provider",
+        "port": "cargo-admission",
+        "view": "native"
+      }
+    ],
+    [
+      "scriptProvider:cargo-admission:scheduling",
+      {
+        "fn": "script-provider",
+        "port": "cargo-admission",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "scriptProvider:cargo-workspace:native",
+      {
+        "fn": "script-provider",
+        "port": "cargo-workspace",
+        "view": "native"
+      }
+    ],
+    [
+      "scriptProvider:cargo-workspace:scheduling",
+      {
+        "fn": "script-provider",
+        "port": "cargo-workspace",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "scriptProvider:extension-package:native",
+      {
+        "fn": "script-provider",
+        "port": "extension-package",
+        "view": "native"
+      }
+    ],
+    [
+      "scriptProvider:extension-package:scheduling",
+      {
+        "fn": "script-provider",
+        "port": "extension-package",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "scriptProvider:repository-tooling:native",
+      {
+        "fn": "script-provider",
+        "port": "repository-tooling",
+        "view": "native"
+      }
+    ],
+    [
+      "scriptProvider:repository-tooling:scheduling",
+      {
+        "fn": "script-provider",
+        "port": "repository-tooling",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "scriptProvider:styling-python:native",
+      {
+        "fn": "script-provider",
+        "port": "styling-python",
+        "view": "native"
+      }
+    ],
+    [
+      "scriptProvider:styling-python:scheduling",
+      {
+        "fn": "script-provider",
+        "port": "styling-python",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "scriptProvider:typescript-check:native",
+      {
+        "fn": "script-provider",
+        "port": "typescript-check",
+        "view": "native"
+      }
+    ],
+    [
+      "scriptProvider:typescript-check:scheduling",
+      {
+        "fn": "script-provider",
+        "port": "typescript-check",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "scriptProvider:wasm-build:native",
+      {
+        "fn": "script-provider",
+        "port": "wasm-build",
+        "view": "native"
+      }
+    ],
+    [
+      "scriptProvider:wasm-build:scheduling",
+      {
+        "fn": "script-provider",
+        "port": "wasm-build",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:cargo-command:native",
+      {
+        "fn": "tool-closure",
+        "name": "cargo-command",
+        "view": "native"
+      }
+    ],
+    [
+      "toolClosure:cargo-execution:native",
+      {
+        "fn": "tool-closure",
+        "name": "cargo-execution",
+        "view": "native"
+      }
+    ],
+    [
+      "toolClosure:cargo-lock-owner:native",
+      {
+        "fn": "tool-closure",
+        "name": "cargo-lock-owner",
+        "view": "native"
+      }
+    ],
+    [
+      "toolClosure:driver-stages:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "driver-stages",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:extension-package:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "extension-package",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:free-space:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "free-space",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:inventory-index:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "inventory-index",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:module-tree:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "module-tree",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:native-toolchain:native",
+      {
+        "fn": "tool-closure",
+        "name": "native-toolchain",
+        "view": "native"
+      }
+    ],
+    [
+      "toolClosure:normalization-digests:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "normalization-digests",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:orphans-parent-script:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "orphans-parent-script",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:owned-execution:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "owned-execution",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:owner-command:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "owner-command",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:package-budget:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "package-budget",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:package-execution:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "package-execution",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:package-router:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "package-router",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:process-router:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "process-router",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:runtime-identity:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "runtime-identity",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:runtime-main-module:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "runtime-main-module",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:runtime-main-package:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "runtime-main-package",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:runtime-parse:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "runtime-parse",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:runtime-sqlite:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "runtime-sqlite",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:test-adapter:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "test-adapter",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:test-source-text:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "test-source-text",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:testing-budget:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "testing-budget",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:testing-cargo:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "testing-cargo",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:testing-execution:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "testing-execution",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:testing-framework:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "testing-framework",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:testing-vitest:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "testing-vitest",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:typescript-build:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "typescript-build",
+        "view": "scheduling"
+      }
+    ],
+    [
+      "toolClosure:validator-oracles:scheduling",
+      {
+        "fn": "tool-closure",
+        "name": "validator-oracles",
+        "view": "scheduling"
+      }
+    ]
+  ],
+  "designations": [
+    {
+      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers",
+      "declared": "🔣️.json",
+      "admitted": true
+    },
+    {
+      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers",
+      "declared": "other.json",
+      "admitted": false
+    },
+    {
+      "root": "elsewhere",
+      "declared": "🔣️.json",
+      "admitted": false
+    }
+  ]
+}

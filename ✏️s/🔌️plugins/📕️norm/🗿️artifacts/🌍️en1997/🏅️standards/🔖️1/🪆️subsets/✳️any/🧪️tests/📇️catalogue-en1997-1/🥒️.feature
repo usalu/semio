@@ -165,3 +165,7 @@ Feature: Evaluate the EN 1997 verification catalogue against an independent Pyth
       | slope-06-135 | 135   | SLOPE-06  | Spencer with water and surcharge  |
       | slope-06-136 | 136   | SLOPE-06  | Spencer dry cohesionless          |
       | slope-06-137 | 137   | SLOPE-06  | Spencer with pore-pressure ratio  |
+      | slope-01-138 | 138   | SLOPE-01  | Bishop, horizontal water level    |
+      | slope-01-139 | 139   | SLOPE-01  | Bishop, water along the surface   |
+      | slope-05-140 | 140   | SLOPE-05  | end planes, horizontal water      |
+      | rw-07-141    | 141   | RW-07     | propped sheet pile, fixed earth   |

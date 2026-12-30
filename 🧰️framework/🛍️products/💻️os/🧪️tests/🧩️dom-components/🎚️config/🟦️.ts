@@ -17,7 +17,7 @@ export default defineConfig({
     name: "@semio-tech/framework-os-dom",
     environment: "jsdom",
     env: { SEMIO_TEST_ARTIFACT_DIR: repoTestArtifactEnvironment(repoRoot, "os-dom").SEMIO_TEST_ARTIFACT_DIR! },
-    include: ["../../🔨️modules/📺️renderer/**/🧪️tests/🧩️component/🟦️.ts", "../../🔨️modules/📺️renderer/**/🧪️tests/🧩️component/🟦️.tsx"],
+    include: ["../../🔨️modules/📺️renderer/**/🧪️tests/🧩️component/🟦️.ts", "../../🔨️modules/📺️renderer/**/🧪️tests/🧩️component/🟦️.tsx", "../../🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🧪️tests/history-shortcuts.test.tsx"],
     setupFiles: [resolve(root, "../../../../🔨️modules/🖱️ui/🧪️tests/🧹️react-environment/🟦️.ts")],
     passWithNoTests: false,
   },

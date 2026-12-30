@@ -1,0 +1,2003 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
+index cdb4620..dd647df 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
+@@ -59,20 +59,42 @@ fn every_signature_window_speaks_the_norm_in_english_and_german() {
+     }
+ }
+ 
+-/// ✂️ A window that lists fewer entries than the document holds says so in both languages; one that lists them all says nothing.
++/// 📜️ Every floor, roof, wind face, thermal section and impact action is reached by scrolling inside the node budget, with 0, 1, 33 and 200 entries, in the editor and the read-only app, in both languages.
+ #[test]
+-fn a_window_that_lists_fewer_entries_than_the_document_says_so() {
+-    let mut long = En1991Snapshot::example(AnnexChoice::De);
+-    long.floors = (0..20).map(|n| { let mut floor = long.floors[0].clone(); floor.id = format!("floor-{n}"); floor }).collect();
+-    long.wind_faces = (0..20).map(|n| { let mut face = long.wind_faces[0].clone(); face.id = format!("face-{n}"); face }).collect();
+-    long.roofs = (0..20).map(|n| { let mut roof = long.roofs[0].clone(); roof.id = format!("roof-{n}"); roof }).collect();
+-    for (body, cap) in [(BODY_IMPOSED, 6), (BODY_WIND, 6), (BODY_SNOW, 4)] {
+-        assert!(render_of(&long, body, Some(crate::CONTROLLER_ID), Locale::En).contains(&format!("{cap} of 20 shown")), "{body} en");
+-        assert!(render_of(&long, body, Some(crate::CONTROLLER_ID), Locale::De).contains(&format!("{cap} von 20 gezeigt")), "{body} de");
++fn every_entry_of_every_list_is_reached_inside_the_node_budget() {
++    use semio_s_artifact_norm_en1991_model::{ImpactAction, ThermalSection};
++    use semio_s_plugin_norm_app_surface::signature_windows::{signature_window_findings, SignatureList, SignatureWindows};
++    let mut document = En1991Snapshot::example(AnnexChoice::De);
++    document.impact_actions = vec![ImpactAction { id: "car".into(), kind: 0, mass: 1500.0, speed: 15.0, stiffness: 300_000.0, height: 1.0, x: 0.0, y: 0.0, assumed_force: 400_000.0 }];
++    document.thermal_sections = vec![ThermalSection { id: "deck".into(), deck_type: 1, surfacing: 2, length: 60.0, depth: 1.5, alpha_micro: 12.0, assumed_range: 90.0 }];
++    let lists = [
++        (handcrafted::ROLE_IMPOSED, "floors", "imposed.floors", "imposed.floor."),
++        (handcrafted::ROLE_SNOW, "roofs", "snow.roofs", "snow.roof."),
++        (handcrafted::ROLE_WIND, "windFaces", "wind.faces", "wind.face."),
++        (handcrafted::ROLE_THERMAL, "thermalSections", "thermal.sections", "thermal.section."),
++        (handcrafted::ROLE_THERMAL, "impactActions", "thermal.impacts", "thermal.impact."),
++    ]
++    .map(|(role, path, list, entry)| SignatureList { role, path, list, entry });
++    let windows = SignatureWindows::<En1991Snapshot, (semio_s_plugin_norm_compliance::CheckReport, En1991Snapshot)> {
++        body: &|role, _| format!("norm.en1991.play.{role}"),
++        prepare: &|document: En1991Snapshot| (semio_s_artifact_norm_en1991_inferences::evaluate(&document), document),
++        draw: &|(report, document), body, locale, editor, view| handcrafted::render(body, &Cx { controller: editor.then_some(crate::CONTROLLER_ID), locale }, document, report, &TreeWindows::for_body(view, body)),
++    };
++    assert_eq!(signature_window_findings(&document, &windows, &lists), Vec::<String>::new());
++}
++
++/// 🌬️ However many faces the document holds, every row of the site stays in the window, so wind zone and terrain can always be chosen.
++#[test]
++fn a_long_list_never_pushes_out_the_rows_of_the_site() {
++    let mut document = En1991Snapshot::example(AnnexChoice::De);
++    for count in [1, 5, 7, 33] {
++        document.wind_faces = (0..count).map(|n| { let mut face = document.wind_faces[0].clone(); face.id = format!("face-{n}"); face }).collect();
++        let window = render_of(&document, BODY_WIND, Some(crate::CONTROLLER_ID), Locale::En);
++        for row in (1..=4).map(|zone| format!("wind.zone.{zone}")).chain((0..=4).map(|terrain| format!("wind.terrain.{terrain}"))) {
++            assert!(window.contains(&format!("\"{row}\"")), "{count} faces hide {row}");
++        }
++        assert!(!window.contains("Rows shown"), "{count} faces shorten a group");
+     }
+-    let mut short = long.clone();
+-    short.floors.truncate(6);
+-    assert!(!render_of(&short, BODY_IMPOSED, Some(crate::CONTROLLER_ID), Locale::En).contains(" shown, all of them"));
+ }
+ 
+ #[test]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/❄️snow-roof/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/❄️snow-roof/🦀️.rs
+index 6f1eeb6..ef5d002 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/❄️snow-roof/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/❄️snow-roof/🦀️.rs
+@@ -1,16 +1,15 @@
+ //! ❄️ EN 1991-1-3 snow window: the snow zone and altitude with the ground snow load s_k, each roof area with its type, pitch α, the shape coefficients μ₁ and μ₂, the drift obstruction, the exposure and thermal coefficients C_e and C_t and the roof snow load s = μ·C_e·C_t·s_k, and the shape coefficient drawing with its table twin.
+ 
+-use super::{diagram_set, insert_row, number_row, remove_row, row_value, shown, table_row, choice_row, Cx, BODY_SNOW};
++use super::{choice_row, diagram_set, insert_row, list_entry, listed_words, listing, number_row, present, remove_row, row_value, table_row, Cx, EntryRow, BODY_SNOW};
+ use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult, UiValue};
+ use semio_s_artifact_norm_en1991_checks::part_1_3::{design_ground_snow_pa, mu_1, mu_2, roof_snow_pa, shape_mu};
+ use semio_s_artifact_norm_en1991_model::{En1991Snapshot, RoofArea};
+ use semio_s_plugin_norm_app_surface::handcrafted_panels::info_row;
+-use semio_s_plugin_norm_app_surface::{pick_diagrams, render_signature_window, ui_value_text, SignatureGroup, UnitDisplay, UnitId};
++use semio_s_plugin_norm_app_surface::{pick_diagrams, render_signature_window, ui_value_text, SignatureGroup, SignatureSection, UnitDisplay, UnitId};
+ use semio_s_plugin_norm_compliance::{AnnexChoice, CheckReport};
+ 
+ const ZONES: [&str; 5] = ["1", "1a", "2", "2a", "3"];
+ const ROOF_TYPES: [(&str, &str, &str); 4] = [("monopitch", "Monopitch", "Pultdach"), ("duopitch", "Duopitch", "Satteldach"), ("flat", "Flat", "Flachdach"), ("cylindrical", "Cylindrical", "Zylindrisch")];
+-const ROOF_CAP: usize = 4;
+ 
+ /// ❄️ The ground snow load s_k in Pa of the site, `None` for an unknown zone.
+ pub fn ground_snow(document: &En1991Snapshot) -> Option<f64> {
+@@ -43,43 +42,58 @@ fn site_rows(cx: &Cx, document: &En1991Snapshot) -> UiAssemblyResult<Vec<BuiltNo
+     Ok(rows)
+ }
+ 
+-fn roof_rows(cx: &Cx, document: &En1991Snapshot, index: usize, roof: &RoofArea) -> UiAssemblyResult<Vec<BuiltNode>> {
+-    let plain = UnitDisplay::plain();
+-    let id = format!("snow.roof.{}", roof.id);
+-    let path = format!("roofs[id={}]", roof.id);
+-    let mut rows = Vec::new();
++fn roof_rows<'r>(cx: &'r Cx, document: &'r En1991Snapshot, index: usize, roof: &'r RoofArea) -> Vec<EntryRow<'r>> {
++    let id = move |part: &str| format!("snow.roof.{}.{part}", roof.id);
++    let path = move |field: &str| format!("roofs[id={}].{field}", roof.id);
++    let mut rows: Vec<EntryRow<'r>> = Vec::new();
+     for (value, en, de) in ROOF_TYPES {
+-        rows.push(choice_row(cx, &format!("{id}.type.{value}"), &cx.say(en, de), &cx.say("roof type", "Dachform"), &format!("{path}.roofType"), ui_value_text(value)?, roof.roof_type == value)?);
++        rows.push(Box::new(move || choice_row(cx, &id(&format!("type.{value}")), &cx.say(en, de), &cx.say("roof type", "Dachform"), &path("roofType"), ui_value_text(value)?, roof.roof_type == value)));
+     }
+-    rows.push(number_row(cx, &format!("{id}.pitch"), &format!("α [°] — {}", roof.id), &format!("{path}.pitchDeg"), roof.pitch_deg, &plain, 1, Some((0.0, 90.0)))?);
+-    rows.push(table_row(format!("{id}.mu"), "μ₁(α), μ₂(α)", &[format!("μ₁ = {}", cx.number(mu_1(roof.pitch_deg), 2)), format!("μ₂ = {}", cx.number(mu_2(roof.pitch_deg), 2))])?);
+-    rows.push(number_row(cx, &format!("{id}.obstruction"), &cx.say("Drift obstruction height (0 = none) [m]", "Verwehungshindernis Höhe (0 = keines) [m]"), &format!("{path}.driftObstructionHeight"), roof.drift_obstruction_height, &plain, 2, Some((0.0, 20.0)))?);
+-    rows.push(number_row(cx, &format!("{id}.ce"), "C_e", &format!("{path}.cE"), roof.c_e, &plain, 2, Some((0.5, 1.5)))?);
+-    rows.push(number_row(cx, &format!("{id}.ct"), "C_t", &format!("{path}.cT"), roof.c_t, &plain, 2, Some((0.5, 1.5)))?);
+-    let load = roof_load(document, roof).map_or_else(|| "–".to_owned(), |pa| format!("{} kN/m²", cx.number(pa / 1e3, 2)));
+-    rows.push(info_row(&format!("{id}.s"), "s = μ·C_e·C_t·s_k", Some(load))?);
+-    rows.extend(remove_row(cx, &format!("{id}.remove"), &format!("{} {}", cx.say("Remove", "Entfernen"), roof.id), "roofs", index)?);
+-    Ok(rows)
++    rows.push(Box::new(move || number_row(cx, &id("pitch"), &format!("α [°] — {}", roof.id), &path("pitchDeg"), roof.pitch_deg, &UnitDisplay::plain(), 1, Some((0.0, 90.0)))));
++    rows.push(Box::new(move || table_row(id("mu"), "μ₁(α), μ₂(α)", &[format!("μ₁ = {}", cx.number(mu_1(roof.pitch_deg), 2)), format!("μ₂ = {}", cx.number(mu_2(roof.pitch_deg), 2))])));
++    rows.push(Box::new(move || number_row(cx, &id("obstruction"), &cx.say("Drift obstruction height (0 = none) [m]", "Verwehungshindernis Höhe (0 = keines) [m]"), &path("driftObstructionHeight"), roof.drift_obstruction_height, &UnitDisplay::plain(), 2, Some((0.0, 20.0)))));
++    rows.push(Box::new(move || number_row(cx, &id("ce"), "C_e", &path("cE"), roof.c_e, &UnitDisplay::plain(), 2, Some((0.5, 1.5)))));
++    rows.push(Box::new(move || number_row(cx, &id("ct"), "C_t", &path("cT"), roof.c_t, &UnitDisplay::plain(), 2, Some((0.5, 1.5)))));
++    rows.push(Box::new(move || {
++        let load = roof_load(document, roof).map_or_else(|| "–".to_owned(), |pa| format!("{} kN/m²", cx.number(pa / 1e3, 2)));
++        info_row(&id("s"), "s = μ·C_e·C_t·s_k", Some(load))
++    }));
++    if cx.controller.is_some() {
++        rows.push(Box::new(move || present(remove_row(cx, &id("remove"), &format!("{} {}", cx.say("Remove", "Entfernen"), roof.id), "roofs", index)?)));
++    }
++    rows
+ }
+ 
+-/// 🧱️ The groups of the window: site and ground snow load, then one group per roof area.
+-pub fn groups(cx: &Cx, document: &En1991Snapshot) -> UiAssemblyResult<Vec<SignatureGroup>> {
+-    let mut groups = vec![SignatureGroup { key: "snow.site".into(), title: cx.say("Site and ground snow load (4)", "Standort und Bodenschneelast (4)"), rows: site_rows(cx, document)? }];
+-    for (index, roof) in document.roofs.iter().enumerate().take(ROOF_CAP) {
+-        groups.push(SignatureGroup { key: format!("snow.roof.{}", roof.id), title: format!("{} {}", cx.say("Roof", "Dach"), roof.id), rows: roof_rows(cx, document, index, roof)? });
+-    }
++fn add_roof(cx: &Cx, document: &En1991Snapshot) -> UiAssemblyResult<Option<BuiltNode>> {
+     let new = row_value(vec![("id", ui_value_text(&fresh_id(document))?), ("roofType", ui_value_text("duopitch")?), ("pitchDeg", UiValue::Number(0.0)), ("cE", UiValue::Number(1.0)), ("cT", UiValue::Number(1.0)), ("hasParapet", UiValue::Bool(false)), ("parapetHeight", UiValue::Number(0.0)), ("driftObstructionHeight", UiValue::Number(0.0)), ("multiSpan", UiValue::Bool(false)), ("assumedSk", UiValue::Number(0.0))])?;
+-    let add = insert_row(cx, "snow.roof.add", &cx.say("Add roof area", "Dachfläche hinzufügen"), "roofs", document.roofs.len(), Some(new))?;
+-    groups.push(SignatureGroup { key: "snow.add".into(), title: shown(cx, cx.say("Roof areas", "Dachflächen"), ROOF_CAP, document.roofs.len()), rows: add.into_iter().collect() });
+-    Ok(groups)
++    insert_row(cx, "snow.roof.add", &cx.say("Add roof area", "Dachfläche hinzufügen"), "roofs", document.roofs.len(), Some(new))
++}
++
++/// 🧱️ The sections of the window: site and ground snow load, then the list of all roof areas.
++pub fn sections<'r>(cx: &'r Cx, document: &'r En1991Snapshot, windows: &'r TreeWindows<'_>) -> UiAssemblyResult<Vec<SignatureSection<'r>>> {
++    let site = SignatureGroup { key: "snow.site".into(), title: cx.say("Site and ground snow load (4)", "Standort und Bodenschneelast (4)"), rows: site_rows(cx, document)? };
++    let roofs = listing(
++        cx,
++        "snow.roofs",
++        cx.say("Roof areas", "Dachflächen"),
++        document.roofs.len(),
++        move |index| {
++            let roof = &document.roofs[index];
++            list_entry(windows, &format!("snow.roof.{}", roof.id), format!("{} {}", cx.say("Roof", "Dach"), roof.id), index, &roof_rows(cx, document, index, roof))
++        },
++        move || add_roof(cx, document),
++    );
++    Ok(vec![site.into(), roofs])
+ }
+ 
+ /// 🪟️ The snow window body.
+ pub fn render(cx: &Cx, document: &En1991Snapshot, report: &CheckReport, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+     let sk = ground_snow(document).map_or_else(|| "–".to_owned(), |pa| cx.number(pa / 1e3, 2));
+-    let roofs: Vec<String> = document.roofs.iter().take(ROOF_CAP).map(|roof| format!("{} α = {}°, μ₁ = {}, μ₂ = {}", roof.id, cx.number(roof.pitch_deg, 1), cx.number(mu_1(roof.pitch_deg), 2), cx.number(mu_2(roof.pitch_deg), 2))).collect();
+-    let listing = if roofs.is_empty() { "–".to_owned() } else { shown(cx, roofs.join("; "), ROOF_CAP, document.roofs.len()) };
++    let listing = listed_words(cx, document.roofs.len(), |index| {
++        let roof = &document.roofs[index];
++        format!("{} α = {}°, μ₁ = {}, μ₂ = {}", roof.id, cx.number(roof.pitch_deg, 1), cx.number(mu_1(roof.pitch_deg), 2), cx.number(mu_2(roof.pitch_deg), 2))
++    });
+     let alternative = cx.say(&format!("Snow zone {} with ground snow load s_k = {sk} kN/m²; roofs: {listing}.", document.snow_zone), &format!("Schneelastzone {} mit Bodenschneelast s_k = {sk} kN/m²; Dächer: {listing}.", document.snow_zone));
+     let drawings = pick_diagrams(&diagram_set(document, report), &["snow:"]);
+-    render_signature_window(BODY_SNOW, &cx.say("Snow: zone, roof shape and μ₁, μ₂", "Schnee: Zone, Dachform und μ₁, μ₂"), &alternative, groups(cx, document)?, &drawings, cx.controller, windows, cx.locale)
++    render_signature_window(BODY_SNOW, &cx.say("Snow: zone, roof shape and μ₁, μ₂", "Schnee: Zone, Dachform und μ₁, μ₂"), &alternative, sections(cx, document, windows)?, &drawings, cx.controller, windows, cx.locale)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🌡️thermal-accidental/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🌡️thermal-accidental/🦀️.rs
+index 9d59f7c..e8a74df 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🌡️thermal-accidental/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🌡️thermal-accidental/🦀️.rs
+@@ -1,14 +1,11 @@
+ //! 🌡️ EN 1991-1-5 and 1-7 window: the shade air temperatures T_max, T_min and the initial temperature T₀, the thermal sections of the deck with their expansion length and depth, and the accidental impact actions with their mass and speed, rows added and removed through the event-sourced list commands.
+ 
+-use super::{diagram_set, insert_row, number_row, remove_row, row_value, shown, table_row, Cx, BODY_THERMAL};
++use super::{diagram_set, insert_row, list_entry, listing, number_row, present, remove_row, row_value, table_row, Cx, EntryRow, BODY_THERMAL};
+ use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult, UiValue};
+ use semio_s_artifact_norm_en1991_model::{En1991Snapshot, ImpactAction, ThermalSection};
+-use semio_s_plugin_norm_app_surface::{pick_diagrams, render_signature_window, ui_value_text, SignatureGroup, UnitDisplay, UnitId};
++use semio_s_plugin_norm_app_surface::{pick_diagrams, render_signature_window, ui_value_text, SignatureGroup, SignatureSection, UnitDisplay, UnitId};
+ use semio_s_plugin_norm_compliance::CheckReport;
+ 
+-const SECTION_CAP: usize = 4;
+-const IMPACT_CAP: usize = 4;
+-
+ fn fresh_id(prefix: &str, taken: impl Fn(&str) -> bool) -> String {
+     (1..).map(|n| format!("{prefix}-{n}")).find(|id| !taken(id)).unwrap_or_else(|| prefix.to_owned())
+ }
+@@ -28,51 +25,66 @@ fn air_rows(cx: &Cx, document: &En1991Snapshot) -> UiAssemblyResult<Vec<BuiltNod
+     ])
+ }
+ 
+-fn section_rows(cx: &Cx, index: usize, section: &ThermalSection) -> UiAssemblyResult<Vec<BuiltNode>> {
+-    let plain = UnitDisplay::plain();
+-    let id = format!("thermal.section.{}", section.id);
+-    let path = format!("thermalSections[id={}]", section.id);
+-    let mut rows = vec![
+-        number_row(cx, &format!("{id}.deck"), &cx.say("Deck type (1 steel … 5 concrete beam)", "Überbauart (1 Stahl … 5 Betonbalken)"), &format!("{path}.deckType"), f64::from(section.deck_type), &plain, 0, Some((1.0, 5.0)))?,
+-        number_row(cx, &format!("{id}.surfacing"), &cx.say("Surfacing (0 none … 4 150 mm)", "Belag (0 keiner … 4 150 mm)"), &format!("{path}.surfacing"), f64::from(section.surfacing), &plain, 0, Some((0.0, 4.0)))?,
+-        number_row(cx, &format!("{id}.length"), &cx.say("Expansion length L [m]", "Dehnlänge L [m]"), &format!("{path}.length"), section.length, &plain, 1, Some((0.0, 2000.0)))?,
+-        number_row(cx, &format!("{id}.depth"), &cx.say("Section depth h [m]", "Querschnittshöhe h [m]"), &format!("{path}.depth"), section.depth, &plain, 2, Some((0.0, 20.0)))?,
++fn section_rows<'r>(cx: &'r Cx, index: usize, section: &'r ThermalSection) -> Vec<EntryRow<'r>> {
++    let id = move |part: &str| format!("thermal.section.{}.{part}", section.id);
++    let path = move |field: &str| format!("thermalSections[id={}].{field}", section.id);
++    let mut rows: Vec<EntryRow<'r>> = vec![
++        Box::new(move || number_row(cx, &id("deck"), &cx.say("Deck type (1 steel … 5 concrete beam)", "Überbauart (1 Stahl … 5 Betonbalken)"), &path("deckType"), f64::from(section.deck_type), &UnitDisplay::plain(), 0, Some((1.0, 5.0)))),
++        Box::new(move || number_row(cx, &id("surfacing"), &cx.say("Surfacing (0 none … 4 150 mm)", "Belag (0 keiner … 4 150 mm)"), &path("surfacing"), f64::from(section.surfacing), &UnitDisplay::plain(), 0, Some((0.0, 4.0)))),
++        Box::new(move || number_row(cx, &id("length"), &cx.say("Expansion length L [m]", "Dehnlänge L [m]"), &path("length"), section.length, &UnitDisplay::plain(), 1, Some((0.0, 2000.0)))),
++        Box::new(move || number_row(cx, &id("depth"), &cx.say("Section depth h [m]", "Querschnittshöhe h [m]"), &path("depth"), section.depth, &UnitDisplay::plain(), 2, Some((0.0, 20.0)))),
+     ];
+-    rows.extend(remove_row(cx, &format!("{id}.remove"), &format!("{} {}", cx.say("Remove", "Entfernen"), section.id), "thermalSections", index)?);
+-    Ok(rows)
++    if cx.controller.is_some() {
++        rows.push(Box::new(move || present(remove_row(cx, &id("remove"), &format!("{} {}", cx.say("Remove", "Entfernen"), section.id), "thermalSections", index)?)));
++    }
++    rows
+ }
+ 
+-fn impact_rows(cx: &Cx, index: usize, impact: &ImpactAction) -> UiAssemblyResult<Vec<BuiltNode>> {
+-    let plain = UnitDisplay::plain();
+-    let id = format!("thermal.impact.{}", impact.id);
+-    let path = format!("impactActions[id={}]", impact.id);
+-    let mut rows = vec![
+-        number_row(cx, &format!("{id}.mass"), &format!("m [kg] — {}", impact.id), &format!("{path}.mass"), impact.mass, &plain, 0, Some((0.0, 1.0e8)))?,
+-        number_row(cx, &format!("{id}.speed"), &format!("v [m/s] — {}", impact.id), &format!("{path}.speed"), impact.speed, &plain, 1, Some((0.0, 100.0)))?,
++fn impact_rows<'r>(cx: &'r Cx, index: usize, impact: &'r ImpactAction) -> Vec<EntryRow<'r>> {
++    let id = move |part: &str| format!("thermal.impact.{}.{part}", impact.id);
++    let path = move |field: &str| format!("impactActions[id={}].{field}", impact.id);
++    let mut rows: Vec<EntryRow<'r>> = vec![
++        Box::new(move || number_row(cx, &id("mass"), &format!("m [kg] — {}", impact.id), &path("mass"), impact.mass, &UnitDisplay::plain(), 0, Some((0.0, 1.0e8)))),
++        Box::new(move || number_row(cx, &id("speed"), &format!("v [m/s] — {}", impact.id), &path("speed"), impact.speed, &UnitDisplay::plain(), 1, Some((0.0, 100.0)))),
+     ];
+-    rows.extend(remove_row(cx, &format!("{id}.remove"), &format!("{} {}", cx.say("Remove", "Entfernen"), impact.id), "impactActions", index)?);
+-    Ok(rows)
++    if cx.controller.is_some() {
++        rows.push(Box::new(move || present(remove_row(cx, &id("remove"), &format!("{} {}", cx.say("Remove", "Entfernen"), impact.id), "impactActions", index)?)));
++    }
++    rows
+ }
+ 
+-/// 🧱️ The groups of the window: the air temperatures, the thermal sections, the impact actions.
+-pub fn groups(cx: &Cx, document: &En1991Snapshot) -> UiAssemblyResult<Vec<SignatureGroup>> {
+-    let mut sections = Vec::new();
+-    for (index, section) in document.thermal_sections.iter().enumerate().take(SECTION_CAP) {
+-        sections.extend(section_rows(cx, index, section)?);
+-    }
++fn add_section(cx: &Cx, document: &En1991Snapshot) -> UiAssemblyResult<Option<BuiltNode>> {
+     let section_id = fresh_id("thermal-section", |id| document.thermal_sections.iter().any(|section| section.id == id));
+     let section = row_value(vec![("id", ui_value_text(&section_id)?), ("deckType", UiValue::Number(1.0)), ("surfacing", UiValue::Number(1.0)), ("length", UiValue::Number(1.0)), ("depth", UiValue::Number(1.0)), ("alphaMicro", UiValue::Number(12.0)), ("assumedRange", UiValue::Number(0.0))])?;
+-    sections.extend(insert_row(cx, "thermal.section.add", &cx.say("Add thermal section", "Temperaturquerschnitt hinzufügen"), "thermalSections", document.thermal_sections.len(), Some(section))?);
+-    let mut impacts = Vec::new();
+-    for (index, impact) in document.impact_actions.iter().enumerate().take(IMPACT_CAP) {
+-        impacts.extend(impact_rows(cx, index, impact)?);
+-    }
+-    impacts.extend(insert_row(cx, "thermal.impact.add", &cx.say("Add impact action", "Anpralllast hinzufügen"), "impactActions", document.impact_actions.len(), None)?);
+-    Ok(vec![
+-        SignatureGroup { key: "thermal.air".into(), title: cx.say("Air temperatures (EN 1991-1-5, 5)", "Lufttemperaturen (EN 1991-1-5, 5)"), rows: air_rows(cx, document)? },
+-        SignatureGroup { key: "thermal.sections".into(), title: shown(cx, cx.say("Thermal sections (6)", "Temperaturquerschnitte (6)"), SECTION_CAP, document.thermal_sections.len()), rows: sections },
+-        SignatureGroup { key: "thermal.impacts".into(), title: shown(cx, cx.say("Accidental impact (EN 1991-1-7, 4)", "Außergewöhnlicher Anprall (EN 1991-1-7, 4)"), IMPACT_CAP, document.impact_actions.len()), rows: impacts },
+-    ])
++    insert_row(cx, "thermal.section.add", &cx.say("Add thermal section", "Temperaturquerschnitt hinzufügen"), "thermalSections", document.thermal_sections.len(), Some(section))
++}
++
++/// 🧱️ The sections of the window: the air temperatures, the list of all thermal sections and the list of all impact actions.
++pub fn sections<'r>(cx: &'r Cx, document: &'r En1991Snapshot, windows: &'r TreeWindows<'_>) -> UiAssemblyResult<Vec<SignatureSection<'r>>> {
++    let air = SignatureGroup { key: "thermal.air".into(), title: cx.say("Air temperatures (EN 1991-1-5, 5)", "Lufttemperaturen (EN 1991-1-5, 5)"), rows: air_rows(cx, document)? };
++    let sections = listing(
++        cx,
++        "thermal.sections",
++        cx.say("Thermal sections (6)", "Temperaturquerschnitte (6)"),
++        document.thermal_sections.len(),
++        move |index| {
++            let section = &document.thermal_sections[index];
++            list_entry(windows, &format!("thermal.section.{}", section.id), format!("{} {}", cx.say("Section", "Querschnitt"), section.id), index, &section_rows(cx, index, section))
++        },
++        move || add_section(cx, document),
++    );
++    let impacts = listing(
++        cx,
++        "thermal.impacts",
++        cx.say("Accidental impact (EN 1991-1-7, 4)", "Außergewöhnlicher Anprall (EN 1991-1-7, 4)"),
++        document.impact_actions.len(),
++        move |index| {
++            let impact = &document.impact_actions[index];
++            list_entry(windows, &format!("thermal.impact.{}", impact.id), format!("{} {}", cx.say("Impact", "Anprall"), impact.id), index, &impact_rows(cx, index, impact))
++        },
++        move || insert_row(cx, "thermal.impact.add", &cx.say("Add impact action", "Anpralllast hinzufügen"), "impactActions", document.impact_actions.len(), None),
++    );
++    Ok(vec![air.into(), sections, impacts])
+ }
+ 
+ /// 🪟️ The thermal and accidental window body.
+@@ -82,5 +94,5 @@ pub fn render(cx: &Cx, document: &En1991Snapshot, report: &CheckReport, windows:
+         &format!("Lufttemperaturen im Schatten von {} bis {} °C, {} Temperaturquerschnitte und {} Anpralllasten.", cx.number(document.t_min, 1), cx.number(document.t_max, 1), document.thermal_sections.len(), document.impact_actions.len()),
+     );
+     let drawings = pick_diagrams(&diagram_set(document, report), &["section:", "impact:", "fire:", "gas-explosion:"]);
+-    render_signature_window(BODY_THERMAL, &cx.say("Thermal and accidental actions", "Temperatur und außergewöhnliche Einwirkungen"), &alternative, groups(cx, document)?, &drawings, cx.controller, windows, cx.locale)
++    render_signature_window(BODY_THERMAL, &cx.say("Thermal and accidental actions", "Temperatur und außergewöhnliche Einwirkungen"), &alternative, sections(cx, document, windows)?, &drawings, cx.controller, windows, cx.locale)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🌬️wind-zones/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🌬️wind-zones/🦀️.rs
+index 13e65e1..a1a6a3b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🌬️wind-zones/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🌬️wind-zones/🦀️.rs
+@@ -1,16 +1,15 @@
+ //! 🌬️ EN 1991-1-4 wind window: the wind zone, terrain category and orography of the site, the faces of the building with their pressure zone A–J, the pressure coefficients c_pe,10 and c_pe,1 interpolated over the loaded area, the peak velocity pressure q_p(z) and the external pressure w_e = q_p·c_pe, the q_p profile and c_pe drawings with their table twins.
+ 
+-use super::{action_pair, diagram_set, insert_row, number_row, remove_row, row_value, shown, table_row, choice_row, Cx, BODY_WIND};
++use super::{choice_row, diagram_set, insert_row, list_entry, listed_words, listing, number_row, present, remove_row, row_value, step_rows, table_row, Cx, EntryRow, BODY_WIND};
+ use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult, UiValue};
+ use semio_s_artifact_norm_en1991_checks::part_1_4::peak_velocity_pressure_pa;
+ use semio_s_artifact_norm_en1991_model::{En1991Snapshot, WindFace};
+ use semio_s_plugin_norm_app_surface::handcrafted_panels::info_row;
+-use semio_s_plugin_norm_app_surface::{pick_diagrams, render_signature_window, ui_value_text, SignatureGroup, UnitDisplay};
++use semio_s_plugin_norm_app_surface::{pick_diagrams, render_signature_window, ui_value_text, SignatureGroup, SignatureSection, UnitDisplay};
+ use semio_s_plugin_norm_compliance::{AnnexChoice, CheckReport};
+ 
+ const ZONES: [&str; 10] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+ const TERRAINS: [(u8, &str, &str); 5] = [(0, "0 sea", "0 See"), (1, "I lakes, flat open", "I Seen, flaches Gelände"), (2, "II farmland", "II Landwirtschaft"), (3, "III suburbs, forest", "III Vorort, Wald"), (4, "IV urban", "IV Stadtgebiet")];
+-const FACE_CAP: usize = 6;
+ 
+ /// 🔢️ The pressure coefficient of a face over its loaded area (EN 1991-1-4 7.1.2): c_pe,1 up to 1 m², c_pe,10 from 10 m², log-linear between.
+ pub fn cpe_over_area(cpe1: f64, cpe10: f64, area_m2: f64) -> f64 {
+@@ -55,41 +54,55 @@ fn site_rows(cx: &Cx, document: &En1991Snapshot) -> UiAssemblyResult<Vec<BuiltNo
+     Ok(rows)
+ }
+ 
+-fn face_rows(cx: &Cx, document: &En1991Snapshot, index: usize, face: &WindFace) -> UiAssemblyResult<Vec<BuiltNode>> {
+-    let plain = UnitDisplay::plain();
+-    let id = format!("wind.face.{}", face.id);
+-    let path = format!("windFaces[id={}]", face.id);
+-    let (before, after) = zone_neighbours(&face.zone);
+-    let mut rows = vec![table_row(format!("{id}.zone"), &format!("{} — {} {}", face.id, cx.say("zone", "Zone"), face.zone), &[format!("c_pe,10 = {}", cx.number(face.c_pe10, 2)), format!("c_pe,1 = {}", cx.number(face.c_pe1, 2))])?];
+-    rows.extend(action_pair(cx, &id, &format!("{path}.zone"), before, after)?);
+-    rows.push(number_row(cx, &format!("{id}.z"), &format!("z [m] — {}", face.id), &format!("{path}.z"), face.z, &plain, 1, Some((0.0, 500.0)))?);
+-    rows.push(number_row(cx, &format!("{id}.cpe10"), "c_pe,10", &format!("{path}.cPe10"), face.c_pe10, &plain, 2, Some((-5.0, 5.0)))?);
+-    rows.push(number_row(cx, &format!("{id}.cpe1"), "c_pe,1", &format!("{path}.cPe1"), face.c_pe1, &plain, 2, Some((-5.0, 5.0)))?);
+-    rows.push(number_row(cx, &format!("{id}.area"), &cx.say("Loaded area A [m²]", "Belastete Fläche A [m²]"), &format!("{path}.loadedArea"), face.loaded_area, &plain, 1, Some((0.0, 10000.0)))?);
+-    let cpe = cpe_over_area(face.c_pe1, face.c_pe10, face.loaded_area);
+-    let we = peak_pressure(document, face.z).map_or_else(|| "–".to_owned(), |qp| format!("{} kN/m²", cx.number(qp * cpe / 1e3, 3)));
+-    rows.push(table_row(format!("{id}.we"), "c_pe(A), w_e = q_p·c_pe", &[cx.number(cpe, 2), we])?);
+-    rows.extend(remove_row(cx, &format!("{id}.remove"), &format!("{} {}", cx.say("Remove", "Entfernen"), face.id), "windFaces", index)?);
+-    Ok(rows)
++fn face_rows<'r>(cx: &'r Cx, document: &'r En1991Snapshot, index: usize, face: &'r WindFace) -> Vec<EntryRow<'r>> {
++    let id = move |part: &str| format!("wind.face.{}.{part}", face.id);
++    let path = move |field: &str| format!("windFaces[id={}].{field}", face.id);
++    let mut rows: Vec<EntryRow<'r>> = vec![Box::new(move || table_row(id("zone"), &format!("{} — {} {}", face.id, cx.say("zone", "Zone"), face.zone), &[format!("c_pe,10 = {}", cx.number(face.c_pe10, 2)), format!("c_pe,1 = {}", cx.number(face.c_pe1, 2))]))];
++    rows.extend(step_rows(cx, format!("wind.face.{}", face.id), path("zone"), zone_neighbours(&face.zone)));
++    rows.push(Box::new(move || number_row(cx, &id("z"), &format!("z [m] — {}", face.id), &path("z"), face.z, &UnitDisplay::plain(), 1, Some((0.0, 500.0)))));
++    rows.push(Box::new(move || number_row(cx, &id("cpe10"), "c_pe,10", &path("cPe10"), face.c_pe10, &UnitDisplay::plain(), 2, Some((-5.0, 5.0)))));
++    rows.push(Box::new(move || number_row(cx, &id("cpe1"), "c_pe,1", &path("cPe1"), face.c_pe1, &UnitDisplay::plain(), 2, Some((-5.0, 5.0)))));
++    rows.push(Box::new(move || number_row(cx, &id("area"), &cx.say("Loaded area A [m²]", "Belastete Fläche A [m²]"), &path("loadedArea"), face.loaded_area, &UnitDisplay::plain(), 1, Some((0.0, 10000.0)))));
++    rows.push(Box::new(move || {
++        let cpe = cpe_over_area(face.c_pe1, face.c_pe10, face.loaded_area);
++        let we = peak_pressure(document, face.z).map_or_else(|| "–".to_owned(), |qp| format!("{} kN/m²", cx.number(qp * cpe / 1e3, 3)));
++        table_row(id("we"), "c_pe(A), w_e = q_p·c_pe", &[cx.number(cpe, 2), we])
++    }));
++    if cx.controller.is_some() {
++        rows.push(Box::new(move || present(remove_row(cx, &id("remove"), &format!("{} {}", cx.say("Remove", "Entfernen"), face.id), "windFaces", index)?)));
++    }
++    rows
+ }
+ 
+-/// 🧱️ The groups of the window: site and terrain, then one group per face.
+-pub fn groups(cx: &Cx, document: &En1991Snapshot) -> UiAssemblyResult<Vec<SignatureGroup>> {
+-    let mut groups = vec![SignatureGroup { key: "wind.site".into(), title: cx.say("Site and terrain (4.2, 4.3)", "Standort und Gelände (4.2, 4.3)"), rows: site_rows(cx, document)? }];
+-    for (index, face) in document.wind_faces.iter().enumerate().take(FACE_CAP) {
+-        groups.push(SignatureGroup { key: format!("wind.face.{}", face.id), title: format!("{} {}", cx.say("Face", "Fläche"), face.id), rows: face_rows(cx, document, index, face)? });
+-    }
++fn add_face(cx: &Cx, document: &En1991Snapshot) -> UiAssemblyResult<Option<BuiltNode>> {
+     let new = row_value(vec![("id", ui_value_text(&fresh_id(document))?), ("zone", ui_value_text("A")?), ("z", UiValue::Number(document.height)), ("cPe10", UiValue::Number(0.0)), ("cPe1", UiValue::Number(0.0)), ("cPi", UiValue::Number(0.2)), ("cS", UiValue::Number(1.0)), ("cD", UiValue::Number(1.0)), ("loadedArea", UiValue::Number(10.0)), ("assumedWp", UiValue::Number(0.0))])?;
+-    let add = insert_row(cx, "wind.face.add", &cx.say("Add face", "Fläche hinzufügen"), "windFaces", document.wind_faces.len(), Some(new))?;
+-    groups.push(SignatureGroup { key: "wind.add".into(), title: shown(cx, cx.say("Faces (7)", "Flächen (7)"), FACE_CAP, document.wind_faces.len()), rows: add.into_iter().collect() });
+-    Ok(groups)
++    insert_row(cx, "wind.face.add", &cx.say("Add face", "Fläche hinzufügen"), "windFaces", document.wind_faces.len(), Some(new))
++}
++
++/// 🧱️ The sections of the window: site and terrain, then the list of all faces.
++pub fn sections<'r>(cx: &'r Cx, document: &'r En1991Snapshot, windows: &'r TreeWindows<'_>) -> UiAssemblyResult<Vec<SignatureSection<'r>>> {
++    let site = SignatureGroup { key: "wind.site".into(), title: cx.say("Site and terrain (4.2, 4.3)", "Standort und Gelände (4.2, 4.3)"), rows: site_rows(cx, document)? };
++    let faces = listing(
++        cx,
++        "wind.faces",
++        cx.say("Faces (7)", "Flächen (7)"),
++        document.wind_faces.len(),
++        move |index| {
++            let face = &document.wind_faces[index];
++            list_entry(windows, &format!("wind.face.{}", face.id), format!("{} {}", cx.say("Face", "Fläche"), face.id), index, &face_rows(cx, document, index, face))
++        },
++        move || add_face(cx, document),
++    );
++    Ok(vec![site.into(), faces])
+ }
+ 
+ /// 🪟️ The wind window body.
+ pub fn render(cx: &Cx, document: &En1991Snapshot, report: &CheckReport, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let faces: Vec<String> = document.wind_faces.iter().take(FACE_CAP).map(|face| format!("{} {} {}: c_pe,10 = {}, c_pe,1 = {}", face.id, cx.say("zone", "Zone"), face.zone, cx.number(face.c_pe10, 2), cx.number(face.c_pe1, 2))).collect();
+-    let listing = if faces.is_empty() { "–".to_owned() } else { shown(cx, faces.join("; "), FACE_CAP, document.wind_faces.len()) };
++    let listing = listed_words(cx, document.wind_faces.len(), |index| {
++        let face = &document.wind_faces[index];
++        format!("{} {} {}: c_pe,10 = {}, c_pe,1 = {}", face.id, cx.say("zone", "Zone"), face.zone, cx.number(face.c_pe10, 2), cx.number(face.c_pe1, 2))
++    });
+     let alternative = cx.say(&format!("Wind zone {} and terrain category {}; faces: {listing}.", document.wind_zone, document.terrain_category), &format!("Windzone {} und Geländekategorie {}; Flächen: {listing}.", document.wind_zone, document.terrain_category));
+     let drawings = pick_diagrams(&diagram_set(document, report), &["profile:qp", "cpe:"]);
+-    render_signature_window(BODY_WIND, &cx.say("Wind: pressure zones A–J and c_pe", "Wind: Druckzonen A–J und c_pe"), &alternative, groups(cx, document)?, &drawings, cx.controller, windows, cx.locale)
++    render_signature_window(BODY_WIND, &cx.say("Wind: pressure zones A–J and c_pe", "Wind: Druckzonen A–J und c_pe"), &alternative, sections(cx, document, windows)?, &drawings, cx.controller, windows, cx.locale)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🏢️imposed-categories/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🏢️imposed-categories/🦀️.rs
+index e422741..15f6054 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🏢️imposed-categories/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🏢️imposed-categories/🦀️.rs
+@@ -1,14 +1,12 @@
+ //! 🏢️ EN 1991-1-1 imposed load window (6.3, Table 6.2): the use category table with q_k and Q_k of the selected annex, the floors of the structure each with its category stepped through the table, its area and the loads it takes, rows added and removed through the event-sourced list commands.
+ 
+-use super::{action_pair, diagram_set, insert_row, number_row, remove_row, row_value, shown, table_row, Cx, BODY_IMPOSED};
++use super::{diagram_set, insert_row, list_entry, listed_words, listing, number_row, present, remove_row, row_value, step_rows, table_row, Cx, EntryRow, BODY_IMPOSED};
+ use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult, UiValue};
+ use semio_s_artifact_norm_en1991_checks::part_1_1::{categories, imposed_row};
+ use semio_s_artifact_norm_en1991_model::{En1991Snapshot, FloorArea};
+-use semio_s_plugin_norm_app_surface::{pick_diagrams, render_signature_window, ui_value_text, SignatureGroup, UnitDisplay};
++use semio_s_plugin_norm_app_surface::{pick_diagrams, render_signature_window, ui_value_text, SignatureGroup, SignatureSection, UnitDisplay};
+ use semio_s_plugin_norm_compliance::CheckReport;
+ 
+-const FLOOR_CAP: usize = 6;
+-
+ fn fresh_id(document: &En1991Snapshot) -> String {
+     (1..).map(|n| format!("F-{n}")).find(|id| !document.floors.iter().any(|floor| &floor.id == id)).unwrap_or_else(|| "F".to_owned())
+ }
+@@ -25,37 +23,50 @@ pub fn neighbours(document: &En1991Snapshot, category: &str) -> (Option<String>,
+     (at.checked_sub(1).and_then(|before| all.get(before).cloned()), all.get(at + 1).cloned())
+ }
+ 
+-fn floor_rows(cx: &Cx, document: &En1991Snapshot, index: usize, floor: &FloorArea) -> UiAssemblyResult<Vec<BuiltNode>> {
+-    let id = format!("imposed.floor.{}", floor.id);
+-    let path = format!("floors[id={}]", floor.id);
+-    let mut rows = vec![table_row(format!("{id}.category"), &format!("{} — {}: {}", floor.id, cx.say("category", "Kategorie"), floor.category), &[category_loads(cx, &floor.category, document)])?];
+-    let (before, after) = neighbours(document, &floor.category);
+-    rows.extend(action_pair(cx, &id, &format!("{path}.category"), before, after)?);
+-    rows.push(number_row(cx, &format!("{id}.area"), &format!("{} — A [m²]", floor.id), &format!("{path}.area"), floor.area, &UnitDisplay::plain(), 1, Some((0.0, 100000.0)))?);
+-    rows.extend(remove_row(cx, &format!("{id}.remove"), &format!("{} {}", cx.say("Remove", "Entfernen"), floor.id), "floors", index)?);
+-    Ok(rows)
++fn floor_rows<'r>(cx: &'r Cx, document: &'r En1991Snapshot, index: usize, floor: &'r FloorArea) -> Vec<EntryRow<'r>> {
++    let id = move |part: &str| format!("imposed.floor.{}.{part}", floor.id);
++    let path = move |field: &str| format!("floors[id={}].{field}", floor.id);
++    let mut rows: Vec<EntryRow<'r>> = vec![Box::new(move || table_row(id("category"), &format!("{} — {}: {}", floor.id, cx.say("category", "Kategorie"), floor.category), &[category_loads(cx, &floor.category, document)]))];
++    rows.extend(step_rows(cx, format!("imposed.floor.{}", floor.id), path("category"), neighbours(document, &floor.category)));
++    rows.push(Box::new(move || number_row(cx, &id("area"), &format!("{} — A [m²]", floor.id), &path("area"), floor.area, &UnitDisplay::plain(), 1, Some((0.0, 100000.0)))));
++    if cx.controller.is_some() {
++        rows.push(Box::new(move || present(remove_row(cx, &id("remove"), &format!("{} {}", cx.say("Remove", "Entfernen"), floor.id), "floors", index)?)));
++    }
++    rows
+ }
+ 
+-/// 🧱️ The groups of the window: the category table of Table 6.2, then one group per floor.
+-pub fn groups(cx: &Cx, document: &En1991Snapshot) -> UiAssemblyResult<Vec<SignatureGroup>> {
+-    let used = |category: &str| document.floors.iter().any(|floor| floor.category.eq_ignore_ascii_case(category));
+-    let table = categories(document.annex).into_iter().map(|category| table_row(format!("imposed.table.{category}"), &format!("{} {category}", if used(&category) { "●" } else { "○" }), &[category_loads(cx, &category, document), cx.say(if used(&category) { "in use" } else { "not in use" }, if used(&category) { "verwendet" } else { "nicht verwendet" })])).collect::<UiAssemblyResult<Vec<_>>>()?;
+-    let mut groups = vec![SignatureGroup { key: "imposed.table".into(), title: cx.say("Use categories (Table 6.2)", "Nutzungskategorien (Tabelle 6.2)"), rows: table }];
+-    for (index, floor) in document.floors.iter().enumerate().take(FLOOR_CAP) {
+-        groups.push(SignatureGroup { key: format!("imposed.floor.{}", floor.id), title: format!("{} {}", cx.say("Floor", "Decke"), floor.id), rows: floor_rows(cx, document, index, floor)? });
+-    }
++fn add_floor(cx: &Cx, document: &En1991Snapshot) -> UiAssemblyResult<Option<BuiltNode>> {
+     let first = categories(document.annex).into_iter().next().unwrap_or_default();
+     let new = row_value(vec![("id", ui_value_text(&fresh_id(document))?), ("category", ui_value_text(&first)?), ("area", UiValue::Number(0.0)), ("assumedQk", UiValue::Number(0.0)), ("assumedQkConcentrated", UiValue::Number(0.0)), ("assumedPartitions", UiValue::Number(0.0))])?;
+-    let add = insert_row(cx, "imposed.floor.add", &cx.say("Add floor", "Decke hinzufügen"), "floors", document.floors.len(), Some(new))?;
+-    groups.push(SignatureGroup { key: "imposed.add".into(), title: shown(cx, cx.say("Floors", "Decken"), FLOOR_CAP, document.floors.len()), rows: add.into_iter().collect() });
+-    Ok(groups)
++    insert_row(cx, "imposed.floor.add", &cx.say("Add floor", "Decke hinzufügen"), "floors", document.floors.len(), Some(new))
++}
++
++/// 🧱️ The sections of the window: the category table of Table 6.2, then the list of all floors.
++pub fn sections<'r>(cx: &'r Cx, document: &'r En1991Snapshot, windows: &'r TreeWindows<'_>) -> UiAssemblyResult<Vec<SignatureSection<'r>>> {
++    let used = |category: &str| document.floors.iter().any(|floor| floor.category.eq_ignore_ascii_case(category));
++    let table = categories(document.annex).into_iter().map(|category| table_row(format!("imposed.table.{category}"), &format!("{} {category}", if used(&category) { "●" } else { "○" }), &[category_loads(cx, &category, document), cx.say(if used(&category) { "in use" } else { "not in use" }, if used(&category) { "verwendet" } else { "nicht verwendet" })])).collect::<UiAssemblyResult<Vec<_>>>()?;
++    let table = SignatureGroup { key: "imposed.table".into(), title: cx.say("Use categories (Table 6.2)", "Nutzungskategorien (Tabelle 6.2)"), rows: table };
++    let floors = listing(
++        cx,
++        "imposed.floors",
++        cx.say("Floors", "Decken"),
++        document.floors.len(),
++        move |index| {
++            let floor = &document.floors[index];
++            list_entry(windows, &format!("imposed.floor.{}", floor.id), format!("{} {}", cx.say("Floor", "Decke"), floor.id), index, &floor_rows(cx, document, index, floor))
++        },
++        move || add_floor(cx, document),
++    );
++    Ok(vec![table.into(), floors])
+ }
+ 
+ /// 🪟️ The imposed category window body.
+ pub fn render(cx: &Cx, document: &En1991Snapshot, report: &CheckReport, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let listing: Vec<String> = document.floors.iter().take(FLOOR_CAP).map(|floor| format!("{} {} ({})", floor.id, floor.category, category_loads(cx, &floor.category, document))).collect();
+-    let joined = if listing.is_empty() { "–".to_owned() } else { shown(cx, listing.join("; "), FLOOR_CAP, document.floors.len()) };
++    let joined = listed_words(cx, document.floors.len(), |index| {
++        let floor = &document.floors[index];
++        format!("{} {} ({})", floor.id, floor.category, category_loads(cx, &floor.category, document))
++    });
+     let alternative = cx.say(&format!("Category table of EN 1991-1-1 Table 6.2 and the floors with their loads: {joined}."), &format!("Kategorietabelle nach EN 1991-1-1 Tabelle 6.2 und die Decken mit ihren Lasten: {joined}."));
+     let drawings = pick_diagrams(&diagram_set(document, report), &["psi:"]);
+-    render_signature_window(BODY_IMPOSED, &cx.say("Imposed loads: categories q_k and Q_k", "Nutzlasten: Kategorien q_k und Q_k"), &alternative, groups(cx, document)?, &drawings, cx.controller, windows, cx.locale)
++    render_signature_window(BODY_IMPOSED, &cx.say("Imposed loads: categories q_k and Q_k", "Nutzlasten: Kategorien q_k und Q_k"), &alternative, sections(cx, document, windows)?, &drawings, cx.controller, windows, cx.locale)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+index b2b42c7..7a07889 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -4,7 +4,7 @@
+ 
+ use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult, WindowKindDefinition};
+ use semio_s_plugin_norm_app_surface::blocks::{joined, mobile, one, tabs};
+-use semio_s_plugin_norm_app_surface::{Workspace, WorkspaceMode};
++use semio_s_plugin_norm_app_surface::{named_entries, signature_entry, ui_error, SignatureSection, Workspace, WorkspaceMode};
+ 
+ //#region 🔖️Ids
+ pub const VARIANT: &str = "en1991";
+@@ -27,10 +27,38 @@ pub const BODY_THERMAL: &str = "norm.en1991.play.thermal-accidental";
+ mod rows;
+ pub use rows::*;
+ 
+-/// ✂️ `text`, followed by how many entries the window shows when the document holds more than the window lists.
+-pub fn shown(cx: &Cx, text: String, cap: usize, total: usize) -> String {
+-    if total <= cap { return text; }
+-    text + &cx.say(&format!(" – {cap} of {total} shown, all of them in the outliner"), &format!(" – {cap} von {total} gezeigt, alle in der Gliederung"))
++/// 🧱️ One row of a list entry, built only when the window shows it.
++pub type EntryRow<'r> = Box<dyn Fn() -> UiAssemblyResult<BuiltNode> + 'r>;
++
++/// 🗂️ One entry of a document list as a disclosure over its `rows`; the first entry starts open.
++pub fn list_entry(windows: &TreeWindows<'_>, id: &str, title: String, index: usize, rows: &[EntryRow<'_>]) -> UiAssemblyResult<BuiltNode> {
++    signature_entry(windows, id, title, index == 0, rows.len(), |slot| rows[slot]())
++}
++
++/// 📜️ The scrolling list of all `total` entries of a document list, followed by the row that inserts one while the window edits.
++pub fn listing<'r>(cx: &Cx, key: &str, title: String, total: usize, entry: impl Fn(usize) -> UiAssemblyResult<BuiltNode> + 'r, add: impl Fn() -> UiAssemblyResult<Option<BuiltNode>> + 'r) -> SignatureSection<'r> {
++    let rows = total + usize::from(cx.controller.is_some());
++    SignatureSection::listed(key.to_owned(), title, rows, move |index| if index < total { entry(index) } else { present(add()?) })
++}
++
++/// ➕️ The node of a row that exists only while the window edits.
++pub fn present(row: Option<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
++    row.ok_or_else(|| ui_error("ui.node.child"))
++}
++
++/// ↔️ The rows that step the text at `path` to the previous and the next value; none while the window only reads.
++pub fn step_rows<'r>(cx: &'r Cx, id: String, path: String, (before, after): (Option<String>, Option<String>)) -> Vec<EntryRow<'r>> {
++    let step = |before: Option<String>, after: Option<String>| -> EntryRow<'r> {
++        let (id, path) = (id.clone(), path.clone());
++        Box::new(move || present(action_pair(cx, &id, &path, before.clone(), after.clone())?.pop()))
++    };
++    if cx.controller.is_none() { return Vec::new(); }
++    [before.map(|value| step(Some(value), None)), after.map(|value| step(None, Some(value)))].into_iter().flatten().collect()
++}
++
++/// 📝️ The first entries of a list in words and how many more the window lists; a dash for an empty list.
++pub fn listed_words(cx: &Cx, total: usize, entry: impl Fn(usize) -> String) -> String {
++    if total == 0 { "–".to_owned() } else { named_entries(total, "; ", ("in the list below", "in der Liste unten"), cx.locale, entry) }
+ }
+ //#endregion 🔖️Rows
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏋️en1991-catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏋️en1991-catalogue/🦀️.rs
+index ff898cb..972c418 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏋️en1991-catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏋️en1991-catalogue/🦀️.rs
+@@ -30,7 +30,7 @@ mod subject {
+             for (key, text) in texts {
+                 case = case.with_s(key, text);
+             }
+-            Ok(evaluate_outcomes(entry, &case)?.into_iter().map(|outcome| (outcome.key.to_string(), outcome.value)).collect())
++            Ok(evaluate_outcomes(entry, &case).map_err(|refusal| refusal.to_string())?.into_iter().map(|outcome| (outcome.key.to_string(), outcome.value)).collect())
+         });
+         bound
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs
+index 94c731c..908f301 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs
+@@ -2,19 +2,18 @@
+ 
+ use super::*;
+ 
+-fn ground(c: &Case) -> Result<f64, String> {
++fn ground(c: &Case) -> Result<f64, Refusal> {
+     match c.annex {
+         AnnexChoice::De => {
+             let zone = c.s("zone")?;
+-            part_1_3::ground_snow_pa(zone, c.n("altitude")?).ok_or_else(|| format!("unknown snow zone {zone}; admissible: {}", na_de::SnowZone::ADMISSIBLE.join(", ")))
++            part_1_3::ground_snow_pa(zone, c.n("altitude")?).ok_or_else(|| Refusal::not_offered("zone", zone))
+         }
+         AnnexChoice::En => c.pos("s_k"),
+     }
+ }
+ 
+ fn e13_01(c: &Case) -> R {
+-    let (mu, ce, ct) = (c.n("mu")?, c.n("c_e")?, c.n("c_t")?);
+-    if mu < 0.0 || ce <= 0.0 || ct <= 0.0 { return Err("mu must not be negative and C_e, C_t must be positive".into()); }
++    let (mu, ce, ct) = (c.non_negative("mu")?, c.pos("c_e")?, c.pos("c_t")?);
+     let sk = if c.opt("s_k").is_some() { c.pos("s_k")? } else { ground(c)? };
+     let s = part_1_3::roof_snow_pa(sk, mu, ce, ct);
+     Ok(vec![Outcome::info("s", "Roof snow load s", "Dachschneelast s", QuantityKind::Pressure, s).steps(format!("s = μ·C_e·C_t·s_k = {mu:.3}·{ce}·{ct}·{:.4} = {:.4} kN/m².", sk / 1000.0, s / 1000.0))])
+@@ -29,7 +28,7 @@ fn e13_02(c: &Case) -> R {
+             "alpine" => (0.642 * z + 0.009) * (1.0 + (a / 728.0).powi(2)),
+             "central_east" => (0.264 * z - 0.002) * (1.0 + (a / 256.0).powi(2)),
+             "mediterranean" => (0.498 * z - 0.209) * (1.0 + (a / 452.0).powi(2)),
+-            other => return Err(format!("unknown CEN zone {other}; admissible: alpine, central_east, mediterranean")),
++            other => return Err(Refusal::not_offered("cen_zone", other)),
+         };
+         kn * 1000.0
+     } else { ground(c)? };
+@@ -114,23 +113,24 @@ fn e13_13(c: &Case) -> R {
+ }
+ 
+ fn e13_09(c: &Case) -> R {
++    if c.de() && !c.yes("north_german_lowland")? {
++        let factor = part_1_3::exceptional_snow_pa(1.0);
++        return Err(Refusal::not_applicable("annex.exceptional-snow-lowland", &["north_german_lowland"], format!("The site is entered as outside the North German lowland; the program knows the exceptional snow load of the German National Annex (factor {factor}) only there (not verified against the printed annex)"), format!("Der Standort ist als außerhalb des Norddeutschen Tieflands eingegeben; das Programm kennt die außergewöhnliche Schneelast des deutschen Nationalen Anhangs (Beiwert {}) nur dort (nicht am gedruckten Anhang geprüft)", german_number(factor))));
++    }
+     let sk = ground(c)?;
+-    let ad = if c.de() {
+-        if !c.yes("north_german_lowland")? { return Err("exceptional snow load applies to the North German lowland only".into()); }
+-        part_1_3::exceptional_snow_pa(sk)
+-    } else { c.pos("c_esl")? * sk };
++    let ad = if c.de() { part_1_3::exceptional_snow_pa(sk) } else { c.pos("c_esl")? * sk };
+     Ok(vec![Outcome::info("s_Ad", "Exceptional snow load s_Ad", "Außergewöhnliche Schneelast s_Ad", QuantityKind::Pressure, ad).steps(format!("s_Ad = {:.4} kN/m².", ad / 1000.0)).basis(&["ndp.en1991.e13.na-zones"])])
+ }
+ 
+ fn e13_10(c: &Case) -> R {
+-    let (v, n) = (c.n("v")?, c.n("n_years")?);
+-    let f = part_1_3::return_period_factor(v, 1.0 / n)
+-        .ok_or("Annex D requires a snow return period of at least five years and a nonnegative coefficient of variation")?;
++    let shortest = 1.0 / part_1_3::return_period_probability_max();
++    let (v, n) = (c.non_negative("v")?, c.within("n_years", shortest..)?);
++    let f = part_1_3::return_period_factor(v, 1.0 / n).ok_or_else(|| Refusal::out_of_range("n_years", shortest..))?;
+     Ok(vec![Outcome::info("factor", "Ratio s_n/s_k", "Verhältnis s_n/s_k", QuantityKind::Dimensionless, f).steps(format!("V = {v}, n = {n} a: s_n/s_k = {f:.5}."))])
+ }
+ 
+ fn e13_11(c: &Case) -> R {
+-    let kn = match c.s("state")? { "fresh" => 1.0, "settled_days" => 2.0, "settled_months" => 3.0, "wet" => 4.0, other => return Err(format!("unknown snow state {other}; admissible: fresh, settled_days, settled_months, wet")) };
++    let kn = match c.s("state")? { "fresh" => 1.0, "settled_days" => 2.0, "settled_months" => 3.0, "wet" => 4.0, other => return Err(Refusal::not_offered("state", other)) };
+     Ok(vec![Outcome::info("gamma", "Snow density γ", "Schneewichte γ", QuantityKind::Dimensionless, kn * 1000.0).steps(format!("γ = {kn} kN/m³.")).basis(&["ndp.en1991.e13.weights"])])
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs
+index 2eeb6bc..b2f6e7b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs
+@@ -7,14 +7,8 @@ pub(super) fn wall_cooling(c: &Case) -> R {
+     let thickness = c.pos("silo_wall_thickness")?;
+     let expansion = c.pos("silo_wall_expansion")? * 1e-6;
+     let wall_modulus = c.pos("silo_wall_modulus")?;
+-    let delta = c.n("silo_delta_cooling")?;
+-    if !delta.is_finite() || delta < 0.0 {
+-        return Err("input silo_delta_cooling must not be negative".into());
+-    }
+-    let poisson = c.n("silo_solid_poisson")?;
+-    if !(0.0..=0.5).contains(&poisson) {
+-        return Err("input silo_solid_poisson must lie within 0 to 0.5".into());
+-    }
++    let delta = c.non_negative("silo_delta_cooling")?;
++    let poisson = c.within("silo_solid_poisson", 0.0..=0.5)?;
+ 
+     let (temperature_multiplier, unloading_modulus, basis_en, basis_de) = match c.s("silo_modulus_source")? {
+         "tested" => (1.2, c.pos("silo_unloading_modulus")?, "Unloading modulus from the material test at the assessed depth.", "Entlastungsmodul aus dem Materialversuch für die Nachweistiefe."),
+@@ -24,16 +18,16 @@ pub(super) fn wall_cooling(c: &Case) -> R {
+             let estimated = 7.0 * unit_weight_kn_m3.powf(1.5) * base_stress;
+             (3.0, estimated, "C.15–C.16 estimates the modulus from unit weight and base filling stress to assess the need for testing.", "C.15–C.16 schätzt den Modul aus Wichte und Füllspannung am Wandfuß zur Beurteilung des Prüfbedarfs.")
+         }
+-        source => return Err(format!("unknown model {source}")),
++        source => return Err(Refusal::not_offered("silo_modulus_source", source)),
+     };
+     if !unloading_modulus.is_finite() || unloading_modulus <= 0.0 {
+-        return Err("E_sU must be a positive finite number".into());
++        return Err(overflow(&["silo_solid_weight", "silo_base_filling_stress"]));
+     }
+ 
+     let radial_compliance = radius / thickness / wall_modulus + (1.0 - poisson) / unloading_modulus;
+     let pressure = temperature_multiplier * expansion * delta / radial_compliance;
+     if !pressure.is_finite() {
+-        return Err("p_hT must be finite".into());
++        return Err(overflow(&["silo_wall_expansion", "silo_delta_cooling", "silo_wall_thickness", "silo_wall_modulus"]));
+     }
+     Ok(vec![
+         Outcome::info("unloading_modulus", "Unloading modulus E_sU", "Entlastungsmodul E_sU", QuantityKind::Stress, unloading_modulus)
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🏗️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🏗️.rs
+index d5c5336..b2bd9ae 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🏗️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🏗️.rs
+@@ -17,7 +17,7 @@ pub(super) fn classify(c: &Case) -> R {
+     let &(hc_min, hc_max, s_min, s_max) = duty.parse::<usize>().ok()
+         .and_then(|item| item.checked_sub(1))
+         .and_then(|index| CLASS_RANGES.get(index))
+-        .ok_or_else(|| "input crane_duty must lie within 1 to 28".to_string())?;
++        .ok_or_else(|| Refusal::new("en1991.crane.no-duty", &["crane_duty"], "Table B.1 has no crane use {value}", "Tabelle B.1 hat keinen Kraneinsatz {value}").with_value(duty))?;
+     let outputs = [
+         ("hc_min", "Lowest recommended hoisting class HC", "Niedrigste empfohlene Hubklasse HC", hc_min),
+         ("hc_max", "Highest recommended hoisting class HC", "Höchste empfohlene Hubklasse HC", hc_max),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs
+index 5646cd3..b044072 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs
+@@ -1,40 +1,33 @@
+ //! 💨️ EN 1991-2:2003 rail aerodynamic load factors using the pressure values from Figures 6.22–6.24.
+ 
+ use super::*;
++use std::ops::Bound;
+ 
+-fn non_negative(c: &Case, key: &str) -> Result<f64, String> {
+-    let number = c.n(key)?;
+-    if !number.is_finite() || number < 0.0 {
+-        return Err(format!("input {key} must not be negative"));
+-    }
+-    Ok(number)
+-}
+-
+-fn end_factor(c: &Case) -> Result<f64, String> {
+-    Ok(if non_negative(c, "rail_aero_end")? <= 5.0 { 2.0 } else { 1.0 })
++fn end_factor(c: &Case) -> Result<f64, Refusal> {
++    Ok(if c.non_negative("rail_aero_end")? <= 5.0 { 2.0 } else { 1.0 })
+ }
+ 
+-fn train_factor(c: &Case, key: &str) -> Result<f64, String> {
++fn train_factor(c: &Case, key: &str) -> Result<f64, Refusal> {
+     match c.s(key)? {
+         "unfavourable" => Ok(1.0),
+         "smooth" => Ok(0.85),
+         "streamlined" => Ok(0.6),
+-        train => Err(format!("unknown model {train}")),
++        train => Err(Refusal::not_offered(key, train)),
+     }
+ }
+ 
+-fn vertical_magnitude(c: &Case) -> Result<f64, String> {
++fn vertical_magnitude(c: &Case) -> Result<f64, Refusal> {
+     let panel = match c.s("rail_aero_small_panel")? {
+         "full" => 1.0,
+         "small" => 1.3,
+-        panel => return Err(format!("unknown model {panel}")),
++        panel => return Err(Refusal::not_offered("rail_aero_small_panel", panel)),
+     };
+-    Ok(non_negative(c, "rail_aero_q")? * train_factor(c, "rail_aero_train")? * panel)
++    Ok(c.non_negative("rail_aero_q")? * train_factor(c, "rail_aero_train")? * panel)
+ }
+ 
+-fn pressures(pressure: f64) -> R {
++fn pressures(pressure: f64, sources: &[&str]) -> R {
+     if !pressure.is_finite() {
+-        return Err("q_k must be finite".into());
++        return Err(overflow(sources));
+     }
+     Ok(vec![
+         Outcome::info("pressure", "Characteristic pressure", "Charakteristischer Druck", QuantityKind::Pressure, pressure)
+@@ -45,17 +38,17 @@ fn pressures(pressure: f64) -> R {
+ }
+ 
+ pub(super) fn vertical(c: &Case) -> R {
+-    pressures(end_factor(c)? * vertical_magnitude(c)?)
++    pressures(end_factor(c)? * vertical_magnitude(c)?, &["rail_aero_q"])
+ }
+ 
+ pub(super) fn crossing_surface(c: &Case) -> R {
+-    let first = non_negative(c, "rail_aero_q")? * train_factor(c, "rail_aero_train")?;
+-    let second = match non_negative(c, "rail_aero_q_other")? {
++    let first = c.non_negative("rail_aero_q")? * train_factor(c, "rail_aero_train")?;
++    let second = match c.non_negative("rail_aero_q_other")? {
+         0.0 => 0.0,
+         pressure => pressure * train_factor(c, "rail_aero_other_train")?,
+     };
+-    let edge_factor = if non_negative(c, "rail_aero_edge")? <= 1.5 { 0.75 } else { 1.0 };
+-    let mut outcomes = pressures(end_factor(c)? * edge_factor * (first + second))?;
++    let edge_factor = if c.non_negative("rail_aero_edge")? <= 1.5 { 0.75 } else { 1.0 };
++    let mut outcomes = pressures(end_factor(c)? * edge_factor * (first + second), &["rail_aero_q", "rail_aero_q_other"])?;
+     outcomes.push(Outcome::info("loaded_half_width", "Loaded width on each side of the track", "Belastete Breite je Seite der Gleisachse", QuantityKind::Length, 10.0)
+         .steps("Section 6.6.3 adds the actions of up to two opposing trains.")
+         .steps_de("Abschnitt 6.6.3 addiert die Einwirkungen von bis zu zwei entgegenkommenden Zügen."));
+@@ -64,19 +57,19 @@ pub(super) fn crossing_surface(c: &Case) -> R {
+ 
+ pub(super) fn adjacent_surface(c: &Case) -> R {
+     let height_factor = |height: f64| ((7.5 - height) / 3.7).clamp(0.0, 1.0);
+-    let first = non_negative(c, "rail_aero_q")? * height_factor(c.pos("rail_aero_height")?);
+-    let second = match non_negative(c, "rail_aero_q_other")? {
++    let first = c.non_negative("rail_aero_q")? * height_factor(c.pos("rail_aero_height")?);
++    let second = match c.non_negative("rail_aero_q_other")? {
+         0.0 => 0.0,
+         pressure => pressure * height_factor(c.pos("rail_aero_other_height")?),
+     };
+-    pressures(end_factor(c)? * (first + second))
++    pressures(end_factor(c)? * (first + second), &["rail_aero_q", "rail_aero_q_other"])
+ }
+ 
+ pub(super) fn multiple_surfaces(c: &Case) -> R {
+     let min = c.pos("rail_aero_clearance_min")?;
+     let max = c.pos("rail_aero_clearance_max")?;
+     if min > max {
+-        return Err("rail_aero_clearance_min must not exceed rail_aero_clearance_max".into());
++        return Err(Refusal::new("input.inconsistent", &["rail_aero_clearance_min", "rail_aero_clearance_max"], "The smallest distance must not be larger than the largest", "Der kleinste Abstand darf nicht größer als der größte sein"));
+     }
+     let effective_distance = (0.6 * min + 0.4 * max.min(6.0)).min(6.0);
+     let mut outcomes = vertical(c)?;
+@@ -85,22 +78,19 @@ pub(super) fn multiple_surfaces(c: &Case) -> R {
+ }
+ 
+ pub(super) fn enclosure(c: &Case) -> R {
+-    let length = c.pos("rail_aero_enclosed_length")?;
+-    if length > 20.0 {
+-        return Err("input rail_aero_enclosed_length must lie within 0 to 20".into());
+-    }
++    c.within("rail_aero_enclosed_length", (Bound::Excluded(0.0), Bound::Included(20.0)))?;
+     let overhead_factor = match c.s("rail_aero_enclosed_tracks")? {
+         "one" => 2.5,
+         "two" => 3.5,
+-        count => return Err(format!("unknown model {count}")),
++        count => return Err(Refusal::not_offered("rail_aero_enclosed_tracks", count)),
+     };
+     let end = end_factor(c)?;
+-    let wall_pressure = 2.0 * end * non_negative(c, "rail_aero_q")?;
+-    let overhead_pressure = overhead_factor * end * non_negative(c, "rail_aero_enclosed_overhead")?;
++    let wall_pressure = 2.0 * end * c.non_negative("rail_aero_q")?;
++    let overhead_pressure = overhead_factor * end * c.non_negative("rail_aero_enclosed_overhead")?;
+     if !overhead_pressure.is_finite() {
+-        return Err("q_2k must be finite".into());
++        return Err(overflow(&["rail_aero_enclosed_overhead"]));
+     }
+-    let mut outcomes = pressures(wall_pressure)?;
++    let mut outcomes = pressures(wall_pressure, &["rail_aero_q"])?;
+     outcomes.extend([
+         Outcome::info("overhead_pressure", "Characteristic overhead pressure", "Charakteristischer Druck oben", QuantityKind::Pressure, overhead_pressure),
+         Outcome::info("overhead_suction", "Characteristic overhead suction", "Charakteristischer Sog oben", QuantityKind::Pressure, -overhead_pressure),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚄️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚄️.rs
+index ff077f9..945b5b1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚄️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚄️.rs
+@@ -1,6 +1,7 @@
+ //! 🚄️ First-generation EN 1991-2 HSLM rail loads and model selection under §6.4.6.1.1.
+ 
+ use super::*;
++use std::ops::Bound;
+ 
+ struct Train {
+     coaches: u32,
+@@ -49,7 +50,7 @@ impl Train {
+ pub(super) fn universal_train(c: &Case) -> R {
+     let id = c.s("rail_hslm_a_train")?;
+     let (_, train) = UNIVERSAL_TRAINS.iter().find(|(name, _)| *name == id)
+-        .ok_or_else(|| format!("unknown model {id}"))?;
++        .ok_or_else(|| Refusal::not_offered("rail_hslm_a_train", id))?;
+     let force = f64::from(train.force_kn) * 1000.0;
+     let distance = |mm: u32| f64::from(mm) / 1000.0;
+     let mut results = vec![
+@@ -71,34 +72,24 @@ const HSLM_B_POINTS: &[(f64, u32, f64)] = &[
+ ];
+ 
+ pub(super) fn uniform_train(c: &Case) -> R {
+-    let span = c.pos("rail_hslm_b_span")?;
+-    if span > 7.0 {
+-        return Err("input rail_hslm_b_span must lie within 0 to 7".into());
+-    }
++    let span = c.within("rail_hslm_b_span", (Bound::Excluded(0.0), Bound::Included(7.0)))?;
+     let published = HSLM_B_POINTS.iter().find(|(point, _, _)| (span - point).abs() < 1e-9);
+     let manual = if c.opt("rail_hslm_b_count").is_some() || c.opt("rail_hslm_b_spacing").is_some() {
+-        let count = c.n("rail_hslm_b_count")?;
+-        let spacing = c.n("rail_hslm_b_spacing")?;
+-        if !(10.0..=20.0).contains(&count) {
+-            return Err("input rail_hslm_b_count must lie within 10 to 20".into());
+-        }
+-        if count.fract() != 0.0 {
+-            return Err("input rail_hslm_b_count must be a whole number".into());
+-        }
+-        if !(2.5..=3.5).contains(&spacing) {
+-            return Err("input rail_hslm_b_spacing must lie within 2.5 to 3.5".into());
+-        }
++        let count = c.within("rail_hslm_b_count", 10.0..=20.0)?;
++        if count.fract() != 0.0 { return Err(Refusal::whole_number("rail_hslm_b_count")); }
++        let spacing = c.within("rail_hslm_b_spacing", 2.5..=3.5)?;
+         Some((count as u32, spacing))
+     } else {
+         None
+     };
+     let (count, spacing, en, de) = match (published, manual) {
+         (Some(&(_, n, d)), Some(inputs)) if inputs != (n, d) => {
+-            return Err("inputs rail_hslm_b_count and rail_hslm_b_spacing must match Figure 6.14".into());
++            let differing: Vec<&str> = [("rail_hslm_b_count", inputs.0 != n), ("rail_hslm_b_spacing", inputs.1 != d)].into_iter().filter(|(_, differs)| *differs).map(|(key, _)| key).collect();
++            return Err(Refusal::new("en1991.rail.figure-6-14", &differing, format!("For this span, Figure 6.14 gives {n} axles at a spacing of {d} m; enter these values or leave both inputs empty"), format!("Für diese Stützweite gibt Bild 6.14 {n} Achsen im Abstand von {} m an; diese Werte eingeben oder beide Eingaben leer lassen", german_number(d))));
+         }
+         (Some(&(_, n, d)), _) => (n, d, "Read from the labelled span in Figure 6.14.", "Aus der beschrifteten Stützweite in Bild 6.14 abgelesen."),
+         (None, Some((n, d))) => (n, d, "Uses the supplied Figure 6.14 inputs for this span.", "Verwendet die eingegebenen Werte aus Bild 6.14 für diese Stützweite."),
+-        (None, None) => return Err("missing inputs: rail_hslm_b_count, rail_hslm_b_spacing (Figure 6.14)".into()),
++        (None, None) => return Err(Refusal::new("input.missing", &["rail_hslm_b_count", "rail_hslm_b_spacing"], "Read the number of axles and their spacing for this span from Figure 6.14 and enter both", "Anzahl und Abstand der Achsen für diese Stützweite aus Bild 6.14 ablesen und beide eingeben")),
+     };
+     let mut results = vec![
+         Outcome::info("axle_count", "Number of axle loads N", "Anzahl der Achslasten N", QuantityKind::Dimensionless, f64::from(count)).steps(en).steps_de(de),
+@@ -126,7 +117,7 @@ pub(super) fn load_model_selection(c: &Case) -> R {
+         "simple" => (1.0, 1.0, 0.0),
+         "continuous" | "complex" => (1.0, 0.0, 0.0),
+         "complex_floor" => (1.0, 0.0, 1.0),
+-        shape => return Err(format!("unknown structure {shape}")),
++        shape => return Err(Refusal::not_offered("rail_hslm_structure", shape)),
+     };
+     Ok(vec![
+         Outcome::info("a_all", "HSLM-A applies", "HSLM-A ist anzuwenden", QuantityKind::Dimensionless, a_all)
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚆️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚆️.rs
+index 37ac3a8..db86809 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚆️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚆️.rs
+@@ -1,13 +1,11 @@
+ //! 🚆️ EN 1991-2:2003 + AC:2010 railway fatigue under §6.9 and Annex D.
+ 
+ use super::*;
++use std::ops::Bound;
+ 
+ pub(super) fn real_train(c: &Case) -> R {
+     let length = c.pos("l_phi")?;
+-    let speed = c.pos("rail_fatigue_speed")?;
+-    if speed > 200.0 {
+-        return Err("input rail_fatigue_speed must lie within 0 to 200".into());
+-    }
++    let speed = c.within("rail_fatigue_speed", (Bound::Excluded(0.0), Bound::Included(200.0)))?;
+ 
+     let v = speed / 3.6;
+     let k = if length <= 20.0 { v / 160.0 } else { v / (47.16 * length.powf(0.408)) };
+@@ -29,17 +27,14 @@ pub(super) fn steel_bridge(c: &Case) -> R {
+     let gamma_f = c.pos("rail_fatigue_gamma_f")?;
+     let gamma_m = c.pos("rail_fatigue_gamma_m")?;
+     let strength = c.pos("rail_fatigue_strength")?;
+-    let stress = c.n("rail_fatigue_stress")?;
+-    if !stress.is_finite() || stress < 0.0 {
+-        return Err("input rail_fatigue_stress must not be negative".into());
+-    }
++    let stress = c.non_negative("rail_fatigue_stress")?;
+     let demand = gamma_f * lambda * phi_2 * stress;
+     let capacity = strength / gamma_m;
+     if !capacity.is_finite() || capacity <= 0.0 {
+-        return Err("Δσ_C / γ_Mf must be a positive finite number".into());
++        return Err(overflow(&["rail_fatigue_strength", "rail_fatigue_gamma_m"]));
+     }
+     if !(demand / capacity).is_finite() {
+-        return Err("γ_Ff·λ·Φ₂·Δσ_71 / (Δσ_C/γ_Mf) must be finite".into());
++        return Err(overflow(&["rail_fatigue_gamma_f", "rail_fatigue_lambda", "rail_fatigue_stress", "rail_fatigue_strength", "rail_fatigue_gamma_m"]));
+     }
+ 
+     let equation = format!("D.6: γ_Ff·λ·{phi_2:.5}·Δσ_71 ≤ Δσ_C/γ_Mf.");
+@@ -80,7 +75,7 @@ pub(super) fn traffic_mix(c: &Case) -> R {
+         "standard" => ("D.1", STANDARD),
+         "heavy" => ("D.2", HEAVY),
+         "light" => ("D.3", LIGHT),
+-        _ => return Err("input rail_fatigue_mix must be standard, heavy or light".into()),
++        other => return Err(Refusal::not_offered("rail_fatigue_mix", other)),
+     };
+     let passages: f64 = trains.iter().map(|train| f64::from(train.passages)).sum();
+     let mass: f64 = trains.iter().map(|train| f64::from(train.passages) * f64::from(train.tonnes) * 1000.0).sum();
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🛢️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🛢️.rs
+index 800a29a..fc56142 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🛢️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🛢️.rs
+@@ -6,21 +6,16 @@ pub(super) fn wind(c: &Case) -> R {
+     let internal = match c.s("tank_wind_enclosure")? {
+         "open_tank" | "open_basin" => -0.6,
+         "small_vents" => -0.4,
+-        enclosure => return Err(format!("unknown structure {enclosure}")),
++        enclosure => return Err(Refusal::not_offered("tank_wind_enclosure", enclosure)),
+     };
+-    let external = c.n("tank_wind_cpe")?;
+-    let external_q = c.n("tank_wind_qe")?;
+-    let internal_q = c.n("tank_wind_qi")?;
+-    for (key, q) in [("tank_wind_qe", external_q), ("tank_wind_qi", internal_q)] {
+-        if !q.is_finite() || q < 0.0 {
+-            return Err(format!("input {key} must not be negative"));
+-        }
+-    }
++    let external = c.finite("tank_wind_cpe")?;
++    let external_q = c.non_negative("tank_wind_qe")?;
++    let internal_q = c.non_negative("tank_wind_qi")?;
+     let external_wind = external_q * external;
+     let internal_wind = internal_q * internal;
+     let net_wind = external_wind - internal_wind;
+     if !net_wind.is_finite() {
+-        return Err("w_net must be finite".into());
++        return Err(overflow(&["tank_wind_cpe", "tank_wind_qe", "tank_wind_qi"]));
+     }
+     Ok(vec![
+         Outcome::info("c_pi", "Internal wind pressure coefficient c_pi", "Innendruckbeiwert für Wind c_pi", QuantityKind::Dimensionless, internal),
+@@ -36,16 +31,16 @@ pub(super) fn specified_pressure(c: &Case) -> R {
+     let (en, de) = match c.s("tank_pressure_situation")? {
+         "operation" => ("Operating pressures, B.2.2(1).", "Betriebsdrücke, B.2.2(1)."),
+         "test" => ("Test pressures, B.2.2(2).", "Prüfdrücke, B.2.2(2)."),
+-        situation => return Err(format!("unknown situation {situation}")),
++        situation => return Err(Refusal::not_offered("tank_pressure_situation", situation)),
+     };
+-    let min = c.n("tank_pressure_min")?;
+-    let max = c.n("tank_pressure_max")?;
++    let min = c.finite("tank_pressure_min")?;
++    let max = c.finite("tank_pressure_max")?;
+     let range = max - min;
+     if !range.is_finite() {
+-        return Err("p_max − p_min must be finite".into());
++        return Err(overflow(&["tank_pressure_min", "tank_pressure_max"]));
+     }
+     if min > max {
+-        return Err("tank_pressure_min must not exceed tank_pressure_max".into());
++        return Err(Refusal::new("input.inconsistent", &["tank_pressure_min", "tank_pressure_max"], "The minimum pressure must not be higher than the maximum pressure", "Der minimale Druck darf nicht höher als der maximale sein"));
+     }
+     Ok(vec![
+         Outcome::info("min_pressure", "Minimum internal gauge pressure", "Minimaler innerer Relativdruck", QuantityKind::Pressure, min).steps(en).steps_de(de),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs
+index f162ae5..3ed349d 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🌉️ EN 1991-2, 1991-3 and 1991-4 catalogue entries for traffic loads on bridges, crane actions and silo and tank loads.
+ 
+ use super::*;
++use std::ops::Bound;
+ 
+ #[path = "🚆️.rs"]
+ mod fatigue;
+@@ -16,9 +17,8 @@ mod tank_actions;
+ mod rail_aerodynamics;
+ 
+ /// 🛣️ The carriageway width of the case and its notional lanes, refused beyond the widest carriageway of our model.
+-fn notional_deck(c: &Case) -> Result<(f64, (u8, f64, f64)), String> {
+-    let w = c.pos("width")?;
+-    if part_2::lanes_beyond_model(w, 0) { return Err(format!("input width must lie within 0 to {}", part_2::WIDEST_CARRIAGEWAY_M)); }
++fn notional_deck(c: &Case) -> Result<(f64, (u8, f64, f64)), Refusal> {
++    let w = c.within("width", (Bound::Excluded(0.0), Bound::Included(part_2::WIDEST_CARRIAGEWAY_M)))?;
+     Ok((w, part_2::notional_lanes(w)))
+ }
+ 
+@@ -52,7 +52,7 @@ fn e2_03(c: &Case) -> R {
+ 
+ fn e2_04(c: &Case) -> R {
+     let (n, axle) = (f64::from(c.whole("axles")?), c.pos("axle_load")?);
+-    if n < 1.0 { return Err("input axles must be positive".into()); }
++    c.within("axles", 1.0..=f64::from(u8::MAX))?;
+     Ok(vec![Outcome::info("total", "Total weight of the special vehicle", "Gesamtgewicht des Sonderfahrzeugs", QuantityKind::Force, n * axle).steps(format!("{n:.0} axle lines · {:.0} kN = {:.0} kN, spacing 1.5 m.", axle / 1000.0, n * axle / 1000.0)).steps_de(format!("{n:.0} Achslinien · {:.0} kN = {:.0} kN, Abstand 1,5 m.", axle / 1000.0, n * axle / 1000.0)).basis(&["ndp.en1991.e2.na-factors"])])
+ }
+ 
+@@ -82,7 +82,7 @@ fn e2_08(c: &Case) -> R {
+ 
+ fn e2_09(c: &Case) -> R {
+     let g = c.s("group")?;
+-    let m = part_2::group_members(g).ok_or_else(|| format!("unknown load group {g}; admissible: {}", part_2::GROUPS.join(", ")))?;
++    let m = part_2::group_members(g).ok_or_else(|| Refusal::not_offered("group", g))?;
+     let flag = |b: bool| if b { 1.0 } else { 0.0 };
+     let mut out = vec![
+         Outcome::info("lm1", "LM1 included", "LM1 enthalten", QuantityKind::Dimensionless, flag(m.lm1)).steps(format!("Group {g}.")),
+@@ -96,7 +96,7 @@ fn e2_09(c: &Case) -> R {
+ 
+ fn e2_10(c: &Case) -> R {
+     let lane = c.whole("lane")?;
+-    if !(1..=3).contains(&lane) { return Err("input lane must be 1, 2 or 3".into()); }
++    if !(1..=3).contains(&lane) { return Err(Refusal::not_offered("lane", lane)); }
+     Ok(vec![
+         Outcome::info("flm1_tandem", "FLM1 tandem 0.7·Q_ik", "FLM1 Tandem 0,7·Q_ik", QuantityKind::Force, 0.7 * part_2::lm1_tandem_n(c.annex, lane)).steps("0.7 Q_ik per axle group.").steps_de("0,7 Q_ik je Achsgruppe.").basis(&["ndp.en1991.e2.na-factors"]),
+         Outcome::info("flm1_udl", "FLM1 UDL 0.3·q_ik", "FLM1 Gleichlast 0,3·q_ik", QuantityKind::Pressure, 0.3 * part_2::lm1_udl_pa(c.annex, lane)).steps("0.3 q_ik.").basis(&["ndp.en1991.e2.na-factors"]),
+@@ -105,7 +105,7 @@ fn e2_10(c: &Case) -> R {
+ }
+ 
+ fn e2_11(c: &Case) -> R {
+-    let (fx, fy) = match c.s("member")? { "deck" => (500.0, 250.0), "pier" => (1000.0, 500.0), other => return Err(format!("unknown member {other}; admissible: deck, pier")) };
++    let (fx, fy) = match c.s("member")? { "deck" => (500.0, 250.0), "pier" => (1000.0, 500.0), other => return Err(Refusal::not_offered("member", other)) };
+     Ok(vec![
+         Outcome::info("F_dx", "Collision force F_d,x", "Anprallkraft F_d,x", QuantityKind::Force, fx * 1000.0).steps(format!("{fx} kN.")).basis(&["ndp.en1991.e17.impact"]),
+         Outcome::info("F_dy", "Collision force F_d,y", "Anprallkraft F_d,y", QuantityKind::Force, fy * 1000.0).steps(format!("{fy} kN.")).basis(&["ndp.en1991.e17.impact"]),
+@@ -129,15 +129,21 @@ fn e2_13(c: &Case) -> R {
+         "vertical" => (&["ndp.en1991.2.footbridge-band-vertical-max"][..], 0.0, read("ndp.en1991.2.footbridge-band-vertical-max")),
+         "horizontal" => (&["ndp.en1991.2.footbridge-band-horizontal-max"][..], 0.0, read("ndp.en1991.2.footbridge-band-horizontal-max")),
+         "jogging" => (&["ndp.en1991.2.footbridge-band-jogging-min", "ndp.en1991.2.footbridge-band-jogging-max"][..], read("ndp.en1991.2.footbridge-band-jogging-min"), read("ndp.en1991.2.footbridge-band-jogging-max")),
+-        other => return Err(format!("unknown direction {other}; admissible: vertical, horizontal, jogging")),
++        other => return Err(Refusal::not_offered("direction", other)),
+     };
+     let inside = (lo..=hi).contains(&f);
+     Ok(vec![Outcome::info("resonance", "Natural frequency against the band needing the comfort check (EN 1990 A2.4.3.2)", "Eigenfrequenz gegenüber dem Band der Komfortnachweispflicht (EN 1990 A2.4.3.2)", QuantityKind::Dimensionless, f).steps(format!("f = {f} Hz lies {} the band {lo} to {hi} Hz: the comfort check is {}required.", if inside { "inside" } else { "outside" }, if inside { "" } else { "not " })).steps_de(format!("f = {f} Hz liegt {} des Bands {lo} bis {hi} Hz: der Komfortnachweis ist {}erforderlich.", if inside { "innerhalb" } else { "außerhalb" }, if inside { "" } else { "nicht " })).basis(ids)])
+ }
+ 
++/// 🔢 Classification factors α of the rail load models.
++const CLASSIFICATION_FACTORS: [f64; 8] = [0.75, 0.83, 0.91, 1.0, 1.1, 1.21, 1.33, 1.46];
++
+ fn e2_14(c: &Case) -> R {
+     let alpha = c.pos("alpha")?;
+-    if ![0.75, 0.83, 0.91, 1.0, 1.1, 1.21, 1.33, 1.46].iter().any(|a| (a - alpha).abs() < 1e-9) { return Err("classification factor alpha must be one of 0.75, 0.83, 0.91, 1.00, 1.10, 1.21, 1.33, 1.46".into()); }
++    if !CLASSIFICATION_FACTORS.iter().any(|a| (a - alpha).abs() < 1e-9) {
++        let known = CLASSIFICATION_FACTORS.map(|a| format!("{a:.2}"));
++        return Err(Refusal::new("en1991.rail.classification-factor", &["alpha"], format!("The classification factor α must be one of these values: {}", known.join(", ")), format!("Der Klassifizierungsbeiwert α muss einer dieser Werte sein: {}", known.map(german_number).join("; "))));
++    }
+     Ok(vec![
+         Outcome::info("axle", "LM71 axle load α·250 kN", "LM71 Achslast α·250 kN", QuantityKind::Force, alpha * 250_000.0).steps(format!("4 axles at 1.6 m, α = {alpha}.")).steps_de(format!("4 Achsen im Abstand 1,6 m, α = {alpha}.")).basis(&["ndp.en1991.e2.rail"]),
+         Outcome::info("udl", "LM71 UDL α·80 kN/m", "LM71 Gleichlast α·80 kN/m", QuantityKind::Force, alpha * 80_000.0).steps("Starting 0.8 m beyond the end axles.").steps_de("Beginn 0,8 m hinter den Endachsen.").basis(&["ndp.en1991.e2.rail"]),
+@@ -146,7 +152,7 @@ fn e2_14(c: &Case) -> R {
+ 
+ fn e2_15(c: &Case) -> R {
+     let kind = c.s("model")?;
+-    let (q, l, gap) = match kind { "sw0" => (133.0, 15.0, 5.3), "sw2" => (150.0, 25.0, 7.0), other => return Err(format!("unknown model {other}; admissible: sw0, sw2")) };
++    let (q, l, gap) = match kind { "sw0" => (133.0, 15.0, 5.3), "sw2" => (150.0, 25.0, 7.0), other => return Err(Refusal::not_offered("model", other)) };
+     let alpha = c.pos("alpha")?;
+     Ok(vec![
+         Outcome::info("udl", "SW UDL", "SW Gleichlast", QuantityKind::Force, alpha * q * 1000.0).steps(format!("{} kN/m over {l} m, gap {gap} m.", alpha * q)).steps_de(format!("{} kN/m über {l} m, Lücke {gap} m.", alpha * q)).basis(&["ndp.en1991.e2.rail"]),
+@@ -170,8 +176,8 @@ fn e2_17(c: &Case) -> R {
+         Outcome::info("f", "Reduction factor f", "Abminderungsfaktor f", QuantityKind::Dimensionless, f).steps(format!("f = {f:.6}.")).basis(&["ndp.en1991.e2.rail"]),
+         Outcome::info("Q_tk", "Centrifugal force Q_tk", "Fliehkraft Q_tk", QuantityKind::Force, q).steps(format!("Q_tk = v²/(127r)·f·Q_vk = {:.3} kN.", q / 1000.0)).basis(&["ndp.en1991.e2.rail"]),
+     ];
+-    if let Some(l) = c.opt("loaded_length") {
+-        if l <= 0.0 { return Err("loaded_length must be positive".into()); }
++    if c.opt("loaded_length").is_some() {
++        let l = c.pos("loaded_length")?;
+         let (traction, braking) = ((33_000.0 * l).min(1_000_000.0), (20_000.0 * l).min(6_000_000.0));
+         out.push(Outcome::info("traction", "Traction force Q_lak = 33 kN/m·L ≤ 1000 kN", "Anfahrkraft Q_lak = 33 kN/m·L ≤ 1000 kN", QuantityKind::Force, traction).steps(format!("{:.0} kN.", traction / 1000.0)).basis(&["ndp.en1991.e2.rail"]));
+         out.push(Outcome::info("braking", "Braking force Q_lbk = 20 kN/m·L ≤ 6000 kN", "Bremskraft Q_lbk = 20 kN/m·L ≤ 6000 kN", QuantityKind::Force, braking).steps(format!("{:.0} kN.", braking / 1000.0)).basis(&["ndp.en1991.e2.rail"]));
+@@ -181,7 +187,7 @@ fn e2_17(c: &Case) -> R {
+ 
+ fn e3_01(c: &Case) -> R {
+     let class = c.s("hoist_class")?;
+-    let phi2 = part_3::phi_2(class, c.n("v_h")?).ok_or_else(|| format!("unknown hoist class {class}; admissible: HC1, HC2, HC3, HC4"))?;
++    let phi2 = part_3::phi_2(class, c.n("v_h")?).ok_or_else(|| Refusal::not_offered("hoist_class", class))?;
+     let mut out = vec![
+         Outcome::info("phi_1_up", "φ₁ unfavourable", "φ₁ ungünstig", QuantityKind::Dimensionless, 1.1).steps("φ₁ = 1 ± 0.1.").basis(&["ndp.en1991.e3.cranes"]),
+         Outcome::info("phi_1_down", "φ₁ favourable", "φ₁ günstig", QuantityKind::Dimensionless, 0.9).steps("φ₁ = 1 ± 0.1.").basis(&["ndp.en1991.e3.cranes"]),
+@@ -193,12 +199,10 @@ fn e3_01(c: &Case) -> R {
+ }
+ 
+ fn e3_02(c: &Case) -> R {
+-    let (qc, qh, nw) = (c.n("q_c")?, c.n("q_h")?, c.pos("wheels")?);
+-    if qc < 0.0 || qh < 0.0 || nw.fract() != 0.0 {
+-        return Err("Crane loads must be nonnegative and the number of wheels must be a whole number".into());
+-    }
++    let (qc, qh, nw) = (c.non_negative("q_c")?, c.non_negative("q_h")?, c.pos("wheels")?);
++    if nw.fract() != 0.0 { return Err(Refusal::whole_number("wheels")); }
+     let class = c.s("hoist_class")?;
+-    let phi2 = part_3::phi_2(class, c.n("v_h")?).ok_or_else(|| format!("unknown hoist class {class}"))?;
++    let phi2 = part_3::phi_2(class, c.n("v_h")?).ok_or_else(|| Refusal::not_offered("hoist_class", class))?;
+     let q = (c.pos("phi_1")? * qc + phi2 * qh) / nw;
+     Ok(vec![Outcome::info("Q_r_max", "Maximum wheel load of load group 1", "Maximale Radlast Lastgruppe 1", QuantityKind::Force, q).steps(format!("Q_r = (φ₁Q_c + φ₂Q_H)/n = {:.3} kN.", q / 1000.0)).basis(&["ndp.en1991.e3.cranes"])])
+ }
+@@ -213,7 +217,14 @@ fn e3_03(c: &Case) -> R {
+     if let Some([xi, m, a]) = c.together(["xi", "m_drive", "a"])? { out.push(Outcome::info("H_T", "Transverse force H_T = ξ M/a", "Querkraft H_T = ξ M/a", QuantityKind::Force, xi * m / a).steps(format!("H_T = {:.2} kN.", xi * m / a / 1000.0)).basis(&["ndp.en1991.e3.cranes"])); }
+     if let Some(alpha) = c.opt("skew_rad") { out.push(Outcome::info("f_skew", "Skewing factor f", "Schiefstellungsfaktor f", QuantityKind::Dimensionless, part_3::skew_factor(alpha)).steps(format!("f = 0.3(1 − e^(−250α)) = {:.6}.", part_3::skew_factor(alpha))).basis(&["ndp.en1991.e3.cranes"])); }
+     if let Some([p7, v1, mc, sb]) = c.together(["phi_7", "v_1", "m_c", "s_b"])? { let h = part_3::buffer_force_n(p7, v1, mc, sb); out.push(Outcome::info("H_B", "Buffer force H_B", "Pufferkraft H_B", QuantityKind::Force, h).steps(format!("H_B = φ₇ v₁ √(m_c S_B) = {:.1} kN.", h / 1000.0)).basis(&["ndp.en1991.e3.cranes"])); }
+-    if out.is_empty() { return Err("missing inputs: give sum_q_r and runway_beams, or xi, m_drive and a, or skew_rad, or phi_7, v_1, m_c and s_b".into()); }
++    if out.is_empty() {
++        return Err(Refusal::new(
++            "input.missing-any",
++            &["sum_q_r", "runway_beams", "xi", "m_drive", "a", "skew_rad", "phi_7", "v_1", "m_c", "s_b"],
++            "Enter the values of at least one force: drive force (wheel loads and number of runway beams), transverse force (factor ξ, moment M and distance a), skewing (skew angle) or buffer force (factor φ₇, impact speed, crab mass and spring stiffness)",
++            "Die Werte mindestens einer Kraft eingeben: Antriebskraft (Radlasten und Anzahl der Kranbahnträger), Querkraft (Beiwert ξ, Moment M und Abstand a), Schräglauf (Schräglaufwinkel) oder Pufferkraft (Beiwert φ₇, Anprallgeschwindigkeit, Katzmasse und Federsteifigkeit)",
++        ));
++    }
+     Ok(out)
+ }
+ 
+@@ -231,20 +242,17 @@ fn e3_05(c: &Case) -> R {
+ }
+ 
+ fn e3_07(c: &Case) -> R {
+-    let (mass, eccentricity, rpm) = (c.pos("mass")?, c.n("eccentricity")?, c.pos("rpm")?);
+-    if !eccentricity.is_finite() || eccentricity < 0.0 {
+-        return Err("input eccentricity must not be negative".into());
+-    }
++    let (mass, eccentricity, rpm) = (c.pos("mass")?, c.non_negative("eccentricity")?, c.pos("rpm")?);
+     let force = part_3::machine_dynamic_force_n(mass, eccentricity, rpm / 60.0);
+     if !force.is_finite() {
+-        return Err("F_s must be finite".into());
++        return Err(overflow(&["mass", "eccentricity", "rpm"]));
+     }
+     Ok(vec![Outcome::info("F_dyn", "Rotor free force m e ω²", "Freie Rotorkraft m e ω²", QuantityKind::Force, force)
+         .steps(format!("Equation 3.1: F_s = {:.3} kN.", force / 1000.0))
+         .steps_de(format!("Gleichung 3.1: F_s = {:.3} kN.", force / 1000.0))])
+ }
+ 
+-fn silo_inputs(c: &Case) -> Result<(f64, f64, f64, f64, f64), String> {
++fn silo_inputs(c: &Case) -> Result<(f64, f64, f64, f64, f64), Refusal> {
+     let gamma = c.pos("gamma")?;
+     let mu = match c.opt("mu") { Some(m) => m, None => (0.75 * c.pos("phi")?).to_radians().tan() };
+     let k = match c.opt("k") { Some(k) => k, None => 1.1 * (1.0 - c.pos("phi")?.to_radians().sin()) };
+@@ -262,7 +270,7 @@ fn e4_01(c: &Case) -> R {
+         out.push(Outcome::info("slenderness", "Slenderness h_c/d_c", "Schlankheit h_c/d_c", QuantityKind::Dimensionless, r).steps(format!("h_c/d_c = {r:.4}: {class}.")).basis(&[&["ndp.en1991.e4.silo"][..], &bounds[..]].concat()));
+         if let Some(g) = c.opt("gamma") { let mass = part_4::silo_mass_t(g, dc, hc); out.push(Outcome::info("mass", "Mass held", "Gelagerte Masse", QuantityKind::Mass, mass * 1000.0).steps(format!("m = π/4 d² h γ/g = {mass:.2} t."))); }
+     }
+-    if out.is_empty() { return Err("missing input capacity_t or hc and dc".into()); }
++    if out.is_empty() { return Err(Refusal::new("input.missing-any", &["capacity_t", "hc", "dc"], "Enter the silo capacity, or the silo height and diameter", "Siloinhalt angeben oder Silohöhe und Silodurchmesser")); }
+     Ok(out)
+ }
+ 
+@@ -278,7 +286,7 @@ fn e4_02(c: &Case) -> R {
+ 
+ fn e4_03(c: &Case) -> R {
+     let (gamma, mu, k, a, z) = silo_inputs(c)?;
+-    if z < 0.0 { return Err("input z must not be negative".into()); }
++    c.non_negative("z")?;
+     let z_o = part_4::janssen_z_o_m(a, mu, k);
+     let p_ho = part_4::janssen_p_ho_pa(gamma, a, mu);
+     let y = 1.0 - (-z / z_o).exp();
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
+index 0346ed8..a4ebe00 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
+@@ -7,8 +7,8 @@ fn kelvin(c: f64) -> f64 { c + 273.15 }
+ fn e15_01(c: &Case) -> R {
+     let ty = c.whole("deck_type")?;
+     let (t_min, t_max, t_0) = (c.n("t_min_c")?, c.n("t_max_c")?, c.n("t_0_c")?);
+-    let (dn, dx) = part_1_5::bridge_shift(ty).ok_or_else(|| format!("unknown deck type {ty}; admissible: 1 steel, 2 composite, 3 concrete"))?;
+-    let (con, exp) = part_1_5::bridge_delta_t_n(ty, t_min, t_max, t_0).ok_or("unknown deck type")?;
++    let (dn, dx) = part_1_5::bridge_shift(ty).ok_or_else(|| Refusal::not_offered("deck_type", ty))?;
++    let (con, exp) = part_1_5::bridge_delta_t_n(ty, t_min, t_max, t_0).ok_or_else(|| Refusal::not_offered("deck_type", ty))?;
+     let alpha = if ty == 3 { 10e-6 } else { 12e-6 };
+     let l = c.pos("length")?;
+     Ok(vec![
+@@ -22,10 +22,10 @@ fn e15_01(c: &Case) -> R {
+ }
+ 
+ fn e15_02(c: &Case) -> R {
+-    let (heat, cool) = match c.s("deck")? { "steel" => (18.0, 13.0), "composite" => (15.0, 18.0), "slab" => (15.0, 8.0), "box" => (10.0, 5.0), "beam" => (15.0, 8.0), other => return Err(format!("unknown deck {other}; admissible: steel, composite, slab, box, beam")) };
++    let (heat, cool) = match c.s("deck")? { "steel" => (18.0, 13.0), "composite" => (15.0, 18.0), "slab" => (15.0, 8.0), "box" => (10.0, 5.0), "beam" => (15.0, 8.0), other => return Err(Refusal::not_offered("deck", other)) };
+     let (kh, kc) = match c.together(["k_sur_heat", "k_sur_cool"])? {
+         Some([heat, cool]) => (heat, cool),
+-        None => match c.s("surfacing")? { "unsurfaced" => (0.7, 0.9), "waterproofed" => (1.6, 1.1), "50mm" => (1.0, 1.0), "100mm" | "150mm" => (0.7, 1.2), "ballast" => (0.6, 1.4), other => return Err(format!("unknown surfacing {other}; admissible: unsurfaced, waterproofed, 50mm, 100mm, 150mm, ballast")) },
++        None => match c.s("surfacing")? { "unsurfaced" => (0.7, 0.9), "waterproofed" => (1.6, 1.1), "50mm" => (1.0, 1.0), "100mm" | "150mm" => (0.7, 1.2), "ballast" => (0.6, 1.4), other => return Err(Refusal::not_offered("surfacing", other)) },
+     };
+     Ok(vec![
+         Outcome::info("dT_M_heat", "Heating gradient ΔT_M,heat", "Erwärmungsgradient ΔT_M,heat", QuantityKind::Temperature, heat * kh).steps(format!("ΔT_M,heat = {heat}·{kh} = {:.2} K.", heat * kh)).basis(&["ndp.en1991.e15.shifts"]),
+@@ -135,7 +135,7 @@ fn e16_06(c: &Case) -> R {
+ }
+ 
+ fn e17_01(c: &Case) -> R {
+-    let (fx, fy) = match c.s("road")? { "motorway" => (1000.0, 500.0), "urban" => (750.0, 375.0), "courtyard_cars" => (50.0, 25.0), "courtyard_lorries" => (150.0, 75.0), other => return Err(format!("unknown road {other}; admissible: motorway, urban, courtyard_cars, courtyard_lorries")) };
++    let (fx, fy) = match c.s("road")? { "motorway" => (1000.0, 500.0), "urban" => (750.0, 375.0), "courtyard_cars" => (50.0, 25.0), "courtyard_lorries" => (150.0, 75.0), other => return Err(Refusal::not_offered("road", other)) };
+     Ok(vec![
+         Outcome::info("F_dx", "Impact force F_d,x in driving direction", "Anprallkraft F_d,x in Fahrtrichtung", QuantityKind::Force, fx * 1000.0).steps(format!("F_d,x = {fx} kN.")).basis(&["ndp.en1991.e17.impact"]),
+         Outcome::info("F_dy", "Impact force F_d,y across", "Anprallkraft F_d,y quer", QuantityKind::Force, fy * 1000.0).steps(format!("F_d,y = {fy} kN.")).basis(&["ndp.en1991.e17.impact"]),
+@@ -171,7 +171,10 @@ fn e17_06(c: &Case) -> R {
+ 
+ fn e17_07(c: &Case) -> R {
+     let (ph, pd, cc) = (c.v("p_h")?, c.v("p_d_h")?, c.v("consequence")?);
+-    if ph.len() != pd.len() || ph.len() != cc.len() || ph.is_empty() { return Err("p_h, p_d_h and consequence must be non-empty series of equal length".into()); }
++    let lists = [("p_h", ph.len()), ("p_d_h", pd.len()), ("consequence", cc.len())];
++    let hazards = lists.iter().map(|(_, length)| *length).max().unwrap_or(0);
++    let short: Vec<&str> = lists.iter().filter(|(_, length)| *length < hazards.max(1)).map(|(key, _)| *key).collect();
++    if !short.is_empty() { return Err(Refusal::new("en1991.risk.series-unequal", &short, "Every hazard needs a probability, a damage probability and a consequence; these lists are empty or shorter: {label}", "Jede Gefährdung braucht Wahrscheinlichkeit, Schadenswahrscheinlichkeit und Folge; diese Listen sind leer oder kürzer: {label}")); }
+     let risk: f64 = ph.iter().zip(pd.iter()).zip(cc.iter()).map(|((a, b), k)| a * b * k).sum();
+     let mut out = vec![Outcome::info("risk", "Risk R = Σ P(H) P(D|H) C(D)", "Risiko R = Σ P(H) P(D|H) C(D)", QuantityKind::Dimensionless, risk).steps(format!("R = {risk:.6e}."))];
+     if let Some(acc) = c.opt("r_acc") { out.push(Outcome::limit("acceptance", "R against acceptable risk", "R gegen akzeptables Risiko", QuantityKind::Dimensionless, risk, acc).steps(format!("R = {risk:.3e} against {acc:.3e}.")).steps_de(format!("R = {risk:.3e} gegenüber {acc:.3e}."))); }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs
+index 1492ebd..4d4a289 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs
+@@ -1,14 +1,15 @@
+ //! 🌬️ EN 1991-1-4 catalogue entries E14.01 … E14.16: basic wind, profiles, orography, turbulence, peak pressure, return period factor, wall and roof coefficients, internal pressure, free-standing signs, forces, dynamic response, bridges, vortex shedding, dynamic parameters and friction.
+ 
+ use super::*;
++use std::ops::Bound;
+ use part_1_4::TerrainCategory;
+ 
+-fn terrain(c: &Case) -> Result<TerrainCategory, String> { let t = c.whole("terrain")?; TerrainCategory::from_u8(t).ok_or_else(|| format!("unknown terrain category {t}; admissible: 0, 1, 2, 3, 4")) }
++fn terrain(c: &Case) -> Result<TerrainCategory, Refusal> { let t = c.whole("terrain")?; TerrainCategory::from_u8(t).ok_or_else(|| Refusal::not_offered("terrain", t)) }
+ 
+ fn e14_01(c: &Case) -> R {
+     let (vb0, name) = if c.de() {
+         let z = c.whole("zone")?;
+-        (na_de::WindZone::from_u8(z).ok_or_else(|| format!("unknown wind zone {z}; admissible: 1, 2, 3, 4"))?.v_b0_m_s(), "NA-DE wind zone")
++        (na_de::WindZone::from_u8(z).ok_or_else(|| Refusal::not_offered("zone", z))?.v_b0_m_s(), "NA-DE wind zone")
+     } else { (c.pos("v_b0")?, "EN v_b,0") };
+     let vb = c.pos("c_dir")? * c.pos("c_season")? * vb0;
+     let qb = part_1_4::basic_velocity_pressure_pa(c.pos("rho")?, vb);
+@@ -27,7 +28,7 @@ fn simplified_qp_pa(zone: u8, height: f64, coast: bool) -> Option<f64> {
+ fn e14_02(c: &Case) -> R {
+     let z = c.pos("z")?;
+     let zone = c.whole("zone")?;
+-    let w = na_de::WindZone::from_u8(zone).ok_or_else(|| format!("unknown wind zone {zone}; admissible: 1, 2, 3, 4"))?;
++    let w = na_de::WindZone::from_u8(zone).ok_or_else(|| Refusal::not_offered("zone", zone))?;
+     let coast = c.yes("coast")?;
+     let qb0 = part_1_4::basic_velocity_pressure_pa(1.25, w.v_b0_m_s());
+     let qp = part_1_4::na_profile_pa(qb0, z, coast);
+@@ -64,8 +65,7 @@ fn e14_05(c: &Case) -> R {
+ }
+ 
+ fn e14_06(c: &Case) -> R {
+-    let p = match c.opt("p") { Some(p) => p, None => 1.0 / c.pos("n_years")? };
+-    if !(p > 0.0 && p < 1.0) { return Err("annual exceedance probability must lie within (0, 1)".into()); }
++    let p = if c.opt("p").is_some() { c.within("p", (Bound::Excluded(0.0), Bound::Excluded(1.0)))? } else { 1.0 / c.within("n_years", (Bound::Excluded(1.0), Bound::Unbounded))? };
+     let f = part_1_6::c_prob(p);
+     Ok(vec![Outcome::info("c_prob", "Probability factor c_prob", "Wahrscheinlichkeitsbeiwert c_prob", QuantityKind::Dimensionless, f).steps(format!("p = {p}: c_prob = ((1 − K ln(−ln(1−p)))/(1 − K ln(−ln 0.98)))^n = {f:.6}.")).basis(&["ndp.en1991.e16.returns"])])
+ }
+@@ -89,15 +89,16 @@ fn e14_08(c: &Case) -> R {
+     let roof_type = c.text.get("roof_type").map(String::as_str);
+     let wall = matches!(zone.trim().to_ascii_uppercase().as_str(), "A" | "B" | "C" | "D" | "E");
+     let roof = if wall { "" } else { c.s("roof_type")? };
+-    let missing = || format!("no c_pe table for zone {zone} and roof type {roof}");
++    let no_zone = || Refusal::new("en1991.wind.no-zone", &["zone"], "The chosen roof type has no zone {value} with external pressure coefficients", "Die gewählte Dachform hat keinen Bereich {value} mit Außendruckbeiwerten").with_value(zone);
+     let cands = if wall {
+-        part_1_4::face_cpe_candidates(zone, c.pos("h_over_d")?, None, 0.0, 0.0).ok_or_else(missing)?
+-    } else if let Some(gap) = part_1_4::roof_table_gap(roof) {
+-        let registered = part_1_4::roof_zone_gap(roof, zone).filter(|_| part_1_4::is_hipped_roof(roof)).and_then(|_| part_1_4::hipped_cpe(c.annex, zone));
+-        vec![registered.ok_or_else(|| format!("{} (EN 1991-1-4, {})", missing(), gap.number))?]
++        part_1_4::face_cpe_candidates(zone, c.pos("h_over_d")?, None, 0.0, 0.0).ok_or_else(no_zone)?
++    } else if part_1_4::roof_table_gap(roof).is_some() {
++        let gap = part_1_4::roof_zone_gap(roof, zone).ok_or_else(no_zone)?;
++        let registered = if part_1_4::is_hipped_roof(roof) { part_1_4::hipped_cpe(c.annex, zone) } else { None };
++        vec![registered.ok_or_else(|| Refusal::unconfirmed("en1991.wind.no-roof-table", &["roof_type"], format!("For {} the program lacks external pressure coefficients: {} of EN 1991-1-4", gap.shape_en, gap.table_en), format!("Für den Außendruck {} fehlen dem Programm Werte: {} der EN 1991-1-4", gap.shape_de, gap.table_de)))?]
+     } else {
+         let (pitch, hp_over_h) = if roof.contains("flat") { (0.0, c.n("hp_over_h")?) } else { (c.n("pitch")?, 0.0) };
+-        part_1_4::face_cpe_candidates(zone, 0.0, Some(roof), pitch, hp_over_h).ok_or_else(missing)?
++        part_1_4::face_cpe_candidates(zone, 0.0, Some(roof), pitch, hp_over_h).ok_or_else(no_zone)?
+     };
+     let area = c.pos("area")?;
+     let mut out = Vec::new();
+@@ -152,7 +153,7 @@ fn e14_11(c: &Case) -> R {
+     };
+     let f = c.pos("c_s")? * c.pos("c_d")? * cf * qp * a_ref;
+     let mut out = vec![Outcome::info("F_w", "Wind force F_w", "Windkraft F_w", QuantityKind::Force, f).steps(format!("F_w = c_s c_d c_f q_p A_ref = {:.3} kN with c_f = {cf:.4}.", f / 1000.0)).steps_de(format!("F_w = c_s c_d c_f q_p A_ref = {:.3} kN mit c_f = {cf:.4}.", f / 1000.0))];
+-    let slender = if c.opt("c_f").is_some() { c.together(["length", "b"])? } else { c.opt("length").map(|l| Ok::<_, String>([l, c.pos("b")?])).transpose()? };
++    let slender = if c.opt("c_f").is_some() { c.together(["length", "b"])? } else { c.opt("length").map(|l| Ok::<_, Refusal>([l, c.pos("b")?])).transpose()? };
+     if let Some([l, b]) = slender {
+         let lambda = if l >= 50.0 { (1.4 * l / b).min(70.0) } else if l <= 15.0 { (2.0 * l / b).min(70.0) } else { numeric::table(&[(15.0, (2.0 * 15.0 / b).min(70.0)), (50.0, (1.4 * 50.0 / b).min(70.0))], l) };
+         out.push(Outcome::info("lambda", "Effective slenderness λ", "Wirksame Schlankheit λ", QuantityKind::Dimensionless, lambda).steps(format!("λ = {lambda:.3} for l = {l} m, b = {b} m.")).steps_de(format!("λ = {lambda:.3} für l = {l} m, b = {b} m.")));
+@@ -191,8 +192,8 @@ fn e14_14(c: &Case) -> R {
+ fn e14_15(c: &Case) -> R {
+     let h = c.pos("h")?;
+     let n1 = 46.0 / h;
+-    let zeta = match c.s("mode")? { mode @ ("framed" | "core" | "cantilever" | "lattice") => semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1991.1-4.mode-exponent.{mode}")), other => return Err(format!("unknown mode {other}; admissible: framed, core, cantilever, lattice")) };
+-    let delta_s = match c.s("structure")? { structure @ ("concrete" | "steel" | "mixed") => semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1991.1-4.delta-s.{structure}")), other => return Err(format!("unknown structure {other}; admissible: concrete, steel, mixed")) };
++    let zeta = match c.s("mode")? { mode @ ("framed" | "core" | "cantilever" | "lattice") => semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1991.1-4.mode-exponent.{mode}")), other => return Err(Refusal::not_offered("mode", other)) };
++    let delta_s = match c.s("structure")? { structure @ ("concrete" | "steel" | "mixed") => semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1991.1-4.delta-s.{structure}")), other => return Err(Refusal::not_offered("structure", other)) };
+     let phi = (c.n("z")? / h).powf(zeta);
+     Ok(vec![
+         Outcome::info("n_1", "Natural frequency n₁ = 46/h", "Eigenfrequenz n₁ = 46/h", QuantityKind::Dimensionless, n1).steps(format!("n₁ = {n1:.4} Hz.")).basis(&["ndp.en1991.e14.annex-b"]),
+@@ -213,7 +214,7 @@ fn e14_16(c: &Case) -> R {
+         let f = part_1_4::friction_force_n(cfr, qp, a);
+         out.push(Outcome::info("F_fr", "Frictional drag F_fr", "Reibungskraft F_fr", QuantityKind::Force, f).steps(format!("F_fr = c_fr q_p A_fr = {:.3} kN.", f / 1000.0)));
+     }
+-    if out.is_empty() { return Err("missing input b or c_fr and a_fr".into()); }
++    if out.is_empty() { return Err(Refusal::new("input.missing-any", &["b", "rho", "c_fr", "a_fr"], "Enter the width and the air density for the Reynolds number, or the friction coefficient and the friction surface for the friction force", "Breite und Luftdichte für die Reynolds-Zahl angeben oder Reibungsbeiwert und Reibungsfläche für die Reibungskraft")); }
+     Ok(out)
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs
+index d68cb60..a768b1a 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs
+@@ -1,15 +1,16 @@
+ //! 🔥️ EN 1991-1-2 catalogue entries E12.01 … E12.10: nominal and parametric fire curves, fire load, equivalent duration, localised fire, heat flux, fire combination, external flames, configuration factor and imported curves.
+ 
+ use super::*;
++use std::ops::Bound;
+ use semio_s_artifact_norm_en1991_model::part_1_2::FireCurve;
+ 
+ fn kelvin(c: f64) -> f64 { c + 273.15 }
+ 
+ fn e12_01(c: &Case) -> R {
+-    let t = c.n("t_min")?;
+-    if t < 0.0 { return Err("input t_min must not be negative".into()); }
+-    let curve = match c.s("curve")? { "standard" => FireCurve::Standard, "external" => FireCurve::External, "hydrocarbon" => FireCurve::Hydrocarbon, other => return Err(format!("unknown curve {other}; admissible: standard, external, hydrocarbon")) };
+-    let theta = part_1_2::nominal_gas_temp_k(curve, t * 60.0).ok_or("curve needs compartment data")?;
++    let t = c.non_negative("t_min")?;
++    let name = c.s("curve")?;
++    let curve = match name { "standard" => FireCurve::Standard, "external" => FireCurve::External, "hydrocarbon" => FireCurve::Hydrocarbon, _ => return Err(Refusal::not_offered("curve", name)) };
++    let theta = part_1_2::nominal_gas_temp_k(curve, t * 60.0).ok_or_else(|| Refusal::not_offered("curve", name))?;
+     Ok(vec![
+         Outcome::info("theta_g", "Gas temperature θ_g", "Gastemperatur θ_g", QuantityKind::Temperature, theta).steps(format!("θ_g({t:.1} min) = {:.1} °C.", theta - 273.15)).basis(&["ndp.en1991.e12.firecurves"]),
+         Outcome::info("alpha_c", "Convection coefficient α_c", "Wärmeübergangskoeffizient α_c", QuantityKind::HeatTransferCoefficient, part_1_2::alpha_c_for_curve(curve)).steps("α_c = 25 W/m²K (50 for the hydrocarbon curve).").steps_de("α_c = 25 W/m²K (50 bei der Kohlenwasserstoffkurve)."),
+@@ -17,12 +18,11 @@ fn e12_01(c: &Case) -> R {
+ }
+ 
+ fn e12_02(c: &Case) -> R {
+-    if c.de() { return Err("The German National Annex uses Annex AA for a fully developed compartment fire".into()); }
++    if c.de() { return Err(Refusal::not_applicable("annex.german-fire-compartment", &[], "In Germany, a fully developed compartment fire is calculated by Annex AA of the National Annex, not by this curve", "In Deutschland wird ein vollentwickelter Brand im Brandabschnitt nach Anhang AA des Nationalen Anhangs berechnet, nicht mit dieser Kurve")); }
+     let (af, at, av, heq) = (c.pos("a_f")?, c.pos("a_t")?, c.pos("a_v")?, c.pos("h_eq")?);
+-    let b = c.n("b")?;
+     let bounds = part_1_2::parametric_bounds();
+     let ((load_min, load_max), (opening_min, opening_max), (b_min, b_max)) = (bounds.fire_load_mj, bounds.opening, bounds.absorptivity);
+-    if !(b_min..=b_max).contains(&b) { return Err(format!("input b must lie within {b_min} to {b_max} J/m²s^½K")); }
++    let b = c.within("b", b_min..=b_max)?;
+     let qfd = c.pos("q_fd_mj")?;
+     let t_lim = c.pos("t_lim_min")? / 60.0;
+     let p = part_1_2::parametric_fire(af, at, av, heq, b, qfd, t_lim);
+@@ -43,23 +43,27 @@ fn e12_02(c: &Case) -> R {
+     Ok(out)
+ }
+ 
+-fn delta_n(c: &Case) -> Result<f64, String> {
+-    let water = match c.whole("water_supplies")? { 0 => 1.0, 1 => 0.87, 2 => 0.7, _ => return Err("input water_supplies must be 0, 1 or 2".into()) };
++fn delta_n(c: &Case) -> Result<f64, Refusal> {
++    let water = match c.whole("water_supplies")? { 0 => 1.0, 1 => 0.87, 2 => 0.7, other => return Err(Refusal::not_offered("water_supplies", other)) };
+     [("sprinkler", 0.61), ("heat_detection", 0.87), ("smoke_detection", 0.73), ("alarm", 0.87), ("onsite_brigade", 0.61), ("offsite_brigade", 0.78), ("safe_access", 0.9)].iter().try_fold(water, |factor, (measure, reduction)| Ok(if c.yes(measure)? { factor * reduction } else { factor }))
+ }
+ 
+ fn e12_03(c: &Case) -> R {
+     if c.de() { return german_fire_load(c); }
+     let area = c.pos("area")?;
+-    let (qfk, source) = match c.opt("q_fk_mj") {
+-        Some(v) if v > 0.0 => (v * 1e6, "given".to_string()),
+-        Some(_) => return Err("input q_fk_mj must be positive".into()),
++    let (qfk, source) = if c.opt("q_fk_mj").is_some() {
++        (c.pos("q_fk_mj")? * 1e6, "given")
++    } else {
++        let occupancy = c.s("occupancy")?;
++        (part_1_2::characteristic_fire_load_j_m2(c.annex, occupancy).ok_or_else(|| Refusal::not_offered("occupancy", occupancy))?, occupancy)
++    };
++    let dq2 = match c.opt("delta_q2") {
++        Some(v) => v,
+         None => {
+-            let occ = c.s("occupancy")?;
+-            (part_1_2::characteristic_fire_load_j_m2(c.annex, occ).ok_or_else(|| format!("unknown occupancy {occ}; admissible: {}", part_1_2::OCCUPANCIES.join(", ")))?, occ.to_string())
++            let occupancy = c.s("occupancy")?;
++            part_1_2::occupancy_row(c.annex, occupancy).ok_or_else(|| Refusal::not_offered("occupancy", occupancy))?.1
+         }
+     };
+-    let dq2 = match c.opt("delta_q2") { Some(v) => v, None => part_1_2::occupancy_row(c.annex, c.s("occupancy")?).ok_or("unknown occupancy")?.1 };
+     let dn = delta_n(c)?;
+     let dq1 = part_1_2::delta_q1(area);
+     let qfd = qfk * part_1_2::combustion_factor_m() * dq1 * dq2 * dn;
+@@ -70,30 +74,27 @@ fn e12_03(c: &Case) -> R {
+     ])
+ }
+ 
++/// 🎲 A share or probability above 0 and up to 1.
++const SHARE: (Bound<f64>, Bound<f64>) = (Bound::Excluded(0.0), Bound::Included(1.0));
++
+ fn german_fire_load(c: &Case) -> R {
+     let gamma = c.pos("bb_gamma")?;
+     let (qfd, steps) = match c.s("bb_source")? {
+         "typical_use" => {
+             let occupancy = c.s("occupancy")?;
+             let q_occ = part_1_2::characteristic_fire_load_j_m2(AnnexChoice::De, occupancy)
+-                .ok_or_else(|| format!("No typical-use row in Table BB.1 for {occupancy}"))? / 1.0e6;
+-            let chi = c.pos("bb_use_chi")?;
+-            let construction = c.n("bb_construction_mj")?;
+-            if chi > 1.0 || construction < 0.0 {
+-                return Err("BB.3.2 requires combustion efficiency at most 1 and nonnegative construction fire load".into());
+-            }
++                .ok_or_else(|| Refusal::not_offered("occupancy", occupancy))? / 1.0e6;
++            let chi = c.within("bb_use_chi", SHARE)?;
++            let construction = c.non_negative("bb_construction_mj")?;
+             let load = gamma * (chi * q_occ + construction);
+             (load, format!("BB.1 · {occupancy} · q_f,d = {gamma:.3} ({chi:.2} × {q_occ:.0} + {construction:.1}) = {load:.1} MJ/m²."))
+         }
+         "survey" => {
+-            let survey = c.n("bb_survey_mj")?;
+-            if survey < 0.0 {
+-                return Err("BB.2 requires a nonnegative effective surveyed fire load".into());
+-            }
++            let survey = c.non_negative("bb_survey_mj")?;
+             let load = (gamma * survey).max(50.0);
+             (load, format!("BB.2 · q_f,d = max(50, {gamma:.3} × {survey:.1}) = {load:.1} MJ/m²."))
+         }
+-        source => return Err(format!("unknown fire load basis {source}")),
++        source => return Err(Refusal::not_offered("bb_source", source)),
+     };
+     Ok(vec![Outcome::info("q_fd", "Design fire load q_f,d", "Bemessungsbrandlast q_f,d", QuantityKind::EnergyPerArea, qfd * 1.0e6)
+         .steps(steps)])
+@@ -101,30 +102,43 @@ fn german_fire_load(c: &Case) -> R {
+ 
+ /// 🔢 Annual and conditional structural fire reliability under German Annex BB.5.
+ fn e12_03_1(c: &Case) -> R {
+-    use crate::annex_bb_reliability::{annual_failure_target, brigade_failure, ignition_model, ignition_probability, suppression_failure, CompartmentReliability};
++    use crate::annex_bb_reliability::{annual_failure_target, brigade_failure, ignition_model, ignition_probability, suppression_failure, CompartmentReliability, ONSITE_RESPONSE_MIN};
+ 
+-    if !c.de() { return Err("Use the German annex for the Annex BB.5 reliability method".into()); }
++    if !c.de() { return Err(Refusal::not_applicable("annex.german-reliability", &[], "This method exists only in the German National Annex (Annex BB.5)", "Dieses Verfahren gibt es nur im deutschen Nationalen Anhang (Anhang BB.5)")); }
+     let area = c.pos("area")?;
+     let occupancy = c.s("bb_ignition_use")?;
+-    let (coefficient, exponent, average) = ignition_model(occupancy).ok_or("Select an occupancy covered by Table BB.3")?;
++    let (coefficient, exponent, average) = ignition_model(occupancy).ok_or_else(|| Refusal::not_offered("bb_ignition_use", occupancy))?;
+     let area_probability = ignition_probability(area, coefficient, exponent);
+     let p1 = match c.s("bb_probability_method")? {
+         "area" => area_probability,
+         "average" => average,
+         "conservative" => area_probability.max(average),
+-        _ => return Err("Select a supported Table BB.3 probability method".into()),
++        other => return Err(Refusal::not_offered("bb_probability_method", other)),
+     };
+ 
+-    let occupants = c.n("bb_occupant_failure")?;
+-    if !(occupants > 0.0 && occupants <= 1.0) { return Err("The occupant response failure probability must lie within (0, 1]".into()); }
+-    let brigade = brigade_failure(c.s("bb_brigade")?, c.n("bb_response_min")?, c.n("bb_brigade_project")?)
+-        .ok_or("Supply an applicable brigade response time or a substantiated project failure probability")?;
+-    let automatic = suppression_failure(c.s("bb_suppression")?).ok_or("Select a supported suppression system")?;
+-    let target = annual_failure_target(c.s("bb_failure_group")?, c.s("bb_consequence")?, c.n("bb_project_failure")?)
+-        .ok_or("Select the applicable Table BB.5 class or a substantiated project target probability")?;
++    let occupants = c.within("bb_occupant_failure", SHARE)?;
++    let service = c.s("bb_brigade")?;
++    let brigade = brigade_failure(service, c.n("bb_response_min")?, c.n("bb_brigade_project")?).ok_or_else(|| match service {
++        "public" => Refusal::out_of_range("bb_response_min", (Bound::Excluded(0.0), Bound::Unbounded)),
++        "onsite_four" | "onsite_two" => Refusal::out_of_range("bb_response_min", (Bound::Excluded(0.0), Bound::Excluded(ONSITE_RESPONSE_MIN))),
++        "project" => Refusal::out_of_range("bb_brigade_project", SHARE),
++        _ => Refusal::not_offered("bb_brigade", service),
++    })?;
++    let system = c.s("bb_suppression")?;
++    let automatic = suppression_failure(system).ok_or_else(|| Refusal::not_offered("bb_suppression", system))?;
++    let (group, consequence) = (c.s("bb_failure_group")?, c.s("bb_consequence")?);
++    let target = annual_failure_target(group, consequence, c.n("bb_project_failure")?).ok_or_else(|| match (group, consequence) {
++        ("project", _) => Refusal::out_of_range("bb_project_failure", (Bound::Excluded(0.0), Bound::Excluded(1.0))),
++        ("agricultural", "high") => Refusal::new("en1991.fire.no-target", &["bb_consequence"], "Table BB.5 has no target for agricultural buildings with high consequences; choose medium or low consequences", "Tabelle BB.5 hat keinen Zielwert für landwirtschaftliche Gebäude mit hohen Schadensfolgen; mittlere oder geringe Schadensfolgen wählen"),
++        ("office" | "other" | "agricultural", _) => Refusal::not_offered("bb_consequence", consequence),
++        _ => Refusal::not_offered("bb_failure_group", group),
++    })?;
+     let manual = occupants * brigade;
+     let reliability = CompartmentReliability::evaluate(p1, manual, automatic, target)
+-        .ok_or("The ratio of target to fire probability must permit a finite positive fire design factor")?;
++        .ok_or_else(|| {
++            let class = if group == "project" { "bb_project_failure" } else { "bb_consequence" };
++            Refusal::new("en1991.fire.no-factor", &["bb_failure_group", class, "area", "bb_ignition_use", "bb_occupant_failure", "bb_brigade", "bb_suppression"], "The method gives no partial factor for these values; the target failure probability must be below the probability of a damaging fire", "Das Verfahren ergibt für diese Werte keinen Teilsicherheitsbeiwert; die Ziel-Versagenswahrscheinlichkeit muss unter der Wahrscheinlichkeit eines Schadenfeuers liegen")
++        })?;
+ 
+     Ok(vec![
+         Outcome::info("p1", "Annual probability of an initial fire", "Jährliche Wahrscheinlichkeit eines Entstehungsbrandes", QuantityKind::Dimensionless, p1)
+@@ -145,10 +159,9 @@ fn e12_03_1(c: &Case) -> R {
+ }
+ 
+ fn e12_04(c: &Case) -> R {
+-    if c.de() { return Err("The German National Annex excludes Annex F for equivalent fire duration".into()); }
++    if c.de() { return Err(Refusal::not_applicable("annex.german-equivalent-duration", &[], "The German National Annex does not allow the equivalent fire duration of Annex F", "Der deutsche Nationale Anhang lässt die äquivalente Branddauer nach Anhang F nicht zu")); }
+     let (qfd, h) = (c.pos("q_fd_mj")?, c.pos("height")?);
+-    let av = c.n("alpha_v")?;
+-    if !(0.025..=0.25).contains(&av) { return Err("input alpha_v must lie within 0.025 to 0.25".into()); }
++    let av = c.within("alpha_v", 0.025..=0.25)?;
+     let kb = match c.opt("k_b") { Some(v) => v, None => { let b = c.n("b")?; if b > 2500.0 { 0.04 } else if b > 720.0 { 0.055 } else { 0.07 } } };
+     let t = part_1_2::equivalent_duration_min(qfd, kb, h, av, c.n("alpha_h")?);
+     let mut out = vec![Outcome::info("t_ed", "Equivalent fire duration t_e,d", "Äquivalente Branddauer t_e,d", QuantityKind::Time, t * 60.0).steps(format!("t_e,d = q_f,d·k_b·w_f = {t:.2} min.")).basis(&["ndp.en1991.e12.annex-f"])];
+@@ -157,10 +170,17 @@ fn e12_04(c: &Case) -> R {
+ }
+ 
+ fn e12_05(c: &Case) -> R {
+-    let d = if c.opt("d").is_none() && c.opt("fire_area").is_some() { (4.0 * c.pos("fire_area")? / std::f64::consts::PI).sqrt() } else { c.pos("d")? };
++    let d = match (c.opt("d"), c.opt("fire_area")) {
++        (None, None) => return Err(Refusal::missing_any(&["d", "fire_area"])),
++        (None, Some(_)) => (4.0 * c.pos("fire_area")? / std::f64::consts::PI).sqrt(),
++        _ => c.pos("d")?,
++    };
+     let (q, z) = (c.pos("q_w")?, c.pos("z")?);
+     let (lf, z0, th) = part_1_2::local_fire(d, q, z);
+-    if z <= z0 { return Err("height z must lie above the virtual origin".into()); }
++    if z <= z0 {
++        let origin = format!("{z0:.3}");
++        return Err(Refusal::new("en1991.fire.below-origin", &["z"], format!("The height z must lie above the virtual origin of the fire at {origin} m"), format!("Die Höhe z muss über dem virtuellen Ursprung des Brandes bei {} m liegen", german_number(&origin))));
++    }
+     let mut out = vec![
+         Outcome::info("L_f", "Flame length L_f", "Flammenlänge L_f", QuantityKind::Length, lf).steps(format!("L_f = −1.02·D + 0.0148·Q^0.4 = {lf:.3} m (D = {d:.3} m).")).basis(&["ndp.en1991.e12.annex-c"]),
+         Outcome::info("z_0", "Virtual origin z_0", "Virtueller Ursprung z_0", QuantityKind::Length, z0).steps(format!("z_0 = {z0:.4} m.")).basis(&["ndp.en1991.e12.annex-c"]),
+@@ -204,7 +224,12 @@ fn e12_09(c: &Case) -> R {
+ 
+ fn e12_10(c: &Case) -> R {
+     let (times, temps) = (c.v("times_min")?, c.v("temps_c")?);
+-    if times.len() != temps.len() || times.len() < 2 || times.windows(2).any(|w| w[1] <= w[0]) { return Err("times_min and temps_c must be strictly increasing series of equal length ≥ 2".into()); }
++    if times.len() != temps.len() {
++        let shorter = if times.len() < temps.len() { "times_min" } else { "temps_c" };
++        return Err(Refusal::new("en1991.fire.series-unequal", &[shorter], format!("Every time needs one temperature; there are {} times and {} temperatures", times.len(), temps.len()), format!("Zu jeder Zeit gehört eine Temperatur; es sind {} Zeiten und {} Temperaturen", times.len(), temps.len())));
++    }
++    if times.len() < 2 { return Err(Refusal::new("en1991.fire.series-short", &["times_min", "temps_c"], "Enter at least two times with their temperatures", "Mindestens zwei Zeiten mit ihren Temperaturen eingeben")); }
++    if times.windows(2).any(|w| w[1] <= w[0]) { return Err(Refusal::new("en1991.fire.series-order", &["times_min"], "The times must increase from value to value", "Die Zeiten müssen von Wert zu Wert zunehmen")); }
+     let t = c.n("t_min")?;
+     let rows: Vec<(f64, f64)> = times.iter().copied().zip(temps.iter().copied()).collect();
+     let th = numeric::table(&rows, t);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+index 76b2a7b..e560b83 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -1,7 +1,9 @@
+ //! 📇️ Verification catalogue of EN 1991: the case input, the outcome of one verification and the registry that maps every catalogue id E11.01 … E4.xx to its evaluator.
+ 
+ use super::*;
++use semio_s_plugin_norm_compliance::{german_number, Refusal};
+ use std::collections::BTreeMap;
++use std::ops::{Bound, RangeBounds};
+ 
+ #[path = "🧱️gravity/🦀️.rs"]
+ mod gravity;
+@@ -16,8 +18,8 @@ mod actions;
+ #[path = "🌉️structures/🦀️.rs"]
+ mod structures;
+ 
+-/// ⚠️ Result of one evaluator: its outcomes or the reason why the inputs are missing or outside the normative domain.
+-pub type R = Result<Vec<Outcome>, String>;
++/// ⚠️ Result of one evaluator: its outcomes or the refusal that names the inputs which are missing or outside the normative domain.
++pub type R = Result<Vec<Outcome>, Refusal>;
+ 
+ /// 🧾 Inputs of one catalogue verification in SI units (m, Pa, N, kg, s) with temperatures in °C, angles in degrees and times as named in [`Entry::inputs`].
+ #[derive(Clone, Debug)]
+@@ -37,31 +39,44 @@ impl Case {
+     pub fn with_n(mut self, key: &str, value: f64) -> Self { self.num.insert(key.into(), value); self }
+     pub fn with_s(mut self, key: &str, value: &str) -> Self { self.text.insert(key.into(), value.into()); self }
+     pub fn with_v(mut self, key: &str, value: &[f64]) -> Self { self.vec.insert(key.into(), value.to_vec()); self }
+-    pub fn n(&self, key: &str) -> Result<f64, String> { self.num.get(key).copied().ok_or_else(|| format!("missing input {key}")) }
++    pub fn n(&self, key: &str) -> Result<f64, Refusal> { self.num.get(key).copied().ok_or_else(|| Refusal::missing(key)) }
+     pub fn opt(&self, key: &str) -> Option<f64> { self.num.get(key).copied() }
+-    pub fn s(&self, key: &str) -> Result<&str, String> { self.text.get(key).map(String::as_str).ok_or_else(|| format!("missing input {key}")) }
+-    pub fn v(&self, key: &str) -> Result<&[f64], String> { self.vec.get(key).map(Vec::as_slice).ok_or_else(|| format!("missing input {key}")) }
++    pub fn s(&self, key: &str) -> Result<&str, Refusal> { self.text.get(key).map(String::as_str).ok_or_else(|| Refusal::missing(key)) }
++    pub fn v(&self, key: &str) -> Result<&[f64], Refusal> { self.vec.get(key).map(Vec::as_slice).ok_or_else(|| Refusal::missing(key)) }
+     /// 🧩️ Inputs of an additional check: `None` while none of them is entered; the first one entered asks for the others.
+-    pub fn together<const N: usize>(&self, keys: [&str; N]) -> Result<Option<[f64; N]>, String> {
++    pub fn together<const N: usize>(&self, keys: [&str; N]) -> Result<Option<[f64; N]>, Refusal> {
+         if !keys.iter().any(|key| self.num.contains_key(*key)) { return Ok(None); }
+         let mut values = [0.0; N];
+         for (value, key) in values.iter_mut().zip(keys) { *value = self.n(key)?; }
+         Ok(Some(values))
+     }
+     /// 🔘️ Yes (1) or no (0); a missing answer is asked for, never read as no.
+-    pub fn yes(&self, key: &str) -> Result<bool, String> {
+-        match self.whole(key)? { 0 => Ok(false), 1 => Ok(true), _ => Err(format!("input {key} must lie within 0 to 1")) }
++    pub fn yes(&self, key: &str) -> Result<bool, Refusal> {
++        let value = self.n(key)?;
++        if value == 0.0 || value == 1.0 { Ok(value == 1.0) } else { Err(Refusal::yes_no(key)) }
+     }
+     pub fn de(&self) -> bool { self.annex == AnnexChoice::De }
+     /// 🔢 Whole number from 0 to 255, such as a zone, class or category; a fraction or a number outside is refused, never rounded.
+-    pub fn whole(&self, key: &str) -> Result<u8, String> {
+-        let value = self.n(key)?;
+-        if value.fract() != 0.0 || value.is_nan() { return Err(format!("input {key} must be a whole number")); }
+-        if !(0.0..=255.0).contains(&value) { return Err(format!("input {key} must lie within 0 to 255")); }
+-        Ok(value as u8)
++    pub fn whole(&self, key: &str) -> Result<u8, Refusal> {
++        if self.finite(key)?.fract() != 0.0 { return Err(Refusal::whole_number(key)); }
++        self.within(key, 0.0..=f64::from(u8::MAX)).map(|value| value as u8)
++    }
++    /// ♾️ Input that is a number, rejected when infinite or not a number.
++    pub fn finite(&self, key: &str) -> Result<f64, Refusal> { let v = self.n(key)?; if v.is_finite() { Ok(v) } else { Err(Refusal::not_finite(key)) } }
++    /// 📏 Input inside `range`; the refusal states the limits that decided.
++    pub fn within(&self, key: &str, range: impl RangeBounds<f64>) -> Result<f64, Refusal> {
++        let value = self.finite(key)?;
++        if range.contains(&value) { Ok(value) } else { Err(Refusal::out_of_range(key, range)) }
+     }
+     /// 📏 Positive input, rejected when non-positive or not finite.
+-    pub fn pos(&self, key: &str) -> Result<f64, String> { let v = self.n(key)?; if v.is_finite() && v > 0.0 { Ok(v) } else { Err(format!("input {key} must be positive")) } }
++    pub fn pos(&self, key: &str) -> Result<f64, Refusal> { self.within(key, (Bound::Excluded(0.0), Bound::Unbounded)) }
++    /// 📏 Input of zero or more, rejected when negative or not finite.
++    pub fn non_negative(&self, key: &str) -> Result<f64, Refusal> { self.within(key, 0.0..) }
++}
++
++/// ♾️ Refusal of a result that leaves the range of numbers although every input is one: names the inputs it was calculated from.
++fn overflow(keys: &[&str]) -> Refusal {
++    Refusal::new("input.result-not-finite", keys, "The result is not a finite number; check whether these values are too large or too small: {label}", "Das Ergebnis ist keine endliche Zahl; prüfen, ob diese Werte zu groß oder zu klein sind: {label}")
+ }
+ 
+ /// 🎚️ Whether an outcome is information, a hard limit, a warning-only limit or a limit of the calculation model, which leaves the row open on either side.
+@@ -133,8 +148,8 @@ fn subject(case: &Case, leaf: &str) -> SubjectRef {
+     }
+ }
+ 
+-/// 🧾 Raw outcomes of one catalogue entry; `Err` carries the reason when inputs are missing, outside the domain or the id is unknown.
+-pub fn evaluate_outcomes(entry_id: &str, case: &Case) -> R { (entry(entry_id).ok_or_else(|| format!("unknown catalogue entry {entry_id}"))?.eval)(case) }
++/// 🧾 Raw outcomes of one catalogue entry; `Err` carries the refusal when inputs are missing, outside the domain or the id is unknown.
++pub fn evaluate_outcomes(entry_id: &str, case: &Case) -> R { (entry(entry_id).ok_or_else(|| Refusal::new("catalogue.unknown-entry", &[], "The design check {value} does not exist", "Den Nachweis {value} gibt es nicht").with_value(entry_id))?.eval)(case) }
+ 
+ /// 🧮 Evaluate one case against its catalogue entry; a refusal yields a single open result that names the inputs, or a not-applicable one when the National Annex rules the method out.
+ pub fn evaluate_case(entry_id: &str, case: &Case) -> Vec<CheckResult> {
+@@ -145,7 +160,7 @@ pub fn evaluate_case(entry_id: &str, case: &Case) -> Vec<CheckResult> {
+     let base = |key: &str, en: &str, de: &str| CheckResult::assess(format!("en1991.{id_base}.{key}.{}", case.id), e.standard, ClauseId::new(e.standard, &format!("§{}", e.clause), e.clause), subject(case, "inputs"), copy(en, de)).annex(case.annex);
+     let (evaluated, read) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (e.eval)(case));
+     match evaluated {
+-        Err(reason) => vec![semio_s_plugin_norm_compliance::refused::<En1991Cases>(base("input", e.en, e.de).ndps(&read), e.id, Some(&case.id), &reason)],
++        Err(refusal) => vec![refusal.row::<En1991Cases>(base("input", e.en, e.de).ndps(&read), e.id, Some(&case.id))],
+         Ok(outcomes) => outcomes
+             .into_iter()
+             .map(|o| {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🗣️german-reasons/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🗣️german-reasons/🦀️.rs
+index c983d30..e0a4fda 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🗣️german-reasons/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🗣️german-reasons/🦀️.rs
+@@ -1,21 +1,89 @@
+ use super::*;
+-use semio_s_plugin_norm_compliance::{explain_reason, german_check_leaks, UNMAPPED_REASON};
++use semio_s_plugin_norm_compliance::german_check_leaks;
+ 
++fn demo(id: &str, annex: AnnexChoice) -> Case {
++    let row = catalogue_demo_cases().into_iter().find(|row| row.entry_id == id).unwrap_or_else(|| panic!("{id} has a demo case"));
++    case_input(annex, &semio_s_plugin_norm_compliance::design_case::DesignCase::from(&row))
++}
++
++fn names(check: &CheckResult, key: &str) -> bool { check.remedies.iter().any(|remedy| remedy.target.path.contains(&format!("[id={key}]")) || remedy.target.path.contains(&format!("[id={key}."))) }
++
++/// ⚖️ Whatever single input a case lacks or gets wrong, its refusal reads in both languages and names an input to correct.
+ #[test]
+-fn every_catalogue_entry_explains_missing_input_in_german_with_a_coded_reason() {
+-    let mut leaks = Vec::new();
+-    let mut unmapped = Vec::new();
++fn every_refusal_is_bilingual_and_names_an_input() {
++    semio_s_plugin_norm_compliance::refusal::law::assert_refusals_are_bilingual_and_name_an_input::<En1991Cases>();
++}
++
++/// 🎯️ Every number, choice and series of every complete demo case is replaced by wrong values: no refusal leaks English into German, and an open one offers a remedy.
++#[test]
++fn every_refusal_of_a_wrong_value_is_german_and_offers_a_remedy() {
++    let (mut faults, mut refusals) = (Vec::new(), 0);
+     for entry in registry() {
+         for annex in [AnnexChoice::En, AnnexChoice::De] {
+-            let case = Case::new("probe", annex);
+-            if let Err(reason) = evaluate_outcomes(entry.id, &case) {
+-                if explain_reason(&reason).code == UNMAPPED_REASON {
+-                    unmapped.push(format!("{}: {reason}", entry.id));
++            let full = demo(entry.id, annex);
++            if evaluate_outcomes(entry.id, &full).is_err() { continue; }
++            let numbers = full.num.keys().flat_map(|key| [-1.0, 0.0, 0.5, 1.0e300, f64::INFINITY, f64::NAN].map(|value| (key, full.clone().with_n(key, value))));
++            let texts = full.text.keys().map(|key| (key, full.clone().with_s(key, "Q9")));
++            let series = full.vec.keys().map(|key| (key, full.clone().with_v(key, &[])));
++            for (key, case) in numbers.chain(texts).chain(series) {
++                let Err(refusal) = evaluate_outcomes(entry.id, &case) else { continue };
++                refusals += 1;
++                let checks = evaluate_case(entry.id, &case);
++                let open = checks[0].status == CheckStatus::UnverifiedBasis;
++                if !german_check_leaks(&checks).is_empty() || (open && checks[0].remedies.is_empty()) {
++                    faults.push(format!("{} {key}: {refusal} | {}", entry.id, checks[0].explanation.de));
+                 }
+             }
+-            leaks.extend(german_check_leaks(&evaluate_case(entry.id, &case)));
+         }
+     }
+-    assert!(unmapped.is_empty(), "reasons without a rule in the shared reason table: {unmapped:#?}");
+-    assert!(leaks.is_empty(), "English sentences in German check texts: {leaks:#?}");
++    assert!(faults.is_empty(), "refusals with English in German or without a remedy: {faults:#?}");
++    assert!(refusals > 300, "{refusals} refusals");
++}
++
++/// 🗣️ Refusals the demo cases do not reach, with a part of their German sentence and the inputs they point at.
++#[test]
++fn refusals_beyond_the_demo_cases_say_what_to_correct() {
++    let (en, de) = (|id: &str| demo(id, AnnexChoice::En), |id: &str| demo(id, AnnexChoice::De));
++    let empty = |annex| Case::new("empty", annex);
++    let cases: [(&str, Case, &str, &[&str]); 20] = [
++        ("E11.01", en("E11.01").with_s("material2", "peat"), "keine Wichte für „peat“", &["material2", "gamma2"]),
++        ("E11.02", de("E11.02").with_n("wall_load", 7000.0), "Die Wand wiegt 7,00 kN/m", &["wall_load"]),
++        ("E11.03", de("E11.03").with_s("category", "A"), "keine Kategorie A; sie hat A1", &["category"]),
++        ("E11.05", de("E11.05").with_s("category", "F"), "Für die Kategorie F gibt es keine Geländerlast", &["category"]),
++        ("E12.03", de("E12.03").with_s("bb_source", "typical_use").with_n("bb_use_chi", 1.5), "muss größer als 0 und höchstens 1 sein", &["bb_use_chi"]),
++        ("E12.03", de("E12.03").with_s("bb_source", "survey").with_n("bb_survey_mj", -1.0), "muss mindestens 0 MJ/m² sein", &["bb_survey_mj"]),
++        ("E12.03.1", de("E12.03.1").with_s("bb_brigade", "onsite_two").with_n("bb_response_min", 12.0), "muss größer als 0 min und kleiner als 10 min sein", &["bb_response_min"]),
++        ("E12.03.1", de("E12.03.1").with_s("bb_failure_group", "agricultural").with_s("bb_consequence", "high"), "keinen Zielwert für landwirtschaftliche Gebäude", &["bb_consequence"]),
++        ("E12.10", en("E12.10").with_v("times_min", &[0.0, 0.0]).with_v("temps_c", &[20.0, 30.0]), "Die Zeiten müssen von Wert zu Wert zunehmen", &["times_min"]),
++        ("E12.10", en("E12.10").with_v("temps_c", &[20.0]), "Zu jeder Zeit gehört eine Temperatur", &["temps_c"]),
++        ("E13.01", de("E13.01").with_n("c_e", 0.0), "muss größer als 0 sein", &["c_e"]),
++        ("E13.10", de("E13.10").with_n("n_years", 4.0), "muss mindestens 5 a sein", &["n_years"]),
++        ("E14.06", empty(AnnexChoice::En).with_n("n_years", 1.0), "muss größer als 1 a sein", &["n_years"]),
++        ("E14.16", empty(AnnexChoice::En).with_n("q_p", 500.0), "Breite und Luftdichte", &["b", "rho", "c_fr", "a_fr"]),
++        ("E17.07", en("E17.07").with_v("p_d_h", &[]), "diese Listen sind leer oder kürzer: Schadenswahrscheinlichkeit", &["p_d_h"]),
++        ("E2.18.3", en("E2.18.3").with_n("rail_aero_clearance_min", 5.0).with_n("rail_aero_clearance_max", 3.0), "Der kleinste Abstand", &["rail_aero_clearance_min", "rail_aero_clearance_max"]),
++        ("E3.02", en("E3.02").with_n("wheels", 2.5), "muss eine ganze Zahl sein", &["wheels"]),
++        ("E3.03", empty(AnnexChoice::En), "Die Werte mindestens einer Kraft eingeben", &["sum_q_r", "skew_rad", "s_b"]),
++        ("E4.01", empty(AnnexChoice::En), "Siloinhalt angeben", &["capacity_t", "hc", "dc"]),
++        ("E4.09.1", en("E4.09.1").with_n("tank_pressure_min", 9.0e3).with_n("tank_pressure_max", 1.0e3), "Der minimale Druck", &["tank_pressure_min", "tank_pressure_max"]),
++    ];
++    for (entry, case, sentence, keys) in cases {
++        let check = &evaluate_case(entry, &case)[0];
++        assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{entry}");
++        assert!(check.explanation.de.contains(sentence), "{entry}: {}", check.explanation.de);
++        for key in keys { assert!(names(check, key), "{entry} points at {key}: {}", check.explanation.de); }
++        assert_eq!(check.remedies.len() == 1, keys.len() == 1, "{entry} points at nothing else: {:?}", check.remedies);
++    }
++}
++
++/// ❄️ The exceptional snow load is not applicable once the site is entered as outside the North German lowland, whatever else is missing, and says that this limit is unverified; without the answer the case stays open and asks for it.
++#[test]
++fn the_exceptional_snow_load_follows_the_entered_lowland() {
++    let outside = &evaluate_case("E13.09", &Case::new("south", AnnexChoice::De).with_n("north_german_lowland", 0.0))[0];
++    assert_eq!(outside.status, CheckStatus::NotApplicable);
++    assert!(outside.explanation.de.contains("nicht am gedruckten Anhang geprüft") && outside.explanation.en.contains("not verified against the printed annex"));
++    assert!(outside.ndps().iter().any(|cited| *cited == "ndp.en1991.1-3.exceptional-factor"), "{:?}", outside.ndps());
++    let unanswered = &evaluate_case("E13.09", &Case::new("open", AnnexChoice::De))[0];
++    assert_eq!(unanswered.status, CheckStatus::UnverifiedBasis);
++    assert!(names(unanswered, "north_german_lowland"));
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs
+index da32b2b..b565b16 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs
+@@ -2,12 +2,15 @@
+ 
+ use super::*;
+ 
+-fn material_gamma(c: &Case, suffix: &str) -> Result<(String, f64), String> {
++fn material_gamma(c: &Case, suffix: &str) -> Result<(String, f64), Refusal> {
+     let name = c.s(&format!("material{suffix}"))?.to_string();
+-    let gamma = match c.opt(&format!("gamma{suffix}")) {
+-        Some(g) if g > 0.0 => g,
+-        Some(_) => return Err(format!("input gamma{suffix} must be positive")),
+-        None => part_1_1::self_weight_n_m3(&name, c.annex).ok_or_else(|| format!("unknown material {name}"))?,
++    let entered = format!("gamma{suffix}");
++    let gamma = if c.opt(&entered).is_some() {
++        c.pos(&entered)?
++    } else {
++        part_1_1::self_weight_n_m3(&name, c.annex).ok_or_else(|| {
++            Refusal::new("en1991.density.no-value", &[format!("material{suffix}").as_str(), entered.as_str()], "The table of the chosen annex has no unit weight for “{value}”; choose another material or enter the unit weight", "Die Tabelle des gewählten Anhangs hat keine Wichte für „{value}“; einen anderen Werkstoff wählen oder die Wichte eingeben").with_value(&name)
++        })?
+     };
+     Ok((name, gamma))
+ }
+@@ -28,27 +31,33 @@ fn e11_01(c: &Case) -> R {
+ }
+ 
+ fn e11_02(c: &Case) -> R {
+-    let line = match c.opt("wall_load") {
+-        Some(v) => v,
+-        None => c.pos("wall_gamma")? * c.pos("wall_thickness")? * c.pos("wall_height")? + c.n("finish")?,
++    let (line, sources) = match c.opt("wall_load") {
++        Some(v) => (v, &["wall_load"][..]),
++        None => (c.pos("wall_gamma")? * c.pos("wall_thickness")? * c.pos("wall_height")? + c.n("finish")?, &["wall_gamma", "wall_thickness", "wall_height", "finish"][..]),
+     };
+-    let q = part_1_1::partition_allowance_pa(line / 1000.0, c.annex).ok_or_else(|| format!("wall load {:.2} kN/m exceeds the equivalent-load range; apply the wall as an individual line load", line / 1000.0))?;
++    let q = part_1_1::partition_allowance_pa(line / 1000.0, c.annex).ok_or_else(|| {
++        let (load, limit) = (format!("{:.2}", line / 1000.0), semio_s_plugin_norm_compliance::ndp_number("ndp.en1991.partition.band3.limit", c.annex));
++        Refusal::new("en1991.partition.too-heavy", sources, format!("The wall weighs {load} kN/m; only up to {limit} kN/m may it count as an area load, so enter it as a line load of its own"), format!("Die Wand wiegt {} kN/m; nur bis {} kN/m darf sie als Flächenlast angesetzt werden, deshalb als eigene Linienlast eingeben", german_number(&load), german_number(limit)))
++    })?;
+     Ok(vec![
+         Outcome::info("line", "Wall line load g", "Wandlast g", QuantityKind::Force, line).steps(format!("g = {:.3} kN/m.", line / 1000.0)).basis(&["ndp.en1991.e11.partition"]),
+         Outcome::info("delta_q", "Equivalent uniform load Δq_k", "Ersatzflächenlast Δq_k", QuantityKind::Pressure, q).steps(format!("Δq_k = {:.2} kN/m² for g = {:.3} kN/m.", q / 1000.0, line / 1000.0)).steps_de(format!("Δq_k = {:.2} kN/m² für g = {:.3} kN/m.", q / 1000.0, line / 1000.0)).basis(&["ndp.en1991.e11.partition"]),
+     ])
+ }
+ 
+-fn category_row(c: &Case) -> Result<(String, f64, f64), String> {
++fn category_row(c: &Case) -> Result<(String, f64, f64), Refusal> {
+     let cat = c.s("category")?.to_string();
+-    let (q, big_q) = part_1_1::imposed_row(&cat, c.annex).ok_or_else(|| format!("unknown category {cat}; admissible: {}", part_1_1::categories(c.annex).join(", ")))?;
++    let (q, big_q) = part_1_1::imposed_row(&cat, c.annex).ok_or_else(|| {
++        let known = part_1_1::categories(c.annex).join(", ");
++        Refusal::new("en1991.imposed.no-row", &["category"], format!("The load table of the chosen annex has no category {{value}}; it has {known}"), format!("Die Lasttabelle des gewählten Anhangs hat keine Kategorie {{value}}; sie hat {known}")).with_value(&cat)
++    })?;
+     Ok((cat, q * 1000.0, big_q * 1000.0))
+ }
+ 
+ /// 🏷️ The entered use category; one that neither annex knows is refused.
+-fn known_category(c: &Case) -> Result<String, String> {
++fn known_category(c: &Case) -> Result<String, Refusal> {
+     let category = c.s("category")?.trim().to_ascii_uppercase();
+-    if part_1_1::is_category(&category) { Ok(category) } else { Err(format!("unknown category {category}; admissible: {}", part_1_1::categories(c.annex).join(", "))) }
++    if part_1_1::is_category(&category) { Ok(category) } else { Err(Refusal::not_offered("category", category)) }
+ }
+ 
+ fn e11_03(c: &Case) -> R {
+@@ -66,14 +75,14 @@ fn e11_03(c: &Case) -> R {
+ fn e11_04(c: &Case) -> R {
+     let cat = known_category(c)?;
+     let area = c.pos("area")?;
+-    let n = c.n("storeys")?;
+-    if !(1.0..=255.0).contains(&n) || n.fract() != 0.0 { return Err("input storeys must be a whole number from 1 to 255".into()); }
++    let n = c.whole("storeys")?;
++    c.within("storeys", 1.0..=f64::from(u8::MAX))?;
+     let a = part_1_1::alpha_a(&cat, area, c.annex);
+-    let an = part_1_1::alpha_n(&cat, n as u8, c.annex);
++    let an = part_1_1::alpha_n(&cat, n, c.annex);
+     let (area_clause, storey_clause) = if c.de() { ("6.1a/b DE", "6.2 DE") } else { ("6.1", "6.2") };
+     Ok(vec![
+         Outcome::info("alpha_a", "Area reduction α_A for a secondary member", "Flächenabminderung α_A für ein sekundäres Tragglied", QuantityKind::Dimensionless, a).steps(format!("({area_clause}) · {cat} · A = {area:.1} m² · α_A = {a:.4}.")),
+-        Outcome::info("alpha_n", "Storey reduction α_n for a vertical member", "Geschossabminderung α_n für ein vertikales Tragglied", QuantityKind::Dimensionless, an).steps(format!("({storey_clause}) · {cat} · n = {n:.0} · α_n = {an:.4}.")),
++        Outcome::info("alpha_n", "Storey reduction α_n for a vertical member", "Geschossabminderung α_n für ein vertikales Tragglied", QuantityKind::Dimensionless, an).steps(format!("({storey_clause}) · {cat} · n = {n} · α_n = {an:.4}.")),
+     ])
+ }
+ 
+@@ -84,7 +93,7 @@ fn e11_05(c: &Case) -> R {
+         (_, Some('C')) if cat == "C5" => 3.0,
+         (_, Some('C' | 'D')) => 1.0,
+         (_, Some('E')) => 2.0,
+-        _ => return Err(format!("no barrier line load for category {cat}")),
++        _ => return Err(Refusal::new("en1991.barrier.no-load", &["category"], "There is no barrier load for category {value}; it exists for the categories A to E", "Für die Kategorie {value} gibt es keine Geländerlast; es gibt sie für die Kategorien A bis E").with_value(&cat)),
+     };
+     let mut out = vec![Outcome::info("q_k", "Barrier line load q_k at 1.2 m", "Geländerlast q_k in 1,2 m Höhe", QuantityKind::Force, line * 1000.0).steps(format!("Category {cat}: q_k = {line:.1} kN/m.")).basis(&["ndp.en1991.e11.barrier"])];
+     if let Some([m, v, _, _]) = c.together(["mass", "speed", "delta_c", "delta_b"])? {
+@@ -97,7 +106,7 @@ fn e11_05(c: &Case) -> R {
+ 
+ fn e11_06(c: &Case) -> R {
+     let annex = c.annex;
+-    let (q, big_q) = part_1_1::imposed_row("H", annex).ok_or("category H missing")?;
++    let (q, big_q) = part_1_1::imposed_row("H", annex).ok_or_else(|| Refusal::new("en1991.imposed.no-category-h", &[], "The table of imposed loads has no row for category H", "Die Tabelle der Nutzlasten hat keine Zeile für die Kategorie H"))?;
+     Ok(vec![
+         Outcome::info("q_k", "Roof category H uniform load", "Dach Kategorie H Flächenlast", QuantityKind::Pressure, q * 1000.0).steps(format!("q_k = {q:.2} kN/m² (not combined with snow when zero).")).steps_de(format!("q_k = {q:.2} kN/m² (nicht mit Schnee kombiniert, wenn null).")).basis(&["ndp.en1991.e11.na-table"]),
+         Outcome::info("Q_k", "Roof category H concentrated load", "Dach Kategorie H Einzellast", QuantityKind::Force, big_q * 1000.0).steps(format!("Q_k = {big_q:.2} kN on 50 × 50 mm.")).basis(&["ndp.en1991.e11.na-table"]),
+@@ -106,8 +115,8 @@ fn e11_06(c: &Case) -> R {
+ 
+ fn e11_07(c: &Case) -> R {
+     let class = c.whole("class")?;
+-    let (net, hoist) = match class { 1 => (21.0, 10.0), 2 => (31.0, 15.0), 3 => (44.0, 25.0), 4 => (60.0, 40.0), 5 => (90.0, 60.0), 6 => (110.0, 60.0), _ => return Err("forklift class must be 1 to 6".into()) };
+-    let phi = match c.s("tyres")? { "pneumatic" => 1.4, "solid" => 2.0, other => return Err(format!("unknown tyres {other}; admissible: pneumatic, solid")) };
++    let (net, hoist) = match class { 1 => (21.0, 10.0), 2 => (31.0, 15.0), 3 => (44.0, 25.0), 4 => (60.0, 40.0), 5 => (90.0, 60.0), 6 => (110.0, 60.0), _ => return Err(Refusal::not_offered("class", class)) };
++    let phi = match c.s("tyres")? { "pneumatic" => 1.4, "solid" => 2.0, other => return Err(Refusal::not_offered("tyres", other)) };
+     let q = phi * (net + hoist) * 1000.0;
+     Ok(vec![Outcome::info("axle", "Dynamic axle load φ(net + hoist)", "Dynamische Achslast φ(Eigen- + Hubgewicht)", QuantityKind::Force, q).steps(format!("FL{class}: φ = {phi}, net {net} kN + hoist {hoist} kN → {:.1} kN.", q / 1000.0)).steps_de(format!("FL{class}: φ = {phi}, netto {net} kN + Hubkraft {hoist} kN → {:.1} kN.", q / 1000.0)).basis(&["ndp.en1991.e11.forklift"])])
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️parts/🧯️annex-bb-reliability/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️parts/🧯️annex-bb-reliability/🦀️.rs
+index 082a99f..d7152af 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️parts/🧯️annex-bb-reliability/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️parts/🧯️annex-bb-reliability/🦀️.rs
+@@ -17,13 +17,16 @@ pub fn ignition_model(occupancy: &str) -> Option<(f64, f64, f64)> {
+     }
+ }
+ 
++/// ⏱️ Response time in minutes below which Table BB.4 counts an on-site fire brigade.
++pub const ONSITE_RESPONSE_MIN: f64 = 10.0;
++
+ /// 🚒 Failure probability from the applicable response row of Table BB.4.
+ pub fn brigade_failure(brigade: &str, minutes: f64, project: f64) -> Option<f64> {
+     match brigade {
+         "public" if minutes.is_finite() && minutes > 0.0 =>
+             Some(0.2 + 0.3 * ((minutes - 15.0) / 5.0).clamp(0.0, 1.0)),
+-        "onsite_four" if minutes.is_finite() && minutes > 0.0 && minutes < 10.0 => Some(0.02),
+-        "onsite_two" if minutes.is_finite() && minutes > 0.0 && minutes < 10.0 => Some(0.05),
++        "onsite_four" if minutes.is_finite() && minutes > 0.0 && minutes < ONSITE_RESPONSE_MIN => Some(0.02),
++        "onsite_two" if minutes.is_finite() && minutes > 0.0 && minutes < ONSITE_RESPONSE_MIN => Some(0.05),
+         "project" if project > 0.0 && project <= 1.0 => Some(project),
+         _ => None,
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+index 5950d42..3503266 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+@@ -1,5 +1,5 @@
+ use semio_s_artifact_norm_en1991_checks::catalogue::*;
+-use semio_s_plugin_norm_compliance::AnnexChoice;
++use semio_s_plugin_norm_compliance::{AnnexChoice, Refusal};
+ 
+ fn out(id: &str, case: &Case) -> Vec<Outcome> { evaluate_outcomes(id, case).unwrap_or_else(|e| panic!("{id}: {e}")) }
+ fn v(o: &[Outcome], key: &str) -> f64 { o.iter().find(|x| x.key == key).unwrap_or_else(|| panic!("missing outcome {key}")).value }
+@@ -21,7 +21,7 @@ async fn registry_has_unique_ids_documented_inputs_and_basis_ids() {
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+-async fn missing_and_invalid_inputs_become_not_applicable_results() {
++async fn an_empty_case_stays_open_unless_the_annex_rules_the_method_out() {
+     use semio_s_plugin_norm_compliance::CheckStatus;
+     for e in registry() {
+         if e.inputs.is_empty() { continue; }
+@@ -51,15 +51,12 @@ fn without(case: &Case, keys: &[&str]) -> Case {
+ 
+ fn entered(case: &Case) -> Vec<String> { case.num.keys().chain(case.text.keys()).chain(case.vec.keys()).cloned().collect() }
+ 
+-/// 🕳️ A design case never fills an input itself: grown from empty it only asks for inputs its entry offers, and without any one input it stays open under that name or loses whole rows; no remaining row changes its value.
++/// 🕳️ A design case never fills an input itself: grown from its entered alternatives, or from empty without them, it only asks for inputs its entry offers, and without any one input it stays open under that name or loses whole rows; no remaining row changes its value.
+ #[test]
+ fn no_design_case_hides_a_default() {
+     use semio_s_plugin_norm_compliance::design_case::DesignCase;
+     let rows = |id: &str, case: &Case| evaluate_outcomes(id, case).map(|rows| rows.into_iter().map(|row| (row.key, row.value.to_bits())).collect::<Vec<_>>());
+-    let named = |reason: &str| -> Vec<String> {
+-        let list = reason.strip_prefix("missing inputs: ").or(reason.strip_prefix("missing input ")).unwrap_or_default();
+-        list.split(|sign: char| !sign.is_ascii_alphanumeric() && sign != '_').filter(|word| !matches!(*word, "" | "give" | "and" | "or")).map(str::to_owned).collect()
+-    };
++    let named = |refusal: &Refusal| if refusal.code.starts_with("input.missing") { refusal.fields.clone() } else { Vec::new() };
+     let mut seen = std::collections::BTreeSet::new();
+     let (mut asked, mut removed) = (0, 0);
+     for row in catalogue_demo_cases() {
+@@ -72,9 +69,10 @@ fn no_design_case_hides_a_default() {
+             if entry.id == "E14.08" { cases.extend(["flat", "duopitch"].map(|roof| full.clone().with_s("zone", "F").with_s("roof_type", roof))); }
+             for full in cases {
+                 let Ok(complete) = rows(entry.id, &full) else { continue };
+-                let mut growing = Case::new(&full.id, annex);
+-                while let Err(reason) = rows(entry.id, &growing) {
+-                    let key = named(&reason).into_iter().next().unwrap_or_else(|| panic!("{}: {reason}", entry.id));
++                let others: Vec<String> = entered(&full).into_iter().filter(|key| !alternatives.contains(&key.as_str())).collect();
++                let mut growing = without(&full, &others.iter().map(String::as_str).collect::<Vec<_>>());
++                while let Err(refusal) = rows(entry.id, &growing) {
++                    let key = named(&refusal).into_iter().find(|key| entered(&full).contains(key)).unwrap_or_else(|| panic!("{}: {refusal}", entry.id));
+                     assert!(entry.inputs.contains(&key.as_str()), "{} asks for {key}, which it does not offer", entry.id);
+                     let before = entered(&growing).len();
+                     growing.num.extend(full.num.get(&key).map(|value| (key.clone(), *value)));
+@@ -85,7 +83,7 @@ fn no_design_case_hides_a_default() {
+                 }
+                 for key in entered(&full) {
+                     match rows(entry.id, &without(&full, &[key.as_str()])) {
+-                        Err(reason) => assert!(named(&reason).iter().any(|word| *word == key || alternatives.contains(&word.as_str())), "{} without {key}: {reason}", entry.id),
++                        Err(refusal) => assert!(named(&refusal).iter().any(|word| *word == key || alternatives.contains(&word.as_str())) || (alternatives.contains(&key.as_str()) && refusal.fields.iter().all(|field| full.num.contains_key(field)) && !refusal.fields.is_empty()), "{} without {key}: {refusal}", entry.id),
+                         Ok(rest) => assert!(alternatives.contains(&key.as_str()) || rest.iter().all(|row| complete.contains(row)), "{} without {key} changes a value", entry.id),
+                     }
+                     removed += 1;
+@@ -133,10 +131,10 @@ fn every_offered_choice_of_every_design_case_reaches_its_own_branch_or_is_refuse
+     assert_eq!(offered, read, "every offered choice input is read in at least one demo case");
+     let roof = |shape: &str| en("roof").with_s("zone", "F").with_s("roof_type", shape).with_n("area", 10.0).with_n("pitch", 15.0).with_n("hp_over_h", 0.0);
+     for shape in ["flat", "duopitch"] { assert!(evaluate_outcomes("E14.08", &roof(shape)).is_ok(), "{shape}"); }
+-    for (shape, table) in [("monopitch", "7.3a/7.3b"), ("hipped", "7.5")] {
++    for (shape, table, en, de) in [("monopitch", "7.3a", "monopitch", "Pultdach"), ("hipped", "7.5", "hipped", "Walmdach")] {
+         let results = evaluate_case("E14.08", &roof(shape));
+         assert_eq!((results.len(), results[0].status), (1, semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis), "{shape}");
+-        for text in [&results[0].explanation.en, &results[0].explanation.de] { assert!(text.contains(table) && text.contains(shape), "{text}"); }
++        for (text, name) in [(&results[0].explanation.en, en), (&results[0].explanation.de, de)] { assert!(text.contains(table) && text.contains(name), "{text}"); }
+     }
+     for entry in ["E11.04", "E11.05"] { assert!(evaluate_outcomes(entry, &de("use").with_s("category", "Carport").with_n("area", 40.0).with_n("storeys", 3.0)).is_err(), "{entry} takes no category by its first letter"); }
+ }
+@@ -146,16 +144,16 @@ fn every_offered_choice_of_every_design_case_reaches_its_own_branch_or_is_refuse
+ fn additional_checks_ask_for_their_other_inputs_and_zero_means_none() {
+     let refusal = |id: &str, case: &Case| evaluate_outcomes(id, case).expect_err(id);
+     let slab = en("layers").with_s("material", "reinforced_concrete").with_n("thickness", 0.2);
+-    assert_eq!(refusal("E11.01", &slab.clone().with_n("thickness2", 0.06)), "missing input material2");
+-    assert_eq!(refusal("E11.01", &slab.with_n("gamma3", 20_000.0)), "missing input material3");
++    assert_eq!(refusal("E11.01", &slab.clone().with_n("thickness2", 0.06)), Refusal::missing("material2"));
++    assert_eq!(refusal("E11.01", &slab.with_n("gamma3", 20_000.0)), Refusal::missing("material3"));
+     let deck = de("deck").with_s("deck", "steel").with_s("surfacing", "50mm");
+-    assert_eq!(refusal("E15.02", &deck.with_n("k_sur_heat", 1.2)), "missing input k_sur_cool");
+-    assert_eq!(refusal("E17.08", &de("impact").with_n("mass", 1500.0).with_n("speed", 15.0).with_n("k", 300_000.0).with_n("y_allowed", 0.1)), "missing input f_pl");
+-    assert_eq!(refusal("E13.01", &de("roof").with_n("mu", 0.8).with_s("zone", "2").with_n("altitude", 300.0)), "missing input c_e");
+-    assert_eq!(refusal("E14.02", &de("profile").with_n("zone", 2.0).with_n("z", 10.0)), "missing input coast");
++    assert_eq!(refusal("E15.02", &deck.with_n("k_sur_heat", 1.2)), Refusal::missing("k_sur_cool"));
++    assert_eq!(refusal("E17.08", &de("impact").with_n("mass", 1500.0).with_n("speed", 15.0).with_n("k", 300_000.0).with_n("y_allowed", 0.1)), Refusal::missing("f_pl"));
++    assert_eq!(refusal("E13.01", &de("roof").with_n("mu", 0.8).with_s("zone", "2").with_n("altitude", 300.0)), Refusal::missing("c_e"));
++    assert_eq!(refusal("E14.02", &de("profile").with_n("zone", 2.0).with_n("z", 10.0)), Refusal::missing("coast"));
+     let train = en("train").with_n("rail_aero_q", 1000.0).with_n("rail_aero_end", 0.0).with_s("rail_aero_train", "unfavourable").with_n("rail_aero_edge", 2.0);
+-    assert_eq!(refusal("E2.18.1", &train), "missing input rail_aero_q_other");
+-    assert_eq!(refusal("E2.18.1", &train.clone().with_n("rail_aero_q_other", 600.0)), "missing input rail_aero_other_train");
++    assert_eq!(refusal("E2.18.1", &train), Refusal::missing("rail_aero_q_other"));
++    assert_eq!(refusal("E2.18.1", &train.clone().with_n("rail_aero_q_other", 600.0)), Refusal::missing("rail_aero_other_train"));
+     assert!(evaluate_outcomes("E2.18.1", &train.with_n("rail_aero_q_other", 0.0)).is_ok());
+ }
+ 
+@@ -471,8 +469,9 @@ fn design_cases_cite_the_limits_they_read() {
+     use semio_s_plugin_norm_compliance::CheckStatus;
+     let fire = en("fire").with_n("a_f", 50.0).with_n("a_t", 184.84).with_n("a_v", 5.0).with_n("h_eq", 2.0).with_n("b", 1160.0).with_n("q_fd_mj", 336.0).with_n("t_lim_min", 20.0);
+     let silo = en("silo").with_n("hc", 20.0).with_n("dc", 10.0).with_n("gamma", 9000.0);
+-    let cases: [(&str, Case, &[&str], &[&str]); 7] = [
+-        ("E12.02", fire, &["theta_max", "validity_q", "validity_o", "validity_geometry"][..], &["1-2.parametric-curve", "1-2.parametric-o-min", "1-2.parametric-o-max", "1-2.parametric-qtd-min", "1-2.parametric-qtd-max", "1-2.parametric-area-max", "1-2.parametric-height-max", "1-2.parametric-b-min", "1-2.parametric-b-max"][..]),
++    let cases: [(&str, Case, &[&str], &[&str]); 8] = [
++        ("E12.02", fire.clone(), &["theta_max"][..], &["1-2.parametric-curve"][..]),
++        ("E12.02", fire, &["theta_max", "validity_q", "validity_o", "validity_geometry"], &["1-2.parametric-o-min", "1-2.parametric-o-max", "1-2.parametric-qtd-min", "1-2.parametric-qtd-max", "1-2.parametric-area-max", "1-2.parametric-height-max", "1-2.parametric-b-min", "1-2.parametric-b-max"]),
+         ("E13.06", en("drift").with_n("h", 1.5).with_n("s_k", 1100.0), &["mu2_raw", "mu2", "l_s"], &["1-3.snow-density", "1-3.drift-length-min", "1-3.drift-length-max"]),
+         ("E13.10", en("period").with_n("v", 0.4).with_n("n_years", 50.0), &["factor"], &["1-3.snow-probability-max"]),
+         ("E14.06", en("wind").with_n("p", 0.02), &["c_prob"], &["1-4.prob-shape", "1-4.prob-exponent"]),

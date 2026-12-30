@@ -430,3 +430,12 @@ fn derived_values_stay_finite() {
     assert!(m.positions.iter().flatten().chain(m.normals.iter().flatten()).all(|v| v.is_finite()));
     assert!(m.indices.iter().all(|&i| (i as usize) < m.positions.len()));
 }
+
+#[test]
+fn a_huge_or_degenerate_pattern_is_cut_at_the_instance_cap_before_it_is_built() {
+    let path = || Path3::Polyline(Polyline3 { points: vec![Vec3::ZERO, Vec3::new(1.0, 0.0, 0.0)] });
+    for pattern in [Pattern::Grid { nx: u32::MAX, ny: u32::MAX, sx: 0.05, sy: 0.05 }, Pattern::Row { n: u32::MAX, s: 0.05 }, Pattern::Along { path: path(), spacing: 0.0 }, Pattern::Along { path: path(), spacing: 1.0e-12 }] {
+        assert_eq!(offsets(&Some(pattern), [0.0, 0.0, 1.0], TOL, Lod::Lod3).len(), Lod::Lod3.max_instances());
+    }
+    assert!(offsets(&Some(Pattern::Grid { nx: 0, ny: u32::MAX, sx: 0.05, sy: 0.05 }), [0.0, 0.0, 1.0], TOL, Lod::Lod3).is_empty());
+}

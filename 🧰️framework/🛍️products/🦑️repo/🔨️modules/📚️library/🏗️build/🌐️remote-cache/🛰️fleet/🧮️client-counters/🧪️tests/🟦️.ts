@@ -1,12 +1,12 @@
 import {expect,test} from "bun:test";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {REMOTE_CACHE_MISS_REASONS_V1} from "../../../🪦️dropped-keys/🟦️.ts";
-import {countRemoteCacheClientV1,classifyRemoteCacheRequestV1,readRemoteCacheClientGroupsV1,remoteCacheClientDirectoryV1,REFUSING_STATUSES_V1,REMOTE_CACHE_REFUSAL_REASONS_V1,refusalReasonV1} from "../🟦️.ts";
+import {foldRemoteCacheClientCountsV1,countRemoteCacheClientV1,classifyRemoteCacheRequestV1,readRemoteCacheClientGroupsV1,readRemoteCacheRefusalReasonsV1,remoteCacheClientDirectoryV1,REFUSING_STATUSES_V1,REMOTE_CACHE_REFUSAL_REASONS_V1,refusalReasonV1} from "../🟦️.ts";
 import {METRICS_CATALOGUE_V1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
-import {flushEventCountsV1} from "../../../../📈️counter-ledger/🟦️.ts";
+import {COUNTER_LEDGER_POLICY_V1,flushEventCountsV1} from "../../../../📈️counter-ledger/🟦️.ts";
 import vectors from "./🔣️.json" with {type:"json"};
 
 const python=testPythonV1(),oracle=join(import.meta.dir,"🐍️.py");
@@ -45,6 +45,19 @@ test("the miss reasons of the cache server are the metrics of the catalogue, eac
   const row=METRICS_CATALOGUE_V1.find(entry=>entry.id==="cache.remote.ac.miss."+reason);
   expect(row,reason).toBeDefined();expect(row!.label.en.length).toBeGreaterThan(0);expect(row!.label.de.length).toBeGreaterThan(0);expect(row!.label.en).not.toBe(row!.label.de);
  }
+});
+
+test("the grown count files of the client are folded at most once an interval and every group reads the same as before",()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"client-fold-")),P=COUNTER_LEDGER_POLICY_V1;let at=1_000_000;
+ try{
+  mkdirSync(join(root,".git"),{recursive:true});const counts=remoteCacheClientDirectoryV1(root),hits=P.foldMinimumBytes*3;mkdirSync(counts,{recursive:true});
+  writeFileSync(join(counts,"cas-hits"),"1".repeat(hits));writeFileSync(join(counts,"refused-full"),"1".repeat(5));
+  const groups=()=>JSON.stringify([readRemoteCacheClientGroupsV1(root),readRemoteCacheRefusalReasonsV1(root)]),before=groups(),folder=join(counts,P.foldDirectory,"cas-hits");
+  foldRemoteCacheClientCountsV1(root,()=>at);expect(groups()).toBe(before);
+  at+=P.foldSettledMilliseconds;foldRemoteCacheClientCountsV1(root,()=>at);expect(readdirSync(folder)).toHaveLength(2);foldRemoteCacheClientCountsV1(root,()=>at+1);expect(readdirSync(folder),"not twice within the interval").toHaveLength(2);
+  at+=P.foldIntervalMilliseconds;foldRemoteCacheClientCountsV1(root,()=>at);
+  expect(readdirSync(folder)).toEqual(["base-1.json"]);expect(groups()).toBe(before);expect(readRemoteCacheClientGroupsV1(root).cas!.hits).toBe(hits);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });
 
 test("many answers reach the disk in one append per event, none is lost, and a process that ends at once leaves its counts too",()=>{

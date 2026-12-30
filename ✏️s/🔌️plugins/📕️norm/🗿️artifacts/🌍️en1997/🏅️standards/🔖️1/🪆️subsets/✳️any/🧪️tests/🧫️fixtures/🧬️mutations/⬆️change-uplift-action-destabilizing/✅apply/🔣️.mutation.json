@@ -1,0 +1,6 @@
+{
+  "mutation": "changeUpliftActionDestabilizing",
+  "upliftCaseId": "upl-U1",
+  "id": "variable-uplift",
+  "newDestabilizing": 100000.0
+}

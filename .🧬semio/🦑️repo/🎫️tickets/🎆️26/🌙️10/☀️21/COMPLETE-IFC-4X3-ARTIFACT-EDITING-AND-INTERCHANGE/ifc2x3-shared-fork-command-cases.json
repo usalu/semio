@@ -1,0 +1,46 @@
+[
+  {
+    "valid": true,
+    "command": {
+      "kind": "forkIdentifier",
+      "product": "246",
+      "relation": "351",
+      "set": "324",
+      "property": "323",
+      "value": "Lokale Tür"
+    }
+  },
+  {
+    "valid": false,
+    "command": {
+      "kind": "forkIdentifier",
+      "product": "0",
+      "relation": "351",
+      "set": "324",
+      "property": "323",
+      "value": "x"
+    }
+  },
+  {
+    "valid": false,
+    "command": {
+      "kind": "forkIdentifier",
+      "product": "246",
+      "relation": "351",
+      "set": "324",
+      "property": "323",
+      "value": "x",
+      "extra": true
+    }
+  },
+  {
+    "valid": false,
+    "command": {
+      "kind": "forkIdentifier",
+      "product": "246",
+      "relation": "351",
+      "set": "324",
+      "property": "323"
+    }
+  }
+]

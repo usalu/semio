@@ -133,3 +133,37 @@ fn shooting_sheet_sizes_and_shown_numbers_match_the_json_oracle() {
         assert_eq!(crate::editor::shooting::ui_helpers_and_io::rounded_text(row["value"].as_f64().expect("value")), row["shown"].as_str().expect("shown"));
     }
 }
+
+#[test]
+fn shooting_source_controls_preserve_order_transparency_and_explicit_empty_selection() {
+    let steps: serde_json::Value = serde_json::from_str(fixture_text!("../../🎮️commands/📷️shot/🧪️tests/🧫️fixtures/source-edits.json")).expect("source edit vectors");
+    let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let seed = snapshot.assets[0].clone();
+    snapshot.assets = vec![crate::ShootingAsset { id: "base".into(), ..seed.clone() }, crate::ShootingAsset { id: "other".into(), url: "/mesh/other.glb".into(), ..seed }];
+    snapshot.active_asset_id = "base".into();
+    let history = semio_plugin::HistoryView::empty();
+    let config = ShootingConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    for step in steps.as_array().unwrap() {
+        let payload = patch_shots::PatchShots {
+            shot_ids: vec![snapshot.shots[0].id.clone()],
+            field: step["field"].as_str().unwrap().into(),
+            value: step["value"].as_str().unwrap().into(),
+        };
+        let result = patch_shots::handle(&payload, &ArtifactView::new(&snapshot, &history), &cfg, &mut ShootingDispatchCtx::default());
+        if step["refused"].as_bool() == Some(true) {
+            assert!(result.is_err(), "{}", payload.field);
+            continue;
+        }
+        let output = result.expect("source edit accepted");
+        if step["noop"].as_bool() == Some(true) {
+            assert!(output.artifact_mutations.is_empty(), "{}", payload.field);
+            continue;
+        }
+        assert_eq!(output.artifact_mutations.len(), 1);
+        assert!(matches!(output.artifact_mutations[0], ShootingMutation::SetShotSources(_)));
+        (snapshot, _) = store::apply_mutation(&snapshot, &output.artifact_mutations[0]).expect("apply source edit");
+        let value: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&snapshot)).expect("independent snapshot oracle");
+        assert_eq!(value["shots"][0].get("sources"), step.get("sources"), "{}", payload.field);
+    }
+}

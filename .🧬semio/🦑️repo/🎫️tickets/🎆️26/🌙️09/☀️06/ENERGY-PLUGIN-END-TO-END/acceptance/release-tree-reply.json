@@ -1,0 +1,13 @@
+{
+  "active": ["/bundles.1234567890abcdef/", "/assets.abcdef1234567890/"],
+  "retained": ["/bundles.fedcba0987654321/"],
+  "capability": "semio.startup-cancel",
+  "pattern": "^/[^/\\\\]+\\.[0-9a-f]{16}/$",
+  "invalid": [
+    null,
+    ["/bundles.1234567890abcdef/"],
+    ["/bundles.1234567890abcdef/", "/bundles.1234567890abcdef/", "semio.startup-cancel"],
+    ["/bundles.1234567890abcdef/", "unknown-capability", "semio.startup-cancel"],
+    ["/foo\\..\\bundles.1234567890abcdef/", "semio.startup-cancel"]
+  ]
+}

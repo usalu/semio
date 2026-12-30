@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "exact-empty-and-head",
+      "mutation": "none",
+      "allowed": true
+    },
+    {
+      "name": "short",
+      "mutation": "short",
+      "allowed": false
+    },
+    {
+      "name": "retained-tail",
+      "mutation": "tail",
+      "allowed": false
+    },
+    {
+      "name": "changed-head",
+      "mutation": "head",
+      "allowed": false
+    },
+    {
+      "name": "head-field-mismatch",
+      "mutation": "claim",
+      "allowed": false
+    },
+    {
+      "name": "missing-member",
+      "mutation": "member",
+      "allowed": false
+    },
+    {
+      "name": "missing-origin-directory",
+      "mutation": "origin-dir",
+      "allowed": false
+    },
+    {
+      "name": "missing-head-file",
+      "mutation": "missing-head",
+      "allowed": false
+    },
+    {
+      "name": "missing-segment",
+      "mutation": "missing-segment",
+      "allowed": false
+    },
+    {
+      "name": "symlink-segment",
+      "mutation": "symlink",
+      "allowed": false
+    },
+    {
+      "name": "empty-segment-residue",
+      "mutation": "empty-segment",
+      "allowed": false
+    },
+    {
+      "name": "empty-head-residue",
+      "mutation": "empty-head",
+      "allowed": false
+    },
+    {
+      "name": "empty-flat-residue",
+      "mutation": "empty-flat",
+      "allowed": false
+    },
+    {
+      "name": "future-segment",
+      "mutation": "extra",
+      "allowed": false
+    },
+    {
+      "name": "misaligned",
+      "mutation": "alignment",
+      "allowed": false
+    },
+    {
+      "name": "head-race",
+      "mutation": "race",
+      "allowed": false
+    },
+    {
+      "name": "same-size-segment-digest-mismatch",
+      "mutation": "content",
+      "allowed": false
+    },
+    {
+      "name": "fleet-23",
+      "mutation": "fleet-23",
+      "allowed": true
+    },
+    {
+      "name": "aggregate-over-64mib",
+      "mutation": "aggregate",
+      "allowed": false
+    },
+    {
+      "name": "roster-over-32",
+      "mutation": "roster-33",
+      "allowed": false
+    },
+    {
+      "name": "signed-segment-digest-mismatch",
+      "mutation": "digest",
+      "allowed": false
+    }
+  ]
+}

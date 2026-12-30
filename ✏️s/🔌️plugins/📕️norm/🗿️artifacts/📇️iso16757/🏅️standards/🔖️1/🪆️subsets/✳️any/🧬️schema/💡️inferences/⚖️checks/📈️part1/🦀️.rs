@@ -8,20 +8,21 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
-use semio_s_artifact_norm_iso16757_checks_common::{Section, ALL_FACETS, assess, catalogue_subject, copy, fail, na, name_locales, names_cover, pass, q_dim, subject, controlled_ordinal, reference_slot_score};
-use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus, Quantity, QuantityKind, Remedy, RemedyBound};
+use semio_s_artifact_norm_iso16757_checks_common::{Section, ALL_FACETS, assess, catalogue_subject, copy, fail, inform, na, name_locales, names_cover, names_token, pass, q_dim, quoted, range_width, subject, controlled_ordinal, reference_slot_score};
+use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus, LocalizedCopy, Quantity, QuantityKind, Remedy, RemedyBound, SubjectRef};
 use semio_s_artifact_norm_iso16757_model::part_1::{Catalogue, Product, PropertyDefinition, SelectionRequest};
 use semio_s_artifact_norm_iso16757_model::CatalogueValue;
+use semio_s_artifact_norm_iso16757_checks_common::entries::{confirm, dimension_missing, open, value_missing, value_zero, zero_note};
 use semio_s_artifact_norm_iso16757_checks_common::part_libraries::part_1 as helpers;
+use semio_s_artifact_norm_iso16757_checks_common::words::{axis_word, choice, choose, entered, place_note, same_kind_texts, with_text};
+
+/// 🚧️ The conditions, values and classes a remedy of the selection tries out.
+const MAX_TRIED: usize = 20;
 use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 fn required_languages(catalogue: &Catalogue) -> Vec<String> {
-    let mut langs = name_locales(&catalogue.metadata.names);
-    if langs.is_empty() {
-        langs.push("en".into());
-    }
-    langs
+    name_locales(&catalogue.metadata.names)
 }
 
 fn def_by_id<'a>(catalogue: &'a Catalogue, id: &str) -> Option<&'a PropertyDefinition> {
@@ -57,17 +58,14 @@ pub const SECTIONS: &[Section] = &[
     Section { id: "required-properties", reads: &["catalogue"], run: |d, r| check_required_properties(&d.catalogue, r) },
     Section { id: "property-values", reads: &["catalogue", "dictionary"], run: |d, r| check_property_values(&d.catalogue, &d.dictionary, r) },
     Section { id: "property-units", reads: &["catalogue", "dictionary"], run: |d, r| check_property_definition_units(&d.catalogue, &d.dictionary, r) },
+    Section { id: "value-units", reads: &["catalogue", "selection", "partNumberInputs"], run: check_value_units },
     Section { id: "variant-domains", reads: &["catalogue"], run: |d, r| check_variant_domains(&d.catalogue, r) },
     Section { id: "variant-article-geometry", reads: &["catalogue", "geometry"], run: |d, r| check_variant_article_and_geometry(&d.catalogue, &d.geometry, r) },
     Section { id: "accessories-compositions", reads: &["catalogue"], run: |d, r| check_accessories_compositions(&d.catalogue, r) },
     Section { id: "product-indexes", reads: &["catalogue"], run: |d, r| check_product_indexes(&d.catalogue, r) },
     Section { id: "selection", reads: &["catalogue", "selection"], run: |d, r| check_selection(&d.catalogue, &d.selection, r) },
-    Section { id: "bim-embeddings", reads: &["catalogue"], run: |d, r| check_bim_embeddings(&d.catalogue, r) },
+    Section { id: "bim-embeddings", reads: &["catalogue", "geometry"], run: |d, r| check_bim_embeddings(&d.catalogue, &d.geometry, r) },
 ];
-
-pub fn check_part_1(doc: &Iso16757Snapshot, report: &mut CheckReport) {
-    SECTIONS.iter().for_each(|section| (section.run)(doc, report));
-}
 
 #[path = "🪪️header-ids-and-referential-integrity/🦀️.rs"]
 mod header_ids_and_referential_integrity;
@@ -76,6 +74,14 @@ use header_ids_and_referential_integrity::*;
 #[path = "🌐️properties-and-multilingual-checks/🦀️.rs"]
 mod properties_and_multilingual_checks;
 use properties_and_multilingual_checks::*;
+
+#[path = "🚧️value-limits/🦀️.rs"]
+mod value_limits;
+use value_limits::{limit_rows, recorded_values};
+
+#[path = "📏️value-units/🦀️.rs"]
+mod value_units;
+use value_units::check_value_units;
 
 #[path = "🧩️variants-accessories-and-indexes/🦀️.rs"]
 mod variants_accessories_and_indexes;

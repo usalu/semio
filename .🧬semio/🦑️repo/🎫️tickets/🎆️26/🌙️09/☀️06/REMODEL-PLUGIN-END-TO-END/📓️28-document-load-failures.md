@@ -1,0 +1,7 @@
+# Document-load test failures
+
+The three failures reproduced in the combined photo-import suite. The unchanged-document failure exposed a real contract mismatch: the caller encoded its two archive readings to bytes, but `importOutcomeV1` now compares `DocumentArchivePack` objects. It now passes the actual archive objects, so the existing changed/unchanged cases exercise the real comparison and unchanged imports are reported.
+
+The read-cancellation cases had a stale mock path and preview API, but also exposed a real user gap: the current preview was created only after the file read, and the timed cancel notice was created only after a native import started. A single supported image now gets an owner-scoped object-URL preview before the read, with bounded read progress and Cancel. When a preview is unavailable, the existing localized held notice offers Cancel after the reveal delay. The combined task/withdraw/pick signal reaches the read, cancellation is notified once, and preview URLs are revoked on retirement or failure. The original tests now use the current component contract and assert signal cancellation, real read progress, notice cleanup, and URL revocation.
+
+The combined photo and document-load Vitest suite passed 38/38 after the fix; the document-load suite passed 22/22 after adding the read-progress assertion. Separate React DOM tests of the real pending picture passed 2/2, using Testing Library to check progress and named English/German Cancel controls. No browser journey, native build or full renderer typecheck was run.

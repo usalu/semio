@@ -1,0 +1,116 @@
+{
+  "cases": [
+    {
+      "name": "normal",
+      "steps": [
+        "duplicate",
+        "stage",
+        "source",
+        "proof",
+        "emit",
+        "cancel",
+        "return",
+        "retire"
+      ],
+      "published": 1,
+      "terminal": true
+    },
+    {
+      "name": "invalid",
+      "steps": [
+        "duplicate",
+        "stage",
+        "source",
+        "invalid",
+        "emit",
+        "return",
+        "retire"
+      ],
+      "published": 0,
+      "terminal": true
+    },
+    {
+      "name": "cancel-before-duplicate",
+      "steps": [
+        "cancel",
+        "retire"
+      ],
+      "published": 0,
+      "terminal": true
+    },
+    {
+      "name": "cancel-staged",
+      "steps": [
+        "duplicate",
+        "stage",
+        "cancel",
+        "return",
+        "retire"
+      ],
+      "published": 0,
+      "terminal": true
+    },
+    {
+      "name": "cancel-source",
+      "steps": [
+        "duplicate",
+        "stage",
+        "source",
+        "cancel",
+        "return",
+        "retire"
+      ],
+      "published": 0,
+      "terminal": true
+    },
+    {
+      "name": "zero-budget",
+      "steps": [
+        "starve",
+        "emit"
+      ],
+      "published": 0,
+      "terminal": false
+    },
+    {
+      "name": "replaced",
+      "steps": [
+        "duplicate",
+        "stage",
+        "source",
+        "replace",
+        "emit",
+        "return",
+        "retire"
+      ],
+      "published": 0,
+      "terminal": true
+    },
+    {
+      "name": "premature-publication",
+      "steps": [
+        "duplicate",
+        "stage",
+        "source",
+        "emit"
+      ],
+      "published": 0,
+      "terminal": false
+    },
+    {
+      "name": "pause",
+      "steps": [
+        "duplicate",
+        "starve",
+        "stage",
+        "starve",
+        "source",
+        "starve",
+        "proof",
+        "emit"
+      ],
+      "published": 1,
+      "terminal": false
+    }
+  ]
+}

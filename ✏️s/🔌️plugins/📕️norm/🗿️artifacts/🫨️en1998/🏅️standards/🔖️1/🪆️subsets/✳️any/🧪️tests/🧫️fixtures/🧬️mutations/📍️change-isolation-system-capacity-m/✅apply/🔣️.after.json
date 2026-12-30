@@ -210,7 +210,10 @@
       "overturningBaseYM": 0.0,
       "tieDownMomentNm": 0.0,
       "storeyStiffnessBasis": "declared",
-      "storeyStiffnessRatio": 1.0
+      "storeyStiffnessRatio": 1.0,
+      "nonstructuralGammaA": 1.0,
+      "analysisMethod": "derived",
+      "structuralModel": "unstated"
     }
   ],
   "bridges": [
@@ -221,11 +224,10 @@
       "vRdN": 2000000.0,
       "bearingDRdM": 0.4,
       "permanentGkN": 8000000.0,
-      "correlatedOccupancy": true,
       "variables": [
         {
           "id": "br-q1",
-          "category": "f",
+          "category": "trafficRoadSevere",
           "qkN": 1500000.0
         }
       ],
@@ -236,7 +238,8 @@
       "deckEiNm2": 0.0,
       "importanceClass": 2.0,
       "verticalPeriodS": 0.0,
-      "pierCrackedInertiaRatio": 1.0
+      "pierCrackedInertiaRatio": 1.0,
+      "bearingOffsetDisplacementM": 0.0
     }
   ],
   "assessments": [
@@ -271,7 +274,10 @@
       "shearCrackingBeforeYield": 0.0,
       "shearForceDemandN": 0.0,
       "intermediateSteelAreaM2": 0.0,
-      "analysisMethod": "derived"
+      "analysisMethod": "derived",
+      "retrofitChordRotationYieldRad": 0.0,
+      "retrofitChordRotationUltimateRad": 0.0,
+      "retrofitCapacitySource": ""
     }
   ],
   "silos": [
@@ -456,7 +462,8 @@
       "stiffnessNPerM": 20000000.0,
       "dRdM": 0.2,
       "seatLengthM": 0.6,
-      "minSupportLengthM": 0.4
+      "minSupportLengthM": 0.4,
+      "offsetDisplacementM": 0.0
     }
   ],
   "joints": [
@@ -484,7 +491,8 @@
       "steelArea": 0.0012,
       "steelDesignStrength": 434800000.0,
       "relativeDisplacement": 0.01,
-      "displacementLimit": 0.03
+      "displacementLimit": 0.03,
+      "displacementLimitSource": ""
     }
   ],
   "slopes": [],
@@ -496,10 +504,12 @@
       "strengthN": 300000.0,
       "stiffnessNPerM": 15000000.0,
       "yieldDisplacementM": 0.01,
-      "capacityM": 1.5
+      "capacityM": 1.5,
+      "offsetDisplacementM": 0.0
     }
   ],
   "pierBases": [],
   "criticalRegions": [],
-  "cases": []
+  "cases": [],
+  "tankShellAssessments": []
 }

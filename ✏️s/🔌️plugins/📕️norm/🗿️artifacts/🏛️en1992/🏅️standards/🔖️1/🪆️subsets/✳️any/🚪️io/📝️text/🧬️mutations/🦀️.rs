@@ -119,11 +119,9 @@ use crate::*;
 pub const COMPONENT_GRAMMAR_SEMIO: &str = include_str!("📖️.grammar.semio");
 pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.grammar.semio");
 
+/// 🔤 The JSON of a value as one token of the line: [`parse_op`] splits at white space, so every one inside a text is written as its `\u` escape.
 fn enc_json<T: semio_framework_value::ToValue>(v: &T) -> String {
-    semio_framework_pack_json::to_json_string(v)
-}
-fn enc_token<T: semio_framework_value::ToValue>(v: &T) -> String {
-    enc_json(v).replace(' ', "\\u0020")
+    semio_framework_pack_json::to_json_string(v).chars().map(|c| if c.is_whitespace() { format!("\\u{:04x}", u32::from(c)) } else { c.to_string() }).collect()
 }
 fn dec_json<T: semio_framework_value::FromValue>(s: &str) -> Result<T, String> {
     semio_framework_pack_json::from_json_str(s, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|e| e.to_string())
@@ -268,13 +266,13 @@ pub fn print_op(op: &En1992Mutation) -> String {
         En1992Mutation::ChangePlacementYaw(p) => format!("change-placement-yaw id={} new-yaw={}", enc_json(&p.id), p.new_yaw),
         En1992Mutation::InsertPlacement(p) => format!("insert-placement index={} placement={}", p.index, enc_json(&p.placement)),
         En1992Mutation::RemovePlacement(p) => format!("remove-placement index={}", p.index),
-        En1992Mutation::InsertCase(p) => format!("insert-case index={} case={}", p.index, enc_token(&p.case)),
-        En1992Mutation::RemoveCase(p) => format!("remove-case id={}", enc_token(&p.id)),
-        En1992Mutation::ChangeCaseNumber(p) => format!("change-case-number case-id={} key={} value={}", enc_token(&p.case_id), enc_token(&p.key), enc_token(&p.value)),
-        En1992Mutation::ChangeCaseText(p) => format!("change-case-text case-id={} key={} value={}", enc_token(&p.case_id), enc_token(&p.key), enc_token(&p.value)),
-        En1992Mutation::ChangeCaseLabelEn(p) => format!("change-case-label-en case-id={} new-value={}", enc_token(&p.case_id), enc_token(&p.new_value)),
-        En1992Mutation::ChangeCaseLabelDe(p) => format!("change-case-label-de case-id={} new-value={}", enc_token(&p.case_id), enc_token(&p.new_value)),
-        En1992Mutation::ChangeCaseEntryId(p) => format!("change-case-entry-id case-id={} new-value={}", enc_token(&p.case_id), enc_token(&p.new_value)),
+        En1992Mutation::InsertCase(p) => format!("insert-case index={} case={}", p.index, enc_json(&p.case)),
+        En1992Mutation::RemoveCase(p) => format!("remove-case id={}", enc_json(&p.id)),
+        En1992Mutation::ChangeCaseNumber(p) => format!("change-case-number case-id={} key={} value={}", enc_json(&p.case_id), enc_json(&p.key), enc_json(&p.value)),
+        En1992Mutation::ChangeCaseText(p) => format!("change-case-text case-id={} key={} value={}", enc_json(&p.case_id), enc_json(&p.key), enc_json(&p.value)),
+        En1992Mutation::ChangeCaseLabelEn(p) => format!("change-case-label-en case-id={} new-value={}", enc_json(&p.case_id), enc_json(&p.new_value)),
+        En1992Mutation::ChangeCaseLabelDe(p) => format!("change-case-label-de case-id={} new-value={}", enc_json(&p.case_id), enc_json(&p.new_value)),
+        En1992Mutation::ChangeCaseEntryId(p) => format!("change-case-entry-id case-id={} new-value={}", enc_json(&p.case_id), enc_json(&p.new_value)),
         En1992Mutation::ChangeBarPointLength(p) => format!("change-bar-point-length member-id={} bar-id={} new-length={}", enc_json(&p.member_id), enc_json(&p.bar_id), p.new_length),
         En1992Mutation::ChangeBarPointBend(p) => format!("change-bar-point-bend member-id={} bar-id={} new-bend={}", enc_json(&p.member_id), enc_json(&p.bar_id), enc_json(&p.new_bend)),
         En1992Mutation::ChangeMemberPunchingBetaMethod(p) => format!("change-member-punching-beta-method member-id={} new-punching-beta-method={}", enc_json(&p.member_id), enc_json(&p.new_punching_beta_method)),

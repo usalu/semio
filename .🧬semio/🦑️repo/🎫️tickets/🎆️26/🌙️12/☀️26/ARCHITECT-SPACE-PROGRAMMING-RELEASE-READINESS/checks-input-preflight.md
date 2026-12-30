@@ -1,0 +1,5 @@
+# Checks large CSV input preflight
+
+`large-checks-fixture.ts` generates 2,000 requirements with `register,id,name` headers. The durable IDs are nonempty distinct 128-byte ASCII strings; the fixture test independently parses the CSV and checks the raw size against 2 MiB. Architect accepts `.csv` and its file-picker raw limit is 2 MiB (`✏️editor/🎮️commands/📤️exchange/🦀️.rs:4-8`). The RFC 4180 import routes to `import_register_grid`, whose `sheet_row` rejects empty or duplicate IDs and constructs `EntityId` from the string (`🚪️io/📊️tables/🦀️.rs:510-530`); `Requirement.id` in `🧬️schema/🔣️.json` is an unconstrained string and no program row count maximum was found in the inspected route. No definite input-side rejection was established.
+
+`verify-large-checks.ts:130-167` runs both prefixes and verifies exported requirements after import before expecting 2,001 findings. The ticket tests validate generated CSV and its size but do not execute the actual Architect importer or 2,000-mutation downstream publication. No browser run or compilation was performed; therefore input acceptance and first failure location remain unproven.

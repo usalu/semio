@@ -1,79 +1,8 @@
 //! 🧰️ The one shared app test harness — every test target of the family mounts it as `context`.
 
-use semio_s_artifact_lowpoly_lowpoly_editor::*;
-use semio_s_artifact_lowpoly_lowpoly_commands::{paint::LowpolyPaintTick, paint::lowpoly_paint_tick};
-use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::session::lowpoly_paint_drive;
-use semio_s_artifact_lowpoly_lowpoly_mut_paint::{apply_paint_stroke::ApplyPaintStroke, edit_paint_layer::EditPaintLayer};
-use semio_framework_tool_machine::GesturePhase;
-use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText;
-use semio_s_artifact_lowpoly_lowpoly_commands::{add_primitive, camera, chrome, engagement, document, media, mesh_edit, object, paint, patch_object, selection, sun, transform, utility, uv};
-use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActiveObjectEdit, SetPaintUtilityEdit, SetUtilityParamsEdit, SetPaintColorEdit, SetEngagementInputEdit, SetSunEdit};
-use semio_s_artifact_lowpoly_lowpoly_modes::{self as edit, editor::lowpoly::modes::paint as paint_mode};
-use semio_s_artifact_lowpoly_lowpoly_panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel, layers as layers_panel};
-use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::LowpolyScratch, editor::lowpoly::session::LowpolyTransient, editor::lowpoly::session::LowpolyTransientMutation};
-use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
-use semio_s_artifact_lowpoly_lowpoly_view::{resolve_active_object_id, selection_from_interaction, selection_from_state, utility_param_f64, LowpolyView, MESH_GRANULARITY_OBJECT, MESH_INTERACTION_DOMAIN};
-use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
-use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::artifact_kind, snapshot::LowpolyObject, snapshot::LowpolySnapshot, snapshot::LOWPOLY_DOCUMENT_SCHEMA};
-use protocol::Mutation;
-use semio_framework::{InteractiveJobClassification, ToolExecutionContract, ToolFactoryKey, ToolJobFactory, ToolJobFactoryError};
-use semio_framework_job::InteractiveJobCloseStep;
-use semio_plugin::app::{ArtifactOwnedToolJobContext, InteractionView};
-use semio_plugin::retained_command::{ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
-use semio_plugin::ActionArgDef;
-use semio_plugin::ActionArgOption;
-use semio_plugin::ActionDescriptor;
-use semio_plugin::ActionRef;
-use semio_plugin::AppOperationContext;
-use semio_plugin::ArtifactEditor;
-use semio_plugin::ArtifactOwnedToolJobFactory;
-use semio_plugin::ArtifactOwnedToolJobRequest;
-use semio_plugin::ArtifactToolFactoryRegistry;
-use semio_plugin::DraftView;
-use semio_plugin::Editor;
-use semio_plugin::EphemeralEmit;
-use semio_plugin::GranularityDefinition;
-use semio_plugin::HierarchyProvider;
-use semio_plugin::HoverSpec;
-use semio_plugin::InteractionDefinition;
-use semio_ui_locale::LabelText;
-use semio_ui_locale::LocalizedLabel;
-use semio_plugin::Media;
-use semio_plugin::MediaClass;
-use semio_plugin::MediaError;
-use semio_plugin::MediaForm;
-use semio_plugin::MediaPayload;
-use semio_plugin::MediaType;
-use semio_plugin::MergeMode;
-use semio_plugin::NoDraft;
-use semio_plugin::NoDraftMutation;
-use semio_plugin::SelectionMethod;
-use semio_plugin::SelectionMode;
-use semio_plugin::SelectionSpec;
-use semio_plugin::UtilityCategory;
-use semio_plugin::UtilityDefinition;
-use semio_plugin::WindowEngagement;
-use semio_plugin::WindowEngagementInput;
-use semio_plugin::WindowEngagementOption;
-use semio_plugin::WindowEngagementPossible;
-use semio_plugin::WindowEngagementStatus;
-use semio_plugin::WindowMeasure;
-use std::collections::HashMap;
-use pack::snapshot::ArtifactPack;
-use camera::set_camera;
-use chrome::toggle_show_edges;
-use engagement::{engagement_input, engagement_submit};
-use document::{replace_snapshot_json, set_snapshot_json};
-use media::{export_mesh, import_mesh_file, load_mesh_request};
-use object::{delete_selection, duplicate_object};
-use mesh_edit::{bevel, decimate, dissolve, extrude, flip_faces, inset, loop_cut, merge, mirror, snap, subdivide, toggle_smooth, triangulate};
-use paint::{add_paint_layer, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, fill_bucket, paint_at, paint_fill, paint_layer, paint_sample, paint_stroke};
-use selection::{set_active_object, set_active_paint_layer};
-use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
-use transform::{rotate_selection, scale_selection, translate_selection};
-use utility::set_utility_param;
-use uv::{clear_seam, mark_uv_seam, unwrap_active};
-use semio_plugin::InteractionRef;
+use semio_s_artifact_lowpoly_lowpoly_editor::{create_lowpoly_app, LowpolyCommand, LowpolyPlayApp};
+use semio_s_artifact_lowpoly_lowpoly_modes as edit;
+use semio_s_artifact_lowpoly_lowpoly_view::MESH_INTERACTION_DOMAIN;
 use semio_plugin::artifact_app_laws::{close_fixture_result_page, take_fixture_result_page, close_registered_fixture_app, dispatch_fixture_action, meta, new_app_with_registry, render_registered_fixture_app, OriginalFixtureScope};
 use semio_plugin::{App, EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
 
@@ -159,12 +88,39 @@ pub async fn dispatch(app: &mut LowpolyApp, command: LowpolyCommand) -> Invocati
     result
 }
 
+/// 🛠️ Dispatches an editor gesture using its app-wide active tool.
+pub async fn dispatch_with_tool(app: &mut LowpolyApp, command: LowpolyCommand, tool: &str) -> InvocationResult {
+    let verb = command.command_id().to_string();
+    let mut meta = action_meta();
+    std::sync::Arc::make_mut(meta.view_state.as_mut().unwrap()).active_tool_id = Some(tool.into());
+    let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{verb} refused: {fault:?}"));
+    settle(app, &verb).await;
+    result
+}
+
+/// 📥️ Decodes a named app command without submitting a window action.
+pub fn decode_command(id: &str, args: &semio_framework_value::DslValue) -> LowpolyCommand {
+    semio_s_artifact_lowpoly_lowpoly_commands_dispatch::args_bridge::command_from_action(id, Some(args)).unwrap_or_else(|fault| panic!("{id} decode refused: {fault:?}"))
+}
+
+/// 🎯️ Dispatches a public command through the mounted app registry and settles its operation.
+pub async fn command(app: &mut LowpolyApp, id: &str, args: serde_json::Value) {
+    let args = semio_framework_value::DslValue::from(&args);
+    semio_plugin::artifact_app_laws::dispatch_fixture_app_command(&mut app.0, id, Some(args), &action_meta(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("{id} refused: {fault:?}"));
+    settle(app, id).await;
+}
+
 /// 🕹️ Dispatches one string action exactly as the React shell does (`handle_action` →
 /// `command_from_action` → retained job → settle). Framework-reserved verbs (`interactionSelect`,
 /// `undo`, `redo`) return an admission receipt; their tool job only lands through the reserved settle.
 pub async fn act(app: &mut LowpolyApp, action: &str, args: serde_json::Value) {
+    act_in_view(app, action, args, &action_meta()).await;
+}
+
+/// 🪟️ Routes a window action using the caller's current app tool and addressed view.
+pub async fn act_in_view(app: &mut LowpolyApp, action: &str, args: serde_json::Value, meta: &semio_plugin::ActionMeta) {
     let args = semio_framework_value::DslValue::from(&args);
-    let result = dispatch_fixture_action(&mut app.0, action, Some(args), &action_meta(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("{action} refused: {fault:?}"));
+    let result = dispatch_fixture_action(&mut app.0, action, Some(args), meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("{action} refused: {fault:?}"));
     if matches!(action, "interactionSelect" | "interactionHover" | "undo" | "redo") {
         semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, result, app.1.cx()).await.unwrap_or_else(|fault| panic!("{action} did not settle its reserved job: {fault:?}"));
     }
@@ -191,61 +147,18 @@ pub fn take_result_page(app: &mut LowpolyApp) -> Option<(semio_plugin::app::Type
     Some(taken)
 }
 
-/// 🔁️ `settle`, but a fault page is collected instead of asserted away.
-async fn settle_faults(app: &mut LowpolyApp, action: &str) -> Vec<String> {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
-    let mut faults = Vec::new();
-    while app.has_pending_typed_operations() {
-        assert!(std::time::Instant::now() < deadline, "{action} did not settle");
-        let _ = app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap_or_else(|fault| panic!("{action} maintenance: {fault:?}"));
-        app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action} publication: {fault:?}"));
-        while let Some((lane, bytes)) = take_result_page(app) {
-            if lane == semio_plugin::app::TypedOperationResultLane::Fault {
-                faults.push(String::from_utf8_lossy(&bytes).to_string());
-            }
-        }
-        while app.take_typed_operation_effect().is_some() {}
-        while app.take_typed_operation_event().is_some() {}
-        while app.take_typed_operation_ui_scope().is_some() {}
-        while app.take_typed_operation_completion().await.unwrap_or(None).is_some() {}
-        while let Some(reply) = app.take_local_interaction_query_reply() {
-            if let protocol::LocalInteractionQueryReply::Page { page } = reply {
-                let token = protocol::LocalInteractionQueryToken { request_id: page.request_id, query_generation: page.query_generation, identity: page.identity.clone(), ordinal: page.ordinal };
-                assert!(app.acknowledge_local_interaction_query(&token), "{action} rejected its local-interaction ACK");
-            }
-        }
-        std::thread::yield_now();
+/// 🔁️ Settles an operation and returns its refusal, if any.
+async fn settle_faults(app: &mut LowpolyApp, _action: &str) -> Vec<String> {
+    match semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await {
+        Ok(_) => Vec::new(),
+        Err(fault) => vec![format!("{fault:?}")],
     }
-    faults
 }
 
-/// 🔁️ The fixture's own settle loop, at the mounted policy's maintenance grant. Returns the
-/// number of result pages the operation published.
+/// 🔁️ Drives the shared mounted lifecycle and returns the number of published result pages.
 pub async fn settle(app: &mut LowpolyApp, action: &str) -> usize {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
-    let mut lanes = 0;
-    while app.has_pending_typed_operations() {
-        assert!(std::time::Instant::now() < deadline, "{action} did not settle");
-        let _ = app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap_or_else(|fault| panic!("{action} maintenance: {fault:?}"));
-        app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action} publication: {fault:?}"));
-        while let Some((lane, bytes)) = take_result_page(app) {
-            let fault = (lane == semio_plugin::app::TypedOperationResultLane::Fault).then(|| String::from_utf8_lossy(&bytes).to_string());
-            assert!(fault.is_none(), "{action} publication fault: {}", fault.unwrap_or_default());
-            lanes += 1;
-        }
-        while app.take_typed_operation_effect().is_some() {}
-        while app.take_typed_operation_event().is_some() {}
-        while app.take_typed_operation_ui_scope().is_some() {}
-        while app.take_typed_operation_completion().await.unwrap_or(None).is_some() {}
-        while let Some(reply) = app.take_local_interaction_query_reply() {
-            if let protocol::LocalInteractionQueryReply::Page { page } = reply {
-                let token = protocol::LocalInteractionQueryToken { request_id: page.request_id, query_generation: page.query_generation, identity: page.identity.clone(), ordinal: page.ordinal };
-                assert!(app.acknowledge_local_interaction_query(&token), "{action} rejected its local-interaction ACK");
-            }
-        }
-        std::thread::yield_now();
-    }
-    lanes
+    let receipt = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action} settlement: {fault:?}"));
+    receipt.lanes.len()
 }
 
 /// 🧾️ How many document mutations the session command log has recorded — the retained route

@@ -1,0 +1,5 @@
+# Owned command page recovery
+
+The ingress module declares private owned_page. Current source retains the existing cursor-bearing capture and page assembly methods, but ingress unit test lines 265–301 explicitly requires four additional paid owner-transfer APIs: CommandPageSet::source_page_capture_demand, capture_page_source_step, PagedCommand::source_page_seal_demand, and seal_page_source_step. These must preserve inputs on denied grants, move the original page backing without allocation, and report receipt and retirement accurately.
+
+Peer g1-m08 parent subsequently matched live byte for byte (SHA-256 bce612ae913fe34c155a633ebf23e285ef202dbecda3bc81100e347a33c8e358); earlier peer reads did not provide the missing module. Implemented the four methods against existing source_push_byte_len, push_validated, command shape checks, and RetainedAllocationEffect invocation/funds/performed authority. Source was exclusively claimed and created. Existing paid unit test is the oracle; focused compilation and execution remain pending in coordinator lane. No broad build launched.

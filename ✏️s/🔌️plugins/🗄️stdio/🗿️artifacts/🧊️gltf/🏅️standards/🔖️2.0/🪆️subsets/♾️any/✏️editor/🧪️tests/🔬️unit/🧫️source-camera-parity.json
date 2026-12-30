@@ -1,0 +1,36 @@
+[
+  {
+    "name": "perspective",
+    "camera": {
+      "type": "perspective",
+      "perspective": {
+        "yfov": 0.9,
+        "znear": 0.05
+      },
+      "name": "Lens",
+      "extras": null
+    },
+    "keys": [
+      "type",
+      "perspective",
+      "name",
+      "extras"
+    ]
+  },
+  {
+    "name": "orthographic",
+    "camera": {
+      "type": "orthographic",
+      "orthographic": {
+        "xmag": 1.75,
+        "ymag": 2.25,
+        "zfar": 50,
+        "znear": 0.25
+      }
+    },
+    "keys": [
+      "type",
+      "orthographic"
+    ]
+  }
+]

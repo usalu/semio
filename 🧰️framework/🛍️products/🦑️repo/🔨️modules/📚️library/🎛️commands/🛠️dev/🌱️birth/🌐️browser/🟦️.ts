@@ -3,7 +3,25 @@ import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules
 import { readBuildMode } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { browserDescribeArgumentsV1 } from "../../🌐️browser-describe/🟦️.ts";
 import toolsSchema from "../../🌐️browser-tools/🧬️schema/🔣️.json" with {type:"json"};
+import {managedBrowserToolsSelectionV1} from "../../🌐️browser-tools/📸️selection/🟦️.ts";
 import {nativeBrowserSiteSelectionV1} from "../../🌐️browser-site/🧭️selection/🟦️.ts";
+import schema from "./🧬️.json" with {type:"json"};
+
+/** 📦️ Selects the exact graph-independent release bundle request. */
+export function localBrowserBundleSelectionV1(argv:readonly string[]):Readonly<{version:1;variant:string;mode:"release"}>|undefined{
+ if(argv.length!==5||argv[0]!=="dev"||argv[1]!=="browser-build"||argv[4]!=="--local-bundle")return;
+ const selection={version:1 as const,variant:argv[2],mode:argv[3]};
+ return validateJsonSchemaSubset(schema.$defs.LocalBundleSelectionV1,selection).length?undefined:selection as Readonly<{version:1;variant:string;mode:"release"}>;
+}
+
+/** 📦️ Selects a prepared Energy site export and its component descriptor sources. */
+export function preparedEnergySiteSelectionV1(argv:readonly string[]):Readonly<{version:1;destination:string;descriptors:readonly string[];previous?:string}>|undefined {
+ if(argv[0]!=="dev"||argv[1]!=="energy-site-export"||!argv[2])return;
+ const descriptors:string[]=[];let previous:string|undefined;
+ for(let i=3;i<argv.length;i+=2){const flag=argv[i],value=argv[i+1];if(!value||value.startsWith("--"))return;if(flag==="--descriptor"&&previous===undefined)descriptors.push(value);else if(flag==="--previous"&&previous===undefined)previous=value;else return;}
+ const selection={version:1 as const,destination:argv[2],descriptors,...previous===undefined?{}:{previous}};
+ return validateJsonSchemaSubset(schema.$defs.PreparedEnergySiteSelectionV1,selection).length?undefined:Object.freeze(selection);
+}
 
 /** 🌐️ Selects the declared browser profile for an exact valid producer request. */
 export function rootDevBrowserModeV1(argv:readonly string[],environment:NodeJS.ProcessEnv):"prototype"|"release"|null{
@@ -11,10 +29,11 @@ export function rootDevBrowserModeV1(argv:readonly string[],environment:NodeJS.P
  const route=argv[1],variant=argv[2],hasVariant=typeof variant==="string"&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(variant);
  let mode:string|undefined;
  if(route==="browser-describe"){browserDescribeArgumentsV1(argv.slice(2));mode="release";}
- else if(route==="browser-tools"){if(validateJsonSchemaSubset(toolsSchema,argv.slice(2)).length)throw Error("Invalid browser tools selection");mode=environment.SEMIO_BUILD_MODE??"prototype";}
+ else if(route==="browser-tools"){const managed=managedBrowserToolsSelectionV1(["repo",...argv]);if(!managed&&validateJsonSchemaSubset(toolsSchema,argv.slice(2)).length)throw Error("Invalid browser tools selection");mode=managed?"release":environment.SEMIO_BUILD_MODE??"prototype";}
  else if(route==="browser-assets")mode=argv.length===3?argv[2]:undefined;
- else if(route==="browser-build")mode=argv.length===4&&hasVariant?argv[3]:undefined;
- else if(route==="browser-pack")mode=argv.length===5&&hasVariant&&argv[3]!==""&&argv[4]!==""?"release":undefined;
+ else if(route==="browser-build")mode=localBrowserBundleSelectionV1(argv)?.mode??(argv.length===4&&hasVariant?argv[3]:undefined);
+ else if(route==="energy-site-export")mode=preparedEnergySiteSelectionV1(argv)?"release":undefined;
+ else if(route==="browser-pack")mode=((argv.length===5&&hasVariant)||(argv.length===6&&variant==="bim"&&argv[5]==="--raw"))&&!!argv[3]&&!!argv[4]?"release":undefined;
  else if(route==="browser-site")mode=nativeBrowserSiteSelectionV1(["repo",...argv])?"release":undefined;
  else return null;
  if(mode!=="prototype"&&mode!=="release")throw Error("Invalid browser request profile");

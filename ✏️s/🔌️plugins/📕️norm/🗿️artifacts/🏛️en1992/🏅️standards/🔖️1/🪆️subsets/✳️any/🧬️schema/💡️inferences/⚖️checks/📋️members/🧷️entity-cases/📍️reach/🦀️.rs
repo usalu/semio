@@ -17,7 +17,7 @@ pub const REACH: &[(&str, Route)] = &[
     ("A-04", Route::Case),
     ("A-05", Route::Case),
     ("A-06", Route::Case),
-    ("A-07", Route::Check("en1992.annexC.ductility.")),
+    ("A-07", Route::Case),
     ("A-08", Route::Case),
     ("A-09", Route::Check("en1992.5.8.slender.")),
     ("A-10", Route::Check("en1992.5.8.slender.")),

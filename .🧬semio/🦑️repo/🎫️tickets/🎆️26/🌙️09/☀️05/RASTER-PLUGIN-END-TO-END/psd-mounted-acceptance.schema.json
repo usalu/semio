@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "width",
+    "height",
+    "base",
+    "group",
+    "layer",
+    "initialRgba",
+    "editedRgba",
+    "edit",
+    "refusal",
+    "cancel"
+  ],
+  "properties": {
+    "width": {
+      "const": 2
+    },
+    "height": {
+      "const": 1
+    },
+    "base": {
+      "type": "object",
+      "required": [
+        "name",
+        "rgba"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "rgba": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        }
+      }
+    },
+    "group": {
+      "type": "string"
+    },
+    "layer": {
+      "type": "object",
+      "required": [
+        "name",
+        "rgba",
+        "mask"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "rgba": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        },
+        "mask": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        }
+      }
+    },
+    "initialRgba": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "editedRgba": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "edit": {
+      "const": "hide-masked-layer"
+    },
+    "refusal": {
+      "const": "truncated-resource"
+    },
+    "cancel": {
+      "const": "cancel-import-before-publication"
+    }
+  }
+}

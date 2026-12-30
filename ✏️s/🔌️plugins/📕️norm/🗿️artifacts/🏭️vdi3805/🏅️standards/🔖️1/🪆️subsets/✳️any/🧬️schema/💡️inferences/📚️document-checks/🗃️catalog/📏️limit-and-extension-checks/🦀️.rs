@@ -30,19 +30,19 @@ pub(super) fn check_limits(
         .utilization(Quantity::new(QuantityKind::Dimensionless, actual), Quantity::new(QuantityKind::Dimensionless, limit_v.max(1.0)))
         .status(if ok { CheckStatus::Pass } else { CheckStatus::Fail });
         if !ok {
-            c = c.remedy(Remedy::at_least(
+            c = c.explanation(copy(format!("{en}: {actual} exceeds the limit {limit_v}."), format!("{de}: {actual} überschreitet die Grenze {limit_v}."))).remedy(Remedy::at_least(
                 SubjectRef::new("", leaf, copy(en, de)),
                 Quantity::new(QuantityKind::Dimensionless, limit_v),
                 Quantity::new(QuantityKind::Dimensionless, actual.max(1.0)),
-                copy(format!("Raise {leaf} so the catalogue fits the security envelope."), format!("{leaf} anheben, damit der Katalog in die Sicherheitsgrenzen passt.")),
+                copy(format!("Raise the limit to {}.", actual.max(1.0)), format!("Grenze auf {} anheben.", actual.max(1.0))),
             ));
         } else {
             c = c.explanation(copy(
-                format!("{leaf}: actual {actual} ≤ limit {limit_v}."),
-                format!("{leaf}: Ist {actual} ≤ Grenze {limit_v}."),
+                format!("{en}: {actual} of at most {limit_v}."),
+                format!("{de}: {actual} von höchstens {limit_v}."),
             ));
         }
-        out.push(c.build());
+        out.push(unsourced(c.build(), "these limits, which the document sets itself", "diese Grenzen, die das Dokument selbst festlegt"));
     }
 }
 
@@ -53,18 +53,18 @@ pub(super) fn check_extension_fields(document: &Vdi3805Snapshot, out: &mut Vec<C
             ("catalog.file.extensions.fields".into(), &document.catalog.file.extensions.fields),
             ("catalog.extensions.fields".into(), &document.catalog.extensions.fields),
         ];
-        for product in &document.catalog.products {
-            bags.push((format!("catalog.products[id={}].extensions.fields", product.id), &product.extensions.fields));
+        for (product, row) in document.catalog.products.iter().zip(document.catalog.product_paths()) {
+            bags.push((format!("{row}.extensions.fields"), &product.extensions.fields));
             for (ri, record) in product.records.iter().enumerate() {
-                bags.push((format!("catalog.products[id={}].records[{ri}].extensions.fields", product.id), &record.extensions.fields));
+                bags.push((format!("{row}.records[{ri}].extensions.fields"), &record.extensions.fields));
             }
         }
         for (base, fields) in bags {
             for (key, value) in fields.iter() {
                 let ok = !key.is_empty() && !value.is_empty();
-                let path = format!("{base}[{key}]");
+                let path = if semio_s_artifact_norm_vdi3805_model::addressable_id(key) && !key.contains('[') { format!("{base}.{key}") } else { base.clone() };
                 let mut ec = CheckResult::assess(
-                    format!("vdi3805.1.extensions.{}", path.replace('.', "-").replace('[', "-").replace(']', "")),
+                    format!("vdi3805.1.extensions.{}-{key}", base.replace(['.', '['], "-").replace(']', "")),
                     part_label(1),
                     clause("1", "4.1"),
                     subject_dataset(),
@@ -78,14 +78,9 @@ pub(super) fn check_extension_fields(document: &Vdi3805Snapshot, out: &mut Vec<C
                 } else {
                     ec = ec
                         .explanation(copy(format!("Extension `{key}` must have a non-empty value."), format!("Erweiterung `{key}` braucht einen nicht-leeren Wert.")))
-                        .remedy(Remedy::exactly(
-                            SubjectRef::new("", path, copy("Extension field", "Erweiterungsfeld")),
-                            Quantity::new(QuantityKind::Dimensionless, 0.0),
-                            Quantity::new(QuantityKind::Dimensionless, 1.0),
-                            copy("Fill the extension field with a non-empty value.", "Erweiterungsfeld mit nicht-leerem Wert füllen."),
-                        ));
+                        .remedy(Remedy::advisory(SubjectRef::new("", path, copy("Extension field", "Erweiterungsfeld")), copy("Enter the value of the extension field.", "Wert des Erweiterungsfelds eintragen.")));
                 }
-                out.push(ec.build());
+                out.push(unsourced(ec.build(), "a rule that an extension field has a value", "eine Regel, dass ein Erweiterungsfeld einen Wert hat"));
             }
         }
     }

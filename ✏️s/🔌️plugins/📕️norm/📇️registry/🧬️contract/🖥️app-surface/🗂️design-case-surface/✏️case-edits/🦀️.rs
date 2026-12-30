@@ -244,7 +244,7 @@ pub fn render_case_browser<C: CaseCatalogue>(rows: &[CaseRow], query: &str, loca
             windows,
             "norm-cases.catalogue",
             Some(norm_ui_label(format!("{add_header} ({})", listed.len()))?),
-            true,
+            false,
             &listed,
             |entry| {
                 let edit = insert_case_edit::<C>(rows, entry.id, rows.len()).map_err(|_| ui_error("norm.case-insert"))?;

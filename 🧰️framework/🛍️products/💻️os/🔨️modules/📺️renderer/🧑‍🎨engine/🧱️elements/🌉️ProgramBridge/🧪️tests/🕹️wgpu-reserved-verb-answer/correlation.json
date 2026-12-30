@@ -1,0 +1,36 @@
+{
+  "commandSequence": 41,
+  "admission": {
+    "replySequence": 41,
+    "output": {
+      "operationId": "12",
+      "generation": "3",
+      "admission": "started"
+    },
+    "uiScope": {
+      "kind": "none"
+    }
+  },
+  "settled": {
+    "replySequence": 0,
+    "output": {
+      "operationId": "99",
+      "generation": "7",
+      "interactionView": {
+        "selectedIds": [
+          "p"
+        ]
+      }
+    },
+    "uiScope": {
+      "kind": "none"
+    }
+  },
+  "expect": {
+    "operationId": "12",
+    "generation": "3",
+    "selectedIds": [
+      "p"
+    ]
+  }
+}

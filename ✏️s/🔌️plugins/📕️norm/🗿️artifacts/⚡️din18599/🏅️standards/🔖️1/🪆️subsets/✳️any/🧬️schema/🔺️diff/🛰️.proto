@@ -1,9 +1,15 @@
 syntax = "proto3";
 package semio.s.norm_energy.din18599.diff;
+import "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto";
 
 message Din18599ZonesPatch {
   optional string label_en = 1;
   optional string label_de = 2;
+  optional string usage_profile = 13;
+  optional Din18599ZonesPatchFanScheduleValue fan_schedule = 12;
+  optional Din18599ZonesPatchOccupancyProfileValue occupancy_profile = 15;
+  optional Din18599ZonesPatchFacadeDaylightValue facade_daylight = 16;
+  optional Din18599ZonesPatchLightingRoomIndexValue lighting_room_index = 17;
   optional double area_m2 = 3;
   optional double volume_m3 = 4;
   optional double theta_i_heat_c = 5;
@@ -13,14 +19,14 @@ message Din18599ZonesPatch {
   optional double lighting_power_w_m2 = 9;
   optional string thermal_mass_class = 10;
   optional double c_wirk_wh_m2k = 11;
-  Din18599ZonesPatchFanScheduleValue fan_schedule = 12;
-  Din18599ZonesPatchOccupancyProfileValue occupancy_profile = 15;
-  Din18599ZonesPatchFacadeDaylightValue facade_daylight = 16;
-  Din18599ZonesPatchLightingRoomIndexValue lighting_room_index = 17;
 }
 
-message Din18599ZonesPatchFacadeDaylightValue { bytes value = 1; }
-message Din18599ZonesPatchLightingRoomIndexValue { bytes value = 1; }
+message Din18599ZonesPatchFacadeDaylightValue {
+  optional snapshot.FacadeDaylightEvidence value = 1;
+}
+message Din18599ZonesPatchLightingRoomIndexValue {
+  optional snapshot.LightingRoomIndexEvidence value = 1;
+}
 
 message Din18599ZonesPatchFanScheduleValue {
   optional string value = 1;
@@ -37,6 +43,7 @@ message Din18599ZonesRemoved {
 
 message Din18599ZonesInserted {
   uint64 index = 1;
+  snapshot.ThermalZone row = 2;
 }
 
 message Din18599ZonesMoved {
@@ -60,6 +67,7 @@ message Din18599ZonesRows {
 message Din18599ElementsPatch {
   optional string label_en = 1;
   optional string label_de = 2;
+  optional string kind = 11;
   optional string zone_id = 3;
   optional double area_m2 = 4;
   optional double u_value_w_m2k = 5;
@@ -67,7 +75,8 @@ message Din18599ElementsPatch {
   optional double tilt_deg = 7;
   optional double g_value = 8;
   optional double fc = 9;
-  Din18599ElementsPatchTransparentAreaRatioValue transparent_area_ratio = 10;
+  optional Din18599ElementsPatchTransparentAreaRatioValue transparent_area_ratio = 10;
+  optional string adjacency = 12;
 }
 
 message Din18599ElementsPatchTransparentAreaRatioValue {
@@ -81,6 +90,7 @@ message Din18599ElementsRemoved {
 
 message Din18599ElementsInserted {
   uint64 index = 1;
+  snapshot.EnvelopeElement row = 2;
 }
 
 message Din18599ElementsMoved {
@@ -110,6 +120,7 @@ message Din18599HeatingPatch {
 }
 
 message Din18599DhwPatch {
+  optional uint32 dwelling_count = 5;
   optional double specific_demand_kwh_person_a = 1;
   optional double storage_loss_kwh_a = 2;
   optional double distribution_loss_kwh_a = 3;
@@ -123,6 +134,7 @@ message Din18599VentilationPatch {
 }
 
 message Din18599CoolingPatchPlantValue {
+  optional snapshot.CoolingPlant value = 1;
 }
 
 message Din18599CoolingPatch {
@@ -134,53 +146,50 @@ message Din18599LightingPatch {
 }
 
 message Din18599RenewablesPatchPvMonthlyValue {
-  bytes value = 1;
+  optional snapshot.PvMonthlyEvidence value = 1;
 }
 
 message Din18599RenewablesPatchWindProductionValue {
-  bytes value = 1;
+  optional snapshot.WindProductionEvidence value = 1;
 }
 message Din18599RenewablesPatchHeatLedCogenerationValue {
-  bytes value = 1;
+  optional snapshot.HeatLedCogenerationEvidence value = 1;
 }
 
 message Din18599RenewablesPatch {
-  Din18599RenewablesPatchPvMonthlyValue pv_monthly = 4;
-  Din18599RenewablesPatchWindProductionValue wind_production = 5;
-  Din18599RenewablesPatchHeatLedCogenerationValue heat_led_cogeneration = 6;
+  optional Din18599RenewablesPatchPvMonthlyValue pv_monthly = 4;
+  optional Din18599RenewablesPatchHeatLedCogenerationValue heat_led_cogeneration = 6;
+  optional Din18599RenewablesPatchWindProductionValue wind_production = 5;
   optional double pv_area_m2 = 1;
   optional double pv_efficiency = 2;
   optional double solar_thermal_kwh_a = 3;
 }
 
 message Din18599ClimatePatch {
+  optional bytes theta_e_c = 1;
+  optional bytes g_h_w_m2 = 2;
 }
 
-message ThermalBridgeEvidence {
-  string id = 1;
-  string source = 2;
-  double length_m = 3;
-  double actual_psi_w_mk = 4;
-  optional double reference_psi_w_mk = 5;
-}
-message AirTreatmentEvidence { string period = 1; string process = 2; double indicator_kwh_per_m3_h = 3; double airflow_m3_h = 4; string indicator_reference = 5; string airflow_reference = 6; string scope = 7; }
-message AirTreatmentEvidencePatch { optional AirTreatmentEvidence value = 1; }
-message ThermalBridgeCorrectionEvidence {
-  string category = 1;
-  bool coverage_confirmed = 2;
-  repeated ThermalBridgeEvidence bridges = 3;
-}
+message AirTreatmentEvidencePatch { optional snapshot.AirTreatmentEvidence value = 1; }
 message ThermalBridgeCorrectionPatch {
-  optional ThermalBridgeCorrectionEvidence value = 1;
+  optional snapshot.ThermalBridgeCorrectionEvidence value = 1;
 }
+
+message StatedZerosRows { repeated StatedZero stated = 1; repeated string withdrawn = 2; }
 
 message Din18599Diff {
-  optional ThermalBridgeCorrectionPatch thermal_bridge_correction = 20;
-  optional AirTreatmentEvidencePatch air_treatment_evidence = 21;
+  optional string building_category = 14;
+  optional string attachment = 15;
+  optional string use_class = 16;
+  optional string method = 17;
   optional double net_floor_area_m2 = 1;
   optional double heated_volume_m3 = 2;
   optional double geg_qp_factor = 3;
   optional double delta_u_wb_w_m2k = 4;
+  optional ThermalBridgeCorrectionPatch thermal_bridge_correction = 20;
+  optional AirTreatmentEvidencePatch air_treatment_evidence = 21;
+  optional string automation_class = 18;
+  optional string construction_state = 22;
   optional Din18599ZonesRows zones = 5;
   optional Din18599ElementsRows elements = 6;
   optional Din18599HeatingPatch heating = 7;
@@ -190,4 +199,5 @@ message Din18599Diff {
   optional Din18599LightingPatch lighting = 11;
   optional Din18599RenewablesPatch renewables = 12;
   optional Din18599ClimatePatch climate = 13;
+  optional StatedZerosRows stated_zeros = 23;
 }

@@ -1,0 +1,5 @@
+# Alternate worker readiness observation
+
+Read-only fleet observation at 2026-12-28 21:25 UTC. The current `repo fleet status --section hosts --json` lists only g1-m12 and g1-m17 as free; g1-m10 and g1-m11 are busy with no execution headroom. Mesh reach reports m12 and m17 reachable (`20261228T212501665Z-55459-7tbrja`). Reachability and free host status alone are not worker admission.
+
+`repo fleet why-not-ready g1-m12` reports setup readiness unverified, with a readiness loop record 9,509 minutes old. The same command for g1-m17 reports ready but degraded and withholding on its native setup, whose last recorded failure identifies a missing scene lanes records owner. The unfiltered readiness command could not read the fleet store. At this observation no free alternate was verified ready for the requested work, so no peer source or Hub lock comparison was made. The host status did not identify a current WFC receipt. No copies, builds, status mutations, or browser processes were initiated.

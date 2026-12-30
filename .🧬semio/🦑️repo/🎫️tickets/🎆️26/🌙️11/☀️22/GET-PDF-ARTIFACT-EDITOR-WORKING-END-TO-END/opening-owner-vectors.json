@@ -1,0 +1,65 @@
+[
+  {
+    "actor": "stdio-pdf#2",
+    "turns": [
+      [
+        "stdio-pdf#3",
+        7
+      ],
+      [
+        "stdio-pdf#2",
+        1
+      ]
+    ],
+    "expected": [
+      1
+    ]
+  },
+  {
+    "actor": "stdio-pdf#2",
+    "turns": [
+      [
+        "stdio-pdf#3",
+        8
+      ],
+      [
+        "stdio-pdf#2",
+        1
+      ]
+    ],
+    "expected": [
+      1
+    ]
+  },
+  {
+    "actor": "stdio-pdf#2",
+    "turns": [
+      [
+        "stdio-pdf#3",
+        8
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "actor": "stdio-pdf#2",
+    "turns": [],
+    "expected": []
+  },
+  {
+    "actor": "stdio-pdf#2",
+    "turns": [
+      [
+        "stdio-pdf#2",
+        2
+      ],
+      [
+        "stdio-pdf#3",
+        8
+      ]
+    ],
+    "expected": [
+      2
+    ]
+  }
+]

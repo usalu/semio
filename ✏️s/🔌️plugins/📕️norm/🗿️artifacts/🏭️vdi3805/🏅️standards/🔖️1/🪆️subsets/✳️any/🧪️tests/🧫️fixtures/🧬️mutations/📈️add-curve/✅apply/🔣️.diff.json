@@ -9,9 +9,9 @@
   "curves": {
     "added": [
       {
-        "key": "curve.dp",
+        "key": "curve-dp",
         "value": {
-          "id": "curve.dp",
+          "id": "curve-dp",
           "xUnit": {
             "symbol": "%",
             "kind": "dimensionless",

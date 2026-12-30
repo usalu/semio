@@ -1,0 +1,35 @@
+{
+  "actions": [
+    {
+      "id": "canvasEscape",
+      "keys": "escape"
+    },
+    {
+      "id": "canvasDraftBackspace",
+      "keys": "backspace"
+    },
+    {
+      "id": "canvasCommitDraft",
+      "keys": "enter"
+    }
+  ],
+  "back": "canvasDraftBackspace",
+  "cases": [
+    {
+      "name": "Back settles before Done",
+      "second": "done",
+      "expected": [
+        "canvasDraftBackspace",
+        "canvasCommitDraft"
+      ]
+    },
+    {
+      "name": "Cancel interrupts a pending Back",
+      "second": "cancel",
+      "expected": [
+        "canvasDraftBackspace",
+        "canvasEscape"
+      ]
+    }
+  ]
+}

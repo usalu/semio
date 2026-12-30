@@ -181,9 +181,9 @@ export function SyncAttachCard({ uiLocale, onPayloadTransferPaused, activeUri, c
         </div>
       </PopoverAnchor>
       {open ? (
-        <PopoverContent side="top" align="center" className="w-80 p-0">
+        <PopoverContent side="top" align="center" className="w-80 max-w-full p-0">
           <SharedBorderRow framed={false} orientation="vertical">
-            <SharedBorderRowCell className="flex-col items-stretch gap-1">
+            <SharedBorderRowCell className="min-w-0 flex-col items-stretch [overflow-wrap:anywhere]">
               <p id={`framework.sync.${cardKind}.title`} className="text-sm font-medium">{cardKind ? backboneTitles[cardKind] : null}</p>
               {activeUri ? <p className="break-all text-xs text-muted-foreground">{activeUri}</p> : null}
               {activeUri && statusLine ? (

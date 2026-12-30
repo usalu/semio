@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-value-receiving",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919421800,
+ "digest": "1b8f058cf8b99e24",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_framework_value_receiving",
+  "message": "this method takes 2 arguments but 1 argument was supplied",
+  "file": "🔨️modules/🌱️value/🫴️receiving/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 239
+ }
+}

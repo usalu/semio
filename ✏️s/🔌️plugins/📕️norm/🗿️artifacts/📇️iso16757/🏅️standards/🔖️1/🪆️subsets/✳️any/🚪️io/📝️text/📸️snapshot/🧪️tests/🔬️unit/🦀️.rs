@@ -13,6 +13,12 @@ async fn default_example_dsl_round_trips() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn the_script_limits_vector_starts_from_the_example_the_route_opens() {
+    let before = include_str!("../../../../../🧪️tests/🧫️fixtures/🧬️mutations/🚦️change-script-limits/✅apply/🔣️.before.json");
+    assert_eq!(decode_iso16757_snapshot_json(before).expect("the committed vector decodes"), parse_dsl(ISO16757_DEFAULT_EXAMPLE_TEXT).expect("the example decodes"));
+}
+
+#[semio_framework_async_macros::async_test]
 async fn catalogue_value_integer_variant_round_trips_through_the_dsl_field_bridge() {
     let value = CatalogueValue::Integer { value: 50 };
     let printed = <CatalogueValue as semio_framework_dsl_record::DslField>::to_value(&value);

@@ -1,0 +1,20 @@
+# Working variants at held-queue and staged-index overlaps
+
+The [overlap capture](queue-overlap-working-custody.py) inspected all 906 paths previously found in both the held queue and the preserved staged diff. It opened physical checkout paths relative to directory descriptors and made separate-inode APFS clones for all 904 regular files actually present. The clones total 130,937,147 bytes. The two other paths were observed absent. The capture verified the bytes read from the clones against the opened working files and checked source identities after capture. No working file, Git entry or queue row was changed. Run `20261227T094736624Z-72126-wbrgue`.
+
+| Observed working disposition | Paths | Preserved file bytes |
+| --- | ---: | ---: |
+| Different from both staged and queued state | 873 | 130,771,693 |
+| Matches the queued file and differs from the staged state | 33 | 165,454 |
+
+The first category consists of 871 regular files and two absent paths. It includes a path where both saved operations were deletes but a working file is now present. The second includes two paths the staged index deletes, even though the working files have the queued bytes. Matching the queued bytes therefore does not grant permission to remove the staged version. The staged comparison decoded and rehashed 794 distinct Git blobs, including staged versions at queued-delete paths. Breakdown run `20261227T094916758Z-76917-vi67aa`.
+
+The private same-volume vault is `~/.local/share/semio/replica-recovery/g1-m12-20261227-working-overlaps-0947`. Its working manifest names the queued and staged dispositions, the observed working version, and the private clone digest for each path. The [independent Bun readback](queue-overlap-custody-check.ts) checked all six neutral fixture classifications, all 906 captured rows, and the mode, byte length and SHA-256 of every one of the 904 clones. Run `20261227T094814632Z-73786-zf20k2`. The [scratch fixture](queue-overlap-working-cases.json) also exercised refusal of a symbolic ancestor and the descriptor copy preserving the originally opened inode after the source name was independently replaced. Run `20261227T094728322Z-71780-y7y208`.
+
+These are per-path observations taken during capture. They do not prove an immutable view of an active checkout or a fleet-approved resolution for any of the paths. The current fleet authority, verified complete source cut, native qualification and controlled receive-only apply remain separate gates.
+
+## Historical queued blob availability and live state at 09:50 UTC
+
+The bounded [overlap blob probe](queue-overlap-blob-probe.py) checked all 900 distinct historical queued puts intersecting the preserved staged diff by opening the exact published digest paths and checking length and SHA-256. The first pass verified 899 across 23 finished batches. One 6,604-byte object that could not be read stably on the first attempt was a regular file of the expected size on a targeted reread and passed the exact hash check. The aggregate verified all 900 and 155,178,680 bytes. Runs `20261227T094846898Z-75405-6j2l8k`, `20261227T095014101Z-79562-jtytnu` and `20261227T095057679Z-81799-y8lmfl`. The probe accessed the published blobs read-only. Availability over this observation interval does not certify the old queue as the live peer winner. Blocker `g1-m12-1349` was updated with the working, staged and historical queued results.
+
+The local Git index, rebaseline marker and published g1-m12 head still matched their pinned digests. Source verification remained unset and synchronization was still deliberately disabled. The scheduler listed 16 workers with g1-m12 absent and no qualified exact retained Rust worker. The native publication reader still saw the same four Darwin ARM64 records. The only promoted one was the previously rejected payload and the newest trial remained withdrawn. Disk capacity remained under hard pressure at 10,812,973,056 bytes free, with managed headroom of negative 311 MiB at the observation. Runs `20261227T095043911Z-81175-itk8oj` and `20261227T095043913Z-81174-1hpnpg`.

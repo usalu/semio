@@ -55,6 +55,12 @@ self.addEventListener("message", async (event) => {
     return;
   }
   if (kind === "dispose") {
+    const pending = activatingActors.get(msg.actorId);
+    if (pending && pending.activationGeneration === msg.activationGeneration) {
+      pending.cancelled = true;
+      if (!pending.adoption.adopted) coreModules.release(coreModuleHolder(msg.actorId, msg.activationGeneration));
+      return;
+    }
     const actor = actors.get(msg.actorId);
     if (!actor || actor.activationGeneration !== msg.activationGeneration || actor.disposeInProgress) return;
     actor.disposeRequested = true;
@@ -93,7 +99,7 @@ self.addEventListener("message", async (event) => {
   try {
     if (kind === "activate") {
       adoption = { accepted: false, adopted: false, open: true };
-      const entry = await loadActor(actorId, msg.activationGeneration, msg.moduleUrl, msg.component ?? null, msg.originalAdmission, msg.coreModules, msg.guestTrace === true, msg.memoryBytes, adoption);
+      const entry = await loadActor(actorId, msg.activationGeneration, msg.moduleUrl, msg.component ?? null, msg.originalAdmission, msg.coreModules, msg.guestTrace === true, msg.memoryBytes, adoption, msg.recovery === "deferred" ? "deferred" : "normal");
       entry.pendingAssets = msg.assets ?? [];
       reply(requestId, undefined);
       return;
@@ -204,8 +210,14 @@ self.addEventListener("message", async (event) => {
         actor.awaitedJobs?.delete(String(msg.job));
         reply(requestId, await actor.api.cancelJob(msg.job));
         break;
+      case "retireSegmentedDownload":
       case "takeSegmentedDownloadChunk": {
         if (!Number.isSafeInteger(msg.instanceId) || msg.instanceId < 0 || typeof msg.operationId !== "bigint" || msg.operationId <= 0n || msg.operationId > ((1n << 64n) - 1n)) throw new Error("segmented-download-authority-invalid");
+        if (msg.kind === "retireSegmentedDownload") {
+          await actor.api.retireSegmentedDownload(msg.instanceId, msg.operationId);
+          reply(requestId, undefined);
+          break;
+        }
         const chunk = await actor.api.takeSegmentedDownloadChunk(msg.instanceId, msg.operationId);
         // 📤️ One bound per refusal, never one "limit" for four different violations: a chunk of the wrong
         // TYPE is a wire-adaptation defect (the guest's \`option<list<u8>>\` reaching this worker as jco's

@@ -1,0 +1,11 @@
+[
+ {"visible":2048,"want":2048,"pending":false,"running":false,"blocked":false,"decision":"keep"},
+ {"visible":2048,"want":3072,"pending":false,"running":false,"blocked":false,"decision":"start"},
+ {"visible":2048,"want":3072,"pending":true,"running":false,"blocked":false,"decision":"pending"},
+ {"visible":2048,"want":3072,"pending":false,"running":true,"blocked":false,"decision":"running"},
+ {"visible":2048,"want":2048,"pending":true,"running":false,"blocked":false,"decision":"cancel"},
+ {"visible":2048,"want":2048,"pending":false,"running":true,"blocked":false,"decision":"cancel"},
+ {"visible":3072,"want":2048,"pending":false,"running":false,"blocked":false,"decision":"keep"},
+ {"visible":2048,"want":3072,"pending":false,"running":false,"blocked":true,"decision":"blocked"},
+ {"visible":2048,"want":8192,"pending":false,"running":false,"blocked":false,"decision":"invalid"}
+]

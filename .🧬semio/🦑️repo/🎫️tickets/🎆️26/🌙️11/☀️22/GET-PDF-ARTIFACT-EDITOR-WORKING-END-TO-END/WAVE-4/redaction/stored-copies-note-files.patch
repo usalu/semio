@@ -1,0 +1,28 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/💽️browser-documents/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/💽️browser-documents/🟦️.tsx
+index 1dde475..0bfdff5 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/💽️browser-documents/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/💽️browser-documents/🟦️.tsx
+@@ -20,6 +20,7 @@ import { presentPageTitleV1, openedDocumentNameV1 } from "../🏷️page-title/
+ import { commandStallWatch } from "../../🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts";
+ import { commandStallProgressTextV1, type CommandStallProgressV1 } from "../../🔌️PluginRuntime/⏱️command-stall/🟦️.ts";
+ import { programHistoryKeyV1 } from "../🪟️spawned-program/🟦️.ts";
++import { browserStoredCopiesV1, deleteStoredCopiesV1 } from "../🧽️stored-copies/🟦️.ts";
+ import type { ShellCoreAfterCanvasAndFooter } from "../🖼️canvas-footer/🟦️.tsx";
+ import type { PluginWasmHandle } from "../../🔌️PluginRuntime/🟦️.tsx";
+ 
+@@ -568,13 +569,13 @@ export function useBrowserDocumentsV1(core: ShellCoreAfterCanvasAndFooter): Brow
+     },
+     remove: (document) => {
+       const shell = live.current;
+-      void deleteBrowserDocumentV1(document, {
++      void deleteStoredCopiesV1(localStorage, document.documentId, browserStoredCopiesV1()).then(() => deleteBrowserDocumentV1(document, {
+         retire: async (documentId) => {
+           retryDocumentV1(localStorage, documentId);
+           return (await shell.recordLocalCatalogRef.current(retireLocalDocument(documentId))) !== null;
+         },
+         forget: (documentId) => void commitLocalFoldersConfigMutationV1(shell.scope.storage, detachLocalFolder(documentId)),
+-      }).catch((error) => {
++      })).catch((error) => {
+         console.warn("[os-shell] stored document deletion failed", error);
+         shell.showTransientNoticeRef.current(labels[shell.uiLocaleRef.current.startsWith("de") ? "de" : "en"].deleteFailed, "error", "browser-documents.delete-failed");
+       });

@@ -1,0 +1,10 @@
+{
+  "request": 42,
+  "operation": 8,
+  "generation": 3,
+  "revision": "0101010101010101010101010101010101010101010101010101010101010101",
+  "url": "semio-blob:abababababababababababababababababababababababababababababababab:17b",
+  "offset": 0,
+  "length": 17,
+  "fault": "os.current-byte-range-unavailable"
+}

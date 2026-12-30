@@ -1,0 +1,7 @@
+# Root disk capacity recovery audit
+
+Read-only probe 20261229T180549955Z-42322-34ah6h found 11,546,996,736 bytes available on the common filesystem. /Users/ueli/t/s26 is a source checkout, including Cargo.toml, source trees and node_modules; /Users/ueli/t/sourcing contains Cargo target profiles; /Users/ueli/t/s26-cargo contains a Cargo home and registry. Directory identity and age do not establish ownership or eligibility for deletion.
+
+Process argv probe 20261229T180605404Z-42964-t0b88e found no explicit reference to those three paths. This is not a proof of disuse: environment variables, open handles, future queued work and fleet use remain unexamined. Process sample 20261229T180559261Z-42713-qc6idu shows live fleet services and native work. No exact process is established as safe to stop.
+
+The supported collector is repo cache gc --dry-run --json. Its help states that it avoids held, recently used and pressure-pinned entries and reports owner-managed Cargo areas rather than collecting them. The real dry run 20261229T180536826Z-41705-zzudls completed exit 0: ledger plan 36,864 bytes and content-store plan 9,318,400 bytes; image reporting found no reclaimable slack. This is insufficient for the current watermark gap. A future fresh plan may differ and must recheck custody; these results do not authorize manual deletion. No files were removed and no processes stopped by this audit.

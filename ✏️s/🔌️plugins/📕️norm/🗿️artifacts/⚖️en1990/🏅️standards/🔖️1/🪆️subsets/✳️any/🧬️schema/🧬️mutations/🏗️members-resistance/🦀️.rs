@@ -13,6 +13,14 @@ extern crate semio_framework_value_derive as value_derive;
 pub mod change_member_rd_str;
 #[path = "../🏗️change-member-rd-geo/🦀️.rs"]
 pub mod change_member_rd_geo;
+#[path = "../🏗️change-member-rd-str-accidental/🦀️.rs"]
+pub mod change_member_rd_str_accidental;
+#[path = "../🏗️change-member-rd-geo-accidental/🦀️.rs"]
+pub mod change_member_rd_geo_accidental;
+#[path = "../🏗️change-member-rd-str-seismic/🦀️.rs"]
+pub mod change_member_rd_str_seismic;
+#[path = "../🏗️change-member-rd-geo-seismic/🦀️.rs"]
+pub mod change_member_rd_geo_seismic;
 #[path = "../🏗️change-member-rd-equ-stab/🦀️.rs"]
 pub mod change_member_rd_equ_stab;
 #[path = "../🏗️change-member-rd-equ-destab/🦀️.rs"]

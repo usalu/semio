@@ -1214,7 +1214,7 @@
           "profile": "eurocode-quantities-v1"
         },
         "mu_s": {
-          "value": 0.4,
+          "value": 1.28,
           "unit": "1",
           "profile": "eurocode-quantities-v1"
         },

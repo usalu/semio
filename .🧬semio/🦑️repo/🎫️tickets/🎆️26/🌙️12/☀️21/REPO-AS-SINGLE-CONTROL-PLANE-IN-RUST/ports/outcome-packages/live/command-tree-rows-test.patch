@@ -1,0 +1,20 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs
+@@ -613,5 +613,16 @@
+     ])
+ }
+ 
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn every_command_of_the_tree_has_its_declared_row() {
++        fn walk(command: &Command) -> usize { 1 + command.children.iter().map(walk).sum::<usize>() }
++        assert!(walk(&root(|_| Ok(()))) > ROOT_COMMANDS.len());
++    }
++}
++
+ //#endregion 🌳️CommandTree
+ //#endregion 🧭️RepoCli

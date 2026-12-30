@@ -1,0 +1,13 @@
+# Paid command page source restoration
+
+The live command-page behavior declared a missing `🎟️paid/🦀️.rs` module. Its existing paid-birth test required the three missing page-birth methods and checks denied work/capacity, allocation failure, actual backing allocation, exact page contents, zero-copy transfer and bounded retirement. Removing the declaration would leave that newer contract unimplemented.
+
+An authenticated fleet read found the authored 3,318-byte leaf on g1-m03 with SHA-256 `a6b6c109058eed227ca6b913c1f40cb7518f8bc463071a91e141b968ade8a26f`. Its enclosing behavior owner matched live byte-for-byte, SHA-256 `2de1c15b8b1f91f4fe901474f2bfd114c9e2d3b0169e0bca1bc740f37722406e`; the paid-birth test block also matched. Other checked peers reported the leaf missing. The live owner was checked again and the leaf was exclusively created only after confirming absence; the written bytes match the peer digest. No sealed or active release source was modified.
+
+The restoration resolves the specific missing module at the source level. Rust compilation and the paid-birth unit test remain pending the coordinated native lane; no claim is made about other transitive compile errors. A lightweight formatter request waited for scarce managed capacity and was cancelled before it ran.
+
+## Ingress cohort follow-up
+
+A complete literal `#[path]` scan of the ingress package found two further missing leaves: the single-command batch and paid page-driver modules. The previously missing `owned-page` leaf had appeared concurrently and was left in place. Authenticated g1-m03 returned both missing files; each enclosing live owner was byte-identical to the peer. Restored source SHA-256 values are `7a2051d3ba8911fcd91368094005e4369609a9df3a5078994188e597230ce33f` and `8afb20631ee069fa4dd79fbdbc732f11d2179e8701f21e1c133167b660355f31`. Both were created exclusively after an immediate parent-hash and absence check.
+
+The appeared 8,270-byte owned-page leaf implements the earlier source admissions and basic page-set methods but lacked the paid page capture and seal methods required by the existing live paid test. The peer’s 4,866-byte leaf contained those non-overlapping implementations. Its exact impl bodies were appended while retaining the whole existing owner. Static verification checked the exact peer suffix and one definition of each old and new method. The paid-birth and cancellation test bodies match the peer; the single-batch test differs in other assertions and remains untouched. A repeat ingress literal-path scan found zero missing modules. Native compilation and behavioral tests remain pending the coordinated lane.

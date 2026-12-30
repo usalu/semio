@@ -1,0 +1,6 @@
+    fn nearest(&self, at: [f64; 2]) -> Option<&TextLine> {
+        let (first, rest) = self.lines.split_first()?;
+        if rest.is_empty() { return Some(first); }
+        self.lines.iter().map(|line| (line, self.distance(line, at)))
+            .min_by(|(_, left), (_, right)| left.total_cmp(right)).map(|(line, _)| line)
+    }

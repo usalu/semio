@@ -1,0 +1,298 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️serve-receipt/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️serve-receipt/🟦️.ts
+@@ -1,4 +1,6 @@
++import {createHmac,randomBytes,timingSafeEqual} from "node:crypto";
+ import schema from "./🔣️.json" with {type:"json"};
++import joinedSchema from "./🔣️joined.json" with {type:"json"};
+ import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
+ 
+ export const OWNED_CAD_SERVE_NONCE_ENV_V1="SEMIO_OWNED_CAD_SERVE_NONCE_V1";
+@@ -14,3 +16,37 @@
+ export async function readOwnedCadServeReceiptV1(base:string,nonce:string){
+  if(!/^[a-f0-9]{32}$/u.test(nonce))throw Error("Invalid CAD serve challenge");const response=await fetch(new URL(path,base),{headers:{"x-semio-serve-challenge":nonce},signal:AbortSignal.timeout(3000),redirect:"error"});if(!response.ok)throw Error("CAD serve challenge refused");const answer:unknown=await response.json();if(validateJsonSchemaSubset(schema,answer).length)throw Error("CAD activation receipt refused");return answer as {sourceContentSha256:string;artifactSha256:string};
+ }
++
++export const OWNED_JOINED_SERVE_NONCE_ENV_V1="SEMIO_OWNED_JOINED_SERVE_NONCE_V1";
++const joinedPath="/__semio_owned_joined_serve_v1",joinedBytes=4096,hexadecimal=/^[a-f0-9]{32}$/u;
++export type OwnedJoinedServeReceiptV1=Readonly<{version:1;variant:string;renderer:"react";profile:"prototype"|"release";hubUrl:string}>;
++type JoinedServer=Readonly<{config:Readonly<{server:Readonly<{proxy?:Readonly<Record<string,unknown>>}>}>;middlewares:{use:(handler:(req:{url?:string;method?:string;headers:Record<string,string|string[]|undefined>},res:{statusCode:number;setHeader:(key:string,value:string)=>void;end:(body?:string)=>void},next:()=>void)=>void)=>void}}>;
++function joinedProof(nonce:string,challenge:string,receipt:Readonly<Record<string,unknown>>):string{
++ const ordered=Object.fromEntries(joinedSchema.required.filter(key=>key!=="proof").map(key=>[key,receipt[key]]));
++ return createHmac("sha256",nonce).update(challenge+"\n"+JSON.stringify(ordered)).digest("hex");
++}
++/** 🤝️ Lets the listener prove to the holder of the one-use nonce which selection it serves and which Hub it proxies, without ever receiving the nonce. */
++export function ownedJoinedServeReceiptPluginV1(nonce:string,variant:string,renderer:string,profile:string){
++ return {name:"semio-owned-joined-serve-receipt",configureServer(server:JoinedServer){
++  const proxy=server.config.server.proxy??{},hub=proxy["/_semio/hub"] as {target?:unknown}|undefined,receipt={version:1,variant,renderer,profile,hubUrl:hub?.target};
++  if(!hexadecimal.test(nonce)||"/_semio" in proxy||validateJsonSchemaSubset(joinedSchema,{...receipt,proof:"0".repeat(64)}).length)throw Error("Exact joined selection, Hub proxy and challenge required");
++  server.middlewares.use((req,res,next)=>{
++   if(req.url!==joinedPath)return next();
++   const challenge=req.headers["x-semio-serve-challenge"];
++   if(req.method!=="GET"||typeof challenge!=="string"||!hexadecimal.test(challenge)){res.statusCode=404;res.end();return;}
++   res.statusCode=200;res.setHeader("content-type","application/json");res.setHeader("cache-control","no-store");res.end(JSON.stringify({...receipt,proof:joinedProof(nonce,challenge,receipt)}));
++  });
++ }};
++}
++/** 🔎️ Challenges a listener and returns its joined selection only when its proof matches the nonce. */
++export async function readOwnedJoinedServeReceiptV1(base:string,nonce:string,signal?:AbortSignal):Promise<OwnedJoinedServeReceiptV1>{
++ if(!hexadecimal.test(nonce))throw Error("Invalid joined serve challenge");
++ const challenge=randomBytes(16).toString("hex"),limit=AbortSignal.timeout(3000);
++ const response=await fetch(new URL(joinedPath,base),{headers:{"x-semio-serve-challenge":challenge},signal:signal?AbortSignal.any([signal,limit]):limit,redirect:"error"});
++ if(!response.ok||!response.body)throw Error("Joined serve challenge refused");
++ const chunks:Uint8Array[]=[];let bytes=0;
++ for await(const chunk of response.body as unknown as AsyncIterable<Uint8Array>){bytes+=chunk.byteLength;if(bytes>joinedBytes)throw Error("Joined serve receipt refused");chunks.push(chunk);}
++ const answer=JSON.parse(Buffer.concat(chunks).toString("utf8")) as OwnedJoinedServeReceiptV1&{proof:string};
++ if(validateJsonSchemaSubset(joinedSchema,answer).length||!timingSafeEqual(Buffer.from(answer.proof),Buffer.from(joinedProof(nonce,challenge,answer))))throw Error("Joined serve receipt refused");
++ const {proof:_,...receipt}=answer;return Object.freeze(receipt);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️serve-receipt/🔣️joined.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️serve-receipt/🔣️joined.json
+@@ -1 +1 @@
+-{"$schema":"http://json-schema.org/draft-07/schema#","title":"Owned Joined React Serve Receipt","type":"object","additionalProperties":false,"required":["version","variant","renderer","profile","hubUrl","proof"],"properties":{"version":{"const":1},"variant":{"type":"string","pattern":"^[a-z0-9]+(?:-[a-z0-9]+)*$","maxLength":128},"renderer":{"const":"react"},"profile":{"enum":["prototype","release"]},"hubUrl":{"type":"string","minLength":1,"maxLength":2048},"proof":{"type":"string","pattern":"^[a-f0-9]{64}$","minLength":64,"maxLength":64}}}
++{"$schema":"http://json-schema.org/draft-07/schema#","title":"Owned Joined React Serve Receipt","description":"A listener's answer to a 32-hex challenge. proof is HMAC-SHA256 with the one-use nonce as key over the challenge, one line feed and the compact JSON of the other properties in the order of required.","type":"object","additionalProperties":false,"required":["version","variant","renderer","profile","hubUrl","proof"],"properties":{"version":{"const":1},"variant":{"type":"string","pattern":"^[a-z0-9]+(?:-[a-z0-9]+)*$","maxLength":128},"renderer":{"const":"react"},"profile":{"enum":["prototype","release"]},"hubUrl":{"type":"string","minLength":1,"maxLength":2048},"proof":{"type":"string","pattern":"^[a-f0-9]{64}$","minLength":64,"maxLength":64}}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️serve-receipt/🧪️tests/🔣️joined.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️serve-receipt/🧪️tests/🔣️joined.json
+@@ -1 +1 @@
+-{"nonce":"0123456789abcdef0123456789abcdef","receipt":{"version":1,"variant":"s","renderer":"react","profile":"prototype","hubUrl":"http://127.0.0.1:8123"},"invalid":[{"version":1,"variant":"s","renderer":"wgpu","profile":"prototype","hubUrl":"http://127.0.0.1:8123"},{"version":1,"variant":"s","renderer":"react","profile":"prototype","hubUrl":""}],"challenge":"fedcba9876543210fedcba9876543210","proof":"f6dfc30a33a0d48d33bf0f2487503b6f9485c496348105f90458b53760c5547c","resolvedCases":[{"variant":"\"s\"","renderer":"\"react\"","mode":"prototype","target":"http://127.0.0.1:8123","accepted":true},{"variant":"\"other-app\"","renderer":"\"react\"","mode":"release","target":"http://127.0.0.1:8123","accepted":true},{"variant":null,"renderer":"\"react\"","mode":"prototype","target":"http://127.0.0.1:8123","accepted":false},{"variant":"s","renderer":"\"react\"","mode":"prototype","target":"http://127.0.0.1:8123","accepted":false},{"variant":"\"s\"","renderer":"\"wgpu\"","mode":"prototype","target":"http://127.0.0.1:8123","accepted":false},{"variant":"\"s\"","renderer":"\"react\"","mode":"production","target":"http://127.0.0.1:8123","accepted":false},{"variant":"\"s\"","renderer":"\"react\"","mode":"prototype","target":null,"accepted":false},{"variant":"\"s\"","renderer":"\"react\"","mode":null,"target":"http://127.0.0.1:8123","accepted":false},{"variant":"\"s\"","renderer":"\"react\"","mode":"prototype","target":"http://127.0.0.1:8123","relay":true,"accepted":false}]}
++{"nonce":"0123456789abcdef0123456789abcdef","receipt":{"version":1,"variant":"s","renderer":"react","profile":"prototype","hubUrl":"http://127.0.0.1:8123"},"invalid":[{"version":1,"variant":"s","renderer":"wgpu","profile":"prototype","hubUrl":"http://127.0.0.1:8123"},{"version":1,"variant":"s","renderer":"react","profile":"prototype","hubUrl":""}],"challenge":"fedcba9876543210fedcba9876543210","proof":"840a1dbcb1adb519298a38794e324564abe3c0065ccf29e0c1c0149bdcb28419","resolvedCases":[{"variant":"\"s\"","renderer":"\"react\"","mode":"prototype","target":"http://127.0.0.1:8123","accepted":true},{"variant":"\"other-app\"","renderer":"\"react\"","mode":"release","target":"http://127.0.0.1:8123","accepted":true},{"variant":null,"renderer":"\"react\"","mode":"prototype","target":"http://127.0.0.1:8123","accepted":false},{"variant":"s","renderer":"\"react\"","mode":"prototype","target":"http://127.0.0.1:8123","accepted":false},{"variant":"\"s\"","renderer":"\"wgpu\"","mode":"prototype","target":"http://127.0.0.1:8123","accepted":false},{"variant":"\"s\"","renderer":"\"react\"","mode":"production","target":"http://127.0.0.1:8123","accepted":false},{"variant":"\"s\"","renderer":"\"react\"","mode":"prototype","target":null,"accepted":false},{"variant":"\"s\"","renderer":"\"react\"","mode":null,"target":"http://127.0.0.1:8123","accepted":false},{"variant":"\"s\"","renderer":"\"react\"","mode":"prototype","target":"http://127.0.0.1:8123","relay":true,"accepted":false}]}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🔌️ The static serve guards among the dev server's own Vite plugins: the descriptor route guard, the service worker scope and the local hub session endpoint. The backbone, blob, activation, source freshness, agent bridge and credential plugins live in the sibling folders, kept apart from `📜️script.ts`'s task router so `⚙️vite.config.ts` can mount them without pulling the repository library's discovery walk into Vite's config bundle. */
+ import { VITE_RUNTIME_CHANNELS_ENV_V1, readViteRuntimeChannelsV1 } from "@semio-tech/repo-lib/dev";
++import {OWNED_JOINED_SERVE_NONCE_ENV_V1,ownedJoinedServeReceiptPluginV1} from "./🧾️serve-receipt/🟦️.ts";
+ import { existsSync } from "node:fs";
+ import { join } from "node:path";
+ import {readDevLocalHubProxyV1,requestDevLocalHubProxyV1,devLocalHubSessionPolicyV1} from "../🚀️local-hub/🎫️session/📋️data/🟦️.ts";
+@@ -73,14 +74,22 @@
+   };
+ }
+ 
++/** 🤝️ Reads a joined serve's selection from what Vite really compiles in, never from the environment that asked for it. */
++function joinedServeReceiptOfConfigV1(nonce:string,config:{mode?:string;define?:Record<string,unknown>}|undefined){
++  const defined=(name:string):string=>{const raw=config?.define?.["import.meta.env."+name];const value:unknown=typeof raw==="string"?((): unknown=>{try{return JSON.parse(raw);}catch{return undefined;}})():undefined;if(typeof value!=="string")throw Error("Joined serve requires the compiled "+name);return value;};
++  return ownedJoinedServeReceiptPluginV1(nonce,defined("VITE_SEMIO_PLUGIN"),defined("VITE_SEMIO_RENDERER"),config?.mode??"");
++}
++
+ /** 🎫️ Serves the shell a FRESH development session from the local hub owner's broker on every request, for the
+  * profile this serve signs in as — so a shell whose 15-minute local session lapsed, or a second user's serve, claims one
+  * with no manual sign-in. Always `200` with a `LocalHubSessionAnswerV1`: the typed "not offered" when the serve joined a
+  * hub without a broker (the shell's own sign-in stays available).
+  * @see ../🚀️local-hub/🏃️execution/🟦️.ts */
+ export function semioLocalHubSessionVitePlugin() {
++  const joinedNonce=process.env[OWNED_JOINED_SERVE_NONCE_ENV_V1];
+   const wire=process.env[VITE_RUNTIME_CHANNELS_ENV_V1],channels=readViteRuntimeChannelsV1(wire?JSON.parse(wire):[]),channel=channels.find(row=>row.name===devLocalHubSessionPolicyV1().runtimeChannelName),proxy=channel?readDevLocalHubProxyV1({version:1,endpoint:channel.endpoint,secret:channel.secret}):undefined;
+-  return {name:"semio-local-hub-session",configureServer(server:{middlewares:{use:(handler:(req:{readonly url?:string;readonly method?:string},res:{statusCode:number;setHeader:(key:string,value:string)=>void;end:(body?:string)=>void},next:()=>void)=>void)=>void}}){
++  return {name:"semio-local-hub-session",configureServer(server:{config?:{mode?:string;define?:Record<string,unknown>;server:{proxy?:Record<string,unknown>}};middlewares:{use:(handler:(req:{readonly url?:string;readonly method?:string},res:{statusCode:number;setHeader:(key:string,value:string)=>void;end:(body?:string)=>void},next:()=>void)=>void)=>void}}){
++    if(joinedNonce!==undefined)joinedServeReceiptOfConfigV1(joinedNonce,server.config).configureServer(server as Parameters<ReturnType<typeof ownedJoinedServeReceiptPluginV1>["configureServer"]>[0]);
+     server.middlewares.use((req,res,next)=>{if(req.method!=="GET"||req.url?.split("?")[0]!==LOCAL_HUB_SESSION_ENDPOINT_V1)return next();const signal=AbortSignal.timeout(devLocalHubSessionPolicyV1().maximumRequestMilliseconds),work=proxy?requestDevLocalHubProxyV1(proxy,signal):Promise.resolve(null);void work.then(value=>{const session=value===null?null:parseLocalSessionV1(value);res.setHeader("cache-control","no-store");res.statusCode=200;res.setHeader("content-type","application/json");res.end(JSON.stringify(localHubSessionAnswerV1(session===null?null:{token:session.token,userId:session.userId})));}).catch(()=>{res.statusCode=503;res.end();});});
+   }};
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚀️local-hub/🏃️execution/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚀️local-hub/🏃️execution/🟦️.ts
+@@ -8,6 +8,10 @@
+ /** 🧭️ Neutral development role, status, catalog and serve models. Actual persistent session lifetime belongs to ../🎫️session/🟦️.ts; service activation belongs to its independently authored application owner. */
+ 
+ import { type ChildProcess } from "node:child_process";
++import {randomBytes} from "node:crypto";
++import {readOwnedJoinedServeReceiptV1} from "../../🔌️vite-plugins/🧾️serve-receipt/🟦️.ts";
++import {randomBytes} from "node:crypto";
++import {readOwnedJoinedServeReceiptV1} from "../../🔌️vite-plugins/🧾️serve-receipt/🟦️.ts";
+ import { closeSync, existsSync, linkSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+ import { createConnection } from "node:net";
+ import { dirname, join, resolve } from "node:path";
+@@ -449,7 +453,7 @@
+ 
+ /** 🧾️ What the serve owner asks its world to start (`DevServeSpawnRequestV1`, `🧑‍💻dev/🧬️schema/🔣️.json`): one shell serve on
+  * `port`, local-only unless `hubUrl` names the hub it joins, output in `logPath`. */
+-export type DevServeSpawnRequestV1 = Readonly<{ port: number; variant: string; renderer: DevServeRendererV1; profile: DevServeProfileV1; hubUrl: string | null; logPath: string; compositionConfigPath?: string; activated?: boolean; cadReceiptNonce?: string }>;
++export type DevServeSpawnRequestV1 = Readonly<{ port: number; variant: string; renderer: DevServeRendererV1; profile: DevServeProfileV1; hubUrl: string | null; logPath: string; compositionConfigPath?: string; activated?: boolean; cadReceiptNonce?: string; joinedReceiptNonce?: string }>;
+ 
+ /** 🧾️ The managed serve command a spawn request becomes, with `env` over the
+  * caller's environment — a `null` value removes the variable, so a local-only serve never inherits a hub. */
+@@ -463,7 +467,7 @@
+   if (request.renderer === "wgpu" && (!request.compositionConfigPath || request.compositionConfigPath.length > 4096)) throw new Error("dev serve: explicit bounded composition configuration required");
+   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$(?![\s\S])/u.test(request.variant)) throw new Error("dev serve: the shell serve requires a playground variant");
+   const link = request.hubUrl === null ? { S_LOCAL_ONLY: "1", S_HUB_URL: null } : { S_LOCAL_ONLY: null, S_HUB_URL: request.hubUrl };
+-  const env = { SEMIO_OWNED_CAD_SERVE_NONCE_V1: request.cadReceiptNonce ?? null, SEMIO_PLUGIN: request.variant, SEMIO_RENDERER: request.renderer, SEMIO_VITE_HMR: "0", S_OS_PORT: String(request.port), ...link };
++  const env = { SEMIO_OWNED_CAD_SERVE_NONCE_V1: request.cadReceiptNonce ?? null, SEMIO_OWNED_JOINED_SERVE_NONCE_V1: request.joinedReceiptNonce ?? null, SEMIO_PLUGIN: request.variant, SEMIO_RENDERER: request.renderer, SEMIO_VITE_HMR: "0", S_OS_PORT: String(request.port), ...link };
+   const args = ["run", `@semio-tech/framework-os-dev:dev-${request.variant}-${request.renderer}-${request.profile}`, ...(request.activated === true ? ["--exclude-dependencies"] : [])];
+   if (request.renderer === "wgpu") args.push("--", "--port", String(request.port), "--composition", request.compositionConfigPath!);
+   return { tool: "repo", args, env };
+@@ -497,6 +501,7 @@
+   onProgress?: (status: DevServeStatusV1, line: string) => void;
+   beforeSpawn?: () => Promise<void>;
+   cadReceiptNonce?: string;
++  strictJoined?: boolean;
+   bootBoundMs?: number;
+   intervalMs?: number;
+   logPath?: string;
+@@ -563,14 +568,18 @@
+  * local-only, or joined to `hubUrl` — reports its boot with progress, honours `signal` (a cancelled boot stops what
+  * it started), and hands back `stop()` for exactly what it started. The canonical hub port and a port held by something
+  * that is not a serve are refused, never shared. `locale` is the language of the progress lines only; a harness seats the
+- * shell's own language itself. */
++ * shell's own language itself.
++ * `strictJoined` refuses every occupied port, gives the spawned serve a one-use nonce and hands it out only once it proves that selection and hub. */
+ export async function ensureDevServe(options: DevServeOptionsV1): Promise<DevServerV1> {
+   const world = options.world ?? devServeWorldV1(options.repoRoot);
+   const locale = options.locale ?? devHubLocaleV1();
+   const url = `http://127.0.0.1:${options.port}/`;
+   const report = (status: DevServeStatusV1): void => options.onProgress?.(status, devServeStatusTextV1(status, locale));
+   options.signal?.throwIfAborted();
+-  const plan = devServePlanV1(options.port, await world.answers(url), await world.portInUse(options.port));
++  const hubUrl = options.hubUrl?.trim().replace(/\/+$/u, "") || null;
++  if (options.strictJoined && hubUrl === null) throw new Error("dev serve: a strictly joined serve requires the hub it joins");
++  const answersBeforeSpawn = async (): Promise<boolean> => !options.strictJoined && (await world.answers(url));
++  const plan = devServePlanV1(options.port, await answersBeforeSpawn(), await world.portInUse(options.port));
+   if (plan === "refuse-hub-port") throw new Error(`dev serve: port ${options.port} is the canonical hub's, never a serve's`);
+   if (plan === "refuse-occupied") throw new Error(`dev serve: port ${options.port} is held by a process that does not answer as a serve`);
+   if (plan === "reuse") {
+@@ -580,7 +589,7 @@
+   await options.beforeSpawn?.();
+   options.signal?.throwIfAborted();
+   if (options.beforeSpawn) {
+-    const preparedPlan = devServePlanV1(options.port, await world.answers(url), await world.portInUse(options.port));
++    const preparedPlan = devServePlanV1(options.port, await answersBeforeSpawn(), await world.portInUse(options.port));
+     if (preparedPlan === "reuse") {
+       report({ kind: "reusing", url });
+       return { url, reused: true, stop: async () => {} };
+@@ -589,7 +598,9 @@
+   }
+   options.signal?.throwIfAborted();
+   const logPath = options.logPath ?? join(options.repoRoot, ".🧬semio", "🌐hub", "dev-serves", `serve-${options.port}.log`);
+-  const child = world.spawnServe({ port: options.port, cadReceiptNonce: options.cadReceiptNonce, variant: options.variant ?? DEV_SERVE_DEFAULT_VARIANT_V1, compositionConfigPath: options.compositionConfigPath, ...(options.activated === undefined ? {} : { activated: options.activated }), renderer: options.renderer ?? "react", profile: options.profile ?? "prototype", hubUrl: options.hubUrl?.trim().replace(/\/+$/u, "") || null, logPath });
++  const selected = { variant: options.variant ?? DEV_SERVE_DEFAULT_VARIANT_V1, renderer: options.renderer ?? "react", profile: options.profile ?? "prototype" };
++  const joinedReceiptNonce = options.strictJoined ? randomBytes(16).toString("hex") : undefined;
++  const child = world.spawnServe({ port: options.port, cadReceiptNonce: options.cadReceiptNonce, ...(joinedReceiptNonce === undefined ? {} : { joinedReceiptNonce }), variant: selected.variant, compositionConfigPath: options.compositionConfigPath, ...(options.activated === undefined ? {} : { activated: options.activated }), renderer: selected.renderer, profile: selected.profile, hubUrl, logPath });
+   report({ kind: "spawning", url, pid: child.pid, logPath });
+   let stopped: Promise<void> | null = null;
+   const stop = (): Promise<void> =>
+@@ -607,6 +618,10 @@
+     for (;;) {
+       options.signal?.throwIfAborted();
+       if (await world.answers(url)) {
++        if (joinedReceiptNonce !== undefined) {
++          const proven = await readOwnedJoinedServeReceiptV1(url, joinedReceiptNonce, options.signal);
++          if (proven.variant !== selected.variant || proven.renderer !== selected.renderer || proven.profile !== selected.profile || proven.hubUrl !== hubUrl) throw new Error(`dev serve: the serve for ${url} joined another hub or selection`);
++        }
+         report({ kind: "ready", url, waitedMs: world.now() - started });
+         return { url, reused: false, stop };
+       }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧬️schema/🔣️.json
+@@ -574,6 +574,8 @@
+           "type": "string",
+           "minLength": 1
+         },
++        "cadReceiptNonce": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
++        "joinedReceiptNonce": { "description": "One-use nonce of a strictly joined serve.", "type": "string", "pattern": "^[a-f0-9]{32}$" },
+         "activated": {
+       "description": "True when the caller already ran the activation of this variant, renderer and profile, so the serve starts as its own root run without its prerequisites.",
+       "type": "boolean"
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧫️fixtures/🚀️local-hub.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧫️fixtures/🚀️local-hub.json
+@@ -901,6 +901,8 @@
+             "@semio-tech/framework-os-dev:dev-s-react-prototype"
+           ],
+           "env": {
++            "SEMIO_OWNED_CAD_SERVE_NONCE_V1": null,
++            "SEMIO_OWNED_JOINED_SERVE_NONCE_V1": null,
+             "SEMIO_PLUGIN": "s",
+             "SEMIO_RENDERER": "react",
+             "SEMIO_VITE_HMR": "0",
+@@ -926,6 +928,8 @@
+             "@semio-tech/framework-os-dev:dev-s-react-release"
+           ],
+           "env": {
++            "SEMIO_OWNED_CAD_SERVE_NONCE_V1": null,
++            "SEMIO_OWNED_JOINED_SERVE_NONCE_V1": null,
+             "SEMIO_PLUGIN": "s",
+             "SEMIO_RENDERER": "react",
+             "SEMIO_VITE_HMR": "0",
+@@ -957,6 +961,8 @@
+             "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
+           ],
+           "env": {
++            "SEMIO_OWNED_CAD_SERVE_NONCE_V1": null,
++            "SEMIO_OWNED_JOINED_SERVE_NONCE_V1": null,
+             "SEMIO_PLUGIN": "note",
+             "SEMIO_RENDERER": "wgpu",
+             "SEMIO_VITE_HMR": "0",
+@@ -988,6 +994,8 @@
+             "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
+           ],
+           "env": {
++            "SEMIO_OWNED_CAD_SERVE_NONCE_V1": null,
++            "SEMIO_OWNED_JOINED_SERVE_NONCE_V1": null,
+             "SEMIO_PLUGIN": "s",
+             "SEMIO_RENDERER": "wgpu",
+             "SEMIO_VITE_HMR": "0",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🟦️.ts
+@@ -11,6 +11,9 @@
+ import {withRetainedBrowserCompletionsV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts";
+ import {withRetainedComponentDemandV1} from "../🧩️demand/🏭️producer/🟦️.ts";
+ import {withRetainedBrowserHostLaunchV1} from "./🏁️host/🟦️.ts";
++import {checkRetainedRendererJoinV1,retainedRendererJoinEnvironmentV1,type RetainedRendererJoinV1} from "./🔗️joined/🟦️.ts";
++import {withRetainedRendererChannelV1} from "./🔒️session/🟦️.ts";
++import {streamOwnedCommandChannelV1} from "../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts";
+ import {rootDevPlaygroundRequestV1} from "../../🌱️birth/📨️playground-request/🟦️.ts";
+ import type {PlaygroundServeRequestV1} from "../../🌱️birth/📨️playground-request/🟦️.ts";
+ import {retainedPlaygroundCatalogRootV1} from "../🟦️.ts";
+@@ -37,11 +40,16 @@
+  if(!ready||terminal.status!==0||terminal.signal!==null)throw Error("Retained browser ended before readiness or failed");
+ }
+ 
+-/** 🚀️ Holds exact retained browser inputs for a cold private receiver through authenticated readiness. */
+-export async function runRetainedBrowserColdV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],digest:string,ready:(identity:Readonly<{pid:number;sourceDigest:string;owner:string;port:number}>)=>Promise<void>):Promise<void>{
++type RetainedBrowserIdentityV1=Readonly<{pid:number;sourceDigest:string;owner:string;port:number}>;
++type OverlayChildV1=Parameters<typeof withOwnedPlaygroundOverlayChildV1>;
++type RetainedBrowserCustodyV1=Readonly<{request:PlaygroundServeRequestV1;cut:OverlayChildV1[1];overlay:OverlayChildV1[2];control:OverlayChildV1[3];demand:NonNullable<OverlayChildV1[5]>;successor:Readonly<{owner:string;port:number;host:NonNullable<OverlayChildV1[4]["successor"]>["host"];recheck:()=>Promise<void>}>}>;
++
++/** 🧺️ Holds the exact retained cut, overlay, boot completions, host and demand of one prototype browser while its child runs. */
++async function holdRetainedBrowserV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],digest:string,environment:Readonly<Record<string,string>>,child:(custody:RetainedBrowserCustodyV1)=>Promise<void>):Promise<void>{
+  const request=rootDevPlaygroundRequestV1(argv);
+- if(!request?.sourceCut||!request.serveExisting||request.sourceCutDigest!==digest||request.renderer!=="react"||request.profile!=="prototype"||typeof ready!=="function")throw Error("Exact retained prototype browser request required");
+- const session=currentAgentSessionV1().id,owner="s:"+createHash("sha256").update(session).update(randomBytes(32)).digest("hex"),port=await allocateServeInstancePortV1(),previousCatalog=process.env.SEMIO_PLUGIN_CATALOG;
++ if(!request?.sourceCut||!request.serveExisting||request.sourceCutDigest!==digest||request.renderer!=="react"||request.profile!=="prototype")throw Error("Exact retained prototype browser request required");
++ const session=currentAgentSessionV1().id,owner="s:"+createHash("sha256").update(session).update(randomBytes(32)).digest("hex"),port=await allocateServeInstancePortV1(),previous=Object.fromEntries(["SEMIO_PLUGIN_CATALOG",...Object.keys(environment)].map(name=>[name,process.env[name]]));
++ Object.assign(process.env,environment);
+  try{await withRetainedSourceCutPreparationOverlayV1(workspace,invocation,argv,digest,async(cut,overlay,control)=>{
+  const catalog=await retainedPlaygroundCatalogRootV1(cut.sourceRoot),local=relative(cut.sourceRoot,catalog);if(!local||isAbsolute(local)||local===".."||local.startsWith(".."+sep))throw Error("Exact retained catalog required");
+  process.env.SEMIO_PLUGIN_CATALOG=catalog;
+@@ -51,9 +59,31 @@
+  await withRetainedBrowserSourceV1(workspace,invocation,control,cut,overlay,[...full],source=>withRetainedBrowserCompletionsV1(workspace,invocation,control,source,rows,(_group,recheckGroup)=>withRetainedBrowserHostLaunchV1(workspace,argv,invocation,control,source,rows,process.env,host=>withRetainedComponentDemandV1(invocation,source,control,lazy,process.env,async channel=>{
+   const recheck=async()=>{await recheckRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control);await recheckGroup();};
+   process.env.SEMIO_PLUGIN_CATALOG=join(overlay.root,local);
+-  let acknowledged=false;
+-  try{const result=await withOwnedPlaygroundOverlayChildV1(invocation,cut,overlay,control,{sinks:{stdout:process.stdout,stderr:process.stderr},successor:{owner,port,host,recheck,acknowledged:async identity=>{await ready(identity);acknowledged=true;}}},{kind:"retained",proof:source,channel});requireRetainedBrowserTerminalV1(acknowledged,result.value,control.signal);return result;}finally{process.env.SEMIO_PLUGIN_CATALOG=catalog;}
++  try{await child({request,cut,overlay,control,demand:{kind:"retained",proof:source,channel},successor:{owner,port,host,recheck}});}finally{process.env.SEMIO_PLUGIN_CATALOG=catalog;}
+  }))));
+- });}finally{if(previousCatalog===undefined)delete process.env.SEMIO_PLUGIN_CATALOG;else process.env.SEMIO_PLUGIN_CATALOG=previousCatalog;}
++ });}finally{for(const [name,value] of Object.entries(previous))if(value===undefined)delete process.env[name];else process.env[name]=value;}
+ }
+ 
++/** 🚀️ Holds exact retained browser inputs for a cold private receiver through authenticated readiness. */
++export async function runRetainedBrowserColdV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],digest:string,ready:(identity:RetainedBrowserIdentityV1)=>Promise<void>):Promise<void>{
++ if(typeof ready!=="function")throw Error("Exact retained prototype browser request required");
++ await holdRetainedBrowserV1(workspace,invocation,argv,digest,{},async({cut,overlay,control,demand,successor})=>{
++  let acknowledged=false;
++  const result=await withOwnedPlaygroundOverlayChildV1(invocation,cut,overlay,control,{sinks:{stdout:process.stdout,stderr:process.stderr},successor:{...successor,acknowledged:async identity=>{await ready(identity);acknowledged=true;}}},demand);
++  requireRetainedBrowserTerminalV1(acknowledged,result.value,control.signal);
++ });
++}
++
++/** 🤝️ Lends the caller a retained browser that proved it joined the given Hub, and joins that child on every exit. */
++export async function withRetainedJoinedBrowserSessionV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],digest:string,join:RetainedRendererJoinV1,body:(identity:RetainedBrowserIdentityV1,signal:AbortSignal)=>Promise<void>):Promise<void>{
++ if(typeof body!=="function")throw Error("Renderer callback required");
++ await holdRetainedBrowserV1(workspace,invocation,argv,digest,retainedRendererJoinEnvironmentV1(join),async({request,cut,overlay,control,demand,successor})=>{
++  let ready:RetainedBrowserIdentityV1|undefined;
++  await withOwnedPlaygroundOverlayChildV1(invocation,cut,overlay,control,{successor:{...successor,acknowledged:async identity=>{ready=identity;}},body:async channel=>{
++   const identity=ready;if(!identity)throw Error("Authenticated retained browser readiness required");
++   await streamOwnedCommandChannelV1(channel,{stdout:process.stderr,stderr:process.stderr});
++   await checkRetainedRendererJoinV1(identity.port,request.variant,join,control.signal);
++   await withRetainedRendererChannelV1(channel,control,signal=>body(identity,signal));
++  }},demand);
++ });
++}

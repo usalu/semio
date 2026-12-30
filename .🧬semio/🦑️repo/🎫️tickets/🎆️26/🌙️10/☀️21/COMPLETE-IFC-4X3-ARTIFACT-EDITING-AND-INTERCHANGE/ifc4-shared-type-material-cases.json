@@ -1,0 +1,27 @@
+[
+  {
+    "id": "private",
+    "read": true,
+    "write": true
+  },
+  {
+    "id": "shared",
+    "read": true,
+    "write": false
+  },
+  {
+    "id": "ambiguous-type",
+    "read": false,
+    "write": false
+  },
+  {
+    "id": "ambiguous-occurrence",
+    "read": false,
+    "write": false
+  },
+  {
+    "id": "direct-override",
+    "read": false,
+    "write": false
+  }
+]

@@ -1,0 +1,78 @@
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -51,7 +51,7 @@
+   { code: "mutation.target-mismatch", en: "The change does not fit the target's current state.", de: "Die Änderung passt nicht zum aktuellen Zustand des Ziels." },
+   { code: "mutation.target-referenced", en: "The item is still used by other items — change or remove those first.", de: "Das Element wird noch von anderen Elementen verwendet — diese zuerst ändern oder entfernen." },
+   { code: "mutation.invariant", en: "Nothing was changed: this edit would make the document invalid.", de: "Nichts wurde geändert: Diese Bearbeitung würde das Dokument ungültig machen." },
+-  { code: "mutation.too-large", en: "This change is too large to record at once — split it into smaller steps.", de: "Diese Änderung ist zu groß, um sie auf einmal aufzuzeichnen — in kleinere Schritte aufteilen." },
++  { code: "mutation.too-large", en: "Too much was changed at once, so nothing was changed. It works in smaller parts.", de: "Zu viel wurde auf einmal geändert, daher wurde nichts geändert. In kleineren Teilen funktioniert es." },
+   { code: "sync.edit-too-large", en: "This change is too large to sync and was not applied.", de: "Diese Änderung ist zu gross für die Synchronisierung und wurde nicht übernommen." },
+   { code: "mutation.no-op", en: "Nothing changed: the document already looks like this.", de: "Nichts geändert: Das Dokument sieht bereits so aus." },
+   { code: "mutation.partial", en: "Some of the named items are not in this document and were skipped.", de: "Einige der genannten Elemente fehlen in diesem Dokument und wurden übersprungen." },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts
+@@ -1,4 +1,5 @@
+ /** 📡️ The operation completion, diagnostic and progress subscriptions of the host effects hook.
+  *
+  * 🧱️ Child hook module of {@link ../🟦️.ts | useApplyHostEffects}: runs the original `useEffect` statements in order. */
++import { refusedCompletionNoticeV1 } from "../../🎯️input-ledger/🟦️.ts";
+ import { settleShellOperationCauseV1, shellOperationCauseV1 } from "../../🚧️agent-replacement-guard/🟦️";
+@@ -50,6 +51,12 @@
+   readonly contributorRosterKey: string;
+   readonly applyHostEffects: (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>) => Promise<void>;
+ }) {
++  /** 🧯️ The one place every finished operation passes: a fault is never only a console line. */
++  const sayRefused = (completion: Parameters<typeof refusedCompletionNoticeV1>[0]): void => {
++    const text = refusedCompletionNoticeV1(completion, document.documentElement.lang);
++    if (text !== null) showTransientNoticeRef.current(text, "error", completion!.fault!.fault.code);
++  };
++
+   useEffect(() => {
+     if (!session) return;
+     const plugin = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === session.pluginId)?.handle;
+@@ -58,6 +65,7 @@
+     try {
+       return plugin.subscribeOperationCompletions(target.instanceId, (completion) => {
+         settleOperation(plugin, completion);
++        sayRefused(completion);
+         applyHistoryPatch(completion.historyPatch, false, { pluginId: target.pluginId, instanceId: target.instanceId });
+         const refresh = typedOperationCompletionRefreshV1(completion);
+         const owner = captureProgramEffectOwner(target);
+@@ -84,6 +92,7 @@
+       try {
+         const dispose = entry.handle.subscribeOperationCompletions(spawned.instanceId, (completion) => {
+           settleOperation(entry.handle, completion);
++          sayRefused(completion);
+           applyHistoryPatch(completion.historyPatch, false, { pluginId: spawned.pluginId, instanceId: spawned.instanceId });
+           const refresh = typedOperationCompletionRefreshV1(completion);
+           const target = liveTarget();
+@@ -115,6 +124,7 @@
+         const owner = captureProgramEffectOwner(receiver);
+         if (!isCurrentEffectOwner(owner)) return;
+         settleOperation(entry.handle, completion);
++        sayRefused(completion);
+         applyHistoryPatch(completion.historyPatch, false, { pluginId: lease.pluginId, instanceId });
+         const refresh = typedOperationCompletionRefreshV1(completion);
+         if (refresh !== null) void applyHostEffects(completion.requestedEffects, receiver, refresh, attributedEffectOwnerV1(owner, receiver, completion.operation)).catch(logUnlessRetiredV1("contributor typed-operation completion effects failed"));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts
+@@ -1,4 +1,5 @@
+ import type { ResolvedPluginViewState } from "@semio-tech/framework";
++import { frameworkFaultNotice, historyNotice } from "@semio-tech/framework";
+ // #region 🧲️Header
+ // 🎨️ framework/products/os/modules/renderer/engine/elements/ShellHost/input-ledger/component.ts
+ /** 🎯️ The Input Causality Ledger — every host input (a pointer gesture, a utility or tool toggle,
+@@ -680,3 +681,13 @@
+   return localizedLabelTextV1(INPUT_IDENTITY_SETTLE_LABEL_V1, locale);
+ }
+ //#endregion 🔐️IdentitySettle
++
++/** 🧯️ What a person is told when an operation ends in a fault, whoever started it; `null` for one that did not. */
++export function refusedCompletionNoticeV1(completion: { readonly fault?: { readonly fault: { readonly code: string } } } | null, locale: string): string | null {
++  const code = completion?.fault?.fault.code;
++  if (code === undefined) return null;
++  const language = locale.toLowerCase().startsWith("de") ? "de" : "en";
++  const known = (historyNotice(code) ?? frameworkFaultNotice(code))?.[language];
++  if (known !== undefined && !known.includes("{")) return known;
++  return language === "de" ? `Die letzte Änderung wurde nicht durchgeführt (${code}).` : `The last change was not made (${code}).`;
++}

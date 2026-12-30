@@ -1,0 +1,69 @@
+{
+  "cases": {
+    "homogeneous-entered": {
+      "document": "slope-extruded-pass",
+      "slope": "slope-S1"
+    },
+    "homogeneous-failing-entered": {
+      "document": "slope-extruded-fail",
+      "slope": "slope-S1"
+    },
+    "layered-entered": {
+      "document": "slope-extruded-layered",
+      "slope": "slope-S1"
+    },
+    "favourable-entered": {
+      "document": "slope-entered-circle-favourable",
+      "slope": "slope-S1"
+    },
+    "favourable-searched": {
+      "document": "slope-entered-circle-favourable",
+      "slope": "slope-S1",
+      "circle": [
+        17.309107742564123,
+        6.0,
+        6.0
+      ]
+    },
+    "showcase-entered": {
+      "document": "ground-showcase-pass",
+      "slope": "slope-S2"
+    },
+    "showcase-searched-plane": {
+      "document": "ground-showcase-pass",
+      "slope": "slope-S2",
+      "circle": [
+        20.924486663045453,
+        14.4,
+        14.4
+      ]
+    },
+    "showcase-searched-body": {
+      "document": "ground-showcase-pass",
+      "slope": "slope-S2",
+      "circle": [
+        20.924486663045453,
+        25.6,
+        28.0
+      ]
+    },
+    "plane-fails-searched-plane": {
+      "document": "slope-plane-fails-body-holds",
+      "slope": "slope-S2",
+      "circle": [
+        14.762187659370932,
+        11.2,
+        11.2
+      ]
+    },
+    "plane-fails-searched-body": {
+      "document": "slope-plane-fails-body-holds",
+      "slope": "slope-S2",
+      "circle": [
+        14.762187659370932,
+        14.4,
+        15.6
+      ]
+    }
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "baseline": {
+    "version": 1,
+    "ok": true,
+    "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "modules": 1,
+    "schemas": 1,
+    "texts": 1,
+    "error": null,
+    "nativeReadinessPolicy": {
+      "version": 1,
+      "policies": {
+        "roster": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "workerObservation": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "workerFleet": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "workerSummary": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "native evidence",
+      "operations": [],
+      "schema": true,
+      "qualified": true
+    },
+    {
+      "name": "script without native evidence",
+      "operations": [
+        [
+          "remove",
+          [
+            "nativeReadinessPolicy"
+          ]
+        ]
+      ],
+      "schema": true,
+      "qualified": false
+    },
+    {
+      "name": "legacy integer native flag",
+      "operations": [
+        [
+          "set",
+          [
+            "nativeReadinessPolicy"
+          ],
+          1
+        ]
+      ],
+      "schema": false,
+      "qualified": false
+    },
+    {
+      "name": "missing summary owner",
+      "operations": [
+        [
+          "remove",
+          [
+            "nativeReadinessPolicy",
+            "policies",
+            "workerSummary"
+          ]
+        ]
+      ],
+      "schema": false,
+      "qualified": false
+    },
+    {
+      "name": "unknown fifth owner",
+      "operations": [
+        [
+          "set",
+          [
+            "nativeReadinessPolicy",
+            "policies",
+            "extra"
+          ],
+          "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        ]
+      ],
+      "schema": false,
+      "qualified": false
+    },
+    {
+      "name": "uppercase digest",
+      "operations": [
+        [
+          "set",
+          [
+            "nativeReadinessPolicy",
+            "policies",
+            "roster"
+          ],
+          "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+        ]
+      ],
+      "schema": false,
+      "qualified": false
+    },
+    {
+      "name": "valid shape wrong digest",
+      "operations": [
+        [
+          "set",
+          [
+            "nativeReadinessPolicy",
+            "policies",
+            "workerFleet"
+          ],
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        ]
+      ],
+      "schema": true,
+      "qualified": false
+    },
+    {
+      "name": "valid shape wrong native source",
+      "operations": [
+        [
+          "set",
+          [
+            "digest"
+          ],
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        ]
+      ],
+      "schema": true,
+      "qualified": false
+    },
+    {
+      "name": "native evidence without source",
+      "operations": [
+        [
+          "set",
+          [
+            "digest"
+          ],
+          null
+        ]
+      ],
+      "schema": true,
+      "qualified": false
+    },
+    {
+      "name": "failed report",
+      "operations": [
+        [
+          "set",
+          [
+            "ok"
+          ],
+          false
+        ]
+      ],
+      "schema": true,
+      "qualified": false
+    }
+  ]
+}

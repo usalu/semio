@@ -158,3 +158,19 @@ fn run_chords_use_the_addressed_pane_then_the_armed_mode_tool() {
         assert_eq!(choice, row["expected"].as_str(), "{}", row["name"]);
     }
 }
+
+const HISTORY_KEY_ROUTE_FIXTURE: &str = include_str!("../../../../🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️history-key-route/🔣️.json");
+
+#[test]
+fn history_shortcut_projection_matches_the_shared_corpus() {
+    let fixture: Value = serde_json::from_str(HISTORY_KEY_ROUTE_FIXTURE).expect("⌨️ history fixture");
+    for row in fixture["nativeProjection"].as_array().expect("⌨️ native projection rows") {
+        let mut overrides = std::collections::HashMap::new();
+        if let Some(keys) = row["override"].as_str() {
+            overrides.insert("undo".to_string(), keys.to_string());
+        }
+        let keys = semio_renderer_wgpu_shell_chrome_state::history_effective_keys(&overrides, "undo", row["declared"].as_str().unwrap());
+        let actual = semio_renderer_wgpu_shell_chrome_state::history_shortcut_aria(keys, row["platform"] == "mac");
+        assert_eq!(actual.as_deref(), row["expected"].as_str(), "{}", row["id"]);
+    }
+}

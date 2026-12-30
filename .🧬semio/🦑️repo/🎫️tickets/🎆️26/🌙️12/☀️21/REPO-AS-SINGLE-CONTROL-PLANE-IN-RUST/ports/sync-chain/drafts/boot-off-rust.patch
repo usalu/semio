@@ -1,0 +1,368 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🦀️.rs	2026-12-23 09:49:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🦀️.rs	2026-12-23 09:49:10
+@@ -109,12 +109,13 @@
+                     let held = healer::read(&worktree);
+                     let _ = healer::store(&worktree, healer::after(held.as_ref(), &wanted, end, wall_ms()).as_ref());
+                 };
+-                match native::fetch(&entry, &store, &wanted, &accept) {
++                let on = || semio_framework_replica_lock::sync_enabled(&worktree);
++                match native::fetch(&entry, &store, &wanted, &accept, &on) {
+                     Ok(()) => { settle(Outcome::Built); return Ok(()); }
+                     Err(Some(reason)) => return Err(refused(reason)),
+                     Err(None) => {}
+                 }
+-                if native::builder(&entry).is_none() { return Err(Failure::Missing); }
++                if native::builder(&entry).is_none() { return Err(if on() { Failure::Missing } else { Failure::Held }); }
+                 if !may_build { return Err(Failure::Held); }
+                 let failed = |failure: Failure| {
+                     if let Failure::Retry(reason) | Failure::Refuse(reason) = &failure { settle(Outcome::Failed(reason)); }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs	2026-12-23 09:49:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs	2026-12-23 09:49:10
+@@ -134,6 +134,7 @@
+     code::seal(root, MODULE, &digest, &files, now).map_err(|error| error.to_string())?;
+     let copy = module_directory(&code_snapshot_directory(root, &digest).join("files"));
+     if source::code_digest(&copy).map_err(|error| error.to_string())? != digest { let _ = fs::remove_dir_all(code_snapshot_directory(root, &digest)); return Err("the code changed while it was copied".to_owned()); }
++    if !semio_framework_replica_lock::sync_enabled(root) { return Ok(None); }
+     code::publish(root, store, &digest, origin)?;
+     let mut protect = attested(store);
+     protect.extend(pinned(store));
+@@ -188,7 +189,7 @@
+     publishing: Option<Receiver<()>>,
+     state: Option<entry::StateFile>,
+     sealed: bool,
+-    sealing: Option<(bool, Receiver<Result<bool, String>>)>,
++    sealing: Option<(bool, Receiver<Result<Option<bool>, String>>)>,
+     published: bool,
+     entry_at: u64,
+     maintaining: Option<Receiver<Value>>,
+@@ -292,7 +293,7 @@
+         let (sender, receiver) = channel();
+         self.sealing = Some((publish, receiver));
+         thread::spawn(move || {
+-            let outcome = (|| -> Result<bool, String> {
++            let outcome = (|| -> Result<Option<bool>, String> {
+                 let name = semio_framework_replica_native::snapshot_name(&semio_framework_replica_native::target());
+                 if !publish {
+                     let created = code::seal(&root, MODULE, &digest, &[(name, exe)], now).map_err(|error| error.to_string())?;
+@@ -300,15 +301,16 @@
+                     history.run(&digest, now);
+                     history.write(&root).map_err(|error| error.to_string())?;
+                     code::prune_keeping(&root, keep, &[&digest]);
+-                    return Ok(created);
++                    return Ok(Some(created));
+                 }
++                if !semio_framework_replica_lock::sync_enabled(&root) { return Ok(None); }
+                 let published = code::publish(&root, &store, &digest, &origin)?;
+                 let mut protect: Vec<String> = fs::read_dir(store.join("v1").join("origins")).into_iter().flatten().flatten().filter_map(|row| serde_json::from_str::<Value>(&fs::read_to_string(row.path().join("attest.json")).ok()?).ok()?["code"].as_str().map(str::to_owned)).collect();
+                 protect.extend(pinned(&store));
+                 protect.extend(semio_framework_replica_native::source_digests(&store));
+                 protect.push(digest);
+                 code::prune_store(&store, keep, &protect, now);
+-                Ok(published)
++                Ok(Some(published))
+             })();
+             let _ = sender.send(outcome);
+         });
+@@ -368,7 +370,8 @@
+                 let publishing = *publishing;
+                 self.sealing = None;
+                 match outcome {
+-                    Ok(created) => { if publishing { self.published = true; } else { self.sealed = true; } if created { emit(notice("sealed", if publishing { "supervise.published" } else { "supervise.sealed" }, &[("digest", short(&self.started))])); } }
++                    Ok(None) => self.seal_at = now.saturating_add(self.config.timing.retry),
++                    Ok(Some(created)) => { if publishing { self.published = true; } else { self.sealed = true; } if created { emit(notice("sealed", if publishing { "supervise.published" } else { "supervise.sealed" }, &[("digest", short(&self.started))])); } }
+                     Err(reason) => {
+                         if publishing && reason.starts_with("local snapshot:") { self.sealed = false; }
+                         self.seal_at = now.saturating_add(self.config.timing.retry);
+@@ -419,9 +422,13 @@
+             self.native_at = now.saturating_add(self.config.timing.native_every);
+             let (entry_dir, store, limit, (sender, receiver)) = (self.config.entry.clone().unwrap_or_default(), self.store.clone(), Duration::from_millis(self.config.timing.self_check), channel());
+             let hold = semio_framework_replica_native::Hold { uptime_ms: now.saturating_sub(self.boot_ms), rebaseline_age_ms: semio_framework_replica_native::rebaseline_age(&self.worktree, now) };
+-            let (flight, on) = (format!("dwell:{}", self.origin), !self.off);
++            let (flight, worktree, off) = (format!("dwell:{}", self.origin), self.worktree.clone(), self.off);
+             self.upgrading = Some(receiver);
+-            thread::spawn(move || { if on { let _ = semio_framework_replica_native::promote_running(&entry_dir, &store, &semio_framework_replica_native::target(), now, hold, &flight); } let _ = sender.send(semio_framework_replica_native::upgrade_from_store(&entry_dir, &store, &semio_framework_replica_native::target(), now, Some(hold), &|file| check_digest(file, limit, &|| false))); });
++            thread::spawn(move || {
++                let on = || !off && semio_framework_replica_lock::sync_enabled(&worktree);
++                let _ = semio_framework_replica_native::promote_running(&entry_dir, &store, &semio_framework_replica_native::target(), now, hold, &flight, &on);
++                let _ = sender.send(semio_framework_replica_native::upgrade_from_store(&entry_dir, &store, &semio_framework_replica_native::target(), now, Some(hold), &|file| check_digest(file, limit, &|| false), &on));
++            });
+         }
+         if let Some(receiver) = &self.maintaining {
+             if let Ok(result) = receiver.try_recv() {
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs	2026-12-23 09:49:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs	2026-12-23 09:49:10
+@@ -152,6 +152,19 @@
+ }
+ 
+ #[test]
++fn a_switch_that_is_off_at_the_time_of_the_write_keeps_a_snapshot_out_of_the_store() {
++    let (root, store) = (scratch("share-late"), scratch("share-late-store"));
++    module(&root, "export const x = 1;");
++    let switch = root.join(".cache").join("f").join("sync.json");
++    fs::create_dir_all(switch.parent().unwrap()).unwrap();
++    fs::write(&switch, "{\"version\": 1, \"enabled\": false}").unwrap();
++    assert_eq!(share_code(&root, &store, "g1-m01", &"0".repeat(64), 4, 0, now()), Ok(None));
++    assert_eq!(code::list_store(&store).len(), 0);
++    fs::remove_file(switch).unwrap();
++    assert!(share_code(&root, &store, "g1-m01", &"0".repeat(64), 4, 0, now()).unwrap().is_some());
++}
++
++#[test]
+ fn with_sync_off_no_snapshot_is_written_an_old_one_is_only_said_and_switching_on_writes_a_fresh_one_first() {
+     let (root, store, entry) = (scratch("share-off"), scratch("share-off-store"), scratch("share-off-entry"));
+     module(&root, "export const x = 1;");
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs	2026-12-23 09:49:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs	2026-12-23 09:49:10
+@@ -221,13 +221,14 @@
+ }
+ 
+ /// 🚀️ The promotion of a fleet without a person (twin of `promoteVerifiedNativeV1`), run by a healthy daemon: the installed binary is the one that runs when its file is not younger than the start of the daemon (and, for a record that names sources, the daemon was built from them); its record is promoted by `flight` when `promotion_due` says so. `Ok(true)` when a marker was written.
+-pub fn promote_running(entry: &Path, store: &Path, target: &str, now: u64, hold: Hold, flight: &str) -> Result<bool, String> {
++pub fn promote_running(entry: &Path, store: &Path, target: &str, now: u64, hold: Hold, flight: &str, on: &dyn Fn() -> bool) -> Result<bool, String> {
++    if !on() { return Ok(false); }
+     let current = installed(entry);
+     let started = now.saturating_sub(hold.uptime_ms);
+     let Some(sha) = current.sha256.filter(|_| current.mtime_ms.is_some_and(|mtime| mtime <= started)) else { return Ok(false) };
+     let Some(record) = records(store, target).into_iter().find(|record| record.sha256 == sha && record.withdrawn.is_none()) else { return Ok(false) };
+     if let (Some(wanted), Some(built)) = (&record.source_digest, super::embedded_digest()) { if *wanted != built { return Ok(false); } }
+-    if !promotion_due(hold.uptime_ms, Some(&sha), &record.sha256, true, record.promoted, hold.rebaseline_age_ms) { return Ok(false); }
++    if !promotion_due(hold.uptime_ms, Some(&sha), &record.sha256, true, record.promoted, hold.rebaseline_age_ms) || !on() { return Ok(false); }
+     promote(store, target, Some(&sha), flight, now)
+ }
+ 
+@@ -341,8 +342,9 @@
+ }
+ 
+ /// 🚚️ The upgrade of one machine: reads the records of the target, applies the rule and, when it says stage, checks the payload against its record (size and sha256), stages it (`stage`: fresh file, `check` must accept it, rename; the digest file names the sources it was built from, else the sha256) and refuses a binary whose self-check names other sources than its record. Resolves to the sha256 that was staged, `None` when nothing was due.
+-pub fn upgrade_from_store(entry: &Path, store: &Path, target: &str, now: u64, hold: Option<Hold>, check: &dyn Fn(&Path) -> Result<Option<String>, String>) -> Result<Option<String>, String> {
++pub fn upgrade_from_store(entry: &Path, store: &Path, target: &str, now: u64, hold: Option<Hold>, check: &dyn Fn(&Path) -> Result<Option<String>, String>, on: &dyn Fn() -> bool) -> Result<Option<String>, String> {
+     if !valid_target(target) { return Err("invalid native publication target".to_owned()); }
++    if !on() { return Ok(None); }
+     let held = records(store, target);
+     let Upgrade::Stage(sha) = upgrade(&held, &installed(entry), now) else { return Ok(None) };
+     let record = held.iter().find(|record| record.sha256 == sha).ok_or("the record vanished")?;
+@@ -361,8 +363,7 @@
+         verify_payload(fresh, record)
+     };
+     let source = record.source_digest.clone().unwrap_or_else(|| record.sha256.clone());
+-    stage(entry, &file, &source, &accept)?;
+-    Ok(Some(sha))
++    Ok(super::stage_while(entry, &file, &source, on, &accept)?.then_some(sha))
+ }
+ 
+ #[cfg(test)]
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🧪️tests/🦀️.rs	2026-12-23 09:49:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🧪️tests/🦀️.rs	2026-12-23 09:49:10
+@@ -106,13 +106,13 @@
+     let dwell = ROOT["definitions"]["Publication"]["const"]["promotionDwellMilliseconds"].as_u64().unwrap();
+     let hold = |uptime_ms, rebaseline_age_ms| Hold { uptime_ms, rebaseline_age_ms };
+     let now = started + dwell + 5;
+-    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell - 1, None), "dwell:g1-m01"), Ok(false));
+-    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell + 1, Some(5)), "dwell:g1-m01"), Ok(false));
+-    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell + 10, None), "dwell:g1-m01"), Ok(false), "a binary newer than the start of the daemon is not the one that runs");
++    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell - 1, None), "dwell:g1-m01", &|| true), Ok(false));
++    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell + 1, Some(5)), "dwell:g1-m01", &|| true), Ok(false));
++    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell + 10, None), "dwell:g1-m01", &|| true), Ok(false), "a binary newer than the start of the daemon is not the one that runs");
+     assert!(!records(&store, TARGET)[0].promoted);
+-    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell + 1, None), "dwell:g1-m01"), Ok(true));
++    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell + 1, None), "dwell:g1-m01", &|| true), Ok(true));
+     assert!(records(&store, TARGET)[0].promoted);
+-    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell + 1, None), "dwell:g1-m01"), Ok(false));
++    assert_eq!(promote_running(&entry, &store, TARGET, now, hold(dwell + 1, None), "dwell:g1-m01", &|| true), Ok(false));
+     for directory in [store, entry, scratch] { fs::remove_dir_all(directory).unwrap(); }
+ }
+ 
+@@ -154,16 +154,16 @@
+     stage(&entry, &program(&scratch, "old", "old binary"), &"d".repeat(64), &|_| Ok(())).unwrap();
+     let old = fs::metadata(binary(&entry)).unwrap().modified().unwrap();
+     assert!(old.duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 > 5000, "the staged old binary is newer than the publication: a copy of a human is never replaced");
+-    assert_eq!(upgrade_from_store(&entry, &store, TARGET, 6000, None, &|_| Ok(None)), Ok(None));
++    assert_eq!(upgrade_from_store(&entry, &store, TARGET, 6000, None, &|_| Ok(None), &|| true), Ok(None));
+     let now = old.duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+     let next = "f".repeat(64);
+     publish(&store, TARGET, &program(&scratch, "repo", "newer binary"), Some(&next), None, "g1-m01", now + 10_000).unwrap();
+     promote(&store, TARGET, None, "flight-test", 1).unwrap();
+-    let staged = upgrade_from_store(&entry, &store, TARGET, now + 20_000, None, &|_| Ok(Some(next.clone()))).unwrap();
++    let staged = upgrade_from_store(&entry, &store, TARGET, now + 20_000, None, &|_| Ok(Some(next.clone())), &|| true).unwrap();
+     assert!(staged.is_some());
+     assert_eq!(fs::read_to_string(binary(&entry)).unwrap(), "newer binary");
+     assert_eq!(installed_digest(&entry), Some(next));
+-    assert_eq!(upgrade_from_store(&entry, &store, TARGET, now + 30_000, None, &|_| Ok(None)), Ok(None));
++    assert_eq!(upgrade_from_store(&entry, &store, TARGET, now + 30_000, None, &|_| Ok(None), &|| true), Ok(None));
+ }
+ 
+ #[test]
+@@ -172,11 +172,11 @@
+     publish(&store, TARGET, &program(&scratch, "repo", "payload"), Some(&"b".repeat(64)), None, "g1-m01", 5000).unwrap();
+     promote(&store, TARGET, None, "flight-test", 1).unwrap();
+     let held = records(&store, TARGET);
+-    assert!(upgrade_from_store(&entry, &store, TARGET, 6000, None, &|_| Ok(Some("e".repeat(64)))).unwrap_err().contains("built from"));
++    assert!(upgrade_from_store(&entry, &store, TARGET, 6000, None, &|_| Ok(Some("e".repeat(64))), &|| true).unwrap_err().contains("built from"));
+     assert!(!binary(&entry).exists());
+-    assert_eq!(upgrade_from_store(&entry, &store, TARGET, 6000, None, &|_| Err("self-check failed".to_owned())), Err("self-check failed".to_owned()));
++    assert_eq!(upgrade_from_store(&entry, &store, TARGET, 6000, None, &|_| Err("self-check failed".to_owned()), &|| true), Err("self-check failed".to_owned()));
+     fs::write(held[0].directory.join(binary_name()), "tampered").unwrap();
+-    assert!(upgrade_from_store(&entry, &store, TARGET, 6000, None, &|_| Ok(None)).unwrap_err().contains("does not match its record"));
++    assert!(upgrade_from_store(&entry, &store, TARGET, 6000, None, &|_| Ok(None), &|| true).unwrap_err().contains("does not match its record"));
+     assert!(!binary(&entry).exists());
+ }
+ 
+@@ -277,7 +277,7 @@
+     fs::write(&file, original.to_string()).unwrap();assert_eq!(records(&store, TARGET).len(), 1);
+     for target in fixture["invalidTargets"].as_array().unwrap() {
+         let called=std::cell::Cell::new(false);
+-        assert!(upgrade_from_store(&entry,&store,target.as_str().unwrap(),2000, None, &|_|{called.set(true);Ok(None)}).is_err(), "{target}");
++        assert!(upgrade_from_store(&entry,&store,target.as_str().unwrap(),2000, None, &|_|{called.set(true);Ok(None)}, &|| true).is_err(), "{target}");
+         assert!(!called.get(), "{target}");assert!(!binary(&entry).exists());
+     }
+     for directory in [store,scratch,entry] {fs::remove_dir_all(directory).unwrap();}
+@@ -292,7 +292,7 @@
+     publish(&store,TARGET,&program(&scratch,"new","verified binary"),None,None,"g1-m01",baseline+1000).unwrap();
+     promote(&store, TARGET, None, "flight-test", 1).unwrap();
+     let checked=std::cell::Cell::new(false);
+-    let result=upgrade_from_store(&entry,&store,TARGET,baseline+2000, None, &|fresh|{checked.set(true);fs::write(fresh,b"changed by self check").map_err(|error|error.to_string())?;Ok(None)});
++    let result=upgrade_from_store(&entry,&store,TARGET,baseline+2000, None, &|fresh|{checked.set(true);fs::write(fresh,b"changed by self check").map_err(|error|error.to_string())?;Ok(None)}, &|| true);
+     assert!(checked.get());assert!(result.is_err());
+     assert_eq!(fs::read(binary(&entry)).unwrap(),b"old binary");assert_eq!(installed_digest(&entry),Some(old_digest));
+     for directory in [store,entry,scratch] {fs::remove_dir_all(directory).unwrap();}
+@@ -356,7 +356,7 @@
+     publish(&store, TARGET, &program(&scratch, "repo", "bad"), Some(&"2".repeat(64)), None, "g1-server", base + 10).unwrap();
+     let bad = records(&store, TARGET)[0].sha256.clone();
+     promote(&store, TARGET, Some(&bad), "flight-bad", base + 20).unwrap();
+-    assert_eq!(upgrade_from_store(&entry, &store, TARGET, base + 30, None, &|_| Ok(Some("2".repeat(64)))), Ok(Some(bad.clone())));
++    assert_eq!(upgrade_from_store(&entry, &store, TARGET, base + 30, None, &|_| Ok(Some("2".repeat(64))), &|| true), Ok(Some(bad.clone())));
+     assert!(withdraw(&store, TARGET, &bad, "", "g1-server", base + 40).unwrap_err().contains(" / "));
+     assert!(withdraw(&store, TARGET, &"9".repeat(64), "crashes", "g1-server", base + 40).unwrap_err().contains("no published"));
+     assert_eq!(withdraw(&store, TARGET, &bad, "crashes on start", "g1-server", base + 40), Ok(true));
+@@ -365,7 +365,7 @@
+     assert_eq!((held[0].withdrawn.as_deref(), held[0].promoted), (Some("crashes on start"), false));
+     assert!(promote(&store, TARGET, Some(&bad), "flight-again", base + 50).unwrap_err().contains("never promoted"));
+     let good = held[1].sha256.clone();
+-    assert_eq!(upgrade_from_store(&entry, &store, TARGET, base + 60, None, &|_| Ok(Some("1".repeat(64)))), Ok(Some(good.clone())), "the daemon of a withdrawn binary goes back to the promoted one");
++    assert_eq!(upgrade_from_store(&entry, &store, TARGET, base + 60, None, &|_| Ok(Some("1".repeat(64))), &|| true), Ok(Some(good.clone())), "the daemon of a withdrawn binary goes back to the promoted one");
+     assert_eq!(fs::read_to_string(binary(&entry)).unwrap(), "good");
+     for (index, body) in ["three", "four", "five", "six"].iter().enumerate() { publish(&store, TARGET, &program(&scratch, "repo", body), None, None, "g1-server", base + 100 + index as u64).unwrap(); }
+     let held = records(&store, TARGET);
+@@ -387,4 +387,39 @@
+     let held = records(&store, TARGET);
+     assert_eq!((held.len(), held[0].release.clone()), (1, None), "a release file with an unknown member offers nothing and leaves the record");
+     for directory in [store, scratch] { fs::remove_dir_all(directory).unwrap(); }
++}
++
++#[test]
++fn with_sync_off_no_program_of_the_store_is_installed_and_none_is_marked_as_the_shared_cases_say() {
++    let cases: Value = serde_json::from_str(include_str!("../../../🥾️entry/🧪️tests/🧫️fixtures/🔇️sync-off.json")).unwrap();
++    let (old, offered, machine) = ("old binary", "offered binary", super::super::target());
++    for row in cases.as_array().unwrap() {
++        let (store, entry, scratch) = (temp("sync-off-store"), temp("sync-off-entry"), temp("sync-off-source"));
++        let clock = || SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
++        let (name, act, sync) = (row["name"].as_str().unwrap(), row["act"].as_str().unwrap(), row["sync"].as_str().unwrap());
++        publish(&store, &machine, &program(&scratch, "offered", offered), None, None, "other", clock() - 3_600_000).unwrap();
++        if act != "promote" { promote(&store, &machine, None, "test", clock()).unwrap(); }
++        if row["installed"] != "missing" {
++            let text = if row["installed"] == "old" { old } else { offered };
++            stage(&entry, &program(&scratch, "installed", text), &"d".repeat(64), &|_| Ok(())).unwrap();
++            fs::File::options().write(true).open(binary(&entry)).unwrap().set_modified(SystemTime::now() - std::time::Duration::from_secs(7200)).unwrap();
++        }
++        let switch = std::cell::Cell::new(sync != "off");
++        let on = || {
++            let answer = switch.get();
++            if sync == "off-after-first-look" { switch.set(false); }
++            answer
++        };
++        if act == "promote" {
++            let dwell = ROOT["definitions"]["Publication"]["const"]["promotionDwellMilliseconds"].as_u64().unwrap();
++            let started = fs::metadata(binary(&entry)).unwrap().modified().unwrap().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
++            promote_running(&entry, &store, &machine, started + dwell + 2, Hold { uptime_ms: dwell + 1, rebaseline_age_ms: None }, "test", &on).unwrap();
++        } else {
++            upgrade_from_store(&entry, &store, &machine, clock(), None, &|_| Ok(None), &on).unwrap();
++        }
++        let found = match fs::read_to_string(binary(&entry)) { Ok(text) if text == offered => "offered", Ok(_) => "old", Err(_) => "missing" };
++        let marked = act == "promote" && records(&store, &machine)[0].promoted;
++        assert_eq!((Some(found), Some(marked)), (row["expect"]["installed"].as_str(), row["expect"]["marked"].as_bool()), "{name}");
++        for directory in [store, entry, scratch] { fs::remove_dir_all(directory).unwrap(); }
++    }
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs	2026-12-23 09:49:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs	2026-12-23 09:49:10
+@@ -84,10 +84,29 @@
+ /// 🔏️ Whether a native binary with the sha256 `binary`, built from the code `digest`, is the binary of this target in the sealed snapshot of the store for that code: a binary built on the machine, or one the store never sealed, is not, and a daemon that runs it only receives.
+ pub fn sealed(store: &Path, digest: &str, binary: &str) -> bool { code::store_holds(store, digest, &snapshot_name(&target()), binary) }
+ 
+-/// 🛒️ Fetches the offer of the store for `digest` and stages it; the error says whether the offer is missing (`Err(None)`) or failed (`Err(Some(reason))`).
+-pub fn fetch(entry: &Path, store: &Path, digest: &str, check: &dyn Fn(&Path) -> Result<(), String>) -> Result<(), Option<String>> {
++/// 🔇️ Stages a program of the store while the sync switch is on: `on` is read before the copy and again between the check and the install; `false` says that the switch is off and nothing was installed.
++fn stage_while(entry: &Path, source: &Path, digest: &str, on: &dyn Fn() -> bool, check: &dyn Fn(&Path) -> Result<(), String>) -> Result<bool, String> {
++    if !on() { return Ok(false); }
++    let off = std::cell::Cell::new(false);
++    let guarded = |fresh: &Path| -> Result<(), String> {
++        check(fresh)?;
++        off.set(!on());
++        if off.get() { Err(String::new()) } else { Ok(()) }
++    };
++    match stage(entry, source, digest, &guarded) {
++        Err(_) if off.get() => Ok(false),
++        done => done.map(|()| true),
++    }
++}
++
++/// 🛒️ Fetches the offer of the store for `digest` and stages it while `on`; the error says whether nothing is to be had, the offer being missing or the switch off (`Err(None)`), or the offer failed (`Err(Some(reason))`).
++pub fn fetch(entry: &Path, store: &Path, digest: &str, check: &dyn Fn(&Path) -> Result<(), String>, on: &dyn Fn() -> bool) -> Result<(), Option<String>> {
+     let source = offered(store, digest).ok_or(None)?;
+-    stage(entry, &source, digest, check).map_err(Some)
++    match stage_while(entry, &source, digest, on, check) {
++        Ok(true) => Ok(()),
++        Ok(false) => Err(None),
++        Err(reason) => Err(Some(reason)),
++    }
+ }
+ 
+ /// 🏗️ How this machine builds the binary: `native/build.json` (a `Build` definition), when the machine has chosen to build.
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs	2026-12-23 09:49:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs	2026-12-23 09:49:10
+@@ -56,17 +56,17 @@
+ fn the_offer_of_the_store_is_fetched_only_when_its_seal_is_intact() {
+     let (entry, store, root, scratch) = (temp("entry"), temp("store"), temp("root"), temp("source"));
+     let source = program(&scratch, "offered");
+-    assert_eq!(fetch(&entry, &store, DIGEST, &accept), Err(None));
++    assert_eq!(fetch(&entry, &store, DIGEST, &accept, &|| true), Err(None));
+     let module = "m";
+     code::seal(&root, module, DIGEST, &[(snapshot_name(&target()), source)], 1).unwrap();
+     code::publish(&root, &store, DIGEST, "origin").unwrap();
+     assert!(offered(&store, DIGEST).is_some());
+-    fetch(&entry, &store, DIGEST, &accept).unwrap();
++    fetch(&entry, &store, DIGEST, &accept, &|| true).unwrap();
+     assert_eq!(fs::read_to_string(binary(&entry)).unwrap(), "offered");
+     assert_eq!(installed_digest(&entry).as_deref(), Some(DIGEST));
+     fs::write(offered(&store, DIGEST).unwrap(), "tampered").unwrap();
+     assert!(offered(&store, DIGEST).is_none());
+-    assert_eq!(fetch(&temp("entry"), &store, DIGEST, &accept), Err(None));
++    assert_eq!(fetch(&temp("entry"), &store, DIGEST, &accept, &|| true), Err(None));
+ }
+ 
+ #[test]
+@@ -104,4 +104,17 @@
+     }
+     fs::write(directory(&entry).join("build.json"), json!({"command": ["sh", "-c", "exit 2"], "output": "out.bin"}).to_string()).unwrap();
+     assert!(matches!(build(&entry, &worktree, &|| false), Err(Unbuilt::Failed(_))), "an old refusal file does not count for the next build");
++}
++
++#[test]
++fn a_switch_turned_off_before_the_fetch_or_during_its_check_installs_nothing() {
++    let (entry, store, root, scratch) = (temp("entry"), temp("store"), temp("root"), temp("source"));
++    code::seal(&root, "m", DIGEST, &[(snapshot_name(&target()), program(&scratch, "offered"))], 1).unwrap();
++    code::publish(&root, &store, DIGEST, "origin").unwrap();
++    assert_eq!(fetch(&entry, &store, DIGEST, &accept, &|| false), Err(None));
++    let switch = std::cell::Cell::new(true);
++    assert_eq!(fetch(&entry, &store, DIGEST, &|_| { switch.set(false); Ok(()) }, &|| switch.get()), Err(None));
++    assert!(!binary(&entry).exists());
++    assert_eq!(fs::read_dir(directory(&entry)).unwrap().count(), 0, "the copy is removed");
++    assert_eq!(fetch(&entry, &store, DIGEST, &accept, &|| true), Ok(()));
+ }

@@ -1,0 +1,1172 @@
+{
+  "schemas": {
+    "AirTreatmentEvidence": "📸️snapshot",
+    "EnvelopeElement": "📸️snapshot",
+    "MonthlyClimate": "📸️snapshot",
+    "ThermalZone": "📸️snapshot",
+    "Din18599Outline": "💡️inferences",
+    "Din18599Snapshot": "📸️snapshot"
+  },
+  "valid": {
+    "AirTreatmentEvidence": {
+      "period": "07",
+      "process": "cooling",
+      "indicatorKwhPerM3H": 0.15,
+      "airflowM3H": 500.0,
+      "indicatorReference": "corrected indicator",
+      "airflowReference": "design airflow",
+      "scope": "nonResidentialMechanicalOutsideAir"
+    },
+    "EnvelopeElement": {
+      "id": "wall-n",
+      "labelEn": "North wall",
+      "labelDe": "Nordwand",
+      "kind": "Wall",
+      "zoneId": "zone-living",
+      "areaM2": 42,
+      "uValueWM2k": 0.2,
+      "orientationDeg": 0,
+      "tiltDeg": 90,
+      "gValue": 0.6,
+      "fc": 1,
+      "transparentAreaRatio": null,
+      "adjacency": "Outdoor"
+    },
+    "MonthlyClimate": {
+      "thetaEC": [
+        -0.4,
+        0.6,
+        4.1,
+        8.4,
+        13.4,
+        16.6,
+        18.4,
+        17.9,
+        14,
+        9.2,
+        4.4,
+        1
+      ],
+      "gHWM2": [
+        25,
+        50,
+        95,
+        145,
+        185,
+        200,
+        195,
+        170,
+        120,
+        70,
+        35,
+        20
+      ]
+    },
+    "ThermalZone": {
+      "id": "zone-living",
+      "labelEn": "Living",
+      "labelDe": "Wohnen",
+      "usageProfile": "WFH",
+      "areaM2": 140,
+      "volumeM3": 364,
+      "thetaIHeatC": 20,
+      "thetaICoolC": 26,
+      "occupants": 4,
+      "internalGainsWM2": 3.5,
+      "lightingPowerWM2": 6,
+      "thermalMassClass": "Medium",
+      "cWirkWhM2k": 90,
+      "fanSchedule": null,
+      "occupancyProfile": null,
+      "facadeDaylight": null,
+      "lightingRoomIndex": null
+    },
+    "Din18599Outline": {
+      "sectionOutline": [
+        "zones"
+      ],
+      "fieldCount": 1,
+      "entryCount": 2
+    },
+    "Din18599Snapshot": {
+      "buildingCategory": "Residential",
+      "attachment": "Detached",
+      "useClass": "Residential",
+      "method": "DetailedMonthly",
+      "netFloorAreaM2": 140.0,
+      "heatedVolumeM3": 364.0,
+      "gegQpFactor": 0.55,
+      "deltaUWbWM2k": 0.03,
+      "automationClass": "B",
+      "constructionState": "NewBuilding",
+      "zones": [
+        {
+          "id": "zone-living",
+          "labelEn": "Living",
+          "labelDe": "Wohnen",
+          "usageProfile": "WFH",
+          "areaM2": 140.0,
+          "volumeM3": 364.0,
+          "thetaIHeatC": 20.0,
+          "thetaICoolC": 26.0,
+          "occupants": 4,
+          "internalGainsWM2": 3.5,
+          "lightingPowerWM2": 8.0,
+          "thermalMassClass": "Medium",
+          "cWirkWhM2k": 90.0,
+          "fanSchedule": null,
+          "occupancyProfile": null,
+          "facadeDaylight": null,
+          "lightingRoomIndex": null
+        }
+      ],
+      "elements": [
+        {
+          "id": "wall-n",
+          "labelEn": "North wall",
+          "labelDe": "Nordwand",
+          "kind": "Wall",
+          "zoneId": "zone-living",
+          "areaM2": 42.0,
+          "uValueWM2k": 0.2,
+          "orientationDeg": 0.0,
+          "tiltDeg": 90.0,
+          "gValue": 0.6,
+          "fc": 1.0,
+          "transparentAreaRatio": null,
+          "adjacency": "Outdoor"
+        },
+        {
+          "id": "wall-e",
+          "labelEn": "East wall",
+          "labelDe": "Ostwand",
+          "kind": "Wall",
+          "zoneId": "zone-living",
+          "areaM2": 36.0,
+          "uValueWM2k": 0.2,
+          "orientationDeg": 90.0,
+          "tiltDeg": 90.0,
+          "gValue": 0.6,
+          "fc": 1.0,
+          "transparentAreaRatio": null,
+          "adjacency": "Outdoor"
+        },
+        {
+          "id": "wall-s",
+          "labelEn": "South wall",
+          "labelDe": "Südwand",
+          "kind": "Wall",
+          "zoneId": "zone-living",
+          "areaM2": 42.0,
+          "uValueWM2k": 0.2,
+          "orientationDeg": 180.0,
+          "tiltDeg": 90.0,
+          "gValue": 0.6,
+          "fc": 1.0,
+          "transparentAreaRatio": null,
+          "adjacency": "Outdoor"
+        },
+        {
+          "id": "wall-w",
+          "labelEn": "West wall",
+          "labelDe": "Westwand",
+          "kind": "Wall",
+          "zoneId": "zone-living",
+          "areaM2": 36.0,
+          "uValueWM2k": 0.2,
+          "orientationDeg": 270.0,
+          "tiltDeg": 90.0,
+          "gValue": 0.6,
+          "fc": 1.0,
+          "transparentAreaRatio": null,
+          "adjacency": "Outdoor"
+        },
+        {
+          "id": "roof",
+          "labelEn": "Roof",
+          "labelDe": "Dach",
+          "kind": "Roof",
+          "zoneId": "zone-living",
+          "areaM2": 150.0,
+          "uValueWM2k": 0.14,
+          "orientationDeg": 180.0,
+          "tiltDeg": 35.0,
+          "gValue": 0.6,
+          "fc": 1.0,
+          "transparentAreaRatio": null,
+          "adjacency": "Outdoor"
+        },
+        {
+          "id": "floor",
+          "labelEn": "Ground floor",
+          "labelDe": "Bodenplatte",
+          "kind": "Floor",
+          "zoneId": "zone-living",
+          "areaM2": 140.0,
+          "uValueWM2k": 0.25,
+          "orientationDeg": 0.0,
+          "tiltDeg": 0.0,
+          "gValue": 0.6,
+          "fc": 1.0,
+          "transparentAreaRatio": null,
+          "adjacency": "Ground"
+        },
+        {
+          "id": "win-s",
+          "labelEn": "South windows",
+          "labelDe": "Südfenster",
+          "kind": "Window",
+          "zoneId": "zone-living",
+          "areaM2": 18.0,
+          "uValueWM2k": 0.95,
+          "orientationDeg": 180.0,
+          "tiltDeg": 90.0,
+          "gValue": 0.55,
+          "fc": 0.7,
+          "transparentAreaRatio": null,
+          "adjacency": "Outdoor"
+        },
+        {
+          "id": "win-n",
+          "labelEn": "North windows",
+          "labelDe": "Nordfenster",
+          "kind": "Window",
+          "zoneId": "zone-living",
+          "areaM2": 6.0,
+          "uValueWM2k": 0.95,
+          "orientationDeg": 0.0,
+          "tiltDeg": 90.0,
+          "gValue": 0.55,
+          "fc": 1.0,
+          "transparentAreaRatio": null,
+          "adjacency": "Outdoor"
+        },
+        {
+          "id": "door",
+          "labelEn": "Entrance door",
+          "labelDe": "Haustür",
+          "kind": "Door",
+          "zoneId": "zone-living",
+          "areaM2": 2.1,
+          "uValueWM2k": 1.3,
+          "orientationDeg": 0.0,
+          "tiltDeg": 90.0,
+          "gValue": 0.6,
+          "fc": 1.0,
+          "transparentAreaRatio": null,
+          "adjacency": "Outdoor"
+        }
+      ],
+      "heating": {
+        "generationEfficiency": 0.98,
+        "distributionEfficiency": 0.96,
+        "storageEfficiency": 0.98,
+        "transferEfficiency": 0.96,
+        "energyCarrier": "natural_gas"
+      },
+      "dhw": {
+        "dwellingCount": 1,
+        "specificDemandKwhPersonA": 500.0,
+        "storageLossKwhA": 200.0,
+        "distributionLossKwhA": 150.0,
+        "energyCarrier": "natural_gas"
+      },
+      "ventilation": {
+        "airflowM3H": 140.0,
+        "heatRecoveryEta": 0.8,
+        "fanPowerW": 60.0
+      },
+      "cooling": {
+        "plant": null
+      },
+      "lighting": {
+        "controlFactor": 0.8
+      },
+      "renewables": {
+        "pvAreaM2": 18.0,
+        "pvEfficiency": 0.18,
+        "solarThermalKwhA": 1200.0,
+        "pvMonthly": null,
+        "heatLedCogeneration": null,
+        "windProduction": null
+      },
+      "climate": {
+        "thetaEC": [
+          1.0,
+          1.9,
+          4.7,
+          9.2,
+          14.1,
+          16.7,
+          19.0,
+          18.6,
+          14.3,
+          9.5,
+          4.1,
+          0.9
+        ],
+        "gHWM2": [
+          29.0,
+          44.0,
+          97.0,
+          189.0,
+          221.0,
+          241.0,
+          210.0,
+          180.0,
+          127.0,
+          77.0,
+          31.0,
+          17.0
+        ]
+      },
+      "climateTable": {
+        "childId": "din18599-climate-e01221fa91a1a966",
+        "target": {
+          "artifactId": "din18599-climate-e01221fa91a1a966",
+          "dialect": {
+            "artifactKind": "s.stdio.semio",
+            "standard": "v1",
+            "subset": "table"
+          }
+        }
+      },
+      "thermalBridgeCorrection": null,
+      "airTreatmentEvidence": null
+    }
+  },
+  "cases": [
+    {
+      "id": "empty-reference",
+      "type": "AirTreatmentEvidence",
+      "limit": "minLength",
+      "at": [
+        "indicatorReference"
+      ],
+      "value": "",
+      "admitted": false
+    },
+    {
+      "id": "blank-reference",
+      "type": "AirTreatmentEvidence",
+      "limit": "pattern",
+      "at": [
+        "airflowReference"
+      ],
+      "value": " \t ",
+      "admitted": false
+    },
+    {
+      "id": "one-character-reference",
+      "type": "AirTreatmentEvidence",
+      "limit": "pattern",
+      "at": [
+        "airflowReference"
+      ],
+      "value": " x",
+      "admitted": true
+    },
+    {
+      "id": "negative-airflow",
+      "type": "AirTreatmentEvidence",
+      "limit": "minimum",
+      "at": [
+        "airflowM3H"
+      ],
+      "value": -0.5,
+      "admitted": false
+    },
+    {
+      "id": "zero-airflow",
+      "type": "AirTreatmentEvidence",
+      "limit": "minimum",
+      "at": [
+        "airflowM3H"
+      ],
+      "value": 0.0,
+      "admitted": true
+    },
+    {
+      "id": "ratio-above-one",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "transparentAreaRatio"
+      ],
+      "value": 1.01,
+      "admitted": false
+    },
+    {
+      "id": "ratio-below-zero",
+      "type": "EnvelopeElement",
+      "limit": "minimum",
+      "at": [
+        "transparentAreaRatio"
+      ],
+      "value": -0.01,
+      "admitted": false
+    },
+    {
+      "id": "ratio-of-one",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "transparentAreaRatio"
+      ],
+      "value": 1.0,
+      "admitted": true
+    },
+    {
+      "id": "ratio-not-recorded",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "transparentAreaRatio"
+      ],
+      "value": null,
+      "admitted": true
+    },
+    {
+      "id": "negative-irradiance",
+      "type": "MonthlyClimate",
+      "limit": "minimum",
+      "at": [
+        "gHWM2",
+        6
+      ],
+      "value": -1.0,
+      "admitted": false
+    },
+    {
+      "id": "irradiance-at-its-highest",
+      "type": "MonthlyClimate",
+      "limit": "maximum",
+      "at": [
+        "gHWM2",
+        6
+      ],
+      "value": 600.0,
+      "admitted": true
+    },
+    {
+      "id": "irradiance-too-high",
+      "type": "MonthlyClimate",
+      "limit": "maximum",
+      "at": [
+        "gHWM2",
+        6
+      ],
+      "value": 600.5,
+      "admitted": false
+    },
+    {
+      "id": "coldest-month",
+      "type": "MonthlyClimate",
+      "limit": "minimum",
+      "at": [
+        "thetaEC",
+        0
+      ],
+      "value": -60.0,
+      "admitted": true
+    },
+    {
+      "id": "month-too-cold",
+      "type": "MonthlyClimate",
+      "limit": "minimum",
+      "at": [
+        "thetaEC",
+        0
+      ],
+      "value": -60.5,
+      "admitted": false
+    },
+    {
+      "id": "month-too-warm",
+      "type": "MonthlyClimate",
+      "limit": "maximum",
+      "at": [
+        "thetaEC",
+        11
+      ],
+      "value": 60.5,
+      "admitted": false
+    },
+    {
+      "id": "eleven-months",
+      "type": "MonthlyClimate",
+      "limit": "minItems",
+      "at": [
+        "thetaEC"
+      ],
+      "value": [
+        -0.4,
+        0.6,
+        4.1,
+        8.4,
+        13.4,
+        16.6,
+        18.4,
+        17.9,
+        14,
+        9.2,
+        4.4
+      ],
+      "admitted": false
+    },
+    {
+      "id": "thirteen-months",
+      "type": "MonthlyClimate",
+      "limit": "maxItems",
+      "at": [
+        "thetaEC"
+      ],
+      "value": [
+        -0.4,
+        0.6,
+        4.1,
+        8.4,
+        13.4,
+        16.6,
+        18.4,
+        17.9,
+        14,
+        9.2,
+        4.4,
+        1,
+        1.0
+      ],
+      "admitted": false
+    },
+    {
+      "id": "negative-occupants",
+      "type": "ThermalZone",
+      "limit": "minimum",
+      "at": [
+        "occupants"
+      ],
+      "value": -1,
+      "admitted": false
+    },
+    {
+      "id": "occupants-beyond-32-bit",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "occupants"
+      ],
+      "value": 4294967296,
+      "admitted": false
+    },
+    {
+      "id": "half-an-occupant",
+      "type": "ThermalZone",
+      "limit": "integer",
+      "at": [
+        "occupants"
+      ],
+      "value": 1.5,
+      "admitted": false
+    },
+    {
+      "id": "unknown-usage-profile",
+      "type": "ThermalZone",
+      "limit": "enum",
+      "at": [
+        "usageProfile"
+      ],
+      "value": "Hospital",
+      "admitted": false
+    },
+    {
+      "id": "negative-count",
+      "type": "Din18599Outline",
+      "limit": "minimum",
+      "at": [
+        "entryCount"
+      ],
+      "value": -1,
+      "admitted": false
+    },
+    {
+      "id": "count-beyond-32-bit",
+      "type": "Din18599Outline",
+      "limit": "maximum",
+      "at": [
+        "fieldCount"
+      ],
+      "value": 4294967296,
+      "admitted": false
+    },
+    {
+      "id": "half-a-count",
+      "type": "Din18599Outline",
+      "limit": "integer",
+      "at": [
+        "fieldCount"
+      ],
+      "value": 1.5,
+      "admitted": false
+    },
+    {
+      "id": "largest-count",
+      "type": "Din18599Outline",
+      "limit": "maximum",
+      "at": [
+        "fieldCount"
+      ],
+      "value": 4294967295,
+      "admitted": true
+    },
+    {
+      "id": "missing-mass-class",
+      "type": "ThermalZone",
+      "limit": "required",
+      "at": [
+        "thermalMassClass"
+      ],
+      "absent": true,
+      "admitted": false
+    },
+    {
+      "id": "netFloorAreaM2-exclusiveMinimum-beyond",
+      "type": "Din18599Snapshot",
+      "limit": "exclusiveMinimum",
+      "at": [
+        "netFloorAreaM2"
+      ],
+      "value": 0,
+      "admitted": false
+    },
+    {
+      "id": "heatedVolumeM3-exclusiveMinimum-beyond",
+      "type": "Din18599Snapshot",
+      "limit": "exclusiveMinimum",
+      "at": [
+        "heatedVolumeM3"
+      ],
+      "value": 0,
+      "admitted": false
+    },
+    {
+      "id": "gegQpFactor-exclusiveMinimum-beyond",
+      "type": "Din18599Snapshot",
+      "limit": "exclusiveMinimum",
+      "at": [
+        "gegQpFactor"
+      ],
+      "value": 0,
+      "admitted": false
+    },
+    {
+      "id": "deltaUWbWM2k-minimum-beyond",
+      "type": "Din18599Snapshot",
+      "limit": "minimum",
+      "at": [
+        "deltaUWbWM2k"
+      ],
+      "value": -0.001,
+      "admitted": false
+    },
+    {
+      "id": "deltaUWbWM2k-minimum-at",
+      "type": "Din18599Snapshot",
+      "limit": "minimum",
+      "at": [
+        "deltaUWbWM2k"
+      ],
+      "value": 0,
+      "admitted": true
+    },
+    {
+      "id": "areaM2-exclusiveMinimum-beyond",
+      "type": "ThermalZone",
+      "limit": "exclusiveMinimum",
+      "at": [
+        "areaM2"
+      ],
+      "value": 0,
+      "admitted": false
+    },
+    {
+      "id": "areaM2-maximum-beyond",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "areaM2"
+      ],
+      "value": 1000000.001,
+      "admitted": false
+    },
+    {
+      "id": "areaM2-maximum-at",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "areaM2"
+      ],
+      "value": 1000000,
+      "admitted": true
+    },
+    {
+      "id": "volumeM3-exclusiveMinimum-beyond",
+      "type": "ThermalZone",
+      "limit": "exclusiveMinimum",
+      "at": [
+        "volumeM3"
+      ],
+      "value": 0,
+      "admitted": false
+    },
+    {
+      "id": "volumeM3-maximum-beyond",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "volumeM3"
+      ],
+      "value": 10000000.001,
+      "admitted": false
+    },
+    {
+      "id": "volumeM3-maximum-at",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "volumeM3"
+      ],
+      "value": 10000000,
+      "admitted": true
+    },
+    {
+      "id": "thetaIHeatC-minimum-beyond",
+      "type": "ThermalZone",
+      "limit": "minimum",
+      "at": [
+        "thetaIHeatC"
+      ],
+      "value": 9.999,
+      "admitted": false
+    },
+    {
+      "id": "thetaIHeatC-minimum-at",
+      "type": "ThermalZone",
+      "limit": "minimum",
+      "at": [
+        "thetaIHeatC"
+      ],
+      "value": 10,
+      "admitted": true
+    },
+    {
+      "id": "thetaIHeatC-maximum-beyond",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "thetaIHeatC"
+      ],
+      "value": 30.001,
+      "admitted": false
+    },
+    {
+      "id": "thetaIHeatC-maximum-at",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "thetaIHeatC"
+      ],
+      "value": 30,
+      "admitted": true
+    },
+    {
+      "id": "thetaICoolC-minimum-beyond",
+      "type": "ThermalZone",
+      "limit": "minimum",
+      "at": [
+        "thetaICoolC"
+      ],
+      "value": 17.999,
+      "admitted": false
+    },
+    {
+      "id": "thetaICoolC-minimum-at",
+      "type": "ThermalZone",
+      "limit": "minimum",
+      "at": [
+        "thetaICoolC"
+      ],
+      "value": 18,
+      "admitted": true
+    },
+    {
+      "id": "thetaICoolC-maximum-beyond",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "thetaICoolC"
+      ],
+      "value": 35.001,
+      "admitted": false
+    },
+    {
+      "id": "thetaICoolC-maximum-at",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "thetaICoolC"
+      ],
+      "value": 35,
+      "admitted": true
+    },
+    {
+      "id": "occupants-maximum-beyond",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "occupants"
+      ],
+      "value": 10001,
+      "admitted": false
+    },
+    {
+      "id": "occupants-maximum-at",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "occupants"
+      ],
+      "value": 10000,
+      "admitted": true
+    },
+    {
+      "id": "internalGainsWM2-minimum-beyond",
+      "type": "ThermalZone",
+      "limit": "minimum",
+      "at": [
+        "internalGainsWM2"
+      ],
+      "value": -0.001,
+      "admitted": false
+    },
+    {
+      "id": "internalGainsWM2-minimum-at",
+      "type": "ThermalZone",
+      "limit": "minimum",
+      "at": [
+        "internalGainsWM2"
+      ],
+      "value": 0,
+      "admitted": true
+    },
+    {
+      "id": "internalGainsWM2-maximum-beyond",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "internalGainsWM2"
+      ],
+      "value": 100.001,
+      "admitted": false
+    },
+    {
+      "id": "internalGainsWM2-maximum-at",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "internalGainsWM2"
+      ],
+      "value": 100,
+      "admitted": true
+    },
+    {
+      "id": "lightingPowerWM2-minimum-beyond",
+      "type": "ThermalZone",
+      "limit": "minimum",
+      "at": [
+        "lightingPowerWM2"
+      ],
+      "value": -0.001,
+      "admitted": false
+    },
+    {
+      "id": "lightingPowerWM2-minimum-at",
+      "type": "ThermalZone",
+      "limit": "minimum",
+      "at": [
+        "lightingPowerWM2"
+      ],
+      "value": 0,
+      "admitted": true
+    },
+    {
+      "id": "lightingPowerWM2-maximum-beyond",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "lightingPowerWM2"
+      ],
+      "value": 100.001,
+      "admitted": false
+    },
+    {
+      "id": "lightingPowerWM2-maximum-at",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "lightingPowerWM2"
+      ],
+      "value": 100,
+      "admitted": true
+    },
+    {
+      "id": "cWirkWhM2k-minimum-beyond",
+      "type": "ThermalZone",
+      "limit": "minimum",
+      "at": [
+        "cWirkWhM2k"
+      ],
+      "value": -0.001,
+      "admitted": false
+    },
+    {
+      "id": "cWirkWhM2k-minimum-at",
+      "type": "ThermalZone",
+      "limit": "minimum",
+      "at": [
+        "cWirkWhM2k"
+      ],
+      "value": 0,
+      "admitted": true
+    },
+    {
+      "id": "cWirkWhM2k-maximum-beyond",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "cWirkWhM2k"
+      ],
+      "value": 1000.001,
+      "admitted": false
+    },
+    {
+      "id": "cWirkWhM2k-maximum-at",
+      "type": "ThermalZone",
+      "limit": "maximum",
+      "at": [
+        "cWirkWhM2k"
+      ],
+      "value": 1000,
+      "admitted": true
+    },
+    {
+      "id": "areaM2-exclusiveMinimum-beyond",
+      "type": "EnvelopeElement",
+      "limit": "exclusiveMinimum",
+      "at": [
+        "areaM2"
+      ],
+      "value": 0,
+      "admitted": false
+    },
+    {
+      "id": "areaM2-maximum-beyond",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "areaM2"
+      ],
+      "value": 100000.001,
+      "admitted": false
+    },
+    {
+      "id": "areaM2-maximum-at",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "areaM2"
+      ],
+      "value": 100000,
+      "admitted": true
+    },
+    {
+      "id": "uValueWM2k-minimum-beyond",
+      "type": "EnvelopeElement",
+      "limit": "minimum",
+      "at": [
+        "uValueWM2k"
+      ],
+      "value": -0.001,
+      "admitted": false
+    },
+    {
+      "id": "uValueWM2k-minimum-at",
+      "type": "EnvelopeElement",
+      "limit": "minimum",
+      "at": [
+        "uValueWM2k"
+      ],
+      "value": 0,
+      "admitted": true
+    },
+    {
+      "id": "orientationDeg-minimum-beyond",
+      "type": "EnvelopeElement",
+      "limit": "minimum",
+      "at": [
+        "orientationDeg"
+      ],
+      "value": -0.001,
+      "admitted": false
+    },
+    {
+      "id": "orientationDeg-minimum-at",
+      "type": "EnvelopeElement",
+      "limit": "minimum",
+      "at": [
+        "orientationDeg"
+      ],
+      "value": 0,
+      "admitted": true
+    },
+    {
+      "id": "orientationDeg-maximum-beyond",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "orientationDeg"
+      ],
+      "value": 360.001,
+      "admitted": false
+    },
+    {
+      "id": "orientationDeg-maximum-at",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "orientationDeg"
+      ],
+      "value": 360,
+      "admitted": true
+    },
+    {
+      "id": "tiltDeg-minimum-beyond",
+      "type": "EnvelopeElement",
+      "limit": "minimum",
+      "at": [
+        "tiltDeg"
+      ],
+      "value": -0.001,
+      "admitted": false
+    },
+    {
+      "id": "tiltDeg-minimum-at",
+      "type": "EnvelopeElement",
+      "limit": "minimum",
+      "at": [
+        "tiltDeg"
+      ],
+      "value": 0,
+      "admitted": true
+    },
+    {
+      "id": "tiltDeg-maximum-beyond",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "tiltDeg"
+      ],
+      "value": 180.001,
+      "admitted": false
+    },
+    {
+      "id": "tiltDeg-maximum-at",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "tiltDeg"
+      ],
+      "value": 180,
+      "admitted": true
+    },
+    {
+      "id": "gValue-minimum-beyond",
+      "type": "EnvelopeElement",
+      "limit": "minimum",
+      "at": [
+        "gValue"
+      ],
+      "value": -0.001,
+      "admitted": false
+    },
+    {
+      "id": "gValue-minimum-at",
+      "type": "EnvelopeElement",
+      "limit": "minimum",
+      "at": [
+        "gValue"
+      ],
+      "value": 0,
+      "admitted": true
+    },
+    {
+      "id": "gValue-maximum-beyond",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "gValue"
+      ],
+      "value": 1.001,
+      "admitted": false
+    },
+    {
+      "id": "gValue-maximum-at",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "gValue"
+      ],
+      "value": 1,
+      "admitted": true
+    },
+    {
+      "id": "fc-minimum-beyond",
+      "type": "EnvelopeElement",
+      "limit": "minimum",
+      "at": [
+        "fc"
+      ],
+      "value": -0.001,
+      "admitted": false
+    },
+    {
+      "id": "fc-minimum-at",
+      "type": "EnvelopeElement",
+      "limit": "minimum",
+      "at": [
+        "fc"
+      ],
+      "value": 0,
+      "admitted": true
+    },
+    {
+      "id": "fc-maximum-beyond",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "fc"
+      ],
+      "value": 1.001,
+      "admitted": false
+    },
+    {
+      "id": "fc-maximum-at",
+      "type": "EnvelopeElement",
+      "limit": "maximum",
+      "at": [
+        "fc"
+      ],
+      "value": 1,
+      "admitted": true
+    }
+  ]
+}

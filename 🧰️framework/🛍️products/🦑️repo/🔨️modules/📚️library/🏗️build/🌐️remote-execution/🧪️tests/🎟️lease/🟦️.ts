@@ -4,7 +4,7 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import {readHostCapacityStatusV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
-import type {HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+import {hostFloorMegabytesV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../🌡️host-capacity/🎛️control/🟦️.ts";
 import {createRemoteExecutionLeaseV1,remoteExecutionLeaseRoomV1,remoteExecutionLeaseLabelV1,remoteExecutionLeaseLearnedV1,remoteExecutionLeaseMegabytesV1,remoteExecutionLeaseRefusalV1} from "../../🛰️agent/🎟️lease/🟦️.ts";
 import {decideRemoteExecutionNeedV1,REMOTE_EXECUTION_NEED_POLICY_V1,remoteExecutionNeedInputV1,remoteExecutionNeedReportV1,type RemoteExecutionNeedClassV1} from "../../🌡️load/🧮️need/🟦️.ts";
@@ -131,7 +131,7 @@ test("the published ledger room is the largest size the lease decision itself ad
 
 test("a load report carries the ledger room and the learned peak of a class through its closed schema",()=>{
  const host=hostOf(6000),view={host,grants:[],waiters:[]} as RemoteExecutionHostViewV1,ledger=remoteExecutionLeaseRoomV1(view,policy,Date.now());
- const need=remoteExecutionNeedReportV1({admits:true,floorMegabytes:3276,host,warden:null,nowMs:0,staleMilliseconds:1,learned:{"test-file":700},ledger});
+ const need=remoteExecutionNeedReportV1({admits:true,floorMegabytes:hostFloorMegabytesV1(policy,host),host,warden:null,nowMs:0,staleMilliseconds:1,learned:{"test-file":700},ledger});
  const report=buildRemoteExecutionLoadReportV1({origin:"g1-m13",identity:{key:"macos-arm64-none",os:"macos",arch:"arm64",toolchain:null,target:null},view,worker:{state:"idle",concurrency:4,running:0,sandbox:"isolated-root",confinement:"none",network:"unenforced"},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}},nowMs:Date.now(),need});
  expect(report.need).toMatchObject({learned:{"test-file":700},ledger});
  const verdict=(declared?:number)=>decideRemoteExecutionNeedV1(remoteExecutionNeedInputV1("test-file",report.need!,{totalMegabytes:16384,pressure:"normal"},0,declared)).verdict;

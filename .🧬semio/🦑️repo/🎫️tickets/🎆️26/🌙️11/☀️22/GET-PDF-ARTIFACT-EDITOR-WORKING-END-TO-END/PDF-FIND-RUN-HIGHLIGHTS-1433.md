@@ -1,0 +1,9 @@
+# Find highlight work for repeated matches
+
+Find now paints one translucent rectangle for each matched object with visible geometry. The rectangle stays at the position of the first match in projection order. Any active match in that object gives it the active treatment. The ordinal and count still describe all matches, and text hit selection is unchanged.
+
+The old renderer looked up a rectangle for every hit twice, painted duplicate overlays with increasingly opaque coverage, and cloned every hit in the visible page window. The product now borrows just the indexed hit interval for the visible pages and looks up previously placed geometry once per distinct object. The Compare caller also uses the shared one-lookup helper. Offscreen active hits cannot light a different match.
+
+Six portable fixtures passed independent SQLite grouping and MuPDF opacity checks, including 20,000 occurrences in one indexed run and an active occurrence later than the first. Both source checks went from failing to passing. Pinned Rust parsed the five changed modules, and exact extracted overlay/index functions passed type-checking without code generation. Native test execution and browser measurements await an admitted candidate.
+
+The retained hit scan also shares an immutable address among matches in the same run. It creates that address only at the first successful match, and each individual folded offset remains available. The dense, Unicode and no-match input vectors passed independent Python regex checks. Pinned Rust checked the extracted kernel plus an exact pointer-sharing claim on the 20,000-match case without code generation. Geometry remains at run granularity. Exact substring and glyph placement require decoded-byte and cluster custody, documented in [the geometry audit](PDF-FIND-SUBSTRING-GEOMETRY.md).

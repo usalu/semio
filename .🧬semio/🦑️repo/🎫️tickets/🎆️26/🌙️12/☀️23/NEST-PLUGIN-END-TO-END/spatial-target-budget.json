@@ -1,0 +1,20 @@
+[
+  {
+    "pending": true,
+    "yield": true,
+    "expectedPending": true,
+    "calls": 0
+  },
+  {
+    "pending": true,
+    "yield": false,
+    "expectedPending": false,
+    "calls": 1
+  },
+  {
+    "pending": false,
+    "yield": false,
+    "expectedPending": false,
+    "calls": 0
+  }
+]

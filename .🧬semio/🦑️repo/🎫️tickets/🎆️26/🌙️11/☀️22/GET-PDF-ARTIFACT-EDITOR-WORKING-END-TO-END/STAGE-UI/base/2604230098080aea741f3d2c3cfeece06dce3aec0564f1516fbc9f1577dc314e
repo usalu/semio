@@ -1,0 +1,122 @@
+{
+  "textSelection": [
+    {
+      "id": "pdf-view-select-all-text",
+      "text": "selectAll",
+      "editorOnly": false,
+      "en": "Select all text",
+      "de": "Gesamten Text auswählen"
+    },
+    {
+      "id": "pdf-view-highlight",
+      "text": "highlight",
+      "editorOnly": true,
+      "en": "Highlight",
+      "de": "Hervorheben"
+    },
+    {
+      "id": "pdf-view-underline",
+      "text": "underline",
+      "editorOnly": true,
+      "en": "Underline",
+      "de": "Unterstreichen"
+    },
+    {
+      "id": "pdf-view-strike-out",
+      "text": "strikeOut",
+      "editorOnly": true,
+      "en": "Strike out",
+      "de": "Durchstreichen"
+    },
+    {
+      "id": "pdf-view-squiggly",
+      "text": "squiggly",
+      "editorOnly": true,
+      "en": "Squiggly underline",
+      "de": "Gewellt unterstreichen"
+    }
+  ],
+  "controls": {
+    "en": {
+      "pdf-view-previous": "Previous page",
+      "pdf-view-page": "Page number (1–3)",
+      "pdf-view-next": "Next page",
+      "pdf-view-zoom-out": "Zoom out",
+      "pdf-view-zoom-in": "Zoom in",
+      "pdf-view-fit-page": "Fit page",
+      "pdf-view-fit-width": "Fit width",
+      "pdf-view-actual-size": "Actual size",
+      "pdf-view-find": "Find in document",
+      "pdf-view-match-case": "Match case",
+      "pdf-view-find-previous": "Previous match",
+      "pdf-view-find-next": "Next match",
+      "pdf-view-replacement": "Replace with",
+      "pdf-view-replace": "Replace",
+      "pdf-view-replace-all": "Replace all",
+      "pdf-view-replace-all-hidden": "Replace all, hidden layers too",
+      "pdf-view-insert-text": "Insert text",
+      "pdf-view-insert-rectangle": "Insert rectangle",
+      "pdf-view-insert-ellipse": "Insert ellipse",
+      "pdf-view-insert-line": "Insert line",
+      "pdf-view-insert-image": "Insert image",
+      "pdf-view-draw-signature": "Draw signature",
+      "pdf-view-insert-page": "Insert page"
+    },
+    "de": {
+      "pdf-view-previous": "Vorherige Seite",
+      "pdf-view-page": "Seitenzahl (1–3)",
+      "pdf-view-next": "Nächste Seite",
+      "pdf-view-zoom-out": "Verkleinern",
+      "pdf-view-zoom-in": "Vergrößern",
+      "pdf-view-fit-page": "Seite einpassen",
+      "pdf-view-fit-width": "Breite einpassen",
+      "pdf-view-actual-size": "Originalgröße",
+      "pdf-view-find": "Im Dokument suchen",
+      "pdf-view-match-case": "Groß-/Kleinschreibung",
+      "pdf-view-find-previous": "Vorheriger Treffer",
+      "pdf-view-find-next": "Nächster Treffer",
+      "pdf-view-replacement": "Ersetzen durch",
+      "pdf-view-replace": "Ersetzen",
+      "pdf-view-replace-all": "Alle ersetzen",
+      "pdf-view-replace-all-hidden": "Alle ersetzen, auch ausgeblendete Ebenen",
+      "pdf-view-insert-text": "Text einfügen",
+      "pdf-view-insert-rectangle": "Rechteck einfügen",
+      "pdf-view-insert-ellipse": "Ellipse einfügen",
+      "pdf-view-insert-line": "Linie einfügen",
+      "pdf-view-insert-image": "Bild einfügen",
+      "pdf-view-draw-signature": "Unterschrift zeichnen",
+      "pdf-view-insert-page": "Seite einfügen"
+    }
+  },
+  "layout": {
+    "wrapped": ["pdf-view-pages", "pdf-view-zoom", "pdf-view-search", "pdf-view-insert-texts", "pdf-view-insert-shapes", "pdf-view-insert-fields", "pdf-view-insert-pages", "pdf-view-tools", "pdf-view-stamps"],
+    "narrow": ["pdf-view-page"],
+    "labelled": {
+      "en": { "pdf-view-find-field": "Find in document", "pdf-view-replacement-field": "Replace with", "pdf-view-stamp-start-field": "First number" },
+      "de": { "pdf-view-find-field": "Im Dokument suchen", "pdf-view-replacement-field": "Ersetzen durch", "pdf-view-stamp-start-field": "Erste Nummer" }
+    }
+  },
+  "status": [
+    { "hits": 0, "scanned": 0, "total": 100, "active": null, "en": "Searching…", "de": "Suche läuft…" },
+    { "hits": 0, "scanned": 32, "total": 100, "active": null, "en": "Searching, 32 of 100 pages scanned", "de": "Suche läuft, 32 von 100 Seiten durchsucht" },
+    { "hits": 0, "scanned": 3, "total": 3, "active": null, "en": "No matches", "de": "Keine Treffer" },
+    { "hits": 1, "scanned": 3, "total": 3, "active": null, "en": "1 match", "de": "1 Treffer" },
+    { "hits": 4, "scanned": 3, "total": 3, "active": 1, "en": "2 of 4", "de": "2 von 4" },
+    { "hits": 4, "scanned": 32, "total": 100, "active": null, "en": "4 matches – searching, page 32 of 100", "de": "4 Treffer – Suche läuft, Seite 32 von 100" }
+  ],
+  "work": {
+    "pages": 100,
+    "text": "needle in page",
+    "query": "needle",
+    "newerQuery": "page",
+    "chunks": [32, 64, 96, 100]
+  },
+  "placement": {
+    "media": [0, 0, 200, 400],
+    "click": [50, 100],
+    "userPoint": { "0": [50, 300], "90": [100, 50], "180": [150, 100], "270": [100, 350] },
+    "kinds": { "text": "insert-text", "rectangle": "insert-rectangle", "ellipse": "insert-ellipse", "line": "insert-line", "image": "insert-image" },
+    "selected": ["p0:o2", "p1:o0", "p0:paper", "p0:o10", "p0:o2"],
+    "deleted": [[2, "p1:o0"], [1, "p0:o10"], [1, "p0:o2"]]
+  }
+}

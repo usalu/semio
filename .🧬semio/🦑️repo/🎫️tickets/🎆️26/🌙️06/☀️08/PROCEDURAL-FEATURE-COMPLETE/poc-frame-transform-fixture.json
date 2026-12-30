@@ -1,0 +1,35 @@
+[
+  {
+    "name": "identity",
+    "width": 500,
+    "height": 300,
+    "dpr": 1,
+    "camera": {
+      "x": 0,
+      "y": 0,
+      "zoom": 1
+    }
+  },
+  {
+    "name": "fit-and-pan",
+    "width": 500,
+    "height": 300,
+    "dpr": 2,
+    "camera": {
+      "x": 14,
+      "y": 4,
+      "zoom": 8
+    }
+  },
+  {
+    "name": "fractional",
+    "width": 700,
+    "height": 400,
+    "dpr": 1,
+    "camera": {
+      "x": 7,
+      "y": -3,
+      "zoom": 3.25
+    }
+  }
+]

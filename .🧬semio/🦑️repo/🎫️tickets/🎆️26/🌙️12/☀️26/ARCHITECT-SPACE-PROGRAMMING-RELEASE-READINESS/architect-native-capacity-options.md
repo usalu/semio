@@ -1,0 +1,7 @@
+# Architect native capacity options
+
+For the exact run 20261229T140639996Z-98771-n7ydjn, capacity snapshots around 14:07–14:08 UTC showed no 3584 MB Cargo waiter. The 768 MB Architect command grant was running; an unrelated peer stage:catalog request waited. The earlier typecheck compiler request was this agent's own obsolete 7035 MB request and, on coordinator instruction, PID 90747 was verified against its exact command and sent SIGTERM. No peer was signalled.
+
+For a future launch SEMIO_COMPILER_PARALLELISM=1 is read by compileUnitsForHostV1 and caps planned compiler slots; the native driver derives Cargo jobserver tokens from granted slots. This is a concurrency limit, not a change to the release profile, ThinLTO or retained source proof. It must be set on the owning launch before the environment is captured; it does not change an already queued or running process or guarantee admission. CARGO_BUILD_JOBS is read by ordinary Cargo grant sizing but the native component driver supplies its granted jobs and jobserver, so it is not a reliable global control for browser-describe.
+
+The managed Cargo local reduced-start policy is automatic: its declared floor is 1024 MB orchestrator plus 1088 MB per build unit (2112 MB), with larger units asking for guarded growth. This is not a user-set override of an existing request. Host free memory, live reservations, queue policy and later growth remain enforced. No lower forced grant or peer cancellation is justified by this evidence.

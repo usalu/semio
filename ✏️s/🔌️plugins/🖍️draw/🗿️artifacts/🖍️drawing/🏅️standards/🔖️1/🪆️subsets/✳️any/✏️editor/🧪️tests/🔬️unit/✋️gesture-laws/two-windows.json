@@ -1,0 +1,10 @@
+[
+  {
+    "left": "commit",
+    "expectedLayers": 2
+  },
+  {
+    "left": "cancel",
+    "expectedLayers": 1
+  }
+]

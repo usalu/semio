@@ -1,0 +1,50 @@
+{
+  "structureId": null,
+  "geotechnicalCategory": null,
+  "designSituation": null,
+  "designApproach": null,
+  "annex": null,
+  "groundwaterLevel": null,
+  "investigationDepth": null,
+  "layers": null,
+  "footings": null,
+  "piles": null,
+  "retainingWalls": null,
+  "slopes": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "slope-S1",
+        "patch": {
+          "angleDeg": null,
+          "height": null,
+          "length": null,
+          "governingLayerId": null,
+          "circleCentreX": null,
+          "circleCentreZ": null,
+          "circleRadius": null,
+          "width": null,
+          "crestLoad": 12000.0,
+          "clearCrestLoad": null
+        }
+      }
+    ]
+  },
+  "upliftCases": null,
+  "anchors": null,
+  "embeddedWalls": null,
+  "pileGroups": null,
+  "labTests": null,
+  "layerWaters": null,
+  "placements": null,
+  "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "investigations": null,
+  "characteristicBases": null
+}

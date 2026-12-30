@@ -1,0 +1,5 @@
+# Interactive inspection
+
+The installed repo snapshot rejected the web mode. I compiled the current Rust dashboard binary from the workspace and launched its web mode on http://127.0.0.1:7820/. The local API returned live samples and project discovery. The default browser received an authenticated local link. The web session uses the normal private .cache/dashboard directory and the controls operate on the real host.
+
+The machine exposes only macOS Command Line Tools. Xcode, simctl and the iOS simulator SDK were unavailable. Fleet Preview is a temporary macOS build of the SwiftUI screen and API client, compiled in memory with a local-only endpoint, a property wrapper alias and preview window settings. It uses this Mac's local worker credentials. This exercise cannot validate iOS rendering, permissions, installation or device networking. Desktop inspection permission was unavailable, so the launch checks verified the running processes and live server without inspecting the native window.

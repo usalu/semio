@@ -1,0 +1,411 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs
+@@ -3,6 +3,9 @@
+ use super::*;
+ use crate::report::notice;
+ use semio_framework_diagnostic::notice::Notice;
++
++#[path = "🌬️cav/🦀️.rs"]
++mod cav_export;
+ 
+ //#region 🔖️Encoder
+ /// 📤️ Encodes one [`Model`] as an EnergyPlus 25.2 epJSON document, together with everything the
+@@ -98,7 +101,15 @@
+     encode_hvac(model, &mut document, &zone_name_of, &mut diagnostics);
+     encode_shading(model, &mut document);
+     encode_outputs(model, &mut document);
+-    report_unwritten(model, &mut diagnostics);
++    let has_air = !model.air_loops.is_empty() || !model.air_system_designs.is_empty();
++    let cav_written = has_air && match cav_export::write_cav(&mut document, model) {
++        Ok(()) => true,
++        Err(_) => {
++            diagnostics.push(notice("epjson.air-system-unsupported", "AirLoopHVAC", "central air", "cannot be represented without losing central air topology or references; save the Energy model as JSON", "kann ohne Verlust der zentralen Lüftungstopologie oder Verweise nicht dargestellt werden; speichern Sie das Energiemodell als JSON"));
++            false
++        }
++    };
++    report_unwritten(model, &mut diagnostics, cav_written);
+     (Value::Object(document), diagnostics)
+ }
+ 
+@@ -389,8 +400,8 @@
+ }
+ 
+ /// 🚫️ Reports every entity of a collection the written object subset has no counterpart for.
+-fn report_unwritten(model: &Model, diagnostics: &mut Vec<Notice>) {
+-    for design in &model.air_system_designs {
++fn report_unwritten(model: &Model, diagnostics: &mut Vec<Notice>, cav_written: bool) {
++    for design in model.air_system_designs.iter().filter(|_| !cav_written) {
+         diagnostics.push(notice(
+             "epjson.air-system-design-unsupported", "AirSystemDesign", &design.id.0.to_string(),
+             "has no equivalent in this EnergyPlus export. Save the Energy model as JSON to keep its central-air design",
+@@ -409,9 +420,9 @@
+         }
+     }
+     unwritten("Humidistat", model.humidistats.iter().map(|row| id(row.id)).collect());
+-    unwritten("SetpointManager", model.setpoint_managers.iter().map(|row| entity_name("SetpointManager", row.id, &row.name)).collect());
++    if !cav_written { unwritten("SetpointManager", model.setpoint_managers.iter().map(|row| entity_name("SetpointManager", row.id, &row.name)).collect()); }
+     unwritten("ZoneEquipment", model.zone_equipment.iter().map(|row| id(row.id)).collect());
+-    unwritten("AirLoop", model.air_loops.iter().map(|row| entity_name("AirLoop", row.id, &row.name)).collect());
++    if !cav_written { unwritten("AirLoop", model.air_loops.iter().map(|row| entity_name("AirLoop", row.id, &row.name)).collect()); }
+     unwritten("PlantLoop", model.plant_loops.iter().map(|row| entity_name("PlantLoop", row.id, &row.name)).collect());
+     unwritten("OutdoorAirSystem", model.outdoor_air_systems.iter().map(|row| id(row.id)).collect());
+     unwritten("MechanicalVentilation", model.mechanical_ventilations.iter().map(|row| id(row.id)).collect());
+@@ -429,7 +440,7 @@
+     unwritten("DaylightZone", model.daylight_zones.iter().map(|row| id(row.id)).collect());
+     unwritten("RoomAirModel", model.room_air_models.iter().map(|row| id(row.zone_id)).collect());
+     for zone in &model.zones {
+-        if zone.conditioned && !model.ideal_loads.iter().any(|system| system.zone_id == zone.id) {
++        if zone.conditioned && !cav_written && !model.ideal_loads.iter().any(|system| system.zone_id == zone.id) {
+             diagnostics.push(notice("epjson.zone.conditioning-dropped", "Zone", &entity_name("Zone", zone.id, &zone.name), "is marked conditioned but has no ideal loads system, so EnergyPlus will not condition it", "ist als konditioniert markiert, hat aber kein ideales Lastsystem, EnergyPlus konditioniert sie daher nicht"));
+         }
+     }
+@@ -792,3 +803,7 @@
+     document.insert("Output:SQLite", Value::Object(Object::from_iter([entry("Output:SQLite 1", [field("option_type", "SimpleAndTabular")])])));
+ }
+ //#endregion 🔖️Encoder
++
++#[cfg(test)]
++#[path = "🧪️cav/🦀️.rs"]
++mod cav_tests;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🌬️cav/🦀️.rs
+@@ -0,0 +1,189 @@
++//! 🌬️ Detached draw-through CAV exchange topology candidate; requires preflight and atomic insertion.
++
++use super::*;
++
++pub struct CavPlan<'a> {
++    pub prefix: &'a str,
++    pub zone_name: &'a str,
++    pub availability_schedule_name: &'a str,
++    pub always_on_schedule_name: &'a str,
++    pub setpoint_schedule_name: &'a str,
++    pub setpoint_limits_name: &'a str,
++    pub minimum_supply_temperature_c: f64,
++    pub maximum_supply_temperature_c: f64,
++    pub constant_supply_temperature_c: f64,
++    pub flow_m3_s: f64,
++    pub fan_pressure_pa: f64,
++    pub fan_efficiency: f64,
++    pub heating_capacity_w: f64,
++    pub heating_efficiency: f64,
++}
++
++pub type CavObject = (&'static str, String, Value);
++
++/// 🧩 Builds reference topology only after the caller validates every authored field and name.
++pub fn cav_reference_objects(p: &CavPlan<'_>) -> Result<Vec<CavObject>, &'static str> {
++    if p.prefix.is_empty() || p.zone_name.is_empty() || p.availability_schedule_name.is_empty() || p.always_on_schedule_name.is_empty() || p.setpoint_schedule_name.is_empty() || p.setpoint_limits_name.is_empty() { return Err("cav-name"); }
++    if !(p.flow_m3_s.is_finite() && p.flow_m3_s>0.0 && p.fan_pressure_pa.is_finite() && p.fan_pressure_pa>=0.0 && p.fan_efficiency.is_finite() && p.fan_efficiency>0.0 && p.fan_efficiency<=1.0 && p.heating_capacity_w.is_finite() && p.heating_capacity_w>0.0 && p.heating_efficiency.is_finite() && p.heating_efficiency>0.0 && p.heating_efficiency<=1.0) { return Err("cav-parameters"); }
++    if !(p.minimum_supply_temperature_c.is_finite() && p.maximum_supply_temperature_c.is_finite() && p.constant_supply_temperature_c.is_finite() && p.minimum_supply_temperature_c <= p.constant_supply_temperature_c && p.constant_supply_temperature_c <= p.maximum_supply_temperature_c) { return Err("cav-setpoint-limits"); }
++    let n=|suffix: &str| format!("{} {suffix}",p.prefix);
++    let (source,coil_out,fan_out,demand_in,demand_out,terminal_in,zone_in,zone_air,zone_return)=(n("Supply Inlet"),n("Coil Outlet"),n("Fan Outlet"),n("Demand Inlet"),n("Demand Outlet"),n("Terminal Inlet"),n("Zone Inlet"),n("Zone Air"),n("Zone Return"));
++    let (loop_name,branch_list,branch,fan,coil,availability,availability_list,setpoint,mixed)=(n("Loop"),n("Branches"),n("Main Branch"),n("Fan"),n("Heater"),n("Availability"),n("Availability List"),n("Supply Setpoint"),n("Fan Heat Adjustment"));
++    let (supply_path,splitter,return_path,mixer,terminal,adu,equipment)=(n("Supply Path"),n("Splitter"),n("Return Path"),n("Mixer"),n("Terminal"),n("ADU"),n("Zone Equipment"));
++    let row=|fields: Vec<(String,Value)>| Value::Object(Object::from_iter(fields));
++    let many=|fields: Vec<Vec<(String,Value)>>| Value::Array(fields.into_iter().map(|x| Value::Object(Object::from_iter(x))).collect());
++    let mut objects=Vec::new();
++    let mut add=|kind,name,fields| objects.push((kind,name,row(fields)));
++    add("ScheduleTypeLimits",p.setpoint_limits_name.to_string(),vec![field("lower_limit_value",p.minimum_supply_temperature_c),field("upper_limit_value",p.maximum_supply_temperature_c),field("numeric_type","Continuous"),field("unit_type","Temperature")]);
++    add("Schedule:Constant",p.setpoint_schedule_name.to_string(),vec![field("schedule_type_limits_name",p.setpoint_limits_name),field("hourly_value",p.constant_supply_temperature_c)]);
++    add("AvailabilityManager:Scheduled",availability.clone(),vec![field("schedule_name",p.availability_schedule_name)]);
++    add("AvailabilityManagerAssignmentList",availability_list.clone(),vec![("managers".into(),many(vec![vec![field("availability_manager_object_type","AvailabilityManager:Scheduled"),field("availability_manager_name",availability.clone())]]))]);
++    add("SetpointManager:Scheduled",setpoint,vec![field("control_variable","Temperature"),field("schedule_name",p.setpoint_schedule_name),field("setpoint_node_or_nodelist_name",fan_out.clone())]);
++    add("SetpointManager:MixedAir",mixed,vec![field("control_variable","Temperature"),field("reference_setpoint_node_name",fan_out.clone()),field("fan_inlet_node_name",coil_out.clone()),field("fan_outlet_node_name",fan_out.clone()),field("setpoint_node_or_nodelist_name",coil_out.clone())]);
++    add("AirLoopHVAC",loop_name,vec![field("availability_manager_list_name",availability_list),field("branch_list_name",branch_list.clone()),field("design_supply_air_flow_rate",p.flow_m3_s),field("design_return_air_flow_fraction_of_supply_air_flow",1.0),field("supply_side_inlet_node_name",source.clone()),field("demand_side_outlet_node_name",demand_out.clone()),field("demand_side_inlet_node_names",demand_in.clone()),field("supply_side_outlet_node_names",fan_out.clone())]);
++    add("BranchList",branch_list,vec![("branches".into(),many(vec![vec![field("branch_name",branch.clone())]]))]);
++    add("Branch",branch,vec![("components".into(),many(vec![vec![field("component_object_type","Coil:Heating:Electric"),field("component_name",coil.clone()),field("component_inlet_node_name",source.clone()),field("component_outlet_node_name",coil_out.clone())],vec![field("component_object_type","Fan:ConstantVolume"),field("component_name",fan.clone()),field("component_inlet_node_name",coil_out.clone()),field("component_outlet_node_name",fan_out.clone())]]))]);
++    add("Coil:Heating:Electric",coil,vec![field("availability_schedule_name",p.always_on_schedule_name),field("efficiency",p.heating_efficiency),field("nominal_capacity",p.heating_capacity_w),field("air_inlet_node_name",source),field("air_outlet_node_name",coil_out.clone()),field("temperature_setpoint_node_name",coil_out.clone())]);
++    add("Fan:ConstantVolume",fan,vec![field("availability_schedule_name",p.availability_schedule_name),field("fan_total_efficiency",p.fan_efficiency),field("pressure_rise",p.fan_pressure_pa),field("maximum_flow_rate",p.flow_m3_s),field("motor_efficiency",0.9),field("motor_in_airstream_fraction",1.0),field("air_inlet_node_name",coil_out),field("air_outlet_node_name",fan_out)]);
++    add("AirLoopHVAC:SupplyPath",supply_path,vec![field("supply_air_path_inlet_node_name",demand_in.clone()),("components".into(),many(vec![vec![field("component_object_type","AirLoopHVAC:ZoneSplitter"),field("component_name",splitter.clone())]]))]);
++    add("AirLoopHVAC:ZoneSplitter",splitter,vec![field("inlet_node_name",demand_in),("nodes".into(),many(vec![vec![field("outlet_node_name",terminal_in.clone())]]))]);
++    add("AirTerminal:SingleDuct:ConstantVolume:NoReheat",terminal.clone(),vec![field("availability_schedule_name",p.always_on_schedule_name),field("air_inlet_node_name",terminal_in),field("air_outlet_node_name",zone_in.clone()),field("maximum_air_flow_rate",p.flow_m3_s)]);
++    add("ZoneHVAC:AirDistributionUnit",adu.clone(),vec![field("air_distribution_unit_outlet_node_name",zone_in.clone()),field("air_terminal_object_type","AirTerminal:SingleDuct:ConstantVolume:NoReheat"),field("air_terminal_name",terminal)]);
++    add("ZoneHVAC:EquipmentConnections",n("Zone Connections"),vec![field("zone_name",p.zone_name),field("zone_conditioning_equipment_list_name",equipment.clone()),field("zone_air_inlet_node_or_nodelist_name",zone_in),field("zone_air_node_name",zone_air),field("zone_return_air_node_or_nodelist_name",zone_return.clone())]);
++    add("ZoneHVAC:EquipmentList",equipment,vec![field("load_distribution_scheme","SequentialLoad"),("equipment".into(),many(vec![vec![field("zone_equipment_object_type","ZoneHVAC:AirDistributionUnit"),field("zone_equipment_name",adu),field("zone_equipment_cooling_sequence",1i64),field("zone_equipment_heating_or_no_load_sequence",1i64)]]))]);
++    add("AirLoopHVAC:ReturnPath",return_path,vec![field("return_air_path_outlet_node_name",demand_out.clone()),("components".into(),many(vec![vec![field("component_object_type","AirLoopHVAC:ZoneMixer"),field("component_name",mixer.clone())]]))]);
++    add("AirLoopHVAC:ZoneMixer",mixer,vec![field("outlet_node_name",demand_out),("nodes".into(),many(vec![vec![field("inlet_node_name",zone_return)]]))]);
++    Ok(objects)
++}
++
++use crate::model::{HeatSourceKind, SetpointManagerKind};
++
++pub struct CavAdmission {
++    pub prefix: String,
++    pub zone_name: String,
++    pub availability_schedule_name: String,
++    pub setpoint_schedule_name: String,
++    pub setpoint_limits_name: String,
++    pub always_on_schedule_name: String,
++    pub flow_m3_s: f64,
++    pub fan_pressure_pa: f64,
++    pub fan_efficiency: f64,
++    pub heating_capacity_w: f64,
++    pub heating_efficiency: f64,
++    pub minimum_supply_temperature_c: f64,
++    pub maximum_supply_temperature_c: f64,
++    pub constant_supply_temperature_c: f64,
++}
++
++impl CavAdmission {
++    pub fn plan(&self) -> CavPlan<'_> {
++        CavPlan { prefix: &self.prefix, zone_name: &self.zone_name, availability_schedule_name: &self.availability_schedule_name,
++            always_on_schedule_name: &self.always_on_schedule_name, setpoint_schedule_name: &self.setpoint_schedule_name,
++            setpoint_limits_name: &self.setpoint_limits_name, flow_m3_s: self.flow_m3_s, fan_pressure_pa: self.fan_pressure_pa,
++            fan_efficiency: self.fan_efficiency, heating_capacity_w: self.heating_capacity_w, heating_efficiency: self.heating_efficiency,
++            minimum_supply_temperature_c: self.minimum_supply_temperature_c, maximum_supply_temperature_c: self.maximum_supply_temperature_c,
++            constant_supply_temperature_c: self.constant_supply_temperature_c }
++    }
++}
++
++/// 🔎 Resolves one conservative physical reference subset; output publication still requires collision and identity admission.
++pub fn admit_cav(model: &Model) -> Result<CavAdmission, &'static str> {
++    let [design] = model.air_system_designs.as_slice() else { return Err("cav.design-count") };
++    let [air] = model.air_loops.as_slice() else { return Err("cav.loop-count") };
++    let [zone] = model.zones.as_slice() else { return Err("cav.zone-count") };
++    let [manager] = model.setpoint_managers.as_slice() else { return Err("cav.manager-count") };
++    let [terminal] = design.terminals.as_slice() else { return Err("cav.terminal-count") };
++    if design.air_loop_id != air.id || design.setpoint_manager_id != manager.id || terminal.zone_id != zone.id || air.terminal_zone_ids.as_slice() != [zone.id] { return Err("cav.reference"); }
++    if design.id.0 != 6001 || air.id.0 != 6000 || zone.id.0 != 1 || manager.id.0 != 6002 || zone.multiplier != 1 || air.supply_node_id != 1 || air.return_node_id != 2 { return Err("cav.zone-or-node"); }
++    if !matches!(manager.kind,SetpointManagerKind::Scheduled) { return Err("cav.manager-kind"); }
++    let setpoint_id = manager.schedule_id.ok_or("cav.manager-schedule")?;
++    if setpoint_id == design.availability_schedule_id { return Err("cav.schedule-shared"); }
++    if !model.schedules.daily.is_empty() || !model.schedules.weekly.is_empty() || !model.schedules.annual.is_empty() || !model.schedules.time_series.is_empty() { return Err("cav.schedule-kind"); }
++    let mut schedule_ids = std::collections::BTreeSet::new();
++    if model.schedules.constants.iter().any(|row| !schedule_ids.insert(row.id.0)) { return Err("cav.schedule-duplicate"); }
++    if model.schedules.constants.iter().any(|row| !row.value.is_finite()) { return Err("cav.schedule-nonfinite"); }
++    let constant = |id| {
++        let mut found = model.schedules.constants.iter().filter(|row| row.id == id);
++        let value = found.next()?.value;
++        if found.next().is_some() || !value.is_finite() { None } else { Some(value) }
++    };
++    let temperature = constant(setpoint_id).ok_or("cav.setpoint-schedule")?;
++    let availability = constant(design.availability_schedule_id).ok_or("cav.availability-schedule")?;
++    if availability != 1.0 { return Err("cav.availability"); }
++    let always_id = model.schedules.constants.iter().filter(|row| row.id != setpoint_id && row.id != design.availability_schedule_id && row.value == 1.0).map(|row| row.id).min_by_key(|id| id.0).ok_or("cav.always-schedule")?;
++    if !model.thermostats.is_empty()
++        || !model.people.is_empty() || !model.lighting.is_empty() || !model.equipment.is_empty() || !model.infiltrations.is_empty()
++        || !model.shading_surfaces.is_empty() || !model.humidistats.is_empty() || !model.shw_systems.is_empty()
++        || !model.refrigeration_systems.is_empty() || !model.water_systems.is_empty() || !model.solar_thermal_systems.is_empty()
++        || !model.electrical_load_centers.is_empty() || !model.pv_systems.is_empty() || !model.battery_storage.is_empty()
++        || !model.mechanical_ventilations.is_empty() || model.airflow_network.is_some() { return Err("cav.schedule-consumers"); }
++    if !model.ideal_loads.is_empty() || !model.zone_equipment.is_empty() || !model.outdoor_air_systems.is_empty() || !model.plant_loops.is_empty()
++        || !model.faults.is_empty() || design.cooling.is_some() || design.economizer.is_some() || design.heat_recovery_effectiveness.is_some() || terminal.reheat.is_some() { return Err("cav.unsupported-equipment"); }
++    let heat = design.heating.as_ref().ok_or("cav.heating-missing")?;
++    if !matches!(heat.source,HeatSourceKind::Electricity) || !heat.capacity_w.is_finite() || heat.capacity_w <= 0.0 || !heat.efficiency.is_finite() || heat.efficiency <= 0.0 || heat.efficiency > 1.0 { return Err("cav.heating"); }
++    if !air.design_supply_air_flow_m3_s.is_finite() || air.design_supply_air_flow_m3_s <= 0.0 || terminal.supply_flow_m3_s != air.design_supply_air_flow_m3_s
++        || !design.fan_pressure_pa.is_finite() || design.fan_pressure_pa < 0.0 || !design.fan_efficiency.is_finite() || design.fan_efficiency <= 0.0 || design.fan_efficiency > 1.0 { return Err("cav.fan-or-flow"); }
++    if !design.minimum_supply_temperature_c.is_finite() || !design.maximum_supply_temperature_c.is_finite() || temperature < design.minimum_supply_temperature_c || temperature > design.maximum_supply_temperature_c { return Err("cav.bounds"); }
++    let prefix = air.name.strip_suffix(" Loop").filter(|value| !value.trim().is_empty()).ok_or("cav.name")?.to_string();
++    let zone_name = zone.name.clone();
++    if zone_name.trim().is_empty() || !prefix.is_ascii() || !zone_name.is_ascii() || manager.name != format!("{} supply setpoint", air.name) { return Err("cav.name"); }
++    Ok(CavAdmission { setpoint_schedule_name:schedule_name(setpoint_id), availability_schedule_name:schedule_name(design.availability_schedule_id),
++        setpoint_limits_name:format!("{prefix} Supply Temperature Limits"), always_on_schedule_name:schedule_name(always_id), prefix,zone_name,
++        flow_m3_s:air.design_supply_air_flow_m3_s,fan_pressure_pa:design.fan_pressure_pa,fan_efficiency:design.fan_efficiency,
++        heating_capacity_w:heat.capacity_w,heating_efficiency:heat.efficiency,minimum_supply_temperature_c:design.minimum_supply_temperature_c,
++        maximum_supply_temperature_c:design.maximum_supply_temperature_c,constant_supply_temperature_c:temperature })
++}
++
++fn contains_name(value:&Value,name:&str)->bool {
++    match value {
++        Value::String(text)=>text.eq_ignore_ascii_case(name),
++        Value::Array(values)=>values.iter().any(|value|contains_name(value,name)),
++        Value::Object(object)=>object.iter().any(|(key,value)|key.eq_ignore_ascii_case(name)||contains_name(value,name)),
++        _=>false,
++    }
++}
++fn ascii_values(value:&Value)->bool {
++    match value {
++        Value::String(text)=>text.is_ascii(),
++        Value::Array(values)=>values.iter().all(ascii_values),
++        Value::Object(object)=>object.iter().all(|(key,value)|key.is_ascii()&&ascii_values(value)),
++        _=>true,
++    }
++}
++pub(super) fn write_cav(document:&mut Object,model:&Model)->Result<(), &'static str> {
++    let admitted=admit_cav(model)?;
++    let plan=admitted.plan();
++    let rows=cav_reference_objects(&plan)?;
++    let existing=Value::Object(document.clone());
++    if !ascii_values(&existing) { return Err("cav.non-ascii-namespace"); }
++    let limits = existing.get("ScheduleTypeLimits").and_then(|v| v.get(SCHEDULE_LIMITS_ANY)).and_then(Value::as_object).ok_or("cav.schedule-owner")?;
++    if limits.len() != 2 || limits.get("numeric_type").and_then(Value::as_str) != Some("Continuous") || limits.get("unit_type").and_then(Value::as_str) != Some("Dimensionless") { return Err("cav.schedule-owner"); }
++    for name in [&admitted.availability_schedule_name, &admitted.always_on_schedule_name] {
++        let row=existing.get("Schedule:Constant").and_then(|v|v.get(name)).ok_or("cav.schedule-owner")?;
++        if row.get("hourly_value").and_then(Value::as_f64)!=Some(1.0) || row.get("schedule_type_limits_name").and_then(Value::as_str)!=Some(SCHEDULE_LIMITS_ANY) { return Err("cav.schedule-owner"); }
++    }
++    let schedule=existing.get("Schedule:Constant").and_then(|v|v.get(&admitted.setpoint_schedule_name)).ok_or("cav.schedule-owner")?;
++    if schedule.get("hourly_value").and_then(Value::as_f64)!=Some(admitted.constant_supply_temperature_c) || schedule.get("schedule_type_limits_name").and_then(Value::as_str)!=Some(SCHEDULE_LIMITS_ANY) { return Err("cav.schedule-owner"); }
++    if let Some(connections)=existing.get("ZoneHVAC:EquipmentConnections") {
++        if connections.as_object().ok_or("cav.connections")?.iter().any(|(_,row)|row.get("zone_name").and_then(Value::as_str).is_some_and(|zone|zone.eq_ignore_ascii_case(&admitted.zone_name))) { return Err("cav.zone-owned"); }
++    }
++    let nodes=["Supply Inlet","Coil Outlet","Fan Outlet","Demand Inlet","Demand Outlet","Terminal Inlet","Zone Inlet","Zone Air","Zone Return"];
++    for suffix in nodes {if contains_name(&existing,&format!("{} {suffix}",admitted.prefix)){return Err("cav.node-collision");}}
++    let mut names=Vec::<String>::new();
++    for (kind,name,_) in &rows {
++        if name.is_empty() || !name.is_ascii() || names.iter().any(|other|other.eq_ignore_ascii_case(name)) { return Err("cav.name-collision"); }
++        if !(*kind=="Schedule:Constant" && name.as_str()==admitted.setpoint_schedule_name.as_str()) && contains_name(&existing,name) { return Err("cav.name-collision"); }
++        names.push(name.clone());
++    }
++    let mut next=document.clone();let mut schedules=0;let mut connections=0;
++    for (kind,name,row) in rows {
++        if kind=="ZoneHVAC:EquipmentConnections" { if row.get("zone_name").and_then(Value::as_str)!=Some(admitted.zone_name.as_str()){return Err("cav.zone-owned");} connections+=1; }
++        if !next.contains_key(kind) { next.insert(kind,Value::Object(Object::new())); }
++        let group=next.get_mut(kind).and_then(Value::as_object_mut).ok_or("cav.object")?;
++        if kind=="Schedule:Constant" && name==admitted.setpoint_schedule_name { schedules+=1; if row.get("hourly_value").and_then(Value::as_f64)!=Some(admitted.constant_supply_temperature_c){return Err("cav.schedule-owner");} }
++        else if group.iter().any(|(key,_)|key.eq_ignore_ascii_case(&name)){return Err("cav.name-collision");}
++        group.insert(name,row);
++    }
++    if schedules!=1 || connections!=1 {return Err("cav.incomplete");}
++    *document=next;Ok(())
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🧪️cav/🦀️.rs
+@@ -0,0 +1,65 @@
++//! 🧪 Draft source-bound public epJSON admission regressions; requires the unmounted typed bridge.
++use super::*;
++use crate::model::{AirHeatingCoilDesign, AirSystemDesign, AirTerminalDesign, HeatSourceKind, ModelAirLoop, SetpointManager, SetpointManagerKind};
++use crate::schedule::{ConstantSchedule, ScheduleId};
++
++fn cav_model() -> Model {
++    let mut model=crate::model::test_model_single_zone();
++    model.people.clear(); model.lighting.clear(); model.equipment.clear(); model.infiltrations.clear();
++    model.shading_surfaces.clear(); model.ideal_loads.clear(); model.zone_equipment.clear(); model.thermostats.clear();
++    model.schedules.constants.clear(); model.schedules.daily.clear(); model.schedules.weekly.clear(); model.schedules.annual.clear(); model.schedules.time_series.clear();
++    model.schedules.constants.push(ConstantSchedule{id:ScheduleId(11),value:1.0});
++    model.schedules.constants.push(ConstantSchedule{id:ScheduleId(12),value:32.0});
++    model.schedules.constants.push(ConstantSchedule{id:ScheduleId(13),value:1.0});
++    let zone=model.zones[0].id;
++    model.air_loops.push(ModelAirLoop{id:EntityId(6000),name:"Central Loop".into(),supply_node_id:1,return_node_id:2,design_supply_air_flow_m3_s:0.5,terminal_zone_ids:vec![zone]});
++    model.setpoint_managers.push(SetpointManager{id:EntityId(6002),name:"Central Loop supply setpoint".into(),kind:SetpointManagerKind::Scheduled,schedule_id:Some(ScheduleId(12))});
++    model.air_system_designs.push(AirSystemDesign{id:EntityId(6001),air_loop_id:EntityId(6000),availability_schedule_id:ScheduleId(11),setpoint_manager_id:EntityId(6002),minimum_supply_temperature_c:12.0,maximum_supply_temperature_c:36.0,fan_pressure_pa:300.0,fan_efficiency:0.6,heating:Some(AirHeatingCoilDesign{source:HeatSourceKind::Electricity,efficiency:1.0,capacity_w:100000.0}),cooling:None,economizer:None,heat_recovery_effectiveness:None,terminals:vec![AirTerminalDesign{zone_id:zone,supply_flow_m3_s:0.5,reheat:None}]});
++    model
++}
++
++#[test]
++fn admitted_reference_is_written_through_the_public_epjson_entry() {
++    let model=cav_model();
++    let model_json=semio_framework_pack_json::to_json_string(&model);
++    let encoded=super::super::bridge::epjson_from_model_json(&model_json).expect("public strict export");
++    assert!(encoded.contains("AirLoopHVAC"));
++    assert!(crate::idf::idf_from_model_json(&model_json).is_err());
++    let (document,diagnostics)=encode_model_with_diagnostics(&model);
++    assert!(!diagnostics.iter().any(|d| d.code.as_str()=="epjson.air-system-design-unsupported"),"{diagnostics:?}");
++    let root=document.as_object().unwrap();
++    for kind in ["AirLoopHVAC","BranchList","Branch","Fan:ConstantVolume","Coil:Heating:Electric","SetpointManager:Scheduled","SetpointManager:MixedAir","ZoneHVAC:EquipmentConnections","ZoneHVAC:EquipmentList"] { assert!(root.get(kind).is_some(),"{kind}"); }
++    let schedules=root.get("Schedule:Constant").and_then(Value::as_object).unwrap();
++    assert_eq!(schedules.get("Schedule 12").and_then(|v|v.get("hourly_value")).and_then(Value::as_f64),Some(32.0));
++    assert_eq!(schedules.get("Schedule 12").and_then(|v|v.get("schedule_type_limits_name")).and_then(Value::as_str),Some("Central Supply Temperature Limits"));
++}
++
++#[test]
++fn unsupported_cav_fields_are_diagnosed_without_a_partial_graph() {
++    for (name,mutate) in [
++        ("flow",( |m: &mut Model| m.air_system_designs[0].terminals[0].supply_flow_m3_s=0.25 ) as fn(&mut Model)),
++        ("bounds",|m: &mut Model| m.air_system_designs[0].maximum_supply_temperature_c=31.0),
++        ("availability",|m: &mut Model| m.schedules.constants[0].value=0.5),
++        ("missing manager",|m: &mut Model| m.setpoint_managers.clear()),
++        ("node alias",|m: &mut Model| m.air_loops[0].return_node_id=1),
++        ("shared schedule",|m: &mut Model| m.air_system_designs[0].availability_schedule_id=ScheduleId(12)),
++        ("name collision",|m: &mut Model| m.zones[0].name="Central Fan".into()),
++        ("duplicate schedule",|m: &mut Model| m.schedules.constants[2].id=ScheduleId(11)),
++    ] {
++        let mut model=cav_model();mutate(&mut model);
++        let model_json=semio_framework_pack_json::to_json_string(&model);
++        assert!(super::super::bridge::epjson_from_model_json(&model_json).is_err(),"{name} must refuse");
++        let (document,diagnostics)=encode_model_with_diagnostics(&model);
++        assert!(diagnostics.iter().any(|d| d.code.as_str()=="epjson.air-system-design-unsupported"),"{name} {diagnostics:?}");
++        assert!(document.as_object().unwrap().get("AirLoopHVAC").is_none(),"{name} emitted partial graph");
++    }
++}
++
++#[test]
++fn nonfinite_fan_never_commits_a_graph() {
++    let mut model=cav_model();
++    model.air_system_designs[0].fan_efficiency=f64::NAN;
++    let (document,diagnostics)=encode_model_with_diagnostics(&model);
++    assert!(diagnostics.iter().any(|d| d.code.as_str()=="epjson.air-system-unsupported"));
++    assert!(document.as_object().unwrap().get("AirLoopHVAC").is_none());
++}
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🌉️bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🌉️bridge/🦀️.rs
+@@ -16,11 +16,6 @@
+     diagnostics.iter().filter(|diagnostic| diagnostic.code.as_str().ends_with("-unsupported") || diagnostic.code.as_str().ends_with("dangling-zone")).collect()
+ }
+ 
+-fn require_central_air_supported(model: &Model) -> Result<(), &'static str> {
+-    if model.air_loops.is_empty() && model.air_system_designs.is_empty() { return Ok(()); }
+-    Err("This EnergyPlus export would omit central air loops or designs. Save the energy model as native JSON. / Beim EnergyPlus-Export gehen zentrale Luftkreisläufe oder Luftauslegungen verloren. Speichern Sie das Energiemodell als natives JSON.")
+-}
+-
+ fn refusal_detail(refused: &[&Notice]) -> String {
+     refused.iter().map(|diagnostic| format!("{} ({}) / {}", diagnostic.text.en, object_of(diagnostic).1, diagnostic.text.de)).collect::<Vec<_>>().join("; ")
+ }
+@@ -28,7 +23,6 @@
+ /// 📤️ The io-leaf entry point: this artifact's snapshot as an epJSON document tree with every object it skipped or approximated.
+ pub fn serialize_noticed(snapshot: &EnergyModelSnapshot) -> Result<Noticed<Value>, semio_framework_diagnostic::TextError> {
+     let model = <Model as semio_framework_value::FromValue>::from_value(semio_framework_value::ToValue::to_value(&snapshot.model)).map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("model -> epJSON: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?;
+-    require_central_air_supported(&model).map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error, semio_framework_diagnostic::TextSpan::at(1, 1)))?;
+     let (document, notices) = encode_model_with_diagnostics(&model);
+     let refused = refusals(&notices);
+     if !refused.is_empty() {
+@@ -61,7 +55,6 @@
+ /// Same shape and same reason as `bestest::model_json`.
+ pub fn epjson_from_model_json(model_json: &str) -> Result<String, String> {
+     let model: Model = semio_framework_pack_json::from_json_str(model_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| format!("the committed model does not decode: {error}"))?;
+-    require_central_air_supported(&model).map_err(str::to_string)?;
+     let (document, diagnostics) = encode_model_with_diagnostics(&model);
+     let refused = refusals(&diagnostics);
+     if !refused.is_empty() {
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🦀️.rs
+@@ -209,7 +209,8 @@
+ /// 📤️ The effects that hand the model to the user as a file of `format`; without a reader there is no note.
+ pub fn export_model(snapshot: &EnergyModelSnapshot, name: &str, format: &str, locale: Option<Locale>) -> Result<Vec<Effect>, Fault> {
+     let model = snapshot.model.read();
+-    if matches!(format, "idf" | "epjson") && (!model.air_loops.is_empty() || !model.air_system_designs.is_empty()) {
++    let has_air = !model.air_loops.is_empty() || !model.air_system_designs.is_empty();
++    if format == "idf" && has_air {
+         return Err(refusal(CENTRAL_AIR_EXPORT_CODE, CENTRAL_AIR_EXPORT_EN.replace("{format}", format), CENTRAL_AIR_EXPORT_DE.replace("{format}", format)).with_param("format", format));
+     }
+     let stem = file_stem(name);
+@@ -222,8 +223,11 @@
+             text_download(format!("{stem}.idf"), "text/plain", export::idf::serialize_bytes(snapshot).map_err(|error| written(&error))?)?
+         }
+         "epjson" => {
++            let bytes = export::epjson::serialize_bytes(snapshot).map_err(|error| if has_air {
++                refusal(CENTRAL_AIR_EXPORT_CODE, CENTRAL_AIR_EXPORT_EN.replace("{format}", format), CENTRAL_AIR_EXPORT_DE.replace("{format}", format)).with_param("format", format)
++            } else { written(&error) })?;
+             notes = locale.map(|locale| energyplus_notes(snapshot, locale)).transpose()?.unwrap_or_default();
+-            text_download(format!("{stem}.epjson"), "application/json", export::epjson::serialize_bytes(snapshot).map_err(|error| written(&error))?)?
++            text_download(format!("{stem}.epjson"), "application/json", bytes)?
+         }
+         "json" => text_download(format!("{stem}.json"), "application/json", export::json::serialize_bytes(snapshot).map_err(|error| written(&error))?)?,
+         "txt" => text_download(format!("{stem}.energy"), "text/plain", export::txt::serialize_bytes(snapshot).map_err(|error| written(&error))?)?,
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/⚡️idf/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/⚡️idf/🦀️.rs
+@@ -5,9 +5,17 @@
+ pub use codec::*;
+ use semio_framework_diagnostic::notice::Noticed;
+ 
++fn require_idf_air_supported(document: &semio_framework_pack_json::Value) -> Result<(), String> {
++    if document.get("AirLoopHVAC").is_some() {
++        return Err("This IDF export cannot yet preserve central air. Save the Energy model as JSON. / Dieser IDF-Export kann die zentrale Lüftung noch nicht erhalten. Speichern Sie das Energiemodell als JSON.".to_string());
++    }
++    Ok(())
++}
++
+ /// 🏭️ Converts a native model to runnable positional IDF with the epJSON export refusal policy and every object it skipped or approximated.
+ pub fn serialize_noticed(snapshot: &crate::snapshot::EnergyModelSnapshot) -> Result<Noticed<String>, String> {
+     let document = crate::epjson::serialize_noticed(snapshot).map_err(|error| error.to_string())?;
++    require_idf_air_supported(&document.value)?;
+     let text = write_records(&epjson_to_records(&document.value, DICTIONARY)?)?;
+     Ok(Noticed { value: text, notices: document.notices })
+ }
+@@ -26,5 +34,6 @@
+ pub fn idf_from_model_json(model_json: &str) -> Result<String, String> {
+     let epjson = crate::epjson::epjson_from_model_json(model_json)?;
+     let document = semio_framework_pack_json::parse(&epjson, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
++    require_idf_air_supported(&document)?;
+     write_records(&epjson_to_records(&document, DICTIONARY)?)
+ }

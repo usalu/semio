@@ -1,0 +1,38 @@
+[
+  {
+    "fixture": "adam7-37x33.png",
+    "width": 37,
+    "height": 33,
+    "rawBytes": 4948,
+    "interlace": 1,
+    "colorType": 6,
+    "bitDepth": 8
+  },
+  {
+    "fixture": "adam7-1x1.png",
+    "width": 1,
+    "height": 1,
+    "rawBytes": 5,
+    "interlace": 1,
+    "colorType": 6,
+    "bitDepth": 8
+  },
+  {
+    "fixture": "adam7-indexed.png",
+    "width": 17,
+    "height": 13,
+    "rawBytes": 91,
+    "interlace": 1,
+    "colorType": 3,
+    "bitDepth": 2
+  },
+  {
+    "fixture": "ordinary-rgba.png",
+    "width": 37,
+    "height": 33,
+    "rawBytes": 4917,
+    "interlace": 0,
+    "colorType": 6,
+    "bitDepth": 8
+  }
+]

@@ -134,8 +134,17 @@ fn aperture_corners(fields: &Object) -> Vec<[f64; 3]> {
     corners
 }
 
-fn distance(a: [f64; 3], b: [f64; 3]) -> f64 {
-    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+fn aperture_area(corners: &[[f64; 3]]) -> f64 {
+    let Some(origin) = corners.first() else { return 0.0 };
+    let mut sum = [0.0; 3];
+    for pair in corners[1..].windows(2) {
+        let a = std::array::from_fn::<_, 3, _>(|i| pair[0][i] - origin[i]);
+        let b = std::array::from_fn::<_, 3, _>(|i| pair[1][i] - origin[i]);
+        sum[0] += a[1] * b[2] - a[2] * b[1];
+        sum[1] += a[2] * b[0] - a[0] * b[2];
+        sum[2] += a[0] * b[1] - a[1] * b[0];
+    }
+    sum[0].hypot(sum[1]).hypot(sum[2]) * 0.5
 }
 //#endregion 🔖️Readers
 
@@ -487,7 +496,10 @@ fn floor_area(model: &Model, zone_id: EntityId) -> f64 {
 fn decode_shading(root: &Object, model: &mut Model, schedules: &ScheduleNames, geometry: &Geometry, diagnostics: &mut Vec<Notice>) {
     const KIND: &str = "Shading:Building:Detailed";
     for (index, (name, fields)) in objects(root, KIND).into_iter().enumerate() {
-        let transmittance_schedule_id = text(fields, "transmittance_schedule_name").filter(|value| !value.is_empty()).map(|_| schedules.reference(fields, "transmittance_schedule_name", KIND, name, diagnostics));
+        let transmittance_schedule_id = if text(fields, "transmittance_schedule_name").is_some_and(|value| !value.is_empty()) {
+            let Some(id) = schedules.reference(fields, "transmittance_schedule_name", KIND, name, diagnostics) else { continue };
+            Some(id)
+        } else { None };
         model.shading_surfaces.push(ShadingSurface { id: EntityId(SHADING_BASE + index as u32), name: name.to_string(), vertices_m: geometry.world("", vertices_of(fields)), transmittance_schedule_id });
     }
 }
@@ -546,7 +558,7 @@ fn decode_apertures(root: &Object, model: &mut Model, glazing: &[(String, f64, f
             }
             None => (0.0, 0.0),
         };
-        let area = if corners.len() == 4 { distance(corners[0], corners[1]) * distance(corners[1], corners[2]) } else { crate::geometry::surface_area_m2(&corners) };
+        let area = aperture_area(&corners);
         let overhang = overhangs.iter().find(|(_, shade)| text(shade, "window_or_door_name") == Some(name));
         let fin = fins.iter().find(|(_, shade)| text(shade, "window_or_door_name") == Some(name));
         model.fenestrations.push(Fenestration {
@@ -666,6 +678,7 @@ fn decode_gains(root: &Object, model: &mut Model, targets: &Targets, schedules: 
     let infiltration = "ZoneInfiltration:DesignFlowRate";
     for (name, fields) in objects(root, infiltration) {
         let zones = targets.resolve(fields, TARGET, infiltration, name, diagnostics);
+        let Some(schedule_id) = schedules.reference(fields, "schedule_name", infiltration, name, diagnostics) else { continue };
         let method_text = text(fields, "design_flow_rate_calculation_method").unwrap_or("Flow/Zone");
         let method = match method_text {
             "AirChanges/Hour" => InfiltrationMethod::ScheduledAch,
@@ -688,7 +701,7 @@ fn decode_gains(root: &Object, model: &mut Model, targets: &Targets, schedules: 
             model.infiltrations.push(Infiltration {
                 id: codec_gain_id(name, "Infiltration", zones.len(), &mut next),
                 zone_id: *zone_id,
-                schedule_id: schedules.reference(fields, "schedule_name", infiltration, name, diagnostics),
+                schedule_id,
                 method,
                 design_flow_ach: number_or(fields, "air_changes_per_hour", 0.0),
                 flow_per_exterior_area_m3_s_m2: number_or(fields, "flow_rate_per_exterior_surface_area", 0.0),
@@ -704,6 +717,9 @@ fn decode_gains(root: &Object, model: &mut Model, targets: &Targets, schedules: 
     }
     for (name, fields) in objects(root, "People") {
         let zones = targets.resolve(fields, TARGET, "People", name, diagnostics);
+        let schedule_id = schedules.reference(fields, "number_of_people_schedule_name", "People", name, diagnostics);
+        let activity_schedule_id = schedules.reference(fields, "activity_level_schedule_name", "People", name, diagnostics);
+        let (Some(schedule_id), Some(activity_schedule_id)) = (schedule_id, activity_schedule_id) else { continue };
         for zone_id in &zones {
             let Some(people_per_area) = per_area(model, *zone_id, fields, "People", name, "number_of_people_calculation_method", "People", "people_per_floor_area", ("People", "number_of_people"), ("Area/Person", "floor_area_per_person"), diagnostics) else { continue };
             let sensible_fraction = number(fields, "sensible_heat_fraction").unwrap_or_else(|| {
@@ -713,8 +729,8 @@ fn decode_gains(root: &Object, model: &mut Model, targets: &Targets, schedules: 
             model.people.push(PeopleGain {
                 id: codec_gain_id(name, "People", zones.len(), &mut next),
                 zone_id: *zone_id,
-                schedule_id: schedules.reference(fields, "number_of_people_schedule_name", "People", name, diagnostics),
-                activity_schedule_id: schedules.reference(fields, "activity_level_schedule_name", "People", name, diagnostics),
+                schedule_id,
+                activity_schedule_id,
                 people_per_area,
                 sensible_fraction,
                 latent_fraction: 1.0 - sensible_fraction,
@@ -724,12 +740,13 @@ fn decode_gains(root: &Object, model: &mut Model, targets: &Targets, schedules: 
     }
     for (name, fields) in objects(root, "Lights") {
         let zones = targets.resolve(fields, TARGET, "Lights", name, diagnostics);
+        let Some(schedule_id) = schedules.reference(fields, "schedule_name", "Lights", name, diagnostics) else { continue };
         for zone_id in &zones {
             let Some(watts_per_area) = per_area(model, *zone_id, fields, "Lights", name, "design_level_calculation_method", "LightingLevel", "watts_per_floor_area", ("LightingLevel", "lighting_level"), ("Watts/Person", "watts_per_person"), diagnostics) else { continue };
             model.lighting.push(LightingGain {
                 id: codec_gain_id(name, "Lights", zones.len(), &mut next),
                 zone_id: *zone_id,
-                schedule_id: schedules.reference(fields, "schedule_name", "Lights", name, diagnostics),
+                schedule_id,
                 watts_per_area,
                 radiant_fraction: number_or(fields, "fraction_radiant", 0.0),
                 visible_fraction: number_or(fields, "fraction_visible", 0.0),
@@ -739,12 +756,13 @@ fn decode_gains(root: &Object, model: &mut Model, targets: &Targets, schedules: 
     }
     for (name, fields) in objects(root, "ElectricEquipment") {
         let zones = targets.resolve(fields, TARGET, "ElectricEquipment", name, diagnostics);
+        let Some(schedule_id) = schedules.reference(fields, "schedule_name", "ElectricEquipment", name, diagnostics) else { continue };
         for zone_id in &zones {
             let Some(watts_per_area) = per_area(model, *zone_id, fields, "ElectricEquipment", name, "design_level_calculation_method", "EquipmentLevel", "watts_per_floor_area", ("EquipmentLevel", "design_level"), ("Watts/Person", "watts_per_person"), diagnostics) else { continue };
             model.equipment.push(EquipmentGain {
                 id: codec_gain_id(name, "Equipment", zones.len(), &mut next),
                 zone_id: *zone_id,
-                schedule_id: schedules.reference(fields, "schedule_name", "ElectricEquipment", name, diagnostics),
+                schedule_id,
                 watts_per_area,
                 radiant_fraction: number_or(fields, "fraction_radiant", 0.0),
                 latent_fraction: number_or(fields, "fraction_latent", 0.0),
@@ -757,18 +775,25 @@ fn decode_hvac(root: &Object, model: &mut Model, targets: &Targets, schedules: &
     let dual = objects(root, "ThermostatSetpoint:DualSetpoint");
     let mut next = HVAC_BASE;
     let control = "ZoneControl:Thermostat";
+    let mut resolved_setpoints = std::collections::BTreeMap::new();
     for (name, fields) in objects(root, control) {
         let zones = targets.resolve(fields, "zone_or_zonelist_name", control, name, diagnostics);
         let Some((setpoint_name, setpoint)) = dual.iter().find(|(candidate, _)| name_matches(candidate, text(fields, "control_1_name"))) else {
             diagnostics.push(notice("epjson.thermostat.unsupported-control", control, name, "skipped, only a dual setpoint control is supported", "übersprungen, nur eine Regelung mit zwei Sollwerten wird unterstützt"));
             continue;
         };
+        let (heating_setpoint_schedule_id, cooling_setpoint_schedule_id) = *resolved_setpoints.entry(setpoint_name.to_lowercase()).or_insert_with(|| {
+            let heating = schedules.reference(setpoint, "heating_setpoint_temperature_schedule_name", "ThermostatSetpoint:DualSetpoint", setpoint_name, diagnostics);
+            let cooling = schedules.reference(setpoint, "cooling_setpoint_temperature_schedule_name", "ThermostatSetpoint:DualSetpoint", setpoint_name, diagnostics);
+            (heating, cooling)
+        });
+        let (Some(heating_setpoint_schedule_id), Some(cooling_setpoint_schedule_id)) = (heating_setpoint_schedule_id, cooling_setpoint_schedule_id) else { continue };
         for zone_id in zones {
             model.thermostats.push(Thermostat {
                 id: EntityId(next),
                 zone_id,
-                heating_setpoint_schedule_id: schedules.reference(setpoint, "heating_setpoint_temperature_schedule_name", "ThermostatSetpoint:DualSetpoint", setpoint_name, diagnostics),
-                cooling_setpoint_schedule_id: schedules.reference(setpoint, "cooling_setpoint_temperature_schedule_name", "ThermostatSetpoint:DualSetpoint", setpoint_name, diagnostics),
+                heating_setpoint_schedule_id,
+                cooling_setpoint_schedule_id,
                 heating_throttle_range_k: 0.0,
                 cooling_throttle_range_k: 0.0,
             });
@@ -902,3 +927,7 @@ pub fn model_json_from_epjson(epjson: &str) -> Result<(String, String), String> 
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 //#endregion 🧪️Tests
+
+#[cfg(test)]
+#[path = "🧪️tests/schedule-identity/🦀️.rs"]
+mod schedule_identity_tests;

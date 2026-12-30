@@ -12,7 +12,7 @@ import { runAdmittedCargoPackageTestsV1 } from "../../../../../../🔨️modules
 import { BundleScript } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { COMPONENT_TARGET, type ComponentProfileV1 } from "../🏷️component-receipt/🟦️.ts";
 import { recordStoreContentV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🟨️.mjs";
-import { artifactReceiptPathV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🧾️receipt-path/🟦️.ts";
+import { artifactReceiptLocationV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🧾️receipt-path/🟦️.ts";
 import { repositoryCachePartitionRootDataV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { readNativeCallerAuthorityV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { descriptorEmitterBinaryNameV1, descriptorEmitterRequestV1, readDescriptorEmitterIntentV1 } from "../🛠️emitter/📋️contract/🟦️.ts";
@@ -35,8 +35,8 @@ export class DescriptorReleaseToolScript extends DescriptorBuildScript {
   async run(segments:string[]): Promise<void> {
     await super.run(segments);
     const intent=readDescriptorEmitterIntentV1({version:1,mode:readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode,platform:process.platform}),request=descriptorEmitterRequestV1(repositoryCachePartitionRootDataV1(this.repoRoot,"products"),intent);
-    const publication=artifactReceiptPathV1(this.repoRoot,request.path,"products");
-    await recordStoreContentV1({workspaceRoot:this.repoRoot,paths:[publication],executablePaths:[join(publication,descriptorEmitterBinaryNameV1(intent))]});
+    const publication=artifactReceiptLocationV1(this.invocation.capabilities,this.repoRoot,request.path,"products");
+    await recordStoreContentV1({workspaceRoot:publication.workspace,paths:[publication.path],executablePaths:[join(publication.path,descriptorEmitterBinaryNameV1(intent))]});
   }
 }
 

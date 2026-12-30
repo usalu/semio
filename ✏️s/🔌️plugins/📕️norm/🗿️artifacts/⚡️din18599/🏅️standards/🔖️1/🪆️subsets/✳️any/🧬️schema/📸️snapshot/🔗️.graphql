@@ -99,10 +99,10 @@ type HeatingSystem {
 }
 
 type DhwSystem {
+  dwellingCount: Int! @state(class: ARTIFACT)
   specificDemandKwhPersonA: Float! @state(class: ARTIFACT)
   storageLossKwhA: Float! @state(class: ARTIFACT)
   distributionLossKwhA: Float! @state(class: ARTIFACT)
-  dwellingCount: Int! @state(class: ARTIFACT)
   energyCarrier: String! @state(class: ARTIFACT)
 }
 
@@ -124,16 +124,13 @@ type LightingSystem {
   controlFactor: Float! @state(class: ARTIFACT)
 }
 
+enum PvOperatingMode { siteUse fullGridExport }
+
 type PvMonthlyEvidence {
   meanPeakPowerKw: Float! @state(class: ARTIFACT)
   performanceFactor: Float! @state(class: ARTIFACT)
   planeIrradiationKwhM2: [Float!]! @state(class: ARTIFACT)
   operatingMode: PvOperatingMode! @state(class: ARTIFACT)
-}
-
-enum PvOperatingMode {
-  siteUse
-  fullGridExport
 }
 
 type HeatLedCogenerationEvidence { heatLed: Boolean! annualDeliveredHeatKwh: Float! networkEfficiency: Float! cogenerationHeatShare: Float! electricityToHeatRatio: Float! cogenerationTotalEfficiency: Float! peakHeatEfficiency: Float! reference: String! }
@@ -158,8 +155,8 @@ type Renewables {
   pvEfficiency: Float! @state(class: ARTIFACT)
   solarThermalKwhA: Float! @state(class: ARTIFACT)
   pvMonthly: PvMonthlyEvidence @state(class: ARTIFACT)
-  windProduction: WindProductionEvidence @state(class: ARTIFACT)
   heatLedCogeneration: HeatLedCogenerationEvidence @state(class: ARTIFACT)
+  windProduction: WindProductionEvidence @state(class: ARTIFACT)
 }
 
 type MonthlyClimate {
@@ -191,6 +188,8 @@ type ThermalBridgeCorrectionEvidence {
   bridges: [ThermalBridgeEvidence!]! @state(class: ARTIFACT)
 }
 
+type StatedZero { path: String! reason: String! }
+
 type Din18599Snapshot {
   buildingCategory: String! @state(class: ARTIFACT)
   attachment: String! @state(class: ARTIFACT)
@@ -200,9 +199,8 @@ type Din18599Snapshot {
   heatedVolumeM3: Float! @state(class: ARTIFACT)
   gegQpFactor: Float! @state(class: ARTIFACT)
   deltaUWbWM2k: Float! @state(class: ARTIFACT)
-  thermalBridgeCorrection: ThermalBridgeCorrectionEvidence @state(class: ARTIFACT)
-  airTreatmentEvidence: AirTreatmentEvidence @state(class: ARTIFACT)
   automationClass: String! @state(class: ARTIFACT)
+  constructionState: String! @state(class: ARTIFACT)
   zones: [ThermalZone!]! @state(class: ARTIFACT)
   elements: [EnvelopeElement!]! @state(class: ARTIFACT)
   heating: HeatingSystem! @state(class: ARTIFACT)
@@ -213,4 +211,7 @@ type Din18599Snapshot {
   renewables: Renewables! @state(class: ARTIFACT)
   climate: MonthlyClimate! @state(class: ARTIFACT)
   climateTable: ArtifactChild! @state(class: ARTIFACT) @child(kind: "s.stdio.semio")
+  thermalBridgeCorrection: ThermalBridgeCorrectionEvidence @state(class: ARTIFACT)
+  airTreatmentEvidence: AirTreatmentEvidence @state(class: ARTIFACT)
+  statedZeros: [StatedZero!] @state(class: ARTIFACT)
 }

@@ -1,0 +1,218 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs
+@@ -27,7 +27,7 @@
+ const statfsFreeBytesSyncV1=reader?.statfsFreeBytesSyncV1??(path=>{const row=statfsSync(path);return Number(row.bavail)*Number(row.bsize);});
+ 
+ /** 🔢️ Version of the installed boot program, which moves forward only after its own self-test. */
+-export const bootVersionV1=57;
++export const bootVersionV1=58;
+ 
+ /** 🪵️ The policy of the service log: every line carries its UTC time, and the log file that the service manager writes (`darwin`: `~/Library/Logs/semio-fleet-replica.log`) is cut by copy and truncate once it exceeds `maximumBytes` (the manager keeps its append handle), keeping `keep` older copies as `<file>.1` ... `<file>.<keep>`; checked every `intervalMilliseconds`. Declared in the entry schema (`Log`), pinned by its test.
+  * @see ./🧬️schema/🔣️.json */
+@@ -500,19 +500,38 @@
+  finally{rmSync(candidate,{recursive:true,force:true});}
+ }
+ 
+-/** 🧯️ Imports `file` in a child process of this runtime and answers why it failed, `undefined` when every import resolves: the check before a code swap or a directed restart, whose refusal keeps the running daemon.
+- * @see ../🧯️dry-import/🟦️.ts `dryImportRefusalV1` (the replica code keeps the same check for its own restarts) */
+-export function dryImportV1(file,{timeoutMs=30_000,runtime=process.execPath}={}){
++/** 🪢️ The guard of an import probe, run on a thread of its own so that a module which never yields cannot hold it: the probe kills itself when the pipe from its parent closes (the parent is gone, however it ended) or when its own deadline passes. */
++const importProbeGuardV1=`const {parentPort,workerData}=require("node:worker_threads");const end=()=>process.kill(process.pid,"SIGKILL");setTimeout(end,workerData);require("node:fs").createReadStream(null,{fd:0}).on("end",end).on("error",end).resume();parentPort.postMessage(0);`;
++
++/** ⏱️ How much longer than the deadline of its parent a probe lives by its own clock, and how much of its error output is kept. */
++export const importProbePolicyV1=Object.freeze({graceMilliseconds:2_000,maximumOutputCharacters:65_536});
++
++/** 🔬️ The program of an import probe: it imports `files` in order once its guard runs, and ends with 0 when all of them load. With `report` "message" a failure is its first line, with "trace" it is what the runtime prints for an uncaught error. Its standard input is the pipe to its parent. */
++export function importProbeProgramV1(files,deadlineMs,report="message"){
++ const imports=files.map(file=>`await import(${JSON.stringify(pathToFileURL(file).href)});`).join(""),body=report==="trace"?`${imports}process.exit(0);`:`try{${imports}process.exit(0);}catch(error){console.error(String(error?.message??error).split("\\n")[0]);process.exit(1);}`;
++ return `const {Worker}=require("node:worker_threads");new Worker(${JSON.stringify(importProbeGuardV1)},{eval:true,workerData:${Math.ceil(deadlineMs)}}).once("message",async()=>{${body}});`;
++}
++
++/** 🧪️ Runs one import probe of `files` in a child process of this runtime: `code` is its exit status (null when it was killed), `text` its error output, `expired` whether it did not finish within `timeoutMs`, `failure` why it could not start. The write end of its standard input stays with this process, so the probe cannot outlive it.
++ * @see ../🧯️dry-import/🧪️tests/🪢️orphan/🟦️.test.ts */
++export function importProbeV1(files,{timeoutMs=30_000,runtime=process.execPath,env=process.env,report="message"}={}){
+  return new Promise(done=>{
+-  const code=`import(${JSON.stringify(pathToFileURL(file).href)}).then(()=>process.exit(0),error=>{console.error(String(error?.message??error).split("\\n")[0]);process.exit(1);})`;
+-  let text="",finished=false;
+-  const finish=reason=>{if(finished)return;finished=true;clearTimeout(timer);done(reason);};
+-  const child=spawn(runtime,["-e",code],{stdio:["ignore","ignore","pipe"]});
+-  const timer=setTimeout(()=>{child.kill("SIGKILL");finish("the import did not finish in time");},timeoutMs);
+-  child.stderr?.on("data",chunk=>{if(text.length<400)text+=String(chunk);});
+-  child.on("error",error=>finish(error.message));
+-  child.on("close",status=>finish(status===0?undefined:text.trim().split("\n")[0]||`the import ended with ${status}`));
++  let text="",finished=false,expired=false,timer;
++  const finish=(code,failure)=>{if(finished)return;finished=true;clearTimeout(timer);child.stdin?.destroy();done({code,text,expired,failure});};
++  const child=spawn(runtime,["-e",importProbeProgramV1(files,timeoutMs+importProbePolicyV1.graceMilliseconds,report)],{stdio:["pipe","ignore","pipe"],env,windowsHide:true});
++  timer=setTimeout(()=>{expired=true;child.kill("SIGKILL");finish(null);},timeoutMs);
++  child.stdin?.on("error",()=>{});
++  child.stderr?.on("data",chunk=>{if(text.length<importProbePolicyV1.maximumOutputCharacters)text+=String(chunk);});
++  child.on("error",error=>finish(null,error.message));
++  child.on("close",code=>finish(code));
+  });
++}
++
++/** 🧯️ Imports `file` in an import probe and answers why it failed, `undefined` when every import resolves: the check before a code swap or a directed restart, whose refusal keeps the running daemon.
++ * @see ../🧯️dry-import/🟦️.ts `dryImportRefusalV1` (the replica code asks this function) */
++export async function dryImportV1(file,{timeoutMs,runtime}={}){
++ const {code,text,expired,failure}=await importProbeV1([file],{timeoutMs,runtime});
++ return code===0?undefined:failure??(expired?"the import did not finish in time":text.trim().split("\n")[0]||`the import ended with ${code}`);
+ }
+ 
+ /** 🔗️ The relative specifiers of one source text, static (`from "./x"`, `import "./x"`, type-only imports left out: the transpiler erases them) and dynamic with a literal (`import("./x")`), as `{path,static}` rows. Twin of the `specifier` rule of `sealCodeV1`.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.d.mts
+@@ -44,6 +44,9 @@
+ /** 🔄️ Whether the installed boot program is newer than the one this process runs and intact. */
+ export function bootRefreshDueV1(entry: string, running?: string, runningVersion?: number, runningFile?: string): boolean;
+ /** 🧯️ Imports `file` in a child process and answers why it failed, `undefined` when every import resolves. */
++export const importProbePolicyV1: Readonly<{ graceMilliseconds: number; maximumOutputCharacters: number }>;
++export function importProbeProgramV1(files: readonly string[], deadlineMs: number, report?: "message" | "trace"): string;
++export function importProbeV1(files: readonly string[], options?: Readonly<{ timeoutMs?: number; runtime?: string; env?: Readonly<Record<string, string | undefined>>; report?: "message" | "trace" }>): Promise<Readonly<{ code: number | null; text: string; expired: boolean; failure?: string }>>;
+ export function dryImportV1(file: string, options?: Readonly<{ timeoutMs?: number; runtime?: string }>): Promise<string | undefined>;
+ /** 📌️ Keeps the closure of `script` as the last good code when it is the closure read at the start; answers its digest or `undefined`. */
+ export function keepLastGoodV1(entry: string, root: string, moduleRel: string, script: string, startedDigest: string, now?: number): string | undefined;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️dry-import/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️dry-import/🟦️.ts
+@@ -1,23 +1,12 @@
+-import {spawn} from "node:child_process";
+ import {join} from "node:path";
+-import {pathToFileURL} from "node:url";
+ 
+ /** 🧯️ Where the entry of the replica code lies below a worktree: the file the boot stage runs as the daemon, so the file whose import decides whether a code swap or restart may happen. */
+ export const SUPERVISOR_ENTRY_RELATIVE_V1:readonly string[]=["🧰️framework","🛍️products","🦑️repo","🔨️modules","🤝️shared-worktree","🔁️replica","🛟️supervisor","🟦️.ts"];
+ 
+-/** 🧯️ Imports `file` in a child process of this runtime and answers why it failed (a missing export, a syntax error, a missing file, no answer in time), `undefined` when every import resolves: nothing of the file runs but its module body. The decision point of a code swap or restart: a refusal keeps the running daemon.
+- * @see ../🥾️entry/🟨️.mjs `dryImportV1` (the boot stage keeps its own copy: it has no import of the replica) */
+-export function dryImportRefusalV1(file:string,options:Readonly<{timeoutMilliseconds?:number;runtime?:string}>={}):Promise<string|undefined>{
+- return new Promise(done=>{
+-  const code=`import(${JSON.stringify(pathToFileURL(file).href)}).then(()=>process.exit(0),error=>{console.error(String(error?.message??error).split("\\n")[0]);process.exit(1);})`;
+-  let text="",finished=false;
+-  const finish=(reason:string|undefined)=>{if(finished)return;finished=true;clearTimeout(timer);done(reason);};
+-  const child=spawn(options.runtime??process.execPath,["-e",code],{stdio:["ignore","ignore","pipe"]});
+-  const timer=setTimeout(()=>{child.kill("SIGKILL");finish("the import did not finish in time");},options.timeoutMilliseconds??30_000);
+-  child.stderr?.on("data",chunk=>{if(text.length<400)text+=String(chunk);});
+-  child.on("error",error=>finish(error.message));
+-  child.on("close",status=>finish(status===0?undefined:text.trim().split("\n")[0]||`the import ended with ${status}`));
+- });
++/** 🧯️ Imports `file` in an import probe and answers why it failed (a missing export, a syntax error, a missing file, no answer in time), `undefined` when every import resolves: nothing of the file runs but its module body. The decision point of a code swap or restart: a refusal keeps the running daemon.
++ * @see ../🥾️entry/🟨️.mjs `dryImportV1` (the one probe, which the boot stage carries because it imports nothing of the replica) */
++export async function dryImportRefusalV1(file:string,options:Readonly<{timeoutMilliseconds?:number;runtime?:string}>={}):Promise<string|undefined>{
++ return (await import("../🥾️entry/🟨️.mjs")).dryImportV1(file,{timeoutMs:options.timeoutMilliseconds,runtime:options.runtime});
+ }
+ 
+ /** 🧯️ The named finding of a refused swap, in both languages. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🪂️sealed-fallback/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🪂️sealed-fallback/🟦️.ts
+@@ -1,7 +1,6 @@
+ import {mkdir,rename,rm,stat,writeFile} from "node:fs/promises";
+ import {readFileSync} from "node:fs";
+ import {dirname,join,relative,sep} from "node:path";
+-import {pathToFileURL} from "node:url";
+ import {readBoundedRecordV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
+ import {nativeRepoLayoutV1} from "../../../../../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+@@ -123,13 +122,12 @@
+ 
+ /** 🔬️ Imports the sidecar entry and the module of the readiness role in a fresh process, as the role would at its start: clean when both load, else the cause line of the failure. Bounded by the declared timeout.
+  * @see ../🧪️tests/🟦️.ts */
+-export async function probeLiveImportV1(entry:string,role:string|readonly string[],environment:Readonly<Record<string,string|undefined>>=process.env,spawn:typeof Bun.spawn=Bun.spawn):Promise<ReadyLiveProbeV1>{
+- const modules=(typeof role==="string"?[role]:role).map(name=>join(dirname(entry),name,"🟦️.ts")),script=`await import(${JSON.stringify(pathToFileURL(entry).href)});${modules.map(module=>`await import(${JSON.stringify(pathToFileURL(module).href)});`).join("")}process.exit(0);`;
++export async function probeLiveImportV1(entry:string,role:string|readonly string[],environment:Readonly<Record<string,string|undefined>>=process.env):Promise<ReadyLiveProbeV1>{
++ const modules=(typeof role==="string"?[role]:role).map(name=>join(dirname(entry),name,"🟦️.ts"));
+  try{
+-  const child=spawn([process.execPath,"-e",script],{windowsHide:true,stdin:"ignore",stdout:"ignore",stderr:"pipe",env:{...environment} as Record<string,string>}),timer=setTimeout(()=>{try{child.kill("SIGKILL");}catch{}},policy.probeTimeoutMilliseconds);
+-  const [output,code]=await Promise.all([new Response(child.stderr as ReadableStream).text(),child.exited]);
+-  clearTimeout(timer);
+-  return code===0?{clean:true,reason:""}:{clean:false,reason:readyFallbackReasonV1(output,code)};
++  const {importProbeV1}=await import("../../../../../../🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs");
++  const {code,text,failure}=await importProbeV1([entry,...modules],{timeoutMs:policy.probeTimeoutMilliseconds,env:environment,report:"trace"});
++  return code===0?{clean:true,reason:""}:{clean:false,reason:readyFallbackReasonV1(failure??text,code)};
+  }catch(error){return{clean:false,reason:readyFallbackReasonV1(String((error as Error)?.message??error),null)};}
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🧬️launcher.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🧬️launcher.ts
+@@ -1,6 +1,7 @@
+ import {runRemoteExecutionSidecarLauncherV1} from "../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🎛️runtime/🟦️.ts";
+ import {join} from "node:path";
+ 
++if(!import.meta.main||!process.env.SIDECAR_TEST_DIR)throw Error("This helper starts processes: it runs only as a script with SIDECAR_TEST_DIR set. / Dieser Helfer startet Prozesse: er läuft nur als Skript mit gesetztem SIDECAR_TEST_DIR.");
+ if(process.env.SEMIO_SIDECAR_CHILD==="1"){
+  const {appendFileSync,readFileSync,existsSync}=await import("node:fs"),log=join(process.env.SIDECAR_TEST_DIR!,"starts.log"),before=existsSync(log)?readFileSync(log,"utf8").split("\n").filter(Boolean).length:0;
+  appendFileSync(log,`${before} ${process.pid}\n`);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🔪️silent-child/🧬️launcher.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🔪️silent-child/🧬️launcher.ts
+@@ -1,2 +1,3 @@
+ import {runRemoteExecutionSidecarLauncherV1} from "../../🎛️runtime/🟦️.ts";
+-await runRemoteExecutionSidecarLauncherV1("ready",process.argv[2]!,process.env);
++if(!import.meta.main||!process.argv[2])throw Error("This helper starts processes: it runs only as a script with the child entry as its argument. / Dieser Helfer startet Prozesse: er läuft nur als Skript mit dem Einstieg des Kindes als Argument.");
++await runRemoteExecutionSidecarLauncherV1("ready",process.argv[2],process.env);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️dry-import/🧪️tests/🪢️orphan/🔣️.json
+@@ -0,0 +1,13 @@
++{
++  "boundMilliseconds": 5000,
++  "deadlineMilliseconds": 1500,
++  "maximumProcesses": 4,
++  "hangs": {
++    "spins": "for(;;){}",
++    "waits": "await new Promise(()=>{setInterval(()=>{},1000);});"
++  },
++  "helpers": [
++    "../../../🧷️sidecars/🧪️tests/🧬️launcher.ts",
++    "../../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🔪️silent-child/🧬️launcher.ts"
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️dry-import/🧪️tests/🪢️orphan/🟦️.test.ts
+@@ -0,0 +1,50 @@
++import {afterAll,expect,test} from "bun:test";
++import {spawn,type ChildProcess} from "node:child_process";
++import {existsSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join,resolve} from "node:path";
++import {pathToFileURL} from "node:url";
++import {importProbeProgramV1} from "../../../🥾️entry/🟨️.mjs";
++import cases from "./🔣️.json" with {type:"json"};
++
++/** 🪢️ An import probe never outlives its parent or its own deadline, also when the module it imports spins, and a helper that starts processes refuses to run without its variable.
++ * @see ../../../🥾️entry/🟨️.mjs `importProbeV1` */
++const directory=realpathSync(mkdtempSync(join(tmpdir(),"probe-orphan-"))),started:number[]=[];
++const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch{return false;}};
++const until=async(condition:()=>boolean,milliseconds:number):Promise<boolean>=>{for(const end=Date.now()+milliseconds;!condition();await Bun.sleep(50))if(Date.now()>end)return false;return true;};
++const own=(child:ChildProcess):ChildProcess=>{started.push(child.pid!);return child;};
++const hanging=(name:keyof typeof cases.hangs):{module:string;pid:string}=>{
++ const module=join(directory,`${name}.mjs`),pid=join(directory,`${name}.pid`);
++ writeFileSync(module,`import {writeFileSync} from "node:fs";\nwriteFileSync(${JSON.stringify(pid)},String(process.pid));\n${cases.hangs[name]}\n`);
++ return{module,pid};
++};
++afterAll(()=>{for(const pid of started)if(alive(pid))process.kill(pid,"SIGKILL");rmSync(directory,{recursive:true,force:true});});
++
++test("a parent that is killed hard takes its probe with it, even one that spins",async()=>{
++ const hang=hanging("spins"),parent=join(directory,"parent.mjs");
++ writeFileSync(parent,`import {importProbeV1} from ${JSON.stringify(pathToFileURL(resolve(import.meta.dir,"../../../🥾️entry/🟨️.mjs")).href)};\nawait importProbeV1([${JSON.stringify(hang.module)}],{timeoutMs:600000});\n`);
++ const running=own(spawn(process.execPath,[parent],{stdio:"ignore"}));
++ expect(await until(()=>existsSync(hang.pid)&&readFileSync(hang.pid,"utf8")!=="",30_000),"the probe runs").toBe(true);
++ const probe=Number(readFileSync(hang.pid,"utf8"));started.push(probe);
++ expect(alive(probe)).toBe(true);
++ running.kill("SIGKILL");
++ expect(await until(()=>!alive(probe),cases.boundMilliseconds),"the probe is gone within its bound").toBe(true);
++},60_000);
++
++test("a probe ends itself at its own deadline while its parent lives and does nothing",async()=>{
++ const hang=hanging("waits"),probe=own(spawn(process.execPath,["-e",importProbeProgramV1([hang.module],cases.deadlineMilliseconds)],{stdio:["pipe","ignore","ignore"]}));
++ const ended=new Promise<NodeJS.Signals|null>(done=>probe.on("close",(_code,signal)=>done(signal)));
++ expect(await Promise.race([ended,Bun.sleep(cases.deadlineMilliseconds+cases.boundMilliseconds).then(()=>"alive")])).toBe("SIGKILL");
++},60_000);
++
++test("the helpers that start processes refuse to be imported without their variable, and no process is left",async()=>{
++ const imports=cases.helpers.map(helper=>pathToFileURL(resolve(import.meta.dir,helper)).href),env={...process.env,SIDECAR_TEST_DIR:"",SEMIO_SIDECAR_CHILD:""};
++ const probe=own(spawn(process.execPath,["-e",`Promise.allSettled(${JSON.stringify(imports)}.map(url=>import(url))).then(rows=>{process.stdout.write(JSON.stringify(rows.map(row=>row.status==="rejected"?String(row.reason?.message):"ran")),()=>process.exit(0));});`],{stdio:["ignore","pipe","ignore"],env}));
++ let said="";probe.stdout!.on("data",chunk=>{said+=String(chunk);});
++ await new Promise(done=>probe.on("close",done));
++ const refusals=JSON.parse(said) as string[];
++ expect(refusals.length).toBe(cases.helpers.length);
++ for(const refusal of refusals){expect(refusal).toContain("This helper starts processes");expect(refusal).toContain("Dieser Helfer startet Prozesse");}
++ expect(started.length).toBeLessThanOrEqual(cases.maximumProcesses);
++ expect(await until(()=>started.every(pid=>!alive(pid)),cases.boundMilliseconds),`left over: ${started.filter(alive).join(",")}`).toBe(true);
++},60_000);

@@ -9,4 +9,4 @@ export interface ChangeLintelDepth {
   newDepthM: number;
 }
 
-export const parseChangeLintelDepth: NormWireReader<ChangeLintelDepth> = normWireObject<ChangeLintelDepth>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newDepthM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeLintelDepth: NormWireReader<ChangeLintelDepth> = normWireObject<ChangeLintelDepth>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newDepthM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

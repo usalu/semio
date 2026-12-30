@@ -1,0 +1,31 @@
+{
+  "capacity": 2,
+  "maximumText": 200,
+  "events": [
+    {
+      "level": "debug",
+      "text": "[os-shell] stale-retry receiver=1 operation=64 attempt=0 ownerCurrent=1 retry=1"
+    },
+    {
+      "level": "log",
+      "text": "[actor] [TRACE] chatter 1"
+    },
+    {
+      "level": "log",
+      "text": "[actor] [TRACE] chatter 2"
+    },
+    {
+      "level": "debug",
+      "text": "[os-shell] stale-retry receiver=1 operation=128 attempt=8 ownerCurrent=1 retry=0"
+    },
+    {
+      "level": "log",
+      "text": "[actor] [TRACE] chatter 3"
+    }
+  ],
+  "excluded": "ordinary unrelated message",
+  "expected": [
+    "[os-shell] stale-retry receiver=1 operation=64 attempt=0 ownerCurrent=1 retry=1",
+    "[os-shell] stale-retry receiver=1 operation=128 attempt=8 ownerCurrent=1 retry=0"
+  ]
+}

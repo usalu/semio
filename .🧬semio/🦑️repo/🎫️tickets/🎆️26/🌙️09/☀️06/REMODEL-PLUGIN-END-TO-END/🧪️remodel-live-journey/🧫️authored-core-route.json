@@ -1,0 +1,12 @@
+{
+  "wasm": [0,97,115,109,1,0,0,0],
+  "hostname": "http://127.0.0.1:61000",
+  "cases": [
+    {"name":"raw","gzip":false,"split":false,"mime":"application/wasm","result":"pass"},
+    {"name":"split gzip","gzip":true,"split":true,"mime":"application/octet-stream","result":"pass"},
+    {"name":"wrong MIME","gzip":true,"split":true,"mime":"text/plain","result":"MIME"},
+    {"name":"wrong dispatch","gzip":true,"split":false,"mime":"application/octet-stream","actualSplit":true,"result":"split"},
+    {"name":"truncation","gzip":false,"split":true,"mime":"application/wasm","truncated":true,"result":"extent"},
+    {"name":"wrong digest","gzip":false,"split":false,"mime":"application/wasm","badDigest":true,"result":"digest"}
+  ]
+}

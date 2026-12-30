@@ -63,7 +63,7 @@
           "maxLength": 256
         },
         "appChannelVersion": {
-          "const": 28
+          "const": 29
         },
         "activationGeneration": {
           "type": "string",
@@ -177,7 +177,7 @@
               "type": "string"
             },
             "appChannelVersion": {
-              "const": 28
+              "const": 29
             },
             "activationGeneration": {
               "type": "string"
@@ -415,7 +415,7 @@
               "type": "string"
             },
             "appChannelVersion": {
-              "const": 28
+              "const": 29
             },
             "activationGeneration": {
               "type": "string"
@@ -489,6 +489,87 @@
               "maxItems": 1,
               "items": {
                 "$ref": "#/definitions/clipboardEffectBytes"
+              }
+            },
+            "pickerCustody": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "effectIndex",
+                  "issued",
+                  "origin"
+                ],
+                "properties": {
+                  "effectIndex": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "issued": {
+                    "$ref": "#/definitions/signedMediaLoan"
+                  },
+                  "origin": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "activationGeneration",
+                      "actionSequence",
+                      "instanceId",
+                      "documentId",
+                      "surfaceId",
+                      "appId",
+                      "windowKindId",
+                      "windowId",
+                      "actionId"
+                    ],
+                    "properties": {
+                      "activationGeneration": {
+                        "$ref": "#/definitions/u64Decimal"
+                      },
+                      "actionSequence": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "instanceId": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "documentId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "surfaceId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "appId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "windowKindId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "windowId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "actionId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      }
+                    }
+                  }
+                }
               }
             },
             "historyPatches": {
@@ -1260,8 +1341,17 @@
             "kind",
             "started",
             "filename",
-            "mimeType",
-            "maximumBytes"
+            "mimeType"
+          ],
+          "oneOf": [
+            {
+              "required": ["maximumBytes"],
+              "properties": { "maximumBytes": true }
+            },
+            {
+              "required": ["retainedByteRangePlan"],
+              "properties": { "retainedByteRangePlan": true }
+            }
           ],
           "properties": {
             "scope": {
@@ -1273,7 +1363,7 @@
               "maxLength": 256
             },
             "appChannelVersion": {
-              "const": 28
+              "const": 29
             },
             "activationGeneration": {
               "type": "string",
@@ -1322,6 +1412,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 65536
+            },
+            "retainedByteRangePlan": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
             },
             "maximumBytes": {
               "type": "integer",

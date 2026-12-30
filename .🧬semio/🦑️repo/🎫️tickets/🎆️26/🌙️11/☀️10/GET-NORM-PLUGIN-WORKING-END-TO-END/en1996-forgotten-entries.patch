@@ -1,0 +1,691 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -157,7 +157,7 @@
+     ("walls[].asVerticalM2", FieldSpec::quantity("Vertical reinforcement As", "Vertikale Bewehrung As", UnitId::SquareMetre)),
+     ("walls[].asHorizontalM2", FieldSpec::quantity("Horizontal / bed-joint reinforcement As", "Horizontale / Lagerfugenbewehrung As", UnitId::SquareMetre)),
+     ("walls[].fYdPa", FieldSpec::quantity("Reinforcement design yield f_yd", "Bemessungsstreckgrenze f_yd", UnitId::Pascal)),
+-    ("walls[].fireReiMin", FieldSpec::quantity("Required fire resistance REI", "Erforderlicher Feuerwiderstand REI", UnitId::Minute)),
++    ("walls[].fireReiMin", FieldSpec::quantity("Required fire resistance REI (0 = none)", "Erforderlicher Feuerwiderstand REI (0 = keiner)", UnitId::Minute)),
+     ("walls[].exposure", FieldSpec::choice("Exposure class", "Expositionsklasse", EXPOSURES)),
+     ("walls[].mu", FieldSpec::new("Friction coefficient μ", "Reibungsbeiwert μ")),
+     ("walls[].densityKgM3", FieldSpec::quantity("Masonry density", "Rohdichte Mauerwerk", UnitId::KilogramPerCubicMetre)),
+@@ -230,7 +230,7 @@
+     ("walls[].deflectionLimit", FieldSpec::new("Deflection limit span/x", "Verformungsgrenze Stützweite/x")),
+     ("walls[].soilHeightM", FieldSpec::quantity("Retained soil height", "Höhe der Anschüttung", UnitId::Metre)),
+     ("walls[].soilDensityKgM3", FieldSpec::quantity("Soil density", "Wichte des Bodens", UnitId::KilogramPerCubicMetre)),
+-    ("walls[].isothermDepthM", FieldSpec::quantity("Isotherm depth a_θ", "Isothermentiefe a_θ", UnitId::Metre)),
++    ("walls[].isothermDepthM", FieldSpec::quantity("Isotherm depth a_θ (0 = none)", "Isothermentiefe a_θ (0 = keine)", UnitId::Metre)),
+     ("walls[].planXM", FieldSpec::quantity("Plan position x", "Grundrissposition x", UnitId::Metre)),
+     ("walls[].planYM", FieldSpec::quantity("Plan position y", "Grundrissposition y", UnitId::Metre)),
+     ("walls[].planAngleDeg", FieldSpec::quantity("Plan angle", "Grundrisswinkel", UnitId::Degree)),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -408,6 +408,30 @@
+         ratio = 1.0 if span[1] - span[0] < 1e-6 else shear_beam(span, g_t * depth, springs) * total_k
+         rows.append((f"en1996.9.3.diaphragm.{axis}", ratio / RIGID_RATIO, cites))
+     return rows
++
++
++def open_rows(doc):
++    """🕳️ Entries of 0 that remove a demand and may be meant or forgotten (EN 1990 6.1 and 4.1.1 ask for every relevant action): each leaves an open row without a utilisation."""
++    for wall in doc["walls"]:
++        w, bearing = wall["id"], wall["wallType"] != "NonLoadBearing"
++        zero = [(f"{key}.{w}", bool(wall["loadCases"]) and wall[key] == 0) for key in ("eccentricityTopM", "eccentricityBottomM")]
++        zero.append((f"inPlaneShearN.{w}", wall["inPlaneMomentNm"] != 0 and wall["inPlaneShearN"] == 0))
++        zero += [(f"forceN.{w}.prestress.{p['id']}", p["forceN"] == 0) for p in wall.get("prestress") or []]
++        for lc in wall["loadCases"]:
++            row = f"{w}.loadCases.{lc['id']}"
++            zero += [
++                (f"gKSlabN.{row}", bearing and lc["gKSlabN"] == 0),
++                (f"qKImposedPa.{row}", bearing and lc["qKImposedPa"] == 0 and lc["qKSnowPa"] == 0),
++                (f"qPWindPa.{row}", lc["cPe"] != 0 and lc["qPWindPa"] == 0),
++            ]
++            zero += [(f"forceN.{row}.concentrated.{c['id']}", c["forceN"] == 0) for c in lc["concentrated"]]
++        yield from (f"en1996.input.{key}" for key, missing in zero if missing)
++        if wall["wallType"] == "Shear" and wall["inPlaneShearN"] == 0 and wall["inPlaneMomentNm"] == 0:
++            yield f"en1996.m-20.input.{w}.inplane"
++    if all(wall["diaphragmStiffnessNPerM"] == 0 for wall in doc["walls"]):
++        turns = [abs(math.sin(math.radians(wall["planAngleDeg"]))) > abs(math.cos(math.radians(wall["planAngleDeg"]))) for wall in doc["walls"] if wall["wallType"] != "NonLoadBearing"]
++        if max(turns.count(True), turns.count(False)) > 1:
++            yield "en1996.input.diaphragmStiffnessNPerM.building"
+ 
+ 
+ def evaluate(doc):
+@@ -423,7 +447,7 @@
+         if not simplified_applies(m, doc, wall):
+             outside.add(families["simplified"] + wall["id"])
+     rows += detail_rows(m, doc, annex) + diaphragm_rows(m, doc, annex)
+-    return [{"id": check, "utilization": 0.0 if check in outside else u, "status": "notApplicable" if check in outside else verdict(m, check, u, cites, annex), "ndps": sorted(set(cites))} for check, u, cites in rows]
++    return [{"id": check, "utilization": 0.0 if check in outside else u, "status": "notApplicable" if check in outside else verdict(m, check, u, cites, annex), "ndps": sorted(set(cites))} for check, u, cites in rows] + [{"id": check, "utilization": 0.0, "status": "unverifiedBasis", "ndps": []} for check in open_rows(doc)]
+ 
+ 
+ def broken_promises(folder):
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1996-1/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1996-1/🥒️.feature
+@@ -3,6 +3,7 @@
+ @comparison-numerical-v1
+ Feature: EN 1996 check outcome of committed documents
+   A committed before-snapshot of the mutation fixtures is evaluated by the production report and by the independent per-wall utilisations of `../../🔮️oracles/🚦️check-outcome/🐍️.py` (compression, mid-height, slenderness and simplified method as the worst row over the load cases; declared eccentricity, shear and sliding, lateral flexure and concentrated load per load case; fire thickness, chases, movement joints, openings with lintels, reinforced masonry, bar layout, the member entries M-15, M-20, M-43, M-44, M-50, M-51, M-60 and M-61, and the floor diaphragm classification of the detailing documents `detail-rich-pass` and `detail-rich-fail`, the diaphragm displacement ratio from a PyNite shear-beam analogy). The document `masonry-design-effects` holds one wall per rule of the design effects: a wall within the limits of the simplified method that fails it, a shear wall whose favourable permanent load counts with 1.0 against its declared V_Ed, a roof wall whose slab share is taken from the design combination, and a wall with a seismic load case only. The document `masonry-combination-patterns` holds one wall per combination pattern: a beam with imposed and one with snow load, the same beam in the accidental and in the seismic situation, snow leading in the accidental situation and a wall head that lifts off.
++  In the document `forgotten-entries-fail` entries that carry a demand are 0: each leaves an open row `en1996.input.<field>`, and the failures proven without them stay.
+   Each row names one check id, its status and its utilisation: above 1 a check fails, an advisory one (bearing area, chases, joint spacing, diaphragm) warns; a pass or a warning that rests on a registry value unverified for the annex of the document is `unverifiedBasis`, a fail stays a fail; the simplified method is `notApplicable` with utilisation 0 outside its limits; rows were picked away from the near-limit band so the status is unambiguous.
+ 
+   @id-check-outcome
+@@ -204,3 +205,14 @@
+       | fail-member-14 | shared://🚦️check-outcome/masonry-showcase-fail/🔣️.json | en1996.m-43.col-reinforcement.wall-confined.confined.conf-1 | fail | 3 | 1e-6 |
+       | fail-member-15 | shared://🚦️check-outcome/masonry-showcase-fail/🔣️.json | en1996.m-50.density.wall-confined.ties.tie-1.cavity | fail | 55 | 1e-6 |
+       | fail-member-16 | shared://🚦️check-outcome/masonry-showcase-fail/🔣️.json | en1996.m-50.tie-force.wall-confined.ties.tie-1.cavity | fail | 1.584 | 1e-6 |
++      | open-forgotten-01 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1996.input.eccentricityBottomM.wall-slender | unverifiedBasis | 0 | 1e-6 |
++      | open-forgotten-02 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1996.input.inPlaneShearN.wall-slender | unverifiedBasis | 0 | 1e-6 |
++      | open-forgotten-03 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1996.input.forceN.wall-slender.prestress.tendon-1 | unverifiedBasis | 0 | 1e-6 |
++      | open-forgotten-04 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1996.input.qPWindPa.wall-slender.loadCases.ulsinz | unverifiedBasis | 0 | 1e-6 |
++      | open-forgotten-05 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1996.input.forceN.wall-slender.loadCases.ulsinz.concentrated.beam-B | unverifiedBasis | 0 | 1e-6 |
++      | open-forgotten-06 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1996.input.gKSlabN.wall-slender.loadCases.uls-snow | unverifiedBasis | 0 | 1e-6 |
++      | open-forgotten-07 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1996.input.qKImposedPa.wall-slender.loadCases.uls-snow | unverifiedBasis | 0 | 1e-6 |
++      | open-forgotten-08 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1996.m-20.input.wall-shear.inplane | unverifiedBasis | 0 | 1e-6 |
++      | open-forgotten-09 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1996.input.diaphragmStiffnessNPerM.building | unverifiedBasis | 0 | 1e-6 |
++      | fail-forgotten-10 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1996.6.1.2.eccentricity.wall-slender.ulsinz | fail | 1.42857143 | 1e-6 |
++      | fail-forgotten-11 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1996.6.2.shear.wall-slender.uls-snow | fail | 174.021595 | 1e-6 |
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/forgotten-entries-fail/🔣️.json
+@@ -0,0 +1,233 @@
++{
++ "annex": "De",
++ "reliabilityClass": "RC2",
++ "masonryClass": "Class1",
++ "designSituation": "Persistent",
++ "storeys": 2,
++ "walls": [
++  {
++   "id": "wall-slender",
++   "labelEn": "Wall with forgotten entries",
++   "labelDe": "Wand mit vergessenen Eingaben",
++   "wallType": "LoadBearing",
++   "thicknessM": 0.175,
++   "heightM": 3.2,
++   "lengthM": 3.0,
++   "supportSides": 4,
++   "openings": [],
++   "slabBearingDepthM": 0.12,
++   "eccentricityTopM": 0.05,
++   "eccentricityBottomM": 0.0,
++   "unitGroup": "Group1",
++   "unitMaterial": "Clay",
++   "fBPa": 20000000.0,
++   "unitLengthM": 0.24,
++   "unitWidthM": 0.175,
++   "unitHeightM": 0.113,
++   "mortarType": "GeneralPurpose",
++   "mortarClass": "M10",
++   "mortarStrengthPa": 10000000.0,
++   "bedJointThicknessM": 0.012,
++   "reinforced": false,
++   "asVerticalM2": 0.0,
++   "asHorizontalM2": 0.0,
++   "fYdPa": 0.0,
++   "fireReiMin": 90,
++   "exposure": "Mx1",
++   "mu": 0.4,
++   "densityKgM3": 1800.0,
++   "phiInfinity": 1.5,
++   "isBasement": false,
++   "loadCases": [
++    {
++     "id": "ulsinz",
++     "designSituation": "persistent",
++     "imposedCategory": "a",
++     "gKSlabN": 120000.0,
++     "qKImposedPa": 2000.0,
++     "tributaryAreaM2": 12.5,
++     "slabSpanM": 4.5,
++     "qKSnowPa": 0.0,
++     "qPWindPa": 0.0,
++     "cPe": 0.8,
++     "hKEarthN": 0.0,
++     "concentrated": [
++      {
++       "id": "beam-B",
++       "forceN": 0.0,
++       "bearingAreaM2": 0.04,
++       "bearingLengthM": 0.2,
++       "distanceA1M": 0.0,
++       "positionM": 1.0,
++       "action": "Permanent"
++      }
++     ]
++    },
++    {
++     "id": "uls-snow",
++     "designSituation": "persistent",
++     "imposedCategory": "a",
++     "gKSlabN": 0.0,
++     "qKImposedPa": 0.0,
++     "tributaryAreaM2": 12.5,
++     "slabSpanM": 4.5,
++     "qKSnowPa": 0.0,
++     "qPWindPa": 1500.0,
++     "cPe": 0.8,
++     "hKEarthN": 90000.0,
++     "concentrated": [
++      {
++       "id": "beam-C",
++       "forceN": 60000.0,
++       "bearingAreaM2": 0.04,
++       "bearingLengthM": 0.2,
++       "distanceA1M": 0.5,
++       "positionM": 1.0,
++       "action": "Permanent"
++      }
++     ]
++    }
++   ],
++   "piers": [],
++   "lintels": [],
++   "ties": [],
++   "prestress": [
++    {
++     "id": "tendon-1",
++     "forceN": 0.0,
++     "areaM2": 0.00015,
++     "fPkPa": 1770000000.0,
++     "positionM": 1.5,
++     "eccentricityM": 0.0,
++     "lossRatio": 0.05
++    }
++   ],
++   "confined": [],
++   "flanges": [],
++   "bars": [],
++   "frostClass": "Exempt",
++   "coverM": 0.03,
++   "deflectionLimit": 250.0,
++   "soilHeightM": 0.0,
++   "soilDensityKgM3": 1800.0,
++   "isothermDepthM": 0.0,
++   "planXM": 0.0,
++   "planYM": 0.0,
++   "planAngleDeg": 0.0,
++   "inPlaneShearN": 0.0,
++   "inPlaneMomentNm": 20000.0,
++   "bracingSystem": "Unreinforced",
++   "diaphragmStiffnessNPerM": 0.0,
++   "webSpacingM": 0.0
++  },
++  {
++   "id": "wall-shear",
++   "labelEn": "Shear wall without in-plane action",
++   "labelDe": "Wandscheibe ohne Einwirkung in Wandebene",
++   "wallType": "Shear",
++   "thicknessM": 0.365,
++   "heightM": 2.75,
++   "lengthM": 5.0,
++   "supportSides": 4,
++   "openings": [],
++   "slabBearingDepthM": 0.12,
++   "eccentricityTopM": 0.02,
++   "eccentricityBottomM": 0.015,
++   "unitGroup": "Group1",
++   "unitMaterial": "Clay",
++   "fBPa": 20000000.0,
++   "unitLengthM": 0.24,
++   "unitWidthM": 0.365,
++   "unitHeightM": 0.113,
++   "mortarType": "GeneralPurpose",
++   "mortarClass": "M10",
++   "mortarStrengthPa": 10000000.0,
++   "bedJointThicknessM": 0.012,
++   "reinforced": false,
++   "asVerticalM2": 0.0,
++   "asHorizontalM2": 0.0,
++   "fYdPa": 0.0,
++   "fireReiMin": 90,
++   "exposure": "Mx1",
++   "mu": 0.4,
++   "densityKgM3": 1800.0,
++   "phiInfinity": 1.5,
++   "isBasement": false,
++   "loadCases": [
++    {
++     "id": "ulsinz",
++     "designSituation": "persistent",
++     "imposedCategory": "a",
++     "gKSlabN": 120000.0,
++     "qKImposedPa": 2000.0,
++     "tributaryAreaM2": 12.5,
++     "slabSpanM": 4.5,
++     "qKSnowPa": 0.0,
++     "qPWindPa": 600.0,
++     "cPe": 0.8,
++     "hKEarthN": 0.0,
++     "concentrated": [
++      {
++       "id": "beam-B",
++       "forceN": 35000.0,
++       "bearingAreaM2": 0.04,
++       "bearingLengthM": 0.2,
++       "distanceA1M": 0.0,
++       "positionM": 1.0,
++       "action": "Permanent"
++      }
++     ]
++    },
++    {
++     "id": "uls-snow",
++     "designSituation": "persistent",
++     "imposedCategory": "a",
++     "gKSlabN": 120000.0,
++     "qKImposedPa": 2000.0,
++     "tributaryAreaM2": 12.5,
++     "slabSpanM": 4.5,
++     "qKSnowPa": 1000.0,
++     "qPWindPa": 600.0,
++     "cPe": 0.8,
++     "hKEarthN": 15000.0,
++     "concentrated": [
++      {
++       "id": "beam-C",
++       "forceN": 60000.0,
++       "bearingAreaM2": 0.04,
++       "bearingLengthM": 0.2,
++       "distanceA1M": 0.5,
++       "positionM": 1.0,
++       "action": "Permanent"
++      }
++     ]
++    }
++   ],
++   "piers": [],
++   "lintels": [],
++   "ties": [],
++   "prestress": [],
++   "confined": [],
++   "flanges": [],
++   "bars": [],
++   "frostClass": "Exempt",
++   "coverM": 0.03,
++   "deflectionLimit": 250.0,
++   "soilHeightM": 0.0,
++   "soilDensityKgM3": 1800.0,
++   "isothermDepthM": 0.0,
++   "planXM": 0.0,
++   "planYM": 5.0,
++   "planAngleDeg": 0.0,
++   "inPlaneShearN": 0.0,
++   "inPlaneMomentNm": 0.0,
++   "bracingSystem": "Unreinforced",
++   "diaphragmStiffnessNPerM": 0.0,
++   "webSpacingM": 0.0
++  }
++ ],
++ "placements": [],
++ "cases": [],
++ "movementJoints": [],
++ "chases": []
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🏋️load-case-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🏋️load-case-checks/🦀️.rs
+@@ -36,6 +36,25 @@
+     }
+ }
+ 
++/// 📝️ Text naming the vertical variable load that is 0 beside the other one: the entry can be right, so the status stays.
++fn lone_vertical_note(lc: &WallLoadCase, german: bool) -> String {
++    match (lc.q_k_imposed_pa == 0.0, lc.q_k_snow_pa == 0.0) {
++        (true, false) => none_note("qKImposedPa", german),
++        (false, true) => none_note("qKSnowPa", german),
++        _ => String::new(),
++    }
++}
++
++/// 📝️ Text naming an earth force of 0 beside a wind load or beside an earth force in another load case of the wall.
++fn earth_note(wall: &MasonryWall, lc: &WallLoadCase, german: bool) -> String {
++    let beside = wind_pressure_pa(lc) != 0.0 || wall.load_cases.iter().any(|other| other.h_k_earth_n != 0.0);
++    if lc.h_k_earth_n == 0.0 && beside { none_note("hKEarthN", german) } else { String::new() }
++}
++
++fn none_note(field: &str, german: bool) -> String {
++    if german { format!(" {field} = 0 neben anderen Werten; 0 gilt als keine Einwirkung.") } else { format!(" {field} = 0 beside other values; 0 is taken as no action.") }
++}
++
+ fn dimensionless(v: f64) -> Quantity {
+     Quantity::new(QuantityKind::Dimensionless, v)
+ }
+@@ -168,7 +187,7 @@
+     )
+     .utilization(Quantity::new(QuantityKind::Force, c.n_ed), Quantity::new(QuantityKind::Force, c.n_rd.max(1e-9)))
+     .annex(annex)
+-    .explanation(loc(&format!("{}{}", text(c.station, &c.ge.combo_en), unverified_note(annex, false)), &format!("{}{}", text(c.station, &c.ge.combo_de), unverified_note(annex, true))));
++    .explanation(loc(&format!("{}{}{}", text(c.station, &c.ge.combo_en), unverified_note(annex, false), lone_vertical_note(lc, false)), &format!("{}{}{}", text(c.station, &c.ge.combo_de), unverified_note(annex, true), lone_vertical_note(lc, true))));
+     if c.ge.n_top < 0.0 {
+         b = b.remedy(Remedy::advisory(wall_subject(wall, &path_t), loc("The wall head lifts off: anchor it into the wall below or balance the lifting force with permanent load.", "Der Wandkopf hebt ab: in der Wand darunter verankern oder die abhebende Kraft durch ständige Last überdrücken.")));
+     }
+@@ -192,8 +211,8 @@
+     .utilization(Quantity::new(QuantityKind::Force, c.mid.n_ed), Quantity::new(QuantityKind::Force, c.mid.n_rd.max(1e-9)))
+     .annex(annex)
+     .explanation(loc(
+-        &format!("{}; mid; Φ_m={:.3}; e_mk={:.4} m; e_k={:.4} m (φ∞={:.2}); N_Ed={:.0} N; N_Rd={:.0} N.", c.mid.combo_en, c.mid.phi, c.mid.e_mk, c.mid.e_k, governing_phi_infinity(wall), c.mid.n_ed, c.mid.n_rd),
+-        &format!("{}; Mitte; Φ_m={:.3}; e_mk={:.4} m; e_k={:.4} m (φ∞={:.2}); N_Ed={:.0} N; N_Rd={:.0} N.", c.mid.combo_de, c.mid.phi, c.mid.e_mk, c.mid.e_k, governing_phi_infinity(wall), c.mid.n_ed, c.mid.n_rd),
++        &format!("{}; mid; Φ_m={:.3}; e_mk={:.4} m; e_k={:.4} m (φ∞={:.2}); N_Ed={:.0} N; N_Rd={:.0} N.{}", c.mid.combo_en, c.mid.phi, c.mid.e_mk, c.mid.e_k, governing_phi_infinity(wall), c.mid.n_ed, c.mid.n_rd, lone_vertical_note(lc, false)),
++        &format!("{}; Mitte; Φ_m={:.3}; e_mk={:.4} m; e_k={:.4} m (φ∞={:.2}); N_Ed={:.0} N; N_Rd={:.0} N.{}", c.mid.combo_de, c.mid.phi, c.mid.e_mk, c.mid.e_k, governing_phi_infinity(wall), c.mid.n_ed, c.mid.n_rd, lone_vertical_note(lc, true)),
+     ));
+     if c.utilization_mid() > 1.0 {
+         for r in remedies(true) {
+@@ -279,7 +298,7 @@
+     )
+     .utilization(Quantity::new(QuantityKind::Force, s.v_ed), Quantity::new(QuantityKind::Force, s.v_rd().max(1e-9)))
+     .annex(annex)
+-    .explanation(loc(&text(&s.ge.combo_en), &text(&s.ge.combo_de)));
++    .explanation(loc(&format!("{}{}", text(&s.ge.combo_en), earth_note(wall, lc, false)), &format!("{}{}", text(&s.ge.combo_de), earth_note(wall, lc, true))));
+     if s.v_ed > s.v_rd() {
+         let ok = |w: &MasonryWall| {
+             let n = shear(annex, gamma_m, default_situation, reliability_class, w, lc);
+@@ -364,7 +383,7 @@
+     )
+     .utilization(Quantity::new(QuantityKind::Moment, f.m_ed), Quantity::new(QuantityKind::Moment, f.m_rd().max(1e-9)))
+     .annex(annex)
+-    .explanation(loc(&text(&f.ge.combo_en), &text(&f.ge.combo_de)));
++    .explanation(loc(&format!("{}{}", text(&f.ge.combo_en), earth_note(wall, lc, false)), &format!("{}{}", text(&f.ge.combo_de), earth_note(wall, lc, true))));
+     if wall.as_vertical_m2 > 0.0 && wall.f_yd_pa <= 0.0 {
+         b = b.status(CheckStatus::Fail).remedy(Remedy::at_least(
+             wall_subject(wall, &path_fyd),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🧾️input-bounds/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🧾️input-bounds/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🧾️ Input bounds of the wall evaluation: a value the snapshot schema forbids (`exclusiveMinimum: 0`, `minimum: 0`) can still reach the evaluation, because mutations and readers accept every finite number, and would then make a demand vanish. Each such value fails here under its own field name. See [`super`].
++//! 🧾️ Input bounds of the wall evaluation: a value the snapshot schema forbids (`exclusiveMinimum: 0`, `minimum: 0`) can still reach the evaluation, because mutations and readers accept every finite number, and would then make a demand vanish. Each such value fails here under its own field name. A 0 the schema allows but that removes a demand stays open here, because it may be meant or forgotten. See [`super`].
+ 
+ use super::*;
+ use semio_s_artifact_norm_en1996_model::WallChase;
+@@ -139,9 +139,59 @@
+     })
+ }
+ 
+-/// 🌬️ Checks the inputs of the wall: the bounds of the schema and a wind pressure without its pressure coefficient.
++/// 🕳️ An entry of 0 that removes a demand: its field, the path and check id suffix of its row and what is missing.
++struct OpenEntry {
++    field: &'static str,
++    row: String,
++    key: String,
++    lacks: LocalizedCopy,
++}
++
++/// 🕳️ The entries of a wall that are 0 although the rest of the document expects a value.
++fn open_entries(wall: &MasonryWall) -> Vec<OpenEntry> {
++    let mut out = Vec::new();
++    let mut open = |zero: bool, field: &'static str, tail: &str, lacks_en: &str, lacks_de: &str| {
++        if zero {
++            let key = tail.replace("[id=", ".").replace(']', "");
++            out.push(OpenEntry { field, row: format!("walls[id={}]{tail}", wall.id), key: format!("{}{key}", wall.id), lacks: loc(lacks_en, lacks_de) });
++        }
++    };
++    let loaded = !wall.load_cases.is_empty();
++    open(loaded && wall.eccentricity_top_m == 0.0, "eccentricityTopM", "", "only the eccentricity of the slab bearing is counted at the wall head", "am Wandkopf zählt nur die Ausmitte des Deckenauflagers");
++    open(loaded && wall.eccentricity_bottom_m == 0.0, "eccentricityBottomM", "", "the wall foot is taken as loaded centrally", "der Wandfuß gilt als mittig belastet");
++    open(wall.in_plane_moment_nm != 0.0 && wall.in_plane_shear_n == 0.0, "inPlaneShearN", "", "an in-plane moment is entered, but no in-plane shear is verified", "ein Moment in Wandebene ist angegeben, aber keine Querkraft in Wandebene nachgewiesen");
++    for p in &wall.prestress {
++        open(p.force_n == 0.0, "forceN", &format!(".prestress[id={}]", p.id), "the tendon acts on no check", "das Spannglied wirkt in keinem Nachweis");
++    }
++    let bearing = !matches!(wall.wall_type, WallType::NonLoadBearing);
++    for lc in &wall.load_cases {
++        let row = format!(".loadCases[id={}]", lc.id);
++        open(bearing && lc.g_k_slab_n == 0.0, "gKSlabN", &row, "no permanent slab load acts on the wall", "keine ständige Deckenlast wirkt auf die Wand");
++        open(bearing && lc.q_k_imposed_pa == 0.0 && lc.q_k_snow_pa == 0.0, "qKImposedPa", &row, "a tributary area is entered, but neither imposed load nor snow acts on it", "eine Einzugsfläche ist angegeben, aber weder Nutzlast noch Schnee wirkt darauf");
++        open(lc.c_pe != 0.0 && lc.q_p_wind_pa == 0.0, "qPWindPa", &row, "a pressure coefficient is entered, but no wind acts on the wall", "ein Druckbeiwert ist angegeben, aber kein Wind wirkt auf die Wand");
++        for c in &lc.concentrated {
++            open(c.force_n == 0.0, "forceN", &format!("{row}.concentrated[id={}]", c.id), "the concentrated load acts on no check", "die Einzellast wirkt in keinem Nachweis");
++        }
++    }
++    out
++}
++
++/// 🕳️ The open result of an entry of 0: nothing is proven for the missing demand, and a failure proven without it stays in its own check.
++fn open_result(annex: AnnexChoice, wall: &MasonryWall, entry: OpenEntry) -> CheckResult {
++    let OpenEntry { field, row, key, lacks } = entry;
++    let subject = wall_subject(wall, &format!("{row}.{field}"));
++    CheckResult::assess(format!("en1996.input.{field}.{key}"), "EN 1996-1-1", clause("EN 1996-1-1", "§2", "2"), subject.clone(), loc(&format!("Input {field} is entered"), &format!("Eingabe {field} ist angegeben")))
++        .evidence_only(CheckStatus::UnverifiedBasis)
++        .annex(annex)
++        .explanation(loc(&format!("{field} = 0: {}. The 0 may be meant or forgotten.", lacks.en), &format!("{field} = 0: {}. Die 0 kann gewollt oder vergessen sein.", lacks.de)))
++        .remedy(Remedy::advisory(subject, loc(&format!("Enter {field}, or confirm that 0 is meant."), &format!("{field} eingeben oder bestätigen, dass 0 gemeint ist."))))
++        .build()
++}
++
++/// 🌬️ Checks the inputs of the wall: the bounds of the schema, the entries of 0 that remove a demand and a wind pressure without its pressure coefficient.
+ pub(super) fn check_inputs(annex: AnnexChoice, wall: &MasonryWall, out: &mut Vec<CheckResult>) {
+     out.extend(bound_failures(annex, &wall.id, &loc(&wall.label_en, &wall.label_de), wall_input_bounds(wall)));
++    out.extend(open_entries(wall).into_iter().map(|entry| open_result(annex, wall, entry)));
+     for lc in wall.load_cases.iter().filter(|lc| lc.q_p_wind_pa != 0.0 && lc.c_pe == 0.0) {
+         out.push(missing_input(
+             annex,
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🥞️diaphragm/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🥞️diaphragm/🦀️.rs
+@@ -170,6 +170,29 @@
+         }
+     }
+     out
++}
++
++/// 🧱️ The walls that brace a plan direction: load-bearing or shear walls parallel to it.
++fn bracing_walls(walls: &[MasonryWall], axis: PlanAxis) -> Vec<&MasonryWall> {
++    walls.iter().filter(|w| !matches!(w.wall_type, WallType::NonLoadBearing) && axis_of(w) == axis).collect()
++}
++
++/// 🕳️ The open row of a building whose floor could be classified, because at least two walls brace one direction, but no wall declares a diaphragm stiffness.
++fn undeclared_stiffness(annex: AnnexChoice, walls: &[MasonryWall]) -> Option<CheckResult> {
++    if walls.iter().any(|w| w.diaphragm_stiffness_n_per_m > 0.0) {
++        return None;
++    }
++    let first = *[PlanAxis::X, PlanAxis::Y].into_iter().map(|axis| bracing_walls(walls, axis)).find(|bracing| bracing.len() > 1)?.first()?;
++    let subject = SubjectRef::new(&first.id, wall_path(first, "diaphragmStiffnessNPerM"), loc("Building", "Gebäude"));
++    Some(CheckResult::assess("en1996.input.diaphragmStiffnessNPerM.building", "EN 1998-1", clause("EN 1998-1", "§4.3.1", "4.3.1"), subject.clone(), loc("Diaphragm stiffness is entered", "Scheibensteifigkeit ist angegeben"))
++        .evidence_only(CheckStatus::UnverifiedBasis)
++        .annex(annex)
++        .explanation(loc(
++            "diaphragmStiffnessNPerM = 0 at every wall: the floor diaphragm is not classified as rigid or flexible. The 0 may be meant or forgotten.",
++            "diaphragmStiffnessNPerM = 0 an allen Wänden: Die Deckenscheibe ist nicht als starr oder verformbar eingestuft. Die 0 kann gewollt oder vergessen sein.",
++        ))
++        .remedy(Remedy::advisory(subject, loc("Enter diaphragmStiffnessNPerM at one wall of the building.", "diaphragmStiffnessNPerM an einer Wand des Gebäudes eingeben.")))
++        .build())
+ }
+ 
+ /// 🥞️ The diaphragms of the document, one per plan direction braced by at least two walls: the weakest declared diaphragm stiffness `G t` acts over the plan depth in the load direction, the storey shear is the sum of the declared in-plane wall shears (a unit force when none is declared), and the plan frame is the envelope of all wall ends. Empty when no wall declares a diaphragm stiffness.
+@@ -185,7 +208,7 @@
+     let range = |pick: fn(&(f64, f64)) -> f64| ends.iter().map(pick).fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| (lo.min(v), hi.max(v)));
+     let (x_range, y_range) = (range(|p| p.0), range(|p| p.1));
+     [PlanAxis::X, PlanAxis::Y].into_iter().filter_map(|axis| {
+-        let bracing: Vec<&MasonryWall> = walls.iter().filter(|w| !matches!(w.wall_type, WallType::NonLoadBearing) && axis_of(w) == axis).collect();
++        let bracing = bracing_walls(walls, axis);
+         if bracing.len() < 2 {
+             return None;
+         }
+@@ -248,10 +271,10 @@
+     }
+ }
+ 
+-/// 🥞️ The diaphragm checks of the document: per direction the classification (utilisation = displacement ratio against 1.10, a warning above with the stiffness that makes the diaphragm rigid as remedy). The shear distribution that follows the classification is read by the bracing case of the walls (M-21, [`bracing_case`]).
++/// 🥞️ The diaphragm checks of the document: one open row without any declared stiffness, else per direction the classification (utilisation = displacement ratio against 1.10, a warning above with the stiffness that makes the diaphragm rigid as remedy). The shear distribution that follows the classification is read by the bracing case of the walls (M-21, [`bracing_case`]).
+ pub fn diaphragm_checks(annex: AnnexChoice, walls: &[MasonryWall]) -> Vec<CheckResult> {
+     let part = "EN 1998-1";
+-    let mut out = Vec::new();
++    let mut out: Vec<CheckResult> = undeclared_stiffness(annex, walls).into_iter().collect();
+     let (found, reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| diaphragms(annex, walls));
+     for d in found {
+         let weakest = walls.iter().filter(|w| w.diaphragm_stiffness_n_per_m > 0.0).min_by(|a, b| a.diaphragm_stiffness_n_per_m.total_cmp(&b.diaphragm_stiffness_n_per_m)).expect("a declared stiffness");
+@@ -356,6 +379,9 @@
+     fn nothing_is_classified_without_a_declared_stiffness_or_with_a_single_bracing_wall() {
+         assert!(diaphragms(AnnexChoice::De, &walls(0.0, [1.0, 1.0], [6.0, 6.0])).is_empty());
+         assert!(diaphragms(AnnexChoice::De, &walls(1.0e8, [1.0, 1.0], [6.0, 6.0])[..1]).is_empty());
++        let open = diaphragm_checks(AnnexChoice::De, &walls(0.0, [1.0, 1.0], [6.0, 6.0]));
++        assert_eq!(open.iter().map(|c| (c.id.as_str(), c.status, c.subject.path.as_str())).collect::<Vec<_>>(), [("en1996.input.diaphragmStiffnessNPerM.building", CheckStatus::UnverifiedBasis, "walls[id=w0].diaphragmStiffnessNPerM")]);
++        assert!(diaphragm_checks(AnnexChoice::De, &walls(0.0, [1.0, 1.0], [6.0, 6.0])[..1]).is_empty());
+     }
+ 
+     #[test]
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs
+@@ -48,13 +48,21 @@
+     pub gap: Option<Gap>,
+ }
+ 
+-/// 🕳️ Why a case of the document has nothing to evaluate: the reason, and for a missing input the document path and the remedy.
++/// 🕳️ Why a case of the document has nothing to evaluate.
+ #[derive(Clone, Debug)]
+ pub struct Gap {
+     pub reason: LocalizedCopy,
+-    pub missing: Option<(String, LocalizedCopy)>,
++    pub kind: GapKind,
+ }
+ 
++/// 🚦️ What a gap means: the effect is absent, a mandatory input is missing, or an entry of 0 may be meant or forgotten; the last two name the document path and the remedy.
++#[derive(Clone, Debug)]
++pub enum GapKind {
++    Absent,
++    Missing(String, LocalizedCopy),
++    Open(String, LocalizedCopy),
++}
++
+ impl Case {
+     pub fn new(id: &str, annex: AnnexChoice) -> Self {
+         Self { id: id.into(), annex, num: BTreeMap::new(), text: BTreeMap::new(), vec: BTreeMap::new(), subject: None, paths: BTreeMap::new(), advisory: false, reads: Vec::new(), gap: None }
+@@ -71,12 +79,17 @@
+     }
+     /// 🚫️ Mark the case as not computable because the input at `path` is missing: it fails with a remedy, or warns when advisory.
+     pub fn missing(mut self, path: &str, reason: LocalizedCopy, action: LocalizedCopy) -> Self {
+-        self.gap = Some(Gap { reason, missing: Some((path.into(), action)) });
++        self.gap = Some(Gap { reason, kind: GapKind::Missing(path.into(), action) });
+         self
+     }
++    /// 💤️ Leave the case open because the entry at `path` is 0, which may be meant or forgotten.
++    pub fn open(mut self, path: &str, reason: LocalizedCopy, action: LocalizedCopy) -> Self {
++        self.gap = Some(Gap { reason, kind: GapKind::Open(path.into(), action) });
++        self
++    }
+     /// 💤️ Mark the case as not applicable for a stated reason.
+     pub fn without(mut self, reason: LocalizedCopy) -> Self {
+-        self.gap = Some(Gap { reason, missing: None });
++        self.gap = Some(Gap { reason, kind: GapKind::Absent });
+         self
+     }
+     /// 🧾️ Cite the registry rows behind the inputs of the case: action, combination and material factors read before the evaluator runs.
+@@ -322,13 +335,13 @@
+     };
+     if let Some(gap) = &case.gap {
+         let row = base("input", e.en, e.de);
+-        return vec![match &gap.missing {
+-            None => row.not_applicable(gap.reason.clone()).build(),
+-            Some((path, action)) => {
+-                let target = case.subject.as_ref().map_or_else(|| subject(case, "inputs"), |(entity, _, label)| SubjectRef::new(entity, path, label.clone()));
+-                row.evidence_only(if case.advisory { CheckStatus::Warning } else { CheckStatus::Fail }).explanation(gap.reason.clone()).remedy(Remedy::advisory(target, action.clone())).build()
+-            }
+-        }];
++        let (status, path, action) = match &gap.kind {
++            GapKind::Absent => return vec![row.not_applicable(gap.reason.clone()).build()],
++            GapKind::Missing(path, action) => (if case.advisory { CheckStatus::Warning } else { CheckStatus::Fail }, path, action),
++            GapKind::Open(path, action) => (CheckStatus::UnverifiedBasis, path, action),
++        };
++        let target = case.subject.as_ref().map_or_else(|| subject(case, "inputs"), |(entity, _, label)| SubjectRef::new(entity, path, label.clone()));
++        return vec![row.evidence_only(status).explanation(gap.reason.clone()).remedy(Remedy::advisory(target, action.clone())).build()];
+     }
+     let (evaluated, read) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (e.eval)(case));
+     match evaluated {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🧰️members/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🧰️members/🦀️.rs
+@@ -229,10 +229,14 @@
+         }
+     } else {
+         if matches!(wall.wall_type, WallType::Shear) {
+-            out.push(("M-20", wall_case(annex, wall, "inPlaneShearN", ".inplane").without(loc(
+-                "Shear wall without in-plane action (inPlaneShearN = 0, inPlaneMomentNm = 0): in-plane shear and its share in the bracing are not verified.",
+-                "Wandscheibe ohne Einwirkung in Wandebene (inPlaneShearN = 0, inPlaneMomentNm = 0): Querkraft in Wandebene und Anteil an der Aussteifung sind nicht nachgewiesen.",
+-            ))));
++            out.push(("M-20", wall_case(annex, wall, "inPlaneShearN", ".inplane").open(
++                &wall_path(wall, "inPlaneShearN"),
++                loc(
++                    "Shear wall without in-plane action (inPlaneShearN = 0, inPlaneMomentNm = 0): in-plane shear and its share in the bracing are not verified. The 0 may be meant or forgotten.",
++                    "Wandscheibe ohne Einwirkung in Wandebene (inPlaneShearN = 0, inPlaneMomentNm = 0): Querkraft in Wandebene und Anteil an der Aussteifung sind nicht nachgewiesen. Die 0 kann gewollt oder vergessen sein.",
++                ),
++                loc("Enter inPlaneShearN and inPlaneMomentNm, or choose another wall type if the wall does not brace.", "inPlaneShearN und inPlaneMomentNm eingeben oder eine andere Wandart wählen, wenn die Wand nicht aussteift."),
++            )));
+         }
+         if let Some(bar) = wall.bars.iter().find(|b| b.kind == BarKind::Shear) {
+             out.push(("M-41", row_case(annex, wall, "bars", &bar.id, "spacingM", "").without(loc("No in-plane shear acts on the shear reinforcement (inPlaneShearN = 0).", "Auf die Schubbewehrung wirkt keine Querkraft in Wandebene (inPlaneShearN = 0)."))));
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -1043,7 +1043,8 @@
+     wall.wall_type = WallType::Shear;
+     (wall.in_plane_shear_n, wall.in_plane_moment_nm) = (0.0, 0.0);
+     wall.bars.push(WallBar { id: "bar-deep".into(), kind: BarKind::DeepBeam, diameter_m: 0.012, length_m: 3.0, spacing_m: 0.2 });
+-    for id in ["en1996.m-20.input.wall-members.inplane", "en1996.m-41.input.wall-members.bars.bar-shear", "en1996.m-42.input.wall-members.bars.bar-deep.deep"] {
++    assert_eq!(status_of(&doc, "en1996.m-20.input.wall-members.inplane"), Some(CheckStatus::UnverifiedBasis));
++    for id in ["en1996.m-41.input.wall-members.bars.bar-shear", "en1996.m-42.input.wall-members.bars.bar-deep.deep"] {
+         assert_eq!(status_of(&doc, id), Some(CheckStatus::NotApplicable), "{id}");
+     }
+ }
+@@ -1085,9 +1086,68 @@
+     }
+     assert!(kinds.iter().all(|count| *count > 0), "{kinds:?}");
+     assert!(broken.is_empty(), "{broken:#?}");
++}
++
++/// 💤️ An entry of 0 that may be forgotten leaves its check open and names the field, a failure proven without it stays, and a complete wall says none of it.
++#[test]
++fn a_forgotten_entry_leaves_its_check_open_and_hides_no_proven_failure() {
++    let path = family_any_dir().join("🧪️tests/🧫️fixtures/🚦️check-outcome/forgotten-entries-fail/🔣️.json");
++    let doc: En1996Snapshot = serde_json::from_str(&std::fs::read_to_string(path).expect("readable document")).expect("document");
++    let assert_open = |doc: &En1996Snapshot, id: &str, path: &str| {
++        let report = evaluate(doc);
++        let row = report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("{id} is missing"));
++        assert_eq!((row.status, row.subject.path.as_str()), (CheckStatus::UnverifiedBasis, path), "{id}");
++        assert!(row.explanation.en != row.explanation.de && row.remedies.iter().any(|r| r.target.path == path), "{id}");
++    };
++    for (id, path) in [
++        ("eccentricityBottomM.wall-slender", "walls[id=wall-slender].eccentricityBottomM"),
++        ("inPlaneShearN.wall-slender", "walls[id=wall-slender].inPlaneShearN"),
++        ("forceN.wall-slender.prestress.tendon-1", "walls[id=wall-slender].prestress[id=tendon-1].forceN"),
++        ("gKSlabN.wall-slender.loadCases.uls-snow", "walls[id=wall-slender].loadCases[id=uls-snow].gKSlabN"),
++        ("qKImposedPa.wall-slender.loadCases.uls-snow", "walls[id=wall-slender].loadCases[id=uls-snow].qKImposedPa"),
++        ("qPWindPa.wall-slender.loadCases.ulsinz", "walls[id=wall-slender].loadCases[id=ulsinz].qPWindPa"),
++        ("forceN.wall-slender.loadCases.ulsinz.concentrated.beam-B", "walls[id=wall-slender].loadCases[id=ulsinz].concentrated[id=beam-B].forceN"),
++    ] {
++        assert_open(&doc, &format!("en1996.input.{id}"), path);
++    }
++    assert_open(&doc, "en1996.m-20.input.wall-shear.inplane", "walls[id=wall-shear].inPlaneShearN");
++    assert_open(&doc, "en1996.input.diaphragmStiffnessNPerM.building", "walls[id=wall-slender].diaphragmStiffnessNPerM");
++    for id in ["en1996.6.1.2.eccentricity.wall-slender.ulsinz", "en1996.6.2.shear.wall-slender.uls-snow"] {
++        assert_eq!(status_of(&doc, id), Some(CheckStatus::Fail), "{id}");
++    }
++    let clean = En1996Snapshot::compliant_clay_wall();
++    assert!(evaluate(&clean).checks.iter().all(|c| !c.id.starts_with("en1996.input.")));
++    let mut centred = clean;
++    centred.walls[0].eccentricity_top_m = 0.0;
++    let wall = centred.walls[0].id.clone();
++    assert_open(&centred, &format!("en1996.input.eccentricityTopM.{wall}"), &format!("walls[id={wall}].eccentricityTopM"));
+ }
+ 
++/// 📝️ One action left at 0 beside others is named in the check it feeds; the status stays, and no note stands where nothing is 0.
+ #[test]
++fn one_action_of_zero_beside_others_is_named_without_changing_the_status() {
++    let mut doc = En1996Snapshot::compliant_clay_wall();
++    (doc.walls[0].load_cases[0].q_k_snow_pa, doc.walls[0].load_cases[0].h_k_earth_n) = (1.0, 1.0);
++    let row = |doc: &En1996Snapshot, family: &str| evaluate(doc).checks.into_iter().find(|c| c.id.starts_with(family)).unwrap_or_else(|| panic!("{family}"));
++    let set: [(&str, &str, fn(&mut En1996Snapshot)); 5] = [
++        ("en1996.6.1.2.compression.", "qKSnowPa", |d| d.walls[0].load_cases[0].q_k_snow_pa = 0.0),
++        ("en1996.6.1.2.compression.mid.", "qKImposedPa", |d| d.walls[0].load_cases[0].q_k_imposed_pa = 0.0),
++        ("en1996.6.1.2.compression.", "qKImposedPa", |d| d.walls[0].load_cases[0].q_k_imposed_pa = 0.0),
++        ("en1996.6.2.shear.", "hKEarthN", |d| d.walls[0].load_cases[0].h_k_earth_n = 0.0),
++        ("en1996.6.3.flexure.", "hKEarthN", |d| d.walls[0].load_cases[0].h_k_earth_n = 0.0),
++    ];
++    for (family, field, forget) in set {
++        let before = row(&doc, family);
++        let mut left = doc.clone();
++        forget(&mut left);
++        let after = row(&left, family);
++        let note = format!("{field} = 0");
++        assert!(!before.explanation.en.contains(&note) && after.explanation.en.contains(&note) && after.explanation.de.contains(&note), "{family} {field}: {:?}", after.explanation);
++        assert_eq!(before.status, after.status, "{family} {field}");
++    }
++}
++
++#[test]
+ fn a_low_creep_coefficient_does_not_replace_the_table_value() {
+     let mid = |phi: f64| {
+         let mut doc = En1996Snapshot::compliant_clay_wall();

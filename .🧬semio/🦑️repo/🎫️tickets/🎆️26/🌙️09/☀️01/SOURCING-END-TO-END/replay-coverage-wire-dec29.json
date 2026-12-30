@@ -1,0 +1,165 @@
+{
+  "commands": [
+    [
+      {
+        "kind": "begin",
+        "document": "doc",
+        "inspection": "7",
+        "frameCount": 2,
+        "totalBytes": "9"
+      },
+      "0003646f63070209"
+    ],
+    [
+      {
+        "kind": "append",
+        "operation": "1",
+        "generation": "2",
+        "ordinal": 3,
+        "offset": 4,
+        "frameBytes": 9,
+        "chunk": [
+          10,
+          11
+        ]
+      },
+      "010102030409020a0b"
+    ],
+    [
+      {
+        "kind": "seal",
+        "operation": "1",
+        "generation": "2"
+      },
+      "020102"
+    ],
+    [
+      {
+        "kind": "poll",
+        "operation": "1",
+        "generation": "1"
+      },
+      "030101"
+    ],
+    [
+      {
+        "kind": "read",
+        "operation": "1",
+        "generation": "2",
+        "offset": 3,
+        "maximumItems": 4
+      },
+      "0401020304"
+    ],
+    [
+      {
+        "kind": "cancel",
+        "operation": "1",
+        "generation": "2"
+      },
+      "050102"
+    ],
+    [
+      {
+        "kind": "acknowledge",
+        "operation": "1",
+        "generation": "2"
+      },
+      "060102"
+    ],
+    [
+      {
+        "kind": "poll",
+        "operation": "9007199254740993",
+        "generation": "2"
+      },
+      "03818080808080801002"
+    ]
+  ],
+  "replies": [
+    [
+      {
+        "kind": "begin",
+        "operation": "1",
+        "generation": "2"
+      },
+      "000102"
+    ],
+    [
+      {
+        "kind": "append",
+        "operation": "1",
+        "generation": "2",
+        "acceptedBytes": 2
+      },
+      "01010202"
+    ],
+    [
+      {
+        "kind": "seal",
+        "operation": "1",
+        "generation": "2"
+      },
+      "020102"
+    ],
+    [
+      {
+        "kind": "poll",
+        "operation": "1",
+        "generation": "2",
+        "state": "ready",
+        "completed": "4",
+        "total": "5"
+      },
+      "030102020405"
+    ],
+    [
+      {
+        "kind": "read",
+        "operation": "1",
+        "generation": "2",
+        "offset": 0,
+        "indices": [
+          3,
+          9
+        ],
+        "done": true
+      },
+      "0401020002030901"
+    ],
+    [
+      {
+        "kind": "cancel",
+        "operation": "1",
+        "generation": "2"
+      },
+      "050102"
+    ],
+    [
+      {
+        "kind": "acknowledge",
+        "operation": "1",
+        "generation": "2"
+      },
+      "060102"
+    ]
+  ],
+  "invalidCommands": [
+    "",
+    "070102",
+    "03810001",
+    "03010100",
+    "0401020300",
+    "040102038120",
+    "0001ff070209",
+    "010102030409030a0b"
+  ],
+  "invalidReplies": [
+    "",
+    "070102",
+    "030102050405",
+    "0401020002090301",
+    "0401020002030902",
+    "0401020002030301"
+  ]
+}

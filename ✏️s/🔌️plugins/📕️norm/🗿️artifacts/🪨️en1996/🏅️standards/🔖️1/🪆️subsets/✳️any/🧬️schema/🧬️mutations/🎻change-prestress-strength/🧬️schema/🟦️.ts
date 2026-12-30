@@ -9,4 +9,4 @@ export interface ChangePrestressStrength {
   newFPkPa: number;
 }
 
-export const parseChangePrestressStrength: NormWireReader<ChangePrestressStrength> = normWireObject<ChangePrestressStrength>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newFPkPa: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":1000000000000})) });
+export const parseChangePrestressStrength: NormWireReader<ChangePrestressStrength> = normWireObject<ChangePrestressStrength>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newFPkPa: normWireRequired(normWireRange(normWireNumber, {"maximum":1000000000000,"exclusiveMinimum":0})) });

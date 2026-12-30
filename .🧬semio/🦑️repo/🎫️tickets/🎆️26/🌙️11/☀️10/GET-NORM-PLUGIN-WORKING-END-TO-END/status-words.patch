@@ -1,0 +1,160 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\342\234\205\357\270\217check-results/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\342\234\205\357\270\217check-results/\360\237\246\200\357\270\217.rs"
+index 9c6565e..ccf4acc 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\342\234\205\357\270\217check-results/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\342\234\205\357\270\217check-results/\360\237\246\200\357\270\217.rs"
+@@ -52,6 +52,18 @@ const fn severity_of(name: &str) -> u8 {
+ }
+ 
+ impl CheckStatus {
++    /// 🗣️ The word of this status in English and German, the one table every surface shows.
++    pub const fn words(self) -> (&'static str, &'static str) {
++        match self {
++            Self::Pass => ("Pass", "Erfüllt"),
++            Self::Warning => ("Warning", "Warnung"),
++            Self::Fail => ("Fail", "Nicht erfüllt"),
++            Self::NotApplicable => ("Not applicable", "Nicht anwendbar"),
++            Self::UnverifiedBasis => ("Unverified basis", "Ungeprüfte Grundlage"),
++            Self::Info => ("Info", "Hinweis"),
++        }
++    }
++
+     /// 🚦️ The rank of this status in the verdict order: a group of checks shows the status of its highest ranked member.
+     pub const fn severity(self) -> u8 {
+         match self {
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\232\246\357\270\217verdict-order/\360\237\247\253\357\270\217fixtures/\360\237\227\243\357\270\217words/\360\237\224\243\357\270\217.json" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\232\246\357\270\217verdict-order/\360\237\247\253\357\270\217fixtures/\360\237\227\243\357\270\217words/\360\237\224\243\357\270\217.json"
+new file mode 100644
+index 0000000..1052406
+--- /dev/null
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\232\246\357\270\217verdict-order/\360\237\247\253\357\270\217fixtures/\360\237\227\243\357\270\217words/\360\237\224\243\357\270\217.json"
+@@ -0,0 +1,8 @@
++[
++  { "status": "Pass", "en": "Pass", "de": "Erfüllt" },
++  { "status": "Warning", "en": "Warning", "de": "Warnung" },
++  { "status": "Fail", "en": "Fail", "de": "Nicht erfüllt" },
++  { "status": "NotApplicable", "en": "Not applicable", "de": "Nicht anwendbar" },
++  { "status": "UnverifiedBasis", "en": "Unverified basis", "de": "Ungeprüfte Grundlage" },
++  { "status": "Info", "en": "Info", "de": "Hinweis" }
++]
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+index f6b8bbe..982f37a 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -845,3 +845,14 @@ fn the_reported_utilisation_follows_the_vectors() {
+         assert_eq!(reported_utilisation(&checks), case["reported"].as_f64(), "{}", case["id"]);
+     }
+ }
++
++#[test]
++fn every_status_has_the_words_of_the_shared_fixture() {
++    let rows: serde_json::Value = serde_json::from_str(include_str!("../../🚦️verdict-order/🧫️fixtures/🗣️words/🔣️.json")).expect("fixture");
++    let rows = rows.as_array().expect("rows");
++    assert_eq!(rows.len(), 6);
++    for row in rows {
++        let status: CheckStatus = serde_json::from_value(row["status"].clone()).expect("status");
++        assert_eq!(status.words(), (row["en"].as_str().unwrap(), row["de"].as_str().unwrap()), "{status:?}");
++    }
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\217\267\357\270\217ids-chrome-and-labels/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\217\267\357\270\217ids-chrome-and-labels/\360\237\246\200\357\270\217.rs"
+index 18cd144..c3caa81 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\217\267\357\270\217ids-chrome-and-labels/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\217\267\357\270\217ids-chrome-and-labels/\360\237\246\200\357\270\217.rs"
+@@ -103,14 +103,8 @@ pub fn chrome(en: &str, de: &str, locale: Locale) -> String {
+ 
+ /// ✅️ Localized status chip text.
+ pub fn status_label(status: CheckStatus, locale: Locale) -> String {
+-    match status {
+-        CheckStatus::Pass => chrome("Pass", "Bestanden", locale),
+-        CheckStatus::Warning => chrome("Warning", "Warnung", locale),
+-        CheckStatus::Fail => chrome("Fail", "Nicht bestanden", locale),
+-        CheckStatus::NotApplicable => chrome("Not applicable", "Nicht anwendbar", locale),
+-        CheckStatus::UnverifiedBasis => chrome("Unverified basis", "Ungeprüfte Grundlage", locale),
+-        CheckStatus::Info => chrome("Info", "Hinweis", locale),
+-    }
++    let (en, de) = status.words();
++    chrome(en, de, locale)
+ }
+ 
+ /// 📐️ Formats a SI [`Quantity`] with a natural display unit for the kind.
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\226\220\357\270\217handcrafted-panels/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\226\220\357\270\217handcrafted-panels/\360\237\246\200\357\270\217.rs"
+index 2585b2a..22d8f8d 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\226\220\357\270\217handcrafted-panels/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\226\220\357\270\217handcrafted-panels/\360\237\246\200\357\270\217.rs"
+@@ -93,15 +93,15 @@ pub fn picked_ids(picked: &[String]) -> Vec<String> {
+ 
+ /// 🚦️ A check status as glyph and word, so no status rests on colour alone.
+ pub fn status_word(status: CheckStatus, locale: Locale) -> String {
+-    let (glyph, en, de) = match status {
+-        CheckStatus::Pass => ("✔", "Pass", "Erfüllt"),
+-        CheckStatus::Warning => ("▲", "Warning", "Warnung"),
+-        CheckStatus::Fail => ("✖", "Fail", "Nicht erfüllt"),
+-        CheckStatus::NotApplicable => ("–", "Not applicable", "Nicht anwendbar"),
+-        CheckStatus::UnverifiedBasis => ("?", "Unverified basis", "Unbelegte Grundlage"),
+-        CheckStatus::Info => ("ℹ", "Info", "Hinweis"),
++    let glyph = match status {
++        CheckStatus::Pass => "✔",
++        CheckStatus::Warning => "▲",
++        CheckStatus::Fail => "✖",
++        CheckStatus::NotApplicable => "–",
++        CheckStatus::UnverifiedBasis => "?",
++        CheckStatus::Info => "ℹ",
+     };
+-    format!("{glyph} {}", chrome(en, de, locale))
++    format!("{glyph} {}", crate::status_label(status, locale))
+ }
+ 
+ /// 🔢️ A number in the decimal notation of `locale`, trailing zeros dropped.
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\226\220\357\270\217handcrafted-panels/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\226\220\357\270\217handcrafted-panels/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
+index c6d733c..c9c0f1e 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\226\220\357\270\217handcrafted-panels/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\226\220\357\270\217handcrafted-panels/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
+@@ -37,3 +37,13 @@ fn a_signature_window_is_bound_to_the_interaction_domain_of_its_artifact() {
+     assert!(window.id == "norm-iso16757-classes");
+     assert_eq!(window.interactions.len(), 1);
+ }
++
++#[test]
++fn the_panel_and_the_check_chip_say_the_same_word_for_every_status() {
++    for status in [CheckStatus::Pass, CheckStatus::Warning, CheckStatus::Fail, CheckStatus::NotApplicable, CheckStatus::UnverifiedBasis, CheckStatus::Info] {
++        for (locale, word) in [(Locale::En, status.words().0), (Locale::De, status.words().1)] {
++            assert_eq!(crate::status_label(status, locale), word);
++            assert!(status_word(status, locale).ends_with(&format!(" {word}")), "{status:?} {word}");
++        }
++    }
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\342\234\205\357\270\217checks/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\342\234\205\357\270\217checks/\360\237\246\200\357\270\217.rs"
+index 827e20f..97e8a39 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\342\234\205\357\270\217checks/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\342\234\205\357\270\217checks/\360\237\246\200\357\270\217.rs"
+@@ -507,8 +507,8 @@ fn view_control_rows(rows: &mut Vec<ChecksSummaryRow>, state: &ChecksViewState,
+     for (name_en, name_de, sort) in [("worst first", "Schlechteste zuerst", ChecksSort::WorstFirst), ("report order", "Berichtsreihenfolge", ChecksSort::ReportOrder), ("clause", "Klausel", ChecksSort::ClauseOrder), ("title", "Titel", ChecksSort::Title)] {
+         push(format!("norm-checks.control.sort-{}", name_en.replace(' ', "-")), format!("{} {}: {}", mark(state.sort == sort), chrome("Sort", "Sortieren", locale), chrome(name_en, name_de, locale)), ChecksViewState { sort, ..state.clone() });
+     }
+-    let toggles: [(&str, &str, &str, bool); 4] = [("pass", "Bestanden", "pass", state.filter.pass), ("warning", "Warnung", "warning", state.filter.warning), ("fail", "Nicht bestanden", "fail", state.filter.fail), ("not applicable", "Nicht anwendbar", "na", state.filter.not_applicable)];
+-    for (slot, (name_en, name_de, id, on)) in toggles.into_iter().enumerate() {
++    let toggles: [(CheckStatus, &str, bool); 4] = [(CheckStatus::Pass, "pass", state.filter.pass), (CheckStatus::Warning, "warning", state.filter.warning), (CheckStatus::Fail, "fail", state.filter.fail), (CheckStatus::NotApplicable, "na", state.filter.not_applicable)];
++    for (slot, (status, id, on)) in toggles.into_iter().enumerate() {
+         let mut next = state.clone();
+         match slot {
+             0 => next.filter.pass = !on,
+@@ -516,7 +516,7 @@ fn view_control_rows(rows: &mut Vec<ChecksSummaryRow>, state: &ChecksViewState,
+             2 => next.filter.fail = !on,
+             _ => next.filter.not_applicable = !on,
+         }
+-        push(format!("norm-checks.control.show-{id}"), format!("{} {}: {}", mark(on), chrome("Show", "Anzeigen", locale), chrome(name_en, name_de, locale)), next);
++        push(format!("norm-checks.control.show-{id}"), format!("{} {}: {}", mark(on), chrome("Show", "Anzeigen", locale), status_label(status, locale)), next);
+     }
+ }
+ 
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\252\357\270\217tests/\360\237\233\243\357\270\217browser-routes/\360\237\217\203\357\270\217driver/\360\237\224\201\357\270\217features/\360\237\237\246\357\270\217.ts" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\252\357\270\217tests/\360\237\233\243\357\270\217browser-routes/\360\237\217\203\357\270\217driver/\360\237\224\201\357\270\217features/\360\237\237\246\357\270\217.ts"
+index 73e2ca7..6df6142 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\252\357\270\217tests/\360\237\233\243\357\270\217browser-routes/\360\237\217\203\357\270\217driver/\360\237\224\201\357\270\217features/\360\237\237\246\357\270\217.ts"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\252\357\270\217tests/\360\237\233\243\357\270\217browser-routes/\360\237\217\203\357\270\217driver/\360\237\224\201\357\270\217features/\360\237\237\246\357\270\217.ts"
+@@ -21,7 +21,7 @@ export const missingFeaturesV1=(routes:readonly string[],rows:readonly NormFeatu
+ 
+ const WORDS={
+  en:{properties:"Properties",checks:"Checks",catalogue:"Catalogue",inspection:"Inspection",exportDocument:"Export Document",importDocument:"Import Document…",status:{pass:"Pass",warning:"Warning",fail:"Fail",notApplicable:"Not applicable",unverifiedBasis:"Unverified basis"}},
+- de:{properties:"Eigenschaften",checks:"Nachweise",catalogue:"Katalog",inspection:"Inspektion",exportDocument:"Dokument exportieren",importDocument:"Dokument importieren…",status:{pass:"Bestanden",warning:"Warnung",fail:"Nicht bestanden",notApplicable:"Nicht anwendbar",unverifiedBasis:"Ungeprüfte Grundlage"}},
++ de:{properties:"Eigenschaften",checks:"Nachweise",catalogue:"Katalog",inspection:"Inspektion",exportDocument:"Dokument exportieren",importDocument:"Dokument importieren…",status:{pass:"Erfüllt",warning:"Warnung",fail:"Nicht erfüllt",notApplicable:"Nicht anwendbar",unverifiedBasis:"Ungeprüfte Grundlage"}},
+ } as const;
+ 
+ /** 🔢️ The first number of a displayed text in the locale's notation. */

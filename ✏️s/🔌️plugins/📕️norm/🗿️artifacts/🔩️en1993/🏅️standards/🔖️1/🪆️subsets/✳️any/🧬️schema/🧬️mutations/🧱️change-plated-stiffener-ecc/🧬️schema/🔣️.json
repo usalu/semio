@@ -31,6 +31,7 @@
     },
     "newStiffenerEccentricity": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Stiffener extreme fibre distance e",

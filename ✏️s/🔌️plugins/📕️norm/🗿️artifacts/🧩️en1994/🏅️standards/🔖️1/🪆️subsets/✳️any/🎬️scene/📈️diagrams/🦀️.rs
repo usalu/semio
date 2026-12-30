@@ -2,10 +2,10 @@
 
 use super::checks::{catalogue as cat, part_1_1, part_1_2, part_column, part_en1990, part_slab};
 use super::facts::{BeamFacts, ColumnFacts, SlabFacts};
-use super::kit::{check_with, worst};
+use super::kit::{check_with, spread, worst};
 use super::statics;
-use super::model::{CompositeColumn, En1994Snapshot};
-use super::norm::CheckReport;
+use super::model::{CompositeColumn, CompositeSlab, En1994Snapshot};
+use super::norm::{CheckReport, CheckResult};
 use super::scene::diagram_kit::{curves, interaction_polygon, Xy};
 use super::scene::*;
 use super::scene::projection_kit::diagram_parts::{column, stroke};
@@ -33,8 +33,9 @@ pub(crate) fn axis(en: &str, de: &str, quantity: QuantityKind, unit: &str, domai
     diagram_parts::axis(en, de, quantity, unit, AxisScale::Linear, domain)
 }
 
-pub(crate) fn tone_of_ratio(ratio: f64) -> Tone {
-    super::scene::utilisation_tone(ratio)
+/// 🚦️ The tone of a check by its verdict, neutral without one: a ratio alone never looks like a pass.
+pub(crate) fn tone_of_check(check: Option<&CheckResult>) -> Tone {
+    check.map_or(Tone::Neutral, |c| verdict_tone(c.status, c.utilization))
 }
 
 pub(crate) fn polyline(id: &str, en: &str, de: &str, points: &[Xy], style: Stroke) -> Series {
@@ -86,19 +87,19 @@ fn stress_blocks(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
     let fy = f.fy / f.params.gamma_m0 / 1e6;
     Diagram2d {
         id: format!("stress-blocks:{id}"),
-        title: loc(&format!("Plastic stress blocks – {id}"), &format!("Plastische Spannungsblöcke – {id}")),
+        title: loc(&format!("Plastic stress blocks – beam {}", crate::checks::names::short(id)), &format!("Plastische Spannungsblöcke – Träger {}", crate::checks::names::short(id))),
         description: loc(
             &format!("Rectangular stress blocks of the composite section at η = {:.2} (EN 1994-1-1, 6.2.1.2 and 6.2.1.3): concrete 0.85 f_cd over x_c = {:.1} mm, steel ±f_yd, plastic neutral axis {} (N_c = {:.0} kN, N_a = {:.0} kN, residual {:.2} kN).", f.eta, f.pna.x_c * 1e3, if in_steel { format!("{:.1} mm below the steel top", f.pna.z_s * 1e3) } else { "in the slab".to_string() }, f.pna.n_c / 1e3, f.pna.n_a / 1e3, f.pna.residual / 1e3),
-            &format!("Rechteckige Spannungsblöcke des Verbundquerschnitts bei η = {:.2} (EN 1994-1-1, 6.2.1.2 und 6.2.1.3): Beton 0,85 f_cd über x_c = {:.1} mm, Stahl ±f_yd, plastische Nulllinie {} (N_c = {:.0} kN, N_a = {:.0} kN, Rest {:.2} kN).", f.eta, f.pna.x_c * 1e3, if in_steel { format!("{:.1} mm unter Stahloberkante", f.pna.z_s * 1e3) } else { "in der Platte".to_string() }, f.pna.n_c / 1e3, f.pna.n_a / 1e3, f.pna.residual / 1e3),
+            &format!("Rechteckige Spannungsblöcke des Verbundquerschnitts bei η = {} (EN 1994-1-1, 6.2.1.2 und 6.2.1.3): Beton 0,85 f_cd über x_c = {} mm, Stahl ±f_yd, plastische Nulllinie {} (N_c = {:.0} kN, N_a = {:.0} kN, Rest {} kN).", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.eta)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f.pna.x_c * 1e3)), if in_steel { format!("{} mm unter Stahloberkante", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f.pna.z_s * 1e3))) } else { "in der Platte".to_string() }, f.pna.n_c / 1e3, f.pna.n_a / 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.pna.residual / 1e3))),
         ),
         axes: vec![axis("Stress σ", "Spannung σ", QuantityKind::Stress, "MPa", Some((-1.3 * fy, 1.3 * fy))), axis("Height z", "Höhe z", QuantityKind::Length, "m", Some((-f.steel.height_m * 1.1, f.depth * 1.1)))],
-        series: vec![Series::Section { id: "section".into(), label: loc(&format!("{} with slab b_eff = {:.2} m", f.steel.designation, f.b_eff), &format!("{} mit Platte b_eff = {:.2} m", f.steel.designation, f.b_eff)), shape, strain: None, stress: Some(SectionProfile { points: stress.iter().copied().map(p).collect(), unit: "MPa".into() }), neutral_axis: Some(Line2 { origin: Vec2::new(0.0, f.pna_z()), direction: Vec2::new(1.0, 0.0) }) }],
+        series: vec![Series::Section { id: "section".into(), label: loc(&format!("{} with slab b_eff = {:.2} m", f.steel.designation, f.b_eff), &format!("{} mit Platte b_eff = {} m", f.steel.designation, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.b_eff)))), shape, strain: None, stress: Some(SectionProfile { points: stress.iter().copied().map(p).collect(), unit: "MPa".into() }), neutral_axis: Some(Line2 { origin: Vec2::new(0.0, f.pna_z()), direction: Vec2::new(1.0, 0.0) }) }],
         markers: vec![Marker {
             id: "design-point".into(),
             at: Vec2::new(0.0, f.pna_z()),
             shape: MarkerShape::Circle,
-            tone: check.map_or(Tone::Neutral, |c| tone_of_ratio(c.utilization)),
-            label: loc(&format!("M_Ed = {:.0} kN·m against M_pl,Rd = {:.0} kN·m at η = {:.2}, plastic neutral axis x_pl = {:.0} mm", f.m_ed / 1e3, m_pl_eta / 1e3, f.eta, (f.depth - f.pna_z()) * 1e3), &format!("M_Ed = {:.0} kN·m gegen M_pl,Rd = {:.0} kN·m bei η = {:.2}, plastische Nulllinie x_pl = {:.0} mm", f.m_ed / 1e3, m_pl_eta / 1e3, f.eta, (f.depth - f.pna_z()) * 1e3)),
+            tone: tone_of_check(check),
+            label: loc(&format!("M_Ed = {:.0} kN·m against M_pl,Rd = {:.0} kN·m at η = {:.2}, plastic neutral axis x_pl = {:.0} mm", f.m_ed / 1e3, m_pl_eta / 1e3, f.eta, (f.depth - f.pna_z()) * 1e3), &format!("M_Ed = {:.0} kN·m gegen M_pl,Rd = {:.0} kN·m bei η = {}, plastische Nulllinie x_pl = {:.0} mm", f.m_ed / 1e3, m_pl_eta / 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.eta)), (f.depth - f.pna_z()) * 1e3)),
             utilisation: check.map(|c| c.utilization),
             bound_check: check.map(|c| c.id.clone()),
             binding: None,
@@ -106,8 +107,8 @@ fn stress_blocks(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
         annotations: vec![DiagramNote {
             id: "pna".into(),
             at: Vec2::new(0.0, f.pna_z()),
-            text: loc(&format!("x_pl = {:.0} mm, η = {:.2}", (f.depth - f.pna_z()) * 1e3, f.eta), &format!("x_pl = {:.0} mm, η = {:.2}", (f.depth - f.pna_z()) * 1e3, f.eta)),
-            tone: check.map_or(Tone::Neutral, |c| tone_of_ratio(c.utilization)),
+            text: loc(&format!("x_pl = {:.0} mm, η = {:.2}", (f.depth - f.pna_z()) * 1e3, f.eta), &format!("x_pl = {:.0} mm, η = {}", (f.depth - f.pna_z()) * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.eta)))),
+            tone: tone_of_check(check),
         }],
         focus: beam_entity(id),
         legend: false,
@@ -128,11 +129,15 @@ fn effective_width(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
         (_, k) if k == 0 || k == last => cat::SpanPosition::End,
         _ => cat::SpanPosition::Interior,
     };
+    let over = |right: usize| {
+        let le = cat::le_hogging_m(lengths[right - 1], lengths[right]);
+        if f.layout.cantilever && right == last { cat::le_over_support_m(semio_s_artifact_norm_en1994_model::SupportCondition::Cantilever, lengths[right], lengths[right - 1]) } else { le }
+    };
     let (mut points, mut x, mut mid) = (Vec::<Xy>::new(), 0.0, (0.0, 0.0, 0.0));
     for (k, &length) in lengths.iter().enumerate() {
         let le = cat::le_sagging_m(position(k), length);
-        let left = if k == 0 { eff(le, true) } else { eff(cat::le_hogging_m(lengths[k - 1], length), false) };
-        let right = if k == last { eff(le, true) } else { eff(cat::le_hogging_m(length, lengths[k + 1]), false) };
+        let left = if k == 0 { eff(le, true) } else { eff(over(k), false) };
+        let right = if k == last { eff(le, true) } else { eff(over(k + 1), false) };
         if k == 0 {
             points.push([x, left]);
         }
@@ -149,7 +154,7 @@ fn effective_width(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
     let spacing = f.beam.spacing_m;
     Diagram2d {
         id: format!("effective-width:{id}"),
-        title: loc(&format!("Effective width b_eff along the span – {id}"), &format!("Mitwirkende Breite b_eff entlang der Spannweite – {id}")),
+        title: loc(&format!("Effective width b_eff along the span – beam {}", crate::checks::names::short(id)), &format!("Mitwirkende Breite b_eff entlang der Spannweite – Träger {}", crate::checks::names::short(id))),
         description: loc(
             "Effective width of the concrete flange along the girder (EN 1994-1-1, 5.4.1.2, Figure 5.1): b_ei = min(L_e/8, b_i) at mid-span from the equivalent span L_e of the span, over internal supports from L_e = 0.25 (L_left + L_right), with the factor β at end supports; the dashed line is the beam spacing that b_eff must not exceed. Schematic linear transition between the three characteristic values.",
             "Mitwirkende Breite des Betongurts entlang des Trägers (EN 1994-1-1, 5.4.1.2, Bild 5.1): b_ei = min(L_e/8, b_i) in Feldmitte aus der Ersatzstützweite L_e des Feldes, über Innenstützen aus L_e = 0,25 (L_links + L_rechts), mit dem Faktor β an Endauflagern; die gestrichelte Linie ist der Trägerabstand, den b_eff nicht überschreiten darf. Schematischer linearer Übergang zwischen den drei charakteristischen Werten.",
@@ -163,8 +168,8 @@ fn effective_width(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
             id: "design-point".into(),
             at: Vec2::new(mid.0, mid.1),
             shape: MarkerShape::Circle,
-            tone: check.map_or(Tone::Neutral, |c| tone_of_ratio(c.utilization)),
-            label: loc(&format!("b_eff = {:.3} m from L_e = {:.2} m against the spacing {:.2} m", mid.1, mid.2, spacing), &format!("b_eff = {:.3} m aus L_e = {:.2} m gegen den Trägerabstand {:.2} m", mid.1, mid.2, spacing)),
+            tone: tone_of_check(check),
+            label: loc(&format!("b_eff = {:.3} m from L_e = {:.2} m against the spacing {:.2} m", mid.1, mid.2, spacing), &format!("b_eff = {} m aus L_e = {} m gegen den Trägerabstand {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", mid.1)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", mid.2)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", spacing)))),
             utilisation: check.map(|c| c.utilization),
             bound_check: check.map(|c| c.id.clone()),
             binding: None,
@@ -186,7 +191,7 @@ fn partial_connection(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
     let eta_req = ((f.m_ed - f.m_pla) / span).clamp(0.0, 1.0);
     Diagram2d {
         id: format!("partial-connection:{id}"),
-        title: loc(&format!("Partial shear connection M_Rd(η) – {id}"), &format!("Teilverdübelung M_Rd(η) – {id}")),
+        title: loc(&format!("Partial shear connection M_Rd(η) – beam {}", crate::checks::names::short(id)), &format!("Teilverdübelung M_Rd(η) – Träger {}", crate::checks::names::short(id))),
         description: loc(
             "Plastic bending resistance between the steel section alone (η = 0) and full shear connection (η = 1) against the degree of shear connection (EN 1994-1-1, 6.2.1.3); the marker shows the degree of the persisted studs.",
             "Plastische Biegetragfähigkeit zwischen reinem Stahlquerschnitt (η = 0) und voller Verdübelung (η = 1) über dem Verdübelungsgrad (EN 1994-1-1, 6.2.1.3); der Marker zeigt den Grad der gespeicherten Kopfbolzen.",
@@ -201,13 +206,13 @@ fn partial_connection(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
             id: "eta".into(),
             at: Vec2::new(eta_now, moment(eta_now)),
             shape: MarkerShape::Circle,
-            tone: check.map_or(Tone::Neutral, |c| tone_of_ratio(c.utilization)),
-            label: loc(&format!("η = {:.2} ({} of {} studs), M_Rd = {:.0} kN·m", f.eta, f.n_f, f.n_req, moment(eta_now)), &format!("η = {:.2} ({} von {} Dübeln), M_Rd = {:.0} kN·m", f.eta, f.n_f, f.n_req, moment(eta_now))),
+            tone: tone_of_check(check),
+            label: loc(&format!("η = {:.2} ({} of {} studs), M_Rd = {:.0} kN·m", f.eta, f.n_f, f.n_req, moment(eta_now)), &format!("η = {} ({} von {} Dübeln), M_Rd = {:.0} kN·m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.eta)), f.n_f, f.n_req, moment(eta_now))),
             utilisation: check.map(|c| c.utilization),
             bound_check: check.map(|c| c.id.clone()),
             binding: None,
         }],
-        annotations: vec![DiagramNote { id: "eta-required".into(), at: Vec2::new(eta_req, f.m_ed / 1e3), text: loc(&format!("η required {:.2}", eta_req), &format!("η erforderlich {:.2}", eta_req)), tone: Tone::Info }],
+        annotations: vec![DiagramNote { id: "eta-required".into(), at: Vec2::new(eta_req, f.m_ed / 1e3), text: loc(&format!("η required {:.2}", eta_req), &format!("η erforderlich {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", eta_req)))), tone: Tone::Info }],
         focus: beam_entity(id),
         legend: true,
         table_twin: DataTable { columns: vec![column("Degree of shear connection η", "Verdübelungsgrad η", "1", curve.iter().map(|q| q[0]).collect()), column("Resistance M_Rd", "Widerstand M_Rd", "kN·m", curve.iter().map(|q| q[1]).collect())] },
@@ -226,7 +231,7 @@ fn moment_curvature(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
     let check = worst(report, id, &["en1994.6.2.1.4.mkappa."]);
     Diagram2d {
         id: format!("moment-curvature:{id}"),
-        title: loc(&format!("Moment-curvature M-κ – {id}"), &format!("Momenten-Krümmungs-Beziehung M-κ – {id}")),
+        title: loc(&format!("Moment-curvature M-κ – beam {}", crate::checks::names::short(id)), &format!("Momenten-Krümmungs-Beziehung M-κ – Träger {}", crate::checks::names::short(id))),
         description: loc(
             "Strain-compatible bending response of the composite section with parabola-rectangle concrete and bilinear steel up to the concrete or steel strain limit (EN 1994-1-1, 6.2.1.4); the horizontal line is the design moment.",
             "Dehnungskompatibles Biegeverhalten des Verbundquerschnitts mit Parabel-Rechteck-Beton und bilinearem Stahl bis zur Beton- oder Stahldehnungsgrenze (EN 1994-1-1, 6.2.1.4); die waagerechte Linie ist das Bemessungsmoment.",
@@ -241,8 +246,8 @@ fn moment_curvature(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
             id: "ultimate".into(),
             at: Vec2::new(peak.kappa * 1e3, peak.m_nm / 1e3),
             shape: MarkerShape::Circle,
-            tone: check.map_or(Tone::Neutral, |c| tone_of_ratio(c.utilization)),
-            label: loc(&format!("M_Rd,nl = {:.0} kN·m at κ = {:.1} 1/km", peak.m_nm / 1e3, peak.kappa * 1e3), &format!("M_Rd,nl = {:.0} kN·m bei κ = {:.1} 1/km", peak.m_nm / 1e3, peak.kappa * 1e3)),
+            tone: tone_of_check(check),
+            label: loc(&format!("M_Rd,nl = {:.0} kN·m at κ = {:.1} 1/km", peak.m_nm / 1e3, peak.kappa * 1e3), &format!("M_Rd,nl = {:.0} kN·m bei κ = {} 1/km", peak.m_nm / 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", peak.kappa * 1e3)))),
             utilisation: check.map(|c| c.utilization),
             bound_check: check.map(|c| c.id.clone()),
             binding: None,
@@ -274,10 +279,10 @@ fn stud_slip(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
     let slip = stud_slip_at(p_rk, p_rd).unwrap_or(SLIP_MAX_MM);
     Diagram2d {
         id: format!("stud-slip:{id}"),
-        title: loc(&format!("Stud load–slip curve – {id}"), &format!("Dübel-Last-Schlupf-Kurve – {id}")),
+        title: loc(&format!("Stud load–slip curve – beam {}", crate::checks::names::short(id)), &format!("Dübel-Last-Schlupf-Kurve – Träger {}", crate::checks::names::short(id))),
         description: loc(
             &format!("Load per headed stud over slip (push-out law, EN 1994-1-1, 6.6.1.1): plateau P_Rk = {p_rk:.0} kN, design resistance P_Rd = {p_rd:.0} kN reached at {slip:.1} mm, characteristic slip capacity δ_uk = 6 mm."),
-            &format!("Last je Kopfbolzendübel über dem Schlupf (Ausdrückversuch, EN 1994-1-1, 6.6.1.1): Plateau P_Rk = {p_rk:.0} kN, Bemessungswiderstand P_Rd = {p_rd:.0} kN bei {slip:.1} mm, charakteristische Schlupfkapazität δ_uk = 6 mm."),
+            &format!("Last je Kopfbolzendübel über dem Schlupf (Ausdrückversuch, EN 1994-1-1, 6.6.1.1): Plateau P_Rk = {p_rk:.0} kN, Bemessungswiderstand P_Rd = {p_rd:.0} kN bei {} mm, charakteristische Schlupfkapazität δ_uk = 6 mm.", semio_s_plugin_norm_compliance::german_number(format_args!("{slip:.1}"))),
         ),
         axes: vec![axis("Slip δ", "Schlupf δ", QuantityKind::Length, "mm", Some((0.0, SLIP_MAX_MM))), axis("Load per stud P", "Last je Dübel P", QuantityKind::Force, "kN", Some((0.0, (p_rk * 1.15).max(1.0))))],
         series: vec![
@@ -290,8 +295,8 @@ fn stud_slip(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
             id: "p-rd-point".into(),
             at: Vec2::new(slip, p_rd),
             shape: MarkerShape::Diamond,
-            tone: check.map_or(Tone::Info, |c| tone_of_ratio(c.utilization)),
-            label: loc(&format!("P_Rd = {p_rd:.0} kN at δ = {slip:.1} mm"), &format!("P_Rd = {p_rd:.0} kN bei δ = {slip:.1} mm")),
+            tone: tone_of_check(check),
+            label: loc(&format!("P_Rd = {p_rd:.0} kN at δ = {slip:.1} mm"), &format!("P_Rd = {p_rd:.0} kN bei δ = {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{slip:.1}")))),
             utilisation: check.map(|c| c.utilization),
             bound_check: check.map(|c| c.id.clone()),
             binding: None,
@@ -324,25 +329,24 @@ pub fn elastic_slab_force_n(f: &BeamFacts) -> f64 {
 pub fn slip_inputs(f: &BeamFacts) -> (f64, f64) {
     let n_cf = (f.beam.steel.a_m2 * f.fy / f.params.gamma_m0).min(0.85 * f.beam.concrete_f_ck_pa / f.params.gamma_c * f.b_eff * f.hc);
     let eta_req = ((f.m_ed - f.m_pla) / (f.m_pl_rd - f.m_pla).max(1e-9)).clamp(0.0, 1.0);
-    let n_c = if eta_req > 0.0 { eta_req * n_cf } else { elastic_slab_force_n(f).clamp(0.0, n_cf) };
+    let n_c = if eta_req > 0.0 { eta_req * n_cf } else { cat::within(elastic_slab_force_n(f), 0.0, n_cf) };
     (4.0 * n_c / f.beam.span_m.max(1e-9) / 1e3, f.p_rd / 1e3 * f.params.gamma_v)
 }
 
 /// 🔩️ The slip capacity δ_uk in mm (EN 1994-1-1, 6.6.1.1).
 pub const SLIP_CAPACITY_MM: f64 = 6.0;
 
-fn slip_distribution(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
+fn slip_distribution(f: &BeamFacts) -> Diagram2d {
     let id = f.beam.id.as_str();
     let (peak, p_rk) = slip_inputs(f);
     let line: Vec<Xy> = curves::sample(|x| slip_at(f, peak, p_rk, x), 0.0, f.l_total, 2 * SAMPLES);
     let support = line.first().map_or(0.0, |q| q[1]);
-    let check = worst(report, id, &["en1994.6.6.3.1.prd."]);
     Diagram2d {
         id: format!("slip-distribution:{id}"),
-        title: loc(&format!("Slip along the studs – {id}"), &format!("Schlupf entlang der Dübel – {id}")),
+        title: loc(&format!("Slip along the studs – beam {}", crate::checks::names::short(id)), &format!("Schlupf entlang der Dübel – Träger {}", crate::checks::names::short(id))),
         description: loc(
-            &format!("Interface slip δ(x) between steel section and slab from the elastic shear flow and the push-out law (EN 1994-1-1, 6.6.1.1, 6.6.2); the largest slip {support:.2} mm at the support is checked against the slip capacity δ_uk = 6 mm; the slip is zero at midspan."),
-            &format!("Fugenschlupf δ(x) zwischen Stahlprofil und Platte aus dem elastischen Schubfluss und dem Ausdrückversuch (EN 1994-1-1, 6.6.1.1, 6.6.2); der größte Schlupf {support:.2} mm am Auflager wird gegen die Schlupfkapazität δ_uk = 6 mm geprüft; in Feldmitte ist der Schlupf null."),
+            &format!("Interface slip δ(x) between steel section and slab from the elastic shear flow and the push-out law (EN 1994-1-1, 6.6.1.1, 6.6.2); the largest slip {support:.2} mm at the support is shown next to the slip capacity δ_uk = 6 mm for information, it is not a check; the slip is zero at midspan."),
+            &format!("Fugenschlupf δ(x) zwischen Stahlprofil und Platte aus dem elastischen Schubfluss und dem Ausdrückversuch (EN 1994-1-1, 6.6.1.1, 6.6.2); der größte Schlupf {} mm am Auflager steht zur Information neben der Schlupfkapazität δ_uk = 6 mm und ist kein Nachweis; in Feldmitte ist der Schlupf null.", semio_s_plugin_norm_compliance::german_number(format_args!("{support:.2}"))),
         ),
         axes: vec![axis("Position x", "Lage x", QuantityKind::Length, "m", Some((0.0, f.l_total))), axis("Slip δ", "Schlupf δ", QuantityKind::Length, "mm", Some((-SLIP_MAX_MM, SLIP_MAX_MM)))],
         series: vec![
@@ -351,13 +355,13 @@ fn slip_distribution(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
             limit("delta-uk-negative", "Slip capacity −δ_uk", "Schlupfkapazität −δ_uk", AxisRef::Y, -6.0, stroke(Tone::Error, 1.0, Dash::Dotted)),
         ],
         markers: vec![Marker {
-            id: "support-slip".into(),
+            id: "reference:support-slip".into(),
             at: Vec2::new(0.0, support),
             shape: MarkerShape::Triangle,
-            tone: check.map_or(tone_of_ratio(support.abs() / 6.0), |c| tone_of_ratio(c.utilization)),
-            label: loc(&format!("δ = {support:.2} mm at the support"), &format!("δ = {support:.2} mm am Auflager")),
-            utilisation: check.map(|c| c.utilization),
-            bound_check: check.map(|c| c.id.clone()),
+            tone: Tone::Neutral,
+            label: loc(&format!("δ = {support:.2} mm at the support"), &format!("δ = {} mm am Auflager", semio_s_plugin_norm_compliance::german_number(format_args!("{support:.2}")))),
+            utilisation: None,
+            bound_check: None,
             binding: None,
         }],
         annotations: Vec::new(),
@@ -388,10 +392,10 @@ fn deflection(f: &BeamFacts, report: &CheckReport) -> Option<Diagram2d> {
     let binding = field(format!("beams[id={id}].spanM"), at_map, "m", Some(Quantise::Round { step: 0.05 }));
     Some(Diagram2d {
         id: format!("deflection:{id}"),
-        title: loc(&format!("Deflection line – {id}"), &format!("Biegelinie – {id}")),
+        title: loc(&format!("Deflection line – beam {}", crate::checks::names::short(id)), &format!("Biegelinie – Träger {}", crate::checks::names::short(id))),
         description: loc(
             &format!("Frequent-combination deflection δ = {delta:.1} mm against the limit {limit_mm:.1} mm (EN 1994-1-1, 7.3.1); drag the marker to change the span."),
-            &format!("Durchbiegung der häufigen Kombination δ = {delta:.1} mm gegen die Grenze {limit_mm:.1} mm (EN 1994-1-1, 7.3.1); den Marker ziehen, um die Spannweite zu ändern."),
+            &format!("Durchbiegung der häufigen Kombination δ = {} mm gegen die Grenze {} mm (EN 1994-1-1, 7.3.1); den Marker ziehen, um die Spannweite zu ändern.", semio_s_plugin_norm_compliance::german_number(format_args!("{delta:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{limit_mm:.1}"))),
         ),
         axes: vec![axis("Position x", "Lage x", QuantityKind::Length, "m", Some((0.0, f.l_total))), axis("Deflection w", "Durchbiegung w", QuantityKind::Length, "mm", None)],
         series: vec![polyline("w", "w(x)", "w(x)", &line, stroke(Tone::Info, 2.0, Dash::Solid)), limit("w-limit", "Limit", "Grenzwert", AxisRef::Y, limit_mm, stroke(Tone::Warning, 1.5, Dash::Dashed))],
@@ -399,8 +403,8 @@ fn deflection(f: &BeamFacts, report: &CheckReport) -> Option<Diagram2d> {
             id: "midspan".into(),
             at: Vec2::new(at_x, delta),
             shape: MarkerShape::Circle,
-            tone: tone_of_ratio(check.utilization),
-            label: loc(&format!("δ = {delta:.1} mm at x = {at_x:.2} m"), &format!("δ = {delta:.1} mm bei x = {at_x:.2} m")),
+            tone: tone_of_check(Some(check)),
+            label: loc(&format!("δ = {delta:.1} mm at x = {at_x:.2} m"), &format!("δ = {} mm bei x = {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{delta:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{at_x:.2}")))),
             utilisation: Some(check.utilization),
             bound_check: Some(check.id.clone()),
             binding: Some(binding),
@@ -448,15 +452,16 @@ fn shear_flow(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
     let resistance = f.studs.capacity_n() / (span_m / 2.0) / 1e3;
     let shape = shear_shape(f);
     let flow: Vec<Xy> = curves::sample(|x| peak * shape.as_ref().map_or_else(|| (1.0 - 2.0 * f.span_fraction(x)).abs(), |v| v(x)), 0.0, f.l_total, 2 * SAMPLES);
-    let staircase: Vec<Xy> = f.studs.cells().iter().flat_map(|cell| [[cell.a_m, cell.resistance_n_per_m() / 1e3], [cell.b_m, cell.resistance_n_per_m() / 1e3]]).collect();
+    let (cells, (more_en, more_de)) = spread(f.studs.cells());
+    let staircase: Vec<Xy> = cells.iter().flat_map(|cell| [[cell.a_m, cell.resistance_n_per_m() / 1e3], [cell.b_m, cell.resistance_n_per_m() / 1e3]]).collect();
     let check = worst(report, id, &["en1994.6.6."]);
     let ratio = if resistance > 0.0 { (peak / resistance).min(1.0e6) } else { 0.0 };
     Diagram2d {
         id: format!("shear-flow:{id}"),
-        title: loc(&format!("Longitudinal shear flow – {id}"), &format!("Längsschubfluss – {id}")),
+        title: loc(&format!("Longitudinal shear flow – beam {}{more_en}", crate::checks::names::short(id)), &format!("Längsschubfluss – Träger {}{more_de}", crate::checks::names::short(id))),
         description: loc(
             &format!("Elastic shear flow v(x) ∝ |V(x)| for the force {:.0} kN to be transferred (η required {eta_req:.2}) against the uniform stud resistance {resistance:.0} kN/m (EN 1994-1-1, 6.6.2 and 6.6.1.2); the stud zones of the 3D view are coloured by this flow.", demand_total / 1e3),
-            &format!("Elastischer Schubfluss v(x) ∝ |V(x)| für die zu übertragende Kraft {:.0} kN (η erforderlich {eta_req:.2}) gegen den gleichmäßigen Dübelwiderstand {resistance:.0} kN/m (EN 1994-1-1, 6.6.2 und 6.6.1.2); die Dübelzonen der 3D-Ansicht sind nach diesem Fluss gefärbt.", demand_total / 1e3),
+            &format!("Elastischer Schubfluss v(x) ∝ |V(x)| für die zu übertragende Kraft {:.0} kN (η erforderlich {}) gegen den gleichmäßigen Dübelwiderstand {resistance:.0} kN/m (EN 1994-1-1, 6.6.2 und 6.6.1.2); die Dübelzonen der 3D-Ansicht sind nach diesem Fluss gefärbt.", demand_total / 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{eta_req:.2}"))),
         ),
         axes: vec![axis("Position x", "Lage x", QuantityKind::Length, "m", Some((0.0, f.l_total))), axis("Shear flow v", "Schubfluss v", QuantityKind::ForcePerLength, "kN/m", Some((0.0, (peak.max(resistance).max(staircase.iter().map(|q| q[1]).fold(0.0, f64::max)) * 1.15).max(1.0))))],
         series: vec![
@@ -469,7 +474,7 @@ fn shear_flow(f: &BeamFacts, report: &CheckReport) -> Diagram2d {
             id: "support-peak".into(),
             at: Vec2::new(0.0, peak),
             shape: MarkerShape::Triangle,
-            tone: tone_of_ratio(check.map_or(ratio, |c| c.utilization)),
+            tone: tone_of_check(check),
             label: loc(&format!("v = {peak:.0} kN/m at the support, {:.0} % of the resistance", ratio * 100.0), &format!("v = {peak:.0} kN/m am Auflager, {:.0} % des Widerstands", ratio * 100.0)),
             utilisation: Some(check.map_or(ratio, |c| c.utilization)),
             bound_check: check.map(|c| c.id.clone()),
@@ -518,19 +523,19 @@ fn interaction(f: &ColumnFacts, report: &CheckReport) -> Diagram2d {
     let strain_m = cat::strain_curve::moment_at(&strain, demand[0] * 1e3);
     if polygon_m > 1.0 && strain_m > 0.0 {
         let margin = 100.0 * (1.0 - strain_m / polygon_m);
-        notes.push(DiagramNote { id: "strain-margin".into(), at: p([demand[0], strain_m / 1e3]), text: loc(&format!("Strain-compatible M at N_Ed: {margin:.1} % below the polygon (reference)"), &format!("Dehnungskompatibles M bei N_Ed: {margin:.1} % unter dem Polygon (Referenz)")), tone: Tone::Neutral });
+        notes.push(DiagramNote { id: "strain-margin".into(), at: p([demand[0], strain_m / 1e3]), text: loc(&format!("Strain-compatible M at N_Ed: {margin:.1} % below the polygon (reference)"), &format!("Dehnungskompatibles M bei N_Ed: {} % unter dem Polygon (Referenz)", semio_s_plugin_norm_compliance::german_number(format_args!("{margin:.1}")))), tone: Tone::Neutral });
     }
     if let Some(hit) = interaction_polygon::utilisation_ray(&hull, [0.0, 0.0], demand) {
         series.push(Series::Ray { id: "ray".into(), label: loc("Utilisation ray", "Ausnutzungsstrahl"), origin: Vec2::ZERO, through: p(demand), to_boundary: true, style: stroke(Tone::Warning, 1.5, Dash::Dotted) });
-        notes.push(DiagramNote { id: "ray-ratio".into(), at: p(hit.boundary), text: loc(&format!("|OA|/|OB| = {:.2}", hit.utilisation), &format!("|OA|/|OB| = {:.2}", hit.utilisation)), tone: tone_of_ratio(hit.utilisation) });
+        notes.push(DiagramNote { id: "ray-ratio".into(), at: p(hit.boundary), text: loc(&format!("|OA|/|OB| = {:.2}", hit.utilisation), &format!("|OA|/|OB| = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", hit.utilisation)))), tone: check.map_or(Tone::Neutral, |c| part_tone(c.status, hit.utilisation)) });
     }
     let utilisation = check.map(|c| c.utilization);
     Diagram2d {
         id: format!("mn:{id}"),
-        title: loc(&format!("M–N interaction – {id}"), &format!("M–N-Interaktion – {id}")),
+        title: loc(&format!("M–N interaction – column {}", crate::checks::names::short(id)), &format!("M–N-Interaktion – Stütze {}", crate::checks::names::short(id))),
         description: loc(
             &format!("Interaction polygon of the composite cross-section (EN 1994-1-1, 6.7.3.2) with the design point N_Ed = {:.0} kN, M_Ed = {:.1} kN·m; the hatched polygon is reduced by α_M = {:.2}. The dashed strain-compatibility curve is a reference only; the polygon governs the verdict.", demand[0], demand[1], f.alpha_m),
-            &format!("Interaktionspolygon des Verbundquerschnitts (EN 1994-1-1, 6.7.3.2) mit dem Bemessungspunkt N_Ed = {:.0} kN, M_Ed = {:.1} kN·m; das schraffierte Polygon ist um α_M = {:.2} abgemindert. Die gestrichelte Dehnungskompatibilitätskurve ist nur eine Referenz; das Polygon ist maßgebend.", demand[0], demand[1], f.alpha_m),
+            &format!("Interaktionspolygon des Verbundquerschnitts (EN 1994-1-1, 6.7.3.2) mit dem Bemessungspunkt N_Ed = {:.0} kN, M_Ed = {} kN·m; das schraffierte Polygon ist um α_M = {} abgemindert. Die gestrichelte Dehnungskompatibilitätskurve ist nur eine Referenz; das Polygon ist maßgebend.", demand[0], semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", demand[1])), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.alpha_m))),
         ),
         axes: vec![axis("Axial force N", "Normalkraft N", QuantityKind::Force, "kN", Some((0.0, (ring.iter().map(|q| q[0]).fold(0.0, f64::max).max(demand[0]) * 1.1).max(1.0)))), axis("Bending moment M", "Biegemoment M", QuantityKind::Moment, "kN·m", Some((0.0, (ring.iter().map(|q| q[1]).fold(0.0, f64::max).max(demand[1]) * 1.1).max(1.0))))],
         series,
@@ -538,8 +543,8 @@ fn interaction(f: &ColumnFacts, report: &CheckReport) -> Diagram2d {
             id: "demand".into(),
             at: p(demand),
             shape: MarkerShape::Diamond,
-            tone: utilisation.map_or(Tone::Neutral, tone_of_ratio),
-            label: loc(&format!("N_Ed = {:.0} kN, M_Ed = {:.1} kN·m", demand[0], demand[1]), &format!("N_Ed = {:.0} kN, M_Ed = {:.1} kN·m", demand[0], demand[1])),
+            tone: tone_of_check(check),
+            label: loc(&format!("N_Ed = {:.0} kN, M_Ed = {:.1} kN·m", demand[0], demand[1]), &format!("N_Ed = {:.0} kN, M_Ed = {} kN·m", demand[0], semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", demand[1])))),
             utilisation,
             bound_check: check.map(|c| c.id.clone()),
             binding: None,
@@ -562,7 +567,7 @@ fn column_buckling(f: &ColumnFacts, report: &CheckReport) -> Diagram2d {
     let mut series: Vec<Series> = curve_names
         .iter()
         .map(|(name, alpha)| {
-            let selected = *name == c.buckling_curve.as_str();
+            let selected = *name == f.curve;
             polyline(&format!("chi-{name}"), &format!("Curve {name}"), &format!("Linie {name}"), &curves::buckling_curve(*alpha, LAMBDA_MAX, 60), stroke(if selected { Tone::Info } else { Tone::Neutral }, if selected { 2.5 } else { 1.0 }, Dash::Solid))
         })
         .collect();
@@ -570,14 +575,14 @@ fn column_buckling(f: &ColumnFacts, report: &CheckReport) -> Diagram2d {
     let lambda = f.lambda.min(LAMBDA_MAX);
     let check = worst(report, id, &["en1994.6.7.3.npl."]);
     let binding = field(format!("columns[id={id}].lengthM"), Affine { base: 0.0, k: c.length_m / f.lambda.max(1e-9) }, "m", Some(Quantise::Round { step: 0.05 }));
-    let alpha = buckling_alpha(c.buckling_curve.as_str());
+    let alpha = buckling_alpha(f.curve);
     let lambdas: Vec<f64> = curves::buckling_curve(alpha, LAMBDA_MAX, 60).iter().map(|q| q[0]).collect();
     Diagram2d {
         id: format!("buckling:{id}"),
-        title: loc(&format!("Buckling curve – {id}"), &format!("Knicklinie – {id}")),
+        title: loc(&format!("Buckling curve – column {}", crate::checks::names::short(id)), &format!("Knicklinie – Stütze {}", crate::checks::names::short(id))),
         description: loc(
-            &format!("Reduction factor χ over the relative slenderness λ̄ (EN 1994-1-1, 6.7.3.5) for curve {}; the marker is this column (λ̄ = {:.2}, χ = {:.3}); drag it to change the length.", c.buckling_curve, f.lambda, f.chi),
-            &format!("Abminderungsfaktor χ über dem bezogenen Schlankheitsgrad λ̄ (EN 1994-1-1, 6.7.3.5) für Linie {}; der Marker ist diese Stütze (λ̄ = {:.2}, χ = {:.3}); ziehen, um die Länge zu ändern.", c.buckling_curve, f.lambda, f.chi),
+            &format!("Reduction factor χ over the relative slenderness λ̄ (EN 1994-1-1, 6.7.3.5) for curve {}; the marker is this column (λ̄ = {:.2}, χ = {:.3}); drag it to change the length.", f.curve, f.lambda, f.chi),
+            &format!("Abminderungsfaktor χ über dem bezogenen Schlankheitsgrad λ̄ (EN 1994-1-1, 6.7.3.5) für Linie {}; der Marker ist diese Stütze (λ̄ = {}, χ = {}); ziehen, um die Länge zu ändern.", f.curve, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.lambda)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", f.chi))),
         ),
         axes: vec![axis("Relative slenderness λ̄", "Bezogener Schlankheitsgrad λ̄", QuantityKind::Dimensionless, "1", Some((0.0, LAMBDA_MAX))), axis("Reduction factor χ", "Abminderungsfaktor χ", QuantityKind::Dimensionless, "1", Some((0.0, 1.1)))],
         series,
@@ -585,8 +590,8 @@ fn column_buckling(f: &ColumnFacts, report: &CheckReport) -> Diagram2d {
             id: "column".into(),
             at: Vec2::new(lambda, f.chi),
             shape: MarkerShape::Circle,
-            tone: check.map_or(Tone::Neutral, |x| tone_of_ratio(x.utilization)),
-            label: loc(&format!("λ̄ = {:.2}, χ = {:.3}", f.lambda, f.chi), &format!("λ̄ = {:.2}, χ = {:.3}", f.lambda, f.chi)),
+            tone: tone_of_check(check),
+            label: loc(&format!("λ̄ = {:.2}, χ = {:.3}", f.lambda, f.chi), &format!("λ̄ = {}, χ = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.lambda)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", f.chi)))),
             utilisation: check.map(|x| x.utilization),
             bound_check: check.map(|x| x.id.clone()),
             binding: Some(binding),
@@ -594,7 +599,7 @@ fn column_buckling(f: &ColumnFacts, report: &CheckReport) -> Diagram2d {
         annotations: Vec::new(),
         focus: column_entity(id),
         legend: true,
-        table_twin: DataTable { columns: vec![column("Relative slenderness λ̄", "Bezogener Schlankheitsgrad λ̄", "1", lambdas.clone()), column(&format!("χ curve {}", c.buckling_curve), &format!("χ Linie {}", c.buckling_curve), "1", curves::buckling_curve(alpha, LAMBDA_MAX, 60).iter().map(|q| q[1]).collect())] },
+        table_twin: DataTable { columns: vec![column("Relative slenderness λ̄", "Bezogener Schlankheitsgrad λ̄", "1", lambdas.clone()), column(&format!("χ curve {}", f.curve), &format!("χ Linie {}", f.curve), "1", curves::buckling_curve(alpha, LAMBDA_MAX, 60).iter().map(|q| q[1]).collect())] },
     }
 }
 
@@ -622,15 +627,15 @@ fn hogging_stress_blocks(f: &BeamFacts, report: &CheckReport) -> Option<Diagram2
     let z_na = f.depth - y_na;
     Some(Diagram2d {
         id: format!("stress-blocks-hogging:{id}"),
-        title: loc(&format!("Hogging stress blocks – {id}"), &format!("Spannungsblöcke im Stützbereich – {id}")),
+        title: loc(&format!("Hogging stress blocks – beam {}", crate::checks::names::short(id)), &format!("Spannungsblöcke im Stützbereich – Träger {}", crate::checks::names::short(id))),
         description: loc(
             &format!("Plastic stress blocks of the cracked section over the support (EN 1994-1-1, 6.2.1.2): concrete neglected, bars A_s = {:.0} mm² in tension, steel ±f_yd about the neutral axis {:.0} mm below the slab top, M_pl,Rd = {:.1} kNm.", as_total * 1e6, y_na * 1e3, m_pl / 1e3),
-            &format!("Plastische Spannungsblöcke des gerissenen Querschnitts über der Stütze (EN 1994-1-1, 6.2.1.2): Beton vernachlässigt, Bewehrung A_s = {:.0} mm² auf Zug, Stahl ±f_yd um die Nulllinie {:.0} mm unter Plattenoberkante, M_pl,Rd = {:.1} kNm.", as_total * 1e6, y_na * 1e3, m_pl / 1e3),
+            &format!("Plastische Spannungsblöcke des gerissenen Querschnitts über der Stütze (EN 1994-1-1, 6.2.1.2): Beton vernachlässigt, Bewehrung A_s = {:.0} mm² auf Zug, Stahl ±f_yd um die Nulllinie {:.0} mm unter Plattenoberkante, M_pl,Rd = {} kNm.", as_total * 1e6, y_na * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", m_pl / 1e3))),
         ),
         axes: vec![axis("Stress σ", "Spannung σ", QuantityKind::Stress, "MPa", Some((-1.3 * fy, 1.3 * fy))), axis("Height z", "Höhe z", QuantityKind::Length, "m", Some((-f.steel.height_m * 1.1, f.depth * 1.1)))],
         series: vec![Series::Section { id: "section".into(), label: loc(&format!("{} over the support", f.steel.designation), &format!("{} über der Stütze", f.steel.designation)), shape, strain: None, stress: Some(SectionProfile { points: stress.iter().copied().map(p).collect(), unit: "MPa".into() }), neutral_axis: Some(Line2 { origin: Vec2::new(0.0, z_na), direction: Vec2::new(1.0, 0.0) }) }],
         markers: Vec::new(),
-        annotations: vec![DiagramNote { id: "pna".into(), at: Vec2::new(0.0, z_na), text: loc(&format!("x = {:.0} mm", y_na * 1e3), &format!("x = {:.0} mm", y_na * 1e3)), tone: check.map_or(Tone::Neutral, |c| tone_of_ratio(c.utilization)) }],
+        annotations: vec![DiagramNote { id: "pna".into(), at: Vec2::new(0.0, z_na), text: loc(&format!("x = {:.0} mm", y_na * 1e3), &format!("x = {:.0} mm", y_na * 1e3)), tone: tone_of_check(check) }],
         focus: beam_entity(id),
         legend: false,
         table_twin: DataTable { columns: vec![column("Depth below slab top", "Tiefe unter Plattenoberkante", "m", stress.iter().map(|q| q[0]).collect()), column("Stress (compression positive)", "Spannung (Druck positiv)", "MPa", stress.iter().map(|q| q[1]).collect())] },
@@ -639,7 +644,7 @@ fn hogging_stress_blocks(f: &BeamFacts, report: &CheckReport) -> Option<Diagram2
 
 fn fire_temperature(c: &CompositeColumn, document: &En1994Snapshot, report: &CheckReport) -> Option<Diagram2d> {
     let id = c.id.as_str();
-    let g = part_column::true_geometry(c)?;
+    let g = part_column::true_geometry(c).filter(cat::column_fire::covers)?;
     let end = part_1_2::rating_minutes(document.fire_rating.rated()?);
     let times: Vec<f64> = [30.0, 60.0, 90.0, 120.0].into_iter().filter(|t| *t <= end + 1e-9).collect();
     let fields = cat::column_fire::temperature_fields(&g, &times.iter().map(|t| t * 60.0).collect::<Vec<_>>());
@@ -651,7 +656,7 @@ fn fire_temperature(c: &CompositeColumn, document: &En1994Snapshot, report: &Che
     let mean = last.steel_mean();
     Some(Diagram2d {
         id: format!("fire-temperature:{id}"),
-        title: loc(&format!("Fire temperature across the section – {id}"), &format!("Brandtemperatur über den Querschnitt – {id}")),
+        title: loc(&format!("Fire temperature across the section – column {}", crate::checks::names::short(id)), &format!("Brandtemperatur über den Querschnitt – Stütze {}", crate::checks::names::short(id))),
         description: loc(
             &format!("Temperature of the mid-height line from the centre to the surface after {} min of the ISO 834 fire (two-dimensional heat conduction, EN 1992-1-2 concrete and EN 1993-1-2 steel properties; values listed as unverified in the NDP registry); the marker is the mean steel temperature {mean:.0} °C at the rating.", times.iter().map(|t| format!("{t:.0}")).collect::<Vec<_>>().join(", ")),
             &format!("Temperatur der Linie auf halber Höhe vom Zentrum zur Oberfläche nach {} min Normbrand ISO 834 (zweidimensionale Wärmeleitung, Betoneigenschaften nach EN 1992-1-2 und Stahleigenschaften nach EN 1993-1-2; im NDP-Register als ungeprüft geführt); der Marker ist die mittlere Stahltemperatur {mean:.0} °C bei der Feuerwiderstandsdauer.", times.iter().map(|t| format!("{t:.0}")).collect::<Vec<_>>().join(", ")),
@@ -662,7 +667,7 @@ fn fire_temperature(c: &CompositeColumn, document: &En1994Snapshot, report: &Che
             id: "steel-mean".into(),
             at: Vec2::new(g.tw / 2.0, mean),
             shape: MarkerShape::Diamond,
-            tone: check.map_or(Tone::Neutral, |x| tone_of_ratio(x.utilization)),
+            tone: tone_of_check(check),
             label: loc(&format!("Steel mean {mean:.0} °C"), &format!("Stahl im Mittel {mean:.0} °C")),
             utilisation: check.map(|x| x.utilization),
             bound_check: check.map(|x| x.id.clone()),
@@ -678,8 +683,13 @@ fn fire_temperature(c: &CompositeColumn, document: &En1994Snapshot, report: &Che
 fn slab_moment(f: &SlabFacts, report: &CheckReport) -> Diagram2d {
     let s = &f.slab;
     let id = s.id.as_str();
-    let m_rd = part_slab::bending_resistance_nm_per_m(s, f.annex) / 1e3;
-    let demand = |span: f64| part_en1990::uls_composite(&s.statics_actions(), span, span, s.support, 1.0, f.annex, f.reliability_class).m_nm / 1e3;
+    let effects = |span: f64| part_en1990::uls_composite(&part_slab::actions_per_metre(&CompositeSlab { span_m: span, ..s.clone() }, false), span, span, s.support, 1.0, f.annex, f.reliability_class);
+    let (_, m_rd, tension_on_top) = part_slab::governing_bending(s, f.annex, &effects(s.span_m));
+    let m_rd = m_rd / 1e3;
+    let demand = |span: f64| {
+        let e = effects(span);
+        if tension_on_top { e.m_hog_nm.max(e.m_rev_nm) / 1e3 } else { e.m_nm.max(e.m_hog_rev_nm) / 1e3 }
+    };
     let upper = (s.span_m * 2.0).max(4.0);
     let curve: Vec<Xy> = curves::sample(demand, 0.5, upper, SAMPLES);
     let check = worst(report, id, &["en1994.9.7.2."]);
@@ -687,7 +697,7 @@ fn slab_moment(f: &SlabFacts, report: &CheckReport) -> Diagram2d {
     let binding = field(format!("slabs[id={id}].spanM"), Affine::IDENTITY, "m", Some(Quantise::Round { step: 0.05 }));
     Diagram2d {
         id: format!("slab-span:{id}"),
-        title: loc(&format!("Slab moment over span – {id}"), &format!("Deckenmoment über der Spannweite – {id}")),
+        title: loc(&format!("Slab moment over span – slab {}", crate::checks::names::short(id)), &format!("Deckenmoment über der Spannweite – Decke {}", crate::checks::names::short(id))),
         description: loc(
             "Design moment per metre width over the span against the bending resistance of the composite slab (EN 1994-1-1, 9.7.2); drag the marker to change the span.",
             "Bemessungsmoment je Meter Breite über der Spannweite gegen die Biegetragfähigkeit der Verbunddecke (EN 1994-1-1, 9.7.2); den Marker ziehen, um die Spannweite zu ändern.",
@@ -698,8 +708,8 @@ fn slab_moment(f: &SlabFacts, report: &CheckReport) -> Diagram2d {
             id: "span".into(),
             at: Vec2::new(s.span_m, now),
             shape: MarkerShape::Circle,
-            tone: check.map_or(Tone::Neutral, |c| tone_of_ratio(c.utilization)),
-            label: loc(&format!("L = {:.2} m, m_Ed = {now:.1} kN·m/m", s.span_m), &format!("L = {:.2} m, m_Ed = {now:.1} kN·m/m", s.span_m)),
+            tone: tone_of_check(check),
+            label: loc(&format!("L = {:.2} m, m_Ed = {now:.1} kN·m/m", s.span_m), &format!("L = {} m, m_Ed = {} kN·m/m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", s.span_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{now:.1}")))),
             utilisation: check.map(|c| c.utilization),
             bound_check: check.map(|c| c.id.clone()),
             binding: Some(binding),
@@ -724,13 +734,13 @@ fn placements(document: &En1994Snapshot) -> Option<Diagram2d> {
             at: Vec2::new(p.x, p.y),
             shape: MarkerShape::Diamond,
             tone: Tone::Info,
-            label: loc(&format!("{} at ({:.2}, {:.2}) m, yaw {:.0} deg", p.id, p.x, p.y, p.yaw.to_degrees()), &format!("{} bei ({:.2}, {:.2}) m, Drehung {:.0} Grad", p.id, p.x, p.y, p.yaw.to_degrees())),
+            label: loc(&format!("{} at ({:.2}, {:.2}) m, yaw {:.0} deg", crate::checks::names::short(&p.id), p.x, p.y, p.yaw.to_degrees()), &format!("{} bei ({}; {}) m, Drehung {:.0} Grad", crate::checks::names::short(&p.id), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", p.x)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", p.y)), p.yaw.to_degrees())),
             utilisation: None,
             bound_check: None,
             binding: Some(field(format!("placements[id={}].x", p.id), Affine::IDENTITY, "m", Some(Quantise::Round { step: 0.01 }))),
         })
         .collect();
-    let notes = document.placements.iter().map(|p| DiagramNote { id: format!("name-{}", p.id), at: Vec2::new(p.x, p.y + 0.3), text: loc(&p.id, &p.id), tone: Tone::Neutral }).collect();
+    let notes = document.placements.iter().map(|p| DiagramNote { id: format!("name-{}", p.id), at: Vec2::new(p.x, p.y + 0.3), text: loc(crate::checks::names::short(&p.id), crate::checks::names::short(&p.id)), tone: Tone::Neutral }).collect();
     let column_of = |value: &dyn Fn(&super::model::Placement) -> f64| document.placements.iter().map(value).collect::<Vec<f64>>();
     Some(Diagram2d {
         id: "placements:document".into(),
@@ -748,28 +758,29 @@ fn placements(document: &En1994Snapshot) -> Option<Diagram2d> {
 
 /// 📊️ The utilisation of every named result of a design case as one marker per result over the limit 1, with the table twin; a marker is bound to its check.
 fn case_results(report: &CheckReport, c: &super::model::CaseRow) -> Option<Diagram2d> {
-    let rows: Vec<(&str, f64, &super::norm::LocalizedCopy)> = report.checks.iter().filter(|k| k.subject.entity_id == c.id && k.utilization.is_finite() && k.utilization > 0.0).map(|k| (k.id.as_str(), k.utilization, &k.title)).collect();
+    let rows: Vec<&CheckResult> = report.checks.iter().filter(|k| k.subject.entity_id == c.id && k.rated_utilisation().is_some()).collect();
     if rows.is_empty() {
         return None;
     }
     let markers = rows
         .iter()
+        .copied()
         .enumerate()
-        .map(|(i, (id, ratio, title))| Marker {
+        .map(|(i, check)| Marker {
             id: format!("marker-result-{i}"),
-            at: Vec2::new(i as f64 + 1.0, *ratio),
+            at: Vec2::new(i as f64 + 1.0, check.utilization),
             shape: MarkerShape::Diamond,
-            tone: tone_of_ratio(*ratio),
-            label: loc(&format!("{}: {:.0} %", title.en, ratio * 100.0), &format!("{}: {:.0} %", title.de, ratio * 100.0)),
-            utilisation: Some(*ratio),
-            bound_check: Some((*id).to_string()),
+            tone: tone_of_check(Some(check)),
+            label: loc(&format!("{}: {:.0} %", check.title.en, check.utilization * 100.0), &format!("{}: {:.0} %", check.title.de, check.utilization * 100.0)),
+            utilisation: Some(check.utilization),
+            bound_check: Some(check.id.clone()),
             binding: None,
         })
         .collect();
-    let top = rows.iter().map(|r| r.1).fold(1.2_f64, f64::max);
+    let top = rows.iter().map(|r| r.utilization).fold(1.2_f64, f64::max);
     Some(Diagram2d {
         id: format!("case-results:{}", c.id),
-        title: loc(&format!("Utilisation of {} ({})", c.label_en, c.entry_id), &format!("Ausnutzung von {} ({})", c.label_de, c.entry_id)),
+        title: loc(&format!("Utilisation: {}", c.label_en), &format!("Ausnutzung: {}", c.label_de)),
         description: loc("Demand over resistance of every named result of the catalogue verification; a marker above 1 fails.", "Beanspruchung zu Beanspruchbarkeit jedes benannten Ergebnisses des Katalognachweises; ein Marker über 1 versagt."),
         axes: vec![axis("Result", "Ergebnis", QuantityKind::Dimensionless, "1", Some((0.4, rows.len() as f64 + 0.6))), axis("Utilisation", "Ausnutzung", QuantityKind::Dimensionless, "1", Some((0.0, top)))],
         series: vec![limit("limit", "Limit 1", "Grenze 1", AxisRef::Y, 1.0, stroke(Tone::Warning, 1.5, Dash::Dashed))],
@@ -777,13 +788,13 @@ fn case_results(report: &CheckReport, c: &super::model::CaseRow) -> Option<Diagr
         annotations: Vec::new(),
         focus: Some(super::kit::case_ref(&c.id)),
         legend: false,
-        table_twin: DataTable { columns: vec![column("Result", "Ergebnis", "1", (1..=rows.len()).map(|i| i as f64).collect()), column("Utilisation", "Ausnutzung", "1", rows.iter().map(|r| r.1).collect())] },
+        table_twin: DataTable { columns: vec![column("Result", "Ergebnis", "1", (1..=rows.len()).map(|i| i as f64).collect()), column("Utilisation", "Ausnutzung", "1", rows.iter().map(|r| r.utilization).collect())] },
     })
 }
 
 /// 📈️ Every diagram of the document; with `focus` set to an entity id only the diagrams of that entity.
 pub fn diagrams(document: &En1994Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1994, document.annex))
+    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(document, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1994, document.annex))
 }
 
 fn diagrams_unbased(document: &En1994Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
@@ -801,7 +812,7 @@ fn diagrams_unbased(document: &En1994Snapshot, report: &CheckReport, focus: Opti
         out.push(partial_connection(&facts, report));
         out.push(moment_curvature(&facts, report));
         out.push(stud_slip(&facts, report));
-        out.push(slip_distribution(&facts, report));
+        out.push(slip_distribution(&facts));
         out.extend(deflection(&facts, report));
         out.extend(hogging_stress_blocks(&facts, report));
         out.push(shear_flow(&facts, report));

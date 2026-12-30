@@ -1,0 +1,7 @@
+# External overview stills
+
+The site now emits a standalone full SVG sheet (`staffage-overview.svg`) containing hero, compact and wide category symbols and elevation, front and plan ink. A compact phone sheet (`staffage-overview-phone.svg`) contains compact category symbols and only the elevation ink they reference. The document carries a small `staffage-still-spans` JSON script with the same `PreviewSpan` arrays formerly attached to each inline symbol. Both sheets retain currentColor and symbol IDs; the development server serves them under the configured base path. The release builder also identifies the detail, desktop overview and phone catalog facades for lazy-module recovery.
+
+Measured authored-catalog output: the full sheet is 327,748 bytes (94,890 gzip), the phone sheet 52,536 bytes (15,691 gzip) and metadata 7,052 bytes (1,557 gzip). The prior staged inline artwork occupied 334,822 bytes (95,919 gzip) in a 343,134-byte (99,749 gzip) HTML document. Gzip sizes were measured locally and may differ with server settings.
+
+An independent XML parser verified both standalone documents, references and all span groups. Playwright Chromium and WebKit rendered the external compact composite and direct plan-view ink the same as inline at the same pixel position, including visible inherited currentColor. The site TypeScript check found no Staffage site diagnostics but failed on concurrent framework native-build and unit-cache type errors. `🔎️verify-stills.py` checks the emitted files and metadata in a release candidate.

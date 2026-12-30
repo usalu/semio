@@ -1,0 +1,70 @@
+{
+  "boot": [
+    "startup"
+  ],
+  "exp": [
+    "compare-status-en",
+    "compare-status-de",
+    "reconnect-en",
+    "reconnect-de",
+    "previews-en",
+    "previews-de",
+    "thumbnail",
+    "edges",
+    "a11y-chromium-en-US",
+    "a11y-chromium-de-DE",
+    "a11y-webkit-en-US",
+    "a11y-webkit-de-DE"
+  ],
+  "forms": [
+    "forms-en",
+    "forms-de",
+    "accessibility-fields-en",
+    "accessibility-fields-de",
+    "inherited-form-en",
+    "inherited-form-de",
+    "radio-unison-en",
+    "radio-unison-de",
+    "multiselect-en",
+    "multiselect-de"
+  ],
+  "files": [
+    "extraction-en",
+    "extraction-de",
+    "paced-export-en",
+    "paced-export-de",
+    "svg-paced-en",
+    "svg-paced-de",
+    "print-frame-en",
+    "print-frame-de",
+    "png-repeat-en",
+    "png-repeat-de",
+    "attachments-en",
+    "attachments-de",
+    "attachment-boundary-en",
+    "attachment-boundary-de",
+    "attachment-reference-en",
+    "attachment-reference-de",
+    "annotations-en",
+    "annotations-de",
+    "comments-pagination-en",
+    "comments-pagination-de"
+  ],
+  "pages": [
+    "page-organization-en",
+    "page-organization-de",
+    "bookmark-expansion-en",
+    "bookmark-expansion-de",
+    "merge-pages-en",
+    "merge-pages-de",
+    "find-replace-en",
+    "find-replace-de",
+    "find-layer-en",
+    "find-layer-de"
+  ],
+  "safety": [
+    "privacy",
+    "protected-open-en",
+    "protected-open-de"
+  ]
+}

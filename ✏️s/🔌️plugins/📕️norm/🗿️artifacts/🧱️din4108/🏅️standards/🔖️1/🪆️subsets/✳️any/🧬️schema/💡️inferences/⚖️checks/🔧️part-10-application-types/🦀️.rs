@@ -3,13 +3,15 @@
 //#region 🔖️ComplianceHelpers
 // #region 🔖️Part10
 use crate::*;
+use semio_s_plugin_norm_compliance::design_case::InputChoice;
 
 /// 📋️ DIN 4108-10 Table 1 application-type codes.
 pub const APPLICATION_TYPES: &[&str] = &[
     "DAD", "DAA", "DUK", "DZ", "DI", "DEO", "DES", "WAB", "WAA", "WAP", "WZ", "WH", "WI", "WTH", "WTR", "PW", "PB",
 ];
 
-/// 🏷️ Required DIN 4108-10 application types from element kind / layer position / adjacent.
+/// 🏷️ Required DIN 4108-10 application types from element kind / layer position / adjacent: PW is for walls and PB for floor slabs against soil, WTR for walls between rooms.
+/// See https://de.wikipedia.org/wiki/Dämmstoff
 pub fn required_application_types(element: &EnvelopeElement, layer_index: usize) -> &'static [&'static str] {
     let n = element.layers.len().max(1);
     let exteriorish = layer_index >= n / 2;
@@ -18,11 +20,13 @@ pub fn required_application_types(element: &EnvelopeElement, layer_index: usize)
             if exteriorish { &["DAD", "DAA", "DUK", "DZ"] } else { &["DI", "DZ"] }
         }
         "floor" => {
-            if element.adjacent == "ground" { &["DEO", "DES", "PW"] } else { &["DEO", "DES", "DI"] }
+            if element.adjacent == "ground" { &["DEO", "DES", "PB"] } else { &["DEO", "DES", "DI"] }
         }
         "wall" | "frameOpaque" | "rollerShutterBox" => {
-            if element.adjacent == "unheated" || element.adjacent == "otherHeated" {
-                &["WI", "WZ", "WTH"]
+            if ["cellar", "unheated", "otherHeated"].contains(&element.adjacent.as_str()) {
+                &["WI", "WZ", "WTH", "WTR"]
+            } else if exteriorish && element.adjacent == "ground" {
+                &["PW", "WAP", "WAB", "WAA", "WH"]
             } else if exteriorish {
                 &["WAP", "WAB", "WAA", "WH"]
             } else {
@@ -31,22 +35,6 @@ pub fn required_application_types(element: &EnvelopeElement, layer_index: usize)
         }
         _ => APPLICATION_TYPES,
     }
-}
-
-fn class_rank_compressive(code: &str) -> i32 {
-    match code { "dx" => 5, "dk" => 4, "dm" => 3, "ds" => 2, "dh" => 1, _ => 0 }
-}
-
-fn class_rank_water(code: &str) -> i32 {
-    match code { "wd" => 3, "wf" => 2, "wk" => 1, _ => 0 }
-}
-
-fn class_rank_tensile(code: &str) -> i32 {
-    match code { "tf" => 2, "tk" => 1, _ => 0 }
-}
-
-fn class_rank_acoustic(code: &str) -> i32 {
-    match code { "sg" => 3, "sm" => 2, "sh" => 1, _ => 0 }
 }
 
 fn min_compressive_for(app: &str) -> &'static str {
@@ -82,7 +70,8 @@ pub fn min_acoustic_for(app: &str) -> &'static str {
     }
 }
 
-/// ✅️ DIN 4108-10 application-type + property-class suitability (Table 1).
+/// ✅️ DIN 4108-10 application type of a layer: a type that does not belong to the position fails; the property classes stay open, because their minimums are not read in print. `dk` means no compressive load capacity.
+/// See https://www.energie-experten.org/bauen-und-sanieren/daemmung/daemmstoffe/einteilung
 pub fn check_application(element: &EnvelopeElement, layer_index: usize) -> CheckResult {
     let layer = &element.layers[layer_index];
     let subject = SubjectRef::new(
@@ -113,28 +102,13 @@ pub fn check_application(element: &EnvelopeElement, layer_index: usize) -> Check
     }
     let required = required_application_types(element, layer_index);
     let ok_type = insulation && required.iter().any(|c| *c == layer.application_type.as_str());
-    let ref_app = if ok_type { layer.application_type.as_str() } else { required[0] };
-    let min_c = min_compressive_for(ref_app);
-    let min_w = min_water_for(ref_app);
-    let min_t = min_tensile_for(ref_app);
-    let min_a = min_acoustic_for(ref_app);
-    let c_have = class_rank_compressive(&layer.compressive_class);
-    let w_have = class_rank_water(&layer.water_class);
-    let t_have = class_rank_tensile(&layer.tensile_class);
-    let a_have = class_rank_acoustic(&layer.acoustic_class);
-    let c_need = class_rank_compressive(min_c);
-    let w_need = class_rank_water(min_w);
-    let t_need = class_rank_tensile(min_t);
-    let a_need = class_rank_acoustic(min_a);
-    let ok_c = c_have >= c_need;
-    let ok_w = w_have >= w_need;
-    let ok_t = t_have >= t_need;
-    let ok_a = a_have >= a_need;
-    let type_idx = APPLICATION_TYPES.iter().position(|t| *t == layer.application_type.as_str()).map(|i| i as i32 + 1).unwrap_or(0);
-    let req_idx = APPLICATION_TYPES.iter().position(|t| *t == ref_app).map(|i| i as i32 + 1).unwrap_or(0);
-    let score = c_have + w_have + t_have + a_have + type_idx;
-    let need = c_need + w_need + t_need + a_need + req_idx;
-    let pass = ok_type && ok_c && ok_w && ok_t && ok_a && insulation;
+    let unread = [&layer.compressive_class, &layer.tensile_class, &layer.acoustic_class].into_iter().map(String::as_str).filter(|class| ["dg", "tk", "tf", "sk"].contains(class)).collect::<Vec<_>>().join(", ");
+    let (note, note_de) = if unread.is_empty() { (String::new(), String::new()) } else { (format!(" Meaning not confirmed: {unread}."), format!(" Bedeutung nicht bestätigt: {unread}.")) };
+    let entered = |choices: &[InputChoice], value: &str| if value.is_empty() { loc("not entered", "nicht eingegeben") } else { choices::label(choices, value) };
+    let application = entered(choices::APPLICATION, &layer.application_type);
+    let accepted = choices::labels(choices::APPLICATION, required.iter().copied());
+    let classes = [(choices::COMPRESSIVE, &layer.compressive_class), (choices::WATER, &layer.water_class), (choices::TENSILE, &layer.tensile_class), (choices::ACOUSTIC, &layer.acoustic_class)].map(|(choices, value)| entered(choices, value));
+    let classes = loc(&classes.each_ref().map(|class| class.en.as_str()).join("; "), &classes.each_ref().map(|class| class.de.as_str()).join("; "));
     let mut builder = CheckResult::assess(
         format!("din4108-10.app.{}.{}", element.id, layer.id),
         "DIN 4108-10",
@@ -142,21 +116,11 @@ pub fn check_application(element: &EnvelopeElement, layer_index: usize) -> Check
         subject.clone(),
         loc("Insulation application type", "Anwendungsgebiet Dämmstoff"),
     )
-    .minimum(
-        Quantity::new(QuantityKind::Dimensionless, score as f64),
-        Quantity::new(QuantityKind::Dimensionless, need as f64),
-    )
-    .status(if pass { semio_s_plugin_norm_compliance::CheckStatus::Pass } else { semio_s_plugin_norm_compliance::CheckStatus::Fail })
+    .evidence_only(if ok_type { semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis } else { semio_s_plugin_norm_compliance::CheckStatus::Fail })
     .annex(AnnexChoice::De)
     .explanation(loc(
-        &format!(
-            "Application '{}' classes C/W/T/A {}/{}/{}/{} vs min {}/{}/{}/{} for {:?}.",
-            layer.application_type, layer.compressive_class, layer.water_class, layer.tensile_class, layer.acoustic_class, min_c, min_w, min_t, min_a, required
-        ),
-        &format!(
-            "Anwendung '{}' Klassen D/W/Z/A {}/{}/{}/{} gegenüber Mindest {}/{}/{}/{} für {:?}.",
-            layer.application_type, layer.compressive_class, layer.water_class, layer.tensile_class, layer.acoustic_class, min_c, min_w, min_t, min_a, required
-        ),
+        &format!("Application type: {}. Classes: {}. Accepted in this position: {}. The minimum classes have not been compared with the printed standard, so the classes are not verified.{note}", application.en, classes.en, accepted.en),
+        &format!("Anwendungsgebiet: {}. Klassen: {}. An dieser Stelle zulässig: {}. Die Mindestklassen sind nicht mit der gedruckten Norm abgeglichen, die Klassen sind daher nicht nachgewiesen.{note_de}", application.de, classes.de, accepted.de),
     ));
     if !insulation {
         builder = builder.remedy(Remedy::one_of(
@@ -172,43 +136,7 @@ pub fn check_application(element: &EnvelopeElement, layer_index: usize) -> Check
         builder = builder.remedy(Remedy::one_of(
             SubjectRef::new(&layer.id, layer_field_path(&element.id, &layer.id, "applicationType"), loc(&format!("Layer {}", layer.id), &format!("Schicht {}", layer.id))),
             required.iter().map(|c| (*c).to_string()).collect(),
-            loc(&format!("Set application type to one of {:?}.", required), &format!("Anwendungsgebiet auf eines von {:?} setzen.", required)),
-        ));
-    }
-    if !ok_c {
-        let compressive = ["dh", "ds", "dm", "dk", "dx"];
-        let start = compressive.iter().position(|c| class_rank_compressive(c) >= c_need).unwrap_or(0);
-        builder = builder.remedy(Remedy::one_of(
-            SubjectRef::new(&layer.id, layer_field_path(&element.id, &layer.id, "compressiveClass"), loc(&format!("Layer {}", layer.id), &format!("Schicht {}", layer.id))),
-            compressive[start..].iter().map(|c| (*c).to_string()).collect(),
-            loc(&format!("Raise compressive class to at least '{min_c}'."), &format!("Druckfestigkeitsklasse mindestens '{min_c}' wählen.")),
-        ));
-    }
-    if !ok_w {
-        let water = ["wk", "wf", "wd"];
-        let start = water.iter().position(|c| class_rank_water(c) >= w_need).unwrap_or(0);
-        builder = builder.remedy(Remedy::one_of(
-            SubjectRef::new(&layer.id, layer_field_path(&element.id, &layer.id, "waterClass"), loc(&format!("Layer {}", layer.id), &format!("Schicht {}", layer.id))),
-            water[start..].iter().map(|c| (*c).to_string()).collect(),
-            loc(&format!("Raise water class to at least '{min_w}'."), &format!("Wasseraufnahmeklasse mindestens '{min_w}' wählen.")),
-        ));
-    }
-    if !ok_t {
-        let tensile = ["tk", "tf"];
-        let start = tensile.iter().position(|c| class_rank_tensile(c) >= t_need).unwrap_or(0);
-        builder = builder.remedy(Remedy::one_of(
-            SubjectRef::new(&layer.id, layer_field_path(&element.id, &layer.id, "tensileClass"), loc(&format!("Layer {}", layer.id), &format!("Schicht {}", layer.id))),
-            tensile[start..].iter().map(|c| (*c).to_string()).collect(),
-            loc(&format!("Raise tensile class to at least '{min_t}'."), &format!("Zugfestigkeitsklasse mindestens '{min_t}' wählen.")),
-        ));
-    }
-    if !ok_a {
-        let acoustic = ["sh", "sm", "sg"];
-        let start = acoustic.iter().position(|c| class_rank_acoustic(c) >= a_need).unwrap_or(0);
-        builder = builder.remedy(Remedy::one_of(
-            SubjectRef::new(&layer.id, layer_field_path(&element.id, &layer.id, "acousticClass"), loc(&format!("Layer {}", layer.id), &format!("Schicht {}", layer.id))),
-            acoustic[start..].iter().map(|c| (*c).to_string()).collect(),
-            loc(&format!("Raise acoustic class to at least '{min_a}'."), &format!("Schwingungsgruppe mindestens '{min_a}' wählen.")),
+            loc(&format!("Set the application type to one of these: {}.", accepted.en), &format!("Eines dieser Anwendungsgebiete wählen: {}.", accepted.de)),
         ));
     }
     builder.build()
@@ -219,7 +147,7 @@ pub const CATALOGUE_APPLICATION_TYPES: &[&str] = &[
     "WAP", "WAB", "WAA", "DAD", "DAA", "DEO", "DES", "WZ", "WI", "PW", "PB",
 ];
 
-/// 📋 Catalogue row: (application, min compressive, min water, min tensile, min acoustic) from the same helpers evaluate uses.
+/// 📋 Catalogue row: (application, min compressive, min water, min tensile, min acoustic) as recorded in the program, not compared with the printed standard.
 pub fn application_property_row(app: &'static str) -> (&'static str, &'static str, &'static str, &'static str, &'static str) {
     (app, min_compressive_for(app), min_water_for(app), min_tensile_for(app), min_acoustic_for(app))
 }

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-value-native-receiver-protocol",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919407943,
+ "digest": "69ec52e379a47728",
+ "firstError": {
+  "code": "E0599",
+  "target": "lib:semio_framework_value_native_receiver_protocol",
+  "message": "no method named `retryable_without_semantic_custody` found for struct `NativeReceivingObservedPoll` in the current scope",
+  "file": "🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️protocol/📦️packages/🦀️rust/../../../../🏭️construction/📦️effect/🧪️tests/retained-outcome.rs",
+  "line": 250
+ }
+}

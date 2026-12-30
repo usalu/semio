@@ -9,6 +9,7 @@ import * as sessionLoader from "../../../🪪️WasmSessionLoader/🟦️.tsx";
 import * as nodeGraph from "@semio-tech/framework-os-node-graph-rs/index";
 import fixture from "../🧫️fixtures/📝️explicit-draft/🔣️.json";
 import law from "../🧫️fixtures/📝️explicit-draft/⚖️lifecycle.json";
+import cancelFocus from "./cancel-focus.json";
 import windows from "../🧫️fixtures/📝️explicit-draft/🪟️windows.json";
 import { WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import retention from "../🧫️fixtures/📝️explicit-draft/🧭️retention.json";
@@ -136,7 +137,8 @@ test("Source Cancel targets its exact admitted operation once and preserves the 
   expect(cancelButton.disabled).toBe(false);
   await act(async () => { fireEvent.click(cancelButton); });
   expect(cancel).toHaveBeenCalledTimes(1);
-  expect(cancelButton.disabled).toBe(true);
+  expect(cancelButton.disabled).toBe(false);
+  expect(cancelButton.getAttribute("aria-disabled")).toBe("true");
   await act(async () => complete(applied));
   expect(control.value).toBe(law.draft);
   expect(view.container.querySelector("[data-dirty]")?.getAttribute("data-dirty")).toBe("true");
@@ -151,7 +153,9 @@ test("Source re-enables exact cancellation after its cancellation dispatch is re
   typeDraft(view.getByRole("textbox") as HTMLTextAreaElement);
   fireEvent.click(view.getByRole("button", { name: settings.applyLabel, exact: true }));
   const cancellation = () => view.getByRole("button", { name: settings.cancelLabel, exact: true }) as HTMLButtonElement;
+  cancellation().focus();
   await act(async () => { fireEvent.click(cancellation()); });
+  expect(document.activeElement).toBe(cancellation());
   expect(cancellation().disabled).toBe(false);
   expect((view.getByRole("textbox") as HTMLTextAreaElement).value).toBe(law.draft);
   await act(async () => { fireEvent.click(cancellation()); });
@@ -347,4 +351,63 @@ test("diagnostics follow each mounted editor language independently", () => {
       <UiI18nProvider key={index} instance={instance}><TextEditorHost node={scene} onAction={() => {}} /></UiI18nProvider>)}</>);
     for (const name of Object.values(windows.diagnostics)) expect(getByRole(view.container, "list", { name })).toBeTruthy();
   } finally { instances.forEach(instance => disposeShellI18nInstance(instance)); }
+});
+
+for (const row of cancelFocus) test(`Source cancellation restores owned focus: ${row.mode}, moved=${row.moved}`, async () => {
+  const settings = fixture.cases[0]!.settings;
+  let complete: (outcome: unknown) => void = () => {};
+  const cancel = vi.fn(async () => ({ kind: "applied", inputSeq: 2 } as const));
+  const onAction = vi.fn((_action, lifecycle) => new Promise(resolve => { lifecycle?.started({ operationId: law.operation, generation: law.operationGeneration, cancel }); complete = resolve; }));
+  let buffer = law.base;
+  if (row.mode === "paged") buffer = law.largeDocument.prefix + "x".repeat(law.largeDocument.repeat) + law.largeDocument.suffix;
+  if (row.mode !== "fallback") {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    vi.mocked(nodeGraph.useClient).mockReturnValue(true);
+  }
+  if (row.mode === "wasm") {
+    let text = buffer;
+    const attachCanvas = vi.fn(async () => {});
+    const session = new Proxy({ attachCanvas, replaceSelection: (value: string) => { text = value; }, text: () => text, caret: () => 0, anchor: () => 0, cameraJson: () => "{}", hoverTokenRangeJson: () => "null", pickTargetsAtScreenJson: () => "[]" }, { get: (target, key) => key === "then" ? undefined : key in target ? target[key as keyof typeof target] : () => {} }) as unknown as sessionLoader.EditorWasmSession;
+    vi.spyOn(sessionLoader, "createEditorSession").mockResolvedValue(session);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 640, 480));
+  }
+  const view = render(<><button type="button">Elsewhere</button><TextEditorHost node={node(settings, buffer)} onAction={onAction} /></>);
+  const editor = view.getByRole("textbox") as HTMLTextAreaElement;
+  const focus = vi.spyOn(editor, "focus");
+  const decoy = document.createElement("textarea");
+  if (row.mode === "fallback" && !row.moved) view.container.querySelector(".semio-text-editor-host")!.prepend(decoy);
+  if (row.mode === "wasm") {
+    await waitFor(() => expect(view.container.querySelector("[data-text-editor-ready=true]")).not.toBeNull());
+    fireEvent.paste(editor, { clipboardData: { getData: () => law.draft } });
+  } else fireEvent.change(editor, { target: { value: row.mode === "paged" ? "changed" : law.draft } });
+  fireEvent.click(view.getByRole("button", { name: settings.applyLabel, exact: true }));
+  const button = view.getByRole("button", { name: settings.cancelLabel, exact: true }) as HTMLButtonElement;
+  button.focus(); expect(document.activeElement).toBe(button);
+  await act(async () => { fireEvent.click(button); });
+  expect(button.disabled).toBe(false); expect(button.getAttribute("aria-disabled")).toBe("true");
+  expect(document.activeElement).toBe(button);
+  fireEvent.click(button); expect(cancel).toHaveBeenCalledTimes(1);
+  const elsewhere = view.getByRole("button", { name: "Elsewhere" });
+  if (row.moved) elsewhere.focus();
+  await act(async () => { complete({ kind: "refused", inputSeq: 1, reason: "cancelled", retryable: false }); });
+  await waitFor(() => expect(document.activeElement).toBe(row.moved ? elsewhere : editor));
+  if (!row.moved) expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  decoy.remove();
+  expect(view.container.querySelector("[data-dirty]")?.getAttribute("data-dirty")).toBe("true");
+});
+
+test("a retired Source operation never restores focus into a replacement window", async () => {
+  const settings = fixture.cases[0]!.settings;
+  let complete: (outcome: unknown) => void = () => {};
+  const cancel = vi.fn(async () => ({ kind: "applied", inputSeq: 2 } as const));
+  const onAction = vi.fn((_action, lifecycle) => new Promise(resolve => { lifecycle?.started({ operationId: law.operation, generation: law.operationGeneration, cancel }); complete = resolve; }));
+  const view = render(<><button type="button">Elsewhere</button><TextEditorHost node={node(settings)} onAction={onAction} /></>);
+  typeDraft(view.getByRole("textbox") as HTMLTextAreaElement);
+  fireEvent.click(view.getByRole("button", { name: settings.applyLabel, exact: true }));
+  const button = view.getByRole("button", { name: settings.cancelLabel, exact: true }); button.focus();
+  await act(async () => { fireEvent.click(button); });
+  view.rerender(<><button type="button">Elsewhere</button><TextEditorHost node={node(settings, law.base, law.baseRevision, law.otherSource)} onAction={onAction} /></>);
+  const elsewhere = view.getByRole("button", { name: "Elsewhere" }); elsewhere.focus();
+  await act(async () => { complete({ kind: "refused", inputSeq: 1, reason: "cancelled", retryable: false }); });
+  expect(document.activeElement).toBe(elsewhere);
 });

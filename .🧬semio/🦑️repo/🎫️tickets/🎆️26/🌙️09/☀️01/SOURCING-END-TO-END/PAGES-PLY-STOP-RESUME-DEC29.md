@@ -1,0 +1,5 @@
+# PLY Pages stop and resume diagnostic
+
+The optional `--point-cloud-placement` diagnostic intercepts one worker transfer only when its byte buffer exactly matches the generated PLY fixture. It leaves all other transfers untouched. It waits for the matching live worker, clicks the mounted preview Cancel control, requires both the original worker terminate call and its Playwright close event, then clicks Resume and requires the actual projected placement and cyan raster. The existing move, reload and reset checks follow. The held payload is never delivered; the resumed attempt must actually decode to paint. This diagnostic is separate from the strict release receipt and does not change product code.
+
+The neutral transfer law checks that a different payload passes, the exact fixture is held once, an unrelated worker termination does not satisfy retirement, and a resumed transfer passes. The existing fixture test compares its decoded geometry and colors with Three.js. Six focused Node tests passed. The browser and native build were not run, so the actual Pages lifecycle and raster remain unverified until the optional diagnostic runs against an emitted candidate.

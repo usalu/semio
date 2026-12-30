@@ -5,7 +5,7 @@
 
 use super::say;
 use super::transient::{EnergySimulationWindowTransient, EnergySimulationWindowTransientMutation, EnergySimulationWindowTransientOwner};
-use crate::editor_commands::{energy_model_action, ui_label, EnergyModelEditorCommand, OPEN_WEATHER_FILE_ACTION_ID, READ_WEATHER_STATION_ACTION_ID, SELECT_WEATHER_FILE_ACTION_ID, STORE_WEATHER_STATION_ACTION_ID};
+use crate::editor_commands::{energy_model_action, ui_label, EnergyModelEditorCommand, CAPTURE_PORTABLE_WEATHER_ACTION_ID, CAPTURE_PORTABLE_WEATHER_MAXIMUM_BYTES, CAPTURE_PORTABLE_WEATHER_MEDIA_TYPE, OPEN_WEATHER_FILE_ACTION_ID, READ_WEATHER_STATION_ACTION_ID, SELECT_WEATHER_FILE_ACTION_ID, STORE_WEATHER_STATION_ACTION_ID};
 use crate::session::{station_summary, EnergyWeatherSource, WeatherSummary};
 use semio_framework_diagnostic::FaultFrom as _;
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -242,13 +242,29 @@ pub fn import_weather_action() -> semio_framework::ActionDefinition {
         .audience(semio_framework::CapabilityAudience::Chrome)
         .with_args([
             ActionArgDef::text("bindAction", LocalizedLabel::native("Command that binds the file", "Befehl, der die Datei bindet")).hidden(),
+            ActionArgDef::text("captureAction", LocalizedLabel::native("Command that stores the selected file", "Befehl, der die ausgewählte Datei speichert")).hidden(),
             ActionArgDef::text("extensions", LocalizedLabel::native("File extensions", "Dateiendungen")).hidden(),
+        ])
+}
+
+/// 📎️ Declares the native file channel for the imported station and its exact artifact pin.
+pub fn capture_weather_action() -> semio_framework::ActionDefinition {
+    semio_framework::ActionDefinition::bounded_catalog(CAPTURE_PORTABLE_WEATHER_ACTION_ID, LocalizedLabel::native("Keep weather with the model", "Wetter mit dem Modell speichern"), ActionKind::Mutation)
+        .audience(semio_framework::CapabilityAudience::Chrome)
+        .with_in_palette(false)
+        .with_args([
+            ActionArgDef::text("fileAccept", LocalizedLabel::native("Accepted files", "Angenommene Dateien")).default_value(&EXTENSIONS.to_string()).hidden(),
+            ActionArgDef::text("fileMediaType", LocalizedLabel::native("Media type", "Medientyp")).default_value(&CAPTURE_PORTABLE_WEATHER_MEDIA_TYPE.to_string()).hidden(),
+            ActionArgDef::number("fileMaximumBytes", LocalizedLabel::native("Largest file in bytes", "Größte Datei in Byte")).default_value(&CAPTURE_PORTABLE_WEATHER_MAXIMUM_BYTES).hidden(),
+            ActionArgDef::text("value", LocalizedLabel::native("EPW artifact address", "EPW-Artefaktadresse")).hidden(),
+            ActionArgDef::text("hash", LocalizedLabel::native("Snapshot digest", "Prüfsumme der Momentaufnahme")).hidden(),
+            ActionArgDef::number("size", LocalizedLabel::native("Snapshot size in bytes", "Größe der Momentaufnahme in Byte")).hidden(),
         ])
 }
 
 /// 🌳️ The import entry of the weather section.
 pub fn import_tree_item(locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    let args = arguments(&[("bindAction", SELECT_WEATHER_FILE_ACTION_ID), ("extensions", EXTENSIONS)])?;
+    let args = arguments(&[("bindAction", SELECT_WEATHER_FILE_ACTION_ID), ("captureAction", CAPTURE_PORTABLE_WEATHER_ACTION_ID), ("extensions", EXTENSIONS)])?;
     semio_plugin::tree_item_with_action("energy-weather-import", ui_label(say(locale, "Import EPW file…", "EPW-Datei importieren…"))?, None, energy_model_action(semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID, Some(args))?)
 }
 
@@ -263,7 +279,7 @@ fn notice(id: &str, text: &str, busy: bool) -> UiAssemblyResult<BuiltNode> {
 }
 
 /// 🛰️ Opens or refreshes a linked station and announces its current read or refusal.
-pub fn station_controls(weather: Option<&store::ArtifactLink>, station: Option<&Station>, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
+pub fn station_controls(weather: Option<&store::ArtifactLink>, station: Option<&Station>, selected_capture: bool, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
     if weather.map(EnergyWeatherSource::of) != Some(EnergyWeatherSource::Linked) {
         return Ok(Vec::new());
     }
@@ -278,6 +294,10 @@ pub fn station_controls(weather: Option<&store::ArtifactLink>, station: Option<&
     let Some(station) = station else { return Ok(vec![open()?, read()?]) };
     if station.summary.is_some() {
         return Ok(vec![open()?, read()?]);
+    }
+    if selected_capture && !station.problem.is_empty() {
+        let text = say(locale, "The linked station preview could not be read. You can still simulate with the weather in this model.", "Die verknüpfte Stationsvorschau konnte nicht gelesen werden. Sie können weiterhin mit den Wetterdaten in diesem Modell simulieren.");
+        return Ok(vec![notice("energy-weather-preview-problem", text, false)?, open()?, read()?]);
     }
     Ok(match station.problem.as_str() {
         "" => vec![notice("energy-weather-station-reading", say(locale, "Reading the station…", "Station wird gelesen…"), true)?],

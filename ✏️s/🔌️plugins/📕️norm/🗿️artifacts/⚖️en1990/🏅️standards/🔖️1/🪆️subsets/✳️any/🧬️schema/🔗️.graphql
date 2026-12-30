@@ -54,6 +54,10 @@ type Member {
   labelDe: String!
   rdStr: Float!
   rdGeo: Float!
+  rdStrAccidental: Float!
+  rdGeoAccidental: Float!
+  rdStrSeismic: Float!
+  rdGeoSeismic: Float!
   rdEquStab: Float!
   rdEquDestab: Float!
   rdFat: Float!

@@ -1,0 +1,44 @@
+[
+  {
+    "path": "stage",
+    "working": "ours",
+    "stage": "ours",
+    "queue": "theirs",
+    "expected": "staged-only"
+  },
+  {
+    "path": "queue",
+    "working": "theirs",
+    "stage": "ours",
+    "queue": "theirs",
+    "expected": "queued-only"
+  },
+  {
+    "path": "third",
+    "working": "third",
+    "stage": "ours",
+    "queue": "theirs",
+    "expected": "distinct"
+  },
+  {
+    "path": "same",
+    "working": "same",
+    "stage": "same",
+    "queue": "same",
+    "expected": "both"
+  },
+  {
+    "path": "deleted-by-stage",
+    "working": null,
+    "stage": null,
+    "queue": "theirs",
+    "expected": "staged-only"
+  },
+  {
+    "path": "deleted-in-both",
+    "working": null,
+    "stage": null,
+    "queue": null,
+    "expected": "both"
+  }
+]

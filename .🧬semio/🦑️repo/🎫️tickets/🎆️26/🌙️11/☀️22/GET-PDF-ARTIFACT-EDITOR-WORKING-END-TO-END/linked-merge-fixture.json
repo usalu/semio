@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "document": "document-a",
+  "member": { "slot": "attachment", "id": "member-a", "schema": "fixture.member.v1" },
+  "payload": { "seed": "linked-member-payload-v1", "lengths": { "below": { "relativeTo": "production-frame-limit", "delta": -1 }, "above": { "relativeTo": "production-frame-limit", "delta": 1 } } },
+  "cases": [
+    { "id": "first-restore", "kind": "restore", "incomingDocument": "document-a", "incomingMember": "member-a", "localEvents": [], "incomingEvents": ["base", "remote"], "expected": { "outcome": "restored", "document": "document-a", "member": "member-a", "events": ["base", "remote"], "historyEdit": "absent", "viewedAlternative": "incoming" } },
+    { "id": "concurrent-merge", "kind": "merge", "incomingDocument": "document-a", "incomingMember": "member-a", "localEvents": ["base", "local"], "incomingEvents": ["base", "remote"], "expected": { "outcome": "merged", "document": "document-a", "member": "member-a", "events": ["base", "local", "remote"], "historyEdit": "preserved", "viewedAlternative": "preserved" } },
+    { "id": "different-member", "kind": "merge", "incomingDocument": "document-a", "incomingMember": "member-b", "localEvents": ["base", "local"], "incomingEvents": ["base", "remote"], "expected": { "outcome": "refused", "document": "document-a", "member": "member-a", "events": ["base", "local"], "historyEdit": "preserved", "viewedAlternative": "preserved" } },
+    { "id": "different-document", "kind": "merge", "incomingDocument": "document-b", "incomingMember": "member-a", "localEvents": ["base", "local"], "incomingEvents": ["base", "remote"], "expected": { "outcome": "refused", "document": "document-a", "member": "member-a", "events": ["base", "local"], "historyEdit": "preserved", "viewedAlternative": "preserved" } }
+  ]
+}

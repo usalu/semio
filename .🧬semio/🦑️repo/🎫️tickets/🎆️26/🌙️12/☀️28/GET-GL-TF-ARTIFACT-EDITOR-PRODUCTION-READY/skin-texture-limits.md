@@ -1,0 +1,11 @@
+# Skin texture limits and graphics recovery
+
+If a complete skin does not fit in one 2D texture, the viewport can lay it out in a WebGL2 texture array. It retains all skin influences in order and reads them using the same joint matrices. The ordinary 2D path is unchanged. The array layer limit is queried once per context, only when needed. The directional and point-light shadow paths use the same texture layout as the visible model.
+
+If the influence table also exceeds the array limit, only that skin remains in its rest pose. Other geometry, selection, editing and export remain available. The rig reports the graphics limit in English and German and clears the notice after the affected geometry leaves the scene. The recovery path does not discard or alter the authored weights.
+
+Chromium rendered the forced 4×3×2 texture array with the same pixels as the 2D control, including directional and point-light shadows. In an exploratory context restoration test, dividing a texture across layers did not cause different pixels. Disposing textures retained from before loss produced WebGL INVALID_OPERATION for both array and ordinary textures. Synchronous disposal during context loss and reconstruction afterward produced the same pixels and no draw or disposal errors. The production stage now retires its GPU resources synchronously during loss and rebuilds them at the current pose after restoration. See [browser evidence](skin-gpu-browser.md).
+
+Thirty-three Bun rig and raycast tests passed. The stage test verifies that context loss retires the layered texture's material and shadow owners and that restoration yields the same pose. Twenty mounted Vitest tests passed, including both localized notices and continued skinning of neighboring geometry on a constrained renderer. All seven changed TypeScript sources parsed and meet the path length limit.
+
+The production rig stage also passed a Chromium context-loss and restoration test using a layered texture and a paused animated joint at 0.5 seconds. The posed raster was identical after restoration and the source geometry and material returned on release. Both the draw and release reported zero WebGL errors. See [production stage recovery](skin-gpu-browser.md).

@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "witnesses": [
+    {
+      "id": "members",
+      "file": "🌎️hub/🧩️compositions/🖨️raster/🗃️apps/✏️raster-editor/🦀️.rs",
+      "contains": [
+        "semio_os_kernel::NoMembers"
+      ],
+      "excludes": [
+        "semio_s_artifact_stdio_semio::SemioMembers"
+      ]
+    },
+    {
+      "id": "native-roster",
+      "file": "🌎️hub/🧩️compositions/🖨️raster/🦀️.rs",
+      "contains": [
+        "image_hub::io_entries()",
+        "RasterNativeRegistration",
+        ".editor_mutation_roster",
+        ".viewer_mutation_roster"
+      ]
+    },
+    {
+      "id": "child-image",
+      "file": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs",
+      "contains": [
+        "artifact_kind: \"s.stdio.semio\"",
+        "subset: \"image\""
+      ]
+    },
+    {
+      "id": "image-edges",
+      "file": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧿️image-hub/🦀️.rs",
+      "contains": [
+        "serializer_entry::<RasterDocumentOwner, RasterIntoImage>",
+        "deserializer_entry::<RasterDocumentOwner, ImageIntoRaster>"
+      ]
+    },
+    {
+      "id": "picker",
+      "file": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs",
+      "contains": [
+        "image/png,image/jpeg,image/gif,image/bmp,image/tiff,image/webp,application/json"
+      ]
+    },
+    {
+      "id": "composition-imports",
+      "file": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎹️derived-composition-and-registry/🦀️.rs",
+      "contains": [
+        "DEP_BMP, DEP_DWG, DEP_GIF, DEP_JPG, DEP_JSON, DEP_PNG, DEP_SVG, DEP_TIFF",
+        "writes: EXPORT_PDF_DIALECT",
+        "writes: EXPORT_JSON_DIALECT"
+      ]
+    },
+    {
+      "id": "dwg-import",
+      "file": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1018/✳️any/🦀️.rs",
+      "contains": [
+        "decode_world_drawing(bytes, SemioDrawingFormat::Dwg)",
+        "raster_document_from_dwg_drawing"
+      ]
+    },
+    {
+      "id": "pdf-export",
+      "file": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs",
+      "contains": [
+        "PdfSnapshot",
+        "encode_pdf(&pdf)",
+        "soft_mask"
+      ]
+    },
+    {
+      "id": "drawing-import-breadth",
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+      "contains": [
+        "semio-s-artifact-stdio-dwg-read",
+        "semio-s-artifact-stdio-semio-drawing-pdf-import"
+      ]
+    },
+    {
+      "id": "drawing-export-breadth",
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+      "contains": [
+        "semio-s-artifact-stdio-dwg-write",
+        "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
+        "semio-s-artifact-stdio-semio-drawing-svg-export"
+      ]
+    },
+    {
+      "id": "svg-leaf",
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🦀️.rs",
+      "contains": [
+        "SemioDrawingToSvg",
+        "pub fn encode_svg"
+      ]
+    },
+    {
+      "id": "direct-umbrella",
+      "file": "🌎️hub/🧩️compositions/🖨️raster/📦️packages/🦀️rust/Cargo.toml",
+      "contains": [
+        "semio-s-artifact-stdio-dwg ="
+      ],
+      "excludes": [
+        "semio-s-artifact-stdio-semio ="
+      ]
+    },
+    {
+      "id": "editor-umbrella",
+      "file": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "contains": [
+        "semio-s-artifact-raster-raster-io-formats"
+      ],
+      "excludes": [
+        "semio-s-artifact-stdio-semio ="
+      ]
+    },
+    {
+      "id": "export-actions",
+      "file": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-formats/🦀️.rs",
+      "contains": [
+        "Export BMP",
+        "Export TIFF",
+        "Export GIF",
+        "Export WebP",
+        "Export SVG",
+        "Export PDF",
+        "Export JSON"
+      ]
+    }
+  ]
+}

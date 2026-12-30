@@ -65,6 +65,7 @@ fn area_or_point(q_area_pa: f64, f_k_n: f64) -> Option<Magnitude> {
 
 /// 🏹 The magnitude grip of one load arrow: the arrow tip height above its rest height `z0` is `value / per_m`, so dragging the tip writes the characteristic load of that action (`insert-` and `remove-` of the action rows are properties-panel rows).
 fn load_arrow(entity: &EntityRef, pose: &Pose, collection: &str, parent: &str, action: &str, x: f64, y: f64, z0: f64, m: &Magnitude) -> Handle {
+    let (of_en, of_de) = crate::checks::names::member(collection, parent);
     handle(Spec {
         entity,
         tag: &format!("action-{action}"),
@@ -74,12 +75,13 @@ fn load_arrow(entity: &EntityRef, pose: &Pose, collection: &str, parent: &str, a
         writes: vec![binding(format!("{collection}[id={parent}].actions[id={action}].{}", m.field), Affine { base: -z0 * m.per_m, k: m.per_m }, m.unit, round(m.step))],
         snap: grid(m.step / m.per_m),
         limits: (z0, z0 + LOAD_ARROW_MAX_M.max(1.5 * m.value / m.per_m)),
-        name: loc(&format!("{} {action} of {parent}", m.en), &format!("{} {action} von {parent}", m.de)),
+        name: loc(&format!("{} {action} of {of_en}", m.en), &format!("{} {action} von {of_de}", m.de)),
     })
 }
 
 /// 📍️ The position grip of a point force: dragging the foot of the arrow along the span (`xM`, one commit per drag) or across the strip (`yM`) writes the typed `change-<parent>-action-<x|y>-m` kind; the first support end is excluded because `0` means the unset mid-span default.
 fn position_grip(entity: &EntityRef, pose: &Pose, collection: &str, parent: &str, action: &str, field: &'static str, axis: Vec3, anchor: Vec3, shift: f64, limits: (f64, f64)) -> Handle {
+    let (of_en, of_de) = crate::checks::names::member(collection, parent);
     handle(Spec {
         entity,
         tag: &format!("action-{action}-{}", field.to_lowercase().trim_end_matches('m')),
@@ -89,7 +91,7 @@ fn position_grip(entity: &EntityRef, pose: &Pose, collection: &str, parent: &str
         writes: vec![binding(format!("{collection}[id={parent}].actions[id={action}].{field}"), Affine { base: -shift, k: 1.0 }, "m", round(0.05))],
         snap: grid(0.05),
         limits,
-        name: loc(&format!("Position {} of point load {action} of {parent}", &field[..1]), &format!("Position {} der Einzellast {action} von {parent}", &field[..1])),
+        name: loc(&format!("Position {} of point load {action} of {of_en}", &field[..1]), &format!("Position {} der Einzellast {action} von {of_de}", &field[..1])),
     })
 }
 
@@ -154,7 +156,7 @@ fn column_action_handles(f: &ColumnFacts, pose: &Pose, entity: &EntityRef) -> Ve
                 writes: vec![binding(format!("columns[id={id}].actions[id={aid}].mKNm"), Affine { base: 0.0, k: COLUMN_M_NM_PER_M }, "N·m", round(500.0))],
                 snap: grid(500.0 / COLUMN_M_NM_PER_M),
                 limits: (0.0, LOAD_ARROW_MAX_M.max(1.5 * action.m_k_nm.abs() / COLUMN_M_NM_PER_M)),
-                name: loc(&format!("Moment {aid} of {id}"), &format!("Moment {aid} von {id}")),
+                name: loc(&format!("Moment {aid} of column {}", crate::checks::names::short(id)), &format!("Moment {aid} von Stütze {}", crate::checks::names::short(id))),
             }));
         }
     }
@@ -175,10 +177,11 @@ fn connector_handles(f: &BeamFacts, pose: &Pose, entity: &EntityRef) -> Vec<Hand
         writes: vec![binding(format!("beams[id={id}].studTransverseSpacingM"), Affine { base: 0.0, k: 2.0 }, "m", round(0.005))],
         snap: grid(0.0025),
         limits: (0.005, (f.steel.width_m / 2.0).max(0.02)),
-        name: loc(&format!("Transverse stud spacing of {id}"), &format!("Bolzenquerabstand von {id}")),
+        name: loc(&format!("Transverse stud spacing of beam {}", crate::checks::names::short(id)), &format!("Bolzenquerabstand von Träger {}", crate::checks::names::short(id))),
     })];
     for (row, y) in f.studs.rows.iter().zip(f.stud_ys()).take(MAX_STUDS_DRAWN) {
         let sid = row.id.as_str();
+        let number = crate::checks::names::stud(sid);
         let radius = row.diameter_m / 2.0;
         out.push(handle(Spec {
             entity,
@@ -189,7 +192,7 @@ fn connector_handles(f: &BeamFacts, pose: &Pose, entity: &EntityRef) -> Vec<Hand
             writes: vec![binding(format!("studs[id={sid}].xM"), Affine::IDENTITY, "m", round(0.005))],
             snap: grid(0.005),
             limits: (0.0, f.l_total),
-            name: loc(&format!("Position of stud {sid}"), &format!("Position von Bolzen {sid}")),
+            name: loc(&format!("Position of stud {number}"), &format!("Position von Bolzen {number}")),
         }));
         out.push(handle(Spec {
             entity,
@@ -200,7 +203,7 @@ fn connector_handles(f: &BeamFacts, pose: &Pose, entity: &EntityRef) -> Vec<Hand
             writes: vec![binding(format!("studs[id={sid}].diameterM"), Affine { base: -2.0 * y, k: 2.0 }, "m", round(0.001))],
             snap: grid(0.0005),
             limits: (y + STUD_DIAMETER_MIN_M / 2.0, y + STUD_DIAMETER_MAX_M / 2.0),
-            name: loc(&format!("Diameter of stud {sid}"), &format!("Durchmesser von Bolzen {sid}")),
+            name: loc(&format!("Diameter of stud {number}"), &format!("Durchmesser von Bolzen {number}")),
         }));
         out.push(handle(Spec {
             entity,
@@ -211,7 +214,7 @@ fn connector_handles(f: &BeamFacts, pose: &Pose, entity: &EntityRef) -> Vec<Hand
             writes: vec![binding(format!("studs[id={sid}].heightM"), Affine::IDENTITY, "m", round(0.005))],
             snap: grid(0.005),
             limits: (0.05, (f.depth - 0.02).max(0.06)),
-            name: loc(&format!("Height of stud {sid}"), &format!("Höhe von Bolzen {sid}")),
+            name: loc(&format!("Height of stud {number}"), &format!("Höhe von Bolzen {number}")),
         }));
     }
     out
@@ -226,7 +229,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
     let neighbour = f.beam.neighbour_span_m();
     let bearing = if f.beam.patch_bearing_length_m > 1e-9 { f.beam.patch_bearing_length_m } else { 0.1 };
     let heights = catalogue_heights();
-    let (beff_path, beff_map) = if f.b_eff_capped { (format!("beams[id={id}].spacingM"), Affine::IDENTITY) } else { (format!("beams[id={id}].spanM"), Affine { base: -4.0 * f.steel.width_m, k: 4.0 }) };
+    let (beff_path, beff_map) = f.effective_width_binding();
     let mut out = vec![
         handle(Spec {
             entity: &entity,
@@ -237,7 +240,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("beams[id={id}].spanM"), Affine { base: 0.0, k: span_scale }, "m", round(0.01))],
             snap: grid(0.05 / span_scale),
             limits: (1.0 / span_scale, 60.0 / span_scale),
-            name: loc(&format!("Span of {id}"), &format!("Spannweite von {id}")),
+            name: loc(&format!("Span of beam {}", crate::checks::names::short(id)), &format!("Spannweite von Träger {}", crate::checks::names::short(id))),
         }),
         handle(Spec {
             entity: &entity,
@@ -248,7 +251,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("beams[id={id}].slabThicknessM"), Affine::IDENTITY, "m", round(0.005))],
             snap: grid(0.005),
             limits: (f.hp + 0.04, 0.5),
-            name: loc(&format!("Slab thickness of {id}"), &format!("Plattendicke von {id}")),
+            name: loc(&format!("Slab thickness of beam {}", crate::checks::names::short(id)), &format!("Plattendicke von Träger {}", crate::checks::names::short(id))),
         }),
         handle(Spec {
             entity: &entity,
@@ -259,7 +262,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(beff_path, beff_map, "m", round(0.01))],
             snap: grid(0.05),
             limits: (f.steel.width_m + 0.1, 12.0),
-            name: loc(&format!("Effective width of {id}"), &format!("Mitwirkende Breite von {id}")),
+            name: loc(&format!("Effective width of beam {}", crate::checks::names::short(id)), &format!("Mitwirkende Breite von Träger {}", crate::checks::names::short(id))),
         }),
         handle(Spec {
             entity: &entity,
@@ -270,7 +273,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("beams[id={id}].sheeting.heightM"), Affine::IDENTITY, "m", round(0.005))],
             snap: grid(0.005),
             limits: (0.04, (f.depth - 0.04).max(0.05)),
-            name: loc(&format!("Sheeting height of {id}"), &format!("Profilhöhe von {id}")),
+            name: loc(&format!("Sheeting height of beam {}", crate::checks::names::short(id)), &format!("Profilhöhe von Träger {}", crate::checks::names::short(id))),
         }),
         orientation(&entity, "beams", id, pose.point(f.l_total * 0.1, w / 2.0, f.hp)),
         handle(Spec {
@@ -282,7 +285,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("beams[id={id}].adjacentSpanM"), Affine { base: -f.beam.span_m, k: 1.0 }, "m", round(0.01))],
             snap: grid(0.05),
             limits: (f.beam.span_m + 1.0, f.beam.span_m + 60.0),
-            name: loc(&format!("Adjacent span of {id}"), &format!("Nachbarfeld von {id}")),
+            name: loc(&format!("Adjacent span of beam {}", crate::checks::names::short(id)), &format!("Nachbarfeld von Träger {}", crate::checks::names::short(id))),
         }),
         handle(Spec {
             entity: &entity,
@@ -293,7 +296,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("beams[id={id}].patchBearingLengthM"), Affine { base: -f.l_total, k: 2.0 }, "m", round(0.005))],
             snap: grid(0.005),
             limits: (f.l_total / 2.0 + 0.0025, f.l_total / 2.0 + 0.5),
-            name: loc(&format!("Patch load bearing length of {id}"), &format!("Lasteinleitungslänge von {id}")),
+            name: loc(&format!("Patch load bearing length of beam {}", crate::checks::names::short(id)), &format!("Lasteinleitungslänge von Träger {}", crate::checks::names::short(id))),
         }),
         handle(Spec {
             entity: &entity,
@@ -304,7 +307,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("beams[id={id}].bridgeLanes"), Affine::IDENTITY, "1", Some(Quantise::Int))],
             snap: SnapRule::NONE,
             limits: (0.0, 3.0),
-            name: loc(&format!("Notional lanes on {id}"), &format!("Rechnerische Fahrstreifen auf {id}")),
+            name: loc(&format!("Notional lanes on beam {}", crate::checks::names::short(id)), &format!("Rechnerische Fahrstreifen auf Träger {}", crate::checks::names::short(id))),
         }),
         handle(Spec {
             entity: &entity,
@@ -315,7 +318,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("beams[id={id}].steel.designation"), Affine::IDENTITY, SECTION_HEIGHT_UNIT, Some(Quantise::Choice { values: heights.clone() }))],
             snap: SnapRule { catalogue: heights.clone(), tolerance: 0.05, ..SnapRule::NONE },
             limits: (heights.first().copied().unwrap_or(0.3), heights.last().copied().unwrap_or(0.7)),
-            name: loc(&format!("Steel section of {id} (catalogue height)"), &format!("Stahlprofil von {id} (Kataloghöhe)")),
+            name: loc(&format!("Steel section of beam {} (catalogue height)", crate::checks::names::short(id)), &format!("Stahlprofil von Träger {} (Kataloghöhe)", crate::checks::names::short(id))),
         }),
     ];
     out.extend(connector_handles(f, pose, &entity));
@@ -331,7 +334,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("beams[id={id}].endZoneLengthM"), Affine::IDENTITY, "m", round(0.01))],
             snap: grid(0.05),
             limits: (0.0, f.l_total / 2.0),
-            name: loc(&format!("End zone length of {id}"), &format!("Endbereichslänge von {id}")),
+            name: loc(&format!("End zone length of beam {}", crate::checks::names::short(id)), &format!("Endbereichslänge von Träger {}", crate::checks::names::short(id))),
         }));
         out.push(handle(Spec {
             entity: &entity,
@@ -342,7 +345,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("beams[id={id}].endPlateWidthM"), Affine { base: 0.0, k: 2.0 }, "m", round(0.01))],
             snap: grid(0.01),
             limits: (0.0, w / 2.0),
-            name: loc(&format!("End plate width of {id}"), &format!("Endplattenbreite von {id}")),
+            name: loc(&format!("End plate width of beam {}", crate::checks::names::short(id)), &format!("Endplattenbreite von Träger {}", crate::checks::names::short(id))),
         }));
         out.push(handle(Spec {
             entity: &entity,
@@ -353,7 +356,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("beams[id={id}].endPlateHeightM"), Affine { base: f.depth, k: 1.0 }, "m", round(0.01))],
             snap: grid(0.01),
             limits: (0.02 - f.depth, 1.0 - f.depth),
-            name: loc(&format!("End plate height of {id}"), &format!("Endplattenhöhe von {id}")),
+            name: loc(&format!("End plate height of beam {}", crate::checks::names::short(id)), &format!("Endplattenhöhe von Träger {}", crate::checks::names::short(id))),
         }));
     }
     if f.hogging {
@@ -370,7 +373,7 @@ fn beam_handles(f: &BeamFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("beams[id={id}].crackedLengthFraction"), affine, "1", round(0.01))],
             snap: grid(0.01 * l),
             limits,
-            name: loc(&format!("Cracked length at the internal support of {id} (EI₂)"), &format!("Gerissene Länge an der Innenstütze von {id} (EI₂)")),
+            name: loc(&format!("Cracked length at the internal support of beam {} (EI₂)", crate::checks::names::short(id)), &format!("Gerissene Länge an der Innenstütze von Träger {} (EI₂)", crate::checks::names::short(id))),
         }));
     }
     out
@@ -390,7 +393,7 @@ fn column_handles(f: &ColumnFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("columns[id={id}].lengthM"), Affine::IDENTITY, "m", round(0.01))],
             snap: grid(0.05),
             limits: (1.0, 30.0),
-            name: loc(&format!("Length of {id}"), &format!("Länge von {id}")),
+            name: loc(&format!("Length of column {}", crate::checks::names::short(id)), &format!("Länge von Stütze {}", crate::checks::names::short(id))),
         }),
         handle(Spec {
             entity: &entity,
@@ -401,7 +404,7 @@ fn column_handles(f: &ColumnFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("columns[id={id}].outerSizeM"), Affine { base: 0.0, k: 2.0 }, "m", round(0.005))],
             snap: grid(0.0025),
             limits: (0.05, 0.75),
-            name: loc(&format!("Outer size of {id}"), &format!("Außenmaß von {id}")),
+            name: loc(&format!("Outer size of column {}", crate::checks::names::short(id)), &format!("Außenmaß von Stütze {}", crate::checks::names::short(id))),
         }),
     ];
     out.extend(column_action_handles(f, pose, &entity));
@@ -414,7 +417,7 @@ fn column_handles(f: &ColumnFacts, pose: &Pose) -> Vec<Handle> {
         writes: vec![binding(format!("columns[id={id}].introducedForceN"), Affine { base: 0.0, k: 1.0e5 / c.length_m.max(1e-9) }, "N", round(1.0e3))],
         snap: grid(0.1),
         limits: (0.0, c.length_m),
-        name: loc(&format!("Introduced force of {id}"), &format!("Eingeleitete Kraft von {id}")),
+        name: loc(&format!("Introduced force of column {}", crate::checks::names::short(id)), &format!("Eingeleitete Kraft von Stütze {}", crate::checks::names::short(id))),
     }));
     let a_max = 0.06 * c.outer_size_m.powi(2);
     let per_m = 2.0 * a_max / c.outer_size_m.max(1e-9);
@@ -427,7 +430,7 @@ fn column_handles(f: &ColumnFacts, pose: &Pose) -> Vec<Handle> {
         writes: vec![binding(format!("columns[id={id}].reinforcementAsM2"), Affine { base: 0.0, k: per_m }, "m2", round(1.0e-5))],
         snap: grid(0.001),
         limits: (0.0, c.outer_size_m / 2.0),
-        name: loc(&format!("Steel ratio of the bars of {id} (up to 6 % of the section)"), &format!("Bewehrungsgrad der Längsbewehrung von {id} (bis 6 % des Querschnitts)")),
+        name: loc(&format!("Steel ratio of the bars of column {} (up to 6 % of the section)", crate::checks::names::short(id)), &format!("Bewehrungsgrad der Längsbewehrung von Stütze {} (bis 6 % des Querschnitts)", crate::checks::names::short(id))),
     }));
     if matches!(c.kind, semio_s_artifact_norm_en1994_model::ColumnKind::Encased | semio_s_artifact_norm_en1994_model::ColumnKind::PartiallyEncased) {
         let or = |v: f64, fallback: f64| if v > 1e-6 { v } else { fallback };
@@ -451,7 +454,7 @@ fn column_handles(f: &ColumnFacts, pose: &Pose) -> Vec<Handle> {
                 writes: vec![binding(format!("columns[id={id}].{leaf}"), affine, "m", round(0.001))],
                 snap: grid(0.001),
                 limits,
-                name: loc(&format!("{en} {id}"), &format!("{de} {id}")),
+                name: loc(&format!("{en} column {}", crate::checks::names::short(id)), &format!("{de} Stütze {}", crate::checks::names::short(id))),
             }));
         }
     }
@@ -466,7 +469,7 @@ fn column_handles(f: &ColumnFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("columns[id={id}].wallThicknessM"), Affine { base: half, k: -1.0 }, "m", round(0.001))],
             snap: grid(0.001),
             limits: ((half - 0.05).max(0.0), (half - 0.002).max(0.001)),
-            name: loc(&format!("Wall thickness of {id}"), &format!("Wanddicke von {id}")),
+            name: loc(&format!("Wall thickness of column {}", crate::checks::names::short(id)), &format!("Wanddicke von Stütze {}", crate::checks::names::short(id))),
         }));
     }
     out
@@ -488,7 +491,7 @@ fn slab_handles(f: &SlabFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("slabs[id={id}].spanM"), Affine { base: 0.0, k: span_scale }, "m", round(0.01))],
             snap: grid(0.05 / span_scale),
             limits: (0.5 / span_scale, 12.0 / span_scale),
-            name: loc(&format!("Span of {id}"), &format!("Spannweite von {id}")),
+            name: loc(&format!("Span of slab {}", crate::checks::names::short(id)), &format!("Spannweite von Decke {}", crate::checks::names::short(id))),
         }),
         handle(Spec {
             entity: &entity,
@@ -499,7 +502,7 @@ fn slab_handles(f: &SlabFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("slabs[id={id}].concreteThicknessM"), Affine::IDENTITY, "m", round(0.005))],
             snap: grid(0.005),
             limits: (f.hp + 0.04, 0.4),
-            name: loc(&format!("Slab thickness of {id}"), &format!("Deckendicke von {id}")),
+            name: loc(&format!("Thickness of slab {}", crate::checks::names::short(id)), &format!("Dicke von Decke {}", crate::checks::names::short(id))),
         }),
         handle(Spec {
             entity: &entity,
@@ -510,7 +513,7 @@ fn slab_handles(f: &SlabFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("slabs[id={id}].sheeting.heightM"), Affine::IDENTITY, "m", round(0.005))],
             snap: grid(0.005),
             limits: (0.04, (s.concrete_thickness_m - 0.04).max(0.05)),
-            name: loc(&format!("Sheeting height of {id}"), &format!("Profilhöhe von {id}")),
+            name: loc(&format!("Sheeting height of slab {}", crate::checks::names::short(id)), &format!("Profilhöhe von Decke {}", crate::checks::names::short(id))),
         }),
         handle(Spec {
             entity: &entity,
@@ -521,7 +524,7 @@ fn slab_handles(f: &SlabFacts, pose: &Pose) -> Vec<Handle> {
             writes: vec![binding(format!("slabs[id={id}].asM2PerM"), Affine { base: 0.0, k: per_width }, "m2/m", round(1.0e-5))],
             snap: grid(0.001),
             limits: (0.0, STRIP_WIDTH / 2.0),
-            name: loc(&format!("Reinforcement A_s of {id} (up to 4 % of the slab section)"), &format!("Bewehrung A_s von {id} (bis 4 % des Deckenquerschnitts)")),
+            name: loc(&format!("Reinforcement A_s of slab {} (up to 4 % of the slab section)", crate::checks::names::short(id)), &format!("Bewehrung A_s von Decke {} (bis 4 % des Deckenquerschnitts)", crate::checks::names::short(id))),
         }),
         orientation(&entity, "slabs", id, pose.point(f.l_total * 0.1, STRIP_WIDTH / 2.0, f.hp)),
     ];
@@ -531,7 +534,14 @@ fn slab_handles(f: &SlabFacts, pose: &Pose) -> Vec<Handle> {
 
 /// 🧲️ The move and rotate grips of a placed beam, column or slab strip; a drag writes `placements[id=ENTITY].x|y|yaw`.
 fn moves(id: &str, collection: &str, kind: EntityKind, pose: &Pose, stored: &[Placement]) -> Vec<Handle> {
+    let (stored_id, (en, de)) = (format!("({id})"), crate::checks::names::member(collection, id));
     super::scene::projection_kit::handle_kit::move_handles(&entity_ref(kind, id, collection), id, &pose.origin, stored, pose.yaw, true)
+        .into_iter()
+        .map(|grip| {
+            let name = loc(&grip.accessible_name.en.replace(&stored_id, &format!("({en})")), &grip.accessible_name.de.replace(&stored_id, &format!("({de})")));
+            Handle { accessible_name: name, ..grip }
+        })
+        .collect()
 }
 
 /// 🕹️ The handles of one document entity, anchored in the given layout.

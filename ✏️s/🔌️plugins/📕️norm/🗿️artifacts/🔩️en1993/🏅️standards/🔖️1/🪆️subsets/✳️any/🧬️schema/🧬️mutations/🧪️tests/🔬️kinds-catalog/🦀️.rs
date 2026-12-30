@@ -14,3 +14,16 @@ fn kinds_match_the_enum_and_the_catalog() {
     }
     semio_s_mutation_vectors::assert_mutation_catalogue(KINDS, &semio_framework_test_fixtures::fixture_path!("../../../../🔮️oracles/🔣️.json"));
 }
+
+/// 📡️ The codec refuses a kind without a record, so a missing one makes the edit impossible to store.
+#[test]
+fn every_mutation_kind_has_exactly_one_binary_record() {
+    let (mut records, mut tags): (Vec<&str>, Vec<u64>) = dsl::protocol_record::records(semio_s_artifact_norm_en1993_mutations_protocol::LEAF).unzip();
+    let mut kinds = KINDS.to_vec();
+    records.sort_unstable();
+    kinds.sort_unstable();
+    assert_eq!(records, kinds);
+    tags.sort_unstable();
+    tags.dedup();
+    assert_eq!(tags.len(), kinds.len());
+}

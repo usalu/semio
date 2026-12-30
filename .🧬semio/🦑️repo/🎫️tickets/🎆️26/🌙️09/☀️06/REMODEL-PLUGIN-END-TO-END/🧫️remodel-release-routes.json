@@ -1,0 +1,4 @@
+[
+  {"variant":"remodel","renderer":"react","profile":"release","command":"build-local-site"},
+  {"variant":"remodel","renderer":"react","profile":"release","command":"build-local-bundle"}
+]

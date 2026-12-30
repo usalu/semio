@@ -823,20 +823,22 @@ function javascriptDependencySourcePairPhysicalV1(plan:JavascriptDependencySourc
  for(const path of paths){checkpoint();const facts=lstatSync(path,{bigint:true});if(!facts.isDirectory()||facts.isSymbolicLink())return false;device??=facts.dev;if(facts.dev!==device)return false;}
  checkpoint();return true;
 }
-/** 🔗️ Retains both directories through one qualified family or independent device roots before any Source effect. */
+/** 🔗️ Retains both directories through one qualified family or independent device roots before any Source effect. A folder on the way that changes while the routes are captured (`.cache` does every few seconds) only means that they are captured again, at most eight times; once `body` runs nothing is repeated. */
 async function withJavascriptDependencySourceDirectoryPairV1<T>(targetPath:string,parentPath:string,checkpoint:()=>void,body:(target:ArtifactRelativeDirectoryV1,parent:JavascriptDependencySourceParentV1)=>Promise<T>):Promise<T>{
  checkpoint();const plan=javascriptDependencySourcePairPlanV1(targetPath,parentPath,process.platform==="win32"?"win32":"posix");
  if(!plan||!javascriptDependencySourcePairPhysicalV1(plan,checkpoint))return withArtifactRelativeDirectoryV1(targetPath,checkpoint,target=>body(target,(check,run)=>withArtifactRelativeDirectoryV1(parentPath,check,run)));
- let extra:(()=>void)|undefined,checking=false;
+ for(let attempt=1;;attempt++){
+ checkpoint();let extra:(()=>void)|undefined,checking=false,captured=false;
  const check=()=>{checkpoint();if(extra&&!checking){checking=true;try{extra();}finally{checking=false;}}};
- return withArtifactRelativeDirectoryV1(plan.base,check,async root=>{
+ try{return await withArtifactRelativeDirectoryV1(plan.base,check,async root=>{
   const capture=async(parts:readonly string[])=>{const path:ArtifactRelativePathEntryV1[]=[];for(const name of parts){check();const identity=await(path.length?root.withDirectoryPath(path,parent=>parent.entry(name)):root.entry(name));if(!identity||identity.kind!=="directory"||identity.dev!==root.stat().dev)throw Error("Actual same-volume Source pair directory required");path.push(Object.freeze({name,identity}));}return path;};
-  const targetPath=await capture(plan.target),parentPath=await capture(plan.parent);
+  const targetPath=await capture(plan.target),parentPath=await capture(plan.parent);captured=true;
   return root.withDirectoryPath(targetPath,target=>body(target,async(parentCheck,run)=>{
    const before=extra;extra=parentCheck;
    try{check();return await root.withDirectoryPath(parentPath,run);}finally{extra=before;}
   }));
- });
+ });}catch(error){if(captured||attempt===8)throw error;}
+ }
 }
 /** 🛂 Retains the exact preserving Source parent, ancestry and qualified target across one descriptor operation. */
 async function withJavascriptDependencyPreservingSourceBindingV1<T>(binding:Readonly<{sourceDirectory:string;targetDirectory:string}>,source:Awaited<ReturnType<typeof readJavascriptDependencyPreservationSourceV1>>,checkpoint:()=>void,body:(directory:ArtifactRelativeDirectoryV1,parentIdentity:string)=>Promise<T>):Promise<T>{

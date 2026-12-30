@@ -1,0 +1,5 @@
+# Published emitter release route audit
+
+`componentsDescribeArgumentsV1` recognizes `--published-emitter <binary:receipt:index>` but delegates to `descriptorEmitterPinArgumentsV1`; its `PublishedPin` contract is prototype-only and the authored tests explicitly reject release mode. `repo dev browser-describe` validates a finite ID list with optional `--snapshot-root` and `--compiler-placement=repository`; its parser does not accept or forward an emitter pin, and its owned browser route is release. Direct `components describe` acceptance of the flag at the outer parser therefore does not make the prior release emitter eligible.
+
+The previously staged release artifact identity `a66cb70cc04facd0743e` is not a three-digest authenticated prototype pin. No eligible release triple or supported command to reuse it with a new guest cut was established. Even a structurally valid pin would require matching retained binary, receipt, index, mode, platform, source and scope verification through the owner; do not infer freshness from the short artifact key. The active producer was not stopped, and no build, receipt mutation or source edit was made.

@@ -12,7 +12,7 @@
   "properties": {
     "models": {
       "type": "array",
-      "maxItems": 8,
+      "maxItems": 512,
       "items": {
         "$ref": "#/definitions/ShootingModelLayers"
       },

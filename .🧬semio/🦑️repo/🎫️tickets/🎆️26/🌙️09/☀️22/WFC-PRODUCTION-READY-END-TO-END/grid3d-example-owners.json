@@ -1,0 +1,15 @@
+{
+  "snapshot": "semio-s-artifact-wfc-grid3d-snapshot",
+  "examples": "semio-s-artifact-wfc-grid3d-examples",
+  "orderedSlugs": ["blocks", "pipes-3d", "town-houses", "rice-terraces"],
+  "consumers": [
+    "semio-s-artifact-wfc-grid3d",
+    "semio-s-artifact-wfc-grid3d-editor",
+    "semio-s-artifact-wfc-grid3d-fill",
+    "semio-s-artifact-wfc-grid3d-media-commands",
+    "semio-s-artifact-wfc-grid3d-mut-family",
+    "semio-s-artifact-wfc-grid3d-mutations",
+    "semio-s-artifact-wfc-grid3d-schema",
+    "semio-s-artifact-wfc-grid3d-tests"
+  ]
+}

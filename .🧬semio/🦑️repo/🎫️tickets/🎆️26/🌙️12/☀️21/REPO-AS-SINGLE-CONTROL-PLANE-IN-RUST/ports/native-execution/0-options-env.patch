@@ -1,0 +1,435 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧩️interpolation/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧩️interpolation/🟦️.ts
+@@ -2,6 +2,17 @@
+ 
+ type TemplateTaskV1=Readonly<{project:string;root:string;definition:Readonly<{execution:object}>}>;
+ 
++/** 🔎️ The raw value at one dotted path of a resolved execution. */
++function optionValue(execution:unknown,key:string):unknown{
++ let value=execution;
++ for(const part of key.split("."))value=value&&typeof value==="object"?(value as Record<string,unknown>)[part]:undefined;
++ return value;
++}
++/** 🎚️ The text of one `{options.<path>}` of a resolved execution, or nothing when it is absent or no scalar. Deutsch: Der Text einer Option oder nichts. */
++export function buildTaskOptionV1(execution:unknown,key:string,fallback?:unknown):string|undefined{
++ const value=optionValue(execution,key)??fallback;
++ return typeof value==="string"||typeof value==="number"||typeof value==="boolean"?String(value):undefined;
++}
+ /** 🧩️ Renders the declared command or output template using literal task values. */
+ export function renderBuildTaskTemplateV1(text:string,workspace:string,task:TemplateTaskV1,missing:(key:string)=>never,environment?:()=>Readonly<Record<string,string|undefined>>):string{
+  return text.replace(/\{(?:workspaceRoot|projectRoot|projectName|options\.([^}]+))\}/gu,(token:string,key?:string)=>{
+@@ -9,9 +20,7 @@
+   if(token==="{projectRoot}")return resolve(workspace,task.root);
+   if(token==="{projectName}")return task.project;
+   if(key===undefined)return token;
+-  let value:unknown=task.definition.execution;
+-  for(const part of key.split("."))value=value&&typeof value==="object"?(value as Record<string,unknown>)[part]:undefined;
+-  if(value===undefined&&environment&&key.startsWith("env."))value=environment()[key.slice(4)];
+-  return typeof value==="string"||typeof value==="number"||typeof value==="boolean"?String(value):missing(key);
++  const own=optionValue(task.definition.execution,key);
++  return buildTaskOptionV1(task.definition.execution,key,own===undefined&&environment&&key.startsWith("env.")?environment()[key.slice(4)]:undefined)??missing(key);
+  });
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧮️task-model/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧮️task-model/🟦️.ts
+@@ -51,7 +51,7 @@
+ }
+ 
+ /** 🚫️ Why a task stays out of every cache. */
+-export type BuildUncachedReasonV1="continuous"|"declared"|"skipped"|"undeclared"|"unbounded"|"driver-owned"|"managed-output"|"side-effecting"|"live"|"aggregate"|"diagnostic"|"unclassified"|"unsupported-input";
++export type BuildUncachedReasonV1="continuous"|"declared"|"skipped"|"undeclared"|"unbounded"|"driver-owned"|"managed-output"|"side-effecting"|"live"|"aggregate"|"diagnostic"|"unclassified"|"unsupported-input"|"unfilled-output"|"unknown-dependency-output";
+ /** ⚖️ Whether a task replays from a cache and, if not, why. */
+ export interface BuildCacheDecisionV1{cache:boolean;reason?:BuildUncachedReasonV1}
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📺️output/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📺️output/🔣️.json
+@@ -17,7 +17,10 @@
+         "cached": { "en": "cache key {key}", "de": "Cache-Schlüssel {key}" },
+         "uncached": { "en": "not cached ({reason})", "de": "nicht zwischengespeichert ({reason})" },
+         "replay": { "en": "replaying output from the {source} cache", "de": "Ausgabe aus dem Cache ({source}) wird wiedergegeben" },
+-        "failure": { "en": "failure: {reason}", "de": "Fehler: {reason}" }
++        "failure": { "en": "failure: {reason}", "de": "Fehler: {reason}" },
++        "unfilledOutput": { "en": "output pattern {pattern} cannot be filled: the task is not cached", "de": "Ausgabemuster {pattern} lässt sich nicht füllen: der Task wird nicht zwischengespeichert" },
++        "linkedOutput": { "en": "output {path} is a link: nothing was restored", "de": "Die Ausgabe {path} ist ein Verweis: nichts wurde wiederhergestellt" },
++        "outputIsLink": { "en": "output {path} is a link: the result was not stored", "de": "Die Ausgabe {path} ist ein Verweis: das Ergebnis wurde nicht gespeichert" }
+       }
+     }
+   }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📺️output/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📺️output/🟦️.ts
+@@ -3,10 +3,10 @@
+ 
+ /** 🎨️ How task output is presented. */
+ export type SemioOutputStyleV1=typeof schema.definitions.Style.enum[number];
+-/** 🗒️ What a verbose run can say about a task. */
++/** 🗒️ What a run can say about a task. */
+ export type SemioNoteV1=keyof typeof schema.definitions.Notes.const;
+ /** 📡️ The output of one task: chunks go in, `close` flushes what is held back. */
+-export type SemioChannelV1=Readonly<{write(chunk:string):void;note(note:SemioNoteV1,values:Readonly<Record<string,string>>):void;close():void}>;
++export type SemioChannelV1=Readonly<{write(chunk:string):void;note(note:SemioNoteV1,values:Readonly<Record<string,string>>,always?:boolean):void;close():void}>;
+ 
+ const policy=schema.definitions.Policy.const;
+ const fill=(text:string,values:Readonly<Record<string,string>>)=>text.replace(/\{(\w+)\}/gu,(token,name:string)=>values[name]??token);
+@@ -31,8 +31,8 @@
+   };
+   return {
+    write,
+-   note(note,values){
+-    if(!options.verbose)return;
++   note(note,values,always){
++    if(!options.verbose&&!always)return;
+     const text=schema.definitions.Notes.const[note];
+     write(`[semio] ${fill(text.en,values)} / ${fill(text.de,values)}\n`);
+    },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🗄️store/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🗄️store/🟦️.ts
+@@ -32,6 +32,7 @@
+   const path=slash(relative(resolve(workspace),semioInsideV1(workspace,pattern)));
+   return {path,glob:/[?*{[]/u.test(path)?new GlobV1(path):undefined};
+  });
++ const declares=(path:string)=>declared.some(row=>row.glob?row.glob.match(path):row.path===path);
+  return async entry=>{
+   signal.throwIfAborted();
+   if(entry.task!==task)return false;
+@@ -42,12 +43,8 @@
+    if(path===""||path.includes("\\")||path.split("/").some(part=>part===""||part==="."||part===".."))return false;
+    try{semioInsideV1(workspace,path);}catch{return false;}
+    if(seen.has(path))return false;
+-   const authorized=declared.some(row=>{
+-    for(let current=path;current;current=current.includes("/")?current.slice(0,current.lastIndexOf("/")):""){
+-     if(row.glob?row.glob.match(current):row.path===current)return true;
+-    }
+-    return false;
+-   });
++   let authorized=false;
++   for(let current=path;current&&!authorized;current=current.includes("/")?current.slice(0,current.lastIndexOf("/")):"")authorized=declares(current);
+    if(!authorized)return false;
+    seen.set(path,file);
+   }
+@@ -57,7 +54,7 @@
+     parent=parent.slice(0,parent.lastIndexOf("/"));
+     const declaredParent=seen.get(parent);
+     if(declaredParent&&declaredParent.kind!=="directory")return false;
+-    try{const facts=await lstat(semioInsideV1(workspace,parent));if(!facts.isDirectory()||facts.isSymbolicLink())return false;}
++    try{const facts=await lstat(semioInsideV1(workspace,parent));if(facts.isSymbolicLink()&&declares(parent))continue;if(!facts.isDirectory()||facts.isSymbolicLink())return false;}
+     catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")return false;}
+    }
+   }
+@@ -211,7 +208,7 @@
+  /** 📝️ Publishes an entry atomically; a concurrent publisher of the same key writes identical content. */
+  async publish(entry:SemioEntryV1):Promise<void>{await this.place(this.entry(entry.key),temporary=>writeFile(temporary,JSON.stringify(entry)));}
+  /** 📸️ Reads the outputs a task declared from the workspace; with `copy` the file contents also enter the blob store. A declared output that was not produced is returned in `missing`. */
+- async capture(workspace:string,task:string,key:string,patterns:readonly string[],copy:boolean,signal?:AbortSignal):Promise<{entry:SemioEntryV1;missing:string[]}>{
++ async capture(workspace:string,task:string,key:string,patterns:readonly string[],copy:boolean,signal?:AbortSignal):Promise<{entry:SemioEntryV1;missing:string[];linked:string[]}>{
+   signal?.throwIfAborted();
+   const roots=new Set<string>(),missing:string[]=[],files:SemioFileV1[]=[];
+   for(const pattern of patterns){
+@@ -223,6 +220,8 @@
+    }
+    else try{await lstat(join(workspace,path));roots.add(path);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;missing.push(path);}
+   }
++  const linked:string[]=[];
++  for(const place of [...roots].sort())if((await lstat(join(workspace,place))).isSymbolicLink())linked.push(place);
+   const visit=async(path:string):Promise<void>=>{
+    if(signal?.aborted)throw signal.reason??Error("Cancelled");
+    if(files.length>policy.maximumOutputFiles)throw Error("Bounded output file count required");
+@@ -233,12 +232,14 @@
+   };
+   for(const path of await semioOutputRootsV1([...roots].sort(),signal))await visit(path);
+   files.sort((left,right)=>left.path<right.path?-1:left.path>right.path?1:0);
+-  return {entry:{version:1,key,task,files,digest:semioOutputsDigestV1(files)},missing};
++  return {entry:{version:1,key,task,files,digest:semioOutputsDigestV1(files)},missing,linked};
+  }
+- /** ♻️ Replaces the workspace's outputs with an entry's: a matching tree is left alone, anything else is removed and written again from the blobs. */
+- async restore(workspace:string,entry:SemioEntryV1,signal?:AbortSignal):Promise<void>{
++ /** ♻️ Replaces the workspace's outputs with an entry's: a matching tree is left alone, anything else is removed and written again from the blobs. An output place (a root of the entry, a declared literal output or a match of a declared glob) that is a link on disk or in the entry refuses the restore: nothing changes and its path is returned. Deutsch: Ist eine Ausgabe ein Verweis, bleibt alles unverändert und ihr Pfad wird gemeldet. */
++ async restore(workspace:string,entry:SemioEntryV1,signal?:AbortSignal,patterns:readonly string[]=[]):Promise<string|undefined>{
+   signal?.throwIfAborted();
+   const roots=await semioOutputRootsV1(entry.files.map(file=>file.path),signal);
++  const linked=await this.linkedPlace(workspace,entry,roots,patterns,signal);
++  if(linked!==undefined)return linked;
+   if(await this.matches(workspace,entry,roots,signal))return;
+   for(const root of roots){if(signal?.aborted)throw signal.reason??Error("Cancelled");await rm(semioInsideV1(workspace,root),{recursive:true,force:true});}
+   for(const file of entry.files){
+@@ -254,6 +255,23 @@
+    await chmod(semioInsideV1(workspace,file.path),file.mode);
+   }
+  }
++ private async linkedPlace(workspace:string,entry:SemioEntryV1,roots:readonly string[],patterns:readonly string[],signal?:AbortSignal):Promise<string|undefined>{
++  const places=new Set(roots),stored=new Set(entry.files.flatMap(file=>file.kind==="symlink"?[file.path]:[]));
++  for(const pattern of patterns){
++   const path=slash(relative(workspace,resolve(workspace,pattern)));
++   semioInsideV1(workspace,path);
++   if(!/[?*{[]/u.test(path)){places.add(path);continue;}
++   const glob=new GlobV1(path);
++   for(const file of entry.files)if(glob.match(file.path))places.add(file.path);
++   for await(const match of glob.scan({cwd:workspace,onlyFiles:false,dot:true})){signal?.throwIfAborted();places.add(slash(match));}
++  }
++  for(const place of [...places].sort()){
++   signal?.throwIfAborted();
++   if(stored.has(place))return place;
++   try{if((await lstat(semioInsideV1(workspace,place))).isSymbolicLink())return place;}
++   catch(error){const code=(error as NodeJS.ErrnoException).code;if(code!=="ENOENT"&&code!=="ENOTDIR")throw error;}
++  }
++ }
+  private async matches(workspace:string,entry:SemioEntryV1,roots:readonly string[],signal?:AbortSignal):Promise<boolean>{
+   try{return (await this.capture(workspace,entry.task,entry.key,roots,false,signal)).entry.digest===entry.digest;}
+   catch{signal?.throwIfAborted();return false;}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🏁️scheduler/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🏁️scheduler/🟦️.ts
+@@ -15,6 +15,7 @@
+ import {semioOutputV1,type SemioChannelV1} from "../📺️output/🟦️.ts";
+ import {readReadinessDeclarationV1,resolveReadinessV1,watchReadinessV1,type ReadinessWatchV1} from "../../../🟢️readiness/🟦️.ts";
+ import {buildCacheDecisionV1,buildTaskInputsV1,planBuildTasksV1,type BuildTaskPlanV1,type BuildTaskRequestV1,type BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
++import {buildTaskOptionV1} from "../../../📤️arguments/🧩️interpolation/🟦️.ts";
+ import type { BuildGraphV1 } from "../../../🕸️graph/📋️model/🟦️.ts";
+ 
+ /** 🔌️ What a run needs from the outside: the workspace, the stores, how to list files, how to run a task body, the environment, a clock and a log. */
+@@ -126,7 +127,7 @@
+  }
+ }
+ 
+-type Outcome=Readonly<{status:SemioStatusV1;digest:string}>;
++type Outcome=Readonly<{status:SemioStatusV1;digest:string|undefined}>;
+ type Deferred=Readonly<{promise:Promise<Outcome>;accept(outcome:Outcome):void}>;
+ 
+ const READY:Outcome=Object.freeze({status:"executed",digest:"none"}),LOST:Outcome=Object.freeze({status:"failed",digest:"none"});
+@@ -157,8 +158,18 @@
+  const emit=async(event:Omit<SemioEventV1,"done"|"total">)=>{if(hooks.onEvent)await hooks.onEvent({...event,done,total});};
+  const digest=semioCacheInputDigestsV1(ports.workspace,signal,ports.cacheInputs);
+  const service=(id:string):Deferred=>{let known=services.get(id);if(!known){let accept!:(outcome:Outcome)=>void;const promise=new Promise<Outcome>(resolve=>{accept=resolve;});known={promise,accept};services.set(id,known);}return known;};
+- const outputsOf=(task:BuildTaskV1)=>(task.definition.outputs??[]).map(pattern=>pattern.replaceAll("{projectRoot}",task.root==="."?"":task.root).replaceAll("{projectName}",task.project).replaceAll("{workspaceRoot}/","").replaceAll("{workspaceRoot}","").replace(/^\.\//u,"").replace(/^\/+/u,""));
+- const finish=async(task:BuildTaskV1,started:number,status:SemioStatusV1,outputs:string,detail:Partial<SemioRecordTaskV1>={}):Promise<Outcome>=>{
++ const outputsOf=(task:BuildTaskV1)=>{
++  const patterns:string[]=[],unfilled:string[]=[],keyOutputs:string[]=[];
++  for(const declared of task.definition.outputs??[]){
++   let complete=true;
++   const option=(token:string,key:string)=>{const value=buildTaskOptionV1(task.definition.execution,key);if(value===undefined){complete=false;return token;}return value;};
++   keyOutputs.push(declared.replace(/\{options\.([^}]+)\}/gu,option));
++   const path=declared.replaceAll("{projectRoot}",task.root==="."?"":task.root).replaceAll("{projectName}",task.project).replaceAll("{workspaceRoot}/","").replaceAll("{workspaceRoot}","").replace(/\{options\.([^}]+)\}/gu,option).replace(/^\.\//u,"").replace(/^\/+/u,"");
++   if(complete)patterns.push(path);else unfilled.push(declared);
++  }
++  return {patterns,unfilled,keyOutputs};
++ };
++ const finish=async(task:BuildTaskV1,started:number,status:SemioStatusV1,outputs:string|undefined,detail:Partial<SemioRecordTaskV1>={}):Promise<Outcome>=>{
+   if(status==="failed"){failed=true;channel(task.id).note("failure",{reason:detail.reason??`exit ${detail.exitCode}`});}
+   channels.get(task.id)?.close();channels.delete(task.id);
+   done++;records.push({id:task.id,status,startedMs:started,endedMs:ports.now(),...detail});
+@@ -206,9 +217,11 @@
+    await emit({kind:"start",task:task.id});
+    signal.throwIfAborted();
+    let decision=buildCacheDecisionV1(task,request.skipCache===true);
+-   const outputs=outputsOf(task),declared=task.definition.outputs,optional=(task.definition.metadata as {semio?:{optionalOutputs?:unknown}}|undefined)?.semio?.optionalOutputs===true;
++   const {patterns:outputs,unfilled,keyOutputs}=outputsOf(task),unknown=dependencies.some(row=>row.digest===undefined),optional=(task.definition.metadata as {semio?:{optionalOutputs?:unknown}}|undefined)?.semio?.optionalOutputs===true;
+    const refuseMissing=task.definition.cache===true&&!optional;
+    let key:string|undefined;
++   if(unfilled.length)channel(task.id).note("unfilledOutput",{pattern:unfilled.join(", ")},true);
++   if(decision.cache&&(unfilled.length||unknown))decision={cache:false,reason:unfilled.length?"unfilled-output":"unknown-dependency-output"};
+    if(decision.cache){
+     const inputs=buildTaskInputsV1(graph,task);
+     if(inputs.some(input=>input.kind==="unsupported"||input.kind==="runtime"&&!ports.runtime))decision={cache:false,reason:"unsupported-input"};
+@@ -229,21 +242,23 @@
+      const external=inputs.flatMap(input=>input.kind==="external"?input.names.map(name=>[`external:${name}`,semioHashV1(semioCanonicalV1((graph.externalNodes??{})[name]??(graph.externalNodes??{})["npm:"+name]??null))] as const):[]);
+      const runtime=await Promise.all(inputs.flatMap(input=>input.kind==="runtime"?[input.command]:[]).map(async command=>{let known=runtimes.get(command);if(!known){known=ports.runtime!(command,signal);runtimes.set(command,known);}return [`runtime:${command}`,await known] as const;}));
+      signal.throwIfAborted();
+-     key=await (ports.actionKey??semioActionKeyV1)({task:task.id,execution:task.definition.execution,args:task.args,outputs:declared??[],files:rows,environment:[...inputs.flatMap(input=>input.kind==="environment"?[[input.name,ports.environment[input.name]??""] as const]:[]),...external,...runtime],dependencies:task.dependencies.map((dependency,index)=>[dependency,dependencies[index]!.digest] as const)},signal);
++     key=await (ports.actionKey??semioActionKeyV1)({task:task.id,execution:task.definition.execution,args:task.args,outputs:keyOutputs,files:rows,environment:[...inputs.flatMap(input=>input.kind==="environment"?[[input.name,ports.environment[input.name]??""] as const]:[]),...external,...runtime],dependencies:task.dependencies.map((dependency,index)=>[dependency,dependencies[index]!.digest!] as const)},signal);
+     }
+    }
+    const accepts=key===undefined?undefined:semioOutputAuthorityV1(ports.workspace,task.id,outputs,signal);
+    if(key!==undefined)channel(task.id).note("cached",{key});
+    else channel(task.id).note("uncached",{reason:decision.reason??"unkeyed"});
+-   const restore=async(entry:SemioEntryV1,source:"local"|"remote",control=signal)=>{
+-    await ports.store.restore(ports.workspace,entry,control);
++   let refused=false;
++   const restore=async(entry:SemioEntryV1,source:"local"|"remote",control=signal):Promise<Outcome|undefined>=>{
++    const linked=await ports.store.restore(ports.workspace,entry,control,outputs);
++    if(linked!==undefined){if(!refused)channel(task.id).note("linkedOutput",{path:linked},true);refused=true;return undefined;}
+     const text=await ports.store.readLog(entry.key);
+     control.throwIfAborted();
+     if(text!==undefined){channel(task.id).note("replay",{source});channel(task.id).write(text);}
+     return finish(task,started,"restored",entry.digest,{source,key:entry.key});
+    };
+    const execute=async(_owner:boolean,held:AbortSignal=signal,entry?:SemioEntryV1):Promise<Outcome>=>{
+-    if(entry)return restore(entry,"local",held);
++    if(entry){const done=await restore(entry,"local",held);if(done)return done;}
+     const log=key===undefined?undefined:semioLogBufferV1(),write=(chunk:string)=>{log?.add(chunk);channel(task.id).write(chunk);};
+     let result;
+     try{result=task.definition.execution.kind==="noop"?{exitCode:0}:await ports.execute(task,held,write);}
+@@ -252,7 +267,8 @@
+     const captured=await ports.store.capture(ports.workspace,task.id,key??"0".repeat(64),outputs,key!==undefined,held);
+     held.throwIfAborted();
+     if(captured.missing.length&&refuseMissing)return finish(task,started,"failed","none",{reason:`Declared output was not produced: ${captured.missing.join(", ")}`});
+-    if(key!==undefined){
++    if(captured.linked.length)channel(task.id).note("outputIsLink",{path:captured.linked.join(", ")},true);
++    else if(key!==undefined){
+      const text=log!.text();
+      await ports.store.publishLog(key,text);
+      await ports.store.publish(captured.entry);
+@@ -268,12 +284,13 @@
+       held.throwIfAborted();
+      }
+     }
+-    return finish(task,started,"executed",captured.entry.digest,key?{key}:{});
++    const incomplete=captured.linked.length>0||unfilled.length>0||task.definition.execution.kind==="noop"&&unknown;
++    return finish(task,started,"executed",incomplete?undefined:captured.entry.digest,key?{key}:{});
+    };
+    if(decision.cache&&key!==undefined){
+     const local=await ports.store.lookup(key,accepts,signal);
+-    if(local)return await restore(local,"local");
+-    if(remoteSource){
++    if(local){const done=await restore(local,"local");if(done)return done;}
++    if(remoteSource&&!refused){
+      try{
+       const client=await remote(signal);
+       const bytes=await client?.get(key,signal);
+@@ -286,7 +303,7 @@
+         signal.throwIfAborted();
+         await ports.store.publishLog(key,semioOutputUnavailableV1(producer&&decodeSemioProducerV1(key,producer)));
+        }
+-       await ports.store.publish(entry);return await restore(entry,"remote");
++       await ports.store.publish(entry);const done=await restore(entry,"remote");if(done)return done;
+       }
+      }catch{signal.throwIfAborted();}
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🧪️tests/🟦️.ts
+@@ -448,7 +448,7 @@
+  WHEN ?2 = 'failure' THEN 'skipped' ELSE 'cancelled' END AS status FROM seq`);
+  const id=(index:number)=>`t${String(index).padStart(6,"0")}:work`,digest="a".repeat(64);
+  class Store extends SemioStoreV1{
+-  override async capture(_root:string,task:string,key:string){return {entry:{version:1 as const,task,key,files:[],digest},missing:[]};}
++  override async capture(_root:string,task:string,key:string){return {entry:{version:1 as const,task,key,files:[],digest},missing:[],linked:[]};}
+  }
+  try{for(const row of closureCases){
+   expect(matches(row)).toBe(true);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🧪️tests/📤️outputs/🧬️schema/🔣️.json
+@@ -0,0 +1,46 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "Semio Output Rule Cases",
++  "description": "Runs of one task: its declared outputs, what its body writes and what each run does.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["cases"],
++  "properties": {
++    "cases": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": ["name", "outputs", "env", "writes", "runs"],
++        "properties": {
++          "name": { "type": "string" },
++          "outputs": { "type": "array", "items": { "type": "string" } },
++          "env": { "type": "object", "additionalProperties": { "type": "string" } },
++          "writes": { "$ref": "#/definitions/Write" },
++          "runs": {
++            "type": "array",
++            "items": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": ["status", "ran", "notes"],
++              "properties": {
++                "status": { "enum": ["executed", "restored"] },
++                "ran": { "type": "boolean" },
++                "notes": { "type": "array", "items": { "enum": ["unfilledOutput", "linkedOutput", "outputIsLink"] } }
++              }
++            }
++          }
++        }
++      }
++    }
++  },
++  "definitions": {
++    "Write": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["path"],
++      "properties": { "path": { "type": "string" }, "text": { "type": "string" }, "link": { "type": "string" } }
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🧪️tests/📤️outputs/🔣️.json
+@@ -0,0 +1,25 @@
++{
++  "cases": [
++    {
++      "name": "an output option is filled and the output is restored",
++      "outputs": ["{projectRoot}/out/{options.env.MODE}"],
++      "env": { "MODE": "release" },
++      "writes": { "path": "p/out/release/a.txt", "text": "a" },
++      "runs": [{ "status": "executed", "ran": true, "notes": [] }, { "status": "restored", "ran": false, "notes": [] }]
++    },
++    {
++      "name": "an output option nobody sets is never cached",
++      "outputs": ["{projectRoot}/out/{options.env.MODE}"],
++      "env": {},
++      "writes": { "path": "p/out/release/a.txt", "text": "a" },
++      "runs": [{ "status": "executed", "ran": true, "notes": ["unfilledOutput"] }, { "status": "executed", "ran": true, "notes": ["unfilledOutput"] }]
++    },
++    {
++      "name": "an output that is a link is never stored",
++      "outputs": ["{projectRoot}/dist"],
++      "env": {},
++      "writes": { "path": "p/dist", "link": "private" },
++      "runs": [{ "status": "executed", "ran": true, "notes": ["outputIsLink"] }, { "status": "executed", "ran": true, "notes": ["outputIsLink"] }]
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🧪️tests/📤️outputs/🟦️.ts
+@@ -0,0 +1,50 @@
++/** 📤️ The two output rules of the Semio engine: a task with an output pattern that cannot be filled is never cached, and an output that is itself a link is never stored and never replaced. Deutsch: Die zwei Ausgaberegeln der Semio-Engine. */
++import {test,expect} from "bun:test";
++import {lstatSync,mkdirSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
++import {dirname,join} from "node:path";
++import document from "./🔣️.json" with {type:"json"};
++import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++import notes from "../../📺️output/🔣️.json" with {type:"json"};
++import {createTestScratchDirectoryV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
++import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
++import {runSemioTasksV1,type SemioPortsV1} from "../../🏁️scheduler/🟦️.ts";
++import {SemioStoreV1,semioOutputAuthorityV1} from "../../🗄️store/🟦️.ts";
++import {semioOutputsDigestV1,type SemioFileV1} from "../../🟦️.ts";
++import type {BuildGraphV1} from "../../../../🕸️graph/📋️model/🟦️.ts";
++
++const posix=process.platform!=="win32",signal=new AbortController().signal;
++/** 🗒️ The warnings a run printed, by note name; each must stand in both languages. */
++const printed=(written:string)=>written.split("\n").flatMap(line=>(["unfilledOutput","linkedOutput","outputIsLink"] as const).filter(name=>{const{en,de}=notes.definitions.Notes.const[name];return [en,de].every(text=>line.includes(text.split(/\{\w+\}/u)[0]!)&&line.includes(text.split(/\{\w+\}/u)[1]!));}));
++/** 🧱️ Writes one file or link of a case below a workspace. */
++function put(root:string,node:{path:string;text?:string;link?:string}):void{
++ const full=join(root,node.path);
++ mkdirSync(dirname(full),{recursive:true});rmSync(full,{recursive:true,force:true});
++ if(node.link!==undefined)symlinkSync(node.link,full);else writeFileSync(full,node.text!);
++}
++
++test("the output rule cases are closed",()=>{
++ expect(validateJsonSchemaSubset(schema,document,schema)).toEqual([]);
++});
++
++test.skipIf(!posix)("runs: filled, unfilled and linked outputs",async()=>{
++ for(const row of document.cases){
++  const root=createTestScratchDirectoryV1("semio-output-rules"),store=new SemioStoreV1(createTestScratchDirectoryV1("semio-output-rules-store"));
++  const graph={version:1,dependencies:[],projects:{p:{name:"p",root:"p",targets:{build:{execution:{kind:"command",command:"tool",env:row.env},cache:true,inputs:[],outputs:row.outputs,dependsOn:[]}}}}} as unknown as BuildGraphV1;
++  for(const[index,wanted]of row.runs.entries()){
++   let written="",ran=false;
++   const ports:SemioPortsV1={workspace:root,store,inventory:async()=>[],environment:{MODE:"caller"},now:Date.now,write:chunk=>{written+=chunk;},execute:async()=>{ran=true;put(root,row.writes);return {exitCode:0};}};
++   const record=await runSemioTasksV1(graph,{tasks:["p:build"],parallel:1},ports,{signal});
++   expect({status:record.tasks[0]!.status,ran,notes:printed(written)},`${row.name}, run ${index+1}`).toEqual(wanted);
++  }
++ }
++},60_000);
++
++test.skipIf(!posix)("an entry that holds a link at an output is refused and nothing changes",async()=>{
++ const root=createTestScratchDirectoryV1("semio-output-rules"),store=new SemioStoreV1(createTestScratchDirectoryV1("semio-output-rules-store"));
++ const files:SemioFileV1[]=[{path:"p/dist",kind:"symlink",mode:0o755,link:"private"}],entry={version:1 as const,key:"1".repeat(64),task:"p:build",files,digest:semioOutputsDigestV1(files)};
++ await store.publish(entry);
++ put(root,{path:"p/dist/a.txt",text:"a"});
++ const found=await store.lookup(entry.key,semioOutputAuthorityV1(root,"p:build",["p/dist"],signal),signal);
++ expect(await store.restore(root,found!,signal,["p/dist"])).toBe("p/dist");
++ expect(lstatSync(join(root,"p/dist/a.txt")).isFile()).toBe(true);
++});

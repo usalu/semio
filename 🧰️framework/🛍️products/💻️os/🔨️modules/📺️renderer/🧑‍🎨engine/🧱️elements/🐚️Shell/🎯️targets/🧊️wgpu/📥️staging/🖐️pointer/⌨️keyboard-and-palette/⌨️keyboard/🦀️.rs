@@ -983,10 +983,16 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             }
         }
         if idle && action == semio_ui_wgpu_input::KeyAction::Escape {
-            if let Some(window_id) = self.windows.active_window_id.clone() {
-                if self.windows.active_utility_for_window(&window_id).is_some() {
-                    self.windows.set_active_utility(&window_id, None, &mut self.chrome, &mut self.docs);
-                    self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
+            if let Some(window_id) = self.windows.active_window_id.clone().filter(|id| self.windows.active_utility_for_window(id).is_some()) {
+                if let Some((session, _)) = self.dock.utility_owner(&self.docs, &self.plugins, &window_id, None) {
+                    let Some(mount) = self.windows.window_control_mounts.get(&window_id) else { return Ok(()); };
+                    let owner = (session.plugin_id.clone(), session.instance_id);
+                    let descriptor = ActionDescriptor {
+                        controller_id: session.app.controller_id.clone(),
+                        action: semio_framework::SET_ACTIVE_UTILITY_ACTION_ID.into(),
+                        args: semio_renderer_wgpu_host_base::action_args_json!({ "expectedGeneration": self.windows.utility_generation(&window_id), "utilityId": "", "windowId": window_id, "windowMount": mount }),
+                    };
+                    self.as_actions().dispatch_action_for_owner(descriptor, Some(owner)).await?;
                     return Ok(());
                 }
             }
@@ -1039,6 +1045,8 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
 
     /// 🌪️ Asks for the hovered vortex marker's suggestions at `(x, y)` on a world surface, announcing the localized "no marker is focused" notice when none is — React's `openSuggestionsAt`. `false` when `(x, y)` is no world surface.
     async fn open_world3d_suggestions_at(&mut self, x: f32, y: f32) -> Result<bool, String> {
+        let Some((id, _)) = self.input.retained_context_menu_window(x, y) else { return Ok(false) };
+        if !self.dock.window_declares_action(&self.docs, &self.plugins, &id, "openVortexSuggestions") { return Ok(false) }
         let Some(suggestions) = self.input.world3d_suggestions_request(x, y, &self.surfaces, true) else { return Ok(false) };
         match suggestions {
             Some(action) => self.as_actions().dispatch_action(action).await?,
@@ -1143,7 +1151,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
 
     fn keyboard_stops(&mut self) -> Vec<ShellKeyboardStop> {
         let mut panels = self.dock.open_anchors().into_iter().filter_map(|anchor| self.dock.anchor_state(anchor).active_tab().map(|tab| (Some(anchor), tab.to_string()))).collect::<Vec<_>>();
-        for leaf in self.docs.shell_owned_panel_leaves(&self.chrome, &self.plugins, &self.prefs) {
+        for leaf in self.docs.shell_owned_panel_leaves(self.windows.active_window_id.as_deref(), &self.chrome, &self.plugins, &self.prefs) {
             if !panels.iter().any(|(_, surface)| *surface == leaf) {
                 panels.push((None, leaf));
             }

@@ -1,0 +1,674 @@
+diff -ruN b/Cargo.lock r/Cargo.lock
+--- b/Cargo.lock	2026-12-23 07:57:21
++++ r/Cargo.lock	2026-12-23 07:57:21
+@@ -10357,6 +10357,7 @@
+ dependencies = [
+  "semio-framework-hash",
+  "semio-framework-repo-cargo-source-set",
++ "semio-framework-repo-graph-input-precision",
+  "semio-framework-repo-graph-inputs",
+  "semio-framework-repo-graph-native-stage",
+  "semio-framework-schema-validator",
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️input-precision/host.rs r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️input-precision/host.rs
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️input-precision/host.rs	2026-12-23 07:57:21
++++ r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️input-precision/host.rs	2026-12-23 07:57:21
+@@ -2,10 +2,48 @@
+ 
+ use super::{normalize, Host};
+ use serde_json::{json, Value};
+-use std::cell::{Cell, OnceCell, RefCell};
+-use std::collections::{BTreeMap, BTreeSet};
++use std::cell::{Cell, RefCell};
++use std::collections::{BTreeMap, BTreeSet, HashMap};
+ use std::path::Path;
++use std::sync::atomic::{AtomicUsize, Ordering};
++use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+ 
++/// 🔑️ Values made once per key. The map is locked only to find the entry, so different keys are made side by side and one key is made once.
++struct Table<V>(Mutex<HashMap<String, Arc<OnceLock<V>>>>);
++
++impl<V> Default for Table<V> {
++    fn default() -> Self { Self(Mutex::default()) }
++}
++
++impl<V: Clone> Table<V> {
++    fn get(&self, key: &str, make: impl FnOnce() -> V) -> V {
++        let entry = Arc::clone(self.0.lock().unwrap_or_else(PoisonError::into_inner).entry(key.to_owned()).or_default());
++        entry.get_or_init(make).clone()
++    }
++}
++
++/// 📇️ A dependency a workspace manifest declares: the directory of that manifest and the declaration.
++type Inherited = Option<Arc<(String, Value)>>;
++
++/// 🗄️ What all hosts of one seal read once and share between threads: the Cargo manifest list, every parsed manifest, inherited dependencies and the
++/// relative imports of every file with whether only the compiler could resolve one. The tree counts as unchanged for the lifetime of the value.
++#[derive(Default)]
++pub struct Shared {
++    directories: OnceLock<Vec<String>>,
++    index: OnceLock<Arc<BTreeMap<String, String>>>,
++    manifests: Table<Arc<Value>>,
++    inherited: Table<Inherited>,
++    scans: Table<Arc<(Vec<String>, bool)>>,
++    walks: AtomicUsize,
++    parses: AtomicUsize,
++    resolutions: AtomicUsize,
++}
++
++impl Shared {
++    /// 🧮️ Tree walks, TOML parses and import scans done so far.
++    pub fn counts(&self) -> (usize, usize, usize) { (self.walks.load(Ordering::Relaxed), self.parses.load(Ordering::Relaxed), self.resolutions.load(Ordering::Relaxed)) }
++}
++
+ /// 🌳️ `source_set` answers the `rust-source-set` document of a crate root with or without tests, `managers` the policy and descriptors of the package managers.
+ pub struct TreeHost<'a> {
+     pub workspace: &'a Path,
+@@ -17,33 +55,38 @@
+     pub source_set: &'a dyn Fn(&str, bool) -> Value,
+     pub inexact: Cell<bool>,
+     pub locks: RefCell<BTreeMap<String, String>>,
+-    pub manifests: OnceCell<Vec<String>>,
++    pub shared: &'a Shared,
+ }
+ 
+ impl TreeHost<'_> {
+-    fn manifest(&self, directory: &str) -> Value {
+-        let path = self.workspace.join(directory).join("Cargo.toml");
+-        let text = std::fs::read_to_string(path).unwrap_or_default();
+-        semio_framework_toml_syntax::parse(&text, &|| false).map(|document| semio_framework_repo_graph_native_stage::manifest::toml_json(&document)).unwrap_or_default()
++    fn manifest(&self, directory: &str) -> Arc<Value> {
++        self.shared.manifests.get(directory, || {
++            self.shared.parses.fetch_add(1, Ordering::Relaxed);
++            let text = std::fs::read_to_string(self.workspace.join(directory).join("Cargo.toml")).unwrap_or_default();
++            Arc::new(semio_framework_toml_syntax::parse(&text, &|| false).map(|document| semio_framework_repo_graph_native_stage::manifest::toml_json(&document)).unwrap_or_default())
++        })
+     }
+ 
+-    fn inherited(&self, directory: &str, name: &str) -> Option<(String, Value)> {
+-        let mut at = directory;
+-        loop {
+-            let found = self.manifest(at)["workspace"]["dependencies"][name].clone();
+-            if !found.is_null() { return Some((at.to_owned(), found)); }
+-            if at.is_empty() { return None; }
+-            at = at.rsplit_once('/').map_or("", |(head, _)| head);
+-        }
++    fn inherited(&self, directory: &str, name: &str) -> Inherited {
++        self.shared.inherited.get(&format!("{directory}\0{name}"), || {
++            let mut at = directory;
++            loop {
++                let found = self.manifest(at)["workspace"]["dependencies"][name].clone();
++                if !found.is_null() { return Some(Arc::new((at.to_owned(), found))); }
++                if at.is_empty() { return None; }
++                at = at.rsplit_once('/').map_or("", |(head, _)| head);
++            }
++        })
+     }
+ 
+     fn path_dependencies(&self, directory: &str, sections: &[&str]) -> Vec<String> {
+         let manifest = self.manifest(directory);
+-        let bodies = std::iter::once(&manifest).chain(manifest["target"].as_object().into_iter().flatten().map(|(_, body)| body));
++        let bodies = std::iter::once(&*manifest).chain(manifest["target"].as_object().into_iter().flatten().map(|(_, body)| body));
+         let mut found = Vec::new();
+         for body in bodies {
+             for (name, spec) in sections.iter().flat_map(|section| body[*section].as_object().into_iter().flatten()) {
+-                let (base, spec) = if spec["workspace"] == true { self.inherited(directory, name).unwrap_or_else(|| (directory.to_owned(), spec.clone())) } else { (directory.to_owned(), spec.clone()) };
++                let held = if spec["workspace"] == true { self.inherited(directory, name) } else { None };
++                let (base, spec) = held.as_deref().map_or((directory, spec), |(base, spec)| (base.as_str(), spec));
+                 if let Some(path) = spec["path"].as_str() { found.push(normalize(&format!("{base}/{path}"))); }
+             }
+         }
+@@ -79,18 +122,27 @@
+     }
+ 
+     fn resolved(&self, file: &str) -> Vec<String> {
++        let scan = self.shared.scans.get(file, || {
++            self.shared.resolutions.fetch_add(1, Ordering::Relaxed);
++            Arc::new(self.scan(file))
++        });
++        if scan.1 { self.inexact.set(true); }
++        scan.0.clone()
++    }
++
++    fn scan(&self, file: &str) -> (Vec<String>, bool) {
+         let base = file.rsplit_once('/').map_or("", |(head, _)| head);
+-        let mut found = Vec::new();
++        let (mut found, mut inexact) = (Vec::new(), false);
+         for specifier in semio_framework_repo_graph_native_stage::imports::specifiers(&self.read_text(file).unwrap_or_default()) {
+             if !specifier.starts_with('.') {
+-                if !self.external(&specifier) { self.inexact.set(true); }
++                if !self.external(&specifier) { inexact = true; }
+                 continue;
+             }
+             let target = normalize(&format!("{base}/{specifier}"));
+             let candidates = [target.clone(), format!("{target}.ts"), format!("{target}.tsx"), format!("{target}/🟦️.ts")];
+             found.extend(candidates.into_iter().find(|candidate| self.file(candidate)));
+         }
+-        found
++        (found, inexact)
+     }
+ }
+ 
+@@ -126,7 +178,13 @@
+         let names = if role == "locks" { &descriptor["locks"] } else { &descriptor["configurations"][role] };
+         Some(names.as_array()?.iter().filter_map(|row| row.as_str().or_else(|| row["name"].as_str())).map(str::to_owned).collect())
+     }
+-    fn cargo_manifests(&self) -> Vec<String> { self.manifests.get_or_init(|| self.walk_manifests()).clone() }
++    fn cargo_manifests(&self) -> Vec<String> {
++        self.shared.directories.get_or_init(|| {
++            self.shared.walks.fetch_add(1, Ordering::Relaxed);
++            self.walk_manifests()
++        }).clone()
++    }
++    fn crate_index(&self) -> Arc<BTreeMap<String, String>> { Arc::clone(self.shared.index.get_or_init(|| Arc::new(super::index_of(self)))) }
+     fn cargo_roots(&self, directory: &str) -> Vec<String> {
+         let mut found = vec![directory.to_owned()];
+         let mut pending = self.path_dependencies(directory, &["dependencies", "dev-dependencies", "build-dependencies"]);
+@@ -149,5 +207,48 @@
+         let (name, text) = semio_framework_repo_graph_native_stage::native::lock(&manifest);
+         self.locks.borrow_mut().insert(name.clone(), text);
+         Some(json!({"env": name}))
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::{Host, Shared, TreeHost};
++    use serde_json::Value;
++
++    #[test]
++    fn walks_and_parses_grow_with_the_files_not_with_the_projects_that_ask() {
++        let cases: Value = serde_json::from_str(include_str!("shared-host.json")).unwrap();
++        for case in cases["cases"].as_array().unwrap() {
++            let projects = case["projects"].as_u64().unwrap() as usize;
++            let workspace = std::env::temp_dir().join(format!("semio-shared-host-{}-{projects}", std::process::id()));
++            let write = |path: String, text: String| {
++                let path = workspace.join(path);
++                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
++                std::fs::write(path, text).unwrap();
++            };
++            write("Cargo.toml".to_owned(), "[workspace.dependencies]\ncommon = { path = \"common\" }\n".to_owned());
++            write("common/Cargo.toml".to_owned(), "[package]\nname = \"common\"\n".to_owned());
++            write("common/entry.ts".to_owned(), String::new());
++            for at in 0..projects {
++                write(format!("p{at}/Cargo.toml"), format!("[package]\nname = \"p{at}\"\n[dependencies]\ncommon = {{ workspace = true }}\n"));
++                write(format!("p{at}/entry.ts"), "import '../common/entry';\nimport 'unknown-package';\n".to_owned());
++            }
++            let (nothing, shared) = (Value::Null, Shared::default());
++            let source_set = |_: &str, _: bool| Value::Null;
++            for at in 0..projects {
++                let host = TreeHost {
++                    workspace: &workspace, taxonomy: &nothing, toolchain: &nothing, manager_policy: &nothing, managers: &[], generated: &nothing,
++                    source_set: &source_set, inexact: Default::default(), locks: Default::default(), shared: &shared,
++                };
++                let root = format!("p{at}");
++                assert_eq!(host.crate_index().len(), projects + 1);
++                assert_eq!(host.cargo_roots(&root), ["common".to_owned(), root.clone()]);
++                assert_eq!(host.import_closure(&[format!("{root}/entry.ts")]), ["common/entry.ts".to_owned(), format!("{root}/entry.ts")]);
++                assert!(host.inexact.get(), "a shared scan keeps its verdict");
++            }
++            let counts = shared.counts();
++            assert_eq!(serde_json::json!([counts.0, counts.1, counts.2]), serde_json::json!([case["walks"], case["parses"], case["scans"]]), "{projects} projects");
++            std::fs::remove_dir_all(workspace).unwrap();
++        }
+     }
+ }
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️input-precision/shared-host.json r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️input-precision/shared-host.json
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️input-precision/shared-host.json	1970-01-01 01:00:00
++++ r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️input-precision/shared-host.json	2026-12-23 07:57:21
+@@ -0,0 +1,7 @@
++{
++  "$comment": "Hosts of one seal share their reads: one tree walk, one parse per manifest file (projects, common and the workspace root), one scan per imported file, however many projects ask.",
++  "cases": [
++    { "projects": 3, "walks": 1, "parses": 5, "scans": 4 },
++    { "projects": 30, "walks": 1, "parses": 32, "scans": 31 }
++  ]
++}
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️input-precision/🦀️.rs r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️input-precision/🦀️.rs
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️input-precision/🦀️.rs	2026-12-23 07:57:21
++++ r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎯️input-precision/🦀️.rs	2026-12-23 07:57:21
+@@ -5,6 +5,7 @@
+ 
+ use serde_json::{json, Value};
+ use std::collections::{BTreeMap, BTreeSet};
++use std::sync::Arc;
+ 
+ pub use scan::*;
+ 
+@@ -27,6 +28,8 @@
+     fn cargo_sources(&self, root: &str, named: bool) -> Option<Vec<String>>;
+     fn cargo_toolchain(&self) -> Vec<String>;
+     fn cargo_identity(&self, directory: &str) -> Option<Value>;
++    /// 📊️ Crate name to directory; a host that lives longer than one question keeps it.
++    fn crate_index(&self) -> Arc<BTreeMap<String, String>> { Arc::new(index_of(self)) }
+ }
+ 
+ /// 🏷️ What a rule selects a target by.
+@@ -125,7 +128,7 @@
+ }
+ 
+ /// 📊️ Crate name to directory; hidden trees never own a crate and the first directory of a name wins.
+-fn crate_index(host: &dyn Host) -> BTreeMap<String, String> {
++fn index_of<H: Host + ?Sized>(host: &H) -> BTreeMap<String, String> {
+     let mut found = BTreeMap::new();
+     for directory in host.cargo_manifests() {
+         if directory.split('/').any(|part| part.starts_with('.')) { continue; }
+@@ -324,7 +327,7 @@
+         } else if let Some(cargo) = read.get("cargo") {
+             let (packages, directories) = (strings(&cargo["packages"]), strings(&cargo["directories"]));
+             if packages.is_empty() && directories.is_empty() { return Err(format!("Cargo read names no package or directory: {project}:{target}")); }
+-            let index = if packages.is_empty() { BTreeMap::new() } else { crate_index(host) };
++            let index = if packages.is_empty() { Arc::default() } else { host.crate_index() };
+             self.found.take(crates(&packages, host, &index)?);
+             self.found.take(directories_of(&directories, host));
+             self.cargo_declared = true;
+@@ -336,7 +339,7 @@
+             let facts = literal_facts(&text);
+             let (resolved, unresolved) = resolve_literals(&facts.paths, host, parent(&path));
+             let entries: Vec<String> = [path.clone()].into_iter().chain(resolved.iter().filter(|path| source(path)).cloned()).collect();
+-            let index = if facts.crates.is_empty() { BTreeMap::new() } else { crate_index(host) };
++            let index = if facts.crates.is_empty() { Arc::default() } else { host.crate_index() };
+             let named = crates(&facts.crates, host, &index)?;
+             let manifests: Vec<String> = resolved.iter().filter(|path| host.exists(&format!("{path}/Cargo.toml"))).cloned().collect();
+             self.found.take(named);
+@@ -358,7 +361,7 @@
+             let (resolved, unresolved) = resolve_literals(&paths, host, parent(&path));
+             let manifests: Vec<String> = resolved.iter().filter(|path| host.exists(&format!("{path}/Cargo.toml"))).cloned().collect();
+             let named = unique(branches.iter().flat_map(|branch| branch.crates.clone()));
+-            let index = if named.is_empty() { BTreeMap::new() } else { crate_index(host) };
++            let index = if named.is_empty() { Arc::default() } else { host.crate_index() };
+             let packages = crates(&named, host, &index)?;
+             self.found.take(packages);
+             self.found.take(directories_of(&manifests, host));
+@@ -381,7 +384,7 @@
+             let branch = inner.get(1).and_then(|second| router_branch(&body, second)).unwrap_or_else(|| body.clone());
+             let branch = format!("{branch}{}", router_constants(&text, &branch));
+             let facts = literal_facts(&branch);
+-            let index = crate_index(host);
++            let index = host.crate_index();
+             let named = unique(facts.crates.iter().cloned().chain(quoted(&branch, '"').into_iter().filter(|literal| index.contains_key(literal))));
+             let bases = unique([parent(&path).to_owned(), parent(&classes).to_owned()].into_iter().chain(strings(&router["bases"])));
+             let resolutions: Vec<(Vec<String>, Vec<String>)> = bases.iter().map(|base| resolve_literals(&facts.paths, host, base)).collect();
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/assembly.rs r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/assembly.rs
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/assembly.rs	2026-12-23 07:57:20
++++ r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/assembly.rs	2026-12-23 07:57:20
+@@ -4,9 +4,10 @@
+ 
+ use super::seal::Leaf;
+ use super::targets;
+-use semio_framework_hash::sha256_hex;
++use semio_framework_hash::{hex_lower, sha256_hex, Sha256};
+ use serde_json::{json, Map, Value};
+ use std::collections::BTreeSet;
++use std::io::{self, Write};
+ use std::sync::LazyLock;
+ 
+ static RULES: LazyLock<Value> = LazyLock::new(|| super::policy::schema()["definitions"]["Assembly"]["const"].clone());
+@@ -215,55 +216,62 @@
+ 
+ /// 🏗️ Writes the member rows in code point order, then the end row; `None` when the stream would exceed the declared bound.
+ pub fn assemble(members: &[Member<'_>], global_edges: &[Value], unavailable: &[Value], registry: &str, registry_source: &str, manifest_bytes: usize) -> Option<Assembled> {
+-    assemble_cancellable(members, global_edges, unavailable, registry, registry_source, manifest_bytes, usize::MAX, &|| false)
++    let mut bytes = Vec::new();
++    let (receipt, name) = assemble_into(&mut bytes, members, global_edges, unavailable, registry, registry_source, manifest_bytes).ok()??;
++    Some(Assembled { leaf: Leaf { directory: super::seal::FRAGMENTS, name, bytes, kind: "" }, receipt })
+ }
+ 
+-pub(crate) fn assemble_cancellable(members: &[Member<'_>], global_edges: &[Value], unavailable: &[Value], registry: &str, registry_source: &str, manifest_bytes: usize, limit: usize, cancelled: &dyn Fn() -> bool) -> Option<Assembled> {
++/// 🧵️ The assembly stream as it leaves: its digest and length grow with every row.
++struct Stream<'a> { sink: &'a mut dyn Write, whole: Sha256, length: usize, maximum: usize }
++
++impl Stream<'_> {
++    /// ➕️ Writes one row and answers its place, or `None` past the bound.
++    fn row(&mut self, mut row: Vec<u8>) -> io::Result<Option<(usize, usize, String)>> {
++        row.push(b'\n');
++        let offset = self.length;
++        self.length += row.len();
++        if self.length > self.maximum { return Ok(None); }
++        self.whole.update(&row);
++        self.sink.write_all(&row)?;
++        Ok(Some((offset, row.len(), sha256_hex(&row))))
++    }
++}
++
++/// 🚰️ Streams the assembly into `sink` and answers its receipt and file name, without holding the stream; `None` as for [`assemble`].
++pub(crate) fn assemble_into(sink: &mut dyn Write, members: &[Member<'_>], global_edges: &[Value], unavailable: &[Value], registry: &str, registry_source: &str, manifest_bytes: usize) -> io::Result<Option<(Value, String)>> {
+     let policy = &super::policy::runtime()["generations"]["definitions"]["Policy"]["const"];
+-    let maximum = (policy["maximumAssemblyBytes"].as_u64()? as usize).min(limit);
++    let (Some(maximum), Some(manifest_maximum), Some(suffix)) = (policy["maximumAssemblyBytes"].as_u64(), policy["maximumManifestBytes"].as_u64(), policy["assemblySuffix"].as_str()) else { return Ok(None); };
++    let maximum = maximum as usize;
+     let names: BTreeSet<&str> = members.iter().map(|member| member.name).collect();
+     let mut ordered: Vec<&Member<'_>> = members.iter().collect();
+     ordered.sort_by(|left, right| left.name.cmp(right.name));
+-    let mut bytes = Vec::new();
++    let mut stream = Stream { sink, whole: Sha256::default(), length: 0, maximum };
+     let mut frames = Map::new();
+-    let mut edges: Vec<(String, Value)> = Vec::new();
++    let mut edges: Vec<(String, &Value)> = Vec::new();
+     let mut closures = Map::new();
+     for member in ordered {
+-        if cancelled() { return None; }
+-        let offset = bytes.len();
+         let mut row = json!({"kind": "member", "name": member.name, "fragment": member.fragment, "project": member.project});
+         if let Some(direct) = row["project"].as_object_mut().and_then(|project| project.remove(NATIVE_DEPENDENCIES)) { closures.insert(member.name.to_owned(), direct); }
+-        let row = serde_json::to_vec(&row).ok()?;
+-        bytes.extend_from_slice(&row);
+-        bytes.push(b'\n');
+-        if bytes.len() > maximum { return None; }
++        let Some((offset, length, sha256)) = stream.row(serde_json::to_vec(&row)?)? else { return Ok(None); };
+         let mut neighbors: Vec<&str> = member.edges.iter().filter_map(|edge| edge["target"].as_str()).filter(|target| *target == "*" || names.contains(target)).collect::<BTreeSet<_>>().into_iter().collect();
+         neighbors.sort_by(|left, right| utf16(left, right));
+-        frames.insert(member.name.to_owned(), json!({"neighbors": neighbors, "offset": offset, "length": bytes.len() - offset, "sha256": sha256_hex(&bytes[offset..])}));
+-        for edge in member.edges { edges.push((serde_json::to_string(edge).ok()?, edge.clone())); }
++        frames.insert(member.name.to_owned(), json!({"neighbors": neighbors, "offset": offset, "length": length, "sha256": sha256}));
++        for edge in member.edges { edges.push((serde_json::to_string(edge)?, edge)); }
+     }
+-    for edge in global_edges {
+-        if cancelled() { return None; }
+-        edges.push((serde_json::to_string(edge).ok()?, edge.clone()));
+-    }
++    for edge in global_edges { edges.push((serde_json::to_string(edge)?, edge)); }
+     edges.sort_by(|left, right| utf16(&left.0, &right.0));
+     edges.dedup_by(|left, right| left.0 == right.0);
+-    let dependencies: Vec<Value> = edges.into_iter().map(|(_, edge)| edge).collect();
++    let dependencies: Vec<&Value> = edges.iter().map(|(_, edge)| *edge).collect();
+     let mut end = json!({"kind": "end", "dependencies": dependencies, "namedInputs": super::policy::runtime()["build"]["namedInputs"].clone(), "externalNodes": {}, "unavailable": unavailable});
+     if !closures.is_empty() { end["nativeClosures"] = Value::Object(closures); }
+-    let end = serde_json::to_vec(&end).ok()?;
+-    let end_offset = bytes.len();
+-    bytes.extend_from_slice(&end);
+-    bytes.push(b'\n');
+-    let end_receipt = json!({"offset": end_offset, "length": bytes.len() - end_offset, "sha256": sha256_hex(&bytes[end_offset..])});
+-    if bytes.len() > maximum { return None; }
+-    if cancelled() { return None; }
+-    let digest = sha256_hex(&bytes);
+-    let mut receipt = json!({"sha256": digest, "bytes": bytes.len(), "registry": registry, "registrySource": registry_source, "end": end_receipt});
+-    let budget = (policy["maximumManifestBytes"].as_u64()? as usize).saturating_sub(manifest_bytes).min(maximum);
++    let Some((offset, length, sha256)) = stream.row(serde_json::to_vec(&end)?)? else { return Ok(None); };
++    let bytes = stream.length;
++    let digest = hex_lower(&stream.whole.finalize());
++    let mut receipt = json!({"sha256": digest, "bytes": bytes, "registry": registry, "registrySource": registry_source, "end": {"offset": offset, "length": length, "sha256": sha256}});
++    let budget = (manifest_maximum as usize).saturating_sub(manifest_bytes).min(maximum);
+     let frames = Value::Object(frames);
+-    if serde_json::to_vec(&frames).ok()?.len() <= budget { receipt["projectFrames"] = frames; }
+-    Some(Assembled { leaf: Leaf { directory: super::seal::FRAGMENTS, name: format!("{digest}{}", super::policy::runtime()["generations"]["definitions"]["Policy"]["const"]["assemblySuffix"].as_str()?), bytes, kind: "" }, receipt })
++    if serde_json::to_vec(&frames)?.len() <= budget { receipt["projectFrames"] = frames; }
++    Ok(Some((receipt, format!("{digest}{suffix}"))))
+ }
+ 
+ #[cfg(test)]
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/private_reader.rs r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/private_reader.rs
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/private_reader.rs	2026-12-23 07:57:20
++++ r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/private_reader.rs	2026-12-23 07:57:20
+@@ -2,6 +2,7 @@
+ //! A directory stamp moves when an entry appears or vanishes, a file stamp when its bytes are rewritten. Belongs into the native producer crate.
+ 
+ use serde_json::{json, Value};
++use std::io::Write;
+ use std::path::Path;
+ use std::time::{SystemTime, UNIX_EPOCH};
+ 
+@@ -19,7 +20,7 @@
+ }
+ 
+ /// 📥️ Keeps the projects of a seal with the stamps of the paths that influenced it. `began` is the time the producer started reading: a path written since then has no trustworthy stamp and forces the next query to prepare.
+-pub fn keep<'a>(directory: &Path, root: &Path, paths: impl IntoIterator<Item = &'a str>, projects: &[Value], began: SystemTime) -> std::io::Result<()> {
++pub fn keep<'a, 'b>(directory: &Path, root: &Path, paths: impl IntoIterator<Item = &'a str>, projects: impl IntoIterator<Item = &'b Value>, began: SystemTime) -> std::io::Result<()> {
+     let began = began.duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos());
+     let stamps: Vec<Value> = paths.into_iter().map(|path| {
+         let held = stamp(&root.join(path)).filter(|(modified, _)| u128::from(*modified) < began);
+@@ -27,7 +28,16 @@
+     }).collect();
+     std::fs::create_dir_all(directory)?;
+     let temporary = directory.join(format!("{DOCUMENT}.{}", std::process::id()));
+-    std::fs::write(&temporary, serde_json::to_vec(&json!({"stamps": stamps, "projects": projects}))?)?;
++    let mut file = std::io::BufWriter::new(std::fs::File::create(&temporary)?);
++    file.write_all(b"{\"projects\":[")?;
++    for (at, project) in projects.into_iter().enumerate() {
++        if at > 0 { file.write_all(b",")?; }
++        serde_json::to_writer(&mut file, project)?;
++    }
++    file.write_all(b"],\"stamps\":")?;
++    serde_json::to_writer(&mut file, &stamps)?;
++    file.write_all(b"}")?;
++    file.into_inner().map_err(std::io::IntoInnerError::into_error)?;
+     std::fs::rename(temporary, directory.join(DOCUMENT))
+ }
+ 
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/seal.rs r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/seal.rs
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/seal.rs	2026-12-23 07:57:20
++++ r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/seal.rs	2026-12-23 07:57:20
+@@ -7,7 +7,7 @@
+ use semio_framework_hash::sha256_hex;
+ use serde_json::{json, Map, Value};
+ use std::collections::BTreeSet;
+-use std::io;
++use std::io::{self, Write};
+ use std::path::Path;
+ 
+ /// 💾️ Writes a file through a sibling temporary and a rename.
+@@ -96,24 +96,73 @@
+     Ok((row, leaf))
+ }
+ 
++/// 🚰️ Where a build puts each document the moment it is finished.
++trait Sink: Sync {
++    /// 📥️ Takes a finished document and hands it back only if it is still to be written.
++    fn take(&self, leaf: Leaf) -> io::Result<Option<Leaf>>;
++    /// 🧵️ Takes the assembly as `write` streams it and answers its receipt.
++    fn assembly(&self, write: &dyn Fn(&mut dyn Write) -> io::Result<Option<(Value, String)>>) -> io::Result<(Option<Value>, Option<Leaf>)>;
++}
++
++/// 🧠️ Holds every document for a writer that needs them all at once.
++struct Held;
++
++impl Sink for Held {
++    fn take(&self, leaf: Leaf) -> io::Result<Option<Leaf>> { Ok(Some(leaf)) }
++    fn assembly(&self, write: &dyn Fn(&mut dyn Write) -> io::Result<Option<(Value, String)>>) -> io::Result<(Option<Value>, Option<Leaf>)> {
++        let mut bytes = Vec::new();
++        Ok(match write(&mut bytes)? { Some((receipt, name)) => (Some(receipt), Some(Leaf { directory: FRAGMENTS, name, bytes, kind: "" })), None => (None, None) })
++    }
++}
++
++/// 💾️ Writes every document into a plain generation directory and keeps none.
++struct Stored<'a>(&'a Path);
++
++impl Sink for Stored<'_> {
++    fn take(&self, leaf: Leaf) -> io::Result<Option<Leaf>> {
++        let path = self.0.join(leaf.directory).join(&leaf.name);
++        if !path.exists() { write_atomic(&path, &leaf.bytes)?; }
++        Ok(None)
++    }
++    fn assembly(&self, write: &dyn Fn(&mut dyn Write) -> io::Result<Option<(Value, String)>>) -> io::Result<(Option<Value>, Option<Leaf>)> {
++        let directory = self.0.join(FRAGMENTS);
++        std::fs::create_dir_all(&directory)?;
++        let temporary = directory.join(format!("assembly.{}.tmp", std::process::id()));
++        let written = std::fs::File::create(&temporary).map(io::BufWriter::new).and_then(|mut file| {
++            let written = write(&mut file)?;
++            file.flush()?;
++            Ok(written)
++        });
++        let kept = written.and_then(|written| match written {
++            Some((receipt, name)) => std::fs::rename(&temporary, directory.join(name)).map(|()| Some(receipt)),
++            None => std::fs::remove_file(&temporary).map(|()| None),
++        });
++        if kept.is_err() { let _ = std::fs::remove_file(&temporary); }
++        Ok((kept?, None))
++    }
++}
++
+ /// 🏗️ Builds every document of the generation in parallel; the manifest says cold with generation 0 until `advance` places it.
+-pub fn build(sealing: &Sealing, threads: usize, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Built, Error> {
++pub fn build(sealing: &Sealing, threads: usize, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Built, Error> { build_into(sealing, threads, cancelled, &Held) }
++
++fn build_into(sealing: &Sealing, threads: usize, cancelled: &(dyn Fn() -> bool + Sync), sink: &dyn Sink) -> Result<Built, Error> {
+     checkpoint(cancelled)?;
+-    let rows = parallel::map(&sealing.owners, threads, cancelled, &|owner| owner_leaf(owner)).ok_or(Error::Cancelled)?;
+-    let mut leaves = Vec::with_capacity(rows.len() + 2);
++    let rows = parallel::map(&sealing.owners, threads, cancelled, &|owner| owner_leaf(owner).and_then(|(row, leaf)| Ok((row, sink.take(leaf)?)))).ok_or(Error::Cancelled)?;
++    let mut leaves = Vec::new();
+     let mut owners = Map::new();
+     for (owner, row) in sealing.owners.iter().zip(rows) {
+         checkpoint(cancelled)?;
+         let (row, leaf) = row?;
+         owners.insert(owner.name.clone(), row);
+-        leaves.push(leaf);
++        leaves.extend(leaf);
+     }
+     checkpoint(cancelled)?;
+     let (global, global_leaf) = fragment(&sealing.global)?;
++    leaves.extend(sink.take(global_leaf)?);
+     checkpoint(cancelled)?;
+     let facts: Vec<(&str, &[(String, String)])> = sealing.owners.iter().map(|owner| (owner.name.as_str(), owner.facts.as_slice())).collect();
+     let (fact_index, index_leaf) = leaf(INDEXES, "generation-index", ".facts.br", stored_brotli(&facts::encode(&facts)));
+-    leaves.extend([global_leaf, index_leaf]);
++    leaves.extend(sink.take(index_leaf)?);
+     let mut manifest = json!({
+         "version": 1, "generation": 0, "parent": null, "identity": sealing.identity, "implementation": sealing.implementation, "env": sealing.env,
+         "membership": sealing.membership, "frontier": null, "factIndex": fact_index, "global": global, "owners": owners,
+@@ -123,11 +172,11 @@
+     if let Some(source) = &sealing.registry_source {
+         let fragments: Vec<&str> = sealing.owners.iter().map(|owner| manifest["owners"][owner.name.as_str()]["fragment"].as_str().unwrap_or_default()).collect();
+         let members: Vec<assembly::Member<'_>> = sealing.owners.iter().zip(&fragments).map(|(owner, fragment)| assembly::Member { name: &owner.name, fragment, project: &owner.project, edges: &owner.edges }).collect();
+-        let global_edges = sealing.global["edges"].as_array().cloned().unwrap_or_default();
+-        if let Some(assembled) = assembly::assemble(&members, &global_edges, &sealing.unavailable, &sealing.identity, source, serde_json::to_vec(&manifest).map_err(io::Error::from)?.len()) {
+-            manifest["assembly"] = assembled.receipt;
+-            leaves.push(assembled.leaf);
+-        }
++        let global_edges = sealing.global["edges"].as_array().map(Vec::as_slice).unwrap_or_default();
++        let before = serde_json::to_vec(&manifest).map_err(io::Error::from)?.len();
++        let (receipt, held) = sink.assembly(&|out| assembly::assemble_into(out, &members, global_edges, &sealing.unavailable, &sealing.identity, source, before))?;
++        if let Some(receipt) = receipt { manifest["assembly"] = receipt; }
++        leaves.extend(held);
+     }
+     checkpoint(cancelled)?;
+     Ok(Built { leaves, manifest })
+@@ -307,18 +356,13 @@
+ 
+ /// 🔏️ Seals the generation into a plain directory, or reports the current one when nothing changed.
+ pub fn seal(directory: &Path, sealing: &Sealing, threads: usize, cancelled: &(dyn Fn() -> bool + Sync), waiting: &dyn Fn()) -> Result<Sealed, Error> {
+-    let mut built = build(sealing, threads, cancelled)?;
+     let _lease = lease(directory, cancelled, waiting)?;
++    let mut built = build_into(sealing, threads, cancelled, &Stored(directory))?;
+     let current = read_current(directory);
+     let tombstone = if current.is_none() { read_pointer(directory) } else { None };
+     checkpoint(cancelled)?;
+     if let Some((generation, manifest)) = advance(&mut built.manifest, current.as_ref().map(|(pointer, held)| (pointer, held)), tombstone.as_ref()) {
+         return Ok(Sealed { generation, manifest, unchanged: true, manifest_document: current.map(|(_, held)| held).unwrap_or(Value::Null) });
+-    }
+-    for leaf in &built.leaves {
+-        checkpoint(cancelled)?;
+-        let path = directory.join(leaf.directory).join(&leaf.name);
+-        if !path.exists() { write_atomic(&path, &leaf.bytes)?; }
+     }
+     let (digest, bytes) = manifest_bytes(&built.manifest)?;
+     checkpoint(cancelled)?;
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust/Cargo.toml r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust/Cargo.toml
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust/Cargo.toml	2026-12-23 07:57:21
++++ r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust/Cargo.toml	2026-12-23 07:57:21
+@@ -24,6 +24,7 @@
+ [dependencies]
+ semio-framework-hash = { workspace = true }
+ semio-framework-repo-cargo-source-set = { path = "../../../📥️inference/🦀️source-set/📦️packages/🦀️rust" }
++semio-framework-repo-graph-input-precision = { path = "../../../🎯️input-precision/📦️packages/🦀️rust" }
+ semio-framework-repo-graph-inputs = { path = "../../../🚚️input-inference/📦️packages/🦀️rust" }
+ semio-framework-repo-graph-native-stage = { path = "../../../🧱️native-stage/📦️packages/🦀️rust" }
+ serde_json = { workspace = true }
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs	2026-12-23 07:57:21
++++ r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs	2026-12-23 07:57:21
+@@ -252,8 +252,7 @@
+     let sealed = seal::seal(&generations(options, root), &prepared.sealing, options.threads.clamp(1, POLICY.maximum_threads), cancelled,
+         &|| progress(&message(options.language.as_str(), "storeBusy", &[])))?;
+     let kept = options.output.clone().unwrap_or_else(|| native_directory(root));
+-    let projects: Vec<Value> = prepared.sealing.owners.iter().map(|owner| owner.project.clone()).collect();
+-    private_reader::keep(&kept, root, prepared.stamped.iter().map(String::as_str), &projects, prepared.began)?;
++    private_reader::keep(&kept, root, prepared.stamped.iter().map(String::as_str), prepared.sealing.owners.iter().map(|owner| &owner.project), prepared.began)?;
+     Ok(prepared.report(sealed, mark, options.language.as_str(), progress))
+ }
+ 
+@@ -290,6 +289,7 @@
+     let mut inexact: Vec<String> = Vec::new();
+     let walker = inputs::walker(Path::new(workspace), natives.generator_contracts().ok(), world.owners.keys().copied());
+     let rust_sources = semio_framework_repo_cargo_source_set::Memo::default();
++    let shared = semio_framework_repo_graph_input_precision::host::Shared::default();
+     let source_set = |root: &str, tests: bool| semio_framework_repo_cargo_source_set::cargo_source_set_with(&rust_sources, Path::new(workspace), root, tests, false);
+     for (root, name) in &world.owners {
+         let config = world.configs.get(*root).unwrap_or(&empty);
+@@ -307,11 +307,11 @@
+         let (order, group_order) = (native::ordered_keys(&authored, "targets"), native::ordered_keys(&authored, "namedInputs"));
+         let written = config.files.iter().find(|(_, read)| read.manifest["format"] == "project.json").map_or(&Value::Null, |(_, read)| &read.manifest["declared"]);
+         let manifest = serde_json::from_str(&std::fs::read_to_string(Path::new(workspace).join(if root.is_empty() { roster::PROJECT_BASENAME.to_owned() } else { format!("{root}/{}", roster::PROJECT_BASENAME) })).unwrap_or_default()).unwrap_or_default();
+-        let declared = inputs::catalogued(Path::new(workspace), &shown, &manifest, written, &mut session.borrow_mut());
++        let declared = inputs::catalogued(Path::new(workspace), &shown, &manifest, written, &shared, &mut session.borrow_mut());
+         let project = match declared.and_then(|declared| assembly::project_document(&owner, &node, &declared, cargo.as_deref(), &order)) {
+             Ok(mut project) => {
+                 let declared: Value = serde_json::from_str(&authored).unwrap_or_default();
+-                let subject = inputs::Subject { workspace: Path::new(workspace), root: &shown, node: &declared, group_order: &group_order, target_order: &order, native_root: &native_root, contracts: natives.generator_contracts().ok(), generated: &walker };
++                let subject = inputs::Subject { workspace: Path::new(workspace), root: &shown, node: &declared, group_order: &group_order, target_order: &order, native_root: &native_root, contracts: natives.generator_contracts().ok(), generated: &walker, shared: &shared };
+                 match inputs::apply(&subject, &source_set, &mut session.borrow_mut(), &mut project) {
+                     Ok(published) => documents.extend(published),
+                     Err(reason) => {
+diff -ruN b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚚️input-inference/🦀️.rs r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚚️input-inference/🦀️.rs
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚚️input-inference/🦀️.rs	2026-12-23 07:57:21
++++ r/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚚️input-inference/🦀️.rs	2026-12-23 07:57:21
+@@ -17,6 +17,7 @@
+ pub mod toolchain_targets;
+ 
+ use semio_framework_repo_graph_native_stage::native::{self, Session};
++use precision::host::Shared;
+ use precision::Host;
+ use serde_json::{json, Value};
+ use std::path::Path;
+@@ -52,6 +53,7 @@
+     pub native_root: &'a str,
+     pub contracts: Option<&'a Value>,
+     pub generated: &'a generated_dependencies::Walker,
++    pub shared: &'a Shared,
+ }
+ 
+ fn strings<'a>(value: &'a Value) -> impl Iterator<Item = &'a str> { value.as_array().into_iter().flatten().filter_map(Value::as_str) }
+@@ -82,10 +84,10 @@
+     descriptor["configurations"]["scope"][0].as_str().map(str::to_owned).ok_or_else(|| format!("package manager without a scope file: {id}"))
+ }
+ 
+-fn tree_host<'a>(workspace: &'a Path, source_set: &'a dyn Fn(&str, bool) -> Value) -> precision::host::TreeHost<'a> {
++fn tree_host<'a>(workspace: &'a Path, source_set: &'a dyn Fn(&str, bool) -> Value, shared: &'a Shared) -> precision::host::TreeHost<'a> {
+     precision::host::TreeHost {
+         workspace, taxonomy: &TAXONOMY, toolchain: &CACHING["toolchains"]["cargo"]["files"], manager_policy: &MANAGERS, managers: &*MANAGER_LIST,
+-        generated: &CACHING["generatedDirectories"], source_set, inexact: Default::default(), locks: Default::default(), manifests: Default::default(),
++        generated: &CACHING["generatedDirectories"], source_set, inexact: Default::default(), locks: Default::default(), shared,
+     }
+ }
+ 
+@@ -115,11 +117,11 @@
+ pub fn components(root: &str, manifest: &Value) -> Result<Vec<(String, Value)>, String> { component_targets::declare(root, manifest, &CACHING["toolchains"]["cargo"], &RECEIPTS) }
+ 
+ /// 🖨️ The declared targets with the Print catalogue of the project expanded; other projects keep theirs.
+-pub fn catalogued(workspace: &Path, root: &str, authored: &Value, declared: &Value, session: &mut Session) -> Result<Value, String> {
++pub fn catalogued(workspace: &Path, root: &str, authored: &Value, declared: &Value, shared: &Shared, session: &mut Session) -> Result<Value, String> {
+     let Some(path) = authored["metadata"]["printCatalog"].as_str() else { return Ok(declared.clone()) };
+     let catalog: Value = serde_json::from_str(&std::fs::read_to_string(workspace.join(path)).map_err(|error| format!("{path}: {error}"))?).map_err(|error| format!("{path}: {error}"))?;
+     let no_sources = |_: &str, _: bool| Value::Null;
+-    let host = tree_host(workspace, &no_sources);
++    let host = tree_host(workspace, &no_sources, shared);
+     let scope = scope_config(std::env::var("SEMIO_PACKAGE_MANAGER_JAVASCRIPT").ok())?;
+     let facts = print_documents::Facts {
+         root, catalog_path: path, targets: declared, scope_config: &scope,
+@@ -190,7 +192,7 @@
+     let owner_private = owned && CACHING["ownerViews"].as_array().into_iter().flatten().any(|view| view["owner"] == owner.as_str());
+     let shown_workspace = workspace.display().to_string();
+     let name = project["name"].as_str().unwrap_or_default().to_owned();
+-    let host = tree_host(workspace, source_set);
++    let host = tree_host(workspace, source_set, subject.shared);
+     let mut command_sources: Vec<(String, Vec<Value>)> = Vec::new();
+     if let Some(targets) = project["targets"].as_object_mut() {
+         let augmented = fields::Facts { root, workspace: &shown_workspace, artifact, owner_private, authored: &subject.node["targets"], order: subject.target_order, receipts: &RECEIPTS, contracts: &contracts, fingerprints: &CACHING["generatorInputs"] };
+@@ -345,7 +347,7 @@
+         let root = case["root"].as_str().unwrap();
+         let mut walker = super::generated_dependencies::Walker::default();
+         walker.workspace = workspace.clone();
+-        let subject = super::Subject { workspace: &workspace, root, node: &case["node"], group_order: &[], target_order: &[], native_root: root, contracts: None, generated: &walker };
++        let subject = super::Subject { workspace: &workspace, root, node: &case["node"], group_order: &[], target_order: &[], native_root: root, contracts: None, generated: &walker, shared: &Default::default() };
+         let mut project = json!({"targets": {}});
+         let mut session = semio_framework_repo_graph_native_stage::native::Session::default();
+         let documents = super::apply(&subject, &|_, _| Value::Null, &mut session, &mut project).unwrap();

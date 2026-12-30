@@ -33,7 +33,14 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_en1
 
 semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(En1990ViewBoundedCommandJobFactory, En1990Viewer);
 
-semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1990Viewer, En1990ViewCommand, owner = "norm-eurocode", variant = "en1990", report = |d: &En1990Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1990_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1990_inferences::live::progress(request.owner())), scene = |d: &En1990Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, view| semio_s_artifact_norm_en1990_scene::live_scene_of(d, r, view), diagrams = |d: &En1990Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1990", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1990_scene_diagrams::diagrams(d, r, focus, None)).to_vec());
+/// ⚖️ The model with the design values of the combination the selected check belongs to.
+fn picked_scene(document: &En1990Snapshot, report: &semio_s_plugin_norm_app_surface::NormViewReport, view: &semio_s_plugin_norm_structural_scene::projection::ViewOptions, selection: &semio_s_plugin_norm_app_surface::NormSelection) -> semio_s_plugin_norm_structural_scene::StructuralScene {
+    let combination = selection.check.and_then(|index| report.checks.get(index)).and_then(|check| semio_s_artifact_norm_en1990_scene_combinations::id_for_check(document, check));
+    let view = view.clone().with_some(semio_s_plugin_norm_structural_scene::projection::ViewKey::Combination, combination.map(semio_s_plugin_norm_structural_scene::projection::ViewValue::Id));
+    semio_s_artifact_norm_en1990_scene::live_scene_of(document, report, &view)
+}
+
+semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1990Viewer, En1990ViewCommand, owner = "norm-eurocode", variant = "en1990", report = |d: &En1990Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1990_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1990_inferences::live::progress(request.owner())), scene = |d: &En1990Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, view| semio_s_artifact_norm_en1990_scene::live_scene_of(d, r, view), diagrams = |d: &En1990Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1990", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1990_scene_diagrams::diagrams(d, r, focus, None)).to_vec(), picked_scene = picked_scene);
 //#endregion 🔖️Command
 
 //#region 🔖️Viewer
@@ -138,9 +145,12 @@ impl ArtifactViewer for En1990Viewer {
         let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
         match body_key {
             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
-            diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
-            key if StandardWindows::viewer("en1990").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1990_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1990_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
-            key if handcrafted::is_body(key) => handcrafted::render(key, &handcrafted::Cx { controller: None, locale: view_state.locale }, doc.snapshot, &semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1990_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1990_inferences::live::progress(request.owner())), &semio_plugin::TreeWindows::for_body(view_state, key)).map(semio_plugin::built_to_component_tree),
+            diagrams::BODY_DIAGRAMS => handcrafted::within_window_bytes(|| semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), |windows| diagrams::render(doc.snapshot, &request, windows, view_state.locale)).map(semio_plugin::built_to_component_tree),
+            key if StandardWindows::viewer("en1990").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1990_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1990_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, None).map(semio_plugin::built_to_component_tree),
+            key if handcrafted::is_body(key) => {
+                let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1990_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1990_inferences::live::progress(request.owner()));
+                handcrafted::within_window_bytes(|| semio_plugin::TreeWindows::for_body(view_state, key), |windows| handcrafted::render(key, &handcrafted::Cx { controller: None, locale: view_state.locale }, doc.snapshot, &report, windows)).map(semio_plugin::built_to_component_tree)
+            }
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }

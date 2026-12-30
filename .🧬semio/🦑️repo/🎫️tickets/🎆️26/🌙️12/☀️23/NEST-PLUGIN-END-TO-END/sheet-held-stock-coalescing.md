@@ -1,0 +1,5 @@
+# Sheet held-stock coalescing
+
+The ordinary 2D Nest run records the latest held stock edits and defers full snapshot materialization until a scheduled turn with fuel. Multiple holds and a committed rebind before that turn coalesce. Rebinding updates the committed head immediately; the queued preview is constructed against that latest head, so stale guarded stock edits are rejected. The restatement guard and preparing view include the pending work, and stale provisional publication is retracted. Repeated identical holds retain their no-op behavior.
+
+The extracted actual hold, committed rebind, snapshot preview, and flush functions passed a Rust harness with stub session and protocol boundaries; SQLite independently checked the latest width. It covered multiple edits, identical repeats, cancellation to the original Arc, and a committed change invalidating the old resize. A separate actual view/publication probe passed the existing shared fixture and the additional pending-stock state against SQLite. The real hosted UI and native build were not run in this pass. Snapshot materialization itself remains synchronous and is charged as one scheduler unit.

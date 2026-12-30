@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "lock failed before spawn",
+      "previous": "old",
+      "requested": "new",
+      "child": false,
+      "units": 0,
+      "success": false,
+      "expected": "old"
+    },
+    {
+      "name": "source recheck failed",
+      "previous": "old",
+      "requested": "new",
+      "child": false,
+      "units": 0,
+      "success": false,
+      "expected": "old"
+    },
+    {
+      "name": "spawn failed",
+      "previous": "old",
+      "requested": "new",
+      "child": false,
+      "units": 0,
+      "success": false,
+      "expected": "old"
+    },
+    {
+      "name": "failed child without units",
+      "previous": "old",
+      "requested": "new",
+      "child": true,
+      "units": 0,
+      "success": false,
+      "expected": "old"
+    },
+    {
+      "name": "temporary failure after unit",
+      "previous": "old",
+      "requested": "new",
+      "child": true,
+      "units": 1,
+      "success": false,
+      "expected": "new"
+    },
+    {
+      "name": "cancel after useful unit",
+      "previous": "old",
+      "requested": "new",
+      "child": true,
+      "units": 1,
+      "success": false,
+      "expected": "new"
+    },
+    {
+      "name": "successful already-fresh build",
+      "previous": "old",
+      "requested": "new",
+      "child": true,
+      "units": 0,
+      "success": true,
+      "expected": "new"
+    },
+    {
+      "name": "empty new lane fails early",
+      "previous": null,
+      "requested": "new",
+      "child": false,
+      "units": 0,
+      "success": false,
+      "expected": null
+    },
+    {
+      "name": "crash before durable completion",
+      "previous": "old",
+      "requested": "new",
+      "child": true,
+      "units": 0,
+      "success": false,
+      "expected": "old"
+    },
+    {
+      "name": "crash after durable unit",
+      "previous": "old",
+      "requested": "new",
+      "child": true,
+      "units": 1,
+      "success": false,
+      "expected": "new"
+    }
+  ]
+}

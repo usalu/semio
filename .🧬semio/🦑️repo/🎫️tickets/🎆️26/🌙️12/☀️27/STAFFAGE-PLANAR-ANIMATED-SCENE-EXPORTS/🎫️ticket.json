@@ -1,0 +1,45 @@
+{
+  "title": "Staffage planar animated scene exports",
+  "emoji": "🎞️",
+  "status": "closed",
+  "description": "Export the composed planar playground as animated WebM, MP4 and PNG sequences using a fixed frame with progress and cancellation.",
+  "summary": "Implemented fixed-frame planar playground WebM, MP4 and PNG-sequence exports with configurable timeline interval, fps, resolution, progress and cancellation. Browser recorder is capability-gated and MP4 has the first-party fallback. Four focused tests pass including fflate ZIP validation and MP4 signature. Real browser recorder verification coordinated with integrator.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:40:13",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Export the composed planar playground as animated WebM, MP4 and PNG sequences using a fixed frame with progress and cancellation."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:46:57",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Implemented fixed-frame planar playground WebM, MP4 and PNG-sequence exports with configurable timeline interval, fps, resolution, progress and cancellation. Browser recorder is capability-gated and MP4 has the first-party fallback. Four focused tests pass including fflate ZIP validation and MP4 signature. Real browser recorder verification coordinated with integrator.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🎞️animation/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎥️scene-animation/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎥️scene-animation/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-PLANAR-ANIMATED-SCENE-EXPORTS/📝️summary.md"
+        }
+      ]
+    }
+  ]
+}

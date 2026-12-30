@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "file": "📄️bloated.pdf", "password": "", "signed": false, "pages": 2, "outlines": 2, "attachments": 1, "annotations": [3, 0] },
+    { "file": "🔏️signed.pdf", "password": "", "signed": true, "pages": 2, "outlines": 2, "attachments": 1, "annotations": [3, 0] },
+    { "file": "🔐️protected.pdf", "password": "semio", "signed": false, "pages": 2, "outlines": 2, "attachments": 1, "annotations": [3, 0] }
+  ]
+}

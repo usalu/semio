@@ -7,6 +7,13 @@ use super::*;
 use crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::remap_texture_references;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::view_bytes;
 
+#[path = "reference-tail.rs"]
+mod reference_tail;
+#[cfg(any(test, feature = "testing"))]
+pub use reference_tail::{ReferenceTail,ReferenceStep};
+#[cfg(not(any(test, feature = "testing")))]
+use reference_tail::{ReferenceTail,ReferenceStep};
+
 const TEXTURE_SOURCES: [&str; 4] = ["EXT_texture_webp", "EXT_texture_avif", "KHR_texture_basisu", "MSFT_texture_dds"];
 const MESHOPT: [&str; 2] = ["EXT_meshopt_compression", "KHR_meshopt_compression"];
 
@@ -41,30 +48,12 @@ fn check(source: &GltfDocument) -> Result<(), GltfCompositeError> {
             within(Some(texture), source.textures.len(), "/materials")?;
         }
     }
-    for texture in &source.textures {
-        within(texture.source, source.images.len(), "/textures")?;
-        within(texture.sampler, source.samplers.len(), "/textures")?;
-    }
-    for image in &source.images {
-        within(image.buffer_view, source.buffer_views.len(), "/images")?;
-    }
-    for accessor in &source.accessors {
-        within(accessor.buffer_view, source.buffer_views.len(), "/accessors")?;
-        within(accessor.sparse.as_ref().map(|sparse| sparse.indices.buffer_view), source.buffer_views.len(), "/accessors")?;
-        within(accessor.sparse.as_ref().map(|sparse| sparse.values.buffer_view), source.buffer_views.len(), "/accessors")?;
-    }
-    for skin in &source.skins {
-        within(skin.inverse_bind_matrices, source.accessors.len(), "/skins")?;
-    }
-    for animation in &source.animations {
-        for sampler in &animation.samplers {
-            within(Some(sampler.input), source.accessors.len(), "/animations")?;
-            within(Some(sampler.output), source.accessors.len(), "/animations")?;
-        }
-        for channel in &animation.channels {
-            within(Some(channel.sampler), animation.samplers.len(), "/animations")?;
-        }
-    }
+    let mut tail = ReferenceTail::default();
+    loop { match tail.step(source) {
+        ReferenceStep::Pending => {},
+        ReferenceStep::Invalid(pointer) => return Err(invalid(pointer)),
+        ReferenceStep::Done => break,
+    }}
     Ok(())
 }
 

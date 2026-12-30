@@ -1,0 +1,42 @@
+[
+  {
+    "id": "browser-before",
+    "target": "browser",
+    "before": "absent",
+    "after": "absent",
+    "sameMarkup": true,
+    "reuse": true
+  },
+  {
+    "id": "browser-install",
+    "target": "browser",
+    "before": "absent",
+    "after": "face-a",
+    "sameMarkup": true,
+    "reuse": false
+  },
+  {
+    "id": "browser-stable",
+    "target": "browser",
+    "before": "face-a",
+    "after": "face-a",
+    "sameMarkup": true,
+    "reuse": true
+  },
+  {
+    "id": "browser-text",
+    "target": "browser",
+    "before": "face-a",
+    "after": "face-a",
+    "sameMarkup": false,
+    "reuse": false
+  },
+  {
+    "id": "wasi-estimate",
+    "target": "wasip2",
+    "before": "absent",
+    "after": "face-a",
+    "sameMarkup": true,
+    "reuse": false
+  }
+]

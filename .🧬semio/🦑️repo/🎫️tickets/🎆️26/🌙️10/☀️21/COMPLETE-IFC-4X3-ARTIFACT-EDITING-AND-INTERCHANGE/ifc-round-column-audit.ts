@@ -1,0 +1,12 @@
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+const root=resolve('✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any');
+const {parseIfc4x3Step}=await import(resolve(root,'🚪️io/step.ts'));
+const {extractIfc4x3Triangles}=await import(resolve(root,'🚪️io/geometry.ts'));
+const {inspectExtrusionDepth}=await import(resolve(root,'🧪️prototype/extrusion.ts'));
+const fixture=await readFile(new URL('./ifc-prism-rotated-storey.ifc',import.meta.url),'utf8');
+const input=fixture.replace('#17=IFCRECTANGLEPROFILEDEF(.AREA.,$,#16,4.,3.);','#17=IFCCIRCLEPROFILEDEF(.AREA.,$,#16,0.2);').replace('#18=IFCEXTRUDEDAREASOLID(#17,#2,#3,0.25);','#18=IFCEXTRUDEDAREASOLID(#17,$,#3,3.);').replace('#21=IFCSLAB(', '#21=IFCCOLUMN(');
+if(input===fixture||!input.includes('#17=IFCCIRCLEPROFILEDEF')||!input.includes('#21=IFCCOLUMN('))throw Error('fixture anchors changed');
+const snapshot=await parseIfc4x3Step(input),out=await extractIfc4x3Triangles(snapshot),mesh=out.artifact?.find(x=>x.productId===21n&&x.entityId===18n);
+console.log(JSON.stringify({fixtureSha256:createHash('sha256').update(fixture).digest('hex'),inputSha256:createHash('sha256').update(input).digest('hex'),mesh:!!mesh,vertices:mesh?.positions.length,triangles:(mesh?.indices.length??0)/3,inspection:await inspectExtrusionDepth(snapshot,21n,18n,{}),diagnostics:out.diagnostics.map(d=>({code:d.code,ids:d.entityIds.map(String)}))}));

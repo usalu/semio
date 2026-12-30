@@ -1,0 +1,1358 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🕳️holes/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🕳️holes/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🕳️holes/🦀️.rs	2026-12-23 03:49:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🕳️holes/🦀️.rs	2026-12-23 03:53:59
+@@ -2,6 +2,7 @@
+ //! the boolean fold, one unit per tool and one per boolean unit.
+ 
+ use super::*;
++use semio_framework_3d_brep_construction::staged::{release_job, Rung};
+ use semio_framework_3d_brep_representation::contract::PointClassification;
+ use semio_framework_diagnostic::notice::Notice;
+ 
+@@ -54,6 +55,10 @@
+ impl StagedOperation for HoleJob {
+     fn progress(&self) -> StageProgress {
+         self.plan.progress()
++    }
++
++    fn close(&mut self) -> bool {
++        !(release_job(&mut self.fold) || self.holes.release() || self.tools.release() || self.notices.release())
+     }
+ 
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:49:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:53:21
+@@ -240,6 +240,10 @@
+         self.plan.progress()
+     }
+ 
++    fn close(&mut self) -> bool {
++        true
++    }
++
+     fn advance(&mut self, _: &mut Body, _: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         self.plan.take().ok_or_else(|| KernelError::Operation("pattern job already finished".into()))?;
+         Ok(StageStep::Done(StageOutput::Solid(self.solid)))
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs	2026-12-23 03:49:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs	2026-12-23 03:53:21
+@@ -253,6 +253,10 @@
+         self.plan.progress()
+     }
+ 
++    fn close(&mut self) -> bool {
++        true
++    }
++
+     fn advance(&mut self, _: &mut Body, _: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         self.plan.take().ok_or_else(|| KernelError::Operation("pattern job already finished".into()))?;
+         Ok(StageStep::Done(StageOutput::Solid(self.solid)))
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🔗️merge-and-remap/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🔗️merge-and-remap/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🔗️merge-and-remap/🦀️.rs	2026-12-23 03:49:44
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🔗️merge-and-remap/🦀️.rs	2026-12-23 03:53:21
+@@ -256,6 +256,19 @@
+     pub fn finish(self) -> MergeMap {
+         self.map
+     }
++
++    /// 🪜️ Releases at most one id map; `false` when none holds anything.
++    fn release(&mut self) -> bool {
++        macro_rules! rung {
++            ($($map:expr),+) => {
++                $(if std::mem::take(&mut $map).capacity() > 0 {
++                    return true;
++                })+
++            };
++        }
++        rung!(self.curves3, self.curves2, self.surfaces, self.coedges, self.loops, self.map.vertices, self.map.edges, self.map.faces, self.map.shells, self.map.solids);
++        false
++    }
+ }
+ 
+ /// 🏷️ How a [`BodyTransfer`] labels what it copies.
+@@ -359,6 +372,26 @@
+         }
+     }
+ 
++    /// 🪜️ Releases at most one owned buffer of the walk, the kept set, the label table or the id maps and returns `true`
++    /// once a call finds none left. A closing transfer is never stepped again.
++    pub fn close(&mut self) -> bool {
++        if let Some(walk) = &mut self.walk {
++            if !release_reach(&mut walk.keep) {
++                self.walk = None;
++            }
++            return false;
++        }
++        if release_reach(&mut self.keep) || std::mem::take(&mut self.roots).capacity() > 0 {
++            return false;
++        }
++        if let TransferLabels::Append { fresh, .. } = &mut self.labels {
++            if std::mem::take(fresh).capacity() > 0 {
++                return false;
++            }
++        }
++        !self.copy.release()
++    }
++
+     /// ♾️ Runs every remaining unit of a transfer whose source is not changing.
+     fn drive(mut self, source: &Body, target: &mut Body) -> MergeMap {
+         while !self.step(source, target).expect("cold original body transfer") {}
+@@ -369,6 +402,20 @@
+     pub fn finish(self) -> MergeMap {
+         self.copy.finish()
+     }
++}
++
++/// 🪜️ Releases at most one membership set of `keep`; `false` when none holds anything.
++fn release_reach(keep: &mut ReachSet) -> bool {
++    macro_rules! rung {
++        ($($set:ident),+) => {
++            $(if !keep.$set.0.terminal_is_empty() {
++                drop(std::mem::take(&mut keep.$set));
++                return true;
++            })+
++        };
++    }
++    rung!(vertices, edges, coedges, loops, faces, shells, solids, curves3, curves2, surfaces);
++    false
+ }
+ 
+ /// 🧭️ One step of a reachability walk under exactly the grant it quotes.
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs	2026-12-23 03:49:44
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs	2026-12-23 03:53:21
+@@ -7,7 +7,7 @@
+ 
+ use super::*;
+ use crate::blend::BlendJob;
+-use semio_framework_3d_brep_construction::staged::{ChildLedger, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
++use semio_framework_3d_brep_construction::staged::{release_job, ChildLedger, Plan, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
+ use semio_framework_3d_brep_construction::primitives::{make_cone, make_sphere, make_torus};
+ use semio_framework_3d_brep_construction::transform::{transform_solid_in_place, FaceCopier};
+ use semio_framework_3d_brep_representation::topology::Face;
+@@ -293,6 +293,16 @@
+ const EDGES: usize = 2;
+ const FACES: usize = 3;
+ 
++impl Rung for Rebuild {
++    fn release(&mut self) -> bool {
++        let open = match &mut self.policy {
++            Policy::Shell { open, .. } => open.release(),
++            Policy::Offset { .. } | Policy::Draft => false,
++        };
++        open || self.surfaces.release() || self.solid_faces.release() || self.edge_set.release() || self.vertex_list.release() || self.edge_list.release() || self.face_list.release() || self.vertex_pos.release() || self.turned.release() || self.out.face_new.release() || self.out.edge_new.release() || self.out.vertex_new.release()
++    }
++}
++
+ // #endregion 🔖️Rebuild
+ 
+ // #region 🔖️OffsetFace
+@@ -337,6 +347,10 @@
+         self.plan.progress()
+     }
+ 
++    fn close(&mut self) -> bool {
++        !(self.face_data.inners.release() || self.loops.release() || self.boundary.release() || self.surface.take().is_some() || self.moved_vertices.release() || self.moved_edges.release())
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         let unit = self.plan.take().ok_or_else(|| KernelError::Operation("offset face job already finished".into()))?;
+         match unit.phase {
+@@ -633,6 +647,10 @@
+         self.unchanged.as_ref().map_or_else(|| self.plan.progress(), |job| job.progress())
+     }
+ 
++    fn close(&mut self) -> bool {
++        !(release_job(&mut self.unchanged) || release_job(&mut self.blend) || self.reshaped.release() || self.adjustments.release() || self.shells.release() || self.faces.release() || self.rebuild.release())
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         if let Some(job) = &mut self.unchanged {
+             return job.advance(body, rec);
+@@ -756,6 +774,10 @@
+         self.plan.progress()
+     }
+ 
++    fn close(&mut self) -> bool {
++        !(!self.cap.close() || self.pairs.release() || self.sides.release())
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         let unit = self.plan.take().ok_or_else(|| KernelError::Operation("thicken job already finished".into()))?;
+         match unit.phase {
+@@ -804,6 +826,10 @@
+         self.inner.progress()
+     }
+ 
++    fn close(&mut self) -> bool {
++        !(!self.inner.close() || self.outer_faces.release())
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         let StageStep::Done(StageOutput::Solid(inner_solid)) = self.inner.advance(body, rec)? else {
+             return Ok(StageStep::Working);
+@@ -869,6 +895,10 @@
+         self.plan.progress()
+     }
+ 
++    fn close(&mut self) -> bool {
++        !(self.kept.release() || self.faces.release() || self.open.release() || self.rims.release() || self.rebuild.release() || self.copier.release() || self.rim_connectors.release() || self.shell_faces.release())
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         let unit = self.plan.take().ok_or_else(|| KernelError::Operation("shell job already finished".into()))?;
+         match unit.phase {
+@@ -992,6 +1022,10 @@
+         self.plan.progress()
+     }
+ 
++    fn close(&mut self) -> bool {
++        !(self.cavity.release() || self.faces.release() || self.polygons.release() || self.copier.release() || self.shells.release() || self.adjustments.release())
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         let unit = self.plan.take().ok_or_else(|| KernelError::Operation("shell job already finished".into()))?;
+         match unit.phase {
+@@ -1107,6 +1141,14 @@
+         }
+     }
+ 
++    fn close(&mut self) -> bool {
++        match self {
++            Self::Closed(job) => job.close(),
++            Self::Open(job) => job.close(),
++            Self::Reshaped(job) => job.close(),
++        }
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         match self {
+             Self::Closed(job) => job.advance(body, rec),
+@@ -1224,6 +1266,10 @@
+ 
+     fn progress(&self) -> StageProgress {
+         self.plan.progress()
++    }
++
++    fn close(&mut self) -> bool {
++        !(self.drafted.release() || self.solid_faces.release() || self.shells.release() || self.rebuild.release() || self.adjustments.release())
+     }
+ 
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🔷️convex/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🔷️convex/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🔷️convex/🦀️.rs	2026-12-23 03:49:44
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🔷️convex/🦀️.rs	2026-12-23 03:53:59
+@@ -5,9 +5,16 @@
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+ use super::*;
++use semio_framework_3d_brep_construction::staged::Rung;
+ 
+ /// 📏️ Points closer than this are one corner.
+ const WELD: f64 = 1e-7;
++
++impl Rung for ConvexPlanes {
++    fn release(&mut self) -> bool {
++        self.normals.release() || self.offsets.release() || self.corners.release()
++    }
++}
+ 
+ /// 🔷️ A convex solid with planar faces: face `i` bounds the half-space `normals[i] · x <= offsets[i]`.
+ pub(super) struct ConvexPlanes {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs	2026-12-23 03:49:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs	2026-12-23 03:53:21
+@@ -1,24 +1,39 @@
+ //! ⏱️ The one resumable-operation contract every expensive B-Rep operation implements: a plan of
+ //! counted phases, one unit of real algorithm work per [`StagedOperation::advance`], monotone
+ //! [`StageProgress`], and a single result. The one-shot function of an operation is [`drive`] over
+-//! its job, so there is exactly one algorithm per operation (ticket `26/09/09/PROCEDURAL-3D-END-TO-END`,
++//! its job, so there is exactly one algorithm per operation. [`StagedOperation::close`] frees what a job owns one buffer
++//! at a time (ticket `26/09/09/PROCEDURAL-3D-END-TO-END`,
+ //! lane J; the boolean twin is `semio_framework_3d_brep_boolean::BooleanJob`).
+ 
+-use semio_framework_3d_brep_representation::arena::{FaceId, SolidId};
++use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
++
++use semio_framework_3d_brep_representation::arena::{EdgeId, FaceId, SolidId};
+ use semio_framework_3d_brep_representation::error::KernelError;
+ use semio_framework_3d_brep_representation::topology::history::OpRecorder;
+-use semio_framework_3d_brep_representation::topology::Body;
++use semio_framework_3d_brep_representation::topology::{Body, Wire};
+ 
+ /// 📈 Progress of one staged operation. `done` never decreases, `total` is the plan known so far and
+ /// is only ever revised upward (a nested job reveals its own size when it is admitted), and a
+ /// finished operation has `done == total`.
+-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
+ pub struct StageProgress {
+     pub done: usize,
+     pub total: usize,
+     pub phase: &'static str,
++    pub detail: Option<StageDetail>,
+ }
+ 
++/// 🔍️ Where the last unit of an operation worked: the face pair and the face it was on, each with the number known so far,
++/// and the edges that unit minted, readable from the body the job runs in. A pair of zeros means the operation has no face pairs.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct StageDetail {
++    pub pair: (usize, usize),
++    pub pairs_total: usize,
++    pub face: usize,
++    pub faces_total: usize,
++    pub edges: Vec<EdgeId>,
++}
++
+ /// 📦 What a finished staged operation produced, as arena ids of the body it ran in.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum StageOutput {
+@@ -49,8 +64,11 @@
+ /// 🔌 A resumable operation. `advance` runs exactly one unit; the job owns every intermediate so a
+ /// host may keep it across turns and present the same body on every call.
+ pub trait StagedOperation: Send {
+-    /// 📈 Progress right now — safe to read between steps.
++    /// 📈 Progress right now — safe to read between steps until the first [`StagedOperation::close`].
+     fn progress(&self) -> StageProgress;
++    /// 🪜️ Releases at most one owned buffer and returns `true` once a call finds none left, so dropping a finished, failed
++    /// or cancelled job is a ladder of small releases. A closing job is never advanced again.
++    fn close(&mut self) -> bool;
+     /// ⏱️ Runs the next unit against `body`.
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError>;
+     /// 📣️ What the finished operation adjusted; read once it is done.
+@@ -59,6 +77,99 @@
+     }
+ }
+ 
++impl<J: StagedOperation + ?Sized> StagedOperation for Box<J> {
++    fn progress(&self) -> StageProgress {
++        (**self).progress()
++    }
++
++    fn close(&mut self) -> bool {
++        (**self).close()
++    }
++
++    fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
++        (**self).advance(body, rec)
++    }
++}
++
++/// 🧺️ State a [`StagedOperation::close`] ladder empties rung by rung.
++pub trait Rung {
++    /// 🧺️ Releases at most one buffer; `false` when nothing was held.
++    fn release(&mut self) -> bool;
++}
++
++impl<T> Rung for Vec<T> {
++    fn release(&mut self) -> bool {
++        std::mem::take(self).capacity() > 0
++    }
++}
++
++impl<K, V> Rung for HashMap<K, V> {
++    fn release(&mut self) -> bool {
++        std::mem::take(self).capacity() > 0
++    }
++}
++
++impl<T> Rung for HashSet<T> {
++    fn release(&mut self) -> bool {
++        std::mem::take(self).capacity() > 0
++    }
++}
++
++impl<K, V> Rung for BTreeMap<K, V> {
++    fn release(&mut self) -> bool {
++        !std::mem::take(self).is_empty()
++    }
++}
++
++impl<T> Rung for BTreeSet<T> {
++    fn release(&mut self) -> bool {
++        !std::mem::take(self).is_empty()
++    }
++}
++
++impl<T: Rung, const N: usize> Rung for [T; N] {
++    fn release(&mut self) -> bool {
++        self.iter_mut().any(Rung::release)
++    }
++}
++
++impl<A: Rung, B: Rung> Rung for (A, B) {
++    fn release(&mut self) -> bool {
++        self.0.release() || self.1.release()
++    }
++}
++
++impl<T: Rung + ?Sized> Rung for Box<T> {
++    fn release(&mut self) -> bool {
++        (**self).release()
++    }
++}
++
++impl<T: Rung> Rung for Option<T> {
++    fn release(&mut self) -> bool {
++        let Some(held) = self else { return false };
++        if !held.release() {
++            *self = None;
++        }
++        true
++    }
++}
++
++impl Rung for Wire {
++    fn release(&mut self) -> bool {
++        self.members.release() || self.vertices.release()
++    }
++}
++
++/// 🧺️ The rung of a nested job: one step of the child's own ladder, then the emptied child itself.
++pub fn release_job<J: StagedOperation>(slot: &mut Option<J>) -> bool {
++    let Some(job) = slot else { return false };
++    if job.close() {
++        *slot = None;
++    }
++    true
++}
++
+ /// ♾️ Runs every remaining unit — the one-shot façade of any staged operation.
+ pub fn drive<J: StagedOperation + ?Sized>(job: &mut J, body: &mut Body, rec: &mut OpRecorder) -> Result<StageOutput, KernelError> {
+     loop {
+@@ -148,7 +259,7 @@
+     /// 📈 Progress right now: the phase tag is the one the last taken unit belonged to.
+     pub fn progress(&self) -> StageProgress {
+         let tag = self.phases.get(self.phase).or(self.phases.last()).map_or("", |(tag, _)| *tag);
+-        StageProgress { done: self.done, total: self.total(), phase: tag }
++        StageProgress { done: self.done, total: self.total(), phase: tag, detail: None }
+     }
+ }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🌀️revolve/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🌀️revolve/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🌀️revolve/🦀️.rs	2026-12-22 21:10:49
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🌀️revolve/🦀️.rs	2026-12-23 03:53:21
+@@ -14,7 +14,7 @@
+ use std::f64::consts::{PI, TAU};
+ 
+ use semio_framework_3d_brep_construction::euler::make_edge;
+-use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
++use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
+ use semio_framework_3d_brep_construction::transform::transform_face;
+ use semio_framework_3d_brep_representation::arena::{CoedgeId, Curve2Id, EdgeId, FaceId, SolidId, SurfaceId, VertexId};
+ use semio_framework_3d_brep_curve::{Curve2, Curve3};
+@@ -412,6 +412,10 @@
+ impl StagedOperation for RevolveJob {
+     fn progress(&self) -> StageProgress {
+         self.plan.progress()
++    }
++
++    fn close(&mut self) -> bool {
++        !(self.items.release() || self.rail_cache.release() || self.laterals.release())
+     }
+ 
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🥞️loft/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🥞️loft/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🥞️loft/🦀️.rs	2026-12-22 21:44:41
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🥞️loft/🦀️.rs	2026-12-23 03:53:21
+@@ -15,7 +15,7 @@
+ //! Mounted as a submodule of `➡️sweep` in ticket 26/09/03/BREP-KERNEL-DEPENDENCY-FREE-RUNTIME wave
+ //! W2-C via `#[path]` from `➡️sweep/🦀️.rs`.
+ 
+-use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
++use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
+ use semio_framework_3d_brep_representation::arena::{EdgeId, FaceId, SolidId, VertexId};
+ use std::collections::HashMap;
+ use semio_framework_3d_brep_curve::bspline::{elevate_degree, KnotVector};
+@@ -214,6 +214,10 @@
+ impl StagedOperation for LoftJob {
+     fn progress(&self) -> StageProgress {
+         self.plan.progress()
++    }
++
++    fn close(&mut self) -> bool {
++        !(self.profiles.release() || self.loop_sets.release() || self.items.release() || self.laterals.release() || self.rails.release())
+     }
+ 
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🦀️.rs	2026-12-23 03:49:44
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🦀️.rs	2026-12-23 03:53:21
+@@ -24,7 +24,7 @@
+ mod orientation;
+ 
+ use {semio_framework_3d_brep_construction::primitives::{make_planar_face_from_wire, planar_wire_support, PrimitiveAdjustment, PrimitiveRefusal}, semio_framework_3d_brep_representation::topology::Wire};
+-use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
++use semio_framework_3d_brep_construction::staged::{drive_solid, release_job, Plan, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
+ use semio_framework_3d_brep_construction::transform::transform_face;
+ use semio_framework_3d_brep_representation::arena::FaceId;
+ use semio_framework_3d_brep_curve::Curve3;
+@@ -69,6 +69,10 @@
+         self.plan.progress()
+     }
+ 
++    fn close(&mut self) -> bool {
++        !self.prism.release()
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         let unit = self.plan.take().ok_or_else(|| KernelError::Operation("extrude job already finished".into()))?;
+         match unit.phase {
+@@ -125,6 +129,10 @@
+         self.plan.progress()
+     }
+ 
++    fn close(&mut self) -> bool {
++        !(release_job(&mut self.child) || self.wire.release())
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         let unit = self.plan.take().ok_or_else(|| KernelError::Operation("extrude wire job already finished".into()))?;
+         if unit.phase == 0 {
+@@ -172,6 +180,15 @@
+ /// ➡️ The most stations a helical sweep samples.
+ const MAXIMUM_HELIX_STATIONS: usize = 24_000;
+ 
++impl Rung for StationSource {
++    fn release(&mut self) -> bool {
++        match self {
++            Self::Path { wire, guide } => wire.release() || guide.release(),
++            Self::Helix { .. } => false,
++        }
++    }
++}
++
+ /// ➡️ Resumable general sweep: the profile is carried along a chain of rotation-minimizing
+ /// stations, one prism segment per station pair (`🧮️sweep-machinery::PrismBuilder` under
+ /// `Placement::General`). Units are one path edge sampled, the frame propagation, one guide
+@@ -240,6 +257,10 @@
+         self.plan.progress()
+     }
+ 
++    fn close(&mut self) -> bool {
++        !(self.source.release() || self.stations.release() || self.rmf.release() || self.frames.release() || self.prism.release() || self.laterals.release())
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         let unit = self.plan.take().ok_or_else(|| KernelError::Operation("sweep job already finished".into()))?;
+         match unit.phase {
+@@ -342,10 +363,13 @@
+ }
+ 
+ impl TurnedSweepJob {
++    fn close(&mut self) -> bool {
++        !(release_job(&mut self.sweep) || self.path.release())
++    }
+     fn progress(&self) -> StageProgress {
+-        self.sweep.as_ref().map_or(StageProgress { done: 0, total: 1, phase: "turn" }, |sweep| {
++        self.sweep.as_ref().map_or(StageProgress { done: 0, total: 1, phase: "turn", detail: None }, |sweep| {
+             let progress = sweep.progress();
+-            StageProgress { done: progress.done + 1, total: progress.total + 1, phase: progress.phase }
++            StageProgress { done: progress.done + 1, total: progress.total + 1, ..progress }
+         })
+     }
+ 
+@@ -434,6 +458,15 @@
+             Self::Revolve(job) => job.progress(),
+             Self::Stations(job) => job.progress(),
+             Self::Turned(job) => job.progress(),
++        }
++    }
++
++    fn close(&mut self) -> bool {
++        match self {
++            Self::Extrude(job) => job.close(),
++            Self::Revolve(job) => job.close(),
++            Self::Stations(job) => job.close(),
++            Self::Turned(job) => job.close(),
+         }
+     }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🧮️sweep-machinery/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🧮️sweep-machinery/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🧮️sweep-machinery/🦀️.rs	2026-12-22 21:11:59
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🧮️sweep-machinery/🦀️.rs	2026-12-23 03:53:59
+@@ -9,6 +9,7 @@
+ //! W2-C, mounted via `#[path]` from `➡️sweep/🦀️.rs`.
+ 
+ use std::collections::HashMap;
++use semio_framework_3d_brep_construction::staged::Rung;
+ 
+ use {semio_framework_3d_brep_construction::euler::{add_face, add_shell, add_solid, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
+ use semio_framework_3d_brep_construction::primitives::{line_edge, planar_pcurve};
+@@ -244,6 +245,12 @@
+     pairs: Vec<(CoedgeId, CoedgeId)>,
+     rail_cache: HashMap<VertexId, EdgeId>,
+     laterals: Vec<FaceId>,
++}
++
++impl Rung for PrismBuilder {
++    fn release(&mut self) -> bool {
++        self.pairs.release() || self.rail_cache.release() || self.laterals.release()
++    }
+ }
+ 
+ impl PrismBuilder {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 03:49:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 03:53:21
+@@ -456,6 +456,14 @@
+         StageProgress { done: self.prior + here.done, total: self.prior + here.total, ..here }
+     }
+ 
++    fn close(&mut self) -> bool {
++        let minted = &mut self.minted;
++        if minted.vertices.release() || minted.welded.release() || minted.edges.release() || minted.ranges.release() || minted.tangency.release() || minted.ends.release() || minted.rings.release() || minted.splices.release() {
++            return false;
++        }
++        !(self.solid_faces.release() || self.selected.release() || self.incident.release() || self.carried.release() || self.face_order.release() || self.hole_edges.release() || self.patches.release() || self.corners.release() || self.faces.release() || self.adjustments.release() || self.constant.release() || self.balls.release() || self.radii.release() || self.staged.release() || self.cavity_of.release() || self.cavities.release())
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         match self.step(body, rec) {
+             Err(error) => self.recover(body, error).map(|()| StageStep::Working),
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs	2026-12-23 03:49:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs	2026-12-23 03:53:59
+@@ -51,7 +51,7 @@
+ 
+ use {semio_framework_3d_brep_construction::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
+ use crate::exact_pcurve;
+-use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
++use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
+ use semio_framework_3d_brep_representation::arena::{ArenaId, CoedgeId, Curve3Id, EdgeId, FaceId, SolidId, SurfaceId, VertexId};
+ use semio_framework_3d_brep_curve::bspline::KnotVector;
+ use semio_framework_3d_brep_curve::curve_ops::{interpolate_curve, ParamMethod};
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧭️corner-radii/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧭️corner-radii/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧭️corner-radii/🦀️.rs	2026-12-23 03:49:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧭️corner-radii/🦀️.rs	2026-12-23 03:53:21
+@@ -25,6 +25,12 @@
+     pub(super) rest: Vec<(EdgeId, f64)>,
+ }
+ 
++impl Rung for Staged {
++    fn release(&mut self) -> bool {
++        self.edges.release() || self.rest.release()
++    }
++}
++
+ impl BlendJob {
+     /// 🎨️ Plans a rolling-ball fillet with its own radius on each edge.
+     pub fn fillet_radii(body: &Body, solid: SolidId, edges: &[(EdgeId, f64)]) -> Result<Self, KernelError> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🍃️sheets/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🍃️sheets/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🍃️sheets/🦀️.rs	2026-12-23 03:49:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🍃️sheets/🦀️.rs	2026-12-23 03:53:59
+@@ -2,7 +2,7 @@
+ //! trim is the boolean engine's imprint and classification run on the sheet's faces alone; its pieces stay open.
+ 
+ use super::*;
+-use semio_framework_3d_brep_construction::staged::Piece;
++use semio_framework_3d_brep_construction::staged::{release_job, Piece};
+ 
+ /// 🍃️ Resumable trim or split of a sheet. A trim has one round, a split two with the same half space: the part on the
+ /// normal's side (it takes what lies in the plane), then the part behind it. One unit per nested boolean unit.
+@@ -67,6 +67,10 @@
+         self.adjustment.map(BooleanAdjustment::notice).into_iter().collect()
+     }
+ 
++    fn close(&mut self) -> bool {
++        !(release_job(&mut self.child) || self.pieces.release())
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         let finished = || KernelError::Operation("sheet job already finished".into());
+         let round = *self.rounds.get(self.pieces.len()).ok_or_else(finished)?;
+@@ -139,6 +143,10 @@
+ 
+     fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
+         self.sides.iter().any(Vec::is_empty).then(|| BooleanAdjustment::PlaneBesideSolid.notice()).into_iter().collect()
++    }
++
++    fn close(&mut self) -> bool {
++        !(release_job(&mut self.child) || self.members.release() || self.sides.release())
+     }
+ 
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs	2026-12-23 03:49:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs	2026-12-23 03:53:21
+@@ -7,7 +7,7 @@
+ 
+ use super::*;
+ use super::BooleanStage;
+-use semio_framework_3d_brep_construction::staged::{ChildLedger, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
++use semio_framework_3d_brep_construction::staged::{ChildLedger, Plan, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
+ 
+ #[path = "🍃️sheets/🦀️.rs"]
+ mod sheets;
+@@ -22,6 +22,12 @@
+     ledger: ChildLedger,
+ }
+ 
++impl Rung for Clip {
++    fn release(&mut self) -> bool {
++        !self.stage.close()
++    }
++}
++
+ /// ✂️ What one advance of a [`Clip`] left behind.
+ enum Clipped {
+     Working,
+@@ -127,6 +133,10 @@
+         self.plan.progress()
+     }
+ 
++    fn close(&mut self) -> bool {
++        !self.clip.release()
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         self.plan.take().ok_or_else(|| KernelError::Operation("section job already finished".into()))?;
+         if let Some(clipped) = self.clipped {
+@@ -205,6 +215,10 @@
+         }
+     }
+ 
++    fn close(&mut self) -> bool {
++        !(self.clip.release() || self.sides.release())
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         self.plan.take().ok_or_else(|| KernelError::Operation("split job already finished".into()))?;
+         if self.clip.is_none() {
+@@ -286,6 +300,16 @@
+ impl StagedOperation for BooleanFoldJob {
+     fn progress(&self) -> StageProgress {
+         self.plan.progress()
++    }
++
++    fn close(&mut self) -> bool {
++        if let Some((stage, _)) = &mut self.child {
++            if stage.close() {
++                self.child = None;
++            }
++            return false;
++        }
++        !self.operands.release()
+     }
+ 
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📏️aabb-math-and-stage/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📏️aabb-math-and-stage/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📏️aabb-math-and-stage/🦀️.rs	2026-12-23 03:49:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📏️aabb-math-and-stage/🦀️.rs	2026-12-23 03:53:21
+@@ -117,12 +117,16 @@
+ impl StagedOperation for BooleanStage {
+     fn progress(&self) -> StageProgress {
+         match &self.job {
+-            None => StageProgress { done: usize::from(self.finished), total: 1, phase: "boolean" },
++            None => StageProgress { done: usize::from(self.finished), total: 1, phase: "boolean", detail: None },
+             Some(job) => {
+                 let progress = job.progress();
+-                StageProgress { done: progress.units_done + usize::from(self.finished), total: progress.units_total.max(progress.units_done) + 1, phase: progress.phase.tag() }
++                StageProgress { done: progress.units_done + usize::from(self.finished), total: progress.units_total.max(progress.units_done) + 1, phase: progress.phase.tag(), detail: None }
+             }
+         }
++    }
++
++    fn close(&mut self) -> bool {
++        self.job.take().is_none()
+     }
+ 
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🦀️.rs	2026-12-23 03:49:44
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🦀️.rs	2026-12-23 03:53:59
+@@ -15,6 +15,7 @@
+ //! walk).
+ 
+ use std::collections::HashMap;
++use crate::staged::Rung;
+ 
+ use {crate::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
+ use semio_framework_3d_brep_representation::topology::Wire;
+@@ -321,6 +322,13 @@
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn copy_solid(body: &mut Body, solid: SolidId, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
+     transform_solid(body, solid, &Affine3::IDENTITY, rec)
++}
++
++impl Rung for FaceCopier {
++    fn release(&mut self) -> bool {
++        let ctx = &mut self.ctx;
++        ctx.vertices.release() || ctx.curves3.release() || ctx.curves2.release() || ctx.surfaces.release() || ctx.edges.release() || self.faces.release()
++    }
+ }
+ 
+ /// 🧩️ Copies faces one at a time while sharing copied edges and vertices between adjacent faces — a
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs	2026-12-23 03:49:44
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs	2026-12-23 03:53:21
+@@ -18,7 +18,7 @@
+ use std::f64::consts::{FRAC_PI_2, TAU};
+ 
+ use {crate::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
+-use crate::staged::{drive_face, drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
++use crate::staged::{drive_face, drive_solid, Plan, Rung, StageDetail, StageOutput, StageProgress, StageStep, StagedOperation};
+ use semio_framework_3d_brep_representation::arena::{ArenaId, Curve2Id, EdgeId, FaceId, LoopId, SolidId, VertexId};
+ use semio_framework_3d_brep_curve::bspline::KnotVector;
+ use semio_framework_3d_brep_curve::{Curve2, Curve3};
+@@ -376,100 +376,134 @@
+     Ok(finish_solid(body, faces, rec))
+ }
+ 
+-/// 🧱 Rebuilds a solid bounded only by planar, straight-edged, hole-free faces with every group of edge-adjacent coplanar faces
+-/// merged into one polygon face — an OBJ or STL box imports as 12 triangles and comes back as its 6 quads, so a boolean never
+-/// has to imprint a diagonal that is not part of the shape. A merged face keeps the group's holes as inner loops (the union
+-/// of four overlapping blocks around an uncovered centre has one top face with one hole). A group whose boundary pinches at
+-/// a vertex or has no single outer loop keeps its faces unmerged. `None` when the solid is not of that kind or nothing merges; the input solid is never touched.
++/// 🧱 Phase indices of a [`MergeCoplanarJob`] plan.
++const COPLANAR_ADMIT: usize = 0;
++const COPLANAR_FACES: usize = 1;
++const COPLANAR_ADJACENCY: usize = 2;
++const COPLANAR_ROOTS: usize = 3;
++const COPLANAR_GROUPS: usize = 4;
++const COPLANAR_BUILD: usize = 5;
++
++/// 🧱 Resumable [`merge_coplanar_planar_faces`]: one unit admits the solid, one per face reads its polygon, one per face joins
++/// it with its coplanar neighbours, one collects the groups, one per group walks its boundary, one per merged outline builds
++/// its face and one closes the solid. Its result is the merged solid, or the input solid itself when the solid is not of that
++/// kind or nothing merges.
++pub struct MergeCoplanarJob {
++    solid: SolidId,
++    tol: f64,
++    faces: Vec<FaceId>,
++    polygons: Vec<Vec<VertexId>>,
++    frames: Vec<Frame3>,
++    extent: f64,
++    owner: HashMap<(VertexId, VertexId), usize>,
++    group: Vec<usize>,
++    roots: Vec<usize>,
++    group_roots: Vec<usize>,
++    members: Vec<Vec<usize>>,
++    merged_any: bool,
++    outlines: Vec<(Vec<Vec<VertexId>>, usize)>,
++    vertex_ids: HashMap<VertexId, VertexId>,
++    edge_map: HashMap<(VertexId, VertexId), EdgeId>,
++    built: Vec<FaceId>,
++    detail: StageDetail,
++    plan: Plan,
++}
++
++/// 🧱 The root of `i`'s group, halving the path on the way.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub fn merge_coplanar_planar_faces(body: &mut Body, solid: SolidId, tol: f64, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
+-    if body.solids.get(solid).is_none_or(|data| !data.inners.is_empty()) {
+-        return Ok(None);
++fn group_root(group: &mut [usize], mut i: usize) -> usize {
++    while group[i] != i {
++        group[i] = group[group[i]];
++        i = group[i];
+     }
+-    let faces = body.solid_faces(solid);
+-    let mut polygons: Vec<Vec<VertexId>> = Vec::with_capacity(faces.len());
+-    let mut frames: Vec<Frame3> = Vec::with_capacity(faces.len());
+-    for &face in &faces {
+-        let Some(data) = body.faces.get(face) else { return Ok(None) };
+-        let (Some(outer), true, false) = (data.outer, data.inners.is_empty(), data.flipped) else { return Ok(None) };
+-        let Some(Surface::Plane { frame }) = body.surfaces.get(data.surface).cloned() else { return Ok(None) };
++    i
++}
++
++impl MergeCoplanarJob {
++    /// 🧱 Plans the merge of `solid`'s coplanar faces; nothing is read before the first unit.
++    pub fn new(solid: SolidId, tol: f64) -> Self {
++        let plan = Plan::new(&[("merge-admit", 1), ("merge-faces", 0), ("merge-adjacency", 0), ("merge-roots", 1), ("merge-groups", 0), ("merge-build", 0), ("merge-close", 1)]);
++        Self { solid, tol, faces: Vec::new(), polygons: Vec::new(), frames: Vec::new(), extent: 1.0, owner: HashMap::new(), group: Vec::new(), roots: Vec::new(), group_roots: Vec::new(), members: Vec::new(), merged_any: false, outlines: Vec::new(), vertex_ids: HashMap::new(), edge_map: HashMap::new(), built: Vec::new(), detail: StageDetail::default(), plan }
++    }
++
++    /// 🏁️ Ends the job with the input solid: there is nothing to merge.
++    fn unchanged(&mut self) -> StageStep {
++        self.plan.settle();
++        StageStep::Done(StageOutput::Solid(self.solid))
++    }
++
++    /// 🧱 Reads the polygon of one face; `false` when the face is not a hole-free plane face with straight edges wound about its normal.
++    fn outline(&mut self, body: &Body, face: FaceId) -> bool {
++        let Some(data) = body.faces.get(face) else { return false };
++        let (Some(outer), true, false) = (data.outer, data.inners.is_empty(), data.flipped) else { return false };
++        let Some(Surface::Plane { frame }) = body.surfaces.get(data.surface).cloned() else { return false };
+         let mut polygon = Vec::new();
+         for coedge in body.loop_coedges(outer) {
+-            let Some(edge) = body.coedges.get(coedge).and_then(|c| body.edges.get(c.edge)) else { return Ok(None) };
++            let Some(edge) = body.coedges.get(coedge).and_then(|c| body.edges.get(c.edge)) else { return false };
+             if !matches!(body.curves3.get(edge.curve), Some(Curve3::Line { .. })) {
+-                return Ok(None);
++                return false;
+             }
+-            let Some((start, _)) = body.coedge_endpoints(coedge) else { return Ok(None) };
++            let Some((start, _)) = body.coedge_endpoints(coedge) else { return false };
+             polygon.push(start);
+         }
+         let points: Option<Vec<Pnt3>> = polygon.iter().map(|&v| body.vertices.get(v).map(|vertex| vertex.position)).collect();
+-        let Some(normal) = points.and_then(|points| newell_normal(&points)) else { return Ok(None) };
++        let Some(normal) = points.and_then(|points| newell_normal(&points)) else { return false };
+         if normal.dot(frame.z) <= 0.0 {
+-            return Ok(None);
++            return false;
+         }
+-        polygons.push(polygon);
+-        frames.push(frame);
+-    }
+-    let extent = polygons.iter().flatten().filter_map(|&v| body.vertices.get(v)).map(|vertex| vertex.position.to_vec().norm()).fold(1.0_f64, f64::max);
+-    let offset_tol = tol.max(1e-7 * extent);
+-    let mut owner: HashMap<(VertexId, VertexId), usize> = HashMap::new();
+-    for (index, polygon) in polygons.iter().enumerate() {
++        let index = self.polygons.len();
+         for i in 0..polygon.len() {
+-            owner.insert((polygon[i], polygon[(i + 1) % polygon.len()]), index);
++            self.owner.insert((polygon[i], polygon[(i + 1) % polygon.len()]), index);
+         }
++        self.extent = polygon.iter().filter_map(|&v| body.vertices.get(v)).map(|vertex| vertex.position.to_vec().norm()).fold(self.extent, f64::max);
++        self.polygons.push(polygon);
++        self.frames.push(frame);
++        true
+     }
+-    let mut group: Vec<usize> = (0..polygons.len()).collect();
+-    fn find(group: &mut [usize], mut i: usize) -> usize {
+-        while group[i] != i {
+-            group[i] = group[group[i]];
+-            i = group[i];
+-        }
+-        i
+-    }
+-    for (index, polygon) in polygons.iter().enumerate() {
++
++    /// 🧱 Joins face `index` with every coplanar face across one of its edges.
++    fn join(&mut self, index: usize) {
++        let offset_tol = self.tol.max(1e-7 * self.extent);
++        let polygon = &self.polygons[index];
+         for i in 0..polygon.len() {
+-            let Some(&other) = owner.get(&(polygon[(i + 1) % polygon.len()], polygon[i])) else { continue };
+-            if other != index && frames[index].z.dot(frames[other].z) > 1.0 - 1e-9 && (frames[other].origin - frames[index].origin).dot(frames[index].z).abs() <= offset_tol {
+-                let (a, b) = (find(&mut group, index), find(&mut group, other));
+-                group[a.max(b)] = a.min(b);
++            let Some(&other) = self.owner.get(&(polygon[(i + 1) % polygon.len()], polygon[i])) else { continue };
++            if other != index && self.frames[index].z.dot(self.frames[other].z) > 1.0 - 1e-9 && (self.frames[other].origin - self.frames[index].origin).dot(self.frames[index].z).abs() <= offset_tol {
++                let (a, b) = (group_root(&mut self.group, index), group_root(&mut self.group, other));
++                self.group[a.max(b)] = a.min(b);
+             }
+         }
+     }
+-    let roots: Vec<usize> = (0..polygons.len()).map(|i| find(&mut group, i)).collect();
+-    let mut merged_any = false;
+-    let mut outlines: Vec<(Vec<Vec<VertexId>>, usize)> = Vec::new();
+-    for root in (0..polygons.len()).filter(|&i| roots[i] == i) {
+-        let members: Vec<usize> = (0..polygons.len()).filter(|&i| roots[i] == root).collect();
++
++    /// 🧱 Turns the group rooted at `root` into one outline, or keeps its faces as they are.
++    fn outline_group(&mut self, body: &Body, root: usize) {
++        let members = std::mem::take(&mut self.members[root]);
+         if members.len() > 1 {
+             let mut next: HashMap<VertexId, VertexId> = HashMap::new();
+             let mut boundary_edges = 0usize;
+             for &member in &members {
+-                let polygon = &polygons[member];
++                let polygon = &self.polygons[member];
+                 for i in 0..polygon.len() {
+                     let (a, b) = (polygon[i], polygon[(i + 1) % polygon.len()]);
+-                    if owner.get(&(b, a)).is_some_and(|other| roots[*other] == root) {
++                    if self.owner.get(&(b, a)).is_some_and(|other| self.roots[*other] == root) {
+                         continue;
+                     }
+                     boundary_edges += 1;
+                     next.insert(a, b);
+                 }
+             }
+-            if let Some(loops) = boundary_loops(body, &next, boundary_edges, frames[members[0]].z) {
+-                merged_any = true;
+-                outlines.push((loops, members[0]));
+-                continue;
++            if let Some(loops) = boundary_loops(body, &next, boundary_edges, self.frames[members[0]].z) {
++                self.merged_any = true;
++                self.outlines.push((loops, members[0]));
++                return;
+             }
+         }
+-        outlines.extend(members.into_iter().map(|member| (vec![polygons[member].clone()], member)));
++        self.outlines.extend(members.into_iter().map(|member| (vec![self.polygons[member].clone()], member)));
+     }
+-    if !merged_any {
+-        return Ok(None);
+-    }
+-    let tolerance = Tol::DEFAULT;
+-    let mut vertex_ids: HashMap<VertexId, VertexId> = HashMap::new();
+-    let mut edge_map: HashMap<(VertexId, VertexId), EdgeId> = HashMap::new();
+-    let mut built = Vec::with_capacity(outlines.len());
+-    for (loops, representative) in &outlines {
++
++    /// 🧱 Builds the face of outline `index`, sharing the vertices and edges of the faces built before it.
++    fn build(&mut self, body: &mut Body, index: usize, rec: &mut OpRecorder) -> Result<(), KernelError> {
++        let tolerance = Tol::DEFAULT;
++        let (loops, representative) = &self.outlines[index];
+         let mut loop_members: Vec<Vec<(EdgeId, bool)>> = Vec::with_capacity(loops.len());
+         let mut origin = None;
+         for outline in loops {
+@@ -480,24 +514,25 @@
+             origin.get_or_insert(points[0]);
+             let mut news = Vec::with_capacity(outline.len());
+             for (&old, &point) in outline.iter().zip(&points) {
+-                news.push(*vertex_ids.entry(old).or_insert_with(|| make_vertex(body, point, tolerance, rec)));
++                news.push(*self.vertex_ids.entry(old).or_insert_with(|| make_vertex(body, point, tolerance, rec)));
+             }
+             let mut members = Vec::with_capacity(outline.len());
+             for i in 0..outline.len() {
+                 let j = (i + 1) % outline.len();
+                 let key = (outline[i].min(outline[j]), outline[i].max(outline[j]));
+-                members.push(match edge_map.get(&key) {
++                members.push(match self.edge_map.get(&key) {
+                     Some(&existing) => (existing, body.edges.get(existing).is_some_and(|edge| edge.v0 == news[i])),
+                     None => {
+                         let edge = line_edge(body, points[i], points[j], news[i], news[j], tolerance, rec);
+-                        edge_map.insert(key, edge);
++                        self.edge_map.insert(key, edge);
++                        self.detail.edges.push(edge);
+                         (edge, true)
+                     }
+                 });
+             }
+             loop_members.push(members);
+         }
+-        let frame = Frame3::from_normal(origin.expect("a merged face has an outer loop"), frames[*representative].z).ok_or_else(|| KernelError::InvalidInput("merged face has no plane frame".into()))?;
++        let frame = Frame3::from_normal(origin.expect("a merged face has an outer loop"), self.frames[*representative].z).ok_or_else(|| KernelError::InvalidInput("merged face has no plane frame".into()))?;
+         let surface = body.surfaces.insert(Surface::Plane { frame });
+         let outer = make_loop(body, placeholder_face(), &loop_members[0]);
+         let inners: Vec<LoopId> = loop_members[1..].iter().map(|members| make_loop(body, placeholder_face(), members)).collect();
+@@ -508,11 +543,89 @@
+         for (loop_id, members) in std::iter::once(&outer).chain(&inners).zip(&loop_members) {
+             attach_loop_pcurves(body, *loop_id, frame, members);
+         }
+-        built.push(face);
++        self.built.push(face);
++        Ok(())
+     }
+-    Ok(Some(finish_solid(body, built, rec)))
+ }
+ 
++impl StagedOperation for MergeCoplanarJob {
++    fn progress(&self) -> StageProgress {
++        StageProgress { detail: Some(self.detail.clone()), ..self.plan.progress() }
++    }
++
++    fn close(&mut self) -> bool {
++        !(self.faces.release() || self.polygons.release() || self.frames.release() || self.owner.release() || self.group.release() || self.roots.release() || self.group_roots.release() || self.members.release() || self.outlines.release() || self.vertex_ids.release() || self.edge_map.release() || self.built.release() || self.detail.edges.release())
++    }
++
++    fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
++        let unit = self.plan.take().ok_or_else(|| KernelError::Operation("coplanar merge job already finished".into()))?;
++        self.detail.edges.clear();
++        match unit.phase {
++            COPLANAR_ADMIT => {
++                if body.solids.get(self.solid).is_none_or(|data| !data.inners.is_empty()) {
++                    return Ok(self.unchanged());
++                }
++                self.faces = body.solid_faces(self.solid);
++                self.group = (0..self.faces.len()).collect();
++                self.detail.faces_total = self.faces.len();
++                self.plan.grow(COPLANAR_FACES, self.faces.len());
++                self.plan.grow(COPLANAR_ADJACENCY, self.faces.len());
++            }
++            COPLANAR_FACES => {
++                self.detail.face = unit.index;
++                if !self.outline(body, self.faces[unit.index]) {
++                    return Ok(self.unchanged());
++                }
++            }
++            COPLANAR_ADJACENCY => {
++                self.detail.face = unit.index;
++                self.join(unit.index);
++            }
++            COPLANAR_ROOTS => {
++                let count = self.polygons.len();
++                self.roots = (0..count).map(|i| group_root(&mut self.group, i)).collect();
++                self.group_roots = (0..count).filter(|&i| self.roots[i] == i).collect();
++                if self.group_roots.is_empty() {
++                    return Ok(self.unchanged());
++                }
++                self.members = vec![Vec::new(); count];
++                for i in 0..count {
++                    self.members[self.roots[i]].push(i);
++                }
++                self.plan.grow(COPLANAR_GROUPS, self.group_roots.len());
++            }
++            COPLANAR_GROUPS => {
++                let root = self.group_roots[unit.index];
++                self.detail.face = root;
++                self.outline_group(body, root);
++                if unit.index + 1 == self.group_roots.len() {
++                    if !self.merged_any {
++                        return Ok(self.unchanged());
++                    }
++                    self.detail.faces_total = self.outlines.len();
++                    self.plan.grow(COPLANAR_BUILD, self.outlines.len());
++                }
++            }
++            COPLANAR_BUILD => {
++                self.detail.face = unit.index;
++                self.build(body, unit.index, rec)?;
++            }
++            _ => return Ok(StageStep::Done(StageOutput::Solid(finish_solid(body, std::mem::take(&mut self.built), rec)))),
++        }
++        Ok(StageStep::Working)
++    }
++}
++
++/// 🧱 Rebuilds a solid bounded only by planar, straight-edged, hole-free faces with every group of edge-adjacent coplanar faces
++/// merged into one polygon face — an OBJ or STL box imports as 12 triangles and comes back as its 6 quads, so a boolean never
++/// has to imprint a diagonal that is not part of the shape. A merged face keeps the group's holes as inner loops (the union
++/// of four overlapping blocks around an uncovered centre has one top face with one hole). A group whose boundary pinches at
++/// a vertex or has no single outer loop keeps its faces unmerged. `None` when the solid is not of that kind or nothing merges; the input solid is never touched.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub fn merge_coplanar_planar_faces(body: &mut Body, solid: SolidId, tol: f64, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
++    Ok(Some(drive_solid(&mut MergeCoplanarJob::new(solid, tol), body, rec)?).filter(|&merged| merged != solid))
++}
++
+ /// 🧱 The closed loops of a merged group's boundary: each directed boundary edge follows the one starting at its end, and the
+ /// group's one outer loop turns counter-clockwise about `normal` while every hole turns clockwise. `None` when the boundary
+ /// pinches at a vertex, has no single outer loop or a loop shorter than a triangle.
+@@ -720,9 +833,13 @@
+         let corners = self.points.len();
+         let total = 2 + 2 * corners.div_ceil(PLANAR_FACE_UNIT_CORNERS);
+         let phase = if !self.fitted { "planar-face-fit" } else if self.vertices.len() < corners { "planar-face-vertices" } else if self.members.len() < corners { "planar-face-edges" } else { "planar-face" };
+-        StageProgress { done: self.done.min(total), total, phase }
++        StageProgress { done: self.done.min(total), total, phase, detail: None }
+     }
+ 
++    fn close(&mut self) -> bool {
++        !(self.points.release() || self.vertices.release() || self.members.release())
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         self.done += 1;
+         if !self.fitted {
+@@ -1065,6 +1182,10 @@
+ impl StagedOperation for ConvexHullJob {
+     fn progress(&self) -> StageProgress {
+         self.plan.progress()
++    }
++
++    fn close(&mut self) -> bool {
++        !(self.input.release() || self.pts.release() || self.faces.release() || self.order.release() || self.vertex_ids.release() || self.groups.release() || self.edge_map.release() || self.solid_faces.release())
+     }
+ 
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🔬️merge-coplanar/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🔬️merge-coplanar/🟦️.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🔬️merge-coplanar/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🔬️merge-coplanar/🟦️.ts	2026-12-23 03:54:49
+@@ -0,0 +1,46 @@
++import { expect, test } from "bun:test";
++import ManifoldModule from "manifold-3d";
++import fixture from "../🧫️fixtures/merge-coplanar/🔣️.json";
++
++type Vec = [number, number, number];
++
++/** 🧭️ Unit normal of a triangle. */
++function normal([a, b, c]: [Vec, Vec, Vec]): Vec {
++  const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
++  const n: Vec = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
++  const length = Math.hypot(...n);
++  return [n[0] / length, n[1] / length, n[2] / length];
++}
++
++/** 🧮️ Groups of edge-adjacent coplanar triangles of a closed mesh. */
++function planarGroups(points: Vec[], triangles: number[][]) {
++  const parent = triangles.map((_, index) => index);
++  const find = (index: number): number => (parent[index] === index ? index : find(parent[index]!));
++  const owner = new Map<string, number>();
++  triangles.forEach((triangle, index) => triangle.forEach((from, corner) => owner.set(`${from}:${triangle[(corner + 1) % 3]}`, index)));
++  const normals = triangles.map((triangle) => normal(triangle.map((index) => points[index]!) as [Vec, Vec, Vec]));
++  triangles.forEach((triangle, index) =>
++    triangle.forEach((from, corner) => {
++      const other = owner.get(`${triangle[(corner + 1) % 3]}:${from}`)!;
++      if (normals[index]!.reduce((sum, value, axis) => sum + value * normals[other]![axis]!, 0) > 1 - 1e-9) parent[find(index)] = find(other);
++    }),
++  );
++  return new Set(triangles.map((_, index) => find(index))).size;
++}
++
++test("manifold-3d reproduces the volume, area and planar face count of the merge-coplanar fixture", async () => {
++  const wasm = await ManifoldModule();
++  wasm.setup();
++  for (const row of fixture.cases) {
++    const mesh = new wasm.Mesh({ numProp: 3, vertProperties: new Float32Array(row.points.flat()), triVerts: new Uint32Array(row.triangles.flat()) });
++    const solid = new wasm.Manifold(mesh);
++    try {
++      expect([row.id, Math.abs(solid.volume() - row.volume) < 1e-5]).toEqual([row.id, true]);
++      expect([row.id, Math.abs(solid.surfaceArea() - row.area) < 1e-5]).toEqual([row.id, true]);
++      expect([row.id, planarGroups(row.points as Vec[], row.triangles)]).toEqual([row.id, row.faces]);
++      expect([row.id, row.faces < row.triangles.length]).toEqual([row.id, row.merged]);
++    } finally {
++      solid.delete();
++    }
++  }
++});
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🔬️unit/🦀️.rs	2026-12-20 12:13:10
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 03:54:50
+@@ -1,7 +1,8 @@
+ use semio_framework_3d_brep_construction::primitives::*;
++use semio_framework_3d_brep_construction::staged::{drive_face, drive_solid, StageOutput, StageStep, StagedOperation};
+ use semio_framework_3d_brep_representation::arena::SolidId;
+ use semio_framework_3d_brep_representation::topology::history::OpRecorder;
+-use semio_framework_3d_brep_representation::topology::Body;
++use semio_framework_3d_brep_representation::topology::{Body, BodyTransfer, EntityRef};
+ use semio_framework_3d_brep_vector::{Pnt3, Vec3};
+ use semio_framework_3d_brep_validation::validate_body;
+ 
+@@ -261,4 +262,133 @@
+     let expected = 2.0 * std::f64::consts::PI * std::f64::consts::PI * 3.0 * 1.0 * 1.0;
+     let got = solid_volume(&body, torus, tol).unwrap();
+     assert!((got - expected).abs() / expected < 1e-2, "torus volume: got {got}, expected {expected}");
++}
++
++/// 🧱️ Volume, area and hole count of a solid of straight-edged planar faces.
++// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
++fn polygon_measure(body: &Body, solid: SolidId) -> (f64, f64, usize) {
++    let (mut volume, mut area, mut holes) = (0.0, 0.0, 0);
++    for face in body.solid_faces(solid) {
++        let mut vector = Vec3::ZERO;
++        let mut origin = None;
++        let loops = body.face_loops(face);
++        holes += loops.len() - 1;
++        for loop_id in loops {
++            let points: Vec<Pnt3> = body.loop_coedges(loop_id).into_iter().map(|coedge| body.vertices.get(body.coedge_endpoints(coedge).unwrap().0).unwrap().position).collect();
++            origin.get_or_insert(points[0]);
++            for i in 0..points.len() {
++                vector = vector + points[i].to_vec().cross(points[(i + 1) % points.len()].to_vec()) * 0.5;
++            }
++        }
++        area += vector.norm();
++        volume += origin.unwrap().to_vec().dot(vector) / 3.0;
++    }
++    (volume, area, holes)
++}
++
++/// 🪜️ The rungs of a job's close ladder.
++// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
++fn close_rungs(job: &mut impl StagedOperation) -> usize {
++    let mut rungs = 0;
++    while !job.close() {
++        rungs += 1;
++        assert!(rungs < 64, "close ladder does not end");
++    }
++    assert!(job.close());
++    rungs
++}
++
++#[semio_framework_async_macros::async_test]
++async fn stepped_coplanar_merge_matches_the_fixture_and_the_one_shot_function() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/merge-coplanar/🔣️.json")).unwrap();
++    let tolerance = fixture["tolerance"].as_f64().unwrap();
++    let merge_tolerance = fixture["mergeTolerance"].as_f64().unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let id = case["id"].as_str().unwrap();
++        let points: Vec<Pnt3> = case["points"].as_array().unwrap().iter().map(|p| Pnt3::new(p[0].as_f64().unwrap(), p[1].as_f64().unwrap(), p[2].as_f64().unwrap())).collect();
++        let triangles: Vec<[Pnt3; 3]> = case["triangles"].as_array().unwrap().iter().map(|t| std::array::from_fn(|i| points[t[i].as_u64().unwrap() as usize])).collect();
++        let soup = || {
++            let mut body = Body::new();
++            let solid = solid_from_triangle_soup(&mut body, &triangles, &mut OpRecorder::new()).unwrap();
++            (body, solid)
++        };
++
++        let (mut body, solid) = soup();
++        let mut rec = OpRecorder::new();
++        let mut job = MergeCoplanarJob::new(solid, merge_tolerance);
++        let (mut done, mut total, mut minted) = (0, job.progress().total, 0);
++        let merged = loop {
++            let step = job.advance(&mut body, &mut rec).unwrap();
++            let progress = job.progress();
++            assert_eq!(progress.done, done + 1, "{id}: one unit per step");
++            assert!(progress.total >= total || matches!(step, StageStep::Done(_)), "{id}: total only grows while working");
++            (done, total) = (progress.done, progress.total);
++            let detail = progress.detail.expect("merge detail");
++            assert!(detail.edges.iter().all(|&edge| body.edges.get(edge).is_some()), "{id}: minted edges are readable");
++            minted += detail.edges.len();
++            if let StageStep::Done(StageOutput::Solid(merged)) = step {
++                break merged;
++            }
++        };
++        assert_eq!(done, total, "{id}");
++        assert_eq!(merged != solid, case["merged"].as_bool().unwrap(), "{id}");
++        assert_eq!(minted > 0, merged != solid, "{id}");
++        assert_eq!(body.solid_faces(merged).len() as u64, case["faces"].as_u64().unwrap(), "{id}");
++        let (volume, area, holes) = polygon_measure(&body, merged);
++        assert!((volume - case["volume"].as_f64().unwrap()).abs() < tolerance, "{id}: volume {volume}");
++        assert!((area - case["area"].as_f64().unwrap()).abs() < tolerance, "{id}: area {area}");
++        assert_eq!(holes as u64, case["holes"].as_u64().unwrap(), "{id}");
++        let issues = validate_body(&body);
++        assert!(issues.is_empty(), "{id}: {issues:?}");
++        assert!(close_rungs(&mut job) > 0, "{id}");
++
++        let (mut direct, direct_solid) = soup();
++        let answer = merge_coplanar_planar_faces(&mut direct, direct_solid, merge_tolerance, &mut OpRecorder::new()).unwrap();
++        assert_eq!(answer.unwrap_or(direct_solid), merged, "{id}: same ids as the stepped job");
++        assert_eq!(direct.entity_counts(), body.entity_counts(), "{id}");
++
++        let (mut cancelled, cancelled_solid) = soup();
++        let mut job = MergeCoplanarJob::new(cancelled_solid, merge_tolerance);
++        for _ in 0..done / 2 {
++            job.advance(&mut cancelled, &mut OpRecorder::new()).unwrap();
++        }
++        close_rungs(&mut job);
++        assert_eq!(cancelled.solid_faces(cancelled_solid).len(), triangles.len(), "{id}: the input solid is never touched");
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn primitive_jobs_and_body_transfers_close_one_buffer_at_a_time() {
++    let corners = [Pnt3::new(0.0, 0.0, 0.0), Pnt3::new(1.0, 0.0, 0.0), Pnt3::new(0.0, 1.0, 0.0), Pnt3::new(0.0, 0.0, 1.0)];
++    let mut body = Body::new();
++    let mut rec = OpRecorder::new();
++    let mut hull = ConvexHullJob::new(&corners).unwrap();
++    let solid = drive_solid(&mut hull, &mut body, &mut rec).unwrap();
++    assert!(close_rungs(&mut hull) > 1);
++    let mut face = PlanarFaceFitJob::new(corners[..3].to_vec());
++    drive_face(&mut face, &mut body, &mut rec).unwrap();
++    assert!(close_rungs(&mut face) > 1);
++
++    let units = {
++        let mut transfer = BodyTransfer::extract(vec![EntityRef::Solid(solid)]);
++        let mut target = Body::new();
++        let mut units = 1;
++        while !transfer.step(&body, &mut target).unwrap() {
++            units += 1;
++        }
++        units
++    };
++    for stop in [1, units / 2, units] {
++        let mut transfer = BodyTransfer::extract(vec![EntityRef::Solid(solid)]);
++        let mut target = Body::new();
++        for _ in 0..stop {
++            transfer.step(&body, &mut target).unwrap();
++        }
++        let mut rungs = 0;
++        while !transfer.close() {
++            rungs += 1;
++            assert!(rungs < 64, "close ladder does not end");
++        }
++        assert!(rungs > 0 && transfer.close(), "stop {stop}");
++    }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🧫️fixtures/merge-coplanar/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🧫️fixtures/merge-coplanar/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🧫️fixtures/merge-coplanar/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🧪️tests/🧫️fixtures/merge-coplanar/🔣️.json	2026-12-23 03:54:49
+@@ -0,0 +1 @@
++{"tolerance":1e-09,"mergeTolerance":1e-09,"cases":[{"id":"box","points":[[0,0,0],[2,0,0],[0,3,0],[2,3,0],[0,0,4],[2,0,4],[0,3,4],[2,3,4]],"triangles":[[0,2,3],[0,3,1],[4,5,7],[4,7,6],[0,1,5],[0,5,4],[2,6,7],[2,7,3],[0,4,6],[0,6,2],[1,3,7],[1,7,5]],"merged":true,"faces":6,"holes":0,"volume":24,"area":52},{"id":"l-prism","points":[[0,0,0],[2,0,0],[2,1,0],[1,1,0],[1,2,0],[0,2,0],[0,0,1],[2,0,1],[2,1,1],[1,1,1],[1,2,1],[0,2,1]],"triangles":[[6,7,8],[0,2,1],[6,8,9],[0,3,2],[6,9,10],[0,4,3],[6,10,11],[0,5,4],[0,1,7],[0,7,6],[1,2,8],[1,8,7],[2,3,9],[2,9,8],[3,4,10],[3,10,9],[4,5,11],[4,11,10],[5,0,6],[5,6,11]],"merged":true,"faces":8,"holes":0,"volume":3,"area":14},{"id":"square-frame","points":[[0,0,0],[3,0,0],[3,3,0],[0,3,0],[1,1,0],[1,2,0],[2,2,0],[2,1,0],[0,0,1],[3,0,1],[3,3,1],[0,3,1],[1,1,1],[1,2,1],[2,2,1],[2,1,1]],"triangles":[[8,9,15],[0,7,1],[8,15,12],[0,4,7],[9,10,14],[1,6,2],[9,14,15],[1,7,6],[10,11,13],[2,5,3],[10,13,14],[2,6,5],[11,8,12],[3,4,0],[11,12,13],[3,5,4],[0,1,9],[0,9,8],[1,2,10],[1,10,9],[2,3,11],[2,11,10],[3,0,8],[3,8,11],[4,5,13],[4,13,12],[5,6,14],[5,14,13],[6,7,15],[6,15,14],[7,4,12],[7,12,15]],"merged":true,"faces":10,"holes":2,"volume":8,"area":32},{"id":"tetrahedron","points":[[0,0,0],[1,0,0],[0,1,0],[0,0,1]],"triangles":[[0,2,1],[0,1,3],[0,3,2],[1,2,3]],"merged":false,"faces":4,"holes":0,"volume":0.16666666666666666,"area":2.3660254037844384}]}
+\ No newline at end of file
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧵️sew/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧵️sew/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧵️sew/🦀️.rs	2026-12-20 16:15:10
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧵️sew/🦀️.rs	2026-12-23 03:53:21
+@@ -203,6 +203,10 @@
+         self.plan.progress()
+     }
+ 
++    fn close(&mut self) -> bool {
++        true
++    }
++
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         self.plan.take().ok_or_else(|| KernelError::Operation("defeature job already finished".into()))?;
+         let solid = make_analytic_solid(body, self.stock, rec)?;

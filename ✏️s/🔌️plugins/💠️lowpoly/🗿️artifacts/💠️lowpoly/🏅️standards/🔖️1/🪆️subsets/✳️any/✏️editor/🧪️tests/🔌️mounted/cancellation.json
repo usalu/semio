@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "action": "extrude",
+  "command": "extrude",
   "arguments": {
     "extrudeDistance": 0.5
   },

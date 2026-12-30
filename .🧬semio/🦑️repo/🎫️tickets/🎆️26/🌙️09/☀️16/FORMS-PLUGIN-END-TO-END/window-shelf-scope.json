@@ -1,0 +1,111 @@
+{
+  "cases": [
+    {
+      "name": "distinct people and hubs",
+      "entries": [
+        {
+          "principal": [
+            "hub",
+            "https://h1",
+            "a"
+          ],
+          "document": "d",
+          "value": "Ada"
+        },
+        {
+          "principal": [
+            "hub",
+            "https://h1",
+            "b"
+          ],
+          "document": "d",
+          "value": "Bea"
+        },
+        {
+          "principal": [
+            "hub",
+            "https://h2",
+            "a"
+          ],
+          "document": "d",
+          "value": "Other"
+        }
+      ],
+      "queries": [
+        {
+          "principal": [
+            "hub",
+            "https://h1",
+            "a"
+          ],
+          "document": "d"
+        },
+        {
+          "principal": [
+            "hub",
+            "https://h1",
+            "b"
+          ],
+          "document": "d"
+        },
+        {
+          "principal": [
+            "hub",
+            "https://h2",
+            "a"
+          ],
+          "document": "d"
+        },
+        {
+          "principal": [
+            "hub",
+            "https://h2",
+            "b"
+          ],
+          "document": "d"
+        }
+      ],
+      "expected": [
+        "Ada",
+        "Bea",
+        "Other",
+        null
+      ]
+    },
+    {
+      "name": "local profile and unresolved",
+      "entries": [
+        {
+          "principal": [
+            "local-profile"
+          ],
+          "document": "d",
+          "value": "Momo"
+        }
+      ],
+      "queries": [
+        {
+          "principal": [
+            "local-profile"
+          ],
+          "document": "d"
+        },
+        {
+          "principal": null,
+          "document": "d"
+        },
+        {
+          "principal": [
+            "local-profile"
+          ],
+          "document": "other"
+        }
+      ],
+      "expected": [
+        "Momo",
+        null,
+        null
+      ]
+    }
+  ]
+}

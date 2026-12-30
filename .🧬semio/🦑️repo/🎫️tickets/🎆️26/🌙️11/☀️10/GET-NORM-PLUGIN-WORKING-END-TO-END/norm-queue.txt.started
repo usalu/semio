@@ -1,0 +1,9 @@
+# started runs
+din18599 test-small
+en1990 test-small
+en1993 test-small
+en1994 test-small --exclude semio-s-artifact-norm-en1994-editor-laws
+en1995 test-small
+en1997 test-small
+vdi3805 test-small
+shared web-core norm-energy

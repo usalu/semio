@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "verification": "present",
+      "expected": "verified",
+      "provision": false
+    },
+    {
+      "verification": "missing",
+      "expected": "provision",
+      "provision": true
+    },
+    {
+      "verification": "unusable",
+      "expected": "unverified",
+      "provision": false
+    },
+    {
+      "verification": "deadline",
+      "expected": "unverified",
+      "provision": false
+    },
+    {
+      "verification": "cancelled",
+      "expected": "cancelled",
+      "provision": false
+    }
+  ],
+  "syntheticRouteBudgetMs": 40,
+  "observeMs": 400
+}

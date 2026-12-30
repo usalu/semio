@@ -1,0 +1,9 @@
+# Thumbnail cold mutation
+
+The media-2 package now contains schema-first bind and unbind leaves. Bind checks the current asset source digest, canonical recipe, bounded metadata, existing binding identity and the durable thumbnail content digest and leaves. It inserts a thumbnail row or reports a no-op/conflict. Unbind removes only the identical current binding. Their inverses emit the opposing guarded mutation; neither reclaims content. Failure bindings contain a failure code and no blob. Source restoration must precede binding restoration during undo.
+
+The language-neutral cases and Rust tests cover source replacement, conflicting bindings, missing or tampered content, failure bindings, inverse and redo. An independent PNG encoder/decoder test exercises incremental admission and durable staging. The ticket script uses Ajv to validate valid and invalid payloads for both schemas; it passed. Rust tests were not run because a full Cargo build would compete for constrained disk and capacity; rustfmt is unavailable in the installed toolchain.
+
+The media-2 leaves are not registered in the aggregate mutation enum or production import. Retained diff application and durable content reference accounting must be completed before activation. In particular, delete-asset and remove-content need to account for thumbnail references. The inverse intentionally retains content.
+
+The admission return value is not an authenticated durable receipt. A caller that can append content and invoke the mutation can supply hash-consistent invalid encoded bytes; integrity and metadata checks alone do not prove successful image admission. A bounded authenticated admission protocol or an explicit bounded validation policy is required before exposing this path as a trusted producer pipeline. No synchronous decoding is performed by the cold guard.

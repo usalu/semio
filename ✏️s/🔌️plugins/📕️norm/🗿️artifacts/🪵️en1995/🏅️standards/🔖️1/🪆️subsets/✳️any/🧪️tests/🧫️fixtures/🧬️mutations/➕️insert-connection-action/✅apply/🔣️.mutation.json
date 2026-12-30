@@ -5,6 +5,7 @@
     "action": {
       "id": "w",
       "kind": "permanent",
+      "category": "notImposed",
       "loadDuration": "permanent",
       "fKN": 8000.0
     }

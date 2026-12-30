@@ -1,7 +1,5 @@
 # 🧬️ Din18599 diff schema — keyed sparse diff: scalar setters, id/index/key keyed row diffs and per-field section patches.
 
-type FacadeDaylightEvidence { roomDepthM: Float! roomWidthM: Float! openingWidthM: Float! lintelHeightM: Float! workPlaneHeightM: Float! allowExtendedDepth: Boolean! reference: String! }
-type LightingRoomIndexEvidence { roomLengthM: Float! roomWidthM: Float! luminaireHeightM: Float! workPlaneHeightM: Float! reference: String! }
 type Din18599ZonesPatchFacadeDaylightValue { value: FacadeDaylightEvidence }
 type Din18599ZonesPatchLightingRoomIndexValue { value: LightingRoomIndexEvidence }
 type Din18599ZonesPatch {
@@ -115,10 +113,10 @@ type Din18599HeatingPatch {
 }
 
 type Din18599DhwPatch {
+  dwellingCount: Int
   specificDemandKwhPersonA: Float
   storageLossKwhA: Float
   distributionLossKwhA: Float
-  dwellingCount: Int
   energyCarrier: String
 }
 
@@ -144,9 +142,6 @@ type Din18599RenewablesPatchPvMonthlyValue {
   value: PvMonthlyEvidence
 }
 
-type WindPowerClass { upperMps: Float netPowerKw: Float! }
-type HeatLedCogenerationEvidence { heatLed: Boolean! annualDeliveredHeatKwh: Float! networkEfficiency: Float! cogenerationHeatShare: Float! electricityToHeatRatio: Float! cogenerationTotalEfficiency: Float! peakHeatEfficiency: Float! reference: String! }
-type WindProductionEvidence { nearBuilding: Boolean! hubHeightM: Float! heightExponent: Float! ratedPowerKw: Float! windSpeedAt10mMps: [Float!]! windSource: String! powerSource: String! powerClasses: [WindPowerClass!]! }
 type Din18599RenewablesPatchWindProductionValue {
   value: WindProductionEvidence
 }
@@ -156,8 +151,8 @@ type Din18599RenewablesPatchHeatLedCogenerationValue {
 
 type Din18599RenewablesPatch {
   pvMonthly: Din18599RenewablesPatchPvMonthlyValue
-  windProduction: Din18599RenewablesPatchWindProductionValue
   heatLedCogeneration: Din18599RenewablesPatchHeatLedCogenerationValue
+  windProduction: Din18599RenewablesPatchWindProductionValue
   pvAreaM2: Float
   pvEfficiency: Float
   solarThermalKwhA: Float
@@ -168,23 +163,14 @@ type Din18599ClimatePatch {
   gHWM2: [Float!]
 }
 
-type ThermalBridgeEvidence {
-  id: String! @state(class: ARTIFACT)
-  source: String! @state(class: ARTIFACT)
-  lengthM: Float! @state(class: ARTIFACT)
-  actualPsiWMk: Float! @state(class: ARTIFACT)
-  referencePsiWMk: Float @state(class: ARTIFACT)
-}
-type AirTreatmentEvidence { period: String! process: String! indicatorKwhPerM3H: Float! airflowM3H: Float! indicatorReference: String! airflowReference: String! scope: String! }
 type AirTreatmentEvidencePatch { value: AirTreatmentEvidence @state(class: ARTIFACT) }
-type ThermalBridgeCorrectionEvidence {
-  category: String! @state(class: ARTIFACT)
-  coverageConfirmed: Boolean! @state(class: ARTIFACT)
-  bridges: [ThermalBridgeEvidence!]! @state(class: ARTIFACT)
-}
-
 type ThermalBridgeCorrectionPatch {
   value: ThermalBridgeCorrectionEvidence @state(class: ARTIFACT)
+}
+
+type StatedZerosRows {
+  stated: [StatedZero!]!
+  withdrawn: [String!]!
 }
 
 type Din18599Diff {
@@ -199,6 +185,7 @@ type Din18599Diff {
   thermalBridgeCorrection: ThermalBridgeCorrectionPatch @state(class: ARTIFACT)
   airTreatmentEvidence: AirTreatmentEvidencePatch @state(class: ARTIFACT)
   automationClass: AutomationClass @state(class: ARTIFACT)
+  constructionState: ConstructionState @state(class: ARTIFACT)
   zones: Din18599ZonesRows @state(class: ARTIFACT)
   elements: Din18599ElementsRows @state(class: ARTIFACT)
   heating: Din18599HeatingPatch @state(class: ARTIFACT)
@@ -208,4 +195,5 @@ type Din18599Diff {
   lighting: Din18599LightingPatch @state(class: ARTIFACT)
   renewables: Din18599RenewablesPatch @state(class: ARTIFACT)
   climate: Din18599ClimatePatch @state(class: ARTIFACT)
+  statedZeros: StatedZerosRows @state(class: ARTIFACT)
 }

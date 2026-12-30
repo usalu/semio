@@ -1,0 +1,12 @@
+{
+  "resultTypes": [
+    "f64",
+    "f64",
+    "RationalBezier3"
+  ],
+  "roles": [
+    "start",
+    "end",
+    "segment"
+  ]
+}

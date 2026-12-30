@@ -25,15 +25,15 @@ pub fn check_pier_base(report: &mut CheckReport, annex: AnnexChoice, document: &
             CheckResult::assess(id("pier"), "DIN EN 1998-5", clause(), subject("pierId", lc(&base.id, &base.id)), lc("Existing pier of the bridge", "Vorhandener Pfeiler der Brücke"))
                 .status(CheckStatus::Fail)
                 .annex(annex)
-                .explanation(lc(&format!("pierBases[{}].pierId names no pier of bridge {}", base.id, bridge_row.id), &format!("pierBases[{}].pierId nennt keinen Pfeiler der Brücke {}", base.id, bridge_row.id)))
+                .explanation(lc(&format!("The pier base {} names no pier of the bridge {}.", base.id, bridge_row.id), &format!("Der Pfeilerfuß {} nennt keinen Pfeiler der Brücke {}.", base.id, bridge_row.id)))
                 .remedy(Remedy::one_of(subject("pierId", lc("Pier", "Pfeiler")), options, lc("Point the pier base at a pier of its bridge.", "Pfeilerfuß auf einen Pfeiler seiner Brücke setzen.")))
                 .build(),
         );
         return;
     };
     let a_g_s_over_g = ground.gamma_i * ground.a_g * ground.s / GRAVITY;
-    let ratio = soil_structure::table_4_1_vs_ratio(a_g_s_over_g, annex);
-    let damping = soil_structure::table_4_1_damping(a_g_s_over_g, annex);
+    let ((ratio, damping), table_ndps) = compliance::record_ndp_reads(|| (soil_structure::table_4_1_vs_ratio(a_g_s_over_g, annex), soil_structure::table_4_1_damping(a_g_s_over_g, annex)));
+    let ndps = [ground.ndps.as_slice(), &table_ndps].concat();
     let g_max = soil_structure::shear_modulus_max_pa(base.soil_unit_weight_n_m3, base.soil_vs_m_s);
     let g = soil_structure::degraded_shear_modulus_pa(g_max, ratio);
     let Some(springs) = Springs::circular(g, base.radius_m, base.poisson_ratio).filter(|_| ratio.is_finite()) else {
@@ -42,7 +42,7 @@ pub fn check_pier_base(report: &mut CheckReport, annex: AnnexChoice, document: &
             .annex(annex)
             .explanation(lc(
                 &format!("R = {:.3} m, v_s = {:.1} m/s, γ = {:.0} N/m³ and ν = {:.3} give no foundation springs: R, v_s and γ must be positive and 0 ≤ ν < 0.5", base.radius_m, base.soil_vs_m_s, base.soil_unit_weight_n_m3, base.poisson_ratio),
-                &format!("R = {:.3} m, v_s = {:.1} m/s, γ = {:.0} N/m³ und ν = {:.3} ergeben keine Fundamentfedern: R, v_s und γ müssen positiv sein und 0 ≤ ν < 0,5", base.radius_m, base.soil_vs_m_s, base.soil_unit_weight_n_m3, base.poisson_ratio),
+                &format!("R = {} m, v_s = {} m/s, γ = {:.0} N/m³ und ν = {} ergeben keine Fundamentfedern: R, v_s und γ müssen positiv sein und 0 ≤ ν < 0,5", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", base.radius_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", base.soil_vs_m_s)), base.soil_unit_weight_n_m3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", base.poisson_ratio))),
             ));
         if !(base.radius_m > 0.0) {
             check = check.remedy(Remedy::at_least(subject("radiusM", lc("Footing radius R", "Fundamentradius R")), q_len(base.radius_m), q_len(f64::EPSILON), lc("Enter the positive radius of the equivalent circular footing.", "Positiven Radius des flächengleichen Kreisfundaments eingeben.")));
@@ -56,7 +56,7 @@ pub fn check_pier_base(report: &mut CheckReport, annex: AnnexChoice, document: &
         if !(0.0..0.5).contains(&base.poisson_ratio) {
             check = check.remedy(Remedy::at_most(subject("poissonRatio", lc("Poisson ratio ν", "Querdehnzahl ν")), Quantity::new(QuantityKind::Dimensionless, base.poisson_ratio), Quantity::new(QuantityKind::Dimensionless, 0.499), lc("Enter a Poisson ratio of the soil below 0.5.", "Querdehnzahl des Bodens unter 0,5 eingeben.")));
         }
-        report.push(check.ndp_reads().build());
+        report.push(check.ndps(&ndps).build());
         return;
     };
     report.push(
@@ -65,9 +65,9 @@ pub fn check_pier_base(report: &mut CheckReport, annex: AnnexChoice, document: &
             .annex(annex)
             .explanation(lc(
                 &format!("G_max = (γ/g) v_s² = {g_max:.4e} Pa, v_s/v_s,max = {ratio:.3} at a_g S/g = {a_g_s_over_g:.3} (Table 4.1, damping {:.1} %), G = {g:.4e} Pa; K_x = 8GR/(2−ν) = {:.4e} N/m, K_z = {:.4e} N/m, K_rx = 8GR³/(3(1−ν)) = {:.4e} N·m/rad, K_t = {:.4e} N·m/rad", 100.0 * damping, springs.horizontal_n_per_m, springs.vertical_n_per_m, springs.rocking_nm_per_rad, springs.torsion_nm_per_rad),
-                &format!("G_max = (γ/g) v_s² = {g_max:.4e} Pa, v_s/v_s,max = {ratio:.3} bei a_g S/g = {a_g_s_over_g:.3} (Tabelle 4.1, Dämpfung {:.1} %), G = {g:.4e} Pa; K_x = 8GR/(2−ν) = {:.4e} N/m, K_z = {:.4e} N/m, K_rx = 8GR³/(3(1−ν)) = {:.4e} N·m/rad, K_t = {:.4e} N·m/rad", 100.0 * damping, springs.horizontal_n_per_m, springs.vertical_n_per_m, springs.rocking_nm_per_rad, springs.torsion_nm_per_rad),
+                &format!("G_max = (γ/g) v_s² = {} Pa, v_s/v_s,max = {} bei a_g S/g = {} (Tabelle 4.1, Dämpfung {} %), G = {} Pa; K_x = 8GR/(2−ν) = {} N/m, K_z = {} N/m, K_rx = 8GR³/(3(1−ν)) = {} N·m/rad, K_t = {} N·m/rad", semio_s_plugin_norm_compliance::german_number(format_args!("{g_max:.4e}")), semio_s_plugin_norm_compliance::german_number(format_args!("{ratio:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{a_g_s_over_g:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", 100.0 * damping)), semio_s_plugin_norm_compliance::german_number(format_args!("{g:.4e}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4e}", springs.horizontal_n_per_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4e}", springs.vertical_n_per_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4e}", springs.rocking_nm_per_rad)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4e}", springs.torsion_nm_per_rad))),
             ))
-            .ndp_reads()
+            .ndps(&ndps)
             .build(),
     );
     let section = schema::part_3::AnnexA::from_registry(annex);
@@ -88,26 +88,28 @@ pub fn check_pier_base(report: &mut CheckReport, annex: AnnexChoice, document: &
         CheckResult::assess(id("period"), "DIN EN 1998-5", clause(), subject("pierId", lc(&base.id, &base.id)), lc("Period lengthening of the pier on its foundation springs", "Periodenverlängerung des Pfeilers auf den Fundamentfedern"))
             .informative(q_time(t_ssi))
             .annex(annex)
+            .ndps(&ndps)
             .explanation(lc(
                 &format!("k_p = 3EI_eff/H³ = {k_pier:.4e} N/m ({}), T_ssi/T_fixed = √(1 + k_p/K_x + k_p H²/K_rx) = {lengthening:.3}: T_fixed = {t_fixed_s:.3} s becomes T_ssi = {t_ssi:.3} s", name.0),
-                &format!("k_p = 3EI_eff/H³ = {k_pier:.4e} N/m ({}), T_ssi/T_fest = √(1 + k_p/K_x + k_p H²/K_rx) = {lengthening:.3}: T_fest = {t_fixed_s:.3} s wird zu T_ssi = {t_ssi:.3} s", name.1),
+                &format!("k_p = 3EI_eff/H³ = {} N/m ({}), T_ssi/T_fest = √(1 + k_p/K_x + k_p H²/K_rx) = {}: T_fest = {} s wird zu T_ssi = {} s", semio_s_plugin_norm_compliance::german_number(format_args!("{k_pier:.4e}")), name.1, semio_s_plugin_norm_compliance::german_number(format_args!("{lengthening:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{t_fixed_s:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{t_ssi:.3}"))),
             ))
             .build(),
     );
     let d_fixed = schema::part_2::bearing_displacement_m(ground.elastic(t_fixed_s), t_fixed_s);
-    let d_ssi = schema::part_2::bearing_displacement_m(ground.elastic(t_ssi), t_ssi);
+    let offset = bridge_row.bearing_offset_displacement_m.abs();
+    let d_ssi = schema::part_2::bearing_displacement_m(ground.elastic(t_ssi), t_ssi) + offset;
     let path_bridge = id_sel("bridges", &bridge_row.id);
     let mut displacement = CheckResult::assess(id("displacement"), "DIN EN 1998-2", ClauseId::new("EN 1998-2", "2", "7.5"), subject("pierId", lc(&base.id, &base.id)), lc("Bearing displacement with the foundation flexibility", "Lagerverschiebung mit der Fundamentnachgiebigkeit"))
         .utilization(q_len(d_ssi), floor_limit(q_len(bridge_row.bearing_d_rd_m)))
         .annex(annex)
         .explanation(lc(
-            &format!("d = γ_I S_e(T)(T/2π)² = {d_ssi:.4} m at T_ssi = {t_ssi:.3} s against {d_fixed:.4} m at T_fixed = {t_fixed_s:.3} s; capacity d_Rd = {:.4} m", bridge_row.bearing_d_rd_m),
-            &format!("d = γ_I S_e(T)(T/2π)² = {d_ssi:.4} m bei T_ssi = {t_ssi:.3} s gegen {d_fixed:.4} m bei T_fest = {t_fixed_s:.3} s; Kapazität d_Rd = {:.4} m", bridge_row.bearing_d_rd_m),
+            &format!("d = γ_I S_e(T)(T/2π)² + offset {offset:.4} m = {d_ssi:.4} m at T_ssi = {t_ssi:.3} s against {d_fixed:.4} m at T_fixed = {t_fixed_s:.3} s; capacity d_Rd = {:.4} m", bridge_row.bearing_d_rd_m),
+            &format!("d = γ_I S_e(T)(T/2π)² + Vorverschiebung {} m = {} m bei T_ssi = {} s gegen {} m bei T_fest = {} s; Kapazität d_Rd = {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{offset:.4}")), semio_s_plugin_norm_compliance::german_number(format_args!("{d_ssi:.4}")), semio_s_plugin_norm_compliance::german_number(format_args!("{t_ssi:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{d_fixed:.4}")), semio_s_plugin_norm_compliance::german_number(format_args!("{t_fixed_s:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", bridge_row.bearing_d_rd_m))),
         ));
     if d_ssi > bridge_row.bearing_d_rd_m {
         displacement = displacement.remedy(Remedy::at_least(SubjectRef::new(&bridge_row.id, format!("{path_bridge}.bearingDRdM"), lc("Bearing displacement capacity d_Rd", "Lagerverschiebungskapazität d_Rd")), q_len(bridge_row.bearing_d_rd_m), q_len(d_ssi), lc("Increase the bearing displacement capacity to the displacement with the foundation flexibility.", "Verschiebungskapazität der Lager auf die Verschiebung mit der Fundamentnachgiebigkeit erhöhen.")));
     }
-    report.push(displacement.build());
+    report.push(displacement.ndps(&ndps).build());
 }
 
 #[cfg(test)]

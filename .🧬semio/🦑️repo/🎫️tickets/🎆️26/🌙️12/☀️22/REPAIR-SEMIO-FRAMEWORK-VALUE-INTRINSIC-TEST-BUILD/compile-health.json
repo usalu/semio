@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-value-intrinsic",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919356616,
+ "digest": "d8ae8ad45dd45e8d",
+ "firstError": {
+  "code": "E0597",
+  "target": "lib:semio_framework_value_intrinsic",
+  "message": "`callback` does not live long enough",
+  "file": "🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust/../../../🔁️codec/🧪️tests/🛬️controlled/🦀️.rs",
+  "line": 62
+ }
+}

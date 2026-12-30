@@ -8,6 +8,16 @@ fn uri_header_scan_matches_the_neutral_corpus() {
         let wire = format!("{}{}{}", row["header"].as_str().unwrap(),
             row["repeat"].as_str().unwrap_or("").repeat(row["count"].as_u64().unwrap_or(0) as usize),
             row["tail"].as_str().unwrap());
+        if let Some(hex) = row["decodedHex"].as_str() {
+            let bytes: Vec<_> = (0..hex.len()).step_by(2)
+                .map(|at| u8::from_str_radix(&hex[at..at + 2], 16).unwrap()).collect();
+            assert!(is_valid_data_uri(&wire));
+            let limit = bytes.len();
+            assert_eq!(decode_data_uri_at_most(&wire, limit), Ok(Some(bytes)));
+            if let Some(short) = limit.checked_sub(1) {
+                assert_eq!(decode_data_uri_at_most(&wire, short), Err(DataUriLimitError::ExceedsLimit));
+            }
+        }
         for budget in [1, 2, 7, 17, 4096] {
             let state = DataUriHeader::start(&wire);
             if row["error"] == "wrongScheme" {

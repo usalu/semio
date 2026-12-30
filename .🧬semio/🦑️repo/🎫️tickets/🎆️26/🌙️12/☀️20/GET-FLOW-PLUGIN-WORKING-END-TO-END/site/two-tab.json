@@ -1,0 +1,8 @@
+{
+  "schema": "semio.ticket.flow-two-tab-diagnostic/v1",
+  "languages": ["en", "de"],
+  "surfaces": { "editor": "flow.play.main", "viewer": "flow.view.main" },
+  "states": { "saved": "saved", "follower": "browser-follower" },
+  "takeover": { "en": "Edit here (take over from the other tab)", "de": "Hier bearbeiten (vom anderen Tab übernehmen)" },
+  "timeouts": { "openMs": 90000, "followMs": 30000, "negativeMs": 1000 }
+}

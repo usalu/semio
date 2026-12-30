@@ -1,0 +1,1036 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🕳️punching/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🕳️punching/🦀️.rs
+index 0e0a591..908bafe 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🕳️punching/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🕳️punching/🦀️.rs
+@@ -57,7 +57,7 @@ fn column_centre(m: &RcMember, cw: f64, cd: f64) -> (f64, f64) {
+     match m.punching.as_ref().map_or(semio_s_artifact_norm_en1992_model::ColumnPosition::Interior, |p| p.column_position) {
+         semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => (l - cw / 2.0, 0.0),
+         semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => (l - cw / 2.0, w / 2.0 - cd / 2.0),
+-        _ => (l / 2.0, 0.0),
++        semio_s_artifact_norm_en1992_model::ColumnPosition::Interior | semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd => (l / 2.0, 0.0),
+     }
+ }
+ 
+@@ -112,7 +112,8 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
+         let column_position = match p.column_position {
+             semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => checks::punching_and_struts::Position::Edge,
+             semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => checks::punching_and_struts::Position::Corner,
+-            _ => checks::punching_and_struts::Position::Interior,
++            semio_s_artifact_norm_en1992_model::ColumnPosition::Interior => checks::punching_and_struts::Position::Interior,
++            semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd => checks::punching_and_struts::Position::WallEnd,
+         };
+         let rects: Vec<checks::punching_and_struts::OpeningRect> = m.openings.iter().map(|o| checks::punching_and_struts::OpeningRect { x: o.x, y: o.y, width: o.width, depth: o.depth }).collect();
+         let wedges = checks::punching_and_struts::effective_wedges(p.column_width, p.column_depth, d, &rects).unwrap_or_default();
+@@ -123,12 +124,12 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
+         if let Some(uout) = input.report.checks.iter().find(|c| c.id == format!("en1992.6.4.uout.{}", m.id)).zip(reach) {
+             perimeters.push(("u-out", uout.0.utilization * uout.1, "outer control perimeter u_out", "Äußerer Rundschnitt u_out"));
+         }
+-        for (key, k, en, de) in perimeters {
++        for (key, k, en, de) in perimeters.into_iter().filter(|_| p.column_position != semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd) {
+             let mut ring = rounded_ring(cx, cy, hw, hd, k);
+             ring = match p.column_position {
+                 semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => clip(&ring, |q| edge_x - q.0),
+                 semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => clip(&clip(&ring, |q| edge_x - q.0), |q| edge_y - q.1),
+-                _ => ring,
++                semio_s_artifact_norm_en1992_model::ColumnPosition::Interior | semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd => ring,
+             };
+             let cut = key != "u0" && !wedges.is_empty();
+             if cut {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️foundation/📍️layout/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️foundation/📍️layout/🦀️.rs
+index 9a54c09..f1a0328 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️foundation/📍️layout/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️foundation/📍️layout/🦀️.rs
+@@ -48,7 +48,7 @@ pub fn class_of(kind: MemberKind) -> Class {
+     match kind {
+         MemberKind::Column | MemberKind::Wall => Class::Upright,
+         MemberKind::Slab | MemberKind::FlatSlab | MemberKind::RibbedSlab => Class::Slab,
+-        _ => Class::Beam,
++        MemberKind::Beam | MemberKind::TensionMember | MemberKind::Bridge | MemberKind::LiquidRetaining => Class::Beam,
+     }
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index 17d6d45..4960d6a 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -794,8 +794,8 @@ def centroidal_w1(position, c1, c2, offset, axis=0, steps=20000):
+ 
+ 
+ def column_position(spec):
+-    """🧭 The perimeter position of a punching spec (a wall end is treated as an interior column, like the production check)."""
+-    return spec["columnPosition"] if spec["columnPosition"] in ("Edge", "Corner") else "Interior"
++    """🧭 The perimeter position of a punching spec; for a wall end no source gives one, so the full perimeter stands in as an upper bound that can only prove a failure."""
++    return {"Interior": "Interior", "Edge": "Edge", "Corner": "Corner", "WallEnd": "Interior"}[spec["columnPosition"]]
+ 
+ 
+ def stud_face_distance(angle, c1, c2):
+@@ -831,6 +831,9 @@ def stud_layout_row(member, d):
+             a, b = here[j], here[(j + 1) % len(here)]
+             s_t = max(s_t, at(a, k).distance(at(b, k)) / ((1.5 if a["spacingFirst"] + k * a["spacingRadial"] <= 2.0 * d else 2.0) * d))
+     low = 0.3 * d / max(s0, 1e-9) if s0 < 0.3 * d else 0.0
++    if punching["columnPosition"] == "WallEnd":
++        certain = max(s0 / (0.5 * d), low, s_r / (0.75 * d))
++        return [(f"en1992.9.4.3.studs.{member['id']}", certain)] if certain > 1.0 + 1e-9 else []
+     return [(f"en1992.9.4.3.studs.{member['id']}", max(s0 / (0.5 * d), low, s_r / (0.75 * d), s_t, 1.0 + 1e-6 if outside else 0.0))]
+ 
+ 
+@@ -950,6 +953,7 @@ def punching_rows(doc, member, held, e):
+     spec = member.get("punching")
+     if member["kind"] != "FlatSlab" or not spec:
+         return []
++    wall_end = spec["columnPosition"] == "WallEnd"
+     annex, p = doc["annex"], held.at(e)[0]
+     grade = next(g for g in doc["concreteGrades"] if g["id"] == member["concreteGradeId"])
+     reinf = next(g for g in doc["reinforcementGrades"] if g["id"] == member["reinforcementGradeId"])
+@@ -968,7 +972,7 @@ def punching_rows(doc, member, held, e):
+     c1, c2 = spec["columnWidth"], spec["columnDepth"]
+     u0 = {"Interior": 2.0 * (c1 + c2), "Edge": min(c2 + 3.0 * d, c2 + 2.0 * c1), "Corner": min(3.0 * d, c1 + c2)}[position]
+     crd = FACTORS.ndp("ndp.en1992.crd-c-punch", annex)
+-    if position == "Interior" and u0 / d < FACTORS.ndp("ndp.en1992.punch-small-u0.limit", annex):
++    if position == "Interior" and not wall_end and u0 / d < FACTORS.ndp("ndp.en1992.punch-small-u0.limit", annex):
+         crd = max(crd * (FACTORS.ndp("ndp.en1992.punch-small-u0.slope", annex) * u0 / d + FACTORS.ndp("ndp.en1992.punch-small-u0.offset", annex)), FACTORS.ndp("ndp.en1992.punch-small-u0.floor", annex))
+     v_rd_c = max(crd / p["gamma_c"] * k * (100.0 * rho * fck) ** (1.0 / 3.0), vmin) * 1e6
+     valid = [r for r in member.get("studRows") or [] if r["count"] > 0 and r["diameter"] > 0]
+@@ -977,10 +981,15 @@ def punching_rows(doc, member, held, e):
+     s_r = max([r["spacingRadial"] for r in valid if r["count"] > 1] or [0.0]) or 0.75 * d
+     v_rd_cs = 0.75 * v_rd_c + 1.5 * (d / s_r) * asw * fywd_ef / (u1 * d) if asw > 0 else v_rd_c
+     load = abs(e.punch)
++    if wall_end:
++        bounded = punching_ratios(member, annex, p, position, d, u0, u1, fck, load, 1.0, v_rd_c, v_rd_cs, valid, openings)
++        failed = [(i, u) for i, u in bounded if u > 1.0 + 1e-9]
++        row = f"en1992.6.4.punching.{member['id']}"
++        return failed if any(i == row for i, _ in failed) else [(row, 0.0, {"status": "unverifiedBasis" if load else "notApplicable"})] + failed
+     simplified, moments = spec["betaMethod"] == "Simplified", bool(spec["momentC1"] or spec["momentC2"])
+     if simplified:
+-        beta = FACTORS.ndp(f"ndp.en1992.beta-{'wall-end' if spec['columnPosition'] == 'WallEnd' else position.lower()}", annex)
+-    elif spec["columnPosition"] == "WallEnd" or load <= 0.0 and (spec["momentC1"] or spec["momentC2"]):
++        beta = FACTORS.ndp(f"ndp.en1992.beta-{position.lower()}", annex)
++    elif load <= 0.0 and (spec["momentC1"] or spec["momentC2"]):
+         return []
+     else:
+         beta = beta_unbalanced(position, c1, c2, d, load, spec["momentC1"], spec["momentC2"])
+@@ -989,8 +998,8 @@ def punching_rows(doc, member, held, e):
+         return [(i, u, {"status": "unverifiedBasis"}) if u <= 1.0 + 1e-9 else (i, u) for i, u in rows]
+     if not (simplified and moments and load > 0.0):
+         return rows
+-    entered = math.inf if spec["columnPosition"] == "WallEnd" else beta_unbalanced(position, c1, c2, d, load, spec["momentC1"], spec["momentC2"])
+-    computed = [(i, math.inf) for i, _ in rows] if math.isinf(entered) else punching_ratios(member, annex, p, position, d, u0, u1, fck, load, entered, v_rd_c, v_rd_cs, valid, openings)
++    entered = beta_unbalanced(position, c1, c2, d, load, spec["momentC1"], spec["momentC2"])
++    computed = punching_ratios(member, annex, p, position, d, u0, u1, fck, load, entered, v_rd_c, v_rd_cs, valid, openings)
+     return [(i, u, {"status": "unverifiedBasis"}) if entered > beta and u <= 1.0 + 1e-9 < other else (i, u) for (i, u), (_, other) in zip(rows, computed)]
+ 
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1992-1/🥒️.feature b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1992-1/🥒️.feature
+index 07722db..4bd8c30 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1992-1/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1992-1/🥒️.feature
+@@ -321,8 +321,7 @@ Feature: EN 1992 check outcome of committed documents
+       | pass-beta-01 | shared://🚦️check-outcome/simplified-beta-moments/🔣️.json | en1992.6.4.punching.slab-hidden | unverifiedBasis | 0.385127532 | 1e-2 |
+       | pass-beta-02 | shared://🚦️check-outcome/simplified-beta-moments/🔣️.json | en1992.6.4.uout.slab-hidden | unverifiedBasis | 0.574450591 | 1e-2 |
+       | pass-beta-03 | shared://🚦️check-outcome/simplified-beta-moments/🔣️.json | en1992.6.4.punching.slab-harmless | unverifiedBasis | 0.385127532 | 1e-2 |
+-      | pass-beta-04 | shared://🚦️check-outcome/simplified-beta-moments/🔣️.json | en1992.6.4.punching.slab-wall-end | unverifiedBasis | 0.472656516 | 1e-2 |
+-      | pass-beta-05 | shared://🚦️check-outcome/simplified-beta-moments/🔣️.json | en1992.6.4.uout.slab-wall-end | unverifiedBasis | 0.753102792 | 1e-2 |
++      | pass-beta-04 | shared://🚦️check-outcome/simplified-beta-moments/🔣️.json | en1992.6.4.punching.slab-wall-end | unverifiedBasis | 0 | 1e-2 |
+       | pass-forgotten-01 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.5.1.no-load.beam-no-load | unverifiedBasis | 0 | 1e-2 |
+       | pass-forgotten-02 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.5.1.unread-action.beam-idle-action.idle | unverifiedBasis | 0 | 1e-2 |
+       | pass-forgotten-03 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.5.1.no-load.tank-no-results | unverifiedBasis | 0 | 1e-2 |
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️fire-field/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️fire-field/🦀️.rs
+index 2134e41..1abf653 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️fire-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️fire-field/🦀️.rs
+@@ -414,7 +414,7 @@ pub fn exposed_faces(kind: MemberKind) -> Faces {
+         MemberKind::Column => (true, true, true, true),
+         MemberKind::Slab | MemberKind::FlatSlab => (false, false, true, false),
+         MemberKind::Wall | MemberKind::LiquidRetaining => (true, false, false, false),
+-        _ => (true, true, true, false),
++        MemberKind::Beam | MemberKind::RibbedSlab | MemberKind::TensionMember | MemberKind::Bridge => (true, true, true, false),
+     }
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+index eaab6d8..3950a93 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -6,10 +6,11 @@ use std::collections::BTreeMap;
+ /// ⚠️ Result of one evaluator: its outcomes or the reason why it has none.
+ pub type R = Result<Vec<Outcome>, Refusal>;
+ 
+-/// 🚫 Why an evaluator has no outcomes: the inputs leave the verification open, the section cannot carry the entered actions, or the verified effect does not occur.
++/// 🚫 Why an evaluator has no outcomes: the inputs leave the verification open, the program has no confirmed rule for an entered choice (English and German), the section cannot carry the entered actions, or the verified effect does not occur.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum Refusal {
+     Undecided(String),
++    Unsourced(&'static str, &'static str),
+     Exceeded(String),
+     Absent(String),
+ }
+@@ -18,6 +19,7 @@ impl Refusal {
+     pub fn reason(&self) -> &str {
+         match self {
+             Self::Undecided(reason) | Self::Exceeded(reason) | Self::Absent(reason) => reason,
++            Self::Unsourced(en, _) => en,
+         }
+     }
+ }
+@@ -191,6 +193,13 @@ pub enum Mode {
+     Info,
+ }
+ 
++/// 🔒️ Texts of an outcome whose resistance is only an upper bound, in English and German: why it stays open while it holds, and why it certainly fails when it does not.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Bound {
++    pub open: (&'static str, &'static str),
++    pub proven: (&'static str, &'static str),
++}
++
+ /// 📐 One quantity comparison or derived value of a verification; values are SI (Pa, N, m, N·m).
+ #[derive(Clone, Debug)]
+ pub struct Outcome {
+@@ -203,11 +212,15 @@ pub struct Outcome {
+     pub mode: Mode,
+     pub steps: String,
+     pub steps_de: String,
++    pub bound: Option<Bound>,
+ }
+ 
+ impl Outcome {
+     fn make(kind: QuantityKind, mode: Mode, key: &str, en: &str, de: &str, demand: f64, capacity: f64, steps: String) -> Self {
+-        Self { key: key.into(), en: en.into(), de: de.into(), kind, demand, capacity, mode, steps_de: steps.clone(), steps }
++        Self { key: key.into(), en: en.into(), de: de.into(), kind, demand, capacity, mode, steps_de: steps.clone(), steps, bound: None }
++    }
++    pub fn bounded(self, bound: Option<Bound>) -> Self {
++        Self { bound, ..self }
+     }
+     pub fn steps_de(mut self, steps_de: impl Into<String>) -> Self {
+         self.steps_de = steps_de.into();
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🏗️resistance-and-serviceability-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🏗️resistance-and-serviceability-checks/🦀️.rs
+index b373db7..95bd658 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🏗️resistance-and-serviceability-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🏗️resistance-and-serviceability-checks/🦀️.rs
+@@ -338,16 +338,24 @@ fn punching_checks(doc: &En1992Snapshot, member: &RcMember, annex: AnnexChoice,
+     let mut out = Vec::new();
+     let (geo, accidental, v_punch) = (&sections.at(up).geo, up.is_accidental(), up.v_ed_punch.abs());
+     let (d, rho, params) = (geo.d, geo.rho_l(), na_de::AnnexParams::for_situation(annex, &up.situation));
+-    let refused = |field: &str, (en, de): (&str, &str), action: LocalizedCopy| {
++    let stated = |status: CheckStatus, field: &str, (en, de): (&str, &str), action: LocalizedCopy| {
+         let target = member_ref(doc, member, &member_path(&member.id, field));
+         let check = CheckResult::assess(format!("en1992.6.4.punching.{}", member.id), part_11(), clause_11("§6.4"), target.clone(), l("Punching shear", "Durchstanztragfähigkeit")).annex(annex);
+-        if v_punch > 0.0 { missing_input(check, CheckStatus::Fail, target, l(en, de), action) } else { check.not_applicable(l(en, de)).build() }
++        if v_punch > 0.0 { missing_input(check, status, target, l(en, de), action) } else { check.not_applicable(l(en, de)).build() }
+     };
++    let refused = |field: &str, reason: (&str, &str), action: LocalizedCopy| stated(CheckStatus::Fail, field, reason, action);
+     let blocked = || l("Move or reduce the openings so that a control perimeter remains around the column.", "Öffnungen verschieben oder verkleinern, sodass ein Rundschnitt um die Stütze bleibt.");
+     if matches!(member.kind, MemberKind::FlatSlab) {
+         if let Some(p) = &member.punching {
+-            let pos = match p.column_position { semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => Position::Edge, semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => Position::Corner, _ => Position::Interior };
+-            let outcome = match part_1_1::punching_beta_of(p, d, v_punch, annex) {
++            let pos = match p.column_position {
++                semio_s_artifact_norm_en1992_model::ColumnPosition::Interior => Position::Interior,
++                semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => Position::Edge,
++                semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => Position::Corner,
++                semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd => Position::Interior,
++            };
++            let bound = (p.column_position == semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd).then_some(WALL_END);
++            let kept = |utilisation: f64| bound.is_none() || !within_limit(utilisation);
++            let outcome = match if bound.is_some() { Ok(BetaOutcome { beta: 1.0, rule: BetaRule::LowerBound }) } else { part_1_1::punching_beta_of(p, d, v_punch, annex) } {
+                 Ok(outcome) => outcome,
+                 Err(refusal) => {
+                     out.push(refused("punching.betaMethod", refusal.label(), l("Choose the simplified method for β.", "Vereinfachte Methode für β wählen.")));
+@@ -356,12 +364,14 @@ fn punching_checks(doc: &En1992Snapshot, member: &RcMember, annex: AnnexChoice,
+             };
+             let beta = outcome.beta;
+             let moments = match (outcome.rule == BetaRule::Simplified, p.moment_c1 != 0.0 || p.moment_c2 != 0.0) {
++                _ if bound.is_some() => EnteredMoments::Read,
+                 (true, true) if v_punch > 0.0 => EnteredMoments::Beside(part_1_1::punching_beta_of_moments(p, d, v_punch)),
+                 (false, false) if v_punch > 0.0 => EnteredMoments::Missing,
+                 _ => EnteredMoments::Read,
+             };
+             let zero = member_zero_note(member, "vKPunch");
+-            let with_note = |en: String, de: String| (format!("{en}{}", zero.en), format!("{de}{}", zero.de));
++            let proven = bound.map_or(("", ""), |bound| bound.proven);
++            let with_note = |en: String, de: String| (format!("{en}{}{}", proven.0, zero.en), format!("{de}{}{}", proven.1, zero.de));
+             let beta_target = || member_ref(doc, member, &member_path(&member.id, if matches!(moments, EnteredMoments::Missing) { "punching.momentC1" } else { "punching.betaMethod" }));
+             let (rule_en, rule_de) = outcome.rule.label();
+             let u0 = u0_rect(pos, p.column_width * 1e3, p.column_depth * 1e3, d * 1e3) / 1e3;
+@@ -386,7 +396,7 @@ fn punching_checks(doc: &En1992Snapshot, member: &RcMember, annex: AnnexChoice,
+                 return out;
+             }
+             let u0_over_d = u0 / d.max(1e-6);
+-            let v_rd_c_pa = part_1_1::punching_v_rd_c_pa(f_ck, d, rho, annex, pos, u0_over_d, accidental);
++            let v_rd_c_pa = part_1_1::punching_v_rd_c_pa(f_ck, d, rho, annex, pos, if bound.is_some() { f64::INFINITY } else { u0_over_d }, accidental);
+             let v_rd_max_pa = part_1_1::punching_v_rd_max_pa(v_rd_c_pa, f_ck, annex, accidental);
+             let v_ed_pa = if u1 * d > 0.0 { beta * v_punch / (u1 * d) } else { 0.0 };
+             let v_ed_ref = if matches!(annex, AnnexChoice::De) || u0 * d <= 0.0 { v_ed_pa } else { beta * v_punch / (u0 * d) };
+@@ -412,7 +422,7 @@ fn punching_checks(doc: &En1992Snapshot, member: &RcMember, annex: AnnexChoice,
+                 moments,
+                 |b| v_ed_pa / beta * b / v_rd_cs_pa.max(1.0),
+             );
+-            if u1 > 0.0 && d > 0.0 {
++            if bound.is_none() && u1 > 0.0 && d > 0.0 {
+                 let base = v_punch / (u1 * d);
+                 let stations = control_perimeter(p.column_position, p.column_width, p.column_depth, d, member.span, &wedges)
+                     .into_iter()
+@@ -423,12 +433,18 @@ fn punching_checks(doc: &En1992Snapshot, member: &RcMember, annex: AnnexChoice,
+                     .collect();
+                 punch = punch.field("punching-perimeter", stations);
+             }
+-            out.push(ndps(punch.ndps(&up.reads).ndps(concrete_rows(accidental)), &["ndp.en1992.p-03.1", "ndp.en1992.p-03.2", "ndp.en1992.p-03.3", "ndp.en1992.p-04.1", "ndp.en1992.punch-small-u0.limit", "ndp.en1992.punch-small-u0.slope", "ndp.en1992.punch-small-u0.offset", "ndp.en1992.punch-small-u0.floor"]).build());
++            if kept(v_ed_pa / v_rd_cs_pa.max(1.0)) {
++                out.push(ndps(punch.ndps(&up.reads).ndps(concrete_rows(accidental)), &["ndp.en1992.p-03.1", "ndp.en1992.p-03.2", "ndp.en1992.p-03.3", "ndp.en1992.p-04.1", "ndp.en1992.punch-small-u0.limit", "ndp.en1992.punch-small-u0.slope", "ndp.en1992.punch-small-u0.offset", "ndp.en1992.punch-small-u0.floor"]).build());
++            } else {
++                out.push(stated(CheckStatus::UnverifiedBasis, "punching.columnPosition", WALL_END.open, l("Verify the punching of the wall end separately.", "Das Durchstanzen am Wandende gesondert nachweisen.")));
++            }
+             let pmax = CheckResult::assess(format!("en1992.6.4.punching-max.{}", member.id), part_11(), clause_11("§6.4.5"), member_ref(doc, member, &member_path(&member.id, "punching")), l("Punching crushing limit", "Durchstanzen Druckstrebe")).remedies_attached_by("attach_minimal_remedies")
+                 .utilization(stress_pa(v_ed_ref), stress_pa(v_rd_max_pa.max(1.0)))
+                 .annex(annex);
+             let pmax = with_entered_moments(pmax, beta_target(), with_note("Punching strut: v_Ed ≤ v_Rd,max (DE-NA 1.4·v_Rd,c)".into(), "Durchstanz-Druckstrebe: v_Ed ≤ v_Rd,max (DE-NA 1,4·v_Rd,c)".into()), beta, moments, |b| v_ed_ref / beta * b / v_rd_max_pa.max(1.0));
+-            out.push(ndps(pmax.ndps(&up.reads).ndps(concrete_rows(accidental)), &["ndp.en1992.p-03.3", "ndp.en1992.p-04.1", "ndp.en1992.p-05.1"]).build());
++            if kept(v_ed_ref / v_rd_max_pa.max(1.0)) {
++                out.push(ndps(pmax.ndps(&up.reads).ndps(concrete_rows(accidental)), &["ndp.en1992.p-03.3", "ndp.en1992.p-04.1", "ndp.en1992.p-05.1"]).build());
++            }
+             if let Some(outer) = member.stud_reach() {
+                 let u_of = |beta: f64| beta * v_punch / (v_rd_c_pa.max(1.0) * d);
+                 let a_of = |u: f64| if wedges.is_empty() { offset_of_perimeter(pos, p.column_width, p.column_depth, u) } else { offset_of_effective_perimeter(pos, p.column_width, p.column_depth, u, &wedges) };
+@@ -448,22 +464,28 @@ fn punching_checks(doc: &En1992Snapshot, member: &RcMember, annex: AnnexChoice,
+                     moments,
+                     |b| a_of(u_of(b)).max(0.0) / reach.max(1e-6),
+                 );
+-                out.push(ndps(uout.ndps(&up.reads).ndps(concrete_rows(accidental)), &["ndp.en1992.punch-k-out", "ndp.en1992.p-04.1"]).build());
++                if kept(a_out.max(0.0) / reach.max(1e-6)) {
++                    out.push(ndps(uout.ndps(&up.reads).ndps(concrete_rows(accidental)), &["ndp.en1992.punch-k-out", "ndp.en1992.p-04.1"]).build());
++                }
+             }
+             if let Some(row) = member.stud_rows.iter().find(|r| r.count > 1 && r.diameter > 0.0 && r.spacing_radial <= 0.0) {
+                 let target = member_ref(doc, member, &member_path(&member.id, &format!("studRows[id={}].spacingRadial", row.id)));
+                 let check = CheckResult::assess(format!("en1992.9.4.3.studs.{}", member.id), part_11(), clause_11("§9.4.3"), target.clone(), l("Shear stud layout", "Dübelanordnung")).annex(annex);
+                 out.push(missing_input(check, CheckStatus::Fail, target, l(&format!("Stud row {} has several studs but no radial spacing (spacingRadial = 0).", row.id), &format!("Dübelreihe {} hat mehrere Dübel, aber keinen radialen Abstand (spacingRadial = 0).", row.id)), l("Enter the radial spacing of the studs.", "Radialen Abstand der Dübel angeben.")));
+             } else if let Some(layout) = stud_layout(member, pos, p.column_width, p.column_depth, d) {
+-                let (utilisation, worst) = (layout.utilisation(d), layout.governing(d));
++                let judged = if bound.is_some() { StudLayout { s_t: 0.0, outside: false, ..layout.clone() } } else { layout.clone() };
++                let (utilisation, worst) = (judged.utilisation(d), judged.governing(d));
++                let (beside_en, beside_de) = if bound.is_some() { (" [s_t is not judged at a wall end.]", " [s_t wird am Wandende nicht beurteilt.]") } else { ("", "") };
+                 let studs = CheckResult::assess(format!("en1992.9.4.3.studs.{}", member.id), part_11(), clause_11("§9.4.3"), member_ref(doc, member, &member_path(&member.id, "studRows")), l("Shear stud layout", "Dübelanordnung")).remedies_attached_by("attach_minimal_remedies")
+                     .utilization(Quantity::new(QuantityKind::Dimensionless, utilisation), Quantity::new(QuantityKind::Dimensionless, 1.0))
+                     .annex(annex)
+                     .explanation(l(
+-                        &format!("Studs: {} rows x up to {} studs, s_0={:.0} mm (0.3 d … 0.5 d), s_r={:.0} mm (≤ 0.75 d), s_t={:.0} mm (≤ {:.1} d at r={:.0} mm); governing {}", layout.rows, layout.studs_per_row, layout.s0 * 1e3, layout.s_r * 1e3, layout.s_t * 1e3, layout.st_limit_factor, layout.s_t_radius * 1e3, worst),
+-                        &format!("Dübel: {} Reihen x bis zu {} Dübel, s_0={:.0} mm (0,3 d … 0,5 d), s_r={:.0} mm (≤ 0,75 d), s_t={:.0} mm (≤ {:.1} d bei r={:.0} mm); maßgebend {}", layout.rows, layout.studs_per_row, layout.s0 * 1e3, layout.s_r * 1e3, layout.s_t * 1e3, layout.st_limit_factor, layout.s_t_radius * 1e3, worst),
++                        &format!("Studs: {} rows x up to {} studs, s_0={:.0} mm (0.3 d … 0.5 d), s_r={:.0} mm (≤ 0.75 d), s_t={:.0} mm (≤ {:.1} d at r={:.0} mm); governing {}{beside_en}", layout.rows, layout.studs_per_row, layout.s0 * 1e3, layout.s_r * 1e3, layout.s_t * 1e3, layout.st_limit_factor, layout.s_t_radius * 1e3, worst),
++                        &format!("Dübel: {} Reihen x bis zu {} Dübel, s_0={:.0} mm (0,3 d … 0,5 d), s_r={:.0} mm (≤ 0,75 d), s_t={:.0} mm (≤ {:.1} d bei r={:.0} mm); maßgebend {}{beside_de}", layout.rows, layout.studs_per_row, layout.s0 * 1e3, layout.s_r * 1e3, layout.s_t * 1e3, layout.st_limit_factor, layout.s_t_radius * 1e3, worst),
+                     ));
+-                out.push(ndps(studs, &["ndp.en1992.p-04.1"]).build());
++                if kept(utilisation) {
++                    out.push(ndps(studs, &["ndp.en1992.p-04.1"]).build());
++                }
+             }
+         }
+     }
+@@ -648,7 +670,7 @@ pub(super) fn check_reinforcement_limits(doc: &En1992Snapshot, member: &RcMember
+     let clause = match member.kind {
+         MemberKind::Column => "§9.5.2",
+         MemberKind::Wall => "§9.6.2",
+-        _ => "§9.2.1",
++        MemberKind::Beam | MemberKind::Slab | MemberKind::FlatSlab | MemberKind::RibbedSlab | MemberKind::TensionMember | MemberKind::Bridge | MemberKind::LiquidRetaining => "§9.2.1",
+     };
+     let pressed = governing_by(effects, "uls", |e| -e.n_ed).filter(|e| member.kind == MemberKind::Column && e.n_ed < 0.0);
+     let steel: Vec<(f64, f64, f64, f64)> = sections
+@@ -662,7 +684,7 @@ pub(super) fn check_reinforcement_limits(doc: &En1992Snapshot, member: &RcMember
+     let needed = |area: f64, b_t: f64, d: f64| match member.kind {
+         MemberKind::Column => part_1_1::column_a_s_min_m2(annex, pressed.map_or(0.0, |e| -e.n_ed), f_yk, area),
+         MemberKind::Wall => part_1_1::wall_a_s_min_m2(annex, area),
+-        _ => part_1_1::a_s_min_m2(annex, f_ck, f_yk, b_t, d),
++        MemberKind::Beam | MemberKind::Slab | MemberKind::FlatSlab | MemberKind::RibbedSlab | MemberKind::TensionMember | MemberKind::Bridge | MemberKind::LiquidRetaining => part_1_1::a_s_min_m2(annex, f_ck, f_yk, b_t, d),
+     };
+     let row = |id: &str, en: &str, de: &str| CheckResult::assess(format!("{id}.{}", member.id), part_11(), clause_11(clause), member_ref(doc, member, &member_path(&member.id, "longitudinal")), l(en, de)).remedies_attached_by("attach_minimal_remedies").annex(annex);
+     let explained = |check: CheckBuilder, holds: bool, text: LocalizedCopy| {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/📉️effect-profile/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/📉️effect-profile/🦀️.rs
+index e866d63..a7a778f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/📉️effect-profile/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/📉️effect-profile/🦀️.rs
+@@ -39,7 +39,7 @@ impl Profile {
+     pub(super) fn shear(&self, s: f64) -> f64 {
+         let v = |s: f64| match self.support {
+             SupportCondition::Cantilever => self.line * self.span * (1.0 - s) + self.point,
+-            _ => self.line * self.span * (1.0 - 2.0 * s).abs() / 2.0 + self.point / 2.0,
++            SupportCondition::SimplySupported | SupportCondition::Continuous | SupportCondition::Fixed => self.line * self.span * (1.0 - 2.0 * s).abs() / 2.0 + self.point / 2.0,
+         };
+         if v(0.0).abs() > 1e-9 { (v(s) / v(0.0)).abs() } else { 1.0 }
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🕳️control-perimeter/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🕳️control-perimeter/🦀️.rs
+index 134ff7a..3fa4ec9 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🕳️control-perimeter/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🕳️control-perimeter/🦀️.rs
+@@ -34,7 +34,8 @@ pub(super) fn control_perimeter(position: semio_s_artifact_norm_en1992_model::Co
+     let (cx, cy) = match position {
+         semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => (span - c1 / 2.0, 0.0),
+         semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => (span - c1 / 2.0, span / 2.0 - c2 / 2.0),
+-        _ => (span / 2.0, 0.0),
++        semio_s_artifact_norm_en1992_model::ColumnPosition::Interior => (span / 2.0, 0.0),
++        semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd => return Vec::new(),
+     };
+     let (hw, hd, k) = (c1 / 2.0, c2 / 2.0, 2.0 * d);
+     let corners = [(cx + hw, cy + hd, 0.0), (cx - hw, cy + hd, FRAC_PI_2), (cx - hw, cy - hd, 2.0 * FRAC_PI_2), (cx + hw, cy - hd, 3.0 * FRAC_PI_2)];
+@@ -48,7 +49,7 @@ pub(super) fn control_perimeter(position: semio_s_artifact_norm_en1992_model::Co
+     let ring = match position {
+         semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => clip(&ring, |q| span - q.0),
+         semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => clip(&clip(&ring, |q| span - q.0), |q| span / 2.0 - q.1),
+-        _ => ring,
++        semio_s_artifact_norm_en1992_model::ColumnPosition::Interior | semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd => ring,
+     };
+     ring.into_iter().filter(|&(x, y)| !wedges.iter().any(|w| w.contains((x - cx, y - cy)))).map(|(x, y)| PerimeterPoint { x, y, lever: ((x - cx) / (hw + k).max(1e-9)).clamp(-1.0, 1.0) }).collect()
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🦀️.rs
+index 71cace9..c2b99fb 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🦀️.rs
+@@ -8,7 +8,7 @@ use effect_profile::Profile;
+ 
+ #[path = "🔩️stud-layout/🦀️.rs"]
+ mod stud_layout;
+-use stud_layout::stud_layout;
++use stud_layout::{stud_layout, StudLayout};
+ 
+ #[path = "🕳️control-perimeter/🦀️.rs"]
+ mod control_perimeter;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🧷️entity-cases/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🧷️entity-cases/🦀️.rs
+index cfe23b3..ffcf148 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🧷️entity-cases/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🧷️entity-cases/🦀️.rs
+@@ -46,7 +46,7 @@ fn prestress(doc: &En1992Snapshot, member: &RcMember, out: &mut Vec<CheckResult>
+ }
+ 
+ fn punching(doc: &En1992Snapshot, member: &RcMember, out: &mut Vec<CheckResult>, annex: AnnexChoice, d: f64) {
+-    let Some(spec) = member.punching.as_ref().filter(|p| p.column_width > 0.0 && p.column_depth > 0.0 && d > 0.0) else { return };
++    let Some(spec) = member.punching.as_ref().filter(|p| p.column_position != semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd && p.column_width > 0.0 && p.column_depth > 0.0 && d > 0.0) else { return };
+     let subject = member_ref(doc, member, &member_path(&member.id, "punching"));
+     let case = Case::new(&member.id, annex)
+         .with_n("c1", spec.column_width * 1.0e3)
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🩹️minimal-remedies/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🩹️minimal-remedies/🦀️.rs
+index a629415..b5f92a2 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🩹️minimal-remedies/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📋️members/🩹️minimal-remedies/🦀️.rs
+@@ -162,6 +162,9 @@ pub(super) fn plan(id: &str, member: &RcMember) -> Vec<(Field, Direction)> {
+     let layer = tension_layer(member).unwrap_or_default();
+     let (count, diameter) = (Field::LayerCount(layer.clone()), Field::LayerDiameter(layer.clone()));
+     let has = |prefix: &str| id.starts_with(prefix);
++    if (has("en1992.6.4.") || has("en1992.9.4.3.studs.")) && member.punching.as_ref().is_some_and(|p| p.column_position == semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd) {
++        return Vec::new();
++    }
+     if has("en1992.6.1.flexure.") || has("en1992.7.2.") {
+         vec![(count, Raise), (diameter, Raise)]
+     } else if has("en1992.6.3.torsion-longitudinal-compression.") {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️detailing/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️detailing/🦀️.rs
+index 9ea47a7..34f5a48 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️detailing/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️detailing/🦀️.rs
+@@ -122,10 +122,11 @@ pub fn b07(c: &Case) -> R {
+ 
+ pub fn b08(c: &Case) -> R {
+     let phi = c.pos("phi")?;
+-    let hook = c.so("shape", "hook_135") != "welded";
+-    let straight_ext = if hook { (10.0 * phi).max(70.0) } else { 0.0 };
++    if c.so("shape", "hook_135") == "welded" {
++        return Err(Refusal::Unsourced("The program has no confirmed rule for links anchored by welded transverse bars; the anchorage is not verified.", "Das Programm hat keine bestätigte Regel für Bügel, die mit angeschweißten Querstäben verankert sind; die Verankerung ist nicht nachgewiesen."));
++    }
+     let bend = if c.so("angle", "135") == "90" { (10.0 * phi).max(70.0) } else { (5.0 * phi).max(50.0) };
+-    Ok(vec![Outcome::mm("hook_length", "Hook extension length", "Hakenlänge", bend.max(straight_ext.min(bend)), "5φ (135°) / 10φ (90°), at least 50/70 mm".into()).steps_de("5φ (135°) / 10φ (90°), mindestens 50/70 mm"), Outcome::mm("mandrel", "Mandrel diameter", "Biegerollendurchmesser", if phi <= 16.0 { 4.0 } else { 7.0 } * phi, "4φ (φ ≤ 16 mm) / 7φ (φ > 16 mm), Table 8.1N".into()).steps_de("4φ (φ ≤ 16 mm) / 7φ (φ > 16 mm), Tabelle 8.1N")])
++    Ok(vec![Outcome::mm("hook_length", "Hook extension length", "Hakenlänge", bend, "5φ (135°) / 10φ (90°), at least 50/70 mm".into()).steps_de("5φ (135°) / 10φ (90°), mindestens 50/70 mm"), Outcome::mm("mandrel", "Mandrel diameter", "Biegerollendurchmesser", if phi <= 16.0 { 4.0 } else { 7.0 } * phi, "4φ (φ ≤ 16 mm) / 7φ (φ > 16 mm), Table 8.1N".into()).steps_de("4φ (φ ≤ 16 mm) / 7φ (φ > 16 mm), Tabelle 8.1N")])
+ }
+ 
+ pub fn b09(c: &Case) -> R {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️punching-and-struts/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️punching-and-struts/🦀️.rs
+index 65c654f..139c794 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️punching-and-struts/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️punching-and-struts/🦀️.rs
+@@ -16,9 +16,53 @@ pub enum Position {
+     WallEnd,
+ }
+ 
++const FULL_PERIMETER_FAILS: (&str, &str) = (
++    " [The real control perimeter is shorter than the full one used here and β is at least 1, so the check certainly fails.]",
++    " [Der wirkliche Rundschnitt ist kürzer als der hier angesetzte volle und β ist mindestens 1, der Nachweis ist daher sicher nicht erfüllt.]",
++);
++
++/// 🔒️ The punching of a wall end: no source gives its control perimeter, which is a part of the full one around the wall section.
++pub const WALL_END: Bound = Bound {
++    open: (
++        "The program has no confirmed rule for the control perimeter of a wall end; its punching, including any shear studs, is not verified.",
++        "Das Programm hat keine bestätigte Regel für den Rundschnitt eines Wandendes; das Durchstanzen einschließlich vorhandener Dübel ist nicht nachgewiesen.",
++    ),
++    proven: FULL_PERIMETER_FAILS,
++};
++
++/// 🔒️ The punching of a round column at a free slab edge: only its full circle is known, and the free edge cuts it.
++const ROUND_AT_EDGE: Bound = Bound {
++    open: (
++        "The program has no confirmed rule for the control perimeter of a round column at a free slab edge; its punching is not verified.",
++        "Das Programm hat keine bestätigte Regel für den Rundschnitt einer runden Stütze am freien Plattenrand; ihr Durchstanzen ist nicht nachgewiesen.",
++    ),
++    proven: FULL_PERIMETER_FAILS,
++};
++
++/// 🔒️ Why the full perimeter is only an upper bound for a case at `pos`, `None` where the perimeter of the position is known.
++fn perimeter_bound(c: &Case, pos: Position) -> Option<Bound> {
++    match pos {
++        Position::WallEnd => Some(WALL_END),
++        Position::Edge | Position::Corner if c.o("circular", 0.0) > 0.0 => Some(ROUND_AT_EDGE),
++        Position::Interior | Position::Edge | Position::Corner => None,
++    }
++}
++
++/// 📐 The position whose control perimeter a case uses; one without a known perimeter is refused.
++fn perimeter_position(c: &Case) -> Result<Position, Refusal> {
++    let pos = position_of(c.so("position", "interior"))?;
++    perimeter_bound(c, pos).map_or(Ok(pos), |bound| Err(Refusal::Unsourced(bound.open.0, bound.open.1)))
++}
++
+ /// 🔤 Position from its text key.
+-pub fn position_of(s: &str) -> Position {
+-    match s { "edge" => Position::Edge, "corner" => Position::Corner, "wall_end" => Position::WallEnd, _ => Position::Interior }
++pub fn position_of(s: &str) -> Result<Position, Refusal> {
++    match s {
++        "interior" => Ok(Position::Interior),
++        "edge" => Ok(Position::Edge),
++        "corner" => Ok(Position::Corner),
++        "wall_end" => Ok(Position::WallEnd),
++        _ => Err(Refusal::Unsourced("The column position is none of interior, edge, corner and wall_end.", "Die Stützenlage ist keine von interior, edge, corner und wall_end.")),
++    }
+ }
+ 
+ /// 📏 Basic control perimeter u1 at 2d (mm) of a rectangular column c1 × c2; `e1`, `e2` are the clear distances from the column face to the free slab edges, `None` for flush columns beyond which the perimeter is interior.
+@@ -122,6 +166,7 @@ pub fn beta_rectangular(ey: f64, ez: f64, by: f64, bz: f64) -> f64 {
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum BetaRule {
+     Simplified,
++    LowerBound,
+     NoEccentricity,
+     InteriorOneAxis,
+     InteriorBothAxes,
+@@ -137,6 +182,7 @@ impl BetaRule {
+     pub fn label(self) -> (&'static str, &'static str) {
+         match self {
+             BetaRule::Simplified => ("fixed value of 6.4.3(6)", "fester Wert nach 6.4.3(6)"),
++            BetaRule::LowerBound => ("lower bound of β", "Untergrenze von β"),
+             BetaRule::NoEccentricity => ("no unbalanced moment, β = 1", "kein Stützenmoment, β = 1"),
+             BetaRule::InteriorOneAxis => ("Eq. 6.39", "Gl. 6.39"),
+             BetaRule::InteriorBothAxes => ("Eq. 6.43", "Gl. 6.43"),
+@@ -258,7 +304,7 @@ pub fn v_rd_c_from(c_rd_c: f64, k: f64, rho_l: f64, fck: f64, k1: f64, sigma_cp:
+ pub fn p01(c: &Case) -> R {
+     let (c1, d) = (c.pos("c1")?, c.pos("d")?);
+     let c2 = c.o("c2", c1);
+-    let pos = position_of(c.so("position", "interior"));
++    let pos = perimeter_position(c)?;
+     let (e1, e2) = (c.o("e1", 0.0), c.o("e2", 0.0));
+     let circular = c.o("circular", 0.0) > 0.0;
+     let (u0, mut u1) = if circular { (PI * c1, PI * (c1 + 4.0 * d)) } else { (u0_rect(pos, c1, c2, d), u1_rect(pos, c1, c2, d, e1, e2)) };
+@@ -273,7 +319,7 @@ pub fn p01(c: &Case) -> R {
+ }
+ 
+ /// 🧱 Load increase factor β: simplified NDP value or Eq. 6.38.
+-fn beta_of(c: &Case, pos: Position, d: f64) -> Result<(f64, String), String> {
++fn beta_of(c: &Case, pos: Position, d: f64) -> Result<(f64, String), Refusal> {
+     if c.o("beta_computed", 0.0) > 0.0 {
+         let (c1, c2) = (c.pos("c1")?, c.o("c2", c.pos("c1")?));
+         let (med, ved) = (c.n("m_ed")?, c.pos("v_ed")?);
+@@ -285,7 +331,8 @@ fn beta_of(c: &Case, pos: Position, d: f64) -> Result<(f64, String), String> {
+                 (basic / u1, "β = u_1/u_1* (corner column)".into())
+             }
+             Position::Interior => (1.0 + k * med / ved * u1 / w1_interior(c1, c2, d), "β = 1 + k M_Ed u_1/(V_Ed W_1)".into()),
+-            _ => {
++            Position::WallEnd => return Err(Refusal::Unsourced(WALL_END.open.0, WALL_END.open.1)),
++            Position::Edge => {
+                 let u_red = c.o("u1_reduced", u1).min(u1);
+                 (u1 / u_red + k * u1 / w1_edge(c1, c2, d) * c.o("e_par", med / ved), "β = u_1/u_1* + k (u_1/W_1) e_par".into())
+             }
+@@ -297,7 +344,7 @@ fn beta_of(c: &Case, pos: Position, d: f64) -> Result<(f64, String), String> {
+ 
+ pub fn p02(c: &Case) -> R {
+     let d = c.pos("d")?;
+-    let pos = position_of(c.so("position", "interior"));
++    let pos = position_of(c.so("position", "interior"))?;
+     let (b, why) = beta_of(c, pos, d)?;
+     Ok(vec![Outcome::num("beta", "Load increase factor β", "Lasterhöhungsfaktor β", b.max(1.0), why)])
+ }
+@@ -310,19 +357,27 @@ pub struct Punch {
+     beta: f64,
+     fcd: f64,
+     fck: f64,
++    u0: f64,
++    at: Position,
++    round: bool,
++    bound: Option<Bound>,
+ }
+ 
+-pub fn punch_base(c: &Case) -> Result<Punch, String> {
++/// 🧱 Stress, resistance and perimeters of a punching case. Where the perimeter of the position is unknown, the full one with β = 1 and without the reduction for small columns gives an upper bound of the resistance.
++pub fn punch_base(c: &Case) -> Result<Punch, Refusal> {
+     let (fck, d, ved) = (c.pos("fck")?, c.pos("d")?, c.pos("v_ed")?);
+     let c1 = c.pos("c1")?;
+     let c2 = c.o("c2", c1);
+-    let pos = position_of(c.so("position", "interior"));
+-    let (beta, _) = beta_of(c, pos, d)?;
+-    let u1 = if c.o("circular", 0.0) > 0.0 { PI * (c1 + 4.0 * d) } else { u1_rect(pos, c1, c2, d, c.o("e1", 0.0), c.o("e2", 0.0)) };
+-    let u1 = if pos == Position::Corner && c.o("beta_computed", 0.0) > 0.0 { u1_rect(Position::Interior, c1, c2, d, 0.0, 0.0) } else { u1 };
+-    let u0_over_d = if c.o("circular", 0.0) > 0.0 { PI * c1 / d } else { u0_rect(pos, c1, c2, d) / d };
+-    let (vrdc, ..) = v_rd_c_punch(c.annex, fck, d, c.n("rho_ly")?, c.n("rho_lz")?, c.o("sigma_cp", 0.0), pos, u0_over_d, false);
+-    Ok(Punch { ved_stress: beta * (ved - c.o("delta_v", 0.0)) / (u1 * d), vrdc, u1, d, beta: beta.max(1.0), fcd: f_cd(c.annex, fck, false), fck })
++    let pos = position_of(c.so("position", "interior"))?;
++    let bound = perimeter_bound(c, pos);
++    let (at, beta) = if bound.is_some() { (Position::Interior, 1.0) } else { (pos, beta_of(c, pos, d)?.0) };
++    let round = c.o("circular", 0.0) > 0.0;
++    let u1 = if round { PI * (c1 + 4.0 * d) } else { u1_rect(at, c1, c2, d, c.o("e1", 0.0), c.o("e2", 0.0)) };
++    let u1 = if at == Position::Corner && c.o("beta_computed", 0.0) > 0.0 { u1_rect(Position::Interior, c1, c2, d, 0.0, 0.0) } else { u1 };
++    let u0 = if round { PI * c1 } else { u0_rect(at, c1, c2, d) };
++    let u0_over_d = if bound.is_some() { f64::INFINITY } else { u0 / d };
++    let (vrdc, ..) = v_rd_c_punch(c.annex, fck, d, c.n("rho_ly")?, c.n("rho_lz")?, c.o("sigma_cp", 0.0), at, u0_over_d, false);
++    Ok(Punch { ved_stress: beta * (ved - c.o("delta_v", 0.0)) / (u1 * d), vrdc, u1, d, beta: beta.max(1.0), fcd: f_cd(c.annex, fck, false), fck, u0, at, round, bound })
+ }
+ 
+ pub fn p03(c: &Case) -> R {
+@@ -335,26 +390,23 @@ pub fn p03(c: &Case) -> R {
+     if c.de() {
+         out.push(Outcome::stress("util_max", "Punching crushing limit (NA-DE)", "Durchstanz-Druckstrebe (NA-DE)", p.ved_stress, c.ndp("ndp.en1992.punch-vrdmax-factor") * p.vrdc, "v_Ed ≤ 1.4 v_Rd,c".into()));
+     } else {
+-        let u0 = u0_rect(position_of(c.so("position", "interior")), c.pos("c1")?, c.o("c2", c.pos("c1")?), p.d);
+-        out.push(Outcome::stress("util_max", "Punching crushing limit at u_0", "Durchstanz-Druckstrebe bei u_0", p.beta * c.pos("v_ed")? / (u0 * p.d), 0.5 * nu * p.fcd, "v_Ed ≤ 0.5 ν f_cd".into()));
++        out.push(Outcome::stress("util_max", "Punching crushing limit at u_0", "Durchstanz-Druckstrebe bei u_0", p.beta * c.pos("v_ed")? / (p.u0 * p.d), 0.5 * nu * p.fcd, "v_Ed ≤ 0.5 ν f_cd".into()));
+     }
+     if let Some(a) = c.opt("a") {
+         if a < 2.0 * p.d {
+             out.push(Outcome::stress("util_near", "Punching utilisation at perimeter a < 2d", "Durchstanzausnutzung bei Rundschnitt a < 2d", p.ved_stress, p.vrdc * 2.0 * p.d / a, "v_Rd,c 2d/a".into()));
+         }
+     }
+-    Ok(out)
++    Ok(out.into_iter().map(|row| row.bounded(p.bound)).collect())
+ }
+ 
+ /// 🧱 Crushing limit v_Rd,max and the stress it is compared with: DE 1.4 v_Rd,c (1.96 with approval) against v_Ed at u_1, EC 0.5 ν f_cd against v_Ed,0 = β V_Ed/(u_0 d).
+-fn crushing_limit(c: &Case, p: &Punch, studs: bool) -> Result<(f64, f64), String> {
++fn crushing_limit(c: &Case, p: &Punch, studs: bool) -> Result<(f64, f64), Refusal> {
+     if c.de() {
+         let f = c.ndp("ndp.en1992.punch-vrdmax-factor") * if studs && c.o("approval", 0.0) > 0.0 { 1.4 } else { 1.0 };
+         Ok((f * p.vrdc, p.ved_stress))
+     } else {
+-        let (c1, pos) = (c.pos("c1")?, position_of(c.so("position", "interior")));
+-        let u0 = u0_rect(pos, c1, c.o("c2", c1), p.d);
+-        Ok((0.5 * 0.6 * (1.0 - p.fck / 250.0) * p.fcd, p.beta * (c.pos("v_ed")? - c.o("delta_v", 0.0)) / (u0 * p.d)))
++        Ok((0.5 * 0.6 * (1.0 - p.fck / 250.0) * p.fcd, p.beta * (c.pos("v_ed")? - c.o("delta_v", 0.0)) / (p.u0 * p.d)))
+     }
+ }
+ 
+@@ -370,7 +422,7 @@ pub fn p04(c: &Case) -> R {
+     let u_out = p.beta * c.pos("v_ed")? / (p.vrdc * p.d);
+     let c1 = c.pos("c1")?;
+     let c2 = c.o("c2", c1);
+-    let r_out = (u_out - 2.0 * (c1 + c2)) / (2.0 * PI);
++    let r_out = if p.round { (u_out / PI - c1) / 2.0 } else { offset_of_perimeter(p.at, c1, c2, u_out) };
+     let r_last = r_out - c.ndp("ndp.en1992.punch-k-out") * p.d;
+     let rings = if r_last <= 0.5 * p.d { 1.0 } else { ((r_last - 0.5 * p.d) / sr).ceil() + 1.0 };
+     let asw_min = 0.08 * p.fck.sqrt() / fyk * sr * st / (1.5 * alpha.sin() + alpha.cos());
+@@ -379,7 +431,7 @@ pub fn p04(c: &Case) -> R {
+         Outcome::mm2("asw_req", "Required A_sw per perimeter", "Erforderliches A_sw je Dübelkreis", asw_req, "v_Ed = 0.75 v_Rd,c + 1.5 (d/s_r) A_sw f_ywd,ef/(u_1 d) sin α".into()),
+         Outcome::mm2("asw_min", "Minimum A_sw per perimeter", "Mindest-A_sw je Dübelkreis", asw_min, "0.08 √f_ck/f_yk s_r s_t/(1.5 sin α + cos α)".into()),
+         Outcome::mm("u_out", "Outer perimeter u_out", "Äußerer Rundschnitt u_out", u_out, "β V_Ed/(v_Rd,c d)".into()),
+-        Outcome::mm("r_out", "Distance r_out from the column face", "Abstand r_out von der Stützenkante", r_out, "(u_out − u_0)/(2π)".into()),
++        Outcome::mm("r_out", "Distance r_out from the column face", "Abstand r_out von der Stützenkante", r_out, "u(r_out) = u_out".into()),
+         Outcome::num("rings", "Minimum number of stud rings", "Mindestanzahl Dübelkreise", rings, "outermost ring within k d of r_out".into()),
+         Outcome::length("sr", "Radial stud spacing", "Radialer Dübelabstand", sr, 0.75 * p.d, "s_r ≤ 0.75 d".into()),
+         Outcome::length("st", "Tangential stud spacing", "Tangentialer Dübelabstand", st, 1.5 * p.d, "s_t ≤ 1.5 d inside 2d".into()),
+@@ -391,13 +443,14 @@ pub fn p04(c: &Case) -> R {
+         let (max, shown) = crushing_limit(c, &p, true)?;
+         out.push(Outcome::stress("util_max", "Punching crushing limit", "Durchstanz-Druckstrebe", shown, max, "v_Ed ≤ v_Rd,max (DE at u_1, EC at u_0)".into()));
+     }
+-    Ok(out)
++    let by_perimeter = |key: &str| !matches!(key, "fywd_ef" | "asw_min" | "sr" | "st" | "asw_prov");
++    Ok(out.into_iter().map(|row| if by_perimeter(&row.key) { row.bounded(p.bound) } else { row }).collect())
+ }
+ 
+ pub fn p05(c: &Case) -> R {
+     let p = punch_base(c)?;
+     let (max, shown) = crushing_limit(c, &p, c.o("approval", 0.0) > 0.0)?;
+-    Ok(vec![Outcome::stress("util_max", "Stud crushing limit", "Dübel-Druckstrebe", shown, max, format!("v_Rd,max = {} MPa", f(max)))])
++    Ok(vec![Outcome::stress("util_max", "Stud crushing limit", "Dübel-Druckstrebe", shown, max, format!("v_Rd,max = {} MPa", f(max))).bounded(p.bound)])
+ }
+ 
+ pub fn p06(c: &Case) -> R {
+@@ -421,7 +474,7 @@ pub fn p07(c: &Case) -> R {
+     let vp = c.o("p_force", 0.0) * c.o("tendon_angle", 0.0).sin();
+     let p = punch_base(&c.clone().with_n("delta_v", c.o("delta_v", 0.0) + vp))?;
+     let sigma_cp = c.o("sigma_cp", 0.0);
+-    Ok(vec![Outcome::stress("util", "Prestressed flat slab punching", "Durchstanzen vorgespannte Flachdecke", p.ved_stress.max(0.0), p.vrdc, format!("σ_cp = {}, V_p = {}", f(sigma_cp), f(vp)))])
++    Ok(vec![Outcome::stress("util", "Prestressed flat slab punching", "Durchstanzen vorgespannte Flachdecke", p.ved_stress.max(0.0), p.vrdc, format!("σ_cp = {}, V_p = {}", f(sigma_cp), f(vp))).bounded(p.bound)])
+ }
+ 
+ /// 🧱 Strut stress limit σ_Rd,max for the strut kind: `free` (no transverse tension, f_cd) or `cracked` (0.6 ν' f_cd, NDP).
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🗂️cases/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🗂️cases/🧪️tests/🔬️unit/🦀️.rs
+index b01e63f..cf75029 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🗂️cases/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🗂️cases/🧪️tests/🔬️unit/🦀️.rs
+@@ -64,3 +64,133 @@ fn the_committed_demo_document_equals_the_seeded_cases_and_covers_the_registry()
+         assert!(rows.iter().any(|row| row.entry_id == entry.id) || !is_case_entry(entry.id), "{} has neither a case nor an entity check", entry.id);
+     }
+ }
++
++/// 🎚️ Values that let a choice show: entries, numbers to enter, inputs to leave out, where the examples cover the effect of a choice.
++const TELLING: &[(&[&str], &[(&str, f64)], &[&str])] = &[
++    (&["A-06"], &[("xu_d", 0.1)], &[]),
++    (&["B-07"], &[("t", 3.0)], &["fctd_t"]),
++    (&["BR-02", "D-03", "D-04", "LQ-05"], &[("phi", 8.0), ("fck", 20.0)], &[]),
++    (&["FA-01"], &[("y_compression", -75.0)], &[]),
++    (&["FA-09"], &[("c2_left", 1.0e6), ("c2_right", 1.0e6)], &[]),
++    (&["LQ-01"], &[("class", 0.0)], &[]),
++    (&["M-04"], &[("t", 7.0)], &[]),
++    (&["SL-05"], &[("restraint", 1.0)], &[]),
++    (&["SL-06"], &[], &["wk_lim"]),
++];
++
++/// 🟰️ Choices with the same rule: entries, input, the groups and why. The clause references are not checked against the printed standards.
++const SAME: &[(&[&str], &str, &[&[&str]], &str)] = &[
++    (&["A-06"], "steel_class", &[&["B", "C"]], "5.5(4)"),
++    (&["BR-02", "D-03", "D-04", "LQ-05"], "exposure", &[&["XC2", "XC3"], &["XD1", "XS1"], &["XD2", "XS2"], &["XD3", "XS3"]], "Table 4.4N"),
++    (&["BR-05", "LQ-01", "SL-06"], "exposure", &[&["X0", "XC1"], &["XC2", "XC3", "XC4", "XD1", "XD2", "XD3", "XS1", "XS2", "XS3"]], "Table 7.1N"),
++    (&["BR-04", "F-03", "F-04", "F-07"], "kind", &[&["pretensioned", "post_strand_plastic"]], "Table 6.4N"),
++    (&["BR-04"], "tendon_kind", &[&["pretensioned", "post_strand_plastic"]], "Table 6.4N"),
++    (&["D-06", "R-01"], "kind", &[&["beam", "beam_ss"]], "a beam without further detail is simply supported, the less favourable table"),
++    (&["F-01"], "structure", &[&["bridge", "crane", "railway"]], "6.8.1"),
++    (&["PR-07"], "bond", &[&["pre_tensioned", "unbonded"]], "5.10.9(1)"),
++];
++
++type Row = (String, CheckStatus, u64, u64, u64);
++
++/// 🔽️ Every offered value of every picker of a design case is calculated by its own rule or refused: two values with the same results are listed in [`SAME`], and nothing listed there differs.
++#[test]
++fn every_offered_choice_of_a_design_case_has_its_own_result_or_is_refused() {
++    let mut faults = Vec::new();
++    for listed in En1992Cases::entries() {
++        let id = listed.id;
++        let mut case = case_input(AnnexChoice::De, &demo_case(&listed));
++        for (_, numbers, left_out) in TELLING.iter().filter(|row| row.0.contains(&id)) {
++            case.num.retain(|key, _| !left_out.contains(&key.as_str()));
++            case.num.extend(numbers.iter().map(|(key, value)| (key.to_string(), *value)));
++        }
++        let pickers: Vec<(&str, Vec<&str>)> = entry(id)
++            .expect("entry")
++            .inputs
++            .iter()
++            .filter_map(|key| design_case::spec::<En1992Cases>(id, key))
++            .filter(|row| !row.choices.is_empty())
++            .map(|row| (row.key, row.choices.iter().map(|choice| choice.value).collect()))
++            .collect();
++        for (key, values) in &pickers {
++            let mut bases = vec![case.clone()];
++            for (other, others) in pickers.iter().filter(|picker| picker.0 != *key) {
++                bases = bases.iter().flat_map(|base| others.iter().map(move |value| base.clone().with_s(other, value))).collect();
++            }
++            let results: Vec<(&str, Vec<Row>)> = values
++                .iter()
++                .map(|value| {
++                    let rows = [AnnexChoice::En, AnnexChoice::De].into_iter().flat_map(|annex| bases.iter().map(move |base| Case { annex, ..base.clone().with_s(key, value) })).flat_map(|case| evaluate_case(id, &case));
++                    (*value, rows.map(|row| (row.id, row.status, row.utilization.to_bits(), row.limit.value.to_bits(), row.computed.value.to_bits())).collect())
++                })
++                .collect();
++            let refused = |rows: &[Row]| rows.iter().all(|row| row.0.contains(".input."));
++            if results.iter().all(|(_, rows)| refused(rows)) {
++                faults.push(format!("{id}.{key}: no choice is calculated"));
++            }
++            for (at, (first, rows)) in results.iter().enumerate().filter(|(_, (_, rows))| !refused(rows)) {
++                for (second, others) in results[at + 1..].iter().filter(|(_, rows)| !refused(rows)) {
++                    let listed = SAME.iter().any(|row| row.0.contains(&id) && row.1 == *key && row.2.iter().any(|group| group.contains(first) && group.contains(second)));
++                    if (rows == others) != listed {
++                        faults.push(format!("{id}.{key}: {first} and {second} give {} results", if listed { "different" } else { "the same" }));
++                    }
++                }
++            }
++        }
++    }
++    assert!(faults.is_empty(), "{faults:#?}");
++}
++
++/// 🔒️ A wall end and a round column at an edge or a corner fail when even the full perimeter with β = 1 cannot carry the load, and stay open below that limit; what does not depend on the perimeter is judged as usual.
++#[test]
++fn a_wall_end_and_a_round_edge_column_fail_only_where_the_full_perimeter_proves_it() {
++    let of = |id: &str| case_input(AnnexChoice::De, &demo_case(&En1992Cases::entries().into_iter().find(|entry| entry.id == id).expect("entry"))).with_n("delta_v", 0.0).with_n("p_force", 0.0);
++    for case in [of("P-01").with_s("position", "wall_end"), of("P-01").with_s("position", "edge").with_n("circular", 1.0)] {
++        let rows = evaluate_case("P-01", &case);
++        assert_eq!(rows.iter().map(|row| (row.id.contains(".input."), row.status)).collect::<Vec<_>>(), [(true, CheckStatus::UnverifiedBasis)]);
++    }
++    for id in ["P-03", "P-04", "P-05", "P-07"] {
++        for (position, circular) in [("wall_end", 0.0), ("edge", 1.0), ("corner", 1.0)] {
++            for annex in [AnnexChoice::En, AnnexChoice::De] {
++                let rows = |load: f64| evaluate_case(id, &Case { annex, ..of(id).with_s("position", position).with_n("circular", circular).with_n("v_ed", load) });
++                let judged = |rows: &[CheckResult]| rows.iter().filter(|row| row.id.contains(".util")).map(|row| (row.status, row.utilization)).collect::<Vec<_>>();
++                let heavy = rows(1.0e8);
++                assert!(!judged(&heavy).is_empty() && judged(&heavy).iter().all(|row| row.0 == CheckStatus::Fail), "{id} {position}");
++                assert!(heavy.iter().filter(|row| row.id.contains(".util")).all(|row| row.explanation.en.contains("shorter than the full one") && row.explanation.de.contains("kürzer als der hier angesetzte volle")), "{id} {position}");
++                let limit = 1.0e8 / judged(&heavy).iter().map(|row| row.1).fold(0.0, f64::max);
++                let (below, above) = (rows(limit * 0.99), rows(limit * 1.01));
++                assert!(judged(&below).is_empty() && judged(&above).iter().any(|row| row.0 == CheckStatus::Fail), "{id} {position}");
++                for rows in [&below, &above] {
++                    let open: Vec<&CheckResult> = rows.iter().filter(|row| row.id.contains(".input.")).collect();
++                    assert!(open.len() <= 1 && open.iter().all(|row| row.status == CheckStatus::UnverifiedBasis && row.explanation.en.contains("no confirmed rule") && row.explanation.de.contains("keine bestätigte Regel")), "{id} {position}");
++                }
++                assert!(below.iter().any(|row| row.id.contains(".input.")), "{id} {position} stays open below the limit");
++            }
++        }
++        assert!(evaluate_case(id, &of(id)).iter().all(|row| !row.id.contains(".input.")), "{id}");
++    }
++}
++
++/// 🧮️ The small-column reduction of the resistance holds for a full perimeter only, so it never makes the bound of a wall end fail.
++#[test]
++fn the_bound_of_a_wall_end_leaves_out_the_reduction_for_small_columns() {
++    let small = case_input(AnnexChoice::De, &demo_case(&En1992Cases::entries().into_iter().find(|entry| entry.id == "P-03").expect("entry"))).with_n("c1", 100.0).with_n("c2", 100.0).with_n("v_ed", 1.0e8);
++    let of = |position: &str| evaluate_case("P-03", &small.clone().with_s("position", position)).into_iter().find(|row| row.id.contains(".util.")).expect("row");
++    assert!(of("wall_end").limit.value > of("interior").limit.value && of("wall_end").utilization < of("interior").utilization);
++}
++
++/// 📏 The outer perimeter of the stud rings is that of the entered position: at the distance `r_out` the perimeter has the length `u_out`.
++#[test]
++fn the_stud_rings_reach_the_outer_perimeter_of_the_column_position() {
++    use punching_and_struts::{position_of, u_at_offset};
++    let base = case_input(AnnexChoice::De, &demo_case(&En1992Cases::entries().into_iter().find(|entry| entry.id == "P-04").expect("entry")));
++    for position in ["interior", "edge", "corner"] {
++        let case = base.clone().with_s("position", position);
++        let out = evaluate_outcomes("P-04", &case).expect("outcomes");
++        let of = |key: &str| out.iter().find(|row| row.key == key).expect(key).value() * 1.0e3;
++        let reached = u_at_offset(position_of(position).expect("position"), case.num["c1"], case.num["c2"], of("r_out"));
++        assert!((reached - of("u_out")).abs() <= 1.0e-6 * reached.abs(), "{position}: {reached} against {}", of("u_out"));
++    }
++    let round = evaluate_outcomes("P-04", &base.clone().with_n("circular", 1.0)).expect("outcomes");
++    let of = |key: &str| round.iter().find(|row| row.key == key).expect(key).value() * 1.0e3;
++    assert!((std::f64::consts::PI * (base.num["c1"] + 2.0 * of("r_out")) - of("u_out")).abs() <= 1.0e-6 * of("u_out"));
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🦀️.rs
+index 06f4203..7e0293f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🦀️.rs
+@@ -42,7 +42,7 @@ pub fn evaluate_outcomes(entry_id: &str, case: &Case) -> R {
+     (entry(entry_id).ok_or_else(|| format!("unknown catalogue entry {entry_id}"))?.eval)(case)
+ }
+ 
+-/// 🧮 Evaluate one case against its catalogue entry; a refusal yields a single result (failed when the section cannot carry the actions, unverified when inputs are missing, not applicable when the effect does not occur), an outcome that rests on an input that is not entered is withheld and one open row names the missing inputs, unless the outcome fails already; a held limit whose numbers no registry row carries stays unverified, a value without a limit is information, and every outcome that rests on an unverified NDP value of the shared registry (`ndp.en1992.*`, read during the evaluation or listed in the entry basis) gets the status `UnverifiedBasis`.
++/// 🧮 Evaluate one case against its catalogue entry; a refusal yields a single result (failed when the section cannot carry the actions, unverified when inputs are missing, not applicable when the effect does not occur), an outcome that rests on an input that is not entered or on an upper bound of the resistance is withheld and one open row names the missing inputs, unless the outcome fails already; a held limit whose numbers no registry row carries stays unverified, a value without a limit is information, and every outcome that rests on an unverified NDP value of the shared registry (`ndp.en1992.*`, read during the evaluation or listed in the entry basis) gets the status `UnverifiedBasis`.
+ pub fn evaluate_case(entry_id: &str, case: &Case) -> Vec<CheckResult> {
+     evaluate_rows(entry_id, case, true)
+ }
+@@ -68,12 +68,16 @@ pub(super) fn evaluate_rows(entry_id: &str, case: &Case, entered: bool) -> Vec<C
+     let unverified: Vec<&str> = ndp_ids.iter().map(String::as_str).filter(|id| !ndp_is_verified(id)).collect();
+     match evaluated {
+         Err(refusal) => {
+-            let (row, copy) = (base("input", e.en, e.de), semio_s_plugin_norm_compliance::reason_copy(e.id, refusal.reason()));
++            let row = base("input", e.en, e.de);
++            let copy = match &refusal {
++                Refusal::Unsourced(en, de) => LocalizedCopy::new(format!("{}: {en}", e.id), format!("{}: {de}", e.id)),
++                Refusal::Undecided(reason) | Refusal::Exceeded(reason) | Refusal::Absent(reason) => semio_s_plugin_norm_compliance::reason_copy(e.id, reason),
++            };
+             let target = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), LocalizedCopy::new(e.en, e.de));
+             vec![match refusal {
+                 Refusal::Absent(_) => row.not_applicable(copy),
+                 Refusal::Exceeded(_) => row.evidence_only(CheckStatus::Fail).explanation(copy).remedy(Remedy::advisory(target, LocalizedCopy::new("Enlarge the section or reduce the actions.", "Querschnitt vergrößern oder Einwirkungen verringern."))),
+-                Refusal::Undecided(_) => row.evidence_only(CheckStatus::UnverifiedBasis).explanation(copy).remedy(Remedy::advisory(target, LocalizedCopy::new("Complete or correct the inputs of this case.", "Eingaben dieses Falls ergänzen oder berichtigen."))),
++                Refusal::Undecided(_) | Refusal::Unsourced(..) => row.evidence_only(CheckStatus::UnverifiedBasis).explanation(copy).remedy(Remedy::advisory(target, LocalizedCopy::new("Complete or correct the inputs of this case.", "Eingaben dieses Falls ergänzen oder berichtigen."))),
+             }
+             .build()]
+         }
+@@ -83,10 +87,14 @@ pub(super) fn evaluate_rows(entry_id: &str, case: &Case, entered: bool) -> Vec<C
+                 Mode::Limit => o.utilization() > 1.0 || !o.utilization().is_finite(),
+                 Mode::Minimum => o.demand < o.capacity,
+             };
+-            let (shown, withheld): (Vec<Outcome>, Vec<Outcome>) = outcomes.into_iter().partition(|o| assumed.is_none() || fails(o));
+-            let open = assumed.as_ref().filter(|_| !withheld.is_empty()).map(|a| {
+-                let row = base("input", e.en, e.de).evidence_only(CheckStatus::UnverifiedBasis).explanation(semio_s_plugin_norm_compliance::reason_copy(e.id, &a.reason));
+-                a.remedies.iter().cloned().fold(row, |row, remedy| row.remedy(remedy)).build()
++            let (shown, withheld): (Vec<Outcome>, Vec<Outcome>) = outcomes.into_iter().partition(|o| (assumed.is_none() && o.bound.is_none()) || fails(o));
++            let open = (!withheld.is_empty()).then(|| {
++                let bound = withheld.iter().find_map(|o| o.bound);
++                let reasons = bound.map(|b| LocalizedCopy::new(format!("{}: {}", e.id, b.open.0), format!("{}: {}", e.id, b.open.1))).into_iter().chain(assumed.as_ref().map(|a| semio_s_plugin_norm_compliance::reason_copy(e.id, &a.reason)));
++                let (en, de): (Vec<String>, Vec<String>) = reasons.map(|copy| (copy.en, copy.de)).unzip();
++                let separately = bound.map(|_| Remedy::advisory(subject(case), LocalizedCopy::new("Verify the punching of this column or wall end separately.", "Das Durchstanzen dieser Stütze oder dieses Wandendes gesondert nachweisen.")));
++                let row = base("input", e.en, e.de).evidence_only(CheckStatus::UnverifiedBasis).explanation(LocalizedCopy::new(en.join(" "), de.join(" ")));
++                assumed.iter().flat_map(|a| a.remedies.iter().cloned()).chain(separately).fold(row, |row, remedy| row.remedy(remedy)).build()
+             });
+             let rows = shown.into_iter().map(|o| {
+                 let title_en = format!("{} – {}", e.en, o.en);
+@@ -96,7 +104,8 @@ pub(super) fn evaluate_rows(entry_id: &str, case: &Case, entered: bool) -> Vec<C
+                 let (coded_en, coded_de) = if coded { let reason = coded_rule(); (format!(" {}", reason.en), format!(" {}", reason.de)) } else { Default::default() };
+                 let note_en = if unverified.is_empty() { String::new() } else { format!(" [unverified NDP: {}]", unverified.join(", ")) };
+                 let note_de = if unverified.is_empty() { String::new() } else { format!(" [ungeprüfter NDP: {}]", unverified.join(", ")) };
+-                let expl = LocalizedCopy::new(format!("{}{note_en}{assumed_en}{stated_en}{coded_en}", o.steps), format!("{}{note_de}{assumed_de}{stated_de}{coded_de}", o.steps_de));
++                let (proven_en, proven_de) = o.bound.map_or(("", ""), |bound| bound.proven);
++                let expl = LocalizedCopy::new(format!("{}{proven_en}{note_en}{assumed_en}{stated_en}{coded_en}", o.steps), format!("{}{proven_de}{note_de}{assumed_de}{stated_de}{coded_de}", o.steps_de));
+                 let mut b = base(&o.key, &title_en, &title_de).explanation(expl);
+                 let q = |v: f64| Quantity::new(o.kind, v);
+                 match o.mode {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️design-effects/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️design-effects/🦀️.rs
+index d8a1139..2cb03ff 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️design-effects/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️design-effects/🦀️.rs
+@@ -76,7 +76,7 @@ fn places(member: &RcMember) -> &'static [f64] {
+     match member.support {
+         SupportCondition::Continuous | SupportCondition::Fixed if derived => &[0.5, 0.0],
+         SupportCondition::Cantilever => &[0.0],
+-        _ => &[0.5],
++        SupportCondition::SimplySupported | SupportCondition::Continuous | SupportCondition::Fixed => &[0.5],
+     }
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧰️helpers-and-annex-parts/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧰️helpers-and-annex-parts/🦀️.rs
+index 488524f..aeb7feb 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧰️helpers-and-annex-parts/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧰️helpers-and-annex-parts/🦀️.rs
+@@ -246,7 +246,7 @@ pub mod part_1_1 {
+     pub fn w_max_m(annex: AnnexChoice, exposure: ExposureClass) -> f64 {
+         match exposure {
+             ExposureClass::X0 | ExposureClass::Xc1 => ndp(annex, "ndp.en1992.wk-lim-xc1") / 1000.0,
+-            _ => ndp(annex, "ndp.en1992.wk-lim") / 1000.0,
++            ExposureClass::Xc2 | ExposureClass::Xc3 | ExposureClass::Xc4 | ExposureClass::Xd1 | ExposureClass::Xd2 | ExposureClass::Xd3 | ExposureClass::Xs1 | ExposureClass::Xs2 | ExposureClass::Xs3 | ExposureClass::Xf1 | ExposureClass::Xf2 | ExposureClass::Xf3 | ExposureClass::Xf4 | ExposureClass::Xa1 | ExposureClass::Xa2 | ExposureClass::Xa3 => ndp(annex, "ndp.en1992.wk-lim") / 1000.0,
+         }
+     }
+ 
+@@ -270,7 +270,7 @@ pub mod part_1_1 {
+         let share = match kind {
+             MemberKind::Column => "ndp.en1992.col-asmax-share",
+             MemberKind::Wall => "ndp.en1992.wall-asvmax-share",
+-            _ => "ndp.en1992.asmax-share",
++            MemberKind::Beam | MemberKind::Slab | MemberKind::FlatSlab | MemberKind::RibbedSlab | MemberKind::TensionMember | MemberKind::Bridge | MemberKind::LiquidRetaining => "ndp.en1992.asmax-share",
+         };
+         ndp(annex, share) * a_c
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+index 18db1f8..262a3a3 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -1122,8 +1122,11 @@ fn entered_column_moments_never_disappear_behind_the_simplified_beta() {
+     assert!(harmless.explanation.en.contains("The entered column moments give β=") && !harmless.explanation.en.contains("25 %"), "{}", harmless.explanation.en);
+     assert!(!row(Interior, Simplified, 0.0, 0.0, 1.0).explanation.en.contains("The entered column moments"));
+     assert_eq!(row(Interior, Simplified, large.0, large.1, 6.0).status, Fail, "a failure of the simplified value stays a failure");
+-    let wall = row(WallEnd, Simplified, large.0, large.1, 1.0);
+-    assert!(wall.status == UnverifiedBasis && wall.explanation.en.contains("25 %"), "{}", wall.explanation.en);
++    for method in [Simplified, UnbalancedMoments] {
++        let wall = row(WallEnd, method, large.0, large.1, 1.0);
++        assert!(wall.status == UnverifiedBasis && wall.explanation.en.contains("no confirmed rule") && wall.explanation.de.contains("keine bestätigte Regel"), "{}", wall.explanation.en);
++        assert_eq!(wall.remedies.iter().map(|r| r.target.path.as_str()).collect::<Vec<_>>(), ["members[id=slab-low-depth].punching.columnPosition"]);
++    }
+ }
+ 
+ #[test]
+@@ -1827,3 +1830,119 @@ fn every_limit_of_the_registry_is_cited_by_a_check() {
+         assert!(missing.is_empty(), "{annex:?}: {missing:?}");
+     }
+ }
++
++/// 🔒️ A wall end fails when even the full perimeter with β = 1 cannot carry the load and stays open below that limit; the note is there in both languages, and no remedy offers a write that would only open the check.
++#[test]
++fn a_wall_end_fails_only_where_the_full_perimeter_proves_it() {
++    use semio_s_artifact_norm_en1992_model::{ColumnPosition, PunchingBetaMethod};
++    use semio_s_plugin_norm_compliance::CheckStatus::{Fail, UnverifiedBasis};
++    let rows = |annex: AnnexChoice, position: ColumnPosition, load: f64| {
++        let mut document = outcome_document("entered-values-fail");
++        document.annex = annex;
++        let member = document.members.iter_mut().find(|m| m.id == "slab-low-depth").expect("slab");
++        let spec = member.punching.as_mut().expect("punching");
++        (spec.column_position, spec.beta_method, spec.moment_c1, spec.moment_c2) = (position, PunchingBetaMethod::Simplified, 0.0, 0.0);
++        member.actions.iter_mut().for_each(|a| a.v_k_punch *= load);
++        evaluate(&document).checks.into_iter().filter(|c| c.id.starts_with("en1992.6.4.") && c.id.ends_with(".slab-low-depth")).collect::<Vec<_>>()
++    };
++    let punching = "en1992.6.4.punching.slab-low-depth";
++    for annex in [AnnexChoice::En, AnnexChoice::De] {
++        let heavy = rows(annex, ColumnPosition::WallEnd, 50.0);
++        let failed = heavy.iter().find(|c| c.id == punching).expect("row");
++        assert_eq!(failed.status, Fail, "{}", failed.explanation.en);
++        assert!(heavy.iter().all(|c| c.status == Fail));
++        assert!(failed.explanation.en.contains("shorter than the full one") && failed.explanation.de.contains("kürzer als der hier angesetzte volle"), "{}", failed.explanation.de);
++        assert!(heavy.iter().all(|c| c.remedies.iter().all(|r| !r.applicable)), "a write would only open the check");
++        let edge = rows(annex, ColumnPosition::Edge, 50.0);
++        assert!(edge.iter().find(|c| c.id == punching).expect("row").utilization > failed.utilization, "the bound lies below the check of a known shorter perimeter");
++        let limit = 50.0 / failed.utilization;
++        let (below, above) = (rows(annex, ColumnPosition::WallEnd, limit * 0.99), rows(annex, ColumnPosition::WallEnd, limit * 1.01));
++        let of = |rows: &[semio_s_plugin_norm_compliance::CheckResult]| rows.iter().filter(|c| c.id == punching).map(|c| c.status).collect::<Vec<_>>();
++        assert_eq!((of(&below), of(&above)), (vec![UnverifiedBasis], vec![Fail]), "one row on each side of the limit");
++        assert!(below.iter().all(|c| matches!(c.status, Fail | UnverifiedBasis)), "nothing passes at a wall end");
++    }
++}
++
++/// 🧱️ The balanced block that opens at `start`, without its brackets.
++fn block(text: &[char], start: usize) -> &[char] {
++    let mut depth = 0;
++    for (at, sign) in text.iter().enumerate().skip(start) {
++        depth += match sign { '{' | '(' | '[' => 1, '}' | ')' | ']' => -1, _ => 0 };
++        if depth == 0 {
++            return &text[start + 1..at];
++        }
++    }
++    &[]
++}
++
++/// 🔀️ The patterns of the arms of a match body.
++fn patterns(body: &[char]) -> Vec<String> {
++    let (mut found, mut depth, mut from, mut in_pattern, mut at) = (Vec::new(), 0, 0, true, 0);
++    while at < body.len() {
++        match body[at] {
++            '{' | '(' | '[' => depth += 1,
++            '}' | ')' | ']' => {
++                depth -= 1;
++                if depth == 0 && !in_pattern && body[at] == '}' && body[at + 1..].iter().find(|sign| !sign.is_whitespace()) != Some(&'.') {
++                    (in_pattern, from) = (true, at + 1);
++                }
++            }
++            '=' if depth == 0 && in_pattern && body.get(at + 1) == Some(&'>') => {
++                found.push(body[from..at].iter().collect::<String>().trim_matches([' ', ',', '\n']).to_string());
++                in_pattern = false;
++                at += 1;
++            }
++            ',' if depth == 0 && !in_pattern => (in_pattern, from) = (true, at + 1),
++            _ => {}
++        }
++        at += 1;
++    }
++    found
++}
++
++fn sources(folder: &std::path::Path, out: &mut Vec<PathBuf>) {
++    for path in std::fs::read_dir(folder).expect("folder").map(|entry| entry.expect("entry").path()) {
++        let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
++        if path.is_dir() && !name.ends_with("tests") && name != "target" {
++            sources(&path, out);
++        } else if name.ends_with(".rs") {
++            out.push(path);
++        }
++    }
++}
++
++/// 🔽️ Every match on a choice of the document names every offered value, so that none falls into a default arm and a new value does not compile before it has a rule.
++#[test]
++fn no_document_choice_falls_into_a_default_arm() {
++    const CHOICES: &[&str] = &["ActionCategory", "ActionKind", "ActionSource", "BarBend", "BarPosition", "BondCondition", "CementClass", "ColumnPosition", "DuctilityClass", "ExposureClass", "FireRating", "MemberKind", "Position", "PunchingBetaMethod", "SlabSystem", "SupportCondition", "TightnessClass"];
++    let (mut files, mut matches, mut faults) = (Vec::new(), 0, Vec::new());
++    for folder in ["🧬️schema/💡️inferences", "🎬️scene"] {
++        sources(&family_any_dir().join(folder), &mut files);
++    }
++    let judged = |text: &str| -> Vec<(bool, String)> {
++        let text: Vec<char> = text.chars().collect();
++        let word: Vec<char> = "match ".chars().collect();
++        (0..text.len().saturating_sub(word.len()))
++            .filter(|&at| text[at..].starts_with(&word) && (at == 0 || !(text[at - 1].is_alphanumeric() || text[at - 1] == '_')))
++            .filter_map(|at| {
++                let open = at + text[at..].iter().position(|sign| matches!(sign, '{' | ';')).filter(|open| text[at + open] == '{')?;
++                let arms = patterns(block(&text, open));
++                let chosen = arms.iter().any(|arm| arm.split(|sign: char| !(sign.is_alphanumeric() || sign == ':')).any(|path| path.rsplit("::").nth(1).is_some_and(|name| CHOICES.contains(&name))));
++                let open_ended = arms.iter().any(|arm| arm == "_" || (arm.starts_with(|sign: char| sign.is_ascii_lowercase()) && arm.chars().all(|sign| sign.is_ascii_alphanumeric() || sign == '_')));
++                Some((chosen && open_ended, text[at..open].iter().collect()))
++            })
++            .collect()
++    };
++    let planted = judged("match kind { MemberKind::Column => { 1 } _ => 2 }; match kind { MemberKind::Column => 1, MemberKind::Wall => 2 }");
++    assert_eq!(planted.iter().map(|row| row.0).collect::<Vec<_>>(), [true, false], "the planted default arm is found");
++    for file in &files {
++        for (fault, head) in judged(&std::fs::read_to_string(file).expect("source")) {
++            matches += 1;
++            if fault {
++                faults.push(format!("{}: {head}", file.display()));
++            }
++        }
++    }
++    assert!(matches > 100, "only {matches} matches found");
++    assert!(faults.is_empty(), "{faults:#?}");
++}

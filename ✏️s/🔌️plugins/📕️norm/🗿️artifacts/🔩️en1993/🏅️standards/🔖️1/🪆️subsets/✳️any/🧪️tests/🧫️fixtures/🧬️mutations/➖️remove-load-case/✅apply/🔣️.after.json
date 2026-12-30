@@ -1,5 +1,4 @@
 {
-  "cases": [],
   "annex": "En",
   "materials": [
     {
@@ -76,6 +75,12 @@
       "name": "Imposed Q",
       "kind": "Imposed",
       "category": "office"
+    },
+    {
+      "id": "w-wind",
+      "name": "Wind",
+      "kind": "Wind",
+      "category": "wind"
     }
   ],
   "memberActions": [
@@ -527,8 +532,8 @@
   "piles": [
     {
       "id": "pile-1",
-      "sectionId": "sec-heb240",
-      "materialId": "mat-s355",
+      "sectionId": "sec-heb260",
+      "materialId": "mat-s460",
       "drivingStress": 200000000.0,
       "embeddedLength": 8.0,
       "shaftPerimeter": 0.96,
@@ -605,5 +610,6 @@
   "bucklingLengths": [],
   "formingGains": [],
   "materialDuctility": [],
-  "fastenedJoints": []
+  "fastenedJoints": [],
+  "cases": []
 }

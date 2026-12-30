@@ -1,0 +1,1859 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🌡️comfort/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🌡️comfort/🦀️.rs
+index dfaa7ff..8285881 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🌡️comfort/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🌡️comfort/🦀️.rs
+@@ -53,7 +53,7 @@ pub(super) fn adaptive(document: &Din16798Snapshot, report: &CheckReport, zone:
+             "EN Figure B.1 reference bands for categories I to III. They apply to free-running summer and shoulder-season conditions with operable windows and freely adjustable clothing. The German Annex uses hourly data.",
+             "Referenzbereiche nach Bild B.1 für Kategorien I bis III. Sie gelten im Sommer und in der Übergangszeit für frei betriebene Räume mit öffenbaren Fenstern und frei anpassbarer Bekleidung. Der deutsche Anhang verwendet Stundenwerte.",
+         ),
+-        axes: vec![axis("Running-mean outdoor temperature", "Gleitender Außenlufttemperatur-Mittelwert", QuantityKind::Temperature, "°C", Some(part_1::ADAPTIVE_RUNNING_MEAN_RANGE_C)), axis("Operative temperature", "Operative Temperatur", QuantityKind::Temperature, "°C", None)],
++        axes: vec![axis("Running-mean outdoor temperature", "Gleitender Außenlufttemperatur-Mittelwert", QuantityKind::Temperature, "°C", Some(part_1::adaptive_running_mean_range_c())), axis("Operative temperature", "Operative Temperatur", QuantityKind::Temperature, "°C", None)],
+         series,
+         markers,
+         annotations: Vec::new(),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔓️open-basis/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔓️open-basis/🦀️.rs
+index 542a294..b7aa973 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔓️open-basis/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔓️open-basis/🦀️.rs
+@@ -20,6 +20,11 @@ fn compliant_examples_are_open_only_for_a_named_value_or_reason() {
+         for row in report.checks.iter().filter(|row| row.status == CheckStatus::Warning) {
+             assert!(!row.explanation.en.trim().is_empty() && !row.explanation.de.trim().is_empty() && !row.remedies.is_empty(), "{name}: {} warns without a reason and a remedy", row.id);
+         }
++        let compared: Vec<_> = report.checks.iter().filter(|row| row.rated_utilisation().is_some()).collect();
++        assert!(compared.len() >= 10, "{name} compares only {} rows", compared.len());
++        for row in compared {
++            assert!(!row.ndps().is_empty(), "{name}: {} cites no registry row", row.id);
++        }
+         let confirmed = report.checks.iter().any(|row| row.rated_utilisation().is_some() && !row.ndps().is_empty() && !row.unverified_basis());
+         assert!(!confirmed || report.summary.pass > 0, "{name} compares against confirmed values only and passes nowhere");
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🚦️names/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🚦️names/🐍️.py
+index ef0c63f..cbb1b74 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🚦️names/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🚦️names/🐍️.py
+@@ -16,6 +16,7 @@ PPD = {"I": 6.0, "II": 10.0, "III": 15.0, "IV": 25.0}
+ NOISE = {"I": 30.0, "II": 35.0, "III": 40.0}
+ DRAUGHT = {"en": {"I": 10.0, "II": 20.0, "III": 30.0}, "de": {"I": 10.0, "II": 15.0, "III": 30.0}}
+ LEAKAGE = {"A": 0.027, "B": 0.009, "C": 0.003, "D": 0.001}
++DUCT_CLASS = {"A": 5, "B": 4, "C": 3, "D": 2}
+ FILTER_CLASSES = ("ePM10_50", "ePM2_5_65", "ePM1_55", "ePM1_80", "ePM1_80_G")
+ MISSING = ANY / "🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/cases.json"
+ VOTE = ("air-speed-m-s", "rh-percent", "metabolic-rate-met")
+@@ -25,10 +26,8 @@ CLIMATE = {
+     "din16798-1.top.summer.": ("t-op-summer-c",), "din16798-1.draught.": ("air-speed-m-s",), "din16798-1.rh.": ("rh-percent",), "din16798-1.noise.": ("noise-db",),
+ }
+ FAN = {"din16798-3.sfp.": ("sfp-w-m3-s",), "din16798-5-1.fan-flow.": ("fan-q-v-m3-s",), "din16798-3.duct.": ("duct-leakage-m3-s-m2",)}
+-MET = {
+-    "info": ("din16798.zone.ventSystem.", "din16798-3.capacity.", "din16798-3.humid."),
+-    "unverifiedBasis": ("din16798-3.sfp.", "din16798-1.draught.", "din16798-1.pmv.", "din16798-1.ppd."),
+-}
++RECORDED = ("din16798.zone.ventSystem.", "din16798-3.capacity.", "din16798-3.humid.")
++REGISTRY = {row["id"].removeprefix("ndp.en16798-"): row for row in json.loads((ANY.parents[5] / "⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json").read_text(encoding="utf-8"))["entries"] if row["id"].startswith("ndp.en16798-")}
+ 
+ 
+ def module(name, path):
+@@ -42,6 +41,73 @@ RATES = module("rates", ANY / "🧬️schema/🧪️tests/⚖️compliance/🐍
+ COMFORT = module("comfort", ANY / "🧪️tests/🌡️indoor-comfort/🐍️.py")
+ 
+ 
++def confirmed(ids, annex):
++    """Whether every cited row is read in print for the annex."""
++    side = "naDe" if annex == "de" else "en"
++    return all(REGISTRY[one].get("annexStatus", {}).get(side, REGISTRY[one])["status"] == "verified" for one in ids)
++
++
++def values(*ids):
++    return tuple(REGISTRY[one]["recommended"] if REGISTRY[one]["recommended"] is not None else REGISTRY[one]["naDe"] for one in ids)
++
++
++def tables_agree():
++    """This oracle keeps its own tables; each must hold the number of the registry row the program reads."""
++    held = {}
++    for roman in PMV:
++        key = f"category-{roman.lower()}"
++        held.update({f"1.pmv.{key}": PMV[roman], f"1.ppd.{key}": PPD[roman], f"1.co2.{key}": RATES.co2_limit_above(roman, "en")})
++        for room, winter in (("office", OFFICE_WINTER_MIN), ("dwelling", LIVING_WINTER_MIN)):
++            held.update({f"1.top.{room}.{key}.winter-min": winter[roman], f"1.top.{room}.{key}.summer-max": SUMMER_MAX[roman]})
++        held[f"1.outdoor-air.person.{key}"] = RATES.required_outdoor_air_m3_h(1, 0, roman, "low") / 3.6
++        for pollution in ("very_low", "low", "non_low"):
++            held[f"1.outdoor-air.area.{key}.{pollution.replace('_', '-')}"] = RATES.required_outdoor_air_m3_h(0, 1, roman, pollution) / 3.6
++        flow = lambda usage, method, people, area: RATES.design_flow({"comfortCategory": roman, "usageType": usage, "occupants": people, "floorAreaM2": area, "pollutionClass": "low", "ventMethod": method}, "en", 1.0) / 3.6
++        held.update({f"1.outdoor-air.office.{key}.person": flow("office", "method_3", 1, 0), f"1.outdoor-air.office.{key}.area": flow("office", "method_3", 0, 1)})
++        assert REGISTRY[f"1.co2.{key}"]["naDe"] == RATES.co2_limit_above(roman, "de"), key
++        if roman in NOISE:
++            held.update({f"1.noise.{room}.{key}": NOISE[roman] for room in ("office", "dwelling")})
++            held.update({f"1.draught.{key}": DRAUGHT["en"][roman], f"1.outdoor-air.dwelling.{key}.person-with-area": flow("residential", "method_1", 1, 0), f"1.outdoor-air.dwelling.{key}.area": flow("residential", "method_1", 0, 1), f"1.outdoor-air.dwelling.{key}.person-only": flow("residential", "method_3", 1, 0)})
++            assert REGISTRY[f"1.draught.{key}"]["naDe"] == DRAUGHT["de"][roman], key
++            assert REGISTRY[f"1.noise.office.{key}"]["naDe"] == (35.0 if roman == "III" else NOISE[roman]), key
++    held.update({f"3.sfp.class-{number}-max": RATES.sfp_bound(number) for number in range(8)})
++    held.update({f"3.duct.leakage.atc-{number}": LEAKAGE[letter] for letter, number in DUCT_CLASS.items()})
++    held.update({"1.illuminance.task-min": 500.0, "3.duct.leakage.exponent": 0.65, "1.outdoor-air.hygienic-min": RATES.hygienic_minimum({"occupants": 1}) / 3.6, "1.adaptive.slope": 0.33, "1.adaptive.intercept": 18.8, "1.adaptive.category-ii.upper": 3.0, "1.adaptive.category-ii.lower": 4.0})
++    apart = {one: (number, *values(one)) for one, number in held.items() if abs(number - values(one)[0]) > 1e-12}
++    assert not apart, apart
++    return len(held)
++
++
++def basis(document):
++    """The registry rows each compared row of the report rests on, in the notation of the registry."""
++    rows, annex = {}, document["annex"]
++    for zone in document["zones"]:
++        name, usage, category = zone["id"], zone["usage-type"], f"category-{zone['comfort-category'].lower()}"
++        dwelling = usage != "office"
++        room = "dwelling" if dwelling else "office"
++        for season, limit in (("summer", "summer-max"), ("winter", "winter-min")):
++            rows.update({f"din16798-1.{vote}.{season}.{name}": [f"1.{vote}.{category}"] for vote in ("pmv", "ppd")})
++            rows[f"din16798-1.top.{season}.{name}"] = [f"1.top.{room}.{category}.{limit}"]
++        rows[f"din16798-1.noise.{name}"] = [f"1.noise.{room}.{category}"]
++        rows[f"din16798-1.illuminance.{name}"] = ["1.illuminance.task-min"]
++        rows[f"din16798-1.draught.{name}"] = [f"1.draught.{category}"]
++        rows[f"din16798-1.co2.{name}"] = [f"1.co2.dwelling.{usage.removeprefix('residential_')}.{category}" if dwelling and annex == "en" else f"1.co2.{category}"]
++        method, rates = zone["vent-method"], [] if dwelling else ["1.outdoor-air.hygienic-min"]
++        if method.startswith("method_2"):
++            rates += [f"1.co2.{category}", "1.co2-emission.person"]
++        elif method.startswith("method_3"):
++            rates += [f"1.outdoor-air.dwelling.{category}.person-only"] if dwelling else [f"1.outdoor-air.office.{category}.{part}" for part in ("person", "area")]
++        elif dwelling and annex == "en":
++            rates += [f"1.outdoor-air.dwelling.{category}.{part}" for part in ("person-with-area", "area")]
++        else:
++            rates += [f"1.outdoor-air.person.{category}", f"1.outdoor-air.area.{category}.{zone['pollution-class'].replace('_', '-')}"]
++        rows[f"din16798-1.vent.{name}"] = rates
++    for vent in document["vent-systems"]:
++        rows[f"din16798-3.sfp.{vent['id']}"] = [f"3.sfp.class-{int(vent['sfp-required-class'])}-max"]
++        rows[f"din16798-3.duct.{vent['id']}"] = [f"3.duct.leakage.atc-{DUCT_CLASS[vent['duct-class']]}", "3.duct.leakage.exponent"]
++    return rows
++
++
+ def scalar(text):
+     if text == "_":
+         return None
+@@ -133,8 +199,9 @@ def demand(document, zone):
+ 
+ 
+ def verdicts(document):
+-    """Judged rows as report words: a met row without a confirmed limit or on an entry of 0 stays open, a comparison of recorded values or with an assumed reference informs, a failing row keeps failing."""
+-    met_word = lambda key: next((word for word, families in MET.items() if key.startswith(families)), "pass")
++    """Judged rows as report words: a met row on a value nobody has read in print or on an entry of 0 stays open, a comparison of recorded values or with an assumed reference informs, a failing row keeps failing."""
++    cited = basis(document)
++    met_word = lambda key: "info" if key.startswith(RECORDED) else "pass" if confirmed(cited[key], document["annex"]) else "unverifiedBasis"
+     rows = {key: met_word(key) if met else "fail" for key, met in judged(document).items()}
+     empty = lambda entry, fields: any(not entry[field] > 0 for field in fields)
+     sized = lambda zone: zone["vent-method"].startswith("method_1") or (zone["vent-method"].startswith("method_3") and zone["usage-type"] == "office")
+@@ -215,13 +282,17 @@ def comfort_choice():
+     cases = json.loads(CASES.read_text(encoding="utf-8"))["cases"]
+     for case in cases:
+         zone = {**office["zones"][0], "t-op-summer-c": case["tOpSummerC"]}
++        annex = case["annex"]
+         fixed = {**comfort(zone), "top.summer": case["tOpSummerC"] <= SUMMER_MAX["II"]}
+         adaptive = case["comfortModel"] == "adaptive"
+-        open_or_pass = lambda key: "pass" if key == "top.summer" else "unverifiedBasis"
++        limits = {"top.summer": "1.top.office.category-ii.summer-max", "adaptive": "1.adaptive.category-ii.upper"}
++        open_or_pass = lambda key: "pass" if confirmed([limits.get(key, f"1.{key[:3]}.category-ii")], annex) else "unverifiedBasis"
+         expected = {key: ("notApplicable" if met else "unverifiedBasis") if adaptive else (open_or_pass(key) if met else "fail") for key, met in fixed.items()}
+-        if case["annex"] == "en":
++        if not adaptive:
++            expected["adaptive"] = "notApplicable"
++        elif annex == "en":
+             centre = 0.33 * case["thetaRmC"] + 18.8
+-            expected["adaptive"] = "notApplicable" if case["comfortModel"] != "adaptive" else "pass" if centre - 4 <= case["tOpSummerC"] <= centre + 3 else "fail"
++            expected["adaptive"] = open_or_pass("adaptive") if centre - 4 <= case["tOpSummerC"] <= centre + 3 else "fail"
+         assert expected == case["status"], (case["name"], expected)
+     return len(cases)
+ 
+@@ -236,7 +307,7 @@ def main():
+         report[name] = {"judged": len(rows), "failing": failing}
+         if promise(name) is not None and promise(name) != (not failing):
+             broken.append(name)
+-    print(json.dumps({"ok": not broken, "broken": broken, "examples": report, "comfortChoiceCases": comfort_choice(), "missingInputCases": missing_inputs()}, ensure_ascii=False, indent=1))
++    print(json.dumps({"ok": not broken, "broken": broken, "registryRows": tables_agree(), "examples": report, "comfortChoiceCases": comfort_choice(), "missingInputCases": missing_inputs()}, ensure_ascii=False, indent=1))
+     return 1 if broken else 0
+ 
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-din16798-1/🥒️.feature b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-din16798-1/🥒️.feature
+index 41af24d..d82ba96 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-din16798-1/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-din16798-1/🥒️.feature
+@@ -5,7 +5,7 @@ Feature: DIN EN 16798 check outcome of committed documents
+   A committed snapshot of the mutation fixtures is evaluated by the production report and by the independent closed forms of `../../🧬️schema/🧪️tests/⚖️compliance/🐍️.py`: the design outdoor air flow of method 1 is the sum of the flow per person and the flow per floor area, and it is never below the hygienic minimum of 4 l/s per person.
+   The utilisation of a minimum is the required value over the supplied value; at most 1 passes, above 1 fails. The compliant office supplies exactly its required 1008 m³/h for 20 persons on 200 m²; 24 persons require 1108.8 m³/h.
+   A missing input never passes: the document `missing-inputs` records 0 for the CO₂ concentration, the floor area and the specific fan power, and each check that rests on one of them is unverified.
+-  A met limit without a confirmed source never passes: the specific fan power class limits stand only in the code, the category limits of the predicted vote are not confirmed in print, and the draught rate is only an estimate while the local air temperature is not recorded. A comparison of recorded values without a confirmed clause, or with a reference this repository assumed, is informative and has no utilisation.
++  A met limit without a confirmed source never passes: the airflow, the category limits of the predicted vote and the class limit of the specific fan power are registry rows nobody has read in the standard yet, and the draught rate is only an estimate while the local air temperature is not recorded. A comparison of recorded values without a confirmed clause, or with a reference this repository assumed, is informative and has no utilisation.
+ 
+   @id-check-outcome
+   @level-quick
+@@ -16,7 +16,7 @@ Feature: DIN EN 16798 check outcome of committed documents
+     Then its status is "<status>" with utilisation <utilisation> within relative tolerance <tolerance>
+     Examples:
+       | id | fixture | check | status | utilisation | tolerance |
+-      | pass-route-1 | shared://🧬️mutations/👥️change-zone-occupants/✅apply/🔣️.before.json | din16798-1.vent.zone-office | pass | 1 | 1e-6 |
++      | open-route-1 | shared://🧬️mutations/👥️change-zone-occupants/✅apply/🔣️.before.json | din16798-1.vent.zone-office | unverifiedBasis | 1 | 1e-6 |
+       | fail-route-2 | shared://🧬️mutations/👥️change-zone-occupants/✅apply/🔣️.after.json | din16798-1.vent.zone-office | fail | 1.1 | 1e-6 |
+       | unverified-missing-3 | shared://🚦️check-outcome/missing-inputs/🔣️.json | din16798-1.co2.zone-office | unverifiedBasis | 0 | 1e-6 |
+       | unverified-missing-4 | shared://🚦️check-outcome/missing-inputs/🔣️.json | din16798-1.vent.zone-office | unverifiedBasis | 0 | 1e-6 |
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/⏱️hourly-comfort/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/⏱️hourly-comfort/🦀️.rs
+index 9b710fd..8506715 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/⏱️hourly-comfort/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/⏱️hourly-comfort/🦀️.rs
+@@ -1,5 +1,48 @@
+ //! ⏱️ DIN EN 16798-1 NA.4.1 operative temperatures over occupied hours.
+ 
++use semio_s_plugin_norm_compliance::{AnnexChoice, ndp_cell};
++
++/// 📋️ The registry values of NA.4.1.2 and NA.4.1.3, read once for a whole year of hours.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub(super) struct HourlyRule {
++    base_c: f64,
++    slope: f64,
++    outdoor_min_c: f64,
++    outdoor_max_c: f64,
++    band_k: f64,
++    pub departure_max_k: f64,
++    pub exceedance_share_percent: f64,
++}
++
++impl HourlyRule {
++    pub(super) fn read() -> Self {
++        let cell = |key| ndp_cell("ndp.en16798-1.hourly", &[key], AnnexChoice::De);
++        Self {
++            base_c: cell("base"),
++            slope: cell("slope"),
++            outdoor_min_c: cell("outdoor-min"),
++            outdoor_max_c: cell("outdoor-max"),
++            band_k: cell("band"),
++            departure_max_k: cell("departure-max"),
++            exceedance_share_percent: cell("exceedance-share"),
++        }
++    }
++
++    fn comfort_temperature_c(&self, outdoor_mean_c: f64) -> f64 {
++        self.base_c + self.slope * outdoor_mean_c.max(self.outdoor_min_c).min(self.outdoor_max_c)
++    }
++
++    /// ⏳️ Hours of the occupied time during which the band may be left in each direction.
++    pub(super) fn allowed_hours(&self, occupied_hours: f64) -> f64 {
++        occupied_hours * self.exceedance_share_percent / 100.0
++    }
++
++    /// 📏️ Category II degree-hour allowance for each direction.
++    pub(super) fn allowed_degree_hours(&self, occupied_hours: f64) -> f64 {
++        self.allowed_hours(occupied_hours) * self.departure_max_k
++    }
++}
++
+ #[derive(Clone, Copy, Debug)]
+ pub(super) struct OccupiedHour {
+     pub outdoor_mean_c: f64,
+@@ -39,20 +82,14 @@ pub(super) enum CategoryIiTemperatureLimits {
+ }
+ 
+ impl HourlyComfort {
+-    /// 📏️ Return the Category II degree-hour allowance for each direction.
+-    pub(super) fn category_ii_degree_hour_allowance(&self) -> f64 {
+-        self.occupied_hours * 0.01 * 2.0
+-    }
+-
+     /// 🧭️ Compare cold and warm excursions separately under NA.4.1.3.
+-    pub(super) fn category_ii_temperature_limits(&self) -> CategoryIiTemperatureLimits {
+-        const MAX_DEPARTURE_K: f64 = 2.0;
+-        let allowed_hours = self.occupied_hours / 100.0;
+-        let allowed_degree_hours = self.category_ii_degree_hour_allowance();
++    pub(super) fn category_ii_temperature_limits(&self, rule: &HourlyRule) -> CategoryIiTemperatureLimits {
++        let allowed_hours = rule.allowed_hours(self.occupied_hours);
++        let allowed_degree_hours = rule.allowed_degree_hours(self.occupied_hours);
+         let rounding = self.occupied_hours * f64::EPSILON * 8.0;
+         let mut at_duration_boundary = false;
+         for side in [self.colder, self.warmer] {
+-            if side.greatest_k > MAX_DEPARTURE_K
++            if side.greatest_k > rule.departure_max_k
+                 || side.hours > allowed_hours + rounding
+                 || side.degree_hours > allowed_degree_hours + rounding
+             {
+@@ -69,11 +106,11 @@ impl HourlyComfort {
+ 
+ /// 🌤️ Return the German national annex comfort temperature for an hourly outdoor mean.
+ pub fn german_hourly_comfort_temperature_c(outdoor_mean_c: f64) -> f64 {
+-    18.0 + 0.25 * outdoor_mean_c.clamp(16.0, 32.0)
++    HourlyRule::read().comfort_temperature_c(outdoor_mean_c)
+ }
+ 
+ /// 🌡️ Accumulate departures from the applicable band in each direction.
+-pub(super) fn hourly_comfort(hours: impl IntoIterator<Item = OccupiedHour>) -> Option<HourlyComfort> {
++pub(super) fn hourly_comfort(rule: &HourlyRule, hours: impl IntoIterator<Item = OccupiedHour>) -> Option<HourlyComfort> {
+     let mut outcome = HourlyComfort::default();
+     for hour in hours {
+         let OccupiedHour {
+@@ -90,10 +127,10 @@ pub(super) fn hourly_comfort(hours: impl IntoIterator<Item = OccupiedHour>) -> O
+         {
+             return None;
+         }
+-        let comfort_c = german_hourly_comfort_temperature_c(outdoor_mean_c);
++        let comfort_c = rule.comfort_temperature_c(outdoor_mean_c);
+         outcome.occupied_hours += occupied_fraction;
+-        outcome.colder.record(comfort_c - 2.0 - operative_c, occupied_fraction);
+-        outcome.warmer.record(operative_c - (comfort_c + 2.0), occupied_fraction);
++        outcome.colder.record(comfort_c - rule.band_k - operative_c, occupied_fraction);
++        outcome.warmer.record(operative_c - (comfort_c + rule.band_k), occupied_fraction);
+     }
+     (outcome.occupied_hours > 0.0
+         && outcome.colder.degree_hours.is_finite()
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/⏱️hourly-comfort/🧾️report/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/⏱️hourly-comfort/🧾️report/🦀️.rs
+index df21c17..43ebcb1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/⏱️hourly-comfort/🧾️report/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/⏱️hourly-comfort/🧾️report/🦀️.rs
+@@ -1,9 +1,9 @@
+ //! 🧾️ Report the cold and warm occupied-hour excursions under NA.4.1.
+ 
+ use semio_s_artifact_norm_din16798_model::ZoneDocument;
+-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId};
++use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, record_ndp_reads};
+ 
+-use super::hourly_comfort::{CategoryIiTemperatureLimits, OccupiedHour, hourly_comfort};
++use super::hourly_comfort::{CategoryIiTemperatureLimits, HourlyRule, OccupiedHour, hourly_comfort};
+ use super::{german_category_ii_room, loc, zone_subject};
+ 
+ /// 🌡️ Assess the German Category II temperature limits for a documented reference year.
+@@ -52,28 +52,30 @@ pub(super) fn check(zone: &ZoneDocument) -> CheckResult {
+         operative_c: sample.operative_c,
+         occupied_fraction: sample.occupied_fraction,
+     });
+-    let Some(outcome) = hourly_comfort(samples) else {
++    let (rule, reads) = record_ndp_reads(HourlyRule::read);
++    let Some(outcome) = hourly_comfort(&rule, samples) else {
+         return builder.status(CheckStatus::UnverifiedBasis).explanation(loc(
+             "Provide valid hourly values and at least some occupied time.",
+             "Gültige Stundenwerte und eine Nutzungsdauer größer null angeben.",
+         )).build();
+     };
+-    let (status, note_en, note_de) = match outcome.category_ii_temperature_limits() {
+-        CategoryIiTemperatureLimits::Within => (CheckStatus::Pass, "", ""),
+-        CategoryIiTemperatureLimits::Outside => (CheckStatus::Fail, "", ""),
++    let (status, note_en, note_de) = match outcome.category_ii_temperature_limits(&rule) {
++        CategoryIiTemperatureLimits::Within => (CheckStatus::Pass, String::new(), String::new()),
++        CategoryIiTemperatureLimits::Outside => (CheckStatus::Fail, String::new(), String::new()),
+         CategoryIiTemperatureLimits::DurationBoundary => (
+             CheckStatus::UnverifiedBasis,
+-            " Confirm the interpretation at exactly 1% occupied time.",
+-            " Die Auslegung bei genau 1 % der Nutzungszeit bestätigen.",
++            format!(" Confirm the interpretation at exactly {}% occupied time.", rule.exceedance_share_percent),
++            format!(" Die Auslegung bei genau {} % der Nutzungszeit bestätigen.", rule.exceedance_share_percent),
+         ),
+     };
+     let occupied = outcome.occupied_hours;
+-    let hours = occupied / 100.0;
+-    let allowance = outcome.category_ii_degree_hour_allowance();
++    let hours = rule.allowed_hours(occupied);
++    let allowance = rule.allowed_degree_hours(occupied);
++    let departure = rule.departure_max_k;
+     let cold = outcome.colder;
+     let warm = outcome.warmer;
+     builder.status(status).explanation(loc(
+-        format!("Occupied {occupied:.2} h. Cold: {:.2} h, {:.2} K·h, max {:.2} K. Warm: {:.2} h, {:.2} K·h, max {:.2} K. Each limit: {hours:.2} h and {allowance:.2} K·h, max 2 K.{note_en}", cold.hours, cold.degree_hours, cold.greatest_k, warm.hours, warm.degree_hours, warm.greatest_k),
+-        format!("Nutzung {occupied:.2} h. Zu kalt: {:.2} h, {:.2} K·h, max. {:.2} K. Zu warm: {:.2} h, {:.2} K·h, max. {:.2} K. Jeweilige Grenze: {hours:.2} h und {allowance:.2} K·h, max. 2 K.{note_de}", cold.hours, cold.degree_hours, cold.greatest_k, warm.hours, warm.degree_hours, warm.greatest_k),
+-    )).build()
++        format!("Occupied {occupied:.2} h. Cold: {:.2} h, {:.2} K·h, max {:.2} K. Warm: {:.2} h, {:.2} K·h, max {:.2} K. Each limit: {hours:.2} h and {allowance:.2} K·h, max {departure} K.{note_en}", cold.hours, cold.degree_hours, cold.greatest_k, warm.hours, warm.degree_hours, warm.greatest_k),
++        format!("Nutzung {occupied:.2} h. Zu kalt: {:.2} h, {:.2} K·h, max. {:.2} K. Zu warm: {:.2} h, {:.2} K·h, max. {:.2} K. Jeweilige Grenze: {hours:.2} h und {allowance:.2} K·h, max. {departure} K.{note_de}", cold.hours, cold.degree_hours, cold.greatest_k, warm.hours, warm.degree_hours, warm.greatest_k),
++    )).build().citing(&reads)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️vent-and-envelope-evaluation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️vent-and-envelope-evaluation/🦀️.rs
+index 11a47d1..047d0ec 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️vent-and-envelope-evaluation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️vent-and-envelope-evaluation/🦀️.rs
+@@ -13,13 +13,15 @@ pub(super) fn evaluate_vent(doc: &semio_s_artifact_norm_din16798_model::Din16798
+     let served: Vec<&ZoneDocument> = doc.zones.iter().filter(|z| z.vent_system_id == vent.id).collect();
+     let q_served: f64 = served.iter().map(|z| z.outdoor_air_supplied_m3_h).sum();
+     let mut unresolved_effectiveness = false;
+-    let mut unresolved_residential_basis = false;
++    let unresolved_residential_basis = served.iter().any(|zone| parse_usage(&zone.usage_type) == OccupancyType::Residential && match doc.annex {
++        AnnexChoice::En => part_1::residential_room(&zone.usage_type).is_none(),
++        AnnexChoice::De => part_1::required_outdoor_air_for_zone(doc.annex, zone).is_err(),
++    });
+     let mut corrected_zones = 0;
+     let mut co2_emission = None;
+     let mut q_confirmed = 0.0;
+-    let q_capacity_required: f64 = served.iter().map(|zone| {
++    let (q_capacity_required, capacity_reads): (f64, _) = record_ndp_reads(|| served.iter().map(|zone| {
+         let usage = parse_usage(&zone.usage_type);
+-        if usage == OccupancyType::Residential && ((doc.annex == AnnexChoice::En && part_1::residential_co2_above_outdoor_ppm(&zone.usage_type, parse_category(&zone.comfort_category)).is_none()) || (doc.annex == AnnexChoice::De && part_1::required_outdoor_air_for_zone(doc.annex, zone).is_err())) { unresolved_residential_basis = true; }
+         let minimum = part_1::hygienic_outdoor_air_minimum_m3_h(zone.occupants, usage);
+         let assigned = zone.outdoor_air_supplied_m3_h.max(minimum);
+         match recorded_project_outdoor_air(doc, zone, || {
+@@ -43,7 +45,7 @@ pub(super) fn evaluate_vent(doc: &semio_s_artifact_norm_din16798_model::Din16798
+                 assigned
+             }
+         }
+-    }).sum();
++    }).sum());
+     let q_design = vent.design_airflow_m3_h;
+ 
+     {
+@@ -90,9 +92,6 @@ pub(super) fn evaluate_vent(doc: &semio_s_artifact_norm_din16798_model::Din16798
+             if (unresolved_effectiveness || unresolved_residential_basis) && q_capacity_required <= q_design {
+                 bc = bc.status(CheckStatus::UnverifiedBasis);
+             }
+-            if let Some(id) = co2_emission {
+-                bc = bc.ndp(id);
+-            }
+             if co2_emission_open {
+                 bc = bc.status(CheckStatus::UnverifiedBasis);
+             } else if !met {
+@@ -103,7 +102,7 @@ pub(super) fn evaluate_vent(doc: &semio_s_artifact_norm_din16798_model::Din16798
+                     )));
+             }
+         }
+-        out.push(bc.build());
++        out.push(bc.build().citing(&capacity_reads));
+     }
+ 
+     {
+@@ -123,16 +122,13 @@ pub(super) fn evaluate_vent(doc: &semio_s_artifact_norm_din16798_model::Din16798
+         vent_subject(vent, path("sfpWM3S")), loc("Specific fan power", "Spezifische Ventilatorleistung"),
+     ).annex(doc.annex).utilization(Quantity::new(QuantityKind::Power, vent.sfp_w_m3_s), Quantity::new(QuantityKind::Power, bound))
+     .explanation(loc(format!("SFP={:.0} W/(m³/s); class {} bound {:.0}", vent.sfp_w_m3_s, vent.sfp_required_class, bound), format!("SFP={:.0} W/(m³/s); Klasse {} Grenze {:.0}", vent.sfp_w_m3_s, vent.sfp_required_class, bound)));
+-    if let Some(id) = sfp_ndp(vent.sfp_required_class).filter(|_| vent.sfp_required_class == 7) {
+-        bs = bs.ndp(id);
+-    }
+-    if vent.sfp_required_class > 7 {
++    if sfp_ndp(vent.sfp_required_class).is_none() {
+         bs = bs.status(CheckStatus::UnverifiedBasis).explanation(loc(format!("SFP class {} does not exist; enter a class from 0 to 7.", vent.sfp_required_class), format!("SFP-Klasse {} gibt es nicht; eine Klasse von 0 bis 7 eingeben.", vent.sfp_required_class)));
+     } else if vent.sfp_w_m3_s > bound {
+         bs = bs.remedy(Remedy::at_most(vent_subject(vent, path("sfpWM3S")), Quantity::new(QuantityKind::Power, vent.sfp_w_m3_s), Quantity::new(QuantityKind::Power, bound),
+             loc(format!("Reduce SFP to at most {bound:.0} W/(m³/s) (SFP class {}).", vent.sfp_required_class), format!("SFP auf höchstens {bound:.0} W/(m³/s) senken (SFP-Klasse {}).", vent.sfp_required_class))));
+     }
+-    out.push(bs.build());
++    out.push(bs.build().citing(sfp_ndp(vent.sfp_required_class).as_slice()));
+ 
+     match heat_recovery_eta_min(&vent.system_type) {
+         None => out.push(CheckResult::assess(
+@@ -240,7 +236,8 @@ pub(super) fn evaluate_vent(doc: &semio_s_artifact_norm_din16798_model::Din16798
+         format!("din16798-3.duct.{}", vent.id), "DIN EN 16798-3:2017", ClauseId::new("EN 16798-3", "§9.8.6.2", "Table 19"),
+         vent_subject(vent, path("ductLeakageM3SM2")), loc("Ductwork leakage", "Kanalnetzleckage"),
+     ).annex(doc.annex);
+-    if let Some(lim) = duct_leakage_limit(&vent.duct_class, vent.duct_test_pressure_pa).filter(|_| vent.duct_leakage_m3_s_m2.is_finite() && vent.duct_leakage_m3_s_m2 >= 0.0) {
++    let (lim, reads) = record_ndp_reads(|| duct_leakage_limit(&vent.duct_class, vent.duct_test_pressure_pa));
++    if let Some(lim) = lim.filter(|_| vent.duct_leakage_m3_s_m2.is_finite() && vent.duct_leakage_m3_s_m2 >= 0.0) {
+         bd = bd.utilization(Quantity::new(QuantityKind::AirPermeability, vent.duct_leakage_m3_s_m2), Quantity::new(QuantityKind::AirPermeability, lim))
+             .explanation(loc(format!("f={:.8}; limit {:.8} m³/(s·m²) at {:.0} Pa, class {}. System leakage classification only; test basis requires EN 12599.", vent.duct_leakage_m3_s_m2, lim, vent.duct_test_pressure_pa, vent.duct_class), format!("f={:.8}; Grenzwert {:.8} m³/(s·m²) bei {:.0} Pa, Klasse {}. Nur Klassifikation der Systemleckage; Prüfgrundlage nach EN 12599 erforderlich.", vent.duct_leakage_m3_s_m2, lim, vent.duct_test_pressure_pa, vent.duct_class)));
+         if vent.duct_leakage_m3_s_m2 > lim {
+@@ -250,7 +247,7 @@ pub(super) fn evaluate_vent(doc: &semio_s_artifact_norm_din16798_model::Din16798
+     } else {
+         bd = bd.status(CheckStatus::UnverifiedBasis).explanation(loc("Enter a supported leakage class, a finite positive test pressure and a finite nonnegative measured leakage.", "Unterstützte Dichtheitsklasse, endlichen positiven Prüfdruck und endliche nichtnegative gemessene Leckage eingeben."));
+     }
+-    out.push(bd.build());
++    out.push(bd.build().citing(&reads));
+ 
+     let fan_energy = CheckResult::assess(
+         format!("din16798-5-1.fan.{}", vent.id), "DIN EN 16798-5-1:2017", ClauseId::new("EN 16798-5-1", "§6.1", "Fan input estimate"),
+@@ -361,8 +358,9 @@ mod duct_leakage_tests {
+             doc.vent_systems[0].duct_leakage_m3_s_m2 = c[2].parse().unwrap();
+             let report = check_full_environment(&doc);
+             let actual = report.checks.iter().find(|r| r.id.starts_with("din16798-3.duct.")).unwrap();
+-            let expected = match c[3] { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
+-            assert_eq!(actual.status, expected, "{line}");
++            let met = if actual.unverified_basis() { CheckStatus::UnverifiedBasis } else { CheckStatus::Pass };
++            let expected = match c[3] { "pass" => met, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
++            assert_eq!((actual.status, actual.limit.value > 0.0), (expected, c[3] != "unverified"), "{line}");
+         }
+         for value in [f64::NAN, f64::INFINITY] {
+             assert!(duct_leakage_limit("C", value).is_none());
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌙️unoccupied-ventilation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌙️unoccupied-ventilation/🦀️.rs
+index 6878f15..20aa98d 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌙️unoccupied-ventilation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌙️unoccupied-ventilation/🦀️.rs
+@@ -1,5 +1,12 @@
+ //! 🌙️ EN 16798-1 Annex B airflow during an unoccupied period.
+ 
++use semio_s_plugin_norm_compliance::{AnnexChoice, ndp_number};
++
++/// ⏲️ The longest purge before occupancy that counts [h], EN 16798-1 B.3.1.5.
++pub(super) fn purge_window_h() -> f64 {
++    ndp_number("ndp.en16798-1.unoccupied.purge-window", AnnexChoice::En)
++}
++
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ pub(super) enum AirflowEvidence {
+     NonResidentialPurge {
+@@ -36,14 +43,14 @@ pub(super) fn assess_unoccupied_airflow(
+             zone_volume_m3,
+             minutes_before_occupancy,
+         } if positive(zone_volume_m3) && positive(minutes_before_occupancy) => {
+-            zone_volume_m3 / (minutes_before_occupancy.min(120.0) / 60.0)
++            zone_volume_m3 / (minutes_before_occupancy.min(purge_window_h() * 60.0) / 60.0)
+         }
+         AirflowEvidence::NonResidentialPurge {
+             zone_volume_m3,
+             minutes_before_occupancy: 0.0,
+         } if positive(zone_volume_m3) => return AirflowAssessment::MissingPurge,
+         AirflowEvidence::NonResidentialSetback { room_area_m2 } if positive(room_area_m2) => {
+-            room_area_m2 * 0.54
++            room_area_m2 * (ndp_number("ndp.en16798-1.unoccupied.nonresidential-min", AnnexChoice::En) * 3.6)
+         }
+         AirflowEvidence::ResidentialSetback {
+             dwelling_area_m2,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌙️unoccupied-ventilation/🧾️report/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌙️unoccupied-ventilation/🧾️report/🦀️.rs
+index 6605309..e6b8f8d 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌙️unoccupied-ventilation/🧾️report/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌙️unoccupied-ventilation/🧾️report/🦀️.rs
+@@ -1,8 +1,8 @@
+ //! 🧾️ Report the documented unoccupied ventilation regime without substituting the occupied airflow.
+ 
+ use semio_s_artifact_norm_din16798_model::{UnoccupiedVentilationOperation as Operation, ZoneDocument};
+-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, OccupancyType, Quantity, QuantityKind, Remedy, ndp_is_verified_for, ndp_number_opt};
+-use super::unoccupied_ventilation::{AirflowAssessment, AirflowEvidence, assess_unoccupied_airflow};
++use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, OccupancyType, Quantity, QuantityKind, Remedy, ndp_is_verified_for, ndp_number_opt, record_ndp_reads};
++use super::unoccupied_ventilation::{AirflowAssessment, AirflowEvidence, assess_unoccupied_airflow, purge_window_h};
+ use super::{loc, zone_subject};
+ 
+ /// 🔖️ Registry rows bounding the design rate of an unoccupied dwelling, EN 16798-1 Annex B.
+@@ -46,8 +46,6 @@ pub(super) fn check(zone: &ZoneDocument, usage: OccupancyType, annex: AnnexChoic
+             "Nutzung und Bewertungsbereich der dokumentierten Betriebsweise bestätigen.",
+         )).build());
+     }
+-    let builder = if residential { builder.ndps(&DWELLING_RATE_NDPS) } else { builder };
+-    let basis_verified = residential && DWELLING_RATE_NDPS.iter().all(|id| ndp_is_verified_for(id, annex));
+     let evidence = match record.operation {
+         Operation::NonResidentialPurge => AirflowEvidence::NonResidentialPurge {
+             zone_volume_m3: record.zone_volume_m3,
+@@ -62,12 +60,15 @@ pub(super) fn check(zone: &ZoneDocument, usage: OccupancyType, annex: AnnexChoic
+         },
+     };
+     let supplied = record.outdoor_air_m3_h;
+-    let builder = match assess_unoccupied_airflow(true, evidence, supplied) {
++    let (assessment, reads) = record_ndp_reads(|| assess_unoccupied_airflow(true, evidence, supplied));
++    let cited = if residential { DWELLING_RATE_NDPS.to_vec() } else if assessment == AirflowAssessment::MissingPurge { vec!["ndp.en16798-1.unoccupied.purge-window"] } else { reads };
++    let basis_verified = cited.iter().all(|id| ndp_is_verified_for(id, annex));
++    let builder = match assessment {
+         AirflowAssessment::Checked { required_m3_h, meets } => {
+             let (basis_en, basis_de) = if basis_verified {
+                 ("", "")
+             } else if !residential {
+-                (" Unverified basis: the airflow per floor area and the two-hour purge window await a check against EN 16798-1 Annex B.", " Ungeprüfte Grundlage: der flächenbezogene Volumenstrom und das Zeitfenster von zwei Stunden für die Spülung sind noch gegen EN 16798-1 Anhang B zu prüfen.")
++                (" Unverified basis: the airflow per floor area and the purge window await a check against EN 16798-1 Annex B.", " Ungeprüfte Grundlage: der flächenbezogene Volumenstrom und das Zeitfenster für die Spülung sind noch gegen EN 16798-1 Anhang B zu prüfen.")
+             } else {
+                 (" Unverified basis: the design rate awaits a check against EN 16798-1 Annex B.", " Ungeprüfte Grundlage: der Auslegungswert ist noch gegen EN 16798-1 Anhang B zu prüfen.")
+             };
+@@ -89,8 +90,8 @@ pub(super) fn check(zone: &ZoneDocument, usage: OccupancyType, annex: AnnexChoic
+             ))
+         }
+         AirflowAssessment::MissingPurge => builder.status(CheckStatus::Fail).explanation(loc(
+-            "Provide one zone air volume within the two hours before occupancy.",
+-            "In den zwei Stunden vor Belegung einmal das Zonenluftvolumen zuführen.",
++            format!("Provide one zone air volume within the {:.0} hours before occupancy.", purge_window_h()),
++            format!("In den {:.0} Stunden vor Belegung einmal das Zonenluftvolumen zuführen.", purge_window_h()),
+         )).remedy(Remedy::advisory(zone_subject(zone, format!("{target}.minutesBeforeOccupancy")), loc(
+             "Start the purge before occupancy and record its duration.",
+             "Spülung vor der Belegung beginnen und deren Dauer erfassen.",
+@@ -100,5 +101,5 @@ pub(super) fn check(zone: &ZoneDocument, usage: OccupancyType, annex: AnnexChoic
+             "Betriebsweise, Bewertungsbereich und zugeführte Außenluft dokumentieren. Für abgesenkte Wohnungslüftung den geltenden Auslegungswert bestätigen.",
+         )),
+     };
+-    Some(builder.build())
++    Some(builder.build().citing(&cited))
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️local-comfort/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️local-comfort/🦀️.rs
+index 460bfa1..fe34370 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️local-comfort/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️local-comfort/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🌡️ Local thermal comfort design limits from DIN EN 16798-1:2022-03 Table NA.4.
+ 
+-use super::ComfortCategory;
++use super::{ComfortCategory, part_1};
++use semio_s_plugin_norm_compliance::{AnnexChoice, ndp_cell};
+ 
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ pub struct LocalComfortDesign {
+@@ -17,13 +18,19 @@ pub struct LocalComfortDesign {
+ 
+ /// 📋️ Reference rows for the published categories. NA.2 establishes the German Category II basis.
+ pub fn german_local_comfort_design(category: ComfortCategory) -> Option<LocalComfortDesign> {
+-    let (draught_limit_percent, winter_speed_limit_m_s, summer_speed_limit_m_s, vertical_discomfort_percent, vertical_difference_limit_k, floor_discomfort_percent, floor_range_c, radiant_discomfort_percent, radiant_limits_k) = match category {
+-        ComfortCategory::I => (10.0, 0.10, 0.15, 3.0, 2.0, 10.0, [19.0, 29.0], 5.0, [5.0, 10.0, 14.0, 23.0]),
+-        ComfortCategory::II => (15.0, 0.13, 0.20, 5.0, 3.0, 10.0, [19.0, 29.0], 5.0, [5.0, 10.0, 14.0, 23.0]),
+-        ComfortCategory::III => (30.0, 0.21, 0.34, 10.0, 4.0, 15.0, [17.0, 31.0], 10.0, [7.0, 13.0, 18.0, 35.0]),
+-        ComfortCategory::IV => return None,
+-    };
+-    Some(LocalComfortDesign { draught_limit_percent, winter_speed_limit_m_s, summer_speed_limit_m_s, vertical_discomfort_percent, vertical_difference_limit_k, floor_discomfort_percent, floor_range_c, radiant_discomfort_percent, radiant_limits_k })
++    let draught_limit_percent = part_1::draught_limit_percent(AnnexChoice::De, category)?;
++    let cell = |key| ndp_cell("ndp.en16798-1.local", &[category.key(), key], AnnexChoice::De);
++    Some(LocalComfortDesign {
++        draught_limit_percent,
++        winter_speed_limit_m_s: cell("winter-speed-max"),
++        summer_speed_limit_m_s: cell("summer-speed-max"),
++        vertical_discomfort_percent: cell("vertical-discomfort"),
++        vertical_difference_limit_k: cell("vertical-max"),
++        floor_discomfort_percent: cell("floor-discomfort"),
++        floor_range_c: ["floor-min", "floor-max"].map(cell),
++        radiant_discomfort_percent: cell("radiant-discomfort"),
++        radiant_limits_k: ["radiant-warm-ceiling-max", "radiant-cool-wall-max", "radiant-cool-ceiling-max", "radiant-warm-wall-max"].map(cell),
++    })
+ }
+ 
+ /// 🧮️ Outcome for one documented NA.4 measurement.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️local-comfort/🧾️report/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️local-comfort/🧾️report/🦀️.rs
+index bb1d28e..2f36974 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️local-comfort/🧾️report/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️local-comfort/🧾️report/🦀️.rs
+@@ -1,14 +1,16 @@
+ //! 🧾️ Report Table NA.4 temperature differences, surface temperature and radiant asymmetry.
+ 
+ use semio_s_artifact_norm_din16798_model::ZoneDocument;
+-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId};
++use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, record_ndp_reads};
+ 
+ use super::local_comfort::{LocalComfortOutcome, german_local_comfort_design};
+ use super::{ComfortCategory, ComfortModel, german_category_ii_room, loc, zone_subject};
+ 
+ /// 🌡️ Assess each local criterion independently from evidence from the occupied zone.
+ pub(super) fn extend(zone: &ZoneDocument, out: &mut Vec<CheckResult>) {
+-    let limits = german_local_comfort_design(ComfortCategory::II).expect("Table NA.4 Category II");
++    let (limits, reads) = record_ndp_reads(|| german_local_comfort_design(ComfortCategory::II));
++    let limits = limits.expect("Table NA.4 Category II");
++    let cited = |criterion: &str| reads.iter().copied().filter(|id| id.contains(criterion) && !id.ends_with("-discomfort")).collect::<Vec<_>>();
+     let suitable = german_category_ii_room(zone)
+         && ComfortModel::parse(&zone.comfort_model).is_fixed_hvac();
+     let evidence = zone.local_thermal_comfort.as_ref().filter(|e| suitable && !e.occupied_zone_basis.trim().is_empty());
+@@ -43,7 +45,7 @@ pub(super) fn extend(zone: &ZoneDocument, out: &mut Vec<CheckResult>) {
+         format!("Head-to-ankle increase at 1.1 and 0.1 m is {vertical} K. Maximum {vertical_limit} K."),
+         format!("Temperaturzunahme zwischen 0,1 m und 1,1 m Höhe beträgt {vertical} K. Höchstens {vertical_limit} K."),
+     );
+-    out.push(design("vertical", "headAirTemperatureC", "Head–ankle air-temperature difference", "Lufttemperaturdifferenz Kopf–Fußgelenk").status(status).explanation(explanation).build());
++    out.push(design("vertical", "headAirTemperatureC", "Head–ankle air-temperature difference", "Lufttemperaturdifferenz Kopf–Fußgelenk").status(status).explanation(explanation).build().citing(&cited(".vertical-")));
+ 
+     let [minimum, maximum] = limits.floor_range_c;
+     let temperature = floor.unwrap_or_default();
+@@ -52,7 +54,7 @@ pub(super) fn extend(zone: &ZoneDocument, out: &mut Vec<CheckResult>) {
+         format!("Floor surface is {temperature} °C. Range {minimum}–{maximum} °C."),
+         format!("Fußbodenoberfläche hat {temperature} °C. Bereich {minimum}–{maximum} °C."),
+     );
+-    out.push(design("floor", "floorSurfaceTemperatureC", "Floor surface temperature", "Fußbodenoberflächentemperatur").status(status).explanation(explanation).build());
++    out.push(design("floor", "floorSurfaceTemperatureC", "Floor surface temperature", "Fußbodenoberflächentemperatur").status(status).explanation(explanation).build().citing(&cited(".floor-")));
+ 
+     let names = [
+         ("warm-ceiling", "warmCeilingAsymmetryK", "Warm ceiling radiant asymmetry", "Strahlungsasymmetrie bei warmer Decke"),
+@@ -69,6 +71,6 @@ pub(super) fn extend(zone: &ZoneDocument, out: &mut Vec<CheckResult>) {
+             format!("Radiant temperature asymmetry {value} K. Required below {limit} K."),
+             format!("Asymmetrie der Strahlungstemperatur {value} K. Muss unter {limit} K liegen."),
+         );
+-        out.push(design(id, field, en, de).status(status).explanation(explanation).build());
++        out.push(design(id, field, en, de).status(status).explanation(explanation).build().citing(&cited(&format!(".radiant-{id}-"))));
+     }
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🎛️comfort-models-and-parsers/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🎛️comfort-models-and-parsers/🦀️.rs
+index 79c9c66..1f4264f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🎛️comfort-models-and-parsers/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🎛️comfort-models-and-parsers/🦀️.rs
+@@ -128,6 +128,13 @@ pub fn parse_usage(s: &str) -> OccupancyType {
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum ComfortCategory { I, II, III, IV }
+ 
++impl ComfortCategory {
++    /// 🔑️ Key of the category in the ids of the registry tables.
++    pub(crate) fn key(self) -> &'static str {
++        match self { Self::I => "category-i", Self::II => "category-ii", Self::III => "category-iii", Self::IV => "category-iv" }
++    }
++}
++
+ pub fn parse_category(s: &str) -> ComfortCategory {
+     match s.trim().to_ascii_uppercase().as_str() {
+         "I" | "1" => ComfortCategory::I,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs
+index 68a2b33..0f4b41e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs
+@@ -96,7 +96,7 @@ fn check_zone_temperatures(
+ ) {
+     use part_1::*;
+     let clause = if doc.annex == AnnexChoice::De { "Table NA.3" } else { "Table B.2" };
+-    let limits = seasonal_design_temperatures_for_zone(doc.annex, zone, cat);
++    let (limits, reads) = record_ndp_reads(|| seasonal_design_temperatures_for_zone(doc.annex, zone, cat));
+     for (summer, season, measure, value, label) in [
+         (true, "summer", "tOpSummerC", zone.t_op_summer_c, loc("Summer design temperature", "Auslegungstemperatur Sommer")),
+         (false, "winter", "tOpWinterC", zone.t_op_winter_c, loc("Winter design temperature", "Auslegungstemperatur Winter")),
+@@ -165,7 +165,8 @@ fn check_zone_temperatures(
+                 format!("Auslegungstemperatur {} {value:.1} °C; Richtwert {} °C. NA.3 setzt 40 % relative Luftfeuchte im Winter und 60 % im Sommer, Winterbekleidung 1,0 clo sowie die bestätigten saisonalen Anlagen voraus.", if summer { "Sommer" } else { "Winter" }, if summer { cooling } else { heating }),
+             ))
+         } else { result };
+-        out.push(result.build());
++        let cited: Vec<_> = reads.iter().copied().filter(|id| id.ends_with(if summer { "summer-max" } else { "winter-min" })).collect();
++        out.push(result.build().citing(&cited));
+     }
+ }
+ 
+@@ -182,7 +183,8 @@ fn check_zone_personal_fan(
+         ClauseId::new("DIN EN 16798-1:2022-03", "Table NA.5", "Δθ_o"),
+         zone_subject(zone, path("airSpeedMS")), loc("Personally controlled fan correction", "Korrektur durch persönlich geregelten Ventilator"),
+     ).annex(doc.annex);
+-    let result = if let Some(correction) = part_1::personal_fan_temperature_correction(doc.annex, zone) {
++    let (correction, reads) = record_ndp_reads(|| part_1::personal_fan_temperature_correction(doc.annex, zone));
++    let result = if let Some(correction) = correction {
+         builder.status(CheckStatus::Info).explanation(loc(
+             format!("With documented personal fan control and adjustable clothing, the tabulated correction at {:.1} m/s is {correction:.1} K. This reference does not establish annual comfort compliance.", zone.air_speed_m_s),
+             format!("Bei dokumentierter persönlicher Ventilatorregelung und anpassbarer Bekleidung beträgt die tabellierte Korrektur bei {:.1} m/s {correction:.1} K. Dieser Richtwert belegt nicht die jährliche Komforterfüllung.", zone.air_speed_m_s),
+@@ -193,7 +195,7 @@ fn check_zone_personal_fan(
+             "Deutsche Büronutzung der Kategorie II, persönlich regelbaren Arbeitsplatzventilator und anpassbare Bekleidung, Sommertemperatur über 26 °C, 1,2 met, Bekleidung zwischen 0,3 und 1,0 clo sowie eine tabellierte Luftgeschwindigkeit von 0,6, 0,9 oder 1,2 m/s bestätigen.",
+         ))
+     };
+-    out.push(result.build());
++    out.push(result.build().citing(&reads));
+ }
+ 
+ /// 🔩️ Checks the clothing insulation and the seasonal comfort bands of a zone.
+@@ -232,11 +234,12 @@ fn check_zone_clothing_insulation(
+             format!("din16798-1.adaptive.{}", zone.id), "DIN EN 16798-1", ClauseId::new("EN 16798-1", "B.2.2 / Figure B.1", "θ_c"),
+             target.clone(), loc("Adaptive comfort (running-mean)", "Adaptiver Komfort (Außenluftmittel)"),
+         ).annex(doc.annex);
+-        let Some((lower, upper)) = adaptive_operative_bounds(doc.theta_rm_c, cat) else {
++        let ((range, bounds), reads) = record_ndp_reads(|| (adaptive_running_mean_range_c(), adaptive_operative_bounds(doc.theta_rm_c, cat)));
++        let Some((lower, upper)) = bounds else {
+             out.push(b.status(CheckStatus::UnverifiedBasis).explanation(loc(
+-                "Figure B.1 defines categories I to III for a running-mean outdoor temperature strictly between 10 and 30 °C.",
+-                "Bild B.1 definiert Kategorien I bis III für gleitende Außenluftmittelwerte größer als 10 und kleiner als 30 °C.",
+-            )).build());
++                format!("Figure B.1 defines categories I to III for a running-mean outdoor temperature strictly between {} and {} °C.", range.0, range.1),
++                format!("Bild B.1 definiert Kategorien I bis III für gleitende Außenluftmittelwerte größer als {} und kleiner als {} °C.", range.0, range.1),
++            )).build().citing(&reads));
+             return;
+         };
+         let t = zone.t_op_summer_c;
+@@ -260,7 +263,7 @@ fn check_zone_clothing_insulation(
+         } else {
+             b.utilization(current, maximum)
+         };
+-        out.push(assessment.explanation(explanation).build());
++        out.push(assessment.explanation(explanation).build().citing(&reads));
+     } else {
+         if doc.annex == AnnexChoice::De && zone.hourly_comfort.is_some() {
+             out.push(hourly_comfort_report::check(zone));
+@@ -276,8 +279,8 @@ fn check_zone_clothing_insulation(
+             )).build());
+         }
+ 
+-        let lim = pmv_limit(cat);
+-        let plim = ppd_limit(cat);
++        let (lim, vote_reads) = record_ndp_reads(|| pmv_limit(cat));
++        let (plim, share_reads) = record_ndp_reads(|| ppd_limit(cat));
+         let pmv_s = pmv_iso7730(zone.t_op_summer_c, zone.rh_percent, zone.air_speed_m_s, zone.metabolic_rate_met, clo_summer);
+         let mut bp_s = CheckResult::assess(
+             format!("din16798-1.pmv.summer.{}", zone.id), "DIN EN 16798-1", ClauseId::new("EN 16798-1", "§7.2.2", "PMV"),
+@@ -290,7 +293,7 @@ fn check_zone_clothing_insulation(
+                 loc(format!("Set summer operative temperature to ≈{t_req:.1} °C so |PMV| < {lim}."), format!("Operative Sommertemperatur auf ≈{t_req:.1} °C setzen, damit |PMV| < {lim}."))));
+             }
+         }
+-        out.push(vote_basis(bp_s, pmv_s, pmv_s.abs(), lim).build());
++        out.push(vote_basis(bp_s, pmv_s, pmv_s.abs(), lim).build().citing(&vote_reads));
+         let ppd_s = ppd_from_pmv(pmv_s);
+         let mut bppd_s = CheckResult::assess(
+             format!("din16798-1.ppd.summer.{}", zone.id), "DIN EN 16798-1", ClauseId::new("EN 16798-1", "§7.2.2", "PPD"),
+@@ -303,7 +306,7 @@ fn check_zone_clothing_insulation(
+                 loc(format!("Adjust summer θ_op to ≈{t_req:.1} °C to keep PPD < {plim:.0} %."), format!("Operative Sommertemperatur auf ≈{t_req:.1} °C anpassen, damit PPD < {plim:.0} %."))));
+             }
+         }
+-        out.push(vote_basis(bppd_s, pmv_s, ppd_s, plim).build());
++        out.push(vote_basis(bppd_s, pmv_s, ppd_s, plim).build().citing(&share_reads));
+ 
+         let pmv_w = pmv_iso7730(zone.t_op_winter_c, zone.rh_percent, zone.air_speed_m_s, zone.metabolic_rate_met, clo_winter);
+         let mut bp_w = CheckResult::assess(
+@@ -317,7 +320,7 @@ fn check_zone_clothing_insulation(
+                 loc(format!("Set winter operative temperature to ≈{t_req:.1} °C so |PMV| < {lim}."), format!("Operative Wintertemperatur auf ≈{t_req:.1} °C setzen, damit |PMV| < {lim}."))));
+             }
+         }
+-        out.push(vote_basis(bp_w, pmv_w, pmv_w.abs(), lim).build());
++        out.push(vote_basis(bp_w, pmv_w, pmv_w.abs(), lim).build().citing(&vote_reads));
+         let ppd_w = ppd_from_pmv(pmv_w);
+         let mut bppd_w = CheckResult::assess(
+             format!("din16798-1.ppd.winter.{}", zone.id), "DIN EN 16798-1", ClauseId::new("EN 16798-1", "§7.2.2", "PPD"),
+@@ -330,7 +333,7 @@ fn check_zone_clothing_insulation(
+                 loc(format!("Adjust winter θ_op to ≈{t_req:.1} °C to keep PPD < {plim:.0} %."), format!("Operative Wintertemperatur auf ≈{t_req:.1} °C anpassen, damit PPD < {plim:.0} %."))));
+             }
+         }
+-        out.push(vote_basis(bppd_w, pmv_w, ppd_w, plim).build());
++        out.push(vote_basis(bppd_w, pmv_w, ppd_w, plim).build().citing(&share_reads));
+     }
+ }
+ 
+@@ -393,16 +396,23 @@ fn check_zone_air_quality(
+     linked_type: Option<VentSystemType>,
+ ) {
+     use part_1::*;
+-    let room_co2 = if annex.choice == AnnexChoice::En && usage == OccupancyType::Residential { residential_co2_above_outdoor_ppm(&zone.usage_type, cat) } else { Some(co2_above_outdoor_ppm(annex.choice, cat)) };
++    let (room_co2, co2_reads) = record_ndp_reads(|| match (annex.choice, usage) {
++        (AnnexChoice::En, OccupancyType::Residential) => residential_co2_above_outdoor_ppm(&zone.usage_type, cat),
++        (AnnexChoice::De, OccupancyType::Residential) => None,
++        _ => Some(co2_above_outdoor_ppm(annex.choice, cat)),
++    });
+     let method_delta = room_co2.unwrap_or(0.0);
+-    let q_design = required_outdoor_air_for_zone(annex.choice, zone);
++    let (q_design, mut vent_reads) = record_ndp_reads(|| required_outdoor_air_for_zone(annex.choice, zone));
+     let project_airflow = part_3::recorded_project_outdoor_air(doc, zone, || q_design.ok());
+     let q_method = match project_airflow {
+         Ok(Some((_, required))) => required,
+         Ok(None) => q_design.unwrap_or(0.0),
+         Err(()) => 0.0,
+     };
+-    let q_hygiene = hygienic_outdoor_air_minimum_m3_h(zone.occupants, usage);
++    let ((q_hygiene, hygienic_rate), hygiene_reads) = record_ndp_reads(|| (hygienic_outdoor_air_minimum_m3_h(zone.occupants, usage), hygienic_outdoor_air_per_person_l_s()));
++    if usage != OccupancyType::Residential {
++        vent_reads.extend(hygiene_reads);
++    }
+     let q_req = q_method.max(q_hygiene);
+     let hygiene_clause = match annex.choice {
+         AnnexChoice::De => "NA.5.1.1",
+@@ -445,8 +455,8 @@ fn check_zone_air_quality(
+         format!("Zugeführt {q:.1} m³/h. Erforderlich {q_req:.1} m³/h. Versorgt durch «{linked_name}» ({}).", system_note.1),
+     );
+     if q_hygiene > 0.0 && q_design.is_ok() && project_airflow.is_ok() {
+-        explanation_en.push_str(&format!(" Design method {q_method:.1} m³/h. Hygienic minimum {q_hygiene:.1} m³/h at 4 L/s per person with complete mixing ({hygiene_clause})."));
+-        explanation_de.push_str(&format!(" Auslegungsverfahren {q_method:.1} m³/h. Hygienischer Mindestwert {q_hygiene:.1} m³/h bei 4 l/s je Person und vollständiger Vermischung ({hygiene_clause})."));
++        explanation_en.push_str(&format!(" Design method {q_method:.1} m³/h. Hygienic minimum {q_hygiene:.1} m³/h at {hygienic_rate} L/s per person with complete mixing ({hygiene_clause})."));
++        explanation_de.push_str(&format!(" Auslegungsverfahren {q_method:.1} m³/h. Hygienischer Mindestwert {q_hygiene:.1} m³/h bei {hygienic_rate} l/s je Person und vollständiger Vermischung ({hygiene_clause})."));
+     }
+     if let Err(gap) = q_design {
+         let reason = match gap {
+@@ -517,9 +527,6 @@ fn check_zone_air_quality(
+     if (q_design.is_err() || project_airflow.is_err()) && q >= q_req {
+         bv = bv.status(CheckStatus::UnverifiedBasis);
+     }
+-    if let Some(id) = co2_emission {
+-        bv = bv.ndp(id);
+-    }
+     if co2_emission_open {
+         bv = bv.status(CheckStatus::UnverifiedBasis);
+     } else if q < q_req {
+@@ -529,7 +536,7 @@ fn check_zone_air_quality(
+                 format!("Außenluft dieser Zone (Anlage «{linked_name}») auf mindestens {q_req:.1} m³/h erhöhen."),
+             )));
+     }
+-    out.push(bv.build());
++    out.push(bv.build().citing(&vent_reads));
+ 
+     let dco2 = (zone.co2_ppm - doc.outdoor_co2_ppm).max(0.0);
+     let effective_limit_above = method_delta;
+@@ -549,7 +556,7 @@ fn check_zone_air_quality(
+         format!("din16798-1.co2.{}", zone.id), "DIN EN 16798-1", ClauseId::new("EN 16798-1", co2_clause, "CO2"),
+         zone_subject(zone, path("co2Ppm")), loc("CO₂ above outdoor", "CO₂ über Außenluft"),
+     ).annex(doc.annex);
+-    if !(annex.choice == AnnexChoice::De && usage == OccupancyType::Residential) && room_co2.is_some() {
++    if room_co2.is_some() {
+         bc = bc.utilization(Quantity::new(QuantityKind::Dimensionless, dco2), Quantity::new(QuantityKind::Dimensionless, effective_limit_above))
+             .explanation(loc(format!("ΔCO₂={dco2:.0} ppm; limit {effective_limit_above:.0} ppm (Cat {:?}, {}).{workplace_en}", cat, annex.choice.label()), format!("ΔCO₂={dco2:.0} ppm; Grenzwert {effective_limit_above:.0} ppm (Kat. {:?}, {}).{workplace_de}", cat, annex.choice.label())));
+     }
+@@ -587,7 +594,7 @@ fn check_zone_air_quality(
+                 ),
+             ));
+     }
+-    out.push(bc.build());
++    out.push(bc.build().citing(&co2_reads));
+ }
+ 
+ /// 💧 Reports the humidity control design values and checks the known humidification equipment.
+@@ -605,7 +612,8 @@ fn check_zone_humidity(
+         format!("din16798-1.rh.{}", zone.id), "DIN EN 16798-1", ClauseId::new("EN 16798-1", clause, "RH"),
+         subject.clone(), loc("Humidity control design", "Auslegung der Luftfeuchteregelung"),
+     ).annex(doc.annex);
+-    let Some((rh_min, rh_max)) = part_1::humidity_band(doc.annex, cat) else {
++    let (band, reads) = record_ndp_reads(|| part_1::humidity_band(doc.annex, cat));
++    let Some((rh_min, rh_max)) = band else {
+         out.push(brh.status(CheckStatus::Info).explanation(loc(
+             "The table provides humidity-control design references for categories I through III.",
+             "Die Tabelle enthält Auslegungsrichtwerte für die Luftfeuchteregelung für die Kategorien I bis III.",
+@@ -631,7 +639,7 @@ fn check_zone_humidity(
+     out.push(brh.explanation(loc(
+         format!("Design relative humidity {rh:.0} %. For installed humidity control, the humidification reference is {rh_min:.0} % and the dehumidification reference is {rh_max:.0} %."),
+         format!("Relative Auslegungsfeuchte {rh:.0} %. Bei vorhandener Luftfeuchteregelung beträgt der Richtwert für Befeuchtung {rh_min:.0} % und für Entfeuchtung {rh_max:.0} %."),
+-    )).build());
++    )).build().citing(&reads));
+ }
+ 
+ /// 🔅️ Checks the available illuminance, sound and draught inputs.
+@@ -650,7 +658,8 @@ fn check_zone_light_noise_and_draught(
+         format!("din16798-1.illuminance.{}", zone.id), "DIN EN 16798-1", ClauseId::new("EN 16798-1", lighting_rule, "E_m"),
+         light_target.clone(), loc("Maintained task illuminance", "Wartungswert der Beleuchtungsstärke"),
+     ).annex(doc.annex);
+-    if let Some(minimum) = illuminance_min_lx(usage) {
++    let (minimum, reads) = record_ndp_reads(|| illuminance_min_lx(usage));
++    if let Some(minimum) = minimum {
+         let reading = Quantity::new(QuantityKind::Dimensionless, zone.illuminance_lx);
+         let required = Quantity::new(QuantityKind::Dimensionless, minimum);
+         bi = bi.minimum(reading, required).explanation(loc(
+@@ -669,7 +678,7 @@ fn check_zone_light_noise_and_draught(
+             "Ein zutreffendes tätigkeitsbezogenes Kriterium für die Lichtplanung dieses Raums wählen.",
+         ));
+     }
+-    out.push(bi.build());
++    out.push(bi.build().citing(&reads));
+ 
+     let sound_rule = if doc.annex == AnnexChoice::De { "Table NA.11" } else { "Table B.20" };
+     let sound_target = zone_subject(zone, path("noiseDb"));
+@@ -677,7 +686,8 @@ fn check_zone_light_noise_and_draught(
+         format!("din16798-1.noise.{}", zone.id), "DIN EN 16798-1", ClauseId::new("EN 16798-1", sound_rule, "L_Aeq,nT"),
+         sound_target.clone(), loc("Indoor building-services noise", "Anlagenbedingter Innengeräuschpegel"),
+     ).annex(doc.annex);
+-    if let Some(maximum) = acoustic_limit_db(doc.annex, usage, cat) {
++    let (maximum, reads) = record_ndp_reads(|| acoustic_limit_db(doc.annex, usage, cat));
++    if let Some(maximum) = maximum {
+         let reading = Quantity::new(QuantityKind::Dimensionless, zone.noise_db);
+         let limit = Quantity::new(QuantityKind::Dimensionless, maximum);
+         let profile = match usage {
+@@ -703,7 +713,7 @@ fn check_zone_light_noise_and_draught(
+             "Die Tabelle für anlagenbedingte Geräuschpegel enthält die Kategorien I bis III.",
+         ));
+     }
+-    out.push(bn.build());
++    out.push(bn.build().citing(&reads));
+ 
+     let subject = zone_subject(zone, path("airSpeedMS"));
+     let clause = if doc.annex == AnnexChoice::De { "Table NA.4" } else { "Table B.3" };
+@@ -714,7 +724,8 @@ fn check_zone_light_noise_and_draught(
+     let t = zone.local_air_temperature_c.unwrap_or(zone.t_op_summer_c);
+     let speed = zone.air_speed_m_s;
+     let turbulence = zone.turbulence_intensity_percent;
+-    let Some(limit) = draught_limit_percent(doc.annex, cat) else {
++    let (limit, reads) = record_ndp_reads(|| draught_limit_percent(doc.annex, cat));
++    let Some(limit) = limit else {
+         out.push(bd.not_applicable(loc(
+             "The local draught table contains limits for categories I through III.",
+             "Die Tabelle für lokale Zugluft enthält Grenzwerte für die Kategorien I bis III.",
+@@ -741,7 +752,7 @@ fn check_zone_light_noise_and_draught(
+             if recorded { format!("Zugluftrate {dr:.1} % bei einer örtlichen Lufttemperatur von {t:.1} °C, v={speed:.2} m/s und Turbulenzgrad {turbulence:.0} %. Kategoriegrenzwert {limit:.0} %.") } else { format!("Die örtliche Lufttemperatur ist nicht erfasst. Geschätzte Zugluftrate {dr:.1} % bei v={speed:.2} m/s und Turbulenzgrad {turbulence:.0} % mit der operativen Auslegungstemperatur von {t:.1} °C. Kategoriegrenzwert {limit:.0} %.") },
+         ));
+     if !recorded {
+-        out.push(bd.status(CheckStatus::UnverifiedBasis).build());
++        out.push(bd.status(CheckStatus::UnverifiedBasis).build().citing(&reads));
+         return;
+     }
+     if dr > limit {
+@@ -756,5 +767,5 @@ fn check_zone_light_noise_and_draught(
+             ),
+         ));
+     }
+-    out.push(bd.build());
++    out.push(bd.build().citing(&reads));
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️annex-parameters-and-parts/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️annex-parameters-and-parts/🦀️.rs
+index bd00ee8..a8b6cc1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️annex-parameters-and-parts/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️annex-parameters-and-parts/🦀️.rs
+@@ -24,29 +24,28 @@ pub mod part_1 {
+     pub use crate::{ComfortCategory, PollutionClass};
+ 
+     use crate::*;
++    use semio_s_plugin_norm_compliance::{ndp_cell, ndp_cell_common, ndp_common};
+ 
+     pub fn pmv_limit(cat: ComfortCategory) -> f64 {
+-        match cat { ComfortCategory::I => 0.2, ComfortCategory::II => 0.5, ComfortCategory::III => 0.7, ComfortCategory::IV => 1.0 }
++        ndp_cell_common("ndp.en16798-1.pmv", &[cat.key()])
+     }
+     pub fn ppd_limit(cat: ComfortCategory) -> f64 {
+-        match cat { ComfortCategory::I => 6.0, ComfortCategory::II => 10.0, ComfortCategory::III => 15.0, ComfortCategory::IV => 25.0 }
++        ndp_cell_common("ndp.en16798-1.ppd", &[cat.key()])
+     }
+     /// 🌡️ Editable occupied-zone design references from Tables B.2 and NA.3: winter heating minimum and summer cooling maximum.
+     pub fn seasonal_design_temperatures(annex: AnnexChoice, usage: OccupancyType, cat: ComfortCategory) -> Option<(f64, f64)> {
+-        let is_living_room = match (usage, annex) {
+-            (OccupancyType::Office | OccupancyType::Meeting | OccupancyType::Classroom, _) => false,
+-            (OccupancyType::Residential, AnnexChoice::En) => true,
+-            _ => return None,
+-        };
+-        Some(match (cat, is_living_room) {
+-            (ComfortCategory::I, _) => (21.0, 25.5),
+-            (ComfortCategory::II, _) => (20.0, 26.0),
+-            (ComfortCategory::III, false) => (19.0, 27.0),
+-            (ComfortCategory::III, true) => (18.0, 27.0),
+-            (ComfortCategory::IV, false) => (18.0, 28.0),
+-            (ComfortCategory::IV, true) => (16.0, 28.0),
+-        })
++        match (usage, annex) {
++            (OccupancyType::Office | OccupancyType::Meeting | OccupancyType::Classroom, _) => Some(design_temperatures(annex, "office", cat)),
++            (OccupancyType::Residential, AnnexChoice::En) => Some(design_temperatures(annex, "dwelling", cat)),
++            _ => None,
++        }
+     }
++
++    fn design_temperatures(annex: AnnexChoice, room: &str, cat: ComfortCategory) -> (f64, f64) {
++        let limit = |season| ndp_cell("ndp.en16798-1.top", &[room, cat.key(), season], annex);
++        (limit("winter-min"), limit("summer-max"))
++    }
++
+     /// 🏠️ Resolves the NA.1 dwelling-unit scope before applying the NA.3 category II living-space references.
+     pub fn seasonal_design_temperatures_for_zone(annex: AnnexChoice, zone: &semio_s_artifact_norm_din16798_model::ZoneDocument, cat: ComfortCategory) -> Option<(f64, f64)> {
+         let usage = parse_usage(&zone.usage_type);
+@@ -61,7 +60,7 @@ pub mod part_1 {
+                 || !zone.air_speed_m_s.is_finite() || !(0.0..0.1).contains(&zone.air_speed_m_s)
+                 || !zone.clothing_clo.is_finite() || (zone.clothing_clo - 0.5).abs() > 1e-9
+                 || !matches!(zone.comfort_category.trim(), "II" | "ii" | "2") || cat != ComfortCategory::II { return None; }
+-            return Some((20.0, 26.0));
++            return Some(design_temperatures(annex, "dwelling", cat));
+         }
+         seasonal_design_temperatures(annex, usage, cat)
+     }
+@@ -75,78 +74,57 @@ pub mod part_1 {
+             || !zone.metabolic_rate_met.is_finite() || (zone.metabolic_rate_met - 1.2).abs() > 1e-9
+             || !zone.clothing_clo.is_finite() || !(0.3..=1.0).contains(&zone.clothing_clo)
+             || !zone.air_speed_m_s.is_finite() { return None; }
+-        [(0.6_f64, 1.2), (0.9, 1.8), (1.2, 2.2)].into_iter().find_map(|(speed, correction)| ((zone.air_speed_m_s - speed).abs() <= 1e-9).then_some(correction))
++        [(0.6_f64, "speed-0-6"), (0.9, "speed-0-9"), (1.2, "speed-1-2")].into_iter().find(|(speed, _)| (zone.air_speed_m_s - speed).abs() <= 1e-9)
++            .map(|(_, column)| ndp_cell("ndp.en16798-1.fan-correction", &[column], annex))
+     }
+ 
+     /// 💧 Installed humidity-control design references from Tables B.16 and NA.10.
+     pub fn humidity_band(annex: AnnexChoice, cat: ComfortCategory) -> Option<(f64, f64)> {
+-        match (annex, cat) {
+-            (AnnexChoice::En, ComfortCategory::I) => Some((30.0, 50.0)),
+-            (AnnexChoice::En, ComfortCategory::II) => Some((25.0, 60.0)),
+-            (AnnexChoice::De, ComfortCategory::I) => Some((40.0, 50.0)),
+-            (AnnexChoice::De, ComfortCategory::II) => Some((30.0, 60.0)),
+-            (_, ComfortCategory::III) => Some((20.0, 70.0)),
+-            (_, ComfortCategory::IV) => None,
+-        }
++        let limit = |bound| ndp_cell("ndp.en16798-1.humidity", &[cat.key(), bound], annex);
++        (cat != ComfortCategory::IV).then(|| (limit("humidify-min"), limit("dehumidify-max")))
+     }
+     /// 🫧 Standard design CO₂ concentration above outdoor air [ppm], Table B.9 or NA.9.
+     pub fn co2_above_outdoor_ppm(annex: AnnexChoice, cat: ComfortCategory) -> f64 {
+-        match (annex, cat) {
+-            (AnnexChoice::De, ComfortCategory::I) => 350.0,
+-            (AnnexChoice::De, ComfortCategory::II) => 550.0,
+-            (AnnexChoice::De, ComfortCategory::III) => 900.0,
+-            (AnnexChoice::En, ComfortCategory::I) => 550.0,
+-            (AnnexChoice::En, ComfortCategory::II) => 800.0,
+-            _ => 1350.0,
+-        }
++        ndp_cell("ndp.en16798-1.co2", &[cat.key()], annex)
+     }
+     /// 💡 Maintained illuminance for the modelled office, meeting and teaching tasks.
+     pub fn illuminance_min_lx(usage: OccupancyType) -> Option<f64> {
+         match usage {
+-            OccupancyType::Office | OccupancyType::Meeting | OccupancyType::Classroom => Some(500.0),
++            OccupancyType::Office | OccupancyType::Meeting | OccupancyType::Classroom => Some(ndp_common("ndp.en16798-1.illuminance.task-min")),
+             _ => None,
+         }
+     }
+ 
+     /// 🔊 Equipment sound level in the modelled room under Table B.20 or NA.11.
+     pub fn acoustic_limit_db(annex: AnnexChoice, usage: OccupancyType, cat: ComfortCategory) -> Option<f64> {
+-        let levels = match (annex, usage) {
+-            (AnnexChoice::De, OccupancyType::Office | OccupancyType::Residential) => [30.0, 35.0, 35.0],
+-            (AnnexChoice::En, OccupancyType::Office | OccupancyType::Residential)
+-            | (_, OccupancyType::Meeting) => [30.0, 35.0, 40.0],
+-            (AnnexChoice::De, OccupancyType::Classroom) => [30.0, 35.0, 35.0],
+-            (AnnexChoice::En, OccupancyType::Classroom) => [30.0, 34.0, 38.0],
+-            (AnnexChoice::De, OccupancyType::Retail) => [40.0, 45.0, 50.0],
+-            (AnnexChoice::En, OccupancyType::Retail) | (_, OccupancyType::Corridor) => [35.0, 40.0, 45.0],
+-            (AnnexChoice::De, OccupancyType::Kitchen) => [50.0, 55.0, 60.0],
+-            (AnnexChoice::En, OccupancyType::Kitchen) => [45.0, 50.0, 55.0],
++        let room = match usage {
++            OccupancyType::Office => "office",
++            OccupancyType::Residential => "dwelling",
++            OccupancyType::Meeting => "meeting",
++            OccupancyType::Classroom => "classroom",
++            OccupancyType::Retail => "retail",
++            OccupancyType::Corridor => "corridor",
++            OccupancyType::Kitchen => "kitchen",
+         };
+-        match cat {
+-            ComfortCategory::I => Some(levels[0]),
+-            ComfortCategory::II => Some(levels[1]),
+-            ComfortCategory::III => Some(levels[2]),
+-            ComfortCategory::IV => None,
+-        }
++        (cat != ComfortCategory::IV).then(|| ndp_cell("ndp.en16798-1.noise", &[room, cat.key()], annex))
+     }
+ 
+-    pub const ADAPTIVE_RUNNING_MEAN_RANGE_C: (f64, f64) = (10.0, 30.0);
++    fn adaptive(key: &str) -> f64 { ndp_cell("ndp.en16798-1.adaptive", &[key], AnnexChoice::En) }
+ 
+-    pub fn adaptive_comfort_temperature_c(theta_rm_c: f64) -> f64 { 0.33 * theta_rm_c + 18.8 }
++    /// 📈️ The running-mean outdoor temperatures Figure B.1 lies strictly between.
++    pub fn adaptive_running_mean_range_c() -> (f64, f64) { (adaptive("running-mean-min"), adaptive("running-mean-max")) }
++
++    pub fn adaptive_comfort_temperature_c(theta_rm_c: f64) -> f64 { adaptive("slope") * theta_rm_c + adaptive("intercept") }
+ 
+     /// 📈️ Figure B.1 adaptive lower and upper operative design limits for the valid running-mean temperature range.
+     pub fn adaptive_operative_bounds(theta_rm_c: f64, cat: ComfortCategory) -> Option<(f64, f64)> {
+-        let (min, max) = ADAPTIVE_RUNNING_MEAN_RANGE_C;
+-        if !(min < theta_rm_c && theta_rm_c < max) {
++        let (min, max) = adaptive_running_mean_range_c();
++        if !(min < theta_rm_c && theta_rm_c < max) || cat == ComfortCategory::IV {
+             return None;
+         }
+-        let upper_offset = match cat {
+-            ComfortCategory::I => 2.0,
+-            ComfortCategory::II => 3.0,
+-            ComfortCategory::III => 4.0,
+-            ComfortCategory::IV => return None,
+-        };
++        let offset = |side| ndp_cell("ndp.en16798-1.adaptive", &[cat.key(), side], AnnexChoice::En);
+         let centre = adaptive_comfort_temperature_c(theta_rm_c);
+-        Some((centre - upper_offset - 1.0, centre + upper_offset))
++        Some((centre - offset("lower"), centre + offset("upper")))
+     }
+ 
+     /// 😌️ ISO 7730:2005 Annex D predicted mean vote: the fixed-point iteration of the clothing surface temperature, `t_a = t_r = t_op`, no external work; `rh_percent` in %, `air_speed_m_s` in m/s, `metabolic_rate_met` in met and `clothing_clo` in clo; NaN when the inputs give no finite vote or the clothing temperature does not settle within 150 steps.
+@@ -226,15 +204,11 @@ pub mod part_1 {
+ 
+     // --- ventilation rate method Table B.6/B.7 ---
+     pub fn outdoor_air_per_person_l_s(cat: ComfortCategory) -> f64 {
+-        match cat { ComfortCategory::I => 10.0, ComfortCategory::II => 7.0, ComfortCategory::III => 4.0, ComfortCategory::IV => 2.5 }
++        ndp_cell_common("ndp.en16798-1.outdoor-air.person", &[cat.key()])
+     }
+     pub fn outdoor_air_per_area_l_s_m2(cat: ComfortCategory, pollution: PollutionClass) -> f64 {
+-        let (a, b, c, d) = match pollution {
+-            PollutionClass::VeryLow => (0.5, 0.35, 0.2, 0.15),
+-            PollutionClass::Low => (1.0, 0.7, 0.4, 0.3),
+-            PollutionClass::NonLow => (2.0, 1.4, 0.8, 0.6),
+-        };
+-        match cat { ComfortCategory::I => a, ComfortCategory::II => b, ComfortCategory::III => c, ComfortCategory::IV => d }
++        let building = match pollution { PollutionClass::VeryLow => "very-low", PollutionClass::Low => "low", PollutionClass::NonLow => "non-low" };
++        ndp_cell_common("ndp.en16798-1.outdoor-air.area", &[cat.key(), building])
+     }
+     /// 📐️ Required outdoor airflow [m³/h] = (n·q_p + A·q_a) · 3.6
+     pub fn required_outdoor_air_m3_h(occupants: u32, area_m2: f64, cat: ComfortCategory, pollution: PollutionClass) -> f64 {
+@@ -242,11 +216,14 @@ pub mod part_1 {
+         q_l_s * 3.6
+     }
+ 
++    /// 🫁 Hygienic minimum outdoor airflow in l/s per person, DIN EN 16798-1:2022-03 NA.5.1.1.
++    pub fn hygienic_outdoor_air_per_person_l_s() -> f64 { ndp_common("ndp.en16798-1.outdoor-air.hygienic-min") }
++
+     /// 🫁 Minimum design outdoor airflow in m³/h for non-residential occupancy with complete mixing, DIN EN 16798-1:2022-03 NA.5.1.1 and EN 16798-1:2019 B.3.1.1.
+     pub fn hygienic_outdoor_air_minimum_m3_h(occupants: u32, usage: OccupancyType) -> f64 {
+         match usage {
+             OccupancyType::Residential => 0.0,
+-            _ => f64::from(occupants) * 4.0 * 3.6,
++            _ => f64::from(occupants) * hygienic_outdoor_air_per_person_l_s() * 3.6,
+         }
+     }
+ 
+@@ -263,22 +240,17 @@ pub mod part_1 {
+ 
+     /// 🏠 EN 16798-1:2019 Table B.10 default total rates for an office with non-adapted people.
+     pub fn predefined_office_rates(cat: ComfortCategory) -> (f64, f64) {
+-        match cat {
+-            ComfortCategory::I => (20.0, 2.0),
+-            ComfortCategory::II => (14.0, 1.4),
+-            ComfortCategory::III => (8.0, 0.8),
+-            ComfortCategory::IV => (5.5, 0.55),
+-        }
++        let rate = |basis| ndp_cell("ndp.en16798-1.outdoor-air.office", &[cat.key(), basis], AnnexChoice::En);
++        (rate("person"), rate("area"))
+     }
+ 
+     /// 🏘️ EN 16798-1:2019 Table B.11 adapted-person and building rates for residential supply.
+     pub fn residential_perceived_rates(cat: ComfortCategory) -> Option<(f64, f64)> {
+-        match cat {
+-            ComfortCategory::I => Some((3.5, 0.25)),
+-            ComfortCategory::II => Some((2.5, 0.15)),
+-            ComfortCategory::III => Some((1.5, 0.1)),
+-            ComfortCategory::IV => None,
+-        }
++        Some((dwelling_rate(cat, "person-with-area")?, dwelling_rate(cat, "area")?))
++    }
++
++    fn dwelling_rate(cat: ComfortCategory, basis: &str) -> Option<f64> {
++        (cat != ComfortCategory::IV).then(|| ndp_cell("ndp.en16798-1.outdoor-air.dwelling", &[cat.key(), basis], AnnexChoice::En))
+     }
+ 
+     /// 🫁 Registry id of the CO₂ emission rate per person [l/h] that Method 2 dilutes, EN 16798-1:2019 Annex B; `None` where no occupant emission enters the airflow. The value is an unverified registry row until it is double-keyed from the print.
+@@ -300,20 +272,22 @@ pub mod part_1 {
+ 
+     /// 🏠️ Returns the Table B.12 concentration increment above outdoors in ppm for an explicit residential room.
+     pub fn residential_co2_above_outdoor_ppm(usage_type: &str, cat: ComfortCategory) -> Option<f64> {
+-        match usage_type {
+-            "residential_living" => Some(match cat { ComfortCategory::I => 550.0, ComfortCategory::II => 800.0, _ => 1350.0 }),
+-            "residential_bedroom" => Some(match cat { ComfortCategory::I => 380.0, ComfortCategory::II => 550.0, _ => 950.0 }),
+-            _ => None,
+-        }
++        Some(ndp_cell("ndp.en16798-1.co2.dwelling", &[residential_room(usage_type)?, cat.key()], AnnexChoice::En))
++    }
++
++    /// 🛏️ Table B.12 room of an explicit residential use; `None` where the document names only a dwelling.
++    pub fn residential_room(usage_type: &str) -> Option<&'static str> {
++        match usage_type { "residential_living" => Some("living"), "residential_bedroom" => Some("bedroom"), _ => None }
+     }
+ 
+     /// 🌬️ Resolves the residential supply room before applying a design method, without guessing the room type.
+     #[allow(clippy::too_many_arguments, reason = "the design basis uses the annex, room and physical zone inputs")]
+     pub fn required_outdoor_air_for_room(annex: AnnexChoice, method: VentMethod, occupants: u32, area_m2: f64, cat: ComfortCategory, usage: OccupancyType, pollution: PollutionClass, usage_type: &str) -> Result<f64, OutdoorAirBasisGap> {
+         if annex == AnnexChoice::En && usage == OccupancyType::Residential {
+-            residential_co2_above_outdoor_ppm(usage_type, cat).ok_or(OutdoorAirBasisGap::ResidentialRoomType)?;
++            residential_room(usage_type).ok_or(OutdoorAirBasisGap::ResidentialRoomType)?;
+         }
+-        required_outdoor_air_for_method(annex, method, occupants, area_m2, cat, usage, pollution, co2_above_outdoor_ppm(annex, cat))
++        let co2_limit_above_ppm = if method == VentMethod::Method2LimitConcentration && occupants > 0 { co2_above_outdoor_ppm(annex, cat) } else { 0.0 };
++        required_outdoor_air_for_method(annex, method, occupants, area_m2, cat, usage, pollution, co2_limit_above_ppm)
+     }
+ 
+     /// 🏘️ Resolves the NA.5 dwelling-unit scope before applying the category II non-residential Method 1 rates.
+@@ -373,8 +347,7 @@ pub mod part_1 {
+             }
+             (VentMethod::Method1PerceivedAirQuality, _) => Ok(required_outdoor_air_m3_h(occupants, area_m2, cat, pollution)),
+             (VentMethod::Method3PredefinedRates, OccupancyType::Residential) => {
+-                residential_perceived_rates(cat).ok_or(outside)?;
+-                Ok(people * outdoor_air_per_person_l_s(cat) * 3.6)
++                Ok(people * dwelling_rate(cat, "person-only").ok_or(outside)? * 3.6)
+             }
+             (VentMethod::Method3PredefinedRates, OccupancyType::Office) if pollution == PollutionClass::Low => {
+                 let (person, area) = predefined_office_rates(cat);
+@@ -422,22 +395,14 @@ pub mod part_1 {
+ 
+     /// 🧊️ Draught rate design limits from Table B.3 or NA.4 for categories I to III.
+     pub fn draught_limit_percent(annex: AnnexChoice, cat: ComfortCategory) -> Option<f64> {
+-        if annex == AnnexChoice::De {
+-            return crate::german_local_comfort_design(cat).map(|row| row.draught_limit_percent);
+-        }
+-        match cat {
+-            ComfortCategory::I => Some(10.0),
+-            ComfortCategory::II => Some(20.0),
+-            ComfortCategory::III => Some(30.0),
+-            ComfortCategory::IV => None,
+-        }
++        (cat != ComfortCategory::IV).then(|| ndp_cell("ndp.en16798-1.draught", &[cat.key()], annex))
+     }
+ 
+ }
+ 
+ pub mod part_3 {
+     use crate::*;
+-    use semio_s_plugin_norm_compliance::{NdpValue, ndp, ndp_common};
++    use semio_s_plugin_norm_compliance::{NdpValue, ndp, ndp_cell_common, ndp_common};
+ 
+     /// 🌬️ DIN EN 16798-3:2017 §10.1.2 outdoor airflow at room diffusers from the breathing-zone design and evidenced effectiveness.
+     pub fn project_outdoor_air_at_diffusers_m3_h(breathing_zone_m3_h: f64, effectiveness: f64) -> Option<f64> {
+@@ -480,16 +445,20 @@ pub mod part_3 {
+         }
+     }
+ 
+-    /// 🌀️ Upper limits [W/(m³/s)] of the specific fan power classes SFP 0 to SFP 6.
+-    pub const SFP_CLASS_BOUNDS_W_M3_S: [f64; 7] = [300.0, 500.0, 750.0, 1250.0, 2000.0, 3000.0, 4500.0];
++    /// 🔖️ Registry ids of the upper limits [W/(m³/s)] of the specific fan power classes SFP 0 to SFP 7.
++    pub const SFP_NDPS: [&str; 8] = [
++        "ndp.en16798-3.sfp.class-0-max", "ndp.en16798-3.sfp.class-1-max", "ndp.en16798-3.sfp.class-2-max", "ndp.en16798-3.sfp.class-3-max",
++        "ndp.en16798-3.sfp.class-4-max", "ndp.en16798-3.sfp.class-5-max", "ndp.en16798-3.sfp.class-6-max", "ndp.en16798-3.sfp.class-7-max",
++    ];
+ 
+-    /// 🔖️ Registry id of the class limit; only SFP 7 rests on a registry row, which is unverified.
++    /// 🔖️ Registry id of the class limit; `None` for a class that does not exist.
+     pub fn sfp_ndp(class: u8) -> Option<&'static str> {
+-        (usize::from(class) >= SFP_CLASS_BOUNDS_W_M3_S.len()).then_some("ndp.en16798-3.sfp.class-7-max")
++        SFP_NDPS.get(usize::from(class)).copied()
+     }
+ 
++    /// 🌀️ Upper limit of the class; a class that does not exist is shown against SFP 7.
+     pub fn sfp_bound(class: u8) -> f64 {
+-        sfp_ndp(class).map_or_else(|| SFP_CLASS_BOUNDS_W_M3_S[usize::from(class)], ndp_common)
++        ndp_common(sfp_ndp(class).unwrap_or(SFP_NDPS[7]))
+     }
+ 
+     /// 🔖️ Registry id of the assumed minimum heat-recovery efficiency, 73 % of [Regulation (EU) No 1253/2014](https://eur-lex.europa.eu/eli/reg/2014/1253/oj), Annex III.
+@@ -536,12 +505,13 @@ pub mod part_3 {
+     /// 🌬️ EN 16798-3:2017 Table 19 leakage limit in m³/(s·m²).
+     pub fn duct_leakage_limit(class: &str, pressure_pa: f64) -> Option<f64> {
+         if !pressure_pa.is_finite() || pressure_pa <= 0.0 { return None; }
+-        let c = match class.trim().to_ascii_uppercase().as_str() {
+-            "ATC6" | "ATC 6" => 0.0675, "A" | "ATC5" | "ATC 5" => 0.027,
+-            "B" | "ATC4" | "ATC 4" => 0.009, "C" | "ATC3" | "ATC 3" => 0.003,
+-            "D" | "ATC2" | "ATC 2" => 0.001, "ATC1" | "ATC 1" => 0.00033, _ => return None,
++        let key = match class.trim().to_ascii_uppercase().as_str() {
++            "ATC6" | "ATC 6" => "atc-6", "A" | "ATC5" | "ATC 5" => "atc-5",
++            "B" | "ATC4" | "ATC 4" => "atc-4", "C" | "ATC3" | "ATC 3" => "atc-3",
++            "D" | "ATC2" | "ATC 2" => "atc-2", "ATC1" | "ATC 1" => "atc-1", _ => return None,
+         };
+-        let limit = c * pressure_pa.powf(0.65) * 0.001;
++        let cell = |key| ndp_cell_common("ndp.en16798-3.duct.leakage", &[key]);
++        let limit = cell(key) * pressure_pa.powf(cell("exponent")) * 0.001;
+         limit.is_finite().then_some(limit)
+     }
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔀️comfort-choice/cases.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔀️comfort-choice/cases.json
+index ca3cfaf..a5632c5 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔀️comfort-choice/cases.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔀️comfort-choice/cases.json
+@@ -6,7 +6,7 @@
+       "comfortModel": "adaptive",
+       "thetaRmC": 15,
+       "tOpSummerC": 24.5,
+-      "status": { "adaptive": "pass", "top.summer": "notApplicable", "pmv.summer": "notApplicable", "ppd.summer": "notApplicable", "pmv.winter": "notApplicable", "ppd.winter": "notApplicable" }
++      "status": { "adaptive": "unverifiedBasis", "top.summer": "notApplicable", "pmv.summer": "notApplicable", "ppd.summer": "notApplicable", "pmv.winter": "notApplicable", "ppd.winter": "notApplicable" }
+     },
+     {
+       "name": "adaptive-exceeds-the-fixed-limits",
+@@ -14,7 +14,7 @@
+       "comfortModel": "adaptive",
+       "thetaRmC": 22,
+       "tOpSummerC": 28.5,
+-      "status": { "adaptive": "pass", "top.summer": "unverifiedBasis", "pmv.summer": "unverifiedBasis", "ppd.summer": "unverifiedBasis", "pmv.winter": "notApplicable", "ppd.winter": "notApplicable" }
++      "status": { "adaptive": "unverifiedBasis", "top.summer": "unverifiedBasis", "pmv.summer": "unverifiedBasis", "ppd.summer": "unverifiedBasis", "pmv.winter": "notApplicable", "ppd.winter": "notApplicable" }
+     },
+     {
+       "name": "german-adaptive-exceeds-the-fixed-limits",
+@@ -31,6 +31,14 @@
+       "thetaRmC": 22,
+       "tOpSummerC": 28.5,
+       "status": { "adaptive": "notApplicable", "top.summer": "fail", "pmv.summer": "fail", "ppd.summer": "fail", "pmv.winter": "unverifiedBasis", "ppd.winter": "unverifiedBasis" }
++    },
++    {
++      "name": "german-fixed-meets-the-limits",
++      "annex": "de",
++      "comfortModel": "fixed_hvac",
++      "thetaRmC": 22,
++      "tOpSummerC": 24.5,
++      "status": { "adaptive": "notApplicable", "top.summer": "unverifiedBasis", "pmv.summer": "unverifiedBasis", "ppd.summer": "unverifiedBasis", "pmv.winter": "unverifiedBasis", "ppd.winter": "unverifiedBasis" }
+     }
+   ]
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔀️comfort-choice/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔀️comfort-choice/🧪️tests/🔬️unit/🦀️.rs
+index a0882d0..5c6e67e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔀️comfort-choice/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔀️comfort-choice/🧪️tests/🔬️unit/🦀️.rs
+@@ -27,7 +27,7 @@ fn an_exceeded_fixed_limit_stays_visible_under_the_adaptive_model() {
+                 other => panic!("unsupported status {other}"),
+             };
+             assert_eq!(rows[0].status, expected, "{name}: {id}: {}", rows[0].explanation.en);
+-            if expected == CheckStatus::UnverifiedBasis && case["comfortModel"] == "adaptive" {
++            if expected == CheckStatus::UnverifiedBasis && case["comfortModel"] == "adaptive" && key != "adaptive" {
+                 assert!(rows[0].remedies.iter().any(|remedy| remedy.target.path == "zones[id=zone-office].comfortModel"), "{name}: {id}");
+             }
+         }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔎️environment-check-entry/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔎️environment-check-entry/🦀️.rs
+index 87d4941..43be18f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔎️environment-check-entry/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔎️environment-check-entry/🦀️.rs
+@@ -149,10 +149,10 @@ pub fn check_scoped(doc: &semio_s_artifact_norm_din16798_model::Din16798Snapshot
+     }
+     for (zi, zone) in doc.zones.iter().enumerate().filter(|(zi, _)| scope.admits("zones", *zi)) {
+         let checks = comfort_choice::review_comfort_choice(zone, evaluate_zone(doc, zi, zone, &annex), |fixed| evaluate_zone(doc, zi, fixed, &annex));
+-        report.extend(open_limits::review(missing_inputs::review_zone(doc, zone, checks)));
++        report.extend(missing_inputs::review_zone(doc, zone, checks));
+     }
+     for (vi, vent) in doc.vent_systems.iter().enumerate().filter(|(vi, _)| scope.admits("ventSystems", *vi)) {
+-        report.extend(open_limits::review(missing_inputs::review_vent(doc, vent, evaluate_vent(doc, vi, vent, &annex))));
++        report.extend(missing_inputs::review_vent(doc, vent, evaluate_vent(doc, vi, vent, &annex)));
+     }
+     if scope.part("envelope") {
+         report.extend(evaluate_envelope(doc, &annex));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔓️open-limits/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔓️open-limits/🦀️.rs
+deleted file mode 100644
+index b4f6371..0000000
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔓️open-limits/🦀️.rs
++++ /dev/null
+@@ -1,27 +0,0 @@
+-//! 🔓️ Keeps a met limit from counting as a pass while the limit, or a value entering its calculation, has no confirmed source.
+-
+-use super::*;
+-
+-/// 🔓️ Check families with an unconfirmed basis and the sentence naming it; a missed limit keeps failing.
+-const OPEN: [(&str, &str, &str); 4] = [
+-    ("din16798-3.sfp.", "Unverified basis: the class limit awaits a check against EN 16798-3.", "Ungeprüfte Grundlage: der Klassengrenzwert ist noch gegen EN 16798-3 zu prüfen."),
+-    ("din16798-1.pmv.", "Unverified basis: the category limit awaits a check against EN 16798-1.", "Ungeprüfte Grundlage: der Kategoriegrenzwert ist noch gegen EN 16798-1 zu prüfen."),
+-    ("din16798-1.ppd.", "Unverified basis: the category limit awaits a check against EN 16798-1.", "Ungeprüfte Grundlage: der Kategoriegrenzwert ist noch gegen EN 16798-1 zu prüfen."),
+-    ("din16798-1.draught.", "Unverified basis: the category limit awaits a check against EN 16798-1.", "Ungeprüfte Grundlage: der Kategoriegrenzwert ist noch gegen EN 16798-1 zu prüfen."),
+-];
+-
+-/// 🔓️ Opens the passing rows of the listed families after the inputs were reviewed.
+-pub(super) fn review(checks: Vec<CheckResult>) -> Vec<CheckResult> {
+-    checks.into_iter().map(|mut check| {
+-        let basis = OPEN.iter().find(|(family, _, _)| check.id.starts_with(family)).filter(|_| matches!(check.status, CheckStatus::Pass | CheckStatus::Warning));
+-        if let Some((_, en, de)) = basis {
+-            check.status = CheckStatus::UnverifiedBasis;
+-            check.explanation = loc(format!("{} {en}", check.explanation.en), format!("{} {de}", check.explanation.de));
+-        }
+-        check
+-    }).collect()
+-}
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+-mod tests;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔓️open-limits/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔓️open-limits/🧪️tests/🔬️unit/🦀️.rs
+index b308cc4..26babb5 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔓️open-limits/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔓️open-limits/🧪️tests/🔬️unit/🦀️.rs
+@@ -47,7 +47,7 @@ fn the_draught_rate_is_judged_only_at_a_recorded_local_air_temperature() {
+     }
+     document.zones[0].air_speed_m_s = 0.1;
+     let warm = row(&document, id);
+-    assert!(warm.explanation.en.contains("Unverified basis: the category limit") && warm.explanation.de.contains("Ungeprüfte Grundlage: der Kategoriegrenzwert"));
++    assert!(warm.explanation.en.contains("ndp.en16798-1.draught.category-ii") && warm.explanation.de.contains("ndp.en16798-1.draught.category-ii"));
+     document.zones[0].local_air_temperature_c = Some(21.0);
+     assert!(row(&document, id).computed.value > warm.computed.value, "cooler air raises the draught rate");
+     document.zones[0].local_air_temperature_c = Some(19.0);
+@@ -56,19 +56,21 @@ fn the_draught_rate_is_judged_only_at_a_recorded_local_air_temperature() {
+ }
+ 
+ #[test]
+-fn a_met_vote_stays_open_and_a_missed_one_fails() {
+-    let mut document = Din16798Snapshot::compliant_office();
+-    let ids = ["pmv.summer", "ppd.summer", "pmv.winter", "ppd.winter"].map(|key| format!("din16798-1.{key}.zone-office"));
+-    for id in &ids {
+-        let met = row(&document, id);
+-        assert_eq!(met.status, CheckStatus::UnverifiedBasis, "{id}");
+-        assert!(met.utilization > 0.0 && met.utilization <= 1.0 && met.remedies.is_empty(), "{id}");
+-        assert!(met.explanation.en.contains("Unverified basis: the category limit") && met.explanation.de.contains("Ungeprüfte Grundlage: der Kategoriegrenzwert"), "{id}");
+-    }
+-    document.zones[0].t_op_summer_c = 30.0;
+-    document.zones[0].t_op_winter_c = 14.0;
+-    for id in &ids {
+-        assert_eq!(row(&document, id).status, CheckStatus::Fail, "{id}");
++fn a_met_vote_stays_open_and_names_its_limit_and_a_missed_one_fails() {
++    for annex in [AnnexChoice::De, AnnexChoice::En] {
++        let mut document = Din16798Snapshot { annex, ..Din16798Snapshot::compliant_office() };
++        let ids = ["pmv.summer", "ppd.summer", "pmv.winter", "ppd.winter"].map(|key| format!("din16798-1.{key}.zone-office"));
++        for id in &ids {
++            let met = row(&document, id);
++            assert_eq!(met.status, CheckStatus::UnverifiedBasis, "{annex:?} {id}");
++            assert!(met.utilization > 0.0 && met.utilization <= 1.0 && met.remedies.is_empty(), "{id}");
++            assert!(met.explanation.en.contains("category-ii") && met.explanation.de.contains("category-ii"), "{id}");
++        }
++        document.zones[0].t_op_summer_c = 30.0;
++        document.zones[0].t_op_winter_c = 14.0;
++        for id in &ids {
++            assert_eq!(row(&document, id).status, CheckStatus::Fail, "{annex:?} {id}");
++        }
+     }
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/cases.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/cases.json
+index d399780..614b9ef 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/cases.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/cases.json
+@@ -2,12 +2,12 @@
+   "cases": [
+     { "name": "co2-zero", "set": { "co2Ppm": 0 }, "check": "din16798-1.co2.zone-office", "status": "unverifiedBasis", "field": "zones[id=zone-office].co2Ppm" },
+     { "name": "co2-below-outdoor", "set": { "co2Ppm": 399 }, "check": "din16798-1.co2.zone-office", "status": "unverifiedBasis", "field": "zones[id=zone-office].co2Ppm" },
+-    { "name": "co2-equal-outdoor", "set": { "co2Ppm": 400 }, "check": "din16798-1.co2.zone-office", "status": "pass", "field": null },
++    { "name": "co2-equal-outdoor", "set": { "co2Ppm": 400 }, "check": "din16798-1.co2.zone-office", "status": "unverifiedBasis", "field": null },
+     { "name": "noise-zero", "set": { "noiseDb": 0 }, "check": "din16798-1.noise.zone-office", "status": "unverifiedBasis", "field": "zones[id=zone-office].noiseDb" },
+     { "name": "area-zero-airflow", "set": { "floorAreaM2": 0 }, "check": "din16798-1.vent.zone-office", "status": "unverifiedBasis", "field": "zones[id=zone-office].floorAreaM2" },
+     { "name": "area-zero-occupancy", "set": { "floorAreaM2": 0 }, "check": "din16798-1.occupancy.zone-office", "status": "unverifiedBasis", "field": "zones[id=zone-office].floorAreaM2" },
+     { "name": "area-zero-still-fails", "set": { "floorAreaM2": 0, "outdoorAirSuppliedM3H": 100 }, "check": "din16798-1.vent.zone-office", "status": "fail", "field": "zones[id=zone-office].outdoorAirSuppliedM3H" },
+-    { "name": "persons-zero-method-1", "set": { "occupants": 0 }, "check": "din16798-1.vent.zone-office", "status": "pass", "field": null },
++    { "name": "persons-zero-method-1", "set": { "occupants": 0 }, "check": "din16798-1.vent.zone-office", "status": "unverifiedBasis", "field": null },
+     { "name": "persons-zero-method-2", "set": { "occupants": 0, "ventMethod": "method_2_limit_concentration" }, "check": "din16798-1.vent.zone-office", "status": "unverifiedBasis", "field": "zones[id=zone-office].occupants" },
+     { "name": "fan-power-zero", "set": { "sfpWM3S": 0 }, "check": "din16798-3.sfp.vent-central", "status": "unverifiedBasis", "field": "ventSystems[id=vent-central].sfpWM3S" },
+     { "name": "fan-power-zero-natural", "set": { "sfpWM3S": 0, "systemType": "natural" }, "check": "din16798-3.sfp.vent-central", "status": "notApplicable", "field": null },
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs
+index 21c5d46..f83a6bd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs
+@@ -13,9 +13,13 @@ fn positive(value: f64) -> bool {
+     value.is_finite() && value > 0.0
+ }
+ 
+-/// 🚦️ Whether the verdict still claims a result; a failing, unverified or inapplicable check already says what is wrong.
++/// 🚦️ Whether the verdict still claims a result, or is open only because it cites an unverified value; a failing, inapplicable or otherwise open check already says what is wrong.
+ fn claims_a_result(check: &CheckResult) -> bool {
+-    matches!(check.status, CheckStatus::Pass | CheckStatus::Warning | CheckStatus::Info)
++    match check.status {
++        CheckStatus::Pass | CheckStatus::Warning | CheckStatus::Info => true,
++        CheckStatus::UnverifiedBasis => check.unverified_basis() && check.remedies.is_empty(),
++        _ => false,
++    }
+ }
+ 
+ pub(super) fn restated(check: &CheckResult) -> CheckBuilder {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+index 3ad3870..9bbe5eb 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+@@ -9,7 +9,7 @@ extern crate semio_framework_schema as framework_schema;
+ extern crate semio_framework_value_derive as value_derive;
+ 
+ use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
+-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckBuilder, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, OccupancyType, Quantity, QuantityKind, Remedy, RemedyBound, SubjectRef};
++use semio_s_plugin_norm_compliance::{AnnexChoice, CheckBuilder, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, OccupancyType, Quantity, QuantityKind, Remedy, RemedyBound, SubjectRef, record_ndp_reads};
+ use semio_s_artifact_norm_din16798_model::{VentSystemDocument, ZoneDocument};
+ 
+ //#region 🔖️ComplianceHelpers
+@@ -43,7 +43,8 @@ use zone_evaluation::*;
+ #[path = "🕳️missing-inputs/🦀️.rs"]
+ mod missing_inputs;
+ 
+-#[path = "🔓️open-limits/🦀️.rs"]
++#[cfg(test)]
++#[path = "🔓️open-limits/🧪️tests/🔬️unit/🦀️.rs"]
+ mod open_limits;
+ 
+ #[path = "🔀️comfort-choice/🦀️.rs"]
+@@ -91,3 +92,7 @@ pub use units::Din16798Units;
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️comfort-vectors/🦀️.rs"]
+ mod comfort_vectors;
++
++#[cfg(test)]
++#[path = "🧪️tests/🔖️registry-reads/🦀️.rs"]
++mod registry_reads;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔖️registry-reads/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔖️registry-reads/🦀️.rs
+new file mode 100644
+index 0000000..5d29b0c
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔖️registry-reads/🦀️.rs
+@@ -0,0 +1,157 @@
++//! 🔖️ Every table value of the norm stands once, in the registry: the program reads all rows and no check repeats one of their numbers.
++
++use super::*;
++use semio_s_plugin_norm_compliance::{NdpValue, annex_parameter_rows};
++use std::collections::BTreeSet;
++
++const PARTS: &str = include_str!("../../📜️annex-parameters-and-parts/🦀️.rs");
++const ZONE: &str = include_str!("../../🏠️zone-evaluation/🦀️.rs");
++const VENT: &str = include_str!("../../🌀️vent-and-envelope-evaluation/🦀️.rs");
++const LOCAL: &str = include_str!("../../🌡️local-comfort/🦀️.rs");
++const LOCAL_REPORT: &str = include_str!("../../🌡️local-comfort/🧾️report/🦀️.rs");
++const HOURLY: &str = include_str!("../../⏱️hourly-comfort/🦀️.rs");
++const HOURLY_REPORT: &str = include_str!("../../⏱️hourly-comfort/🧾️report/🦀️.rs");
++const UNOCCUPIED: &str = include_str!("../../🌙️unoccupied-ventilation/🦀️.rs");
++const UNOCCUPIED_REPORT: &str = include_str!("../../🌙️unoccupied-ventilation/🧾️report/🦀️.rs");
++
++/// 📖️ Source, function, the registry rows it decides on and the equal numbers that mean something else there: unit factors, table axes, applicability ranges and the assumed winter clothing.
++const READERS: [(&str, &str, &[&str], &[f64]); 41] = [
++    (PARTS, "pmv_limit", &["1.pmv."], &[]),
++    (PARTS, "ppd_limit", &["1.ppd."], &[]),
++    (PARTS, "seasonal_design_temperatures", &["1.top."], &[]),
++    (PARTS, "design_temperatures", &["1.top."], &[]),
++    (PARTS, "seasonal_design_temperatures_for_zone", &["1.top."], &[]),
++    (PARTS, "personal_fan_temperature_correction", &["1.fan-correction."], &[1.2]),
++    (PARTS, "humidity_band", &["1.humidity."], &[]),
++    (PARTS, "co2_above_outdoor_ppm", &["1.co2."], &[]),
++    (PARTS, "illuminance_min_lx", &["1.illuminance."], &[]),
++    (PARTS, "acoustic_limit_db", &["1.noise."], &[]),
++    (PARTS, "adaptive_running_mean_range_c", &["1.adaptive."], &[]),
++    (PARTS, "adaptive_comfort_temperature_c", &["1.adaptive."], &[]),
++    (PARTS, "adaptive_operative_bounds", &["1.adaptive."], &[]),
++    (PARTS, "outdoor_air_per_person_l_s", &["1.outdoor-air."], &[]),
++    (PARTS, "outdoor_air_per_area_l_s_m2", &["1.outdoor-air."], &[]),
++    (PARTS, "required_outdoor_air_m3_h", &["1.outdoor-air."], &[]),
++    (PARTS, "hygienic_outdoor_air_per_person_l_s", &["1.outdoor-air."], &[]),
++    (PARTS, "hygienic_outdoor_air_minimum_m3_h", &["1.outdoor-air."], &[]),
++    (PARTS, "predefined_office_rates", &["1.outdoor-air."], &[]),
++    (PARTS, "residential_perceived_rates", &["1.outdoor-air."], &[]),
++    (PARTS, "dwelling_rate", &["1.outdoor-air."], &[]),
++    (PARTS, "residential_co2_above_outdoor_ppm", &["1.co2."], &[]),
++    (PARTS, "required_outdoor_air_for_room", &["1.co2", "1.outdoor-air."], &[]),
++    (PARTS, "required_outdoor_air_for_zone", &["1.co2", "1.outdoor-air."], &[]),
++    (PARTS, "required_outdoor_air_for_method", &["1.co2", "1.outdoor-air."], &[]),
++    (PARTS, "draught_limit_percent", &["1.draught.", "1.local."], &[]),
++    (PARTS, "sfp_bound", &["3.sfp."], &[]),
++    (PARTS, "duct_leakage_limit", &["3.duct."], &[0.001]),
++    (ZONE, "check_zone_temperatures", &["1.top."], &[]),
++    (ZONE, "check_zone_clothing_insulation", &["1.pmv.", "1.ppd.", "1.adaptive."], &[1.0]),
++    (ZONE, "check_zone_air_quality", &["1.co2", "1.outdoor-air."], &[]),
++    (ZONE, "check_zone_humidity", &["1.humidity."], &[]),
++    (ZONE, "check_zone_light_noise_and_draught", &["1.illuminance.", "1.noise.", "1.draught."], &[]),
++    (VENT, "evaluate_vent", &["1.outdoor-air.", "1.co2", "3."], &[]),
++    (LOCAL, "german_local_comfort_design", &["1.local.", "1.draught."], &[]),
++    (LOCAL_REPORT, "extend", &["1.local."], &[]),
++    (HOURLY, "comfort_temperature_c", &["1.hourly."], &[]),
++    (HOURLY, "hourly_comfort", &["1.hourly."], &[1.0]),
++    (HOURLY_REPORT, "check", &["1.hourly."], &[1.0]),
++    (UNOCCUPIED, "assess_unoccupied_airflow", &["1.unoccupied."], &[]),
++    (UNOCCUPIED_REPORT, "check", &["1.unoccupied."], &[]),
++];
++
++/// ✂️ The braces of one function, from its name to the closing one.
++fn body<'a>(source: &'a str, name: &str) -> &'a str {
++    let start = [format!("fn {name}("), format!("fn {name}<")].iter().find_map(|head| source.find(head)).unwrap_or_else(|| panic!("no function {name}"));
++    let mut depth = 0;
++    for (offset, letter) in source[start..].char_indices() {
++        match letter {
++            '{' => depth += 1,
++            '}' if depth == 1 => return &source[start..=start + offset],
++            '}' => depth -= 1,
++            _ => {}
++        }
++    }
++    panic!("{name} does not end")
++}
++
++/// 🔢️ The decimal literals of a function outside its texts; an integer literal is never a quantity in Rust.
++fn literals(code: &str) -> Vec<f64> {
++    let outside: String = code.replace("\\\"", "").split('"').step_by(2).collect::<Vec<_>>().join(" ");
++    outside.split(|letter: char| !(letter.is_ascii_alphanumeric() || letter == '_' || letter == '.'))
++        .flat_map(|word| word.split("..")).filter(|word| word.starts_with(|letter: char| letter.is_ascii_digit()) && word.contains('.'))
++        .filter_map(|word| word.trim_end_matches("_f64").replace('_', "").parse().ok()).collect()
++}
++
++fn numbers(prefix: &str) -> Vec<(&'static str, f64)> {
++    annex_parameter_rows(&format!("ndp.en16798-{prefix}"), AnnexChoice::En).iter().flat_map(|row| {
++        [row.active, row.other].into_iter().filter_map(|value| match value { NdpValue::Number(number) => Some((row.entry.id, number)), _ => None })
++    }).collect()
++}
++
++#[test]
++fn no_check_repeats_a_number_of_its_registry_rows() {
++    assert_eq!(literals("fn f() { g(0.6_f64, 1.2, 3, \"4.5 {x}\", 0.0..=7.5) }"), [0.6, 1.2, 0.0, 7.5]);
++    for (source, name, prefixes, meant) in READERS {
++        let held: Vec<_> = prefixes.iter().flat_map(|prefix| numbers(prefix)).collect();
++        assert!(!held.is_empty(), "{name}: no registry rows");
++        for literal in literals(body(source, name)).into_iter().filter(|literal| *literal != 0.0 && !meant.contains(literal)) {
++            let same: Vec<_> = held.iter().filter(|(_, number)| *number == literal).map(|(id, _)| *id).collect();
++            assert!(same.is_empty(), "{name} writes {literal}, which {same:?} hold");
++        }
++    }
++}
++
++#[test]
++fn every_table_row_is_read_by_the_program() {
++    use ComfortCategory::{I, II, III, IV};
++    let rooms = ["office", "meeting", "classroom", "retail", "corridor", "kitchen", "residential_living", "residential_bedroom"];
++    let (_, reads) = record_ndp_reads(|| {
++        for category in [I, II, III, IV] {
++            part_1::pmv_limit(category);
++            part_1::ppd_limit(category);
++            part_1::outdoor_air_per_person_l_s(category);
++            part_1::predefined_office_rates(category);
++            part_1::adaptive_operative_bounds(20.0, category);
++            german_local_comfort_design(category);
++            for pollution in [PollutionClass::VeryLow, PollutionClass::Low, PollutionClass::NonLow] {
++                part_1::outdoor_air_per_area_l_s_m2(category, pollution);
++            }
++            for annex in [AnnexChoice::En, AnnexChoice::De] {
++                part_1::humidity_band(annex, category);
++                part_1::co2_above_outdoor_ppm(annex, category);
++                part_1::draught_limit_percent(annex, category);
++                for room in rooms {
++                    let usage = parse_usage(room);
++                    part_1::seasonal_design_temperatures(annex, usage, category);
++                    part_1::illuminance_min_lx(usage);
++                    part_1::acoustic_limit_db(annex, usage, category);
++                    part_1::residential_co2_above_outdoor_ppm(room, category);
++                    part_1::hygienic_outdoor_air_minimum_m3_h(1, usage);
++                    for method in [VentMethod::Method1PerceivedAirQuality, VentMethod::Method3PredefinedRates] {
++                        let _ = part_1::required_outdoor_air_for_room(annex, method, 1, 1.0, category, usage, PollutionClass::Low, room);
++                    }
++                }
++            }
++        }
++        let mut document = semio_s_artifact_norm_din16798_model::Din16798Snapshot::compliant_office();
++        document.zones[0].comfort_model = "fixed_hvac_personal_fan".into();
++        document.zones[0].t_op_summer_c = 27.0;
++        for speed in [0.6, 0.9, 1.2] {
++            document.zones[0].air_speed_m_s = speed;
++            assert!(part_1::personal_fan_temperature_correction(AnnexChoice::De, &document.zones[0]).is_some(), "{speed}");
++        }
++        for class in 0..=7 {
++            part_3::sfp_bound(class);
++        }
++        for class in ["ATC1", "ATC2", "ATC3", "ATC4", "ATC5", "ATC6"] {
++            part_3::duct_leakage_limit(class, 100.0);
++        }
++        german_hourly_comfort_temperature_c(20.0);
++        unoccupied_ventilation::assess_unoccupied_airflow(true, unoccupied_ventilation::AirflowEvidence::NonResidentialPurge { zone_volume_m3: 1.0, minutes_before_occupancy: 1.0 }, 1.0);
++        unoccupied_ventilation::assess_unoccupied_airflow(true, unoccupied_ventilation::AirflowEvidence::NonResidentialSetback { room_area_m2: 1.0 }, 1.0);
++    });
++    let elsewhere = ["1.co2-emission.", "1.occupancy.", "1.unoccupied.residential-", "3.filter.", "3.heat-recovery.", "5-1.night-setback."].map(|table| format!("ndp.en16798-{table}"));
++    let unread: BTreeSet<_> = annex_parameter_rows("ndp.en16798-", AnnexChoice::En).iter().map(|row| row.entry.id)
++        .filter(|id| !reads.contains(id) && !elsewhere.iter().any(|table| id.starts_with(table.as_str()))).collect();
++    assert_eq!(unread, BTreeSet::new(), "rows without a reader");
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs
+index 1256b9d..807f508 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs
+@@ -89,7 +89,7 @@ fn recorded_effectiveness_changes_both_outdoor_air_verdicts() {
+     let report = check_full_environment(&document);
+     let room = report.checks.iter().find(|row| row.id == zone_id).unwrap();
+     assert_eq!(room.limit.value, hygienic);
+-    assert_eq!(room.status, CheckStatus::Pass);
++    assert_eq!((room.status, room.remedies.len()), (if room.unverified_basis() { CheckStatus::UnverifiedBasis } else { CheckStatus::Pass }, 0));
+ 
+     document.zones[0].ventilation_effectiveness_reference = Some(" ".into());
+     let report = check_full_environment(&document);
+@@ -130,7 +130,7 @@ fn limit_concentration_airflow_stays_unverified_until_the_co2_emission_is_confir
+             let room = report.checks.iter().find(|row| row.id == zone_id).unwrap();
+             assert_eq!(room.status, status, "{annex:?} {supplied}: only the hygienic minimum decides on its own");
+             close(room.limit.value, required, 1e-9, "the airflow requirement stays visible");
+-            assert_eq!(*room.ndps(), [EMISSION]);
++            assert_eq!(*room.ndps(), ["ndp.en16798-1.co2-emission.person", "ndp.en16798-1.co2.category-ii", "ndp.en16798-1.outdoor-air.hygienic-min"]);
+             assert_eq!(room.remedies.is_empty(), status != CheckStatus::Fail);
+         }
+     }
+@@ -144,7 +144,7 @@ fn limit_concentration_airflow_stays_unverified_until_the_co2_emission_is_confir
+         let row = report.checks.iter().find(|row| row.id == capacity_id).unwrap();
+         assert_eq!(row.status, status, "{capacity}: the assigned airflow decides on its own");
+         close(row.computed.value, 200.0, 1e-9, "the capacity requirement stays visible");
+-        assert_eq!(*row.ndps(), [EMISSION]);
++        assert!(row.ndps().iter().any(|id| id == EMISSION));
+     }
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+index 36fc7a1..c68d960 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -4,12 +4,24 @@ use semio_framework_test_fixtures::fixture_path;
+ use semio_s_artifact_norm_din16798_checks::{part_1, ComfortCategory, PollutionClass};
+ use semio_s_artifact_norm_din16798_checks::part_3;
+ use semio_s_artifact_norm_din16798_checks::{check_full_environment, parse_category, ComfortModel, VentMethod, VentSystemType};
+-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
++use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus};
+ use semio_s_artifact_norm_din16798_editor::field_meta::din16798_field_meta;
+ use semio_s_artifact_norm_din16798_model::Din16798Snapshot;
+ use semio_framework_value::ToValue;
+ use std::path::PathBuf;
+ 
++/// 📏️ Whether a compared row meets its limit: it passes on confirmed values only and stays open, naming them, while a cited value is unverified.
++fn is_met(check: &CheckResult) -> bool {
++    let expected = if check.unverified_basis() { CheckStatus::UnverifiedBasis } else { CheckStatus::Pass };
++    check.status == expected && check.utilization <= 1.0 + 1e-9 && check.remedies.is_empty() && !check.ndps().is_empty()
++}
++
++/// 🚦️ The verdict of the comparison alone: a met row that is open only for its unverified values counts as met, a row that asks for an input stays open.
++fn verdict(check: &CheckResult) -> CheckStatus {
++    let asks = ["Confirm ", "Document ", "Provide "].iter().any(|request| check.explanation.en.contains(request));
++    if is_met(check) && !asks { CheckStatus::Pass } else { check.status }
++}
++
+ #[test]
+ fn json_decoding_refuses_every_schema_limit() {
+     let decode = |document: &serde_json::Value| semio_framework_pack_json::from_json_str::<Din16798Snapshot>(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject);
+@@ -73,7 +85,7 @@ fn german_local_thermal_comfort_reports_six_independent_measurements() {
+         let report = check_full_environment(document);
+         ["vertical", "floor", "warm-ceiling", "cool-wall", "cool-ceiling", "warm-wall"].map(|criterion| {
+             let id = format!("din16798-1.local-comfort.{criterion}.zone-office");
+-            report.checks.iter().find(|check| check.id == id).unwrap().status
++            verdict(report.checks.iter().find(|check| check.id == id).unwrap())
+         })
+     };
+     assert_eq!(outcomes(&document), [CheckStatus::UnverifiedBasis; 6]);
+@@ -110,7 +122,7 @@ fn german_category_ii_report_uses_the_complete_hourly_record() {
+     let id = format!("din16798-1.temperature.hourly.{}", zone.id);
+     let status = |input: &Din16798Snapshot| {
+         let report = check_full_environment(input);
+-        report.checks.iter().find(|check| check.id == id).unwrap().status
++        verdict(report.checks.iter().find(|check| check.id == id).unwrap())
+     };
+     assert_eq!(status(&document), CheckStatus::UnverifiedBasis);
+     let sample = HourlyComfortSample { outdoor_mean_c: 24.0, operative_c: 24.0, occupied_fraction: 1.0 };
+@@ -176,7 +188,7 @@ fn occupied_nonresidential_outdoor_air_respects_the_hygienic_minimum() {
+         let report = check_full_environment(&doc);
+         let airflow = report.checks.iter().find(|c| c.id == format!("din16798-1.vent.{zone_id}")).unwrap();
+         assert!((airflow.limit.value - number("designMinimumM3H")).abs() < 1e-9, "{name}");
+-        assert_eq!(airflow.status, if case["passes"] == true { CheckStatus::Pass } else { CheckStatus::Fail }, "{name}");
++        assert!(if case["passes"] == true { is_met(airflow) } else { airflow.status == CheckStatus::Fail }, "{name}: {:?}", airflow.status);
+         assert_eq!(airflow.remedies.is_empty(), case["passes"] == true, "{name}");
+         let capacity = report.checks.iter().find(|c| c.id == "din16798-3.capacity.vent-central").unwrap();
+         assert!((capacity.computed.value - expected_demand).abs() < 1e-9, "{name}");
+@@ -398,7 +410,7 @@ fn adaptive_model_runs_annex_b2_and_skips_pmv_ppd() {
+     let report = check_full_environment(&doc);
+     let adaptive = report.checks.iter().find(|c| c.id.contains("adaptive")).expect("adaptive check");
+     assert_ne!(adaptive.status, CheckStatus::NotApplicable, "adaptive must run when comfortModel=adaptive");
+-    assert_eq!(adaptive.status, CheckStatus::Pass, "Cat II band should pass at θ_rm=15");
++    assert!(is_met(adaptive), "Cat II band is met at θ_rm=15");
+     for id_part in ["pmv.summer", "ppd.summer", "pmv.winter", "ppd.winter"] {
+         let c = report.checks.iter().find(|c| c.id.contains(id_part)).unwrap_or_else(|| panic!("missing {id_part}"));
+         assert_eq!(c.status, CheckStatus::NotApplicable, "{id_part} must be N/A under adaptive");
+@@ -410,11 +422,11 @@ fn thermal_report_uses_published_direction_and_applicability() {
+     let mut doc = Din16798Snapshot { annex: AnnexChoice::En, ..Din16798Snapshot::compliant_office() };
+     doc.theta_rm_c = 20.0;
+     doc.zones[0].comfort_model = ComfortModel::Adaptive.as_str().into();
+-    for (temp, expected) in [(21.3, CheckStatus::Fail), (21.5, CheckStatus::Pass), (28.5, CheckStatus::Fail)] {
++    for (temp, met) in [(21.3, false), (21.5, true), (28.5, false)] {
+         doc.zones[0].t_op_summer_c = temp;
+         let report = check_full_environment(&doc);
+         let adaptive = report.checks.iter().find(|c| c.id == "din16798-1.adaptive.zone-office").unwrap();
+-        assert_eq!(adaptive.status, expected, "{temp}");
++        assert!(if met { is_met(adaptive) } else { adaptive.status == CheckStatus::Fail }, "{temp}");
+         if temp == 21.3 {
+             assert!(adaptive.remedies.iter().any(|remedy| matches!(remedy.bound, semio_s_plugin_norm_compliance::RemedyBound::AtLeast)));
+         }
+@@ -431,7 +443,7 @@ fn thermal_report_uses_published_direction_and_applicability() {
+     doc.zones[0].t_op_summer_c = 22.0;
+     let report = check_full_environment(&doc);
+     for id in ["din16798-1.top.summer.zone-office", "din16798-1.top.winter.zone-office"] {
+-        assert!(report.checks.iter().any(|check| check.id == id && check.status == CheckStatus::Pass));
++        assert!(report.checks.iter().any(|check| check.id == id && is_met(check)));
+     }
+ }
+ 
+@@ -612,7 +624,7 @@ fn apply_required_numeric(doc: &mut Din16798Snapshot, path: &str, value: f64) {
+ }
+ 
+ #[test]
+-fn apply_remedy_flips_vent_fail_to_pass() {
++fn apply_remedy_clears_the_vent_failure() {
+     let mut doc = Din16798Snapshot::noncompliant_office();
+     let before = check_full_environment(&doc);
+     let check = before.checks.iter().find(|c| c.id.starts_with("din16798-1.vent.") && c.status == CheckStatus::Fail).expect("vent fail");
+@@ -620,7 +632,7 @@ fn apply_remedy_flips_vent_fail_to_pass() {
+     apply_required_numeric(&mut doc, &remedy.target.path, remedy.required.value);
+     let after = check_full_environment(&doc);
+     let again = after.checks.iter().find(|c| c.id == check.id).expect("vent check after");
+-    assert_eq!(again.status, CheckStatus::Pass, "vent remedy must flip to Pass, got {:?} u={}", again.status, again.utilization);
++    assert!(is_met(again), "the vent remedy must clear the failure, got {:?} u={}", again.status, again.utilization);
+ }
+ 
+ #[test]
+@@ -808,7 +820,7 @@ fn residential_method3_uses_predefined_rates() {
+     let report = check_full_environment(&doc);
+     let vent = report.checks.iter().find(|c| c.id.contains("din16798-1.vent.")).unwrap();
+     assert!((vent.limit.value - 75.6).abs() < 0.5, "method3 limit={}", vent.limit.value);
+-    assert_eq!(vent.status, CheckStatus::Pass);
++    assert!(is_met(vent));
+     let german = Din16798Snapshot { annex: AnnexChoice::De, ..doc };
+     let report = check_full_environment(&german);
+     for id in ["din16798-1.vent.zone-flat", "din16798-1.co2.zone-flat"] {
+@@ -842,7 +854,7 @@ fn german_humidity_and_draught_use_the_national_design_values() {
+     assert!(report.checks.iter().any(|c| c.id == check_id && c.status == CheckStatus::Fail && c.limit.value == 30.0));
+     doc.annex = AnnexChoice::En;
+     let report = check_full_environment(&doc);
+-    assert!(report.checks.iter().any(|c| c.id == check_id && c.status == CheckStatus::Pass && c.limit.value == 25.0));
++    assert!(report.checks.iter().any(|c| c.id == check_id && is_met(c) && c.limit.value == 25.0));
+     doc.zones[0].air_speed_m_s = 0.5;
+     let report = check_full_environment(&doc);
+     assert!(report.checks.iter().any(|c| c.id == "din16798-1.draught.zone-office" && c.status == CheckStatus::UnverifiedBasis));
+@@ -1162,8 +1174,8 @@ fn duct_leakage_table_19_si_and_invalid_basis() {
+         document.vent_systems[0].duct_leakage_m3_s_m2 = c[2].parse().unwrap();
+         let report = check_full_environment(&document);
+         let row = report.checks.iter().find(|r| r.id.starts_with("din16798-3.duct.")).unwrap();
+-        let expected = match c[3] { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
+-        assert_eq!(row.status, expected, "{line}");
++        let holds = match c[3] { "pass" => is_met(row), "fail" => row.status == CheckStatus::Fail, _ => row.status == CheckStatus::UnverifiedBasis && row.limit.value == 0.0 };
++        assert!(holds, "{line}: {:?}", row.status);
+     }
+ }
+ 
+@@ -1276,7 +1288,7 @@ fn envelope_report_never_claims_an_unsubstantiated_limit() {
+ 
+ #[test]
+ fn residential_co2_uses_explicit_room_type_and_never_guesses() {
+-    for (usage,expected) in [("residential_living", CheckStatus::Pass), ("residential_bedroom", CheckStatus::Fail), ("residential", CheckStatus::UnverifiedBasis)] {
++    for (usage,expected) in [("residential_living", None), ("residential_bedroom", Some(CheckStatus::Fail)), ("residential", Some(CheckStatus::UnverifiedBasis))] {
+         let mut document=Din16798Snapshot::default();
+         document.annex=AnnexChoice::En;
+         document.outdoor_co2_ppm=400.0;
+@@ -1288,7 +1300,7 @@ fn residential_co2_uses_explicit_room_type_and_never_guesses() {
+         let ventilation=report.checks.iter().find(|r|r.id=="din16798-1.vent.zone-office").unwrap();
+         if usage!="residential" { assert_eq!(ventilation.clause.part,"Table B.12"); }
+         let row=report.checks.iter().find(|r|r.id=="din16798-1.co2.zone-office").unwrap();
+-        assert_eq!(row.status,expected,"{usage}");
++        assert!(expected.map_or_else(|| is_met(row), |status| row.status == status),"{usage}");
+         if usage=="residential" { assert!(row.remedies.is_empty()); }
+     }
+ }
+@@ -1335,7 +1347,7 @@ fn german_large_dwelling_temperature_is_a_separate_evidenced_scope() {
+     let summer = report.checks.iter().find(|r| r.id == "din16798-1.top.summer.zone-flat").unwrap();
+     assert_eq!(winter.status, CheckStatus::Fail);
+     assert!(!winter.remedies.is_empty());
+-    assert_eq!(summer.status, CheckStatus::Pass);
++    assert!(is_met(summer));
+     assert!(report.checks.iter().any(|r| r.id == "din16798-1.pmv.summer.zone-flat" && r.status != CheckStatus::NotApplicable));
+ }
+ 
+@@ -1355,7 +1367,7 @@ fn german_residential_seasonal_operation_matches_neutral_cases() {
+         for (season, expected) in [("winter", c[3]), ("summer", c[4])] {
+             let check = report.checks.iter().find(|r| r.id == format!("din16798-1.top.{season}.zone-flat")).unwrap();
+             let expected = match expected { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
+-            assert_eq!(check.status, expected, "{row}");
++            assert_eq!(verdict(check), expected, "{row}");
+         }
+         assert_eq!(ComfortModel::parse(c[0]).as_str(), c[0]);
+         assert!(ComfortModel::parse(c[0]).is_fixed_hvac());
+@@ -1388,7 +1400,7 @@ fn german_large_dwelling_method1_uses_a_scoped_supply_design() {
+     zone.unoccupied_ventilation.as_mut().unwrap().assessed_area_m2 = 251.0;
+     let report = check_full_environment(&document);
+     let check = report.checks.iter().find(|row| row.id == "din16798-1.vent.zone-flat").unwrap();
+-    assert_eq!(check.status, CheckStatus::Pass);
++    assert!(is_met(check));
+     assert!((check.limit.value - 100.8).abs() < 1e-9);
+     assert_eq!(check.clause.part, "Tables NA.6/NA.7");
+     document.zones[0].outdoor_air_supplied_m3_h = 100.0;

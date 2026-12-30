@@ -1,0 +1,3 @@
+# g1-m10 process recovery observation
+
+At 03:18 UTC the signed leaked-process dry-run `443e1927c9c2` was expired, with owner observation unknown and no owners. `repo leases status` showed no lease holders or cycles; its admission queue still listed browser-describe PID 84790 waiting for 768 MiB because swap was crowded. Capacity status was at danger and listed multiple interactive MCP services, but did not classify them as orphans. These observations do not prove any process is abandoned or eligible for a scoped reap. No process, lease, or cache was changed. A fresh signed collector result naming a reclaimable owner would be required before acting.

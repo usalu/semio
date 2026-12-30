@@ -1,0 +1,64 @@
+{
+  "viewport": {
+    "left": 31,
+    "top": 51,
+    "border": 1,
+    "width": 400,
+    "height": 250
+  },
+  "camera": {
+    "yaw": 0.7,
+    "pitch": 0.5,
+    "zoom": 1.6,
+    "panX": 0.21,
+    "panY": -0.17
+  },
+  "wheels": [
+    {
+      "name": "pixel wheel zoom around the pointer",
+      "mode": 0,
+      "delta": -110,
+      "pixels": -110,
+      "x": 360,
+      "y": 122
+    },
+    {
+      "name": "line wheel units map to usable zoom",
+      "mode": 1,
+      "delta": 3,
+      "pixels": 48,
+      "x": 100,
+      "y": 261
+    },
+    {
+      "name": "page wheel units scale with viewport height",
+      "mode": 2,
+      "delta": -1,
+      "pixels": -250,
+      "x": 350,
+      "y": 80
+    },
+    {
+      "name": "clamped wheel still keeps the pointer fixed",
+      "mode": 0,
+      "delta": -100000,
+      "pixels": -100000,
+      "x": 391,
+      "y": 97
+    }
+  ],
+  "pinch": {
+    "first": [
+      100,
+      152
+    ],
+    "second": [
+      300,
+      152
+    ],
+    "move": [
+      340,
+      192
+    ]
+  }
+}

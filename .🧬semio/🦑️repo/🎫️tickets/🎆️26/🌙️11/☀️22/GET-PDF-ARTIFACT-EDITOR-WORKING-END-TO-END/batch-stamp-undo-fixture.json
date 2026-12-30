@@ -1,0 +1,56 @@
+{
+  "pageIds": [
+    "A",
+    "B",
+    "C"
+  ],
+  "reordered": [
+    "C",
+    "A",
+    "B"
+  ],
+  "stamp": {
+    "A": "1 / 3",
+    "B": "2 / 3",
+    "C": "3 / 3"
+  },
+  "later": {
+    "B": "Independent edit"
+  },
+  "stepOrder": [
+    "apply",
+    "reorder",
+    "edit",
+    "undo",
+    "redo"
+  ],
+  "expected": {
+    "apply": {
+      "C": [
+        "Sheet C",
+        "3 / 3"
+      ],
+      "A": [
+        "Sheet A",
+        "1 / 3"
+      ],
+      "B": [
+        "Sheet B",
+        "2 / 3",
+        "Independent edit"
+      ]
+    },
+    "undo": {
+      "C": [
+        "Sheet C"
+      ],
+      "A": [
+        "Sheet A"
+      ],
+      "B": [
+        "Sheet B",
+        "Independent edit"
+      ]
+    }
+  }
+}

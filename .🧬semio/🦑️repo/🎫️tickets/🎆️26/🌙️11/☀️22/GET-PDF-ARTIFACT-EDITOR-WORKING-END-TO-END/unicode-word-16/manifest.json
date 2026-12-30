@@ -1,0 +1,25 @@
+{
+  "unicode": "16.0.0",
+  "sources": {
+    "WordBreakProperty.txt": {
+      "url": "https://www.unicode.org/Public/16.0.0/ucd/auxiliary/WordBreakProperty.txt",
+      "bytes": 112730,
+      "sha256": "476464e71a4b7b779b8ba7c5671f4338fea77da8e6b6b05fb82b3fdd14603779"
+    },
+    "WordBreakTest.txt": {
+      "url": "https://www.unicode.org/Public/16.0.0/ucd/auxiliary/WordBreakTest.txt",
+      "bytes": 298862,
+      "sha256": "ad985d5721f3fa6b45495663dfe44180f2f68976100dee0ea7451ef1a8f838e8"
+    },
+    "emoji-data.txt": {
+      "url": "https://www.unicode.org/Public/16.0.0/ucd/emoji/emoji-data.txt",
+      "bytes": 113024,
+      "sha256": "f1365a5173eee18e1f98b240cdc492e84a25f1ce7e0c9d1094eb29c41a22696a"
+    },
+    "LICENSE.txt": {
+      "url": "https://www.unicode.org/license.txt",
+      "bytes": 1995,
+      "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+    }
+  }
+}

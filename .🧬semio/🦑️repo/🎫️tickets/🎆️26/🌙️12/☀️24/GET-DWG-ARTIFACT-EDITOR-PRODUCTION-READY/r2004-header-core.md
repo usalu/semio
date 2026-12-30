@@ -1,0 +1,7 @@
+# 🎨 AC1018 header color and core relations
+
+ODA specification section 9, printed page 76, puts CECOLOR, HANDSEED, CLAYER, TEXTSTYLE, CELTYPE, DIMSTYLE, CMLSTYLE and PSVPSCALE in this order; CMATERIAL is R2007+ and is omitted. Section 2.13, printed pages 15–16, identifies hard pointer code 5; HANDSEED uses code 0. The independent older-version reader confirms the field order. This bounded encoder stops before paper-space INSBASE and preserves negative zero in PSVPSCALE.
+
+The schema retains the color index and normalized relation values, but the older reader discards CMC RGB, flags, optional names and handle wire codes and lengths. The helper requires RGB and flags explicitly and rejects all nonzero flags before writing; named colors remain unsupported until their text and metadata are retained. The canonical code-5 handle forms emitted here preserve normalized values, not the original wire encoding. Preserve RGB, flags, names, original codepage and original handle representations in source metadata before claiming lossless reconstruction.
+
+The neutral fixture r2004-header-core.json has an unaligned three-bit prefix. An independent bit reader recovered index 7, RGB 0xc0000000, zero flags, the code-0 seed 256, five code-5 handles, viewport scale 1, and ended at bit 161. The Rust test checks fixture bytes, reader values and atomic rejection of unsupported flags. Native test execution and a third-party DWG application comparison remain outstanding; the guarded full-file writer is unchanged.

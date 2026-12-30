@@ -1,0 +1,79 @@
+[
+  {
+    "id": "inline-mounted-directory",
+    "root": "lib.rs",
+    "files": {
+      "Cargo.toml": "",
+      "lib.rs": "#[path = \".\"]\npub mod standards {\n    #[path = \"units\"]\n    pub mod v1 {\n        #[path = \"module.rs\"]\n        mod item;\n        mod defaulted;\n    }\n}\n",
+      "units/module.rs": "fn marker() {}\n",
+      "units/defaulted.rs": "fn other() {}\n",
+      "spare.rs": "fn irrelevant() {}\n"
+    },
+    "reached": [
+      "lib.rs",
+      "units/defaulted.rs",
+      "units/module.rs"
+    ]
+  },
+  {
+    "id": "custom-crate-root",
+    "root": "entry.rs",
+    "files": {
+      "Cargo.toml": "",
+      "entry.rs": "mod named;\n",
+      "named.rs": "fn marker() {}\n",
+      "spare.rs": "fn unused() {}\n"
+    },
+    "reached": [
+      "entry.rs",
+      "named.rs"
+    ]
+  },
+  {
+    "id": "nested-mounted-file",
+    "root": "lib.rs",
+    "files": {
+      "Cargo.toml": "",
+      "lib.rs": "mod plain;\n",
+      "plain.rs": "mod outer {\n    #[path = \"inner.rs\"]\n    mod inner;\n}\n",
+      "plain/outer/inner.rs": "fn marker() {}\n",
+      "outer/inner.rs": "fn unused() {}\n"
+    },
+    "reached": [
+      "lib.rs",
+      "plain.rs",
+      "plain/outer/inner.rs"
+    ]
+  },
+  {
+    "id": "explicit-file-with-sibling-child",
+    "root": "lib.rs",
+    "files": {
+      "Cargo.toml": "",
+      "lib.rs": "#[path = \"located/branch.rs\"]\nmod api;\n",
+      "located/branch.rs": "mod direct;\n",
+      "located/direct.rs": "fn marker() {}\n",
+      "located/branch/direct.rs": "fn unused() {}\n"
+    },
+    "reached": [
+      "lib.rs",
+      "located/branch.rs",
+      "located/direct.rs"
+    ]
+  },
+  {
+    "id": "same-file-two-module-paths",
+    "root": "lib.rs",
+    "files": {
+      "Cargo.toml": "",
+      "lib.rs": "#[path = \"a.rs\"]\nmod alpha;\n#[path = \"sub/../a.rs\"]\nmod beta;\n",
+      "a.rs": "fn shared() {}\n",
+      "sub/keep": "exists\n",
+      "spare.rs": "fn irrelevant() {}\n"
+    },
+    "reached": [
+      "a.rs",
+      "lib.rs"
+    ]
+  }
+]

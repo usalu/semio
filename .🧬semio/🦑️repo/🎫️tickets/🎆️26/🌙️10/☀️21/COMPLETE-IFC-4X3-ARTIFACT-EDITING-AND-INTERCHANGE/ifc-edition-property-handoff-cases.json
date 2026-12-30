@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "from": "r167-ifc2x3.ifc",
+      "edition": "IFC2X3",
+      "owner": "17",
+      "row": "o:9003:9002:9020",
+      "to": "r166-replay.ifc",
+      "nextOwner": "70",
+      "nextRow": "9910"
+    },
+    {
+      "from": "r167-ifc4.ifc",
+      "edition": "IFC4",
+      "owner": "30",
+      "row": "o:9003:9002:9020",
+      "to": "r166-replay.ifc",
+      "nextOwner": "70",
+      "nextRow": "9910"
+    }
+  ]
+}

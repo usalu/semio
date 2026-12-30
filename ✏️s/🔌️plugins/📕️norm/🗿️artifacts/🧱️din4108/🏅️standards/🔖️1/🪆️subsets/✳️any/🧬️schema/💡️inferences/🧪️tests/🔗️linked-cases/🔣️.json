@@ -1,0 +1,15 @@
+{
+  "case": {
+    "entry": "DINA-10",
+    "texts": { "reserve_element": "roof", "reserve_method": "balance", "reserve_basis": "confirmed", "reserve_justification": "calculation R-1", "reserve_panel": "roof", "reserve_condensation": "present", "reserve_plane": "inner sheathing" },
+    "numbers": { "reserve_mc": 0.1, "reserve_mev": 0.1 }
+  },
+  "steps": [
+    { "id": "linked", "elements": ["wall-north", "roof", "floor-ground"], "open": false },
+    { "id": "renamed", "elements": ["wall-north", "roof-2", "floor-ground"], "open": true },
+    { "id": "renamed-back", "elements": ["wall-north", "roof", "floor-ground"], "open": false },
+    { "id": "two-elements-with-the-id", "elements": ["roof", "roof", "floor-ground"], "open": true },
+    { "id": "another-element-takes-the-id", "elements": ["roof", "roof-2", "floor-ground"], "open": false },
+    { "id": "element-removed", "elements": ["wall-north", "roof-2"], "open": true }
+  ]
+}

@@ -1,0 +1,76 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:32:15
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:32:15
+@@ -25,10 +25,10 @@
+     document
+ }
+ 
+-/// 🚦️ The worst applicable check with a ratio (a fail also without one) in the product's order, written out here: failure, warning, unverified basis, pass, information; the larger utilisation, then the earlier check decides within one step.
++/// 🚦️ The worst check with a ratio in the product's order, written out here: failure, warning, unverified basis, pass, information; the larger utilisation, then the earlier check decides within one step.
+ fn worst_first<'a>(checks: impl Iterator<Item = &'a norm::CheckResult>) -> Option<&'a norm::CheckResult> {
+     use norm::CheckStatus::{Fail, Info, NotApplicable, Pass, UnverifiedBasis, Warning};
+-    let applicable: Vec<_> = checks.filter(|c| c.status != NotApplicable && c.utilization.is_finite() && (c.status == Fail || !c.evidence_only)).collect();
++    let applicable: Vec<_> = checks.filter(|c| c.status != NotApplicable && c.rated_utilisation().is_some()).collect();
+     [Fail, Warning, UnverifiedBasis, Pass, Info].iter().find_map(|step| applicable.iter().copied().filter(|c| c.status == *step).reduce(|best, c| if c.utilization > best.utilization { c } else { best }))
+ }
+ 
+@@ -164,7 +164,7 @@
+     let member = entity(&scene, "beam-B1");
+     let binding = member.utilisation.as_ref().expect("binding");
+     let expected = worst_first(report.checks.iter().filter(|c| owner_entity(&document, c).is_some_and(|owner| kit::dependents(&document, "beam-B1").contains(&owner.as_str())))).expect("a check of the member");
+-    assert!((binding.ratio - expected.utilization).abs() < 1e-12);
++    assert!((binding.ratio.expect("rated") - expected.utilization).abs() < 1e-12);
+     assert_eq!(member.appearance.channel, scene::ColourChannel::Utilisation);
+ }
+ 
+@@ -1441,7 +1441,7 @@
+     for member in &doc.members {
+         let owned = dependents_of(&member.id);
+         let worst = worst_first(report.checks.iter().filter(|c| owner_entity(&doc, c).is_some_and(|o| owned.contains(&o)))).map_or(0.0, |c| c.utilization.max(0.0));
+-        let bound = entity(&scene, &member.id).utilisation.as_ref().map_or(0.0, |b| b.ratio);
++        let bound = entity(&scene, &member.id).utilisation.as_ref().and_then(|b| b.ratio).unwrap_or(0.0);
+         assert!((bound - worst).abs() < 1e-9, "{}: bound {bound} vs worst owned {worst}", member.id);
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧰️kit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧰️kit/🦀️.rs	2026-12-22 09:32:15
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧰️kit/🦀️.rs	2026-12-22 09:32:15
+@@ -227,14 +227,9 @@
+     projection_kit::check_with(report, check_id).and_then(|check| owner_entity(document, check))
+ }
+ 
+-/// 📏️ Whether `check` can govern a utilisation: a warning without a ratio (`evidence_only`) must not replace the ratio of a real check by 0, a fail always counts.
+-pub fn carries_utilisation(check: &norm::CheckResult) -> bool {
+-    check.status == norm::CheckStatus::Fail || !check.evidence_only
+-}
+-
+ /// 📶️ The governing binding among the checks owned by any of the rows `ids`.
+ pub fn binding(document: &model::En1990Snapshot, report: &norm::CheckReport, ids: &[&str]) -> Option<UtilisationBinding> {
+-    projection_kit::binding_where(report, |check| carries_utilisation(check) && owner_entity(document, check).is_some_and(|owner| ids.contains(&owner.as_str())))
++    projection_kit::binding_where(report, |check| owner_entity(document, check).is_some_and(|owner| ids.contains(&owner.as_str())))
+ }
+ 
+ /// 🧱️ The section outline of a member: the depth follows the span (L/16, 0.2 to 1.6 m), the width is half of it.
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧾outline/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧾outline/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧾outline/🦀️.rs	2026-12-22 09:32:15
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧾outline/🦀️.rs	2026-12-22 09:32:15
+@@ -1,6 +1,6 @@
+ //! 🧾 `outline` — document field structure plus clause summary from `evaluate`.
+ 
+-use semio_s_plugin_norm_compliance::{governing_check, CheckStatus};
++use semio_s_plugin_norm_compliance::{governing_check, reported_utilisation, CheckStatus};
+ use semio_s_artifact_norm_en1990_model::En1990Snapshot;
+ 
+ //#region 🔖️Outline
+@@ -58,8 +58,9 @@
+         let check_count = report.checks.len() as u32;
+         let pass_count = report.checks.iter().filter(|check| check.status == CheckStatus::Pass).count() as u32;
+         let all_pass = report.complies();
+-        let governing = governing_check(report.checks.iter().filter(|check| check.status != CheckStatus::NotApplicable && (check.status == CheckStatus::Fail || !check.evidence_only)))
+-            .map_or_else(|| ("EN 1990 §6.4 6.10".into(), 0.0), |check| (check.clause.to_string(), check.utilization));
++        let applicable = || report.checks.iter().filter(|check| check.status != CheckStatus::NotApplicable);
++        let governing = governing_check(applicable())
++            .map_or_else(|| ("EN 1990 §6.4 6.10".into(), 0.0), |check| (check.clause.to_string(), reported_utilisation(applicable()).unwrap_or(0.0)));
+         Self {
+             section_outline,
+             field_count,

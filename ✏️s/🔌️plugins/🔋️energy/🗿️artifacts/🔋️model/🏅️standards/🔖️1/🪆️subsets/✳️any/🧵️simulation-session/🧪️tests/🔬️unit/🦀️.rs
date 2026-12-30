@@ -244,6 +244,22 @@ fn every_numerical_stage_maps_into_the_declared_run_pipeline_in_order() {
 
 //#region 🦶️RunJob
 #[test]
+fn imported_air_design_with_missing_schedule_is_refused_before_numerical_work() {
+    let mut document: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🌬️central-air/🔣️.json")).unwrap();
+    document["model"]["air_system_designs"][0]["availability_schedule_id"] = serde_json::json!(4_000_000_000u32);
+    let snapshot: EnergyModelSnapshot = semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("import accepts structurally valid design");
+    let mut job = RunFixture::new(identity(), Arc::new(snapshot), SimulationConfig::default());
+    let run = drive(&mut job, semio_framework_job::INTERACTIVE_LANE_FUEL);
+    assert_eq!(run.settled, Stepped::Fault);
+    assert!(reason_ids(&run.ticks).contains(&"airDesignInvalid"));
+    for progress in run.ticks.iter().filter_map(|tick| tick.progress.as_ref()) {
+        assert_eq!(counter_value(progress, EnergySimulationRunCounter::WarmupTimesteps), 0);
+        assert_eq!(counter_value(progress, EnergySimulationRunCounter::RunTimesteps), 0);
+    }
+    close(&mut job);
+}
+
+#[test]
 fn the_pause_step_fuel_unit_is_one_computed_timestep() {
     let fixture = fixture();
     let (snapshot, template) = scenario();
@@ -584,7 +600,7 @@ fn document_run_replied(uri: Option<&str>, reply: Option<Result<Vec<u8>, semio_f
         let requests = registry.drain();
         assert_eq!(requests.len(), 1, "a linked source asks the host exactly once");
         let mut reply = reply;
-        assert!(registry.resolve_original(semio_framework::kernel::RequestId(1), &mut reply));
+        assert!(registry.resolve_original(semio_framework::kernel::RequestId(1), &mut reply).is_ok());
         registry.release_completed(semio_framework::kernel::RequestId(1));
         Ok(receiver)
     })
@@ -664,6 +680,18 @@ fn different_weather_through_the_document_run_path_gives_different_results_and_i
     assert_eq!(u64::from(settings.warmup_days), law["settings"]["warmupDays"].as_u64().unwrap());
     assert_eq!(run_record(&synthetic.1).weather.map(|weather| (weather.source, weather.hours)), Some((EnergyWeatherSource::SyntheticTestClimate, None)));
     assert_eq!(run_record(&warm.1).weather.map(|weather| weather.source), Some(EnergyWeatherSource::Linked));
+}
+
+#[test]
+fn pinned_portable_weather_runs_without_resolving_its_original_artifact() {
+    use semio_framework_value::ToValue;
+    let (_,template)=scenario();let mut model=crate::examples::bestest_600::model();model.run_period.end_month=model.run_period.start_month;model.run_period.end_day=model.run_period.start_day;
+    let mut link=weather_link(weather_law()["linked"]["uri"].as_str().unwrap());link.pin=store::LinkPin::Checkpoint{id:"captured-checkpoint".into()};
+    let capture=crate::snapshot::portable_weather::PortableWeather{link:link.clone(),source:semio_framework_value::paged::PagedUtf8::try_from_str(DENVER_EPW).unwrap()};
+    let value=semio_framework_value::DslValue::object([("schema".into(),semio_framework_value::DslValue::String(crate::snapshot::ENERGY_MODEL_DOCUMENT_SCHEMA.into())),("model".into(),model.to_value()),("referencedModel".into(),semio_framework_value::DslValue::Null),("weatherLink".into(),link.to_value()),("portableWeather".into(),capture.to_value())]);
+    let snapshot=Arc::new(EnergyModelSnapshot::from_document(value).unwrap());
+    let job=EnergySimulationRunJob::for_document(identity(),snapshot,template,semio_plugin_decl_views::tool_run_contract::ToolRunJobPort::default(),|_,_|panic!("a captured pin must not request the host")).unwrap();
+    let (settled,progress)=settle(job);assert_eq!(settled,Stepped::Complete);assert_eq!(counter_value(&progress,EnergySimulationRunCounter::WeatherRecords),8760);assert_eq!(run_record(&progress).weather.unwrap().source,EnergyWeatherSource::Linked);
 }
 
 #[test]

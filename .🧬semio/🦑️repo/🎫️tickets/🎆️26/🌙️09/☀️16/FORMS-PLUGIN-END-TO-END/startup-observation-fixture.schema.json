@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "release",
+    "manifest",
+    "events",
+    "expected"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "release": {
+      "type": "string",
+      "minLength": 1
+    },
+    "manifest": {
+      "type": "object",
+      "required": [
+        "release",
+        "files"
+      ]
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "request",
+              "response",
+              "cache",
+              "complete",
+              "failed"
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "expected": {
+      "type": "object",
+      "required": [
+        "counts",
+        "encodedBytesCompleted",
+        "states",
+        "sources"
+      ],
+      "properties": {
+        "counts": {
+          "type": "object",
+          "required": [
+            "total",
+            "completed",
+            "failed",
+            "incomplete",
+            "redirected"
+          ],
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "completed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "incomplete": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "redirected": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "encodedBytesCompleted": {
+          "type": "number",
+          "minimum": 0
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "pending",
+              "completed",
+              "failed",
+              "redirected"
+            ]
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "network-or-unknown",
+              "service-worker",
+              "disk-cache",
+              "prefetch-cache",
+              "browser-cache"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

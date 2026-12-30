@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "checkpointFixture": "recovery-checkpoint-cases.json#/baseline/document",
+  "baseline": {
+    "envelope": {
+      "version": 1,
+      "checkpointSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "origins": {
+        "g1-m12": {"kind": "empty"},
+        "g1-m10": {"kind": "retained", "floor": 29, "segments": [
+          {"number": 29, "bytes": 12, "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},
+          {"number": 30, "bytes": 16, "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}
+        ]}
+      }
+    },
+    "expected": {
+      "checkpointSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "roster": ["g1-m12", "g1-m10"], "startSegments": {"g1-m12": null, "g1-m10": 29}
+    }
+  },
+  "cases": [
+    {"name": "exact-retained-window", "changes": [], "valid": true, "coverage": true},
+    {"name": "missing-origin", "changes": [{"op": "remove", "path": "/envelope/origins/g1-m12"}], "valid": false, "coverage": false},
+    {"name": "extra-origin", "changes": [{"op": "set", "path": "/envelope/origins/g1-m11", "value": {"kind": "empty"}}], "valid": false, "coverage": false},
+    {"name": "wrong-checkpoint", "changes": [{"op": "set", "path": "/envelope/checkpointSha256", "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}], "valid": false, "coverage": false},
+    {"name": "wrong-floor", "changes": [{"op": "set", "path": "/envelope/origins/g1-m10/floor", "value": 28}], "valid": false, "coverage": false},
+    {"name": "gap-in-window", "changes": [{"op": "set", "path": "/envelope/origins/g1-m10/segments/1/number", "value": 31}], "valid": false, "coverage": false},
+    {"name": "duplicate-number", "changes": [{"op": "set", "path": "/envelope/origins/g1-m10/segments/1/number", "value": 29}], "valid": false, "coverage": false},
+    {"name": "unavailable-floor", "changes": [{"op": "set", "path": "/envelope/origins/g1-m10", "value": {"kind": "unknown"}}], "valid": true, "coverage": false},
+    {"name": "observed-absent-too-late", "changes": [{"op": "set", "path": "/envelope/origins/g1-m10", "value": {"kind": "absent", "floor": 31}}], "valid": true, "coverage": false},
+    {"name": "observed-absent-no-earlier-need", "changes": [{"op": "set", "path": "/envelope/origins/g1-m10", "value": {"kind": "absent", "floor": 31}}, {"op": "set", "path": "/expected/startSegments/g1-m10", "value": 31}], "valid": true, "coverage": true},
+    {"name": "start-before-floor", "changes": [{"op": "set", "path": "/expected/startSegments/g1-m10", "value": 28}], "valid": true, "coverage": false},
+    {"name": "bad-hash", "changes": [{"op": "set", "path": "/envelope/origins/g1-m10/segments/0/sha256", "value": "bad"}], "valid": false, "coverage": false},
+    {"name": "empty-head-wrong-kind", "changes": [{"op": "set", "path": "/envelope/origins/g1-m12", "value": {"kind": "absent", "floor": 0}}], "valid": false, "coverage": false},
+    {"name": "nonempty-head-wrong-kind", "changes": [{"op": "set", "path": "/envelope/origins/g1-m10", "value": {"kind": "empty"}}], "valid": false, "coverage": false},
+    {"name": "unexpected-data", "changes": [{"op": "set", "path": "/envelope/origins/g1-m12/reason", "value": "not-in-contract"}], "valid": false, "coverage": false},
+    {"name": "23-origins", "changes": [], "addEmpty": ["g1-m01", "g1-m02", "g1-m03", "g1-m04", "g1-m05", "g1-m06", "g1-m07", "g1-m08", "g1-m09", "g1-m11", "g1-m13", "g1-m14", "g1-m15", "g1-m16", "g1-m17", "g1-m18", "g1-m19", "g1-m20", "g1-m21", "g1-m22", "g1-m23"], "valid": true, "coverage": true}
+  ],
+  "limits": [
+    {"name": "exact-segment-budget", "origins": 1, "segments": 128, "bytesPerSegment": 1, "valid": true},
+    {"name": "too-many-segments", "origins": 1, "segments": 129, "bytesPerSegment": 1, "valid": false},
+    {"name": "exact-byte-budget", "origins": 1, "segments": 8, "bytesPerSegment": 8388608, "valid": true},
+    {"name": "aggregate-over-budget", "origins": 1, "segments": 9, "bytesPerSegment": 8388608, "valid": false},
+    {"name": "per-segment-over-budget", "origins": 1, "segments": 1, "bytesPerSegment": 8388609, "valid": false},
+    {"name": "too-many-origins", "origins": 33, "segments": 1, "bytesPerSegment": 1, "valid": false}
+  ]
+}

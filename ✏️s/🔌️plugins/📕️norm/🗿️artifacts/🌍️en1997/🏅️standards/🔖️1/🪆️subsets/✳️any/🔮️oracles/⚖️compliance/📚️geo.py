@@ -75,13 +75,29 @@ def equ_upl_hyd(annex, situation):
     ax, sk = annex.lower(), situation_key(situation)
     if ax == "de":
         return {
-            "P": dict(equ_stb=0.95, equ_dst=1.05, equ_q=1.5, upl_stb=0.9, upl_dst=1.0, upl_q=1.5, hyd_h=1.8, hyd_stb=0.9),
-            "T": dict(equ_stb=0.95, equ_dst=1.05, equ_q=1.3, upl_stb=0.9, upl_dst=1.0, upl_q=1.3, hyd_h=1.45, hyd_stb=0.9),
-            "A": dict(equ_stb=0.95, equ_dst=1.0, equ_q=1.15, upl_stb=0.95, upl_dst=1.0, upl_q=1.15, hyd_h=1.3, hyd_stb=0.95),
+            "P": dict(equ_stb=0.95, equ_dst=1.05, equ_q=1.5, equ_phi=1.0, upl_stb=0.9, upl_dst=1.0, upl_q=1.5, hyd_h=1.8, hyd_stb=0.9),
+            "T": dict(equ_stb=0.95, equ_dst=1.05, equ_q=1.3, equ_phi=1.0, upl_stb=0.9, upl_dst=1.0, upl_q=1.3, hyd_h=1.45, hyd_stb=0.9),
+            "A": dict(equ_stb=0.95, equ_dst=1.0, equ_q=1.15, equ_phi=1.0, upl_stb=0.95, upl_dst=1.0, upl_q=1.15, hyd_h=1.3, hyd_stb=0.95),
         }[sk]
     if sk == "A":
-        return dict(equ_stb=1.0, equ_dst=1.0, equ_q=1.0, upl_stb=1.0, upl_dst=1.0, upl_q=1.0, hyd_h=1.0, hyd_stb=1.0)
-    return dict(equ_stb=0.9, equ_dst=1.1, equ_q=1.5, upl_stb=0.9, upl_dst=1.0, upl_q=1.5, hyd_h=1.35, hyd_stb=0.9)
+        return dict(equ_stb=1.0, equ_dst=1.0, equ_q=1.0, equ_phi=1.0, upl_stb=1.0, upl_dst=1.0, upl_q=1.0, hyd_h=1.0, hyd_stb=1.0)
+    return dict(equ_stb=0.9, equ_dst=1.1, equ_q=1.5, equ_phi=1.25, upl_stb=0.9, upl_dst=1.0, upl_q=1.5, hyd_h=1.35, hyd_stb=0.9)
+
+
+def action_pairs(f):
+    """🎚️ The factor pairs of one permanent and one variable action: unfavourable or relieving permanent part (1.0), variable part with its factor or left out."""
+    return [(g, q) for g in (f["gamma_g"], 1.0) for q in (f["gamma_q"], 0.0)]
+
+
+def largest(f, g, q):
+    """📈️ Largest design value of g and q in the positive direction."""
+    return max(on_g * g + on_q * q for on_g, on_q in action_pairs(f))
+
+
+def equilibrium(f, permanent, variable):
+    """⚖️ (stabilising, destabilising) design effect with destabilising values positive: each permanent part by its own sign, variable parts only where they destabilise."""
+    against = sum(f["equ_dst"] * g for g in permanent if g > 0) + sum(f["equ_q"] * q for q in variable if q > 0)
+    return -sum(f["equ_stb"] * g for g in permanent if g < 0), against
 
 
 # ---------------------------------------------------------------- earth pressure

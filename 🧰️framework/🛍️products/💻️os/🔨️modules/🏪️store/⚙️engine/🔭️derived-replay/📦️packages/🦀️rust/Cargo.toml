@@ -25,6 +25,8 @@ path = "../../🦀️.rs"
 replay-census = []
 
 [dependencies]
+semio-os-store-backbone = { path = "../../../../🔗️backbone/📦️packages/🦀️rust" }
+semio-framework-replication-ids = { path = "../../../../../../../../🔨️modules/📡️replication/🆔️ids/📦️packages/🦀️rust" }
 semio-framework-value-native-decoding = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-value-snapshot-read = { path = "../../../../../../../../🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
 semio-os-spr = { path = "../../../../../📡️spr/📦️packages/🦀️rust" }

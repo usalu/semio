@@ -130,8 +130,8 @@ export function worldGhostMeshUrl(preview: { readonly meshUrl?: string }, meshes
 }
 
 const SURFACE_STATUS_TEXTS = {
-  en: { loading: "Loading surface textures", failed: "Surface could not be displayed", materialFailed: "A material or texture could not be applied", cancelled: "Surface texture loading cancelled", cancel: "Cancel" },
-  de: { loading: "Oberflächentexturen werden geladen", failed: "Oberfläche konnte nicht dargestellt werden", materialFailed: "Ein Material oder eine Textur konnte nicht angewendet werden", cancelled: "Laden der Oberflächentexturen abgebrochen", cancel: "Abbrechen" },
+  en: { loading: "Loading surface textures", failed: "Surface could not be displayed", materialFailed: "A material or texture could not be applied", cancelled: "Surface texture loading cancelled", cancel: "Cancel", retry: "Retry" },
+  de: { loading: "Oberflächentexturen werden geladen", failed: "Oberfläche konnte nicht dargestellt werden", materialFailed: "Ein Material oder eine Textur konnte nicht angewendet werden", cancelled: "Laden der Oberflächentexturen abgebrochen", cancel: "Abbrechen", retry: "Erneut versuchen" },
 } as const;
 
 /** 🎞️ Demand-frameloop kick when a token changes — box fallbacks and already-cached GLBs otherwise leave a ghost invisible until the next orbit tick. */
@@ -155,7 +155,7 @@ export function DemandInvalidateOnToken({ token }: { readonly token: string }) {
  * (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
  */
 /** 🎨️ Announces the current owned surface publication without copying mesh or appearance state. */
-export function WorldSurfaceStatusPane({visuals,locale}:{readonly visuals:ReadonlyMap<string,MeshVisuals>;readonly locale?:string}){
+export function WorldSurfaceStatusPane({visuals,locale,onRetry}:{readonly visuals:ReadonlyMap<string,MeshVisuals>;readonly locale?:string;readonly onRetry?:()=>void}){
   const snapshot=()=>{let pending=0,failed=0,cancelled=0,missing=0;for(const visual of visuals.values()){pending+=visual.appearance?.closed?0:visual.appearance?.pending ?? 0;if(visual.fault||visual.appearance?.fault && visual.appearance.fault!=="cancelled"){failed++;if(!visual.geometry)missing++;}if(visual.appearance?.fault==="cancelled")cancelled++;}return `${pending}:${failed}:${cancelled}:${missing}`;};
   const version=useSyncExternalStore(useCallback(listener=>{const appearances=[...visuals.values()].flatMap(visual=>visual.appearance?[visual.appearance]:[]);for(const appearance of appearances)appearance.listeners.add(listener);return()=>{for(const appearance of appearances)appearance.listeners.delete(listener);};},[visuals]),snapshot,snapshot);
   const [pending,failed,cancelled,missing]=version.split(":").map(Number);if(pending===undefined||failed===undefined||cancelled===undefined||missing===undefined)throw Error("Complete owned surface status required");const labels=localizedTextsV1(SURFACE_STATUS_TEXTS,locale ?? "");
@@ -171,15 +171,28 @@ export function WorldSurfaceStatusPane({visuals,locale}:{readonly visuals:Readon
   };
   if (!active) return <div role="status" data-slot="world-surface-status" data-surface-pending={0} data-surface-failed={0} data-surface-cancelled={0} className="sr-only" />;
   return (
-    <WorldStatusRow role="status" aria-busy={pending > 0 || undefined} data-slot="world-surface-status"
-      data-surface-pending={pending} data-surface-failed={failed} data-surface-cancelled={cancelled}>
+    <ActiveWorldSurfaceStatus pending={pending} failed={failed} cancelled={cancelled}>
       <SharedBorderRow orientation="vertical" framed={false} data-shared-border-cell="" className="min-w-0 flex-1">
         <SharedBorderRowCell>{failed ? missing ? labels.failed : labels.materialFailed : pending ? labels.loading : labels.cancelled}</SharedBorderRowCell>
         {progress && <Progress value={progress.done} max={progress.total} label={labels.loading} />}
       </SharedBorderRow>
-      {pending > 0 && <button type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={cancel}>{labels.cancel}</button>}
-    </WorldStatusRow>
+      {pending > 0 ? <button type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={cancel}>{labels.cancel}</button> : cancelled > 0 && onRetry ? <button type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={onRetry}>{labels.retry}</button> : null}
+      {pending > 0 && cancelled > 0 && onRetry && <button type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={onRetry}>{labels.retry}</button>}
+    </ActiveWorldSurfaceStatus>
   );
+}
+
+function ActiveWorldSurfaceStatus({ pending, failed, cancelled, children }: { readonly pending: number; readonly failed: number; readonly cancelled: number; readonly children: React.ReactNode }) {
+  const row = useRef<HTMLElement | null>(null);
+  const previous = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const element = row.current;
+    return () => {
+      const target = previous.current, shell = element?.closest("[data-shell-id]");
+      if (element && shell && element.contains(document.activeElement) && target?.isConnected && !target.matches(":disabled") && target.closest("[data-shell-id]") === shell) target.focus({ preventScroll: true });
+    };
+  }, []);
+  return <WorldStatusRow ref={row} onFocusCapture={event => { if (event.relatedTarget instanceof HTMLElement && !row.current?.contains(event.relatedTarget)) previous.current = event.relatedTarget; }} role="status" aria-busy={pending > 0 || undefined} data-slot="world-surface-status" data-surface-pending={pending} data-surface-failed={failed} data-surface-cancelled={cancelled}>{children}</WorldStatusRow>;
 }
 
 export function WorldComputeStatusPane({
@@ -705,16 +718,18 @@ export function resolveClickInstanceId(
   const meshById = new Map(meshes.map((mesh) => [mesh.id, mesh]));
   const cut = sectionCut(section);
   const cam = camera.position;
-  const candidates: { id: string; corners: readonly (readonly [number, number])[]; depth: number }[] = [];
+  const candidates: { id: string; corners: readonly (readonly [number, number])[]; depth: number; unknown: boolean }[] = [];
   instances.forEach((instance, index) => {
+    if (instance.provisional) return;
     const position = (instance.position ?? [instance.x ?? index, instance.y ?? 0, instance.z ?? 0]) as [number, number, number];
     candidates.push({
       id: instance.id,
+      unknown: !meshById.get(instance.meshId ?? instance.id)?.data?.positions.length,
       corners: screenPoints(keptInstanceCorners(instance, meshById.get(instance.meshId ?? instance.id), position, cut), camera, rect),
       depth: Math.hypot(...placeInstance(instance, position)([0, 0, 0]).toArray().map((value, axis) => value - [cam.x, cam.y, cam.z][axis]!)),
     });
   });
-  const unknown = candidates.some((candidate, index) => !meshById.get(instances[index]!.meshId ?? instances[index]!.id)?.data?.positions.length && world3dProjectedAabbGap(click, candidate.corners) === 0);
+  const unknown = candidates.some((candidate) => candidate.unknown && world3dProjectedAabbGap(click, candidate.corners) === 0);
   return (unknown ? null : drawnInstanceIdAt(instances, meshes, click, rect, camera, section)) ?? resolveClickInstanceIdFromProjected(click, candidates);
 }
 

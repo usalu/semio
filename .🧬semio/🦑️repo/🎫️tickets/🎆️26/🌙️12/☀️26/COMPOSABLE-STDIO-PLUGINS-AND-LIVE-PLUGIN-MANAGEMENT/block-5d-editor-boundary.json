@@ -1,0 +1,17 @@
+{
+  "directory": "",
+  "owners": [
+    {
+      "directory": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor",
+      "package": "semio-s-artifact-block-5d-editor"
+    },
+    {
+      "directory": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️support",
+      "package": "semio-s-artifact-block-5d-editor-support"
+    },
+    {
+      "directory": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️entity-work",
+      "package": "semio-s-artifact-block-5d-editor-entity-commands"
+    }
+  ]
+}

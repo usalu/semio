@@ -1,0 +1,15 @@
+# CAD BRep download session
+
+The shared SDK `📤️prepared-download.rs` owns the original output queue and its paid 4 KiB page, seals it and transfers the existing `ArtifactDownloadOutput`. Norm delegates to this producer while retaining its size and memory fault mapping. Its copied-byte cursor is funded along with each nonempty fill. A fill refusal carries its already-written count, and its original fault and any independent receipt refusal are retained together. The Norm IFC walk exposes that completed prefix without changing the existing `write` result contract.
+
+CAD `📤️native-brep-pack/📤️download.rs` retains the validated original carrier and the same page producer under one original Source. It checks queue extent, copies the carrier without flattening the Pack, refuses a foreign Source, and retires queue and carrier before reporting terminal completion. This is a lower session, not a mounted command: it does not yet select a child or validate placement, and it does not establish a general STEP conversion.
+
+`🐍️verify-cad-brep-download.py`, run 20261230T023114674Z-65670-cfcbx4, compiled the live neutral codec, carrier and shared producer against simulated job, queue and retirement owners. The 657-byte and 19,150-byte real Pack fixtures agreed exactly with an independent Python `struct` SBRP encoder. The harness also exercised denied admission, foreign Source, cancellation, component close, a partial fill fault, an independent receipt refusal, and retention of a newly born page when its receipt is refused. These simulations do not prove actual backing accounting. The prior 13 Pack-work cases passed in 20261230T021653480Z-89981-deahkj.
+
+Page allocation is placed in controlled custody before its receipt is settled. Filename and MIME allocation are separate paid steps so a later refusal cannot silently discard an earlier allocation.
+
+The shared producer has a language-neutral case table and original fixture-caller unit tests for full pages, size refusal, partial cancellation, paid retirement and retained partial-fill refusal. The Norm IFC walk has an additional prefix-on-error test. These actual-runtime tests have not run: the managed compiler is occupied, and no heavy build was started. The real queue, Source loan and retirement integration must pass those tests before this session is called production-ready.
+
+The real WASI source scanner measured the SDK at 18 files, 245,104 bytes, 3,473 lines and the CAD editor at 17 files, 235,122 bytes, 3,569 lines. The exact mounted work remains to bind one authorized child and revision, reject non-representable object placement, drive `CadBrepPackWork`, admit the carrier and operation queue, and publish through existing operation-owned terminal custody; no palette or STEP capability is claimed here.
+
+The shared SDK owner and its facade lines were found missing independently after the first verification. The owner was restored from the earlier captured original and recorded edits, then the facade was restored; SDK, CAD and Norm source mounts were checked together before the latest harness and scanner runs.

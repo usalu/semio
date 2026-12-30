@@ -27,7 +27,17 @@ pub trait NormViewerSurface: semio_plugin::ArtifactViewer<Config = NoConfig, Con
     fn view_scene(document: &Self::Snapshot, report: &NormViewReport, view: &ViewOptions) -> StructuralScene;
     fn view_diagrams(document: &Self::Snapshot, report: &NormViewReport, focus: Option<&str>) -> Vec<semio_s_plugin_norm_structural_scene::Diagram2d>;
     fn view_lane(transient: &Self::Transient) -> ViewLane;
+
+    /// 🎯️ The model the viewport paints for `selection`; a norm whose model shows what is selected overrides it.
+    fn view_picked_scene(document: &Self::Snapshot, report: &NormViewReport, view: &ViewOptions, _selection: &NormSelection) -> StructuralScene {
+        Self::view_scene(document, report, view)
+    }
     fn lane_event(command: &Self::Command) -> Option<LaneEvent>;
+
+    /// 🖐️ The signature window `body` for the report, the selection and the lane of `frame`; `None` for any other body and for a norm whose signature windows do not depend on the selection.
+    fn view_signature(_body: &str, _document: &Self::Snapshot, _frame: &NormViewerFrame, _view: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
+        None
+    }
 }
 
 /// 🕹️ The readonly scene exposes the same entity and check selection vocabulary as the editor, with no edit tools.
@@ -46,17 +56,18 @@ where
     crate::norm_interaction_topology(V::INTERACTION_DOMAIN, &semio_framework_value::ToValue::to_value(document), &scene, &report)
 }
 
-/// 🪟️ One readonly projection shared by the model, checks and diagrams of a viewer.
+/// 🪟️ One readonly projection shared by the model, checks, diagrams and signature windows of a viewer: `selection` is the resolved selection, `picked` the addresses as the app sends them.
 pub struct NormViewerFrame {
     pub report: NormViewReport,
     pub selection: NormSelection,
+    pub picked: Vec<String>,
     pub lane: ViewLane,
 }
 
 impl NormViewerFrame {
     pub fn new(report: NormViewReport, lane: ViewLane, picked: &[String]) -> Self {
         let selection = NormSelection::from_interaction(&report, lane.check, picked);
-        Self { report, selection, lane }
+        Self { report, selection, picked: picked.to_vec(), lane }
     }
 
     /// 🎯️ The selected document owner, or the governing owner while nothing is selected.
@@ -82,12 +93,21 @@ impl NormViewerFrame {
 pub fn render_norm_viewer<V: NormViewerSurface>(body_key: &str, doc: &ArtifactView<'_, V::Snapshot>, cfg: &ConfigView<'_, V::Config>, view: &semio_plugin::ViewModel, transient: &semio_plugin::TransientView<'_, V::Transient>, interaction: &semio_plugin::app::InteractionView<'_>) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
     let frame = NormViewerFrame::new(V::view_report(doc.snapshot, &semio_s_plugin_norm_compliance::LiveRequest::painting(view.window_id.as_deref())), V::view_lane(transient.snapshot), &interaction.selection(V::INTERACTION_DOMAIN).ids);
     let rendered = match body_key {
-        key if key == V::VIEWPORT_BODY => frame.render_viewport(body_key, &V::view_scene(doc.snapshot, &frame.report, &view_options_of(&frame.lane)), V::INTERACTION_DOMAIN, V::CONTROLLER, view),
+        key if key == V::VIEWPORT_BODY => frame.render_viewport(body_key, &V::view_picked_scene(doc.snapshot, &frame.report, &view_options_of(&frame.lane), &frame.selection), V::INTERACTION_DOMAIN, V::CONTROLLER, view),
         key if key == V::CHECKS_BODY => frame.render_checks(&semio_plugin::TreeWindows::for_body(view, body_key), V::INTERACTION_DOMAIN, V::CONTROLLER, view.locale),
         key if key == V::DIAGRAMS_BODY => frame.render_diagrams(body_key, &V::view_diagrams(doc.snapshot, &frame.report, frame.diagram_focus().as_deref()), &semio_plugin::TreeWindows::for_body(view, body_key), view.locale),
-        _ => return V::render(body_key, doc, cfg, view).map(Some).map_err(Into::into),
+        _ => match V::view_signature(body_key, doc.snapshot, &frame, view) {
+            Some(rendered) => rendered,
+            None => return V::render(body_key, doc, cfg, view).map(Some).map_err(Into::into),
+        },
     };
-    rendered.map(|node| Some(semio_plugin::built_to_component_tree(node))).map_err(Into::into)
+    crate::contained_body(rendered.map(semio_plugin::built_to_component_tree), view.locale).map(Some).map_err(Into::into)
+}
+
+/// 🖐️ A signature window of a viewer that is rendered without an interaction context: nothing is selected; `None` for any other body.
+pub fn render_unselected_signature<V: NormViewerSurface>(body_key: &str, document: &V::Snapshot, view: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>> {
+    let frame = NormViewerFrame::new(V::view_report(document, &semio_s_plugin_norm_compliance::LiveRequest::painting(view.window_id.as_deref())), ViewLane::default(), &[]);
+    V::view_signature(body_key, document, &frame, view).map(|rendered| rendered.map(semio_plugin::built_to_component_tree))
 }
 
 /// 🫧️ The lane mutations of one view event: a stepping intent resolves against the report and the scene (projected only for a combination step), every other event folds directly; no mutation when the lane does not change.
@@ -311,7 +331,7 @@ macro_rules! norm_view_command_from_action {
 /// 🧩️ Implements [`NormViewerSurface`] for a viewer from its report, scene and command enum (row `ViewportAct`).
 #[macro_export]
 macro_rules! norm_viewer_surface {
-    ($viewer:ty, $command:ident, owner = $owner:literal, variant = $variant:literal, report = $report:expr, scene = $scene:expr, diagrams = $diagrams:expr) => {
+    ($viewer:ty, $command:ident, owner = $owner:literal, variant = $variant:literal, report = $report:expr, scene = $scene:expr, diagrams = $diagrams:expr $(, signature = $signature:path)? $(, picked_scene = $picked:path)?) => {
         impl $crate::NormViewerSurface for $viewer {
             const VARIANT: &'static str = $variant;
             const CONTROLLER: &'static str = concat!("s.", $owner, ".", $variant, "@1/*#viewer");
@@ -341,6 +361,14 @@ macro_rules! norm_viewer_surface {
                     $command::ViewportAct(p) => $crate::view_event(&p.action, p.text.as_deref(), p.number),
                 }
             }
+
+            $(fn view_signature(body: &str, document: &<$viewer as semio_plugin::ArtifactViewer>::Snapshot, frame: &$crate::NormViewerFrame, view: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
+                $signature(body, document, frame, view)
+            })?
+
+            $(fn view_picked_scene(document: &<$viewer as semio_plugin::ArtifactViewer>::Snapshot, report: &$crate::NormViewReport, view: &semio_s_plugin_norm_structural_scene::projection::ViewOptions, selection: &$crate::NormSelection) -> semio_s_plugin_norm_structural_scene::StructuralScene {
+                $picked(document, report, view, selection)
+            })?
         }
     };
 }

@@ -1,0 +1,150 @@
+{
+  "valid": [
+    {
+      "id": "volume-whole-building",
+      "value": {
+        "before_completion": true,
+        "annex_na_confirmed": true,
+        "conditioned_volume_m3": 450.0,
+        "mechanical_ventilation": true,
+        "pressurisation_m3_h": 675.0,
+        "depressurisation_m3_h": 660.0,
+        "basis": {
+          "kind": "volume"
+        },
+        "scope": {
+          "kind": "whole_building"
+        }
+      }
+    },
+    {
+      "id": "envelope-area-zone",
+      "value": {
+        "before_completion": true,
+        "annex_na_confirmed": true,
+        "conditioned_volume_m3": 1800.0,
+        "mechanical_ventilation": true,
+        "pressurisation_m3_h": 675.0,
+        "depressurisation_m3_h": 660.0,
+        "basis": {
+          "kind": "envelope_area",
+          "envelope_area_m2": 900.0
+        },
+        "scope": {
+          "kind": "non_residential_zone",
+          "non_residential": true,
+          "only_selected_zones": true,
+          "different_requirements": false
+        }
+      }
+    },
+    {
+      "id": "volume-unit-sample",
+      "value": {
+        "before_completion": true,
+        "annex_na_confirmed": true,
+        "conditioned_volume_m3": 450.0,
+        "mechanical_ventilation": true,
+        "pressurisation_m3_h": 675.0,
+        "depressurisation_m3_h": 660.0,
+        "basis": {
+          "kind": "volume"
+        },
+        "scope": {
+          "kind": "exterior_unit_sample",
+          "identical_units": true,
+          "exterior_access_only": true,
+          "annex_nb_confirmed": true
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "id": "kind-in-camel-case",
+      "value": {
+        "before_completion": true,
+        "annex_na_confirmed": true,
+        "conditioned_volume_m3": 450.0,
+        "mechanical_ventilation": true,
+        "pressurisation_m3_h": 675.0,
+        "depressurisation_m3_h": 660.0,
+        "basis": {
+          "kind": "volume"
+        },
+        "scope": {
+          "kind": "wholeBuilding"
+        }
+      }
+    },
+    {
+      "id": "basis-without-kind",
+      "value": {
+        "before_completion": true,
+        "annex_na_confirmed": true,
+        "conditioned_volume_m3": 450.0,
+        "mechanical_ventilation": true,
+        "pressurisation_m3_h": 675.0,
+        "depressurisation_m3_h": 660.0,
+        "basis": {
+          "envelope_area_m2": 900.0
+        },
+        "scope": {
+          "kind": "whole_building"
+        }
+      }
+    },
+    {
+      "id": "envelope-area-without-its-area",
+      "value": {
+        "before_completion": true,
+        "annex_na_confirmed": true,
+        "conditioned_volume_m3": 1800.0,
+        "mechanical_ventilation": true,
+        "pressurisation_m3_h": 675.0,
+        "depressurisation_m3_h": 660.0,
+        "basis": {
+          "kind": "envelope_area"
+        },
+        "scope": {
+          "kind": "whole_building"
+        }
+      }
+    },
+    {
+      "id": "member-of-another-kind",
+      "value": {
+        "before_completion": true,
+        "annex_na_confirmed": true,
+        "conditioned_volume_m3": 450.0,
+        "mechanical_ventilation": true,
+        "pressurisation_m3_h": 675.0,
+        "depressurisation_m3_h": 660.0,
+        "basis": {
+          "kind": "volume",
+          "envelope_area_m2": 900.0
+        },
+        "scope": {
+          "kind": "whole_building"
+        }
+      }
+    },
+    {
+      "id": "variant-name-as-key",
+      "value": {
+        "before_completion": true,
+        "annex_na_confirmed": true,
+        "conditioned_volume_m3": 450.0,
+        "mechanical_ventilation": true,
+        "pressurisation_m3_h": 675.0,
+        "depressurisation_m3_h": 660.0,
+        "basis": {
+          "volume": {}
+        },
+        "scope": {
+          "kind": "whole_building"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# xlsx base: test target range_cache_laws and its dev-dependency
+# Commit 95907161be5 (17 Dec 04:24) wrote the older state back over 15 Dec work of 53df9fd9c7c. Restored by three-way merge (today, 95907161be5, 53df9fd9c7c). Not compiled, not run. Claim the files before applying; apply from the repository root with `patch -p1`.
+# Only this part: anchor-revision is solved another way today (module of the reference-work crate).
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust/Cargo.toml
+@@ -44,6 +44,7 @@
+ semio-framework-pack = { path = "../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
++semio-s-artifact-stdio-xlsx-base-range-cache = { path = "../../✏️editor/🧮️range-cache/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true, features = ["testkit"] }
+ semio-s-artifact-stdio-contract = { workspace = true, features = ["testing"] }
+ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+@@ -90,3 +91,7 @@
+ [[test]]
+ name = "owned_cells_laws"
+ path = "../../✏️editor/🧪️tests/🔬️owned-cells/🦀️.rs"
++
++[[test]]
++name = "range_cache_laws"
++path = "../../✏️editor/🧪️tests/🔬️range-cache/🦀️.rs"

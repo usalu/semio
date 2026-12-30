@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm.din16798.inference;
+package semio.s.norm_energy.din16798.inference;
 
 // 💡️ Din16798 inference schema — document outline (field/section list + entry count).
 

@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "same-document",
+      "owner": "doc-a",
+      "stored": "doc-a",
+      "active": true,
+      "expected": true
+    },
+    {
+      "id": "foreign-document",
+      "owner": "doc-b",
+      "stored": "doc-a",
+      "active": true,
+      "expected": false
+    },
+    {
+      "id": "missing-owner",
+      "owner": null,
+      "stored": "doc-a",
+      "active": false,
+      "expected": false
+    },
+    {
+      "id": "retired-owner",
+      "owner": "doc-a",
+      "stored": "doc-a",
+      "active": false,
+      "expected": false
+    }
+  ]
+}

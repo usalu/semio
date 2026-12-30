@@ -1,0 +1,3243 @@
+[
+ {
+  "id": "ndp.en1999.a-06.1",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "Row has no symbol or description, so no value can be identified (6.1.4.3). The German annexes list no numeric national choice that could be matched to it."
+ },
+ {
+  "id": "ndp.en1999.a-50.1",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "Row has no symbol or description, so no value can be identified (clause 3). The German annexes list no numeric national choice that could be matched to it."
+ },
+ {
+  "id": "ndp.en1999.a-50.2",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "Row has no symbol or description, so no value can be identified (clause 3). The German annexes list no numeric national choice that could be matched to it."
+ },
+ {
+  "id": "ndp.en1999.a-50.3",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "Row has no symbol or description, so no value can be identified (Table 3.1). The German annexes list no numeric national choice that could be matched to it."
+ },
+ {
+  "id": "ndp.en1999.a-51.1",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "Row has no symbol or description, so no value can be identified (4.2.5). The German annexes list no numeric national choice that could be matched to it."
+ },
+ {
+  "id": "ndp.en1999.a-51.2",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "Row has no symbol or description, so no value can be identified (4.3.4). The German annexes list no numeric national choice that could be matched to it."
+ },
+ {
+  "id": "ndp.en1999.a-52.1",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "Row has no symbol or description, so no value can be identified (4.2.1). The German annexes list no numeric national choice that could be matched to it."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw5083-h111.up-to-100.buckling-class",
+  "value": 2,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Print has no band \"up to 100 mm\". Value taken from extruded ET/EP/ER/B, O/H111/F/H112, t<=200 mm. Sheet/plate (Table 3.2a, PDF 49) differs: t<=50: 125/275; 50<t<=80: 115/270; ends at 80 mm; rho 1/1, class B."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw5083-h111.up-to-100.f-o",
+  "value": 110000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Print has no band \"up to 100 mm\". Value taken from extruded ET/EP/ER/B, O/H111/F/H112, t<=200 mm. Sheet/plate (Table 3.2a, PDF 49) differs: t<=50: 125/275; 50<t<=80: 115/270; ends at 80 mm; rho 1/1, class B."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw5083-h111.up-to-100.f-u",
+  "value": 270000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Print has no band \"up to 100 mm\". Value taken from extruded ET/EP/ER/B, O/H111/F/H112, t<=200 mm. Sheet/plate (Table 3.2a, PDF 49) differs: t<=50: 125/275; 50<t<=80: 115/270; ends at 80 mm; rho 1/1, class B."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw5083-h111.up-to-100.rho-o-haz",
+  "value": 1.0,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Print has no band \"up to 100 mm\". Value taken from extruded ET/EP/ER/B, O/H111/F/H112, t<=200 mm. Sheet/plate (Table 3.2a, PDF 49) differs: t<=50: 125/275; 50<t<=80: 115/270; ends at 80 mm; rho 1/1, class B."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw5083-h111.up-to-100.rho-u-haz",
+  "value": 1.0,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Print has no band \"up to 100 mm\". Value taken from extruded ET/EP/ER/B, O/H111/F/H112, t<=200 mm. Sheet/plate (Table 3.2a, PDF 49) differs: t<=50: 125/275; 50<t<=80: 115/270; ends at 80 mm; rho 1/1, class B."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw5083-h111.up-to-100.t-max",
+  "value": 0.2,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Print has no band \"up to 100 mm\". Value taken from extruded ET/EP/ER/B, O/H111/F/H112, t<=200 mm. Sheet/plate (Table 3.2a, PDF 49) differs: t<=50: 125/275; 50<t<=80: 115/270; ends at 80 mm; rho 1/1, class B. t-max is the end of that print band."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw5083-o.up-to-100.buckling-class",
+  "value": 2,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Print has no band \"up to 100 mm\". Value taken from extruded ET/EP/ER/B, O/H111/F/H112, t<=200 mm. Sheet/plate (Table 3.2a, PDF 49) differs: t<=50: 125/275; 50<t<=80: 115/270; ends at 80 mm; rho 1/1, class B."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw5083-o.up-to-100.f-o",
+  "value": 110000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Print has no band \"up to 100 mm\". Value taken from extruded ET/EP/ER/B, O/H111/F/H112, t<=200 mm. Sheet/plate (Table 3.2a, PDF 49) differs: t<=50: 125/275; 50<t<=80: 115/270; ends at 80 mm; rho 1/1, class B."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw5083-o.up-to-100.f-u",
+  "value": 270000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Print has no band \"up to 100 mm\". Value taken from extruded ET/EP/ER/B, O/H111/F/H112, t<=200 mm. Sheet/plate (Table 3.2a, PDF 49) differs: t<=50: 125/275; 50<t<=80: 115/270; ends at 80 mm; rho 1/1, class B."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw5083-o.up-to-100.rho-o-haz",
+  "value": 1.0,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Print has no band \"up to 100 mm\". Value taken from extruded ET/EP/ER/B, O/H111/F/H112, t<=200 mm. Sheet/plate (Table 3.2a, PDF 49) differs: t<=50: 125/275; 50<t<=80: 115/270; ends at 80 mm; rho 1/1, class B."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw5083-o.up-to-100.rho-u-haz",
+  "value": 1.0,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Print has no band \"up to 100 mm\". Value taken from extruded ET/EP/ER/B, O/H111/F/H112, t<=200 mm. Sheet/plate (Table 3.2a, PDF 49) differs: t<=50: 125/275; 50<t<=80: 115/270; ends at 80 mm; rho 1/1, class B."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw5083-o.up-to-100.t-max",
+  "value": 0.2,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Print has no band \"up to 100 mm\". Value taken from extruded ET/EP/ER/B, O/H111/F/H112, t<=200 mm. Sheet/plate (Table 3.2a, PDF 49) differs: t<=50: 125/275; 50<t<=80: 115/270; ends at 80 mm; rho 1/1, class B. t-max is the end of that print band."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6060-t6.up-to-25.buckling-class",
+  "value": 1,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded ET/EP/ER/B T6 band ends at 15 mm, not 25 mm (values bold: larger ones may apply by product standard). Drawn tube DT t<=20: 160/215, rho 0.38/0.47. T66 EP 3<t<=25 is another temper."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6060-t6.up-to-25.f-o",
+  "value": 140000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded ET/EP/ER/B T6 band ends at 15 mm, not 25 mm (values bold: larger ones may apply by product standard). Drawn tube DT t<=20: 160/215, rho 0.38/0.47. T66 EP 3<t<=25 is another temper."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6060-t6.up-to-25.f-u",
+  "value": 170000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded ET/EP/ER/B T6 band ends at 15 mm, not 25 mm (values bold: larger ones may apply by product standard). Drawn tube DT t<=20: 160/215, rho 0.38/0.47. T66 EP 3<t<=25 is another temper."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6060-t6.up-to-25.rho-o-haz",
+  "value": 0.43,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded ET/EP/ER/B T6 band ends at 15 mm, not 25 mm (values bold: larger ones may apply by product standard). Drawn tube DT t<=20: 160/215, rho 0.38/0.47. T66 EP 3<t<=25 is another temper."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6060-t6.up-to-25.rho-u-haz",
+  "value": 0.59,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded ET/EP/ER/B T6 band ends at 15 mm, not 25 mm (values bold: larger ones may apply by product standard). Drawn tube DT t<=20: 160/215, rho 0.38/0.47. T66 EP 3<t<=25 is another temper."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6060-t6.up-to-25.t-max",
+  "value": 0.015,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded ET/EP/ER/B T6 band ends at 15 mm, not 25 mm (values bold: larger ones may apply by product standard). Drawn tube DT t<=20: 160/215, rho 0.38/0.47. T66 EP 3<t<=25 is another temper. t-max is the end of that print band."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6061-t6.up-to-25.buckling-class",
+  "value": 1,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded EP/ET/ER/B, band is strictly t<25 mm. DT t<=20: 240/290, rho_u 0.60. Sheet/plate (3.2a) t<=80: 240/290, rho 0.48/0.60."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6061-t6.up-to-25.f-o",
+  "value": 240000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded EP/ET/ER/B, band is strictly t<25 mm. DT t<=20: 240/290, rho_u 0.60. Sheet/plate (3.2a) t<=80: 240/290, rho 0.48/0.60."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6061-t6.up-to-25.f-u",
+  "value": 260000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded EP/ET/ER/B, band is strictly t<25 mm. DT t<=20: 240/290, rho_u 0.60. Sheet/plate (3.2a) t<=80: 240/290, rho 0.48/0.60."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6061-t6.up-to-25.rho-o-haz",
+  "value": 0.48,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded EP/ET/ER/B, band is strictly t<25 mm. DT t<=20: 240/290, rho_u 0.60. Sheet/plate (3.2a) t<=80: 240/290, rho 0.48/0.60."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6061-t6.up-to-25.rho-u-haz",
+  "value": 0.67,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded EP/ET/ER/B, band is strictly t<25 mm. DT t<=20: 240/290, rho_u 0.60. Sheet/plate (3.2a) t<=80: 240/290, rho 0.48/0.60."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6061-t6.up-to-25.t-max",
+  "value": 0.025,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded EP/ET/ER/B, band is strictly t<25 mm. DT t<=20: 240/290, rho_u 0.60. Sheet/plate (3.2a) t<=80: 240/290, rho 0.48/0.60. t-max is the end of that print band."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6063-t6.up-to-25.buckling-class",
+  "value": 1,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded EP/ET/ER/B t<=25. DT t<=20: 190/220, rho 0.34/0.50."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6063-t6.up-to-25.f-o",
+  "value": 160000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded EP/ET/ER/B t<=25. DT t<=20: 190/220, rho 0.34/0.50."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6063-t6.up-to-25.f-u",
+  "value": 195000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded EP/ET/ER/B t<=25. DT t<=20: 190/220, rho 0.34/0.50."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6063-t6.up-to-25.rho-o-haz",
+  "value": 0.41,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded EP/ET/ER/B t<=25. DT t<=20: 190/220, rho 0.34/0.50."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6063-t6.up-to-25.rho-u-haz",
+  "value": 0.56,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded EP/ET/ER/B t<=25. DT t<=20: 190/220, rho 0.34/0.50."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6063-t6.up-to-25.t-max",
+  "value": 0.025,
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "Extruded EP/ET/ER/B t<=25. DT t<=20: 190/220, rho 0.34/0.50. t-max is the end of that print band."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6082-t6.up-to-25.buckling-class",
+  "value": 1,
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "No single band up to 25 mm. Taken: EP/ET 5<t<=15 (ends at 15 mm). Others: ER/B t<=20: 250/295 rho 0.50/0.63; ER/B 20<t<=150: 260/310; DT 5<t<=20: 240/310 rho 0.52/0.60; plate T651 12.5<t<=100 (3.2a): 240/295 rho 0.52/0.63."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6082-t6.up-to-25.f-o",
+  "value": 260000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "No single band up to 25 mm. Taken: EP/ET 5<t<=15 (ends at 15 mm). Others: ER/B t<=20: 250/295 rho 0.50/0.63; ER/B 20<t<=150: 260/310; DT 5<t<=20: 240/310 rho 0.52/0.60; plate T651 12.5<t<=100 (3.2a): 240/295 rho 0.52/0.63."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6082-t6.up-to-25.f-u",
+  "value": 310000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "No single band up to 25 mm. Taken: EP/ET 5<t<=15 (ends at 15 mm). Others: ER/B t<=20: 250/295 rho 0.50/0.63; ER/B 20<t<=150: 260/310; DT 5<t<=20: 240/310 rho 0.52/0.60; plate T651 12.5<t<=100 (3.2a): 240/295 rho 0.52/0.63."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6082-t6.up-to-25.rho-o-haz",
+  "value": 0.48,
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "No single band up to 25 mm. Taken: EP/ET 5<t<=15 (ends at 15 mm). Others: ER/B t<=20: 250/295 rho 0.50/0.63; ER/B 20<t<=150: 260/310; DT 5<t<=20: 240/310 rho 0.52/0.60; plate T651 12.5<t<=100 (3.2a): 240/295 rho 0.52/0.63."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6082-t6.up-to-25.rho-u-haz",
+  "value": 0.6,
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "No single band up to 25 mm. Taken: EP/ET 5<t<=15 (ends at 15 mm). Others: ER/B t<=20: 250/295 rho 0.50/0.63; ER/B 20<t<=150: 260/310; DT 5<t<=20: 240/310 rho 0.52/0.60; plate T651 12.5<t<=100 (3.2a): 240/295 rho 0.52/0.63."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6082-t6.up-to-25.t-max",
+  "value": 0.015,
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "No single band up to 25 mm. Taken: EP/ET 5<t<=15 (ends at 15 mm). Others: ER/B t<=20: 250/295 rho 0.50/0.63; ER/B 20<t<=150: 260/310; DT 5<t<=20: 240/310 rho 0.52/0.60; plate T651 12.5<t<=100 (3.2a): 240/295 rho 0.52/0.63. t-max is the end of that print band."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6082-t6.up-to-5.buckling-class",
+  "value": 1,
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "Extruded EP/ET t<=5. DT t<=5: 255/310 rho 0.49/0.60; sheet (3.2a) t<=6: 260/310 rho 0.48/0.60."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6082-t6.up-to-5.f-o",
+  "value": 250000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "Extruded EP/ET t<=5. DT t<=5: 255/310 rho 0.49/0.60; sheet (3.2a) t<=6: 260/310 rho 0.48/0.60."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6082-t6.up-to-5.f-u",
+  "value": 290000000,
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "Extruded EP/ET t<=5. DT t<=5: 255/310 rho 0.49/0.60; sheet (3.2a) t<=6: 260/310 rho 0.48/0.60."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6082-t6.up-to-5.rho-o-haz",
+  "value": 0.5,
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "Extruded EP/ET t<=5. DT t<=5: 255/310 rho 0.49/0.60; sheet (3.2a) t<=6: 260/310 rho 0.48/0.60."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6082-t6.up-to-5.rho-u-haz",
+  "value": 0.64,
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "Extruded EP/ET t<=5. DT t<=5: 255/310 rho 0.49/0.60; sheet (3.2a) t<=6: 260/310 rho 0.48/0.60."
+ },
+ {
+  "id": "ndp.en1999.alloy.aw6082-t6.up-to-5.t-max",
+  "value": 0.005,
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "Extruded EP/ET t<=5. DT t<=5: 255/310 rho 0.49/0.60; sheet (3.2a) t<=6: 260/310 rho 0.48/0.60. t-max is the end of that print band."
+ },
+ {
+  "id": "ndp.en1999.alpha-max",
+  "value": 1.25,
+  "clause": "6.3.3.1(5), 6.3.3.2(1)",
+  "pdfPage": 103,
+  "printedPage": 101,
+  "how": "image",
+  "note": "Table 6.4 (PDF 86) states no maximum. 1.25 is the cap on alpha_y, alpha_z in the member interaction checks only."
+ },
+ {
+  "id": "ndp.en1999.bolt.alpha-b-divisor",
+  "value": 3,
+  "clause": "Table 8.5",
+  "pdfPage": 155,
+  "printedPage": 153,
+  "how": "image",
+  "note": "alpha_d = e1/(3 d0) at end bolts, p1/(3 d0) minus 1/4 at inner bolts."
+ },
+ {
+  "id": "ndp.en1999.bolt.alpha-b-offset",
+  "value": 0.25,
+  "clause": "Table 8.5",
+  "pdfPage": 155,
+  "printedPage": 153,
+  "how": "image",
+  "note": "The 1/4 subtracted for inner bolts."
+ },
+ {
+  "id": "ndp.en1999.bolt.alpha-v",
+  "value": 0.6,
+  "clause": "Table 8.5",
+  "pdfPage": 155,
+  "printedPage": 153,
+  "how": "image",
+  "note": "Threads in shear plane for 4.6, 5.6, 8.8, and shank in shear plane. 0.5 for 4.8, 5.8, 6.8, 10.9, stainless and aluminium with threads in the plane."
+ },
+ {
+  "id": "ndp.en1999.bolt.alpha-v-10-9",
+  "value": 0.5,
+  "clause": "Table 8.5",
+  "pdfPage": 155,
+  "printedPage": 153,
+  "how": "image",
+  "note": "Threads in shear plane."
+ },
+ {
+  "id": "ndp.en1999.bolt.k1-max",
+  "value": 2.5,
+  "clause": "Table 8.5",
+  "pdfPage": 155,
+  "printedPage": 153,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.bolt.k1-offset",
+  "value": 1.7,
+  "clause": "Table 8.5",
+  "pdfPage": 155,
+  "printedPage": 153,
+  "how": "image",
+  "note": "Subtracted term, edge and inner bolts."
+ },
+ {
+  "id": "ndp.en1999.bolt.k1-slope",
+  "value": 2.8,
+  "clause": "Table 8.5",
+  "pdfPage": 155,
+  "printedPage": 153,
+  "how": "image",
+  "note": "Edge bolts, factor on e2/d0. Inner bolts use 1.4 on p2/d0."
+ },
+ {
+  "id": "ndp.en1999.bolt.k2",
+  "value": 0.9,
+  "clause": "Table 8.5",
+  "pdfPage": 156,
+  "printedPage": 154,
+  "how": "image",
+  "note": "Steel bolts. 0.50 aluminium bolts, 0.63 countersunk steel."
+ },
+ {
+  "id": "ndp.en1999.bolt.mean-diameter-ratio",
+  "value": null,
+  "clause": "Table 8.5",
+  "pdfPage": 156,
+  "printedPage": 154,
+  "how": "absent",
+  "note": "No d_m/d ratio; d_m is defined from the head, nut and washer dimensions."
+ },
+ {
+  "id": "ndp.en1999.bolt.punching-factor",
+  "value": 0.6,
+  "clause": "Table 8.5",
+  "pdfPage": 156,
+  "printedPage": 154,
+  "how": "image",
+  "note": "Multiplies pi d_m t_p f_u / gamma_M2."
+ },
+ {
+  "id": "ndp.en1999.bolt.shear-tension-factor",
+  "value": 1.4,
+  "clause": "Table 8.5",
+  "pdfPage": 156,
+  "printedPage": 154,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.buckling-curve.a.alpha",
+  "value": 0.2,
+  "clause": "Table 6.6",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.buckling-curve.a.lambda-0",
+  "value": 0.1,
+  "clause": "Table 6.6",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.buckling-curve.b.alpha",
+  "value": 0.32,
+  "clause": "Table 6.6",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.buckling-curve.b.lambda-0",
+  "value": 0.0,
+  "clause": "Table 6.6",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.a.internal.unwelded.beta-1",
+  "value": 11,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.a.internal.unwelded.beta-2",
+  "value": 16,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.a.internal.unwelded.beta-3",
+  "value": 22,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.a.internal.welded.beta-1",
+  "value": 9,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.a.internal.welded.beta-2",
+  "value": 13,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.a.internal.welded.beta-3",
+  "value": 18,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.a.outstand.unwelded.beta-1",
+  "value": 3,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.a.outstand.unwelded.beta-2",
+  "value": 4.5,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.a.outstand.unwelded.beta-3",
+  "value": 6,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.a.outstand.welded.beta-1",
+  "value": 2.5,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.a.outstand.welded.beta-2",
+  "value": 4,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.a.outstand.welded.beta-3",
+  "value": 5,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.b.internal.unwelded.beta-1",
+  "value": 13,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.b.internal.unwelded.beta-2",
+  "value": 16.5,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.b.internal.unwelded.beta-3",
+  "value": 18,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.b.internal.welded.beta-1",
+  "value": 10,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.b.internal.welded.beta-2",
+  "value": 13.5,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.b.internal.welded.beta-3",
+  "value": 15,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.b.outstand.unwelded.beta-1",
+  "value": 3.5,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.b.outstand.unwelded.beta-2",
+  "value": 4.5,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.b.outstand.unwelded.beta-3",
+  "value": 5,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.b.outstand.welded.beta-1",
+  "value": 3,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.b.outstand.welded.beta-2",
+  "value": 3.5,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.class-limit.b.outstand.welded.beta-3",
+  "value": 4,
+  "clause": "Table 6.2",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.deflection-ratio",
+  "value": null,
+  "clause": "7.2.1",
+  "pdfPage": 143,
+  "printedPage": 141,
+  "how": "absent",
+  "note": "Project limit: 7.2.1 leaves it to the project; German annex sets no limit."
+ },
+ {
+  "id": "ndp.en1999.edge-stiffener-min-depth-ratio",
+  "value": null,
+  "clause": "6.1.4.3",
+  "pdfPage": 73,
+  "printedPage": 71,
+  "how": "absent",
+  "note": "No minimum lip depth ratio found; 6.1.4.3 gives only eta formulas in c/t (with floors 0.5 and 0.33 on eta)."
+ },
+ {
+  "id": "ndp.en1999.epsilon-reference",
+  "value": 250000000,
+  "clause": "Table 6.2 (6.1.4.4)",
+  "pdfPage": 76,
+  "printedPage": 74,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.eta-0",
+  "value": 1.0,
+  "clause": "6.2.9.1 (6.42)",
+  "pdfPage": 92,
+  "printedPage": 90,
+  "how": "image",
+  "note": "Defined in 6.2.9.1, not 6.3.3.1. Simple value 1.0, alternative alpha_z^2 alpha_y^2 within 1 to 2."
+ },
+ {
+  "id": "ndp.en1999.fastener-ic.curve-exponent",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "Not in the print (row itself says not an EN 1999 clause)."
+ },
+ {
+  "id": "ndp.en1999.fastener-ic.curve-mu",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "Not in the print (row itself says not an EN 1999 clause)."
+ },
+ {
+  "id": "ndp.en1999.fastener.10-9.f-u",
+  "value": 1000000000,
+  "clause": "Table 3.4",
+  "pdfPage": 55,
+  "printedPage": 53,
+  "how": "image",
+  "note": "d<=39 mm."
+ },
+ {
+  "id": "ndp.en1999.fastener.4-6.f-u",
+  "value": 400000000,
+  "clause": "Table 3.4",
+  "pdfPage": 55,
+  "printedPage": 53,
+  "how": "image",
+  "note": "d<=39 mm."
+ },
+ {
+  "id": "ndp.en1999.fastener.5-6.f-u",
+  "value": 500000000,
+  "clause": "Table 3.4",
+  "pdfPage": 55,
+  "printedPage": 53,
+  "how": "image",
+  "note": "d<=39 mm."
+ },
+ {
+  "id": "ndp.en1999.fastener.8-8.f-u",
+  "value": 800000000,
+  "clause": "Table 3.4",
+  "pdfPage": 55,
+  "printedPage": 53,
+  "how": "image",
+  "note": "d<=39 mm."
+ },
+ {
+  "id": "ndp.en1999.fastener.a2-70.f-u",
+  "value": 700000000,
+  "clause": "Table 3.4",
+  "pdfPage": 55,
+  "printedPage": 53,
+  "how": "image",
+  "note": "Stainless, property class 70, A2/A4. d<=39 mm."
+ },
+ {
+  "id": "ndp.en1999.fastener.a4-70.f-u",
+  "value": 700000000,
+  "clause": "Table 3.4",
+  "pdfPage": 55,
+  "printedPage": 53,
+  "how": "image",
+  "note": "Stainless, property class 70, A2/A4. d<=39 mm."
+ },
+ {
+  "id": "ndp.en1999.fastener.rivet-6082.f-u",
+  "value": 300000000,
+  "clause": "Table 3.4",
+  "pdfPage": 55,
+  "printedPage": 53,
+  "how": "image",
+  "note": "AMBIGUOUS: row names no temper. Solid rivet 6082 T6 d<=20: 300; T4 d<=20: 205. T6 taken."
+ },
+ {
+  "id": "ndp.en1999.filler.4043.f-w",
+  "value": null,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": "AMBIGUOUS: no single value per filler, f_w depends on parent alloy. Table has 4043A, no 4043. By parent alloy: 3103 95, 6060 150, 6005A 160, 6061 170, 6082 190, 7020 210; none for 5052/5083/5454."
+ },
+ {
+  "id": "ndp.en1999.filler.5183.f-w",
+  "value": null,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": "AMBIGUOUS: no single value per filler, f_w depends on parent alloy. No own row; note 2 gives it the 5356 values: by parent 5052 170, 5083 240, 5454 220, 6060 160, 6005A 180, 6061 190, 6082 210, 7020 260."
+ },
+ {
+  "id": "ndp.en1999.filler.5356.f-w",
+  "value": null,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": "AMBIGUOUS: no single value per filler, f_w depends on parent alloy. By parent: 5052 170, 5083 240, 5454 220, 6060 160, 6005A 180, 6061 190, 6082 210, 7020 260; none for 3103."
+ },
+ {
+  "id": "ndp.en1999.fire-alpha-c",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "Belongs to EN 1991-1-2."
+ },
+ {
+  "id": "ndp.en1999.fire-emissivity",
+  "value": 0.3,
+  "clause": "EN 1999-1-2 2.2(2)",
+  "pdfPage": 292,
+  "printedPage": 290,
+  "how": "image",
+  "note": "AMBIGUOUS: no 4.2.5 in this part. 2.2(2) gives 0.3 for clean uncovered and 0.7 for painted/covered (sooted) surfaces; clean value taken."
+ },
+ {
+  "id": "ndp.en1999.fire-protected-denominator",
+  "value": 3,
+  "clause": "EN 1999-1-2 4.2.3.2 (4.13)",
+  "pdfPage": 309,
+  "printedPage": 307,
+  "how": "image",
+  "note": "In 4.2.3.2, not 4.3.4: the term 1 + phi/3."
+ },
+ {
+  "id": "ndp.en1999.fire-protected-exponent",
+  "value": 10,
+  "clause": "EN 1999-1-2 4.2.3.2 (4.13)",
+  "pdfPage": 309,
+  "printedPage": 307,
+  "how": "image",
+  "note": "In 4.2.3.2, not 4.3.4: the term exp(phi/10)."
+ },
+ {
+  "id": "ndp.en1999.fire.k-0.2proof.100",
+  "value": 0.9,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "AMBIGUOUS: row names no alloy and \"Table 3.1\" does not exist here. Lower-limit value of Table 1b; Table 1a (same page) is alloy specific."
+ },
+ {
+  "id": "ndp.en1999.fire.k-0.2proof.150",
+  "value": 0.75,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "AMBIGUOUS: row names no alloy and \"Table 3.1\" does not exist here. Lower-limit value of Table 1b; Table 1a (same page) is alloy specific."
+ },
+ {
+  "id": "ndp.en1999.fire.k-0.2proof.20",
+  "value": 1.0,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "AMBIGUOUS: row names no alloy and \"Table 3.1\" does not exist here. Lower-limit value of Table 1b; Table 1a (same page) is alloy specific."
+ },
+ {
+  "id": "ndp.en1999.fire.k-0.2proof.200",
+  "value": 0.5,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "AMBIGUOUS: row names no alloy and \"Table 3.1\" does not exist here. Lower-limit value of Table 1b; Table 1a (same page) is alloy specific."
+ },
+ {
+  "id": "ndp.en1999.fire.k-0.2proof.250",
+  "value": 0.23,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "AMBIGUOUS: row names no alloy and \"Table 3.1\" does not exist here. Lower-limit value of Table 1b; Table 1a (same page) is alloy specific."
+ },
+ {
+  "id": "ndp.en1999.fire.k-0.2proof.300",
+  "value": 0.11,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "AMBIGUOUS: row names no alloy and \"Table 3.1\" does not exist here. Lower-limit value of Table 1b; Table 1a (same page) is alloy specific."
+ },
+ {
+  "id": "ndp.en1999.fire.k-0.2proof.350",
+  "value": 0.06,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "AMBIGUOUS: row names no alloy and \"Table 3.1\" does not exist here. Lower-limit value of Table 1b; Table 1a (same page) is alloy specific."
+ },
+ {
+  "id": "ndp.en1999.fire.k-0.2proof.400",
+  "value": null,
+  "clause": "EN 1999-1-2 Table 1a/1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "absent",
+  "note": "Tables 1a/1b have no column for this temperature (20,100,150,200,250,300,350,550). Row names no alloy."
+ },
+ {
+  "id": "ndp.en1999.fire.k-0.2proof.50",
+  "value": null,
+  "clause": "EN 1999-1-2 Table 1a/1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "absent",
+  "note": "Tables 1a/1b have no column for this temperature (20,100,150,200,250,300,350,550). Row names no alloy."
+ },
+ {
+  "id": "ndp.en1999.fire.k-0.2proof.550",
+  "value": 0.0,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "AMBIGUOUS: row names no alloy and \"Table 3.1\" does not exist here. Lower-limit value of Table 1b; Table 1a (same page) is alloy specific."
+ },
+ {
+  "id": "ndp.en1999.fire.k-e.100",
+  "value": 0.97,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Derived: the print tabulates E in N/mm2, not a factor; this is E_theta divided by E_20 = 70000. \"Table 3.2\" in the row is Table 2 here."
+ },
+ {
+  "id": "ndp.en1999.fire.k-e.150",
+  "value": 0.93,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Derived: the print tabulates E in N/mm2, not a factor; this is E_theta divided by E_20 = 70000. \"Table 3.2\" in the row is Table 2 here."
+ },
+ {
+  "id": "ndp.en1999.fire.k-e.20",
+  "value": 1.0,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Derived: the print tabulates E in N/mm2, not a factor; this is E_theta divided by E_20 = 70000. \"Table 3.2\" in the row is Table 2 here."
+ },
+ {
+  "id": "ndp.en1999.fire.k-e.200",
+  "value": 0.86,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Derived: the print tabulates E in N/mm2, not a factor; this is E_theta divided by E_20 = 70000. \"Table 3.2\" in the row is Table 2 here."
+ },
+ {
+  "id": "ndp.en1999.fire.k-e.250",
+  "value": 0.78,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Derived: the print tabulates E in N/mm2, not a factor; this is E_theta divided by E_20 = 70000. \"Table 3.2\" in the row is Table 2 here."
+ },
+ {
+  "id": "ndp.en1999.fire.k-e.300",
+  "value": 0.68,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Derived: the print tabulates E in N/mm2, not a factor; this is E_theta divided by E_20 = 70000. \"Table 3.2\" in the row is Table 2 here."
+ },
+ {
+  "id": "ndp.en1999.fire.k-e.350",
+  "value": 0.54,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Derived: the print tabulates E in N/mm2, not a factor; this is E_theta divided by E_20 = 70000. \"Table 3.2\" in the row is Table 2 here."
+ },
+ {
+  "id": "ndp.en1999.fire.k-e.400",
+  "value": 0.4,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Derived: the print tabulates E in N/mm2, not a factor; this is E_theta divided by E_20 = 70000. \"Table 3.2\" in the row is Table 2 here."
+ },
+ {
+  "id": "ndp.en1999.fire.k-e.50",
+  "value": 0.99,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Derived: the print tabulates E in N/mm2, not a factor; this is E_theta divided by E_20 = 70000. \"Table 3.2\" in the row is Table 2 here."
+ },
+ {
+  "id": "ndp.en1999.fire.k-e.550",
+  "value": 0.0,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Derived: the print tabulates E in N/mm2, not a factor; this is E_theta divided by E_20 = 70000. \"Table 3.2\" in the row is Table 2 here."
+ },
+ {
+  "id": "ndp.en1999.gamma-0",
+  "value": 1.0,
+  "clause": "6.2.9.1 (6.42)",
+  "pdfPage": 92,
+  "printedPage": 90,
+  "how": "image",
+  "note": "Defined in 6.2.9.1, not 6.3.3.1. Simple value 1.0, alternative alpha_z^2 within 1 to 1.56."
+ },
+ {
+  "id": "ndp.en1999.gamma-g",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "EN 1990; German 1-2 annex refers to DIN EN 1990/NA."
+ },
+ {
+  "id": "ndp.en1999.gamma-m-fi",
+  "value": 1.0,
+  "clause": "EN 1999-1-2 2.3 and NA",
+  "pdfPage": 292,
+  "printedPage": 290,
+  "how": "image",
+  "note": "Recommended 1.0; German annex (PDF 340) fixes 1.0."
+ },
+ {
+  "id": "ndp.en1999.gamma-m1",
+  "value": 1.1,
+  "clause": "6.1.3",
+  "pdfPage": 70,
+  "printedPage": 68,
+  "how": "image",
+  "note": "German annex adopts the recommendation (PDF 270)."
+ },
+ {
+  "id": "ndp.en1999.gamma-m2",
+  "value": 1.25,
+  "clause": "6.1.3",
+  "pdfPage": 70,
+  "printedPage": 68,
+  "how": "image",
+  "note": "German annex adopts the recommendation (PDF 270)."
+ },
+ {
+  "id": "ndp.en1999.gamma-mw",
+  "value": 1.25,
+  "clause": "Table 8.1 (8.1.1)",
+  "pdfPage": 144,
+  "printedPage": 142,
+  "how": "image",
+  "note": "German annex: Table 8.1 applies."
+ },
+ {
+  "id": "ndp.en1999.gamma-q",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "EN 1990; German 1-2 annex refers to DIN EN 1990/NA."
+ },
+ {
+  "id": "ndp.en1999.haz-mig-width.above-25",
+  "value": 0.04,
+  "clause": "6.1.6.3(3)",
+  "pdfPage": 80,
+  "printedPage": 78,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.haz-mig-width.up-to-12",
+  "value": 0.03,
+  "clause": "6.1.6.3(3)",
+  "pdfPage": 80,
+  "printedPage": 78,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.haz-mig-width.up-to-25",
+  "value": 0.035,
+  "clause": "6.1.6.3(3)",
+  "pdfPage": 80,
+  "printedPage": 78,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.haz-mig-width.up-to-6",
+  "value": 0.02,
+  "clause": "6.1.6.3(3)",
+  "pdfPage": 80,
+  "printedPage": 78,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.haz-t-junction-factor",
+  "value": null,
+  "clause": "6.1.6.3",
+  "pdfPage": 81,
+  "printedPage": 79,
+  "how": "absent",
+  "note": "Project factor. The print only has the 3/n multiplier on b_haz for other numbers of heat paths (6.1.6.3(8)c)."
+ },
+ {
+  "id": "ndp.en1999.haz-tig-factor",
+  "value": 0.8,
+  "clause": "Table 3.2a/3.2b footnotes (HAZ)",
+  "pdfPage": 49,
+  "printedPage": 47,
+  "how": "image",
+  "note": "AMBIGUOUS: 6.1.6.3(6) gives no factor, only TIG b_haz = 30 mm for t<=6 mm (vs 20 mm MIG). The 0.8 is the TIG multiplier on HAZ strengths and rho for 6xxx/7xxx up to 6 mm."
+ },
+ {
+  "id": "ndp.en1999.hole-clearance.above-m24",
+  "value": null,
+  "clause": "8.5",
+  "pdfPage": 157,
+  "printedPage": 155,
+  "how": "absent",
+  "note": "No clearance value in 8.5; standard clearance is referred to EN 1090-3."
+ },
+ {
+  "id": "ndp.en1999.hole-clearance.up-to-m24",
+  "value": null,
+  "clause": "8.5",
+  "pdfPage": 157,
+  "printedPage": 155,
+  "how": "absent",
+  "note": "No clearance value in 8.5; standard clearance is referred to EN 1090-3."
+ },
+ {
+  "id": "ndp.en1999.kappa-end-lambda",
+  "value": null,
+  "clause": "6.3.1.1",
+  "pdfPage": 94,
+  "printedPage": 92,
+  "how": "absent",
+  "note": "No such value found in 6.3.1.1."
+ },
+ {
+  "id": "ndp.en1999.local-buckling.a.internal.unwelded.c1",
+  "value": 32,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.local-buckling.a.internal.unwelded.c2",
+  "value": 220,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.local-buckling.a.internal.welded.c1",
+  "value": 29,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.local-buckling.a.internal.welded.c2",
+  "value": 198,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.local-buckling.a.outstand.unwelded.c1",
+  "value": 10,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": "For unsymmetrical outstands rho_c is also capped, see 6.1.5(3)."
+ },
+ {
+  "id": "ndp.en1999.local-buckling.a.outstand.unwelded.c2",
+  "value": 24,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": "For unsymmetrical outstands rho_c is also capped, see 6.1.5(3)."
+ },
+ {
+  "id": "ndp.en1999.local-buckling.a.outstand.welded.c1",
+  "value": 9,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": "For unsymmetrical outstands rho_c is also capped, see 6.1.5(3)."
+ },
+ {
+  "id": "ndp.en1999.local-buckling.a.outstand.welded.c2",
+  "value": 20,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": "For unsymmetrical outstands rho_c is also capped, see 6.1.5(3)."
+ },
+ {
+  "id": "ndp.en1999.local-buckling.b.internal.unwelded.c1",
+  "value": 29,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.local-buckling.b.internal.unwelded.c2",
+  "value": 198,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.local-buckling.b.internal.welded.c1",
+  "value": 25,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.local-buckling.b.internal.welded.c2",
+  "value": 150,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.local-buckling.b.outstand.unwelded.c1",
+  "value": 9,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": "For unsymmetrical outstands rho_c is also capped, see 6.1.5(3)."
+ },
+ {
+  "id": "ndp.en1999.local-buckling.b.outstand.unwelded.c2",
+  "value": 20,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": "For unsymmetrical outstands rho_c is also capped, see 6.1.5(3)."
+ },
+ {
+  "id": "ndp.en1999.local-buckling.b.outstand.welded.c1",
+  "value": 8,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": "For unsymmetrical outstands rho_c is also capped, see 6.1.5(3)."
+ },
+ {
+  "id": "ndp.en1999.local-buckling.b.outstand.welded.c2",
+  "value": 16,
+  "clause": "Table 6.3",
+  "pdfPage": 77,
+  "printedPage": 75,
+  "how": "image",
+  "note": "For unsymmetrical outstands rho_c is also capped, see 6.1.5(3)."
+ },
+ {
+  "id": "ndp.en1999.long-joint.divisor",
+  "value": 200,
+  "clause": "8.5.11 (8.25)",
+  "pdfPage": 161,
+  "printedPage": 159,
+  "how": "image",
+  "note": "Divisor is 200 d."
+ },
+ {
+  "id": "ndp.en1999.long-joint.minimum",
+  "value": 0.75,
+  "clause": "8.5.11 (8.25)",
+  "pdfPage": 161,
+  "printedPage": 159,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.long-joint.start",
+  "value": 15,
+  "clause": "8.5.11 (8.25)",
+  "pdfPage": 161,
+  "printedPage": 159,
+  "how": "image",
+  "note": "Section is 8.5.11, not 8.5.7."
+ },
+ {
+  "id": "ndp.en1999.ltb-curve.class-1-2.alpha",
+  "value": 0.1,
+  "clause": "6.3.2.2(2)",
+  "pdfPage": 100,
+  "printedPage": 98,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.ltb-curve.class-1-2.lambda-0",
+  "value": 0.6,
+  "clause": "6.3.2.2(2)",
+  "pdfPage": 100,
+  "printedPage": 98,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.ltb-curve.class-3-4.alpha",
+  "value": 0.2,
+  "clause": "6.3.2.2(2)",
+  "pdfPage": 100,
+  "printedPage": 98,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.ltb-curve.class-3-4.lambda-0",
+  "value": 0.4,
+  "clause": "6.3.2.2(2)",
+  "pdfPage": 100,
+  "printedPage": 98,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.net-section.factor",
+  "value": 0.9,
+  "clause": "6.2.3 (6.19a)",
+  "pdfPage": 84,
+  "printedPage": 82,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.omega-x-exponent",
+  "value": null,
+  "clause": "6.3.3.3",
+  "pdfPage": 105,
+  "printedPage": 103,
+  "how": "absent",
+  "note": "The omega_x expressions of 6.3.3.3 (and 6.3.3.5 context) have no exponent parameter."
+ },
+ {
+  "id": "ndp.en1999.patch-load-k-f",
+  "value": 6,
+  "clause": "6.7.5, Figure 6.30",
+  "pdfPage": 135,
+  "printedPage": 133,
+  "how": "image",
+  "note": "AMBIGUOUS: k_F depends on load type: (a) 6+2(bw/a)^2, (b) 3.5+2(bw/a)^2, (c) 2+6(ss+c)/bw <= 6. Constant of type (a) taken."
+ },
+ {
+  "id": "ndp.en1999.pin.bearing-factor",
+  "value": 1.5,
+  "clause": "Table 8.7 (8.5.14)",
+  "pdfPage": 164,
+  "printedPage": 162,
+  "how": "image",
+  "note": "Section 8.5.14, not 8.5.10. Replaceable pin, serviceability: 0.6."
+ },
+ {
+  "id": "ndp.en1999.pin.bending-factor",
+  "value": 1.5,
+  "clause": "Table 8.7 (8.5.14)",
+  "pdfPage": 164,
+  "printedPage": 162,
+  "how": "image",
+  "note": "Replaceable pin, serviceability: 0.8."
+ },
+ {
+  "id": "ndp.en1999.pin.shear-factor",
+  "value": 0.6,
+  "clause": "Table 8.7 (8.5.14)",
+  "pdfPage": 164,
+  "printedPage": 162,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.pin.yield-ratio",
+  "value": null,
+  "clause": "Table 8.7 (8.5.14)",
+  "pdfPage": 164,
+  "printedPage": 162,
+  "how": "absent",
+  "note": "No f_yp/f_up ratio found for pins."
+ },
+ {
+  "id": "ndp.en1999.psi-section-i",
+  "value": null,
+  "clause": "6.2.9.1",
+  "pdfPage": 92,
+  "printedPage": 90,
+  "how": "absent",
+  "note": "6.2.9.1 (I and open sections) has no psi exponent; psi exists only in 6.2.9.2 for hollow and solid sections."
+ },
+ {
+  "id": "ndp.en1999.psi-section-tube",
+  "value": 1.3,
+  "clause": "6.2.9.2(1)",
+  "pdfPage": 93,
+  "printedPage": 91,
+  "how": "image",
+  "note": "6.2.9.2, hollow sections; alternative alpha_y alpha_z within 1 to 1.3."
+ },
+ {
+  "id": "ndp.en1999.shear-buckling-k-tau",
+  "value": 5.34,
+  "clause": "6.7.4.2(7)",
+  "pdfPage": 132,
+  "printedPage": 130,
+  "how": "image",
+  "note": "Constant for a/bw>=1; for a/bw<1 the constant is 4.00."
+ },
+ {
+  "id": "ndp.en1999.shear-buckling.k-tau-panel",
+  "value": 4.0,
+  "clause": "6.7.4.2(7) (6.127)",
+  "pdfPage": 132,
+  "printedPage": 130,
+  "how": "image",
+  "note": "Factor on (bw/a)^2 for a/bw>=1; 5.34 for a/bw<1."
+ },
+ {
+  "id": "ndp.en1999.shear-buckling.slenderness-factor",
+  "value": 0.35,
+  "clause": "6.7.4.1 (6.123)",
+  "pdfPage": 131,
+  "printedPage": 129,
+  "how": "image",
+  "note": "Web with stiffeners at supports only. With intermediate stiffeners 0.81/sqrt(k_tau) (6.126, PDF 132)."
+ },
+ {
+  "id": "ndp.en1999.shear-buckling.slenderness-limit",
+  "value": 0.83,
+  "clause": "Table 6.13",
+  "pdfPage": 129,
+  "printedPage": 127,
+  "how": "image",
+  "note": "Upper end of the first range is 0.83/eta (rho_v = eta, which may exceed 1); 0.83 is also the numerator of rho_v."
+ },
+ {
+  "id": "ndp.en1999.stiffener.edge-slenderness-limit",
+  "value": null,
+  "clause": "6.7.7",
+  "pdfPage": 138,
+  "printedPage": 136,
+  "how": "absent",
+  "note": "No such limit found; 6.7.7 in this print is flange induced web buckling."
+ },
+ {
+  "id": "ndp.en1999.stress-area.m10",
+  "value": null,
+  "clause": "8.5.5",
+  "pdfPage": 154,
+  "printedPage": 152,
+  "how": "absent",
+  "note": "No stress area table in the print."
+ },
+ {
+  "id": "ndp.en1999.stress-area.m12",
+  "value": null,
+  "clause": "8.5.5",
+  "pdfPage": 154,
+  "printedPage": 152,
+  "how": "absent",
+  "note": "No stress area table in the print."
+ },
+ {
+  "id": "ndp.en1999.stress-area.m14",
+  "value": null,
+  "clause": "8.5.5",
+  "pdfPage": 154,
+  "printedPage": 152,
+  "how": "absent",
+  "note": "No stress area table in the print."
+ },
+ {
+  "id": "ndp.en1999.stress-area.m16",
+  "value": null,
+  "clause": "8.5.5",
+  "pdfPage": 154,
+  "printedPage": 152,
+  "how": "absent",
+  "note": "No stress area table in the print."
+ },
+ {
+  "id": "ndp.en1999.stress-area.m20",
+  "value": null,
+  "clause": "8.5.5",
+  "pdfPage": 154,
+  "printedPage": 152,
+  "how": "absent",
+  "note": "No stress area table in the print."
+ },
+ {
+  "id": "ndp.en1999.stress-area.m24",
+  "value": null,
+  "clause": "8.5.5",
+  "pdfPage": 154,
+  "printedPage": 152,
+  "how": "absent",
+  "note": "No stress area table in the print."
+ },
+ {
+  "id": "ndp.en1999.stress-area.m27",
+  "value": null,
+  "clause": "8.5.5",
+  "pdfPage": 154,
+  "printedPage": 152,
+  "how": "absent",
+  "note": "No stress area table in the print."
+ },
+ {
+  "id": "ndp.en1999.stress-area.m30",
+  "value": null,
+  "clause": "8.5.5",
+  "pdfPage": 154,
+  "printedPage": 152,
+  "how": "absent",
+  "note": "No stress area table in the print."
+ },
+ {
+  "id": "ndp.en1999.stress-area.m8",
+  "value": null,
+  "clause": "8.5.5",
+  "pdfPage": 154,
+  "printedPage": 152,
+  "how": "absent",
+  "note": "No stress area table in the print."
+ },
+ {
+  "id": "ndp.en1999.stress-area.shank-ratio",
+  "value": null,
+  "clause": "8.5.5",
+  "pdfPage": 154,
+  "printedPage": 152,
+  "how": "absent",
+  "note": "No such ratio in the print."
+ },
+ {
+  "id": "ndp.en1999.stress-gradient.base",
+  "value": 0.7,
+  "clause": "6.1.4.3 (6.4)",
+  "pdfPage": 72,
+  "printedPage": 70,
+  "how": "image",
+  "note": "Range 1>=psi>=-1."
+ },
+ {
+  "id": "ndp.en1999.stress-gradient.reversed",
+  "value": 0.8,
+  "clause": "6.1.4.3 (6.5)",
+  "pdfPage": 72,
+  "printedPage": 70,
+  "how": "image",
+  "note": "Print applies it for psi < -1 (psi = -1 falls under 6.4)."
+ },
+ {
+  "id": "ndp.en1999.stress-gradient.slope",
+  "value": 0.3,
+  "clause": "6.1.4.3 (6.4)",
+  "pdfPage": 72,
+  "printedPage": 70,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.stress-ratio",
+  "value": null,
+  "clause": "7.2",
+  "pdfPage": 143,
+  "printedPage": 141,
+  "how": "absent",
+  "note": "Project limit; no such value in 7.2."
+ },
+ {
+  "id": "ndp.en1999.table-8-2.e-max-offset",
+  "value": 0.04,
+  "clause": "Table 8.2",
+  "pdfPage": 147,
+  "printedPage": 145,
+  "how": "image",
+  "note": "Exposed to weather/corrosion. Unexposed: larger of 12t and 150 mm."
+ },
+ {
+  "id": "ndp.en1999.table-8-2.e-max-per-t",
+  "value": 4,
+  "clause": "Table 8.2",
+  "pdfPage": 147,
+  "printedPage": 145,
+  "how": "image",
+  "note": "Exposed case."
+ },
+ {
+  "id": "ndp.en1999.table-8-2.e-min-over-d0",
+  "value": 1.2,
+  "clause": "Table 8.2",
+  "pdfPage": 147,
+  "printedPage": 145,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.table-8-2.p1-max",
+  "value": 0.2,
+  "clause": "Table 8.2",
+  "pdfPage": 147,
+  "printedPage": 145,
+  "how": "image",
+  "note": "Compression members and outer row in tension; inner row in tension 400 mm (unexposed tension: 1.5 times)."
+ },
+ {
+  "id": "ndp.en1999.table-8-2.p1-max-per-t",
+  "value": 14,
+  "clause": "Table 8.2",
+  "pdfPage": 147,
+  "printedPage": 145,
+  "how": "image",
+  "note": "Inner row in tension 28t."
+ },
+ {
+  "id": "ndp.en1999.table-8-2.p1-over-d0",
+  "value": 2.2,
+  "clause": "Table 8.2",
+  "pdfPage": 147,
+  "printedPage": 145,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.table-8-2.p2-over-d0",
+  "value": 2.4,
+  "clause": "Table 8.2",
+  "pdfPage": 147,
+  "printedPage": 145,
+  "how": "image",
+  "note": "Staggered rows may use 1.2 if p1 >= 2.4 d0."
+ },
+ {
+  "id": "ndp.en1999.torsional-curve.lambda-0",
+  "value": 0.4,
+  "clause": "Table 6.7",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": "AMBIGUOUS: general section 0.4; section of only radiating outstands 0.6."
+ },
+ {
+  "id": "ndp.en1999.transverse-load.chi-const",
+  "value": 0.5,
+  "clause": "6.7.5.4 (6.136)",
+  "pdfPage": 136,
+  "printedPage": 134,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.transverse-load.fcr-factor",
+  "value": 0.9,
+  "clause": "6.7.5.4 (6.138)",
+  "pdfPage": 136,
+  "printedPage": 134,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.transverse-load.kf-base",
+  "value": 6,
+  "clause": "6.7.5, Figure 6.30",
+  "pdfPage": 135,
+  "printedPage": 133,
+  "how": "image",
+  "note": "Type (a); type (b) 3.5, type (c) 2."
+ },
+ {
+  "id": "ndp.en1999.transverse-load.kf-slope",
+  "value": 2,
+  "clause": "6.7.5, Figure 6.30",
+  "pdfPage": 135,
+  "printedPage": 133,
+  "how": "image",
+  "note": "Factor on (bw/a)^2 for types (a) and (b); type (c) uses 6 on (ss+c)/bw."
+ },
+ {
+  "id": "ndp.en1999.transverse-load.m2-factor",
+  "value": 0.02,
+  "clause": "6.7.5.5 (6.142)",
+  "pdfPage": 136,
+  "printedPage": 134,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.transverse-load.m2-slenderness",
+  "value": 0.5,
+  "clause": "6.7.5.5 (6.142)",
+  "pdfPage": 136,
+  "printedPage": 134,
+  "how": "image",
+  "note": "AMBIGUOUS wording: the line reads as m2 = 0.02(hw/tf)^2 when lambda_F > 0.5, followed by \"then m2 = 0\" with the other case not stated cleanly."
+ },
+ {
+  "id": "ndp.en1999.web-stiffener.aspect-limit",
+  "value": 1.4142135623730951,
+  "clause": "6.7.8.3 (6.153/6.154)",
+  "pdfPage": 140,
+  "printedPage": 138,
+  "how": "image",
+  "note": "In 6.7.8.3, not 6.7.6."
+ },
+ {
+  "id": "ndp.en1999.web-stiffener.buckling-length-factor",
+  "value": null,
+  "clause": "6.7.8",
+  "pdfPage": 140,
+  "printedPage": 138,
+  "how": "absent",
+  "note": "No 0.75 buckling length for a stiffener strut found in 6.7.6 or 6.7.8."
+ },
+ {
+  "id": "ndp.en1999.web-stiffener.inertia-factor-long",
+  "value": 0.75,
+  "clause": "6.7.8.3 (6.153/6.154)",
+  "pdfPage": 140,
+  "printedPage": 138,
+  "how": "image",
+  "note": "I_st >= 0.75 h_w t_w^3."
+ },
+ {
+  "id": "ndp.en1999.web-stiffener.inertia-factor-short",
+  "value": 1.5,
+  "clause": "6.7.8.3 (6.153/6.154)",
+  "pdfPage": 140,
+  "printedPage": 138,
+  "how": "image",
+  "note": "I_st >= 1.5 h_w^3 t_w^3 / a^2."
+ },
+ {
+  "id": "ndp.en1999.web-stiffener.strip-factor",
+  "value": 15,
+  "clause": "6.7.3(7), Figure 6.26",
+  "pdfPage": 128,
+  "printedPage": 126,
+  "how": "image",
+  "note": "Print gives 15 t_w each side for the LONGITUDINAL stiffener strut (6.7.3), not for a transverse stiffener."
+ },
+ {
+  "id": "ndp.en1999.weld.min-length",
+  "value": null,
+  "clause": "8.6.3.3",
+  "pdfPage": 168,
+  "printedPage": 166,
+  "how": "absent",
+  "note": "No absolute minimum length; only the 8a condition."
+ },
+ {
+  "id": "ndp.en1999.weld.min-length-per-throat",
+  "value": 8,
+  "clause": "8.6.3.3(3),(4)",
+  "pdfPage": 168,
+  "printedPage": 166,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "ndp.en1999.xi",
+  "value": null,
+  "clause": null,
+  "pdfPage": null,
+  "printedPage": null,
+  "how": "absent",
+  "note": "EN 1990; German 1-2 annex refers to DIN EN 1990/NA."
+ },
+ {
+  "id": "ndp.en1999.xi-0",
+  "value": 1.0,
+  "clause": "6.2.9.1 (6.42)",
+  "pdfPage": 92,
+  "printedPage": 90,
+  "how": "image",
+  "note": "Defined in 6.2.9.1, not 6.3.3.1. Simple value 1.0, alternative alpha_y^2 within 1 to 1.56."
+ },
+ {
+  "id": "new.kappa-a.constant",
+  "value": 0.05,
+  "clause": "Table 6.5",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.kappa-a.a1-factor",
+  "value": 0.1,
+  "clause": "Table 6.5",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.kappa-a.exponent-factor",
+  "value": 1.3,
+  "clause": "Table 6.5",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.kappa-b.limit",
+  "value": 0.2,
+  "clause": "Table 6.5",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.kappa-b.first",
+  "value": 0.04,
+  "clause": "Table 6.5",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.kappa-b.base",
+  "value": 4,
+  "clause": "Table 6.5",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.kappa-b.shift",
+  "value": 0.5,
+  "clause": "Table 6.5",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.kappa-b.second",
+  "value": 0.22,
+  "clause": "Table 6.5",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.kappa-b.exponent-factor",
+  "value": 1.4,
+  "clause": "Table 6.5",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.torsional.general.alpha",
+  "value": 0.35,
+  "clause": "Table 6.7",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.torsional.general.lambda-0",
+  "value": 0.4,
+  "clause": "Table 6.7",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.torsional.radiating.alpha",
+  "value": 0.2,
+  "clause": "Table 6.7",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.torsional.radiating.lambda-0",
+  "value": 0.6,
+  "clause": "Table 6.7",
+  "pdfPage": 96,
+  "printedPage": 94,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.member.eta-c-min",
+  "value": 0.8,
+  "clause": "6.3.3.1(1)",
+  "pdfPage": 102,
+  "printedPage": 100,
+  "how": "image",
+  "note": "0.8 is both the simple value and the floor for eta_c, xi_yc, xi_zc."
+ },
+ {
+  "id": "new.member.gamma-c",
+  "value": "gamma_c = gamma_0 (gamma_0 as in 6.2.9.1)",
+  "clause": "6.3.3.2(1)",
+  "pdfPage": 104,
+  "printedPage": 102,
+  "how": "image",
+  "note": "No separate simple value or floor of 0.8 given for gamma_c."
+ },
+ {
+  "id": "new.member.hollow-psi-c-factor",
+  "value": {
+   "factor": 1.3,
+   "lowest": 0.8
+  },
+  "clause": "6.3.3.1(3)",
+  "pdfPage": 103,
+  "printedPage": 101,
+  "how": "image",
+  "note": "psi_c = 0.8, or 1.3 chi_y / 1.3 chi_z by buckling direction, not below 0.8."
+ },
+ {
+  "id": "new.section.hollow-psi",
+  "value": {
+   "hollow": 1.3,
+   "solid": 2
+  },
+  "clause": "6.2.9.2(1)",
+  "pdfPage": 93,
+  "printedPage": 91,
+  "how": "image",
+  "note": "Alternative alpha_y alpha_z, at least 1 and at most 1.3 / 2."
+ },
+ {
+  "id": "new.section.open-exponents",
+  "value": {
+   "eta0": [
+    1,
+    2
+   ],
+   "gamma0": [
+    1,
+    1.56
+   ],
+   "xi0": [
+    1,
+    1.56
+   ]
+  },
+  "clause": "6.2.9.1 (6.42)",
+  "pdfPage": 92,
+  "printedPage": 90,
+  "how": "image",
+  "note": "Simple value 1.0 for all three."
+ },
+ {
+  "id": "new.fire.creep-factor",
+  "value": 1.2,
+  "clause": "EN 1999-1-2 4.2.2.4(1)",
+  "pdfPage": 305,
+  "printedPage": 303,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fire.temperature-limit",
+  "value": 170,
+  "clause": "EN 1999-1-2 4.2.1(5)",
+  "pdfPage": 303,
+  "printedPage": 301,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fire.emissivity-covered",
+  "value": 0.7,
+  "clause": "EN 1999-1-2 2.2(2)",
+  "pdfPage": 292,
+  "printedPage": 290,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.weld.shear-weight",
+  "value": 3,
+  "clause": "8.6.3.3 (8.33)",
+  "pdfPage": 170,
+  "printedPage": 168,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.5356.3103",
+  "value": null,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": "Table shows a dash for this pair."
+ },
+ {
+  "id": "new.fw.4043A.3103",
+  "value": 95,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.5356.5052",
+  "value": 170,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.4043A.5052",
+  "value": null,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": "Table shows a dash for this pair."
+ },
+ {
+  "id": "new.fw.5356.5083",
+  "value": 240,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.4043A.5083",
+  "value": null,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": "Table shows a dash for this pair."
+ },
+ {
+  "id": "new.fw.5356.5454",
+  "value": 220,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.4043A.5454",
+  "value": null,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": "Table shows a dash for this pair."
+ },
+ {
+  "id": "new.fw.5356.6060",
+  "value": 160,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.4043A.6060",
+  "value": 150,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.5356.6005A",
+  "value": 180,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.4043A.6005A",
+  "value": 160,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.5356.6061",
+  "value": 190,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.4043A.6061",
+  "value": 170,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.5356.6082",
+  "value": 210,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.4043A.6082",
+  "value": 190,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.5356.7020",
+  "value": 260,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.4043A.7020",
+  "value": 210,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.fw.5356.6063",
+  "value": 160,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": "Via note 1: 6063 may use the 6060 value."
+ },
+ {
+  "id": "new.fw.4043A.6063",
+  "value": 150,
+  "clause": "Table 8.8",
+  "pdfPage": 166,
+  "printedPage": 164,
+  "how": "image",
+  "note": "Via note 1: 6063 may use the 6060 value."
+ },
+ {
+  "id": "new.3-2b.6060-T6.extruded",
+  "value": [
+   {
+    "productForm": "ET,EP,ER/B",
+    "temper": "T6",
+    "tMinExclusive": 0,
+    "tMax": 0.015,
+    "fo": 140000000,
+    "fu": 170000000,
+    "foHaz": 60000000,
+    "fuHaz": 100000000,
+    "rhoOHaz": 0.43,
+    "rhoUHaz": 0.59,
+    "bucklingClass": "A"
+   },
+   {
+    "productForm": "DT",
+    "temper": "T6",
+    "tMinExclusive": 0,
+    "tMax": 0.02,
+    "fo": 160000000,
+    "fu": 215000000,
+    "foHaz": 60000000,
+    "fuHaz": 100000000,
+    "rhoOHaz": 0.38,
+    "rhoUHaz": 0.47,
+    "bucklingClass": "A"
+   }
+  ],
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "List units: thickness m, strengths Pa. DT is drawn tube, listed for completeness. 15 mm band is bold (product standard may allow more)."
+ },
+ {
+  "id": "new.3-2b.6060-T66.extruded",
+  "value": [
+   {
+    "productForm": "EP,ET,ER/B",
+    "temper": "T66",
+    "tMinExclusive": 0,
+    "tMax": 0.003,
+    "fo": 160000000,
+    "fu": 215000000,
+    "foHaz": 65000000,
+    "fuHaz": 110000000,
+    "rhoOHaz": 0.41,
+    "rhoUHaz": 0.51,
+    "bucklingClass": "A"
+   },
+   {
+    "productForm": "EP",
+    "temper": "T66",
+    "tMinExclusive": 0.003,
+    "tMax": 0.025,
+    "fo": 150000000,
+    "fu": 195000000,
+    "foHaz": 65000000,
+    "fuHaz": 110000000,
+    "rhoOHaz": 0.43,
+    "rhoUHaz": 0.56,
+    "bucklingClass": "A"
+   }
+  ],
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "List units: thickness m, strengths Pa. "
+ },
+ {
+  "id": "new.3-2b.6061-T6.extruded",
+  "value": [
+   {
+    "productForm": "EP,ET,ER/B",
+    "temper": "T6",
+    "tMinExclusive": 0,
+    "tMax": 0.025,
+    "fo": 240000000,
+    "fu": 260000000,
+    "foHaz": 115000000,
+    "fuHaz": 175000000,
+    "rhoOHaz": 0.48,
+    "rhoUHaz": 0.67,
+    "bucklingClass": "A",
+    "tMaxExclusive": true
+   },
+   {
+    "productForm": "DT",
+    "temper": "T6",
+    "tMinExclusive": 0,
+    "tMax": 0.02,
+    "fo": 240000000,
+    "fu": 290000000,
+    "foHaz": 115000000,
+    "fuHaz": 175000000,
+    "rhoOHaz": 0.48,
+    "rhoUHaz": 0.6,
+    "bucklingClass": "A"
+   }
+  ],
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "List units: thickness m, strengths Pa. First band is t<25 mm (strict). DT is drawn tube."
+ },
+ {
+  "id": "new.3-2b.6063-T6.extruded",
+  "value": [
+   {
+    "productForm": "EP,ET,ER/B",
+    "temper": "T6",
+    "tMinExclusive": 0,
+    "tMax": 0.025,
+    "fo": 160000000,
+    "fu": 195000000,
+    "foHaz": 65000000,
+    "fuHaz": 110000000,
+    "rhoOHaz": 0.41,
+    "rhoUHaz": 0.56,
+    "bucklingClass": "A"
+   },
+   {
+    "productForm": "DT",
+    "temper": "T6",
+    "tMinExclusive": 0,
+    "tMax": 0.02,
+    "fo": 190000000,
+    "fu": 220000000,
+    "foHaz": 65000000,
+    "fuHaz": 110000000,
+    "rhoOHaz": 0.34,
+    "rhoUHaz": 0.5,
+    "bucklingClass": "A"
+   }
+  ],
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "List units: thickness m, strengths Pa. DT is drawn tube."
+ },
+ {
+  "id": "new.3-2b.6082-T6.extruded open/any profile",
+  "value": [
+   {
+    "productForm": "EP,ET",
+    "temper": "T6",
+    "tMinExclusive": 0,
+    "tMax": 0.005,
+    "fo": 250000000,
+    "fu": 290000000,
+    "foHaz": 125000000,
+    "fuHaz": 185000000,
+    "rhoOHaz": 0.5,
+    "rhoUHaz": 0.64,
+    "bucklingClass": "A"
+   },
+   {
+    "productForm": "EP,ET",
+    "temper": "T6",
+    "tMinExclusive": 0.005,
+    "tMax": 0.015,
+    "fo": 260000000,
+    "fu": 310000000,
+    "foHaz": 125000000,
+    "fuHaz": 185000000,
+    "rhoOHaz": 0.48,
+    "rhoUHaz": 0.6,
+    "bucklingClass": "A"
+   }
+  ],
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "List units: thickness m, strengths Pa. Print groups EP with ET; it does not separate open from hollow profiles for 6082."
+ },
+ {
+  "id": "new.3-2b.6082-T6.extruded tube",
+  "value": [
+   {
+    "productForm": "EP,ET",
+    "temper": "T6",
+    "tMinExclusive": 0,
+    "tMax": 0.005,
+    "fo": 250000000,
+    "fu": 290000000,
+    "foHaz": 125000000,
+    "fuHaz": 185000000,
+    "rhoOHaz": 0.5,
+    "rhoUHaz": 0.64,
+    "bucklingClass": "A"
+   },
+   {
+    "productForm": "EP,ET",
+    "temper": "T6",
+    "tMinExclusive": 0.005,
+    "tMax": 0.015,
+    "fo": 260000000,
+    "fu": 310000000,
+    "foHaz": 125000000,
+    "fuHaz": 185000000,
+    "rhoOHaz": 0.48,
+    "rhoUHaz": 0.6,
+    "bucklingClass": "A"
+   },
+   {
+    "productForm": "DT",
+    "temper": "T6",
+    "tMinExclusive": 0,
+    "tMax": 0.005,
+    "fo": 255000000,
+    "fu": 310000000,
+    "foHaz": 125000000,
+    "fuHaz": 185000000,
+    "rhoOHaz": 0.49,
+    "rhoUHaz": 0.6,
+    "bucklingClass": "A"
+   },
+   {
+    "productForm": "DT",
+    "temper": "T6",
+    "tMinExclusive": 0.005,
+    "tMax": 0.02,
+    "fo": 240000000,
+    "fu": 310000000,
+    "foHaz": 125000000,
+    "fuHaz": 185000000,
+    "rhoOHaz": 0.52,
+    "rhoUHaz": 0.6,
+    "bucklingClass": "A"
+   }
+  ],
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "List units: thickness m, strengths Pa. Extruded tube ET shares the EP rows; DT (drawn tube) added."
+ },
+ {
+  "id": "new.3-2b.6082-T6.extruded rod/bar",
+  "value": [
+   {
+    "productForm": "ER/B",
+    "temper": "T6",
+    "tMinExclusive": 0,
+    "tMax": 0.02,
+    "fo": 250000000,
+    "fu": 295000000,
+    "foHaz": 125000000,
+    "fuHaz": 185000000,
+    "rhoOHaz": 0.5,
+    "rhoUHaz": 0.63,
+    "bucklingClass": "A"
+   },
+   {
+    "productForm": "ER/B",
+    "temper": "T6",
+    "tMinExclusive": 0.02,
+    "tMax": 0.15,
+    "fo": 260000000,
+    "fu": 310000000,
+    "foHaz": 125000000,
+    "fuHaz": 185000000,
+    "rhoOHaz": 0.48,
+    "rhoUHaz": 0.6,
+    "bucklingClass": "A"
+   }
+  ],
+  "clause": "Table 3.2b",
+  "pdfPage": 51,
+  "printedPage": 49,
+  "how": "image",
+  "note": "List units: thickness m, strengths Pa. "
+ },
+ {
+  "id": "new.3-2b.5083-O/H111.extruded",
+  "value": [
+   {
+    "productForm": "ET,EP,ER/B",
+    "temper": "O/H111,F,H112",
+    "tMinExclusive": 0,
+    "tMax": 0.2,
+    "fo": 110000000,
+    "fu": 270000000,
+    "foHaz": 110000000,
+    "fuHaz": 270000000,
+    "rhoOHaz": 1,
+    "rhoUHaz": 1,
+    "bucklingClass": "B"
+   }
+  ],
+  "clause": "Table 3.2b",
+  "pdfPage": 50,
+  "printedPage": 48,
+  "how": "image",
+  "note": "List units: thickness m, strengths Pa. "
+ },
+ {
+  "id": "new.3-2a.6061-T6/T651",
+  "value": [
+   {
+    "productForm": "sheet/plate",
+    "temper": "T6/T651",
+    "tMinExclusive": 0,
+    "tMax": 0.0125,
+    "fo": 240000000,
+    "fu": 290000000,
+    "foHaz": 115000000,
+    "fuHaz": 175000000,
+    "rhoOHaz": 0.48,
+    "rhoUHaz": 0.6,
+    "bucklingClass": "A"
+   },
+   {
+    "productForm": "plate",
+    "temper": "T651",
+    "tMinExclusive": 0.0125,
+    "tMax": 0.08,
+    "fo": 240000000,
+    "fu": 290000000,
+    "foHaz": 115000000,
+    "fuHaz": 175000000,
+    "rhoOHaz": 0.48,
+    "rhoUHaz": 0.6,
+    "bucklingClass": "A"
+   }
+  ],
+  "clause": "Table 3.2a",
+  "pdfPage": 49,
+  "printedPage": 47,
+  "how": "image",
+  "note": "List units: thickness m, strengths Pa. "
+ },
+ {
+  "id": "new.3-2a.6082-T6/T651",
+  "value": [
+   {
+    "productForm": "sheet/plate",
+    "temper": "T6/T651",
+    "tMinExclusive": 0,
+    "tMax": 0.006,
+    "fo": 260000000,
+    "fu": 310000000,
+    "foHaz": 125000000,
+    "fuHaz": 185000000,
+    "rhoOHaz": 0.48,
+    "rhoUHaz": 0.6,
+    "bucklingClass": "A"
+   },
+   {
+    "productForm": "sheet/plate",
+    "temper": "T6/T651",
+    "tMinExclusive": 0.006,
+    "tMax": 0.0125,
+    "fo": 255000000,
+    "fu": 300000000,
+    "foHaz": 125000000,
+    "fuHaz": 185000000,
+    "rhoOHaz": 0.49,
+    "rhoUHaz": 0.62,
+    "bucklingClass": "A"
+   },
+   {
+    "productForm": "plate",
+    "temper": "T651",
+    "tMinExclusive": 0.0125,
+    "tMax": 0.1,
+    "fo": 240000000,
+    "fu": 295000000,
+    "foHaz": 125000000,
+    "fuHaz": 185000000,
+    "rhoOHaz": 0.52,
+    "rhoUHaz": 0.63,
+    "bucklingClass": "A"
+   }
+  ],
+  "clause": "Table 3.2a",
+  "pdfPage": 49,
+  "printedPage": 47,
+  "how": "image",
+  "note": "List units: thickness m, strengths Pa. T61/T6151 and T6151 rows are separate tempers, not included."
+ },
+ {
+  "id": "new.3-2a.5083-O/H111",
+  "value": [
+   {
+    "productForm": "sheet/plate",
+    "temper": "O/H111",
+    "tMinExclusive": 0,
+    "tMax": 0.05,
+    "fo": 125000000,
+    "fu": 275000000,
+    "foHaz": 125000000,
+    "fuHaz": 275000000,
+    "rhoOHaz": 1,
+    "rhoUHaz": 1,
+    "bucklingClass": "B"
+   },
+   {
+    "productForm": "plate",
+    "temper": "O/H111",
+    "tMinExclusive": 0.05,
+    "tMax": 0.08,
+    "fo": 115000000,
+    "fu": 270000000,
+    "foHaz": 115000000,
+    "fuHaz": 270000000,
+    "rhoOHaz": 1,
+    "rhoUHaz": 1,
+    "bucklingClass": "B"
+   }
+  ],
+  "clause": "Table 3.2a",
+  "pdfPage": 49,
+  "printedPage": 47,
+  "how": "image",
+  "note": "List units: thickness m, strengths Pa. "
+ },
+ {
+  "id": "new.E.20",
+  "value": 70000,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Two hours exposure."
+ },
+ {
+  "id": "new.E.50",
+  "value": 69300,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Two hours exposure."
+ },
+ {
+  "id": "new.E.100",
+  "value": 67900,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Two hours exposure."
+ },
+ {
+  "id": "new.E.150",
+  "value": 65100,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Two hours exposure."
+ },
+ {
+  "id": "new.E.200",
+  "value": 60200,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Two hours exposure."
+ },
+ {
+  "id": "new.E.250",
+  "value": 54600,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Two hours exposure."
+ },
+ {
+  "id": "new.E.300",
+  "value": 47600,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Two hours exposure."
+ },
+ {
+  "id": "new.E.350",
+  "value": 37800,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Two hours exposure."
+ },
+ {
+  "id": "new.E.400",
+  "value": 28000,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Two hours exposure."
+ },
+ {
+  "id": "new.E.550",
+  "value": 0,
+  "clause": "EN 1999-1-2 Table 2",
+  "pdfPage": 298,
+  "printedPage": 296,
+  "how": "image",
+  "note": "Two hours exposure."
+ },
+ {
+  "id": "new.k0-lower.20",
+  "value": 1.0,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.5083-O.20",
+  "value": 1,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6061-T6.20",
+  "value": 1,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6063-T6.20",
+  "value": 1,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "Footnote: also usable for 6060 T6/T66."
+ },
+ {
+  "id": "new.k0.6082-T6.20",
+  "value": 1,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0-lower.100",
+  "value": 0.9,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.5083-O.100",
+  "value": 1,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6061-T6.100",
+  "value": 0.95,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6063-T6.100",
+  "value": 0.91,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "Footnote: also usable for 6060 T6/T66."
+ },
+ {
+  "id": "new.k0.6082-T6.100",
+  "value": 0.9,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0-lower.150",
+  "value": 0.75,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.5083-O.150",
+  "value": 0.98,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6061-T6.150",
+  "value": 0.91,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6063-T6.150",
+  "value": 0.84,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "Footnote: also usable for 6060 T6/T66."
+ },
+ {
+  "id": "new.k0.6082-T6.150",
+  "value": 0.79,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0-lower.200",
+  "value": 0.5,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.5083-O.200",
+  "value": 0.9,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6061-T6.200",
+  "value": 0.79,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6063-T6.200",
+  "value": 0.71,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "Footnote: also usable for 6060 T6/T66."
+ },
+ {
+  "id": "new.k0.6082-T6.200",
+  "value": 0.65,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0-lower.250",
+  "value": 0.23,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.5083-O.250",
+  "value": 0.75,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6061-T6.250",
+  "value": 0.55,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6063-T6.250",
+  "value": 0.38,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "Footnote: also usable for 6060 T6/T66."
+ },
+ {
+  "id": "new.k0.6082-T6.250",
+  "value": 0.38,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0-lower.300",
+  "value": 0.11,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.5083-O.300",
+  "value": 0.4,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6061-T6.300",
+  "value": 0.31,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6063-T6.300",
+  "value": 0.19,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "Footnote: also usable for 6060 T6/T66."
+ },
+ {
+  "id": "new.k0.6082-T6.300",
+  "value": 0.2,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0-lower.350",
+  "value": 0.06,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.5083-O.350",
+  "value": 0.22,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6061-T6.350",
+  "value": 0.1,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6063-T6.350",
+  "value": 0.09,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "Footnote: also usable for 6060 T6/T66."
+ },
+ {
+  "id": "new.k0.6082-T6.350",
+  "value": 0.11,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0-lower.550",
+  "value": 0.0,
+  "clause": "EN 1999-1-2 Table 1b",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.5083-O.550",
+  "value": 0,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6061-T6.550",
+  "value": 0,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ },
+ {
+  "id": "new.k0.6063-T6.550",
+  "value": 0,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": "Footnote: also usable for 6060 T6/T66."
+ },
+ {
+  "id": "new.k0.6082-T6.550",
+  "value": 0,
+  "clause": "EN 1999-1-2 Table 1a",
+  "pdfPage": 297,
+  "printedPage": 295,
+  "how": "image",
+  "note": ""
+ }
+]

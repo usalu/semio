@@ -1,0 +1,37 @@
+[
+  {
+    "root": "one",
+    "target": "a",
+    "owned": true
+  },
+  {
+    "root": "one",
+    "target": "b",
+    "owned": false
+  },
+  {
+    "root": "nested",
+    "target": "b",
+    "owned": true
+  },
+  {
+    "root": "one",
+    "target": "c",
+    "owned": false
+  },
+  {
+    "root": "one",
+    "target": "outside",
+    "owned": false
+  },
+  {
+    "root": "one",
+    "target": "body",
+    "owned": true
+  },
+  {
+    "root": "two",
+    "target": "body",
+    "owned": false
+  }
+]

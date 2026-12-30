@@ -1,0 +1,77 @@
+[
+  {
+    "name": "normal cross section",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "normal": [
+      0,
+      0,
+      1
+    ],
+    "accepted": true,
+    "minimumCorners": 9
+  },
+  {
+    "name": "complete oblique ellipse",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "normal": [
+      0.25,
+      0,
+      1
+    ],
+    "accepted": true,
+    "minimumCorners": 9
+  },
+  {
+    "name": "cap clipped conic retains its chord",
+    "origin": [
+      0,
+      0,
+      1.9
+    ],
+    "normal": [
+      0.5,
+      0,
+      1
+    ],
+    "accepted": true,
+    "minimumCorners": 9
+  },
+  {
+    "name": "axial plane produces a rectangle",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "normal": [
+      1,
+      0,
+      0
+    ],
+    "accepted": true,
+    "minimumCorners": 4
+  },
+  {
+    "name": "outside falls back",
+    "origin": [
+      0,
+      0,
+      3
+    ],
+    "normal": [
+      0,
+      0,
+      1
+    ],
+    "accepted": false,
+    "minimumCorners": 0
+  }
+]

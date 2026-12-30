@@ -1,0 +1,30 @@
+[
+  {
+    "name": "ordinary locked reference passes through",
+    "locked": true,
+    "pickWhenLocked": false,
+    "hidden": false,
+    "expected": false
+  },
+  {
+    "name": "opted-in fixed photograph is selectable",
+    "locked": true,
+    "pickWhenLocked": true,
+    "hidden": false,
+    "expected": true
+  },
+  {
+    "name": "hidden opted-in photograph stays unreachable",
+    "locked": true,
+    "pickWhenLocked": true,
+    "hidden": true,
+    "expected": false
+  },
+  {
+    "name": "normal unlocked reference remains selectable",
+    "locked": false,
+    "pickWhenLocked": false,
+    "hidden": false,
+    "expected": true
+  }
+]

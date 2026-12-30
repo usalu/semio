@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "language": "en",
+      "text": "Hello world 2026"
+    },
+    {
+      "language": "de",
+      "text": "Über Größe 42"
+    }
+  ]
+}

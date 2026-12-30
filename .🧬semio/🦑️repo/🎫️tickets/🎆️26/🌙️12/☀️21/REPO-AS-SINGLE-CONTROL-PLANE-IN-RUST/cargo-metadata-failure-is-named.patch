@@ -1,0 +1,84 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🔌️invocation/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🔌️invocation/🟦️.ts
+@@ -22,11 +22,17 @@
+ export type CloseInputV1=Readonly<{root:string;cwd:string;args:readonly string[];environment?:Readonly<Record<string,string|undefined>>;directory?:string;online?:boolean;signal?:AbortSignal}>;
+ 
+ const reasons=policy.texts.reasons as Record<string,{en:string;de:string}>;
++/** 🩺️ What `cargo metadata` said about its failure: its warnings and blank lines left out, every cause kept, bounded from the start of the first error. */
++export function metadataCauseV1(stderr:string):string{
++ const lines=stderr.split("\n").map(line=>line.trim()).filter(line=>line!==""),from=lines.findIndex(line=>/^error/u.test(line));
++ return lines.slice(Math.max(0,from)).join(" ").slice(0,800);
++}
++
+ function settleLockV1(input:CloseInputV1):(manifest:string)=>void{
+  return manifest=>{
+   const run=spawnSync("cargo",["metadata","--format-version=1",...input.online===true?[]:["--offline"],"--manifest-path",manifest],{cwd:input.cwd,env:{...(input.environment??process.env)} as NodeJS.ProcessEnv,stdio:["ignore","ignore","pipe"],encoding:"utf8",timeout:policy.settleSeconds*1000,...input.signal===undefined?{}:{signal:input.signal}});
+   if(run.error!==undefined&&(run.error as Error).name==="AbortError")throw run.error;
+-  if(run.status!==0)throw new ClosedWorkspaceRefusalV1("lock",String(run.stderr??run.error??"").trim().split("\n")[0]!.slice(0,200));
++  if(run.status!==0)throw new ClosedWorkspaceRefusalV1("metadata",metadataCauseV1(String(run.stderr||run.error?.message||"exit "+run.status)));
+  };
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🧬️schema/🔣️.json
+@@ -46,6 +46,7 @@
+             "root-package": {"en": "the workspace root is itself a package", "de": "die Workspace-Wurzel ist selbst ein Paket"},
+             "path": {"en": "the generated workspace path is too long", "de": "der Pfad des erzeugten Workspaces ist zu lang"},
+             "lock": {"en": "the lock file does not fit the closed manifest (stale or of an unknown shape)", "de": "die Lock-Datei passt nicht zum geschlossenen Manifest (veraltet oder von unbekannter Form)"},
++            "metadata": {"en": "cargo metadata failed on the closed manifest", "de": "cargo metadata ist am geschlossenen Manifest gescheitert"},
+             "shape": {"en": "the workspace tables cannot be carried over", "de": "die Workspace-Tabellen lassen sich nicht übernehmen"}
+           }
+         }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🛠️preparation/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🛠️preparation/🟦️.ts
+@@ -13,7 +13,7 @@
+  const root=resolve(input.root),manifest=resolve(root,input.manifest),request=(online:boolean):CloseInputV1=>({root,cwd:root,args:["check","--locked","--manifest-path",manifest,...input.packages.flatMap(name=>["-p",name])],...input.environment===undefined?{}:{environment:input.environment},...input.directory===undefined?{}:{directory:input.directory},...input.signal===undefined?{}:{signal:input.signal},online});
+  if(input.packages.length===0)return closeCargoInvocationV1({...request(false),args:["check","--workspace","--manifest-path",manifest]}) as FullInvocationV1;
+  let answer=closeCargoInvocationV1(request(false));
+- if(answer.kind==="full"&&answer.reason==="lock")answer=closeCargoInvocationV1(request(true));
++ if(answer.kind==="full"&&(answer.reason==="lock"||answer.reason==="metadata"))answer=closeCargoInvocationV1(request(true));
+  if(answer.kind==="full")return answer;
+  const target=selectionOfV1(answer.args)!.manifest!;
+  return Object.freeze({kind:"closed",target,notice:answer.notice,digest:answer.workspace.digest,manifests:Object.freeze(answer.workspace.crates.map(crate=>crate==="."?"Cargo.toml":join(crate,"Cargo.toml").split("\\").join("/")))});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🧪️tests/🟦️.ts
+@@ -149,6 +149,13 @@
+  expect(answer.receipt(0).status).toBe(0);
+ });
+ 
++real("a failing cargo metadata is named with its cause in both languages, not as a lock that does not fit",()=>{
++ const root=fixture(),directory=join(root,"..",`meta-${process.pid}`);scratch.push(directory);
++ const answer=closeCargoInvocationV1({root,cwd:root,args:["check","-p","app","--manifest-path",manifestOf(root,"crates/app")],environment:{...plain(join(root,".home")),RUSTC:join(root,"no-such-compiler")},directory});
++ expect(answer.kind==="full"&&answer.reason).toBe("metadata");
++ expect(answer.notice).toMatch(/cargo metadata failed.*no-such-compiler.*\/.*cargo metadata ist.*no-such-compiler/su);
++});
++
+ real("a lock that needs an update is refused as it is in the whole workspace: the closed workspace is not entered and the whole one refuses",()=>{
+  const root=fixture();
+  write(root,{"libs/leaf/Cargo.toml":crate("leaf",`[dependencies]\nshared={path="../shared"}\n`)});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🧪️tests/🟦️.test.ts
+@@ -164,8 +164,9 @@
+   writeFileSync(join(checkout,"rust-toolchain.toml"),readFileSync(new URL("../../../../../../../../../../rust-toolchain.toml",import.meta.url),"utf8"));
+   const environment={...process.env,SEMIO_UNIT_CACHE_REMOTE:"off",SEMIO_OFFLOAD:"never",CARGO_INCREMENTAL:"0",CARGO_TERM_COLOR:"never"} as Record<string,string|undefined>;
+   for(const key of Object.keys(environment))if(key.startsWith("SEMIO_REMOTE_CACHE_")||key==="SEMIO_WORKSPACE_ROOT"||key==="SEMIO_UNIT_CACHE_WORKSPACE_ROOT"||key==="RUSTC_WRAPPER"||key==="CARGO_MAKEFLAGS"||key==="MAKEFLAGS")delete environment[key];
++  const closing={...environment,...nativeFallbackEnvironmentV1({},join(root,"closing"))};
+   const lock=spawnSync("cargo",["generate-lockfile","--offline"],{cwd:checkout,env:environment as NodeJS.ProcessEnv,encoding:"utf8"});expect(lock.status,lock.stderr).toBe(0);
+-  const manifest=join(checkout,"crates","app","Cargo.toml"),closed=closeCargoInvocationV1({root:checkout,cwd:checkout,args:nativeFallbackArgumentsV1(manifest),directory:join(root,"closed")});
++  const manifest=join(checkout,"crates","app","Cargo.toml"),closed=closeCargoInvocationV1({root:checkout,cwd:checkout,args:nativeFallbackArgumentsV1(manifest),environment:closing,directory:join(root,"closed")});
+   expect(closed.kind).toBe("closed");if(closed.kind!=="closed")return;
+   expect(closed.workspace.members).toEqual(["crates/app","crates/one","crates/two"]);
+   const build=(label:string,args:readonly string[])=>{
+@@ -180,10 +181,10 @@
+   expect(build("whole",nativeFallbackArgumentsV1(manifest))).toBe("42");
+   for(const name of["one","two","app"])expect(outcomes(name),name).toEqual(["local-hit","miss"]);
+   writeFileSync(join(checkout,"crates","beside","Cargo.toml"),"this is = not [toml\n");writeFileSync(join(checkout,"Cargo.toml"),'[workspace]\nresolver = "2"\nmembers = ["crates/*", "missing/member"]\n');
+-  const again=closeCargoInvocationV1({root:checkout,cwd:checkout,args:nativeFallbackArgumentsV1(manifest),directory:join(root,"closed")});
++  const again=closeCargoInvocationV1({root:checkout,cwd:checkout,args:nativeFallbackArgumentsV1(manifest),environment:closing,directory:join(root,"closed")});
+   expect(again.kind).toBe("closed");if(again.kind!=="closed")return;
+   expect(build("after",again.args)).toBe("42");
+   for(const name of["one","two","app"])expect(outcomes(name),name).toEqual(["local-hit","local-hit","miss"]);
+-  expect(spawnSync("cargo",[...nativeFallbackArgumentsV1(manifest)],{cwd:checkout,env:{...environment,CARGO_TARGET_DIR:join(root,"t-refused")} as NodeJS.ProcessEnv,encoding:"utf8"}).status).not.toBe(0);
++  expect(spawnSync("cargo",[...nativeFallbackArgumentsV1(manifest)],{cwd:checkout,env:{...closing,CARGO_TARGET_DIR:join(root,"t-refused")} as NodeJS.ProcessEnv,encoding:"utf8"}).status).not.toBe(0);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ },300000);

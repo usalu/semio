@@ -5,8 +5,8 @@ use semio_s_artifact_norm_en1991_diff::{En1991Diff, En1991RoofDelta, En1991RoofP
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
 pub fn diff(payload: &ChangeRoofPitchDeg, base: &En1991Snapshot) -> protocol::MutationOutcome<En1991Diff> {
-    if !payload.new_pitch_deg.is_finite() {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "The value must be finite.", Vec::<String>::new());
+    if !(0.0..=90.0).contains(&payload.new_pitch_deg) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", "The value must be from 0 to 90.", Vec::<String>::new());
     }
     let Some(r0) = base.roofs.iter().find(|row| row.id == payload.id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("roof {} does not exist.", payload.id), [payload.id.clone()]);

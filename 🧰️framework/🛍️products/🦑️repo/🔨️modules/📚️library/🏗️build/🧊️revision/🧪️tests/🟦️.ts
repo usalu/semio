@@ -130,7 +130,7 @@ test("two workspaces with equal inputs share manifest digest, revision content a
  expect(two.manifest.digest).toBe(one.manifest.digest);
  expect(two.revision.id).not.toBe(one.revision.id);
  expect(actionKeyV1({tool:"t",command:["c"],manifest:two.manifest.digest})).toBe(actionKeyV1({tool:"t",command:["c"],manifest:one.manifest.digest}));
- expect(afterTwo.bytes-afterOne.bytes).toBeLessThan(400);
+ expect(afterTwo.contentBytes-afterOne.contentBytes).toBeLessThan(400);
  expect(afterTwo.objects-afterOne.objects).toBe(1);
  writeFileSync(join(second,"src/main.ts"),"different\n");
  const three=await pinRevisionV1(options(cas,second,fixture.paths,{workspace:"w2",holder:"agent-b"}));

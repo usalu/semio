@@ -1,0 +1,7 @@
+# AcroForm radio appearance names
+
+The fill command now accepts the exact PDF appearance name for a radio option. Legal names such as `Yes`, `On`, `0`, `1`, `False` and lowercase `off` select their own widgets. Only the reserved `Off` or empty radio value requests clearing, and a field with `NoToggleToOff` refuses that request. Checkbox inputs still recognize their ordinary toggle values when they do not exactly name an appearance. The selected radio's parent value and widget appearances are updated by the existing mutation path. [PDF 1.7 button fields](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf#page=689)
+
+The nine portable authoring cases passed exact pypdf and MuPDF reads of the parent's `/V` and each widget's `/AS`, and the third-party output changed pixels on a real choice change. The source characterization failed before the change and passed after it. Pinned Rust parsed the authoring module and regression, and type-checked the extracted selector with the nine radio vectors and two checkbox controls without code generation. The product regression still needs normal Cargo execution and browser readback from a fresh candidate.
+
+A group can contain distinct widget slots with the same appearance value. The subsequent widget-addressed change handles that distinction and respects `RadiosInUnison`. [Widget-addressed change](PDF-RADIO-WIDGET-ADDRESS-1452.md) [PDF 1.7 button flags](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf#page=686)

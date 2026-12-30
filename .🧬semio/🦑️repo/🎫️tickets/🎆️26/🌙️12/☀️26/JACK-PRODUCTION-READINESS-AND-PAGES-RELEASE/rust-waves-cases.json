@@ -1,0 +1,43 @@
+[
+  {
+    "id": "exact",
+    "groups": 516,
+    "workers": 75,
+    "rounds": 6,
+    "waves": [
+      450,
+      66
+    ],
+    "outcome": "complete"
+  },
+  {
+    "id": "missing",
+    "groups": 516,
+    "workers": 75,
+    "rounds": 6,
+    "waves": [
+      450
+    ],
+    "outcome": "error"
+  },
+  {
+    "id": "failed",
+    "groups": 516,
+    "workers": 75,
+    "rounds": 6,
+    "waves": [
+      450
+    ],
+    "outcome": "stopped"
+  },
+  {
+    "id": "cancelled",
+    "groups": 516,
+    "workers": 75,
+    "rounds": 6,
+    "waves": [
+      450
+    ],
+    "outcome": "cancelled"
+  }
+]

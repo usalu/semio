@@ -1,8 +1,11 @@
 /** 🎛️ Touch gets the keys of a gesture on screen; a mouse does not, and the bar stays off the half being drawn on. */
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { GestureBarV1, gestureCommandsOfActionsV1, registerGestureCommandSourceV1, touchAddsToSelectionV1 } from "../../🟦️.tsx";
+import { DatabaseSync } from "node:sqlite";
+import { GestureBarV1, gestureCommandBindingV1, gestureCommandsOfActionsV1, registerGestureCommandSourceV1, touchAddsToSelectionV1 } from "../../🟦️.tsx";
 import fixture from "../🧫️fixtures/🗝️commands.json";
+import bindingArgs from "../🧫️fixtures/back-binding.json";
+import doneBinding from "../🧫️fixtures/done-binding.json";
 
 import owners from "../../../🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️gesture-keys/owners.json";
 
@@ -98,4 +101,52 @@ it("offers only add and clear for a selection under the select tool, until a mou
   press("pen", 40);
   expect([keys(), touchAddsToSelectionV1("plan", surface)]).toEqual([[], false]);
   act(unregister);
+});
+
+it("Draw touch gestures can remove the last draft anchor", () => {
+  const row = fixture.find(entry => entry.id === "Draw canvas exposes Back while drawing a draft")!;
+  const commands = gestureCommandsOfActionsV1({ keybindings: row.keybindings.map(([keys, action]) => ({ keys: keys!, action: { action: action! } })), actions: row.actions.map(id => ({ id, label: id })) });
+  const called: string[] = [], unregister = registerGestureCommandSourceV1(() => commands.map(command => ({...command,run:() => called.push(command.actionId)})), surface);
+  const {container} = render(<GestureBarV1 owner={surface} windowId="plan" running cycle={false} surface={surface} />);
+  try {
+    press("touch", 250);const back = container.querySelector<HTMLButtonElement>('[data-gesture-command="back"]');expect(back).not.toBeNull();
+    fireEvent.click(back!);
+    using sqlite = new DatabaseSync(":memory:");sqlite.exec("create table actions (name text)");
+    sqlite.prepare("insert into actions values (?)").run(row.commands.find(([id]) => id === "back")![1]!);
+    const expected = sqlite.prepare("select name from actions").get() as {name:string};
+    expect(called).toEqual([expected.name]);
+  } finally { act(unregister); }
+});
+
+it("touch Back keeps the exact Backspace binding arguments", () => {
+  const command = gestureCommandsOfActionsV1({keybindings:bindingArgs.bindings,actions:bindingArgs.actions})[0]!;
+  const binding = gestureCommandBindingV1(bindingArgs.bindings, command);
+  using sqlite = new DatabaseSync(":memory:");sqlite.exec("create table bindings (key text, operation text)");
+  for (const row of bindingArgs.bindings) sqlite.prepare("insert into bindings values (?, ?)").run(row.keys,row.action.args.operation);
+  const expected = sqlite.prepare("select operation from bindings where key = 'backspace'").get() as {operation:string};
+  expect([command.id,binding?.action.args.operation]).toEqual(["back",expected.operation]);
+});
+
+it("Draw touch Done completes the draft after Enter is remapped", () => {
+  const row = fixture.find(entry => entry.id === "Draw retains touch Done after Enter is remapped")!;
+  const commands = gestureCommandsOfActionsV1({ keybindings: row.keybindings.map(([keys, action]) => ({ keys: keys!, action: { action: action! } })), actions: row.actions.map(id => ({ id, label: id })) });
+  const called: string[] = [], unregister = registerGestureCommandSourceV1(() => commands.map(command => ({...command,run:() => called.push(command.actionId)})), surface);
+  const {container} = render(<GestureBarV1 owner={surface} windowId="plan" running cycle={false} surface={surface} />);
+  try {
+    press("touch", 250);const done = container.querySelector<HTMLButtonElement>('[data-gesture-command="done"]');expect(done).not.toBeNull();
+    fireEvent.click(done!);
+    using sqlite = new DatabaseSync(":memory:");sqlite.exec("create table actions (name text)");
+    sqlite.prepare("insert into actions values (?)").run(row.commands.find(([id]) => id === "done")![1]!);
+    const expected = sqlite.prepare("select name from actions").get() as {name:string};
+    expect(called).toEqual([expected.name]);
+  } finally { act(unregister); }
+});
+
+it("touch Done keeps the remapped draft action arguments", () => {
+  const command = gestureCommandsOfActionsV1({keybindings:doneBinding.bindings,actions:doneBinding.actions})[0]!;
+  const binding = gestureCommandBindingV1(doneBinding.bindings,command);
+  using sqlite = new DatabaseSync(":memory:");sqlite.exec("create table actions (name text, operation text)");
+  for (const row of doneBinding.bindings) sqlite.prepare("insert into actions values (?, ?)").run(row.action.action,row.action.args.operation);
+  const expected = sqlite.prepare("select operation from actions where name = 'canvasCommitDraft'").get() as {operation:string};
+  expect([command.id,binding?.action.args.operation]).toEqual(["done",expected.operation]);
 });

@@ -1,0 +1,67 @@
+{
+  "schema": "icon-funded-depth-v1",
+  "triangle": [
+    [
+      -4,
+      -3,
+      0.2
+    ],
+    [
+      4,
+      -3,
+      0.4
+    ],
+    [
+      0,
+      5,
+      0.6
+    ]
+  ],
+  "cases": [
+    {
+      "sample": [
+        0,
+        0,
+        0.8
+      ],
+      "depth": 0.4125000000000001,
+      "hidden": true
+    },
+    {
+      "sample": [
+        0,
+        0,
+        0.1
+      ],
+      "depth": 0.4125000000000001,
+      "hidden": false
+    },
+    {
+      "sample": [
+        5,
+        0,
+        0.9
+      ],
+      "depth": null,
+      "hidden": false
+    },
+    {
+      "sample": [
+        -2,
+        -2,
+        0.9
+      ],
+      "depth": 0.2875000000000001,
+      "hidden": true
+    },
+    {
+      "sample": [
+        0,
+        0,
+        0.4125
+      ],
+      "depth": 0.4125000000000001,
+      "hidden": false
+    }
+  ]
+}

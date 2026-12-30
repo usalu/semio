@@ -1,0 +1,5 @@
+[
+  {"target":"inside","cancel":false},
+  {"target":"sibling","cancel":true},
+  {"target":"none","cancel":true}
+]

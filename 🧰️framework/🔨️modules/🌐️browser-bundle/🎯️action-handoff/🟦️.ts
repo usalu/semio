@@ -1,7 +1,8 @@
 /** 🎯️ Strict private Shell-to-browser-actor action handoff. */
 import { admitSegmentedDownloadOperationId, SEGMENTED_DOWNLOAD_CONTRACT } from "../../🎭️actor/📮️shard-client/📤️segmented-download/🟦️.ts";
+import { decodeRetainedByteRangePlan } from "../🔍️document-query/retained-byte-range-plan.ts";
 import { decodePackValue } from "../../🎁️packs/🟦️.ts";
-import { parseSignedOriginalMediaInput, parseSignedOriginalMediaReceipt, type SignedOriginalMediaInput, type SignedOriginalMediaReceipt } from "./original-media.ts";
+import { parseSignedOriginalMediaInput, parseSignedOriginalMediaLoan, parseSignedOriginalMediaReceipt, type SignedOriginalMediaInput, type SignedOriginalMediaLoan, type SignedOriginalMediaReceipt } from "./original-media.ts";
 export { parseSignedOriginalMediaInput, parseSignedOriginalMediaLoan, parseSignedOriginalMediaReceipt } from "./original-media.ts";
 import { parseBrowserActorNaturalSourceReceiptV1, parseBrowserActorNaturalSourceStepV1, type BrowserActorNaturalSourceReceiptV1, type BrowserActorNaturalSourceStepV1 } from "./natural-source.ts";
 export { createNaturalSourceReceiptsV1, BROWSER_ACTOR_NATURAL_SOURCE_PAGE_BYTES, BROWSER_ACTOR_NATURAL_SOURCE_PAGES, parseBrowserActorNaturalSourceReceiptV1, parseBrowserActorNaturalSourceStepV1 } from "./natural-source.ts";
@@ -16,7 +17,7 @@ export const BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM = 4_096;
 export const BROWSER_ACTOR_ACTION_HOST_EFFECT_MAXIMUM = 1;
 export const BROWSER_ACTOR_ACTION_HISTORY_PATCH_MAXIMUM = 8;
 export const BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM = 4096;
-export const BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION = 28;
+export const BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION = 29;
 
 export type BrowserActorActionScopeV1 = { readonly spaceId: string; readonly documentId: string };
 
@@ -74,11 +75,16 @@ export type BrowserActorClaimedDownloadOfferV1 = BrowserActorActionOwnerV1 & Rea
   started: BrowserActorOperationStartV1;
   filename: string;
   mimeType: string;
-  maximumBytes: number;
-}>;
+} & ({ maximumBytes: number; retainedByteRangePlan?: never } | { maximumBytes?: never; retainedByteRangePlan: string })>;
 
 /** 🧾️ Exact native operation terminal captured inside the actor-owned action turn. */
 export type BrowserActorActionCommitReceiptV1 = Readonly<{ operation: string; revision: string }>;
+
+export type BrowserActorPickerCustodyV1 = Readonly<{
+  effectIndex: number;
+  issued: SignedOriginalMediaLoan;
+  origin: Readonly<{ activationGeneration: string; actionSequence: number; instanceId: number; documentId: string; surfaceId: string; appId: string; windowKindId: string; windowId: string; actionId: string }>;
+}>;
 
 export type BrowserActorActionResultV1 = BrowserActorActionOwnerV1 & {
   readonly kind: "browser-actor-action-result";
@@ -88,6 +94,7 @@ export type BrowserActorActionResultV1 = BrowserActorActionOwnerV1 & {
   readonly started?: BrowserActorOperationStartV1;
   readonly hostEffects: readonly (readonly number[])[];
   readonly historyPatches: readonly (readonly number[])[];
+  readonly pickerCustody?: readonly BrowserActorPickerCustodyV1[];
   readonly downloadChunk?: { readonly operationId: string; readonly bytes: readonly number[] | null };
   readonly originalMediaReceipt?: SignedOriginalMediaReceipt;
   readonly naturalSourceReceipt?: BrowserActorNaturalSourceReceiptV1;
@@ -271,13 +278,19 @@ function owner(record: Readonly<Record<string, unknown>>): BrowserActorActionOwn
 
 /** 📬️ Decodes one asynchronous download offer for an already admitted action. */
 export function parseBrowserActorClaimedDownloadOfferV1(value: unknown): BrowserActorClaimedDownloadOfferV1 {
-  const row = object(value, "browserActorClaimedDownloadOffer", ["kind", "scope", "verifiedSurfaceId", "appChannelVersion", "activationGeneration", "instanceId", "surfaceRevision", "actionSequence", "started", "filename", "mimeType", "maximumBytes"]);
+  const row = object(value, "browserActorClaimedDownloadOffer", ["kind", "scope", "verifiedSurfaceId", "appChannelVersion", "activationGeneration", "instanceId", "surfaceRevision", "actionSequence", "started", "filename", "mimeType"], ["maximumBytes", "retainedByteRangePlan"]);
   if (row.kind !== "browser-actor-claimed-download-offer") throw new Error("browserActorClaimedDownloadOffer.kind: invalid");
   const started = parseBrowserActorOperationStartV1(row.started);
-  downloadOperationId(started.operationId, "browserActorClaimedDownloadOffer.started.operationId");
-  const { filename, mimeType } = row;
+  const { filename, mimeType, retainedByteRangePlan } = row;
   if (typeof filename !== "string" || filename.length === 0 || typeof mimeType !== "string" || mimeType.length === 0 || new TextEncoder().encode(filename + mimeType).length > 65536) throw new Error("browserActorClaimedDownloadOffer: invalid descriptor");
-  return { kind: row.kind, ...owner(row), started, filename, mimeType, maximumBytes: natural(row.maximumBytes, "browserActorClaimedDownloadOffer.maximumBytes", 1, 65536) };
+  const offer = { kind: row.kind, ...owner(row), started, filename, mimeType } as const;
+  if ("retainedByteRangePlan" in row) {
+    if ("maximumBytes" in row || typeof retainedByteRangePlan !== "string" || started.operationId === "0") throw Error("browserActorClaimedDownloadOffer: invalid retained descriptor");
+    decodeRetainedByteRangePlan(retainedByteRangePlan);
+    return { ...offer, retainedByteRangePlan };
+  }
+  downloadOperationId(started.operationId, "browserActorClaimedDownloadOffer.started.operationId");
+  return { ...offer, maximumBytes: natural(row.maximumBytes, "browserActorClaimedDownloadOffer.maximumBytes", 1, 65536) };
 }
 
 /** 🏁️ Decodes the terminal observation for an authenticated action and operation. */
@@ -313,7 +326,7 @@ export function parseBrowserActorActionRequestV1(value: unknown): BrowserActorAc
 
 /** 📤️ Decodes the worker's exact action disposition; mutation bodies remain on the ordinary Commands lane. */
 export function parseBrowserActorActionResultV1(value: unknown): BrowserActorActionResultV1 {
-  const source = object(value, "browserActorActionResult", ["actionSequence", "activationGeneration", "appChannelVersion", "commit", "historyPatches", "hostEffects", "instanceId", "kind", "mutationCount", "outcome", "scope", "surfaceRevision", "verifiedSurfaceId"], ["reason", "downloadChunk", "started", "originalMediaReceipt", "mountedDownloadReceipt", "windowSelectionReceipt", "naturalSourceReceipt"]);
+  const source = object(value, "browserActorActionResult", ["actionSequence", "activationGeneration", "appChannelVersion", "commit", "historyPatches", "hostEffects", "instanceId", "kind", "mutationCount", "outcome", "scope", "surfaceRevision", "verifiedSurfaceId"], ["reason", "downloadChunk", "started", "originalMediaReceipt", "mountedDownloadReceipt", "windowSelectionReceipt", "naturalSourceReceipt", "pickerCustody"]);
   if (source.kind !== "browser-actor-action-result" || (source.outcome !== "guest-applied" && source.outcome !== "rejected")) throw new Error("browserActorActionResult.outcome: invalid");
   if ((source.outcome === "rejected") !== (source.reason !== undefined)) throw new Error("browserActorActionResult.reason: invalid pairing");
   const commit = commitReceipt(source.commit);
@@ -322,6 +335,18 @@ export function parseBrowserActorActionResultV1(value: unknown): BrowserActorAct
   if (source.outcome === "rejected" && commit !== null) throw new Error("browserActorActionResult.commit: rejected publication");
   const hostEffects = parseBrowserActorHostEffectBytesV1(source.hostEffects);
   if (source.outcome === "rejected" && hostEffects.length !== 0) throw new Error("browserActorActionResult.hostEffects: rejected publication");
+  const actionOwner = owner(source);
+  let pickerCustody: BrowserActorPickerCustodyV1[] | undefined;
+  if (source.pickerCustody !== undefined) {
+    if (!Array.isArray(source.pickerCustody) || source.pickerCustody.length !== 1 || source.outcome !== "guest-applied") throw new Error("browserActorActionResult.pickerCustody: invalid");
+    const entry = object(source.pickerCustody[0], "pickerCustody", ["effectIndex", "issued", "origin"]);
+    const effectIndex = natural(entry.effectIndex, "pickerCustody.effectIndex", 0, hostEffects.length - 1);
+    const raw = object(entry.origin, "pickerCustody.origin", ["activationGeneration", "actionSequence", "instanceId", "documentId", "surfaceId", "appId", "windowKindId", "windowId", "actionId"]);
+    const origin = { activationGeneration: generation(raw.activationGeneration), actionSequence: natural(raw.actionSequence, "pickerCustody.actionSequence", 1, actionOwner.actionSequence), instanceId: natural(raw.instanceId, "pickerCustody.instanceId", 0), documentId: text(raw.documentId, "pickerCustody.documentId"), surfaceId: text(raw.surfaceId, "pickerCustody.surfaceId"), appId: text(raw.appId, "pickerCustody.appId"), windowKindId: text(raw.windowKindId, "pickerCustody.windowKindId"), windowId: text(raw.windowId, "pickerCustody.windowId"), actionId: text(raw.actionId, "pickerCustody.actionId") };
+    const issued = parseSignedOriginalMediaLoan(entry.issued, actionOwner.scope.documentId);
+    if (origin.activationGeneration !== actionOwner.activationGeneration || origin.instanceId !== actionOwner.instanceId || origin.instanceId !== issued.loan.instanceId || origin.documentId !== actionOwner.scope.documentId || origin.surfaceId !== actionOwner.verifiedSurfaceId) throw new Error("browserActorActionResult.pickerCustody: foreign owner");
+    pickerCustody = [{ effectIndex, issued, origin }];
+  }
   const historyPatches = parseBrowserActorHistoryPatchBytesV1(source.historyPatches);
   if (source.outcome === "rejected" && historyPatches.length !== 0) throw new Error("browserActorActionResult.historyPatches: rejected publication");
   const mutationCount = natural(source.mutationCount, "browserActorActionResult.mutationCount", 0, BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM);
@@ -344,13 +369,14 @@ export function parseBrowserActorActionResultV1(value: unknown): BrowserActorAct
   }
   return {
     kind: "browser-actor-action-result",
-    ...owner(source),
+    ...actionOwner,
     outcome: source.outcome,
     mutationCount,
     commit,
     ...(started === undefined ? {} : { started }),
     hostEffects,
     historyPatches,
+    ...(pickerCustody === undefined ? {} : { pickerCustody }),
     ...(downloadChunk === undefined ? {} : { downloadChunk }),
     ...(mountedDownloadReceipt === undefined ? {} : { mountedDownloadReceipt }),
     ...(originalMediaReceipt === undefined ? {} : { originalMediaReceipt }),

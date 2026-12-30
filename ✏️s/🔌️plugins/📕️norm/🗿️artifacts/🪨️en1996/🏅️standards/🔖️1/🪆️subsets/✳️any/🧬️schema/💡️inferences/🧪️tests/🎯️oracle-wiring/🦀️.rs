@@ -65,11 +65,14 @@ fn shear_wall(inputs: &Inputs) -> Outputs {
             .with_n("v_ed_n", 0.0)
             .with_n("fb_pa", strength_pa)
             .with_n("fm_pa", mortar_pa)
+            .with_s("material", "clay")
+            .with_s("mortar", "gp")
+            .with_n("group", 1.0)
             .with_n("gamma_m", inputs.num("gamma_M")),
     );
     let compressed = pick(&wall, "lc");
     let sigma = normal / (thickness * compressed);
-    let characteristic = outcomes("M-03", Case::new("oracle-shear-strength", AnnexChoice::En).with_n("fb_pa", strength_pa).with_n("fm_pa", mortar_pa).with_n("sigma_pa", sigma));
+    let characteristic = outcomes("M-03", Case::new("oracle-shear-strength", AnnexChoice::En).with_n("fb_pa", strength_pa).with_n("fm_pa", mortar_pa).with_n("sigma_pa", sigma).with_s("material", "clay").with_s("mortar", "gp").with_n("group", 1.0).with_s("head_joint", "filled"));
     Outputs::default().with("l_c", compressed).with("sigma_d", sigma).with("f_vk", pick(&characteristic, "fvk")).with("V_Rd", pick(&wall, "v-rd"))
 }
 

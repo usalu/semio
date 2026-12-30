@@ -31,6 +31,7 @@
     },
     "newMassPerLength": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Equivalent mass per length m_e",

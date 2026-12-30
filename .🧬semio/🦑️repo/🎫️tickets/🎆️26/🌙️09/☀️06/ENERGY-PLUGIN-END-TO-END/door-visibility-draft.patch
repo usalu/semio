@@ -1,0 +1,111 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/👁️visibility/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/👁️visibility/🦀️.rs
+@@ -2,7 +2,8 @@
+ //! model view that leaves hidden zones out of the scene, of picking and of the gestures. Nothing of it touches the document.
+ 
+ use crate::editor_commands::refusal;
+-use crate::scene::{energy_model_scene_parts, EnergySceneModel, EnergySceneShading, EnergySceneStyle, EnergySceneSurface, EnergySceneWindow, EnergySceneZone};
++use crate::scene::{energy_model_scene_parts, EnergySceneModel, EnergySceneDoor, EnergySceneShading, EnergySceneStyle, EnergySceneSurface, EnergySceneWindow, EnergySceneZone};
++use crate::gestures::doors::{OpeningKey, SelectionKey};
+ use crate::config::{self, EnergyModelWindowConfig, EnergyModelWindowConfigMutation, SetHiddenZones};
+ use semio_plugin::{ActionDefinition, ActionKind, InteractiveJobClassification};
+ use semio_ui_locale::{Locale, LocalizedLabel};
+@@ -91,11 +92,13 @@
+ }
+ 
+ /// 🎯️ The zones a selection stands for: selected zones, and the zones of selected surfaces and windows.
+-pub fn selected_zones(model: &impl EnergySceneModel, selection: &[u32]) -> Vec<u32> {
+-    let selected: BTreeSet<u32> = selection.iter().copied().collect();
+-    let hosts: BTreeSet<u32> = model.fenestrations().filter(|window| selected.contains(&window.id.0)).map(|window| window.surface_id.0).collect();
+-    let mut zones: BTreeSet<u32> = model.zones().map(|zone| zone.id.0).filter(|id| selected.contains(id)).collect();
+-    zones.extend(model.surfaces().filter(|surface| selected.contains(&surface.id.0) || hosts.contains(&surface.id.0)).map(|surface| surface.zone_id.0));
++pub fn selected_zones(model: &impl EnergySceneModel, selected: &[SelectionKey]) -> Vec<u32> {
++    let entities: BTreeSet<u32> = selected.iter().filter_map(|key| match key { SelectionKey::Entity(id) => Some(*id), _ => None }).collect();
++    let openings: BTreeSet<OpeningKey> = selected.iter().filter_map(|key| match key { SelectionKey::Opening(key) => Some(*key), _ => None }).collect();
++    let hosts: BTreeSet<u32> = model.fenestrations().filter(|row| openings.contains(&OpeningKey::Window(row.id.0))).map(|row| row.surface_id.0)
++        .chain(model.doors().filter(|row| openings.contains(&OpeningKey::Door(row.id.0))).map(|row| row.surface_id.0)).collect();
++    let mut zones: BTreeSet<u32> = model.zones().map(|zone| zone.id.0).filter(|id| entities.contains(id)).collect();
++    zones.extend(model.surfaces().filter(|surface| entities.contains(&surface.id.0) || hosts.contains(&surface.id.0)).map(|surface| surface.zone_id.0));
+     zones.into_iter().collect()
+ }
+ 
+@@ -120,32 +123,32 @@
+ /// 🫥️ A model without its hidden zones, their surfaces and their windows.
+ pub struct Visible<'a, M> {
+     model: &'a M,
+-    concealed: BTreeSet<u32>,
++    hidden_zones: BTreeSet<u32>,
++    hidden_surfaces: BTreeSet<u32>,
+     zones: usize,
+ }
+ 
+ impl<'a, M: EnergySceneModel> Visible<'a, M> {
+     /// 🏗️ The view of `model` with `hidden` zones left out; ids of deleted zones are ignored.
+     pub fn new(model: &'a M, hidden: &[u32]) -> Self {
+-        let mut concealed: BTreeSet<u32> = BTreeSet::new();
+-        let mut zones = 0;
+-        if !hidden.is_empty() {
+-            let hidden: BTreeSet<u32> = hidden.iter().copied().collect();
+-            concealed.extend(model.zones().map(|zone| zone.id.0).filter(|id| hidden.contains(id)));
+-            zones = concealed.len();
+-            let surfaces: BTreeSet<u32> = model.surfaces().filter(|surface| hidden.contains(&surface.zone_id.0)).map(|surface| surface.id.0).collect();
+-            concealed.extend(model.fenestrations().filter(|window| surfaces.contains(&window.surface_id.0)).map(|window| window.id.0));
+-            concealed.extend(surfaces);
+-        }
+-        Self { model, concealed, zones }
+-    }
+-    /// 🖱️ The part of a selection that can still be grabbed.
+-    pub fn selection(&self, selection: &[u32]) -> Vec<u32> {
+-        selection.iter().copied().filter(|id| !self.concealed.contains(id)).collect()
++        let requested: BTreeSet<u32> = hidden.iter().copied().collect();
++        let hidden_zones: BTreeSet<u32> = model.zones().map(|zone| zone.id.0).filter(|id| requested.contains(id)).collect();
++        let hidden_surfaces = model.surfaces().filter(|surface| hidden_zones.contains(&surface.zone_id.0)).map(|surface| surface.id.0).collect();
++        let zones = hidden_zones.len();
++        Self { model, hidden_zones, hidden_surfaces, zones }
++    }
++
++    /// 🖱️ Keeps each family-specific selection only while its host is visible.
++    pub fn selection(&self, selection: &[SelectionKey]) -> Vec<SelectionKey> {
++        selection.iter().copied().filter(|key| match key {
++            SelectionKey::Entity(id) => !self.hidden_zones.contains(id) && !self.hidden_surfaces.contains(id),
++            SelectionKey::Opening(OpeningKey::Window(id)) => self.model.fenestrations().any(|row| row.id.0 == *id && !self.hidden_surfaces.contains(&row.surface_id.0)),
++            SelectionKey::Opening(OpeningKey::Door(id)) => self.model.doors().any(|row| row.id.0 == *id && !self.hidden_surfaces.contains(&row.surface_id.0)),
++        }).collect()
+     }
+     /// 🧊️ Replaces the geometry of a scene built from the whole model, so its camera and fit stay those of the whole model.
+     pub fn restrict(&self, scene: &mut semio_plugin::World3dScene, style: &EnergySceneStyle<'_>) {
+-        if !self.concealed.is_empty() {
++        if !self.hidden_zones.is_empty() {
+             (scene.meshes_json, scene.instances_json) = energy_model_scene_parts(self, style);
+         }
+     }
+@@ -173,23 +176,24 @@
+         self.model.name()
+     }
+     fn surfaces(&self) -> impl Iterator<Item = EnergySceneSurface<'_>> {
+-        self.model.surfaces().filter(|row| !self.concealed.contains(&row.id.0))
++        self.model.surfaces().filter(|row| !self.hidden_surfaces.contains(&row.id.0))
+     }
+     fn fenestrations(&self) -> impl Iterator<Item = EnergySceneWindow<'_>> {
+-        self.model.fenestrations().filter(|row| !self.concealed.contains(&row.id.0))
+-    }
++        self.model.fenestrations().filter(|row| !self.hidden_surfaces.contains(&row.surface_id.0))
++    }
++    fn doors(&self) -> impl Iterator<Item = EnergySceneDoor<'_>> { self.model.doors().filter(|row| !self.hidden_surfaces.contains(&row.surface_id.0)) }
+     fn shading_surfaces(&self) -> impl Iterator<Item = EnergySceneShading<'_>> {
+         self.model.shading_surfaces()
+     }
+     fn zones(&self) -> impl Iterator<Item = EnergySceneZone<'_>> {
+-        self.model.zones().filter(|row| !self.concealed.contains(&row.id.0))
++        self.model.zones().filter(|row| !self.hidden_zones.contains(&row.id.0))
+     }
+ }
+ 
+ /// 📬️ The window-config publication of `verb`, `None` when the hidden set stays as it is.
+ pub fn publication(verb: Verb, model: &impl EnergySceneModel, selection: &[String], view: Option<&semio_plugin::ViewModel>, stored: Option<&EnergyModelWindowConfig>) -> Result<Option<semio_plugin::WindowConfigMutation>, semio_plugin::Fault> {
+     let view = view.ok_or_else(|| refusal("energy.model.3d.window-required", "hiding zones requires a 3d model window", "das Ausblenden von Zonen braucht ein 3D-Modellfenster"))?;
+-    let selection: Vec<u32> = selection.iter().filter_map(|id| id.parse().ok()).collect();
++    let selection: Vec<SelectionKey> = selection.iter().filter_map(|id| SelectionKey::parse(id)).collect();
+     let zones: Vec<u32> = model.zones().map(|zone| zone.id.0).collect();
+     let hidden = stored.map_or(&[][..], |window| window.hidden_zones.as_slice());
+     let next = hidden_after(verb, &zones, &selected_zones(model, &selection), hidden).map_err(|refused| refusal(refused.code(), refused.message(Locale::En), refused.message(Locale::De)))?;

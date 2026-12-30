@@ -1,0 +1,134 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs
+index 1855200..1ab6701 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs
+@@ -197,12 +197,10 @@ fn wait_for_capacity<'a>(state:&mut State<'a>,turn:Turn<'a>,reason:&str){
+     state.decisions.push(json!({"id":turn.waiter.id,"verdict":"wait","jobs":0,"reservedMegabytes":0,"reason":reason}));
+ }
+ 
+-/// 🗿️ The memory that grants of persistent operations (`wait.persistentOperations`, a resident service) hold: they never release, so a head of the line cannot count it as reachable. Mirrors `hostPersistentMegabytesV1`.
++/// 🗿️ Whether a grant belongs to a persistent operation (`wait.persistentOperations`, a resident service): it never releases, so a head of the line counts neither what it holds nor what it has booked as reachable.
+ /// @see ../🧪️tests/🗿️persistent-holder/🦀️.rs
+-fn persistent_megabytes(wait:&Value,ledger:&[Value])->Number{
+-    let names:Vec<&str>=wait["persistentOperations"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+-    ledger.iter().filter(|grant|!grant.has("lentSinceMs")&&names.contains(&grant.text("operation")))
+-        .map(|grant|grant.optional("observedMegabytes").unwrap_or_else(||grant.number("reservedMegabytes"))).sum()
++fn persists(wait:&Value,grant:&Value)->bool{
++    !grant.has("lentSinceMs")&&wait["persistentOperations"].as_array().into_iter().flatten().any(|name|name.as_str()==Some(grant.text("operation")))
+ }
+ 
+ fn memory_scope(policy:&Value,host:&Value)->(Number,Number,Number,Number){
+@@ -233,7 +231,7 @@ fn memory_budget<'a>(policy:&Value,host:&Value,ledger:&'a [Value],now:Number)->(
+     let observed_room=host.number("availableMegabytes")-floor-unrealized;
+     let budget_cap=fraction(share,memory.number("budgetBasisPoints")).floor();
+     let budget=budget_cap-active.iter().map(|grant|grant.committed).sum::<Number>();
+-    let persistent=persistent_megabytes(&policy["wait"],ledger);
++    let persistent=active.iter().filter(|grant|persists(&policy["wait"],grant.row)).map(|grant|grant.committed).sum::<Number>();
+     let drain=(host.number("availableMegabytes")+observation::total(ledger,|_|0.)).min(total)-floor-persistent;
+     let idle_drain=(drain+(floor/2.).floor()).min(budget_cap-persistent);
+     let ceiling=policy["load"].number("perCoreCeiling")*host.number("cores");
+@@ -452,7 +450,7 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
+                 let taken:Number=state.decisions.iter().filter(|row|row.text("verdict")=="admit").map(|row|row.number("reservedMegabytes")).sum();
+                 let ahead:Number=active.iter().filter(|grant|!grant.row.yes("quiet")&&grant.row.number("admittedAtMs")>=since).map(|grant|grant.committed).sum::<Number>()+taken;
+                 let cold_ahead:Number=active.iter().filter(|grant|!grant.row.yes("quiet")&&grant.row.number("admittedAtMs")>=since&&grant.row.optional("durationMilliseconds").is_none()).count() as Number+state.decisions.iter().filter(|row|row.text("verdict")=="admit"&&waiters.iter().any(|waiter|waiter["request"].text("id")==row.text("id")&&waiter["request"].optional("durationMilliseconds").is_none())).count() as Number;
+-                let running:Vec<super::horizon::Running>=active.iter().map(|grant|super::horizon::Running{
++                let running:Vec<super::horizon::Running>=active.iter().filter(|grant|!persists(wait,grant.row)).map(|grant|super::horizon::Running{
+                     megabytes:grant.row.optional("observedMegabytes").unwrap_or_else(||grant.row.number("reservedMegabytes")),
+                     age:(now-grant.row.optional("resumedAtMs").unwrap_or_else(||grant.row.number("admittedAtMs"))).max(0.),
+                     duration:grant.row.optional("durationMilliseconds")}).collect();
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+index 94a9b83..3b042cb 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -799,14 +799,6 @@ export function hostSwapStopV1(policy:HostCapacityPolicyV1,host:Pick<HostSampleV
+  return crowded&&swapping&&short?"swap":rate*10000>total*rules.outBasisPointsPerSecond?"swap-activity":undefined;
+ }
+ 
+-/** 🗿️ The memory that grants of persistent operations (`wait.persistentOperations`, a resident service) hold: such a grant never releases by design, so a head of the line cannot count it as reachable. The sum, over the live grants of those operations, of what their tree holds (their reservation while unobserved). `0` without the setting. A pure function that every language ports as written.
+- * @see ../🧪️tests/🗿️persistent-holder/🟦️.ts
+- * @see ./🎫️queue/🦀️.rs (`persistent_megabytes`) */
+-export function hostPersistentMegabytesV1(policy:HostCapacityPolicyV1,ledger:readonly HostGrantV1[]):number{
+- const names=policy.wait.persistentOperations;
+- return names===undefined?0:ledger.reduce((sum,grant)=>sum+(grant.lentSinceMs===undefined&&names.includes(grant.operation)?grant.observedMegabytes??grant.reservedMegabytes:0),0);
+-}
+-
+ /** 🧾️ The memory every reader of the ledger charges a running grant, one view for the decision and for the lane budget: what a grant books (`reservationOf`), what it holds resident (`residentOf`), what it still has to realize (`unrealizedOf`) and what the ledger charges it (`committedOf`, `fairCommittedOf`), as of the sample `host` and the clock. Nested grants and lent grants charge nothing here, exactly as the decision treats them.
+  * @see ../🧪️tests/🏧️lane-charge/🟦️.ts */
+ export function hostChargeViewV1(policy:HostCapacityPolicyV1,host:HostSampleV1,granted:readonly HostGrantV1[],nowMs:number){
+@@ -849,7 +841,7 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
+  const reportedLoadRoom=loadRoom===Infinity?null:loadRoom;
+  const soft=softHostReasonV1(policy,host);
+  const hard:HostReasonV1|undefined=host.pressure==="critical"?"pressure-critical":hostSwapStopV1(policy,host)??((host.wardenHeldSubjects??0)>0?"warden-held":undefined);
+- const persistent=hostPersistentMegabytesV1(policy,ledger),drainedRoom=Math.min(host.availableMegabytes+observedTreeTotalsV1(ledger),host.totalMegabytes)-floor-persistent,drainedBudget=Math.floor(share*policy.memory.budgetBasisPoints/10000)-persistent;
++ const persists=(grant:HostGrantV1):boolean=>grant.lentSinceMs===undefined&&(policy.wait.persistentOperations?.includes(grant.operation)??false),persistent=active.filter(persists).reduce((sum,grant)=>sum+committedOf(grant),0),drainedRoom=Math.min(host.availableMegabytes+observedTreeTotalsV1(ledger),host.totalMegabytes)-floor-persistent,drainedBudget=Math.floor(share*policy.memory.budgetBasisPoints/10000)-persistent;
+  const promoted=new Set<string>(),aged=waiters.map(waiter=>waiter.request.priority==="batch"&&nowMs-waiter.arrivedAtMs>=policy.wait.agingMilliseconds&&promoted.add(waiter.request.id)?Object.freeze({...waiter,request:Object.freeze({...waiter.request,priority:"interactive" as const})}):waiter);
+  const isGrowth=(waiter:HostWaiterV1):boolean=>hostGrowthOfV1(ledger,waiter)!==undefined,sessionOf=new Map(waiters.map(waiter=>[waiter.request.id,waiter.session] as const));
+  const growing=new Set(waiters.filter(waiter=>waiter.upgrade===true).map(waiter=>waiter.request.id)),heldNeeds=new Map<string,number>(),decisions:HostDecisionV1[]=[],heads:{bypasses:number}[]=[],sessions=new Set<string>();let blocked=false,reserved=false,planBarrier=false,planGrowthWaits=false,waits=false,lentTaken=0,heavyTaken=false,admitted=0,own=ledgerCpu,softLeft=policy.memory.quietSoftStopGrants-active.filter(grant=>grant.quiet===true).length,rampers=active.filter(grant=>grant.rampSlot===true&&ramping(grant)&&!idleAtGate(grant)).length,quietLeft=policy.memory.maximumQuiet-active.filter(grant=>grant.quiet===true).length;
+@@ -865,7 +857,7 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
+  };
+  const horizonOf=(rule:HostBackfillPolicyV1,head:{need:number;waited:number},request:HostRequestV1,least:number,room:number):Readonly<{cap:number;horizon:true}>|undefined=>{
+   const since=nowMs-head.waited,taken=decisions.reduce((sum,row)=>sum+(row.verdict==="admit"?row.reservedMegabytes:0),0),ahead=ledger.reduce((sum,grant)=>sum+(grant.quiet!==true&&grant.admittedAtMs>=since?committedOf(grant):0),0)+taken,coldAhead=ledger.filter(grant=>grant.quiet!==true&&grant.admittedAtMs>=since&&grant.durationMilliseconds===undefined).length+decisions.filter(row=>row.verdict==="admit"&&waiters.some(waiter=>waiter.request.id===row.id&&waiter.request.durationMilliseconds===undefined)).length;
+-  const found=hostBackfillV1(rule,{needMegabytes:head.need,spareMegabytes:Math.max(0,room+taken),drainedMegabytes:Math.max(0,Math.min(drainedRoom,drainedBudget)),backfilledMegabytes:ahead,candidateMegabytes:least,coldAhead,...request.durationMilliseconds===undefined?{}:{candidateDurationMilliseconds:request.durationMilliseconds},...request.priorDurationMilliseconds===undefined?{}:{candidatePriorMilliseconds:request.priorDurationMilliseconds},running:active.map(grant=>({megabytes:grant.observedMegabytes??grant.reservedMegabytes,ageMilliseconds:Math.max(0,nowMs-(grant.resumedAtMs??grant.admittedAtMs)),...grant.durationMilliseconds===undefined?{}:{durationMilliseconds:grant.durationMilliseconds}}))});
++  const found=hostBackfillV1(rule,{needMegabytes:head.need,spareMegabytes:Math.max(0,room+taken),drainedMegabytes:Math.max(0,Math.min(drainedRoom,drainedBudget)),backfilledMegabytes:ahead,candidateMegabytes:least,coldAhead,...request.durationMilliseconds===undefined?{}:{candidateDurationMilliseconds:request.durationMilliseconds},...request.priorDurationMilliseconds===undefined?{}:{candidatePriorMilliseconds:request.priorDurationMilliseconds},running:active.filter(grant=>!persists(grant)).map(grant=>({megabytes:grant.observedMegabytes??grant.reservedMegabytes,ageMilliseconds:Math.max(0,nowMs-(grant.resumedAtMs??grant.admittedAtMs)),...grant.durationMilliseconds===undefined?{}:{durationMilliseconds:grant.durationMilliseconds}}))});
+   return found.admit?Object.freeze({cap:Infinity,horizon:true as const}):undefined;
+  };
+  const easyOf=(head:{need:number;waited:number},request:HostRequestV1,least:number,room:number):Readonly<{cap:number;horizon?:true}>|undefined=>{if(policy.wait.backfill!==undefined)return horizonOf(policy.wait.backfill,head,request,least,room);const shadow=hostBackfillShadowV1(nowMs,room,head.need,[...active.flatMap(releaseOf),...pendingReleases]),found=shadow===undefined?undefined:hostBackfillVerdictV1(policy,shadow,{nowMs,needMegabytes:least,...request.expectedMilliseconds===undefined?{}:{expectedMilliseconds:request.expectedMilliseconds},headWaitedMilliseconds:head.waited});return found??(hostBackfillAllowanceV1(policy,{...request.expectedMilliseconds===undefined?{}:{expectedMilliseconds:request.expectedMilliseconds},headWaitedMilliseconds:head.waited})?Object.freeze({cap:Infinity}):undefined);};
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️unreachable-head/🐍️.py b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️unreachable-head/🐍️.py
+index 63f7aed..78dee51 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️unreachable-head/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️unreachable-head/🐍️.py
+@@ -9,6 +9,8 @@ FIXTURE = json.load(open(os.path.join(HERE, "🧫️fixtures", "🔣️.json"),
+ 
+ def admitted(case):
+     room = case["roomMegabytes"]
++    unused = FIXTURE["holderReservedMegabytes"] - FIXTURE["serviceObservedMegabytes"] if case["holder"] == "service" else 0
++    room -= unused
+     reachable = room + (FIXTURE["holderReservedMegabytes"] if case["holder"] == "present" else 0)
+     head = case["headMegabytes"]
+     yields = case.get("unreachableSeconds") is not None and case["unreachableSeconds"] >= FIXTURE["yieldSeconds"]
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️unreachable-head/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️unreachable-head/🟦️.ts
+index 0eea7c7..9a4ec2d 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️unreachable-head/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️unreachable-head/🟦️.ts
+@@ -15,7 +15,7 @@ const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exit
+ const request=(id:string,megabytes:number)=>({id,operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
+ 
+ const play=(row:typeof fixture.cases[number],waitedSeconds:number)=>{
+- const waited=waitedSeconds*1000,ledger:HostGrantV1[]=row.holder==="present"?[{id:holder,operation:"command",jobs:1,cpu:1,reservedMegabytes:fixture.holderReservedMegabytes,admittedAtMs:now-3_600_000,observedMegabytes:fixture.holderReservedMegabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0}]:[];
++ const waited=waitedSeconds*1000,service=row.holder==="service",ledger:HostGrantV1[]=row.holder!=="none"?[{id:holder,operation:service?"interactive-service":"command",jobs:1,cpu:1,reservedMegabytes:fixture.holderReservedMegabytes,admittedAtMs:now-3_600_000,observedMegabytes:service?fixture.serviceObservedMegabytes:fixture.holderReservedMegabytes,retainReservation:service,priority:"batch",pid:1,startMs:1,bootAtMs:0}]:[];
+  const base:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:0,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null};
+  const host=withUnmanagedHostV1({...base,availableMegabytes:hostFloorMegabytesV1(policy,base)+row.roomMegabytes},ledger);
+  const queue:HostWaiterV1[]=[{request:request("head",row.headMegabytes),arrivedAtMs:now-waited,pid:1,startMs:1,...row.unreachableSeconds===null||row.unreachableSeconds===undefined?{}:{unreachableSinceMs:now-row.unreachableSeconds*1000}},...row.smalls.map(small=>({request:request(small.id,small.megabytes),arrivedAtMs:now-waited+1000,pid:1,startMs:1}))];
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️unreachable-head/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️unreachable-head/🧫️fixtures/🔣️.json
+index 050dccb..491432b 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️unreachable-head/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️unreachable-head/🧫️fixtures/🔣️.json
+@@ -2,11 +2,28 @@
+  "_comment": "Hand-authored inputs: one machine of 16384 MB, an optional running grant of 1500 MB (reserved and resident), an aged head of the line and later small requests. `roomMegabytes` is the memory above the floor; the memory the host can give out even after every run of ours ended is the room plus the running grant. A head whose least need exceeds that is unreachable; the waiting process persists since when (`unreachableSeconds`, absent while reachable) and the head yields its reservation only after `yieldSeconds` (`wait.unreachableYieldMilliseconds`), keeping the line before, so the smaller requests behind it are admitted when they fit the room (2026-12-14: a typecheck of 4096 MB behind a host that gives out 2530 MB held every request for more than 120 s). `admitted` is derived by the independent Python oracle (`🐍️.py`), not by the code: the TypeScript decision and the Rust decision must agree with it. Waits stay below `load.overrideAfterMilliseconds` (120 s): past it a lone head is overridden by that separate rule.",
+  "totalMegabytes": 16384,
+  "holderReservedMegabytes": 1500,
++ "serviceObservedMegabytes": 880,
+  "waitedSeconds": [
+   70,
+   100
+  ],
+  "cases": [
++  {
++   "name": "a resident service never returns what it booked and does not use: a head that only fits with that memory is unreachable",
++   "roomMegabytes": 4600,
++   "holder": "service",
++   "headMegabytes": 4194,
++   "smalls": [
++    {
++     "id": "small",
++     "megabytes": 768
++    }
++   ],
++   "admitted": [
++    "small"
++   ],
++   "unreachableSeconds": 65
++  },
+   {
+    "name": "an unreachable head (4096 MB, the host gives out 2500 MB) does not block a request that fits",
+    "roomMegabytes": 2500,

@@ -169,6 +169,11 @@
     },
     "events": [
       {
+        "type": "activeToolChanged",
+        "previous": null,
+        "current": "draw"
+      },
+      {
         "type": "applied",
         "capabilityId": "ui.tool.setActive",
         "revision": 1

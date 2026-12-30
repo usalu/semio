@@ -1,0 +1,2477 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml	2026-12-23 08:22:23
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml	2026-12-23 09:42:49
+@@ -144,6 +144,7 @@
+ semio-framework-repo-typecheck-observations = { path = "../../../📚️library/🏗️build/🔬️typecheck/🏭️generated-inputs/📊️observations/📦️packages/🦀️rust" }
+ semio-framework-repo-typecheck-planner = { path = "../../../📚️library/🏗️build/🔬️typecheck/📋️plan/📦️packages/🦀️rust" }
+ semio-framework-repo-library-build-graph = { path = "../../../📚️library/🏗️build/🕸️graph/🦀️rust/📦️packages/🦀️rust" }
++semio-framework-repo-graph-inputs = { path = "../../../📚️library/🏗️build/🕸️graph/🚚️input-inference/📦️packages/🦀️rust" }
+ semio-framework-repo-graph-native-stage = { path = "../../../📚️library/🏗️build/🕸️graph/🧱️native-stage/📦️packages/🦀️rust" }
+ semio-framework-repo-graph-producer = { path = "../../../📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust" }
+ semio-framework-repo-outcome = { path = "../../🚥️outcome/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs	2026-12-23 08:22:23
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs	2026-12-23 09:42:49
+@@ -3,13 +3,15 @@
+ use semio_framework_filesystem_workspace::{EntryFacts, IndexedRead, Workspace};
+ use semio_framework_hash::{hex_lower, sha256_hex, Sha256};
+ use semio_framework_repo_graph_producer::{assembly, policy, roster, seal, targets, Error};
++use semio_framework_repo_graph_inputs as inputs;
+ use semio_framework_repo_graph_native_stage::{manifest, native};
+-use semio_framework_repo_library_build_graph::{projection::{current::HeadError, task_overlay}, public_catalogue::{registry_observations, DeclaredRegistry, RegistryAuthority, RegistryError}, run_many_request::{pinned_plan::Plan, ParseError}};
++use semio_framework_repo_library_build_graph::{projection::{current::HeadError, task_overlay}, public_catalogue::{derived_rows, registry_observations, DeclaredRegistry, RegistryAuthority, RegistryError}, run_many_request::{pinned_plan::Plan, ParseError}};
+ use serde_json::{json, Value};
+-use std::{collections::{BTreeMap, BTreeSet}, path::Path, sync::LazyLock};
++use std::{cell::RefCell, collections::{BTreeMap, BTreeSet}, path::{Path, PathBuf}, sync::LazyLock, time::SystemTime};
+ 
+ pub(crate) const SCHEMA: &str = include_str!("../../../📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/task-overlay.json");
+ static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(SCHEMA).expect("private task overlay limits"));
++static CACHING: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../📚️library/⚡️caching/🔣️policy.json")).expect("caching policy"));
+ 
+ struct Selection<'a> {
+     project: &'a str,
+@@ -34,7 +36,7 @@
+         };
+         let explicit_configuration = match row["configuration"].as_str() {
+             Some("prototype" | "release") => true,
+-            None if direct && row.get("configuration").is_none() => false,
++            None if row.get("configuration").is_none() => false,
+             _ => return Err(HeadError::Unsupported),
+         };
+         let project = row["project"].as_str().filter(|name| project_identifier(name)).ok_or(HeadError::Unsupported)?;
+@@ -472,7 +474,7 @@
+ }
+ 
+ /// 🪪️ What one registered owner declares itself, read from its own folder and from nothing else.
+-struct Facts { root: String, sources: Vec<Source>, targets: serde_json::Map<String, Value>, leaves: bool }
++struct Facts { root: String, sources: Vec<Source>, document: Value, targets: serde_json::Map<String, Value>, leaves: bool }
+ 
+ impl Facts {
+     /// 🔎️ Reads the owner's manifests, holds the absence of those it lacks and requires them to name the registered project.
+@@ -506,7 +508,7 @@
+             Some(Value::Object(targets)) => targets.clone(),
+             Some(_) => return Err("declaration"),
+         };
+-        Ok(Self { root: member.root.clone(), sources, targets, leaves: cargo["package"].is_object() })
++        Ok(Self { root: member.root.clone(), sources, document: project, targets, leaves: cargo["package"].is_object() })
+     }
+ 
+     /// 🎯️ Whether the target is declared or is a leaf every crate package has; inference only adds to these.
+@@ -525,7 +527,6 @@
+     let selection = Selection::from_plan(plan).map_err(|_| "selection")?;
+     if !selection.direct { return Err("selection"); }
+     if plan.request["args"] != json!([]) { return Err("arguments"); }
+-    let single = plan.single.as_ref().ok_or("selection")?;
+     let (registry, members, workspace, _) = RegistryAuthority::capture_declared(root, registry_observations().as_deref(), cancelled)
+         .map_err(|error| if error == RegistryError::Cancelled { "cancelled" } else { "registry" })?;
+     let owner = Facts::read(&workspace, &members, selection.project, cancelled)?;
+@@ -560,21 +561,7 @@
+     let spec = targets::Owner { name: selection.project, root: &owner.root, workspace: root.to_str().ok_or("directory")?, owns_script: false, native: false, stage: None };
+     let ordered = vec![selection.target.to_owned()];
+     let project = assembly::project_document(&spec, &node, &json!({ (selection.target): synthetic }), None, &ordered).map_err(|_| "declaration")?;
+-    let built = &project["targets"][selection.target];
+-    let named = |value: &Value| match value.as_str() { Some("prototype") => Some("prototype"), Some("release") => Some("release"), _ => None };
+-    let fixed = named(&built["metadata"]["semio"]["buildMode"]["fixed"]);
+-    let requested = named(&plan.admission["tasks"][0]["configuration"]);
+-    let mode = match requested {
+-        Some(mode) => fixed.is_none_or(|fixed| fixed == mode).then_some(mode),
+-        None => single.mode(fixed, named(&built["defaultConfiguration"])),
+-    }.ok_or("configuration")?;
+-    let pinned = match requested {
+-        Some(_) => None,
+-        None => {
+-            let task = format!("{}:{}:{mode}", selection.project, selection.target);
+-            Some(Plan::parse(&["run", &task, "--dry-run", "--exclude-dependencies"], Some(mode), cancelled).map_err(|_| "selection")?.ok_or("selection")?)
+-        }
+-    };
++    let pinned = pinned(plan, &selection, &project["targets"][selection.target], true, cancelled)?;
+     let observed = owner.sources.iter().chain(others.values().flat_map(|facts| &facts.sources))
+         .fold(Observed { files: 1, bytes: registry.byte_length() }, |total, source| Observed { files: total.files + 1, bytes: total.bytes + source.facts.byte_length() });
+     let sealed = seal::Owner { name: selection.project.to_owned(), root: owner.root.clone(), targets: ordered, node, project, edges: Vec::new(), config: None, facts: Vec::new() };
+@@ -585,10 +572,452 @@
+     Ok((Prepared { request: plan, pinned, registry, workspace, sources, taxonomy: None, authority, bundle }, observed))
+ }
+ 
++/// 🎚️ The request with its mode pinned when the caller named none.
++fn pinned(plan: &Plan, selection: &Selection<'_>, built: &Value, exclude: bool, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Option<Plan>, &'static str> {
++    let named = |value: &Value| match value.as_str() { Some("prototype") => Some("prototype"), Some("release") => Some("release"), _ => None };
++    let fixed = named(&built["metadata"]["semio"]["buildMode"]["fixed"]);
++    let requested = named(&plan.admission["tasks"][0]["configuration"]);
++    let single = plan.single.as_ref().ok_or("selection")?;
++    let mode = match requested {
++        Some(mode) => fixed.is_none_or(|fixed| fixed == mode).then_some(mode),
++        None => single.mode(fixed, named(&built["defaultConfiguration"])),
++    }.ok_or("configuration")?;
++    if requested.is_some() { return Ok(None); }
++    let task = format!("{}:{}:{mode}", selection.project, selection.target);
++    let mut arguments = vec!["run", task.as_str(), "--dry-run"];
++    if exclude { arguments.push("--exclude-dependencies"); }
++    Ok(Some(Plan::parse(&arguments, Some(mode), cancelled).map_err(|_| "selection")?.ok_or("selection")?))
++}
++
++/// 🔤️ The literal words of one command, or nothing where TypeScript refuses the command.
++/// @see ../../../📚️library/🏗️build/📤️arguments/🟨️.mjs
++fn command_words(command: &str) -> Option<Vec<String>> {
++    let mut words = Vec::new();
++    let mut rest = command.trim_start();
++    while let Some(first) = rest.chars().next() {
++        let (word, after) = match first {
++            '"' => {
++                let mut escaped = false;
++                let end = rest.char_indices().skip(1).find(|&(_, part)| {
++                    let closes = !escaped && part == '"';
++                    escaped = !escaped && part == '\\';
++                    closes
++                })?.0 + 1;
++                (serde_json::from_str::<String>(&rest[..end]).ok()?, &rest[end..])
++            }
++            '\'' => {
++                let end = rest[1..].find('\'')? + 1;
++                (rest[1..end].to_owned(), &rest[end + 1..])
++            }
++            _ => {
++                let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
++                let word = &rest[..end];
++                if word.contains([';', '&', '|', '<', '>', '`', '$', '"', '\'']) { return None; }
++                (word.to_owned(), &rest[end..])
++            }
++        };
++        if after.chars().next().is_some_and(|next| !next.is_whitespace()) { return None; }
++        words.push(word);
++        rest = after.trim_start();
++    }
++    Some(words)
++}
++
++/// 🪡️ A workspace path below `base`, or nothing where it would leave the workspace.
++fn joined(base: &str, path: &str) -> Option<String> {
++    if path.starts_with('/') { return None; }
++    let mut parts = Vec::new();
++    for part in base.split('/').chain(path.split('/')) {
++        match part {
++            "" | "." => {}
++            ".." => { parts.pop()?; }
++            other => parts.push(other),
++        }
++    }
++    Some(if parts.is_empty() { ".".to_owned() } else { parts.join("/") })
++}
++
++/// 📜️ The script one command hands to its runtime, as a workspace path, and the words that follow it.
++struct Bound { script: Option<String>, rest: Vec<String> }
++
++impl Bound {
++    /// 🧭️ Binds as TypeScript binds: only `📜️script.ts` behind `repo`, `bun` or `node` is a script.
++    /// @see ../../../📚️library/🏗️build/📤️arguments/🟨️.mjs
++    fn of(words: &[String], cwd: &str, root: &str) -> Option<Self> {
++        let local = |base: &str, path: &str| {
++            let (base, path) = match path.strip_prefix("{workspaceRoot}") { Some(rest) => ("", rest.trim_start_matches('/')), None => (base, path) };
++            if path.contains("{workspaceRoot}") { return None; }
++            joined(base, &path.replace("{projectRoot}", root))
++        };
++        let cwd = local("", cwd)?;
++        let program = words.first().map_or("", |program| program.rsplit(['/', '\\']).next().unwrap_or_default());
++        let program = program.strip_suffix(".exe").unwrap_or(program);
++        let arguments = words.get(1..).unwrap_or_default();
++        let mut index = 0;
++        if program == "repo" {
++            while let Some(argument) = arguments.get(index) {
++                if argument == "--watch" || argument.starts_with("--cwd=") { index += 1; } else if argument == "--cwd" { index += 2; } else { break; }
++            }
++        } else if program == "bun" && arguments.first().is_some_and(|argument| argument == "run") {
++            index = 1;
++        }
++        let named = arguments.get(index).filter(|argument| matches!(program, "repo" | "bun" | "node") && argument.ends_with(native::script_basename()));
++        let script = match named { Some(argument) => Some(local(&cwd, argument)?), None => None };
++        let rest = script.as_ref().and_then(|_| arguments.get(index + 1..)).unwrap_or_default().to_vec();
++        Some(Self { script, rest })
++    }
++
++    /// 🔀️ Whether the command hands its script a router word.
++    fn routed(&self) -> bool { self.rest.first().is_some_and(|word| !word.is_empty() && !word.starts_with('-')) }
++
++    /// 🪝️ The command an owner-command script starts in turn.
++    fn child(&self, root: &str) -> Option<Self> {
++        let split = self.rest.iter().position(|word| word == "--")?;
++        let flag = self.rest.iter().position(|word| word == "--cwd")?;
++        if self.rest.first()? != "owner-command" || flag + 2 > split || split + 1 == self.rest.len() { return None; }
++        Self::of(&self.rest[split + 1..], &self.rest[flag + 1], root)
++    }
++}
++
++/// 🧾️ What one owner document adds to the producer index; only a project document naming a producer is parsed as one.
++fn producer_rows(path: &Path, file: &str) -> Option<Vec<String>> {
++    let (root, name) = file.rsplit_once('/').unwrap_or((".", file));
++    let text = std::fs::read_to_string(path.join(file)).ok()?;
++    if name != roster::PROJECT_BASENAME {
++        let manifest: Value = serde_json::from_str(&text).ok()?;
++        return Some(manifest["name"].as_str().map(|name| format!("package\u{1e}{name}")).into_iter().collect());
++    }
++    if !["artifactPackage", "wasmPackageSourceV1"].iter().any(|word| text.contains(word)) { return Some(Vec::new()); }
++    serde_json::from_str::<Value>(&text).ok()?;
++    let found = inputs::walker(path, None, std::iter::once(root)).producers;
++    Some(found.paths.iter().map(|(output, task)| format!("path\u{1e}{output}\u{1e}{task}")).chain(found.specifiers.iter().map(|(specifier, task)| format!("specifier\u{1e}{specifier}\u{1e}{task}"))).collect())
++}
++
++/// 🧭️ The walker over the producers of every registered owner: their documents are stat'ed, and only one without a matching memo is read.
++fn indexed(path: &Path, contracts: &Value, members: &DeclaredRegistry, observations: Option<&Path>, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<inputs::generated_dependencies::Walker, &'static str> {
++    let package = execution_rule("packageManifest").as_str().ok_or("contract")?;
++    let files: Vec<String> = members.rows()
++        .flat_map(|(_, row)| [roster::PROJECT_BASENAME, package].map(|file| if row.root == "." { file.to_owned() } else { format!("{}/{file}", row.root) }))
++        .collect();
++    let rows = derived_rows(observations, path, &files, cancelled, &mut |file| producer_rows(path, file))
++        .map_err(|error| match error { RegistryError::Cancelled => "cancelled", RegistryError::Invalid => "declaration", _ => "registry" })?;
++    let mut walker = inputs::walker(path, Some(contracts), std::iter::empty());
++    for (file, rows) in rows {
++        let root = file.rsplit_once('/').map_or(".", |(root, _)| root);
++        for row in rows {
++            match row.split('\u{1e}').collect::<Vec<_>>()[..] {
++                ["package", name] => { walker.packages.insert(name.to_owned(), root.to_owned()); }
++                ["path", output, task] => walker.producers.paths.push((output.to_owned(), task.to_owned())),
++                ["specifier", specifier, task] => { walker.producers.specifiers.insert(specifier.to_owned(), task.to_owned()); }
++                _ => return Err("declaration"),
++            }
++        }
++    }
++    Ok(walker)
++}
++
++/// 🧱️ One project as its own declarations build it: without the Cargo closure for the document, and with it for the generators that closure selects.
++struct Built { plain: Value, staged: Value }
++
++/// 🌍️ What the dependency planner has read so far; one request and the census of a whole tree share it, and it alone says whether a target is served.
++struct World<'w> {
++    path: &'w Path,
++    workspace: &'w Workspace,
++    members: &'w DeclaredRegistry,
++    contracts: &'w Value,
++    probe: native::Native<'w>,
++    native: native::Native<'w>,
++    facts: BTreeMap<String, Facts>,
++    built: BTreeMap<String, Built>,
++    shared: BTreeMap<String, Source>,
++    observations: Option<PathBuf>,
++    began: SystemTime,
++    stops: inputs::generated_dependencies::Walker,
++    walker: Option<inputs::generated_dependencies::Walker>,
++    continuations: BTreeMap<String, Vec<(Vec<String>, String)>>,
++}
++
++/// 🕸️ The tasks one request reaches, by project, each with the dependencies the planner is given.
++type Closure = BTreeMap<String, BTreeMap<String, Vec<String>>>;
++
++impl<'w> World<'w> {
++    fn new(path: &'w Path, workspace: &'w Workspace, members: &'w DeclaredRegistry, contracts: &'w Value) -> Self {
++        let owners: BTreeMap<String, String> = members.rows().map(|(name, row)| (if row.root == "." { String::new() } else { row.root.clone() }, name.to_owned())).collect();
++        Self {
++            path, workspace, members, contracts,
++            probe: native::Native::new(path, BTreeMap::new()), native: native::Native::new(path, owners),
++            facts: BTreeMap::new(), built: BTreeMap::new(), shared: BTreeMap::new(),
++            observations: registry_observations().map(|directory| directory.join("producers")), began: SystemTime::now(),
++            stops: inputs::walker(path, Some(contracts), std::iter::empty()), walker: None, continuations: BTreeMap::new(),
++        }
++    }
++
++    /// 🔒️ Observes every Cargo manifest of a crate's closure before the native stage parses it, so a change under the plan is noticed.
++    fn hold(&mut self, root: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), &'static str> {
++        let roots = self.probe.dependency_roots(root, true).map_err(|_| "declaration")?;
++        for member in roots.iter() {
++            let mut directory = if member == "." { "" } else { member.as_str() };
++            loop {
++                if cancelled() { return Err("cancelled"); }
++                let path = if directory.is_empty() { "Cargo.toml".to_owned() } else { format!("{directory}/Cargo.toml") };
++                if !self.shared.contains_key(&path) {
++                    if let Some((source, _)) = Source::companion(self.workspace, &path, bound("taxonomyBytes"), cancelled).map_err(declined)? { self.shared.insert(path, source); }
++                }
++                if directory.is_empty() { break; }
++                directory = directory.rsplit_once('/').map_or("", |(head, _)| head);
++            }
++        }
++        Ok(())
++    }
++
++    /// 📖️ Reads and builds one project once.
++    fn load(&mut self, name: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), &'static str> {
++        if self.built.contains_key(name) { return Ok(()); }
++        let mut facts = Facts::read(self.workspace, self.members, name, cancelled)?;
++        let root = facts.root.clone();
++        if root == "." { return Err("root-owner"); }
++        if !facts.document["metadata"]["printCatalog"].is_null() { return Err("print-catalog"); }
++        if !facts.document["metadata"]["nativeRoot"].is_null() { return Err("native-root"); }
++        let script = format!("{root}/{}", native::script_basename());
++        let owns_script = match Source::companion(self.workspace, &script, bound("managedScriptBytes"), cancelled).map_err(declined)? {
++            Some((source, _)) => { facts.sources.push(source); true }
++            None => { facts.sources.first_mut().ok_or("declaration")?.absent.push(script); false }
++        };
++        if facts.leaves { self.hold(&root, cancelled)?; }
++        let named_inputs = facts.document.get("namedInputs").cloned().unwrap_or_else(|| json!({}));
++        let node = json!({"root":root,"name":name,"dependencies":[],"namedInputs":named_inputs});
++        let manifest = facts.leaves.then(|| format!("{root}/Cargo.toml"));
++        let ordered: Vec<String> = facts.targets.keys().cloned().collect();
++        let declared = Value::Object(facts.targets.clone());
++        let session = RefCell::new(native::Session::default());
++        let build = |staged: bool| -> Result<Value, &'static str> {
++            let stage = staged.then(|| targets::Stage { native: &self.native, session: &session, native_root: &root });
++            let spec = targets::Owner { name, root: &root, workspace: self.path.to_str().ok_or("directory")?, owns_script, native: facts.leaves, stage };
++            assembly::project_document(&spec, &node, &declared, manifest.as_deref(), &ordered).map_err(|_| "declaration")
++        };
++        let plain = build(false)?;
++        let staged = if facts.leaves { build(true)? } else { plain.clone() };
++        for target in plain["targets"].as_object().into_iter().flatten().map(|(_, target)| target) { self.demanded(&root, target, cancelled)?; }
++        self.built.insert(name.to_owned(), Built { plain, staged });
++        self.facts.insert(name.to_owned(), facts);
++        Ok(())
++    }
++
++    /// 🧬️ The prerequisites a generator contract of this folder adds to its own targets.
++    /// @see ../../../📚️library/🏗️build/🕸️graph/📥️inference/🧱️project-assembly/🟨️.mjs
++    fn contracted(&self, root: &str, task: &str) -> Result<Vec<String>, &'static str> {
++        let mut found = Vec::new();
++        for contract in self.contracts.as_object().into_iter().flatten().map(|(_, contract)| contract).filter(|contract| contract["ownership"] == "owned" && contract["ownerPath"] == root) {
++            let produces = contract["target"] == task;
++            if !produces && contract["checkTarget"] != task { continue; }
++            if let Some(discovery) = contract.get("inputDiscovery") {
++                let kind = discovery["kind"].as_str().ok_or("generator")?;
++                found.push(CACHING["generatorInputs"][kind]["target"].as_str().ok_or("generator")?.to_owned());
++            }
++            if produces {
++                let producers: BTreeSet<&str> = contract["outputRoots"].as_array().into_iter().flatten().filter_map(|output| output["producer"]["target"].as_str()).filter(|producer| *producer != task).collect();
++                found.extend(producers.into_iter().map(str::to_owned));
++            }
++        }
++        Ok(found)
++    }
++
++    /// 🧳️ The continuations the Cargo execution declaration of a manifest names, each with its working directory.
++    fn continued(&mut self, manifest: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Vec<(Vec<String>, String)>, &'static str> {
++        if let Some(held) = self.continuations.get(manifest) { return Ok(held.clone()); }
++        let text = std::fs::read_to_string(self.path.join(manifest)).map_err(|_| "declaration")?;
++        let document = manifest::toml_json(&semio_framework_toml_syntax::parse(&text, &|| cancelled()).map_err(|_| "declaration")?);
++        let mut found = Vec::new();
++        if let Some(reference) = document["package"]["metadata"]["semio"].get("cargo-execution") {
++            let folder = manifest.rsplit_once('/').map_or("", |(folder, _)| folder);
++            let path = reference.as_str().filter(|reference| !reference.is_empty()).and_then(|reference| joined(folder, reference)).ok_or("declaration")?;
++            let (held, text) = Source::companion(self.workspace, &path, bound("taxonomyBytes"), cancelled).map_err(declined)?.ok_or("declaration")?;
++            let declaration: Value = serde_json::from_str(&text).map_err(|_| "declaration")?;
++            self.shared.insert(path, held);
++            for continuation in declaration["operations"].as_array().into_iter().flatten().map(|operation| &operation["continuation"]).filter(|continuation| !continuation.is_null()) {
++                let words = std::iter::once(&continuation["program"]).chain(continuation["arguments"].as_array().into_iter().flatten()).map(|word| word.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>().ok_or("declaration")?;
++                found.push((words, continuation["cwd"].as_str().ok_or("declaration")?.to_owned()));
++            }
++        }
++        self.continuations.insert(manifest.to_owned(), found.clone());
++        Ok(found)
++    }
++
++    /// 📜️ The script modules TypeScript walks for a target: the outer script of every recipe, its owner child, its native owner command and the Cargo continuations. A named script that is absent declines.
++    /// @see ../../../📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs
++    fn scripts(&mut self, root: &str, target: &Value, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Vec<inputs::generated_dependencies::Entry>, &'static str> {
++        let base = &target["execution"];
++        let variants = std::iter::once(&Value::Null).chain(target["configurations"].as_object().into_iter().flatten().map(|(_, row)| &row["execution"]));
++        let mut found: Vec<(Bound, bool)> = Vec::new();
++        for variant in variants {
++            let option = |key: &str| variant.get(key).unwrap_or(&base[key]);
++            let cwd = option("cwd").as_str().unwrap_or(".");
++            let extra: Vec<String> = option("args").as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
++            let owner = option("nativeOwnerCommand");
++            let command = option("command");
++            let operations: Vec<&Value> = if command.is_string() { vec![command] } else { option("commands").as_array().into_iter().flatten().collect() };
++            for operation in operations {
++                let text = operation.as_str().or_else(|| operation["command"].as_str()).ok_or("declaration")?;
++                let forwarded = option("forwardAllArgs") != &json!(false) && (operation.is_string() || operation["forwardAllArgs"] != json!(false));
++                let appended = if forwarded { extra.as_slice() } else { &[] };
++                let mut words = command_words(text).ok_or("declaration")?;
++                words.extend_from_slice(appended);
++                let outer = Bound::of(&words, cwd, root).ok_or("declaration")?;
++                if option("ownerArguments") == &json!(true) && owner.is_null() {
++                    if let Some(child) = outer.child(root) { found.push((child, false)); }
++                }
++                found.push((outer, false));
++                if !owner.is_null() {
++                    let mut owned: Vec<String> = std::iter::once(&owner["program"]).chain(owner["arguments"].as_array().into_iter().flatten()).filter_map(Value::as_str).map(str::to_owned).collect();
++                    owned.extend_from_slice(appended);
++                    found.push((Bound::of(&owned, owner["workingDirectory"].as_str().ok_or("declaration")?, root).ok_or("declaration")?, false));
++                }
++                let manifest = match owner["manifest"].as_str() { Some(manifest) => joined("", manifest), None => joined(root, "Cargo.toml") }.ok_or("declaration")?;
++                if owner["manifest"].is_null() && !self.path.join(&manifest).is_file() { continue; }
++                for (words, cwd) in self.continued(&manifest, cancelled)? {
++                    let child = Bound::of(&words, &cwd, root).filter(|child| child.script.is_some()).ok_or("declaration")?;
++                    found.push((child, true));
++                }
++            }
++        }
++        let mut scripts: BTreeMap<String, bool> = BTreeMap::new();
++        for (command, continued) in found {
++            let routed = continued || command.routed();
++            let Some(script) = command.script else { continue };
++            if !std::fs::symlink_metadata(self.path.join(&script)).is_ok_and(|facts| facts.is_file()) { return Err("script-absent"); }
++            *scripts.entry(script).or_insert(routed) &= routed;
++        }
++        Ok(scripts.into_iter().map(|(path, words)| inputs::generated_dependencies::Entry { path, words }).collect())
++    }
++
++    /// 🔬️ The producers one target's walk reaches, why it may be larger than TypeScript's, and whether declared entries widen it; declines what TypeScript refuses or cannot resolve.
++    fn demanded(&mut self, root: &str, target: &Value, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(BTreeSet<String>, BTreeSet<String>, bool), &'static str> {
++        let mut entries = self.scripts(root, target, cancelled)?;
++        for entry in target["metadata"]["semio"]["runtimeSourceEntries"].as_array().into_iter().flatten() {
++            let path = entry.as_str().map(|entry| entry.replace("{projectRoot}", root).replace("{workspaceRoot}", ".")).and_then(|entry| joined("", &entry));
++            if !path.is_some_and(|path| self.path.join(path).is_file()) { return Err("generated-unresolved"); }
++        }
++        let (declared, program) = self.stops.declared(root, target);
++        let wider = program || !declared.is_empty();
++        entries.extend(declared);
++        entries.retain(|entry| !self.stops.stops.contains(&entry.path));
++        if entries.is_empty() { return Ok((BTreeSet::new(), BTreeSet::new(), wider)); }
++        if self.walker.is_none() { self.walker = Some(indexed(self.path, self.contracts, self.members, self.observations.as_deref(), cancelled)?); }
++        let (tasks, mut unsure) = self.walker.as_ref().ok_or("declaration")?.walk(&entries, program);
++        unsure.retain(|reason| !reason.starts_with("computed "));
++        if unsure.iter().any(|reason| reason.starts_with("unresolved ") || reason.starts_with("missing ")) { return Err("generated-unresolved"); }
++        Ok((tasks, unsure, wider))
++    }
++
++    /// 🏭️ The generators whose files the script modules of a target import; one found by a walk that may be larger than TypeScript's declines.
++    fn generated(&mut self, root: &str, task: &str, target: &Value, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Vec<String>, &'static str> {
++        let (mut tasks, unsure, wider) = self.demanded(root, target, cancelled)?;
++        if tasks.remove(task) && unsure.is_empty() { return Err("generator"); }
++        if !tasks.is_empty() && (wider || !unsure.is_empty()) { return Err("generated-inexact"); }
++        Ok(tasks.into_iter().collect())
++    }
++
++    /// 👁️ Observes every module the walks read, so an edit since the planner began is noticed.
++    fn hold_read(&mut self, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), &'static str> {
++        for file in self.walker.as_ref().map(|walker| walker.read()).unwrap_or_default() {
++            if self.shared.contains_key(&file) { continue; }
++            let (source, _) = Source::companion(self.workspace, &file, bound("taxonomyBytes"), cancelled).map_err(declined)?.ok_or("changed")?;
++            if source.facts.modified.is_none_or(|modified| modified > self.began) { return Err("changed"); }
++            self.shared.insert(file, source);
++        }
++        Ok(())
++    }
++
++    /// 🔗️ The dependencies of one task in the order TypeScript appends them: declared, contract, generated, native.
++    fn task(&mut self, name: &str, key: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Vec<(String, String)>, &'static str> {
++        self.load(name, cancelled)?;
++        let built = &self.built[name];
++        let target = built.plain["targets"].get(key).ok_or("target-absent")?.clone();
++        let list = |value: &Value| value["dependsOn"].as_array().cloned().unwrap_or_default();
++        let native: Vec<Value> = list(&built.staged["targets"][key]).into_iter().filter(|entry| !list(&target).contains(entry)).collect();
++        let existing: BTreeSet<String> = built.plain["targets"].as_object().ok_or("declaration")?.keys().cloned().collect();
++        let root = self.facts[name].root.clone();
++        let task = format!("{name}:{key}");
++        let mut entries = list(&target);
++        for added in self.contracted(&root, &task)?.into_iter().chain(self.generated(&root, &task, &target, cancelled)?).map(Value::from).chain(native) {
++            if !entries.contains(&added) { entries.push(added); }
++        }
++        if entries.len() > bound("dependenciesPerTarget") { return Err("bounds"); }
++        let mut found = Vec::new();
++        for entry in &entries {
++            let literal = entry.as_str().ok_or("dependency-form")?;
++            if literal.starts_with('^') { return Err("dependency-projects"); }
++            match literal.split_once(':') {
++                Some((_, other)) if other.contains(':') => return Err("dependency-form"),
++                Some((project, other)) => found.push((project.to_owned(), other.to_owned())),
++                None if existing.contains(literal) => found.push((name.to_owned(), literal.to_owned())),
++                None => {}
++            }
++        }
++        Ok(found)
++    }
++
++    /// 🎯️ Every task the request reaches, or the reason it is planned elsewhere.
++    fn closure(&mut self, project: &str, target: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Closure, &'static str> {
++        let mut found = Closure::new();
++        let mut pending = vec![(project.to_owned(), target.to_owned())];
++        let mut tasks = 0;
++        while let Some((name, key)) = pending.pop() {
++            if cancelled() { return Err("cancelled"); }
++            if found.get(&name).is_some_and(|targets| targets.contains_key(&key)) { continue; }
++            tasks += 1;
++            if tasks > bound("tasks") || !found.contains_key(&name) && found.len() == bound("owners") { return Err("bounds"); }
++            let dependencies = self.task(&name, &key, cancelled)?;
++            found.entry(name).or_default().insert(key, dependencies.iter().map(|(project, target)| format!("{project}:{target}")).collect());
++            pending.extend(dependencies.into_iter().rev());
++        }
++        Ok(found)
++    }
++}
++
++/// 🪢️ Decides one task with its dependencies and seals the reached projects for the planner.
++fn prepare_closure<'a>(root: &Path, plan: &'a Plan, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(Prepared<'a>, Observed), &'static str> {
++    if cancelled() { return Err("cancelled"); }
++    let selection = Selection::from_plan(plan).map_err(|_| "selection")?;
++    if plan.request["args"] != json!([]) { return Err("arguments"); }
++    let (registry, members, workspace, _) = RegistryAuthority::capture_declared(root, registry_observations().as_deref(), cancelled)
++        .map_err(|error| if error == RegistryError::Cancelled { "cancelled" } else { "registry" })?;
++    let (taxonomy, contracts) = generator_contracts(&workspace, cancelled).map_err(declined)?;
++    let mut world = World::new(root, &workspace, &members, &contracts);
++    let closure = world.closure(selection.project, selection.target, cancelled)?;
++    let first = world.built[selection.project].plain["targets"][selection.target].clone();
++    let pinned = pinned(plan, &selection, &first, false, cancelled)?;
++    let mut owners = BTreeMap::new();
++    let mut sources: BTreeMap<String, Vec<Source>> = BTreeMap::new();
++    for (name, demanded) in &closure {
++        let built = &world.built[name].plain;
++        let facts = world.facts.remove(name).ok_or("declaration")?;
++        let mut targets = serde_json::Map::new();
++        for (key, dependencies) in demanded {
++            let mut target = built["targets"][key].clone();
++            if !dependencies.is_empty() { target["dependsOn"] = json!(dependencies); }
++            else if let Some(fields) = target.as_object_mut() { fields.remove("dependsOn"); }
++            targets.insert(key.clone(), target);
++        }
++        let node = json!({"root":facts.root,"name":name,"dependencies":[],"namedInputs":built["namedInputs"]});
++        let project = json!({"name":name,"root":facts.root,"namedInputs":built["namedInputs"],"dependencies":[],"targets":targets});
++        owners.insert(name.clone(), seal::Owner { name: name.clone(), root: facts.root.clone(), targets: demanded.keys().cloned().collect(), node, project, edges: Vec::new(), config: None, facts: Vec::new() });
++        sources.insert(name.clone(), facts.sources);
++    }
++    world.hold_read(cancelled)?;
++    sources.insert(String::new(), std::mem::take(&mut world.shared).into_values().collect());
++    let observed = sources.values().flatten().fold(Observed { files: 1, bytes: registry.byte_length() }, |total, source| Observed { files: total.files + 1, bytes: total.bytes + source.facts.byte_length() });
++    drop(world);
++    let digest = sources_digest(&registry, &taxonomy, &sources).map_err(declined)?;
++    let (authority, bundle) = overlay(&registry, digest, &pinned.as_ref().unwrap_or(plan).admission, owners, cancelled).map_err(declined)?;
++    Ok((Prepared { request: plan, pinned, registry, workspace, sources, taxonomy: Some(taxonomy), authority, bundle }, observed))
++}
++
+ /// 🌿️ The dry-run plan a request gets from live declarations alone, or the named reason it is planned elsewhere.
+ pub(crate) fn declared(root: &Path, request: &Plan, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<String, &'static str> {
+-    if request.admission["excludeDependencies"] != true { return plan(root, request, cancelled).map_err(declined); }
+-    let (prepared, observed) = prepare_declared(root, request, cancelled)?;
++    let exclude = request.admission["excludeDependencies"] == true;
++    if !exclude { if let Ok(document) = plan(root, request, cancelled) { return Ok(document); } }
++    let (prepared, observed) = if exclude { prepare_declared(root, request, cancelled)? } else { prepare_closure(root, request, cancelled)? };
+     semio_framework_repo_profile::mark("declared-plan.read", Some(&format!("{} files, {} bytes", observed.files, observed.bytes)));
+     prepared.render(cancelled).map_err(declined)
+ }
+@@ -653,6 +1082,111 @@
+     }
+ 
+     #[test]
++    fn declared_dependencies_equal_the_typescript_documents_and_name_what_they_decline() {
++        let data: Value = serde_json::from_str(include_str!("🧪️tests/declared-dependencies.json")).unwrap();
++        for case in data["cases"].as_array().unwrap() {
++            let name = case["name"].as_str().unwrap();
++            let workspace = Sandbox::create();
++            for (path, content) in data["workspace"].as_object().unwrap().iter().chain(case["write"].as_object().into_iter().flatten()) {
++                let path = workspace.0.join(path);
++                fs::create_dir_all(path.parent().unwrap()).unwrap();
++                fs::write(path, content.as_str().map_or_else(|| content.to_string(), str::to_owned)).unwrap();
++            }
++            let task = case["task"].as_str().unwrap();
++            let request = Plan::parse_current(&["run", task, "--dry-run"], None, &|| false).unwrap().unwrap();
++            let outcome = prepare_closure(&workspace.0, &request, &|| false).and_then(|(prepared, _)| {
++                for (path, content) in case["change"].as_object().into_iter().flatten() { fs::write(workspace.0.join(path), content.as_str().unwrap()).unwrap(); }
++                prepared.render(&|| false).map_err(super::declined)
++            });
++            match case["declined"].as_str() {
++                Some(reason) => assert_eq!(outcome, Err(reason), "{name}"),
++                None => {
++                    let document: Value = serde_json::from_str(&outcome.unwrap_or_else(|error| panic!("{name}: {error}"))).unwrap();
++                    assert_eq!(document, case["expected"], "{name}");
++                }
++            }
++        }
++    }
++
++    #[test]
++    fn a_command_binds_its_script_as_typescript_binds_it() {
++        let data: Value = serde_json::from_str(include_str!("🧪️tests/declared-dependencies.json")).unwrap();
++        for row in data["bindings"].as_array().unwrap() {
++            let command = row["command"].as_str().unwrap();
++            let bound = command_words(command).and_then(|words| Bound::of(&words, row["cwd"].as_str().unwrap(), row["root"].as_str().unwrap()));
++            if row["refuses"] == true {
++                assert!(bound.is_none(), "{command}");
++            } else {
++                let bound = bound.unwrap();
++                assert_eq!(bound.script.as_deref(), row["script"].as_str(), "{command}");
++                assert_eq!(bound.script.is_some() && bound.routed(), row["routed"] == true, "{command}");
++            }
++        }
++    }
++
++    #[test]
++    fn the_producer_index_follows_added_removed_and_changed_owner_files() {
++        let data: Value = serde_json::from_str(include_str!("🧪️tests/declared-dependencies.json")).unwrap();
++        let (workspace, memo) = (Sandbox::create(), Sandbox::create());
++        for (path, content) in data["workspace"].as_object().unwrap() {
++            let path = workspace.0.join(path);
++            fs::create_dir_all(path.parent().unwrap()).unwrap();
++            fs::write(path, content.as_str().map_or_else(|| content.to_string(), str::to_owned)).unwrap();
++        }
++        let (_, members, _, _) = RegistryAuthority::capture_declared(&workspace.0, None, &|| false).unwrap();
++        let contracts = json!({});
++        let index = || {
++            let walker = indexed(&workspace.0, &contracts, &members, Some(&memo.0), &|| false).unwrap();
++            let mut paths = walker.producers.paths.clone();
++            paths.sort();
++            (paths, walker.packages)
++        };
++        let settle = || std::thread::sleep(std::time::Duration::from_millis(2200));
++        let none = index();
++        assert!(none.0.is_empty());
++        workspace.write("libs/tokens/📋️project.json", &json!({"name":"tokens","targets":{"wasm":{"metadata":{"semio":{"wasmPackageSourceV1":{"sourceOwner":"libs/tokens"}}}}}}));
++        settle();
++        let changed = index();
++        assert_eq!(changed.0, [("libs/tokens/🕸️bindings".to_owned(), "tokens:wasm".to_owned())]);
++        assert_eq!(index(), changed);
++        for entry in fs::read_dir(&memo.0).unwrap() {
++            let path = entry.unwrap().path();
++            let forged = fs::read_to_string(&path).unwrap().replace("tokens:wasm", "tokens:forged");
++            fs::write(path, forged).unwrap();
++        }
++        assert_eq!(index(), changed);
++        workspace.write("apps/viewer/package.json", &json!({"name":"@made-up/viewer"}));
++        assert_eq!(index().1.get("@made-up/viewer").map(String::as_str), Some("apps/viewer"));
++        fs::remove_file(workspace.0.join("libs/tokens/📋️project.json")).unwrap();
++        assert!(index().0.is_empty());
++    }
++
++    #[test]
++    #[ignore = "decides every registered target of this tree; run with --ignored --nocapture"]
++    fn counts_what_is_served_and_what_declines_on_this_tree() {
++        let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|path| path.join("🧰️framework").is_dir()).unwrap();
++        let (_, members, workspace, _) = RegistryAuthority::capture_declared(root, None, &|| false).unwrap();
++        let (_, contracts) = generator_contracts(&workspace, &|| false).unwrap();
++        let mut world = World::new(root, &workspace, &members, &contracts);
++        let mut counts: BTreeMap<(&str, &str), (usize, String)> = BTreeMap::new();
++        for (name, _) in members.rows() {
++            let (kind, keys) = match world.load(name, &|| false) {
++                Ok(()) => ("target", world.built[name].plain["targets"].as_object().map(|targets| targets.keys().cloned().collect::<Vec<_>>()).unwrap_or_default()),
++                Err(reason) => ("owner", vec![reason.to_owned()]),
++            };
++            for key in keys {
++                let (group, reason) = if kind == "owner" { ("owner", world.load(name, &|| false).err().unwrap_or("served")) } else {
++                    let group = if world.facts[name].leaves && policy::POLICY.cargo_targets.contains(&key) { "crate" } else { "script" };
++                    (group, world.closure(name, &key, &|| false).err().unwrap_or("served"))
++                };
++                let entry = counts.entry((group, reason)).or_insert_with(|| (0, format!("{name}:{key}")));
++                entry.0 += 1;
++            }
++        }
++        for ((group, reason), (count, example)) in counts { println!("{group} {reason}: {count} (for example {example})"); }
++    }
++
++    #[test]
+     #[ignore = "measures one real crate target of this tree; run with --ignored --nocapture, peak memory with /usr/bin/time -l"]
+     fn measures_the_declared_plan_of_a_real_crate_target() {
+         let task = std::env::var("SEMIO_MEASURE_TASK").unwrap_or_else(|_| "semio-framework-hash:test".to_owned());
+@@ -670,6 +1204,15 @@
+             let decided = started.elapsed();
+             prepared.render(&|| false).unwrap();
+             println!("{round} {task}: {} ms ({} ms to decide), {} files, {} bytes", started.elapsed().as_millis(), decided.as_millis(), observed.files, observed.bytes);
++            let started = std::time::Instant::now();
++            let request = Plan::parse_current(&["run", &task, "--dry-run"], None, &|| false).unwrap().unwrap();
++            match prepare_closure(root, &request, &|| false) {
++                Ok((prepared, observed)) => {
++                    prepared.render(&|| false).unwrap();
++                    println!("{round} {task} with dependencies: {} ms, {} files, {} bytes", started.elapsed().as_millis(), observed.files, observed.bytes);
++                }
++                Err(reason) => println!("{round} {task} with dependencies: declined {reason} after {} ms", started.elapsed().as_millis()),
++            }
+         }
+     }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-dependencies.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-dependencies.json	2026-12-23 09:42:49
+@@ -0,0 +1,1407 @@
++{
++ "workspace": {
++  "📋️build-owners.json": {
++   "version": 1,
++   "owners": [
++    {
++     "name": "app",
++     "root": "crates/app",
++     "manifest": "crates/app/Cargo.toml",
++     "packages": []
++    },
++    {
++     "name": "lib",
++     "root": "crates/lib",
++     "manifest": "crates/lib/Cargo.toml",
++     "packages": []
++    },
++    {
++     "name": "tokens",
++     "root": "libs/tokens",
++     "manifest": "libs/tokens/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "viewer",
++     "root": "apps/viewer",
++     "manifest": "apps/viewer/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "printed",
++     "root": "docs/printed",
++     "manifest": "docs/printed/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "hosted",
++     "root": "libs/hosted",
++     "manifest": "libs/hosted/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "whole",
++     "root": ".",
++     "manifest": "📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "torn",
++     "root": "crates/torn",
++     "manifest": "crates/torn/Cargo.toml",
++     "packages": []
++    },
++    {
++     "name": "absent",
++     "root": "apps/absent",
++     "manifest": "apps/absent/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "scheme",
++     "root": "apps/scheme",
++     "manifest": "apps/scheme/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "stray",
++     "root": "apps/stray",
++     "manifest": "apps/stray/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "@made-up/kit",
++     "root": "libs/kit",
++     "manifest": "libs/kit/📋️project.json",
++     "packages": []
++    }
++   ],
++   "catalogProviders": []
++  },
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": {
++   "generatorContracts": {
++    "tokens": {
++     "ownership": "owned",
++     "ownerPath": "libs/tokens",
++     "target": "tokens:generate",
++     "checkTarget": "tokens:check",
++     "nativeConsumers": [
++      "crates/lib"
++     ],
++     "inputPatterns": [],
++     "outputRoots": [
++      {
++       "path": "libs/tokens/generated"
++      }
++     ]
++    }
++   }
++  },
++  "Cargo.toml": "[workspace]\nmembers = [\"crates/app\", \"crates/lib\", \"crates/torn\"]\n",
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts": "export {};\n",
++  "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n\n[dependencies]\nlib = { path = \"../lib\" }\n",
++  "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
++  "crates/torn/Cargo.toml": "[package]\nname = \"torn\"\nversion = \"0.1.0\"\n\n[dependencies]\ngone = { path = \"../gone\" }\n",
++  "libs/tokens/📋️project.json": {
++   "name": "tokens",
++   "targets": {
++    "generate": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "libs/tokens",
++      "command": "repo ./📜️script.ts generate"
++     }
++    },
++    "check": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "libs/tokens",
++      "command": "repo ./📜️script.ts check"
++     }
++    }
++   }
++  },
++  "libs/tokens/📜️script.ts": "export const run = () => 0;\n",
++  "apps/viewer/📋️project.json": {
++   "name": "viewer",
++   "targets": {
++    "show": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./show/📜️script.ts"
++     }
++    },
++    "vague": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./show/📜️script.ts now"
++     }
++    },
++    "computed": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./computed/📜️script.ts"
++     }
++    },
++    "local": {
++     "executor": "repo:noop"
++    },
++    "chain": {
++     "executor": "repo:noop",
++     "dependsOn": [
++      "local",
++      "app:build",
++      "gone"
++     ]
++    },
++    "upstream": {
++     "executor": "repo:noop",
++     "dependsOn": [
++      "^build"
++     ]
++    },
++    "paired": {
++     "executor": "repo:noop",
++     "dependsOn": [
++      {
++       "target": "local",
++       "params": "ignore"
++      }
++     ]
++    },
++    "lost": {
++     "executor": "repo:noop",
++     "dependsOn": [
++      "app:lint"
++     ]
++    },
++    "ghost": {
++     "executor": "repo:noop",
++     "dependsOn": [
++      "ghost:build"
++     ]
++    },
++    "template-literal-import": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./template-literal-import/📜️script.ts"
++     }
++    },
++    "import-inside-a-test-block": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./import-inside-a-test-block/📜️script.ts"
++     }
++    },
++    "import-beside-a-test-block": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./import-beside-a-test-block/📜️script.ts"
++     }
++    },
++    "type-only-imports": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./type-only-imports/📜️script.ts"
++     }
++    },
++    "created-require": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./created-require/📜️script.ts"
++     }
++    },
++    "import-equals": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./import-equals/📜️script.ts"
++     }
++    },
++    "joined-module-directory": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./joined-module-directory/📜️script.ts"
++     }
++    },
++    "addressed-file": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./addressed-file/📜️script.ts"
++     }
++    },
++    "addressed-absent-file": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./addressed-absent-file/📜️script.ts"
++     }
++    },
++    "import-after-a-regular-expression": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./import-after-a-regular-expression/📜️script.ts"
++     }
++    },
++    "import-inside-a-template": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./import-inside-a-template/📜️script.ts"
++     }
++    },
++    "builtin-without-scheme": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./builtin-without-scheme/📜️script.ts"
++     }
++    },
++    "package-import": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./package-import/📜️script.ts"
++     }
++    },
++    "outside-script": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./outside-script.ts"
++     }
++    }
++   }
++  },
++  "docs/printed/📋️project.json": {
++   "name": "printed",
++   "metadata": {
++    "printCatalog": "catalog.json"
++   },
++   "targets": {
++    "build": {
++     "executor": "repo:noop"
++    }
++   }
++  },
++  "libs/hosted/📋️project.json": {
++   "name": "hosted",
++   "metadata": {
++    "nativeRoot": "crates/lib"
++   },
++   "targets": {
++    "build": {
++     "executor": "repo:noop"
++    }
++   }
++  },
++  "📋️project.json": {
++   "name": "whole",
++   "targets": {
++    "all": {
++     "executor": "repo:noop"
++    }
++   }
++  },
++  "apps/viewer/show/📜️script.ts": "import \"../../../libs/tokens/generated/tokens.ts\";\n",
++  "apps/viewer/computed/📜️script.ts": "export const load = (name: string) => import(name);\nexport const tokens = () => load(\"../../../libs/tokens/generated/tokens.ts\");\n",
++  "apps/viewer/template-literal-import/📜️script.ts": "export const tokens = () => import(`../../../libs/tokens/generated/tokens.ts`);\n",
++  "apps/viewer/import-inside-a-test-block/📜️script.ts": "if (import.meta.vitest) {\n  await import(\"../../../libs/tokens/generated/tokens.ts\");\n}\nexport const run = () => 0;\n",
++  "apps/viewer/import-beside-a-test-block/📜️script.ts": "if (import.meta.vitest) {\n  const skipped = { on: true };\n} else {\n  await import(\"../../../libs/tokens/generated/tokens.ts\");\n}\n",
++  "apps/viewer/type-only-imports/📜️script.ts": "import type { A } from \"../../../libs/tokens/generated/tokens.ts\";\nimport { type B } from \"../../../libs/tokens/generated/tokens.ts\";\nimport type C = require(\"../../../libs/tokens/generated/tokens.ts\");\ntype D = import(\"../../../libs/tokens/generated/tokens.ts\").D;\nexport let e: typeof import(\"../../../libs/tokens/generated/tokens.ts\");\n",
++  "apps/viewer/created-require/📜️script.ts": "import { createRequire } from \"node:module\";\nexport const tokens = () => createRequire(import.meta.url)(\"../../../libs/tokens/generated/tokens.ts\");\n",
++  "apps/viewer/import-equals/📜️script.ts": "import tokens = require(\"../../../libs/tokens/generated/tokens.ts\");\nexport const run = () => tokens;\n",
++  "apps/viewer/joined-module-directory/📜️script.ts": "import { readFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nexport const read = () => readFileSync(join(import.meta.dir, \"..\", \"..\", \"..\", \"libs\", \"tokens\", \"generated\", \"tokens.ts\"), \"utf8\");\n",
++  "apps/viewer/addressed-file/📜️script.ts": "export const at = new URL(\"../../../libs/tokens/generated/tokens.ts\", import.meta.url);\n",
++  "apps/viewer/addressed-absent-file/📜️script.ts": "export const at = new URL(\"./nowhere.json\", import.meta.url);\n",
++  "apps/viewer/import-after-a-regular-expression/📜️script.ts": "export const quote = /`/;\nawait import(\"../../../libs/tokens/generated/tokens.ts\");\n",
++  "apps/viewer/import-inside-a-template/📜️script.ts": "export const line = async () => `name ${(await import(\"../../../libs/tokens/generated/tokens.ts\")).name}`;\n",
++  "apps/viewer/builtin-without-scheme/📜️script.ts": "import { isMainThread } from \"worker_threads\";\nexport const run = () => isMainThread;\n",
++  "apps/absent/📋️project.json": {
++   "name": "absent",
++   "targets": {
++    "run": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/absent",
++      "command": "repo ./📜️script.ts"
++     }
++    }
++   }
++  },
++  "apps/absent/📜️script.ts": "import \"./nowhere.ts\";\n",
++  "apps/scheme/📋️project.json": {
++   "name": "scheme",
++   "targets": {
++    "run": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/scheme",
++      "command": "repo ./📜️script.ts"
++     }
++    }
++   }
++  },
++  "apps/scheme/📜️script.ts": "import \"virtual:tokens\";\n",
++  "apps/stray/📋️project.json": {
++   "name": "stray",
++   "targets": {
++    "lost": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "apps/stray",
++      "command": "repo ./📜️script.ts"
++     }
++    },
++    "fine": {
++     "executor": "repo:noop"
++    }
++   }
++  },
++  "libs/kit/📋️project.json": {
++   "name": "@made-up/kit",
++   "targets": {}
++  },
++  "libs/kit/package.json": {
++   "name": "@made-up/kit",
++   "exports": {
++    ".": "./index.ts"
++   }
++  },
++  "libs/kit/index.ts": "export const kit = 1;\n",
++  "libs/kit/other.ts": "export const kit = 2;\n",
++  "apps/viewer/package-import/📜️script.ts": "import { kit } from \"@made-up/kit\";\nexport const run = () => kit;\n",
++  "apps/viewer/outside-script.ts": "import \"../../libs/tokens/generated/tokens.ts\";\n"
++ },
++ "cases": [
++  {
++   "name": "crateTestThroughAPathDependency",
++   "task": "app:test",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:generate:prototype"
++     ],
++     "tasks": {
++      "tokens:generate:prototype": {
++       "id": "tokens:generate:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      },
++      "app:test:prototype": {
++       "id": "app:test:prototype",
++       "target": {
++        "project": "app",
++        "target": "test",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:generate:prototype": [],
++      "app:test:prototype": [
++       "tokens:generate:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "tokens:generate:prototype": [],
++      "app:test:prototype": []
++     }
++    },
++    "selected": [
++     "app:test:prototype"
++    ]
++   }
++  },
++  {
++   "name": "crateBuildForRelease",
++   "task": "app:build:release",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:generate:release"
++     ],
++     "tasks": {
++      "tokens:generate:release": {
++       "id": "tokens:generate:release",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "release"
++       }
++      },
++      "app:build:release": {
++       "id": "app:build:release",
++       "target": {
++        "project": "app",
++        "target": "build",
++        "configuration": "release"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:generate:release": [],
++      "app:build:release": [
++       "tokens:generate:release"
++      ]
++     },
++     "continuousDependencies": {
++      "tokens:generate:release": [],
++      "app:build:release": []
++     }
++    },
++    "selected": [
++     "app:build:release"
++    ]
++   }
++  },
++  {
++   "name": "crateThatConsumesTheGeneratorItself",
++   "task": "lib:check",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:generate:prototype"
++     ],
++     "tasks": {
++      "tokens:generate:prototype": {
++       "id": "tokens:generate:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      },
++      "lib:check:prototype": {
++       "id": "lib:check:prototype",
++       "target": {
++        "project": "lib",
++        "target": "check",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:generate:prototype": [],
++      "lib:check:prototype": [
++       "tokens:generate:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "tokens:generate:prototype": [],
++      "lib:check:prototype": []
++     }
++    },
++    "selected": [
++     "lib:check:prototype"
++    ]
++   }
++  },
++  {
++   "name": "contractCheckNeedsNothing",
++   "task": "tokens:check",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:check:prototype"
++     ],
++     "tasks": {
++      "tokens:check:prototype": {
++       "id": "tokens:check:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "check",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:check:prototype": []
++     },
++     "continuousDependencies": {
++      "tokens:check:prototype": []
++     }
++    },
++    "selected": [
++     "tokens:check:prototype"
++    ]
++   }
++  },
++  {
++   "name": "declaredDependenciesAndADroppedName",
++   "task": "viewer:chain",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "viewer:local:prototype",
++      "tokens:generate:prototype"
++     ],
++     "tasks": {
++      "viewer:local:prototype": {
++       "id": "viewer:local:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "local",
++        "configuration": "prototype"
++       }
++      },
++      "tokens:generate:prototype": {
++       "id": "tokens:generate:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      },
++      "app:build:prototype": {
++       "id": "app:build:prototype",
++       "target": {
++        "project": "app",
++        "target": "build",
++        "configuration": "prototype"
++       }
++      },
++      "viewer:chain:prototype": {
++       "id": "viewer:chain:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "chain",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "viewer:local:prototype": [],
++      "tokens:generate:prototype": [],
++      "app:build:prototype": [
++       "tokens:generate:prototype"
++      ],
++      "viewer:chain:prototype": [
++       "app:build:prototype",
++       "viewer:local:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "viewer:local:prototype": [],
++      "tokens:generate:prototype": [],
++      "app:build:prototype": [],
++      "viewer:chain:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:chain:prototype"
++    ]
++   }
++  },
++  {
++   "name": "generatedImportOfACommand",
++   "task": "viewer:show",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:generate:prototype"
++     ],
++     "tasks": {
++      "tokens:generate:prototype": {
++       "id": "tokens:generate:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      },
++      "viewer:show:prototype": {
++       "id": "viewer:show:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "show",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:show:prototype": [
++       "tokens:generate:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:show:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:show:prototype"
++    ]
++   }
++  },
++  {
++   "name": "generatedImportBehindArguments",
++   "task": "viewer:vague",
++   "declined": "generated-inexact"
++  },
++  {
++   "name": "computedImport",
++   "task": "viewer:computed",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "viewer:computed:prototype"
++     ],
++     "tasks": {
++      "viewer:computed:prototype": {
++       "id": "viewer:computed:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "computed",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "viewer:computed:prototype": []
++     },
++     "continuousDependencies": {
++      "viewer:computed:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:computed:prototype"
++    ]
++   }
++  },
++  {
++   "name": "templateLiteralImport",
++   "task": "viewer:template-literal-import",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:generate:prototype"
++     ],
++     "tasks": {
++      "tokens:generate:prototype": {
++       "id": "tokens:generate:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      },
++      "viewer:template-literal-import:prototype": {
++       "id": "viewer:template-literal-import:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "template-literal-import",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:template-literal-import:prototype": [
++       "tokens:generate:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:template-literal-import:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:template-literal-import:prototype"
++    ]
++   }
++  },
++  {
++   "name": "importInsideATestBlock",
++   "task": "viewer:import-inside-a-test-block",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "viewer:import-inside-a-test-block:prototype"
++     ],
++     "tasks": {
++      "viewer:import-inside-a-test-block:prototype": {
++       "id": "viewer:import-inside-a-test-block:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "import-inside-a-test-block",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "viewer:import-inside-a-test-block:prototype": []
++     },
++     "continuousDependencies": {
++      "viewer:import-inside-a-test-block:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:import-inside-a-test-block:prototype"
++    ]
++   }
++  },
++  {
++   "name": "importBesideATestBlock",
++   "task": "viewer:import-beside-a-test-block",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:generate:prototype"
++     ],
++     "tasks": {
++      "tokens:generate:prototype": {
++       "id": "tokens:generate:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      },
++      "viewer:import-beside-a-test-block:prototype": {
++       "id": "viewer:import-beside-a-test-block:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "import-beside-a-test-block",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:import-beside-a-test-block:prototype": [
++       "tokens:generate:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:import-beside-a-test-block:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:import-beside-a-test-block:prototype"
++    ]
++   }
++  },
++  {
++   "name": "typeOnlyImports",
++   "task": "viewer:type-only-imports",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "viewer:type-only-imports:prototype"
++     ],
++     "tasks": {
++      "viewer:type-only-imports:prototype": {
++       "id": "viewer:type-only-imports:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "type-only-imports",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "viewer:type-only-imports:prototype": []
++     },
++     "continuousDependencies": {
++      "viewer:type-only-imports:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:type-only-imports:prototype"
++    ]
++   }
++  },
++  {
++   "name": "createdRequire",
++   "task": "viewer:created-require",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:generate:prototype"
++     ],
++     "tasks": {
++      "tokens:generate:prototype": {
++       "id": "tokens:generate:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      },
++      "viewer:created-require:prototype": {
++       "id": "viewer:created-require:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "created-require",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:created-require:prototype": [
++       "tokens:generate:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:created-require:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:created-require:prototype"
++    ]
++   }
++  },
++  {
++   "name": "importEquals",
++   "task": "viewer:import-equals",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:generate:prototype"
++     ],
++     "tasks": {
++      "tokens:generate:prototype": {
++       "id": "tokens:generate:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      },
++      "viewer:import-equals:prototype": {
++       "id": "viewer:import-equals:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "import-equals",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:import-equals:prototype": [
++       "tokens:generate:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:import-equals:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:import-equals:prototype"
++    ]
++   }
++  },
++  {
++   "name": "joinedModuleDirectory",
++   "task": "viewer:joined-module-directory",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:generate:prototype"
++     ],
++     "tasks": {
++      "tokens:generate:prototype": {
++       "id": "tokens:generate:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      },
++      "viewer:joined-module-directory:prototype": {
++       "id": "viewer:joined-module-directory:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "joined-module-directory",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:joined-module-directory:prototype": [
++       "tokens:generate:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:joined-module-directory:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:joined-module-directory:prototype"
++    ]
++   }
++  },
++  {
++   "name": "addressedFile",
++   "task": "viewer:addressed-file",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:generate:prototype"
++     ],
++     "tasks": {
++      "tokens:generate:prototype": {
++       "id": "tokens:generate:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      },
++      "viewer:addressed-file:prototype": {
++       "id": "viewer:addressed-file:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "addressed-file",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:addressed-file:prototype": [
++       "tokens:generate:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:addressed-file:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:addressed-file:prototype"
++    ]
++   }
++  },
++  {
++   "name": "addressedAbsentFile",
++   "task": "viewer:addressed-absent-file",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "viewer:addressed-absent-file:prototype"
++     ],
++     "tasks": {
++      "viewer:addressed-absent-file:prototype": {
++       "id": "viewer:addressed-absent-file:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "addressed-absent-file",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "viewer:addressed-absent-file:prototype": []
++     },
++     "continuousDependencies": {
++      "viewer:addressed-absent-file:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:addressed-absent-file:prototype"
++    ]
++   }
++  },
++  {
++   "name": "importAfterARegularExpression",
++   "task": "viewer:import-after-a-regular-expression",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:generate:prototype"
++     ],
++     "tasks": {
++      "tokens:generate:prototype": {
++       "id": "tokens:generate:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      },
++      "viewer:import-after-a-regular-expression:prototype": {
++       "id": "viewer:import-after-a-regular-expression:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "import-after-a-regular-expression",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:import-after-a-regular-expression:prototype": [
++       "tokens:generate:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:import-after-a-regular-expression:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:import-after-a-regular-expression:prototype"
++    ]
++   }
++  },
++  {
++   "name": "importInsideATemplate",
++   "task": "viewer:import-inside-a-template",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tokens:generate:prototype"
++     ],
++     "tasks": {
++      "tokens:generate:prototype": {
++       "id": "tokens:generate:prototype",
++       "target": {
++        "project": "tokens",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      },
++      "viewer:import-inside-a-template:prototype": {
++       "id": "viewer:import-inside-a-template:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "import-inside-a-template",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:import-inside-a-template:prototype": [
++       "tokens:generate:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "tokens:generate:prototype": [],
++      "viewer:import-inside-a-template:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:import-inside-a-template:prototype"
++    ]
++   }
++  },
++  {
++   "name": "builtinWithoutScheme",
++   "task": "viewer:builtin-without-scheme",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "viewer:builtin-without-scheme:prototype"
++     ],
++     "tasks": {
++      "viewer:builtin-without-scheme:prototype": {
++       "id": "viewer:builtin-without-scheme:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "builtin-without-scheme",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "viewer:builtin-without-scheme:prototype": []
++     },
++     "continuousDependencies": {
++      "viewer:builtin-without-scheme:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:builtin-without-scheme:prototype"
++    ]
++   }
++  },
++  {
++   "name": "specifierWithAScheme",
++   "task": "scheme:run",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "scheme:run:prototype"
++     ],
++     "tasks": {
++      "scheme:run:prototype": {
++       "id": "scheme:run:prototype",
++       "target": {
++        "project": "scheme",
++        "target": "run",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "scheme:run:prototype": []
++     },
++     "continuousDependencies": {
++      "scheme:run:prototype": []
++     }
++    },
++    "selected": [
++     "scheme:run:prototype"
++    ]
++   }
++  },
++  {
++   "name": "packageImport",
++   "task": "viewer:package-import",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "viewer:package-import:prototype"
++     ],
++     "tasks": {
++      "viewer:package-import:prototype": {
++       "id": "viewer:package-import:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "package-import",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "viewer:package-import:prototype": []
++     },
++     "continuousDependencies": {
++      "viewer:package-import:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:package-import:prototype"
++    ]
++   }
++  },
++  {
++   "name": "moduleThatIsNoScript",
++   "task": "viewer:outside-script",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "viewer:outside-script:prototype"
++     ],
++     "tasks": {
++      "viewer:outside-script:prototype": {
++       "id": "viewer:outside-script:prototype",
++       "target": {
++        "project": "viewer",
++        "target": "outside-script",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "viewer:outside-script:prototype": []
++     },
++     "continuousDependencies": {
++      "viewer:outside-script:prototype": []
++     }
++    },
++    "selected": [
++     "viewer:outside-script:prototype"
++    ]
++   }
++  },
++  {
++   "name": "absentScript",
++   "task": "stray:lost",
++   "declined": "script-absent",
++   "typescript": "refuses"
++  },
++  {
++   "name": "absentScriptOfASibling",
++   "task": "stray:fine",
++   "declined": "script-absent",
++   "typescript": "refuses"
++  },
++  {
++   "name": "missingImport",
++   "task": "absent:run",
++   "declined": "generated-unresolved"
++  },
++  {
++   "name": "dependencyProjects",
++   "task": "viewer:upstream",
++   "declined": "dependency-projects"
++  },
++  {
++   "name": "dependencyObject",
++   "task": "viewer:paired",
++   "declined": "dependency-form"
++  },
++  {
++   "name": "missingDependencyTarget",
++   "task": "viewer:lost",
++   "declined": "target-absent",
++   "typescript": "refuses"
++  },
++  {
++   "name": "unregisteredDependency",
++   "task": "viewer:ghost",
++   "declined": "unregistered",
++   "typescript": "refuses"
++  },
++  {
++   "name": "unknownName",
++   "task": "ghost:build",
++   "declined": "unregistered",
++   "typescript": "refuses"
++  },
++  {
++   "name": "unknownTarget",
++   "task": "app:lint",
++   "declined": "target-absent",
++   "typescript": "refuses"
++  },
++  {
++   "name": "brokenCargoClosure",
++   "task": "torn:build",
++   "declined": "declaration"
++  },
++  {
++   "name": "printCatalogue",
++   "task": "printed:build",
++   "declined": "print-catalog"
++  },
++  {
++   "name": "foreignNativeRoot",
++   "task": "hosted:build",
++   "declined": "native-root"
++  },
++  {
++   "name": "workspaceOwner",
++   "task": "whole:all",
++   "declined": "root-owner"
++  },
++  {
++   "name": "dependencyManifestRewrittenWhileRead",
++   "task": "app:build",
++   "declined": "changed",
++   "change": {
++    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n\n"
++   }
++  },
++  {
++   "name": "declarationRewrittenWhileRead",
++   "task": "viewer:chain",
++   "declined": "changed",
++   "change": {
++    "apps/viewer/📋️project.json": "{}"
++   }
++  },
++  {
++   "name": "scriptRewrittenWhileRead",
++   "task": "viewer:show",
++   "declined": "changed",
++   "change": {
++    "apps/viewer/show/📜️script.ts": "export {};\n"
++   }
++  },
++  {
++   "name": "packageRewrittenWhileRead",
++   "task": "viewer:package-import",
++   "declined": "changed",
++   "change": {
++    "libs/kit/package.json": "{\"name\":\"@made-up/kit\",\"exports\":{\".\":\"./other.ts\"}}"
++   }
++  }
++ ],
++ "bindings": [
++  {
++   "command": "repo ./📜️script.ts build",
++   "cwd": "apps/viewer",
++   "root": "apps/viewer",
++   "script": "apps/viewer/📜️script.ts",
++   "routed": true
++  },
++  {
++   "command": "bun run ./📜️script.ts --all",
++   "cwd": "{projectRoot}",
++   "root": "apps/viewer",
++   "script": "apps/viewer/📜️script.ts",
++   "routed": false
++  },
++  {
++   "command": "repo --watch --cwd lib ./📜️script.ts",
++   "cwd": "apps/viewer",
++   "root": "apps/viewer",
++   "script": "apps/viewer/📜️script.ts",
++   "routed": false
++  },
++  {
++   "command": "node {workspaceRoot}/libs/tokens/📜️script.ts generate",
++   "cwd": "apps/viewer",
++   "root": "apps/viewer",
++   "script": "libs/tokens/📜️script.ts",
++   "routed": true
++  },
++  {
++   "command": "repo.exe \"./a b/📜️script.ts\" 'one two'",
++   "cwd": ".",
++   "root": "apps/viewer",
++   "script": "a b/📜️script.ts",
++   "routed": true
++  },
++  {
++   "command": "repo ./show.ts",
++   "cwd": "apps/viewer",
++   "root": "apps/viewer",
++   "script": null,
++   "routed": false
++  },
++  {
++   "command": "cargo build ./📜️script.ts",
++   "cwd": "apps/viewer",
++   "root": "apps/viewer",
++   "script": null,
++   "routed": false
++  },
++  {
++   "command": "bun test ./📜️script.ts",
++   "cwd": "apps/viewer",
++   "root": "apps/viewer",
++   "script": null,
++   "routed": false
++  },
++  {
++   "command": "repo ./📜️script.ts && echo",
++   "cwd": "apps/viewer",
++   "root": "apps/viewer",
++   "refuses": true
++  },
++  {
++   "command": "repo \"./📜️script.ts\"x",
++   "cwd": "apps/viewer",
++   "root": "apps/viewer",
++   "refuses": true
++  }
++ ]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-dependencies.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-dependencies.test.ts	2026-12-23 09:42:49
+@@ -0,0 +1,144 @@
++/** 🪢️ Holds the expected documents of the declared plan with dependencies against TypeScript's own planner, and the law that lets the native planner skip tool closures. */
++import {test,expect} from "bun:test";
++import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join,posix} from "node:path";
++import {fileURLToPath} from "node:url";
++import data from "./declared-dependencies.json" with {type:"json"};
++import closures from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔌️provider-closures/🔣️.json" with {type:"json"};
++import {buildDryRunPlanV1,planBuildTasksV1} from "../../../../📚️library/🏗️build/🧮️task-model/🟦️.ts";
++import {targetBuildModes} from "../../../../📚️library/🏗️build/🎚️mode/🟨️.mjs";
++import {neutralBuildTargetV1} from "../../../../📚️library/🏗️build/🕸️graph/📜️contract/🟦️.ts";
++import {applyBuildGeneratedTaskDependenciesV1} from "../../../../📚️library/🏗️build/🕸️graph/🚪️admission/🟦️.ts";
++import * as coordinates from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/📍️coordinates/🟨️.mjs";
++import * as targetPolicy from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🎯️target-policy/🟨️.mjs";
++import {wire,withNativePreparation} from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🦀️native-manifests/🟨️.mjs";
++import {commandSourceImports,commandUrlReferences} from "../../../../📚️library/⚡️caching/📥️inference/🟨️.mjs";
++import {bindBuildCommandV1} from "../../../../📚️library/🏗️build/📤️arguments/🟨️.mjs";
++import {routerCommandWordV1} from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔀️router/🟨️.mjs";
++import {requirePhysicalSourceV1} from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/📍️coordinates/📖️physical/🟨️.mjs";
++import {readRunRequestV1} from "../../../../📚️library/🏗️build/🧭️selection/🏃️run-many/🟦️.ts";
++
++targetPolicy.wire({coordinates});
++wire({sourceAnalyses:{},coordinates,targetPolicy});
++
++type Target=Record<string,any>;
++type Contract={ownership:string;target:string;outputRoots?:{path:string}[]};
++const taxonomy="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json";
++const files=data.workspace as unknown as Record<string,any>;
++const held=(root:string,path:string):boolean=>{try{return statSync(join(root,path)).isFile();}catch{return false;}};
++const resolved=(root:string,path:string):string|undefined=>[path,...[".ts",".tsx",".js",".mjs",".cjs",".json"].map(suffix=>path+suffix),path+"/index.ts",path.replace(/\.js$/u,".ts")].find(found=>held(root,found));
++const under=(path:string,output:string):boolean=>path===output||path.startsWith(output+"/");
++
++type Named={path:string;module:boolean};
++
++/** 🔭️ The relative modules and own-address files one source names, as TypeScript's command walk reads them. */
++function named(root:string,file:string):Named[]{
++ const text=readFileSync(join(root,file),"utf8"),beside=(path:string)=>posix.join(posix.dirname(file),path);
++ const addressed=commandUrlReferences(file,text).filter(path=>!path.includes(":")&&!path.startsWith("/")).map(path=>({path:beside(path),module:false}));
++ return [...commandSourceImports(file,text).map(path=>({path:beside(path),module:true})),...addressed];
++}
++
++/** 🚶️ Every module the command walk of the entries loads, and every generator output it names. */
++function reached(root:string,entries:string[],outputs:[string,string][],memo:Map<string,Named[]>):Set<string>{
++ const seen=new Set<string>(),producers=new Set<string>(),pending=[...entries];
++ while(pending.length){
++  const file=pending.pop()!;
++  if(seen.has(file)||!/\.(?:ts|tsx|js|jsx|mts|cts|mjs|cjs)$/u.test(file))continue;
++  seen.add(file);
++  let next=memo.get(file);
++  if(!next)memo.set(file,next=named(root,file));
++  for(const{path,module} of next){
++   const produced=outputs.find(([output])=>under(path,output));
++   if(produced)producers.add(produced[1]);
++   else{const found=module?resolved(root,path):held(root,path)?path:undefined;if(found)pending.push(found);}
++  }
++ }
++ return producers;
++}
++
++function planned(root:string,task:string):unknown{
++ const contracts=files[taxonomy].generatorContracts as Record<string,Contract>;
++ const outputs=Object.values(contracts).flatMap(contract=>(contract.outputRoots??[]).map(output=>[output.path,contract.target] as [string,string]));
++ const projects=Object.fromEntries((files["📋️build-owners.json"].owners as {name:string;root:string}[]).map(owner=>{
++  const at=(file:string)=>posix.join(owner.root,file);
++  const declared=(files[at("📋️project.json")]?.targets??{}) as Record<string,Target>;
++  const leaves=held(root,at("Cargo.toml"))?{build:{},check:{},test:{}}:{};
++  let project={name:owner.name,root:owner.root,targets:Object.fromEntries(Object.entries({...leaves,...declared} as Record<string,Target>).map(([name,target])=>[name,neutralBuildTargetV1(targetBuildModes(name,{executor:"repo:noop",...target}))]))} as {name:string;root:string;targets:Record<string,Target>};
++  for(const[name,target] of Object.entries(declared)){
++   const command=target.options?.command as string|undefined;
++   if(!command||owner.name==="stray"&&!task.startsWith("stray:"))continue;
++   const script=bindBuildCommandV1(command,root,target.options.cwd??".",owner.root).script;
++   if(!script)continue;
++   requirePhysicalSourceV1(script);
++   const producers=[...reached(root,[posix.relative(root,script)],outputs,new Map())].filter(producer=>producer!==owner.name+":"+name);
++   if(producers.length)project=applyBuildGeneratedTaskDependenciesV1(project,{[name]:producers});
++  }
++  if(owner.name!=="torn")project=withNativePreparation(project,root,contracts);
++  return [owner.name,project];
++ }));
++ const request=readRunRequestV1(["run",task,"--dry-run"]);
++ const graph={version:1,projects,dependencies:[]} as never;
++ return buildDryRunPlanV1(planBuildTasksV1(graph,{tasks:[request.task!],configuration:request.configuration,excludeDependencies:false}));
++}
++
++function workspace():string{
++ const root=realpathSync(mkdtempSync(join(tmpdir(),"declared-dependencies-")));
++ for(const[path,content] of Object.entries(files)){
++  mkdirSync(dirname(join(root,path)),{recursive:true});
++  writeFileSync(join(root,path),typeof content==="string"?content:JSON.stringify(content));
++ }
++ return root;
++}
++
++test("every expected document is the one TypeScript answers for the same declarations",()=>{
++ const root=workspace();
++ try{for(const row of data.cases)if("expected" in row)expect(planned(root,row.task),row.name).toEqual(row.expected as never);}
++ finally{rmSync(root,{recursive:true,force:true});}
++});
++
++test("every script of the made-up workspace names what its case says",()=>{
++ const root=workspace();
++ try{
++  const outputs:[string,string][]=[["libs/tokens/generated","tokens:generate"]];
++  const demanded=(script:string)=>[...reached(root,["apps/viewer/"+script+"/📜️script.ts"],outputs,new Map())];
++  for(const script of ["template-literal-import","import-beside-a-test-block","created-require","import-equals","joined-module-directory","addressed-file","import-after-a-regular-expression","import-inside-a-template"])expect(demanded(script),script).toEqual(["tokens:generate"]);
++  for(const script of ["computed","import-inside-a-test-block","type-only-imports","addressed-absent-file","builtin-without-scheme"])expect(demanded(script),script).toEqual([]);
++ }
++ finally{rmSync(root,{recursive:true,force:true});}
++});
++
++test("every command binds the script its row says",()=>{
++ for(const row of data.bindings){
++  const bind=()=>bindBuildCommandV1(row.command,"/made-up",row.cwd,row.root);
++  if("refuses" in row){expect(bind,row.command).toThrow();continue;}
++  const bound=bind(),script=bound.script===null?null:posix.relative("/made-up",bound.script);
++  expect({script,routed:routerCommandWordV1(bound)!==undefined},row.command).toEqual({script:row.script,routed:row.routed} as never);
++ }
++});
++
++test("a request TypeScript refuses is declined",()=>{
++ const root=workspace();
++ try{for(const row of data.cases)if("typescript" in row)expect(()=>planned(root,row.task),row.name).toThrow();}
++ finally{rmSync(root,{recursive:true,force:true});}
++});
++
++test("no tool closure of this tree imports a generated file",()=>{
++ const root=fileURLToPath(new URL("../".repeat(8),import.meta.url));
++ const read=(path:string)=>JSON.parse(readFileSync(join(root,path),"utf8"));
++ const contracts=Object.values(read(taxonomy).generatorContracts as Record<string,Contract>).filter(contract=>contract.ownership==="owned");
++ const outputs=contracts.flatMap(contract=>(contract.outputRoots??[]).map(output=>[output.path,contract.target] as [string,string]));
++ for(const owner of read("📋️build-owners.json").owners as {name:string;root:string}[]){
++  if(!held(root,posix.join(owner.root,"📋️project.json")))continue;
++  const project=read(posix.join(owner.root,"📋️project.json"));
++  if(project.metadata?.semio?.artifactPackage?.target)outputs.push([posix.join(owner.root,"🕸️public"),`${owner.name}:${project.metadata.semio.artifactPackage.target}`]);
++  for(const[name,target] of Object.entries((project.targets??{}) as Record<string,Target>)){
++   const wasm=target.metadata?.semio?.wasmPackageSourceV1;
++   if(wasm?.sourceOwner)outputs.push([posix.join(wasm.sourceOwner,"🕸️bindings"),`${owner.name}:${name}`]);
++   for(const output of wasm?.compileOutputs??[])for(const path of [output.path,output.declarations])if(path)outputs.push([path,`${owner.name}:${name}`]);
++  }
++ }
++ const providers="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers",memo=new Map<string,Named[]>();
++ for(const[name,tool] of Object.entries(closures.tools.closures as Record<string,{entries:string[]}>))
++  expect([...reached(root,tool.entries.map(entry=>posix.join(providers,entry)),outputs,memo)],name).toEqual([]);
++},300000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json	2026-12-23 07:11:42
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json	2026-12-23 09:42:49
+@@ -225,8 +225,15 @@
+         "directory",
+         "environment-file",
+         "generator",
++        "dependency-projects",
++        "generated-inexact",
++        "generated-unresolved",
++        "native-root",
++        "print-catalog",
++        "root-owner",
+         "project-field",
+         "registry",
++        "script-absent",
+         "selection",
+         "sidecar",
+         "target-absent",
+@@ -362,6 +369,30 @@
+          "type": "string",
+          "minLength": 1
+         },
++        "dependency-projects": {
++         "type": "string",
++         "minLength": 1
++        },
++        "generated-inexact": {
++         "type": "string",
++         "minLength": 1
++        },
++        "generated-unresolved": {
++         "type": "string",
++         "minLength": 1
++        },
++        "native-root": {
++         "type": "string",
++         "minLength": 1
++        },
++        "print-catalog": {
++         "type": "string",
++         "minLength": 1
++        },
++        "root-owner": {
++         "type": "string",
++         "minLength": 1
++        },
+         "project-field": {
+          "type": "string",
+          "minLength": 1
+@@ -370,6 +401,10 @@
+          "type": "string",
+          "minLength": 1
+         },
++        "script-absent": {
++         "type": "string",
++         "minLength": 1
++        },
+         "selection": {
+          "type": "string",
+          "minLength": 1
+@@ -443,8 +478,15 @@
+         "directory",
+         "environment-file",
+         "generator",
++        "dependency-projects",
++        "generated-inexact",
++        "generated-unresolved",
++        "native-root",
++        "print-catalog",
++        "root-owner",
+         "project-field",
+         "registry",
++        "script-absent",
+         "selection",
+         "sidecar",
+         "target-absent",
+@@ -580,11 +622,39 @@
+          "type": "string",
+          "minLength": 1
+         },
++        "dependency-projects": {
++         "type": "string",
++         "minLength": 1
++        },
++        "generated-inexact": {
++         "type": "string",
++         "minLength": 1
++        },
++        "generated-unresolved": {
++         "type": "string",
++         "minLength": 1
++        },
++        "native-root": {
++         "type": "string",
++         "minLength": 1
++        },
++        "print-catalog": {
++         "type": "string",
++         "minLength": 1
++        },
++        "root-owner": {
++         "type": "string",
++         "minLength": 1
++        },
+         "project-field": {
+          "type": "string",
+          "minLength": 1
+         },
+         "registry": {
++         "type": "string",
++         "minLength": 1
++        },
++        "script-absent": {
+          "type": "string",
+          "minLength": 1
+         },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json	2026-12-23 07:11:42
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json	2026-12-23 09:42:49
+@@ -105,11 +105,18 @@
+         "directory": "the workspace directory cannot be named",
+         "environment-file": "an environment file applies to a project",
+         "generator": "a project is owned by a generator",
++        "dependency-projects": "a dependency names the projects this project depends on",
++        "generated-inexact": "a command may import generated files, and which is not certain",
++        "generated-unresolved": "a command imports a module that cannot be found",
++        "native-root": "a project builds its crate in another folder",
++        "print-catalog": "a project takes its targets from a print catalogue",
++        "root-owner": "the target belongs to the workspace itself",
+         "generated": "the script of a task can load generated files",
+         "unanswered": "no sealed answer says what the script of a task can load",
+         "stale": "the sealed answer of a task is older than the files it was read from",
+         "project-field": "a project declares a field this route does not read",
+         "registry": "the project registry cannot be read",
++        "script-absent": "a command names a script file that does not exist",
+         "selection": "this kind of selection is planned elsewhere",
+         "sidecar": "a package manifest adds targets",
+         "target-absent": "the target is not declared",
+@@ -149,11 +156,18 @@
+         "directory": "das Verzeichnis des Arbeitsbereichs lässt sich nicht benennen",
+         "environment-file": "für ein Projekt gilt eine Umgebungsdatei",
+         "generator": "ein Projekt gehört einem Generator",
++        "dependency-projects": "eine Abhängigkeit verweist auf die Projekte, von denen dieses Projekt abhängt",
++        "generated-inexact": "ein Befehl importiert womöglich erzeugte Dateien, welche ist nicht sicher",
++        "generated-unresolved": "ein Befehl importiert ein Modul, das nicht gefunden wird",
++        "native-root": "ein Projekt baut seine Crate in einem anderen Ordner",
++        "print-catalog": "ein Projekt bezieht seine Ziele aus einem Druckkatalog",
++        "root-owner": "das Ziel gehört dem Arbeitsbereich selbst",
+         "generated": "das Skript einer Aufgabe kann erzeugte Dateien laden",
+         "unanswered": "keine versiegelte Antwort sagt, was das Skript einer Aufgabe laden kann",
+         "stale": "die versiegelte Antwort einer Aufgabe ist älter als die Dateien, aus denen sie gelesen wurde",
+         "project-field": "ein Projekt deklariert ein Feld, das diese Route nicht liest",
+         "registry": "das Projektregister ist nicht lesbar",
++        "script-absent": "ein Befehl nennt eine Skriptdatei, die es nicht gibt",
+         "selection": "diese Art der Auswahl wird anderswo geplant",
+         "sidecar": "ein Paketmanifest fügt Ziele hinzu",
+         "target-absent": "das Ziel ist nicht deklariert",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs	2026-12-23 05:34:52
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs	2026-12-23 09:42:49
+@@ -4,7 +4,7 @@
+ use semio_framework_repo_suites_aggregate::{self as canonical_aggregate, AggregateAuthority};
+ use super::{catalogue, current_catalogue, CatalogueHead, GraphGenerationFiles, HeadError, WorkspaceImplementation, POLICY, SCHEMA};
+ use semio_framework_repo_cache_custody::{graph_generation_absent, read_graph_generations, read_plain_generations, GraphReservationError, GraphServed};
+-pub use semio_framework_repo_graph_registry::{DeclaredRegistry, RegistryAuthority, RegistryCost, RegistryError};
++pub use semio_framework_repo_graph_registry::{derived_rows, DeclaredRegistry, RegistryAuthority, RegistryCost, RegistryError};
+ use std::path::Path;
+ use std::time::Instant;
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/📇️registry/🦀️.rs	2026-12-23 05:34:52
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/📇️registry/🦀️.rs	2026-12-23 09:42:49
+@@ -74,6 +74,35 @@
+     if let Some(law) = &LAW.verdict { source::memo::remember(&LAW.file,file,digest,Some(&[identity.to_owned(),law.clone()])); }
+ }
+ 
++/// 🧺️ The rows a caller derives from each present file, each kept under the stat fingerprint of the file and the running executable. A file without a memo that matches its own digest is derived again.
++pub fn derived_rows(observations: Option<&Path>, workspace: &Path, files: &[String], cancelled: &dyn Fn()->bool, derive: &mut dyn FnMut(&str)->Option<Vec<String>>) -> Result<Vec<(String,Vec<String>)>,RegistryError> {
++    let _memo = observations.map(|observations|source::memo::Scope::open(observations,workspace));
++    let directory = Workspace::new(workspace).map_err(observation_error)?;
++    let law = verdict_law(&[]);
++    let digest_of = |rows: &[String]| semio_framework_hash::sha256_hex(rows.join("\n").as_bytes());
++    let mut found = Vec::new();
++    for file in files {
++        checkpoint(cancelled)?;
++        let Some(facts) = directory.entry_facts(file,cancelled).map_err(observation_error)? else { continue; };
++        let held = source::memo::digest(file,&facts).zip(source::memo::imports(file,&facts))
++            .and_then(|(digest,mut rows)|(digest == digest_of(&rows) && law.is_some() && rows.pop() == law).then_some(rows));
++        let rows = match held {
++            Some(rows) => rows,
++            None => {
++                let rows = derive(file).ok_or(Invalid)?;
++                if let Some(law) = &law {
++                    let mut stored = rows.clone();
++                    stored.push(law.clone());
++                    source::memo::remember(file,&facts,&digest_of(&stored),Some(&stored));
++                }
++                rows
++            }
++        };
++        found.push((file.clone(),rows));
++    }
++    Ok(found)
++}
++
+ /// ⏱️ Where one declared capture spent its time, and whether a remembered verdict spared the validation.
+ #[derive(Debug, Default)]
+ pub struct RegistryCost { pub read: Duration, pub hash: Duration, pub parse: Duration, pub validate: Duration, pub remembered: bool }
+@@ -198,6 +227,9 @@
+ pub struct DeclaredOwner { pub root: String, pub manifest: String, pub plain: bool }
+ 
+ impl DeclaredRegistry {
++    /// 📋️ Every registered owner by name, provider-owned ones included.
++    pub fn rows(&self) -> impl Iterator<Item = (&str, &DeclaredOwner)> { self.owners.iter().map(|(name, row)| (name.as_str(), row)) }
++
+     /// 🔎️ Selects a literal declared project outside provider-owned and consumer roots.
+     pub fn owner(&self, name: &str) -> Option<&DeclaredOwner> { self.member(name).filter(|row| row.plain) }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-declined.json	2026-12-23 07:11:42
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-declined.json	2026-12-23 09:42:49
+@@ -14,6 +14,7 @@
+   "contract",
+   "declaration",
+   "dependency-form",
++  "dependency-projects",
+   "descendants",
+   "directory",
+   "document",
+@@ -23,17 +24,23 @@
+   "external-input",
+   "flags",
+   "generated",
++  "generated-inexact",
++  "generated-unresolved",
+   "generator",
+   "inputs",
+   "inventory",
+   "machine-wide",
++  "native-root",
+   "network",
+   "pattern",
++  "print-catalog",
+   "project-field",
+   "recovery",
+   "registry",
+   "remote-cache",
++  "root-owner",
+   "scheduler",
++  "script-absent",
+   "selection",
+   "session",
+   "sidecar",

@@ -1,0 +1,19 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🎛️runtime/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🎛️runtime/🟦️.ts
+@@ -17,6 +17,7 @@
+ import {agentBeatFileV1,endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1,startReadyBeatV1} from "../🚦️ready/💓️beat/🟦️.ts";
+ import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
+ import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
++import {selfReinstallBrakeForRootV1} from "../../../✋️holds/🟦️.ts";
+ import {READY_DRAIN_V1,readyDrainAcknowledgableV1} from "../🤝️ready-drain/🟦️.ts";
+ import {READY_FALLBACK_POLICY_V1,createReadyFallbackV1,installedRepoGenerationV1,newestSealedSnapshotV1,probeLiveImportV1,stampReadyRecordV1,type ReadySnapshotRefusalV1,type ReadyStartV1} from "../🚦️ready/🪂️sealed-fallback/🟦️.ts";
+ import {SIDECAR_LISTENER_POLICY_V1,startSidecarListenerWatchV1} from "../🩺️listener-watch/🟦️.ts";
+@@ -227,7 +228,7 @@
+  const stop=():void=>{stopping=true;if(!alive)process.exit(0);end(successor);end(child);};
+  const launch=(extra:Readonly<Record<string,string>>={}):Child=>{
+   launchedMs=Date.now();
+-  const created:Child=Bun.spawn([...raiseRemoteCacheFileLimitCommandV1([process.execPath,running,role])],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...environment,SEMIO_SIDECAR_CHILD:"1",...extra},ipc:(message:unknown)=>{hear(created,message);}});
++  const created:Child=Bun.spawn([...raiseRemoteCacheFileLimitCommandV1([process.execPath,running,role])],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...selfReinstallBrakeForRootV1(environment.SEMIO_FLEET_ROOT??process.cwd(),environment),SEMIO_SIDECAR_CHILD:"1",...extra},ipc:(message:unknown)=>{hear(created,message);}});
+   return created;
+  };
+  const bound=(restart===REMOTE_EXECUTION_SIDECAR_RESTART_V1?sidecarRestartPolicyForV1(role).handoverMilliseconds:undefined)??restart.handoverMilliseconds??120_000,retryAfter=(restart===REMOTE_EXECUTION_SIDECAR_RESTART_V1?sidecarRestartPolicyForV1(role).handoverRetryAfterMilliseconds:undefined)??restart.handoverRetryAfterMilliseconds??600_000,attempts=restart.handoverAttempts??3;

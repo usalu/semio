@@ -45,6 +45,7 @@ const KINDS: &[&str] = &[
     "change-member-bridge-a",
     "change-member-bridge-b",
     "change-member-bridge-crowd",
+    "change-member-bridge-deck-width",
     "insert-member-action",
     "remove-member-action",
     "change-member-action-kind",
@@ -76,9 +77,12 @@ const KINDS: &[&str] = &[
     "change-connection-plate-thickness",
     "change-connection-shear-planes",
     "change-connection-fuk",
+    "change-connection-load-direction",
+    "change-connection-load-angle",
     "insert-connection-action",
     "remove-connection-action",
     "change-connection-action-kind",
+    "change-connection-action-category",
     "change-connection-load-duration",
     "change-connection-action-fk",
     "change-uls-equation",
@@ -204,6 +208,8 @@ const KINDS: &[&str] = &[
     "insert-panel",
     "remove-panel",
     "change-panel-strength-class",
+    "change-panel-service-class",
+    "change-panel-load-duration",
     "change-panel-span",
     "change-panel-width",
     "change-panel-load",
@@ -429,6 +435,12 @@ const FIXTURE_TEXTS: &[(&str, (&str, &str, &str, &str))] = &[
         include_str!("../🧫️fixtures/🧬️mutations/🚶️change-member-bridge-crowd/✅apply/🔣️.after.json"),
         include_str!("../🧫️fixtures/🧬️mutations/🚶️change-member-bridge-crowd/✅apply/🔣️.outcome.json"),
     )),
+    ("change-member-bridge-deck-width", (
+        include_str!("../🧫️fixtures/🧬️mutations/🌉️change-member-bridge-deck-width/✅apply/🔣️.before.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🌉️change-member-bridge-deck-width/✅apply/🔣️.mutation.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🌉️change-member-bridge-deck-width/✅apply/🔣️.after.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🌉️change-member-bridge-deck-width/✅apply/🔣️.outcome.json"),
+    )),
     ("insert-member-action", (
         include_str!("../🧫️fixtures/🧬️mutations/➕️insert-member-action/✅apply/🔣️.before.json"),
         include_str!("../🧫️fixtures/🧬️mutations/➕️insert-member-action/✅apply/🔣️.mutation.json"),
@@ -621,6 +633,18 @@ const FIXTURE_TEXTS: &[(&str, (&str, &str, &str, &str))] = &[
         include_str!("../🧫️fixtures/🧬️mutations/🛡️change-connection-fuk/✅apply/🔣️.after.json"),
         include_str!("../🧫️fixtures/🧬️mutations/🛡️change-connection-fuk/✅apply/🔣️.outcome.json"),
     )),
+    ("change-connection-load-direction", (
+        include_str!("../🧫️fixtures/🧬️mutations/🧭️change-connection-load-direction/✅apply/🔣️.before.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🧭️change-connection-load-direction/✅apply/🔣️.mutation.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🧭️change-connection-load-direction/✅apply/🔣️.after.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🧭️change-connection-load-direction/✅apply/🔣️.outcome.json"),
+    )),
+    ("change-connection-load-angle", (
+        include_str!("../🧫️fixtures/🧬️mutations/📐️change-connection-load-angle/✅apply/🔣️.before.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/📐️change-connection-load-angle/✅apply/🔣️.mutation.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/📐️change-connection-load-angle/✅apply/🔣️.after.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/📐️change-connection-load-angle/✅apply/🔣️.outcome.json"),
+    )),
     ("insert-connection-action", (
         include_str!("../🧫️fixtures/🧬️mutations/➕️insert-connection-action/✅apply/🔣️.before.json"),
         include_str!("../🧫️fixtures/🧬️mutations/➕️insert-connection-action/✅apply/🔣️.mutation.json"),
@@ -638,6 +662,12 @@ const FIXTURE_TEXTS: &[(&str, (&str, &str, &str, &str))] = &[
         include_str!("../🧫️fixtures/🧬️mutations/⚖️change-connection-action-kind/✅apply/🔣️.mutation.json"),
         include_str!("../🧫️fixtures/🧬️mutations/⚖️change-connection-action-kind/✅apply/🔣️.after.json"),
         include_str!("../🧫️fixtures/🧬️mutations/⚖️change-connection-action-kind/✅apply/🔣️.outcome.json"),
+    )),
+    ("change-connection-action-category", (
+        include_str!("../🧫️fixtures/🧬️mutations/🏢️change-connection-action-category/✅apply/🔣️.before.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🏢️change-connection-action-category/✅apply/🔣️.mutation.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🏢️change-connection-action-category/✅apply/🔣️.after.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🏢️change-connection-action-category/✅apply/🔣️.outcome.json"),
     )),
     ("change-connection-load-duration", (
         include_str!("../🧫️fixtures/🧬️mutations/⏳️change-connection-load-duration/✅apply/🔣️.before.json"),
@@ -1389,6 +1419,18 @@ const FIXTURE_TEXTS: &[(&str, (&str, &str, &str, &str))] = &[
         include_str!("../🧫️fixtures/🧬️mutations/🧱️change-panel-strength-class/✅apply/🔣️.after.json"),
         include_str!("../🧫️fixtures/🧬️mutations/🧱️change-panel-strength-class/✅apply/🔣️.outcome.json"),
     )),
+    ("change-panel-service-class", (
+        include_str!("../🧫️fixtures/🧬️mutations/🧱️change-panel-service-class/✅apply/🔣️.before.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🧱️change-panel-service-class/✅apply/🔣️.mutation.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🧱️change-panel-service-class/✅apply/🔣️.after.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🧱️change-panel-service-class/✅apply/🔣️.outcome.json"),
+    )),
+    ("change-panel-load-duration", (
+        include_str!("../🧫️fixtures/🧬️mutations/🧱️change-panel-load-duration/✅apply/🔣️.before.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🧱️change-panel-load-duration/✅apply/🔣️.mutation.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🧱️change-panel-load-duration/✅apply/🔣️.after.json"),
+        include_str!("../🧫️fixtures/🧬️mutations/🧱️change-panel-load-duration/✅apply/🔣️.outcome.json"),
+    )),
     ("change-panel-span", (
         include_str!("../🧫️fixtures/🧬️mutations/🧱️change-panel-span/✅apply/🔣️.before.json"),
         include_str!("../🧫️fixtures/🧬️mutations/🧱️change-panel-span/✅apply/🔣️.mutation.json"),
@@ -1708,7 +1750,7 @@ pub fn adapter() -> Adapter {
     #[cfg(feature = "sut")]
     {
         for kind in KINDS {
-            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind).expect("valid retained mutation inverse fixture"));
+            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind));
         }
         for row in ROWS {
             built = built.subject(&format!("mutate-{row}"), subject::mutate(row));

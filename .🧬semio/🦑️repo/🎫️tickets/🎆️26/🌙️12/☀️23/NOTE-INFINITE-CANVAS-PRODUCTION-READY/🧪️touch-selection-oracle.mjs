@@ -1,0 +1,13 @@
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { strict as assert } from 'node:assert';
+const require = createRequire(process.cwd() + '/package.json');
+const union = require('lodash/union');
+const without = require('lodash/without');
+const law = JSON.parse(await readFile(process.argv[2], 'utf8'));
+let selected = law.initial;
+selected = union(selected, [law.toggle[0].id]);
+assert.deepEqual(selected, law.expected);
+selected = without(selected, law.toggle[1].id);
+assert.deepEqual(selected, law.initial);
+console.log('touch selection independent oracle: passed');

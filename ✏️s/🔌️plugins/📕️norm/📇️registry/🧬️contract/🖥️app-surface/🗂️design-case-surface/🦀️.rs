@@ -19,6 +19,7 @@ pub fn input_field_spec(spec: &'static InputSpec, order: u16) -> FieldSpec {
         InputKind::Number | InputKind::Vector | InputKind::Series => FieldSpec {
             kind: FieldKind::Quantity { stored: spec.unit, display: spec.unit, units: if spec.unit == UnitId::One { &[UnitId::One] } else { &[] } },
             range: spec.range.map(|(min, max)| FieldRange::new(min, max)),
+            help: spec.yes_no.then_some(FieldLabel::new("0 or 1", "0 oder 1")).or(spec.whole.then_some(FieldLabel::new("Whole number", "Ganze Zahl"))),
             ..base
         },
         InputKind::Choice => FieldSpec { kind: FieldKind::Choice(leaked_choices(spec)), ..base },
@@ -35,10 +36,10 @@ pub fn case_input_key(path: &str) -> Option<(&str, bool)> {
     (tail == ".value").then_some((selector.strip_prefix("id=")?, number))
 }
 
-/// 🏷️ Field metadata of a concrete case-input path from a vocabulary; keys that several entries define differently resolve to the first row, the document-aware [`case_input_rows`] resolve by entry.
+/// 🏷️ Field metadata of a concrete case-input path from a vocabulary; keys that several entries define differently resolve to the first row of the kind the path stores (a number or a text), the document-aware [`case_input_rows`] resolve by entry.
 pub fn case_input_field_meta(vocabulary: &'static [InputSpec], path: &str) -> Option<FieldSpec> {
-    let (key, _) = case_input_key(path)?;
-    let index = vocabulary.iter().position(|row| row.key == key && !row.is_sequence()).or_else(|| vocabulary.iter().position(|row| row.is_sequence() && row.element_index(key).is_some()))?;
+    let (key, number) = case_input_key(path)?;
+    let index = vocabulary.iter().position(|row| row.key == key && !row.is_sequence() && row.is_number() == number).or_else(|| vocabulary.iter().position(|row| row.is_sequence() && row.element_index(key).is_some()))?;
     Some(input_field_spec(&vocabulary[index], index as u16))
 }
 //#endregion 🔖️FieldSpecs
@@ -120,14 +121,6 @@ pub fn case_catalogue_table(family: &str, entries: &[CaseEntry], query: &str, lo
 /// 🧪️ The verification-case catalogue of an artifact: every entry matching `query` evaluated once on its example inputs (`annex`), as id, clause, part, title, worst status, utilization and the governing explanation in `locale`; the table of the catalogue window shows what each normative case verifies without opening a design case.
 pub fn verification_catalogue_table<C: CaseCatalogue>(family: &str, annex: semio_s_plugin_norm_compliance::AnnexChoice, query: &str, locale: Locale) -> CatalogueTable {
     let column = |id, label_en, label_de| CatalogueColumn { id, label_en, label_de, unit: None };
-    let rank = |status: CheckStatus| match status {
-        CheckStatus::Fail => 5,
-        CheckStatus::Warning => 4,
-        CheckStatus::UnverifiedBasis => 3,
-        CheckStatus::Pass => 2,
-        CheckStatus::Info => 1,
-        CheckStatus::NotApplicable => 0,
-    };
     CatalogueTable {
         id: "verification-cases",
         title_en: "Verification cases",
@@ -146,7 +139,7 @@ pub fn verification_catalogue_table<C: CaseCatalogue>(family: &str, annex: semio
             .iter()
             .map(|entry| {
                 let results = design_case::evaluate_case::<C>(&design_case::seed::<C>(entry, entry.id), annex);
-                let governing = results.iter().max_by(|a, b| rank(a.status).cmp(&rank(b.status)).then(a.utilization.total_cmp(&b.utilization)));
+                let governing = semio_s_plugin_norm_compliance::governing_check(&results);
                 let cells = match governing {
                     Some(result) => vec![
                         CatalogueCell::text(entry.id),
@@ -154,7 +147,7 @@ pub fn verification_catalogue_table<C: CaseCatalogue>(family: &str, annex: semio
                         CatalogueCell::text(entry.part),
                         CatalogueCell::text(entry.title(&locale)),
                         CatalogueCell::text(status_label(result.status, locale)),
-                        if result.utilization.is_finite() && result.status != CheckStatus::NotApplicable { CatalogueCell::number(result.utilization, 2) } else { CatalogueCell::Empty },
+                        result.rated_utilisation().map_or(CatalogueCell::Empty, |ratio| CatalogueCell::number(ratio, 2)),
                         CatalogueCell::localized(result.explanation.en.clone(), result.explanation.de.clone()),
                     ],
                     None => vec![CatalogueCell::text(entry.id), CatalogueCell::text(semio_s_plugin_norm_compliance::designator(entry.clause, &locale)), CatalogueCell::text(entry.part), CatalogueCell::text(entry.title(&locale)), CatalogueCell::text(status_label(CheckStatus::NotApplicable, locale)), CatalogueCell::Empty, CatalogueCell::Empty],

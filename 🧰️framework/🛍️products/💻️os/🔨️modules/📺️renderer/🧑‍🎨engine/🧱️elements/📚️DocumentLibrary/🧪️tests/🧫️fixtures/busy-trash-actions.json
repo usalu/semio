@@ -1,0 +1,9 @@
+{
+  "keys": [
+    "undo",
+    "restore:id-0",
+    "purge:id-0",
+    "purge-confirm:id-1"
+  ],
+  "expectedDisabled": true
+}

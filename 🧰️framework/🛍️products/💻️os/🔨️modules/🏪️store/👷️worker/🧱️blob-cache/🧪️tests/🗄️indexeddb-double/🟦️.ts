@@ -28,7 +28,10 @@ export class IndexedDbDouble {
   readonly trace: TransactionTrace[] = [];
   private readonly databases = new Map<string, Database>();
 
-  constructor(private readonly disk?: IndexedDbDisk) {
+  private readonly disk?: IndexedDbDisk;
+
+  constructor(disk?: IndexedDbDisk) {
+    this.disk = disk;
     for (const [name, stored] of disk?.read() ?? []) this.databases.set(name, { ...stored, queue: [], busy: false });
   }
 

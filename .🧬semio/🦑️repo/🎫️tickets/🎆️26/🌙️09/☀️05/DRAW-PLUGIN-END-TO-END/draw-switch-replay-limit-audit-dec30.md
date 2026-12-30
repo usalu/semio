@@ -1,0 +1,23 @@
+# Drawing switch after replay limit: focused audit
+
+The library shell's leaveShownV1 calls leaveDocumentV1 before replacing the current program. For a claimed editor, its store callback tests storageLimitV1.storable; if false it returns without writing. leaveDocumentV1 treats a resolved store call as success, after which switchShownV1 can close and load. This is a source-backed risk that a document switch can retire later edits beyond the replay bound without retaining them.
+
+The storage-limit notice explicitly warns that later edits are not saved and offers SVG/JSON export, a separately labelled last saved copy, “Go on without saving”, and an explicit revert action. The intended relationship between “Go on without saving” and a subsequent document switch was not established in a mounted scenario. Blocking all switches or automatically storing the out-of-bound archive would change this policy; the latter also conflicts with the replay bound. No fix or passing mounted test is claimed. A reliable next test should mount a claimed editor, publish an archive past the limit, dismiss the notice, invoke another document, and observe whether current content retires without an explicit discard decision.
+
+## Mounted twin Open and fix
+
+The mounted twin-document fixture confirmed the specific normal Open case: the current program held count 99 and a replay-limit marker while its durable entry still held count 12. Opening the other library entry with the same underlying document identity switched the visible program to count 12 without asking; the red run 20261230T071759057Z-11060-vdayfb verified the replacement before failing on the missing confirmation. Different-identity Open follows the separate primary-session retirement path, which refuses an archive beyond its limit before publication.
+
+The twin Open path now uses the existing localized discard confirmation when leaving work that cannot be stored. Cancel leaves the shown program and attachment intact; confirmation permits the requested replacement and preserves the prior durable copy. A saved drawing opens normally without a prompt. Mounted tests also explicitly dismiss the existing “Go on without saving” notice before attempting Open, and exercise both English and German wording. The focused twin suite passed 11/11 (20261230T072032974Z-91468-imhvzk), using real shell and memory store with a mocked host, plus a ticket-only throwing fence for an unrelated unavailable analytic section. No real browser was launched.
+
+The separate example-replacement caller of leaveShownV1 retains its previous behavior; it was not changed in this focused twin Open fix and requires its own mounted reproduction and cancellation handling.
+
+## Example replacement follow-up
+
+The independently mounted shell fixture confirmed the example path too: a current drawing at count 99 with a replay-limit marker and durable count 12 was replaced by the example without any discard prompt. Run 20261230T072209623Z-6450-48l8qb verified that the example was applied and then failed on the absent prompt.
+
+The existing localized discard decision now guards the shared leave operation for example replacement as well as twin Open. A typed cancellation is translated by the example action into its existing not-applied, document-switch.cancelled result; other exceptions continue to propagate. Mounted shell tests cover English and German cancellation, explicit discard, ordinary saved replacement, unchanged durable copy, and a real unrelated failure. The complete twin/example suite passed 16/16 (20261230T072357618Z-33771-wq1yni). The action cancellation adapter is exercised with the real mounted shell operation, while the full shell action hook and a live browser were not mounted; the existing ticket-only analytic fence remains in use.
+
+## Actual shell action hook
+
+The real useShellActions hook was mounted over the real document shell and memory store with a focused fake shell core. Dispatching setActiveExample against the unsaved replay-limit drawing and declining discard returned refused/not-applied with detail document-switch.cancelled; it produced no toast, no dispatch-failed warning or console error, and left both the unsaved current value and previous durable value intact. A separate quiesce failure returned dispatch-failed and showed a notice, retaining both values. Focused cases passed 2/2 (20261230T072927917Z-24311-uxm75a); the surrounding suite passed 18/18 before the final extra log assertions (20261230T072901684Z-94550-6wkwiz). This mounts the actual hook and shell with simulated dependencies, not a production browser. No product code was changed in this follow-up.

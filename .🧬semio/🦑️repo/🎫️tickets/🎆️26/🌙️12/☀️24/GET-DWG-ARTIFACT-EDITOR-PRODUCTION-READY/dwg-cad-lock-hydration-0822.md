@@ -1,0 +1,7 @@
+# Scoped CAD lock hydration
+
+The live and frozen 5e001d52ae6f hub manifests declared the same 43 CAD members. Bun TOML and Iarna agreed that all 43 member manifests matched their frozen counterparts. The live lock lacked 40 split member records, had a CAD root depending on four obsolete monolithic editor/viewer packages, and retained two matching component records. All external dependencies of the frozen selected records were present in the current lock. Read-only evidence: 20261228T082112052Z-30088-fziim7 and 20261228T082155521Z-31823-3gol5n.
+
+After claiming 🌎️hub/Cargo.lock, the ticket's dwg-cad-lock-hydrate.mjs performed the same narrow hydration pattern as 20261228T022329721Z-6561-l3hbql using one repo tools exec --light Bun job, 20261228T082249313Z-33873-aul3zj. It verified the 43 manifest pairs and both TOML readers, checked dependency references and current source hashes, restored 41 exact frozen CAD records, removed the four obsolete records, preserved all 5,241 unrelated record texts, and atomically replaced the lock. SHA-256 before cb6b7615d8d0aad2bf89faab6d6868e7c300cf7fada1ad49132eea3c6c6184b1; after 3224136e6112d52e79f45ac71ce033976cca15524bef8571a240f67e93e59e93, confirmed by readback. No Cargo run, full lock refresh, or manifest edit occurred.
+
+The remaining preflight findings outside this narrow CAD selection were not resolved or declared harmless. A normal managed source capture and Cargo owner must still decide their scope and correctness.

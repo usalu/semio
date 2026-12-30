@@ -25,3 +25,18 @@ test("the shared preparation cases retry only a fundable demand", () => {
     expect(actual).toBe(result);
   }
 });
+
+
+test("the shared scoped refresh cases agree with a separate queue oracle", () => {
+  const rows = readFileSync(new URL("./📌️scoped.csv", import.meta.url), "utf8").trim().split(/\r?\n/).slice(1);
+  for (const line of rows) {
+    const [pending, cancelled, capacity, queued, admitted, acknowledged, output] = line.split(",");
+    const queue = queued === "empty" ? [] : [queued];
+    const covered = some(queue, value => value === "full" || value === "panel");
+    const ready = pending === "true" && cancelled !== "true" && (covered || queue.length < Number(capacity));
+    const after = ready && !covered ? [...queue, "panel"] : queue;
+    expect(pending !== "true" || ready).toBe(admitted === "true");
+    expect(ready).toBe(acknowledged === "true");
+    expect(after[0] ?? "empty").toBe(output);
+  }
+});

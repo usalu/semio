@@ -1,0 +1,136 @@
+{
+  "type": "object",
+  "required": [
+    "document",
+    "expected"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "document": {
+      "type": "object",
+      "required": [
+        "asset",
+        "buffers",
+        "bufferViews",
+        "accessors",
+        "images",
+        "textures",
+        "samplers",
+        "materials",
+        "meshes",
+        "nodes",
+        "scenes",
+        "scene",
+        "extensionsUsed"
+      ],
+      "properties": {
+        "asset": {
+          "type": "object",
+          "required": [
+            "version"
+          ],
+          "properties": {
+            "version": {
+              "const": "2.0"
+            }
+          }
+        },
+        "images": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "textures": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "samplers": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "buffers": {
+          "type": "array"
+        },
+        "bufferViews": {
+          "type": "array"
+        },
+        "accessors": {
+          "type": "array"
+        },
+        "materials": {
+          "type": "array"
+        },
+        "meshes": {
+          "type": "array"
+        },
+        "nodes": {
+          "type": "array"
+        },
+        "scenes": {
+          "type": "array"
+        },
+        "scene": {
+          "type": "integer"
+        },
+        "extensionsUsed": {
+          "type": "array"
+        }
+      }
+    },
+    "expected": {
+      "type": "object",
+      "required": [
+        "positions",
+        "uv0",
+        "uv1",
+        "imageCount",
+        "textureSources",
+        "base",
+        "emissive"
+      ],
+      "properties": {
+        "positions": {
+          "type": "array",
+          "minItems": 9,
+          "maxItems": 9,
+          "items": {
+            "type": "number"
+          }
+        },
+        "uv0": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "number"
+          }
+        },
+        "uv1": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "number"
+          }
+        },
+        "imageCount": {
+          "const": 1
+        },
+        "textureSources": {
+          "const": [
+            0,
+            0
+          ]
+        },
+        "base": {
+          "type": "object"
+        },
+        "emissive": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

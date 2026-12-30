@@ -1,0 +1,146 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/⚖️statute-verbs/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/⚖️statute-verbs/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/⚖️statute-verbs/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/⚖️statute-verbs/🦀️.rs
+@@ -5,22 +5,14 @@
+ use semio_framework_repo_cli_tree_source_and_search::{text_tree_lines, StreamOptions};
+ use semio_framework_repo_model::{TreeNode};
+ use semio_framework_repo_model_entity::entity;
++use semio_framework_repo_outcome::{Outcome, Voice};
+ use semio_framework_repo_statutes::{Language, Report, Scanner};
+ use serde_json::{json, Map, Value as Json};
+ use std::sync::atomic::{AtomicUsize, Ordering};
+ use std::sync::Mutex;
+ use std::time::{Duration, Instant};
+ 
+-/// 🌍️ The words of the analysis in the language of the request.
+-fn words(language: Language) -> [&'static str; 9] {
+-    match language {
+-        Language::En => ["checking", "folders", "findings", "No findings.", "Not checked", "Page", "of", "analysis was cancelled", "Under review, not counted"],
+-        Language::De => ["prüfe", "Ordner", "Befunde", "Keine Befunde.", "Nicht geprüft", "Seite", "von", "Prüfung wurde abgebrochen", "Zur Prüfung, nicht mitgezählt"],
+-    }
+-}
+-
+-fn lines(report: &Report, language: Language) -> Vec<String> {
+-    let words = words(language);
++fn lines(report: &Report, voice: Voice) -> Vec<String> {
+     let mut lines = Vec::new();
+     for tally in &report.statutes {
+         lines.push(format!("{:>8}  {}  {}", tally.count, tally.statute, tally.reason));
+@@ -29,14 +21,14 @@
+             lines.push(format!("          {}:{}  {excerpt}", place.path, place.line));
+         }
+     }
+-    lines.push(if report.total == 0 && report.unchecked == 0 { words[3].to_string() } else { format!("{} {}", report.total, words[2]) });
++    lines.push(if report.total == 0 && report.unchecked == 0 { voice.say("No findings.", "Keine Befunde.") } else { voice.say(&format!("{} findings", report.total), &format!("{} Befunde", report.total)) });
+     if !report.review.is_empty() {
+         let held: Vec<String> = report.review.iter().map(|(statute, count)| format!("{statute} {count}")).collect();
+-        lines.push(format!("{}: {}", words[8], held.join(", ")));
++        lines.push(voice.say(&format!("Under review, not counted: {}", held.join(", ")), &format!("Zur Prüfung, nicht mitgezählt: {}", held.join(", "))));
+     }
+-    if report.pages > 1 { lines.push(format!("{} {} {} {}", words[5], report.page, words[6], report.pages)); }
++    if report.pages > 1 { lines.push(voice.say(&format!("Page {} of {}", report.page, report.pages), &format!("Seite {} von {}", report.page, report.pages))); }
+     if report.unchecked > 0 {
+-        lines.push(format!("{}: {}", words[4], report.unchecked));
++        lines.push(voice.say(&format!("Not checked: {}", report.unchecked), &format!("Nicht geprüft: {}", report.unchecked)));
+         lines.extend(report.unread.iter().map(|path| format!("          {path}")));
+     }
+     lines
+@@ -46,9 +38,11 @@
+     if super::entity_summary::summarize(invocation)? {
+         return Ok(());
+     }
++    let started = Instant::now();
+     let control = invocation.control();
+-    let language = if control.as_ref().is_some_and(|control| control.language == "de") { Language::De } else { Language::En };
+-    let words = words(language);
++    let chosen: Vec<String> = invocation.parsed.explicit_language().map(|language| format!("--language={language}")).into_iter().collect();
++    let voice = Voice::of_process(&chosen);
++    let progress = [voice.say("checking", "prüfe"), voice.say("folders", "Ordner"), voice.say("findings", "Befunde")].map(|word| word.replace('\n', " / "));
+     let root = invocation.root();
+     let (folders, findings, spoken) = (AtomicUsize::new(0), AtomicUsize::new(0), Mutex::new(Instant::now()));
+     let speaks = invocation.is_tty;
+@@ -58,7 +52,7 @@
+         if let Ok(mut last) = spoken.try_lock() {
+             if speaks && last.elapsed() >= Duration::from_millis(200) {
+                 *last = Instant::now();
+-                eprint!("\r\x1b[K{} {seen} {}, {} {}: {folder}", words[0], words[1], findings.load(Ordering::Relaxed), words[2]);
++                eprint!("\r\x1b[K{} {seen} {}, {} {}: {folder}", progress[0], progress[1], findings.load(Ordering::Relaxed), progress[2]);
+             }
+         }
+         true
+@@ -69,12 +63,15 @@
+     if speaks { eprint!("\r\x1b[K"); }
+     let scan = scan.map_err(|error| if error == "cancelled" { CliError::Exit(EXIT_CANCELED) } else { CliError::Message(error) })?;
+     let statute = invocation.text("statute");
+-    let report = scanner.report(&scan, language, (!statute.is_empty()).then_some(statute.as_str()), usize::try_from(invocation.int("page")).unwrap_or(1));
+-    if invocation.config.format == Format::Json {
+-        invocation.stream("analyze", vec![json!({ "analysis": report })], Vec::new())
+-    } else {
+-        invocation.stream("analyze", Vec::new(), lines(&report, language))
++    let wanted = (!statute.is_empty()).then_some(statute.as_str());
++    let page = usize::try_from(invocation.int("page")).unwrap_or(1);
++    let mut report = scanner.report(&scan, if voice == Voice::De { Language::De } else { Language::En }, wanted, page);
++    if voice == Voice::Both {
++        for (tally, german) in report.statutes.iter_mut().zip(scanner.report(&scan, Language::De, wanted, page).statutes) { tally.reason = voice.say(&tally.reason, &german.reason); }
+     }
++    let outcome = if report.total > 0 { Outcome::Failed } else if report.unchecked > 0 { Outcome::Unproven } else { Outcome::Done };
++    let result = if invocation.config.format == Format::Json { json!({ "analysis": report }) } else { json!({ "markdown": format!("{}\n", lines(&report, voice).join("\n")) }) };
++    invocation.render(&[Event::start("analyze"), Event::result("analyze", result), Event::finish(outcome.exit(), outcome.key())], started)
+ }
+ 
+ pub fn autofix(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs
+@@ -601,12 +601,12 @@
+         self.render(&events, started)
+     }
+ 
+-    /// 📡️ Renders one collected stream of results under a command name.
+-    pub fn stream(&mut self, command: &str, results: Vec<Json>, logs: Vec<String>) -> Result<(), CliError> {
++    /// 📡️ Renders one collected stream of results under a command name; `lines` are output in every format.
++    pub fn stream(&mut self, command: &str, results: Vec<Json>, lines: Vec<String>) -> Result<(), CliError> {
+         let started = std::time::Instant::now();
+         let mut events = vec![Event::start(command)];
+         events.extend(results.into_iter().map(|data| Event::result(command, data)));
+-        events.extend(logs.into_iter().map(|line| Event::log(command, line)));
++        if !lines.is_empty() { events.push(Event::result(command, serde_json::json!({ "markdown": format!("{}\n", lines.join("\n")) }))); }
+         events.push(Event::finish(EXIT_OK, "ok"));
+         self.render(&events, started)
+     }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-outcome = { path = "../../../../🚥️outcome/📦️packages/🦀️rust" }
+ semio-framework-filesystem-workspace = { workspace = true }
+ semio-framework-repo-todos = { path = "../../../../../📝️todos/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-command-framework = { path = "../../../🎮️command-framework/📦️packages/🦀️rust" }
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -9214,6 +9214,7 @@
+  "semio-framework-repo-metrics",
+  "semio-framework-repo-model",
+  "semio-framework-repo-model-entity",
++ "semio-framework-repo-outcome",
+  "semio-framework-repo-providers",
+  "semio-framework-repo-statutes",
+  "semio-framework-repo-test-runner",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs
+@@ -304,6 +304,10 @@
+ mod analyze_entity_tests;
+ 
+ #[cfg(test)]
++#[path = "../../🧪️tests/⚖️analyze-outcomes/🦀️.rs"]
++mod analyze_outcome_tests;
++
++#[cfg(test)]
+ #[path = "../../🧪️tests/🤝️handshake-replay/🦀️.rs"]
+ mod handshake_replay_tests;
+ 

@@ -80,6 +80,18 @@ export function registerActorBindingAndDisposalTests(kit: InvocationWireTestKit,
         expect(await port.receive(source, outgoing)).toBe(false);
       });
     });
+    it("cancels only the retiring requester extension claims", async () => {
+      const { beginCancellableExtensionRequest } = await import("../../../🧱️elements/🛠️ShellHelpers/🛑️extension-io/🟦️.ts");
+      await withRequester(async () => ({ uiPatches: [], effects: [], nextWake: null, status: { tag: "idle" } }), async (handle, instance) => {
+        const owned = beginCancellableExtensionRequest(`extension-requester:${instance}`);
+        const sibling = beginCancellableExtensionRequest(`extension-requester:${instance + 1}`);
+        try {
+          await handle.destroyApp(instance);
+          expect(owned.signal.aborted).toBe(true);
+          expect(sibling.signal.aborted).toBe(false);
+        } finally { owned.finish(); sibling.finish(); }
+      });
+    });
     it("awaits actual actor handle disposal until its exact document retirement settles", async () => {
       const { default: fixture } = await import("../../../🧱️elements/🔌️PluginRuntime/📡️backbone/🧪️tests/🧫️fixtures/🔣️.json");
       const { default: deepEqual } = await import("fast-deep-equal");

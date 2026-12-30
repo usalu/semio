@@ -1,0 +1,26 @@
+[
+  {
+    "before": true,
+    "after": true,
+    "aborted": false,
+    "accepted": true
+  },
+  {
+    "before": false,
+    "after": true,
+    "aborted": false,
+    "accepted": false
+  },
+  {
+    "before": true,
+    "after": false,
+    "aborted": false,
+    "accepted": false
+  },
+  {
+    "before": true,
+    "after": true,
+    "aborted": true,
+    "accepted": false
+  }
+]

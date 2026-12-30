@@ -85,10 +85,12 @@
     },
     "designWorkingLifeYears": {
       "type": "number",
+      "minimum": 0,
       "x-semio-state": "artifact"
     },
     "referencePeriodYears": {
       "type": "number",
+      "minimum": 0,
       "x-semio-state": "artifact"
     },
     "supervisionLevel": {
@@ -346,6 +348,10 @@
         "labelDe",
         "rdStr",
         "rdGeo",
+        "rdStrAccidental",
+        "rdGeoAccidental",
+        "rdStrSeismic",
+        "rdGeoSeismic",
         "rdEquStab",
         "rdEquDestab",
         "rdFat",
@@ -386,22 +392,44 @@
           "type": "string"
         },
         "rdStr": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "rdGeo": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
+        },
+        "rdStrAccidental": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rdGeoAccidental": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rdStrSeismic": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rdGeoSeismic": {
+          "type": "number",
+          "minimum": 0
         },
         "rdEquStab": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "rdEquDestab": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "rdFat": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "span": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "precamber": {
           "type": "number"
@@ -416,28 +444,36 @@
           "type": "number"
         },
         "deflectionLimitRatio": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "deflectionLimitRatioW3": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "slsLimitChar": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "slsLimitFreq": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "slsLimitQp": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "vibrationFrequency": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "vibrationFrequencyMin": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "frameHeight": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Frame height H (A1.4)",
@@ -462,6 +498,7 @@
         },
         "storeyHeight": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Storey height h (A1.4)",
@@ -486,6 +523,7 @@
         },
         "materialStrengthK": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Characteristic material strength X_k (E90.10)",
@@ -498,10 +536,11 @@
         },
         "materialConversionFactor": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
-              "en": "Conversion factor η (0 = 1.0)",
-              "de": "Umrechnungsfaktor η (0 = 1,0)"
+              "en": "Conversion factor η (1.0 = no reduction)",
+              "de": "Umrechnungsfaktor η (1,0 = keine Abminderung)"
             },
             "widget": "stepper",
             "precision": 3,
@@ -510,6 +549,7 @@
         },
         "materialPartialFactor": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Material partial factor γ_m",
@@ -522,6 +562,7 @@
         },
         "materialDesignStrength": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Declared design strength X_d",
@@ -534,6 +575,7 @@
         },
         "nominalDimension": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Nominal dimension a_nom (E90.11)",
@@ -558,6 +600,7 @@
         },
         "designDimension": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Declared design dimension a_d",
@@ -570,6 +613,7 @@
         },
         "memberAlphaCr": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Elastic critical load factor α_cr (0 = not declared, E90.12)",
@@ -582,6 +626,7 @@
         },
         "secondOrderAnalysis": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Second-order analysis used (0 = first order, 1 = second order)",
@@ -646,22 +691,26 @@
           "type": "number"
         },
         "deckAccelerationLimit": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "deckTwist": {
           "type": "number"
         },
         "deckTwistLimit": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "bridgeDeflection": {
           "type": "number"
         },
         "bridgeDeflectionLimit": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "trackGauge": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Track gauge (0 = not declared)",
@@ -674,6 +723,7 @@
         },
         "lineSpeed": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Maximum line speed (0 = not declared)",
@@ -686,6 +736,7 @@
         },
         "ballastDepth": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Ballast depth (0 = slab track)",
@@ -698,6 +749,7 @@
         },
         "deckMass": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Deck mass per length",
@@ -710,6 +762,7 @@
         },
         "naturalFrequency": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Deck natural frequency",
@@ -734,6 +787,7 @@
         },
         "basicWindSpeed": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Basic wind speed v_b (0 = no F*_W cap)",
@@ -746,6 +800,7 @@
         },
         "dampingRatio": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Deck damping ratio ζ (0 = registry default)",
@@ -776,13 +831,16 @@
           "type": "string"
         },
         "detailCategory": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "stressRange": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "cycles": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -810,10 +868,12 @@
           "type": "string"
         },
         "resistanceMean": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "resistanceSd": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "actionDistribution": {
           "type": "string"
@@ -822,7 +882,8 @@
           "type": "number"
         },
         "actionSd": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "secondActionDistribution": {
           "type": "string"
@@ -831,7 +892,8 @@
           "type": "number"
         },
         "secondActionSd": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "memberId": {
           "type": "string"
@@ -871,29 +933,36 @@
           "maximum": 4294967295
         },
         "mean": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "stdDev": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "variationKnown": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "conversionFactor": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "required": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         },
         "pairs": {
           "type": "string"
         },
         "theoryVariation": {
           "type": "number",
+          "minimum": 0,
           "format": "double"
         },
         "theoryMean": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -1053,6 +1122,7 @@
         },
         "value": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "label": {
               "en": "Override value",

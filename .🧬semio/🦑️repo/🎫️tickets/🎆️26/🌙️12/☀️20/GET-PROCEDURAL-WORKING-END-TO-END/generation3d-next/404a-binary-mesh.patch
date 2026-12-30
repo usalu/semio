@@ -1,0 +1,430 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📐️tessellate/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📐️tessellate/🦀️.rs
+@@ -37,7 +37,7 @@
+ }
+ impl OriginalDomainProjection for TessellationCompleted{
+  fn projection_identity(&self)->usize{self.request.handle.as_ptr()as usize}
+- fn projection_view(&self,path:&[usize])->Result<View<'_>,ValueError>{let mut original: &dyn Tree=self;for ordinal in path{original=original.canonical_tree_child(*ordinal)?;}match original.canonical_tree_node()?{Node::Null=>Ok(View::IntrinsicNull),Node::Bool(value)=>Ok(View::IntrinsicBool(value)),Node::I64(value)=>Ok(View::IntrinsicNumber(semio_framework_value::Number::Int(value))),Node::U64(value)=>Ok(View::IntrinsicNumber(semio_framework_value::Number::UInt(value))),Node::F32(value)=>Ok(View::IntrinsicNumber(semio_framework_value::Number::Float(f64::from(value)))),Node::F64(value)=>Ok(View::IntrinsicNumber(semio_framework_value::Number::Float(value))),Node::String(value)|Node::Text(Text::Contiguous(value))=>Ok(View::IntrinsicText(value)),Node::Array(length)=>Ok(View::IntrinsicArray(length)),Node::Object(length)=>Ok(View::IntrinsicObject(length)),_=>Err(invariant())}}
++ fn projection_view(&self,path:&[usize])->Result<View<'_>,ValueError>{if let [3,member]=*path{if let Some(bytes)=self.mesh.wire_bytes(member){return Ok(View::IntrinsicBytes(bytes))}}let mut original: &dyn Tree=self;for ordinal in path{original=original.canonical_tree_child(*ordinal)?;}match original.canonical_tree_node()?{Node::Null=>Ok(View::IntrinsicNull),Node::Bool(value)=>Ok(View::IntrinsicBool(value)),Node::I64(value)=>Ok(View::IntrinsicNumber(semio_framework_value::Number::Int(value))),Node::U64(value)=>Ok(View::IntrinsicNumber(semio_framework_value::Number::UInt(value))),Node::F32(value)=>Ok(View::IntrinsicNumber(semio_framework_value::Number::Float(f64::from(value)))),Node::F64(value)=>Ok(View::IntrinsicNumber(semio_framework_value::Number::Float(value))),Node::String(value)|Node::Text(Text::Contiguous(value))=>Ok(View::IntrinsicText(value)),Node::Array(length)=>Ok(View::IntrinsicArray(length)),Node::Object(length)=>Ok(View::IntrinsicObject(length)),_=>Err(invariant())}}
+  fn projection_key(&self,path:&[usize],ordinal:usize)->Result<&str,ValueError>{let mut original: &dyn Tree=self;for child in path{original=original.canonical_tree_child(*child)?;}match original.canonical_tree_key(ordinal)?{Text::Contiguous(key)=>Ok(key),_=>Err(invariant())}}
+ }
+ 
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📐️tessellate/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📐️tessellate/🧪️tests/🦀️.rs
+@@ -176,18 +176,23 @@
+             assert!(batched, "a funded tessellation should advance multiple original steps per guest poll");
+             let answer = pack::record::decode_value_record_body_exact(&payload, 1, &pack::PackLimits::default()).unwrap();
+             let mesh = answer.get("mesh").unwrap();
+-            let positions = mesh.get("positions").unwrap().as_array().unwrap();
+-            let indices = mesh.get("indices").unwrap().as_array().unwrap();
++            let words = |member: &str| -> Vec<[u8; 4]> {
++                let Some(semio_framework_value::DslValue::Bytes(bytes)) = mesh.get(member) else { panic!("{member} is not a byte value") };
++                assert_eq!(bytes.len() % 4, 0);
++                bytes.chunks_exact(4).map(|word| word.try_into().unwrap()).collect()
++            };
++            let positions: Vec<f64> = words("positions").into_iter().map(|word| f64::from(f32::from_le_bytes(word))).collect();
++            let indices: Vec<u32> = words("indices").into_iter().map(u32::from_le_bytes).collect();
+             assert_eq!(positions.len() % 3, 0);
+             let tolerance = fixture["tolerance"].as_f64().unwrap();
+             for axis in 0..3 {
+-                let coordinates = positions.iter().skip(axis).step_by(3).map(|value| value.as_f64().unwrap());
++                let coordinates = positions.iter().skip(axis).step_by(3).copied();
+                 let (low, high) = coordinates.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| (lo.min(v), hi.max(v)));
+                 assert!(low.abs() <= tolerance && (high - sizes[axis]).abs() <= tolerance);
+             }
+             assert_eq!(indices.len() % 3, 0);
+             assert!(indices.len() / 3 >= fixture["minimumTriangles"].as_u64().unwrap() as usize);
+-            assert!(indices.iter().all(|index| index.as_u64().unwrap() < (positions.len() / 3) as u64));
++            assert!(indices.iter().all(|index| (*index as usize) < positions.len() / 3));
+             assert!(resources.terminal_is_empty());
+             capture.retire_cold();
+             session.close();
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧵️original-close.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧵️original-close.rs
+@@ -124,14 +124,12 @@
+     let preview = invoke_box_guest(&mut owner, "tessellate", &request, &mut caller, &mut born, &mut free);
+     assert_eq!(preview["done"], true);
+     let mesh = &preview["mesh"];
+-    let scalars = mesh["positions"].as_array().unwrap();
+-    let vector = |index: &serde_json::Value| {
+-        let at = index.as_u64().unwrap() as usize * 3;
+-        semio_framework_3d_brep_vector::Vec3::new(scalars[at].as_f64().unwrap(), scalars[at+1].as_f64().unwrap(), scalars[at+2].as_f64().unwrap())
+-    };
+-    let indices = mesh["indices"].as_array().unwrap();
++    let words = |member: &str| mesh[member].as_array().unwrap().chunks_exact(4).map(|word| std::array::from_fn::<u8, 4, _>(|at| word[at].as_u64().unwrap() as u8)).collect::<Vec<_>>();
++    let scalars: Vec<f64> = words("positions").into_iter().map(|word| f64::from(f32::from_le_bytes(word))).collect();
++    let indices: Vec<usize> = words("indices").into_iter().map(|word| u32::from_le_bytes(word) as usize).collect();
++    let vector = |index: usize| semio_framework_3d_brep_vector::Vec3::new(scalars[index * 3], scalars[index * 3 + 1], scalars[index * 3 + 2]);
+     assert_eq!(indices.len() / 3, 2 * case["faceCount"].as_u64().unwrap() as usize);
+-    let signed: f64 = indices.chunks_exact(3).map(|triangle| vector(&triangle[0]).dot(vector(&triangle[1]).cross(vector(&triangle[2]))) / 6.0).sum();
++    let signed: f64 = indices.chunks_exact(3).map(|triangle| vector(triangle[0]).dot(vector(triangle[1]).cross(vector(triangle[2]))) / 6.0).sum();
+     let half = |axis: usize| dimensions[axis].as_f64().unwrap() as f32 / 2.0;
+     let oracle = parry3d::shape::Shape::mass_properties(
+         &parry3d::shape::Cuboid::new(parry3d::math::Vector::new(half(0), half(1), half(2))), 1.0,
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🦀️.rs
+@@ -19,12 +19,17 @@
+ fn move_value(value:&mut DslValue)->DslValue{std::mem::replace(value,DslValue::Null)}
+ fn move_text(value:&mut DslValue)->Result<String,ValueError>{if !matches!(value,DslValue::String(_)){return Err(invalid("canonical mesh text ownership is absent"))}match move_value(value){DslValue::String(value)=>Ok(value),_=>unreachable!()}}
+ fn move_array(value:&mut DslValue)->Result<Vec<DslValue>,ValueError>{if !matches!(value,DslValue::Array(_)){return Err(invalid("canonical mesh array ownership is absent"))}match move_value(value){DslValue::Array(value)=>Ok(value),_=>unreachable!()}}
+-trait Scalar:Copy{fn decode(value:&DslValue)->Result<Self,ValueError>;}
+-impl Scalar for f32{fn decode(value:&DslValue)->Result<Self,ValueError>{let DslValue::Number(value)=value else{return Err(invalid("canonical mesh float is absent"))};let value=value.as_f64();if !value.is_finite()||value.abs()>f32::MAX as f64{return Err(invalid("canonical mesh float is outside Float32"))}Ok(value as f32)}}
+-impl Scalar for u32{fn decode(value:&DslValue)->Result<Self,ValueError>{let DslValue::Number(value)=value else{return Err(invalid("canonical mesh index is absent"))};value.as_u64().and_then(|value|u32::try_from(value).ok()).ok_or_else(||invalid("canonical mesh index is outside UInt32"))}}
+-impl Scalar for u8{fn decode(value:&DslValue)->Result<Self,ValueError>{let DslValue::Number(value)=value else{return Err(invalid("canonical mesh byte is absent"))};value.as_u64().and_then(|value|u8::try_from(value).ok()).ok_or_else(||invalid("canonical mesh byte is outside UInt8"))}}
+-fn numeric_demand<T:Scalar>(source:&DslValue,target:&Vec<T>,index:usize,reserved:bool)->Result<RetirementDemand,ValueError>{let source=array(source)?;Ok(if !reserved{RetirementDemand{capacity_bytes:bytes::<T>(source.len())?,depth:1,..Default::default()}}else{RetirementDemand{copy_bytes:if index<source.len(){size_of::<Number>()+size_of::<T>()}else{0},depth:1,..Default::default()}})}
+-fn numeric_step<T:Scalar>(source:&DslValue,target:&mut Vec<T>,index:&mut usize,reserved:&mut bool)->Result<(bool,RetainedCloneProgress),ValueError>{let source=array(source)?;let mut p=RetainedCloneProgress{copied_items:1,..Default::default()};if !*reserved{if !target.is_empty()||target.capacity()!=0{return Err(invalid("canonical mesh reservation target is not empty"))}target.try_reserve_exact(source.len()).map_err(|_|invalid("canonical mesh reservation failed"))?;p.retained_capacity_bytes=bytes::<T>(target.capacity())?;*reserved=true;return Ok((false,p))}if *index<source.len(){target.push(T::decode(&source[*index])?);*index+=1;p.copied_bytes=size_of::<Number>()+size_of::<T>();return Ok((false,p))}Ok((true,p))}
++/// 🧱️ One run of a byte array is at most this long, so a large array stays cancellable and visible between steps.
++const WIRE_RUN_BYTES:usize=65_536;
++trait Scalar:Copy{fn decode(value:&DslValue)->Result<Self,ValueError>;fn decode_wire(bytes:&[u8])->Result<Self,ValueError>;}
++fn word(bytes:&[u8])->Result<[u8;4],ValueError>{bytes.try_into().map_err(|_|invalid("canonical mesh bytes end inside a value"))}
++impl Scalar for f32{fn decode(value:&DslValue)->Result<Self,ValueError>{let DslValue::Number(value)=value else{return Err(invalid("canonical mesh float is absent"))};let value=value.as_f64();if !value.is_finite()||value.abs()>f32::MAX as f64{return Err(invalid("canonical mesh float is outside Float32"))}Ok(value as f32)}fn decode_wire(bytes:&[u8])->Result<Self,ValueError>{let value=f32::from_le_bytes(word(bytes)?);if !value.is_finite(){return Err(invalid("canonical mesh float is outside Float32"))}Ok(value)}}
++impl Scalar for u32{fn decode(value:&DslValue)->Result<Self,ValueError>{let DslValue::Number(value)=value else{return Err(invalid("canonical mesh index is absent"))};value.as_u64().and_then(|value|u32::try_from(value).ok()).ok_or_else(||invalid("canonical mesh index is outside UInt32"))}fn decode_wire(bytes:&[u8])->Result<Self,ValueError>{Ok(u32::from_le_bytes(word(bytes)?))}}
++impl Scalar for u8{fn decode(value:&DslValue)->Result<Self,ValueError>{let DslValue::Number(value)=value else{return Err(invalid("canonical mesh byte is absent"))};value.as_u64().and_then(|value|u8::try_from(value).ok()).ok_or_else(||invalid("canonical mesh byte is outside UInt8"))}fn decode_wire(bytes:&[u8])->Result<Self,ValueError>{bytes.first().copied().ok_or_else(||invalid("canonical mesh byte is absent"))}}
++fn numeric_count<T>(source:&DslValue)->Result<usize,ValueError>{match source{DslValue::Bytes(values)if values.len()%size_of::<T>()==0=>Ok(values.len()/size_of::<T>()),DslValue::Bytes(_)=>Err(invalid("canonical mesh bytes end inside a value")),_=>Ok(array(source)?.len())}}
++fn wire_run<T>(remaining:usize,body:usize)->usize{remaining.min((body.min(WIRE_RUN_BYTES)/size_of::<T>()).max(1))}
++fn numeric_demand<T:Scalar>(source:&DslValue,_target:&Vec<T>,index:usize,reserved:bool,body:usize)->Result<RetirementDemand,ValueError>{let count=numeric_count::<T>(source)?;Ok(if !reserved{RetirementDemand{capacity_bytes:bytes::<T>(count)?,depth:1,..Default::default()}}else{let copy_bytes=if index>=count{0}else if matches!(source,DslValue::Bytes(_)){wire_run::<T>(count-index,body)*size_of::<T>()}else{size_of::<Number>()+size_of::<T>()};RetirementDemand{copy_bytes,depth:1,..Default::default()}})}
++fn numeric_step<T:Scalar>(source:&DslValue,target:&mut Vec<T>,index:&mut usize,reserved:&mut bool,body:usize)->Result<(bool,RetainedCloneProgress),ValueError>{let count=numeric_count::<T>(source)?;let mut p=RetainedCloneProgress{copied_items:1,..Default::default()};if !*reserved{if !target.is_empty()||target.capacity()!=0{return Err(invalid("canonical mesh reservation target is not empty"))}target.try_reserve_exact(count).map_err(|_|invalid("canonical mesh reservation failed"))?;p.retained_capacity_bytes=bytes::<T>(target.capacity())?;*reserved=true;return Ok((false,p))}if *index>=count{return Ok((true,p))}if let DslValue::Bytes(values)=source{let width=size_of::<T>();let run=wire_run::<T>(count-*index,body);for value in values[*index*width..(*index+run)*width].chunks_exact(width){target.push(T::decode_wire(value)?);}*index+=run;p.copied_bytes=run*width;}else{target.push(T::decode(&array(source)?[*index])?);*index+=1;p.copied_bytes=size_of::<Number>()+size_of::<T>();}Ok((false,p))}
+ fn compare_demand(left:&String,right:&String,position:usize,body:usize)->Result<RetirementDemand,ValueError>{let remaining=left.len().min(right.len()).saturating_sub(position);Ok(RetirementDemand{copy_bytes:if remaining==0{0}else{remaining.min((body/2).max(1))*2},depth:1,..Default::default()})}
+ fn compare_step(left:&String,right:&String,position:usize,grant:RetainedCloneGrant)->Result<(Option<Ordering>,usize,RetainedCloneProgress),ValueError>{let d=compare_demand(left,right,position,grant.maximum_copy_bytes)?;if !admitted(d,grant){return Ok((None,position,Default::default()))}let count=d.copy_bytes/2;let end=position+count;let order=left.as_bytes()[position..end].cmp(&right.as_bytes()[position..end]);let done=order!=Ordering::Equal||end==left.len().min(right.len());Ok((done.then(||if order==Ordering::Equal{left.len().cmp(&right.len())}else{order}),end,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
+ fn insertion<V:RetireOwned>(pending:&mut HistoryFoldIndexInsert<String,V>,target:&mut HistoryFoldIndex<String,V>,grant:RetainedCloneGrant)->Result<(bool,RetainedCloneProgress),ValueError>{let(ready,p)=pending.step(target,grant,compare_step)?;if !ready||p!=Default::default(){return Ok((false,p))}let(slot,p)=pending.commit_with(target,grant,|value|value)?;Ok((slot.is_some(),p))}
+@@ -40,12 +45,12 @@
+ pub struct MeshCanonicalDecoder{origin:(u64,u64),state:ManuallyDrop<Option<State>>,close:Option<ControlledRetirement<State>>}
+ impl MeshCanonicalDecoder{
+  pub fn new(source:DslValue,cx:&mut StepContext<'_>)->Result<Self,(OriginalTurnFailure,MeshCanonicalIntakeSource)>{if cx.is_cancelled()||cx.should_yield()||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0{return Err((invalid("canonical mesh intake awaits original admission").into(),MeshCanonicalIntakeSource::Value(source)))}cx.consume_fuel(1);if object(&source).is_err()||object(&source).unwrap().len()>16{return Err((invalid("canonical mesh member shape is invalid").into(),MeshCanonicalIntakeSource::Value(source)))}let state=State{source:Some(source),mesh:Some(MeshData::default()),origin:(cx.operation().0,cx.generation().0),scan:0,seen:0,field:None,index:0,reserved:false,row:0,record:None,record_close:None,record_done:false,attributes:None,materials:None,textures:None,references:Vec::new(),references_reserved:false,validate_domain:0,validate_index:0,finished:false};let owner=Self{origin:(cx.operation().0,cx.generation().0),state:ManuallyDrop::new(Some(state)),close:None};if let Err(error)=cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()}){return Err((error.into(),MeshCanonicalIntakeSource::Decoder(owner)))}Ok(owner)}
+- pub fn next_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{let s=self.state.as_ref().ok_or_else(||invalid("canonical mesh decoder is closing"))?;if s.finished{return Ok(Default::default())}let mesh=s.mesh.as_ref().unwrap();if let Some(close)=s.record_close.as_ref(){return close.selected_demand(body)}if s.record_done{return Ok(RetirementDemand{depth:1,..Default::default()})}if let Some(p)=s.attributes.as_ref(){return p.next_demands(&mesh.attributes,body,compare_demand)}if let Some(p)=s.materials.as_ref(){return p.next_demands(&mesh.materials,body,compare_demand)}if let Some(p)=s.textures.as_ref(){return p.next_demands(&mesh.textures,body,compare_demand)}let Some(field)=s.field else{let entries=object(s.source.as_ref().unwrap())?;return Ok(if s.scan<entries.len(){RetirementDemand{copy_bytes:entries[s.scan].0.len().min(21),depth:1,..Default::default()}}else if s.validate_domain<mesh.component_references.len(){RetirementDemand{copy_bytes:4,depth:1,..Default::default()}}else{RetirementDemand{depth:1,..Default::default()}})};let source=&object(s.source.as_ref().unwrap())?[s.scan].1;macro_rules! numeric{($target:ident,$type:ty)=>{numeric_demand::<$type>(source,&mesh.$target,s.index,s.reserved)}}match field{0=>numeric!(positions,f32),1=>numeric!(normals,f32),2=>numeric!(colors,f32),3=>numeric!(indices,u32),4=>numeric!(uvs,f32),5=>numeric!(face_ids,u32),6=>numeric!(vertex_ids,u32),7=>numeric!(edge_positions,f32),8=>numeric!(edge_ids,u32),9=>numeric!(edge_uvs,f32),10=>numeric!(edge_is_seam,u8),12..=15=>self.record_demands(field,source),_=>Ok(RetirementDemand{depth:1,..Default::default()})}}
+- fn record_demands(&self,field:usize,source:&DslValue)->Result<RetirementDemand,ValueError>{let s=self.state.as_ref().unwrap();if field==15&&!s.references_reserved{return Ok(RetirementDemand{capacity_bytes:bytes::<(String,Vec<String>)>(object(source)?.len())?,depth:1,..Default::default()})}let Some(record)=s.record.as_ref()else{return Ok(RetirementDemand{depth:1,..Default::default()})};if !record.name_ready{return Ok(name_demand(record.key.as_ref().unwrap(),record.name_position))}if field==13{return Ok(RetirementDemand{depth:1,..Default::default()})}if field==15{let count=array(record.source.as_ref().unwrap())?.len();return Ok(if !record.reserved{RetirementDemand{capacity_bytes:bytes::<String>(count)?,depth:1,..Default::default()}}else if record.index<count{name_demand(text(&array(record.source.as_ref().unwrap())?[record.index])?,record.name_position)}else{RetirementDemand{depth:1,..Default::default()}})}if let Some(slot)=record.numeric{let source=&object(record.source.as_ref().unwrap())?[slot].1;if field==12{return numeric_demand(source,record.indices.as_ref().unwrap(),record.index,record.reserved)}return numeric_demand(source,&record.data,record.index,record.reserved)}let fields=object(record.source.as_ref().unwrap())?;Ok(RetirementDemand{copy_bytes:if record.scan<fields.len(){let(key,value)=&fields[record.scan];key.len().min(14)+if field==12&&matches!(key.as_str(),"domain"|"semantic"|"interpolation"){text(value)?.len().min(14)}else{0}}else{0},depth:1,..Default::default()})}
++ pub fn next_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{let s=self.state.as_ref().ok_or_else(||invalid("canonical mesh decoder is closing"))?;if s.finished{return Ok(Default::default())}let mesh=s.mesh.as_ref().unwrap();if let Some(close)=s.record_close.as_ref(){return close.selected_demand(body)}if s.record_done{return Ok(RetirementDemand{depth:1,..Default::default()})}if let Some(p)=s.attributes.as_ref(){return p.next_demands(&mesh.attributes,body,compare_demand)}if let Some(p)=s.materials.as_ref(){return p.next_demands(&mesh.materials,body,compare_demand)}if let Some(p)=s.textures.as_ref(){return p.next_demands(&mesh.textures,body,compare_demand)}let Some(field)=s.field else{let entries=object(s.source.as_ref().unwrap())?;return Ok(if s.scan<entries.len(){RetirementDemand{copy_bytes:entries[s.scan].0.len().min(21),depth:1,..Default::default()}}else if s.validate_domain<mesh.component_references.len(){RetirementDemand{copy_bytes:4,depth:1,..Default::default()}}else{RetirementDemand{depth:1,..Default::default()}})};let source=&object(s.source.as_ref().unwrap())?[s.scan].1;macro_rules! numeric{($target:ident,$type:ty)=>{numeric_demand::<$type>(source,&mesh.$target,s.index,s.reserved,body)}}match field{0=>numeric!(positions,f32),1=>numeric!(normals,f32),2=>numeric!(colors,f32),3=>numeric!(indices,u32),4=>numeric!(uvs,f32),5=>numeric!(face_ids,u32),6=>numeric!(vertex_ids,u32),7=>numeric!(edge_positions,f32),8=>numeric!(edge_ids,u32),9=>numeric!(edge_uvs,f32),10=>numeric!(edge_is_seam,u8),12..=15=>self.record_demands(field,source,body),_=>Ok(RetirementDemand{depth:1,..Default::default()})}}
++ fn record_demands(&self,field:usize,source:&DslValue,body:usize)->Result<RetirementDemand,ValueError>{let s=self.state.as_ref().unwrap();if field==15&&!s.references_reserved{return Ok(RetirementDemand{capacity_bytes:bytes::<(String,Vec<String>)>(object(source)?.len())?,depth:1,..Default::default()})}let Some(record)=s.record.as_ref()else{return Ok(RetirementDemand{depth:1,..Default::default()})};if !record.name_ready{return Ok(name_demand(record.key.as_ref().unwrap(),record.name_position))}if field==13{return Ok(RetirementDemand{depth:1,..Default::default()})}if field==15{let count=array(record.source.as_ref().unwrap())?.len();return Ok(if !record.reserved{RetirementDemand{capacity_bytes:bytes::<String>(count)?,depth:1,..Default::default()}}else if record.index<count{name_demand(text(&array(record.source.as_ref().unwrap())?[record.index])?,record.name_position)}else{RetirementDemand{depth:1,..Default::default()}})}if let Some(slot)=record.numeric{let source=&object(record.source.as_ref().unwrap())?[slot].1;if field==12{return numeric_demand(source,record.indices.as_ref().unwrap(),record.index,record.reserved,body)}return numeric_demand(source,&record.data,record.index,record.reserved,body)}let fields=object(record.source.as_ref().unwrap())?;Ok(RetirementDemand{copy_bytes:if record.scan<fields.len(){let(key,value)=&fields[record.scan];key.len().min(14)+if field==12&&matches!(key.as_str(),"domain"|"semantic"|"interpolation"){text(value)?.len().min(14)}else{0}}else{0},depth:1,..Default::default()})}
+  pub fn step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if cx.is_cancelled()||cx.should_yield(){return Ok(false)}let grant=cx.retained_grant();let d=self.next_demands(grant.maximum_copy_bytes)?;if !admitted(d,grant){return Ok(false)}if self.state.as_ref().unwrap().origin!=(cx.operation().0,cx.generation().0){cx.consume_fuel(1);return Err(invalid("canonical mesh initiating operation changed").into())}if self.state.as_ref().unwrap().record_close.is_some(){return self.step_record_close(cx,RetainedCloneGrant{maximum_items:1,..grant})}cx.consume_fuel(1);match self.advance(RetainedCloneGrant{maximum_items:1,..grant}){Ok(p)=>{cx.consume_retained(p)?;Ok(self.state.as_ref().unwrap().finished)},Err(error)=>{let error=if error.retained_progress()==Default::default()&&d.copy_bytes>0{error.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})}else{error};Err(OriginalTurnFailure::debit_original(error,cx))}}}
+  fn step_record_close(&mut self,cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<bool,OriginalTurnFailure>{let state=self.state.as_mut().unwrap();let absent=||RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("record close absent").into()),work:0});let Some((poll,performed))=cx.with_original_effect(grant,|_,effect|match state.record_close.as_mut(){Some(close)=>close.step(grant.maximum_copy_bytes,effect),None=>absent()})?else{return Ok(false)};let turn=match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{work}=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work}};let overrun=performed>turn.work;receive_original_retained_work(cx,turn)?;if overrun{return Err(ValueError::invariant("canonical mesh record close performed more work than it settled").into())}if state.record_close.as_ref().is_some_and(|close|close.terminal_is_empty()){state.record_close=None}Ok(state.finished)}
+- fn advance(&mut self,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{let s=self.state.as_mut().unwrap();if s.record_done{let source=s.record.take().unwrap();s.record_close=Some(ControlledRetirement::new(source).unwrap_or_else(|_|unreachable!()));s.record_done=false;s.row+=1;return Ok(RetainedCloneProgress{copied_items:1,..Default::default()})}let mesh=s.mesh.as_mut().unwrap();macro_rules! pending{($name:ident)=>{if let Some(p)=s.$name.as_mut(){let(done,progress)=insertion(p,&mut mesh.$name,grant)?;if done{s.$name=None;if s.record.is_some(){s.record_done=true}else{s.row+=1}}return Ok(progress)}}}pending!(attributes);pending!(materials);pending!(textures);let p=RetainedCloneProgress{copied_items:1,..Default::default()};if s.finished{return Ok(Default::default())}if s.field.is_none(){let entries=object(s.source.as_ref().unwrap())?;if s.scan==entries.len(){if s.seen&15!=15{return Err(invalid("canonical mesh required members are absent"))}if s.validate_domain<mesh.component_references.len(){let(domain,labels)=mesh.component_references.iter().nth(s.validate_domain).unwrap();let(ids,count)=match domain.as_str(){"face"=>(&mesh.face_ids,mesh.indices.len()/3),"edge"=>(&mesh.edge_ids,mesh.edge_positions.len()/6),"vertex"=>(&mesh.vertex_ids,mesh.positions.len()/3),_=>return Err(invalid("canonical component domain is invalid"))};if labels.len()>count||ids.len()!=count{return Err(invalid("canonical component picking buffers are incomplete"))}if s.validate_index<ids.len(){if ids[s.validate_index]as usize>=labels.len()&&!(domain=="vertex"&&ids[s.validate_index]==u32::MAX){return Err(invalid("canonical component picking index is outside its labels"))}s.validate_index+=1}else{s.validate_domain+=1;s.validate_index=0}return Ok(RetainedCloneProgress{copied_bytes:4,..p})}s.finished=true;return Ok(p)}let field=KEYS.iter().position(|key|*key==entries[s.scan].0).ok_or_else(||invalid("canonical mesh member is unknown"))?;if s.seen&(1<<field)!=0{return Err(invalid("canonical mesh member is duplicated"))}s.seen|=1<<field;s.field=Some(field);s.index=0;s.reserved=false;s.row=0;return Ok(RetainedCloneProgress{copied_bytes:entries[s.scan].0.len().min(21),..p})}let field=s.field.unwrap();let source=&mut object_mut(s.source.as_mut().unwrap())?[s.scan].1;macro_rules! numeric{($target:ident,$type:ty)=>{{let(done,p)=numeric_step::<$type>(source,&mut mesh.$target,&mut s.index,&mut s.reserved)?;if done{s.field=None;s.scan+=1}return Ok(p)}}}match field{0=>numeric!(positions,f32),1=>numeric!(normals,f32),2=>numeric!(colors,f32),3=>numeric!(indices,u32),4=>numeric!(uvs,f32),5=>numeric!(face_ids,u32),6=>numeric!(vertex_ids,u32),7=>numeric!(edge_positions,f32),8=>numeric!(edge_ids,u32),9=>numeric!(edge_uvs,f32),10=>numeric!(edge_is_seam,u8),11=>{mesh.paint_texture_base64=Some(move_text(source)?);s.field=None;s.scan+=1;Ok(p)},12..=15=>Self::record_step(s,field,grant),_=>Err(invalid("canonical mesh field is absent"))}}
+- fn record_step(s:&mut State,field:usize,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{let p=RetainedCloneProgress{copied_items:1,..Default::default()};let source=&mut object_mut(s.source.as_mut().unwrap())?[s.scan].1;if field==15&&!s.references_reserved{let entries=object(source)?;if entries.len()>3{return Err(invalid("canonical component domains exceed the schema"))}s.references.try_reserve_exact(entries.len()).map_err(|_|invalid("canonical component directory reservation failed"))?;s.references_reserved=true;return Ok(RetainedCloneProgress{retained_capacity_bytes:bytes::<(String,Vec<String>)>(s.references.capacity())?,..p})}if s.record.is_none(){let entries=object_mut(source)?;if s.row==entries.len(){if field==15{s.mesh.as_mut().unwrap().component_references=ComponentReferenceTable::from_entries(std::mem::take(&mut s.references))}s.field=None;s.scan+=1;return Ok(p)}let(key,value)=&mut entries[s.row];if field==15&&!matches!(key.as_str(),"face"|"edge"|"vertex"){return Err(invalid("canonical component domain is invalid"))}let key=std::mem::take(key);let value=move_value(value);s.record=Some(Record::new(key,value));return Ok(p)}let r=s.record.as_mut().unwrap();if !r.name_ready{let(done,p)=name_step(r.key.as_ref().unwrap(),&mut r.name_position,&mut r.name_chars)?;r.name_ready=done;if done{r.name_position=0;r.name_chars=0}return Ok(p)}if field==13{s.materials=Some(HistoryFoldIndexInsert::new(r.key.take().unwrap(),r.source.take().unwrap()));return Ok(p)}if field==15{let values=array(r.source.as_ref().unwrap())?;if values.len()>600000{return Err(invalid("canonical component labels exceed the schema"))}if !r.reserved{r.labels.try_reserve_exact(values.len()).map_err(|_|invalid("canonical component label reservation failed"))?;r.reserved=true;return Ok(RetainedCloneProgress{retained_capacity_bytes:bytes::<String>(r.labels.capacity())?,..p})}if r.index<values.len(){let(done,p)=name_step(text(&values[r.index])?,&mut r.name_position,&mut r.name_chars)?;if !done{return Ok(p)}r.name_position=0;r.name_chars=0;let DslValue::Array(values)=r.source.as_mut().unwrap()else{unreachable!()};r.labels.push(move_text(&mut values[r.index])?);r.index+=1;return Ok(p)}let mut r=s.record.take().unwrap();s.references.push((r.key.take().unwrap(),std::mem::take(&mut r.labels)));s.record=Some(r);s.record_done=true;return Ok(p)}if let Some(slot)=r.numeric{let value=&object(r.source.as_ref().unwrap())?[slot].1;let(done,p)=if field==12{numeric_step(value,r.indices.as_mut().unwrap(),&mut r.index,&mut r.reserved)?}else{numeric_step(value,&mut r.data,&mut r.index,&mut r.reserved)?};if done{r.numeric=None;r.scan+=1}return Ok(p)}let fields=object_mut(r.source.as_mut().unwrap())?;if fields.len()>if field==12{5}else{2}{return Err(invalid("canonical metadata member count is invalid"))}if r.scan==fields.len(){if field==12{if r.seen&15!=15{return Err(invalid("canonical attribute required members are absent"))}s.attributes=Some(HistoryFoldIndexInsert::new(r.key.take().unwrap(),MeshAttribute{domain:r.domain.take().unwrap(),semantic:r.semantic.take().unwrap(),interpolation:r.interpolation.take().unwrap(),values:r.values.take().unwrap(),indices:r.indices.take()}))}else{if r.seen!=3{return Err(invalid("canonical texture required members are absent"))}s.textures=Some(HistoryFoldIndexInsert::new(r.key.take().unwrap(),MeshTexture{mime:r.mime.take().unwrap(),bytes:std::mem::take(&mut r.data)}))}return Ok(p)}let(key,value)=&mut fields[r.scan];let copied_bytes=key.len().min(14)+if field==12&&matches!(key.as_str(),"domain"|"semantic"|"interpolation"){text(value)?.len().min(14)}else{0};let ordinal=if field==12{match key.as_str(){"domain"=>0,"semantic"=>1,"interpolation"=>2,"values"=>3,"indices"=>4,_=>return Err(invalid("canonical attribute member is unknown"))}}else{match key.as_str(){"mime"=>0,"bytes"=>1,_=>return Err(invalid("canonical texture member is unknown"))}};if r.seen&(1<<ordinal)!=0{return Err(invalid("canonical metadata member is duplicated"))}r.seen|=1<<ordinal;if field==12{match ordinal{0=>r.domain=Some(match text(value)?{"vertex"=>MeshAttributeDomain::Vertex,"corner"=>MeshAttributeDomain::Corner,"face"=>MeshAttributeDomain::Face,"edge"=>MeshAttributeDomain::Edge,_=>return Err(invalid("canonical attribute domain is invalid"))}),1=>r.semantic=Some(match text(value)?{"normal"=>MeshAttributeSemantic::Normal,"uv"=>MeshAttributeSemantic::Uv,"color"=>MeshAttributeSemantic::Color,"material"=>MeshAttributeSemantic::Material,"custom"=>MeshAttributeSemantic::Custom,_=>return Err(invalid("canonical attribute semantic is invalid"))}),2=>r.interpolation=Some(match text(value)?{"linear"=>MeshAttributeInterpolation::Linear,"nearest"=>MeshAttributeInterpolation::Nearest,"constant"=>MeshAttributeInterpolation::Constant,_=>return Err(invalid("canonical attribute interpolation is invalid"))}),3=>r.values=Some(move_array(value)?),4=>{r.indices=Some(Vec::new());r.numeric=Some(r.scan);r.index=0;r.reserved=false;return Ok(RetainedCloneProgress{copied_bytes,..p})},_=>unreachable!()}}else if ordinal==0{r.mime=Some(move_text(value)?)}else{r.numeric=Some(r.scan);r.index=0;r.reserved=false;return Ok(RetainedCloneProgress{copied_bytes,..p})}r.scan+=1;let _=grant;Ok(RetainedCloneProgress{copied_bytes,..p})}
++ fn advance(&mut self,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{let s=self.state.as_mut().unwrap();if s.record_done{let source=s.record.take().unwrap();s.record_close=Some(ControlledRetirement::new(source).unwrap_or_else(|_|unreachable!()));s.record_done=false;s.row+=1;return Ok(RetainedCloneProgress{copied_items:1,..Default::default()})}let mesh=s.mesh.as_mut().unwrap();macro_rules! pending{($name:ident)=>{if let Some(p)=s.$name.as_mut(){let(done,progress)=insertion(p,&mut mesh.$name,grant)?;if done{s.$name=None;if s.record.is_some(){s.record_done=true}else{s.row+=1}}return Ok(progress)}}}pending!(attributes);pending!(materials);pending!(textures);let p=RetainedCloneProgress{copied_items:1,..Default::default()};if s.finished{return Ok(Default::default())}if s.field.is_none(){let entries=object(s.source.as_ref().unwrap())?;if s.scan==entries.len(){if s.seen&15!=15{return Err(invalid("canonical mesh required members are absent"))}if s.validate_domain<mesh.component_references.len(){let(domain,labels)=mesh.component_references.iter().nth(s.validate_domain).unwrap();let(ids,count)=match domain.as_str(){"face"=>(&mesh.face_ids,mesh.indices.len()/3),"edge"=>(&mesh.edge_ids,mesh.edge_positions.len()/6),"vertex"=>(&mesh.vertex_ids,mesh.positions.len()/3),_=>return Err(invalid("canonical component domain is invalid"))};if labels.len()>count||ids.len()!=count{return Err(invalid("canonical component picking buffers are incomplete"))}if s.validate_index<ids.len(){if ids[s.validate_index]as usize>=labels.len()&&!(domain=="vertex"&&ids[s.validate_index]==u32::MAX){return Err(invalid("canonical component picking index is outside its labels"))}s.validate_index+=1}else{s.validate_domain+=1;s.validate_index=0}return Ok(RetainedCloneProgress{copied_bytes:4,..p})}s.finished=true;return Ok(p)}let field=KEYS.iter().position(|key|*key==entries[s.scan].0).ok_or_else(||invalid("canonical mesh member is unknown"))?;if s.seen&(1<<field)!=0{return Err(invalid("canonical mesh member is duplicated"))}s.seen|=1<<field;s.field=Some(field);s.index=0;s.reserved=false;s.row=0;return Ok(RetainedCloneProgress{copied_bytes:entries[s.scan].0.len().min(21),..p})}let field=s.field.unwrap();let source=&mut object_mut(s.source.as_mut().unwrap())?[s.scan].1;macro_rules! numeric{($target:ident,$type:ty)=>{{let(done,p)=numeric_step::<$type>(source,&mut mesh.$target,&mut s.index,&mut s.reserved,grant.maximum_copy_bytes)?;if done{s.field=None;s.scan+=1}return Ok(p)}}}match field{0=>numeric!(positions,f32),1=>numeric!(normals,f32),2=>numeric!(colors,f32),3=>numeric!(indices,u32),4=>numeric!(uvs,f32),5=>numeric!(face_ids,u32),6=>numeric!(vertex_ids,u32),7=>numeric!(edge_positions,f32),8=>numeric!(edge_ids,u32),9=>numeric!(edge_uvs,f32),10=>numeric!(edge_is_seam,u8),11=>{mesh.paint_texture_base64=Some(move_text(source)?);s.field=None;s.scan+=1;Ok(p)},12..=15=>Self::record_step(s,field,grant),_=>Err(invalid("canonical mesh field is absent"))}}
++ fn record_step(s:&mut State,field:usize,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{let p=RetainedCloneProgress{copied_items:1,..Default::default()};let source=&mut object_mut(s.source.as_mut().unwrap())?[s.scan].1;if field==15&&!s.references_reserved{let entries=object(source)?;if entries.len()>3{return Err(invalid("canonical component domains exceed the schema"))}s.references.try_reserve_exact(entries.len()).map_err(|_|invalid("canonical component directory reservation failed"))?;s.references_reserved=true;return Ok(RetainedCloneProgress{retained_capacity_bytes:bytes::<(String,Vec<String>)>(s.references.capacity())?,..p})}if s.record.is_none(){let entries=object_mut(source)?;if s.row==entries.len(){if field==15{s.mesh.as_mut().unwrap().component_references=ComponentReferenceTable::from_entries(std::mem::take(&mut s.references))}s.field=None;s.scan+=1;return Ok(p)}let(key,value)=&mut entries[s.row];if field==15&&!matches!(key.as_str(),"face"|"edge"|"vertex"){return Err(invalid("canonical component domain is invalid"))}let key=std::mem::take(key);let value=move_value(value);s.record=Some(Record::new(key,value));return Ok(p)}let r=s.record.as_mut().unwrap();if !r.name_ready{let(done,p)=name_step(r.key.as_ref().unwrap(),&mut r.name_position,&mut r.name_chars)?;r.name_ready=done;if done{r.name_position=0;r.name_chars=0}return Ok(p)}if field==13{s.materials=Some(HistoryFoldIndexInsert::new(r.key.take().unwrap(),r.source.take().unwrap()));return Ok(p)}if field==15{let values=array(r.source.as_ref().unwrap())?;if values.len()>600000{return Err(invalid("canonical component labels exceed the schema"))}if !r.reserved{r.labels.try_reserve_exact(values.len()).map_err(|_|invalid("canonical component label reservation failed"))?;r.reserved=true;return Ok(RetainedCloneProgress{retained_capacity_bytes:bytes::<String>(r.labels.capacity())?,..p})}if r.index<values.len(){let(done,p)=name_step(text(&values[r.index])?,&mut r.name_position,&mut r.name_chars)?;if !done{return Ok(p)}r.name_position=0;r.name_chars=0;let DslValue::Array(values)=r.source.as_mut().unwrap()else{unreachable!()};r.labels.push(move_text(&mut values[r.index])?);r.index+=1;return Ok(p)}let mut r=s.record.take().unwrap();s.references.push((r.key.take().unwrap(),std::mem::take(&mut r.labels)));s.record=Some(r);s.record_done=true;return Ok(p)}if let Some(slot)=r.numeric{let value=&object(r.source.as_ref().unwrap())?[slot].1;let(done,p)=if field==12{numeric_step(value,r.indices.as_mut().unwrap(),&mut r.index,&mut r.reserved,grant.maximum_copy_bytes)?}else{numeric_step(value,&mut r.data,&mut r.index,&mut r.reserved,grant.maximum_copy_bytes)?};if done{r.numeric=None;r.scan+=1}return Ok(p)}let fields=object_mut(r.source.as_mut().unwrap())?;if fields.len()>if field==12{5}else{2}{return Err(invalid("canonical metadata member count is invalid"))}if r.scan==fields.len(){if field==12{if r.seen&15!=15{return Err(invalid("canonical attribute required members are absent"))}s.attributes=Some(HistoryFoldIndexInsert::new(r.key.take().unwrap(),MeshAttribute{domain:r.domain.take().unwrap(),semantic:r.semantic.take().unwrap(),interpolation:r.interpolation.take().unwrap(),values:r.values.take().unwrap(),indices:r.indices.take()}))}else{if r.seen!=3{return Err(invalid("canonical texture required members are absent"))}s.textures=Some(HistoryFoldIndexInsert::new(r.key.take().unwrap(),MeshTexture{mime:r.mime.take().unwrap(),bytes:std::mem::take(&mut r.data)}))}return Ok(p)}let(key,value)=&mut fields[r.scan];let copied_bytes=key.len().min(14)+if field==12&&matches!(key.as_str(),"domain"|"semantic"|"interpolation"){text(value)?.len().min(14)}else{0};let ordinal=if field==12{match key.as_str(){"domain"=>0,"semantic"=>1,"interpolation"=>2,"values"=>3,"indices"=>4,_=>return Err(invalid("canonical attribute member is unknown"))}}else{match key.as_str(){"mime"=>0,"bytes"=>1,_=>return Err(invalid("canonical texture member is unknown"))}};if r.seen&(1<<ordinal)!=0{return Err(invalid("canonical metadata member is duplicated"))}r.seen|=1<<ordinal;if field==12{match ordinal{0=>r.domain=Some(match text(value)?{"vertex"=>MeshAttributeDomain::Vertex,"corner"=>MeshAttributeDomain::Corner,"face"=>MeshAttributeDomain::Face,"edge"=>MeshAttributeDomain::Edge,_=>return Err(invalid("canonical attribute domain is invalid"))}),1=>r.semantic=Some(match text(value)?{"normal"=>MeshAttributeSemantic::Normal,"uv"=>MeshAttributeSemantic::Uv,"color"=>MeshAttributeSemantic::Color,"material"=>MeshAttributeSemantic::Material,"custom"=>MeshAttributeSemantic::Custom,_=>return Err(invalid("canonical attribute semantic is invalid"))}),2=>r.interpolation=Some(match text(value)?{"linear"=>MeshAttributeInterpolation::Linear,"nearest"=>MeshAttributeInterpolation::Nearest,"constant"=>MeshAttributeInterpolation::Constant,_=>return Err(invalid("canonical attribute interpolation is invalid"))}),3=>r.values=Some(move_array(value)?),4=>{r.indices=Some(Vec::new());r.numeric=Some(r.scan);r.index=0;r.reserved=false;return Ok(RetainedCloneProgress{copied_bytes,..p})},_=>unreachable!()}}else if ordinal==0{r.mime=Some(move_text(value)?)}else{r.numeric=Some(r.scan);r.index=0;r.reserved=false;return Ok(RetainedCloneProgress{copied_bytes,..p})}r.scan+=1;let _=grant;Ok(RetainedCloneProgress{copied_bytes,..p})}
+  pub fn ready(&self)->bool{self.state.as_ref().is_some_and(|state|state.finished)}
+  pub fn take(&mut self,cx:&mut StepContext<'_>)->Result<Option<MeshData>,OriginalTurnFailure>{if cx.is_cancelled()||cx.should_yield()||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0||!self.ready(){return Ok(None)}cx.consume_fuel(1);if self.origin!=(cx.operation().0,cx.generation().0){return Err(invalid("canonical mesh transfer initiating operation changed").into())}let value=self.state.as_mut().unwrap().mesh.take();if let Err(error)=cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()}){self.state.as_mut().unwrap().mesh=value;return Err(error.into())}Ok(value)}
+  pub fn begin_close(&mut self){if self.close.is_none(){if let Some(state)=self.state.take(){self.close=Some(ControlledRetirement::new(state).unwrap_or_else(|_|unreachable!()))}}}
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🧪️tests/🟦️.ts
+@@ -0,0 +1,20 @@
++import { test, expect } from "bun:test";
++import { readFileSync } from "node:fs";
++import Ajv from "ajv";
++
++test("Node Buffer writes the authored little-endian mesh arrays", () => {
++  const fixture = JSON.parse(readFileSync(new URL("./🧫️fixtures/🔣️wire.json", import.meta.url), "utf8"));
++  const schema = JSON.parse(readFileSync(new URL("../../🧬️schema/📨️wire/🔣️.json", import.meta.url), "utf8"));
++  expect(new Ajv({ strict: true }).compile(schema)(fixture)).toBe(true);
++  for (const { member, element, hex } of fixture.members) {
++    const values: number[] = fixture.mesh[member];
++    const width = element === "u8" ? 1 : 4;
++    const bytes = Buffer.alloc(values.length * width);
++    values.forEach((value, index) => {
++      if (element === "f32le") bytes.writeFloatLE(value, index * width);
++      else if (element === "u32le") bytes.writeUInt32LE(value, index * width);
++      else bytes.writeUInt8(value, index);
++    });
++    expect(bytes.toString("hex"), member).toBe(hex);
++  }
++});
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🧪️tests/🦀️.rs
+@@ -30,3 +30,32 @@
+  for turn in 0..200000{assert!(turn<199999);let d=owner.next_demands(64).unwrap();let(result,heap,fuel)=run(&mut original,grant(d,64),1,u64::MAX,|cx|{let(result,heap)=observe(||owner.step(cx));(result,heap,cx.fuel_remaining())});let p=original.receipt();assert_eq!(heap,(p.retained_capacity_bytes,p.released_bytes));sums.0+=heap.0;sums.1+=heap.1;if let Err(error)=result{assert_eq!(error.primary_value().unwrap().kind,ValueRefusalKind::InvalidValue);assert_eq!(p.copied_bytes,4);assert_eq!(fuel,0);assert!(error.receipt_refusal.is_none());failed=true;break}}
+  assert!(failed&&!owner.ready());assert_eq!(object(owner.state.as_ref().unwrap().source.as_ref().unwrap()).unwrap().as_ptr(),source_pointer);original.cancel().cancel_now();let returned=close(&mut owner,&mut original,3);sums.0+=returned.0;sums.1+=returned.1;assert_eq!(sums.0,sums.1);assert_eq!(observe(||drop(owner)).1,(0,0));original.retire(STOCK);
+ }
++
++fn wire_fixture()->serde_json::Value{
++ let root=semio_framework_test_fixtures::fixture_path!("../../..");
++ serde_json::from_slice(&std::fs::read(root.join("🌲️canonical/📥️decode/🧪️tests/🧫️fixtures/🔣️wire.json")).unwrap()).unwrap()
++}
++fn octets(hex:&serde_json::Value)->Vec<u8>{let hex=hex.as_str().unwrap();(0..hex.len()).step_by(2).map(|at|u8::from_str_radix(&hex[at..at+2],16).unwrap()).collect()}
++fn intake(source:DslValue,caller:&mut OriginalJobFixtureCaller)->MeshCanonicalDecoder{run(caller,RetainedCloneGrant{maximum_items:1,maximum_depth:1,..Default::default()},1,u64::MAX,|cx|MeshCanonicalDecoder::new(source,cx).unwrap_or_else(|_|panic!("original byte intake")))}
++
++#[test]
++fn original_mesh_canonical_decoder_reads_little_endian_byte_arrays_in_bounded_runs(){
++ let fixture=wire_fixture();let oracle:MeshData=serde_json::from_value(fixture["mesh"].clone()).unwrap();let members=fixture["members"].as_array().unwrap();
++ for(ordinal,row)in members.iter().enumerate(){assert_eq!(oracle.wire_bytes(ordinal).unwrap(),octets(&row["hex"]).as_slice(),"{row}");}
++ assert!(oracle.wire_bytes(members.len()).is_none());
++ for body in [32,64,65_536]{
++  let source=DslValue::Object(members.iter().map(|row|(row["member"].as_str().unwrap().to_owned(),DslValue::Bytes(octets(&row["hex"])))).collect());
++  let mut original=caller();let mut owner=intake(source,&mut original);
++  for turn in 0..200000{if owner.ready(){break}assert!(turn<199999);let d=owner.next_demands(body).unwrap();assert!(d.copy_bytes<=body);run(&mut original,grant(d,body),1,u64::MAX,|cx|owner.step(cx)).unwrap();}
++  assert_eq!(serde_json::to_value(owner.state.as_ref().unwrap().mesh.as_ref().unwrap()).unwrap(),serde_json::to_value(&oracle).unwrap());
++  close(&mut owner,&mut original,body);original.retire(STOCK);
++ }
++}
++
++#[test]
++fn original_mesh_canonical_decoder_refuses_bytes_that_end_inside_a_value(){
++ let fixture=wire_fixture();let source=DslValue::Object(vec![(fixture["partial"]["member"].as_str().unwrap().to_owned(),DslValue::Bytes(octets(&fixture["partial"]["hex"])))]);
++ let mut original=caller();let mut owner=intake(source,&mut original);let mut refused=false;
++ for turn in 0..1000{assert!(turn<999);match owner.next_demands(64){Ok(d)=>{run(&mut original,grant(d,64),1,u64::MAX,|cx|owner.step(cx)).unwrap();},Err(error)=>{assert_eq!(error.kind,ValueRefusalKind::InvalidValue);refused=true;break}}}
++ assert!(refused&&!owner.ready());close(&mut owner,&mut original,64);original.retire(STOCK);
++}
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🧪️tests/🧫️fixtures/🔣️wire.json
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🧪️tests/🧫️fixtures/🔣️wire.json
+@@ -0,0 +1,150 @@
++{
++  "mesh": {
++    "positions": [
++      0,
++      0,
++      0,
++      1.5,
++      0,
++      0,
++      0,
++      -2.25,
++      0
++    ],
++    "normals": [
++      0,
++      0,
++      1,
++      0,
++      0,
++      1,
++      0,
++      0,
++      1
++    ],
++    "colors": [
++      1,
++      0,
++      0,
++      1,
++      0,
++      1,
++      0,
++      1,
++      0,
++      0,
++      1,
++      1
++    ],
++    "indices": [
++      0,
++      1,
++      2
++    ],
++    "uvs": [
++      0,
++      0,
++      1,
++      0,
++      0,
++      1
++    ],
++    "faceIds": [
++      70000
++    ],
++    "vertexIds": [
++      0,
++      1,
++      4294967295
++    ],
++    "edgePositions": [
++      0,
++      0,
++      0,
++      1.5,
++      0,
++      0,
++      1.5,
++      0,
++      0,
++      0,
++      -2.25,
++      0
++    ],
++    "edgeIds": [
++      0,
++      1
++    ],
++    "edgeUvs": [
++      0,
++      0,
++      1,
++      0
++    ],
++    "edgeIsSeam": [
++      0,
++      1
++    ]
++  },
++  "members": [
++    {
++      "member": "positions",
++      "element": "f32le",
++      "hex": "0000000000000000000000000000c03f000000000000000000000000000010c000000000"
++    },
++    {
++      "member": "normals",
++      "element": "f32le",
++      "hex": "00000000000000000000803f00000000000000000000803f00000000000000000000803f"
++    },
++    {
++      "member": "colors",
++      "element": "f32le",
++      "hex": "0000803f00000000000000000000803f000000000000803f000000000000803f00000000000000000000803f0000803f"
++    },
++    {
++      "member": "indices",
++      "element": "u32le",
++      "hex": "000000000100000002000000"
++    },
++    {
++      "member": "uvs",
++      "element": "f32le",
++      "hex": "00000000000000000000803f00000000000000000000803f"
++    },
++    {
++      "member": "faceIds",
++      "element": "u32le",
++      "hex": "70110100"
++    },
++    {
++      "member": "vertexIds",
++      "element": "u32le",
++      "hex": "0000000001000000ffffffff"
++    },
++    {
++      "member": "edgePositions",
++      "element": "f32le",
++      "hex": "0000000000000000000000000000c03f00000000000000000000c03f000000000000000000000000000010c000000000"
++    },
++    {
++      "member": "edgeIds",
++      "element": "u32le",
++      "hex": "0000000001000000"
++    },
++    {
++      "member": "edgeUvs",
++      "element": "f32le",
++      "hex": "00000000000000000000803f00000000"
++    },
++    {
++      "member": "edgeIsSeam",
++      "element": "u8",
++      "hex": "0001"
++    }
++  ],
++  "partial": {
++    "member": "positions",
++    "hex": "0000000000"
++  }
++}
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🦀️.rs
+@@ -26,6 +26,20 @@
+   [Some(("positions",&self.positions as&dyn Tree)),Some(("normals",&self.normals as&dyn Tree)),Some(("colors",&self.colors as&dyn Tree)),Some(("indices",&self.indices as&dyn Tree)),non_empty("uvs",&self.uvs),non_empty("faceIds",&self.face_ids),non_empty("vertexIds",&self.vertex_ids),non_empty("edgePositions",&self.edge_positions),non_empty("edgeIds",&self.edge_ids),non_empty("edgeUvs",&self.edge_uvs),non_empty("edgeIsSeam",&self.edge_is_seam),self.paint_texture_base64.as_ref().map(|texture|("paintTextureBase64",texture as&dyn Tree)),(!self.attributes.is_empty()).then_some(("attributes",&self.attributes as&dyn Tree)),(!self.materials.is_empty()).then_some(("materials",&self.materials as&dyn Tree)),(!self.textures.is_empty()).then_some(("textures",&self.textures as&dyn Tree)),(!self.component_references.is_empty()).then_some(("componentReferences",&self.component_references as&dyn Tree))].into_iter().flatten().nth(ordinal)
+  }
+ }
++const _:()=assert!(cfg!(target_endian="little"),"mesh wire bytes are little-endian");
++/// 🧮️ Element types without padding whose memory is their little-endian wire form.
++trait Wire:Copy{}
++impl Wire for u8{}
++impl Wire for u32{}
++impl Wire for f32{}
++/// 🧱️ Borrows numeric elements as bytes: every [`Wire`] type is plain initialised memory and `u8` has no alignment demand.
++fn wire_slice<T:Wire>(values:&[T])->&[u8]{unsafe{std::slice::from_raw_parts(values.as_ptr().cast::<u8>(),std::mem::size_of_val(values))}}
++impl MeshData {
++ /// 🚚️ The binary wire form of the numeric array at one canonical member ordinal, borrowed without conversion; `None` for any other member.
++ pub fn wire_bytes(&self,ordinal:usize)->Option<&[u8]>{
++  Some(match self.canonical_member(ordinal)?.0{"positions"=>wire_slice(&self.positions),"normals"=>wire_slice(&self.normals),"colors"=>wire_slice(&self.colors),"indices"=>wire_slice(&self.indices),"uvs"=>wire_slice(&self.uvs),"faceIds"=>wire_slice(&self.face_ids),"vertexIds"=>wire_slice(&self.vertex_ids),"edgePositions"=>wire_slice(&self.edge_positions),"edgeIds"=>wire_slice(&self.edge_ids),"edgeUvs"=>wire_slice(&self.edge_uvs),"edgeIsSeam"=>wire_slice(&self.edge_is_seam),_=>return None})
++ }
++}
+ impl Tree for MeshData {
+  fn canonical_tree_node(&self)->Result<Node<'_>,ValueError>{Ok(Node::Object((0..16).take_while(|ordinal|self.canonical_member(*ordinal).is_some()).count()))}
+  fn canonical_tree_child(&self,ordinal:usize)->Result<&dyn Tree,ValueError>{self.canonical_member(ordinal).map(|(_,value)|value).ok_or_else(||absent("canonical mesh member ordinal is absent"))}
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🧬️schema/📨️wire/🔣️.json
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🧬️schema/📨️wire/🔣️.json
+@@ -0,0 +1,77 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://semio.tech/schemas/mesh/canonical/wire/v1",
++  "title": "MeshWire",
++  "description": "A numeric mesh array travels as one byte value: its elements little-endian and unpadded, in the member order of the canonical mesh. A reader also accepts the number array of the canonical mesh schema.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "mesh",
++    "members",
++    "partial"
++  ],
++  "properties": {
++    "mesh": {
++      "type": "object"
++    },
++    "members": {
++      "type": "array",
++      "minItems": 11,
++      "maxItems": 11,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "member",
++          "element",
++          "hex"
++        ],
++        "properties": {
++          "member": {
++            "enum": [
++              "positions",
++              "normals",
++              "colors",
++              "indices",
++              "uvs",
++              "faceIds",
++              "vertexIds",
++              "edgePositions",
++              "edgeIds",
++              "edgeUvs",
++              "edgeIsSeam"
++            ]
++          },
++          "element": {
++            "enum": [
++              "f32le",
++              "u32le",
++              "u8"
++            ]
++          },
++          "hex": {
++            "type": "string",
++            "pattern": "^([a-f0-9]{2})*$"
++          }
++        }
++      }
++    },
++    "partial": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "member",
++        "hex"
++      ],
++      "properties": {
++        "member": {
++          "const": "positions"
++        },
++        "hex": {
++          "type": "string",
++          "pattern": "^([a-f0-9]{2})+$"
++        }
++      }
++    }
++  }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🏗️mesh-engine.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🏗️mesh-engine.json
+@@ -3,6 +3,7 @@
+   "root": "🧰️framework/🔨️modules/🏗️mesh-engine",
+   "documents": {
+     "https://semio.tech/schemas/mesh/canonical/v1": "🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🧬️schema/🔣️.json",
++    "https://semio.tech/schemas/mesh/canonical/wire/v1": "🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🧬️schema/📨️wire/🔣️.json",
+     "semio.mesh.component-reference-table/v1": "🧰️framework/🔨️modules/🏗️mesh-engine/🎯️component-references/🧬️schema/🔣️.json",
+     "semio:flow:mesh:inspection": "🧰️framework/🔨️modules/🏗️mesh-engine/🥽️polygon/🧬️schema/🔎️inspection/🔣️.json",
+     "semio:mesh:polygon": "🧰️framework/🔨️modules/🏗️mesh-engine/🧬️schema/🥽️polygon/🔣️.json"

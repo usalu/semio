@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "label",
+      "requested",
+      "gridExists",
+      "expectedHidden",
+      "visibleMeshes"
+    ],
+    "properties": {
+      "label": {
+        "type": "string"
+      },
+      "requested": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "gridExists": {
+        "type": "boolean"
+      },
+      "expectedHidden": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "visibleMeshes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

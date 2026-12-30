@@ -14,6 +14,7 @@ pub enum PublicationWire<'a>{
     Accepted(u64),
     Ui(&'a UiDirtyScope),
     Download{filename:&'a str,mime:&'a str,encoding:Option<&'a str>,bytes:u64},
+    RetainedRange{filename:&'a str,mime:&'a str,plan:&'a str},
     WindowSelection(&'a selection::WindowSelectionPageSource<'a>),
     WitnessFragment(WitnessFragmentWire<'a>),
     WitnessTerminal(WitnessTerminalWire<'a>),
@@ -75,6 +76,11 @@ impl JsonWriteSource for PublicationWire<'_>{
             (Self::Download{mime,..},[1])=>Ok(JsonWriteNode::String(mime)),
             (Self::Download{encoding,..},[2])=>Ok(encoding.map_or(JsonWriteNode::Null,JsonWriteNode::String)),
             (Self::Download{bytes,..},[3])=>Ok(number(*bytes)),
+            (Self::RetainedRange{..},[])=>Ok(JsonWriteNode::Array(4)),
+            (Self::RetainedRange{filename,..},[0])=>Ok(JsonWriteNode::String(filename)),
+            (Self::RetainedRange{mime,..},[1])=>Ok(JsonWriteNode::String(mime)),
+            (Self::RetainedRange{..},[2])=>Ok(JsonWriteNode::String("retained-byte-range-v1")),
+            (Self::RetainedRange{plan,..},[3])=>Ok(JsonWriteNode::String(plan)),
             (Self::WindowSelection(page),path)=>page.node_at_path(path),
             (Self::WitnessFragment(page),path)=>page.node_at_path(path),
             (Self::WitnessTerminal(page),path)=>page.node_at_path(path),
@@ -108,7 +114,7 @@ impl PublicationWire<'_>{
                 }).filter(|bound| *bound <= 2048)
             }
             Self::WindowSelection(page) => page.byte_bound(),
-            Self::Download { .. } | Self::WitnessFragment(_) | Self::WitnessTerminal(_) => None,
+            Self::Download { .. } | Self::RetainedRange { .. } | Self::WitnessFragment(_) | Self::WitnessTerminal(_) => None,
         }
     }
 

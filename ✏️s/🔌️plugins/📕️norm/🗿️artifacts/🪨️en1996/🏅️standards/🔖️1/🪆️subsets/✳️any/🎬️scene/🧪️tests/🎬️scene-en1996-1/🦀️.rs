@@ -20,7 +20,7 @@ mod subject {
             let text = String::from_utf8(context.input_bytes(fixture)?).map_err(|error| format!("{fixture}: {error}"))?;
             let document = decode_en1996_snapshot_json(&text).map_err(|error| format!("{fixture}: {error}"))?;
             let report = evaluate(&document);
-            let input = SceneInput { document: &document, report: &report, placements: &[], revision: SceneRevision { document_seq: 0, report_seq: 0 } };
+            let input = SceneInput { document: &document, report: &report, placements: &[], revision: SceneRevision { document_seq: 0, report_seq: 0 }, load_case: None };
             let scene = project(&input);
             let drawn = scene.entities.iter().find(|candidate| candidate.entity.id == entity).ok_or_else(|| format!("the scene draws no entity {entity}; it draws {:?}", scene.entities.iter().map(|candidate| candidate.entity.id.to_string()).collect::<Vec<_>>()))?;
             let kind = format!("{:?}", drawn.entity.kind).to_lowercase();

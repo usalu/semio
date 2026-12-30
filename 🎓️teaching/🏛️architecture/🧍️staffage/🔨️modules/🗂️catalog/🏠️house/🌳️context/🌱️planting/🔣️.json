@@ -1,0 +1,66 @@
+{
+  "corner-football-house": {
+    "canopy": { "id": "maple", "name": {"en":"Maple canopy","de":"Ahorndach"}, "trees": [[-3, -8], [-3, 14], [19, 16], [25, 14]] },
+    "borders": [
+      { "id": "hedge", "name": {"en":"Dogwood hedge","de":"Hartriegelhecke"}, "code": "A", "labelAt": "start", "start": [-4,3], "end": [-4,11], "runs": [["grass",4,20],["shrub",4,85],["flower",3,100]] },
+      { "id": "play", "name": {"en":"Play lawn","de":"Spielrasen"}, "code": "B", "labelAt": "start", "start": [2,17], "end": [16,17], "runs": [["flower",8,25],["grass",7,48],["accent",6,69],["groundcover",5,85],["flower",5,100]] },
+      { "id": "corner", "name": {"en":"Street corner","de":"Straßenecke"}, "code": "C", "labelAt": "start", "start": [8,-10], "end": [21,-10], "runs": [["grass",8,32],["groundcover",9,68],["grass",8,100]] }
+    ]
+  },
+  "courtyard-pool-house": {
+    "canopy": { "id": "oak", "name": {"en":"Holm oak court","de":"Steineichenhof"}, "trees": [[-4, -11], [-3, 12], [23, 11]] },
+    "borders": [
+      { "id": "blue", "name": {"en":"Blue gravel bed","de":"Blaues Kiesbeet"}, "code": "A", "labelAt": "start", "start": [1,-14], "end": [17,-14], "runs": [["shrub",3,26],["grass",6,51],["flower",10,79],["groundcover",6,100]] },
+      { "id": "mouth", "name": {"en":"Courtyard opening","de":"Hoföffnung"}, "code": "B", "labelAt": "end", "start": [24,-11], "end": [24,4], "runs": [["grass",8,32],["groundcover",9,66],["grass",7,100]] },
+      { "id": "white", "name": {"en":"White gravel bed","de":"Weißes Kiesbeet"}, "code": "C", "labelAt": "start", "start": [12,14], "end": [21,14], "runs": [["groundcover",4,25],["accent",7,74],["grass",4,100]] }
+    ]
+  },
+  "garden-veranda-house": {
+    "canopy": { "id": "birch", "name": {"en":"Birch groups","de":"Birkengruppen"}, "trees": [[-13, 11], [-14, 6], [12, -12], [14, -7], [10, -9]] },
+    "borders": [
+      { "id": "heath", "name": {"en":"Heath margin","de":"Heidesaum"}, "code": "A", "labelAt": "start", "start": [-14,-9], "end": [-14,2], "runs": [["flower",6,25],["grass",6,58],["shrub",6,100]] },
+      { "id": "sand", "name": {"en":"Open sand","de":"Offene Sandfläche"}, "code": "B", "labelAt": "start", "start": [-8,-13], "end": [6,-13], "runs": [["grass",5,23],["flower",7,45],["accent",8,74],["grass",6,100]] },
+      { "id": "deck", "name": {"en":"Veranda edge","de":"Verandasaum"}, "code": "C", "labelAt": "end", "start": [0,14], "end": [12,14], "runs": [["flower",6,22],["groundcover",13,72],["grass",6,100]] }
+    ]
+  },
+  "hillside-badminton-house": {
+    "canopy": { "id": "oak", "name": {"en":"Oak slope","de":"Eichenhang"}, "trees": [[-8, 10], [-8, -5], [9.6, 6]] },
+    "borders": [
+      { "id": "wall", "name": {"en":"Retaining wall","de":"Stützmauer"}, "code": "A", "labelAt": "start", "start": [-9,1], "end": [-9,7], "runs": [["groundcover",4,39],["shrub",2,100]] },
+      { "id": "vetch", "name": {"en":"Vetch bank","de":"Hufeisenkleehang"}, "code": "B", "labelAt": "start", "start": [9.5,-7], "end": [9.5,0], "runs": [["accent",6,38],["grass",4,67],["groundcover",4,100]] },
+      { "id": "terrace", "name": {"en":"Upper meadow","de":"Obere Wiese"}, "code": "C", "labelAt": "end", "start": [-7,15.4], "end": [5,15.4], "runs": [["grass",6,26],["flower",8,60],["groundcover",5,85],["accent",4,100]] }
+    ]
+  },
+  "slope-cantilever-house": {
+    "canopy": { "id": "oak", "name": {"en":"Valley oaks","de":"Talseitige Eichen"}, "trees": [[-9.5, 10], [11.8, 12], [12, -4]] },
+    "borders": [
+      { "id": "scrub", "name": {"en":"Rockrose bank","de":"Zistrosenhang"}, "code": "A", "labelAt": "start", "start": [-9.9,-4], "end": [-9.9,6], "runs": [["grass",4,32],["groundcover",4,57],["shrub",3,100]] },
+      { "id": "bulbs", "name": {"en":"Scrub clearing","de":"Lichtung im Gebüsch"}, "code": "B", "labelAt": "left", "start": [12.5,0], "end": [12.5,9], "runs": [["groundcover",4,29],["flower",8,64],["grass",4,100]] },
+      { "id": "path", "name": {"en":"Schist path","de":"Schieferweg"}, "code": "C", "labelAt": "end", "start": [7.5,14.9], "end": [12,14.9], "runs": [["accent",6,52],["groundcover",3,100]] }
+    ]
+  },
+  "stacked-box-house": {
+    "canopy": { "id": "oak", "name": {"en":"Oak row","de":"Eichenreihe"}, "trees": [[-11, 10], [-5, 10], [1, 10], [7, 10], [13, 10]] },
+    "borders": [
+      { "id": "west", "name": {"en":"Dittany bank","de":"Diptamhang"}, "code": "A", "labelAt": "start", "start": [-13,-14], "end": [-13,-5], "runs": [["shrub",2,38],["flower",6,74],["grass",6,100]] },
+      { "id": "east", "name": {"en":"Onion bank","de":"Lauchhang"}, "code": "B", "labelAt": "start", "start": [13,-14], "end": [13,-6], "runs": [["grass",5,26],["accent",7,60],["shrub",2,100]] },
+      { "id": "pool", "name": {"en":"Pool outlook","de":"Poolausblick"}, "code": "C", "labelAt": "start", "start": [-10,-18], "end": [9,-18], "runs": [["grass",10,27],["groundcover",16,63],["grass",9,84],["flower",6,100]] }
+    ]
+  },
+  "street-court-house": {
+    "canopy": { "id": "rowan", "name": {"en":"Rowan shelter","de":"Ebereschenschutz"}, "trees": [[-19, -6], [-19, 6], [-15, 6]] },
+    "borders": [
+      { "id": "bells", "name": {"en":"Harebell edge","de":"Glockenblumensaum"}, "code": "A", "labelAt": "end", "start": [-10,7], "end": [9,7], "runs": [["grass",11,25],["flower",10,47],["groundcover",10,68],["grass",13,100]] },
+      { "id": "yarrow", "name": {"en":"Yarrow edge","de":"Schafgarbensaum"}, "code": "B", "labelAt": "start", "start": [-9,-7.5], "end": [8,-7.5], "runs": [["grass",9,24],["accent",9,53],["grass",9,76],["groundcover",10,100]] },
+      { "id": "wind", "name": {"en":"Shelter by gate","de":"Windschutz am Tor"}, "code": "C", "labelAt": "end", "start": [-20,-4], "end": [-20,3], "runs": [["shrub",2,37],["groundcover",7,77],["grass",4,100]] }
+    ]
+  },
+  "twin-cantilever-house": {
+    "canopy": { "id": "rowan", "name": {"en":"Upper rowans","de":"Obere Ebereschen"}, "trees": [[-4, -10], [-4, -5], [-4, 1], [-4, 7], [-4, 13], [19, 13]] },
+    "borders": [
+      { "id": "bay", "name": {"en":"Bay outlook","de":"Buchtblick"}, "code": "A", "labelAt": "start", "start": [1,16], "end": [14,16], "runs": [["groundcover",5,21],["flower",10,59],["grass",6,82],["groundcover",4,100]] },
+      { "id": "shore", "name": {"en":"Coastal grassland","de":"Küstenrasen"}, "code": "B", "labelAt": "start", "start": [19,-7], "end": [19,4], "runs": [["grass",6,29],["accent",9,71],["groundcover",6,100]] },
+      { "id": "shelter", "name": {"en":"Upper hedge","de":"Obere Hecke"}, "code": "C", "labelAt": "end", "start": [-2,-12], "end": [-2,-3], "runs": [["grass",5,26],["shrub",3,81],["grass",4,100]] }
+    ]
+  }
+}

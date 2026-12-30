@@ -1,0 +1,195 @@
+{
+  "english": [
+    "the",
+    "of",
+    "and",
+    "are",
+    "is",
+    "not",
+    "with",
+    "from",
+    "for",
+    "has",
+    "have",
+    "does",
+    "must",
+    "than",
+    "which",
+    "its",
+    "to",
+    "by",
+    "at",
+    "be",
+    "this",
+    "that",
+    "only",
+    "on",
+    "or",
+    "no",
+    "one",
+    "two",
+    "missing",
+    "failed",
+    "unknown",
+    "empty",
+    "detected",
+    "required",
+    "requires",
+    "allowed",
+    "invalid",
+    "outside",
+    "beyond",
+    "property",
+    "value",
+    "values",
+    "constraint",
+    "relationship",
+    "reference",
+    "cycle",
+    "product",
+    "catalogue",
+    "dictionary",
+    "geometry",
+    "object",
+    "binding",
+    "shape",
+    "volume",
+    "default",
+    "score",
+    "slot",
+    "bounding",
+    "box",
+    "map",
+    "space",
+    "surface",
+    "unit",
+    "factor",
+    "range",
+    "limit",
+    "count",
+    "list",
+    "selection",
+    "class",
+    "series",
+    "group",
+    "variant",
+    "variants",
+    "width",
+    "height",
+    "depth",
+    "draft",
+    "published",
+    "withdrawn",
+    "superseded",
+    "set",
+    "enter",
+    "add",
+    "remove",
+    "raise",
+    "reduce",
+    "change",
+    "length",
+    "description",
+    "type",
+    "kind",
+    "table",
+    "row",
+    "field",
+    "part",
+    "label",
+    "step",
+    "steps",
+    "check",
+    "second",
+    "first",
+    "highest",
+    "lowest"
+  ],
+  "both": [
+    "Revision"
+  ],
+  "tables": [
+    "🗣️error-words",
+    "🕳️forgotten-entries",
+    "🔢️decimal-tokens",
+    "🩹️part-number-remedies"
+  ],
+  "samples": [
+    {
+      "id": "mixed-sentence",
+      "text": "Auswahl für Klasse 'class-valve' fand keine Produkte. missing property prop-none",
+      "names": [
+        "prop-none"
+      ],
+      "found": [
+        "missing",
+        "property"
+      ]
+    },
+    {
+      "id": "loan-in-a-compound",
+      "text": "Bounding-Box-Auswertung",
+      "names": [],
+      "found": [
+        "Bounding",
+        "Box"
+      ]
+    },
+    {
+      "id": "decimal-point",
+      "text": "Hüllvolumen ist 0.015 m³, |pos|=0.1118 m.",
+      "names": [],
+      "found": [
+        "0.015",
+        "0.1118"
+      ]
+    },
+    {
+      "id": "clause-and-comma",
+      "text": "ISO 16757-2 §5.3.5 nennt 0,050 m (Teil 1 §9.1).",
+      "names": [],
+      "found": []
+    },
+    {
+      "id": "paths-and-field-names",
+      "text": "dictionary.relationships[id=r-1].targetId und siFactor setzen.",
+      "names": [],
+      "found": []
+    },
+    {
+      "id": "keys-in-backticks",
+      "text": "Genau die Parameter mit den Schlüsseln `width`, `height` eingeben, depth nicht.",
+      "names": [],
+      "found": [
+        "depth"
+      ]
+    },
+    {
+      "id": "entered-names",
+      "text": "Fixture Heating Works und 'the value 1.5' bleiben, product nicht.",
+      "names": [
+        "Fixture Heating Works"
+      ],
+      "found": [
+        "product"
+      ]
+    },
+    {
+      "id": "path-with-an-entered-name",
+      "text": "Fehlend (geometry.objects.geom.filter.shape[id=a].value): Form.",
+      "names": [
+        "geom.filter"
+      ],
+      "found": []
+    },
+    {
+      "id": "field-with-a-point",
+      "text": "siFactor=0.001 und steps=2",
+      "names": [],
+      "found": [
+        "0.001",
+        "steps"
+      ]
+    }
+  ]
+}

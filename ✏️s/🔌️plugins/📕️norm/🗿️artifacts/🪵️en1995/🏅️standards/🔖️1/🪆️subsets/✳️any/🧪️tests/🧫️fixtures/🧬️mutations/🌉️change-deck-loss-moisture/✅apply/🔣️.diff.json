@@ -86,7 +86,7 @@
           "initialPrestressPa": null,
           "lossRelaxation": null,
           "lossCreep": null,
-          "lossMoisture": 1.15,
+          "lossMoisture": 0.15,
           "barResistancePa": null,
           "shearStressPa": null,
           "compressionPerpendicularPa": null,

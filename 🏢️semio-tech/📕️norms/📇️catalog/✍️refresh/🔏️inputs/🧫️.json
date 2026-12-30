@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {"name":"complete","manifests":["hub/a/Cargo.toml","hub/b/Cargo.toml"],"inputs":["<fixed>","{workspaceRoot}/hub/a/Cargo.toml","{workspaceRoot}/hub/b/Cargo.toml"],"accepted":true},
+    {"name":"reordered","manifests":["hub/a/Cargo.toml","hub/b/Cargo.toml"],"inputs":["{workspaceRoot}/hub/b/Cargo.toml","<fixed>","{workspaceRoot}/hub/a/Cargo.toml"],"accepted":true},
+    {"name":"missing","manifests":["hub/a/Cargo.toml","hub/b/Cargo.toml"],"inputs":["<fixed>","{workspaceRoot}/hub/a/Cargo.toml"],"accepted":false},
+    {"name":"extra","manifests":["hub/a/Cargo.toml"],"inputs":["<fixed>","{workspaceRoot}/hub/a/Cargo.toml","{workspaceRoot}/hub/b/Cargo.toml"],"accepted":false},
+    {"name":"duplicate input","manifests":["hub/a/Cargo.toml"],"inputs":["<fixed>","{workspaceRoot}/hub/a/Cargo.toml","{workspaceRoot}/hub/a/Cargo.toml"],"accepted":false},
+    {"name":"duplicate manifest","manifests":["hub/a/Cargo.toml","hub/a/Cargo.toml"],"inputs":["<fixed>","{workspaceRoot}/hub/a/Cargo.toml"],"accepted":false},
+    {"name":"empty selection","manifests":[],"inputs":["<fixed>"],"accepted":false}
+  ]
+}

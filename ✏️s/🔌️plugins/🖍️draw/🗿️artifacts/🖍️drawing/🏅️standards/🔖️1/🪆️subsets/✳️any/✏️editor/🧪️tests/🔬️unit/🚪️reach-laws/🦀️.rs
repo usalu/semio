@@ -46,7 +46,10 @@ impl Board {
     }
 
     fn arm(&mut self, utility: &str) {
-        std::sync::Arc::make_mut(self.meta.view_state.as_mut().expect("canvas view")).active_utility_id = Some(utility.into());
+        let view = std::sync::Arc::make_mut(self.meta.view_state.as_mut().expect("canvas view"));
+        let authoring = semio_s_artifact_draw_drawing_editor_interaction::DRAWING_AUTHORING_TOOLS.contains(&utility);
+        view.active_utility_id = (!authoring).then(|| utility.into());
+        view.active_tool_id = authoring.then(|| utility.into());
     }
 
     async fn send(&mut self, command: DrawingCommand) {
@@ -63,6 +66,10 @@ impl Board {
             let (action, args) = match effect {
                 Effect::SetActiveUtility { utility_id, .. } => {
                     self.arm(&utility_id);
+                    continue;
+                }
+                Effect::SetActiveTool { tool_id } => {
+                    std::sync::Arc::make_mut(self.meta.view_state.as_mut().expect("canvas view")).active_tool_id = (!tool_id.is_empty()).then_some(tool_id);
                     continue;
                 }
                 Effect::DispatchAction { action, args, .. } if action == "erasePaths" || action == "canvasPointerDown" => (action, args),
@@ -112,12 +119,12 @@ impl Board {
         let samples: Vec<[f64; 2]> = path.iter().map(|&point| screen(point)).collect();
         let [x, y] = *samples.last().expect("a move has a sample");
         let pressures = pressure.map_or_else(Vec::new, |pressure| vec![pressure; samples.len()]);
-        self.send(DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure, pressures, ctrl: held.ctrl, meta: false, space: held.space, shift: held.shift, alt: held.alt, x, y, width: SIZE[0], height: SIZE[1], samples })).await;
+        self.send(DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure, pressures, ctrl: held.ctrl, meta: false, space: held.space, shift: held.shift, alt: held.alt, x, y, width: SIZE[0], height: SIZE[1], samples })).await;
     }
 
     async fn up(&mut self, at: [f64; 2], held: Held) {
         let [x, y] = screen(at);
-        self.send(DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: held.alt, x, y, width: SIZE[0], height: SIZE[1], shift: held.shift, ctrl: held.ctrl, meta: false, cancelled: false })).await;
+        self.send(DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: held.alt, x, y, width: SIZE[0], height: SIZE[1], shift: held.shift, ctrl: held.ctrl, meta: false, cancelled: false })).await;
     }
 
     async fn click(&mut self, at: [f64; 2], held: Held) {
@@ -239,7 +246,7 @@ async fn a_pencil_stroke_snaps_to_objects_unless_ctrl_is_held_and_the_pencil_sta
         let first = board.segments(row + 1).first().and_then(end).expect("a start");
         near(&first, &start, &format!("stroke {row}"));
     }
-    assert!(!board.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })), "the pencil stays armed");
+    assert!(!board.effects.iter().any(|effect| matches!(effect, Effect::SetActiveTool { .. })), "the pencil stays armed");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -509,10 +516,10 @@ impl Board {
         self.send(DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y, width: SIZE[0], height: SIZE[1], ..Default::default() })).await;
         for &point in &path[1..] {
             let [x, y] = seen(point);
-            self.send(DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y, width: SIZE[0], height: SIZE[1], samples: Vec::new() })).await;
+            self.send(DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y, width: SIZE[0], height: SIZE[1], samples: Vec::new() })).await;
         }
         let [x, y] = seen(path[path.len() - 1]);
-        self.send(DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y, width: SIZE[0], height: SIZE[1], shift: false, ctrl: false, meta: false, cancelled: false })).await;
+        self.send(DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x, y, width: SIZE[0], height: SIZE[1], shift: false, ctrl: false, meta: false, cancelled: false })).await;
     }
 }
 

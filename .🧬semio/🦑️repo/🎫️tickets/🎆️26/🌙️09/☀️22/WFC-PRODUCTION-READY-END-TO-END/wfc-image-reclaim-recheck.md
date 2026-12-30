@@ -1,0 +1,7 @@
+# WFC compiler image reclaim recheck
+
+At 06:46 UTC the exact image lane directory `/Users/ueli/.l/3f08/x/p-16c1dec9/m/u/l` contained only `paab487`, `qf3ff80` and internal `d`. The old prototype `qb37a1c` and release `qf65ba5` named in the older compiler-disk-reclaim audit are absent. The present lanes are active WFC and peer MCP according to the active task context; neither is a safe retirement candidate. No current specific retired own lane has been identified.
+
+Older WFC prototype browser/model evidence predates the current channel and is not the Pages candidate, but that does not prove any remaining underlying artifact is unheld, independent of the current run or reclaimable. The release descriptor emitter is reused only after currentness checks and is an active prerequisite; do not assume it expendable. Pages candidate and its protected files are separately managed, and no connection between deleting either and free space inside this compiler image was established.
+
+`repo cache gc --help` documents `--dry-run` as no-delete, held/recent protection, and image ownership delegated to their owners. A broad dry plan can still scan and contend and its estimated host blocks need not equal free space inside this image. The exact unit-cache `plan --root ... --lane <id>` documented in compiler-disk-reclaim-audit.md is narrower, but needs an actual eligible lane; no candidate is presently known. No dry-run, cleanup, service or lease change was initiated in this audit.

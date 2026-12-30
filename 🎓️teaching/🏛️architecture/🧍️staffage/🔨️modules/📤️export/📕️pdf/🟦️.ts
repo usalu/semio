@@ -295,7 +295,7 @@ function writePdfPages(pages: readonly DrawingScene[], control?: JobControl, pla
   const meta = first.metadata;
   const mode = `${VIEW_TITLES[meta.view].en} / ${VIEW_TITLES[meta.view].de}`;
   const where = meta.drawing !== undefined ? `architectural drawing ${meta.drawing} / Architekturzeichnung ${meta.drawing}` : isSheet(first) ? `plan, front elevation and side elevation, ${PROJECTION_NAMES[first.sheet.projection].en} / ${PROJECTION_NAMES[first.sheet.projection].de}` : `${viewpointCaption(meta.viewpoint, undefined, "en")} / ${viewpointCaption(meta.viewpoint, undefined, "de")}`;
-  const subject = `Staffage ${meta.asset}, scale 1:${num(meta.scale.denominator)} (${num(meta.mmPerMetre)} mm/m), t = ${num(meta.timeS)} s, representation ${mode}, viewpoint ${where}, ${FIDELITY_NAMES[meta.fidelity].en} / ${FIDELITY_NAMES[meta.fidelity].de}`;
+  const subject = `Staffage ${meta.asset}, ${bilingual(meta.queryTitle)}, scale 1:${num(meta.scale.denominator)} (${num(meta.mmPerMetre)} mm/m), t = ${num(meta.timeS)} s, representation ${mode}, viewpoint ${where}, ${FIDELITY_NAMES[meta.fidelity].en} / ${FIDELITY_NAMES[meta.fidelity].de}`;
   document.objects[info - 1] = `<< /Title ${textString(bilingual(meta.title))} /Subject ${textString(subject)} /Keywords ${textString(`${meta.asset}, 1:${num(meta.scale.denominator)}, ${mode}, ${where}`)} /Creator ${textString("semio staffage archive")} /Producer ${textString("semio staffage PDF writer")} >>`;
   const out = new Sink();
   out.text("%PDF-1.7\n%âãÏÓ\n");

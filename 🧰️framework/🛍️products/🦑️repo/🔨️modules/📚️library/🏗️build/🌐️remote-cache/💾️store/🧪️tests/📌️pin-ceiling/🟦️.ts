@@ -6,6 +6,7 @@ import {join} from "node:path";
 import {CAS_POLICY_V1} from "../../../../🗄️cas/🧬️schema/🟦️.ts";
 import {createCasStoreV1} from "../../../../🗄️cas/🗃️store/🟦️.ts";
 import {readCasPinsV1} from "../../../../🗄️cas/📌️pins/🟦️.ts";
+import {casSpaceTakenV1} from "../../../../🗄️cas/📏️space/🟦️.ts";
 import {RemoteCacheStoreV1} from "../../🟦️.ts";
 import {publishEntryV1} from "../🧰️entries.ts";
 
@@ -15,27 +16,28 @@ const retention={minimumAgeMilliseconds:86400000,targetHours:48,consistencyBatch
 const options=(store:string,host:ReturnType<typeof createCasStoreV1>,identity:string,bound:number,extra:Partial<Parameters<typeof RemoteCacheStoreV1.open>[0]>={})=>({identity,directory:store,host,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:50,blobBoundBytes:()=>bound,retention,startupScan:"await" as const,...extra});
 const world=()=>createCasStoreV1({root:directory("cas"),policy:{...CAS_POLICY_V1,minAgeMs:0,partition:{lowUsedFraction:0.98,highUsedFraction:0.99,criticalUsedFraction:0.999}}});
 const sleep=(milliseconds:number)=>new Promise<void>(done=>{setTimeout(done,milliseconds);});
-const bytesOf=(host:ReturnType<typeof createCasStoreV1>,hashes:Iterable<string>)=>{let total=0;for(const hash of hashes)try{total+=statSync(host.objectPath(hash)).size;}catch{}return total;};
-const names=Array.from({length:12},(_,index)=>`entry${index}`);
+const bytesOf=(host:ReturnType<typeof createCasStoreV1>,hashes:Iterable<string>)=>{let total=0;for(const hash of hashes)try{total+=casSpaceTakenV1(statSync(host.objectPath(hash)));}catch{}return total;};
+const names=Array.from({length:12},(_,index)=>`entry${index}`),bound=5.5*4096;
 
 test("a collection that evicts entries over the bound releases their pins first and reclaims their blobs in the same pass, and what stays is pinned within the bound",async()=>{
- const host=world(),store=await RemoteCacheStoreV1.open(options(directory("store"),host,"live",1500)),rows=[];
+ const host=world(),store=await RemoteCacheStoreV1.open(options(directory("store"),host,"live",bound)),rows=[];
  for(const name of names)rows.push(await publishEntryV1(store,name));
  await store.pinLive();
  const before=bytesOf(host,rows.flatMap(row=>row.hashes));
- expect(before).toBeGreaterThan(1500);
+ expect(before).toBeGreaterThan(bound);
  await sleep(120);await store.collect();
  const kept=[];for(const row of rows)if(await store.read("main","ac",row.key)!==undefined)kept.push(row);
  expect(kept.length).toBeGreaterThan(0);expect(kept.length).toBeLessThan(rows.length);
  const pinned=await readCasPinsV1(host.root,Date.now()),mine=[...pinned.entries()].filter(([,holder])=>holder==="remote-cache-live-live").map(([hash])=>hash);
- expect(bytesOf(host,mine)).toBeLessThanOrEqual(1500);
+ expect(bytesOf(host,mine)).toBeLessThanOrEqual(bound);
+ expect(store.usage().pins?.bytes,"the pins are counted by the space their blobs take").toBe(bytesOf(host,mine));
  for(const row of rows){
   const alive=kept.includes(row);
   expect(existsSync(host.objectPath(row.hashes[0]!)),`${row.key} blob`).toBe(alive);
   expect(pinned.has(row.hashes[0]!),`${row.key} pin`).toBe(alive);
  }
- expect(store.usage().pins?.bytes).toBeLessThanOrEqual(1500);
- expect(store.usage().pins?.ceilingBytes).toBe(1500);
+ expect(store.usage().pins?.bytes).toBeLessThanOrEqual(bound);
+ expect(store.usage().pins?.ceilingBytes).toBe(bound);
  await store.close();
 });
 

@@ -1,0 +1,2021 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🖱️session/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🖱️session/🦀️.rs	
+@@ -4,8 +4,9 @@
+ 
+ use super::building::{upright, Building, Refusal};
+ use super::geometry::{self, Frame, Rect, P2, P3, COINCIDENCE_M, PLANARITY_M};
+ use super::plan::{self, Targets};
++use super::doors::{self, OpeningKey, SelectionKey};
+ use crate::transient::EnergyModelWindowTransient as State;
+ use semio_ui_locale::Locale;
+ 
+ /// 🧰️ The utility that moves what is selected; the default.
+@@ -28,18 +29,19 @@
+ pub enum Tool {
+     Select,
+     DrawZone,
+     DrawWindow,
++    DrawDoor,
+ }
+ 
+ impl Tool {
+     /// 🧭️ The tool of the armed utility.
+     pub fn of(utility: Option<&str>) -> Self {
+-        match utility { Some(DRAW_ZONE_UTILITY) => Self::DrawZone, Some(DRAW_WINDOW_UTILITY) => Self::DrawWindow, _ => Self::Select }
++        match utility { Some(DRAW_ZONE_UTILITY) => Self::DrawZone, Some(DRAW_WINDOW_UTILITY) => Self::DrawWindow, Some(doors::DRAW_DOOR_UTILITY) => Self::DrawDoor, _ => Self::Select }
+     }
+     /// 🆔️ The utility id.
+     pub fn id(self) -> &'static str {
+-        match self { Self::Select => SELECT_UTILITY, Self::DrawZone => DRAW_ZONE_UTILITY, Self::DrawWindow => DRAW_WINDOW_UTILITY }
++        match self { Self::Select => SELECT_UTILITY, Self::DrawZone => DRAW_ZONE_UTILITY, Self::DrawWindow => DRAW_WINDOW_UTILITY, Self::DrawDoor => doors::DRAW_DOOR_UTILITY }
+     }
+ }
+ 
+ /// 👆️ One pointer sample on the working plane.
+@@ -79,11 +81,12 @@
+ 
+ /// 🔏️ Names the geometry a gesture started on, never zero. 🔗️ http://www.isthe.com/chongo/tech/comp/fnv/
+ fn stamp(building: &Building) -> u32 {
+     let zones = building.zones.iter().map(|zone| u64::from(zone.id));
+-    let faces = building.faces.iter().map(|face| (face.id, &face.ring)).chain(building.apertures.iter().map(|window| (window.id, &window.ring)));
+-    let words = zones.chain(faces.flat_map(|(id, ring)| std::iter::once(u64::from(id)).chain(ring.iter().flatten().map(|value| value.to_bits()))));
+-    let hash = words.fold(0xcbf2_9ce4_8422_2325_u64, |hash, word| (hash ^ word).wrapping_mul(0x0100_0000_01b3));
++    let faces = building.faces.iter().map(|face| (face.id, 0_u64, &face.ring)).chain(building.apertures.iter().map(|opening| (opening.id, match opening.kind { doors::ApertureKind::Window => 1, doors::ApertureKind::Door => 2 }, &opening.ring)));
++    let words = zones.chain(faces.flat_map(|(id, kind, ring)| [u64::from(id), kind].into_iter().chain(ring.iter().flatten().map(|value| value.to_bits()))));
++    let metadata = building.apertures.iter().flat_map(|row| [u64::from(row.surface), row.area.to_bits(), row.height.to_bits(), row.sill.to_bits(), u64::from(row.authored)]);
++    let hash = words.chain(metadata).fold(0xcbf2_9ce4_8422_2325_u64, |hash, word| (hash ^ word).wrapping_mul(0x0100_0000_01b3));
+     ((hash >> 32) as u32 ^ hash as u32).max(1)
+ }
+ 
+ /// ✊️ The gesture of `state` while its tool is armed and its building stands unchanged: a pointer event answered beside the edit that finished it must not bring it back.
+@@ -157,19 +160,35 @@
+         .min_by(|a, b| geometry::length(*a).total_cmp(&geometry::length(*b)));
+     match best { Some(correction) => geometry::add(delta, correction), None => [round(delta[0], GRID_M), round(delta[1], GRID_M), round(delta[2], GRID_M)] }
+ }
+ 
+-fn upright_selection(building: &Building, selection: &[u32]) -> Option<u32> {
+-    selection.iter().copied().find(|id| building.face(*id).is_some_and(|face| upright(&face.ring)))
++fn upright_selection(building: &Building, selection: &[SelectionKey]) -> Option<u32> {
++    selection.iter().find_map(|selected| match selected { SelectionKey::Entity(id) if building.face(*id).is_some_and(|face| upright(&face.ring)) => Some(*id), _ => None })
+ }
+ 
++/// 👁️ Selects only visible zones, faces and family-specific openings.
++pub fn visible_selection(building: &Building, selection: &[SelectionKey]) -> Vec<SelectionKey> {
++    selection.iter().copied().filter(|selected| match selected {
++        SelectionKey::Entity(id) => building.zones.iter().any(|zone| zone.id == *id && !building.concealed.contains(id)) || building.face(*id).is_some_and(|face| !building.concealed.contains(&face.zone)),
++        SelectionKey::Opening(key) => building.aperture_key(*key).and_then(|row| building.face(row.surface)).is_some_and(|face| !building.concealed.contains(&face.zone)),
++    }).collect()
++}
++
++fn held_target(state: &State) -> Option<SelectionKey> {
++    match state.target_kind.as_str() { "entity" => Some(SelectionKey::Entity(state.target)), "window" => Some(SelectionKey::Opening(OpeningKey::Window(state.target))), "door" => Some(SelectionKey::Opening(OpeningKey::Door(state.target))), _ => None }
++}
++fn set_held_target(state: &mut State, target: SelectionKey) {
++    let (kind,id) = match target { SelectionKey::Entity(id) => ("entity",id), SelectionKey::Opening(OpeningKey::Window(id)) => ("window",id), SelectionKey::Opening(OpeningKey::Door(id)) => ("door",id) };
++    state.target_kind = kind.to_string(); state.target = id;
++}
++
+ fn references(building: &Building, targets: &Targets) -> Vec<P3> {
+     let faces = building.faces.iter().filter(|face| targets.faces.contains(&face.id) || targets.zones.contains(&face.zone));
+     faces.flat_map(|face| face.ring.iter().copied()).collect()
+ }
+ 
+ /// ✋️ What the open move or corner drag of `state` would make of the building at `to`.
+-fn dragged(state: &State, building: &Building, selection: &[u32], to: P3, reach: f64, free: bool, locale: Locale) -> Option<Result<Building, Refusal>> {
++fn dragged(state: &State, building: &Building, selection: &[SelectionKey], to: P3, reach: f64, free: bool, locale: Locale) -> Option<Result<Building, Refusal>> {
+     let from = *points(state).first()?;
+     let targets = Targets::of(building, selection.iter().copied());
+     match state.grab.as_str() {
+         "move" => {
+@@ -177,23 +196,25 @@
+             let delta = if free { raw } else { snap_delta(building, &targets, &references(building, &targets), raw, reach) };
+             Some(plan::move_by(building, &targets, delta))
+         }
+         "corner" => {
+-            let held = plan::corners(building, &targets).into_iter().find(|(element, corner, _)| *element == state.target && *corner == state.corner as usize)?.2;
++            let target = held_target(state)?;
++            let held = plan::corners(building, &targets).into_iter().find(|(element, corner, _)| *element == target && *corner == state.corner as usize)?.2;
+             let raw = geometry::sub(to, from);
+             let delta = if free {
+                 raw
+-            } else if building.aperture(state.target).is_some() {
+-                let host = building.aperture(state.target)?.surface;
++            } else if let SelectionKey::Opening(key) = target {
++                let host = building.aperture_key(key)?.surface;
+                 geometry::sub(snap_window(building, host, geometry::add(held, raw), reach), held)
+             } else {
+                 let landed = geometry::add(held, raw);
+                 let snapped = snap_footprint(building, [landed[0], landed[1]], held[2], None, reach);
+                 [snapped[0] - held[0], snapped[1] - held[1], 0.0]
+             };
+-            Some(plan::move_corner(building, state.target, state.corner as usize, delta))
++            Some(plan::move_corner(building, target, state.corner as usize, delta))
+         }
+         "window" => Some(plan::window_between(building, state.target, from, to, locale)),
++        "door" => Some(doors::door_between(building, state.target, from, to, locale)),
+         _ => None,
+     }
+ }
+ 
+@@ -201,13 +222,13 @@
+ 
+ fn rectangle_corners(a: P3, b: P3) -> Vec<P2> { Rect::spanning([a[0], a[1]], [b[0], b[1]]).ring() }
+ 
+ /// ⏩️ Advances the gesture by one pointer event.
+-pub fn advance(state: &State, building: &Building, tool: Tool, selection: &[u32], phase: Phase, pointer: Pointer, locale: Locale) -> Step {
++pub fn advance(state: &State, building: &Building, tool: Tool, selection: &[SelectionKey], phase: Phase, pointer: Pointer, locale: Locale) -> Step {
+     stamped(advanced(state, building, tool, selection, phase, pointer, locale), building)
+ }
+ 
+-fn advanced(state: &State, building: &Building, tool: Tool, selection: &[u32], phase: Phase, pointer: Pointer, locale: Locale) -> Step {
++fn advanced(state: &State, building: &Building, tool: Tool, selection: &[SelectionKey], phase: Phase, pointer: Pointer, locale: Locale) -> Step {
+     let mut next = held_state(state, building, tool);
+     let reach = pointer.reach();
+     let stay = |state: State| Step { state, commit: None };
+     if !geometry::finite(&[pointer.at]) { return stay(next); }
+@@ -234,8 +255,32 @@
+                     stay(next)
+                 }
+             }
+         }
++        Tool::DrawDoor => {
++            let Some(wall) = upright_selection(building, selection) else { return stay(idle(&next, tool)) };
++            let at = if pointer.free { pointer.at } else { snap_window(building, wall, pointer.at, reach) };
++            next.cursor = at.to_vec();
++            match phase {
++                Phase::Down => {
++                    next.problem.clear();
++                    (next.held, next.grab, next.target) = (true, "door".to_string(), wall);
++                    next.points = at.to_vec();
++                    stay(next)
++                }
++                Phase::Move => stay(next),
++                Phase::Up => {
++                    if !next.held || next.target != wall { return stay(idle(&next, tool)); }
++                    let Some(from) = points(&next).first().copied() else { return stay(idle(&next, tool)) };
++                    let result = if geometry::distance(from, at) <= reach {
++                        doors::door_click(building, wall, at, locale)
++                    } else {
++                        doors::door_between(building, wall, from, at, locale)
++                    };
++                    finished(&next, tool, result)
++                }
++            }
++        }
+         Tool::DrawWindow => {
+             let Some(wall) = upright_selection(building, selection) else { return stay(next) };
+             let at = if pointer.free { pointer.at } else { snap_window(building, wall, pointer.at, reach) };
+             next.cursor = at.to_vec();
+@@ -265,9 +310,9 @@
+                     next.points = pointer.at.to_vec();
+                     next.cursor = pointer.at.to_vec();
+                     let near = plan::corners(building, &targets).into_iter().map(|(element, corner, at)| (geometry::distance(at, pointer.at), element, corner)).filter(|(distance, _, _)| *distance <= reach).min_by(|a, b| a.0.total_cmp(&b.0));
+                     match near {
+-                        Some((_, element, corner)) => (next.grab, next.target, next.corner) = ("corner".to_string(), element, corner as u32),
++                        Some((_, element, corner)) => { next.grab = "corner".to_string(); set_held_target(&mut next, element); next.corner = corner as u32; },
+                         None => next.grab = "move".to_string(),
+                     }
+                     stay(next)
+                 }
+@@ -313,20 +358,20 @@
+ 
+ fn level(elevation: f64) -> (P3, P3, P3) { ([0.0, 0.0, elevation], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]) }
+ 
+ /// 🕹️ How the window arms the host's engagement pointer for the armed tool and the selection.
+-pub fn engagement(state: &State, building: &Building, tool: Tool, selection: &[u32]) -> Engagement {
++pub fn engagement(state: &State, building: &Building, tool: Tool, selection: &[SelectionKey]) -> Engagement {
+     match tool {
+         Tool::DrawZone => { let (origin, x_axis, y_axis) = level(if state.tool == DRAW_ZONE_UTILITY { state.base } else { 0.0 }); Engagement::Everywhere { origin, x_axis, y_axis } }
+-        Tool::DrawWindow => match upright_selection(building, selection).and_then(|wall| plan::wall_frame(building, wall).ok()) {
++        Tool::DrawWindow | Tool::DrawDoor => match upright_selection(building, selection).and_then(|wall| plan::wall_frame(building, wall).ok()) {
+             Some((frame, _, _)) => Engagement::OnSelection { origin: frame.origin, x_axis: frame.u, y_axis: frame.v },
+             None => Engagement::None,
+         },
+         Tool::Select => {
+             let targets = Targets::of(building, selection.iter().copied());
+             if targets.is_empty() { return Engagement::None; }
+             if targets.zones.is_empty() && targets.faces.is_empty() {
+-                let host = targets.windows.first().and_then(|id| building.aperture(*id)).and_then(|window| building.face(window.surface)).and_then(|face| Frame::of(&face.ring));
++                let host = targets.windows.first().and_then(|id| building.aperture_key(*id)).and_then(|window| building.face(window.surface)).and_then(|face| Frame::of(&face.ring));
+                 if let Some(frame) = host { return Engagement::OnSelection { origin: frame.origin, x_axis: frame.u, y_axis: frame.v }; }
+             }
+             let low = references(building, &targets).iter().fold(f64::INFINITY, |low, point| low.min(point[2]));
+             let (origin, x_axis, y_axis) = level(if low.is_finite() { low } else { 0.0 });
+@@ -363,13 +408,13 @@
+ }
+ 
+ fn changes(marks: &mut Vec<Mark>, before: &Building, after: &Building) {
+     for face in after.faces.iter().filter(|face| before.face(face.id).is_none_or(|old| old.ring != face.ring)) { outline(marks, &face.ring, true, false); }
+-    for window in after.apertures.iter().filter(|window| before.aperture(window.id).is_none_or(|old| old.ring != window.ring)) { outline(marks, &window.ring, true, false); }
++    for window in after.apertures.iter().filter(|window| before.aperture_key(OpeningKey::of(window)).is_none_or(|old| old.ring != window.ring)) { outline(marks, &window.ring, true, false); }
+ }
+ 
+ /// 🎞️ What the window draws over the model for the armed tool, computed on every render from the transient state.
+-pub fn preview(state: &State, building: &Building, tool: Tool, selection: &[u32], locale: Locale) -> Preview {
++pub fn preview(state: &State, building: &Building, tool: Tool, selection: &[SelectionKey], locale: Locale) -> Preview {
+     let state = held_state(state, building, tool);
+     let mut preview = Preview::default();
+     let placed = points(&state);
+     let reach = 0.1;
+@@ -383,21 +428,30 @@
+             prism(&mut preview.marks, &outline_points, state.base, height_of(&state), outline_points.len() >= 3, preview.refusal.is_some());
+             preview.marks.extend(placed.iter().map(|point| Mark::Point { at: *point, bad: false }));
+             preview.marks.push(Mark::Point { at, bad: preview.refusal.is_some() });
+         }
+-        Tool::DrawWindow | Tool::Select => {
++        Tool::DrawWindow | Tool::DrawDoor | Tool::Select => {
+             if tool == Tool::Select {
+                 let targets = Targets::of(building, selection.iter().copied());
+                 preview.marks.extend(plan::corners(building, &targets).into_iter().map(|(_, _, at)| Mark::Point { at, bad: false }));
+             }
++            if tool == Tool::DrawDoor && !state.held {
++                if let (Some(wall), Some(at)) = (upright_selection(building, selection), cursor(&state)) {
++                    match doors::door_click(building, wall, at, locale) {
++                        Ok(after) => changes(&mut preview.marks, building, &after),
++                        Err(refusal) => { preview.refusal = Some(refusal); preview.marks.push(Mark::Point { at, bad: true }); }
++                    }
++                }
++                return preview;
++            }
+             let (true, Some(from), Some(at)) = (state.held, placed.first().copied(), cursor(&state)) else { return preview };
+             if geometry::distance(from, at) <= PLANARITY_M { return preview; }
+             match dragged(&state, building, selection, at, reach, false, locale) {
+                 Some(Ok(after)) => changes(&mut preview.marks, building, &after),
+                 Some(Err(refusal)) => {
+                     preview.refusal = Some(refusal);
+                     match (state.grab.as_str(), plan::wall_frame(building, state.target)) {
+-                        ("window", Ok((frame, _, _))) => {
++                        ("window" | "door", Ok((frame, _, _))) => {
+                             let ring: Vec<P3> = Rect::spanning(frame.flat(from), frame.flat(at)).ring().into_iter().map(|point| frame.lift(point)).collect();
+                             outline(&mut preview.marks, &ring, true, true);
+                         }
+                         _ => preview.marks.push(Mark::Segment { from, to: at, bad: true }),
+@@ -410,11 +464,13 @@
+     preview
+ }
+ 
+ /// 💬️ The status line of the window: what the next press does, and the problem of the last or the open gesture.
+-pub fn status(state: &State, building: &Building, tool: Tool, selection: &[u32], locale: Locale) -> (&'static str, Option<&'static str>) {
++pub fn status(state: &State, building: &Building, tool: Tool, selection: &[SelectionKey], locale: Locale) -> (&'static str, Option<&'static str>) {
+     let (en, de) = match tool {
+         Tool::DrawZone => ("Click the corners and click the first one again (or press Enter), or drag a rectangle. Escape cancels.", "Ecken anklicken und die erste erneut anklicken (oder Eingabetaste), oder ein Rechteck aufziehen. Escape bricht ab."),
++        Tool::DrawDoor if upright_selection(building, selection).is_some() => ("Click the selected wall for a door, or drag its outline. Escape cancels.", "Für eine Tür auf die ausgewählte Wand klicken oder ihren Umriss aufziehen. Escape bricht ab."),
++        Tool::DrawDoor => ("Select a wall, then click or drag a door on it.", "Eine Wand auswählen und dann eine Tür darauf klicken oder aufziehen."),
+         Tool::DrawWindow if upright_selection(building, selection).is_some() => ("Drag a rectangle on the selected wall. Escape cancels.", "Ein Rechteck auf der ausgewählten Wand aufziehen. Escape bricht ab."),
+         Tool::DrawWindow => ("Select a wall, then drag a rectangle on it.", "Eine Wand auswählen und dann darauf ein Rechteck aufziehen."),
+         Tool::Select => ("Drag the selection to move it, or drag one of its corner points.", "Die Auswahl ziehen, um sie zu verschieben, oder einen ihrer Eckpunkte ziehen."),
+     };
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🦀️.rs	
+@@ -21,8 +21,10 @@
+ #[path = "🏗️building/🦀️.rs"]
+ pub mod building;
+ #[path = "🛠️plan/🦀️.rs"]
+ pub mod plan;
++#[path = "🚪️doors/🦀️.rs"]
++pub mod doors;
+ #[path = "🖱️session/🦀️.rs"]
+ pub mod session;
+ 
+ #[cfg(test)]
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🪛️utilities/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🪛️utilities/🦀️.rs	
+@@ -1,6 +1,7 @@
+ //! 🪛️ The tools the 3D model window arms. A utility is host-owned window state, never a document operation.
+ 
++use crate::gestures::doors::DRAW_DOOR_UTILITY;
+ use crate::gestures::session::{DRAW_WINDOW_UTILITY, DRAW_ZONE_UTILITY, SELECT_UTILITY};
+ use semio_plugin::UtilityDefinition;
+ use semio_ui_locale::LocalizedLabel;
+ 
+@@ -9,8 +10,9 @@
+     [
+         (SELECT_UTILITY, "Select and move", "Auswählen und verschieben", "mouse-pointer", "v"),
+         (DRAW_ZONE_UTILITY, "Draw zone", "Zone zeichnen", "box", "z"),
+         (DRAW_WINDOW_UTILITY, "Draw window", "Fenster zeichnen", "app-window", "w"),
++        (DRAW_DOOR_UTILITY, "Draw door", "Tür zeichnen", "door-open", "d"),
+     ]
+     .into_iter()
+     .map(|(id, en, de, icon, keys)| UtilityDefinition { keys: Some(keys.into()), allows_actions_while_active: true, ..UtilityDefinition::new(id, LocalizedLabel::native(en, de), icon) })
+     .collect()
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	
+@@ -108,8 +108,10 @@
+ /// 🗓️ Chooses the month whose results the 3d window shows.
+ pub const SET_RESULT_PERIOD_ACTION_ID: &str = "set-result-period";
+ pub const DRAW_ZONE_ACTION_ID: &str = "draw-zone";
+ pub const ADD_WINDOW_ACTION_ID: &str = "add-window";
++/// 🚪️ The typed door command.
++pub const ADD_DOOR_ACTION_ID: &str = "add-door";
+ pub const SET_WINDOW_RATIO_ACTION_ID: &str = "set-window-ratio";
+ pub const MOVE_SELECTION_ACTION_ID: &str = "move-selection";
+ pub const MOVE_CORNER_ACTION_ID: &str = "move-corner";
+ pub const MATCH_ZONES_ACTION_ID: &str = "match-zones";
+@@ -194,8 +196,9 @@
+     READ_WEATHER_STATION_ACTION_ID,
+     STORE_WEATHER_STATION_ACTION_ID,
+     OPEN_WEATHER_FILE_ACTION_ID,
+     SET_RESULT_PERIOD_ACTION_ID,
++    ADD_DOOR_ACTION_ID,
+ ];
+ 
+ /// ⚠️ The verbs that discard user content no later verb reconstructs — the two inspector deletes and
+ /// the whole-document example swap. `AppBuilder::action_destructive` reads this roster in
+@@ -246,8 +249,9 @@
+     ARRAY_ZONES_ACTION_ID,
+     MIRROR_ZONES_ACTION_ID,
+     ROTATE_ZONES_ACTION_ID,
+     STACK_STOREYS_ACTION_ID,
++    ADD_DOOR_ACTION_ID,
+ ];
+ pub const ENERGY_MODEL_NATIVE_DESCRIPTORS: &[protocol::MutationLeafDescriptor] = <semio_s_artifact_energy_model_mutations::EnergyModelMutation as protocol::Mutation<semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot>>::DESCRIPTORS;
+ const fn with_native_tools<const N: usize>(authored: &[&'static str]) -> [&'static str; N] {
+     let mut tools = [""; N];
+@@ -453,8 +457,11 @@
+     OpenWeatherFile,
+     /// 🗓️ Shows one closed month of the results, `0` the whole run.
+     #[dsl(key = "set-result-period")]
+     SetResultPeriod { period: u32 },
++    /// 🚪️ A door on an explicitly identified wall.
++    #[dsl(key = "add-door")]
++    AddDoor { surface: u32, width: f64, height: f64, sill: f64, offset: Option<f64> },
+ }
+ 
+ impl EnergyModelEditorCommand {
+     /// 🧾️ The manifest action id this variant was declared under — identical to its DSL wire key.
+@@ -503,8 +510,9 @@
+             Self::GestureCancel => GESTURE_CANCEL_ACTION_ID,
+             Self::SetDrawHeight { .. } => SET_DRAW_HEIGHT_ACTION_ID,
+             Self::DrawZone { .. } => DRAW_ZONE_ACTION_ID,
+             Self::AddWindow { .. } => ADD_WINDOW_ACTION_ID,
++            Self::AddDoor { .. } => ADD_DOOR_ACTION_ID,
+             Self::SetWindowRatio { .. } => SET_WINDOW_RATIO_ACTION_ID,
+             Self::MoveSelection { .. } => MOVE_SELECTION_ACTION_ID,
+             Self::MoveCorner { .. } => MOVE_CORNER_ACTION_ID,
+             Self::MatchZones => MATCH_ZONES_ACTION_ID,
+@@ -692,9 +700,10 @@
+             super::GESTURE_COMMIT_ACTION_ID => Command::GestureCommit,
+             super::GESTURE_CANCEL_ACTION_ID => Command::GestureCancel,
+             super::SET_DRAW_HEIGHT_ACTION_ID => Command::SetDrawHeight { height: f64_or("height", f64::NAN), base: number(args, "base") },
+             super::DRAW_ZONE_ACTION_ID => Command::DrawZone { footprint: text_or("footprint", ""), x: f64_or("x", 0.0), y: f64_or("y", 0.0), width: f64_or("width", 0.0), depth: f64_or("depth", 0.0), height: f64_or("height", 3.0), base: f64_or("base", 0.0), name: text_or("name", "") },
+-            super::ADD_WINDOW_ACTION_ID => Command::AddWindow { surface: u32_or("surface", 0), width: f64_or("width", 0.0), height: f64_or("height", 0.0), sill: f64_or("sill", 0.9), offset: number(args, "offset") },
++            super::ADD_DOOR_ACTION_ID => Command::AddDoor { surface: u32_or("surface", 0), width: f64_or("width", 0.0), height: f64_or("height", 0.0), sill: f64_or("sill", 0.0), offset: number(args, "offset") },
++        super::ADD_WINDOW_ACTION_ID => Command::AddWindow { surface: u32_or("surface", 0), width: f64_or("width", 0.0), height: f64_or("height", 0.0), sill: f64_or("sill", 0.9), offset: number(args, "offset") },
+             super::SET_WINDOW_RATIO_ACTION_ID => Command::SetWindowRatio { surface: u32_or("surface", 0), ratio: f64_or("ratio", 0.0), sill: f64_or("sill", 0.9) },
+             super::MOVE_SELECTION_ACTION_ID => Command::MoveSelection { element: u32_or("element", 0), dx: f64_or("dx", 0.0), dy: f64_or("dy", 0.0), dz: f64_or("dz", 0.0) },
+             super::MOVE_CORNER_ACTION_ID => Command::MoveCorner { element: u32_or("element", 0), corner: u32_or("corner", u32::MAX), dx: f64_or("dx", 0.0), dy: f64_or("dy", 0.0), dz: f64_or("dz", 0.0) },
+             super::MATCH_ZONES_ACTION_ID => Command::MatchZones,
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🟦️.ts	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🟦️.ts	
+@@ -92,8 +92,9 @@
+   "read-weather-station",
+   "store-weather-station",
+   "open-weather-file",
+   "set-result-period",
++  "add-door",
+ ] as const;
+ 
+ /** 📬️ The verbs that publish a semantic mutation into the document store. `setActiveExample`
+  * is NOT one of them — a whole-document swap has no mutation representative in this artifact's
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🎬️actions/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🎬️actions/🦀️.rs	
+@@ -6,9 +6,9 @@
+ 
+ #[path = "🗺️arrange/🦀️.rs"]
+ pub mod arrange;
+ 
+-pub use crate::editor_commands::{ADD_WINDOW_ACTION_ID, DRAW_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, MATCH_ZONES_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, POINTER_MOVE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_RESULT_PERIOD_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
++pub use crate::editor_commands::{ADD_DOOR_ACTION_ID, ADD_WINDOW_ACTION_ID, DRAW_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, MATCH_ZONES_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, POINTER_MOVE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_RESULT_PERIOD_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
+ 
+ /// ⌨️ The keys of a gesture in progress.
+ pub const KEYBINDINGS: &[(&str, &str)] = &[("escape", GESTURE_CANCEL_ACTION_ID), ("enter", GESTURE_COMMIT_ACTION_ID)];
+ /// 👆️ The host's pointer actions, hidden from action panels.
+@@ -70,8 +70,16 @@
+             "Fügt einer Wand ein Fenster der angegebenen Größe hinzu; ohne Abstand von der linken Kante wird es zentriert. Das Fenster muss innerhalb der Wand bleiben.",
+             vec![number("surface", "Wall id (empty: selection)", "Wand-Id (leer: Auswahl)"), number("width", "Width (m)", "Breite (m)").required(), number("height", "Height (m)", "Höhe (m)").required(), number("sill", "Sill height (m)", "Brüstungshöhe (m)"), number("offset", "Offset from the left (m)", "Abstand von links (m)")],
+         ),
+         command(
++            ADD_DOOR_ACTION_ID,
++            "Add door by values",
++            "Tür nach Werten hinzufügen",
++            "Adds a door using the wall's authored construction. Without an offset it is centred.",
++            "Fügt eine Tür mit der vorhandenen Konstruktion der Wand hinzu. Ohne Abstand wird sie zentriert.",
++            vec![number("surface", "Wall id", "Wand-ID").required(), number("width", "Width (m)", "Breite (m)").required(), number("height", "Height (m)", "Höhe (m)").required(), number("sill", "Threshold height (m)", "Schwellenhöhe (m)"), number("offset", "Offset from the left (m)", "Abstand von links (m)")],
++        ),
++        command(
+             SET_WINDOW_RATIO_ACTION_ID,
+             "Set window-to-wall ratio",
+             "Fensterflächenanteil setzen",
+             "Replaces the windows of the selected walls with one centred window each, covering the given share of the wall area.",
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gesture-reduce/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gesture-reduce/🦀️.rs	
+@@ -5,8 +5,11 @@
+ use crate::editor_interaction::catalogue;
+ use crate::snapshot::state::{EnergyModelView, ProjectionFault};
+ use super::model_window::gestures::building::{upright, Aperture, Boundary, Building, Edit, Face, Refusal, NEW_ID};
+ use super::model_window::gestures::plan::{self, Targets};
++use super::model_window::gestures::doors::{self, OpeningKey, SelectionKey};
++#[path = "🚪️bridge/🦀️.rs"]
++pub(super) mod bridge;
+ use super::model_window::gestures::session::{self, Phase, Pointer, Tool};
+ use super::model_window::transient::EnergyModelWindowTransient as State;
+ use semio_ui_locale::Locale;
+ use std::collections::{HashMap, HashSet};
+@@ -27,8 +30,9 @@
+             | Command::SetDrawHeight { .. }
+             | Command::SetResultPeriod { .. }
+             | Command::DrawZone { .. }
+             | Command::AddWindow { .. }
++            | Command::AddDoor { .. }
+             | Command::SetWindowRatio { .. }
+             | Command::MoveSelection { .. }
+             | Command::MoveCorner { .. }
+             | Command::MatchZones
+@@ -69,53 +73,32 @@
+     chosen: Vec<(u32, SurfaceClass, EntityId)>,
+     fallback: Option<EntityId>,
+ }
+ 
+-/// 🪟️ Selects authored aperture ring changes that remain on the same edited host.
+-pub(super) fn compound_apertures(before: &Building, after: &Building, face: u32) -> Vec<crate::surface_mutations::CompoundApertureVertices> {
+-    let mut apertures = Vec::new();
+-    for window in after.apertures.iter().filter(|window| window.surface == face) {
+-        let Some(old) = before.aperture(window.id) else { continue };
+-        if old.surface != face || !window.authored { continue; }
+-        let edited = old.ring != window.ring || old.area != window.area || old.height != window.height || old.sill != window.sill;
+-        if edited && (old.ring != window.ring || !old.authored) { apertures.push(crate::surface_mutations::CompoundApertureVertices { id: EntityId(window.id), new_vertices_m: window.ring.clone() }); }
+-    }
+-    apertures
+-}
+-
+-/// 🧩️ Finds unchanged authored apertures moved onto a co-planar child of an edited host.
+-pub(super) fn coincident_split_rehosts(before: &Building, after: &Building, face: u32) -> Vec<(u32, u32)> {
+-    let (Some(old_host), Some(new_host)) = (before.face(face), after.face(face)) else { return Vec::new() };
+-    before.apertures.iter().filter(|window| window.surface == face && window.authored && window.ring.len() >= 3).filter_map(|window| {
+-        let next = after.aperture(window.id)?;
+-        if next.surface < NEW_ID || next.ring != window.ring || !next.authored { return None; }
+-        let child = after.face(next.surface)?;
+-        if child.like != Some(face) { return None; }
+-        let frame = super::model_window::gestures::geometry::Frame::of(&child.ring)?;
+-        let same_plane = old_host.ring.iter().chain(&new_host.ring).chain(&window.ring).all(|point| {
+-            let distance = frame.height(*point);
+-            distance.is_finite() && distance.abs() <= crate::model::FENESTRATION_PLANE_TOLERANCE_M
+-        });
+-        same_plane.then_some((window.id, next.surface))
+-    }).collect()
+-}
+-
+-/// 🧾️ Moves eligible split rehosts between child creation and the original host reduction.
+-pub(super) fn ordered_edits(before: &Building, after: &Building) -> Vec<Edit> {
++/// 🧩️ Places co-planar split rehosts after their new faces and before the original host event.
++pub(super) fn ordered_edits(before: &Building, after: &Building) -> Result<Vec<Edit>, Fault> {
+     let mut created = HashSet::new();
+     let mut rehosted = HashSet::new();
+     let mut ordered = Vec::new();
+     for edit in after.edits(before) {
+         if let Edit::CreateFace(face) = &edit { created.insert(face.id); }
+         if let Edit::Vertices { face, .. } = &edit {
+-            for (window, child) in coincident_split_rehosts(before, after, *face) {
+-                if created.contains(&child) && rehosted.insert(window) { ordered.push(Edit::Rehost { window, surface: child }); }
++            let (Some(old_host), Some(new_host)) = (before.face(*face), after.face(*face)) else { return Err(invalid("The host disappeared.", "Die Wand ist verschwunden.")) };
++            for previous in before.apertures.iter().filter(|row| row.surface == *face && row.authored && row.ring.len() >= 3) {
++                let key = OpeningKey::of(previous);
++                let Some(next) = bridge::opening(after, key)? else { continue };
++                if next.surface == *face || next.ring != previous.ring || !next.authored { continue; }
++                let Some(child) = after.face(next.surface) else { continue };
++                if child.id >= NEW_ID && (child.like != Some(*face) || !created.contains(&child.id)) { continue; }
++                let Some(frame) = super::model_window::gestures::geometry::Frame::of(&child.ring) else { continue };
++                let same = old_host.ring.iter().chain(&new_host.ring).chain(&previous.ring).all(|point| { let distance = frame.height(*point); distance.is_finite() && distance.abs() <= crate::model::FENESTRATION_PLANE_TOLERANCE_M });
++                if same && rehosted.insert(key) { ordered.push(Edit::Rehost { window: key, surface: child.id }); }
+             }
+         }
+         if let Edit::Rehost { window, .. } = &edit { if rehosted.contains(window) { continue; } }
+         ordered.push(edit);
+     }
+-    ordered
++    Ok(ordered)
+ }
+ 
+ impl Constructions {
+     fn of(rows: &crate::snapshot::state::EnergyRowsView<'_>) -> Self {
+@@ -142,80 +125,80 @@
+     }
+ }
+ 
+ /// 🧾️ The mutations of the edits between `before` and `after`, with document ids for provisional ones.
+-fn mutations(before: &Building, after: &Building, view: &EnergyModelView<'_>, rows: &crate::snapshot::state::EnergyRowsView<'_>, locale: Locale) -> Vec<EnergyModelMutation> {
++fn mutations(before: &Building, after: &Building, view: &EnergyModelView<'_>, rows: &crate::snapshot::state::EnergyRowsView<'_>, locale: Locale) -> Result<Vec<EnergyModelMutation>, Fault> {
+     let mut next = catalogue::next_entity_id(view);
+     let mut ids: HashMap<u32, EntityId> = HashMap::new();
+     let mut constructions = Constructions::of(rows);
+     let glazed = rows.fenestrations.get(0);
+     let mut steps: Vec<EnergyModelMutation> = Vec::new();
+     let mut compound_windows = HashSet::new();
++    let mut emitted_hosts = HashSet::new();
+     let mut early_removed = HashSet::new();
+-    let mint = |provisional: u32, next: &mut u32, ids: &mut HashMap<u32, EntityId>| {
+-        let id = EntityId(*next);
+-        *next += 1;
+-        ids.insert(provisional, id);
+-        id
+-    };
+-    let known = |id: u32, ids: &HashMap<u32, EntityId>| if id >= NEW_ID { ids.get(&id).copied().unwrap_or(EntityId(id)) } else { EntityId(id) };
+-    let polygon = |window: u32, ring: Vec<[f64; 3]>| -> EnergyModelMutation { crate::fenestration_geometry_mutations::replace_fenestration_vertices(EntityId(window), ring) };
+-    for edit in ordered_edits(before, after) {
++    let mut created_faces = HashMap::new();
++    let mint = |provisional: u32, next: &mut u32, ids: &mut HashMap<u32, EntityId>| bridge::allocate(provisional, next, ids, view, rows);
++    let known = |id: u32, ids: &HashMap<u32, EntityId>| bridge::resolve(id, ids);
++    for edit in ordered_edits(before, after)? {
+         match edit {
+             Edit::CreateZone(zone) => {
+-                let id = mint(zone.id, &mut next, &mut ids);
++                let id = mint(zone.id, &mut next, &mut ids)?;
+                 steps.push(crate::zone_mutations::create_zone(id, zone.name, zone.volume, 1, true, true, None));
+             }
+             Edit::CreateFace(face) => {
+                 let construction = constructions.pick(&face, rows, &mut next, locale, &mut steps);
+-                let zone = known(face.zone, &ids);
+-                let id = mint(face.id, &mut next, &mut ids);
++                let zone = known(face.zone, &ids)?;
++                let id = mint(face.id, &mut next, &mut ids)?;
++                created_faces.insert(face.id, id);
+                 let kind = match face.boundary { Boundary::Ground => OutsideBoundary::Ground, Boundary::OtherSide => OutsideBoundary::OtherSideTemperature, Boundary::Adiabatic => OutsideBoundary::Adiabatic, Boundary::Outdoor | Boundary::Interzone(_) => OutsideBoundary::OutdoorAir };
+                 steps.push(crate::surface_mutations::create_surface(id, face.name, zone, face.class, face.ring, construction, kind.kind(), None, face.sun, face.wind, 1, None));
+             }
+-            Edit::Vertices { face, ring } => {
+-                for window in before.apertures.iter().filter(|window| window.surface == face && after.aperture(window.id).is_none()) {
+-                    if early_removed.insert(window.id) { steps.push(crate::fenestration_mutations::delete_fenestration(EntityId(window.id))); }
+-                }
+-                let apertures = compound_apertures(before, after, face);
+-                compound_windows.extend(apertures.iter().map(|window| window.id.0));
+-                steps.push(crate::surface_mutations::ReplaceSurfaceWithApertures { id: known(face, &ids), new_vertices_m: ring, apertures: apertures.into_iter().collect() }.into());
++            Edit::Vertices { face, .. } => {
++                if emitted_hosts.insert(face) { bridge::flush_host(before, after, face, &mut early_removed, &mut compound_windows, &mut steps)?; }
+             },
+-            Edit::RemoveWindow(window) => { if !early_removed.contains(&window) { steps.push(crate::fenestration_mutations::delete_fenestration(EntityId(window))); } },
+-            Edit::Rehost { window, surface } => steps.push(crate::fenestration_mutations::change_fenestration_surface(EntityId(window), known(surface, &ids))),
+-            Edit::Window { id, ring, area, height, sill } => {
+-                if let Some(old) = before.aperture(id) {
+-                    if (old.area - area).abs() > 1e-9 { steps.push(crate::fenestration_geometry_mutations::change_fenestration_area(EntityId(id), area)); }
+-                    if (old.height - height).abs() > 1e-9 { steps.push(crate::fenestration_geometry_mutations::change_fenestration_height(EntityId(id), height)); }
+-                    if (old.sill - sill).abs() > 1e-9 { steps.push(crate::fenestration_geometry_mutations::change_fenestration_sill_height(EntityId(id), sill)); }
+-                    if (old.ring != ring || !old.authored) && !compound_windows.contains(&id) { steps.push(polygon(id, ring)); }
++            Edit::RemoveWindow(key) => { if !early_removed.contains(&key) { steps.push(bridge::delete(key)?); } },
++            Edit::Rehost { window: key, surface } => {
++                let host = bridge::resolve_host(surface, after, &created_faces, rows)?;
++                steps.push(bridge::rehost(key, host)?);
++            },
++            Edit::Window { id: key, .. } => {
++                if !compound_windows.contains(&key) {
++                    let previous = bridge::opening(before, key)?.ok_or_else(|| invalid("The opening disappeared.", "Die Öffnung ist verschwunden."))?;
++                    if emitted_hosts.insert(previous.surface) {
++                        bridge::flush_host(before, after, previous.surface, &mut early_removed, &mut compound_windows, &mut steps)?;
++                    }
+                 }
+             }
+-            Edit::CreateWindow(Aperture { id: provisional, surface, name, ring, area, height, sill, .. }) => {
+-                let host = known(surface, &ids);
+-                let id = mint(provisional, &mut next, &mut ids);
+-                let (u_value, shgc, vlt, frame, divider, glazing) = glazed.as_ref().map_or((2.7, 0.7, 0.78, 0.0, 0.0, None), |window| (window.u_value_w_m2k, window.shgc, window.vlt, window.frame_conductance_w_k, window.divider_conductance_w_k, window.glazing_construction_id));
+-                steps.push(crate::fenestration_mutations::create_fenestration(id, name, host, u_value, shgc, vlt, area, height, sill, frame, divider, 0.0, 0.0, 0.0, 0.0, glazing, None));
+-                steps.push(polygon(id.0, ring));
++            Edit::CreateWindow(opening) => {
++                let host = bridge::resolve_host(opening.surface, after, &created_faces, rows)?;
++                if opening.kind == doors::ApertureKind::Door {
++                    steps.push(bridge::create_door(&opening, host, opening.id, &mut next, &mut ids, view, rows)?);
++                } else {
++                    let host = known(opening.surface, &ids)?;
++                    let id = mint(opening.id, &mut next, &mut ids)?;
++                    let (u_value, shgc, vlt, frame, divider, glazing) = glazed.as_ref().map_or((2.7, 0.7, 0.78, 0.0, 0.0, None), |window| (window.u_value_w_m2k, window.shgc, window.vlt, window.frame_conductance_w_k, window.divider_conductance_w_k, window.glazing_construction_id));
++                    steps.push(crate::fenestration_mutations::create_fenestration(id, opening.name, host, u_value, shgc, vlt, opening.area, opening.height, opening.sill, frame, divider, 0.0, 0.0, 0.0, 0.0, glazing, None));
++                    steps.push(crate::fenestration_geometry_mutations::replace_fenestration_vertices(id, opening.ring));
++                }
+             }
+-            Edit::Disconnect(a, b) => steps.push(crate::boundary_mutations::disconnect_surfaces(known(a, &ids), known(b, &ids))),
+-            Edit::Connect(a, b) => steps.push(crate::boundary_mutations::connect_surfaces(known(a, &ids), known(b, &ids), None)),
++            Edit::Disconnect(a, b) => steps.push(crate::boundary_mutations::disconnect_surfaces(known(a, &ids)?, known(b, &ids)?)),
++            Edit::Connect(a, b) => steps.push(crate::boundary_mutations::connect_surfaces(known(a, &ids)?, known(b, &ids)?, None)),
+             Edit::Boundary { face, boundary } => {
+-                let (kind, partner) = match boundary { Boundary::Outdoor => (OutsideBoundary::OutdoorAir, None), Boundary::Ground => (OutsideBoundary::Ground, None), Boundary::OtherSide => (OutsideBoundary::OtherSideTemperature, None), Boundary::Adiabatic => (OutsideBoundary::Adiabatic, None), Boundary::Interzone(other) => { let other = known(other, &ids); (OutsideBoundary::Interzone(other), Some(other)) } };
+-                steps.push(crate::boundary_mutations::change_surface_boundary_condition(known(face, &ids), kind.kind(), partner));
++                let (kind, partner) = match boundary { Boundary::Outdoor => (OutsideBoundary::OutdoorAir, None), Boundary::Ground => (OutsideBoundary::Ground, None), Boundary::OtherSide => (OutsideBoundary::OtherSideTemperature, None), Boundary::Adiabatic => (OutsideBoundary::Adiabatic, None), Boundary::Interzone(other) => { let other = known(other, &ids)?; (OutsideBoundary::Interzone(other), Some(other)) } };
++                steps.push(crate::boundary_mutations::change_surface_boundary_condition(known(face, &ids)?, kind.kind(), partner));
+             }
+-            Edit::Class { face, class } => steps.push(crate::surface_properties_mutations::change_surface_class(known(face, &ids), class)),
++            Edit::Class { face, class } => steps.push(crate::surface_properties_mutations::change_surface_class(known(face, &ids)?, class)),
+             Edit::Exposure { face, sun, wind } => {
+-                let id = known(face, &ids);
++                let id = known(face, &ids)?;
+                 if let Some(old) = before.face(face) {
+                     if old.sun != sun { steps.push(crate::boundary_mutations::change_surface_sun_exposed(id, sun)); }
+                     if old.wind != wind { steps.push(crate::boundary_mutations::change_surface_wind_exposed(id, wind)); }
+                 }
+             }
+             Edit::Volume { zone, volume } => steps.push(crate::zone_mutations::change_zone_volume(EntityId(zone), volume)),
+         }
+     }
+-    steps
++    Ok(steps)
+ }
+ 
+ fn footprint(text: &str, x: f64, y: f64, width: f64, depth: f64) -> Result<Vec<[f64; 2]>, Fault> {
+     if text.trim().is_empty() {
+@@ -234,20 +217,20 @@
+ }
+ 
+ /// 🧱️ The upright walls a typed window action addresses: the named surface, else the selected walls, the walls of
+ /// selected zones or the hosts of selected windows.
+-fn walls(building: &Building, surface: u32, selection: &[u32]) -> Vec<u32> {
++fn walls(building: &Building, surface: u32, selection: &[SelectionKey]) -> Vec<u32> {
+     if surface != 0 { return vec![surface]; }
+     let targets = Targets::of(building, selection.iter().copied());
+     let mut walls: Vec<u32> = targets.faces.iter().copied().filter(|id| building.face(*id).is_some_and(|face| upright(&face.ring))).collect();
+-    walls.extend(targets.windows.iter().filter_map(|id| building.aperture(*id).map(|window| window.surface)));
++    walls.extend(targets.windows.iter().filter_map(|id| building.aperture_key(*id).map(|window| window.surface)));
+     walls.extend(building.faces.iter().filter(|face| targets.zones.contains(&face.zone) && face.class == SurfaceClass::ExteriorWall && upright(&face.ring)).map(|face| face.id));
+     walls.sort_unstable();
+     walls.dedup();
+     walls
+ }
+ 
+-fn typed(command: &EnergyModelEditorCommand, before: &Building, selection: &[u32], view: Option<&semio_plugin::ViewModel>) -> Result<(Building, Option<String>), Fault> {
++fn typed(command: &EnergyModelEditorCommand, before: &Building, selection: &[SelectionKey], view: Option<&semio_plugin::ViewModel>) -> Result<(Building, Option<String>), Fault> {
+     use EnergyModelEditorCommand as Command;
+     let locale = view.map_or(Locale::En, |view| view.locale);
+     let refuse = |reason| refused(reason);
+     let after = match command {
+@@ -255,15 +238,20 @@
+         Command::AddWindow { surface, width, height, sill, offset } => {
+             let wall = *walls(before, *surface, selection).first().ok_or_else(|| refuse(Refusal::NoWall))?;
+             plan::window_at(before, wall, *width, *height, *sill, *offset, locale).map_err(refuse)?
+         }
++        Command::AddDoor { surface, width, height, sill, offset } => {
++            if *surface == 0 { return Err(refuse(Refusal::NoWall)); }
++            let wall = *walls(before, *surface, &[]).first().ok_or_else(|| refuse(Refusal::NoWall))?;
++            doors::door_at(before, wall, *width, *height, *sill, *offset, locale).map_err(refuse)?
++        }
+         Command::SetWindowRatio { surface, ratio, sill } => plan::window_ratio(before, &walls(before, *surface, selection), *ratio, *sill, locale).map_err(refuse)?,
+         Command::MoveSelection { element, dx, dy, dz } => {
+-            let targets = if *element == 0 { Targets::of(before, selection.iter().copied()) } else { Targets::of(before, [*element]) };
++            let targets = if *element == 0 { Targets::of(before, selection.iter().copied()) } else { Targets::of(before, [SelectionKey::Entity(*element)]) };
+             plan::move_by(before, &targets, [*dx, *dy, *dz]).map_err(refuse)?
+         }
+         Command::MoveCorner { element, corner, dx, dy, dz } => {
+-            let element = if *element != 0 { *element } else { selection.iter().copied().find(|id| before.face(*id).is_some() || before.aperture(*id).is_some()).ok_or_else(|| refuse(Refusal::NothingSelected))? };
++            let element = if *element != 0 { SelectionKey::Entity(*element) } else { selection.iter().copied().find(|id| match id { SelectionKey::Entity(id) => before.face(*id).is_some(), SelectionKey::Opening(key) => before.aperture_key(*key).is_some() }).ok_or_else(|| refuse(Refusal::NothingSelected))? };
+             plan::move_corner(before, element, *corner as usize, [*dx, *dy, *dz]).map_err(refuse)?
+         }
+         Command::MatchZones => {
+             let matched = plan::match_zones(before);
+@@ -303,15 +291,15 @@
+     view: Option<&semio_plugin::ViewModel>,
+     transient: &State,
+ ) -> Result<(Output, Option<State>), Fault> {
+     use EnergyModelEditorCommand as Command;
+-    let selection: Vec<u32> = selection.iter().filter_map(|id| id.parse().ok()).collect();
++    let selection: Vec<SelectionKey> = selection.iter().filter_map(|id| SelectionKey::parse(id)).collect();
+     let latch = ProjectionFault::default();
+     let model = doc.snapshot.model.read();
+     let rows = model.rows(&latch);
+-    let selection = if matches!(command, Command::WorldPointerDown { .. } | Command::WorldPointerMove { .. } | Command::WorldPointerUp { .. }) { model_window::visibility::Visible::new(&model, hidden).selection(&selection) } else { selection };
+     let mut before = building(&model, &rows);
+     before.concealed = hidden.to_vec();
++    let selection = if matches!(command, Command::WorldPointerDown { .. } | Command::WorldPointerMove { .. } | Command::WorldPointerUp { .. }) { session::visible_selection(&before, &selection) } else { selection };
+     let locale = view.map_or(Locale::En, |view| view.locale);
+     let tool = Tool::of(view.and_then(|view| view.active_utility_id.as_deref()));
+     let step = match command {
+         Command::WorldPointerDown { x, y, z, units_per_pixel, free } => Some(session::advance(transient, &before, tool, &selection, Phase::Down, Pointer { at: [*x, *y, *z], units_per_pixel: *units_per_pixel, free: *free }, locale)),
+@@ -335,9 +323,9 @@
+             let (after, message) = typed(command, &before, &selection, view)?;
+             (Some(after), None, message)
+         }
+     };
+-    let artifact_mutations = after.map_or_else(Vec::new, |after| mutations(&before, &after, &model, &rows, locale));
++    let artifact_mutations = match after { Some(after) => mutations(&before, &after, &model, &rows, locale)?, None => Vec::new() };
+     latch.finish().map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("energy.model.projection"), error.to_string()))?;
+     let mut emit = Output { artifact_mutations, ..Default::default() };
+     if emit.artifact_mutations.is_empty() && state.is_some() { emit.ui_scope = quiet(!matches!(command, Command::WorldPointerMove { .. })); }
+     emit.effects.extend(message.map(|message| semio_plugin::kernel::Effect::Notify { message }));
+@@ -347,9 +335,9 @@
+ #[cfg(test)]
+ mod compound_tests {
+     use super::*;
+ 
+-    fn aperture(id: u32, authored: bool) -> Aperture { Aperture { id, surface: 1, name: String::new(), ring: vec![[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 1.0]], area: 1.0, height: 1.0, sill: 0.0, authored } }
++    fn aperture(id: u32, authored: bool) -> Aperture { Aperture { kind: doors::ApertureKind::Window, id, surface: 1, name: String::new(), ring: vec![[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 1.0, 1.0]], area: 1.0, height: 1.0, sill: 0.0, authored } }
+ 
+     #[test]
+     fn compound_host_includes_only_changed_authored_rings_still_on_that_host() {
+         let before = Building { apertures: vec![aperture(2, true), aperture(3, false), aperture(4, true), aperture(5, true)], ..Default::default() };
+@@ -357,13 +345,15 @@
+         after.apertures[0].ring[0][0] = 1.0;
+         after.apertures[1].ring[0][0] = 1.0;
+         after.apertures[2].surface = 2;
+         after.apertures[3].area = 2.0;
+-        let selected = compound_apertures(&before, &after, 1);
+-        assert_eq!(selected.len(), 1);
++        let selected = bridge::compound(&before, &after, 1).unwrap();
++        assert_eq!(selected.len(), 2);
+         assert_eq!(selected[0].id.0, 2);
+         assert_eq!(selected[0].new_vertices_m, after.apertures[0].ring);
+-        assert!(compound_apertures(&before, &after, 2).is_empty());
++        assert_eq!(selected[1].id.0, 5);
++        assert_eq!(selected[1].new_area_m2, Some(2.0));
++        assert!(bridge::compound(&before, &after, 2).unwrap().is_empty());
+     }
+ 
+     #[test]
+     fn split_rehost_is_once_between_child_creation_and_host_reduction() {
+@@ -375,19 +365,19 @@
+         after.faces[0].ring = vec![[0.0, 0.0, 0.0], [0.0, 4.0, 0.0], [0.0, 4.0, 3.0], [0.0, 0.0, 3.0]];
+         let child = Face { id: NEW_ID, ring: vec![[0.0, 4.0, 0.0], [0.0, 8.0, 0.0], [0.0, 8.0, 3.0], [0.0, 4.0, 3.0]], like: Some(1), ..host };
+         after.faces.push(child);
+         after.apertures[0].surface = NEW_ID;
+-        let edits = ordered_edits(&before, &after);
++        let edits = ordered_edits(&before, &after).unwrap();
+         let created = edits.iter().position(|edit| matches!(edit, Edit::CreateFace(face) if face.id == NEW_ID)).unwrap();
+-        let rehost = edits.iter().position(|edit| matches!(edit, Edit::Rehost { window: 2, surface } if *surface == NEW_ID)).unwrap();
++        let rehost = edits.iter().position(|edit| matches!(edit, Edit::Rehost { window: OpeningKey::Window(2), surface } if *surface == NEW_ID)).unwrap();
+         let reduced = edits.iter().position(|edit| matches!(edit, Edit::Vertices { face: 1, .. })).unwrap();
+         assert!(created < rehost && rehost < reduced);
+-        assert_eq!(edits.iter().filter(|edit| matches!(edit, Edit::Rehost { window: 2, .. })).count(), 1);
++        assert_eq!(edits.iter().filter(|edit| matches!(edit, Edit::Rehost { window: OpeningKey::Window(2), .. })).count(), 1);
+         assert!(edits.len() - 1 - reduced < edits.len() - 1 - rehost);
+         assert!(edits.len() - 1 - rehost < edits.len() - 1 - created);
+         for point in &mut after.faces[1].ring { point[0] = 1.0; }
+-        let off_plane = ordered_edits(&before, &after);
+-        let rehost = off_plane.iter().position(|edit| matches!(edit, Edit::Rehost { window: 2, .. })).unwrap();
++        let off_plane = ordered_edits(&before, &after).unwrap();
++        let rehost = off_plane.iter().position(|edit| matches!(edit, Edit::Rehost { window: OpeningKey::Window(2), .. })).unwrap();
+         let reduced = off_plane.iter().position(|edit| matches!(edit, Edit::Vertices { face: 1, .. })).unwrap();
+         assert!(reduced < rehost);
+     }
+ 
+@@ -399,14 +389,14 @@
+         window.ring = vec![[0.0, 6.0, 0.5], [0.0, 7.0, 0.5], [0.0, 7.0, 2.0], [0.0, 6.0, 2.0]];
+         let before = Building { faces: vec![host, mate], apertures: vec![window], ..Default::default() };
+         let matched = plan::match_zones(&before);
+         assert_eq!(matched.paired, 1);
+-        let child = matched.building.aperture(2).unwrap().surface;
++        let child = matched.building.aperture_key(OpeningKey::Window(2)).unwrap().surface;
+         assert!(child >= NEW_ID);
+-        let edits = ordered_edits(&before, &matched.building);
++        let edits = ordered_edits(&before, &matched.building).unwrap();
+         let created = edits.iter().position(|edit| matches!(edit, Edit::CreateFace(face) if face.id == child)).unwrap();
+-        let rehost = edits.iter().position(|edit| matches!(edit, Edit::Rehost { window: 2, surface } if *surface == child)).unwrap();
++        let rehost = edits.iter().position(|edit| matches!(edit, Edit::Rehost { window: OpeningKey::Window(2), surface } if *surface == child)).unwrap();
+         let reduced = edits.iter().position(|edit| matches!(edit, Edit::Vertices { face: 1, .. })).unwrap();
+         assert!(created < rehost && rehost < reduced);
+-        assert_eq!(edits.iter().filter(|edit| matches!(edit, Edit::Rehost { window: 2, .. })).count(), 1);
++        assert_eq!(edits.iter().filter(|edit| matches!(edit, Edit::Rehost { window: OpeningKey::Window(2), .. })).count(), 1);
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧮️reduce-and-helpers/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧮️reduce-and-helpers/🦀️.rs	
+@@ -359,9 +359,9 @@
+             });
+         }
+         EnergyModelEditorCommand::ApplyLibraryBundle { .. } => return Ok(Emit::default()),
+         arranging @ (EnergyModelEditorCommand::CopyZones { .. } | EnergyModelEditorCommand::ArrayZones { .. } | EnergyModelEditorCommand::MirrorZones { .. } | EnergyModelEditorCommand::RotateZones { .. } | EnergyModelEditorCommand::StackStoreys { .. }) => return arrange_reduce::arrange_emit(arranging, doc, &[], view_state),
+-        direct @ (EnergyModelEditorCommand::WorldPointerDown { .. } | EnergyModelEditorCommand::WorldPointerMove { .. } | EnergyModelEditorCommand::WorldPointerUp { .. } | EnergyModelEditorCommand::GesturePoint { .. } | EnergyModelEditorCommand::GestureCommit | EnergyModelEditorCommand::GestureCancel | EnergyModelEditorCommand::SetDrawHeight { .. } | EnergyModelEditorCommand::SetResultPeriod { .. } | EnergyModelEditorCommand::DrawZone { .. } | EnergyModelEditorCommand::AddWindow { .. } | EnergyModelEditorCommand::SetWindowRatio { .. } | EnergyModelEditorCommand::MoveSelection { .. } | EnergyModelEditorCommand::MoveCorner { .. } | EnergyModelEditorCommand::MatchZones) => return gesture_reduce::gesture_emit(direct, doc, &[], &[], view_state, &Default::default()).map(|(emit, _)| emit),
++        direct @ (EnergyModelEditorCommand::WorldPointerDown { .. } | EnergyModelEditorCommand::WorldPointerMove { .. } | EnergyModelEditorCommand::WorldPointerUp { .. } | EnergyModelEditorCommand::GesturePoint { .. } | EnergyModelEditorCommand::GestureCommit | EnergyModelEditorCommand::GestureCancel | EnergyModelEditorCommand::SetDrawHeight { .. } | EnergyModelEditorCommand::SetResultPeriod { .. } | EnergyModelEditorCommand::DrawZone { .. } | EnergyModelEditorCommand::AddWindow { .. } | EnergyModelEditorCommand::AddDoor { .. } | EnergyModelEditorCommand::SetWindowRatio { .. } | EnergyModelEditorCommand::MoveSelection { .. } | EnergyModelEditorCommand::MoveCorner { .. } | EnergyModelEditorCommand::MatchZones) => return gesture_reduce::gesture_emit(direct, doc, &[], &[], view_state, &Default::default()).map(|(emit, _)| emit),
+         EnergyModelEditorCommand::SetResultsView { .. } | EnergyModelEditorCommand::KeepResultsRun | EnergyModelEditorCommand::DiscardResultsRuns | EnergyModelEditorCommand::ExportResults { .. } => {
+             return Err(refusal("energy.results.window-required", "this action requires a results window", "diese Aktion braucht ein Ergebnisfenster"));
+         }
+         EnergyModelEditorCommand::SetCamera { .. } | EnergyModelEditorCommand::HideZones | EnergyModelEditorCommand::IsolateZones | EnergyModelEditorCommand::ShowAllZones | EnergyModelEditorCommand::ViewPlan | EnergyModelEditorCommand::View3d => {
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🚪️doors/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🚪️doors/🦀️.rs	
+@@ -15,8 +15,35 @@
+ pub const DEFAULT_HEIGHT_M: f64 = 2.1;
+ /// 🧲️ A drawn door whose lower edge is this close to the floor stands on it.
+ pub const THRESHOLD_SNAP_M: f64 = 0.25;
+ 
++/// 🪪️ A document opening identity is its family and entity ID.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
++pub enum OpeningKey { Window(u32), Door(u32) }
++impl OpeningKey {
++    pub fn of(opening: &Aperture) -> Self {
++        match opening.kind { ApertureKind::Window => Self::Window(opening.id), ApertureKind::Door => Self::Door(opening.id) }
++    }
++    pub fn id(self) -> u32 { match self { Self::Window(id) | Self::Door(id) => id } }
++    pub fn compound_kind(self) -> CompoundOpeningKind { match self { Self::Window(_) => CompoundOpeningKind::Window, Self::Door(_) => CompoundOpeningKind::Door } }
++    pub fn parse(text: &str) -> Option<Self> {
++        let (family, id) = text.split_once(':')?;
++        let id = id.parse::<u32>().ok()?;
++        if id >= super::building::NEW_ID { return None; }
++        match family { "window" => Some(Self::Window(id)), "door" => Some(Self::Door(id)), _ => None }
++    }
++}
++
++/// 🎯️ One selected geometric entity; openings carry their family.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub enum SelectionKey { Entity(u32), Opening(OpeningKey) }
++impl SelectionKey {
++    /// 🔎️ Parses the shared scene and tree identity.
++    pub fn parse(text: &str) -> Option<Self> {
++        if text.contains(':') { OpeningKey::parse(text).map(Self::Opening) } else { text.parse().ok().map(Self::Entity) }
++    }
++}
++
+ /// 🕳️ What an opening is; it decides which family of the document it is written to.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub enum ApertureKind {
+     #[default]
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🏗️building/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🏗️building/🦀️.rs	
+@@ -1,8 +1,9 @@
+ //! 🏗️ The part of the energy model the direct-editing gestures read and change, its refusals, its validity rules and the
+ //! difference of two states spelled as edits. Every planner answers a whole new [`Building`]; [`Building::edits`] is the
+ //! one place that turns it into changes, and [`Building::refusal`] the one place that accepts or rejects it.
+ 
++use super::doors::{ApertureKind, OpeningKey};
+ use super::geometry::{self, Frame, P2, P3, COINCIDENCE_M, PLANARITY_M};
+ use crate::model::SurfaceClass;
+ use crate::scene::EnergySceneModel;
+ use semio_ui_locale::Locale;
+@@ -44,8 +45,9 @@
+ 
+ /// 🪟️ One window; `authored` says whether the document stores its polygon or derives it from area, height and sill.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Aperture {
++    pub kind: ApertureKind,
+     pub id: u32,
+     pub surface: u32,
+     pub name: String,
+     pub ring: Vec<P3>,
+@@ -70,11 +72,11 @@
+ pub enum Edit {
+     CreateZone(Zone),
+     CreateFace(Face),
+     Vertices { face: u32, ring: Vec<P3> },
+-    RemoveWindow(u32),
+-    Rehost { window: u32, surface: u32 },
+-    Window { id: u32, ring: Vec<P3>, area: f64, height: f64, sill: f64 },
++    RemoveWindow(OpeningKey),
++    Rehost { window: OpeningKey, surface: u32 },
++    Window { id: OpeningKey, ring: Vec<P3>, area: f64, height: f64, sill: f64 },
+     CreateWindow(Aperture),
+     Disconnect(u32, u32),
+     Boundary { face: u32, boundary: Boundary },
+     Class { face: u32, class: SurfaceClass },
+@@ -179,26 +181,29 @@
+     /// 👁️ Reads the geometry of a model; boundaries and adjacency stay at their defaults until the caller adds them.
+     pub fn of(model: &impl EnergySceneModel) -> Self {
+         let zones = model.zones().map(|zone| Zone { id: zone.id.0, name: zone.name.to_string(), volume: 0.0 }).collect();
+         let faces: Vec<Face> = model.surfaces().map(|surface| Face { id: surface.id.0, zone: surface.zone_id.0, name: surface.name.to_string(), class: surface.class, boundary: Boundary::Outdoor, sun: true, wind: true, ring: surface.vertices_m.to_vec(), like: None }).collect();
+-        let apertures = model
++        let mut apertures: Vec<Aperture> = model
+             .fenestrations()
+             .filter_map(|window| {
+                 let host = faces.iter().find(|face| face.id == window.surface_id.0)?;
+                 let frame = Frame::of(&host.ring)?;
+                 let lifted = crate::scene::model_fenestration_polygon(model, window)?;
+                 let ring = if window.vertices_m.is_empty() { lifted.iter().map(|point| frame.lift(frame.flat(*point))).collect() } else { window.vertices_m.to_vec() };
+-                Some(Aperture { id: window.id.0, surface: host.id, name: window.name.to_string(), ring, area: window.area_m2, height: window.height_m, sill: window.sill_height_m, authored: !window.vertices_m.is_empty() })
++                Some(Aperture { kind: ApertureKind::Window, id: window.id.0, surface: host.id, name: window.name.to_string(), ring, area: window.area_m2, height: window.height_m, sill: window.sill_height_m, authored: !window.vertices_m.is_empty() })
+             })
+             .collect();
++        apertures.extend(super::doors::read(model, &faces));
+         Self { zones, faces, apertures, pairs: Vec::new(), concealed: Vec::new() }
+     }
+     /// 🧲️ The faces a point or a move may snap to: none of a hidden zone.
+     pub fn snappable(&self) -> impl Iterator<Item = &Face> + Clone { self.faces.iter().filter(|face| !self.concealed.contains(&face.zone)) }
+     /// 🔎️ One face by id.
+     pub fn face(&self, id: u32) -> Option<&Face> { self.faces.iter().find(|face| face.id == id) }
+     /// 🔎️ One window by id.
+     pub fn aperture(&self, id: u32) -> Option<&Aperture> { self.apertures.iter().find(|window| window.id == id) }
++    /// 🔎️ An opening by family and identity.
++    pub fn aperture_key(&self, key: OpeningKey) -> Option<&Aperture> { self.apertures.iter().find(|row| OpeningKey::of(row) == key) }
+     /// 🪟️ The windows of one face.
+     pub fn apertures_of(&self, face: u32) -> impl Iterator<Item = &Aperture> { self.apertures.iter().filter(move |window| window.surface == face) }
+     /// 🧊️ The volume a zone's faces enclose.
+     pub fn enclosed(&self, zone: u32) -> f64 { geometry::enclosed_volume(self.faces.iter().filter(|face| face.zone == zone).map(|face| face.ring.as_slice())) }
+@@ -219,9 +224,9 @@
+             let turned = before.face(face.id).and_then(|old| geometry::normal(&old.ring)).is_some_and(|was| geometry::dot(was, frame.n) < 0.0);
+             if turned || !geometry::simple(&flat) { return Some(Refusal::SelfIntersecting); }
+         }
+         for window in &self.apertures {
+-            let moved = before.aperture(window.id).is_none_or(|old| old.ring != window.ring || old.surface != window.surface);
++            let moved = before.aperture_key(OpeningKey::of(window)).is_none_or(|old| old.ring != window.ring || old.surface != window.surface);
+             if !moved && !changed.iter().any(|face| face.id == window.surface) { continue; }
+             if !geometry::finite(&window.ring) { return Some(Refusal::NotFinite); }
+             let Some(host) = self.face(window.surface) else { continue };
+             let Some(frame) = Frame::of(&host.ring) else { continue };
+@@ -233,9 +238,9 @@
+             }
+             let inner = frame.flatten(&window.ring);
+             if geometry::area(&window.ring) < geometry::MINIMUM_AREA_M2 { return Some(Refusal::WindowTooSmall); }
+             if window.ring.iter().any(|point| frame.height(*point).abs() > PLANARITY_M) || !geometry::contains(&outer, &inner) { return Some(Refusal::WindowOutside); }
+-            if self.apertures_of(host.id).any(|other| other.id != window.id && other.authored && geometry::overlaps(&inner, &frame.flatten(&other.ring))) { return Some(Refusal::WindowOverlaps); }
++            if self.apertures_of(host.id).any(|other| OpeningKey::of(other) != OpeningKey::of(window) && other.authored && geometry::overlaps(&inner, &frame.flatten(&other.ring))) { return Some(Refusal::WindowOverlaps); }
+         }
+         let touched: std::collections::BTreeSet<u32> = changed.iter().map(|face| face.zone).collect();
+         let overlapping: Vec<u32> = touched.iter().flat_map(|zone| self.zones.iter().filter(move |other| other.id != *zone && zones_overlap(self, *zone, other.id) && !zones_overlap(before, *zone, other.id)).map(|other| other.id)).collect();
+         (!overlapping.is_empty()).then(|| if overlapping.iter().all(|id| before.concealed.contains(id)) { Refusal::HiddenZoneOverlaps } else { Refusal::ZoneOverlaps })
+@@ -256,16 +261,16 @@
+             }
+             let was = old.map_or(if matches!(face.boundary, Boundary::Interzone(_)) { Boundary::Outdoor } else { face.boundary }, |old| old.boundary);
+             if was != face.boundary { boundaries.push(Edit::Boundary { face: face.id, boundary: face.boundary }); }
+         }
+-        edits.extend(before.apertures.iter().filter(|window| self.aperture(window.id).is_none()).map(|window| Edit::RemoveWindow(window.id)));
++        edits.extend(before.apertures.iter().filter(|window| self.aperture_key(OpeningKey::of(window)).is_none()).map(|window| Edit::RemoveWindow(OpeningKey::of(window))));
+         for window in &self.apertures {
+-            match before.aperture(window.id) {
++            match before.aperture_key(OpeningKey::of(window)) {
+                 None => edits.push(Edit::CreateWindow(window.clone())),
+                 Some(old) => {
+-                    if old.surface != window.surface { edits.push(Edit::Rehost { window: window.id, surface: window.surface }); }
+-                    if window.authored && (old.ring != window.ring || old.area != window.area || old.height != window.height || old.sill != window.sill) {
+-                        edits.push(Edit::Window { id: window.id, ring: window.ring.clone(), area: window.area, height: window.height, sill: window.sill });
++                    if old.surface != window.surface { edits.push(Edit::Rehost { window: OpeningKey::of(window), surface: window.surface }); }
++                    if (window.authored && (old.ring != window.ring || !old.authored)) || old.area != window.area || old.height != window.height || old.sill != window.sill {
++                        edits.push(Edit::Window { id: OpeningKey::of(window), ring: window.ring.clone(), area: window.area, height: window.height, sill: window.sill });
+                     }
+                 }
+             }
+         }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🛠️plan/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🛠️plan/🦀️.rs	
+@@ -1,8 +1,9 @@
+ //! 🛠️ The planners of the direct edits: draw a zone, place windows, set a window-to-wall ratio, move things and corners,
+ //! and match adjacent zones. Each is a pure function from one [`Building`] to the next, or a [`Refusal`].
+ 
+ use super::building::{upright, Aperture, Boundary, Building, Face, Refusal, Zone, NEW_ID};
++use super::doors::{OpeningKey, SelectionKey};
+ use super::geometry::{self, Frame, Rect, P2, P3, COINCIDENCE_M, PLANARITY_M};
+ use crate::model::SurfaceClass;
+ use semio_ui_locale::Locale;
+ 
+@@ -20,17 +21,22 @@
+ #[derive(Clone, Debug, Default, PartialEq)]
+ pub struct Targets {
+     pub zones: Vec<u32>,
+     pub faces: Vec<u32>,
+-    pub windows: Vec<u32>,
++    pub windows: Vec<OpeningKey>,
+ }
+ 
+ impl Targets {
+     /// 🗂️ Sorts selected ids into the families of `building`; other ids are ignored.
+-    pub fn of(building: &Building, ids: impl IntoIterator<Item = u32>) -> Self {
++    pub fn of(building: &Building, ids: impl IntoIterator<Item = SelectionKey>) -> Self {
+         let mut targets = Self::default();
+         for id in ids {
+-            if building.zones.iter().any(|zone| zone.id == id) { targets.zones.push(id); } else if building.face(id).is_some() { targets.faces.push(id); } else if building.aperture(id).is_some() { targets.windows.push(id); }
++            match id {
++                SelectionKey::Entity(id) if building.zones.iter().any(|zone| zone.id == id) => targets.zones.push(id),
++                SelectionKey::Entity(id) if building.face(id).is_some() => targets.faces.push(id),
++                SelectionKey::Opening(key) if building.aperture_key(key).is_some() => targets.windows.push(key),
++                _ => {}
++            }
+         }
+         targets
+     }
+     /// 🈳️ Whether nothing is targeted.
+@@ -94,9 +100,9 @@
+     let word = match locale { Locale::En => "Window", Locale::De => "Fenster" };
+     let name = free_name(word, |candidate| after.apertures.iter().any(|window| window.name == candidate));
+     let bounds = Rect::around(&ring);
+     let ring: Vec<P3> = ring.iter().map(|point| frame.lift(*point)).collect();
+-    after.apertures.push(Aperture { id, surface: wall, name, area: geometry::area(&ring), height: bounds.height(), sill: (bounds.min[1] - floor).max(0.0), ring, authored: true });
++    after.apertures.push(Aperture { kind: super::doors::ApertureKind::Window, id, surface: wall, name, area: geometry::area(&ring), height: bounds.height(), sill: (bounds.min[1] - floor).max(0.0), ring, authored: true });
+ }
+ 
+ /// 🪟️ A window as the rectangle between two points of the wall's plane, cut to the wall's bounding rectangle.
+ pub fn window_between(before: &Building, wall: u32, a: P3, b: P3, locale: Locale) -> Result<Building, Refusal> {
+@@ -266,17 +272,17 @@
+         }
+     }
+     follow_hosts(&mut after, before);
+     for id in &targets.windows {
+-        let Some(window) = before.aperture(*id) else { continue };
++        let Some(window) = before.aperture_key(*id) else { continue };
+         let Some(host) = before.face(window.surface) else { continue };
+         if targets.faces.contains(&host.id) || targets.zones.contains(&host.zone) { continue; }
+         let frame = Frame::of(&host.ring).ok_or(Refusal::NotAWall)?;
+         let bounds = Rect::around(&frame.flatten(&host.ring));
+         let rect = Rect::around(&frame.flatten(&window.ring));
+         let step = [geometry::dot(delta, frame.u).clamp((bounds.min[0] - rect.min[0]).min(0.0), (bounds.max[0] - rect.max[0]).max(0.0)), geometry::dot(delta, frame.v).clamp((bounds.min[1] - rect.min[1]).min(0.0), (bounds.max[1] - rect.max[1]).max(0.0))];
+         let shift = geometry::add(geometry::scale(frame.u, step[0]), geometry::scale(frame.v, step[1]));
+-        if let Some(moved) = after.apertures.iter_mut().find(|entry| entry.id == *id) {
++        if let Some(moved) = after.apertures.iter_mut().find(|entry| OpeningKey::of(entry) == *id) {
+             moved.ring = window.ring.iter().map(|point| geometry::add(*point, shift)).collect();
+             moved.sill = (window.sill + step[1]).max(0.0);
+             moved.authored = true;
+         }
+@@ -287,12 +293,13 @@
+ 
+ /// 📌️ Moves one corner of a face: sideways it takes the zone's whole vertical edge there, up or down the zone's whole
+ /// level at that height, so walls, floors and roofs stay flat. On a window the neighbouring corners follow, keeping it a
+ /// rectangle.
+-pub fn move_corner(before: &Building, element: u32, corner: usize, delta: P3) -> Result<Building, Refusal> {
++pub fn move_corner(before: &Building, element: SelectionKey, corner: usize, delta: P3) -> Result<Building, Refusal> {
+     if !geometry::finite(&[delta]) { return Err(Refusal::NotFinite); }
+     let mut after = before.clone();
+-    if let Some(window) = before.aperture(element) {
++    if let SelectionKey::Opening(key) = element {
++        let window = before.aperture_key(key).ok_or(Refusal::NothingSelected)?;
+         let host = before.face(window.surface).ok_or(Refusal::NoWall)?;
+         let frame = Frame::of(&host.ring).ok_or(Refusal::NotAWall)?;
+         let ring = frame.flatten(&window.ring);
+         let held = *ring.get(corner).ok_or(Refusal::NoSuchCorner)?;
+@@ -300,17 +307,18 @@
+         let fixed = [if (held[0] - rect.min[0]).abs() < COINCIDENCE_M { rect.max[0] } else { rect.min[0] }, if (held[1] - rect.min[1]).abs() < COINCIDENCE_M { rect.max[1] } else { rect.min[1] }];
+         let dragged = [held[0] + geometry::dot(delta, frame.u), held[1] + geometry::dot(delta, frame.v)];
+         let resized = Rect::spanning(fixed, dragged);
+         if resized.width() < MINIMUM_WINDOW_M || resized.height() < MINIMUM_WINDOW_M { return Err(Refusal::WindowTooSmall); }
+-        if let Some(entry) = after.apertures.iter_mut().find(|entry| entry.id == element) {
++        if let Some(entry) = after.apertures.iter_mut().find(|entry| OpeningKey::of(entry) == key) {
+             entry.ring = resized.ring().iter().map(|point| frame.lift(*point)).collect();
+             entry.area = resized.width() * resized.height();
+             entry.height = resized.height();
+             entry.sill = (resized.min[1] - Rect::around(&frame.flatten(&host.ring)).min[1]).max(0.0);
+             entry.authored = true;
+         }
+         return checked(after, before);
+     }
++    let SelectionKey::Entity(element) = element else { return Err(Refusal::NothingSelected) };
+     let face = before.face(element).ok_or(Refusal::NothingSelected)?;
+     let held = *face.ring.get(corner).ok_or(Refusal::NoSuchCorner)?;
+     if delta[0].abs() > PLANARITY_M || delta[1].abs() > PLANARITY_M {
+         let moved = move |point: P3| geometry::apart([point[0], point[1]], [held[0], held[1]]) < COINCIDENCE_M;
+@@ -330,16 +338,16 @@
+ }
+ 
+ /// 📏️ The corners `move_corner` can grab on the targets: distinct plan positions of a face at its lowest level, and a
+ /// window's four.
+-pub fn corners(building: &Building, targets: &Targets) -> Vec<(u32, usize, P3)> {
++pub fn corners(building: &Building, targets: &Targets) -> Vec<(SelectionKey, usize, P3)> {
+     let mut found = Vec::new();
+-    for window in targets.windows.iter().filter_map(|id| building.aperture(*id)) {
+-        found.extend(window.ring.iter().enumerate().map(|(index, point)| (window.id, index, *point)));
++    for window in targets.windows.iter().filter_map(|id| building.aperture_key(*id)) {
++        found.extend(window.ring.iter().enumerate().map(|(index, point)| (SelectionKey::Opening(OpeningKey::of(window)), index, *point)));
+     }
+     for face in targets.faces.iter().filter_map(|id| building.face(*id)) {
+         let low = face.ring.iter().fold(f64::INFINITY, |low, point| low.min(point[2]));
+-        found.extend(face.ring.iter().enumerate().filter(|(_, point)| point[2] - low < COINCIDENCE_M).map(|(index, point)| (face.id, index, *point)));
++        found.extend(face.ring.iter().enumerate().filter(|(_, point)| point[2] - low < COINCIDENCE_M).map(|(index, point)| (SelectionKey::Entity(face.id), index, *point)));
+     }
+     found
+ }
+ 
+@@ -353,9 +361,9 @@
+ 
+ struct Split {
+     face: u32,
+     parts: Vec<Vec<P3>>,
+-    windows: Vec<(u32, usize)>,
++    windows: Vec<(OpeningKey, usize)>,
+ }
+ 
+ fn split(building: &Building, face: &Face, frame: &Frame, keep: Rect) -> Option<Split> {
+     let ring = frame.flatten(&face.ring);
+@@ -370,9 +378,9 @@
+     for window in building.apertures_of(face.id) {
+         let inner = frame.flatten(&window.ring);
+         let home = pieces.iter().position(|piece| geometry::contains(&piece.ring(), &inner))?;
+         if home == 0 || !window.authored { return None; }
+-        windows.push((window.id, home));
++        windows.push((OpeningKey::of(window), home));
+     }
+     Some(Split { face: face.id, parts: pieces.into_iter().map(lift).collect(), windows })
+ }
+ 
+@@ -386,9 +394,9 @@
+         hosts.push(id);
+         building.faces.push(Face { id, name: format!("{} {}", source.name, number + 1), ring: ring.clone(), like: Some(if source.id >= NEW_ID { source.like.unwrap_or(source.id) } else { source.id }), ..source.clone() });
+     }
+     for (window, home) in split.windows {
+-        if let Some(entry) = building.apertures.iter_mut().find(|entry| entry.id == window) { entry.surface = hosts[home]; }
++        if let Some(entry) = building.apertures.iter_mut().find(|entry| OpeningKey::of(entry) == window) { entry.surface = hosts[home]; }
+     }
+ }
+ 
+ /// 🤝️ Pairs coincident faces of different zones as interzone surfaces, splitting partly covered rectangles first, then
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🛠️plan/🗺️arrange/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🛠️plan/🗺️arrange/🦀️.rs	
+@@ -65,9 +65,9 @@
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Arranged {
+     pub building: Building,
+     pub zones: Vec<(u32, u32)>,
+-    pub windows: Vec<(u32, u32)>,
++    pub openings: Vec<(super::super::doors::OpeningKey, super::super::doors::OpeningKey)>,
+     pub paired: usize,
+     pub skipped: usize,
+ }
+ 
+@@ -111,9 +111,11 @@
+             after.building.faces.push(Face { id: host, zone: id, class, boundary, sun, wind, ring, like: Some(face.id), ..face.clone() });
+             for window in before.apertures_of(face.id) {
+                 let copy = after.building.next_id();
+                 after.building.apertures.push(Aperture { id: copy, surface: host, ring: mapped(&window.ring, map, mirrored), ..window.clone() });
+-                after.windows.push((copy, window.id));
++                let key = super::super::doors::OpeningKey::of(window);
++                let copy_key = match key { super::super::doors::OpeningKey::Window(_) => super::super::doors::OpeningKey::Window(copy), super::super::doors::OpeningKey::Door(_) => super::super::doors::OpeningKey::Door(copy) };
++                after.openings.push((copy_key, key));
+             }
+         }
+     }
+ }
+@@ -145,9 +147,9 @@
+         if !(1..=MAXIMUM_COPIES).contains(&count) { return Err(ArrangeRefusal::CountOutOfRange); }
+         if count as usize * sources.len() > MAXIMUM_NEW_ZONES { return Err(ArrangeRefusal::TooManyZones); }
+         Ok(())
+     };
+-    let mut after = Arranged { building: before.clone(), zones: Vec::new(), windows: Vec::new(), paired: 0, skipped: 0 };
++    let mut after = Arranged { building: before.clone(), zones: Vec::new(), openings: Vec::new(), paired: 0, skipped: 0 };
+     let mut moved = false;
+     match *arrangement {
+         Arrangement::Copy { offset } | Arrangement::Array { offset, .. } => {
+             let count = match *arrangement { Arrangement::Array { count, .. } => count, _ => 1 };
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🫧️transient/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🫧️transient/🦀️.rs	
+@@ -13,8 +13,9 @@
+     pub cursor: Vec<f64>,
+     pub held: bool,
+     pub grab: String,
+     pub target: u32,
++    pub target_kind: String,
+     pub corner: u32,
+     pub height: f64,
+     pub base: f64,
+     pub problem: String,
+@@ -22,9 +23,9 @@
+     /// 🗓️ The month of the results the window shows, `0` the whole run.
+     pub period: u32,
+ }
+ 
+-semio_framework_value::artifact_retire_struct!(EnergyModelWindowTransient { tool, points, cursor, held, grab, target, corner, height, base, problem, stamp, period });
++semio_framework_value::artifact_retire_struct!(EnergyModelWindowTransient { tool, points, cursor, held, grab, target, target_kind, corner, height, base, problem, stamp, period });
+ 
+ semio_plugin::transient_root! {
+     state: EnergyModelWindowTransient,
+     mutation: EnergyModelWindowTransientMutation,
+@@ -34,9 +35,9 @@
+     display_name: "Set Energy Model Window Transient",
+     payload_schema: "energy.model.3d.window.transient",
+     envelope: "s.energy.model.3d.window.transient",
+     extension: "energymodel3dtransient",
+-    fields: { tool: String, points: Vec<f64>, cursor: Vec<f64>, held: bool, grab: String, target: u32, corner: u32, height: f64, base: f64, problem: String, stamp: u32, period: u32 },
++    fields: { tool: String, points: Vec<f64>, cursor: Vec<f64>, held: bool, grab: String, target: u32, target_kind: String, corner: u32, height: f64, base: f64, problem: String, stamp: u32, period: u32 },
+ }
+ 
+ semio_plugin::window_transient_owners! {
+     state: EnergyModelWindowTransient,
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gesture-reduce/🚪️bridge/🦀️.rs	
+@@ -0,0 +1,177 @@
++//! 🚪️ Typed, fallible editor spelling for window and door changes.
++use super::*;
++use super::model_window::gestures::doors::{ApertureKind, OpeningKey};
++use crate::surface_mutations::{CompoundApertureVertices, CompoundOpeningKind};
++
++/// 🔎️ Finds the unique family-specific opening and rejects duplicate rows.
++pub(crate) fn opening(building: &Building, key: OpeningKey) -> Result<Option<&Aperture>, Fault> {
++    let mut rows = building.apertures.iter().filter(|row| OpeningKey::of(row) == key);
++    let value = rows.next();
++    if rows.next().is_some() { return Err(invalid("The opening identity is not unique.", "Die Identität der Öffnung ist nicht eindeutig.")); }
++    Ok(value)
++}
++
++/// 🪟️ Collects all same-host changed rings and scalar fields for one compound event.
++pub(crate) fn compound(before: &Building, after: &Building, host: u32) -> Result<Vec<CompoundApertureVertices>, Fault> {
++    let mut changes = Vec::new();
++    for next in after.apertures.iter().filter(|row| row.surface == host) {
++        let key = OpeningKey::of(next);
++        opening(after, key)?;
++        let Some(old) = opening(before, key)? else { continue };
++        if old.surface != host { continue; }
++        let old_ring: &[[f64; 3]] = if old.authored { &old.ring } else { &[] };
++        let new_ring: &[[f64; 3]] = if next.authored { &next.ring } else { &[] };
++        let area = (old.area != next.area).then_some(next.area);
++        let height = (old.height != next.height).then_some(next.height);
++        let sill = (old.sill != next.sill).then_some(next.sill);
++        if old_ring != new_ring || area.is_some() || height.is_some() || sill.is_some() {
++            changes.push(CompoundApertureVertices { kind: key.compound_kind(), id: EntityId(key.id()), new_vertices_m: new_ring.to_vec(), new_area_m2: area, new_height_m: height, new_sill_height_m: sill });
++        }
++    }
++    Ok(changes)
++}
++
++/// 📦️ Prepares one semantic event and the exact opening keys it covers.
++pub(crate) fn host_event(before: &Building, after: &Building, host: u32) -> Result<Option<(EnergyModelMutation, HashSet<OpeningKey>)>, Fault> {
++    if host == 0 || host >= NEW_ID { return Err(invalid("The host identity is invalid.", "Die Identität der Wand ist ungültig.")); }
++    let old = before.face(host).ok_or_else(|| invalid("The original wall does not exist.", "Die ursprüngliche Wand existiert nicht."))?;
++    let next = after.face(host).ok_or_else(|| invalid("The candidate wall does not exist.", "Die neue Wand existiert nicht."))?;
++    let apertures = compound(before, after, host)?;
++    if old.ring == next.ring && apertures.is_empty() { return Ok(None); }
++    let keys = apertures.iter().map(|row| match row.kind { CompoundOpeningKind::Window => OpeningKey::Window(row.id.0), CompoundOpeningKind::Door => OpeningKey::Door(row.id.0) }).collect();
++    let mutation = crate::surface_mutations::ReplaceSurfaceWithApertures { id: EntityId(host), new_vertices_m: next.ring.clone(), apertures: apertures.into_iter().collect() };
++    Ok(Some((mutation.into(), keys)))
++}
++
++/// 🚦️ Retires removed openings before a host event and tracks every included identity.
++pub(crate) fn flush_host(before: &Building, after: &Building, host: u32, removed: &mut HashSet<OpeningKey>, included: &mut HashSet<OpeningKey>, steps: &mut Vec<EnergyModelMutation>) -> Result<(), Fault> {
++    for previous in before.apertures.iter().filter(|row| row.surface == host) {
++        let key = OpeningKey::of(previous);
++        if opening(after, key)?.is_none() && removed.insert(key) { steps.push(delete(key)?); }
++    }
++    if let Some((event, keys)) = host_event(before, after, host)? { included.extend(keys); steps.push(event); }
++    Ok(())
++}
++
++/// 🧮️ Resolves only a mapped provisional identity; a missing mapping aborts the whole batch.
++pub(crate) fn resolve(id: u32, ids: &HashMap<u32, EntityId>) -> Result<EntityId, Fault> {
++    if id < NEW_ID { Ok(EntityId(id)) } else { ids.get(&id).copied().filter(|id| id.0 < NEW_ID).ok_or_else(|| invalid("A new entity has no document identity.", "Eine neue Entität hat keine Dokumentidentität.")) }
++}
++
++/// 🧱️ A wall proved to exist already or to have a created-wall mapping in this batch.
++#[derive(Clone, Copy)]
++pub(crate) struct ResolvedHost { id: EntityId, planned: u32 }
++impl ResolvedHost { pub(crate) fn id(self) -> EntityId { self.id } }
++
++/// 🔗️ Resolves only actual candidate faces, with provisional faces mapped by their create operation.
++pub(crate) fn resolve_host(host: u32, after: &Building, created_faces: &HashMap<u32, EntityId>, rows: &crate::snapshot::state::EnergyRowsView<'_>) -> Result<ResolvedHost, Fault> {
++    let fail = || invalid("The door host has no created wall.", "Für die Wand der Tür wurde keine Wand erstellt.");
++    let mut faces = after.faces.iter().filter(|face| face.id == host);
++    faces.next().ok_or_else(&fail)?;
++    if faces.next().is_some() { return Err(fail()); }
++    let id = if host >= NEW_ID { created_faces.get(&host).copied().ok_or_else(&fail)? } else { EntityId(host) };
++    if id.0 >= NEW_ID || (host < NEW_ID && rows.surfaces.iter().filter(|row| row.id == id).count() != 1) { return Err(fail()); }
++    Ok(ResolvedHost { id, planned: host })
++}
++
++/// 🆕️ Allocates a document identity once, refusing duplicates and the provisional range.
++pub(crate) fn allocate(provisional: u32, next: &mut u32, ids: &mut HashMap<u32, EntityId>, view: &EnergyModelView<'_>, rows: &crate::snapshot::state::EnergyRowsView<'_>) -> Result<EntityId, Fault> {
++    if provisional < NEW_ID || ids.contains_key(&provisional) || *next == 0 || *next >= NEW_ID || ids.values().any(|id| id.0 == *next) || rows.doors.iter().any(|row| row.id.0 == *next) || catalogue::families().iter().filter(|family| family.id_space == "entity").any(|family| catalogue::ids(view, &family.family).any(|id| id == *next)) { return Err(invalid("No unique document identity is available.", "Keine eindeutige Dokumentidentität ist verfügbar.")); }
++    let id = EntityId(*next);
++    *next = next.checked_add(1).ok_or_else(|| invalid("No unique document identity is available.", "Keine eindeutige Dokumentidentität ist verfügbar."))?;
++    ids.insert(provisional, id);
++    Ok(id)
++}
++
++pub(crate) fn valid_assembly(id: EntityId, opaque_only: bool, rows: &crate::snapshot::state::EnergyRowsView<'_>) -> bool {
++    let mut found = rows.constructions.iter().filter(|construction| construction.id == id);
++    let Some(construction) = found.next() else { return false };
++    if found.next().is_some() || construction.layer_material_ids.is_empty() { return false; }
++    let layers = &construction.layer_material_ids;
++    let glazing = layers.iter().any(|id| rows.glazing_materials.iter().any(|row| row.id == *id) || rows.gas_materials.iter().any(|row| row.id == *id));
++    if glazing {
++        !opaque_only && layers.len() % 2 == 1 && layers.len() < 2 * crate::model::MAX_PANES && layers.iter().enumerate().all(|(index, id)| {
++            if index % 2 == 0 { rows.glazing_materials.iter().filter(|row| row.id == *id).count() == 1 }
++            else { rows.gas_materials.iter().filter(|row| row.id == *id).count() == 1 }
++        })
++    } else { layers.iter().all(|id| rows.materials.iter().filter(|row| row.id == *id).count() == 1) }
++}
++
++/// 🧱️ Uses exactly the existing host's opaque, nonempty material assembly.
++pub(crate) fn opaque_host_assembly(host: EntityId, rows: &crate::snapshot::state::EnergyRowsView<'_>) -> Result<EntityId, Fault> {
++    let fail = || invalid("The wall needs an existing opaque construction for this door.", "Die Wand benötigt eine vorhandene opake Konstruktion für diese Tür.");
++    let mut surfaces = rows.surfaces.iter().filter(|surface| surface.id == host);
++    let surface = surfaces.next().ok_or_else(&fail)?;
++    if surfaces.next().is_some() || !valid_assembly(surface.construction_id, true, rows) { return Err(fail()); }
++    Ok(surface.construction_id)
++}
++
++/// 🚪️ Adds a door using the original host assembly; it never creates materials or constructions.
++pub(crate) fn create_door(opening: &Aperture, host: ResolvedHost, provisional: u32, next: &mut u32, ids: &mut HashMap<u32, EntityId>, view: &EnergyModelView<'_>, rows: &crate::snapshot::state::EnergyRowsView<'_>) -> Result<EnergyModelMutation, Fault> {
++    if opening.kind != ApertureKind::Door || opening.surface != host.planned || opening.id != provisional { return Err(invalid("The door host is invalid.", "Die Wand der Tür ist ungültig.")); }
++    let assembly = opaque_host_assembly(host.id, rows)?;
++    let id = allocate(provisional, next, ids, view, rows)?;
++    let ring = if opening.authored { opening.ring.clone() } else { Vec::new() };
++    Ok(crate::door_mutations::create_door(id, opening.name.clone(), host.id, assembly, opening.area, opening.height, opening.sill, ring, None))
++}
++
++/// 🧬️ Copies a door with its original assembly and a separately resolved new host.
++pub(crate) fn copy_door(opening: &Aperture, source: EntityId, host: ResolvedHost, next: &mut u32, ids: &mut HashMap<u32, EntityId>, view: &EnergyModelView<'_>, rows: &crate::snapshot::state::EnergyRowsView<'_>) -> Result<EnergyModelMutation, Fault> {
++    if opening.kind != ApertureKind::Door || opening.surface != host.planned || source.0 >= NEW_ID { return Err(invalid("The copied door or host is invalid.", "Die kopierte Tür oder ihre Wand ist ungültig.")); }
++    let mut originals = rows.doors.iter().filter(|door| door.id == source);
++    let original = originals.next().ok_or_else(|| invalid("The copied door does not exist.", "Die kopierte Tür existiert nicht."))?;
++    if originals.next().is_some() || !valid_assembly(original.construction_id, false, rows) { return Err(invalid("The copied door has no unique construction.", "Die kopierte Tür hat keine eindeutige Konstruktion.")); }
++    let id = allocate(opening.id, next, ids, view, rows)?;
++    let ring = if opening.authored { opening.ring.clone() } else { Vec::new() };
++    Ok(crate::door_mutations::create_door(id, opening.name.clone(), host.id, original.construction_id, opening.area, opening.height, opening.sill, ring, None))
++}
++
++/// 🗑️ Removes exactly the selected opening family.
++pub(crate) fn delete(key: OpeningKey) -> Result<EnergyModelMutation, Fault> {
++    if key.id() >= NEW_ID { return Err(invalid("The opening identity is invalid.", "Die Identität der Öffnung ist ungültig.")); }
++    Ok(match key { OpeningKey::Window(id) => crate::fenestration_mutations::delete_fenestration(EntityId(id)), OpeningKey::Door(id) => crate::door_mutations::delete_door(EntityId(id)) })
++}
++
++/// 🧲️ Rehosts exactly the selected opening family.
++pub(crate) fn rehost(key: OpeningKey, host: ResolvedHost) -> Result<EnergyModelMutation, Fault> {
++    if key.id() >= NEW_ID { return Err(invalid("The opening host is invalid.", "Die Wand der Öffnung ist ungültig.")); }
++    Ok(match key { OpeningKey::Window(id) => crate::fenestration_mutations::change_fenestration_surface(EntityId(id), host.id), OpeningKey::Door(id) => crate::door_mutations::change_door_surface(EntityId(id), host.id) })
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn row(kind: ApertureKind, authored: bool) -> Aperture {
++        Aperture { kind, id: 7, surface: 10, name: String::new(), ring: vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 2.0], [0.0, 0.0, 2.0]], area: 2.0, height: 2.0, sill: 0.0, authored }
++    }
++
++    #[test]
++    fn same_id_in_two_families_stays_distinct_and_scalar_only_change_is_compound() {
++        let before = Building { apertures: vec![row(ApertureKind::Window, true), row(ApertureKind::Door, false)], ..Default::default() };
++        let mut after = before.clone();
++        after.apertures[1].area = 2.4;
++        let changes = compound(&before, &after, 10).unwrap();
++        assert_eq!(changes.len(), 1);
++        assert_eq!(changes[0].kind, CompoundOpeningKind::Door);
++        assert_eq!(changes[0].id, EntityId(7));
++        assert!(changes[0].new_vertices_m.is_empty());
++        assert_eq!(changes[0].new_area_m2, Some(2.4));
++        assert_eq!(changes[0].new_height_m, None);
++        assert_eq!(opening(&before, OpeningKey::Window(7)).unwrap().unwrap().kind, ApertureKind::Window);
++        assert_eq!(opening(&before, OpeningKey::Door(7)).unwrap().unwrap().kind, ApertureKind::Door);
++        after.apertures.push(after.apertures[1].clone());
++        assert!(compound(&before, &after, 10).is_err());
++    }
++
++    #[test]
++    fn unresolved_and_provisional_identifiers_never_escape() {
++        let mut ids = HashMap::new();
++        assert!(resolve(NEW_ID, &ids).is_err());
++        ids.insert(NEW_ID, EntityId(42));
++        assert_eq!(resolve(NEW_ID, &ids).unwrap(), EntityId(42));
++        assert_eq!(OpeningKey::parse("window:7"), Some(OpeningKey::Window(7)));
++        assert_eq!(OpeningKey::parse("door:7"), Some(OpeningKey::Door(7)));
++        assert!(OpeningKey::parse("7").is_none());
++    }
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️arrange-reduce/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️arrange-reduce/🦀️.rs	
+@@ -3,9 +3,11 @@
+ 
+ use super::*;
+ use crate::editor_interaction::catalogue::{self, Draft};
+ use crate::snapshot::state::{EnergyModelView, ProjectionFault};
+-use super::gesture_reduce::building;
++use super::gesture_reduce::{building, bridge};
++use super::model_window::gestures::doors::{ApertureKind, OpeningKey, SelectionKey};
++use super::model_window::gestures::building::NEW_ID;
+ use super::model_window::gestures::building::{Boundary, Building, Edit};
+ use super::model_window::gestures::plan::arrange::{arrange, ArrangeRefusal, Arranged, Arrangement};
+ use super::model_window::gestures::plan::Targets;
+ use semio_framework_value::{DslValue, ToValue};
+@@ -40,13 +42,13 @@
+ fn invalid(reason: catalogue::Refusal) -> Fault {
+     refusal("app.command.invalid-payload", reason.en, reason.de)
+ }
+ 
+-fn sources(before: &Building, zone: u32, selection: &[u32]) -> Vec<u32> {
++fn sources(before: &Building, zone: u32, selection: &[SelectionKey]) -> Vec<u32> {
+     if zone != 0 { return vec![zone]; }
+     let targets = Targets::of(before, selection.iter().copied());
+     let host = |face: u32| before.face(face).map(|face| face.zone);
+-    let windows = targets.windows.iter().filter_map(|id| before.aperture(*id).and_then(|window| host(window.surface)));
++    let windows = targets.windows.iter().filter_map(|id| before.aperture_key(*id).and_then(|window| host(window.surface)));
+     targets.zones.iter().copied().chain(targets.faces.iter().filter_map(|face| host(*face))).chain(windows).collect()
+ }
+ 
+ struct Stored {
+@@ -83,72 +85,104 @@
+ fn ring_value(ring: &[[f64; 3]]) -> DslValue {
+     DslValue::Array(ring.iter().map(|point| DslValue::Array(point.iter().map(|value| DslValue::float(*value)).collect())).collect())
+ }
+ 
+-fn outside(boundary: Boundary, known: impl Fn(u32) -> EntityId) -> (OutsideBoundary, Option<EntityId>) {
+-    match boundary {
++fn outside(boundary: Boundary, known: impl Fn(u32) -> Result<EntityId, Fault>) -> Result<(OutsideBoundary, Option<EntityId>), Fault> {
++    Ok(match boundary {
+         Boundary::Outdoor => (OutsideBoundary::OutdoorAir, None),
+         Boundary::Ground => (OutsideBoundary::Ground, None),
+         Boundary::OtherSide => (OutsideBoundary::OtherSideTemperature, None),
+         Boundary::Adiabatic => (OutsideBoundary::Adiabatic, None),
+-        Boundary::Interzone(other) => (OutsideBoundary::Interzone(known(other)), Some(known(other))),
+-    }
++        Boundary::Interzone(other) => (OutsideBoundary::Interzone(known(other)?), Some(known(other)?)),
++    })
+ }
+ 
++fn check_allocated(id: u32, allocated: &mut HashSet<u32>, view: &EnergyModelView<'_>, rows: &crate::snapshot::state::EnergyRowsView<'_>) -> Result<EntityId, Fault> {
++    let used = id == 0 || id >= NEW_ID || allocated.contains(&id) || rows.doors.iter().any(|row| row.id.0 == id) || catalogue::families().iter().filter(|family| family.id_space == "entity").any(|family| catalogue::ids(view, &family.family).any(|old| old == id));
++    if used { return Err(refusal("app.command.invalid-payload", "No unique document identity is available.", "Keine eindeutige Dokumentidentität ist verfügbar.")); }
++    allocated.insert(id);
++    Ok(EntityId(id))
++}
++
++fn remember(id: u32, provisional: u32, ids: &mut HashMap<u32, EntityId>, allocated: &mut HashSet<u32>, view: &EnergyModelView<'_>, rows: &crate::snapshot::state::EnergyRowsView<'_>) -> Result<EntityId, Fault> {
++    if provisional < NEW_ID || ids.contains_key(&provisional) { return Err(refusal("app.command.invalid-payload", "The planned identity is invalid.", "Die geplante Identität ist ungültig.")); }
++    let id = check_allocated(id, allocated, view, rows)?;
++    ids.insert(provisional, id);
++    Ok(id)
++}
++
+ /// 🧾️ The mutations of one arrangement against the unchanged document.
+-fn spell(view: &EnergyModelView<'_>, before: &Building, arranged: &Arranged) -> Result<Vec<EnergyModelMutation>, Fault> {
++fn spell(view: &EnergyModelView<'_>, rows: &crate::snapshot::state::EnergyRowsView<'_>, before: &Building, arranged: &Arranged) -> Result<Vec<EnergyModelMutation>, Fault> {
+     let after = &arranged.building;
+     let mut draft = Draft::new(view);
+-    let mut ids: HashMap<u32, u32> = HashMap::new();
++    let mut ids: HashMap<u32, EntityId> = HashMap::new();
++    let mut created_faces = HashMap::new();
++    let mut allocated = HashSet::new();
++    let mut emitted_hosts = HashSet::new();
+     let mut compound_windows = HashSet::new();
+     let mut early_removed = HashSet::new();
+-    let known = |id: u32, ids: &HashMap<u32, u32>| EntityId(ids.get(&id).copied().unwrap_or(id));
++    let known = |id: u32, ids: &HashMap<u32, EntityId>| bridge::resolve(id, ids);
+     let origin = |pairs: &[(u32, u32)], id: u32| pairs.iter().find(|(new, _)| *new == id).map_or(id, |(_, source)| *source);
+-    for edit in super::gesture_reduce::ordered_edits(before, after) {
++    for edit in super::gesture_reduce::ordered_edits(before, after)? {
+         match edit {
+             Edit::CreateZone(zone) => {
+                 let source = stored_by_id(view, "zones", origin(&arranged.zones, zone.id))?;
+                 let id = draft.add("zones", &source.name, "", &source.values).map_err(invalid)?;
+-                ids.insert(zone.id, id);
++                remember(id, zone.id, &mut ids, &mut allocated, view, rows)?;
+             }
+             Edit::CreateFace(face) => {
+                 let mut source = stored_by_id(view, "surfaces", face.like.unwrap_or(face.id))?;
+-                put(&mut source.values, "zoneId", uint(known(face.zone, &ids).0));
++                put(&mut source.values, "zoneId", uint(known(face.zone, &ids)?.0));
+                 put(&mut source.values, "class", face.class.to_value());
+                 put(&mut source.values, "verticesM", ring_value(&face.ring));
+-                put(&mut source.values, "boundary", outside(face.boundary, |id| known(id, &ids)).0.kind().to_value());
++                put(&mut source.values, "boundary", outside(face.boundary, |id| known(id, &ids))?.0.kind().to_value());
+                 put(&mut source.values, "interzoneSurfaceId", DslValue::Null);
+                 put(&mut source.values, "sunExposed", DslValue::Bool(face.sun));
+                 put(&mut source.values, "windExposed", DslValue::Bool(face.wind));
+                 let id = draft.add("surfaces", &source.name, "", &source.values).map_err(invalid)?;
+-                ids.insert(face.id, id);
++                let id = remember(id, face.id, &mut ids, &mut allocated, view, rows)?;
++                created_faces.insert(face.id, id);
+             }
+-            Edit::CreateWindow(window) => {
+-                let mut source = stored_by_id(view, "fenestrations", origin(&arranged.windows, window.id))?;
+-                put(&mut source.values, "surfaceId", uint(known(window.surface, &ids).0));
+-                let id = draft.add("fenestrations", &source.name, "", &source.values).map_err(invalid)?;
+-                if window.authored { draft.steps.push(crate::fenestration_geometry_mutations::replace_fenestration_vertices(EntityId(id), window.ring)); }
++            Edit::CreateWindow(opening) => {
++                let key = OpeningKey::of(&opening);
++                let source_key = arranged.openings.iter().find(|(copy, _)| *copy == key).map(|(_, source)| *source).ok_or_else(|| refusal("app.command.invalid-payload", "The copied opening has no source.", "Die kopierte Öffnung hat keine Quelle."))?;
++                let (family, source_id) = match source_key { OpeningKey::Window(id) if opening.kind == ApertureKind::Window => ("fenestrations", id), OpeningKey::Door(id) if opening.kind == ApertureKind::Door => ("doors", id), _ => return Err(refusal("app.command.invalid-payload", "The copied opening family is inconsistent.", "Die Familie der kopierten Öffnung stimmt nicht überein.")) };
++                if let OpeningKey::Door(id) = source_key {
++                    let mut matches = rows.doors.iter().filter(|row| row.id.0 == id);
++                    let source = matches.next().ok_or_else(|| refusal("app.command.invalid-payload", "The copied door does not exist.", "Die kopierte Tür existiert nicht."))?;
++                    if matches.next().is_some() || !bridge::valid_assembly(source.construction_id, false, rows) { return Err(refusal("app.command.invalid-payload", "The copied door construction is invalid.", "Die Konstruktion der kopierten Tür ist ungültig.")); }
++                }
++                let mut source = stored_by_id(view, family, source_id)?;
++                let host = bridge::resolve_host(opening.surface, after, &created_faces, rows)?;
++                put(&mut source.values, "surfaceId", uint(host.id().0));
++                put(&mut source.values, "verticesM", ring_value(if opening.authored { &opening.ring } else { &[] }));
++                put(&mut source.values, "areaM2", DslValue::float(opening.area));
++                put(&mut source.values, "heightM", DslValue::float(opening.height));
++                put(&mut source.values, "sillHeightM", DslValue::float(opening.sill));
++                let allocated = draft.add(family, &source.name, "", &source.values).map_err(invalid)?;
++                let id = remember(allocated, opening.id, &mut ids, &mut allocated, view, rows)?;
++                if opening.kind == ApertureKind::Window && opening.authored { draft.steps.push(crate::fenestration_geometry_mutations::replace_fenestration_vertices(id, opening.ring)); }
+             }
+-            Edit::Vertices { face, ring } => {
+-                for window in before.apertures.iter().filter(|window| window.surface == face && after.aperture(window.id).is_none()) {
+-                    if early_removed.insert(window.id) { draft.steps.push(crate::fenestration_mutations::delete_fenestration(EntityId(window.id))); }
++            Edit::Vertices { face, .. } => {
++                if emitted_hosts.insert(face) { bridge::flush_host(before, after, face, &mut early_removed, &mut compound_windows, &mut draft.steps)?; }
++            },
++            Edit::Window { id: key, .. } => {
++                if !compound_windows.contains(&key) {
++                    let old = bridge::opening(before, key)?.ok_or_else(|| refusal("app.command.invalid-payload", "The opening disappeared.", "Die Öffnung ist verschwunden."))?;
++                    if emitted_hosts.insert(old.surface) { bridge::flush_host(before, after, old.surface, &mut early_removed, &mut compound_windows, &mut draft.steps)?; }
+                 }
+-                let apertures = super::gesture_reduce::compound_apertures(before, after, face);
+-                compound_windows.extend(apertures.iter().map(|window| window.id.0));
+-                draft.steps.push(crate::surface_mutations::ReplaceSurfaceWithApertures { id: known(face, &ids), new_vertices_m: ring, apertures: apertures.into_iter().collect() }.into());
+             },
+-            Edit::Window { id, ring, .. } => { if !compound_windows.contains(&id) { draft.steps.push(crate::fenestration_geometry_mutations::replace_fenestration_vertices(EntityId(id), ring)); } },
+-            Edit::RemoveWindow(window) => { if !early_removed.contains(&window) { draft.steps.push(crate::fenestration_mutations::delete_fenestration(EntityId(window))); } },
+-            Edit::Rehost { window, surface } => draft.steps.push(crate::fenestration_mutations::change_fenestration_surface(EntityId(window), known(surface, &ids))),
+-            Edit::Disconnect(a, b) => draft.steps.push(crate::boundary_mutations::disconnect_surfaces(known(a, &ids), known(b, &ids))),
+-            Edit::Connect(a, b) => draft.steps.push(crate::boundary_mutations::connect_surfaces(known(a, &ids), known(b, &ids), None)),
++            Edit::RemoveWindow(key) => { if !early_removed.contains(&key) { draft.steps.push(bridge::delete(key)?); } },
++            Edit::Rehost { window: key, surface } => { let host = bridge::resolve_host(surface, after, &created_faces, rows)?; draft.steps.push(bridge::rehost(key, host)?); },
++            Edit::Disconnect(a, b) => draft.steps.push(crate::boundary_mutations::disconnect_surfaces(known(a, &ids)?, known(b, &ids)?)),
++            Edit::Connect(a, b) => draft.steps.push(crate::boundary_mutations::connect_surfaces(known(a, &ids)?, known(b, &ids)?, None)),
+             Edit::Boundary { face, boundary } => {
+-                let (kind, partner) = outside(boundary, |id| known(id, &ids));
+-                draft.steps.push(crate::boundary_mutations::change_surface_boundary_condition(known(face, &ids), kind.kind(), partner));
++                let (kind, partner) = outside(boundary, |id| known(id, &ids))?;
++                draft.steps.push(crate::boundary_mutations::change_surface_boundary_condition(known(face, &ids)?, kind.kind(), partner));
+             }
+-            Edit::Class { face, class } => draft.steps.push(crate::surface_properties_mutations::change_surface_class(known(face, &ids), class)),
++            Edit::Class { face, class } => draft.steps.push(crate::surface_properties_mutations::change_surface_class(known(face, &ids)?, class)),
+             Edit::Exposure { face, sun, wind } => {
+-                let id = known(face, &ids);
++                let id = known(face, &ids)?;
+                 if let Some(old) = before.face(face) {
+                     if old.sun != sun { draft.steps.push(crate::boundary_mutations::change_surface_sun_exposed(id, sun)); }
+                     if old.wind != wind { draft.steps.push(crate::boundary_mutations::change_surface_wind_exposed(id, wind)); }
+                 }
+@@ -156,29 +190,30 @@
+             Edit::Volume { zone, volume } => draft.steps.push(crate::zone_mutations::change_zone_volume(EntityId(zone), volume)),
+         }
+     }
+     for (provisional, source) in &arranged.zones {
+-        let zone = known(*provisional, &ids).0;
++        let zone = known(*provisional, &ids)?.0;
+         for family in CARRIED_FAMILIES {
+             for index in 0..catalogue::count(view, family) {
+                 let owned = catalogue::row(view, family, index).is_some_and(|row| catalogue::value_of(&row, "zone_id").and_then(DslValue::as_u64) == Some(u64::from(*source)));
+                 if !owned { continue; }
+                 let Some(mut row) = stored(view, family, index) else { continue };
+                 put(&mut row.values, "zoneId", uint(zone));
+-                draft.add(family, &row.name, "", &row.values).map_err(invalid)?;
++                let id = draft.add(family, &row.name, "", &row.values).map_err(invalid)?;
++                check_allocated(id, &mut allocated, view, rows)?;
+             }
+         }
+     }
+     Ok(draft.steps)
+ }
+ 
+ /// 🧮️ One arrangement of the live document: its mutations and what to tell the person who asked.
+-pub(super) fn arrange_steps(view: &EnergyModelView<'_>, zone: u32, arrangement: &Arrangement, selection: &[u32], locale: Locale) -> Result<(Vec<EnergyModelMutation>, String), Fault> {
++pub(super) fn arrange_steps(view: &EnergyModelView<'_>, zone: u32, arrangement: &Arrangement, selection: &[SelectionKey], locale: Locale) -> Result<(Vec<EnergyModelMutation>, String), Fault> {
+     let latch = ProjectionFault::default();
+     let rows = view.rows(&latch);
+     let before = building(view, &rows);
+     let arranged = arrange(&before, arrangement, &sources(&before, zone, selection)).map_err(refused)?;
+-    let steps = spell(view, &before, &arranged)?;
++    let steps = spell(view, &rows, &before, &arranged)?;
+     latch.finish().map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("energy.model.projection"), error.to_string()))?;
+     let message = match locale {
+         Locale::En => format!("{} zones added, {} surface pairs matched, {} adjacencies could not be paired.", arranged.zones.len(), arranged.paired, arranged.skipped),
+         Locale::De => format!("{} Zonen hinzugefügt, {} Flächenpaare verbunden, {} Berührungen konnten nicht gepaart werden.", arranged.zones.len(), arranged.paired, arranged.skipped),
+@@ -188,9 +223,9 @@
+ 
+ /// 🕹️ Runs one arrange command as a single publication, so one undo step.
+ pub(super) fn arrange_emit(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyModelSnapshot>, selection: &[String], view: Option<&semio_plugin::ViewModel>) -> Result<Output, Fault> {
+     let locale = view.map_or(Locale::En, |view| view.locale);
+-    let selection: Vec<u32> = selection.iter().filter_map(|id| id.parse().ok()).collect();
++    let selection: Vec<SelectionKey> = selection.iter().filter_map(|id| SelectionKey::parse(id)).collect();
+     let run = || -> Result<Output, Fault> {
+         let (zone, arrangement) = arrangement_of(command).ok_or_else(|| refusal("app.command.invalid-payload", "not an arrange command", "kein Anordnungsbefehl"))?;
+         let (artifact_mutations, message) = arrange_steps(&doc.snapshot.model.read(), zone, &arrangement, &selection, locale)?;
+         let mut emit = Output { artifact_mutations, ..Default::default() };
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🦀️.rs	
+@@ -87,8 +87,13 @@
+ /// viewer may not import through `✏️editor`; the editor window's unit tests assert the two agree.
+ pub fn energy_scene_target_id(id: EntityId) -> String {
+     id.0.to_string()
+ }
++
++/// 🪟️ A window target retains its family even if another row has the same numeric id.
++pub fn energy_scene_window_target_id(id: EntityId) -> String { format!("window:{}", id.0) }
++/// 🚪️ A door target retains its family even if another row has the same numeric id.
++pub fn energy_scene_door_target_id(id: EntityId) -> String { format!("door:{}", id.0) }
+ //#endregion 🔖️Identity
+ 
+ //#region 🔖️Style
+ /// 🎨️ Everything one render knows about paint: which entities are picked, which are pointed at, and
+@@ -440,9 +445,9 @@
+     }
+ 
+     for window in model.fenestrations() {
+         let Some(polygon) = model_fenestration_polygon(model, window) else { continue };
+-        let target_id = energy_scene_target_id(window.id);
++        let target_id = energy_scene_window_target_id(window.id);
+         let color = style.paint(window.id, &target_id, ENERGY_SCENE_FENESTRATION_COLOR);
+         let mesh_id = format!("{ENERGY_SCENE_FENESTRATION_MESH_PREFIX}{}", window.id.0);
+         let Some(mesh) = polygon_mesh(&mesh_id, &polygon, color) else { continue };
+         meshes.push(mesh);
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🚪️doors/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🚪️doors/🦀️.rs	
+@@ -45,9 +45,9 @@
+ 
+ pub(super) fn push_doors(model: &impl EnergySceneModel, style: &EnergySceneStyle<'_>, meshes: &mut Vec<Value>, instances: &mut Vec<Value>) {
+     for door in model.doors() {
+         let Some(polygon) = model_door_polygon(model, door) else { continue };
+-        let target_id = energy_scene_target_id(door.id);
++        let target_id = energy_scene_door_target_id(door.id);
+         let color = style.paint(door.id, &target_id, ENERGY_SCENE_DOOR_COLOR);
+         let mesh_id = format!("{ENERGY_SCENE_DOOR_MESH_PREFIX}{}", door.id.0);
+         let Some(mesh) = polygon_mesh(&mesh_id, &polygon, color) else { continue };
+         meshes.push(mesh);
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🗂️catalogue/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🗂️catalogue/🦀️.rs	
+@@ -357,28 +357,36 @@
+ 
+ /// 🆔️ The interaction target id of the row at `index`, unique across every family.
+ pub fn target_id(family: &Family, row: &[(String, DslValue)], index: usize) -> String {
+     let key = number_of(row, &family.key_field).unwrap_or(0);
+-    match family.id_space.as_str() {
+-        "schedule" => format!("s{key}"),
+-        "zoneKey" => format!("r{key}"),
+-        "pair" => format!("a{key}-{}", number_of(row, "surface_b_id").unwrap_or(0)),
+-        "index" => format!("o{index}"),
++    match (family.family.as_str(), family.id_space.as_str()) {
++        ("fenestrations", _) => format!("window:{key}"),
++        ("doors", _) => format!("door:{key}"),
++        (_, "schedule") => format!("s{key}"),
++        (_, "zoneKey") => format!("r{key}"),
++        (_, "pair") => format!("a{key}-{}", number_of(row, "surface_b_id").unwrap_or(0)),
++        (_, "index") => format!("o{index}"),
+         _ => key.to_string(),
+     }
+ }
+ 
+ /// 🔎️ The family and position a target id addresses.
+ pub fn resolve(view: &EnergyModelView<'_>, target: &str) -> Option<(&'static Family, usize)> {
++    if let Some((kind, raw)) = target.split_once(':') {
++        let key = match kind { "window" => "fenestrations", "door" => "doors", _ => return None };
++        let id = raw.parse::<u32>().ok()?;
++        let family = family(key)?;
++        return ids(view, key).position(|other| other == id).map(|index| (family, index));
++    }
+     let space = match target.chars().next()? {
+         's' => "schedule",
+         'r' => "zoneKey",
+         'a' => "pair",
+         'o' => "index",
+         _ => "entity",
+     };
+     let rest = if space == "entity" { target } else { &target[1..] };
+-    families().iter().filter(|family| family.id_space == space).find_map(|family| {
++    families().iter().filter(|family| family.id_space == space && family.family != "fenestrations" && family.family != "doors").find_map(|family| {
+         let key = family.family.as_str();
+         match space {
+             "index" => rest.parse::<usize>().ok().filter(|index| *index < count(view, key)).map(|index| (family, index)),
+             "entity" | "schedule" => {
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
+@@ -924,9 +924,9 @@
+     let Some((id, family, index)) = interaction.selected_ids.iter().find_map(|id| crate::editor_interaction::catalogue::resolve(&view, id).map(|(family, index)| (id.as_str(), family, index))) else {
+         return summary(model, snapshot, config, key, locale, windows);
+     };
+     let kind = family.granularity.as_str();
+-    let entity = crate::model::EntityId(id.parse().unwrap_or(0));
++    let entity = crate::model::EntityId(id.rsplit_once(':').map_or(id, |(_, raw)| raw).parse().unwrap_or(0));
+     let system = unit_system(config);
+     let mut builder = PanelTreeBuilder::new(ROOT)?;
+     if interaction.selected_ids.len() > 1 {
+         let title = crate::editor_interaction::multi_selection::heading(&view, &interaction.selected_ids, locale).unwrap_or_else(|| format!("{} {}", interaction.selected_ids.len(), say(locale, "selected", "ausgewählt")));
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	
+@@ -234,9 +234,9 @@
+     for surface in &model.surfaces {
+         assert!(ids.contains(&energy_scene_target_id(surface.id).as_str()), "surface {} is missing", surface.id.0);
+     }
+     for window in &model.fenestrations {
+-        assert!(ids.contains(&energy_scene_target_id(window.id).as_str()), "window {} is missing", window.id.0);
++        assert!(ids.contains(&energy_scene_window_target_id(window.id).as_str()), "window {} is missing", window.id.0);
+     }
+     assert!(meshes_json.contains(ENERGY_SCENE_FENESTRATION_MESH_PREFIX), "the two south windows carry their own meshes");
+     for mesh in parsed(&meshes_json).as_array().expect("meshes") {
+         let data = &mesh["data"];
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧪️tests/🔬️unit/🦀️.rs	
+@@ -69,9 +69,9 @@
+         let id = energy_target_id(surface.id);
+         assert!(scene.instances_json.contains(&format!("\"id\":\"{id}\"")), "surface {} ({}) has no instance: {}", surface.id.0, surface.name, scene.instances_json);
+     }
+     for window in &model.fenestrations {
+-        let id = energy_target_id(window.id);
++        let id = crate::scene::energy_scene_window_target_id(window.id);
+         assert!(scene.instances_json.contains(&format!("\"id\":\"{id}\"")), "window {} ({}) has no instance: {}", window.id.0, window.name, scene.instances_json);
+     }
+     assert!(scene.meshes_json.contains("energy-surface-"), "every surface carries a data mesh");
+     assert!(scene.meshes_json.contains("energy-window-"), "every window carries a data mesh");
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🧪️tests/🔬️unit/🦀️.rs	
+@@ -19,9 +19,9 @@
+     let snapshot = EnergyModelSnapshot::from_model(&crate::examples::bestest_600::model()).expect("admissible fixture model");
+     let view = snapshot.model.read();
+     let zone = energy_target_id(view.zones.get(0).expect("zone").id);
+     let surface = energy_target_id(view.surfaces.get(0).expect("surface").id);
+-    let window = energy_target_id(view.fenestrations.get(0).expect("window").id);
++    let window = format!("window:{}", view.fenestrations.get(0).expect("window").id.0);
+     let material = energy_target_id(view.materials.get(0).expect("material").id);
+     let construction = energy_target_id(view.constructions.get(0).expect("construction").id);
+     assert_eq!(energy_entity_kind(&snapshot, &zone), Some(ENERGY_GRANULARITY_ZONE));
+     assert_eq!(energy_entity_kind(&snapshot, &surface), Some(ENERGY_GRANULARITY_SURFACE));
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs	
+@@ -116,13 +116,13 @@
+         use super::model_window::gestures::{building::Building, session};
+         let Some(window) = view_state.window_id.clone().filter(|id| view_state.window_instances.iter().any(|instance| instance.id == *id && instance.window_kind_id == model_window::WINDOW_KIND_ID)) else { return Default::default() };
+         let gesture = model_window::transient::current(transient);
+         let tool = session::Tool::of(view_state.active_utility_id.as_deref());
+-        let selection: Vec<u32> = interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids.iter().filter_map(|id| id.parse().ok()).collect();
++        let selection: Vec<_> = interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids.iter().filter_map(|id| model_window::gestures::doors::SelectionKey::parse(id)).collect();
+         let model = doc.snapshot.model.read();
+         let hidden = model_window::config::current(cfg).map_or(&[][..], |window| window.hidden_zones.as_slice());
+         let building = Building { concealed: hidden.to_vec(), ..Building::of(&model) };
+-        let (hint, problem) = session::status(&gesture, &building, tool, &model_window::visibility::Visible::new(&model, hidden).selection(&selection), view_state.locale);
++        let (hint, problem) = session::status(&gesture, &building, tool, &session::visible_selection(&building, &selection), view_state.locale);
+         let hint = model_window::view::plan_hint(model_window::config::current(cfg), tool, view_state.locale).unwrap_or(hint);
+         let lines = std::iter::once(("engagement-step", hint)).chain(problem.map(|problem| ("engagement-result", problem))).map(|(id, text)| semio_plugin::WindowEngagementStatus { id: id.to_string(), text: text.to_string() }).collect();
+         std::collections::HashMap::from([(window, semio_plugin::WindowEngagement { session_active: Some(gesture.held || !gesture.points.is_empty()), options: None, input: None, control: None, controls: None, status: Some(lines), possible_engagements: None, requested_utility: None })])
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🦀️.rs	
+@@ -297,9 +297,9 @@
+         view::apply(&mut scene, window);
+     }
+     let mut refused = None;
+     if let (Some(editing), Some(building)) = (editing, building.as_ref()) {
+-        refused = engage(&mut scene, building, editing, &visible.selection(&selected_entities(interaction)), locale);
++        refused = engage(&mut scene, building, editing, &gestures::session::visible_selection(building, &interaction.selected_ids.iter().filter_map(|id| gestures::doors::SelectionKey::parse(id)).collect::<Vec<_>>()), locale);
+     }
+     let notice = crate::scene::budget::notice(crate::scene::budget::fit(&mut scene.meshes_json, &mut scene.instances_json), locale);
+     let caption = match (visible.caption(caption, locale), notice) {
+         (Some(caption), Some(notice)) => Some(format!("{caption} · {notice}")),
+@@ -351,9 +351,9 @@
+     if bad { "danger" } else { "primary" }
+ }
+ 
+ /// 🕹️ Arms the host's engagement pointer and paints the preview of the open gesture into `scene`.
+-pub fn engage(scene: &mut semio_plugin::World3dScene, building: &gestures::building::Building, editing: Editing<'_>, selection: &[u32], locale: Locale) -> Option<gestures::building::Refusal> {
++pub fn engage(scene: &mut semio_plugin::World3dScene, building: &gestures::building::Building, editing: Editing<'_>, selection: &[gestures::doors::SelectionKey], locale: Locale) -> Option<gestures::building::Refusal> {
+     use gestures::session::{self, Engagement};
+     let plane = |origin, x_axis, y_axis| semio_plugin::World3dWorkingPlane { origin, x_axis, y_axis };
+     match session::engagement(editing.state, building, editing.tool, selection) {
+         Engagement::None => {}
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/👁️visibility/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/👁️visibility/🦀️.rs	
+@@ -1,9 +1,10 @@
+ //! 👁️ Local visibility of one 3d model window: which zones are hidden, how the three verbs change that set, and the
+ //! model view that leaves hidden zones out of the scene, of picking and of the gestures. Nothing of it touches the document.
+ 
+ use crate::editor_commands::refusal;
+-use crate::scene::{energy_model_scene_parts, EnergySceneModel, EnergySceneShading, EnergySceneStyle, EnergySceneSurface, EnergySceneWindow, EnergySceneZone};
++use crate::scene::{energy_model_scene_parts, EnergySceneModel, EnergySceneDoor, EnergySceneShading, EnergySceneStyle, EnergySceneSurface, EnergySceneWindow, EnergySceneZone};
++use crate::gestures::doors::{OpeningKey, SelectionKey};
+ use crate::config::{self, EnergyModelWindowConfig, EnergyModelWindowConfigMutation, SetHiddenZones};
+ use semio_plugin::{ActionDefinition, ActionKind, InteractiveJobClassification};
+ use semio_ui_locale::{Locale, LocalizedLabel};
+ use std::collections::BTreeSet;
+@@ -90,13 +91,15 @@
+         .collect()
+ }
+ 
+ /// 🎯️ The zones a selection stands for: selected zones, and the zones of selected surfaces and windows.
+-pub fn selected_zones(model: &impl EnergySceneModel, selection: &[u32]) -> Vec<u32> {
+-    let selected: BTreeSet<u32> = selection.iter().copied().collect();
+-    let hosts: BTreeSet<u32> = model.fenestrations().filter(|window| selected.contains(&window.id.0)).map(|window| window.surface_id.0).collect();
+-    let mut zones: BTreeSet<u32> = model.zones().map(|zone| zone.id.0).filter(|id| selected.contains(id)).collect();
+-    zones.extend(model.surfaces().filter(|surface| selected.contains(&surface.id.0) || hosts.contains(&surface.id.0)).map(|surface| surface.zone_id.0));
++pub fn selected_zones(model: &impl EnergySceneModel, selected: &[SelectionKey]) -> Vec<u32> {
++    let entities: BTreeSet<u32> = selected.iter().filter_map(|key| match key { SelectionKey::Entity(id) => Some(*id), _ => None }).collect();
++    let openings: BTreeSet<OpeningKey> = selected.iter().filter_map(|key| match key { SelectionKey::Opening(key) => Some(*key), _ => None }).collect();
++    let hosts: BTreeSet<u32> = model.fenestrations().filter(|row| openings.contains(&OpeningKey::Window(row.id.0))).map(|row| row.surface_id.0)
++        .chain(model.doors().filter(|row| openings.contains(&OpeningKey::Door(row.id.0))).map(|row| row.surface_id.0)).collect();
++    let mut zones: BTreeSet<u32> = model.zones().map(|zone| zone.id.0).filter(|id| entities.contains(id)).collect();
++    zones.extend(model.surfaces().filter(|surface| entities.contains(&surface.id.0) || hosts.contains(&surface.id.0)).map(|surface| surface.zone_id.0));
+     zones.into_iter().collect()
+ }
+ 
+ /// 🧮️ The hidden set after `verb`, ascending and limited to the zones that exist.
+@@ -119,34 +122,34 @@
+ 
+ /// 🫥️ A model without its hidden zones, their surfaces and their windows.
+ pub struct Visible<'a, M> {
+     model: &'a M,
+-    concealed: BTreeSet<u32>,
++    hidden_zones: BTreeSet<u32>,
++    hidden_surfaces: BTreeSet<u32>,
+     zones: usize,
+ }
+ 
+ impl<'a, M: EnergySceneModel> Visible<'a, M> {
+     /// 🏗️ The view of `model` with `hidden` zones left out; ids of deleted zones are ignored.
+     pub fn new(model: &'a M, hidden: &[u32]) -> Self {
+-        let mut concealed: BTreeSet<u32> = BTreeSet::new();
+-        let mut zones = 0;
+-        if !hidden.is_empty() {
+-            let hidden: BTreeSet<u32> = hidden.iter().copied().collect();
+-            concealed.extend(model.zones().map(|zone| zone.id.0).filter(|id| hidden.contains(id)));
+-            zones = concealed.len();
+-            let surfaces: BTreeSet<u32> = model.surfaces().filter(|surface| hidden.contains(&surface.zone_id.0)).map(|surface| surface.id.0).collect();
+-            concealed.extend(model.fenestrations().filter(|window| surfaces.contains(&window.surface_id.0)).map(|window| window.id.0));
+-            concealed.extend(surfaces);
+-        }
+-        Self { model, concealed, zones }
++        let requested: BTreeSet<u32> = hidden.iter().copied().collect();
++        let hidden_zones: BTreeSet<u32> = model.zones().map(|zone| zone.id.0).filter(|id| requested.contains(id)).collect();
++        let hidden_surfaces = model.surfaces().filter(|surface| hidden_zones.contains(&surface.zone_id.0)).map(|surface| surface.id.0).collect();
++        let zones = hidden_zones.len();
++        Self { model, hidden_zones, hidden_surfaces, zones }
+     }
+-    /// 🖱️ The part of a selection that can still be grabbed.
+-    pub fn selection(&self, selection: &[u32]) -> Vec<u32> {
+-        selection.iter().copied().filter(|id| !self.concealed.contains(id)).collect()
++
++    /// 🖱️ Keeps each family-specific selection only while its host is visible.
++    pub fn selection(&self, selection: &[SelectionKey]) -> Vec<SelectionKey> {
++        selection.iter().copied().filter(|key| match key {
++            SelectionKey::Entity(id) => !self.hidden_zones.contains(id) && !self.hidden_surfaces.contains(id),
++            SelectionKey::Opening(OpeningKey::Window(id)) => self.model.fenestrations().any(|row| row.id.0 == *id && !self.hidden_surfaces.contains(&row.surface_id.0)),
++            SelectionKey::Opening(OpeningKey::Door(id)) => self.model.doors().any(|row| row.id.0 == *id && !self.hidden_surfaces.contains(&row.surface_id.0)),
++        }).collect()
+     }
+     /// 🧊️ Replaces the geometry of a scene built from the whole model, so its camera and fit stay those of the whole model.
+     pub fn restrict(&self, scene: &mut semio_plugin::World3dScene, style: &EnergySceneStyle<'_>) {
+-        if !self.concealed.is_empty() {
++        if !self.hidden_zones.is_empty() {
+             (scene.meshes_json, scene.instances_json) = energy_model_scene_parts(self, style);
+         }
+     }
+     /// 📣️ The line that says something is hidden.
+@@ -172,25 +175,26 @@
+     fn name(&self) -> &str {
+         self.model.name()
+     }
+     fn surfaces(&self) -> impl Iterator<Item = EnergySceneSurface<'_>> {
+-        self.model.surfaces().filter(|row| !self.concealed.contains(&row.id.0))
++        self.model.surfaces().filter(|row| !self.hidden_surfaces.contains(&row.id.0))
+     }
+     fn fenestrations(&self) -> impl Iterator<Item = EnergySceneWindow<'_>> {
+-        self.model.fenestrations().filter(|row| !self.concealed.contains(&row.id.0))
++        self.model.fenestrations().filter(|row| !self.hidden_surfaces.contains(&row.surface_id.0))
+     }
++    fn doors(&self) -> impl Iterator<Item = EnergySceneDoor<'_>> { self.model.doors().filter(|row| !self.hidden_surfaces.contains(&row.surface_id.0)) }
+     fn shading_surfaces(&self) -> impl Iterator<Item = EnergySceneShading<'_>> {
+         self.model.shading_surfaces()
+     }
+     fn zones(&self) -> impl Iterator<Item = EnergySceneZone<'_>> {
+-        self.model.zones().filter(|row| !self.concealed.contains(&row.id.0))
++        self.model.zones().filter(|row| !self.hidden_zones.contains(&row.id.0))
+     }
+ }
+ 
+ /// 📬️ The window-config publication of `verb`, `None` when the hidden set stays as it is.
+ pub fn publication(verb: Verb, model: &impl EnergySceneModel, selection: &[String], view: Option<&semio_plugin::ViewModel>, stored: Option<&EnergyModelWindowConfig>) -> Result<Option<semio_plugin::WindowConfigMutation>, semio_plugin::Fault> {
+     let view = view.ok_or_else(|| refusal("energy.model.3d.window-required", "hiding zones requires a 3d model window", "das Ausblenden von Zonen braucht ein 3D-Modellfenster"))?;
+-    let selection: Vec<u32> = selection.iter().filter_map(|id| id.parse().ok()).collect();
++    let selection: Vec<SelectionKey> = selection.iter().filter_map(|id| SelectionKey::parse(id)).collect();
+     let zones: Vec<u32> = model.zones().map(|zone| zone.id.0).collect();
+     let hidden = stored.map_or(&[][..], |window| window.hidden_zones.as_slice());
+     let next = hidden_after(verb, &zones, &selected_zones(model, &selection), hidden).map_err(|refused| refusal(refused.code(), refused.message(Locale::En), refused.message(Locale::De)))?;
+     if next == hidden {
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🧪️tests/🔬️unit/🦀️.rs	
+@@ -1,6 +1,7 @@
+ use super::building::{Boundary, Building, Edit, Refusal};
+ use super::geometry::{self, P2};
++use super::doors::{ApertureKind, OpeningKey, SelectionKey};
+ use super::plan::{self, Targets};
+ use super::session::{self, Phase, Pointer, Tool};
+ use crate::model::SurfaceClass;
+ use crate::transient::EnergyModelWindowTransient as State;
+@@ -144,17 +145,17 @@
+ #[test]
+ fn a_corner_drag_keeps_every_face_flat_and_refuses_a_crossing() {
+     let building = zone(&Building::default(), &law()["draw"][0]["footprint"], 0.0, 3.0);
+     let wall = building.faces[0].id;
+-    let after = plan::move_corner(&building, wall, 1, [1.0, -1.0, 0.0]).expect("a corner moves");
++    let after = plan::move_corner(&building, SelectionKey::Entity(wall), 1, [1.0, -1.0, 0.0]).expect("a corner moves");
+     for face in &after.faces {
+         let frame = geometry::Frame::of(&face.ring).unwrap();
+         assert!(face.ring.iter().all(|point| frame.height(*point).abs() < 1e-9), "{} stays flat", face.name);
+     }
+-    assert_eq!(plan::move_corner(&building, wall, 1, [-3.0, 6.0, 0.0]), Err(Refusal::SelfIntersecting));
+-    assert_eq!(plan::move_corner(&building, wall, 9, [1.0, 0.0, 0.0]), Err(Refusal::NoSuchCorner));
++    assert_eq!(plan::move_corner(&building, SelectionKey::Entity(wall), 1, [-3.0, 6.0, 0.0]), Err(Refusal::SelfIntersecting));
++    assert_eq!(plan::move_corner(&building, SelectionKey::Entity(wall), 9, [1.0, 0.0, 0.0]), Err(Refusal::NoSuchCorner));
+     assert_eq!(plan::move_by(&building, &Targets { faces: vec![building.faces[1].id], ..Targets::default() }, [-7.0, 0.0, 0.0]), Err(Refusal::SelfIntersecting), "a wall pushed through the opposite one turns the zone inside out");
+-    let raised = plan::move_corner(&building, wall, 2, [0.0, 0.0, 1.0]).expect("the roof level rises");
++    let raised = plan::move_corner(&building, SelectionKey::Entity(wall), 2, [0.0, 0.0, 1.0]).expect("the roof level rises");
+     assert!(close(raised.enclosed(raised.zones[0].id), 80.0));
+ }
+ 
+ #[test]
+@@ -164,9 +165,9 @@
+     let glazed = plan::window_at(&building, wall, 2.0, 1.0, 1.0, None, Locale::En).unwrap();
+     let window = glazed.apertures[0].id;
+     let moved = plan::move_by(&glazed, &Targets { zones: vec![glazed.zones[0].id], ..Targets::default() }, [2.0, 1.0, 0.0]).unwrap();
+     assert!(close(moved.apertures[0].ring[0][0], glazed.apertures[0].ring[0][0] + 2.0) && close(moved.apertures[0].ring[0][1], 1.0));
+-    let slid = plan::move_by(&glazed, &Targets { windows: vec![window], ..Targets::default() }, [40.0, 0.0, 0.0]).unwrap();
++    let slid = plan::move_by(&glazed, &Targets { windows: vec![OpeningKey::Window(window)], ..Targets::default() }, [40.0, 0.0, 0.0]).unwrap();
+     let right = slid.apertures[0].ring.iter().map(|point| point[0]).fold(f64::NEG_INFINITY, f64::max);
+     assert!(close(right, 5.0), "a window stops at its wall's edge, got {right}");
+ }
+ 
+@@ -197,12 +198,13 @@
+     Pointer { at: [x, y, z], units_per_pixel: 0.01, free: false }
+ }
+ 
+ fn drive(state: &State, building: &Building, tool: Tool, selection: &[u32], events: &[(Phase, [f64; 3])]) -> (State, Option<Building>) {
++    let selection: Vec<_> = selection.iter().copied().map(SelectionKey::Entity).collect();
+     let mut state = state.clone();
+     let mut commit = None;
+     for (phase, at) in events {
+-        let step = session::advance(&state, building, tool, selection, *phase, pointer(at[0], at[1], at[2]), Locale::En);
++        let step = session::advance(&state, building, tool, &selection, *phase, pointer(at[0], at[1], at[2]), Locale::En);
+         state = step.state;
+         commit = commit.or(step.commit);
+     }
+     (state, commit)
+@@ -241,9 +243,9 @@
+     let wall = building.faces[0].id;
+     let drag = [(Phase::Down, [1.0, 0.0, 1.0]), (Phase::Move, [3.0, 0.0, 2.0]), (Phase::Up, [3.0, 0.0, 2.0])];
+     assert!(drive(&State::default(), &building, Tool::DrawWindow, &[], &drag).1.is_none());
+     assert_eq!(session::engagement(&State::default(), &building, Tool::DrawWindow, &[]), session::Engagement::None);
+-    assert!(matches!(session::engagement(&State::default(), &building, Tool::DrawWindow, &[wall]), session::Engagement::OnSelection { .. }));
++    assert!(matches!(session::engagement(&State::default(), &building, Tool::DrawWindow, &[SelectionKey::Entity(wall)]), session::Engagement::OnSelection { .. }));
+     let after = drive(&State::default(), &building, Tool::DrawWindow, &[wall], &drag).1.expect("a window");
+     assert!(close(after.apertures[0].area, 2.0) && close(after.apertures[0].sill, 1.0));
+ }
+ 
+@@ -283,4 +285,14 @@
+     let drawn = session::commit(&open, &empty, Locale::En).commit.expect("three corners draw a zone");
+     let (late, again) = drive(&open, &drawn, Tool::DrawZone, &[], &[(Phase::Move, [9.0, 9.0, 0.0])]);
+     assert!(again.is_none() && late.points.is_empty() && !late.held);
+ }
++
++#[test]
++fn equal_numeric_ids_in_different_opening_families_stay_distinct() {
++    use super::building::Aperture;
++    let make = |kind| Aperture { kind, id: 7, surface: 1, name: String::new(), ring: Vec::new(), area: 1.0, height: 1.0, sill: 0.0, authored: false };
++    let building = Building { apertures: vec![make(ApertureKind::Window), make(ApertureKind::Door)], ..Default::default() };
++    let selected = Targets::of(&building, [SelectionKey::Opening(OpeningKey::Door(7))]);
++    assert_eq!(selected.windows, vec![OpeningKey::Door(7)]);
++    assert_eq!(building.aperture_key(selected.windows[0]).unwrap().kind, ApertureKind::Door);
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🚪️doors/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🚪️doors/🧪️tests/🔬️unit/🦀️.rs	
+@@ -110,10 +110,10 @@
+     let tool = Tool::of(Some(DRAW_DOOR_UTILITY));
+     assert_eq!(tool, Tool::DrawDoor);
+     let gesture = |from: &Value, to: &Value| {
+         let sample = |local: &Value| Pointer { at: point(&building, wall, local), units_per_pixel: 0.001, free: true };
+-        let down = session::advance(&State::default(), &building, tool, &[wall], Phase::Down, sample(from), Locale::En);
+-        session::advance(&down.state, &building, tool, &[wall], Phase::Up, sample(to), Locale::En).commit.expect("a door")
++        let down = session::advance(&State::default(), &building, tool, &[super::SelectionKey::Entity(wall)], Phase::Down, sample(from), Locale::En);
++        session::advance(&down.state, &building, tool, &[super::SelectionKey::Entity(wall)], Phase::Up, sample(to), Locale::En).commit.expect("a door")
+     };
+     let clicked = &law["clicked"][0];
+     assert_rect(rect_of(&gesture(&clicked["at"], &clicked["at"]), wall, ApertureKind::Door), &clicked["rect"], &clicked["name"]);
+     let dragged = &law["dragged"][1];
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/👁️visibility/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/👁️visibility/🧪️tests/🔬️unit/🦀️.rs	
+@@ -47,8 +47,9 @@
+     }
+     fn fenestrations(&self) -> impl Iterator<Item = EnergySceneWindow<'_>> {
+         self.windows.iter().map(|(id, surface, ring)| EnergySceneWindow { id: EntityId(*id), surface_id: EntityId(*surface), name: "window", area_m2: 1.0, height_m: 1.0, sill_height_m: 1.0, vertices_m: ring })
+     }
++    fn doors(&self) -> impl Iterator<Item = EnergySceneDoor<'_>> { std::iter::empty() }
+     fn shading_surfaces(&self) -> impl Iterator<Item = EnergySceneShading<'_>> {
+         self.shading.iter().map(|(id, ring)| EnergySceneShading { id: EntityId(*id), name: "shading", vertices_m: ring })
+     }
+     fn zones(&self) -> impl Iterator<Item = EnergySceneZone<'_>> {
+@@ -65,21 +66,22 @@
+     let source = source();
+     let model = fixture(&source);
+     for case in source["cases"].as_array().expect("cases") {
+         let name = case["name"].as_str().expect("name");
+-        let selected = selected_zones(&model, &ids(&case["selection"]));
++        let keys = |value: &Value| -> Vec<SelectionKey> { ids(value).into_iter().map(|id| if model.windows.iter().any(|row| row.0 == id) { SelectionKey::Opening(OpeningKey::Window(id)) } else { SelectionKey::Entity(id) }).collect() };
++        let selected = selected_zones(&model, &keys(&case["selection"]));
+         let hidden = ids(&case["hidden"]);
+         match hidden_after(verb(case["verb"].as_str().expect("verb")), &model.zones, &selected, &hidden) {
+             Err(refused) => assert_eq!(Some(refused.code()), case["expect"]["refusal"].as_str(), "{name}"),
+             Ok(next) => {
+                 assert_eq!(next, ids(&case["expect"]["hidden"]), "{name}");
+                 let visible = Visible::new(&model, &next);
+                 let (_, instances) = energy_model_scene_parts(&visible, &EnergySceneStyle::default());
+                 let instances: Value = serde_json::from_str(&instances).expect("instances");
+-                let mut drawn: Vec<u32> = instances.as_array().expect("instances").iter().map(|row| row["id"].as_str().expect("id").parse().expect("number")).collect();
++                let mut drawn: Vec<u32> = instances.as_array().expect("instances").iter().map(|row| row["id"].as_str().expect("id").rsplit_once(':').map_or(row["id"].as_str().unwrap(), |(_, raw)| raw).parse().expect("number")).collect();
+                 drawn.sort_unstable();
+                 assert_eq!(drawn, ids(&case["expect"]["drawn"]), "{name}");
+-                assert_eq!(visible.selection(&ids(&case["selection"])), ids(&case["expect"]["grabbable"]), "{name}");
++                assert_eq!(visible.selection(&keys(&case["selection"])), keys(&case["expect"]["grabbable"]), "{name}");
+                 for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+                     assert_eq!(visible.notice(locale).as_deref(), case["expect"]["notice"][key].as_str(), "{name}");
+                 }
+             }

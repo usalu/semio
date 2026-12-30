@@ -72,8 +72,8 @@ fn diagram(input: &SceneInput, member: &SteelMember, section: &SteelSection, fra
     let origin = along(&frame.origin, &frame.z, section.h / 2.0 + 2.0 * DIAGRAM_AMPLITUDE);
     let plate_frame = Frame { origin: origin.clone(), x: frame.x.clone(), y: frame.z.clone(), z: frame.x.cross(&frame.z) };
     let at_peak = profile.bimoment.iter().zip(&profile.x).max_by(|a, b| a.0.abs().total_cmp(&b.0.abs())).map_or(0.0, |(_, x)| *x);
-    let text = format!("B_max = {:.2} kNm² ({:?} supports)", peak / 1e3, member.warping_support);
-    let text_de = format!("B_max = {:.2} kNm² (Lagerung {:?})", peak / 1e3, member.warping_support);
+    let text = format!("B_max = {:.2} kNm² ({})", peak / 1e3, checks::choice_en(member.warping_support));
+    let text_de = format!("B_max = {} kNm² ({})", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", peak / 1e3)), checks::choice_de(member.warping_support));
     out.push(
         Spec {
             kind: EntityKind::Plate,
@@ -98,7 +98,7 @@ fn stress_shell(member: &SteelMember, section: &SteelSection, frame: &Frame, sol
     let values: Vec<StationValue> = solved.profile.x.iter().zip(&solved.profile.bimoment).map(|(x, b)| StationValue { at: x / member.length, value: b.abs() / solved.modulus / 1e6 }).collect();
     let peak = values.iter().fold(0.0_f64, |m, v| m.max(v.value));
     let text = format!("σ_w,max = {peak:.1} MPa, T_Ed = {:.2} kNm", solved.torque / 1e3);
-    let spec = shell(member, "warping-stress", frame, i_shape(section, TINT), loc(&format!("Warping stress of {}", member.label), &format!("Wölbspannung von {}", member.label)), loc(&text, &text), LAYER_TORSION);
+    let spec = shell(member, "warping-stress", frame, i_shape(section, TINT), loc(&format!("Warping stress of {}", member.label), &format!("Wölbspannung von {}", member.label)), loc(&text, &semio_s_plugin_norm_compliance::german_number(&text)), LAYER_TORSION);
     let field = ScalarField { id: STRESS_FIELD.into(), unit: QuantityKind::Stress, samples: FieldSamples::Station { values } };
     out.push_tuned(spec, &[frame.origin.clone(), along(&frame.origin, &frame.x, member.length)], |entity| {
         entity.appearance.channel = ColourChannel::Fields { active: STRESS_FIELD.into(), fields: vec![field] };

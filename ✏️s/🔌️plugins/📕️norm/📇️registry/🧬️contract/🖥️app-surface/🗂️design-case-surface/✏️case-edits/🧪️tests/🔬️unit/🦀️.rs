@@ -268,7 +268,7 @@ fn trace_case_action_matches_browser_payload_and_skips_unknown_entries() {
         rows: [("supported", "T-01"), ("unknown", "T-99")].into_iter().map(|(id, entry)| CatalogueRow { id: id.into(), cells: vec![CatalogueCell::text("6.1"), CatalogueCell::text("Case"), CatalogueCell::DesignCase(entry), CatalogueCell::SpecDescription { en: "Requirement", de: "Anforderung" }] }).collect(),
     };
     let view = semio_plugin::ViewModel {
-        tree_windows: vec![semio_plugin::TreeWindowRequest { body_key: "test".into(), node_key: "norm-catalogue.table-trace".into(), open: Some(true), offset: 0, rows: 8 }],
+        tree_windows: ["norm-cases.catalogue".to_string(), "norm-catalogue.table-trace".to_string(), format!("norm-catalogue.table-trace{}norm-catalogue.table-trace.supported", semio_plugin::TREE_WINDOW_PATH_SEPARATOR)].into_iter().map(|node_key| semio_plugin::TreeWindowRequest { body_key: "test".into(), node_key, open: Some(true), offset: 0, rows: 8 }).collect(),
         tree_viewport_rows: Some(8),
         ..semio_plugin::ViewModel::new(Locale::En, Terminology::Native)
     };
@@ -278,7 +278,7 @@ fn trace_case_action_matches_browser_payload_and_skips_unknown_entries() {
     assert!(contains(&serde_json::from_str(&hosted).unwrap(), &expected), "{hosted}");
     assert!(hosted.contains("norm-catalogue.case-add.trace.supported") && hosted.contains("norm-cases.add.T-01"), "{hosted}");
     assert!(!hosted.contains("norm-catalogue.case-add.trace.unknown"), "{hosted}");
-    let preview = render_catalogue(&[], &[table], Locale::En, "norm.catalogue", &windows, None).unwrap();
+    let preview = render_catalogue(&[], &[table], Locale::En, "norm.catalogue", &TreeWindows::for_body(&view, "test"), None).unwrap();
     let preview = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(preview)).unwrap();
     assert!(!preview.contains("norm-catalogue.case-add"), "{preview}");
 }

@@ -1,0 +1,176 @@
+"""🌐️ Run the exact staged Draw release in two browser engines."""
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager
+from hashlib import sha256
+from importlib.util import module_from_spec, spec_from_file_location
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+from threading import Thread
+import time
+
+TICKET = Path(__file__).resolve().parent
+STAGE = "20261230T055000723Z-89415-pekbf2"
+CANDIDATE = TICKET / "🗑️generated" / "r0548"
+BASELINE = Path.home() / "Documents" / "draw.semio-tech.com"
+BASELINE_PIN = (
+    "7ab3157cb4d5c4a35cec3f868c097baeac0799fe54b4ff452a0ce70caad09c20",
+    "1365884227722bb18a5231975555ee53447bded18a2641b3050d2638d3134e8e",
+)
+
+
+def ticket_script(name: str):
+    spec = spec_from_file_location(name, TICKET / (name + ".py"))
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def candidate_pin(candidate: Path) -> tuple[str, str]:
+    raw = (candidate / "semio-release.json").read_bytes()
+    manifest = json.loads(raw)
+    version = manifest.get("version")
+    if manifest.get("kind") != "release" or not isinstance(version, str) or not re.fullmatch(r"[a-f0-9]{64}", version):
+        raise ValueError("A valid production release manifest is required")
+    return version, sha256(raw).hexdigest()
+
+
+def preview_pin(baseline: Path, expected: tuple[str, str]) -> tuple[str, str]:
+    raw = (baseline / "semio-release.json").read_bytes()
+    if sha256(raw).hexdigest() != expected[1]:
+        raise ValueError("The installed Draw preview baseline changed")
+    manifest = json.loads(raw)
+    if manifest.get("kind") != "preview" or manifest.get("version") != expected[0]:
+        raise ValueError("The installed Draw preview baseline changed")
+    return expected
+
+
+def smoke_commands(origin: str, output: Path, pin: tuple[str, str]) -> list[list[str]]:
+    args = ["repo", "capacity", "run", "--memory=1280", "--", "repo", "tools", "exec", "--light", "node", "--",
+            str(TICKET / "pages-smoke-dec28.mjs"), origin]
+    release = ["--release-version", pin[0], "--manifest-sha256", pin[1]]
+    return [
+        [*args, "en", "chromium", str(output / "chromium.png"), "--offline", "--evict-offline-check", *release],
+        [*args, "de", "webkit", str(output / "webkit.png"), *release],
+    ]
+
+
+def raster_journey_command(script: str, origin: str, candidate: Path, output: Path, pin: tuple[str, str]) -> list[str]:
+    path = candidate / "🔌️plugin-modules" / "🖍️draw" / "🧾️receipt.json"
+    wasm = json.loads(path.read_bytes()).get("wasmSha256")
+    if not isinstance(wasm, str) or not re.fullmatch(r"[a-f0-9]{64}", wasm):
+        raise ValueError("The Draw component receipt does not identify its Wasm")
+    return [
+        "repo", "capacity", "run", "--memory=1280", "--", "repo", "tools", "exec", "--light", "node", "--",
+        str(TICKET / script), origin, "en", str(output), wasm, *pin,
+    ]
+
+
+def detail_command(origin: str, candidate: Path, output: Path, pin: tuple[str, str], *, display_scale_only: bool = False) -> list[str]:
+    command = raster_journey_command("draw-zoom-detail-journey-dec30.mjs", origin, candidate, output, pin)
+    if display_scale_only:
+        command.append("--display-scale-only")
+    return command
+
+
+def visible_pane_command(origin: str, candidate: Path, output: Path, pin: tuple[str, str]) -> list[str]:
+    return raster_journey_command("draw-visible-pane-raster-journey-dec30.mjs", origin, candidate, output, pin)
+
+
+def journey_command(origin: str, output: Path, pin: tuple[str, str], journey: str) -> list[str]:
+    return [
+        "repo", "capacity", "run", "--memory=1280", "--", "repo", "tools", "exec", "--light", "node", "--",
+        "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧭️journeys.mjs", "--serve", origin, "--locale", "en", "--output", str(output),
+        "--journey", journey, "--release-version", pin[0], "--manifest-sha256", pin[1], "--blank-start",
+    ]
+
+
+def upgrade_command(origin: str, screenshot: Path, baseline: tuple[str, str], candidate: tuple[str, str]) -> list[str]:
+    return [
+        "repo", "capacity", "run", "--memory=1280", "--", "repo", "tools", "exec", "--light", "node", "--",
+        str(TICKET / "pages-smoke-dec28.mjs"), origin, "en", "chromium", str(screenshot),
+        "--online", candidate[0], "--dirty-upgrade", "--preview-upgrade-baseline", "--release-version",
+        baseline[0], "--manifest-sha256", baseline[1], "--upgrade-manifest-sha256", candidate[1],
+    ]
+
+
+@contextmanager
+def serve_pages(baseline: Path, candidate: Path):
+    host = ticket_script("serve-pages-upgrade-dec28")
+    with host.pages_upgrade_server(baseline, candidate, 0) as server:
+        listener = Thread(target=server.serve_forever, daemon=True)
+        listener.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/"
+        finally:
+            server.shutdown()
+            listener.join()
+
+
+def verified_candidate(candidate: Path, workspace: Path) -> None:
+    producer = ticket_script("watch-draw-release-candidate-dec30")
+    subprocess.run(
+        ["repo", "tools", "exec", "--light", "python", "--", "-B", str(TICKET / "verify-pages-inventory-dec28.py"),
+         str(candidate), "--release", "--workspace", str(workspace), "--draw-core", str(workspace / producer.DRAW_CORE),
+         "--vite-dist", str(workspace / producer.VITE_OUTPUT)], cwd=workspace, check=True,
+    )
+
+
+def accept(workspace: Path) -> None:
+    verified_candidate(CANDIDATE, workspace)
+    pin = candidate_pin(CANDIDATE)
+    output = CANDIDATE.parent / "r0548-smoke"
+    output.mkdir(exist_ok=True)
+    tools = workspace / ".🧬semio" / "🦑️repo" / "⚡️cache" / "tools" / "ms-playwright"
+    env = {**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(tools)}
+    with serve_pages(CANDIDATE, CANDIDATE) as origin:
+        for command in [
+            *smoke_commands(origin, output, pin),
+            detail_command(origin, CANDIDATE, output / "zoom", pin),
+            detail_command(origin, CANDIDATE, output / "display-scale", pin, display_scale_only=True),
+            visible_pane_command(origin, CANDIDATE, output / "visible-pane", pin),
+            journey_command(origin, output / "handover", pin, "tabHandover"),
+            journey_command(origin, output / "touch", pin, "mobileTouch"),
+        ]:
+            subprocess.run(command, cwd=workspace, env=env, check=True)
+    baseline_pin = preview_pin(BASELINE, BASELINE_PIN)
+    subprocess.run(
+        ["repo", "tools", "exec", "--light", "python", "--", "-B", str(TICKET / "verify-installed-preview-baseline-dec30.py"),
+         str(BASELINE)], cwd=workspace, check=True,
+    )
+    with serve_pages(BASELINE, CANDIDATE) as origin:
+        subprocess.run(upgrade_command(origin, output / "upgrade.png", baseline_pin, pin), cwd=workspace, env=env, check=True)
+    print(f"Draw Pages browser acceptance passed for {pin[0]} ({pin[1]})", flush=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--watch-stage", action="store_true")
+    args = parser.parse_args()
+    workspace = Path.cwd()
+    if not TICKET.is_relative_to(workspace):
+        parser.error("Run from the shared semio workspace")
+    producer = ticket_script("watch-draw-release-candidate-dec30")
+    if args.watch_stage:
+        print(f"Waiting for the verified Draw candidate from {STAGE}", flush=True)
+    while True:
+        receipt = producer.producer_record(STAGE)
+        if receipt.get("id") != STAGE or "watch-draw-release-candidate-dec30.py" not in receipt.get("command", ""):
+            raise ValueError("Unexpected Draw stage receipt")
+        if receipt.get("state") == "finished" and receipt.get("exitCode") == 0:
+            accept(workspace)
+            return
+        if receipt.get("state") != "running" or not args.watch_stage:
+            raise ValueError("Canonical Draw stage has not succeeded")
+        time.sleep(30)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, subprocess.SubprocessError) as error:
+        raise SystemExit(str(error))

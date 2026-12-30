@@ -11,7 +11,7 @@ async fn definition_declares_this_windows_body_key() {
 #[semio_framework_async_macros::async_test]
 async fn renders_a_world_surface_without_json_text() {
     let mut app = context::app_with_registry().await;
-    let rendered = context::render(&mut app, BODY_VIEWPORT).await;
+    let rendered = context::render_settled(&mut app, BODY_VIEWPORT).await;
     assert!(rendered.contains("world-3d") || rendered.contains("World3d") || rendered.contains("world3d"), "the viewport body must render the world surface: {rendered}");
     assert!(!rendered.contains("\"members\""), "no document JSON in the viewport");
     context::close(&mut app);

@@ -1,0 +1,5 @@
+construction_state	qp_factor	qp_exceeds	ht_verdict
+NewBuilding	0.55	true	Fail
+NewBuilding	100	true	Fail
+ExistingBuilding	0.55	true	UnverifiedBasis
+ExistingBuilding	100	false	UnverifiedBasis

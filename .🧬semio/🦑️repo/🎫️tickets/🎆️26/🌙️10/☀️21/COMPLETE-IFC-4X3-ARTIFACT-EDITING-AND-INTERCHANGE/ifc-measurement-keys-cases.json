@@ -1,0 +1,36 @@
+[
+  {
+    "target": "language",
+    "key": "Escape",
+    "modifiers": {},
+    "handled": false
+  },
+  {
+    "target": "canvas",
+    "key": "Enter",
+    "modifiers": {
+      "repeat": true
+    },
+    "handled": false
+  },
+  {
+    "target": "canvas",
+    "key": "Enter",
+    "modifiers": {
+      "ctrlKey": true
+    },
+    "handled": false
+  },
+  {
+    "target": "canvas",
+    "key": "Enter",
+    "modifiers": {},
+    "handled": true
+  },
+  {
+    "target": "canvas",
+    "key": "Escape",
+    "modifiers": {},
+    "handled": true
+  }
+]

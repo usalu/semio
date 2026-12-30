@@ -1,0 +1,32 @@
+[
+  {
+    "admitted": 3,
+    "source": 3,
+    "posted": true,
+    "accepted": true
+  },
+  {
+    "admitted": 0,
+    "source": 0,
+    "posted": true,
+    "accepted": true
+  },
+  {
+    "admitted": 3,
+    "source": 2,
+    "posted": true,
+    "accepted": false
+  },
+  {
+    "admitted": 2,
+    "source": 3,
+    "posted": true,
+    "accepted": false
+  },
+  {
+    "admitted": 3,
+    "source": 3,
+    "posted": false,
+    "accepted": false
+  }
+]

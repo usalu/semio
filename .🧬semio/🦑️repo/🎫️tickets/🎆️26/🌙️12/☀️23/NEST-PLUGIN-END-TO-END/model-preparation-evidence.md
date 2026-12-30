@@ -1,0 +1,7 @@
+# Resumable planar model preparation
+
+`ModelPreparation` compiles one stock or part per yield point, shares unchanged mapped stock, rings, base shapes and orientations, and supplies both `Model::compile` and retained `PlanarNester::prepare`. The retained path reports stock and part refusals from `advance`; problem-wide rules are checked on creation.
+
+The language-neutral `model-preparation.json` fixture is checked independently by SQLite for area, instance count and expected number of stock/part quanta. `model-preparation-check.py` builds the real foundation, geometry and planar crates using native Rust and checks incremental progress, mapped identity sharing, refusal indexing, single delivery and parity with batch initialization. It passed. The existing `curve-tolerance-budget-check.py` also passed its SQLite oracle and real-crate mapped reuse and pin regression checks.
+
+The current quantum is logical, not a time bound: compiling one stock or part still synchronously flattens its contours, builds polygons and poles, processes all its holes and orientations across stocks, and may perform substantial allocations. Problem-wide validation and mapping indexing, instance expansion, `PlanarNester::empty` (world, search and auditor setup), final warm replay publication and requeue are also synchronous. Cancellation takes effect at the next yield point; abandoning a retained preparation drops its intermediate work. Finer stages using the shared flatten and polygon preparation primitives remain necessary for tighter latency bounds.

@@ -8,7 +8,7 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
   `concreteproperties`, `anastruct`) implement design-code FORMULAE and speak no interchange format, so
   none of them could be authoritative over `Din18599Mutation`. The second producer a differential comparison
   needs is therefore a second IMPLEMENTATION: `semio_norm_vocabulary`, imported by `🐍️.py` beside this
-  file, reads every one of the 41 kinds from the naming mechanic (`new<Field>` sets the field its
+  file, reads every one of the 49 kinds from the naming mechanic (`new<Field>` sets the field its
   name spells) and the addressing convention (`<entity>Index` positions and `<entity>Id` native keys
   descend, in wire order, to the record the verb acts inside; inverses are computed from the base and
   are empty when the target is missing). It imports nothing from the Rust it judges.
@@ -20,8 +20,9 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
   one zone or envelope element row by position or id, the `change-zone-*` and `change-element-*` kinds set one
   field of one row addressed by its native id, and `update-climate`
   replaces the parent-owned monthly climate and re-derives the composed `climateTable` handle from it: its
-  row is the committed invariant refusal, which both sides must reject bit-identically; its applied wire
-  form is witnessed payload-only under `🧾️wire-witness` and held by the crate's payload and reload laws.
+  row is the committed no-op, because the content address of the re-minted handle is stated by no specification;
+  its applied vector is replayed by the crate's vector law. A climate outside its bounds never becomes a
+  mutation: the record's own limits refuse it at decoding, which `🧬️schema/🧪️tests/🚧️limits` pins.
 
   Each side asserts the same laws in role — the applied document must BE the committed after-snapshot,
   an `applied` vector must move the document and a `no-op` or `rejected` one must leave it bit-identical
@@ -29,21 +30,6 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
   inverse must restore the before-snapshot exactly. `inverse-` projects BOTH the mutated and the
   restored document, because the restored one is always the before-snapshot and projecting only it
   would make the differential vacuous.
-
-  Every per-row leaf also has refusal rows: `<kind>-gone` addresses an id the document does not hold
-  (`mutation.target-missing`), `<kind>-rule` writes a value outside the physical domain its leaf payload schema states
-  (`mutation.invariant`), `<kind>-dupe` inserts an id the list already holds (`mutation.duplicate-id`) and
-  `<kind>-noop` re-applies the current value (`mutation.no-op`); each leaves the document bit-identical.
-
-  Every per-row leaf also has refusal rows: `<kind>-gone` addresses an id the document does not hold
-  (`mutation.target-missing`), `<kind>-rule` writes a value outside the physical domain its leaf payload schema states
-  (`mutation.invariant`), `<kind>-dupe` inserts an id the list already holds (`mutation.duplicate-id`) and
-  `<kind>-noop` re-applies the current value (`mutation.no-op`); each leaves the document bit-identical.
-
-  Every per-row leaf also has refusal rows: `<kind>-gone` addresses an id the document does not hold
-  (`mutation.target-missing`), `<kind>-rule` writes a value outside the physical domain its leaf payload schema states
-  (`mutation.invariant`), `<kind>-dupe` inserts an id the list already holds (`mutation.duplicate-id`) and
-  `<kind>-noop` re-applies the current value (`mutation.no-op`); each leaves the document bit-identical.
 
   Every per-row leaf also has refusal rows: `<kind>-gone` addresses an id the document does not hold
   (`mutation.target-missing`), `<kind>-rule` writes a value outside the physical domain its leaf payload schema states
@@ -150,6 +136,14 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
       | change-element-adjacency-noop | 🔻change-element-adjacency | 🟰noop  |
       | change-element-adjacency-gone | 🔻change-element-adjacency | ❓gone  |
       | change-automation-class       | 🎛️change-automation-class  | ✅apply  |
+      | change-construction-state       | 🏗️change-construction-state  | ✅apply  |
+      | change-stated-zero            | 0️⃣️change-stated-zero       | ✅apply  |
+      | remove-stated-zero            | 🕳️remove-stated-zero       | ✅apply  |
+      | specify-dhw-system-stated-zero | 🚿specify-dhw-system       | 0️⃣️stated-zero |
+      | insert-zone-stated-zero | ➕insert-zone | 0️⃣️stated-zero |
+      | remove-zone-stated-zero | ➖remove-zone | 0️⃣️stated-zero |
+      | change-zone-occupants-stated-zero | 🔵change-zone-occupants | 0️⃣️stated-zero |
+      | change-zone-lighting-power-wm2-stated-zero | 🟨change-zone-lighting-power-wm2 | 0️⃣️stated-zero |
       | specify-heating-system        | 🔥specify-heating-system    | ✅apply  |
       | specify-dhw-system            | 🚿specify-dhw-system        | ✅apply  |
       | update-ventilation            | 🌬️update-ventilation       | ✅apply  |
@@ -182,10 +176,26 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
       | change-element-fc             | 🔹change-element-fc | ✅apply  |
       | change-element-transparent-area-ratio | 🔅change-element-transparent-area-ratio | ✅apply |
       | change-zone-fan-schedule | 🌀change-zone-fan-schedule | ✅apply |
+      | change-zone-occupancy-profile | 🕰change-zone-occupancy-profile | ✅apply |
       | change-element-adjacency      | 🔻change-element-adjacency | ✅apply  |
       | change-element-u              | 🌡️change-element-u         | ✅apply  |
-      | update-climate                | 🌦️update-climate           | 🚫rule   |
+      | update-climate                | 🌦️update-climate           | 🟰noop   |
       | change-air-treatment-evidence | 🌬change-air-treatment-evidence | ✅apply |
+      | change-zone-facade-daylight | ☀️change-zone-facade-daylight | ✅apply |
+      | change-zone-lighting-room-index | 💡️change-zone-lighting-room-index | ✅apply |
+      | change-thermal-bridge-correction | 🌉change-thermal-bridge-correction | ✅apply |
+      | change-zone-occupancy-profile-clear | 🕰change-zone-occupancy-profile | 🧹clear |
+      | change-zone-occupancy-profile-noop | 🕰change-zone-occupancy-profile | 🟰noop |
+      | change-zone-occupancy-profile-gone | 🕰change-zone-occupancy-profile | ❓gone |
+      | change-zone-thermal-mass-noop | 🧊change-zone-thermal-mass | 🟰noop |
+      | change-zone-thermal-mass-gone | 🧊change-zone-thermal-mass | ❓gone |
+      | change-zone-thermal-mass-rule | 🧊change-zone-thermal-mass | 🚫rule |
+      | change-zone-facade-daylight-clear | ☀️change-zone-facade-daylight | 🧹clear |
+      | change-zone-facade-daylight-noop | ☀️change-zone-facade-daylight | 🟰noop |
+      | change-zone-facade-daylight-gone | ☀️change-zone-facade-daylight | ❓gone |
+      | change-zone-lighting-room-index-clear | 💡️change-zone-lighting-room-index | 🧹clear |
+      | change-zone-lighting-room-index-noop | 💡️change-zone-lighting-room-index | 🟰noop |
+      | change-zone-lighting-room-index-gone | 💡️change-zone-lighting-room-index | ❓gone |
 
   @id-inverse
   @level-exhaustive
@@ -208,6 +218,9 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
       | change-geg-qp-factor     | ⚖️change-geg-qp-factor     | ✅apply  |
       | change-delta-u-wb        | 🌉change-delta-u-wb         | ✅apply  |
       | change-automation-class  | 🎛️change-automation-class  | ✅apply  |
+      | change-construction-state  | 🏗️change-construction-state  | ✅apply  |
+      | change-stated-zero            | 0️⃣️change-stated-zero       | ✅apply  |
+      | remove-stated-zero            | 🕳️remove-stated-zero       | ✅apply  |
       | specify-heating-system   | 🔥specify-heating-system    | ✅apply  |
       | specify-dhw-system       | 🚿specify-dhw-system        | ✅apply  |
       | update-ventilation       | 🌬️update-ventilation       | ✅apply  |
@@ -240,10 +253,14 @@ Feature: Apply every typed DIN V 18599 mutation against an independent Python im
       | change-element-fc             | 🔹change-element-fc | ✅apply  |
       | change-element-transparent-area-ratio | 🔅change-element-transparent-area-ratio | ✅apply |
       | change-zone-fan-schedule | 🌀change-zone-fan-schedule | ✅apply |
+      | change-zone-occupancy-profile | 🕰change-zone-occupancy-profile | ✅apply |
       | change-element-adjacency      | 🔻change-element-adjacency | ✅apply  |
       | change-element-u         | 🌡️change-element-u         | ✅apply  |
-      | update-climate           | 🌦️update-climate           | 🚫rule   |
+      | update-climate           | 🌦️update-climate           | 🟰noop   |
       | change-air-treatment-evidence | 🌬change-air-treatment-evidence | ✅apply |
+      | change-zone-facade-daylight | ☀️change-zone-facade-daylight | ✅apply |
+      | change-zone-lighting-room-index | 💡️change-zone-lighting-room-index | ✅apply |
+      | change-thermal-bridge-correction | 🌉change-thermal-bridge-correction | ✅apply |
 
   @id-identity-round-trip
   @level-long

@@ -1,0 +1,20 @@
+{
+  "properties": [
+    {
+      "rust": "frozen_rows",
+      "typescript": "frozenRows",
+      "slot": 9
+    },
+    {
+      "rust": "frozen_columns",
+      "typescript": "frozenColumns",
+      "slot": 10
+    }
+  ],
+  "table": "TableProps",
+  "tree": "TreeItemProps",
+  "treeSlots": {
+    "9": "inline_toolbar",
+    "10": "row_actions"
+  }
+}

@@ -14,7 +14,7 @@ import { world3dEngagedEverywhere } from "../../📐️working-plane/🟦️.ts"
 import type { useActiveUtilityState } from "../🔶️active-utility/🟦️.ts";
 
 /** 🔹 Builds handlePointerUp, handleEmptyClick, handleInstanceClick, clearCatalogueDrop, readCatalogueDragEncoded of useWorldPointerAndDrop. */
-export function useHandlePointerUpState({ releaseEngagement, engagementDragged, gestureRecognizer, setMarqueePath, marqueeStartRef, endHandleDrag, endRelocateDrag, faceDragSession, setFaceDragSession, hostRef, cameraRef, dispatch, node, finalizeMarqueeSelection, cancelMarqueeSelection, marqueeDragActiveRef, paintMode, selection, activeUtility, toLocalPoint, instancesRef, meshesRef, handleInstancePointerDown, setVortexPointerArm, connectDropConsumedRef, handleConnectDragCancel, interactionDomainId, interactionGranularity, persistentSelectionMode, selectionMode, marqueeDown, wasMarqueeDragRef, contextMenu, dismissContextMenu, interaction, handleSuggestionClose, hoveredInstanceInteractionTargetRef, catalogueDragEncodedRef, catalogueDragDepthRef, gridSnapEnabled, gridFactor, instances, modellingOptions }: Pick<ReturnType<typeof useActiveUtilityState>, "releaseEngagement" | "engagementDragged" | "gestureRecognizer" | "setMarqueePath" | "marqueeStartRef" | "endHandleDrag" | "endRelocateDrag" | "faceDragSession" | "setFaceDragSession" | "hostRef" | "cameraRef" | "dispatch" | "node" | "finalizeMarqueeSelection" | "cancelMarqueeSelection" | "marqueeDragActiveRef" | "paintMode" | "selection" | "activeUtility" | "toLocalPoint" | "instancesRef" | "meshesRef" | "handleInstancePointerDown" | "setVortexPointerArm" | "connectDropConsumedRef" | "handleConnectDragCancel" | "interactionDomainId" | "interactionGranularity" | "persistentSelectionMode" | "selectionMode" | "marqueeDown" | "wasMarqueeDragRef" | "contextMenu" | "dismissContextMenu" | "interaction" | "handleSuggestionClose" | "hoveredInstanceInteractionTargetRef" | "catalogueDragEncodedRef" | "catalogueDragDepthRef" | "gridSnapEnabled" | "gridFactor" | "instances" | "modellingOptions">) {
+export function useHandlePointerUpState({ releaseEngagement, engagementDragged, gestureRecognizer, setMarqueePath, marqueeStartRef, endHandleDrag, endRelocateDrag, faceDragSession, setFaceDragSession, hostRef, cameraRef, dispatch, node, finalizeMarqueeSelection, cancelMarqueeSelection, marqueeDragActiveRef, paintMode, selection, activeUtility, toLocalPoint, instancesRef, meshesRef, handleInstancePointerDown, setVortexPointerArm, connectDropConsumedRef, handleConnectDragCancel, interactionDomainId, interactionGranularity, persistentSelectionMode, selectionMode, marqueePointerId, wasMarqueeDragRef, contextMenu, dismissContextMenu, interaction, handleSuggestionClose, hoveredInstanceInteractionTargetRef, catalogueDragEncodedRef, catalogueDragDepthRef, gridSnapEnabled, gridFactor, instances, modellingOptions }: Pick<ReturnType<typeof useActiveUtilityState>, "releaseEngagement" | "engagementDragged" | "gestureRecognizer" | "setMarqueePath" | "marqueeStartRef" | "endHandleDrag" | "endRelocateDrag" | "faceDragSession" | "setFaceDragSession" | "hostRef" | "cameraRef" | "dispatch" | "node" | "finalizeMarqueeSelection" | "cancelMarqueeSelection" | "marqueeDragActiveRef" | "paintMode" | "selection" | "activeUtility" | "toLocalPoint" | "instancesRef" | "meshesRef" | "handleInstancePointerDown" | "setVortexPointerArm" | "connectDropConsumedRef" | "handleConnectDragCancel" | "interactionDomainId" | "interactionGranularity" | "persistentSelectionMode" | "selectionMode" | "marqueePointerId" | "wasMarqueeDragRef" | "contextMenu" | "dismissContextMenu" | "interaction" | "handleSuggestionClose" | "hoveredInstanceInteractionTargetRef" | "catalogueDragEncodedRef" | "catalogueDragDepthRef" | "gridSnapEnabled" | "gridFactor" | "instances" | "modellingOptions">) {
   const transfer = useCatalogueDrag();
   const celebrations = useWorldDropCelebrations(node.controllerId, node.surfaceId);
   const previewChannel = usePreviewChannel(node.controllerId);
@@ -22,6 +22,7 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
   const wholePickEnabled = !selection.targets?.exclusive || selection.targets.mesh === true;
   const handlePointerUp = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
+      if (marqueePointerId !== undefined && event.pointerId !== marqueePointerId) return;
       if (event.type === "pointercancel" && cancelMarqueeSelection()) return;
       if (event.type !== "pointercancel" && event.button !== 0 && event.button !== -1) return;
       const verdict = gestureRecognizer.up(event.pointerId);
@@ -61,7 +62,7 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
       const releaseLocal = toLocalPoint(event);
       const orbitDragged = pressStart !== null && world3dLeftReleaseIsDrag(pressStart.x, pressStart.y, releaseLocal.x, releaseLocal.y);
       if (orbitDragged) wasMarqueeDragRef.current = true;
-      if (wholePickEnabled && !world3dMarkerReleases.has(event.nativeEvent) && !wasMarqueeDragRef.current && !marqueeDragActiveRef.current && !paintMode && !world3dEngagedEverywhere(selection) && !worldInstancePickBlocked(activeUtility)) {
+      if (event.type !== "pointercancel" && wholePickEnabled && !world3dMarkerReleases.has(event.nativeEvent) && !wasMarqueeDragRef.current && !marqueeDragActiveRef.current && !paintMode && !world3dEngagedEverywhere(selection) && !worldInstancePickBlocked(activeUtility)) {
         const host = hostRef.current;
         const camera = cameraRef.current;
         if (host && camera) {
@@ -84,22 +85,8 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
         handleConnectDragCancel();
       }
     },
-    [releaseEngagement, gestureRecognizer, activeUtility, cancelMarqueeSelection, dispatch, endHandleDrag, endRelocateDrag, faceDragSession, finalizeMarqueeSelection, handleConnectDragCancel, handleInstancePointerDown, interactionDomainId, interactionGranularity, modellingOptions?.section, node.surfaceId, paintMode, persistentSelectionMode, selection, selection.selectionMergeMode, selectionMode, toLocalPoint, wholePickEnabled],
+    [marqueePointerId, releaseEngagement, gestureRecognizer, activeUtility, cancelMarqueeSelection, dispatch, endHandleDrag, endRelocateDrag, faceDragSession, finalizeMarqueeSelection, handleConnectDragCancel, handleInstancePointerDown, interactionDomainId, interactionGranularity, modellingOptions?.section, node.surfaceId, paintMode, persistentSelectionMode, selection, selection.selectionMergeMode, selectionMode, toLocalPoint, wholePickEnabled],
   );
-
-  useEffect(() => {
-    if (!marqueeDown || world3dEngagedEverywhere(selection) || paintMode) return undefined;
-    const onWindowPointerUp = (event: PointerEvent): void => {
-      if (event.button !== 0) return;
-      finalizeMarqueeSelection();
-    };
-    window.addEventListener("pointerup", onWindowPointerUp, true);
-    window.addEventListener("pointercancel", cancelMarqueeSelection, true);
-    return () => {
-      window.removeEventListener("pointerup", onWindowPointerUp, true);
-      window.removeEventListener("pointercancel", cancelMarqueeSelection, true);
-    };
-  }, [cancelMarqueeSelection, finalizeMarqueeSelection, marqueeDown, paintMode, selection]);
 
   const handleInstanceClick = useCallback(
     (id: string, index: number, event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; nativeEvent?: { readonly timeStamp: number } }) => {

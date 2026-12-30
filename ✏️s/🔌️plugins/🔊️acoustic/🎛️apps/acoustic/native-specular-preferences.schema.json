@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native specular window preferences",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sourceId",
+    "receiverId",
+    "maxOrder"
+  ],
+  "properties": {
+    "sourceId": {
+      "type": "string",
+      "maxLength": 128,
+      "description": "Empty selects the first source."
+    },
+    "receiverId": {
+      "type": "string",
+      "maxLength": 128,
+      "description": "Empty selects the first listener."
+    },
+    "maxOrder": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 40,
+      "default": 40
+    }
+  },
+  "$id": "https://semio.tech/schema/acoustic/native-specular-preferences"
+}

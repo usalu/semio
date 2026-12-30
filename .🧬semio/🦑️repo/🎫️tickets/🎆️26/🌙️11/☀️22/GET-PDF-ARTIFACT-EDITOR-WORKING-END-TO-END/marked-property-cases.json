@@ -1,0 +1,296 @@
+[
+  {
+    "name": "named property identifies figure",
+    "props": [
+      [
+        "P",
+        [
+          [
+            "MCID",
+            7
+          ]
+        ]
+      ]
+    ],
+    "ops": [
+      [
+        "named",
+        "Figure",
+        "P"
+      ],
+      [
+        "paint"
+      ],
+      [
+        "end"
+      ],
+      [
+        "paint"
+      ]
+    ],
+    "at": [
+      1,
+      3
+    ],
+    "expected": [
+      "7",
+      "unmarked"
+    ]
+  },
+  {
+    "name": "nested artifact and inline identities restore outer",
+    "props": [
+      [
+        "P",
+        [
+          [
+            "MCID",
+            8
+          ]
+        ]
+      ]
+    ],
+    "ops": [
+      [
+        "named",
+        "Figure",
+        "P"
+      ],
+      [
+        "begin",
+        "Span"
+      ],
+      [
+        "paint"
+      ],
+      [
+        "named",
+        "Artifact",
+        "P"
+      ],
+      [
+        "paint"
+      ],
+      [
+        "end"
+      ],
+      [
+        "inline",
+        "Span",
+        [
+          [
+            "MCID",
+            12
+          ]
+        ]
+      ],
+      [
+        "paint"
+      ],
+      [
+        "end"
+      ],
+      [
+        "paint"
+      ],
+      [
+        "end"
+      ],
+      [
+        "end"
+      ],
+      [
+        "paint"
+      ]
+    ],
+    "at": [
+      12,
+      9,
+      7,
+      4,
+      2,
+      7
+    ],
+    "expected": [
+      "8",
+      "artifact",
+      "12",
+      "12",
+      "8",
+      "unmarked"
+    ]
+  },
+  {
+    "name": "missing named property preserves a valid parent",
+    "props": [],
+    "ops": [
+      [
+        "inline",
+        "Figure",
+        [
+          [
+            "MCID",
+            0
+          ]
+        ]
+      ],
+      [
+        "named",
+        "Span",
+        "missing"
+      ],
+      [
+        "paint"
+      ],
+      [
+        "end"
+      ],
+      [
+        "paint"
+      ]
+    ],
+    "at": [
+      2,
+      4
+    ],
+    "expected": [
+      "0",
+      "0"
+    ]
+  },
+  {
+    "name": "duplicate name fails closed",
+    "props": [
+      [
+        "P",
+        [
+          [
+            "MCID",
+            3
+          ]
+        ]
+      ],
+      [
+        "P",
+        [
+          [
+            "MCID",
+            4
+          ]
+        ]
+      ]
+    ],
+    "ops": [
+      [
+        "named",
+        "Figure",
+        "P"
+      ],
+      [
+        "paint"
+      ]
+    ],
+    "at": [
+      1
+    ],
+    "expected": [
+      "unmarked"
+    ]
+  },
+  {
+    "name": "ambiguous or noninteger MCID fails closed",
+    "props": [
+      [
+        "P",
+        [
+          [
+            "MCID",
+            3
+          ],
+          [
+            "MCID",
+            4
+          ]
+        ]
+      ],
+      [
+        "Q",
+        [
+          [
+            "MCID",
+            "3"
+          ]
+        ]
+      ]
+    ],
+    "ops": [
+      [
+        "named",
+        "Figure",
+        "P"
+      ],
+      [
+        "paint"
+      ],
+      [
+        "end"
+      ],
+      [
+        "named",
+        "Figure",
+        "Q"
+      ],
+      [
+        "paint"
+      ],
+      [
+        "end"
+      ],
+      [
+        "inline",
+        "Span",
+        [
+          [
+            "MCID",
+            -1
+          ]
+        ]
+      ],
+      [
+        "paint"
+      ]
+    ],
+    "at": [
+      1,
+      4,
+      7
+    ],
+    "expected": [
+      "unmarked",
+      "unmarked",
+      "unmarked"
+    ]
+  },
+  {
+    "name": "unmatched close and mark point do not open sequence",
+    "props": [],
+    "ops": [
+      [
+        "end"
+      ],
+      [
+        "point",
+        "Figure"
+      ],
+      [
+        "paint"
+      ]
+    ],
+    "at": [
+      2
+    ],
+    "expected": [
+      "unmarked"
+    ]
+  }
+]

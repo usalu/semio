@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {treeNavigateV1} from "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⌨️roving/🟦️.ts";
+const closed=[{level:1,expanded:false},{level:1,expanded:undefined}];
+const open=[{level:1,expanded:true},{level:2,expanded:undefined},{level:1,expanded:undefined}];
+assert.deepEqual(treeNavigateV1('ArrowRight',closed,0),{kind:'fold',index:0});
+assert.deepEqual(treeNavigateV1('ArrowRight',open,0),{kind:'focus',index:1});
+assert.deepEqual(treeNavigateV1('ArrowLeft',open,0),{kind:'fold',index:0});
+assert.deepEqual(treeNavigateV1('ArrowLeft',open,1),{kind:'focus',index:0});
+assert.deepEqual(treeNavigateV1('Enter',open,1),{kind:'click',index:1});
+console.log('5 actual tree keyboard navigation controls passed');

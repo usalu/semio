@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "id": "held source",
+      "workspace": "held",
+      "original": "machine",
+      "platform": "linux",
+      "receiptRoot": "machine"
+    },
+    {
+      "id": "live source",
+      "workspace": "machine",
+      "original": null,
+      "platform": "win32",
+      "receiptRoot": "machine"
+    }
+  ]
+}

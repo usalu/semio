@@ -1,0 +1,5 @@
+# Cargo fallback registry
+
+The repository Cargo session source declares native fallback at machine-state .cache/b/r/m and binds its cargo/home as CARGO_HOME. The default checkout path /Users/ueli/Documents/semio/.cache/b/r/m/cargo/home/registry contains the sparse index record for calamine 0.36.1 but neither its .crate archive nor extracted source (20261229T155843545Z-29734-hpqbv6). A lock update may need only index data, so absent archive is not proof of failure. Machine-state routing may redirect that default; the live owner did not log its resolved absolute home, and no environment variables were inspected. The separately mounted compiler store has the archive.
+
+Public repo cargo help accepts a Cargo subcommand and arguments under shared store and configuration. If the sole current offline writer terminates with missing registry data, normal network-enabled update through the same ingress omits --offline and remains subject to regular admission; network availability and additional environment policy have not been tested. It must not be started concurrently. No writer or build was started by this inspection.

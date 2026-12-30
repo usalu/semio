@@ -72,3 +72,15 @@ export function toolChoiceForShellV1(scope: object): ToolChoiceV1 {
   shells.set(scope, opened);
   return opened;
 }
+
+const appToolChoices = new WeakMap<object, number>();
+
+/** 🖱️ Records the latest accepted tool choice for this app instance's register. */
+export function noteAppToolChoiceV1(register: object, inputSeq: number): void {
+  if (inputSeq > (appToolChoices.get(register) ?? -1)) appToolChoices.set(register, inputSeq);
+}
+
+/** ⏳️ Tests whether the author chose again after the input this effect answers. */
+export function appToolAnswerIsOvertakenV1(register: object, answeredSeq: number | null): boolean {
+  return answeredSeq !== null && answeredSeq < (appToolChoices.get(register) ?? -1);
+}

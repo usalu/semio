@@ -1,0 +1,93 @@
+{
+  "objects": {
+    "1": {
+      "s": "Figure",
+      "k": [
+        7,
+        {
+          "ref": 2
+        },
+        9
+      ]
+    },
+    "2": {
+      "s": "P",
+      "k": [
+        8,
+        {
+          "ref": 1
+        }
+      ]
+    },
+    "3": {
+      "s": "P",
+      "k": {
+        "s": "Custom",
+        "k": [
+          4,
+          {
+            "type": "MCR",
+            "mcid": 5
+          }
+        ]
+      }
+    }
+  },
+  "roles": {
+    "Custom": "Figure"
+  },
+  "root": [
+    {
+      "ref": 1
+    },
+    {
+      "ref": 3
+    }
+  ],
+  "expected": [
+    {
+      "object": 1,
+      "path": [],
+      "role": "Figure",
+      "marked": [
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "object": 3,
+      "path": [
+        0
+      ],
+      "role": "Figure",
+      "marked": [
+        4,
+        5
+      ]
+    }
+  ],
+  "bounds": [
+    {
+      "name": "deep references",
+      "count": 20001,
+      "budget": 20000,
+      "visited": 20000,
+      "limited": true
+    },
+    {
+      "name": "wide siblings",
+      "count": 20001,
+      "budget": 20000,
+      "visited": 20000,
+      "limited": true
+    },
+    {
+      "name": "exact budget",
+      "count": 20000,
+      "budget": 20000,
+      "visited": 20000,
+      "limited": false
+    }
+  ]
+}

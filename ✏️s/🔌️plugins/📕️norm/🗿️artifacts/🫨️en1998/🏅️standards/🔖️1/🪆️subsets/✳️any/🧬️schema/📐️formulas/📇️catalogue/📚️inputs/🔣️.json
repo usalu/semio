@@ -1603,6 +1603,7 @@
       "de": "Schraubenreihen auf der nahen Seite senkrecht zur Belastung",
       "confidence": "high",
       "kind": "number",
+      "whole": true,
       "unit": "1",
       "unitId": "One",
       "example": 2.0
@@ -1614,6 +1615,7 @@
       "de": "Schraubenreihen auf der gegenüberliegenden Seite senkrecht zur Belastung",
       "confidence": "high",
       "kind": "number",
+      "whole": true,
       "unit": "1",
       "unitId": "One",
       "example": 2.0
@@ -2580,6 +2582,4974 @@
         }
       ],
       "example": "reduced"
+    },
+    {
+      "key": "pipe_orientation_basis",
+      "scope": "C98-35",
+      "kind": "choice",
+      "en": "Fault crossing orientation basis",
+      "de": "Grundlage der Querungsorientierung",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Crossing or displacement evidence unconfirmed",
+          "de": "Querung oder Verschiebungsnachweis unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Crossing, positive fault normal and displacement evidence documented",
+          "de": "Querung, positive Verwerfungsnormale und Verschiebungsnachweis dokumentiert"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "key": "pipe_orientation_source",
+      "scope": "C98-35",
+      "kind": "text",
+      "en": "Project crossing and displacement evidence reference",
+      "de": "Projektreferenz für Querung und Verschiebung",
+      "confidence": "high",
+      "example": "Fault study F-17"
+    },
+    {
+      "key": "pipe_orientation_fault",
+      "scope": "C98-35",
+      "kind": "choice",
+      "en": "Fault movement classification",
+      "de": "Klassifikation der Verwerfungsbewegung",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Movement classification unconfirmed",
+          "de": "Bewegungsklassifikation unbestätigt"
+        },
+        {
+          "value": "strike-slip",
+          "en": "Strike-slip",
+          "de": "Blattverschiebung"
+        },
+        {
+          "value": "reverse",
+          "en": "Reverse without significant strike-slip",
+          "de": "Aufschiebung ohne wesentliche Blattverschiebung"
+        },
+        {
+          "value": "reverse-strike",
+          "en": "Reverse with significant strike-slip",
+          "de": "Aufschiebung mit wesentlicher Blattverschiebung"
+        }
+      ],
+      "example": "strike-slip"
+    },
+    {
+      "key": "pipe_orientation_angle",
+      "scope": "C98-35",
+      "kind": "number",
+      "en": "Selected acute crossing angle to fault trace (degrees)",
+      "de": "Gewählter spitzer Querungswinkel zur Verwerfungsspur (Grad)",
+      "confidence": "high",
+      "unit": "°",
+      "unitId": "Degree",
+      "example": 30.0
+    },
+    {
+      "key": "pipe_orientation_practical",
+      "scope": "C98-35",
+      "kind": "number",
+      "en": "Smallest practical acute crossing angle to fault trace (degrees)",
+      "de": "Kleinster praktisch möglicher spitzer Querungswinkel zur Verwerfungsspur (Grad)",
+      "confidence": "high",
+      "unit": "°",
+      "unitId": "Degree",
+      "example": 30.0
+    },
+    {
+      "key": "pipe_orientation_strike_projection",
+      "scope": "C98-35",
+      "kind": "number",
+      "en": "Strike-slip (u+ − u−) projected onto unit pipe direction from negative to positive fault side (m; positive means elongation)",
+      "de": "Blattverschiebung (u+ − u−), projiziert auf die Rohreinheitsrichtung von der negativen zur positiven Verwerfungsseite (m; positiv bedeutet Dehnung)",
+      "confidence": "high",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.1
+    },
+    {
+      "key": "silo_anchor_basis",
+      "scope": "C98-30",
+      "kind": "choice",
+      "en": "Silo anchorage resistance basis",
+      "de": "Widerstandsgrundlage der Siloverankerung",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Matching anchor and connection basis unconfirmed",
+          "de": "Zusammengehörige Verankerungs- und Anschlussgrundlage unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Same anchor group and force mode documented",
+          "de": "Gleiche Ankergruppe und gleiche Kraftrichtung dokumentiert"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "key": "silo_anchor_source",
+      "scope": "C98-30",
+      "kind": "text",
+      "en": "Resistance calculation or product evidence reference",
+      "de": "Referenz der Widerstandsberechnung oder des Produktnachweises",
+      "confidence": "high",
+      "example": "project resistance schedule"
+    },
+    {
+      "key": "silo_anchor_resistance",
+      "scope": "C98-30",
+      "kind": "number",
+      "en": "Anchoring element design resistance",
+      "de": "Bemessungswiderstand des Verankerungselements",
+      "confidence": "high",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 100000.0
+    },
+    {
+      "key": "silo_anchor_structure",
+      "scope": "C98-30",
+      "kind": "number",
+      "en": "Structure connection design resistance",
+      "de": "Bemessungswiderstand des Anschlusses an das Tragwerk",
+      "confidence": "high",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 150000.0
+    },
+    {
+      "key": "silo_anchor_foundation",
+      "scope": "C98-30",
+      "kind": "number",
+      "en": "Foundation connection design resistance",
+      "de": "Bemessungswiderstand des Anschlusses an die Gründung",
+      "confidence": "high",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 150000.0
+    },
+    {
+      "key": "frp_splice_bar_area",
+      "scope": "C98-27,C98-31",
+      "kind": "number",
+      "en": "Area of each spliced bar",
+      "de": "Querschnitt je gestoßenem Stab",
+      "confidence": "high",
+      "unit": "mm²",
+      "unitId": "SquareMillimetre",
+      "example": 314.0
+    },
+    {
+      "key": "frp_splice_strength",
+      "scope": "C98-27,C98-31",
+      "kind": "number",
+      "en": "Upper yield strength of the longitudinal steel (mean value times CF)",
+      "de": "Obere Streckgrenze des Längsstahls (Mittelwert mal CF)",
+      "confidence": "high",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre",
+      "example": 450.0
+    },
+    {
+      "key": "frp_splice_perimeter",
+      "scope": "C98-27,C98-31",
+      "kind": "number",
+      "en": "Perimeter along inside of longitudinal reinforcement",
+      "de": "Umfangslinie innerhalb der Längsbewehrung",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 1200.0
+    },
+    {
+      "key": "frp_splice_count",
+      "scope": "C98-27,C98-31",
+      "kind": "number",
+      "whole": true,
+      "en": "Number of spliced bars on that perimeter",
+      "de": "Anzahl der gestoßenen Stäbe auf der Umfangslinie",
+      "confidence": "high",
+      "unit": "1",
+      "unitId": "One",
+      "example": 8.0
+    },
+    {
+      "key": "frp_splice_bar_diameter",
+      "scope": "C98-27,C98-31",
+      "kind": "number",
+      "en": "Largest longitudinal bar diameter",
+      "de": "Größter Durchmesser der Längsstäbe",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 20.0
+    },
+    {
+      "key": "frp_splice_cover",
+      "scope": "C98-27,C98-31",
+      "kind": "number",
+      "en": "Concrete cover",
+      "de": "Betondeckung",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 30.0
+    },
+    {
+      "key": "frp_splice_length",
+      "scope": "C98-27,C98-31",
+      "kind": "number",
+      "en": "Lap-splice length",
+      "de": "Länge des Bewehrungsstoßes",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 500.0
+    },
+    {
+      "key": "frp_splice_existing",
+      "scope": "C98-27,C98-31",
+      "kind": "number",
+      "en": "Documented existing clamping pressure from stirrups or grout",
+      "de": "Dokumentierter vorhandener Klemmdruck aus Bügeln oder Verguss",
+      "confidence": "high",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre",
+      "example": 0.2
+    },
+    {
+      "key": "frp_splice_modulus",
+      "scope": "C98-27,C98-31",
+      "kind": "number",
+      "en": "FRP elastic modulus",
+      "de": "Elastizitätsmodul des Faserverbunds",
+      "confidence": "high",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre",
+      "example": 200000.0
+    },
+    {
+      "key": "rect_splice_basis",
+      "scope": "C98-31",
+      "kind": "choice",
+      "en": "Rounded rectangular splice basis",
+      "de": "Grundlage des rechteckigen Stoßes mit gerundeten Ecken",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Geometry and materials unconfirmed",
+          "de": "Geometrie und Werkstoffe unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Full wrap, geometry, adjusted steel strength and existing pressure documented",
+          "de": "Vollständige Umschnürung, Geometrie, angepasste Stahlfestigkeit und vorhandener Druck dokumentiert"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "key": "rect_splice_width",
+      "scope": "C98-31",
+      "kind": "number",
+      "en": "Width bw in the considered direction",
+      "de": "Breite bw in der betrachteten Richtung",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 300
+    },
+    {
+      "key": "rect_splice_height",
+      "scope": "C98-31",
+      "kind": "number",
+      "en": "Other section dimension",
+      "de": "Andere Querschnittsabmessung",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 400
+    },
+    {
+      "key": "rect_splice_radius",
+      "scope": "C98-31",
+      "kind": "number",
+      "en": "Rounded corner radius R",
+      "de": "Gerundeter Eckradius R",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 20
+    },
+    {
+      "key": "frp_splice_basis",
+      "scope": "C98-27",
+      "kind": "choice",
+      "en": "Circular splice and material evidence",
+      "de": "Grundlage für Rundstütze und Werkstoffe",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Splice geometry and materials unconfirmed",
+          "de": "Stoßgeometrie und Werkstoffe unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Circular splice geometry, adjusted steel strength and existing clamping pressure documented",
+          "de": "Stoßgeometrie der Rundstütze, angepasste Stahlfestigkeit und vorhandener Klemmdruck dokumentiert"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "key": "frp_splice_diameter",
+      "scope": "C98-27",
+      "kind": "number",
+      "en": "Circular column diameter",
+      "de": "Durchmesser der Rundstütze",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 400.0
+    },
+    {
+      "scope": "C98-32,C98-65",
+      "confidence": "high",
+      "key": "effective_frp_basis",
+      "kind": "choice",
+      "en": "FRP hinge and material basis",
+      "de": "Grundlage für Faserverbundgelenk und Werkstoffe",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Applicability unconfirmed",
+          "de": "Anwendbarkeit unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Rounded rectangular section, continuous wrap and material data documented",
+          "de": "Gerundet rechteckiger Querschnitt, durchgehende Umschnürung und Werkstoffe dokumentiert"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "scope": "C98-32,C98-65",
+      "confidence": "high",
+      "key": "effective_frp_source",
+      "kind": "text",
+      "en": "Geometry and material evidence reference",
+      "de": "Nachweisreferenz für Geometrie und Werkstoffe",
+      "example": "design record A"
+    },
+    {
+      "scope": "C98-32,C98-65",
+      "confidence": "high",
+      "key": "effective_frp_material",
+      "kind": "choice",
+      "en": "FRP fibre type",
+      "de": "Faserart",
+      "choices": [
+        {
+          "value": "carbon",
+          "en": "Carbon FRP",
+          "de": "Kohlefaserverbund"
+        },
+        {
+          "value": "aramid",
+          "en": "Aramid FRP",
+          "de": "Aramidfaserverbund"
+        },
+        {
+          "value": "glass",
+          "en": "Glass FRP",
+          "de": "Glasfaserverbund"
+        }
+      ],
+      "example": "carbon"
+    },
+    {
+      "scope": "C98-32,C98-65",
+      "confidence": "high",
+      "key": "effective_frp_width",
+      "kind": "number",
+      "en": "Width bw in the loading direction",
+      "de": "Breite bw in Lastrichtung",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 300
+    },
+    {
+      "scope": "C98-32,C98-65",
+      "confidence": "high",
+      "key": "effective_frp_height",
+      "kind": "number",
+      "en": "Other full section dimension",
+      "de": "Andere volle Querschnittsabmessung",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 400
+    },
+    {
+      "scope": "C98-32,C98-65",
+      "confidence": "high",
+      "key": "effective_frp_radius",
+      "kind": "number",
+      "en": "Rounded corner radius",
+      "de": "Gerundeter Eckradius",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 20
+    },
+    {
+      "scope": "C98-32,C98-65",
+      "confidence": "high",
+      "key": "effective_frp_thickness",
+      "kind": "number",
+      "en": "Total FRP jacket thickness",
+      "de": "Gesamtdicke des Faserverbundmantels",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 1.2
+    },
+    {
+      "scope": "C98-32,C98-65",
+      "confidence": "high",
+      "key": "effective_frp_modulus",
+      "kind": "number",
+      "en": "FRP elastic modulus",
+      "de": "Elastizitätsmodul des Faserverbunds",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre",
+      "example": 165000
+    },
+    {
+      "scope": "C98-32,C98-65",
+      "confidence": "high",
+      "key": "effective_frp_strength",
+      "kind": "number",
+      "en": "FRP ultimate strength",
+      "de": "Faserverbundzugfestigkeit",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre",
+      "example": 3000
+    },
+    {
+      "scope": "C98-32,C98-65",
+      "confidence": "high",
+      "key": "effective_frp_concrete",
+      "kind": "number",
+      "en": "Applicable concrete strength fc",
+      "de": "Anwendbare Betonfestigkeit fc",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre",
+      "example": 30
+    },
+    {
+      "key": "conf_basis",
+      "scope": "C98-24",
+      "kind": "choice",
+      "en": "Confinement basis",
+      "de": "Grundlage der Umschnürung",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Wrap and adopted strain unconfirmed",
+          "de": "Umschnürung und angesetzte Dehnung unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Full wrap in the potential plastic hinge region; adopted strain documented",
+          "de": "Vollständige Umschnürung im möglichen plastischen Gelenkbereich; angesetzte Dehnung dokumentiert"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "key": "conf_section",
+      "scope": "C98-24",
+      "kind": "choice",
+      "en": "Wrapped section",
+      "de": "Umwickelter Querschnitt",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "circular",
+          "en": "Circular",
+          "de": "Kreisförmig"
+        },
+        {
+          "value": "rectangular",
+          "en": "Rounded rectangular",
+          "de": "Rechteckig mit gerundeten Ecken"
+        }
+      ],
+      "example": "circular"
+    },
+    {
+      "key": "conf_diameter",
+      "scope": "C98-24",
+      "kind": "number",
+      "en": "Circular diameter",
+      "de": "Kreisdurchmesser",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 400.0
+    },
+    {
+      "key": "conf_width",
+      "scope": "C98-24",
+      "kind": "number",
+      "en": "Rectangular section width",
+      "de": "Breite des Rechteckquerschnitts",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 300.0
+    },
+    {
+      "key": "conf_height",
+      "scope": "C98-24",
+      "kind": "number",
+      "en": "Rectangular section height",
+      "de": "Höhe des Rechteckquerschnitts",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 400.0
+    },
+    {
+      "key": "conf_radius",
+      "scope": "C98-24",
+      "kind": "number",
+      "en": "Rounded corner radius",
+      "de": "Eckradius",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 20.0
+    },
+    {
+      "key": "conf_thickness",
+      "scope": "C98-24",
+      "kind": "number",
+      "en": "Total FRP thickness",
+      "de": "Gesamtdicke des Faserverbunds",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 1.2
+    },
+    {
+      "key": "conf_modulus",
+      "scope": "C98-24",
+      "kind": "number",
+      "en": "FRP elastic modulus",
+      "de": "Elastizitätsmodul des Faserverbunds",
+      "confidence": "high",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre",
+      "example": 165000.0
+    },
+    {
+      "key": "conf_strain",
+      "scope": "C98-24",
+      "kind": "number",
+      "en": "Adopted jacket ultimate strain",
+      "de": "Angesetzte Bruchdehnung der Umschnürung",
+      "confidence": "high",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.01
+    },
+    {
+      "key": "conf_ultimate",
+      "scope": "C98-24",
+      "kind": "number",
+      "en": "FRP material ultimate strain",
+      "de": "Bruchdehnung des Faserverbundwerkstoffs",
+      "confidence": "high",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.015
+    },
+    {
+      "key": "conf_gap",
+      "scope": "C98-24",
+      "kind": "number",
+      "en": "Clear gap between strips (zero for a sheet)",
+      "de": "Lichter Abstand zwischen Streifen (null bei Bahn)",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 0.0
+    },
+    {
+      "key": "cyclic_frp_basis",
+      "scope": "C98-25",
+      "kind": "choice",
+      "en": "Plastic-hinge FRP wrap basis",
+      "de": "Grundlage der Faserverbund-Umschnürung im plastischen Gelenk",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Plastic hinge and full wrap unconfirmed",
+          "de": "Plastisches Gelenk und vollständige Umschnürung unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Plastic hinge fully wrapped and FRP strength documented",
+          "de": "Plastisches Gelenk vollständig umwickelt und Faserverbundfestigkeit dokumentiert"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "key": "cyclic_frp_width",
+      "scope": "C98-25",
+      "kind": "number",
+      "en": "Section web width b_w",
+      "de": "Stegbreite b_w",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 300.0
+    },
+    {
+      "key": "cyclic_frp_height",
+      "scope": "C98-25",
+      "kind": "number",
+      "en": "Member depth h",
+      "de": "Bauteilhöhe h",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 500.0
+    },
+    {
+      "key": "cyclic_frp_depth",
+      "scope": "C98-25",
+      "kind": "number",
+      "en": "Effective depth d",
+      "de": "Statische Nutzhöhe d",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 450.0
+    },
+    {
+      "key": "cyclic_frp_length",
+      "scope": "C98-25",
+      "kind": "number",
+      "en": "Full jacket length over the plastic hinge",
+      "de": "Länge der vollständigen Umschnürung im plastischen Gelenk",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 500.0
+    },
+    {
+      "key": "cyclic_frp_thickness",
+      "scope": "C98-25",
+      "kind": "number",
+      "en": "Single-side total FRP thickness",
+      "de": "Gesamtdicke des Faserverbunds auf einer Seite",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 1.2
+    },
+    {
+      "key": "cyclic_frp_ultimate",
+      "scope": "C98-25",
+      "kind": "number",
+      "en": "FRP ultimate tensile strength",
+      "de": "Zugfestigkeit des Faserverbunds",
+      "confidence": "high",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre",
+      "example": 2400.0
+    },
+    {
+      "key": "cyclic_frp_factor",
+      "scope": "C98-25",
+      "kind": "number",
+      "en": "Applicable partial factor for FRP strength",
+      "de": "Maßgebender Teilsicherheitsbeiwert für die Faserverbundfestigkeit",
+      "confidence": "high",
+      "unit": "1",
+      "unitId": "One",
+      "example": 1.5
+    },
+    {
+      "key": "conf_demand_basis",
+      "scope": "C98-26",
+      "kind": "choice",
+      "en": "Curvature and material evidence",
+      "de": "Grundlage für Krümmung und Werkstoffe",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Ductilities and material basis unconfirmed",
+          "de": "Duktilitäten und Werkstoffgrundlage unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Target and available curvature ductility and material basis documented",
+          "de": "Ziel- und vorhandene Krümmungsduktilität sowie Werkstoffgrundlage dokumentiert"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "key": "conf_target_ductility",
+      "scope": "C98-26",
+      "kind": "number",
+      "en": "Target curvature ductility",
+      "de": "Ziel-Krümmungsduktilität",
+      "confidence": "high",
+      "unit": "1",
+      "unitId": "One",
+      "example": 4.0
+    },
+    {
+      "key": "conf_available_ductility",
+      "scope": "C98-26",
+      "kind": "number",
+      "en": "Available curvature ductility",
+      "de": "Vorhandene Krümmungsduktilität",
+      "confidence": "high",
+      "unit": "1",
+      "unitId": "One",
+      "example": 2.0
+    },
+    {
+      "key": "conf_concrete_mean",
+      "scope": "C98-26",
+      "kind": "number",
+      "en": "Measured mean concrete compressive strength",
+      "de": "Gemessene mittlere Betondruckfestigkeit",
+      "confidence": "high",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre",
+      "example": 30.0
+    },
+    {
+      "key": "conf_confidence",
+      "scope": "C98-26",
+      "kind": "number",
+      "en": "Applicable concrete confidence factor",
+      "de": "Maßgebender Vertrauensbeiwert für Beton",
+      "confidence": "high",
+      "unit": "1",
+      "unitId": "One",
+      "example": 1.2
+    },
+    {
+      "key": "conf_concrete_strain",
+      "scope": "C98-26",
+      "kind": "number",
+      "en": "Concrete ultimate strain",
+      "de": "Betongrenzdehnung",
+      "confidence": "high",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.0035
+    },
+    {
+      "key": "conf_jacket_strain",
+      "scope": "C98-26",
+      "kind": "number",
+      "en": "Adopted jacket ultimate strain",
+      "de": "Angesetzte Bruchdehnung der Umschnürung",
+      "confidence": "high",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.01
+    },
+    {
+      "key": "conf_fibre_strain",
+      "scope": "C98-26",
+      "kind": "number",
+      "en": "FRP material ultimate strain",
+      "de": "Bruchdehnung des Faserverbundwerkstoffs",
+      "confidence": "high",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.015
+    },
+    {
+      "scope": "C98-33,C98-66",
+      "confidence": "high",
+      "key": "lap_rotation_basis",
+      "kind": "choice",
+      "en": "End-lap and FRP evidence",
+      "de": "Nachweis für Endstoß und Faserverbund",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "End lap and wrapping not confirmed",
+          "de": "Endstoß und Umschnürung unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Rectangular member, straight ribbed end lap and FRP wrap documented",
+          "de": "Rechteckbauteil, gerader gerippter Endstoß und Faserverbundumschnürung dokumentiert"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "scope": "C98-33,C98-66",
+      "confidence": "high",
+      "key": "lap_rotation_source",
+      "kind": "text",
+      "en": "Source for geometry, materials and confinement",
+      "de": "Quelle für Geometrie, Werkstoffe und Umschnürung",
+      "example": "Project assessment A-1"
+    },
+    {
+      "scope": "C98-33,C98-66",
+      "confidence": "high",
+      "key": "lap_rotation_length",
+      "kind": "number",
+      "en": "Straight end-lap length",
+      "de": "Gerade Endstoßlänge",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 500.0
+    },
+    {
+      "scope": "C98-33,C98-66",
+      "confidence": "high",
+      "key": "lap_rotation_wrap",
+      "kind": "number",
+      "en": "FRP wrap length over the lap",
+      "de": "Faserverbundlänge über dem Stoß",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 700.0
+    },
+    {
+      "scope": "C98-33,C98-66",
+      "confidence": "high",
+      "key": "lap_rotation_bar",
+      "kind": "number",
+      "en": "Lapped bar diameter",
+      "de": "Durchmesser der gestoßenen Stäbe",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 16.0
+    },
+    {
+      "scope": "C98-33,C98-66",
+      "confidence": "high",
+      "key": "lap_rotation_yield",
+      "kind": "number",
+      "en": "Documented adjusted bar yield strength",
+      "de": "Dokumentierte angepasste Streckgrenze des Stahls",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre",
+      "example": 400.0
+    },
+    {
+      "scope": "C98-33,C98-66",
+      "confidence": "high",
+      "key": "lap_rotation_concrete",
+      "kind": "number",
+      "en": "Applicable concrete strength",
+      "de": "Maßgebende Betonfestigkeit",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre",
+      "example": 25.0
+    },
+    {
+      "scope": "C98-33,C98-66",
+      "confidence": "high",
+      "key": "lap_rotation_confinement",
+      "kind": "number",
+      "en": "Documented FRP confinement parameter αρf ff,e/fc",
+      "de": "Dokumentierter Faserverbund-Umschnürungsparameter αρf ff,e/fc",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.1
+    },
+    {
+      "scope": "C98-33,C98-66",
+      "confidence": "high",
+      "key": "lap_rotation_bars",
+      "kind": "number",
+      "en": "Lapped longitudinal bars along the section perimeter",
+      "de": "Gestoßene Längsstäbe entlang des Querschnittsumfangs",
+      "unit": "1",
+      "unitId": "One",
+      "example": 8.0
+    },
+    {
+      "key": "tank_attachment_basis",
+      "kind": "choice",
+      "en": "Tank attachment action and elastic resistance evidence",
+      "de": "Nachweis der Einwirkung und des elastischen Widerstands am Tankanschluss",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Evidence not confirmed",
+          "de": "Nachweis unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Matched action, resistance and factor documented",
+          "de": "Zugeordnete Einwirkung, Widerstand und Beiwert dokumentiert"
+        }
+      ],
+      "example": "confirmed",
+      "scope": "C98-34",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_attachment_source",
+      "kind": "text",
+      "en": "Source for matching action, elastic resistance and factor",
+      "de": "Quelle für zugeordnete Einwirkung, elastischen Widerstand und Beiwert",
+      "example": "Project calculation A-1",
+      "scope": "C98-34",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_attachment_factor",
+      "kind": "number",
+      "en": "Selected national amplification factor γp1",
+      "de": "Gewählter nationaler Überhöhungsbeiwert γp1",
+      "unit": "1",
+      "unitId": "One",
+      "example": 1.3,
+      "scope": "C98-34",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_attachment_action",
+      "kind": "number",
+      "en": "Matched seismic pipe force",
+      "de": "Zugeordnete seismische Rohrleitungskraft",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 10000.0,
+      "scope": "C98-34",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_attachment_elastic",
+      "kind": "number",
+      "en": "Documented elastic force limit of tank attachment",
+      "de": "Dokumentierter elastischer Kraftgrenzwert am Tankanschluss",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 13000.0,
+      "scope": "C98-34",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_uls_basis",
+      "kind": "choice",
+      "en": "Basis for the most adverse relative displacement",
+      "de": "Grundlage der ungünstigsten Relativverschiebung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Basis unconfirmed",
+          "de": "Grundlage unbestätigt"
+        },
+        {
+          "value": "simplified",
+          "en": "Use expression (4.1) where better data or analysis are unavailable",
+          "de": "Gleichung (4.1) bei fehlenden zuverlässigeren Daten oder Berechnungen anwenden"
+        },
+        {
+          "value": "project",
+          "en": "Use documented project displacement in the most adverse direction",
+          "de": "Dokumentierte Projektverschiebung in ungünstigster Richtung ansetzen"
+        }
+      ],
+      "example": "simplified",
+      "scope": "C98-36",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_uls_source",
+      "kind": "text",
+      "en": "Source for displacement, force mode and resistances",
+      "de": "Quelle für Verschiebung, Kraftrichtung und Widerstände",
+      "example": "Connection calculation ULS-1",
+      "scope": "C98-36",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_uls_anchor_distance",
+      "kind": "number",
+      "en": "Distance from the first pipe anchor to the tank connection",
+      "de": "Abstand vom ersten Rohrfestpunkt zum Tankanschluss",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 100,
+      "scope": "C98-36",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_uls_ground_displacement",
+      "kind": "number",
+      "en": "Design ground displacement for expression (4.1)",
+      "de": "Bemessungswert der Bodenverschiebung für Gleichung (4.1)",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.2,
+      "scope": "C98-36",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_uls_applied_displacement",
+      "kind": "number",
+      "en": "Relative displacement included in the connection analysis",
+      "de": "Im Anschlussnachweis berücksichtigte Relativverschiebung",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.04,
+      "scope": "C98-36",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_uls_overstrength",
+      "kind": "number",
+      "en": "Selected national piping overstrength factor γp2",
+      "de": "Gewählter nationaler Überfestigkeitsbeiwert der Rohrleitung γp2",
+      "unit": "1",
+      "unitId": "One",
+      "example": 1.3,
+      "scope": "C98-36",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_uls_pipe_resistance",
+      "kind": "number",
+      "en": "Design resistance of the pipe in the matched force mode",
+      "de": "Bemessungswiderstand der Rohrleitung in zugeordneter Kraftrichtung",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 10000,
+      "scope": "C98-36",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_uls_connection_resistance",
+      "kind": "number",
+      "en": "Design force at first yield of the tank connection",
+      "de": "Bemessungskraft bei Fließbeginn am Tankanschluss",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 13000,
+      "scope": "C98-36",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_bund_scope",
+      "kind": "choice",
+      "en": "Tanks within the leakage-control scope",
+      "de": "Tanks im Anwendungsbereich der Leckagebegrenzung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "single",
+          "en": "Single tank with leakage-control duty",
+          "de": "Einzeltank mit Pflicht zur Leckagebegrenzung"
+        },
+        {
+          "value": "group",
+          "en": "Tank group with leakage-control duty",
+          "de": "Tankgruppe mit Pflicht zur Leckagebegrenzung"
+        }
+      ],
+      "example": "group",
+      "scope": "C98-37",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_bund_layout_source",
+      "kind": "text",
+      "en": "Layout and consequence assessment reference",
+      "de": "Quelle zur Anordnung und Folgenbewertung",
+      "example": "Containment layout L-1",
+      "scope": "C98-37",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_bund_layout",
+      "kind": "choice",
+      "en": "Secondary containment arrangement",
+      "de": "Anordnung der Sekundärumschließung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "none",
+          "en": "No secondary containment",
+          "de": "Keine Sekundärumschließung"
+        },
+        {
+          "value": "individual",
+          "en": "Individual containment for every tank",
+          "de": "Eigene Sekundärumschließung für jeden Tank"
+        },
+        {
+          "value": "shared",
+          "en": "Shared containment for the tank group",
+          "de": "Gemeinsame Sekundärumschließung der Tankgruppe"
+        }
+      ],
+      "example": "individual",
+      "scope": "C98-37",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_bund_consequence",
+      "kind": "choice",
+      "en": "Consequences of shared containment failure",
+      "de": "Folgen eines Versagens der gemeinsamen Sekundärumschließung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "severe",
+          "en": "Severe under the project assessment",
+          "de": "Schwerwiegend nach Projektbewertung"
+        },
+        {
+          "value": "non-severe",
+          "en": "Assessed and not classified as severe",
+          "de": "Bewertet und als nicht schwerwiegend eingestuft"
+        }
+      ],
+      "example": "severe",
+      "scope": "C98-37",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_bund_integrity",
+      "kind": "choice",
+      "en": "Leak-tightness under the enclosed system’s design earthquake",
+      "de": "Dichtheit beim Bemessungserdbeben des umschlossenen Systems",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "leak-tight",
+          "en": "Assessment confirms leak-tightness",
+          "de": "Nachweis bestätigt die Dichtheit"
+        },
+        {
+          "value": "leakage",
+          "en": "Assessment identifies leakage or lost integrity",
+          "de": "Nachweis ergibt Leckage oder Verlust der Integrität"
+        }
+      ],
+      "example": "leak-tight",
+      "scope": "C98-37",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_bund_integrity_source",
+      "kind": "text",
+      "en": "Ultimate-limit-state containment assessment reference",
+      "de": "Quelle zum Nachweis der Sekundärumschließung im Grenzzustand der Tragfähigkeit",
+      "example": "Containment calculation C-1",
+      "scope": "C98-37",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_slosh_scope",
+      "kind": "choice",
+      "en": "Consequences of spillage and tank contents",
+      "de": "Folgen eines Überlaufens und Tankinhalt",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "mandatory",
+          "en": "Toxic contents or spillage could damage piping or scour foundations",
+          "de": "Giftiger Inhalt oder mögliche Rohrleitungsschäden bzw. Fundamentunterspülung durch Überlaufen"
+        },
+        {
+          "value": "ordinary",
+          "en": "None of those conditions applies in the documented assessment",
+          "de": "Keine dieser Bedingungen trifft laut dokumentierter Bewertung zu"
+        }
+      ],
+      "example": "mandatory",
+      "scope": "C98-38",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_slosh_source",
+      "kind": "text",
+      "en": "Source for the tank hazard review and calculated wave height",
+      "de": "Quelle zur Gefährdungsbewertung des Tanks und zur berechneten Wellenhöhe",
+      "example": "Tank seismic assessment S-1",
+      "scope": "C98-38",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_slosh_wave",
+      "kind": "number",
+      "en": "Calculated slosh wave height",
+      "de": "Berechnete Schwappwellenhöhe",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.6,
+      "scope": "C98-38",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_slosh_freeboard",
+      "kind": "number",
+      "en": "Available freeboard above the assessed liquid level",
+      "de": "Vorhandenes Freibord über dem bewerteten Flüssigkeitsstand",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.6,
+      "scope": "C98-38",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_slosh_protection",
+      "kind": "choice",
+      "en": "Project assessment of protection for reduced freeboard",
+      "de": "Projektbewertung des Schutzes bei reduziertem Freibord",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "none",
+          "en": "No alternative protection",
+          "de": "Keine alternative Schutzmaßnahme"
+        },
+        {
+          "value": "roof",
+          "en": "Roof verified for the associated uplift pressure",
+          "de": "Dach für den zugehörigen Aufwärtsdruck nachgewiesen"
+        },
+        {
+          "value": "spillway",
+          "en": "Overflow spillway verified for controlled spilling",
+          "de": "Überlauf für kontrolliertes Abführen nachgewiesen"
+        },
+        {
+          "value": "inadequate",
+          "en": "Assessment identifies insufficient protection",
+          "de": "Bewertung ergibt unzureichenden Schutz"
+        }
+      ],
+      "example": "none",
+      "scope": "C98-38",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_slosh_protection_source",
+      "kind": "text",
+      "en": "Reference for the roof or overflow design assessment",
+      "de": "Quelle zum Dachnachweis oder zur Überlaufbemessung",
+      "example": "Spillway design O-1",
+      "scope": "C98-38",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_shell_source",
+      "kind": "text",
+      "en": "Cylindrical steel shell section and seismic analysis reference",
+      "de": "Quelle zum zylindrischen Stahlschalenschnitt und zur Erdbebenberechnung",
+      "example": "Tank T-1, shell course 1",
+      "scope": "C98-39",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_shell_radius",
+      "kind": "number",
+      "en": "Shell radius R",
+      "de": "Schalenradius R",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 10.0,
+      "scope": "C98-39",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_shell_thickness",
+      "kind": "number",
+      "en": "Local wall thickness s",
+      "de": "Örtliche Wanddicke s",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.01,
+      "scope": "C98-39",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_shell_modulus",
+      "kind": "number",
+      "en": "Elastic modulus E",
+      "de": "Elastizitätsmodul E",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 210000000000.0,
+      "scope": "C98-39",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_shell_yield_stress",
+      "kind": "number",
+      "en": "Steel yield stress fy",
+      "de": "Streckgrenze des Stahls fy",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 235000000.0,
+      "scope": "C98-39",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_shell_min_pressure",
+      "kind": "number",
+      "en": "Minimum seismic interior pressure at the section",
+      "de": "Kleinster seismischer Innendruck am Schnitt",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 0.0,
+      "scope": "C98-39",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_shell_max_pressure",
+      "kind": "number",
+      "en": "Maximum seismic interior pressure at the section",
+      "de": "Größter seismischer Innendruck am Schnitt",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 50000.0,
+      "scope": "C98-39",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_shell_quality",
+      "kind": "choice",
+      "en": "Fabrication quality for elastic buckling",
+      "de": "Ausführungsqualität für elastisches Beulen",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "normal",
+          "en": "Normal construction",
+          "de": "Normale Ausführung"
+        },
+        {
+          "value": "quality",
+          "en": "Quality construction",
+          "de": "Qualitätsausführung"
+        },
+        {
+          "value": "very-high",
+          "en": "Very high quality construction",
+          "de": "Sehr hohe Ausführungsqualität"
+        }
+      ],
+      "example": "normal",
+      "scope": "C98-39",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_shell_elastic_demand",
+      "kind": "number",
+      "en": "Maximum vertical membrane compression for elastic buckling",
+      "de": "Größte vertikale Membrandruckspannung für elastisches Beulen",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 30000000.0,
+      "scope": "C98-39",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_shell_plastic_demand",
+      "kind": "number",
+      "en": "Vertical membrane compression for elastic-plastic collapse",
+      "de": "Vertikale Membrandruckspannung für elastisch-plastisches Versagen",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 50000000.0,
+      "scope": "C98-39",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_base_plate_basis",
+      "kind": "choice",
+      "en": "Documented base-plate and uplift model",
+      "de": "Dokumentiertes Modell für Bodenplatte und Abheben",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "annex-020",
+          "en": "Annex hinge basis verified: steel strain 0.05 and hinge length 2s",
+          "de": "Ansatz nach Anhang bestätigt: Stahldehnung 0,05 und Gelenklänge 2s"
+        },
+        {
+          "value": "project",
+          "en": "Plastic hinge geometry and project rotation capacity documented",
+          "de": "Geometrie der plastischen Gelenkzone und projektspezifische Rotationskapazität dokumentiert"
+        },
+        {
+          "value": "no-uplift",
+          "en": "Assessment identifies no uplift in the unanchored tank",
+          "de": "Nachweis ergibt kein Abheben des unverankerten Tanks"
+        }
+      ],
+      "example": "annex-020",
+      "scope": "C98-40",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_base_plate_source",
+      "kind": "text",
+      "en": "Reference for the unanchored tank and its assessed uplift geometry",
+      "de": "Quelle zum unverankerten Tank und zur untersuchten Abhebegeometrie",
+      "example": "Uplift assessment A-9",
+      "scope": "C98-40",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_base_plate_radius",
+      "kind": "number",
+      "en": "Tank radius R",
+      "de": "Tankradius R",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 6.0,
+      "scope": "C98-40",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_base_plate_separation",
+      "kind": "number",
+      "en": "Length L of the separated base region",
+      "de": "Länge L des abgehobenen Bodenbereichs",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 4.0,
+      "scope": "C98-40",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_base_plate_uplift",
+      "kind": "number",
+      "en": "Vertical uplift w at the base edge",
+      "de": "Senkrechtes Abheben w am Bodenrand",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.24,
+      "scope": "C98-40",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_base_plate_capacity",
+      "kind": "number",
+      "en": "Rotation capacity from the project assessment",
+      "de": "Rotationskapazität aus dem Projektnachweis",
+      "unit": "rad",
+      "unitId": "Radian",
+      "example": 0.12,
+      "scope": "C98-40",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_base_plate_capacity_source",
+      "kind": "text",
+      "en": "Reference for project-specific rotation capacity",
+      "de": "Quelle zur projektspezifischen Rotationskapazität",
+      "example": "Plastic hinge analysis PH-1",
+      "scope": "C98-40",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_corner_anchorage",
+      "kind": "choice",
+      "en": "Tank anchorage at the assessed connection",
+      "de": "Tankverankerung am untersuchten Anschluss",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "anchored",
+          "en": "Anchored steel tank",
+          "de": "Verankerter Stahltank"
+        },
+        {
+          "value": "unanchored",
+          "en": "Unanchored steel tank",
+          "de": "Unverankerter Stahltank"
+        }
+      ],
+      "example": "anchored",
+      "scope": "C98-41",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_corner_location",
+      "kind": "text",
+      "en": "Identification of the wall-to-bottom connection",
+      "de": "Bezeichnung des Wand-Boden-Anschlusses",
+      "example": "Tank T-10, north shell-to-bottom weld",
+      "scope": "C98-41",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_corner_analysis",
+      "kind": "text",
+      "en": "Seismic analysis reference for stresses and strains at that connection",
+      "de": "Quelle der Erdbebenberechnung für Spannungen und Dehnungen an diesem Anschluss",
+      "example": "Seismic corner analysis S-10",
+      "scope": "C98-41",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_corner_criteria",
+      "kind": "text",
+      "en": "Project acceptance criteria for that seismic connection assessment",
+      "de": "Projektbezogene Beurteilungskriterien für den Anschluss beim Erdbeben",
+      "example": "Connection criteria C-10",
+      "scope": "C98-41",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_corner_stress",
+      "kind": "choice",
+      "en": "Recorded stress assessment",
+      "de": "Dokumentierte Spannungsbewertung",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Not assessed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "acceptable",
+          "en": "Meets the documented criteria",
+          "de": "Erfüllt die dokumentierten Kriterien"
+        },
+        {
+          "value": "deficient",
+          "en": "Does not meet the documented criteria",
+          "de": "Erfüllt die dokumentierten Kriterien nicht"
+        }
+      ],
+      "example": "acceptable",
+      "scope": "C98-41",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_corner_strain",
+      "kind": "choice",
+      "en": "Recorded strain assessment",
+      "de": "Dokumentierte Dehnungsbewertung",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Not assessed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "acceptable",
+          "en": "Meets the documented criteria",
+          "de": "Erfüllt die dokumentierten Kriterien"
+        },
+        {
+          "value": "deficient",
+          "en": "Does not meet the documented criteria",
+          "de": "Erfüllt die dokumentierten Kriterien nicht"
+        }
+      ],
+      "example": "acceptable",
+      "scope": "C98-41",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_plate_membrane_basis",
+      "kind": "choice",
+      "en": "Documented base-plate stress model",
+      "de": "Dokumentiertes Spannungsmodell der Bodenplatte",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "membrane",
+          "en": "Documented partial uplift with membrane-dominated stress",
+          "de": "Dokumentiertes teilweises Abheben mit überwiegender Membranbeanspruchung"
+        },
+        {
+          "value": "bending",
+          "en": "Documented significant uplift with plate bending governing the stress",
+          "de": "Dokumentiertes erhebliches Abheben mit maßgebender Plattenbiegung"
+        }
+      ],
+      "example": "membrane",
+      "scope": "C98-42",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_plate_membrane_source",
+      "kind": "text",
+      "en": "Reference for the tank uplift and pressure assessment",
+      "de": "Quelle zur Bewertung von Tankabheben und Bodendruck",
+      "example": "Uplift and pressure report U-4",
+      "scope": "C98-42",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_plate_membrane_radius",
+      "kind": "number",
+      "en": "Tank radius R",
+      "de": "Tankradius R",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 10.0,
+      "scope": "C98-42",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_plate_membrane_separation",
+      "kind": "number",
+      "en": "Length L of the lifted floor region",
+      "de": "Länge L des abgehobenen Bodenbereichs",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.7,
+      "scope": "C98-42",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_plate_membrane_thickness",
+      "kind": "number",
+      "en": "Base plate thickness s",
+      "de": "Dicke s der Bodenplatte",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.02,
+      "scope": "C98-42",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_plate_membrane_modulus",
+      "kind": "number",
+      "en": "Base plate elastic modulus E",
+      "de": "Elastizitätsmodul E der Bodenplatte",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 210000000000.0,
+      "scope": "C98-42",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_plate_membrane_poisson",
+      "kind": "number",
+      "en": "Poisson ratio ν",
+      "de": "Querdehnzahl ν",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.3,
+      "scope": "C98-42",
+      "confidence": "high"
+    },
+    {
+      "key": "tank_plate_membrane_pressure",
+      "kind": "number",
+      "en": "Pressure p on the tank base",
+      "de": "Druck p auf den Tankboden",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 90000.0,
+      "scope": "C98-42",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_support_scope",
+      "kind": "choice",
+      "en": "Pipeline construction and seismic isolation",
+      "de": "Rohrleitungsbauart und seismische Isolierung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "welded",
+          "en": "Above-ground welded steel pipeline without seismic isolation",
+          "de": "Oberirdische geschweißte Stahlrohrleitung ohne seismische Isolierung"
+        },
+        {
+          "value": "outside",
+          "en": "Other construction or seismically isolated pipeline",
+          "de": "Andere Bauart oder seismisch isolierte Rohrleitung"
+        }
+      ],
+      "example": "welded",
+      "scope": "C98-43",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_support_source",
+      "kind": "text",
+      "en": "Analysis and resistance reference for the assessed pipe and support",
+      "de": "Nachweisquelle für Rohrleitung und Auflager",
+      "example": "Welded steel line and support S-4",
+      "scope": "C98-43",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_support_radius",
+      "kind": "number",
+      "en": "Pipe radius r",
+      "de": "Rohrradius r",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.5,
+      "scope": "C98-43",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_support_thickness",
+      "kind": "number",
+      "en": "Pipe wall thickness t",
+      "de": "Rohrwanddicke t",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.01,
+      "scope": "C98-43",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_support_q",
+      "kind": "number",
+      "en": "Pipeline behaviour factor q used in the analysis",
+      "de": "In der Berechnung verwendeter Verhaltensbeiwert q der Rohrleitung",
+      "unit": "1",
+      "unitId": "One",
+      "example": 2.0,
+      "scope": "C98-43",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_support_force",
+      "kind": "number",
+      "en": "Seismic support force from the same analysis",
+      "de": "Seismische Auflagerkraft aus derselben Berechnung",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 10000.0,
+      "scope": "C98-43",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_support_resistance",
+      "kind": "number",
+      "en": "Design resistance for that support force",
+      "de": "Bemessungswiderstand für diese Auflagerkraft",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 16000.0,
+      "scope": "C98-43",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_analysis_scope",
+      "kind": "choice",
+      "en": "Pipeline location",
+      "de": "Lage der Rohrleitung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "above-ground",
+          "en": "Above-ground pipeline",
+          "de": "Oberirdische Rohrleitung"
+        },
+        {
+          "value": "outside",
+          "en": "Outside above-ground pipeline scope",
+          "de": "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen"
+        }
+      ],
+      "example": "above-ground",
+      "scope": "C98-44",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_analysis_reference",
+      "kind": "text",
+      "en": "Seismic analysis and route evidence reference",
+      "de": "Nachweisquelle für Erdbebenberechnung und Trasse",
+      "example": "Line A-1, seismic analysis and route survey",
+      "scope": "C98-44",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_analysis_length",
+      "kind": "number",
+      "en": "Length of the pipeline",
+      "de": "Länge der Rohrleitung",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 601.0,
+      "scope": "C98-44",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_analysis_geology",
+      "kind": "choice",
+      "en": "Geological discontinuities",
+      "de": "Geologische Diskontinuitäten",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "absent",
+          "en": "Absent",
+          "de": "Nicht vorhanden"
+        },
+        {
+          "value": "present",
+          "en": "Present",
+          "de": "Vorhanden"
+        }
+      ],
+      "example": "absent",
+      "scope": "C98-44",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_analysis_topography",
+      "kind": "choice",
+      "en": "Marked topographical changes",
+      "de": "Ausgeprägte Geländeänderungen",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "absent",
+          "en": "Absent",
+          "de": "Nicht vorhanden"
+        },
+        {
+          "value": "present",
+          "en": "Present",
+          "de": "Vorhanden"
+        }
+      ],
+      "example": "absent",
+      "scope": "C98-44",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_analysis_directions",
+      "kind": "choice",
+      "en": "Orthogonal directions and maximum combined response",
+      "de": "Orthogonale Richtungen und maximale kombinierte Antwort",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "included",
+          "en": "Both directions assessed separately and maximum combined",
+          "de": "Beide Richtungen getrennt untersucht und Maximalantwort kombiniert"
+        },
+        {
+          "value": "omitted",
+          "en": "Separate directions or combination omitted",
+          "de": "Getrennte Richtungen oder Kombination fehlen"
+        }
+      ],
+      "example": "included",
+      "scope": "C98-44",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_seismic_analysis_variability",
+      "kind": "choice",
+      "en": "Spatial variability of seismic ground motion",
+      "de": "Räumliche Veränderlichkeit der seismischen Bodenbewegung",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "included",
+          "en": "Included in the seismic analysis",
+          "de": "In der Erdbebenberechnung berücksichtigt"
+        },
+        {
+          "value": "omitted",
+          "en": "Omitted from the seismic analysis",
+          "de": "In der Erdbebenberechnung nicht berücksichtigt"
+        }
+      ],
+      "example": "included",
+      "scope": "C98-44",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_differential_support",
+      "kind": "choice",
+      "en": "Support arrangement",
+      "de": "Anordnung der Auflager",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "ground",
+          "en": "Both supports directly on ground",
+          "de": "Beide Auflager unmittelbar auf dem Baugrund"
+        },
+        {
+          "value": "structures",
+          "en": "Supports on different structures",
+          "de": "Auflager auf unterschiedlichen Tragwerken"
+        },
+        {
+          "value": "outside",
+          "en": "Outside this support scope",
+          "de": "Außerhalb dieses Auflager-Anwendungsbereichs"
+        }
+      ],
+      "example": "structures",
+      "scope": "C98-45",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_differential_ground",
+      "kind": "choice",
+      "en": "Likely ground failure or permanent deformation",
+      "de": "Wahrscheinliches Bodenversagen oder bleibende Verformung",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "unlikely",
+          "en": "Both assessed as unlikely",
+          "de": "Beides als unwahrscheinlich bewertet"
+        },
+        {
+          "value": "likely",
+          "en": "At least one is likely",
+          "de": "Mindestens eines davon ist wahrscheinlich"
+        }
+      ],
+      "example": "unknown",
+      "scope": "C98-45",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_differential_reference",
+      "kind": "text",
+      "en": "Support pair, direction and assessment reference",
+      "de": "Auflagerpaar, Richtung und Nachweisquelle",
+      "example": "Supports A and B, longitudinal, analysis G-5",
+      "scope": "C98-45",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_differential_method",
+      "kind": "choice",
+      "en": "Relative movement evaluation method",
+      "de": "Verfahren zur Ermittlung der Relativbewegung",
+      "choices": [
+        {
+          "value": "unverified",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "ground-evaluation",
+          "en": "Ground displacement assessment",
+          "de": "Bewertung der Baugrundverschiebung"
+        },
+        {
+          "value": "relative-response",
+          "en": "Relative movement from seismic response analysis",
+          "de": "Relativbewegung aus der Erdbebenberechnung"
+        },
+        {
+          "value": "absolute-envelope",
+          "en": "Sum of peak absolute support displacements",
+          "de": "Summe der größten absoluten Auflagerverschiebungen"
+        }
+      ],
+      "example": "absolute-envelope",
+      "scope": "C98-45",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_differential_relative",
+      "kind": "number",
+      "en": "Evaluated relative movement magnitude",
+      "de": "Ermittelte Größe der Relativbewegung",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.15,
+      "scope": "C98-45",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_differential_first_peak",
+      "kind": "number",
+      "en": "Peak absolute seismic displacement of the first support",
+      "de": "Größte absolute seismische Verschiebung des ersten Auflagers",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.12,
+      "scope": "C98-45",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_differential_second_peak",
+      "kind": "number",
+      "en": "Peak absolute seismic displacement of the second support",
+      "de": "Größte absolute seismische Verschiebung des zweiten Auflagers",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.08,
+      "scope": "C98-45",
+      "confidence": "high"
+    },
+    {
+      "key": "above_ground_joint_scope",
+      "kind": "choice",
+      "en": "Pipeline location",
+      "de": "Lage der Rohrleitung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "above-ground",
+          "en": "Above-ground pipeline",
+          "de": "Oberirdische Rohrleitung"
+        },
+        {
+          "value": "outside",
+          "en": "Outside above-ground pipeline scope",
+          "de": "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen"
+        }
+      ],
+      "example": "above-ground",
+      "scope": "C98-46",
+      "confidence": "high"
+    },
+    {
+      "key": "above_ground_joint_id",
+      "kind": "text",
+      "en": "Joint identification",
+      "de": "Kennzeichnung der Rohrverbindung",
+      "example": "A-1 / joint J-4",
+      "scope": "C98-46",
+      "confidence": "high"
+    },
+    {
+      "key": "above_ground_joint_analysis",
+      "kind": "text",
+      "en": "Analysis reference for the governing joint deformation",
+      "de": "Berechnungsnachweis der maßgebenden Verformung der Rohrverbindung",
+      "example": "Line A-1, design situation M1",
+      "scope": "C98-46",
+      "confidence": "high"
+    },
+    {
+      "key": "above_ground_joint_basis",
+      "kind": "choice",
+      "en": "Seismic joint deformation basis",
+      "de": "Grundlage der seismischen Verformung der Rohrverbindung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "combined-minimum-operating-level",
+          "en": "Governing combined motion at the minimum operating level",
+          "de": "Maßgebende kombinierte Verformung beim Mindestbetriebsniveau"
+        },
+        {
+          "value": "separate-or-other",
+          "en": "Separate effects or a different operating level",
+          "de": "Getrennte Einwirkungen oder anderes Betriebsniveau"
+        }
+      ],
+      "example": "combined-minimum-operating-level",
+      "scope": "C98-46",
+      "confidence": "high"
+    },
+    {
+      "key": "above_ground_joint_axial",
+      "kind": "number",
+      "en": "Signed axial deformation at the joint",
+      "de": "Vorzeichenbehaftete axiale Verformung der Rohrverbindung",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": -0.013,
+      "scope": "C98-46",
+      "confidence": "high"
+    },
+    {
+      "key": "above_ground_joint_rotation",
+      "kind": "number",
+      "en": "Simultaneous rotation magnitude at the joint",
+      "de": "Betrag der gleichzeitigen Verdrehung der Rohrverbindung",
+      "unit": "rad",
+      "unitId": "Radian",
+      "example": 0.07,
+      "scope": "C98-46",
+      "confidence": "high"
+    },
+    {
+      "key": "above_ground_joint_qualification",
+      "kind": "text",
+      "en": "Tightness evidence at the combined deformation",
+      "de": "Dichtheitsnachweis bei kombinierter Verformung",
+      "example": "Applicable coupled deformation test Q-4",
+      "scope": "C98-46",
+      "confidence": "high"
+    },
+    {
+      "key": "above_ground_joint_finding",
+      "kind": "choice",
+      "en": "Potential loss of tightness",
+      "de": "Möglicher Dichtheitsverlust",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "retained",
+          "en": "No damage that could cause loss of tightness",
+          "de": "Keine Schäden, die zu Dichtheitsverlust führen können"
+        },
+        {
+          "value": "damage",
+          "en": "Damage could cause loss of tightness",
+          "de": "Schäden können zu Dichtheitsverlust führen"
+        }
+      ],
+      "example": "retained",
+      "scope": "C98-46",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_lateral_force_scope",
+      "kind": "choice",
+      "en": "Pipeline and analysis method",
+      "de": "Rohrleitung und Berechnungsverfahren",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "lateral",
+          "en": "Above-ground pipeline with linear-elastic lateral-force analysis",
+          "de": "Oberirdische Rohrleitung mit linear-elastischem Ersatzkraftverfahren"
+        },
+        {
+          "value": "outside",
+          "en": "Other pipeline or analysis method",
+          "de": "Andere Rohrleitung oder anderes Berechnungsverfahren"
+        }
+      ],
+      "example": "lateral",
+      "scope": "C98-47",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_lateral_force_reference",
+      "kind": "text",
+      "en": "Pipeline support, direction and seismic analysis reference",
+      "de": "Auflager der Rohrleitung, Richtung und Erdbebenberechnungsnachweis",
+      "example": "Line A, abutment S1, transverse",
+      "scope": "C98-47",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_lateral_force_method",
+      "kind": "choice",
+      "en": "Acceleration basis",
+      "de": "Grundlage der Beschleunigung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "support-spectrum",
+          "en": "1.5 times the peak of the support response spectrum",
+          "de": "1,5-facher Höchstwert des Antwortspektrums am Auflager"
+        },
+        {
+          "value": "project-justified",
+          "en": "Separately justified project acceleration",
+          "de": "Gesondert begründete projektbezogene Beschleunigung"
+        }
+      ],
+      "example": "support-spectrum",
+      "scope": "C98-47",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_lateral_force_peak",
+      "kind": "number",
+      "en": "Peak of the response spectrum applying at the support",
+      "de": "Höchstwert des am Auflager maßgebenden Antwortspektrums",
+      "unit": "m/s²",
+      "unitId": "MetrePerSecondSquared",
+      "example": 2.4,
+      "scope": "C98-47",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_lateral_force_justified",
+      "kind": "number",
+      "en": "Separately justified applied acceleration",
+      "de": "Gesondert begründete angesetzte Beschleunigung",
+      "unit": "m/s²",
+      "unitId": "MetrePerSecondSquared",
+      "example": 2.1,
+      "scope": "C98-47",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_lateral_force_justification",
+      "kind": "text",
+      "en": "Project justification for the applied acceleration",
+      "de": "Projektbezogene Begründung der angesetzten Beschleunigung",
+      "example": "Support-specific seismic analysis S-3",
+      "scope": "C98-47",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_orthogonal_method",
+      "kind": "choice",
+      "en": "Above-ground pipeline response combination",
+      "de": "Kombination der Antwort der oberirdischen Rohrleitung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "srss",
+          "en": "Square root of the sum of squares",
+          "de": "Quadratwurzel aus der Summe der Quadrate"
+        },
+        {
+          "value": "hundred-thirty",
+          "en": "Envelope of both 100% and 30% combinations",
+          "de": "Einhüllende beider Kombinationen aus 100 % und 30 %"
+        },
+        {
+          "value": "outside",
+          "en": "Outside the scope of separate horizontal response combination",
+          "de": "Außerhalb des Anwendungsbereichs für die getrennte horizontale Antwortkombination"
+        }
+      ],
+      "example": "srss",
+      "scope": "C98-48",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_orthogonal_reference",
+      "kind": "text",
+      "en": "Location, response components and matched analyses for both seismic directions",
+      "de": "Ort, Antwortkomponenten und zugehörige Berechnungen für beide Erdbebenrichtungen",
+      "example": "Support S1, same component in analyses R-X and R-Y",
+      "scope": "C98-48",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_orthogonal_force_x",
+      "kind": "number",
+      "en": "Force from direction X",
+      "de": "Kraft aus Richtung X",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 3000.0,
+      "scope": "C98-48",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_orthogonal_force_y",
+      "kind": "number",
+      "en": "Force from direction Y",
+      "de": "Kraft aus Richtung Y",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 4000.0,
+      "scope": "C98-48",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_orthogonal_moment_x",
+      "kind": "number",
+      "en": "Moment from direction X",
+      "de": "Moment aus Richtung X",
+      "unit": "N·m",
+      "unitId": "NewtonMetre",
+      "example": 3000.0,
+      "scope": "C98-48",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_orthogonal_moment_y",
+      "kind": "number",
+      "en": "Moment from direction Y",
+      "de": "Moment aus Richtung Y",
+      "unit": "N·m",
+      "unitId": "NewtonMetre",
+      "example": 4000.0,
+      "scope": "C98-48",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_orthogonal_displacement_x",
+      "kind": "number",
+      "en": "Displacement from direction X",
+      "de": "Verschiebung aus Richtung X",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.03,
+      "scope": "C98-48",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_orthogonal_displacement_y",
+      "kind": "number",
+      "en": "Displacement from direction Y",
+      "de": "Verschiebung aus Richtung Y",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.04,
+      "scope": "C98-48",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_orthogonal_stress_x",
+      "kind": "number",
+      "en": "Stress from direction X",
+      "de": "Spannung aus Richtung X",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 3000000.0,
+      "scope": "C98-48",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_orthogonal_stress_y",
+      "kind": "number",
+      "en": "Stress from direction Y",
+      "de": "Spannung aus Richtung Y",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 4000000.0,
+      "scope": "C98-48",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_orthogonal_strain_x",
+      "kind": "number",
+      "en": "Strain from direction X",
+      "de": "Dehnung aus Richtung X",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.003,
+      "scope": "C98-48",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_orthogonal_strain_y",
+      "kind": "number",
+      "en": "Strain from direction Y",
+      "de": "Dehnung aus Richtung Y",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.004,
+      "scope": "C98-48",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_scope",
+      "kind": "choice",
+      "en": "Pipeline location",
+      "de": "Lage der Rohrleitung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "above-ground",
+          "en": "Above-ground pipeline",
+          "de": "Oberirdische Rohrleitung"
+        },
+        {
+          "value": "outside",
+          "en": "Outside above-ground pipeline scope",
+          "de": "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen"
+        }
+      ],
+      "example": "above-ground",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_reference",
+      "kind": "text",
+      "en": "Pipeline identification and dynamic model revision",
+      "de": "Kennzeichnung der Rohrleitung und Stand des dynamischen Modells",
+      "example": "Pipeline P-1, seismic model revision M5",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_stiffness",
+      "kind": "choice",
+      "en": "System stiffness",
+      "de": "Steifigkeit des Systems",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "included",
+          "en": "Represented in the model",
+          "de": "Im Modell berücksichtigt"
+        },
+        {
+          "value": "omitted",
+          "en": "Required and omitted",
+          "de": "Erforderlich und nicht berücksichtigt"
+        }
+      ],
+      "example": "included",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_damping",
+      "kind": "choice",
+      "en": "System damping",
+      "de": "Dämpfung des Systems",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "included",
+          "en": "Represented in the model",
+          "de": "Im Modell berücksichtigt"
+        },
+        {
+          "value": "omitted",
+          "en": "Required and omitted",
+          "de": "Erforderlich und nicht berücksichtigt"
+        }
+      ],
+      "example": "included",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_mass",
+      "kind": "choice",
+      "en": "System mass properties",
+      "de": "Masseneigenschaften des Systems",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "included",
+          "en": "Represented in the model",
+          "de": "Im Modell berücksichtigt"
+        },
+        {
+          "value": "omitted",
+          "en": "Required and omitted",
+          "de": "Erforderlich und nicht berücksichtigt"
+        }
+      ],
+      "example": "included",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_degrees_of_freedom",
+      "kind": "choice",
+      "en": "Dynamic degrees of freedom",
+      "de": "Dynamische Freiheitsgrade",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "included",
+          "en": "Represented in the model",
+          "de": "Im Modell berücksichtigt"
+        },
+        {
+          "value": "omitted",
+          "en": "Required and omitted",
+          "de": "Erforderlich und nicht berücksichtigt"
+        }
+      ],
+      "example": "included",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_foundation",
+      "kind": "choice",
+      "en": "Foundation and ground flexibility",
+      "de": "Nachgiebigkeit von Gründung und Baugrund",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "included",
+          "en": "Represented in the model",
+          "de": "Im Modell berücksichtigt"
+        },
+        {
+          "value": "omitted",
+          "en": "Required and omitted",
+          "de": "Erforderlich und nicht berücksichtigt"
+        },
+        {
+          "value": "not-needed",
+          "en": "Documented as inapplicable",
+          "de": "Nachweislich nicht anwendbar"
+        }
+      ],
+      "example": "included",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_foundation_reason",
+      "kind": "text",
+      "en": "Ground and foundation basis for exclusion",
+      "de": "Begründung zur Nichtanwendbarkeit für Gründung und Baugrund",
+      "example": "",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_fluid",
+      "kind": "choice",
+      "en": "Mass of fluid in the pipe",
+      "de": "Masse des Fluids in der Rohrleitung",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "included",
+          "en": "Represented in the model",
+          "de": "Im Modell berücksichtigt"
+        },
+        {
+          "value": "omitted",
+          "en": "Required and omitted",
+          "de": "Erforderlich und nicht berücksichtigt"
+        },
+        {
+          "value": "not-needed",
+          "en": "Documented as inapplicable",
+          "de": "Nachweislich nicht anwendbar"
+        }
+      ],
+      "example": "included",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_fluid_reason",
+      "kind": "text",
+      "en": "Fluid mass basis for exclusion",
+      "de": "Begründung für die Nichtberücksichtigung der Fluidmasse",
+      "example": "",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_supports",
+      "kind": "choice",
+      "en": "Dynamic properties of the supporting structures",
+      "de": "Dynamische Eigenschaften der Tragkonstruktionen",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "included",
+          "en": "Represented in the model",
+          "de": "Im Modell berücksichtigt"
+        },
+        {
+          "value": "omitted",
+          "en": "Required and omitted",
+          "de": "Erforderlich und nicht berücksichtigt"
+        },
+        {
+          "value": "not-needed",
+          "en": "Documented as inapplicable",
+          "de": "Nachweislich nicht anwendbar"
+        }
+      ],
+      "example": "included",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_supports_reason",
+      "kind": "text",
+      "en": "Support dynamics basis for exclusion",
+      "de": "Begründung für die Nichtberücksichtigung der Auflagerdynamik",
+      "example": "",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_connections",
+      "kind": "choice",
+      "en": "Pipe-to-support connection type",
+      "de": "Verbindungsart zwischen Rohrleitung und Tragkonstruktion",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "included",
+          "en": "Represented in the model",
+          "de": "Im Modell berücksichtigt"
+        },
+        {
+          "value": "omitted",
+          "en": "Required and omitted",
+          "de": "Erforderlich und nicht berücksichtigt"
+        },
+        {
+          "value": "not-needed",
+          "en": "Documented as inapplicable",
+          "de": "Nachweislich nicht anwendbar"
+        }
+      ],
+      "example": "included",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_connections_reason",
+      "kind": "text",
+      "en": "Connection basis for exclusion",
+      "de": "Begründung für die Nichtberücksichtigung der Auflagerverbindungen",
+      "example": "",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_joints",
+      "kind": "choice",
+      "en": "Joints in the pipe and between supports",
+      "de": "Rohrverbindungen und Verbindungen zwischen den Auflagern",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "included",
+          "en": "Represented in the model",
+          "de": "Im Modell berücksichtigt"
+        },
+        {
+          "value": "omitted",
+          "en": "Required and omitted",
+          "de": "Erforderlich und nicht berücksichtigt"
+        },
+        {
+          "value": "not-needed",
+          "en": "Documented as inapplicable",
+          "de": "Nachweislich nicht anwendbar"
+        }
+      ],
+      "example": "included",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_dynamic_model_joints_reason",
+      "kind": "text",
+      "en": "Joint basis for exclusion",
+      "de": "Begründung für die Nichtberücksichtigung der Verbindungen",
+      "example": "",
+      "scope": "C98-49",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_operating_level_scope",
+      "kind": "choice",
+      "en": "Pipeline location",
+      "de": "Lage der Rohrleitung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "above-ground",
+          "en": "Above-ground pipeline",
+          "de": "Oberirdische Rohrleitung"
+        },
+        {
+          "value": "outside",
+          "en": "Outside above-ground pipeline scope",
+          "de": "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen"
+        }
+      ],
+      "example": "above-ground",
+      "scope": "C98-50",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_operating_level_reference",
+      "kind": "text",
+      "en": "Pipeline, seismic analysis and operating criteria reference",
+      "de": "Nachweisquelle für Rohrleitung, Erdbebenberechnung und Betriebskriterien",
+      "example": "Pipeline P-1, design situation M1, operating criteria O-1",
+      "scope": "C98-50",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_operating_level_basis",
+      "kind": "choice",
+      "en": "Minimum operating seismic action",
+      "de": "Seismische Einwirkung beim Mindestbetriebsniveau",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Minimum operating seismic action documented",
+          "de": "Seismische Einwirkung beim Mindestbetriebsniveau dokumentiert"
+        }
+      ],
+      "example": "confirmed",
+      "scope": "C98-50",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_operating_level_deformation",
+      "kind": "number",
+      "en": "Piping global deformation magnitude",
+      "de": "Betrag der Gesamtverformung der Rohrleitung",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.125,
+      "scope": "C98-50",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_operating_level_yield",
+      "kind": "number",
+      "en": "Yield deformation for the same global response",
+      "de": "Fließverformung für dieselbe Gesamtantwort",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.125,
+      "scope": "C98-50",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_operating_level_buckling",
+      "kind": "choice",
+      "en": "Buckling under the documented seismic action",
+      "de": "Stabilitätsversagen bei dokumentierter seismischer Einwirkung",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "no-risk",
+          "en": "No buckling risk identified",
+          "de": "Keine Gefahr eines Stabilitätsversagens festgestellt"
+        },
+        {
+          "value": "risk",
+          "en": "Buckling risk identified",
+          "de": "Gefahr eines Stabilitätsversagens festgestellt"
+        }
+      ],
+      "example": "no-risk",
+      "scope": "C98-50",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_operating_level_equipment",
+      "kind": "choice",
+      "en": "Loads on active equipment",
+      "de": "Beanspruchung aktiver Betriebsmittel",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "within",
+          "en": "Within the documented operating range",
+          "de": "Innerhalb des dokumentierten Betriebsbereichs"
+        },
+        {
+          "value": "outside-range",
+          "en": "Outside the documented operating range",
+          "de": "Außerhalb des dokumentierten Betriebsbereichs"
+        },
+        {
+          "value": "no-equipment",
+          "en": "No active equipment in the documented scope",
+          "de": "Keine aktiven Betriebsmittel im dokumentierten Umfang"
+        }
+      ],
+      "example": "within",
+      "scope": "C98-50",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_operating_level_supply",
+      "kind": "choice",
+      "en": "System supply after the seismic event",
+      "de": "Versorgung durch das System nach dem Erdbeben",
+      "choices": [
+        {
+          "value": "unreviewed",
+          "en": "Unreviewed",
+          "de": "Nicht bewertet"
+        },
+        {
+          "value": "retained",
+          "en": "Supply maintained as a system despite assessed local damage",
+          "de": "Versorgung durch das Gesamtsystem trotz bewerteter örtlicher Schäden aufrechterhalten"
+        },
+        {
+          "value": "lost",
+          "en": "System supply is lost",
+          "de": "Versorgung durch das Gesamtsystem fällt aus"
+        }
+      ],
+      "example": "retained",
+      "scope": "C98-50",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_scope",
+      "kind": "choice",
+      "en": "Pipeline location",
+      "de": "Lage der Rohrleitung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "above-ground",
+          "en": "Above-ground pipeline",
+          "de": "Oberirdische Rohrleitung"
+        },
+        {
+          "value": "outside",
+          "en": "Outside above-ground pipeline scope",
+          "de": "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen"
+        }
+      ],
+      "example": "above-ground",
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_reference",
+      "kind": "text",
+      "en": "Support arrangement, assessed components and seismic analysis reference",
+      "de": "Auflageranordnung, bewertete Bauteile und Erdbebenberechnungsnachweis",
+      "example": "Pipeline P-1, support arrangement S-1 and pump E-1, seismic load case",
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_strain_authority",
+      "kind": "choice",
+      "en": "Source of the governing piping strain limit",
+      "de": "Herkunft der maßgebenden Grenzdehnung der Rohrleitung",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "owner",
+          "en": "Facility owner",
+          "de": "Anlagenbetreiber"
+        },
+        {
+          "value": "manufacturer",
+          "en": "Manufacturer",
+          "de": "Hersteller"
+        }
+      ],
+      "example": "owner",
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_strain_reference",
+      "kind": "text",
+      "en": "Piping strain limit reference and governing strain component",
+      "de": "Nachweisquelle für Grenzdehnung und maßgebende Dehnungskomponente",
+      "example": "Owner P1, axial strain",
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_strain_demand",
+      "kind": "number",
+      "en": "Piping strain magnitude under the documented support arrangement",
+      "de": "Dehnungsbetrag der Rohrleitung bei dokumentierter Auflageranordnung",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.002,
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_strain_limit",
+      "kind": "number",
+      "en": "Allowable magnitude of the same piping strain component",
+      "de": "Zulässiger Betrag derselben Dehnungskomponente der Rohrleitung",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.003,
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_equipment_scope",
+      "kind": "choice",
+      "en": "Loads assessed for attached equipment",
+      "de": "Bewertete Beanspruchungen angeschlossener Betriebsmittel",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "none",
+          "en": "No equipment attached within the assessed scope",
+          "de": "Keine angeschlossenen Betriebsmittel im bewerteten Umfang"
+        },
+        {
+          "value": "force",
+          "en": "Force component only",
+          "de": "Nur Kraftkomponente"
+        },
+        {
+          "value": "moment",
+          "en": "Moment component only",
+          "de": "Nur Momentenkomponente"
+        },
+        {
+          "value": "both",
+          "en": "Force and moment components",
+          "de": "Kraft- und Momentenkomponenten"
+        }
+      ],
+      "example": "both",
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_equipment_authority",
+      "kind": "choice",
+      "en": "Source of governing equipment load limits",
+      "de": "Herkunft der maßgebenden Belastungsgrenzen der Betriebsmittel",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "owner",
+          "en": "Facility owner",
+          "de": "Anlagenbetreiber"
+        },
+        {
+          "value": "manufacturer",
+          "en": "Manufacturer",
+          "de": "Hersteller"
+        }
+      ],
+      "example": "manufacturer",
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_equipment_reference",
+      "kind": "text",
+      "en": "Equipment limit reference and corresponding load components",
+      "de": "Quelle der Belastungsgrenzen und zugehörige Belastungskomponenten der Betriebsmittel",
+      "example": "Pump E-1 manufacturer data M1, axial force and y bending moment",
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_force_demand",
+      "kind": "number",
+      "en": "Equipment force magnitude",
+      "de": "Kraftbetrag am Betriebsmittel",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 12000.0,
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_force_limit",
+      "kind": "number",
+      "en": "Allowable magnitude of the same force component",
+      "de": "Zulässiger Betrag derselben Kraftkomponente",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 15000.0,
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_moment_demand",
+      "kind": "number",
+      "en": "Equipment moment magnitude",
+      "de": "Momentenbetrag am Betriebsmittel",
+      "unit": "N·m",
+      "unitId": "NewtonMetre",
+      "example": 1800.0,
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_layout_moment_limit",
+      "kind": "number",
+      "en": "Allowable magnitude of the same moment component",
+      "de": "Zulässiger Betrag derselben Momentenkomponente",
+      "unit": "N·m",
+      "unitId": "NewtonMetre",
+      "example": 2100.0,
+      "scope": "C98-51",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_system_class_scope",
+      "kind": "choice",
+      "en": "Pipeline location",
+      "de": "Lage der Rohrleitung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "above-ground",
+          "en": "Above-ground pipeline",
+          "de": "Oberirdische Rohrleitung"
+        },
+        {
+          "value": "outside",
+          "en": "Outside above-ground pipeline scope",
+          "de": "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen"
+        }
+      ],
+      "example": "above-ground",
+      "scope": "C98-52",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_system_class_reference",
+      "kind": "text",
+      "en": "System, service boundary and seismic dependency assessment",
+      "de": "System, Versorgungsgrenze und Nachweis der seismischen Abhängigkeiten",
+      "example": "Pipeline P-1, defined service boundary and seismic dependency review",
+      "scope": "C98-52",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_system_class_influence",
+      "kind": "choice",
+      "en": "Influence of other lines during and after the earthquake",
+      "de": "Einfluss anderer Leitungen während und nach dem Erdbeben",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "independent",
+          "en": "Behaviour is independent of other lines",
+          "de": "Verhalten ist unabhängig von anderen Leitungen"
+        },
+        {
+          "value": "dependent",
+          "en": "Other lines influence behaviour",
+          "de": "Andere Leitungen beeinflussen das Verhalten"
+        }
+      ],
+      "example": "independent",
+      "scope": "C98-52",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_system_class_consequences",
+      "kind": "choice",
+      "en": "Scope of services affected by failure",
+      "de": "Umfang der vom Ausfall betroffenen Versorgungsfunktionen",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "line-only",
+          "en": "Failure affects only the functions demanded from this line",
+          "de": "Ausfall betrifft ausschließlich die Funktionen dieser Leitung"
+        },
+        {
+          "value": "broader",
+          "en": "Failure affects other system functions",
+          "de": "Ausfall betrifft weitere Systemfunktionen"
+        }
+      ],
+      "example": "line-only",
+      "scope": "C98-52",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_system_class_redundancy",
+      "kind": "choice",
+      "en": "Network service redundancy",
+      "de": "Redundanz der Netzversorgung",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "demonstrated",
+          "en": "Alternative supply for the assessed failure is demonstrated",
+          "de": "Alternative Versorgung beim bewerteten Ausfall nachgewiesen"
+        },
+        {
+          "value": "not-demonstrated",
+          "en": "Redundancy has not been demonstrated",
+          "de": "Redundanz nicht nachgewiesen"
+        }
+      ],
+      "example": "unknown",
+      "scope": "C98-52",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_system_class_redundancy_reference",
+      "kind": "text",
+      "en": "Alternative supply and assessed failure reference",
+      "de": "Nachweisquelle für alternative Versorgung und bewerteten Ausfall",
+      "example": "",
+      "scope": "C98-52",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_scope",
+      "kind": "choice",
+      "en": "Pipeline location",
+      "de": "Lage der Rohrleitung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "buried",
+          "en": "Buried pipeline",
+          "de": "Erdverlegte Rohrleitung"
+        },
+        {
+          "value": "outside",
+          "en": "Outside buried pipeline scope",
+          "de": "Außerhalb des Anwendungsbereichs für erdverlegte Rohrleitungen"
+        }
+      ],
+      "example": "buried",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_reference",
+      "kind": "text",
+      "en": "Buried segment and site investigation reference",
+      "de": "Leitungsabschnitt und Nachweisquelle der Standortuntersuchung",
+      "example": "Pipeline B-4, segment S-12, geotechnical investigation G-4",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_ground",
+      "kind": "choice",
+      "en": "Ground stability and homogeneity under the design earthquake",
+      "de": "Stabilität und Homogenität des Baugrunds beim Bemessungserdbeben",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "stable",
+          "en": "Stable and sufficiently homogeneous",
+          "de": "Stabil und ausreichend homogen"
+        },
+        {
+          "value": "unstable-or-heterogeneous",
+          "en": "Unstable or insufficiently homogeneous",
+          "de": "Instabil oder nicht ausreichend homogen"
+        }
+      ],
+      "example": "stable",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_fault",
+      "kind": "choice",
+      "en": "Concentrated displacement at a fault",
+      "de": "Konzentrierte Verschiebung an einer Verwerfung",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "excluded",
+          "en": "Excluded by the site investigation",
+          "de": "Durch die Standortuntersuchung ausgeschlossen"
+        },
+        {
+          "value": "possible",
+          "en": "Possible at the assessed segment",
+          "de": "Am bewerteten Leitungsabschnitt möglich"
+        }
+      ],
+      "example": "excluded",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_fault_model",
+      "kind": "text",
+      "en": "Fault movement model reference",
+      "de": "Nachweisquelle für das Modell der Verwerfungsbewegung",
+      "example": "",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_liquefaction",
+      "kind": "choice",
+      "en": "Liquefaction-induced displacement",
+      "de": "Verschiebung infolge Bodenverflüssigung",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "excluded",
+          "en": "Excluded by the site investigation",
+          "de": "Durch die Standortuntersuchung ausgeschlossen"
+        },
+        {
+          "value": "possible",
+          "en": "Possible at the assessed segment",
+          "de": "Am bewerteten Leitungsabschnitt möglich"
+        }
+      ],
+      "example": "excluded",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_liquefaction_model",
+      "kind": "text",
+      "en": "Liquefaction displacement model reference",
+      "de": "Nachweisquelle für das Verschiebungsmodell bei Bodenverflüssigung",
+      "example": "",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_landslide",
+      "kind": "choice",
+      "en": "Earthquake-induced landslide",
+      "de": "Erdbebenbedingte Hangrutschung",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "excluded",
+          "en": "Excluded by the site investigation",
+          "de": "Durch die Standortuntersuchung ausgeschlossen"
+        },
+        {
+          "value": "possible",
+          "en": "Possible at the assessed segment",
+          "de": "Am bewerteten Leitungsabschnitt möglich"
+        }
+      ],
+      "example": "excluded",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_landslide_model",
+      "kind": "text",
+      "en": "Landslide displacement model reference",
+      "de": "Nachweisquelle für das Verschiebungsmodell der Hangrutschung",
+      "example": "",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_lateral",
+      "kind": "choice",
+      "en": "Lateral spreading",
+      "de": "Seitliches Fließen des Bodens",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "excluded",
+          "en": "Excluded by the site investigation",
+          "de": "Durch die Standortuntersuchung ausgeschlossen"
+        },
+        {
+          "value": "possible",
+          "en": "Possible at the assessed segment",
+          "de": "Am bewerteten Leitungsabschnitt möglich"
+        }
+      ],
+      "example": "excluded",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_lateral_model",
+      "kind": "text",
+      "en": "Lateral spreading model reference",
+      "de": "Nachweisquelle für das Modell des seitlichen Bodenfließens",
+      "example": "",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_other",
+      "kind": "choice",
+      "en": "Other concentrated or permanent soil deformation",
+      "de": "Weitere konzentrierte oder bleibende Bodenverformung",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "excluded",
+          "en": "Excluded by the site investigation",
+          "de": "Durch die Standortuntersuchung ausgeschlossen"
+        },
+        {
+          "value": "possible",
+          "en": "Possible at the assessed segment",
+          "de": "Am bewerteten Leitungsabschnitt möglich"
+        }
+      ],
+      "example": "excluded",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_site_screening_other_model",
+      "kind": "text",
+      "en": "Other soil deformation model reference",
+      "de": "Nachweisquelle für das Modell weiterer Bodenverformungen",
+      "example": "",
+      "scope": "C98-53",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_orientation_scope",
+      "kind": "choice",
+      "en": "Crossing scope",
+      "de": "Anwendungsbereich der Querung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "crossing",
+          "en": "Buried welded steel pipeline at a fault crossing",
+          "de": "Erdverlegte geschweißte Stahlrohrleitung an einer Verwerfungsquerung"
+        },
+        {
+          "value": "outside",
+          "en": "Outside welded steel fault crossing scope",
+          "de": "Außerhalb des Anwendungsbereichs für Verwerfungsquerungen geschweißter Stahlrohre"
+        }
+      ],
+      "example": "crossing",
+      "scope": "C98-54",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_orientation_reference",
+      "kind": "text",
+      "en": "Crossing and project pipe deformation assessment",
+      "de": "Querung und projektbezogener Nachweis der Rohrverformung",
+      "example": "Crossing F-2, pipe deformation assessment A-14",
+      "scope": "C98-54",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_orientation_axial",
+      "kind": "choice",
+      "en": "Governing axial response of the selected alignment",
+      "de": "Maßgebende Axialbeanspruchung der gewählten Trasse",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "tension",
+          "en": "Alignment induces tension",
+          "de": "Trasse führt zu Zugbeanspruchung"
+        },
+        {
+          "value": "compression",
+          "en": "Alignment induces compression",
+          "de": "Trasse führt zu Druckbeanspruchung"
+        }
+      ],
+      "example": "tension",
+      "scope": "C98-54",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_orientation_bending",
+      "kind": "choice",
+      "en": "Documented bending accompanying tension",
+      "de": "Dokumentierte Biegung bei Zugbeanspruchung",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "at-most-moderate",
+          "en": "At most moderate bending",
+          "de": "Höchstens mäßige Biegung"
+        },
+        {
+          "value": "more-than-moderate",
+          "en": "More than moderate bending",
+          "de": "Mehr als mäßige Biegung"
+        }
+      ],
+      "example": "at-most-moderate",
+      "scope": "C98-54",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_orientation_compression",
+      "kind": "choice",
+      "en": "Documented compression strain check",
+      "de": "Dokumentierter Druckdehnungsnachweis",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "within",
+          "en": "Within the project wrinkling and local buckling limit",
+          "de": "Innerhalb der projektbezogenen Grenze für Faltenbildung und lokales Beulen"
+        },
+        {
+          "value": "above",
+          "en": "Exceeds the project wrinkling or local buckling limit",
+          "de": "Überschreitet die projektbezogene Grenze für Faltenbildung oder lokales Beulen"
+        }
+      ],
+      "example": "unknown",
+      "scope": "C98-54",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ground_wave_basis",
+      "kind": "choice",
+      "en": "Aligned travelling-wave model",
+      "de": "Modell der entlang der Rohrleitung laufenden Welle",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "annex-b",
+          "en": "Annex B idealization is supported for this segment",
+          "de": "Modellvereinfachung nach Anhang B ist für diesen Abschnitt belegt"
+        },
+        {
+          "value": "outside",
+          "en": "The Annex B idealization is not applicable",
+          "de": "Modellvereinfachung nach Anhang B ist nicht anwendbar"
+        }
+      ],
+      "example": "annex-b",
+      "scope": "C98-55",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ground_wave_reference",
+      "kind": "text",
+      "en": "Segment and geophysical basis for the selected wave components and speeds",
+      "de": "Abschnitt und geophysikalische Grundlage der gewählten Wellenanteile und Geschwindigkeiten",
+      "example": "Segment S-12, wave selection and propagation model G-6",
+      "scope": "C98-55",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ground_wave_velocity",
+      "kind": "number",
+      "en": "Peak longitudinal ground particle velocity",
+      "de": "Maximale Längsgeschwindigkeit der Bodenteilchen",
+      "unit": "m/s",
+      "unitId": "MetrePerSecond",
+      "example": 0.3,
+      "scope": "C98-55",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ground_wave_long_speed",
+      "kind": "number",
+      "en": "Apparent speed of the longitudinal wave component",
+      "de": "Scheinbare Ausbreitungsgeschwindigkeit des Längswellenanteils",
+      "unit": "m/s",
+      "unitId": "MetrePerSecond",
+      "example": 300,
+      "scope": "C98-55",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ground_wave_acceleration",
+      "kind": "number",
+      "en": "Peak transverse ground particle acceleration",
+      "de": "Maximale Querbeschleunigung der Bodenteilchen",
+      "unit": "m/s²",
+      "unitId": "MetrePerSecondSquared",
+      "example": 0.9,
+      "scope": "C98-55",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ground_wave_trans_speed",
+      "kind": "number",
+      "en": "Apparent speed of the transverse wave component",
+      "de": "Scheinbare Ausbreitungsgeschwindigkeit des Querwellenanteils",
+      "unit": "m/s",
+      "unitId": "MetrePerSecond",
+      "example": 150,
+      "scope": "C98-55",
+      "confidence": "high"
+    },
+    {
+      "key": "frp_assessment_id",
+      "kind": "text",
+      "en": "Assessment id",
+      "de": "Bewertungs-ID",
+      "example": "",
+      "scope": "C98-56",
+      "confidence": "high"
+    },
+    {
+      "key": "frp_member_ref",
+      "kind": "text",
+      "en": "Member and hinge reference",
+      "de": "Bauteil- und Gelenkbezug",
+      "example": "",
+      "scope": "C98-56",
+      "confidence": "high"
+    },
+    {
+      "key": "frp_source",
+      "kind": "text",
+      "en": "Retrofit and material evidence",
+      "de": "Nachweis der Ertüchtigung und Werkstoffe",
+      "example": "",
+      "scope": "C98-56",
+      "confidence": "high"
+    },
+    {
+      "key": "cyclic_frp_basis",
+      "scope": "C98-56",
+      "kind": "choice",
+      "en": "Plastic-hinge FRP wrap basis",
+      "de": "Grundlage der Faserverbund-Umschnürung im plastischen Gelenk",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Plastic hinge and full wrap unconfirmed",
+          "de": "Plastisches Gelenk und vollständige Umschnürung unbestätigt"
+        },
+        {
+          "value": "confirmed",
+          "en": "Plastic hinge fully wrapped and FRP strength documented",
+          "de": "Plastisches Gelenk vollständig umwickelt und Faserverbundfestigkeit dokumentiert"
+        }
+      ],
+      "example": "confirmed"
+    },
+    {
+      "key": "cyclic_frp_width",
+      "scope": "C98-56",
+      "kind": "number",
+      "en": "Section web width b_w",
+      "de": "Stegbreite b_w",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 300.0
+    },
+    {
+      "key": "cyclic_frp_height",
+      "scope": "C98-56",
+      "kind": "number",
+      "en": "Member depth h",
+      "de": "Bauteilhöhe h",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 500.0
+    },
+    {
+      "key": "cyclic_frp_depth",
+      "scope": "C98-56",
+      "kind": "number",
+      "en": "Effective depth d",
+      "de": "Statische Nutzhöhe d",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 450.0
+    },
+    {
+      "key": "cyclic_frp_length",
+      "scope": "C98-56",
+      "kind": "number",
+      "en": "Full jacket length over the plastic hinge",
+      "de": "Länge der vollständigen Umschnürung im plastischen Gelenk",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 500.0
+    },
+    {
+      "key": "cyclic_frp_thickness",
+      "scope": "C98-56",
+      "kind": "number",
+      "en": "Single-side total FRP thickness",
+      "de": "Gesamtdicke des Faserverbunds auf einer Seite",
+      "confidence": "high",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "example": 1.2
+    },
+    {
+      "key": "cyclic_frp_ultimate",
+      "scope": "C98-56",
+      "kind": "number",
+      "en": "FRP ultimate tensile strength",
+      "de": "Zugfestigkeit des Faserverbunds",
+      "confidence": "high",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre",
+      "example": 2400.0
+    },
+    {
+      "key": "cyclic_frp_factor",
+      "scope": "C98-56",
+      "kind": "number",
+      "en": "Applicable partial factor for FRP strength",
+      "de": "Maßgebender Teilsicherheitsbeiwert für die Faserverbundfestigkeit",
+      "confidence": "high",
+      "unit": "1",
+      "unitId": "One",
+      "example": 1.5
+    },
+    {
+      "key": "pipe_fault_shift_basis",
+      "kind": "choice",
+      "en": "Rigid relative fault displacement model",
+      "de": "Modell des starren relativen Verwerfungsversatzes",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "rigid",
+          "en": "Rigid displacement between soil masses is supported",
+          "de": "Starrer Versatz zwischen den Bodenmassen ist belegt"
+        },
+        {
+          "value": "outside",
+          "en": "The rigid displacement idealization is not applicable",
+          "de": "Modellvereinfachung des starren Versatzes ist nicht anwendbar"
+        }
+      ],
+      "example": "rigid",
+      "scope": "C98-57",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_fault_shift_reference",
+      "kind": "text",
+      "en": "Fault location, affected extent and displacement scenario reference",
+      "de": "Nachweisquelle für Lage der Verwerfung, betroffenen Bereich und Verschiebungsszenario",
+      "example": "Crossing F-2, mapped fault zone and displacement scenario G-7",
+      "scope": "C98-57",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_fault_shift_x",
+      "kind": "number",
+      "en": "Moving-side minus reference-side displacement along survey X",
+      "de": "Versatz der bewegten Seite gegenüber der Bezugsseite in Vermessungsrichtung X",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.3,
+      "scope": "C98-57",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_fault_shift_y",
+      "kind": "number",
+      "en": "Moving-side minus reference-side displacement along survey Y",
+      "de": "Versatz der bewegten Seite gegenüber der Bezugsseite in Vermessungsrichtung Y",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": -0.12,
+      "scope": "C98-57",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_fault_shift_z",
+      "kind": "number",
+      "en": "Moving-side minus reference-side upward displacement",
+      "de": "Versatz der bewegten Seite gegenüber der Bezugsseite nach oben",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.04,
+      "scope": "C98-57",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_fault_shift_heading",
+      "kind": "number",
+      "en": "Pipe heading from survey +X toward +Y",
+      "de": "Richtung der Rohrachse von Vermessungsrichtung +X nach +Y",
+      "unit": "°",
+      "unitId": "Degree",
+      "example": 35,
+      "scope": "C98-57",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_fault_shift_inclination",
+      "kind": "number",
+      "en": "Pipe inclination from horizontal, positive upward",
+      "de": "Neigung der Rohrachse gegen die Horizontale, positiv nach oben",
+      "unit": "°",
+      "unitId": "Degree",
+      "example": 2,
+      "scope": "C98-57",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_limit_scope",
+      "kind": "choice",
+      "en": "Pipeline location",
+      "de": "Lage der Rohrleitung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "buried",
+          "en": "Buried pipeline",
+          "de": "Erdverlegte Rohrleitung"
+        },
+        {
+          "value": "outside",
+          "en": "Outside buried pipeline scope",
+          "de": "Außerhalb des Anwendungsbereichs für erdverlegte Rohrleitungen"
+        }
+      ],
+      "example": "buried",
+      "scope": "C98-58",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_limit_reference",
+      "kind": "text",
+      "en": "Segment, hazard event and damage limitation assessment record",
+      "de": "Nachweisdokument für Abschnitt, Gefährdungsereignis und Schadensbegrenzung",
+      "example": "Segment S-12, wave scenario W-3 and damage limitation report D-11",
+      "scope": "C98-58",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_limit_hazard",
+      "kind": "choice",
+      "en": "Seismic hazard in this assessment",
+      "de": "Erdbebengefährdung in diesem Nachweis",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "wave",
+          "en": "Seismic wave effects",
+          "de": "Seismische Welleneinwirkungen"
+        },
+        {
+          "value": "permanent",
+          "en": "Permanent ground deformation",
+          "de": "Bleibende Bodenverformung"
+        },
+        {
+          "value": "combined",
+          "en": "Both wave effects and permanent ground deformation",
+          "de": "Welleneinwirkungen und bleibende Bodenverformung"
+        }
+      ],
+      "example": "wave",
+      "scope": "C98-58",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_limit_ultimate",
+      "kind": "choice",
+      "en": "Project ultimate limit state verification",
+      "de": "Projektbezogener Nachweis des Grenzzustands der Tragfähigkeit",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "met",
+          "en": "Ultimate limit state fulfilled",
+          "de": "Grenzzustand der Tragfähigkeit erfüllt"
+        },
+        {
+          "value": "not-met",
+          "en": "Ultimate limit state unmet",
+          "de": "Grenzzustand der Tragfähigkeit nicht erfüllt"
+        }
+      ],
+      "example": "met",
+      "scope": "C98-58",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_limit_ultimate_source",
+      "kind": "text",
+      "en": "Ultimate verification and applicable rupture risk basis",
+      "de": "Tragfähigkeitsnachweis und anwendbare Risikogrundlage für Rohrleitungsbruch",
+      "example": "Ultimate report U-6 and rupture risk assessment R-2",
+      "scope": "C98-58",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_limit_route",
+      "kind": "choice",
+      "en": "Damage limitation verification route",
+      "de": "Nachweisweg für die Schadensbegrenzung",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "separate",
+          "en": "Separate damage limitation assessment",
+          "de": "Gesonderter Nachweis der Schadensbegrenzung"
+        },
+        {
+          "value": "by-uls",
+          "en": "Use the documented ultimate verification for permanent ground deformation",
+          "de": "Dokumentierten Tragfähigkeitsnachweis für bleibende Bodenverformung heranziehen"
+        }
+      ],
+      "example": "separate",
+      "scope": "C98-58",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_limit_damage",
+      "kind": "choice",
+      "en": "Outcome of the separate damage limitation assessment",
+      "de": "Ergebnis der gesonderten Bewertung der Schadensbegrenzung",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "integrity",
+          "en": "Pipeline integrity retained",
+          "de": "Integrität der Rohrleitung erhalten"
+        },
+        {
+          "value": "supply",
+          "en": "Supplying capacity partly or fully retained",
+          "de": "Versorgungskapazität teilweise oder vollständig erhalten"
+        },
+        {
+          "value": "neither",
+          "en": "Both integrity and supplying capacity lost",
+          "de": "Integrität und Versorgungskapazität verloren"
+        }
+      ],
+      "example": "integrity",
+      "scope": "C98-58",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_design_scope",
+      "kind": "choice",
+      "en": "Crossing scope",
+      "de": "Anwendungsbereich der Querung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "potentially-active",
+          "en": "Pipeline crosses a potentially active fault zone",
+          "de": "Rohrleitung quert eine möglicherweise aktive Verwerfungszone"
+        },
+        {
+          "value": "outside",
+          "en": "Outside potentially active fault crossing scope",
+          "de": "Außerhalb des Anwendungsbereichs für Querungen möglicherweise aktiver Verwerfungen"
+        }
+      ],
+      "example": "potentially-active",
+      "scope": "C98-59",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_design_reference",
+      "kind": "text",
+      "en": "Crossing and project decision reference",
+      "de": "Querung und projektbezogene Entscheidungsquelle",
+      "example": "Crossing F-2, decision memorandum D-7",
+      "scope": "C98-59",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_design_decision",
+      "kind": "choice",
+      "en": "Project decision on the crossing design",
+      "de": "Projektentscheidung über die Querungsausführung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "special",
+          "en": "Special crossing design selected",
+          "de": "Besondere Querungsausführung gewählt"
+        },
+        {
+          "value": "ordinary",
+          "en": "Regular project crossing design selected",
+          "de": "Reguläre projektbezogene Querungsausführung gewählt"
+        }
+      ],
+      "example": "special",
+      "scope": "C98-59",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_design_cost",
+      "kind": "text",
+      "en": "Crossing design cost evidence",
+      "de": "Nachweis der Kosten der Querungsausführung",
+      "example": "Options cost study C-2",
+      "scope": "C98-59",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_design_activity",
+      "kind": "text",
+      "en": "Fault activity evidence",
+      "de": "Nachweis der Verwerfungsaktivität",
+      "example": "Fault activity study G-6",
+      "scope": "C98-59",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_design_rupture",
+      "kind": "text",
+      "en": "Rupture consequence evidence",
+      "de": "Nachweis der Folgen eines Rohrleitungsbruchs",
+      "example": "Rupture consequence assessment R-4",
+      "scope": "C98-59",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_design_environment",
+      "kind": "text",
+      "en": "Environmental impact evidence",
+      "de": "Nachweis der Umweltauswirkungen",
+      "example": "Environmental assessment E-3",
+      "scope": "C98-59",
+      "confidence": "high"
+    },
+    {
+      "key": "fault_design_other",
+      "kind": "text",
+      "en": "Evidence on other hazards over the service life",
+      "de": "Nachweis weiterer Gefährdungen während der Nutzungsdauer",
+      "example": "Service-life hazard register H-8",
+      "scope": "C98-59",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_system_scope",
+      "kind": "choice",
+      "en": "Pipeline location",
+      "de": "Lage der Rohrleitung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "buried",
+          "en": "Buried pipeline",
+          "de": "Erdverlegte Rohrleitung"
+        },
+        {
+          "value": "outside",
+          "en": "Outside buried pipeline scope",
+          "de": "Außerhalb des Anwendungsbereichs für erdverlegte Rohrleitungen"
+        }
+      ],
+      "example": "buried",
+      "scope": "C98-60",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_system_reference",
+      "kind": "text",
+      "en": "System boundary and functional assessment reference",
+      "de": "Systemgrenze und Nachweisquelle für die funktionale Bewertung",
+      "example": "Buried distribution system B-2, boundary and service assessment S-4",
+      "scope": "C98-60",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_system_influence",
+      "kind": "choice",
+      "en": "Influence of other lines during and after the earthquake",
+      "de": "Einfluss anderer Leitungen während und nach dem Erdbeben",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "independent",
+          "en": "Behaviour is independent of other lines",
+          "de": "Verhalten ist unabhängig von anderen Leitungen"
+        },
+        {
+          "value": "dependent",
+          "en": "Other lines influence behaviour",
+          "de": "Andere Leitungen beeinflussen das Verhalten"
+        }
+      ],
+      "example": "independent",
+      "scope": "C98-60",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_system_consequences",
+      "kind": "choice",
+      "en": "Scope of services affected by failure",
+      "de": "Umfang der vom Ausfall betroffenen Versorgungsfunktionen",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "line-only",
+          "en": "Failure affects only the functions demanded from this line",
+          "de": "Ausfall betrifft ausschließlich die Funktionen dieser Leitung"
+        },
+        {
+          "value": "broader",
+          "en": "Failure affects other system functions",
+          "de": "Ausfall betrifft weitere Systemfunktionen"
+        }
+      ],
+      "example": "line-only",
+      "scope": "C98-60",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_system_division",
+      "kind": "choice",
+      "en": "Basis for the assessed network extent",
+      "de": "Grundlage des bewerteten Netzumfangs",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "regional",
+          "en": "Distribution level or area",
+          "de": "Verteilungsebene oder Verteilungsgebiet"
+        },
+        {
+          "value": "function",
+          "en": "Service functions",
+          "de": "Versorgungsfunktionen"
+        },
+        {
+          "value": "combined",
+          "en": "Both distribution and service grouping",
+          "de": "Aufteilung nach Verteilung und Versorgungsfunktionen"
+        },
+        {
+          "value": "whole",
+          "en": "Documented whole-network assessment",
+          "de": "Dokumentierte Bewertung des gesamten Netzes"
+        }
+      ],
+      "example": "unknown",
+      "scope": "C98-60",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_system_division_source",
+      "kind": "text",
+      "en": "Network assessment boundaries and shared assets reference",
+      "de": "Nachweisquelle für Bewertungsgrenzen und gemeinsam genutzte Elemente",
+      "example": "",
+      "scope": "C98-60",
+      "confidence": "high"
+    },
+    {
+      "key": "buried_system_reliability",
+      "kind": "text",
+      "en": "Additional network reliability and design requirements",
+      "de": "Zusätzliche Anforderungen an Netzzuverlässigkeit und Bemessung",
+      "example": "",
+      "scope": "C98-60",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ultimate_risk_scope",
+      "kind": "choice",
+      "en": "Pipeline location",
+      "de": "Lage der Rohrleitung",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "above-ground",
+          "en": "Above-ground pipeline",
+          "de": "Oberirdische Rohrleitung"
+        },
+        {
+          "value": "buried",
+          "en": "Buried pipeline",
+          "de": "Erdverlegte Rohrleitung"
+        },
+        {
+          "value": "outside",
+          "en": "Outside pipeline scope",
+          "de": "Außerhalb des Anwendungsbereichs für Rohrleitungen"
+        }
+      ],
+      "example": "above-ground",
+      "scope": "C98-61",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ultimate_risk_reference",
+      "kind": "text",
+      "en": "Pipeline identification and risk assessment record",
+      "de": "Bezeichnung der Rohrleitung und Nachweisdokument zur Risikobewertung",
+      "example": "Pipeline P-3, risk assessment R-2",
+      "scope": "C98-61",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ultimate_risk_rupture",
+      "kind": "text",
+      "en": "Rupture consequence and transported contents evidence",
+      "de": "Nachweis der Bruchfolgen und des beförderten Mediums",
+      "example": "Consequence study H-3",
+      "scope": "C98-61",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ultimate_risk_remoteness",
+      "kind": "text",
+      "en": "Location and remoteness evidence",
+      "de": "Nachweis zu Lage und Abgelegenheit",
+      "example": "Route plan L-5",
+      "scope": "C98-61",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ultimate_risk_population",
+      "kind": "text",
+      "en": "Population exposure evidence",
+      "de": "Nachweis der Bevölkerungsexposition",
+      "example": "Exposure review P-9",
+      "scope": "C98-61",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ultimate_risk_environment",
+      "kind": "choice",
+      "en": "Environmental sensitivity of the location",
+      "de": "Umweltempfindlichkeit des Standorts",
+      "choices": [
+        {
+          "value": "unknown",
+          "en": "Unverified",
+          "de": "Ungeprüft"
+        },
+        {
+          "value": "sensitive",
+          "en": "Environmentally sensitive area",
+          "de": "Umweltsensibles Gebiet"
+        },
+        {
+          "value": "not-sensitive",
+          "en": "Screened as not environmentally sensitive",
+          "de": "Als nicht umweltsensibel bewertet"
+        }
+      ],
+      "example": "not-sensitive",
+      "scope": "C98-61",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ultimate_risk_environment_source",
+      "kind": "text",
+      "en": "Environmental sensitivity assessment reference",
+      "de": "Nachweisquelle für die Bewertung der Umweltempfindlichkeit",
+      "example": "Environmental screening E-4",
+      "scope": "C98-61",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ultimate_risk_environment_risk",
+      "kind": "text",
+      "en": "Rupture impact in the acceptable-risk basis for a sensitive area",
+      "de": "Bruchauswirkungen in der Grundlage des vertretbaren Risikos für ein umweltsensibles Gebiet",
+      "example": "",
+      "scope": "C98-61",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_ultimate_risk_action",
+      "kind": "text",
+      "en": "Documented ultimate seismic action selection",
+      "de": "Dokumentierte Auswahl der Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit",
+      "example": "Design seismic action report U-8",
+      "scope": "C98-61",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_axial_transfer_basis",
+      "kind": "choice",
+      "en": "Axial pipe–soil interaction model",
+      "de": "Axiales Rohr-Boden-Interaktionsmodell",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "linear",
+          "en": "Long uniform pipe, quasi-static axial wave and linear soil springs documented",
+          "de": "Langes gleichförmiges Rohr, quasistatische Axialwelle und lineare Bodenfedern dokumentiert"
+        },
+        {
+          "value": "outside",
+          "en": "Other project response model applies",
+          "de": "Anderes projektbezogenes Beanspruchungsmodell anwendbar"
+        }
+      ],
+      "example": "linear",
+      "scope": "C98-62",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_axial_transfer_reference",
+      "kind": "text",
+      "en": "Segment and elastic pipe–soil model reference",
+      "de": "Abschnitt und Nachweisquelle für das elastische Rohr-Boden-Modell",
+      "example": "Segment S-12, quasi-static axial wave and spring model G-6",
+      "scope": "C98-62",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_axial_transfer_amplitude",
+      "kind": "number",
+      "en": "Peak axial ground displacement amplitude",
+      "de": "Maximale axiale Bodenverschiebungsamplitude",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.1,
+      "scope": "C98-62",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_axial_transfer_wavelength",
+      "kind": "number",
+      "en": "Axial ground displacement wavelength",
+      "de": "Wellenlänge der axialen Bodenverschiebung",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 100,
+      "scope": "C98-62",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_axial_transfer_rigidity",
+      "kind": "number",
+      "en": "Pipe axial rigidity EA",
+      "de": "Axialsteifigkeit EA des Rohrs",
+      "unit": "N",
+      "unitId": "Newton",
+      "example": 2000000000,
+      "scope": "C98-62",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_axial_transfer_soil",
+      "kind": "number",
+      "en": "Axial soil stiffness per unit pipe length per unit slip",
+      "de": "Axiale Bodensteifigkeit je Rohrlänge und Relativverschiebung",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 1000000,
+      "scope": "C98-62",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_axial_transfer_strain_limit",
+      "kind": "number",
+      "en": "Project elastic axial strain limit",
+      "de": "Projektbezogene elastische Axialdehnungsgrenze",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.002,
+      "scope": "C98-62",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_axial_transfer_slip_limit",
+      "kind": "number",
+      "en": "Project elastic soil slip limit",
+      "de": "Projektbezogene elastische Bodenverschiebungsgrenze",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.1,
+      "scope": "C98-62",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_transverse_transfer_basis",
+      "kind": "choice",
+      "en": "Transverse pipe–soil interaction model",
+      "de": "Quergerichtetes Rohr-Boden-Interaktionsmodell",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "linear",
+          "en": "Long uniform pipe, quasi-static transverse wave and linear soil springs documented",
+          "de": "Langes gleichförmiges Rohr, quasistatische Querwelle und lineare Bodenfedern dokumentiert"
+        },
+        {
+          "value": "outside",
+          "en": "Other project response model applies",
+          "de": "Anderes projektbezogenes Beanspruchungsmodell anwendbar"
+        }
+      ],
+      "example": "linear",
+      "scope": "C98-63",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_transverse_transfer_reference",
+      "kind": "text",
+      "en": "Segment and elastic pipe–soil model reference",
+      "de": "Abschnitt und Nachweisquelle für das elastische Rohr-Boden-Modell",
+      "example": "Segment S-12, quasi-static transverse wave and spring model G-6",
+      "scope": "C98-63",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_transverse_transfer_amplitude",
+      "kind": "number",
+      "en": "Peak transverse ground displacement amplitude",
+      "de": "Maximale Querbodenverschiebungsamplitude",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.1,
+      "scope": "C98-63",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_transverse_transfer_wavelength",
+      "kind": "number",
+      "en": "Wavelength of the transverse displacement along the pipe",
+      "de": "Wellenlänge der Querverschiebung entlang der Rohrleitung",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 100,
+      "scope": "C98-63",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_transverse_transfer_modulus",
+      "kind": "number",
+      "en": "Elastic modulus of the pipe",
+      "de": "Elastizitätsmodul der Rohrleitung",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 200000000000,
+      "scope": "C98-63",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_transverse_transfer_section_moment",
+      "kind": "number",
+      "en": "Second moment of area for bending in the assessed direction",
+      "de": "Flächenträgheitsmoment für Biegung in der bewerteten Richtung",
+      "unit": "m⁴",
+      "unitId": "MetreFourth",
+      "example": 8e-05,
+      "scope": "C98-63",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_transverse_transfer_soil",
+      "kind": "number",
+      "en": "Transverse soil stiffness per unit pipe length per unit slip",
+      "de": "Querbodensteifigkeit je Rohrlänge und Relativverschiebung",
+      "unit": "Pa",
+      "unitId": "Pascal",
+      "example": 1000000,
+      "scope": "C98-63",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_transverse_transfer_fibre_distance",
+      "kind": "number",
+      "en": "Distance from the neutral axis to the assessed pipe fibre",
+      "de": "Abstand der bewerteten Rohrfaser von der neutralen Achse",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.15,
+      "scope": "C98-63",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_transverse_transfer_strain_limit",
+      "kind": "number",
+      "en": "Project elastic bending strain limit",
+      "de": "Projektbezogene elastische Biegedehnungsgrenze",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.002,
+      "scope": "C98-63",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_transverse_transfer_slip_limit",
+      "kind": "number",
+      "en": "Project elastic soil slip limit",
+      "de": "Projektbezogene elastische Bodenverschiebungsgrenze",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.1,
+      "scope": "C98-63",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_harmonic_strain_basis",
+      "kind": "choice",
+      "en": "Compatible zero-mean strain model",
+      "de": "Kompatibles mittelwertfreies Dehnungsmodell",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Unconfirmed",
+          "de": "Unbestätigt"
+        },
+        {
+          "value": "harmonic",
+          "en": "Stable soil, common wavelength and single-plane bending documented",
+          "de": "Stabiler Boden, gemeinsame Wellenlänge und einachsige Biegung dokumentiert"
+        },
+        {
+          "value": "outside",
+          "en": "Other project response model applies",
+          "de": "Anderes projektbezogenes Beanspruchungsmodell anwendbar"
+        }
+      ],
+      "example": "harmonic",
+      "scope": "C98-64",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_harmonic_strain_reference",
+      "kind": "text",
+      "en": "Segment and compatible strain analysis reference",
+      "de": "Abschnitt und Quelle der kompatiblen Dehnungsanalyse",
+      "example": "Segment S-12, wave report W-8",
+      "scope": "C98-64",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_harmonic_strain_radius",
+      "kind": "number",
+      "en": "Pipe radius for the strain limit",
+      "de": "Rohrradius für die Dehnungsgrenze",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.2,
+      "scope": "C98-64",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_harmonic_strain_thickness",
+      "kind": "number",
+      "en": "Pipe wall thickness",
+      "de": "Rohrwanddicke",
+      "unit": "m",
+      "unitId": "Metre",
+      "example": 0.005,
+      "scope": "C98-64",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_harmonic_strain_axial",
+      "kind": "number",
+      "en": "Peak axial strain amplitude",
+      "de": "Maximale Axialdehnungsamplitude",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.0006,
+      "scope": "C98-64",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_harmonic_strain_bending",
+      "kind": "number",
+      "en": "Peak bending strain amplitude at the outer fibre",
+      "de": "Maximale Biegedehnungsamplitude an der Randfaser",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.0008,
+      "scope": "C98-64",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_harmonic_strain_phase",
+      "kind": "number",
+      "en": "Strain phase difference at one outer fibre",
+      "de": "Phasendifferenz der Dehnungen an einer Randfaser",
+      "unit": "°",
+      "unitId": "Degree",
+      "example": 90,
+      "scope": "C98-64",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_harmonic_strain_elastic_limit",
+      "kind": "number",
+      "en": "Documented elastic range of combined strain",
+      "de": "Dokumentierte elastische Grenze der kombinierten Dehnung",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.002,
+      "scope": "C98-64",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_harmonic_strain_global",
+      "kind": "number",
+      "en": "Global buckling utilisation for the same design action",
+      "de": "Ausnutzungsgrad für globales Knicken bei derselben Bemessungssituation",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.8,
+      "scope": "C98-64",
+      "confidence": "high"
+    },
+    {
+      "key": "pipe_harmonic_strain_global_source",
+      "kind": "text",
+      "en": "Global buckling analysis reference",
+      "de": "Quelle der Berechnung für globales Knicken",
+      "example": "Segment S-12, stability check G-2",
+      "scope": "C98-64",
+      "confidence": "high"
+    },
+    {
+      "key": "frp_rotation_basis",
+      "kind": "choice",
+      "en": "Applicability of the FRP chord rotation model",
+      "de": "Anwendbarkeit des Modells zur Faserverbund-Sehnenrotation",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Applicability unconfirmed",
+          "de": "Anwendbarkeit unbestätigt"
+        },
+        {
+          "value": "continuous",
+          "en": "Continuous longitudinal reinforcement at the wrapped member end",
+          "de": "Durchlaufende Längsbewehrung am umwickelten Bauteilende"
+        },
+        {
+          "value": "outside",
+          "en": "Other reinforcement or detailing basis",
+          "de": "Andere Bewehrungs- oder Detailgrundlage"
+        }
+      ],
+      "example": "continuous",
+      "scope": "C98-65",
+      "confidence": "high"
+    },
+    {
+      "key": "frp_rotation_reference",
+      "kind": "text",
+      "en": "Member end, corrected A.1 baseline and moment envelope reference",
+      "de": "Referenz für Bauteilende, korrigierten A.1-Ausgangswert und Momentenhüllkurve",
+      "example": "Assessment E-2 and envelope W-2",
+      "scope": "C98-65",
+      "confidence": "high"
+    },
+    {
+      "key": "frp_rotation_baseline",
+      "kind": "number",
+      "en": "Near-collapse chord rotation from corrected A.1 without the FRP contribution",
+      "de": "Sehnendrehkapazität im Versagensgrenzzustand nach korrigiertem A.1 ohne Faserverbundanteil",
+      "unit": "rad",
+      "unitId": "Radian",
+      "example": 0.02,
+      "scope": "C98-65",
+      "confidence": "high"
+    },
+    {
+      "key": "frp_rotation_demand",
+      "kind": "number",
+      "en": "Near-collapse chord rotation demand at the same end",
+      "de": "Sehnendreheinwirkung im Versagensgrenzzustand am selben Ende",
+      "unit": "rad",
+      "unitId": "Radian",
+      "example": 0.03,
+      "scope": "C98-65",
+      "confidence": "high"
+    },
+    {
+      "key": "frp_rotation_gamma",
+      "kind": "number",
+      "en": "End moment overstrength factor used for the envelope",
+      "de": "Überfestigkeitsbeiwert des Endmoments für die Hüllkurve",
+      "unit": "1",
+      "unitId": "One",
+      "example": 1.3,
+      "scope": "C98-65",
+      "confidence": "high"
+    },
+    {
+      "key": "frp_rotation_outside",
+      "kind": "number",
+      "en": "Peak yield utilisation in the unwrapped region over that envelope",
+      "de": "Größter Fließausnutzungsgrad im nicht umwickelten Bereich aus dieser Hüllkurve",
+      "unit": "1",
+      "unitId": "One",
+      "example": 0.9,
+      "scope": "C98-65",
+      "confidence": "high"
+    },
+    {
+      "key": "lap_total_basis",
+      "kind": "choice",
+      "en": "Basis of the near-collapse end-lap rotation",
+      "de": "Grundlage der Endstoßrotation im Versagensgrenzzustand",
+      "choices": [
+        {
+          "value": "unconfirmed",
+          "en": "Rotation basis unconfirmed",
+          "de": "Drehgrundlage unbestätigt"
+        },
+        {
+          "value": "documented",
+          "en": "Lap-adjusted yield and transverse-steel-only plastic rotation documented",
+          "de": "Stoßbereinigte Fließdrehung und plastische Drehung nur mit Querbewehrung dokumentiert"
+        },
+        {
+          "value": "outside",
+          "en": "Other lap or reinforcement type",
+          "de": "Anderer Stoß- oder Bewehrungstyp"
+        }
+      ],
+      "example": "documented",
+      "scope": "C98-66",
+      "confidence": "high"
+    },
+    {
+      "key": "lap_total_reference",
+      "kind": "text",
+      "en": "Member end, loading direction and rotation calculation reference",
+      "de": "Referenz für Bauteilende, Lastrichtung und Drehwinkelberechnung",
+      "example": "Column C1 end A, worksheet R-1",
+      "scope": "C98-66",
+      "confidence": "high"
+    },
+    {
+      "key": "lap_total_yield",
+      "kind": "number",
+      "en": "Yield chord rotation accounting for the end lap",
+      "de": "Sehnendrehung beim Fließen unter Berücksichtigung des Endstoßes",
+      "unit": "rad",
+      "unitId": "Radian",
+      "example": 0.005,
+      "scope": "C98-66",
+      "confidence": "high"
+    },
+    {
+      "key": "lap_total_plastic",
+      "kind": "number",
+      "en": "A.3 plastic chord rotation before lap reduction, with transverse steel confinement only",
+      "de": "Plastische Sehnendrehung nach A.3 vor Stoßabminderung, nur mit Umschnürung durch Querbewehrung",
+      "unit": "rad",
+      "unitId": "Radian",
+      "example": 0.04,
+      "scope": "C98-66",
+      "confidence": "high"
+    },
+    {
+      "key": "lap_total_demand",
+      "kind": "number",
+      "en": "Near-collapse chord rotation demand at this end",
+      "de": "Sehnendreheinwirkung im Versagensgrenzzustand an diesem Ende",
+      "unit": "rad",
+      "unitId": "Radian",
+      "example": 0.03,
+      "scope": "C98-66",
+      "confidence": "high"
     }
   ]
 }

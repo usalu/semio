@@ -1,0 +1,7 @@
+{
+  "shot": [128, 128],
+  "depths": [10, 30000],
+  "boundsVertices": 6000,
+  "boundsFormats": ["svg", "png"],
+  "alpha": [[64, 64, 255], [3, 3, 0]]
+}

@@ -1,0 +1,66 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🔒️leases/📈️standing/🤝️yield/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🔒️leases/📈️standing/🤝️yield/🟦️.ts
+@@ -70,8 +70,8 @@
+  return match?Number(match[1]??0)*86400+Number(match[2]??0)*3600+Number(match[3])*60+Number(match[4]):undefined;
+ }
+ /** 🧷️ The real ports: `ps` elapsed time for the start time on POSIX systems (unknown elsewhere, which refuses to stop anything). */
+-export const leaseReclaimPortsV1:LeaseReclaimPortsV1=Object.freeze({
+- alive,
++export const leaseReclaimPortsV1=Object.freeze<LeaseReclaimPortsV1>({
++ alive:pid=>alive(pid,undefined),
+  signal:(pid,signal)=>{try{process.kill(pid,signal);return true;}catch{return false;}},
+  osStartedAtMs:pid=>{
+   if(process.platform==="win32")return undefined;
+--- a/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts
+@@ -64,7 +64,7 @@
+  const path=activity.resource.slice(policy.resourcePrefix.length);return path.length<=policy.maximumPathCharacters&&new RegExp(policy.pathPattern,"u").test(path);
+ }
+ 
+-function toolingActivityV1(progress:ScriptProgress):{key:keyof typeof progressSchema.const.tooling.labels.en;completed?:undefined}|{key:keyof typeof progressSchema.const.tooling.countLabels.en;completed:number}|{key:"releaseCompilerUnits";counts:readonly string[]}|null{
++function toolingActivityV1(progress:ScriptProgress):{key:keyof typeof progressSchema.const.tooling.labels.en;completed?:undefined}|{key:keyof typeof progressSchema.const.tooling.countLabels.en;completed:number}|{key:"releaseCompilerUnits";counts:readonly string[];completed?:undefined}|null{
+  const policy=progressSchema.const.tooling,activity=progress.activity;if(progress.stage!=="running"||!activity||activity.mode!=="shared"||!Number.isFinite(activity.elapsedMs)||activity.elapsedMs<0||activity.elapsedMs>policy.maximumElapsedMilliseconds||activity.resource.length>policy.maximumResourceCharacters||progress.command.length>policy.maximumCommandCharacters||!new RegExp(policy.commandPattern,"u").test(progress.command)||typeof progress.owner!=="string"||progress.owner.length>policy.maximumCommandCharacters||Object.keys(progress).sort().join(",")!=="activity,command,owner,stage"||Object.keys(activity).sort().join(",")!=="elapsedMs,mode,resource")return null;
+  if(activity.resource.startsWith(policy.releaseUnits.resourcePrefix)){
+   const counts=activity.resource.slice(policy.releaseUnits.resourcePrefix.length).split(":");
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts
+@@ -302,7 +302,7 @@
+ 
+ const noticedV1=new WeakMap<object,Set<string>>(),standardErrorV1={};
+ /** 📣️ Says once per process and sink, in every language, that this host is blind where the gate cannot learn or measure: nothing fails, so the line is the only signal. Never throws. */
+-function noticeOnceV1(key:string,message:"treeUnobserved"|"footprintFallback"|"countersPartial"|"availableUnread",values:Readonly<Record<string,string|number|((language:"en"|"de")=>string)>>,notify?:(line:string)=>void):void{
++function noticeOnceV1(key:string,message:"treeUnobserved"|"footprintFallback"|"countersPartial"|"countersUnobserved"|"availableUnread",values:Readonly<Record<string,string|number|((language:"en"|"de")=>string)>>,notify?:(line:string)=>void):void{
+  const sink=notify??standardErrorV1,seen=noticedV1.get(sink)??new Set<string>();noticedV1.set(sink,seen);
+  if(seen.has(key))return;seen.add(key);
+  try{for(const language of["en","de"] as const){const line=formatHostCapacityV1(language,message,Object.fromEntries(Object.entries(values).map(([name,value])=>[name,typeof value==="function"?value(language):value])));if(notify)notify(line);else process.stderr.write(line+"\n");}}catch{}
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -12,7 +12,7 @@
+ /** 🎚️ The authored constants of elastic reservations (`memory.elastic` of the schema). */
+ export type HostElasticPolicyV1=Readonly<{warmupMilliseconds:number;convergeMilliseconds:number;minimumObservations:number;marginMinimumMegabytes:number;riseFactor:number;riseWindowMilliseconds:number;curveKeepBasisPoints:number;regrowBasisPoints:number;classKeepBasisPoints:number;planPeakKeepBasisPoints:number}>;
+ /** 💤️ The authored safety net for a grant that outlives the work it funds (`memory.idle` of the schema). */
+-export type HostIdlePolicyV1=Readonly<{afterMilliseconds:number;childlessAfterMilliseconds:number;observedBasisPoints:number;releaseBasisPoints?:number;ownBusyBasisPoints?:number;keepMegabytes:number;keepBasisPoints:number;serviceKeepMegabytes?:number}>;
++export type HostIdlePolicyV1=Readonly<{afterMilliseconds:number;childlessAfterMilliseconds:number;observedBasisPoints:number;releaseBasisPoints?:number;ownBusyBasisPoints?:number;keepMegabytes:number;keepBasisPoints:number;serviceKeepMegabytes?:number;adoptedAfterMilliseconds?:number}>;
+ /** 🍽️ The authored release of a resident service after its build (`memory.serving` of the schema). */
+ export type HostServingPolicyV1=Readonly<{afterMilliseconds:number;keepMegabytes:number;keepBasisPoints:number}>;
+ /** 🧗️ The authored class preemption (`wait.classPreempt` of the schema). */
+@@ -1225,7 +1225,7 @@
+ }
+ 
+ /** 🖨️ Fills one catalogue message of the chosen language; unknown placeholders stay visible. */
+-export function formatHostCapacityV1(language:"en"|"de",name:"waiting"|"admitted"|"estimated"|"phased"|"quiet"|"quietFollowUp"|"upgrading"|"rebooking"|"upgraded"|"upgradedUnchanged"|"upgradedPartly"|"upgradedReduced"|"upgradeWithdrawn"|"grantQuiet"|"grantIdle"|"grantOrphaned"|"deadlockCycle"|"grantReclaimable"|"grantReleased"|"waiterUpgrade"|"reduced"|"shrunk"|"shrunkStopped"|"pastDeadline"|"waitingServices"|"blockerSelf"|"lent"|"backfilled"|"backfilledCold"|"reducedGrows"|"grown"|"override"|"unsatisfiable"|"bypassed"|"status"|"grant"|"grantLent"|"waiter"|"handover"|"adopted"|"handoverRefused"|"treeUnobserved"|"footprintFallback"|"countersPartial"|"availableUnread"|"blocker"|"waitReport"|"etaIn"|"etaNow"|"etaUnknown"|"blockerHost"|"waitingAgain"|"waitingShort"|"waitingUnreachable"|"waitingBudget"|"waitingLane"|"waitingCharge"|"foreignGrant"|"grantForeign"|"preempting"|"preempted"|"preemptingClass"|"pausingClass"|"preemptedClass"|"pausedClass"|"resumedClass"|"queueWaited"|"nestedLease",values:Readonly<Record<string,string|number>>):string{
++export function formatHostCapacityV1(language:"en"|"de",name:"waiting"|"admitted"|"estimated"|"phased"|"quiet"|"quietFollowUp"|"upgrading"|"rebooking"|"upgraded"|"upgradedUnchanged"|"upgradedPartly"|"upgradedReduced"|"upgradeWithdrawn"|"grantQuiet"|"grantIdle"|"grantOrphaned"|"deadlockCycle"|"grantReclaimable"|"grantReleased"|"waiterUpgrade"|"reduced"|"shrunk"|"shrunkStopped"|"pastDeadline"|"waitingServices"|"blockerSelf"|"lent"|"backfilled"|"backfilledCold"|"reducedGrows"|"grown"|"override"|"unsatisfiable"|"bypassed"|"status"|"grant"|"grantLent"|"waiter"|"handover"|"adopted"|"handoverRefused"|"treeUnobserved"|"footprintFallback"|"countersPartial"|"countersUnobserved"|"availableUnread"|"blocker"|"waitReport"|"etaIn"|"etaNow"|"etaUnknown"|"blockerHost"|"waitingAgain"|"waitingShort"|"waitingUnreachable"|"waitingBudget"|"waitingLane"|"waitingCharge"|"foreignGrant"|"grantForeign"|"preempting"|"preempted"|"preemptingClass"|"pausingClass"|"preemptedClass"|"pausedClass"|"resumedClass"|"queueWaited"|"nestedLease",values:Readonly<Record<string,string|number>>):string{
+  return fillHostCapacityV1(schema.definitions.Messages.const[language][name],values);
+ }
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🐧️linux/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🐧️linux/🟦️.ts
+@@ -9,7 +9,7 @@
+ function natural(value:number,zero=false):boolean{return Number.isSafeInteger(value)&&value>=(zero?0:1)&&value<=limits.maximumProcessId;}
+ function bytes(path:string,maximum:number):Uint8Array{const fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));try{const value=Buffer.alloc(maximum+1),size=readSync(fd,value,0,value.length,0);if(size>maximum)throw refuseProcessV1("invalid","routing.bounded-kernel-observation-required");return value.subarray(0,size);}finally{closeSync(fd);}}
+ function row(text:string):Row{if(Buffer.byteLength(text)>limits.maximumStatBytes)throw refuseProcessV1("invalid","routing.bounded-process-stat-required");const open=text.indexOf("("),close=text.lastIndexOf(")"),pid=Number(text.slice(0,open).trim()),fields=text.slice(close+1).trim().split(/\s+/u),parent=Number(fields[1]);if(open<1||close<=open||!natural(pid)||!natural(parent,true)||fields.length<20||!/^[A-Za-z]$/u.test(fields[0]!)||![fields[11],fields[12],fields[19]].every(value=>typeof value==="string"&&/^\d+$/u.test(value)))throw refuseProcessV1("invalid","routing.actual-process-stat-required");return{pid,parent,start:fields[19]!,user:BigInt(fields[11]!),kernel:BigInt(fields[12]!)};}
+-const system:LinuxProcessObservationPortV1=Object.freeze({
++const system=Object.freeze<LinuxProcessObservationPortV1>({
+  list:()=>readdirSync("/proc"),
+  stat:pid=>Buffer.from(bytes("/proc/"+pid+"/stat",limits.maximumStatBytes)).toString("utf8"),
+  clockTicks:readLinuxClockTicksV1,

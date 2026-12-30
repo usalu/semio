@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Existing Pool progress and unrelated document-wide operations are ignored",
+    "before": [
+      "framework.operation.0000000000000001",
+      "framework.operation.0000000000000007"
+    ],
+    "outside": [
+      "framework.operation.0000000000000002"
+    ],
+    "after": [
+      "framework.operation.0000000000000007",
+      "framework.operation.0000000000000006",
+      "framework.operation.0000000000000005",
+      "framework.operation.0000000000000001",
+      "framework.operation.0000000000000003.cancel",
+      "framework.operation.x"
+    ],
+    "expected": null,
+    "foreign": "framework.operation.0000000000000005",
+    "locale": "en-US",
+    "hidden": "framework.operation.0000000000000006",
+    "hiddenPrevious": "framework.operation.0000000000000007"
+  },
+  {
+    "name": "First exact new Pool group is retained despite unrelated progress",
+    "before": [
+      "framework.operation.0000000000000001"
+    ],
+    "outside": [
+      "framework.operation.0000000000000004"
+    ],
+    "after": [
+      "framework.operation.0000000000000006",
+      "framework.operation.0000000000000005",
+      "framework.operation.0000000000000002",
+      "framework.operation.0000000000000003"
+    ],
+    "expected": "framework.operation.0000000000000002",
+    "locale": "de-DE",
+    "foreign": "framework.operation.0000000000000005",
+    "hidden": "framework.operation.0000000000000006"
+  }
+]

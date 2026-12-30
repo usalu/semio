@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-value-retained-work",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919356869,
+ "digest": "dc4743afdd4c0292",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_framework_value_retained_work",
+  "message": "cannot find `effect` in `crate`",
+  "file": "🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs",
+  "line": 3
+ }
+}

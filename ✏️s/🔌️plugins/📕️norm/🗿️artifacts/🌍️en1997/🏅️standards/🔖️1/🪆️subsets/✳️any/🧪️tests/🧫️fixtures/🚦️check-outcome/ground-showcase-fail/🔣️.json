@@ -69,11 +69,17 @@
           "id": "lc-bsP",
           "designSituation": "persistent",
           "verticalPermanent": 3000000.0,
-          "verticalVariable": 150000.0,
           "horizontalPermanent": 400000.0,
-          "horizontalVariable": 40000.0,
           "momentPermanent": 30000.0,
-          "momentVariable": 50000.0
+          "variableActions": [
+            {
+              "id": "live-load",
+              "category": "office",
+              "vertical": 150000.0,
+              "horizontal": 40000.0,
+              "moment": 50000.0
+            }
+          ]
         }
       ]
     },
@@ -89,11 +95,17 @@
           "id": "lc-bsP",
           "designSituation": "persistent",
           "verticalPermanent": 400000.0,
-          "verticalVariable": 150000.0,
           "horizontalPermanent": 20000.0,
-          "horizontalVariable": 40000.0,
           "momentPermanent": 30000.0,
-          "momentVariable": 50000.0
+          "variableActions": [
+            {
+              "id": "live-load",
+              "category": "office",
+              "vertical": 150000.0,
+              "horizontal": 40000.0,
+              "moment": 50000.0
+            }
+          ]
         }
       ]
     }
@@ -109,9 +121,15 @@
       "unitShaftResistance": 90000.0,
       "unitBaseResistance": 3000000.0,
       "compressionPermanent": 3000000.0,
-      "compressionVariable": 100000.0,
       "tensionPermanent": 0.0,
-      "tensionVariable": 0.0,
+      "variableActions": [
+        {
+          "id": "live-load",
+          "category": "office",
+          "compression": 100000.0,
+          "tension": 0.0
+        }
+      ],
       "bendingStiffnessEi": 0.0,
       "horizontalSubgradeModulus": 0.0,
       "lateralHeadLoad": 0.0,
@@ -155,9 +173,15 @@
       "unitShaftResistance": 60000.0,
       "unitBaseResistance": 5000000.0,
       "compressionPermanent": 350000.0,
-      "compressionVariable": 80000.0,
       "tensionPermanent": 50000.0,
-      "tensionVariable": 30000.0,
+      "variableActions": [
+        {
+          "id": "live-load",
+          "category": "office",
+          "compression": 80000.0,
+          "tension": 30000.0
+        }
+      ],
       "bendingStiffnessEi": 100000000.0,
       "horizontalSubgradeModulus": 5000000.0,
       "lateralHeadLoad": 15000.0,
@@ -247,7 +271,7 @@
     },
     {
       "id": "slope-S2",
-      "angleDeg": 26.0,
+      "angleDeg": 16.0,
       "height": 8.0,
       "length": 16.0,
       "governingLayerId": "layer-clay",
@@ -262,7 +286,13 @@
       "id": "upl-U1",
       "permanentStabilizing": 400000.0,
       "permanentDestabilizing": 500000.0,
-      "variableDestabilizing": 50000.0,
+      "variableActions": [
+        {
+          "id": "variable-uplift",
+          "category": "other",
+          "destabilizing": 50000.0
+        }
+      ],
       "porePressure": 40000.0,
       "totalStress": 120000.0
     },
@@ -270,7 +300,13 @@
       "id": "upl-U2",
       "permanentStabilizing": 700000.0,
       "permanentDestabilizing": 300000.0,
-      "variableDestabilizing": 30000.0,
+      "variableActions": [
+        {
+          "id": "variable-uplift",
+          "category": "other",
+          "destabilizing": 30000.0
+        }
+      ],
       "porePressure": 110000.0,
       "totalStress": 120000.0
     }
@@ -382,17 +418,27 @@
         {
           "id": "pt-1",
           "normalStress": 50000.0,
-          "shearStress": 32500.0
+          "shearStress": 44800.0
         },
         {
           "id": "pt-2",
           "normalStress": 100000.0,
-          "shearStress": 65000.0
+          "shearStress": 86100.0
         },
         {
           "id": "pt-3",
+          "normalStress": 150000.0,
+          "shearStress": 131500.0
+        },
+        {
+          "id": "pt-4",
           "normalStress": 200000.0,
-          "shearStress": 130000.0
+          "shearStress": 173900.0
+        },
+        {
+          "id": "pt-5",
+          "normalStress": 300000.0,
+          "shearStress": 260600.0
         }
       ]
     },
@@ -476,7 +522,7 @@
       "headDifference": 1.0,
       "flowLength": 6.0,
       "wellRadius": 0.15,
-      "wellWaterDepth": 3.0,
+      "wellWaterDepth": 4.5,
       "influenceRadius": 60.0,
       "wellCapacity": 0.01
     }
@@ -512,6 +558,14 @@
       "entryId": "RW-01",
       "numbers": [
         {
+          "id": "alpha_deg",
+          "value": 0.0
+        },
+        {
+          "id": "beta_deg",
+          "value": 0.0
+        },
+        {
           "id": "delta_deg",
           "value": 20.0
         },
@@ -532,7 +586,16 @@
           "value": 10000.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "approach",
+          "value": "da2"
+        },
+        {
+          "id": "situation",
+          "value": "bsP"
+        }
+      ]
     },
     {
       "id": "case-rw-02",
@@ -540,6 +603,10 @@
       "labelDe": "Aktiver Erddruck, Rankine",
       "entryId": "RW-02",
       "numbers": [
+        {
+          "id": "beta_deg",
+          "value": 0.0
+        },
         {
           "id": "c",
           "value": 10000.0
@@ -555,9 +622,22 @@
         {
           "id": "phi_deg",
           "value": 30.0
+        },
+        {
+          "id": "z",
+          "value": 5.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "approach",
+          "value": "da2"
+        },
+        {
+          "id": "situation",
+          "value": "bsP"
+        }
+      ]
     },
     {
       "id": "case-rw-03",
@@ -689,7 +769,12 @@
           "value": 3.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "water_table",
+          "value": "level"
+        }
+      ]
     },
     {
       "id": "case-rw-06",
@@ -755,6 +840,14 @@
       "labelDe": "Seismischer aktiver Erddruck, Mononobe-Okabe",
       "entryId": "RW-08",
       "numbers": [
+        {
+          "id": "alpha_deg",
+          "value": 0.0
+        },
+        {
+          "id": "beta_deg",
+          "value": 0.0
+        },
         {
           "id": "delta_deg",
           "value": 11.0
@@ -863,8 +956,16 @@
           "value": 2.0
         },
         {
+          "id": "rigid_factor",
+          "value": 1.0
+        },
+        {
           "id": "sigma0",
           "value": 200000.0
+        },
+        {
+          "id": "z_start",
+          "value": 0.0
         }
       ],
       "texts": [
@@ -936,6 +1037,10 @@
         },
         {
           "id": "sigma0",
+          "value": 60000.0
+        },
+        {
+          "id": "sigma_p",
           "value": 60000.0
         }
       ],
@@ -1014,12 +1119,24 @@
           "value": 0.5
         },
         {
+          "id": "delta_deg",
+          "value": 21.333333333333332
+        },
+        {
           "id": "gamma",
           "value": 18000.0
         },
         {
+          "id": "gamma_c",
+          "value": 25000.0
+        },
+        {
           "id": "h",
           "value": 4.0
+        },
+        {
+          "id": "phi_base_deg",
+          "value": 32.0
         },
         {
           "id": "phi_deg",
@@ -1120,6 +1237,10 @@
         {
           "id": "situation",
           "value": "bsP"
+        },
+        {
+          "id": "water_table",
+          "value": "level"
         }
       ]
     },
@@ -1174,7 +1295,12 @@
           "value": 1.5
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "water_table",
+          "value": "level"
+        }
+      ]
     },
     {
       "id": "case-g-02",
@@ -1710,6 +1836,10 @@
         {
           "id": "rm3",
           "value": 1650000.0
+        },
+        {
+          "id": "stiff",
+          "value": 0.0
         }
       ],
       "texts": [
@@ -1729,6 +1859,10 @@
       "labelDe": "Pfahldruck aus Baugrunderkundung",
       "entryId": "PILE-02",
       "numbers": [
+        {
+          "id": "empirical",
+          "value": 0.0
+        },
         {
           "id": "f_cd",
           "value": 900000.0
@@ -1846,7 +1980,16 @@
           "value": 0.02
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "approach",
+          "value": "da2"
+        },
+        {
+          "id": "situation",
+          "value": "bsP"
+        }
+      ]
     },
     {
       "id": "case-pile-05",
@@ -1941,6 +2084,10 @@
           "value": 4.0
         },
         {
+          "id": "nc",
+          "value": 9.0
+        },
+        {
           "id": "r_c_d",
           "value": 700000.0
         },
@@ -1949,11 +2096,28 @@
           "value": 1.8
         },
         {
+          "id": "sx",
+          "value": 1.8
+        },
+        {
+          "id": "sy",
+          "value": 1.8
+        },
+        {
           "id": "v",
           "value": 6000000.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "approach",
+          "value": "da2"
+        },
+        {
+          "id": "situation",
+          "value": "bsP"
+        }
+      ]
     },
     {
       "id": "case-pile-07",
@@ -2102,6 +2266,14 @@
           "value": 1650000.0
         },
         {
+          "id": "s_crit_factor",
+          "value": 0.1
+        },
+        {
+          "id": "stiff",
+          "value": 0.0
+        },
+        {
           "id": "tq1",
           "value": 400000.0
         },
@@ -2172,6 +2344,10 @@
           "value": 0.6
         },
         {
+          "id": "empirical",
+          "value": 0.0
+        },
+        {
           "id": "f_cd",
           "value": 1200000.0
         },
@@ -2214,8 +2390,16 @@
       "entryId": "GEO-F01",
       "numbers": [
         {
+          "id": "alpha_deg",
+          "value": 0.0
+        },
+        {
           "id": "b",
           "value": 2.0
+        },
+        {
+          "id": "c_k",
+          "value": 0.0
         },
         {
           "id": "d",
@@ -2230,8 +2414,28 @@
           "value": 18000.0
         },
         {
+          "id": "hb_d",
+          "value": 0.0
+        },
+        {
+          "id": "hl_d",
+          "value": 0.0
+        },
+        {
+          "id": "include_depth",
+          "value": 0.0
+        },
+        {
           "id": "l",
           "value": 1000000.0
+        },
+        {
+          "id": "mb_d",
+          "value": 0.0
+        },
+        {
+          "id": "ml_d",
+          "value": 0.0
         },
         {
           "id": "phi_k_deg",
@@ -2260,6 +2464,10 @@
       "entryId": "GEO-F02",
       "numbers": [
         {
+          "id": "alpha_deg",
+          "value": 0.0
+        },
+        {
           "id": "b",
           "value": 3.0
         },
@@ -2276,8 +2484,24 @@
           "value": 19000.0
         },
         {
+          "id": "hb_d",
+          "value": 0.0
+        },
+        {
+          "id": "hl_d",
+          "value": 0.0
+        },
+        {
           "id": "l",
           "value": 3.0
+        },
+        {
+          "id": "mb_d",
+          "value": 0.0
+        },
+        {
+          "id": "ml_d",
+          "value": 0.0
         },
         {
           "id": "v_d",
@@ -2326,12 +2550,20 @@
           "value": 150000.0
         },
         {
+          "id": "hl_d",
+          "value": 0.0
+        },
+        {
           "id": "l",
           "value": 4.0
         },
         {
           "id": "mb_d",
           "value": 300000.0
+        },
+        {
+          "id": "ml_d",
+          "value": 0.0
         },
         {
           "id": "phi_k_deg",
@@ -2362,6 +2594,10 @@
         {
           "id": "delta_deg",
           "value": 30.0
+        },
+        {
+          "id": "e_p_k",
+          "value": 0.0
         },
         {
           "id": "h_g",
@@ -2404,6 +2640,10 @@
         {
           "id": "m_stb_g",
           "value": 360000.0
+        },
+        {
+          "id": "m_tension",
+          "value": 0.0
         }
       ],
       "texts": [
@@ -2430,6 +2670,18 @@
         {
           "id": "gamma_w",
           "value": 10000.0
+        },
+        {
+          "id": "head",
+          "value": 0.0
+        },
+        {
+          "id": "q_dst",
+          "value": 0.0
+        },
+        {
+          "id": "r_d",
+          "value": 0.0
         }
       ],
       "texts": [
@@ -2551,6 +2803,10 @@
       "entryId": "HYD-03",
       "numbers": [
         {
+          "id": "cells",
+          "value": 12.0
+        },
+        {
           "id": "d_embed",
           "value": 3.0
         },
@@ -2661,6 +2917,10 @@
         {
           "id": "ra3",
           "value": 620000.0
+        },
+        {
+          "id": "xi_a",
+          "value": 1.1
         }
       ],
       "texts": [
@@ -2739,6 +2999,10 @@
           "value": 30.0
         },
         {
+          "id": "q",
+          "value": 0.0
+        },
+        {
           "id": "t_w",
           "value": 8.0
         },
@@ -2770,6 +3034,10 @@
         {
           "id": "l_free",
           "value": 6.0
+        },
+        {
+          "id": "l_min",
+          "value": 4.5
         },
         {
           "id": "p_t_k",
@@ -2814,6 +3082,10 @@
         {
           "id": "aquifer",
           "value": "unconfined"
+        },
+        {
+          "id": "radius",
+          "value": "sichardt"
         }
       ]
     },
@@ -2880,7 +3152,12 @@
           "value": 0.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "radius",
+          "value": "sichardt"
+        }
+      ]
     },
     {
       "id": "case-dew-03",
@@ -2980,6 +3257,10 @@
           "value": 18000.0
         },
         {
+          "id": "gamma_sat",
+          "value": 18000.0
+        },
+        {
           "id": "gwl_level",
           "value": 2.0
         },
@@ -2992,8 +3273,20 @@
           "value": 30.0
         },
         {
+          "id": "q",
+          "value": 0.0
+        },
+        {
           "id": "r",
           "value": 11.0
+        },
+        {
+          "id": "ru",
+          "value": 0.0
+        },
+        {
+          "id": "slices",
+          "value": 60.0
         },
         {
           "id": "xc",
@@ -3012,6 +3305,10 @@
         {
           "id": "situation",
           "value": "bsP"
+        },
+        {
+          "id": "water_table",
+          "value": "standing"
         }
       ]
     },
@@ -3034,6 +3331,10 @@
           "value": 18000.0
         },
         {
+          "id": "gamma_sat",
+          "value": 18000.0
+        },
+        {
           "id": "gwl_level",
           "value": 2.0
         },
@@ -3046,8 +3347,20 @@
           "value": 30.0
         },
         {
+          "id": "q",
+          "value": 0.0
+        },
+        {
           "id": "r",
           "value": 11.0
+        },
+        {
+          "id": "ru",
+          "value": 0.0
+        },
+        {
+          "id": "slices",
+          "value": 60.0
         },
         {
           "id": "xc",
@@ -3066,6 +3379,10 @@
         {
           "id": "situation",
           "value": "bsP"
+        },
+        {
+          "id": "water_table",
+          "value": "standing"
         }
       ]
     },
@@ -3080,6 +3397,10 @@
           "value": 25.0
         },
         {
+          "id": "c_k",
+          "value": 0.0
+        },
+        {
           "id": "gamma",
           "value": 19000.0
         },
@@ -3090,6 +3411,10 @@
         {
           "id": "phi_k_deg",
           "value": 30.0
+        },
+        {
+          "id": "seepage",
+          "value": 0.0
         },
         {
           "id": "z",
@@ -3188,6 +3513,14 @@
           "value": 11.0
         },
         {
+          "id": "ru",
+          "value": 0.0
+        },
+        {
+          "id": "slices",
+          "value": 60.0
+        },
+        {
           "id": "width",
           "value": 20.0
         },
@@ -3208,6 +3541,10 @@
         {
           "id": "situation",
           "value": "bsP"
+        },
+        {
+          "id": "water_table",
+          "value": "standing"
         }
       ]
     },
@@ -3274,52 +3611,52 @@
         {
           "id": "c1-1",
           "depth": 0.5,
-          "measurement": 7500000.0
+          "measurement": 2300000.0
         },
         {
           "id": "c1-2",
           "depth": 1.5,
-          "measurement": 8000000.0
+          "measurement": 4400000.0
         },
         {
           "id": "c1-3",
           "depth": 2.5,
-          "measurement": 8500000.0
+          "measurement": 6300000.0
         },
         {
           "id": "c1-4",
           "depth": 3.5,
-          "measurement": 8200000.0
+          "measurement": 7200000.0
         },
         {
           "id": "c1-5",
           "depth": 4.5,
-          "measurement": 8800000.0
+          "measurement": 8500000.0
         },
         {
           "id": "c1-6",
           "depth": 5.5,
-          "measurement": 1100000.0
+          "measurement": 1080000.0
         },
         {
           "id": "c1-7",
           "depth": 6.5,
-          "measurement": 1200000.0
+          "measurement": 1210000.0
         },
         {
           "id": "c1-8",
           "depth": 7.5,
-          "measurement": 1300000.0
+          "measurement": 1260000.0
         },
         {
           "id": "c1-9",
           "depth": 9.0,
-          "measurement": 11500000.0
+          "measurement": 11400000.0
         },
         {
           "id": "c1-10",
           "depth": 11.0,
-          "measurement": 12500000.0
+          "measurement": 12700000.0
         }
       ]
     },
@@ -3334,52 +3671,112 @@
         {
           "id": "c2-1",
           "depth": 0.5,
-          "measurement": 7875000.0
+          "measurement": 2600000.0
         },
         {
           "id": "c2-2",
           "depth": 1.5,
-          "measurement": 8400000.0
+          "measurement": 4900000.0
         },
         {
           "id": "c2-3",
           "depth": 2.5,
-          "measurement": 8925000.0
+          "measurement": 6000000.0
         },
         {
           "id": "c2-4",
           "depth": 3.5,
-          "measurement": 8610000.0
+          "measurement": 7800000.0
         },
         {
           "id": "c2-5",
           "depth": 4.5,
-          "measurement": 9240000.0
+          "measurement": 8200000.0
         },
         {
           "id": "c2-6",
           "depth": 5.5,
-          "measurement": 1155000.0
+          "measurement": 1170000.0
         },
         {
           "id": "c2-7",
           "depth": 6.5,
-          "measurement": 1260000.0
+          "measurement": 1140000.0
         },
         {
           "id": "c2-8",
           "depth": 7.5,
-          "measurement": 1365000.0
+          "measurement": 1350000.0
         },
         {
           "id": "c2-9",
           "depth": 9.0,
-          "measurement": 12075000.0
+          "measurement": 12200000.0
         },
         {
           "id": "c2-10",
           "depth": 11.0,
-          "measurement": 13125000.0
+          "measurement": 12900000.0
+        }
+      ]
+    },
+    {
+      "id": "cpt-3",
+      "positionX": 24.0,
+      "positionY": 0.0,
+      "groundLevel": 0.0,
+      "depth": 12.0,
+      "kind": "cpt",
+      "readings": [
+        {
+          "id": "c3-1",
+          "depth": 0.5,
+          "measurement": 2100000.0
+        },
+        {
+          "id": "c3-2",
+          "depth": 1.5,
+          "measurement": 4200000.0
+        },
+        {
+          "id": "c3-3",
+          "depth": 2.5,
+          "measurement": 6400000.0
+        },
+        {
+          "id": "c3-4",
+          "depth": 3.5,
+          "measurement": 6900000.0
+        },
+        {
+          "id": "c3-5",
+          "depth": 4.5,
+          "measurement": 7900000.0
+        },
+        {
+          "id": "c3-6",
+          "depth": 5.5,
+          "measurement": 1020000.0
+        },
+        {
+          "id": "c3-7",
+          "depth": 6.5,
+          "measurement": 1160000.0
+        },
+        {
+          "id": "c3-8",
+          "depth": 7.5,
+          "measurement": 1220000.0
+        },
+        {
+          "id": "c3-9",
+          "depth": 9.0,
+          "measurement": 11100000.0
+        },
+        {
+          "id": "c3-10",
+          "depth": 11.0,
+          "measurement": 12300000.0
         }
       ]
     },
@@ -3394,17 +3791,17 @@
         {
           "id": "s1-1",
           "depth": 1.5,
-          "measurement": 16.0
+          "measurement": 11.0
         },
         {
           "id": "s1-2",
           "depth": 3.0,
-          "measurement": 18.0
+          "measurement": 15.0
         },
         {
           "id": "s1-3",
           "depth": 4.5,
-          "measurement": 19.0
+          "measurement": 18.0
         },
         {
           "id": "s1-4",

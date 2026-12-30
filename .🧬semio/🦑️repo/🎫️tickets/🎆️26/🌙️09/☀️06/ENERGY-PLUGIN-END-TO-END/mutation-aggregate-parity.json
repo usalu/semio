@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "name": "SetPortableWeather",
+      "field": "set_portable_weather",
+      "tag": 941,
+      "slug": "set-portable-weather",
+      "owner": "🔋️model/🌧️set-portable-weather"
+    },
+    {
+      "name": "ReplaceSurfaceWithApertures",
+      "field": "replace_surface_with_apertures",
+      "tag": 942,
+      "slug": "replace-surface-with-apertures",
+      "owner": "🧱️surface/🪟️compound-vertices"
+    },
+    {
+      "name": "ConfigureAirSystem",
+      "field": "configure_air_system",
+      "tag": 627,
+      "slug": "configure-air-system",
+      "owner": "🌬️air-system-design/🛠️configure"
+    }
+  ]
+}

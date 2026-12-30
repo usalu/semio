@@ -1,0 +1,44 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "before": "fade3e1624524b1404d8508d9c133c05e63d4b81da7dc62ce53a2f382b47e420",
+    "after": "5c06fae50e4807597c2ff674eaa242fb485bc11955e0bb1e010c0e8a6ef278a7",
+    "bytes": 50205
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "02f07909b157abc97bf5a15113b883fe17c0637d22cd23c092c2439cae022392",
+    "after": "e5f4c0563a3031396a4f7ae9ae121e6355f734cedeac6016d5ac7f5186e0c24e",
+    "bytes": 47035
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "before": "3acce578416792c7b372f060115fc6842c89d17cebd0d3043d68d9446290d15a",
+    "after": "6c966af912ca09b47af3634801da78b20b7d49bbce262d517c912ed10217f4ce",
+    "bytes": 48093
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "before": "6a74869abddfb8fa0a7058eb90403a88fc77788d9b57161a3a0c6d1d1eb9d8b6",
+    "after": "66857e20d7ef1433fb4ddc73c4f382c04d0220f2135938cb25fc07116a17e5e6",
+    "bytes": 382079
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-panel.ts",
+    "before": "0fecaa64ad94c268f985acb4d07169511ea7189a54048931b494ce0f544f9ed3",
+    "after": "2a3da0df907f5016a1171bfd62cc5624214991c88bf64dc190bd814b87f72fd7",
+    "bytes": 16919
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-inspector.ts",
+    "before": "3395cf6a8533cb0ab74443aa7288e73a11bc9d80ad925b4940a6bd4422157350",
+    "after": "88298fa1a6b27590ca36945e0c513bef91b7f54516b0e31eb34f11d3f7134b4e",
+    "bytes": 11016
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/occurrence-material-proof.ts",
+    "before": null,
+    "after": "46642e8f2de4de2872df60b8089c507705a80e292320a7201d31cfbdf2671b7d",
+    "bytes": 4503
+  }
+]

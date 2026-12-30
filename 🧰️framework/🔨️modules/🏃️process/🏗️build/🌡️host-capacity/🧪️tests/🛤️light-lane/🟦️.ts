@@ -2,6 +2,7 @@
  * @see ./🐍️.py
  * @see ./🦀️.rs
  * @see ./🧫️fixtures/🔣️.json
+ * @see ./🧫️fixtures/🗓️scheduled.json
  * @see ../../📏️decision/🟦️.ts (`hostLightLaneV1`) */
 import {expect,test} from "bun:test";
 import {fileURLToPath} from "node:url";
@@ -10,6 +11,7 @@ import {evaluateHostCapacityV1,hostLightLaneV1,readHostCapacityPolicyV1,withUnma
 import {fullLaneHostPolicyV1,pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
 import shipped from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
 import fixture from "./🧫️fixtures/🔣️.json";
+import scheduled from "./🧫️fixtures/🗓️scheduled.json";
 
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {laneAdmits:string[];heavyView:number;farAdmits:string[]}[];})();
@@ -34,6 +36,16 @@ test("the lane admits and withholds exactly what the independent Python oracle s
 
 /** 🛤️ The ids a vector row declares as idle-lane loans; rows without loans declare none. */
 const loanAdmitsV1=(row:object):string[]=>"loanAdmits" in row&&Array.isArray(row.loanAdmits)?row.loanAdmits.filter((id):id is string=>typeof id==="string"):[];
+test("small requests of scheduled jobs use the lane at raised pressure as the independent Python oracle says",()=>{
+ const done=Bun.spawnSync([python,"-I",oracle,"🗓️scheduled.json"]);expect(done.exitCode).toBe(0);
+ const answers=JSON.parse(new TextDecoder().decode(done.stdout)) as {laneAdmits:string[]}[];
+ scheduled.cases.forEach((row,index)=>{
+  const {ledger,host,queue}=setup(row as never),asked=queue.map((waiter,at)=>({...waiter,request:{...waiter.request,inherit:row.waiters[at]!.job}})),lane=hostLightLaneV1(policyOf(true),host,ledger,asked);
+  expect(lane!.decisions.map(decision=>decision.id).sort(),row.name).toEqual([...answers[index]!.laneAdmits].sort());
+  expect(evaluateHostCapacityV1(policyOf(true),host,ledger,asked,now).decisions.filter(decision=>decision.verdict==="admit").map(decision=>decision.id).sort(),row.name).toEqual([...row.admitted].sort());
+ });
+});
+
 test("the shared vectors distinguish reserved-lane admissions from idle-lane loans",()=>{
  fixture.cases.forEach((row,index)=>{
   const {ledger,host,queue}=setup(row),decisions=evaluateHostCapacityV1(policyOf(row.lane),host,ledger,queue,now).decisions;

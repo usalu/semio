@@ -170,7 +170,10 @@ describe("⏪️ time-travel band corpus", () => {
         expect(told(), `${row.control} (${locale}): blur`).toEqual([null, reason, true]);
       }
       expect(view.dispatched, `${locale}: a refused control dispatches nothing, however it is pressed`).toEqual([]);
-      expect(band(view.container).querySelector("[data-semio-time-travel-controls]")?.getAttribute("aria-live"), `${locale}: revealing a reason never re-announces the status`).toBe("off");
+      const controls = band(view.container).querySelector("[data-semio-time-travel-controls]");
+      expect(controls?.getAttribute("aria-live"), `${locale}: revealing a reason never re-announces the status`).toBe("off");
+      expect(controls?.hasAttribute("data-shared-border-cells")).toBe(true);
+      expect(controls?.querySelectorAll(":scope > button[data-shared-border-cell]").length).toBe(blocked.controls.length);
       expect(ariaFindings([view.container])).toEqual([]);
       view.unmount();
     }

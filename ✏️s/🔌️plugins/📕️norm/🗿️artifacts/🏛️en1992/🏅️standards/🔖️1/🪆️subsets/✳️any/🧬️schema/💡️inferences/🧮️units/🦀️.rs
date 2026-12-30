@@ -7,8 +7,8 @@ use semio_s_plugin_norm_compliance::incremental_evaluation::{CheckUnit, CostTier
 /// 🧮️ The unit source of the EN 1992 concrete subject: `SharedEvaluation<En1992Units>` is the one evaluation path of editor and viewer.
 pub struct En1992Units;
 
-/// 📖️ What the global unit reads: the annex, the id column of every collection it checks for duplicates and the material collections of the catalogue verdicts; a member or anchor edit leaves it clean.
-const GLOBAL_READS: [&str; 8] = ["annex", "members.*.id", "anchors.*.id", "placements.*.id", "cases.*.id", "concreteGrades", "reinforcementGrades", "prestressSteels"];
+/// 📖️ What the global unit reads: the annex, the title and the bounded project values, the id column of every collection it checks for duplicates and the material collections of the catalogue verdicts; a member or anchor edit leaves it clean.
+const GLOBAL_READS: [&str; 11] = ["annex", "title", "designWorkingLifeYears", "deltaCDev", "members.*.id", "anchors.*.id", "placements.*.id", "cases.*.id", "concreteGrades", "reinforcementGrades", "prestressSteels"];
 
 const SHARED_READS: [&str; 9] = ["annex", "reliabilityClass", "title", "designWorkingLifeYears", "deltaCDev", "cementType", "concreteGrades", "reinforcementGrades", "prestressSteels"];
 

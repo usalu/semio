@@ -1,0 +1,9 @@
+# Reconstruction source-unit split
+
+The reconstruction test compile unit exceeded both admission limits: 5,069 / 4,000 active lines and 276,254 / 262,144 physical bytes. Frame ingestion and the independent engine vocabulary/geometry policy now have reconstruction-scoped packages. The original reconstruction entry continues to reexport its former public names; its testkit feature forwards to the ingestion package. The previously missing direct reconstruction-to-capture dependency was added.
+
+The existing five dense-view laws, two scene-scale laws and two region-of-interest laws now run under the vocabulary owner. Their original assertions and fixtures are preserved; the two region laws were separated from the private engine scale laws. No native test or compilation was run.
+
+Scoped repo limits after the split reports reconstruction at 3,964 / 4,000 active lines and 218,349 / 262,144 physical bytes. The only reported overages are the two new packages and three dependency edges absent from the coordinated lock refresh. The line count remains close to its cap. Ten moved or modified Rust source files parsed without errors with tree-sitter. Parent workspace and package manifest edits were coordinated; a full native type check and both reconstruction and vocabulary test targets are still required.
+
+An intervening workspace-manifest edit removed the capture and two reconstruction-split entries. The exact author/cause is unknown. Restored those three package members, workspace dependency mappings, compute declarations and dev profiles against a guarded live reread. Scoped repo limits no longer reports missing reconstruction mappings and still measures 3,964 / 4,000 active lines. Its wider scan found a separate missing thumbnail-staging workspace mapping and twelve lock/manifest edge mismatches; these are outside this narrow restoration and were reported for coordinated repair.

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-pile-neg-friction-beta/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-pile-neg-friction-beta/schema.json",
   "title": "ChangePileNegFrictionBeta",
   "type": "object",
   "additionalProperties": false,
@@ -35,6 +35,7 @@
     },
     "newNegativeFrictionBeta": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Negative friction factor β (0 = 0.25)",

@@ -197,7 +197,17 @@ pub fn deserialize_double_option<T: semio_framework_value::FromValue>(value: sem
 //#region 🧾️SnapshotSource
 /// 🧾️ Prints every typed snapshot detail without passing through a native file encoder.
 pub fn snapshot_edit_source<S: ToValue>(snapshot: &S) -> String {
-    semio_framework_pack_json::to_string_pretty(&semio_framework_pack_json::from_dsl_value(&snapshot.to_value()))
+    semio_framework_pack_json::to_string_pretty(&semio_framework_pack_json::Value::from(snapshot.to_value()))
+}
+
+/// 📐️ Admits owned snapshot conversion before printing up to an exact UTF-8 output limit.
+pub fn snapshot_edit_source_bounded<S: ToValue>(snapshot: &S, maximum_bytes: usize) -> Option<String> {
+    let conversion_limit = maximum_bytes.checked_mul(std::mem::size_of::<semio_framework_value::DslValue>())?;
+    let value = snapshot.to_value_controlled(&mut semio_framework_value::NativeEncodeControl::new(
+        conversion_limit,
+        &mut |stage| stage.total <= maximum_bytes,
+    )).ok()?;
+    semio_framework_pack_json::to_string_pretty_bounded(&semio_framework_pack_json::Value::from(value), maximum_bytes)
 }
 //#endregion 🧾️SnapshotSource
 

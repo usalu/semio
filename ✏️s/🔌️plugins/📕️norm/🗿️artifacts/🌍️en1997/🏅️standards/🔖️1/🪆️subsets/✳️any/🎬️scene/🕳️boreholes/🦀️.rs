@@ -26,7 +26,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
         for layer in &d.layers {
             let bottom = layer.depth_bottom.min(cap);
             if bottom > cursor + 1e-6 {
-                let label = loc(&format!("{} ({})", layer.id, layer.soil_type), &format!("{} ({})", layer.id, layer.soil_type));
+                let label = loc(&format!("{} ({})", layer.id, layer.soil_type.labels().label_en), &format!("{} ({})", layer.id, layer.soil_type.labels().label_de));
                 strata.push(Stratum { thickness: bottom - cursor, role: soil(layer.soil_type.as_str()), label });
                 cursor = bottom;
             }
@@ -49,7 +49,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
                 LAYER_GROUND,
             )
             .channel(ColourChannel::Role)
-            .detail(format!("{cursor:.2} m deep, {} layers", d.layers.len()), format!("{cursor:.2} m tief, {} Schichten", d.layers.len())),
+            .detail(format!("{cursor:.2} m deep, {} layers", d.layers.len()), format!("{} m tief, {} Schichten", semio_s_plugin_norm_compliance::german_number(format_args!("{cursor:.2}")), d.layers.len())),
             &[top.clone(), pose.at(OFFSET, 0.0, -cursor)],
         );
         let Some(layer) = d.layers.iter().find(|l| l.id == t.layer_id) else { continue };
@@ -61,18 +61,18 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
                 "labTests",
                 Geometry::Solid(SolidGeometry { shape: SolidShape::Cylinder { frame: pose.upright([OFFSET, 0.0, -mid - 0.5 * SAMPLE_HEIGHT]), radius: SAMPLE_RADIUS, height: SAMPLE_HEIGHT } }),
                 soil(layer.soil_type.as_str()),
-                loc(&format!("Sample of {} at {mid:.2} m", t.id), &format!("Probe von {} bei {mid:.2} m", t.id)),
+                loc(&format!("Sample of {} at {mid:.2} m", t.id), &format!("Probe von {} bei {} m", t.id, semio_s_plugin_norm_compliance::german_number(format_args!("{mid:.2}")))),
                 LAYER_GROUND,
             )
             .bound(overall.clone())
             .channel(ColourChannel::Utilisation)
-            .detail(format!("{} series with {} points in {}", t.kind, t.points.len(), t.layer_id), format!("{}-Reihe mit {} Punkten in {}", t.kind, t.points.len(), t.layer_id)),
+            .detail(format!("{}: {} points in {}", t.kind.labels().label_en, t.points.len(), t.layer_id), format!("{}: {} Punkte in {}", t.kind.labels().label_de, t.points.len(), t.layer_id)),
             &[pose.at(OFFSET, 0.0, -mid)],
         );
         let (normal, shear): (Vec<f64>, Vec<f64>) = t.points.iter().map(|p| (p.normal_stress, p.shear_stress)).unzip();
-        let text = match investigation::lab_strength(t.kind.as_str(), &normal, &shear) {
-            Some((phi, c)) => loc(&format!("{}: phi' {phi:.1} deg, c' {:.1} kPa from {} points", t.kind, c / 1000.0, t.points.len()), &format!("{}: phi' {phi:.1} Grad, c' {:.1} kPa aus {} Punkten", t.kind, c / 1000.0, t.points.len())),
-            None => loc(&format!("{} series, {} points", t.kind, t.points.len()), &format!("{}-Reihe, {} Punkte", t.kind, t.points.len())),
+        let text = match investigation::lab_strength(t.kind.as_str(), &normal, &shear).map(|(phi, c)| (phi, (c / 100.0).round() * 100.0 + 0.0)) {
+            Some((phi, c)) => loc(&format!("{}: phi' {phi:.1} deg, c' {:.1} kPa from {} points", t.kind.labels().label_en, c / 1000.0, t.points.len()), &format!("{}: phi' {} Grad, c' {} kPa aus {} Punkten", t.kind.labels().label_de, semio_s_plugin_norm_compliance::german_number(format_args!("{phi:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", c / 1000.0)), t.points.len())),
+            None => loc(&format!("{}: {} points", t.kind.labels().label_en, t.points.len()), &format!("{}: {} Punkte", t.kind.labels().label_de, t.points.len())),
         };
         let anchor = pose.at(OFFSET + 0.4, 0.0, -mid);
         out.annotate(Annotation::Label { id: format!("{}:log-label", t.id), anchor: anchor.clone(), text, tone: tone_of(&overall) }, &anchor);
@@ -100,17 +100,20 @@ fn investigations(ctx: &Ctx, out: &mut Out) {
                 "investigations",
                 Geometry::Solid(SolidGeometry { shape: SolidShape::Cylinder { frame: pose.upright([0.0, 0.0, -depth]), radius: COLUMN_RADIUS, height: depth } }),
                 soil(i.kind.as_str()),
-                loc(&format!("Ground investigation {} ({})", i.id, i.kind), &format!("Baugrunderkundung {} ({})", i.id, i.kind)),
+                loc(&format!("Ground investigation {} ({})", i.id, i.kind.labels().label_en), &format!("Baugrunderkundung {} ({})", i.id, i.kind.labels().label_de)),
                 LAYER_GROUND,
             )
             .bound(extent.clone())
             .channel(if extent.is_some() { ColourChannel::Utilisation } else { ColourChannel::Role })
             .handles(ctx.handles_of(&i.id))
-            .detail(format!("{} to {depth:.2} m, {} readings, last {last}", i.kind, i.readings.len()), format!("{} bis {depth:.2} m, {} Messwerte, letzter {last}", i.kind, i.readings.len())),
+            .detail(format!("{} to {depth:.2} m, {} readings, last {last}", i.kind.labels().label_en, i.readings.len()), format!("{} bis {} m, {} Messwerte, letzter {}", i.kind.labels().label_de, semio_s_plugin_norm_compliance::german_number(format_args!("{depth:.2}")), i.readings.len(), semio_s_plugin_norm_compliance::german_number(&last))),
             &[pose.at(0.0, 0.0, 0.0), pose.at(0.0, 0.0, -depth)],
         );
         let mut readings: Vec<&super::model::InvestigationReading> = i.readings.iter().filter(|r| r.depth >= 0.0 && r.depth <= depth + 1e-9).collect();
         readings.sort_by(|a, b| a.depth.partial_cmp(&b.depth).unwrap_or(std::cmp::Ordering::Equal));
+        let entered = readings.len();
+        let readings = thinned(&readings, |r| r.measurement);
+        let note = thinned_note(readings.len(), entered);
         let peak = readings.iter().map(|r| r.measurement).fold(0.0, f64::max);
         if readings.len() < 2 || peak <= 0.0 {
             continue;
@@ -135,13 +138,13 @@ fn investigations(ctx: &Ctx, out: &mut Out) {
             )
             .channel(ColourChannel::Fields { active: RIBBON_FIELD.into(), fields })
             .opacity(0.9)
-            .detail(format!("{} readings, widest {peak:.1} = {RIBBON_WIDTH:.1} m", readings.len()), format!("{} Messwerte, größter {peak:.1} = {RIBBON_WIDTH:.1} m", readings.len())),
+            .detail(format!("{entered} readings, widest {peak:.1} = {RIBBON_WIDTH:.1} m{}", note.0), format!("{entered} Messwerte, größter {} = {} m{}", semio_s_plugin_norm_compliance::german_number(format_args!("{peak:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{RIBBON_WIDTH:.1}")), note.1)),
             &points,
         );
         if !out.legends.iter().any(|l| l.id == RIBBON_FIELD) {
             out.legends.push(Legend { id: RIBBON_FIELD.into(), title: loc("Reading relative to the largest of its point", "Messwert relativ zum größten seines Punktes"), scale: LegendScale::Scalar { field_id: RIBBON_FIELD.into(), map: ColourMapRef { id: "viridis".into(), min: 0.0, max: 1.0 }, unit: QuantityKind::Dimensionless } });
         }
         let anchor = pose.at(COLUMN_RADIUS, 0.0, 0.0);
-        out.annotate(Annotation::Label { id: format!("{}:label", i.id), anchor: anchor.clone(), text: loc(&format!("{} {}", i.id, i.kind), &format!("{} {}", i.id, i.kind)), tone: Tone::Neutral }, &anchor);
+        out.annotate(Annotation::Label { id: format!("{}:label", i.id), anchor: anchor.clone(), text: loc(&format!("{} {}{}", i.id, i.kind.labels().label_en, note.0), &format!("{} {}{}", i.id, i.kind.labels().label_de, note.1)), tone: Tone::Neutral }, &anchor);
     }
 }

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "control": "name",
+      "changed": "Replay witness"
+    },
+    {
+      "control": "header",
+      "changed": "diagnostic-replay.ifc"
+    },
+    {
+      "control": "property",
+      "changed": "Property witness"
+    }
+  ]
+}

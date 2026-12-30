@@ -7,4 +7,4 @@ export interface ChangeSiloK {
   newSiloK: number;
 }
 
-export const parseChangeSiloK: NormWireReader<ChangeSiloK> = normWireObject<ChangeSiloK>({ newSiloK: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeSiloK: NormWireReader<ChangeSiloK> = normWireObject<ChangeSiloK>({ newSiloK: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

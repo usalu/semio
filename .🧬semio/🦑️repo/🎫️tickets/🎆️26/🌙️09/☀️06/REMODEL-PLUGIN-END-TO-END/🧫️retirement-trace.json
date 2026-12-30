@@ -1,0 +1,10 @@
+{
+  "limit": 128,
+  "key": "SEMIO_RUNTIME_DIAGNOSTICS_INSTANCE_RETIREMENT",
+  "completion": "semio.instance.lifecycle.retired",
+  "turn": "semio.instance.lifecycle.turn",
+  "pluginId": "fixture-plugin",
+  "instanceId": 37,
+  "step": 9,
+  "phase": "owner-close"
+}

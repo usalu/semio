@@ -1,0 +1,30 @@
+[
+  {
+    "id": "exact",
+    "target": "base",
+    "own": 300,
+    "expected": 300,
+    "lines": 80
+  },
+  {
+    "id": "exact-unlimited",
+    "target": "base",
+    "own": null,
+    "expected": 400,
+    "lines": 80
+  },
+  {
+    "id": "wrong-target",
+    "target": "wrong",
+    "own": null,
+    "expected": 200,
+    "lines": 50
+  },
+  {
+    "id": "tighter",
+    "target": "base",
+    "own": 150,
+    "expected": 150,
+    "lines": 30
+  }
+]

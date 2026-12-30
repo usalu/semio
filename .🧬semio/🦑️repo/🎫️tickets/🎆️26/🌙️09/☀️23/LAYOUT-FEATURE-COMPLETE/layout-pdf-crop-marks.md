@@ -1,0 +1,7 @@
+# Layout PDF crop marks
+
+The PDF export dialog offers optional Crop marks in English and Schnittmarken in German. Crop marks add an 18-point margin outside the bleed on every side. The trim size and requested bleed stay the same. Content clips to the bleed boundary, and eight quarter-point black marks sit outside that boundary. An omitted or false option preserves the existing print geometry.
+
+The neutral fixture covers omitted settings, bleed without marks, and marks with and without bleed. It checks media, trim and bleed coordinates and all eight mark paths per marked page. Ajv rejected the new input before the schema change in `20261228T141836766Z-72013-spgcau` and passed it in `20261228T141958382Z-74656-u1ea5w`. The previous mixed-size bleed fixture passed its PDF.js and canvas checks in `20261228T142120819Z-77478-lw1lqe`. The full writer crop-mark test uses lopdf to read the exported document and check the clipping and stroke operators. A separate Rust geometry witness renders the emitted marks in PDF.js against an independent canvas reference.
+
+An admitted Rust run executed the production geometry and mark writer in `20261228T144848447Z-78228-w0nz2y`. PDF.js read the media, trim and bleed boxes for all four documents. It agreed with the independent canvas reference for both eight-mark outputs. The installed December 28 Pages package predates crop marks. The full native PDF writer test and localized browser export remain pending.

@@ -1,0 +1,14 @@
+[
+  {
+    "engine": "webkit",
+    "language": "de",
+    "clipboard": false,
+    "expectedLocale": "de-DE"
+  },
+  {
+    "engine": "chrome",
+    "language": "en",
+    "clipboard": true,
+    "expectedLocale": "en-US"
+  }
+]

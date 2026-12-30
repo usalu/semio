@@ -8,4 +8,4 @@ export interface ChangeSelfWeightThickness {
   newThickness: number;
 }
 
-export const parseChangeSelfWeightThickness: NormWireReader<ChangeSelfWeightThickness> = normWireObject<ChangeSelfWeightThickness>({ id: normWireRequired(normWireString), newThickness: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeSelfWeightThickness: NormWireReader<ChangeSelfWeightThickness> = normWireObject<ChangeSelfWeightThickness>({ id: normWireRequired(normWireString), newThickness: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

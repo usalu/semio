@@ -2,9 +2,14 @@
   "sourceId": "Block3D-🧱-source",
   "maximumTurns": 4096,
   "operation": 923,
+  "totalBudget": {
+    "items": 16384,
+    "bytesPerAxis": 8388608
+  },
   "cases": [
     {
-      "end": "ready"
+      "end": "ready",
+      "previewTriangles": 4
     },
     {
       "end": "cancel",

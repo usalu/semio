@@ -8,7 +8,7 @@ use crate::viewport3d::config::{DeviceClass, Lang};
 use semio_s_plugin_norm_structural_scene::{CheckStatus, LocalizedCopy};
 
 fn u(id: &str, ratio: f64, status: CheckStatus) -> Utilisation {
-    Utilisation { id: id.into(), name: LocalizedCopy::new(format!("Member {id}"), format!("Stab {id}")), ratio, status }
+    Utilisation { id: id.into(), name: LocalizedCopy::new(format!("Member {id}"), format!("Stab {id}")), ratio: Some(ratio), status }
 }
 
 #[test]
@@ -191,7 +191,7 @@ mod screen_reader_fixtures {
             entity: EntityRef::new(EntityKind::Group, id, format!("groups[id={id}]")),
             geometry: Geometry::Group { members: Vec::new() },
             appearance: Appearance::role(MaterialRole::Steel),
-            utilisation: util.map(|(ratio, status)| UtilisationBinding { check_id: format!("check-{id}"), ratio, status, per_station: None, stale: false }),
+            utilisation: util.map(|(ratio, status)| UtilisationBinding { check_id: format!("check-{id}"), ratio: Some(ratio), status, per_station: None, stale: false }),
             label: None,
             accessible_name: LocalizedCopy::new(format!("Entity {id}"), format!("Objekt {id}")),
             accessible_detail: LocalizedCopy::new("Steel beam, 6 m", "Stahlträger, 6 m"),
@@ -286,22 +286,32 @@ fn a_handle_slider_speaks_the_field_value_range_and_the_live_utilisation_of_its_
     assert_eq!(attr(&en, "aria-valuetext").as_deref(), Some("50 cm, utilisation 83 %, passes"));
     assert!(attr(&de, "aria-valuetext").expect("text").starts_with("50 cm, Ausnutzung 112 %"), "{de:?}");
     assert_eq!((attr(&en, "aria-valuenow").as_deref(), attr(&en, "aria-valuemin").as_deref(), attr(&en, "aria-valuemax").as_deref()), (Some("50"), Some("0"), Some("1000")), "value and range are in the unit of the field, like the text");
-    assert!(attr(&en, "aria-description").expect("help").contains("Enter") && attr(&de, "aria-description").expect("help").contains("Eingabe"));
+    let (help, hilfe) = (attr(&en, "aria-description").expect("help"), attr(&de, "aria-description").expect("help"));
+    assert!(help.contains("Arrow keys") && help.contains("Escape leaves the grip") && !help.contains("Enter"), "{help}");
+    assert!(hilfe.contains("Pfeiltasten") && hilfe.contains("Escape verlässt den Griff") && !hilfe.contains("Eingabe"), "{hilfe}");
 }
 
 #[test]
 fn check_rows_speak_status_and_utilisation() {
-    let row = |ratio: f64, status| CheckRowFacts { title: LocalizedCopy::new("Bending", "Biegung"), subject: LocalizedCopy::new("Beam B2", "Stab B2"), status, utilisation: ratio, quantities: String::new(), clause: "EN 1993-1-1 6.2.5".into() };
+    let row = |ratio: f64, status| CheckRowFacts { title: LocalizedCopy::new("Bending", "Biegung"), subject: LocalizedCopy::new("Beam B2", "Stab B2"), rating: CheckRating::Compared(ratio, status), quantities: String::new(), clause: "EN 1993-1-1 6.2.5".into() };
     let fail = check_row_node(&row(1.12, CheckStatus::Fail), Lang::En, 3, 8);
     assert_eq!((fail.role, fail.name.as_str()), ("row", "Bending, Beam B2, utilisation 112 %, fails"));
-    assert_eq!(check_row_node(&row(0.95, CheckStatus::Warning), Lang::De, 1, 2).name, "Biegung, Stab B2, Ausnutzung 95 %, nahe der Grenze");
+    assert_eq!(check_row_node(&row(0.95, CheckStatus::Warning), Lang::De, 1, 2).name, "Biegung, Stab B2, Ausnutzung 95 %, zu prüfen");
     assert_eq!(check_row_node(&row(0.0, CheckStatus::NotApplicable), Lang::En, 1, 1).name, "Bending, Beam B2, not applicable");
     assert_eq!((attr(&fail, "aria-posinset").as_deref(), attr(&fail, "aria-setsize").as_deref(), attr(&fail, "aria-description").as_deref()), (Some("3"), Some("8"), Some("EN 1993-1-1 6.2.5")));
 }
 
 #[test]
+fn check_rows_without_a_comparison_speak_no_number() {
+    let row = |rating| CheckRowFacts { title: LocalizedCopy::new("Bending", "Biegung"), subject: LocalizedCopy::new("Beam B2", "Stab B2"), rating, quantities: String::new(), clause: String::new() };
+    assert_eq!(check_row_node(&row(CheckRating::NotCompared), Lang::En, 1, 1).name, "Bending, Beam B2, not verified, nothing compared");
+    assert_eq!(check_row_node(&row(CheckRating::NotCompared), Lang::De, 1, 1).name, "Biegung, Stab B2, nicht nachgewiesen, nichts verglichen");
+    assert_eq!(check_row_node(&row(CheckRating::Verdict(CheckStatus::Fail)), Lang::En, 1, 1).name, "Bending, Beam B2, fails");
+}
+
+#[test]
 fn check_rows_append_their_quantities_to_the_name() {
-    let facts = CheckRowFacts { title: LocalizedCopy::new("Bending", "Biegung"), subject: LocalizedCopy::new("Beam B2", "Stab B2"), status: CheckStatus::Pass, utilisation: 0.5, quantities: "1,2 kNm of 2,4 kNm limit".into(), clause: "EN 1993-1-1 6.2.5".into() };
+    let facts = CheckRowFacts { title: LocalizedCopy::new("Bending", "Biegung"), subject: LocalizedCopy::new("Beam B2", "Stab B2"), rating: CheckRating::Compared(0.5, CheckStatus::Pass), quantities: "1,2 kNm of 2,4 kNm limit".into(), clause: "EN 1993-1-1 6.2.5".into() };
     assert_eq!(check_row_node(&facts, Lang::De, 1, 1).name, "Biegung, Stab B2, Ausnutzung 50 %, besteht, 1,2 kNm of 2,4 kNm limit");
 }
 
@@ -338,7 +348,7 @@ fn every_emitted_role_is_a_wai_aria_role_and_meets_its_required_attributes() {
         scene_list_node(Lang::De),
         entity_node(&entity("B1", Some((0.5, CheckStatus::Pass))), Lang::En, 1, 1, false),
         handle_node(&handle(None), Some(1.0), None, Lang::De),
-        check_row_node(&CheckRowFacts { title: LocalizedCopy::new("t", "t"), subject: LocalizedCopy::new("s", "s"), status: CheckStatus::Pass, utilisation: 0.5, quantities: String::new(), clause: String::new() }, Lang::En, 1, 1),
+        check_row_node(&CheckRowFacts { title: LocalizedCopy::new("t", "t"), subject: LocalizedCopy::new("s", "s"), rating: CheckRating::Compared(0.5, CheckStatus::Pass), quantities: String::new(), clause: String::new() }, Lang::En, 1, 1),
         screen_reader::diagram_nodes(&diagram(), Lang::En, "t").0,
         screen_reader::diagram_nodes(&diagram(), Lang::En, "t").1,
     ];
@@ -362,7 +372,7 @@ fn combination_and_governing_check_stepping_are_bound_and_wrap() {
     assert_eq!(step_index(3, None, false), Some(2));
     assert_eq!(step_index(3, Some(9), true), Some(0));
     assert_eq!(step_index(0, None, true), None);
-    let utilisations = [Some(0.4), None, Some(1.2), Some(0.9)];
+    let utilisations = [Some((1, 0.4)), None, Some((2, 1.2)), Some((1, 0.9))];
     assert_eq!(step_governing(&utilisations, None, true), Some(2));
     assert_eq!(step_governing(&utilisations, Some(2), true), Some(3));
     assert_eq!(step_governing(&utilisations, Some(3), true), Some(0));
@@ -370,6 +380,9 @@ fn combination_and_governing_check_stepping_are_bound_and_wrap() {
     assert_eq!(step_governing(&utilisations, Some(1), true), Some(2));
     assert_eq!(step_governing(&utilisations, Some(2), false), Some(1));
     assert_eq!(step_governing(&[], None, true), None);
+    let mixed = [(semio_s_plugin_norm_compliance::CheckStatus::Pass, 0.95), (semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis, 0.4), (semio_s_plugin_norm_compliance::CheckStatus::Fail, 0.2)].map(|(status, ratio)| Some((status.severity(), ratio)));
+    assert_eq!(step_governing(&mixed, None, true), Some(2));
+    assert_eq!(step_governing(&mixed, Some(2), true), Some(1));
     for action in [ShortcutAction::NextCombination, ShortcutAction::PreviousGoverningCheck] {
         assert!(shortcut_action_id(&action).starts_with("norm.shortcut."));
     }
@@ -410,7 +423,7 @@ fn the_viewport_publishes_the_scene_list_an_option_per_entity_and_a_slider_per_h
         description: LocalizedCopy::new("scene", "Szene"),
     };
     let along = Handle { kind: HandleKind::ScalarAlong { axis: Vec3::X }, anchor: Vec3::new(3.0, 0.0, 0.0), ..screen_reader_fixtures::handle(Some(Interval::new(1.0, 12.0))) };
-    let nodes = viewport_nodes(&scene, &["B2".to_owned()], &[along], &Default::default(), Lang::De);
+    let nodes = viewport_nodes(&scene, &["B2".to_owned()], &[along], Lang::De);
     assert_eq!(nodes.iter().map(|n| (n.key.as_str(), n.node.role, n.depth)).collect::<Vec<_>>(), [("scene:list", "listbox", 0), ("scene:B1", "option", 1), ("scene:B2", "option", 1), ("handle:h1", "slider", 1)]);
     assert_eq!((nodes[1].node.selected, nodes[2].node.selected), (Some(false), Some(true)));
     let slider = &nodes[3].node;
@@ -435,8 +448,19 @@ fn a_grip_change_is_announced_politely_in_both_languages_and_a_run_of_nudges_spe
 }
 
 #[test]
+fn a_handle_rests_at_the_value_the_document_holds_as_the_shared_cases_say() {
+    let fixture: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(include_str!("../../../../🧪️tests/🧫️fixtures/📌️rest-parameter/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture");
+    for case in fixture.get("cases").and_then(semio_framework_value::DslValue::as_array).expect("cases") {
+        let handle: semio_s_plugin_norm_structural_scene::Handle = semio_framework_value::FromValue::from_value(case.get("handle").expect("handle").clone()).expect("handle row");
+        let expected = case.get("expected").and_then(semio_framework_value::DslValue::as_f64).expect("expected");
+        let actual = published_nodes::rest_parameter_of(&handle, case.get("value"));
+        assert!((actual - expected).abs() < 1e-9, "{}: {actual} is not {expected}", case.get("name").and_then(semio_framework_value::DslValue::as_str).unwrap_or_default());
+    }
+}
+
+#[test]
 fn a_grip_rests_at_the_current_value_of_the_document_as_the_language_agnostic_fixture_states() {
-    use super::published_nodes::rest_parameter;
+    use super::published_nodes::rest_parameter_of;
     use semio_framework_value::DslValue;
     use semio_s_plugin_norm_structural_scene::{Affine, ChoiceToken, FieldBinding, Handle, HandleKind, Interval, Quantise, Vec3};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🎯️grip-keyboard/🔣️.json")).expect("fixture");
@@ -460,9 +484,8 @@ fn a_grip_rests_at_the_current_value_of_the_document_as_the_language_agnostic_fi
         let at = |index: usize| case["anchor"][index].as_f64().expect("anchor");
         let writes = vec![FieldBinding { path: "beams[id=a].v".into(), map: Affine { base: number("base"), k: number("k") }, unit: "m".into(), quantise }];
         let handle = Handle { kind, anchor: Vec3::new(at(0), at(1), at(2)), writes, ..screen_reader_fixtures::handle(Some(Interval::new(case["limits"][0].as_f64().expect("min"), case["limits"][1].as_f64().expect("max")))) };
-        let leaf = if case["value"].is_null() { String::new() } else { format!(r#","v":{}"#, case["value"]) };
-        let document = semio_framework_pack_json::from_json_str::<DslValue>(&format!(r#"{{"beams":[{{"id":"a"{leaf}}}]}}"#), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("document");
-        let rest = rest_parameter(&handle, &document);
+        let value = (!case["value"].is_null()).then(|| semio_framework_pack_json::from_json_str::<DslValue>(&case["value"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("value"));
+        let rest = rest_parameter_of(&handle, value.as_ref());
         assert!((rest - number("expect")).abs() < 1e-12, "{}: {rest}", case["name"]);
     }
 }

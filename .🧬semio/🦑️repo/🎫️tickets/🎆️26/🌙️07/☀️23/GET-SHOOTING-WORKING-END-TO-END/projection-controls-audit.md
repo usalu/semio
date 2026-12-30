@@ -1,0 +1,10 @@
+# Shooting projection and controls audit
+
+Read-only source inspection; no browser test was executed in this audit.
+
+- The editor manifest and plugin registration declare `OsMediaCapability::MeshOnly`; the current advertised media path does not admit native B-rep. Shooting's semio interchange is specifically the mesh subset. See `✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs` and its sibling `✏️editor/🦀️.rs`.
+- Scene and shot standard views, current-view capture, view through shot and saved cameras are declared in that manifest. Camera commands switch standard views to orthographic and perspective back on the scene; camera poses are stored per shot. Section commands offer horizontal and two vertical presets; the described cut positions are fixed from model bounds. This inspection does not establish an arbitrary section-plane editing UI.
+- Shot inspection exposes drawing fill opacity and per-layer visibility, but these should not be assumed equivalent to per-object transparency and exclusion. Background transparency is represented separately by an empty string or `transparent`. See `✏️editor/📌️panels/🔍️inspection/🦀️.rs` and `✏️editor/🎚️config/🚪️io/💾️binary/🦀️.rs`.
+- Existing ticket browser scripts include `geometry-acceptance.ts` (transforms an asset, checks that a vertical-X section changes exported SVG and survives reopening), `browser-acceptance.ts` (startup, import, persistence and viewport camera movement), and `verify-shooting-mesh-e2e.ts` (GLB delivery and render-error smoke). These are acceptance scripts, not evidence that they currently pass. Source tests cover standard-view bases, captured shot camera stability, section presets and renderer mesh/section geometry. A browser assertion for rendered perspective versus orthographic, object-specific exclusion/transparency and native B-rep was not identified in these inspected scripts.
+
+The repository project's current graph query failed because no sealed generation was published; reported as blocker `g1-m21-742`. Source inspection continued without modifying implementation.

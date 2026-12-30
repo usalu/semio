@@ -1,7 +1,10 @@
 
-use super::*;
+use crate::field_meta::*;
 use semio_s_artifact_norm_din4108_model::Din4108Snapshot;
 use semio_framework_value::ToValue;
+
+#[path = "../🔽️offered-choices/🦀️.rs"]
+mod offered_choices;
 
 fn collect_leaf_paths(value: &semio_framework_value::DslValue, prefix: &str, out: &mut Vec<String>) {
     match value {
@@ -65,4 +68,6 @@ fn climate_and_usage_choices_are_human_localized() {
     let yes = din4108_field_meta("hasMechanicalVentilation").expect("bool");
     assert_eq!(yes.choices().unwrap()[0].label_en, "Yes");
     assert_eq!(yes.choices().unwrap()[0].label_de, "Ja");
+    let night = din4108_field_meta("zones[0].nightVentilation").expect("night ventilation");
+    assert_eq!(night.choices().unwrap().iter().map(|choice| (choice.value, choice.label_de)).collect::<Vec<_>>(), [("none", "Keine Nachtlüftung"), ("moderate", "Erhöhte Nachtlüftung"), ("high", "Hohe Nachtlüftung")]);
 }

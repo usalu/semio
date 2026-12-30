@@ -1,0 +1,23 @@
+[
+  {
+    "name": "an edit after preparation",
+    "first": false,
+    "reject": false,
+    "initialReloads": 0,
+    "finalReloads": 1
+  },
+  {
+    "name": "a failed save can be retried",
+    "first": false,
+    "reject": true,
+    "initialReloads": 0,
+    "finalReloads": 1
+  },
+  {
+    "name": "the first controller does not reload",
+    "first": true,
+    "reject": false,
+    "initialReloads": 0,
+    "finalReloads": 1
+  }
+]

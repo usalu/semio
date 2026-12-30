@@ -1,0 +1,12 @@
+{
+  "previous": "Previous release",
+  "candidate": "Candidate release",
+  "checkout": "gitdir: ../metadata\n",
+  "failure": "Could not generate notices",
+  "stampCases": [
+    { "field": "sourceCutDigest", "digestCharacter": "d", "reason": "different catalog or source cut" },
+    { "field": "catalogOutputsDigest", "digestCharacter": "e", "reason": "different catalog or source cut" },
+    { "field": "projectionSha256", "digestCharacter": "f", "reason": "different catalog or source cut" },
+    { "field": "browserOutputsDigest", "digestCharacter": "a", "reason": "different browser artifacts" }
+  ]
+}

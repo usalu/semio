@@ -1,0 +1,5 @@
+# Static pack source recovery
+
+Release 68525 reported missing 📦️pack/📥️source/🟦️.ts. The live packer referenced it and omitted the reserved root manifest filter. No prior implementation was found in the inspected frozen captures or replica conflict list. The missing module now reads the existing bounded publication manifest, checks owner and exact physical file set, computes bounded cancellable raw-byte digests and physical identities, and rechecks them after packing. The retained upstream artifact reader and its original lease remain the authority; the manifest is not by itself authorization. Only the exact root .semio-artifact.json is excluded; nested files remain.
+
+The packer imports successfully in 20261228T082157847Z-31918-dbykq6. The actual pack suite and DWG handoff suite passed 25 tests and 123 assertions in 20261228T082157847Z-31919-r68unk, including owner mismatch, missing and extra files, and same-length mutation during packing. The fixture owner independently checked its neutral data. No release or heavy build was run. Claims remain held.

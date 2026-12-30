@@ -1,12 +1,12 @@
 {
  "$schema": "http://json-schema.org/draft-07/schema#",
- "$id": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/diff.json",
+ "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/diff.json",
  "title": "Iso16757Diff",
  "type": "object",
  "additionalProperties": false,
  "properties": {
-  "catalogueName": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/LocalizedText/properties/text"}, {"type": "null"}], "x-semio-state": "artifact"},
-  "manufacturerName": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/LocalizedText/properties/text"}, {"type": "null"}], "x-semio-state": "artifact"},
+  "catalogueName": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/LocalizedText/properties/text"}, {"type": "null"}], "x-semio-state": "artifact"},
+  "manufacturerName": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/LocalizedText/properties/text"}, {"type": "null"}], "x-semio-state": "artifact"},
   "manufacturerId": {"anyOf": [{"type": "string"}, {"type": "null"}], "x-semio-state": "artifact"},
   "productGroups": {"anyOf": [{"$ref": "#/$defs/Iso16757ProductGroupsRows"}, {"type": "null"}], "x-semio-state": "artifact"},
   "productClasses": {"anyOf": [{"$ref": "#/$defs/Iso16757ProductClassesRows"}, {"type": "null"}], "x-semio-state": "artifact"},
@@ -16,40 +16,39 @@
   "propertyDefinitions": {"anyOf": [{"$ref": "#/$defs/Iso16757PropertyDefinitionsRows"}, {"type": "null"}], "x-semio-state": "artifact"},
   "subjects": {"anyOf": [{"$ref": "#/$defs/Iso16757SubjectsRows"}, {"type": "null"}], "x-semio-state": "artifact"},
   "geometryObjects": {"anyOf": [{"$ref": "#/$defs/Iso16757GeometryObjectsRows"}, {"type": "null"}], "x-semio-state": "artifact"},
-  "selectionClassId": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/SelectionRequest/properties/classId"}, {"type": "null"}], "x-semio-state": "artifact"},
+  "selectionClassId": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/SelectionRequest/properties/classId"}, {"type": "null"}], "x-semio-state": "artifact"},
   "selectionSeriesId": {"anyOf": [{"$ref": "#/$defs/Iso16757SelectionSeriesIdValue"}, {"type": "null"}], "x-semio-state": "artifact"},
   "selectionConstraints": {"anyOf": [{"$ref": "#/$defs/Iso16757SelectionConstraintsRows"}, {"type": "null"}], "x-semio-state": "artifact"},
-  "partNumberRule": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/properties/partNumberRule"}, {"type": "null"}], "x-semio-state": "artifact"},
+  "partNumberRule": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/properties/partNumberRule"}, {"type": "null"}], "x-semio-state": "artifact"},
   "partNumberInputs": {"anyOf": [{"$ref": "#/$defs/Iso16757PartNumberInputsRows"}, {"type": "null"}], "x-semio-state": "artifact"},
   "scriptLimits": {"anyOf": [{"$ref": "#/$defs/Iso16757ScriptLimitsPatch"}, {"type": "null"}], "x-semio-state": "artifact"},
-  "exchangeProcess": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/properties/exchangeProcess"}, {"type": "null"}], "x-semio-state": "artifact"}
+  "exchangeProcess": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/properties/exchangeProcess"}, {"type": "null"}], "x-semio-state": "artifact"}
  },
  "$defs": {
-  "Iso16757GeometryObjectsEntry": {"type": "object", "additionalProperties": false, "required": ["key", "value"], "properties": {"key": {"type": "string"}, "value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/GeometryObject"}}},
+  "Iso16757GeometryObjectsEntry": {"type": "object", "additionalProperties": false, "required": ["key", "value"], "properties": {"key": {"type": "string"}, "value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/GeometryObject"}}},
   "Iso16757GeometryObjectsRows": {"type": "object", "additionalProperties": false, "required": ["added", "removed"], "properties": {"added": {"type": "array", "items": {"$ref": "#/$defs/Iso16757GeometryObjectsEntry"}}, "removed": {"type": "array", "items": {"type": "string"}}}},
-  "Iso16757PartNumberInputsEntry": {"type": "object", "additionalProperties": false, "required": ["key", "value"], "properties": {"key": {"type": "string"}, "value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/properties/partNumberInputs/additionalProperties"}}},
+  "Iso16757PartNumberInputsEntry": {"type": "object", "additionalProperties": false, "required": ["key", "value"], "properties": {"key": {"type": "string"}, "value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/properties/partNumberInputs/additionalProperties"}}},
   "Iso16757PartNumberInputsRows": {
    "type": "object",
    "additionalProperties": false,
    "required": ["added", "removed", "modified"],
    "properties": {"added": {"type": "array", "items": {"$ref": "#/$defs/Iso16757PartNumberInputsEntry"}}, "removed": {"type": "array", "items": {"type": "string"}}, "modified": {"type": "array", "items": {"$ref": "#/$defs/Iso16757PartNumberInputsEntry"}}}
   },
-  "Iso16757ProductClassesInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductClass"}}},
+  "Iso16757ProductClassesInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductClass"}}},
   "Iso16757ProductClassesModified": {"type": "object", "additionalProperties": false, "required": ["id", "patch"], "properties": {"id": {"type": "string"}, "patch": {"$ref": "#/$defs/Iso16757ProductClassesPatch"}}},
   "Iso16757ProductClassesMoved": {"type": "object", "additionalProperties": false, "required": ["id", "from", "to"], "properties": {"id": {"type": "string"}, "from": {"type": "integer", "minimum": 0}, "to": {"type": "integer", "minimum": 0}}},
   "Iso16757ProductClassesPatch": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["groupId", "parentId", "names", "requiredPropertyIds", "optionalPropertyIds"],
    "properties": {
-    "groupId": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductClass/properties/groupId"}, {"type": "null"}]},
+    "groupId": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductClass/properties/groupId"}, {"type": "null"}]},
     "parentId": {"anyOf": [{"$ref": "#/$defs/Iso16757ProductClassesPatchParentIdValue"}, {"type": "null"}]},
-    "names": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductClass/properties/names"}, {"type": "null"}]},
-    "requiredPropertyIds": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductClass/properties/requiredPropertyIds"}, {"type": "null"}]},
-    "optionalPropertyIds": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductClass/properties/optionalPropertyIds"}, {"type": "null"}]}
+    "names": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductClass/properties/names"}, {"type": "null"}]},
+    "requiredPropertyIds": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductClass/properties/requiredPropertyIds"}, {"type": "null"}]},
+    "optionalPropertyIds": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductClass/properties/optionalPropertyIds"}, {"type": "null"}]}
    }
   },
-  "Iso16757ProductClassesPatchParentIdValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductClass/properties/parentId"}}},
+  "Iso16757ProductClassesPatchParentIdValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductClass/properties/parentId"}}},
   "Iso16757ProductClassesRemoved": {"type": "object", "additionalProperties": false, "required": ["id", "index"], "properties": {"id": {"type": "string"}, "index": {"type": "integer", "minimum": 0}}},
   "Iso16757ProductClassesRows": {
    "type": "object",
@@ -62,10 +61,10 @@
     "modified": {"type": "array", "items": {"$ref": "#/$defs/Iso16757ProductClassesModified"}}
    }
   },
-  "Iso16757ProductGroupsInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductGroup"}}},
+  "Iso16757ProductGroupsInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductGroup"}}},
   "Iso16757ProductGroupsModified": {"type": "object", "additionalProperties": false, "required": ["id", "patch"], "properties": {"id": {"type": "string"}, "patch": {"$ref": "#/$defs/Iso16757ProductGroupsPatch"}}},
   "Iso16757ProductGroupsMoved": {"type": "object", "additionalProperties": false, "required": ["id", "from", "to"], "properties": {"id": {"type": "string"}, "from": {"type": "integer", "minimum": 0}, "to": {"type": "integer", "minimum": 0}}},
-  "Iso16757ProductGroupsPatch": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {"name": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/LocalizedText/properties/text"}, {"type": "null"}]}}},
+  "Iso16757ProductGroupsPatch": {"type": "object", "additionalProperties": false, "properties": {"name": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/LocalizedText/properties/text"}, {"type": "null"}]}}},
   "Iso16757ProductGroupsRemoved": {"type": "object", "additionalProperties": false, "required": ["id", "index"], "properties": {"id": {"type": "string"}, "index": {"type": "integer", "minimum": 0}}},
   "Iso16757ProductGroupsRows": {
    "type": "object",
@@ -78,20 +77,19 @@
     "modified": {"type": "array", "items": {"$ref": "#/$defs/Iso16757ProductGroupsModified"}}
    }
   },
-  "Iso16757ProductIndexesInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductIndex"}}},
+  "Iso16757ProductIndexesInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductIndex"}}},
   "Iso16757ProductIndexesModified": {"type": "object", "additionalProperties": false, "required": ["id", "patch"], "properties": {"id": {"type": "string"}, "patch": {"$ref": "#/$defs/Iso16757ProductIndexesPatch"}}},
   "Iso16757ProductIndexesMoved": {"type": "object", "additionalProperties": false, "required": ["id", "from", "to"], "properties": {"id": {"type": "string"}, "from": {"type": "integer", "minimum": 0}, "to": {"type": "integer", "minimum": 0}}},
   "Iso16757ProductIndexesPatch": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["productId", "variantId", "searchTags"],
    "properties": {
-    "productId": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductIndex/properties/productId"}, {"type": "null"}]},
+    "productId": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductIndex/properties/productId"}, {"type": "null"}]},
     "variantId": {"anyOf": [{"$ref": "#/$defs/Iso16757ProductIndexesPatchVariantIdValue"}, {"type": "null"}]},
-    "searchTags": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductIndex/properties/searchTags"}, {"type": "null"}]}
+    "searchTags": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductIndex/properties/searchTags"}, {"type": "null"}]}
    }
   },
-  "Iso16757ProductIndexesPatchVariantIdValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductIndex/properties/variantId"}}},
+  "Iso16757ProductIndexesPatchVariantIdValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductIndex/properties/variantId"}}},
   "Iso16757ProductIndexesRemoved": {"type": "object", "additionalProperties": false, "required": ["id", "index"], "properties": {"id": {"type": "string"}, "index": {"type": "integer", "minimum": 0}}},
   "Iso16757ProductIndexesRows": {
    "type": "object",
@@ -104,21 +102,20 @@
     "modified": {"type": "array", "items": {"$ref": "#/$defs/Iso16757ProductIndexesModified"}}
    }
   },
-  "Iso16757ProductSeriesInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductSeries"}}},
+  "Iso16757ProductSeriesInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductSeries"}}},
   "Iso16757ProductSeriesModified": {"type": "object", "additionalProperties": false, "required": ["id", "patch"], "properties": {"id": {"type": "string"}, "patch": {"$ref": "#/$defs/Iso16757ProductSeriesPatch"}}},
   "Iso16757ProductSeriesMoved": {"type": "object", "additionalProperties": false, "required": ["id", "from", "to"], "properties": {"id": {"type": "string"}, "from": {"type": "integer", "minimum": 0}, "to": {"type": "integer", "minimum": 0}}},
   "Iso16757ProductSeriesPatch": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["classId", "names", "sharedPropertyValues", "geometryId"],
    "properties": {
-    "classId": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductSeries/properties/classId"}, {"type": "null"}]},
-    "names": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductSeries/properties/names"}, {"type": "null"}]},
-    "sharedPropertyValues": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductSeries/properties/sharedPropertyValues"}, {"type": "null"}]},
+    "classId": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductSeries/properties/classId"}, {"type": "null"}]},
+    "names": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductSeries/properties/names"}, {"type": "null"}]},
+    "sharedPropertyValues": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductSeries/properties/sharedPropertyValues"}, {"type": "null"}]},
     "geometryId": {"anyOf": [{"$ref": "#/$defs/Iso16757ProductSeriesPatchGeometryIdValue"}, {"type": "null"}]}
    }
   },
-  "Iso16757ProductSeriesPatchGeometryIdValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductSeries/properties/geometryId"}}},
+  "Iso16757ProductSeriesPatchGeometryIdValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductSeries/properties/geometryId"}}},
   "Iso16757ProductSeriesRemoved": {"type": "object", "additionalProperties": false, "required": ["id", "index"], "properties": {"id": {"type": "string"}, "index": {"type": "integer", "minimum": 0}}},
   "Iso16757ProductSeriesRows": {
    "type": "object",
@@ -131,12 +128,12 @@
     "modified": {"type": "array", "items": {"$ref": "#/$defs/Iso16757ProductSeriesModified"}}
    }
   },
-  "Iso16757ProductsInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/Product"}}},
+  "Iso16757ProductsInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/Product"}}},
   "Iso16757ProductsModified": {"type": "object", "additionalProperties": false, "required": ["id", "patch"], "properties": {"id": {"type": "string"}, "patch": {"$ref": "#/$defs/Iso16757ProductsPatch"}}},
   "Iso16757ProductsMoved": {"type": "object", "additionalProperties": false, "required": ["id", "from", "to"], "properties": {"id": {"type": "string"}, "from": {"type": "integer", "minimum": 0}, "to": {"type": "integer", "minimum": 0}}},
-  "Iso16757Type5Update": {"type":"object", "additionalProperties":false, "required":["value"], "properties":{"value":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/Type5Evidence"},{"type":"null"}]}}},
+  "Iso16757Type5Update": {"type":"object", "additionalProperties":false, "required":["value"], "properties":{"value":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/Type5Evidence"},{"type":"null"}]}}},
   "Iso16757VariantType5Update": {"type":"object", "additionalProperties":false, "required":["id","evidence"], "properties":{"id":{"type":"string"},"evidence":{"$ref":"#/$defs/Iso16757Type5Update"}}},
-  "Iso16757ProductsPatch": {"type": "object", "additionalProperties": false, "required": ["name", "type5", "variantType5"], "properties": {"name": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/LocalizedText/properties/text"}, {"type": "null"}]}, "type5":{"anyOf":[{"$ref":"#/$defs/Iso16757Type5Update"},{"type":"null"}]}, "variantType5":{"type":"array","items":{"$ref":"#/$defs/Iso16757VariantType5Update"}}}},
+  "Iso16757ProductsPatch": {"type": "object", "additionalProperties": false, "required": ["variantType5"], "properties": {"name": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/LocalizedText/properties/text"}, {"type": "null"}]}, "type5":{"anyOf":[{"$ref":"#/$defs/Iso16757Type5Update"},{"type":"null"}]}, "variantType5":{"type":"array","items":{"$ref":"#/$defs/Iso16757VariantType5Update"}}}},
   "Iso16757ProductsRemoved": {"type": "object", "additionalProperties": false, "required": ["id", "index"], "properties": {"id": {"type": "string"}, "index": {"type": "integer", "minimum": 0}}},
   "Iso16757ProductsRows": {
    "type": "object",
@@ -149,24 +146,23 @@
     "modified": {"type": "array", "items": {"$ref": "#/$defs/Iso16757ProductsModified"}}
    }
   },
-  "Iso16757PropertyDefinitionsInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/PropertyDefinition"}}},
+  "Iso16757PropertyDefinitionsInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/PropertyDefinition"}}},
   "Iso16757PropertyDefinitionsModified": {"type": "object", "additionalProperties": false, "required": ["id", "patch"], "properties": {"id": {"type": "string"}, "patch": {"$ref": "#/$defs/Iso16757PropertyDefinitionsPatch"}}},
   "Iso16757PropertyDefinitionsMoved": {"type": "object", "additionalProperties": false, "required": ["id", "from", "to"], "properties": {"id": {"type": "string"}, "from": {"type": "integer", "minimum": 0}, "to": {"type": "integer", "minimum": 0}}},
   "Iso16757PropertyDefinitionsPatch": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["names", "dataType", "unit", "cardinality", "kind", "dictionaryPropertyId"],
    "properties": {
-    "names": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/PropertyDefinition/properties/names"}, {"type": "null"}]},
-    "dataType": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/PropertyDefinition/properties/dataType"}, {"type": "null"}]},
+    "names": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/PropertyDefinition/properties/names"}, {"type": "null"}]},
+    "dataType": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/PropertyDefinition/properties/dataType"}, {"type": "null"}]},
     "unit": {"anyOf": [{"$ref": "#/$defs/Iso16757PropertyDefinitionsPatchUnitValue"}, {"type": "null"}]},
-    "cardinality": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/PropertyDefinition/properties/cardinality"}, {"type": "null"}]},
-    "kind": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/PropertyDefinition/properties/kind"}, {"type": "null"}]},
+    "cardinality": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/PropertyDefinition/properties/cardinality"}, {"type": "null"}]},
+    "kind": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/PropertyDefinition/properties/kind"}, {"type": "null"}]},
     "dictionaryPropertyId": {"anyOf": [{"$ref": "#/$defs/Iso16757PropertyDefinitionsPatchDictionaryPropertyIdValue"}, {"type": "null"}]}
    }
   },
-  "Iso16757PropertyDefinitionsPatchDictionaryPropertyIdValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/PropertyDefinition/properties/dictionaryPropertyId"}}},
-  "Iso16757PropertyDefinitionsPatchUnitValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/PropertyDefinition/properties/unit"}}},
+  "Iso16757PropertyDefinitionsPatchDictionaryPropertyIdValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/PropertyDefinition/properties/dictionaryPropertyId"}}},
+  "Iso16757PropertyDefinitionsPatchUnitValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/PropertyDefinition/properties/unit"}}},
   "Iso16757PropertyDefinitionsRemoved": {"type": "object", "additionalProperties": false, "required": ["id", "index"], "properties": {"id": {"type": "string"}, "index": {"type": "integer", "minimum": 0}}},
   "Iso16757PropertyDefinitionsRows": {
    "type": "object",
@@ -182,31 +178,31 @@
   "Iso16757ScriptLimitsPatch": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["maxSteps", "maxRecursion", "timeoutMs"],
    "properties": {
-    "maxSteps": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ScriptLimits/properties/maxSteps"}, {"type": "null"}]},
-    "maxRecursion": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ScriptLimits/properties/maxRecursion"}, {"type": "null"}]},
-    "timeoutMs": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ScriptLimits/properties/timeoutMs"}, {"type": "null"}]}
+    "maxSteps": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ScriptLimits/properties/maxSteps"}, {"type": "null"}]},
+    "maxRecursion": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ScriptLimits/properties/maxRecursion"}, {"type": "null"}]},
+    "timeoutMs": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ScriptLimits/properties/timeoutMs"}, {"type": "null"}]}
    }
   },
-  "Iso16757SelectionConstraintsInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/SelectionConstraint"}}},
-  "Iso16757SelectionConstraintsRows": {"type": "object", "additionalProperties": false, "required": ["removed", "inserted"], "properties": {"removed": {"type": "array", "items": {"type": "integer", "minimum": 0}}, "inserted": {"type": "array", "items": {"$ref": "#/$defs/Iso16757SelectionConstraintsInserted"}}}},
-  "Iso16757SelectionSeriesIdValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/SelectionRequest/properties/seriesId"}}},
-  "Iso16757SubjectsInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/Subject"}}},
+  "Iso16757SelectionConstraintsInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/SelectionConstraint"}}},
+  "Iso16757SelectionConstraintsRemoved": {"type": "object", "additionalProperties": false, "required": ["index", "expectedId"], "properties": {"index": {"type": "integer", "minimum": 0}, "expectedId": {"type": "string", "minLength": 1}}},
+  "Iso16757SelectionConstraintsStep": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["inserted", "removed"], "properties": {"inserted": {"$ref": "#/$defs/Iso16757SelectionConstraintsInserted"}, "removed": {"type": "null"}}}, {"type": "object", "additionalProperties": false, "required": ["inserted", "removed"], "properties": {"inserted": {"type": "null"}, "removed": {"$ref": "#/$defs/Iso16757SelectionConstraintsRemoved"}}}]},
+  "Iso16757SelectionConstraintsRows": {"type": "object", "additionalProperties": false, "required": ["steps"], "properties": {"steps": {"type": "array", "items": {"$ref": "#/$defs/Iso16757SelectionConstraintsStep"}}}},
+  "Iso16757SelectionSeriesIdValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/SelectionRequest/properties/seriesId"}}},
+  "Iso16757SubjectsInserted": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/Subject"}}},
   "Iso16757SubjectsModified": {"type": "object", "additionalProperties": false, "required": ["id", "patch"], "properties": {"id": {"type": "string"}, "patch": {"$ref": "#/$defs/Iso16757SubjectsPatch"}}},
   "Iso16757SubjectsMoved": {"type": "object", "additionalProperties": false, "required": ["id", "from", "to"], "properties": {"id": {"type": "string"}, "from": {"type": "integer", "minimum": 0}, "to": {"type": "integer", "minimum": 0}}},
   "Iso16757SubjectsPatch": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["kind", "names", "definition", "parentId"],
    "properties": {
-    "kind": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/Subject/properties/kind"}, {"type": "null"}]},
-    "names": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/Subject/properties/names"}, {"type": "null"}]},
-    "definition": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/Subject/properties/definition"}, {"type": "null"}]},
+    "kind": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/Subject/properties/kind"}, {"type": "null"}]},
+    "names": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/Subject/properties/names"}, {"type": "null"}]},
+    "definition": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/Subject/properties/definition"}, {"type": "null"}]},
     "parentId": {"anyOf": [{"$ref": "#/$defs/Iso16757SubjectsPatchParentIdValue"}, {"type": "null"}]}
    }
   },
-  "Iso16757SubjectsPatchParentIdValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/Subject/properties/parentId"}}},
+  "Iso16757SubjectsPatchParentIdValue": {"type": "object", "additionalProperties": false, "required": ["value"], "properties": {"value": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/Subject/properties/parentId"}}},
   "Iso16757SubjectsRemoved": {"type": "object", "additionalProperties": false, "required": ["id", "index"], "properties": {"id": {"type": "string"}, "index": {"type": "integer", "minimum": 0}}},
   "Iso16757SubjectsRows": {
    "type": "object",

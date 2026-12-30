@@ -1,3 +1,4 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 import { expect, test } from "bun:test";
 import { chromium } from "playwright";
 import { readFile, writeFile } from "node:fs/promises";
@@ -34,6 +35,7 @@ test("a vacant native IFC storey receives its first wall and spatial relation to
       ![scenario.priorWall, scenario.priorRelation].some(id => line.startsWith("#" + id + "="))).join("\n"));
     expect(original).toContain("#" + scenario.retainedThrough + "=IFCRELAGGREGATES");
     await page.locator("#file").setInputFiles({ name: "vacant-storey.ifc", mimeType: "application/x-ifc", buffer: empty });
+    await awaitIfcBrowserOpen(page,"vacant-storey.ifc",true);
     await entity.locator("option").filter({ hasText: "IFCBUILDINGSTOREY" }).waitFor({ state: "attached" });
     expect(await save()).toEqual(empty);
     const authored = await add({ ...dimensions.second, name: scenario.name });

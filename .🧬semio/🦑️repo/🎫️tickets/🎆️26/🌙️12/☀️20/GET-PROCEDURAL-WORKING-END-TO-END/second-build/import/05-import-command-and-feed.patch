@@ -1,0 +1,2120 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
+@@ -489,6 +489,7 @@
+     instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
+     source: Option<(usize, usize)>,
+     stage: Generation3dImportStage,
++    resolved: Option<import_document::ImportDocument>,
+     grant: u64,
+     spent: u64,
+ }
+@@ -504,7 +505,7 @@
+ 
+ impl Generation3dModelImport {
+     pub fn new(instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+-        Self { instance_owner, source: None, stage: Generation3dImportStage::Whole, grant: 1, spent: 0 }
++        Self { instance_owner, source: None, stage: Generation3dImportStage::Whole, resolved: None, grant: 1, spent: 0 }
+     }
+ }
+ 
+@@ -516,10 +517,16 @@
+     }
+ 
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>) -> Result<ImportStep<EditorApp<Generation3dPlayApp>>, Fault> {
+-        let Generation3dCommand::ImportDocument(payload) = input.command else {
++        let Generation3dCommand::ImportDocument(picked) = input.command else {
+             return Err(Fault::from("generation3d-document-io-route-rejected"));
+         };
+         self.spent = 1;
++        if self.resolved.is_none() && picked.file.is_some() {
++            let Some(resolved) = import_document::read_content(picked, input.operation.app_instance_id)? else { return Ok(ImportStep::Landed(Noticed { value: Emit::default(), notices: Vec::new() })) };
++            self.resolved = Some(resolved);
++        }
++        let resolved = self.resolved.clone();
++        let payload = resolved.as_ref().unwrap_or(picked);
+         let source = (input.command as *const Generation3dCommand as usize, input.snapshot as *const Generation3dSnapshot as usize);
+         match self.source {
+             None => {
+@@ -574,6 +581,7 @@
+ 
+     fn release(&mut self) {
+         self.source = None;
++        self.resolved = None;
+         if let Generation3dImportStage::Parsed(document) = std::mem::replace(&mut self.stage, Generation3dImportStage::Whole) {
+             document.retire_cold();
+         }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
+@@ -287,6 +287,7 @@
+     let operators = document_operator_records(&dag, &nodes);
+     let viewport = Viewport2d { x: host_snapshot.camera.x, y: host_snapshot.camera.y, zoom: host_snapshot.camera.zoom };
+     let flow_extras = flow_backed_node_graph_extras(host_snapshot, &config.lod_mode, 0.0, true, false, semio_ui_styling::metrics::board::GRID_FACTOR_DEFAULT, Some(session));
++    let status_json = semio_s_artifact_procedural_3d_preview_eval::content_status_json(flow_extras.status_json, host_snapshot, session, language);
+     let surface = semio_s_procedural_core_semantic_ui::accessible_scene_surface(
+         GENERATION_3D_PLAY_SURFACE_MAIN,
+         semio_ui_contract::SurfaceKind::NodeGraph,
+@@ -303,7 +304,7 @@
+             lod_json: flow_extras.lod_json,
+             host_snapshot_json: flow_extras.host_snapshot_json,
+             eval_json: flow_extras.eval_json,
+-            status_json: flow_extras.status_json,
++            status_json,
+             operators,
+             find_items: graph_find_items(&nodes, labels.graph_nodes.as_str()),
+             selection: marks.scene_selection_ids(),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs
+@@ -23,9 +23,12 @@
+ /// (process3d 111, home 124), so two pickers can never answer each other's request.
+ pub const GENERATION3D_IMPORT_REQUEST_ID: u64 = 131;
+ 
+-/// 🎬️ The action the shell re-dispatches once per picked file, with `{ payload, name }`.
++/// 🎬️ The action the shell re-dispatches once per picked file, with `{ file, name }`.
+ pub const GENERATION3D_IMPORT_ACTION: &str = "importDocument";
+ 
++/// 📏️ Most bytes of a file the picker stores for this import.
++pub const GENERATION3D_IMPORT_FILE_BYTES: u32 = 64 * 1024 * 1024;
++
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+ #[dsl(keyword = "import-document-request")]
+ #[value(rename_all = "camelCase")]
+@@ -35,7 +38,7 @@
+     pub texture_id: Option<String>,
+ }
+ 
+-/// 📂️ Asks the shell for one file in any of this artifact's importable formats.
++/// 📂️ Asks the shell for one file in any of this artifact's importable formats, stored and named by reference.
+ pub fn emit(payload: &ImportDocumentRequest, host: &semio_framework_artifact_flow_flow::FlowHostSnapshot) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
+     let target = match (&payload.widget_id, &payload.channel, &payload.texture_id) {
+         (None, None, None) => None,
+@@ -47,7 +50,9 @@
+     };
+     let accept: String = if target.is_some() { ".png,.jpg,.jpeg".into() } else { document_io::import_accept_filter().map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_IMPORT_ACCEPT), error.to_string()))? };
+     let mut effect = semio_plugin::file_transfer::open_request(GENERATION3D_IMPORT_REQUEST_ID, &accept, GENERATION3D_IMPORT_ACTION);
+-    if let Effect::RequestFileOpen { args, .. } = &mut effect {
++    if let Effect::RequestFileOpen { read_as, max_file_bytes, args, .. } = &mut effect {
++        *read_as = Some(semio_plugin::kernel::FILE_OPEN_CONTENT.into());
++        *max_file_bytes = Some(GENERATION3D_IMPORT_FILE_BYTES);
+         *args = target;
+     }
+     Ok(Emit::effect(effect))
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,8 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-blob-port = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🫙️blob-port/📦️packages/🦀️rust" }
++semio-framework-pack-json = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+ semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+ semio-os-flow = { workspace = true }
+@@ -25,6 +27,7 @@
+ semio-s-artifact-procedural-3d-editor-commands = { workspace = true }
+ semio-s-artifact-procedural-3d-editor-config = { workspace = true }
+ semio-s-artifact-procedural-3d-io = { workspace = true }
++semio-s-artifact-procedural-3d-mesh-bridge = { workspace = true }
+ semio-s-artifact-procedural-3d-model = { workspace = true }
+ semio-framework-artifact-flow-flow = { workspace = true }
+ semio-s-artifact-procedural-3d-mut-synapses = { workspace = true }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
+@@ -1,7 +1,8 @@
+ //! 📥️ Generation3d play app commands command — `import-document`: the verb the shell dispatches with the
+-//! file picked by `📂️import-document-request`. The host's chunked inbound lane is reassembled by the
+-//! framework before this action runs (`semio_framework::kernel::ImportStaging`, admitted in the SDK's
+-//! `dispatch_action`), so the action decodes ONE whole `{ name, payload }` and stages nothing itself.
++//! file picked by `📂️import-document-request`, as `{ name, file }`: the shell has stored the bytes and names them by
++//! reference. An STL file joins the graph by that reference and is never read here. Every other format is read from the
++//! blob store (one blob, the command answers nothing and is dispatched again once it is here) and then decoded like the
++//! inline `{ name, payload }` form, which an agent without a file dialog sends.
+ //!
+ //! 🐛️ Until ticket 26/09/09/PROCEDURAL-3D-END-TO-END's io-surface lane the nine import leaves were
+ //! round-trip tested and unreachable from any command, menu or button
+@@ -19,7 +20,8 @@
+ #![allow(clippy::result_large_err)]
+ 
+ use semio_s_artifact_procedural_3d_editor_commands::set_active_example::config_load_mutations;
+-use semio_framework_artifact_flow_flow::{FlowHostSnapshot, Widget};
++use semio_framework_artifact_flow_flow::{BlobReference, CameraJson, FlowHostSnapshot, OrderedMap, OrderedSet, SynapseSpec, Widget, WidgetLayout};
++use semio_framework_artifact_flow_flow::neural::Dictionary;
+ use semio_s_artifact_procedural_3d_mut_synapses::connect_synapse::ConnectSynapse;
+ use semio_s_artifact_procedural_3d_mut_widgets::create_widget::CreateWidget;
+ use semio_s_artifact_procedural_3d_mut_widgets::move_widget::MoveWidget;
+@@ -48,6 +50,9 @@
+ /// is decoded, rather than by the store after the graph was rebuilt.
+ pub const GENERATION3D_IMPORT_TOTAL_BYTES: usize = GENERATION3D_ARTIFACT_STORE_MAXIMUM_BYTES;
+ 
++/// 🔧️ The importer that reads an STL file by reference.
++pub const GENERATION3D_CONTENT_IMPORT_NEURON: &str = "brep.mesh.importStl";
++
+ /// 🏷️ The stable code of the one size refusal (`🧫️fixtures/🚪️io/🗿️artifact-surface.json` `faultCodes.capacity`).
+ pub const GENERATION3D_IMPORT_CAPACITY_CODE: &str = "generation3d-import-capacity";
+ //#endregion 📏️Bounds
+@@ -57,7 +62,11 @@
+ #[value(rename_all = "camelCase")]
+ pub struct ImportDocument {
+     pub name: String,
++    #[value(default)]
+     pub payload: String,
++    #[value(default)]
++    #[dsl(block)]
++    pub file: Option<BlobReference>,
+     pub widget_id: Option<String>,
+     pub channel: Option<String>,
+     pub texture_id: Option<String>,
+@@ -90,6 +99,12 @@
+     unserved_of: impl FnOnce(&Generation3dSnapshot) -> Vec<String>,
+ ) -> Result<(Emit<Generation3dMutation, Generation3dConfigMutation>, Option<Vec<String>>), Fault> {
+     admit_payload(&payload.payload)?;
++    if let Some(file) = content_model(payload) {
++        return Ok(append_content_model(&payload.name, file, doc, unserved_of));
++    }
++    if payload.file.is_some() && payload.payload.is_empty() {
++        return Err(import_fault("generation3d.io.import", "The file is still being read | Die Datei wird noch gelesen"));
++    }
+     match (&payload.widget_id, &payload.channel, &payload.texture_id) {
+         (None, None, None) if document_io::is_model_name(&payload.name) => append_model(&payload.name, &payload.payload, doc, unserved_of),
+         (None, None, None) => apply_complete_payload(&payload.name, &payload.payload, cfg, unserved_of),
+@@ -100,9 +115,70 @@
+             Ok((Emit { artifact_mutations, ..Default::default() }, None))
+         }
+         _ => Err(Fault::from("Choose a complete texture target")),
++    }
++}
++
++/// 🗂️ The stored file of a pick that joins the graph by reference: an STL file that is not a texture.
++pub fn content_model(payload: &ImportDocument) -> Option<&BlobReference> {
++    let whole = payload.widget_id.is_none() && payload.channel.is_none() && payload.texture_id.is_none();
++    payload.file.as_ref().filter(|_| whole && payload.name.to_ascii_lowercase().ends_with(".stl"))
++}
++
++/// 🧩️ The graph one stored file becomes: its content, the importer and a preview.
++pub fn content_fragment(name: &str, file: &BlobReference) -> FlowHostSnapshot {
++    const SOURCE: &str = "imported-file";
++    const GEOMETRY: &str = "imported-geometry";
++    const PREVIEW: &str = "imported-preview";
++    let mut layout = OrderedMap::new();
++    layout.insert(SOURCE.to_string(), WidgetLayout { x: 0.0, y: 0.0 });
++    layout.insert(GEOMETRY.to_string(), WidgetLayout { x: 260.0, y: 0.0 });
++    layout.insert(PREVIEW.to_string(), WidgetLayout { x: 520.0, y: 0.0 });
++    FlowHostSnapshot {
++        schema: "flow.host_snapshot".into(),
++        camera: CameraJson { x: 0.0, y: 0.0, zoom: 1.0 },
++        widgets: vec![
++            Widget::InputContent { id: SOURCE.into(), file: file.clone(), name: name.into() },
++            Widget::Neuron { id: GEOMETRY.into(), neuron_kind: GENERATION3D_CONTENT_IMPORT_NEURON.into(), params: Dictionary::new(), input_ports: Vec::new(), output_ports: Vec::new(), preview: true },
++            Widget::OutputPreview { id: PREVIEW.into(), preview: Dictionary::new(), expanded: OrderedSet::new() },
++        ],
++        synapses: vec![
++            SynapseSpec { id: "imported-data".into(), from: SOURCE.into(), to: GEOMETRY.into(), from_port: "content".into(), to_port: "data".into() },
++            SynapseSpec { id: "imported-mesh".into(), from: GEOMETRY.into(), to: PREVIEW.into(), from_port: "meshOut".into(), to_port: String::new() },
++        ],
++        layout,
+     }
+ }
+ 
++/// ➕️ Adds one stored file to the graph in one undoable edit; no byte of it is read.
++fn append_content_model(
++    name: &str,
++    file: &BlobReference,
++    doc: &ArtifactView<'_, Generation3dSnapshot>,
++    unserved_of: impl FnOnce(&Generation3dSnapshot) -> Vec<String>,
++) -> (Emit<Generation3dMutation, Generation3dConfigMutation>, Option<Vec<String>>) {
++    let imported = Generation3dSnapshot { host_snapshot: content_fragment(name, file), ..Generation3dSnapshot::default() };
++    let unserved = unserved_of(&imported);
++    let artifact_mutations = model_leaves(&doc.snapshot.host_snapshot, &imported.host_snapshot);
++    imported.retire_cold();
++    (Emit { artifact_mutations, ..Default::default() }, Some(unserved))
++}
++
++/// 📚️ A pick that has to be decoded here, with its bytes read from the blob store into the inline form; `None` while they
++/// are on their way, after which the shell dispatches this command again. Such a file is one blob: it has to fit one edit.
++pub fn read_content(payload: &ImportDocument, instance: u32) -> Result<Option<ImportDocument>, Fault> {
++    let Some(file) = payload.file.as_ref().filter(|_| payload.payload.is_empty() && content_model(payload).is_none()) else { return Ok(Some(payload.clone())) };
++    if file.byte_size > GENERATION3D_IMPORT_TOTAL_BYTES as u64 {
++        return Err(semio_plugin::file_transfer::size_refusal(GENERATION3D_IMPORT_CAPACITY_CODE, usize::try_from(file.byte_size).unwrap_or(usize::MAX), GENERATION3D_IMPORT_TOTAL_BYTES));
++    }
++    let reference = file.file().ok_or_else(|| import_fault("generation3d.io.import", "The file reference is not readable | Der Dateiverweis ist nicht lesbar"))?;
++    let waiter = semio_framework_blob_port::BlobWaiter::Resume { action: "importDocument".into(), args_json: semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(payload)) };
++    match semio_framework_blob_port::BlobMailbox::of_instance(instance).read(reference.root, Some(&waiter)) {
++        semio_framework_blob_port::BlobState::Pending => Ok(None),
++        semio_framework_blob_port::BlobState::Missing => Err(import_fault("generation3d.io.import", "The file is not on this device yet | Die Datei ist noch nicht auf diesem Gerät")),
++        semio_framework_blob_port::BlobState::Present(bytes) => Ok(Some(ImportDocument { payload: format!("data:{};base64,{}", file.media_type, semio_s_artifact_procedural_3d_mesh_bridge::base64_encode(&bytes)), ..payload.clone() })),
++    }
++}
++
+ /// 📏️ The bytes one note takes as an evaluation request carries it.
+ pub fn note_wire_bytes(text: &str) -> usize {
+     text.chars().map(|character| if matches!(character, '"' | '\\' | '\n' | '\r' | '\t') { 4 } else { character.len_utf8() }).sum()
+@@ -133,7 +209,7 @@
+ fn renamed(widget: &Widget, suffix: &str) -> Option<Widget> {
+     let mut widget = widget.clone();
+     match &mut widget {
+-        Widget::InputNote { id, .. } | Widget::Neuron { id, .. } | Widget::OutputPreview { id, .. } => id.push_str(suffix),
++        Widget::InputContent { id, .. } | Widget::InputNote { id, .. } | Widget::Neuron { id, .. } | Widget::OutputPreview { id, .. } => id.push_str(suffix),
+         _ => return None,
+     }
+     Some(widget)
+@@ -248,7 +324,7 @@
+ 
+ /// 📣️ Says in the viewer's language what the picked file held that the document did not take over.
+ pub fn notices(payload: &ImportDocument, view: Option<&ViewModel>) -> Vec<Effect> {
+-    let Some(view) = view.filter(|_| payload.widget_id.is_none() && !document_io::is_exact_name(&payload.name)) else { return Vec::new() };
++    let Some(view) = view.filter(|_| payload.widget_id.is_none() && !payload.payload.is_empty() && !document_io::is_exact_name(&payload.name)) else { return Vec::new() };
+     let diagnostics = document_io::import_row_for_name(&payload.name).and_then(|row| document_io::import_diagnostics(row.id, &document_io::import_payload_bytes(&payload.payload)?));
+     diagnostics.unwrap_or_default().into_iter().map(|diagnostic| Effect::Notify { message: diagnostic.label.resolve(view.terminology, view.locale).to_string() }).collect()
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs
+@@ -54,7 +54,7 @@
+ fn dxf_import_notice_is_localized_and_absent_without_a_view() {
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🚪️io/🧪️tests/🧫️fixtures/📐️cad-exchange/🔣️.json")).expect("fixture");
+     let case = &fixture["dxf"];
+-    let payload = super::ImportDocument { name: case["name"].as_str().expect("name").into(), payload: case["text"].as_str().expect("text").into(), widget_id: None, channel: None, texture_id: None };
++    let payload = super::ImportDocument { file: None, name: case["name"].as_str().expect("name").into(), payload: case["text"].as_str().expect("text").into(), widget_id: None, channel: None, texture_id: None };
+     for (locale, language) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+         let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+         let notices = super::notices(&payload, Some(&view));
+@@ -62,3 +62,23 @@
+     }
+     assert!(super::notices(&payload, None).is_empty());
+ }
++
++/// 🗂️ A stored STL file joins the graph by reference, whatever its size; any other format above one edit is refused before
++/// a byte is asked for (`🧫️fixtures/🧊️content-import.json`).
++#[test]
++fn a_stored_file_joins_the_graph_by_reference() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧊️content-import.json")).expect("fixture");
++    let text = |value: &serde_json::Value| value.as_str().expect("text").to_string();
++    let file = |row: &serde_json::Value| semio_framework_artifact_flow_flow::BlobReference { root: text(&fixture["file"]["root"]), byte_size: row["byteSize"].as_u64().expect("size"), media_type: text(&fixture["file"]["mediaType"]) };
++    let pick = |name: String, file| super::ImportDocument { name, payload: String::new(), file: Some(file), widget_id: None, channel: None, texture_id: None };
++    let picked = pick(text(&fixture["name"]), file(&fixture["file"]));
++    let stored = super::content_model(&picked).expect("an STL file is taken by reference");
++    let fragment = super::content_fragment(&picked.name, stored);
++    assert!(matches!(&fragment.widgets[0], Widget::InputContent { file, name, .. } if file == stored && *name == picked.name));
++    assert!(matches!(&fragment.widgets[1], Widget::Neuron { neuron_kind, preview: true, .. } if *neuron_kind == text(&fixture["importer"])));
++    let wires: Vec<[String; 4]> = fragment.synapses.iter().map(|wire| [wire.from.clone(), wire.from_port.clone(), wire.to.clone(), wire.to_port.clone()]).collect();
++    assert_eq!(wires, fixture["wires"].as_array().expect("wires").iter().map(|wire| std::array::from_fn(|at| text(&wire[at]))).collect::<Vec<[String; 4]>>());
++    let refused = pick(text(&fixture["refused"]["name"]), file(&fixture["refused"]));
++    assert!(super::content_model(&refused).is_none());
++    assert_eq!(super::read_content(&refused, 1).expect_err("above one edit").code.0, GENERATION3D_IMPORT_CAPACITY_CODE);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🧫️fixtures/🧊️content-import.json
+@@ -0,0 +1,7 @@
++{
++  "name": "Part.STL",
++  "file": { "root": "abababababababababababababababababababababababababababababababab", "byteSize": 5000084, "mediaType": "model/stl" },
++  "importer": "brep.mesh.importStl",
++  "wires": [["imported-file", "content", "imported-geometry", "data"], ["imported-geometry", "meshOut", "imported-preview", ""]],
++  "refused": { "name": "part.obj", "byteSize": 5000084 }
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/📦️packages/🦀️rust/Cargo.toml
+@@ -19,6 +19,7 @@
+ semio-framework = { workspace = true }
+ semio-framework-dsl-record = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
++semio-framework-artifact-flow-flow = { workspace = true }
+ semio-framework-artifact-playbook-playbook = { workspace = true }
+ semio-framework-tool-machine = { workspace = true }
+ semio-framework-pack-json = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
+@@ -297,6 +297,10 @@
+             window_kind_id: str_arg(&["windowKindId", "window_kind_id"]).unwrap_or_default(),
+         })),
+         "flowEvalResolve" => {
++            if args.get("holder").is_some() && args.get("output").is_some() {
++                let window_id=original_reply_text(&mut args,"windowId",true)?;let window_kind_id=original_reply_text(&mut args,"windowKindId",true)?;let extension_id=original_reply_text(&mut args,"extensionId",true)?;let output=original_reply_output(&mut args)?;
++                return Ok(Generation3dCommand::FlowEvalResolve(semio_s_artifact_procedural_3d_preview_eval::FlowEvalResolve{window_id,window_kind_id,node_hash:0,extension_id,output,ok:original_fault.is_none(),fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid:true}));
++            }
+             let input_valid=original_reply_valid(&args,false,false);
+             if !input_valid{return Ok(Generation3dCommand::FlowEvalResolve(semio_s_artifact_procedural_3d_preview_eval::FlowEvalResolve{window_id:String::new(),window_kind_id:String::new(),node_hash:0,extension_id:String::new(),output:semio_framework_value::DslValue::Null,ok:original_fault.is_none(),fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid}))}
+             let node_hash=args.get("nodeHash").and_then(semio_framework_value::DslValue::as_u64).unwrap();
+@@ -327,6 +331,7 @@
+         "importDocument" => Ok(Generation3dCommand::ImportDocument(import_document::ImportDocument {
+             name: str_arg(&["name"]).unwrap_or_default(),
+             payload: str_arg(&["payload", "contents"]).unwrap_or_default(),
++            file: args.get("file").filter(|value| !matches!(value, semio_framework_value::DslValue::Null)).map(|value| <semio_framework_artifact_flow_flow::BlobReference as semio_framework_value::FromValue>::from_value(value.clone()).map_err(|error| Fault::from(format!("invalid importDocument file: {error}")))).transpose()?,
+             widget_id: str_arg(&["widgetId"]), channel: str_arg(&["channel"]), texture_id: str_arg(&["textureId"]),
+         })),
+         "exportShapesResolve" => {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🖼️render-body/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🖼️render-body/🦀️.rs
+@@ -43,7 +43,7 @@
+         ),
+         form::GENERATION_3D_PLAY_BODY_GENERATE_FORM => form::render(&document.host_snapshot, &document.generation, selected_generation_id, view_state, labels),
+         generate_preview::GENERATION_3D_PLAY_BODY_GENERATE_PREVIEW => generate_preview::render(&document.host_snapshot, &document.generation, selected_generation_id, preview_eval_text, config, labels, active_utility, marks, session, run, &semio_plugin::TreeWindows::for_body(view_state, body_key), view_state.locale, hover_groups),
+-        artifact_panel::GENERATION_3D_PLAY_BODY_ARTIFACT => artifact_panel::render(document, config, session, labels, &semio_plugin::TreeWindows::for_body(view_state, artifact_panel::GENERATION_3D_PLAY_BODY_ARTIFACT)),
++        artifact_panel::GENERATION_3D_PLAY_BODY_ARTIFACT => artifact_panel::render(document, config, session, labels, &semio_plugin::TreeWindows::for_body(view_state, artifact_panel::GENERATION_3D_PLAY_BODY_ARTIFACT), view_state.locale),
+         catalogue_panel::GENERATION_3D_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::GENERATION_3D_PLAY_BODY_CATALOGUE), view_state.locale),
+         inspection_panel::GENERATION_3D_PLAY_BODY_INSPECTION => {
+             let evaluation = session.eval_json();
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs
+@@ -40,12 +40,17 @@
+ /// 🕸️ The open flow graph as semantic rows on the Artifact panel — the same outline the Flow window
+ /// used to embed beside its canvas. The window body is the node-graph surface only; this tree is where
+ /// keyboard and screen-reader users traverse nodes, ports and wires (ticket 26/09/14).
+-pub fn render(document: &Generation3dSnapshot, config: &Generation3dConfig, session: &FlowEvalSession, labels: &Generation3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<semio_plugin::BuiltNode> {
++pub fn render(document: &Generation3dSnapshot, config: &Generation3dConfig, session: &FlowEvalSession, labels: &Generation3dLabels, windows: &TreeWindows<'_>, locale: semio_plugin::Locale) -> UiAssemblyResult<semio_plugin::BuiltNode> {
+     let host_snapshot = &document.host_snapshot;
+     let dag = FlowHost::project_registered_dag_snapshot(host_snapshot);
+     let (nodes, edges) = dag_host_snapshot_to_workflow(&dag, &host_snapshot.synapses);
+     let flow_extras = flow_backed_node_graph_extras(host_snapshot, &config.lod_mode, 0.0, true, false, semio_ui_styling::metrics::board::GRID_FACTOR_DEFAULT, Some(session));
+-    graph_outline(windows, &nodes, &edges, flow_extras.status_json.as_ref(), labels).map_err(|_| document_error("outline"))
++    let language = match locale {
++        semio_plugin::Locale::En => "en",
++        semio_plugin::Locale::De => "de",
++    };
++    let status_json = semio_s_artifact_procedural_3d_preview_eval::content_status_json(flow_extras.status_json, host_snapshot, session, language);
++    graph_outline(windows, &nodes, &edges, status_json.as_ref(), labels).map_err(|_| document_error("outline"))
+ }
+ //#endregion 🔖️Render
+ 
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛠️preview-and-flow-eval-window-command-work/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛠️preview-and-flow-eval-window-command-work/🦀️.rs
+@@ -210,7 +210,7 @@
+     }
+ 
+     fn receive_original_command(&mut self,command:&mut Generation3dCommand,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+-        if let Generation3dCommand::FlowTessellateResolve(payload)=command{self.tessellate.configure_scope([Some(flow_eval_tick::preview_body_key(&payload.window_kind_id)),Some(semio_s_artifact_procedural_3d_mode_edit::windows::flow::GENERATION_3D_PLAY_BODY_MAIN)],[Some(semio_s_artifact_procedural_3d_editor_panels::artifact::GENERATION_3D_PLAY_BODY_ARTIFACT),Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY)]);return self.tessellate.receive(payload,cx)}if let Generation3dCommand::FlowEvalResolve(payload)=command{self.evaluation.configure_scope([Some(flow_eval_tick::preview_body_key(&payload.window_kind_id)),Some(semio_s_artifact_procedural_3d_mode_edit::windows::flow::GENERATION_3D_PLAY_BODY_MAIN)],[Some(semio_s_artifact_procedural_3d_editor_panels::artifact::GENERATION_3D_PLAY_BODY_ARTIFACT),Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY)]);return self.evaluation.receive(payload,cx)}Ok(true)
++        if let Generation3dCommand::FlowTessellateResolve(payload)=command{self.tessellate.configure_scope([Some(flow_eval_tick::preview_body_key(&payload.window_kind_id)),Some(semio_s_artifact_procedural_3d_mode_edit::windows::flow::GENERATION_3D_PLAY_BODY_MAIN)],[Some(semio_s_artifact_procedural_3d_editor_panels::artifact::GENERATION_3D_PLAY_BODY_ARTIFACT),Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY)]);return self.tessellate.receive(payload,cx)}if let Generation3dCommand::FlowEvalResolve(payload)=command{if preview_eval::is_content_reply(payload){return Ok(true)}self.evaluation.configure_scope([Some(flow_eval_tick::preview_body_key(&payload.window_kind_id)),Some(semio_s_artifact_procedural_3d_mode_edit::windows::flow::GENERATION_3D_PLAY_BODY_MAIN)],[Some(semio_s_artifact_procedural_3d_editor_panels::artifact::GENERATION_3D_PLAY_BODY_ARTIFACT),Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY)]);return self.evaluation.receive(payload,cx)}Ok(true)
+     }
+ 
+     fn work_demands(&self,input:&ArtifactCommandInputs<'_,EditorApp<Generation3dPlayApp>>,maximum_copy_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+@@ -218,7 +218,7 @@
+             return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<semio_s_artifact_procedural_retained_source::export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<semio_s_artifact_procedural_retained_source::export_input::ExportHopToken>>() + std::mem::size_of::<bool>(), depth: 1, ..Default::default() });
+         }
+         if let Generation3dCommand::FlowTessellateResolve(payload)=input.command{return self.instance_owner.inspect_original::<Generation3dInstanceOperationOwner,_>(|owner|owner.eval_session.as_ref().map_or_else(||Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview session is closing")),|session|self.tessellate.demands(payload,session,maximum_copy_bytes)))?.unwrap_or(Ok(Default::default()))}
+-        if let Generation3dCommand::FlowEvalResolve(payload)=input.command{return self.instance_owner.inspect_original::<Generation3dInstanceOperationOwner,_>(|owner|owner.eval_session.as_ref().map_or_else(||Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview session is closing")),|session|self.evaluation.demands(payload,session,maximum_copy_bytes)))?.unwrap_or(Ok(Default::default()))}
++        if let Generation3dCommand::FlowEvalResolve(payload)=input.command{if preview_eval::is_content_reply(payload){return Ok(Default::default())}return self.instance_owner.inspect_original::<Generation3dInstanceOperationOwner,_>(|owner|owner.eval_session.as_ref().map_or_else(||Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview session is closing")),|session|self.evaluation.demands(payload,session,maximum_copy_bytes)))?.unwrap_or(Ok(Default::default()))}
+         self.instance_owner.inspect_original::<Generation3dInstanceOperationOwner, _>(|owner| {
+             let Some(session) = owner.eval_session.as_ref() else { return Ok(Default::default()) };
+             self.tick.demands(session, maximum_copy_bytes)
+@@ -237,6 +237,16 @@
+         }
+         if let Generation3dCommand::FlowEvalResolve(payload)=input.command{
+             if self.complete||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview command work is terminal").into())}
++            if preview_eval::is_content_reply(payload){
++                let grant=cx.retained_grant();
++                if cx.is_cancelled()||cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(ArtifactCommandWorkStep::Pending{stage:"previewReceive",preview:br#"{"en":"Receiving an imported file","de":"Importierte Datei wird empfangen"}"#})}
++                let folded=self.instance_owner.with_mut::<Generation3dInstanceOperationOwner,_>(|owner|owner.with_session_waking(|session|{session.content.attach(input.operation.app_instance_id);preview_eval::fold_content_reply(payload,session,grant)}))?;
++                let (extension_invocations,repaint)=folded.map_err(|error|Fault::from(error.to_string()))?;
++                cx.consume_fuel(1);
++                self.complete=true;
++                let ui_scope=if repaint{preview_eval::chain_ui_scope(flow_eval_tick::preview_body_key(&payload.window_kind_id),Some(semio_s_artifact_procedural_3d_mode_edit::windows::flow::GENERATION_3D_PLAY_BODY_MAIN),&[semio_s_artifact_procedural_3d_editor_panels::artifact::GENERATION_3D_PLAY_BODY_ARTIFACT,semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY],true)}else{semio_framework::kernel::UiDirtyScope::None};
++                return Ok(ArtifactCommandWorkStep::Complete(Emit{extension_invocations,ui_scope,..Default::default()}))
++            }
+             if self.evaluation.is_folded(){if let Some(ui_scope)=self.evaluation.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dInstanceOperationOwner,_>(|owner|owner.with_session_waking(|session|self.evaluation.step(payload,session,cx)))??;}
+             return Ok(ArtifactCommandWorkStep::Progress{stage:"previewReceive",preview:br#"{"en":"Receiving evaluation output","de":"Auswertungsergebnis wird empfangen"}"#})
+         }
+@@ -300,7 +310,7 @@
+                 let overlay = generation3d_provisional_snapshot(input.snapshot, context.provisional(), &owner.gumball);
+                 let evaluated = {
+                     let doc = ArtifactView::with_operation(overlay.as_ref().unwrap_or(input.snapshot), input.history, input.operation.clone());
+-                    owner.with_session_waking_when(|session| flow_eval_tick::evaluate(window.window_id(), window.window_kind_id(), &doc, &cfg, session, retained_eval, turn_started_us, effect, Some(&mut self.tick)), |step| !matches!(step, Ok((None, _))))
++                    owner.with_session_waking_when(|session| { session.content.attach(input.operation.app_instance_id); flow_eval_tick::evaluate(window.window_id(), window.window_kind_id(), &doc, &cfg, session, retained_eval, turn_started_us, effect, Some(&mut self.tick)) }, |step| !matches!(step, Ok((None, _))))
+                 };
+                 if let Some(overlay) = overlay {
+                     overlay.retire_cold();
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📥️import-preview.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📥️import-preview.rs
+@@ -35,7 +35,7 @@
+             let incoming = document(incoming_servable);
+             assert_eq!(flow_eval_tick::may_rearm(&incoming.host_snapshot), incoming_servable);
+             let file = semio_s_artifact_procedural_3d_io::document_io::export_document(&incoming,"txt").unwrap();
+-            import_document::ImportDocument { name: file.filename, payload: file.data, widget_id: None, channel: None, texture_id: None }
++            import_document::ImportDocument { file: None, name: file.filename, payload: file.data, widget_id: None, channel: None, texture_id: None }
+         } else {
+             let texture = &textures["textureImport"];
+             let id = texture["target"]["textureId"].as_str().unwrap();
+@@ -50,7 +50,7 @@
+             old.host_snapshot.synapses.push(SynapseSpec {
+                 id: "mesh-data".into(), from: "mesh-source".into(), from_port: "text".into(), to: "mesh".into(), to_port: "data".into(),
+             });
+-            import_document::ImportDocument { name: "texture.png".into(), payload: data.into(), widget_id: Some("mesh-source".into()), channel: Some("text".into()), texture_id: Some(id.into()) }
++            import_document::ImportDocument { file: None, name: "texture.png".into(), payload: data.into(), widget_id: Some("mesh-source".into()), channel: Some("text".into()), texture_id: Some(id.into()) }
+         };
+         let current_servable = flow_eval_tick::may_rearm(&old.host_snapshot);
+         if !row["incomingServable"].is_null() { assert_eq!(current_servable, old_servable); }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -137,7 +137,7 @@
+     let generation=incoming.generation.cold_builder_mut().unwrap();generation.generations.push(FormGeneration{id:law["generationId"].as_str().unwrap().into(),name:law["generationName"].as_str().unwrap().into(),values:[(law["questionId"].as_str().unwrap().into(),value)].into()});generation.selected_generation_id=Some(law["selectedGenerationId"].as_str().unwrap().into());generation.preview_text=Some(law["previewText"].as_str().unwrap().into());
+     let export=semio_s_artifact_procedural_3d_io::document_io::export_document(&incoming,"txt").unwrap();
+     let source_bytes=semio_s_artifact_procedural_3d_io::document_io::import_payload_bytes(&export.data).unwrap();assert!(matches!(source_bytes,std::borrow::Cow::Borrowed(_)));assert_eq!(source_bytes.as_ptr(),export.data.as_ptr());assert_eq!(source_bytes.as_ref(),export.data.as_bytes());
+-    let command=Generation3dCommand::ImportDocument(import_document::ImportDocument{name:export.filename,payload:export.data,widget_id:None,channel:None,texture_id:None});
++    let command=Generation3dCommand::ImportDocument(import_document::ImportDocument{file: None, name:export.filename,payload:export.data,widget_id:None,channel:None,texture_id:None});
+     let actor=law["openedActor"].as_str().unwrap();let mut app=context::app_with_actor(protocol::ActorId(actor.into())).await;app.bind_actor(actor).await;
+     let meta=semio_plugin::artifact_app_laws::meta(actor);semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
+     let mut receipt=semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
+@@ -299,7 +299,7 @@
+         Generation3dCommand::FlowTessellateCancelResolve(semio_s_artifact_procedural_3d_preview_eval::FlowTessellateCancelResolve { window_id: "w1".into(), window_kind_id: "procedural-preview".into(), output: semio_framework_value::DslValue::Null, ok: true, fault: None, original_input: None, input_valid: true }),
+         Generation3dCommand::SetContributions(set_contributions::SetContributions { json: "[]".into(), page: 0, page_count: 1 }),
+         Generation3dCommand::ImportDocumentRequest(import_document_request::ImportDocumentRequest { widget_id: None, channel: None, texture_id: None }),
+-        Generation3dCommand::ImportDocument(import_document::ImportDocument { name: "cube.stl".into(), payload: "data:model/stl;base64,aGVsbG8=".into(), widget_id: None, channel: None, texture_id: None }),
++        Generation3dCommand::ImportDocument(import_document::ImportDocument { file: None, name: "cube.stl".into(), payload: "data:model/stl;base64,aGVsbG8=".into(), widget_id: None, channel: None, texture_id: None }),
+         Generation3dCommand::ExportDocument(export_document::ExportDocument { format: "stl".into(), widget_id: None }),
+         Generation3dCommand::ExportShapesResolve(export_document::ExportShapesResolve { format: "step".into(), data: "ISO-10303-21;".into(), binary: false, ..Default::default() }),
+         Generation3dCommand::CancelExport(export_document::CancelExport {}),
+@@ -641,7 +641,7 @@
+     let generation=incoming.generation.cold_builder_mut().unwrap();generation.generations.push(FormGeneration{id:state["generationId"].as_str().unwrap().into(),name:state["generationName"].as_str().unwrap().into(),values:[(state["questionId"].as_str().unwrap().into(),value)].into()});generation.selected_generation_id=Some(state["selectedGenerationId"].as_str().unwrap().into());generation.preview_text=Some(state["previewText"].as_str().unwrap().into());
+     let mut config=Generation3dConfig::default();config.selected_generation_id=Some(prior_id);
+     let export=semio_s_artifact_procedural_3d_io::document_io::export_document(&incoming,"txt").unwrap();
+-    let command=Generation3dCommand::ImportDocument(import_document::ImportDocument{name:export.filename,payload:export.data,widget_id:None,channel:None,texture_id:None});
++    let command=Generation3dCommand::ImportDocument(import_document::ImportDocument{file: None, name:export.filename,payload:export.data,widget_id:None,channel:None,texture_id:None});
+     let history=semio_plugin::HistoryView::empty();let interaction=protocol::InteractionState::default();let hover=semio_plugin::app::InteractionHoverState::default();
+     let operation=semio_plugin::app::AppOperationContext{ retained: semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 2 << 20, maximum_depth: 128 },app_instance_id:1,parent_document_id:"original-import-state".into(),operation_id:1,generation:1,canonical_base_revision:[1;32],authoring_seed:"original-import-state".into()};
+     let owner=semio_plugin::ArtifactInstanceOperationOwnerHandle::new(<Generation3dPlayApp as ArtifactEditor>::build_instance_operation_owner());
+@@ -665,7 +665,7 @@
+     }
+     let mut no_canceled_publication=true;
+     for stop in state["cancelAfterHops"].as_array().unwrap(){let mut work=Generation3dImportWork::new(owner.clone());let token=semio_framework_job::root_cancel_token();for _ in 0..stop.as_u64().unwrap(){let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(1,u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),token.clone(),||Some(0),&mut spent,&mut cx_receipt);match work.step(&inputs,&mut cx){Ok(ArtifactCommandWorkStep::Progress{..})=>{},Ok(ArtifactCommandWorkStep::Complete(emit))=>{no_canceled_publication=false;discard(emit);break},_=>{no_canceled_publication=false;break}}}token.cancel_now();let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(8,u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),token,||Some(0),&mut spent,&mut cx_receipt);match work.step(&inputs,&mut cx){Err(_)=>{},Ok(ArtifactCommandWorkStep::Complete(emit))=>{no_canceled_publication=false;discard(emit)},_=>no_canceled_publication=false}close(&mut work);}
+-    let other=Generation3dSnapshotRead::new(<Generation3dPlayApp as ArtifactEditor>::reference_birth().expect("explicit reference snapshot producer")().expect("the reference snapshot births"));let Generation3dCommand::ImportDocument(payload)=&command else{unreachable!()};let changed_command=Generation3dCommand::ImportDocument(import_document::ImportDocument{name:payload.name.clone(),payload:format!("{}\n",payload.payload),widget_id:None,channel:None,texture_id:None});let mut stale_refused=true;
++    let other=Generation3dSnapshotRead::new(<Generation3dPlayApp as ArtifactEditor>::reference_birth().expect("explicit reference snapshot producer")().expect("the reference snapshot births"));let Generation3dCommand::ImportDocument(payload)=&command else{unreachable!()};let changed_command=Generation3dCommand::ImportDocument(import_document::ImportDocument{file: None, name:payload.name.clone(),payload:format!("{}\n",payload.payload),widget_id:None,channel:None,texture_id:None});let mut stale_refused=true;
+     for root in state["staleRoots"].as_array().unwrap(){let mut work=Generation3dImportWork::new(owner.clone());let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(1,u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),semio_framework_job::root_cancel_token(),||Some(0),&mut spent,&mut cx_receipt);match work.step(&inputs,&mut cx).unwrap(){ArtifactCommandWorkStep::Progress{..}=>{},ArtifactCommandWorkStep::Complete(emit)=>{stale_refused=false;discard(emit)},_=>stale_refused=false}let stale=if root=="command"{ArtifactCommandInputs{command:&changed_command,snapshot_read:ArtifactCommandSnapshotRead::unavailable(&operation),..inputs}}else{ArtifactCommandInputs{snapshot:&*other,snapshot_read:ArtifactCommandSnapshotRead::unavailable(&operation),..inputs}};let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(8,u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),semio_framework_job::root_cancel_token(),||Some(0),&mut spent,&mut cx_receipt);match work.step(&stale,&mut cx){Err(_)=>{},Ok(ArtifactCommandWorkStep::Complete(emit))=>{stale_refused=false;discard(emit)},_=>stale_refused=false}close(&mut work);}
+     let mut owner_closed=false;for _ in 0..1000000{if semio_s_artifact_procedural_3d_testkit::retirement_driver::close_instance_owner_turn::<Generation3dInstanceOperationOwner>(&owner){owner_closed=true;break}}
+     for(budget,turns,progress,parsed_units,admission,valid,graph,generations,camera,selection,effects)in checks{assert!(progress&&turns>1&&parsed_units,"whole TXT parse/conversion/load preparation must yield under scalar grants on the original route");assert!(admission&&valid&&graph&&generations&&camera&&selection&&effects,"canonical original load/config must restore every authored imported semantic field");}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json
+@@ -360,10 +360,19 @@
+     },
+     {
+      "id": "payload",
+-     "required": true,
++     "required": false,
+      "sample": "solid part"
+     },
+     {
++     "id": "file",
++     "required": false,
++     "sample": {
++      "root": "abababababababababababababababababababababababababababababababab",
++      "byteSize": 684,
++      "mediaType": "model/stl"
++     }
++    },
++    {
+      "id": "widgetId",
+      "required": false,
+      "sample": "n1"
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🌐️flow-eval-chain-and-bounded-job-factory/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🌐️flow-eval-chain-and-bounded-job-factory/🦀️.rs
+@@ -101,12 +101,12 @@
+     }
+ 
+     fn receive_original_command(&mut self,command:&mut Generation3dViewCommand,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+-        if let Generation3dViewCommand::FlowTessellateResolve(payload)=command{self.tessellate.configure_scope([Some(preview::BODY_KEY),None],[Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY),None]);return self.tessellate.receive(payload,cx)}if let Generation3dViewCommand::FlowEvalResolve(payload)=command{self.evaluation.configure_scope([Some(preview::BODY_KEY),None],[Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY),None]);return self.evaluation.receive(payload,cx)}Ok(true)
++        if let Generation3dViewCommand::FlowTessellateResolve(payload)=command{self.tessellate.configure_scope([Some(preview::BODY_KEY),None],[Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY),None]);return self.tessellate.receive(payload,cx)}if let Generation3dViewCommand::FlowEvalResolve(payload)=command{if preview_eval::is_content_reply(payload){return Ok(true)}self.evaluation.configure_scope([Some(preview::BODY_KEY),None],[Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY),None]);return self.evaluation.receive(payload,cx)}Ok(true)
+     }
+ 
+     fn work_demands(&self,input:&ArtifactCommandInputs<'_,ViewerApp<Generation3dViewer>>,maximum_copy_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+         if let Generation3dViewCommand::FlowTessellateResolve(payload)=input.command{return self.instance_owner.inspect_original::<Generation3dViewInstanceOperationOwner,_>(|owner|owner.eval_session.as_ref().map_or_else(||Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview session is closing")),|session|self.tessellate.demands(payload,session,maximum_copy_bytes)))?.unwrap_or(Ok(Default::default()))}
+-        if let Generation3dViewCommand::FlowEvalResolve(payload)=input.command{return self.instance_owner.inspect_original::<Generation3dViewInstanceOperationOwner,_>(|owner|owner.eval_session.as_ref().map_or_else(||Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview session is closing")),|session|self.evaluation.demands(payload,session,maximum_copy_bytes)))?.unwrap_or(Ok(Default::default()))}
++        if let Generation3dViewCommand::FlowEvalResolve(payload)=input.command{if preview_eval::is_content_reply(payload){return Ok(Default::default())}return self.instance_owner.inspect_original::<Generation3dViewInstanceOperationOwner,_>(|owner|owner.eval_session.as_ref().map_or_else(||Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview session is closing")),|session|self.evaluation.demands(payload,session,maximum_copy_bytes)))?.unwrap_or(Ok(Default::default()))}
+         self.instance_owner.inspect_original::<Generation3dViewInstanceOperationOwner, _>(|owner| {
+             let Some(session) = owner.eval_session.as_ref() else { return Ok(Default::default()) };
+             self.tick.demands(session, maximum_copy_bytes)
+@@ -125,6 +125,16 @@
+         }
+         if let Generation3dViewCommand::FlowEvalResolve(payload)=input.command{
+             if self.complete||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview command work is terminal").into())}
++            if preview_eval::is_content_reply(payload){
++                let grant=cx.retained_grant();
++                if cx.is_cancelled()||cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(ArtifactCommandWorkStep::Pending{stage:"previewReceive",preview:br#"{"en":"Receiving an imported file","de":"Importierte Datei wird empfangen"}"#})}
++                let folded=self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner,_>(|owner|owner.with_session_waking(|session|{session.content.attach(input.operation.app_instance_id);preview_eval::fold_content_reply(payload,session,grant)}))?;
++                let (extension_invocations,repaint)=folded.map_err(|error|Fault::from(error.to_string()))?;
++                cx.consume_fuel(1);
++                self.complete=true;
++                let ui_scope=if repaint{generation3d_view_chain_ui_scope(false)}else{semio_framework::kernel::UiDirtyScope::None};
++                return Ok(ArtifactCommandWorkStep::Complete(Emit{extension_invocations,ui_scope,..Default::default()}))
++            }
+             if self.evaluation.is_folded(){if let Some(ui_scope)=self.evaluation.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner,_>(|owner|owner.with_session_waking(|session|self.evaluation.step(payload,session,cx)))??;}
+             return Ok(ArtifactCommandWorkStep::Progress{stage:"previewReceive",preview:br#"{"en":"Receiving evaluation output","de":"Auswertungsergebnis wird empfangen"}"#})
+         }
+@@ -149,7 +159,7 @@
+             }
+             let viewed = Generation3dViewedDocument::resolve(input.snapshot, input.config);
+             let evaluated = self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| {
+-                let result = owner.with_session_waking_when(|session| self.tick.step(window.window_id(), window.window_kind_id(), &viewed.snapshot().host_snapshot, &[], tolerance, session, retained_eval, preview_eval::PreviewEvaluationSource::WithFallback, turn_started_us, effect, |_| {}), |step| !matches!(step, Ok((None, _))));
++                let result = owner.with_session_waking_when(|session| { session.content.attach(input.operation.app_instance_id); self.tick.step(window.window_id(), window.window_kind_id(), &viewed.snapshot().host_snapshot, &[], tolerance, session, retained_eval, preview_eval::PreviewEvaluationSource::WithFallback, turn_started_us, effect, |_| {}) }, |step| !matches!(step, Ok((None, _))));
+                 use preview_eval::PreviewEvalRunOwner as _;
+                 if let (Ok(Ok((Some(outcome), _))), Some((_, link))) = (&result, owner.preview_eval_parts()) {
+                     link.note_evaluation_invocations(&outcome.extension_invocations);
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔭️viewer-and-interaction-topology/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔭️viewer-and-interaction-topology/🦀️.rs
+@@ -243,6 +243,10 @@
+                 window_kind_id: str_arg(&["windowKindId", "window_kind_id"]).unwrap_or_default(),
+             })),
+             "flowEvalResolve" => {
++                if args.get("holder").is_some() && args.get("output").is_some() {
++                    let window_id=original_reply_text(&mut args,"windowId",true)?;let window_kind_id=original_reply_text(&mut args,"windowKindId",true)?;let extension_id=original_reply_text(&mut args,"extensionId",true)?;let output=original_reply_output(&mut args)?;
++                    return Ok(Generation3dViewCommand::FlowEvalResolve(semio_s_artifact_procedural_3d_preview_eval::FlowEvalResolve{window_id,window_kind_id,node_hash:0,extension_id,output,ok:original_fault.is_none(),fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid:true}));
++                }
+                 let input_valid=original_reply_valid(&args,false,false);
+                 if !input_valid{return Ok(Generation3dViewCommand::FlowEvalResolve(semio_s_artifact_procedural_3d_preview_eval::FlowEvalResolve{window_id:String::new(),window_kind_id:String::new(),node_hash:0,extension_id:String::new(),output:semio_framework_value::DslValue::Null,ok:original_fault.is_none(),fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid}))}
+                 let node_hash=args.get("nodeHash").and_then(semio_framework_value::DslValue::as_u64).unwrap();
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json
+@@ -35,7 +35,7 @@
+   ],
+   "acceptFilter": ".stl,.obj,.ply,.gltf,.glb,.3mf,.dwg,.dxf,.step,.stp,.json,.txt",
+   "editorActions": [
+-    { "id": "importDocumentRequest", "kind": "Shell", "inPalette": true, "labelEn": "Import File…", "labelDe": "Datei importieren…", "chord": "mod+o" },
++    { "id": "importDocumentRequest", "kind": "Shell", "inPalette": true, "labelEn": "Import…", "labelDe": "Importieren…", "chord": "mod+o" },
+     { "id": "exportDocument", "kind": "Shell", "inPalette": true, "labelEn": "Export Model", "labelDe": "Modell exportieren", "chord": "mod+shift+e" },
+     { "id": "cancelExport", "kind": "Shell", "inPalette": true, "labelEn": "Cancel Export", "labelDe": "Export abbrechen", "chord": "mod+alt+x" },
+     { "id": "importDocument", "kind": "Mutation", "inPalette": false, "labelEn": "Import File", "labelDe": "Datei importieren" }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/⏱️tick-and-resolve/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/⏱️tick-and-resolve/🦀️.rs
+@@ -254,6 +254,9 @@
+     let retained_grant = effect.grant();
+     let mut extension_invocations = Vec::new();
+     for pending in pending_extension_evals {
++        if !session.content.admit(window_id, &pending.extension_id, &pending.input_json) {
++            continue;
++        }
+         let resume = session.has_evaluation_progress(pending.node_hash);
+         let dependency_json = if resume { String::new() } else { geometry_dependency_json(host_snapshot, &pending.neuron_id) };
+         extension_invocations.push(evaluate_invocation(pending, resume, dependency_json, window_id, window_kind_id));
+@@ -262,6 +265,8 @@
+         let issue = extension_invocations.is_empty();
+         extension_invocations.extend(preview_tessellate_invocations(window_id, window_kind_id, session, host_snapshot, preview_off, tolerance, source, issue, effect)?);
+     }
++    let (content_calls, content_releases) = feed_window(session, window_id, window_kind_id, host_snapshot);
++    extension_invocations.extend(content_calls);
+     session.note_window_tick_outcome(window_id, tick_is_unfinished(more, extension_invocations.len()), retained_grant)?;
+     if !extension_invocations.is_empty() {
+         session.note_window_extensions_in_flight(window_id, extension_invocations.len(), retained_grant)?;
+@@ -271,6 +276,7 @@
+     if !more && extension_invocations.is_empty() {
+         extension_invocations.extend(session.claim_request().map(|request| ExtensionInvocation::notify("", semio_plugin::kernel::extension_routing::EXTENSION_CLAIMS_CAPABILITY, request)));
+     }
++    extension_invocations.extend(content_releases);
+     let publication = preview_eval_publication_for(session, host_snapshot, retained_eval, source);
+     Ok(FlowEvalTickOutcome { extension_invocations, publication, census_moved: node_census_digest(session.status_json()) != census_before })
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,8 @@
+ semio-framework-dsl-record = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-job-publication = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/📦️packages/🦀️rust" }
+ semio-framework = { workspace = true }
++semio-framework-blob-port = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🫙️blob-port/📦️packages/🦀️rust" }
++semio-framework-content-feed = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚚️content-feed/📦️packages/🦀️rust" }
+ semio-framework-artifact-flow-flow = { workspace = true }
+ semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+ semio-framework-job = { workspace = true }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🚚️content-feed/🦀️.rs
+@@ -0,0 +1,110 @@
++//! 🚚️ The feed of imported files through the preview evaluation: an evaluation waits until its extension holds the file, one
++//! `content.write` per file is under way, its receipt releases the next in the same turn, and a waiting node says why.
++
++use super::*;
++use semio_framework_content_feed::{pending_downstream, ContentStatus, ContentStep, CONTENT_RELEASE_CAPABILITY, CONTENT_WRITE_CAPABILITY};
++use semio_framework_value::{DslValue, ValueError, retained_clone::RetainedCloneGrant};
++use std::collections::BTreeSet;
++
++fn content_waiter(window_id: &str, window_kind_id: &str) -> semio_framework_blob_port::BlobWaiter {
++    semio_framework_blob_port::BlobWaiter::Resume { action: "flowEvalTick".into(), args_json: semio_framework_pack_json::to_json_string(&window_args(window_id, window_kind_id)) }
++}
++
++/// 🗂️ The roots of the files the graph itself names.
++pub fn declared_content(host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot) -> BTreeSet<String> {
++    host_snapshot.widgets.iter().filter_map(|widget| match widget {
++        semio_framework_artifact_flow_flow::Widget::InputContent { file, .. } => Some(file.root.clone()),
++        _ => None,
++    }).collect()
++}
++
++/// 📤️ The calls a step owes, and the releases, which nobody answers.
++pub fn content_invocations(window_id: &str, window_kind_id: &str, step: ContentStep) -> (Vec<ExtensionInvocation>, Vec<ExtensionInvocation>) {
++    let calls = step.calls.into_iter().map(|call| {
++        let request = call.request_json(window_id, window_kind_id);
++        ExtensionInvocation::new(call.extension_id, CONTENT_WRITE_CAPABILITY, request, "flowEvalResolve")
++    }).collect();
++    let releases = step.releases.into_iter().map(|(extension_id, holder)| {
++        let request = semio_framework_pack_json::to_json_string(&DslValue::object([("holder".to_string(), DslValue::String(holder))]));
++        ExtensionInvocation::notify(extension_id, CONTENT_RELEASE_CAPABILITY, request)
++    }).collect();
++    (calls, releases)
++}
++
++/// 👣️ The next step of one window's feeds after a walk.
++pub fn feed_window(session: &mut FlowEvalSession, window_id: &str, window_kind_id: &str, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot) -> (Vec<ExtensionInvocation>, Vec<ExtensionInvocation>) {
++    let waiter = content_waiter(window_id, window_kind_id);
++    let step = session.content.step(window_id, &declared_content(host_snapshot), Some(&waiter));
++    content_invocations(window_id, window_kind_id, step)
++}
++
++/// 📬️ Whether an extension answer belongs to a `content.write`: it echoes the holder and carries no node hash.
++pub fn is_content_reply(payload: &FlowEvalResolve) -> bool {
++    payload.input_valid && payload.node_hash == 0 && payload.original_input.as_ref().is_some_and(|input| input.get("holder").is_some())
++}
++
++fn loading_percents(session: &FlowEvalSession) -> Vec<(String, Option<u64>)> {
++    session.content.statuses().into_iter().map(|(root, status)| (root, status.percent().map(|percent| percent / 5))).collect()
++}
++
++/// 🧾️ Folds one receipt or fault into the gate and names the next call at once, so a file does not cost an evaluation hop per
++/// chunk. The window's answer is settled only when no further call follows. The scope asks for a repaint when a file moved by a
++/// twentieth or changed state, and when the feed stops.
++pub fn fold_content_reply(payload: &FlowEvalResolve, session: &mut FlowEvalSession, grant: RetainedCloneGrant) -> Result<(Vec<ExtensionInvocation>, bool), ValueError> {
++    let before = loading_percents(session);
++    let root = payload.original_input.as_ref().and_then(|input| input.get("root")).and_then(DslValue::as_str).unwrap_or_default();
++    match &payload.fault {
++        Some(fault) => {
++            let fault = semio_os_flow_preview::echoed_fault(fault.clone());
++            session.content.fail(&payload.window_id, &payload.extension_id, root, &fault.code.0);
++        }
++        None => {
++            if !session.content.answer(&payload.window_id, &payload.extension_id, &payload.output) {
++                session.content.fail(&payload.window_id, &payload.extension_id, root, "content.unsupported");
++            }
++        }
++    }
++    let waiter = content_waiter(&payload.window_id, &payload.window_kind_id);
++    let step = session.content.advance(&payload.window_id, Some(&waiter));
++    let (mut invocations, releases) = content_invocations(&payload.window_id, &payload.window_kind_id, step);
++    match invocations.len() {
++        0 => {
++            session.settle_window_extension(&payload.window_id, grant)?;
++        }
++        1 => {}
++        more => {
++            session.note_window_extensions_in_flight(&payload.window_id, more - 1, grant)?;
++        }
++    }
++    let repaint = invocations.is_empty() || loading_percents(session) != before;
++    invocations.extend(releases);
++    Ok((invocations, repaint))
++}
++
++/// 🚥️ `status_json` with every node that waits for a file saying so in `language`: the content node and everything wired
++/// after it.
++pub fn content_status_json(status_json: Option<String>, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, session: &FlowEvalSession, language: &str) -> Option<String> {
++    let statuses = session.content.statuses();
++    let mut blocked = BTreeMap::new();
++    let mut names = BTreeMap::new();
++    for widget in &host_snapshot.widgets {
++        let semio_framework_artifact_flow_flow::Widget::InputContent { id, file, name } = widget else { continue };
++        let Some(status) = statuses.get(&file.root).filter(|status| **status != ContentStatus::Ready) else { continue };
++        blocked.insert(id.clone(), *status);
++        names.insert(id.clone(), name.clone());
++    }
++    if blocked.is_empty() {
++        return status_json;
++    }
++    let pending = pending_downstream(host_snapshot.synapses.iter().map(|synapse| (synapse.from.as_str(), synapse.to.as_str())), &blocked);
++    let mut object = status_json.as_deref().and_then(|text| semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()).and_then(|value| value.as_object().cloned()).unwrap_or_else(semio_framework_pack_json::Object::new);
++    for (node, waiting) in pending {
++        let Some(labels) = names.get(&waiting.cause).and_then(|name| waiting.status.labels(name)) else { continue };
++        let Some((_, label)) = labels.into_iter().find(|(tag, _)| *tag == language) else { continue };
++        let mut entry = semio_framework_pack_json::Object::new();
++        entry.insert("status", semio_framework_pack_json::Value::String(if matches!(waiting.status, ContentStatus::Loading { .. }) { "computing" } else { "blocked" }.to_string()));
++        entry.insert("message", semio_framework_pack_json::Value::String(label));
++        object.insert(node, semio_framework_pack_json::Value::Object(entry));
++    }
++    Some(semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Object(object)))
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
+@@ -66,6 +66,10 @@
+ #[path = "🔎️direct-export/🦀️.rs"]
+ mod direct_export;
+ pub use direct_export::*;
++
++#[path = "🚚️content-feed/🦀️.rs"]
++mod content_feed;
++pub use content_feed::*;
+ 
+ #[path = "⏱️tick-and-resolve/🦀️.rs"]
+ mod tick_and_resolve;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
+@@ -225,7 +225,7 @@
+                 .action_destructive("removeGeneration")
+                 .mutation_command("renameGeneration", LocalizedLabel::native("Rename Generation", "Generation umbenennen"), "document")
+                 .mutation_command("updateGenerationValues", LocalizedLabel::native("Update Generation Values", "Generationswerte aktualisieren"), "document")
+-                .shell_command("importDocumentRequest", LocalizedLabel::native("Import File…", "Datei importieren…"), "transfer")
++                .shell_command("importDocumentRequest", LocalizedLabel::native("Import…", "Importieren…"), "transfer")
+                 .shell_command("exportDocument", LocalizedLabel::native("Export Model", "Modell exportieren"), "transfer")
+                 .shell_command("cancelExport", LocalizedLabel::native("Cancel Export", "Export abbrechen"), "transfer")
+                 .command(CommandDefinition::bounded_catalog("importDocument", LocalizedLabel::native("Import File", "Datei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+@@ -298,7 +298,7 @@
+                 .command_args("importDocumentRequest", vec![semio_plugin::ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).hidden(), semio_plugin::ActionArgDef::text("channel", LocalizedLabel::native("Input", "Eingabe")).hidden(), semio_plugin::ActionArgDef::text("textureId", LocalizedLabel::native("Texture", "Textur")).hidden()])
+                 .command_args("importDocumentRequest", semio_plugin::ActionArgDef::file_pick("importDocument", &["application/json", ".json"], 16777216, false))
+                 .action_interactive_job("importDocumentRequest", InteractiveJobClassification::Migrated)
+-                .command_args("importDocument", vec![semio_plugin::ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required().hidden(), semio_plugin::ActionArgDef::text("payload", LocalizedLabel::native("File content", "Dateiinhalt")).required().hidden(), semio_plugin::ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).hidden(), semio_plugin::ActionArgDef::text("channel", LocalizedLabel::native("Input", "Eingabe")).hidden(), semio_plugin::ActionArgDef::text("textureId", LocalizedLabel::native("Texture", "Textur")).hidden()])
++                .command_args("importDocument", vec![semio_plugin::ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required().hidden(), semio_plugin::ActionArgDef::text("payload", LocalizedLabel::native("File content", "Dateiinhalt")).hidden(), semio_plugin::ActionArgDef::object("file", LocalizedLabel::native("Stored file", "Gespeicherte Datei"), vec![semio_plugin::ActionArgDef::text("root", LocalizedLabel::native("Content address", "Inhaltsadresse")), semio_plugin::ActionArgDef::number("byteSize", LocalizedLabel::native("Size in bytes", "Größe in Bytes")), semio_plugin::ActionArgDef::text("mediaType", LocalizedLabel::native("Media type", "Medientyp"))]).hidden(), semio_plugin::ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).hidden(), semio_plugin::ActionArgDef::text("channel", LocalizedLabel::native("Input", "Eingabe")).hidden(), semio_plugin::ActionArgDef::text("textureId", LocalizedLabel::native("Texture", "Textur")).hidden()])
+                 .action_interactive_job("importDocument", InteractiveJobClassification::Migrated)
+                 
+ }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json
+@@ -84,7 +84,7 @@
+   "brep.mesh.fromBrep": {"group": {"en": "Mesh Conversion", "de": "Netzumwandlung"}, "name": {"en": "Mesh from B-Rep", "de": "Netz aus B-Rep"}, "summary": {"en": "Tessellates geometry into a mesh.", "de": "Zerlegt Geometrie in ein Netz."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "deflection": {"en": "Deflection", "de": "Abweichung"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.importGlb": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from GLB", "de": "Netz aus GLB"}, "summary": {"en": "Reads a mesh from GLB data.", "de": "Liest ein Netz aus GLB-Daten."}, "channels": {"data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.importObj": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from OBJ", "de": "Netz aus OBJ"}, "summary": {"en": "Reads a mesh from OBJ text.", "de": "Liest ein Netz aus OBJ-Text."}, "channels": {"data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+-  "brep.mesh.importStl": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from STL", "de": "Netz aus STL"}, "summary": {"en": "Reads a mesh from an imported binary STL file.", "de": "Liest ein Netz aus einer importierten binären STL-Datei."}, "channels": {"decoderVersion": {"en": "Reader Version", "de": "Leserversion"}, "data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
++  "brep.mesh.importStl": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from STL", "de": "Netz aus STL"}, "summary": {"en": "Reads a mesh from an imported binary or text STL file.", "de": "Liest ein Netz aus einer importierten binären oder Text-STL-Datei."}, "channels": {"decoderVersion": {"en": "Reader Version", "de": "Leserversion"}, "data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.inset": {"group": {"en": "Mesh Editing", "de": "Netzbearbeitung"}, "name": {"en": "Inset Mesh Faces", "de": "Netzflächen einrücken"}, "summary": {"en": "Adds smaller faces inside chosen faces.", "de": "Setzt kleinere Flächen in gewählte Flächen."}, "channels": {"mesh": {"en": "Mesh", "de": "Netz"}, "faces": {"en": "Faces", "de": "Flächen"}, "amount": {"en": "Amount", "de": "Betrag"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.inspectEdge": {"group": {"en": "Mesh Analysis", "de": "Netzanalyse"}, "name": {"en": "Inspect Mesh Edge", "de": "Netzkante ansehen"}, "summary": {"en": "The ends and length of one edge.", "de": "Enden und Länge einer Kante."}, "channels": {"mesh": {"en": "Mesh", "de": "Netz"}, "index": {"en": "Index", "de": "Nummer"}, "start": {"en": "Start", "de": "Anfang"}, "end": {"en": "End", "de": "Ende"}, "length": {"en": "Length", "de": "Länge"}}},
+   "brep.mesh.inspectFace": {"group": {"en": "Mesh Analysis", "de": "Netzanalyse"}, "name": {"en": "Inspect Mesh Face", "de": "Netzfläche ansehen"}, "summary": {"en": "The corners, normal and center of one face.", "de": "Ecken, Normale und Mitte einer Fläche."}, "channels": {"mesh": {"en": "Mesh", "de": "Netz"}, "index": {"en": "Index", "de": "Nummer"}, "vertices": {"en": "Vertices", "de": "Ecken"}, "normal": {"en": "Normal", "de": "Normale"}, "center": {"en": "Center", "de": "Mittelpunkt"}}},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 📥️ Binary STL read from stored content, one page per turn. The importer answers a reference with the triangle count and
++//! 📥️ Binary or text STL read from stored content, one page per turn. The importer answers a reference with the triangle count and
+ //! the bounds; a modelling operator collects the same triangles under its own, smaller limit.
+ //! @see ../../../../../../../🧰️framework/🔨️modules/🚚️content-feed
+ 
+@@ -9,11 +9,13 @@
+ use semio_plugin_extension::extension_runtime_lift::with_content_store;
+ 
+ /// 🔢️ Version of this reader, part of the evaluation cache key of the importer.
+-pub const STL_DECODER_VERSION: f64 = 1.0;
++pub const STL_DECODER_VERSION: f64 = 2.0;
+ /// 📏️ Most triangles an imported file holds.
+ pub const IMPORT_TRIANGLE_LIMIT: u64 = 1_500_000;
+ const HEADER: usize = 84;
+ const FACET: usize = 50;
++/// 📏️ Longest line of a text STL.
++const LINE: usize = 1_024;
+ 
+ /// 🗂️ The stored file a `content` value names.
+ #[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
+@@ -70,7 +72,64 @@
+     }
+ }
+ 
+-/// 🚶️ A binary STL taken apart page by page.
++/// 📄️ Where a text STL stands between two pages.
++#[derive(Default, semio_framework_value::RetireOwned)]
++struct TextStl {
++    line: Vec<u8>,
++    corners: Vec<f32>,
++    open: bool,
++    closed: bool,
++}
++
++impl TextStl {
++    /// 👣️ Takes the whole lines of `bytes`; `facet` gets every facet as its `endfacet` passes.
++    fn feed(&mut self, bytes: &[u8], facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<(), EvalError> {
++        for &byte in bytes {
++            if byte != b'\n' {
++                if self.line.len() == LINE {
++                    return Err(broken_text());
++                }
++                self.line.push(byte);
++                continue;
++            }
++            self.take_line(facet)?;
++        }
++        Ok(())
++    }
++
++    fn take_line(&mut self, facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<(), EvalError> {
++        let line = std::mem::take(&mut self.line);
++        let mut words = line.split(u8::is_ascii_whitespace).filter(|word| !word.is_empty());
++        match words.next() {
++            None | Some(b"outer" | b"endloop") => {}
++            Some(b"solid") if !self.open => self.open = true,
++            Some(b"endsolid") if self.open && self.corners.is_empty() => (self.open, self.closed) = (false, true),
++            Some(b"facet") if self.open && self.corners.is_empty() => {}
++            Some(b"vertex") if self.open && self.corners.len() < 9 => {
++                for _ in 0..3 {
++                    let value = words.next().and_then(|word| std::str::from_utf8(word).ok()).and_then(|word| word.parse::<f32>().ok()).filter(|value| value.is_finite()).ok_or_else(broken_text)?;
++                    self.corners.push(value);
++                }
++            }
++            Some(b"endfacet") if self.corners.len() == 9 => {
++                facet(std::array::from_fn(|corner| std::array::from_fn(|axis| self.corners[corner * 3 + axis])));
++                self.corners.clear();
++            }
++            Some(_) => return Err(broken_text()),
++        }
++        self.line = line;
++        self.line.clear();
++        Ok(())
++    }
++
++    /// 🏁️ Takes the last line and refuses a file that stops inside a solid.
++    fn finish(&mut self, facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<(), EvalError> {
++        self.take_line(facet)?;
++        if self.open || !self.closed { Err(broken_text()) } else { Ok(()) }
++    }
++}
++
++/// 🚶️ A binary or text STL taken apart page by page.
+ #[derive(semio_framework_value::RetireOwned)]
+ pub struct StlScan {
+     file: ContentFile,
+@@ -80,12 +139,13 @@
+     read: u64,
+     maximum: u64,
+     purpose: StlUse,
++    text: Option<TextStl>,
+ }
+ 
+ impl StlScan {
+     /// 🌱️ A scan that refuses more than `maximum` triangles in the words of `purpose`.
+     pub fn new(file: ContentFile, maximum: u64, purpose: StlUse) -> Self {
+-        Self { file, offset: 0, carry: Vec::new(), triangles: None, read: 0, maximum, purpose }
++        Self { file, offset: 0, carry: Vec::new(), triangles: None, read: 0, maximum, purpose, text: None }
+     }
+ 
+     pub fn file(&self) -> &ContentFile {
+@@ -111,17 +171,24 @@
+             return Err(truncated());
+         }
+         self.offset += page.len() as u64;
++        if self.text.is_some() {
++            return self.step_text(page, facet);
++        }
+         let mut rest = page;
+         if self.triangles.is_none() {
+             let take = (HEADER - self.carry.len()).min(rest.len());
+             self.carry.extend_from_slice(&rest[..take]);
+             rest = &rest[take..];
++            if self.carry.len() < HEADER && self.offset < self.file.byte_size {
++                return Ok(false);
++            }
++            let text = self.carry.trim_ascii_start().starts_with(b"solid");
+             if self.carry.len() < HEADER {
+-                return if self.offset < self.file.byte_size { Ok(false) } else { Err(truncated()) };
++                return if text { self.start_text(rest, facet) } else { Err(truncated()) };
+             }
+             let count = u64::from(u32::from_le_bytes([self.carry[80], self.carry[81], self.carry[82], self.carry[83]]));
+             if count * FACET as u64 + HEADER as u64 > self.file.byte_size {
+-                return Err(if self.carry.starts_with(b"solid") { text_stl() } else { truncated() });
++                return if text { self.start_text(rest, facet) } else { Err(truncated()) };
+             }
+             if count > self.maximum {
+                 return Err(invalid(self.purpose.refusal(count)));
+@@ -155,6 +222,39 @@
+         if self.offset < self.file.byte_size { Ok(false) } else { Err(truncated()) }
+     }
+ 
++    /// 📄️ The bytes held for the header are the first lines of a text file.
++    fn start_text(&mut self, rest: &[u8], facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<bool, EvalError> {
++        let mut head = std::mem::take(&mut self.carry);
++        head.extend_from_slice(rest);
++        self.text = Some(TextStl::default());
++        self.step_text(&head, facet)
++    }
++
++    /// 📄️ Lines of a text file; the triangle count is known only at the end, and facets above the limit are counted only.
++    fn step_text(&mut self, page: &[u8], facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<bool, EvalError> {
++        let Self { text, read, maximum, offset, file, .. } = self;
++        let Some(text) = text else { return Err(broken_text()) };
++        let mut count = |triangle| {
++            *read += 1;
++            if *read <= *maximum {
++                facet(triangle);
++            }
++        };
++        text.feed(page, &mut count)?;
++        if *offset < file.byte_size {
++            return Ok(false);
++        }
++        text.finish(&mut count)?;
++        match self.read {
++            0 => Err(invalid("The file holds no triangles. | Die Datei enthält keine Dreiecke.")),
++            count if count > self.maximum => Err(invalid(self.purpose.refusal(count))),
++            count => {
++                self.triangles = Some(count);
++                Ok(true)
++            }
++        }
++    }
++
+     /// 📄️ One stored page through [`Self::step`].
+     fn step_stored(&mut self, facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<bool, EvalError> {
+         with_content_store(|store| match store.read(&self.file.root, self.offset) {
+@@ -168,8 +268,8 @@
+     invalid("The file is not a whole binary STL file. | Die Datei ist keine vollständige binäre STL-Datei.")
+ }
+ 
+-fn text_stl() -> EvalError {
+-    invalid("This is a text STL file; save it as binary STL. | Dies ist eine Text-STL-Datei; speichere sie als binäre STL.")
++fn broken_text() -> EvalError {
++    invalid("The file is not a whole text STL file. | Die Datei ist keine vollständige Text-STL-Datei.")
+ }
+ 
+ fn corners(facet: &[u8]) -> Result<[[f32; 3]; 3], EvalError> {
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🧪️tests/🟦️.test.ts
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🧪️tests/🟦️.test.ts
+@@ -4,7 +4,7 @@
+ import fixture from "../🧫️fixtures/🔣️.json";
+ 
+ type Point = [number, number, number];
+-type Case = { name: string; header: string; triangles?: Point[][]; grid?: { columns: number; rows: number; step: number }; trailing?: number; declared?: number; expect: { triangles: number; minimum: number[]; maximum: number[] } };
++type Case = { name: string; header: string; triangles?: Point[][]; grid?: { columns: number; rows: number; step: number }; trailing?: number; declared?: number; encoding?: "text"; newline?: string; expect: { triangles: number; minimum: number[]; maximum: number[] } };
+ 
+ function triangles(row: Case): Point[][] {
+   if (!row.grid) return row.triangles ?? [];
+@@ -16,8 +16,12 @@
+ }
+ 
+ /** 🧱️ The bytes of a case, the same layout the Rust test writes. */
+-function file(row: Case): ArrayBuffer {
++function file(row: Case): ArrayBuffer | string {
+   const list = triangles(row);
++  if (row.encoding === "text") {
++    const lines = list.flatMap((triangle) => [" facet normal 0 0 0", "  outer loop", ...triangle.map((point) => `   vertex ${point.join(" ")}`), "  endloop", " endfacet"]);
++    return [`solid ${row.header}`, ...lines, `endsolid ${row.header}`].join(row.newline ?? "\n");
++  }
+   const bytes = new ArrayBuffer(84 + list.length * 50 + (row.trailing ?? 0));
+   const view = new DataView(bytes);
+   new Uint8Array(bytes).set(new TextEncoder().encode(row.header));
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🧪️tests/🦀️.rs
+@@ -18,7 +18,28 @@
+     case["triangles"].as_array().unwrap().iter().map(|triangle| std::array::from_fn(|corner| std::array::from_fn(|axis| triangle[corner][axis].as_f64().unwrap() as f32))).collect()
+ }
+ 
++fn text_file(case: &serde_json::Value) -> Vec<u8> {
++    let newline = case["newline"].as_str().unwrap_or("\n");
++    let name = case["header"].as_str().unwrap();
++    let mut lines = vec![format!("solid {name}")];
++    for triangle in triangles(case) {
++        lines.extend([" facet normal 0 0 0".into(), "  outer loop".into()]);
++        lines.extend(triangle.iter().map(|[x, y, z]| format!("   vertex {x} {y} {z}")));
++        lines.extend(["  endloop".into(), " endfacet".into()]);
++    }
++    lines.push(format!("endsolid {name}"));
++    let mut text = lines.join(newline);
++    if let Some([from, to]) = case["replace"].as_array().map(Vec::as_slice) {
++        text = text.replacen(from.as_str().unwrap(), to.as_str().unwrap(), 1);
++    }
++    text.truncate(text.len() - case["cut"].as_u64().unwrap_or(0) as usize);
++    text.into_bytes()
++}
++
+ fn file(case: &serde_json::Value) -> Vec<u8> {
++    if case["encoding"].as_str() == Some("text") {
++        return text_file(case);
++    }
+     let triangles = triangles(case);
+     let mut bytes = case["header"].as_str().unwrap().as_bytes().to_vec();
+     bytes.resize(80, 0);
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🧫️fixtures/🔣️.json
+@@ -2,11 +2,15 @@
+   "files": [
+     { "name": "one triangle", "header": "semio", "triangles": [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]], "expect": { "triangles": 1, "minimum": [0, 0, 0], "maximum": [1, 1, 0] } },
+     { "name": "grid larger than two pages", "header": "semio", "grid": { "columns": 40, "rows": 40, "step": 0.5 }, "expect": { "triangles": 3200, "minimum": [0, 0, 0], "maximum": [20, 20, 0] } },
+-    { "name": "trailing bytes after the last facet", "header": "semio", "triangles": [[[-2, -3, -4], [1, 0, 0], [0, 1, 0]]], "trailing": 7, "expect": { "triangles": 1, "minimum": [-2, -3, -4], "maximum": [1, 1, 0] } }
++    { "name": "trailing bytes after the last facet", "header": "semio", "triangles": [[[-2, -3, -4], [1, 0, 0], [0, 1, 0]]], "trailing": 7, "expect": { "triangles": 1, "minimum": [-2, -3, -4], "maximum": [1, 1, 0] } },
++    { "name": "one triangle as text", "header": "semio", "encoding": "text", "triangles": [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]], "expect": { "triangles": 1, "minimum": [0, 0, 0], "maximum": [1, 1, 0] } },
++    { "name": "text grid larger than two pages with carriage returns", "header": "semio", "encoding": "text", "newline": "\r\n", "grid": { "columns": 24, "rows": 24, "step": 0.5 }, "expect": { "triangles": 1152, "minimum": [0, 0, 0], "maximum": [12, 12, 0] } }
+   ],
+   "refusals": [
+     { "name": "count beyond the bytes", "header": "semio", "triangles": [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]], "declared": 2, "expect": "whole binary STL" },
+-    { "name": "text STL", "header": "solid cube", "triangles": [], "declared": 100, "expect": "binary STL" },
++    { "name": "text STL cut off", "header": "cube", "encoding": "text", "triangles": [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]], "cut": 20, "expect": "whole text STL" },
++    { "name": "text STL with a word that is no number", "header": "cube", "encoding": "text", "triangles": [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]], "replace": ["vertex 1", "vertex one"], "expect": "whole text STL" },
++    { "name": "text STL over the limit of the caller", "header": "cube", "encoding": "text", "grid": { "columns": 2, "rows": 2, "step": 1 }, "maximum": 7, "expect": "at most" },
+     { "name": "no triangles", "header": "semio", "triangles": [], "expect": "no triangles" },
+     { "name": "over the limit of the caller", "header": "semio", "grid": { "columns": 2, "rows": 2, "step": 1 }, "maximum": 7, "expect": "at most" }
+   ],
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🔗️combine-source/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🔗️combine-source/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🔗️ Captures both borrowed polygon inputs through the existing polygon parser.
++//! 🔗️ Captures both borrowed polygon inputs through the existing polygon parser, or reads a referenced imported file.
+ 
+ use super::*;
+ use semio_framework_3d::mesh::{MeshAuthoredDifference,MeshAuthoredIntersection,MeshAuthoredUnion,PolygonCombine};
+@@ -24,13 +24,20 @@
+     operation:&'static str,
+     side:usize,
+     receipt:[usize;4],
++    stored:[Option<StlMeshSource>;2],
+ }
+ 
+ impl CombineSource {
+     pub(super) fn new(operation:&'static str)->Self {
+-        Self{left_parser:PolygonSourcePreparation::new(),right_parser:PolygonSourcePreparation::new(),left:None,right:None,job:None,operation,side:0,receipt:[0;4]}
++        Self{left_parser:PolygonSourcePreparation::new(),right_parser:PolygonSourcePreparation::new(),left:None,right:None,job:None,operation,side:0,receipt:[0;4],stored:[None,None]}
+     }
+ 
++    /// 📥️ The inputs that are imported files, read from stored content instead of parsed.
++    pub(super) fn referencing(mut self,stored:[Option<StlMeshSource>;2])->Self {
++        self.stored=stored;
++        self
++    }
++
+     pub(super) fn phase(&self)->&'static str {
+         match &self.job{
+             Some(PairJob::Combine(job))=>job.phase(),
+@@ -48,6 +55,7 @@
+             Some(PairJob::Intersection(job))=>job.demand(copy),
+             Some(PairJob::Difference(job))=>job.demand(copy),
+             Some(PairJob::Union(job))=>job.demand(copy),
++            None if self.stored[self.side].is_some()=>Ok(RetirementDemand{depth:1,..Default::default()}),
+             None=>{
+                 let parser=if self.side==0{&self.left_parser}else{&self.right_parser};
+                 let grant=parser.cold_grant(inputs[self.side],1,copy.max(1)).map_err(|_|ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"unable to quote the second mesh source"))?.retirement;
+@@ -76,11 +84,18 @@
+             return result.map_err(EvalError::Retained);
+         }
+         let grant=effect.grant();
+-        let parse=if self.side==0{&mut self.left_parser}else{&mut self.right_parser};
+-        let result=parse.step(inputs[self.side],PolygonSourceGrant{maximum_units:1,maximum_projection_bytes:grant.maximum_copy_bytes,retirement:grant},effect).map_err(invalid);
+-        let progress=parse.normal_step_retained_progress();
+-        self.post(progress);
+-        if let Some(right)=result?.source {
++        let parsed=if let Some(stored)=&mut self.stored[self.side] {
++            let mesh=stored.step()?;
++            self.post(RetainedCloneProgress{copied_items:1,..Default::default()});
++            mesh.map(welded_polygons)
++        } else {
++            let parse=if self.side==0{&mut self.left_parser}else{&mut self.right_parser};
++            let result=parse.step(inputs[self.side],PolygonSourceGrant{maximum_units:1,maximum_projection_bytes:grant.maximum_copy_bytes,retirement:grant},effect).map_err(invalid);
++            let progress=parse.normal_step_retained_progress();
++            self.post(progress);
++            result?.source
++        };
++        if let Some(right)=parsed {
+             if self.side==0{self.left=Some(right);self.side=1;return Ok(None);}
+             let left=self.left.take().expect("left polygon source retained");
+             let next=match self.operation{
+@@ -97,3 +112,19 @@
+         Ok(None)
+     }
+ }
++
++/// 🧵️ The triangles of an imported file as polygons with shared vertices: corners at exactly one point are one vertex.
++fn welded_polygons(mesh:semio_framework_mesh_engine::MeshData)->PolygonMeshSource {
++    let mut found=std::collections::HashMap::<[u32;3],u32>::new();
++    let mut vertices=Vec::new();
++    let corners:Vec<u32>=mesh.indices.iter().map(|index| {
++        let at=*index as usize*3;
++        let point=[mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]];
++        *found.entry(point.map(|value|(value+0.0).to_bits())).or_insert_with(|| {
++            vertices.push(point);
++            vertices.len() as u32-1
++        })
++    }).collect();
++    let faces=corners.chunks_exact(3).filter(|face|face[0]!=face[1]&&face[1]!=face[2]&&face[0]!=face[2]).map(<[u32]>::to_vec).collect();
++    PolygonMeshSource {vertices,faces,surface:Vec::new(),attributes:Default::default(),materials:Default::default(),textures:Default::default()}
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs
+@@ -538,20 +538,23 @@
+     }
+     pub fn preparation(operation:&'static str,session:Session,input:&Dictionary)->Result<Self,EvalError> {
+         Self::source_text(operation,input)?;
+-        let referenced=if uses_source_text(operation) {None} else {StlMeshSource::of(input.get("mesh"))?};
++        let mut referenced=if uses_source_text(operation) {None} else {StlMeshSource::of(input.get("mesh"))?};
++        let mut pair=None;
+         if matches!(operation,"combine"|"intersect"|"difference"|"union") {
+-            if referenced.is_some()||StlMeshSource::of(input.get("other"))?.is_some() {return Err(invalid("This operator cannot read an imported file directly; add Triangulate between them. | Dieser Operator kann eine importierte Datei nicht direkt lesen; füge Triangulieren dazwischen ein."));}
+-            Self::named_mesh_text("other",input)?;
++            let other=StlMeshSource::of(input.get("other"))?;
++            if other.is_none() {Self::named_mesh_text("other",input)?;}
++            pair=Some([referenced.take(),other]);
+         }
+         let progress=neural_engine::OperatorProgress {phase:"mesh-source-parse",units_done:0,units_total:1};
+         Ok(Self {job:None,surface:None,brep_job:None,import:None,preparation:Some(MeshPreparation {operation,session:Some(session),input:None,source:Some(match referenced {Some(source)=>MeshSourcePreparation::Content(source),None=>match operation {
+             "importObj" => MeshSourcePreparation::Obj(ObjSourceCursor::new()),
+-            "combine"|"intersect"|"difference"|"union" => MeshSourcePreparation::Combine(CombineSource::new(operation)),
++            "combine"|"intersect"|"difference"|"union" => MeshSourcePreparation::Combine(CombineSource::new(operation).referencing(pair.take().unwrap_or_default())),
+             "importGlb" => MeshSourcePreparation::Binary(BinaryMeshSource::new()),
+             _ => MeshSourcePreparation::Polygon(PolygonSourcePreparation::new()),
+         }}),reconstruction:None,next:None,input_retirement:Default::default(),retire_input:false}),retirement:None,decimation:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,progress,cancelled:false})
+     }
+     pub fn source_text<'a>(operation:&str,input:&'a Dictionary)->Result<&'a str,EvalError> {if uses_source_text(operation) {return input.get("data").and_then(Value::as_dictionary).and_then(|text|text.get("value")).and_then(Value::as_atom).and_then(Atom::as_str).ok_or_else(||invalid("data must be text"));}if input.get("mesh").and_then(Value::as_dictionary).is_some_and(|mesh|mesh.get("source").is_some()) {return Ok("");}Self::named_mesh_text("mesh",input)}
++    fn other_text<'a>(input:&'a Dictionary)->Result<&'a str,EvalError> {if input.get("other").and_then(Value::as_dictionary).is_some_and(|mesh|mesh.get("source").is_some()) {return Ok("");}Self::named_mesh_text("other",input)}
+     fn named_mesh_text<'a>(channel:&str,input:&'a Dictionary)->Result<&'a str,EvalError> {
+         let mesh=input.get(channel).and_then(Value::as_dictionary).filter(|mesh|mesh.schema()==Some("mesh")).ok_or_else(||invalid(format!("{channel} requires a mesh")))?;
+         mesh.get("data").and_then(Value::as_atom).and_then(Atom::as_str).ok_or_else(||invalid(format!("{channel} data is missing")))
+@@ -619,7 +622,7 @@
+                     },
+                     MeshSourcePreparation::Combine(source)=>{
+                         let input=state.input.as_ref().expect("Combine input is held during capture");
+-                        let inputs=[text,Self::named_mesh_text("other",input)?];
++                        let inputs=[text,Self::other_text(input)?];
+                         match source.demand(inputs,grant.maximum_copy_bytes).and_then(|demand|cx.admit_work_step(demand)) {
+                             Ok(true)=>match cx.with_original_effect(source_grant.retirement,|_,effect|source.step(inputs,effect)) {
+                                 Ok(Some((result,work)))=>{
+@@ -916,7 +919,7 @@
+         if self.retirement.is_none() && self.fault.is_none() && !self.cancelled {
+             if let Some(state)=self.preparation.as_ref().filter(|state|!state.retire_input && state.input_retirement.terminal_is_empty()) {
+                 if let (Some(MeshSourcePreparation::Combine(source)),Some(input))=(state.source.as_ref(),state.input.as_ref()) {
+-                    if let (Ok(left),Ok(right))=(Self::named_mesh_text("mesh",input),Self::named_mesh_text("other",input)) {
++                    if let (Ok(left),Ok(right))=(Self::source_text(state.operation,input),Self::other_text(input)) {
+                         return source.demand([left,right],copy);
+                     }
+                 }
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-widget-input/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-widget-input/🧪️tests/🔬️unit/🦀️.rs
+@@ -23,7 +23,7 @@
+     std::mem::replace(&mut snapshot.host_snapshot, projected).retire_cold();
+     let payload = semio_framework_pack_json::to_json_string(&snapshot);
+     snapshot.retire_cold();
+-    context::dispatch(&mut app, Generation3dCommand::ImportDocument(semio_s_artifact_procedural_3d_import_document::ImportDocument { name: "selected-input.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
++    context::dispatch(&mut app, Generation3dCommand::ImportDocument(semio_s_artifact_procedural_3d_import_document::ImportDocument { file: None, name: "selected-input.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
+     let before = context::snapshot(&app);
+     let mut binding = serde_json::Value::Null;
+     for action in case["actions"].as_array().unwrap() {
+@@ -81,7 +81,7 @@
+         }).expect("the evaluation host binds its snapshot");
+         std::mem::replace(&mut snapshot.host_snapshot, projected).retire_cold();
+         let payload = semio_framework_pack_json::to_json_string(&snapshot); snapshot.retire_cold();
+-        context::dispatch(&mut app, Generation3dCommand::ImportDocument(semio_s_artifact_procedural_3d_import_document::ImportDocument { name: "mesh-source.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
++        context::dispatch(&mut app, Generation3dCommand::ImportDocument(semio_s_artifact_procedural_3d_import_document::ImportDocument { file: None, name: "mesh-source.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
+         let before = context::snapshot(&app);
+         let view = context::preview_views("mesh-source", "second").0;
+         let mut args = case["command"].clone(); args["widgetId"] = "construct".into(); args["channel"] = "data".into(); args["facet"] = "meshSource".into();
+@@ -154,7 +154,7 @@
+         std::mem::replace(&mut snapshot.host_snapshot, projected).retire_cold();
+         let payload = semio_framework_pack_json::to_json_string(&snapshot);
+         snapshot.retire_cold();
+-        context::dispatch(&mut app, Generation3dCommand::ImportDocument(semio_s_artifact_procedural_3d_import_document::ImportDocument { name: "collection.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
++        context::dispatch(&mut app, Generation3dCommand::ImportDocument(semio_s_artifact_procedural_3d_import_document::ImportDocument { file: None, name: "collection.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
+         let before = context::snapshot(&app);
+         let view = context::preview_views("collection", "second").0;
+         let mut args = case["command"].clone();
+@@ -209,7 +209,7 @@
+     std::mem::replace(&mut snapshot.host_snapshot, projected).retire_cold();
+     let payload = semio_framework_pack_json::to_json_string(&snapshot);
+     snapshot.retire_cold();
+-    context::dispatch(&mut app, Generation3dCommand::ImportDocument(semio_s_artifact_procedural_3d_import_document::ImportDocument { name: "variable.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
++    context::dispatch(&mut app, Generation3dCommand::ImportDocument(semio_s_artifact_procedural_3d_import_document::ImportDocument { file: None, name: "variable.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
+     let before = context::snapshot(&app);
+     let view = context::preview_views("metadata", "second").0;
+     let change = context::act_with_view(&mut app, "setWidgetInput", serde_json::json!({"widgetId":"parameter","facet":"variableName","channel":"name","value":"  Width  "}), view.clone()).await.unwrap();
+@@ -257,7 +257,7 @@
+     }).expect("the evaluation host binds its snapshot");
+     std::mem::replace(&mut snapshot.host_snapshot, projected).retire_cold();
+     let payload = semio_framework_pack_json::to_json_string(&snapshot); snapshot.retire_cold();
+-    context::dispatch(&mut app, Generation3dCommand::ImportDocument(import_document::ImportDocument { name: "texture-scope.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
++    context::dispatch(&mut app, Generation3dCommand::ImportDocument(import_document::ImportDocument { file: None, name: "texture-scope.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
+     let before = context::snapshot(&app);
+     let request = import_document_request::ImportDocumentRequest { widget_id: Some("construct".into()), channel: Some("data".into()), texture_id: Some("image".into()) };
+     let emitted = import_document_request::emit(&request, &before.host_snapshot).unwrap();
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs
+@@ -219,7 +219,7 @@
+         Generation3dCommand::FlowTessellateCancelResolve(semio_s_artifact_procedural_3d_preview_eval::FlowTessellateCancelResolve { window_id: "w1".into(), window_kind_id: "procedural-preview".into(), output: crate::preview_reply::dto(serde_json::json!({"ok":true,"retired":1})), fault: None, ok: true, original_input: None, input_valid: true }),
+         Generation3dCommand::SetContributions(set_contributions::SetContributions { json: "[]".into(), page: 0, page_count: 1 }),
+         Generation3dCommand::ImportDocumentRequest(import_document_request::ImportDocumentRequest { widget_id: None, channel: None, texture_id: None }),
+-        Generation3dCommand::ImportDocument(import_document::ImportDocument { name: "cube.stl".into(), payload: "data:model/stl;base64,aGVsbG8=".into(), widget_id: None, channel: None, texture_id: None }),
++        Generation3dCommand::ImportDocument(import_document::ImportDocument { file: None, name: "cube.stl".into(), payload: "data:model/stl;base64,aGVsbG8=".into(), widget_id: None, channel: None, texture_id: None }),
+         Generation3dCommand::ExportDocument(export_document::ExportDocument { format: "stl".into(), widget_id: None }),
+         Generation3dCommand::ExportShapesResolve(export_document::ExportShapesResolve { format: "step".into(), data: "ISO-10303-21;".into(), binary: false, ..Default::default() }),
+         Generation3dCommand::CancelExport(export_document::CancelExport {}),
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🚪️archive-and-brep-laws/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🚪️archive-and-brep-laws/🦀️.rs
+@@ -94,7 +94,7 @@
+     std::mem::replace(&mut snapshot.host_snapshot, projected).retire_cold();
+     let payload = semio_framework_pack_json::to_json_string(&snapshot);
+     snapshot.retire_cold();
+-    context::dispatch(&mut app, Generation3dCommand::ImportDocument(import_document::ImportDocument { name:"measurements.json".into(), payload, widget_id:None, channel:None, texture_id:None })).await;
++    context::dispatch(&mut app, Generation3dCommand::ImportDocument(import_document::ImportDocument { file: None, name:"measurements.json".into(), payload, widget_id:None, channel:None, texture_id:None })).await;
+     context::drain_flow_eval_ticks(&mut app).await;
+     let rendered = context::render(&mut app, flow_window::GENERATION_3D_PLAY_BODY_MAIN).await;
+     let scene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::NodeGraphScene>(&rendered).unwrap();
+@@ -153,7 +153,7 @@
+     std::mem::replace(&mut snapshot.host_snapshot,projected).retire_cold();
+     let payload = semio_framework_pack_json::to_json_string(&snapshot);
+     snapshot.retire_cold();
+-    context::dispatch(&mut app,Generation3dCommand::ImportDocument(import_document::ImportDocument { name:"live-brep-selection.json".into(),payload,widget_id:None,channel:None,texture_id:None })).await;
++    context::dispatch(&mut app,Generation3dCommand::ImportDocument(import_document::ImportDocument { file: None, name:"live-brep-selection.json".into(),payload,widget_id:None,channel:None,texture_id:None })).await;
+     context::drain_flow_eval_ticks(&mut app).await;
+     let before = context::snapshot(&app);
+     let graph = context::render(&mut app,flow_window::GENERATION_3D_PLAY_BODY_MAIN).await;
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪄️mesh-component-laws/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪄️mesh-component-laws/🦀️.rs
+@@ -224,7 +224,7 @@
+         let snapshot = mesh_selection_fixture_snapshot(operation);
+         let payload = semio_framework_pack_json::to_json_string(&snapshot);
+         snapshot.retire_cold();
+-        context::dispatch(&mut app, Generation3dCommand::ImportDocument(import_document::ImportDocument { name: "mesh-selection.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
++        context::dispatch(&mut app, Generation3dCommand::ImportDocument(import_document::ImportDocument { file: None, name: "mesh-selection.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
+         context::drain_flow_eval_ticks(&mut app).await;
+         let selected: Vec<String> = serde_json::from_value(case["ids"].clone()).unwrap();
+         context::select_domain(&mut app, selection::DOMAIN, granularity, &selected.iter().map(String::as_str).collect::<Vec<_>>()).await;
+@@ -297,7 +297,7 @@
+         let snapshot = mesh_selection_fixture_snapshot(operation);
+         let payload = semio_framework_pack_json::to_json_string(&snapshot);
+         snapshot.retire_cold();
+-        context::dispatch(&mut app, Generation3dCommand::ImportDocument(import_document::ImportDocument { name: "mesh-quick-action.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
++        context::dispatch(&mut app, Generation3dCommand::ImportDocument(import_document::ImportDocument { file: None, name: "mesh-quick-action.json".into(), payload, widget_id: None, channel: None, texture_id: None })).await;
+         context::drain_flow_eval_ticks(&mut app).await;
+         let args: semio_framework_value::DslValue = serde_json::json!({"domainId":selection::DOMAIN,"granularityId":granularity}).into();
+         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "setInteractionGranularity", Some(args.clone()), &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🗂️feeds/🦀️.rs
+@@ -0,0 +1,93 @@
++//! 🗂️ The feeds of one app instance, one gate per window. A holder is `{window}/{root}`, so an extension lets a file go
++//! only when the graph names it no longer, not when the node that reads it is done.
++
++use crate::{content_references, ContentGate, ContentStatus, ContentStep};
++use semio_framework_blob_port::{BlobMailbox, BlobWaiter};
++use semio_framework_replication_mutation::{address_text, BlobReference};
++use semio_framework_value::DslValue;
++use std::collections::{BTreeMap, BTreeSet};
++
++#[derive(Default)]
++struct WindowFeed {
++    gate: ContentGate,
++    wanted: BTreeSet<String>,
++}
++
++/// 🗂️ Every window's gate, and the app instance whose mailbox reads the index nodes.
++#[derive(Default)]
++pub struct ContentFeeds {
++    instance: Option<u32>,
++    windows: BTreeMap<String, WindowFeed>,
++}
++
++impl ContentFeeds {
++    /// 📮️ Names the app instance; without one nothing is read or sent.
++    pub fn attach(&mut self, instance: u32) {
++        self.instance = Some(instance);
++    }
++
++    /// 🚧️ Whether an evaluation of `window` may go to `extension_id`; what it lacks is wanted.
++    pub fn admit(&mut self, window: &str, extension_id: &str, input_json: &str) -> bool {
++        let Ok(input) = semio_framework_pack_json::from_json_str::<DslValue>(input_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return true };
++        content_references(&input).iter().filter_map(BlobReference::file).fold(true, |ready, file| {
++            let held = self.windows.entry(window.to_string()).or_default();
++            let root = address_text(&file.root);
++            let holder = format!("{window}/{root}");
++            held.wanted.insert(root);
++            held.gate.want(extension_id, &file, &holder) && ready
++        })
++    }
++
++    /// 👣️ Lets go of what neither the graph (`declared`) nor this walk names, and names the next calls of `window`.
++    pub fn step(&mut self, window: &str, declared: &BTreeSet<String>, waiter: Option<&BlobWaiter>) -> ContentStep {
++        let (Some(instance), Some(held)) = (self.instance, self.windows.get_mut(window)) else { return ContentStep::default() };
++        let live: BTreeSet<String> = declared.iter().chain(held.wanted.iter()).map(|root| format!("{window}/{root}")).collect();
++        held.wanted.clear();
++        held.gate.retain(&live);
++        held.gate.step(&BlobMailbox::of_instance(instance), waiter)
++    }
++
++    /// ▶️ Names the next calls of `window` after an answer, without letting anything go.
++    pub fn advance(&mut self, window: &str, waiter: Option<&BlobWaiter>) -> ContentStep {
++        let (Some(instance), Some(held)) = (self.instance, self.windows.get_mut(window)) else { return ContentStep::default() };
++        held.gate.step(&BlobMailbox::of_instance(instance), waiter)
++    }
++
++    /// 📬️ Takes a receipt of `window`.
++    pub fn answer(&mut self, window: &str, extension_id: &str, output: &DslValue) -> bool {
++        self.windows.get_mut(window).is_some_and(|held| held.gate.answer(extension_id, output))
++    }
++
++    /// ⛔️ A call of `window` failed with a fault code.
++    pub fn fail(&mut self, window: &str, extension_id: &str, root: &str, code: &str) {
++        if let Some(held) = self.windows.get_mut(window) {
++            held.gate.fail(extension_id, root, code);
++        }
++    }
++
++    /// 🛑️ Stops every feed that is not finished.
++    pub fn cancel_all(&mut self) {
++        self.windows.values_mut().for_each(|held| held.gate.cancel_all());
++    }
++
++    /// ♻️ Asks again for every missing, damaged and cancelled file.
++    pub fn retry_all(&mut self) {
++        self.windows.values_mut().for_each(|held| held.gate.retry());
++        if let Some(instance) = self.instance {
++            BlobMailbox::of_instance(instance).retry_missing();
++        }
++    }
++
++    /// 🚥️ Where every file stands, by root; a window still waiting wins over one that is ready.
++    pub fn statuses(&self) -> BTreeMap<String, ContentStatus> {
++        let mut found = BTreeMap::new();
++        for held in self.windows.values() {
++            for (root, status) in held.gate.statuses() {
++                if found.get(root).is_none_or(|known| *known == ContentStatus::Ready) {
++                    found.insert(root.to_string(), status);
++                }
++            }
++        }
++        found
++    }
++}
+--- a/🧰️framework/🔨️modules/🚚️content-feed/🚚️feed/🦀️.rs
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🚚️feed/🦀️.rs
+@@ -13,7 +13,7 @@
+ /// 📏️ Most bytes of one call, the body ceiling of the binary lane.
+ pub const CONTENT_CHUNK_BYTES: u64 = 61_440;
+ 
+-/// 📤️ One call to make: a range of one leaf, or with no leaf a question what is held.
++/// 📤️ One call to make: a range that starts in one leaf and may end in the `next` one, or with no leaf a question what is held.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct ContentCall {
+     pub extension_id: String,
+@@ -22,10 +22,11 @@
+     pub byte_size: u64,
+     pub offset: u64,
+     pub leaf: Option<(String, u64, u64)>,
++    pub next: Option<String>,
+ }
+ 
+ impl ContentCall {
+-    /// 🔤️ The request the shell takes. `$leaf`, `from` and `length` are the shell's to resolve; the rest is the lane
++    /// 🔤️ The request the shell takes. `$leaf`, `$next`, `from` and `length` are the shell's to resolve; the rest is the lane
+     /// header, and `windowId` and `windowKindId` come back with the answer.
+     pub fn request_json(&self, window_id: &str, window_kind_id: &str) -> String {
+         use semio_framework_value::DslValue as V;
+@@ -35,6 +36,9 @@
+             fields.push(("from".to_string(), V::Number(semio_framework_value::Number::UInt(*from))));
+             fields.push(("length".to_string(), V::Number(semio_framework_value::Number::UInt(*length))));
+         }
++        if let Some(next) = &self.next {
++            fields.push(("$next".to_string(), V::String(next.clone())));
++        }
+         semio_framework_pack_json::to_json_string(&V::Object(fields))
+     }
+ }
+@@ -99,9 +103,21 @@
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct ContentSplice {
+     pub leaf: Option<(String, usize, usize)>,
++    pub next: Option<String>,
+     pub header: String,
+ }
+ 
++impl ContentSplice {
++    /// 🧵️ The body of the call: the range of `leaf` and, past its end, the start of `next`; `None` when the blobs are too
++    /// short.
++    pub fn body(&self, leaf: &[u8], next: &[u8]) -> Option<Vec<u8>> {
++        let Some((_, from, length)) = &self.leaf else { return Some(Vec::new()) };
++        let mut body = leaf.get(*from..leaf.len().min(from.checked_add(*length)?))?.to_vec();
++        body.extend_from_slice(next.get(..length - body.len())?);
++        Some(body)
++    }
++}
++
+ /// ✂️ Splits a [`ContentCall::request_json`]; `None` for anything else.
+ pub fn content_splice(request_json: &str) -> Option<ContentSplice> {
+     use semio_framework_value::DslValue as V;
+@@ -115,8 +131,13 @@
+         Some(_) => return None,
+         None => None,
+     };
+-    let header = fields.into_iter().filter(|(name, _)| !matches!(name.as_str(), "$leaf" | "from" | "length")).collect();
+-    Some(ContentSplice { leaf, header: semio_framework_pack_json::to_json_string(&V::Object(header)) })
++    let next = match fields.iter().find(|(name, _)| name == "$next") {
++        Some((_, V::String(next))) => Some(next.clone()),
++        Some(_) => return None,
++        None => None,
++    };
++    let header = fields.into_iter().filter(|(name, _)| !matches!(name.as_str(), "$leaf" | "$next" | "from" | "length")).collect();
++    Some(ContentSplice { leaf, next, header: semio_framework_pack_json::to_json_string(&V::Object(header)) })
+ }
+ 
+ /// 📊️ What one pass of the gate asks for.
+@@ -138,7 +159,9 @@
+     pub fn want(&mut self, extension_id: &str, file: &ByteReference, holder: &str) -> bool {
+         let feed = self.feeds.entry((extension_id.to_string(), address_text(&file.root))).or_default();
+         feed.file.get_or_insert(*file);
+-        feed.holders.insert(holder.to_string());
++        if feed.holders.insert(holder.to_string()) {
++            feed.released.retain(|gone| gone != holder);
++        }
+         feed.status == Some(ContentStatus::Ready)
+     }
+ 
+@@ -176,7 +199,7 @@
+                 continue;
+             }
+             let Some(holder) = newcomer.or_else(|| feed.holders.first().cloned()) else { continue };
+-            let mut call = ContentCall { extension_id: extension_id.clone(), holder: holder.clone(), root: root.clone(), byte_size: file.byte_size, offset: feed.next, leaf: None };
++            let mut call = ContentCall { extension_id: extension_id.clone(), holder: holder.clone(), root: root.clone(), byte_size: file.byte_size, offset: feed.next, leaf: None, next: None };
+             let loading = feed.status != Some(ContentStatus::Ready);
+             if loading && feed.probed && feed.next < file.byte_size {
+                 let chunk = BYTE_CHUNK_BYTES as u64;
+@@ -196,7 +219,14 @@
+                     Leaf::Found(hash) => {
+                         let from = feed.next % chunk;
+                         let end = (feed.next - from + chunk).min(file.byte_size);
+-                        call.leaf = Some((address_text(&hash), from, (end - feed.next).min(CONTENT_CHUNK_BYTES)));
++                        let mut length = (file.byte_size - feed.next).min(CONTENT_CHUNK_BYTES);
++                        if length > end - feed.next {
++                            match feed.leaf(mailbox, waiter, feed.next / chunk + 1) {
++                                Leaf::Found(following) => call.next = Some(address_text(&following)),
++                                _ => length = end - feed.next,
++                            }
++                        }
++                        call.leaf = Some((address_text(&hash), from, length));
+                     }
+                 }
+             }
+@@ -238,6 +268,7 @@
+             if matches!(feed.status, Some(ContentStatus::Missing | ContentStatus::Damaged | ContentStatus::Cancelled)) {
+                 (feed.status, feed.probed, feed.under_way) = (None, false, None);
+                 feed.registered.clear();
++                feed.released.retain(|gone| !feed.holders.contains(gone));
+             }
+         }
+     }
+@@ -275,6 +306,19 @@
+         self.retain(&BTreeSet::new());
+     }
+ 
++    /// 📊️ Every file that has a state, by its root.
++    pub fn statuses(&self) -> impl Iterator<Item = (&str, ContentStatus)> {
++        self.feeds.iter().filter_map(|((_, root), feed)| feed.status.map(|status| (root.as_str(), status)))
++    }
++
++    /// 🛑️ Cancels every file that is not held yet.
++    pub fn cancel_all(&mut self) {
++        let roots: BTreeSet<String> = self.feeds.keys().map(|(_, root)| root.clone()).collect();
++        for root in &roots {
++            self.cancel(root);
++        }
++    }
++
+     /// 🚥️ Where `root` stands at `extension_id`.
+     pub fn status(&self, extension_id: &str, root: &str) -> Option<ContentStatus> {
+         self.feeds.get(&(extension_id.to_string(), root.to_string())).and_then(|feed| feed.status)
+--- a/🧰️framework/🔨️modules/🚚️content-feed/🟦️.ts
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🟦️.ts
+@@ -141,23 +141,33 @@
+   return [...found.values()];
+ }
+ 
+-/** 📤️ One call to make: a range of one leaf, or with no leaf a question what is held. */
+-export type ContentCall = Readonly<{ extensionId: string; holder: string; root: string; byteSize: number; offset: number; leaf?: Readonly<{ hash: string; from: number; length: number }> }>;
++/** 📤️ One call to make: a range that starts in one leaf and may end in the `next` one, or with no leaf a question what is held. */
++export type ContentCall = Readonly<{ extensionId: string; holder: string; root: string; byteSize: number; offset: number; leaf?: Readonly<{ hash: string; from: number; length: number; next?: string }> }>;
+ 
+-/** 🔤️ The request the shell takes; `$leaf`, `from` and `length` are the shell's to resolve. */
++/** 🔤️ The request the shell takes; `$leaf`, `$next`, `from` and `length` are the shell's to resolve. */
+ export function contentRequest(call: ContentCall, windowId: string, windowKindId: string): string {
+   const { extensionId, holder, root, byteSize, offset, leaf } = call;
+-  return JSON.stringify({ windowId, windowKindId, holder, extensionId, root, byteSize, offset, ...(leaf ? { $leaf: leaf.hash, from: leaf.from, length: leaf.length } : {}) });
++  return JSON.stringify({ windowId, windowKindId, holder, extensionId, root, byteSize, offset, ...(leaf ? { $leaf: leaf.hash, from: leaf.from, length: leaf.length, ...(leaf.next ? { $next: leaf.next } : {}) } : {}) });
+ }
+ 
+ type Feed = { extensionId: string; root: string; byteSize: number; holders: Set<string>; registered: Set<string>; released: string[]; underWay: string | null; next: number; probed: boolean; status: ContentStatus | null };
+ 
+ /** ✂️ Splits a write request into the leaf range the shell loads and the lane header the extension reads. */
+-export function contentSplice(requestJson: string): Readonly<{ leaf: { hash: string; from: number; length: number } | null; header: string }> {
+-  const { $leaf, from, length, ...header } = JSON.parse(requestJson) as Record<string, unknown>;
+-  return { leaf: typeof $leaf === "string" ? { hash: $leaf, from: Number(from), length: Number(length) } : null, header: JSON.stringify(header) };
++export function contentSplice(requestJson: string): Readonly<{ leaf: { hash: string; from: number; length: number; next?: string } | null; header: string }> {
++  const { $leaf, $next, from, length, ...header } = JSON.parse(requestJson) as Record<string, unknown>;
++  return { leaf: typeof $leaf === "string" ? { hash: $leaf, from: Number(from), length: Number(length), ...(typeof $next === "string" ? { next: $next } : {}) } : null, header: JSON.stringify(header) };
+ }
+ 
++/** 🧵️ The body of a call: the range of its leaf and, past the leaf's end, the start of the next one. */
++export function contentBody(range: Readonly<{ from: number; length: number }>, leaf: Uint8Array, next: Uint8Array = new Uint8Array(0)): Uint8Array {
++  const head = leaf.subarray(range.from, range.from + range.length);
++  if (head.length === range.length) return head;
++  const body = new Uint8Array(range.length);
++  body.set(head);
++  body.set(next.subarray(0, range.length - head.length), head.length);
++  return body;
++}
++
+ /** 🚦️ The files one app instance feeds to its extensions. `read` answers a blob, `undefined` while it loads, `null` when
+  * it is nowhere. */
+ export class ContentGate {
+@@ -167,6 +177,7 @@
+     const key = `${extensionId}\n${file.root}`;
+     const feed = this.feeds.get(key) ?? { extensionId, root: file.root, byteSize: file.byteSize, holders: new Set<string>(), registered: new Set<string>(), released: [], underWay: null, next: 0, probed: false, status: null };
+     this.feeds.set(key, feed);
++    if (!feed.holders.has(holder)) feed.released = feed.released.filter((gone) => gone !== holder);
+     feed.holders.add(holder);
+     return feed.status?.status === "ready";
+   }
+@@ -188,30 +199,46 @@
+   private call(feed: Feed, holder: string, loading: boolean, read: (hash: string) => Uint8Array | null | undefined, calls: ContentCall[]): void {
+     let leaf: ContentCall["leaf"];
+     if (loading && feed.probed && feed.next < feed.byteSize) {
+-      let link: ByteTreeLink = byteLink(feed)!;
+-      let at = Math.floor(feed.next / BYTE_CHUNK_BYTES);
+-      while (link.kind === "node") {
+-        const bytes = read(link.hash);
+-        if (bytes === undefined) {
+-          feed.status ??= { status: "loading", loaded: feed.next, total: feed.byteSize };
+-          return;
+-        }
+-        const children = bytes === null ? null : byteLinks(link, bytes);
+-        if (children === null) {
+-          feed.status = { status: bytes === null ? "missing" : "damaged" };
+-          return;
+-        }
+-        const span: number = BYTE_NODE_CHILDREN ** (link.level - 1);
+-        link = children[Math.floor(at / span)]!;
+-        at %= span;
++      const index = Math.floor(feed.next / BYTE_CHUNK_BYTES);
++      const found = this.leaf(feed, index, read);
++      if (found === "pending") {
++        feed.status ??= { status: "loading", loaded: feed.next, total: feed.byteSize };
++        return;
+       }
++      if (found === "missing" || found === "damaged") {
++        feed.status = { status: found };
++        return;
++      }
+       const from = feed.next % BYTE_CHUNK_BYTES;
+       const end = Math.min(feed.next - from + BYTE_CHUNK_BYTES, feed.byteSize);
+-      leaf = { hash: link.hash, from, length: Math.min(end - feed.next, CONTENT_CHUNK_BYTES) };
++      let length = Math.min(feed.byteSize - feed.next, CONTENT_CHUNK_BYTES);
++      let next: string | undefined;
++      if (length > end - feed.next) {
++        const following = this.leaf(feed, index + 1, read);
++        if (typeof following === "string") length = end - feed.next;
++        else next = following.hash;
++      }
++      leaf = { hash: found.hash, from, length, ...(next ? { next } : {}) };
+     }
+     if (loading) feed.status = { status: "loading", loaded: feed.next, total: feed.byteSize };
+     feed.underWay = holder;
+     calls.push({ extensionId: feed.extensionId, holder, root: feed.root, byteSize: feed.byteSize, offset: feed.next, ...(leaf ? { leaf } : {}) });
++  }
++
++  private leaf(feed: Feed, index: number, read: (hash: string) => Uint8Array | null | undefined): Readonly<{ hash: string }> | "pending" | "missing" | "damaged" {
++    let link: ByteTreeLink = byteLink(feed)!;
++    let at = index;
++    while (link.kind === "node") {
++      const bytes = read(link.hash);
++      if (bytes === undefined) return "pending";
++      if (bytes === null) return "missing";
++      const children = byteLinks(link, bytes);
++      if (children === null) return "damaged";
++      const span: number = BYTE_NODE_CHILDREN ** (link.level - 1);
++      link = children[Math.floor(at / span)]!;
++      at %= span;
++    }
++    return link;
+   }
+ 
+   receipt(extensionId: string, root: string, next: number, complete: boolean): void {
+@@ -238,6 +265,7 @@
+       feed.probed = false;
+       feed.underWay = null;
+       feed.registered.clear();
++      feed.released = feed.released.filter((gone) => !feed.holders.has(gone));
+     }
+   }
+ 
+@@ -281,4 +309,64 @@
+   status(extensionId: string, root: string): ContentStatus | null {
+     return this.feeds.get(`${extensionId}\n${root}`)?.status ?? null;
+   }
++
++  statuses(): [string, ContentStatus][] {
++    return [...this.feeds.values()].flatMap((feed): [string, ContentStatus][] => (feed.status ? [[feed.root, feed.status]] : []));
++  }
++
++  cancelAll(): void {
++    for (const root of new Set([...this.feeds.values()].map((feed) => feed.root))) this.cancel(root);
++  }
+ }
++
++/** 🗂️ The feeds of one app instance, one gate per window. A holder is `{window}/{root}`, so a file is let go only when the
++ * graph names it no longer. */
++export class ContentFeeds {
++  private readonly windows = new Map<string, { gate: ContentGate; wanted: Set<string> }>();
++
++  private window(windowId: string): { gate: ContentGate; wanted: Set<string> } {
++    const held = this.windows.get(windowId) ?? { gate: new ContentGate(), wanted: new Set<string>() };
++    this.windows.set(windowId, held);
++    return held;
++  }
++
++  admit(windowId: string, extensionId: string, inputJson: string): boolean {
++    return contentReferences(JSON.parse(inputJson)).reduce((ready, file) => {
++      const held = this.window(windowId);
++      held.wanted.add(file.root);
++      return held.gate.want(extensionId, file, `${windowId}/${file.root}`) && ready;
++    }, true);
++  }
++
++  step(windowId: string, declared: Iterable<string>, read: (hash: string) => Uint8Array | null | undefined): { calls: ContentCall[]; releases: [string, string][] } {
++    const held = this.windows.get(windowId);
++    if (!held) return { calls: [], releases: [] };
++    held.gate.retain(new Set([...declared, ...held.wanted].map((root) => `${windowId}/${root}`)));
++    held.wanted.clear();
++    return held.gate.step(read);
++  }
++
++  answer(windowId: string, extensionId: string, output: unknown): boolean {
++    return this.windows.get(windowId)?.gate.answer(extensionId, output) ?? false;
++  }
++
++  fail(windowId: string, extensionId: string, root: string, code: string): void {
++    this.windows.get(windowId)?.gate.fail(extensionId, root, code);
++  }
++
++  cancelAll(): void {
++    for (const held of this.windows.values()) held.gate.cancelAll();
++  }
++
++  retryAll(): void {
++    for (const held of this.windows.values()) held.gate.retry();
++  }
++
++  statuses(): Record<string, ContentStatus> {
++    const found: Record<string, ContentStatus> = {};
++    for (const held of this.windows.values()) {
++      for (const [root, status] of held.gate.statuses()) if (found[root] === undefined || found[root]!.status === "ready") found[root] = status;
++    }
++    return found;
++  }
++}
+--- a/🧰️framework/🔨️modules/🚚️content-feed/🦀️.rs
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🦀️.rs
+@@ -5,12 +5,15 @@
+ 
+ #[path = "🚚️feed/🦀️.rs"]
+ mod feed;
++#[path = "🗂️feeds/🦀️.rs"]
++mod feeds;
+ #[path = "🚥️state/🦀️.rs"]
+ mod state;
+ #[path = "📥️store/🦀️.rs"]
+ mod store;
+ 
+ pub use feed::{content_splice, ContentCall, ContentGate, ContentSplice, ContentStep, CONTENT_CHUNK_BYTES, CONTENT_RELEASE_CAPABILITY, CONTENT_WRITE_CAPABILITY};
++pub use feeds::ContentFeeds;
+ pub use state::{content_references, pending_downstream, ContentStatus, PendingNode, DECODER_VERSION_CHANNEL};
+ pub use store::{ContentFault, ContentReceipt, ContentStore, CONTENT_MAXIMUM_BYTES, CONTENT_PAGE_BYTES};
+ pub use semio_framework_replication_mutation::{BlobReference, ByteReference};
+--- a/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🟦️.test.ts
+@@ -4,7 +4,7 @@
+ import { test } from "node:test";
+ import { blake3 } from "@noble/hashes/blake3.js";
+ import Ajv from "ajv/dist/2020.js";
+-import { ContentFault, ContentGate, ContentStore, contentLabels, contentPercent, contentReferences, contentRequest, contentSplice, pendingDownstream, rootOf, type ContentCall } from "../🟦️.ts";
++import { ContentFault, ContentFeeds, ContentGate, ContentStore, contentBody, contentLabels, contentPercent, contentReferences, contentRequest, contentSplice, pendingDownstream, rootOf, type ContentCall } from "../🟦️.ts";
+ 
+ const EXTENSION = "flow-extension-brep";
+ const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+@@ -48,10 +48,12 @@
+       assert.ok(request(JSON.parse(contentRequest(call, "w1", "preview"))), JSON.stringify(request.errors));
+       let range = new Uint8Array(0);
+       if (call.leaf) {
+-        const blob = blobs.get(call.leaf.hash);
+-        if (!blob || absent.has(call.leaf.hash)) return gate.fail(EXTENSION, call.root, "content.missing");
+-        if (damaged.has(call.leaf.hash)) return gate.fail(EXTENSION, call.root, "content.damaged");
+-        range = blob.subarray(call.leaf.from, call.leaf.from + call.leaf.length);
++        for (const hash of [call.leaf.hash, call.leaf.next]) {
++          if (hash === undefined) continue;
++          if (!blobs.has(hash) || absent.has(hash)) return gate.fail(EXTENSION, call.root, "content.missing");
++          if (damaged.has(hash)) return gate.fail(EXTENSION, call.root, "content.damaged");
++        }
++        range = contentBody(call.leaf, blobs.get(call.leaf.hash)!, call.leaf.next === undefined ? undefined : blobs.get(call.leaf.next));
+         writes += 1;
+       }
+       const receipt = store.write(call.holder, call.root, call.byteSize, call.offset, range);
+@@ -134,9 +136,39 @@
+   assert.equal(gate.admit(EXTENSION, "w1/import/1", input), false);
+   for (let round = 0; round < 4; round += 1) {
+     for (const call of gate.step(() => null).calls) {
+-      const range = call.leaf ? bytes.subarray(call.leaf.from, call.leaf.from + call.leaf.length) : new Uint8Array(0);
++      const range = call.leaf ? bytes.subarray(call.offset, call.offset + call.leaf.length) : new Uint8Array(0);
+       assert.ok(gate.answer(EXTENSION, { $content: { root, ...store.write(call.holder, root, 3, call.offset, range) } }));
+     }
+   }
+   assert.equal(gate.admit(EXTENSION, "w1/import/1", input), true);
+ });
++
++test("window feeds keep a file while the graph names it", () => {
++  const fixture = read("./🧫️fixtures/🔣️feeds.json");
++  const bytes = source(fixture.file.byteSize, fixture.file.seed);
++  const root = rootOf(bytes);
++  const feeds = new ContentFeeds();
++  const store = new ContentStore();
++  const input = JSON.stringify({ solid: { $schema: "content", root, byteSize: bytes.length, mediaType: "model/stl" } });
++  const settle = (window: string, calls: ContentCall[]) => {
++    for (const call of calls) {
++      const range = call.leaf ? bytes.subarray(call.offset, call.offset + call.leaf.length) : new Uint8Array(0);
++      assert.ok(feeds.answer(window, EXTENSION, { $content: { root, ...store.write(call.holder, root, call.byteSize, call.offset, range) } }));
++    }
++  };
++  for (const step of fixture.steps) {
++    if (step.do === "admit") assert.equal(feeds.admit(step.window, EXTENSION, input), step.ready, JSON.stringify(step));
++    else if (step.do === "tick") {
++      const next = feeds.step(step.window, step.declared ? [root] : [], () => null);
++      for (const [, holder] of next.releases) store.release(holder);
++      assert.equal(next.calls.length, step.calls, JSON.stringify(step));
++      settle(step.window, next.calls);
++    } else if (step.do === "cancel") feeds.cancelAll();
++    else if (step.do === "retry") feeds.retryAll();
++    else {
++      assert.equal(step.do, "expect");
++      assert.equal(feeds.statuses()[root]?.status ?? null, step.status, JSON.stringify(step));
++      assert.equal(store.admittedBytes(), step.stored, JSON.stringify(step));
++    }
++  }
++});
+--- a/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🦀️.rs
+@@ -42,19 +42,20 @@
+     }
+ 
+     fn move_bytes(&mut self, call: &ContentCall) {
+-        let mut range: &[u8] = &[];
+-        let held;
+-        if let Some((leaf, from, length)) = &call.leaf {
++        let splice = content_splice(&call.request_json("w1", "preview")).unwrap();
++        let mut blobs = [Vec::new(), Vec::new()];
++        for (slot, leaf) in blobs.iter_mut().zip([splice.leaf.as_ref().map(|(leaf, ..)| leaf), splice.next.as_ref()]) {
++            let Some(leaf) = leaf else { continue };
+             let blob = self.blobs.iter().find(|(hash, _)| address_text(hash) == *leaf).map(|(_, blob)| blob.clone());
+             let Some(blob) = blob.filter(|_| !self.absent.contains(leaf)) else { return self.gate.fail(EXTENSION, &call.root, "content.missing") };
+             if self.damaged.contains(leaf) {
+                 return self.gate.fail(EXTENSION, &call.root, "content.damaged");
+             }
+-            held = blob;
+-            range = &held[*from as usize..(*from + *length) as usize];
+-            self.writes += 1;
++            *slot = blob;
+         }
+-        match self.store.write(&call.holder, &call.root, call.byte_size, call.offset, range) {
++        let range = splice.body(&blobs[0], &blobs[1]).unwrap();
++        self.writes += u64::from(splice.leaf.is_some());
++        match self.store.write(&call.holder, &call.root, call.byte_size, call.offset, &range) {
+             Ok(receipt) => self.gate.receipt(EXTENSION, &call.root, receipt.next, receipt.complete),
+             Err(fault) => self.gate.fail(EXTENSION, &call.root, fault.code()),
+         }
+@@ -165,6 +166,7 @@
+     for row in fixture.as_array().unwrap() {
+         let splice = content_splice(&row["request"].to_string()).unwrap();
+         assert_eq!(splice.leaf, row["leaf"].as_object().map(|leaf| (leaf["hash"].as_str().unwrap().to_string(), leaf["from"].as_u64().unwrap() as usize, leaf["length"].as_u64().unwrap() as usize)), "{row}");
++        assert_eq!(splice.next.as_deref(), row["leaf"]["next"].as_str(), "{row}");
+         assert_eq!(serde_json::from_str::<Value>(&splice.header).unwrap(), row["header"], "{row}");
+     }
+ }
+@@ -205,3 +207,41 @@
+     let found: Vec<(String, u64, String)> = content_references(&input).into_iter().map(|file| (file.root, file.byte_size, file.media_type)).collect();
+     assert_eq!(found, fixture["references"].as_array().unwrap().iter().map(|file| (text(&file["root"]), file["byteSize"].as_u64().unwrap(), text(&file["mediaType"]))).collect::<Vec<_>>());
+ }
++
++#[test]
++fn window_feeds_keep_a_file_while_the_graph_names_it() {
++    use semio_framework_value::DslValue as V;
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️feeds.json")).unwrap();
++    let run = Run::new(fixture["file"]["byteSize"].as_u64().unwrap(), fixture["file"]["seed"].as_u64().unwrap());
++    let root = address_text(&run.file.root);
++    let input = serde_json::json!({ "solid": { "$schema": "content", "root": root, "byteSize": run.file.byte_size, "mediaType": "model/stl" } }).to_string();
++    let (mut feeds, mut store) = (ContentFeeds::default(), ContentStore::default());
++    feeds.attach(1);
++    for step in fixture["steps"].as_array().unwrap() {
++        let window = step["window"].as_str().unwrap_or_default();
++        match step["do"].as_str().unwrap() {
++            "admit" => assert_eq!(feeds.admit(window, EXTENSION, &input), step["ready"].as_bool().unwrap(), "{step}"),
++            "tick" => {
++                let declared = step["declared"].as_bool().unwrap().then(|| root.clone()).into_iter().collect();
++                let next = feeds.step(window, &declared, None);
++                for (_, holder) in &next.releases {
++                    store.release(holder);
++                }
++                assert_eq!(next.calls.len() as u64, step["calls"].as_u64().unwrap(), "{step}");
++                for call in &next.calls {
++                    let range = call.leaf.as_ref().map_or(&[][..], |(_, _, length)| &run.bytes[call.offset as usize..(call.offset + length) as usize]);
++                    let receipt = store.write(&call.holder, &call.root, call.byte_size, call.offset, range).unwrap();
++                    let answer = V::object([("$content".to_string(), V::object([("root".to_string(), V::String(root.clone())), ("next".to_string(), V::Number(semio_framework_value::Number::UInt(receipt.next))), ("complete".to_string(), V::Bool(receipt.complete))]))]);
++                    assert!(feeds.answer(window, EXTENSION, &answer), "{step}");
++                }
++            }
++            "cancel" => feeds.cancel_all(),
++            "retry" => feeds.retry_all(),
++            "expect" => {
++                assert_eq!(feeds.statuses().get(&root).map(ContentStatus::code), step["status"].as_str(), "{step}");
++                assert_eq!(store.admitted_bytes(), step["stored"].as_u64().unwrap(), "{step}");
++            }
++            other => panic!("unknown step {other}"),
++        }
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🧫️fixtures/🔣️feeds.json
+@@ -0,0 +1,125 @@
++{
++ "file": {
++  "byteSize": 1000,
++  "seed": 3
++ },
++ "steps": [
++  {
++   "do": "admit",
++   "window": "w1",
++   "ready": false
++  },
++  {
++   "do": "tick",
++   "window": "w1",
++   "declared": true,
++   "calls": 1
++  },
++  {
++   "do": "admit",
++   "window": "w1",
++   "ready": false
++  },
++  {
++   "do": "tick",
++   "window": "w1",
++   "declared": true,
++   "calls": 1
++  },
++  {
++   "do": "admit",
++   "window": "w1",
++   "ready": true
++  },
++  {
++   "do": "tick",
++   "window": "w1",
++   "declared": true,
++   "calls": 0
++  },
++  {
++   "do": "tick",
++   "window": "w1",
++   "declared": true,
++   "calls": 0
++  },
++  {
++   "do": "expect",
++   "status": "ready",
++   "stored": 1000
++  },
++  {
++   "do": "tick",
++   "window": "w1",
++   "declared": false,
++   "calls": 0
++  },
++  {
++   "do": "tick",
++   "window": "w1",
++   "declared": false,
++   "calls": 0
++  },
++  {
++   "do": "expect",
++   "status": null,
++   "stored": 0
++  },
++  {
++   "do": "admit",
++   "window": "w1",
++   "ready": false
++  },
++  {
++   "do": "tick",
++   "window": "w1",
++   "declared": true,
++   "calls": 1
++  },
++  {
++   "do": "cancel"
++  },
++  {
++   "do": "tick",
++   "window": "w1",
++   "declared": true,
++   "calls": 0
++  },
++  {
++   "do": "tick",
++   "window": "w1",
++   "declared": true,
++   "calls": 0
++  },
++  {
++   "do": "expect",
++   "status": "cancelled",
++   "stored": 0
++  },
++  {
++   "do": "retry"
++  },
++  {
++   "do": "admit",
++   "window": "w1",
++   "ready": false
++  },
++  {
++   "do": "tick",
++   "window": "w1",
++   "declared": true,
++   "calls": 1
++  },
++  {
++   "do": "tick",
++   "window": "w1",
++   "declared": true,
++   "calls": 1
++  },
++  {
++   "do": "expect",
++   "status": "ready",
++   "stored": 1000
++  }
++ ]
++}
+\ No newline at end of file
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🔌️construction-and-geometry-port/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🔌️construction-and-geometry-port/🦀️.rs
+@@ -38,6 +38,7 @@
+                 converged_eval_json: String::new(),
+                 previous_converged_eval_json: String::new(),
+                 status_json: "{}".into(),
++                content: Default::default(),
+                 tick_scheduled: false,
+                 window_tick_latches: HistoryFoldIndex::new(),
+                 live_geometry_handles: HistoryFoldIndex::new(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🔒️window-tick-latch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🔒️window-tick-latch/🦀️.rs
+@@ -156,7 +156,7 @@
+     pub fn begin_window_tick_key(&mut self, key:FlowEvalWindowKey,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError> {
+         if !self.preview_cancellation_terminal_is_empty(){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original preview cancellation must finish before another tick"))}
+         self.window_tick_key_latch_mut(key,grant)?.armed=false;
+-        self.state.preview_cancelled = false;
++        if std::mem::take(&mut self.state.preview_cancelled){self.state.content.retry_all();}
+         Ok(RetainedCloneProgress{copied_items:1,..Default::default()})
+     }
+     /// 🔑️ Uses the genuine bounded original window-key output.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🔭️preview-tessellation-cancellation-and-status/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🔭️preview-tessellation-cancellation-and-status/🦀️.rs
+@@ -87,6 +87,7 @@
+         if grant.maximum_items==0{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"preview cancellation requires an admitted item"))}
+         if grant.maximum_depth==0{return Err(ValueError::literal(ValueRefusalKind::DepthLimit,"preview cancellation requires admitted depth"))}
+         let count=self.state.pending_tessellate_by_hash.len();
++        self.state.content.cancel_all();
+         self.state.preview_cancelled=true;self.state.tick_scheduled=false;self.state.pending_host_cancelled=self.tick_host().is_some();self.state.preview_cancellation_cursor=Some(0);self.state.preview_cancellation_phase=0;
+         Ok((count,RetainedCloneProgress{copied_items:1,..Default::default()}))
+     }
+@@ -96,6 +97,7 @@
+         if !self.state.preview_cancelled{return true}
+         if !self.preview_cancellation_terminal_is_empty(){return false}
+         self.state.preview_cancelled=false;
++        self.state.content.retry_all();
+         true
+     }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🎞️session/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🎞️session/📦️packages/🦀️rust/Cargo.toml
+@@ -37,6 +37,7 @@
+ semio-framework-artifact-flow-flow = { workspace = true }
+ semio-framework-value-derive = { path = "../../../../../../../../🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../../📦️packages/🦀️rust" }
++semio-framework-content-feed = { path = "../../../../../../../../🔨️modules/🚚️content-feed/📦️packages/🦀️rust" }
+ semio-framework-job = { workspace = true }
+ semio-framework-replication = { workspace = true }
+ neural_engine = { path = "../../../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️eval-session-state/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️eval-session-state/🦀️.rs
+@@ -128,6 +128,8 @@
+     pub(super) preview_retention_progress:RetainedCloneProgress,
+     pub(super) retirement: SessionRetirement,
+     pub(super) closing: bool,
++    /// 🚚️ The imported files this instance feeds to its extensions, one gate per window.
++    pub content: semio_framework_content_feed::ContentFeeds,
+ }
+ 
+ /// 🧵️ One evaluation host moves from the active tick to its explicit retirement.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -278,7 +278,9 @@
+       return;
+     }
+     if (selected === undefined) throw error;
+-    if (error instanceof FileOpenSizeRefusalV1 || error instanceof ContentSizeRefusal) {
++    if (error instanceof ContentSizeRefusal) {
++      transfers.notifyDocumentTransfer("import-file-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes, fileBytes: error.fileBytes });
++    } else if (error instanceof FileOpenSizeRefusalV1) {
+       transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });
+     } else {
+       const cancelled = documentLoadCancelledV1(error, task.signal);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -98,8 +98,8 @@
+     documentTransferTasksRef.current = documentTransferTasksV1([...documentTransfersRef.current.values()].map((entry) => entry.transfer));
+     for (const listener of [...taskManagerListenersRef.current]) listener();
+   };
+-  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity, { detail, maximumBytes, retry, available }: DocumentTransferDetailV1 = {}): void => {
+-    const text = documentTransferNoticeTextV1(notice, file, uiLocaleRef.current, maximumBytes);
++  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity, { detail, maximumBytes, fileBytes, retry, available }: DocumentTransferDetailV1 = {}): void => {
++    const text = documentTransferNoticeTextV1(notice, file, uiLocaleRef.current, maximumBytes, fileBytes);
+     showTransientNoticeRef.current(detail ? `${text} ${detail}` : text, kind, documentTransferNoticeCodeV1(notice), retry && { label: localizedLabelTextV1(DOCUMENT_TRANSFER_RETRY_LABEL_V1, uiLocaleRef.current), run: retry, ...(available ? { available } : {}) });
+   };
+   /** 🪦️ The program `owner` as it stands now: itself, its successor after a guest restart, or `null` while it has none. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📦️content-delivery/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📦️content-delivery/🟦️.ts
+@@ -19,18 +19,20 @@
+ export class ContentSizeRefusal extends Error {
+   readonly fileName: string;
+   readonly maximumBytes: number;
+-  constructor(fileName: string, maximumBytes: number) {
++  readonly fileBytes: number;
++  constructor(fileName: string, maximumBytes: number, fileBytes: number) {
+     super("content.too-large");
+     this.name = "ContentSizeRefusal";
+     this.fileName = fileName;
+     this.maximumBytes = maximumBytes;
++    this.fileBytes = fileBytes;
+   }
+ }
+ 
+ /** 📏️ Refuses a pick above its limit. */
+ export function admitContentPick(file: ContentPick, maximumBytes?: number): void {
+   const limit = Math.min(maximumBytes ?? BYTE_FILE_MAXIMUM_BYTES, BYTE_FILE_MAXIMUM_BYTES);
+-  if (file.size > limit) throw new ContentSizeRefusal(file.name, limit);
++  if (file.size > limit) throw new ContentSizeRefusal(file.name, limit, file.size);
+ }
+ 
+ /** 👣️ Stores one picked file a chunk per call; the call after the last chunk writes the nodes and answers the reference.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -207,7 +207,7 @@
+ }
+ 
+ /** 🧷️ What a transfer notice says beyond the file name: the guest's own words, or the limit the file exceeds. */
+-export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?: number; retry?: () => void; available?: () => boolean }>;
++export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?: number; fileBytes?: number; retry?: () => void; available?: () => boolean }>;
+ 
+ /** 🗣️ Every outcome of an export or import a person is told about. */
+ export type DocumentTransferNoticeV1 =
+@@ -234,6 +234,7 @@
+   | "file-chooser-blocked"
+   | "import-cancelled"
+   | "import-size-limit"
++  | "import-file-size-limit"
+   | "import-files-too-large"
+   | "import-read-only"
+   | "import-interrupted"
+@@ -268,6 +269,7 @@
+   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
+   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
+   "file-chooser-blocked": { en: "The browser did not open the file chooser. Select “Try again” to pick a file.", de: "Der Browser hat die Dateiauswahl nicht geöffnet. Wähle „Erneut versuchen“, um eine Datei auszuwählen." },
++  "import-file-size-limit": { en: "“{file}” is {size}; this import takes at most {limit}. Reduce or split the file.", de: "„{file}“ hat {size}; dieser Import nimmt höchstens {limit} an. Verkleinere oder teile die Datei." },
+   "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
+   "import-files-too-large": { en: "Not imported, larger than {limit} per file: {file}", de: "Nicht importiert, größer als {limit} je Datei: {file}" },
+   "import-cancelled": { en: "Import of “{file}” cancelled.", de: "Import von „{file}“ abgebrochen." },
+@@ -306,9 +308,10 @@
+ }
+ 
+ /** 🗣️ The localized notice for one outcome; an unknown locale renders every language. */
+-export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string, maximumBytes?: number): string {
++export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string, maximumBytes?: number, fileBytes?: number): string {
+   const label = DOCUMENT_TRANSFER_NOTICE_LABELS_V1[notice];
+-  const filled = maximumBytes === undefined ? label : { en: label.en.replaceAll("{limit}", byteExtentTextV1(maximumBytes, "en")), de: label.de.replaceAll("{limit}", byteExtentTextV1(maximumBytes, "de")) };
++  const fill = (text: string, language: "en" | "de"): string => (maximumBytes === undefined ? text : text.replaceAll("{limit}", byteExtentTextV1(maximumBytes, language))).replaceAll("{size}", fileBytes === undefined ? "" : byteExtentTextV1(fileBytes, language));
++  const filled = { en: fill(label.en, "en"), de: fill(label.de, "de") };
+   return localizedLabelTextV1(filled, locale).replaceAll("{file}", file);
+ }
+ 

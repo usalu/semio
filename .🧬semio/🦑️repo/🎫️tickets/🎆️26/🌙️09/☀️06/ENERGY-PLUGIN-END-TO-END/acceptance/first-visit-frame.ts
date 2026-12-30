@@ -15,3 +15,25 @@ export function readFirstVisitFrame(element: Element): {camera: string; revision
     return {camera: JSON.stringify(pose), revision: element.getAttribute("data-world-geometry-revision")};
   } catch {return null;}
 }
+
+/** 🎨️ Requires visible color contrast across sustained areas of the captured canvas. */
+export function visibleFirstVisitPixels(image: {data: Uint8Array}): boolean {
+  const values = Array.from({length: 3}, () => new Uint32Array(256));
+  let opaque = 0;
+  for (let offset = 0; offset < image.data.length; offset += 4) {
+    if (image.data[offset + 3] !== 255) continue;
+    for (let channel = 0; channel < values.length; channel++) {
+      values[channel]![image.data[offset + channel]!]++;
+    }
+    opaque++;
+  }
+  if (opaque === 0) return false;
+  const tail = Math.ceil(opaque * 0.02);
+  return values.some(histogram => {
+    let low = 0, high = 255, count = histogram[low]!;
+    while (count < tail) count += histogram[++low]!;
+    count = histogram[high]!;
+    while (count < tail) count += histogram[--high]!;
+    return high - low >= 12;
+  });
+}

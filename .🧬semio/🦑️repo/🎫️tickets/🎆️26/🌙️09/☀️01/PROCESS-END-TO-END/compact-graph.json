@@ -1,0 +1,43 @@
+{
+  "projects": [
+    {
+      "name": "a",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "files": [
+        "a/one.ts",
+        "shared/x.ts"
+      ]
+    },
+    {
+      "name": "b",
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "files": [
+        "b/two.ts"
+      ]
+    },
+    {
+      "name": "c",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "files": [
+        "c/three.ts"
+      ]
+    },
+    {
+      "name": "d",
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "files": [
+        "d/unrelated.ts"
+      ]
+    }
+  ],
+  "edges": [
+    [
+      "a",
+      "b"
+    ],
+    [
+      "a",
+      "c"
+    ]
+  ]
+}

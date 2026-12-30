@@ -1,0 +1,7 @@
+# Attachment import trace draft
+
+import-attachment-pair.py generated 834-byte and 1,620-byte compressed PDFs containing 32 and 786,469 bytes respectively; pypdf and MuPDF both verified the one-page fixtures and exact payloads (run 20261228T043722184Z-5478-gi1wju). import-attachment-trace-draft.rs is a detached test to place in the existing natural-route test module and point at those generated files. It samples 32 interactive-grant turns, records all public NaturalFileDecodeProgress fields and checks cancel/close. It has not been typechecked or run.
+
+The public progress carries input bytes, decoded items, owned output bytes and work units, but no phase/cursor. StepContext receives set_stage inside decoder; this harness has not established a public accessor to read it, so the draft does not claim phase capture. If the small input completes before cancellation, the draft needs a completion branch that retires the returned snapshot instead of cancelling an already completed decoder. Resolve that and a test-only stage accessor before mounting. Neither fixture alone proves the deployed capture uses current source.
+
+Follow-up source trace: StepContext derefs to StepLedger, whose public stage() returns the stage set by the decoder. The draft now samples cx.stage() in the same scope.turn and handles completion by closing the decoder and retiring the snapshot using the existing harness pattern. It remains uncompiled/unrun; stage is set once at advance entry, so it identifies that turn’s entry phase, not necessarily every phase crossed inside it.

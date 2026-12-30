@@ -1,0 +1,377 @@
+{
+  "runs": {
+    "A": {
+      "instance": 1,
+      "run": "4294967297",
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707",
+      "generation": "0"
+    },
+    "B": {
+      "instance": 1,
+      "run": "1",
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707",
+      "generation": "0"
+    }
+  },
+  "cases": [
+    {
+      "id": "complete-after-retirement",
+      "events": [
+        {
+          "op": "start",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 1
+        },
+        {
+          "op": "complete",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "retire",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0,
+          "expectOrigin": "A"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "A",
+          "run": "A",
+          "part": 1,
+          "expectOrigin": "A"
+        }
+      ]
+    },
+    {
+      "id": "missing-part",
+      "events": [
+        {
+          "op": "start",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0
+        },
+        {
+          "op": "complete",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "retire",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0,
+          "expectOrigin": "A"
+        }
+      ]
+    },
+    {
+      "id": "out-of-order-then-retry",
+      "events": [
+        {
+          "op": "start",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 1
+        },
+        {
+          "op": "complete",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "retire",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "A",
+          "part": 1,
+          "expectOrigin": "A"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0,
+          "expectOrigin": "A"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "A",
+          "run": "A",
+          "part": 1,
+          "expectOrigin": "A"
+        }
+      ]
+    },
+    {
+      "id": "duplicate-part",
+      "events": [
+        {
+          "op": "start",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 1
+        },
+        {
+          "op": "complete",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "retire",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0,
+          "expectOrigin": "A"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0,
+          "expectOrigin": "A"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "A",
+          "run": "A",
+          "part": 1,
+          "expectOrigin": "A"
+        }
+      ]
+    },
+    {
+      "id": "cancel-after-first",
+      "events": [
+        {
+          "op": "start",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 1
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0,
+          "expectOrigin": "A"
+        },
+        {
+          "op": "cancel",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "retire",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "A",
+          "part": 1,
+          "expectOrigin": "A"
+        }
+      ]
+    },
+    {
+      "id": "overlap-supersedes-u32-collision",
+      "events": [
+        {
+          "op": "start",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 1
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0,
+          "expectOrigin": "A"
+        },
+        {
+          "op": "start",
+          "expectActive": "old",
+          "run": "B"
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "B",
+          "part": 0
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "B",
+          "part": 1
+        },
+        {
+          "op": "complete",
+          "expectActive": "old",
+          "run": "B"
+        },
+        {
+          "op": "retire",
+          "expectActive": "old",
+          "run": "B"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "A",
+          "part": 1,
+          "expectOrigin": "A"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "B",
+          "part": 0,
+          "expectOrigin": "B"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "B",
+          "run": "B",
+          "part": 1,
+          "expectOrigin": "B"
+        }
+      ]
+    },
+    {
+      "id": "revision-changed-before-final",
+      "events": [
+        {
+          "op": "start",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0
+        },
+        {
+          "op": "queue",
+          "expectActive": "old",
+          "run": "A",
+          "part": 1
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "A",
+          "part": 0,
+          "expectOrigin": "A"
+        },
+        {
+          "op": "revise",
+          "expectActive": "old",
+          "revision": "0808080808080808080808080808080808080808080808080808080808080808"
+        },
+        {
+          "op": "complete",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "retire",
+          "expectActive": "old",
+          "run": "A"
+        },
+        {
+          "op": "deliver",
+          "expectActive": "old",
+          "run": "A",
+          "part": 1,
+          "expectOrigin": "A"
+        }
+      ]
+    }
+  ]
+}

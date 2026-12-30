@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/mutation/change-stated-zero/schema.json",
+  "title": "ChangeStatedZero",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "path",
+    "newReason"
+  ],
+  "properties": {
+    "path": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Entry",
+          "de": "Eintrag"
+        },
+        "description": {
+          "en": "Value path of the entry whose 0 is meant, e.g. curves[id=curve-kvs].points.",
+          "de": "Wertpfad des Eintrags, dessen 0 gemeint ist, z. B. curves[id=curve-kvs].points."
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newReason": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Reason",
+          "de": "Begründung"
+        },
+        "description": {
+          "en": "Where the 0 comes from, e.g. a data sheet or a test report.",
+          "de": "Woher die 0 kommt, z. B. ein Datenblatt oder ein Prüfbericht."
+        },
+        "group": "value",
+        "order": 20
+      }
+    }
+  }
+}

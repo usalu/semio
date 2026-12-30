@@ -27,9 +27,9 @@ pub struct OpeningState {
     #[cfg(not(target_arch = "wasm32"))]
     pub pending_guarded_drops: Vec<(std::path::PathBuf, (String, u32), String, semio_framework::FileDropPort, String)>,
     pub pick_schedule: PickSchedule,
-    /// 🛬️ OS files dropped onto the window, oldest first: each answers one deferred Open File action with its path instead of a picker.
+    /// 🛬️ OS files dropped onto the window, oldest first, with their owning editor and controller.
     #[cfg(not(target_arch = "wasm32"))]
-    pub dropped_sources: VecDeque<std::path::PathBuf>,
+    pub dropped_sources: VecDeque<(std::path::PathBuf, (String, u32), String)>,
     /// 🛬️ OS files the browser page took from a drop, oldest first: each answers one deferred Open File action once no open runs, instead of a picker.
     #[cfg(target_arch = "wasm32")]
     pub dropped_files: VecDeque<BrowserPickedFile>,
@@ -69,4 +69,17 @@ pub struct OpeningState {
     /// lane — so nothing native fills this in yet and every port refuses with a localized terminal. Both builds retain
     /// the lease a hub document's open admitted and drop it on detach; only the native inference port reads it.
     pub document_execution_target_lease: Option<semio_os_kernel::os_directory::DocumentExecutionTargetLeaseFieldsV1>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl OpeningState {
+    pub fn take_native_drop(&mut self, busy: bool) -> Option<(std::path::PathBuf, (String, u32), String)> {
+        if busy { None } else { self.dropped_sources.pop_front() }
+    }
+
+    pub fn rebind_native_drops(&mut self, old: (&str, u32), new: (&str, u32)) {
+        for (_, owner, _) in &mut self.dropped_sources {
+            if owner.0 == old.0 && owner.1 == old.1 { *owner = (new.0.to_owned(), new.1); }
+        }
+    }
 }

@@ -43,6 +43,11 @@ pub trait ArtifactApp: Default + Send + 'static {
     fn admit_completion_retirement(value:&mut Option<ArtifactToolCompletionValue<Self>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Option<(Box<dyn semio_framework_value::ErasedSnapshotRetirement>,RetainedCloneProgress)>>{crate::completion_retirement::derived_admit_completion_retirement(value,effect)}
     /// 📱️ Declares the exact first-party scaffold birth for an applying parent mutation source.
     fn owned_mutation_batch_birth_bytes()->Option<usize>{None}
+
+    /// 🔍️ Selects the editor's funded parent replay probe when its mutation supports immutable projection.
+    fn parent_replay_probe_factory() -> Option<store::ParentReplayProbeFactory<Self::Snapshot, Self::Mutation>> {
+        None
+    }
     /// 🪵️ Retains the original parent source on every refused or unfunded admission.
     fn admit_owned_mutation_batch(_values:&mut Option<Vec<Self::Mutation>>,_grant:RetainedCloneGrant)->Result<Option<(store::MemberStoreOwnedBatch,RetainedCloneProgress)>,ValueError>{Ok(None)}
     /// 🪪️ Exact author-owned coordinate stamped into every document envelope.
@@ -114,6 +119,12 @@ pub trait ArtifactApp: Default + Send + 'static {
     /// 📬️ Acknowledges the refresh after the host has admitted its UI scope.
     fn take_mounted_ui_refresh(_instance_id: u32) -> bool { false }
 
+    /// 🪟️ Identifies the pending panel on this mounted instance without consuming the request.
+    fn mounted_ui_refresh_panel(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32) -> Option<&'static str> { None }
+
+    /// 📬️ Consumes the matching panel request after the host admits its scope.
+    fn take_mounted_ui_refresh_panel(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32, _panel: &'static str) -> bool { false }
+
     /// 📏️ Quotes a pending preparation step that needs a later original grant.
     fn mounted_job_preparation_retry_demand(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { None }
 
@@ -142,7 +153,7 @@ pub trait ArtifactApp: Default + Send + 'static {
     }
     /// 🔍️ Requests an opaque immutable snapshot lease only when the mounted owner has
     /// admitted genuinely new work. The default path issues no lease.
-    fn mounted_job_prepare_snapshot_read(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot, _windows: &WindowConfigOwnerRegistry, _view: Option<&ViewModel>, _grant: RetainedCloneGrant) -> crate::MountedSnapshotReadPreparation {
+    fn mounted_job_prepare_snapshot_read(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot, _windows: &WindowConfigOwnerRegistry, _window_transients: &WindowTransientOwnerRegistry, _view: Option<&ViewModel>, _grant: RetainedCloneGrant) -> crate::MountedSnapshotReadPreparation {
         crate::MountedSnapshotReadPreparation::default()
     }
     /// 🫙️ Registers only app-owned exact factories. The empty default contributes no execution
@@ -173,12 +184,13 @@ pub trait ArtifactApp: Default + Send + 'static {
     /// 👆️ Selects a concrete attached window as the retained command's window-transient owner.
     /// The runtime validates the id and expected kind against the command's trusted ViewModel
     /// roster before it captures mutation authority for the current app and document.
-    /// 🎯️ Declares an exact attached config owner for a command verb.
+    /// 🎯️ Declares the exact attached window supplying config input for a command verb.
     fn retained_window_config_target<'a>(_verb: &str, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Ok(None)
     }
 
-    /// 🎯️ Resolves the config owner for a command that carries an explicit window address.
+    /// 🧭️ Resolves the config input owner from an explicit window address in the command.
+    /// The factory publication contract governs config writes.
     fn retained_typed_window_config_target<'a>(verb: &str, _command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Self::retained_window_config_target(verb, view)
     }
@@ -747,6 +759,9 @@ pub trait ArtifactApp: Default + Send + 'static {
 
     /// 🔗️ Names one peer window whose configuration this render needs.
     fn linked_render_window<'a>(_body_key: &str, _view_state: &'a ViewModel) -> Option<&'a str> { None }
+
+    /// 🪟️ Declares another attached window whose transient the body reads during rendering.
+    fn render_window_transient_target<'a>(_body_key: &str, _view_state: &'a ViewModel) -> Option<(&'a str, &'static str)> { None }
 
     async fn render_with_request_context(
         owner: &ArtifactInstanceOperationOwnerHandle,

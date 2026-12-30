@@ -1,0 +1,5 @@
+{
+  "mutation": "changePileShaftMobilisation",
+  "id": "pile-P1",
+  "shaftMobilisationSettlement": 0.012
+}

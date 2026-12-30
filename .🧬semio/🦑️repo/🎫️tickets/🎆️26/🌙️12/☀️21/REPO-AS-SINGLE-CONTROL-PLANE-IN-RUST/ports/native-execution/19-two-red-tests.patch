@@ -1,0 +1,22 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/stale-then-sealed.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/stale-then-sealed.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/stale-then-sealed.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/stale-then-sealed.json
+@@ -1,5 +1,5 @@
+ {
+-  "files": { "a/package.json": "{\"name\":\"@x/a\"}", "a/📋️project.json": "{\"name\":\"@x/a\",\"targets\":{\"build\":{\"executor\":\"nx:noop\"}}}" },
++  "files": { "a/package.json": "{\"name\":\"@x/a\"}", "a/📋️project.json": "{\"name\":\"@x/a\",\"targets\":{\"build\":{\"executor\":\"repo:noop\"}}}" },
+   "outdatedImplementation": "0000000000000000000000000000000000000000000000000000000000000000",
+   "refusal": "stale-for-output",
+   "store": "private",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🤖️derived-tools/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🤖️derived-tools/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🤖️derived-tools/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🤖️derived-tools/🦀️.rs
+@@ -25,7 +25,7 @@
+ 
+ fn scratch(name: &str) -> PathBuf {
+     let root = PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifacts required")).join(name);
+-    std::fs::create_dir_all(root.join("folder")).expect("scratch root");
++    for folder in ["folder", ".🧬semio/🦑️repo"] { std::fs::create_dir_all(root.join(folder)).expect("scratch root"); }
+     std::fs::write(root.join("folder/note.md"), "# Title\n\ntext\n").expect("scratch file");
+     root
+ }

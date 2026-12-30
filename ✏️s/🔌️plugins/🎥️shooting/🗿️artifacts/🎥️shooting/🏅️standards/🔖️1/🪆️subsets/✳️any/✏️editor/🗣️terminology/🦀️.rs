@@ -70,6 +70,15 @@ semio_ui_locale::app_labels! {
         fill_style_flat: native_en "Flat", native_de "Flach", reuse_en "Flat", reuse_de "Flach";
         fill_style_tones: native_en "Tones", native_de "Tonstufen", reuse_en "Tones", reuse_de "Tonstufen";
         drawing_fill_tones: native_en "Number of tones (2–16)", native_de "Anzahl Tonstufen (2–16)", reuse_en "Number of tones (2–16)", reuse_de "Anzahl Tonstufen (2–16)";
+        shot_sources: native_en "Source models", native_de "Quellmodelle", reuse_en "Source models", reuse_de "Quellmodelle";
+        shot_source_mode: native_en "Model selection", native_de "Modellauswahl", reuse_en "Model selection", reuse_de "Modellauswahl";
+        shot_source_active: native_en "Follow active model", native_de "Aktives Modell verwenden", reuse_en "Follow active model", reuse_de "Aktives Modell verwenden";
+        shot_source_selection: native_en "Choose models for this shot", native_de "Modelle für diese Aufnahme wählen", reuse_en "Choose models for this shot", reuse_de "Modelle für diese Aufnahme wählen";
+        shot_source_include: native_en "Include in drawing", native_de "In Zeichnung aufnehmen", reuse_en "Include in drawing", reuse_de "In Zeichnung aufnehmen";
+        shot_source_order: native_en "Drawing order", native_de "Zeichnungsreihenfolge", reuse_en "Drawing order", reuse_de "Zeichnungsreihenfolge";
+        shot_source_role: native_en "Contribution", native_de "Funktion", reuse_en "Contribution", reuse_de "Funktion";
+        shot_source_subject: native_en "Model", native_de "Modell", reuse_en "Model", reuse_de "Modell";
+        shot_source_cutter: native_en "Cutter", native_de "Schneidkörper", reuse_en "Cutter", reuse_de "Schneidkörper";
         drawing_layers: native_en "Layers", native_de "Ebenen", reuse_en "Layers", reuse_de "Ebenen";
         drawing_layer_mappings: native_en "Layer styles", native_de "Ebenenstile", reuse_en "Layer styles", reuse_de "Ebenenstile";
         drawing_layer_orphans: native_en "Not in this model", native_de "Nicht in diesem Modell", reuse_en "Not in this model", reuse_de "Nicht in diesem Modell";
@@ -78,7 +87,8 @@ semio_ui_locale::app_labels! {
         layer_truncated: native_en "Only the first layers of this model are listed", native_de "Nur die ersten Ebenen dieses Modells sind aufgeführt", reuse_en "Only the first layers of this model are listed", reuse_de "Nur die ersten Ebenen dieses Modells sind aufgeführt";
         layer_merge: native_en "Merge into", native_de "Zusammenführen mit", reuse_en "Merge into", reuse_de "Zusammenführen mit";
         layer_own: native_en "Own layer", native_de "Eigene Ebene", reuse_en "Own layer", reuse_de "Eigene Ebene";
-        layer_mapping_reset: native_en "Reset layer", native_de "Ebene zurücksetzen", reuse_en "Reset layer", reuse_de "Ebene zurücksetzen";
+        layer_opacity: native_en "Face opacity", native_de "Flächendeckkraft", reuse_en "Face opacity", reuse_de "Flächendeckkraft";
+    layer_mapping_reset: native_en "Reset layer", native_de "Ebene zurücksetzen", reuse_en "Reset layer", reuse_de "Ebene zurücksetzen";
         layer_mapping_remove: native_en "Remove mapping", native_de "Zuordnung entfernen", reuse_en "Remove mapping", reuse_de "Zuordnung entfernen";
         layer_target: native_en "Target layer (empty to keep the name)", native_de "Zielebene (leer behält den Namen)", reuse_en "Target layer (empty to keep the name)", reuse_de "Zielebene (leer behält den Namen)";
         layer_color: native_en "Line color (empty to keep)", native_de "Linienfarbe (leer behält sie)", reuse_en "Line color (empty to keep)", reuse_de "Linienfarbe (leer behält sie)";

@@ -146,7 +146,7 @@ protocol::list_delta! {
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
 #[value(rename_all = "camelCase", default)]
-#[artifact_schema(id = "s.norm.din4108")]
+#[artifact_schema(id = "s.norm-energy.din4108")]
 pub struct Din4108Diff {
     #[state(artifact)]
     pub climate_zone: Option<semio_s_plugin_norm_compliance::ClimateZoneDe>,

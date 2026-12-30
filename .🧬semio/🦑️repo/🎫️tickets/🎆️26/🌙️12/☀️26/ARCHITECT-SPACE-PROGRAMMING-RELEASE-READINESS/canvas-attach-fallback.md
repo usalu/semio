@@ -1,0 +1,7 @@
+# Canvas2d attachment failure and retry
+
+Canvas2dHost now passes WasmCanvas's real onAttachFailure callback into a session-scoped owner. The shared ShellFaultNotice provides the localized Render error and Retry labels, alert semantics and keyboard-operable button. Retry discards the failed canvas, starts a fresh attempt and returns focus to the surface. The host excludes the fault controls from its drawing-surface pointer focus and keyboard handlers. Attempts, session factories and replaced windows retire old failure callbacks; unmount also invalidates them.
+
+The focused mounted React test initially failed because the callback was absent (receipt 20261228T182340433Z-38443-2zflt0). Five tests then passed (20261228T182603449Z-45773-1k64vg): English/German accessible alert and retry, retry input ownership, old attempt, window and factory callbacks, unmount, and a real WasmCanvas rejected attachment followed by a successful new attachment and both detach calls. The actual canvas test uses a stub session and jsdom; it does not prove a GPU frame or browser device-loss behavior. The test uses Testing Library's role queries as the independent accessible-role oracle and a language-neutral localized fixture.
+
+The existing surface-description suite initially exposed its stale mock missing the scene's required gestureOwner; after adding that ref, both tests passed (20261228T182526159Z-43064-z8tsz3). No heavy compiler, full renderer build or production browser gate was run.

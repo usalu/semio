@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/snapshot/portable-weather/schema.json",
+  "title": "PortableWeather",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "link",
+    "source"
+  ],
+  "properties": {
+    "link": {
+      "allOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/link/schema.json"
+        },
+        {
+          "type": "object",
+          "required": [
+            "target",
+            "pin",
+            "role"
+          ],
+          "properties": {
+            "target": {
+              "type": "object",
+              "required": [
+                "dialect"
+              ],
+              "properties": {
+                "artifactId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "dialect": {
+                  "type": "object",
+                  "required": [
+                    "artifactKind",
+                    "standard",
+                    "subset"
+                  ],
+                  "properties": {
+                    "artifactKind": {
+                      "const": "s.stdio.epw"
+                    },
+                    "standard": {
+                      "const": "energyplus"
+                    },
+                    "subset": {
+                      "const": "*"
+                    }
+                  }
+                }
+              }
+            },
+            "pin": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "oneOf": [
+                {
+                  "required": ["id"],
+                  "properties": {
+                    "kind": {"const": "checkpoint"},
+                    "id": {"type": "string", "minLength": 1}
+                  }
+                },
+                {
+                  "required": ["blob"],
+                  "properties": {
+                    "kind": {"const": "snapshot"},
+                    "blob": {
+                      "type": "object",
+                      "required": ["hash", "mediaType"],
+                      "properties": {
+                        "hash": {"type": "string", "minLength": 1},
+                        "mediaType": {"type": "string", "minLength": 1}
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "role": {
+              "const": "weather"
+            }
+          }
+        }
+      ]
+    },
+    "source": {
+      "type": "string",
+      "maxLength": 8388608,
+      "x-semio-max-utf8-bytes": 8388608
+    }
+  }
+}

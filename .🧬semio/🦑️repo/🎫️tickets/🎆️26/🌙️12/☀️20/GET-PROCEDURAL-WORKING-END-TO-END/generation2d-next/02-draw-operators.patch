@@ -1,0 +1,1626 @@
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/⏳️staged/🦀️.rs
+@@ -0,0 +1,328 @@
++//! ⏳️ Staged execution of the draw operators whose work grows with the outline: each is one resumable computation that runs to the end at cold boundaries and as a retained [`OperatorJob`], one bounded turn at a time, with progress and cancellation. Dropping the computation releases all it holds; only its last turn stores a drawing.
++
++use neural_engine::retirement::RetainedDictionaryInput;
++use neural_engine::{ColdOwner, Dictionary, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, ValueRetirement};
++use semio_framework_job::StepContext;
++use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, ToValue, ValueError, ValueRefusalKind};
++use std::future::Future;
++use std::pin::Pin;
++use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
++use std::sync::Arc;
++use std::task::{Context, Poll, Waker};
++
++/// 🧯️ Longest refusal, the byte allowance a compute turn has to admit.
++const REFUSAL_BYTES: usize = 1024;
++
++/// 🧮️ The resumable computation of one evaluation.
++pub type Work = Pin<Box<dyn Future<Output = Result<Dictionary, EvalError>> + Send>>;
++
++/// 🚀️ Reads the inputs of one operator and describes its computation.
++pub type Start = fn(&Dictionary, Tick) -> Result<Work, EvalError>;
++
++#[derive(Default)]
++struct Counters {
++    done: AtomicUsize,
++    total: AtomicUsize,
++}
++
++/// 🕰️ What a computation reports its turns and pieces to.
++#[derive(Clone, Default)]
++pub struct Tick(Arc<Counters>);
++
++impl Tick {
++    /// 🗺️ Announces further pieces of work.
++    pub fn plan(&self, pieces: usize) {
++        self.0.total.fetch_add(pieces, Relaxed);
++    }
++
++    /// ⏸️ Counts one finished turn and hands control back to the host.
++    pub async fn turn(&self) {
++        self.0.done.fetch_add(1, Relaxed);
++        Yield(false).await;
++    }
++}
++
++struct Yield(bool);
++
++impl Future for Yield {
++    type Output = ();
++    fn poll(mut self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<()> {
++        if self.0 {
++            return Poll::Ready(());
++        }
++        self.0 = true;
++        context.waker().wake_by_ref();
++        Poll::Pending
++    }
++}
++
++/// ☝️ Runs a computation to its end.
++pub fn evaluate(start: Start, input: &Dictionary) -> Result<Dictionary, EvalError> {
++    let mut work = start(input, Tick::default())?;
++    let mut context = Context::from_waker(Waker::noop());
++    loop {
++        if let Poll::Ready(output) = work.as_mut().poll(&mut context) {
++            return output;
++        }
++    }
++}
++
++/// 🗓️ Admits the computation as a job.
++pub fn plan(start: Start, input: Dictionary, grant: RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
++    let receipt = RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: size_of::<StagedJob>(), ..Default::default() };
++    if !receipt.fits(grant) {
++        return Err((ValueError::literal(ValueRefusalKind::OwnershipLimit, "draw plan allocation was not admitted").into(), input));
++    }
++    if grant.maximum_depth == 0 {
++        return Err((ValueError::literal(ValueRefusalKind::DepthLimit, "draw plan requires admitted depth").into(), input));
++    }
++    let tick = Tick::default();
++    let work = match start(&input, tick.clone()) {
++        Ok(work) => work,
++        Err(error) => return Err((error, input)),
++    };
++    let job = StagedJob { input: Some(input), work: Some(work), tick, writer: None, retirement: ValueRetirement::default(), receipt: RetainedCloneProgress::default(), written: 0, phase: "draw-compute", cancelled: false, done: false };
++    Ok((OperatorPlanAdmission::Job(Box::new(job)), receipt))
++}
++
++/// 📏️ The one allocation planning makes.
++pub fn plan_capacity() -> usize {
++    size_of::<StagedJob>()
++}
++
++/// 🧱️ Declares an operator that runs as a staged job.
++macro_rules! staged_operator {
++    ($(#[$meta:meta])* $name:ident, $start:expr) => {
++        $(#[$meta])*
++        pub struct $name;
++        impl neural_engine::Operator for $name {
++            fn evaluate(&self, input: &neural_engine::Dictionary) -> Result<neural_engine::Dictionary, neural_engine::EvalError> {
++                super::staged::evaluate($start, input)
++            }
++            fn step_plan(&self, input: neural_engine::Dictionary, grant: semio_framework_value::RetainedCloneGrant) -> Result<(neural_engine::OperatorPlanAdmission, semio_framework_value::RetainedCloneProgress), (neural_engine::EvalError, neural_engine::Dictionary)> {
++                super::staged::plan($start, input, grant)
++            }
++            fn next_plan_copy_byte_demand(&self, _: &neural_engine::Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
++            fn next_plan_capacity_byte_demand(&self, _: &neural_engine::Dictionary, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(super::staged::plan_capacity()) }
++            fn next_plan_release_byte_demand(&self, _: &neural_engine::Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
++            fn next_plan_depth_demand(&self, _: &neural_engine::Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(1) }
++        }
++    };
++}
++pub(crate) use staged_operator;
++
++fn bounded(error: EvalError) -> EvalError {
++    match error {
++        EvalError::InvalidInput(mut message) => {
++            let end = (0..=message.len().min(REFUSAL_BYTES / 2)).rev().find(|&end| message.is_char_boundary(end)).unwrap_or(0);
++            message.truncate(end);
++            message.shrink_to_fit();
++            EvalError::InvalidInput(message)
++        }
++        other => other,
++    }
++}
++
++struct StagedJob {
++    input: Option<Dictionary>,
++    work: Option<Work>,
++    tick: Tick,
++    writer: Option<RetainedDictionaryInput>,
++    retirement: ValueRetirement,
++    receipt: RetainedCloneProgress,
++    written: usize,
++    phase: &'static str,
++    cancelled: bool,
++    done: bool,
++}
++
++impl StagedJob {
++    fn advanced(&mut self, receipt: RetainedCloneProgress, cx: &mut StepContext<'_>) -> Result<(), OperatorWorkFailure> {
++        self.receipt = receipt;
++        cx.consume_retained(receipt)?;
++        self.written = self.written.saturating_add(receipt.copied_items);
++        Ok(())
++    }
++
++    fn write_step(&mut self, cx: &mut StepContext<'_>) -> Result<Option<Dictionary>, OperatorWorkFailure> {
++        let grant = cx.retained_grant();
++        let writer = self.writer.as_mut().ok_or_else(|| ValueError::invariant("draw output writer is absent"))?;
++        let Some((result, work)) = cx.with_original_effect(grant, |_, effect| writer.step(effect))? else {
++            return Ok(None);
++        };
++        cx.consume_work(work);
++        let step = result.map_err(|error| {
++            self.receipt = error.retained_progress();
++            OperatorWorkFailure::debit_evaluation(error.into(), self.receipt, cx)
++        })?;
++        if work == 0 && step.progress != RetainedCloneProgress::default() {
++            cx.consume_fuel(1);
++        }
++        self.advanced(step.progress, cx)?;
++        if step.dictionary.is_some() {
++            self.writer = None;
++        }
++        Ok(step.dictionary)
++    }
++
++    fn compute_step(&mut self, cx: &mut StepContext<'_>) -> Result<(), OperatorWorkFailure> {
++        let work = self.work.as_mut().ok_or_else(|| ValueError::invariant("draw computation is absent"))?;
++        cx.consume_fuel(1);
++        match work.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
++            Poll::Pending => {}
++            Poll::Ready(Ok(output)) => {
++                self.work = None;
++                self.writer = Some(RetainedDictionaryInput::new(ColdOwner::new(output).to_value()));
++                self.phase = "draw-output";
++            }
++            Poll::Ready(Err(error)) => {
++                self.work = None;
++                let error = bounded(error);
++                let (copied_bytes, retained_capacity_bytes) = match &error {
++                    EvalError::MissingInput(text) | EvalError::InvalidInput(text) => (text.len(), text.capacity()),
++                    _ => (0, 0),
++                };
++                self.receipt = RetainedCloneProgress { copied_items: 1, copied_bytes, retained_capacity_bytes, ..Default::default() };
++                return Err(OperatorWorkFailure::debit_evaluation(error, self.receipt, cx));
++            }
++        }
++        self.advanced(RetainedCloneProgress { copied_items: 1, ..Default::default() }, cx)
++    }
++}
++
++impl OperatorJob for StagedJob {
++    fn step(&mut self, cx: &mut StepContext<'_>) -> Result<(OperatorJobStep, RetainedCloneProgress), OperatorWorkFailure> {
++        self.receipt = RetainedCloneProgress::default();
++        if cx.is_cancelled() {
++            self.cancel();
++        }
++        if self.cancelled {
++            return Ok((OperatorJobStep::Cancelled(self.progress()), self.receipt));
++        }
++        let grant = cx.retained_grant();
++        if cx.should_yield() || grant.maximum_items == 0 || grant.maximum_depth == 0 {
++            return Ok((OperatorJobStep::Working(self.progress()), self.receipt));
++        }
++        if self.done {
++            return Err(ValueError::invariant("finished draw output was already moved").into());
++        }
++        if self.writer.is_some() {
++            if let Some(dictionary) = self.write_step(cx)? {
++                self.done = true;
++                self.phase = "draw-done";
++                return Ok((OperatorJobStep::Done(dictionary), self.receipt));
++            }
++        } else if grant.maximum_copy_bytes >= REFUSAL_BYTES && grant.maximum_capacity_bytes >= REFUSAL_BYTES {
++            self.compute_step(cx)?;
++        }
++        Ok((OperatorJobStep::Working(self.progress()), self.receipt))
++    }
++
++    fn normal_step_progress(&self) -> RetainedCloneProgress {
++        self.receipt
++    }
++
++    fn next_step_copy_byte_demand(&self) -> Result<usize, ValueError> {
++        self.writer.as_ref().map_or(Ok(REFUSAL_BYTES), RetainedDictionaryInput::next_copy_byte_demand)
++    }
++
++    fn next_step_capacity_byte_demand(&self, copy: usize) -> Result<usize, ValueError> {
++        self.writer.as_ref().map_or(Ok(REFUSAL_BYTES), |writer| writer.next_capacity_byte_demand(copy))
++    }
++
++    fn next_step_release_byte_demand(&self) -> Result<usize, ValueError> {
++        self.writer.as_ref().map_or(Ok(0), RetainedDictionaryInput::next_release_byte_demand)
++    }
++
++    fn next_step_depth_demand(&self) -> Result<usize, ValueError> {
++        self.writer.as_ref().map_or(Ok(1), RetainedDictionaryInput::next_depth_demand)
++    }
++
++    fn progress(&self) -> OperatorProgress {
++        let units_done = self.tick.0.done.load(Relaxed).saturating_add(self.written);
++        OperatorProgress { units_done, units_total: self.tick.0.total.load(Relaxed).max(units_done.saturating_add(usize::from(!self.done))), phase: self.phase }
++    }
++
++    fn cancel(&mut self) {
++        if !self.done {
++            self.cancelled = true;
++            self.phase = "draw-cancelled";
++            self.work = None;
++            if let Some(writer) = self.writer.as_mut() {
++                writer.cancel();
++            }
++        }
++    }
++
++    fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> {
++        self.writer.as_ref().map_or_else(|| self.retirement.next_copy_byte_demand(), RetainedDictionaryInput::next_close_copy_byte_demand)
++    }
++
++    fn next_close_capacity_byte_demand(&self, copy: usize) -> Result<usize, ValueError> {
++        self.writer.as_ref().map_or_else(|| self.retirement.next_capacity_byte_demand(copy), |writer| writer.next_close_capacity_byte_demand(copy))
++    }
++
++    fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> {
++        self.writer.as_ref().map_or_else(|| self.retirement.next_release_byte_demand(), RetainedDictionaryInput::next_close_release_byte_demand)
++    }
++
++    fn next_close_depth_demand(&self) -> Result<usize, ValueError> {
++        match self.writer.as_ref() {
++            Some(writer) => writer.next_close_depth_demand(),
++            None => Ok(self.retirement.next_depth_demand()?.max(usize::from(self.input.is_some()))),
++        }
++    }
++
++    fn next_close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
++        match self.writer.as_ref() {
++            Some(writer) => writer.next_close_work_demand(body),
++            None if self.input.is_some() => Ok(1),
++            None => self.retirement.next_computational_work(body),
++        }
++    }
++
++    fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
++        self.cancel();
++        self.work = None;
++        let grant = effect.grant();
++        if let Some(writer) = self.writer.as_mut() {
++            let mut poll = writer.close_step(grant.maximum_copy_bytes, effect);
++            if writer.terminal_is_empty() {
++                self.writer = None;
++            }
++            if let RetainedWorkPoll::Complete(turn) = &mut poll {
++                if let Ok(step) = &mut turn.result {
++                    if self.input.is_some() {
++                        *step = RetainedCloneStep::Progress(step.progress());
++                    }
++                }
++            }
++            return poll;
++        }
++        if self.input.is_none() {
++            return self.retirement.close_step(grant.maximum_copy_bytes, effect);
++        }
++        let before = effect.performed_work();
++        let remaining = match effect.remaining_work_units() {
++            Ok(value) => value,
++            Err(error) => return RetainedWorkPoll::Complete(RetainedWorkOutcome { result: Err(error.into()), work: 0 }),
++        };
++        let result = if grant.maximum_items == 0 || grant.maximum_depth == 0 || remaining == 0 {
++            Ok(RetainedCloneStep::Progress(RetainedCloneProgress::default()))
++        } else {
++            effect.performed(1).map(|paid| {
++                if paid {
++                    if let Some(input) = self.input.take() {
++                        self.retirement = ValueRetirement::from_dictionary(input);
++                    }
++                }
++                RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: usize::from(paid), ..Default::default() })
++            })
++        };
++        RetainedWorkPoll::Complete(RetainedWorkOutcome { result: result.map_err(Into::into), work: effect.performed_work() - before })
++    }
++
++    fn terminal_is_empty(&self) -> bool {
++        self.input.is_none() && self.work.is_none() && self.writer.is_none() && self.retirement.terminal_is_empty()
++    }
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🌐️translations/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🌐️translations/🔣️.json
+@@ -761,6 +761,154 @@
+       "de": "Pfade"
+     }
+   },
++  "draw.path.move": {
++    "name": {
++      "en": "Start Path",
++      "de": "Pfad beginnen"
++    },
++    "summary": {
++      "en": "Starts a new contour at a point, alone or after a path",
++      "de": "Beginnt an einem Punkt eine neue Kontur, allein oder nach einem Pfad"
++    },
++    "channels": {
++      "drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      },
++      "x": {
++        "en": "X",
++        "de": "X"
++      },
++      "y": {
++        "en": "Y",
++        "de": "Y"
++      },
++      "draw.drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      }
++    },
++    "group": {
++      "en": "Paths",
++      "de": "Pfade"
++    }
++  },
++  "draw.path.lineTo": {
++    "name": {
++      "en": "Line To",
++      "de": "Linie bis"
++    },
++    "summary": {
++      "en": "Adds a straight segment to the end of a path",
++      "de": "Hängt eine gerade Strecke an das Ende eines Pfads an"
++    },
++    "channels": {
++      "drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      },
++      "x": {
++        "en": "X",
++        "de": "X"
++      },
++      "y": {
++        "en": "Y",
++        "de": "Y"
++      },
++      "draw.drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      }
++    },
++    "group": {
++      "en": "Paths",
++      "de": "Pfade"
++    }
++  },
++  "draw.path.curveTo": {
++    "name": {
++      "en": "Curve To",
++      "de": "Kurve bis"
++    },
++    "summary": {
++      "en": "Adds a cubic curve to the end of a path",
++      "de": "Hängt eine kubische Kurve an das Ende eines Pfads an"
++    },
++    "channels": {
++      "drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      },
++      "c1x": {
++        "en": "Control 1 X",
++        "de": "Kontrollpunkt 1 X"
++      },
++      "c1y": {
++        "en": "Control 1 Y",
++        "de": "Kontrollpunkt 1 Y"
++      },
++      "c2x": {
++        "en": "Control 2 X",
++        "de": "Kontrollpunkt 2 X"
++      },
++      "c2y": {
++        "en": "Control 2 Y",
++        "de": "Kontrollpunkt 2 Y"
++      },
++      "x": {
++        "en": "X",
++        "de": "X"
++      },
++      "y": {
++        "en": "Y",
++        "de": "Y"
++      },
++      "draw.drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      }
++    },
++    "group": {
++      "en": "Paths",
++      "de": "Pfade"
++    }
++  },
++  "draw.path.arcTo": {
++    "name": {
++      "en": "Arc To",
++      "de": "Bogen bis"
++    },
++    "summary": {
++      "en": "Adds a circular arc that turns by an angle, degrees counter-clockwise",
++      "de": "Hängt einen Kreisbogen mit gegebenem Drehwinkel an, in Grad gegen den Uhrzeigersinn"
++    },
++    "channels": {
++      "drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      },
++      "x": {
++        "en": "X",
++        "de": "X"
++      },
++      "y": {
++        "en": "Y",
++        "de": "Y"
++      },
++      "sweep": {
++        "en": "Sweep (degrees)",
++        "de": "Öffnungswinkel (Grad)"
++      },
++      "draw.drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      }
++    },
++    "group": {
++      "en": "Paths",
++      "de": "Pfade"
++    }
++  },
+   "draw.path.close": {
+     "name": {
+       "en": "Close Path",
+@@ -1289,8 +1437,8 @@
+       "de": "Drehen"
+     },
+     "summary": {
+-      "en": "Rotates a drawing around the origin, degrees counter-clockwise",
+-      "de": "Dreht eine Zeichnung um den Ursprung, in Grad gegen den Uhrzeigersinn"
++      "en": "Rotates a drawing around a pivot, degrees counter-clockwise",
++      "de": "Dreht eine Zeichnung um einen Drehpunkt, in Grad gegen den Uhrzeigersinn"
+     },
+     "channels": {
+       "drawing": {
+@@ -1304,6 +1452,14 @@
+       "draw.drawing": {
+         "en": "Drawing",
+         "de": "Zeichnung"
++      },
++      "cx": {
++        "en": "Pivot X",
++        "de": "Drehpunkt X"
++      },
++      "cy": {
++        "en": "Pivot Y",
++        "de": "Drehpunkt Y"
+       }
+     },
+     "group": {
+@@ -1317,8 +1473,8 @@
+       "de": "Skalieren"
+     },
+     "summary": {
+-      "en": "Scales a drawing from the origin",
+-      "de": "Skaliert eine Zeichnung vom Ursprung aus"
++      "en": "Scales a drawing from a pivot",
++      "de": "Skaliert eine Zeichnung von einem Bezugspunkt aus"
+     },
+     "channels": {
+       "drawing": {
+@@ -1336,6 +1492,14 @@
+       "draw.drawing": {
+         "en": "Drawing",
+         "de": "Zeichnung"
++      },
++      "cx": {
++        "en": "Pivot X",
++        "de": "Bezugspunkt X"
++      },
++      "cy": {
++        "en": "Pivot Y",
++        "de": "Bezugspunkt Y"
+       }
+     },
+     "group": {
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📐️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📐️geometry/🦀️.rs
+@@ -97,6 +97,21 @@
+         segments.extend(arc_cubics(center, r, start, FRAC_PI_2));
+     }
+     segments.push(PathSegment::Close);
++    segments
++}
++
++/// 🌓️ Circular arc from one point to another that turns by `sweep` radians, less than a full circle; straight when there is no turn or no chord.
++pub fn arc_to(from: Vec2, to: Vec2, sweep: f64) -> Vec<PathSegment> {
++    let chord = distance(from, to);
++    if chord == 0.0 || sweep.abs() < 1e-9 {
++        return vec![PathSegment::Line { to }];
++    }
++    let along = times(sub(to, from), 1.0 / chord);
++    let center = add(times(add(from, to), 0.5), times([-along[1], along[0]], chord / 2.0 / (sweep / 2.0).tan()));
++    let mut segments = arc_cubics(center, distance(from, center), (from[1] - center[1]).atan2(from[0] - center[0]), sweep);
++    if let Some(PathSegment::Cubic { to: last, .. }) = segments.last_mut() {
++        *last = to;
++    }
+     segments
+ }
+ 
+@@ -191,6 +206,18 @@
+     match *segment {
+         PathSegment::Move { to } | PathSegment::Line { to } | PathSegment::Quad { to, .. } | PathSegment::Cubic { to, .. } | PathSegment::Arc { to, .. } => Some(to),
+         PathSegment::Close => None,
++    }
++}
++
++impl Contour {
++    /// 🖊️ Where the next appended segment starts.
++    pub fn pen(&self) -> Vec2 {
++        if self.closed { self.start } else { self.body.last().and_then(end_of).unwrap_or(self.start) }
++    }
++
++    /// 🚩️ Whether the contour only marks the start of a path still to be drawn.
++    pub fn is_anchor(&self) -> bool {
++        !self.closed && matches!(self.body.as_slice(), [PathSegment::Line { to }] if *to == self.start)
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔀️arrange/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔀️arrange/🦀️.rs
+@@ -1,10 +1,11 @@
+ //! 🔀️ Arranging operators: transforms, groups, arrays, alignment, booleans and clipping.
+ 
+ use super::geometry::{self, Flat};
++use super::staged::{staged_operator, Tick, Work};
+ use super::values::*;
+ use flow_extension_sdk::authoring::{read_boolean, read_items, read_number, read_text};
+ use flow_extension_sdk::{immediate_operator, Affine2D, DrawingHandle, DrawingKernel, DrawingStore};
+-use neural_engine::{Dictionary, EvalError};
++use neural_engine::{with_notices, Dictionary, EvalError, Notice};
+ use semio_framework_expression::AngleUnit;
+ use std::f64::consts::{FRAC_PI_2, TAU};
+ 
+@@ -27,19 +28,24 @@
+     }
+ );
+ 
+-immediate_operator!(
+-    /// 🔄️ Rotates a drawing around the origin.
++fn about(input: &Dictionary, matrix: Affine2D) -> Result<Dictionary, EvalError> {
++    let [cx, cy] = numbers(input, ["cx", "cy"])?;
++    moved(input, Affine2D::translate(cx, cy).multiply(matrix).multiply(Affine2D::translate(-cx, -cy)))
++}
++
++immediate_operator!(
++    /// 🔄️ Rotates a drawing around a pivot, degrees counter-clockwise.
+     XformRotate, |input| {
+-        moved(input, Affine2D::rotate(radians(input, "angle")?))
+-    }
+-);
+-
+-immediate_operator!(
+-    /// ↕️ Scales a drawing around the origin.
++        about(input, Affine2D::rotate(radians(input, "angle")?))
++    }
++);
++
++immediate_operator!(
++    /// ↕️ Scales a drawing around a pivot.
+     XformScale, |input| {
+         let sx = read_number(input, "sx")?;
+         let sy = if optional(input, "sy").is_some() { read_number(input, "sy")? } else { sx };
+-        moved(input, Affine2D::scale(sx, sy))
++        about(input, Affine2D::scale(sx, sy))
+     }
+ );
+ 
+@@ -285,37 +291,44 @@
+     }
+ );
+ 
+-type Combine = fn(&mut DrawingStore, &DrawingHandle, &DrawingHandle) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
+-
+-fn boolean(input: &Dictionary, combine: Combine) -> Result<Dictionary, EvalError> {
+-    let (a, b) = (drawing(input, "a")?, drawing(input, "b")?);
+-    with_kernel(|store| {
+-        let handle = combine(store, &a.handle, &b.handle).map_err(kernel)?;
+-        if leaves(store, &handle)?.iter().all(|leaf| leaf.segments.len() < 2) {
+-            return Err(refuse("the result is empty", "das Ergebnis ist leer"));
+-        }
+-        emit(store, &handle, None)
+-    })
+-}
+-
+-immediate_operator!(
++/// ✂️ Work units one boolean turn may spend while the drawing kernel stays free.
++const BOOLEAN_SLICE: usize = 4096;
++
++fn boolean(input: &Dictionary, operation: &'static str, tick: Tick) -> Result<Work, EvalError> {
++    let (a, b) = (drawing(input, "a")?.handle, drawing(input, "b")?.handle);
++    Ok(Box::pin(async move {
++        let mut job = with_kernel(|store| store.boolean_job(&[a, b], operation).map_err(kernel))?;
++        tick.turn().await;
++        while !job.advance(BOOLEAN_SLICE).map_err(kernel)?.done {
++            tick.turn().await;
++        }
++        with_kernel(|store| {
++            let handle = store.finish_boolean(&job).map_err(kernel)?;
++            let empty = leaves(store, &handle)?.iter().all(|leaf| leaf.segments.len() < 2);
++            let adjusted = empty.then(|| Notice::new("draw.boolean.empty", &[("operation", operation.to_string())], "The result is empty: the drawings leave no area.", "Das Ergebnis ist leer: Die Zeichnungen lassen keine Fläche übrig."));
++            Ok(with_notices(emit(store, &handle, None)?, adjusted.as_slice()))
++        })
++    }))
++}
++
++staged_operator!(
+     /// ∪️ Area covered by either drawing.
+-    BoolUnion, |input| { boolean(input, DrawingStore::bool_union) }
+-);
+-
+-immediate_operator!(
++    BoolUnion, |input, tick| boolean(input, "union", tick)
++);
++
++staged_operator!(
+     /// ➖️ Area of the first drawing without the second.
+-    BoolDifference, |input| { boolean(input, DrawingStore::bool_difference) }
+-);
+-
+-immediate_operator!(
++    BoolDifference, |input, tick| boolean(input, "difference", tick)
++);
++
++staged_operator!(
+     /// ∩️ Area covered by both drawings.
+-    BoolIntersection, |input| { boolean(input, DrawingStore::bool_intersection) }
+-);
+-
+-immediate_operator!(
++    BoolIntersection, |input, tick| boolean(input, "intersection", tick)
++);
++
++staged_operator!(
+     /// ⊕️ Area covered by exactly one drawing.
+-    BoolXor, |input| { boolean(input, DrawingStore::bool_xor) }
++    BoolXor, |input, tick| boolean(input, "xor", tick)
+ );
+ 
+ immediate_operator!(
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🛤️paths/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🛤️paths/🦀️.rs
+@@ -1,11 +1,19 @@
+ //! 🛤️ Path operators: curve construction and editing of outlines.
+ 
+-use super::geometry::{self, Contour, Flat};
++use super::geometry::{self, Contour, Flat, Leaf};
++use super::staged::{staged_operator, Tick, Work};
+ use super::values::*;
+ use flow_extension_sdk::authoring::{number, outputs, read_boolean, read_number, read_text};
+-use flow_extension_sdk::{immediate_operator, DrawingKernel, DrawingStore};
+-use neural_engine::{Dictionary, EvalError};
+-use semio_framework_2d::PathSegment;
++use flow_extension_sdk::{immediate_operator, DrawingKernel, DrawingStore, SceneNode};
++use neural_engine::{with_notices, Dictionary, EvalError, Notice};
++use semio_framework_2d::booleans::BooleanOperation;
++use semio_framework_2d::regions::{OffsetJoin, Region, RegionJob, RegionStep};
++use semio_framework_2d::retirement::BlockingTurns;
++use semio_framework_2d::{PathSegment, Vec2};
++use std::f64::consts::TAU;
++
++/// ⛽️ Work one turn of the region engine may spend.
++const TURN_WORK: u64 = 1 << 24;
+ 
+ immediate_operator!(
+     /// 〰️ Open polyline through points.
+@@ -40,7 +48,7 @@
+             return Err(refuse("an arc needs a radius and a sweep", "ein Bogen braucht einen Radius und einen Öffnungswinkel"));
+         }
+         let mut segments = vec![PathSegment::Move { to: geometry::polar(center, r, start) }];
+-        segments.extend(geometry::arc_cubics(center, r, start, sweep.clamp(-std::f64::consts::TAU, std::f64::consts::TAU)));
++        segments.extend(geometry::arc_cubics(center, r, start, sweep.clamp(-TAU, TAU)));
+         emit_path(&segments)
+     }
+ );
+@@ -80,24 +88,107 @@
+     }
+ );
+ 
++/// 🧵️ Appends segments at the pen; a path without any contour starts at the target.
++fn append(outline: &[PathSegment], to: Vec2, segments: impl FnOnce(Vec2) -> Vec<PathSegment>) -> Vec<PathSegment> {
++    let mut all = geometry::contours(outline);
++    let pen = all.last().map_or(to, Contour::pen);
++    let body = segments(pen);
++    match all.last_mut() {
++        Some(last) if last.is_anchor() => last.body = body,
++        Some(last) if !last.closed => last.body.extend(body),
++        _ => all.push(Contour { start: pen, body, closed: false }),
++    }
++    geometry::segments_of(&all)
++}
++
++/// 🚩️ Starts a new contour at a point, replacing a start that was never drawn from.
++fn start_at(outline: &[PathSegment], at: Vec2) -> Vec<PathSegment> {
++    let mut all = geometry::contours(outline);
++    if all.last().is_some_and(Contour::is_anchor) {
++        all.pop();
++    }
++    all.push(Contour { start: at, body: vec![PathSegment::Line { to: at }], closed: false });
++    geometry::segments_of(&all)
++}
++
++immediate_operator!(
++    /// 🚩️ Starts a new contour at a point, alone or after an existing path.
++    PathMove, |input| {
++        let to = numbers(input, ["x", "y"])?;
++        if optional(input, "drawing").is_none() {
++            return emit_path(&start_at(&[], to));
++        }
++        edit(input, |outline| Ok(start_at(outline, to)))
++    }
++);
++
++immediate_operator!(
++    /// 🧷️ Adds a straight segment to the end of a path.
++    PathLineTo, |input| {
++        let to = numbers(input, ["x", "y"])?;
++        edit(input, |outline| Ok(append(outline, to, |_| vec![PathSegment::Line { to }])))
++    }
++);
++
++immediate_operator!(
++    /// 🌀️ Adds a cubic Bézier curve to the end of a path.
++    PathCurveTo, |input| {
++        let [c1x, c1y, c2x, c2y, x, y] = numbers(input, ["c1x", "c1y", "c2x", "c2y", "x", "y"])?;
++        edit(input, |outline| Ok(append(outline, [x, y], |_| vec![PathSegment::Cubic { ctrl1: [c1x, c1y], ctrl2: [c2x, c2y], to: [x, y] }])))
++    }
++);
++
++immediate_operator!(
++    /// 🌓️ Adds a circular arc that turns by an angle to the end of a path.
++    PathArcTo, |input| {
++        let to = numbers(input, ["x", "y"])?;
++        let sweep = radians(input, "sweep")?;
++        if sweep.abs() >= TAU {
++            return Err(refuse("an arc between two points turns less than a full circle", "ein Bogen zwischen zwei Punkten dreht weniger als einen Vollkreis"));
++        }
++        edit(input, |outline| Ok(append(outline, to, |pen| geometry::arc_to(pen, to, sweep))))
++    }
++);
++
+ fn edit(input: &Dictionary, change: impl FnOnce(&[PathSegment]) -> Result<Vec<PathSegment>, EvalError>) -> Result<Dictionary, EvalError> {
+-    let source = drawing(input, "drawing")?;
++    edit_leaves(input, |leaves| change(&leaves.iter().flat_map(|leaf| leaf.segments.iter().cloned()).collect::<Vec<_>>()))
++}
++
++/// 🧺️ What editing an outline reads from its drawing: the leaves without text, the style of a single shape and the name.
++struct Outline {
++    leaves: Vec<Leaf>,
++    style: Option<SceneNode>,
++    name: Option<String>,
++}
++
++fn read_outline(source: Drawing) -> Result<Outline, EvalError> {
+     with_kernel(|store| {
+-        let scene = store.flatten_scene(&source.handle).map_err(kernel)?;
+-        let outline: Vec<PathSegment> = geometry::leaves(&scene).into_iter().filter(|leaf| !leaf.text).flat_map(|leaf| leaf.segments).collect();
+-        let edited = change(&outline)?;
+-        if edited.len() < 2 {
+-            return Err(refuse("the drawing has no outline to edit", "die Zeichnung hat keinen Umriss zum Bearbeiten"));
+-        }
+-        let mut handle = store.path(&edited).map_err(kernel)?;
+-        if let [only] = scene.nodes.as_slice() {
+-            handle = restyle(store, handle, only)?;
+-        }
+-        emit(store, &handle, source.name.as_deref())
++        let mut scene = store.flatten_scene(&source.handle).map_err(kernel)?;
++        let leaves = geometry::leaves(&scene).into_iter().filter(|leaf| !leaf.text).collect();
++        let style = if scene.nodes.len() == 1 { scene.nodes.pop() } else { None };
++        Ok(Outline { leaves, style, name: source.name })
+     })
+ }
+ 
+-fn restyle(store: &mut DrawingStore, mut handle: flow_extension_sdk::DrawingHandle, style: &flow_extension_sdk::SceneNode) -> Result<flow_extension_sdk::DrawingHandle, EvalError> {
++fn store_outline(edited: &[PathSegment], style: Option<&SceneNode>, name: Option<&str>) -> Result<Dictionary, EvalError> {
++    if edited.len() < 2 {
++        return Err(refuse("the drawing has no outline to edit", "die Zeichnung hat keinen Umriss zum Bearbeiten"));
++    }
++    with_kernel(|store| {
++        let mut handle = store.path(edited).map_err(kernel)?;
++        if let Some(style) = style {
++            handle = restyle(store, handle, style)?;
++        }
++        emit(store, &handle, name)
++    })
++}
++
++fn edit_leaves(input: &Dictionary, change: impl FnOnce(&[Leaf]) -> Result<Vec<PathSegment>, EvalError>) -> Result<Dictionary, EvalError> {
++    let outline = read_outline(drawing(input, "drawing")?)?;
++    store_outline(&change(&outline.leaves)?, outline.style.as_ref(), outline.name.as_deref())
++}
++
++fn restyle(store: &mut DrawingStore, mut handle: flow_extension_sdk::DrawingHandle, style: &SceneNode) -> Result<flow_extension_sdk::DrawingHandle, EvalError> {
+     if let Some(fill) = style.fill.clone() {
+         handle = store.set_fill(&handle, fill).map_err(kernel)?;
+     }
+@@ -128,16 +219,102 @@
+     flats.iter().filter(|flat| flat.points.len() > 1).flat_map(|flat| geometry::polyline(&flat.points, flat.closed)).collect()
+ }
+ 
+-immediate_operator!(
++fn offset_failed(error: impl std::fmt::Display) -> EvalError {
++    refuse(format!("the offset could not be computed: {error}"), format!("der Versatz konnte nicht berechnet werden: {error}"))
++}
++
++/// 🫧️ Drives a region job, one turn per bounded grant.
++async fn arranged(mut job: RegionJob, tick: &Tick) -> Result<Vec<Region>, EvalError> {
++    let mut turns = BlockingTurns::new(TURN_WORK);
++    loop {
++        match job.advance(&mut turns).map_err(offset_failed)? {
++            RegionStep::Done(regions) => return Ok(regions),
++            RegionStep::Working(_) => tick.turn().await,
++        }
++    }
++}
++
++/// 🫧️ Regions merged by nonzero fill.
++async fn merged(regions: &[Region], tick: &Tick) -> Result<Vec<Region>, EvalError> {
++    if regions.is_empty() {
++        return Ok(Vec::new());
++    }
++    arranged(RegionJob::boolean(BooleanOperation::Union, regions, &[]), tick).await
++}
++
++async fn grown(regions: &[Region], by: f64, tick: &Tick) -> Result<Vec<Region>, EvalError> {
++    arranged(RegionJob::offset(regions, by, OffsetJoin::Miter { limit: 4.0 }).map_err(offset_failed)?, tick).await
++}
++
++/// 🪄️ Offsets the area of the closed contours as one region set and every open contour as a parallel line; also tells whether a part vanished.
++async fn offset_outline(leaves: Vec<Leaf>, by: f64, tick: &Tick) -> Result<(Vec<PathSegment>, bool), EvalError> {
++    let (mut areas, mut open) = (Vec::new(), Vec::new());
++    tick.plan(leaves.len());
++    for leaf in leaves {
++        let mut rings = Vec::new();
++        for source in flat(&leaf.segments)? {
++            if !source.closed {
++                open.push(source);
++                continue;
++            }
++            let extent = geometry::bounds(std::slice::from_ref(&source)).map_or(0.0, |[_, _, width, height]| width.hypot(height));
++            let outer = geometry::simplify(&source, extent * 2e-4).points;
++            if outer.len() > 2 {
++                rings.push(Region { outer, holes: Vec::new() });
++            }
++        }
++        areas.extend(merged(&rings, tick).await?);
++        tick.turn().await;
++    }
++    let areas = merged(&areas, tick).await?;
++    let mut collapsed = false;
++    let moved = if areas.is_empty() {
++        Vec::new()
++    } else if by >= 0.0 {
++        grown(&areas, by, tick).await?
++    } else {
++        let mut moved = Vec::new();
++        tick.plan(areas.len());
++        for area in &areas {
++            let left = grown(std::slice::from_ref(area), by, tick).await?;
++            collapsed |= left.is_empty();
++            moved.extend(left);
++            tick.turn().await;
++        }
++        moved
++    };
++    let mut segments: Vec<PathSegment> = moved.iter().flat_map(|region| std::iter::once(&region.outer).chain(&region.holes)).flat_map(|ring| geometry::polyline(ring, true)).collect();
++    tick.plan(open.len());
++    for source in open {
++        match geometry::offset(&source, by) {
++            Some(line) => segments.extend(polylines(&[line])),
++            None => collapsed = true,
++        }
++        tick.turn().await;
++    }
++    Ok((segments, collapsed))
++}
++
++fn offset(input: &Dictionary, tick: Tick) -> Result<Work, EvalError> {
++    let by = read_number(input, "distance")?;
++    let source = drawing(input, "drawing")?;
++    Ok(Box::pin(async move {
++        let Outline { leaves, style, name } = read_outline(source)?;
++        let empty = leaves.is_empty();
++        tick.turn().await;
++        let (mut segments, collapsed) = offset_outline(leaves, by, &tick).await?;
++        if segments.is_empty() && !empty {
++            segments = vec![PathSegment::Move { to: [0.0, 0.0] }, PathSegment::Close];
++        }
++        let output = store_outline(&segments, style.as_ref(), name.as_deref())?;
++        let adjusted = collapsed.then(|| Notice::new("draw.offset.collapsed", &[("distance", by.to_string())], "The offset collapses part of the outline, which was left out.", "Der Versatz lässt einen Teil des Umrisses zusammenfallen, der weggelassen wurde."));
++        Ok(with_notices(output, adjusted.as_slice()))
++    }))
++}
++
++staged_operator!(
+     /// 🪄️ Parallel outline at a distance.
+-    PathOffset, |input| {
+-        let by = read_number(input, "distance")?;
+-        edit(input, |outline| {
+-            let flats = flat(outline)?;
+-            let moved = flats.iter().map(|source| geometry::offset(source, by).ok_or_else(|| refuse("the offset collapses the outline", "der Versatz lässt den Umriss zusammenfallen"))).collect::<Result<Vec<_>, _>>()?;
+-            Ok(polylines(&moved))
+-        })
+-    }
++    PathOffset, offset
+ );
+ 
+ immediate_operator!(
+@@ -165,14 +342,13 @@
+     /// 📍️ Point, tangent and length at a fraction of the outline.
+     PathAt, |input| {
+         let t = read_number(input, "t")?;
+-        if !(0.0..=1.0).contains(&t) {
+-            return Err(refuse("t must be between 0 and 1", "t muss zwischen 0 und 1 liegen"));
+-        }
++        let adjusted = (!(0.0..=1.0).contains(&t)).then(|| Notice::new("draw.path.t-limited", &[("t", t.to_string())], "t was limited to the range 0 to 1.", "t wurde auf den Bereich 0 bis 1 begrenzt."));
++        let t = t.clamp(0.0, 1.0);
+         let (flats, total) = outline_of(input)?;
+         let (at, tangent) = geometry::sample(&flats, total * t).ok_or_else(|| refuse("the drawing has no length", "die Zeichnung hat keine Länge"))?;
+         let angle = -tangent[1].atan2(tangent[0]).to_degrees();
+         finite(&[at[0], at[1], tangent[0], tangent[1], angle, total * t])?;
+-        Ok(outputs([("point", coordinates("point", at)), ("tangent", coordinates("vector", tangent)), ("direction", number(angle)?), ("length", number(total * t)?)]))
++        Ok(with_notices(outputs([("point", coordinates("point", at)), ("tangent", coordinates("vector", tangent)), ("direction", number(angle)?), ("length", number(total * t)?)]), adjusted.as_slice()))
+     }
+ );
+ 
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
+@@ -8,6 +8,8 @@
+ mod geometry;
+ #[path = "🧰️values/🦀️.rs"]
+ mod values;
++#[path = "⏳️staged/🦀️.rs"]
++mod staged;
+ #[path = "🔷️shapes/🦀️.rs"]
+ mod shapes;
+ #[path = "🛤️paths/🦀️.rs"]
+@@ -240,6 +242,10 @@
+         row(PathCubic, ["draw.path.cubic", "Cubic Curve", "Cub", "emoji:🪢️", "Paths", "Curve with two control points"], vec![number("x1", 0.0), number("y1", 0.0), number("c1x", 0.0), number("c1y", 10.0), number("c2x", 10.0), number("c2y", 10.0), number("x2", 10.0), number("y2", 0.0)], made("CubicPath")),
+         row(PathSpline, ["draw.path.spline", "Spline", "Spl", "emoji:〰️", "Paths", "Smooth curve through every point"], vec![corners(&[[0.0, 0.0], [5.0, 8.0], [10.0, 0.0], [15.0, 8.0]]), flag("closed", false)], made("SplinePath")),
+         row(PathSvg, ["draw.path.svg", "SVG Path", "SvgP", "emoji:📜️", "Paths", "Path from SVG path data"], vec![word("data", "M 0 0 C 0 10 10 10 10 0 Z")], made("SvgPath")),
++        row(PathMove, ["draw.path.move", "Start Path", "Move", "emoji:🚩️", "Paths", "Starts a new contour at a point, alone or after a path"], vec![drawing("drawing").with_cardinality(Cardinality::ZeroOrOne), number("x", 0.0), number("y", 0.0)], made("StartedPath")),
++        row(PathLineTo, ["draw.path.lineTo", "Line To", "LnTo", "emoji:🧷️", "Paths", "Adds a straight segment to the end of a path"], vec![drawing("drawing"), number("x", 10.0), number("y", 0.0)], made("LinePath")),
++        row(PathCurveTo, ["draw.path.curveTo", "Curve To", "CvTo", "emoji:🌀️", "Paths", "Adds a cubic curve to the end of a path"], vec![drawing("drawing"), number("c1x", 0.0), number("c1y", 10.0), number("c2x", 10.0), number("c2y", 10.0), number("x", 10.0), number("y", 0.0)], made("CurvePath")),
++        row(PathArcTo, ["draw.path.arcTo", "Arc To", "ArTo", "emoji:🌓️", "Paths", "Adds a circular arc that turns by an angle, degrees counter-clockwise"], vec![drawing("drawing"), number("x", 10.0), number("y", 0.0), number("sweep", 90.0)], made("ArcToPath")),
+         row(PathClose, ["draw.path.close", "Close Path", "Clos", "emoji:🔒️", "Paths", "Closes every open contour"], vec![drawing("drawing")], made("ClosedPath")),
+         row(PathReverse, ["draw.path.reverse", "Reverse Path", "Rev", "emoji:🙃️", "Paths", "Reverses the direction of a path"], vec![drawing("drawing")], made("ReversedPath")),
+         row(PathOffset, ["draw.path.offset", "Offset Path", "Ofs", "emoji:🪄️", "Paths", "Parallel outline; positive grows a closed shape"], vec![drawing("drawing"), number("distance", 2.0)], made("OffsetPath")),
+@@ -252,8 +258,8 @@
+         row(GradientLinear, ["draw.gradient.linear", "Linear Gradient", "Lgr", "emoji:🌈️", "Gradient", "Fill blending along a line"], [vec![drawing("drawing"), number("x1", 0.0), number("y1", 0.0), number("x2", 10.0), number("y2", 0.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()].concat(), made("GradientDrawing")),
+         row(GradientRadial, ["draw.gradient.radial", "Radial Gradient", "Rgr", "emoji:🎯️", "Gradient", "Fill blending outwards from a center"], [vec![drawing("drawing"), number("cx", 0.0), number("cy", 0.0), number("r", 10.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()].concat(), made("RadialDrawing")),
+         row(XformTranslate, ["draw.xform.translate", "Translate", "Trn", "emoji:🚚️", "Transform", "Moves a drawing"], vec![drawing("drawing"), number("dx", 0.0), number("dy", 0.0)], made("TranslatedDrawing")),
+-        row(XformRotate, ["draw.xform.rotate", "Rotate", "Rot", "emoji:🔄️", "Transform", "Rotates a drawing around the origin, degrees counter-clockwise"], vec![drawing("drawing"), number("angle", 0.0)], made("RotatedDrawing")),
+-        row(XformScale, ["draw.xform.scale", "Scale", "Scl", "emoji:↕️", "Transform", "Scales a drawing from the origin"], vec![drawing("drawing"), number("sx", 1.0), number("sy", 1.0)], made("ScaledDrawing")),
++        row(XformRotate, ["draw.xform.rotate", "Rotate", "Rot", "emoji:🔄️", "Transform", "Rotates a drawing around a pivot, degrees counter-clockwise"], vec![drawing("drawing"), number("angle", 0.0), number("cx", 0.0), number("cy", 0.0)], made("RotatedDrawing")),
++        row(XformScale, ["draw.xform.scale", "Scale", "Scl", "emoji:↕️", "Transform", "Scales a drawing from a pivot"], vec![drawing("drawing"), number("sx", 1.0), number("sy", 1.0), number("cx", 0.0), number("cy", 0.0)], made("ScaledDrawing")),
+         row(XformSkew, ["draw.xform.skew", "Skew", "Skw", "emoji:⛷️", "Transform", "Slants a drawing by two angles"], vec![drawing("drawing"), number("ax", 0.0), number("ay", 0.0)], made("SkewedDrawing")),
+         row(XformMirror, ["draw.xform.mirror", "Mirror", "Mir", "emoji:🪞️", "Transform", "Mirrors at a line through a point"], vec![drawing("drawing"), number("x", 0.0), number("y", 0.0), number("angle", 90.0)], made("MirroredDrawing")),
+         row(XformMatrix, ["draw.xform.matrix", "Matrix", "Mat", "emoji:🧮️", "Transform", "Applies an affine matrix"], vec![drawing("drawing"), number("xx", 1.0), number("yx", 0.0), number("xy", 0.0), number("yy", 1.0), number("dx", 0.0), number("dy", 0.0)], made("MatrixDrawing")),
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️oracle/🟦️.ts
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️oracle/🟦️.ts
+@@ -113,12 +113,16 @@
+   "path.spline": { points: [{ x: 0, y: 0 }, { x: 5, y: 8 }, { x: 10, y: 0 }, { x: 15, y: 8 }], closed: false },
+   "path.svg": { data: "M 0 0 C 0 10 10 10 10 0 Z" },
+   "path.offset": { distance: 2 },
++  "path.move": { x: 0, y: 0 },
++  "path.lineTo": { x: 10, y: 0 },
++  "path.curveTo": { c1x: 0, c1y: 10, c2x: 10, c2y: 10, x: 10, y: 0 },
++  "path.arcTo": { x: 10, y: 0, sweep: 90 },
+   "path.simplify": { tolerance: 0.5 },
+   "path.at": { t: 0.5 },
+   "path.divide": { count: 4 },
+   "xform.translate": { dx: 0, dy: 0 },
+-  "xform.rotate": { angle: 0 },
+-  "xform.scale": { sx: 1, sy: 1 },
++  "xform.rotate": { angle: 0, cx: 0, cy: 0 },
++  "xform.scale": { sx: 1, sy: 1, cx: 0, cy: 0 },
+   "xform.skew": { ax: 0, ay: 0 },
+   "xform.mirror": { x: 0, y: 0, angle: 90 },
+   "xform.matrix": { xx: 1, yx: 0, xy: 0, yy: 1, dx: 0, dy: 0 },
+@@ -134,6 +138,28 @@
+ }
+ 
+ const nested = (value: any): Shape[] => build(value.$draw.slice(5), value.input ?? {})
++
++const isAnchor = (c: Contour | undefined) => !!c && !c.closed && c.points.length === 2 && c.points[0][0] === c.points[1][0] && c.points[0][1] === c.points[1][1]
++
++/** 🧵️ The path builder over sampled contours: `segment` yields the points after the pen. */
++function append(contours: Contour[], to: Point, segment: (pen: Point) => Point[]): Shape[] {
++  const last = contours.at(-1)
++  const pen: Point = last ? (last.closed ? last.points[0] : last.points.at(-1)!) : to
++  const next = segment(pen)
++  if (isAnchor(last)) return [shape(...contours.slice(0, -1), open([pen, ...next]))]
++  if (last && !last.closed) return [shape(...contours.slice(0, -1), open([...last.points, ...next]))]
++  return [shape(...contours, open([pen, ...next]))]
++}
++
++/** 🌓️ Points of the arc to `to` that turns by `angle`, from the chord radius and the inscribed angle. */
++function arcTo(from: Point, to: Point, angle: number): Point[] {
++  const chord = Math.hypot(to[0] - from[0], to[1] - from[1])
++  if (angle === 0 || chord === 0) return [to]
++  const radius = chord / (2 * Math.abs(Math.sin(angle / 2)))
++  const heading = Math.atan2(to[1] - from[1], to[0] - from[0])
++  const start = heading - angle / 2 - (Math.sign(angle) * Math.PI) / 2
++  return arc([from[0] - radius * Math.cos(start), from[1] - radius * Math.sin(start)], radius, radius, start, angle).slice(1)
++}
+ 
+ /** 🔁️ Second implementation of every operator that produces a drawing, over polylines. */
+ function build(op: string, given: Inputs): Shape[] {
+@@ -210,9 +236,26 @@
+     case "path.reverse":
+       return source().map((s) => ({ contours: s.contours.map((x) => ({ closed: x.closed, points: [...x.points].reverse() })) }))
+     case "path.offset": {
+-      const [x, y, w, h] = bounds(source())
+-      return [shape(box(x - i.distance, y - i.distance, w + 2 * i.distance, h + 2 * i.distance))]
+-    }
++      return source().flatMap((s) => {
++        if (s.contours.every((c) => !c.closed)) {
++          const [a, b] = s.contours[0].points
++          const size = Math.hypot(b[0] - a[0], b[1] - a[1])
++          return translate([s], ((b[1] - a[1]) / size) * i.distance, (-(b[0] - a[0]) / size) * i.distance)
++        }
++        const [x, y, w, h] = bounds([s])
++        return w + 2 * i.distance > 0 && h + 2 * i.distance > 0 ? [shape(box(x - i.distance, y - i.distance, w + 2 * i.distance, h + 2 * i.distance))] : []
++      }).reduce<Shape[]>((all, next) => (all.length && next.contours[0].closed ? clip("union", all, [next]) : [...all, next]), [])
++    }
++    case "path.move": {
++      const contours = source().flatMap((s) => s.contours)
++      return [shape(...(isAnchor(contours.at(-1)) ? contours.slice(0, -1) : contours), open([[i.x, i.y], [i.x, i.y]]))]
++    }
++    case "path.lineTo":
++      return append(source().flatMap((s) => s.contours), [i.x, i.y], () => [[i.x, i.y]])
++    case "path.curveTo":
++      return append(source().flatMap((s) => s.contours), [i.x, i.y], (pen) => bezier([pen, [i.c1x, i.c1y], [i.c2x, i.c2y], [i.x, i.y]]).slice(1))
++    case "path.arcTo":
++      return append(source().flatMap((s) => s.contours), [i.x, i.y], (pen) => arcTo(pen, [i.x, i.y], turn(i.sweep)))
+     case "path.simplify": {
+       const points = source()[0].contours[0].points
+       const [a, b, e] = points
+@@ -229,9 +272,9 @@
+     case "xform.translate":
+       return translate(source(), i.dx, i.dy)
+     case "xform.rotate":
+-      return rotate(source(), turn(i.angle))
++      return rotate(source(), turn(i.angle), c)
+     case "xform.scale":
+-      return move(source(), ([x, y]) => [x * i.sx, y * i.sy])
++      return move(source(), ([x, y]) => [c[0] + (x - c[0]) * i.sx, c[1] + (y - c[1]) * i.sy])
+     case "xform.skew":
+       return move(source(), ([x, y]) => [x + Math.tan((i.ax * Math.PI) / 180) * y, y + Math.tan((i.ay * Math.PI) / 180) * x])
+     case "xform.mirror": {
+@@ -314,6 +357,7 @@
+ /** 📏️ Recomputes one expected output of a case without the extension. */
+ function oracle(op: string, input: Inputs, key: string, wanted: any): unknown {
+   const i: Inputs = { ...numberDefaults[op], ...input }
++  if (op === "path.at") i.t = Math.min(Math.max(i.t, 0), 1)
+   if (key === "draw.drawing") {
+     const shapes = build(op, input)
+     const facts: Record<string, () => unknown> = {
+@@ -388,6 +432,12 @@
+   }
+ }
+ 
++/** 📣️ Whether the operator had to change the request to answer it. */
++function adjusted(op: string, input: Inputs): boolean {
++  if (op === "path.at") return input.t < 0 || input.t > 1
++  return build(op, input).every((s) => s.contours.length === 0)
++}
++
+ const asPlain = (value: any): any =>
+   Array.isArray(value) ? value.map(asPlain) : value && typeof value === "object" && "x" in value && "y" in value && Object.keys(value).length === 2 ? [value.x, value.y] : value
+ 
+@@ -404,6 +454,10 @@
+   for (const [index, { op, input, expect: expected, refuses }] of (cases as Case[]).entries()) {
+     if (refuses || op.startsWith("draw.export.")) continue
+     for (const [key, wanted] of Object.entries(expected!)) {
++      if (key === "notices") {
++        if (adjusted(op.slice(5), input) !== wanted.length > 0) failures.push(`#${index} ${op}: the notices disagree with the oracle`)
++        continue
++      }
+       const actual = oracle(op.slice(5), input, key, wanted)
+       if (actual === undefined) failures.push(`#${index} ${op}: no oracle for ${key}`)
+       else failures.push(...close(asPlain(wanted), asPlain(actual), `#${index} ${op} ${key}`))
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,7 +1,9 @@
+ use super::*;
+ use flow_extension_sdk::{boolean_segments_json, dispose_drawing, export_pdf_json, export_svg_json, render_scene_json, retain_drawing_handles, with_drawing_kernel, DrawingHandle, DrawingKernel, DrawingStore, FillStyle, LineCap, LineJoin, StrokeStyle};
+-use neural_engine::EvalError;
++use neural_engine::{output_notices, ColdOwner, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorPlanCursor, OperatorPlanStep};
++use semio_framework_job::{close_original_source_effect_step, Generation, OperationId, OriginalJobFixtureCaller};
+ use semio_framework_pack_json::{object, parse, JsonMemberPolicy, Value as Json};
++use semio_framework_value::{RetainedCloneGrant as Grant, RetirementDemand};
+ 
+ const CASES: &str = include_str!("../🧫️fixtures/🔣️.json");
+ const TRANSLATIONS: &str = include_str!("../../🌐️translations/🔣️.json");
+@@ -38,6 +40,11 @@
+ 
+ /// ▶️ Evaluates an operator the way the engine does: channel defaults first, then the connected values; `null` disconnects.
+ fn evaluate(op: &str, inputs: Option<&Json>) -> Result<Dictionary, EvalError> {
++    let registry = neural_engine::ColdOwner::new(module_registry());
++    registry.dispatch_cold(op, inputs_of(op, inputs)).map(ColdOwner::into_inner)
++}
++
++fn inputs_of(op: &str, inputs: Option<&Json>) -> Dictionary {
+     let row = table().into_iter().find(|row| row.id == op).unwrap_or_else(|| panic!("unknown operator {op}"));
+     let given = inputs.and_then(Json::as_object);
+     let mut input = Dictionary::new();
+@@ -51,8 +58,7 @@
+             input = input.insert(key, value_of(member));
+         }
+     }
+-    let registry = neural_engine::ColdOwner::new(module_registry());
+-    registry.dispatch_cold(op, input).map(neural_engine::ColdOwner::into_inner)
++    input
+ }
+ 
+ fn number_of(value: f64) -> Json {
+@@ -171,7 +177,11 @@
+             (Err(error), None) => failures.push(format!("{label}: {error}")),
+             (Ok(output), None) => {
+                 for (channel, expected) in case.get("expect").and_then(Json::as_object).expect("expect").iter() {
+-                    let actual = output.get(channel).map_or(Json::Null, plain);
++                    let actual = if channel == "notices" {
++                        Json::Array(output_notices(&output).into_iter().map(|found| Json::from(found.notice.code.as_str())).collect())
++                    } else {
++                        output.get(channel).map_or(Json::Null, plain)
++                    };
+                     if let Err(failure) = matches(expected, &actual, channel) {
+                         failures.push(format!("{label}: {failure}"));
+                     }
+@@ -263,6 +273,136 @@
+ }
+ 
+ #[test]
++fn a_built_path_grows_one_contour_and_closes() {
++    let _guard = kernel_read_guard();
++    let built = json(r#"{"drawing":{"$draw":"draw.path.close","input":{"drawing":{"$draw":"draw.path.arcTo","input":{"drawing":{"$draw":"draw.path.lineTo","input":{"drawing":{"$draw":"draw.path.move","input":{}}}},"x":0,"y":0,"sweep":180}}}}}"#);
++    let output = evaluate("draw.inspect.count", Some(&built)).expect("count");
++    assert_eq!(output.get("contours").map(plain).and_then(|count| count.as_f64()), Some(1.0));
++}
++
++#[test]
++fn a_shrink_keeps_the_parts_that_survive_and_says_what_vanished() {
++    let _guard = kernel_read_guard();
++    let input = json(r#"{"drawing":{"$draw":"draw.group.merge","input":{"a":{"$draw":"draw.shape.rect"},"b":{"$draw":"draw.shape.rect","input":{"x":20,"width":2,"height":2}}}},"distance":-2}"#);
++    let output = evaluate("draw.path.offset", Some(&input)).expect("offset");
++    let drawing = output.get("draw.drawing").and_then(Value::as_dictionary).expect("drawing");
++    assert_eq!(summary(drawing).get("area").and_then(Json::as_f64), Some(36.0));
++    let notices = output_notices(&output);
++    assert_eq!(notices.len(), 1);
++    assert!(notices[0].notice.text.de.contains("zusammenfallen"));
++}
++
++const STOCK: Grant = Grant { maximum_items: 1 << 20, maximum_copy_bytes: 128 << 20, maximum_capacity_bytes: 256 << 20, maximum_release_bytes: 512 << 20, maximum_depth: 4096 };
++const TURN: Grant = Grant { maximum_items: 1, maximum_copy_bytes: 4096, ..STOCK };
++const TURNS: usize = 1 << 20;
++
++fn caller() -> OriginalJobFixtureCaller {
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(72), Generation(3), STOCK, || Some(1000), 8_000_000, 64_000_000);
++    caller.retain_dispatch().expect("the dispatch is retained across turns");
++    caller
++}
++
++fn admit(op: &str, inputs: &Json) -> Box<dyn OperatorJob> {
++    let registry = ColdOwner::new(module_registry());
++    let mut input = Some(inputs_of(op, Some(inputs)));
++    let mut plan = OperatorPlanCursor::new();
++    for _ in 0..TURNS {
++        match registry.dispatch_job(op, &mut input, &mut plan, STOCK).expect("plan") {
++            OperatorPlanStep::Working => {}
++            OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(job)) => return job,
++            _ => panic!("{op} must admit a job"),
++        }
++    }
++    panic!("{op} never admitted its plan")
++}
++
++fn poll(job: &mut dyn OperatorJob, caller: &mut OriginalJobFixtureCaller) -> OperatorJobStep {
++    let copy_bytes = job.next_step_copy_byte_demand().unwrap();
++    let grant = Grant { maximum_copy_bytes: TURN.maximum_copy_bytes.max(copy_bytes), ..TURN };
++    let mut polled = None;
++    caller
++        .refreshed_turn(grant, |cx| {
++            cx.with_original_retirement(|cx| {
++                cx.with_original_work_loan(1_000, 1500, |cx| {
++                    let (step, receipt) = job.step(cx).unwrap();
++                    assert!(receipt.fits(grant));
++                    polled = Some(step);
++                    Ok(())
++                })
++            })
++        })
++        .unwrap();
++    polled.expect("the job was polled")
++}
++
++fn close(job: &mut dyn OperatorJob, caller: &mut OriginalJobFixtureCaller) {
++    for _ in 0..TURNS {
++        if job.terminal_is_empty() {
++            return;
++        }
++        let copy_bytes = job.next_close_copy_byte_demand().unwrap();
++        let grant = Grant { maximum_copy_bytes: TURN.maximum_copy_bytes.max(copy_bytes), ..TURN };
++        let demand = RetirementDemand { copy_bytes, capacity_bytes: job.next_close_capacity_byte_demand(grant.maximum_copy_bytes).unwrap(), release_bytes: job.next_close_release_byte_demand().unwrap(), depth: job.next_close_depth_demand().unwrap() };
++        caller.refreshed_turn(grant, |cx| cx.with_original_retirement(|cx| close_original_source_effect_step(cx, demand, |effect| job.close_step(effect)).map(|_| ()))).unwrap();
++    }
++    panic!("the job kept custody")
++}
++
++/// 🧵️ A boolean and an offset over round outlines, long enough for many turns.
++fn long_cases() -> [(&'static str, Json); 2] {
++    [
++        ("draw.bool.union", json(r#"{"a":{"$draw":"draw.shape.circle"},"b":{"$draw":"draw.shape.circle","input":{"cx":4}}}"#)),
++        ("draw.path.offset", json(r#"{"drawing":{"$draw":"draw.shape.circle","input":{"r":50}},"distance":-2}"#)),
++    ]
++}
++
++#[test]
++fn booleans_and_offsets_run_as_jobs_with_progress_and_the_same_answer() {
++    let _guard = kernel_read_guard();
++    for (op, inputs) in long_cases() {
++        let expected = evaluate(op, Some(&inputs)).expect("cold answer");
++        let mut caller = caller();
++        let mut job = admit(op, &inputs);
++        let (mut last, mut working) = (job.progress(), 0);
++        let output = (0..TURNS).find_map(|_| match poll(job.as_mut(), &mut caller) {
++            OperatorJobStep::Working(progress) => {
++                assert!(progress.units_done >= last.units_done && progress.units_total > progress.units_done, "{op}");
++                last = progress;
++                working += 1;
++                None
++            }
++            OperatorJobStep::Done(output) => Some(ColdOwner::new(output)),
++            OperatorJobStep::Cancelled(_) => panic!("{op} cancelled without a request"),
++        });
++        close(job.as_mut(), &mut caller);
++        assert!(working > 2, "{op} answered after {working} turns");
++        let drawing = |output: &Dictionary| summary(output.get("draw.drawing").and_then(Value::as_dictionary).expect("drawing"));
++        assert_eq!(drawing(&output.expect("the job finishes")), drawing(&expected), "{op}");
++        let stock = caller.stock();
++        caller.retire(stock);
++    }
++}
++
++#[test]
++fn a_cancelled_boolean_or_offset_stops_and_releases_everything() {
++    let _guard = kernel_read_guard();
++    for (op, inputs) in long_cases() {
++        let mut caller = caller();
++        for cutoff in [0, 1, 3] {
++            let mut job = admit(op, &inputs);
++            for _ in 0..cutoff {
++                assert!(matches!(poll(job.as_mut(), &mut caller), OperatorJobStep::Working(_)), "{op}");
++            }
++            job.cancel();
++            assert!(matches!(poll(job.as_mut(), &mut caller), OperatorJobStep::Cancelled(_)), "{op}");
++            close(job.as_mut(), &mut caller);
++        }
++        let stock = caller.stock();
++        caller.retire(stock);
++    }
++}
++
++#[test]
+ fn disposing_a_drawing_removes_its_handle() {
+     let _guard = kernel_write_guard();
+     let output = evaluate("draw.shape.rect", None).expect("rect");
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/🔣️.json
+@@ -62,18 +62,35 @@
+ {"op": "draw.path.close", "input": {"drawing": {"$draw": "draw.path.polyline", "input": {"points": [{"x": 0, "y": 0}, {"x": 10, "y": 0}, {"x": 10, "y": 10}]}}}, "expect": {"draw.drawing": {"area": 50, "length": 34.14213562373095}}},
+ {"op": "draw.path.close", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"area": 100}}},
+ {"op": "draw.path.close", "input": {"drawing": null}, "refuses": "drawing"},
++{"op": "draw.path.move", "input": {}, "expect": {"draw.drawing": {"kind": "path", "length": 0, "contours": 1, "bounds": [0, 0, 0, 0]}}},
++{"op": "draw.path.move", "input": {"drawing": {"$draw": "draw.path.lineTo", "input": {"drawing": {"$draw": "draw.path.move", "input": {}}}}, "x": 0, "y": 5}, "expect": {"draw.drawing": {"length": 10, "contours": 2, "bounds": [0, 0, 10, 5]}}},
++{"op": "draw.path.move", "input": {"x": "a"}, "refuses": "x expects"},
++{"op": "draw.path.lineTo", "input": {"drawing": {"$draw": "draw.path.move", "input": {}}}, "expect": {"draw.drawing": {"length": 10, "contours": 1, "bounds": [0, 0, 10, 0]}}},
++{"op": "draw.path.lineTo", "input": {"drawing": {"$draw": "draw.path.close", "input": {"drawing": {"$draw": "draw.path.lineTo", "input": {"drawing": {"$draw": "draw.path.lineTo", "input": {"drawing": {"$draw": "draw.path.move", "input": {}}}}, "x": 10, "y": 10}}}}, "x": 0, "y": 10}, "expect": {"draw.drawing": {"contours": 2, "length": 44.14213562373095}}},
++{"op": "draw.path.lineTo", "input": {"drawing": null}, "refuses": "drawing"},
++{"op": "draw.path.curveTo", "input": {"drawing": {"$draw": "draw.path.move", "input": {}}}, "expect": {"draw.drawing": {"length": 20, "contours": 1, "bounds": [0, 0, 10, 7.5]}}},
++{"op": "draw.path.curveTo", "input": {"drawing": {"$draw": "draw.path.move", "input": {}}, "c1x": 0, "c1y": 0, "c2x": 10, "c2y": 0}, "expect": {"draw.drawing": {"length": 10, "bounds": [0, 0, 10, 0]}}},
++{"op": "draw.path.curveTo", "input": {"drawing": null}, "refuses": "drawing"},
++{"op": "draw.path.arcTo", "input": {"drawing": {"$draw": "draw.path.move", "input": {}}, "sweep": 180}, "expect": {"draw.drawing": {"length": 15.707963267948966, "bounds": [0, 0, 10, 5]}}},
++{"op": "draw.path.arcTo", "input": {"drawing": {"$draw": "draw.path.move", "input": {}}, "sweep": 0}, "expect": {"draw.drawing": {"length": 10, "bounds": [0, 0, 10, 0]}}},
++{"op": "draw.path.arcTo", "input": {"drawing": {"$draw": "draw.path.move", "input": {}}, "sweep": -90}, "expect": {"draw.drawing": {"length": 11.107207345395915, "bounds": [0, -2.0710678118654755, 10, 2.0710678118654755]}}},
++{"op": "draw.path.arcTo", "input": {"drawing": {"$draw": "draw.path.move", "input": {}}, "sweep": 360}, "refuses": "less than a full circle", "refusesDe": "weniger als einen Vollkreis"},
+ {"op": "draw.path.reverse", "input": {"drawing": {"$draw": "draw.path.polyline", "input": {"points": [{"x": 0, "y": 0}, {"x": 10, "y": 0}, {"x": 10, "y": 10}]}}}, "expect": {"draw.drawing": {"start": [10, 10], "length": 20}}},
+ {"op": "draw.path.reverse", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"area": 100, "length": 40, "start": [0, 10]}}},
+ {"op": "draw.path.reverse", "input": {"drawing": null}, "refuses": "drawing"},
+ {"op": "draw.path.offset", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"bounds": [-2, -2, 14, 14], "area": 196, "length": 56}}},
+ {"op": "draw.path.offset", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "distance": -2}, "expect": {"draw.drawing": {"bounds": [2, 2, 6, 6], "area": 36}}},
+-{"op": "draw.path.offset", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "distance": -6}, "refuses": "collapses", "refusesDe": "zusammenfallen"},
++{"op": "draw.path.offset", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "distance": -6}, "expect": {"draw.drawing": {"area": 0, "length": 0, "contours": 0}, "notices": ["draw.offset.collapsed"]}},
++{"op": "draw.path.offset", "input": {"drawing": {"$draw": "draw.group.merge", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 5, "y": 5, "width": 10, "height": 10}}}}}, "expect": {"draw.drawing": {"area": 311, "length": 76, "bounds": [-2, -2, 19, 19], "contours": 1}, "notices": []}},
++{"op": "draw.path.offset", "input": {"drawing": {"$draw": "draw.path.polyline", "input": {"points": [{"x": 0, "y": 0}, {"x": 10, "y": 0}]}}}, "expect": {"draw.drawing": {"bounds": [0, -2, 10, 0], "length": 10}, "notices": []}},
++{"op": "draw.path.offset", "input": {"drawing": null}, "refuses": "drawing"},
+ {"op": "draw.path.simplify", "input": {"drawing": {"$draw": "draw.path.polyline", "input": {"points": [{"x": 0, "y": 0}, {"x": 5, "y": 0.4}, {"x": 10, "y": 0}]}}}, "expect": {"draw.drawing": {"length": 10}}},
+ {"op": "draw.path.simplify", "input": {"drawing": {"$draw": "draw.path.polyline", "input": {"points": [{"x": 0, "y": 0}, {"x": 5, "y": 3}, {"x": 10, "y": 0}]}}, "tolerance": 0}, "expect": {"draw.drawing": {"length": 11.661903789690601}}},
+ {"op": "draw.path.simplify", "input": {"drawing": {"$draw": "draw.path.polyline", "input": {"points": [{"x": 0, "y": 0}, {"x": 5, "y": 3}, {"x": 10, "y": 0}]}}, "tolerance": -1}, "refuses": "tolerance must not be negative", "refusesDe": "tolerance darf nicht negativ sein"},
+ {"op": "draw.path.at", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "t": 0.25}, "expect": {"point": {"x": 10, "y": 0}, "tangent": {"x": 1, "y": 0}, "direction": 0, "length": 10}},
+ {"op": "draw.path.at", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "t": 1}, "expect": {"point": {"x": 0, "y": 0}, "tangent": {"x": 0, "y": -1}, "length": 40}},
+-{"op": "draw.path.at", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "t": 2}, "refuses": "between 0 and 1", "refusesDe": "zwischen 0 und 1"},
++{"op": "draw.path.at", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "t": 2}, "expect": {"point": {"x": 0, "y": 0}, "length": 40, "notices": ["draw.path.t-limited"]}},
++{"op": "draw.path.at", "input": {"drawing": null}, "refuses": "drawing"},
+ {"op": "draw.path.divide", "input": {"drawing": {"$draw": "draw.shape.line", "input": {"y2": 0}}}, "expect": {"points": [{"x": 0, "y": 0}, {"x": 2.5, "y": 0}, {"x": 5, "y": 0}, {"x": 7.5, "y": 0}, {"x": 10, "y": 0}], "spacing": 2.5}},
+ {"op": "draw.path.divide", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "expect": {"points": [{"x": 0, "y": 0}, {"x": 10, "y": 0}, {"x": 10, "y": 10}, {"x": 0, "y": 10}]}},
+ {"op": "draw.path.divide", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "count": 0}, "refuses": "count must be between", "refusesDe": "count muss zwischen"},
+@@ -97,9 +114,11 @@
+ {"op": "draw.xform.translate", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "dx": "a"}, "refuses": "dx expects"},
+ {"op": "draw.xform.rotate", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "angle": 90}, "expect": {"draw.drawing": {"bounds": [0, -10, 10, 10]}}},
+ {"op": "draw.xform.rotate", "input": {"drawing": {"$draw": "draw.xform.translate", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "dx": 10}}, "angle": 90}, "expect": {"draw.drawing": {"bounds": [0, -20, 10, 10]}}},
++{"op": "draw.xform.rotate", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "angle": 90, "cx": 10, "cy": 10}, "expect": {"draw.drawing": {"bounds": [0, 10, 10, 10]}}},
+ {"op": "draw.xform.rotate", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "angle": "a"}, "refuses": "angle expects"},
+ {"op": "draw.xform.scale", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "sx": 2, "sy": 3}, "expect": {"draw.drawing": {"bounds": [0, 0, 20, 30], "area": 600}}},
+ {"op": "draw.xform.scale", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "sx": -1}, "expect": {"draw.drawing": {"bounds": [-10, 0, 10, 10], "area": 100}}},
++{"op": "draw.xform.scale", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "sx": 2, "sy": 2, "cx": 10, "cy": 10}, "expect": {"draw.drawing": {"bounds": [-10, -10, 20, 20], "area": 400}}},
+ {"op": "draw.xform.scale", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "sx": "a"}, "refuses": "sx expects"},
+ {"op": "draw.xform.skew", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "ax": 45}, "expect": {"draw.drawing": {"bounds": [0, 0, 20, 10], "area": 100}}},
+ {"op": "draw.xform.skew", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"bounds": [0, 0, 10, 10]}}},
+@@ -143,13 +162,16 @@
+ {"op": "draw.bool.union", "input": {"a": null, "b": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "refuses": "a"},
+ {"op": "draw.bool.difference", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 5, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"area": 50, "bounds": [0, 0, 5, 10]}}},
+ {"op": "draw.bool.difference", "input": {"a": {"$draw": "draw.xform.translate", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "dx": 100}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 105, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"area": 50, "bounds": [100, 0, 5, 10]}}},
+-{"op": "draw.bool.difference", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "refuses": "empty", "refusesDe": "leer"},
++{"op": "draw.bool.difference", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"area": 0, "contours": 0}, "notices": ["draw.boolean.empty"]}},
++{"op": "draw.bool.difference", "input": {"a": null, "b": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "refuses": "a"},
+ {"op": "draw.bool.intersection", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 5, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"area": 50, "bounds": [5, 0, 5, 10]}}},
+ {"op": "draw.bool.intersection", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"area": 100}}},
+-{"op": "draw.bool.intersection", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 50, "y": 0, "width": 10, "height": 10}}}, "refuses": "empty", "refusesDe": "leer"},
++{"op": "draw.bool.intersection", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 50, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"area": 0, "contours": 0}, "notices": ["draw.boolean.empty"]}},
++{"op": "draw.bool.intersection", "input": {"a": null, "b": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "refuses": "a"},
+ {"op": "draw.bool.xor", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 5, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"area": 100, "bounds": [0, 0, 15, 10]}}},
+ {"op": "draw.bool.xor", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 1, "height": 1}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 5, "y": 0, "width": 1, "height": 1}}}, "expect": {"draw.drawing": {"area": 2}}},
+-{"op": "draw.bool.xor", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "refuses": "empty", "refusesDe": "leer"},
++{"op": "draw.bool.xor", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"area": 0, "contours": 0}, "notices": ["draw.boolean.empty"]}},
++{"op": "draw.bool.xor", "input": {"a": null, "b": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "refuses": "a"},
+ {"op": "draw.clip.apply", "input": {"target": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "clip": {"$draw": "draw.shape.rect", "input": {"x": 2, "y": 2, "width": 4, "height": 4}}}, "expect": {"draw.drawing": {"kind": "rect", "clipped": [2, 2, 4, 4]}}},
+ {"op": "draw.clip.apply", "input": {"target": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "clip": {"$draw": "draw.xform.translate", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 2, "y": 2, "width": 4, "height": 4}}, "dx": 100}}}, "expect": {"draw.drawing": {"clipped": [102, 2, 4, 4]}}},
+ {"op": "draw.clip.apply", "input": {"target": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "clip": null}, "refuses": "clip"},
+--- a/🧰️framework/🔨️modules/◻️2d/🧱️regions/🦀️.rs
++++ b/🧰️framework/🔨️modules/◻️2d/🧱️regions/🦀️.rs
+@@ -1,10 +1,11 @@
+ //! 🧱️ Polygon regions (outer ring plus holes): booleans and mitered/bevelled/round offsets on top of the budgeted arrangement job.
+ //!
+-//! A [`Region`] has a counter-clockwise outer ring and clockwise holes. Every operation is driven in work grants of [`GRANT`] steps and calls `control` between grants with the current [`BooleanProgress`]; returning `false` cancels the job and yields [`BooleanError::Cancelled`] without a partial result.
++//! A [`Region`] has a counter-clockwise outer ring and clockwise holes. Every operation is a [`RegionJob`] advanced in work grants of [`GRANT`] steps. A host that must stay responsive advances the job itself; [`region_boolean`] and [`offset_regions`] drive it to the end and call `control` between grants with the current [`BooleanProgress`], where returning `false` cancels and yields [`BooleanError::Cancelled`] without a partial result.
+ //! An offset first merges the input regions (nonzero fill), so overlapping, touching and self-crossing input offsets as the area it fills. It is exact for straight edges: a band is built on the grown/shrunk side of every edge, corner wedges (miter, bevel or round) fill the gaps at corners that turn away from that side, and the union (grow) or difference (shrink) with that area removes all self-overlap. A request that cannot be met is an [`OffsetRefusal`] with an English and a German reason.
+ 
+ use semio_framework_2d_booleans::{BooleanError, BooleanFillRule, BooleanInput, BooleanJob, BooleanOperand, BooleanOperation, BooleanProgress};
+ use semio_framework_2d_engine::{PathSegment, Vec2};
++use semio_framework_2d_retire::BlockingTurns;
+ use semio_framework_value::{work::RetainedWorkLedger, RetainedAllocationEffect, RetainedCloneGrant, RetainedWorkPoll, ValueError, ValueRefusalKind};
+ use std::collections::BTreeMap;
+ 
+@@ -187,48 +188,117 @@
+     Some(result)
+ }
+ 
+-fn run(operation: BooleanOperation, mut operands: Vec<BooleanOperand>, eligible: &[bool], control: &mut dyn FnMut(&BooleanProgress) -> bool, turns: &mut impl EffectTurns) -> Result<Vec<Region>, BooleanError> {
++/// 👣️ What one turn of a [`RegionJob`] left behind.
++#[derive(Debug)]
++pub enum RegionStep {
++    /// 🔁️ Work remains; the progress is that of the arrangement the job is in.
++    Working(BooleanProgress),
++    /// ✅️ The finished regions; the job holds nothing any more.
++    Done(Vec<Region>),
++}
++
++/// ⏱️ One region boolean or offset that a host advances one bounded turn of [`GRANT`] steps at a time; dropping it cancels it and releases everything.
++pub struct RegionJob {
++    job: Option<BooleanJob>,
++    bands: Option<(f64, OffsetJoin)>,
++    ready: Option<Vec<Region>>,
++}
++
++fn arrangement(operation: BooleanOperation, mut operands: Vec<BooleanOperand>, eligible: &[bool]) -> BooleanJob {
+     let magnitude = operands.iter().flat_map(|o| o.contours.iter().flatten()).fold(0.0f64, |m, p| m.max(p[0].abs()).max(p[1].abs()));
+     for (operand, &eligible) in operands.iter_mut().zip(eligible) {
+         if eligible {
+             if let Some(contours) = cancel_opposite_edges(&operand.contours) { operand.contours = contours; }
+         }
+     }
+-    let mut job = BooleanJob::new(BooleanInput { operation, operands, epsilon: 1e-8f64.max(magnitude * f64::EPSILON * 32.0), max_edges: 262144, max_parameters: 1048576, max_atomic_edges: 262144, max_segments: 327680, max_work: 1_000_000_000 });
+-    let outcome = (|| loop {
+-        let progress = turns.turn(CEILING, |effect| job.advance(GRANT, &mut RetainedWorkLedger::new(effect.grant()), effect)).map_err(BooleanError::Refused)??;
+-        if progress.done {
+-            return job.result().map(regions_from_path);
+-        }
+-        if job.last_turn_work() == 0 {
+-            return Err(BooleanError::Incomplete);
+-        }
+-        if !control(&progress) {
+-            job.cancel();
+-            return Err(BooleanError::Cancelled);
+-        }
+-    })();
+-    let (mut retired, _, _) = job.into_retirement();
+-    let refused = BooleanError::Refused;
+-    while !retired.terminal_is_empty() {
+-        let mut body = 0;
+-        let mut quoted = None;
+-        for _ in 0..8 {
+-            let demand = retired.next_demand(body).map_err(refused)?;
+-            if demand.copy_bytes <= body { quoted = Some(demand); break; }
+-            body = demand.copy_bytes;
+-        }
+-        let Some(demand) = quoted else { return Err(BooleanError::Invalid("Region boolean retirement quote did not settle")); };
+-        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: body, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+-        let RetainedWorkPoll::Complete(turn) = turns.turn(grant, |effect| retired.close_step(body, effect)).map_err(refused)? else {
+-            return Err(BooleanError::Invalid("Region boolean retirement stayed pending"));
+-        };
+-        let work = turn.work;
+-        let step = turn.result.map_err(|failure| refused(failure.primary().cloned().unwrap_or_else(|| ValueError::new(ValueRefusalKind::InvariantViolated, failure.to_string()))))?;
+-        if work == 0 {
+-            return Err(BooleanError::Invalid("Region boolean retirement made no progress"));
+-        }
+-    }
++    BooleanJob::new(BooleanInput { operation, operands, epsilon: 1e-8f64.max(magnitude * f64::EPSILON * 32.0), max_edges: 262144, max_parameters: 1048576, max_atomic_edges: 262144, max_segments: 327680, max_work: 1_000_000_000 })
++}
++
++impl RegionJob {
++    /// 🔀️ The boolean of two region sets, as [`region_boolean`] computes it.
++    pub fn boolean(operation: BooleanOperation, subject: &[Region], clip: &[Region]) -> Self {
++        Self { job: Some(arrangement(operation, vec![operand(subject), operand(clip)], &[subject.len() > 1, clip.len() > 1])), bands: None, ready: None }
++    }
++
++    /// ↔️ The offset of a region set, as [`offset_regions`] computes it.
++    pub fn offset(regions: &[Region], distance: f64, join: OffsetJoin) -> Result<Self, OffsetError> {
++        validate(distance, join)?;
++        if distance == 0.0 {
++            return Ok(Self { job: None, bands: None, ready: Some(regions.to_vec()) });
++        }
++        let mut job = Self::boolean(BooleanOperation::Union, regions, &[]);
++        job.bands = Some((distance, join));
++        Ok(job)
++    }
++
++    /// 👣️ Runs one turn inside an effect of `turns`.
++    pub fn advance(&mut self, turns: &mut impl EffectTurns) -> Result<RegionStep, BooleanError> {
++        if let Some(regions) = self.ready.take() {
++            return Ok(RegionStep::Done(regions));
++        }
++        let job = self.job.as_mut().ok_or(BooleanError::Cancelled)?;
++        let mut progress = turns.turn(CEILING, |effect| job.advance(GRANT, &mut RetainedWorkLedger::new(effect.grant()), effect)).map_err(BooleanError::Refused)??;
++        if !progress.done {
++            return if job.last_turn_work() == 0 { Err(BooleanError::Incomplete) } else { Ok(RegionStep::Working(progress)) };
++        }
++        let regions = job.result().map(regions_from_path);
++        self.retire(turns)?;
++        let regions = regions?;
++        let Some((distance, join)) = self.bands.take() else { return Ok(RegionStep::Done(regions)) };
++        let strips = BooleanOperand { contours: regions.iter().flat_map(|r| bands(r, distance, join)).collect(), fill_rule: BooleanFillRule::Nonzero };
++        let operation = if distance > 0.0 { BooleanOperation::Union } else { BooleanOperation::Difference };
++        self.job = Some(arrangement(operation, vec![operand(&regions), strips], &[false, false]));
++        progress.done = false;
++        Ok(RegionStep::Working(progress))
++    }
++
++    /// 🧹️ Releases the arrangement in turns of `turns`; afterwards the job answers as cancelled.
++    pub fn retire(&mut self, turns: &mut impl EffectTurns) -> Result<(), BooleanError> {
++        let Some(job) = self.job.take() else { return Ok(()) };
++        let (mut retired, _, _) = job.into_retirement();
++        let refused = BooleanError::Refused;
++        while !retired.terminal_is_empty() {
++            let mut body = 0;
++            let mut quoted = None;
++            for _ in 0..8 {
++                let demand = retired.next_demand(body).map_err(refused)?;
++                if demand.copy_bytes <= body { quoted = Some(demand); break; }
++                body = demand.copy_bytes;
++            }
++            let Some(demand) = quoted else { return Err(BooleanError::Invalid("Region boolean retirement quote did not settle")); };
++            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: body, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
++            let RetainedWorkPoll::Complete(turn) = turns.turn(grant, |effect| retired.close_step(body, effect)).map_err(refused)? else {
++                return Err(BooleanError::Invalid("Region boolean retirement stayed pending"));
++            };
++            let work = turn.work;
++            turn.result.map_err(|failure| refused(failure.primary().cloned().unwrap_or_else(|| ValueError::new(ValueRefusalKind::InvariantViolated, failure.to_string()))))?;
++            if work == 0 {
++                return Err(BooleanError::Invalid("Region boolean retirement made no progress"));
++            }
++        }
++        Ok(())
++    }
++}
++
++impl Drop for RegionJob {
++    fn drop(&mut self) {
++        let _ = self.retire(&mut BlockingTurns::new(1 << 24));
++    }
++}
++
++fn drive(mut job: RegionJob, control: &mut dyn FnMut(&BooleanProgress) -> bool, turns: &mut impl EffectTurns) -> Result<Vec<Region>, BooleanError> {
++    let outcome = loop {
++        match job.advance(turns) {
++            Ok(RegionStep::Done(regions)) => break Ok(regions),
++            Ok(RegionStep::Working(progress)) => {
++                if !control(&progress) {
++                    break Err(BooleanError::Cancelled);
++                }
++            }
++            Err(error) => break Err(error),
++        }
++    };
++    job.retire(turns)?;
+     outcome
+ }
+ 
+@@ -261,7 +331,7 @@
+ 
+ /// 🔀️ Boolean of two region sets (nonzero fill inside each set, so overlapping regions of one set are merged first).
+ pub fn region_boolean(operation: BooleanOperation, subject: &[Region], clip: &[Region], control: &mut dyn FnMut(&BooleanProgress) -> bool, turns: &mut impl EffectTurns) -> Result<Vec<Region>, BooleanError> {
+-    run(operation, vec![operand(subject), operand(clip)], &[subject.len() > 1, clip.len() > 1], control, turns)
++    drive(RegionJob::boolean(operation, subject, clip), control, turns)
+ }
+ 
+ fn arc_step(distance: f64, tolerance: f64) -> f64 {
+@@ -344,14 +414,7 @@
+ 
+ /// ↔️ Offsets every region by `distance` (positive grows, negative shrinks) with the given corner join.
+ pub fn offset_regions(regions: &[Region], distance: f64, join: OffsetJoin, control: &mut dyn FnMut(&BooleanProgress) -> bool, turns: &mut impl EffectTurns) -> Result<Vec<Region>, OffsetError> {
+-    validate(distance, join)?;
+-    if distance == 0.0 {
+-        return Ok(regions.to_vec());
+-    }
+-    let merged = region_boolean(BooleanOperation::Union, regions, &[], control, turns)?;
+-    let strips = BooleanOperand { contours: merged.iter().flat_map(|r| bands(r, distance, join)).collect(), fill_rule: BooleanFillRule::Nonzero };
+-    let operation = if distance > 0.0 { BooleanOperation::Union } else { BooleanOperation::Difference };
+-    Ok(run(operation, vec![operand(&merged), strips], &[false, false], control, turns)?)
++    Ok(drive(RegionJob::offset(regions, distance, join)?, control, turns)?)
+ }
+ 
+ #[cfg(test)]
+--- a/🧰️framework/🔨️modules/◻️2d/🧱️regions/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/◻️2d/🧱️regions/🧪️tests/🔬️unit/🦀️.rs
+@@ -176,3 +176,25 @@
+         }
+     }
+ }
++
++#[test]
++fn a_region_job_advances_in_turns_to_the_same_offset_and_can_be_dropped() {
++    let ring: Vec<Vec2> = (0..400).map(|k| [10.0 * (k as f64 * 0.0157).cos(), 10.0 * (k as f64 * 0.0157).sin()]).collect();
++    let region = Region::new(&ring, &[]);
++    let mut turns = semio_framework_2d_retire::BlockingTurns::new(TURN_WORK);
++    let join = OffsetJoin::Miter { limit: 4.0 };
++    let expected = offset_regions(&[region.clone()], 0.5, join, &mut |_| true, &mut turns).unwrap();
++    let mut job = RegionJob::offset(&[region.clone()], 0.5, join).unwrap();
++    let mut working = 0;
++    let got = loop {
++        match job.advance(&mut turns).unwrap() {
++            RegionStep::Working(_) => working += 1,
++            RegionStep::Done(regions) => break regions,
++        }
++    };
++    assert!(working > 1, "the offset answered after {working} turns");
++    assert_eq!(got, expected);
++    let mut abandoned = RegionJob::offset(&[region], 0.5, join).unwrap();
++    assert!(matches!(abandoned.advance(&mut turns), Ok(RegionStep::Working(_))));
++    drop(abandoned);
++}

@@ -1,0 +1,138 @@
+[
+  {
+    "folder": "🏁️begin-linear-result",
+    "leaf": "BeginLinearResult",
+    "valid": {
+      "runId": "fixture-run",
+      "source": "linear-v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "placements": 1,
+      "unplaced": 0
+    },
+    "invalid": {
+      "runId": "fixture-run",
+      "source": "linear-v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "placements": -1,
+      "unplaced": 0
+    },
+    "verb": "begin",
+    "record": "Began"
+  },
+  {
+    "folder": "📦️append-linear-result",
+    "leaf": "AppendLinearResult",
+    "valid": {
+      "runId": "fixture-run",
+      "source": "linear-v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "placementOffset": 0,
+      "unplacedOffset": 0,
+      "placements": [
+        {
+          "instance": {
+            "partId": "beam",
+            "copy": 0
+          },
+          "distance": 2,
+          "translation": [
+            0,
+            2
+          ],
+          "angle": 0
+        }
+      ],
+      "unplaced": []
+    },
+    "invalid": {
+      "runId": "fixture-run",
+      "source": "linear-v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "placementOffset": -1,
+      "unplacedOffset": 0,
+      "placements": [
+        {
+          "instance": {
+            "partId": "beam",
+            "copy": 0
+          },
+          "distance": 2,
+          "translation": [
+            0,
+            2
+          ],
+          "angle": 0
+        }
+      ],
+      "unplaced": []
+    },
+    "verb": "append",
+    "record": "Appended"
+  },
+  {
+    "folder": "🔒️seal-linear-result",
+    "leaf": "SealLinearResult",
+    "valid": {
+      "runId": "fixture-run",
+      "source": "linear-v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "invalid": {
+      "runId": "",
+      "source": "linear-v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "verb": "seal",
+    "record": "Sealed"
+  },
+  {
+    "folder": "🧹️clear-linear-stage",
+    "leaf": "ClearLinearStage",
+    "valid": {
+      "runId": "fixture-run",
+      "source": "linear-v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "invalid": {
+      "runId": "fixture-run",
+      "source": ""
+    },
+    "verb": "clear",
+    "record": "Cleared"
+  },
+  {
+    "folder": "✂️truncate-linear-stage",
+    "leaf": "TruncateLinearStage",
+    "valid": {
+      "runId": "fixture-run",
+      "source": "linear-v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "placementOffset": 0,
+      "unplacedOffset": 0,
+      "expectedPlacements": 1,
+      "expectedUnplaced": 0,
+      "expectedTail": "linear-result-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "invalid": {
+      "runId": "fixture-run",
+      "source": "linear-v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "placementOffset": 0,
+      "unplacedOffset": 0,
+      "expectedPlacements": 1,
+      "expectedUnplaced": 0,
+      "expectedTail": "wrong"
+    },
+    "verb": "truncate",
+    "record": "Truncated"
+  },
+  {
+    "folder": "↩️unseal-linear-result",
+    "leaf": "UnsealLinearResult",
+    "valid": {
+      "runId": "fixture-run",
+      "source": "linear-v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "previous": null,
+      "expectedResult": "linear-result-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "invalid": {
+      "runId": "fixture-run",
+      "source": "linear-v1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "previous": 42,
+      "expectedResult": "linear-result-v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "verb": "unseal",
+    "record": "Unsealed"
+  }
+]

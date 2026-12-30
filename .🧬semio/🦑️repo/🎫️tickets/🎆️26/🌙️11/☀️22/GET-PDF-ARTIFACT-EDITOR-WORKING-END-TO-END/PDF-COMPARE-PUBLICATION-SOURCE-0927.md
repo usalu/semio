@@ -1,0 +1,5 @@
+# Compare source equality fixture
+
+The detached Compare source matcher checks the app instance, document ID and all 32 canonical revision bytes. The neutral fixture covers a correct match, another window, a reopened document, a revision that differs only in its last byte, and a missing committed render source. SQLite independently compares the revision as a binary value and the document under binary string comparison. Ajv also rejects a short revision or a byte above 255. All five Rust/SQLite vectors passed in 20261228T092737722Z-18212-7j7xhb.
+
+The source type is staged in the ticket. The shared retained Compare route now supplies an original document operation to the primary PDF 1.7 profile and PDF 1.7 profile macro. The remaining production work is to attach that source to the stored comparison report, enforce it across report admission, render and navigation, handle clear without re-admitting a delayed result, and guard against old row actions after a newer report. The fixture establishes only source equality. It does not assert selection generations or runtime publication behavior.

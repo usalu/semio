@@ -1836,7 +1836,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -7665,7 +7665,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -7724,8 +7724,8 @@
       "representations": {
         "50": "authored",
         "100": "authored",
-        "200": "unavailable",
-        "500": "unavailable"
+        "200": "authored",
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -8652,8 +8652,8 @@
         "retro"
       ],
       "title": {
-        "en": "Crab Apple, Wild, with Fruit",
-        "de": "Holzapfel, wild, mit Früchten"
+        "en": "Crab Apple, Wild",
+        "de": "Holzapfel, wild"
       },
       "heightM": 6.992,
       "widthM": 7.659,
@@ -9796,8 +9796,8 @@
         "retro"
       ],
       "title": {
-        "en": "Japanese Cherry 'Kanzan', in Bloom",
-        "de": "Japanische Blütenkirsche 'Kanzan', in Blüte"
+        "en": "Japanese Cherry 'Kanzan'",
+        "de": "Japanische Blütenkirsche 'Kanzan'"
       },
       "heightM": 8.072,
       "widthM": 8.052,
@@ -11067,8 +11067,8 @@
         "retro"
       ],
       "title": {
-        "en": "Saucer Magnolia, Multi-Stem, in Bloom",
-        "de": "Tulpen-Magnolie, mehrstämmig, in Blüte"
+        "en": "Saucer Magnolia, Multi-Stem",
+        "de": "Tulpen-Magnolie, mehrstämmig"
       },
       "heightM": 6.051,
       "widthM": 6.498,
@@ -21525,7 +21525,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [

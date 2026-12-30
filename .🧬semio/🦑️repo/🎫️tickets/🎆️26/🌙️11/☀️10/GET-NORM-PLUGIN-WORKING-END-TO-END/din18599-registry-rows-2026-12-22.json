@@ -1,0 +1,198 @@
+{
+ "table": {
+  "din18599": [
+   "DIN V 18599"
+  ]
+ },
+ "entries": [
+  {
+   "id": "ndp.din18599.comparison.lighting.wfh",
+   "code": "DIN V 18599",
+   "part": "",
+   "clause": "comparison value, no clause",
+   "symbol": "lighting power per area, residential use",
+   "recommended": 10.0,
+   "naDe": 10.0,
+   "unit": "W/m2",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "DIN V 18599 sets no limit here; the report shows this value beside the entered lighting power for residential use.",
+     "de": "DIN V 18599 nennt hier keinen Grenzwert; der Bericht zeigt diesen Wert neben der erfassten Beleuchtungsleistung für Wohnnutzung."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "lighting power per area, residential use = 10",
+   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
+  },
+  {
+   "id": "ndp.din18599.comparison.lighting.office",
+   "code": "DIN V 18599",
+   "part": "",
+   "clause": "comparison value, no clause",
+   "symbol": "lighting power per area, office use",
+   "recommended": 12.0,
+   "naDe": 12.0,
+   "unit": "W/m2",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "DIN V 18599 sets no limit here; the report shows this value beside the entered lighting power for office use.",
+     "de": "DIN V 18599 nennt hier keinen Grenzwert; der Bericht zeigt diesen Wert neben der erfassten Beleuchtungsleistung für Büronutzung."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "lighting power per area, office use = 12",
+   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
+  },
+  {
+   "id": "ndp.din18599.comparison.lighting.school",
+   "code": "DIN V 18599",
+   "part": "",
+   "clause": "comparison value, no clause",
+   "symbol": "lighting power per area, school use",
+   "recommended": 15.0,
+   "naDe": 15.0,
+   "unit": "W/m2",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "DIN V 18599 sets no limit here; the report shows this value beside the entered lighting power for school use.",
+     "de": "DIN V 18599 nennt hier keinen Grenzwert; der Bericht zeigt diesen Wert neben der erfassten Beleuchtungsleistung für Schulnutzung."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "lighting power per area, school use = 15",
+   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
+  },
+  {
+   "id": "ndp.din18599.comparison.heating-efficiency",
+   "code": "DIN V 18599",
+   "part": "",
+   "clause": "comparison value, no clause",
+   "symbol": "overall heating system efficiency",
+   "recommended": 0.85,
+   "naDe": 0.85,
+   "unit": "",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "DIN V 18599 sets no limit here; the report shows this value beside the calculated system efficiency.",
+     "de": "DIN V 18599 nennt hier keinen Grenzwert; der Bericht zeigt diesen Wert neben dem berechneten Anlagenwirkungsgrad."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "overall heating system efficiency = 0.85",
+   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
+  },
+  {
+   "id": "ndp.din18599.comparison.cooling-to-heating",
+   "code": "DIN V 18599",
+   "part": "",
+   "clause": "comparison value, no clause",
+   "symbol": "Q_C,nd / Q_H,nd",
+   "recommended": 0.5,
+   "naDe": 0.5,
+   "unit": "",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "DIN V 18599 sets no limit here; the report shows this share of the heating demand beside the cooling demand.",
+     "de": "DIN V 18599 nennt hier keinen Grenzwert; der Bericht zeigt diesen Anteil des Heizwärmebedarfs neben dem Kühlbedarf."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "Q_C,nd / Q_H,nd = 0.5",
+   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
+  },
+  {
+   "id": "ndp.din18599.comparison.dhw.storage",
+   "code": "DIN V 18599",
+   "part": "",
+   "clause": "comparison value, no clause",
+   "symbol": "storage loss / useful hot-water energy",
+   "recommended": 0.25,
+   "naDe": 0.25,
+   "unit": "",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "DIN V 18599 sets no limit here; this allowance enters the comparison value of the hot-water system.",
+     "de": "DIN V 18599 nennt hier keinen Grenzwert; dieser Zuschlag geht in den Vergleichswert der Trinkwarmwasseranlage ein."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "storage loss / useful hot-water energy = 0.25",
+   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
+  },
+  {
+   "id": "ndp.din18599.comparison.dhw.storage-floor",
+   "code": "DIN V 18599",
+   "part": "",
+   "clause": "comparison value, no clause",
+   "symbol": "smallest storage loss allowance",
+   "recommended": 50.0,
+   "naDe": 50.0,
+   "unit": "kWh/a",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "DIN V 18599 sets no limit here; this allowance enters the comparison value of the hot-water system.",
+     "de": "DIN V 18599 nennt hier keinen Grenzwert; dieser Zuschlag geht in den Vergleichswert der Trinkwarmwasseranlage ein."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "smallest storage loss allowance = 50",
+   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
+  },
+  {
+   "id": "ndp.din18599.comparison.dhw.distribution",
+   "code": "DIN V 18599",
+   "part": "",
+   "clause": "comparison value, no clause",
+   "symbol": "distribution loss / useful hot-water energy",
+   "recommended": 0.2,
+   "naDe": 0.2,
+   "unit": "",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "DIN V 18599 sets no limit here; this allowance enters the comparison value of the hot-water system.",
+     "de": "DIN V 18599 nennt hier keinen Grenzwert; dieser Zuschlag geht in den Vergleichswert der Trinkwarmwasseranlage ein."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "distribution loss / useful hot-water energy = 0.2",
+   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
+  },
+  {
+   "id": "ndp.din18599.comparison.dhw.distribution-floor",
+   "code": "DIN V 18599",
+   "part": "",
+   "clause": "comparison value, no clause",
+   "symbol": "smallest distribution loss allowance",
+   "recommended": 30.0,
+   "naDe": 30.0,
+   "unit": "kWh/a",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "DIN V 18599 sets no limit here; this allowance enters the comparison value of the hot-water system.",
+     "de": "DIN V 18599 nennt hier keinen Grenzwert; dieser Zuschlag geht in den Vergleichswert der Trinkwarmwasseranlage ein."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "smallest distribution loss allowance = 30",
+   "evidence": "Assumption of this repository, not a norm value. It can never be verified against a print."
+  }
+ ]
+}

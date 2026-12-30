@@ -1,0 +1,18 @@
+{
+  "heldRoot": "held",
+  "machineRoot": "machine",
+  "cases": [
+    {
+      "id": "descriptor emitter",
+      "producer": "descriptor-emitter",
+      "artifact": ".cache/b/p/m/descriptor/release",
+      "executable": true
+    },
+    {
+      "id": "component model head",
+      "producer": "component-model-head",
+      "artifact": ".cache/b/p/m/browser/release/component-models/head.json",
+      "executable": false
+    }
+  ]
+}

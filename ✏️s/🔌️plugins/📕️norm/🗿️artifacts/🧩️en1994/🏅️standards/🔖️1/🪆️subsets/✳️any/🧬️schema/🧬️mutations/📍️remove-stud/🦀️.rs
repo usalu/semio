@@ -21,7 +21,7 @@ impl<Op> protocol::MutationKind<En1994Snapshot, Op> for RemoveStud where Op: pro
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Remove stud {}", self.id), &format!("Platzierung {} entfernen", self.id))
+        semio_ui_locale::LocalizedLabel::native(&format!("Remove stud {}", self.id), &format!("Kopfbolzendübel {} entfernen", self.id))
     }
     fn target(&self) -> Vec<String> {
         vec![self.id.clone()]

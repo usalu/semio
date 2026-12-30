@@ -1,0 +1,1183 @@
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/♻️retirement/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/♻️retirement/🦀️.rs
+@@ -38,6 +38,11 @@
+     lifted
+ }
+ 
++/// ♻️ `lift_drained` only while this machine syncs: with its switch off it changes nothing about another machine.
++pub fn lift_drained_while_synced(worktree: &Path, store: &Path, me: &str, now: u64) -> Vec<String> {
++    if semio_framework_replica_lock::sync_enabled(worktree) { lift_drained(store, me, now) } else { Vec::new() }
++}
++
+ /// 🔁️ How long a breach retirement counts as a strike: an origin that breached its probation again within this window after the fleet lifted it stays retired for a person (the lift rebaselines the whole tree, so an endless lift and retire cycle must not start).
+ const BREACH_STRIKE_MILLISECONDS: u64 = 21_600_000;
+ 
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/♻️retirement/🧪️tests/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/♻️retirement/🧪️tests/🦀️.rs
+@@ -88,3 +88,18 @@
+     attest(&store, "m14", late, 0, level);
+     assert_eq!(lift_drained(&store, "server", late), vec!["m14".to_owned()], "a strike is lifted by the fleet after its cooldown, no person needed");
+ }
++
++#[test]
++fn a_switched_off_machine_lifts_no_retirement_of_another() {
++    let (store, worktree, now) = (store(), store(), 1_800_000_000_000u64);
++    retire(&store, "drained", true, now - retirement_policy("minimumRetiredMilliseconds") - 1000);
++    attest(&store, "server", now, 0, Some(semio_framework_replica_tiers::minimum_publish_code()));
++    attest(&store, "drained", now, 5, Some(semio_framework_replica_tiers::minimum_publish_code()));
++    let switch = worktree.join(".cache").join("f").join("sync.json");
++    fs::create_dir_all(switch.parent().unwrap()).unwrap();
++    fs::write(&switch, r#"{"version":1,"enabled":false}"#).unwrap();
++    assert!(lift_drained_while_synced(&worktree, &store, "server", now).is_empty());
++    assert_eq!(read_retirement(&store, "drained").unwrap()["retired"], true);
++    fs::remove_file(&switch).unwrap();
++    assert_eq!(lift_drained_while_synced(&worktree, &store, "server", now), vec!["drained".to_owned()]);
++}
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🦀️.rs
+@@ -59,7 +59,7 @@
+         while !stop.load(Ordering::Relaxed) {
+             let heads = read_flat_heads(&store).unwrap_or_default().iter().map(|(origin, head)| (origin.clone(), json!({"segment": head.segment, "bytes": head.bytes}))).collect();
+             let fresh = View { filled: true, attestations: read_attestations(&store), retirements: read_retirements(&store), refusals: read_refusals(&store), heads };
+-            if semio_framework_replica_lock::sync_enabled(&worktree) && !fresh.retirements.get(&origin).is_some_and(|record| record["retired"] == true) { crate::retirement::lift_drained(&store, &origin, semio_framework_replica_lock::wall_ms()); }
++            if !fresh.retirements.get(&origin).is_some_and(|record| record["retired"] == true) { crate::retirement::lift_drained_while_synced(&worktree, &store, &origin, semio_framework_replica_lock::wall_ms()); }
+             if let Ok(mut held) = view.lock() { *held = fresh; }
+             let mut waited = 0;
+             while waited < VIEW_MILLISECONDS && !stop.load(Ordering::Relaxed) { thread::sleep(Duration::from_millis(100)); waited += 100; }
+@@ -75,6 +75,11 @@
+ 
+ fn peers(view: &Mutex<View>) -> Vec<Peer> { view.lock().map(|held| held.attestations.values().map(Peer::from_value).collect()).unwrap_or_default() }
+ 
++/// 🐤️ Tells the fleet that this machine refused the code `digest`, only while it syncs.
++fn refuse_while_synced(worktree: &Path, store: &Path, origin: &str, digest: &str, reason: &str, now: u64) {
++    if semio_framework_replica_lock::sync_enabled(worktree) { let _ = publish_refusal(store, origin, digest, reason, now); }
++}
++
+ impl Ports for Inputs {
+     fn now(&self) -> u64 { semio_framework_replica_lock::wall_ms() }
+     fn code(&mut self) -> Option<String> {
+@@ -95,7 +100,7 @@
+         match decide(&input) { Verdict::Ok(_) => Ok(()), Verdict::Wait { why, origin, seconds } => Err(semio_framework_canary::reason(why, origin.as_deref(), seconds)) }
+     }
+     fn check(&mut self, digest: &str) -> Check { match &mut self.native { Some(native) => native.check(digest), None => Check::Passed } }
+-    fn refused(&mut self, digest: &str, reason: &str) { if semio_framework_replica_lock::sync_enabled(&self.worktree) { let _ = publish_refusal(&self.store, &self.origin, digest, reason, self.now()); } }
++    fn refused(&mut self, digest: &str, reason: &str) { refuse_while_synced(&self.worktree, &self.store, &self.origin, digest, reason, self.now()); }
+     fn failures(&self) -> Vec<(String, u64, u64)> { held(&self.shared).failures.clone() }
+     fn latency(&self) -> Value { held(&self.shared).latency.clone().unwrap_or_else(semio_framework_attest::record::silent_latency) }
+     fn event_source(&self) -> Option<Value> { held(&self.shared).event_source.clone() }
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🧪️tests/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🧪️tests/🦀️.rs
+@@ -13,3 +13,19 @@
+         assert_eq!(found, case["due"] == true, "{}", case["name"]);
+     }
+ }
++
++#[test]
++fn a_switched_off_machine_tells_the_fleet_no_refusal() {
++    let root = std::env::temp_dir().join(format!("refusal-off-{}-{}", std::process::id(), semio_framework_replica_lock::wall_ms()));
++    let (worktree, store) = (root.join("tree"), root.join("store"));
++    std::fs::create_dir_all(worktree.join(".cache").join("f")).unwrap();
++    std::fs::create_dir_all(&store).unwrap();
++    let switch = worktree.join(".cache").join("f").join("sync.json");
++    std::fs::write(&switch, r#"{"version":1,"enabled":false}"#).unwrap();
++    super::refuse_while_synced(&worktree, &store, "g1-m01", &"a".repeat(64), "self check failed", 1_800_000_000_000);
++    assert_eq!(std::fs::read_dir(&store).unwrap().count(), 0);
++    std::fs::remove_file(&switch).unwrap();
++    super::refuse_while_synced(&worktree, &store, "g1-m01", &"a".repeat(64), "self check failed", 1_800_000_000_000);
++    assert!(std::fs::read_dir(&store).unwrap().count() > 0);
++    std::fs::remove_dir_all(root).unwrap();
++}
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs
+@@ -276,6 +276,23 @@
+ 
+ #[cfg(unix)]
+ #[test]
++fn with_sync_off_the_daemon_publishes_no_health_record_of_its_sidecars() {
++    let root = sidecar_machine("health-off");
++    let config = Config { runtime: Some(PathBuf::from("/bin/sh")), ..fast() };
++    let running = "d".repeat(64);
++    let mut supervision = Supervision::open(config, &root, &root.join("store"), "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), now());
++    supervision.switch(false, now(), &mut |_| {});
++    supervision.attester_ready();
++    drive(&mut supervision, 1_000, false, |_| false);
++    assert_eq!(health_of(&root), None);
++    supervision.switch(true, now(), &mut |_| {});
++    let published = (0..200).find_map(|_| { thread::sleep(Duration::from_millis(50)); supervision.tick(now(), true, Retirement::None, false, &mut |_| {}); health_of(&root) });
++    supervision.close(now());
++    assert!(published.is_some());
++}
++
++#[cfg(unix)]
++#[test]
+ fn a_hung_attester_boot_never_leaves_the_sidecars_unsupervised_after_the_boot_grace() {
+     let root = sidecar_machine("grace");
+     let config = Config { runtime: Some(PathBuf::from("/bin/sh")), ..fast() };
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🔇️sync-off/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🔇️sync-off/🦀️.rs
+@@ -9,7 +9,8 @@
+ use semio_framework_replica_lock::{advance_wall_ms, wall_ms};
+ use std::{collections::{BTreeMap, BTreeSet}, fs, path::{Path, PathBuf}, rc::Rc, sync::{atomic::{AtomicBool, Ordering}, Arc}, thread::{self, JoinHandle}, time::{Duration, SystemTime, UNIX_EPOCH}};
+ 
+-const ALLOWED: [&str; 3] = ["origins/a/attest.json", "origins/a/activity.json", "origins/a/heads.json"];
++/// 📇️ The status of its own a switched-off machine may still write into the store: nothing else of the fleet may differ.
++const ALLOWED: [&str; 7] = ["origins/a/attest.json", "origins/a/activity.json", "origins/a/heads.json", "origins/a/host.json", "origins/a/inventory.json", "origins/a/worker-activity.json", "origins/a/projects.json"];
+ const STEP_MILLISECONDS: u64 = 600_000;
+ const DAY_AND_AN_HOUR_MILLISECONDS: u64 = 90_000_000;
+ 
+@@ -132,6 +133,8 @@
+     daemon.finish();
+ 
+     let after = files(&store);
++    let attested: serde_json::Value = serde_json::from_slice(&fs::read(store.join("v1/origins/a/attest.json")).unwrap()).unwrap();
++    assert_eq!(attested["sync"], false, "{label}: the fleet sees the machine with sync off");
+     assert_eq!(forbidden(&before, &after), Vec::<String>::new(), "{label}: written into the store while sync was off");
+     let local = |name: &String| name.starts_with(".cache/");
+     let now = files(&a);
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -313,6 +313,12 @@
+         let _ = fs::remove_dir_all(&tree);
+         fs::create_dir_all(file.parent().unwrap()).unwrap();
+         match row["file"].as_str().unwrap() { "text" => fs::write(&file, row["text"].as_str().unwrap()).unwrap(), "directory" => fs::create_dir(&file).unwrap(), _ => {} }
++        #[cfg(unix)]
++        if row["file"] == "denied" {
++            fs::write(&file, row["text"].as_str().unwrap()).unwrap();
++            fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o000)).unwrap();
++        }
++        if row["file"] == "denied" && (cfg!(not(unix)) || fs::read(&file).is_ok()) { continue; }
+         assert_eq!(super::sync_on(&tree), row["enabled"].as_bool().unwrap(), "{}", row["name"]);
+         let _ = fs::remove_dir_all(&tree);
+     }
+@@ -855,11 +861,12 @@
+     use semio_framework_replica_engine_follow::Budget;
+     let (store, a, b) = world();
+     let settings = |worktree: &Path, origin: &str| semio_framework_replica_engine_base::Settings { worktree: worktree.to_owned(), store: store.clone(), origin: origin.into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(semio_framework_replica_lock::wall_ms), kill: None };
+-    for index in 0..40 { let file = a.join(format!("rows/f{index}.txt")); fs::create_dir_all(file.parent().unwrap()).unwrap(); fs::write(file, format!("row {index}")).unwrap(); }
+-    let mut writer = semio_framework_replica_engine::Replica::open(settings(&a, "off-a")).unwrap();
+-    assert_eq!(writer.publish_all().unwrap().published, 40);
++    let name = "x".repeat(150);
++    for index in 0..1_200 { let file = a.join(format!("rows/{index:04}-{name}.txt")); fs::create_dir_all(file.parent().unwrap()).unwrap(); fs::write(file, format!("row {index}")).unwrap(); }
++    let mut writer = semio_framework_replica_engine::Replica::open(settings(&a, "off-a")).unwrap();
++    assert_eq!(writer.publish_all().unwrap().published, 1_200);
+     let mut replica = semio_framework_replica_engine::Replica::open(settings(&b, "off-b")).unwrap();
+-    assert_eq!(replica.follow_within(&Budget { paths: usize::MAX, slice: None, stop: &|| false, room: &|_| true }).unwrap().applied, 40);
++    assert_eq!(replica.follow_within(&Budget { paths: usize::MAX, slice: None, stop: &|| false, room: &|_| true }).unwrap().applied, 1_200);
+     let switch = b.join(".cache").join("f").join("sync.json");
+     let port = Arc::new(SwitchingReads { reads: Default::default(), off_after: 1, switch: switch.clone() });
+     replica.repair_reads = port.clone();
+@@ -871,7 +878,10 @@
+     let stopped = port.reads.load(Ordering::SeqCst);
+     assert!(stopped >= 1 && stopped <= 1 + semio_framework_replica_engine_base::policy("driftOffSteps"), "{stopped}");
+     assert!(replica.repairing(), "the repair waits, it is not given up");
++    let (done, total) = replica.refold_progress();
++    assert!(done > 0 && done < total, "the switch went off while journals were left to read: {done} of {total}");
+     fs::remove_file(&switch).unwrap();
+     for _ in 0..2_000 { turn(&mut replica); if !replica.repairing() { break; } std::thread::sleep(Duration::from_millis(1)); }
+-    assert!(!replica.repairing() && port.reads.load(Ordering::SeqCst) > stopped, "the repair goes on once sync is on");
++    assert!(!replica.repairing(), "the repair finishes once sync is on; it stands at {:?}", replica.refold_progress());
++    assert!(port.reads.load(Ordering::SeqCst) > stopped, "the repair read on once sync was on: {} reads, {stopped} when it stopped", port.reads.load(Ordering::SeqCst));
+ }
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🙋️wants/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🙋️wants/🦀️.rs
+@@ -3,35 +3,18 @@
+ 
+ use crate::blobs::{wants_limit, wants_queue_limit, Want};
+ 
+-fn git_want(path: &str) -> bool { path.starts_with(".git/") }
+-
+ /// 🧺️ The wanted hashes of one replica in insertion order, with the rotation of the announcements.
+ #[derive(Default)]
+-pub struct Queue { held: Vec<(String, String)>, source: usize, git: usize }
++pub struct Queue { held: Vec<(String, String)>, cursor: usize }
+ 
+-fn take_rotating<T: Clone>(items: &[T], cursor: usize, limit: usize) -> (Vec<T>, usize) {
+-    let count = items.len().min(limit);
+-    if count == 0 { return (Vec::new(), 0); }
+-    ((0..count).map(|offset| items[(cursor + offset) % items.len()].clone()).collect(), (cursor + count) % items.len())
+-}
+-
+ impl Queue {
+     /// 🆕️ An empty queue.
+     pub fn new() -> Self { Self::default() }
+ 
+-    /// 🙋️ Notes that `path` waits for the blob `sha256`: at most the queue limit of hashes are held, a source want displaces the oldest Git want when the queue is full, and a Git want never replaces the path of a source want that waits for the same hash.
++    /// 🙋️ Notes that `path` waits for the blob `sha256`: at most the queue limit of hashes are held, and a held hash takes the newest path.
+     pub fn want_blob(&mut self, path: &str, sha256: &str) {
+-        if let Some(entry) = self.held.iter_mut().find(|entry| entry.0 == sha256) {
+-            if !git_want(&entry.1) && git_want(path) { return; }
+-            entry.1 = path.to_owned();
+-            return;
+-        }
+-        if self.held.len() >= wants_queue_limit() {
+-            if git_want(path) { return; }
+-            let Some(victim) = self.held.iter().position(|entry| git_want(&entry.1)) else { return };
+-            self.held.remove(victim);
+-        }
+-        self.held.push((sha256.to_owned(), path.to_owned()));
++        if let Some(entry) = self.held.iter_mut().find(|entry| entry.0 == sha256) { entry.1 = path.to_owned(); }
++        else if self.held.len() < wants_queue_limit() { self.held.push((sha256.to_owned(), path.to_owned())); }
+     }
+ 
+     /// ✅️ The blob arrived: the want is released; `true` when it was held.
+@@ -49,16 +32,13 @@
+     /// 🧹️ Forgets every held want; the rotation of the announcements goes on.
+     pub fn clear(&mut self) { self.held.clear(); }
+ 
+-    /// 🎡️ The wants of this round, at most the record limit: the source wants first, rotating through them over the rounds, the rest of the record rotating through the Git wants, so every want is announced within bounded rounds.
++    /// 🎡️ The wants of this round, at most the record limit, rotating through all of them over the rounds, so every want is announced within bounded rounds.
+     pub fn announcement(&mut self) -> Vec<Want> {
+         let mut all: Vec<Want> = self.held.iter().map(|(sha256, path)| Want { sha256: sha256.clone(), path: path.clone() }).collect();
+         all.sort_by(|left, right| left.sha256.cmp(&right.sha256));
+         if all.len() <= wants_limit() { return all; }
+-        let (sources, gits): (Vec<Want>, Vec<Want>) = all.into_iter().partition(|want| !git_want(&want.path));
+-        let (first, source) = take_rotating(&sources, self.source, wants_limit());
+-        let (second, git) = take_rotating(&gits, self.git, wants_limit() - first.len());
+-        self.source = source;
+-        self.git = git;
+-        first.into_iter().chain(second).collect()
++        let round = (0..wants_limit()).map(|offset| all[(self.cursor + offset) % all.len()].clone()).collect();
++        self.cursor = (self.cursor + wants_limit()) % all.len();
++        round
+     }
+ }
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs
+@@ -227,32 +227,24 @@
+ }
+ 
+ #[test]
+-fn source_wants_displace_git_wants_and_every_source_is_announced_within_bounded_rounds() {
++fn every_source_want_is_announced_within_bounded_rounds_and_the_queue_holds_at_most_its_limit() {
+     let plan = fixture(include_str!("../../🧪️tests/🧫️fixtures/🩹️wants.json"));
+     let number = |key: &str| plan[key].as_u64().unwrap() as usize;
+     let hash = |n: usize| format!("{n:064x}");
+     let mut queue = wants::Queue::new();
+-    let source_end = number("gitWants") + number("sourceWants");
+-    for n in 0..number("gitWants") { queue.want_blob(&format!(".git/objects/{n}"), &hash(n)); }
+-    for n in number("gitWants")..source_end { queue.want_blob(&format!("source/{n}"), &hash(n)); }
+-    assert_eq!(queue.len(), number("queueLimit"));
+-    queue.want_blob(".git/objects/duplicate", &hash(number("gitWants")));
+-    assert_eq!(queue.path_of(&hash(number("gitWants"))), Some(format!("source/{}", number("gitWants")).as_str()));
++    for n in 0..number("sourceWants") { queue.want_blob(&format!("source/{n}"), &hash(n)); }
+     let mut observed = std::collections::BTreeSet::new();
+     for _ in 0..number("rounds") {
+         let round = queue.announcement();
+         assert!(round.len() <= number("recordLimit"));
+-        observed.extend(round.into_iter().filter(|want| want.path.starts_with("source/")).map(|want| want.path));
++        observed.extend(round.into_iter().map(|want| want.path));
+     }
+-    let expected: std::collections::BTreeSet<String> = (number("gitWants")..source_end).map(|n| format!("source/{n}")).collect();
++    let expected: std::collections::BTreeSet<String> = (0..number("sourceWants")).map(|n| format!("source/{n}")).collect();
+     assert_eq!(observed, expected);
+-    queue.clear();
+-    let spare = number("recordLimit") - 1;
+-    for n in 0..spare { queue.want_blob(&format!("source/{n}"), &hash(n)); }
+-    for n in spare..spare + number("gitFairnessWants") { queue.want_blob(&format!(".git/objects/{n}"), &hash(n)); }
+-    let mut git = std::collections::BTreeSet::new();
+-    for _ in 0..number("gitFairnessWants") { git.extend(queue.announcement().into_iter().filter(|want| want.path.starts_with(".git/")).map(|want| want.path)); }
+-    assert_eq!(git, (spare..spare + number("gitFairnessWants")).map(|n| format!(".git/objects/{n}")).collect());
++    for n in number("sourceWants")..=number("queueLimit") { queue.want_blob(&format!("source/{n}"), &hash(n)); }
++    assert_eq!(queue.len(), number("queueLimit"));
++    queue.want_blob("renamed", &hash(0));
++    assert_eq!((queue.len(), queue.path_of(&hash(0))), (number("queueLimit"), Some("renamed")));
+ }
+ 
+ #[test]
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🩹️wants.json
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🩹️wants.json
+@@ -1,8 +1,6 @@
+ {
+-  "gitWants": 1024,
+   "sourceWants": 130,
+   "queueLimit": 1024,
+   "recordLimit": 64,
+-  "rounds": 3,
+-  "gitFairnessWants": 70
++  "rounds": 3
+ }
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+@@ -707,15 +707,27 @@
+  return {rounds:rounds.length,files,bytes,truncated,sample};
+ }
+ 
+-/** 🔌️ Turns the replica of this worktree on again (`sync-on`): removes the pause switch `.cache/f/sync.json` (`Policy.sync`), which the running daemon notices on its next pass; answers whether it was paused.
++/** 🚦️ What the pause switch (`Policy.sync`) of a worktree says before something touches the tree or orders another machine, with the meaning of the daemon (`sync_enabled`): `on` for a missing file or the closed `SyncSwitch` that says enabled, `off` for one that says not, `unreadable` (a pause as well) for anything else.
++ * @see ../../🧬️schema/🔣️.json `SyncSwitch` */
++export function meshSyncSwitchV1(worktree){
++ let value;
++ try{value=JSON.parse(readFileSync(join(worktree,...meshPolicyV1.sync.file.split("/")),"utf8"));}catch(error){return error.code==="ENOENT"?"on":"unreadable";}
++ const closed=typeof value==="object"&&value!==null&&Object.keys(value).every(key=>key==="version"||key==="enabled"||key==="intent")&&value.version===1&&typeof value.enabled==="boolean"&&[undefined,"deliberate","temporary"].includes(value.intent);
++ return closed?value.enabled?"on":"off":"unreadable";
++}
++
++/** 🔌️ Turns the replica of this worktree on again (`sync-on`): removes the pause switch `.cache/f/sync.json` (`Policy.sync`), which the running daemon notices on its next pass; answers whether it was paused. Another machine ends only a pause marked `temporary`: a `deliberate`, unmarked or unreadable switch throws with its `notice` and stays, and only a person on this machine switches on.
+  * @see ../../🟦️.ts `setSyncEnabledV1` */
+ export function meshSyncOnV1(platform=meshPlatformV1()){
+  const worktree=entryManifest(platform)?.worktree;
+  if(typeof worktree!=="string")throw Error("no worktree / kein Arbeitsbaum");
+- const file=join(worktree,...meshPolicyV1.sync.file.split("/")),switchFile=readJson(file);
+- if(switchFile===undefined)return {was:"on"};
++ const file=join(worktree,...meshPolicyV1.sync.file.split("/")),was=meshSyncSwitchV1(worktree),intent=was==="off"?readJson(file)?.intent:undefined;
++ if(was==="unreadable"||(was==="off"&&intent!=="temporary")){
++  const notice=meshNoticeV1(was==="unreadable"?"gate.sync-unreadable":intent==="deliberate"?"gate.sync-deliberate":"gate.sync-unmarked");
++  throw Object.assign(Error(`${notice.en} / ${notice.de}`),{notice});
++ }
+  rmSync(file,{force:true});
+- return {was:switchFile.enabled===false?"off":"on"};
++ return {was};
+ }
+ 
+ /** 🔇️ Pauses the replica of this worktree (`sync-off`): writes the pause switch `.cache/f/sync.json` (`Policy.sync`) the way `setSyncEnabledV1` does, so the running daemon neither follows nor publishes from its next pass; answers whether it was paused already. The twin of `sync-on`.
+@@ -1673,6 +1685,7 @@
+  if(!verdict.ok){const notice=meshNoticeV1("gate.refused",{verb:verdict.verb??String(command??"").split(" ")[0].slice(0,40),caller:peer,reason:meshNoticeV1(`reason.${verdict.reason}`)});return finish(77,{ok:false,reason:verdict.reason,notice},{peer,command:String(command??"").slice(0,200),ok:false,reason:verdict.reason});}
+  appendLine(join(directory,"gate-starts.jsonl"),{version:1,id,atMs,pid:process.pid,peer,verb:verdict.verb});
+  try{
++  if(meshPolicyV1.sync.heldVerbs.includes(verdict.verb)&&meshSyncSwitchV1(entryManifest(platform)?.worktree)!=="on"){const notice=meshNoticeV1("gate.sync-held");throw Object.assign(Error(`${notice.en} / ${notice.de}`),{notice});}
+   const origin=verdict.verb==="ping"?readJson(join(directory,"origin.json"))?.originId:undefined;
+   const args=verdict.args,result=verdict.verb==="ping"?{atMs,originId:typeof origin==="string"&&new RegExp(meshSchemaV1.definitions.Origin.pattern,"u").test(origin)?origin:null}:verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="restart-ready"?meshRestartReadyV1(platform):verdict.verb==="rebaseline"?meshRebaselineV1(args.length===1,platform):verdict.verb==="sync-on"?meshSyncOnV1(platform):verdict.verb==="sync-off"?meshSyncOffV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="end-orphans"?await meshEndOrphansV1(platform):verdict.verb==="log"?meshLogV1(platform):verdict.verb==="collect"?meshCollectV1(directory,platform):verdict.verb==="listing"?await meshListingV1(process.stdin,platform):verdict.verb==="sweep-lost"?await meshSweepLostV1(process.stdin,platform):verdict.verb==="read"?await meshReadV1(process.stdin,platform):verdict.verb==="lost"?await meshLostV1(process.stdin,platform):verdict.verb==="service"?meshServiceV1(platform):undefined;
+   if(verdict.verb==="collect"&&result.reached===false&&result.freedBytes===0){
+@@ -1681,7 +1694,7 @@
+   }
+   const notice=meshNoticeV1("gate.done",{verb:verdict.verb,caller:peer,result:JSON.stringify(result).slice(0,160)});
+   return finish(0,{ok:true,verb:verdict.verb,result,notice},{peer,verb:verdict.verb,args,ok:true});
+- }catch(error){const notice=meshNoticeV1("gate.failed",{verb:verdict.verb,caller:peer,error:String(error.message??error).slice(0,200)});return finish(1,{ok:false,verb:verdict.verb,notice},{peer,verb:verdict.verb,ok:false,error:notice.en});}
++ }catch(error){const notice=meshNoticeV1("gate.failed",{verb:verdict.verb,caller:peer,error:error.notice??String(error.message??error).slice(0,200)});return finish(1,{ok:false,verb:verdict.verb,notice},{peer,verb:verdict.verb,ok:false,error:notice.en});}
+ }
+ 
+ const boundLog=(file,maximum=4*1048576,keep=1048576)=>{
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts
+@@ -813,12 +813,16 @@
+   expect(meshLostFactsV1(worktree,{directory:".cache/f/lost",maximumEntries:2,samples:1})).toMatchObject({truncated:true,sample:[{}]});
+   const file=join(worktree,".cache","f","sync.json");
+   expect(meshSyncOnV1("linux")).toEqual({was:"on"});
+-  writeFileSync(file,JSON.stringify({version:1,enabled:false}));
++  for(const [text,reason] of [[JSON.stringify({version:1,enabled:false,intent:"deliberate"}),/deliberate.*absichtlich/su],[JSON.stringify({version:1,enabled:false}),/unmarked.*unmarkiert/su],["{",/cannot be read.*nicht lesbar/su],[JSON.stringify({version:1,enabled:false,intent:"later"}),/cannot be read.*nicht lesbar/su]] as const){
++   writeFileSync(file,text);
++   expect(()=>meshSyncOnV1("linux"),text).toThrow(reason);expect(readFileSync(file,"utf8"),text).toBe(text);
++  }
++  writeFileSync(file,JSON.stringify({version:1,enabled:false,intent:"temporary"}));
+   expect(meshSyncOnV1("linux")).toEqual({was:"off"});expect(existsSync(file)).toBe(false);
+   expect(meshSyncOffV1("linux")).toEqual({was:"on"});
+   expect(JSON.parse(readFileSync(file,"utf8"))).toEqual({version:1,enabled:false,intent:"deliberate"});
+   expect(meshSyncOffV1("linux")).toEqual({was:"off"});
+-  expect(meshSyncOnV1("linux")).toEqual({was:"off"});expect(existsSync(file)).toBe(false);
++  expect(()=>meshSyncOnV1("linux")).toThrow(/deliberate/u);expect(existsSync(file)).toBe(true);
+  }finally{if(previous===undefined)delete process.env["SEMIO_FLEET_ENTRY_DIR"];else process.env["SEMIO_FLEET_ENTRY_DIR"]=previous;}
+ });
+ 
+@@ -1043,4 +1047,20 @@
+   writeFileSync(join(cache,"daemon.lock"),JSON.stringify({version:1,pid:process.pid,startMs:own.startMs}));
+   expect((mesh as any).meshGateStatusV1(entry,"windows").replicaPid).toBe(process.pid);
+  }finally{if(before===undefined)delete process.env.SEMIO_FLEET_ENTRY_DIR;else process.env.SEMIO_FLEET_ENTRY_DIR=before;rmSync(entry,{recursive:true,force:true});rmSync(worktree,{recursive:true,force:true});}
++});
++
++test("the gate carries out no order that touches the tree unless the sync switch says on",async()=>{
++ const worktree=temporary(),entry=temporary(),directory=temporary(),previous=process.env["SEMIO_FLEET_ENTRY_DIR"],file=join(worktree,".cache","f","sync.json");
++ writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree}));process.env["SEMIO_FLEET_ENTRY_DIR"]=entry;
++ mkdirSync(join(worktree,".cache","f"),{recursive:true});writeFileSync(join(worktree,"kept.txt"),"kept");
++ try{
++  for(const text of [JSON.stringify({version:1,enabled:false,intent:"temporary"}),JSON.stringify({version:1,enabled:true,extra:1}),"{"]){
++   writeFileSync(file,text);
++   for(const command of ["rebaseline","sweep-lost"]){
++    const found=await meshGateV1("g1-peer",command,directory,"linux");
++    expect(found.status,`${command} ${text}`).toBe(1);expect(found.answer.notice.en).toContain("switch");expect(found.answer.notice.de).toContain("schalter");
++   }
++   expect(readFileSync(join(worktree,"kept.txt"),"utf8")).toBe("kept");expect(existsSync(join(worktree,".cache","f","rebaseline.json"))).toBe(false);
++  }
++ }finally{if(previous===undefined)delete process.env["SEMIO_FLEET_ENTRY_DIR"];else process.env["SEMIO_FLEET_ENTRY_DIR"]=previous;}
+ });
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+@@ -64,7 +64,8 @@
+      "locallyAdministeredBit": 2
+     },
+     "sync": {
+-     "file": ".cache/f/sync.json"
++     "file": ".cache/f/sync.json",
++     "heldVerbs": ["rebaseline", "sweep-lost"]
+     },
+     "lost": {
+      "description": "EN: What the gate keeps of a worktree under `directory` and the three verbs that use it. `listing` takes `{dirs}` on stdin (worktree-relative directories, `\"\"` is the root) and answers their children (name, kind, bytes, modification time) without following a link and without any ignore rule: the caller applies the ignore rules of the replica and walks one level per call; at most `maximumDirectories` directories and, once `maximumListedEntries` children were listed, no further directory (`rest` is asked again), a directory is cut at `maximumDirectoryEntries`. `sweep-lost` takes `{stamp,rows}` on stdin and moves each named file or link into the bounded quarantine layout of the replica (`<directory>/<ms>-<digest>/<name>` and a `.lost.json` that names the path; `layout` repeats the constants of `🗃️lost-layout`) (at most `maximumPaths` rows; a row that carries bytes and modification time is skipped as changed when the file differs); a path with `..`, an absolute path, a backslash, one longer than `maximumPathCharacters`, one below a root of `protected` (compared without case) or below a symbolic link is refused. `read` (read-only, a third verb) takes `{paths}` on stdin and answers per file path, bytes, modification time, sha256 and base64 content: at most `maximumReadPaths` paths per call, no file above `maximumReadFileBytes`, at most `maximumReadTotalBytes` in all (the paths beyond a bound come back in `rest`), nothing with a part named in `readIgnored`, below or behind a symbolic link, or whose real path leaves the worktree. `lost` (read-only, the fourth verb; `{op:\"entries\",sinceMs,after,limit}` lists the older children of `directory` that are no rounds (`<hlc>` folders, `index-` copies, jsonl files) with kind, write time and size, `{op:\"tree\",entry}` lists the files below one of them (at most `legacy.maximumTreeFiles` files and `legacy.maximumTreeDepth` levels, links listed and never entered) and `{op:\"fetch\",files:[{entry,path}]}` reads named files of them within the limits of `read`, under the same protections as the rounds) is the only verb that looks below the protected `.cache`, and only below `directory`: `{op:\"list\",sinceMs,after,limit}` (the default) answers the rounds `<ms>-<digest>` the replica and `sweep-lost` set aside, in the order of the round name, those written at or after `sinceMs` and after the round name `after`, at most `rounds.maximumPage` (`rounds.defaultPage` without `limit`), with `next` as the cursor of the following page: per round the round name, the time of the event (`eventMs`) and of the write (`writtenMs`), the original path, the reason (`sweep` or `set-aside`), the kept file name, bytes and sha256 of the manifest; `{op:\"read\",rounds}` answers the bytes of named rounds (a round name of `rounds.folderPattern` only, never a path) within the limits of `read`. A link anywhere on the way or as a round, a manifest or a kept file is never followed, a manifest larger than `rounds.maximumManifestBytes` or naming a path is refused, and nothing is written; `.git` and the rest of `.cache` stay protected for every verb. `stampPattern` is the form of `stamp`; `maximumInputBytes` bounds stdin. DE: Was das Tor unter `directory` aufbewahrt und die zwei Verben, die es füllen: `listing` zählt die Kinder genannter Ordner auf (ohne Ignore-Regeln, der Aufrufer wendet sie an), `sweep-lost` verschiebt genannte Dateien unter `<directory>/<stamp>/`; Pfade außerhalb des Arbeitsbaums oder unter geschützten Wurzeln werden abgelehnt; `read` liest genannte Dateien nur lesend (`{paths}` auf stdin): höchstens `maximumReadPaths` Pfade je Aufruf, keine Datei über `maximumReadFileBytes`, insgesamt höchstens `maximumReadTotalBytes` (der Rest steht in `rest`), nichts in einem Teil aus `readIgnored`, nichts unter oder hinter einem symbolischen Link; Antwort je Datei: Pfad, Größe, Änderungszeit, sha256, base64; `lost` (nur lesend; `entries` zählt die älteren Einträge von `directory` auf, die keine Runden sind, `tree` die Dateien darunter, `fetch` liest benannte Dateien davon, mit denselben Schutzregeln) ist das einzige Verb, das unter dem geschützten `.cache` liest, und nur unter `directory`: `{op:\"list\",sinceMs,after,limit}` zählt die zurückgestellten Runden `<ms>-<digest>` auf (Runde, Ereignis- und Schreibzeit, ursprünglicher Pfad, Grund, Dateiname, Bytes, sha256), `{op:\"read\",rounds}` liest die Bytes genannter Runden (nur Rundennamen, nie Pfade) in den Grenzen von `read`; ein Link wird nie verfolgt, nichts wird geschrieben, `.git` und der Rest von `.cache` bleiben für jedes Verb geschützt.",
+@@ -2291,7 +2292,20 @@
+     "lost.swept": {
+      "en": "Moved {moved} local-only files ({bytes} bytes) under {directory}; {missing} gone, {changed} changed meanwhile, {exists} already there, {refused} refused, {failed} failed.",
+      "de": "{moved} nur lokale Dateien ({bytes} Bytes) unter {directory} verschoben; {missing} verschwunden, {changed} inzwischen geändert, {exists} schon vorhanden, {refused} abgelehnt, {failed} fehlgeschlagen."
++    },
++    "gate.sync-deliberate": {
++     "en": "the pause is marked deliberate; only a person on that machine switches synchronisation on (`repo replica sync on`).",
++     "de": "die Pause ist als absichtlich markiert; nur eine Person an dieser Maschine schaltet die Synchronisation ein (`repo replica sync on`)."
++    },
++    "gate.sync-unmarked": {
++     "en": "the pause is unmarked; only a person on that machine switches synchronisation on (`repo replica sync on`).",
++     "de": "die Pause ist unmarkiert; nur eine Person an dieser Maschine schaltet die Synchronisation ein (`repo replica sync on`)."
+     },
++    "gate.sync-unreadable": {
++     "en": "the synchronisation switch cannot be read; only a person on that machine switches synchronisation on (`repo replica sync on`).",
++     "de": "der Synchronisationsschalter ist nicht lesbar; nur eine Person an dieser Maschine schaltet die Synchronisation ein (`repo replica sync on`)."
++    },
++    "gate.sync-held": {"en": "this verb touches the tree and the synchronisation switch of this machine does not say on (off or unreadable), so it is not carried out.", "de": "dieses Verb greift in den Baum ein und der Synchronisationsschalter dieser Maschine meldet nicht eingeschaltet (aus oder unlesbar), daher wird es nicht ausgeführt."},
+     "gate.failed": {
+      "en": "The fleet gate could not run {verb} for caller {caller}: {error}",
+      "de": "Das Flottentor konnte {verb} für den Aufrufer {caller} nicht ausführen: {error}"
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs
+@@ -7,7 +7,7 @@
+ import {appendFileSync,existsSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+ import {dirname,join} from "node:path";
+ import {fileURLToPath} from "node:url";
+-import {meshAdoptStdinV1,meshCallV1,meshReadStoreV1,meshPausedHealV1,meshMacVerdictV1,meshDirectoryV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshProbeRoundV1,meshSchemaV1,meshServeReportV1,meshStorePathsV1,meshUsableRosterV1} from "../🕸️mesh/🟨️.mjs";
++import {meshAdoptStdinV1,meshCallV1,meshReadStoreV1,meshPausedHealV1,meshMacVerdictV1,meshDirectoryV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshProbeRoundV1,meshSchemaV1,meshServeReportV1,meshStorePathsV1,meshSyncSwitchV1,meshUsableRosterV1} from "../🕸️mesh/🟨️.mjs";
+ 
+ import healSchemaDocument from "./🧬️schema/🔣️.json" with {type:"json"};
+ import {heldReleaseNoticeV1,heldReleasePolicyV1,heldReleaseRoundV1} from "./🩹️held-release/🟨️.mjs";
+@@ -315,6 +315,7 @@
+ 
+ /** 🔁️ One healer round of this machine: reads roster, attestations and pins, probes the assigned peers over the mesh, plans, and runs each planned action under the peer's lease with an audit row before and after; a peer whose start hangs (`healStartHangV1`) gets no directed restart either, its roster entry goes stale because no daemon runs its sidecar, and only the loop rule acts on it. Resolves to the audited rows. */
+ export async function healRoundV1(input){
++ if(input.dryRun!==true&&meshSyncSwitchV1(input.worktree)!=="on")return {rows:[],unmeshed:[],targets:[],blocked:healNoticeV1("heal.orders-held")};
+  const nowMs=input.nowMs??Date.now(),policy=input.policy??healPolicyV1,call=input.call??meshCallV1,directory=input.directory??meshDirectoryV1(),rows=[];
+  const roster=meshUsableRosterV1(input.roster,input.revocations,nowMs,undefined,input.originKeys),healers=roster.filter(entry=>{const state=readJson(meshStorePathsV1(input.storeRoot).state(entry.originId));return state!==undefined&&nowMs-state.wallMs<=600_000;}).map(entry=>entry.originId);
+  if(!healers.includes(input.self))healers.push(input.self);
+@@ -409,21 +410,21 @@
+   }catch(error){notice=meshNoticeV1("mesh.service-failed",{service:meshPolicyV1.service[meshPlatformV1()],error:healFailureTextV1(error)});say(text(notice));}
+   if(provisioned!==undefined&&Date.now()>=nextRound){
+    nextRound=Date.now()+healPolicyV1.roundMilliseconds+Math.floor(Math.random()*healPolicyV1.jitterMilliseconds);
+-   try{const round=await healRoundV1({storeRoot,self,directory,roster:provisioned.roster,revocations:provisioned.revocations,originKeys:provisioned.originKeys,log:row=>{say(`${row.outcome} ${text(row.notice)}`);}});for(const fault of healFaultsV1(storeRoot))say(`boot-fault ${text(fault.notice)}`);unmeshed=round.unmeshed.map(row=>({originId:row.originId,reason:row.reason,attestAgeMs:row.attestAgeMs}));for(const target of round.targets)peers[target.origin]={reachable:target.reachable,atMs:Date.now(),...target.reachable||target.error===undefined?{}:{error:String(target.error).slice(0,300)}};}catch(error){say(`healer round failed / Heilrunde fehlgeschlagen: ${error.message??error}`);}
++   try{const round=await healRoundV1({worktree,storeRoot,self,directory,roster:provisioned.roster,revocations:provisioned.revocations,originKeys:provisioned.originKeys,log:row=>{say(`${row.outcome} ${text(row.notice)}`);}});if(round.blocked!==undefined)say(text(round.blocked));for(const fault of healFaultsV1(storeRoot))say(`boot-fault ${text(fault.notice)}`);unmeshed=round.unmeshed.map(row=>({originId:row.originId,reason:row.reason,attestAgeMs:row.attestAgeMs}));for(const target of round.targets)peers[target.origin]={reachable:target.reachable,atMs:Date.now(),...target.reachable||target.error===undefined?{}:{error:String(target.error).slice(0,300)}};}catch(error){say(`healer round failed / Heilrunde fehlgeschlagen: ${error.message??error}`);}
+   }
+   if(provisioned!==undefined&&!stopping&&Date.now()>=nextHeld&&heldReleasePolicyV1.origins.includes(self)){
+    nextHeld=Date.now()+heldReleasePolicyV1.intervalMilliseconds;
+    let refused=[];
+-   try{const result=await heldReleaseRoundV1({worktree,storeRoot,self,directory,call:meshCallV1,roster:meshUsableRosterV1(provisioned.roster,provisioned.revocations,Date.now(),undefined,provisioned.originKeys),signal:abort.signal,audit:row=>healAuditFileV1(storeRoot,`${self}-held`,row),log:row=>{if(row.error!==undefined)say(`held-release ${row.error}`);}});if(!result.idle){refused=result.refused;if(result.read>0||result.released>0||result.deferred>0)say(text(heldReleaseNoticeV1("heal.release-held-round",result)));}}catch(error){say(`held release failed / Freigabe gehaltener Änderungen fehlgeschlagen: ${error.message??error}`);}
+-   try{const result=await heldRestoreRoundV1({worktree,storeRoot,self,refused,signal:abort.signal,audit:row=>healAuditFileV1(storeRoot,`${self}-held`,row),log:row=>{if(row.error!==undefined)say(`held restore ${row.error}`);}});if(!result.idle&&(result.read>0||result.released>0||result.deferred>0))say(text(heldReleaseNoticeV1("heal.restore-reasserted-round",result)));
++   try{const result=await heldReleaseRoundV1({worktree,storeRoot,self,directory,call:meshCallV1,roster:meshUsableRosterV1(provisioned.roster,provisioned.revocations,Date.now(),undefined,provisioned.originKeys),signal:abort.signal,audit:row=>healAuditFileV1(storeRoot,`${self}-held`,row),log:row=>{if(row.error!==undefined)say(`held-release ${row.error}`);}});if(result.blocked!==undefined)say(text(result.blocked));if(!result.idle){refused=result.refused;if(result.read>0||result.released>0||result.deferred>0)say(text(heldReleaseNoticeV1("heal.release-held-round",result)));}}catch(error){say(`held release failed / Freigabe gehaltener Änderungen fehlgeschlagen: ${error.message??error}`);}
++   try{const result=await heldRestoreRoundV1({worktree,storeRoot,self,refused,signal:abort.signal,audit:row=>healAuditFileV1(storeRoot,`${self}-held`,row),log:row=>{if(row.error!==undefined)say(`held restore ${row.error}`);}});if(result.blocked!==undefined)say(text(result.blocked));if(!result.idle&&(result.read>0||result.released>0||result.deferred>0))say(text(heldReleaseNoticeV1("heal.restore-reasserted-round",result)));
+     if(!result.idle&&(result.requested>0||result.deferred>0))say(text(heldReleaseNoticeV1("heal.reassert-authority-round",result)));
+     if(!result.idle&&result.offenders.length>0)await healRebaselineOffendersV1({storeRoot,self,directory,offenders:result.offenders,roster:meshUsableRosterV1(provisioned.roster,provisioned.revocations,Date.now(),undefined,provisioned.originKeys),log:row=>{say(`${row.outcome} ${text(row.notice)}`);}});}catch(error){say(`held restore failed / Wiederherstellung fehlgeschlagen: ${error.message??error}`);}
+   }
+-  if(provisioned!==undefined&&!stopping&&Date.now()>=nextHeads&&HEADS_POLICY_V1.authorityOrigins.includes(self)){
++  if(provisioned!==undefined&&!stopping&&Date.now()>=nextHeads&&HEADS_POLICY_V1.authorityOrigins.includes(self)&&meshSyncSwitchV1(worktree)==="on"){
+    nextHeads=Date.now()+HEADS_POLICY_V1.healIntervalMilliseconds;
+    try{const result=await headsHealRoundV1({worktree,storeRoot,self,audit:row=>healAuditFileV1(storeRoot,`${self}-held`,row),log:row=>{if(row.outcome==="requested")say(`${row.outcome} ${text(row.notice)}`);}});if(!result.idle&&result.findings>0)say(text(headsNoticeV1("heads.round",result)));}catch(error){say(`head check failed / Kopfprüfung fehlgeschlagen: ${error.message??error}`);}
+   }
+-  if(provisioned!==undefined&&!stopping&&Date.now()>=nextDisk&&diskSweepPolicyV1.origins.includes(self)){
++  if(provisioned!==undefined&&!stopping&&Date.now()>=nextDisk&&diskSweepPolicyV1.origins.includes(self)&&meshSyncSwitchV1(worktree)==="on"){
+    nextDisk=Date.now()+diskSweepPolicyV1.intervalMilliseconds;
+    try{const result=await diskSweepRoundV1({worktree,storeRoot,self,directory,call:meshCallV1,roster:meshUsableRosterV1(provisioned.roster,provisioned.revocations,Date.now(),undefined,provisioned.originKeys),signal:abort.signal,audit:row=>healAuditFileV1(storeRoot,`${self}-held`,row),log:row=>{if(row.error!==undefined)say(`disk sweep ${row.error}`);}});if(!result.idle&&(result.differing>0||result.failed>0))say(text(diskSweepNoticeV1("disk-sweep.round",result)));}catch(error){say(`disk sweep failed / Plattenprüfung fehlgeschlagen: ${error.message??error}`);}
+   }
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧪️tests/🟦️.ts
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧪️tests/🟦️.ts
+@@ -2,7 +2,7 @@
+ setDefaultTimeout(60_000);
+ import {spawnSync} from "node:child_process";
+ import {generateKeyPairSync} from "node:crypto";
+-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
++import {readdirSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {healCollectBlockedV1,healCollectSummaryV1,healFaultsV1,healActivityV1,healProgressingV1,healDigestKindV1,healDirectModeV1,healShapeRefusedV1,healAcquireLeaseV1,healAssigneesV1,healDirectPlanV1,healDirectV1,healEnrolledV1,healPinnedBootVersionV1,healUnmeshedV1,healWakeV1,healHistoryV1,healStalledV1,healLeaseVerdictV1,healNoticeV1,healPinnedV1,healPlanV1,healPolicyV1,healReleaseLeaseV1,healRoundV1 as healRoundUnsignedV1,healSchemaV1,healStorePathsV1} from "../🟨️.mjs";
+@@ -82,7 +82,9 @@
+  const body={version:1,originId,platform:"macos",user:"u",port:22977,addresses:["10.0.0.9"],macs:["3c:9c:0f:81:4c:aa"],userKeys:[],hostKeys:[],sequence:1,wallMs:Date.now(),...changes};
+  return {...body,signature:meshEntrySignV1(body,identities.get(originId)!)};
+ };
+-const healRoundV1=(input:Parameters<typeof healRoundUnsignedV1>[0])=>healRoundUnsignedV1({originKeys,...input});
++const worktreeWith=(text:string|null)=>{const tree=temporary();mkdirSync(join(tree,".cache","f"),{recursive:true});if(text!==null)writeFileSync(join(tree,".cache","f","sync.json"),text);return tree;};
++const switchedOn=()=>worktreeWith('{"version":1,"enabled":true}');
++const healRoundV1=(input:Parameters<typeof healRoundUnsignedV1>[0])=>healRoundUnsignedV1({originKeys,worktree:switchedOn(),...input});
+ 
+ test("a round resumes a paused agent and restarts a silent replica through the mesh, audits before and after, and respects the cool-down next round",async()=>{
+  const store=temporary(),directory=temporary(),now=Date.now(),origin=(name:string)=>join(store,"v1","origins",name);
+@@ -365,4 +367,18 @@
+  expect(failed.detail.collect.blocked.length).toBe(4);
+  expect(failed.detail.collect.steps).toEqual([{name:"run-logs",tier:1,bytes:5}]);
+  expect(healCollectSummaryV1({}).blocked).toEqual([]);
++});
++
++test("with the sync switch off or unreadable the healer has a reason to restart a silent machine and gives no order: no call, no lease, no restart file, and it says why",async()=>{
++ for(const text of ['{"version":1,"enabled":false}','{"version":1,"enabled":true,"extra":1}',"{"]){
++  const store=temporary(),now=Date.now(),calls:string[]=[],origin=join(store,"v1","origins","g1-m06");
++  mkdirSync(origin,{recursive:true});writeFileSync(join(origin,"attest.json"),JSON.stringify({wallMs:now-3_600_000,daemonDigest:""}));
++  const input={storeRoot:store,self:"g1-server",directory:temporary(),roster:[entry("g1-server"),entry("g1-m06")],revocations:{version:1,entries:[]},pinned:null,call:async(sent:{verb:string})=>{calls.push(sent.verb);return {status:255};},settleMs:10,nowMs:now,worktree:worktreeWith(text)};
++  const listed=()=>readdirSync(store,{recursive:true}).map(String).sort();
++  const before=listed(),round=await healRoundV1(input);
++  expect([calls,round.rows,listed()],String(text)).toEqual([[],[],before]);
++  expect(round.blocked?.key).toBe("heal.orders-held");expect(round.blocked.en).not.toBe(round.blocked.de);
++  const free=await healRoundV1({...input,worktree:switchedOn()});
++  expect(free.rows.length).toBeGreaterThan(0);expect(free.blocked).toBeUndefined();
++ }
+ });
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧬️schema/🔣️.json
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧬️schema/🔣️.json
+@@ -64,6 +64,7 @@
+     },
+     "Messages": {
+       "const": {
++        "heal.orders-held": {"en": "no orders to other machines: the synchronisation switch of this machine does not say on (off or unreadable).", "de": "keine Aufträge an andere Maschinen: der Synchronisationsschalter dieser Maschine meldet nicht eingeschaltet (aus oder unlesbar)."},
+         "heal.rebaseline-reasserting": {
+      "en": "{peer}: its stale replica re-asserted older content over newer heads {count} time(s) within the hour; rebaselining it (receive-only until it caught up).",
+      "de": "{peer}: seine veraltete Replika hat innerhalb der Stunde {count} Mal älteren Inhalt über neuere Köpfe erneut behauptet; sie wird neu aufgesetzt (nur empfangend, bis sie aufgeholt hat)."
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🧪️tests/🟦️.ts
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🧪️tests/🟦️.ts
+@@ -7,13 +7,16 @@
+ import {join} from "node:path";
+ import {healLoopEvidenceV1,healLoopFileV1,healLoopMemoryV1,healLoopNoticeV1,healLoopPlanV1,healLoopPolicyV1,healLoopReadV1,healLoopRestartOutcomeV1,healLoopSchemaV1,healLoopSilentStateV1,healLoopVerdictV1,healLoopWriteV1} from "../🟨️.mjs";
+ import {meshPolicyV1} from "../../../🕸️mesh/🟨️.mjs";
+-import {healRoundV1 as healRoundUnsignedV1,healStorePathsV1} from "../../🟨️.mjs";
++import {healRoundV1 as healRoundRawV1,healStorePathsV1} from "../../🟨️.mjs";
+ import {meshEntrySignV1} from "../../../🕸️mesh/🧭️reach/🟨️.mjs";
+ import {compileJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ 
+ const here=import.meta.dir,fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[],MIN=60_000;
+ afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
+ const temporary=()=>{const path=mkdtempSync(join(tmpdir(),"semio-loop-"));scratch.push(path);return path;};
++const worktreeWith=(text:string|null)=>{const tree=temporary();mkdirSync(join(tree,".cache","f"),{recursive:true});if(text!==null)writeFileSync(join(tree,".cache","f","sync.json"),text);return tree;};
++const switchedOn=()=>worktreeWith('{"version":1,"enabled":true}');
++const healRoundUnsignedV1=(input:Parameters<typeof healRoundRawV1>[0])=>healRoundRawV1({worktree:switchedOn(),...input});
+ const validate=(definition:string,value:unknown)=>compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},healLoopSchemaV1).validate(value).length===0;
+ 
+ test("the fixture is valid against the schema and the verdicts give its expectations",()=>{
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🧬️schema/🔣️.json
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🧬️schema/🔣️.json
+@@ -141,8 +141,8 @@
+      "de": "{peer}: ihre Synchronisation war nach {attempts} Einschaltversuchen ({minutes} min) weiter aus. Nur der Betreiber: nachsehen, wer sie abschaltet (`repo fleet mesh call {peer} status`, facts.sync, und eine Verlagerung oder eine Person an der Maschine); der Heiler fragt in {hold} min erneut."
+     },
+     "heal.loop-sync-held": {
+-     "en": "{peer}: its synchronisation is switched off and stays off ({intent}): only a pause declared `temporary` is switched on again; a deliberate or unmarked pause is left alone. Operator: declare it with `repo replica sync off --intent=temporary` if the healer may end it, or keep it off on purpose.",
+-     "de": "{peer}: ihre Synchronisation ist abgeschaltet und bleibt aus ({intent}): nur eine als `temporary` erklärte Pause wird wieder eingeschaltet; eine absichtliche oder unmarkierte Pause bleibt unberührt. Betreiber: mit `repo replica sync off --intent=temporary` erklären, wenn der Heiler sie beenden darf, oder absichtlich aus lassen."
++     "en": "{peer}: its synchronisation is switched off and stays off ({intent}): only a pause declared `temporary` is switched on again; a deliberate, unmarked or unreadable pause is left alone, and the gate of that machine refuses `sync-on` for it: only a person there switches on (`repo replica sync on`). Operator: declare a pause with `repo replica sync off --intent=temporary` if the healer may end it.",
++     "de": "{peer}: ihre Synchronisation ist abgeschaltet und bleibt aus ({intent}): nur eine als `temporary` erklärte Pause wird wieder eingeschaltet; eine absichtliche, unmarkierte oder unlesbare Pause bleibt unberührt, und das Tor dieser Maschine lehnt `sync-on` dafür ab: nur eine Person dort schaltet ein (`repo replica sync on`). Betreiber: eine Pause mit `repo replica sync off --intent=temporary` erklären, wenn der Heiler sie beenden darf."
+     },
+     "heal.loop-silent-gate-down": {
+      "en": "{peer}: silent on the mesh for {heard} min: the host refuses the connection, so the machine runs but its mesh gate does not. Operator only: restart the mesh service on the machine.",
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🟨️.mjs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🟨️.mjs
+@@ -6,6 +6,7 @@
+ import {chmodSync,closeSync,existsSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+ import {spawnSync} from "node:child_process";
+ import {dirname,join} from "node:path";
++import {meshSyncSwitchV1} from "../../🕸️mesh/🟨️.mjs";
+ import schemaDocument from "./🧬️schema/🔣️.json" with {type:"json"};
+ 
+ /** 🧬️ The held release schema. */
+@@ -137,12 +138,20 @@
+   return sha256Of(readFileSync(file));
+  }catch(error){return error?.code==="ENOENT"?null:"other";}
+ };
++/** 🚦️ Why a round may not write into the tree: the notice for a switch that does not say on (`meshSyncSwitchV1`); `undefined` when it does. */
++export function heldReleaseSwitchV1(worktree){
++ const state=meshSyncSwitchV1(worktree);
++ return state==="on"?undefined:heldReleaseNoticeV1(`heal.release-switch-${state}`);
++}
++
+ export const heldReleaseBlobFileV1=(storeRoot,sha)=>join(storeRoot,"v1","blobs",sha.slice(0,2),sha);
+ 
+ /** 🩹️ One round: reads the new rows, judges them and writes the accepted contents. `input`: `worktree`, `storeRoot`, `self`, `roster` (usable roster entries), `call` (mesh call), `directory`, `audit(row)`, `nowMs`, `dryRun`, `signal`, `ignored(paths)`, `listing(origin,paths)`, `log`, `policy`. Resolves to `{idle:true}` on a machine that is no coordinator, else `{idle:false,read,released,deferred,skipped,pending,perOrigin,reasons,planned,rows,refused}` (`refused`: the held puts that stay refused for good, `{origin,path,hlc,sha256,newer}` with `newer` the coordinator's content, which the restore round answers with an authority republish when the held put is the newest event of its path). A dry run changes nothing (no write, no cursor, no audit). */
+ export async function heldReleaseRoundV1(input){
+  const policy=input.policy??heldReleasePolicyV1,nowMs=input.nowMs??Date.now(),started=Date.now();
+  if(!policy.origins.includes(input.self))return {idle:true};
++ let blocked=input.dryRun===true?undefined:heldReleaseSwitchV1(input.worktree);
++ if(blocked!==undefined)return {idle:false,read:0,released:0,deferred:0,skipped:0,pending:0,perOrigin:{},reasons:{},planned:[],rows:[],refused:[],blocked};
+  const state=readJson(join(input.worktree,policy.stateFile)),cursor=state?.version===1&&Number.isSafeInteger(state.offset)?state.offset:undefined;
+  const fresh=heldReleaseReadRowsV1(join(input.worktree,".cache","f","held-stale.jsonl"),cursor,nowMs,policy);
+  const deferred=(state?.version===1&&Array.isArray(state.deferred)?state.deferred:[]).filter(row=>nowMs-row.firstMs<=policy.deferMilliseconds&&isSha(row.sha256)&&typeof row.path==="string");
+@@ -186,6 +195,8 @@
+    writeFileSync(stage,content);
+    {const mode=statSync(item.file).mode&0o777;chmodSync(stage,event.executable?mode|0o111:mode&~0o111);}
+    if(heldReleaseCurrentV1(item.file,policy)!==row.head)throw Error("the file changed since it was judged");
++   const off=heldReleaseSwitchV1(input.worktree);
++   if(off!==undefined){rmSync(stage,{force:true});blocked=off;keep.push({...row,firstMs:firstOf.get(`${row.origin}\0${row.path}\0${row.hlc}`)??nowMs});stats.deferred++;count(row.origin,"deferred");continue;}
+    renameSync(stage,item.file);
+    released++;stats.released++;count(row.origin,"released");planned.push({origin:row.origin,path:row.path,sha256:row.sha256,hlc:row.hlc});
+    audit(row,"done",heldReleaseNoticeV1("heal.release-held",{peer:row.origin,name,bytes:content.length}),{path:row.path,sha256:row.sha256,head:row.head,hlc:row.hlc});
+@@ -202,5 +213,5 @@
+   mkdirSync(dirname(file),{recursive:true});
+   try{writeFileSync(temporary,`${JSON.stringify({version:1,offset:fresh.offset,deferred:keep.slice(-policy.maximumDeferred),released:totals,atMs:nowMs})}\n`);renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
+  }
+- return {idle:false,...stats,planned,rows,refused};
++ return {idle:false,...stats,planned,rows,refused,...blocked===undefined?{}:{blocked}};
+ }
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/↩️restore/🟨️.mjs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/↩️restore/🟨️.mjs
+@@ -6,7 +6,7 @@
+ import {chmodSync,closeSync,existsSync,fstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+ import {dirname,join} from "node:path";
+ import {pendingAuthorityRequestsV1,writeAuthorityBatchV1} from "../../../../🏛️authority/🟨️.mjs";
+-import {heldReleaseBlobFileV1,heldReleaseCurrentV1,heldReleaseExcludedV1,heldReleaseHashV1,heldReleaseHlcCompareV1,heldReleaseIgnoredV1,heldReleaseNoticeV1,heldReleasePolicyV1} from "../🟨️.mjs";
++import {heldReleaseBlobFileV1,heldReleaseCurrentV1,heldReleaseExcludedV1,heldReleaseHashV1,heldReleaseHlcCompareV1,heldReleaseIgnoredV1,heldReleaseNoticeV1,heldReleaseSwitchV1,heldReleasePolicyV1} from "../🟨️.mjs";
+ 
+ const isSha=value=>typeof value==="string"&&/^[0-9a-f]{64}$/u.test(value);
+ const readJson=file=>{try{return JSON.parse(readFileSync(file,"utf8"));}catch{return undefined;}};
+@@ -108,6 +108,8 @@
+ export async function heldRestoreRoundV1(input){
+  const policy=input.policy??heldReleasePolicyV1,nowMs=input.nowMs??Date.now(),started=Date.now();
+  if(!policy.origins.includes(input.self))return {idle:true};
++ let blocked=input.dryRun===true?undefined:heldReleaseSwitchV1(input.worktree);
++ if(blocked!==undefined)return {idle:false,offenders:[],read:0,released:0,requested:0,deferred:0,skipped:0,pending:0,perOrigin:{},reasons:{},planned:[],rows:[],blocked};
+  const stateFile=join(input.worktree,policy.restoreStateFile),state=readJson(stateFile),cursors=state?.version===1&&typeof state.cursors==="object"?state.cursors:undefined;
+  const fresh=(input.journal??heldRestoreJournalV1)(input.storeRoot,cursors,nowMs,policy);
+  const carried=(state?.version===1&&Array.isArray(state.pending)?state.pending:[]).filter(row=>nowMs-row.firstMs<=policy.deferMilliseconds&&isSha(row.sha256)&&typeof row.path==="string");
+@@ -166,6 +168,8 @@
+    writeFileSync(stage,content);
+    chmodSync(stage,statSync(file).mode&0o777);
+    if(heldReleaseCurrentV1(file,policy)!==row.sha256)throw Error("the file changed since it was judged");
++   const off=heldReleaseSwitchV1(input.worktree);
++   if(off!==undefined){rmSync(stage,{force:true});blocked=off;keep.push({...row,firstMs:firstOf.get(row.hlc)??nowMs});stats.deferred++;count(row.origin,"deferred");continue;}
+    renameSync(stage,file);
+    restored++;stats.released++;count(row.origin,"released");planned.push({origin:row.origin,path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc});
+    audit(row,"done",heldReleaseNoticeV1("heal.restore-reasserted",{peer:row.origin,name,bytes:content.length}),{path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc});
+@@ -187,5 +191,5 @@
+   mkdirSync(dirname(stateFile),{recursive:true});
+   try{writeFileSync(temporary,`${JSON.stringify({version:1,cursors:fresh.cursors,pending:keep.slice(-policy.maximumRestorePending),restored:totals,log,atMs:nowMs})}\n`);renameSync(temporary,stateFile);}catch(error){rmSync(temporary,{force:true});throw error;}
+  }
+- return {idle:false,...stats,planned,rows};
++ return {idle:false,...stats,planned,rows,...blocked===undefined?{}:{blocked}};
+ }
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧬️schema/🔣️.json
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧬️schema/🔣️.json
+@@ -147,6 +147,8 @@
+      "en": "re-asserted regressions: {read} new event(s), {released} restored, {deferred} deferred, {skipped} skipped, {pending} unread byte(s).",
+      "de": "erneut behauptete Rückschritte: {read} neue Ereignis(se), {released} wiederhergestellt, {deferred} zurückgestellt, {skipped} übersprungen, {pending} ungelesene Byte(s)."
+     },
++    "heal.release-switch-off": {"en": "held edits: nothing is written into the tree, synchronisation is switched off on this machine.", "de": "gehaltene Änderungen: in den Baum wird nichts geschrieben, die Synchronisation ist auf dieser Maschine abgeschaltet."},
++    "heal.release-switch-unreadable": {"en": "held edits: nothing is written into the tree, the synchronisation switch `.cache/f/sync.json` cannot be read.", "de": "gehaltene Änderungen: in den Baum wird nichts geschrieben, der Synchronisationsschalter `.cache/f/sync.json` ist nicht lesbar."},
+     "heal.release-held-round": {
+      "en": "held edits: {read} new row(s), {released} released, {deferred} deferred, {skipped} skipped, {pending} unread byte(s).",
+      "de": "gehaltene Änderungen: {read} neue Zeile(n), {released} freigegeben, {deferred} zurückgestellt, {skipped} übersprungen, {pending} ungelesene Byte(s)."
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/🟦️.ts
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/🟦️.ts
+@@ -1,6 +1,6 @@
+ import {afterEach,expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+-import {appendFileSync,chmodSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
++import {appendFileSync,chmodSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync,existsSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import {createHash} from "node:crypto";
+@@ -17,12 +17,14 @@
+  const worktree=join(root,"tree"),storeRoot=join(root,"store");
+  mkdirSync(join(worktree,".cache","f"),{recursive:true});mkdirSync(join(storeRoot,"v1","blobs"),{recursive:true});
+  const held=join(worktree,".cache","f","held-stale.jsonl");writeFileSync(held,"");
++ const syncSwitch=(text:string|null)=>{const file=join(worktree,".cache","f","sync.json");if(text===null)rmSync(file,{force:true});else writeFileSync(file,text);};
++ syncSwitch('{"version":1,"enabled":true}');
+  const blob=(text:string)=>{const digest=sha(text),dir=join(storeRoot,"v1","blobs",digest.slice(0,2));mkdirSync(dir,{recursive:true});writeFileSync(join(dir,digest),text);return digest;};
+  const file=(path:string,text:string)=>{mkdirSync(join(worktree,path,".."),{recursive:true});writeFileSync(join(worktree,path),text);return sha(text);};
+  const row=(origin:string,path:string,next:string,head:string|null,sequence:number,extra:object={})=>{const line={version:1,wallMs:Date.now(),origin,hlc:`${Date.now()}-${String(sequence).padStart(6,"0")}-${origin}`,path,operation:"put",sha256:next,base:null,head,reason:"publish-held",...extra};appendFileSync(held,`${JSON.stringify(line)}\n`);try{events.set(line.hlc,{reassert:false,executable:false,bytes:statSync(join(storeRoot,"v1","blobs",next.slice(0,2),next)).size});}catch{}return line.hlc;};
+  const audited:any[]=[],events=new Map<string,any>(),input=(extra:object={})=>({events:(_store:string,_origin:string,hlcs:string[])=>new Map(hlcs.filter(hlc=>events.has(hlc)).map(hlc=>[hlc,events.get(hlc)])),worktree,storeRoot,self:"g1-server",roster:[{originId:"g1-m17"}],call:async()=>({status:1}),directory:"unused",audit:(entry:any)=>audited.push(entry),ignored:(paths:string[])=>new Set(paths.filter(path=>path.startsWith("ignored/"))),listing:async(origin:string,paths:string[])=>new Map(paths.map(path=>[path,sizes.get(`${origin}/${path}`)??-1])),...extra});
+  const sizes=new Map<string,number>();
+- return {worktree,storeRoot,held,blob,file,row,audited,input,sizes,events};
++ return {worktree,storeRoot,held,blob,file,row,audited,input,sizes,events,syncSwitch};
+ };
+ 
+ test("the fixture is valid against the schema and the verdict gives its expectation for every case",()=>{
+@@ -173,3 +175,25 @@
+  expect([...found].sort()).toEqual([["1-000000-g1-m17",{reassert:false,executable:false,bytes:7}],["2-000000-g1-m17",{reassert:true,executable:false,bytes:7}],["4-000000-g1-m17",{reassert:false,executable:true,bytes:7}]]);
+  expect(heldReleaseEventsV1(t.storeRoot,"g1-none",["1-000000-g1-m17"]).size).toBe(0);
+ });
++
++const switches=[["heal.release-switch-off",'{"version":1,"enabled":false,"intent":"temporary"}'],["heal.release-switch-unreadable","{"],["heal.release-switch-unreadable",'{"version":1,"enabled":"true"}']] as const;
++
++test("with the sync switch off or unreadable a release writes nothing into the tree, says why in both languages and keeps the rows",async()=>{
++ const t=setup(),head=t.file("src/a.ts","old"),next=t.blob("new content");t.row("g1-m17","src/a.ts",next,head,1);t.sizes.set("g1-m17/src/a.ts",11);
++ for(const [key,text] of switches){
++  t.syncSwitch(text);
++  const round=await heldReleaseRoundV1(t.input());
++  expect(round.released,key).toBe(0);expect(round.blocked?.key).toBe(key);expect(round.blocked.en).not.toBe(round.blocked.de);
++  expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("old");expect(existsSync(join(t.worktree,heldReleasePolicyV1.stateFile))).toBe(false);
++ }
++ t.syncSwitch('{"version":1,"enabled":true}');
++ expect((await heldReleaseRoundV1(t.input())).released).toBe(1);expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("new content");
++});
++
++test("switched off while a release round runs, the file stays and the row is deferred",async()=>{
++ const t=setup(),head=t.file("src/a.ts","old"),next=t.blob("new content");t.row("g1-m17","src/a.ts",next,head,1);
++ const round=await heldReleaseRoundV1(t.input({listing:async()=>{t.syncSwitch('{"version":1,"enabled":false}');return new Map([["src/a.ts",11]]);}}));
++ expect(round.released).toBe(0);expect(round.deferred).toBe(1);expect(round.blocked?.key).toBe("heal.release-switch-off");expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("old");
++ t.syncSwitch('{"version":1,"enabled":true}');t.sizes.set("g1-m17/src/a.ts",11);
++ expect((await heldReleaseRoundV1(t.input())).released).toBe(1);
++});
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/↩️restore.ts
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/↩️restore.ts
+@@ -15,7 +15,9 @@
+ 
+ const setup=()=>{
+  const root=mkdtempSync(join(tmpdir(),"semio-held-restore-"));scratch.push(root);
+- const worktree=join(root,"tree"),storeRoot=join(root,"store");mkdirSync(worktree,{recursive:true});
++ const worktree=join(root,"tree"),storeRoot=join(root,"store");mkdirSync(join(worktree,".cache","f"),{recursive:true});
++ const syncSwitch=(enabled:boolean|null)=>{const path=join(worktree,".cache","f","sync.json");if(enabled===null)rmSync(path,{force:true});else writeFileSync(path,JSON.stringify({version:1,enabled}));};
++ syncSwitch(true);
+  const blob=(text:string)=>{const digest=sha(text),dir=join(storeRoot,"v1","blobs",digest.slice(0,2));mkdirSync(dir,{recursive:true});writeFileSync(join(dir,digest),text);return digest;};
+  const file=(path:string,text:string)=>{mkdirSync(join(worktree,path,".."),{recursive:true});writeFileSync(join(worktree,path),text);};
+  let clock=Date.now()-100_000;
+@@ -25,7 +27,7 @@
+  };
+  const audited:any[]=[],input=(extra:object={})=>({worktree,storeRoot,self:"g1-server",audit:(entry:any)=>audited.push(entry),ignored:(paths:string[])=>new Set(paths.filter(path=>path.startsWith("ignored/"))),...extra});
+  const regress=(path:string,older:string,newer:string,by="g1-m07",head="g1-m08")=>{file(path,older);put("g1-m03",path,older);put(head,path,newer,{base:sha(older)});blob(newer);return put(by,path,older,{reassert:true,base:sha(newer)});};
+- return {worktree,storeRoot,blob,file,put,audited,input,regress};
++ return {worktree,storeRoot,blob,file,put,audited,input,regress,syncSwitch};
+ };
+ 
+ test("the restore cases of the fixture are valid against the schema and the verdict gives every expectation",()=>{
+@@ -245,3 +247,18 @@
+  expect(total).toBe(5);
+  expect(takeAuthorityRequestsV1(t.worktree,Date.now()+10_000,10).map(row=>row.path).sort()).toEqual([0,1,2,3,4].map(index=>`src/b${index}.ts`));
+ });
++
++test("a restore writes nothing into the tree while the sync switch is off or unreadable, also when it goes off during the round",async()=>{
++ const t=setup();t.regress("src/a.ts","old a","new a");
++ for(const enabled of [false,"true"]){
++  t.syncSwitch(enabled as boolean);
++  const round=await heldRestoreRoundV1(t.input());
++  expect(round.released).toBe(0);expect(round.blocked?.key).toBe(enabled===false?"heal.release-switch-off":"heal.release-switch-unreadable");expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("old a");
++  expect(existsSync(join(t.worktree,heldReleasePolicyV1.restoreStateFile))).toBe(false);
++ }
++ t.syncSwitch(true);
++ const during=await heldRestoreRoundV1(t.input({history:(store:string,paths:string[])=>{t.syncSwitch(false);return heldRestoreHistoryV1(store,paths);}}));
++ expect(during.released).toBe(0);expect(during.deferred).toBe(1);expect(during.blocked?.key).toBe("heal.release-switch-off");expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("old a");
++ t.syncSwitch(true);
++ expect((await heldRestoreRoundV1(t.input())).released).toBe(1);expect(readFileSync(join(t.worktree,"src/a.ts"),"utf8")).toBe("new a");
++});
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔇️sync-switch.json
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔇️sync-switch.json
+@@ -58,5 +58,35 @@
+   "file": "directory",
+   "text": null,
+   "enabled": false
++ },
++ {
++  "name": "an on switch that still names an intent is on",
++  "file": "text",
++  "text": "{\"version\":1,\"enabled\":true,\"intent\":\"temporary\"}",
++  "enabled": true
++ },
++ {
++  "name": "a switch with a key the schema does not know is a pause",
++  "file": "text",
++  "text": "{\"version\":1,\"enabled\":true,\"extra\":1}",
++  "enabled": false
++ },
++ {
++  "name": "a switch of another version is a pause",
++  "file": "text",
++  "text": "{\"version\":2,\"enabled\":true}",
++  "enabled": false
++ },
++ {
++  "name": "a switch with an unknown intent is a pause",
++  "file": "text",
++  "text": "{\"version\":1,\"enabled\":true,\"intent\":\"unknown\"}",
++  "enabled": false
++ },
++ {
++  "name": "a switch nobody may read is a pause",
++  "file": "denied",
++  "text": "{\"version\":1,\"enabled\":true}",
++  "enabled": false
+  }
+ ]
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔇️sync-switch.ts
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔇️sync-switch.ts
+@@ -1,22 +1,39 @@
+-/** 🔇️ Contract: only a missing switch file means sync is on; a pause (deliberate, temporary or unmarked) survives a torn, empty, mistyped or unreadable file, so no restart, rebaseline or repair lifts it by reading it wrongly. The Rust daemon plays the same vectors (`sync_on`).
+- * @see ./🧫️fixtures/🔇️sync-switch.json */
++/** 🔇️ Contract: only a missing switch file means sync is on; a pause (deliberate, temporary or unmarked) survives a torn, empty, mistyped, open or unreadable file, so no restart, rebaseline, repair or order lifts it by reading it wrongly. The Rust daemon and every JavaScript reader play the same vectors; the schema verdict is checked against ajv.
++ * @see ./🧫️fixtures/🔇️sync-switch.json
++ * @see ../🧬️schema/🔣️.json `SyncSwitch` */
+ import {afterAll,expect,test} from "bun:test";
+-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
++import {chmodSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
++import Ajv from "ajv";
+ import {setSyncEnabledV1,syncEnabledV1} from "../🟦️.ts";
++import {bootSyncOnV1} from "../🥾️entry/🟨️.mjs";
++import {meshSyncSwitchV1} from "../🧷️sidecars/🕸️mesh/🟨️.mjs";
++import {supervisorSyncOnV1} from "../🛟️supervisor/🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import vectors from "./🧫️fixtures/🔇️sync-switch.json" with {type:"json"};
+ 
+ const scratch:string[]=[];
+ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const closed=new Ajv({strict:false}).compile({$ref:"#/definitions/SyncSwitch",definitions:schema.definitions});
++const readers:Readonly<Record<string,(tree:string)=>boolean|Promise<boolean>>>={replica:syncEnabledV1,mesh:tree=>meshSyncSwitchV1(tree)==="on",boot:bootSyncOnV1,supervisor:supervisorSyncOnV1};
+ 
+ for(const row of vectors)test(`sync switch vector: ${row.name}`,async()=>{
+  const tree=mkdtempSync(join(tmpdir(),"replica-sync-switch-"));scratch.push(tree);
+  mkdirSync(join(tree,".cache","f"),{recursive:true});
+  const file=join(tree,".cache","f","sync.json");
+- if(row.file==="text")writeFileSync(file,row.text!);
++ if(row.file==="text"||row.file==="denied")writeFileSync(file,row.text!);
+  if(row.file==="directory")mkdirSync(file);
+- expect(await syncEnabledV1(tree)).toBe(row.enabled);
++ if(row.file==="denied"){
++  chmodSync(file,0o000);
++  try{readFileSync(file);return;}catch{}
++ }
++ if(row.file==="text"){
++  let value:unknown;
++  try{value=JSON.parse(row.text!);}catch{}
++  expect(closed(value)&&(value as {enabled:boolean}).enabled,"ajv").toBe(row.enabled);
++ }
++ for(const [name,read] of Object.entries(readers))expect(await read(tree),name).toBe(row.enabled);
+ });
+ 
+ test("a deliberate pause written by the replica reads as a pause and ends only by an explicit on",async()=>{
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs
+@@ -92,8 +92,17 @@
+  return value.sequence<=handled?{kind:"idle"}:{kind:"due",directive:value};
+ }
+ 
++/** 🔇️ Whether the pause switch of the worktree lets an order touch the tree, with the meaning of the daemon (`sync_enabled`): a missing file is on, anything but the closed `SyncSwitch` that says enabled is off.
++ * @see ../🧬️schema/🔣️.json `SyncSwitch` */
++export function bootSyncOnV1(root){
++ let value;
++ try{value=JSON.parse(readFileSync(join(root,".cache","f","sync.json"),"utf8"));}catch(error){return error.code==="ENOENT";}
++ return typeof value==="object"&&value!==null&&Object.keys(value).every(key=>key==="version"||key==="enabled"||key==="intent")&&value.version===1&&value.enabled===true&&[undefined,"deliberate","temporary"].includes(value.intent);
++}
++
+ /** 🗣️ The bilingual words of one outcome of an order. */
+ export function directedMessageV1(state,sequence,by,why){
++ if(state==="refused"&&why==="sync-off")return {en:`The boot stage refuses the order of ${by}: synchronization is switched off on this machine, so no order that re-reads or replaces the worktree is carried out`,de:`Die Boot-Stufe verweigert den Auftrag von ${by}: auf dieser Maschine ist die Synchronisation ausgeschaltet, daher wird kein Auftrag ausgeführt, der das Arbeitsverzeichnis neu einliest oder ersetzt`};
+  if(state==="refused"&&typeof why==="string"&&why.startsWith("dry-import: "))return {en:`The boot stage refuses the order of ${by}: the worktree code does not import (${why.slice(12)}), the running daemon stays`,de:`Die Boot-Stufe verweigert den Auftrag von ${by}: der Code des Arbeitsverzeichnisses lässt sich nicht importieren (${why.slice(12)}), der laufende Daemon bleibt`};
+  if(state==="refused")return {en:`The boot stage ignores the order of ${by}: ${why==="origin"?"it names another origin":"it is not a closed order"}`,de:`Die Boot-Stufe ignoriert den Auftrag von ${by}: ${why==="origin"?"er nennt einen anderen Ursprung":"er ist kein geschlossener Auftrag"}`};
+  if(state==="restarted")return {en:`The boot stage restarted after the directed restart ${sequence} of ${by}`,de:`Die Boot-Stufe wurde nach dem angewiesenen Neustart ${sequence} von ${by} neu gestartet`};
+@@ -940,6 +949,13 @@
+   const outcomeOf=(directive,state,exitCode,forced)=>({version:1,originId:directive.originId,sequence:directive.sequence,by:directive.by,state,classification:"directed-restart",pid:process.pid,atMs:Date.now(),exitCode,forced,reason:directive.reason,message:directedMessageV1(state,directive.sequence,directive.by)});
+   const begin=directive=>{
+    if(stopping||finished)return;
++   if((directive.mode==="rebaseline"||directive.mode==="adopt-store")&&!bootSyncOnV1(root)){
++    try{writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
++    const message=directedMessageV1("refused",directive.sequence,directive.by,"sync-off");
++    say(`${message.en} / ${message.de}`);
++    void publish({...outcomeOf(directive,"refused",null,false),classification:"refused-directive",reason:"sync-off",message});
++    return;
++   }
+    try{if(directive.mode==="adopt-store")writeAtomic(adoptStoreFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));if(directive.mode==="rebaseline"||directive.mode==="adopt-store")writeAtomic(rebaselineFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
+    const proceed=()=>{
+     if(stopping||finished)return;
+@@ -1366,13 +1382,29 @@
+  return {created,present,refused,partial};
+ }
+ 
+-/** 💧️ Heals an incomplete worktree from the first intact sealed code the ladder would run (green store code or local seal at or above the pinned floor): the receive-only marker is written first (the replica then publishes nothing until it compared every file with the mesh head, and keeps a file that differs from the head under `lost/` and restores the head), then the missing files are filled in, so the code of the worktree starts again by itself and the replica can catch up without the operator's `rebaseline`. Never throws; answers what `hydrateWorktreeV1` answers.
++/** 🤲️ What the boot stage says instead of repairing an incomplete worktree while synchronisation is switched off: how many files of the first sealed code on this machine that knows of a gap are missing, a few of their names (without such a code, the start failure), and what a person can do. */
++export function heldHydrationV1(root,sealedLocals,why){
++ let lacking=[];
++ for(const item of sealedLocals){
++  const files=readJson(join(item.directory,"sealed.json"))?.files;
++  lacking=(Array.isArray(files)?files:[]).map(file=>String(file.path)).filter(path=>{try{lstatSync(join(root,...path.split("/")));return false;}catch{return true;}});
++  if(lacking.length>0)break;
++ }
++ const names=`${lacking.slice(0,5).join(", ")}${lacking.length>5?", …":""}`,count=lacking.length;
++ return {
++  en:`Synchronisation is switched off on this machine, so nothing is put into the worktree. ${count>0?`It lacks ${count} files of the sealed code (${names})`:`It lacks files (${why})`}. Restore them by hand, or switch synchronisation on (repo replica sync on): the next start of the boot program then puts them back`,
++  de:`Die Synchronisation ist auf dieser Maschine ausgeschaltet, daher wird nichts in das Arbeitsverzeichnis geschrieben. ${count>0?`Ihm fehlen ${count} Dateien des versiegelten Codes (${names})`:`Ihm fehlen Dateien (${why})`}. Von Hand wiederherstellen oder die Synchronisation einschalten (repo replica sync on): der nächste Start des Boot-Programms setzt sie dann ein`,
++ };
++}
++
++/** 💧️ Heals an incomplete worktree from the first intact sealed code the ladder would run (green store code or local seal at or above the pinned floor): the receive-only marker is written first (the replica then publishes nothing until it compared every file with the mesh head, and keeps a file that differs from the head under `lost/` and restores the head), then the missing files are filled in, so the code of the worktree starts again by itself and the replica can catch up without the operator's `rebaseline`. With the sync switch not on, also when it went off during the fetch, nothing is written. Never throws; answers what `hydrateWorktreeV1` answers.
+  * @see ../../🎣️tiers/🟦️.ts `REBASELINE_POLICY_V1` */
+ async function hydrateIncompleteV1({root,entry,store,floor,sealedLocals,limits,say,now}){
+  const offers=store===undefined?[]:(await storeOffers(store,entry,limits,now())).filter(offer=>aboveFloorV1(offer.createdMs,floor));
+  for(const step of codeSourcePlanV1(sealedLocals,offers)){
+   const directory=step.source==="store"?await fetchOffer(entry,offers.find(offer=>offer.digest===step.digest),limits,donorDirectoriesV1(root,entry)):sealedLocals.find(item=>item.digest===step.digest)?.directory;
+   if(directory===undefined||intact(directory)===undefined)continue;
++  if(!bootSyncOnV1(root))break;
+   try{if(!existsSync(rebaselineFile(root)))writeAtomic(rebaselineFile(root),JSON.stringify({version:1,sequence:0,atMs:Date.now(),by:"boot-hydrate",reason:"incomplete-worktree"}));}catch{return {created:0,present:0,refused:0,partial:false};}
+   const result=hydrateWorktreeV1({root,directory,deadlineMs:Date.now()+Math.floor(limits.stepMs*0.8)});
+   say(`The worktree lacked ${result.created} files of the sealed code ${step.digest.slice(0,12)}; they were put in place and the replica receives only until it caught up${result.partial?" (more follow in the next round)":""}${result.refused>0?`, ${result.refused} refused`:""} / Dem Arbeitsverzeichnis fehlten ${result.created} Dateien des versiegelten Codes ${step.digest.slice(0,12)}; sie wurden eingesetzt und die Replika empfängt nur, bis sie aufgeholt hat${result.partial?" (weitere folgen in der nächsten Runde)":""}${result.refused>0?`, ${result.refused} abgelehnt`:""}`);
+@@ -1436,7 +1468,11 @@
+  };
+  const greenStore=context.storeRoot(),floor=greenStore===undefined?undefined:await pinFloorV1(greenStore,limits),sealedLocals=snapshotsOf([join(root,".cache","f","k"),join(entry,"code")],entry,now()).filter(item=>aboveFloorV1(item.createdMs,floor));
+  if(floor!==undefined)say(`Fallback code older than the pinned code (${new Date(floor).toISOString()}) is never run / Rückfallcode, der älter ist als der festgelegte Code (${new Date(floor).toISOString()}), läuft nie`);
+- if(!rejected&&worktreeScript!==undefined&&incompleteWorktreeV1(why)){
++ let held;
++ if(!rejected&&worktreeScript!==undefined&&incompleteWorktreeV1(why)&&!bootSyncOnV1(root)){
++  held=heldHydrationV1(root,sealedLocals,why);
++  say(`${held.en} / ${held.de}`);
++ }else if(!rejected&&worktreeScript!==undefined&&incompleteWorktreeV1(why)){
+   const healed=await stepped("hydrate",()=>hydrateIncompleteV1({root,entry,store:greenStore,floor,sealedLocals,limits,say,now}),{created:0});
+   if(healed.created>0){
+    const attemptedMs=Date.now(),again=await run({script:worktreeScript,base:root,source:"worktree",reason:"",force:false});
+@@ -1445,7 +1481,7 @@
+    say(`The worktree code still does not start after the files were put in place (${again.reason}) / Der Code des Arbeitsverzeichnisses startet auch nach dem Einsetzen der Dateien nicht (${again.reason})`);
+   }
+  }
+- if(greenStore!==undefined){
++ if(greenStore!==undefined&&held===undefined){
+   const offers=(await storeOffers(greenStore,entry,limits,now())).filter(offer=>aboveFloorV1(offer.createdMs,floor));
+   for(const step of codeSourcePlanV1(good===undefined?sealedLocals:[...sealedLocals,{digest:good.digest,createdMs:Number(good.createdMs)||0}],offers)){
+    if(step.source!=="store")break;
+@@ -1476,7 +1512,7 @@
+   if(outcome!==undefined)return outcome;
+  }
+  const store=context.storeRoot();
+- if(store!==undefined)for(const offer of (await storeOffers(store,entry,limits,now())).filter(offer=>aboveFloorV1(offer.createdMs,floor))){
++ if(store!==undefined&&held===undefined)for(const offer of (await storeOffers(store,entry,limits,now())).filter(offer=>aboveFloorV1(offer.createdMs,floor))){
+   if(signal.aborted)return {kind:"exit",code:143};
+   if(tried.has(offer.digest))continue;
+   const directory=await fetchOffer(entry,offer,limits,donorDirectoriesV1(root,entry));
+@@ -1489,7 +1525,7 @@
+   const last=await run({script:worktreeScript,base:root,source:"worktree",reason:"",force:true});
+   if(last.kind!=="early")return last;
+  }
+- state.set({reason:store===undefined&&!existsSync(join(root,".cache","f","machine.json"))?`${why}; the store is unknown`:floor===undefined?why:`${why}; no code at or above the pinned code starts, the daemon stays stopped / ${why}; kein Code ab dem festgelegten Code startet, der Daemon bleibt gestoppt`});
++ state.set({reason:held!==undefined?`${held.en} / ${held.de}`:store===undefined&&!existsSync(join(root,".cache","f","machine.json"))?`${why}; the store is unknown`:floor===undefined?why:`${why}; no code at or above the pinned code starts, the daemon stays stopped / ${why}; kein Code ab dem festgelegten Code startet, der Daemon bleibt gestoppt`});
+  return {kind:"none"};
+ }
+ 
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🟦️.ts
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🟦️.ts
+@@ -558,6 +558,30 @@
+  expect(JSON.parse(readFileSync(join(box.repo,".cache","f","boot","directed-handled.json"),"utf8"))).toEqual({version:1,sequence:7});
+  await stopShim(shim);
+ });
++
++test("with the sync switch off the boot program carries out no order that re-reads or replaces the tree: rebaseline and adopt-store are refused in two languages, leave no marker, stop nothing and stay answered, a plain restart is still obeyed",async()=>{
++ const box=sandbox("order-sync-off"),origin=join(box.store,"v1","origins","w1"),boot=join(box.repo,".cache","f","boot"),extra={SEMIO_FLEET_ENTRY_DIRECTIVE_MS:"100"};
++ const messages=(JSON.parse(readFileSync(join(sourceDirectory,"..","🛟️supervisor","🧬️schema","🔣️.json"),"utf8")) as {definitions:{Messages:{const:{syncOff:{en:string;de:string}}}}}).definitions.Messages.const.syncOff;
++ const outcome=()=>JSON.parse(readFileSync(join(origin,"supervisor-outcome.json"),"utf8")) as {sequence:number;state:string;classification:string;reason:string;message:{en:string;de:string}};
++ const order=(sequence:number,mode?:string)=>writeFileSync(join(origin,"supervisor-restart.json"),JSON.stringify({version:1,originId:"w1",by:"heal-g1-server",sequence,wallMs:Date.now(),reason:"out of the mesh for days",drainMs:3000,...mode===undefined?{}:{mode}}));
++ mkdirSync(origin,{recursive:true});mkdirSync(join(box.repo,".cache","f"),{recursive:true});
++ writeFileSync(join(box.repo,".cache","f","sync.json"),JSON.stringify({version:1,enabled:false,intent:"deliberate"}));
++ const shim=startShim(box,extra);
++ await until(()=>ranOf(box).startsWith("worktree")&&phaseOf(box)==="running");
++ const ran=ranOf(box);
++ for(const [sequence,mode] of [[7,"rebaseline"],[8,"adopt-store"]] as const){
++  order(sequence,mode);
++  await until(()=>existsSync(join(origin,"supervisor-outcome.json"))&&outcome().sequence===sequence,60_000);
++  expect(outcome()).toMatchObject({state:"refused",classification:"refused-directive",reason:"sync-off",message:{en:messages.en.replace("{by}","heal-g1-server"),de:messages.de.replace("{by}","heal-g1-server")}});
++  expect(JSON.parse(readFileSync(join(boot,"directed-handled.json"),"utf8"))).toEqual({version:1,sequence});
++  expect([existsSync(join(boot,"rebaseline.json")),existsSync(join(boot,"adopt-store.json"))]).toEqual([false,false]);
++ }
++ await Bun.sleep(600);
++ expect(ranOf(box)).toBe(ran);
++ order(9,"restart");
++ await until(()=>outcome().sequence===9&&outcome().state==="restarted",60_000);
++ await stopShim(shim);
++},180_000);
+ 
+ test("the boot program prunes the runs of the worktree by the one bound of the product schema: the newest 32 stay, clean runs go after 3 days, failed and record-less ones after 14, a live run never, and nothing without the schema",()=>{
+  const worktree=temp("runs-prune"),base=join(worktree,".cache","f","runs"),schemaFile=join(worktree,"🧰️framework","🛍️products","🦑️repo","🔨️modules","📚️library","🏗️build","🌡️host-capacity","🧹️disk-recovery","🧬️schema","🔣️.json"),real=join(sourceDirectory,"..","..","..","..","..","..","..","🧰️framework","🛍️products","🦑️repo","🔨️modules","📚️library","🏗️build","🌡️host-capacity","🧹️disk-recovery","🧬️schema","🔣️.json");
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts
+@@ -117,10 +117,19 @@
+  if(Object.keys(found).some(key=>!directiveKeys.includes(key))||found.version!==1||typeof found.originId!=="string"||typeof found.by!=="string"||!/^[A-Za-z0-9._-]{1,64}$/u.test(found.by)||!count(found.sequence,1,Number.MAX_SAFE_INTEGER)||!count(found.wallMs,0,Number.MAX_SAFE_INTEGER)||typeof found.reason!=="string"||found.reason.length>500||(found.drainMs!==undefined&&!count(found.drainMs,1000,300_000))||(found.mode!==undefined&&found.mode!=="restart"&&found.mode!=="rebaseline"&&found.mode!=="adopt-store"))return {kind:"refused",why:"shape"};
+  if(found.originId!==originId)return {kind:"refused",why:"origin"};
+  return (found.sequence as number)<=handled?{kind:"idle"}:{kind:"due",directive:found as unknown as DirectiveV1};
++}
++
++/** 🔇️ Whether the pause switch of the worktree lets an order touch the tree, with the meaning of the daemon (`sync_enabled`): a missing file is on, anything but the closed `SyncSwitch` that says enabled is off (twin of `bootSyncOnV1`).
++ * @see ../🧬️schema/🔣️.json `SyncSwitch` */
++export function supervisorSyncOnV1(root:string):boolean{
++ let value:Readonly<Record<string,unknown>>|null;
++ try{value=JSON.parse(readFileSync(join(root,".cache","f","sync.json"),"utf8")) as typeof value;}catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT";}
++ return typeof value==="object"&&value!==null&&Object.keys(value).every(key=>key==="version"||key==="enabled"||key==="intent")&&value.version===1&&value.enabled===true&&[undefined,"deliberate","temporary"].includes(value.intent as string|undefined);
+ }
+ 
+ /** 🗣️ The bilingual words of one outcome. */
+ export function directedMessageV1(state:DirectedOutcomeV1["state"],sequence:number,by:string,why?:string):Readonly<{en:string;de:string}>{
++ if(state==="refused"&&why==="sync-off")return {en:`The boot stage refuses the order of ${by}: synchronization is switched off on this machine, so no order that re-reads or replaces the worktree is carried out`,de:`Die Boot-Stufe verweigert den Auftrag von ${by}: auf dieser Maschine ist die Synchronisation ausgeschaltet, daher wird kein Auftrag ausgeführt, der das Arbeitsverzeichnis neu einliest oder ersetzt`};
+  if(state==="refused")return {en:`The boot stage ignores the order of ${by}: ${why==="origin"?"it names another origin":"it is not a closed order"}`,de:`Die Boot-Stufe ignoriert den Auftrag von ${by}: ${why==="origin"?"er nennt einen anderen Ursprung":"er ist kein geschlossener Auftrag"}`};
+  if(state==="restarted")return {en:`The boot stage restarted after the directed restart ${sequence} of ${by}`,de:`Die Boot-Stufe wurde nach dem angewiesenen Neustart ${sequence} von ${by} neu gestartet`};
+  return {en:`The boot stage stopped the daemon on the directed restart ${sequence} of ${by} and exits for its respawn (not a watchdog kill)`,de:`Die Boot-Stufe hat den Daemon auf den angewiesenen Neustart ${sequence} von ${by} beendet und beendet sich für den Neustart (kein Wächter-Abschuss)`};
+@@ -575,6 +584,13 @@
+   const outcomeOf=(directive:DirectiveV1,state:"stopping"|"refused",exitCode:number|null,forced:boolean):DirectedOutcomeV1=>({version:1,originId:directive.originId,sequence:directive.sequence,by:directive.by,state,classification:"directed-restart",pid:process.pid,atMs:Date.now(),exitCode,forced,reason:directive.reason,message:directedMessageV1(state,directive.sequence,directive.by)});
+   const begin=(directive:DirectiveV1):void=>{
+    if(stopping||finished)return;
++   if((directive.mode==="rebaseline"||directive.mode==="adopt-store")&&!supervisorSyncOnV1(root)){
++    try{writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
++    const message=directedMessageV1("refused",directive.sequence,directive.by,"sync-off");
++    notice(`${message.en} / ${message.de}`);
++    void publish({...outcomeOf(directive,"refused",null,false),classification:"refused-directive",reason:"sync-off",message});
++    return;
++   }
+    try{if(directive.mode==="adopt-store")writeAtomic(adoptStoreFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));if(directive.mode==="rebaseline"||directive.mode==="adopt-store")writeAtomic(rebaselineFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
+    directed=directive;
+    void publish(outcomeOf(directive,"stopping",null,false));
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🛰️directed.ts
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🛰️directed.ts
+@@ -104,3 +104,24 @@
+  run.child.kill("SIGTERM");
+  await run.exited;
+ },120_000);
++
++test("with the sync switch off the stage refuses a rebaseline and an adopt-store order in two languages, keeps them answered, stops nothing and leaves no marker; a plain restart is still obeyed",async()=>{
++ const w=world("sync-off");
++ writeFileSync(join(w.root,".cache","f","sync.json"),JSON.stringify({version:1,enabled:false,intent:"deliberate"}));
++ const run=w.start("latched");
++ await run.ready();
++ for(const [sequence,mode] of [[1,"rebaseline"],[2,"adopt-store"]] as const){
++  w.directive(sequence,{mode});
++  await wait(()=>existsSync(join(w.origin,"supervisor-outcome.json"))&&(w.outcome() as {sequence:number}).sequence===sequence,30_000,"refused outcome");
++  expect(w.outcome()).toMatchObject({state:"refused",classification:"refused-directive",reason:"sync-off",message:directedMessageV1("refused",sequence,"g1-server","sync-off")});
++  expect(outcomeCheck(w.outcome()),JSON.stringify(outcomeCheck.errors?.[0])).toBe(true);
++  expect(json(join(w.boot,"directed-handled.json"))).toEqual({version:1,sequence});
++  expect([existsSync(join(w.boot,"rebaseline.json")),existsSync(join(w.boot,"adopt-store.json"))]).toEqual([false,false]);
++ }
++ const words=schema.definitions.Messages.const.syncOff;
++ expect(directedMessageV1("refused",1,"b","sync-off")).toEqual({en:words.en.replace("{by}","b"),de:words.de.replace("{by}","b")});
++ expect(run.child.exitCode).toBeNull();
++ w.directive(3,{drainMs:5000});
++ expect(await run.exited,run.output()).toBe(75);
++ expect(w.outcome()).toMatchObject({state:"stopping",sequence:3});
++},180_000);
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧬️schema/🔣️.json
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧬️schema/🔣️.json
+@@ -381,6 +381,10 @@
+         "stopping": {
+           "en": "The boot stage stopped the daemon on the directed restart {sequence} of {by} and exits for its respawn (not a watchdog kill)",
+           "de": "Die Boot-Stufe hat den Daemon auf den angewiesenen Neustart {sequence} von {by} beendet und beendet sich für den Neustart (kein Wächter-Abschuss)"
++        },
++        "syncOff": {
++          "en": "The boot stage refuses the order of {by}: synchronization is switched off on this machine, so no order that re-reads or replaces the worktree is carried out",
++          "de": "Die Boot-Stufe verweigert den Auftrag von {by}: auf dieser Maschine ist die Synchronisation ausgeschaltet, daher wird kein Auftrag ausgeführt, der das Arbeitsverzeichnis neu einliest oder ersetzt"
+         },
+         "restarted": {
+           "en": "The boot stage restarted after the directed restart {sequence} of {by}",
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/💧️hydrate.ts
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/💧️hydrate.ts
+@@ -142,3 +142,37 @@
+   expect(runs(root)).toEqual([]);expect(existsSync(join(entry,"code",digest))).toBe(false);
+  }finally{controller.abort();await finished;}
+ });
++
++test("with the sync switch off an incomplete worktree gets no file and no marker: the boot stage says in two languages how many and which files are missing and what a person can do, and a sealed code the machine already holds runs",async()=>{
++ const base=temp("off-local"),root=join(base,"wt"),entry=join(base,"entry"),path=`${relative}/🔁️replica/🛟️supervisor/🟦️.ts`,text=supervisor("code");
++ mkdirSync(entry,{recursive:true});
++ put(root,path,text);put(root,".cache/f/sync.json",JSON.stringify({version:1,enabled:false,intent:"deliberate"}));
++ seal(entry,sha("seal"),{[path]:text,[`${relative}/needed.ts`]:"export const needed=1;\n",[`${relative}/other.ts`]:"2\n"});
++ const controller=new AbortController(),lines:string[]=[],finished=runBootV1({entry,worktree:root,moduleRel:relative,storeRoot:()=>undefined,environment:{...process.env},limits,args:["run"],say:line=>lines.push(line)},controller.signal);
++ try{
++  await until(()=>runs(root).length>0);
++  expect(runs(root)).toEqual(["code:snapshot"]);
++  expect([existsSync(join(root,relative,"needed.ts")),existsSync(join(root,relative,"other.ts")),existsSync(join(root,".cache","f","boot","rebaseline.json"))]).toEqual([false,false,false]);
++  const said=lines.find(line=>line.includes("repo replica sync on"))??"";
++  for(const part of ["switched off","ausgeschaltet","2 files","2 Dateien",`${relative}/needed.ts`,`${relative}/other.ts`])expect(said,part).toContain(part);
++ }finally{controller.abort();await finished;}
++});
++
++test("with the sync switch off and no sealed code on the machine nothing starts and no code is fetched from the store; once a person switches on, the next try puts the files back",async()=>{
++ const base=temp("off-store"),root=join(base,"wt"),entry=join(base,"entry"),store=join(base,"store"),path=`${relative}/🔁️replica/🛟️supervisor/🟦️.ts`,text=supervisor("code"),needed="export const needed=1;\n",digest=sha("pinned"),directory=join(store,"v1","bootstrap","code",digest);
++ mkdirSync(entry,{recursive:true});
++ put(root,path,text);put(root,".cache/f/sync.json",JSON.stringify({version:1,enabled:false}));
++ put(join(directory,"files"),path,text);put(join(directory,"files"),`${relative}/needed.ts`,needed);
++ writeFileSync(join(directory,"sealed.json"),JSON.stringify({version:1,digest,createdMs:5,moduleRoot:relative,files:[{path,bytes:Buffer.byteLength(text),sha256:sha(text)},{path:`${relative}/needed.ts`,bytes:Buffer.byteLength(needed),sha256:sha(needed)}]}));
++ put(store,"v1/bootstrap/event-pins.json",JSON.stringify({version:1,pins:{"1":digest}}));
++ const controller=new AbortController(),lines:string[]=[],finished=runBootV1({entry,worktree:root,moduleRel:relative,storeRoot:()=>store,environment:{...process.env},limits,args:["run"],say:line=>lines.push(line)},controller.signal);
++ try{
++  await until(()=>lines.filter(line=>line.includes("repo replica sync on")).length>1);
++  expect(runs(root).filter(run=>!run.endsWith(":worktree"))).toEqual([]);
++  expect([existsSync(join(root,relative,"needed.ts")),existsSync(join(entry,"code",digest)),existsSync(join(root,".cache","f","k",digest))]).toEqual([false,false,false]);
++  await until(()=>(JSON.parse(readFileSync(join(entry,"state.json"),"utf8")) as {reason:string|null}).reason?.includes("needed.ts")===true);
++  rmSync(join(root,".cache","f","sync.json"));
++  await until(()=>runs(root).includes("code:worktree"));
++  expect(readFileSync(join(root,relative,"needed.ts"),"utf8")).toBe(needed);
++ }finally{controller.abort();await finished;}
++});
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/🧪️tests/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/🧪️tests/🦀️.rs
+@@ -155,25 +155,6 @@
+ }
+ 
+ #[test]
+-fn sync_switch_cases_follow_the_closed_fixture() {
+-    let cases: Value = serde_json::from_str(include_str!("🔌️sync.json")).unwrap();
+-    for (index, case) in cases.as_array().unwrap().iter().enumerate() {
+-        let root = scratch(&format!("sync-{index}"));
+-        let directory = paths(&root).directory;
+-        fs::create_dir_all(&directory).unwrap();
+-        let file = directory.join("sync.json");
+-        match case["kind"].as_str().unwrap() {
+-            "file" => fs::write(&file, case["text"].as_str().unwrap()).unwrap(),
+-            "directory" => fs::create_dir(&file).unwrap(),
+-            "missing" => {},
+-            other => panic!("unknown switch fixture kind {other}"),
+-        }
+-        assert_eq!(sync_enabled(&root), case["expected"].as_bool().unwrap(), "{}", case["name"]);
+-        fs::remove_dir_all(root).unwrap();
+-    }
+-}
+-
+-#[test]
+ fn heartbeat_uses_the_latest_health_record_after_a_main_update() {
+     let case: Value = serde_json::from_str(include_str!("💓️health-order.json")).unwrap();
+     let local = paths(&scratch("health-order"));
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/🧪️tests/🔌️sync.json
++++ /dev/null
+@@ -1,48 +0,0 @@
+-[
+-  {
+-    "name": "missing",
+-    "kind": "missing",
+-    "expected": true
+-  },
+-  {
+-    "name": "enabled",
+-    "kind": "file",
+-    "text": "{\"version\":1,\"enabled\":true}",
+-    "expected": true
+-  },
+-  {
+-    "name": "disabled",
+-    "kind": "file",
+-    "text": "{\"version\":1,\"enabled\":false,\"intent\":\"deliberate\"}",
+-    "expected": false
+-  },
+-  {
+-    "name": "malformed",
+-    "kind": "file",
+-    "text": "{",
+-    "expected": false
+-  },
+-  {
+-    "name": "wrong version",
+-    "kind": "file",
+-    "text": "{\"version\":2,\"enabled\":true}",
+-    "expected": false
+-  },
+-  {
+-    "name": "extra field",
+-    "kind": "file",
+-    "text": "{\"version\":1,\"enabled\":true,\"extra\":1}",
+-    "expected": false
+-  },
+-  {
+-    "name": "bad intent",
+-    "kind": "file",
+-    "text": "{\"version\":1,\"enabled\":true,\"intent\":\"unknown\"}",
+-    "expected": false
+-  },
+-  {
+-    "name": "unreadable directory",
+-    "kind": "directory",
+-    "expected": false
+-  }
+-]
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.d.mts
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.d.mts
+@@ -24,6 +24,10 @@
+ export type CodeSourceStepV1 = Readonly<{ source: "snapshot" | "store"; digest: string }>;
+ /** 🧭️ The order in which the boot stage tries code once the worktree code fails its self-check (twin of the supervisor's `codeSourcePlanV1`): green store generations sealed after the newest local snapshot first, then the local snapshots, then every other offer. */
+ export function codeSourcePlanV1(locals: readonly Readonly<{ digest: string; createdMs: number }>[], offers: readonly Readonly<{ digest: string; createdMs: number; healthy: number; pinned: boolean }>[]): CodeSourceStepV1[];
++/** 🔇️ Whether the pause switch of the worktree lets an order touch the tree (twin of `sync_enabled`). */
++export function bootSyncOnV1(root: string): boolean;
++/** 🤲️ What the boot stage says instead of repairing an incomplete worktree while synchronisation is switched off. */
++export function heldHydrationV1(root: string, sealedLocals: readonly Readonly<{ directory: string }>[], why: string): Readonly<{ en: string; de: string }>;
+ /** 🔎️ The verdict on the content of an order file for the boot stage (twin of the supervisor's `directiveVerdictV1`). */
+ export function directiveVerdictV1(value: unknown, originId: string, handled: number): DirectiveVerdictV1;
+ 
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
+@@ -143,6 +143,8 @@
+ export function meshRestartFailureV1(before: number | null, after: number | null, platform?: MeshPlatformV1, windowSeconds?: number): string;
+ /** 🗄️ What a rebaseline kept under `.cache/f/lost/`. */
+ export function meshLostFactsV1(worktree: string, policy?: MeshRowV1): MeshRowV1 | null;
++/** 🚦️ What the pause switch of a worktree says, with the meaning of the daemon: `on` for a missing file. */
++export function meshSyncSwitchV1(worktree: string | undefined): "on" | "off" | "unreadable";
+ /** 🔌️ Removes the pause switch of the replica of this worktree. */
+ export function meshSyncOnV1(platform?: MeshPlatformV1): MeshRowV1;
+ /** 🔇️ Writes the pause switch of the worktree; the twin of `meshSyncOnV1`. */

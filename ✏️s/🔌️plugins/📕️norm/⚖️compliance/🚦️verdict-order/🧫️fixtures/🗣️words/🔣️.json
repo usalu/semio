@@ -1,0 +1,8 @@
+[
+  { "status": "Pass", "en": "Pass", "de": "Erfüllt" },
+  { "status": "Warning", "en": "Warning", "de": "Warnung" },
+  { "status": "Fail", "en": "Fail", "de": "Nicht erfüllt" },
+  { "status": "NotApplicable", "en": "Not applicable", "de": "Nicht anwendbar" },
+  { "status": "UnverifiedBasis", "en": "Unverified basis", "de": "Ungeprüfte Grundlage" },
+  { "status": "Info", "en": "Info", "de": "Hinweis" }
+]

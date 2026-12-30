@@ -1,0 +1,47 @@
+{
+  "maximumBytes": 4194304,
+  "cases": [
+    {
+      "id": "out of order form a single exact profile",
+      "parts": [
+        2,
+        1
+      ],
+      "count": 2,
+      "accepted": true
+    },
+    {
+      "id": "duplicate index is refused",
+      "parts": [
+        1,
+        1,
+        2
+      ],
+      "count": 2,
+      "accepted": false
+    },
+    {
+      "id": "a missing index is refused",
+      "parts": [
+        1
+      ],
+      "count": 2,
+      "accepted": false
+    },
+    {
+      "id": "invalid zero index is refused",
+      "parts": [
+        0,
+        1,
+        2
+      ],
+      "count": 2,
+      "accepted": false
+    },
+    {
+      "id": "before concatenation the complete file limit is enforced",
+      "oversized": true,
+      "accepted": false
+    }
+  ]
+}

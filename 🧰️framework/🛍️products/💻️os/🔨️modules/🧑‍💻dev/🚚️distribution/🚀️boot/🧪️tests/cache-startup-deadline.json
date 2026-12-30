@@ -1,0 +1,26 @@
+[
+  {
+    "phase": "cache probe",
+    "deadline": 3000,
+    "registrations": 0,
+    "transferCancelled": false
+  },
+  {
+    "phase": "cache match",
+    "deadline": 3000,
+    "registrations": 0,
+    "transferCancelled": true
+  },
+  {
+    "phase": "cache write",
+    "deadline": 10000,
+    "registrations": 0,
+    "transferCancelled": true
+  },
+  {
+    "phase": "available storage",
+    "deadline": null,
+    "registrations": 1,
+    "transferCancelled": false
+  }
+]

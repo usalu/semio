@@ -31,6 +31,7 @@
     },
     "newToughnessStressRatio": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Stress level σ_Ed/f_y(t) (1-10)",

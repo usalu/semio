@@ -1,0 +1,1469 @@
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -7397,6 +7397,14 @@
+ name = "semio-framework-process-identity"
+ version = "0.1.0"
+ dependencies = [
++ "serde_json",
++]
++
++[[package]]
++name = "semio-framework-process-job-limit"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-process-owned-child",
+  "serde_json",
+ ]
+ 
+@@ -8314,6 +8322,20 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-repo-broken-sweep"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-hash",
++ "semio-framework-process-job-limit",
++ "semio-framework-process-owned-child",
++ "semio-framework-repo-js-regex",
++ "semio-framework-schema-validator",
++ "semio-framework-store-gate",
++ "semio-framework-toml-syntax",
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-framework-repo-build-catalogue"
+ version = "0.1.0"
+ dependencies = [
+@@ -8766,6 +8788,7 @@
+  "semio-framework-process-owned-child",
+  "semio-framework-process-stdio",
+  "semio-framework-replica-boundary",
++ "semio-framework-replica-sidecars",
+  "semio-framework-repo-bench-comparison",
+  "semio-framework-repo-build-catalogue",
+  "semio-framework-repo-build-query-catalogues",
+@@ -8858,6 +8881,7 @@
+  "semio-framework-repo-remote-cache-evidence",
+  "semio-framework-repo-remote-cache-status",
+  "semio-framework-repo-remote-execution-status",
++ "semio-framework-repo-resident-drain",
+  "semio-framework-repo-run-record",
+  "semio-framework-repo-runtime-adoption",
+  "semio-framework-repo-rust-change-command",
+@@ -8974,6 +8998,7 @@
+  "semio-framework-agent-sessions",
+  "semio-framework-io-ordered-json",
+  "semio-framework-process-metrics",
++ "semio-framework-replica-sidecars",
+  "semio-framework-repo-capacity-command",
+  "semio-framework-repo-claim-command",
+  "semio-framework-repo-cli-launcher-context",
+@@ -9123,8 +9148,11 @@
+  "semio-framework-hash",
+  "semio-framework-io-base64",
+  "semio-framework-process-machine-state",
++ "semio-framework-process-owned-child",
+  "semio-framework-repo-cli-launcher-context",
+  "semio-framework-repo-metrics",
++ "semio-framework-repo-outcome",
++ "semio-framework-repo-resident-drain",
+  "semio-framework-repo-run-record",
+  "semio-framework-repo-workspace",
+  "serde_json",
+@@ -9417,6 +9445,28 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-repo-compile-health-plan"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-hash",
++ "semio-framework-repo-broken-sweep",
++ "semio-framework-repo-identity",
++ "semio-framework-repo-js-regex",
++ "semio-framework-repo-rust-change-graph",
++ "serde_json",
++]
++
++[[package]]
++name = "semio-framework-repo-compile-health-ports"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-repo-capacity-command",
++ "semio-framework-repo-compile-health-plan",
++ "semio-framework-repo-scheduler-command",
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-framework-repo-compiler-ingress"
+ version = "0.1.0"
+ dependencies = [
+@@ -10890,10 +10940,23 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-agent-sessions",
++ "semio-framework-hash",
++ "semio-framework-io-ordered-json",
+  "semio-framework-repo-cli-launcher-context",
++ "semio-framework-repo-outcome",
+  "semio-framework-repo-run-record",
++ "semio-framework-repo-rust-change-graph",
+  "semio-framework-runtime-language",
+  "semio-framework-schema-validator",
++ "serde_json",
++]
++
++[[package]]
++name = "semio-framework-repo-rust-change-graph"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-repo-js-regex",
++ "semio-framework-toml-syntax",
+  "serde_json",
+ ]
+ 
+@@ -10905,11 +10968,14 @@
+  "semio-framework-capacity-sampling",
+  "semio-framework-physical-lock",
+  "semio-framework-process-identity",
++ "semio-framework-process-job-limit",
+  "semio-framework-process-lease-status",
+  "semio-framework-repo-cli-launcher-context",
+  "semio-framework-repo-fleet-status-readers",
++ "semio-framework-repo-outcome",
+  "semio-framework-repo-run-record",
+  "semio-framework-repo-scheduler-ticket",
++ "semio-framework-repo-workspace",
+  "semio-framework-schema-validator",
+  "semio-framework-warden-pause",
+  "serde_json",
+diff --git a/Cargo.toml b/Cargo.toml
+index ff53fc2..ea9c4f9 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -62,6 +62,7 @@ members = [
+     "🧰️framework/🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🧰️tools/📖️registry/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/🪓️termination/🧱️job-limit/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧪️tests/🧿️companion/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/📁️filesystem/🏷️file-claims/📦️packages/🦀️rust",
+@@ -790,6 +791,9 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎯️goals/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏃️test-runner/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/💥️broken/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🔌️ports/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📐️model/📦️packages/🦀️rust",
+@@ -923,6 +927,7 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛫️prelaunch/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛰️serve/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️test-rust/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏃️exec/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏗️emit/📦️packages/🦀️rust",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+index 66a5e78..f62b7d6 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+@@ -48,12 +48,14 @@ path = "../../🧪️tests/🚪️public-process/⏱️startup/🦀️.rs"
+ semio-framework-process-checkout-stamps = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-graph-reset = { path = "../../../📚️library/🏗️build/🕸️graph/🏭️native-producer/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-fleet-command = { path = "../../../📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust" }
++semio-framework-replica-sidecars = { path = "../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-session-command = { path = "../../🧭️repo-cli/🪪️session/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-mesh-ensure = { path = "../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-test-rust-command = { path = "../../../📚️library/🏗️build/🦀️test-rust/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-leases-command = { path = "../../../📚️library/🏗️build/🔒️leases/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-serve-command = { path = "../../../📚️library/🏗️build/🛰️serve/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-resident-client = { path = "../../../📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust" }
++semio-framework-repo-resident-drain = { path = "../../../📚️library/🏗️build/🏡️resident/🛡️drain/📦️packages/🦀️rust" }
+ semio-framework-checkout-snapshot-lease = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/📦️packages/🦀️rust" }
+ semio-framework-repo-js-regex = { path = "../../../📚️library/🔍️discovery/🔡️js-regex/📦️packages/🦀️rust" }
+ semio-framework-replica-boundary = { path = "../../../🤝️shared-worktree/🚧️boundary/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json
+index 1a235de..52207d3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json
+@@ -2677,7 +2677,7 @@
+       "name": "service",
+       "effect": "command",
+       "kernel": "utility",
+-      "nativeHandlers": ["resident::run_status"],
++      "nativeHandlers": ["resident::run_status", "resident::run_stop"],
+       "requires": "none",
+       "synopsis": "service host start|status|stop|run",
+       "summary": {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust/Cargo.toml
+index 27865a2..e05f805 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust/Cargo.toml
+@@ -19,6 +19,9 @@ semio-framework-io-base64 = { path = "../../../../../../../../../🔨️modules/
+ semio-framework-repo-metrics = { path = "../../../../../../📊️metrics/📦️packages/🦀️rust" }
+ semio-framework-repo-workspace = { path = "../../../../../../🏠️workspace/📦️packages/🦀️rust" }
+ serde_json = { workspace = true }
++semio-framework-repo-outcome = { path = "../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust" }
++semio-framework-process-owned-child = { path = "../../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
++semio-framework-repo-resident-drain = { path = "../../../🛡️drain/📦️packages/🦀️rust" }
+ semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+ semio-framework-repo-run-record = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🦀️.rs
+index d19ec65..aa21b17 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🦀️.rs
+@@ -4,6 +4,7 @@
+ mod status;
+ 
+ pub use status::try_run as run_status;
++pub use status::stop::try_run as run_stop;
+ 
+ #[cfg(unix)]
+ #[path = "🐚️unix/🦀️.rs"]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🦀️.rs
+index 07b23f6..2ddba95 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🦀️.rs
+@@ -2,6 +2,8 @@
+ 
+ #[path = "🪪️identity/🦀️.rs"]
+ mod identity;
++#[path = "../🛑️stop/🦀️.rs"]
++pub(super) mod stop;
+ 
+ use super::transport::{self, Interrupt};
+ use semio_framework_agent_sessions as session_store;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🎫️tickets/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🎫️tickets/🦀️.rs
+new file mode 100644
+index 0000000..2ac1403
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🎫️tickets/🦀️.rs
+@@ -0,0 +1,267 @@
++//! 🎫️ The tickets of broken crate checks: facts from cargo output, the actions they need, their report and marker.
++//! @see ./🟦️.ts the TypeScript route with the same cases
++
++use crate::{cut, iso, number, text, RULES};
++use semio_framework_hash::sha256_hex;
++use semio_framework_repo_broken_sweep::package_name;
++use semio_framework_repo_identity::slugify;
++use serde_json::{json, Map, Value};
++use std::collections::{BTreeMap, BTreeSet};
++use std::fs;
++use std::io;
++use std::path::{Path, PathBuf};
++
++fn list(value: &Value) -> &[Value] { value.as_array().map(Vec::as_slice).unwrap_or_default() }
++fn word(value: &Value) -> &str { value.as_str().unwrap_or_default() }
++fn ticket_word(key: &str) -> &'static str { RULES["tickets"][key].as_str().unwrap_or_default() }
++
++/// 🪪️ The ticket of one broken crate check.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Key { pub crate_name: String, pub family: String, pub workspace: String, pub title: String, pub slug: String }
++
++fn capitalized(word: &str) -> String {
++    let mut letters = word.chars();
++    letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
++}
++
++pub fn key(crate_name: &str, family: &str, workspace: &str) -> Key {
++    let words: Vec<String> = crate_name.split(['-', '_']).filter(|word| !word.is_empty()).map(capitalized).collect();
++    let family_words = RULES["tickets"]["families"][family].as_str().map_or_else(|| format!("{} Build", capitalized(family)), str::to_owned);
++    let title = format!("Repair {} {family_words}", words.join(" "));
++    let slug = slugify(&title);
++    Key { crate_name: crate_name.into(), family: family.into(), workspace: workspace.into(), title, slug }
++}
++
++/// 📜️ One compiler error as cargo rendered it.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Detail { pub error: Value, pub rendered: String }
++
++/// 🔬️ The first errors of every crate in `cargo check --message-format=json` output.
++pub fn details(output: &str, strip: &[&str]) -> BTreeMap<String, Vec<Detail>> {
++    let mut found: BTreeMap<String, Vec<Detail>> = BTreeMap::new();
++    for line in output.split('\n').filter(|line| line.starts_with('{')) {
++        let Ok(row) = serde_json::from_str::<Value>(line) else { continue; };
++        let message = &row["message"];
++        let Some(package) = row["package_id"].as_str() else { continue; };
++        if row["reason"] != "compiler-message" || message["level"] != "error" || word(&message["message"]).starts_with("aborting due to") { continue; }
++        let rows = found.entry(package_name(package).to_owned()).or_default();
++        if rows.len() as u64 >= number("tickets", "errorsPerCrate") { continue; }
++        let spans = list(&message["spans"]);
++        let span = spans.iter().find(|span| span["is_primary"] == true).or_else(|| spans.first());
++        let mut error = Map::new();
++        if let Some(code) = message["code"]["code"].as_str() { error.insert("code".into(), json!(code)); }
++        if let Some(kind) = row["target"]["kind"][0].as_str() {
++            let name = row["target"]["name"].as_str().map_or_else(String::new, |name| format!(":{name}"));
++            error.insert("target".into(), json!(format!("{kind}{name}")));
++        }
++        error.insert("message".into(), json!(cut(word(&message["message"]), number("limits", "messageCharacters"))));
++        if let Some(file) = span.and_then(|span| span["file_name"].as_str()) {
++            let file = strip.iter().find_map(|prefix| file.strip_prefix(prefix).and_then(|rest| rest.strip_prefix('/'))).unwrap_or(file);
++            error.insert("file".into(), json!(file));
++        }
++        if let Some(at) = span.and_then(|span| span["line_start"].as_u64()) { error.insert("line".into(), json!(at)); }
++        let mut rendered = message["rendered"].as_str().or_else(|| message["message"].as_str()).unwrap_or_default().to_owned();
++        for prefix in strip { rendered = rendered.replace(&format!("{prefix}/"), ""); }
++        rows.push(Detail { error: Value::Object(error), rendered: cut(rendered.trim_end(), number("tickets", "renderedCharacters")) });
++    }
++    found.retain(|_, rows| !rows.is_empty());
++    found
++}
++
++/// 🧾️ What a finished job said about one crate.
++#[derive(Clone, Debug)]
++pub struct Fact { pub key: Key, pub status: &'static str, pub details: Vec<Detail>, pub blame: Value }
++
++/// 🧮️ The facts per crate of one finished job; `errors` holds the first error of each broken crate.
++pub fn facts(crates: &[String], family: &str, workspace: &str, errors: &BTreeMap<String, Value>, built: &BTreeSet<String>,
++    found: &BTreeMap<String, Vec<Detail>>, blame: &dyn Fn(&str) -> Value) -> Vec<Fact> {
++    crates.iter().map(|crate_name| {
++        let key = key(crate_name, family, workspace);
++        let Some(error) = errors.get(crate_name) else {
++            return Fact { key, status: if built.contains(crate_name) { "ok" } else { "blocked" }, details: Vec::new(), blame: Value::Null };
++        };
++        let details = found.get(crate_name).filter(|rows| !rows.is_empty()).cloned()
++            .unwrap_or_else(|| vec![Detail { error: error.clone(), rendered: word(&error["message"]).to_owned() }]);
++        Fact { key, status: "broken", details, blame: blame(crate_name) }
++    }).collect()
++}
++
++/// 📂️ A ticket in the ticket tree.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Found { pub id: String, pub folder: PathBuf, pub open: bool }
++
++/// 🎬️ One action on the ticket of a fact.
++#[derive(Clone, Debug)]
++pub struct Action { pub kind: &'static str, pub fact: Fact, pub found: Option<Found> }
++
++pub fn plan(facts: &[Fact], find: &dyn Fn(&str) -> Option<Found>) -> Vec<Action> {
++    facts.iter().filter(|fact| fact.status != "blocked").filter_map(|fact| {
++        let found = find(&fact.key.slug);
++        let kind = match (fact.status, &found) {
++            ("broken", None) => "open",
++            ("broken", Some(found)) if found.open => "update",
++            ("broken", Some(_)) => "reopen",
++            (_, Some(found)) if found.open => "close",
++            _ => return None,
++        };
++        Some(Action { kind, fact: fact.clone(), found })
++    }).collect()
++}
++
++fn joined(error: &Value) -> String {
++    let line = error["line"].as_u64().map_or_else(String::new, |line| line.to_string());
++    [word(&error["code"]), word(&error["file"]), &line, word(&error["message"])].join("\u{1}")
++}
++
++/// #️⃣ The digest of a crate check's errors.
++pub fn digest(details: &[Detail]) -> String {
++    let text = details.iter().map(|row| joined(&row.error)).collect::<Vec<_>>().join("\0");
++    sha256_hex(text.as_bytes())[..16].to_owned()
++}
++
++fn place(error: &Value) -> String {
++    let Some(file) = error["file"].as_str() else { return "-".into(); };
++    error["line"].as_u64().map_or_else(|| file.to_owned(), |line| format!("{file}:{line}"))
++}
++
++/// 📝️ The report of a ticket in the language of the ticket policy.
++pub fn report(fact: &Fact, revision: &str, origin: &str, command: &str, at: u64) -> String {
++    let language = ticket_word("language");
++    let mut lines = vec![
++        text(language, "report.head", &[("crate", fact.key.crate_name.clone()), ("family", fact.key.family.clone())]), String::new(),
++        text(language, "report.meta", &[("workspace", fact.key.workspace.clone()), ("revision", revision.into()), ("origin", origin.into()), ("at", iso(at))]), String::new(),
++        text(language, "report.command", &[("command", command.into())]), String::new(),
++    ];
++    let candidates = list(&fact.blame["candidates"]);
++    if !candidates.is_empty() {
++        lines.extend([text(language, "report.blame", &[]), String::new()]);
++        for candidate in candidates {
++            lines.push(format!("- {}: {} (`{}`, {})", word(&candidate["lane"]), word(&candidate["title"]), word(&candidate["id"]), iso(candidate["atMs"].as_u64().unwrap_or(0))));
++        }
++        lines.push(String::new());
++    }
++    for (index, detail) in fact.details.iter().enumerate() {
++        lines.extend([text(language, "report.error", &[("number", (index + 1).to_string()), ("where", place(&detail.error))]), String::new(),
++            "```text".into(), detail.rendered.replace("```", "'''"), "```".into(), String::new()]);
++    }
++    lines.join("\n")
++}
++
++fn newest_first(directory: &Path) -> Vec<String> {
++    let mut names: Vec<String> = fs::read_dir(directory).into_iter().flatten().filter_map(|entry| entry.ok()?.file_name().into_string().ok()).collect();
++    names.sort_by(|left, right| right.encode_utf16().cmp(left.encode_utf16()));
++    names
++}
++
++/// 🔎️ The newest ticket of a slug below the ticket root of a checkout.
++pub fn find(root: &Path, slug: &str) -> Option<Found> {
++    let base = list(&RULES["tickets"]["root"]).iter().fold(root.to_path_buf(), |path, part| path.join(word(part)));
++    let digits = |name: &str| name.chars().filter(char::is_ascii_digit).collect::<String>();
++    for year in newest_first(&base) {
++        for month in newest_first(&base.join(&year)) {
++            for day in newest_first(&base.join(&year).join(&month)) {
++                let folder = base.join(&year).join(&month).join(&day).join(slug);
++                let Ok(text) = fs::read_to_string(folder.join("🎫️ticket.json")) else { continue; };
++                let open = serde_json::from_str::<Value>(&text).is_ok_and(|ticket| word(&ticket["status"]).eq_ignore_ascii_case("open"));
++                return Some(Found { id: [digits(&year), digits(&month), digits(&day), slug.to_owned()].join("/"), folder, open });
++            }
++        }
++    }
++    None
++}
++
++fn write_atomic(file: &Path, content: &str) -> io::Result<()> {
++    if let Some(folder) = file.parent() { fs::create_dir_all(folder)?; }
++    let mut temporary = file.as_os_str().to_owned();
++    temporary.push(format!(".{}.tmp", std::process::id()));
++    fs::write(&temporary, content)?;
++    fs::rename(temporary, file)
++}
++
++/// 🏁️ What `repo ticket …` said: exit code, standard output, error output; `None` when it ran out of time.
++pub type Said = Option<(i64, String, String)>;
++
++/// 📋️ What one action did, and why it failed.
++#[derive(Debug, PartialEq)]
++pub struct Done { pub kind: &'static str, pub slug: String, pub id: Option<String>, pub failed: Option<String> }
++
++/// 🔌️ The look a sync reports.
++pub struct Look<'a> { pub root: &'a Path, pub revision: &'a str, pub origin: &'a str, pub command: &'a str, pub now: u64 }
++
++fn keep(look: &Look<'_>, found: &Found, fact: &Fact, status: &str) -> io::Result<bool> {
++    let digest = if status == "ok" { String::new() } else { digest(&fact.details) };
++    let marker = found.folder.join(ticket_word("marker"));
++    let before: Value = fs::read_to_string(&marker).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or(Value::Null);
++    if before["digest"] == digest.as_str() && before["status"] == status { return Ok(false); }
++    let mut row = json!({ "version": 1, "crate": fact.key.crate_name, "family": fact.key.family, "workspace": fact.key.workspace,
++        "status": status, "revision": look.revision, "origin": look.origin, "atMs": look.now, "digest": digest });
++    if let Some(first) = fact.details.first() { row["firstError"] = first.error.clone(); }
++    if status == "broken" { write_atomic(&found.folder.join(ticket_word("report")), &report(fact, look.revision, look.origin, look.command, look.now))?; }
++    write_atomic(&marker, &format!("{}\n", serde_json::to_string_pretty(&row)?))?;
++    Ok(true)
++}
++
++fn first_error(fact: &Fact) -> String {
++    let Some(error) = fact.details.first().map(|detail| &detail.error) else { return "-".into(); };
++    let code = error["code"].as_str().map_or_else(String::new, |code| format!("{code} "));
++    let message = word(&error["message"]).split('\n').next().unwrap_or_default();
++    let line = error["line"].as_u64().map_or_else(String::new, |line| format!(":{line}"));
++    format!("{code}{message} ({}{line})", error["file"].as_str().unwrap_or("-"))
++}
++
++fn failure(said: Said) -> Option<String> {
++    let Some((code, out, errors)) = said else { return Some("timeout".into()); };
++    if code == 0 { return None; }
++    let chosen = if errors.trim().is_empty() { out.trim() } else { errors.trim() };
++    let lines: Vec<&str> = chosen.split('\n').collect();
++    let text = cut(&lines[lines.len().saturating_sub(2)..].join(" "), 400);
++    Some(if text.is_empty() { format!("exit {code}") } else { text })
++}
++
++fn relative(root: &Path, file: &Path) -> String { file.strip_prefix(root).unwrap_or(file).to_string_lossy().replace('\\', "/") }
++
++/// 🔁️ Applies the actions through `repo ticket open|reopen|close`; a failed action is reported and tried again next round.
++pub fn sync(look: &Look<'_>, actions: &[Action], run: &dyn Fn(&[String]) -> Said) -> io::Result<Vec<Done>> {
++    let language = ticket_word("language");
++    let call = |argv: Vec<String>| failure(run(&argv));
++    let mut results = Vec::new();
++    for action in actions {
++        let fact = &action.fact;
++        let slug = fact.key.slug.clone();
++        let base = [("crate", fact.key.crate_name.clone()), ("family", fact.key.family.clone()), ("revision", look.revision.to_owned())];
++        let with = |extra: &[(&'static str, String)]| base.iter().cloned().chain(extra.iter().cloned()).collect::<Vec<_>>();
++        match (action.kind, &action.found) {
++            ("update", Some(found)) => {
++                let kind = if keep(look, found, fact, "broken")? { "update" } else { "unchanged" };
++                results.push(Done { kind, slug, id: Some(found.id.clone()), failed: None });
++            }
++            ("close", Some(found)) => {
++                keep(look, found, fact, "ok")?;
++                let failed = call(vec!["ticket".into(), "close".into(), found.id.clone(), format!("--summary={}", text(language, "ticket.close", &base)),
++                    format!("--files={}", relative(look.root, &found.folder.join(ticket_word("marker"))))]);
++                results.push(Done { kind: "close", slug, id: Some(found.id.clone()), failed });
++            }
++            (planned, before) => {
++                let client = format!("--client={}", ticket_word("client"));
++                let report_name = ticket_word("report").to_owned();
++                let failed = match before {
++                    None => call(vec!["ticket".into(), "open".into(), format!("--emoji={}", ticket_word("emoji")), format!("--goal={}", ticket_word("goal")), format!("--title={}", fact.key.title),
++                        format!("--prompt={}", text(language, "ticket.prompt", &with(&[("workspace", fact.key.workspace.clone()), ("error", first_error(fact)), ("command", look.command.into()), ("report", report_name)]))),
++                        client, "--no-issue".into()]),
++                    Some(found) => call(vec!["ticket".into(), "reopen".into(), found.id.clone(),
++                        format!("--prompt={}", text(language, "ticket.reopen", &with(&[("error", first_error(fact)), ("report", report_name)]))), client]),
++                };
++                let found = if failed.is_none() { find(look.root, &slug) } else { None };
++                if let Some(found) = &found { keep(look, found, fact, "broken")?; }
++                let kind = if planned == "open" { "open" } else { "reopen" };
++                let failed = failed.or_else(|| found.is_none().then(|| format!("ticket not found after {kind}")));
++                results.push(Done { kind, slug, id: found.map(|found| found.id), failed });
++            }
++        }
++    }
++    Ok(results)
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🎟️ticket-parity/🦀️.rs"]
++mod tests;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/📦️packages/🦀️rust/Cargo.toml
+index ea90daf..7baf290 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/📦️packages/🦀️rust/Cargo.toml
+@@ -21,4 +21,5 @@ semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️h
+ semio-framework-repo-broken-sweep = { path = "../../../💥️broken/📦️packages/🦀️rust" }
+ semio-framework-repo-js-regex = { path = "../../../../🔍️discovery/🔡️js-regex/📦️packages/🦀️rust" }
+ semio-framework-repo-rust-change-graph = { path = "../../../🦀️rust-change/📦️packages/🦀️rust" }
++semio-framework-repo-identity = { path = "../../../../../🪪️identity/📦️packages/🦀️rust" }
+ serde_json = { workspace = true }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🔌️ports/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🔌️ports/📦️packages/🦀️rust/Cargo.toml
+new file mode 100644
+index 0000000..3b87e34
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🔌️ports/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,23 @@
++[package]
++name = "semio-framework-repo-compile-health-ports"
++version = "0.1.0"
++edition = "2021"
++workspace = "../../../../../../../../../.."
++rust-version.workspace = true
++description = "What a compile health round reads from this machine."
++
++[package.metadata.semio]
++role = "framework"
++id = "repo-compile-health-ports"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-repo-capacity-command = { path = "../../../../🌡️host-capacity/⌨️command/📦️packages/🦀️rust" }
++semio-framework-repo-compile-health-plan = { path = "../../../📦️packages/🦀️rust" }
++semio-framework-repo-scheduler-command = { path = "../../../../🗓️scheduler/⌨️command/📦️packages/🦀️rust" }
++serde_json = { workspace = true }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🔌️ports/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🔌️ports/🦀️.rs
+new file mode 100644
+index 0000000..e174d96
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🔌️ports/🦀️.rs
+@@ -0,0 +1,41 @@
++//! 🔌️ What a compile health round reads from this machine.
++//! @see ../🏃️round/🟦️.ts the TypeScript route `healthBusyV1`
++
++use semio_framework_repo_capacity_command as capacity;
++use semio_framework_repo_compile_health_plan::round;
++use semio_framework_repo_scheduler_command::seam;
++use serde_json::{json, Value};
++use std::path::Path;
++
++fn list(value: &Value) -> &[Value] { value.as_array().map(Vec::as_slice).unwrap_or_default() }
++
++/// 🚧️ Whether a fresh warden publication holds work of the smallest monitored size.
++pub fn warden_holds(state: Option<&Value>, smallest_megabytes: u64) -> bool {
++    let Some(state) = state else { return false; };
++    let fits = state["level"] == "guard"
++        && state["host"]["availableMegabytes"].as_u64().zip(state["guardMegabytes"].as_u64()).is_some_and(|(free, guard)| free >= guard + smallest_megabytes)
++        && list(&state["suspended"]).is_empty();
++    state["hold"] == true && !fits
++}
++
++/// 🗓️ The queued and running jobs of a scheduler state with their priority and the agents waiting for them.
++pub fn scheduled(state: &Value) -> Value {
++    let of = |status: &str| state["jobs"].as_object().into_iter().flat_map(|jobs| jobs.values()).filter(|job| job["status"] == status).map(|job| {
++        let agents: Vec<&Value> = job["tickets"].as_object().into_iter().flat_map(|tickets| tickets.values()).map(|ticket| &ticket["agent"]).collect();
++        json!({ "priority": job["priority"], "agents": agents })
++    }).collect::<Vec<_>>();
++    json!({ "queued": of("queued"), "running": of("running") })
++}
++
++/// 🚦️ The idle gate of this machine from the warden, the capacity queue and the scheduler, without taking a lease or a lock.
++pub fn busy(root: &Path, env: &dyn Fn(&str) -> Option<String>, smallest_megabytes: u64, cancelled: &dyn Fn() -> bool) -> Result<bool, i32> {
++    let observed = capacity::observe(root, env, cancelled)?;
++    let warden = observed.as_ref().and_then(|observed| observed.warden.as_ref());
++    let waiters = observed.as_ref().map_or(&Value::Null, |observed| &observed.snapshot["waiters"]);
++    let scheduler = seam::store::directory(env).and_then(|directory| seam::store::load(&directory)).map_or(Value::Null, |state| scheduled(&state));
++    Ok(round::busy(warden_holds(warden, smallest_megabytes), waiters, &scheduler))
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🚦️idle-gate/🦀️.rs"]
++mod tests;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🖨️section/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🖨️section/🦀️.rs
+new file mode 100644
+index 0000000..7c79e5b
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🖨️section/🦀️.rs
+@@ -0,0 +1,81 @@
++//! 🖨️ The records of all machines merged into the schedule section of the fleet status, and its text lines.
++//! @see ../🟦️.ts the TypeScript route `healthSectionV1` and `healthFormatV1`
++
++use crate::text;
++use serde_json::{json, Value};
++use std::cmp::Ordering;
++use std::collections::{BTreeMap, BTreeSet};
++
++fn list(value: &Value) -> &[Value] { value.as_array().map(Vec::as_slice).unwrap_or_default() }
++fn word(value: &Value) -> &str { value.as_str().unwrap_or_default() }
++fn count(value: &Value) -> u64 { value.as_u64().unwrap_or(0) }
++fn order(left: &str, right: &str) -> Ordering { left.encode_utf16().cmp(right.encode_utf16()) }
++fn seconds(milliseconds: u64) -> u64 { (milliseconds + 500) / 1000 }
++
++/// 🔀️ The newest revision any machine checked decides; `None` without records.
++pub fn section(records: &[Value], now: u64) -> Option<Value> {
++    let newest = records.iter().map(|record| &record["revision"])
++        .max_by(|left, right| count(&left["atMs"]).cmp(&count(&right["atMs"])).then_with(|| order(word(&left["id"]), word(&right["id"]))))?.clone();
++    let mut current: Vec<&Value> = records.iter().filter(|record| record["revision"]["id"] == newest["id"]).collect();
++    current.sort_by(|left, right| count(&right["atMs"]).cmp(&count(&left["atMs"])));
++    let mut rows: Vec<&Value> = Vec::new();
++    let mut seen = BTreeSet::new();
++    for row in current.iter().flat_map(|record| list(&record["rows"])) {
++        if seen.insert((word(&row["family"]), word(&row["crate"]))) { rows.push(row); }
++    }
++    let mut states: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
++    for job in current.iter().rev().flat_map(|record| list(&record["jobs"])) {
++        let state = match word(&job["state"]) { "done" => "done", "yielded" => "yielded", _ => "failed" };
++        states.entry(state).or_default().insert(word(&job["id"]));
++    }
++    let done = states.remove("done").unwrap_or_default();
++    let left = |state: &str| states.get(state).map_or(0, |ids| ids.difference(&done).count());
++    let total = |key: &str| current.iter().map(|record| count(&record["counts"][key])).sum::<u64>();
++    let planned = current.iter().map(|record| count(&record["planned"])).max().unwrap_or(0);
++    let mut origins: Vec<Value> = records.iter().map(|record| json!({ "origin": record["origin"], "ageSeconds": seconds(now.saturating_sub(count(&record["atMs"]))),
++        "revision": record["revision"]["id"], "jobs": list(&record["jobs"]).iter().filter(|job| job["state"] == "done").count() })).collect();
++    origins.sort_by(|left, right| order(word(&left["origin"]), word(&right["origin"])));
++    let rank = |row: &Value| u8::from(row["status"] != "broken");
++    rows.sort_by(|left, right| rank(left).cmp(&rank(right)).then_with(|| order(word(&left["crate"]), word(&right["crate"]))).then_with(|| order(word(&left["family"]), word(&right["family"]))));
++    Some(json!({ "atMs": now, "revision": newest, "origins": origins,
++        "jobs": { "planned": planned, "done": done.len(), "yielded": left("yielded"), "failed": left("failed") },
++        "counts": { "ok": total("ok"), "broken": total("broken"), "blocked": total("blocked") },
++        "complete": done.len() as u64 >= planned, "rows": rows }))
++}
++
++fn age(seconds: u64) -> String {
++    if seconds < 90 { format!("{seconds} s") } else if seconds < 5400 { format!("{} min", (seconds + 30) / 60) } else { format!("{} h", (seconds + 1800) / 3600) }
++}
++
++/// 🖨️ The section as lines of one language, `limit` rows at most.
++pub fn format(section: Option<&Value>, language: &str, limit: usize) -> Vec<String> {
++    let Some(section) = section else { return vec![text(language, "section.none", &[])]; };
++    let say = |key: &str, values: &[(&str, String)]| text(language, key, values);
++    let at = count(&section["atMs"]);
++    let since = |earlier: &Value| age(seconds(at.saturating_sub(count(earlier))));
++    let (counts, jobs, revision) = (&section["counts"], &section["jobs"], word(&section["revision"]["id"]).to_owned());
++    let total = count(&counts["ok"]) + count(&counts["broken"]) + count(&counts["blocked"]);
++    let partial = if section["complete"] == true { String::new() } else { say("section.partial", &[]) };
++    let mut lines = vec![say("section.head", &[("revision", revision.clone()), ("age", since(&section["revision"]["atMs"])), ("broken", counts["broken"].to_string()), ("blocked", counts["blocked"].to_string()),
++        ("ok", counts["ok"].to_string()), ("crates", total.to_string()), ("done", jobs["done"].to_string()), ("planned", jobs["planned"].to_string()), ("origins", list(&section["origins"]).len().to_string()), ("partial", partial)])];
++    if count(&jobs["failed"]) > 0 { lines.push(say("section.failed", &[("failed", jobs["failed"].to_string()), ("planned", jobs["planned"].to_string()), ("done", jobs["done"].to_string())])); }
++    for origin in list(&section["origins"]).iter().filter(|origin| word(&origin["revision"]) != revision) {
++        lines.push(say("section.behind", &[("origin", word(&origin["origin"]).into()), ("revision", word(&origin["revision"]).into()), ("age", age(count(&origin["ageSeconds"])))]));
++    }
++    for row in list(&section["rows"]).iter().take(limit) {
++        let error = &row["firstError"];
++        let place = error["file"].as_str().map_or_else(|| "-".to_owned(), |file| error["line"].as_u64().map_or_else(|| file.to_owned(), |line| format!("{file}:{line}")));
++        let mut values = vec![("crate", word(&row["crate"]).to_owned()), ("family", word(&row["family"]).to_owned()), ("since", word(&row["sinceRevision"]).to_owned())];
++        if row["status"] == "blocked" { lines.push(say("row.blocked", &values)); } else {
++            let code = error["code"].as_str().map_or_else(String::new, |code| format!("{code} "));
++            values.push(("error", format!("{code}{}", error["message"].as_str().unwrap_or("?").split('\n').next().unwrap_or_default())));
++            values.push(("where", place));
++            lines.push(say("row.broken", &values));
++        }
++        if row["blame"].is_null() { continue; }
++        let candidates: Vec<String> = list(&row["blame"]["candidates"]).iter().map(|candidate| say("row.candidate", &[("lane", word(&candidate["lane"]).into()), ("title", word(&candidate["title"]).into()),
++            ("id", word(&candidate["id"]).into()), ("age", since(&candidate["atMs"])), ("guess", if candidate["exact"] == true { String::new() } else { say("row.guess", &[]) })])).collect();
++        lines.push(if candidates.is_empty() { say("row.blame.none", &[]) } else { say("row.blame", &[("candidates", candidates.join("; "))]) });
++    }
++    lines
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🦀️.rs
+index 8f873a5..1a7a6c2 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🦀️.rs
+@@ -15,6 +15,10 @@ pub mod failures;
+ pub mod round;
+ #[path = "📥️records/🦀️.rs"]
+ pub mod records;
++#[path = "🎫️tickets/🦀️.rs"]
++pub mod tickets;
++#[path = "🖨️section/🦀️.rs"]
++pub mod section;
+ 
+ pub static RULES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🔣️.json")).expect("compile health policy"));
+ 
+@@ -22,6 +26,26 @@ pub(crate) fn number(section: &str, key: &str) -> u64 { RULES[section][key].as_u
+ 
+ fn order(left: &str, right: &str) -> Ordering { left.encode_utf16().cmp(right.encode_utf16()) }
+ 
++/// 🗣️ A text of the compile health catalogue with its placeholders filled.
++pub fn text(language: &str, key: &str, values: &[(&str, String)]) -> String {
++    static TEXTS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("📖️texts/🔣️.json")).expect("compile health texts"));
++    let template = TEXTS["messages"][key][language].as_str().unwrap_or(key).to_owned();
++    values.iter().fold(template, |text, (name, value)| text.replace(&format!("{{{name}}}"), value))
++}
++
++/// 📅️ An instant as `YYYY-MM-DDThh:mm:ssZ`.
++pub fn iso(milliseconds: u64) -> String {
++    let seconds = milliseconds / 1000;
++    let day = i64::try_from(seconds / 86_400).unwrap_or(0) + 719_468;
++    let (era, of_era) = (day.div_euclid(146_097), day.rem_euclid(146_097));
++    let year_of_era = (of_era - of_era / 1460 + of_era / 36_524 - of_era / 146_096) / 365;
++    let of_year = of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
++    let shifted = (5 * of_year + 2) / 153;
++    let month = if shifted < 10 { shifted + 3 } else { shifted - 9 };
++    let year = year_of_era + era * 400 + i64::from(month <= 2);
++    format!("{year:04}-{month:02}-{:02}T{:02}:{:02}:{:02}Z", of_year - (153 * shifted + 2) / 5 + 1, seconds / 3600 % 24, seconds / 60 % 60, seconds % 60)
++}
++
+ fn cut(text: &str, units: u64) -> String {
+     let mut used = 0;
+     text.chars().take_while(|character| { used += character.len_utf16() as u64; used <= units }).collect()
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🎟️ticket-parity/📌️answers.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🎟️ticket-parity/📌️answers.json
+new file mode 100644
+index 0000000..aee5b42
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🎟️ticket-parity/📌️answers.json
+@@ -0,0 +1,230 @@
++{
++ "keys": [
++  {
++   "crate": "a",
++   "family": "tests",
++   "workspace": "Cargo.toml",
++   "title": "Repair A Test Build",
++   "slug": "REPAIR-A-TEST-BUILD"
++  },
++  {
++   "crate": "two-words",
++   "family": "wasm",
++   "workspace": "Cargo.toml",
++   "title": "Repair Two Words Wasm Build",
++   "slug": "REPAIR-TWO-WORDS-WASM-BUILD"
++  },
++  {
++   "crate": "snake_case_ß",
++   "family": "lint",
++   "workspace": "Cargo.toml",
++   "title": "Repair Snake Case SS Lint Build",
++   "slug": "REPAIR-SNAKE-CASE-SS-LINT-BUILD"
++  }
++ ],
++ "details": [
++  [
++   "a",
++   [
++    {
++     "error": {
++      "code": "E0308",
++      "target": "lib:a",
++      "message": "mismatched types",
++      "file": "a/src/lib.rs",
++      "line": 3
++     },
++     "rendered": "error[E0308]: mismatched types\n --> a/src/lib.rs:3:5\n```x```"
++    }
++   ]
++  ],
++  [
++   "two-words",
++   [
++    {
++     "error": {
++      "message": "no rendering\nsecond line"
++     },
++     "rendered": "no rendering\nsecond line"
++    }
++   ]
++  ]
++ ],
++ "actions": [
++  [
++   "open",
++   "REPAIR-A-TEST-BUILD"
++  ],
++  [
++   "reopen",
++   "REPAIR-TWO-WORDS-TEST-BUILD"
++  ],
++  [
++   "close",
++   "REPAIR-FINE-TEST-BUILD"
++  ]
++ ],
++ "digest": "77836621b152ddc8",
++ "results": [
++  [
++   "open",
++   "REPAIR-A-TEST-BUILD",
++   "26/12/22/REPAIR-A-TEST-BUILD",
++   null
++  ],
++  [
++   "reopen",
++   "REPAIR-TWO-WORDS-TEST-BUILD",
++   null,
++   "two three"
++  ],
++  [
++   "close",
++   "REPAIR-FINE-TEST-BUILD",
++   "26/12/22/REPAIR-FINE-TEST-BUILD",
++   null
++  ]
++ ],
++ "calls": [
++  [
++   "ticket",
++   "open",
++   "--emoji=🩹",
++   "--goal=🎯runningframework",
++   "--title=Repair A Test Build",
++   "--prompt=`a` (Cargo.toml) no longer compiles its tests check at revision tree-1: E0308 mismatched types (a/src/lib.rs:3). Command: `repo repo cargo check -p a`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
++   "--client=claude-code",
++   "--no-issue"
++  ],
++  [
++   "ticket",
++   "reopen",
++   "26/12/22/REPAIR-TWO-WORDS-TEST-BUILD",
++   "--prompt=`two-words` broke its tests check again at revision tree-1: no rendering (-). The first errors are in first-errors.md.",
++   "--client=claude-code"
++  ],
++  [
++   "ticket",
++   "close",
++   "26/12/22/REPAIR-FINE-TEST-BUILD",
++   "--summary=`fine` compiles its tests check again at revision tree-1 (fleet compile health).",
++   "--files=.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/REPAIR-FINE-TEST-BUILD/compile-health.json"
++  ]
++ ],
++ "report": "# 🩹 First Errors of `a` (tests)\n\nWorkspace `Cargo.toml`, revision `tree-1`, checked on m1 at 1970-01-02T01:01:01Z.\n\nReproduce: `repo repo cargo check -p a`\n\n## Landings That Probably Broke It\n\n- l1: change a (`x1`, 1970-01-01T00:00:01Z)\n\n## Error 1 (a/src/lib.rs:3)\n\n```text\nerror[E0308]: mismatched types\n --> a/src/lib.rs:3:5\n'''x'''\n```\n",
++ "markers": [
++  {
++   "version": 1,
++   "crate": "a",
++   "family": "tests",
++   "workspace": "Cargo.toml",
++   "status": "broken",
++   "revision": "tree-1",
++   "origin": "m1",
++   "atMs": 90061000,
++   "digest": "77836621b152ddc8",
++   "firstError": {
++    "code": "E0308",
++    "target": "lib:a",
++    "message": "mismatched types",
++    "file": "a/src/lib.rs",
++    "line": 3
++   }
++  },
++  {
++   "version": 1,
++   "crate": "fine",
++   "family": "tests",
++   "workspace": "Cargo.toml",
++   "status": "ok",
++   "revision": "tree-1",
++   "origin": "m1",
++   "atMs": 90061000,
++   "digest": ""
++  }
++ ],
++ "section": {
++  "atMs": 7200000,
++  "revision": {
++   "id": "r2",
++   "atMs": 4000
++  },
++  "origins": [
++   {
++    "origin": "m1",
++    "ageSeconds": 7191,
++    "revision": "r2",
++    "jobs": 0
++   },
++   {
++    "origin": "m2",
++    "ageSeconds": 7195,
++    "revision": "r2",
++    "jobs": 1
++   },
++   {
++    "origin": "m3",
++    "ageSeconds": 7200,
++    "revision": "r1",
++    "jobs": 0
++   }
++  ],
++  "jobs": {
++   "planned": 3,
++   "done": 1,
++   "yielded": 1,
++   "failed": 1
++  },
++  "counts": {
++   "ok": 3,
++   "broken": 2,
++   "blocked": 1
++  },
++  "complete": false,
++  "rows": [
++   {
++    "crate": "a",
++    "family": "tests",
++    "status": "broken",
++    "sinceRevision": "r2",
++    "blame": {
++     "candidates": []
++    }
++   },
++   {
++    "crate": "b",
++    "family": "tests",
++    "status": "blocked",
++    "sinceRevision": "r1"
++   }
++  ]
++ },
++ "lines": {
++  "en": [
++   "Compile health at revision r2 (2 h old): 2 broken, 1 blocked, 3 ok over 6 crate checks; 1 of 3 jobs done on 3 machines (round still running)",
++   "  1 of 3 jobs failed without a compiler message and 1 are done (see the (cargo) rows for the cause)",
++   "  m3: record of revision r1, 2 h old (behind)",
++   "  a [tests]: ? (-) broken since revision r2",
++   "    no landing in the window touches the crate or its dependencies (edited outside a landing?)",
++   "  b [tests]: blocked by a broken dependency since revision r1"
++  ],
++  "de": [
++   "Kompilier-Gesundheit bei Revision r2 (2 h alt): 2 kaputt, 1 blockiert, 3 in Ordnung bei 6 Crate-Prüfungen; 1 von 3 Aufträgen auf 3 Rechnern erledigt (Durchlauf läuft noch)",
++   "  1 von 3 Aufträgen scheiterten ohne Compiler-Meldung, 1 sind erledigt (die Ursache steht in den (cargo)-Zeilen)",
++   "  m3: Eintrag der Revision r1, 2 h alt (zurück)",
++   "  a [tests]: ? (-) kaputt seit Revision r2",
++   "    keine Landung im Zeitfenster berührt das Crate oder seine Abhängigkeiten (außerhalb einer Landung bearbeitet?)",
++   "  b [tests]: durch eine kaputte Abhängigkeit blockiert seit Revision r1"
++  ],
++  "short": [
++   "Compile health at revision r2 (2 h old): 2 broken, 1 blocked, 3 ok over 6 crate checks; 1 of 3 jobs done on 3 machines (round still running)",
++   "  1 of 3 jobs failed without a compiler message and 1 are done (see the (cargo) rows for the cause)",
++   "  m3: record of revision r1, 2 h old (behind)",
++   "  a [tests]: ? (-) broken since revision r2",
++   "    no landing in the window touches the crate or its dependencies (edited outside a landing?)"
++  ],
++  "none": [
++   "Kompilier-Gesundheit: noch kein Rechner hat einen Eintrag veröffentlicht (starten: repo fleet schedule --watch)"
++  ]
++ }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🎟️ticket-parity/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🎟️ticket-parity/🔣️.json
+new file mode 100644
+index 0000000..9a40b19
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🎟️ticket-parity/🔣️.json
+@@ -0,0 +1,21 @@
++{
++ "root": "/work",
++ "cargo": [
++  { "reason": "compiler-message", "package_id": "path+file:///work/a#a@0.1.0", "target": { "kind": ["lib"], "name": "a" }, "message": { "level": "error", "message": "mismatched types", "rendered": "error[E0308]: mismatched types\n --> /work/a/src/lib.rs:3:5\n```x```\n\n", "code": { "code": "E0308" }, "spans": [ { "is_primary": false, "file_name": "/work/other.rs", "line_start": 9 }, { "is_primary": true, "file_name": "/work/a/src/lib.rs", "line_start": 3 } ] } },
++  { "reason": "compiler-message", "package_id": "path+file:///work/a#a@0.1.0", "message": { "level": "error", "message": "aborting due to 1 previous error", "spans": [] } },
++  { "reason": "compiler-message", "package_id": "path+file:///work/a#a@0.1.0", "message": { "level": "warning", "message": "unused", "spans": [] } },
++  { "reason": "compiler-message", "package_id": "path+file:///work/two-words#0.1.0", "message": { "level": "error", "message": "no rendering\nsecond line", "rendered": null, "code": null, "spans": [] } }
++ ],
++ "keys": [["a", "tests"], ["two-words", "wasm"], ["snake_case_ß", "lint"]],
++ "job": { "id": "tests:Cargo.toml:0", "family": "tests", "workspace": "Cargo.toml", "crates": ["a", "two-words", "fine", "skipped"] },
++ "built": ["fine"],
++ "blame": { "candidates": [ { "lane": "l1", "title": "change a", "id": "x1", "atMs": 1000, "exact": false } ] },
++ "tickets": [ { "slug": "REPAIR-FINE-TEST-BUILD", "status": "Open" }, { "slug": "REPAIR-TWO-WORDS-TEST-BUILD", "status": "closed" } ],
++ "look": { "revision": "tree-1", "origin": "m1", "command": "repo cargo check -p a", "now": 90061000 },
++ "records": [
++  { "origin": "m2", "atMs": 5000, "revision": { "id": "r2", "atMs": 4000 }, "planned": 3, "jobs": [ { "id": "j1", "state": "done" }, { "id": "j2", "state": "failed" } ], "counts": { "ok": 2, "broken": 1, "blocked": 1 }, "rows": [ { "crate": "b", "family": "tests", "status": "blocked", "sinceRevision": "r1" }, { "crate": "a", "family": "tests", "status": "broken", "sinceRevision": "r2", "firstError": { "code": "E1", "message": "bad\nmore", "file": "a.rs", "line": 2 }, "blame": { "candidates": [ { "lane": "l1", "title": "t", "id": "i", "atMs": 1000, "exact": true }, { "lane": "l2", "title": "u", "id": "k", "atMs": 2000, "exact": false } ] } } ] },
++  { "origin": "m1", "atMs": 9000, "revision": { "id": "r2", "atMs": 4000 }, "planned": 3, "jobs": [ { "id": "j2", "state": "yielded" } ], "counts": { "ok": 1, "broken": 1, "blocked": 0 }, "rows": [ { "crate": "a", "family": "tests", "status": "broken", "sinceRevision": "r2", "blame": { "candidates": [] } } ] },
++  { "origin": "m3", "atMs": 100, "revision": { "id": "r1", "atMs": 1000 }, "planned": 9, "jobs": [], "counts": { "ok": 9, "broken": 0, "blocked": 0 }, "rows": [] }
++ ],
++ "now": 7200000
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🎟️ticket-parity/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🎟️ticket-parity/🟦️.ts
+new file mode 100644
+index 0000000..6ec2b26
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🎟️ticket-parity/🟦️.ts
+@@ -0,0 +1,45 @@
++/** ⚖️ Oracle of the native tickets and schedule section: the TypeScript route answers the shared inputs; `SEMIO_WRITE_VECTORS=1` pins the answers. */
++import {expect,test} from "bun:test";
++import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join,relative} from "node:path";
++import cases from "./🔣️.json" with {type:"json"};
++import {healthFormatV1,healthSectionV1} from "../../🟦️.ts";
++import {healthDetailsOfCargoV1,healthTicketDigestV1,healthTicketFactsV1,healthTicketFindV1,healthTicketKeyV1,healthTicketPlanV1,healthTicketSyncV1} from "../../🎫️tickets/🟦️.ts";
++
++const TICKETS=[".🧬semio","🦑️repo","🎫️tickets","🎆️26","🌙️12","☀️22"];
++async function answers(){
++ const root=realpathSync(mkdtempSync(join(tmpdir(),"tickets-")));
++ const put=(file:string,text:string)=>{mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);};
++ try{
++  for(const ticket of cases.tickets)put(join(root,...TICKETS,ticket.slug,"🎫️ticket.json"),JSON.stringify({status:ticket.status}));
++  const output=cases.cargo.map(row=>JSON.stringify(row)).join("\n")+"\nplain line\n{broken";
++  const details=healthDetailsOfCargoV1(output,[cases.root]);
++  const errors=new Map([...details].map(([crate,rows])=>[crate,rows[0]!.error]));
++  const facts=healthTicketFactsV1({job:cases.job as never,state:"done",errors,built:new Set(cases.built),details,blame:crate=>crate==="a"?cases.blame as never:undefined});
++  const actions=healthTicketPlanV1(facts,slug=>healthTicketFindV1(root,slug));
++  const calls:string[][]=[];
++  const run=async(argv:readonly string[])=>{calls.push([...argv]);if(argv[1]==="open")put(join(root,...TICKETS,"REPAIR-A-TEST-BUILD","🎫️ticket.json"),'{"status":"open"}');return argv[1]==="reopen"?{code:2,stdout:"",stderr:"one\ntwo\nthree\n"}:{code:0,stdout:"",stderr:""};};
++  const sync=()=>healthTicketSyncV1({root,actions,revision:{id:cases.look.revision} as never,origin:cases.look.origin,command:cases.look.command},{run,now:()=>cases.look.now});
++  const results=await sync();
++  const read=(slug:string,file:string)=>{try{return readFileSync(join(root,...TICKETS,slug,file),"utf8");}catch{return null;}};
++  const marker=(slug:string)=>{const text=read(slug,"compile-health.json");return text===null?null:JSON.parse(text);};
++  const section=healthSectionV1(cases.records as never,cases.now);
++  return JSON.parse(JSON.stringify({
++   keys:cases.keys.map(([crate,family])=>healthTicketKeyV1(crate!,family!,"Cargo.toml")),
++   details:[...details].map(([crate,rows])=>[crate,rows]),
++   actions:actions.map(action=>[action.kind,action.fact.key.slug]),
++   digest:healthTicketDigestV1(details.get("a")!),
++   results:results.map(row=>[row.kind,row.slug,row.id??null,row.failed??null]),
++   calls,report:read("REPAIR-A-TEST-BUILD","first-errors.md"),
++   markers:["REPAIR-A-TEST-BUILD","REPAIR-FINE-TEST-BUILD"].map(marker),
++   section,lines:{en:healthFormatV1(section,"en"),de:healthFormatV1(section,"de"),short:healthFormatV1(section,"en",1),none:healthFormatV1(undefined,"de")},
++  }));
++ }finally{rmSync(root,{recursive:true,force:true});}
++}
++
++test("the pinned answers are the TypeScript answers",async()=>{
++ const file=join(import.meta.dir,"📌️answers.json"),found=await answers();
++ if(process.env["SEMIO_WRITE_VECTORS"]==="1")writeFileSync(file,JSON.stringify(found,null,1)+"\n");
++ expect(found).toEqual(JSON.parse(readFileSync(file,"utf8")));
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🎟️ticket-parity/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🎟️ticket-parity/🦀️.rs
+new file mode 100644
+index 0000000..2e7d29e
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🎟️ticket-parity/🦀️.rs
+@@ -0,0 +1,65 @@
++use super::{details, digest, facts, find, key, plan, sync, Look, Said};
++use crate::section::{format, section};
++use serde_json::{json, Value};
++use std::cell::RefCell;
++use std::collections::{BTreeMap, BTreeSet};
++use std::fs;
++
++const DAY: [&str; 6] = [".🧬semio", "🦑️repo", "🎫️tickets", "🎆️26", "🌙️12", "☀️22"];
++
++fn list(value: &Value) -> &[Value] { value.as_array().map(Vec::as_slice).unwrap_or_default() }
++fn word(value: &Value) -> String { value.as_str().unwrap().to_owned() }
++
++#[test]
++fn tickets_and_section_answer_like_typescript() {
++    let cases: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    let answers: Value = serde_json::from_str(include_str!("📌️answers.json")).unwrap();
++    let root = std::env::temp_dir().join(format!("semio-tickets-{}", std::process::id()));
++    let _ = fs::remove_dir_all(&root);
++    let day = DAY.iter().fold(root.clone(), |path, part| path.join(part));
++    let put = |slug: &str, status: &str| {
++        fs::create_dir_all(day.join(slug)).unwrap();
++        fs::write(day.join(slug).join("🎫️ticket.json"), json!({ "status": status }).to_string()).unwrap();
++    };
++    for ticket in list(&cases["tickets"]) { put(&word(&ticket["slug"]), &word(&ticket["status"])); }
++    for (row, expected) in list(&cases["keys"]).iter().zip(list(&answers["keys"])) {
++        let found = key(&word(&row[0]), &word(&row[1]), "Cargo.toml");
++        assert_eq!((found.title, found.slug), (word(&expected["title"]), word(&expected["slug"])));
++    }
++    let output = list(&cases["cargo"]).iter().map(Value::to_string).collect::<Vec<_>>().join("\n") + "\nplain line\n{broken";
++    let strip = word(&cases["root"]);
++    let found = details(&output, &[&strip]);
++    let rows: Vec<Value> = found.iter().map(|(name, rows)| json!([name, rows.iter().map(|row| json!({ "error": row.error, "rendered": row.rendered })).collect::<Vec<_>>()])).collect();
++    assert_eq!(json!(rows), answers["details"]);
++    assert_eq!(digest(&found["a"]), word(&answers["digest"]));
++    let errors: BTreeMap<String, Value> = found.iter().map(|(name, rows)| (name.clone(), rows[0].error.clone())).collect();
++    let crates: Vec<String> = list(&cases["job"]["crates"]).iter().map(word).collect();
++    let built: BTreeSet<String> = list(&cases["built"]).iter().map(word).collect();
++    let facts = facts(&crates, "tests", "Cargo.toml", &errors, &built, &found, &|name| if name == "a" { cases["blame"].clone() } else { Value::Null });
++    let actions = plan(&facts, &|slug| find(&root, slug));
++    assert_eq!(json!(actions.iter().map(|action| json!([action.kind, action.fact.key.slug])).collect::<Vec<_>>()), answers["actions"]);
++    let calls = RefCell::new(Vec::new());
++    let run = |argv: &[String]| -> Said {
++        calls.borrow_mut().push(argv.to_vec());
++        if argv[1] == "open" { put("REPAIR-A-TEST-BUILD", "open"); }
++        Some(if argv[1] == "reopen" { (2, String::new(), "one\ntwo\nthree\n".into()) } else { (0, String::new(), String::new()) })
++    };
++    let look = &cases["look"];
++    let (revision, origin, command) = (word(&look["revision"]), word(&look["origin"]), word(&look["command"]));
++    let look = Look { root: &root, revision: &revision, origin: &origin, command: &command, now: look["now"].as_u64().unwrap() };
++    let results = sync(&look, &actions, &run).unwrap();
++    assert_eq!(json!(results.iter().map(|row| json!([row.kind, row.slug, row.id, row.failed])).collect::<Vec<_>>()), answers["results"]);
++    assert_eq!(json!(*calls.borrow()), answers["calls"]);
++    assert_eq!(fs::read_to_string(day.join("REPAIR-A-TEST-BUILD").join("first-errors.md")).unwrap(), word(&answers["report"]));
++    for (slug, expected) in ["REPAIR-A-TEST-BUILD", "REPAIR-FINE-TEST-BUILD"].iter().zip(list(&answers["markers"])) {
++        let marker: Value = serde_json::from_str(&fs::read_to_string(day.join(slug).join("compile-health.json")).unwrap()).unwrap();
++        assert_eq!(&marker, expected);
++    }
++    fs::remove_dir_all(&root).unwrap();
++    let merged = section(list(&cases["records"]), cases["now"].as_u64().unwrap()).unwrap();
++    assert_eq!(merged, answers["section"]);
++    for (language, limit, name) in [("en", usize::MAX, "en"), ("de", usize::MAX, "de"), ("en", 1, "short")] {
++        assert_eq!(json!(format(Some(&merged), language, limit)), answers["lines"][name]);
++    }
++    assert_eq!(json!(format(None, "de", 40)), answers["lines"]["none"]);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🚦️idle-gate/📌️answers.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🚦️idle-gate/📌️answers.json
+new file mode 100644
+index 0000000..8af0276
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🚦️idle-gate/📌️answers.json
+@@ -0,0 +1,12 @@
++{
++ "smallest": 512,
++ "holds": [
++  false,
++  false,
++  true,
++  false,
++  true,
++  true,
++  true
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🚦️idle-gate/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🚦️idle-gate/🔣️.json
+new file mode 100644
+index 0000000..be749e3
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🚦️idle-gate/🔣️.json
+@@ -0,0 +1,74 @@
++{
++ "states": [
++  null,
++  {
++   "hold": false,
++   "level": "calm"
++  },
++  {
++   "hold": true,
++   "level": "danger"
++  },
++  {
++   "hold": true,
++   "level": "guard",
++   "guardMegabytes": 4000,
++   "host": {
++    "availableMegabytes": 4512
++   },
++   "suspended": []
++  },
++  {
++   "hold": true,
++   "level": "guard",
++   "guardMegabytes": 4000,
++   "host": {
++    "availableMegabytes": 4511
++   },
++   "suspended": []
++  },
++  {
++   "hold": true,
++   "level": "guard",
++   "guardMegabytes": 4000,
++   "host": {
++    "availableMegabytes": 9000
++   },
++   "suspended": [
++    {
++     "pid": 1
++    }
++   ]
++  },
++  {
++   "hold": true,
++   "level": "guard",
++   "guardMegabytes": 4000,
++   "host": {
++    "availableMegabytes": 100
++   },
++   "suspended": []
++  }
++ ],
++ "scheduler": {
++  "jobs": {
++   "j1": {
++    "status": "running",
++    "priority": "normal",
++    "tickets": {
++     "t1": {
++      "agent": "a"
++     },
++     "t2": {
++      "agent": "compile-health"
++     }
++    }
++   },
++   "j2": {
++    "status": "queued",
++    "priority": "background",
++    "tickets": {}
++   }
++  }
++ }
++}
+\ No newline at end of file
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🚦️idle-gate/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🚦️idle-gate/🟦️.ts
+new file mode 100644
+index 0000000..d376830
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🚦️idle-gate/🟦️.ts
+@@ -0,0 +1,14 @@
++/** ⚖️ Oracle of the native warden reading of the idle gate: the TypeScript rule answers the shared states; `SEMIO_WRITE_VECTORS=1` pins the answers. */
++import {expect,test} from "bun:test";
++import {readFileSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import cases from "./🔣️.json" with {type:"json"};
++import {HOST_WARDEN_POLICY_V1,hostWardenHoldsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
++
++test("the pinned answers are the TypeScript answers",()=>{
++ const now=1000,smallest=HOST_WARDEN_POLICY_V1.holdMinimumMegabytes;
++ const found={smallest,holds:cases.states.map(state=>hostWardenHoldsV1(HOST_WARDEN_POLICY_V1,state===null?null:{...state,atMs:now} as never,smallest,now))};
++ const file=join(import.meta.dir,"📌️answers.json");
++ if(process.env["SEMIO_WRITE_VECTORS"]==="1")writeFileSync(file,JSON.stringify(found,null,1)+"\n");
++ expect(found).toEqual(JSON.parse(readFileSync(file,"utf8")));
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🚦️idle-gate/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🚦️idle-gate/🦀️.rs
+new file mode 100644
+index 0000000..932f8d7
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🧪️tests/🚦️idle-gate/🦀️.rs
+@@ -0,0 +1,12 @@
++use super::{scheduled, warden_holds};
++use serde_json::{json, Value};
++
++#[test]
++fn the_warden_holds_like_typescript_and_the_scheduler_jobs_keep_their_agents() {
++    let cases: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    let answers: Value = serde_json::from_str(include_str!("📌️answers.json")).unwrap();
++    let smallest = answers["smallest"].as_u64().unwrap();
++    let found: Vec<bool> = cases["states"].as_array().unwrap().iter().map(|state| warden_holds((!state.is_null()).then_some(state), smallest)).collect();
++    assert_eq!(json!(found), answers["holds"]);
++    assert_eq!(scheduled(&cases["scheduler"]), json!({ "running": [{ "priority": "normal", "agents": ["a", "compile-health"] }], "queued": [{ "priority": "background", "agents": [] }] }));
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/📦️packages/🦀️rust/Cargo.toml
+index d9b32c3..4c8d906 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/📦️packages/🦀️rust/Cargo.toml
+@@ -13,6 +13,9 @@ workspace = true
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-outcome = { path = "../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust" }
++semio-framework-process-job-limit = { path = "../../../../../../../../../🔨️modules/🏃️process/🪓️termination/🧱️job-limit/📦️packages/🦀️rust" }
++semio-framework-repo-workspace = { path = "../../../../../../🏠️workspace/📦️packages/🦀️rust" }
+ semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+ semio-framework-capacity-sampling = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/📦️packages/🦀️rust" }
+ semio-framework-physical-lock = { path = "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/🦀️.rs
+index 0ed844f..fdf6af8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/🦀️.rs
+@@ -10,6 +10,8 @@ use semio_framework_warden_pause as warden_pause;
+ #[path = "../🔒️writer/🦀️.rs"]
+ mod writer;
+ 
++#[path = "▶️run/🦀️.rs"]
++mod run;
+ pub use writer::ticket::{run_ticket,run_merged_ticket};
+ pub use snapshot::say as ticket_message;
+ pub use store::directory as ticket_directory;
+@@ -144,6 +146,7 @@ pub fn inherited_runner(env:Environment<'_>, id:&str)->Option<()> {
+ 
+ /// 📋️ Runs a snapshot read or an admitted scheduler control command.
+ pub fn try_run(args: &[String]) -> Option<i32> {
++    if let Some(code) = run::try_run(args) { return Some(code); }
+     let command = arguments(args)?;
+     let env = |name: &str| std::env::var(name).ok();
+     let start = version::start_directory(&env).ok()?;
+@@ -235,7 +238,7 @@ pub mod seam {
+         pub use semio_framework_repo_scheduler_ticket::{Action,Completion,Exit,MergedWorkDone,Notice,PartExit,Position,Progress,Reply,TicketPorts,TicketRequest,WorkDone};
+     }
+     pub use super::{number, policy, store_protocol, text};
+-    pub mod store { pub use super::super::store::{apply,incompatible_writer,load}; }
++    pub mod store { pub use super::super::store::{apply,directory,incompatible_writer,load}; }
+     pub mod writer {
+         use std::{io, path::Path};
+         /// ✏️ Cancels one ticket through the same physical writer as the command.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust/Cargo.toml
+index b37c1d2..8201870 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@ semio-framework-repo-dashboard-fleet = { path = "../../../../../../🎛️dashbo
+ semio-framework-repo-fleet-status = { path = "../../../📦️packages/🦀️rust" }
+ semio-framework-repo-fleet-status-readers = { path = "../../../📥️readers/📦️packages/🦀️rust" }
+ semio-framework-schema-validator = { workspace = true }
++semio-framework-replica-sidecars = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/📦️packages/🦀️rust" }
+ serde = { workspace = true }
+ serde_json = { workspace = true }
+ semio-framework-repo-js-regex = { path = "../../../../../🔍️discovery/🔡️js-regex/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs
+index f3b0349..3604dc1 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs
+@@ -21,6 +21,10 @@ pub fn install_ports() {
+ 
+ #[path = "../🩺️why-not-ready/🦀️.rs"]
+ mod readiness;
++#[path = "🏷️hostname/🦀️.rs"]
++mod hostname;
++#[path = "🕸️call/🦀️.rs"]
++mod call;
+ 
+ fn readiness_request<'a>(argv: &'a [String], env: version::Environment<'_>) -> Option<(Option<&'a str>, bool)> {
+     let mut args = argv.iter().map(String::as_str);
+@@ -117,6 +121,8 @@ fn run_readiness(root: &std::path::Path, argv: &[String], env: version::Environm
+ 
+ /// 🚦️ Dispatches fleet status and readiness queries natively, without starting the build runtime.
+ pub fn try_run(argv: &[String]) -> Option<i32> {
++    if let Some(code) = hostname::try_run(argv) { return Some(code); }
++    if let Some(code) = call::try_run(argv) { return Some(code); }
+     use semio_framework_io_ordered_json::Json;
+     let env = |name: &str| std::env::var(name).ok();
+     let renewing = argv.iter().any(|word| word == "--refresh-readings");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust/Cargo.toml
+index 183355b..599c162 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust/Cargo.toml
+@@ -19,3 +19,7 @@ semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cl
+ semio-framework-repo-run-record = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust" }
+ semio-framework-schema-validator = { workspace = true }
+ serde_json = { workspace = true }
++semio-framework-repo-outcome = { path = "../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust" }
++semio-framework-hash = { path = "../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
++semio-framework-io-ordered-json = { path = "../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
++semio-framework-repo-rust-change-graph = { path = "../../../📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🟦️.ts
+index e1c554b..165f1b6 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🟦️.ts
+@@ -13,13 +13,13 @@ export type RustChangeCommandPortsV1=Readonly<{graph?:RustGraphV1;source?:RustSo
+ 
+ const rules=readRustPolicyV1();
+ 
+-/** 🔭️ Runs `repo affected --dependents <crate|file> [--direct] [--limit N] [--json]` (also `repo fleet broken dependents ...`) and `repo fleet broken held`. A crate lists the crates that depend on it (distance, name, folder), its interface digest and whether it is shared; a file names the crate and, for each public name of the file, the direct dependents that mention it, so the blast radius of an edit shows before it is written. `held` lists the held and refused changes of the fleet with author, crate and the first crate that broke. Exit 0 answered, 1 unknown target or no machine, 2 usage. */
++/** 🔭️ Runs `repo fleet broken dependents <crate|file> [--direct] [--limit N] [--json]` and `repo fleet broken held`. A crate lists the crates that depend on it (distance, name, folder), its interface digest and whether it is shared; a file names the crate and, for each public name of the file, the direct dependents that mention it, so the blast radius of an edit shows before it is written. `held` lists the held and refused changes of the fleet with author, crate and the first crate that broke. Exit 0 answered, 1 unknown target or no machine, 2 usage. */
+ export async function runRustChangeCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void,ports:RustChangeCommandPortsV1={}):Promise<number>{
+  const language=resolveLanguageV1(["en","de"] as const,args,environment).language,rest=args.filter((argument,at,all)=>argument!=="--language"&&!argument.startsWith("--language=")&&all[at-1]!=="--language");
+  const text=(key:Parameters<typeof rustTextV1>[1],values:Record<string,string|number>={})=>rustTextV1(language,key,values);
+  const json=rest.includes("--json"),direct=rest.includes("--direct"),limitAt=rest.indexOf("--limit"),limit=limitAt<0?rules.affected.maximumListed:Number(rest[limitAt+1]);
+- const words=rest.filter((argument,at)=>!argument.startsWith("--")&&rest[at-1]!=="--limit"&&rest[at-1]!=="--dependents");
+- const verb=words[0]==="held"?"held":rest.includes("--dependents")||words[0]==="dependents"?"dependents":undefined;
++ const words=rest.filter((argument,at)=>!argument.startsWith("--")&&rest[at-1]!=="--limit");
++ const verb=words[0]==="held"?"held":words[0]==="dependents"?"dependents":undefined;
+  if(verb===undefined||!Number.isInteger(limit)||limit<1){write(text("usage"));return 2;}
+  if(verb==="held"){
+   const skipped=ports.store===undefined?await journalSettleV1(root,environment):undefined;
+@@ -30,7 +30,7 @@ export async function runRustChangeCliV1(root:string,args:readonly string[],envi
+   for(const line of json?[JSON.stringify(records)]:rustHeldLinesV1(records,now,language))write(line);
+   return 0;
+  }
+- const target=(rest.includes("--dependents")?rest[rest.indexOf("--dependents")+1]:words[1])??"";
++ const target=words[1]??"";
+  if(target===""||target.startsWith("--")){write(text("usage"));return 2;}
+  const graph=ports.graph??rustGraphV1(root),relativePath=isAbsolute(target)?relative(root,target).split("\\").join("/"):target.split("\\").join("/");
+  const owner=graph.directories.has(target)?{crate:target,dir:graph.directories.get(target)!}:graph.byDirectory.has(relativePath)?{crate:graph.byDirectory.get(relativePath)!,dir:relativePath}:rustCrateOfPathV1(relativePath,graph);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs
+index eab03c4..cd7162d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs
+@@ -16,6 +16,9 @@ static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_s
+ static JOURNAL: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../📜️change-journal/🔣️.json")).expect("change journal policy"));
+ static TEXT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../📖️texts/🔣️.json")).expect("Rust change texts"));
+ 
++#[path = "🔭️dependents/🦀️.rs"]
++mod dependents;
++
+ fn arguments(args: &[String]) -> Option<bool> {
+     let mut args = args.iter().map(String::as_str);
+     let mut position = 0;
+@@ -121,6 +124,7 @@ fn render(records: &[Value], now: u64, language: &str) -> Vec<String> {
+ 
+ /// 📋️ Answers the read-only held board after the canonical fleet store is admitted.
+ pub fn try_run(args: &[String]) -> Option<i32> {
++    if let Some(code) = dependents::try_run(args) { return Some(code); }
+     let json = arguments(args)?;
+     let env = |name: &str| std::env::var(name).ok();
+     if env("SEMIO_REPO_SEAL").is_some_and(|value| !value.is_empty() && !value.eq_ignore_ascii_case("live")) { return None; }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/📖️texts/🔣️.json
+index fda1450..0012d87 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/📖️texts/🔣️.json
+@@ -7,8 +7,8 @@
+   ],
+   "messages": {
+     "usage": {
+-      "en": "Usage: repo affected --dependents <crate|file> [--direct] [--limit N]   (also: repo fleet broken dependents ...; repo fleet broken held)",
+-      "de": "Aufruf: repo affected --dependents <Crate|Datei> [--direct] [--limit N]   (auch: repo fleet broken dependents ...; repo fleet broken held)"
++      "en": "Usage: repo fleet broken dependents <crate|file> [--direct] [--limit N]   (also: repo fleet broken held)",
++      "de": "Aufruf: repo fleet broken dependents <Crate|Datei> [--direct] [--limit N]   (auch: repo fleet broken held)"
+     },
+     "unknown": {
+       "en": "No crate found for {target}.",
+@@ -55,8 +55,8 @@
+       "de": "Rust-Prüfung: nicht verifiziert, {reason} müssten übersetzen und keine Worker-Prüfung deckt sie in einer Landung ab"
+     },
+     "scope.advice": {
+-      "en": "Land the callee and its callers in steps whose blast radius stays under the cap (repo affected --dependents <crate> shows it); the fleet board checks the rest.",
+-      "de": "Callee und Aufrufer in Schritten landen, deren Wirkungskreis unter der Grenze bleibt (repo affected --dependents <Crate> zeigt ihn); den Rest prüft die Flottentafel."
++      "en": "Land the callee and its callers in steps whose blast radius stays under the cap (repo fleet broken dependents <crate> shows it); the fleet board checks the rest.",
++      "de": "Callee und Aufrufer in Schritten landen, deren Wirkungskreis unter der Grenze bleibt (repo fleet broken dependents <Crate> zeigt ihn); den Rest prüft die Flottentafel."
+     },
+     "fanout.plan": {
+       "en": "Rust gate: {crates} crates exceed the cap of {cap}, fanned out as {groups} groups over up to {workers} fleet workers ({rounds} rounds at most)",
+@@ -87,8 +87,8 @@
+       "de": "{crates} Crates in {groups} Gruppen > {maximum} Gruppen"
+     },
+     "fanout.refused": {
+-      "en": "Rust gate: not verified and nothing was run, {crates} crates need {groups} groups but the fleet takes at most {maximum} ({workers} workers x {rounds} rounds, about {capacity} crates) in one landing. Split the change into steps that stay below that (repo affected --dependents <crate> shows the blast radius), or raise gate.fanout in the Rust change policy if the fleet has grown.",
+-      "de": "Rust-Prüfung: nicht verifiziert und nichts ausgeführt, {crates} Crates brauchen {groups} Gruppen, die Flotte nimmt aber höchstens {maximum} ({workers} Worker x {rounds} Runden, etwa {capacity} Crates) in einer Landung. Die Änderung in Schritte unterhalb dieser Grenze teilen (repo affected --dependents <Crate> zeigt den Wirkungskreis) oder gate.fanout in der Rust-Änderungsrichtlinie erhöhen, wenn die Flotte gewachsen ist."
++      "en": "Rust gate: not verified and nothing was run, {crates} crates need {groups} groups but the fleet takes at most {maximum} ({workers} workers x {rounds} rounds, about {capacity} crates) in one landing. Split the change into steps that stay below that (repo fleet broken dependents <crate> shows the blast radius), or raise gate.fanout in the Rust change policy if the fleet has grown.",
++      "de": "Rust-Prüfung: nicht verifiziert und nichts ausgeführt, {crates} Crates brauchen {groups} Gruppen, die Flotte nimmt aber höchstens {maximum} ({workers} Worker x {rounds} Runden, etwa {capacity} Crates) in einer Landung. Die Änderung in Schritte unterhalb dieser Grenze teilen (repo fleet broken dependents <Crate> zeigt den Wirkungskreis) oder gate.fanout in der Rust-Änderungsrichtlinie erhöhen, wenn die Flotte gewachsen ist."
+     },
+     "failure.touched": {
+       "en": "  {crate}: {error} ({where}) - the changed crate does not compile",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/🧪️tests/🟦️.ts
+index e9cfd66..ee8c3e7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/🧪️tests/🟦️.ts
+@@ -263,24 +263,24 @@ test("held and refused changes are written atomically per machine, newest first,
+ 
+ test("the command lists the dependents of a crate (digest, shared note, limit), the callers of the public names of a file among the direct dependents, the held changes, and answers unknown targets and usage errors; German on request",scratch(async directory=>{
+  const root=workspace(directory,"live"),out:string[]=[],say=(line:string)=>{out.push(line);},now=()=>0;
+- expect(await runRustChangeCliV1(root,["--dependents","base","--language=en"],{},say,{now})).toBe(0);
++ expect(await runRustChangeCliV1(root,["dependents","base","--language=en"],{},say,{now})).toBe(0);
+  expect(out[0]).toMatch(/^base: 3 direct dependents, 5 in total, interface digest [0-9a-f]{16}$/u);
+  expect(out.slice(1)).toEqual(["  1 glob (✏️s/glob)","  1 mid (✏️s/mid)","  1 tester (✏️s/tester)","  2 app (✏️s/app)","  2 top (✏️s/top)"]);
+  out.length=0;
+- expect(await runRustChangeCliV1(root,["--dependents","base","--direct","--limit","2","--language=en"],{},say,{now})).toBe(0);
++ expect(await runRustChangeCliV1(root,["dependents","base","--direct","--limit","2","--language=en"],{},say,{now})).toBe(0);
+  expect(out.slice(1)).toEqual(["  1 glob (✏️s/glob)","  1 mid (✏️s/mid)","  ... 1 more (raise --limit)"]);
+  out.length=0;
+- expect(await runRustChangeCliV1(root,["--dependents","✏️s/base/src/lib.rs","--language=en"],{},say,{now})).toBe(0);
++ expect(await runRustChangeCliV1(root,["dependents","✏️s/base/src/lib.rs","--language=en"],{},say,{now})).toBe(0);
+  expect(out.join("\n")).toContain("callers of its public names among the direct dependents");
+  expect(out.join("\n")).toContain("  one: 2 crates mid, tester");
+  expect(out.join("\n")).toContain("  Cfg: 1 crates mid");
+  out.length=0;
+- expect(await runRustChangeCliV1(root,["--dependents","base","--json","--language=en"],{},say,{now})).toBe(0);
++ expect(await runRustChangeCliV1(root,["dependents","base","--json","--language=en"],{},say,{now})).toBe(0);
+  expect((JSON.parse(out[0]!) as {total:number;shared:boolean}).total).toBe(5);
+  out.length=0;
+  expect(await runRustChangeCliV1(root,["dependents","missing","--language=de"],{},say,{now})).toBe(1);expect(out[0]).toBe("Kein Crate für missing gefunden.");
+  out.length=0;
+- expect(await runRustChangeCliV1(root,["--dependents","--language=en"],{},say,{now})).toBe(2);expect(out[0]).toContain("Usage: repo affected --dependents");
++ expect(await runRustChangeCliV1(root,["dependents","--language=en"],{},say,{now})).toBe(2);expect(out[0]).toContain("Usage: repo fleet broken dependents");
+  out.length=0;
+  const store=await settled(join(directory,"store"));rustHeldWriteV1(store,"g1-m07",{id:"a",kind:"held",author:"g1-m07",lane:"H12",crate:"base",atMs:0,failures:[]},0);
+  expect(await runRustChangeCliV1(root,["held","--language=en"],{},say,{now,store})).toBe(0);expect(out[0]).toBe("Held and refused changes: 1");

@@ -1,0 +1,130 @@
+{
+  "host": 10,
+  "window": {
+    "key": "window:7",
+    "ring": [
+      [
+        0.5,
+        0,
+        1
+      ],
+      [
+        1.5,
+        0,
+        1
+      ],
+      [
+        1.5,
+        0,
+        2
+      ],
+      [
+        0.5,
+        0,
+        2
+      ]
+    ],
+    "area": 1,
+    "height": 1,
+    "sill": 1
+  },
+  "door": {
+    "key": "door:7",
+    "ring": [
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        2
+      ],
+      [
+        2,
+        0,
+        2
+      ]
+    ],
+    "area": 2,
+    "height": 2,
+    "sill": 0,
+    "construction": 42
+  },
+  "copy_offset": [
+    4,
+    0,
+    3
+  ],
+  "new_host": 11,
+  "new_door_id": 21,
+  "expected_door_copied_ring": [
+    [
+      6,
+      0,
+      3
+    ],
+    [
+      7,
+      0,
+      3
+    ],
+    [
+      7,
+      0,
+      5
+    ],
+    [
+      6,
+      0,
+      5
+    ]
+  ],
+  "selections": [
+    "window:7",
+    "door:7",
+    "door:0"
+  ],
+  "reject": [
+    "7",
+    "door:2147483648",
+    "door:x"
+  ],
+  "scalar_change": {
+    "area": 2.4,
+    "height": 2.4,
+    "sill": 0
+  },
+  "invalid_assemblies": [
+    {
+      "layers": [],
+      "materials": []
+    },
+    {
+      "layers": [
+        1,
+        2
+      ],
+      "materials": [
+        1
+      ]
+    }
+  ],
+  "valid_assembly": {
+    "id": 42,
+    "layers": [
+      1,
+      2
+    ],
+    "materials": [
+      1,
+      2
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+# Controlled worker browser route
+
+The available computer inventory showed Chrome and Firefox installed but not running, no browser surfaces, and browser access unavailable for this chat. The fleet run list showed admitted interactive services and memory waiters but did not establish an idle browser. No browser was started.
+
+`pages-smoke-dec28.mjs` launches its own Playwright browser and expects a real Draw editor; `serve-pages-upgrade-dec28.py` switches loopback baseline and candidate package roots and provides the deferred-tab route. The current controlled staging fixture and `draw-packaged-offline-probe-dec29.mjs` verify package and worker behavior without a real service worker. A minimal real-browser driver for two distinct controlled staged releases could exercise install, waiting, skipWaiting, claim and CacheStorage sequencing for the staged worker source. It would require browser admission and a small driver, and could not establish canonical Draw artifact freshness or the actual Draw editor journey.

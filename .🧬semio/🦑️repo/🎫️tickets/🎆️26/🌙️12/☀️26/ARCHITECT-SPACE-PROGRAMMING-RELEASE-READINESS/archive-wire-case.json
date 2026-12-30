@@ -1,0 +1,37 @@
+{
+  "parent_pack": [
+    0,
+    1,
+    255
+  ],
+  "parent_spr": [
+    7,
+    8
+  ],
+  "members": [
+    {
+      "ordinal": 128,
+      "reference": {
+        "artifact_id": "文档",
+        "artifact_kind": "program",
+        "standard": "1",
+        "subset": "any"
+      },
+      "owner": {
+        "parent": {
+          "artifact_id": "root",
+          "artifact_kind": "program",
+          "standard": "1",
+          "subset": "any"
+        },
+        "slot": "space",
+        "child_id": "ä"
+      },
+      "envelope_pack": [
+        4,
+        5,
+        6
+      ]
+    }
+  ]
+}

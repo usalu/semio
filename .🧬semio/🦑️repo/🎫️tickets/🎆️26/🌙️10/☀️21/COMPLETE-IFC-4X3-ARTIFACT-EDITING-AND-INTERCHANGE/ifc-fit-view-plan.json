@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "changes": [
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+      "before": "4e0d1ec8327f211f88241978733c0a5e2f4702c6d4b1f1cef37a6034691126a5",
+      "after": "39e0c32340f3914cfc7cda6a7fa45597e390d852f654987170ba28447aa37497",
+      "bytes": 262769
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/viewport-input.ts",
+      "before": "ad9587722c77290f5aec113155c4f78c656d9062a92a5bfac1d511ff9737fb2b",
+      "after": "cac0490e34f58dcd581f312087d3a1e76a08bf2697ffafe86b9c64847ebb186a",
+      "bytes": 5621
+    }
+  ],
+  "overlay": "7f73b61d34e1db719d2f4f07ef4c88e7add0aaad6b7f6e1a56c9b20a0252e24a"
+}

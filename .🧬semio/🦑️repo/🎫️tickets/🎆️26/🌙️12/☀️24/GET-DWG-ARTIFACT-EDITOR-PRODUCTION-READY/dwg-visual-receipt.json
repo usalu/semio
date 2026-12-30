@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "nonce": "0123456789abcdef0123456789abcdef",
+  "origin": "http://127.0.0.1:12345",
+  "kind": "dwg-visual-round-trip"
+}

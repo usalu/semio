@@ -177,7 +177,7 @@ export function useIsActiveShellRoot(rootRef: { readonly current: HTMLElement | 
   return React.useSyncExternalStore(
     subscribeShellActivityV1,
     () => {
-      const active = activeShellRoot();
+      const active = activeShellRoot(rootRef.current?.ownerDocument);
       return !rootRef.current || !active || active === rootRef.current;
     },
     () => true,

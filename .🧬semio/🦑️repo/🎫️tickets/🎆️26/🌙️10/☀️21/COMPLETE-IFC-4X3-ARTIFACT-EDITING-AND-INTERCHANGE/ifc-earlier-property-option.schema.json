@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "count",
+    "updates"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 257,
+      "maximum": 257
+    },
+    "updates": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 100
+    }
+  }
+}

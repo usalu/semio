@@ -4,7 +4,15 @@ import {DARWIN_RUST_COMPILER_SUBSTRATE_V1} from "../🟦️.ts";
 import {dirname,join} from "node:path";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../../../../🔨️modules/🏃️process/🧭️routing/🟦️.ts";
-import {withDarwinHostCommitmentV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🟦️.ts";
+import {withDarwinHostCommitmentV1,withRecoveredDarwinHostCommitmentV1,requireDarwinHostCommitmentV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🟦️.ts";
+import {withNativePlatformCommittedChildRepairOfReadV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
+import {observePersistentOwnedApfsV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts";
+import {nativeImageInformationV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📥️information/🟦️.ts";
+import {nativeImageHdiutilProgramV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🛠️hdiutil/🟦️.ts";
+import {nativeImageAttachProgramV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👤️owners/🟦️.ts";
+import {restoreNativeOwnedApfsVolumeV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🟦️.ts";
+import {captureOwnedCommandV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import {captureDarwinRustRepairEvidenceV1} from "../🌱️partition/🟦️.ts";
 import {probeNativeDirectoryCaseSensitivityV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {repositoryPartitionBaseDirectoryV1} from "../../../📦️budget/🟦️.ts";
 import {sampleRepositoryHostFloorV1} from "../../../📦️budget/🛡️floor/🟦️.ts";
@@ -19,6 +27,34 @@ import {compilerChildRebirthModeV1,decideCompilerChildRebirthV1,rebirthCompilerC
 import {createDarwinCompilerChildRebirthPortsV1} from "./♻️retire/🔄️rebirth/⚙️ports.ts";
 import {DARWIN_RUST_SUBSTRATE_RECEIPT_V1 as receipt} from "./🧾️receipt/🟦️.ts";
 import {withDarwinCompilerParentSetupV1} from "./🏪️parent.ts";
+
+/** 🔎️ Observes the selected committed compiler image without granting mutation authority. */
+async function observeRegisteredCompilerTopologyV1(placement:ReturnType<typeof repositoryFundedDarwinCompilerPlacementV1>,control:ResourceLeaseControl){
+ const image=join(placement.child.directory,"fixed.dmg"),root=join(placement.child.directory,"m"),text=await captureOwnedCommandV1(nativeImageHdiutilProgramV1,["info","-plist"],placement.child.directory,{control,output:{maximumBytes:1048576,maximumLines:16384}});
+ return observePersistentOwnedApfsV1(nativeImageInformationV1(text),image,root,placement.child.directory,control);
+}
+
+/** 🩹️ Repairs only the issued owner's committed registered compiler child under its original parent and child writer. */
+export async function repairRegisteredDarwinCompilerChildV1(invocation:ScriptInvocation,control:ResourceLeaseControl):Promise<void>{
+ const workspace=requireDarwinRustBirthAuthorityV1(invocation,control),placement=repositoryQuotedDarwinCompilerPlacementV1(workspace);
+ if(!placement||!repositoryCommittedDarwinCompilerLaneV1(placement)){console.info("[repo] Compiler storage: no committed registered child / Compiler-Speicher: kein registriertes Kind");return;}
+ console.info(`[repo] Compiler storage: observing ${placement.child.directory} / Compiler-Speicher: Prüfung ${placement.child.directory}`);
+ await reregisterDarwinCompilerLaneCustodyV1(placement,control);
+ const initial=await observeRegisteredCompilerTopologyV1(placement,control);
+ if(initial.state==="main-mounted"){await withAdoptedDarwinCompilerChildV1(placement,invocation,control,async()=>{});console.info("[repo] Compiler storage: primary verified / Compiler-Speicher: Hauptvolume geprüft");return;}
+ if(initial.state!=="scratch-mounted")throw Error("Mounted registered compiler volume required for repair");
+ await withRecoveredDarwinHostCommitmentV1({targetAncestor:placement.fence,options:{...placement.parent,control}},async(parentProof,actual,parentRead)=>{
+  requireDarwinHostCommitmentV1(parentProof,placement.parent.directory,placement.parent.maximumPhysicalBytes,actual);
+  await withNativePlatformCommittedChildRepairOfReadV1(parentRead,{...placement.child,control:actual},async custody=>{
+   const check=()=>{custody.check();requireDarwinHostCommitmentV1(parentProof,placement.parent.directory,placement.parent.maximumPhysicalBytes,custody.control);};
+   await custody.recheck();const evidence=await captureDarwinRustRepairEvidenceV1({...placement.child,control:custody.control},custody.control,check);
+   if(evidence.topology.state==="scratch-mounted"){console.info("[repo] Compiler storage: repairing scratch mount / Compiler-Speicher: Hilfsvolume wird korrigiert");await restoreNativeOwnedApfsVolumeV1(evidence.topology,{check:evidence.check,observe:evidence.observe,requireBare:evidence.requireBare,unmount:async device=>{await evidence.run(nativeImageAttachProgramV1,["unmount",device]);},mount:async device=>{await evidence.run(nativeImageAttachProgramV1,["mount","-mountPoint",evidence.root,device]);}});}
+   else if(evidence.topology.state!=="main-mounted")throw Error("Original mounted registered compiler volume required");
+   await custody.recheck();
+  });
+ });
+ console.info("[repo] Compiler storage: primary verified / Compiler-Speicher: Hauptvolume geprüft");
+}
 
 /** 🔠️ Determines whether the original backend can serve the compiler without a funded lane. */
 export function originalCompilerCanServeV1(backend:string,mode:"sensitive"|"fold-safe"|undefined,parentSensitive:boolean):boolean{
@@ -58,7 +94,7 @@ export async function provisionDarwinCompilerSubstrateV1(invocation:ScriptInvoca
   await reregisterDarwinCompilerLaneCustodyV1(placement,control);
   await withAdoptedDarwinCompilerChildV1(placement,invocation,control,async()=>{});
  };
- if(lane){await verifyCommitted(lane);return;}
+ if(lane){await repairRegisteredDarwinCompilerChildV1(invocation,control);await verifyCommitted(lane);return;}
  const existing=await observeExistingRepositoryCompilerV1(workspace,invocation,control);
  const backend=nativeStorageBackendOfDirectoryV1(original,{platform:process.platform}).id;
  if(originalCompilerCanServeV1(backend,existing,backend===DARWIN_RUST_COMPILER_SUBSTRATE_V1.directoryBackend&&existing===undefined&&probeNativeDirectoryCaseSensitivityV1(dirname(original))))return;
@@ -87,6 +123,6 @@ export async function ensureDarwinCompilerLaneV1(invocation:ScriptInvocation,con
  if(process.platform!=="darwin"||!darwinRustBirthAuthorizedV1(invocation,control))return;
  const quoted=repositoryQuotedDarwinCompilerPlacementV1(requireDarwinRustBirthAuthorityV1(invocation,control));
  if(!quoted)return;
- if(repositoryCommittedDarwinCompilerLaneV1(quoted)&&repositoryFundedDarwinCompilerPresentV1(quoted)){await rebirthUndersizedDarwinCompilerChildV1(invocation,control);return;}
+ if(repositoryCommittedDarwinCompilerLaneV1(quoted)&&repositoryFundedDarwinCompilerPresentV1(quoted)){await repairRegisteredDarwinCompilerChildV1(invocation,control);await rebirthUndersizedDarwinCompilerChildV1(invocation,control);return;}
  await provisionDarwinCompilerSubstrateV1(invocation,control);
 }

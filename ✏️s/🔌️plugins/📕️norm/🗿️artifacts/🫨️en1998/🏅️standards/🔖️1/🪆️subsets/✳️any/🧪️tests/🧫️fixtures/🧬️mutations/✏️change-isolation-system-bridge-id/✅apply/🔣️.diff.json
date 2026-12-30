@@ -116,7 +116,8 @@
           "strengthN": null,
           "stiffnessNPerM": null,
           "yieldDisplacementM": null,
-          "capacityM": null
+          "capacityM": null,
+          "offsetDisplacementM": null
         }
       }
     ]
@@ -134,6 +135,12 @@
     "modified": []
   },
   "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "tankShellAssessments": {
     "removed": [],
     "inserted": [],
     "moved": [],

@@ -1,0 +1,48 @@
+[
+  {
+    "label": "accepts the exact issued release receipt",
+    "valid": true
+  },
+  {
+    "label": "rejects a replaced source tree with identical WASM",
+    "changes": {
+      "sourceTreeDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    },
+    "valid": false
+  },
+  {
+    "label": "rejects replaced normalized provenance with identical WASM",
+    "changes": {
+      "provenanceSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    "valid": false
+  },
+  {
+    "label": "rejects different compiler artifact bytes",
+    "compilerSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "valid": false
+  },
+  {
+    "label": "rejects another plugin even when recorded receipt matches",
+    "changes": {
+      "pluginId": "other",
+      "packageId": "semio:other"
+    },
+    "repin": true,
+    "valid": false
+  },
+  {
+    "label": "rejects a prototype even when recorded receipt matches",
+    "changes": {
+      "profile": "prototype"
+    },
+    "repin": true,
+    "valid": false
+  },
+  {
+    "label": "rejects rewritten noncanonical receipt bytes",
+    "compact": true,
+    "repin": true,
+    "valid": false
+  }
+]

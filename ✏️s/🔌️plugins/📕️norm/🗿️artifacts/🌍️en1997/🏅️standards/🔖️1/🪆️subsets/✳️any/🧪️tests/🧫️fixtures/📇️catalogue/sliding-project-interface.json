@@ -4,7 +4,7 @@
   "verticalPermanentN": 400000,
   "horizontalVariableN": 200000,
   "angleDeg": 20,
-  "expectedResistanceN": 145588.09370648093,
+  "expectedResistanceN": 116470.47496518475,
   "cases": [
     {
       "reference": null,

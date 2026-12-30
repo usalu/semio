@@ -24,17 +24,9 @@ impl Default for LayoutPlayApp {
     }
 }
 
-/// 🛠️ The app-wide active tool of this session; `select` until the user picks another.
-fn active_tool(view_state: &semio_plugin::ViewModel) -> &str {
-    view_state.active_tool_id.as_deref().filter(|tool| !tool.is_empty()).unwrap_or(semio_s_artifact_layout_layout_editor_commands::modes::edit::tools::select::TOOL_ID)
-}
-
-/// 🤚️ What the canvas host is told is active in this window: its pan utility while that utility is active, otherwise the app tool.
-fn canvas_mode(view_state: &semio_plugin::ViewModel) -> &str {
-    match view_state.active_utility_id.as_deref() {
-        Some(utility) if utility == semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::pan::UTILITY_ID => utility,
-        _ => active_tool(view_state),
-    }
+/// 📐️ Both scene publication and pointer dispatch use the addressed window's input.
+pub(super) fn canvas_mode(view_state: &semio_plugin::ViewModel) -> &str {
+    view_state.window_input().unwrap_or(semio_s_artifact_layout_layout_editor_commands::modes::edit::tools::select::TOOL_ID)
 }
 
 impl LayoutPlayApp {
@@ -563,7 +555,7 @@ impl ArtifactEditor for LayoutPlayApp {
 
     fn uses_render_work(body_key:&str)->bool{matches!(body_key,LAYOUT_PLAY_BODY_BLUEPRINT|LAYOUT_PLAY_BODY_PREVIEW)}
     fn begin_render_work(_body_key:&str,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Self::RenderWork>,semio_framework_job::OriginalTurnFailure>{let demand=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Self::RenderWork>(),depth:1,..Default::default()};if cx.should_yield()||cx.is_cancelled()||!cx.retained_work_can_enter(demand){return Ok(None);}let work=semio_s_artifact_layout_layout_engine::render_work::LayoutRenderWork::new();cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);Ok(Some(work))}
-    fn mounted_job_prepare_snapshot_read(_operation: semio_plugin::AppRenderOperationContext, snapshot: &Self::Snapshot, _windows: &semio_plugin::WindowConfigOwnerRegistry, _view: Option<&semio_plugin::ViewModel>, _grant: semio_framework_value::RetainedCloneGrant) -> semio_plugin::MountedSnapshotReadPreparation {
+    fn mounted_job_prepare_snapshot_read(_operation: semio_plugin::AppRenderOperationContext, snapshot: &Self::Snapshot, _windows: &semio_plugin::WindowConfigOwnerRegistry, _window_transients: &semio_plugin::WindowTransientOwnerRegistry, _view: Option<&semio_plugin::ViewModel>, _grant: semio_framework_value::RetainedCloneGrant) -> semio_plugin::MountedSnapshotReadPreparation {
         semio_plugin::MountedSnapshotReadPreparation { ready: snapshot.references_drawing(), ..Default::default() }
     }
 

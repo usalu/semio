@@ -1,0 +1,84 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🦀️.rs
+@@ -59,14 +59,16 @@
+   Ok(match step{PluginLifecycleStep::Progress(progress)=>InteractiveJobCloseStep::Pending{progress},PluginLifecycleStep::Complete(progress)=>InteractiveJobCloseStep::Complete{progress},PluginLifecycleStep::Blocked{..}|PluginLifecycleStep::AwaitingInput{..}=>InteractiveJobCloseStep::Blocked})
+  })}
+  /// ♻️ Retires an original fixture root through this caller's funded physical source.
+- pub fn retire_owned<T:semio_framework_value::retirement::RetireOwned>(&mut self,value:T,grant:RetainedCloneGrant){
++ pub fn retire_owned<T:semio_framework_value::retirement::RetireOwned>(&mut self,value:T,grant:RetainedCloneGrant){self.retire_through(value,grant,false)}
++ /// 🚪️ Drives one root retirement; `sourced` lends each uncontrolled step the turn's own Source, which residents born under a receiving turn require.
++ fn retire_through<T:semio_framework_value::retirement::RetireOwned>(&mut self,value:T,grant:RetainedCloneGrant,sourced:bool){
+   use semio_framework_value::ErasedSnapshotRetirement;
+   let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::retain(value);let mut last_fuel=0;let mut last_grant=grant;
+   for _ in 0..self.source_stock.maximum_items {
+    if owner.terminal_is_empty(){break}
+    self.turn(grant,|cx|{
+     last_fuel=cx.fuel_remaining();last_grant=cx.retained_grant();let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.selected_demand(body)?;let birth=owner.requires_original_birth();let controlled=ErasedSnapshotRetirement::requires_original_control(&owner);
+-    if !birth&&!controlled{semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(body,effect))?;return Ok(())}
++    if !birth&&!controlled{let advance=|effect:&mut RetainedAllocationEffect<'_>|owner.step(body,effect);if sourced{semio_framework_job::close_original_source_effect_step(cx,demand,advance)?;}else{semio_framework_job::close_original_effect_step(cx,demand,advance)?;}return Ok(())}
+     if cx.retirement_should_yield()||!cx.retained_work_can_enter(demand){return Ok(())}
+     let loan=cx.retained_grant();let Some((polled,_))=cx.with_original_source_effect(loan,|cx,effect|cx.with_native_retirement(|native|native.with_original_close(|original|Ok::<_,ValueError>(if birth{owner.step_original_birth(original,loan)}else{ErasedSnapshotRetirement::close_original_step(&mut owner,original,body,effect)}))))? else{return Ok(())};
+     let turn=match polled?{RetainedWorkPoll::Pending{work}=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work},RetainedWorkPoll::Complete(turn)=>turn};semio_framework_job::receive_original_retained_work(cx,turn)?;Ok(())
+@@ -75,7 +77,7 @@
+   assert!(owner.terminal_is_empty(),"finite original fixture source must fund root retirement: type={} demand={:?} work={:?} control={} birth={} grant={last_grant:?} fuel={last_fuel}",std::any::type_name::<T>(),owner.selected_demand(last_grant.maximum_copy_bytes),owner.next_computational_work(last_grant.maximum_copy_bytes),ErasedSnapshotRetirement::requires_original_control(&owner),owner.requires_original_birth());
+  }
+  /// ♻️ Retires the whole native receiver through its typed original-controlled retirement owner.
+- pub fn retire_receiver<I,T>(&mut self,owner:NativeReceivingOriginal<I,T>,grant:RetainedCloneGrant) where I:semio_framework_value::retirement::RetireOwned+Sync,T:NativeReceive<I>{self.retire_owned(owner,grant)}
++ pub fn retire_receiver<I,T>(&mut self,owner:NativeReceivingOriginal<I,T>,grant:RetainedCloneGrant) where I:semio_framework_value::retirement::RetireOwned+Sync,T:NativeReceive<I>{self.retire_through(owner,grant,true)}
+  /// 🛬️ Receives the caller's genuine original input with the same decoder, grants and funded cleanup.
+  pub fn receive_native<I,T>(&mut self,input:I,grant:RetainedCloneGrant)->T where I:semio_framework_value::retirement::RetireOwned+Sync,T:NativeReceive<I>{
+   self.try_receive_native(input,grant).unwrap_or_else(|failure|panic!("original native fixture receiving: {failure:?}"))
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs
+@@ -7,7 +7,7 @@
+ use semio_framework_value::{RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,retained_clone::NativeAllocationIdentity};
+ use semio_framework_value::native_decoding::NativeSharedAdmission;
+ use semio_plugin_decl_emission::ViewLease;
+-use semio_plugin_job_receiving::original_steps::{begun,fixed,funded,receipt,receiver_close,receiving,receiving_primary,retired,retired_poll};
++use semio_plugin_job_receiving::original_steps::{begun,fixed,funded,receipt,receiver_close,receiving,receiving_primary,retired,retired_native,retired_poll};
+ use crate::{adopted,built,built_with,unbuilt};
+ 
+ pub(super) struct OriginalManifestMetadata{
+@@ -105,7 +105,7 @@
+    if admission.terminal_is_empty(){self.admission.take();}
+    return Ok(false)
+   }
+-  if let Some(receiver)=self.receiver.as_mut(){if !receiver.terminal_is_empty(){let d=if receiver.is_closing(){receiver.close_demands(body)?}else{receiver.begin_close_demand()?};retired_poll(cx,d,|effect|receiver_close(receiver,body,effect))?;return Ok(false)}if paid(cx,size_of::<usize>())?{self.receiver.take();}return Ok(false)}
++  if let Some(receiver)=self.receiver.as_mut(){if !receiver.terminal_is_empty(){let d=if receiver.is_closing(){receiver.close_demands(body)?}else{receiver.begin_close_demand()?};retired_native(cx,d,|effect|receiver_close(receiver,body,effect))?;return Ok(false)}if paid(cx,size_of::<usize>())?{self.receiver.take();}return Ok(false)}
+   if !self.allocation.terminal_is_empty(){let d=self.allocation.close_demand()?;retired_poll(cx,d,|effect|self.allocation.close_step(effect))?;return Ok(false)}
+   if !self.retirement.is_empty(){let d=self.retirement.demands(body)?;retired_poll(cx,d,|effect|self.retirement.step_granted(body,effect))?;return Ok(false)}
+   macro_rules! close{($field:ident,$ty:ty)=>{if self.$field.is_some(){let d=self.retirement.next_owner_demands::<$ty>(true,&None,body)?;begun(cx,d,|effect|self.retirement.begin_granted(&mut self.$field,effect))?;return Ok(false)}}}close!(bytes,Vec<u8>);close!(parsed,DslValue);close!(source,RetainedCloneSource<DslValue>);close!(owned_view,ViewModel);close!(view,ViewLease);close!(actor,String);close!(meta,ActionMeta);unbuilt(cx,&mut self.construction)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🦀️.rs
+@@ -20,3 +20,20 @@
+ fn original_native_fixture_refuses_invalid_rows_and_closes_partial_owners(){
+     let fixture=fixture();for row in fixture["invalid"].as_array().unwrap(){let mut caller=OriginalWorkFixture::with_source(OperationId(996),Generation(17),policy(),||Some(1),u64::MAX,1<<24);let result=caller.try_receive_native::<DslValue,PersistentList<i64>>(native(row),policy());let error=match result{Ok(value)=>{caller.retire_owned(value,policy());panic!("invalid native fixture was accepted: {row}")},Err(error)=>error};assert!(error.receiving().is_some());caller.retire_owned(error,policy());let list:PersistentList<i64>=caller.receive_native(vec![7i64].to_value(),policy());assert_eq!(list.get(0),Some(&7));caller.retire_owned(list,policy());caller.finish();}
+ }
++
++#[test]
++fn original_native_fixture_closes_a_partly_received_record_after_every_early_turn(){
++    let fixture=fixture();let row=&fixture["record"];let turn=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096};
++    let mut caller=OriginalWorkFixture::with_source(OperationId(997),Generation(17),policy(),||Some(1),u64::MAX,1<<24);
++    let actual:semio_framework::ViewModel=caller.try_receive_native(native(row),turn).unwrap();assert_eq!(actual,serde_json::from_value::<semio_framework::ViewModel>(row.clone()).unwrap());caller.retire_owned(actual,turn);caller.finish();
++    for prefix in 1..=fixture["recordPrefixTurns"].as_u64().unwrap(){
++        let mut caller=OriginalWorkFixture::with_source(OperationId(998),Generation(17),policy(),||Some(1),u64::MAX,1<<24);
++        let source=caller.admit_source(native(row),turn);let mut owner=NativeReceivingOriginal::<DslValue,semio_framework::ViewModel>::new(source);let mut quote=None;
++        for step in 0..prefix+4096{
++            if owner.output_ready()||step>=prefix&&!owner.advance_pending(){break}
++            let mut refused=None;caller.turn(turn,|cx|receive_scope(cx,&mut owner,&mut quote,&mut refused)).unwrap();assert!(refused.is_none(),"prefix {prefix}: {refused:?}");
++        }
++        assert!(!owner.advance_pending()||owner.output_ready(),"prefix {prefix} left an unsettled receiving action");
++        caller.retire_receiver(owner,turn);caller.finish();
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🧫️fixtures/🔣️.json
+@@ -7,5 +7,7 @@
+   "maximumReleaseBytes":1073741824,
+   "maximumDepth":4096,
+   "valid":[[],[7],[0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32]],
+-  "invalid":[null,{},"array",["number"],[1.5]]
++  "invalid":[null,{},"array",["number"],[1.5]],
++  "record":{"activeModeId":"edit","activeToolId":"move","focusedWindowId":"main","locale":"de","terminology":"reuse"},
++  "recordPrefixTurns":128
+ }

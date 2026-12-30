@@ -46,7 +46,8 @@ def construction_valid(layers):
 
 def refusals(case, wall):
     hosts = {surface["id"] for surface in case["surfaces"]}
-    taken, found = set(hosts), []
+    windows = case.get("fenestrations", [])
+    taken, found = hosts | {window["id"] for window in windows}, []
     normal = unit(area_vector(wall))
     for door in case["doors"]:
         if door["id"] in taken:
@@ -57,20 +58,22 @@ def refusals(case, wall):
             rule = "doorProperties"
         elif not construction_valid(CONSTRUCTIONS.get(door["construction_id"], [])):
             rule = "doorConstruction"
-        elif door["vertices_m"] and (len(door["vertices_m"]) < 3 or any(abs(dot(sub(p, wall[0]), normal)) > 0.02 for p in door["vertices_m"])):
+        elif door["vertices_m"] and (len(door["vertices_m"]) < 3 or any(abs(dot(sub(p, wall[0]), normal)) > CASES["planeToleranceMeters"] for p in door["vertices_m"])):
             rule = "doorPolygon"
         else:
             rule = None
         taken.add(door["id"])
         if rule:
             found.append([rule, door["id"]])
-    openings = {surface: sum(d["area_m2"] for d in case["doors"] if d["surface_id"] == surface) for surface in hosts}
+    doors = {door["surface_id"] for door in case["doors"]}
+    apertures = case["doors"] + windows
+    openings = {surface: sum(row["area_m2"] for row in apertures if row["surface_id"] == surface) for surface in hosts}
     for surface in case["surfaces"]:
         identifier = surface["id"]
-        if openings[identifier] > math.sqrt(dot(area_vector(wall), area_vector(wall))) + 1e-6:
+        if identifier in doors and openings[identifier] > math.sqrt(dot(area_vector(wall), area_vector(wall))) + CASES["areaToleranceSquareMeters"]:
             found.append(["openingArea", identifier])
         partner = surface["boundary"].get("Interzone") if isinstance(surface["boundary"], dict) else None
-        if partner and identifier < partner and openings[identifier] and openings.get(partner):
+        if partner and identifier < partner and (identifier in doors or partner in doors) and openings[identifier] and openings.get(partner):
             found.append(["openingPair", identifier])
     return found
 

@@ -32,7 +32,7 @@ fn entity(kind: EntityKind, id: &str, geometry: Geometry, role: MaterialRole, ut
         entity: EntityRef::new(kind, id, format!("{}[id={id}]", granularity(kind))),
         geometry,
         appearance,
-        utilisation: util.map(|(ratio, status)| UtilisationBinding { check_id: format!("check-{id}"), ratio, status, per_station: None, stale: false }),
+        utilisation: util.map(|(ratio, status)| UtilisationBinding { check_id: format!("check-{id}"), ratio: Some(ratio), status, per_station: None, stale: false }),
         label: None,
         accessible_name: copy(&format!("Entity {id}"), &format!("Objekt {id}")),
         accessible_detail: copy("detail", "Detail"),
@@ -260,8 +260,58 @@ fn a_lane_check_frames_the_camera_on_the_selected_entities_and_a_free_lane_keeps
     assert_ne!(camera, preset_pose(&scene, stepped.config.preset));
 }
 
+/// 🎥️ Every viewport action that changes the look of the scene reaches the rendered view, not only the lane that stores it.
+#[test]
+fn every_view_action_of_the_lane_reaches_the_rendered_viewport() {
+    use crate::viewport3d::camera::{adjust, fit_selection, fit_worst, preset_pose};
+    use crate::viewport3d::config::{CameraPreset, ColourRamp};
+    use crate::viewport3d::picking::entity_address;
+    use crate::{view_event, NormTransient, VIEW_ACTION_CAMERA, VIEW_ACTION_COLOUR_MAP, VIEW_ACTION_DEFORMATION, VIEW_ACTION_FRAME_TARGET, VIEW_ACTION_LAYER, VIEW_ACTION_ORBIT_YAW, VIEW_ACTION_SECTION, VIEW_ACTION_ZOOM};
+    let scene = scene_of(vec![beam("b1", 4.0, Some((0.94, CheckStatus::Pass))), beam("b2", 10.0, Some((0.31, CheckStatus::Pass)))]);
+    let selected = vec![entity_address(EntityKind::Member, "b2").expect("address")];
+    let shown = |events: &[(&str, Option<&str>, Option<f64>)]| {
+        let lane = events.iter().map(|(action, text, number)| view_event(action, *text, *number).expect("a view action")).fold(NormTransient::default(), NormTransient::apply).view;
+        ViewportView { lane, ..ViewportView::default() }.resolved(&scene)
+    };
+    let camera = |view: &ViewportView| crate::toolbar::lowered_viewport(&scene, view, &selected, Lang::En).camera;
+    let rest = shown(&[]);
+    let layer = scene.layers.first().expect("a layer").id.clone();
+    let hidden = shown(&[(VIEW_ACTION_LAYER, Some(layer.as_str()), None)]).config.hidden_layers;
+    assert!(hidden.contains(&layer) && !rest.config.hidden_layers.contains(&layer));
+    assert_eq!(shown(&[(VIEW_ACTION_COLOUR_MAP, Some("inferno"), None)]).config.ramp, ColourRamp::Inferno);
+    assert_eq!(shown(&[(VIEW_ACTION_DEFORMATION, None, Some(25.0))]).config.deformation_scale, 25.0);
+    let section = shown(&[(VIEW_ACTION_SECTION, None, Some(1.5))]).config.section.expect("a section plane");
+    assert_eq!((section.origin.z, section.normal.z), (1.5, 1.0));
+    let plan = shown(&[(VIEW_ACTION_CAMERA, Some("plan"), None)]);
+    assert_eq!((plan.config.preset, camera(&plan)), (CameraPreset::Plan, preset_pose(&scene, CameraPreset::Plan)));
+    assert_eq!(camera(&shown(&[(VIEW_ACTION_FRAME_TARGET, Some("selection"), None)])), fit_selection(&scene, &["b2".to_string()], rest.config.preset));
+    assert_eq!(camera(&shown(&[(VIEW_ACTION_FRAME_TARGET, Some("worst"), None)])), fit_worst(&scene, rest.config.preset));
+    assert_ne!(fit_worst(&scene, rest.config.preset), fit_selection(&scene, &["b2".to_string()], rest.config.preset));
+    let whole = preset_pose(&scene, rest.config.preset);
+    assert_eq!(camera(&rest), whole);
+    let turned = shown(&[(VIEW_ACTION_ORBIT_YAW, None, Some(30.0)), (VIEW_ACTION_ZOOM, None, Some(2.0))]);
+    let moved = turned.lane.camera.clone();
+    assert!(moved.yaw != 0.0 && moved.zoom.is_some());
+    assert_eq!(camera(&turned), adjust(whole, moved.yaw, moved.pitch, moved.pan_x, moved.pan_y, moved.zoom.unwrap_or(1.0)));
+}
+
+/// ⏯️ The step rows carry the direction the action expects, never the value the step would lead to: going back to a positive value is still a step back.
+#[test]
+fn the_step_rows_of_the_toolbar_carry_their_direction() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    use crate::{view_event, NormTransient, VIEW_ACTION_SEEK, VIEW_ACTION_TRACK};
+    let mut scene = scene_of(vec![field_beam("b1", vec![vertex_field("temp@0", QuantityKind::Temperature, vec![20.0, 20.0])], "temp@0")]);
+    scene.tracks = vec![fire_track()];
+    let lane = [(VIEW_ACTION_TRACK, Some("fire"), None), (VIEW_ACTION_SEEK, None, Some(1800.0))].iter().filter_map(|(action, text, number)| view_event(action, *text, *number)).fold(NormTransient::default(), NormTransient::apply).view;
+    let view = ViewportView { lane, ..ViewportView::default() }.resolved(&scene);
+    let rows = projected(render_toolbar(&scene, &view, semio_ui_locale::Locale::En, "s.norm.test@1/*#editor").expect("toolbar").0.expect("some"));
+    let number_of = |id: &str| rows.split_once(id).expect("the step row").1.split_once("\"number\":").expect("its number").1.split([',', '}']).next().expect("a number").parse::<f64>().expect("a number");
+    assert_eq!((number_of("norm-viewport.step-back"), number_of("norm-viewport.step-forward")), (-1.0, 1.0));
+}
+
 #[test]
 fn the_keyboard_help_lists_every_shortcut_in_english_and_german() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     use crate::accessibility::focus_order::{chord_text, shortcuts};
     let body = "norm.x.viewport";
     let host = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
@@ -315,17 +365,22 @@ fn touch_json(view: &ViewportView, device: Option<DeviceClass>, locale: semio_ui
 }
 
 #[test]
-fn the_nudge_buttons_of_a_tap_to_nudge_device_commit_one_schema_step_in_one_set_fields() {
+fn the_nudge_buttons_commit_one_schema_step_in_one_set_fields_and_name_grip_direction_and_step() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     use semio_ui_locale::Locale;
     let view = ViewportView { lanes: LaneOverlays { handles: vec![grip("b1/x", 1.0, (-5.0, 5.0), 0.5)], ..Default::default() }, ..Default::default() };
     let phone = touch_json(&view, Some(DeviceClass::Mobile), Locale::En).expect("a phone offers nudge buttons");
-    for needle in ["norm-viewport.nudge.b1/x.minus", "norm-viewport.nudge.b1/x.plus", "setFields", "commit", "1.5", "0.5", "Position", "Handles"] {
+    for needle in ["norm-viewport.nudge.b1/x.minus", "norm-viewport.nudge.b1/x.plus", "setFields", "commit", "1.5", "0.5", "Position: decrease by 0.5 m", "Position: increase by 0.5 m", "Move with buttons"] {
         assert!(phone.contains(needle), "{needle}: {phone}");
     }
     let german = touch_json(&view, Some(DeviceClass::Tablet), Locale::De).expect("a tablet offers nudge buttons");
-    assert!(german.contains("Lage") && german.contains("Griffe"), "{german}");
-    assert!(touch_json(&view, Some(DeviceClass::Desktop), Locale::En).is_none(), "the desktop keeps the pointer and the keyboard");
+    assert!(german.contains("Lage: um 0,5 m verringern") && german.contains("Lage: um 0,5 m erhöhen") && german.contains("Mit Knöpfen verschieben"), "{german}");
+    let desktop = touch_json(&view, Some(DeviceClass::Desktop), Locale::En).expect("the desktop offers the same buttons for the keyboard");
+    assert!(desktop.contains("norm-viewport.nudge.b1/x.minus") && desktop.contains("Move with buttons"), "{desktop}");
+    let values = crate::toolbar::nudge_readout(&view.lanes, Locale::En).expect("renders").expect("one line of values");
+    let values = projected(values);
+    assert!(values.contains("Position: 1 m") && values.contains("polite"), "{values}");
+    assert!(crate::toolbar::nudge_readout(&LaneOverlays::default(), Locale::En).expect("renders").is_none(), "no grips, no line");
     assert!(touch_json(&view, None, Locale::En).is_none(), "before the shell chose a layout there is no device to adapt to");
     let none = ViewportView::default();
     assert!(touch_json(&none, Some(DeviceClass::Mobile), Locale::En).is_none(), "nothing selected, no grips, no buttons");

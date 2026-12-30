@@ -1,0 +1,40 @@
+{
+  "cases": [
+    [
+      "bookmark",
+      "é",
+      254,
+      true
+    ],
+    [
+      "bookmark",
+      "é",
+      255,
+      false
+    ],
+    [
+      "bookmark",
+      "日",
+      169,
+      true
+    ],
+    [
+      "figure",
+      "a",
+      508,
+      true
+    ],
+    [
+      "figure",
+      "a",
+      509,
+      false
+    ],
+    [
+      "figure",
+      "😀",
+      128,
+      false
+    ]
+  ]
+}

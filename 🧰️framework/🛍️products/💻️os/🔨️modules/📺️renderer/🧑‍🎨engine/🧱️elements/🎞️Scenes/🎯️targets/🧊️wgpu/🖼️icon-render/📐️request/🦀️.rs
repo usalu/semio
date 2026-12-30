@@ -91,6 +91,8 @@ pub struct IconRenderLayerMappingFields {
     pub width: Option<f32>,
     #[serde(default)]
     pub fill_color: Option<String>,
+    #[serde(default)]
+    pub opacity: Option<f64>,
     #[serde(default = "icon_render_default_layer_visible")]
     pub visible: bool,
 }
@@ -185,8 +187,11 @@ pub enum IconRenderFormat {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IconRenderRequestFields {
-    pub asset_url: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "icon_render_present")]
+    pub asset_url: Option<String>,
+    #[serde(default, deserialize_with = "icon_render_present")]
+    pub sources: Option<Vec<IconRenderSourceFields>>,
+    #[serde(default, deserialize_with = "icon_render_present")]
     pub transform: Option<IconRenderTransformFields>,
     pub format: IconRenderFormat,
     pub camera: IconRenderCameraFields,
@@ -215,6 +220,26 @@ pub struct IconRenderRequestFields {
 }
 
 impl IconRenderRequestFields {
+    /// 🧩️ Admits either one asset or an ordered assembly without mixing the two forms.
+    pub fn validate_sources(&self) -> Result<(), &'static str> {
+        match (&self.asset_url, &self.sources) {
+            (Some(url), None) if !url.is_empty() => {},
+            (None, Some(sources)) => {
+                if self.transform.is_some() { return Err("icon assembly cannot use a top-level transform") }
+                icon_render_validate_sources(sources.iter())?;
+            },
+            _ => return Err("icon request needs exactly one asset URL or source list"),
+        }
+        if self.transform.is_some_and(|transform| !transform.is_finite()) { return Err("icon transform must be finite") }
+        Ok(())
+    }
+
+    /// 📦️ Returns the single-model input only when the native renderer can consume it.
+    pub fn single_asset_url(&self) -> Result<&str, &'static str> {
+        self.validate_sources()?;
+        self.asset_url.as_deref().ok_or("native icon assemblies are not yet supported")
+    }
+
     /// 📏️ The sheet resolution in dots per inch.
     pub fn dpi(&self) -> f64 {
         self.resolution.unwrap_or(96.0)
@@ -231,24 +256,77 @@ impl IconRenderRequestFields {
     }
 }
 
-#[derive(Clone, Copy, Deserialize)]
+fn icon_render_present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(deserializer: D) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+
+/// 🪓️ A source contributes visible subject geometry or acts as a cutter.
+#[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum IconRenderSourceRole {
+    #[default]
+    Subject,
+    Cutter,
+}
+
+/// 🧱️ One ordered source instance, independently transformed and faded.
+#[derive(Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct IconRenderSourceFields {
+    pub id: String,
+    pub asset_url: String,
+    #[serde(default)]
+    pub role: IconRenderSourceRole,
+    #[serde(default, deserialize_with = "icon_render_present")]
+    pub transform: Option<IconRenderTransformFields>,
+    #[serde(default, deserialize_with = "icon_render_present")]
+    pub opacity: Option<f64>,
+}
+
+/// 🛂️ Validates the ordered sources independently of their asset custody.
+pub fn icon_render_validate_sources<'a>(sources: impl IntoIterator<Item = &'a IconRenderSourceFields>) -> Result<(), &'static str> {
+    let mut ids = std::collections::HashSet::new();
+    for (index, source) in sources.into_iter().enumerate() {
+        if index >= 256 { return Err("icon assembly exceeded 256 sources") }
+        if source.id.is_empty() || source.asset_url.is_empty() { return Err("icon source ID and asset URL must not be empty") }
+        if !ids.insert(source.id.as_str()) { return Err("icon source IDs must be unique") }
+        if source.opacity.is_some_and(|opacity| !opacity.is_finite() || !(0.0..=1.0).contains(&opacity)) { return Err("icon source opacity must be between zero and one") }
+        if source.transform.is_some_and(|transform| !transform.is_finite()) { return Err("icon source transform must be finite") }
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
 pub struct IconRenderTransformFields {
     pub position: [f32; 3],
     pub rotation: [f32; 4],
     pub scale: [f32; 3],
 }
 
+impl IconRenderTransformFields {
+    fn is_finite(self) -> bool {
+        self.position.into_iter().chain(self.rotation).chain(self.scale).all(f32::is_finite)
+    }
+}
+
 impl Default for IconRenderTransformFields {
     fn default() -> Self { Self { position: [0.0; 3], rotation: [0.0, 0.0, 0.0, 1.0], scale: [1.0; 3] } }
 }
 
-pub fn icon_render_model(request: &IconRenderRequestFields) -> ui_scene::math::Mat4 {
-    let transform = request.transform.unwrap_or_default();
+/// 🧮️ The world matrix of one source's transform, or identity when absent.
+pub fn icon_render_transform_model(transform: Option<IconRenderTransformFields>) -> ui_scene::math::Mat4 {
+    let transform = transform.unwrap_or_default();
     ui_scene::math::Instance3d::model_from_trs(transform.position, transform.rotation, transform.scale)
 }
 
-pub fn icon_render_subject_bounds(request: &IconRenderRequestFields, bounds: ([f32; 3], [f32; 3])) -> ([f64; 3], [f64; 3]) {
-    let model = icon_render_model(request).cols.map(|column| column.map(f64::from));
+pub fn icon_render_model(request: &IconRenderRequestFields) -> ui_scene::math::Mat4 {
+    icon_render_transform_model(request.transform)
+}
+
+/// 📦️ The world bounds of one transformed source's local axis-aligned bounds.
+pub fn icon_render_transform_bounds(transform: Option<IconRenderTransformFields>, bounds: ([f32; 3], [f32; 3])) -> ([f64; 3], [f64; 3]) {
+    let model = icon_render_transform_model(transform).cols.map(|column| column.map(f64::from));
     let mut minimum = [f64::INFINITY; 3];
     let mut maximum = [f64::NEG_INFINITY; 3];
     for corner in 0..8 {
@@ -260,6 +338,28 @@ pub fn icon_render_subject_bounds(request: &IconRenderRequestFields, bounds: ([f
         }
     }
     (minimum, maximum)
+}
+
+/// 🗺️ Union of the world bounds of all supplied source instances; an empty assembly has no bounds.
+pub fn icon_render_assembly_bounds(sources: impl IntoIterator<Item = (Option<IconRenderTransformFields>, ([f32; 3], [f32; 3]))>) -> Result<Option<([f64; 3], [f64; 3])>, &'static str> {
+    let mut union: Option<([f64; 3], [f64; 3])> = None;
+    for (transform, (minimum, maximum)) in sources {
+        if transform.is_some_and(|value| !value.is_finite()) || (0..3).any(|axis| !minimum[axis].is_finite() || !maximum[axis].is_finite() || minimum[axis] > maximum[axis]) {
+            return Err("icon source bounds and transform must be finite and ordered");
+        }
+        let (low, high) = icon_render_transform_bounds(transform, (minimum, maximum));
+        if low.iter().chain(&high).any(|value| !value.is_finite()) { return Err("icon source world bounds must be finite") }
+        if let Some((minimum, maximum)) = &mut union {
+            for axis in 0..3 { minimum[axis] = minimum[axis].min(low[axis]); maximum[axis] = maximum[axis].max(high[axis]); }
+        } else {
+            union = Some((low, high));
+        }
+    }
+    Ok(union)
+}
+
+pub fn icon_render_subject_bounds(request: &IconRenderRequestFields, bounds: ([f32; 3], [f32; 3])) -> ([f64; 3], [f64; 3]) {
+    icon_render_transform_bounds(request.transform, bounds)
 }
 
 pub fn icon_render_default_zoom() -> f64 {

@@ -1,0 +1,11 @@
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/📏️dimensions/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/📏️dimensions/🦀️.rs
+@@ -168,7 +168,7 @@
+                 }
+             };
+             let anchor = Vec3 { x: (from.x + to.x) / 2.0 + offset.x, y: (from.y + to.y) / 2.0 + offset.y, z: (from.z + to.z) / 2.0 + offset.z };
+-            let text = LocalizedCopy::new(format!("{en} {value} {}", spec.unit.symbol()), format!("{de} {value} {}", spec.unit.symbol()));
++            let text = LocalizedCopy::new(format!("{en} {value} {}", spec.unit.symbol()), format!("{de} {} {}", norm::german_number(value), spec.unit.symbol()));
+             vec![Annotation::Dimension { id: id.clone(), from, to, offset, value: quantity, binding }, Annotation::Label { id: format!("{id}:label"), anchor, text, tone }]
+         })
+         .collect()

@@ -1,0 +1,36 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { JSDOM } from "jsdom";
+const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/" });
+for (const key of ["window", "document", "navigator", "HTMLElement", "Element", "Node", "MutationObserver", "getComputedStyle"]) Object.defineProperty(globalThis, key, { value: (dom.window as any)[key], configurable: true });
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+const React = await import("react");
+const { render, cleanup } = await import("@testing-library/react");
+const { computeAccessibleDescription } = await import("dom-accessibility-api");
+const userEvent = (await import("@testing-library/user-event")).default;
+const Ajv = (await import("ajv")).default;
+const root = resolve(process.cwd(), "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs");
+const read = (file: string) => JSON.parse(readFileSync(resolve(root, "🧫️fixtures", file), "utf8"));
+const fixture = read("invalid.cases.json"); if (!new Ajv({ strict: true }).validate(read("invalid.schema.json"), fixture)) throw Error("fixture schema");
+const { OperatorInputEditors } = await import(resolve(root, "🖱️editors/🟦️.tsx"));
+const { contentHostsDe, contentHostsEn } = await import(resolve(process.cwd(), "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts"));
+for (const row of fixture.cases) {
+  if ((row.language === "de" ? contentHostsDe : contentHostsEn).nodeGraph.inputInvalid.label.normal !== row.invalid) throw Error(`${row.language}: translation mismatch`);
+  const user = userEvent.setup({ document: dom.window.document }), writes: unknown[][] = [];
+  const editor = { key: "n/value", nodeId: "n", port: "value", kind: "number" as const, name: "Value", value: 2, choices: [], accept: [], left: 0, top: 0, width: 100, height: 20 };
+  const labels = { edit: row.edit, apply: row.apply, reset: row.reset, tooLarge: row.tooLarge, invalid: row.invalid };
+  const view = render(<OperatorInputEditors editors={[editor]} labels={labels} size={{ w: 800, h: 600 }} onSet={(...args: unknown[]) => writes.push(args)} />);
+  await user.click(view.getByRole("button")); const field = view.getByRole("textbox");
+  await user.clear(field); await user.type(field, row.bad); await user.click(view.getByRole("button", { name: row.apply }));
+  const alert = view.queryByRole("alert");
+  if (field.getAttribute("aria-invalid") !== "true" || alert?.textContent !== row.invalid || computeAccessibleDescription(field) !== row.invalid || writes.length) throw Error(`${row.language}: invalid value not explained without a write`);
+  await user.tab();
+  if (document.activeElement !== view.getByRole("button", { name: row.reset }) || computeAccessibleDescription(field) !== row.invalid || view.queryByRole("alert")?.textContent !== row.invalid) throw Error(`${row.language}: blur lost the error`);
+  await user.click(field);
+  await user.clear(field); await user.type(field, row.good);
+  if (field.getAttribute("aria-invalid") !== "false" || view.queryByRole("alert") || field.hasAttribute("aria-describedby") || computeAccessibleDescription(field) !== "") throw Error(`${row.language}: correction did not clear the error`);
+  await user.click(view.getByRole("button", { name: row.apply }));
+  if (JSON.stringify(writes) !== JSON.stringify([["n", "value", row.expected]])) throw Error(`${row.language}: corrected value`);
+  cleanup();
+}
+console.log(`Invalid input feedback passed for ${fixture.cases.length} locales`);

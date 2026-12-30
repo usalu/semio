@@ -1,0 +1,23 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:process:run-record:pack:v1",
+ "title": "Packed output of ended runs / Gepackte Ausgabe beendeter Läufe",
+ "description": "EN: The output of a run is nearly always repeated progress text and packs to about a fifth. A run that ended at least `minimumEndedMilliseconds` ago gets `packedFile` (gzip, so `gzcat`, `zless` and every archive tool read it) instead of its output file; an output shorter than `minimumBytes` stays as it is, because it takes a block or two either way. One pass ends after `maximumMilliseconds`, the next one goes on. DE: Die Ausgabe eines Laufs besteht fast nur aus wiederholtem Fortschrittstext und schrumpft gepackt auf etwa ein Fünftel. Ein Lauf, der seit mindestens `minimumEndedMilliseconds` beendet ist, bekommt `packedFile` (gzip, also lesbar mit `gzcat`, `zless` und jedem Archivprogramm) statt seiner Ausgabedatei; eine Ausgabe unter `minimumBytes` bleibt, wie sie ist, weil sie so oder so ein, zwei Blöcke belegt. Ein Durchgang endet nach `maximumMilliseconds`, der nächste macht weiter.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "packedFile": "output.log.gz",
+    "minimumEndedMilliseconds": 3600000,
+    "minimumBytes": 16384,
+    "maximumMilliseconds": 60000,
+    "level": 6
+   }
+  },
+  "Messages": {
+   "const": {
+    "en": {"packed": "Run records: packed the output of {runs} ended run(s), {before} MiB to {after} MiB; read one with `gzcat <folder>/output.log.gz`"},
+    "de": {"packed": "Laufprotokolle: Ausgabe von {runs} beendeten Läufen gepackt, {before} MiB auf {after} MiB; lesbar mit `gzcat <Ordner>/output.log.gz`"}
+   }
+  }
+ }
+}

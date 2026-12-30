@@ -1,0 +1,19 @@
+{
+ "boundMilliseconds": 12000,
+ "holdSeconds": 30,
+ "lines": {"en": "a background process still holds", "de": "Hintergrundprozess"},
+ "cases": [
+  {"name": "ends well", "holds": "nothing", "ending": "0", "status": 0, "megabytes": 0},
+  {"name": "ends with an error", "holds": "nothing", "ending": "7", "status": 7, "megabytes": 0},
+  {"name": "is ended by a signal", "holds": "nothing", "ending": "SIGTERM", "status": 143, "megabytes": 0},
+  {"name": "is killed, as the memory guard does it", "holds": "nothing", "ending": "SIGKILL", "status": 137, "megabytes": 0},
+  {"name": "is stopped and continued, as the memory guard pauses it", "holds": "nothing", "ending": "paused", "status": 0, "megabytes": 0},
+  {"name": "is cancelled from outside", "holds": "nothing", "ending": "cancelled", "status": 130, "megabytes": 0},
+  {"name": "writes much just before it ends", "holds": "nothing", "ending": "0", "status": 0, "megabytes": 16},
+  {"name": "ends well while a left-over process holds its error stream", "holds": "silent", "ending": "0", "status": 0, "megabytes": 0},
+  {"name": "ends with an error while a left-over process holds its error stream", "language": "de", "holds": "silent", "ending": "7", "status": 7, "megabytes": 0},
+  {"name": "writes much just before it ends while a left-over process holds its error stream", "holds": "silent", "ending": "0", "status": 0, "megabytes": 16},
+  {"name": "ends while a left-over process keeps writing to its error stream", "holds": "chatty", "ending": "0", "status": 0, "megabytes": 0},
+  {"name": "launches a child of its own that leaves such a process", "holds": "nested", "ending": "7", "status": 7, "megabytes": 0}
+ ]
+}

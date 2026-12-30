@@ -1,0 +1,15 @@
+{
+ "version":1,
+ "cases":[
+  {"name":"clear-active", "connected":true,"epochMatch":true,"current":true,"park":"absent","retirement":"active","mode":"active"},
+  {"name":"retired", "connected":true,"epochMatch":true,"current":true,"park":"absent","retirement":"retired","mode":"retired"},
+  {"name":"parked-active", "connected":true,"epochMatch":true,"current":true,"park":"present","retirement":"active","mode":"hold"},
+  {"name":"parked-retired", "connected":true,"epochMatch":true,"current":true,"park":"present","retirement":"retired","mode":"hold"},
+  {"name":"bad-park", "connected":true,"epochMatch":true,"current":true,"park":"invalid","retirement":"active","mode":"hold"},
+  {"name":"read-failed", "connected":true,"epochMatch":true,"current":true,"park":"unknown","retirement":"active","mode":"hold"},
+  {"name":"retirement-unknown", "connected":true,"epochMatch":true,"current":true,"park":"absent","retirement":"unknown","mode":"hold"},
+  {"name":"late-result", "connected":true,"epochMatch":false,"current":true,"park":"absent","retirement":"active","mode":"hold"},
+  {"name":"expired", "connected":true,"epochMatch":true,"current":false,"park":"absent","retirement":"active","mode":"hold"},
+  {"name":"disconnected", "connected":false,"epochMatch":true,"current":true,"park":"absent","retirement":"active","mode":"hold"}
+ ]
+}

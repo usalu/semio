@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-emb-wall-mobilisation/schema.json",
+  "title": "ChangeEmbWallMobilisation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "passiveMobilisation"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeEmbWallMobilisation"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Embedded wall",
+          "de": "Eingebettete Wand"
+        },
+        "description": {
+          "en": "The embedded wall this mutation addresses, by id.",
+          "de": "Die adressierte Zeile (Eingebettete Wand), per Kennung."
+        },
+        "ref": {
+          "kind": "embedded-wall"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "passiveMobilisation": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "label": {
+          "en": "Mobilised share of the passive pressure (empty = not known)",
+          "de": "Anteil des mobilisierten Erdwiderstands (leer = nicht bekannt)"
+        },
+        "widget": "stepper",
+        "precision": 3,
+        "step": 0.01,
+        "role": "value",
+        "group": "value",
+        "order": 20
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "hostOwner": "os-dev:layout:react",
+  "hostFiles": 199,
+  "hostMarkerSha256": "1b0149dd6981cd0c8a2148e1bcd22b6a26b8d9a0eac691684df6876576320dc4",
+  "baselineManifestSha256": "3cbb4caebf4241ef5a1aaa7452ce39661937a06d335e48c1cc1e21062155f295",
+  "baselineGuestReceiptSha256": "b9b0ad4de5b1f81f65867cd97c12e83900104d68e76d464e602b1fbb74ec584e",
+  "shellSha256": "12ecdb18e1c9eaab5c11b03a7bcbdd66b2f484d45c19d82275e1c86e12f2ac78",
+  "generatedShellPaths": [
+    "index.html",
+    "404.html",
+    "🌐️.html"
+  ],
+  "variant": "layout",
+  "profile": "release"
+}

@@ -1,0 +1,87 @@
+{
+  "identity": {
+    "job": 11,
+    "operation": 71,
+    "generation": 3
+  },
+  "limit": 3,
+  "cases": [
+    {
+      "name": "normal",
+      "chunks": [
+        {
+          "offset": 0,
+          "bytes": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "offset": 3,
+          "bytes": [
+            4,
+            5
+          ]
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "name": "empty",
+      "chunks": [],
+      "accepted": true
+    },
+    {
+      "name": "gap",
+      "chunks": [
+        {
+          "offset": 0,
+          "bytes": [
+            1
+          ]
+        },
+        {
+          "offset": 2,
+          "bytes": [
+            2
+          ]
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "duplicate",
+      "chunks": [
+        {
+          "offset": 0,
+          "bytes": [
+            1
+          ]
+        },
+        {
+          "offset": 0,
+          "bytes": [
+            2
+          ]
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "oversize",
+      "chunks": [
+        {
+          "offset": 0,
+          "bytes": [
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "accepted": false
+    }
+  ]
+}

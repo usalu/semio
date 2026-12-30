@@ -1,0 +1,10 @@
+{
+  "ChangeCatalogExtensions": {
+    "newExtensions": {
+      "fields": {
+        "delivery": "4 weeks",
+        "supplier.region": "AT"
+      }
+    }
+  }
+}

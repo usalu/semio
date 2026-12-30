@@ -3,58 +3,33 @@
 use super::*;
 
 pub(super) fn check_variant_article_and_geometry(catalogue: &Catalogue, geometry: &semio_s_artifact_norm_iso16757_model::part_2::GeometryCatalogue, report: &mut CheckReport) {
-    let geom_ids: HashSet<_> = geometry.objects.keys().cloned().collect();
+    let geom_ids: BTreeSet<_> = geometry.objects.keys().cloned().collect();
     for product in &catalogue.products {
         for variant in &product.variants {
             if let Some(article) = &variant.article_number {
-                let dn_token = variant
-                    .parameter_values
-                    .get("dn")
-                    .map(|v| match v {
-                        CatalogueValue::Decimal { value } | CatalogueValue::Quantity { value, .. } => {
-                            format!("{}", *value as i64)
-                        }
-                        CatalogueValue::Integer { value } => format!("{value}"),
-                        CatalogueValue::Text { value }
-                        | CatalogueValue::Identifier { value }
-                        | CatalogueValue::Enumeration { value } => value.clone(),
-                        _ => String::new(),
-                    })
-                    .filter(|s| !s.is_empty());
-                let expected_article = dn_token
-                    .as_ref()
-                    .map(|dn| format!("CV-{dn}"))
-                    .unwrap_or_else(|| article.clone());
-                let article_score = if article.trim().is_empty() {
-                    0.0
-                } else {
-                    reference_slot_score(article, std::iter::once(expected_article.as_str()))
-                };
+                let missing = article.trim().is_empty();
+                let indexed = !missing && catalogue.product_indexes.iter().filter(|index| index.variant_id.as_ref() == Some(&variant.id)).any(|index| index.search_tags.iter().any(|tag| tag.trim() == article.trim()));
                 report.push(assess(
                     format!("iso16757.1.6.article.{}.{}", product.id, variant.id),
                     "1",
-                    "6",
+                    "7.1",
                     subject(&variant.id, format!("catalogue.products[id={}].variants[id={}].articleNumber", product.id, variant.id), &variant.id, &variant.id),
                     copy("Variant article number", "Varianten-Artikelnummer"),
                     copy(
-                        format!("Variant '{}' articleNumber is '{article}'.", variant.id),
-                        format!("Variante '{}' articleNumber ist '{article}'.", variant.id),
+                        format!("Variant '{}' has article number '{article}'; {}.", variant.id, if indexed { "a search tag of its product index equals it" } else { "no search tag of its product index equals it" }),
+                        format!("Variante '{}' hat die Artikelnummer '{article}'; {}.", variant.id, if indexed { "ein Suchbegriff ihres Produktindex stimmt damit überein" } else { "kein Suchbegriff ihres Produktindex stimmt damit überein" }),
                     ),
-                    if article.trim().is_empty() { CheckStatus::Fail } else { CheckStatus::Pass },
-                    q_dim(article_score),
+                    if missing { CheckStatus::Fail } else { CheckStatus::Pass },
+                    q_dim(if indexed { 1.0 } else { 0.0 }),
                     q_dim(1.0),
-                    if article.trim().is_empty() {
+                    if missing {
                         vec![Remedy {
                             target: subject(&variant.id, format!("catalogue.products[id={}].variants[id={}].articleNumber", product.id, variant.id), &variant.id, &variant.id),
                             current: q_dim(0.0),
                             required: q_dim(1.0),
-                            bound: RemedyBound::Exactly,
-                            options: if expected_article.is_empty() {
-                                Vec::new()
-                            } else {
-                                vec![expected_article.clone()]
-                            },
-                            action: copy("Set a non-empty articleNumber for the variant.", "Nicht-leere articleNumber für die Variante setzen."),
+                            bound: RemedyBound::OneOf,
+                            options: Vec::new(),
+                            action: copy("Enter an article number for the variant.", "Eine Artikelnummer für die Variante eingeben."),
                             applicable: true,
                         }]
                     } else {
@@ -67,12 +42,12 @@ pub(super) fn check_variant_article_and_geometry(catalogue: &Catalogue, geometry
                 report.push(assess(
                     format!("iso16757.1.6.variantGeom.{}.{}", product.id, variant.id),
                     "1",
-                    "6",
+                    "7.2",
                     subject(&variant.id, format!("catalogue.products[id={}].variants[id={}].geometryId", product.id, variant.id), &variant.id, &variant.id),
                     copy("Variant geometry reference", "Varianten-Geometriereferenz"),
                     copy(
-                        format!("Variant '{}' geometryId '{}' {}.", variant.id, gid, if ok { "resolves" } else { "is unknown" }),
-                        format!("Variante '{}' geometryId '{}' {}.", variant.id, gid, if ok { "löst auf" } else { "ist unbekannt" }),
+                        format!("Variant '{}' refers to geometry '{}', which {}.", variant.id, gid, if ok { "exists" } else { "is unknown" }),
+                        format!("Variante '{}' verweist auf Geometrie '{}', die {} ist.", variant.id, gid, if ok { "vorhanden" } else { "unbekannt" }),
                     ),
                     if ok { CheckStatus::Pass } else { CheckStatus::Fail },
                     q_dim(reference_slot_score(gid, geom_ids.iter())),
@@ -83,7 +58,7 @@ pub(super) fn check_variant_article_and_geometry(catalogue: &Catalogue, geometry
                         vec![Remedy::one_of(
                             subject(&variant.id, format!("catalogue.products[id={}].variants[id={}].geometryId", product.id, variant.id), &variant.id, &variant.id),
                             geom_ids.iter().cloned().collect(),
-                            copy("Point geometryId at an existing geometry object.", "geometryId auf vorhandenes Geometrieobjekt setzen."),
+                            copy("Choose an existing geometry object.", "Ein vorhandenes Geometrieobjekt wählen."),
                         )]
                     },
                 ));
@@ -93,7 +68,7 @@ pub(super) fn check_variant_article_and_geometry(catalogue: &Catalogue, geometry
             report.push(assess(
                 format!("iso16757.1.6.paramId.{}.{}", product.id, domain.parameter_id),
                 "1",
-                "6",
+                "3.3",
                 subject(&product.id, format!("catalogue.products[id={}].parameterDomains[{di}].parameterId", product.id), &product.names.preferred.text, &product.names.preferred.text),
                 copy("Parameter domain id", "Parameterdomänen-Id"),
                 copy(
@@ -112,15 +87,17 @@ pub(super) fn check_variant_article_and_geometry(catalogue: &Catalogue, geometry
                     _ => 0.0,
                 };
                 let in_allowed = domain.allowed_values.iter().any(|a| a == default);
-                report.push(assess(
+                let note = zero_note(value_zero(default));
+                let field = subject(&product.id, format!("catalogue.products[id={}].parameterDomains[{di}].defaultValue", product.id), format!("Default of parameter '{}'", domain.parameter_id), format!("Vorgabewert des Parameters '{}'", domain.parameter_id));
+                report.push(if in_allowed && value_missing(default) { open(format!("iso16757.1.6.paramDefault.{}.{}", product.id, domain.parameter_id), "1", "3.3", copy("Parameter domain default", "Vorgabewert der Parameterdomäne"), &[field]) } else { assess(
                     format!("iso16757.1.6.paramDefault.{}.{}", product.id, domain.parameter_id),
                     "1",
-                    "6",
+                    "3.3",
                     subject(&product.id, format!("catalogue.products[id={}].parameterDomains[{di}].defaultValue", product.id), &product.names.preferred.text, &product.names.preferred.text),
-                    copy("Parameter domain default", "Parameterdomänen-Default"),
+                    copy("Parameter domain default", "Vorgabewert der Parameterdomäne"),
                     copy(
-                        format!("Parameter '{}' default metric {dv} {} allowed set.", domain.parameter_id, if in_allowed { "∈" } else { "∉" }),
-                        format!("Parameter '{}' Default-Kennzahl {dv} {} erlaubter Menge.", domain.parameter_id, if in_allowed { "∈" } else { "∉" }),
+                        format!("The default of parameter '{}' is {}{}, which is {} of the allowed values.", domain.parameter_id, entered(default).en, note.en, if in_allowed { "one" } else { "none" }),
+                        format!("Der Vorgabewert des Parameters '{}' ist {}{}, das ist {} der zulässigen Werte.", domain.parameter_id, entered(default).de, note.de, if in_allowed { "einer" } else { "keiner" }),
                     ),
                     if in_allowed { CheckStatus::Pass } else { CheckStatus::Fail },
                     q_dim(dv),
@@ -129,16 +106,16 @@ pub(super) fn check_variant_article_and_geometry(catalogue: &Catalogue, geometry
                         Vec::new()
                     } else {
                         vec![Remedy {
-                            target: subject(&product.id, format!("catalogue.products[id={}].parameterDomains[{di}].defaultValue", product.id), &product.names.preferred.text, &product.names.preferred.text),
+                            target: subject(&product.id, format!("catalogue.products[id={}].parameterDomains[{di}].defaultValue.value", product.id), &product.names.preferred.text, &product.names.preferred.text),
                             current: q_dim(dv),
                             required: q_dim(dv),
                             bound: RemedyBound::OneOf,
-                            options: Vec::new(),
-                            action: copy("Set defaultValue to one of allowedValues.", "defaultValue auf einen allowedValues-Eintrag setzen."),
+                            options: same_kind_texts(&domain.allowed_values, default),
+                            action: copy("Set the default to one of the allowed values.", "Den Vorgabewert auf einen der zulässigen Werte setzen."),
                             applicable: true,
                         }]
                     },
-                ));
+                ) });
             }
             for (ai, allowed) in domain.allowed_values.iter().enumerate() {
                 let av = match allowed {
@@ -146,28 +123,30 @@ pub(super) fn check_variant_article_and_geometry(catalogue: &Catalogue, geometry
                     CatalogueValue::Integer { value } => *value as f64,
                     _ => 0.0,
                 };
-                report.push(assess(
+                let note = zero_note(value_zero(allowed));
+                let field = subject(&product.id, format!("catalogue.products[id={}].parameterDomains[{di}].allowedValues[{ai}]", product.id), format!("Allowed value of parameter '{}'", domain.parameter_id), format!("Zulässiger Wert des Parameters '{}'", domain.parameter_id));
+                report.push(if value_missing(allowed) { open(format!("iso16757.1.6.paramAllowed.{}.{}.{ai}", product.id, domain.parameter_id), "1", "3.3", copy("Parameter allowed value", "Parameter erlaubter Wert"), &[field]) } else { assess(
                     format!("iso16757.1.6.paramAllowed.{}.{}.{ai}", product.id, domain.parameter_id),
                     "1",
-                    "6",
+                    "3.3",
                     subject(&product.id, format!("catalogue.products[id={}].parameterDomains[{di}].allowedValues[{ai}]", product.id), &product.names.preferred.text, &product.names.preferred.text),
                     copy("Parameter allowed value", "Parameter erlaubter Wert"),
                     copy(
-                        format!("Parameter '{}' allowedValues[{ai}] metric is {av}.", domain.parameter_id),
-                        format!("Parameter '{}' allowedValues[{ai}] Kennzahl ist {av}.", domain.parameter_id),
+                        format!("Allowed value {} of parameter '{}' is {}{}.", ai + 1, domain.parameter_id, entered(allowed).en, note.en),
+                        format!("Zulässiger Wert {} des Parameters '{}' ist {}{}.", ai + 1, domain.parameter_id, entered(allowed).de, note.de),
                     ),
                     CheckStatus::Pass,
                     q_dim(av),
                     q_dim(av),
                     Vec::new(),
-                ));
+                ) });
             }
         }
     }
 }
 
 pub(super) fn check_accessories_compositions(catalogue: &Catalogue, report: &mut CheckReport) {
-    let product_ids: HashSet<_> = catalogue.products.iter().map(|p| p.id.clone()).collect();
+    let product_ids: BTreeSet<_> = catalogue.products.iter().map(|p| p.id.clone()).collect();
     let mut failed = 0u32;
 
     for (host, accessories) in catalogue.accessories.iter() {
@@ -176,27 +155,26 @@ pub(super) fn check_accessories_compositions(catalogue: &Catalogue, report: &mut
             report.push(fail(
                 format!("iso16757.1.7.1.accessoryHost.{host}"),
                 "1",
-                "7.1",
+                "6",
                 subject(host, format!("catalogue.accessories.{host}"), host, host),
                 copy("Accessory host product", "Zubehör-Hauptprodukt"),
                 copy(
                     format!("Accessory list keyed by unknown host product '{host}'."),
                     format!("Zubehörliste mit unbekanntem Hauptprodukt '{host}'."),
                 ),
-                vec![Remedy::one_of(
+                vec![Remedy::advisory(
                     subject(host, format!("catalogue.accessories.{host}"), host, host),
-                    product_ids.iter().cloned().collect(),
-                    copy("Re-key the accessory list under an existing product id.", "Zubehörliste unter einer vorhandenen Produkt-Id neu zuordnen."),
+                    copy("List the accessories under an existing product.", "Das Zubehör unter einem vorhandenen Produkt aufführen."),
                 )],
             ));
         }
-        for acc in accessories {
+        for (ai, acc) in accessories.iter().enumerate() {
             if !product_ids.contains(&acc.accessory_product_id) {
                 failed += 1;
                 report.push(fail(
                     format!("iso16757.1.7.1.accessory.{}.{}", host, acc.accessory_product_id),
                     "1",
-                    "7.1",
+                    "6",
                     subject(host, format!("catalogue.accessories.{host}"), host, host),
                     copy("Accessory product reference", "Zubehör-Produktreferenz"),
                     copy(
@@ -204,11 +182,11 @@ pub(super) fn check_accessories_compositions(catalogue: &Catalogue, report: &mut
                         format!("Hauptprodukt '{host}' listet unbekanntes Zubehör '{}'.", acc.accessory_product_id),
                     ),
                     vec![Remedy::one_of(
-                        subject(host, format!("catalogue.accessories.{host}"), host, host),
+                        subject(host, format!("catalogue.accessories.{host}[{ai}].accessoryProductId"), host, host),
                         product_ids.iter().cloned().collect(),
                         copy(
-                            format!("Set accessoryProductId to an existing product, or create '{}'.", acc.accessory_product_id),
-                            format!("accessoryProductId auf ein vorhandenes Produkt setzen oder '{}' anlegen.", acc.accessory_product_id),
+                            format!("Choose an existing product as the accessory, or create '{}'.", acc.accessory_product_id),
+                            format!("Ein vorhandenes Produkt als Zubehör wählen oder '{}' anlegen.", acc.accessory_product_id),
                         ),
                     )],
                 ));
@@ -216,13 +194,28 @@ pub(super) fn check_accessories_compositions(catalogue: &Catalogue, report: &mut
         }
     }
 
+    for host in catalogue.compositions.keys().filter(|host| !product_ids.contains(*host)) {
+        failed += 1;
+        let target = subject(host, format!("catalogue.compositions.{host}"), host, host);
+        report.push(fail(
+            format!("iso16757.1.7.2.host.{host}"),
+            "1",
+            "6",
+            target.clone(),
+            copy("Composed product", "Zusammengesetztes Produkt"),
+            copy(format!("The parts of '{host}' are listed, but there is no product '{host}'."), format!("Die Teile von '{host}' sind aufgeführt, aber es gibt kein Produkt '{host}'.")),
+            vec![Remedy::advisory(target, copy("List the parts under an existing product.", "Die Teile unter einem vorhandenen Produkt aufführen."))],
+        ));
+    }
+
+    let cyclic = helpers::composition_cycles(catalogue);
     for product in &catalogue.products {
-        if helpers::detect_composition_cycle(catalogue, &product.id) {
+        if cyclic.contains(product.id.as_str()) {
             failed += 1;
             report.push(fail(
                 format!("iso16757.1.7.2.cycle.{}", product.id),
                 "1",
-                "7.2",
+                "6",
                 subject(&product.id, format!("catalogue.compositions.{}", product.id), &product.names.preferred.text, &product.names.preferred.text),
                 copy("Composition acyclic", "Zusammensetzung azyklisch"),
                 copy(
@@ -263,7 +256,7 @@ pub(super) fn check_accessories_compositions(catalogue: &Catalogue, report: &mut
                     report.push(fail(
                         format!("iso16757.1.7.2.quantity.{}.{}", product.id, part.component_product_id),
                         "1",
-                        "7.2",
+                        "6",
                         subject(&product.id, qty_path.clone(), &product.names.preferred.text, &product.names.preferred.text),
                         copy("Composition quantity", "Zusammensetzungsmenge"),
                         copy(
@@ -284,7 +277,7 @@ pub(super) fn check_accessories_compositions(catalogue: &Catalogue, report: &mut
                     report.push(assess(
                         format!("iso16757.1.7.2.quantity.{}.{}", product.id, part.component_product_id),
                         "1",
-                        "7.2",
+                        "6",
                         subject(&product.id, qty_path, &product.names.preferred.text, &product.names.preferred.text),
                         copy("Composition quantity", "Zusammensetzungsmenge"),
                         copy(
@@ -302,7 +295,7 @@ pub(super) fn check_accessories_compositions(catalogue: &Catalogue, report: &mut
                     report.push(fail(
                         format!("iso16757.1.7.2.part.{}.{}", product.id, part.component_product_id),
                         "1",
-                        "7.2",
+                        "6",
                         subject(&product.id, format!("catalogue.compositions.{}", product.id), &product.names.preferred.text, &product.names.preferred.text),
                         copy("Composition component reference", "Zusammensetzungs-Komponentenreferenz"),
                         copy(
@@ -310,11 +303,11 @@ pub(super) fn check_accessories_compositions(catalogue: &Catalogue, report: &mut
                             format!("Produkt '{}' setzt unbekannte Komponente '{}' zusammen.", product.id, part.component_product_id),
                         ),
                         vec![Remedy::one_of(
-                            subject(&product.id, format!("catalogue.compositions.{}", product.id), &product.names.preferred.text, &product.names.preferred.text),
-                            product_ids.iter().cloned().collect(),
+                            subject(&product.id, format!("catalogue.compositions.{}[{qi}].componentProductId", product.id), &product.names.preferred.text, &product.names.preferred.text),
+                            product_ids.iter().filter(|id| **id != product.id).cloned().collect(),
                             copy(
-                                format!("Set componentProductId to an existing product or create '{}'.", part.component_product_id),
-                                format!("componentProductId auf ein vorhandenes Produkt setzen oder '{}' anlegen.", part.component_product_id),
+                                format!("Choose an existing product as the component or create '{}'.", part.component_product_id),
+                                format!("Ein vorhandenes Produkt als Komponente wählen oder '{}' anlegen.", part.component_product_id),
                             ),
                         )],
                     ));
@@ -323,20 +316,24 @@ pub(super) fn check_accessories_compositions(catalogue: &Catalogue, report: &mut
         }
     }
     if failed == 0 {
+        let (accessories, compositions) = (catalogue.accessories.iter().count(), catalogue.compositions.iter().count());
         report.push(pass(
             "iso16757.1.7.accessories",
             "1",
-            "7.1",
+            "6",
             catalogue_subject(),
             copy("Accessories and compositions", "Zubehör und Zusammensetzungen"),
-            copy("Accessory and composition references are valid and acyclic.", "Zubehör- und Zusammensetzungsreferenzen sind gültig und azyklisch."),
+            copy(
+                format!("The references of {}{} accessory and {}{} composition lists are valid and acyclic.", accessories, zero_note(accessories == 0).en, compositions, zero_note(compositions == 0).en),
+                format!("Die Verweise von {}{} Zubehör- und {}{} Zusammensetzungslisten sind gültig und azyklisch.", accessories, zero_note(accessories == 0).de, compositions, zero_note(compositions == 0).de),
+            ),
         ));
     }
 }
 
 pub(super) fn check_product_indexes(catalogue: &Catalogue, report: &mut CheckReport) {
-    let product_ids: HashSet<_> = catalogue.products.iter().map(|p| p.id.clone()).collect();
-    let variant_ids: HashSet<_> = catalogue
+    let product_ids: BTreeSet<_> = catalogue.products.iter().map(|p| p.id.clone()).collect();
+    let variant_ids: BTreeSet<_> = catalogue
         .products
         .iter()
         .flat_map(|p| p.variants.iter().map(|v| v.id.clone()))
@@ -348,7 +345,7 @@ pub(super) fn check_product_indexes(catalogue: &Catalogue, report: &mut CheckRep
             report.push(fail(
                 format!("iso16757.1.6.4.index.{}", index.id),
                 "1",
-                "6.4",
+                "4.2",
                 subject(&index.id, format!("catalogue.productIndexes[id={}].productId", index.id), &index.id, &index.id),
                 copy("Product index reference", "Produktindex-Referenz"),
                 copy(
@@ -358,7 +355,7 @@ pub(super) fn check_product_indexes(catalogue: &Catalogue, report: &mut CheckRep
                 vec![Remedy::one_of(
                     subject(&index.id, format!("catalogue.productIndexes[id={}].productId", index.id), &index.id, &index.id),
                     product_ids.iter().cloned().collect(),
-                    copy("Point productId at an existing product.", "productId auf ein vorhandenes Produkt setzen."),
+                    copy("Choose an existing product for the index.", "Ein vorhandenes Produkt für den Index wählen."),
                 )],
             ));
         }
@@ -368,7 +365,7 @@ pub(super) fn check_product_indexes(catalogue: &Catalogue, report: &mut CheckRep
                 report.push(fail(
                     format!("iso16757.1.6.4.indexVariant.{}", index.id),
                     "1",
-                    "6.4",
+                    "4.2",
                     subject(&index.id, format!("catalogue.productIndexes[id={}].variantId", index.id), &index.id, &index.id),
                     copy("Product index variant", "Produktindex-Variante"),
                     copy(
@@ -378,7 +375,7 @@ pub(super) fn check_product_indexes(catalogue: &Catalogue, report: &mut CheckRep
                     vec![Remedy::one_of(
                         subject(&index.id, format!("catalogue.productIndexes[id={}].variantId", index.id), &index.id, &index.id),
                         variant_ids.iter().cloned().collect(),
-                        copy("Point variantId at an existing variant or clear it.", "variantId auf eine vorhandene Variante setzen oder leeren."),
+                        copy("Choose an existing variant for the index or clear the entry.", "Eine vorhandene Variante für den Index wählen oder den Eintrag leeren."),
                     )],
                 ));
             }
@@ -393,7 +390,7 @@ pub(super) fn check_product_indexes(catalogue: &Catalogue, report: &mut CheckRep
                 for domain in &p.parameter_domains {
                     for val in &domain.allowed_values {
                         if let CatalogueValue::Decimal { value } = val {
-                            v.push(format!("{}{}", domain.parameter_id, *value as i64));
+                            v.push(format!("{}{value}", domain.parameter_id));
                             v.push(format!("{value}"));
                         }
                     }
@@ -401,143 +398,71 @@ pub(super) fn check_product_indexes(catalogue: &Catalogue, report: &mut CheckRep
                 v
             })
             .unwrap_or_else(|| vec![index.product_id.clone()]);
-        let matched = index.search_tags.iter().filter(|t| {
-            let tl = t.trim().to_ascii_lowercase();
-            expected_needles.iter().any(|n| !n.is_empty() && tl.contains(&n.to_ascii_lowercase()))
-        }).count();
-        if tag_n == 0 || matched == 0 {
-            failed += 1;
-            report.push(fail(
-                format!("iso16757.1.6.4.searchTags.{}", index.id),
-                "1",
-                "6.4",
-                subject(&index.id, format!("catalogue.productIndexes[id={}].searchTags[0]", index.id), &index.id, &index.id),
-                copy("Product index search tags", "Produktindex-Suchbegriffe"),
-                copy(
-                    format!("Index '{}' search tags must include a token of the indexed product id/name (Part 1 §6.4).", index.id),
-                    format!("Suchbegriffe von Index '{}' müssen ein Token der indexierten Produkt-Id/des Namens enthalten (Teil 1 §6.4).", index.id),
-                ),
-                vec![Remedy::one_of(
-                    subject(&index.id, format!("catalogue.productIndexes[id={}].searchTags[0]", index.id), &index.id, &index.id),
-                    expected_needles.clone(),
-                    copy("Set a search tag to the product id or preferred name.", "Suchbegriff auf Produkt-Id oder bevorzugten Namen setzen."),
-                )],
-            ));
-            for (ti, tag) in index.search_tags.iter().enumerate() {
-                let tl = tag.trim().to_ascii_lowercase();
-                let tag_match = expected_needles.iter().any(|n| !n.is_empty() && tl.contains(&n.to_ascii_lowercase()));
-                let empty = tag.trim().is_empty();
-                report.push(assess(
-                    format!("iso16757.1.6.4.searchTag.{}.{ti}", index.id),
-                    "1",
-                    "6.4",
-                    subject(&index.id, format!("catalogue.productIndexes[id={}].searchTags[{ti}]", index.id), &index.id, &index.id),
-                    copy("Product index search tag", "Produktindex-Suchbegriff"),
-                    copy(
-                        format!(
-                            "Index '{}' searchTags[{ti}] is '{}' (product-token match={}).",
-                            index.id, tag, tag_match as u8
-                        ),
-                        format!(
-                            "Index '{}' searchTags[{ti}] ist '{}' (Produkt-Token-Treffer={}).",
-                            index.id, tag, tag_match as u8
-                        ),
-                    ),
-                    if empty { CheckStatus::Fail } else { CheckStatus::Pass },
-                    q_dim({
-                        let tokens: Vec<&str> = expected_needles.iter().map(|s| s.as_str()).collect();
-                        let ord = controlled_ordinal(tag, &tokens);
-                        if empty {
-                            0.0
-                        } else if ord > 0.0 {
-                            ord
-                        } else if tag_match {
-                            0.5
-                        } else {
-                            reference_slot_score(tag, &expected_needles)
-                        }
-                    }),
-                    q_dim(1.0),
-                    if empty {
-                        vec![Remedy::one_of(
-                            subject(&index.id, format!("catalogue.productIndexes[id={}].searchTags[{ti}]", index.id), &index.id, &index.id),
-                            expected_needles.clone(),
-                            copy("Set a non-empty search tag containing the product id or name.", "Nicht-leeren Suchbegriff mit Produkt-Id oder Name setzen."),
-                        )]
-                    } else {
-                        Vec::new()
-                    },
-                ));
-            }
+        let matched = index.search_tags.iter().filter(|tag| expected_needles.iter().any(|needle| names_token(tag, needle))).count();
+        let (tags_title, tags_field) = (copy("Product index search tags", "Produktindex-Suchbegriffe"), subject(&index.id, format!("catalogue.productIndexes[id={}].searchTags", index.id), "Search tags", "Suchbegriffe"));
+        report.push(if tag_n == 0 {
+            open(format!("iso16757.1.6.4.searchTags.{}", index.id), "1", "4.2", tags_title, &[tags_field])
         } else {
-            report.push(assess(
+            inform(
                 format!("iso16757.1.6.4.searchTags.{}", index.id),
                 "1",
-                "6.4",
-                subject(&index.id, format!("catalogue.productIndexes[id={}].searchTags[0]", index.id), &index.id, &index.id),
-                copy("Product index search tags", "Produktindex-Suchbegriffe"),
+                "4.2",
+                tags_field,
+                tags_title,
                 copy(
-                    format!("Index '{}' has {matched}/{tag_n} product-consistent search tag(s).", index.id),
-                    format!("Index '{}' hat {matched}/{tag_n} produktkonsistente Suchbegriff(e).", index.id),
+                    format!("{matched} of {tag_n} search tag(s) of index '{}' name the indexed product. The standard is not known to require it.", index.id),
+                    format!("{matched} von {tag_n} Suchbegriff(en) von Index '{}' nennen das indexierte Produkt. Eine solche Forderung der Norm ist nicht bekannt.", index.id),
                 ),
-                CheckStatus::Pass,
                 q_dim(matched as f64),
-                q_dim(tag_n as f64),
-                Vec::new(),
+            )
+        });
+        for (ti, tag) in index.search_tags.iter().enumerate() {
+            let tag_match = expected_needles.iter().any(|needle| names_token(tag, needle));
+            let empty = tag.trim().is_empty();
+            let score = {
+                let tokens: Vec<&str> = expected_needles.iter().map(|s| s.as_str()).collect();
+                let ord = controlled_ordinal(tag, &tokens);
+                if empty {
+                    0.0
+                } else if ord > 0.0 {
+                    ord
+                } else if tag_match {
+                    0.5
+                } else {
+                    reference_slot_score(tag, &expected_needles)
+                }
+            };
+            let place = place_note(score);
+            report.push(assess(
+                format!("iso16757.1.6.4.searchTag.{}.{ti}", index.id),
+                "1",
+                "4.2",
+                subject(&index.id, format!("catalogue.productIndexes[id={}].searchTags[{ti}]", index.id), &index.id, &index.id),
+                copy("Product index search tag", "Produktindex-Suchbegriff"),
+                copy(
+                    format!("Search tag '{tag}' of index '{}' {} the indexed product.{}", index.id, if tag_match { "names" } else { "does not name" }, place.en),
+                    format!("Suchbegriff '{tag}' des Index '{}' nennt das indexierte Produkt{}.{}", index.id, if tag_match { "" } else { " nicht" }, place.de),
+                ),
+                if empty { CheckStatus::Fail } else { CheckStatus::Pass },
+                q_dim(score),
+                q_dim(1.0),
+                if empty {
+                    vec![Remedy::one_of(
+                        subject(&index.id, format!("catalogue.productIndexes[id={}].searchTags[{ti}]", index.id), &index.id, &index.id),
+                        expected_needles.clone(),
+                        copy("Set a non-empty search tag containing the product id or name.", "Nicht-leeren Suchbegriff mit Produkt-Id oder Name setzen."),
+                    )]
+                } else {
+                    Vec::new()
+                },
             ));
-            for (ti, tag) in index.search_tags.iter().enumerate() {
-                let tl = tag.trim().to_ascii_lowercase();
-                let tag_match = expected_needles.iter().any(|n| !n.is_empty() && tl.contains(&n.to_ascii_lowercase()));
-                let empty = tag.trim().is_empty();
-                report.push(assess(
-                    format!("iso16757.1.6.4.searchTag.{}.{ti}", index.id),
-                    "1",
-                    "6.4",
-                    subject(&index.id, format!("catalogue.productIndexes[id={}].searchTags[{ti}]", index.id), &index.id, &index.id),
-                    copy("Product index search tag", "Produktindex-Suchbegriff"),
-                    copy(
-                        format!(
-                            "Index '{}' searchTags[{ti}] is '{}' (product-token match={}).",
-                            index.id, tag, tag_match as u8
-                        ),
-                        format!(
-                            "Index '{}' searchTags[{ti}] ist '{}' (Produkt-Token-Treffer={}).",
-                            index.id, tag, tag_match as u8
-                        ),
-                    ),
-                    if empty { CheckStatus::Fail } else { CheckStatus::Pass },
-                    q_dim({
-                        let tokens: Vec<&str> = expected_needles.iter().map(|s| s.as_str()).collect();
-                        let ord = controlled_ordinal(tag, &tokens);
-                        if empty {
-                            0.0
-                        } else if ord > 0.0 {
-                            ord
-                        } else if tag_match {
-                            0.5
-                        } else {
-                            reference_slot_score(tag, &expected_needles)
-                        }
-                    }),
-                    q_dim(1.0),
-                    if empty {
-                        vec![Remedy::one_of(
-                            subject(&index.id, format!("catalogue.productIndexes[id={}].searchTags[{ti}]", index.id), &index.id, &index.id),
-                            expected_needles.clone(),
-                            copy("Set a non-empty search tag containing the product id or name.", "Nicht-leeren Suchbegriff mit Produkt-Id oder Name setzen."),
-                        )]
-                    } else {
-                        Vec::new()
-                    },
-                ));
-            }
         }
     }
     if failed == 0 && !catalogue.product_indexes.is_empty() {
         report.push(pass(
             "iso16757.1.6.4.indexes",
             "1",
-            "6.4",
+            "4.2",
             catalogue_subject(),
             copy("Product indexes", "Produktindizes"),
             copy("Product indexes reference resolvable products/variants with search tags.", "Produktindizes referenzieren auflösbare Produkte/Varianten mit Suchbegriffen."),
@@ -546,7 +471,7 @@ pub(super) fn check_product_indexes(catalogue: &Catalogue, report: &mut CheckRep
         report.push(na(
             "iso16757.1.6.4.indexes",
             "1",
-            "6.4",
+            "4.2",
             catalogue_subject(),
             copy("Product indexes", "Produktindizes"),
             copy("No product indexes declared.", "Keine Produktindizes deklariert."),

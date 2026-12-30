@@ -244,7 +244,7 @@ test("an empty affected selection delivers the requested document to its declare
   for(const row of emptySelection){
    const lines:string[]=[];
    const code=await runTestFileCliV1(root,["--affected","--json",...row.flags,"--","elsewhere/x.ts"],{SEMIO_LANGUAGE:"en",[policy.result.variable]:channel},line=>lines.push(line),{directory:root,notice:()=>{},run:{tables,policy},vitest,affected:{cacheDirectory:cache}});
-   expect(code).toBe(0);
+   expect(code).toBe(row.flags.includes("--dry-run")?0:4);
    expect(existsSync(channel)).toBe(row.destination==="file");
    expect(lines.length).toBe(row.destination==="stdout"?1:0);
    const answer=JSON.parse(row.destination==="file"?readFileSync(channel,"utf8"):lines[0]!);
@@ -267,15 +267,15 @@ const checkout=(()=>{let directory=import.meta.dir;while(!existsSync(join(direct
 const cli=async(args:readonly string[],language:string)=>{const lines:string[]=[],notices:string[]=[],code=await runTestFileCliV1(checkout,args,{...process.env,SEMIO_LANGUAGE:language},line=>{lines.push(line);},{notice:line=>{notices.push(line);}});return {code,lines,notices};};
 const modules="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build";
 
-test("executing an empty affected directory returns the shared result",async()=>{
+test("executing an empty affected directory returns the shared result and an exit code that is no pass",async()=>{
  const validate=new Ajv({strict:false}).compile({$ref:"#/definitions/Result",definitions:schema.definitions});
  for(const language of ["en","de"]){
   const result=await cli(["--affected","--bail","--json","--",member.empty],language);
-  expect(result.code).toBe(0);
+  expect(result.code).toBe(4);
   const report=JSON.parse(result.lines.join("\n"));
   expect(validate(report)).toBe(true);
   expect(report).toEqual(member.emptyRun);
-  expect(result.notices.length).toBe(2);
+  expect(result.notices.length).toBe(3);
  }
 },60000);
 

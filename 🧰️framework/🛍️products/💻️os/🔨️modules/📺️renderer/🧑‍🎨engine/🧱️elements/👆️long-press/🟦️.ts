@@ -1,4 +1,4 @@
-import { captureEditorSurfaceOwner, isEditorControlTarget } from "../⌨️editor-input/🟦️.ts";
+import { captureEditorSurfaceOwner, isEditorControlTarget, isEditorElement } from "../⌨️editor-input/🟦️.ts";
 
 /** 👆️ A long press: holding one pointer still for `holdMs` fires once; moving beyond `slopPx`, releasing early or cancelling disarms it. */
 export type LongPressV1 = Readonly<{ down: (x: number, y: number) => void; move: (x: number, y: number) => void; up: () => void; cancel: () => void }>;
@@ -54,20 +54,22 @@ export function attachTouchContextMenuV1(surface: HTMLElement, options: Readonly
       raising = false;
     },
   });
+  const eligible = (target: EventTarget | null): target is Element => isEditorElement(target) && !isEditorControlTarget(target, surface) && !target.closest("[data-gesture-bar], [data-text-edit], [data-canvas-outline], [data-shell-fault-boundary]");
   const down = (event: PointerEvent): void => {
-    if (event.pointerType !== "touch" || !(event.target instanceof Element) || isEditorControlTarget(event.target, surface) || event.target.closest("[data-gesture-bar], [data-text-edit], [data-canvas-outline], [data-shell-fault-boundary]")) return;
+    if (event.pointerType !== "touch") return;
     touches.add(event.pointerId);
-    opened = false;
     if (touches.size > 1) {
       current = null;
       return press.cancel();
     }
+    opened = false;
+    if (!eligible(event.target)) return;
     target = event.target;
     current = captureEditorSurfaceOwner(surface, target);
     press.down(event.clientX, event.clientY);
   };
   const move = (event: PointerEvent): void => {
-    if (event.pointerType === "touch" && touches.size === 1) press.move(event.clientX, event.clientY);
+    if (event.pointerType === "touch" && touches.size === 1 && touches.has(event.pointerId)) press.move(event.clientX, event.clientY);
   };
   const end = (event: PointerEvent): void => {
     if (!touches.delete(event.pointerId)) return;
@@ -76,7 +78,7 @@ export function attachTouchContextMenuV1(surface: HTMLElement, options: Readonly
     target = surface;
   };
   const menu = (event: MouseEvent): void => {
-    if (raising || touches.size === 0) return;
+    if (raising || touches.size === 0 || !eligible(event.target)) return;
     if (opened || !current?.()) {
       event.preventDefault();
       event.stopImmediatePropagation();

@@ -1,0 +1,7 @@
+[
+  {"name":"effect-denied", "result":"none", "performed":0, "retained":0, "fuel":0, "mark":0, "awaitNewTurn":true, "observeIdle":false},
+  {"name":"empty-unpaid", "result":"progress", "performed":0, "retained":0, "fuel":0, "mark":0, "awaitNewTurn":true, "observeIdle":false},
+  {"name":"work-without-retained-progress", "result":"progress", "performed":3, "retained":0, "fuel":3, "mark":0, "awaitNewTurn":false, "observeIdle":true},
+  {"name":"paid-owner-progress", "result":"progress", "performed":2, "retained":1, "fuel":2, "mark":1, "awaitNewTurn":false, "observeIdle":true},
+  {"name":"reported-owner-progress-no-work-proof", "result":"progress", "performed":0, "retained":1, "fuel":1, "mark":1, "awaitNewTurn":false, "observeIdle":true}
+]

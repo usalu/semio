@@ -1,0 +1,5 @@
+# Renderer activation and focus, 28 December
+
+The live source-link check found that the table and surface tests imported a shared activation fixture that was missing. A second fixture used by the focus handoff test was also missing. Both are now present as language-neutral test inputs. The first activated rows on Control+Enter, Command+Enter, Alt+Space, Shift+Space and a repeated Enter. The same calls were refused by the drawing surface. Rows now use the same public DOM activation predicate as the surface, and the broadened scroll test queries the real rowgroup scroller inside its named grid.
+
+The initial table matrix showed five failures on modified or repeated keys. The focused real React Testing Library and jsdom run at 07:59 UTC passed 42 tests across both suites, covering table window scrolling, surface focus handoff and plain activation. The source-link closure at 07:58 UTC reported 2,435 modules and zero unresolved imports. The files are shared source, so later runs must be against the exact release cut.

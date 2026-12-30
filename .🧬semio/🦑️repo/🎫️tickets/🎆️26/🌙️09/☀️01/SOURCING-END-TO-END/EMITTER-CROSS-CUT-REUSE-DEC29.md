@@ -1,0 +1,19 @@
+# Descriptor emitter reuse across the corrected cut — 29 December
+
+The standalone descriptor emitter is a separately published, governed artifact, so a corrected browser-describe cut can reuse the complete binary, not just Cargo compilation units, **if** its own freshness check accepts it. This is not established by the bad cut identifier or by the presence of a binary. The ordinary driver calls ensureFreshDescriptorEmitterV1 against its current source root under the descriptor lane (🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts:297–306). The artifact request is scoped by browser mode, tool namespace and platform (🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts:25); publication stages the binary with its compiler observation (🔌️plugin/🖨️describe/🛠️emitter/🟦️.ts:93–107).
+
+The freshness owner maps observed paths across snapshots and compares captured authored input hashes, manifest and lock projections and workspace origin (🔌️plugin/🖨️describe/🛠️emitter/🌡️freshness/🟦️.ts:12–77; emitter/🟦️.ts:179–205, 312–323). A changed source file forces rebuilding if it is in that observation; a changed complete Cargo manifest or lock does not by itself prove invalidation because the selected projections are compared. Cargo unit caching is a separate possible benefit of a rebuild.
+
+The existing 726b closure census establishes no Sourcing packages; it does not identify whether the repaired generic retained-command trait and driver are observed emitter inputs. A naive Cargo.lock route to that package passes via semio-os-kernel, but the emitter manifest declares semio-os-kernel as a dev-dependency; that route alone does not establish a release emitter dependency. The recorded size census does not contain its full package list. Therefore neither the full-binary reuse nor its invalidation by the retained-command repairs is proven yet. Inspect the completed observed input inventory or let the corrected cut run the owner’s freshness check; do not infer overlap from the lock graph alone.
+
+A successful publication is evidenced by the descriptor-emitter-prerequisite record with stage complete and result built (🔌️plugin/🖨️describe/🛠️emitter/🥾️prerequisite/🟦️.ts:64–71). On the corrected cut, stage complete and result fresh proves its check accepted an existing emitter. A compiler progress line, executable file, or the 726b cut itself is not equivalent to completion. The 726b Sourcing descriptors remain invalid for the corrected source regardless of emitter reuse.
+
+## Fleet eligibility refresh, 18:10 UTC
+
+One read-only `SEMIO_LANGUAGE=en repo fleet why-not-ready --json` returned `store-unavailable` and an empty workers array. The managed store could not establish any source-qualified native peer. This is unavailable evidence, not proof every peer is ineligible; no work was dispatched.
+
+## Corrected recapture check, 18:27 UTC
+
+The bounded native-ordinary-dec29.log contains the prerequisite started record, but no matching semio_os_kernel, semio_plugin_retained_command or semio_ui_contract unit line and no completed prerequisite. It does not prove those units absent from the compilation; it is not the independently observed emitter stdout mentioned by the coordinator.
+
+Comparing the held 726b cut to live UI contract Rust source shows changed production files: component/🦀️.rs, component/fields/🦀️.rs, component/basic-widget-props/🦀️.rs, builder/stack-container-text-and-button-builders/🦀️.rs, and limits/document-limits-and-text-estimates/🦀️.rs, under 🧰️framework/🔨️modules/🖱️ui/🧬️contract. Changed unit tests are also present. These create likely stale inputs if actually captured in the emitter compiler observation; neither a source diff alone nor a unit request proves the published artifact contains them. The completed observation and corrected owner freshness verdict settle reuse.

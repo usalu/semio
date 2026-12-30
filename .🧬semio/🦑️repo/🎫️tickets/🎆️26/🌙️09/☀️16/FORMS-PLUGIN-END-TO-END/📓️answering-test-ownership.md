@@ -1,0 +1,5 @@
+# Answering test ownership
+
+The diff test closure exceeded its 4,000 active-line and 262,144-byte limits. The answering test file previously placed 23 laws inside the production diff crate. The resource carrier budget law and the law that directly exercises private `render::option_key` remain in the original `answering::tests` module. The other 21 laws are in `✍️answering/🧪️tests/🔬️public-answers/🦀️.rs`, mounted in the existing tests-2 mirror. Public imports and each moved `include_str!` target were checked; the tests use the same fixtures, now with paths relative to their new file. The owner also relocated the independent shuffle and scale tests to the existing test crate.
+
+The gated `mirror::answering::tests::resource_choice_pages_match_the_carrier_budget` identity remains unchanged. Tree-sitter parsed both answering files in `20261229T151015764Z-38952-ypx0ed`; native compilation and execution remain pending. With the combined moves the repository limit check reported diff 3,942/4,000 active lines and 227,314/262,144 bytes; tests-2 3,721/4,000 and 241,595/262,144. The existing separate Forms workspace lock drift was also reported and is not addressed here.

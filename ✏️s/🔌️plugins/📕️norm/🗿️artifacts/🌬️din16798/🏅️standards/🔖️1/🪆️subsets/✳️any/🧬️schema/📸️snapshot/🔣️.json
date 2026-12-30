@@ -1,6 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json",
+  "title": "Din16798Snapshot",
   "type": "object",
   "required": [
     "annex",
@@ -56,69 +57,16 @@
       "type": "number"
     },
     "envelopePressureTest": {
-      "oneOf": [
-        {
-          "$ref": "#/$defs/EnvelopePressureTestEvidence"
-        },
-        {
-          "type": "null"
-        }
-      ],
+      "anyOf": [{ "$ref": "#/$defs/EnvelopePressureTestEvidence" }, { "type": "null" }],
       "default": null
     },
-    "siteWind": {
-      "oneOf": [
-        {
-          "$ref": "#/$defs/SiteWindEvidence"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null
-    },
-    "steadyPressure": {
-      "oneOf": [
-        {
-          "$ref": "#/$defs/SteadyPressureEvidence"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null
-    }
+    "siteWind": { "anyOf": [{ "$ref": "#/$defs/SiteWindEvidence" }, { "type": "null" }], "default": null },
+    "steadyPressure": { "anyOf": [{ "$ref": "#/$defs/SteadyPressureEvidence" }, { "type": "null" }], "default": null }
   },
   "$defs": {
-    "EnvelopePressureTestEvidence": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "permeabilityM3HM2",
-        "referenceAreaM2",
-        "referencePressurePa",
-        "pressureExponent",
-        "testReference"
-      ],
-      "properties": {
-        "permeabilityM3HM2": {
-          "type": "number"
-        },
-        "referenceAreaM2": {
-          "type": "number"
-        },
-        "referencePressurePa": {
-          "type": "number"
-        },
-        "pressureExponent": {
-          "type": "number"
-        },
-        "testReference": {
-          "type": "string"
-        }
-      }
-    },
     "SiteWindEvidence": {
+      "title": "Documented reference wind and site correction",
+      "description": "Wind speed at the meteorological 10 m reference height and the documented site and meteorological terrain factors for an EN 16798-7 exposure correction.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -132,29 +80,81 @@
       ],
       "properties": {
         "referenceWindSpeedMps": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Reference wind at 10 m",
+              "de": "Referenzwind in 10 m Höhe"
+            },
+            "unit": "m/s"
+          }
         },
         "siteRoughnessFactor": {
-          "type": "number"
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Site roughness factor",
+              "de": "Rauigkeitsfaktor am Standort"
+            }
+          }
         },
         "siteTopographyFactor": {
-          "type": "number"
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Site topography factor",
+              "de": "Topografiefaktor am Standort"
+            }
+          }
         },
         "meteorologicalRoughnessFactor": {
-          "type": "number"
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Meteorological roughness factor",
+              "de": "Rauigkeitsfaktor der Messstation"
+            }
+          }
         },
         "meteorologicalTopographyFactor": {
-          "type": "number"
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Meteorological topography factor",
+              "de": "Topografiefaktor der Messstation"
+            }
+          }
         },
         "weatherReference": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S",
+          "x-semio-ui": {
+            "label": {
+              "en": "Weather reference",
+              "de": "Wetternachweis"
+            }
+          }
         },
         "exposureReference": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S",
+          "x-semio-ui": {
+            "label": {
+              "en": "Exposure reference",
+              "de": "Expositionsnachweis"
+            }
+          }
         }
       }
     },
     "SteadyPressureEvidence": {
+      "title": "Documented single-zone steady airflow condition",
+      "description": "One ventilation zone and one steady condition. Airflow path heights use the same reference plane. The matching documented site wind record supplies the corrected site wind speed. Mechanical outdoor-air supply and exhaust to the outside are prescribed mass rates.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -171,37 +171,126 @@
       ],
       "properties": {
         "zoneId": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S",
+          "x-semio-ui": {
+            "label": {
+              "en": "Ventilation zone ID",
+              "de": "Kennung der Lüftungszone"
+            }
+          }
         },
         "referenceTemperatureK": {
-          "type": "number"
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Reference temperature",
+              "de": "Referenztemperatur"
+            },
+            "unit": "K"
+          }
         },
         "referenceDensityKgM3": {
-          "type": "number"
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Reference air density",
+              "de": "Referenzluftdichte"
+            },
+            "unit": "kg/m³"
+          }
         },
         "outsideTemperatureK": {
-          "type": "number"
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Outdoor temperature",
+              "de": "Außentemperatur"
+            },
+            "unit": "K"
+          }
         },
         "insideTemperatureK": {
-          "type": "number"
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Indoor temperature",
+              "de": "Innentemperatur"
+            },
+            "unit": "K"
+          }
         },
         "supplyKgH": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Mechanical outdoor-air supply",
+              "de": "Mechanische Außenluftzufuhr"
+            },
+            "unit": "kg/h"
+          }
         },
         "extractKgH": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Mechanical exhaust to outside",
+              "de": "Mechanische Fortluft"
+            },
+            "unit": "kg/h"
+          }
         },
         "paths": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "$ref": "#/$defs/SteadyPressurePath"
+          },
+          "contains": {
+            "type": "object",
+            "required": [
+              "flowCoefficientM3HPaN"
+            ],
+            "properties": {
+              "flowCoefficientM3HPaN": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Airflow paths",
+              "de": "Strömungspfade"
+            }
           }
         },
         "conditionReference": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S",
+          "x-semio-ui": {
+            "label": {
+              "en": "Condition reference",
+              "de": "Nachweis des Betriebszustands"
+            }
+          }
         },
         "siteWindWeatherReference": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S",
+          "description": "The weather reference of the building site-wind evidence for this condition.",
+          "x-semio-ui": {
+            "label": {
+              "en": "Matching site wind weather reference",
+              "de": "Passender Wetternachweis des Standortwinds"
+            }
+          }
         }
       }
     },
@@ -219,29 +308,160 @@
       ],
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S",
+          "x-semio-ui": {
+            "label": {
+              "en": "Path ID",
+              "de": "Pfadkennung"
+            }
+          }
         },
         "kind": {
           "enum": [
             "envelopeLeakage",
             "vent",
             "window"
-          ]
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Path kind",
+              "de": "Pfadart"
+            },
+            "options": {
+              "envelopeLeakage": {
+                "en": "Leakage",
+                "de": "Leckage"
+              },
+              "vent": {
+                "en": "Vent",
+                "de": "Lüftungsöffnung"
+              },
+              "window": {
+                "en": "Window",
+                "de": "Fenster"
+              }
+            }
+          }
         },
         "heightM": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Height above reference plane",
+              "de": "Höhe über der Bezugsebene"
+            },
+            "unit": "m"
+          }
         },
         "windPressureCoefficient": {
-          "type": "number"
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Wind pressure coefficient",
+              "de": "Winddruckbeiwert"
+            }
+          }
         },
         "flowCoefficientM3HPaN": {
-          "type": "number"
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Flow coefficient",
+              "de": "Strömungskoeffizient"
+            },
+            "unit": "m³/(h·Paⁿ)"
+          }
         },
         "pressureExponent": {
-          "type": "number"
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Path pressure exponent",
+              "de": "Druckexponent des Pfads"
+            }
+          }
         },
         "reference": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S",
+          "x-semio-ui": {
+            "label": {
+              "en": "Path reference",
+              "de": "Pfadnachweis"
+            }
+          }
+        }
+      }
+    },
+    "EnvelopePressureTestEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "permeabilityM3HM2",
+        "referenceAreaM2",
+        "referencePressurePa",
+        "pressureExponent",
+        "testReference"
+      ],
+      "properties": {
+        "permeabilityM3HM2": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Air permeability",
+              "de": "Luftdurchlässigkeit"
+            },
+            "unit": "m³/(h·m²)"
+          }
+        },
+        "referenceAreaM2": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Envelope reference area",
+              "de": "Bezugsfläche der Hülle"
+            },
+            "unit": "m²"
+          }
+        },
+        "referencePressurePa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Reference pressure",
+              "de": "Referenzdruck"
+            },
+            "unit": "Pa"
+          }
+        },
+        "pressureExponent": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Pressure exponent",
+              "de": "Druckexponent"
+            }
+          }
+        },
+        "testReference": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-semio-ui": {
+            "label": {
+              "en": "Pressure-test reference",
+              "de": "Prüfnachweis"
+            }
+          }
         }
       }
     },
@@ -270,7 +490,8 @@
         "noiseDb",
         "turbulenceIntensityPercent",
         "ventMethod",
-        "ventSystemId"
+        "ventSystemId",
+        "mechanicalCooling"
       ],
       "properties": {
         "id": {
@@ -288,8 +509,8 @@
               "de": "Nutzungsart"
             },
             "description": {
-              "en": "office, residential, classroom, meeting or retail.",
-              "de": "office (Büro), residential (Wohnen), classroom (Unterrichtsraum), meeting (Besprechung) oder retail (Handel)."
+              "en": "office, residential (room unspecified), residential_living, residential_bedroom, classroom, meeting or retail.",
+              "de": "office (Büro), residential (Wohnraum nicht näher bestimmt), residential_living (Wohnzimmer), residential_bedroom (Schlafzimmer), classroom (Unterrichtsraum), meeting (Besprechung) oder retail (Handel)."
             }
           }
         },
@@ -357,8 +578,8 @@
               "de": "Behaglichkeitsmodell"
             },
             "description": {
-              "en": "fixed_hvac (PMV/PPD) or adaptive (EN 16798-1 Annex B.2).",
-              "de": "fixed_hvac (PMV/PPD) oder adaptive (adaptives Modell nach EN 16798-1 Anhang B.2)."
+              "en": "fixed_hvac (PMV/PPD, seasonal operation unconfirmed), fixed_hvac_seasonal_operating (winter heating and summer mechanical cooling confirmed), fixed_hvac_personal_fan (workplace fan control and adjustable clothing confirmed), or adaptive (EN 16798-1 Annex B.2).",
+              "de": "fixed_hvac (PMV/PPD, saisonaler Betrieb nicht bestätigt), fixed_hvac_seasonal_operating (Winterheizung und mechanische Sommerkühlung bestätigt), fixed_hvac_personal_fan (Ventilatorregelung am Arbeitsplatz und anpassbare Bekleidung bestätigt) oder adaptive (EN 16798-1 Anhang B.2)."
             }
           }
         },
@@ -586,7 +807,7 @@
           }
         },
         "ventilationEffectiveness": {
-          "anyOf": [
+          "oneOf": [
             {
               "type": "number"
             },
@@ -600,13 +821,17 @@
               "en": "Ventilation effectiveness",
               "de": "Lüftungseffektivität"
             },
-            "step": 0.1,
+            "description": {
+              "en": "Documented ventilation effectiveness ε_V of the room air distribution (DIN EN 16798-3 §10.1.2). Outdoor air at the diffusers is the breathing-zone flow divided by ε_V. Needs its evidence reference.",
+              "de": "Nachgewiesene Lüftungseffektivität ε_V der Raumluftführung (DIN EN 16798-3 §10.1.2). Die Außenluft am Luftdurchlass ist der Volumenstrom im Atembereich geteilt durch ε_V. Benötigt den zugehörigen Nachweis."
+            },
+            "unit": "1",
+            "step": 0.05,
             "precision": 2
-          },
-          "default": null
+          }
         },
         "ventilationEffectivenessReference": {
-          "anyOf": [
+          "oneOf": [
             {
               "type": "string"
             },
@@ -617,11 +842,52 @@
           "x-semio-ui": {
             "widget": "text",
             "label": {
-              "en": "Effectiveness evidence reference",
+              "en": "Ventilation effectiveness reference",
               "de": "Nachweis der Lüftungseffektivität"
+            },
+            "description": {
+              "en": "Project evidence for the ventilation effectiveness, for example a tracer-gas measurement or the design documentation.",
+              "de": "Projektnachweis der Lüftungseffektivität, zum Beispiel eine Tracergasmessung oder die Planungsunterlage."
             }
-          },
-          "default": null
+          }
+        },
+        "localAirTemperatureC": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "label": {
+              "en": "Local air temperature t_a,l",
+              "de": "Örtliche Lufttemperatur t_a,l"
+            },
+            "description": {
+              "en": "Air temperature where the occupants sit or stand, for the draught rate (ISO 7730, 20 °C to 26 °C). Without it the draught rate is only estimated with the operative temperature and stays open.",
+              "de": "Lufttemperatur am Aufenthaltsort der Personen für die Zugluftrate (ISO 7730, 20 °C bis 26 °C). Ohne sie wird die Zugluftrate nur mit der operativen Temperatur geschätzt und bleibt offen."
+            },
+            "unit": "°C",
+            "step": 0.5,
+            "precision": 1
+          }
+        },
+        "mechanicalCooling": {
+          "$ref": "#/$defs/MechanicalCooling",
+          "x-semio-ui": {
+            "widget": "select",
+            "label": {
+              "en": "Mechanical cooling of the room",
+              "de": "Maschinelle Kühlung des Raums"
+            },
+            "description": {
+              "en": "Whether the room has mechanical cooling. With the adaptive model it decides which limits apply; while it is not recorded, those verdicts stay open.",
+              "de": "Ob der Raum maschinell gekühlt wird. Beim adaptiven Modell entscheidet die Angabe, welche Grenzwerte gelten; solange sie fehlt, bleiben diese Nachweise offen."
+            }
+          }
         }
       },
       "x-semio-formats": [
@@ -867,6 +1133,12 @@
           }
         },
         "inspectionEvidence": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspection evidence",
+              "de": "Inspektionsnachweise"
+            }
+          },
           "anyOf": [
             {
               "$ref": "#/$defs/VentilationInspectionEvidence"
@@ -878,6 +1150,12 @@
           "default": null
         },
         "monthlyFanEvidence": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Monthly fan electricity evidence",
+              "de": "Nachweis des monatlichen Ventilatorstroms"
+            }
+          },
           "anyOf": [
             {
               "$ref": "#/$defs/MonthlyFanEvidence"
@@ -886,6 +1164,34 @@
               "type": "null"
             }
           ]
+        }
+      },
+      "x-semio-formats": [
+        "🔣️jsonschema"
+      ]
+    },
+    "MechanicalCooling": {
+      "title": "MechanicalCooling",
+      "type": "string",
+      "enum": [
+        "unknown",
+        "present",
+        "absent"
+      ],
+      "x-semio-ui": {
+        "options": {
+          "unknown": {
+            "en": "Not recorded",
+            "de": "Nicht erfasst"
+          },
+          "present": {
+            "en": "Mechanically cooled",
+            "de": "Maschinell gekühlt"
+          },
+          "absent": {
+            "en": "No mechanical cooling",
+            "de": "Keine maschinelle Kühlung"
+          }
         }
       },
       "x-semio-formats": [
@@ -966,8 +1272,8 @@
           "type": "number",
           "x-semio-ui": {
             "label": {
-              "en": "Assessed floor area",
-              "de": "Bewertete Grundfläche"
+              "en": "Assessed floor area (whole dwelling for residential)",
+              "de": "Bewertete Grundfläche (gesamte Wohneinheit bei Wohnnutzung)"
             },
             "widget": "stepper",
             "unit": "m²",
@@ -1353,6 +1659,30 @@
       ],
       "properties": {
         "originalDocuments": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Original documents",
+              "de": "Ursprungsunterlagen"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "noneAvailable": {
+                "en": "None available",
+                "de": "Keine verfügbar"
+              },
+              "availableUnassessed": {
+                "en": "Available, review pending",
+                "de": "Verfügbar, Prüfung ausstehend"
+              },
+              "reviewed": {
+                "en": "Reviewed",
+                "de": "Geprüft"
+              }
+            }
+          },
           "type": "string",
           "enum": [
             "unknown",
@@ -1362,6 +1692,34 @@
           ]
         },
         "subsequentAlterations": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Subsequent alterations",
+              "de": "Spätere Änderungen"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "noneKnown": {
+                "en": "None known",
+                "de": "Keine bekannt"
+              },
+              "noneAvailable": {
+                "en": "No documents available",
+                "de": "Keine Unterlagen verfügbar"
+              },
+              "availableUnassessed": {
+                "en": "Available, review pending",
+                "de": "Verfügbar, Prüfung ausstehend"
+              },
+              "reviewed": {
+                "en": "Reviewed",
+                "de": "Geprüft"
+              }
+            }
+          },
           "type": "string",
           "enum": [
             "unknown",
@@ -1372,107 +1730,203 @@
           ]
         },
         "originalDocumentsBasis": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Original-document reference or search",
+              "de": "Fundstelle oder Suche der Ursprungsunterlagen"
+            }
+          },
           "type": "string"
         },
         "subsequentAlterationsBasis": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Alteration reference or search",
+              "de": "Fundstelle oder Suche der Änderungsunterlagen"
+            }
+          },
           "type": "string"
         },
         "designDocumentation": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Design documentation",
+              "de": "Planungsunterlagen"
+            }
+          },
           "type": "string"
         },
         "systemCharacteristics": {
+          "x-semio-ui": {
+            "label": {
+              "en": "System characteristics",
+              "de": "Systemeigenschaften"
+            }
+          },
           "type": "string"
         },
         "operationsAndMaintenance": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Operation and maintenance",
+              "de": "Betrieb und Instandhaltung"
+            }
+          },
           "type": "string"
         },
         "visualSurvey": {
+          "x-semio-ui": {
+            "label": {
+              "en": "On-site visual survey",
+              "de": "Sichtprüfung vor Ort"
+            }
+          },
           "type": "string"
         },
         "inspectionReport": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspection report",
+              "de": "Inspektionsbericht"
+            }
+          },
           "type": "string"
         },
         "recommendations": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Recommendations",
+              "de": "Empfehlungen"
+            }
+          },
           "type": "string"
         },
         "supplyAirflowM3H": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspected supply airflow",
+              "de": "Geprüfter Zuluftvolumenstrom"
+            },
+            "unit": "m³/h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "supplyAirflowReference": {
-          "type": "string"
+          "x-semio-ui": {
+            "label": {
+              "en": "Supply airflow reference",
+              "de": "Referenz des Zuluftvolumenstroms"
+            }
+          },
+          "type": "string",
+          "default": ""
         },
         "extractAirflowM3H": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspected extract airflow",
+              "de": "Geprüfter Abluftvolumenstrom"
+            },
+            "unit": "m³/h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "extractAirflowReference": {
-          "type": "string"
+          "x-semio-ui": {
+            "label": {
+              "en": "Extract airflow reference",
+              "de": "Referenz des Abluftvolumenstroms"
+            }
+          },
+          "type": "string",
+          "default": ""
         },
         "buildingUsePeriods": {
-          "type": "string"
+          "x-semio-ui": {
+            "label": {
+              "en": "Building use periods",
+              "de": "Gebäudenutzungszeiten"
+            }
+          },
+          "type": "string",
+          "default": ""
         },
         "controlOperatingPeriods": {
-          "type": "string"
+          "x-semio-ui": {
+            "label": {
+              "en": "Control operating periods",
+              "de": "Betriebszeiten der Regelung"
+            }
+          },
+          "type": "string",
+          "default": ""
         },
         "operatingPeriodComparison": {
-          "type": "string"
+          "x-semio-ui": {
+            "label": {
+              "en": "Operating period comparison",
+              "de": "Vergleich der Betriebszeiten"
+            }
+          },
+          "type": "string",
+          "default": ""
         },
         "fanPowerKw": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Inspected fan power",
+              "de": "Geprüfte Ventilatorleistung"
+            },
+            "unit": "kW"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "fanPowerReference": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Fan power reference",
+              "de": "Referenz der Ventilatorleistung"
+            }
+          },
           "type": [
             "string",
             "null"
           ]
         },
         "filterFindings": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "distributionState": {
-          "enum": [
-            "unknown",
-            "absent",
-            "present",
-            "inaccessible",
-            null
-          ]
-        },
-        "distributionScope": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "distributionFindings": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "distributionReference": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Filter inspection findings",
+              "de": "Befunde der Filterprüfung"
+            }
+          },
           "type": [
             "string",
             "null"
           ]
         },
         "fanPerformanceTestReference": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Common airflow and total fan power test reference",
+              "de": "Gemeinsamer Prüfnachweis für Volumenströme und gesamte Ventilatorleistung"
+            }
+          },
           "type": [
             "string",
             "null"
           ],
-          "description": "Inspection evidence for total electrical fan power and both directional airflow totals at the same operating point."
+          "description": "Inspection evidence for total electrical fan power and both directional airflow totals at the same operating point.",
+          "default": null
         },
         "onSiteInspectedScope": {
           "type": [
@@ -1503,6 +1957,19 @@
             "widget": "stepper",
             "precision": 0,
             "step": 1
+          }
+        },
+        "onSiteSamplingReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Sampling record reference",
+              "de": "Nachweis der Stichprobenmessung"
+            }
           }
         },
         "ahuPressureBeforePa": {
@@ -1576,25 +2043,31 @@
           }
         },
         "heatExchangerState": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Heat exchanger status",
               "de": "Status des Wärmeübertragers"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "absent": {
+                "en": "Absent or not applicable",
+                "de": "Nicht vorhanden oder nicht anwendbar"
+              },
+              "present": {
+                "en": "Present and observed",
+                "de": "Vorhanden und beobachtet"
+              },
+              "inaccessible": {
+                "en": "Inaccessible",
+                "de": "Nicht zugänglich"
+              }
             }
           },
-          "enum": [
-            "unknown",
-            "absent",
-            "present",
-            "inaccessible",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "absent", "present", "inaccessible"] }, { "type": "null" }], "default": null },
         "heatExchangerScope": {
           "type": [
             "string",
@@ -1778,43 +2251,49 @@
           }
         },
         "inspectionMethod": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "enum": [
-            "method1",
-            "method2",
-            null
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Inspection method",
               "de": "Inspektionsverfahren"
+            },
+            "options": {
+              "method1": {
+                "en": "Method 1 — ventilation-only inspection",
+                "de": "Verfahren 1 — Inspektion reiner Lüftungsanlagen"
+              },
+              "method2": {
+                "en": "Method 2 — air-conditioning inspection",
+                "de": "Verfahren 2 — Inspektion von Klimaanlagen"
+              }
             }
-          }
-        },
+          },
+          "anyOf": [{ "type": "string", "enum": ["method1", "method2"] }, { "type": "null" }], "default": null },
         "filterGaugeStatus": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Filter pressure gauge status",
               "de": "Status des Filterdruckmessgeräts"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "absent": {
+                "en": "Absent",
+                "de": "Nicht vorhanden"
+              },
+              "present": {
+                "en": "Present",
+                "de": "Vorhanden"
+              },
+              "inaccessible": {
+                "en": "Inaccessible",
+                "de": "Nicht zugänglich"
+              }
             }
           },
-          "enum": [
-            "unknown",
-            "absent",
-            "present",
-            "inaccessible",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "absent", "present", "inaccessible"] }, { "type": "null" }], "default": null },
         "filterGaugeFindings": {
           "type": [
             "string",
@@ -1829,25 +2308,31 @@
           }
         },
         "filterWarningStatus": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Filter change warning status",
               "de": "Status der Filterwechselanzeige"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "absent": {
+                "en": "Absent",
+                "de": "Nicht vorhanden"
+              },
+              "present": {
+                "en": "Present",
+                "de": "Vorhanden"
+              },
+              "inaccessible": {
+                "en": "Inaccessible",
+                "de": "Nicht zugänglich"
+              }
             }
           },
-          "enum": [
-            "unknown",
-            "absent",
-            "present",
-            "inaccessible",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "absent", "present", "inaccessible"] }, { "type": "null" }], "default": null },
         "filterWarningFindings": {
           "type": [
             "string",
@@ -1875,44 +2360,53 @@
           }
         },
         "gasMitigationState": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Gas mitigation system status",
               "de": "Status der Anlage zur Schadgasminderung"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "absent": {
+                "en": "Absent",
+                "de": "Nicht vorhanden"
+              },
+              "present": {
+                "en": "Present",
+                "de": "Vorhanden"
+              },
+              "inaccessible": {
+                "en": "Inaccessible",
+                "de": "Nicht zugänglich"
+              }
             }
           },
-          "enum": [
-            "unknown",
-            "absent",
-            "present",
-            "inaccessible",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "absent", "present", "inaccessible"] }, { "type": "null" }], "default": null },
         "gasMitigationOperation": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Operation during inspection",
               "de": "Betrieb während der Inspektion"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "running": {
+                "en": "Running",
+                "de": "In Betrieb"
+              },
+              "stopped": {
+                "en": "Stopped",
+                "de": "Nicht in Betrieb"
+              }
             }
           },
-          "enum": [
-            "unknown",
-            "running",
-            "stopped",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "running", "stopped"] }, { "type": "null" }], "default": null },
         "gasMitigationScope": {
           "type": [
             "string",
@@ -1992,19 +2486,31 @@
           }
         },
         "ductworkState": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "enum": ["unknown", "absent", "present", "inaccessible", null],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Ductwork inspection state",
               "de": "Inspektionsstatus des Luftleitungsnetzes"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "absent": {
+                "en": "Absent or not applicable",
+                "de": "Nicht vorhanden oder nicht anwendbar"
+              },
+              "present": {
+                "en": "Present and observed",
+                "de": "Vorhanden und beobachtet"
+              },
+              "inaccessible": {
+                "en": "Inaccessible",
+                "de": "Nicht zugänglich"
+              }
             }
-          }
-        },
+          },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "absent", "present", "inaccessible"] }, { "type": "null" }], "default": null },
         "ductworkScope": {
           "type": [
             "string",
@@ -2071,25 +2577,31 @@
           }
         },
         "noiseObservationState": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Noise, vibration or cross-talk observation",
               "de": "Beobachtung von Lärm, Vibration oder Übersprechen"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "absent": {
+                "en": "None observed",
+                "de": "Nicht beobachtet"
+              },
+              "present": {
+                "en": "Observed",
+                "de": "Beobachtet"
+              },
+              "inaccessible": {
+                "en": "Inaccessible",
+                "de": "Nicht zugänglich"
+              }
             }
           },
-          "enum": [
-            "unknown",
-            "absent",
-            "present",
-            "inaccessible",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "absent", "present", "inaccessible"] }, { "type": "null" }], "default": null },
         "noiseObservationScope": {
           "type": [
             "string",
@@ -2130,25 +2642,31 @@
           }
         },
         "accessLimitationsState": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Inspection access limitations",
               "de": "Zugangsbeschränkungen der Inspektion"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "absent": {
+                "en": "None observed",
+                "de": "Keine beobachtet"
+              },
+              "present": {
+                "en": "Limitations observed",
+                "de": "Beschränkungen beobachtet"
+              },
+              "inaccessible": {
+                "en": "Not determined",
+                "de": "Nicht festgestellt"
+              }
             }
           },
-          "enum": [
-            "unknown",
-            "absent",
-            "present",
-            "inaccessible",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "absent", "present", "inaccessible"] }, { "type": "null" }], "default": null },
         "accessLimitationsScope": {
           "type": [
             "string",
@@ -2189,25 +2707,31 @@
           }
         },
         "maintenanceScopeState": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Maintenance-based inspection reduction",
               "de": "Wartungsbedingte Reduzierung der Inspektion"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "absent": {
+                "en": "No reduction",
+                "de": "Keine Reduzierung"
+              },
+              "present": {
+                "en": "Reduction recorded",
+                "de": "Reduzierung dokumentiert"
+              },
+              "inaccessible": {
+                "en": "Not determined",
+                "de": "Nicht festgestellt"
+              }
             }
           },
-          "enum": [
-            "unknown",
-            "absent",
-            "present",
-            "inaccessible",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "absent", "present", "inaccessible"] }, { "type": "null" }], "default": null },
         "maintenanceScopeAspects": {
           "type": [
             "string",
@@ -2247,7 +2771,33 @@
             }
           }
         },
-        "method2Level1Agreement": {
+        "terminalMeasurementState": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Terminal airflow measurements",
+              "de": "Volumenstrommessungen an Luftdurchlässen"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "absent": {
+                "en": "No airflow measurements",
+                "de": "Keine Volumenstrommessungen"
+              },
+              "present": {
+                "en": "Airflow measurements performed",
+                "de": "Volumenstrommessungen durchgeführt"
+              },
+              "inaccessible": {
+                "en": "Not determined",
+                "de": "Nicht festgestellt"
+              }
+            }
+          },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "absent", "present", "inaccessible"] }, { "type": "null" }], "default": null },
+        "terminalMeasurementScope": {
           "type": [
             "string",
             "null"
@@ -2255,36 +2805,81 @@
           "default": null,
           "x-semio-ui": {
             "label": {
-              "en": "Agreed level 1 inspection",
-              "de": "Vereinbarte Inspektionsstufe 1"
+              "en": "Measured inlet and exhaust scope",
+              "de": "Umfang der gemessenen Luftdurchlässe"
             }
-          },
-          "enum": [
-            "agreed",
-            "notAgreed",
-            "unknown",
-            null
-          ]
+          }
         },
-        "method2OnSiteVisit": {
+        "terminalSelectionGuidance": {
           "type": [
             "string",
             "null"
           ],
           "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Guidance for selecting measurement terminals",
+              "de": "Hinweise zur Auswahl der Messdurchlässe"
+            }
+          }
+        },
+        "terminalSelectionReference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Terminal selection reference",
+              "de": "Nachweis der Messstellenwahl"
+            }
+          }
+        },
+        "method2Level1Agreement": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Agreed inspection level 1",
+              "de": "Vereinbarte Inspektionsstufe 1"
+            },
+            "options": {
+              "agreed": {
+                "en": "Agreed",
+                "de": "Vereinbart"
+              },
+              "notAgreed": {
+                "en": "Not agreed",
+                "de": "Nicht vereinbart"
+              },
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              }
+            }
+          },
+          "anyOf": [{ "type": "string", "enum": ["agreed", "notAgreed", "unknown"] }, { "type": "null" }], "default": null },
+        "method2OnSiteVisit": {
           "x-semio-ui": {
             "label": {
               "en": "On-site system visit",
               "de": "Vor-Ort-Besichtigung der Anlage"
+            },
+            "options": {
+              "completed": {
+                "en": "Completed",
+                "de": "Durchgeführt"
+              },
+              "notCompleted": {
+                "en": "Not completed",
+                "de": "Nicht durchgeführt"
+              },
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              }
             }
           },
-          "enum": [
-            "completed",
-            "notCompleted",
-            "unknown",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["completed", "notCompleted", "unknown"] }, { "type": "null" }], "default": null },
         "method2SystemParameters": {
           "type": [
             "string",
@@ -2325,25 +2920,31 @@
           }
         },
         "ahuObservationState": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "AHU inspection state",
               "de": "Prüfstatus des RLT-Geräts"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "absent": {
+                "en": "Absent",
+                "de": "Nicht vorhanden"
+              },
+              "present": {
+                "en": "Present",
+                "de": "Vorhanden"
+              },
+              "inaccessible": {
+                "en": "Inaccessible",
+                "de": "Nicht zugänglich"
+              }
             }
           },
-          "enum": [
-            "unknown",
-            "absent",
-            "present",
-            "inaccessible",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "absent", "present", "inaccessible"] }, { "type": "null" }], "default": null },
         "ahuObservationScope": {
           "type": [
             "string",
@@ -2477,64 +3078,79 @@
           }
         },
         "meterPresence": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Meter availability",
               "de": "Zählerverfügbarkeit"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "absent": {
+                "en": "Absent",
+                "de": "Nicht vorhanden"
+              },
+              "present": {
+                "en": "Present",
+                "de": "Vorhanden"
+              },
+              "inaccessible": {
+                "en": "Inaccessible",
+                "de": "Nicht zugänglich"
+              }
             }
           },
-          "enum": [
-            "unknown",
-            "absent",
-            "present",
-            "inaccessible",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "absent", "present", "inaccessible"] }, { "type": "null" }], "default": null },
         "meterRecords": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Energy consumption records",
               "de": "Aufzeichnungen zum Energieverbrauch"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "unavailable": {
+                "en": "Unavailable",
+                "de": "Nicht verfügbar"
+              },
+              "regular": {
+                "en": "Regularly recorded",
+                "de": "Regelmäßig aufgezeichnet"
+              }
             }
           },
-          "enum": [
-            "unknown",
-            "unavailable",
-            "regular",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "unavailable", "regular"] }, { "type": "null" }], "default": null },
         "meterUseConsistency": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Consistency with building use",
               "de": "Übereinstimmung mit der Gebäudenutzung"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "notAssessed": {
+                "en": "Not assessed",
+                "de": "Nicht bewertet"
+              },
+              "consistent": {
+                "en": "Consistent with building use",
+                "de": "Mit der Gebäudenutzung vereinbar"
+              },
+              "inconsistent": {
+                "en": "Inconsistent with building use",
+                "de": "Nicht mit der Gebäudenutzung vereinbar"
+              }
             }
           },
-          "enum": [
-            "unknown",
-            "notAssessed",
-            "consistent",
-            "inconsistent",
-            null
-          ]
-        },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "notAssessed", "consistent", "inconsistent"] }, { "type": "null" }], "default": null },
         "meterEvidenceReference": {
           "type": [
             "string",
@@ -2575,24 +3191,27 @@
           }
         },
         "refrigerationParameterAssessment": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "enum": [
-            "unknown",
-            "noneIdentified",
-            "identified",
-            null
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Refrigeration measurement parameter assessment",
               "de": "Bewertung von Messgrößen der Kälteanlage"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "noneIdentified": {
+                "en": "None identified",
+                "de": "Keine festgestellt"
+              },
+              "identified": {
+                "en": "Parameters identified",
+                "de": "Messgrößen festgestellt"
+              }
             }
-          }
-        },
+          },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "noneIdentified", "identified"] }, { "type": "null" }], "default": null },
         "refrigerationParameters": {
           "type": [
             "string",
@@ -2620,25 +3239,31 @@
           }
         },
         "coolingSizingApplicability": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "enum": [
-            "unknown",
-            "applicable",
-            "notApplicable",
-            "inaccessible",
-            null
-          ],
-          "default": null,
           "x-semio-ui": {
             "label": {
               "en": "Sizing assessment applicability",
               "de": "Anwendbarkeit der Dimensionierungsbewertung"
+            },
+            "options": {
+              "unknown": {
+                "en": "Unknown",
+                "de": "Unbekannt"
+              },
+              "applicable": {
+                "en": "Applicable",
+                "de": "Anwendbar"
+              },
+              "notApplicable": {
+                "en": "Not applicable",
+                "de": "Nicht anwendbar"
+              },
+              "inaccessible": {
+                "en": "Inaccessible",
+                "de": "Nicht zugänglich"
+              }
             }
-          }
-        },
+          },
+          "anyOf": [{ "type": "string", "enum": ["unknown", "applicable", "notApplicable", "inaccessible"] }, { "type": "null" }], "default": null },
         "coolingSizingScope": {
           "type": [
             "string",
@@ -2729,78 +3354,6 @@
               "de": "Nachweis der Dimensionierungsbewertung"
             }
           }
-        },
-        "terminalMeasurementState": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
-          "x-semio-ui": {
-            "label": {
-              "en": "Terminal airflow measurements",
-              "de": "Volumenstrommessungen an Luftdurchlässen"
-            }
-          },
-          "enum": [
-            "unknown",
-            "absent",
-            "present",
-            "inaccessible",
-            null
-          ]
-        },
-        "terminalMeasurementScope": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
-          "x-semio-ui": {
-            "label": {
-              "en": "Measured inlet and exhaust scope",
-              "de": "Umfang der gemessenen Luftdurchlässe"
-            }
-          }
-        },
-        "terminalSelectionGuidance": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
-          "x-semio-ui": {
-            "label": {
-              "en": "Guidance for selecting measurement terminals",
-              "de": "Hinweise zur Auswahl der Messdurchlässe"
-            }
-          }
-        },
-        "terminalSelectionReference": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
-          "x-semio-ui": {
-            "label": {
-              "en": "Terminal selection reference",
-              "de": "Nachweis der Messstellenwahl"
-            }
-          }
-        },
-        "onSiteSamplingReference": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
-          "x-semio-ui": {
-            "label": {
-              "en": "Sampling record reference",
-              "de": "Nachweis der Stichprobenmessung"
-            }
-          }
         }
       }
     },
@@ -2828,9 +3381,21 @@
       ],
       "properties": {
         "scope": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Monthly calculation scope",
+              "de": "Anwendungsbereich der Monatsberechnung"
+            }
+          },
           "type": "string"
         },
         "reference": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Evidence reference",
+              "de": "Nachweisreferenz"
+            }
+          },
           "type": "string"
         },
         "year": {
@@ -2839,90 +3404,194 @@
           "maximum": 4294967295
         },
         "m01Hours": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Month 1 operating hours",
+              "de": "Betriebsstunden Monat 1"
+            },
+            "unit": "h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "m02Hours": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Month 2 operating hours",
+              "de": "Betriebsstunden Monat 2"
+            },
+            "unit": "h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "m03Hours": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Month 3 operating hours",
+              "de": "Betriebsstunden Monat 3"
+            },
+            "unit": "h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "m04Hours": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Month 4 operating hours",
+              "de": "Betriebsstunden Monat 4"
+            },
+            "unit": "h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "m05Hours": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Month 5 operating hours",
+              "de": "Betriebsstunden Monat 5"
+            },
+            "unit": "h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "m06Hours": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Month 6 operating hours",
+              "de": "Betriebsstunden Monat 6"
+            },
+            "unit": "h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "m07Hours": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Month 7 operating hours",
+              "de": "Betriebsstunden Monat 7"
+            },
+            "unit": "h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "m08Hours": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Month 8 operating hours",
+              "de": "Betriebsstunden Monat 8"
+            },
+            "unit": "h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "m09Hours": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Month 9 operating hours",
+              "de": "Betriebsstunden Monat 9"
+            },
+            "unit": "h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "m10Hours": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Month 10 operating hours",
+              "de": "Betriebsstunden Monat 10"
+            },
+            "unit": "h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "m11Hours": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Month 11 operating hours",
+              "de": "Betriebsstunden Monat 11"
+            },
+            "unit": "h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "m12Hours": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Month 12 operating hours",
+              "de": "Betriebsstunden Monat 12"
+            },
+            "unit": "h"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "supplyPowerKw": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Installed supply fan power",
+              "de": "Installierte Zuluftventilatorleistung"
+            },
+            "unit": "kW"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "extractPowerKw": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Installed extract fan power",
+              "de": "Installierte Abluftventilatorleistung"
+            },
+            "unit": "kW"
+          },
           "type": [
             "number",
             "null"
           ]
         },
         "controlFactor": {
+          "x-semio-ui": {
+            "label": {
+              "en": "Fan control factor",
+              "de": "Ventilator-Regelungsfaktor"
+            }
+          },
           "type": [
             "number",
             "null"

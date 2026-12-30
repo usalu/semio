@@ -1,0 +1,1009 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/🦀️.rs
+@@ -177,7 +177,8 @@
+         }
+         let value = raw.get(i + 1).ok_or_else(|| format!("dxf: group code {code_line:?} missing its value line"))?;
+         let code: i32 = code_line.parse().map_err(|e| format!("dxf: invalid group code {code_line:?}: {e}"))?;
+-        tags.push(DxfTag { code, value: value.trim().to_string() });
++        let value = if matches!(code, 1 | 3) { value } else { value.trim() };
++        tags.push(DxfTag { code, value: value.to_string() });
+         i += 2;
+     }
+     Ok(tags)
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
+@@ -121,16 +121,13 @@
+             let at = flip(position[0], position[1]);
+             Some(DrawNode::Text { metadata: text_metadata(*height, unknown_group_codes, at, axis), value: text_value(value), at, style: None })
+         }
+-        DxfEntity::Solid(DxfSolid { points, .. }) => Some(DrawNode::Path {
+-            segments: vec![
+-                PathSegment::MoveTo { to: flip(points[0][0], points[0][1]) },
+-                PathSegment::LineTo { to: flip(points[1][0], points[1][1]) },
+-                PathSegment::LineTo { to: flip(points[2][0], points[2][1]) },
+-                PathSegment::LineTo { to: flip(points[3][0], points[3][1]) },
+-                PathSegment::Close,
+-            ],
+-            style: None,
+-        }),
++        DxfEntity::Solid(DxfSolid { points, .. }) => {
++            let order: &[usize] = if points[2] == points[3] { &[1, 3] } else { &[1, 3, 2] };
++            let mut segments = vec![PathSegment::MoveTo { to: flip(points[0][0], points[0][1]) }];
++            segments.extend(order.iter().map(|at| PathSegment::LineTo { to: flip(points[*at][0], points[*at][1]) }));
++            segments.push(PathSegment::Close);
++            Some(DrawNode::Path { segments, style: None })
++        }
+         DxfEntity::Insert(DxfInsert { .. }) | DxfEntity::Other(DxfOther { .. }) => None,
+     }
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧪️tests/🦀️.rs
+@@ -46,8 +46,9 @@
+ fn entity_rows(dxf: &[DxfEntity]) -> Vec<(String, String, Vec<f64>)> {
+     let codes = |codes: &[(i32, DxfValue)]| codes.iter().flat_map(|(code, value)| [f64::from(*code), match value { DxfValue::Double { value } => *value, DxfValue::Int { value } => *value as f64, _ => f64::NAN }]).collect::<Vec<_>>();
+     dxf.iter().map(|entity| match entity {
+-        DxfEntity::Polyline(p) => (format!("POLYLINE {}", p.closed), p.layer.clone(), p.vertices.iter().flat_map(|v| [v.x, v.y, v.bulge]).collect()),
+-        DxfEntity::Circle(c) => ("CIRCLE".into(), c.layer.clone(), vec![c.center[0], c.center[1], c.radius]),
++        DxfEntity::Solid(s) => ("SOLID".into(), s.layer.clone(), [s.points.concat(), codes(&s.unknown_group_codes)].concat()),
++        DxfEntity::Polyline(p) => (format!("POLYLINE {}", p.closed), p.layer.clone(), p.vertices.iter().flat_map(|v| [v.x, v.y, v.bulge]).chain(codes(&p.unknown_group_codes)).collect()),
++        DxfEntity::Circle(c) => ("CIRCLE".into(), c.layer.clone(), [vec![c.center[0], c.center[1], c.radius], codes(&c.unknown_group_codes)].concat()),
+         DxfEntity::Text(t) => (format!("TEXT {}", t.value), t.layer.clone(), [vec![t.position[0], t.position[1], t.height], codes(&t.unknown_group_codes)].concat()),
+         other => panic!("unexpected entity {other:?}"),
+     }).collect()
+@@ -180,3 +181,32 @@
+     assert_eq!(polyline.vertices.iter().map(|v| v.y).collect::<Vec<_>>(), [-33.0, 47.0]);
+     assert!(crate::encode_world_drawing(&world, SemioDrawingFormat::Svg).is_err());
+ }
++
++#[test]
++fn a_stroked_circle_comes_back_as_a_circle_from_dxf_and_dwg() {
++    use semio_s_artifact_stdio_semio_drawing::schema::geometry::circle_normal_form;
++    let half = |to| PathSegment::ArcTo { rx: 8.0, ry: 8.0, x_rotation: 0.0, large_arc: true, sweep: true, to: SemioPoint2 { x: to, y: 20.0 } };
++    let node = DrawNode::Path { segments: vec![PathSegment::MoveTo { to: SemioPoint2 { x: 78.0, y: 20.0 } }, half(62.0), half(78.0), PathSegment::Close], style: Some("ink".into()) };
++    let mut stroked = drawing(vec![node]);
++    stroked.styles.push(DrawStyle { name: "ink".into(), stroke: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke_width: Some(2.0), ..DrawStyle::default() });
++    for format in [SemioDrawingFormat::Dxf, SemioDrawingFormat::Dwg] {
++        let bytes = crate::encode_world_drawing(&stroked, format).expect("export");
++        let back = decode_world_drawing(&bytes, format).expect("import");
++        let DrawNode::Group { children, .. } = &back.layers[0].root else { panic!("layer group") };
++        let DrawNode::Path { segments, .. } = &children[0] else { panic!("path") };
++        let (centre, radius) = circle_normal_form(segments).expect("still a circle");
++        assert!((centre[0] - 70.0).abs() < 1e-9 && (centre[1] - 20.0).abs() < 1e-9 && (radius - 8.0).abs() < 1e-9, "{centre:?} {radius}");
++    }
++}
++
++#[test]
++fn a_filled_quadrilateral_survives_the_solid_corner_order() {
++    let corners = [[10.0, 10.0], [40.0, 10.0], [40.0, 30.0], [10.0, 30.0]].map(|[x, y]| SemioPoint2 { x, y });
++    let segments = vec![PathSegment::MoveTo { to: corners[0] }, PathSegment::LineTo { to: corners[1] }, PathSegment::LineTo { to: corners[2] }, PathSegment::LineTo { to: corners[3] }, PathSegment::Close];
++    let mut filled = drawing(vec![DrawNode::Path { segments: segments.clone(), style: Some("ink".into()) }]);
++    filled.styles.push(DrawStyle { name: "ink".into(), fill: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), ..DrawStyle::default() });
++    let back = decode_drawing(&crate::encode_drawing(&filled, SemioDrawingFormat::Dxf).expect("dxf"), SemioDrawingFormat::Dxf).expect("import");
++    let DrawNode::Group { children, .. } = &back.layers[0].root else { panic!("layer group") };
++    let DrawNode::Path { segments: round_tripped, .. } = &children[0] else { panic!("path") };
++    assert_eq!(round_tripped, &segments);
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧫️fixtures/expected.dxf
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧫️fixtures/expected.dxf
+@@ -29,6 +29,36 @@
+ 2
+ ENTITIES
+ 0
++SOLID
++8
++0
++10
++10.0
++20
++70.0
++30
++0.0
++11
++40.0
++21
++70.0
++31
++0.0
++12
++40.0
++22
++50.0
++32
++0.0
++13
++40.0
++23
++50.0
++33
++0.0
++62
++11
++0
+ POLYLINE
+ 8
+ 0
+@@ -36,6 +66,12 @@
+ 1
+ 70
+ 1
++62
++254
++40
++2.0
++41
++2.0
+ 0
+ VERTEX
+ 10
+@@ -76,6 +112,8 @@
+ 1
+ 70
+ 0
++62
++7
+ 0
+ VERTEX
+ 10
+@@ -110,6 +148,8 @@
+ 0.0
+ 40
+ 8.0
++62
++7
+ 0
+ TEXT
+ 8
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🔮️oracles/🧪️tests/🖊️drawing/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🔮️oracles/🧪️tests/🖊️drawing/🦀️.rs
+@@ -6,7 +6,10 @@
+ fn an_independent_reader_sees_the_reviewed_drawing_export() {
+     let drawing = dxf::Drawing::load(&mut EXPECTED.as_bytes()).expect("dxf-rs reads the reviewed file");
+     let entities: Vec<_> = drawing.entities().map(|entity| &entity.specific).collect();
+-    let [EntityType::Polyline(triangle), EntityType::Polyline(arc), EntityType::Circle(circle), EntityType::Text(text)] = entities[..] else { panic!("{entities:?}") };
++    let [EntityType::Solid(fill), EntityType::Polyline(triangle), EntityType::Polyline(arc), EntityType::Circle(circle), EntityType::Text(text)] = entities[..] else { panic!("{entities:?}") };
++    assert_eq!((fill.first_corner.x, fill.first_corner.y, fill.third_corner.x, fill.third_corner.y), (10.0, 70.0, 40.0, 50.0));
++    assert_eq!(drawing.entities().map(|entity| entity.common.color.index()).collect::<Vec<_>>()[..4], [Some(11), Some(254), Some(7), Some(7)]);
++    assert_eq!((triangle.default_starting_width, triangle.default_ending_width), (2.0, 2.0));
+     assert_eq!(triangle.flags & 1, 1);
+     assert_eq!(triangle.vertices().map(|v| (v.location.x, v.location.y)).collect::<Vec<_>>(), [(10.0, 70.0), (40.0, 70.0), (40.0, 50.0)]);
+     assert_eq!(arc.vertices().map(|v| (v.location.x, v.location.y, v.bulge)).collect::<Vec<_>>(), [(30.0, 30.0, -1.0), (50.0, 30.0, 0.0)]);
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
+@@ -1,138 +1,235 @@
+-//! 📤️ `s.stdio.semio/v1/drawing` → `dxf` (r12) — mirrors the import leaf. R12 has no bezier/
+-//! general-arc entity, so this leaf makes a real, honest export decision per path: a `Path`
+-//! matching exactly the closed two-arc CIRCLE shape the import leaf's own `ellipse_path` (and
+-//! the cad↔dxf bridge's own convention) produces round-trips EXACTLY back to a `CIRCLE` entity;
+-//! every other `Path` (lines, general arcs, bezier curves) is FLATTENED into a real, sampled
+-//! `POLYLINE` (curves sampled at 32 segments — a genuine, documented curve-flattening
+-//! approximation, not a silent drop). `Text`→`TEXT` (height/rotation default, no source field —
+-//! see the import leaf's doc). `Group` transforms are applied to the geometry they contain (a circle
+-//! stays a `CIRCLE` under a similarity, anything else is mapped point by point); `Image` has no
+-//! DXF entity equivalent and is dropped.
++//! 📤️ `s.stdio.semio/v1/drawing` → `dxf` (r12). DXF is y-up. A page drawing is y-down, so each of
++//! its points is written as `(x, height - y)` and `$EXTMIN`/`$EXTMAX` carry the canvas size; a world
++//! drawing ([`DrawingAxis::World`]) is written as it is. A
++//! closed two-arc circle under a similarity stays a `CIRCLE`; every other subpath is one
++//! `POLYLINE` whose circular arcs are exact bulges, while elliptical arcs and bezier curves are
++//! sampled at 32 segments per cubic (R12 has no ellipse or spline entity). `Text` becomes one `TEXT`
++//! per line with height, rotation, width factor, oblique angle and mirroring from the text size and
++//! the composed transform; non-ASCII characters are `\\U+XXXX`. A drawing DXF cannot state correctly
++//! is refused with a typed [`DrawingExportRefusal`].
+ //!
+-//! A path's style carries over as the entity colour (group 62, nearest AutoCAD colour index, alpha
+-//! composed over white) and polyline width (groups 40/41). A filled path of three or four straight
+-//! corners becomes a `SOLID`; any other fill stays a coloured outline.
++//! A path's style carries over as the entity colour (group 62, nearest AutoCAD colour index of the
++//! stroke, else of the fill, alpha composed over white) and polyline width (groups 40/41). A filled
++//! path of three or four straight corners becomes a `SOLID`; any other fill stays a coloured
++//! outline. `Image` has no R12 entity and is dropped.
+ 
++use semio_s_artifact_stdio_semio_drawing_svg_export::DRAWING_TEXT_LINE_HEIGHT;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot};
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
+-use semio_s_artifact_stdio_semio_drawing::schema::geometry::{compose_affine, semio_transform_affine, similarity_scale, transformed_segments};
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawNode, DrawStyle, DrawingSourceTextMetadata, PathSegment, SemioDrawingSnapshot};
++use semio_s_artifact_stdio_semio_drawing::schema::geometry::{arc_to_cubics, circle_normal_form, compose_affine, semio_transform_affine, similarity_scale, transform_point, Affine, DrawingAxis};
++use semio_s_artifact_stdio_semio_drawing::io::refusal::{check_drawing_values, DrawingExportRefusal, DrawingRefusalCode};
+ use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+ use semio_s_artifact_stdio_dxf::{
+-    schema::snapshot::{DxfEntity, DxfCircle, DxfPolyline, DxfSolid, DxfText, DxfHeaderVar, DxfLayer, DxfTables, DxfValue},
++    schema::snapshot::{DxfEntity, DxfCircle, DxfPolyline, DxfSolid, DxfText, DxfVertex, DxfHeaderVar, DxfLayer, DxfTables, DxfValue},
+     DxfSnapshot,
+ };
+ 
+ const FROM_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("drawing") };
+ const INTO_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dxf", standard: StandardId("r12"), subset: SubsetId::ANY };
+ 
+-const EPS: f64 = 1e-6;
++const CURVE_SAMPLES: usize = 32;
++const DEFAULT_TEXT_SIZE: f64 = 16.0;
+ 
+-//#region 🔖️CirclePattern
+-/// ⭕️ Recognizes the EXACT closed two-arc shape this bridge's own import leaf (and the
+-/// cad↔dxf/svg↔drawing bridges' matching `ellipse_path` helpers) produce for a real circle —
+-/// `[MoveTo(cx+r,cy), ArcTo(r,r,..,cx-r,cy), ArcTo(r,r,..,cx+r,cy), Close]` — giving an EXACT
+-/// (not flattened) round trip for genuinely circular content.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn as_circle(segments: &[PathSegment]) -> Option<(f64, f64, f64)> {
+-    if let [PathSegment::MoveTo { to: m }, PathSegment::ArcTo { rx: r1, ry: ry1, to: a1, .. }, PathSegment::ArcTo { rx: r2, ry: ry2, to: a2, .. }, PathSegment::Close] = segments {
+-        if (r1 - ry1).abs() < EPS && (r2 - ry2).abs() < EPS && (r1 - r2).abs() < EPS && (m.x - a2.x).abs() < EPS && (m.y - a2.y).abs() < EPS {
+-            let cx = (m.x + a1.x) / 2.0;
+-            let cy = (m.y + a1.y) / 2.0;
+-            return Some((cx, cy, *r1));
++//#region 🔖️Path
++/// 🧵️ Collects the polylines of one path: points are mapped through the group matrix, then flipped.
++struct Polylines<'a> {
++    matrix: &'a Affine,
++    axis: DrawingAxis,
++    height: f64,
++    layer: &'a str,
++    codes: &'a [(i32, DxfValue)],
++    vertices: Vec<DxfVertex>,
++    out: &'a mut Vec<DxfEntity>,
++}
++
++impl Polylines<'_> {
++    fn map(&self, point: [f64; 2]) -> [f64; 2] {
++        let [x, y] = transform_point(self.matrix, point);
++        [x, self.axis.map_y(y, self.height)]
++    }
++
++    fn push(&mut self, point: [f64; 2]) {
++        let [x, y] = self.map(point);
++        self.vertices.push(DxfVertex { x, y, z: 0.0, bulge: 0.0, unknown_group_codes: vec![] });
++    }
++
++    fn open(&mut self, pen: [f64; 2]) {
++        if self.vertices.is_empty() {
++            self.push(pen);
+         }
+     }
+-    None
+-}
+-//#endregion 🔖️CirclePattern
+ 
+-//#region 🔖️Flatten
+-/// 📐️ Real parametric curve flattening (32 samples) — cubic/quadratic Bezier and elliptical arc
+-/// all sampled the standard way, not approximated by their endpoints alone.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn flatten_to_polyline(segments: &[PathSegment]) -> (Vec<SemioPoint2>, bool) {
+-    let mut points = Vec::new();
+-    let mut closed = false;
+-    let mut cur = SemioPoint2::default();
+-    let mut start = SemioPoint2::default();
+-    for seg in segments {
+-        match *seg {
+-            PathSegment::MoveTo { to } => {
+-                points.push(to);
+-                cur = to;
+-                start = to;
++    fn flush(&mut self, closed: bool) {
++        let mut vertices = std::mem::take(&mut self.vertices);
++        if closed && vertices.len() > 2 {
++            let (first, last) = (&vertices[0], &vertices[vertices.len() - 1]);
++            if (first.x - last.x).hypot(first.y - last.y) <= 1e-9 * first.x.abs().max(first.y.abs()).max(1.0) {
++                vertices.pop();
+             }
+-            PathSegment::LineTo { to } => {
+-                points.push(to);
+-                cur = to;
++        }
++        if vertices.len() > 1 {
++            self.out.push(DxfEntity::Polyline(DxfPolyline { vertices, closed, layer: self.layer.into(), unknown_group_codes: self.codes.to_vec() }));
++        }
++    }
++
++    fn cubic(&mut self, from: [f64; 2], c1: [f64; 2], c2: [f64; 2], to: [f64; 2]) {
++        for step in 1..=CURVE_SAMPLES {
++            let t = step as f64 / CURVE_SAMPLES as f64;
++            let u = 1.0 - t;
++            let (w0, w1, w2, w3) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t);
++            self.push([w0 * from[0] + w1 * c1[0] + w2 * c2[0] + w3 * to[0], w0 * from[1] + w1 * c1[1] + w2 * c2[1] + w3 * to[1]]);
++        }
++    }
++
++    /// 🌙️ A circular arc under a shape-preserving matrix is a bulge `tan(angle / 4)`, positive when it turns counter-clockwise in the file; any other arc is sampled.
++    fn arc(&mut self, from: [f64; 2], rx: f64, ry: f64, x_rotation: f64, large_arc: bool, sweep: bool, to: [f64; 2]) {
++        let chord = (to[0] - from[0]).hypot(to[1] - from[1]);
++        if chord == 0.0 {
++            return;
++        }
++        let [a, b, c, d, _, _] = *self.matrix;
++        let scale = a.hypot(b);
++        let conformal = (scale - c.hypot(d)).abs() <= 1e-9 * scale && (a * c + b * d).abs() <= 1e-9 * scale * scale;
++        let (radius, other) = (rx.abs(), ry.abs());
++        if radius > 0.0 && conformal && (radius - other).abs() <= 1e-9 * radius {
++            let angle = 2.0 * (chord / (2.0 * radius)).min(1.0).asin();
++            let angle = if large_arc { std::f64::consts::TAU - angle } else { angle };
++            let direction = self.axis.sign() * if sweep == (a * d - b * c > 0.0) { 1.0 } else { -1.0 };
++            if let Some(vertex) = self.vertices.last_mut() {
++                vertex.bulge = direction * (angle / 4.0).tan();
+             }
+-            PathSegment::CubicTo { c1, c2, to } => {
+-                for i in 1..=32 {
+-                    let t = i as f64 / 32.0;
+-                    let mt = 1.0 - t;
+-                    let x = mt * mt * mt * cur.x + 3.0 * mt * mt * t * c1.x + 3.0 * mt * t * t * c2.x + t * t * t * to.x;
+-                    let y = mt * mt * mt * cur.y + 3.0 * mt * mt * t * c1.y + 3.0 * mt * t * t * c2.y + t * t * t * to.y;
+-                    points.push(SemioPoint2 { x, y });
+-                }
+-                cur = to;
++            self.push(to);
++            return;
++        }
++        let mut start = from;
++        for [c1, c2, end] in arc_to_cubics(from, rx, ry, x_rotation, large_arc, sweep, to) {
++            if rx == 0.0 || ry == 0.0 {
++                self.push(end);
++            } else {
++                self.cubic(start, c1, c2, end);
+             }
+-            PathSegment::QuadTo { c, to } => {
+-                for i in 1..=32 {
+-                    let t = i as f64 / 32.0;
+-                    let mt = 1.0 - t;
+-                    let x = mt * mt * cur.x + 2.0 * mt * t * c.x + t * t * to.x;
+-                    let y = mt * mt * cur.y + 2.0 * mt * t * c.y + t * t * to.y;
+-                    points.push(SemioPoint2 { x, y });
++            start = end;
++        }
++    }
++
++    fn path(&mut self, segments: &[PathSegment]) {
++        let point = |p: SemioPoint2| [p.x, p.y];
++        let (mut pen, mut start) = ([0.0, 0.0], [0.0, 0.0]);
++        for segment in segments {
++            match *segment {
++                PathSegment::MoveTo { to } => {
++                    self.flush(false);
++                    pen = point(to);
++                    start = pen;
++                    self.push(pen);
+                 }
+-                cur = to;
+-            }
+-            PathSegment::ArcTo { rx, ry, to, .. } => {
+-                if (rx - ry).abs() < EPS && rx > EPS {
+-                    if let Some((cx, cy)) = arc_center(cur, to, rx) {
+-                        let a0 = (cur.y - cy).atan2(cur.x - cx);
+-                        let mut a1 = (to.y - cy).atan2(to.x - cx);
+-                        if a1 < a0 {
+-                            a1 += std::f64::consts::TAU;
+-                        }
+-                        for i in 1..=32 {
+-                            let t = i as f64 / 32.0;
+-                            let a = a0 + (a1 - a0) * t;
+-                            points.push(SemioPoint2 { x: cx + rx * a.cos(), y: cy + rx * a.sin() });
+-                        }
+-                    } else {
+-                        points.push(to);
+-                    }
+-                } else {
+-                    points.push(to);
++                PathSegment::LineTo { to } => {
++                    self.open(pen);
++                    pen = point(to);
++                    self.push(pen);
+                 }
+-                cur = to;
++                PathSegment::CubicTo { c1, c2, to } => {
++                    self.open(pen);
++                    self.cubic(pen, point(c1), point(c2), point(to));
++                    pen = point(to);
++                }
++                PathSegment::QuadTo { c, to } => {
++                    self.open(pen);
++                    let (c, to) = (point(c), point(to));
++                    let raise = |from: [f64; 2]| [from[0] + 2.0 / 3.0 * (c[0] - from[0]), from[1] + 2.0 / 3.0 * (c[1] - from[1])];
++                    self.cubic(pen, raise(pen), raise(to), to);
++                    pen = to;
++                }
++                PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => {
++                    self.open(pen);
++                    self.arc(pen, rx, ry, x_rotation, large_arc, sweep, point(to));
++                    pen = point(to);
++                }
++                PathSegment::Close => {
++                    self.flush(true);
++                    pen = start;
++                }
+             }
+-            PathSegment::Close => {
+-                closed = true;
+-                cur = start;
+-            }
+         }
++        self.flush(false);
+     }
+-    (points, closed)
+ }
+ 
+-/// 🔎️ One of the (generally two) centers equidistant from `p0`/`p1` at `r` — picks the one
+-/// consistent with a real circular arc; `None` when `p0`/`p1` are farther apart than `2r` (no
+-/// real solution, an inconsistent/degenerate arc).
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn arc_center(p0: SemioPoint2, p1: SemioPoint2, r: f64) -> Option<(f64, f64)> {
+-    let (mx, my) = ((p0.x + p1.x) / 2.0, (p0.y + p1.y) / 2.0);
+-    let (dx, dy) = (p1.x - p0.x, p1.y - p0.y);
+-    let d = (dx * dx + dy * dy).sqrt();
+-    if d < EPS || d > 2.0 * r {
+-        return None;
++fn same_turn(segments: &[PathSegment]) -> bool {
++    matches!(segments, [_, PathSegment::ArcTo { sweep: first, .. }, PathSegment::ArcTo { sweep: second, .. }, _] if first == second)
++}
++//#endregion 🔖️Path
++
++//#region 🔖️Text
++/// 📏️ The em size a DXF text height is derived from: unitless or `px` lengths, `pt` at 4/3, 16 when unstated.
++fn text_size(metadata: Option<&DrawingSourceTextMetadata>) -> Option<f64> {
++    let Some(size) = metadata.and_then(|metadata| metadata.size.as_ref()) else { return Some(DEFAULT_TEXT_SIZE) };
++    let value = match size.as_unitless() {
++        Some(value) => Some(value),
++        None => {
++            let source = size.as_expression()?.trim();
++            let (number, factor) = if let Some(number) = source.strip_suffix("px") { (number, 1.0) } else if let Some(number) = source.strip_suffix("pt") { (number, 4.0 / 3.0) } else { (source, 1.0) };
++            number.trim().parse::<f64>().ok().map(|value| value * factor)
++        }
++    };
++    value.filter(|value| value.is_finite() && *value > 0.0)
++}
++
++/// 🔤️ One line as an R12 string: `%%` sequences and `\U+` escapes of the source stay literal, non-ASCII becomes `\U+XXXX`.
++fn text_value(line: &str) -> Option<String> {
++    let doubled = line.contains("%%");
++    let mut out = String::with_capacity(line.len());
++    for (index, character) in line.char_indices() {
++        match character {
++            '%' if doubled => out.push_str("%%%"),
++            '\\' if line[index + 1..].starts_with("U+") => out.push_str("\\U+005C"),
++            ' '..='~' => out.push(character),
++            _ if character.is_control() || u32::from(character) > 0xffff => return None,
++            _ => out.push_str(&format!("\\U+{:04X}", u32::from(character))),
++        }
+     }
+-    let h = (r * r - (d / 2.0) * (d / 2.0)).max(0.0).sqrt();
+-    let (ux, uy) = (-dy / d, dx / d);
+-    Some((mx + ux * h, my + uy * h))
++    Some(out)
+ }
+-//#endregion 🔖️Flatten
+ 
++fn text_entities(value: &str, at: SemioPoint2, metadata: Option<&DrawingSourceTextMetadata>, matrix: &Affine, axis: DrawingAxis, height: f64, layer: &str, out: &mut Vec<DxfEntity>) -> Result<(), DrawingExportRefusal> {
++    let refuse = |code| DrawingExportRefusal::new(code, value.escape_default().to_string());
++    let size = text_size(metadata).ok_or_else(|| refuse(DrawingRefusalCode::TextSize))?;
++    let matrix = metadata.and_then(|metadata| metadata.transform).map_or(*matrix, |m| compose_affine(matrix, &[m.a, m.b, m.c, m.d, m.e, m.f]));
++    let [a, b, c, d, _, _] = matrix;
++    let (advance, determinant) = (a.hypot(b), a * d - b * c);
++    if !(advance > 0.0 && determinant.abs() > 1e-12 * advance * advance) {
++        return Err(refuse(DrawingRefusalCode::TextTransform));
++    }
++    let glyph_height = size * determinant.abs() / advance;
++    let width_factor = advance * advance / determinant.abs();
++    let rotation = (axis.sign() * b).atan2(a).to_degrees().rem_euclid(360.0);
++    let oblique = (axis.sign() * (a * c + b * d) / determinant.abs()).atan().to_degrees();
++    let mut codes = Vec::new();
++    if rotation.abs() > 1e-9 && (rotation - 360.0).abs() > 1e-9 {
++        codes.push((50, DxfValue::Double { value: rotation }));
++    }
++    if (width_factor - 1.0).abs() > 1e-9 {
++        codes.push((41, DxfValue::Double { value: width_factor }));
++    }
++    if oblique.abs() > 1e-9 {
++        codes.push((51, DxfValue::Double { value: oblique }));
++    }
++    if determinant < 0.0 {
++        codes.push((71, DxfValue::Int { value: 4 }));
++    }
++    for (index, line) in value.replace("\r\n", "\n").split(['\r', '\n']).enumerate() {
++        if line.is_empty() {
++            continue;
++        }
++        let [x, y] = transform_point(&matrix, [at.x, at.y - axis.sign() * index as f64 * size * DRAWING_TEXT_LINE_HEIGHT]);
++        let value = text_value(line).ok_or_else(|| refuse(DrawingRefusalCode::Character))?;
++        out.push(DxfEntity::Text(DxfText { position: [x, axis.map_y(y, height), 0.0], height: glyph_height, value, layer: layer.into(), unknown_group_codes: codes.clone() }));
++    }
++    Ok(())
++}
++//#endregion 🔖️Text
++
+ //#region 🔖️Style
+ /// 🎨️ The sRGB colour of AutoCAD colour index `index`, from 1 to 255; 7, black on paper, counts as black.
+ fn aci_rgb(index: u8) -> [f64; 3] {
+@@ -162,13 +259,18 @@
+     (1..=255).min_by(|a, b| distance(*a).total_cmp(&distance(*b))).unwrap_or(7)
+ }
+ 
+-/// 🔺️ The corners of a closed path of three or four straight edges.
+-pub(crate) fn corners(segments: &[PathSegment], matrix: &[f64; 6]) -> Option<[[f64; 3]; 4]> {
+-    if !matches!(segments.last(), Some(PathSegment::Close)) || segments.iter().any(|segment| !matches!(segment, PathSegment::MoveTo { .. } | PathSegment::LineTo { .. } | PathSegment::Close)) {
+-        return None;
++/// 🔺️ The corners, in file coordinates and `SOLID` order, of one closed path of three or four straight edges.
++pub(crate) fn corners(segments: &[PathSegment], matrix: &Affine, axis: DrawingAxis, height: f64) -> Option<[[f64; 3]; 4]> {
++    let [PathSegment::MoveTo { to: first }, edges @ .., PathSegment::Close] = segments else { return None };
++    let mut points = vec![*first];
++    for edge in edges {
++        let PathSegment::LineTo { to } = edge else { return None };
++        points.push(*to);
+     }
+-    let (points, _) = flatten_to_polyline(&transformed_segments(segments, matrix));
+-    let at = |index: usize| [points[index].x, points[index].y, 0.0];
++    let at = |index: usize| {
++        let [x, y] = transform_point(matrix, [points[index].x, points[index].y]);
++        [x, axis.map_y(y, height), 0.0]
++    };
+     match points.len() {
+         3 => Some([at(0), at(1), at(2), at(2)]),
+         4 => Some([at(0), at(1), at(3), at(2)]),
+@@ -176,84 +278,50 @@
+     }
+ }
+ 
+-/// 🖌️ The entities of one path under its style: a `SOLID` for a fillable polygon, then the coloured line.
+-fn styled(entity: DxfEntity, segments: &[PathSegment], matrix: &[f64; 6], layer: &str, style: Option<&DrawStyle>, out: &mut Vec<DxfEntity>) {
++/// 🖌️ One path under its style: a `SOLID` for a fillable polygon, then the coloured line with its width.
++fn path_entities(segments: &[PathSegment], style: Option<&DrawStyle>, matrix: &Affine, axis: DrawingAxis, height: f64, layer: &str, out: &mut Vec<DxfEntity>) {
+     let visible = |color: Option<SemioRgba>| color.filter(|color| color.a > 0.0);
+     let (fill, stroke) = style.map_or((None, None), |style| (visible(style.fill), visible(style.stroke)));
+     let colour = |color: SemioRgba| (62, DxfValue::Int { value: i64::from(nearest_aci(color)) });
+-    let solid = fill.zip(corners(segments, matrix));
+-    if let Some((fill, points)) = solid {
++    if let Some((fill, points)) = fill.zip(corners(segments, matrix, axis, height)) {
+         out.push(DxfEntity::Solid(DxfSolid { points, layer: layer.into(), unknown_group_codes: vec![colour(fill)] }));
+         if stroke.is_none() {
+             return;
+         }
+     }
+-    let scale = similarity_scale(matrix).unwrap_or_else(|| (matrix[0] * matrix[3] - matrix[1] * matrix[2]).abs().sqrt());
+-    let width = stroke.and(style.and_then(|style| style.stroke_width)).map(|width| width * scale);
+     let mut codes: Vec<_> = stroke.or(fill).map(colour).into_iter().collect();
+-    out.push(match entity {
+-        DxfEntity::Polyline(mut polyline) => {
+-            codes.extend(width.into_iter().flat_map(|value| [(40, DxfValue::Double { value }), (41, DxfValue::Double { value })]));
+-            polyline.unknown_group_codes = codes;
+-            DxfEntity::Polyline(polyline)
++    match (similarity_scale(matrix), circle_normal_form(segments)) {
++        (Some(scale), Some((center, radius))) if same_turn(segments) => {
++            let [x, y] = transform_point(matrix, center);
++            out.push(DxfEntity::Circle(DxfCircle { center: [x, axis.map_y(y, height), 0.0], radius: radius * scale, layer: layer.into(), unknown_group_codes: codes }));
+         }
+-        DxfEntity::Circle(mut circle) => {
+-            circle.unknown_group_codes = codes;
+-            DxfEntity::Circle(circle)
++        _ => {
++            let scale = similarity_scale(matrix).unwrap_or_else(|| (matrix[0] * matrix[3] - matrix[1] * matrix[2]).abs().sqrt());
++            if let Some(width) = stroke.and(style.and_then(|style| style.stroke_width)) {
++                let value = width * scale;
++                codes.extend([(40, DxfValue::Double { value }), (41, DxfValue::Double { value })]);
++            }
++            Polylines { matrix, axis, height, layer, codes: &codes, vertices: Vec::new(), out }.path(segments);
+         }
+-        other => other,
+-    });
++    }
+ }
+ //#endregion 🔖️Style
+ 
+ //#region 🔖️EntityBuild
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn dxf_entity_from_node(node: &DrawNode, matrix: &[f64; 6], layer: &str) -> Option<DxfEntity> {
+-    let map = |p: SemioPoint2| [matrix[0] * p.x + matrix[2] * p.y + matrix[4], matrix[1] * p.x + matrix[3] * p.y + matrix[5]];
++fn collect_entities(node: &DrawNode, matrix: &Affine, axis: DrawingAxis, height: f64, layer: &str, styles: &[DrawStyle], out: &mut Vec<DxfEntity>) -> Result<(), DrawingExportRefusal> {
+     match node {
+-        DrawNode::Path { segments, .. } => {
+-            if let Some(scale) = similarity_scale(matrix) {
+-                if let Some((cx, cy, r)) = as_circle(segments) {
+-                    let [x, y] = map(SemioPoint2 { x: cx, y: cy });
+-                    return Some(DxfEntity::Circle(DxfCircle { center: [x, y, 0.0], radius: r * scale, layer: layer.into(), unknown_group_codes: vec![] }));
+-                }
+-            }
+-            let (points, closed) = flatten_to_polyline(&transformed_segments(segments, matrix));
+-            if points.len() < 2 {
+-                return None;
+-            }
+-            let vertices = points.iter().map(|p| semio_s_artifact_stdio_dxf::schema::snapshot::DxfVertex { x: p.x, y: p.y, z: 0.0, bulge: 0.0, unknown_group_codes: vec![] }).collect();
+-            Some(DxfEntity::Polyline(DxfPolyline { vertices, closed, layer: layer.into(), unknown_group_codes: vec![] }))
+-        }
+-        DrawNode::Text { value, at, .. } => {
+-            let [x, y] = map(*at);
+-            Some(DxfEntity::Text(DxfText { position: [x, y, 0.0], height: 1.0, value: value.clone(), layer: layer.into(), unknown_group_codes: vec![] }))
+-        }
+-        DrawNode::Group { .. } | DrawNode::Image { .. } => None,
+-    }
+-}
+-
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn collect_entities(node: &DrawNode, matrix: &[f64; 6], layer: &str, styles: &[DrawStyle], out: &mut Vec<DxfEntity>) {
+-    match node {
+         DrawNode::Group { transform, children } => {
+             let inner = compose_affine(matrix, &semio_transform_affine(transform));
+             for c in children {
+-                collect_entities(c, &inner, layer, styles, out);
++                collect_entities(c, &inner, axis, height, layer, styles, out)?;
+             }
+         }
+-        DrawNode::Path { segments, style } => {
+-            if let Some(entity) = dxf_entity_from_node(node, matrix, layer) {
+-                let style = style.as_ref().and_then(|name| styles.iter().find(|style| &style.name == name));
+-                styled(entity, segments, matrix, layer, style, out);
+-            }
+-        }
+-        other => {
+-            if let Some(e) = dxf_entity_from_node(other, matrix, layer) {
+-                out.push(e);
+-            }
+-        }
++        DrawNode::Path { segments, style } => path_entities(segments, style.as_ref().and_then(|name| styles.iter().find(|style| &style.name == name)), matrix, axis, height, layer, out),
++        DrawNode::Text { value, at, metadata, .. } => text_entities(value, *at, metadata.as_ref(), matrix, axis, height, layer, out)?,
++        DrawNode::Image { .. } => {}
+     }
++    Ok(())
+ }
+ //#endregion 🔖️EntityBuild
+ 
+@@ -267,22 +335,34 @@
+     const INTO: Dialect = INTO_DIALECT;
+ 
+     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
+-        let mut entities = Vec::new();
+-        let mut layer_defs = Vec::new();
+-        for layer in &from.layers {
+-            layer_defs.push(DxfLayer { name: layer.id.clone(), color: 7, linetype: "CONTINUOUS".into(), flags: if layer.visible { 0 } else { 1 }, unknown_group_codes: vec![] });
+-            collect_entities(&layer.root, &[1.0, 0.0, 0.0, 1.0, 0.0, 0.0], &layer.id, &from.styles, &mut entities);
+-        }
+-        Ok(DxfSnapshot {
+-            schema: semio_s_artifact_stdio_dxf::STDIO_DXF_DOCUMENT_SCHEMA.into(),
+-            header_vars: vec![DxfHeaderVar { name: "$ACADVER".into(), group_code: 1, value: DxfValue::Str { value: "AC1009".into() }, extra_group_codes: vec![] }],
+-            tables: DxfTables { layers: layer_defs, ..DxfTables::default() },
+-            other_tables: vec![],
+-            blocks: vec![],
+-            entities,
+-        })
++        dxf_from_drawing(from, DrawingAxis::Page).map_err(|refusal| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, refusal.to_string())))
+     }
+ }
++
++/// 📄️ The DXF document of `from`, whose `y` points the way `axis` states.
++pub fn dxf_from_drawing(from: &SemioDrawingSnapshot, axis: DrawingAxis) -> Result<DxfSnapshot, DrawingExportRefusal> {
++    check_drawing_values(from)?;
++    let height = from.canvas.height;
++    let mut entities = Vec::new();
++    let mut layer_defs = Vec::new();
++    for layer in &from.layers {
++        layer_defs.push(DxfLayer { name: layer.id.clone(), color: 7, linetype: "CONTINUOUS".into(), flags: if layer.visible { 0 } else { 1 }, unknown_group_codes: vec![] });
++        collect_entities(&layer.root, &[1.0, 0.0, 0.0, 1.0, 0.0, 0.0], axis, height, &layer.id, &from.styles, &mut entities)?;
++    }
++    let extent = |name: &str, value| DxfHeaderVar { name: name.into(), group_code: 10, value: DxfValue::Point { value }, extra_group_codes: vec![] };
++    let mut header_vars = vec![DxfHeaderVar { name: "$ACADVER".into(), group_code: 1, value: DxfValue::Str { value: "AC1009".into() }, extra_group_codes: vec![] }];
++    if axis == DrawingAxis::Page {
++        header_vars.extend([extent("$EXTMIN", [0.0, 0.0, 0.0]), extent("$EXTMAX", [from.canvas.width, height, 0.0])]);
++    }
++    Ok(DxfSnapshot {
++        schema: semio_s_artifact_stdio_dxf::STDIO_DXF_DOCUMENT_SCHEMA.into(),
++        header_vars,
++        tables: DxfTables { layers: layer_defs, ..DxfTables::default() },
++        other_tables: vec![],
++        blocks: vec![],
++        entities,
++    })
++}
+ //#endregion 🔖️Serializer
+ 
+ //#region 🔖️Tests
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs
+@@ -8,24 +8,30 @@
+ //! Populates the shared logical DWG snapshot directly; native bytes are materialized only by the
+ //! DWG serializer.
+ //!
++//! DWG is y-up: a page drawing (y-down) is mirrored about its canvas height, a world drawing
++//! ([`DrawingAxis::World`]) is written as it is. A drawing with values no file can state is refused
++//! with a typed [`DrawingExportRefusal`].
++//!
+ //! A path in the two-arc circle normal form under a similarity transform is written as a real
+-//! `Circle` entity (the import leaf reads it back to the same form). `Group` transforms are applied
+-//! to child geometry — points are mapped and arcs become cubics under a general affine map.
++//! `Circle` entity, or with a stroke width as a closed two-bulge `LWPOLYLINE`; the import leaf reads
++//! both back to the same form. `Group` transforms are applied to child geometry — points are mapped
++//! and arcs become cubics under a general affine map.
+ //!
++//! A filled path of three or four straight corners adds a `3DFACE` of the fill colour with invisible
++//! edges, which shaded views fill. A fully transparent stroke draws no outline.
++//!
+ //! A path's style carries over as the entity colour (nearest AutoCAD colour index of the stroke, else
+ //! of the fill) and, for a stroke, as the constant width of an `LWPOLYLINE`; a stroked curve is
+ //! flattened for that, because a `SPLINE` has no width.
+ //!
+-//! A filled path of three or four straight corners adds a `3DFACE` of the fill colour with invisible
+-//! edges, which shaded views fill. A fully transparent stroke draws no outline.
+-//!
+-//! Honest lossy points (documented, never fabricated): `Image` nodes have no equivalent in this
+-//! writer, and any other fill stays a coloured outline.
++//! Honest lossy points (documented, never fabricated): `Image` nodes and filled areas have no
++//! equivalent in this writer; a fill stays a coloured outline.
+ 
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot};
+ use crate::serializers::artifacts::dxf::v_r12::any::{corners, nearest_aci};
+-use semio_s_artifact_stdio_semio_drawing::schema::geometry::{circle_normal_form, compose_affine, semio_transform_affine, similarity_scale, transformed_segments};
++use semio_s_artifact_stdio_semio_drawing::schema::geometry::{circle_normal_form, compose_affine, mirrored_y, semio_transform_affine, similarity_scale, transformed_segments, DrawingAxis};
++use semio_s_artifact_stdio_semio_drawing::io::refusal::{check_drawing_values, DrawingExportRefusal};
+ use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+ use semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::paths_to_dwg_drawing;
+ use semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::DwgColor;
+@@ -66,7 +72,7 @@
+ 
+ #[derive(Default)]
+ struct Walk {
+-    paths: Vec<(Vec<DwgPathSegment>, Pen)>,
++    paths: Vec<(Vec<PathSegment>, Pen)>,
+     circles: Vec<([f64; 2], f64, DwgColor)>,
+     texts: Vec<(SemioPoint2, String)>,
+     faces: Vec<([[f64; 3]; 4], DwgColor)>,
+@@ -110,6 +116,13 @@
+     out
+ }
+ 
++/// ⭕️ The two-arc circle normal form about `centre`.
++fn two_arcs([x, y]: [f64; 2], radius: f64) -> Vec<PathSegment> {
++    let (right, left) = (SemioPoint2 { x: x + radius, y }, SemioPoint2 { x: x - radius, y });
++    let half = |to| PathSegment::ArcTo { rx: radius, ry: radius, x_rotation: 0.0, large_arc: true, sweep: true, to };
++    vec![PathSegment::MoveTo { to: right }, half(left), half(right), PathSegment::Close]
++}
++
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn collect_node(node: &DrawNode, matrix: &[f64; 6], styles: &[DrawStyle], walk: &mut Walk) {
+     match node {
+@@ -121,18 +134,24 @@
+         }
+         DrawNode::Path { segments, style } => {
+             let style = style.as_ref().and_then(|name| styles.iter().find(|style| &style.name == name));
+-            if let Some((fill, points)) = style.and_then(|style| style.fill).filter(|fill| fill.a > 0.0).zip(corners(segments, matrix)) {
++            if let Some((fill, points)) = style.and_then(|style| style.fill).filter(|fill| fill.a > 0.0).zip(corners(segments, matrix, DrawingAxis::World, 0.0)) {
+                 walk.faces.push(([points[0], points[1], points[3], points[2]], DwgColor::Index(nearest_aci(fill))));
+                 if style.and_then(|style| style.stroke).is_some_and(|stroke| stroke.a <= 0.0) {
+                     return;
+                 }
+             }
+             let pen = pen(style, matrix);
+-            if let (Some((centre, radius)), Some(scale), None) = (circle_normal_form(segments), similarity_scale(matrix), pen.width) {
+-                walk.circles.push(([matrix[0] * centre[0] + matrix[2] * centre[1] + matrix[4], matrix[1] * centre[0] + matrix[3] * centre[1] + matrix[5]], radius * scale, pen.color));
+-            } else if !segments.is_empty() {
+-                let path: Vec<_> = transformed_segments(segments, matrix).iter().map(path_segment_to_dwg).collect();
+-                walk.paths.push((if pen.width.is_some() { straightened(&path) } else { path }, pen));
++            match (circle_normal_form(segments), similarity_scale(matrix)) {
++                (Some((centre, radius)), Some(scale)) => {
++                    let centre = [matrix[0] * centre[0] + matrix[2] * centre[1] + matrix[4], matrix[1] * centre[0] + matrix[3] * centre[1] + matrix[5]];
++                    if pen.width.is_some() {
++                        walk.paths.push((two_arcs(centre, radius * scale), pen));
++                    } else {
++                        walk.circles.push((centre, radius * scale, pen.color));
++                    }
++                }
++                _ if segments.is_empty() => {}
++                _ => walk.paths.push((transformed_segments(segments, matrix), pen)),
+             }
+         }
+         DrawNode::Text { value, at, .. } => walk.texts.push((SemioPoint2 { x: matrix[0] * at.x + matrix[2] * at.y + matrix[4], y: matrix[1] * at.x + matrix[3] * at.y + matrix[5] }, value.clone())),
+@@ -140,6 +159,20 @@
+     }
+ }
+ 
++/// 🔁️ Drops the vertex that repeats the first one of a closed polyline, so its last bulge closes it.
++fn joined(mut geometry: DwgGeometry) -> DwgGeometry {
++    if let DwgGeometry::LwPolyline { closed: true, vertices, bulges, .. } = &mut geometry {
++        if vertices.len() > 2 {
++            let (first, last) = (vertices[0], vertices[vertices.len() - 1]);
++            if (first[0] - last[0]).hypot(first[1] - last[1]) <= 1e-9 * first[0].abs().max(first[1].abs()).max(1.0) {
++                vertices.pop();
++                bulges.pop();
++            }
++        }
++    }
++    geometry
++}
++
+ /// 📏️ Gives the polylines of the snapshot their widths, in the order the drawing added them, and hides the
+ /// edges of the fill faces.
+ fn widen(snapshot: &mut DwgSnapshot, widths: &[Option<f64>]) {
+@@ -164,37 +197,50 @@
+     const INTO: Dialect = INTO_DIALECT;
+ 
+     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
+-        let mut drawing = DwgDrawing::default();
+-        let mut widths = Vec::new();
+-        for layer in &from.layers {
+-            let layer_index = drawing.ensure_layer(&layer.name);
+-            let mut walk = Walk::default();
+-            collect_node(&layer.root, &[1.0, 0.0, 0.0, 1.0, 0.0, 0.0], &from.styles, &mut walk);
+-            for (path, pen) in walk.paths {
+-                for mut entity in paths_to_dwg_drawing(std::slice::from_ref(&path)).entities {
+-                    entity.layer = layer_index;
+-                    entity.color = pen.color;
+-                    if matches!(entity.geometry, DwgGeometry::LwPolyline { .. }) {
+-                        widths.push(pen.width);
+-                    }
+-                    drawing.entities.push(entity);
++        dwg_from_drawing(from, DrawingAxis::Page)
++    }
++}
++
++/// 📄️ The DWG snapshot of `from`, whose `y` points the way `axis` states.
++pub fn dwg_from_drawing(from: &SemioDrawingSnapshot, axis: DrawingAxis) -> Result<DwgSnapshot, store::PackError> {
++    let refuse = |refusal: DrawingExportRefusal| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, refusal.to_string()));
++    check_drawing_values(from).map_err(refuse)?;
++    let height = from.canvas.height;
++    let mut drawing = DwgDrawing::default();
++    let mut widths = Vec::new();
++    for layer in &from.layers {
++        let layer_index = drawing.ensure_layer(&layer.name);
++        let mut walk = Walk::default();
++        collect_node(&layer.root, &[1.0, 0.0, 0.0, 1.0, 0.0, 0.0], &from.styles, &mut walk);
++        for (path, pen) in walk.paths {
++            let placed = if axis == DrawingAxis::Page { mirrored_y(&path, height) } else { path };
++            let path: Vec<_> = placed.iter().map(path_segment_to_dwg).collect();
++            let path = if pen.width.is_some() { straightened(&path) } else { path };
++            for mut entity in paths_to_dwg_drawing(std::slice::from_ref(&path)).entities {
++                entity.layer = layer_index;
++                entity.color = pen.color;
++                entity.geometry = joined(entity.geometry);
++                if matches!(entity.geometry, DwgGeometry::LwPolyline { .. }) {
++                    widths.push(pen.width);
+                 }
++                drawing.entities.push(entity);
+             }
+-            for (corners, color) in walk.faces {
+-                drawing.entities.push(DwgEntity { layer: layer_index, color, geometry: DwgGeometry::Face3d { corners } });
+-            }
+-            for (centre, radius, color) in walk.circles {
+-                drawing.entities.push(DwgEntity { layer: layer_index, color, geometry: DwgGeometry::Circle { center: [centre[0], centre[1], 0.0], radius, normal: [0.0, 0.0, 1.0] } });
+-            }
+-            for (at, content) in walk.texts {
+-                drawing.entities.push(DwgEntity { layer: layer_index, color: DwgColor::ByLayer, geometry: DwgGeometry::Text { at: [at.x, at.y, 0.0], height: 1.0, rotation: 0.0, content } });
+-            }
+         }
+-
+-        let mut snapshot = DwgSnapshot::from_drawing(&drawing).map_err(|detail| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, detail)))?;
+-        widen(&mut snapshot, &widths);
+-        Ok(snapshot)
++        for (corners, color) in walk.faces {
++            let corners = corners.map(|[x, y, z]| [x, axis.map_y(y, height), z]);
++            drawing.entities.push(DwgEntity { layer: layer_index, color, geometry: DwgGeometry::Face3d { corners } });
++        }
++        for (centre, radius, color) in walk.circles {
++            drawing.entities.push(DwgEntity { layer: layer_index, color, geometry: DwgGeometry::Circle { center: [centre[0], axis.map_y(centre[1], height), 0.0], radius, normal: [0.0, 0.0, 1.0] } });
++        }
++        for (at, content) in walk.texts {
++            drawing.entities.push(DwgEntity { layer: layer_index, color: DwgColor::ByLayer, geometry: DwgGeometry::Text { at: [at.x, axis.map_y(at.y, height), 0.0], height: 1.0, rotation: 0.0, content } });
++        }
+     }
++
++    let mut snapshot = DwgSnapshot::from_drawing(&drawing).map_err(|detail| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, detail)))?;
++    widen(&mut snapshot, &widths);
++    Ok(snapshot)
+ }
+ //#endregion 🔖️Serializer
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🦀️.rs
+@@ -82,7 +82,17 @@
+     register_composer_entries(entries()).expect("static Stdio registration must be available and conflict-free");
+ }
+ 
+-/// 📄️ The file bytes of `drawing` in `format` — the one call every domain artifact that projects
++/// 🌐️ The DXF or DWG bytes of a world drawing (y up, a map or model space), written with its coordinates as they are.
++pub fn encode_world_drawing(drawing: &semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, format: SemioDrawingFormat) -> Result<Vec<u8>, String> {
++    use semio_s_artifact_stdio_semio_drawing::schema::geometry::DrawingAxis;
++    match format {
++        SemioDrawingFormat::Dxf => Ok(semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::print_dxf_document(&crate::serializers::artifacts::dxf::v_r12::any::dxf_from_drawing(drawing, DrawingAxis::World).map_err(|e| e.to_string())?).into_bytes()),
++        SemioDrawingFormat::Dwg => semio_s_artifact_stdio_dwg_write::standards::v_ac1024::subsets::any::io::export::encode_r2004_snapshot(&crate::serializers::artifacts::dwg::v_ac1024::any::dwg_from_drawing(drawing, DrawingAxis::World).map_err(|e| e.to_string())?),
++        SemioDrawingFormat::Svg | SemioDrawingFormat::Png => Err("semio/drawing world export: only dxf and dwg carry world coordinates | Weltkoordinaten tragen nur dxf und dwg".into()),
++    }
++}
++
++/// 📄️ The file bytes of the page drawing `drawing` in `format` — the one call every domain artifact that projects
+ /// into a drawing makes, so each standard format has exactly one writer in the repository.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn encode_drawing(drawing: &semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, format: SemioDrawingFormat) -> Result<Vec<u8>, String> {
+@@ -95,3 +105,7 @@
+         SemioDrawingFormat::Png => semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::encode_png(&::semio_framework_async::poll::resolve_ready(SemioDrawingToPng::serialize(drawing)).map_err(|e| e.to_string())?),
+     }
+ }
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod codec_tests;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,5 +1,5 @@
+ use super::*;
+-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
++use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioRgba, SemioTransform};
+ use semio_s_artifact_stdio_semio_drawing_import::deserializers::artifacts::dwg::v_ac1024::any::SemioDrawingFromDwg;
+ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawLayer;
+ use semio_plugin::ArtifactDeserializer;
+@@ -44,7 +44,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn styled_paths_keep_colour_and_width() {
+     let mut drawing = sample_drawing();
+-    drawing.styles = vec![DrawStyle { name: "line".into(), fill: None, stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 1.0, a: 1.0 }), stroke_width: Some(1.5) }];
++    drawing.styles = vec![DrawStyle { name: "line".into(), fill: None, stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 1.0, a: 1.0 }), stroke_width: Some(1.5), opacity: None }];
+     let DrawNode::Group { children, .. } = &mut drawing.layers[0].root else { panic!("group") };
+     let DrawNode::Path { style, .. } = &mut children[0] else { panic!("path") };
+     *style = Some("line".into());
+@@ -63,10 +63,11 @@
+ async fn filled_quadrilaterals_become_hidden_edge_faces() {
+     let point = |x, y| SemioPoint2 { x, y };
+     let mut drawing = sample_drawing();
+-    drawing.styles = vec![DrawStyle { name: "area".into(), fill: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }), stroke_width: None }];
++    drawing.styles = vec![DrawStyle { name: "area".into(), fill: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }), stroke_width: None, opacity: None }];
+     let DrawNode::Group { children, .. } = &mut drawing.layers[0].root else { panic!("group") };
+     let segments = vec![PathSegment::MoveTo { to: point(0.0, 0.0) }, PathSegment::LineTo { to: point(4.0, 0.0) }, PathSegment::LineTo { to: point(4.0, 4.0) }, PathSegment::LineTo { to: point(0.0, 4.0) }, PathSegment::Close];
+     *children = vec![DrawNode::Path { segments, style: Some("area".into()) }];
++    drawing.canvas.height = 4.0;
+     let dwg = ::semio_framework_async::poll::resolve_ready(SemioDrawingToDwg::serialize(&drawing)).expect("serialize");
+     let entities: Vec<_> = dwg.drawing.objects.iter().filter_map(|object| match object.body.as_ref() {
+         Some(DwgLogicalObjectBody::Entity(entity)) => Some(entity),
+@@ -74,5 +75,5 @@
+     }).filter(|entity| matches!(entity, DwgEntityBody::Face3d(_) | DwgEntityBody::LwPolyline(_))).collect();
+     let [DwgEntityBody::Face3d(face)] = entities.as_slice() else { panic!("one face: {entities:?}") };
+     assert_eq!((face.invisible_edges, face.common.color.index), (15, 1));
+-    assert_eq!(face.corners, [0.0, 0.0, 0.0, 4.0, 0.0, 0.0, 4.0, 4.0, 0.0, 0.0, 4.0, 0.0]);
++    assert_eq!(face.corners, [0.0, 4.0, 0.0, 4.0, 4.0, 0.0, 4.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.toml
+@@ -461,6 +461,21 @@
+ [workspace.dependencies.semio-framework-2d-compute]
+ path = "../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-framework-2d-engine]
++path = "../../../../../🧰️framework/🔨️modules/◻️2d/⚙️engine/📦️packages/🦀️rust"
++
++[workspace.dependencies.semio-framework-2d-text-font]
++path = "../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📦️packages/🦀️rust"
++
++[workspace.dependencies.semio-framework-2d-text-font-catalog]
++path = "../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/📦️packages/🦀️rust"
++
++[workspace.dependencies.semio-framework-2d-text-font-run]
++path = "../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/📦️packages/🦀️rust"
++
++[workspace.dependencies.semio-framework-2d-text-font-shape-unicode]
++path = "../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-framework-async]
+ path = "../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust"
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml
+@@ -44,3 +44,5 @@
+ resvg = { workspace = true }
+ semio-framework-async-macros = { workspace = true }
+ semio-s-artifact-stdio-semio-drawing-import = { workspace = true }
++serde_json = { workspace = true }
++semio-framework-2d-text-font-catalog = { workspace = true }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧪️tests/🔬️unit/🦀️.rs
+@@ -59,9 +59,10 @@
+     let point = |x, y| SemioPoint2 { x, y };
+     let segments = vec![PathSegment::MoveTo { to: point(0.0, 0.0) }, PathSegment::LineTo { to: point(4.0, 0.0) }, PathSegment::LineTo { to: point(4.0, 4.0) }, PathSegment::LineTo { to: point(0.0, 4.0) }, PathSegment::Close];
+     let mut drawing = sample_drawing();
+-    drawing.styles = vec![DrawStyle { name: "square".into(), fill: Some(rgba(1.0, 0.0, 0.0)), stroke: Some(rgba(0.0, 0.0, 1.0)), stroke_width: Some(1.5) }];
++    drawing.styles = vec![DrawStyle { name: "square".into(), fill: Some(rgba(1.0, 0.0, 0.0)), stroke: Some(rgba(0.0, 0.0, 1.0)), stroke_width: Some(1.5), opacity: None }];
+     let DrawNode::Group { children, .. } = &mut drawing.layers[0].root else { panic!("group") };
+     *children = vec![DrawNode::Path { segments, style: Some("square".into()) }];
++    drawing.canvas.height = 4.0;
+     drawing
+ }
+ 
+@@ -72,7 +73,7 @@
+     let text = semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::print_dxf_document(&dxf);
+     let reparsed = semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(&text).expect("reparse real dxf text");
+     let [DxfEntity::Solid(solid), DxfEntity::Polyline(line)] = reparsed.entities.as_slice() else { panic!("solid and line: {:?}", reparsed.entities) };
+-    assert_eq!(solid.points, [[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [0.0, 4.0, 0.0], [4.0, 4.0, 0.0]]);
++    assert_eq!(solid.points, [[0.0, 4.0, 0.0], [4.0, 4.0, 0.0], [0.0, 0.0, 0.0], [4.0, 0.0, 0.0]]);
+     assert!(solid.unknown_group_codes.contains(&(62, DxfValue::Int { value: 1 })), "{:?}", solid.unknown_group_codes);
+     for code in [(62, DxfValue::Int { value: 5 }), (40, DxfValue::Double { value: 1.5 }), (41, DxfValue::Double { value: 1.5 })] {
+         assert!(line.unknown_group_codes.contains(&code), "{code:?} in {:?}", line.unknown_group_codes);

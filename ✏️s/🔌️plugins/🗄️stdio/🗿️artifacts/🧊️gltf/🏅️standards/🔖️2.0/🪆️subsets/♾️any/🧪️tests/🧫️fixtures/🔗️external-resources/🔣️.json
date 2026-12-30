@@ -269,6 +269,40 @@
    "",
    ".",
    "%FF"
+  ],
+  "literal": [
+   [
+    "textures/picture.png",
+    true
+   ],
+   [
+    "textures/picture?#%.png",
+    true
+   ],
+   [
+    "../outside.bin",
+    false
+   ],
+   [
+    "/absolute.bin",
+    false
+   ],
+   [
+    "folder/./file.bin",
+    false
+   ],
+   [
+    "folder//file.bin",
+    false
+   ],
+   [
+    "C:/drive.bin",
+    false
+   ],
+   [
+    "",
+    false
+   ]
   ]
  }
 }

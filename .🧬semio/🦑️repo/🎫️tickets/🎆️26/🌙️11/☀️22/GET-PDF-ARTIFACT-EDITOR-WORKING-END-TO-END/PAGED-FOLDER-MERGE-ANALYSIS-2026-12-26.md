@@ -1,0 +1,11 @@
+# Paged folder merge analysis
+
+The authenticated folder receiver retains both verified parent page streams and binds a document witness. Its Publish path invokes `begin_paged_document_archive_load`, which creates `ActiveDocumentArchiveLoad::new_paged` with `merge = false`. It has no authenticated merge intent. The maintenance ladder checks the folder witness before replacement and decodes the paged SPR, but directs a merge to the separate `MergeParent` poll path.
+
+The current merge path takes `archive.parent_pack` as a contiguous vector and calls `ArtifactStore::merge_persisted_history(&[u8], history)`. The store compares the initial Pack digest, parses the full foreign snapshot, collects all events and hash sets, and ingests events. A paged parent leaves the inline vector empty, so setting `merge = true` alone is incorrect. The receiver currently admits only memberless version-1 archives; ordinary merge also compares the live member roster.
+
+A bounded paged merge needs an explicit authenticated merge intent and operation identity, the existing target witness plus a revision fence through Publish and merge, paged Pack digest and semantic validation, and incremental retained event comparison and ingestion with cancellation and retirement. It must preserve current merge outcomes (`merged`, `ahead`, or unmergeable) and never overwrite unsaved work. The native transport already retains verified pages, but there is no existing bounded store merge API to receive them. No merge implementation was changed.
+
+## Route regression
+
+`linked-folder-merge-cases.json` defines small, 8,388,609-byte memberless, 8,388,609-byte member-bearing, and refused read-backs. `linked-folder-merge-route.test.ts` consumes the corpus with the actual folder read-back route and a simulated merge port. Four cases and 36 assertions pass. The contract checks that a subsequent linked-folder revision reaches merge without replacing the live document, writes only after a successful merge when the local document is ahead, and detaches without writing on refusal. This is a route-level mock, not a validation of a paged merge transport, event ingestion, or real multi-user data. A full regression must admit actual linked histories above the contiguous limit through the authenticated merge intent and check both users’ events and revision fencing after reload.

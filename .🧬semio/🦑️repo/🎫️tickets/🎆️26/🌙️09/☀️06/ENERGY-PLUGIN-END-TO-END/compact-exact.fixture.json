@@ -1,0 +1,241 @@
+{
+  "cases": [
+    {
+      "name": "one complete day",
+      "fields": [
+        "Through: 12/31",
+        "For: AllDays",
+        "Until: 24:00",
+        0.75
+      ],
+      "hourly": [
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    {
+      "name": "hourly intervals with no interpolation",
+      "fields": [
+        "through 12/31",
+        "for alldays",
+        "interpolate: no",
+        "until: 08:00",
+        0,
+        "until: 18:00",
+        1,
+        "until: 24:00",
+        0
+      ],
+      "hourly": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "ends before midnight",
+      "fields": [
+        "Through: 12/31",
+        "For: AllDays",
+        "Until: 23:59",
+        1
+      ],
+      "hourly": null
+    },
+    {
+      "name": "subhour boundary",
+      "fields": [
+        "Through: 12/31",
+        "For: AllDays",
+        "Until: 07:30",
+        0,
+        "Until: 24:00",
+        1
+      ],
+      "hourly": null
+    },
+    {
+      "name": "missing final value",
+      "fields": [
+        "Through: 12/31",
+        "For: AllDays",
+        "Until: 24:00"
+      ],
+      "hourly": null
+    },
+    {
+      "name": "invalid numeric value",
+      "fields": [
+        "Through: 12/31",
+        "For: AllDays",
+        "Until: 24:00",
+        "NaN"
+      ],
+      "hourly": null
+    },
+    {
+      "name": "repeated endpoint",
+      "fields": [
+        "Through: 12/31",
+        "For: AllDays",
+        "Until: 08:00",
+        1,
+        "Until: 08:00",
+        2,
+        "Until: 24:00",
+        3
+      ],
+      "hourly": null
+    },
+    {
+      "name": "non-full-year through",
+      "fields": [
+        "Through: 6/30",
+        "For: AllDays",
+        "Until: 24:00",
+        1
+      ],
+      "hourly": null
+    },
+    {
+      "name": "weekday selector",
+      "fields": [
+        "Through: 12/31",
+        "For: Weekdays",
+        "Until: 24:00",
+        1
+      ],
+      "hourly": null
+    },
+    {
+      "name": "multiple selectors",
+      "fields": [
+        "Through: 12/31",
+        "For: Weekdays",
+        "Until: 24:00",
+        1,
+        "For: Weekends",
+        "Until: 24:00",
+        0
+      ],
+      "hourly": null
+    },
+    {
+      "name": "interpolation average",
+      "fields": [
+        "Through: 12/31",
+        "For: AllDays",
+        "Interpolate: Average",
+        "Until: 24:00",
+        1
+      ],
+      "hourly": null
+    },
+    {
+      "name": "repeated interpolation",
+      "fields": [
+        "Through: 12/31",
+        "For: AllDays",
+        "Interpolate: No",
+        "Interpolate: No",
+        "Until: 24:00",
+        1
+      ],
+      "hourly": null
+    },
+    {
+      "name": "unsupported clause",
+      "fields": [
+        "Through: 12/31",
+        "For: AllDays",
+        "Holiday",
+        "Until: 24:00",
+        1
+      ],
+      "hourly": null
+    },
+    {
+      "name": "trailing clause",
+      "fields": [
+        "Through: 12/31",
+        "For: AllDays",
+        "Until: 24:00",
+        1,
+        "For: Holiday"
+      ],
+      "hourly": null
+    },
+    {
+      "name": "backward interval",
+      "fields": [
+        "Through: 12/31",
+        "For: AllDays",
+        "Until: 08:00",
+        0,
+        "Until: 07:00",
+        1,
+        "Until: 24:00",
+        0
+      ],
+      "hourly": null
+    },
+    {
+      "name": "malformed time",
+      "fields": [
+        "Through: 12/31",
+        "For: AllDays",
+        "Until: 24:01",
+        1
+      ],
+      "hourly": null
+    },
+    {
+      "name": "empty",
+      "fields": [],
+      "hourly": null
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Browser glTF import encoding
+
+The shell uses the browser's byte-array Base64 encoder when available and handles each 1.5 MiB range in one call. It yields between ranges with the same exact progress and cancellation checkpoints. Other browsers use the existing 24 KiB string conversion under the same 1.5 MiB yield cadence. Both approaches retain standard Base64 padding and existing picture sanitation and MIME handling.
+
+The Chromium reader and picker check compared both encoders on the same 12,582,917-byte file and required byte-identical data URLs. Four measured encoding samples after warm-up were 11.1–12.0 ms using the byte-array encoder and 112.2–124.4 ms using the string conversion. These measurements cover the encoding phase on this machine. Ten direct reader tests passed with Node Buffer verifying exact output, including a partial final range, identical progress boundaries, and cancellation before the next range. The existing Sharp checks still cover JPEG, PNG, GIF and WebP sanitation and file media types.
+
+The packed Pages smoke now pauses an older drop after the first 256 KiB chunk, opens another GLB through the chooser, requires the old task to clear while the second chunk is still paused, then checks the replacement export and reload. The Chromium fixture exercised the held-read and new-chooser interaction with real file inputs and matched replacement bytes. The exact packed Pages smoke still awaits the source-matched candidate.

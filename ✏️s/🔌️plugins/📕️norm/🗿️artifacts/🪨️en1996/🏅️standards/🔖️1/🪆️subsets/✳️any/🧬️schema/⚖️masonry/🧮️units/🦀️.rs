@@ -17,7 +17,7 @@ impl UnitSource for En1996Units {
     const OWNERS: semio_s_plugin_norm_compliance::Owners = semio_s_plugin_norm_compliance::Owners::new(&["walls", "cases"], &["en1996.subject.empty", "en1996.integrity.", "en1996.m-95.", "en1996.8.chase-wall.", "en1996.8.joint-wall."]);
 
     fn units(d: &En1996Snapshot) -> Vec<CheckUnit<En1996Snapshot>> {
-        let mut rows = Rows::new(["annex", "masonryClass", "designSituation", "storeys"]).global_reading(&["annex", "walls"], |d: &En1996Snapshot| scoped(d, Scope::Globals));
+        let mut rows = Rows::new(["annex", "masonryClass", "designSituation", "storeys", "reliabilityClass"]).global_reading(&["annex", "masonryClass", "designSituation", "walls"], |d: &En1996Snapshot| scoped(d, Scope::Globals));
         for (index, wall) in d.walls.iter().enumerate() {
             rows = rows.row("walls", "walls", index, &wall.id, CostTier::T1, &[], move |d: &En1996Snapshot| scoped(d, Scope::Row("walls", index)));
         }

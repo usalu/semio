@@ -1,0 +1,26 @@
+{
+ "workspaceInputs": {"sharedGlobals": [{"runtime": "node line"}], "default": ["{projectRoot}/**/*", "sharedGlobals"]},
+ "graph": {
+  "projects": {
+   "generator": {"root": "g", "targets": {"generate": {"cache": true, "inputs": ["{projectRoot}/*", {"runtime": "python line"}], "execution": {"ownerArguments": true, "command": "wrapped"}}}},
+   "library": {"root": "l", "namedInputs": {"production": [{"runtime": "go line"}]}, "targets": {
+    "check": {"cache": true, "inputs": ["default"], "dependsOn": ["generator:generate"], "execution": {"ownerArguments": true, "nativeOwnerCommand": {}}},
+    "lint": {"cache": false, "inputs": ["default"], "execution": {}}}},
+   "application": {"root": "a", "targets": {
+    "check": {"cache": true, "inputs": [{"input": "production", "dependencies": true}], "dependsOn": ["^check"], "execution": {}},
+    "format": {"cache": true, "inputs": ["{projectRoot}/*"], "execution": {}}}}
+  },
+  "edges": [{"source": "application", "target": "library"}]
+ },
+ "expected": {
+  "projects": 3, "targets": 5, "cachedTargets": 4, "processWrappedTargets": 1,
+  "closuresBehindAProcessWrappedOwner": 3, "projectsWithSuchAClosure": 3,
+  "byTarget": {"check": {"targets": 2, "behindAProcessWrappedOwner": 2}, "generate": {"targets": 1, "behindAProcessWrappedOwner": 1}},
+  "mostBlocking": [{"task": "generator:generate", "closures": 3}],
+  "runtimeInputs": [
+   {"line": "go line", "own": 0, "onlyThroughDependencies": 1},
+   {"line": "node line", "own": 1, "onlyThroughDependencies": 0},
+   {"line": "python line", "own": 1, "onlyThroughDependencies": 0}
+  ]
+ }
+}

@@ -5,7 +5,7 @@ pub use semio_s_artifact_norm_en1993_mutations_edit_rules::{EDIT_RULES, ID_REMOV
 //#region 🧭️LeafEdits
 use semio_framework_value::DslValue;
 use semio_s_artifact_norm_en1993_model::{rolled_heb_catalogue, En1993Snapshot};
-use semio_s_plugin_norm_app_surface::NormEdit;
+use semio_s_plugin_norm_app_surface_live_core::NormEdit;
 
 use crate::En1993Mutation;
 use semio_s_artifact_norm_en1993_mut_general_materials::{insert_section, GeneralMaterialsMutation};

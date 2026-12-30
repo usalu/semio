@@ -1,0 +1,281 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs	2026-12-23 08:28:02
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs	2026-12-23 08:28:02
+@@ -224,11 +224,24 @@
+         .collect()
+ }
+ 
++/// 👻️ Whether a row names a node or wire `document` no longer holds: such a batch is adjusted on a working copy
++/// ([`author`]), as inside a cluster and as `deleteSelection` skips what is gone, instead of being refused by the host.
++pub fn names_gone(document: &FlowHostSnapshot, rows: &[NodeGraphEditRow]) -> bool {
++    let node = |id: &str| document.widgets.iter().any(|widget| semio_s_artifact_procedural_3d_model::widget_id(widget) == id);
++    let wire = |id: &str| document.synapses.iter().any(|synapse| synapse.id == id);
++    rows.iter().any(|row| match row {
++        NodeGraphEditRow::Connect { source_node_id, target_node_id, .. } => !node(source_node_id) || !node(target_node_id),
++        NodeGraphEditRow::Disconnect { synapse_id } => !wire(synapse_id),
++        NodeGraphEditRow::Delete { node_ids, .. } => node_ids.iter().any(|id| !node(id)),
++        _ => false,
++    })
++}
++
+ /// 🕹️ The one entry every route takes — `app_commands!`'s generated dispatch and the retained reducer alike: the decoded
+ /// rows name every entity they edit, so no route reads an ambient selection.
+ pub fn handle(payload: &NodeGraphEdit, doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
+     let (path, rows) = batch(payload)?;
+-    let authoring = !path.is_empty() || rows.iter().any(|row| matches!(row, NodeGraphEditRow::Author(row) if !matches!(row, NodeGraphAuthoringRow::SetNodeParam { .. })));
++    let authoring = !path.is_empty() || rows.iter().any(|row| matches!(row, NodeGraphEditRow::Author(row) if !matches!(row, NodeGraphAuthoringRow::SetNodeParam { .. }))) || names_gone(&doc.snapshot.host_snapshot, &rows);
+     if authoring {
+         authored_emit(doc, &path, &rows)
+     } else {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/👻️gone-targets.test.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/👻️gone-targets.test.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/👻️gone-targets.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/👻️gone-targets.test.ts	2026-12-23 08:28:02
+@@ -0,0 +1,37 @@
++/** 🔮️ Independent model of the `🧫️gone-targets` cases over `graphlib`: what is gone is skipped, a removed node takes its wires. */
++import { describe, expect, test } from "bun:test";
++import { Graph } from "graphlib";
++import fixture from "../🧫️gone-targets/🔣️.json";
++
++const graph = () => {
++  const found = new Graph({ multigraph: true });
++  fixture.document.widgets.forEach((widget) => found.setNode(widget.id));
++  fixture.document.synapses.forEach((wire) => found.setEdge(wire.from, wire.to, wire.id, wire.id));
++  return found;
++};
++
++const gone = (row: any) => {
++  const found = graph();
++  const wires = new Set(found.edges().map((edge) => edge.name));
++  if (row.operation === "delete") return row.nodeIds.some((id: string) => !found.hasNode(id));
++  if (row.operation === "disconnect") return !wires.has(row.synapseId);
++  return !found.hasNode(row.sourceNodeId) || !found.hasNode(row.targetNodeId);
++};
++
++const edited = (row: any) => {
++  const found = graph();
++  if (row.operation === "delete") {
++    for (const edge of found.edges()) if (row.synapseIds.includes(edge.name)) found.removeEdge(edge.v, edge.w, edge.name);
++    row.nodeIds.forEach((id: string) => found.removeNode(id));
++  }
++  return { nodes: found.nodes(), wires: found.edges().map((edge) => edge.name).sort() };
++};
++
++describe("generation3d gone targets", () => {
++  for (const entry of fixture.cases as any[]) {
++    test(entry.id, () => {
++      expect(gone(entry.row)).toBe(entry.gone);
++      if (entry.gone) expect(edited(entry.row)).toEqual({ nodes: entry.nodes, wires: entry.wires });
++    });
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 08:28:02
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 08:28:02
+@@ -312,3 +312,36 @@
+     assert_eq!(snapshot(&app).host_snapshot.widgets.len(), held + 150);
+     assert_eq!(edit_rows(&mut app).await.len() - before, 1, "one paste, one edit");
+ }
++
++/// ⚖️ LAW: a row naming a node or wire that is already gone is adjusted like the same edit inside a cluster, and a delete
++/// gives what `deleteSelection` gives for the same ids.
++#[test]
++fn gone_targets_are_skipped_on_every_delete_path() {
++    use semio_s_artifact_procedural_3d_mutations::generation3d_selection_removal;
++    use semio_s_procedural_core_graph_authoring::author;
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️gone-targets/🔣️.json")).expect("gone targets fixture");
++    let before = &fixture["document"];
++    let document: FlowHostSnapshot = semio_framework_pack_json::from_json_str(&before.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture document");
++    let strings = |value: &serde_json::Value| value.as_array().expect("ids").iter().map(|id| id.as_str().expect("id").to_string()).collect::<Vec<_>>();
++    let check = |id: &str, edited: FlowHostSnapshot, case: &serde_json::Value| {
++        assert_eq!(edited.widgets.iter().map(|widget| semio_s_artifact_procedural_3d_model::widget_id(widget).to_string()).collect::<Vec<_>>(), strings(&case["nodes"]), "{id}: nodes");
++        assert_eq!(edited.synapses.iter().map(|wire| wire.id.clone()).collect::<Vec<_>>(), strings(&case["wires"]), "{id}: wires");
++        edited.retire_cold();
++    };
++    for case in fixture["cases"].as_array().expect("cases") {
++        let id = case["id"].as_str().expect("case id");
++        let rows = rows(&NodeGraphEdit { operations_json: serde_json::json!([case["row"]]).to_string() }).expect("case row");
++        assert_eq!(names_gone(&document, &rows), case["gone"] == true, "{id}");
++        if case["gone"] != true {
++            continue;
++        }
++        let authored = author(&GRAPH, &document, &[], &rows).expect("adjusted");
++        assert_eq!(!authored.notices.is_empty(), case["noticed"] == true, "{id}: notices");
++        check(id, replay(id, before, authored.leaves), case);
++        if case["row"]["operation"] == "delete" {
++            let leaves = generation3d_selection_removal(&document, &strings(&case["row"]["nodeIds"]), &strings(&case["row"]["synapseIds"]));
++            check(id, replay(id, before, leaves), case);
++        }
++    }
++    document.retire_cold();
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️gone-targets/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️gone-targets/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️gone-targets/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️gone-targets/🔣️.json	2026-12-23 08:28:02
+@@ -0,0 +1,167 @@
++{
++  "document": {
++    "schema": "flow.hostSnapshot",
++    "camera": {
++      "x": 0.0,
++      "y": 0.0,
++      "zoom": 1.0
++    },
++    "widgets": [
++      {
++        "kind": "inputNote",
++        "id": "a",
++        "text": ""
++      },
++      {
++        "kind": "inputNote",
++        "id": "b",
++        "text": ""
++      },
++      {
++        "kind": "inputNote",
++        "id": "c",
++        "text": ""
++      }
++    ],
++    "synapses": [
++      {
++        "id": "ab",
++        "from": "a",
++        "to": "b",
++        "fromPort": "out",
++        "toPort": "in"
++      },
++      {
++        "id": "bc",
++        "from": "b",
++        "to": "c",
++        "fromPort": "out",
++        "toPort": "in"
++      }
++    ],
++    "layout": {
++      "a": {
++        "x": 0.0,
++        "y": 0.0
++      },
++      "b": {
++        "x": 100.0,
++        "y": 0.0
++      }
++    }
++  },
++  "cases": [
++    {
++      "id": "delete-held-nodes",
++      "row": {
++        "operation": "delete",
++        "nodeIds": [
++          "b"
++        ],
++        "synapseIds": []
++      },
++      "gone": false
++    },
++    {
++      "id": "delete-gone-and-held-nodes",
++      "row": {
++        "operation": "delete",
++        "nodeIds": [
++          "ghost",
++          "a"
++        ],
++        "synapseIds": []
++      },
++      "gone": true,
++      "nodes": [
++        "b",
++        "c"
++      ],
++      "wires": [
++        "bc"
++      ]
++    },
++    {
++      "id": "delete-gone-node-and-held-wire",
++      "row": {
++        "operation": "delete",
++        "nodeIds": [
++          "ghost"
++        ],
++        "synapseIds": [
++          "bc"
++        ]
++      },
++      "gone": true,
++      "nodes": [
++        "a",
++        "b",
++        "c"
++      ],
++      "wires": [
++        "ab"
++      ]
++    },
++    {
++      "id": "delete-only-gone",
++      "row": {
++        "operation": "delete",
++        "nodeIds": [
++          "ghost"
++        ],
++        "synapseIds": [
++          "zz"
++        ]
++      },
++      "gone": true,
++      "nodes": [
++        "a",
++        "b",
++        "c"
++      ],
++      "wires": [
++        "ab",
++        "bc"
++      ]
++    },
++    {
++      "id": "cut-gone-wire",
++      "row": {
++        "operation": "disconnect",
++        "synapseId": "zz"
++      },
++      "gone": true,
++      "noticed": true,
++      "nodes": [
++        "a",
++        "b",
++        "c"
++      ],
++      "wires": [
++        "ab",
++        "bc"
++      ]
++    },
++    {
++      "id": "wire-to-gone-node",
++      "row": {
++        "operation": "connect",
++        "sourceNodeId": "a",
++        "sourcePortId": "out",
++        "targetNodeId": "ghost",
++        "targetPortId": "in"
++      },
++      "gone": true,
++      "noticed": true,
++      "nodes": [
++        "a",
++        "b",
++        "c"
++      ],
++      "wires": [
++        "ab",
++        "bc"
++      ]
++    }
++  ]
++}

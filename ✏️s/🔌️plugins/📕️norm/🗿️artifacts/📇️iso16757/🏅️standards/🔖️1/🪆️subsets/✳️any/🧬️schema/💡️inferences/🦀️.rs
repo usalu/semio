@@ -23,7 +23,7 @@ use framework_schema::ArtifactSchema;
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-#[artifact_schema(id = "s.norm.iso16757.inference")]
+#[artifact_schema(id = "s.norm-product-data.iso16757.inference")]
 pub struct Iso16757Inference {
     #[derived]
     pub outline: Iso16757Outline,
@@ -40,14 +40,14 @@ impl protocol::Inference<Iso16757Snapshot> for Iso16757Inference {
 
 impl protocol::InferenceSpec<Iso16757Snapshot> for Iso16757Inference {
     fn inference_schema_id() -> &'static str {
-        "s.norm.iso16757.inference"
+        "s.norm-product-data.iso16757.inference"
     }
     fn schema_version() -> u32 {
         1
     }
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
         &[protocol::InferenceFieldSpec {
-            id: "s.norm.iso16757.inference.outline",
+            id: "s.norm-product-data.iso16757.inference.outline",
             reads: &[
                 "catalogue",
                 "dictionary",
@@ -64,11 +64,11 @@ impl protocol::InferenceSpec<Iso16757Snapshot> for Iso16757Inference {
 //#endregion 🔖️Inference
 
 //#region 🔖️Descriptor
-/// 💡️ Registers `s.norm.iso16757.inference`'s facet leaves into the OS-wide inference catalog — call once at
+/// 💡️ Registers `s.norm-product-data.iso16757.inference`'s facet leaves into the OS-wide inference catalog — call once at
 /// plugin init, alongside `iso16757_artifact_schema_descriptor`'s registration.
 pub fn iso16757_artifact_inference_descriptor() -> semio_framework_schema_registry::ArtifactInferenceDescriptor {
     semio_framework_schema_registry::ArtifactInferenceDescriptor {
-        id: "s.norm.iso16757.inference",
+        id: "s.norm-product-data.iso16757.inference",
         inference: semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") },
     }
 }
@@ -78,6 +78,12 @@ pub fn iso16757_artifact_inference_descriptor() -> semio_framework_schema_regist
 //#region 🧪️Tests
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "🧪️tests/🧮️unit-reads/🦀️.rs"]
+mod unit_reads;
+#[cfg(test)]
+#[path = "🧪️tests/🩹️remedies/🦀️.rs"]
+mod remedies;
 //#endregion 🧪️Tests
 
 //#region 🔖️ComplianceReport

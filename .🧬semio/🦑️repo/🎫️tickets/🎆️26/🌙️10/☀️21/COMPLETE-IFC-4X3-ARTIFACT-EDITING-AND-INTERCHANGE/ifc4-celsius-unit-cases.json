@@ -1,0 +1,16 @@
+{
+  "admitted": {
+    "unitType": "THERMODYNAMICTEMPERATUREUNIT",
+    "name": "DEGREE_CELSIUS",
+    "prefix": null,
+    "nativeValue": "-2.5"
+  },
+  "refused": [
+    "mixed",
+    "duplicate",
+    "prefix",
+    "conversion",
+    "stale",
+    "cancel"
+  ]
+}

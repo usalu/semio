@@ -1,0 +1,34 @@
+{
+  "canvas": {
+    "left": 50,
+    "top": 100,
+    "width": 400,
+    "height": 600
+  },
+  "viewport": [
+    400,
+    600
+  ],
+  "initial": {
+    "offsetLeft": 100,
+    "offsetTop": 200,
+    "width": 300,
+    "height": 250
+  },
+  "moved": {
+    "offsetLeft": 150,
+    "offsetTop": 150,
+    "width": 200,
+    "height": 200
+  },
+  "expectedInitial": {
+    "left": 54,
+    "top": 186,
+    "width": 292
+  },
+  "expectedMoved": {
+    "left": 104,
+    "top": 86,
+    "width": 192
+  }
+}

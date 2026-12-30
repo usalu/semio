@@ -1,0 +1,319 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.clipboard-original-custody.v1",
+  "description": "Draft trusted Clipboard Original custody crossings. A structurally valid value cannot issue or exercise ownership.",
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "operation": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{16}$"
+    },
+    "address": {
+      "type": "string",
+      "pattern": "^blake3:[a-f0-9]{64}$"
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pluginId",
+        "appId",
+        "instanceId",
+        "providerId",
+        "documentId",
+        "revision",
+        "operation",
+        "generation"
+      ],
+      "properties": {
+        "pluginId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "appId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instanceId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "providerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "$ref": "#/$defs/digest"
+        },
+        "operation": {
+          "$ref": "#/$defs/operation"
+        },
+        "generation": {
+          "$ref": "#/$defs/operation"
+        }
+      }
+    },
+    "original": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceLinkId",
+        "address",
+        "byteLength",
+        "mediaType"
+      ],
+      "properties": {
+        "sourceLinkId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "$ref": "#/$defs/address"
+        },
+        "byteLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 67108864
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "assignedOriginal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceLinkId",
+        "destinationLinkId",
+        "address"
+      ],
+      "properties": {
+        "sourceLinkId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "destinationLinkId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "$ref": "#/$defs/address"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "leaseId",
+        "clipboardGeneration",
+        "fragmentDigest",
+        "owner",
+        "originals"
+      ],
+      "properties": {
+        "kind": {
+          "const": "source-granted"
+        },
+        "leaseId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clipboardGeneration": {
+          "$ref": "#/$defs/operation"
+        },
+        "fragmentDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "originals": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/original"
+          }
+        }
+      }
+    },
+    "destination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "leaseId",
+        "clipboardGeneration",
+        "fragmentDigest",
+        "owner",
+        "windowId",
+        "pageId",
+        "originals"
+      ],
+      "properties": {
+        "kind": {
+          "const": "destination-prepare"
+        },
+        "leaseId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clipboardGeneration": {
+          "$ref": "#/$defs/operation"
+        },
+        "fragmentDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "windowId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pageId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "originals": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/assignedOriginal"
+          }
+        }
+      }
+    },
+    "prepared": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "leaseId",
+        "custodyId",
+        "owner",
+        "originals"
+      ],
+      "properties": {
+        "kind": {
+          "const": "destination-prepared"
+        },
+        "leaseId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "custodyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "originals": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/assignedOriginal"
+          }
+        }
+      }
+    },
+    "committed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "custodyId",
+        "owner",
+        "committedRevision"
+      ],
+      "properties": {
+        "kind": {
+          "const": "destination-committed"
+        },
+        "custodyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "committedRevision": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "refused": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "custodyId",
+        "owner"
+      ],
+      "properties": {
+        "kind": {
+          "const": "destination-refused"
+        },
+        "custodyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        }
+      }
+    },
+    "unsettled": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "custodyId",
+        "owner"
+      ],
+      "properties": {
+        "kind": {
+          "const": "destination-unsettled"
+        },
+        "custodyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/source"
+    },
+    {
+      "$ref": "#/$defs/destination"
+    },
+    {
+      "$ref": "#/$defs/prepared"
+    },
+    {
+      "$ref": "#/$defs/committed"
+    },
+    {
+      "$ref": "#/$defs/refused"
+    },
+    {
+      "$ref": "#/$defs/unsettled"
+    }
+  ]
+}

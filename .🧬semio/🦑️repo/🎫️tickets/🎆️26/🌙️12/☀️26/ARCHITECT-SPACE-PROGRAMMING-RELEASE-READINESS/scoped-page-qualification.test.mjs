@@ -1,0 +1,15 @@
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../../../..');
+const dir = path.join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job");
+const load = async name => JSON.parse(await readFile(path.join(dir, name), 'utf8'));
+const schema = await load('scoped-page-qualification.schema.json');
+const cases = await load('scoped-page-qualification.json');
+const validate = new Ajv2020().compile(schema);
+assert.ok(validate(cases), JSON.stringify(validate.errors));
+for (const row of cases) assert.equal(row.allowed, row.document === 'signed/layout-1' && row.operation === 17 && row.generation === 21);
+assert.ok(cases.some(row => row.allowed));
+assert.ok(cases.some(row => !row.allowed));

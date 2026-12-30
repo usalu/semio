@@ -1,0 +1,31 @@
+# WFC 3d graph window: move-slot and resize-slot keep z and depth when omitted (command vocabulary already takes Option)
+# Commit 95907161be5 (17 Dec 04:24) wrote the older state back over 15 Dec work of 53df9fd9c7c. Restored by three-way merge (today, 95907161be5, 53df9fd9c7c). Not compiled, not run. Claim the files before applying; apply from the repository root with `patch -p1`.
+# By hand: change-solver keeps today's solver_args(), which replaced the inline list of 53df9fd9c7c.
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🦀️.rs
+@@ -124,6 +124,14 @@
+     ActionArgDef::number("z", LocalizedLabel::native("Elevation (Z)", "Höhe über Grund (Z)")).default_value(&0.0)
+ }
+ 
++fn keep_z_arg() -> ActionArgDef {
++    ActionArgDef::number("z", LocalizedLabel::native("Elevation (Z)", "Höhe über Grund (Z)"))
++}
++
++fn keep_depth_arg() -> ActionArgDef {
++    ActionArgDef::number("depth", LocalizedLabel::native("Depth", "Tiefe"))
++}
++
+ fn depth_arg() -> ActionArgDef {
+     ActionArgDef::number("depth", LocalizedLabel::native("Depth", "Tiefe")).default_value(&1.0)
+ }
+@@ -177,8 +185,8 @@
+     let mut commands = vec![
+             command("create-slot", "Create Slot", "Slot erstellen", vec![slot_arg(), x_arg(), y_arg(), z_arg(), width_arg(), height_arg(), depth_arg()]),
+             command("delete-slot", "Delete Slot", "Slot löschen", vec![slot_arg()]),
+-            command("move-slot", "Move Slot", "Slot verschieben", vec![slot_arg(), x_arg(), y_arg(), z_arg()]),
+-            command("resize-slot", "Resize Slot", "Slot skalieren", vec![slot_arg(), width_arg(), height_arg(), depth_arg()]),
++            command("move-slot", "Move Slot", "Slot verschieben", vec![slot_arg(), x_arg(), y_arg(), keep_z_arg()]),
++            command("resize-slot", "Resize Slot", "Slot skalieren", vec![slot_arg(), width_arg(), height_arg(), keep_depth_arg()]),
+             command("connect-slots", "Connect Slots", "Slots verbinden", vec![
+                 ActionArgDef::text("id", LocalizedLabel::native("Adjacency", "Nachbarschaft")).required(),
+                 ActionArgDef::text("fromSlotId", LocalizedLabel::native("From Slot", "Von Slot")).required(),

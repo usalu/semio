@@ -1,0 +1,23 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
+@@ -616,7 +616,8 @@
+     if (layers.length === 0) {
+       ctx.fillStyle = "rgba(148, 163, 184, 0.7)";
+       ctx.font = `${12 / zoom}px ui-monospace, monospace`;
+-      ctx.fillText("Empty canvas", -36, 0);
++      ctx.textAlign = "center";
++      ctx.fillText(canvas.ownerDocument.documentElement.lang.startsWith("de") ? "Leere Zeichenfläche" : "Empty canvas", 0, 0);
+     }
+     ctx.restore();
+     if (this.gestureGhost) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🔌️keyboard-connection/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🔌️keyboard-connection/🟦️.tsx
+@@ -66,7 +66,7 @@
+   const expect = (wire: Wire, present: boolean, text: string) => { setStatus(""); pending.current = { wire, present, text: text.replace("{{name}}", wireName(wire)) }; };
+   const close = () => { setOpen(false); setSourceId(""); setSourceOption(""); setTargetId(""); setTargetOption(""); opener.current?.focus(); };
+   const cancel = () => { pending.current = null; setStatus(labels.cancelled); close(); };
+-  return <div className="absolute left-2 top-2 z-20 rounded bg-background p-2 text-foreground" onKeyDown={event => { event.stopPropagation(); if (open && event.key === "Escape") { event.preventDefault(); cancel(); } }}>
++  return <div className="absolute left-2 z-20 rounded bg-background p-2 text-foreground" style={{ top: "4rem" }} onKeyDown={event => { event.stopPropagation(); if (open && event.key === "Escape") { event.preventDefault(); cancel(); } }}>
+     <button type="button" data-testid="flow-connect-open" aria-expanded={open} ref={opener} onClick={() => { setStatus(""); setOpen(true); }}>{labels.open}</button>
+     {open && <form className="flex flex-col gap-2" onSubmit={event => { event.preventDefault(); if (!sourcePort || !target || !targetPort) return; const wire = { sourceNodeId: sourceId, sourcePortId: portHandleId(sourcePort), targetNodeId: target.id, targetPortId: portHandleId(targetPort) }; expect(wire, true, labels.connected); dispatch({ operations: [{ operation: "connect", ...wire }] }); close(); }}>
+       <label>{labels.sourceNode}<select autoFocus ref={first} data-testid="flow-connect-source-node" value={sourceId} onChange={event => { setSourceId(event.target.value); setSourceOption(""); }}><option value="">{labels.choose}</option>{nodes.filter(node => node.outputs.length).map(node => <option key={node.id} value={node.id}>{node.label || node.id}</option>)}</select></label>

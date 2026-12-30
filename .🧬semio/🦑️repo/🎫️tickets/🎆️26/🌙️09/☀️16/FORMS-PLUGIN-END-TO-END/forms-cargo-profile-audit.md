@@ -1,0 +1,5 @@
+# Forms Cargo workspace profile owner
+
+The new Forms Hub workspace is registered in the authored Cargo profile constraints as the runtime group, matching the Hub and Sourcing owners. Its release component request now receives the same constraints and rendered selectors as both peers via the actual TypeScript profile API. The neutral fixture is `forms-cargo-profile.json`; Ajv independently validates the authored constraints against their schema.
+
+The regression failed before the source change with the missing owner (run 20261227T041040691Z-30879-vg7vw9) and passed after it (run 20261227T041052161Z-31246-xq0mrf, one test and nine assertions). The Rust profile implementation embeds the authored constraints using `include_str!`, so a previously compiled Rust launcher must be refreshed before relying on it; the precise launcher publication path has not been independently established. `repo build repo-cli --help` unexpectedly started the client build rather than showing help and was cancelled while waiting for capacity (run 20261227T041113119Z-32105-jigvqx); no build was admitted.

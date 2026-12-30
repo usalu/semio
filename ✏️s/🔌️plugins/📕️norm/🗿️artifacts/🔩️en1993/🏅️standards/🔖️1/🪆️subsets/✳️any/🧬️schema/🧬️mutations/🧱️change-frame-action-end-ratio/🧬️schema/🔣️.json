@@ -31,6 +31,8 @@
     },
     "newEndRatio": {
       "type": "number",
+      "minimum": 0,
+      "maximum": 1,
       "x-semio-ui": {
         "label": {
           "en": "End along bar",

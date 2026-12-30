@@ -103,7 +103,7 @@ export type SpaceArtifactCreationCatalogStatusV1 = Readonly<{
  * — plugin surfaces never talk to the network, and the shell never opens a directory socket on the
  * UI thread; see `🏪️store/👷️worker/🟦️.ts`'s `🔖️Directory` region. */
 export type BackboneWorkerRequest =
-  | { readonly kind: "document-archive-application-receipt"; readonly documentId: string; readonly spaceId?: string; readonly clientInstanceId: string; readonly receiptId: number; readonly status: "applied" | "unavailable" }
+  | { readonly kind: "document-archive-application-receipt"; readonly documentId: string; readonly spaceId?: string; readonly clientInstanceId: string; readonly receiptId: number; readonly status: "applied" | "unavailable"; readonly coveredLocalEditIds?: readonly string[] }
   | ClosePreparationV1
   | BrowserDocumentQueryRequest
   | BrowserDocumentQueryCancel
@@ -209,7 +209,7 @@ export type BackboneWorkerResponse =
     ))
   | { readonly kind: "canvas-original-reply"; readonly documentId: string; readonly clientInstanceId: string; readonly operationId: string; readonly status: "opened" | "page" | "closed" | "failed" | "progress"; readonly hash?: string; readonly length?: number; readonly offset?: number; readonly bytes?: readonly number[]; readonly verified?: number; readonly total?: number }
   | ((BrowserActorActionResultV1 | BrowserActorClaimedDownloadOfferV1 | BrowserActorOperationCompletionV1) & { readonly clientInstanceId: string })
-  | { readonly kind: "event"; readonly documentId: string; readonly clientInstanceId: string; readonly event: ArtifactEvent; readonly scope?: DocumentScope; readonly verifiedSurfaceId?: string; readonly archiveReceiptId?: number }
+  | { readonly kind: "event"; readonly documentId: string; readonly clientInstanceId: string; readonly event: ArtifactEvent; readonly scope?: DocumentScope; readonly verifiedSurfaceId?: string; readonly archiveReceiptId?: number; readonly archiveNeedsEditProof?: true }
   | ArtifactBootstrapWorkerEvent
   | { readonly kind: "ready" }
   | { readonly kind: "directory-message"; readonly message: DirectoryStreamMessage }

@@ -1,0 +1,884 @@
+[
+  {
+    "name": "active row belongs to its comparison even if a newer report installs on the same revision",
+    "initial": {
+      "instance": 7,
+      "document": "same.pdf",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+    },
+    "steps": [
+      [
+        {
+          "kind": "start",
+          "id": "one",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "one",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "one",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "one",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "finish",
+          "id": "one",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          null,
+          "one",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "row",
+          "id": "one",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          },
+          "row": 2
+        },
+        [
+          true,
+          null,
+          "one",
+          "current",
+          2
+        ]
+      ],
+      [
+        {
+          "kind": "start",
+          "id": "two",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "two",
+          "one",
+          "current",
+          2
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "two",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "two",
+          "one",
+          "current",
+          2
+        ]
+      ],
+      [
+        {
+          "kind": "finish",
+          "id": "two",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          null,
+          "two",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "row",
+          "id": "one",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          },
+          "row": 4
+        },
+        [
+          false,
+          null,
+          "two",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "row",
+          "id": "two",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          },
+          "row": 4
+        },
+        [
+          true,
+          null,
+          "two",
+          "current",
+          4
+        ]
+      ]
+    ]
+  },
+  {
+    "name": "the most recent picker controls both callback and completion",
+    "initial": {
+      "instance": 7,
+      "document": "same.pdf",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+    },
+    "steps": [
+      [
+        {
+          "kind": "start",
+          "id": "older",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "older",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "older",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "older",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "start",
+          "id": "newer",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "newer",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "finish",
+          "id": "older",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          false,
+          "newer",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "older",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          false,
+          "newer",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "newer",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "newer",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "newer",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          false,
+          "newer",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "finish",
+          "id": "newer",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          null,
+          "newer",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "finish",
+          "id": "older",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          false,
+          null,
+          "newer",
+          "current",
+          null
+        ]
+      ]
+    ]
+  },
+  {
+    "name": "explicit clear cancels chooser and report publication",
+    "initial": {
+      "instance": 7,
+      "document": "same.pdf",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+    },
+    "steps": [
+      [
+        {
+          "kind": "start",
+          "id": "open-dialog",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "open-dialog",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "clear",
+          "id": null,
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          null,
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "open-dialog",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          false,
+          null,
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "finish",
+          "id": "open-dialog",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          false,
+          null,
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "start",
+          "id": "decode",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "decode",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "decode",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "decode",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "clear",
+          "id": null,
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          null,
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "finish",
+          "id": "decode",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          false,
+          null,
+          null,
+          "empty",
+          null
+        ]
+      ]
+    ]
+  },
+  {
+    "name": "a document edit invalidates positioning and a pending decoder",
+    "initial": {
+      "instance": 7,
+      "document": "same.pdf",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+    },
+    "steps": [
+      [
+        {
+          "kind": "start",
+          "id": "first",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "first",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "first",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "first",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "finish",
+          "id": "first",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          null,
+          "first",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "start",
+          "id": "old-revision",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "old-revision",
+          "first",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "old-revision",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "old-revision",
+          "first",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "revision",
+          "id": null,
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000002"
+          }
+        },
+        [
+          true,
+          null,
+          "first",
+          "stale",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "finish",
+          "id": "old-revision",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          false,
+          null,
+          "first",
+          "stale",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "row",
+          "id": "first",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000002"
+          },
+          "row": 2
+        },
+        [
+          false,
+          null,
+          "first",
+          "stale",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "start",
+          "id": "new-revision",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000002"
+          }
+        },
+        [
+          true,
+          "new-revision",
+          "first",
+          "stale",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "new-revision",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000002"
+          }
+        },
+        [
+          true,
+          "new-revision",
+          "first",
+          "stale",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "finish",
+          "id": "new-revision",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000002"
+          }
+        },
+        [
+          true,
+          null,
+          "new-revision",
+          "current",
+          null
+        ]
+      ]
+    ]
+  },
+  {
+    "name": "other window and chooser cancellation cannot overwrite a visible report",
+    "initial": {
+      "instance": 7,
+      "document": "same.pdf",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+    },
+    "steps": [
+      [
+        {
+          "kind": "start",
+          "id": "seed",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "seed",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "seed",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "seed",
+          null,
+          "empty",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "finish",
+          "id": "seed",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          null,
+          "seed",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "start",
+          "id": "foreign",
+          "source": {
+            "instance": 8,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          false,
+          null,
+          "seed",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "clear",
+          "id": null,
+          "source": {
+            "instance": 8,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          false,
+          null,
+          "seed",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "start",
+          "id": "next",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          "next",
+          "seed",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "picked",
+          "id": "next",
+          "source": {
+            "instance": 8,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          false,
+          "next",
+          "seed",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "cancel",
+          "id": "next",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          true,
+          null,
+          "seed",
+          "current",
+          null
+        ]
+      ],
+      [
+        {
+          "kind": "finish",
+          "id": "next",
+          "source": {
+            "instance": 7,
+            "document": "same.pdf",
+            "revision": "0000000000000000000000000000000000000000000000000000000000000001"
+          }
+        },
+        [
+          false,
+          null,
+          "seed",
+          "current",
+          null
+        ]
+      ]
+    ]
+  }
+]

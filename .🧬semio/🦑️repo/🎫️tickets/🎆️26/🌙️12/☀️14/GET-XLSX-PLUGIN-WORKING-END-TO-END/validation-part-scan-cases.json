@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "id": "single",
+      "paths": [
+        "xl/a.xml",
+        "xl/b.xml",
+        "xl/c.xml"
+      ],
+      "target": "xl/b.xml",
+      "first": 1,
+      "duplicate": false
+    },
+    {
+      "id": "duplicate-after",
+      "paths": [
+        "xl/a.xml",
+        "xl/b.xml",
+        "xl/c.xml",
+        "xl/b.xml"
+      ],
+      "target": "xl/b.xml",
+      "first": 1,
+      "duplicate": true
+    },
+    {
+      "id": "duplicate-before",
+      "paths": [
+        "xl/b.xml",
+        "xl/a.xml",
+        "xl/b.xml"
+      ],
+      "target": "xl/b.xml",
+      "first": 0,
+      "duplicate": true
+    },
+    {
+      "id": "missing",
+      "paths": [
+        "xl/a.xml",
+        "xl/c.xml"
+      ],
+      "target": "xl/b.xml",
+      "first": null,
+      "duplicate": false
+    },
+    {
+      "id": "empty",
+      "paths": [],
+      "target": "xl/b.xml",
+      "first": null,
+      "duplicate": false
+    }
+  ]
+}

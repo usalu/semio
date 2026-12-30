@@ -1,0 +1,70 @@
+--- hold-base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🧱️replace/🧪️tests/🦀️.rs
++++ hold/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🧱️replace/🧪️tests/🦀️.rs
+@@ -101,3 +101,67 @@
+     }
+     assert!(wrong.is_empty(), "{} cases differ:\n{}", wrong.len(), wrong.join("\n"));
+ }
++
++/// 🔴️ The red check: these three names shadow the primitive with `commit_set` as it was, with the shared hook at the matching steps; it had no recovery and no retire.
++fn replace_judged(root: &Path, id: &str, replacements: Vec<Replacement>, _stop: &dyn Fn() -> bool, ports: &mut Ports<'_>) -> io::Result<Outcome> {
++    use super::super::{exchange, log};
++    let beside = |path: &str| { let target = absolute(root, path); let name = target.file_name().unwrap().to_string_lossy().into_owned(); target.with_file_name(format!(".{name}.set-{id}")) };
++    let swap = ports.swap;
++    let mut hit = |step: &'static str, position: usize| !(ports.hook)("commit", step, position);
++    for (position, each) in replacements.iter().enumerate() {
++        if matches!(each.coming, Coming::Absent) { continue; }
++        if hit("stage", position) { return Ok(Outcome::Crashed); }
++        let temp = beside(&each.path);
++        fs::create_dir_all(temp.parent().unwrap())?;
++        match &each.coming {
++            Coming::Bytes { bytes, .. } => fs::write(&temp, bytes)?,
++            #[cfg(unix)]
++            Coming::Link { target } => std::os::unix::fs::symlink(target, &temp)?,
++            _ => {}
++        }
++    }
++    if hit("log", 0) { return Ok(Outcome::Crashed); }
++    log(root, &json!({"event": "set-applying", "id": id}))?;
++    let set_dir = sets_of(root).join(id);
++    fs::create_dir_all(set_dir.join("undo"))?;
++    let mut done: Vec<(PathBuf, Option<PathBuf>)> = Vec::new();
++    for (position, each) in replacements.iter().enumerate() {
++        let (target, temp, undo) = (absolute(root, &each.path), beside(&each.path), set_dir.join("undo").join(position.to_string()));
++        let puts = !matches!(each.coming, Coming::Absent);
++        let step = (|| -> io::Result<bool> {
++            if fs::symlink_metadata(&target).is_ok() {
++                if hit("take", position) { return Ok(false); }
++                if puts && swap && exchange(&temp, &target)? {
++                    fs::rename(&temp, &undo)?;
++                    done.push((target.clone(), Some(undo.clone())));
++                    return Ok(!hit("look", position));
++                }
++                fs::rename(&target, &undo)?;
++                done.push((target.clone(), Some(undo.clone())));
++                if hit("look", position) { return Ok(false); }
++            } else { done.push((target.clone(), None)); }
++            if puts {
++                if hit("place", position) { return Ok(false); }
++                fs::rename(&temp, &target)?;
++            }
++            Ok(true)
++        })();
++        match step {
++            Ok(true) => {}
++            Ok(false) => return Ok(Outcome::Crashed),
++            Err(_) => {
++                for (target, undo) in done.into_iter().rev() { let _ = fs::remove_file(&target); if let Some(undo) = undo { let _ = fs::rename(undo, &target); } }
++                return Ok(Outcome::Back(vec![each.path.clone()]));
++            }
++        }
++    }
++    if hit("close", 0) { return Ok(Outcome::Crashed); }
++    log(root, &json!({"event": "set-applied", "id": id}))?;
++    for position in 0..replacements.len() { if hit("retire", position) { return Ok(Outcome::Crashed); } }
++    let _ = fs::remove_dir_all(set_dir);
++    Ok(Outcome::Done)
++}
++
++fn retire(_root: &Path, _ports: &mut Ports<'_>) -> io::Result<bool> { Ok(true) }
++
++fn recover(_root: &Path, _sync_on: bool, _ports: &mut Ports<'_>) -> io::Result<Vec<(String, Outcome)>> { Ok(Vec::new()) }

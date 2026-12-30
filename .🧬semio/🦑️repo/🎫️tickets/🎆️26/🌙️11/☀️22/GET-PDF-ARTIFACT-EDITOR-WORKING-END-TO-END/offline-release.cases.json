@@ -1,0 +1,503 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "pin restart update and safe eviction",
+      "steps": [
+        {
+          "op": "begin",
+          "args": [
+            "one",
+            [
+              {
+                "url": "/index",
+                "digest": "h1"
+              },
+              {
+                "url": "/plugin?core=1",
+                "digest": "p1"
+              }
+            ]
+          ],
+          "expect": true
+        },
+        {
+          "op": "receive",
+          "args": [
+            "/index",
+            "h1"
+          ],
+          "expect": true
+        },
+        {
+          "op": "commit",
+          "args": [],
+          "expect": false
+        },
+        {
+          "op": "receive",
+          "args": [
+            "/plugin?core=1",
+            "p1"
+          ],
+          "expect": true
+        },
+        {
+          "op": "commit",
+          "args": [],
+          "expect": true
+        },
+        {
+          "op": "navigate",
+          "args": [
+            "old",
+            null,
+            false,
+            false
+          ],
+          "expect": true
+        },
+        {
+          "op": "begin",
+          "args": [
+            "two",
+            [
+              {
+                "url": "/index",
+                "digest": "h2"
+              },
+              {
+                "url": "/plugin?core=1",
+                "digest": "p2"
+              }
+            ]
+          ],
+          "expect": true
+        },
+        {
+          "op": "receive",
+          "args": [
+            "/index",
+            "h2"
+          ],
+          "expect": true
+        },
+        {
+          "op": "asset",
+          "args": [
+            "old",
+            "/missing"
+          ],
+          "expect": null
+        },
+        {
+          "op": "asset",
+          "args": [
+            "old",
+            "/plugin?core=2"
+          ],
+          "expect": null
+        },
+        {
+          "op": "receive",
+          "args": [
+            "/plugin?core=1",
+            "p2"
+          ],
+          "expect": true
+        },
+        {
+          "op": "commit",
+          "args": [],
+          "expect": true
+        },
+        {
+          "op": "restart",
+          "args": [],
+          "expect": true
+        },
+        {
+          "op": "asset",
+          "args": [
+            "old",
+            "/plugin?core=1"
+          ],
+          "expect": "one:p1"
+        },
+        {
+          "op": "navigate",
+          "args": [
+            "old2",
+            "old",
+            false,
+            false
+          ],
+          "expect": true
+        },
+        {
+          "op": "asset",
+          "args": [
+            "old2",
+            "/index"
+          ],
+          "expect": "one:h1"
+        },
+        {
+          "op": "navigate",
+          "args": [
+            "new",
+            "old2",
+            true,
+            false
+          ],
+          "expect": false
+        },
+        {
+          "op": "asset",
+          "args": [
+            "old2",
+            "/plugin?core=1"
+          ],
+          "expect": "one:p1"
+        },
+        {
+          "op": "navigate",
+          "args": [
+            "new",
+            "old2",
+            true,
+            true
+          ],
+          "expect": true
+        },
+        {
+          "op": "asset",
+          "args": [
+            "new",
+            "/plugin?core=1"
+          ],
+          "expect": "two:p2"
+        },
+        {
+          "op": "asset",
+          "args": [
+            "old",
+            "/plugin?core=1"
+          ],
+          "expect": "one:p1"
+        },
+        {
+          "op": "evict",
+          "args": [
+            "one"
+          ],
+          "expect": false
+        },
+        {
+          "op": "close",
+          "args": [
+            "old"
+          ],
+          "expect": true
+        },
+        {
+          "op": "close",
+          "args": [
+            "old2"
+          ],
+          "expect": true
+        },
+        {
+          "op": "evict",
+          "args": [
+            "one"
+          ],
+          "expect": true
+        },
+        {
+          "op": "asset",
+          "args": [
+            "new",
+            "/plugin?core=1"
+          ],
+          "expect": "two:p2"
+        }
+      ]
+    },
+    {
+      "name": "cancel and active lease",
+      "steps": [
+        {
+          "op": "begin",
+          "args": [
+            "one",
+            [
+              {
+                "url": "/index",
+                "digest": "h1"
+              },
+              {
+                "url": "/plugin?core=1",
+                "digest": "p1"
+              }
+            ]
+          ],
+          "expect": true
+        },
+        {
+          "op": "receive",
+          "args": [
+            "/index",
+            "h1"
+          ],
+          "expect": true
+        },
+        {
+          "op": "receive",
+          "args": [
+            "/plugin?core=1",
+            "p1"
+          ],
+          "expect": true
+        },
+        {
+          "op": "commit",
+          "args": [],
+          "expect": true
+        },
+        {
+          "op": "navigate",
+          "args": [
+            "old",
+            null,
+            false,
+            false
+          ],
+          "expect": true
+        },
+        {
+          "op": "begin",
+          "args": [
+            "two",
+            [
+              {
+                "url": "/index",
+                "digest": "h2"
+              },
+              {
+                "url": "/plugin?core=1",
+                "digest": "p2"
+              }
+            ]
+          ],
+          "expect": true
+        },
+        {
+          "op": "receive",
+          "args": [
+            "/index",
+            "h2"
+          ],
+          "expect": true
+        },
+        {
+          "op": "cancel",
+          "args": [],
+          "expect": true
+        },
+        {
+          "op": "restart",
+          "args": [],
+          "expect": true
+        },
+        {
+          "op": "asset",
+          "args": [
+            "old",
+            "/plugin?core=1"
+          ],
+          "expect": "one:p1"
+        },
+        {
+          "op": "begin",
+          "args": [
+            "two",
+            [
+              {
+                "url": "/index",
+                "digest": "h2"
+              },
+              {
+                "url": "/plugin?core=1",
+                "digest": "p2"
+              }
+            ]
+          ],
+          "expect": true
+        },
+        {
+          "op": "receive",
+          "args": [
+            "/index",
+            "h2"
+          ],
+          "expect": true
+        },
+        {
+          "op": "receive",
+          "args": [
+            "/plugin?core=1",
+            "p2"
+          ],
+          "expect": true
+        },
+        {
+          "op": "commit",
+          "args": [],
+          "expect": true
+        },
+        {
+          "op": "evict",
+          "args": [
+            "one"
+          ],
+          "expect": false
+        },
+        {
+          "op": "close",
+          "args": [
+            "old"
+          ],
+          "expect": true
+        },
+        {
+          "op": "evict",
+          "args": [
+            "one"
+          ],
+          "expect": true
+        }
+      ]
+    },
+    {
+      "name": "integrity and unknown navigation fail closed",
+      "steps": [
+        {
+          "op": "navigate",
+          "args": [
+            "c",
+            null,
+            false,
+            false
+          ],
+          "expect": false
+        },
+        {
+          "op": "begin",
+          "args": [
+            "one",
+            [
+              {
+                "url": "/index",
+                "digest": "h1"
+              },
+              {
+                "url": "/plugin?core=1",
+                "digest": "p1"
+              }
+            ]
+          ],
+          "expect": true
+        },
+        {
+          "op": "receive",
+          "args": [
+            "/index",
+            "bad"
+          ],
+          "expect": false
+        },
+        {
+          "op": "receive",
+          "args": [
+            "/index",
+            "h1"
+          ],
+          "expect": true
+        },
+        {
+          "op": "receive",
+          "args": [
+            "/plugin?core=1",
+            "p1"
+          ],
+          "expect": true
+        },
+        {
+          "op": "commit",
+          "args": [],
+          "expect": true
+        },
+        {
+          "op": "navigate",
+          "args": [
+            "c",
+            null,
+            false,
+            false
+          ],
+          "expect": true
+        },
+        {
+          "op": "lose",
+          "args": [
+            "one",
+            "/index"
+          ],
+          "expect": true
+        },
+        {
+          "op": "asset",
+          "args": [
+            "c",
+            "/plugin?core=1"
+          ],
+          "expect": null
+        },
+        {
+          "op": "navigate",
+          "args": [
+            "next",
+            "c",
+            false,
+            false
+          ],
+          "expect": false
+        },
+        {
+          "op": "restart",
+          "args": [],
+          "expect": true
+        },
+        {
+          "op": "asset",
+          "args": [
+            "c",
+            "/plugin?core=1"
+          ],
+          "expect": null
+        },
+        {
+          "op": "navigate",
+          "args": [
+            "new",
+            "absent",
+            false,
+            false
+          ],
+          "expect": false
+        }
+      ]
+    }
+  ]
+}

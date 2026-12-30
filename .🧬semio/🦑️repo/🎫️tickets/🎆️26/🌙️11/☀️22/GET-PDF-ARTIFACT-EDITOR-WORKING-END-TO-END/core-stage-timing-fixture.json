@@ -1,0 +1,61 @@
+{
+  "schema": "semio.test.core-stage-timing/v1",
+  "cases": [
+    {
+      "id": "miss",
+      "cached": false,
+      "expected": [
+        "open",
+        "match",
+        "fetch",
+        "compile",
+        "put",
+        "keys",
+        "prune"
+      ],
+      "fail": null
+    },
+    {
+      "id": "hit",
+      "cached": true,
+      "expected": [
+        "open",
+        "match",
+        "compile"
+      ],
+      "fail": null
+    },
+    {
+      "id": "put-fails",
+      "cached": false,
+      "expected": [
+        "open",
+        "match",
+        "fetch",
+        "compile",
+        "put"
+      ],
+      "fail": "put"
+    },
+    {
+      "id": "compile-fails",
+      "cached": false,
+      "expected": [
+        "open",
+        "match",
+        "fetch",
+        "compile"
+      ],
+      "fail": "compile"
+    }
+  ],
+  "durationMs": {
+    "open": 2,
+    "match": 3,
+    "fetch": 5,
+    "compile": 7,
+    "put": 11,
+    "keys": 13,
+    "prune": 17
+  }
+}

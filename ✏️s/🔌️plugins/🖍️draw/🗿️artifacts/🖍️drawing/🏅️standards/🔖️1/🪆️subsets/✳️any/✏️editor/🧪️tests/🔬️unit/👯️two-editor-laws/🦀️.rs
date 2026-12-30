@@ -28,7 +28,8 @@ async fn two_editors(channel: &str) -> (DrawingAppFixture, DrawingAppFixture) {
 
 fn author(actor: &str, utility: &str) -> semio_plugin::ActionMeta {
     let mut action = meta(actor);
-    action.view_state = Some(ViewModel { active_utility_id: Some(utility.into()), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.into());
+    let authoring = semio_s_artifact_draw_drawing_editor_interaction::DRAWING_AUTHORING_TOOLS.contains(&utility);
+    action.view_state = Some(ViewModel { window_id: Some("drawing-canvas".into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: "drawing-canvas".into(), window_kind_id: "drawing-composite".into() }], active_utility_id: (!authoring).then(|| utility.into()), active_tool_id: authoring.then(|| utility.into()), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.into());
     action
 }
 
@@ -45,11 +46,11 @@ fn down(x: f64, y: f64) -> DrawingCommand {
 }
 
 fn travel(x: f64, y: f64) -> DrawingCommand {
-    DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y, width: 1000.0, height: 800.0, samples: Vec::new() })
+    DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y, width: 1000.0, height: 800.0, samples: Vec::new() })
 }
 
 fn up(x: f64, y: f64) -> DrawingCommand {
-    DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false })
+    DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x, y, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false })
 }
 
 /// 🟥️ Editor `a` draws one rectangle, both editors hold it, and `b` selects it with a click.

@@ -1,0 +1,225 @@
+{
+  "owner": {
+    "controller": "pdf",
+    "instance": "7",
+    "mount": "m1",
+    "document": "d1",
+    "window": "pdf.view",
+    "windowLife": "w1",
+    "generation": "3",
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "visible": true
+  },
+  "cases": [
+    {
+      "name": "current",
+      "current": {
+        "controller": "pdf",
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w1",
+        "generation": "3",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": true
+      },
+      "expected": true
+    },
+    {
+      "name": "query-aba",
+      "current": {
+        "controller": "pdf",
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w1",
+        "generation": "5",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": true
+      },
+      "expected": false
+    },
+    {
+      "name": "case-change",
+      "current": {
+        "controller": "pdf",
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w1",
+        "generation": "4",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": true
+      },
+      "expected": false
+    },
+    {
+      "name": "closed-and-reopened",
+      "current": {
+        "controller": "pdf",
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w2",
+        "generation": "3",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": true
+      },
+      "expected": false
+    },
+    {
+      "name": "different-window",
+      "current": {
+        "controller": "pdf",
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "find-2",
+        "windowLife": "w1",
+        "generation": "3",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": true
+      },
+      "expected": false
+    },
+    {
+      "name": "different-instance",
+      "current": {
+        "controller": "pdf",
+        "instance": "8",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w1",
+        "generation": "3",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": true
+      },
+      "expected": false
+    },
+    {
+      "name": "mount-replaced",
+      "current": {
+        "controller": "pdf",
+        "instance": "7",
+        "mount": "m2",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w1",
+        "generation": "3",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": true
+      },
+      "expected": false
+    },
+    {
+      "name": "revision-diff",
+      "current": {
+        "controller": "pdf",
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w1",
+        "generation": "3",
+        "revision": "aaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "visible": true
+      },
+      "expected": false
+    },
+    {
+      "name": "hidden",
+      "current": {
+        "controller": "pdf",
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w1",
+        "generation": "3",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": false
+      },
+      "expected": false
+    },
+    {
+      "name": "missing-generation",
+      "current": {
+        "controller": "pdf",
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w1",
+        "generation": null,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": true
+      },
+      "expected": false
+    },
+    {
+      "name": "generation-zero",
+      "current": {
+        "controller": "pdf",
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w1",
+        "generation": "0",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": true
+      },
+      "expected": false
+    },
+    {
+      "name": "generation-leading-zero",
+      "current": {
+        "controller": "pdf",
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w1",
+        "generation": "03",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": true
+      },
+      "expected": false
+    },
+    {
+      "name": "generation-overflow",
+      "current": {
+        "controller": "pdf",
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w1",
+        "generation": "18446744073709551616",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": true
+      },
+      "expected": false
+    },
+    {
+      "name": "controller-changed",
+      "current": {
+        "controller": "other",
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "windowLife": "w1",
+        "generation": "3",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "visible": true
+      },
+      "expected": false
+    }
+  ]
+}

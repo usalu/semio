@@ -1,0 +1,270 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs
+index 7cf98cd..0a00bd1 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs
+@@ -160,12 +160,15 @@ fn handle_point([x, y, width, height]: [f64; 4], (across, down): (i8, i8)) -> [f
+     [x + width * f64::from(across + 1) / 2.0, y + height * f64::from(down + 1) / 2.0]
+ }
+ 
+-fn handle_at(frame: [f64; 4], pointer: &Pointer) -> Option<usize> {
++/// 🧱️ A text block offers its corners and sides: a side wraps the words again, a corner scales them.
++fn block_handle(index: usize) -> bool { HANDLES[index].0 != 0 }
++
++fn handle_at(frame: [f64; 4], pointer: &Pointer, offered: impl Fn(usize) -> bool) -> Option<usize> {
+     let [x, y, width, height] = frame;
+     let radius = if pointer.coarse { HANDLE_HIT_RADIUS.1 } else { HANDLE_HIT_RADIUS.0 } / if pointer.zoom > 0.0 { pointer.zoom } else { 1.0 };
+     let inside = pointer.x > x && pointer.x < x + width && pointer.y > y && pointer.y < y + height;
+     let reach = if inside { radius.min(width.min(height) / 4.0) } else { radius };
+-    HANDLES.iter().enumerate().map(|(index, handle)| {
++    HANDLES.iter().enumerate().filter(|(index, _)| offered(*index)).map(|(index, handle)| {
+         let [across, down] = handle_point(frame, *handle);
+         (index, (across - pointer.x).abs().max((down - pointer.y).abs()))
+     }).filter(|(_, distance)| *distance <= reach).min_by(|left, right| left.1.total_cmp(&right.1)).map(|(index, _)| index)
+@@ -182,11 +185,18 @@ pub fn press_layers(snapshot: &PdfSnapshot, selected: &[String], pointer: &Point
+     let primary = pointer.button == 0.0;
+     let opened = |gesture: Gesture| primary.then_some(gesture);
+     if let [only] = chosen.as_slice() {
+-        if let Some(handle) = targets(snapshot, &chosen, toggled).first().and_then(|target| handle_at(target.frame, pointer)) {
++        if let Some(handle) = targets(snapshot, &chosen, toggled).first().and_then(|target| handle_at(target.frame, pointer, |_| true)) {
+             let gesture = Gesture { handle, ..Gesture::new(GestureKind::Resize, pointer, vec![only.clone()]) };
+             return Manipulation { gesture: opened(gesture), ..Default::default() };
+         }
+     }
++    if is_block(snapshot, &chosen) {
++        let frame = union(targets(snapshot, &chosen, toggled).iter().map(|target| target.frame));
++        if let Some(handle) = frame.and_then(|frame| handle_at(frame, pointer, block_handle)) {
++            let gesture = Gesture { handle, ..Gesture::new(GestureKind::Resize, pointer, block_ids(snapshot, &chosen[0])) };
++            return Manipulation { gesture: opened(gesture), ..Default::default() };
++        }
++    }
+     let extend = pointer.shift || pointer.toggle;
+     if let Some(hit) = hit_test_layers(snapshot, pointer.x, pointer.y, toggled) {
+         let block = block_ids(snapshot, &hit);
+@@ -274,6 +284,11 @@ fn marquee_hits(snapshot: &PdfSnapshot, gesture: &Gesture, toggled: &str) -> Vec
+ fn placed_frames(snapshot: &PdfSnapshot, gesture: &Gesture, toggled: &str) -> Vec<(Target, [f64; 4])> {
+     let found = targets(snapshot, &gesture.ids, toggled);
+     let delta = [gesture.at[0] - gesture.origin[0], gesture.at[1] - gesture.origin[1]];
++    let whole = union(found.iter().map(|target| target.frame)).filter(|_| gesture.kind == GestureKind::Resize && found.len() > 1);
++    let block = whole.map(|from| {
++        let handle = HANDLES[gesture.handle.min(7)];
++        (from, resized(from, handle, delta, handle.0 != 0 && handle.1 != 0 && !gesture.shift))
++    });
+     found.into_iter().map(|target| {
+         let [x, y, width, height] = target.frame;
+         let frame = match gesture.kind {
+@@ -281,7 +296,13 @@ fn placed_frames(snapshot: &PdfSnapshot, gesture: &Gesture, toggled: &str) -> Ve
+                 let [dx, dy] = if !gesture.shift { delta } else if delta[0].abs() >= delta[1].abs() { [delta[0], 0.0] } else { [0.0, delta[1]] };
+                 [x + dx, y + dy, width, height]
+             }
+-            GestureKind::Resize => resized(target.frame, HANDLES[gesture.handle.min(7)], delta, keeps_aspect(target.kind, HANDLES[gesture.handle.min(7)], gesture.shift)),
++            GestureKind::Resize => match block {
++                Some((from, to)) if from[2] > 0.0 && from[3] > 0.0 => {
++                    let (across, down) = (to[2] / from[2], to[3] / from[3]);
++                    [to[0] + (x - from[0]) * across, to[1] + (y - from[1]) * down, width * across, height * down]
++                }
++                _ => resized(target.frame, HANDLES[gesture.handle.min(7)], delta, keeps_aspect(target.kind, HANDLES[gesture.handle.min(7)], gesture.shift)),
++            },
+             GestureKind::Marquee => target.frame,
+         };
+         (target, frame)
+@@ -311,7 +332,20 @@ pub fn resized([x, y, width, height]: [f64; 4], (across, down): (i8, i8), [dx, d
+     [origin(x, width, wide, across), origin(y, height, tall, down), wide, tall]
+ }
+ 
++/// ↔️ The one change a block's handle drag makes: the box around all its lines, in page units.
++fn block_change(placed: &[(Target, [f64; 4])]) -> Option<Change> {
++    let before = union(placed.iter().map(|(target, _)| target.frame))?;
++    let after = union(placed.iter().map(|(_, frame)| *frame))?;
++    if before.iter().zip(&after).all(|(before, after)| (before - after).abs() <= 1e-9) { return None; }
++    let viewport = placed.first()?.0.viewport;
++    let [left, top, across, down] = after;
++    let (first, second) = (viewport.user_point(left, top), viewport.user_point(left + across, top + down));
++    let object = placed.iter().map(|(target, _)| target.id.as_str()).collect::<Vec<_>>().join(",");
++    Some(Change { object, x: first.0.min(second.0), y: first.1.min(second.1), width: Some((second.0 - first.0).abs()), height: Some((second.1 - first.1).abs()) })
++}
++
+ fn changes(gesture: &Gesture, placed: &[(Target, [f64; 4])]) -> Vec<Change> {
++    if gesture.kind == GestureKind::Resize && placed.len() > 1 { return block_change(placed).into_iter().collect(); }
+     placed.iter().filter(|(target, frame)| target.frame.iter().zip(frame).any(|(before, after)| (before - after).abs() > 1e-9)).map(|(target, frame)| {
+         let [x, y, width, height] = target.bounds;
+         let [left, top, across, down] = *frame;
+@@ -434,8 +468,8 @@ fn outline(id: &str, [x, y, width, height]: [f64; 4], fill: Option<[f64; 4]>) ->
+     layer
+ }
+ 
+-fn handle_layers(id: &str, frame: [f64; 4]) -> impl Iterator<Item = Value> + '_ {
+-    HANDLES.iter().enumerate().flat_map(move |(index, handle)| {
++fn handle_layers<'a>(id: &'a str, frame: [f64; 4], offered: impl Fn(usize) -> bool + 'a) -> impl Iterator<Item = Value> + 'a {
++    HANDLES.iter().enumerate().filter(move |(index, _)| offered(*index)).flat_map(move |(index, handle)| {
+         let [x, y] = handle_point(frame, *handle);
+         [(10.0, ACCENT, "rim"), (6.0, [1.0, 1.0, 1.0, 1.0], "core")].map(|(size, color, part)| {
+             json!({ "id": format!("{id}.handle{index}.{part}"), "segments": [{ "kind": "move", "to": [x - 0.001, y] }, { "kind": "line", "to": [x + 0.001, y] }], "stroke": { "color": color, "width": size, "cap": "square", "screenSpace": true } })
+@@ -448,8 +482,8 @@ pub fn manipulation_layers(snapshot: &PdfSnapshot, selected: &[String], gesture:
+     let Some(gesture) = gesture.filter(|gesture| gesture.travelled) else {
+         let chosen = selected_objects(selected);
+         return match chosen.as_slice() {
+-            [only] => targets(snapshot, &chosen, toggled).first().map_or_else(Vec::new, |target| handle_layers(only, target.frame).collect()),
+-            _ if is_block(snapshot, &chosen) => union(targets(snapshot, &chosen, toggled).iter().map(|target| target.frame)).map(|frame| outline("selection.block-frame", frame, None)).into_iter().collect(),
++            [only] => targets(snapshot, &chosen, toggled).first().map_or_else(Vec::new, |target| handle_layers(only, target.frame, |_| true).collect()),
++            _ if is_block(snapshot, &chosen) => union(targets(snapshot, &chosen, toggled).iter().map(|target| target.frame)).map(|frame| std::iter::once(outline("selection.block-frame", frame, None)).chain(handle_layers("selection.block", frame, block_handle)).collect()).unwrap_or_default(),
+             _ => Vec::new(),
+         };
+     };
+@@ -468,7 +502,7 @@ pub fn manipulation_layers(snapshot: &PdfSnapshot, selected: &[String], gesture:
+         layers.extend(placed.iter().map(|(target, frame)| outline(&format!("{}.preview-frame", target.id), *frame, None)));
+     }
+     if let [(target, frame)] = placed.as_slice() {
+-        layers.extend(handle_layers(&target.id, *frame));
++        layers.extend(handle_layers(&target.id, *frame, |_| true));
+     }
+     layers
+ }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/✍️text-edits/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/✍️text-edits/🦀️.rs
+index 4684e0c..e124038 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/✍️text-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/✍️text-edits/🦀️.rs
+@@ -305,9 +305,10 @@ fn named_block(snapshot: &PdfSnapshot, ids: &str) -> Result<(BlockRuns, PageObje
+     Ok((block, object))
+ }
+ 
+-/// 🧱️ Moves, deletes or recolours a whole block, or changes its size, as one change. A move takes the new position of the first named run.
+-pub fn edit_block(snapshot: &PdfSnapshot, action: &str, ids: &str, x: f64, y: f64, size: f64, [red, green, blue]: [f64; 3], text: &str) -> Result<Vec<PdfMutation>, Fault> {
++/// 🧱️ Moves, resizes, deletes or recolours a whole block, or changes its size, as one change. A move takes the new position of the first named run, a resize the new box.
++pub fn edit_block(snapshot: &PdfSnapshot, action: &str, ids: &str, x: f64, y: f64, [width, size]: [f64; 2], [red, green, blue]: [f64; 3], text: &str) -> Result<Vec<PdfMutation>, Fault> {
+     if action == "set-text" { return set_text_lines(snapshot, ids, text, None, true); }
++    if action == "resize" { return resize_block(snapshot, ids, [x, y, width, size]); }
+     let (block, object) = named_block(snapshot, ids)?;
+     let mut content = block.content.clone();
+     match action {
+@@ -331,6 +332,59 @@ pub fn edit_block(snapshot: &PdfSnapshot, action: &str, ids: &str, x: f64, y: f6
+     Ok(vec![set_content(snapshot, block.page, content)])
+ }
+ 
++/// ↔️ Gives a block a new box, its top left corner leading: a new width at the old height wraps the words again as one paragraph, a new height scales the letters.
++fn resize_block(snapshot: &PdfSnapshot, ids: &str, [x, y, width, height]: [f64; 4]) -> Result<Vec<PdfMutation>, Fault> {
++    let (block, object) = named_block(snapshot, ids)?;
++    let [_, _, wide, tall] = block.bounds();
++    if ![x, y, width, height].iter().all(|value| value.is_finite()) || width <= 0.0 || height <= 0.0 || wide <= 0.0 || tall <= 0.0 { return Err(fault("a text block needs a positive box")); }
++    let first = &block.runs[0].id;
++    let mut changes = if (height - tall).abs() < 1e-6 {
++        let page = page_of(snapshot, block.page)?;
++        let objects = page_objects(snapshot, block.page, page, &mut FontMeasurements::new(snapshot));
++        let paragraph = text_block(&block.content, &objects, &block.runs[0]).text.replace('\n', " ");
++        set_text_lines(snapshot, first, &paragraph, Some(width), true)?
++    } else {
++        let factor = if (width - wide).abs() < 1e-6 { height / tall } else { width / wide };
++        edit_block(snapshot, "set-font-size", ids, 0.0, 0.0, [0.0, object.font_size * factor], [0.0; 3], "")?
++    };
++    let mut working = snapshot.clone();
++    absorb_block(&mut working, &changes);
++    let (content, [left, bottom, _, high]) = match BlockRuns::at(&working, first) {
++        Some((resized, _)) => (resized.content.clone(), resized.bounds()),
++        None => {
++            let line = find_object(&working, first).ok_or_else(|| fault("the resized text is missing"))?;
++            (page_content(&working, line.page)?, [line.x, line.y, line.width, line.height])
++        }
++    };
++    let (dx, dy) = (x - left, y + height - (bottom + high));
++    let content = match BlockRuns::at(&working, first) {
++        Some((resized, _)) => {
++            let mut content = content;
++            resized.translate(&mut content, dx, dy)?;
++            content
++        }
++        None => {
++            let line = find_object(&working, first).ok_or_else(|| fault("the resized text is missing"))?;
++            let moved = edit_object(&working, "move", first, line.x + dx, line.y + dy, 0.0, 0.0, 0.0, 0.0, 0.0, "")?;
++            absorb_block(&mut working, &moved);
++            page_content(&working, block.page)?
++        }
++    };
++    changes.retain(|change| !matches!(change, PdfMutation::SetPageContent(_)));
++    changes.push(set_content(snapshot, block.page, content));
++    Ok(changes)
++}
++
++fn absorb_block(working: &mut PdfSnapshot, changes: &[PdfMutation]) {
++    for change in changes {
++        match change {
++            PdfMutation::SetPageContent(set) => { if let Some(page) = working.pages.get_mut(set.index) { page.content = set.content.clone(); } }
++            PdfMutation::SetFont(set) => working.fonts.push(set.font.clone()),
++            _ => {}
++        }
++    }
++}
++
+ /// 🅱️ Sets one text-state value for a whole block as one change.
+ fn style_block(snapshot: &PdfSnapshot, ids: &str, style: &str, value: f64) -> Result<Vec<PdfMutation>, Fault> {
+     let (block, object) = named_block(snapshot, ids)?;
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
+index 49c521f..7b71aea 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
+@@ -16,7 +16,7 @@ pub fn payload_edit(action: &str, page: Option<u32>, object: String, text: Strin
+ }
+ 
+ pub fn edit_object(snapshot: &PdfSnapshot, action: &str, object_id: &str, x: f64, y: f64, width: f64, height: f64, red: f64, green: f64, blue: f64, text: &str) -> Result<Vec<PdfMutation>, Fault> {
+-    if object_id.contains(',') { return edit_block(snapshot, action, object_id, x, y, height, [red, green, blue], text); }
++    if object_id.contains(',') { return edit_block(snapshot, action, object_id, x, y, [width, height], [red, green, blue], text); }
+     let object = find_object(snapshot, object_id).ok_or_else(|| fault(format!("pdf object '{object_id}' is not on the page")))?;
+     if !object_displayed(snapshot, object_id) {
+         return Err(refuse(PdfFault::ContentPreserved, format!("PDF object {object_id} is preserved but not displayed")).with_param("page", (object.page + 1).to_string()));
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🔣️.json
+index 35a4b11..98270c3 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🔣️.json
+@@ -554,7 +554,7 @@
+    "more",
+    "third"
+   ],
+-  "copied": "first\nsecondmore\nthird", "alone": "alone",
++  "copied": "first\nsecondmore\nthird", "resizes": [{"handle": [1, 0], "drag": [3.0, 0], "lines": ["first secondmore third"], "size": 12}, {"handle": [1, 1], "drag": [1.0, 1.0], "lines": ["first", "second", "more", "third"], "size": 24}], "alone": "alone",
+   "move": [
+    15,
+    -25
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+index bec5a82..de93a72 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -465,5 +465,40 @@ fn a_press_takes_the_whole_block_and_a_line_once_entered() {
+     let pointer = Pointer { x: left + across / 2.0, y: top + down / 2.0, zoom: 1.0, ..Default::default() };
+     assert_eq!(press(&snapshot, &[], &pointer).gesture.unwrap().ids, ids);
+     assert_eq!(press(&snapshot, &[ids[3].clone()], &pointer).gesture.unwrap().ids, [ids[0].clone()]);
+-    assert_eq!(manipulation_layers(&snapshot, &ids, None, "").len(), 1, "one frame around the block");
++    assert_eq!(manipulation_layers(&snapshot, &ids, None, "").len(), 13, "one frame around the block with its corner and side handles");
++}
++
++/// ↔️ LAW: a side handle wraps the block's words to the new width, a corner handle scales its letters; either way it stays one change that lopdf reads back.
++#[test]
++fn a_block_handle_wraps_or_scales_the_block() {
++    let fixture = fixture();
++    let case = &fixture["block"];
++    let snapshot = source(case);
++    let (lines, ids) = block_of(&snapshot, case);
++    let viewport = page_viewports(&snapshot).next().unwrap();
++    let frames: Vec<[f64; 4]> = lines.iter().map(|line| { let (x, y, w, h) = viewport.rect(line.x, line.y, line.width, line.height); [x, y, x + w, y + h] }).collect();
++    let [left, top, right, bottom] = frames.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |[l, t, r, b], [x0, y0, x1, y1]| [l.min(*x0), t.min(*y0), r.max(*x1), b.max(*y1)]);
++    for resize in case["resizes"].as_array().unwrap() {
++        let across = f64::from(resize["handle"][0].as_i64().unwrap() as i32);
++        let down = f64::from(resize["handle"][1].as_i64().unwrap() as i32);
++        let from = [left + (right - left) * (across + 1.0) / 2.0, top + (bottom - top) * (down + 1.0) / 2.0];
++        let pointer = Pointer { x: from[0], y: from[1], zoom: 1.0, ..Default::default() };
++        let mut gesture = press(&snapshot, &ids, &pointer).gesture.expect("a handle of the block");
++        assert_eq!(gesture.ids, ids);
++        let to = Pointer { x: from[0] + (right - left) * resize["drag"][0].as_f64().unwrap(), y: from[1] + (bottom - top) * resize["drag"][1].as_f64().unwrap(), screen_x: 100.0, screen_y: 100.0, zoom: 1.0, ..Default::default() };
++        drag(&mut gesture, &to);
++        let changes = release(&snapshot, gesture, &to).changes;
++        assert_eq!(changes.len(), 1, "{resize}");
++        let mut next = snapshot.clone();
++        commit(&mut next, &apply_changes(&next, &serde_json::to_string(&changes).unwrap()).unwrap());
++        let (written, decoded) = reopened(&next);
++        let shown = of_kind(&decoded, ObjectKind::Text);
++        let block: Vec<PageObject> = shown.iter().filter(|line| line.text != case["alone"].as_str().unwrap()).cloned().collect();
++        let wanted: Vec<&str> = resize["lines"].as_array().unwrap().iter().map(|line| line.as_str().unwrap()).collect();
++        assert_eq!(block.iter().map(|line| line.text.as_str()).collect::<Vec<_>>(), wanted, "{resize}");
++        assert!((block[0].font_size - resize["size"].as_f64().unwrap()).abs() < 0.6, "{resize}: {}", block[0].font_size);
++        assert!((block[0].x - lines[0].x).abs() < 0.5 && (block[0].y + block[0].height - lines[0].y - lines[0].height).abs() < 0.5 * block[0].height, "{resize}: the top left corner stays");
++        let read = reference_page_texts(&written).unwrap().join(" ");
++        assert!(wanted.iter().all(|line| read.contains(line)), "lopdf reads the lines: {read}");
++    }
+ }

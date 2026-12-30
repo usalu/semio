@@ -139,11 +139,11 @@ test("the read runs in the background class of the priority table, so every chil
 });
 
 test("the read gets the environment of the server and the arguments `show projects`, and its output reaches the log in order",async()=>{
- const repo=fake("env",'echo "args=$* bg=$SEMIO_GRAPH_BACKGROUND fleet=$SEMIO_GRAPH_FLEET_READ steer=$SEMIO_GRAPH_STEER_DIRECTORY mark=$MARK" >&2\necho "second line" >&2\nexit 0'),directory=temp("env-dir"),steer=temp("steer");
+ const repo=fake("env",'echo "args=$* bg=$SEMIO_GRAPH_BACKGROUND fleet=$SEMIO_GRAPH_FLEET_READ steer=$SEMIO_GRAPH_STEER_DIRECTORY mark=$MARK wave=$SEMIO_GRAPH_OWNER_WAVE" >&2\necho "second line" >&2\nexit 0'),directory=temp("env-dir"),steer=temp("steer");
  const result=await inferGraphReadV1(input(repo,directory,{environment:{MARK:"m1"},steerDirectory:steer,reason:"refresh"}));
  expect(result).toMatchObject({ok:true,detail:"refresh"});
  const log=readFileSync(join(directory,GRAPH_READ_FILES_V1.log),"utf8");
- expect(log).toBe(`args=show projects bg=1 fleet=off steer=${steer} mark=m1\nsecond line\n`);
+ expect(log).toBe(`args=show projects bg=1 fleet=off steer=${steer} mark=m1 wave=waited\nsecond line\n`);
 });
 
 test("R57 law: a new read never truncates the log of the previous one: the log is renamed by its time and only the newest N stay",()=>{

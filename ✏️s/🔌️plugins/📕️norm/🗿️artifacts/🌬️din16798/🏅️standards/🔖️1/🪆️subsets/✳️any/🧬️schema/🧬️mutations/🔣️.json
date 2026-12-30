@@ -1,8 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutations.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutations.json",
   "title": "Din16798Mutation",
   "oneOf": [
+    { "type": "object", "additionalProperties": false, "required": ["ChangeSiteWind"], "properties": { "ChangeSiteWind": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-site-wind/schema.json" } } },
+    { "type": "object", "additionalProperties": false, "required": ["ChangeSteadyPressure"], "properties": { "ChangeSteadyPressure": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-steady-pressure/schema.json" } } },
+    { "type": "object", "additionalProperties": false, "required": ["ChangeEnvelopePressureTest"], "properties": { "ChangeEnvelopePressureTest": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-envelope-pressure-test/schema.json" } } },
     {
       "type": "object",
       "additionalProperties": false,
@@ -11,7 +14,7 @@
       ],
       "properties": {
         "ChangeAnnex": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-annex/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-annex/schema.json"
         }
       }
     },
@@ -23,7 +26,7 @@
       ],
       "properties": {
         "ChangeThetaRm": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-theta-rm/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-theta-rm/schema.json"
         }
       }
     },
@@ -35,7 +38,7 @@
       ],
       "properties": {
         "ChangeOutdoorCo2": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-outdoor-co2/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-outdoor-co2/schema.json"
         }
       }
     },
@@ -47,7 +50,7 @@
       ],
       "properties": {
         "ChangeEnvelopeN50": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-envelope-n50/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-envelope-n50/schema.json"
         }
       }
     },
@@ -59,7 +62,7 @@
       ],
       "properties": {
         "ChangeEnvelopeVolume": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-envelope-volume/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-envelope-volume/schema.json"
         }
       }
     },
@@ -71,7 +74,7 @@
       ],
       "properties": {
         "ChangeCellarArea": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-cellar-area/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-cellar-area/schema.json"
         }
       }
     },
@@ -83,7 +86,7 @@
       ],
       "properties": {
         "ChangeCellarVentilation": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-cellar-ventilation/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-cellar-ventilation/schema.json"
         }
       }
     },
@@ -95,7 +98,7 @@
       ],
       "properties": {
         "ChangeNightSetback": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-night-setback/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-night-setback/schema.json"
         }
       }
     },
@@ -107,7 +110,7 @@
       ],
       "properties": {
         "InsertZone": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/insert-zone/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/insert-zone/schema.json"
         }
       }
     },
@@ -119,7 +122,7 @@
       ],
       "properties": {
         "RemoveZone": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/remove-zone/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/remove-zone/schema.json"
         }
       }
     },
@@ -131,7 +134,7 @@
       ],
       "properties": {
         "ChangeZoneUsageType": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-usage-type/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-usage-type/schema.json"
         }
       }
     },
@@ -143,7 +146,7 @@
       ],
       "properties": {
         "ChangeZoneFloorArea": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-floor-area/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-floor-area/schema.json"
         }
       }
     },
@@ -155,7 +158,7 @@
       ],
       "properties": {
         "ChangeZoneOccupants": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-occupants/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-occupants/schema.json"
         }
       }
     },
@@ -167,7 +170,7 @@
       ],
       "properties": {
         "ChangeZoneComfortCategory": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-comfort-category/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-comfort-category/schema.json"
         }
       }
     },
@@ -179,7 +182,7 @@
       ],
       "properties": {
         "ChangeZonePollutionClass": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-pollution-class/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-pollution-class/schema.json"
         }
       }
     },
@@ -191,7 +194,7 @@
       ],
       "properties": {
         "ChangeZoneComfortModel": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-comfort-model/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-comfort-model/schema.json"
         }
       }
     },
@@ -203,7 +206,7 @@
       ],
       "properties": {
         "ChangeZoneTOpWinter": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-t-op-winter/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-t-op-winter/schema.json"
         }
       }
     },
@@ -215,7 +218,7 @@
       ],
       "properties": {
         "ChangeZoneTOpSummer": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-t-op-summer/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-t-op-summer/schema.json"
         }
       }
     },
@@ -227,7 +230,7 @@
       ],
       "properties": {
         "ChangeZoneAirSpeed": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-air-speed/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-air-speed/schema.json"
         }
       }
     },
@@ -239,7 +242,7 @@
       ],
       "properties": {
         "ChangeZoneClothing": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-clothing/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-clothing/schema.json"
         }
       }
     },
@@ -251,7 +254,7 @@
       ],
       "properties": {
         "ChangeZoneMetabolicRate": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-metabolic-rate/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-metabolic-rate/schema.json"
         }
       }
     },
@@ -263,7 +266,7 @@
       ],
       "properties": {
         "ChangeZoneRh": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-rh/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-rh/schema.json"
         }
       }
     },
@@ -275,7 +278,7 @@
       ],
       "properties": {
         "ChangeZoneOutdoorAir": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-outdoor-air/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-outdoor-air/schema.json"
         }
       }
     },
@@ -287,7 +290,7 @@
       ],
       "properties": {
         "ChangeZoneCo2": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-co2/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-co2/schema.json"
         }
       }
     },
@@ -299,7 +302,7 @@
       ],
       "properties": {
         "ChangeZoneIlluminance": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-illuminance/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-illuminance/schema.json"
         }
       }
     },
@@ -311,7 +314,7 @@
       ],
       "properties": {
         "ChangeZoneNoise": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-noise/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-noise/schema.json"
         }
       }
     },
@@ -323,7 +326,7 @@
       ],
       "properties": {
         "ChangeZoneVentSystemId": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-vent-system-id/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-vent-system-id/schema.json"
         }
       }
     },
@@ -335,7 +338,7 @@
       ],
       "properties": {
         "ChangeZoneTurbulence": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-turbulence/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-turbulence/schema.json"
         }
       }
     },
@@ -347,7 +350,7 @@
       ],
       "properties": {
         "ChangeZoneVentMethod": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-vent-method/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-vent-method/schema.json"
         }
       }
     },
@@ -359,7 +362,7 @@
       ],
       "properties": {
         "InsertVentSystem": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/insert-vent-system/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/insert-vent-system/schema.json"
         }
       }
     },
@@ -371,7 +374,7 @@
       ],
       "properties": {
         "RemoveVentSystem": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/remove-vent-system/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/remove-vent-system/schema.json"
         }
       }
     },
@@ -383,7 +386,7 @@
       ],
       "properties": {
         "ChangeVentSystemType": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-system-type/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-system-type/schema.json"
         }
       }
     },
@@ -395,7 +398,7 @@
       ],
       "properties": {
         "ChangeVentSfp": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-sfp/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-sfp/schema.json"
         }
       }
     },
@@ -407,7 +410,7 @@
       ],
       "properties": {
         "ChangeVentSfpClass": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-sfp-class/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-sfp-class/schema.json"
         }
       }
     },
@@ -419,7 +422,7 @@
       ],
       "properties": {
         "ChangeVentHeatRecovery": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-heat-recovery/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-heat-recovery/schema.json"
         }
       }
     },
@@ -431,7 +434,7 @@
       ],
       "properties": {
         "ChangeVentOdaClass": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-oda-class/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-oda-class/schema.json"
         }
       }
     },
@@ -443,7 +446,7 @@
       ],
       "properties": {
         "ChangeVentFilterSup": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-filter-sup/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-filter-sup/schema.json"
         }
       }
     },
@@ -455,7 +458,7 @@
       ],
       "properties": {
         "ChangeVentInspection": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-inspection/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-inspection/schema.json"
         }
       }
     },
@@ -467,7 +470,7 @@
       ],
       "properties": {
         "ChangeVentDuctClass": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-duct-class/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-duct-class/schema.json"
         }
       }
     },
@@ -479,7 +482,7 @@
       ],
       "properties": {
         "ChangeVentDuctLeakage": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-duct-leakage/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-duct-leakage/schema.json"
         }
       }
     },
@@ -491,7 +494,7 @@
       ],
       "properties": {
         "ChangeVentDesignAirflow": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-design-airflow/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-design-airflow/schema.json"
         }
       }
     },
@@ -503,7 +506,7 @@
       ],
       "properties": {
         "ChangeZoneName": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-name/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-name/schema.json"
         }
       }
     },
@@ -515,7 +518,7 @@
       ],
       "properties": {
         "ChangeZoneId": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-id/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-id/schema.json"
         }
       }
     },
@@ -527,7 +530,7 @@
       ],
       "properties": {
         "ChangeVentName": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-name/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-name/schema.json"
         }
       }
     },
@@ -539,7 +542,7 @@
       ],
       "properties": {
         "ChangeVentId": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-id/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-id/schema.json"
         }
       }
     },
@@ -551,7 +554,7 @@
       ],
       "properties": {
         "ChangeVentFanFlow": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-fan-flow/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-fan-flow/schema.json"
         }
       }
     },
@@ -563,7 +566,7 @@
       ],
       "properties": {
         "ChangeVentFanRunHours": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-fan-run-hours/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-fan-run-hours/schema.json"
         }
       }
     },
@@ -575,7 +578,7 @@
       ],
       "properties": {
         "ChangeVentDuctTestPressure": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-duct-test-pressure/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-duct-test-pressure/schema.json"
         }
       }
     },
@@ -587,7 +590,7 @@
       ],
       "properties": {
         "ChangeVentHumidificationRequired": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-humidification-required/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-humidification-required/schema.json"
         }
       }
     },
@@ -599,7 +602,7 @@
       ],
       "properties": {
         "ChangeVentHumidificationProvided": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-humidification-provided/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-humidification-provided/schema.json"
         }
       }
     },
@@ -611,7 +614,7 @@
       ],
       "properties": {
         "ChangeZoneUnoccupiedVentilation": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-unoccupied-ventilation/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-unoccupied-ventilation/schema.json"
         }
       }
     },
@@ -623,7 +626,7 @@
       ],
       "properties": {
         "ClearZoneUnoccupiedVentilation": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-zone-unoccupied-ventilation/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/clear-zone-unoccupied-ventilation/schema.json"
         }
       }
     },
@@ -635,7 +638,7 @@
       ],
       "properties": {
         "ChangeZoneHourlyComfort": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-hourly-comfort/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-hourly-comfort/schema.json"
         }
       }
     },
@@ -647,7 +650,7 @@
       ],
       "properties": {
         "ClearZoneHourlyComfort": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-zone-hourly-comfort/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/clear-zone-hourly-comfort/schema.json"
         }
       }
     },
@@ -659,7 +662,7 @@
       ],
       "properties": {
         "ChangeZoneLocalThermalComfort": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-local-thermal-comfort/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-local-thermal-comfort/schema.json"
         }
       }
     },
@@ -671,7 +674,7 @@
       ],
       "properties": {
         "ClearZoneLocalThermalComfort": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-zone-local-thermal-comfort/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/clear-zone-local-thermal-comfort/schema.json"
         }
       }
     },
@@ -682,7 +685,7 @@
       ],
       "properties": {
         "ChangeVentMonthlyFanEvidence": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-monthly-fan-evidence/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-monthly-fan-evidence/schema.json"
         }
       },
       "additionalProperties": false
@@ -694,7 +697,7 @@
       ],
       "properties": {
         "ClearVentMonthlyFanEvidence": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-vent-monthly-fan-evidence/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/clear-vent-monthly-fan-evidence/schema.json"
         }
       },
       "additionalProperties": false
@@ -707,7 +710,7 @@
       ],
       "properties": {
         "ChangeVentInspectionEvidence": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-vent-inspection-evidence/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-vent-inspection-evidence/schema.json"
         }
       }
     },
@@ -719,43 +722,7 @@
       ],
       "properties": {
         "ClearVentInspectionEvidence": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-vent-inspection-evidence/schema.json"
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "ChangeEnvelopePressureTest"
-      ],
-      "properties": {
-        "ChangeEnvelopePressureTest": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-envelope-pressure-test/schema.json"
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "ChangeSiteWind"
-      ],
-      "properties": {
-        "ChangeSiteWind": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-site-wind/schema.json"
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "ChangeSteadyPressure"
-      ],
-      "properties": {
-        "ChangeSteadyPressure": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-steady-pressure/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/clear-vent-inspection-evidence/schema.json"
         }
       }
     },
@@ -767,7 +734,7 @@
       ],
       "properties": {
         "ChangeZoneVentilationEffectiveness": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-ventilation-effectiveness/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-ventilation-effectiveness/schema.json"
         }
       }
     },
@@ -779,7 +746,7 @@
       ],
       "properties": {
         "ClearZoneVentilationEffectiveness": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-zone-ventilation-effectiveness/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/clear-zone-ventilation-effectiveness/schema.json"
         }
       }
     },
@@ -791,7 +758,7 @@
       ],
       "properties": {
         "ChangeZoneVentilationEffectivenessReference": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-ventilation-effectiveness-reference/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-ventilation-effectiveness-reference/schema.json"
         }
       }
     },
@@ -803,7 +770,43 @@
       ],
       "properties": {
         "ClearZoneVentilationEffectivenessReference": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/clear-zone-ventilation-effectiveness-reference/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/clear-zone-ventilation-effectiveness-reference/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeZoneLocalAirTemperatureC"
+      ],
+      "properties": {
+        "ChangeZoneLocalAirTemperatureC": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-local-air-temperature-c/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ClearZoneLocalAirTemperatureC"
+      ],
+      "properties": {
+        "ClearZoneLocalAirTemperatureC": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/clear-zone-local-air-temperature-c/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ChangeZoneMechanicalCooling"
+      ],
+      "properties": {
+        "ChangeZoneMechanicalCooling": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-mechanical-cooling/schema.json"
         }
       }
     }

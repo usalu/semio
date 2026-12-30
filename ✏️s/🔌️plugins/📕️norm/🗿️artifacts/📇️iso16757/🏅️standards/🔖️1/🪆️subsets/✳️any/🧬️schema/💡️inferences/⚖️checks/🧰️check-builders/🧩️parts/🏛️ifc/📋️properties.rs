@@ -127,43 +127,66 @@ impl ProductPropertyCursor {
     }
 }
 
-fn dimensional_si(value: &CatalogueValue, declared: &CatalogueUnit, id: &str) -> Result<Option<(f64, &'static str, &'static str, Option<&'static str>, &'static str)>, IfcLibraryError> {
+pub(super) fn dimensional_si(value: &CatalogueValue, declared: &CatalogueUnit, id: &str) -> Result<Option<(f64, &'static str, &'static str, Option<&'static str>, &'static str)>, IfcLibraryError> {
+    let refused = || IfcLibraryError::PropertyValue(id.into());
+    let (value, unit) = match value {
+        CatalogueValue::Decimal { value } => (*value, declared),
+        CatalogueValue::Quantity { value, unit } if unit.dimension == declared.dimension => (*value, unit),
+        _ => return Ok(None),
+    };
     let (measure, unit_type, prefix, unit_name) = match declared.dimension {
         DimensionSignature::LENGTH => ("IFCLENGTHMEASURE", "LENGTHUNIT", None, "METRE"),
         DimensionSignature::LENGTH_2 => ("IFCAREAMEASURE", "AREAUNIT", None, "SQUARE_METRE"),
         DimensionSignature::LENGTH_3 => ("IFCVOLUMEMEASURE", "VOLUMEUNIT", None, "CUBIC_METRE"),
         DimensionSignature::MASS => ("IFCMASSMEASURE", "MASSUNIT", Some("KILO"), "GRAM"),
         DimensionSignature::TIME => ("IFCTIMEMEASURE", "TIMEUNIT", None, "SECOND"),
+        DimensionSignature::TEMPERATURE => {
+            let scale = match unit.symbol.as_str() {
+                "K" if unit.si_factor == 1.0 => "KELVIN",
+                "°C" if unit.si_factor == 1.0 => "DEGREE_CELSIUS",
+                _ => return Err(refused()),
+            };
+            ("IFCTHERMODYNAMICTEMPERATUREMEASURE", "THERMODYNAMICTEMPERATUREUNIT", None, scale)
+        }
+        DimensionSignature::PRESSURE => return Err(refused()),
         _ => return Ok(None),
     };
-    let (value, unit) = match value {
-        CatalogueValue::Decimal { value } => (*value, declared),
-        CatalogueValue::Quantity { value, unit } if unit.dimension == declared.dimension => (*value, unit),
-        _ => return Ok(None),
-    };
-    if !value.is_finite() || !unit.si_factor.is_finite() || unit.si_factor <= 0.0 { return Err(IfcLibraryError::PropertyValue(id.into())); }
+    if !value.is_finite() || !unit.si_factor.is_finite() || unit.si_factor <= 0.0 { return Err(refused()); }
     let converted = value * unit.si_factor;
-    if !converted.is_finite() || (value != 0.0 && converted == 0.0) { return Err(IfcLibraryError::PropertyValue(id.into())); }
+    if !converted.is_finite() || (value != 0.0 && converted == 0.0) { return Err(refused()); }
     Ok(Some((converted, measure, unit_type, prefix, unit_name)))
 }
 
-fn scalar(value: &CatalogueValue, id: &str) -> Result<Option<V>, IfcLibraryError> {
-    let (name, value) = match value {
-        CatalogueValue::Boolean { value } => ("IFCBOOLEAN", V::Enum(if *value { "T" } else { "F" }.into())),
-        CatalogueValue::Integer { value } => ("IFCINTEGER", V::Int(*value)),
-        CatalogueValue::Decimal { value } if value.is_finite() => ("IFCREAL", V::Real((*value).into())),
+/// 🔤️ One scalar value borrowed from the catalogue.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Scalar<'a> { Enumeration(&'static str), Integer(i64), Real(f64), Text(&'a str) }
+
+/// 🏷️ The IFC measure and the borrowed value of one catalogue scalar.
+pub(super) fn scalar_of<'a>(value: &'a CatalogueValue, id: &str) -> Result<Option<(&'static str, Scalar<'a>)>, IfcLibraryError> {
+    Ok(Some(match value {
+        CatalogueValue::Boolean { value } => ("IFCBOOLEAN", Scalar::Enumeration(if *value { "T" } else { "F" })),
+        CatalogueValue::Integer { value } => ("IFCINTEGER", Scalar::Integer(*value)),
+        CatalogueValue::Decimal { value } if value.is_finite() => ("IFCREAL", Scalar::Real(*value)),
         CatalogueValue::Decimal { .. } => return Err(IfcLibraryError::PropertyValue(id.into())),
-        CatalogueValue::Text { value } => { input_limit(value, "property text", IFC_TEXT_BYTES)?; ("IFCTEXT", V::Str(value.clone())) },
+        CatalogueValue::Text { value } => { input_limit(value, "property text", IFC_TEXT_BYTES)?; ("IFCTEXT", Scalar::Text(value)) },
         CatalogueValue::Identifier { value } | CatalogueValue::Enumeration { value } |
-        CatalogueValue::Controlled { value, .. } if value.len() <= IFC_IDENTIFIER_BYTES && value.chars().count() <= 255 => ("IFCIDENTIFIER", V::Str(value.clone())),
+        CatalogueValue::Controlled { value, .. } if value.len() <= IFC_IDENTIFIER_BYTES && value.chars().count() <= 255 => ("IFCIDENTIFIER", Scalar::Text(value)),
         CatalogueValue::Identifier { .. } | CatalogueValue::Enumeration { .. } |
         CatalogueValue::Controlled { .. } => return Err(IfcLibraryError::PropertyValue(id.into())),
         _ => return Ok(None),
-    };
-    Ok(Some(V::Typed { name: name.into(), items: vec![value] }))
+    }))
 }
 
-fn dictionary_guid(value: &str) -> bool {
+fn scalar(value: &CatalogueValue, id: &str) -> Result<Option<V>, IfcLibraryError> {
+    Ok(scalar_of(value, id)?.map(|(name, value)| V::Typed { name: name.into(), items: vec![match value {
+        Scalar::Enumeration(value) => V::Enum(value.into()),
+        Scalar::Integer(value) => V::Int(value),
+        Scalar::Real(value) => V::Real(value.into()),
+        Scalar::Text(value) => V::Str(value.into()),
+    }] }))
+}
+
+pub(super) fn dictionary_guid(value: &str) -> bool {
     value.len() == 36 && value.bytes().enumerate().all(|(i, byte)| match i {
         8 | 13 | 18 | 23 => byte == b'-',
         _ => byte.is_ascii_hexdigit(),
@@ -178,7 +201,7 @@ mod length_tests {
     fn length_measure_cases() {
         let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("length-cases.json")).unwrap();
         for case in cases {
-            let unit = CatalogueUnit { symbol: "fixture".into(), dimension: match case["dimension"].as_str().unwrap() { "length" => DimensionSignature::LENGTH, "area" => DimensionSignature::LENGTH_2, "volume" => DimensionSignature::LENGTH_3, "mass" => DimensionSignature::MASS, "time" => DimensionSignature::TIME, _ => DimensionSignature::DIMENSIONLESS }, si_factor: case["factor"].as_f64().unwrap() };
+            let unit = CatalogueUnit { symbol: "fixture".into(), dimension: match case["dimension"].as_str().unwrap() { "length" => DimensionSignature::LENGTH, "area" => DimensionSignature::LENGTH_2, "volume" => DimensionSignature::LENGTH_3, "mass" => DimensionSignature::MASS, "time" => DimensionSignature::TIME, "pressure" => DimensionSignature::PRESSURE, _ => DimensionSignature::DIMENSIONLESS }, si_factor: case["factor"].as_f64().unwrap() };
             let value = case["value"].as_f64().unwrap();
             let value = if case["quantity"].as_bool().unwrap() { CatalogueValue::Quantity { value, unit: unit.clone() } } else { CatalogueValue::Decimal { value } };
             let result = dimensional_si(&value, &unit, "p").map(|v| v.map(|entry| entry.0));
@@ -189,5 +212,20 @@ mod length_tests {
         let different = CatalogueUnit { dimension: DimensionSignature::LENGTH_2, ..invalid.clone() };
         assert_eq!(dimensional_si(&CatalogueValue::Quantity { value: 1.0, unit: different }, &invalid, "p").unwrap(), None);
         assert!(dimensional_si(&CatalogueValue::Decimal { value: f64::MAX }, &CatalogueUnit { si_factor: 2.0, ..invalid }, "p").is_err());
+    }
+
+    #[test]
+    fn temperature_scale_cases() {
+        let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("temperature-cases.json")).unwrap();
+        for case in cases {
+            let unit = |symbol: &str| CatalogueUnit { symbol: symbol.into(), dimension: DimensionSignature::TEMPERATURE, si_factor: case["factor"].as_f64().unwrap() };
+            let number = case["value"].as_f64().unwrap();
+            let value = match case["supplied"].as_str() { Some(symbol) => CatalogueValue::Quantity { value: number, unit: unit(symbol) }, None => CatalogueValue::Decimal { value: number } };
+            let result = dimensional_si(&value, &unit(case["declared"].as_str().unwrap()), "p");
+            match case["expected"].as_str() {
+                Some(scale) => assert_eq!(result.unwrap(), Some((number, "IFCTHERMODYNAMICTEMPERATUREMEASURE", "THERMODYNAMICTEMPERATUREUNIT", None, scale)), "{}", case["id"]),
+                None => assert!(result.is_err(), "{}", case["id"]),
+            }
+        }
     }
 }

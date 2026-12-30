@@ -1,0 +1,9 @@
+{
+  "window": "draw-preview-main",
+  "surface": "drawing-composite",
+  "owner": "drawing-base:1",
+  "asset": "image-asset-v1",
+  "baseline": "data:image/png;base64,AA==",
+  "detail": "data:image/png;base64,",
+  "detailPadding": 64
+}

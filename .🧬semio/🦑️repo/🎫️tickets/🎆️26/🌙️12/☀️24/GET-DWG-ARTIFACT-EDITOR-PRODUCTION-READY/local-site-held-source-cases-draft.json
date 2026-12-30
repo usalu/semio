@@ -1,0 +1,74 @@
+[
+  {
+    "name": "closed data",
+    "data": {
+      "version": 1,
+      "kind": "held-local-site-source",
+      "sourceDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+      "variant": "dwg",
+      "renderer": "react",
+      "profile": "release"
+    },
+    "valid": true
+  },
+  {
+    "name": "extra field",
+    "data": {
+      "version": 1,
+      "kind": "held-local-site-source",
+      "sourceDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+      "variant": "dwg",
+      "renderer": "react",
+      "profile": "release",
+      "sourceRoot": "/tmp/spoof"
+    },
+    "valid": false
+  },
+  {
+    "name": "noncanonical digest",
+    "data": {
+      "version": 1,
+      "kind": "held-local-site-source",
+      "sourceDigest": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+      "variant": "dwg",
+      "renderer": "react",
+      "profile": "release"
+    },
+    "valid": false
+  },
+  {
+    "name": "wrong variant syntax",
+    "data": {
+      "version": 1,
+      "kind": "held-local-site-source",
+      "sourceDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+      "variant": "DWG",
+      "renderer": "react",
+      "profile": "release"
+    },
+    "valid": false
+  },
+  {
+    "name": "wrong profile",
+    "data": {
+      "version": 1,
+      "kind": "held-local-site-source",
+      "sourceDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+      "variant": "dwg",
+      "renderer": "react",
+      "profile": "prototype"
+    },
+    "valid": false
+  },
+  {
+    "name": "missing digest",
+    "data": {
+      "version": 1,
+      "kind": "held-local-site-source",
+      "variant": "dwg",
+      "renderer": "react",
+      "profile": "release"
+    },
+    "valid": false
+  }
+]

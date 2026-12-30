@@ -1,0 +1,202 @@
+[
+  {
+    "direction": "command",
+    "name": "begin",
+    "fields": {
+      "seq": "0",
+      "document": "d",
+      "inspection": "0",
+      "frameCount": 1,
+      "totalBytes": "1"
+    },
+    "hex": "00000164000101"
+  },
+  {
+    "direction": "command",
+    "name": "append",
+    "fields": {
+      "seq": "1",
+      "operation": "2",
+      "generation": "3",
+      "ordinal": 0,
+      "offset": 0,
+      "frameBytes": 3,
+      "chunk": "aabbcc"
+    },
+    "hex": "0101020300000303aabbcc"
+  },
+  {
+    "direction": "command",
+    "name": "seal",
+    "fields": {
+      "seq": "2",
+      "operation": "2",
+      "generation": "3"
+    },
+    "hex": "02020203"
+  },
+  {
+    "direction": "command",
+    "name": "poll",
+    "fields": {
+      "seq": "3",
+      "operation": "2",
+      "generation": "3"
+    },
+    "hex": "03030203"
+  },
+  {
+    "direction": "command",
+    "name": "read",
+    "fields": {
+      "seq": "4",
+      "operation": "2",
+      "generation": "3",
+      "offset": 0,
+      "maximumItems": 2
+    },
+    "hex": "040402030002"
+  },
+  {
+    "direction": "command",
+    "name": "cancel",
+    "fields": {
+      "seq": "5",
+      "operation": "2",
+      "generation": "3"
+    },
+    "hex": "05050203"
+  },
+  {
+    "direction": "command",
+    "name": "acknowledge",
+    "fields": {
+      "seq": "6",
+      "operation": "2",
+      "generation": "3"
+    },
+    "hex": "06060203"
+  },
+  {
+    "direction": "reply",
+    "name": "begin",
+    "fields": {
+      "seq": "0",
+      "operation": "0",
+      "generation": "1"
+    },
+    "hex": "00000001"
+  },
+  {
+    "direction": "reply",
+    "name": "append",
+    "fields": {
+      "seq": "1",
+      "operation": "2",
+      "generation": "3",
+      "acceptedBytes": 0
+    },
+    "hex": "0101020300"
+  },
+  {
+    "direction": "reply",
+    "name": "append",
+    "fields": {
+      "seq": "1",
+      "operation": "2",
+      "generation": "3",
+      "acceptedBytes": 2
+    },
+    "hex": "0101020302"
+  },
+  {
+    "direction": "reply",
+    "name": "poll",
+    "fields": {
+      "seq": "3",
+      "operation": "2",
+      "generation": "3",
+      "state": "pending",
+      "completed": "0",
+      "total": "0"
+    },
+    "hex": "03030203000000"
+  },
+  {
+    "direction": "reply",
+    "name": "poll",
+    "fields": {
+      "seq": "3",
+      "operation": "2",
+      "generation": "3",
+      "state": "ready",
+      "completed": "2",
+      "total": "2"
+    },
+    "hex": "03030203020202"
+  },
+  {
+    "direction": "reply",
+    "name": "poll",
+    "fields": {
+      "seq": "3",
+      "operation": "2",
+      "generation": "3",
+      "state": "cancelled",
+      "completed": "0",
+      "total": "0"
+    },
+    "hex": "03030203030000"
+  },
+  {
+    "direction": "reply",
+    "name": "read",
+    "fields": {
+      "seq": "4",
+      "operation": "2",
+      "generation": "3",
+      "offset": 0,
+      "indices": [
+        0,
+        1
+      ],
+      "done": true
+    },
+    "hex": "040402030002000101"
+  },
+  {
+    "direction": "reply",
+    "name": "acknowledge",
+    "fields": {
+      "seq": "18446744073709551615",
+      "operation": "18446744073709551615",
+      "generation": "0"
+    },
+    "hex": "ffffffffffffffffff0106ffffffffffffffffff0100"
+  },
+  {
+    "direction": "command",
+    "name": "begin",
+    "fields": {
+      "seq": "0",
+      "document": "﻿d",
+      "inspection": "0",
+      "frameCount": 1,
+      "totalBytes": "1"
+    },
+    "hex": "000004efbbbf64000101"
+  },
+  {
+    "direction": "reply",
+    "name": "poll",
+    "fields": {
+      "seq": "0",
+      "operation": "0",
+      "generation": "0",
+      "state": "ready",
+      "completed": "18446744073709551615",
+      "total": "18446744073709551615"
+    },
+    "hex": "0003000002ffffffffffffffffff01ffffffffffffffffff01"
+  }
+]

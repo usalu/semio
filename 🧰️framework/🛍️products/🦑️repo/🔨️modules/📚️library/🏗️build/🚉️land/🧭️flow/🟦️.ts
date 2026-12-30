@@ -104,6 +104,7 @@ export async function landRunV1(root:string,request:LandRequestV1,ports:LandFlow
   if(request.paths!==undefined&&request.mode!=="check")throw refuseLandV1("usage","usage");
   if(request.changeset!==undefined&&request.mode!=="check")throw refuseLandV1("usage","usage");
   changeset=request.changeset??(request.paths!==undefined?landVerifyChangesetV1(root,request.directory!,request.paths,{lane,title:request.options.title??""},limits):landChangesetV1(request.directory!,limits));
+  if(request.changeset===undefined&&(changeset.stage.closure!==undefined||changeset.stage.lockGroup!==undefined||Object.keys(changeset.stage.requires??{}).length))throw refuseLandV1("invalid","stage.invalid",{directory:request.directory??"",details:"prerequisite receipts require a batch"});
   if(!changeset.entries.length)throw refuseLandV1("refused","changeset.empty");
   lane=request.options.lane??changeset.stage.lane;
  }

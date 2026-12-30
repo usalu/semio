@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "format": "ascii",
+      "bytesBase64": "cGx5CmZvcm1hdCBhc2NpaSAxLjAKZWxlbWVudCBlZGdlIDIKcHJvcGVydHkgaW50IGlkCnByb3BlcnR5IGxpc3QgdWNoYXIgc2hvcnQgbmVpZ2hib3JzCmVsZW1lbnQgdmVydGV4IDIKcHJvcGVydHkgZmxvYXQgeApwcm9wZXJ0eSBmbG9hdCB5CnByb3BlcnR5IGZsb2F0IHoKZW5kX2hlYWRlcgo3IDIgNCA1CjggMAoxIDIgMwotMSAwIDQK"
+    },
+    {
+      "format": "binary_little_endian",
+      "bytesBase64": "cGx5CmZvcm1hdCBiaW5hcnlfbGl0dGxlX2VuZGlhbiAxLjAKZWxlbWVudCBlZGdlIDIKcHJvcGVydHkgaW50IGlkCnByb3BlcnR5IGxpc3QgdWNoYXIgc2hvcnQgbmVpZ2hib3JzCmVsZW1lbnQgdmVydGV4IDIKcHJvcGVydHkgZmxvYXQgeApwcm9wZXJ0eSBmbG9hdCB5CnByb3BlcnR5IGZsb2F0IHoKZW5kX2hlYWRlcgoHAAAAAgQABQAIAAAAAAAAgD8AAABAAABAQAAAgL8AAAAAAACAQA=="
+    },
+    {
+      "format": "binary_big_endian",
+      "bytesBase64": "cGx5CmZvcm1hdCBiaW5hcnlfYmlnX2VuZGlhbiAxLjAKZWxlbWVudCBlZGdlIDIKcHJvcGVydHkgaW50IGlkCnByb3BlcnR5IGxpc3QgdWNoYXIgc2hvcnQgbmVpZ2hib3JzCmVsZW1lbnQgdmVydGV4IDIKcHJvcGVydHkgZmxvYXQgeApwcm9wZXJ0eSBmbG9hdCB5CnByb3BlcnR5IGZsb2F0IHoKZW5kX2hlYWRlcgoAAAAHAgAEAAUAAAAIAD+AAABAAAAAQEAAAL+AAAAAAAAAQIAAAA=="
+    }
+  ],
+  "expectedPositions": [
+    1,
+    2,
+    3,
+    -1,
+    0,
+    4
+  ]
+}

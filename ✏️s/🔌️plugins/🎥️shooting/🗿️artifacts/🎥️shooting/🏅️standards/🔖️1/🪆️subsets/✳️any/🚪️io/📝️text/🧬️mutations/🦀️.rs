@@ -21,7 +21,7 @@ pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.gram
 //#region 🔖️OpText
 impl protocol::OpText for ShootingMutation {
     fn parse_op(line: &str) -> Result<Self, semio_framework_diagnostic::TextError> {
-        semio_framework_pack_json::from_json_str(line, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| semio_framework_diagnostic::TextError::from_value_error(error.under("shooting mutation line"), semio_framework_diagnostic::TextSpan::at(1, 1)))
+        decode_shooting_mutation_json(line).map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error, semio_framework_diagnostic::TextSpan::at(1, 1)))
     }
     fn print_op(&self) -> String {
         semio_framework_pack_json::to_json_string(self)
@@ -45,12 +45,25 @@ use crate::standards::v1::subsets::any::schema::mutations::*;
 use crate::diff::ShootingDiff;
 use crate::ShootingSnapshot;
 
+/// 🧩️ Rejects explicit null multipliers before optional-value decoding.
+fn validate_source_entries(value: &semio_framework_pack_json::Value) -> Result<(), String> {
+    if value.as_array().is_some_and(|sources| sources.iter().any(|source| ["opacity", "role"].iter().any(|key| source.get(key).is_some_and(|value| value.is_null())))) {
+        return Err("Shooting source opacity or role cannot be null".into());
+    }
+    Ok(())
+}
+
 /// 📥️ Decodes this facet's own internally-tagged (`{"mutation": "createAsset", …}`) JSON projection
 /// — the shape the `🎥️mutate-shooting-1` case's `Examples` rows carry, and the shape every committed
 /// per-kind leaf fixture under `<kind>/🧪️tests/*/🦠️mutation/🔣️.json` already is — into a real
 /// [`ShootingMutation`], via this crate's own `dsl::os_pack::json` parser/bridge (no `serde_json`).
 pub fn decode_shooting_mutation_json(text: &str) -> Result<ShootingMutation, String> {
     let json_value = semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
+    match json_value.get("mutation").and_then(|kind| kind.as_str()) {
+        Some("setShotSources") => if let Some(sources) = json_value.get("sources") { validate_source_entries(sources)?; },
+        Some("createShot") => if let Some(sources) = json_value.get("shot").and_then(|shot| shot.get("sources")) { if sources.is_null() { return Err("Shooting source selection cannot be null".into()); } validate_source_entries(sources)?; },
+        _ => {}
+    }
     let dsl_value = semio_framework_pack_json::to_dsl_value(&json_value);
     semio_framework_value::FromValue::from_value(dsl_value).map_err(|error| error.to_string())
 }

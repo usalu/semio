@@ -1,0 +1,31 @@
+bun test v1.4.2 (744846f84)
+
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🧟️returns.ts:
+85 | 
+86 | /** 🕳️ Belongs to the receive-only start of a joining machine: red until that rule is in. */
+87 | test("a file deleted before the store was seeded stays when a machine joins with its old tree",async()=>{
+88 |  const made=await world(),first=await made.open(),before=made.clock.now;
+89 |  made.clock.now=Date.now();made.write(made.tree,"later.txt","two\n");await publishOnceV1(first);
+90 |  expect(await joinWithOldCopy(made,first,before)).toEqual(gone);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "first": false,
+-   "newcomer": false,
+-   "published": 0,
++   "first": true,
++   "newcomer": true,
++   "published": 1,
+  }
+
+- Expected  - 3
++ Received  + 3
+
+      at <anonymous> (/private/tmp/claude-501/s/571118119844/scratchpad/tree-expiry/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🧟️returns.ts:90:51)
+(fail) a file deleted before the store was seeded stays when a machine joins with its old tree [201.76ms]
+
+ 4 pass
+ 1 fail
+ 16 expect() calls
+Ran 5 tests across 1 file. [3.85s]

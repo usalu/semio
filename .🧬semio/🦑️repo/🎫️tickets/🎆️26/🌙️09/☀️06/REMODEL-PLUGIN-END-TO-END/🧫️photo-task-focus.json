@@ -1,0 +1,15 @@
+{
+  "file": "one.png, two.jpg",
+  "completed": 25,
+  "total": 100,
+  "locales": {
+    "en": {
+      "cancel": "Cancel one.png, two.jpg",
+      "cancelling": "Cancelling…"
+    },
+    "de": {
+      "cancel": "one.png, two.jpg abbrechen",
+      "cancelling": "Wird abgebrochen…"
+    }
+  }
+}

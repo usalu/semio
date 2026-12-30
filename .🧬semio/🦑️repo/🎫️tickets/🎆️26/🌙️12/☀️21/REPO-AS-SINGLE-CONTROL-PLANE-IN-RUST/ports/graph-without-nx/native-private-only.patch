@@ -1,0 +1,76 @@
+diff -ruN c/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs d/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs	2026-12-22 15:10:22
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs	2026-12-22 15:10:22
+@@ -1,9 +1,8 @@
+-//! 🏭️ Native route of the graph producer: `repo graph --graph-policy=fresh` publishes the generation into the custody store.
++//! 🏭️ Native route of the graph producer: `repo graph --graph-policy=fresh` seals the generation into the producer's private directory; until its inputs are complete the shared head is never written.
+ 
+-use semio_framework_repo_graph_producer::{prepare, publish, seal_native, Error, Options, Report};
++use semio_framework_repo_graph_producer::{prepare, seal_native, Error, Options, Report};
+ use semio_framework_repo_library_build_graph::public_catalogue;
+ pub(super) use semio_framework_repo_library_build_graph::native_graph_output::{fresh_route, FreshRoute};
+-use std::cell::RefCell;
+ use semio_framework_process_stdio::WorkerOutput;
+ use std::path::Path;
+ use std::process::Command;
+@@ -53,21 +52,7 @@
+         Err(Error::Io(error)) => { eprintln!("{error}"); return Err(1); }
+     };
+     if cancelled() { return Err(130); }
+-    let slot = RefCell::new(Some(prepared));
+-    let stored = inputs.is_some().then(|| semio_framework_repo_cli_graph_reset::with_store(root, env, cancelled, &say, |store, _| {
+-        let prepared = slot.borrow_mut().take()?;
+-        Some(publish(prepared, store, &options, cancelled, &say))
+-    }));
+-    let published = match stored {
+-        Some(Err(error)) => { eprintln!("graph custody store refused the publication: {error:?}"); return Err(if cancelled() { 130 } else { 1 }); }
+-        Some(Ok(outcome)) => outcome,
+-        None => None,
+-    };
+-    if cancelled() { return Err(130); }
+-    let outcome = match published {
+-        Some(outcome) => outcome,
+-        None => match slot.take() { Some(prepared) => seal_native(prepared, root, &options, cancelled, &say), None => return Err(1) },
+-    };
++    let outcome = seal_native(prepared, root, &options, cancelled, &say);
+     match outcome {
+         Ok(report) => Ok(report),
+         Err(Error::Cancelled) => Err(130),
+@@ -92,6 +77,25 @@
+ }
+ #[cfg(test)]
+ mod tests {
++    #[test]
++    fn a_native_fresh_seal_leaves_the_shared_head_byte_for_byte() {
++        let case: Value = serde_json::from_str(include_str!("../../../📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/shared-head-untouched.json")).unwrap();
++        let root = std::env::temp_dir().join(format!("semio-native-head-{}", std::process::id()));
++        for (path, content) in case["files"].as_object().unwrap() {
++            let path = root.join(path);
++            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
++            std::fs::write(path, content.as_str().unwrap()).unwrap();
++        }
++        assert!(super::seal(&root, "en", &|_| None, 1, &|| false).is_ok());
++        for (path, content) in case["files"].as_object().unwrap() {
++            assert_eq!(std::fs::read(root.join(path)).unwrap(), content.as_str().unwrap().as_bytes(), "{path}");
++        }
++        let shared = root.join(case["shared"].as_str().unwrap());
++        assert_eq!(std::fs::read_dir(shared).unwrap().count(), 1);
++        assert!(root.join(case["private"].as_str().unwrap()).is_dir());
++        std::fs::remove_dir_all(root).unwrap();
++    }
++
+     use semio_framework_repo_graph_producer::seal::{self, Owner, Sealing};
+     use semio_framework_repo_library_build_graph::{projection::{current::HeadError, task_overlay}, run_many_request::pinned_plan::Plan};
+     use serde_json::{json, Value};
+diff -ruN c/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/shared-head-untouched.json d/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/shared-head-untouched.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/shared-head-untouched.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/shared-head-untouched.json	2026-12-22 15:10:22
+@@ -0,0 +1,8 @@
++{
++  "files": {
++    ".cache/b/g/m/generations/current": "a shared head no native seal may rewrite\n",
++    "project.json": "{\"name\":\"app\",\"targets\":{}}\n"
++  },
++  "shared": ".cache/b/g/m/generations",
++  "private": ".cache/b/g/native/generations"
++}

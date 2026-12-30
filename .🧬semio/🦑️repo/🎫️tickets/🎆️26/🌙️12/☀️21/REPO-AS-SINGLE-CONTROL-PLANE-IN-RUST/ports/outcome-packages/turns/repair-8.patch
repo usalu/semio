@@ -1,0 +1,36 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🎯️test-verb-selectors/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🎯️test-verb-selectors/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🎯️test-verb-selectors/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🎯️test-verb-selectors/🦀️.rs
+@@ -20,7 +20,7 @@
+                 let args = ["test".to_owned(), format!("--language={language}"), "--".to_owned()]
+                     .into_iter().chain(operands.iter().cloned()).collect::<Vec<_>>();
+                 let (mut output, mut errors) = (Vec::new(), Vec::new());
+-                let code = run_on_root(&args, &mut output, &mut errors, false, Some(&root), false);
++                let code = run_on_root(&args, &mut output, &mut errors, false, Some(&root), false, None);
+                 assert_ne!(code, 0);
+                 assert!(output.is_empty());
+                 assert_eq!(String::from_utf8(errors).unwrap(), format!("{}\n", message.as_str().unwrap()));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🧪️tests/go-plan-route.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🧪️tests/go-plan-route.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🧪️tests/go-plan-route.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🧪️tests/go-plan-route.json
+@@ -19,7 +19,7 @@
+   },
+   "dispositions": [
+     { "name": "unavailable before Go observation", "code": "deferred", "attempted": false, "exit": null },
+-    { "name": "unavailable after Go observation", "code": "deferred", "attempted": true, "exit": 2 },
++    { "name": "unavailable after Go observation", "code": "deferred", "attempted": true, "exit": 75 },
+     { "name": "cancelled before Go observation", "code": "cancelled", "attempted": false, "exit": 130 },
+     { "name": "cancelled after Go observation", "code": "cancelled", "attempted": true, "exit": 130 },
+     { "name": "registered child failed", "code": 2, "attempted": true, "exit": 2 }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/📖️help/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/📖️help/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/📖️help/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/📖️help/🦀️.rs
+@@ -217,7 +217,7 @@
+                         .chain(help.map(str::to_owned)).collect::<Vec<_>>();
+                     let mut out=Vec::new();
+                     let mut err=Vec::new();
+-                    assert_eq!(super::super::run_and_projection::run_with(&args,&mut out,&mut err,false),1);
++                    assert_eq!(super::super::run_and_projection::run_with(&args,&mut out,&mut err,false),semio_framework_repo_outcome::Outcome::Usage.exit());
+                     assert!(out.is_empty());
+                     assert!(std::str::from_utf8(&err).unwrap().contains(string(&row["errors"][language])));
+                 }

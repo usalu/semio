@@ -1,0 +1,15 @@
+{
+  "typescript": {"unavailable": [{"root": "d", "source": "d/project.json", "sha256": "0", "reason": "unparseable"}, {"root": "e", "source": "e/project.json", "sha256": "0", "reason": "unparseable"}, {"root": "f", "source": "f/project.json", "sha256": "0", "reason": "unparseable"}], "nodes": {"a": {"data": {"root": "a", "namedInputs": {"default": ["x", "y"], "production": ["x"]}, "targets": {"build": {"inputs": ["default"], "cache": true}}}}, "b": {"data": {"root": "b"}}}},
+  "native": {"catalogueUnavailable": [{"root": "d", "source": "d/project.json", "sha256": "0", "reason": "unparseable"}, {"root": "e", "source": "e/project.json", "sha256": "0", "reason": "other"}, {"root": "g", "source": "g/project.json", "sha256": "0", "reason": "unparseable"}], "projects": {"a": {"root": "a", "namedInputs": {"default": ["y", "x"]}, "targets": {"build": {"inputs": ["production"], "cache": true}}}, "c": {"root": "c"}}},
+  "cycles": {"typescript": [], "native": []},
+  "differences": [
+    {"project": "e", "part": "catalogueUnavailable", "kind": "value"},
+    {"project": "f", "part": "catalogueUnavailable", "kind": "missing"},
+    {"project": "g", "part": "catalogueUnavailable", "kind": "extra"},
+    {"project": "a", "part": "namedInputs.default", "kind": "order"},
+    {"project": "a", "part": "namedInputs.production", "kind": "missing"},
+    {"project": "a", "part": "targets.build.inputs", "kind": "value"},
+    {"project": "b", "part": "project", "kind": "missing"},
+    {"project": "c", "part": "project", "kind": "extra"}
+  ]
+}

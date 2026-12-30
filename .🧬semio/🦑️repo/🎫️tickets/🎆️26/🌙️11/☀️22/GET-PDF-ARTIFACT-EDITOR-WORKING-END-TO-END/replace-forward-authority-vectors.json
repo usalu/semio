@@ -1,0 +1,115 @@
+{
+  "actual": {
+    "instance": 7,
+    "document": "doc-a",
+    "revision": "0123456789abcdefabababababababababababababababababababababababab"
+  },
+  "cases": [
+    {
+      "id": "same",
+      "claim": {
+        "instance": 7,
+        "document": "doc-a",
+        "revision": "0123456789abcdefabababababababababababababababababababababababab"
+      },
+      "expected": true
+    },
+    {
+      "id": "other-instance",
+      "claim": {
+        "instance": 8,
+        "document": "doc-a",
+        "revision": "0123456789abcdefabababababababababababababababababababababababab"
+      },
+      "expected": false
+    },
+    {
+      "id": "other-doc",
+      "claim": {
+        "instance": 7,
+        "document": "doc-b",
+        "revision": "0123456789abcdefabababababababababababababababababababababababab"
+      },
+      "expected": false
+    },
+    {
+      "id": "last-byte",
+      "claim": {
+        "instance": 7,
+        "document": "doc-a",
+        "revision": "0123456789abcdefabababababababababababababababababababababababac"
+      },
+      "expected": false
+    },
+    {
+      "id": "missing-instance",
+      "claim": {
+        "document": "doc-a",
+        "revision": "0123456789abcdefabababababababababababababababababababababababab"
+      },
+      "expected": false
+    },
+    {
+      "id": "missing-document",
+      "claim": {
+        "instance": 7,
+        "revision": "0123456789abcdefabababababababababababababababababababababababab"
+      },
+      "expected": false
+    },
+    {
+      "id": "missing-revision",
+      "claim": {
+        "instance": 7,
+        "document": "doc-a"
+      },
+      "expected": false
+    },
+    {
+      "id": "bad-hex",
+      "claim": {
+        "instance": 7,
+        "document": "doc-a",
+        "revision": "z123456789abcdefabababababababababababababababababababababababab"
+      },
+      "expected": false
+    },
+    {
+      "id": "short",
+      "claim": {
+        "instance": 7,
+        "document": "doc-a",
+        "revision": "0123456789abcdefababababababababababababababababababababababab"
+      },
+      "expected": false
+    },
+    {
+      "id": "string-instance",
+      "claim": {
+        "instance": "7",
+        "document": "doc-a",
+        "revision": "0123456789abcdefabababababababababababababababababababababababab"
+      },
+      "expected": false
+    },
+    {
+      "id": "empty-document",
+      "claim": {
+        "instance": 7,
+        "document": "",
+        "revision": "0123456789abcdefabababababababababababababababababababababababab"
+      },
+      "expected": false
+    },
+    {
+      "id": "extra-claim",
+      "claim": {
+        "instance": 7,
+        "document": "doc-a",
+        "revision": "0123456789abcdefabababababababababababababababababababababababab",
+        "extra": true
+      },
+      "expected": false
+    }
+  ]
+}

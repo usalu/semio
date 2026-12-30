@@ -1,7 +1,10 @@
 /** ⏯️ The playback clock: no autoplay, loop and end, seeking, stepping, rest and clips that change underneath. */
 import { expect, test } from "bun:test";
-import { AnimationAction, AnimationClip, AnimationMixer, LoopOnce, LoopRepeat, Object3D } from "three";
+import { AnimationAction, AnimationClip, AnimationMixer, LoopOnce, LoopRepeat, Object3D, VectorKeyframeTrack } from "three";
 import { createRigTransportStore, reduceRigTransport, RIG_TRANSPORT_REST, type RigTransportEvent } from "../../⏯️transport/🟦️.ts";
+import { readRigLane } from "../../🧬️lane/🟦️.ts";
+import { createRigPose, poseRig } from "../../🦴️pose/🟦️.ts";
+import clipListChange from "../../🧫️fixtures/clip-list-change.json";
 import zeroDuration from "../../🧫️fixtures/⏯️.json";
 
 const clip = { id: "animation-0", name: "", duration: 2, channels: [], disabled: null };
@@ -69,4 +72,53 @@ test("editing or selecting a single-key clip takes playback to its finite rest t
     const changed = reduceRigTransport(initial, transition);
     expect(reduceRigTransport(changed, { type: "advance", seconds: zeroDuration.advanceSeconds })).toMatchObject(zeroDuration.expected);
   }
+});
+
+test.each(clipListChange.cases)("$name", (scenario) => {
+  const { time, duration, tracks } = clipListChange;
+  const f32 = (values: number[]) => {
+    const bytes = Buffer.alloc(values.length * 4);
+    values.forEach((value, index) => bytes.writeFloatLE(value, index * 4));
+    return { f32: bytes.toString("base64") };
+  };
+  const lane = (keys: string[]) => readRigLane(JSON.stringify({
+    nodes: [{ parent: -1 }],
+    clips: keys.map(key => {
+      const track = tracks[key as keyof typeof tracks];
+      const id = "stable" in scenario && scenario.stable
+        ? `animation-lineage-${Object.keys(tracks).indexOf(key === "renamed" ? "active" : key)}`
+        : undefined;
+      return { id, name: track.name, channels: [{
+        node: 0, path: "translation", interpolation: "LINEAR",
+        times: f32([0, duration]), values: f32(track.values),
+      }] };
+    }),
+  })).lane!;
+  const before = lane(scenario.before);
+  const after = lane(scenario.after);
+  const store = createRigTransportStore();
+  const start = before.clips[scenario.selected]!;
+  const paused = "paused" in scenario && scenario.paused;
+  store.send({ type: "clips", clips: before.clips });
+  store.send({ type: "select", clip: start });
+  store.send({ type: "seek", time });
+  if (!paused) store.send({ type: "toggle" });
+  store.send({ type: "clips", clips: after.clips });
+  const state = store.get();
+  const posed = scenario.playing || paused;
+  expect(state).toMatchObject({
+    clip: after.clips[scenario.expected]!.id,
+    time: posed ? time : 0,
+    playing: scenario.playing,
+    posed,
+  });
+  const position = new Object3D();
+  if (posed) {
+    const track = start.channels[0]!;
+    const mixer = new AnimationMixer(position);
+    mixer.clipAction(new AnimationClip(start.name, duration, [new VectorKeyframeTrack(".position", track.times, track.values)])).play();
+    mixer.setTime(time);
+  }
+  const applied = state.posed ? after.clips.find(clip => clip.id === state.clip)! : null;
+  expect([...poseRig(after, createRigPose(after), applied, state.time).translations]).toEqual(position.position.toArray());
 });

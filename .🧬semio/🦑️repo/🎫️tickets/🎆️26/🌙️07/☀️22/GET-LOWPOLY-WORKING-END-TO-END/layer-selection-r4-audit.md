@@ -1,0 +1,7 @@
+# r4 layer activation and selection semantics
+
+The r4 layer blend, duplicate, delete, merge, clear and reload journeys stop while waiting for layer 1 to have aria-selected=true. In the failure screenshot the Layer row is visually highlighted and the Active Layer editor shows Layer, evidence that the underlying layer had become active; the recorded screenshot does not establish its DOM attributes or prove every subsequent operation.
+
+The r4 Lowpoly guest files are stamped 01:17 UTC on 29 December. The older page-cut layer row has no per-row selected property, while the current live and staged Lowpoly layer-panel source is identical and marks each row selected according to active_paint_layer; that source was modified at 02:32 UTC. The delivered r4 React tree bundle already sets aria-selected from isSelected. The current node-tree adapter supplies isSelected as a concrete boolean derived from the row property, so an absent property can override the tree selected-ID store. This is a plausible cause of the old guest ARIA failure, not proof of the exact old guest source: the old guest build was assembled from a mixed source cut.
+
+Added a source-level panel projection regression for both active indices, checking each row publishes its explicit selected value. A fresh guest and browser run remain necessary to prove the DOM behavior and downstream blend journeys; no new production change was made.

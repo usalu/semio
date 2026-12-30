@@ -20,12 +20,13 @@ export type WantedInferV1=Readonly<{ok:boolean;status:number;seconds:number;gene
 /** 🩺️ The verdict over one background graph read: it goes on while it makes progress and ends only when it does not. */
 export type GraphReadWatchV1=Readonly<{feed(text:string):void;verdict(at?:number):"go"|"stalled"|"too-long";generation():number|null;observation():ReadWatchObservationV1;progressAt():number;silentMilliseconds():number;counters():Readonly<Record<string,readonly number[]>>}>;
 
-/** 🩺️ Watches one graph read for published generations, completed startup and inference work and new observations within an active owner. Replayed work, running age, concurrency and waits do not renew the stall clock. The absolute read limit applies even when work keeps advancing. */
+/** 🩺️ Watches one graph read for published generations, completed startup and inference work and new observations within an active owner. Replayed work, running age, concurrency and waits do not renew the stall clock. A counter of the package step that moves (`readProgress.life`: only the counters of checking and installing, which start anew for every group, so no high mark says how far they are) is a sign of life: while one was seen within its silence limit, a read without progress is stopped at the longer life limit only. The absolute read limit applies even when work keeps advancing. */
 export function createGraphReadWatchV1(policy:WantedServerPolicyV1=wantedServerPolicyV1,now:()=>number=Date.now,onWave?:(row:GraphWaveRowV1)=>void,startedMs:number=now(),observation?:ReadWatchObservationV1):GraphReadWatchV1{
  const config=policy.readProgress,ledgerKey="owners:ledger",high=new Map<string,[number,number]>(observation?.phases.map(({name,done,total})=>[name,[done,total]])),owners=new Map<string,number>(observation?.owners.map(({name,rows})=>[name,rows]));
  const phasePattern=new RegExp(config.phasePattern,"u"),ownerPattern=new RegExp(config.ownerRowPattern,"u"),sharedPattern=new RegExp(config.sharedClosuresPattern,"u"),ledgers=config.ledgerPatterns.map(pattern=>new RegExp(pattern,"u")),generations=config.generationPatterns.map(pattern=>new RegExp(pattern,"u"));
  const dependencyCounters=new RegExp(config.dependencyCounterPattern,"u"),storeOwnership=new RegExp(config.storeOwnershipPattern,"u"),sourcePattern=new RegExp(config.sourcePattern,"u"),sourceBatch=parserSchema.definitions.ProgressProtocol.const.operationBatch,startupCommands=new Set<string>(config.startupCommands);
- let progressAt=observation?.progressAt??now(),newest=observation?.generation??-1,registryRound=observation?.registryRound??0,pending="",dropping=false;
+ const lifePattern=new RegExp(config.life.pattern,"u"),lives=new Map<string,number>();
+ let aliveAt=-Infinity,progressAt=observation?.progressAt??now(),newest=observation?.generation??-1,registryRound=observation?.registryRound??0,pending="",dropping=false;
  const counted=(name:string,done:number,total:number):boolean=>{
   if(!Number.isSafeInteger(done)||!Number.isSafeInteger(total)||done>total)return false;
   const known=high.get(name);
@@ -76,7 +77,10 @@ export function createGraphReadWatchV1(policy:WantedServerPolicyV1=wantedServerP
     return;
    }
   }
-  if(!line.startsWith('[script] {')||!(/"resource":"(?:build:(?:graph-phase|parser-source):|dependencies:(?:workspace-edges|store-ownership|preservation-ownership):)|"stage":"complete"/u).test(line))return;
+  if(!line.startsWith('[script] {'))return;
+  const life=lifePattern.exec(line)?.groups;
+  if(life!==undefined&&(lives.has(life.kind!)||lives.size<config.maximumPhases)&&lives.get(life.kind!)!==Number(life.done)){lives.set(life.kind!,Number(life.done));aliveAt=now();}
+  if(!(/"resource":"(?:build:(?:graph-phase|parser-source):|dependencies:(?:workspace-edges|store-ownership|store-stage|preservation-ownership):)|"stage":"complete"/u).test(line))return;
   let row:{owner?:unknown;command?:unknown;stage?:unknown;activity?:{resource?:unknown;mode?:unknown;elapsedMs?:unknown}};
   try{row=JSON.parse(line.slice("[script] ".length));}catch{return;}
   if(row.owner==="repository:build"&&row.stage==="complete"&&row.activity===undefined&&typeof row.command==="string"&&startupCommands.has(row.command)){
@@ -127,7 +131,7 @@ export function createGraphReadWatchV1(policy:WantedServerPolicyV1=wantedServerP
     pending="";dropping=false;start=end+1;
    }
   },
-  verdict(at:number=now()):"go"|"stalled"|"too-long"{return at-startedMs>=policy.inferMaximumMilliseconds?"too-long":at-progressAt>=policy.inferStallMilliseconds?"stalled":"go";},
+  verdict(at:number=now()):"go"|"stalled"|"too-long"{return at-startedMs>=policy.inferMaximumMilliseconds?"too-long":at-progressAt>=policy.inferStallMilliseconds&&(at-aliveAt>=config.life.silenceMilliseconds||at-progressAt>=config.life.maximumMilliseconds)?"stalled":"go";},
   generation:()=>newest<0?null:newest,
   observation:()=>({progressAt,generation:newest<0?null:newest,...registryRound===0?{}:{registryRound},phases:[...high].map(([name,[done,total]])=>({name,done,total})),owners:[...owners].map(([name,rows])=>({name,rows}))}),
   progressAt:()=>progressAt,

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "office",
+    "accept": true
+  },
+  {
+    "id": "multiple-direct",
+    "accept": false
+  },
+  {
+    "id": "duplicate-member",
+    "accept": false
+  },
+  {
+    "id": "missing-material",
+    "accept": false
+  },
+  {
+    "id": "non-bare",
+    "accept": false
+  },
+  {
+    "id": "selected-type",
+    "accept": false
+  },
+  {
+    "id": "stale",
+    "accept": false
+  }
+]

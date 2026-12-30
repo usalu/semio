@@ -1,0 +1,9 @@
+# Ink Insert menu bounds
+
+The Insert menu was clipped by narrow and short canvases: in the source-backed Chromium run `20261228T105607194Z-76067-7uiqy9`, a 180×100 canvas contained a menu with right edge 228 and bottom edge 101.375; the focused Choose files item extended to x=223. The menu is a canvas child and the canvas clips overflow, so this is not a safely escaping popup.
+
+The menu now clamps its width to the available canvas width and its maximum height to the remaining space below its clamped top, with a bounded margin and border-box sizing. It retains the existing anchor and ordinary 224px width when space permits. The scrollable menu and existing End keyboard navigation bring the final file action into view. No renderer GPU, guest, native, release-gate or Pages changes were made.
+
+The neutral `📏️insert-bounds.json` drives mounted narrow, short and normal geometry checks; AJV validates its shape and `dom-accessibility-api` independently checks menu role and the focused action name. The mounted red run `20261228T105647840Z-78814-zbtbh4` found width 224 where 172 was expected; the full mounted suite passed 176/176 in `20261228T105715545Z-79998-b3dunb`, and the final expanded fixture passed in `20261228T105805817Z-84939-59zc91`.
+
+The controlled source-backed Chromium probe `🧪️insert-bounds-browser.mjs` passed in `20261228T105750669Z-81439-rms111`: menu bounds at 180×100 were (4,12)–(176,96), at 180×60 were (4,4)–(176,56), and at 800×600 were (288,200)–(512,289.375). End focused Choose files fully within the menu in each case. The probe uses current host source, a local action recorder and pre-existing installed CSS, not a production release, real guest actor, other browsers or physical touch. Reproduce with `SEMIO_LANGUAGE=en repo tools exec --light node -- <ticket>/🧪️insert-bounds-browser.mjs`.

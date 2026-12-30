@@ -1,0 +1,11 @@
+# Guarded current-view picture staging
+
+The staged batches do not change live source. `current-view-picture-batch.py` validates a mounted R3F-owned picture path, retaining a one-shot presented-camera witness scoped to the program, canvas, scene and subject. Controlled capture and restore renders do not count as presentation. Cancellation or an owner/presentation change rejects the encoded result. `current-view-subject-batch.py` stages an unambiguous length-prefixed subject shared by the actual Details producer and preview. `current-view-media-batch.py` stages a bounded adapter to the existing content-addressed media ingest, with current-owner and cancellation checks around asynchronous work.
+
+The picture probe passed 3 tests and 12 assertions, with real Three scene/camera objects, mocked rendering and independent PNG decoding. The subject probe passed 1 test and 9 assertions using Ajv and independent UTF-8 byte lengths. The media probe passed 4 tests and 15 assertions, including the staged renderer through the real in-memory media store and retirement during ingestion. These do not establish GPU rendering or a production write.
+
+The staged actor selection query is separate and must be applied coherently with its mounted reader after the native source freeze. The picture, subject and media batches also remain unapplied; rerun their validation against the live shared source before any application.
+
+A complete capture write still requires an actor-negotiated typed lane and an exact destination mutation. The existing camera change writes pose, while media import creates a new image; neither replaces the selected image with the captured PNG. Existing commit metadata identifies operation and mutation but does not attest the target content. A dedicated receipt or an exact actor-bound post-commit state read tied to a proven revision is required. Generic action arguments, a candidate declaration, and a content-addressed media descriptor alone cannot authorize or prove that write.
+
+The runtime document key in the shown-view registry is not the guest parent document ID. A negotiated lane must use the verified actor scope for the latter and bind the actual window program; the staged view guard does not forward the runtime key as guest authority.

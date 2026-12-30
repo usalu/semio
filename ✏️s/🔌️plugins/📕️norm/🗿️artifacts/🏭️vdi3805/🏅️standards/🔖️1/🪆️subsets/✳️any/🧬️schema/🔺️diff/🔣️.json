@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/diff.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/diff.json",
   "title": "Vdi3805Diff",
   "type": "object",
   "additionalProperties": false,
@@ -30,7 +30,7 @@
     "catalogExtensions": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ManufacturerCatalog/properties/extensions"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ManufacturerCatalog/properties/extensions"
         },
         {
           "type": "null"
@@ -52,7 +52,7 @@
     "correctionAsOf": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/properties/correctionAsOf"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/properties/correctionAsOf"
         },
         {
           "type": "null"
@@ -63,7 +63,7 @@
     "strictMode": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/properties/strictMode"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/properties/strictMode"
         },
         {
           "type": "null"
@@ -103,6 +103,10 @@
         }
       ],
       "x-semio-state": "artifact"
+    },
+    "statedZeros": {
+      "$ref": "#/$defs/StatedZerosRows",
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {
@@ -118,7 +122,7 @@
           "type": "string"
         },
         "value": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/CharacteristicCurve"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/CharacteristicCurve"
         }
       }
     },
@@ -136,7 +140,7 @@
         "points": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/CharacteristicCurve/properties/points"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/CharacteristicCurve/properties/points"
             },
             {
               "type": "null"
@@ -186,7 +190,7 @@
           "type": "string"
         },
         "value": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/properties/editionProfile/additionalProperties"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/properties/editionProfile/additionalProperties"
         }
       }
     },
@@ -232,7 +236,7 @@
           "minimum": 0
         },
         "row": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ConnectionPoint"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ConnectionPoint"
         }
       }
     },
@@ -287,7 +291,7 @@
         "medium": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ConnectionPoint/properties/medium"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ConnectionPoint/properties/medium"
             },
             {
               "type": "null"
@@ -297,7 +301,7 @@
         "position": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ConnectionPoint/properties/position"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ConnectionPoint/properties/position"
             },
             {
               "type": "null"
@@ -307,7 +311,7 @@
         "direction": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ConnectionPoint/properties/direction"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ConnectionPoint/properties/direction"
             },
             {
               "type": "null"
@@ -334,7 +338,7 @@
       ],
       "properties": {
         "value": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ConnectionPoint/properties/diameterMm"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ConnectionPoint/properties/diameterMm"
         }
       }
     },
@@ -403,7 +407,7 @@
           "type": "string"
         },
         "value": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ParametricGeometry"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ParametricGeometry"
         }
       }
     },
@@ -423,7 +427,7 @@
         "bbox": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ParametricGeometry/properties/bbox"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ParametricGeometry/properties/bbox"
             },
             {
               "type": "null"
@@ -433,7 +437,7 @@
         "parameters": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ParametricGeometry/properties/parameters"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ParametricGeometry/properties/parameters"
             },
             {
               "type": "null"
@@ -494,7 +498,7 @@
         "maxFileBytes": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/SecurityLimits/properties/maxFileBytes"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/SecurityLimits/properties/maxFileBytes"
             },
             {
               "type": "null"
@@ -504,7 +508,7 @@
         "maxRecords": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/SecurityLimits/properties/maxRecords"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/SecurityLimits/properties/maxRecords"
             },
             {
               "type": "null"
@@ -514,7 +518,7 @@
         "maxFieldLength": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/SecurityLimits/properties/maxFieldLength"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/SecurityLimits/properties/maxFieldLength"
             },
             {
               "type": "null"
@@ -524,7 +528,7 @@
         "maxNestingDepth": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/SecurityLimits/properties/maxNestingDepth"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/SecurityLimits/properties/maxNestingDepth"
             },
             {
               "type": "null"
@@ -549,7 +553,7 @@
         "headerVersion": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/headerVersion"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/headerVersion"
             },
             {
               "type": "null"
@@ -559,7 +563,7 @@
         "manufacturer": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/manufacturer"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/manufacturer"
             },
             {
               "type": "null"
@@ -569,7 +573,7 @@
         "buildingSystemNumber": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/buildingSystemNumber"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/buildingSystemNumber"
             },
             {
               "type": "null"
@@ -579,7 +583,7 @@
         "created": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/created"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/created"
             },
             {
               "type": "null"
@@ -589,7 +593,7 @@
         "charset": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/charset"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/charset"
             },
             {
               "type": "null"
@@ -599,7 +603,7 @@
         "recordCount": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/recordCount"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/recordCount"
             },
             {
               "type": "null"
@@ -609,7 +613,7 @@
         "extensions": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/extensions"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ManufacturerFile/properties/extensions"
             },
             {
               "type": "null"
@@ -631,7 +635,7 @@
           "minimum": 0
         },
         "row": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/CatalogueProduct"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/CatalogueProduct"
         }
       }
     },
@@ -685,7 +689,7 @@
         "title": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/CatalogueProduct/properties/title"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/CatalogueProduct/properties/title"
             },
             {
               "type": "null"
@@ -695,7 +699,7 @@
         "configuration": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/CatalogueProduct/properties/configuration"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/CatalogueProduct/properties/configuration"
             },
             {
               "type": "null"
@@ -705,7 +709,7 @@
         "records": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/CatalogueProduct/properties/records"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/CatalogueProduct/properties/records"
             },
             {
               "type": "null"
@@ -763,6 +767,28 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/Vdi3805ProductsModified"
+          }
+        }
+      }
+    },
+    "StatedZerosRows": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stated",
+        "withdrawn"
+      ],
+      "properties": {
+        "stated": {
+          "type": "array",
+          "items": {
+            "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/StatedZero"
+          }
+        },
+        "withdrawn": {
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         }
       }

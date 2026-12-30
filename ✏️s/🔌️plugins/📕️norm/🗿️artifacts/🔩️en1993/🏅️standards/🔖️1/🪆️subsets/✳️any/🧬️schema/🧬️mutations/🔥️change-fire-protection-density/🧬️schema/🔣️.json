@@ -31,6 +31,7 @@
     },
     "newProtectionDensity": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Density of the protection ρ_p",

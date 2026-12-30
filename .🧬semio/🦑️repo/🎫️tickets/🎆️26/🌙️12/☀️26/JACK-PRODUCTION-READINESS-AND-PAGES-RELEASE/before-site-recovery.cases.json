@@ -1,0 +1,57 @@
+[
+  {
+    "name": "exact terminal cut",
+    "old": [
+      "failed",
+      "failed",
+      "failed"
+    ],
+    "lock": "finished",
+    "code": 0,
+    "expected": true
+  },
+  {
+    "name": "old owner still active",
+    "old": [
+      "running",
+      "failed",
+      "failed"
+    ],
+    "lock": "finished",
+    "code": 0,
+    "expected": false
+  },
+  {
+    "name": "old owner succeeded",
+    "old": [
+      "finished",
+      "failed",
+      "failed"
+    ],
+    "lock": "finished",
+    "code": 0,
+    "expected": false
+  },
+  {
+    "name": "replacement failed",
+    "old": [
+      "failed",
+      "failed",
+      "failed"
+    ],
+    "lock": "failed",
+    "code": 1,
+    "expected": false
+  },
+  {
+    "name": "replacement still running",
+    "old": [
+      "failed",
+      "failed",
+      "failed"
+    ],
+    "lock": "running",
+    "code": null,
+    "expected": false
+  }
+]

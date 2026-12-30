@@ -1,0 +1,86 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs
+@@ -39,6 +39,9 @@
+ pub use field_audit::known_object_types;
+ use field_audit::audit;
+ 
++#[path = "💨️ventilation/🦀️.rs"]
++mod ventilation_decoder;
++
+ #[path = "🗓️schedules/🦀️.rs"]
+ mod schedule_decoder;
+ pub use schedule_decoder::schedule_id_from_name;
+@@ -197,6 +200,7 @@
+     decode_shading(root, &mut model, &schedules, &geometry, &mut diagnostics);
+     let targets = Targets::of(root, &zone_names);
+     decode_gains(root, &mut model, &targets, &schedules, &mut diagnostics);
++    ventilation_decoder::decode(root, &mut model, &zone_names, &schedules)?;
+     decode_hvac(root, &mut model, &targets, &schedules, &mut diagnostics);
+     decode_outputs(root, &mut model, &mut diagnostics);
+     Ok(EpJsonImport { model, diagnostics })
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🔎️audit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🔎️audit/🦀️.rs
+@@ -39,6 +39,7 @@
+     FieldRule { kind: "Shading:Overhang:Projection", read: &["window_or_door_name", "height_above_window_or_door", "depth_as_fraction_of_window_door_height"], neutral: &[("tilt_angle_from_window_door", "90"), ("left_extension_from_window_door_width", "0"), ("right_extension_from_window_door_width", "0")] },
+     FieldRule { kind: "Shading:Fin:Projection", read: &["window_or_door_name", "left_extension_from_window_door", "left_depth_as_fraction_of_window_door_width", "right_extension_from_window_door", "right_depth_as_fraction_of_window_door_width"], neutral: &[("left_distance_above_top_of_window", "0"), ("left_distance_below_bottom_of_window", "0"), ("left_tilt_angle_from_window_door", "90"), ("right_distance_above_top_of_window", "0"), ("right_distance_below_bottom_of_window", "0"), ("right_tilt_angle_from_window_door", "90")] },
+     FieldRule { kind: "ZoneList", read: &["zones"], neutral: &[] },
++    FieldRule { kind: "ZoneVentilation:DesignFlowRate", read: &["zone_or_zonelist_or_space_or_spacelist_name", "schedule_name", "design_flow_rate_calculation_method", "design_flow_rate", "ventilation_type", "fan_pressure_rise", "fan_total_efficiency", "constant_term_coefficient", "temperature_term_coefficient", "velocity_term_coefficient", "velocity_squared_term_coefficient", "minimum_indoor_temperature", "maximum_indoor_temperature", "delta_temperature", "minimum_outdoor_temperature", "maximum_outdoor_temperature", "maximum_wind_speed", "density_basis"], neutral: &[] },
+     FieldRule { kind: "ZoneInfiltration:DesignFlowRate", read: &["zone_or_zonelist_or_space_or_spacelist_name", "schedule_name", "design_flow_rate_calculation_method", "air_changes_per_hour", "flow_rate_per_exterior_surface_area", "constant_term_coefficient", "temperature_term_coefficient", "velocity_term_coefficient", "velocity_squared_term_coefficient"], neutral: &[("density_basis", "Outdoor")] },
+     FieldRule { kind: "People", read: &["zone_or_zonelist_or_space_or_spacelist_name", "number_of_people_schedule_name", "number_of_people_calculation_method", "number_of_people", "people_per_floor_area", "floor_area_per_person", "fraction_radiant", "sensible_heat_fraction", "activity_level_schedule_name"], neutral: &[] },
+     FieldRule { kind: "Lights", read: &["zone_or_zonelist_or_space_or_spacelist_name", "schedule_name", "design_level_calculation_method", "lighting_level", "watts_per_floor_area", "watts_per_person", "return_air_fraction", "fraction_radiant", "fraction_visible"], neutral: &[("fraction_replaceable", "1")] },
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/💨️ventilation/🦀️.rs
+@@ -0,0 +1,53 @@
++//! 💨️ Strict import of the exact daily-schedule authored ventilation subset.
++
++use super::*;
++
++pub(super) fn decode(root: &Object, model: &mut Model, zones: &[String], schedules: &ScheduleNames) -> Result<(), String> {
++    const KIND: &str = "ZoneVentilation:DesignFlowRate";
++    if root.iter().any(|(kind, _)| kind.to_ascii_lowercase().starts_with("zoneventilation:") && !kind.eq_ignore_ascii_case(KIND)) { return Err("epJSON: unsupported mechanical ventilation; the model was not imported".to_string()); }
++    let Some((kind, value)) = root.iter().find(|(kind, _)| kind.eq_ignore_ascii_case(KIND)) else { return Ok(()) };
++    let fail = || "epJSON: unsupported mechanical ventilation; the model was not imported".to_string();
++    if kind != KIND || root.iter().filter(|(other, _)| other.eq_ignore_ascii_case(KIND)).count() != 1 { return Err(fail()); }
++    let group = value.as_object().ok_or_else(fail)?;
++    if group.len() != 1 || zones.len() != 1 || model.zones.len() != 1 || !model.spaces.is_empty() { return Err(fail()); }
++    if root.iter().any(|(key, _)| { let key = key.to_ascii_lowercase(); key.starts_with("energymanagementsystem:") || key.starts_with("airflownetwork:") || key == "zoneairbalance:outdoorair" || key == "zonelist" || key == "spacelist" }) { return Err(fail()); }
++    let (name, value) = group.iter().next().ok_or_else(fail)?;
++    let fields = value.as_object().ok_or_else(fail)?;
++    let (prefix, id) = name.rsplit_once(' ').ok_or_else(fail)?;
++    if !prefix.eq_ignore_ascii_case("MechanicalVentilation") { return Err(fail()); }
++    let parsed_id = id.parse::<u32>().map_err(|_| fail())?;
++    if id != parsed_id.to_string() { return Err(fail()); }
++    let id = parsed_id;
++    const KEYS: &[&str] = &["zone_or_zonelist_or_space_or_spacelist_name", "schedule_name", "design_flow_rate_calculation_method", "design_flow_rate", "ventilation_type", "fan_pressure_rise", "fan_total_efficiency", "constant_term_coefficient", "temperature_term_coefficient", "velocity_term_coefficient", "velocity_squared_term_coefficient", "minimum_indoor_temperature", "maximum_indoor_temperature", "delta_temperature", "minimum_outdoor_temperature", "maximum_outdoor_temperature", "maximum_wind_speed", "density_basis"];
++    if fields.iter().any(|(key, _)| !KEYS.contains(&key)) || KEYS.iter().any(|key| fields.get(key).is_none()) { return Err(fail()); }
++    let eq = |key: &str, expected: &str| text(fields, key).is_some_and(|v| v.eq_ignore_ascii_case(expected));
++    if !eq("zone_or_zonelist_or_space_or_spacelist_name", &zones[0]) || !eq("design_flow_rate_calculation_method", "Flow/Zone") || !eq("ventilation_type", "Exhaust") || !eq("density_basis", "Outdoor") { return Err(fail()); }
++    for (key, expected) in [("constant_term_coefficient", 1.0), ("temperature_term_coefficient", 0.0), ("velocity_term_coefficient", 0.0), ("velocity_squared_term_coefficient", 0.0), ("minimum_indoor_temperature", -100.0), ("maximum_indoor_temperature", 100.0), ("delta_temperature", -100.0), ("minimum_outdoor_temperature", -100.0), ("maximum_outdoor_temperature", 100.0), ("maximum_wind_speed", 40.0)] {
++        if number(fields, key) != Some(expected) { return Err(fail()); }
++    }
++    let flow = number(fields, "design_flow_rate").ok_or_else(fail)?;
++    let pressure = number(fields, "fan_pressure_rise").ok_or_else(fail)?;
++    let efficiency = number(fields, "fan_total_efficiency").ok_or_else(fail)?;
++    if !flow.is_finite() || flow < 0.0 || !pressure.is_finite() || pressure < 0.0 || !efficiency.is_finite() || efficiency <= 0.0 || efficiency > 1.0 { return Err(fail()); }
++    let schedule_name = text(fields, "schedule_name").ok_or_else(fail)?;
++    let schedule_id = schedule_id_from_name(schedule_name).ok_or_else(fail)?;
++    if schedules.find(schedule_name) != Some(schedule_id) { return Err(fail()); }
++    let matches = root.iter().filter(|(kind, _)| kind.to_ascii_lowercase().starts_with("schedule:")).flat_map(|(kind, _)| objects(root, kind)).filter(|(name, _)| name.eq_ignore_ascii_case(schedule_name)).count();
++    if matches != 1 { return Err(fail()); }
++    let compact = objects(root, "Schedule:Compact").into_iter().find(|(name, _)| name.eq_ignore_ascii_case(schedule_name)).ok_or_else(fail)?.1;
++    if compact.iter().any(|(key, _)| key != "schedule_type_limits_name" && key != "data") || text(compact, "schedule_type_limits_name") != Some("semio Any Number") { return Err(fail()); }
++    let limits = objects(root, "ScheduleTypeLimits").into_iter().filter(|(name, _)| name.eq_ignore_ascii_case("semio Any Number")).collect::<Vec<_>>();
++    if limits.len() != 1 || text(limits[0].1, "numeric_type") != Some("Continuous") || text(limits[0].1, "unit_type") != Some("Dimensionless") || limits[0].1.iter().any(|(key, _)| key != "numeric_type" && key != "unit_type") { return Err(fail()); }
++    let data = compact.get("data").and_then(Value::as_array).ok_or_else(fail)?;
++    if data.iter().any(|value| value.as_object().is_none_or(|item| item.len() != 1 || item.get("field").is_none())) { return Err(fail()); }
++    let row = |index: usize| data.get(index).and_then(Value::as_object).and_then(|item| item.get("field")).and_then(Value::as_str);
++    if data.len() != 50 || !row(0).is_some_and(|v| v.eq_ignore_ascii_case("Through: 12/31")) || !row(1).is_some_and(|v| v.eq_ignore_ascii_case("For: AllDays")) { return Err(fail()); }
++    let daily = model.schedules.daily.iter().find(|s| s.id == schedule_id).ok_or_else(fail)?;
++    for hour in 0..24 {
++        let until = format!("Until: {:02}:00", hour + 1);
++        let value = row(3 + 2 * hour).and_then(|s| s.parse::<f64>().ok()).ok_or_else(fail)?;
++        if !row(2 + 2 * hour).is_some_and(|v| v.eq_ignore_ascii_case(&until)) || !value.is_finite() || !(0.0..=1.0).contains(&value) || daily.hourly_values[hour] != value { return Err(fail()); }
++    }
++    model.mechanical_ventilations.push(crate::model::MechanicalVentilation { id: EntityId(id), zone_id: model.zones[0].id, schedule_id, design_flow_m3_s: flow, fan_total_efficiency: efficiency, fan_delta_pressure_pa: pressure });
++    Ok(())
++}

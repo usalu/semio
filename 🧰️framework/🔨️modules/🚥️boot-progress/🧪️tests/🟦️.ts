@@ -1,12 +1,15 @@
 /** 🚥️ Boot progress laws, checked against ICU language tags, lodash sums and a real download. */
-import { sumBy } from "lodash";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
+import { isFunction, sumBy } from "lodash";
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import { bootChunkNames } from "../../🖱️ui/🎨️styling/🏗️builder/🌐️vite/🚥️boot-progress/🟦️.ts";
 import { BOOT_PROGRESS_LANGUAGES, bootLanguages, bootProgressScript, bootProgressTotals, missingBootRequirements, replaceRefusedStorage, trackBootDownload, type BootFile } from "../🟦️.ts";
 
 const scopeWith = (present: string[]) => ({
-  WebAssembly: present.includes("webassembly") ? (present.includes("jspi") ? { Suspending() {}, promising() {} } : {}) : undefined,
+  WebAssembly: present.includes("webassembly") || present.includes("jspi") ? {
+    ...(present.includes("webassembly") ? { instantiate() {} } : {}),
+    ...(present.includes("jspi") ? { Suspending() {}, promising() {} } : {}),
+  } : null,
   Worker: present.includes("workers") ? function Worker() {} : undefined,
   DecompressionStream: present.includes("decompression") ? function DecompressionStream() {} : undefined,
   document: { createElement: () => ({ getContext: () => (present.includes("webgl2") ? {} : null) }) },
@@ -34,7 +37,11 @@ describe("boot progress", () => {
   });
 
   it("names exactly the missing features", () => {
-    for (const row of fixture.requirements.scopes) expect(missingBootRequirements(fixture.requirements.required, scopeWith(row.present))).toEqual(row.missing);
+    for (const row of fixture.requirements.scopes) {
+      const scope = scopeWith(row.present);
+      expect(isFunction(scope.WebAssembly?.instantiate)).toBe(!row.missing.includes("webassembly"));
+      expect(missingBootRequirements(fixture.requirements.required, scope)).toEqual(row.missing);
+    }
   });
 
   it("gives a page whose browser refuses storage memory in its place, and leaves a working one alone", async () => {

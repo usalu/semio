@@ -1,6 +1,6 @@
 /** 🔍 Owns the window search line, its completion model and the key routing that focuses it. */
 import * as React from "react";
-import { activeShellRoot } from "../🐚️ShellScope/🟦️.tsx";
+import { activeShellRoot, shellInputRootV1 } from "../../🔨️modules/🐚️shell-input/🟦️.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { engagementContextOption, engagementIsKeyed, engagementKeyCommand, engagementNumber, engagementShortcutOption, filterEngagementOptions, normalizeEngagementActionText, type EngagementKeyCommand, type EngagementKeySurface } from "../../🔨️modules/⌨️engagement-keys/🟦️.ts";
@@ -17,6 +17,15 @@ import { useLabel } from "../🏷️Label/🟦️.tsx";
 import { Action } from "../⚡️ActionGroup/🟦️.tsx";
 import { Input } from "../✏️Input/🟦️.tsx";
 import { SharedBorderRow } from "../🪢️SharedBorderRow/🟦️.tsx";
+
+/** ⌨️ Routes suggestion keys without claiming focus traversal or a composing text input. */
+export function searchSuggestionKey(event: Pick<KeyboardEvent, "key" | "keyCode" | "isComposing" | "defaultPrevented" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey">, available: boolean, expanded: boolean, suffix: string | null | undefined): "pass" | "open" | "close" | "complete" | "continue" {
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return "pass";
+  const plain = !event.shiftKey && !event.ctrlKey && !event.metaKey;
+  if (event.key === "Tab") return plain && !event.altKey && !expanded && suffix ? "complete" : "pass";
+  if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) return plain && available ? event.key === "ArrowDown" ? "open" : "close" : "pass";
+  return "continue";
+}
 
 /** 🏷️ i18n keys for the window search pane (`ui.windowSearch.*` in {@link uiChromeTranslationBundles}; distinct from the `ui.search.*` command palette). */
 export const UI_WINDOW_SEARCH = {
@@ -195,7 +204,10 @@ export function isUiTypingTarget(t: EventTarget | null): boolean {
 /** 🪟️ True when the event target is already the active window search action field. */
 export function isWindowSearchTypingTarget(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
-  return Boolean(t.closest('[data-slot="window"][data-active="true"] [data-slot="search"][data-active="true"] [data-slot="input"], [data-slot="window"][data-active="true"] [data-slot="search"][data-active="true"] textarea'));
+  const field = t.closest('[data-slot="input"], textarea');
+  const search = field?.closest('[data-slot="search"]');
+  const owner = field?.closest(windowSelector);
+  return !!owner && search?.matches('[data-active="true"]') === true && search.closest(windowSelector) === owner && searchWindow(field) === owner;
 }
 
 /** 🔐️ True when printable keys should route to the active window search action (skip other text fields). */
@@ -210,23 +222,48 @@ export function shouldRouteKeysToWindowSearch(t: EventTarget | null): boolean {
   return true;
 }
 
+const editorKeyOwnerSelector = "[data-editor-key-owner]";
 const windowSelector = '[data-slot="window"]';
+const shellSelector = "[data-shell-id]";
 const activeWindowSelector = windowSelector + '[data-active="true"]';
+
+function sameSearchShell(a: Element, b: Element): boolean {
+  return a.closest(shellSelector) === b.closest(shellSelector) && shellInputRootV1(a) === shellInputRootV1(b);
+}
 
 function searchWindow(target: EventTarget | null): Element | null {
   const origin = target instanceof Element ? target : document.activeElement;
   const owner = origin?.closest(windowSelector);
-  if (owner) return owner.matches(activeWindowSelector) && owner.isConnected ? owner : null;
-  const scope = origin?.closest("[data-shell-id]") ?? activeShellRoot() ?? document;
-  const candidates = scope.querySelectorAll(activeWindowSelector);
-  return candidates.length === 1 ? candidates[0]! : null;
+  if (owner && origin) return owner.matches(activeWindowSelector) && owner.isConnected && sameSearchShell(owner, origin) ? owner : null;
+  if (origin?.closest(editorKeyOwnerSelector)) return null;
+  const scope = shellInputRootV1(origin) ?? activeShellRoot() ?? document;
+  let candidate: Element | null = null;
+  for (const pane of scope.querySelectorAll(activeWindowSelector)) {
+    if (scope instanceof Element && !sameSearchShell(scope, pane)) continue;
+    if (candidate) return null;
+    candidate = pane;
+  }
+  return candidate;
+}
+
+/** 🪟️ A capturing editor may handle keys from its own viewport or a sole standalone page. */
+export function ownsEditorKeyTarget(root: HTMLElement | null, target: EventTarget | null): boolean {
+  if (!root?.isConnected || root.dataset.editorKeyOwner === "disabled") return false;
+  const origin = target instanceof Element ? target : root.ownerDocument.activeElement;
+  const pane = root.closest(windowSelector);
+  if (!origin || origin === root.ownerDocument.body || origin === root.ownerDocument.documentElement) {
+    return !pane && !root.closest("[data-shell-id]") && !root.ownerDocument.querySelector(windowSelector) && root.ownerDocument.querySelectorAll('[data-editor-key-owner]:not([data-editor-key-owner="disabled"])').length === 1;
+  }
+  if (origin.closest(editorKeyOwnerSelector) !== root || origin.closest(windowSelector) !== pane || !sameSearchShell(root, origin)) return false;
+  if (origin.closest(`${KEY_OWNING_LAYER_SELECTOR},${PANEL_SELECTOR},button,input,a[href],[role="button"],[role="slider"],[role="listbox"]`) || isUiTypingTarget(origin)) return false;
+  return !pane || searchWindow(origin) === pane;
 }
 
 function windowChild<T extends Element>(target: EventTarget | null, selector: string): T | null {
   const owner = searchWindow(target);
   if (!owner) return null;
   for (const element of owner.querySelectorAll<T>(selector)) {
-    if (element.closest(windowSelector) === owner) return element;
+    if (element.closest(windowSelector) === owner && sameSearchShell(element, owner)) return element;
   }
   return null;
 }
@@ -580,7 +617,7 @@ const Search: React.FC<SearchProps> = ({ surface, sessionActive = false, input, 
     leavingRef.current = false;
     const field = searchRef.current?.querySelector<HTMLInputElement>('[data-slot="input"]');
     if (!field || document.activeElement !== field || field.value) return;
-    field.closest('[data-slot="window"]')?.querySelector<HTMLElement>(ENGAGEMENT_VIEWPORT_SELECTOR)?.focus({ preventScroll: true });
+    windowChild<HTMLElement>(field, ENGAGEMENT_VIEWPORT_SELECTOR)?.focus({ preventScroll: true });
     if (document.activeElement === field) field.blur();
   }, []);
   reactHostPort.useEffect(() => {
@@ -626,11 +663,12 @@ const Search: React.FC<SearchProps> = ({ surface, sessionActive = false, input, 
                     applyDraft(event.target.value);
                   }}
                   onKeyDown={(event) => {
-                    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-                    if (hasPossibles && event.altKey && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+                    const intent = searchSuggestionKey(event.nativeEvent, hasPossibles, showPossiblesList, inlineCompletion?.suffix);
+                    if (intent === "pass") return;
+                    if (intent === "open" || intent === "close") {
                       event.preventDefault();
                       event.stopPropagation();
-                      setPossiblesExpanded(event.key === "ArrowDown");
+                      setPossiblesExpanded(intent === "open");
                       return;
                     }
                     if (leavingRef.current && isShortcutAfterEscape(event.nativeEvent, draft, engagementIsKeyed(possibles ?? []))) {
@@ -660,7 +698,7 @@ const Search: React.FC<SearchProps> = ({ surface, sessionActive = false, input, 
                       }
                       return;
                     }
-                    if (event.key === "Tab" && !showPossiblesList && inlineCompletion) {
+                    if (intent === "complete" && inlineCompletion) {
                       event.preventDefault();
                       applyDraft(inlineCompletion.prefix + inlineCompletion.suffix);
                       return;

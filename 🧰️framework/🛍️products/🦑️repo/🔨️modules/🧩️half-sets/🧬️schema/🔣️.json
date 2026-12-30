@@ -1,0 +1,75 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "HalfArrival",
+ "description": "EN: a change set that arrived in part: a sent source names a file that nobody but its author may have. The hub names it, asks the sender, tells the author once and writes down how long it lasted. DE: ein Änderungssatz, der nur zum Teil ankam; der Hub benennt ihn, fragt die sendende Maschine, sagt es dem Autor einmal und hält fest, wie lange es dauerte.",
+ "definitions": {
+  "Policy": {
+   "type": "object",
+   "const": {
+    "tickMilliseconds": 15000,
+    "lateMilliseconds": 600000,
+    "horizonMilliseconds": 604800000,
+    "staleMilliseconds": 180000,
+    "completeMilliseconds": 60000,
+    "contentMilliseconds": 600000,
+    "tellMilliseconds": 300000,
+    "againMilliseconds": 600000,
+    "forgetMilliseconds": 604800000,
+    "askMilliseconds": 45000,
+    "waitMilliseconds": 5000,
+    "askedFolders": 60,
+    "toldRows": 8,
+    "maximumFileBytes": 2097152,
+    "sources": "(?:\\.(?:ts|tsx|mts|js|mjs|rs)|(?:^|/)Cargo\\.toml)$",
+    "switchPath": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧩️half-sets/🎚️switch/🔣️.json",
+    "excludedSegments": [".git", ".cache", "node_modules", "target", "dist", "📤️dist", "🤖️generated", "🗑️generated", "🗑generated", "🎫️tickets", "🧫️fixtures", "__pycache__"]
+   }
+  },
+  "Switch": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["mode"],
+   "properties": {"mode": {"enum": ["observe", "tell"]}}
+  },
+  "Row": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "atMs", "hlc", "sender", "path", "state", "missing", "where", "seconds"],
+   "properties": {
+    "version": {"const": 1},
+    "atMs": {"type": "integer"},
+    "hlc": {"type": "string"},
+    "sender": {"type": "string"},
+    "path": {"type": "string"},
+    "state": {"enum": ["half", "told", "whole", "removed", "forgotten"]},
+    "missing": {"type": "array", "items": {"type": "string"}},
+    "where": {"enum": ["held", "absent", "unknown"]},
+    "seconds": {"type": "integer", "minimum": 0}
+   }
+  },
+  "Vectors": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["ignore", "cases"],
+   "properties": {
+    "ignore": {"type": "string"},
+    "cases": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "path", "after", "before", "live", "missing"],
+      "properties": {
+       "name": {"type": "string"},
+       "path": {"type": "string"},
+       "after": {"type": "string"},
+       "before": {"type": ["string", "null"]},
+       "live": {"type": "array", "items": {"type": "string"}},
+       "missing": {"type": "array", "items": {"type": "string"}}
+      }
+     }
+    }
+   }
+  }
+ }
+}

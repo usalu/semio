@@ -1,0 +1,55 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -54,6 +54,7 @@
+ import { ViewFitControlV1 } from "../📐️Canvas2dHost/🔘️view-fit-control/🟦️.tsx";
+ import { FlowKeyboardConnection } from "./🔌️keyboard-connection/🟦️.tsx";
+ import { FlowSpotlight } from "./🪄️catalogue-spotlight/🟦️.tsx";
++import { attachGraphTouchMenuV1 } from "./👆️touch-menu/🟦️.ts";
+ import { parseWireDrop, wireDropSections } from "./🪢️wire-drop/🟦️.ts";
+ import { declaredWireRow, editRowOptIn } from "./✍️edit-rows/🟦️.ts";
+ import { DiagramGraphFallback } from "./🔷️diagram-node/🟦️.tsx";
+@@ -446,6 +447,20 @@
+     onDragOverCanvas, onDrop, onCanvasDoubleClick, applyWheel, sceneRef, scene
+   } = core;
+   const { exactEntry, noteEntry, closeNoteEntry } = useFlowKeys(core);
++  const releaseTouchPress = useRef(() => {});
++  releaseTouchPress.current = () => {
++    for (const { pointerId } of [...gestureRecognizer.pointers]) gestureRecognizer.up(pointerId);
++    pickInteraction.onCanvasPointerCancel();
++    cameraPanRef.current = false;
++    endGesture("gesture");
++    const session = sessionRef.current;
++    if (session) issueFlowGestureStep(session.pointerCancelScreen(), () => schedulerRef.current?.invalidate());
++  };
++  const detachTouchMenu = useRef<(() => void) | null>(null);
++  const touchMenuSurface = useCallback((surface: HTMLDivElement | null) => {
++    detachTouchMenu.current?.();
++    detachTouchMenu.current = surface ? attachGraphTouchMenuV1(surface, () => releaseTouchPress.current()) : null;
++  }, []);
+   const appCatalogue = useAppCatalogue();
+   const language = useUiTranslation().i18n.language;
+   const keyHelpLabel = useLabel("ui.nodeGraph.keys.title");
+@@ -601,6 +616,7 @@
+         )
+       ) : null}
+       <div
++        ref={touchMenuSurface}
+         className="absolute inset-0 z-30 touch-none"
+         data-gesture-surface="flow"
+         onPointerDown={(event) => {
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/👆️touch-menu/🟦️.ts
+@@ -0,0 +1,13 @@
++/** 👆️ The node graph's context menu for a finger: the canvas takes every touch gesture itself, so a browser raises no menu of its own on iOS.
++ *
++ * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
++ */
++
++import { attachTouchContextMenuV1 } from "../../👆️long-press/🟦️.ts";
++
++export const NODE_GRAPH_LONG_PRESS = { holdMs: 500, slopPx: 8 } as const;
++
++/** 📱️ Opens the context menu on a held touch; `release` abandons the drag or selection the press had begun. */
++export function attachGraphTouchMenuV1(surface: HTMLElement, release: () => void): () => void {
++  return attachTouchContextMenuV1(surface, { ...NODE_GRAPH_LONG_PRESS, held: release });
++}

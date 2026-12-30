@@ -9,6 +9,7 @@
   "deltaUWbWM2k": 0.03,
   "thermalBridgeCorrection": null,
   "automationClass": "B",
+  "constructionState": "NewBuilding",
   "zones": [
     {
       "id": "zone-living",

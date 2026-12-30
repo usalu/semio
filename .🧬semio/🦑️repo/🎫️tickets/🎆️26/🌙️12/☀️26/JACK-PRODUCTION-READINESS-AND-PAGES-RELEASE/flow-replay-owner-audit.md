@@ -1,0 +1,5 @@
+# Flow replay-ordinary source admission
+
+Live `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs:7` declares `#[path = "replay-ordinary.rs"] pub mod replay_ordinary;`; the sibling file is absent. A normal source filename search and a hidden ticket-stage filename search found no `replay-ordinary.rs`. A Rust text search across framework, S and hub found only the declaration, no caller. The claim query returned no owner but warned its event store was incomplete, so it does not prove no peer is authoring it. No exact authored source or schema was found, and no equivalent implementation can be inferred from absence of callers.
+
+The live closure has not recovered, so no successful WASI scan is claimed. Do not retry Flow against this state or remove the declaration / invent a stub as a substitute. Locate or complete the authoritative replay owner with its author and its actual behavioral tests, then run the source-admission scan and fresh normal producer. No stage, source edit or build was made by this audit.

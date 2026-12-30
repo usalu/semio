@@ -1,0 +1,1 @@
+[{"id":"original","accept":true},{"id":"shared-set","accept":true},{"id":"ambiguous-association","accept":false},{"id":"ambiguous-occurrence","accept":false},{"id":"bad-layer","accept":false},{"id":"negative-underflow","accept":false},{"id":"negative-zero","accept":true},{"id":"positive-zero","accept":true},{"id":"unknown-unit","accept":true},{"id":"stale","accept":false}]

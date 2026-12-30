@@ -1,0 +1,1042 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
+@@ -192,7 +192,7 @@
+   mounted?(mount: string): MountStateV1;
+   nested?(mount: string): MountsBelowV1;
+   mountsOf?(image: string): MountsBelowV1 | Readonly<{ kind: "unknown"; reason: "image-list" }>;
+-  open?(mount: string): readonly number[];
++  holders?(mount: string): import("./🔎️holder-census/🟨️.d.mts").HolderAnswerV1;
+   detach?(mount: string): boolean;
+   cancelled?(): boolean;
+   spent?(): boolean;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+@@ -5,8 +5,9 @@
+  */
+ import {spawn,spawnSync} from "node:child_process";
+ import {detachDiskImageV1,listDiskImagesV1,realPathV1} from "./🛡️detach/🟨️.mjs";
++import {askHoldersSyncV1} from "./🔎️holder-census/🟨️.mjs";
+ import {buildOutputsCollectV1,buildOutputsListV1,buildOutputsPortsV1} from "./🧹️build-outputs/🟨️.mjs";
+-import {emergencyCacheVerdictV1,emergencyCollectV1,emergencyHoldersV1,emergencyPortsV1} from "./🚨️emergency/🟨️.mjs";
++import {emergencyCacheVerdictV1,emergencyCollectV1,emergencyCoveredV1,emergencyHoldersV1,emergencyPortsV1} from "./🚨️emergency/🟨️.mjs";
+ import {reclaimCachesV1,reclaimLeftoversV1,reclaimOverlayVolumeV1,reclaimPortsV1,reclaimRustContentsV1,reclaimSnapshotsV1} from "./🚨️emergency/🧽️reclaim/🟨️.mjs";
+ import {censusPortsV1,censusRunV1} from "./🔭️census/🟨️.mjs";
+ import {holderAliveV1,holderBornByV1,holderOfLockV1} from "./🫀️holder/🟨️.mjs";
+@@ -187,7 +188,7 @@
+  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
+ };
+ /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
+-export const meshGateVersionV1=40;
++export const meshGateVersionV1=41;
+ 
+ /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
+ export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
+@@ -1292,6 +1293,7 @@
+  nested:mount=>mountsBelowV1(table(),mount),
+  mountsOf:image=>{const rows=listDiskImagesV1();if(rows===undefined)return {kind:"unknown",reason:"image-list"};const real=realPathV1(image).normalize("NFC");return {kind:"listed",paths:rows.filter(row=>row.image.normalize("NFC")===real).flatMap(row=>row.mounts)};},
+  open:mount=>{const ran=spawnSync("/usr/sbin/lsof",["-n","-P","-Fp","--",mount],{encoding:"utf8",timeout:policy.imageDetachMilliseconds});return ran.status===0?ran.stdout.split("\n").filter(line=>/^p\d+$/u.test(line)).map(line=>Number(line.slice(1))):ran.error===undefined?[]:[0];},
++ holders:mount=>askHoldersSyncV1({of:"mount",paths:[mount]}),
+  detach:(mount,image)=>{const run=(program,args)=>{const ran=spawnSync(program,args,{encoding:"utf8",timeout:policy.imageDetachMilliseconds});return{status:ran.status,stdout:String(ran.stdout??""),message:String(ran.stderr||ran.error?.message||"").trim().split("\n")[0]??""};},expected=image??listDiskImagesV1({run})?.find(row=>row.mounts.includes(mount))?.image;return expected!==undefined&&detachDiskImageV1({image:expected,mount,force:"never"},{run}).detached;}
+ });
+ 
+@@ -1312,7 +1314,7 @@
+  };
+ }
+ 
+-/** 🔓️ Lets go of the volume an image has mounted at `mount`, the one way every retirement takes: volumes mounted inside it (`ports.nested`, deepest first) are detached first, then the image itself, each only when no process has an open file on it (`ports.open`) and a plain, never forced detach is accepted. Answers `null` only when the mount table was read and the image is not mounted (any more); an unread table keeps the image. Else the reason it stays as words for the notice.
++/** 🔓️ Lets go of the volume an image has mounted at `mount`, the one way every retirement takes: volumes mounted inside it (`ports.nested`, deepest first) are detached first, then the image itself, each only when no process has an open file on it (`ports.holders`; unknown keeps it) and a plain, never forced detach is accepted. Answers `null` only when the mount table was read and the image is not mounted (any more); an unread table keeps the image. Else the reason it stays as words for the notice.
+  * @see ./🛡️detach/🟨️.mjs */
+ export function meshReleaseImageV1(mount,image,ports){
+  const state=ports.mounted(mount);
+@@ -1320,11 +1322,11 @@
+  const below=ports.nested?.(mount);
+  if(state?.kind!=="mounted"||below?.kind!=="listed")return `the mount table cannot be read (${state?.reason??below?.reason??"unanswered"})`;
+  for(const volume of below.paths){
+-  const inside=ports.open(volume);
+-  if(inside.length>0||!ports.detach(volume))return inside.some(pid=>pid>0)?`process ${inside.filter(pid=>pid>0).join(", ")} on the nested volume ${volume}`:`the nested volume ${volume} (${inside.length>0?"an unreadable holder":"detach refused"})`;
++  const inside=ports.holders(volume);
++  if(inside.kind!=="free"||!ports.detach(volume))return inside.kind==="held"?`process ${inside.holders.map(holder=>holder.pid).join(", ")} on the nested volume ${volume}`:`the nested volume ${volume} (${inside.kind==="unknown"?`an unreadable holder: ${inside.reason}`:"detach refused"})`;
+  }
+- const holders=ports.open(mount);
+- if(holders.length>0)return holders.some(pid=>pid>0)?`process ${holders.filter(pid=>pid>0).join(", ")}`:"an unreadable holder";
++ const holders=ports.holders(mount);
++ if(holders.kind!=="free")return holders.kind==="held"?`process ${holders.holders.map(holder=>holder.pid).join(", ")}`:`an unreadable holder: ${holders.reason}`;
+  return ports.detach(mount,image)?null:"the mounted volume (detach refused)";
+ }
+ 
+@@ -1464,7 +1466,7 @@
+   const free=meshMountFreeV1(row.path,ports);
+   if(free.kind!=="free"){keep(free.kind==="busy"?"mount":"mounts-unknown",free.kind==="busy"?"it is a mount point":`the mount table cannot be read (${free.reason})`);continue;}
+   const names=[...new Set([row.path,(()=>{try{return realpathSync(row.path);}catch{return row.path;}})()])],open=holders();
+-  if(open===null){keep("holders-unknown","the open files of the machine cannot be read");continue;}
++  if(!emergencyCoveredV1(open,names)){keep("holders-unknown","the open files of the machine cannot be read");continue;}
+   if(emergencyHoldersV1(open,names,[process.pid,process.ppid]).length>0){keep("held","a live process holds a file in it");continue;}
+   const done=dryRun?{bytes:row.bytes,files:row.files}:meshRemoveV1(row.path,deadline);bytes+=done.bytes;files+=done.files;
+   emit({atMs:Date.now(),name:"undeclared-cache",state:dryRun?"would-remove":"removed",path:row.name,bytes:done.bytes,...meshNoticeV1("mesh.undeclared-cache-removed",{path:row.name,size:size(done.bytes),age:Math.floor(row.idleMs/60_000)})});
+@@ -1592,7 +1594,7 @@
+     for(const item of items){
+      if(category.suffix!==undefined&&!item.name.endsWith(category.suffix))continue;
+      const path=join(root,item.name);let age;try{age=nowMs-lstatSync(path).mtimeMs;}catch{continue;}
+-     if(age<days*86_400_000&&!(hurry&&open!==null&&age>=policy.emergency.buildViewsAgeMilliseconds&&emergencyHoldersV1(open,[path,realpathSync(path)],[process.pid,process.ppid]).length===0))continue;
++     if(age<days*86_400_000&&!(hurry&&age>=policy.emergency.buildViewsAgeMilliseconds&&emergencyCoveredV1(open,[path,realPathV1(path)])&&emergencyHoldersV1(open,[path,realPathV1(path)],[process.pid,process.ppid]).length===0))continue;
+      const row=meshRemoveV1(path,deadline());bytes+=row.bytes;files+=row.files;
+     }}
+   }else if(category.mode==="seals"){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.d.mts
+@@ -8,7 +8,7 @@
+ export interface EmergencyPortsV1 {
+   free(): number | null;
+   fresh(): void;
+-  open(): readonly EmergencyOpenV1[] | null;
++  open(): (readonly EmergencyOpenV1[] & { covers?(roots: readonly string[]): boolean }) | null;
+   mounts(): readonly Readonly<{ device: string; path: string }>[] | null;
+   attachments(): readonly string[] | null;
+   self: readonly number[];
+@@ -33,6 +33,8 @@
+ }
+ /** 🔎️ The open files of a `lsof -n -P -Fpcn` listing. */
+ export function emergencyParseOpenV1(text: string): EmergencyOpenV1[];
++/** 🔭️ Whether the listing can answer for every one of the roots. */
++export function emergencyCoveredV1(open: ReturnType<EmergencyPortsV1["open"]>, roots: readonly string[]): boolean;
+ /** 👥️ The live processes that hold a file at or below one of the roots. */
+ export function emergencyHoldersV1(rows: readonly EmergencyOpenV1[], roots: readonly string[], self?: readonly number[], includeCwd?: boolean): number[];
+ /** 📍️ The processes that only have their working directory below the roots. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs
+@@ -6,6 +6,7 @@
+ import {createHash} from "node:crypto";
+ import {existsSync,lstatSync,readFileSync,readdirSync,realpathSync,renameSync,rmdirSync,statSync,unlinkSync} from "node:fs";
+ import {basename,dirname,isAbsolute,join,sep} from "node:path";
++import {holderListingCommandV1,holderNameV1,listHoldersSyncV1} from "../🔎️holder-census/🟨️.mjs";
+ 
+ const blocks=info=>info.blocks===undefined?info.size:info.blocks*512;
+ const under=(path,root)=>path===root||path.startsWith(root+sep);
+@@ -17,11 +18,14 @@
+   if(/^p\d+$/u.test(line)){pid=Number(line.slice(1));command="";}
+   else if(line.startsWith("c"))command=line.slice(1);
+   else if(line.startsWith("f"))fd=line.slice(1);
+-  else if(line.startsWith("n")&&pid!==null)rows.push({pid,command,fd,path:line.slice(1)});
++  else if(line.startsWith("n")&&pid!==null)rows.push({pid,command,fd,path:holderNameV1(line.slice(1))});
+  }
+  return rows;
+ }
+ 
++/** 🔍️ Whether the listed open files answer for `roots`: not without a listing, nor when a warning of the census about a mount at or above a root left them unread. */
++export const emergencyCoveredV1=(open,roots)=>open!==null&&(open.covers?.(roots)??true);
++
+ /** 👥️ The live processes that hold a file at or below one of `roots` (the listing only names live processes, `self` is never a holder), sorted. A row whose descriptor is `cwd` is only a reference to a directory vnode, which a rename and a removal do not disturb, so it does not hold; an open file, a mapped file or a binary being executed (`txt`) does. */
+ export const emergencyHoldersV1=(rows,roots,self=[],includeCwd=false)=>[...new Set(rows.filter(row=>(includeCwd||row.fd!=="cwd")&&!self.includes(row.pid)&&roots.some(root=>under(row.path,root))).map(row=>row.pid))].sort((left,right)=>left-right);
+ 
+@@ -95,8 +99,8 @@
+  const open=()=>{
+   if(cache!==undefined)return cache;
+   if(process.platform==="win32")return cache=null;
+-  const ran=run("lsof",["-n","-P","-Fpcfn"],policy.holdersMilliseconds);
+-  return cache=ran.error!==undefined||(ran.status!==0&&ran.status!==1)||String(ran.stdout??"").length===0?null:emergencyParseOpenV1(ran.stdout);
++  const listing=listHoldersSyncV1("open",{},{...holderListingCommandV1("open"),milliseconds:policy.holdersMilliseconds});
++  return cache=listing.kind!=="listed"||listing.stdout===""?null:Object.assign(emergencyParseOpenV1(listing.stdout),{covers:listing.covers});
+  };
+  const mounts=()=>{const table=readMountTableSyncV1(policy.holdersMilliseconds);return table.kind==="read"?table.rows.map(({device,path})=>({device,path})):null;};
+  return {
+@@ -171,6 +175,7 @@
+  const image=ports.exists(join(partition,policy.leaseMountedBacking)),directoryBacking=ports.exists(join(partition,policy.leaseDirectoryBacking));
+  if(rows===null||ports.exists(join(partition,policy.leaseReceipt))&&(!ports.exists(nested)||!image&&!directoryBacking||image&&(ports.device(nested)===undefined||ports.device(nested)===ports.device(partition))))return null;
+  const directories=[directory,nested].filter(path=>ports.exists(path));
++ if(!emergencyCoveredV1(rows,directories))return null;
+  const files=new Set(rows.filter(row=>directories.some(path=>under(row.path,path))&&/^[a-f0-9]{64}\.sqlite(?:-(?:journal|wal|shm))?$/u.test(basename(row.path))).map(row=>row.path.replace(/-(journal|wal|shm)$/u,"")));
+  const held=[],queued=[];for(const file of files){const content=ports.readKnown(file);if(content===null)return null;held.push(...emergencyResourcesV1(content,policy.leaseResourcePrefix));queued.push(basename(file).replace(/\.sqlite$/u,""));}
+  for(const directory of directories){const entries=ports.listKnown(directory);if(entries===null)return null;for(const item of entries)if(item.isDirectory()&&item.name.endsWith(".queue")){
+@@ -190,7 +195,7 @@
+  const items=candidates.map(row=>{
+   const exists=ports.exists(row.path),real=exists?ports.realpath(row.path):row.path,names=[...new Set([row.path,real])];
+   const mounted=exists&&row.kind!=="tree"&&((mounts??[]).some(mount=>names.some(name=>under(mount.path,name)))||ports.device(join(row.path,"m"))!==undefined&&ports.device(join(row.path,"m"))!==ports.device(row.path));
+-  const holders=open===null?null:emergencyHoldersV1(open,names,ports.self,mounted),leased=leases===null?null:emergencyLeaseLiveV1(names,policy.leaseResourcePrefix,leases.held,leases.queued),taken=holders!==null&&leased===false&&(holders.length===0||critical),size=exists?ports.size(row.path,Math.min(deadline,Date.now()+(taken?policy.sizeMilliseconds:policy.sizeKeptMilliseconds))):{bytes:0,files:0};
++  const holders=!emergencyCoveredV1(listing,names)?null:emergencyHoldersV1(open,names,ports.self,mounted),leased=leases===null?null:emergencyLeaseLiveV1(names,policy.leaseResourcePrefix,leases.held,leases.queued),taken=holders!==null&&leased===false&&(holders.length===0||critical),size=exists?ports.size(row.path,Math.min(deadline,Date.now()+(taken?policy.sizeMilliseconds:policy.sizeKeptMilliseconds))):{bytes:0,files:0};
+   const blockers=holders===null?[]:holders.map(pid=>({pid,command:(listing??[]).find(entry=>entry.pid===pid)?.command??"",kind:table===null?"unknown":emergencyClassifyV1(table,pid,policy.critical,worktree,ports.self)})),cancellable=critical&&holders!==null&&holders.length>0&&table!==null?blockers.every(entry=>entry.kind==="repo")?true:blockers.some(entry=>entry.kind==="foreign"||entry.kind==="protected")?false:undefined:undefined;
+   return {...row,exists,names,stamp:exists?ports.stamp(row.path):"",bytes:size.bytes,files:size.files,mounted,holders,blockers,cancellable,cwd:open===null?[]:emergencyCwdOnlyV1(open,names,ports.self),cwdPids:open===null?[]:[...new Set(open.filter(entry=>entry.fd==="cwd"&&!ports.self.includes(entry.pid)&&names.some(name=>under(entry.path,name))).map(entry=>entry.pid))],who:open===null?"":[...new Set(open.filter(row=>(mounted||row.fd!=="cwd")&&!ports.self.includes(row.pid)&&names.some(name=>under(row.path,name))).slice(0,8).map(row=>`${row.pid} ${row.command} ${row.fd??""} ${names.map(name=>row.path.startsWith(name)?row.path.slice(name.length):"").find(rest=>rest!=="")??row.path}`.replace(/\s+/gu," ").slice(0,160)))].join("; "),leased};
+  });
+@@ -227,7 +232,7 @@
+    if(!item.stamp||ports.stamp(item.path)!==item.stamp)return false;
+    if(item.kind!=="tree"){const observed=ports.mounts();if(!Array.isArray(observed)||(!item.mounted||afterRelease)&&observed.some(mount=>item.names.some(name=>under(mount.path,name))))return false;if(!item.mounted||afterRelease){const attached=ports.attachments();if(attached===null||attached.some(path=>item.names.some(name=>under(path,name)||under(ports.realpath(path),ports.realpath(name)))))return false;}}
+    const fresh=ports.open(),currentLeases=emergencyLeasesV1(worktree,policy,ports,Date.now());
+-   if(fresh===null||currentLeases===null)return false;
++   if(!emergencyCoveredV1(fresh,item.names)||currentLeases===null)return false;
+    const relevant=fresh.filter(row=>row.fd==="cwd"||!policy.releaseCommands.includes(row.command));
+    return emergencyHoldersV1(relevant,item.names,ports.self,item.mounted).length===0&&!emergencyLeaseLiveV1(item.names,policy.leaseResourcePrefix,currentLeases.held,currentLeases.queued);
+   };
+@@ -244,7 +249,7 @@
+    const currentMounts=ports.mounts(),previous=mounts?.filter(mount=>item.names.some(name=>under(mount.path,name)))??[],current=currentMounts?.filter(mount=>item.names.some(name=>under(mount.path,name)))??[];
+    if(currentMounts===null||current.length!==previous.length||current.some(mount=>!previous.some(prior=>prior.path===mount.path&&prior.device===mount.device))){push(item,"kept","mesh.emergency-held",{holders:item.who});continue;}
+    try{released=emergencyReleaseV1(item,item.path,currentMounts,ports,policy,deadline);}catch{released=false;}
+-   if(!released){push(item,"retained-mounted","mesh.emergency-retained-mounted",{sibling:item.id},0);continue;}
++   if(!released){push(item,"retained-mounted","mesh.emergency-retained-mounted",{},0);continue;}
+    if(!safe(true)){push(item,"kept","mesh.emergency-held",{holders:item.who});continue;}
+   }
+   if(item.kind!=="retained"){
+@@ -269,7 +274,7 @@
+  ports.fresh();
+  for(const mount of below)if(!ports.umount(mount.device))return false;
+  ports.fresh();
+-  const rows=ports.open();if(rows===null)return false;
++  const rows=ports.open();if(!emergencyCoveredV1(rows,[destination,item.path]))return false;
+   const helpers=[...new Set(rows.filter(row=>backing.some(file=>row.path===file.path||row.path===file.original)&&policy.releaseCommands.includes(row.command)).map(row=>row.pid))];
+  for(const pid of helpers)ports.signal(pid,"SIGTERM");
+  const until=Math.min(deadline,Date.now()+policy.releaseMilliseconds);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🟨️.d.mts
+@@ -23,7 +23,7 @@
+ /** 🏷️ The paths below which git tracks a file. */
+ export function buildOutputsGitTrackedV1(worktree: string, rels: readonly string[], spawn?: BuildOutputsSpawnV1): Set<string> | null;
+ /** 🕵️ The processes that hold each path, or `null` when the machine cannot tell. */
+-export function buildOutputsHoldersV1(paths: readonly string[], platform?: string, spawn?: BuildOutputsSpawnV1, timeout?: number): Map<string, number[]> | null;
++export function buildOutputsHoldersV1(paths: readonly string[], platform?: string, list?: (platform: string) => import("../🔎️holder-census/🟨️.d.mts").HolderListingV1, table?: () => ReturnType<typeof import("../🔎️holder-census/🟨️.d.mts").readProcPathsV1>): Map<string, number[]> | null;
+ /** 🪤️ Removes a tree by trying: every unheld path goes, every held path stays; returns the count of paths that stayed. */
+ export function buildOutputsTryRemoveV1(path: string, io?: Readonly<Record<string, unknown>>, deadline?: number): number;
+ /** 🔌️ The ports of a real machine. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🟨️.mjs
+@@ -3,8 +3,9 @@
+  * @see ../../../../🤝️shared-worktree/🚧️boundary/🟦️.ts
+  * @see https://git-scm.com/docs/git-check-ignore */
+ import {spawnSync} from "node:child_process";
+-import {existsSync,lstatSync,readdirSync,readlinkSync,renameSync,rmSync} from "node:fs";
++import {realpathSync,existsSync,lstatSync,readdirSync,renameSync,rmSync} from "node:fs";
+ import {join} from "node:path";
++import {holderListingCommandV1,holderNameV1,listHoldersSyncV1,readProcPathsV1} from "../🔎️holder-census/🟨️.mjs";
+ 
+ const plain=name=>name.normalize("NFC").replaceAll("\uFE0F","");
+ const glob=pattern=>new RegExp(`^${pattern.split("*").map(part=>part.replace(/[.+?^${}()|[\]\\]/gu,"\\$&")).join("[^/]*")}$`,"u");
+@@ -60,37 +61,27 @@
+  return held;
+ }
+ 
+-/** 🔤️ The name of an `lsof -F` field with its `\xHH` escapes (every byte outside ASCII, so every path with an emoji) decoded back into UTF-8, so a held path is found whatever its name. */
+-const lsofUnescapeV1=text=>{
+- if(!text.includes("\\x"))return text;
+- const bytes=[];
+- for(let index=0;index<text.length;){
+-  if(text[index]==="\\"&&text[index+1]==="x"&&/^[0-9a-fA-F]{2}$/u.test(text.slice(index+2,index+4))){bytes.push(parseInt(text.slice(index+2,index+4),16));index+=4;}
+-  else{const point=String.fromCodePoint(text.codePointAt(index));bytes.push(...Buffer.from(point,"utf8"));index+=point.length;}
+- }
+- return Buffer.from(bytes).toString("utf8");
+-};
++const listOpen=platform=>listHoldersSyncV1("open",{},holderListingCommandV1("open",{},platform));
+ 
+-/** 🕵️ The processes that hold a path of `paths` (the path or a file below it open, or a working directory or program image inside it) as `Map<path,pids>`, from one `lsof` run on macOS and Linux with `lsof` and from `/proc` on Linux without; `null` when the machine cannot tell (Windows, no `lsof` and no `/proc`, a run that ended without an answer), so a caller keeps everything it cannot prove unheld. */
+-export function buildOutputsHoldersV1(paths,platform=process.platform,spawn=run,timeout=60_000){
++/** 🕵️ The processes that hold a path of `paths` (the path or a file below it open, or a working directory or program image inside it) as `Map<path,pids>`, from one listing of the holder census, and from `/proc` on a Linux without the census program; `null` when the machine cannot tell (Windows, a run that ended without an answer, a warning about a mount of a path), so a caller keeps everything it cannot prove unheld. */
++export function buildOutputsHoldersV1(paths,platform=process.platform,list=listOpen,table=readProcPathsV1){
+  if(paths.length===0)return new Map();
+- const names=[];
+- const lsof=platform==="win32"?undefined:spawn("lsof",["-n","-P","-F","pn"],{timeout});
+- if(lsof!==undefined&&lsof.error===undefined&&String(lsof.stdout??"")!==""){
++ if(platform==="win32")return null;
++ const names=[],listing=list(platform);
++ if(listing.kind==="listed"){
++  if(listing.stdout===""||!listing.covers(paths))return null;
+   let pid=0;
+-  for(const line of String(lsof.stdout).split("\n")){if(line.startsWith("p"))pid=Number(line.slice(1));else if(line.startsWith("n/"))names.push([lsofUnescapeV1(line.slice(1)),pid]);}
+- }else if(platform==="linux"&&existsSync("/proc/self")){
+-  try{
+-   for(const entry of readdirSync("/proc")){
+-    if(!/^[0-9]+$/u.test(entry))continue;
+-    const pid=Number(entry);
+-    for(const link of ["cwd","exe"])try{names.push([readlinkSync(`/proc/${entry}/${link}`),pid]);}catch{}
+-    try{for(const fd of readdirSync(`/proc/${entry}/fd`))try{names.push([readlinkSync(`/proc/${entry}/fd/${fd}`),pid]);}catch{}}catch{}
+-   }
+-  }catch{return null;}
+- }else return null;
++  for(const line of listing.stdout.split("\n")){if(line.startsWith("p"))pid=Number(line.slice(1));else if(line.startsWith("n/"))names.push([holderNameV1(line.slice(1)),pid]);}
++ }else{
++  const read=platform==="linux"&&listing.reason==="no-program"?table():listing;
++  if(read.kind!=="listed")return null;
++  for(const entry of read.paths)names.push([entry.path,entry.pid]);
++ }
+  const held=new Map();
+- for(const path of paths)held.set(path,[...new Set(names.filter(([name])=>name===path||name.startsWith(path+"/")).map(([,pid])=>pid))]);
++ for(const path of paths){
++  const spellings=[path];try{spellings.push(realpathSync(path));}catch{}
++  held.set(path,[...new Set(names.filter(([name])=>spellings.some(spelled=>name===spelled||name.startsWith(spelled+"/"))).map(([,pid])=>pid))]);
++ }
+  return held;
+ }
+ 
+@@ -115,13 +106,13 @@
+  return stayed;
+ }
+ 
+-/** 🔌️ The ports of a real machine: the root-`.gitignore` verdict and the tracked check through git, the holders through `lsof` or `/proc`, the removal of a tree (`rmSync`, links never followed). */
++/** 🔌️ The ports of a real machine: the root-`.gitignore` verdict and the tracked check through git, the holders through the holder census, the removal of a tree (`rmSync`, links never followed). */
+ export function buildOutputsPortsV1(worktree,options={}){
+  const {platform=process.platform,spawn=run}=options;
+  return {
+   ignored:rows=>buildOutputsGitIgnoredV1(worktree,rows.map(row=>row.rel),spawn),
+   tracked:rels=>buildOutputsGitTrackedV1(worktree,rels,spawn),
+-  open:paths=>buildOutputsHoldersV1(paths,platform,spawn),
++  open:paths=>buildOutputsHoldersV1(paths,platform),
+   remove:path=>rmSync(path,{recursive:true,force:true}),
+   ...platform==="win32"?{tryRemove:path=>buildOutputsTryRemoveV1(path)}:{},
+  };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🖼️placed-images.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🖼️placed-images.test.ts
+@@ -36,7 +36,7 @@
+  for(const image of images)age(image,24*60);
+  age(join(home,".sr","bbbb","fixed.dmg"),1);
+  const holderMount=join(home,".l","3f08","x","q","m");
+- const ports={free:()=>0,mounted:(mount:string)=>mountedIs(mount===holderMount),mountsOf:(image:string)=>mountList(image.includes(`${join("x","q")}`)?[holderMount]:[]),open:()=>[4242],nested:()=>mountList(),detach:()=>true,cancelled:()=>false,spent:()=>false};
++ const ports={free:()=>0,mounted:(mount:string)=>mountedIs(mount===holderMount),mountsOf:(image:string)=>mountList(image.includes(`${join("x","q")}`)?[holderMount]:[]),holders:()=>({kind:"held" as const,holders:[{pid:4242,command:"holder"}]}),nested:()=>mountList(),detach:()=>true,cancelled:()=>false,spent:()=>false};
+  const rows=meshRetireImagesV1(directory,{name:"placed-images",roots:images},0,Date.now(),Date.now()+60_000,ports);
+  const states=Object.fromEntries(rows.map(row=>[row.name,row.state]));
+  expect(states).toEqual({aaaa:"removed",bbbb:"quiet","p-16c1dec9":"held",q:"held",r:"removed"});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🗻️mounts-unread.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🗻️mounts-unread.test.ts
+@@ -18,7 +18,7 @@
+     writeFileSync(image, "x"); writeFileSync(join(base, "image.json"), '{"size":1}');
+     const old = new Date(Date.now() - 86_400_000); utimesSync(image, old, old);
+     const detached: string[] = [], made = meshImagePortsV1(meshPolicyV1.disk, {}, () => readMountTableSyncV1(2000, { program: process.execPath, args: ["-e", script], platform: "darwin" }));
+-    const ports = { ...made, free: () => 0, mountsOf: () => ({ kind: "listed" as const, paths: [] }), detach: (mount: string) => { detached.push(mount); return true; }, cancelled: () => false, spent: () => false };
++    const ports = { ...made, free: () => 0, mountsOf: () => ({ kind: "listed" as const, paths: [] }), detach: (mount: string) => { detached.push(mount); return true; }, holders: () => ({ kind: "free" as const }), cancelled: () => false, spent: () => false };
+     expect(meshReleaseImageV1(join(base, "m"), image, ports)).toContain(reason);
+     const rows = meshRetireImagesV1(directory, { roots: [image] }, 0, Date.now(), Date.now() + 60_000, ports);
+     expect(rows.map(row => [row.state, row.notice.key])).toEqual([["held", "mesh.image-mounts-unknown"]]);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts
+@@ -25,6 +25,8 @@
+ const rfc=JSON.parse(readFileSync(join(here,"🧫️fixtures","🧭️reach.json"),"utf8")).rfc8032;
+ const provisionSigned=(input:Parameters<typeof meshProvisionV1>[0])=>{const directory=join(input.storeRoot,"v1","origins",input.originId);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"fleet-auth.json"),JSON.stringify({origin:rfc.publicKey}));return meshProvisionV1({identityKey:rfc.privateKey,...input});};
+ 
++const free = { kind: "free" } as const, heldBy = (...pids: number[]) => ({ kind: "held", holders: pids.map(pid => ({ pid, command: "" })) }) as const, holding = (pids: number[] | undefined) => (pids === undefined ? free : pids.includes(0) ? ({ kind: "unknown", reason: "failed", detail: "" }) : pids.length ? heldBy(...pids) : free);
++
+ test("the fixture is valid against the schema and the gate, the rotation, authorized_keys and known_hosts give its expectations",()=>{
+  expect(validate("Fixture",fixture)).toBe(true);
+  for(const row of fixture.gate)expect(meshGateVerdictV1(row.command,row.disabled===undefined?meshPolicyV1:{...meshPolicyV1,verbs:{...meshPolicyV1.verbs,[row.disabled]:{...meshPolicyV1.verbs[row.disabled],enabled:false}}}),row.command).toEqual(row.expected);
+@@ -426,7 +428,7 @@
+  const GIB=2**30,images:Record<string,number>={held:5,mid:3,mounted:2,quiet:0};
+  for(const [name,days] of Object.entries(images)){const base=join(worktree,".cache","b",name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x".repeat(100_000));writeFileSync(join(base,"image.json"),"{}");const at=new Date(Date.now()-days*DAY);utimesSync(join(base,"fixed.dmg"),at,at);}
+  const image=(name:string)=>join(worktree,".cache","b",name,"fixed.dmg"),detached:string[]=[];
+- const ports=(start:number)=>({free:()=>start+8*GIB*Object.keys(images).filter(name=>!existsSync(image(name))).length,mounted:(mount:string)=>mountedIs(mount.includes("/held/")||mount.includes("/mounted/")),open:(mount:string)=>mount.includes("/held/")?[4242]:[],detach:(mount:string)=>{detached.push(mount);return true;}});
++ const ports=(start:number)=>({free:()=>start+8*GIB*Object.keys(images).filter(name=>!existsSync(image(name))).length,mounted:(mount:string)=>mountedIs(mount.includes("/held/")||mount.includes("/mounted/")),holders:(mount:string)=>mount.includes("/held/")?heldBy(4242):free,detach:(mount:string)=>{detached.push(mount);return true;}});
+  const above=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),ports(30*GIB));
+  expect(above.images).toEqual([]);expect(Object.keys(images).every(name=>existsSync(image(name)))).toBe(true);
+  expect(above.blocked).toEqual([]);
+@@ -456,7 +458,7 @@
+  const base=(name:string)=>join(worktree,".cache","b",name),detached:string[]=[];
+  const now=Date.now(),old=new Date(now-2*DAY);
+  for(const {name} of images){mkdirSync(join(base(name),"m"),{recursive:true});writeFileSync(join(base(name),"fixed.dmg"),"image");writeFileSync(join(base(name),"image.json"),"{}");utimesSync(join(base(name),"fixed.dmg"),old,old);}
+- const result=meshCollectV1(directory,"macos",environment,24*2**30,now,{free:()=>10*2**30,mounted:mount=>mountedIs(images.some(row=>row.mounted&&mount===join(base(row.name),"m"))),open:()=>[],emergency:{open:()=>null},detach:mount=>{detached.push(mount);return true;}});
++ const result=meshCollectV1(directory,"macos",environment,24*2**30,now,{free:()=>10*2**30,mounted:mount=>mountedIs(images.some(row=>row.mounted&&mount===join(base(row.name),"m"))),holders:()=>free,emergency:{open:()=>null},detach:mount=>{detached.push(mount);return true;}});
+  expect(validate("CollectResult",result)).toBe(true);
+  expect(result.images.map(row=>[row.name,row.state])).toEqual(images.map(row=>[row.name,row.retain?"held":"removed"]));
+  expect(detached).toEqual(images.filter(row=>row.mounted&&!row.retain).map(row=>join(base(row.name),"m")));
+@@ -470,7 +472,7 @@
+  for(const [name,days] of [["busy",5],["refuse",4],["parent",3]] as const){const base=join(worktree,".cache","b",name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x".repeat(100_000));writeFileSync(join(base,"image.json"),'{"version":1,"size":100000}');const at=new Date(Date.now()-days*DAY);utimesSync(join(base,"fixed.dmg"),at,at);}
+  const GIB=2**30,detached:string[]=[],image=(name:string)=>join(worktree,".cache","b",name,"fixed.dmg"),mount=(name:string)=>join(worktree,".cache","b",name,"m");
+  const inner=(name:string)=>[join(mount(name),"a","b","m"),join(mount(name),"a","m")];
+- const result=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),{free:()=>10*GIB+(existsSync(image("parent"))?0:20*GIB),mounted:()=>mountedIs(true),nested:volume=>mountList(inner(["busy","refuse","parent"].find(name=>volume.startsWith(mount(name)))??"parent")),open:volume=>volume.startsWith(mount("busy"))&&volume.endsWith(join("a","b","m"))?[77]:[],detach:volume=>{detached.push(volume);return !volume.startsWith(mount("refuse"))}});
++ const result=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),{free:()=>10*GIB+(existsSync(image("parent"))?0:20*GIB),mounted:()=>mountedIs(true),nested:volume=>mountList(inner(["busy","refuse","parent"].find(name=>volume.startsWith(mount(name)))??"parent")),holders:volume=>volume.startsWith(mount("busy"))&&volume.endsWith(join("a","b","m"))?heldBy(77):free,detach:volume=>{detached.push(volume);return !volume.startsWith(mount("refuse"))}});
+  expect(validate("CollectResult",result)).toBe(true);
+  expect(result.images.map(row=>[row.name,row.state])).toEqual([["busy","held"],["refuse","held"],["parent","removed"]]);
+  expect(result.images[0]!.notice.en).toContain("process 77 on the nested volume");expect(result.images[1]!.notice.en).toContain("detach refused");
+@@ -482,7 +484,7 @@
+  const home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),directory=join(home,"mesh"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
+  mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
+  for(const name of ["a","b"]){const base=join(worktree,".cache","b",name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x".repeat(100_000));writeFileSync(join(base,"image.json"),'{"version":1,"size":100000}');const at=new Date(Date.now()-3*DAY);utimesSync(join(base,"fixed.dmg"),at,at);}
+- const base={free:()=>2**30,mounted:()=>mountedIs(false),open:()=>[],detach:()=>true};
++ const base={free:()=>2**30,mounted:()=>mountedIs(false),holders:()=>free,detach:()=>true};
+  const cancelled=meshCollectV1(directory,"macos",environment,24*2**30,Date.now(),{...base,cancelled:()=>true});
+  expect(cancelled.images.map(row=>row.state)).toEqual(["cancelled"]);
+  expect(existsSync(join(worktree,".cache","b","a","fixed.dmg"))&&existsSync(join(worktree,".cache","b","b","fixed.dmg"))).toBe(true);
+@@ -506,7 +508,7 @@
+   const days:Record<string,number>={held:6,a:5,b:4,c:3,quiet:0},image=(name:string)=>join(worktree,".cache","b",name,"fixed.dmg");
+   for(const [name,age] of Object.entries(days)){const base=join(worktree,".cache","b",name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x".repeat(100_000));writeFileSync(join(base,"image.json"),'{"version":1,"size":100000}');const at=new Date(Date.now()-age*DAY);utimesSync(join(base,"fixed.dmg"),at,at);}
+   const free=(start:number,step:number)=>()=>start+step*Object.keys(days).filter(name=>!existsSync(image(name))).length;
+-  return {directory,environment,image,ports:(start:number,step:number)=>({free:free(start,step),mounted:(mount:string)=>mountedIs(mount.includes("/held/")),open:(mount:string)=>mount.includes("/held/")?[4242]:[],detach:()=>true})};
++  return {directory,environment,image,ports:(start:number,step:number)=>({free:free(start,step),mounted:(mount:string)=>mountedIs(mount.includes("/held/")),holders:(mount:string)=>mount.includes("/held/")?heldBy(4242):free,detach:()=>true})};
+  };
+  const between=build(),result=meshCollectV1(between.directory,"macos",between.environment,floor,Date.now(),between.ports(floor+GIB,2*GIB));
+  expect(floor+GIB).toBeLessThan(trigger);
+@@ -540,7 +542,7 @@
+  const cache=join(worktree,".cache"),made:string[]=[];
+  const put=(relative:string,age:number,fresh=false)=>{const path=join(cache,relative);mkdirSync(path,{recursive:true});const file=join(path,"data");writeFileSync(file,"x".repeat(50_000));const at=new Date(Date.now()-age*DAY);utimesSync(file,fresh?new Date():at,fresh?new Date():at);utimesSync(path,at,at);made.push(relative);return path;};
+  const gone=[put("scratch/111-dead",3),put("command/old",10)],kept=[put("scratch/222-live",3),put("scratch/nopid",3),put("scratch/333-young",0),put("command/busy",10,true),put("locked/old",30),put("indexed/old",30),put("b/x/old",30),put("f/old",30),put("never/old",30)];
+- const ports={free:()=>10*GIB,mounted:()=>mountedIs(false),open:()=>[],detach:()=>true,alive:(pid:number)=>pid===222};
++ const ports={free:()=>10*GIB,mounted:()=>mountedIs(false),holders:()=>free,detach:()=>true,alive:(pid:number)=>pid===222};
+  expect(meshLedgerTreesV1(worktree).map(row=>row.id)).toEqual(["scratch","command-store"]);
+  const result=meshCollectV1(directory,"macos",environment,floor,Date.now(),ports);
+  expect(validate("CollectResult",result)).toBe(true);
+@@ -561,7 +563,7 @@
+  writeFileSync(ledger,JSON.stringify({roots:{native:{directory:".cache"}},areas:[{id:"todo-index",root:"native",kind:"tree",directory:"t",budget:{bytes:65_536},collect:{unusedAgeMs:DAY,quietMs:600_000,custody:"quiet"}}]}));
+  const folder=join(worktree,".cache","t");mkdirSync(folder,{recursive:true});
+  const big=join(folder,"history.journal"),small=join(folder,"tickets-x.json");writeFileSync(big,"m\tf\tx\n".repeat(50_000));writeFileSync(small,"{}");
+- const ports={free:()=>10*GIB,mounted:()=>mountedIs(false),open:()=>[],detach:()=>true};
++ const ports={free:()=>10*GIB,mounted:()=>mountedIs(false),holders:()=>free,detach:()=>true};
+  const result=meshCollectV1(directory,"macos",environment,floor,Date.now(),ports);
+  expect(validate("CollectResult",result)).toBe(true);
+  expect(lstatSync(big).size).toBe(0);expect(readFileSync(small,"utf8")).toBe("{}");
+@@ -575,7 +577,7 @@
+  mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
+  const bin=join(worktree,".cache","b"),put=(name:string,age:number)=>{const path=join(bin,name);mkdirSync(join(path,"m"),{recursive:true});const file=join(path,"m","data"),at=new Date(Date.now()-age*3_600_000);writeFileSync(file,"x".repeat(50_000));for(const item of [file,join(path,"m"),path])utimesSync(item,at,at);return path;};
+  const gone=put("birth-aaaa",5),young=put("birth-bbbb",0),mounted=put("birth-cccc",5),live=put("l",5),foreign=put("birth",5);
+- const ports={free:()=>10*GIB,mounted:(mount:string)=>mountedIs(mount===join(mounted,"m")),open:()=>[],emergency:{open:()=>null},detach:()=>true};
++ const ports={free:()=>10*GIB,mounted:(mount:string)=>mountedIs(mount===join(mounted,"m")),holders:()=>free,emergency:{open:()=>null},detach:()=>true};
+  const result=meshCollectV1(directory,"macos",environment,floor,Date.now(),ports);
+  expect(validate("CollectResult",result)).toBe(true);
+  expect([gone,young,mounted,live,foreign].map(path=>existsSync(path))).toEqual([false,true,true,true,true]);
+@@ -591,7 +593,7 @@
+  const ledger=join(worktree,...meshPolicyV1.disk.cacheLedger);mkdirSync(join(ledger,".."),{recursive:true});
+  writeFileSync(ledger,JSON.stringify({roots:{native:{directory:".cache"}},areas:[{id:"command-store",root:"native",kind:"tree",directory:"command",collect:{unusedAgeMs:DAY,quietMs:1000,custody:"quiet"}}]}));
+  const old=join(worktree,".cache","command","old");mkdirSync(old,{recursive:true});writeFileSync(join(old,"data"),"x");const at=new Date(Date.now()-5*DAY);utimesSync(join(old,"data"),at,at);utimesSync(old,at,at);
+- const ports={free:()=>10*GIB,mounted:()=>mountedIs(false),open:()=>[],detach:()=>true};
++ const ports={free:()=>10*GIB,mounted:()=>mountedIs(false),holders:()=>free,detach:()=>true};
+  const result=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),{...ports,cancelled:()=>true});
+  expect(result.cancelled).toBe(true);expect(result.steps.map(step=>[step.name,step.note])).toEqual([["worktree-cache","cancelled"]]);expect(existsSync(old)).toBe(true);
+  expect(validate("CollectResult",result)).toBe(true);
+@@ -1009,13 +1011,13 @@
+ test("an unrecoverable image that is still mounted goes once nothing holds it and the volume lets go on a plain detach, a held one or one that refuses stays",()=>{
+  const worktree=join(temporary(),"wt"),images=join(worktree,...meshPolicyV1.disk.imagesDirectory),now=Date.now(),old=new Date(now-3_600_000);
+  for(const name of ["r","h","d","f"]){const base=join(images,name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x");writeFileSync(join(base,"image.json"),"{\"version\":1,\"format\":\"UDIF\"}");for(const entry of ["fixed.dmg","image.json"])utimesSync(join(base,entry),old,old);}
+- const detached:string[]=[],ports=(opens:Record<string,number[]>,refuse:string[])=>({mounted:(mount:string)=>mountedIs(!detached.includes(mount)),nested:()=>mountList(),open:(mount:string)=>opens[basename(dirname(mount))]??[],detach:(mount:string)=>{if(refuse.includes(basename(dirname(mount))))return false;detached.push(mount);return true;}});
++ const detached:string[]=[],ports=(opens:Record<string,number[]>,refuse:string[])=>({mounted:(mount:string)=>mountedIs(!detached.includes(mount)),nested:()=>mountList(),holders:(mount:string)=>holding(opens[basename(dirname(mount))]),detach:(mount:string)=>{if(refuse.includes(basename(dirname(mount))))return false;detached.push(mount);return true;}});
+  const given=ports({h:[4242],d:[0]},["f"]);
+  expect(meshRemoveUnrecoverableImagesV1(worktree,given.mounted,now,meshPolicyV1.disk,(mount,image)=>meshReleaseImageV1(mount,image,given))).toEqual(["r"]);
+  expect(readdirSync(images).sort()).toEqual(["d","f","h"]);
+  expect(meshRemoveUnrecoverableImagesV1(worktree,given.mounted,now)).toEqual([]);
+  expect(meshReleaseImageV1(join(images,"h","m"),undefined,given)).toBe("process 4242");
+- expect(meshReleaseImageV1(join(images,"d","m"),undefined,given)).toBe("an unreadable holder");
++ expect(meshReleaseImageV1(join(images,"d","m"),undefined,given)).toBe("an unreadable holder: failed");
+  expect(meshReleaseImageV1(join(images,"f","m"),undefined,given)).toBe("the mounted volume (detach refused)");
+  expect(meshReleaseImageV1(join(images,"r","m"),undefined,given)).toBeNull();
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+@@ -49,7 +49,7 @@
+   "Policy": {
+    "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes (`none`, `pids`, `cancel-word`, `digest`) and whether it is allowed (`enabled: false` is the kill switch that turns one verb off, refused as `verb-refused`, without a new gate); a word outside the set is an unknown verb and there is no shell verb; `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`, `lost`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `serviceReport` names everything the read-only verb `service` reads, which takes no argument and no request; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), `serviceReport` alles, was das lesende Verb `service` liest (ohne Argument und ohne Anfrage), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
+    "const": {
+-    "gateVersion": 40,
++    "gateVersion": 41,
+     "adoptLease": {
+      "prefix": ".lease-",
+      "ttlMilliseconds": 120000,
+@@ -2411,8 +2411,8 @@
+      "de": "Notfall-Rückgewinnung würde {name} ({size}) beiseitelegen und entfernen; nichts hält es und keine Sperre deckt es."
+     },
+     "mesh.emergency-retained-mounted": {
+-     "en": "Emergency reclaim: {name} ({size}) is still a mounted volume; set aside as {sibling}, the space is reclaimed after the next restart of this machine.",
+-     "de": "Notfall-Rückgewinnung: {name} ({size}) ist noch ein eingehängtes Volume; als {sibling} beiseitegelegt, der Platz wird nach dem nächsten Neustart dieser Maschine frei."
++     "en": "Emergency reclaim: {name} ({size}) is still a mounted volume; left where it is, a later collect takes the space once it is unmounted.",
++     "de": "Notfall-Rückgewinnung: {name} ({size}) ist noch ein eingehängtes Volume; es bleibt, wo es ist, und ein späterer Lauf gewinnt den Platz, sobald es ausgehängt ist."
+     },
+     "mesh.emergency-released": {
+      "en": "Emergency reclaim: the mounted volume of {name} was unmounted and its image helper ended; {size} is removed.",
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🔎️holder-census/🟨️.d.mts
+@@ -0,0 +1,2 @@
++/** 🔎️ The types of the standalone gate copy of the holder census. */
++export * from "../../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🔎️holder-census/🟨️.mjs
+@@ -0,0 +1,479 @@
++/* 🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts */
++import { execFile, spawnSync } from "node:child_process";
++import { lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from "node:fs";
++import { dirname } from "node:path";
++/* 🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧬️schema/🔣️.json */
++var __️_default = {
++  $schema: "http://json-schema.org/draft-07/schema#",
++  $id: "semio:framework:process:holder-census",
++  title: 'Holder census: the one question "which processes hold this?", answered held, free or unknown, for every caller that would remove, detach or reclaim.',
++  definitions: {
++    Policy: {
++      const: {
++        program: "lsof",
++        darwinProgram: "/usr/sbin/lsof",
++        arguments: {
++          paths: [
++            "-n",
++            "-P",
++            "-F",
++            "pc",
++            "--"
++          ],
++          mount: [
++            "-n",
++            "-P",
++            "-F",
++            "pc",
++            "+f",
++            "--"
++          ],
++          tree: [
++            "-n",
++            "-P",
++            "-F",
++            "pc",
++            "+D"
++          ]
++        },
++        milliseconds: {
++          paths: 1e4,
++          mount: 1e4,
++          tree: 60000
++        },
++        maximumBytes: 8388608,
++        answeredStatuses: [
++          0,
++          1
++        ],
++        foreignMountWarningHead: "lsof: WARNING: can't stat() ",
++        foreignMountWarningMount: " file system ",
++        listings: {
++          open: [
++            "-n",
++            "-P",
++            "-F",
++            "pcfn"
++          ],
++          descriptors: [
++            "-n",
++            "-P",
++            "-F0pcfatn"
++          ],
++          "working-directories": [
++            "-n",
++            "-P",
++            "-d",
++            "cwd",
++            "-F",
++            "pn"
++          ],
++          "working-directories-of": [
++            "-n",
++            "-P",
++            "-a",
++            "-d",
++            "cwd",
++            "-F",
++            "pn",
++            "-p",
++            "<pids>"
++          ],
++          unlinked: [
++            "-n",
++            "-P",
++            "+L1"
++          ],
++          listeners: [
++            "-n",
++            "-P",
++            "-iTCP:<port>",
++            "-sTCP:LISTEN"
++          ],
++          "sockets-of": [
++            "-a",
++            "-p",
++            "<pid>",
++            "-U",
++            "-F",
++            "n"
++          ],
++          "files-of": [
++            "-a",
++            "-p",
++            "<pid>",
++            "-F",
++            "ftn"
++          ]
++        },
++        listingMilliseconds: 120000,
++        listingMaximumBytes: 268435456
++      }
++    },
++    Texts: {
++      const: {
++        "no-census": {
++          en: "Nothing on this system can say which processes hold <path>.",
++          de: "Auf diesem System kann nichts angeben, welche Prozesse <path> halten."
++        },
++        "no-program": {
++          en: "The program that lists open files is missing, so the holders of <path> are unknown.",
++          de: "Das Programm, das offene Dateien auflistet, fehlt; die Halter von <path> sind unbekannt."
++        },
++        timeout: {
++          en: "The holders of <path> were not answered within <seconds> s.",
++          de: "Die Halter von <path> wurden nicht innerhalb von <seconds> s beantwortet."
++        },
++        failed: {
++          en: "Listing the holders of <path> failed: <detail>",
++          de: "Die Halter von <path> aufzulisten ist fehlgeschlagen: <detail>"
++        },
++        unreadable: {
++          en: "<path> could not be read completely, so its holders are unknown: <detail>",
++          de: "<path> war nicht vollständig lesbar; seine Halter sind unbekannt: <detail>"
++        }
++      }
++    },
++    Question: {
++      oneOf: [
++        {
++          type: "object",
++          required: [
++            "of",
++            "paths"
++          ],
++          properties: {
++            of: {
++              const: "paths"
++            },
++            paths: {
++              type: "array",
++              minItems: 1,
++              items: {
++                type: "string"
++              }
++            }
++          },
++          additionalProperties: false
++        },
++        {
++          type: "object",
++          required: [
++            "of",
++            "paths"
++          ],
++          properties: {
++            of: {
++              enum: [
++                "mount",
++                "tree"
++              ]
++            },
++            paths: {
++              type: "array",
++              minItems: 1,
++              maxItems: 1,
++              items: {
++                type: "string"
++              }
++            }
++          },
++          additionalProperties: false
++        }
++      ]
++    },
++    Answer: {
++      oneOf: [
++        {
++          type: "object",
++          required: [
++            "kind",
++            "holders"
++          ],
++          properties: {
++            kind: {
++              const: "held"
++            },
++            holders: {
++              type: "array",
++              minItems: 1
++            }
++          },
++          additionalProperties: false
++        },
++        {
++          type: "object",
++          required: [
++            "kind"
++          ],
++          properties: {
++            kind: {
++              const: "free"
++            }
++          },
++          additionalProperties: false
++        },
++        {
++          type: "object",
++          required: [
++            "kind",
++            "reason",
++            "detail"
++          ],
++          properties: {
++            kind: {
++              const: "unknown"
++            },
++            reason: {
++              enum: [
++                "no-census",
++                "no-program",
++                "timeout",
++                "failed",
++                "unreadable"
++              ]
++            },
++            detail: {
++              type: "string"
++            }
++          },
++          additionalProperties: false
++        }
++      ]
++    }
++  }
++};
++
++/* 🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts */
++var policy = __️_default.definitions.Policy.const;
++var texts = __️_default.definitions.Texts.const;
++function holderCensusCommandV1(question, platform = process.platform) {
++  if (platform === "win32")
++    return;
++  return { program: platform === "darwin" ? policy.darwinProgram : policy.program, args: [...policy.arguments[question.of], ...question.paths], milliseconds: policy.milliseconds[question.of], maximumBytes: policy.maximumBytes };
++}
++var resolvedOrUnknown = (path) => {
++  try {
++    return realpathSync(path);
++  } catch {
++    return;
++  }
++};
++var present = (path) => {
++  try {
++    lstatSync(path);
++    return true;
++  } catch (error) {
++    return error.code !== "ENOENT";
++  }
++};
++function holderAskedQuestionV1(question, exists = present) {
++  if (question.of !== "paths" || question.paths.length === 0)
++    return question;
++  const kept = question.paths.filter(exists);
++  if (kept.length === question.paths.length)
++    return question;
++  if (kept.length > 0)
++    return { of: "paths", paths: kept };
++  let above = dirname(question.paths[0]);
++  while (!exists(above) && dirname(above) !== above)
++    above = dirname(above);
++  return { of: "paths", paths: [above] };
++}
++function holderCensusStderrV1(stderr, paths, real = resolvedOrUnknown) {
++  const lines = stderr.split(`
++`).filter((line) => line !== "");
++  if (lines.length === 0)
++    return "";
++  const resolved = paths.map(real);
++  if (resolved.includes(undefined))
++    return lines.join(`
++`);
++  const asked = [...paths, ...resolved];
++  let foreign = false;
++  return lines.filter((line) => {
++    const at = line.startsWith(policy.foreignMountWarningHead) ? line.indexOf(policy.foreignMountWarningMount, policy.foreignMountWarningHead.length) : -1;
++    if (at >= 0) {
++      const mount = holderNameV1(line.slice(at + policy.foreignMountWarningMount.length)), below = mount.endsWith("/") ? mount : mount + "/";
++      foreign = !asked.some((path) => path === mount || path.startsWith(below));
++    } else if (!/^\s/u.test(line))
++      foreign = false;
++    return !foreign;
++  }).join(`
++`);
++}
++function holderNameV1(text) {
++  if (!text.includes("\\x"))
++    return text;
++  const bytes = [];
++  for (let at = 0;at < text.length; ) {
++    const escaped = /^\\x([0-9a-fA-F]{2})/u.exec(text.slice(at, at + 4));
++    if (escaped) {
++      bytes.push(Number.parseInt(escaped[1], 16));
++      at += 4;
++      continue;
++    }
++    const point = String.fromCodePoint(text.codePointAt(at));
++    bytes.push(...Buffer.from(point, "utf8"));
++    at += point.length;
++  }
++  return Buffer.from(bytes).toString("utf8");
++}
++function holderRowsV1(stdout) {
++  const rows = new Map;
++  let pid;
++  for (const line of stdout.split(`
++`)) {
++    if (/^p[0-9]+$/u.test(line)) {
++      pid = Number(line.slice(1));
++      if (!rows.has(pid))
++        rows.set(pid, "");
++    } else if (line.startsWith("c") && pid !== undefined)
++      rows.set(pid, line.slice(1));
++  }
++  return [...rows].sort(([left], [right]) => left - right).map(([pid, command]) => ({ pid, command }));
++}
++function judgeHolderCensusV1(run, question, ignore = () => false, real = resolvedOrUnknown) {
++  const unknown = (reason, detail = "") => ({ kind: "unknown", reason, detail });
++  if (run.missing)
++    return unknown("no-program");
++  if (run.timedOut)
++    return unknown("timeout");
++  if (run.status === null || !policy.answeredStatuses.includes(run.status))
++    return unknown("failed", run.stderr.trim());
++  const holders = holderRowsV1(run.stdout).filter((holder) => !ignore(holder));
++  if (holders.length > 0)
++    return { kind: "held", holders };
++  const warned = holderCensusStderrV1(run.stderr, question.paths, real);
++  if (warned !== "")
++    return unknown("unreadable", warned);
++  return question.paths.some((path) => real(path) === undefined) ? unknown("unreadable", question.paths.join(" ")) : { kind: "free" };
++}
++function holderUnknownTextV1(answer, question) {
++  const values = { path: question.paths.join(" "), detail: answer.detail, seconds: String(Math.round(policy.milliseconds[question.of] / 1000)) };
++  return ["en", "de"].map((language) => texts[answer.reason][language].replace(/<([a-z]+)>/gu, (whole, name) => values[name] ?? whole)).join(" / ");
++}
++var without = { kind: "unknown", reason: "no-census", detail: "" };
++function askHoldersSyncV1(wanted, ignore, override) {
++  const question = holderAskedQuestionV1(wanted), command = override ?? holderCensusCommandV1(question);
++  if (command === undefined)
++    return without;
++  const ran = spawnSync(command.program, [...command.args], { encoding: "utf8", timeout: command.milliseconds, maxBuffer: command.maximumBytes, killSignal: "SIGKILL" });
++  const code = ran.error?.code;
++  return judgeHolderCensusV1({ status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr || (ran.error?.message ?? ""), timedOut: code === "ETIMEDOUT", missing: code === "ENOENT" }, question, ignore);
++}
++function askHoldersV1(wanted, options = {}) {
++  const question = holderAskedQuestionV1(wanted), command = options.command ?? holderCensusCommandV1(question);
++  if (command === undefined)
++    return Promise.resolve(without);
++  return new Promise((done) => {
++    execFile(command.program, [...command.args], { encoding: "utf8", timeout: command.milliseconds, maxBuffer: command.maximumBytes, killSignal: "SIGKILL", signal: options.signal }, (error, stdout, stderr) => {
++      const failed = error;
++      done(judgeHolderCensusV1({ status: failed === null ? 0 : typeof failed.code === "number" ? failed.code : null, stdout: String(stdout ?? ""), stderr: String(stderr ?? "") || (failed?.message ?? ""), timedOut: failed?.killed === true && !options.signal?.aborted, missing: failed?.code === "ENOENT" }, question, options.ignore));
++    });
++  });
++}
++function holderListingCommandV1(name, values = {}, platform = process.platform) {
++  if (platform === "win32")
++    return;
++  const args = policy.listings[name].map((part) => part.replace(/<([a-z]+)>/gu, (whole, key) => values[key] ?? whole));
++  return { program: platform === "darwin" ? policy.darwinProgram : policy.program, args, milliseconds: policy.listingMilliseconds, maximumBytes: policy.listingMaximumBytes };
++}
++function judgeHolderListingV1(run, real = resolvedOrUnknown) {
++  const unknown = (reason, detail = "") => ({ kind: "unknown", reason, detail });
++  if (run.missing)
++    return unknown("no-program");
++  if (run.timedOut)
++    return unknown("timeout");
++  if (run.status === null || !policy.answeredStatuses.includes(run.status))
++    return unknown("failed", run.stderr.trim());
++  return { kind: "listed", stdout: run.stdout, covers: (paths) => holderCensusStderrV1(run.stderr, paths, real) === "" };
++}
++var nothing = { kind: "unknown", reason: "no-census", detail: "" };
++function listHoldersSyncV1(name, values, command = holderListingCommandV1(name, values)) {
++  if (command === undefined)
++    return nothing;
++  const ran = spawnSync(command.program, [...command.args], { encoding: "utf8", timeout: command.milliseconds, maxBuffer: command.maximumBytes, killSignal: "SIGKILL" });
++  const code = ran.error?.code;
++  return judgeHolderListingV1({ status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr || (ran.error?.message ?? ""), timedOut: code === "ETIMEDOUT", missing: code === "ENOENT" });
++}
++function listHoldersV1(name, options = {}) {
++  const command = holderListingCommandV1(name, options.values);
++  if (command === undefined)
++    return Promise.resolve(nothing);
++  return new Promise((done) => {
++    execFile(command.program, [...command.args], { encoding: "utf8", timeout: options.milliseconds ?? command.milliseconds, maxBuffer: command.maximumBytes, killSignal: "SIGKILL", signal: options.signal }, (error, stdout, stderr) => {
++      const failed = error;
++      done(judgeHolderListingV1({ status: failed === null ? 0 : typeof failed.code === "number" ? failed.code : null, stdout: String(stdout ?? ""), stderr: String(stderr ?? "") || (failed?.message ?? ""), timedOut: failed?.killed === true && !options.signal?.aborted, missing: failed?.code === "ENOENT" }));
++    });
++  });
++}
++var systemProcTable = {
++  uid: process.getuid?.() ?? -1,
++  names: () => readdirSync("/proc"),
++  owner: (pid) => statSync(`/proc/${pid}`).uid,
++  cwd: (pid) => readlinkSync(`/proc/${pid}/cwd`),
++  descriptors: (pid) => readdirSync(`/proc/${pid}/fd`).flatMap((fd) => {
++    try {
++      return [readlinkSync(`/proc/${pid}/fd/${fd}`)];
++    } catch (error) {
++      if (error.code === "ENOENT")
++        return [];
++      throw error;
++    }
++  }),
++  maps: (pid) => readFileSync(`/proc/${pid}/maps`, "utf8")
++};
++function readProcPathsV1(table = systemProcTable) {
++  let names;
++  try {
++    names = table.names().filter((name) => /^[0-9]+$/u.test(name));
++  } catch (error) {
++    return { kind: "unknown", reason: "no-census", detail: String(error) };
++  }
++  const paths = [];
++  for (const name of names) {
++    const pid = Number(name);
++    try {
++      paths.push({ pid, descriptor: "cwd", path: table.cwd(name) });
++      for (const path of table.descriptors(name))
++        paths.push({ pid, descriptor: "fd", path });
++      for (const line of table.maps(name).split(`
++`)) {
++        const at = line.indexOf("/");
++        if (at >= 0)
++          paths.push({ pid, descriptor: "map", path: line.slice(at) });
++      }
++    } catch (error) {
++      const code = error.code;
++      if (code === "ENOENT" || code === "ESRCH")
++        continue;
++      let own = true;
++      try {
++        own = table.owner(name) === table.uid;
++      } catch (gone) {
++        if (gone.code === "ENOENT")
++          continue;
++      }
++      if (own)
++        return { kind: "unknown", reason: "unreadable", detail: `/proc/${name}: ${code ?? String(error)}` };
++    }
++  }
++  return { kind: "listed", paths };
++}
++export {
++  askHoldersSyncV1,
++  askHoldersV1,
++  holderAskedQuestionV1,
++  holderCensusCommandV1,
++  holderCensusStderrV1,
++  holderListingCommandV1,
++  holderNameV1,
++  holderRowsV1,
++  holderUnknownTextV1,
++  judgeHolderCensusV1,
++  judgeHolderListingV1,
++  listHoldersSyncV1,
++  listHoldersV1,
++  readProcPathsV1
++};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs
+@@ -6,7 +6,7 @@
+ import {spawnSync} from "node:child_process";
+ import {chmodSync,closeSync,lstatSync,openSync,readFileSync,readSync,readdirSync,statSync,unlinkSync} from "node:fs";
+ import {join} from "node:path";
+-import {emergencyHoldersV1,emergencyLeaseLiveV1,emergencyLeasesV1,emergencyParseOpenV1} from "../🟨️.mjs";
++import {emergencyCoveredV1,emergencyHoldersV1,emergencyLeaseLiveV1,emergencyLeasesV1,emergencyParseOpenV1} from "../🟨️.mjs";
+ import {lostRoundCheckV1} from "../../🧺️lost/🟨️.mjs";
+ 
+ const DAY=86_400_000;
+@@ -78,7 +78,7 @@
+   const age=Math.floor(policy.cacheAgeMilliseconds/60_000),sized=ports.size(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds));
+   const row=(state,freedBytes,key,params)=>{const value={id:cache.id,kind:"cache",state,bytes:sized.bytes,freedBytes,key,params:{name:cache.id,size:mib(sized.bytes),...params}};rows.push(value);say(value);};
+   if(ports.isLink(path)){row("kept",0,"mesh.emergency-cache-link",{});continue;}
+-  const holders=open===null?null:emergencyHoldersV1(open,[path,ports.realpath(path)],ports.self),found=holders!==null&&holders.length===0?ports.newest(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds),request.nowMs-policy.cacheAgeMilliseconds):{newestMs:0,partial:false};
++  const holders=!emergencyCoveredV1(open,[path,ports.realpath(path)])?null:emergencyHoldersV1(open,[path,ports.realpath(path)],ports.self),found=holders!==null&&holders.length===0?ports.newest(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds),request.nowMs-policy.cacheAgeMilliseconds):{newestMs:0,partial:false};
+   const verdict=reclaimVerdictV1({holders,partial:found.partial,newestMs:found.newestMs,nowMs:request.nowMs},policy.cacheAgeMilliseconds);
+   if(verdict==="holders-unknown")row("kept",0,"mesh.emergency-holders-unknown",{});
+   else if(verdict==="held")row("kept",0,"mesh.emergency-held",{holders:holders.map(holder=>`${holder} ${open.find(item=>item.pid===holder)?.command??""}`.trim()).join(", ")});
+@@ -178,7 +178,7 @@
+    if(request.cancelled?.()||Date.now()>=request.deadline||ports.free()>=request.targetBytes)break;
+    const path=join(root,child.name);
+    if(request.nowMs-child.mtimeMs<limit||ports.isLink(path)){kept++;continue;}
+-   const holders=open===null?null:emergencyHoldersV1(open,[path,ports.realpath(path)],ports.self);
++   const holders=!emergencyCoveredV1(open,[path,ports.realpath(path)])?null:emergencyHoldersV1(open,[path,ports.realpath(path)],ports.self);
+    const found=holders!==null&&holders.length===0?ports.newest(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds),request.nowMs-limit):{newestMs:0,partial:false};
+    if(reclaimVerdictV1({holders,partial:found.partial,newestMs:found.newestMs,nowMs:request.nowMs},limit)!=="take"){kept++;continue;}
+    if(proofs!==null){
+@@ -199,7 +199,7 @@
+   const name=rule.name.replace("{origin}",machine.origin),path=join(request.home,name),limit=rule.days*DAY;
+   if(ports.exists(path)&&!ports.isLink(path)){
+    const sized=ports.size(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds)),row=(state,freedBytes,key,params={})=>{const value={id:"setup",kind:"setup",state,bytes:sized.bytes,freedBytes,key,params:{name,size:mib(sized.bytes),days:String(rule.days),origin:machine.origin,...params}};rows.push(value);say(value);};
+-   const holders=open===null?null:emergencyHoldersV1(open,[path,ports.realpath(path)],ports.self),found=holders!==null&&holders.length===0?ports.newest(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds),request.nowMs-limit):{newestMs:0,partial:false};
++   const holders=!emergencyCoveredV1(open,[path,ports.realpath(path)])?null:emergencyHoldersV1(open,[path,ports.realpath(path)],ports.self),found=holders!==null&&holders.length===0?ports.newest(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds),request.nowMs-limit):{newestMs:0,partial:false};
+    const verdict=rule.keep.some(entry=>ports.exists(join(path,entry)))?"checkout":reclaimVerdictV1({holders,partial:found.partial,newestMs:found.newestMs,nowMs:request.nowMs},limit);
+    if(verdict==="checkout")row("kept",0,"mesh.emergency-setup-checkout");
+    else if(verdict==="holders-unknown")row("kept",0,"mesh.emergency-holders-unknown");
+@@ -232,7 +232,7 @@
+   for(const child of children){
+    if(request.cancelled?.()||Date.now()>=request.deadline||ports.free()>=request.targetBytes)break;
+    const path=join(root,child.name),names=[...new Set([path,ports.realpath(path)])];
+-   const holders=open===null?null:emergencyHoldersV1(open,names,ports.self,true),fact={link:ports.isLink(path),mtimeMs:child.mtimeMs,nowMs:request.nowMs,leased:leases===null?null:emergencyLeaseLiveV1(names,policy.leaseResourcePrefix,leases.held,leases.queued),holders,partial:false,newestMs:0};
++   const holders=!emergencyCoveredV1(open,names)?null:emergencyHoldersV1(open,names,ports.self,true),fact={link:ports.isLink(path),mtimeMs:child.mtimeMs,nowMs:request.nowMs,leased:leases===null?null:emergencyLeaseLiveV1(names,policy.leaseResourcePrefix,leases.held,leases.queued),holders,partial:false,newestMs:0};
+    if(reclaimRustVerdictV1(fact,rule.idleMilliseconds)!=="take"){kept++;continue;}
+    const found=ports.newest(path,Math.min(request.deadline,Date.now()+rule.scanMilliseconds),request.nowMs-rule.idleMilliseconds);
+    if(reclaimRustVerdictV1({...fact,partial:found.partial,newestMs:found.newestMs},rule.idleMilliseconds)!=="take"){kept++;continue;}
+@@ -264,7 +264,7 @@
+  const present=ports.exists(mount)||images.length>0||ghosts.length>0;
+  if(!present)return {...result,active:false};
+  const bytes=images.reduce((sum,image)=>sum+ports.allocated(image),0),mounts=ports.mountsOf(),mounted=!Array.isArray(mounts)?null:mounts.some(item=>item.path===mount||item.path===ports.realpath(mount));
+- const holders=open===null?null:reclaimOverlayHoldersV1(open,[mount,ports.realpath(mount)],ports.self),pid=ports.exists(lock)?ports.lockPid(lock):0,verdict=reclaimOverlayVerdictV1({present,mounted,identified:mounted===true&&rule.identities.some(name=>ports.exists(join(mount,name))),holders,landLive:pid>0&&!ports.self.includes(pid)&&ports.alive(pid)});
++ const holders=!emergencyCoveredV1(open,[mount,ports.realpath(mount)])?null:reclaimOverlayHoldersV1(open,[mount,ports.realpath(mount)],ports.self),pid=ports.exists(lock)?ports.lockPid(lock):0,verdict=reclaimOverlayVerdictV1({present,mounted,identified:mounted===true&&rule.identities.some(name=>ports.exists(join(mount,name))),holders,landLive:pid>0&&!ports.self.includes(pid)&&ports.alive(pid)});
+  if(verdict==="holders-unknown")return row("kept",bytes,0,"mesh.emergency-holders-unknown",{});
+  if(verdict==="foreign")return row("kept",bytes,0,"mesh.emergency-overlay-foreign",{});
+  if(verdict==="land-active")return row("kept",bytes,0,"mesh.emergency-overlay-land",{pid:String(pid)});
+@@ -273,7 +273,7 @@
+  if(mounted&&!ports.umount(mount)&&(ports.mountsOf()?.some(item=>item.path===mount||item.path===ports.realpath(mount))??true))return row("failed",bytes,0,"mesh.emergency-overlay-unmount-failed",{error:"umount refused"});
+  ports.fresh();
+  const after=ports.open();
+- if(after===null)return row("kept",bytes,0,"mesh.emergency-holders-unknown",{});
++ if(!emergencyCoveredV1(after,[...images,...ghosts]))return row("kept",bytes,0,"mesh.emergency-holders-unknown",{});
+  const ended=new Set();
+  for(const image of [...images,...ghosts]){
+   const holding=after.filter(item=>item.path===image&&!ports.self.includes(item.pid)),strangers=holding.filter(item=>!rule.helpers.includes(item.command));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧪️tests/🟦️.ts
+@@ -115,6 +115,9 @@
+  expect(Object.values(states(unknown.rows)).every(state=>state==="kept")).toBe(true);
+  expect(new Set(unknown.rows.map(row=>row.key))).toEqual(new Set(["mesh.emergency-holders-unknown"]));
+  expect(existsSync(join(blind,".cache","b","p"))).toBe(true);
++ const warned=build(),uncovered=emergencyCollectV1(request(warned),{...fake(warned).ports,open:()=>Object.assign([],{covers:()=>false})});
++ expect(new Set(uncovered.rows.map(row=>row.key))).toEqual(new Set(["mesh.emergency-holders-unknown"]));
++ expect(existsSync(join(warned,".cache","b","p"))).toBe(true);
+ });
+ 
+ test("a dead holder does not hold: only the processes of the listing count, and an image helper holds nothing but its backing file",()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts
+@@ -7,6 +7,7 @@
+ import{dirname,join,sep}from"node:path";
+ import{detachDiskImageV1}from"../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
+ import{buildOutputsCollectV1,buildOutputsDiscoverV1,buildOutputsGitIgnoredV1,buildOutputsGitTrackedV1,buildOutputsHoldersV1,buildOutputsListV1,buildOutputsPortsV1,buildOutputsTryRemoveV1}from"../🟨️.mjs";
++import{judgeHolderListingV1}from"../../🔎️holder-census/🟨️.mjs";
+ import{meshCollectV1,meshDiskCensusV1,meshOutputImagePortsV1,meshPolicyV1,meshSchemaV1}from"../../🟨️.mjs";
+ import{compileJsonSchemaSubset}from"../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import{compileIgnoreV1,sharedV1}from"../../../../../🚧️boundary/🟦️.ts";
+@@ -146,10 +147,14 @@
+ 
+ test("holders come from one process table read; a machine that cannot tell answers null",()=>{
+  const paths=["/w/dist","/w/pkg"],table="p10\nn/w/dist/a.wasm\nn/other\np11\nn/w/pkg\np12\nn/w/distant\n";
+- const spawn=()=>({status:0,stdout:table});
+- expect(buildOutputsHoldersV1(paths,"darwin",spawn as never)).toEqual(new Map([["/w/dist",[10]],["/w/pkg",[11]]]));
+- expect(buildOutputsHoldersV1(paths,"win32",spawn as never)).toBeNull();
+- expect(buildOutputsHoldersV1(paths,"darwin",(()=>({status:null,error:new Error("no lsof")})) as never)).toSatisfy((value:unknown)=>value===null||value instanceof Map);
++ const listed=(stderr:string)=>()=>judgeHolderListingV1({status:0,stdout:table,stderr},path=>path);
++ expect(buildOutputsHoldersV1(paths,"darwin",listed(""))).toEqual(new Map([["/w/dist",[10]],["/w/pkg",[11]]]));
++ expect(buildOutputsHoldersV1(paths,"win32",listed(""))).toBeNull();
++ expect(buildOutputsHoldersV1(paths,"darwin",listed("lsof: WARNING: can't stat() smbfs file system /w\n"))).toBeNull();
++ const missing=()=>judgeHolderListingV1({status:null,stdout:"",stderr:"",missing:true});
++ expect(buildOutputsHoldersV1(paths,"darwin",missing)).toBeNull();
++ expect(buildOutputsHoldersV1(paths,"linux",missing,()=>({kind:"listed",paths:[{pid:7,descriptor:"cwd",path:"/w/pkg/x"}]}))).toEqual(new Map([["/w/dist",[]],["/w/pkg",[7]]]));
++ expect(buildOutputsHoldersV1(paths,"linux",missing,()=>({kind:"unknown",reason:"unreadable",detail:""}))).toBeNull();
+ });
+ 
+ test("a link is never followed, git silence removes nothing, progress and cancellation end the run between rows",()=>{
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🔎️holder-census/🧪️tests/🟦️.ts
+@@ -0,0 +1,14 @@
++/** 🧪️ The standalone gate copy of the holder census equals the build of its source and imports nothing but node built-ins. */
++import { expect, test } from "bun:test";
++import { spawnSync } from "node:child_process";
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++
++const root = join(import.meta.dir, "../../../../../../../../../..");
++
++test("the standalone holder census equals the build of the port and imports nothing but node built-ins", () => {
++  const built = spawnSync(process.execPath, ["build", join(root, "🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts"), "--target=node", "--format=esm"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 }).stdout;
++  const copy = readFileSync(join(import.meta.dir, "../🟨️.mjs"), "utf8");
++  expect(copy).toBe(built);
++  expect([...copy.matchAll(/^import .* from "([^"]+)";$/gmu)].map(match => match[1]).filter(name => !name!.startsWith("node:"))).toEqual([]);
++});

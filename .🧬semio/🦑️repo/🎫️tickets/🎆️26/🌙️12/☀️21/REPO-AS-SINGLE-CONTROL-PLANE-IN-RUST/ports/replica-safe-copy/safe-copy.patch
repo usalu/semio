@@ -1,0 +1,1002 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -27,7 +27,7 @@
+ import {createReplicaStatusPublisherV1} from "./🏮️status/🟦️.ts";
+ import {createReplicaCutPublisherV1} from "./✂️live-cut/🟦️.ts";
+ import {dryImportRefusalV1,supervisorEntryOfV1,swapRefusedMessageV1} from "./🧯️dry-import/🟦️.ts";
+-import {lostCopyV1,lostEventPathV1} from "./🗃️lost-layout/🟦️.ts";
++import {KeptCopyFailedV1,lostCopyV1,lostEventPathV1} from "./🗃️lost-layout/🟦️.ts";
+ import {blindOutcomesV1,contentFirstSeenAtV1,pathJournalsV1,type BlindOutcomeV1} from "./🕳️blind-journal/🟦️.ts";
+ import {recordConflictStoredV1} from "./📣️conflicts/🟦️.ts";
+ import {BLIND_PUT_POLICY_V1,fileBeforeApplyV1,gitBlobIdOfFileV1,KEPT_CLASH_POLICY_V1,keptBurstV1,keptReapplyV1,appliedRunContinuousV1,putBaseVerdictV1,keptClashVerdictV1,keptEditVerdictV1,publishBaseVerdictV1,replayVerdictV1} from "../🎣️tiers/🟦️.ts";
+@@ -2453,7 +2453,7 @@
+   const local=shortSha((await hashFileV1(target)).sha256);
+   if(!past.some(item=>item.sha256===local||item.base===local))return false;
+   await keepLost(replica,entry.path,target,here,current.hlc);await unlink(target);
+- }catch(error){if(gone(error))return true;throw error;}
++ }catch(error){if(gone(error)||error instanceof KeptCopyFailedV1)return true;throw error;}
+  return true;
+ }
+ 
+@@ -2474,7 +2474,7 @@
+ /** 🧭️ Keeps a local file of a path without a put head under `lost/<hlc>/` and removes it: a stale tree resurrecting a path the mesh deleted or never saw. */
+ async function rebaselineDiscardV1(replica:ReplicaV1,path:string,hlc:string):Promise<void>{
+  const target=absolute(replica.settings.worktree,path);
+- try{const here=await lstat(target);if(here.isFile()){await keepLost(replica,path,target,here,hlc);await unlink(target);}}catch(error){if(!gone(error))throw error;}
++ try{const here=await lstat(target);if(here.isFile()){await keepLost(replica,path,target,here,hlc);await unlink(target);}}catch(error){if(error instanceof KeptCopyFailedV1)return;if(!gone(error))throw error;}
+  noteOnce(replica,`rebaseline:${path}:${hlc}`,{event:"stale-base-write",path,reason:"stale-base-write",hlc,loser:"",message:"rebaseline: the file is not in the mesh head (a deleted or never published path of the stale tree)"});
+ }
+ 
+@@ -3058,17 +3058,21 @@
+   overrides.length=0;
+   for(const [path,verdict,sha] of echoActs)await echoActOn(replica,path,verdict,sha);
+   echoActs.length=0;
+-  for(const [path,sha,base,headSha] of staleActs)await staleBaseActOn(replica,path,sha,base,headSha);
++  const unkept=new Set<string>(),guarded=async(path:string,act:()=>Promise<void>):Promise<void>=>{try{await act();}catch(error){if(!(error instanceof KeptCopyFailedV1))throw error;unkept.add(path);}};
++  for(const [path,sha,base,headSha] of staleActs)await guarded(path,()=>staleBaseActOn(replica,path,sha,base,headSha));
+   staleActs.length=0;
+   for(const [path,sha,head,decided,kind] of holdActs){
+    const outcome=await holdKeptEditV1(replica,path,sha,head,decided,kind);
+    if(outcome!=="replaced")retry.push(path);
++   if(outcome==="kept-failed")unkept.add(path);
+   }
+   holdActs.length=0;
+-  for(const [path,merged,head,sha,base,decided] of mergeActs)if(await mergeActOnV1(replica,path,merged,head,sha,base,decided)==="changed")retry.push(path);
++  for(const [path,merged,head,sha,base,decided] of mergeActs)await guarded(path,async()=>{if(await mergeActOnV1(replica,path,merged,head,sha,base,decided)==="changed")retry.push(path);});
+   mergeActs.length=0;
+   for(const [path,hlc] of discards)await rebaselineDiscardV1(replica,path,hlc);
+   discards.length=0;
++  for(let at=updates.length-1;at>=0;at--)if(unkept.has(updates[at]![0]))updates.splice(at,1);
++  retry.push(...unkept);
+   });
+   if(events.length>0){
+    const merged:FleetEventV1[]=[];
+@@ -3174,7 +3178,7 @@
+  if(holds(replica,id)){
+   const here=await lstat(target).catch(()=>undefined);
+   if(here!==undefined&&!here.isDirectory()){
+-   await keepLost(replica,path,target,here,manifest.hlcAt(winnerId));
++   try{await keepLost(replica,path,target,here,manifest.hlcAt(winnerId));}catch(error){if(error instanceof KeptCopyFailedV1)return;throw error;}
+    if(await retrying(()=>unlink(target))===undefined)await prune(replica,dirname(target));
+   }
+  }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🐍️.py
+@@ -17,4 +17,13 @@
+     folder=f"{ms}-{digest}"
+     return {"hlc":hlc,"path":path,"folder":folder,"name":name,"relative":f"{POLICY['directory']}/{folder}/{name}"}
+ 
+-print(json.dumps([location(row["hlc"],row["path"]) for row in VECTORS],ensure_ascii=False))
++def safe_copy(case):
++    """🛟️ Expected outcome of one safe copy: refused when the place cannot be written, else the other content that held the name, if any."""
++    refused=case["blocked"]
++    other=case["existing"] if case["existing"] is not None and hashlib.sha256(case["existing"].encode("utf-8")).digest()!=hashlib.sha256(case["source"].encode("utf-8")).digest() else None
++    return {"refused":refused,"aside":None if refused else other}
++
++if "cases" in VECTORS:
++    print(json.dumps([safe_copy(case) for case in VECTORS["cases"]],ensure_ascii=False))
++else:
++    print(json.dumps([location(row["hlc"],row["path"]) for row in VECTORS],ensure_ascii=False))
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🟦️.ts
+@@ -1,8 +1,9 @@
+ /** 🗃️ The quarantine layout of the replica: where the bytes it set aside are kept (`<directory>/<ms>-<digest>/<name>`), whatever the depth of their source; the original path is recorded in the manifest of the folder.
+  * @see ./🧬️schema/🔣️.json
+  * @see ./🐍️.py */
+-import {createHash} from "node:crypto";
+-import {copyFile,mkdir,readFile,writeFile} from "node:fs/promises";
++import {createHash,randomUUID} from "node:crypto";
++import {createReadStream} from "node:fs";
++import {chmod,copyFile,lstat,mkdir,open,readFile,rename,rm,writeFile} from "node:fs/promises";
+ import {basename,dirname,join} from "node:path";
+ 
+ /** 📌️ The layout policy, bound into the code snapshot at promotion time and never read from the schema while the module loads (a replica that is behind may hold this code next to an old schema file); the test of this module proves it equals `Policy`.
+@@ -24,11 +25,52 @@
+ /** 🗃️ The file under `lost` (`lostRoot` is `replica.paths.lost`) that keeps the bytes of `path` for the loss caused by `hlc`. */
+ export function lostCopyV1(lostRoot:string,hlc:string,path:string):string{const {folder,name}=lostLocationV1(hlc,path);return join(lostRoot,folder,name);}
+ 
++declare const sealed:unique symbol;
++
++/** 🪪️ Proof that the bytes of a local file stand under `lost/`, written, synced and read back: only `secureCopyV1` makes one, and a head goes over a local file only with it. `source` is the stamp of the file when its copy began. */
++export type KeptProofV1=Readonly<{copy:string;bytes:number;sha256:string;source:Readonly<{mtimeMs:number;size:number}>|null;[sealed]:true}>;
++
++/** 🚫️ The copy under `lost/` could not be written: nothing may replace the file and nothing of it is sent. */
++export class KeptCopyFailedV1 extends Error{
++ constructor(readonly path:string,cause:unknown){const why=cause instanceof Error?cause.message:String(cause);super(`${path}: the copy under lost/ could not be written (${why}), the file stays, nothing replaces it and nothing is sent; it is tried again / ${path}: die Kopie unter lost/ konnte nicht geschrieben werden (${why}), die Datei bleibt, nichts ersetzt sie und nichts wird gesendet; es wird erneut versucht`,{cause});this.name="KeptCopyFailedV1";}
++}
++
++async function digestOfV1(file:string):Promise<string>{const hash=createHash("sha256");for await(const chunk of createReadStream(file))hash.update(chunk as Uint8Array);return hash.digest("hex");}
++
++async function syncedV1(file:string,directory=false):Promise<void>{
++ if(directory&&process.platform==="win32")return;
++ const handle=await open(file,directory?"r":"r+");
++ try{await handle.sync();}finally{await handle.close();}
++}
++
++/** 🛟️ Copies `source` (a file, or the text of a link) to `copy` through a synced temporary file whose digest is read back before it is renamed: a full disk, an unwritable place or a stop leaves no half copy under the name, a copy that already holds the bytes is taken again, and another content under the name moves aside under its digest. `write` stands in for the file system in tests.
++ * @see ./🧬️schema/🔣️.json `SafeCopyCase` */
++export async function secureCopyV1(source:Readonly<{file:string}|{text:string}>,copy:string,options:Readonly<{mode?:number;write?:(temporary:string)=>Promise<void>}>={}):Promise<KeptProofV1>{
++ const stamp="file" in source?await lstat(source.file):null,wanted="file" in source?await digestOfV1(source.file):createHash("sha256").update(source.text).digest("hex");
++ const folder=dirname(copy),temporary=join(folder,`.${randomUUID().slice(0,8)}.tmp`);
++ await mkdir(folder,{recursive:true});
++ try{
++  if(options.write!==undefined)await options.write(temporary);
++  else if("file" in source)await copyFile(source.file,temporary);
++  else await writeFile(temporary,source.text);
++  await chmod(temporary,((options.mode??0o644)|0o600)&0o777);
++  await syncedV1(temporary);
++  if(await digestOfV1(temporary)!==wanted)throw Error("the copy differs from the file");
++  const earlier=await digestOfV1(copy).catch(()=>undefined);
++  if(earlier!==undefined){
++   await chmod(copy,0o644).catch(()=>undefined);
++   if(earlier!==wanted)await rename(copy,join(folder,`${earlier.slice(0,12)}-${basename(copy)}`));
++  }
++  await rename(temporary,copy);
++  await syncedV1(folder,true);
++ }catch(error){await rm(temporary,{force:true}).catch(()=>undefined);throw error;}
++ return {copy,bytes:(await lstat(copy)).size,sha256:wanted,source:stamp===null?null:{mtimeMs:stamp.mtimeMs,size:stamp.size}} as KeptProofV1;
++}
++
+ /** 🗃️ Keeps the bytes of `source` for the loss `hlc` of `path` in the folder of the layout below `lostRoot` (`copy` copies, `link` writes the target text of a link instead) and writes the folder's manifest with the original path, so the location never carries it; answers the kept file. */
+ export async function lostKeepV1(lostRoot:string,hlc:string,path:string,origin:string,source:Readonly<{file:string}|{text:string}>):Promise<string>{
+  const copy=lostCopyV1(lostRoot,hlc,path);
+- await mkdir(dirname(copy),{recursive:true});
+- if("file" in source)await copyFile(source.file,copy);else await writeFile(copy,source.text);
++ await secureCopyV1(source,copy);
+  const bytes=await readFile(copy);
+  await writeFile(join(dirname(copy),lostPolicy.manifestName),`${JSON.stringify({version:1,path,hlc,origin,name:basename(copy),bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")})}\n`);
+  return copy;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🧪️tests/🛟️safe-copy.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🧪️tests/🛟️safe-copy.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🧪️tests/🛟️safe-copy.ts
+@@ -0,0 +1,74 @@
++/** 🛟️ Contract: a local file is replaced only after its bytes are under `lost/`; every shared case of the safe copy equals the Python model, and with the copy unwritable the replica leaves the file, sends nothing and retries. */
++import {afterAll,expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {createHash} from "node:crypto";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {fileURLToPath} from "node:url";
++import Ajv from "ajv";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import fixture from "./🧫️fixtures/🛟️safe-copy.json" with {type:"json"};
++import {secureCopyV1} from "../🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,refreshV1} from "../../🟦️.ts";
++import {appendEventsV1,formatHlcV1,readHeadV1,writeBlobV1} from "../../../📒️journal/🟦️.ts";
++
++const here=(name:string)=>fileURLToPath(new URL(name,import.meta.url));
++const sha=(text:string):string=>createHash("sha256").update(text).digest("hex"),path="src/a.txt",scratch:string[]=[];
++const temp=(label:string):string=>{const made=mkdtempSync(join(tmpdir(),`copy-${label}-`));scratch.push(made);return made;};
++afterAll(()=>{for(const each of scratch)rmSync(each,{recursive:true,force:true});});
++
++test("every case validates, equals the Python model and gives a proof only for a whole copy",async()=>{
++ const validate=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/SafeCopyCase"});
++ const run=spawnSync(process.env.SEMIO_PYTHON??"python3",["-I",here("../🐍️.py"),here("../🧬️schema/🔣️.json"),here("./🧫️fixtures/🛟️safe-copy.json")],{encoding:"utf8"});
++ expect(run.status,run.stderr).toBe(0);
++ expect(JSON.parse(run.stdout)).toEqual(fixture.cases.map(row=>row.expect));
++ for(const row of fixture.cases){
++  expect(validate(row),JSON.stringify(validate.errors)).toBe(true);
++  const root=temp("case"),source=join(root,"a.txt"),folder=join(root,"lost","one"),copy=join(folder,"a.txt");
++  writeFileSync(source,row.source);
++  if(row.blocked)writeFileSync(join(root,"lost"),"in the way");else mkdirSync(folder,{recursive:true});
++  if(row.existing!==null)writeFileSync(copy,row.existing);
++  if(row.leftover!==null)writeFileSync(join(folder,".stopped.tmp"),row.leftover);
++  const proof=await secureCopyV1({file:source},copy).catch(()=>undefined);
++  expect(proof===undefined,row.name).toBe(row.expect.refused);
++  expect(readFileSync(source,"utf8"),row.name).toBe(row.source);
++  if(proof===undefined)continue;
++  expect([readFileSync(proof.copy,"utf8"),proof.bytes,proof.sha256],row.name).toEqual([row.source,Buffer.byteLength(row.source),sha(row.source)]);
++  expect(readdirSync(folder).filter(name=>name!=="a.txt"&&name!==".stopped.tmp").map(name=>readFileSync(join(folder,name),"utf8")),row.name).toEqual(row.expect.aside===null?[]:[row.expect.aside]);
++ }
++});
++
++test("a full disk and a short write leave no copy under the name / voller Datenträger hinterlässt keine Kopie",async()=>{
++ const root=temp("full"),source=join(root,"a.txt"),copy=join(root,"lost","one","a.txt");
++ writeFileSync(source,"local work\n");
++ for(const write of [async():Promise<void>=>{throw Object.assign(Error("no space left on device"),{code:"ENOSPC"});},async(temporary:string):Promise<void>=>{writeFileSync(temporary,"loc");}]){
++  expect(await secureCopyV1({file:source},copy,{write}).then(()=>"proof",()=>"refused")).toBe("refused");
++  expect(existsSync(copy)).toBe(false);
++  expect(readdirSync(dirname(copy))).toEqual([]);
++ }
++});
++
++for(const [name,age,local] of [["saved after the head",0,"local work\n"],["saved before the head",3_600_000,"local work\n"]] as const)
++ test(`${name}: with lost/ unwritable the file stays and nothing is published, then the retry goes through / mit unbeschreibbarem lost/ bleibt die Datei und nichts wird veröffentlicht`,async()=>{
++  const store=temp("store"),source=temp("blobs"),tree=temp("tree"),now=Date.now(),said:string[]=[];
++  const put=async(text:string,ms:number,base:string|null):Promise<void>=>{const blob=join(source,sha(text));writeFileSync(blob,text);await writeBlobV1(store,"good",sha(text),blob);await appendEventsV1(store,"good",[{version:1,hlc:formatHlcV1({ms,counter:0},"good"),operation:"put",path,sha256:sha(text),bytes:text.length,executable:false,base}]);};
++  const file=join(tree,path),lost=join(tree,".cache","f","lost");mkdirSync(dirname(file),{recursive:true});
++  const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},echoRevertSeconds:0,pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()},(event:{reason?:string;message?:string})=>{if(event.reason==="held-copy")said.push(event.message??"");});
++  const turns=async():Promise<void>=>{for(let turn=0;turn<4;turn++){await followOnceV1(replica);await publishOnceV1(replica,undefined,[path]);}};
++  try{
++   await put("version one\n",now-120_000,null);await put("head\n",now-60_000,sha("version one\n"));await refreshV1(replica);
++   writeFileSync(file,local);utimesSync(file,(now-age)/1000,(now-age)/1000);
++   mkdirSync(dirname(lost),{recursive:true});rmSync(lost,{recursive:true,force:true});writeFileSync(lost,"in the way");
++   await turns();
++   expect(readFileSync(file,"utf8")).toBe(local);
++   expect((await readHeadV1(store,"c"))?.events??0).toBe(0);
++   expect(said.length).toBe(1);
++   expect(said[0]).toContain(" / ");
++   rmSync(lost);
++   await turns();
++   expect(readFileSync(file,"utf8")).toBe("head\n");
++   expect((await readHeadV1(store,"c"))?.events??0).toBe(0);
++   expect(readdirSync(lost,{recursive:true,encoding:"utf8"}).some(entry=>entry.endsWith("a.txt")&&readFileSync(join(lost,entry),"utf8")===local)).toBe(true);
++  }finally{await closeReplicaV1(replica);}
++ },120_000);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🧪️tests/🧫️fixtures/🛟️safe-copy.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🧪️tests/🧫️fixtures/🛟️safe-copy.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🧪️tests/🧫️fixtures/🛟️safe-copy.json
+@@ -0,0 +1,70 @@
++{
++ "cases": [
++  {
++   "name": "a new copy",
++   "source": "local work\n",
++   "existing": null,
++   "leftover": null,
++   "blocked": false,
++   "expect": {
++    "refused": false,
++    "aside": null
++   }
++  },
++  {
++   "name": "the copy exists already",
++   "source": "local work\n",
++   "existing": "local work\n",
++   "leftover": null,
++   "blocked": false,
++   "expect": {
++    "refused": false,
++    "aside": null
++   }
++  },
++  {
++   "name": "another content holds the name",
++   "source": "local work\n",
++   "existing": "earlier work\n",
++   "leftover": null,
++   "blocked": false,
++   "expect": {
++    "refused": false,
++    "aside": "earlier work\n"
++   }
++  },
++  {
++   "name": "a half copy under the name",
++   "source": "local work\n",
++   "existing": "loc",
++   "leftover": null,
++   "blocked": false,
++   "expect": {
++    "refused": false,
++    "aside": "loc"
++   }
++  },
++  {
++   "name": "a temporary file of a stopped run",
++   "source": "local work\n",
++   "existing": null,
++   "leftover": "loc",
++   "blocked": false,
++   "expect": {
++    "refused": false,
++    "aside": null
++   }
++  },
++  {
++   "name": "the place cannot be written",
++   "source": "local work\n",
++   "existing": null,
++   "leftover": null,
++   "blocked": true,
++   "expect": {
++    "refused": true,
++    "aside": null
++   }
++  }
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🧬️schema/🔣️.json
+@@ -1,46 +1,145 @@
+ {
+-  "$schema": "http://json-schema.org/draft-07/schema#",
+-  "title": "Replica quarantine layout (lost)",
+-  "description": "EN: Where the replica keeps the bytes it set aside (a local file an incoming event overwrote, the inbound content of a held conflict, a stale write). A kept file lives at `<directory>/<ms>-<digest>/<name>`: `ms` is the 13-digit millisecond of the hlc that caused the loss (the age of the entry), `digest` the first `digestCharacters` hex characters of the SHA-256 of `<hlc>\\n<path>`, `name` the file name cut to its last `maximumNameCharacters` characters (the extension stays). The original path never becomes part of the location, so no kept file exceeds the path budget however deep its source was; the folder holds a `manifestName` that records the original path, the hlc, its origin and the digest of the bytes. DE: Wo die Replikation zurückgestellte Bytes ablegt; der ursprüngliche Pfad ist nie Teil des Ablageorts, sondern steht im Manifest des Ordners.",
+-  "definitions": {
+-    "Policy": {
+-      "const": {
+-        "version": 1,
+-        "directory": ".cache/f/lost",
+-        "digestCharacters": 12,
+-        "maximumNameCharacters": 80,
+-        "manifestName": ".lost.json",
+-        "reservedPrefix": "_",
+-        "zeroMilliseconds": "0000000000000"
+-      }
++ "$schema": "http://json-schema.org/draft-07/schema#",
++ "title": "Replica quarantine layout (lost)",
++ "description": "EN: Where the replica keeps the bytes it set aside (a local file an incoming event overwrote, the inbound content of a held conflict, a stale write). A kept file lives at `<directory>/<ms>-<digest>/<name>`: `ms` is the 13-digit millisecond of the hlc that caused the loss (the age of the entry), `digest` the first `digestCharacters` hex characters of the SHA-256 of `<hlc>\\n<path>`, `name` the file name cut to its last `maximumNameCharacters` characters (the extension stays). The original path never becomes part of the location, so no kept file exceeds the path budget however deep its source was; the folder holds a `manifestName` that records the original path, the hlc, its origin and the digest of the bytes. DE: Wo die Replikation zurückgestellte Bytes ablegt; der ursprüngliche Pfad ist nie Teil des Ablageorts, sondern steht im Manifest des Ordners.",
++ "definitions": {
++  "Policy": {
++   "const": {
++    "version": 1,
++    "directory": ".cache/f/lost",
++    "digestCharacters": 12,
++    "maximumNameCharacters": 80,
++    "manifestName": ".lost.json",
++    "reservedPrefix": "_",
++    "zeroMilliseconds": "0000000000000"
++   }
++  },
++  "Location": {
++   "description": "EN: One vector: the hlc and the path of a kept file and where it is kept. DE: Ein Vektor.",
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "hlc",
++    "path",
++    "folder",
++    "name",
++    "relative"
++   ],
++   "properties": {
++    "hlc": {
++     "type": "string"
+     },
+-    "Location": {
+-      "description": "EN: One vector: the hlc and the path of a kept file and where it is kept. DE: Ein Vektor.",
+-      "type": "object",
+-      "additionalProperties": false,
+-      "required": ["hlc", "path", "folder", "name", "relative"],
+-      "properties": {
+-        "hlc": {"type": "string"},
+-        "path": {"type": "string", "minLength": 1},
+-        "folder": {"type": "string", "pattern": "^[0-9]{13}-[0-9a-f]{12}$"},
+-        "name": {"type": "string", "minLength": 1},
+-        "relative": {"type": "string"}
+-      }
++    "path": {
++     "type": "string",
++     "minLength": 1
+     },
+-    "Manifest": {
+-      "description": "EN: The record in the folder of a kept file: where it came from. DE: Der Eintrag im Ordner einer abgelegten Datei.",
+-      "type": "object",
+-      "additionalProperties": false,
+-      "required": ["version", "path", "hlc", "origin", "name", "bytes", "sha256"],
+-      "properties": {
+-        "version": {"const": 1},
+-        "path": {"type": "string", "minLength": 1},
+-        "hlc": {"type": "string"},
+-        "origin": {"type": "string"},
+-        "name": {"type": "string", "minLength": 1},
+-        "bytes": {"type": "integer", "minimum": 0},
+-        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$|^$"}
++    "folder": {
++     "type": "string",
++     "pattern": "^[0-9]{13}-[0-9a-f]{12}$"
++    },
++    "name": {
++     "type": "string",
++     "minLength": 1
++    },
++    "relative": {
++     "type": "string"
++    }
++   }
++  },
++  "Manifest": {
++   "description": "EN: The record in the folder of a kept file: where it came from. DE: Der Eintrag im Ordner einer abgelegten Datei.",
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "version",
++    "path",
++    "hlc",
++    "origin",
++    "name",
++    "bytes",
++    "sha256"
++   ],
++   "properties": {
++    "version": {
++     "const": 1
++    },
++    "path": {
++     "type": "string",
++     "minLength": 1
++    },
++    "hlc": {
++     "type": "string"
++    },
++    "origin": {
++     "type": "string"
++    },
++    "name": {
++     "type": "string",
++     "minLength": 1
++    },
++    "bytes": {
++     "type": "integer",
++     "minimum": 0
++    },
++    "sha256": {
++     "type": "string",
++     "pattern": "^[0-9a-f]{64}$|^$"
++    }
++   }
++  },
++  "SafeCopyCase": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "name",
++    "source",
++    "existing",
++    "leftover",
++    "blocked",
++    "expect"
++   ],
++   "properties": {
++    "name": {
++     "type": "string"
++    },
++    "source": {
++     "type": "string"
++    },
++    "existing": {
++     "type": [
++      "string",
++      "null"
++     ]
++    },
++    "leftover": {
++     "type": [
++      "string",
++      "null"
++     ]
++    },
++    "blocked": {
++     "type": "boolean"
++    },
++    "expect": {
++     "type": "object",
++     "additionalProperties": false,
++     "required": [
++      "refused",
++      "aside"
++     ],
++     "properties": {
++      "refused": {
++       "type": "boolean"
++      },
++      "aside": {
++       "type": [
++        "string",
++        "null"
++       ]
+       }
++     }
+     }
++   }
+   }
++ }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
+@@ -16,7 +16,7 @@
+ import {readOthersWantsV1,wantsLimitV1,wantsQueueLimitV1,writeWantsV1} from "../🩹️blobs/🟦️.ts";
+ import {createDurabilityV1,createTornLedgerV1,tornFindingV1,type DurabilityV1,type TornFindingV1,type TornLedgerV1} from "../⚓️durable/🟦️.ts";
+ import {createHash} from "node:crypto";
+-import {LOST_LAYOUT_POLICY_V1,lostCopyV1,lostEventPathV1,lostLocationV1} from "../🗃️lost-layout/🟦️.ts";
++import {KeptCopyFailedV1,LOST_LAYOUT_POLICY_V1,lostCopyV1,lostEventPathV1,lostLocationV1,secureCopyV1,type KeptProofV1} from "../🗃️lost-layout/🟦️.ts";
+ import {existsSync,readFileSync,type Stats} from "node:fs";
+ import {appendFile,chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,rename,rm,rmdir,symlink,unlink,writeFile} from "node:fs/promises";
+ import {dirname,join,sep} from "node:path";
+@@ -53,7 +53,7 @@
+  try{verdict=await copyVerifiedV1(blobPathV1(replica.settings.storeRoot,sha256),temporary,sha256,{signal,sync:true,mode:!replica.settings.modeless&&known.executable?0o755:0o644});}
+  catch(error){if(!gone(error))throw error;verdict="corrupt";}
+  if(verdict==="corrupt"){wantBlob(replica,path,sha256);noteOnce(replica,`blob-wanted:${path}`,{event:"blob-missing",path,hlc:known.hlc,reason:sha256});return false;}
+- const nativeCode=await replaceTarget(replica,temporary,target,await lstat(target).catch(()=>undefined));
++ const nativeCode=await replaceTarget(replica,temporary,target,await lstat(target).catch(()=>undefined),"unchanged");
+  if(nativeCode!==undefined){await rm(temporary,{force:true});noteOnce(replica,`blocked:${path}`,{event:"blocked",path,reason:"sharing-violation"});return false;}
+  durabilityOf(replica).note(dirname(target));
+  const info=await lstat(target),now=replica.settings.now();
+@@ -90,7 +90,8 @@
+ }
+ 
+ /** 🪟️ Installs the staged `temporary` over `target` with the semantics of Windows, where a rename over an existing file fails with `EPERM` while the target carries the read-only attribute or is a running image, and succeeds in moving that target away: the attribute that the held metadata `here` reports is cleared and the rename retried once, then the target is moved aside to the private directory, the staged file takes its name and the moved file is deleted; when the staged file still cannot take the name the moved file returns, so the name never stays empty and the original bytes and mode stay as they were. Another code (`EBUSY`, a sharing violation) is not recovered here: the queue retries it with its own back-off. Returns the native code of the last refusal, or `undefined` when the staged file is installed. [MoveFileExW](https://learn.microsoft.com/windows/win32/api/winbase/nf-winbase-movefileexw) */
+-async function replaceTarget(replica:ReplicaV1,temporary:string,target:string,here:Stats|undefined):Promise<TargetSharingCodeV1|undefined>{
++async function replaceTarget(replica:ReplicaV1,temporary:string,target:string,here:Stats|undefined,safe:LocalSafeV1):Promise<TargetSharingCodeV1|undefined>{
++ await stillKeptV1(target,safe);
+  const install=()=>retrying(()=>rename(temporary,target),0);
+  let nativeCode=await install();
+  if(!accessRefused(nativeCode)||here===undefined||!here.isFile())return nativeCode;
+@@ -118,7 +119,8 @@
+ }
+ 
+ /** 🗑️ Removes `target` and clears the read-only attribute that the held metadata `here` reports when the removal is refused, putting the attribute back when it still fails. Returns the native code of the last refusal, or `undefined` when the target is gone. */
+-async function removeTarget(target:string,here:Stats):Promise<TargetSharingCodeV1|undefined>{
++async function removeTarget(target:string,here:Stats,safe:LocalSafeV1):Promise<TargetSharingCodeV1|undefined>{
++ await stillKeptV1(target,safe);
+  const remove=()=>retrying(()=>unlink(target).catch(error=>{if(!gone(error))throw error;}),0);
+  let nativeCode=await remove();
+  if(!accessRefused(nativeCode)||!here.isFile()||(here.mode&0o200)!==0||!await writable(target,here.mode))return nativeCode;
+@@ -287,10 +289,10 @@
+ }
+ 
+ /** 🪡️ Writes the clean merge over the inbound content the apply just installed, so that the local edit survives on top of the fleet content and publishes as an ordinary local edit once the replica has caught up; the local bytes stay in `lost/<hlc>/<path>` as well. The merge is fsynced before its rename, like every apply. When the target refuses the write, the inbound content stays and the event says nothing was merged. */
+-async function installMerged(replica:ReplicaV1,path:string,target:string,merged:Uint8Array,entry:FleetManifestEntryV1,here:Stats):Promise<void>{
++async function installMerged(replica:ReplicaV1,path:string,target:string,merged:Uint8Array,entry:FleetManifestEntryV1,here:Stats,safe:LocalSafeV1):Promise<void>{
+  const temporary=join(replica.paths.tmp,token()),handle=await open(temporary,"wx",!replica.settings.modeless&&entry.executable?0o755:0o644);
+  try{await handle.writeFile(merged);await handle.sync();}finally{await handle.close();}
+- const nativeCode=await replaceTarget(replica,temporary,target,await lstat(target).catch(()=>undefined));
++ const nativeCode=await replaceTarget(replica,temporary,target,await lstat(target).catch(()=>undefined),safe);
+  if(nativeCode!==undefined){await rm(temporary,{force:true});return;}
+  durabilityOf(replica).note(dirname(target));
+  {const stat=await lstat(target).catch(()=>undefined);if(stat?.isFile()===true&&entry.sha256!==undefined){const table=keptTable(replica);table.set(path,{mtimeMs:stat.mtimeMs,base:entry.sha256});keptSave(replica,table);}}
+@@ -308,10 +310,7 @@
+ async function holdBack(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,here:Stats,known:StateEntry|undefined):Promise<Outcome>{
+  const target=absolute(replica.settings.worktree,path),copy=lostCopyV1(replica.paths.lost,entry.hlc,path);
+  try{
+-  await mkdir(dirname(copy),{recursive:true});
+-  await chmodFileOnlyV1(copy,0o666);
+-  await copyFile(blobPathV1(replica.settings.storeRoot,entry.sha256!),copy);
+-  await chmod(copy,0o644);
++  await secureCopyV1({file:blobPathV1(replica.settings.storeRoot,entry.sha256!)},copy);
+   await writeLostManifestV1(copy,entry.hlc,path);
+   const local=await hashFileV1(target);
+   const record=await recordConflictV1(conflictHome(replica),{path,loserOrigin:parseHlcV1(entry.hlc).originId,winnerOrigin:replica.settings.originId,winnerHlc:entry.hlc,winnerOperation:"put",winnerSha256:local.sha256,loserSha256:entry.sha256!,loserBytes:entry.bytes!,baseSha256:known?.operation==="put"?known.sha256??null:null,kept:copy});
+@@ -339,6 +338,8 @@
+   if(choice==="keep-local"){
+    const copy=lostCopyV1(replica.paths.lost,open.hlc,path),target=absolute(replica.settings.worktree,path);
+    if(!existsSync(copy))return false;
++   const there=await lstat(target).catch(()=>undefined);
++   if(there?.isFile()===true)await securedV1(replica,`${path}.replaced`,target,there,open.hlc);
+    await mkdir(dirname(target),{recursive:true});await copyFile(copy,target);
+   }else if(choice==="merge")return false;
+   appendConflictEventV1(replica.settings.worktree,{event:"conflict-resolved",path,hlc:open.hlc,sha256:open.sha256,base:open.base,local:open.local,reason:open.reason,held:false,choice,atMs:replica.settings.now()});
+@@ -347,25 +348,26 @@
+  const entry=replica.manifest.entryAt(id);
+  if(entry.operation!=="put"||entry.hlc!==open.hlc)return false;
+  const target=absolute(replica.settings.worktree,path),here=await lstat(target).catch(()=>undefined),known=replica.files.get(path),blob=blobPathV1(replica.settings.storeRoot,entry.sha256!);
++ let safe:LocalSafeV1="absent";
+  const install=async(bytes:Uint8Array|undefined):Promise<boolean>=>{
+   const temporary=join(replica.paths.tmp,token());await mkdir(replica.paths.tmp,{recursive:true});
+   if(bytes===undefined){if(await copyVerifiedV1(blob,temporary,entry.sha256!,{sync:true,mode:!replica.settings.modeless&&entry.executable?0o755:0o644,clone:true})!=="ok")return false;}
+   else await writeFile(temporary,bytes,{mode:!replica.settings.modeless&&entry.executable?0o755:0o644});
+   await mkdir(dirname(target),{recursive:true});
+-  const nativeCode=await replaceTarget(replica,temporary,target,here);
++  const nativeCode=await replaceTarget(replica,temporary,target,here,safe);
+   if(nativeCode!==undefined){await rm(temporary,{force:true});return false;}
+   return true;
+  };
+  if(choice==="keep-local"){if(here!==undefined)keepLocal(replica,path,entry,here);else setFile(replica,path,{...plain(entry),mtimeMs:0,unverified:true as const});}
+  else if(choice==="take-theirs"){
+-  if(here?.isFile()===true)await keepLost(replica,path,target,here,entry.hlc,entry);
++  if(here?.isFile()===true)safe=await keepLost(replica,path,target,here,entry.hlc,entry);
+   if(!await install(undefined))return false;
+   setFile(replica,path,{...plain(entry),mtimeMs:(await lstat(target)).mtimeMs,seenMs:replica.settings.now()});
+  }else{
+   if(here===undefined)return false;
+   const merged=await mergeLocal(replica,path,target,here,known,blob);
+   if(merged===undefined)return false;
+-  await keepLost(replica,path,target,here,entry.hlc,entry);
++  safe=await keepLost(replica,path,target,here,entry.hlc,entry);
+   if(!await install(merged))return false;
+   keepLocal(replica,path,entry,await lstat(target));
+  }
+@@ -383,20 +385,40 @@
+ }
+ 
+ /** 🛟️ Keeps the local file an incoming event is about to overwrite under `lost/<hlc>/<path>` and records the loss in the conflict ledger (`📣️conflicts`): the event names the winner, the lost bytes are named by their hash. `winner` is the incoming entry; a structural loss has none. The copy is always writable: a copy inherits the read-only attribute of its source, and a round that is repeated after a later failure writes the same copy again, which a read-only copy would refuse forever. */
+-export async function keepLost(replica:ReplicaV1,path:string,target:string,here:Stats,hlc:string,winner?:FleetManifestEntryV1):Promise<void>{
+- const copy=lostCopyV1(replica.paths.lost,hlc,path);
+- await mkdir(dirname(copy),{recursive:true});
+- try{
+-  if(here.isSymbolicLink())await writeFile(copy,await readlink(target));
+-  else{
+-   await chmodFileOnlyV1(copy,0o666);
+-   await copyFile(target,copy);
+-   await chmod(copy,(here.mode|0o200)&0o777);
+-  }
+- }catch(error){if(gone(error))return;throw error;}
+- await writeLostManifestV1(copy,hlc,path);
++export async function keepLost(replica:ReplicaV1,path:string,target:string,here:Stats,hlc:string,winner?:FleetManifestEntryV1):Promise<LocalSafeV1>{
++ const proof=await securedV1(replica,path,target,here,hlc);
++ if(proof===undefined)return "absent";
++ await writeLostManifestV1(proof.copy,hlc,path);
+  replica.say({event:"overwritten",path,hlc,lost:lostEventPathV1(hlc,path)});
+- await noteConflict(replica,path,copy,hlc,winner);
++ await noteConflict(replica,path,proof.copy,hlc,winner);
++ return proof;
++}
++
++/** 🪪️ What lets a write go over a local file: the proof of its copy, or that nothing local is at stake (`unchanged`: the file holds what the fleet holds; `absent`: there is no file). */
++export type LocalSafeV1=KeptProofV1|"unchanged"|"absent";
++
++/** 🛟️ The one way local bytes reach `lost/`: `undefined` when the file is gone, `KeptCopyFailedV1` (reported once, in both languages) when the copy is not safe. */
++async function securedV1(replica:ReplicaV1,path:string,target:string,here:Stats,hlc:string):Promise<KeptProofV1|undefined>{
++ const key=`blocked:${path}:held-copy`;
++ try{
++  const proof=await secureCopyV1(here.isSymbolicLink()?{text:await readlink(target)}:{file:target},lostCopyV1(replica.paths.lost,hlc,path),{mode:here.isSymbolicLink()?0o644:here.mode});
++  resolved(replica,key);
++  return proof;
++ }catch(error){
++  if(await lstat(target).then(()=>false,gone))return undefined;
++  const failed=new KeptCopyFailedV1(path,error);
++  noteOnce(replica,key,{event:"blocked",path,reason:"held-copy",message:failed.message});
++  throw failed;
++ }
++}
++
++/** ✋️ The file was written again after its copy was taken: the write is left to the next round. */
++class LocalChangedV1 extends Error{}
++
++async function stillKeptV1(target:string,safe:LocalSafeV1):Promise<void>{
++ if(typeof safe==="string"||safe.source===null)return;
++ const here=await lstat(target).catch(()=>undefined);
++ if(here?.isFile()===true&&(here.mtimeMs!==safe.source.mtimeMs||here.size!==safe.source.size))throw new LocalChangedV1(target);
+ }
+ 
+ /** 📣️ Tells the losing origin that its edit lost: a ledger record with both origins and both hashes, a `conflict` event and a best-effort publication to the store. Reporting never blocks the apply. */
+@@ -500,6 +522,7 @@
+  if(!stages){stages=createStagedPutsV1();stagedPuts.set(replica,stages);}
+  if(!stages.begin(path))return "queued";
+  try{const outcome=await materialiseWork(replica,path,entry,stages,incomingWorktree,signal);if(outcome!=="queued")await stages.invalidate(path);return outcome;}
++ catch(error){if(error instanceof KeptCopyFailedV1||error instanceof LocalChangedV1)return "queued";throw error;}
+  finally{await stages.end(path);}
+ }
+ 
+@@ -523,8 +546,9 @@
+   if(other!==undefined&&other!==path)here=undefined;
+   if(here!==undefined&&!here.isDirectory()){
+    const lose=await differs(target,here,known).catch(error=>{if(gone(error))return false;throw error;});
+-   if(lose){if(!rebasedCopyV1(replica,here,known,entry.hlc)||keepsUnpublishedV1(replica,path,(await hashFileV1(target)).sha256))return keepNewer(replica,path,entry,here);await keepLost(replica,path,target,here,entry.hlc,entry);}
+-   const nativeCode=await removeTarget(target,here);
++   let safe:LocalSafeV1="unchanged";
++   if(lose){if(!rebasedCopyV1(replica,here,known,entry.hlc)||keepsUnpublishedV1(replica,path,(await hashFileV1(target)).sha256))return keepNewer(replica,path,entry,here);safe=await keepLost(replica,path,target,here,entry.hlc,entry);}
++   const nativeCode=await removeTarget(target,here,safe);
+    if(nativeCode!==undefined){noteOnce(replica,`blocked:${path}`,{event:"blocked",path,reason:"sharing-violation"},incomingWorktree,nativeCode,"unlink");return "queued";}
+    durabilityOf(replica).note(dirname(target));
+    await prune(replica,dirname(target));
+@@ -644,11 +668,13 @@
+   }
+   const image=original!==undefined&&cached===undefined?await stagedPutStampV1(temporary,put.bytes):undefined;
+   stamp=(await lstat(temporary)).mtimeMs;
+-  if(older)await keepLost(replica,path,target,here!,entry.hlc,entry);
++  let safe:LocalSafeV1="unchanged";
++  if(restoring&&entry.operation==="put"&&here?.isFile()===true&&(await hashFileV1(target)).sha256!==entry.sha256)safe=await securedV1(replica,path,target,here,entry.hlc)??"absent";
++  if(older)safe=await keepLost(replica,path,target,here!,entry.hlc,entry);
+   if(lose){
+    merged=await mergeLocal(replica,path,target,here!,known,temporary);
+    if(merged===undefined)return await holdBack(replica,path,entry,here!,known);
+-   await keepLost(replica,path,target,here!,entry.hlc,entry);
++   safe=await keepLost(replica,path,target,here!,entry.hlc,entry);
+   }
+   for(let attempt=0;;attempt++){
+    try{await mkdir(dirname(target),{recursive:true});}
+@@ -661,7 +687,7 @@
+     signal?.throwIfAborted();
+     if(cached&&(await stagedPutStampV1(temporary,put.bytes)!==cached.image||cached.invalid||!current(path,put)))return "queued";
+     signal?.throwIfAborted();
+-     const nativeCode=await replaceTarget(replica,temporary,target,here);
++     const nativeCode=await replaceTarget(replica,temporary,target,here,safe);
+     if(nativeCode!==undefined){
+      kept=cached!==undefined?current(path,put)&&!cached.invalid&&signal?.aborted!==true:original!==undefined&&image!==undefined&&image===await stagedPutStampV1(temporary,put.bytes)&&await stages.retain(path,put,temporary,source,original,image,seenMs,current,signal);
+       noteOnce(replica,`blocked:${path}`,{event:"blocked",path,reason:"sharing-violation"},incomingWorktree,nativeCode,"rename",nativeCode==="EPERM"?renameEpermTarget(here):undefined);return "queued";
+@@ -688,7 +714,7 @@
+  }
+  setFile(replica,path,{...plain(entry),mtimeMs:stamp,seenMs:stamp%1000===0?seenMs:Math.max(seenMs,stamp+racyMilliseconds)});
+  releaseBlob(replica,path,entry.sha256!);
+- if(merged!==undefined)await installMerged(replica,path,target,merged,entry,here!);
++ if(merged!==undefined)await installMerged(replica,path,target,merged,entry,here!,"unchanged");
+  return "applied";
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+@@ -143,22 +143,50 @@
+     let _ = fs::write(folder.join(LOST_POLICY["manifestName"].as_str().unwrap_or(".lost.json")), format!("{manifest}\n"));
+ }
+ 
+-pub fn keep_lost(replica: &impl Follower, path: &str, target: &Path, hlc: &str) -> Result<(), Error> {
+-    replica.settings().mutate("lost", || Ok(keep_copy(replica, path, target, hlc)?))
++pub fn keep_lost(replica: &impl Follower, path: &str, target: &Path, hlc: &str) -> Result<KeptProof, Error> {
++    replica.settings().mutate("lost", || keep_copy(replica, path, target, hlc).map_err(|error| uncopied(path, error)))
+ }
+ 
+-fn keep_copy(replica: &impl Follower, path: &str, target: &Path, hlc: &str) -> io::Result<()> {
+-    let copy = lost_copy(&replica.settings().worktree, hlc, path);
+-    if let Some(parent) = copy.parent() { fs::create_dir_all(parent)?; }
+-    let meta = fs::symlink_metadata(target)?;
+-    if meta.file_type().is_symlink() { fs::write(&copy, fs::read_link(target)?.to_string_lossy().as_bytes())?; write_lost_manifest(&copy, hlc, path); return Ok(()); }
+-    let _ = fs::remove_file(&copy);
+-    fs::copy(target, &copy)?;
+-    if fs::metadata(&copy)?.len() != meta.len() { let _ = fs::remove_file(&copy); return Err(io::Error::other("the copy under lost is not as long as the file")); }
+-    write_lost_manifest(&copy, hlc, path);
+-    Ok(())
++/// 🚫️ The error of a copy under `lost/` that could not be written, in both languages.
++fn uncopied(path: &str, error: io::Error) -> Error {
++    Error::Io(io::Error::new(error.kind(), format!("{path}: the copy under lost/ could not be written ({error}), the file stays, nothing replaces it and nothing is sent; it is tried again / {path}: die Kopie unter lost/ konnte nicht geschrieben werden ({error}), die Datei bleibt, nichts ersetzt sie und nichts wird gesendet; es wird erneut versucht")))
+ }
+ 
++fn keep_copy(replica: &impl Follower, path: &str, target: &Path, hlc: &str) -> io::Result<KeptProof> {
++    let proof = secure_copy(target, &lost_copy(&replica.settings().worktree, hlc, path))?;
++    write_lost_manifest(&proof.copy, hlc, path);
++    Ok(proof)
++}
++
++/// 🪪️ Proof that the bytes of a local file stand under `lost/`, written, synced and read back: only [`secure_copy`] makes one, and a head goes over a local file only with it.
++#[derive(Debug)]
++pub struct KeptProof { pub copy: PathBuf, pub bytes: u64, pub sha256: String, sealed: () }
++
++/// 🛟️ Copies `source` (a link keeps its target text) to `copy` through a synced temporary file whose digest is read back before it is renamed: a full disk, an unwritable place or a stop leaves no half copy under the name, a copy that already holds the bytes is taken again, and another content under the name moves aside under its digest.
++pub fn secure_copy(source: &Path, copy: &Path) -> io::Result<KeptProof> {
++    let link = fs::symlink_metadata(source)?.file_type().is_symlink().then(|| fs::read_link(source)).transpose()?;
++    let parent = copy.parent().ok_or_else(|| io::Error::other("the copy has no directory"))?;
++    fs::create_dir_all(parent)?;
++    let name = copy.file_name().ok_or_else(|| io::Error::other("the copy has no name"))?.to_string_lossy().into_owned();
++    let temporary = parent.join(format!(".{}.tmp", std::process::id()));
++    let _ = fs::remove_file(&temporary);
++    let written = (|| {
++        match &link { Some(to) => fs::write(&temporary, to.to_string_lossy().as_bytes())?, None => { fs::copy(source, &temporary)?; } }
++        let mut permissions = fs::metadata(&temporary)?.permissions();
++        if permissions.readonly() { #[allow(clippy::permissions_set_readonly_false)] permissions.set_readonly(false); fs::set_permissions(&temporary, permissions)?; }
++        fs::OpenOptions::new().write(true).open(&temporary)?.sync_all()?;
++        let (wanted, held) = (match &link { Some(to) => semio_framework_hash::sha256_hex(to.to_string_lossy().as_bytes()), None => hash_file(source)?.sha256 }, hash_file(&temporary)?.sha256);
++        if wanted != held { return Err(io::Error::other("the copy differs from the file")); }
++        if let Ok(earlier) = hash_file(copy) { if earlier.sha256 != held { fs::rename(copy, parent.join(format!("{}-{name}", &earlier.sha256[..12])))?; } }
++        fs::rename(&temporary, copy)?;
++        #[cfg(unix)]
++        fs::File::open(parent)?.sync_all()?;
++        Ok(KeptProof { copy: copy.to_owned(), bytes: fs::metadata(copy)?.len(), sha256: held, sealed: () })
++    })();
++    if written.is_err() { let _ = fs::remove_file(&temporary); }
++    written
++}
++
+ /// ⚔️ Removes the older files and links that stand where the directories of an incoming path must be: the newest entry of a file/directory clash wins on every machine, and the loser keeps its bytes under `lost` when it was edited locally.
+ fn retire_blockers(replica: &mut impl Follower, path: &str, hlc: &str) -> Result<bool, Error> {
+     let mut retired = false;
+@@ -278,9 +306,7 @@
+ /// @see ../📣️conflicts/🦀️.rs
+ fn hold_back(replica: &impl Follower, path: &str, hlc: &str, sha256: &str) -> Result<(), Error> {
+     let copy = lost_copy(&replica.settings().worktree, hlc, path);
+-    if let Some(parent) = copy.parent() { fs::create_dir_all(parent)?; }
+-    let _ = fs::remove_file(&copy);
+-    fs::copy(blob_path(&replica.settings().store, sha256)?, &copy)?;
++    secure_copy(&blob_path(&replica.settings().store, sha256)?, &copy).map_err(|error| uncopied(path, error))?;
+     write_lost_manifest(&copy, hlc, path);
+     #[cfg(unix)]
+     { use std::os::unix::fs::PermissionsExt; fs::set_permissions(&copy, fs::Permissions::from_mode(0o644))?; }
+@@ -434,6 +460,7 @@
+         return Ok(Step::Applied);
+     }
+     if !restoring { stale_writer(replica, path, hlc, sha256, &target, known.as_ref()); }
++    if restoring && fs::symlink_metadata(&target).is_ok_and(|meta| meta.is_file()) && hash_file(&target).is_ok_and(|held| held.sha256 != sha256) { keep_lost(replica, path, &target, hlc)?; }
+     let mut merged: Option<Vec<u8>> = None;
+     if !restoring && fs::symlink_metadata(&target).is_ok() && differs_within(&target, known.as_ref(), replica.apply_state().limits.chunk_bytes) {
+         let local = fs::symlink_metadata(&target).ok().filter(|meta| meta.is_file() && (meta.len() == bytes || (known.is_none() && replica.bases().contains_key(path)))).map(|meta| meta.len());
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚧️quarantine/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚧️quarantine/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚧️quarantine/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚧️quarantine/🟦️.ts
+@@ -4,7 +4,7 @@
+ import {appendFile,chmod,copyFile,lstat,mkdir,readdir,readFile,rename,rm} from "node:fs/promises";
+ import {dirname,join} from "node:path";
+ import {blobPathV1,listOriginsV1,parseHlcV1,readEventSpansV1,readHeadV1,type FleetEventV1} from "../../📒️journal/🟦️.ts";
+-import {lostCopyV1} from "../🗃️lost-layout/🟦️.ts";
++import {lostCopyV1,secureCopyV1} from "../🗃️lost-layout/🟦️.ts";
+ import {heldReleaseVerdictV1,staleContentVerdictV1} from "../../🎣️tiers/🟦️.ts";
+ import texts from "./📖️texts/🔣️.json" with {type:"json"};
+ 
+@@ -71,7 +71,7 @@
+   await copyFile(blob,staged);await chmod(staged,mode);
+   await options.beforeSwap?.(path);
+   if(await hashOf(target)!==here){await rm(staged,{force:true});rows.push({...base,outcome:"changed"});continue;}
+-  if(!held){await mkdir(dirname(lost),{recursive:true});await copyFile(target,lost);}
++  if(!held)try{await secureCopyV1({file:target},lost);}catch(error){await rm(staged,{force:true});throw error;}
+   try{await rename(staged,target);}catch(error){await rm(staged,{force:true});throw error;}
+   const outcome=held?"reasserted":"restored",directory=join(worktree,".cache","f");
+   rows.push({...base,outcome});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -93,6 +93,20 @@
+     }
+ }
+ 
++/// 🪪️ The copy under `lost/` before a head goes over the local file; `None` is reported once in both languages and the file, its row and the store stay as they are until the next round.
++fn keep_for_head(replica: &mut Replica, path: &str, target: &Path, head_hlc: &str, wall_ms: u64) -> Option<follow::KeptProof> {
++    match follow::keep_lost(replica, path, target, head_hlc) {
++        Ok(proof) => Some(proof),
++        Err(error) => {
++            let reason = match &error { Error::Io(inner) => inner.to_string(), other => format!("{other:?}") };
++            if !replica.faults.open().any(|fault| fault.kind == "stale-base-write" && fault.path.as_deref() == Some(path) && fault.reason == reason) {
++                replica.faults.note(faults::Fault { kind: "stale-base-write", origin: replica.settings.origin.clone(), path: Some(path.to_owned()), segment: None, byte: None, event: None, reason, since_ms: wall_ms, last_ms: wall_ms, count: 0 }, wall_ms);
++            }
++            None
++        }
++    }
++}
++
+ /// 📣️ Records that the head of another origin loses against the local edit that is published on top of it: the head bytes come from the store blob (a head whose blob is not in the store leaves nothing to record), the winner is the new event of this replica.
+ /// @see ../../📣️conflicts/🦀️.rs
+ fn record_on_top(replica: &Replica, path: &str, head_hlc: &str, head_sha: &str, hlc: &str, sha256: &str, base: Option<&str>) -> Result<(), conflicts::Error> {
+@@ -119,9 +133,9 @@
+     let target = absolute(&replica.settings.worktree, path);
+     let stat = |file: &Path| fs::symlink_metadata(file).ok().filter(|meta| meta.is_file()).map(|meta| (mtime_of(&meta) as u64, meta.len()));
+     if stat(&target) != Some(decided) { return Held::Changed; }
+-    let copy = follow::lost_copy(&replica.settings.worktree, head_hlc, path);
+-    let kept = follow::keep_lost(replica, path, &target, head_hlc).is_ok() && hash_file(&copy).is_ok_and(|hashed| hashed.sha256 == sha256);
+-    if !kept { return Held::KeptFailed; }
++    let Some(proof) = keep_for_head(replica, path, &target, head_hlc, wall_ms) else { return Held::KeptFailed };
++    if proof.sha256 != sha256 { return Held::Changed; }
++    let copy = proof.copy;
+     if stat(&target) != Some(decided) { return Held::Changed; }
+     let reason_kind = match kind { "clash" => conflicts::Reason::Clash, "replay" | "burst" => conflicts::Reason::ReplayedHistory, _ => conflicts::Reason::StaleFile };
+     let home = ledger_home(replica);
+@@ -364,7 +378,7 @@
+                 let (kind, same) = match self.manifest.get(path).map(|entry| &entry.operation) { Some(Operation::Put { sha256: head, .. }) => ("put", *head == sha256), Some(Operation::Delete) => ("delete", false), _ => ("none", false) };
+                 if rebaseline_verdict(true, true, kind, same) == "restore" && !(kind == "none" && Self::joining_marker(marker_text.as_deref())) && (!self.edited_after_marker(marker_text.as_deref(), path, &target) || self.rings.remembers(path, &sha256)) {
+                     let head = self.manifest.get(path).cloned().unwrap_or_else(|| Entry { hlc: self.mint().unwrap_or_default(), operation: Operation::Delete });
+-                    let _ = follow::keep_lost(self, path, &target, &head.hlc);
++                    if keep_for_head(self, path, &target, &head.hlc, wall_ms as u64).is_none() { report.retry.push(path.clone()); continue; }
+                     let reason = format!("rebaseline: content {} differs from the mesh head", &sha256[..12.min(sha256.len())]);
+                     self.note_stale_write(path, &sha256, &match &head.operation { Operation::Put { sha256: held, .. } => held.clone(), _ => String::new() }, &head.hlc, reason, wall_ms as u64);
+                     if kind == "put" {
+@@ -412,7 +426,7 @@
+                 if applied_digest && unproven && !self.kept_marks.get(path.as_str()).is_some_and(|(mark, _)| *mark == mtime_ms as u64) { stamp_override = true; }
+                 if let Some(head) = head.as_ref().filter(|_| !applied_digest && unproven) {
+                     if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &head.hlc, head_sha.unwrap_or_default(), None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+-                    let _ = follow::keep_lost(self, path, &target, &head.hlc);
++                    if keep_for_head(self, path, &target, &head.hlc, wall_ms as u64).is_none() { report.retry.push(path.clone()); continue; }
+                     let reason = format!("{} content {} (origin {}) is an earlier version of head {} (origin {}) that no write after the last sync proves, the head stays", path, &sha256[..12.min(sha256.len())], self.settings.origin, &head_sha.unwrap_or_default()[..12.min(head_sha.unwrap_or_default().len())], hlc_origin(&head.hlc));
+                     self.note_stale_write(path, &sha256, head_sha.unwrap_or_default(), &head.hlc, reason, wall_ms as u64);
+                     updates.push((path.clone(), Known { entry: head.clone(), mtime_ms: current.as_ref().map_or(mtime_ms, |known| known.mtime_ms), seen_ms: current.as_ref().and_then(|known| known.seen_ms).or(Some(wall_ms)), unverified: false }));
+@@ -437,7 +451,7 @@
+                     };
+                     if *held != sha256 && ((jump_leftover(self.jump_ms, mtime_ms as u64) && published_before()) || self.echoes.get(path).is_some_and(|record| record.applied == sha256) || (!continuous && stale_by_stamp)) {
+                         if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &known.entry.hlc, held, None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+-                        let _ = follow::keep_lost(self, path, &target, &known.entry.hlc);
++                        if keep_for_head(self, path, &target, &known.entry.hlc, wall_ms as u64).is_none() { report.retry.push(path.clone()); continue; }
+                         let reason = format!("content {} predates its base {}", &sha256[..12.min(sha256.len())], &held[..12.min(held.len())]);
+                         self.note_stale_write(path, &sha256, held, &known.entry.hlc, reason, wall_ms as u64);
+                         updates.push((path.clone(), Known { entry: known.entry.clone(), mtime_ms: current.as_ref().map_or(mtime_ms, |known| known.mtime_ms), seen_ms: current.as_ref().and_then(|known| known.seen_ms).or(Some(wall_ms)), unverified: false }));
+@@ -653,7 +667,7 @@
+             if base_verdict == "old-file" || base_verdict == "hold" {
+                 if let (Some((head_hlc, head_sha)), Some(entry)) = (base_head.clone(), self.manifest.get(path).cloned()) {
+                     if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &head_hlc, &head_sha, None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+-                    let _ = follow::keep_lost(self, path, &target, &head_hlc);
++                    if keep_for_head(self, path, &target, &head_hlc, wall_ms as u64).is_none() { report.retry.push(path.clone()); continue; }
+                     let (mine, theirs) = (&sha256[..12.min(sha256.len())], &head_sha[..12.min(head_sha.len())]);
+                     let reason = if base_verdict == "old-file" { format!("{path}: {mine} is an earlier version of the head {theirs}, not an edit; it is not published, the bytes are kept under lost/ and the head is applied / {path}: {mine} ist ein früherer Stand des aktuellen Stands {theirs}, keine Änderung; er wird nicht veröffentlicht, die Bytes liegen unter lost/ und der aktuelle Stand wird angewendet") } else { format!("{path}: {mine} was written on an unknown or older base and clashes with the head {theirs}; it is not published, the bytes are kept under lost/ and the head stays (conflict) / {path}: {mine} wurde auf einer unbekannten oder älteren Basis geschrieben und widerspricht dem aktuellen Stand {theirs}; er wird nicht veröffentlicht, die Bytes liegen unter lost/ und der Stand bleibt (Konflikt)") };
+                     self.note_stale_write(path, &sha256, &head_sha, &head_hlc, reason, wall_ms as u64);
+@@ -667,7 +681,7 @@
+             if blind == "stale" && !revert && shared_path && !on_top {
+                 let head_entry = self.manifest.get(path).filter(|entry| matches!(entry.operation, Operation::Put { .. })).cloned();
+                 let head_hlc = head_entry.as_ref().map(|entry| entry.hlc.clone()).unwrap_or_default();
+-                let _ = follow::keep_lost(self, path, &target, &head_hlc);
++                if keep_for_head(self, path, &target, &head_hlc, wall_ms as u64).is_none() { report.retry.push(path.clone()); continue; }
+                 let reason = format!("content {} is an older content of {} that a blind put (no register row, no base) would republish over the newer head, the head stays", &sha256[..12.min(sha256.len())], path);
+                 self.note_stale_write(path, &sha256, head_entry.as_ref().map_or("", |entry| match &entry.operation { Operation::Put { sha256: held, .. } => held.as_str(), _ => "" }), &head_hlc, reason, wall_ms as u64);
+                 if let Some(entry) = head_entry { updates.push((path.clone(), Known { entry, mtime_ms, seen_ms: Some(wall_ms), unverified: false })); }
+@@ -681,7 +695,7 @@
+                     let head_hlc = head_entry.hlc.clone();
+                     let ring = self.rings.of(path, &head).ring.clone();
+                     if !on_top && stale_writer_holds(&ring, &head, &sha256, base.as_deref(), hlc_age_seconds(&head_hlc, &hlc), stale_writer_grace_seconds()) {
+-                        let _ = follow::keep_lost(self, path, &target, &head_hlc);
++                        if keep_for_head(self, path, &target, &head_hlc, wall_ms as u64).is_none() { report.retry.push(path.clone()); continue; }
+                         let reason = format!("content {} is written on base {} while the head {} is older than the grace of a concurrent edit, the head stays", &sha256[..12.min(sha256.len())], base.as_deref().map_or("-", |each| &each[..12.min(each.len())]), &head[..12.min(head.len())]);
+                         self.note_stale_write(path, &sha256, &head, &head_hlc, reason, wall_ms as u64);
+                         updates.push((path.clone(), Known { entry: head_entry, mtime_ms: current.as_ref().map_or(mtime_ms, |known| known.mtime_ms), seen_ms: current.as_ref().and_then(|known| known.seen_ms).or(Some(wall_ms)), unverified: false }));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -1824,8 +1824,9 @@
+     retire_origin(&store, "b", time.get(), true);
+     b.follow_once().unwrap();
+     assert_eq!(fs::read_to_string(sb.worktree.join("src").join("gate.rs")).unwrap(), "new head bytes");
+-    let copies: Vec<String> = lost(&sb.worktree).into_iter().filter(|name| name.ends_with("gate.rs")).collect();
+-    assert_eq!(copies.len(), 1);
++    let mut kept: Vec<String> = lost(&sb.worktree).into_iter().filter(|name| name.ends_with("gate.rs")).map(|name| fs::read_dir(sb.worktree.join(".cache").join("f").join("lost")).unwrap().flatten().find_map(|folder| fs::read_to_string(folder.path().join(&name)).ok()).unwrap()).collect();
++    kept.sort();
++    assert_eq!(kept, ["new head bytes", "old bytes of a bootstrap"], "the held inbound content and the old local bytes, neither over the other");
+     time.set(time.get() + 61_000);
+     assert!(b.sync_complete(), "a retired origin can fulfil the sync condition of the lift");
+ }
+@@ -5366,6 +5367,83 @@
+     let mut sent = 0;
+     for _ in 0..3 { c.follow_once().unwrap(); sent += c.publish_paths(&["notes.txt".to_owned()]).unwrap().published; time.set(time.get() + 1_000); }
+     assert_eq!(sent, 0, "a head this replica never applied is never the base of a put, whatever the stamp");
++}
++
++#[test]
++fn every_safe_copy_case_gives_a_proof_only_for_a_whole_copy_and_never_touches_the_source() {
++    let fixture: Value = serde_json::from_str(include_str!("../../🗃️lost-layout/🧪️tests/🧫️fixtures/🛟️safe-copy.json")).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let (root, name, text) = (temp("safe"), case["name"].as_str().unwrap(), case["source"].as_str().unwrap());
++        let (source, folder) = (root.join("a.txt"), root.join("lost").join("one"));
++        fs::write(&source, text).unwrap();
++        if case["blocked"] == true { fs::write(root.join("lost"), "in the way").unwrap(); } else { fs::create_dir_all(&folder).unwrap(); }
++        if let Some(held) = case["existing"].as_str() { fs::write(folder.join("a.txt"), held).unwrap(); }
++        if let Some(held) = case["leftover"].as_str() { fs::write(folder.join(format!(".{}.tmp", std::process::id())), held).unwrap(); }
++        let proof = crate::follow::secure_copy(&source, &folder.join("a.txt"));
++        assert_eq!(proof.is_err(), case["expect"]["refused"] == true, "{name}: {proof:?}");
++        assert_eq!(fs::read_to_string(&source).unwrap(), text, "{name}");
++        let Ok(proof) = proof else { continue };
++        assert_eq!((fs::read_to_string(&proof.copy).unwrap(), proof.bytes, proof.sha256.as_str()), (text.to_owned(), text.len() as u64, semio_framework_hash::sha256_hex(text.as_bytes()).as_str()), "{name}");
++        let aside: Vec<String> = fs::read_dir(&folder).unwrap().map(|entry| entry.unwrap().path()).filter(|file| *file != proof.copy).map(|file| fs::read_to_string(file).unwrap()).collect();
++        assert_eq!(aside, case["expect"]["aside"].as_str().map(str::to_owned).into_iter().collect::<Vec<_>>(), "{name}");
++    }
++}
++
++/// 🛟️ Twin of `🛟️lost-copy.ts`: with `lost/` unwritable the file stays and nothing is sent; once it can be written the head goes over the file and the bytes are there.
++#[test]
++fn a_local_file_stays_and_is_not_published_while_the_copy_under_lost_cannot_be_written() {
++    for (local, ahead) in [("work nobody had\n", 10i64), ("work nobody had\n", -3_600), ("one\n", 10)] {
++        let (store, time, sc, mut c) = queued_local_file(|now| (now / 1_000) as i64 + ahead);
++        put(&sc.worktree, "notes.txt", local, ((time.get() / 1_000) as i64 + ahead) as u64);
++        let lost_root = sc.worktree.join(".cache").join("f").join("lost");
++        fs::create_dir_all(lost_root.parent().unwrap()).unwrap();
++        let _ = fs::remove_dir_all(&lost_root);
++        fs::write(&lost_root, "in the way").unwrap();
++        for _ in 0..3 { let _ = c.publish_paths(&["notes.txt".to_owned()]); let _ = c.follow_once(); time.set(time.get() + 1_000); }
++        assert_eq!(fs::read_to_string(sc.worktree.join("notes.txt")).unwrap(), local, "{ahead}: the file stays");
++        assert!(sent_of(&store, "c", "notes.txt").is_empty(), "{ahead}: nothing is sent");
++        assert!(c.faults.open().any(|fault| fault.reason.contains("lost/") && fault.reason.contains(" / ")), "{ahead}: reported in both languages");
++        fs::remove_file(&lost_root).unwrap();
++        for _ in 0..4 { c.publish_paths(&["notes.txt".to_owned()]).unwrap(); c.follow_once().unwrap(); time.set(time.get() + 1_000); }
++        assert_eq!(fs::read_to_string(sc.worktree.join("notes.txt")).unwrap(), "three\n", "{ahead}: the head is applied after the retry");
++        assert!(sent_of(&store, "c", "notes.txt").is_empty(), "{ahead}");
++        if local != "one\n" { assert!(lost_texts(&sc.worktree, "notes.txt").iter().any(|text| text == local), "{ahead}: the bytes are kept"); }
++    }
++}
++
++#[test]
++fn a_stop_right_after_the_copy_leaves_the_file_and_the_next_start_takes_the_same_copy() {
++    let mut index = 0;
++    let mut total = usize::MAX;
++    while index <= total {
++        let (store, time) = faulty_world();
++        let (sa, kill) = (timed("a", &store, &time), Rc::new(crate::Kill::default()));
++        let sc = Settings { kill: Some(kill.clone()), ..timed("c", &store, &time) };
++        let mut a = Replica::open(sa.clone()).unwrap();
++        put(&sa.worktree, "notes.txt", "head\n", time.get() / 1_000);
++        a.publish_all().unwrap();
++        time.set(time.get() + 1_000);
++        put(&sc.worktree, "notes.txt", "work nobody had\n", time.get() / 1_000);
++        let mut c = Replica::open(sc.clone()).unwrap();
++        kill.reset();
++        if total != usize::MAX { kill.arm(index, true); }
++        for _ in 0..3 { let _ = c.follow_once(); let _ = c.publish_paths(&["notes.txt".to_owned()]); time.set(time.get() + 1_000); }
++        if total == usize::MAX {
++            total = kill.named().iter().position(|name| name == "lost").expect("a copy is made");
++            index = total;
++            continue;
++        }
++        kill.revive();
++        drop(c);
++        let file = fs::read_to_string(sc.worktree.join("notes.txt")).unwrap();
++        assert_eq!(file, "work nobody had\n", "nothing replaced the file before the stop");
++        let mut c = Replica::open(sc.clone()).unwrap();
++        for _ in 0..3 { c.follow_once().unwrap(); c.publish_paths(&["notes.txt".to_owned()]).unwrap(); time.set(time.get() + 1_000); }
++        assert_eq!(fs::read_to_string(sc.worktree.join("notes.txt")).unwrap(), "head\n");
++        assert!(lost_texts(&sc.worktree, "notes.txt").iter().any(|text| text == "work nobody had\n"));
++        assert!(sent_of(&store, "c", "notes.txt").is_empty());
++        break;
++    }
+ }
+ 
+ fn sent_of(store: &Path, origin: &str, path: &str) -> Vec<Option<String>> {

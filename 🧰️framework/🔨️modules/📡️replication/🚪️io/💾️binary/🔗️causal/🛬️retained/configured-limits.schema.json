@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Configured retained causal batch cases",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "field",
+      "maximum",
+      "accepted"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "field": {
+        "enum": [
+          "bytes",
+          "envelopes",
+          "dependencies_per_envelope",
+          "total_dependencies",
+          "target_segments_per_envelope",
+          "total_target_segments",
+          "identifier_bytes",
+          "schema_bytes",
+          "payload_bytes",
+          "trailing"
+        ]
+      },
+      "maximum": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

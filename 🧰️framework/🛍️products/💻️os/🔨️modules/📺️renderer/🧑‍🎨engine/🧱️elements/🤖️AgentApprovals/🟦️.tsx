@@ -11,7 +11,7 @@
 
 // #region 🔌️Adapters
 import { useEffect, useState, type ReactElement } from "../⚛️react-port/🟦️.ts";
-import { Button, useLabel } from "@semio-tech/ui-react";
+import { Button, SharedBorderRow, useLabel } from "@semio-tech/ui-react";
 import { agentUiLabel } from "../🔗️AgentBridge/🟦️.tsx";
 import { type PendingAgentApproval } from "../🔗️AgentBridge/🟢️shared/🟦️.tsx";
 import { type ApprovalDecision, type ApprovalWithdrawal } from "@semio-tech/framework/mcp/bridge";
@@ -208,11 +208,11 @@ export function AgentApprovalAffordance({ approvalId, summary, requestedAtMs, st
         </p>
       )}
       {decidable ? (
-        <div role="group" aria-label={actionsLabel} className="flex flex-wrap items-stretch">
+        <SharedBorderRow wrap role="group" aria-label={actionsLabel}>
           <Button type="button" variant="ghost" icon="x" className="flex-1" id={`framework.approvals.deny.${approvalId}`} text={denyLabel} aria-label={`${denyLabel}: ${subject}`} onClick={() => onDecision?.(approvalId, "deny")} />
           <Button type="button" icon="check" className="flex-1" id={`framework.approvals.once.${approvalId}`} text={onceLabel} aria-label={`${onceLabel}: ${subject}`} onClick={() => onDecision?.(approvalId, "once")} />
           <Button type="button" variant="ghost" icon="check" className="flex-1" id={`framework.approvals.session.${approvalId}`} text={sessionLabel} aria-label={`${sessionLabel}: ${subject}`} onClick={() => onDecision?.(approvalId, "session")} />
-        </div>
+        </SharedBorderRow>
       ) : null}
     </section>
   );

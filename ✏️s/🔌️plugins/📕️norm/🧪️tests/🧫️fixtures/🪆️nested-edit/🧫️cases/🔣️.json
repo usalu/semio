@@ -246,5 +246,340 @@
       "value": "6",
       "accept": false
     }
+  ],
+  "pickedText": [
+    {
+      "name": "digits become the integer of a class field",
+      "schema": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "path": "",
+      "text": "2",
+      "value": 2
+    },
+    {
+      "name": "zero stays an integer",
+      "schema": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "path": "",
+      "text": "0",
+      "value": 0
+    },
+    {
+      "name": "a negative whole number is an integer",
+      "schema": {
+        "type": "integer"
+      },
+      "path": "",
+      "text": "-1",
+      "value": -1
+    },
+    {
+      "name": "an optional class is typed by its schema while the document holds nothing",
+      "schema": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 0
+      },
+      "path": "",
+      "text": "3",
+      "nullable": true,
+      "value": 3
+    },
+    {
+      "name": "a decimal becomes the number of a number field",
+      "schema": {
+        "type": "number"
+      },
+      "path": "",
+      "text": "2.5",
+      "value": 2.5
+    },
+    {
+      "name": "true becomes a yes/no value",
+      "schema": {
+        "type": "boolean"
+      },
+      "path": "",
+      "text": "true",
+      "value": true
+    },
+    {
+      "name": "false becomes a yes/no value",
+      "schema": {
+        "type": "boolean"
+      },
+      "path": "",
+      "text": "false",
+      "value": false
+    },
+    {
+      "name": "an optional yes/no field is typed by its schema",
+      "schema": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "path": "",
+      "text": "true",
+      "nullable": true,
+      "value": true
+    },
+    {
+      "name": "digits stay text in a text field",
+      "schema": {
+        "type": "string"
+      },
+      "path": "",
+      "text": "2",
+      "value": "2"
+    },
+    {
+      "name": "true stays text in a text field",
+      "schema": {
+        "type": "string"
+      },
+      "path": "",
+      "text": "true",
+      "value": "true"
+    },
+    {
+      "name": "a leaf below a replaced object is typed by its own schema",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "count",
+          "open"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "x-semio-ui": {
+              "label": {
+                "en": "Field",
+                "de": "Feld"
+              }
+            }
+          },
+          "open": {
+            "type": "boolean",
+            "x-semio-ui": {
+              "label": {
+                "en": "Field",
+                "de": "Feld"
+              }
+            }
+          }
+        }
+      },
+      "path": "count",
+      "text": "4",
+      "value": 4
+    },
+    {
+      "name": "a yes/no leaf below a replaced object is typed by its own schema",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "count",
+          "open"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "x-semio-ui": {
+              "label": {
+                "en": "Field",
+                "de": "Feld"
+              }
+            }
+          },
+          "open": {
+            "type": "boolean",
+            "x-semio-ui": {
+              "label": {
+                "en": "Field",
+                "de": "Feld"
+              }
+            }
+          }
+        }
+      },
+      "path": "open",
+      "text": "false",
+      "value": false
+    },
+    {
+      "name": "a leaf of a list row is typed by the item schema",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "count",
+            "open"
+          ],
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "open": {
+              "type": "boolean",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            }
+          }
+        }
+      },
+      "path": "[0].count",
+      "text": "4",
+      "value": 4
+    },
+    {
+      "name": "a fraction is no whole number",
+      "schema": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "path": "",
+      "text": "2.5",
+      "refused": true
+    },
+    {
+      "name": "a decimal point is no whole number",
+      "schema": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "path": "",
+      "text": "2.0",
+      "refused": true
+    },
+    {
+      "name": "a word is no whole number",
+      "schema": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "path": "",
+      "text": "two",
+      "refused": true
+    },
+    {
+      "name": "a blank is no whole number",
+      "schema": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "path": "",
+      "text": " 2",
+      "refused": true
+    },
+    {
+      "name": "a leading zero is no clean number",
+      "schema": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "path": "",
+      "text": "02",
+      "refused": true
+    },
+    {
+      "name": "a plus sign is no clean number",
+      "schema": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "path": "",
+      "text": "+2",
+      "refused": true
+    },
+    {
+      "name": "nothing is no whole number",
+      "schema": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "path": "",
+      "text": "",
+      "refused": true
+    },
+    {
+      "name": "a word is no number",
+      "schema": {
+        "type": "number"
+      },
+      "path": "",
+      "text": "NaN",
+      "refused": true
+    },
+    {
+      "name": "a unit is no number",
+      "schema": {
+        "type": "number"
+      },
+      "path": "",
+      "text": "2.5 m",
+      "refused": true
+    },
+    {
+      "name": "a yes/no value is no number",
+      "schema": {
+        "type": "number"
+      },
+      "path": "",
+      "text": "true",
+      "refused": true
+    },
+    {
+      "name": "a capital is no yes/no value",
+      "schema": {
+        "type": "boolean"
+      },
+      "path": "",
+      "text": "True",
+      "refused": true
+    },
+    {
+      "name": "a digit is no yes/no value",
+      "schema": {
+        "type": "boolean"
+      },
+      "path": "",
+      "text": "1",
+      "refused": true
+    },
+    {
+      "name": "null is no yes/no value",
+      "schema": {
+        "type": "boolean"
+      },
+      "path": "",
+      "text": "null",
+      "refused": true
+    }
   ]
 }

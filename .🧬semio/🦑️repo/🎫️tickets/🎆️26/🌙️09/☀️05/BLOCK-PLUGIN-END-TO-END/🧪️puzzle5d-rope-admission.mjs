@@ -1,21 +1,48 @@
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { strict as assert } from "node:assert";
-const { Validator } = createRequire(process.cwd()+"/package.json")("jsonschema");
-const root=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/";
-const fixture=JSON.parse(readFileSync(root+"🧪️puzzle5d-rope-admission.json"));
-const schema=JSON.parse(readFileSync(root+"🔣️puzzle5d-rope-admission.json"));
-const validator=new Validator(); assert.ok(validator.validate(fixture,schema).valid);
-const resolve=(id,rows)=>{
- if(Buffer.byteLength(id,"utf8")>fixture.maxUtf8Bytes || [...id].length>fixture.maxCodepoints || rows.length>fixture.maxRopeKinds) return "limit";
- if(id==="") return "accepted";
- const n=rows.filter(x=>x===id).length;return n===0?"unresolved":n===1?"accepted":"ambiguous";
-};
-const patch=readFileSync(root+"🗑️generated/🧩️puzzle5d-rope-admission-incomplete.patch","utf8");
-assert.ok(patch.includes('+            "type": "string",\n+            "maxLength": 256'));
-const admittedId={type:"string",maxLength:fixture.maxCodepoints};
-for(const c of fixture.cases) { assert.equal(resolve(c.reference,c.destination),c.outcome,c.id); assert.equal(validator.validate(c.reference,admittedId).valid,[...c.reference].length<=fixture.maxCodepoints,c.id); }
-for(const c of fixture.closureCases) { assert.equal(resolve(c.ropeId,[c.ropeId]),"accepted"); assert.equal(resolve(c.fastenerId,c.destinationFasteners),c.outcome); }
-let staged=[],published=[];for(const id of fixture.lateFailure.references){if(resolve(id,fixture.lateFailure.destination)!=="accepted"){staged=[];break}staged.push(id)}if(staged.length===fixture.lateFailure.references.length)published=staged;
-assert.equal(published.length,fixture.lateFailure.published);
-console.log("Proposed rope admission: bounded exact references, Unicode, ambiguity, limits and simulated all-or-nothing publication passed; native path unexecuted");
+import { Validator } from "jsonschema";
+
+const read = (file, base = import.meta.url) => JSON.parse(readFileSync(new URL(file, base), "utf8"));
+const repository = new URL("../../../../../../../", import.meta.url);
+const fixture = read("./🧪️puzzle5d-rope-admission.json");
+const fixtureSchema = read("./🔣️puzzle5d-rope-admission.json");
+const block = read("✏️s/🔌️plugins/🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧬️schema/🔣️.json", repository);
+const puzzle = read("✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖌️session/📥️snapshot-import/🧬️schema/🔣️.json", repository);
+const producer = block.properties.gripKinds.items.properties.defaultRopeKind;
+const consumer = puzzle.properties.grips.items.properties.defaultRopeKind;
+const validator = new Validator();
+assert.ok(validator.validate(fixture, fixtureSchema).valid);
+assert.equal(consumer.maxLength, fixture.maxCodepoints);
+assert.equal(producer.maxLength, consumer.maxLength);
+
+function resolve(id, rows, authored = true) {
+  if (authored && (Buffer.byteLength(id, "utf8") > fixture.maxUtf8Bytes || [...id].length > consumer.maxLength || rows.length > fixture.maxRopeKinds)) return "limit";
+  if (id === "") return "accepted";
+  const count = rows.filter(row => row === id).length;
+  return count === 0 ? "unresolved" : count === 1 ? "accepted" : "ambiguous";
+}
+
+for (const row of fixture.cases) {
+  assert.equal(resolve(row.reference, row.destination), row.outcome, row.id);
+  assert.equal(validator.validate(row.reference, consumer).valid, [...row.reference].length <= consumer.maxLength, row.id);
+  assert.equal(validator.validate(row.reference, producer).valid, [...row.reference].length <= producer.maxLength, row.id);
+}
+for (const row of fixture.closureCases) {
+  assert.equal(resolve(row.ropeId, [row.ropeId]), "accepted", row.id);
+  assert.equal(resolve(row.fastenerId, row.destinationFasteners, false), row.outcome, row.id);
+}
+
+const { references, destination, published } = fixture.lateFailure;
+const referenceResults = references.map(id => resolve(id, destination));
+assert.equal(referenceResults.every(result => result === "accepted") ? references.length : 0, published);
+console.log(`Actual Block and Puzzle wire schemas validated with producer limit ${producer.maxLength} and consumer limit ${consumer.maxLength}. Neutral reference results matched the independent exact-ID oracle.`);
+
+const mountedFixture = read("✏️s/🔌️plugins/🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json", repository);
+const geometry = structuredClone(mountedFixture.wire);
+geometry.gripKinds[0].defaultRopeKind = "rope-a";
+assert.ok(validator.validate(geometry, block).valid, "actual mounted geometry wire with authored rope");
+assert.equal(geometry.gripKinds[0].defaultRopeKind, "rope-a");
+assert.equal(resolve(geometry.gripKinds[0].defaultRopeKind, ["rope-a"]), "accepted");
+assert.equal(resolve(geometry.gripKinds[0].defaultRopeKind, []), "unresolved");
+assert.equal(resolve(geometry.gripKinds[0].defaultRopeKind, ["rope-a", "rope-a"]), "ambiguous");
+console.log("Mounted Block geometry fixture validates with an authored rope and exact authority vectors");

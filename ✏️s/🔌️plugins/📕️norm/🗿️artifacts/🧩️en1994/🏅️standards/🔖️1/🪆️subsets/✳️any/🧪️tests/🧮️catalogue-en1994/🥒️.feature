@@ -63,17 +63,16 @@ Feature: EN 1994 catalogue formulas reproduce the hand-checked worked examples
       | e1-16-fire-corner-60     | E1-16   | fire_corner_60              | 941.389    | 1e-3      |
       | e1-17-beta1-k01          | E1-17   | beta1_k01                   | 0.93985    | 1e-4      |
       | e1-17-beta2-k01          | E1-17   | beta2_k01                   | 0.62814    | 1e-4      |
-      | e1-18-cross-ribbed       | E1-18   | girder_cross_ribbed         | 0.055      | 1e-9      |
-      | e1-18-cross-solid        | E1-18   | girder_cross_solid          | 0.088      | 1e-9      |
+      | e1-18-cross              | E1-18   | girder_cross                | 0.088      | 1e-9      |
       | e1-18-as-min             | E1-18   | girder_as_min               | 0.0005     | 1e-9      |
       | e1-18-delta-sigma-ts     | E1-18   | delta_sigma_ts_example      | 9654893.85 | 1e-9      |
       | e1-18-end-plate-open     | E1-18   | end_plate_open              | 931128.3   | 1e-6      |
       | e1-18-end-plate-capped   | E1-18   | end_plate_capped            | 510000     | 1e-9      |
       | e1-18-crack-band-k6      | E1-18   | crack_band_k6               | 0.44996    | 2e-3      |
-      | e1-19-fire-steel-60      | E1-19   | beam_fire_steel_60          | 368.8639   | 3e-3      |
+      | e1-19-fire-steel-60      | E1-19   | beam_fire_steel_60          | 379.85531  | 3e-3      |
       | e1-19-fire-soffit-60     | E1-19   | beam_fire_soffit_60         | 775.9448   | 1e-3      |
       | e1-19-fire-mid-60        | E1-19   | beam_fire_mid_60            | 125.9835   | 1e-3      |
-      | e1-19-fire-mfi-120       | E1-19   | beam_fire_mfi_120           | 245753.88  | 3e-3      |
+      | e1-19-fire-mfi-120       | E1-19   | beam_fire_mfi_120           | 220967.44  | 3e-3      |
       | e1-20-stud-endurance     | E1-20   | fatigue_stud_endurance      | 429444868.57 | 1e-6    |
       | e1-20-stud-damage        | E1-20   | fatigue_stud_damage         | 0.011642938  | 1e-6      |
       | e1-20-rebar-damage       | E1-20   | fatigue_rebar_damage        | 0.089049251  | 1e-6      |
@@ -105,4 +104,4 @@ Feature: EN 1994 catalogue formulas reproduce the hand-checked worked examples
       | e1-25-creep-defl-total   | E1-25   | creep_defl_total            | 0.017762124 | 2e-3     |
       | e1-26-fire-crit-mu05     | E1-26   | fire_crit_mu05              | 584.66526  | 1e-6      |
       | e1-26-fire-crit-mu03     | E1-26   | fire_crit_mu03              | 663.77669  | 1e-6      |
-      | e1-26-fire-protected-90  | E1-26   | fire_protected_90           | 507.88182  | 3e-3      |
+      | e1-26-fire-protected-90  | E1-26   | fire_protected_90           | 523.11372  | 3e-3      |

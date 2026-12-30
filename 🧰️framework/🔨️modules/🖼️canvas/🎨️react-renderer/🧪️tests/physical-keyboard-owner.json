@@ -1,0 +1,13 @@
+{
+  "pointerId": 61,
+  "position": [
+    500,
+    300
+  ],
+  "keys": [
+    "ArrowRight",
+    "Enter"
+  ],
+  "physicalDowns": 1,
+  "totalDowns": 2
+}

@@ -1,0 +1,14 @@
+# Form choice names and selection state
+
+The page inspector formerly put a filled or empty circle into the tree item's visible label. That label was also the only indication of selection offered to the accessibility tree. The choice view now carries a separate boolean alongside the existing display text, exact action value and target. The visual presentation keeps the circle. An explicit accessible label uses the choice text alone. Single-choice entries set tree-item selection semantics. The independent multi-select entries provide a localized selected or unselected description, consistent with the shared builder's single-selection contract.
+
+For equal-name radio widgets, the authored Rust fixture distinguishes their instance captions and selection state in English and German. The existing choice-comma controls still verify the original value reaches the structured action without splitting on commas. The pinned Rust parser accepted the inspector module, the source regression switched from red to green, and the 15:33 full focused gate completed 458 of 458. The independently mounted multi-select fixture verifies the saved values and visible selection highlights using pypdf and PyMuPDF. Accessibility-tree interaction against the fresh PDF candidate remains to be verified.
+## Shared renderer follow-through
+
+The shared non-sortable TreeItem renderer now points each of the property, default group and leaf role-bearing elements at its description through `aria-describedby`. The ID refers to rendered content, including for expandable default rows. Tree rows without descriptions do not emit a reference. The prior source failed the role-owner check and the revised source passes. The DOM regression uses neutral vectors and Testing Library's independent accessible-description query. The bilingual sealed gate checks actual IDREF resolution for multi-select and distinguishes radio ARIA selection. [Mounted gate](FORM-CHOICE-SPOKEN-GATE.md)
+
+## 28 December 02:22 UTC
+
+The existing shared TreeItem was mounted locally using React, JSDOM, Testing Library and the installed accessibility computation library. Five cases passed. The four combinations of property/default and expandable/leaf rows exposed their English or German description on the treeitem, kept the same description reference after a rerender, and removed both the reference and its target when the description was cleared. A fifth row with no description started without an IDREF. The isolated witness uses the same checked-in vectors as the Vitest case. This exercises the actual shared React component, while the PDF-specific Rust binding and browser form journey still await a fresh artifact.
+
+`tree-row-description-dom-witness.tsx` retains this reproducible lighter test route; run 20261228T022133863Z-86825-gqeqib passed.

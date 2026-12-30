@@ -65,6 +65,21 @@ class Projection(unittest.TestCase):
 
 
 class Outcome(unittest.TestCase):
+    def test_family_vectors_agree_with_the_layer_and_with_numpy(self):
+        with open(os.path.join(HERE, "..", "..", "🧫️fixtures", "👪️family-verdicts", "🔣️.json"), encoding="utf8") as handle:
+            cases = json.load(handle)["cases"]
+        order = steps.verdict_order()
+        for case in cases:
+            rows = {row["id"]: (row["status"], row["utilisation"]) for row in case["rows"]}
+            if case["expected"] is None:
+                with self.assertRaises(AssertionError):
+                    steps.check_outcome(rows, case["check"])
+                continue
+            self.assertEqual(steps.check_outcome(rows, case["check"]), case["expected"], case["id"])
+            members = [rows[case["check"]]] if case["check"] in rows else [row for key, row in rows.items() if key.startswith(case["check"] + ".")]
+            reference = order[int(numpy.min([order.index(status) for status, _ in members]))]
+            self.assertEqual(reference, case["expected"]["status"], case["id"])
+
     def test_exact_row_wins_and_a_family_is_judged_by_its_worst_row(self):
         rows = {"a.wall": ("pass", 0.4), "b.wall.lc1": ("pass", 0.5), "b.wall.lc2": ("fail", 1.2), "b.wallet": ("pass", 9.0)}
         self.assertEqual(steps.check_outcome(rows, "a.wall"), {"status": "pass", "utilisation": 0.4})

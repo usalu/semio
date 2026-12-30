@@ -1,0 +1,20 @@
+{
+  "manufacturerFile": null,
+  "products": null,
+  "catalogExtensions": null,
+  "editionProfile": null,
+  "correctionAsOf": null,
+  "strictMode": null,
+  "geometry": null,
+  "curves": null,
+  "limits": null,
+  "statedZeros": {
+    "stated": [
+      {
+        "path": "catalog.products[id=VLV-50-001].configuration.attributes.authorityMin",
+        "reason": "Data sheet of the manufacturer, page 3: no minimum authority"
+      }
+    ],
+    "withdrawn": []
+  }
+}

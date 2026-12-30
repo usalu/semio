@@ -1,0 +1,72 @@
+edit	row	title_en	title_de	before	after	status_before	status_after
+	en1994.1-2.4.2.insulation.beam-B1	Tabulated fire insulation thickness	Tabellarische Brandschutzdämmstärke	0.7200	0.7200	UnverifiedBasis	UnverifiedBasis
+	en1994.1-2.4.2.table-column.col-C1	Tabulated data of composite columns	Tabellarische Daten von Verbundstützen	0.0000	0.0000	UnverifiedBasis	UnverifiedBasis
+	en1994.1-2.4.3.5.column.col-C1	Fire resistance of the composite column (simple calculation model)	Brandwiderstand der Verbundstütze (einfaches Rechenmodell)	0.0000	0.0000	NotApplicable	NotApplicable
+	en1994.1-2.4.3.mfi.beam-B1	Fire bending resistance at the steel temperature	Brandbiegetragfähigkeit bei Stahltemperatur	0.0849	0.0849	UnverifiedBasis	UnverifiedBasis
+	en1994.1-2.4.3.theta.beam-B1	Critical temperature method	Kritische-Temperatur-Verfahren	0.3152	0.3152	UnverifiedBasis	UnverifiedBasis
+	en1994.1-2.slab.insulation.slab-S1	Slab insulation criterion h_eff	Deckenwärmedämmkriterium h_eff	0.7477	0.7477	UnverifiedBasis	UnverifiedBasis
+	en1994.2.fatigue	Bridge fatigue	Brückenermüdung	0.0000	0.0000	NotApplicable	NotApplicable
+	en1994.3.materials.beam-B1	Material validity ranges	Werkstoffgrenzen	0.9000	0.9000	UnverifiedBasis	UnverifiedBasis
+	en1994.5.4.1.2.beff.beam-B1	Effective width b_eff	Mitwirkende Breite b_eff	0.0000	0.0000	Info	Info
+	en1994.5.4.1.2.le.beam-B1	Equivalent span L_e for the span position	Ersatzstützweite L_e für die Feldlage	0.0000	0.0000	Info	Info
+	en1994.5.5.class.beam-B1	Steel section classification	Querschnittsklasse Stahlprofil	0.0000	0.0000	Info	Info
+	en1994.6.2.1.3.linear.beam-B1	Partial connection, linear interpolation (conservative)	Teilverbund, lineare Interpolation (konservativ)	0.1940	0.1940	UnverifiedBasis	UnverifiedBasis
+	en1994.6.2.1.3.mrd.beam-B1	Composite plastic bending resistance	Plastische Verbund-Biegetragfähigkeit	0.1830	0.1830	UnverifiedBasis	UnverifiedBasis
+	en1994.6.2.1.4.mkappa.beam-B1	Non-linear bending resistance (M-κ)	Nichtlineare Biegetragfähigkeit (M-κ)	0.1708	0.1708	UnverifiedBasis	UnverifiedBasis
+	en1994.6.2.1.construction.beam-B1	Construction-stage steel bending	Biegung Stahl im Bauzustand	0.1769	0.1769	UnverifiedBasis	UnverifiedBasis
+	en1994.6.2.2.4.vm-sagging.beam-B1	Bending–shear interaction in the sagging region	Interaktion Biegung–Querkraft im Feldbereich	0.1684	0.1684	UnverifiedBasis	UnverifiedBasis
+	en1994.6.2.2.vpl.beam-B1	Vertical shear resistance	Querkrafttragfähigkeit	0.0969	0.0969	UnverifiedBasis	UnverifiedBasis
+	en1994.6.4.ltb.beam-B1	Lateral-torsional buckling	Biegedrillknicken	0.0000	0.0000	NotApplicable	NotApplicable
+	en1994.6.4.patch.beam-B1	Patch loading of the steel web	Konzentrierte Lasteinleitung in den Stahlsteg	0.0000	0.0000	NotApplicable	NotApplicable
+	en1994.6.6.1.1.layout.beam-B1	Studs inside the designed span	Bolzen innerhalb der bemessenen Stützweite	0.0000	0.0000	Info	Info
+	en1994.6.6.1.2.etamin.beam-B1	Minimum degree of shear connection	Mindestverdübelungsgrad	0.7557	0.7557	UnverifiedBasis	UnverifiedBasis
+	en1994.6.6.2.perstud.beam-B1	Longitudinal shear force per headed stud	Längsschubkraft je Kopfbolzen	0.0000	0.0000	UnverifiedBasis	UnverifiedBasis
+	en1994.6.6.3.1.prd.beam-B1	Headed stud resistance P_Rd vs moment-dependent demand	Tragfähigkeit Kopfbolzen P_Rd gegen momentenabhängige Beanspruchung	0.0000	0.0000	UnverifiedBasis	UnverifiedBasis
+	en1994.6.6.5.5.spacing.beam-B1	Stud longitudinal spacing limits	Grenzwerte Bolzenlängsabstand	0.6333	0.6333	UnverifiedBasis	UnverifiedBasis
+	en1994.6.6.5.detailing.beam-B1	Stud detailing rules	Konstruktionsregeln Kopfbolzen	0.9789	0.9789	UnverifiedBasis	UnverifiedBasis
+	en1994.6.6.6.vlrd.beam-B1	Longitudinal shear in the slab	Längsschub in der Gurtplatte	0.0000	0.0000	UnverifiedBasis	UnverifiedBasis
+	en1994.6.7.1.scope.col-C1	Simplified method: scope	Vereinfachtes Verfahren: Anwendungsbereich	0.8623	0.8623	UnverifiedBasis	UnverifiedBasis
+	en1994.6.7.3.mn.col-C1	Composite column M–N interaction	M–N-Interaktion Verbundstütze	0.0467	0.0467	UnverifiedBasis	UnverifiedBasis
+	en1994.6.7.3.npl.col-C1	Composite column axial resistance	Normalkrafttragfähigkeit Verbundstütze	0.1436	0.1436	UnverifiedBasis	UnverifiedBasis
+	en1994.6.7.4.introduction.col-C1	Introduction of loads into the composite column	Lasteinleitung in die Verbundstütze	0.9439	0.9439	UnverifiedBasis	UnverifiedBasis
+	en1994.7.2.2.stress.beam-B1	SLS characteristic stress limitation (staged)	GZG charakteristische Spannungsbegrenzung (phasenweise)	0.1419	0.1419	UnverifiedBasis	UnverifiedBasis
+	en1994.7.3.1.deflection-variable.beam-B1	SLS deflection from variable actions	Durchbiegung GZG aus veränderlichen Einwirkungen	0.0335	0.0335	UnverifiedBasis	UnverifiedBasis
+	en1994.7.3.1.deflection.beam-B1	SLS deflection with creep and shrinkage	Durchbiegung GZG mit Kriechen und Schwinden	0.4235	0.4235	UnverifiedBasis	UnverifiedBasis
+	en1994.7.4.crack.beam-B1	SLS crack control and minimum reinforcement	GZG Rissbreitenbegrenzung und Mindestbewehrung	0.6919	0.6919	UnverifiedBasis	UnverifiedBasis
+	en1994.9.3.sheeting.slab-S1	Sheeting as formwork at construction stage	Profilblech als Schalung im Bauzustand	0.7715	0.7715	UnverifiedBasis	UnverifiedBasis
+	en1994.9.7.2.mrd.slab-S1	Composite slab bending with partial connection	Biegung Verbunddecke mit Teilverbund	0.1752	0.1752	UnverifiedBasis	UnverifiedBasis
+	en1994.9.7.3.mk.slab-S1	Composite slab longitudinal shear (m–k)	Längsschub Verbunddecke (m–k)	0.3255	0.3255	UnverifiedBasis	UnverifiedBasis
+	en1994.9.7.5.vrd.slab-S1	Composite slab vertical shear	Querkraft Verbunddecke	0.2741	0.2741	UnverifiedBasis	UnverifiedBasis
+	en1994.9.7.6.punching.slab-S1	Composite slab punching shear	Durchstanzen Verbunddecke	0.0000	0.0000	NotApplicable	NotApplicable
+	en1994.9.8.sls.slab-S1	Composite slab serviceability and detailing	Verbunddecke Gebrauchstauglichkeit und Konstruktion	0.5882	0.5882	UnverifiedBasis	UnverifiedBasis
+	en1994.action.single-source.beam-B1.G-finishes	Single characteristic load source	Eine charakteristische Lastquelle	0.0000	0.0000	Info	Info
+	en1994.action.single-source.beam-B1.G-slab	Single characteristic load source	Eine charakteristische Lastquelle	0.0000	0.0000	Info	Info
+	en1994.action.single-source.beam-B1.G-steel	Single characteristic load source	Eine charakteristische Lastquelle	0.0000	0.0000	Info	Info
+	en1994.action.single-source.beam-B1.G-steel-comp	Single characteristic load source	Eine charakteristische Lastquelle	0.0000	0.0000	Info	Info
+	en1994.action.single-source.beam-B1.G-wet	Single characteristic load source	Eine charakteristische Lastquelle	0.0000	0.0000	Info	Info
+	en1994.action.single-source.beam-B1.Q-constr	Single characteristic load source	Eine charakteristische Lastquelle	0.0000	0.0000	Info	Info
+	en1994.action.single-source.beam-B1.Q-office	Single characteristic load source	Eine charakteristische Lastquelle	0.0000	0.0000	Info	Info
+	en1994.action.single-source.slab-S1.G-slab	Single characteristic load source	Eine charakteristische Lastquelle	0.0000	0.0000	Info	Info
+	en1994.action.single-source.slab-S1.Q-constr	Single characteristic load source	Eine charakteristische Lastquelle	0.0000	0.0000	Info	Info
+	en1994.action.single-source.slab-S1.Q-slab	Single characteristic load source	Eine charakteristische Lastquelle	0.0000	0.0000	Info	Info
+	en1994.c94-09.acceleration.case-frequency	Natural frequency of a composite floor beam – Floor acceleration and comfort	Eigenfrequenz eines Verbunddeckenträgers – Deckenbeschleunigung und Schwingungskomfort	0.0000	0.0000	NotApplicable	NotApplicable
+	en1994.c94-09.frequency.case-frequency	Natural frequency of a composite floor beam – fmin ≤ f1	Eigenfrequenz eines Verbunddeckenträgers – fmin ≤ f1	0.3151	0.3151	Pass	Pass
+beams[id=beam-B1].spanM = 11	en1994.1-2.4.3.mfi.beam-B1	Fire bending resistance at the steel temperature	Brandbiegetragfähigkeit bei Stahltemperatur	0.0849	0.1460	UnverifiedBasis	UnverifiedBasis
+beams[id=beam-B1].spanM = 11	en1994.6.2.1.3.linear.beam-B1	Partial connection, linear interpolation (conservative)	Teilverbund, lineare Interpolation (konservativ)	0.1940	0.3928	UnverifiedBasis	UnverifiedBasis
+beams[id=beam-B1].spanM = 11	en1994.6.2.1.3.mrd.beam-B1	Composite plastic bending resistance	Plastische Verbund-Biegetragfähigkeit	0.1830	0.3561	UnverifiedBasis	UnverifiedBasis
+beams[id=beam-B1].spanM = 11	en1994.6.2.1.4.mkappa.beam-B1	Non-linear bending resistance (M-κ)	Nichtlineare Biegetragfähigkeit (M-κ)	0.1708	0.2906	UnverifiedBasis	UnverifiedBasis
+beams[id=beam-B1].spanM = 11	en1994.6.2.1.construction.beam-B1	Construction-stage steel bending	Biegung Stahl im Bauzustand	0.1769	0.3344	UnverifiedBasis	UnverifiedBasis
+beams[id=beam-B1].spanM = 11	en1994.6.2.2.4.vm-sagging.beam-B1	Bending–shear interaction in the sagging region	Interaktion Biegung–Querkraft im Feldbereich	0.1684	0.2872	UnverifiedBasis	UnverifiedBasis
+beams[id=beam-B1].spanM = 11	en1994.6.2.2.vpl.beam-B1	Vertical shear resistance	Querkrafttragfähigkeit	0.0969	0.1332	UnverifiedBasis	UnverifiedBasis
+beams[id=beam-B1].spanM = 11	en1994.6.6.1.2.etamin.beam-B1	Minimum degree of shear connection	Mindestverdübelungsgrad	0.7557	1.5094	UnverifiedBasis	Fail
+beams[id=beam-B1].spanM = 11	en1994.7.2.2.stress.beam-B1	SLS characteristic stress limitation (staged)	GZG charakteristische Spannungsbegrenzung (phasenweise)	0.1419	0.2590	UnverifiedBasis	UnverifiedBasis
+beams[id=beam-B1].spanM = 11	en1994.7.3.1.deflection-variable.beam-B1	SLS deflection from variable actions	Durchbiegung GZG aus veränderlichen Einwirkungen	0.0335	0.0805	UnverifiedBasis	UnverifiedBasis
+beams[id=beam-B1].spanM = 11	en1994.7.3.1.deflection.beam-B1	SLS deflection with creep and shrinkage	Durchbiegung GZG mit Kriechen und Schwinden	0.4235	0.7956	UnverifiedBasis	UnverifiedBasis
+beams[id=beam-B1].spanM = 11	en1994.7.4.crack.beam-B1	SLS crack control and minimum reinforcement	GZG Rissbreitenbegrenzung und Mindestbewehrung	0.6919	0.6573	UnverifiedBasis	UnverifiedBasis
+insulationThicknessM = 0.01	en1994.1-2.4.2.insulation.beam-B1	Tabulated fire insulation thickness	Tabellarische Brandschutzdämmstärke	0.7200	1.8000	UnverifiedBasis	Fail
+insulationThicknessM = 0.01	en1994.1-2.4.3.theta.beam-B1	Critical temperature method	Kritische-Temperatur-Verfahren	0.3152	0.6695	UnverifiedBasis	UnverifiedBasis
+slabs[id=slab-S1].spanM = 5	en1994.9.3.sheeting.slab-S1	Sheeting as formwork at construction stage	Profilblech als Schalung im Bauzustand	0.7715	5.7959	UnverifiedBasis	Fail
+slabs[id=slab-S1].spanM = 5	en1994.9.7.2.mrd.slab-S1	Composite slab bending with partial connection	Biegung Verbunddecke mit Teilverbund	0.1752	0.4866	UnverifiedBasis	UnverifiedBasis
+slabs[id=slab-S1].spanM = 5	en1994.9.7.3.mk.slab-S1	Composite slab longitudinal shear (m–k)	Längsschub Verbunddecke (m–k)	0.3255	0.8338	UnverifiedBasis	UnverifiedBasis
+slabs[id=slab-S1].spanM = 5	en1994.9.7.5.vrd.slab-S1	Composite slab vertical shear	Querkraft Verbunddecke	0.2741	0.4568	UnverifiedBasis	UnverifiedBasis
+slabs[id=slab-S1].spanM = 5	en1994.9.8.sls.slab-S1	Composite slab serviceability and detailing	Verbunddecke Gebrauchstauglichkeit und Konstruktion	0.5882	1.5092	UnverifiedBasis	Fail

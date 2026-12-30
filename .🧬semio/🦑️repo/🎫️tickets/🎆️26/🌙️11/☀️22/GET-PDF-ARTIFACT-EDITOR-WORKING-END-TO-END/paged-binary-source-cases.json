@@ -1,0 +1,144 @@
+[
+  {
+    "bytes": 1,
+    "windows": [
+      1,
+      7,
+      4096
+    ]
+  },
+  {
+    "bytes": 2,
+    "windows": [
+      1,
+      4096
+    ]
+  },
+  {
+    "bytes": 3,
+    "url": true,
+    "windows": [
+      1,
+      7
+    ]
+  },
+  {
+    "bytes": 14,
+    "escape": 3,
+    "windows": [
+      1,
+      2,
+      7
+    ]
+  },
+  {
+    "bytes": 4095,
+    "url": true,
+    "windows": [
+      1,
+      256,
+      4096
+    ]
+  },
+  {
+    "bytes": 4096,
+    "escape": 13,
+    "windows": [
+      3,
+      17,
+      4096
+    ]
+  },
+  {
+    "bytes": 4097,
+    "url": true,
+    "windows": [
+      1,
+      7,
+      4096
+    ]
+  },
+  {
+    "bytes": 1071213,
+    "windows": [
+      4096,
+      1024
+    ]
+  },
+  {
+    "literal": "data:image/jpeg;codec=dct,%FF%D8Hello%FF%D9",
+    "valid": true,
+    "windows": [
+      1,
+      7,
+      4096
+    ]
+  },
+  {
+    "literal": "data:image/jpeg;base64,YQ",
+    "windows": [
+      17
+    ]
+  },
+  {
+    "literal": "data:image/png;base64,YQ==",
+    "windows": [
+      17
+    ]
+  },
+  {
+    "literal": "data:image/jpeg;base64,YR==",
+    "windows": [
+      17
+    ]
+  },
+  {
+    "literal": "data:image/jpeg;base64,YQ==AA==",
+    "windows": [
+      17
+    ]
+  },
+  {
+    "literal": "data:image/jpeg;codec=%ZZ;base64,YQ==",
+    "windows": [
+      17
+    ]
+  },
+  {
+    "literal": "data:image/jpeg;base64,AAAA%0Z",
+    "windows": [
+      17
+    ]
+  },
+  {
+    "bytes": 61,
+    "headerComma": 4095,
+    "windows": [
+      1,
+      4096
+    ]
+  },
+  {
+    "bytes": 61,
+    "headerComma": 4096,
+    "valid": false,
+    "windows": [
+      4096
+    ]
+  },
+  {
+    "literal": "",
+    "windows": [
+      17
+    ]
+  },
+  {
+    "bytes": 16,
+    "work": 32,
+    "windows": [
+      1,
+      7,
+      4096
+    ]
+  }
+]

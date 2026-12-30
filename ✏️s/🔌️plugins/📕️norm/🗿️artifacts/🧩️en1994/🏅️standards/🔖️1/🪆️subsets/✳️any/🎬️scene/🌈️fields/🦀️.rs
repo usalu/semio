@@ -52,7 +52,7 @@ pub(crate) fn surface(id: String, collection: &'static str, points: Vec<Vec3>, r
 fn fire_plate(input: &SceneInput, layout: &Layout, column: &super::model::CompositeColumn, out: &mut Out) {
     let (Some(pose), Some(g)) = (layout.pose(&column.id), part_column::true_geometry(column)) else { return };
     let times = fire_times(input.document.fire_rating);
-    if times.is_empty() || column.length_m <= 1e-6 {
+    if times.is_empty() || column.length_m <= 1e-6 || !column_fire::covers(&g) {
         return;
     }
     let fields = column_fire::temperature_fields(&g, &times.iter().map(|t| t * 60.0).collect::<Vec<_>>());
@@ -62,9 +62,9 @@ fn fire_plate(input: &SceneInput, layout: &Layout, column: &super::model::Compos
     let at = |i: usize, n: usize, w: f64| -w + 2.0 * w * i as f64 / (n - 1) as f64;
     let z = column.length_m + LIFT;
     let points: Vec<Vec3> = (0..py).flat_map(|j| (0..px).map(move |i| (i, j))).map(|(i, j)| pose.point(at(i, px, wx), at(j, py, wy), z)).collect();
-    let scalars: Vec<ScalarField> = fields.iter().zip(&times).map(|(field, t)| ScalarField { id: fire_field_id(*t), unit: QuantityKind::Temperature, samples: FieldSamples::Vertex { values: grid_values(py, px, |j, i| field.sample(at(i, px, wx), at(j, py, wy))) } }).collect();
+    let scalars: Vec<ScalarField> = fields.iter().zip(&times).map(|(field, t)| ScalarField { id: fire_field_id(*t), unit: QuantityKind::Temperature, samples: FieldSamples::Vertex { values: grid_values(py, px, |j, i| semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(field.sample(at(i, px, wx), at(j, py, wy)))) } }).collect();
     let last = fields.last().map_or(0.0, column_fire::Field::max);
-    let name = loc(&format!("Fire temperature plate of {}", column.id), &format!("Brandtemperaturplatte von {}", column.id));
+    let name = loc(&format!("Fire temperature plate of column {}", crate::checks::names::short(&column.id)), &format!("Brandtemperaturplatte von Stütze {}", crate::checks::names::short(&column.id)));
     let detail = loc(
         &format!("ISO 834 temperatures θ of the section at the column head after {} min, two-dimensional heat conduction; hottest point {last:.0} °C (values listed as unverified in the NDP registry).", times.iter().map(|t| format!("{t:.0}")).collect::<Vec<_>>().join(", ")),
         &format!("ISO-834-Temperaturen θ des Querschnitts am Stützenkopf nach {} min, zweidimensionale Wärmeleitung; heißester Punkt {last:.0} °C (im NDP-Register als ungeprüft geführt).", times.iter().map(|t| format!("{t:.0}")).collect::<Vec<_>>().join(", ")),
@@ -75,7 +75,7 @@ fn fire_plate(input: &SceneInput, layout: &Layout, column: &super::model::Compos
         .channel(ColourChannel::Fields { active: scalars[scalars.len() - 1].id.clone(), fields: scalars })
         .translucent(0.85);
     if !out.legends.iter().any(|l| l.id == FIRE_LEGEND) {
-        out.legends.push(Legend { id: FIRE_LEGEND.into(), title: loc("Section temperature θ in the standard fire (°C)", "Querschnittstemperatur θ im Normbrand (°C)"), scale: LegendScale::Scalar { field_id: fire_field_id(times[times.len() - 1]), map: ColourMapRef { id: RampId::Warm.wire().into(), min: 20.0, max: FIRE_MAX_C }, unit: QuantityKind::Temperature } });
+        out.legends.push(Legend { id: FIRE_LEGEND.into(), title: loc("Section temperature θ in the standard fire (°C)", "Querschnittstemperatur θ im Normbrand (°C)"), scale: LegendScale::Scalar { field_id: fire_field_id(times[times.len() - 1]), map: ColourMapRef { id: RampId::Warm.wire().into(), min: semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(20.0), max: semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(FIRE_MAX_C) }, unit: QuantityKind::Temperature } });
     }
     out.push(spec, &points);
 }
@@ -85,7 +85,7 @@ fn support_crack_width(f: &BeamFacts) -> impl Fn(f64) -> f64 + '_ {
     let beam = &f.beam;
     let sec = part_1_1::isection(&f.steel);
     let half = beam.spacing_m / 2.0;
-    let beff = catalogue::effective_width_m(catalogue::le_hogging_m(beam.span_m, beam.neighbour_span_m()), 0.0, half, half, false);
+    let beff = catalogue::effective_width_m(catalogue::le_over_support_m(beam.support, beam.span_m, beam.neighbour_span_m()), 0.0, half, half, false);
     let m_hog = part_en1990::sls_quasi_permanent(&beam.actions, beam.span_m, beam.adjacent_span_m, beam.support, beam.spacing_m, f.annex, f.reliability_class).m_hog_nm.abs();
     let state = crack_width::hogging(&sec, beam.slab_thickness_m, f.hc, beff, beam.as_hogging_m2_per_m, beam.concrete_f_ck_pa);
     move |ratio: f64| crack_width::crack_width_m(state.sigma_per_nm * m_hog * ratio, beam.as_hogging_m2_per_m, beam.bar_spacing_m, f.hc, beam.concrete_f_ck_pa, beam.concrete_e_cm_pa)
@@ -96,16 +96,16 @@ fn crack_bands(input: &SceneInput, layout: &Layout, f: &BeamFacts, out: &mut Out
     let Some(gov) = binding(input.report, &f.beam.id, &CRACK_PREFIXES) else { return };
     let half = f.slab_width() / 2.0;
     let w_k = support_crack_width(f);
-    let w_lim = f.beam.wk_limit_m.max(0.0002);
+    let w_lim = f.beam.wk_limit_m.max(1e-9);
     for (k, zone) in continuous::hogging_band_profile(&f.layout, f.stiffness, BAND_POINTS).into_iter().enumerate() {
         let (x_a, x_b) = (zone[0].0, zone[zone.len() - 1].0);
         let points: Vec<Vec3> = [-half, half].iter().flat_map(|y| zone.iter().map(move |p| (p.0, *y))).map(|(x, y)| pose.point(x, y, f.depth + LIFT + LIFT)).collect();
         let values = grid_values(2, BAND_POINTS, |_, i| w_k(zone[i].1) / w_lim);
         let tag = if k == 0 { "crack-band".to_string() } else { format!("crack-band-{}", k + 1) };
-        let name = loc(&format!("Crack-width band of {}", f.beam.id), &format!("Rissbreitenband von {}", f.beam.id));
+        let name = loc(&format!("Crack-width band of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Rissbreitenband von Träger {}", crate::checks::names::short(&f.beam.id)));
         let detail = loc(
             &format!("Crack width w_k = {:.3} mm of {:.3} mm at the support (w_k/w_lim = {:.2}), falling with the cracked-section bar stress along the support moment line over {x_a:.2} to {x_b:.2} m (EN 1994-1-1, 7.4.3; EN 1992-1-1, 7.3.4).", w_k(1.0) * 1e3, w_lim * 1e3, w_k(1.0) / w_lim),
-            &format!("Rissbreite w_k = {:.3} mm von {:.3} mm an der Stütze (w_k/w_lim = {:.2}), abfallend mit der Stahlspannung im gerissenen Querschnitt entlang der Stützmomentenlinie über {x_a:.2} bis {x_b:.2} m (EN 1994-1-1, 7.4.3; EN 1992-1-1, 7.3.4).", w_k(1.0) * 1e3, w_lim * 1e3, w_k(1.0) / w_lim),
+            &format!("Rissbreite w_k = {} mm von {} mm an der Stütze (w_k/w_lim = {}), abfallend mit der Stahlspannung im gerissenen Querschnitt entlang der Stützmomentenlinie über {} bis {} m (EN 1994-1-1, 7.4.3; EN 1992-1-1, 7.3.4).", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", w_k(1.0) * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", w_lim * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w_k(1.0) / w_lim)), semio_s_plugin_norm_compliance::german_number(format_args!("{x_a:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{x_b:.2}"))),
         );
         let spec = surface(format!("{}:{tag}", f.beam.id), "beams", points.clone(), 2, BAND_POINTS, MaterialRole::Concrete, name)
             .bound(Some(gov.clone()))
@@ -124,10 +124,10 @@ fn support_bar_stress(f: &BeamFacts) -> impl Fn(f64) -> f64 + '_ {
     let beam = &f.beam;
     let sec = part_1_1::isection(&f.steel);
     let half = beam.spacing_m / 2.0;
-    let beff = catalogue::effective_width_m(catalogue::le_hogging_m(beam.span_m, beam.neighbour_span_m()), 0.0, half, half, false);
+    let beff = catalogue::effective_width_m(catalogue::le_over_support_m(beam.support, beam.span_m, beam.neighbour_span_m()), 0.0, half, half, false);
     let m_hog = part_en1990::sls_characteristic(&beam.actions, beam.span_m, beam.adjacent_span_m, beam.support, beam.spacing_m, f.annex, f.reliability_class).m_hog_nm.abs();
     let state = crack_width::hogging(&sec, beam.slab_thickness_m, f.hc, beff, beam.as_hogging_m2_per_m, beam.concrete_f_ck_pa);
-    move |ratio: f64| (state.sigma_per_nm * m_hog * ratio + state.delta_sigma_pa) / (0.8 * catalogue::constants::REBAR_FSK)
+    move |ratio: f64| (state.sigma_per_nm * m_hog * ratio + state.delta_sigma_pa) / catalogue::constants::rebar_stress_limit_pa()
 }
 
 /// 🧵 The bar-stress bands over the hogging zones: σ_s/(0.8·f_sk) with the tension-stiffening increment Δσ_s, bound to the tension-stiffening check.
@@ -141,10 +141,10 @@ fn tension_bands(input: &SceneInput, layout: &Layout, f: &BeamFacts, out: &mut O
         let points: Vec<Vec3> = [-half, half].iter().flat_map(|y| zone.iter().map(move |p| (p.0, *y))).map(|(x, y)| pose.point(x, y, f.depth + 3.0 * LIFT)).collect();
         let values = grid_values(2, BAND_POINTS, |_, i| u(zone[i].1));
         let tag = if k == 0 { "tension-band".to_string() } else { format!("tension-band-{}", k + 1) };
-        let name = loc(&format!("Bar-stress band of {}", f.beam.id), &format!("Bewehrungsspannungsband von {}", f.beam.id));
+        let name = loc(&format!("Bar-stress band of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Bewehrungsspannungsband von Träger {}", crate::checks::names::short(&f.beam.id)));
         let detail = loc(
             &format!("Bar stress σ_s/(0.8·f_sk) = {:.2} at the support incl. the tension-stiffening increment Δσ_s, over {x_a:.2} to {x_b:.2} m (EN 1994-1-1, 7.4.3; EN 1994-2, 6.8.5.4).", u(1.0)),
-            &format!("Bewehrungsspannung σ_s/(0,8·f_sk) = {:.2} an der Stütze inkl. Zugversteifung Δσ_s, über {x_a:.2} bis {x_b:.2} m (EN 1994-1-1, 7.4.3; EN 1994-2, 6.8.5.4).", u(1.0)),
+            &format!("Bewehrungsspannung σ_s/(0,8·f_sk) = {} an der Stütze inkl. Zugversteifung Δσ_s, über {} bis {} m (EN 1994-1-1, 7.4.3; EN 1994-2, 6.8.5.4).", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", u(1.0))), semio_s_plugin_norm_compliance::german_number(format_args!("{x_a:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{x_b:.2}"))),
         );
         let spec = surface(format!("{}:{tag}", f.beam.id), "beams", points.clone(), 2, BAND_POINTS, MaterialRole::Concrete, name)
             .bound(Some(gov.clone()))
@@ -165,7 +165,7 @@ fn fatigue_bands(input: &SceneInput, layout: &Layout, f: &BeamFacts, out: &mut O
     let Some(check) = check_with(input.report, &format!("en1994.2.6.8.2.rebar.{}", f.beam.id)) else { return };
     let (beam, sec) = (&f.beam, part_1_1::isection(&f.steel));
     let half = beam.spacing_m / 2.0;
-    let beff = catalogue::effective_width_m(catalogue::le_hogging_m(beam.span_m, beam.neighbour_span_m()), 0.0, half, half, false);
+    let beff = catalogue::effective_width_m(catalogue::le_over_support_m(beam.support, beam.span_m, beam.neighbour_span_m()), 0.0, half, half, false);
     let as_total = beam.as_hogging_m2_per_m * beff;
     let cr = catalogue::cracked(&sec, beam.slab_thickness_m, as_total, catalogue::constants::HOGGING_REBAR_DEPTH_M);
     let ts = catalogue::delta_sigma_ts_fatigue(catalogue::fctm_pa(beam.concrete_f_ck_pa), cr.area, cr.i, sec.area(), sec.i_y, as_total / (beff * f.hc).max(1e-9));
@@ -179,10 +179,10 @@ fn fatigue_bands(input: &SceneInput, layout: &Layout, f: &BeamFacts, out: &mut O
         let points: Vec<Vec3> = [-half_w, half_w].iter().flat_map(|y| zone.iter().map(move |p| (p.0, *y))).map(|(x, y)| pose.point(x, y, lifted)).collect();
         let values = grid_values(2, BAND_POINTS, |_, i| u(zone[i].1));
         let tag = if k == 0 { "fatigue-band".to_string() } else { format!("fatigue-band-{}", k + 1) };
-        let name = loc(&format!("Reinforcement fatigue band of {}", f.beam.id), &format!("Bewehrungsermüdungsband von {}", f.beam.id));
+        let name = loc(&format!("Reinforcement fatigue band of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Bewehrungsermüdungsband von Träger {}", crate::checks::names::short(&f.beam.id)));
         let detail = loc(
             &format!("Δσ_s,equ/Δσ_R = {u_support:.2} at the support, of which {u_ts:.2} from the tension-stiffening increment Δσ_s = {:.1} MPa, over {x_a:.2} to {x_b:.2} m (EN 1994-2, 6.8.5.4).", ts / 1e6),
-            &format!("Δσ_s,equ/Δσ_R = {u_support:.2} an der Stütze, davon {u_ts:.2} aus dem Zugversteifungsanteil Δσ_s = {:.1} MPa, über {x_a:.2} bis {x_b:.2} m (EN 1994-2, 6.8.5.4).", ts / 1e6),
+            &format!("Δσ_s,equ/Δσ_R = {} an der Stütze, davon {} aus dem Zugversteifungsanteil Δσ_s = {} MPa, über {} bis {} m (EN 1994-2, 6.8.5.4).", semio_s_plugin_norm_compliance::german_number(format_args!("{u_support:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{u_ts:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", ts / 1e6)), semio_s_plugin_norm_compliance::german_number(format_args!("{x_a:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{x_b:.2}"))),
         );
         let spec = surface(format!("{}:{tag}", f.beam.id), "beams", points.clone(), 2, BAND_POINTS, MaterialRole::Concrete, name)
             .bound(Some(gov.clone()))
@@ -203,10 +203,10 @@ fn end_plate(input: &SceneInput, layout: &Layout, f: &BeamFacts, out: &mut Out) 
     let top = f.depth;
     let frame = local_frame(pose, (-END_PLATE_THICKNESS / 2.0, 0.0, top - h / 2.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0));
     let geometry = Geometry::Plate(PlateGeometry { frame: frame.clone(), outline: rect(-w / 2.0, w / 2.0, -h / 2.0, h / 2.0), thickness: END_PLATE_THICKNESS, offset: 0.0, stiffeners: Vec::new() });
-    let name = loc(&format!("End plate of {}", f.beam.id), &format!("Endplatte von {}", f.beam.id));
+    let name = loc(&format!("End plate of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Endplatte von Träger {}", crate::checks::names::short(&f.beam.id)));
     let detail = loc(
         &format!("{:.0} × {:.0} mm plate at the girder end; the studs of the {:.2} m end zone press it against the concrete (EN 1992-1-1, 6.7).", w * 1e3, h * 1e3, f.beam.end_zone_length_m),
-        &format!("Platte {:.0} × {:.0} mm am Trägerende; die Bolzen des {:.2} m langen Endbereichs drücken sie gegen den Beton (EN 1992-1-1, 6.7).", w * 1e3, h * 1e3, f.beam.end_zone_length_m),
+        &format!("Platte {:.0} × {:.0} mm am Trägerende; die Bolzen des {} m langen Endbereichs drücken sie gegen den Beton (EN 1992-1-1, 6.7).", w * 1e3, h * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.beam.end_zone_length_m))),
     );
     let spec = Spec::new(EntityKind::Plate, format!("{}:end-plate", f.beam.id), "beams", geometry, MaterialRole::Steel, name, LAYER_STEEL).bound(binding(input.report, &f.beam.id, &END_PLATE_PREFIXES)).detailed(detail);
     out.push(spec, &[frame.origin.clone()]);

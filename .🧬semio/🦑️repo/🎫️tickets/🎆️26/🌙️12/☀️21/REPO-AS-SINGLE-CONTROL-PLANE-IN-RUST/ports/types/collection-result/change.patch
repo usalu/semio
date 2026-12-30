@@ -1,0 +1,148 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -369,6 +369,13 @@
+  }
+ }
+ 
++/** 🔓️ Gives the owner back the rights on a directory that is about to be emptied: a read-only directory would keep its entries. */
++async function openTreeDirectoryV1(path:string):Promise<void>{
++ if(process.platform==="win32")return;
++ const{mode}=await lstat(path);
++ if((mode&0o700)!==0o700)await chmod(path,(mode&0o7777)|0o700);
++}
++
+ /** 🗑️ Removes one tree in cancellable batches without ever following a link; a link is unlinked, never entered. Each directory listing, each batch of `removeBatch` files and each emptied directory is one short step under the shared lease of the image: removing a file frees space and never changes the geometry of the image, so the exclusive custody that retires, regrows and detaches an image is not needed, and a reader that holds a removed file keeps its descriptor. A `guarded` removal samples the mounts once and holds the native image lease of every folder it empties; it stops at a mount, a lease it cannot get, a native owner or a folder that stopped being one. */
+ export async function removeCacheTreeV1(path:string,ports:CacheRunnerPortsV1,stage:string,guarded=false):Promise<void>{
+  const reader=cacheImageReaderOfV1(ports.images,path);
+@@ -389,7 +396,7 @@
+   if(top.visited){await reader.run(()=>rmdir(top.path).catch(error=>{if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}));top.lease?.release();stack.pop();continue;}
+   if(guarded)top.lease=await claim(top.path);
+   top.visited=true;const files:string[]=[];
+-  for(const child of await reader.run(()=>readdir(top.path,{withFileTypes:true}).catch(error=>{if((error as NodeJS.ErrnoException).code==="ENOENT")return [];throw error;})))child.isDirectory()?stack.push({path:join(top.path,child.name),visited:false}):files.push(join(top.path,child.name));
++  for(const child of await reader.run(()=>openTreeDirectoryV1(top.path).then(()=>readdir(top.path,{withFileTypes:true})).catch(error=>{if((error as NodeJS.ErrnoException).code==="ENOENT")return [];throw error;})))child.isDirectory()?stack.push({path:join(top.path,child.name),visited:false}):files.push(join(top.path,child.name));
+   for(let index=0;index<files.length;index+=runtime.removeBatch){await tick();await reader.run(()=>Promise.all(files.slice(index,index+runtime.removeBatch).map(unlinkPath)));}
+  }}finally{for(const entry of stack)entry.lease?.release();}
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+@@ -474,7 +474,7 @@
+  const single=collecting?await import("../🛡️tool-pins/🟦️.ts"):undefined;
+  const guarded=<T>(run:()=>Promise<T>):Promise<T>=>single===undefined?run():single.withSingleCacheGcV1(root,{write:writeResultLineV1,acquire:(resource,timeoutMs)=>leases.acquireResourceLease({directory,resource,mode:"exclusive",signal:invocation.control.signal,control:phaseControl,timeoutMs})},run);
+  await guarded(async()=>{
+- const missingBefore=collecting?await missingPinsV1():[];
++ const missingBefore=collecting?await missingPinsV1():[],measuredFrom=collecting&&!args.includes("--json")?nativeFreeSpaceSyncV1(root)?.availableBytes:undefined;
+  const automatic=level!==undefined&&collecting,demand=automatic?cacheArgumentsV1(args).reclaimBytes??0:0,hostFree=()=>nativeFreeSpaceSyncV1(root)?.availableBytes??0,startFree=automatic?hostFree():0;
+  if(automatic)record=beginPressureRunV1({directory:pressureRunDirectoryV1(),level:level!,freeBytes:startFree,demandBytes:demand});
+  const short=()=>Math.max(0,startFree+demand-hostFree());
+@@ -510,6 +510,8 @@
+  }
+  if((wholeGc&&!args.includes("--offline")||dependencyArea)&&!(args.includes("--host")&&cacheHostKeptAreaIdsV1(root,cacheLedgerV1()).includes("dependencies"))){await collectDependencies(args.includes("--dry-run"),false);}
+  if(args[0]==="gc"&&!args.includes("--offline"))await sweepOrphanState(args.includes("--dry-run"));
++  const measuredTo=measuredFrom===undefined?undefined:nativeFreeSpaceSyncV1(root)?.availableBytes;
++  if(measuredTo!==undefined)writeResultLineV1((await import("../📏️measured/🟦️.ts")).measuredGainLinesV1(measuredFrom!,measuredTo));
+   if(collecting&&!invocation.control.signal.aborted&&single!.cacheGcVerifiesToolsV1(cacheArgumentsV1(args).only))await verifyToolsAfterCollection(missingBefore);
+  });
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📏️measured/🟦️.ts
+@@ -0,0 +1,10 @@
++/** 📏️ What a collection gave back to the volume, measured before and after it, beside what its areas say they unlinked.
++ * @see ../🧪️tests/📏️measured/🟦️.test.ts */
++import{cacheTextV1,formatCacheBytesV1}from"../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
++
++export const measuredGainBytesV1=(beforeBytes:number,afterBytes:number):number=>Math.max(0,afterBytes-beforeBytes);
++
++export function measuredGainLinesV1(beforeBytes:number,afterBytes:number):string{
++ const values={gained:formatCacheBytesV1(measuredGainBytesV1(beforeBytes,afterBytes)),before:formatCacheBytesV1(beforeBytes),after:formatCacheBytesV1(afterBytes)};
++ return cacheTextV1("en","gc.measured",values)+"\n"+cacheTextV1("de","gc.measured",values);
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/📏️measured/🔣️.json
+@@ -0,0 +1,9 @@
++{
++  "description": "The volume's gain is the free space after minus before, never below zero; both readings are shown in both languages.",
++  "cases": [
++    { "before": 10737418240, "after": 11886295122, "gained": 1148876882 },
++    { "before": 10737418240, "after": 10737418240, "gained": 0 },
++    { "before": 10737418240, "after": 9663676416, "gained": 0 }
++  ],
++  "parts": ["Measured on the volume", "Am Datenträger gemessen", "others write at the same time", "andere schreiben gleichzeitig"]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/📏️measured/🟦️.test.ts
+@@ -0,0 +1,15 @@
++/** 📏️ Contract of the measured gain of a collection, checked against an independent computation. */
++import{expect,test}from"bun:test";
++import{measuredGainBytesV1,measuredGainLinesV1}from"../../📏️measured/🟦️.ts";
++import{formatCacheBytesV1}from"../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
++import cases from"./🔣️.json";
++
++test("the gain is what the volume got back, never below zero, with both readings in both languages",()=>{
++ for(const row of cases.cases){
++  const oracle=[0n,BigInt(row.after)-BigInt(row.before)].reduce((most,value)=>value>most?value:most);
++  expect(measuredGainBytesV1(row.before,row.after)).toBe(row.gained);
++  expect(BigInt(row.gained)).toBe(oracle);
++  const lines=measuredGainLinesV1(row.before,row.after);
++  for(const part of[...cases.parts,formatCacheBytesV1(row.gained),formatCacheBytesV1(row.before),formatCacheBytesV1(row.after)])expect(lines).toContain(part);
++ }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🔒️read-only-entry/🔣️.json
+@@ -0,0 +1,8 @@
++{
++  "description": "A collected entry with read-only directories goes; a read-only area directory keeps its entry, and the refusal stays a failure. Missing tools that were missing before the collection are a note, not a failure.",
++  "entry": "25256-process-fixture",
++  "files": ["so-a/n/j/first/bindings.json", "so-a/n/j/first/node_modules/pkg/index.js", "so-a/n/j/second/bun.lock"],
++  "readOnly": ["so-a/n/j/first/node_modules/pkg", "so-a/n/j/first/node_modules", "so-a/n/j/first", "so-a/n/j/second"],
++  "toolsMissingBefore": ["cargo/home/bin", "cargo/home/.global-cache"],
++  "note": ["were not provisioned before the collection", "waren vor der Sammlung nicht bereitgestellt", "repo tools setup"]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🔒️read-only-entry/🟦️.test.ts
+@@ -0,0 +1,36 @@
++/** 🔒️ Contract of the removal of a collected entry: read-only directories inside it do not keep it, a read-only area does, and missing tools are a note. */
++import{afterAll,expect,test}from"bun:test";
++import{chmodSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{dirname,join}from"node:path";
++import{removeCacheTreeV1}from"../../🏃️runner/🟦️.ts";
++import{verifyToolsAfterGcV1}from"../../🛡️tool-pins/🟦️.ts";
++import cases from"./🔣️.json";
++
++const bases:string[]=[],unix=process.platform!=="win32"&&process.getuid?.()!==0,ports={signal:new AbortController().signal,now:Date.now,progress:async()=>{}} as never;
++afterAll(()=>{for(const base of bases){for(const path of["",cases.entry,...cases.readOnly.map(path=>join(cases.entry,path))])try{chmodSync(join(base,path),0o700);}catch{}rmSync(base,{recursive:true,force:true});}});
++function entry():Readonly<{base:string;path:string}>{
++ const base=mkdtempSync(join(tmpdir(),"semio-read-only-")),path=join(base,cases.entry);bases.push(base);
++ for(const file of cases.files){mkdirSync(dirname(join(path,file)),{recursive:true});writeFileSync(join(path,file),"x");}
++ for(const directory of cases.readOnly)chmodSync(join(path,directory),0o500);
++ return{base,path};
++}
++
++test.if(unix)("read-only directories inside a collected entry do not keep it",async()=>{
++ const{path}=entry();
++ await removeCacheTreeV1(path,ports,"remove");
++ expect(existsSync(path)).toBe(false);
++});
++
++test.if(unix)("a read-only area keeps the entry and the refusal stays a failure",async()=>{
++ const{base,path}=entry();
++ chmodSync(base,0o500);
++ await expect(removeCacheTreeV1(path,ports,"remove")).rejects.toThrow(/EACCES|EPERM/u);
++ expect(existsSync(path)).toBe(true);
++});
++
++test("tools missing before the collection are a note with the next step, not a failure",async()=>{
++ const lines:string[]=[];
++ expect(await verifyToolsAfterGcV1({missingBefore:cases.toolsMissingBefore,missing:()=>cases.toolsMissingBefore,verifyRegistry:async()=>{throw Error("not asked");},repair:async()=>{throw Error("never provisions");},write:line=>lines.push(line)})).toBe(true);
++ for(const part of cases.note)expect(lines.join("\n")).toContain(part);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+@@ -100,6 +100,7 @@
+     "gc.planOnly": {"en": "Keeping {path}: removal of captures is not enabled yet", "de": "Behalte {path}: das Entfernen von Abzügen ist noch nicht freigeschaltet"},
+     "gc.changed": { "en": "Keeping {path}: it changed while collecting", "de": "Behalte {path}: es hat sich während des Einsammelns geändert" },
+     "gc.lanesRetired": { "en": "Retired idle source snapshot lanes to free inodes: {lanes}", "de": "Ruhende Quell-Snapshot-Lanes zur Inode-Freigabe abgezogen: {lanes}" },
++    "gc.measured": { "en": "Measured on the volume: {gained} more free ({before} before, {after} after; others write at the same time). The amounts above say what was unlinked; files that share their blocks (hard links, clones) give back less.", "de": "Am Datenträger gemessen: {gained} mehr frei (vorher {before}, nachher {after}; andere schreiben gleichzeitig). Die Beträge oben nennen, was entfernt wurde; Dateien mit gemeinsamen Blöcken (Hardlinks, Klone) geben weniger zurück." },
+     "gc.managed": { "en": "Leaving {id} to {owner}", "de": "Überlasse {id} dem Verwalter {owner}" },
+     "gc.owner": { "en": "{owner} reports: {text}", "de": "{owner} meldet: {text}" },
+     "gc.summary.apply": { "en": "Removed {count} entries, {bytes} freed, {kept} kept", "de": "{count} Einträge entfernt, {bytes} frei, {kept} behalten" },

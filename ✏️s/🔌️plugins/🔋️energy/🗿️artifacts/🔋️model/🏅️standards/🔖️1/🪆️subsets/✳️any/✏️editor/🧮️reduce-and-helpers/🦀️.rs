@@ -3,6 +3,9 @@
 use super::*;
 use crate::editor_interaction::catalogue;
 
+#[path = "🌬️air-design/🦀️.rs"]
+mod air_design;
+
 #[path = "🧮️multi-edit/🦀️.rs"]
 pub(super) mod multi_edit;
 pub(super) use multi_edit::reduce_selected;
@@ -172,7 +175,11 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
         }
         EnergyModelEditorCommand::CreateEntity { family, name, parent } => catalogue_steps(catalogue::create(&doc.snapshot.model.read(), family, name, parent))?,
         EnergyModelEditorCommand::DeleteEntity { target } => delete_steps(&doc.snapshot.model.read(), target)?,
-        EnergyModelEditorCommand::SetEntityField { target, field, value } => catalogue_steps(catalogue::set(&doc.snapshot.model.read(), target, field, value))?,
+        EnergyModelEditorCommand::SetEntityField { target, field, value } => {
+            let view = doc.snapshot.model.read();
+            if let Some(field) = field.strip_prefix("air-design:") { air_design::set(&view, target, field, value)? }
+            else { catalogue_steps(catalogue::set(&view, target, field, value))? }
+        }
         EnergyModelEditorCommand::InsertLibraryItem { item, parent, language } => {
             let locale = match language.as_str() {
                 "en" => semio_ui_locale::Locale::En,
@@ -223,8 +230,16 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
         }
         EnergyModelEditorCommand::SelectWeatherFile { value } => {
             let link = semio_s_artifact_energy_model_import::epw::weather_link(value).map_err(|error| refusal("energy.weather.link", error.en, error.de))?;
+            if let Some(capture) = doc.snapshot.selected_portable_weather().filter(|capture| capture.link.target == link.target && capture.link.role == link.role) {
+                return simulation::epw_binding::reading_emit(&capture.link, view_state);
+            }
             let mut emit = simulation::epw_binding::reading_emit(&link, view_state)?;
-            emit.artifact_mutations = vec![crate::model_weather_mutations::bind_weather_file(link)];
+            let mutation = if doc.snapshot.portable_weather.get().is_some() {
+                crate::mutations::SetPortableWeather { weather_link: Some(link), portable_weather: None }.into()
+            } else {
+                crate::model_weather_mutations::bind_weather_file(link)
+            };
+            emit.artifact_mutations = vec![mutation];
             return Ok(emit);
         }
         EnergyModelEditorCommand::ReadWeatherStation => return doc.snapshot.weather_link.get().as_ref().map_or_else(|| Ok(Emit::default()), |link| simulation::epw_binding::reading_emit(link, view_state)),
@@ -236,6 +251,8 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
             let surface_name = |id: u32| model.surfaces.find(|entry| entry.id.0 == id).map(|entry| entry.name.clone()).or_else(|| model.fenestrations.find(|entry| entry.id.0 == id).map(|entry| entry.name.clone())).unwrap_or_default();
             return Ok(effects_emit(crate::file_transfer::export_results(results.as_ref(), &surface_name, &model.name, format, locale)?));
         }
+        EnergyModelEditorCommand::ClearWeatherFile if doc.snapshot.portable_weather.get().is_some() =>
+            vec![crate::mutations::SetPortableWeather { weather_link: None, portable_weather: None }.into()],
         EnergyModelEditorCommand::ClearWeatherFile => step_if(doc.snapshot.weather_link.is_some(),crate::model_weather_mutations::unbind_weather_file),
         EnergyModelEditorCommand::ApplyNativeMutation { .. } => return Err(Fault::from("app.command.original-admission-required")),
         EnergyModelEditorCommand::SetHvacProperty { system, property, value } => set_hvac_property(model, *system, property, value)?,

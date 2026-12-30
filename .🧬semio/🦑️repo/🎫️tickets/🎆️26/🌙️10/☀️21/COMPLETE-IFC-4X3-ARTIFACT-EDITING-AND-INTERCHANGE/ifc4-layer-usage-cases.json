@@ -1,0 +1,34 @@
+[
+  {
+    "id": "official-slab",
+    "accept": true
+  },
+  {
+    "id": "ordered-ceiling",
+    "accept": true
+  },
+  {
+    "id": "ambiguous-units",
+    "accept": true
+  },
+  {
+    "id": "negative-thickness",
+    "accept": false
+  },
+  {
+    "id": "invalid-direction",
+    "accept": false
+  },
+  {
+    "id": "missing-material",
+    "accept": false
+  },
+  {
+    "id": "too-many-layers",
+    "accept": false
+  },
+  {
+    "id": "stale",
+    "accept": false
+  }
+]

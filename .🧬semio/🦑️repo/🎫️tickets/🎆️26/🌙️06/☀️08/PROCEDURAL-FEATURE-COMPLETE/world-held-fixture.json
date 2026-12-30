@@ -1,0 +1,16 @@
+{
+  "events": [
+    [
+      "pointerdown",
+      10,
+      true,
+      1
+    ],
+    [
+      "pointerup",
+      20,
+      false,
+      2
+    ]
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-emb-wall-prop-depth/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-emb-wall-prop-depth/schema.json",
   "title": "ChangeEmbWallPropDepth",
   "type": "object",
   "additionalProperties": false,
@@ -20,11 +20,11 @@
         "role": "target",
         "label": {
           "en": "Embedded wall",
-          "de": "Eingespannte Wand"
+          "de": "Eingebettete Wand"
         },
         "description": {
           "en": "The embedded wall this mutation addresses, by id.",
-          "de": "Die adressierte Zeile (Eingespannte Wand), per Kennung."
+          "de": "Die adressierte Zeile (Eingebettete Wand), per Kennung."
         },
         "ref": {
           "kind": "embedded-wall"
@@ -35,6 +35,7 @@
     },
     "newPropDepth": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Prop depth below top",

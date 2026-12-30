@@ -25,6 +25,21 @@ fn air_design_row_receives_and_retires_nested_authorities(){
  }
 }
 
+#[test]
+fn air_designs_round_trip_through_native_model_root(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🌬️air-design.json")).unwrap();
+ let mut model=corpus()["model"].clone();
+ model["air_system_designs"]=law["designs"].clone();
+ let state=receive::<EnergyModelState>(&model);
+ assert_portable_value(state.to_value(),&model);
+ let view=state.read();
+ assert_eq!(view.air_system_designs.len(),law["designs"].as_array().unwrap().len());
+ for (row,design) in view.air_system_designs.iter().zip(law["designs"].as_array().unwrap()){
+  assert_portable_value(row.to_value(),design);
+ }
+ drain(state);
+}
+
 
 
 

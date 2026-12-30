@@ -1,0 +1,7 @@
+# Warm admission observation, 14:39–14:40 UTC
+
+`/Volumes/SemioBuild/state/b/r/fixed.dir` and `b/d/fixed.dir` both declare `kind: directory-partition`. The compatible existing state selection is `SEMIO_MACHINE_STATE_DIRECTORY=/Volumes/SemioBuild/state SEMIO_NATIVE_STORAGE_BACKEND=directory-partition`. The requester independently observed the CAS registration for `/Volumes/SemioBuild/state/b/r/m/u`; the compiler owns the actual cache root and its CAS binding. Existing markers do not by themselves admit a new lease or guarantee reused products.
+
+At 14:39 `df` reported 15,674,812 KiB available on the common physical pool, above the previously observed 14,495,514,624-byte source floor, without a reservation. The earlier compiler-child rejection used a separate 24.505 GB APFS floor plus a 4.295 GB request, so crossing the source floor does not establish that this child can be admitted. The root dependency gate issues a fresh `dependencies ensure` Original and does not propagate parent `--compiler-placement=repository` (see `📓️28-dependency-provision-placement.md`). The actual governor remains authoritative.
+
+The observed process list included a live `repo dependencies ensure` process chain and a separate `test-rust`/Cargo chain. This is a 16 GiB physical-memory host; process existence does not establish their lease state or admission headroom. No production operation, state change, or resource reservation was made.

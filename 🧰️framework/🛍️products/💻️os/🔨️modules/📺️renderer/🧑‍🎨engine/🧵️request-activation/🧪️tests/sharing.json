@@ -1,0 +1,5 @@
+[
+  {"abort":0,"waiting":2,"cancellations":0},
+  {"abort":1,"waiting":1,"cancellations":0},
+  {"abort":2,"waiting":0,"cancellations":1}
+]

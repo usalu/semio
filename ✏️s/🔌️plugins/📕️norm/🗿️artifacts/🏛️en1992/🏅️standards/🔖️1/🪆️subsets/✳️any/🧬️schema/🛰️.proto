@@ -28,6 +28,11 @@ message En1992Artifact {
   // @state artifact
   string reliability_class = 13;
 }
+enum CementClass {
+  CEMENT_CLASS_S = 0;
+  CEMENT_CLASS_N = 1;
+  CEMENT_CLASS_R = 2;
+}
 message ConcreteGrade {
   string id = 1;
   string name = 2;
@@ -48,6 +53,12 @@ message PrestressSteel {
   double f_pk = 3;
   double f_p01k = 4;
 }
+enum BarPosition {
+  BAR_POSITION_BOTTOM = 0;
+  BAR_POSITION_TOP = 1;
+  BAR_POSITION_TENSION = 2;
+  BAR_POSITION_COMPRESSION = 3;
+}
 message BarLayer {
   string id = 1;
   double diameter = 2;
@@ -63,6 +74,12 @@ message SectionPoint {
   string id = 1;
   double y = 2;
   double z = 3;
+}
+enum BarBend {
+  BAR_BEND_AUTO = 0;
+  BAR_BEND_STRAIGHT = 1;
+  BAR_BEND_HOOK = 2;
+  BAR_BEND_U_HOOK = 3;
 }
 message BarPoint {
   string id = 1;
@@ -99,6 +116,12 @@ message Stirrups {
   double spacing = 2;
   uint32 legs = 3;
 }
+enum ColumnPosition {
+  COLUMN_POSITION_INTERIOR = 0;
+  COLUMN_POSITION_EDGE = 1;
+  COLUMN_POSITION_CORNER = 2;
+  COLUMN_POSITION_WALL_END = 3;
+}
 enum PunchingBetaMethod {
   PUNCHING_BETA_METHOD_SIMPLIFIED = 0;
   PUNCHING_BETA_METHOD_UNBALANCED_MOMENTS = 1;
@@ -118,10 +141,40 @@ message PrestressSpec {
   double eccentricity = 3;
   double loss_ratio = 4;
 }
+enum SlabFireSystem {
+  SLAB_FIRE_SYSTEM_ONE_WAY = 0;
+  SLAB_FIRE_SYSTEM_TWO_WAY = 1;
+}
 message FireSpec {
   FireRating rating = 1;
   double axis_distance = 2;
   SlabFireSystem slab_system = 3;
+}
+enum ActionKind {
+  ACTION_KIND_PERMANENT = 0;
+  ACTION_KIND_IMPOSED = 1;
+  ACTION_KIND_SNOW = 2;
+  ACTION_KIND_WIND = 3;
+  ACTION_KIND_ACCIDENTAL = 4;
+  ACTION_KIND_PRESTRESS = 5;
+}
+enum ActionSource {
+  ACTION_SOURCE_UDL = 0;
+  ACTION_SOURCE_POINT = 1;
+  ACTION_SOURCE_EXTERNAL = 2;
+}
+enum PsiCategory {
+  PSI_CATEGORY_SELF_WEIGHT = 0;
+  PSI_CATEGORY_OFFICE = 1;
+  PSI_CATEGORY_RESIDENTIAL = 2;
+  PSI_CATEGORY_CONGREGATION = 3;
+  PSI_CATEGORY_SHOPPING = 4;
+  PSI_CATEGORY_STORAGE = 5;
+  PSI_CATEGORY_SNOW = 6;
+  PSI_CATEGORY_SNOW_HIGH = 7;
+  PSI_CATEGORY_WIND = 8;
+  PSI_CATEGORY_TEMPERATURE = 9;
+  PSI_CATEGORY_ACCIDENTAL = 10;
 }
 message LoadCaseActions {
   string id = 1;
@@ -206,6 +259,54 @@ enum DuctilityClass {
 enum BondCondition {
   BOND_CONDITION_GOOD = 0;
   BOND_CONDITION_POOR = 1;
+}
+enum ExposureClass {
+  EXPOSURE_CLASS_X0 = 0;
+  EXPOSURE_CLASS_XC1 = 1;
+  EXPOSURE_CLASS_XC2 = 2;
+  EXPOSURE_CLASS_XC3 = 3;
+  EXPOSURE_CLASS_XC4 = 4;
+  EXPOSURE_CLASS_XD1 = 5;
+  EXPOSURE_CLASS_XD2 = 6;
+  EXPOSURE_CLASS_XD3 = 7;
+  EXPOSURE_CLASS_XS1 = 8;
+  EXPOSURE_CLASS_XS2 = 9;
+  EXPOSURE_CLASS_XS3 = 10;
+  EXPOSURE_CLASS_XF1 = 11;
+  EXPOSURE_CLASS_XF2 = 12;
+  EXPOSURE_CLASS_XF3 = 13;
+  EXPOSURE_CLASS_XF4 = 14;
+  EXPOSURE_CLASS_XA1 = 15;
+  EXPOSURE_CLASS_XA2 = 16;
+  EXPOSURE_CLASS_XA3 = 17;
+}
+enum FireRating {
+  FIRE_RATING_R30 = 0;
+  FIRE_RATING_R60 = 1;
+  FIRE_RATING_R90 = 2;
+  FIRE_RATING_R120 = 3;
+}
+enum MemberKind {
+  MEMBER_KIND_BEAM = 0;
+  MEMBER_KIND_SLAB = 1;
+  MEMBER_KIND_COLUMN = 2;
+  MEMBER_KIND_WALL = 3;
+  MEMBER_KIND_FLAT_SLAB = 4;
+  MEMBER_KIND_RIBBED_SLAB = 5;
+  MEMBER_KIND_TENSION_MEMBER = 6;
+  MEMBER_KIND_BRIDGE = 7;
+  MEMBER_KIND_LIQUID_RETAINING = 8;
+}
+enum SupportCondition {
+  SUPPORT_CONDITION_SIMPLY_SUPPORTED = 0;
+  SUPPORT_CONDITION_CONTINUOUS = 1;
+  SUPPORT_CONDITION_CANTILEVER = 2;
+  SUPPORT_CONDITION_FIXED = 3;
+}
+enum TightnessClass {
+  TIGHTNESS_CLASS_TC0 = 0;
+  TIGHTNESS_CLASS_TC1 = 1;
+  TIGHTNESS_CLASS_TC2 = 2;
 }
 message CaseNumber {
   string id = 1;

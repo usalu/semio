@@ -6,9 +6,16 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { parseReleaseManifestV1, validateReleasePinV1 } from "./🔒️release-pin.mjs";
 import { canvasPixelsV1 } from "./📷️canvas-picture.mjs";
+import { cropJourneyV1 } from "./✂️crop-journey.mjs";
+import { pinnedNavigationV1, tabHandoverJourneyV1 } from "./🤝️tab-handover.mjs";
+import { coalescedPenJourneyV1 } from "./🖊️coalesced-pen.mjs";
+import { pressureJourneyV1 } from "./🖌️pressure-journey.mjs";
+import { touchPinchJourneyV1 } from "./🫳️touch-journey.mjs";
+import touchFixture from "./🫳️touch-plan.json" with { type: "json" };
 import { openCommandForm, openCommandRow } from "./🎛️commands.mjs";
-import { renderedColourTargetV1 } from "./🎯️pixel-target.mjs";
+import { renderedColourBoundsV1, renderedColourTargetV1, worldPointFromColourBoundsV1 } from "./🎯️pixel-target.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const read = name => JSON.parse(readFileSync(join(root, name), "utf8"));
@@ -17,6 +24,10 @@ const args = process.argv.slice(2);
 const flag = name => { const index = args.indexOf(name); assert(index >= 0 && args[index + 1] && !args[index + 1].startsWith("--"), `${name} required`); return args[index + 1]; };
 const url = new URL(flag("--serve")), locale = flag("--locale"), output = resolve(flag("--output"));
 const only = args.includes("--journey") ? flag("--journey") : undefined;
+const releaseVersion = args.includes("--release-version") ? flag("--release-version") : undefined;
+const manifestSha256 = args.includes("--manifest-sha256") ? flag("--manifest-sha256") : undefined;
+assert(manifestSha256 === undefined || releaseVersion && /^[a-f0-9]{64}$/u.test(manifestSha256), "--manifest-sha256 needs a lowercase SHA-256 and --release-version");
+assert(releaseVersion === undefined || /^[a-f0-9]{64}$/u.test(releaseVersion), "Draw acceptance needs a SHA-256 release version pin");
 const blankStart = args.includes("--blank-start");
 const gpuBackend = process.env.SEMIO_PAGES_GPU ?? "software";
 assert(fixture.locales.includes(locale), "Explicit supported locale required");
@@ -27,12 +38,18 @@ const labels = fixture.labels[locale];
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const report = { url: url.href, locale, blankStart, gpuBackend, journeys: [] };
 const save = () => writeFileSync(join(output, "journeys-report.json"), JSON.stringify(report, null, 2));
+const manifestUrl = new URL("semio-release.json", url).href;
+let releasePin;
+
 
 const open = async (page, errors) => {
   await page.routeWebSocket(address => address.host === url.host && address.searchParams.has("token"), () => undefined);
   page.on("pageerror", error => errors.push(String(error)));
   page.on("console", message => { if (message.type() === "error" || message.type() === "warning" && message.text().includes("refused: dispatch-failed")) errors.push(message.text()); });
-  await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 60000 });
+  const navigation = () => page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 60000 });
+  if (releasePin) {
+    await pinnedNavigationV1(page, manifestUrl, releasePin, validateReleasePinV1, navigation);
+  } else await navigation();
   await page.waitForFunction(() => document.documentElement.dataset.semioOsReady || document.documentElement.dataset.semioOsError, undefined, { timeout: 90000 });
   assert.equal(await page.evaluate(() => document.documentElement.dataset.semioOsReady), shared.ready);
   const surface = page.locator('[data-surface-role="editor"] [data-ui-node-key="drawing.play.composite"]').first();
@@ -185,6 +202,125 @@ const journeys = {
       await draw.page.mouse.up();
       await draw.counts(1);
     });
+  },
+  async refitStroke(draw) {
+    const { anchor, points, viewport, minimumRefitPixels, postRefitPoint, endpointTolerancePixels, replayTolerance } = fixture.refitStroke;
+    const translate = (layer, [x, y]) => {
+      const t = layer.transform;
+      assert.deepEqual([t.scaleX, t.scaleY, t.rotation, t.shear], [1, 1, 0, 0], "The reference and stroke use translation-only transforms");
+      return [t.x + x, t.y + y];
+    };
+    await draw.rectangle(anchor, 1);
+    await draw.recolour();
+    const baseline = await draw.saved();
+    const [reference] = JSON.parse(baseline).layers;
+    assert.equal(reference.kind, "shape");
+    const { x, y, width, height } = reference.rect;
+    const world = [translate(reference, [x, y]), translate(reference, [x + width, y + height])];
+    const originalViewport = draw.page.viewportSize();
+    assert(originalViewport);
+    const measure = async (pixels = undefined) => {
+      const painted = await renderedColourBoundsV1(pixels ?? await canvasPixelsV1(draw.canvas), fixture.colour);
+      const frame = await draw.canvas.evaluate(canvas => {
+        const { x, y, width, height } = canvas.getBoundingClientRect();
+        return { x, y, width, height, pixelWidth: canvas.width, pixelHeight: canvas.height };
+      });
+      return { painted, frame, world };
+    };
+    const paintedWidth = ({ painted }) => painted.right - painted.left + 1;
+    const expectation = (calibration, point) => {
+      const { painted, frame } = calibration;
+      assert(painted.left > 1 && painted.top > 1 && painted.right < frame.pixelWidth - 2 && painted.bottom < frame.pixelHeight - 2, "The reference rectangle must be fully visible");
+      const tolerance = endpointTolerancePixels * Math.max(width / paintedWidth(calibration), height / (painted.bottom - painted.top + 1));
+      return { point: worldPointFromColourBoundsV1(calibration, point), tolerance };
+    };
+    const geometry = async () => {
+      const paths = JSON.parse(await draw.saved()).layers.filter(layer => layer.kind === "path");
+      assert.equal(paths.length, 1, "The interrupted stroke produces one path");
+      const [path] = paths;
+      const anchors = path.segments.filter(segment => Array.isArray(segment.to));
+      assert.equal(anchors[0]?.kind, "move");
+      assert(anchors.length >= 2 && anchors.every(({ to }) => to.length === 2 && to.every(Number.isFinite)));
+      return [translate(path, anchors[0].to), translate(path, anchors.at(-1).to)];
+    };
+    const undoStroke = async () => {
+      await draw.key(`${mod}+z`);
+      await draw.counts(1);
+      assert.equal(await draw.saved(), baseline, "One undo removes the interrupted stroke");
+    };
+    const refit = async before => {
+      await draw.page.setViewportSize(viewport);
+      for (let attempt = 0; attempt < 30; attempt++) {
+        const after = await measure().catch(error => {
+          if (error.message !== "No rendered fixture colour is visible") throw error;
+          return null;
+        });
+        if (after && Math.abs(paintedWidth(after) - paintedWidth(before)) >= minimumRefitPixels) return after;
+        await delay(100);
+      }
+      assert.fail("The painted reference must confirm a camera refit while the stroke is held");
+    };
+    const hold = async ({ resize = false, continueAfterRefit = false } = {}) => {
+      await draw.page.setViewportSize(originalViewport);
+      await draw.key("Shift+1");
+      const before = await measure(await draw.picture());
+      await draw.key("b");
+      await draw.keyboardReady("pencil");
+      const positions = await Promise.all(points.map(draw.at));
+      let last = expectation(before, positions.at(-1)), after;
+      const first = expectation(before, positions[0]);
+      await draw.page.mouse.move(...positions[0]);
+      await draw.page.mouse.down();
+      try {
+        for (const point of positions.slice(1)) await draw.page.mouse.move(...point, { steps: 3 });
+        if (resize) {
+          await draw.page.evaluate(() => {
+            const controller = new AbortController();
+            const guard = { interrupted: false, controller };
+            window.drawRefitGuard = guard;
+            const mark = () => { guard.interrupted = true; };
+            for (const type of ["blur", "pointercancel", "lostpointercapture"]) window.addEventListener(type, mark, { signal: controller.signal, capture: true });
+          });
+          after = await refit(before);
+          if (continueAfterRefit) {
+            const position = await draw.at(postRefitPoint);
+            last = expectation(after, position);
+            await draw.page.mouse.move(...position, { steps: 3 });
+          }
+          assert.equal(await draw.page.evaluate(() => {
+            const guard = window.drawRefitGuard;
+            guard.controller.abort();
+            return guard.interrupted;
+          }), false, "The browser kept the pointer until the explicit interruption");
+        }
+        await draw.page.evaluate(() => window.dispatchEvent(new Event("blur")));
+      } finally {
+        await draw.page.mouse.up();
+      }
+      await draw.counts(2);
+      const ends = await geometry();
+      for (const [index, { point: [x, y], tolerance }] of [first, last].entries()) {
+        const [actualX, actualY] = ends[index];
+        assert(Math.hypot(actualX - x, actualY - y) <= tolerance, `Stroke endpoint ${index + 1} differs from the calibrated world point`);
+      }
+      return { fittedWidth: paintedWidth(before), refittedWidth: after && paintedWidth(after), ends };
+    };
+
+    const control = await hold();
+    await undoStroke();
+    const retained = await hold({ resize: true });
+    assert(Math.abs(retained.fittedWidth - control.fittedWidth) <= 2, "Both strokes begin with the same fitted camera");
+    for (const [index, [x, y]] of control.ends.entries()) {
+      const [actualX, actualY] = retained.ends[index];
+      assert(Math.hypot(actualX - x, actualY - y) <= replayTolerance, `The pre-refit endpoint ${index + 1} did not survive interruption`);
+    }
+    await undoStroke();
+    const extended = await hold({ resize: true, continueAfterRefit: true });
+    await undoStroke();
+    await draw.key(`${mod}+Shift+z`);
+    await draw.counts(2);
+    assert.deepEqual(await geometry(), extended.ends, "Redo preserves the path endpoints");
+    return { control, retained, extended };
   },
   async snappingDrag(draw) {
     await draw.rectangle(fixture.shapes.first, 1);
@@ -348,6 +484,7 @@ Object.assign(journeys, {
   async pathPreview(draw) {
     await draw.rectangle(fixture.overlap[0], 1);
     await draw.rectangle(fixture.overlap[1], 2);
+    const beforeApply = await draw.picture();
     await draw.selectAll();
     await draw.counts(2, 2);
     await draw.inspector();
@@ -368,7 +505,21 @@ Object.assign(journeys, {
     assert.equal(await draw.saved(), document, "A preview leaves the document intact");
     await draw.row("boolean.apply");
     await draw.counts(3);
-    assert.notEqual(await draw.saved(), document);
+    const appliedPicture = await draw.picture();
+    const appliedDocument = await draw.saved();
+    assert.notEqual(appliedDocument, document, "Apply changes the saved document");
+    await draw.key(`${mod}+z`);
+    await draw.counts(2);
+    await draw.picture(next => next.equals(beforeApply));
+    assert.equal(await draw.saved(), document, "One undo removes the applied operation from the document");
+    await draw.key(`${mod}+z`);
+    await draw.counts(1);
+    await draw.key(`${mod}+Shift+z`);
+    await draw.counts(2);
+    await draw.key(`${mod}+Shift+z`);
+    await draw.counts(3);
+    await draw.picture(next => next.equals(appliedPicture));
+    assert.equal(await draw.saved(), appliedDocument, "Redo restores the applied operation");
   },
   async alignSelection(draw) {
     await draw.rectangle(fixture.shapes.first, 1);
@@ -622,26 +773,41 @@ Object.assign(journeys, {
   },
 });
 
+Object.assign(journeys, { tabHandover: draw => tabHandoverJourneyV1(draw, { url, manifestUrl, pin: releasePin, validate: validateReleasePinV1, ready: shared.ready, shapes: fixture.shapes }), cropRaster: draw => cropJourneyV1(draw, { locale, exportCommand: shared.exportCommand }), coalescedPen: draw => coalescedPenJourneyV1(draw, fixture.colour), brushPressure: draw => pressureJourneyV1(draw, fixture.colour), mobileTouch: draw => touchPinchJourneyV1(draw, fixture.colour) });
+
 const gpuArgs = gpuBackend === "software" ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [];
-const browser = await chromium.launch({ headless: true, args: [...gpuArgs, "--enable-unsafe-webgpu"] });
+let browser;
 let cancelled = false;
 const cancel = () => {
   cancelled = true;
   process.exitCode = 1;
-  void browser.close().catch(() => undefined);
+  void browser?.close().catch(() => undefined);
 };
 process.once("SIGINT", cancel);
 process.once("SIGTERM", cancel);
 try {
-  assert(!only || only in journeys, `Unknown journey ${only}`);
+  assert(!only || Object.hasOwn(journeys, only), `Unknown journey ${only}`);
+  if (only === "tabHandover") assert(releaseVersion && blankStart, "Two-tab handover requires --release-version and --blank-start");
+  if (only === "brushPressure") assert(releaseVersion, "Brush pressure requires --release-version");
+  if (only === "mobileTouch") assert(releaseVersion && manifestSha256 && blankStart, "Mobile touch requires --release-version, --manifest-sha256 and --blank-start");
+  if (releaseVersion !== undefined) {
+    const response = await fetch(manifestUrl, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(15000) });
+    assert(response.ok, `Draw release preflight returned HTTP ${response.status}`);
+    releasePin = { ...validateReleasePinV1(parseReleaseManifestV1(await response.arrayBuffer(), manifestSha256), { version: releaseVersion }), manifestSha256 };
+    report.release = releasePin;
+  }
+  if (cancelled) throw Error("Draw browser acceptance cancelled before launch");
+  browser = await chromium.launch({ headless: true, args: [...gpuArgs, "--enable-unsafe-webgpu"] });
+  report.browserVersion = browser.version();
   for (const [name, journey] of Object.entries(journeys)) {
     if (cancelled) break;
+    if (["tabHandover", "brushPressure", "mobileTouch"].includes(name) && only !== name) continue;
     if (only && name !== only) continue;
     const errors = [], row = { name, passed: false };
     report.journeys.push(row);
     let context, page;
     try {
-      context = await browser.newContext({ locale, viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
+      context = await browser.newContext({ locale, viewport: name === "mobileTouch" ? touchFixture.viewport : { width: 1600, height: 1000 }, ...(name === "mobileTouch" ? { isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : {}), acceptDownloads: true });
       page = await context.newPage();
       row.measurements = await journey(await open(page, errors));
       assert.equal(errors.length, 0, errors.join("\n"));
@@ -664,9 +830,13 @@ try {
       console.log(`[draw-journeys] ${name} ${row.passed ? "passed" : "FAILED"}`);
     }
   }
+} catch (error) {
+  report.failure = error instanceof Error ? error.message : String(error);
+  process.exitCode = 1;
+  console.error(error);
 } finally {
   save();
-  await browser.close().catch(() => undefined);
+  await browser?.close().catch(() => undefined);
   process.off("SIGINT", cancel);
   process.off("SIGTERM", cancel);
 }

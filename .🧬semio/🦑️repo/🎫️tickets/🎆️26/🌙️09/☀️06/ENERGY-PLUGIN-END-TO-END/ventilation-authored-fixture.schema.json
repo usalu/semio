@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "version",
+    "canonicalName",
+    "native",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "canonicalName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "native": {
+      "type": "object"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "record",
+          "zoneNames",
+          "scheduleNames",
+          "admit",
+          "powerW"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "record": {
+            "type": "object"
+          },
+          "zoneNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scheduleNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "admit": {
+            "type": "boolean"
+          },
+          "powerW": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

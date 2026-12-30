@@ -19,7 +19,8 @@ const outer=(directory:string,body:(id:string,environment:NodeJS.ProcessEnv)=>Pr
  const id=newHostCapacityIdV1();
  return withHostCapacityV1({directory,policy:fast,request:{id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixture.parentMegabytes,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:fixture.parentMegabytes,label:"outer"},control:control(),environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample},async()=>body(id,{LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory}));
 };
-const tight=async()=>({host:{...host(),availableMegabytes:fixture.extension.tightAvailableMegabytes},swappedOutMegabytes:0});
+/** 🥵️ A machine that can lend nothing: so little available memory reads as critical pressure, which closes the light lane for small requests too. */
+const tight=async()=>({host:{...host(),availableMegabytes:fixture.extension.tightAvailableMegabytes,pressure:"critical" as const},swappedOutMegabytes:0});
 const plan=(directory:string,environment:NodeJS.ProcessEnv,parentGrant:string,over:Partial<typeof fixture.plan>&{nestedWaitMilliseconds?:number;sample?:typeof sample}={})=>reserveGraphPlanCapacityV1({...fixture.plan,...over,parentGrant,environment,directory,policy:fast,write:()=>undefined,sample:over.sample??sample});
 
 test("a plan the parent grant can carry only in part is admitted within the grant with what it holds, books no second grant, and gives the room back",async()=>{

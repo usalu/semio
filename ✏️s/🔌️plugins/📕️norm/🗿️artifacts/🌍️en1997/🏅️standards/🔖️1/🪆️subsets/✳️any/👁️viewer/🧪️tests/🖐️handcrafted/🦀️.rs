@@ -39,13 +39,44 @@ fn kinds_of(node: &WindowLayoutNode, out: &mut Vec<String>) {
     }
 }
 
-fn shown(role: &str, locale: Locale) -> String {
+fn shown_in(role: &str, view: &semio_plugin::ViewModel) -> String {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let snapshot = En1997Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
     let history = semio_plugin::HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
-    let built = <En1997Viewer as ArtifactViewer>::render(&semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, false, role), &doc, &ConfigView { snapshot: &NoConfig::default(), window: None }, &semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native)).expect("viewer assembly");
+    let built = <En1997Viewer as ArtifactViewer>::render(&body_of(role), &doc, &ConfigView { snapshot: &NoConfig::default(), window: None }, view).expect("viewer assembly");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(built).expect("json")
+}
+
+fn body_of(role: &str) -> String {
+    semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, false, role)
+}
+
+fn shown(role: &str, locale: Locale) -> String {
+    shown_in(role, &semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native))
+}
+
+/// 🏷️ The document path and the label of every field row the window `role` shows while the host scrolls to the rows the fixture names.
+fn field_rows(window: &Value, role: &str, locale: Locale) -> Vec<(String, String)> {
+    let body = body_of(role);
+    let mut view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+    if let Some(scroll) = window.get("scroll") {
+        let key = |name: &str| scroll[name].as_str().expect("key").replace("{body}", &body);
+        let number = |name: &str| scroll[name].as_u64().expect("number") as u32;
+        let (list, entry) = (key("list"), key("entry"));
+        let path = [list.as_str(), entry.as_str()].join(semio_plugin::TREE_WINDOW_PATH_SEPARATOR);
+        view.tree_windows.extend([(list, 0, 1), (path, number("offset"), number("rows"))].map(|(node_key, offset, rows)| semio_plugin::TreeWindowRequest { body_key: body.clone(), node_key, open: Some(true), offset, rows }));
+    }
+    let tree: Value = serde_json::from_str(&shown_in(role, &view)).expect("projection");
+    let document = semio_framework_value::ToValue::to_value(&En1997Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
+    let (prefix, mut rows, mut stack) = (format!("{body}.field."), Vec::new(), vec![&tree]);
+    while let Some(node) = stack.pop() {
+        if let Some(path) = node["key"].as_str().filter(|_| node["component"]["type"] == "treeItem").and_then(|key| key.strip_prefix(&prefix)).filter(|path| semio_s_plugin_norm_app_surface::get_value_at_path(&document, path).is_ok()) {
+            rows.push((path.to_owned(), node["component"]["label"].as_str().expect("label").to_owned()));
+        }
+        stack.extend(node["children"].as_array().into_iter().flatten());
+    }
+    rows
 }
 
 #[test]
@@ -108,6 +139,27 @@ fn every_signature_window_speaks_both_languages_and_raises_no_document_command()
             }
             for command in ["setField", "insertItem", "removeItem", "applyRemedy"] {
                 assert!(!text.contains(command), "the viewer {role} raises no {command}");
+            }
+        }
+    }
+}
+
+/// 🏷️ A field row of the viewer carries the name of its quantity in English and German, never the name of the document field.
+#[test]
+fn every_field_row_of_the_viewer_carries_its_label_in_both_languages() {
+    for window in fixture()["signatureWindows"].as_array().expect("windows") {
+        let role = window["role"].as_str().expect("role");
+        for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+            let rows = field_rows(window, role, locale);
+            for (path, label) in &rows {
+                let meta = semio_s_plugin_norm_app_surface::resolve_field_meta(path, Some(field_meta::en1997_field_meta)).unwrap_or_else(|| panic!("{role}: {path} has a label"));
+                assert!(label.starts_with(meta.label(locale)), "{role} in {key}: {path} shows {label}");
+                assert_ne!(Some(label.as_str()), path.rsplit('.').next(), "{role} in {key}: {path} shows the name of its document field");
+            }
+            for expected in window["fieldRows"].as_array().expect("field rows") {
+                let (path, name) = (expected["path"].as_str().expect("path"), expected[key].as_str().expect("name"));
+                let label = rows.iter().find(|(shown, _)| shown == path).map(|(_, label)| label.as_str()).unwrap_or_else(|| panic!("{role} in {key} shows {path}: {rows:?}"));
+                assert!(label.starts_with(name), "{role} in {key}: {path} is called {name}, not {label}");
             }
         }
     }

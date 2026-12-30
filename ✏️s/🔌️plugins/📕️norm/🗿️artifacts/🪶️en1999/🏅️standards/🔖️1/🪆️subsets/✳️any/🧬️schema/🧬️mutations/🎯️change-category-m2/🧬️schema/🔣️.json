@@ -37,8 +37,8 @@
       "type": "number",
       "x-semio-ui": {
         "label": {
-          "en": "S-N slope m2 (0 = m1 + 2)",
-          "de": "Wöhler-Neigung m2 (0 = m1 + 2)"
+          "en": "S-N slope m2 (0 = not entered)",
+          "de": "Wöhler-Neigung m2 (0 = nicht eingegeben)"
         },
         "widget": "stepper",
         "precision": 1,

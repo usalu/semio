@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "journey",
+    "text",
+    "replacement",
+    "toolId",
+    "overlay",
+    "locations",
+    "initialLayers",
+    "committedLayers"
+  ],
+  "properties": {
+    "journey": {
+      "const": "textInPlace"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "replacement": {
+      "type": "string",
+      "minLength": 1
+    },
+    "toolId": {
+      "const": "text"
+    },
+    "overlay": {
+      "const": "[data-canvas-text-overlay]"
+    },
+    "locations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "create",
+        "reopen"
+      ],
+      "properties": {
+        "create": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "reopen": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "initialLayers": {
+      "const": 0
+    },
+    "committedLayers": {
+      "const": 1
+    }
+  }
+}

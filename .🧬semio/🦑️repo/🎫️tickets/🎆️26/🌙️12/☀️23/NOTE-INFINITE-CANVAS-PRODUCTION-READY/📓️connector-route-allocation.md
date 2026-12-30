@@ -1,0 +1,5 @@
+# Connector numeric route allocation
+
+The link spatial index now calls inkLinkHull directly. It shares the same numerical straight, elbow and cubic control points with routeInkLink but does not format SVG path strings or calculate end angles for each offscreen link. Painting still formats the shared hull, preserving the existing route API. The neutral fixture now contains golden SVG strings for all three routes; the focused model suite passed 24/24 (20261228T075637507Z-59023-v72owe). The red test for the new helper failed as intended before implementation (20261228T075523850Z-51319-g9sqzh).
+
+Standalone Bun benchmark 🧪️connector-viewport-bench.ts: before run 20261228T075508479Z-49804-3bia66 and after run 20261228T075606404Z-55647-r40cco. Median index-build milliseconds for 1,001 / 10,001 / 20,001 straight connectors were 0.618 / 4.459 / 8.130 before and 0.478 / 3.549 / 6.605 after. Each run checked one crossing candidate in 1,000 viewport queries. These are individual samples on a shared machine, not a controlled benchmark or a guarantee for other routes or hardware. The index rebuild remains synchronous. No full typecheck or browser release test was run.

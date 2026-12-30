@@ -1,0 +1,10 @@
+{"cases":[
+{"name":"empty","declared":[],"rows":[],"result":"create"},
+{"name":"orphan","declared":[],"rows":[1],"result":"unavailable"},
+{"name":"absent","declared":[0],"rows":[],"result":"unavailable"},
+{"name":"zero","declared":[0],"rows":[0],"result":"existing","index":0,"length":0},
+{"name":"short","declared":[4],"rows":[3],"result":"unavailable"},
+{"name":"long","declared":[3],"rows":[4],"result":"unavailable"},
+{"name":"first-resident","declared":[3,4,5],"rows":[1,4,5],"result":"existing","index":1,"length":4},
+{"name":"first-wins","declared":[1,2],"rows":[1,2],"result":"existing","index":0,"length":1}
+]}

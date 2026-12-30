@@ -16,8 +16,8 @@ export const haveBinary=(path:string)=>{try{lstatSync(path);return true;}catch{r
 /** 🔭️ Whether the native watcher laws can run here: the binary exists and the host delivers file system events; a host that has the binary but delivers none is named once on the console and the laws are skipped. */
 export async function nativeWatcherUsableV1(binary:string):Promise<boolean>{
  if(!haveBinary(binary))return false;
- const delivers=await hostDeliversEventsV1();
- if(!delivers)console.warn("[watch tests] this host did not deliver file system events reliably (4 of 4 within 2.5 s each) (fseventsd starved): the native watcher laws are skipped");
+ const delivers=await hostDeliversEventsV1(2500,40);
+ if(!delivers)console.warn("[watch tests] this host did not deliver file system events reliably (40 of 40 within 2.5 s each) (fseventsd starved): the native watcher laws are skipped");
  return delivers;
 }
 /** 📡️ Whether this host delivers file system events reliably: on a recursive watch of a fresh temporary folder, `rounds` writes in a row must each be reported within `timeoutMilliseconds` (the wait resolves at the event, it never sleeps). A host whose event daemon is starved or only intermittent (macOS `fseventsd` under memory pressure) answers false, and the laws that need an exact journal are skipped there with that reason instead of failing. */

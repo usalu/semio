@@ -4,18 +4,7 @@ use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
 use semio_s_plugin_norm_compliance::{AnnexChoice, CheckBuilder, CheckReport, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, Station, SubjectRef};
 use semio_s_artifact_norm_en1995_model::{Bracing, BracingKind, BracingProduct, CaseRow, CharacteristicAction, ConnectionAction, Cutout, CutoutFace, CutoutKind, Deck, Diaphragm, DiaphragmKind, DiaphragmMethod, En1995Snapshot, Fastener, Floor, LaminationProduct, LayerOrientation, MemberRole, Panel, PanelLayer, Placement, PrestressBarProduct, SupportType, Taper, TaperKind, TensionSide, TimberConnection, TimberMember, TimberProduct, TimberProperties, Truss, TrussKind};
 
-fn loc(en: &str, de: &str) -> LocalizedCopy {
-    LocalizedCopy::new(en, de)
-}
-fn member_subject(m: &TimberMember, leaf: &str) -> SubjectRef {
-    SubjectRef::new(&m.id, format!("members[id={}].{leaf}", m.id), loc(&m.label_en, &m.label_de))
-}
-fn case_subject(c: &CaseRow, leaf: &str) -> SubjectRef {
-    SubjectRef::new(&c.id, format!("cases[id={}].{leaf}", c.id), loc(&c.label_en, &c.label_de))
-}
-fn conn_subject(c: &TimberConnection, leaf: &str) -> SubjectRef {
-    SubjectRef::new(&c.id, format!("connections[id={}].{leaf}", c.id), loc(&c.label_en, &c.label_de))
-}
+use semio_s_artifact_norm_en1995_schema_timber_validation::*;
 
 #[path = "🌲️material-and-annex-factors/🦀️.rs"]
 mod material_and_annex_factors;
@@ -37,6 +26,13 @@ use effect_profile::deflection_at;
 #[path = "🧰️assessment-vocabulary/🦀️.rs"]
 mod assessment_vocabulary;
 pub use assessment_vocabulary::*;
+
+use semio_s_artifact_norm_en1995_schema_timber_validation::input_gaps;
+use input_gaps::*;
+
+use semio_s_artifact_norm_en1995_schema_timber_validation::input_bounds;
+pub use input_bounds::{declared_bounds, DeclaredBound, MODEL_COUNT_MAX};
+use input_bounds::{connection_violations, entity_violations, member_violations, with_violations};
 
 #[path = "🏗️structure-and-members/🦀️.rs"]
 mod structure_and_members;

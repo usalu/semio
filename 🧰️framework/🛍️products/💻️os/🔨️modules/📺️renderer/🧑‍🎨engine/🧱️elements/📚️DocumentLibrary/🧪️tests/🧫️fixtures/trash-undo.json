@@ -1,0 +1,10 @@
+[
+  {
+    "restore": "Drawing 1",
+    "remains": true
+  },
+  {
+    "restore": "Drawing 0",
+    "remains": false
+  }
+]

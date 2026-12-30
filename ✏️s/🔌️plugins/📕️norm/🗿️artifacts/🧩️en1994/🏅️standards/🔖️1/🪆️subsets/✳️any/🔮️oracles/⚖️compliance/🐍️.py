@@ -114,12 +114,12 @@ def gamma_mf(annex):
     return FACTORS.ndp("ndp.en1994.gamma-mf", annex)
 
 def psi_factors(kind, category, annex):
-    """🎚️ (ψ0, ψ1, ψ2) of the registry rows `ndp.en1990.psi.*`: snow, wind and construction loads by kind, imposed actions by category letter (offices when missing)."""
+    """🎚️ (ψ0, ψ1, ψ2) of the registry rows `ndp.en1990.psi.*`: snow, wind and construction loads by kind, imposed actions by category letter (offices when missing, storage areas when unknown)."""
     factors = FACTORS.ActionFactors(annex)
     if kind == "permanent":
         return (1.0, 1.0, 1.0)
     key = {"construction": "construction_load", "snow": "snow", "wind": "wind"}.get(kind) or (category or "B").upper()[:1]
-    return factors.psi_known(key) or factors.psi("office")
+    return factors.psi_known(key) or factors.psi("storage")
 
 def action_internals(action, span_m, support, spacing_m):
     q = float(action.get("qAreaPa") or 0) * spacing_m
@@ -136,36 +136,15 @@ def action_internals(action, span_m, support, spacing_m):
 
 
 def uls_composite(actions, span_m, support, spacing_m, annex, reliability_class):
-    g_m = g_h = g_v = g_n = 0.0
-    vars_ = []
-    for a in actions:
-        if a.get("stage") != "composite":
-            continue
-        kind = a.get("kind")
-        m, mh, v, n = action_internals(a, span_m, support, spacing_m)
-        if kind == "permanent":
-            g_m += m; g_h += mh; g_v += v; g_n += n
-        elif kind in ("imposed", "snow", "wind", "construction"):
-            vars_.append((a, m, mh, v, n))
+    """⚖️ Largest downward 6.10 effects (M, M_hog, V, N) with the action leading the moment (imposed loads of one category are one action, other loads by kind): relieving permanent actions take gamma_G,inf, relieving variable actions are left out."""
     factors = FACTORS.ActionFactors(annex, reliability_class=reliability_class)
-    gamma_g, gamma_q = factors.gamma_g_sup(), factors.gamma_q()
-    best = (gamma_g * g_m, gamma_g * g_h, gamma_g * g_v, gamma_g * g_n, "G only")
-    for i, (lead, lm, lh, lv, ln) in enumerate(vars_):
-        psi0 = psi_factors(lead["kind"], lead.get("category"), annex)[0]
-        m = gamma_g * g_m + gamma_q * lm
-        mh = gamma_g * g_h + gamma_q * lh
-        v = gamma_g * g_v + gamma_q * lv
-        n = gamma_g * g_n + gamma_q * ln
-        for j, (other, om, oh, ov, on) in enumerate(vars_):
-            if i == j: continue
-            p0 = psi_factors(other["kind"], other.get("category"), annex)[0]
-            m += gamma_q * p0 * om
-            mh += gamma_q * p0 * oh
-            v += gamma_q * p0 * ov
-            n += gamma_q * p0 * on
-        if abs(m) >= abs(best[0]):
-            best = (m, mh, v, n, lead.get("id", "Q"))
-    return best
+    sup, inf, gamma_q = factors.gamma_g_sup(), factors.gamma_g_inf(), factors.gamma_q()
+    source = lambda a: (a["kind"], a.get("category") if a["kind"] == "imposed" else "")
+    staged = [(a, action_internals(a, span_m, support, spacing_m)) for a in actions if a.get("stage") == "composite"]
+    base = [sum(max(sup * e[k], inf * e[k]) for a, e in staged if a.get("kind") == "permanent") for k in range(4)]
+    moving = [(a, psi_factors(a["kind"], a.get("category"), annex)[0], e) for a, e in staged if a.get("kind") in ("imposed", "snow", "wind", "construction")]
+    cases = [(base, "G only")] + [([base[k] + sum(gamma_q * (1.0 if source(other) == source(lead) else p0) * max(e[k], 0.0) for other, p0, e in moving) for k in range(4)], lead.get("id", "Q")) for lead, _, _ in moving]
+    return (*(max(case[k] for case, _ in cases) for k in range(4)), max(cases, key=lambda case: case[0][0])[1])
 
 
 def utilization(computed, limit):

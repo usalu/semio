@@ -52,6 +52,11 @@ async fn window_view_context_uses_the_addressed_instance() {
         assert_eq!(projected.active_tool_id.as_deref(), case["activeToolId"].as_str());
         assert_eq!(projected.active_utility_id.as_deref(), case["activeUtilityId"].as_str());
     }
+    for case in fixture["inputCases"].as_array().unwrap() {
+        let projected = Retiring::new(view.for_host_armed_action(case["tool"].as_str(), case["windowId"].as_str()).unwrap());
+        assert_eq!(projected.contextual_utility(), projected.active_utility_id.as_deref());
+        assert_eq!(projected.window_input(), case["input"].as_str());
+    }
     for row in fixture["panelFocus"].as_array().unwrap() {
         let focused = row["focusedWindowId"].as_str().unwrap();
         let raised = Retiring::new(ViewModel { focused_window_id: Some(focused.to_string()), ..view.clone() });

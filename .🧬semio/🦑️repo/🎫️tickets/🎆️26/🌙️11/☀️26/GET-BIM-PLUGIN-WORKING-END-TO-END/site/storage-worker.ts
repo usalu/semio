@@ -2,6 +2,7 @@
  * answers of the development server (`🧱️backbone-vite-plugin`, `🫧️blob-vite-plugin`), so that everything stays in the visitor's browser. */
 import { blake3Hex } from "semio:blake3";
 import texts from "./texts.json";
+import { parseRange, rangeResponse, responseLength } from "./range.mjs";
 type Stored = { readonly bytes: ArrayBuffer; readonly changedAtMs: number; readonly mediaType?: string; readonly version?: number };
 /** 👀️ The version of each document each tab last read or wrote; empty again after the worker restarts. */
 const seen = new Map<string, number>();
@@ -78,38 +79,79 @@ async function savedRequest(request: Request, url: URL): Promise<Response> {
 
 /** 🧊️ The files of the deployments, kept in the browser for ever: a path below a hashed folder has one content, so the host is not asked again. Large files are kept by their
  * content digest, so an unchanged component or engine is not fetched again after a new deployment. */
-declare const SEMIO_RELEASE: { readonly trees: readonly string[]; readonly large: Readonly<Record<string, string>> } | undefined;
-const released = typeof SEMIO_RELEASE === "undefined" ? { trees: [], large: {} } : SEMIO_RELEASE;
+declare const SEMIO_RELEASE: { readonly trees: readonly string[]; readonly large: Readonly<Record<string, string>>; readonly aliases?: Readonly<Record<string, string>> } | undefined;
+const released: { readonly trees: readonly string[]; readonly large: Readonly<Record<string, string>>; readonly aliases?: Readonly<Record<string, string>> } = typeof SEMIO_RELEASE === "undefined" ? { trees: [], large: {} } : SEMIO_RELEASE;
 const releaseCache = "semio-site-release", byContent = "/semio-release/";
-const releaseKey = (path: string) => (released.large[path] ? `${byContent}${released.large[path]}` : released.trees.some(tree => path.startsWith(tree)) ? path : null);
+const releaseKey = (path: string) => (/^[a-f0-9]{64}$/u.test(released.large[path] ?? "") ? `${byContent}${released.large[path]}` : released.trees.some(tree => path.startsWith(tree)) ? path : null);
 const pathOf = (url: string) => decodeURIComponent(new URL(url).pathname);
 const storing = new Map<string, Promise<void>>();
 /** 🔬️ A large file is kept only if its bytes are the ones of the deployment; a full or refused cache only costs the next visit its speed. */
 async function keep(cache: Cache, key: string, reply: Response): Promise<void> {
   const bytes = await reply.arrayBuffer();
+  const length = reply.headers.get("content-length");
+  if (!reply.headers.has("content-encoding") && length !== null && /^\d+$/u.test(length) && Number(length) !== bytes.byteLength) return;
   if (key.startsWith(byContent)) {
-    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)).slice(0, 8)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(byte => byte.toString(16).padStart(2, "0")).join("");
     if (key !== `${byContent}${hash}`) return;
   }
-  await cache.put(key, new Response(bytes, { headers: { "content-type": reply.headers.get("content-type") ?? "application/octet-stream" } }));
+  await cache.put(key, new Response(bytes, { headers: { "content-type": reply.headers.get("content-type") ?? "application/octet-stream", "content-length": String(bytes.byteLength) } }));
 }
 async function releaseRequest(event: any, key: string): Promise<Response> {
+  const request: Request = event.request, head = request.method === "HEAD", range = request.headers.get("range");
+  const conditional = ["if-match", "if-none-match", "if-modified-since", "if-unmodified-since", "if-range", "authorization", "cookie"].some(name => request.headers.has(name));
+  if (conditional || new URL(request.url).search || ["no-store", "reload", "no-cache"].includes(request.cache) || /(?:no-cache|no-store)/iu.test(request.headers.get("cache-control") ?? "") || /no-cache/iu.test(request.headers.get("pragma") ?? "")) return fetch(request);
   const cache = await caches.open(releaseCache).catch(() => null);
-  if (!cache) return fetch(event.request);
+  if (!cache) return fetch(request);
   await storing.get(key);
-  const hit = await cache.match(key), head = event.request.method === "HEAD";
-  if (hit) return head ? new Response(null, { headers: hit.headers }) : hit;
-  const reply = await fetch(event.request);
-  if (reply.status === 200 && !head) {
-    const done = keep(cache, key, reply.clone()).catch(() => {}).finally(() => storing.delete(key));
-    storing.set(key, done);
-    event.waitUntil(done);
+  let hit: Response | undefined;
+  try { hit = await cache.match(key); } catch { return fetch(request); }
+  if (!hit && key.startsWith(byContent)) {
+    const full = key.slice(byContent.length), prefix = released.aliases?.[full];
+    if (/^[a-f0-9]{64}$/u.test(full) && prefix === full.slice(0, 16)) {
+      try {
+        const old = await cache.match(byContent + prefix);
+        if (old) {
+          const bytes = await old.arrayBuffer();
+          const actual = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(byte => byte.toString(16).padStart(2, "0")).join("");
+          if (actual === full) {
+            hit = new Response(bytes, { headers: { "content-type": old.headers.get("content-type") ?? "application/octet-stream", "content-length": String(bytes.byteLength) } });
+            await cache.put(key, hit.clone()).catch(() => {});
+          }
+        }
+      } catch { hit = undefined; }
+    }
   }
-  return reply;
+  if (hit && range && !head && parseRange(range, 0)) {
+    const recorded = hit.headers.get("content-length"), hadLength = recorded !== null && /^\d+$/u.test(recorded) && Number.isSafeInteger(Number(recorded)), length = await responseLength(hit);
+    if (!hadLength) { try { hit = await cache.match(key); } catch { return fetch(request); } }
+    if (!hit) return fetch(request);
+    return rangeResponse(hit, parseRange(range, length)!, length);
+  }
+  if (hit) return head ? new Response(null, { headers: hit.headers }) : hit;
+  if (head || range) return fetch(request);
+  const active = storing.get(key);
+  if (active) {
+    await active;
+    try { return await cache.match(key) ?? fetch(request); } catch { return fetch(request); }
+  }
+  let resolveFill!: () => void;
+  const done = new Promise<void>(resolve => { resolveFill = resolve; });
+  storing.set(key, done);
+  const finish = () => { if (storing.get(key) === done) storing.delete(key); resolveFill(); };
+  try {
+    event.waitUntil(done);
+    const reply = await fetch(request);
+    const vary = reply.headers.get("vary"), encodingsOnly = vary !== null && vary.split(",").every(value => value.trim().toLowerCase() === "accept-encoding");
+    const safeVary = vary === null || encodingsOnly && /^\/semio-release\/[a-f0-9]{64}$/u.test(key);
+    if (reply.status === 200 && !reply.headers.has("content-range") && safeVary && !/(?:no-store|private|no-cache)/iu.test(reply.headers.get("cache-control") ?? "")) {
+      void keep(cache, key, reply.clone()).catch(() => {}).finally(finish);
+    } else finish();
+    return reply;
+  } catch (error) { finish(); throw error; }
 }
 /** 🧹️ Drops what neither this deployment nor the one before it names. */
 async function evict(): Promise<void> {
-  const cache = await caches.open(releaseCache), contents = new Set(Object.values(released.large).map(hash => `${byContent}${hash}`));
+  const cache = await caches.open(releaseCache), contents = new Set([...Object.values(released.large), ...Object.values(released.aliases ?? {})].map(hash => `${byContent}${hash}`));
   await Promise.all((await cache.keys()).filter(request => { const path = pathOf(request.url); return !contents.has(path) && !released.trees.some(tree => path.startsWith(tree)); }).map(request => cache.delete(request)));
 }
 

@@ -1,0 +1,107 @@
+[
+  {
+    "id": "success",
+    "events": [
+      "admit",
+      "ack-current",
+      "claim"
+    ],
+    "result": "transferred"
+  },
+  {
+    "id": "without-ack",
+    "events": [
+      "admit",
+      "claim"
+    ],
+    "result": "refused"
+  },
+  {
+    "id": "stale-ack",
+    "events": [
+      "admit",
+      "ack-old",
+      "claim"
+    ],
+    "result": "refused"
+  },
+  {
+    "id": "foreign-ack",
+    "events": [
+      "admit",
+      "ack-foreign",
+      "claim"
+    ],
+    "result": "refused"
+  },
+  {
+    "id": "aba",
+    "events": [
+      "admit",
+      "ack-current",
+      "selection-change",
+      "selection-change",
+      "claim"
+    ],
+    "result": "refused"
+  },
+  {
+    "id": "revision-tail",
+    "events": [
+      "admit",
+      "ack-current",
+      "revision-tail",
+      "claim"
+    ],
+    "result": "refused"
+  },
+  {
+    "id": "foreign-node",
+    "events": [
+      "admit",
+      "ack-current",
+      "claim-foreign"
+    ],
+    "result": "refused"
+  },
+  {
+    "id": "cancel",
+    "events": [
+      "admit",
+      "ack-current",
+      "cancel",
+      "claim"
+    ],
+    "result": "refused"
+  },
+  {
+    "id": "no-grant-retry",
+    "events": [
+      "admit",
+      "ack-current",
+      "claim-unfunded",
+      "claim"
+    ],
+    "result": "transferred"
+  },
+  {
+    "id": "one-use",
+    "events": [
+      "admit",
+      "ack-current",
+      "claim",
+      "claim"
+    ],
+    "result": "refused"
+  },
+  {
+    "id": "replaced",
+    "events": [
+      "admit",
+      "ack-current",
+      "replace",
+      "claim"
+    ],
+    "result": "refused"
+  }
+]

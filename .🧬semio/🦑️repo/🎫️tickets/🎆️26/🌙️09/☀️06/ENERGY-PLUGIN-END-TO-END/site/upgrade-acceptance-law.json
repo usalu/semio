@@ -1,0 +1,10 @@
+{
+  "missing": "Missing Energy open-tab upgrade receipt",
+  "mismatch": "Energy open-tab upgrade does not match the predecessor and candidate",
+  "cases": [
+    {"version": 1},
+    {"locale": "fr"},
+    {"previous": {"release.json": "changed"}},
+    {"candidate": {"storage-worker.js": "changed"}}
+  ]
+}

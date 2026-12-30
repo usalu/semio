@@ -1,0 +1,583 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "ungranted-queue",
+      "steps": [
+        {
+          "event": "queue_remote",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "withdraw",
+          "expect": {
+            "ok": false,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "start_local",
+          "expect": {
+            "ok": false,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "remote_claim",
+          "expect": {
+            "ok": true,
+            "owner": "remote",
+            "output": "none"
+          }
+        },
+        {
+          "event": "remote_terminal",
+          "expect": {
+            "ok": true,
+            "owner": "remote",
+            "output": "none"
+          }
+        },
+        {
+          "event": "accept_remote",
+          "expect": {
+            "ok": true,
+            "owner": "remote",
+            "output": "remote"
+          }
+        }
+      ]
+    },
+    {
+      "id": "local-withdraw-wins",
+      "steps": [
+        {
+          "event": "queue_remote",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "grant_local",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "withdraw",
+          "expect": {
+            "ok": true,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "remote_claim",
+          "expect": {
+            "ok": false,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "start_local",
+          "expect": {
+            "ok": true,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "local_terminal",
+          "expect": {
+            "ok": true,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "accept_local",
+          "expect": {
+            "ok": true,
+            "owner": "local",
+            "output": "local"
+          }
+        },
+        {
+          "event": "accept_remote",
+          "expect": {
+            "ok": false,
+            "owner": "local",
+            "output": "local"
+          }
+        }
+      ]
+    },
+    {
+      "id": "remote-claim-wins",
+      "steps": [
+        {
+          "event": "queue_remote",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "grant_local",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "remote_claim",
+          "expect": {
+            "ok": true,
+            "owner": "remote",
+            "output": "none"
+          }
+        },
+        {
+          "event": "withdraw",
+          "expect": {
+            "ok": false,
+            "owner": "remote",
+            "output": "none"
+          }
+        },
+        {
+          "event": "start_local",
+          "expect": {
+            "ok": false,
+            "owner": "remote",
+            "output": "none"
+          }
+        },
+        {
+          "event": "remote_terminal",
+          "expect": {
+            "ok": true,
+            "owner": "remote",
+            "output": "none"
+          }
+        },
+        {
+          "event": "accept_remote",
+          "expect": {
+            "ok": true,
+            "owner": "remote",
+            "output": "remote"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-fails-closed",
+      "steps": [
+        {
+          "event": "queue_remote",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "grant_local",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "ambiguous",
+          "expect": {
+            "ok": true,
+            "owner": "uncertain",
+            "output": "none"
+          }
+        },
+        {
+          "event": "withdraw",
+          "expect": {
+            "ok": false,
+            "owner": "uncertain",
+            "output": "none"
+          }
+        },
+        {
+          "event": "start_local",
+          "expect": {
+            "ok": false,
+            "owner": "uncertain",
+            "output": "none"
+          }
+        },
+        {
+          "event": "accept_remote",
+          "expect": {
+            "ok": false,
+            "owner": "uncertain",
+            "output": "none"
+          }
+        }
+      ]
+    },
+    {
+      "id": "expired-before-withdraw",
+      "steps": [
+        {
+          "event": "queue_remote",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "grant_local",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "expire_local",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "withdraw",
+          "expect": {
+            "ok": false,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "start_local",
+          "expect": {
+            "ok": false,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "remote_claim",
+          "expect": {
+            "ok": true,
+            "owner": "remote",
+            "output": "none"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cancel-after-withdraw",
+      "steps": [
+        {
+          "event": "queue_remote",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "grant_local",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "withdraw",
+          "expect": {
+            "ok": true,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "cancel_local",
+          "expect": {
+            "ok": true,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "start_local",
+          "expect": {
+            "ok": false,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "accept_local",
+          "expect": {
+            "ok": false,
+            "owner": "local",
+            "output": "none"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fair-peer-before-local",
+      "steps": [
+        {
+          "event": "peer_waits",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "queue_remote",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "grant_local",
+          "expect": {
+            "ok": false,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "peer_granted",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "grant_local",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "withdraw",
+          "expect": {
+            "ok": true,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "start_local",
+          "expect": {
+            "ok": true,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "local_terminal",
+          "expect": {
+            "ok": true,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "accept_local",
+          "expect": {
+            "ok": true,
+            "owner": "local",
+            "output": "local"
+          }
+        }
+      ]
+    },
+    {
+      "id": "terminal-required",
+      "steps": [
+        {
+          "event": "queue_remote",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "remote_claim",
+          "expect": {
+            "ok": true,
+            "owner": "remote",
+            "output": "none"
+          }
+        },
+        {
+          "event": "accept_remote",
+          "expect": {
+            "ok": false,
+            "owner": "remote",
+            "output": "none"
+          }
+        },
+        {
+          "event": "remote_terminal",
+          "expect": {
+            "ok": true,
+            "owner": "remote",
+            "output": "none"
+          }
+        },
+        {
+          "event": "accept_remote",
+          "expect": {
+            "ok": true,
+            "owner": "remote",
+            "output": "remote"
+          }
+        },
+        {
+          "event": "accept_remote",
+          "expect": {
+            "ok": false,
+            "owner": "remote",
+            "output": "remote"
+          }
+        }
+      ]
+    },
+    {
+      "id": "expired-after-withdraw",
+      "steps": [
+        {
+          "event": "queue_remote",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "grant_local",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "withdraw",
+          "expect": {
+            "ok": true,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "expire_local",
+          "expect": {
+            "ok": true,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "start_local",
+          "expect": {
+            "ok": false,
+            "owner": "local",
+            "output": "none"
+          }
+        },
+        {
+          "event": "remote_claim",
+          "expect": {
+            "ok": false,
+            "owner": "local",
+            "output": "none"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cancel-before-withdraw",
+      "steps": [
+        {
+          "event": "queue_remote",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "grant_local",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "cancel_local",
+          "expect": {
+            "ok": true,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "withdraw",
+          "expect": {
+            "ok": false,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "start_local",
+          "expect": {
+            "ok": false,
+            "owner": "none",
+            "output": "none"
+          }
+        },
+        {
+          "event": "remote_claim",
+          "expect": {
+            "ok": true,
+            "owner": "remote",
+            "output": "none"
+          }
+        }
+      ]
+    }
+  ]
+}

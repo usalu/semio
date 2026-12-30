@@ -6,5 +6,6 @@
     { "name": "pan", "from": [47.5, 45], "to": [37.5, 45], "crop": [20, 0, 150, 100], "size": [75, 50] },
     { "name": "left handle", "from": [10, 45], "to": [20, 45], "crop": [40, 0, 130, 100], "size": [65, 50] }
   ],
+  "captureLoss": { "completedDrags": 2, "drag": 2, "outside": [500, 500] },
   "committed": { "crop": [40, 0, 130, 100], "width": 65, "height": 50, "x": 20, "y": 20 }
 }

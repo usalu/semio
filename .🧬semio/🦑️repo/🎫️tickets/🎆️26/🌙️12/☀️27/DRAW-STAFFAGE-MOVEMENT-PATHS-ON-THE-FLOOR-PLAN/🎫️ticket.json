@@ -1,0 +1,66 @@
+{
+  "title": "Draw Staffage movement paths on the floor plan",
+  "emoji": "📍️",
+  "status": "closed",
+  "description": "Allow users to draw a selected Staffage asset's curved movement path directly in the floor plan with pointer, touch and keyboard. Preserve numeric waypoint editing, natural timing, shareable scene state and undo. Verify the input through normal playground entry points and stage a verified release when feasible.",
+  "summary": "Added floor-plan waypoint drawing by mouse, touch and keyboard through the toolbar and placement menu, with common inspector defaults, curved geometry, undo and persistence. Fixed viewport pointer capture stealing control activations and verified native timeline cancellation and touch panning. Chromium and WebKit desktop and phone scenarios passed, as did 616 React tests with one skip, TypeScript, all 465 authored checks, and byte verification of 2,939 staged Pages files.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:23:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Allow users to draw a selected Staffage asset's curved movement path directly in the floor plan with pointer, touch and keyboard. Preserve numeric waypoint editing, natural timing, shareable scene state and undo. Verify the input through normal playground entry points and stage a verified release when feasible."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:40:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Added floor-plan waypoint drawing by mouse, touch and keyboard through the toolbar and placement menu, with common inspector defaults, curved geometry, undo and persistence. Fixed viewport pointer capture stealing control activations and verified native timeline cancellation and touch panning. Chromium and WebKit desktop and phone scenarios passed, as did 616 React tests with one skip, TypeScript, all 465 authored checks, and byte verification of 2,939 staged Pages files.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🎨️.css"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎛️asset/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🚶️movement/📍️waypoint/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/📍️path/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧲️playground-drag/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧲️playground-drag/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/DRAW-STAFFAGE-MOVEMENT-PATHS-ON-THE-FLOOR-PLAN/path-browser.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/DRAW-STAFFAGE-MOVEMENT-PATHS-ON-THE-FLOOR-PLAN/📝️verification.md"
+        }
+      ]
+    }
+  ]
+}

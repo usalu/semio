@@ -190,7 +190,7 @@ impl ArtifactViewer for RasterViewer {
             navigator::RASTER_VIEW_BODY_NAVIGATOR => true,
             _ => return semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map(semio_plugin::built_to_component_tree).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "raster viewer unknown-body label admission failed")),
         };
-        let scene = navigation::scene(doc.snapshot, navigation::current(cfg), doc.linked_window_config(), navigator, view_state.active_utility_id.as_deref().unwrap_or(""));
+        let scene = navigation::scene(doc.snapshot, navigation::current(cfg), doc.linked_window_config(), navigator, view_state.window_utility(None).unwrap_or(""));
         let name = if navigator { semio_plugin::surface_name(view_state.locale, "Raster navigator", "Rasternavigator") } else { semio_plugin::surface_name(view_state.locale, "Raster image", "Rasterbild") };
         let requests = semio_plugin::WindowResourceRequests::scene(view_state, body_key);
         semio_s_artifact_raster_raster_io::publish_raster_scene(body_key, scene, doc.snapshot, name, semio_s_artifact_raster_raster_fault_notices::raster_surface_too_large(view_state.locale), requests.as_ref()).map(semio_plugin::built_to_component_tree)

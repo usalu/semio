@@ -1,0 +1,78 @@
+[
+  {
+    "path": "📥️loader/🟦️.ts",
+    "before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "schema": true,
+    "accepted": true
+  },
+  {
+    "path": "📨️protocol/🟦️.ts",
+    "before": null,
+    "after": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "schema": true,
+    "accepted": true
+  },
+  {
+    "path": "../external.ts",
+    "before": null,
+    "after": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "schema": true,
+    "accepted": false
+  },
+  {
+    "path": "📥️loader/🟦️.ts",
+    "before": null,
+    "after": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "schema": false,
+    "accepted": false
+  },
+  {
+    "path": "📥️loader/🟦️.ts",
+    "before": null,
+    "after": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "repeat": true,
+    "schema": true,
+    "accepted": false
+  },
+  {
+    "caller": true,
+    "path": "🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts",
+    "before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "after": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "schema": true,
+    "accepted": true
+  },
+  {
+    "caller": true,
+    "path": "🏗️materialization/🧵️shard-worker-source/other.ts",
+    "before": null,
+    "after": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "schema": true,
+    "accepted": false
+  },
+  {
+    "export": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev",
+    "path": "🌐️browser-pack/🧬️raw/🔣️.json",
+    "before": null,
+    "after": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "schema": true,
+    "accepted": true
+  },
+  {
+    "export": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev",
+    "path": "🌱️birth/🌐️browser/🟦️.ts",
+    "before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "after": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "schema": true,
+    "accepted": true
+  },
+  {
+    "export": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev",
+    "path": "🌐️browser-tools/🟦️.ts",
+    "before": null,
+    "after": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "schema": true,
+    "accepted": false
+  }
+]

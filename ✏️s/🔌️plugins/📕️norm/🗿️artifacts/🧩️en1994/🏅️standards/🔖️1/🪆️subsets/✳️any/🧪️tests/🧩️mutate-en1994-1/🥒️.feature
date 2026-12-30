@@ -171,6 +171,8 @@ Feature: Apply every typed EN 1994 mutation against an independent Python implem
       | remove-column-middle          | ⛔️remove-column                 | 🧭️middle |
       | remove-slab-middle            | ➖remove-slab                    | 🧭️middle |
       | remove-beam-middle            | ➖️remove-beam                   | 🧭️middle |
+      | change-beam-steel-designation-custom | 🔩️change-beam-steel-designation | 📐️custom |
+      | remove-beam-interleaved       | ➖️remove-beam                   | 🔀️interleaved |
 
   @id-inverse
   @level-exhaustive

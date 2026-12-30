@@ -1,0 +1,4 @@
+import {expect,test} from "bun:test";
+import {resolve} from "node:path";
+const base=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any"),file=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🏥️wellness-center-sama-street-level/🏥️wellness-center-sama-street-level.ifc"),{ifcReal}=await import(base+"/🚪️io/step-values.ts"),{inspectIfc4x3Source}=await import(base+"/🧪️prototype/source-edits.ts");
+test("binary64 source plan must not erase a distinct IFC2x3 decimal",async()=>{const text=await Bun.file(file).text(),value={kind:"typedValue" as const,value:{name:"IFCPOSITIVELENGTHMEASURE",items:[ifcReal(Number("914.4000000000000001"))]}},edits=await inspectIfc4x3Source(text,{entities:new Map([[317n,new Map([[2,value]])]]),typedPropertySlots:new Map([[317n,new Set([2])]])});expect(edits).toHaveLength(1)});

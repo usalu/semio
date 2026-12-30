@@ -6,8 +6,13 @@ use scene::{canonical_json, Series, Validate};
 use semio_s_artifact_norm_en1990_examples as examples;
 use std::collections::BTreeSet;
 
+/// 🧾️ The report as the product draws it: the units of the document, every check filed under its owner.
+pub(super) fn report_of(document: &En1990Snapshot) -> norm::CheckReport {
+    norm::incremental_evaluation::evaluate_units::<inferences::En1990Units>(document)
+}
+
 fn scene_with(document: &En1990Snapshot, combination: Option<&str>) -> StructuralScene {
-    let report = inferences::evaluate(document);
+    let report = report_of(document);
     project(&SceneInput { document, report: &report, placements: &[], revision: revision(), combination, traffic_group: None })
 }
 
@@ -25,6 +30,13 @@ fn failing_office() -> En1990Snapshot {
     document
 }
 
+/// 🚦️ The worst check with a ratio in the product's order, written out here: failure, warning, unverified basis, pass, information; the larger utilisation, then the earlier check decides within one step.
+fn worst_first<'a>(checks: impl Iterator<Item = &'a norm::CheckResult>) -> Option<&'a norm::CheckResult> {
+    use norm::CheckStatus::{Fail, Info, NotApplicable, Pass, UnverifiedBasis, Warning};
+    let applicable: Vec<_> = checks.filter(|c| c.status != NotApplicable && c.rated_utilisation().is_some()).collect();
+    [Fail, Warning, UnverifiedBasis, Pass, Info].iter().find_map(|step| applicable.iter().copied().filter(|c| c.status == *step).reduce(|best, c| if c.utilization > best.utilization { c } else { best }))
+}
+
 fn fixtures() -> Vec<(&'static str, En1990Snapshot)> {
     vec![
         ("office", office()),
@@ -37,6 +49,48 @@ fn fixtures() -> Vec<(&'static str, En1990Snapshot)> {
         ("road-bridge-compliant", examples::road_bridge_compliant::reference_snapshot()),
         ("road-bridge-failing", examples::road_bridge_failing::reference_snapshot()),
     ]
+}
+
+/// 🕳️ The default document with every list cleared: the first state of a new project.
+fn emptied() -> En1990Snapshot {
+    let mut document = office();
+    (document.permanents.clear(), document.variables.clear(), document.accidentals.clear(), document.seismics.clear(), document.members.clear(), document.bridge_sls.clear(), document.effects.clear());
+    (document.fatigue_spectra.clear(), document.reliability_analyses.clear(), document.test_series.clear(), document.placements.clear(), document.cases.clear(), document.factor_overrides.clear(), document.traffic_groups.clear());
+    document
+}
+
+/// 🚦️ The default document with two rows of one traffic load group and one of another.
+fn grouped_office() -> En1990Snapshot {
+    let mut document = office();
+    let row = |id: &str, group, at: usize| model::TrafficGroup { id: id.into(), group, variable_id: document.variables[at].id.clone() };
+    document.traffic_groups = vec![row("g1", model::LoadGroup::GR1A, 0), row("g2", model::LoadGroup::GR2, 0), row("g3", model::LoadGroup::GR2, 1)];
+    document
+}
+
+/// 🚨️ The live scene of every shipped document, an emptied one, one with traffic load groups, one with an action in the wrong group and one with factor overrides is never refused and shows what the plain projection shows: in the default view and in every lane, that is every combination and every traffic load group a user can choose.
+#[test]
+fn no_shipped_document_is_drawn_with_a_refusal_note() {
+    use scene::projection::{refusal::REFUSAL_NOTE_ID, ViewKey, ViewOptions, ViewValue};
+    let showcase: En1990Snapshot = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🚦️check-outcome/road-bridge-showcase-pass/🔣️.json")).expect("showcase");
+    let mut misgrouped = showcase.clone();
+    misgrouped.traffic_groups[1].group = model::LoadGroup::GR2;
+    let mut lanes = 0;
+    for (name, document) in fixtures().into_iter().chain([("showcase", showcase), ("emptied", emptied()), ("grouped-office", grouped_office()), ("misgrouped-showcase", misgrouped), ("overridden-office", overridden_office())]) {
+        let report = report_of(&document);
+        let placements = projection_kit::placements_of(&document);
+        let chosen = |key: ViewKey, count: usize| (0..count as u32).map(move |at| ViewOptions::default().with(key, ViewValue::Index(at)));
+        for view in std::iter::once(ViewOptions::default()).chain(chosen(ViewKey::CombinationItem, if name == "misgrouped-showcase" { 0 } else { combinations::columns(&document).len() })).chain(chosen(ViewKey::TrafficGroupItem, present_groups(&document).len())) {
+            let live = live_scene_of(&document, &report, &view);
+            assert!(live.annotations.iter().all(|note| note.id() != REFUSAL_NOTE_ID), "{name}, {}: {}", view.stamp_text(), live.description.en);
+            let resolved = resolved_view(&document, &view);
+            let plain = project(&SceneInput { document: &document, report: &report, placements: &placements, revision: live.revision.clone(), combination: resolved.combination(), traffic_group: resolved.traffic_group().and_then(model::LoadGroup::from_id) });
+            let drawn = |scene: &StructuralScene| scene.entities.iter().map(|e| (e.entity.id.clone(), e.content_hash.to_string())).chain(scene.annotations.iter().map(|a| (a.id().to_owned(), format!("{a:?}")))).collect::<BTreeSet<_>>();
+            let (live, plain) = (drawn(&live), drawn(&plain));
+            assert!(live == plain, "{name}, {}: {:?}", view.stamp_text(), live.symmetric_difference(&plain).take(4).collect::<Vec<_>>());
+            lanes += 1;
+        }
+    }
+    assert!(lanes > 100, "{lanes} lanes");
 }
 
 fn column_id(document: &En1990Snapshot, family: combinations::Family, leading: &str) -> String {
@@ -151,13 +205,13 @@ fn a_bridge_deck_deforms_and_vibrates() {
 #[test]
 fn utilisation_colouring_follows_the_governing_check() {
     let document = office();
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let scene = scene_of(&document);
     assert_scene_laws(&scene);
     let member = entity(&scene, "beam-B1");
     let binding = member.utilisation.as_ref().expect("binding");
-    let expected = report.checks.iter().filter(|c| c.status != norm::CheckStatus::NotApplicable && c.subject.entity_id == "beam-B1" && c.utilization.is_finite()).map(|c| c.utilization).fold(0.0_f64, f64::max);
-    assert!((binding.ratio - expected).abs() < 1e-12);
+    let expected = worst_first(report.checks.iter().filter(|c| owner_entity(&document, c).is_some_and(|owner| kit::dependents(&document, "beam-B1").contains(&owner.as_str())))).expect("a check of the member");
+    assert!((binding.ratio.expect("rated") - expected.utilization).abs() < 1e-12);
     assert_eq!(member.appearance.channel, scene::ColourChannel::Utilisation);
 }
 
@@ -205,6 +259,48 @@ fn glyph_sizes_follow_the_design_values_of_the_active_combination() {
     assert_ne!(magnitude(&a, "Q-office:beam-B1"), magnitude(&b, "Q-office:beam-B1"));
 }
 
+/// ⚖️ Glyph, factor field and factor band of a permanent action agree on every member: a favourable action that relieves is drawn with γ_G,inf, and with γ_G,sup as soon as it adds to the effect of the member; the other way round for an unfavourable one.
+#[test]
+fn a_permanent_action_is_drawn_with_the_factor_it_has_on_its_member() {
+    let effect = |document: &mut En1990Snapshot, action: &str, influence: f64| document.effects.iter_mut().find(|effect| effect.action_id == action).expect("effect").influence = influence;
+    let relieving = office();
+    let mut reversed = office();
+    effect(&mut reversed, "G-inf", 1.0);
+    effect(&mut reversed, "G-sup", -0.5);
+    for (document, sup, inf) in [(relieving, 1.35, 1.0), (reversed, 1.0, 1.35)] {
+        let lead = column_id(&document, combinations::Family::Str, "Q-office");
+        let scene = scene_with(&document, Some(&lead));
+        assert_scene_laws(&scene);
+        for (action, value, factor) in [("G-sup", 80_000.0, sup), ("G-inf", 20_000.0, inf)] {
+            let glyph = entity(&scene, &format!("{action}:beam-B1"));
+            assert!((magnitude(&scene, &format!("{action}:beam-B1")) - factor * value).abs() < 1e-6, "{action}: {}", glyph.accessible_detail.en);
+            assert!(glyph.accessible_detail.en.contains(&format!("γ·ψ = {factor:.3}")), "{}", glyph.accessible_detail.en);
+            let scene::ColourChannel::Fields { active, fields } = &glyph.appearance.channel else { panic!("factor fields") };
+            assert_eq!(fields.iter().find(|field| &field.id == active).map(|field| field.samples.clone()), Some(scene::FieldSamples::Instance { values: vec![factor] }), "{action}");
+        }
+    }
+}
+
+/// 🏷️ The beam is coloured and described by a check of an effect, not by the comparison of its declared limit L/250 with the recommended one, and its texts name the same percentage; German texts write the decimal comma.
+#[test]
+fn the_member_shows_the_utilisation_of_a_check_and_german_numbers_have_a_comma() {
+    let scene = scene_of(&office());
+    let member = entity(&scene, "beam-B1");
+    let ratio = member.utilisation.as_ref().and_then(|binding| binding.ratio).expect("rated");
+    assert!(ratio < 0.95, "{ratio}");
+    let label = scene.annotations.iter().find_map(|a| match a {
+        scene::Annotation::Label { id, text, .. } if id == "beam-B1:governing" => Some(text.en.clone()),
+        _ => None,
+    });
+    assert!(label.as_ref().is_some_and(|text| text.contains(&format!("{:.0} %", ratio * 100.0))), "{label:?} against {ratio}");
+    let own = |id: &str| scene.annotations.iter().find_map(|a| match a {
+        scene::Annotation::Label { id: found, text, .. } if found == id => Some(text.de.clone()),
+        _ => None,
+    }).unwrap_or_else(|| panic!("no label {id}"));
+    assert!(own("badge:reliability").contains("K_FI = 1,00") && own("badge:beta").contains("β = 3,85 (Ziel 3,80)") && own("badge:combination").starts_with("Aktiv 6.10 · "), "{} / {} / {}", own("badge:reliability"), own("badge:beta"), own("badge:combination"));
+    assert!(member.accessible_detail.de.starts_with("Stützweite 6,00 m"), "{}", member.accessible_detail.de);
+}
+
 #[test]
 fn an_action_outside_the_active_combination_is_a_ghost() {
     let document = office();
@@ -229,7 +325,7 @@ fn the_default_combination_is_the_governing_str_column() {
 #[test]
 fn a_check_resolves_to_the_combination_it_was_evaluated_on() {
     let document = office();
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let columns = combinations::columns(&document);
     let check = report.checks.iter().find(|c| c.id.starts_with("en1990.str.beam-B1.")).expect("str check");
     let column = combinations::column_for_check(&columns, check).expect("column");
@@ -374,7 +470,7 @@ fn the_typed_view_carries_combination_and_group_without_a_string_codec_and_the_l
     assert_eq!(resolved.traffic_group(), Some("gr2"), "the lane's group position names the second declared group");
     assert_eq!(resolved.combination(), combinations::columns(&document).first().map(|column| column.id.as_str()), "the lane's combination position names that column");
     assert_eq!(resolved_view(&document, &scene::projection::ViewOptions::default().with(scene::projection::ViewKey::TrafficGroupItem, scene::projection::ViewValue::Index(9))).traffic_group(), None, "a stale position follows the combination");
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let by_lane = live_scene_of(&document, &report, &lane);
     let placements = scene::projection_kit::placements_of(&document);
     let revision = scene::projection_kit::revision_of(&document, &placements, &report);
@@ -419,7 +515,7 @@ fn dependencies_name_what_a_projection_reads() {
 #[test]
 fn every_diagram_validates_and_has_a_table_twin() {
     for (name, document) in fixtures() {
-        let report = inferences::evaluate(&document);
+        let report = report_of(&document);
         let all = diagrams(&document, &report, None, None);
         assert_diagram_laws(&all);
         let ids: BTreeSet<_> = all.iter().map(|d| d.id.clone()).collect();
@@ -432,7 +528,7 @@ fn every_diagram_validates_and_has_a_table_twin() {
         }
     }
     let fatigue = examples::fatigue_compliant::reference_snapshot();
-    let all = diagrams(&fatigue, &inferences::evaluate(&fatigue), None, None);
+    let all = diagrams(&fatigue, &report_of(&fatigue), None, None);
     assert_diagram_laws(&all);
     assert!(all.iter().any(|d| d.id.starts_with("fatigue:")), "a member with R_d,FAT shows its damage diagram");
 }
@@ -440,7 +536,7 @@ fn every_diagram_validates_and_has_a_table_twin() {
 #[test]
 fn the_matrix_repeats_the_generator_factors_and_hatches_the_leading_action() {
     let document = office();
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let columns = combinations::columns(&document);
     let checked = report.checks.iter().find(|c| c.id.starts_with("en1990.str.beam-B1.")).and_then(|c| combinations::column_for_check(&columns, c)).expect("the column the STR check was evaluated on");
     let (active, lead) = (checked.id.clone(), checked.leading().to_string());
@@ -464,16 +560,15 @@ fn the_matrix_repeats_the_generator_factors_and_hatches_the_leading_action() {
     assert_eq!(hatched, Some(Some(scene::Hatch::Diagonal)));
     assert!(matrix.series.iter().any(|s| s.id() == "active-column"));
     let marker = matrix.markers.iter().find(|m| m.id == format!("combination-{active}")).expect("column marker");
-    assert_eq!(marker.tone, scene::Tone::Error);
-    assert!(marker.bound_check.is_some());
-    let cell = matrix.markers.iter().find(|m| m.id == format!("pick-{at}-{row}")).expect("cell marker");
-    assert_eq!(cell.bound_check, marker.bound_check, "clicking a cell selects the worst check of its combination column");
+    let bound = report.checks.iter().find(|c| Some(&c.id) == marker.bound_check.as_ref()).expect("the worst check of the column");
+    assert_eq!(marker.tone, scene::verdict_tone(bound.status, bound.utilization), "the frame marks the active column, the marker keeps its verdict");
+    assert_eq!(matrix.markers.len(), columns.len(), "one marker per combination selects its worst check; a marker per cell would print its label over the factor");
 }
 
 #[test]
 fn the_reliability_marker_sits_on_the_curve_and_writes_beta() {
     let document = office();
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let set = diagrams(&document, &report, None, None);
     assert_diagram_laws(&set);
     let diagram = set.into_iter().find(|d| d.id == "reliability:document").expect("reliability");
@@ -490,7 +585,7 @@ fn the_reliability_marker_sits_on_the_curve_and_writes_beta() {
 #[test]
 fn the_form_design_point_lies_on_the_reliability_circle_along_the_annex_c_alphas() {
     let document = office();
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let set = diagrams(&document, &report, None, None);
     assert_diagram_laws(&set);
     let diagram = set.into_iter().find(|d| d.id == "form:document").expect("form");
@@ -504,7 +599,7 @@ fn the_form_design_point_lies_on_the_reliability_circle_along_the_annex_c_alphas
 #[test]
 fn the_annex_d_factors_are_the_table_values() {
     let document = office();
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let set = diagrams(&document, &report, None, None);
     assert_diagram_laws(&set);
     let diagram = set.into_iter().find(|d| d.id == "annex-d:document").expect("annex d");
@@ -518,7 +613,7 @@ fn the_annex_d_factors_are_the_table_values() {
 #[test]
 fn focus_narrows_the_diagram_set() {
     let document = office();
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let none = diagrams(&document, &report, Some("nothing"), None);
     assert_diagram_laws(&none);
     assert!(none.is_empty());
@@ -543,7 +638,7 @@ fn oracle_document(document: &En1990Snapshot) -> String {
         .map(|a| format!("{{\"id\":\"{}\",\"class\":\"{:?}\",\"value\":{},\"category\":\"{}\",\"favourable\":{}}}", a.id, a.class, a.value, a.category, a.value < 0.0))
         .collect();
     let members: Vec<String> = document.members.iter().map(|m| format!("{{\"id\":\"{}\",\"span\":{}}}", m.id, m.span)).collect();
-    format!("{{\"annex\":\"{}\",\"kFi\":{},\"referencePeriodYears\":{},\"beta\":{},\"actions\":[{}],\"members\":[{}]}}", document.annex.label(), checks::k_fi_for_rc(document.reliability_class.number()).unwrap_or(1.0), document.reference_period_years, document.beta_computed, actions.join(","), members.join(","))
+    format!("{{\"annex\":\"{}\",\"kFi\":{},\"referencePeriodYears\":{},\"beta\":{},\"actions\":[{}],\"members\":[{}]}}", document.annex.label(), checks::k_fi_for_rc(document.annex, document.reliability_class.number()).unwrap_or(1.0), document.reference_period_years, document.beta_computed, actions.join(","), members.join(","))
 }
 
 fn oracle_columns(document: &En1990Snapshot) -> String {
@@ -560,7 +655,7 @@ fn oracle_columns(document: &En1990Snapshot) -> String {
 #[test]
 fn the_independent_oracle_agrees() {
     let document = office();
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let scene = scene_of(&document);
     assert_scene_laws(&scene);
     let diagram_set = diagrams(&document, &report, None, None);
@@ -577,20 +672,33 @@ fn the_independent_oracle_agrees() {
     assert!(verdict.contains("\"ok\": true"), "oracle verdict: {verdict}");
 }
 
-/// ⏱️ A thousand members project within 2 s in a release build; like the latency bench the wall-clock gate asserts in release builds only, a debug run prints the figure.
-#[test]
-fn projecting_a_thousand_members_stays_interactive() {
+fn thousand_members() -> En1990Snapshot {
     let mut document = office();
     let template = document.members[0].clone();
     document.members = (0..1000).map(|i| model::Member { id: format!("m{i}"), ..template.clone() }).collect();
     document.effects.clear();
+    document
+}
+
+#[test]
+fn a_thousand_members_project_to_a_lawful_scene() {
+    let scene = project(&SceneInput { document: &thousand_members(), report: &CheckReport::default(), placements: &[], revision: revision(), combination: None, traffic_group: None });
+    assert!(scene.entities.len() >= 1000);
+    assert_scene_laws(&scene);
+}
+
+/// ⏱️ A thousand members project within 2 s in a release build; the content of that scene is checked by [`a_thousand_members_project_to_a_lawful_scene`] in every build.
+#[test]
+#[cfg_attr(debug_assertions, ignore = "latency gate: the 2.0 s budget of projecting a thousand members holds for a release build; run it there by name")]
+fn projecting_a_thousand_members_stays_interactive() {
+    let document = thousand_members();
     let report = CheckReport::default();
     let started = std::time::Instant::now();
     let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision(), combination: None, traffic_group: None });
     assert_scene_laws(&scene);
     assert!(scene.entities.len() >= 1000);
     eprintln!("[latency] en1990/scene-cold-1000 p50_ms={0:.3} p95_ms={0:.3} budget_ms={1:.1}", started.elapsed().as_secs_f64() * 1e3, 2000.0);
-    assert!(cfg!(debug_assertions) || started.elapsed().as_millis() < 2000, "projection took {:?}", started.elapsed());
+    assert!(started.elapsed().as_millis() < 2000, "projection took {:?}", started.elapsed());
 }
 
 #[test]
@@ -626,7 +734,7 @@ fn a_combination_frame_holds_the_generator_factor_of_the_action() {
 #[test]
 fn the_sls_limit_lines_follow_the_elastic_line_and_the_span_ratio() {
     let document = En1990Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let member = &document.members[0];
     let set = diagrams(&document, &report, None, None);
     assert_diagram_laws(&set);
@@ -672,7 +780,7 @@ fn analysis_rows_become_bound_bar_entities_with_grips_and_diagrams() {
     assert_eq!(grip.writes[0].path, "fatigueSpectra[id=FS-1].stressRange");
     let resolved = grip.writes_at(1.6);
     assert!((resolved[0].value - 80.0e6).abs() < 1.0, "grip height 1.6 m is 80 MPa, got {}", resolved[0].value);
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let diagram_set = diagrams::diagrams(&document, &report, None, None);
     assert_diagram_laws(&diagram_set);
     let diagram_ids: Vec<_> = diagram_set.into_iter().map(|d| d.id).collect();
@@ -689,7 +797,7 @@ fn multi_action_form_bars_the_test_scatter_and_the_member_badge_follow_the_docum
     document.test_series[0].theory_variation = 0.09;
     document.test_series[0].theory_mean = 400.0;
     document.test_series[0].required = 300.0;
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let diagram_set = diagrams::diagrams(&document, &report, None, None);
     assert_diagram_laws(&diagram_set);
     let bars = diagram_set.iter().find(|d| d.id == "form-bars:RA-1").expect("form bars");
@@ -758,7 +866,7 @@ fn deflection_components_and_scatter_have_grips_that_write_their_leaves() {
 #[test]
 fn the_gamma_psi_bar_chart_scales_each_variable_action_and_has_a_table_twin() {
     let document = En1990Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let set = diagrams(&document, &report, None, None);
     assert_diagram_laws(&set);
     let chart = set.into_iter().find(|d| d.id == "gamma-psi:document").expect("gamma psi chart");
@@ -796,7 +904,7 @@ fn dragging_an_entity_commits_one_undoable_event_and_the_reload_stands_at_the_sa
 #[test]
 fn the_envelope_highlights_the_governing_ultimate_combination_between_its_limits() {
     for (name, document) in fixtures() {
-        let report = inferences::evaluate(&document);
+        let report = report_of(&document);
         let set = diagrams(&document, &report, None, None);
         assert_diagram_laws(&set);
         let envelope = set.into_iter().find(|d| d.id == "envelope:document").unwrap_or_else(|| panic!("{name}: envelope"));
@@ -817,7 +925,7 @@ fn the_envelope_highlights_the_governing_ultimate_combination_between_its_limits
 #[test]
 fn the_beta_target_diagram_draws_every_class_and_places_the_project() {
     let document = office();
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let set = diagrams(&document, &report, None, None);
     assert_diagram_laws(&set);
     let diagram = set.into_iter().find(|d| d.id == "beta-targets:document").expect("beta targets");
@@ -833,7 +941,7 @@ fn the_beta_target_diagram_draws_every_class_and_places_the_project() {
     let (g_sup, _) = checks::gamma_g(document.annex, checks::Domain::Building, checks::FactorSet::StrB);
     for rc in 1..=3u8 {
         let column = diagram.table_twin.columns.iter().find(|c| c.header.en == format!("K_FI·γ_G,sup of RC{rc}")).expect("K_FI column");
-        assert!((column.values[0] - checks::k_fi_for_rc(rc).expect("k_fi") * g_sup).abs() < 1e-12);
+        assert!((column.values[0] - checks::k_fi_for_rc(document.annex, rc).expect("k_fi") * g_sup).abs() < 1e-12);
     }
 }
 
@@ -852,7 +960,7 @@ fn factor_overrides_show_deviation_badges_handles_and_a_table_twin_diagram() {
     let document = overridden_office();
     let _projected = scene_of(&document);
     assert_scene_laws(&_projected);
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     assert!(matches!(report.checks.iter().find(|c| c.id == "en1990.override.O1").map(|c| c.status), Some(norm::CheckStatus::Warning | norm::CheckStatus::UnverifiedBasis)), "the applied deviation is a warning, held back as unverified while its factor is not verified for the annex");
     assert_eq!(report.checks.iter().find(|c| c.id == "en1990.override.O2").map(|c| c.status), Some(norm::CheckStatus::Fail), "the German annex fixes gamma");
     let layout = Layout::of(&document, &[]);
@@ -869,7 +977,7 @@ fn factor_overrides_show_deviation_badges_handles_and_a_table_twin_diagram() {
     assert!((diagram.table_twin.columns[2].values[0] - 0.3).abs() < 1e-12);
     assert_eq!(diagram.table_twin.columns[3].values, vec![1.0, 0.0]);
     assert!(diagram.markers.iter().all(|m| m.bound_check.is_some() && m.binding.is_some()));
-    let plain = diagrams(&office(), &inferences::evaluate(&office()), None, None);
+    let plain = diagrams(&office(), &report_of(&office()), None, None);
     assert_diagram_laws(&plain);
     assert!(plain.iter().all(|d| d.id != "factor-overrides:document"));
 }
@@ -908,7 +1016,7 @@ fn factor_override_rows_are_outliner_entities_with_bars_handles_and_action_badge
 #[test]
 fn the_governing_combination_of_every_member_is_labelled_in_3d_and_drawn_in_the_sweep_diagram() {
     let document = office();
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let scene = scene_of(&document);
     assert_scene_laws(&scene);
     let label = scene.annotations.iter().find_map(|a| match a {
@@ -924,10 +1032,74 @@ fn the_governing_combination_of_every_member_is_labelled_in_3d_and_drawn_in_the_
     let marker = sweep.markers.iter().find(|m| m.id == "governing-beam-B1").expect("governing marker");
     let check = report.checks.iter().find(|c| Some(&c.id) == marker.bound_check.as_ref()).expect("bound check");
     assert_eq!(check.subject.entity_id, "beam-B1");
-    let worst = report.checks.iter().filter(|c| c.subject.entity_id == "beam-B1" && c.utilization.is_finite() && combinations::column_for_check(&columns, c).is_some()).map(|c| c.utilization).fold(0.0, f64::max);
-    assert!((check.utilization - worst).abs() < 1e-12, "the marker is bound to the governing check");
+    let worst = worst_first(report.checks.iter().filter(|c| c.subject.entity_id == "beam-B1" && combinations::column_for_check(&columns, c).is_some())).expect("a combination check of the member");
+    assert!((check.utilization - worst.utilization).abs() < 1e-12, "the marker is bound to the governing check");
     assert_eq!(sweep.markers.iter().filter(|m| m.id.trim_start_matches("reference:").starts_with("sweep-")).count(), columns.len());
     assert_eq!(sweep.table_twin.columns[0].values.len(), columns.len());
+}
+
+/// 🚦️ A check with a low utilisation that fails, or rests on an unverified value, governs its column and its member in every drawing, although a passing check of another combination has a higher utilisation.
+#[test]
+fn a_more_severe_status_governs_over_a_higher_utilisation() {
+    let document = office();
+    let columns = combinations::columns(&document);
+    for severe in [norm::CheckStatus::Fail, norm::CheckStatus::Warning, norm::CheckStatus::UnverifiedBasis] {
+        let mut report = report_of(&document);
+        let placed: Vec<(usize, String)> = report.checks.iter().enumerate().filter(|(_, c)| c.subject.entity_id == "beam-B1" && c.status != norm::CheckStatus::NotApplicable && c.utilization.is_finite()).filter_map(|(at, c)| combinations::column_for_check(&columns, c).map(|found| (at, found.id.clone()))).collect();
+        let (low, column) = placed[0].clone();
+        let (high, _) = placed.iter().find(|(_, other)| *other != column).cloned().expect("a check of another combination");
+        for check in &mut report.checks {
+            (check.status, check.utilization) = (norm::CheckStatus::Pass, 0.5);
+        }
+        report.checks[low].status = severe;
+        report.checks[low].utilization = 0.2;
+        report.checks[high].utilization = 0.9;
+        let expected = Some(report.checks[low].id.clone());
+        let bound = |diagram: &str, marker: &dyn Fn(&scene::Marker) -> bool| diagram_of(&document, &report, diagram).markers.iter().find(|m| marker(m)).expect("marker").bound_check.clone();
+        assert_eq!(bound("governing-combinations:document", &|m| m.id == "governing-beam-B1"), expected, "{severe:?}: member");
+        assert_eq!(bound("governing-combinations:document", &|m| m.id == format!("sweep-{column}")), expected, "{severe:?}: column");
+        assert_eq!(bound("combination-ranking:document", &|m| matches!(m.shape, scene::MarkerShape::Diamond)), expected, "{severe:?}: ranking");
+        let ranking = diagram_of(&document, &report, "combination-ranking:document");
+        assert!(values(&ranking, "Utilisation").windows(2).all(|w| w[0] >= w[1]), "the bars stay sorted by utilisation");
+        assert_eq!(values(&ranking, "Governing").iter().sum::<f64>(), 1.0);
+        let drawn = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision(), combination: None, traffic_group: None });
+        let label = drawn.annotations.iter().find_map(|a| match a {
+            scene::Annotation::Label { id, text, .. } if id == "beam-B1:governing" => Some(text.en.clone()),
+            _ => None,
+        });
+        assert!(label.as_ref().is_some_and(|text| text.contains("20 %")), "{severe:?}: {label:?}");
+    }
+}
+
+/// 🎨️ The colour of a drawn check is its verdict: a failing check with a low ratio is an error, an unverified one never looks like a pass, and neither the active nor the governing mark paints a passing combination as failed.
+#[test]
+fn markers_show_the_verdict_of_their_check_and_not_the_bare_ratio() {
+    let mut document = analysed();
+    document.structure_kind = semio_s_artifact_norm_en1990_model::StructureKind::RoadBridge;
+    document.fatigue_spectra[0].cycles = 2.0e5;
+    document.bridge_sls = vec![model::BridgeSls { id: "BS".into(), member_id: "beam-B1".into(), bridge_deflection: 0.02, bridge_deflection_limit: 0.04, deck_twist: 3.0, deck_twist_limit: 4.5, deck_acceleration: 2.0, deck_acceleration_limit: 3.5, track_gauge: 0.0, line_speed: 0.0, ballast_depth: 0.0, deck_mass: 0.0, natural_frequency: 0.0, end_rotation: 0.0, basic_wind_speed: 0.0, damping_ratio: 0.0 }];
+    let active = combinations::columns(&document)[0].id.clone();
+    for (status, whole, part) in [(norm::CheckStatus::Fail, scene::Tone::Error, scene::Tone::Warning), (norm::CheckStatus::UnverifiedBasis, scene::Tone::Warning, scene::Tone::Warning), (norm::CheckStatus::Pass, scene::Tone::Info, scene::Tone::Info), (norm::CheckStatus::NotApplicable, scene::Tone::Neutral, scene::Tone::Neutral)] {
+        let mut report = report_of(&document);
+        for check in &mut report.checks {
+            (check.status, check.utilization) = (status, 0.2);
+        }
+        let drawn = diagrams(&document, &report, None, Some(&active));
+        let tone = |diagram: &str, marker: &str| drawn.iter().find(|d| d.id == diagram).expect("diagram").markers.iter().find(|m| m.id == marker).expect("marker").tone;
+        assert_eq!(tone("reliability:document", "beta"), whole, "{status:?}: a whole check");
+        assert_eq!(tone("bridge-sls:BS", "tip-deflection"), whole, "{status:?}: a bridge criterion");
+        assert_eq!(tone("bridge-sls:BS", "reference:tip-twist"), scene::Tone::Neutral, "a road bridge has no twist check");
+        if status == norm::CheckStatus::NotApplicable {
+            assert!(drawn.iter().all(|d| d.id != "fatigue:beam-B1"), "a member without an applicable fatigue check has no fatigue diagram");
+        } else {
+            assert_eq!(tone("fatigue:beam-B1", "bin:FS-1"), part, "{status:?}: a part of a check");
+        }
+        let columns = drawn.iter().find(|d| d.id == "matrix:document").expect("matrix").markers.iter().filter(|m| m.id.contains("combination-")).map(|m| m.tone).collect::<Vec<_>>();
+        assert!(!columns.is_empty());
+        if status != norm::CheckStatus::NotApplicable {
+            assert!(columns.iter().all(|tone| *tone == whole || *tone == scene::Tone::Neutral) && columns.contains(&whole), "{status:?}: {columns:?}");
+        }
+    }
 }
 
 #[test]
@@ -936,7 +1108,7 @@ fn rail_diagrams_draw_the_frequency_band_and_the_resonance_sweep_with_table_twin
     document.structure_kind = semio_s_artifact_norm_en1990_model::StructureKind::RailBridge;
     document.members[0].span = 20.0;
     document.bridge_sls = vec![model::BridgeSls { id: "BS".into(), member_id: "beam-B1".into(), deck_acceleration: 0.0, deck_acceleration_limit: 0.0, deck_twist: 0.0, deck_twist_limit: 0.0, bridge_deflection: 0.0, bridge_deflection_limit: 0.0, track_gauge: 0.0, line_speed: 250.0, ballast_depth: 0.35, deck_mass: 5000.0, natural_frequency: 4.0, end_rotation: 0.0, basic_wind_speed: 0.0, damping_ratio: 0.01 }];
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let all = diagrams(&document, &report, None, None);
     assert_diagram_laws(&all);
     let band = all.iter().find(|d| d.id == "rail-frequency-limits:BS").expect("band");
@@ -947,7 +1119,7 @@ fn rail_diagrams_draw_the_frequency_band_and_the_resonance_sweep_with_table_twin
     assert_eq!(sweep.table_twin.rows(), 40);
     assert!(sweep.markers.iter().any(|m| m.id == "governing" && m.bound_check.as_deref() == Some("en1990.a2.rail-resonance.beam-B1.BS")));
     assert!(sweep.table_twin.columns[1].values.iter().any(|a| *a > 0.0));
-    let plain = diagrams(&office(), &inferences::evaluate(&office()), None, None);
+    let plain = diagrams(&office(), &report_of(&office()), None, None);
     assert_diagram_laws(&plain);
     assert!(plain.iter().all(|d| !d.id.starts_with("rail-")));
 }
@@ -967,14 +1139,19 @@ fn the_traffic_group_diagram_marks_components_and_binds_the_check() {
             variable
         })
         .collect();
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let set = diagrams(&document, &report, None, None);
     assert_diagram_laws(&set);
     let diagram = set.into_iter().find(|d| d.id == "traffic-groups:document").expect("traffic groups");
     assert_eq!(diagram.markers.len(), 2);
     assert!(diagram.markers.iter().all(|m| m.bound_check.as_deref() == Some("en1990.a2.traffic-groups") && m.tone == scene::Tone::Warning));
     let check = report.checks.iter().find(|c| c.id == "en1990.a2.traffic-groups").expect("check");
-    assert!((check.utilization - 2.0).abs() < 1e-12, "1 + offending share");
+    assert_eq!((check.status, check.utilization), (norm::CheckStatus::Warning, 0.0), "the standard gives no limit");
+    assert!(diagram.markers.iter().all(|m| m.utilisation.is_none()));
+    document.variables[1].category = "road_udl".into();
+    document.variables[1].group = "gr1b".into();
+    let split = diagram_of(&document, &report_of(&document), "traffic-groups:document");
+    assert!(split.markers.iter().all(|m| m.tone == scene::Tone::Error), "components of one load group with different ids are errors");
 }
 
 #[test]
@@ -1025,7 +1202,7 @@ fn a_magnitude_drag_through_the_live_path_reranks_the_combinations_and_moves_the
     for _ in 0..4 {
         document.variables.iter_mut().find(|v| v.id == "Q-wind").expect("wind").qk *= 4.0;
         let live = inferences::live::report(&document, &live());
-        let full = inferences::evaluate(&document);
+        let full = report_of(&document);
         let (ranking, reference) = (diagram_of(&document, &live, "combination-ranking:document"), diagram_of(&document, &full, "combination-ranking:document"));
         assert_diagram_laws(&[ranking.clone(), diagram_of(&document, &live, "envelope:document")]);
         let (u_live, u_full) = (values(&ranking, "Utilisation"), values(&reference, "Utilisation"));
@@ -1058,7 +1235,7 @@ fn the_beta_k_fi_diagram_moves_its_design_point_with_the_reliability_class() {
         assert_diagram_laws(&set);
         let diagram = set.into_iter().find(|d| d.id == "beta-k-fi:document").expect("beta over K_FI");
         let point = diagram.markers.iter().find(|m| m.id == "design-point").expect("design point");
-        assert!((point.at.x - class.k_fi(document.annex)).abs() < 1e-12, "x is K_FI of the declared class");
+        assert!((point.at.x - checks::k_fi_for_rc(document.annex, class.number()).expect("K_FI")).abs() < 1e-12, "x is K_FI of the declared class");
         assert!((point.at.y - document.beta_computed.clamp(0.0, 7.0)).abs() < 1e-12, "y is the computed beta");
         assert_eq!(point.bound_check.as_deref(), Some("en1990.annex-c.beta"));
         assert_eq!(point.binding.as_ref().map(|b| b.path.as_str()), Some("betaComputed"));
@@ -1066,7 +1243,7 @@ fn the_beta_k_fi_diagram_moves_its_design_point_with_the_reliability_class() {
         assert!((target.at.y - checks::target_reliability_index_for(class.number(), document.reference_period_years).expect("target")).abs() < 1e-12);
         seen.push(point.at.x);
     }
-    assert!(seen.windows(2).all(|w| w[0] != w[1]), "each class puts the design point at its own K_FI: {seen:?}");
+    assert_eq!(seen, [1.0, 1.0, 1.1], "NA-DE gives RC1 no reduction");
 }
 
 #[test]
@@ -1087,7 +1264,8 @@ fn the_gamma_bands_colour_each_permanent_action_by_sup_or_inf_per_combination() 
     assert_eq!(values[1], sup);
     assert_eq!(values[3], inf);
     assert_eq!(sup, column.factor("G-sup").expect("G-sup factor"), "the adding action takes the unfavourable factor of the column");
-    assert!(inf < column.factor("G-inf").expect("G-inf factor"), "the relieving action takes the favourable factor");
+    assert_eq!(inf, column.factor("G-inf").expect("G-inf factor"), "the relieving action takes the favourable factor of the column");
+    assert!(inf < sup, "γ_G,inf {inf} lies below γ_G,sup {sup}");
     assert!(scene.legends.iter().any(|l| l.id == "gamma"), "the colour band has its legend");
 }
 
@@ -1100,12 +1278,13 @@ fn the_bridge_effect_and_spectrum_diagrams_project_the_document_with_table_twins
     second.stress_range = 40.0e6;
     second.cycles = 1.0e6;
     document.fatigue_spectra.push(second);
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let set = diagrams(&document, &report, None, None);
     assert_diagram_laws(&set);
     let bridge = set.iter().find(|d| d.id == "bridge-sls:BS").expect("bridge serviceability diagram");
     assert_eq!(bridge.table_twin.rows(), 3);
     assert!((bridge.table_twin.columns[3].values[0] - 0.5).abs() < 1e-12 && bridge.markers.iter().any(|m| m.binding.as_ref().is_some_and(|b| b.path == "bridgeSls[id=BS].bridgeDeflection")));
+    assert!(bridge.markers.iter().filter_map(|m| m.bound_check.as_ref()).all(|id| report.checks.iter().any(|c| c.id == *id)), "a bar selects a check of the report");
     let effects = set.iter().find(|d| d.id == "effects:beam-B1").expect("effect envelope");
     assert!(effects.table_twin.rows() >= 1 && effects.table_twin.columns[3].values.iter().zip(&effects.table_twin.columns[2].values).all(|(high, low)| high >= low));
     let spectrum = set.iter().find(|d| d.id == "fatigue-spectrum:beam-B1").expect("spectrum");
@@ -1155,7 +1334,7 @@ fn the_serviceability_combination_diagram_ranks_characteristic_above_frequent_ab
     for limit in [&mut member.sls_limit_char, &mut member.sls_limit_freq, &mut member.sls_limit_qp] {
         *limit = 1.0e6;
     }
-    let report = inferences::evaluate(&document);
+    let report = report_of(&document);
     let id = format!("sls-combinations:{}", document.members[0].id);
     let diagram = diagrams(&document, &report, None, None).into_iter().find(|d| d.id == id).expect("sls combination diagram");
     assert_eq!(diagram.validate(), Ok(()));
@@ -1169,7 +1348,7 @@ fn the_serviceability_combination_diagram_ranks_characteristic_above_frequent_ab
     }
     assert!(diagram.markers.iter().all(|m| m.bound_check.as_deref().is_some_and(|c| c.starts_with("en1990.sls."))));
     document.members[0].sls_limit_freq = 0.0;
-    let reduced = inferences::evaluate(&document);
+    let reduced = report_of(&document);
     let two = diagrams(&document, &reduced, None, None).into_iter().find(|d| d.id == id).expect("two bars");
     assert_eq!(values(&two, "Utilisation").len(), 2);
 }
@@ -1190,7 +1369,7 @@ const GRIPPED: &[(&str, &[&str])] = &[
     ("variables", &["qk"]),
     ("accidentals", &["ad"]),
     ("seismics", &["aEk"]),
-    ("members", &["span", "precamber", "deflectionW1", "deflectionW2", "deflectionW3", "rdStr", "rdGeo", "rdEquStab", "rdEquDestab", "rdFat", "slsLimitChar", "slsLimitFreq", "slsLimitQp"]),
+    ("members", &["span", "precamber", "deflectionW1", "deflectionW2", "deflectionW3", "rdStr", "rdGeo", "rdStrAccidental", "rdGeoAccidental", "rdStrSeismic", "rdGeoSeismic", "rdEquStab", "rdEquDestab", "rdFat", "slsLimitChar", "slsLimitFreq", "slsLimitQp"]),
     ("bridgeSls", &["bridgeDeflection", "bridgeDeflectionLimit"]),
     ("fatigueSpectra", &["detailCategory", "stressRange", "cycles"]),
     ("reliabilityAnalyses", &["resistanceMean", "resistanceSd", "actionMean", "actionSd", "secondActionMean", "secondActionSd"]),
@@ -1232,6 +1411,27 @@ fn every_numeric_field_of_a_row_has_a_viewport_grip_or_a_documented_exemption() 
     assert!(seen >= 70, "{seen} numeric fields");
 }
 
+/// 🛡️ The resistances of the accidental and seismic situation get a grip once they are entered, write their own field, and move none of the other grips.
+#[test]
+fn situation_resistances_get_grips_only_once_entered() {
+    let mut document = office();
+    let tags = ["rdStrAccidental", "rdGeoAccidental", "rdStrSeismic", "rdGeoSeismic"];
+    let writes = |handle: &scene::Handle| handle.writes.iter().map(|write| write.path.clone()).collect::<Vec<_>>();
+    let before = all_handles(&document);
+    assert!(before.iter().flat_map(&writes).all(|path| tags.iter().all(|tag| !path.ends_with(tag))));
+    let member = &mut document.members[0];
+    (member.rd_str_accidental, member.rd_geo_accidental, member.rd_str_seismic, member.rd_geo_seismic) = (300_000.0, 310_000.0, 320_000.0, 330_000.0);
+    let id = member.id.clone();
+    let after = all_handles(&document);
+    for tag in tags {
+        assert_eq!(after.iter().flat_map(&writes).filter(|path| *path == format!("members[id={id}].{tag}")).count(), 1, "{tag}");
+    }
+    for handle in before.iter().filter(|handle| writes(handle).iter().any(|path| path.starts_with(&format!("members[id={id}].")))) {
+        let same = after.iter().find(|other| other.id == handle.id).unwrap_or_else(|| panic!("{}", handle.id));
+        assert_eq!((same.anchor.x, same.anchor.y, same.anchor.z), (handle.anchor.x, handle.anchor.y, handle.anchor.z), "{}", handle.id);
+    }
+}
+
 fn all_handles(document: &En1990Snapshot) -> Vec<scene::Handle> {
     let scene = scene_of(document);
     let selection: Vec<_> = scene.entities.iter().map(|e| e.entity.clone()).collect();
@@ -1263,6 +1463,7 @@ fn gauges_write_schema_leaves_move_by_steps_and_the_dragged_document_re_evaluate
                 assert!(h.limits.as_ref().is_some_and(|l| l.contains(rest)), "{name}: {} rests outside its limits", h.id);
             }
         }
+        assert!(document.members.iter().all(|member| ids.iter().any(|id| id.starts_with(&format!("{}:gauge-", member.id)))), "{name}: a member without a gauge in {ids:?}");
         total += ids.len();
     }
     assert!(total >= 40, "{total} gauges");
@@ -1277,13 +1478,47 @@ fn gauges_write_schema_leaves_move_by_steps_and_the_dragged_document_re_evaluate
     let influence = all.iter().find(|h| h.id == "G-sup:gauge-influence-beam-B1").expect("influence gauge");
     assert_eq!(influence.writes[0].path, "effects[0].influence");
     assert!((influence.writes_at(rest_of(influence) + 1.0)[0].value - 1.02).abs() < 1e-9);
-    let utilisations = |d: &En1990Snapshot| inferences::evaluate(d).checks.iter().map(|c| (c.id.clone(), c.utilization.to_bits())).collect::<Vec<_>>();
+    let utilisations = |d: &En1990Snapshot| report_of(d).checks.iter().map(|c| (c.id.clone(), c.utilization.to_bits())).collect::<Vec<_>>();
     let mut moved = doc.clone();
     moved.members[0].deflection_limit_ratio_w3 = 600.0;
     assert_ne!(utilisations(&moved), utilisations(&doc), "the dragged limit must change a check");
     let mut stronger = doc.clone();
     stronger.effects[0].influence = 1.02;
     assert_ne!(utilisations(&stronger), utilisations(&doc), "the dragged influence must change a check");
+}
+
+/// 🧨️ Every length at zero, below zero and beyond any structure, a crawling train and a reference period outside the table: the document is evaluated, drawn and offers grips with ordered limits; a negative span fails under its field name.
+#[test]
+fn absurd_lengths_are_evaluated_and_drawn_with_ordered_limits() {
+    let mut rail = office();
+    rail.structure_kind = semio_s_artifact_norm_en1990_model::StructureKind::RailBridge;
+    rail.bridge_sls = examples::road_bridge_compliant::reference_snapshot().bridge_sls;
+    for sls in &mut rail.bridge_sls {
+        sls.member_id.clone_from(&rail.members[0].id);
+        (sls.line_speed, sls.deck_mass, sls.natural_frequency) = (1.0e-9, 5000.0, 3.5);
+    }
+    assert!(!rail.bridge_sls.is_empty());
+    for (name, base) in fixtures().into_iter().chain([("crawling-rail", rail)]) {
+        for length in [0.0, -2.0, 1.0e12] {
+            let mut document = base.clone();
+            document.reference_period_years = length;
+            for member in &mut document.members {
+                (member.span, member.frame_height, member.storey_height) = (length, length, length);
+            }
+            let report = report_of(&document);
+            if length < 0.0 {
+                for member in &document.members {
+                    let id = format!("en1990.input.members.{}.span", member.id);
+                    assert!(report.checks.iter().any(|check| check.id == id && check.status == norm::CheckStatus::Fail), "{name}: {id}");
+                }
+            }
+            for handle in all_handles(&document) {
+                let Some(limits) = &handle.limits else { continue };
+                assert!(limits.min <= limits.max, "{name}, length {length}: {} has the limits {} to {}", handle.id, limits.min, limits.max);
+            }
+            assert!(!diagrams(&document, &report, None, None).is_empty(), "{name}, length {length}");
+        }
+    }
 }
 
 /// 🚦️ A traffic load group component has a choice grip that steps through the groups and writes the typed token of its row; the component advertises it.
@@ -1309,7 +1544,7 @@ fn a_traffic_group_component_has_a_choice_grip_writing_the_group_token() {
 #[test]
 fn every_check_outcome_routes_to_its_entity_or_the_document_badge() {
     for (name, doc) in fixtures() {
-        let report = inferences::evaluate(&doc);
+        let report = report_of(&doc);
         let scene = scene_of(&doc);
         assert!(!report.checks.is_empty(), "{name}");
         for check in &report.checks {
@@ -1342,14 +1577,14 @@ fn the_owner_table_lists_longer_prefixes_first_and_no_document_family() {
 #[test]
 fn entity_utilisation_is_the_worst_check_the_owner_table_routes_to_it() {
     let doc = analysed();
-    let report = inferences::evaluate(&doc);
+    let report = report_of(&doc);
     let scene = scene_of(&doc);
     let dependents_of = |id: &str| -> Vec<String> { std::iter::once(id.to_string()).chain(doc.bridge_sls.iter().filter(|s| s.member_id == id).map(|s| s.id.clone())).chain(doc.fatigue_spectra.iter().filter(|s| s.member_id == id).take(1).map(|s| s.id.clone())).collect() };
     for member in &doc.members {
         let owned = dependents_of(&member.id);
-        let worst = report.checks.iter().filter(|c| c.utilization.is_finite() && c.status != norm::CheckStatus::NotApplicable && owner_entity(&doc, c).is_some_and(|o| owned.contains(&o))).map(|c| c.utilization).fold(0.0, f64::max);
-        let bound = entity(&scene, &member.id).utilisation.as_ref().map_or(0.0, |b| b.ratio);
-        assert!(bound <= worst + 1e-9 && (worst == 0.0 || bound > 0.0), "{}: bound {bound} vs worst owned {worst}", member.id);
+        let worst = worst_first(report.checks.iter().filter(|c| owner_entity(&doc, c).is_some_and(|o| owned.contains(&o)))).map_or(0.0, |c| c.utilization.max(0.0));
+        let bound = entity(&scene, &member.id).utilisation.as_ref().and_then(|b| b.ratio).unwrap_or(0.0);
+        assert!((bound - worst).abs() < 1e-9, "{}: bound {bound} vs worst owned {worst}", member.id);
     }
 }
 
@@ -1358,7 +1593,7 @@ fn the_basis_badge_follows_the_document_annex_in_the_scene_and_every_diagram() {
     scene::projection_kit::test_support::assert_basis_follows_annex(norm::NormFamilyId::En1990, |annex| {
         let mut document = office();
         document.annex = annex;
-        let report = inferences::evaluate(&document);
+        let report = report_of(&document);
         (scene_with(&document, None), diagrams(&document, &report, None, None))
     });
 }

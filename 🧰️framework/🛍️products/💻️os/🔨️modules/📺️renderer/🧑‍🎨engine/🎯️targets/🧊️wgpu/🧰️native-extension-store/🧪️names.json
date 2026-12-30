@@ -1,0 +1,9 @@
+[
+  {"name":"render-tools","valid":true},
+  {"name":"..","valid":false},
+  {"name":"nested/file","valid":false},
+  {"name":"CON.txt","valid":false},
+  {"name":"LPT1","valid":false},
+  {"name":"normal.","valid":false},
+  {"name":"_hidden","valid":false}
+]

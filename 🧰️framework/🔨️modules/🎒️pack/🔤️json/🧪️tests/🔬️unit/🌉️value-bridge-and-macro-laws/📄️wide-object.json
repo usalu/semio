@@ -1,0 +1,16 @@
+[
+  {
+    "name": "small",
+    "count": 4,
+    "repeatEvery": 2,
+    "firstValue": 0,
+    "members": 4
+  },
+  {
+    "name": "wide",
+    "count": 4096,
+    "repeatEvery": 5,
+    "firstValue": 0,
+    "members": 4096
+  }
+]

@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "case": "same",
+      "accepted": true
+    },
+    {
+      "case": "wrong-operation",
+      "accepted": false
+    },
+    {
+      "case": "stale-base",
+      "accepted": false
+    },
+    {
+      "case": "stale-generation",
+      "accepted": false
+    },
+    {
+      "case": "foreign-authority",
+      "accepted": false
+    },
+    {
+      "case": "unfunded",
+      "accepted": false
+    }
+  ]
+}

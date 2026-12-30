@@ -25,7 +25,13 @@
       "turbulenceIntensityPercent": 40.0,
       "ventMethod": "method_1_perceived_air_quality",
       "ventSystemId": "vent-central",
-      "unoccupiedVentilation": null
+      "unoccupiedVentilation": null,
+      "hourlyComfort": null,
+      "localThermalComfort": null,
+      "ventilationEffectiveness": null,
+      "ventilationEffectivenessReference": null,
+      "localAirTemperatureC": null,
+      "mechanicalCooling": "unknown"
     }
   ],
   "ventSystems": [
@@ -45,13 +51,18 @@
       "fanTRunH": 2500.0,
       "ductClass": "C",
       "ductTestPressurePa": 400.0,
-      "ductLeakageM3SM2": 0.00008,
-      "designAirflowM3H": 1008.0
+      "ductLeakageM3SM2": 8e-05,
+      "designAirflowM3H": 1008.0,
+      "inspectionEvidence": null,
+      "monthlyFanEvidence": null
     }
   ],
   "envelopeN50HInv": 2.5,
   "envelopeVolumeM3": 600.0,
   "cellarAreaM2": 0.0,
   "cellarVentilationM3H": 0.0,
-  "nightSetbackK": 4.0
+  "nightSetbackK": 4.0,
+  "envelopePressureTest": null,
+  "siteWind": null,
+  "steadyPressure": null
 }

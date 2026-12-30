@@ -1,6 +1,7 @@
 /** 🎯️ A press on a building whose parts share one origin means the part drawn under the pointer; three's own raycaster is the independent judge. */
 import { expect, it } from "vitest";
 import * as THREE from "three";
+import provisionalCases from "./provisional.json";
 import { drawnInstanceIdAt, resolveClickInstanceId } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 
 const quad = (id: string, corners: readonly (readonly number[])[]) => ({ id, data: { positions: corners.flat(), normals: [], indices: [0, 1, 2, 0, 2, 3] } });
@@ -42,4 +43,18 @@ it("agrees with three's raycaster all over the window", () => {
     }
   }
   expect([...met].sort()).toEqual([null, "east", "roof", "south"].sort());
+});
+
+it.each(provisionalCases)("$name preserves pick ownership", ({ instances, expected }) => {
+  const view = new THREE.PerspectiveCamera(45, 1, 0.1, 100); view.position.set(0, 0, 10); view.lookAt(0, 0, 0); view.updateMatrixWorld(true);
+  const face = quad("face", [[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0]]);
+  const bounds = { left: 0, top: 0, width: 800, height: 800 } as DOMRect;
+  const actual = resolveClickInstanceId(instances as never, [face] as never, { x: 400, y: 400 }, bounds, view as never);
+  expect(actual).toBe(expected);
+  if (expected === "real") {
+    const geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(face.data.positions, 3)).setIndex(face.data.indices);
+    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0, 0), view);
+    expect(ray.intersectObject(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))).length).toBeGreaterThan(0);
+    geometry.dispose();
+  }
 });

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "cases": [
+    {"id":"pixel-offset","kind":"pixel","x":-1,"y":0,"visible":false,"opacity":128},
+    {"id":"group-order","kind":"group","children":["bottom","top"]},
+    {"id":"mask-outside","enabled":false,"outside":255},
+    {"id":"unknown-blend","loss":"blend-unsupported"},
+    {"id":"pass-through","loss":"pass-through"},
+    {"id":"opaque-layer-block","loss":"layer-metadata"},
+    {"id":"sixteen-bit","loss":"depth-reduced"}
+  ]
+}

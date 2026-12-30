@@ -1,0 +1,15 @@
+# Native receiver frontier and archive-pair bound
+
+The shell retains a bounded frontier per process-unique Wgpu receiver when focus moves away or the binding becomes None. Returning to that receiver cannot re-admit its prior operation ID. One receiver can perform more than 64 increasing operations. The 65th distinct receiver is refused before action dispatch; existing receivers remain usable. This is safe bounded retention, not complete lifetime reclamation: destroy_app can return while its close is pending, and no shell-wide completion owner was identified that proves every receiver queue is retired. A future exact close-completion hook can reclaim the corresponding frontier.
+
+The typed admission generator plugin/👷️job/📨️emission/🎟️capture/🦀️.rs::admit_original_emission_receipt builds an InvocationResult output containing decimal operationId and generation from the framework Operation. However plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs serializes generic output in AppFrame::Invocation and infers started_typed_operation from its field. The shell started_document_load likewise parses generic output; the current wire result has no authenticated typed-birth discriminant. The frontier closes replay of a previously admitted birth across rebind, but does not prove a never-admitted older typed result cannot be claimed by an unrelated invocation. The exact next seam is framework-authored typed admission carried outside guest-controlled output through AppFrame::Invocation, ProgramBridge and shell. Do not claim that broader proof is closed.
+
+document_archive_of_pair now checks a checked sum of raw pack and spr lengths against the same 128 MiB document archive constant before archive handoff; overflowing sums refuse. The encoded archive has additional framing, so subsequent encoder validation remains authoritative for complete encoded extent. This is downstream of WIT allocation, not an earlier WIT ingress admission.
+
+web-tree-sitter parsed the three changed Rust files and a Node BigInt check passed five pair extent fixtures, run 20261228T061925047Z-40989-r6kcjj. AJV validated the equivalent frontier fixture schema, run 20261228T061947077Z-41831-oanmbf. Rust compile and tests were not run while Flow holds compiler resources. Intended filters: repo test-rust -- semio-renderer-wgpu-shell-surfaces::staged_surfaces__component::example_choice::tests::receiver_frontier_survives_focus_changes_and_refuses_capacity; additionally run the channel codec test document_pair_extent_tests::pair_extent_matches_shared_boundary_cases through its repo test target, and mounted A→B→A and close-completion tests.
+
+Affected paths:
+
+- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🧬️component/example-choice.rs, receiver-frontier.json and receiver-frontier.schema.json
+- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
+- 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📚️archive-and-pack-codecs/🦀️.rs and pair-extent.csv

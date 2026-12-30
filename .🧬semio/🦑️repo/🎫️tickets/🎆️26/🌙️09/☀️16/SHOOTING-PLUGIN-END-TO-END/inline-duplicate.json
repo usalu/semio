@@ -1,0 +1,5 @@
+{
+  "names": ["one", "two", "three"],
+  "minimumAggregateInlineBytesExclusive": 262144,
+  "undoSteps": 1
+}

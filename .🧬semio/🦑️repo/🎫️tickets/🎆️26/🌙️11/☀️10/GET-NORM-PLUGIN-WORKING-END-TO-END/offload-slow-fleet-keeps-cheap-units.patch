@@ -1,0 +1,155 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🥇️fleet-first/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🥇️fleet-first/🟦️.ts
+index 27bfecb..585bd23 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🥇️fleet-first/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🥇️fleet-first/🟦️.ts
+@@ -15,7 +15,7 @@ export type FleetFirstInputV1=Readonly<{pressure?:"normal"|"warn"|"critical";spa
+ /** 🥇️ Why the unit goes or stays: `received` (another machine sent the unit here: it never leaves again), `no-headroom` (no worker advertises an idle slot beyond the units already in flight there), `calm` (this machine has room and the build is small), `cheap` (cheaper than a round trip plus shipping its inputs), `fleet-first` (goes to `worker`, triggered by `pressure`, `spare`, `load` or `large`). */
+ export type FleetFirstPlacementV1=Readonly<{place:"remote"|"local";reason:"received"|"no-headroom"|"calm"|"cheap"|"fleet-first";trigger?:"pressure"|"spare"|"load"|"large";worker?:string}>;
+ 
+-/** 🥇️ Places one unit fleet-first: never for a received unit; remote when workers have idle slots (minus the units in flight there, so the fan-out is capped by the free slots) and this machine is pressured, short of spare memory (below `spareMegabytes` or the unit's peak with its margin), loaded (`loadPerCore`) or the build is large, unless the unit is cheap (on a contended machine: below `contendedMinimumMilliseconds`, compiling it here would only wait for memory or cores; for a large build on a calm machine: below the round trip plus the time to ship its inputs); the worker is the one with the largest idle fraction (ties: more idle slots, then origin). Pure.
++/** 🥇️ Places one unit fleet-first: never for a received unit; remote when workers have idle slots (minus the units in flight there, so the fan-out is capped by the free slots) and this machine is pressured, short of spare memory (below `spareMegabytes` or the unit's peak with its margin), loaded (`loadPerCore`) or the build is large, unless the unit is cheap (while the measured overhead is below `slowOverheadMilliseconds`, on a contended machine: below `contendedMinimumMilliseconds`, compiling it here would only wait for memory or cores; for a large build on a calm machine: below the round trip plus the time to ship its inputs); the worker is the one with the largest idle fraction (ties: more idle slots, then origin). Pure.
+  * @see ../🧪️tests/🥇️fleet-first/🟦️.ts */
+ export function fleetFirstPlacementV1(input:FleetFirstInputV1):FleetFirstPlacementV1{
+  if(input.received===true)return{place:"local",reason:"received"};
+@@ -24,7 +24,7 @@ export function fleetFirstPlacementV1(input:FleetFirstInputV1):FleetFirstPlaceme
+  const trigger=input.pressure!==undefined&&(policy.pressureLevels as readonly string[]).includes(input.pressure)?"pressure" as const:input.spareMegabytes!==undefined&&input.spareMegabytes<Math.max(policy.spareMegabytes,Math.ceil(input.peakMegabytes*policy.peakMarginBasisPoints/10000))?"spare" as const:input.loadPerCore!==undefined&&input.loadPerCore>=policy.loadPerCore?"load" as const:input.buildUnits!==undefined&&input.buildUnits>=policy.largeBuildUnits?"large" as const:undefined;
+  if(trigger===undefined)return{place:"local",reason:"calm"};
+  const ship=input.inputBytes===undefined?0:Math.ceil(input.inputBytes*1000/policy.shipBytesPerSecond);
+- if(input.costMilliseconds!==undefined&&input.costMilliseconds<(trigger==="large"?input.overheadMilliseconds+ship:policy.contendedMinimumMilliseconds))return{place:"local",reason:"cheap"};
++ if(input.costMilliseconds!==undefined&&input.costMilliseconds<(trigger==="large"||input.overheadMilliseconds>=policy.slowOverheadMilliseconds?input.overheadMilliseconds+ship:policy.contendedMinimumMilliseconds))return{place:"local",reason:"cheap"};
+  const best=[...open].sort((left,right)=>right.idleSlots*left.concurrency-left.idleSlots*right.concurrency||right.idleSlots-left.idleSlots||(left.origin<right.origin?-1:left.origin>right.origin?1:0))[0]!;
+  return{place:"remote",reason:"fleet-first",trigger,worker:best.origin};
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🥇️fleet-first/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🥇️fleet-first/🐍️.py
+index 388eb95..2746340 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🥇️fleet-first/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🥇️fleet-first/🐍️.py
+@@ -21,7 +21,7 @@ def place(p, row):
+         return ["local", "calm", None, None]
+     ship = 0 if row.get("inputBytes") is None else -(-row["inputBytes"] * 1000 // p["shipBytesPerSecond"])
+     cost = row.get("costMilliseconds")
+-    if cost is not None and cost < (row["overheadMilliseconds"] + ship if trigger == "large" else p["contendedMinimumMilliseconds"]):
++    if cost is not None and cost < (row["overheadMilliseconds"] + ship if trigger == "large" or row["overheadMilliseconds"] >= p["slowOverheadMilliseconds"] else p["contendedMinimumMilliseconds"]):
+         return ["local", "cheap", None, None]
+     ranked = sorted(idle, key=lambda w: (-Fraction(w["idleSlots"], w["concurrency"]), -w["idleSlots"], w["origin"]))
+     return ["remote", "fleet-first", trigger, ranked[0]["origin"]]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🥇️fleet-first/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🥇️fleet-first/🔣️.json
+index 5379e89..20f6760 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🥇️fleet-first/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🥇️fleet-first/🔣️.json
+@@ -1171,6 +1171,86 @@
+     "large",
+     "g1-m01"
+    ]
++  },
++  {
++   "name": "a slow fleet keeps a unit cheaper than the round trip although memory is short",
++   "peakMegabytes": 768,
++   "overheadMilliseconds": 33000,
++   "workers": [
++    {
++     "origin": "g1-m01",
++     "idleSlots": 10,
++     "concurrency": 10
++    }
++   ],
++   "spareMegabytes": 2000,
++   "costMilliseconds": 6000,
++   "expect": [
++    "local",
++    "cheap",
++    null,
++    null
++   ]
++  },
++  {
++   "name": "a slow fleet still gets a unit that costs more than the round trip",
++   "peakMegabytes": 768,
++   "overheadMilliseconds": 33000,
++   "workers": [
++    {
++     "origin": "g1-m01",
++     "idleSlots": 10,
++     "concurrency": 10
++    }
++   ],
++   "loadPerCore": 1.5,
++   "costMilliseconds": 33000,
++   "expect": [
++    "remote",
++    "fleet-first",
++    "load",
++    "g1-m01"
++   ]
++  },
++  {
++   "name": "below the slow overhead a pressured machine sends a unit cheaper than the round trip",
++   "peakMegabytes": 768,
++   "overheadMilliseconds": 19999,
++   "workers": [
++    {
++     "origin": "g1-m01",
++     "idleSlots": 10,
++     "concurrency": 10
++    }
++   ],
++   "pressure": "warn",
++   "costMilliseconds": 6000,
++   "expect": [
++    "remote",
++    "fleet-first",
++    "pressure",
++    "g1-m01"
++   ]
++  },
++  {
++   "name": "at the slow overhead the same unit stays",
++   "peakMegabytes": 768,
++   "overheadMilliseconds": 20000,
++   "workers": [
++    {
++     "origin": "g1-m01",
++     "idleSlots": 10,
++     "concurrency": 10
++    }
++   ],
++   "pressure": "warn",
++   "costMilliseconds": 6000,
++   "expect": [
++    "local",
++    "cheap",
++    null,
++    null
++   ]
+   }
+  ]
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+index 71eccb6..b871afa 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+@@ -807,7 +807,7 @@
+           "type": "object",
+           "additionalProperties": false,
+           "description": "Where a unit that is not an expensive final compiles when other machines have idle action slots (the placement of `fleetFirstPlacementV1`, asked on every machine including a worker that runs a cargo build for another machine). The unit goes to the fleet instead of a slot of this machine when at least `minimumIdleSlots` slots of workers with headroom are idle (the slots of units this machine already has in flight there are taken off) and one of these holds, in this order: the host memory is under `pressureLevels`, its spare memory is below `spareMegabytes` or the unit's peak times `peakMarginBasisPoints`, its load per core reached `loadPerCore` (this machine is contended: a unit goes whatever its cost unless that is below `contendedMinimumMilliseconds`, because compiling it here would wait for memory or cores), the build has started `largeBuildUnits` units (this machine is calm, so only a unit whose recorded cost reaches the round trip plus the time to ship its inputs at `shipBytesPerSecond` goes; the cheaper ones compile in the free local slots beside the fleet). A unit that this machine received from another machine (`receivedEnvironment` is `received`) never leaves again; `environment` set to `off` switches the rule off. The counter of started units (`buildIdleMilliseconds` without a unit ends a build) and the in-flight claims (`inFlightDirectory`) live in the unit cache root.",
+-          "required": ["environment", "off", "receivedEnvironment", "received", "minimumIdleSlots", "pressureLevels", "spareMegabytes", "peakMarginBasisPoints", "loadPerCore", "contendedMinimumMilliseconds", "largeBuildUnits", "shipBytesPerSecond", "buildIdleMilliseconds", "inFlightDirectory"],
++          "required": ["environment", "off", "receivedEnvironment", "received", "minimumIdleSlots", "pressureLevels", "spareMegabytes", "peakMarginBasisPoints", "loadPerCore", "contendedMinimumMilliseconds", "largeBuildUnits", "shipBytesPerSecond", "buildIdleMilliseconds", "inFlightDirectory", "slowOverheadMilliseconds"],
+           "properties": {
+             "environment": {"type": "string", "minLength": 1},
+             "off": {"type": "string", "minLength": 1},
+@@ -822,6 +822,7 @@
+             "largeBuildUnits": {"type": "integer", "minimum": 1},
+             "shipBytesPerSecond": {"type": "integer", "minimum": 1},
+             "buildIdleMilliseconds": {"type": "integer", "minimum": 1},
++            "slowOverheadMilliseconds": {"type": "integer", "minimum": 1, "description": "EN: From this measured round-trip overhead on the fleet counts as slow: a unit cheaper than the round trip stays on this machine even when it is pressured, short of memory or loaded. DE: Ab diesem gemessenen Umlauf-Aufschlag gilt die Flotte als langsam: eine Einheit, die billiger ist als der Umlauf, bleibt auf diesem Rechner, auch wenn er unter Druck, knapp an Speicher oder ausgelastet ist."},
+             "inFlightDirectory": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}
+           }
+         },
+@@ -1378,6 +1379,7 @@
+       "largeBuildUnits": 64,
+       "shipBytesPerSecond": 20000000,
+       "buildIdleMilliseconds": 300000,
++      "slowOverheadMilliseconds": 20000,
+       "inFlightDirectory": "offload-inflight"
+     },
+     "finals": {

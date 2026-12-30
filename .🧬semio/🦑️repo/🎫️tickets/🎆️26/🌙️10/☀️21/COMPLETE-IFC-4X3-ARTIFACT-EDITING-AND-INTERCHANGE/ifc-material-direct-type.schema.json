@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fixture",
+    "type",
+    "relation",
+    "material",
+    "occurrence",
+    "typeRelation",
+    "occurrenceRelation",
+    "occurrenceMaterial"
+  ],
+  "properties": {
+    "fixture": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "relation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "material": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurrence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "typeRelation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurrenceRelation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurrenceMaterial": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

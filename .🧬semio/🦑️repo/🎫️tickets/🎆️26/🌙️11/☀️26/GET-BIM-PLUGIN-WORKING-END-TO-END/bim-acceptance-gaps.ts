@@ -5,18 +5,131 @@
  * Usage: `repo tools exec --light bun -- <this file> --url <origin> --out <directory> [--group <name>] [--checks a,b]`, or as the runner's scenarios of the same group names. */
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { execFile } from "node:child_process";
+import { isDeepStrictEqual, promisify } from "node:util";
+import { fileURLToPath } from "node:url";
+import { assertUnchangedElements, keyboardCancel, observeImportProgressV1 } from "./cancel-durability.mjs";
+import { offlineEditGate } from "./offline-edit.mjs";
+import { activeLibraryDocumentV1 } from "./bim-document-list.ts";
+import { readBrowserLibrarySaveV1 } from "./bim-browser-library-save.mjs";
+import { acceptanceRuntimeV1, ifcOracleArgsV1 } from "./bim-acceptance-runner.mjs";
+import { checkWallPreviewV1, nativeGroundWallAxesV1 } from "./bim-wall-preview.ts";
+import { addedOpeningV1, doorAtPointV1, measuredOpeningV1 } from "./bim-typed-distance.ts";
 import { keepEvidence } from "./bim-evidence.ts";
 import { createDriver, launchEditorPage, type Driver, type Language, type Window } from "./bim-editor-driver.ts";
 import { writeLargeIfc } from "./bim-large-ifc.ts";
-import { HOUSE, countDifferences, type Counts, type Point } from "./bim-model-from-scratch-plan.ts";
+import { HOUSE, countDifferences, shownNumber, type Counts, type Point } from "./bim-model-from-scratch-plan.ts";
 
-export const GROUPS = ["gaps-editing", "gaps-views", "gaps-groups", "gaps-annotations", "gaps-files", "gaps-large-ifc"] as const;
+export const GROUPS = ["gaps-editing", "gaps-views", "gaps-groups", "gaps-annotations", "gaps-files", "gaps-offline", "gaps-large-ifc"] as const;
 export type Group = (typeof GROUPS)[number];
-export type Check = Readonly<{ id: string; group: Group; look?: string; german?: boolean; run(driver: Driver, context: Context): Promise<void> }>;
+export type Check = Readonly<{ id: string; group: Group; look?: string; german?: boolean; run(driver: Driver, context: Context): Promise<void | string> }>;
 export type Context = Readonly<{ largeBytes: number; waits: number }>;
 export type Result = Readonly<{ check: string; group: Group; status: "ok" | "failed" | "look"; look: string | null; screenshot: string | null; clicks: number; keys: number; ms: number; findings: readonly string[] }>;
 
 export const EXPORT_FILE = "Groups-And-Notes.ifc";
+type SheetModel = { views: Record<string, { name: string; kind: string; storey?: string }>; sheets: Record<string, unknown>; viewports: Record<string, { sheet: string; view: string }>; walls: Record<string, unknown> };
+
+/** 🖼️ Checks the persisted viewport against the created view and the same storey's floor plan. */
+export function ceilingSheetViewportV1(before: SheetModel, prepared: SheetModel, placed: SheetModel, reopened: SheetModel) {
+  const sheets = Object.keys(prepared.sheets).filter(id => !(id in before.sheets));
+  const ceilings = Object.entries(prepared.views).filter(([id, view]) => !(id in before.views) && view.kind === "CeilingPlan" && view.name === "Acceptance ceiling plan");
+  if (sheets.length !== 1 || ceilings.length !== 1) throw Error("Expected one new sheet and one named ceiling plan");
+  const [viewId, view] = ceilings[0]!;
+  if (!view.storey || !Object.values(prepared.views).some(row => row.kind === "Plan" && row.storey === view.storey)) throw Error("Ceiling plan has no floor plan on its storey");
+  const added = Object.entries(placed.viewports).filter(([id]) => !(id in prepared.viewports));
+  if (added.length !== 1 || added[0]![1].sheet !== sheets[0] || added[0]![1].view !== viewId) throw Error("Sheet Place did not persist the displayed ceiling plan");
+  const [id, viewport] = added[0]!;
+  if (reopened.viewports[id]?.sheet !== viewport.sheet || reopened.viewports[id]?.view !== viewId || reopened.views[viewId]?.kind !== "CeilingPlan" || reopened.views[viewId]?.storey !== view.storey) throw Error("Reopened sheet lost the ceiling-plan viewport");
+  return { sheetId: sheets[0]!, viewId, viewportId: id };
+}
+
+/** 🖇️ Verifies the chooser added one visible reference without replacing an existing one. */
+export function importedUnderlayV1(before: { underlays?: Record<string, unknown> }, after: { underlays?: Record<string, unknown> }): string {
+  if (!before.underlays || !after.underlays) throw Error("Missing underlay collection");
+  const added = Object.keys(after.underlays).filter(id => !(id in before.underlays!));
+  if (added.length !== 1 || Object.entries(before.underlays).some(([id, row]) => !isDeepStrictEqual(row, after.underlays![id]))) throw Error("Import did not add exactly one underlay");
+  const row = after.underlays[added[0]!] as { visible?: boolean; file?: string };
+  if (!row?.visible || typeof row.file !== "string" || !row.file) throw Error("Imported underlay is not visible or has no file");
+  return added[0]!;
+}
+
+type UnderlaySheetModelV1 = { underlays: Record<string, { on?: { Storey?: { storey?: string } } }>; views: Record<string, { kind: string; storey?: string }>; sheets: Record<string, unknown>; viewports: Record<string, { sheet: string; view: string }> };
+
+/** 🪟️ Relates the placed view and the imported reference through their authored storey. */
+export function underlaySheetPlacementV1(before: UnderlaySheetModelV1, placed: UnderlaySheetModelV1, underlayId: string, displayedView: string): string {
+  const storey = placed.underlays[underlayId]?.on?.Storey?.storey;
+  const sheets = Object.keys(placed.sheets).filter(id => !(id in before.sheets));
+  const viewports = Object.entries(placed.viewports).filter(([id]) => !(id in before.viewports));
+  if (!storey || sheets.length !== 1 || viewports.length !== 1) throw Error("Missing storey, new sheet or placed viewport");
+  const viewport = viewports[0]![1], view = placed.views[viewport.view];
+  if (viewport.sheet !== sheets[0] || viewport.view !== displayedView || view?.kind !== "Plan" || view.storey !== storey) throw Error("Placed viewport does not show the underlaid plan storey");
+  return sheets[0]!;
+}
+
+/** 🖋️ Inspects R12 group codes for a declared reference layer with nondegenerate paths. */
+export function sheetUnderlayDxfV1(text: string): number {
+  const lines = text.replace(/\r\n/g, "\n").trimEnd().split("\n");
+  if (lines.length % 2) throw Error("Incomplete DXF group pair");
+  const groups = [];
+  for (let i = 0; i < lines.length; i += 2) {
+    const code = Number(lines[i]!.trim());
+    if (!Number.isInteger(code)) throw Error("Invalid DXF group code");
+    groups.push({ code, value: lines[i + 1]!.trim() });
+  }
+  let section = "", table = "", declared = false, layer = "", points: [number, number][] = [], x: number | undefined, paths = 0, polyline = false, vertex = false;
+  for (let i = 0; i < groups.length; i++) {
+    const g = groups[i]!;
+    if (g.code === 0 && g.value === "SECTION" && groups[i + 1]?.code === 2) section = groups[i + 1]!.value;
+    else if (g.code === 0 && g.value === "ENDSEC") section = "";
+    else if (section === "TABLES" && g.code === 0 && g.value === "TABLE" && groups[i + 1]?.code === 2) table = groups[i + 1]!.value;
+    else if (section === "TABLES" && g.code === 0 && g.value === "ENDTAB") table = "";
+    else if (section === "TABLES" && table === "LAYER" && g.code === 0 && g.value === "LAYER" && groups[i + 1]?.code === 2 && groups[i + 1]?.value === "sheet-underlay") declared = true;
+    if (section !== "ENTITIES") continue;
+    if (g.code === 0 && g.value === "POLYLINE") { polyline = true; vertex = false; layer = ""; points = []; }
+    else if (polyline && g.code === 0 && g.value === "VERTEX") { vertex = true; x = undefined; }
+    else if (polyline && g.code === 0 && g.value === "SEQEND") {
+      if (layer === "sheet-underlay" && points.some(p => points.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-8))) paths++;
+      polyline = false;
+    } else if (polyline && !vertex && g.code === 8) layer = g.value;
+    else if (polyline && vertex && g.code === 10) x = Number(g.value);
+    else if (polyline && vertex && g.code === 20 && x !== undefined) { const y = Number(g.value); if (Number.isFinite(x) && Number.isFinite(y)) points.push([x, y]); x = undefined; }
+  }
+  if (!declared || !paths) throw Error("DXF lacks declared sheet-underlay or nondegenerate paths");
+  return paths;
+}
+
+type RoleModelV1 = { walls: Record<string, unknown>; [key: string]: unknown };
+type RoleRoundTripPortsV1 = {
+  identity(): Promise<string>;
+  snapshot(): Promise<RoleModelV1>;
+  role(target: "editor" | "viewer"): Promise<void>;
+  viewer(wallIds: string[]): Promise<void>;
+  edit(): Promise<void>;
+  undo(): Promise<void>;
+};
+
+/** 🔁️ Check the same saved document and native model across role changes and an undoable edit. */
+export async function roleRoundTripV1(ports: RoleRoundTripPortsV1): Promise<void> {
+  const identity = await ports.identity();
+  if (!identity) throw Error("The document has no saved identity");
+  const original = await ports.snapshot();
+  if (!original.walls || Object.keys(original.walls).length === 0) throw Error("The native model has no walls");
+  const sameDocument = async () => { if (await ports.identity() !== identity) throw Error("The role switch opened a different document"); };
+  await ports.role("viewer");
+  await sameDocument();
+  await ports.viewer(Object.keys(original.walls));
+  await ports.role("editor");
+  await sameDocument();
+  if (!isDeepStrictEqual(await ports.snapshot(), original)) throw Error("The role switch changed the native model");
+  await ports.edit();
+  const edited = await ports.snapshot();
+  if (!edited.walls || Object.keys(edited.walls).length !== Object.keys(original.walls).length + 1 || Object.entries(original.walls).some(([id, wall]) => !isDeepStrictEqual(edited.walls[id], wall))) throw Error("The returned editor did not add one wall");
+  await ports.undo();
+  if (!isDeepStrictEqual(await ports.snapshot(), original)) throw Error("Undo did not restore the native model");
+  await sameDocument();
+}
+
+const UNDERLAY_DXF = "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖋️dxf/🧫️fixtures/plan.dxf";
 const BCF = "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-issues/🧫️fixtures/large.bcf";
 const WALLS = HOUSE.outer.length - 1 + HOUSE.inner.length;
 const OPENINGS = HOUSE.doors.length + HOUSE.windows.length;
@@ -60,6 +173,28 @@ const exportModel = async (driver: Driver, name: string): Promise<Buffer> => {
   driver.expect(file.subarray(0, 12).equals(Buffer.from("ISO-10303-21")), `${name} is no STEP file`);
   return file;
 };
+const semanticElements = async (driver: Driver, name: string) => {
+  await exportModel(driver, name);
+  const script = fileURLToPath(new URL("./cancel-durability-ifc.py", import.meta.url));
+  const command = acceptanceRuntimeV1(ifcOracleArgsV1(process.env.BIM_IFC_READER, script, join(driver.out, name)), process.env);
+  const { stdout } = await promisify(execFile)("repo", command.args, { env: command.env, maxBuffer: 16 * 1024 * 1024 });
+  const rows = stdout.split("\n").filter(line => line.startsWith("SEMIO_ELEMENTS="));
+  if (rows.length !== 1) throw Error("Missing IFC semantic snapshot");
+  return JSON.parse(rows[0]!.slice("SEMIO_ELEMENTS=".length));
+};
+type SavedHead = { key: string; savedAtMs: number; sha256: string; revision?: number };
+const browserFolderHeads = (driver: Driver): Promise<SavedHead[]> => driver.page.evaluate(async () => {
+  if (!(await indexedDB.databases()).some(row => row.name === "semio-browser-documents")) throw Error("No browser document database");
+  const db = await new Promise<IDBDatabase>((done, reject) => { const request=indexedDB.open("semio-browser-documents");request.onupgradeneeded=()=>request.transaction?.abort();request.onsuccess=()=>done(request.result);request.onerror=()=>reject(request.error); });
+  try {
+    const records=await new Promise<{key:string;savedAtMs:number;bytes:Uint8Array<ArrayBuffer>}[]>((done,reject)=>{
+      const tx=db.transaction(["heads","archives"],"readonly"),rows:{key:string;savedAtMs:number;bytes:Uint8Array<ArrayBuffer>}[]=[];
+      const heads=tx.objectStore("heads").getAll();heads.onsuccess=()=>{for(const head of heads.result){if(typeof head.key!=="string"||typeof head.path!=="string"||!head.path.startsWith("/@browser")||head.path==="/@browser/os")continue;const archive=tx.objectStore("archives").get(head.key);archive.onsuccess=()=>{if(archive.result instanceof Uint8Array && archive.result.buffer instanceof ArrayBuffer && archive.result.length>0)rows.push({key:head.key,savedAtMs:head.savedAtMs,bytes:new Uint8Array(archive.result.buffer,archive.result.byteOffset,archive.result.byteLength)});};}};
+      tx.oncomplete=()=>done(rows);tx.onabort=tx.onerror=()=>reject(tx.error??Error("Document read failed"));
+    });
+    return await Promise.all(records.map(async row=>({key:row.key,savedAtMs:row.savedAtMs,sha256:[...new Uint8Array(await crypto.subtle.digest("SHA-256",row.bytes))].map(byte=>byte.toString(16).padStart(2,"0")).join("")})));
+  } finally { db.close(); }
+});
 /** 🌳️ The names of the rows of the open tree that begin with `kind`. */
 const rowNames = (driver: Driver, kind: string): Promise<string[]> => driver.page.evaluate(({ kind }: { kind: string }) => [...document.querySelectorAll<HTMLElement>("[role=treeitem]")].map((row) => row.innerText.trim().split("\n")[0]!).filter((name) => name.startsWith(kind)), { items: true, kind });
 const rowShown = async (driver: Driver, name: string, when: string) => {
@@ -102,10 +237,40 @@ export const chooseBim = async (driver: Driver, dialog: any) => {
   }
   await driver.press("Enter");
 };
-const tasks = async (driver: Driver) => {
+
+type FileDropEvent = Readonly<{
+  type: "dragEnter" | "dragOver" | "drop" | "dragCancel";
+  x: number;
+  y: number;
+  data: { items: []; files: string[]; dragOperationsMask: number };
+}>;
+type FileDropPage = { context(): { newCDPSession(page: FileDropPage): Promise<{
+  send(method: "Input.dispatchDragEvent", value: FileDropEvent): Promise<unknown>;
+  detach(): Promise<void>;
+}> } };
+
+/** 🛬️ Delivers an on-disk file as a browser drag through the normal desktop drop path. */
+export async function dispatchNativeFileDropV1(page: FileDropPage, [x, y]: Point, file: string, over: () => Promise<void>): Promise<void> {
+  const session = await page.context().newCDPSession(page);
+  const data = { items: [] as [], files: [file], dragOperationsMask: 1 };
+  const send = (type: FileDropEvent["type"]) => session.send("Input.dispatchDragEvent", { type, x, y, data });
+  try {
+    await send("dragEnter");
+    await send("dragOver");
+    await over();
+    await send("drop");
+  } catch (error) {
+    await send("dragCancel").catch(() => undefined);
+    throw error;
+  } finally {
+    await session.detach();
+  }
+}
+
+const tasks = async (driver: Driver, selector = "[data-semio-task-manager-task]") => {
   const tab = driver.page.locator('[data-slot="panel-tab-button"][id*="os.task-manager"], [id="os.task-manager"]').first();
   if (!(await driver.visible(driver.page.locator("[data-semio-task-manager-tasks]").first()))) await driver.click(tab);
-  return driver.page.locator("[data-semio-task-manager-task]").first();
+  return driver.page.locator(selector).first();
 };
 
 /** 📋️ Expects the context menu and closes it again. */
@@ -156,7 +321,71 @@ const probe = async (driver: Driver, window: Window, wanted: readonly string[]) 
 };
 const SECTION_KINDS = ["Wall", "Door", "Column", "Space"] as const;
 
+/** ⌨️ Tabs to the actual drawing surface and returns a guard for focus and origin during the gesture. */
+const keyboardSurface = async (driver: Driver, window: "plan" | "section") => {
+  await driver.show(window);
+  const name = window === "plan" ? "Plan" : "Section";
+  const origin = new URL(driver.page.url()).origin;
+  const focused = () => driver.surface(window).evaluate((element: HTMLElement) => document.activeElement === element).catch(() => false);
+  let found = false;
+  for (let tab = 0; tab < 256; tab += 1) {
+    await driver.press("Tab");
+    if (await focused()) { found = true; break; }
+  }
+  if (!found) throw new Error(`${name} surface did not receive keyboard focus within 256 Tab presses`);
+  return async () => {
+    if (!(await focused())) throw new Error(`${name} surface lost focus during keyboard placement`);
+    if (new URL(driver.page.url()).origin !== origin) throw new Error("keyboard placement navigated away from the editor origin");
+  };
+};
+
+/** 📐 Captures the moving sheet viewport preview and checks that placement leaves a visible drawing. */
+export async function sheetViewportPreviewV1(driver: Pick<Driver, "arm" | "changes" | "click" | "hover" | "out" | "page" | "picture" | "settle" | "underPointer" | "within">): Promise<string> {
+  const blank = await driver.picture("sheet");
+  await driver.arm("Shift+V", "sheet");
+  const first = await driver.within("sheet", 0.35, 0.5);
+  const target = await driver.within("sheet", 0.5, 0.5);
+  await driver.hover(first);
+  const preview = await driver.changes(blank, "sheet", "the viewport preview appears before placement", driver.underPointer);
+  await driver.hover(target);
+  await driver.changes(preview, "sheet", "the viewport preview follows the pointer", driver.underPointer);
+  const screenshot = "00-sheet-displayed-ceiling-plan-preview.png";
+  await driver.page.screenshot({ path: join(driver.out, screenshot) });
+  await driver.click(target);
+  await driver.settle(3000);
+  await driver.changes(blank, "sheet", "the placed viewport renders");
+  return screenshot;
+}
+
 export const CHECKS: readonly Check[] = [
+  {
+    id: "plan-keyboard-wall", group: "gaps-editing", german: true,
+    async run(driver) {
+      const before = await driver.counts();
+      const requirePlan = await keyboardSurface(driver, "plan");
+      await driver.press("w");
+      await driver.settle(800);
+      const prompt = (await driver.frame("plan").locator('[data-slot="window-tool-announcement"]').first().innerText()).trim();
+      if (!/^(Click the start point|Startpunkt anklicken)$/u.test(prompt)) throw new Error(`wall tool did not announce its start point: ${prompt}`);
+      await requirePlan();
+      await driver.press("ControlOrMeta+ArrowUp");
+      for (let step = 0; step < 12; step += 1) await driver.press("ControlOrMeta+Shift+ArrowUp");
+      await driver.settle(800);
+      await requirePlan();
+      await driver.press("ControlOrMeta+Enter");
+      await driver.settle(800);
+      await requirePlan();
+      await driver.press("ControlOrMeta+Shift+ArrowRight");
+      await driver.settle(800);
+      await requirePlan();
+      await driver.press("ControlOrMeta+Enter");
+      await driver.settle(1500);
+      await requirePlan();
+      const expected = { ...before, wall: (before.wall ?? 0) + 1 };
+      await expectModel(driver, "keyboard wall placement", expected);
+      await undoneInOne(driver, "keyboard wall", before);
+    },
+  },
   {
     id: "hide-isolate", group: "gaps-editing", german: true, look: "3D still shows what the plan hides",
     async run(driver) {
@@ -227,10 +456,14 @@ export const CHECKS: readonly Check[] = [
     async run(driver) {
       const before = await driver.counts();
       for (const [name, keys] of [["Mod+D", ["ControlOrMeta+d"]], ["Mod+Shift+V", ["ControlOrMeta+c", "ControlOrMeta+Shift+v"]]] as const) {
-        await pick(driver, SOUTH);
-        for (const key of keys) await driver.press(key);
-        await driver.settle(1500);
-        expectAdded(driver, name, before, await driver.counts(), { wall: 1 });
+        for (const [index, wall] of [SOUTH, WEST].entries()) {
+          await pick(driver, wall);
+          for (const key of keys) await driver.press(key);
+          await driver.settle(1500);
+          expectAdded(driver, `${name} allocation ${index + 1}`, before, await driver.counts(), { wall: index + 1 });
+        }
+        await driver.undo();
+        expectAdded(driver, `${name} after undoing the second allocation`, before, await driver.counts(), { wall: 1 });
         await undoneInOne(driver, name, before);
       }
       await pick(driver, SOUTH);
@@ -344,23 +577,84 @@ export const CHECKS: readonly Check[] = [
     },
   },
   {
-    id: "typed-distance", group: "gaps-editing", look: "the doors stand 0.5 m from the focused end, after Tab from the other end, and the selected one moves to 1 m",
+    id: "typed-distance", group: "gaps-editing",
     async run(driver) {
       const before = await driver.counts();
+      const exported = async (name: string) => JSON.parse((await driver.download(name, () => driver.action("plan", "exportModel", { format: "json" }))).toString("utf8"));
+      let model = await exported("typed-distance-before.json");
+      const original = doorAtPointV1(model, ...DOOR);
       let shown = await driver.picture("plan");
-      for (const tab of [false, true]) {
+      const added: string[] = [];
+      let northHost: string | undefined;
+      for (const far of [false, true]) {
         await driver.arm("d");
         await driver.hover(on(driver, [5, HOUSE.depth]));
-        if (tab) await driver.press("Tab");
+        if (far) { await driver.press("Tab"); await driver.press("Tab"); }
         await driver.enter("0.5");
-        expectAdded(driver, tab ? "Tab and a typed distance" : "a typed distance", before, await driver.counts(), { opening: tab ? 2 : 1 });
+        expectAdded(driver, far ? "Tab and a typed distance" : "a typed distance", before, await driver.counts(), { opening: far ? 2 : 1 });
         shown = await driver.changes(shown, "plan", "a typed distance draws no door");
+        const next = await exported(far ? "typed-distance-far.json" : "typed-distance-near.json");
+        const id = addedOpeningV1(model, next);
+        const measured = measuredOpeningV1(next, id, 0.5, far);
+        if (northHost && measured.host !== northHost) throw Error("Typed doors have different hosts");
+        northHost = measured.host;
+        for (const [index, prior] of added.entries()) if (measuredOpeningV1(next, prior, 0.5, index === 1).host !== northHost) throw Error("A typed door changed host");
+        added.push(id);
+        if (Math.hypot(measured.start.x - HOUSE.width, measured.start.y - HOUSE.depth) > 1e-5 || Math.hypot(measured.end.x, measured.end.y - HOUSE.depth) > 1e-5) throw Error("Typed door was not placed on the expected directed north wall");
+        model = next;
       }
       await pick(driver, DOOR);
       const placed = await driver.picture("plan");
       await driver.enter("1");
       await driver.changes(placed, "plan", "typing 1 on the selected door");
       expectAdded(driver, "moving the door", before, await driver.counts(), { opening: 2 });
+      const edited = await exported("typed-distance-edited.json");
+      const moved = measuredOpeningV1(edited, original, 1, false);
+      for (const [index, prior] of added.entries()) if (measuredOpeningV1(edited, prior, 0.5, index === 1).host !== northHost) throw Error("A typed door changed host");
+      if (moved.host !== model.openings[original].host) throw Error("The edited door changed host");
+    },
+  },
+  {
+    id: "sheet-displayed-ceiling-plan", group: "gaps-views", look: "the viewport preview shows the reflected ceiling plan inside its frame before placement",
+    async run(driver) {
+      const read = async (name: string): Promise<SheetModel> => JSON.parse((await driver.download(name, () => driver.action("plan", "exportModel", { format: "json" }))).toString("utf8"));
+      const before = await read("ceiling-before.json");
+      await driver.action("plan", "createEntity", { kind: "Sheet" });
+      await driver.action("plan", "createView", { kind: "ceiling-plan", name: "Acceptance ceiling plan" });
+      const prepared = await read("ceiling-prepared.json");
+      const created = Object.entries(prepared.views).filter(([id, view]) => !(id in before.views) && view.kind === "CeilingPlan" && view.name === "Acceptance ceiling plan");
+      if (created.length !== 1) throw Error("The ceiling-plan command did not create its named view");
+      await driver.focus("plan");
+      if (await driver.selectedCount() !== 0) throw Error("Sheet Place requires no explicit selection");
+      await driver.focus("plan");
+      const measure = driver.page.locator('[id$="/bim.measure.plan.view"][data-published-value]').first();
+      if (!(await driver.visible(measure))) await driver.click(driver.byId("framework.window.bimEditPlan.measures.unfold"));
+      await measure.waitFor({ state: "visible", timeout: 30000 });
+      const deadline = performance.now() + 30000;
+      while (await measure.getAttribute("data-published-value") !== created[0]![0] && performance.now() < deadline) await driver.settle(500);
+      if (await measure.getAttribute("data-published-value") !== created[0]![0]) throw Error("The plan window did not publish the created ceiling plan");
+      await driver.focus("plan");
+      await driver.focus("sheet");
+      if (await driver.selectedCount() !== 0) throw Error("Sheet Place requires no explicit selection");
+      await driver.focus("sheet");
+      const screenshot = await sheetViewportPreviewV1(driver);
+      const placed = await read("ceiling-sheet.json");
+      ceilingSheetViewportV1(before, prepared, placed, placed);
+      await driver.boot();
+      await openFile(driver, join(driver.out, "ceiling-sheet.json"));
+      const dialog = openWith(driver);
+      if (await dialog.waitFor({ state: "visible", timeout: 8000 }).then(() => true, () => false)) {
+        await chooseBim(driver, dialog);
+        await dialog.waitFor({ state: "hidden", timeout: 10000 });
+      }
+      const until = performance.now() + 60000;
+      const walls = Object.keys(placed.walls).length;
+      let restored = 0;
+      do { restored = (await driver.counts()).wall ?? 0; if (restored === walls) break; await driver.settle(500); } while (performance.now() < until);
+      if (!walls || restored !== walls) throw Error("The saved sheet model did not reopen");
+      const reopened = await read("ceiling-reopened.json");
+      ceilingSheetViewportV1(before, prepared, placed, reopened);
+      return screenshot;
     },
   },
   {
@@ -527,6 +821,39 @@ export const CHECKS: readonly Check[] = [
     },
   },
   {
+    id: "section-keyboard-dimension", group: "gaps-annotations", german: true,
+    async run(driver) {
+      await marker(driver, "Shift+E", [-1, 3.5], [HOUSE.width + 1, 3.5]);
+      const before = await driver.counts();
+      const requireSection = await keyboardSurface(driver, "section");
+      await driver.press("Shift+D");
+      await driver.settle(800);
+      const prompt = (await driver.frame("section").locator('[data-slot="window-tool-announcement"]').first().innerText()).trim();
+      if (!/^(Click the points to measure|Zu bemaßende Punkte anklicken)$/u.test(prompt)) throw new Error(`dimension tool did not announce its points: ${prompt}`);
+      await requireSection();
+      await driver.press("ControlOrMeta+ArrowRight");
+      await driver.settle(800);
+      await requireSection();
+      await driver.press("ControlOrMeta+Enter");
+      await driver.settle(800);
+      await requireSection();
+      await driver.press("ControlOrMeta+Shift+ArrowRight");
+      await driver.settle(800);
+      await requireSection();
+      await driver.press("ControlOrMeta+Enter");
+      await driver.settle(800);
+      await requireSection();
+      await driver.press("ControlOrMeta+Shift+ArrowUp");
+      await driver.settle(800);
+      await requireSection();
+      await driver.press("ControlOrMeta+Enter");
+      await driver.settle(1500);
+      await requireSection();
+      expectAdded(driver, "keyboard Section dimension", before, await driver.counts(), { dimension: 1 });
+      await undoneInOne(driver, "keyboard Section dimension", before);
+    },
+  },
+  {
     id: "section-annotations", group: "gaps-annotations", look: "the dimension and the note read well in the section and on the sheet",
     async run(driver) {
       await marker(driver, "Shift+E", [-1, 3.5], [HOUSE.width + 1, 3.5]);
@@ -653,7 +980,7 @@ export const CHECKS: readonly Check[] = [
     },
   },
   {
-    id: "viewport-move", group: "gaps-annotations", look: "only the dragged viewport moved",
+    id: "viewport-move", group: "gaps-annotations", look: "the dragged view is visible at the drop point while the other viewport remains in place",
     async run(driver) {
       await marker(driver, "Shift+E", [-1, 3.5], [HOUSE.width + 1, 3.5]);
       await driver.action("plan", "createEntity", { kind: driver.language === "de" ? "Blatt" : "Sheet" });
@@ -669,7 +996,11 @@ export const CHECKS: readonly Check[] = [
       await driver.click(from);
       const untouched = await other();
       const all = await driver.picture("sheet");
-      const ms = await driver.visibleAfterRelease("sheet", async () => driver.drag(from, await driver.within("sheet", 0.25, 0.75)));
+      const screenshot = "00-viewport-drag-preview.png";
+      const ms = await driver.visibleAfterRelease("sheet", async () => driver.drag(from, await driver.within("sheet", 0.25, 0.75), async () => {
+        await driver.changes(all, "sheet", "the viewport drawing follows the drag before release", driver.underPointer);
+        await driver.page.screenshot({ path: join(driver.out, screenshot) });
+      }));
       driver.expect(ms !== null, "the moved viewport never became visible");
       if (ms !== null) {
         driver.note(`measured ${Math.round(ms)} ms until the moved viewport was visible`);
@@ -677,6 +1008,7 @@ export const CHECKS: readonly Check[] = [
       }
       await driver.changes(all, "sheet", "dragging the viewport");
       driver.expect(await driver.same(untouched, await other()), "the drawing of the other viewport changed");
+      return screenshot;
     },
   },
   {
@@ -937,6 +1269,49 @@ export const CHECKS: readonly Check[] = [
       await driver.press("Escape");
     },
   },
+
+  {
+    id: "surface-role-round-trip", group: "gaps-files", german: true,
+    async run(driver) {
+      const selector = (role: "editor" | "viewer") => driver.page.locator(`[id="playground.navbar.roles.${role}"]`).first();
+      const active = (role: "editor" | "viewer") => driver.page.locator(`[id="playground.navbar.roles.${role}"][aria-pressed="true"][data-app-id="s.bim.model@1/*#${role}"]`).first();
+      const viewerPlan = driver.page.locator('[data-surface-id="window:bim-view-plan"], [data-surface-id^="window:"][data-surface-id$=\'"bim-view-plan"]\']').first();
+      let capture = 0;
+      await active("editor").waitFor({ state: "visible", timeout: 60000 });
+      await roleRoundTripV1({
+        identity: () => activeLibraryDocumentV1(driver),
+        snapshot: async () => JSON.parse((await driver.download(`role-${driver.language}-${++capture}.json`, () => driver.action("plan", "exportModel", { format: "json" }))).toString("utf8")),
+        role: async role => { await driver.click(selector(role)); await active(role).waitFor({ state: "visible", timeout: 60000 }); },
+        viewer: async wallIds => {
+          await viewerPlan.waitFor({ state: "visible", timeout: 60000 });
+
+          const handle = await driver.page.waitForFunction((ids: string[]) => {
+            const world = document.querySelector('[data-surface-id="window:bim-view-world"], [data-surface-id^="window:"][data-surface-id$=\'"bim-view-world"]\']');
+            if (!world?.querySelector("canvas")) return false;
+            try {
+              const instances = JSON.parse(world.getAttribute("data-instances-json") ?? "[]") as { id?: string; meshId?: string }[];
+              const meshes = JSON.parse(world.getAttribute("data-meshes-json") ?? "[]") as { id?: string; data?: { indices?: unknown[] } }[];
+              return ids.some(id => instances.some(row => row.id === id && row.meshId === id) && meshes.some(row => row.id === id && Array.isArray(row.data?.indices) && row.data.indices.length > 0));
+            } catch { return false; }
+          }, wallIds, { polling: 500, timeout: 60000 });
+          await handle.dispose();
+
+          const box = await viewerPlan.boundingBox();
+          if (!box) throw Error("The viewer plan has no surface");
+          await driver.click([box.x + box.width * 0.96, box.y + box.height * 0.2]);
+          await driver.press("w");
+          await driver.settle(500);
+          const editorControls = driver.page.locator('[id="action.armWall"], [id^="command."][id$=".armWall"], [id="bim-view-plan.entry"], [data-surface-id*="bim-edit-"]');
+          if (await editorControls.locator("visible=true").count()) throw Error("The viewer exposes a wall editing control");
+        },
+        edit: async () => {
+          await driver.show("plan"); await driver.focus("plan"); await driver.makeRoom();
+          await driver.arm("w"); await driver.enter("0, -3"); await driver.enter("4<0"); await driver.idle(); await driver.settle(1500);
+        },
+        undo: async () => { await driver.focus("plan"); await driver.undo(); },
+      });
+    },
+  },
   {
     id: "open-with", group: "gaps-files", look: "the BIM editor shows the model with the import note in its issues",
     async run(driver) {
@@ -966,10 +1341,43 @@ export const CHECKS: readonly Check[] = [
     },
   },
   {
+    id: "open-native-json", group: "gaps-files",
+    async run(driver) {
+      const inventory = (bytes: Buffer) => {
+        const { walls } = JSON.parse(bytes.toString("utf8")) as { walls: Record<string, { name: string; axis: unknown }> };
+        return Object.keys(walls).sort().map(id => [id, walls[id]!.name, walls[id]!.axis]);
+      };
+      const download = (name: string) => driver.download(name, () => driver.action("plan", "exportModel", { format: "json" }));
+      const name = "Open-Native.json";
+      const before = inventory(await download(name));
+      if (!before.length) throw Error("The native export contains no walls");
+      await driver.boot();
+      if ((await driver.counts()).wall) throw Error("The new document contains walls before opening the native export");
+      await openFile(driver, join(driver.out, name));
+      const dialog = openWith(driver);
+      if (await dialog.waitFor({ state: "visible", timeout: 8000 }).then(() => true, () => false)) {
+        await chooseBim(driver, dialog);
+        await dialog.waitFor({ state: "hidden", timeout: 10000 });
+      }
+      const deadline = performance.now() + 60000;
+      let walls = 0;
+      do {
+        walls = (await driver.counts()).wall ?? 0;
+        if (walls === before.length) break;
+        await driver.settle(500);
+      } while (performance.now() < deadline);
+      driver.expect(walls === before.length, `File > Open showed ${walls} walls, the native export contains ${before.length}`);
+      if (walls === before.length) {
+        const after = inventory(await download("Opened-Native.json"));
+        driver.expect(JSON.stringify(after) === JSON.stringify(before), "File > Open changed native wall identity, names or axes");
+      }
+    },
+  },
+  {
     id: "bcf-import", group: "gaps-files", german: true, look: "the notice counts the imported issues and the Issues panel lists them",
     async run(driver) {
       const button = driver.node("bim-issues.import");
-      const bring = () => driver.chooseFile(resolve(process.cwd(), BCF), () => driver.click(button));
+      const bring = () => driver.chooseFile(resolve(process.env.BIM_SOURCE_ROOT ?? process.cwd(), BCF), () => driver.click(button));
       const notice = driver.page.getByText(/(\d+) (issues imported|Anliegen importiert), (\d+) (skipped|übersprungen)\./u).first();
       await driver.idle();
       await driver.panel(driver.word("issues"), driver.word("inspection"));
@@ -1004,19 +1412,59 @@ export const CHECKS: readonly Check[] = [
     },
   },
   {
+    id: "short-offline-edit", group: "gaps-offline", german: true,
+    async run(driver) {
+      await driver.show("plan"); await driver.idle(); await driver.settle(3000);
+      const libraryDocument = process.env.BIM_COMPACT_SITE === "1" ? await activeLibraryDocumentV1(driver) : null;
+      const storage = async (): Promise<SavedHead[]> => libraryDocument
+        ? [await readBrowserLibrarySaveV1(driver.page, libraryDocument)]
+        : browserFolderHeads(driver);
+      await offlineEditGate({
+        semantic: (phase: string) => semanticElements(driver, `offline-${driver.language}-${phase}.ifc`),
+        storage,
+        offline: (value: boolean) => driver.page.context().setOffline(value),
+        online: () => driver.page.evaluate(() => navigator.onLine),
+        edit: async () => { await driver.makeRoom();await driver.arm("w");await driver.enter("0, -3");await driver.enter("4<0");await driver.press("Escape");await driver.idle(); },
+        waitSaved: async (before: SavedHead[]) => {
+          const previous=new Map(before.map(row=>[row.key,row.sha256]));let last="",stable=0;
+          for(let attempt=0;attempt<30;attempt++){
+            await driver.settle(1000);const now=await storage(),changed=now.filter(row=>previous.has(row.key)&&previous.get(row.key)!==row.sha256);
+            if(changed.length>1)throw Error("Multiple saved documents changed during outage");
+            const signature=JSON.stringify(changed[0]??null);stable=changed.length===1&&signature===last?stable+1:0;last=signature;
+            if(stable>=2){const task=await tasks(driver);await task.waitFor({state:"hidden",timeout:10000});return changed[0];}
+          }
+          throw Error("No stable saved document observed during outage");
+        },
+        reload: () => driver.reload(),
+        verifySaved: async (saved: SavedHead) => {
+          if (libraryDocument && await activeLibraryDocumentV1(driver) !== libraryDocument) {
+            throw Error("The browser library reopened a different document after the outage");
+          }
+          const rows = await storage();
+          if (!rows.some(row => row.key === saved.key && row.sha256 === saved.sha256 && row.revision === saved.revision)) {
+            throw Error("Offline archive changed or disappeared after reload");
+          }
+        },
+      });
+    },
+  },
+  {
     id: "large-ifc", group: "gaps-large-ifc", german: true, look: "the progress bar of the import moves and the app stays usable meanwhile",
     async run(driver, context) {
       const path = join(driver.out, "large.ifc");
       const file = await writeLargeIfc(path, context.largeBytes);
       const before = await driver.counts();
+      const semanticBefore = await semanticElements(driver, "cancel-before.ifc");
       const dialog = openWith(driver);
       const begin = async () => {
         await openFile(driver, path);
         await dialog.waitFor({ state: "visible", timeout: 120000 });
         await chooseBim(driver, dialog);
-        const task = await tasks(driver);
-        await task.waitFor({ state: "visible", timeout: 60000 });
-        return task;
+        const row = await tasks(driver, '[data-semio-task-manager-lane="documentTransfer"]:has([title="large.ifc"])');
+        await row.waitFor({ state: "visible", timeout: 60000 });
+        const id = await row.getAttribute("data-semio-task-manager-task");
+        if (!id?.startsWith("documentTransfer:")) throw Error("The large IFC import has no task identity");
+        return driver.page.locator(`[data-semio-task-manager-task=${JSON.stringify(id)}]`);
       };
       let task = await begin();
       const worded = async () => {
@@ -1030,18 +1478,35 @@ export const CHECKS: readonly Check[] = [
       };
       await worded();
       await driver.audit();
-      const bar = task.locator("[data-semio-task-manager-progress]");
-      const seen = new Set<string>();
-      for (let wait = 0; wait < context.waits && seen.size < 3; wait += 1) {
-        seen.add(String(await bar.getAttribute("data-semio-task-manager-progress").catch(() => null)));
-        await driver.settle(500);
+      const bar = task.locator('[role="progressbar"][aria-busy="true"]');
+      let activeFrame: string | undefined;
+      try {
+        const progress = await observeImportProgressV1({
+          read: async () => {
+            if (!(await driver.visible(task))) throw Error("The large IFC import ended before its progress could be measured");
+            return bar.getAttribute("aria-valuenow", { timeout: 1000 }).catch(() => null);
+          },
+          wait: () => driver.settle(500), polls: context.waits,
+        });
+        driver.note(`measured import progress ${progress.join(", ")} percent`);
+        const frame = `00-large-ifc-${driver.language}.png`;
+        await driver.page.screenshot({ path: join(driver.out, frame) });
+        await bar.waitFor({ state: "visible", timeout: 1000 });
+        activeFrame = frame;
+      } catch (error) {
+        driver.note(error instanceof Error ? error.message : String(error));
       }
-      driver.expect(seen.size >= 3, `the progress of the import showed ${[...seen].join(", ")} and did not move`);
-      await driver.click(task.locator("[data-semio-task-manager-cancel]"));
+      const cancel = task.locator("[data-semio-task-manager-cancel]");
+      await keyboardCancel({ press: driver.press, focused: () => cancel.evaluate((element: HTMLElement) => element === document.activeElement), visibleFocus: () => cancel.evaluate((element: HTMLElement) => element.matches(":focus-visible")) });
       await task.waitFor({ state: "hidden", timeout: 30000 });
       await driver.settle(3000);
       await expectModel(driver, "the cancelled import changed the model", before);
-      if (driver.language === "de") return;
+      assertUnchangedElements(semanticBefore, await semanticElements(driver, "cancel-after.ifc"));
+      await driver.settle(10000);
+      assertUnchangedElements(semanticBefore, await semanticElements(driver, "cancel-late.ifc"));
+      await driver.reload();
+      assertUnchangedElements(semanticBefore, await semanticElements(driver, "cancel-reload.ifc"));
+      if (driver.language === "de") return activeFrame;
       const started = Date.now();
       task = await begin();
       await task.waitFor({ state: "hidden", timeout: context.waits * 5000 });
@@ -1050,9 +1515,160 @@ export const CHECKS: readonly Check[] = [
       const opened = await driver.counts();
       driver.expect(opened.wall === file.walls, `the imported model has ${opened.wall ?? 0} walls, the ${file.bytes} byte file holds ${file.walls}`);
       driver.note(`imported ${file.bytes} bytes with ${file.walls} walls in ${Date.now() - started} ms`);
+      return activeFrame;
     },
   },
 ];
+
+/** 👁️ Opt-in interaction checks awaiting exact candidate browser evidence. */
+export const OPTIONAL_CHECKS: readonly Check[] = [{
+  id: "sheet-dxf-underlay-import", group: "gaps-views",
+  async run(driver) {
+    let capture = 0;
+    const read = async () => JSON.parse((await driver.download(`Underlay-Import-${++capture}.json`, () => driver.action("plan", "exportModel", { format: "json" }))).toString("utf8"));
+    await driver.focus("plan");
+    const before = await read();
+    await driver.chooseFile(resolve(process.env.BIM_SOURCE_ROOT ?? process.cwd(), UNDERLAY_DXF), () => driver.action("plan", "importUnderlay", { page: "0" }));
+    const deadline = performance.now() + 30000;
+    let after;
+    do {
+      await driver.settle(500);
+      after = await read();
+    } while (after.underlays && Object.keys(after.underlays).length === Object.keys(before.underlays ?? {}).length && performance.now() < deadline);
+    const underlayId = importedUnderlayV1(before, after);
+    await driver.focus("plan");
+    const measure = driver.page.locator('[id$="/bim.measure.plan.view"][data-published-value]').first();
+    if (!(await driver.visible(measure))) await driver.click(driver.byId("framework.window.bimEditPlan.measures.unfold"));
+    await measure.waitFor({ state: "visible", timeout: 30000 });
+    const displayedView = await measure.getAttribute("data-published-value");
+    if (!displayedView) throw Error("The plan window did not publish its displayed view");
+    await driver.action("plan", "createEntity", { kind: "Sheet" });
+    await driver.focus("plan");
+    await driver.focus("sheet");
+    if (await driver.selectedCount() !== 0) throw Error("Sheet Place requires no explicit selection");
+    await driver.arm("Shift+V", "sheet");
+    await driver.click(await driver.within("sheet", 0.5, 0.5));
+    await driver.settle(1000);
+    const placed = await read();
+    const sheet = underlaySheetPlacementV1(after, placed, underlayId, displayedView);
+    const dxf = await driver.download("Sheet-Underlay.dxf", () => driver.action("sheet", "exportSheets", { format: "dxf", sheet }));
+    sheetUnderlayDxfV1(dxf.toString("utf8"));
+  },
+}, {
+  id: "wall-semantic-preview", group: "gaps-editing", german: true,
+  async run(driver) {
+    await driver.show("world"); await driver.show("plan");
+    if (!(await driver.visible(driver.surface("world"))) || !(await driver.visible(driver.surface("plan")))) throw Error("Plan and World must be visible together for semantic preview");
+    let capture = 0;
+    let placing = false;
+    const walls = async () => nativeGroundWallAxesV1(JSON.parse((await driver.download(`Preview-Walls-${++capture}.json`, () => driver.action("plan", "exportModel", { format: "json" }))).toString("utf8")));
+    const count = async () => {
+      if (!placing) return (await driver.counts()).wall ?? 0;
+      const rows: string[] = await driver.node("bim-properties.summary.wall").allInnerTexts();
+      const value = rows.length === 1 ? shownNumber(rows[0]!.split("\n").at(-1) ?? "") : null;
+      if (value === null) throw Error("Wall summary instrumentation unavailable");
+      return value;
+    };
+    let requirePlan: () => Promise<void>;
+    const move = async () => { await requirePlan(); await driver.press("ControlOrMeta+Shift+ArrowRight"); await driver.settle(800); };
+    await checkWallPreviewV1({
+      count, walls, read: () => driver.surface("world").getAttribute("data-engagement-preview-json"),
+      anchor: async () => {
+        await driver.properties();
+        requirePlan = await keyboardSurface(driver, "plan");
+        await driver.press("w"); await driver.settle(800); await requirePlan();
+        await driver.press("ControlOrMeta+ArrowUp");
+        for (let step = 0; step < 12; step++) await driver.press("ControlOrMeta+Shift+ArrowUp");
+        await driver.settle(800); await requirePlan();
+        await driver.press("ControlOrMeta+Enter"); await driver.settle(800);
+        placing = true;
+      },
+      move, commit: async () => {
+        await requirePlan(); await driver.press("ControlOrMeta+Enter"); await driver.settle(1500);
+        placing = false;
+      },
+      undo: async () => { await driver.focus("plan"); await driver.undo(); },
+      wait: () => driver.settle(100),
+    });
+  },
+
+}, {
+  id: "slab-polygon-cancel", group: "gaps-editing", german: true,
+  async run(driver) {
+    await driver.focus("plan"); await driver.arm("s");
+    const offer = driver.page.getByText(driver.word("createSlabType"), { exact: true }).first();
+    if (await driver.visible(offer)) await driver.click(offer);
+    await driver.idle();
+    let capture = 0;
+    const read = async () => JSON.parse((await driver.download(`Slab-Cancel-${driver.language}-${++capture}.json`, () => driver.action("plan", "exportModel", { format: "json" }))).toString("utf8")) as { slabs: Record<string, { boundary: { point: { x: number; y: number } }[] }> };
+    const original = await read();
+    if (!original.slabs || typeof original.slabs !== "object") throw Error("The native model has no slab collection");
+    await driver.focus("plan"); await driver.arm("s");
+    await driver.hover(on(driver, [2, 2]));
+    const empty = await driver.underPointer("plan");
+    await driver.click(on(driver, [1, 1])); await driver.click(on(driver, [3, 1]));
+    await driver.hover(on(driver, [2, 2]));
+    const preview = await driver.underPointer("plan");
+    if (await driver.same(empty, preview)) throw Error("The slab polygon preview did not appear");
+    const evidence = `slab-cancel-preview-${driver.language}.png`;
+    await driver.surface("plan").screenshot({ path: join(driver.out, evidence) });
+    await driver.press("Escape"); await driver.settle(1000);
+    if (!(await driver.same(empty, await driver.underPointer("plan")))) throw Error("Escape did not clear the slab polygon preview");
+    if (!isDeepStrictEqual(await read(), original)) throw Error("The cancelled slab changed the native model");
+    await driver.focus("plan"); await driver.arm("s");
+    for (const point of [[5, 1], [6, 1], [6, 2], [5, 1]] as const) await driver.click(on(driver, point));
+    await driver.idle(); await driver.settle(1500);
+    const placed = await read();
+    const added = Object.keys(placed.slabs ?? {}).filter(id => !(id in original.slabs));
+    if (added.length !== 1 || Object.entries(original.slabs).some(([id, slab]) => !isDeepStrictEqual(placed.slabs[id], slab))) throw Error("A fresh polygon did not add exactly one slab");
+    const boundary = placed.slabs[added[0]!]!.boundary;
+    const expected = [[5, 1], [6, 1], [6, 2]] as const;
+    if (!Array.isArray(boundary) || boundary.length !== expected.length || expected.some(([x, y]) => !boundary.some(vertex => Math.hypot(vertex.point.x - x, vertex.point.y - y) < 0.15))) throw Error("The fresh slab retained a cancelled polygon corner");
+    await driver.focus("plan"); await driver.undo();
+    if (!isDeepStrictEqual(await read(), original)) throw Error("Undo did not restore the model after the fresh slab");
+    return evidence;
+  },
+}, {
+  id: "ifc-file-drop", group: "gaps-files", german: true,
+  async run(driver) {
+    const expected = await driver.counts();
+    if (!expected.wall) throw Error("The authored house has no wall to export");
+    const filename = "Desktop-Drop.ifc";
+    await exportModel(driver, filename);
+    await driver.boot();
+    await driver.show("plan");
+    const blank = await driver.counts();
+    if (blank.wall) throw Error("The receiving plan already has walls");
+    const native = async (label: string) => JSON.parse((await driver.download(label + ".json", () => driver.action("plan", "exportModel", { format: "json" }))).toString("utf8"));
+    const before = await native("Drop-Blank-Before");
+    const dialog = openWith(driver).filter({ hasText: filename });
+    const marked = driver.frame("plan").and(driver.page.locator("[data-file-drop-target]"));
+    const drop = async () => {
+      await dispatchNativeFileDropV1(driver.page, await driver.within("plan", 0.6, 0.6), resolve(driver.out, filename), async () => {
+        await marked.waitFor({ state: "visible", timeout: 5000 });
+      });
+      await marked.waitFor({ state: "hidden", timeout: 5000 });
+      await dialog.waitFor({ state: "visible", timeout: 60000 });
+    };
+    await drop();
+    const bim = dialog.getByRole("radio", { name: /BIM/u }).first();
+    if ((await dialog.getByRole("radio").count()) < 2 || !(await bim.isVisible())) throw Error("The dropped IFC has no BIM choice alongside another editor");
+    await driver.press("Escape");
+    await dialog.waitFor({ state: "hidden", timeout: 10000 });
+    await driver.page.locator('[data-notice-code="shell.documentTransfer.open-cancelled"]').first().waitFor({ state: "visible", timeout: 15000 });
+    if (!isDeepStrictEqual(await native("Drop-Blank-After"), before)) throw Error("Cancelling the dropped IFC changed the receiving document payload");
+    await drop();
+    const openedNotice = driver.page.locator('[data-notice-code="shell.documentTransfer.file-opened"], [data-notice-code="shell.documentTransfer.file-opened-converted"]').filter({ hasText: filename }).first();
+    await chooseBim(driver, dialog);
+    await dialog.waitFor({ state: "hidden", timeout: 10000 });
+    await openedNotice.waitFor({ state: "visible", timeout: 60000 });
+    await driver.show("plan");
+    const opened = await driver.counts();
+    for (const kind of ["wall", "opening"] as const) {
+      driver.expect((opened[kind] ?? 0) === (expected[kind] ?? 0), `The dropped IFC has ${opened[kind] ?? 0} ${kind} rows, expected ${expected[kind] ?? 0}`);
+    }
+  },
+}];
 
 /** 📝️ Findings that only inform and do not fail a check. */
 const informs = (finding: string) => /^(imported|measured) /u.test(finding);
@@ -1065,18 +1681,19 @@ export async function runChecks(driver: Driver, checks: readonly Check[], contex
     const id = driver.language === "de" ? `${check.id}-de` : check.id;
     driver.begin();
     const started = Date.now();
+    let captured: void | string = undefined;
     try {
       await driver.house();
       drawn = await driver.counts();
       driver.expect(drawn.wall === WALLS && drawn.opening === OPENINGS, `the house was not drawn: ${drawn.wall ?? 0} walls and ${drawn.opening ?? 0} openings, expected ${WALLS} and ${OPENINGS}`);
-      await check.run(driver, context);
+      captured = await check.run(driver, context);
       if (check.german) await driver.audit();
     } catch (error) {
       driver.note(error instanceof Error ? error.message.split("\n")[0]! : String(error));
     }
     driver.notes.push(...pageErrors.splice(0).map((message) => `page error: ${message}`));
     const screenshot = `${String(results.length + 1).padStart(2, "0")}-${id}.png`;
-    const saved = await driver.page.screenshot({ path: join(driver.out, screenshot) }).then(() => screenshot, () => null);
+    const saved = captured || await driver.page.screenshot({ path: join(driver.out, screenshot) }).then(() => screenshot, () => null);
     const findings = [...driver.notes];
     const status = findings.some((finding) => !informs(finding)) ? "failed" : check.look ? "look" : "ok";
     if (status === "failed") await evidence?.(screenshot.replace(/\.png$/u, ""), findings);
@@ -1094,7 +1711,7 @@ export function languageRuns(checks: readonly Check[]): (readonly [Language, rea
 
 /** 🧾️ The command line or the acceptance runner's environment, refused whole when a flag, a group or a check is unknown. */
 export function parseGapOptions(argv: readonly string[], env: Readonly<Record<string, string | undefined>>): { url: string; out: string; checks: readonly Check[]; context: Context } {
-  const values: Record<string, string> = { url: env.BIM_SMOKE_URL ?? "", out: env.BIM_SMOKE_OUTPUT_DIR ?? "", group: env.BIM_SMOKE_GROUP ?? "", checks: "", "large-mb": "50" };
+  const values: Record<string, string> = { url: env.BIM_SMOKE_URL ?? "", out: env.BIM_SMOKE_OUTPUT_DIR ?? "", group: env.BIM_SMOKE_GROUP ?? "", checks: env.BIM_SMOKE_CHECKS ?? "", "large-mb": "50" };
   for (let index = 0; index < argv.length; index += 2) {
     const flag = argv[index]!.replace(/^--/u, "");
     if (!argv[index]!.startsWith("--") || !(flag in values) || argv[index + 1] === undefined) throw new Error(`unknown or unfinished option ${argv[index]}`);
@@ -1103,8 +1720,9 @@ export function parseGapOptions(argv: readonly string[], env: Readonly<Record<st
   if (!values.url || !values.out) throw new Error("--url and --out (or BIM_SMOKE_URL and BIM_SMOKE_OUTPUT_DIR) are required");
   if (values.group && !(GROUPS as readonly string[]).includes(values.group)) throw new Error(`unknown group ${values.group}, one of ${GROUPS.join(", ")}`);
   const wanted = values.checks ? values.checks.split(",") : null;
-  for (const id of wanted ?? []) if (!CHECKS.some((check) => check.id === id)) throw new Error(`unknown check ${id}`);
-  const checks = CHECKS.filter((check) => (!values.group || check.group === values.group) && (!wanted || wanted.includes(check.id)));
+  const available = wanted ? [...CHECKS, ...OPTIONAL_CHECKS] : CHECKS;
+  for (const id of wanted ?? []) if (!available.some((check) => check.id === id)) throw new Error(`unknown check ${id}`);
+  const checks = available.filter((check) => (!values.group || check.group === values.group) && (!wanted || wanted.includes(check.id)));
   const megabytes = Number(values["large-mb"]);
   if (!(megabytes > 0)) throw new Error("--large-mb is a positive number");
   return { url: new URL(values.url).origin, out: resolve(values.out), checks, context: { largeBytes: megabytes * 1024 * 1024, waits: 240 } };

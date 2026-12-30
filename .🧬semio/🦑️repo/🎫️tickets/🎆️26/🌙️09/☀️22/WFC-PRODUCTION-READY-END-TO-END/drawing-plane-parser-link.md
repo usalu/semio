@@ -1,0 +1,5 @@
+# Drawing-plane parser link
+
+Restored `parseWorldDrawingPlanesV1` and its type from the g1-m22 shared owner (peer SHA-256 `5cfbd92d49dd930f642ce22a7ce78c01538cfb237df18974c9332bcb82d04851`), retaining the live bounds union. The newer parser requires interaction identity and applies finite list and field bounds; it is not equivalent to the earlier unbounded parser. The shared bounds test and focused parser checks passed. A limited browser-target Bun link of the drawing-plane TSX passed (13 modules, packages external), not the full release link.
+
+After subsequent shared drift, React link `20261226T224141341Z-99635-awz0h4` exposed the separate missing `worldDrawingPlanesV1` and optional-interaction plane type. The g1-m21 authored parser contract was restored alongside the existing strict parser; finite 1024 row/layer and 256 identity limits were retained. Corners now accept the basis fields needed by either plane type. Existing bounds test passed, focused assertions covered both parsers, duplicate IDs, bounds and coordinates (`20261226T224355161Z-4858-yw5291`), and the actual consumer browser link passed (`20261226T224402576Z-5095-j3h6ne`). No full build was run.

@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.staffage-house-weather-normals",
+  "title": "House-site weather normals",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "dataset",
+    "sites"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "dataset": {
+      "$ref": "#/$defs/dataset"
+    },
+    "sites": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*-house$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/site"
+      }
+    }
+  },
+  "$defs": {
+    "monthly": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {
+        "type": "number"
+      }
+    },
+    "period": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 1900,
+        "maximum": 2100
+      }
+    },
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "meteorology",
+        "cloud",
+        "meteorologyPeriod",
+        "cloudPeriod",
+        "references"
+      ],
+      "properties": {
+        "meteorology": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cloud": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meteorologyPeriod": {
+          "$ref": "#/$defs/period"
+        },
+        "cloudPeriod": {
+          "$ref": "#/$defs/period"
+        },
+        "references": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^https://"
+          }
+        }
+      }
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "sourceElevationM",
+        "normals"
+      ],
+      "properties": {
+        "at": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -26,
+              "maximum": 45
+            },
+            {
+              "type": "number",
+              "minimum": 34,
+              "maximum": 72
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "sourceElevationM": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 5000
+        },
+        "normals": {
+          "$ref": "#/$defs/normals"
+        }
+      }
+    },
+    "normals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minC",
+        "maxC",
+        "precipitationMm",
+        "relativeHumidity",
+        "windMS",
+        "cloud"
+      ],
+      "properties": {
+        "minC": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/monthly"
+            },
+            {
+              "items": {
+                "minimum": -90,
+                "maximum": 50,
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "maxC": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/monthly"
+            },
+            {
+              "items": {
+                "minimum": -80,
+                "maximum": 60,
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "precipitationMm": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/monthly"
+            },
+            {
+              "items": {
+                "minimum": 0,
+                "maximum": 5000,
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "relativeHumidity": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/monthly"
+            },
+            {
+              "items": {
+                "minimum": 0,
+                "maximum": 1,
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "windMS": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/monthly"
+            },
+            {
+              "items": {
+                "minimum": 0,
+                "maximum": 60,
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ]
+        },
+        "cloud": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/monthly"
+            },
+            {
+              "items": {
+                "minimum": 0,
+                "maximum": 1,
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

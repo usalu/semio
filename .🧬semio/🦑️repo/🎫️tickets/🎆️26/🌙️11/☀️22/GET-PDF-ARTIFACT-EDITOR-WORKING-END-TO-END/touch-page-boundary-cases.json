@@ -1,0 +1,28 @@
+{
+  "name": "selection ends at first character boundary of next visible page",
+  "pages": [
+    "A",
+    "B"
+  ],
+  "selection": {
+    "anchor": {
+      "page": 0,
+      "offset": 0
+    },
+    "focus": {
+      "page": 1,
+      "offset": 0
+    },
+    "layers": ""
+  },
+  "current": 1,
+  "shown": [
+    1,
+    2
+  ],
+  "expect": {
+    "selectedText": "A",
+    "endMark": true,
+    "touchHandleAtPage": 1
+  }
+}

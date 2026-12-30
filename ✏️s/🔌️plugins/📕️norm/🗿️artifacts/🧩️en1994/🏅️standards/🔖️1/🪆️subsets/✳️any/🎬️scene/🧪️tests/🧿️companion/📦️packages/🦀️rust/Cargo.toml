@@ -28,6 +28,8 @@ semio-s-artifact-norm-en1994-checks = { workspace = true }
 semio-s-artifact-norm-en1994-checks-catalogue-fatigue = { workspace = true }
 semio-s-artifact-norm-en1994-model = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1994-inferences = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1994-examples = { workspace = true }
+semio-s-artifact-norm-en1994-io = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true, features = ["test-support", "compliance-testing"] }
 semio-s-plugin-norm-mechanics = { workspace = true }
 semio-s-plugin-norm-structural-scene = { workspace = true }

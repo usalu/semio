@@ -1,0 +1,3 @@
+# Green Generation Signing Diagnostic
+
+The observed green payload rejection is emitted when the existing artifact verification callback rejects the staged executable. The release code obtains the machine signer fingerprint and requires the executable to pass its configured stable-identity verification; the signer state is documented as per-machine. This source inspection does not establish whether the rejected payload had a different signer, an invalid signature, an inaccessible identity, or a different verification error. No signing identity, trust setting or verification policy was changed, and no rejected payload was adopted.

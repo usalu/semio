@@ -1,0 +1,7 @@
+# Accessible names for unnamed Layout pages
+
+Layout permits renaming a page to whitespace. The Blueprint and Preview Page selectors and the Artifact Page rows previously exposed that value as their display label. Keyboard focus could reach an item with no meaningful accessible name, and voice control had no page label to address. The active-page announcement already used a localized numbered label.
+
+The Page selectors, Artifact rows and active-page announcement now use the same label rule. Whitespace-only titles display their position in document order, such as **Page 2** or **Seite 2**. The Artifact uses the existing indexed tree window so a row keeps its document position when only a slice is visible. Nonblank authored titles, option and row IDs, and addressed-window actions retain their existing contract.
+
+The [language-neutral fixture](/Users/ueli/Documents/semio/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/page-navigation-labels.json) covers Unicode whitespace and an authored title with surrounding spaces. The native tests exercise Blueprint and Preview choice labels, Preview next/previous isolation and the localized name and activation of a virtualized Artifact row. The independent SQLite and Testing Library witness checked ordinal labels and accessible names in run `20261227T081501064Z-53891-0buoot`. The repository-pinned Rust parser accepted all seven changed Rust files in `20261227T081501064Z-53892-ddi7u6`. Native and Chromium execution remain pending.

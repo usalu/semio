@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "limitsMilliseconds": {"ended": 60000, "recording": 300000, "returned": 60000},
+ "statsTimeoutMilliseconds": 2000,
+ "resources": ["Timeout", "Listener", "TCPSocket", "TLSSocket", "UDPSocket", "Subprocess", "FSWatcher", "StatWatcher", "Worker"],
+ "texts": {
+  "phases": {
+   "en": {"ended": "the command ended", "recording": "the run returned and its result was being recorded", "returned": "the run returned"},
+   "de": {"ended": "der Befehl endete", "recording": "der Lauf kehrte zurück und sein Ergebnis wurde eingetragen", "returned": "der Lauf kehrte zurück"}
+  },
+  "names": {
+   "en": {"Timeout": "timers", "Listener": "listening sockets", "TCPSocket": "sockets", "TLSSocket": "encrypted sockets", "UDPSocket": "datagram sockets", "Subprocess": "child processes", "FSWatcher": "file watchers", "StatWatcher": "file polls", "Worker": "worker threads", "socket": "socket descriptors", "pipe": "pipe descriptors", "file": "file descriptors", "children": "running children", "nothing": "nothing that can be named: a promise that never settles", "unknown": "unknown, this runtime names none"},
+   "de": {"Timeout": "Zeitgeber", "Listener": "horchende Sockets", "TCPSocket": "Sockets", "TLSSocket": "verschlüsselte Sockets", "UDPSocket": "Datagramm-Sockets", "Subprocess": "Kindprozesse", "FSWatcher": "Dateiwächter", "StatWatcher": "Dateiabfragen", "Worker": "Arbeitsfäden", "socket": "Socket-Deskriptoren", "pipe": "Pipe-Deskriptoren", "file": "Datei-Deskriptoren", "children": "laufende Kinder", "nothing": "nichts Benennbares: eine Zusage, die nie erfüllt wird", "unknown": "unbekannt, diese Laufzeit nennt nichts"}
+  },
+  "line": {
+   "en": "[capacity] still alive {seconds} s after {phase}; leaving with status {status}; kept alive by: {held}",
+   "de": "[capacity] noch {seconds} s nach dem Ende aktiv ({phase}); Beendigung mit Status {status}; gehalten von: {held}"
+  }
+ }
+}

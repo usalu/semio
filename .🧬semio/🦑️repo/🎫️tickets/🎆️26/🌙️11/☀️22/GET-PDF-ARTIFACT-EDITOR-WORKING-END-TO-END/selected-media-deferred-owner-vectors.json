@@ -1,0 +1,171 @@
+[
+  {
+    "n": "secondary",
+    "effects": [
+      "selected"
+    ],
+    "primary": [
+      "pdf",
+      1,
+      "editor"
+    ],
+    "secondary": [
+      "pdf",
+      2,
+      "viewer"
+    ],
+    "space": true,
+    "owner": [
+      "pdf",
+      2
+    ],
+    "controller": "viewer",
+    "same": false,
+    "ok": true
+  },
+  {
+    "n": "departed",
+    "effects": [
+      "selected"
+    ],
+    "primary": [
+      "pdf",
+      1,
+      "editor"
+    ],
+    "secondary": null,
+    "space": true,
+    "owner": [
+      "pdf",
+      2
+    ],
+    "controller": "viewer",
+    "same": true,
+    "ok": false
+  },
+  {
+    "n": "wrong-controller",
+    "effects": [
+      "selected"
+    ],
+    "primary": [
+      "pdf",
+      1,
+      "editor"
+    ],
+    "secondary": [
+      "pdf",
+      2,
+      "viewer"
+    ],
+    "space": true,
+    "owner": [
+      "pdf",
+      2
+    ],
+    "controller": "editor",
+    "same": false,
+    "ok": false
+  },
+  {
+    "n": "duplicate",
+    "effects": [
+      "selected"
+    ],
+    "primary": [
+      "pdf",
+      2,
+      "viewer"
+    ],
+    "secondary": [
+      "pdf",
+      2,
+      "viewer"
+    ],
+    "space": true,
+    "owner": [
+      "pdf",
+      2
+    ],
+    "controller": "viewer",
+    "same": true,
+    "ok": false
+  },
+  {
+    "n": "no-owner",
+    "effects": [
+      "selected"
+    ],
+    "primary": [
+      "pdf",
+      1,
+      "editor"
+    ],
+    "secondary": null,
+    "space": false,
+    "owner": null,
+    "controller": "editor",
+    "same": true,
+    "ok": false
+  },
+  {
+    "n": "unrelated-same",
+    "effects": [
+      "other"
+    ],
+    "primary": null,
+    "secondary": null,
+    "space": false,
+    "owner": null,
+    "controller": "",
+    "same": true,
+    "ok": true
+  },
+  {
+    "n": "unrelated-changed",
+    "effects": [
+      "other"
+    ],
+    "primary": null,
+    "secondary": null,
+    "space": false,
+    "owner": null,
+    "controller": "",
+    "same": false,
+    "ok": false
+  },
+  {
+    "n": "mixed-legacy",
+    "effects": [
+      "selected",
+      "other"
+    ],
+    "primary": null,
+    "secondary": null,
+    "space": false,
+    "owner": null,
+    "controller": "",
+    "same": false,
+    "ok": false
+  },
+  {
+    "n": "secondary-disabled",
+    "effects": [
+      "selected"
+    ],
+    "primary": null,
+    "secondary": [
+      "pdf",
+      2,
+      "viewer"
+    ],
+    "space": false,
+    "owner": [
+      "pdf",
+      2
+    ],
+    "controller": "viewer",
+    "same": false,
+    "ok": false
+  }
+]

@@ -312,7 +312,7 @@ fn foundation_block_handles(d: &En1993Snapshot, layout: &Layout, id: &str) -> Ve
         leaf(&entity, "grout-thickness", HandleKind::FaceOffset { normal: pose.up.clone() }, pose.grout.origin.clone(), GripStyle::Ring, format!("foundationBlocks[id={id}].groutThickness"), (0.005, 0.15), "Grout thickness t_g", "Dicke des Vergussmörtels t_g"),
         leaf(&entity, "base-plate-thickness", HandleKind::FaceOffset { normal: pose.up.clone() }, pose.plate_top.clone(), GripStyle::Diamond, format!("joints[id={}].plateThickness", b.joint_id), (0.005, 0.1), "Base plate thickness t_p", "Fußplattendicke t_p"),
         leaf(&entity, "anchor-embedment", HandleKind::ScalarAlong { axis: pose.up.clone() }, pose.anchors.first().map_or(bottom, |a| a.1.clone()), GripStyle::Arrow, format!("foundationBlocks[id={id}].anchorEmbedment"), (0.05, 2.0), "Embedment depth h_ef", "Verankerungstiefe h_ef"),
-        handle(Spec { entity: &entity, tag: "anchor-count", kind: HandleKind::CountStepper, anchor: pose.anchors.first().map_or(pose.plate_top.clone(), |a| a.0.clone()), grip: GripStyle::Diamond, writes: vec![binding(format!("foundationBlocks[id={id}].anchorCount"), "1", count)], snap: SnapRule::NONE, limits: (1.0, 8.0), name: loc("Anchors in tension", "Zugbeanspruchte Anker") }),
+        handle(Spec { entity: &entity, tag: "anchor-count", kind: HandleKind::CountStepper, anchor: pose.anchors.first().map_or(pose.plate_top.clone(), |a| a.0.clone()), grip: GripStyle::Diamond, writes: vec![binding(format!("foundationBlocks[id={id}].anchorCount"), "1", count)], snap: SnapRule::NONE, limits: (1.0, f64::from(b.anchor_count).max(8.0)), name: loc("Anchors in tension", "Zugbeanspruchte Anker") }),
     ]
 }
 

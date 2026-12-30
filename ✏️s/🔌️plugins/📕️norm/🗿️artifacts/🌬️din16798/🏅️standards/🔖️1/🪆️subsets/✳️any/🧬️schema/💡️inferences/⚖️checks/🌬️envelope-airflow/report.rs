@@ -33,7 +33,7 @@ pub(super) fn append_documented_airflow_inputs(doc: &Din16798Snapshot, out: &mut
         let report = if let Some(coefficient) = documented_envelope_leakage(evidence) {
             report.informative(Quantity::new(QuantityKind::Volume, coefficient)).explanation(loc(
                 format!("The recorded test basis gives Cₗₑₐₖ = {coefficient:.6} m³/(h·Pa^{:.3}). Source: {}.", evidence.pressure_exponent, evidence.test_reference.trim()),
-                format!("Die dokumentierte Prüfgrundlage ergibt Cₗₑₐₖ = {coefficient:.6} m³/(h·Pa^{:.3}). Quelle: {}.", evidence.pressure_exponent, evidence.test_reference.trim()),
+                format!("Die dokumentierte Prüfgrundlage ergibt Cₗₑₐₖ = {} m³/(h·Pa^{}). Quelle: {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{coefficient:.6}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", evidence.pressure_exponent)), evidence.test_reference.trim()),
             ))
         } else {
             report.status(CheckStatus::UnverifiedBasis).explanation(loc(

@@ -1,0 +1,80 @@
+# Current release retry
+
+The selected release reached real Rust compilation from snapshot `1d8bcf8e133b`. That immutable source contains the older Architect action bridge alongside the new three-argument framework trait. Live Architect now uses the framework's original argument and fault ownership protocol, and its test callers were updated.
+
+The current Hub lockfile failed the managed offline metadata check under receipt `20261226T215650602Z-66954-kgycn0`. The component executor's managed snapshot regenerated both the Hub and Architect bridge locks. The updated package records retain the same package versions, sources and checksums, and each modified dependency row corresponds to a current manifest with byte-identical source in the snapshot. The Hub update adds the Stdio catalog projection dependency. The bridge update adds seven existing framework dependencies across six records. Both validated lockfiles were published to the live checkout in `20261226T220504836Z-36767-1sg0m7`. A live locked resolution after the update remains to be verified.
+
+The current-source continuation `20261226T220603510Z-40487-re6fge` waits for the captured descriptor and its watcher to finish. It then builds a fresh release descriptor and invokes the existing verified export, bilingual smoke and Pages staging. The previously captured compiler work can warm the shared build cache.
+
+The retained source was checked again before stopping its automatically restarted Cargo pass. It contains Architect's two-parameter `command_from_action` and the three-parameter trait in the same snapshot. The preceding pass had reached 643 broker units, 818 Cargo unit events, and 3,657 MiB of provenance before Cargo retried following admission pressure. Scheduler status showed one ticket owned by this coordinator and no other attached agents. At `20261227T004549351Z-81594-q93msn` the coordinator sent SIGINT to the exact stale run owner, so the existing continuation can start a current-source capture. The command acknowledged cancellation and released leases. Cache artifacts were left in place.
+
+The retained run reached terminal `cancelled` with exit 130. The continuation started the fresh descriptor request and reported that it was waiting for host capacity before starting the runtime. The companion managed release Wasm producer for the graph captured its planning snapshot and also awaits host admission.
+
+The fleet reported free hosts, but its exact signed Architect Wasm build request could not read the replica divergence report within its five-second budget and had no recent trust verdict. Request `20261227T004855529Z-88066-cmni36` ended with exit 2 before dispatch. The local coordinator and selected renderer producer remain pending under the normal capacity governor.
+
+The new coordinator child captured planning snapshot `sha256:c52cb68cdfdc` from 208,495 files. It is now waiting on the managed outer run reservation. The NodeGraph producer advanced through import validation of 4,945 files and reached the graph service. The real Pages checkout has received no release files.
+
+The corrected coordinator's separate descriptor receipt `20261227T010526342Z-28114-yxxw3b` captured planning snapshot `sha256:bfc87e5bc1e2` and is in the host memory queue. The selected graph producer is scanning source owners in its graph slice, and the combined native library request is waiting for compiler memory. The scoped cache dry runs found nothing eligible and the checkout still has no release index.
+
+
+## Current sealed-plan attempt
+
+The corrected coordinator `20261227T011830751Z-57336-hlju54` owns descriptor child `20261227T011834837Z-57515-bee316`. After the cut-check owner was restored, the child scanned 194,105 source observations across 68 owner checks and sealed 136 durable checkpoints in the graph phase. The run has advanced to `scheduler.execution`, waiting to grow its existing 640 MB reservation for the actual descriptor work; a capacity sample showed the host short by more than 2 GB. No new compiler failure was observed.
+
+The seven-test native batch `20261227T005159783Z-94555-9w7mdz` has compiled dependency crates with no emitted error or test verdict. The separately admitted NodeGraph WASM check `20261227T011915019Z-57335-uu1tyj` advanced to `proc_macro2` and is still subject to compiler memory admission. At `20261227T015437513Z-36551-r23ra5` the real Pages checkout contains only its existing CNAME, README and Git metadata; no built index is present.
+
+
+At the later checkpoint the exact native test run progressed into plugin replication and child document crates, and the NodeGraph WASM check reached `serde_derive`. The real Chromium IndexedDB and Web Locks verification is still queued; its companion focused source suite passed 42 tests. The browser large Checks acceptance is ready and its SQLite source fixture passed, but the packed execution requires an index in the Pages checkout. The targeted signed fleet bootstrap is described in [fleet admission refresh](fleet-admission-refresh.md).
+
+
+The m21 requester remained live in preparation after worker selection. Process descent tied the wait to its own repo Cargo metadata child PID 67956 (`20261227T022239214Z-5853-hw72pu`, `20261227T022255828Z-6498-ol57m9`). Capacity explicitly showed that child's 512 MB tool-query request waiting locally with a 1,684 MB shortage (`20261227T022307347Z-7116-gt0mom`). The scheduler accepted targeted top priority for that exact request (`20261227T022313325Z-7271-f5ybot`). This does not bypass memory admission or mean the worker has been dispatched. The local descriptor, native batch, NodeGraph check and Chromium test were independently polled live. Latest checkout inspection still shows CNAME, README and Git metadata only.
+
+
+The publisher's staged transactional verifier now executes both the existing normal bilingual/responsive workbench smoke and the large Checks import, exact count, and reopen workflow against the same candidate directory. The installed-directory smoke still verifies the normal workbench from the real checkout. A candidate that fails the valid large-program scenario must remain outside the destination checkout, even when the ordinary workflows pass. This was selected to match the requested production-ready installation.
+
+
+The combined staging verifier passed isolated routing fixtures: both gates received the same candidate directory in order (`20261227T023046093Z-26331-1owp1n`), and a simulated large-result failure propagated to the transactional caller (`20261227T023046104Z-26330-ty5fom`). These check orchestration; verification of both live Pages workflows still awaits a candidate.
+
+## December 27, 03:03 UTC checkpoint
+
+The verified Pages target is still `/Users/ueli/Documents/programming.semio-tech.com`. It held only `.git`, `CNAME`, and `README.md` at `20261227T030245862Z-10699-jhyn6g`. The current release coordinator is live. The child descriptor sealed its source slice and is waiting to grow its reservation from 640 MB to 2,837 MB. The targeted signed g1-m21 fleet build is still in requester-side Cargo metadata admission before dispatch. The live capacity receipt `20261227T030305521Z-13354-dv73el` confirmed both exact requests and simultaneous memory shortage. Local native tests compiled through the plugin job crate. The chained 15-test native suite is waiting for the first exact receipt. Chromium storage verification is still queued.
+
+Focused delivery in this interval includes consistent archive/head reads, consistent browser catalog snapshots, strict cancellation before an IndexedDB write commits, exact lock revocation after close, archive input custody, authenticated portable page closure, final traversal cancellation, and a funded native node-arena draft. The last combined browser/durability run passed 60 tests with 335 assertions, and the portable closure suite passed 23 tests with 1,098 assertions. See [browser-folder-custody.md](browser-folder-custody.md), [browser-page-retention.md](browser-page-retention.md), and [portable-archive-contract.md](portable-archive-contract.md).
+
+The large Checks browser gate still requires the live packed application. The diagnostic source drafts define bounded exact page windows and the native arena can reserve, append and retire original-funded nodes. End-to-end operation admission, scoped blob effect routing, archive receipt integration and result browsing are still open. Full-size page transport needs a real binding/round-trip test. See [diagnostic-source-draft.md](diagnostic-source-draft.md), [browser-page-effect-routing.md](browser-page-effect-routing.md), and [page-effect-abi.md](page-effect-abi.md).
+
+At 03:10 UTC the signed fleet receipt `20261227T020715045Z-67492-8uacu0` ended with exit 2. Its 3,600-second budget and 180-second grace were consumed in requester-side Cargo metadata preparation. The command reported cancellation and release of its local claims. The budget includes preparation. This run produced no g1-m21 component and no material for the Pages installer. The existing native route is still active.
+
+By 03:20 UTC the native descriptor entered execution, completed dependency generation verification and reached source admission. Its running capacity grant was 2,416 MB at `20261227T032003517Z-76995-nyrhwk`. At 03:22 it continued taking a fresh execution cut under the short link path. The current native test batch was compiling reactor/runtime packages. The Pages verification at `20261227T031932676Z-75511-q4tmsi` still found only the existing repository files. A separate [fallback audit](descriptor-fallback-audit.md) confirms exact-cut descriptor lookup offers no existing verified substitute.
+
+## Emitted tool and the Architect source cap
+
+The release descriptor emitter finished its controlled build, verified its compiler provenance, and was published at the managed Darwin provider. The prerequisite receipt explicitly reports `stage=complete, result=built`. The next stage of the same controlled build reached Architect source admission (unit 654 of 991) and rejected the Architect inferences crate at 267,144 bytes with a 262,144-byte maximum and 13 of 32 source files. The final topology file was 6,835 bytes against the remaining 1,835 bytes. Its complete live and exact execution-cut bytes matched (SHA-256 prefix `735a20af7fc01bf4`, probe `20261227T062428791Z-19005-ys7vnk`). This is crate size rather than a stale per-file extent. The scope declaration and byte cap are preserved. The Checks result subdomain is being extracted into its own inference crate so that both owners have room within the existing limit.
+
+A dedicated run will follow the coherent workspace and lockfile landing. At this checkpoint the old launch had reported the native admission failure internally and its outer receipt was still marked running while a managed graph restart was underway. No Architect descriptor receipt or site output has been claimed.
+
+## Fresh request after inference split
+
+The original descriptor receipt ended with exit 1. The check-results crate is now separately declared and the old inference API re-exports it. The new crate has 81,126 Rust source bytes. Standalone locked Cargo metadata succeeded (`20261227T063335353Z-90607-zxc4pz`). The managed coordinator retry is `20261227T063333680Z-90199-x7hwcw`, native descriptor receipt `20261227T063335516Z-90637-jwoh4x`.
+
+A separate newly imported sealed Node JSX source was missing during the new capture. The g1-m07 authored owner was recovered byte-for-byte, SHA-256 `c7003614b5e0bda3f4d035ecd6cd358252c627448c1886dd2c673c49299b4039` (exclusive write `20261227T063529221Z-9802-hlidq3`); the in-flight capture recorded planning source digest `sha256:919f2ec16338` for 210,086 files after the landing. The strict Node suite passed 7 tests and 96 assertions using its separate TypeScript and JavaScriptCore oracle (`20261227T063632192Z-21032-9bcc2m`). The bootstrap's test fixture and fixture schema now declare the recovered built-in Node VM import, which the bootstrap uses for its verified compiler image.
+
+## Verified graph and execution admission
+
+The post-split release graph answered and verified. The exact coordinator is waiting to grow its existing 640 MB reservation for execution, observed at 2,837 MB target (native request `RzdfXCSvxWfhMziAQzY6vw`), so the workspace has not yet entered the compiler in this run. The local scheduler moved this one request to its supported top priority band (`20261227T072037259Z-30091-uoie8w`). All host capacity rules and running grants stay in force.
+
+## Compiler stage admitted
+
+After the obsolete multi-pane proof stopped, the existing Architect release run kept its verified plan, got the additional memory grant and reached `components:describe` (observation `20261227T075803061Z-9332-naovrh`). The managed native driver is settling Cargo locks inside a held source cut at `/Users/ueli/.l/3f08/c/.t4269-990a20bc`. Some unrelated nested workspaces lack cached dependencies and their lockfiles stay as captured. No current Architect descriptor or recovered emitter reuse result has been reported at this checkpoint.
+
+The previous release reached the descriptor emitter, then its actual source admission refused the absent explicit Rust `paid_birth` module in the replication command ingress (`20261227T080429938Z-25929-fhuagh`). The latest complete authored five-file batch came from g1-m20. Three files had already landed with identical SHA-256 values, and the two incremental owners were restored byte-for-byte (`20261227T080854287Z-38126-c1uf1g`). The full ingress explicit-path scan then reported 17 owners and zero missing (`20261227T081106384Z-44739-42okhv`). This does not replace native compiler admission.
+
+The selected descriptor path now uses its existing scoped lock settlement whenever it creates a source cut. The existing policy compares independent live and staged plans, includes the emitter manifest and falls back conservatively if the closure cannot be proven. The default selected case failed before the change (`20261227T080322436Z-22868-lj946e`); the updated source-run and descriptor tests passed nine tests and 109 assertions (`20261227T080413027Z-25188-53klpg`). The earlier admitted process was pinned to the prior policy. The retry begins after that process has ended.
+
+The new release coordinator `20261227T081137869Z-46130-3t5h1n` owns descriptor child `20261227T081143576Z-46474-45r4dv`. The latter recorded planning digest `sha256:cb9ebf9389c3` over 210,538 source files and entered its admitted graph worker. The one-Architect preview `20261227T081009036Z-41787-qkjlwl` is queued for the graph slot. Its browser watcher has no ready URL at this checkpoint.
+
+## Direct browser descriptor run
+
+The previous Architect outer graph spent about 28 minutes across worker passes and two heap handovers. It was still in planning. A verified SIGINT to the exact owned PID and arguments finished receipt `20261227T081143576Z-46474-45r4dv` as cancelled 130 (`20261227T084009562Z-15731-ue7rjj`). The earlier independent preview `architect-single-0910` was stopped by its own native supervisor, exit 143 with no ready URL, so its obsolete captured launch does not keep a graph slot. No other workload was stopped.
+
+The new coordinator `20261227T084022759Z-16256-gtdw11` (session 20814) uses the recorded direct command `repo tools exec --light repo -- dev browser-describe architect`. Its child receipt is `20261227T084023802Z-16326-fw2hj8`. The real frontend admitted a 768 MB command reservation, ran build source admission within seconds, and entered the actual `components:describe` native journal and body by `20261227T084053159Z-17572-5kznoq`. This still has all release compiler, source and artifact admission. The failed first wrapper launch `20261227T084013671Z-15926-c9o86m` referenced an old validator name and ran no build. The current run corrected it and reached the owner. The publisher will verify the exact successful receipt, current descriptor pair and live generated Architect catalog before requesting the normal standalone Pages snapshot.

@@ -1,0 +1,54 @@
+{
+  "title": "Export Staffage asset MP4 when the browser recorder lacks AVC",
+  "emoji": "🎞",
+  "status": "closed",
+  "description": "Use the existing first-party MP4 encoder for asset detail when a browser can rasterize frames but cannot record AVC. Share the fallback with the playground, use an explicit output memory bound, and verify in the installed Firefox with an independent decoder and in re-usable tests.",
+  "summary": "Added bounded, cancellable MP4 encoding when native AVC MediaRecorder is unavailable. Verified an actual download in Firefox, independent playback in WebKit, native Chromium exports and the byte-verified Pages package.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 07:00:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Use the existing first-party MP4 encoder for asset detail when a browser can rasterize frames but cannot record AVC. Share the fallback with the playground, use an explicit output memory bound, and verify in the installed Firefox with an independent decoder and in re-usable tests."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:27:50",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Added bounded, cancellable MP4 encoding when native AVC MediaRecorder is unavailable. Verified an actual download in Firefox, independent playback in WebKit, native Chromium exports and the byte-verified Pages package.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📤️downloads/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📤️downloads/🎞️mp4/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🎞️animation/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📤️downloads/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EXPORT-STAFFAGE-ASSET-MP4-WHEN-THE-BROWSER-RECORDER-LACKS-AVC/firefox-mp4.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EXPORT-STAFFAGE-ASSET-MP4-WHEN-THE-BROWSER-RECORDER-LACKS-AVC/decode.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EXPORT-STAFFAGE-ASSET-MP4-WHEN-THE-BROWSER-RECORDER-LACKS-AVC/mp4-fallback.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EXPORT-STAFFAGE-ASSET-MP4-WHEN-THE-BROWSER-RECORDER-LACKS-AVC/verification.md"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🦀️.rs",
+    "before": "8dde3b76b0d1021a6bf87b91f6dd58ec5e7e0badfeaf083b23ebd33df2bef08c",
+    "after": "bf86cefc183dd68717164e3b687d7f64bc8e665160d57582accbd79c4d129b62",
+    "source": "object"
+  },
+  {
+    "stage": "host",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️navigation/🟦️.ts",
+    "before": "0de1724101574d53b71a1535ffe657a2565a94d07c9911f8b91fc1ff175f50ed",
+    "after": "bf7dd6849d7e758a20e3c38dc018431b319514239129ba521304b1086ee73697",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🧪️tests/🔬️unit/🦀️.rs",
+    "before": "d78d2656d45bccb28a3d7ed8be3d75791e2f3a1cc517a9d337128aa5c5e8200e",
+    "after": "1605f9b39b437c44e3d6cbb23b1cbdae943ab8e0b58ab3074359e835dfe6989f",
+    "source": "object"
+  }
+]

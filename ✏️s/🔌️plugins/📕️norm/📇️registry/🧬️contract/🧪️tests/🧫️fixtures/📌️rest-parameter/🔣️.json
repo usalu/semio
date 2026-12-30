@@ -1,0 +1,748 @@
+{
+  "cases": [
+    {
+      "name": "number leaf inverts the affine map",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "scalarAlong",
+          "data": {
+            "axis": {
+              "x": 1,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        "anchor": {
+          "x": 3,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [
+          {
+            "path": "a",
+            "unit": "m",
+            "map": {
+              "base": 1.0,
+              "k": 2.0
+            },
+            "quantise": null
+          }
+        ],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": null,
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 4.0,
+      "value": 9.0
+    },
+    {
+      "name": "token leaf rests at its index",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "choiceStepper"
+        },
+        "anchor": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [
+          {
+            "path": "a",
+            "unit": "m",
+            "map": {
+              "base": 0.0,
+              "k": 1.0
+            },
+            "quantise": {
+              "kind": "token",
+              "data": {
+                "tokens": [
+                  {
+                    "token": "c24",
+                    "label": {
+                      "en": "c24",
+                      "de": "c24"
+                    }
+                  },
+                  {
+                    "token": "c30",
+                    "label": {
+                      "en": "c30",
+                      "de": "c30"
+                    }
+                  },
+                  {
+                    "token": "gl24h",
+                    "label": {
+                      "en": "gl24h",
+                      "de": "gl24h"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": null,
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 2.0,
+      "value": "gl24h"
+    },
+    {
+      "name": "decades leaf rests at its exponent",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "dimensionLine"
+        },
+        "anchor": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [
+          {
+            "path": "a",
+            "unit": "m",
+            "map": {
+              "base": 1.0,
+              "k": 0.5
+            },
+            "quantise": {
+              "kind": "decades",
+              "data": {
+                "perDecade": 4
+              }
+            }
+          }
+        ],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": null,
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 4.0,
+      "value": 1000.0
+    },
+    {
+      "name": "face offset rests at the document value",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "faceOffset",
+          "data": {
+            "normal": {
+              "x": 1,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        "anchor": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [
+          {
+            "path": "a",
+            "unit": "m",
+            "map": {
+              "base": 0.0,
+              "k": 1.0
+            },
+            "quantise": null
+          }
+        ],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": null,
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 0.2,
+      "value": 0.2
+    },
+    {
+      "name": "absent leaf rests where the grip is drawn",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "scalarAlong",
+          "data": {
+            "axis": {
+              "x": 1,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        "anchor": {
+          "x": 3,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [
+          {
+            "path": "a",
+            "unit": "m",
+            "map": {
+              "base": 1.0,
+              "k": 2.0
+            },
+            "quantise": null
+          }
+        ],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": null,
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 3.0
+    },
+    {
+      "name": "unknown token rests where the grip is drawn",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "choiceStepper"
+        },
+        "anchor": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [
+          {
+            "path": "a",
+            "unit": "m",
+            "map": {
+              "base": 0.0,
+              "k": 1.0
+            },
+            "quantise": {
+              "kind": "token",
+              "data": {
+                "tokens": [
+                  {
+                    "token": "c24",
+                    "label": {
+                      "en": "c24",
+                      "de": "c24"
+                    }
+                  },
+                  {
+                    "token": "c30",
+                    "label": {
+                      "en": "c30",
+                      "de": "c30"
+                    }
+                  },
+                  {
+                    "token": "gl24h",
+                    "label": {
+                      "en": "gl24h",
+                      "de": "gl24h"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": null,
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 0.0,
+      "value": "d30"
+    },
+    {
+      "name": "decades leaf of zero rests where the grip is drawn",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "scalarAlong",
+          "data": {
+            "axis": {
+              "x": 1,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        "anchor": {
+          "x": 5,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [
+          {
+            "path": "a",
+            "unit": "m",
+            "map": {
+              "base": 0.0,
+              "k": 1.0
+            },
+            "quantise": {
+              "kind": "decades",
+              "data": {
+                "perDecade": 4
+              }
+            }
+          }
+        ],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": null,
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 5.0,
+      "value": 0.0
+    },
+    {
+      "name": "handle without binding rests where the grip is drawn",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "scalarAlong",
+          "data": {
+            "axis": {
+              "x": 1,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        "anchor": {
+          "x": 7,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": null,
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 7.0,
+      "value": 2.0
+    },
+    {
+      "name": "a yes leaf rests at the option true",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "choiceStepper"
+        },
+        "anchor": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [
+          {
+            "path": "a",
+            "unit": "m",
+            "map": {
+              "base": 0.0,
+              "k": 1.0
+            },
+            "quantise": {
+              "kind": "token",
+              "data": {
+                "tokens": [
+                  {
+                    "token": "false",
+                    "label": {
+                      "en": "Single span",
+                      "de": "Einfeld"
+                    }
+                  },
+                  {
+                    "token": "true",
+                    "label": {
+                      "en": "Multi-span",
+                      "de": "Mehrfeld"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": null,
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 1.0,
+      "value": true
+    },
+    {
+      "name": "a no leaf rests at the option false",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "choiceStepper"
+        },
+        "anchor": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [
+          {
+            "path": "a",
+            "unit": "m",
+            "map": {
+              "base": 0.0,
+              "k": 1.0
+            },
+            "quantise": {
+              "kind": "token",
+              "data": {
+                "tokens": [
+                  {
+                    "token": "false",
+                    "label": {
+                      "en": "Single span",
+                      "de": "Einfeld"
+                    }
+                  },
+                  {
+                    "token": "true",
+                    "label": {
+                      "en": "Multi-span",
+                      "de": "Mehrfeld"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": null,
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 0.0,
+      "value": false
+    },
+    {
+      "name": "a no leaf finds the option false wherever it stands",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "choiceStepper"
+        },
+        "anchor": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [
+          {
+            "path": "a",
+            "unit": "m",
+            "map": {
+              "base": 0.0,
+              "k": 1.0
+            },
+            "quantise": {
+              "kind": "token",
+              "data": {
+                "tokens": [
+                  {
+                    "token": "true",
+                    "label": {
+                      "en": "Multi-span",
+                      "de": "Mehrfeld"
+                    }
+                  },
+                  {
+                    "token": "false",
+                    "label": {
+                      "en": "Single span",
+                      "de": "Einfeld"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": null,
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 1.0,
+      "value": false
+    },
+    {
+      "name": "an absent leaf of a relative grip rests at zero, not at its lower limit",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "translate",
+          "data": {
+            "axis": {
+              "x": 1,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        "anchor": {
+          "x": 3,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [
+          {
+            "path": "a",
+            "unit": "m",
+            "map": {
+              "base": 1.0,
+              "k": 2.0
+            },
+            "quantise": null
+          }
+        ],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": {
+          "min": -1000,
+          "max": 1000
+        },
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 0.0
+    },
+    {
+      "name": "an absent leaf of a counting grip rests at the limit nearest zero",
+      "handle": {
+        "id": "h",
+        "entity": {
+          "kind": "member",
+          "id": "a",
+          "path": "members[id=a]"
+        },
+        "kind": {
+          "kind": "countStepper"
+        },
+        "anchor": {
+          "x": 3,
+          "y": 0,
+          "z": 0
+        },
+        "grip": "arrow",
+        "writes": [
+          {
+            "path": "a",
+            "unit": "m",
+            "map": {
+              "base": 1.0,
+              "k": 2.0
+            },
+            "quantise": null
+          }
+        ],
+        "snap": {
+          "grid": null,
+          "increment": null,
+          "targets": [],
+          "catalogue": [],
+          "tolerance": 0
+        },
+        "limits": {
+          "min": 1,
+          "max": 8
+        },
+        "accessibleName": {
+          "en": "h",
+          "de": "h"
+        }
+      },
+      "expected": 1.0
+    }
+  ]
+}

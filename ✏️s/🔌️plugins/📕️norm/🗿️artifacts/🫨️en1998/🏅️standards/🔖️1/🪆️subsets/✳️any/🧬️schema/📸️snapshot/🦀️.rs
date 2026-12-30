@@ -11,6 +11,7 @@ extern crate semio_framework_value_derive as value_derive;
 use framework_schema::ArtifactSchema;
 use semio_s_plugin_norm_compliance::AnnexChoice;
 pub use semio_s_plugin_norm_compliance::design_case;
+pub use semio_s_plugin_norm_compliance::StatedZero;
 pub use semio_s_plugin_norm_compliance::design_case::{CaseNumber, CaseRow, CaseText};
 
 //#region 🔖️Snapshot
@@ -20,7 +21,7 @@ pub use semio_s_plugin_norm_compliance::design_case::{CaseNumber, CaseRow, CaseT
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[dsl(id = "norm.en1998", layout = "lines")]
-#[artifact_schema(id = "s.norm-eurocode.en1998")]
+#[artifact_schema(id = "s.norm-eurocode-ground.en1998")]
 pub struct En1998Snapshot {
     #[state(artifact)]
     pub annex: AnnexChoice,
@@ -92,8 +93,16 @@ pub struct En1998Snapshot {
     #[dsl(table)]
     #[state(artifact)]
     pub tank_shell_assessments: Vec<En1998TankShellAssessment>,
+    #[state(artifact)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub stated_zeros: Option<Vec<StatedZero>>,
 }
 //#endregion 🔖️Snapshot
+
+#[path = "0️⃣️stated-zeros/🦀️.rs"]
+mod stated_zeros;
+pub use stated_zeros::zero_paths;
 
 /// 🌱 Initial subject of a live evaluation session: the worked example.
 impl Default for En1998Snapshot {
@@ -137,11 +146,12 @@ impl En1998Snapshot {
         semio_framework_pack_json::from_json_str(include_str!("../../🧪️tests/🧫️fixtures/🎪️showcase/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the committed showcase fixture decodes")
     }
 
-    /// 🌍 Small very-low-seismicity document: the compliant office at a_gR = 0, where only the zone exemption applies (the showcase cannot reach it because it switches the other building checks off).
+    /// 🌍 Small very-low-seismicity document: the compliant office in zone 0, stated with its source, where only the rows of the zone exemption remain (the showcase cannot reach them because they switch the other building checks off).
     pub fn low_seismicity() -> Self {
         let mut s = Self::compliant_de_office();
         s.site.s_ap_r = 0.0;
         s.site.a_gr = 0.0;
+        s.stated_zeros = Some(vec![StatedZero { path: "site.sApR".into(), reason: "Seismic zone map of DIN EN 1998-1/NA: the site lies in zone 0".into() }]);
         s
     }
 
@@ -231,6 +241,9 @@ impl En1998Snapshot {
                 tie_down_moment_nm: 0.0,
                 storey_stiffness_basis: StiffnessBasis::Declared,
                 storey_stiffness_ratio: 1.0,
+                nonstructural_gamma_a: 1.0,
+                analysis_method: AnalysisMethodChoice::Derived,
+                structural_model: StructuralModel::Unstated,
             }],
             bridges: vec![],
             assessments: vec![],
@@ -253,6 +266,7 @@ impl En1998Snapshot {
             critical_regions: vec![],
             tank_shell_assessments: vec![],
             cases: vec![],
+            stated_zeros: None,
         }
     }
 
@@ -300,8 +314,7 @@ impl En1998Snapshot {
             v_rd_n: 2.0e6,
             bearing_d_rd_m: 0.40,
             permanent_gk_n: 8.0e6,
-            correlated_occupancy: true,
-            variables: vec![En1998VariableAction { id: "br-q1".into(), category: ImposedCategory::F, qk_n: 1.5e6 }],
+            variables: vec![En1998VariableAction { id: "br-q1".into(), category: ImposedCategory::TrafficRoadSevere, qk_n: 1.5e6 }],
             pier_height_m: 0.0,
             pier_moment_rd_nm: 0.0,
             pier_shear_rd_n: 0.0,
@@ -310,6 +323,7 @@ impl En1998Snapshot {
             importance_class: 2.0,
             vertical_period_s: 0.0,
             pier_cracked_inertia_ratio: 1.0,
+            bearing_offset_displacement_m: 0.0,
         }];
         s.assessments = vec![En1998Assessment {
             id: "as-1".into(),
@@ -343,6 +357,9 @@ impl En1998Snapshot {
             shear_force_demand_n: 0.0,
             intermediate_steel_area_m2: 0.0,
             analysis_method: AnalysisMethodChoice::Derived,
+            retrofit_chord_rotation_yield_rad: 0.0,
+            retrofit_chord_rotation_ultimate_rad: 0.0,
+            retrofit_capacity_source: String::new(),
         }];
         s.silos = vec![En1998Silo {
             id: "si-1".into(),
@@ -352,7 +369,7 @@ impl En1998Snapshot {
             content_qk_n: 4.0e6,
             content_category: ImposedCategory::E,
             filling_ratio: 0.85,
-            n_rd_n: 5.0e6,
+            n_rd_n: 8.0e6,
             v_rd_n: 1.5e6,
             q_nominal: 1.2,
         }];
@@ -436,7 +453,7 @@ impl En1998Snapshot {
         s.bridges[0].deck_ei_nm2 = 5.0e11;
         s.bridges[0].vertical_period_s = 0.2;
         let pier = |id: &str, x_m: f64| En1998Pier { id: id.into(), bridge_id: "br-1".into(), x_m, height_m: 8.0, section_b_m: 2.0, section_h_m: 1.5, modulus_mpa: 30000.0, moment_rd_nm: 6.0e6, shear_rd_n: 1.5e6, reinforcement_ratio: 0.0, cover_m: 0.0, concrete_fck_mpa: 0.0, steel_fyk_mpa: 0.0, axial_load_n: 0.0, stiffness_basis: PierStiffnessBasis::Declared };
-        let bearing = |id: &str, pier_id: &str, x_m: f64, stiffness_n_per_m: f64| En1998Bearing { id: id.into(), bridge_id: "br-1".into(), pier_id: pier_id.into(), device: BearingDevice::Elastomeric, x_m, stiffness_n_per_m, d_rd_m: 0.1, seat_length_m: 0.6, min_support_length_m: 0.4 };
+        let bearing = |id: &str, pier_id: &str, x_m: f64, stiffness_n_per_m: f64| En1998Bearing { id: id.into(), bridge_id: "br-1".into(), pier_id: pier_id.into(), device: BearingDevice::Elastomeric, x_m, stiffness_n_per_m, d_rd_m: 0.1, seat_length_m: 0.6, min_support_length_m: 0.4, offset_displacement_m: 0.0 };
         s.piers = vec![pier("pier-1", 10.0), pier("pier-2", 30.0)];
         s.bearings = vec![bearing("bear-a", "", 0.0, 2.0e7), bearing("bear-1", "pier-1", 0.0, 1.0e8), bearing("bear-2", "pier-2", 0.0, 1.0e8), bearing("bear-b", "", 40.0, 2.0e7)];
         s.tanks[0].shell_thickness_m = 0.01;
@@ -456,8 +473,7 @@ impl En1998Snapshot {
             v_rd_n: 5.0e4,
             bearing_d_rd_m: 0.02,
             permanent_gk_n: 8.0e6,
-            correlated_occupancy: true,
-            variables: vec![En1998VariableAction { id: "br-q1".into(), category: ImposedCategory::F, qk_n: 1.5e6 }],
+            variables: vec![En1998VariableAction { id: "br-q1".into(), category: ImposedCategory::TrafficRoadSevere, qk_n: 1.5e6 }],
             pier_height_m: 0.0,
             pier_moment_rd_nm: 0.0,
             pier_shear_rd_n: 0.0,
@@ -466,6 +482,7 @@ impl En1998Snapshot {
             importance_class: 2.0,
             vertical_period_s: 0.0,
             pier_cracked_inertia_ratio: 1.0,
+            bearing_offset_displacement_m: 0.0,
         }];
         s.assessments = vec![En1998Assessment {
             id: "as-weak".into(),
@@ -499,6 +516,9 @@ impl En1998Snapshot {
             shear_force_demand_n: 0.0,
             intermediate_steel_area_m2: 0.0,
             analysis_method: AnalysisMethodChoice::Derived,
+            retrofit_chord_rotation_yield_rad: 0.0,
+            retrofit_chord_rotation_ultimate_rad: 0.0,
+            retrofit_capacity_source: String::new(),
         }];
         s.silos = vec![En1998Silo {
             id: "si-weak".into(),
@@ -645,10 +665,10 @@ impl En1998Snapshot {
 
 //#region 🍃️FacetLeaves
 /// 🍃️ The five handcrafted leaves of the `snapshot` schema facet.
-pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: semio_s_artifact_norm_en1998_model_typescript::LEAF, graphql: semio_s_artifact_norm_en1998_model_graphql::LEAF, json_schema: semio_s_artifact_norm_en1998_model_json_schema::LEAF, proto: semio_s_artifact_norm_en1998_model_proto::LEAF };
+pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: concat!(include_str!("🦀️.rs"), include_str!("0️⃣️stated-zeros/🦀️.rs")), typescript: semio_s_artifact_norm_en1998_model_typescript::LEAF, graphql: semio_s_artifact_norm_en1998_model_graphql::LEAF, json_schema: semio_s_artifact_norm_en1998_model_json_schema::LEAF, proto: semio_s_artifact_norm_en1998_model_proto::LEAF };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
 
 /// 📥️ The file formats the en1998 inputs are imported from, each through a leaf of the norm exchange contract.
 pub const EN1998_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.xlsx"];
@@ -667,7 +687,7 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
 /// 🪪️ This subset's canonical `(artifact_kind, standard, subset)` coordinate (ticket
 /// 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §1) — lives at the ARTIFACT level, not
 /// under the sibling `editor` module, so a viewer file can read it without ever importing through it.
-pub const EN1998_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.norm-eurocode.en1998", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
+pub const EN1998_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.norm-eurocode-ground.en1998", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
 
 pub const EN1998_DOCUMENT_SCHEMA: &str = "semio.norm.en1998/v1";
 
@@ -917,7 +937,7 @@ pub struct En1998System {
     pub base_shear_resistance_n: f64,
 }
 
-/// 📦 Imposed-load or content category of an EN 1990 Table A1.1 action (psi_2 row).
+/// 📦 Imposed-load or content category of an EN 1990 Table A1.1 action (psi_2 row) or traffic category of a bridge (psi_2,1 of EN 1998-2 4.1.2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
@@ -934,6 +954,12 @@ pub enum ImposedCategory {
     H,
     Snow,
     Wind,
+    /// 🚶 Normal traffic and footbridge load of a bridge.
+    TrafficNormal,
+    /// 🚚 Road bridge traffic under severe conditions (uniformly distributed load of Load Model 1).
+    TrafficRoadSevere,
+    /// 🚆 Railway bridge traffic.
+    TrafficRail,
 }
 
 /// 🏋️ Variable action Q_k,i — category selects ψ₂ (EN 1990 DE NA); φ from EN 1998-1 Table 4.2.
@@ -983,6 +1009,8 @@ pub struct En1998TieBeam {
     /// 🚧 Admissible relative displacement [m] of the tie beam (project value, the repository spec gives the term only elided).
     #[dsl(unit = "m")]
     pub displacement_limit: f64,
+    /// 🧾 Source of the displacement limit: calculation, approval or standard with its clause; without it the limit proves nothing.
+    pub displacement_limit_source: String,
 }
 
 /// ⛰️ ⛰️ Slope of the seismic design (EN 1998-5 4.1.3.3): geometry, the soil layer giving the unit weight, the shear strength, the topographic amplification and the circular slip surface of the pseudo-static stability check.
@@ -1181,6 +1209,12 @@ pub struct En1998Building {
     pub storey_stiffness_basis: StiffnessBasis,
     /// 🔢 Declared effective share (0, 1] of the entered gross storey stiffnesses; used only when the basis is declared (1 = entered values are already effective).
     pub storey_stiffness_ratio: f64,
+    /// 🧯 Importance factor γ_a of the non-structural element (EN 1998-1 4.3.5.3, unverified): 1.0 in general, at least 1.5 for life-safety systems and hazardous contents.
+    pub nonstructural_gamma_a: f64,
+    /// 🧭 Analysis method behind the seismic action effects of the building (EN 1998-1 4.3.3): lateral force, modal response spectrum, nonlinear static (pushover) or nonlinear time history; `derived` leaves the method unstated.
+    pub analysis_method: AnalysisMethodChoice,
+    /// 🧊 Structural model behind the seismic action effects (EN 1998-1 4.2.3.1, Table 4.1): two planar models, one per direction, or a spatial model; `unstated` while nothing is stated.
+    pub structural_model: StructuralModel,
 }
 
 /// 🌉 Bridge subject for EN 1998-2.
@@ -1203,8 +1237,6 @@ pub struct En1998Bridge {
     /// ⌨️ Characteristic permanent action ΣG_k [N] (deck + self-weight).
     #[dsl(unit = "N")]
     pub permanent_gk_n: f64,
-    /// 👥️ EN 1998-1 Table 4.2 correlated occupancy flag for φ on variable actions.
-    pub correlated_occupancy: bool,
     #[dsl(table)]
     pub variables: Vec<En1998VariableAction>,
     pub pier_height_m: f64,
@@ -1215,6 +1247,9 @@ pub struct En1998Bridge {
     pub importance_class: f64,
     pub vertical_period_s: f64,
     pub pier_cracked_inertia_ratio: f64,
+    /// ↔️ Bearing offset displacement d_G + 0.5·d_T [m] from permanent, long-term and half the thermal actions (EN 1998-2 2.3.6.3), added to the seismic displacement.
+    #[dsl(unit = "m")]
+    pub bearing_offset_displacement_m: f64,
 }
 
 /// 🎯 Limit state of an existing-building assessment (EN 1998-3 2.1): NC, SD or DL.
@@ -1252,6 +1287,29 @@ impl AnalysisMethodChoice {
             Self::Mrs => "mrs",
             Self::Pushover => "pushover",
             Self::Nlth => "nlth",
+        }
+    }
+}
+
+/// 🧊 Structural model behind the seismic action effects of a building (EN 1998-1 4.2.3.1, Table 4.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum StructuralModel {
+    Planar,
+    Spatial,
+    Unstated,
+}
+
+impl StructuralModel {
+    /// 🔤 Wire token of the variant.
+    pub const fn token(self) -> &'static str {
+        match self {
+            Self::Planar => "planar",
+            Self::Spatial => "spatial",
+            Self::Unstated => "unstated",
         }
     }
 }
@@ -1312,6 +1370,12 @@ pub struct En1998Assessment {
     pub intermediate_steel_area_m2: f64,
     /// 🧭 Analysis method of the assessment (EN 1998-3 4.3): lateral force, modal response spectrum, nonlinear static (pushover) or nonlinear time history; gated by the knowledge level (Table 3.1); `derived` takes the method from the model (pushover when every storey has a shear resistance, else lateral force).
     pub analysis_method: AnalysisMethodChoice,
+    /// 🔧 Yield chord rotation θ_y after the retrofit from a test, an approval or a separate calculation; it counts only with `retrofit_capacity_source`; 0 = none.
+    pub retrofit_chord_rotation_yield_rad: f64,
+    /// 🔧 Ultimate chord rotation θ_um after the retrofit from a test, an approval or a separate calculation; it counts only with `retrofit_capacity_source`; 0 = none.
+    pub retrofit_chord_rotation_ultimate_rad: f64,
+    /// 🧾 Source of the two chord rotations after the retrofit: test report, approval or calculation.
+    pub retrofit_capacity_source: String,
 }
 
 /// 🫙 Silo for EN 1998-4.
@@ -1632,6 +1696,9 @@ pub struct En1998Bearing {
     pub seat_length_m: f64,
     #[dsl(unit = "m")]
     pub min_support_length_m: f64,
+    /// ↔️ Offset displacement d_G + 0.5·d_T [m] from permanent, long-term and half the thermal actions (EN 1998-2 2.3.6.3 and 7.6.2), added to the seismic displacement.
+    #[dsl(unit = "m")]
+    pub offset_displacement_m: f64,
 }
 
 /// 🔩 Beam-column joint of a ductile frame for EN 1998-1 4.4.2.3 (strong column, weak beam): the building, storey and member rows it joins, its plan position and the design flexural resistances of the columns and of the beams framing into it (see [EN 1998-1](https://eur-lex.europa.eu/)).
@@ -1749,6 +1816,8 @@ pub struct En1998IsolationSystem {
     pub stiffness_n_per_m: f64,
     pub yield_displacement_m: f64,
     pub capacity_m: f64,
+    /// ↔️ Offset displacement d_G + 0.5·d_T [m] from permanent, long-term and half the thermal actions (EN 1998-2 2.3.6.3 and 7.6.2), added to the seismic displacement.
+    pub offset_displacement_m: f64,
 }
 
 /// 🪨 Circular footing under a bridge pier for the soil-structure interaction of the pier base (EN 1998-2 5.8, EN 1998-5 Annex C): radius and the soil shear-wave velocity, unit weight and Poisson ratio.

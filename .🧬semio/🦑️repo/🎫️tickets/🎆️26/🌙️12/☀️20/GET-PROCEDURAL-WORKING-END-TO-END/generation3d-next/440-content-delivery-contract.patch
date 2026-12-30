@@ -1,0 +1,408 @@
+diff -ruN a/🧰️framework/📦️packages/🦀️rust/🦀️.rs b/🧰️framework/📦️packages/🦀️rust/🦀️.rs
+--- a/🧰️framework/📦️packages/🦀️rust/🦀️.rs	2026-12-23 22:07:10
++++ b/🧰️framework/📦️packages/🦀️rust/🦀️.rs	2026-12-23 22:07:15
+@@ -12,7 +12,7 @@
+     pub use semio_framework_kernel::{ActionContext, ActionRequest, ActorInstanceCloseRequest, ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt, ActorInstanceLifetime, ActorInstanceOpenRequest, ActorUiPatchReceipt, ArtifactDiff, ArtifactMergeKind, BrokerHooks, CLIPBOARD_FRAGMENT_MAX_WIRE_BYTES, CLIPBOARD_METADATA_MAX_WIRE_BYTES, CLIPBOARD_PASTE_MAX_WIRE_BYTES, CLIPBOARD_TEXT_MAX_BYTES, COLD_PAIR_MAXIMUM_BYTES, COLD_PAIR_MAXIMUM_PAGES, COLD_PAIR_PAGE_MAXIMUM_BYTES, COMMAND_BATCH_MAXIMUM_ITEMS, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_PAGE_MAXIMUM_BYTES, ClipboardError, ClipboardFragment, ColdDocumentPairApplied, ColdDocumentPairCursor, ColdDocumentPairFrontier, ColdDocumentPairHeader, ColdDocumentPairPage, ColdPairIngressStatus, CommandBatch, CommandBatchDriver, CommandBatchProgress, CommandContext, PureCommandRequest, PureInvocation, CommandDriverRegistry, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus, CommandPageCursor, CommandPageSet, Diagnostic, Effect, Event, ExpectedDocumentWitness, Fault, FaultCause, FaultCode, FaultFrom, FaultOrigin, FaultScope, FixedCommandPage, INVOCATION_RESULT_PACK_MAXIMUM_BYTES, InvocationResult, JobPlacement, MessageEndpoint, OriginalJobBudget, OriginalJobCallFailure, OriginalJobCancelReply, OriginalJobOutcome, OriginalJobOutputAckReply, OriginalJobOutputChunk, OriginalJobOutputReply, OriginalJobOutputState, OriginalJobSource, OriginalJobSourceCursor, OriginalJobStartReply, OriginalJobStepReply, OriginalActorTurnWork, OriginalJobTurnLoan, PagedCommand, PagedCommandReader, PasteAnchor, PastePlacement, PluginDocumentTarget, PresenceHistoryEdit, PresenceHistoryEditStage, PresencePeer, PresenceToolRun, PresenceToolRunState, PresenceUi, PresenceViewKind, PresenceWindowView, RejectedCommandBuild, RejectedCommandBuildRegistry, RetainedTurnInput, RetainedTurnReceipt, Severity, TurnResult, UndoPolicy, WindowOutput, decode_presence_history_edit, decode_presence_peer, encode_presence_history_edit, encode_presence_peer, return_content, return_message, spawned_job_completed_event};
+     pub use semio_framework_kernel_history::{history_digest, RunningIds, FRAMEWORK_FAULT_NOTICE_LABELS, FaultNotice, HISTORY_NOTICE_LABELS, HISTORY_REPROJECTION_LABELS, HistoryEntry, HistoryMutationEntry, HistoryMutationMessage, HistoryPatch, HistoryReprojection, HistoryReprojectionKind, HistoryReprojectionStatus, HistoryTimeTravel, HistoryTimeTravelProblem, HistoryTimeTravelReview, HistoryTimeTravelStage, HistoryTransaction, fault_notice, framework_fault_notice, history_head_edit_id, history_notice, history_reprojection_status};
+     pub use semio_framework_kernel_identity::{ActionDef, ActionId, ActionInvocation, ActivationEvent, ActorId, AppEvent, AppInstanceId, Appearance, ArtifactHandle, ArtifactId, ArtifactKind, ArtifactVersion, AssetHandle, BrokerCapabilityGrant, Budget, Capability, CapabilityChange, CapabilityGrant, CapabilityId, CapabilityRequest, CapabilityRequirement, CapabilityToken, CommandId, CommandInvocation, EditRef, ExtensionDescriptor, FailureAction, HybridLogicalTimestamp, InverseMutation, InvocationId, KernelMutation, MutationId, OwnedCorePollLimits, PhysicalSize, PluginInstanceId, PollRequestLimits, QuotaBreach, QuotaSchema, QuotaTree, RequestId, RequestOutcome, Rights, SchemaId, SchemaVersion, Scope, TurnStatus, UndoGroup, Usage, WindowEvent, WindowHandle, WindowInput, WindowKindDef, WindowKindId, extensions_extending, scope_capabilities_to_parent};
+-    pub use semio_framework_kernel_media_jobs::{FRAMEWORK_RESERVED_JOB_KIND, IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_NAME, IMPORT_ARGUMENT_PAYLOAD, IMPORT_ARGUMENT_TOTAL, IMPORT_CHUNK_BYTES, IMPORT_STAGING_MAXIMUM_BYTES, IMPORT_STAGING_MAXIMUM_CHUNKS, IMPORT_STAGING_RUNS, IconRenderExportItem, ImportArguments, ImportChunk, ImportStaging, ImportStagingRefusal, MEDIA_EXPORT_BASE64_ENCODING, MEDIA_EXPORT_UTF8_ENCODING, MEDIA_VIDEO_RENDER_CAPABILITY, MediaExportEncodingError, SPAWNED_JOB_DEADLINE_MS, SPAWNED_JOB_FUEL, SPAWNED_JOB_STEP_CEILING, SpawnedJobCompletion, SpawnedJobDriveError, SpawnedJobStep, VIDEO_RENDER_PROGRAM_MAXIMUM_EDGE, VIDEO_RENDER_PROGRAM_MAXIMUM_FPS, VIDEO_RENDER_PROGRAM_MAXIMUM_FRAMES, VIDEO_RENDER_PROGRAM_SCHEMA, VideoRenderEncoderTier, VideoRenderImage, VideoRenderJobEvent, VideoRenderJobEventError, VideoRenderJobLedger, VideoRenderJobOutcome, VideoRenderJobRow, VideoRenderOp, VideoRenderPath, VideoRenderProgram, VideoRenderProgramError, VideoRenderRun, VideoRenderScene, import_chunk_arguments, import_payload_chunks, media_export_bytes, spawned_job_completion, video_render_crop_is_admitted, video_render_image_url_is_admitted, video_render_path_is_well_formed};
++    pub use semio_framework_kernel_media_jobs::{FILE_OPEN_CONTENT, FRAMEWORK_RESERVED_JOB_KIND, IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_FILE, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_NAME, IMPORT_ARGUMENT_PAYLOAD, IMPORT_ARGUMENT_TOTAL, IMPORT_CHUNK_BYTES, IMPORT_STAGING_MAXIMUM_BYTES, IMPORT_STAGING_MAXIMUM_CHUNKS, IMPORT_STAGING_RUNS, IconRenderExportItem, ImportArguments, ImportChunk, ImportStaging, ImportStagingRefusal, MEDIA_EXPORT_BASE64_ENCODING, MEDIA_EXPORT_UTF8_ENCODING, MEDIA_VIDEO_RENDER_CAPABILITY, MediaExportEncodingError, SPAWNED_JOB_DEADLINE_MS, SPAWNED_JOB_FUEL, SPAWNED_JOB_STEP_CEILING, SpawnedJobCompletion, SpawnedJobDriveError, SpawnedJobStep, VIDEO_RENDER_PROGRAM_MAXIMUM_EDGE, VIDEO_RENDER_PROGRAM_MAXIMUM_FPS, VIDEO_RENDER_PROGRAM_MAXIMUM_FRAMES, VIDEO_RENDER_PROGRAM_SCHEMA, VideoRenderEncoderTier, VideoRenderImage, VideoRenderJobEvent, VideoRenderJobEventError, VideoRenderJobLedger, VideoRenderJobOutcome, VideoRenderJobRow, VideoRenderOp, VideoRenderPath, VideoRenderProgram, VideoRenderProgramError, VideoRenderRun, VideoRenderScene, content_import_arguments, content_media_type, import_chunk_arguments, import_payload_chunks, media_export_bytes, spawned_job_completion, video_render_crop_is_admitted, video_render_image_url_is_admitted, video_render_path_is_well_formed};
+     pub use semio_framework_kernel_ui::{PresenceUpdate, UI_TURN_PATCHES_MAXIMUM, UI_TURN_PATCH_BUDGET_BYTES, UI_TURN_PATCH_OP_WIRE_ENVELOPE_BYTES, UI_TURN_PATCH_OWNER_BYTES, UI_TURN_PATCH_RETIRE_SLOTS, UI_TURN_PATCH_TRANSPORT_SLOTS, UI_TURN_PATCH_WIRE_ENVELOPE_BYTES, UiDirtyScope, UiDirtySection, UiPatch, UiPatchOp, UiTurnPatchTransfer, UiTurnPatchTransportLease, UiTurnPatchTransportProducer, UiTurnPatchTransportProgress, UiTurnPatchTransportStep, UiTurnPatches, UiTurnPatchesIntoIter, close_ui_turn_patch_owner_one, close_ui_turn_patch_owner_with_grant, close_ui_turn_patch_transport_one, close_ui_turn_patch_transport_session_one, close_ui_turn_patch_transport_with_grant, ui_patch_turn_bytes};
+ }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs b/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs	2026-12-23 22:07:10
++++ b/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs	2026-12-23 22:07:15
+@@ -637,6 +637,49 @@
+     DslValue::Object(entries)
+ }
+ 
++//#region 🫧️ContentDelivery
++/// 🫧️ The `read_as` of a `RequestFileOpen` that asks for the picked file as content: the shell stores its bytes as a byte
++/// tree and dispatches the import action once per file with `{file: BlobReference, name}` only.
++pub const FILE_OPEN_CONTENT: &str = "content";
++
++/// 🪪️ The argument carrying the `BlobReference`, beside `name`.
++pub const IMPORT_ARGUMENT_FILE: &str = "file";
++
++/// 🏷️ The media type of a picked file, by its extension alone so every host answers the same; unknown extensions are plain
++/// bytes, which a decoder refuses. Twin of TS `contentMediaType`; both drive `🧫️fixtures/🫧️content-delivery/🔣️.json`.
++pub fn content_media_type(name: &str) -> &'static str {
++    match name.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase()).as_deref() {
++        Some("step" | "stp") => "model/step",
++        Some("stl") => "model/stl",
++        Some("obj") => "model/obj",
++        Some("dwg") => "image/vnd.dwg",
++        Some("dxf") => "image/vnd.dxf",
++        Some("svg") => "image/svg+xml",
++        Some("pdf") => "application/pdf",
++        Some("json") => "application/json",
++        Some("png") => "image/png",
++        Some("jpg" | "jpeg") => "image/jpeg",
++        Some("webp") => "image/webp",
++        Some("ttf") => "font/ttf",
++        Some("otf") => "font/otf",
++        _ => "application/octet-stream",
++    }
++}
++
++/// 🎒️ The arguments one delivered file is dispatched with; `fan_out` as in [`import_chunk_arguments`].
++pub fn content_import_arguments(root: &str, byte_size: u64, media_type: &str, name: &str, fan_out: Option<(usize, usize)>) -> DslValue {
++    let text = |value: &str| DslValue::String(value.to_string());
++    let uint = |value: u64| DslValue::Number(semio_framework_value::Number::UInt(value));
++    let file = DslValue::Object(vec![("root".to_string(), text(root)), ("byteSize".to_string(), uint(byte_size)), ("mediaType".to_string(), text(media_type))]);
++    let mut entries = vec![(IMPORT_ARGUMENT_FILE.to_string(), file), (IMPORT_ARGUMENT_NAME.to_string(), text(name))];
++    if let Some((index, total)) = fan_out {
++        entries.push((IMPORT_ARGUMENT_INDEX.to_string(), uint(index as u64)));
++        entries.push((IMPORT_ARGUMENT_TOTAL.to_string(), uint(total as u64)));
++    }
++    DslValue::Object(entries)
++}
++//#endregion 🫧️ContentDelivery
++
+ //#region 📥️ImportStaging
+ /// 📦️ Chunks one staged import reassembles unless the action declares its own extent: 128 × [`IMPORT_CHUNK_BYTES`] =
+ /// 4 MiB, the byte authority of one document archive.
+diff -ruN a/🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/🟦️.ts b/🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/🟦️.ts
+--- a/🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/🟦️.ts	2026-12-23 22:07:10
++++ b/🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/🟦️.ts	2026-12-23 22:07:15
+@@ -98,6 +98,10 @@
+   IMPORT_CHUNK_BYTES,
+   importChunkArguments,
+   importChunkWithIntegerCarriers,
++  FILE_OPEN_CONTENT,
++  IMPORT_ARGUMENT_FILE,
++  contentImportArguments,
++  contentMediaType,
+   importPayloadChunks
+ } from "../../🗄️file-open-import/🟦️.ts";
+ export type { ImportChunk } from "../../🗄️file-open-import/🟦️.ts";
+diff -ruN a/🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🟦️.ts b/🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🟦️.ts
+--- a/🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🟦️.ts	2026-12-23 22:07:10
++++ b/🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🟦️.ts	2026-12-23 22:07:51
+@@ -85,6 +85,7 @@
+ 
+ /** 🔢️ Carries the file-open envelope's natural numbers, a file answer's `size` included, into the guest's exact unsigned fields. */
+ export function importChunkWithIntegerCarriers(args: Readonly<Record<string, unknown>>, unsigned: (value: bigint) => unknown): Readonly<Record<string, unknown>> {
++  if (IMPORT_ARGUMENT_FILE in args && !(IMPORT_ARGUMENT_PAYLOAD in args)) return contentImportWithIntegerCarriers(args, unsigned);
+   if (typeof args[IMPORT_ARGUMENT_NAME] !== "string" || typeof args[IMPORT_ARGUMENT_PAYLOAD] !== "string" || !(IMPORT_ARGUMENT_CHUNK in args) || !(IMPORT_ARGUMENT_CHUNK_COUNT in args)) return args;
+   const positions = [IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_TOTAL, ...(typeof args.mediaType === "string" ? ["size"] : [])];
+   const result = { ...args };
+@@ -95,5 +96,57 @@
+   return result;
+ }
+ //#endregion 📤️FileOpenImport
++//#region 🫧️ContentDelivery
++/** 🫧️ The `readAs` of a `requestFileOpen` that asks for the picked file as content: the shell stores its bytes as a byte
++ * tree and dispatches the import action once per file with `{file: BlobReference, name}` only — TS twin of Rust
++ * `kernel::FILE_OPEN_CONTENT`. */
++export const FILE_OPEN_CONTENT = "content";
++/** 🪪️ The argument carrying the `BlobReference`, beside `name` — TS twin of Rust `kernel::IMPORT_ARGUMENT_FILE`. */
++export const IMPORT_ARGUMENT_FILE = "file";
++
++const CONTENT_MEDIA_TYPES: Readonly<Record<string, string>> = {
++  step: "model/step",
++  stp: "model/step",
++  stl: "model/stl",
++  obj: "model/obj",
++  dwg: "image/vnd.dwg",
++  dxf: "image/vnd.dxf",
++  svg: "image/svg+xml",
++  pdf: "application/pdf",
++  json: "application/json",
++  png: "image/png",
++  jpg: "image/jpeg",
++  jpeg: "image/jpeg",
++  webp: "image/webp",
++  ttf: "font/ttf",
++  otf: "font/otf",
++};
++
++/** 🏷️ The media type of a picked file, by its extension alone so every host answers the same; unknown extensions are plain
++ * bytes, which a decoder refuses. Twin of Rust `kernel::content_media_type`; both drive `🧫️fixtures/🫧️content-delivery/🔣️.json`. */
++export function contentMediaType(name: string): string {
++  const dot = name.lastIndexOf(".");
++  const extension = dot < 0 ? "" : name.slice(dot + 1).replace(/[A-Z]/g, (letter) => letter.toLowerCase());
++  return Object.hasOwn(CONTENT_MEDIA_TYPES, extension) ? CONTENT_MEDIA_TYPES[extension]! : "application/octet-stream";
++}
++
++/** 🎒️ The arguments one delivered file is dispatched with; `fanOut` as in {@link importChunkArguments}. Twin of Rust
++ * `kernel::content_import_arguments`. */
++export function contentImportArguments(file: Readonly<{ root: string; byteSize: number; mediaType: string }>, name: string, fanOut?: { readonly index: number; readonly total: number }): Record<string, unknown> {
++  return { [IMPORT_ARGUMENT_FILE]: { root: file.root, byteSize: file.byteSize, mediaType: file.mediaType }, [IMPORT_ARGUMENT_NAME]: name, ...(fanOut ? { [IMPORT_ARGUMENT_INDEX]: fanOut.index, [IMPORT_ARGUMENT_TOTAL]: fanOut.total } : {}) };
++}
++
++/** 🔢️ Carries the natural numbers of a content import into the guest's exact unsigned fields. */
++function contentImportWithIntegerCarriers(args: Readonly<Record<string, unknown>>, unsigned: (value: bigint) => unknown): Readonly<Record<string, unknown>> {
++  const file = args[IMPORT_ARGUMENT_FILE] as { readonly root?: unknown; readonly byteSize?: unknown; readonly mediaType?: unknown } | null | undefined;
++  if (typeof file !== "object" || file === null || typeof file.root !== "string" || typeof file.mediaType !== "string" || typeof file.byteSize !== "number" || !Number.isSafeInteger(file.byteSize) || file.byteSize < 0) return args;
++  const result: Record<string, unknown> = { ...args, [IMPORT_ARGUMENT_FILE]: { ...file, byteSize: unsigned(BigInt(file.byteSize)) } };
++  for (const field of [IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_TOTAL]) {
++    const value = result[field];
++    if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) result[field] = unsigned(BigInt(value));
++  }
++  return result;
++}
++//#endregion 🫧️ContentDelivery
+ //#endregion InvocationResponse
+ // #endregion 🎠️Kernel
+diff -ruN a/🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🧬️schema/🔣️.json
+--- a/🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🧬️schema/🔣️.json	2026-12-23 22:07:15
+@@ -0,0 +1,15 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/framework/kernel/content-delivery/schema.json",
++  "title": "ContentImportArguments",
++  "description": "The arguments a shell dispatches the import action of a `requestFileOpen` with `readAs: \"content\"` with, once per picked file, after every blob of the file's byte tree is stored on the device. Retained `args` of the effect stand beside them. `index` and `total` are present exactly when the picker was opened with `multiple`.",
++  "type": "object",
++  "required": ["file", "name"],
++  "properties": {
++    "file": { "$ref": "https://json.schemas.assets.semio-tech.com/replication/mutation/byte-reference.json" },
++    "name": { "type": "string", "minLength": 1 },
++    "index": { "type": "integer", "minimum": 0 },
++    "total": { "type": "integer", "minimum": 1 }
++  },
++  "dependencies": { "index": ["total"], "total": ["index"] }
++}
+diff -ruN a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/📤️file-open-import/🦀️.rs b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/📤️file-open-import/🦀️.rs
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/📤️file-open-import/🦀️.rs	2026-12-23 22:07:10
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/📤️file-open-import/🦀️.rs	2026-12-23 22:07:15
+@@ -367,6 +367,24 @@
+     assert!(["3 KiB", "2 KiB", "one request", "eine Anfrage"].iter().all(|fact| message.contains(fact)), "{message}");
+ }
+ 
++/// 🫧️ Content delivery names the media types and arguments the shared fixture declares.
++#[test]
++fn a_delivered_file_is_dispatched_by_reference_only() {
++    use semio_framework_kernel_media_jobs::{content_import_arguments, content_media_type, FILE_OPEN_CONTENT};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🫧️content-delivery/🔣️.json")).expect("content-delivery fixture JSON");
++    let text = |value: &serde_json::Value| value.as_str().expect("text").to_string();
++    assert_eq!(fixture["readAs"], FILE_OPEN_CONTENT);
++    for row in fixture["mediaTypes"].as_array().expect("media types") {
++        assert_eq!(content_media_type(&text(&row["name"])), text(&row["mediaType"]), "{}", row["name"]);
++    }
++    for row in fixture["arguments"].as_array().expect("arguments") {
++        let file = &row["reference"];
++        let fan_out = row["fanOut"].as_object().map(|fan_out| (fan_out["index"].as_u64().expect("index") as usize, fan_out["total"].as_u64().expect("total") as usize));
++        let arguments = content_import_arguments(&text(&file["root"]), file["byteSize"].as_u64().expect("size"), &text(&file["mediaType"]), &text(&row["name"]), fan_out);
++        assert_eq!(serde_json::to_value(&arguments).expect("arguments"), row["args"], "{}", row["label"]);
++    }
++}
++
+ /// 📎️ LAW: a file field's answer is the import envelope plus `mediaType` and `size`; the app receives the whole payload with
+ /// every other argument, and two fields taking same-named files never share pages.
+ #[test]
+diff -ruN a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🫧️content-delivery/🔣️.json b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🫧️content-delivery/🔣️.json
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🫧️content-delivery/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🫧️content-delivery/🔣️.json	2026-12-23 22:07:15
+@@ -0,0 +1,198 @@
++{
++  "readAs": "content",
++  "blobBytes": 65536,
++  "mediaTypes": [
++    {
++      "name": "a.step",
++      "mediaType": "model/step"
++    },
++    {
++      "name": "b.STP",
++      "mediaType": "model/step"
++    },
++    {
++      "name": "c.stl",
++      "mediaType": "model/stl"
++    },
++    {
++      "name": "d.obj",
++      "mediaType": "model/obj"
++    },
++    {
++      "name": "e.dwg",
++      "mediaType": "image/vnd.dwg"
++    },
++    {
++      "name": "f.dxf",
++      "mediaType": "image/vnd.dxf"
++    },
++    {
++      "name": "g.SVG",
++      "mediaType": "image/svg+xml"
++    },
++    {
++      "name": "h.pdf",
++      "mediaType": "application/pdf"
++    },
++    {
++      "name": "i.json",
++      "mediaType": "application/json"
++    },
++    {
++      "name": "j.png",
++      "mediaType": "image/png"
++    },
++    {
++      "name": "k.JPG",
++      "mediaType": "image/jpeg"
++    },
++    {
++      "name": "l.jpeg",
++      "mediaType": "image/jpeg"
++    },
++    {
++      "name": "m.webp",
++      "mediaType": "image/webp"
++    },
++    {
++      "name": "n.ttf",
++      "mediaType": "font/ttf"
++    },
++    {
++      "name": "o.otf",
++      "mediaType": "font/otf"
++    },
++    {
++      "name": "p.3dm",
++      "mediaType": "application/octet-stream"
++    },
++    {
++      "name": "step",
++      "mediaType": "application/octet-stream"
++    },
++    {
++      "name": "q.",
++      "mediaType": "application/octet-stream"
++    },
++    {
++      "name": "r.tar.stl",
++      "mediaType": "model/stl"
++    },
++    {
++      "name": "s.constructor",
++      "mediaType": "application/octet-stream"
++    }
++  ],
++  "arguments": [
++    {
++      "label": "one file",
++      "reference": {
++        "root": "065da3e56978d97b0304b29298159c94a1d07d4538ab280ee099c6f260aad1ee",
++        "byteSize": 65537,
++        "mediaType": "model/stl"
++      },
++      "name": "Gehäuse.stl",
++      "fanOut": null,
++      "args": {
++        "file": {
++          "root": "065da3e56978d97b0304b29298159c94a1d07d4538ab280ee099c6f260aad1ee",
++          "byteSize": 65537,
++          "mediaType": "model/stl"
++        },
++        "name": "Gehäuse.stl"
++      }
++    },
++    {
++      "label": "the second of three",
++      "reference": {
++        "root": "065da3e56978d97b0304b29298159c94a1d07d4538ab280ee099c6f260aad1ee",
++        "byteSize": 65537,
++        "mediaType": "model/stl"
++      },
++      "name": "Gehäuse.stl",
++      "fanOut": {
++        "index": 1,
++        "total": 3
++      },
++      "args": {
++        "file": {
++          "root": "065da3e56978d97b0304b29298159c94a1d07d4538ab280ee099c6f260aad1ee",
++          "byteSize": 65537,
++          "mediaType": "model/stl"
++        },
++        "name": "Gehäuse.stl",
++        "index": 1,
++        "total": 3
++      }
++    }
++  ],
++  "files": [
++    {
++      "label": "one byte",
++      "seed": 11,
++      "name": "dot.obj",
++      "reference": {
++        "root": "12414ed4100d1cf184b2002a5084c3e8762688b62e2393a33739a3c26261b84e",
++        "byteSize": 1,
++        "mediaType": "model/obj"
++      },
++      "chunks": [
++        "12414ed4100d1cf184b2002a5084c3e8762688b62e2393a33739a3c26261b84e"
++      ]
++    },
++    {
++      "label": "exactly one chunk",
++      "seed": 12,
++      "name": "Halter.STEP",
++      "reference": {
++        "root": "792ba289919595bba342878468b09e2ae95ae49d481836e5407b35c2e581d4e5",
++        "byteSize": 65536,
++        "mediaType": "model/step"
++      },
++      "chunks": [
++        "792ba289919595bba342878468b09e2ae95ae49d481836e5407b35c2e581d4e5"
++      ]
++    },
++    {
++      "label": "one byte over",
++      "seed": 13,
++      "name": "Gehäuse.stl",
++      "reference": {
++        "root": "065da3e56978d97b0304b29298159c94a1d07d4538ab280ee099c6f260aad1ee",
++        "byteSize": 65537,
++        "mediaType": "model/stl"
++      },
++      "chunks": [
++        "86ef5d33126cda873645fbfc02a5673e113b7d7b6235a230ba49f23cd0caa76a",
++        "75a27bf67cf8c55457e3d80f31570a6bc8c37185b5fe190b47100c5cf0d52465"
++      ]
++    },
++    {
++      "label": "several chunks",
++      "seed": 14,
++      "name": "plan.final.DWG",
++      "reference": {
++        "root": "a8c611f04fa8fa16a42417c2f092c1f085210c88deb50a5e6acded0cc9e78b3b",
++        "byteSize": 328001,
++        "mediaType": "image/vnd.dwg"
++      },
++      "chunks": [
++        "b5393e1b5cf2962dc4e030b151bc8a5038f74cc87d4af972a6c55501a9f1667e",
++        "8d311a930e5715d29c829e9df8a641eb3b308bcfb5c4c30b7dff9f96466e29f1",
++        "13cd53cde9947c3439051014d25ab6897e3cd7de01ec99f8c7486f91f605ca98",
++        "32322e1a4321eed34141c5cce60ad79e46bec49ae7dd84358dcbea2ac9ecb976",
++        "a9819f5cc01130cad9252657b0697c87e5eeb9a21891c6902e5b8fcedf3e9da6",
++        "ca350be82bdd96cf8673f41dd14003b8f4382660716dec7d355dc1856a4d793f"
++      ]
++    }
++  ],
++  "offsets": [
++    0,
++    1,
++    65535,
++    65536,
++    65537,
++    196615,
++    328000
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🎠️kernel.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🎠️kernel.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🎠️kernel.json	2026-12-23 22:07:12
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🎠️kernel.json	2026-12-23 22:07:15
+@@ -3,6 +3,7 @@
+   "root": "🧰️framework/🔨️modules/🎠️kernel",
+   "documents": {
+     "https://json.schemas.assets.semio-tech.com/framework/kernel/extension-routing/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🔀️extension-routing/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/framework/kernel/content-delivery/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/framework/kernel/framework-notices/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️framework-notices/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/framework/kernel/history-notices/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️history-notices/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/framework/kernel/history-patch/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️history-patch/🔣️.json",

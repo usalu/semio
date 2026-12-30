@@ -13,7 +13,7 @@ pub struct ChangeAssumedRailSw0 {
     pub new_assumed_rail_sw0: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAssumedRailSw0 where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_assumed_rail_sw0::ChangeAssumedRailSw0> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAssumedRailSw0 where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeAssumedRailSw0> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "assumed-rail-sw0",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAssumedRailSw0 whe
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeAssumedRailSw0 where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_assumed_rail_sw0::ChangeAssumedRailSw0> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeAssumedRailSw0 where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeAssumedRailSw0> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_assumed_rail_sw0::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_assumed_rail_sw0::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

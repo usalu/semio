@@ -28,11 +28,11 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for RemoveFloor where Op: pr
 
 impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for RemoveFloor where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::insert_floor::InsertFloor> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::remove_floor::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::remove_floor::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

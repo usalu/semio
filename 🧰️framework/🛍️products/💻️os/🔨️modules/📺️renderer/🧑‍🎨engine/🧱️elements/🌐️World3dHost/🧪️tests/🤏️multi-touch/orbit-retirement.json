@@ -1,0 +1,33 @@
+[
+  {
+    "name": "inside release",
+    "target": "inside",
+    "type": "pointerup"
+  },
+  {
+    "name": "outside release",
+    "target": "outside",
+    "type": "pointerup"
+  },
+  {
+    "name": "outside cancellation",
+    "target": "outside",
+    "type": "pointercancel"
+  },
+  {
+    "name": "outside engaged Alt orbit",
+    "target": "outside",
+    "type": "pointerup",
+    "engaged": true
+  },
+  {
+    "name": "stopped inside release",
+    "target": "stopped",
+    "type": "pointerup"
+  },
+  {
+    "name": "window blur",
+    "target": "blur",
+    "type": "blur"
+  }
+]

@@ -1,8 +1,9 @@
 /** ⌨️ Shift+F10 and the menu key on a focused 3D drawing open its context menu and pick nothing. */
 // #region 🔌️Adapters
+import "../🧊️scene-refs/🟦️.ts";
 import law from "./ownership.json" with { type: "json" };
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
-import { createElement, type ReactNode } from "react";
+import { createElement, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 // #endregion 🔌️Adapters
 
@@ -35,6 +36,11 @@ vi.mock("@semio-tech/infinite-world-r3f", async (importOriginal) => {
 });
 
 import { World3dHost } from "../../🟦️.tsx";
+import { ToolRunProvisionalIdsContext } from "../../⏯️tool-run-trace/🟦️.tsx";
+import { AppArgumentKeybindingsContext } from "../../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { editorBindsKeyV1 } from "../../⌨️keyboard/🟦️.ts";
+import sceneFixture from "../🧫️fixtures/⏯️tool-run-trace-mount.json" with { type: "json" };
+import { PerspectiveCamera, Vector3 } from "three";
 import { WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 
 afterEach(cleanup);
@@ -87,4 +93,66 @@ it.each(law.replace)("retires a visible world menu on %s", async key => {
   expect(view.getByText("Inspect model")).toBeTruthy();
   change(key);
   expect(document.body.textContent).not.toContain("Inspect model");
+});
+
+it.each(law.keyboardOwnership)("respects keyboard ownership for $key, composing=$composing, prevented=$prevented", async (row) => {
+  const actions = vi.fn();
+  const request = vi.fn(async () => []);
+  const view = render(createElement(WindowInstanceIdContext.Provider, { value: "model:1" }, createElement(World3dHost as never, { node, onAction: actions, requestContextMenu: request })));
+  const host = view.container.querySelector<HTMLElement>("[data-surface-id]")!;
+  host.focus();
+  const event = new KeyboardEvent("keydown", { key: row.key, isComposing: row.composing, bubbles: true, cancelable: true });
+  if (row.prevented) event.preventDefault();
+  await act(async () => { host.dispatchEvent(event); });
+  expect(actions.mock.calls.some(([action]) => action.action === "clearSelection" || action.action === "worldPick")).toBe(row.selectionCleared);
+  expect(request.mock.calls.length > 0).toBe(row.menuOpened);
+});
+
+it.each(law.arrowOwnership)("routes selected=$selected bound=$bound arrow to its owner", async (row) => {
+  const actions = vi.fn();
+  const owner = vi.fn();
+  const bindings = row.bound ? [{ keys: "arrowright", action: { action: "fixture.action" } }] : [];
+  const selectedNode = { ...node, world3d: { ...node.world3d, instancesJson: JSON.stringify([sceneFixture.instances[0]]), meshesJson: JSON.stringify(Object.fromEntries(sceneFixture.meshes.map((mesh) => [mesh.id, mesh.data]))), selectionJson: JSON.stringify({ ids: row.selected ? [sceneFixture.instances[0]!.id] : [] }) } };
+  const view = render(createElement(AppArgumentKeybindingsContext.Provider, { value: bindings }, createElement("div", { onKeyDown: (event: ReactKeyboardEvent) => { if (editorBindsKeyV1(event.nativeEvent, bindings, new Map())) owner(); } }, createElement(WindowInstanceIdContext.Provider, { value: "model:1" }, createElement(World3dHost as never, { node: selectedNode, onAction: actions })))));
+  const host = view.container.querySelector<HTMLElement>("[data-surface-id]")!;
+  host.focus();
+  fireEvent.keyDown(host, { key: "ArrowRight" });
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 450)); });
+  expect(actions.mock.calls.some(([action]) => action.action === "translateSelection")).toBe(row.translation);
+  if (row.translation) expect(actions).toHaveBeenCalledWith(expect.objectContaining({ action: "translateSelection", args: expect.objectContaining({ ids: [sceneFixture.instances[0]!.id], dx: 1, dy: 0, dz: 0 }) }));
+  expect(actions.mock.calls.some(([action]) => action.action === "setCamera")).toBe(row.camera);
+  expect(owner.mock.calls.length > 0).toBe(row.owner);
+});
+
+it.each(law.touchRelease)("$release during a touch orbit does not invent a selection", async ({ release, selected }) => {
+  const actions = vi.fn();
+  const instance = sceneFixture.instances[0]!;
+  const sceneNode = { ...node, world3d: { ...node.world3d, meshesJson: JSON.stringify(sceneFixture.meshes), instancesJson: JSON.stringify([instance]), selectionJson: JSON.stringify({ ids: [], selectionMode: "object" }), interactionJson: JSON.stringify({ activeUtility: "select" }) } };
+  const view = render(createElement(WindowInstanceIdContext.Provider, { value: "model:1" }, createElement(World3dHost as never, { node: sceneNode, onAction: actions })));
+  const host = view.container.querySelector<HTMLElement>("[data-surface-id]")!;
+  host.getBoundingClientRect = () => new DOMRect(0, 0, 800, 800);
+  const camera = new PerspectiveCamera(45, 1, 0.1, 1000); camera.position.set(10, -10, 10); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true);
+  const point = new Vector3(instance.position[0] + 0.5, instance.position[1] + 0.5, instance.position[2]).project(camera);
+  const x = (point.x + 1) * 400, y = (1 - point.y) * 400;
+  const pointer = (type: string) => { const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: type === "pointercancel" ? -1 : 0, clientX: x, clientY: y }); Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: "touch" }, isPrimary: { value: true } }); return event; };
+  await act(async () => { host.dispatchEvent(pointer("pointerdown")); host.dispatchEvent(pointer(release)); });
+  expect(actions.mock.calls.some(([action]) => action.action === "worldPick" || action.action === "worldSelect")).toBe(selected);
+});
+
+it.each(law.provisionalPick)("mounted viewport ignores $name", async ({ real, expected, source }) => {
+  const actions = vi.fn();
+  const base = sceneFixture.instances[0]!;
+  const preview = { ...base, id: "preview", interactionId: "preview-alias", meshId: "pending", provisional: source === "authored", disabled: source === "disabled" };
+  const provisionalIds = new Set(source === "id" ? ["preview"] : source === "alias" ? ["preview-alias"] : []);
+  const instances = real ? [preview, { ...base, id: "real" }] : [preview];
+  const world = { ...node, world3d: { ...node.world3d, meshesJson: JSON.stringify(sceneFixture.meshes), instancesJson: JSON.stringify(instances), selectionJson: JSON.stringify({ ids: [], selectionMode: "object" }), interactionJson: JSON.stringify({ activeUtility: "select" }) } };
+  const view = render(createElement(ToolRunProvisionalIdsContext.Provider, { value: provisionalIds }, createElement(WindowInstanceIdContext.Provider, { value: "model:1" }, createElement(World3dHost as never, { node: world, onAction: actions }))));
+  const host = view.container.querySelector<HTMLElement>("[data-surface-id]")!; host.getBoundingClientRect = () => new DOMRect(0, 0, 800, 800);
+  const camera = new PerspectiveCamera(45, 1, 0.1, 1000); camera.position.set(10, -10, 10); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true);
+  const point = new Vector3(base.position[0] + 0.5, base.position[1] + 0.5, base.position[2]).project(camera);
+  const pointer = (type: string) => { const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: (point.x + 1) * 400, clientY: (1 - point.y) * 400 }); Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: "touch" }, isPrimary: { value: true } }); return event; };
+  await act(async () => { host.dispatchEvent(pointer("pointerdown")); host.dispatchEvent(pointer("pointerup")); });
+  const selected = actions.mock.calls.filter(([action]) => action.action === "worldPick");
+  if (expected === null) expect(selected).toHaveLength(0);
+  else expect(selected).toEqual([[expect.objectContaining({ action: "worldPick", args: expect.objectContaining({ id: expected === -1 ? null : expected }) })]]);
 });

@@ -66,8 +66,9 @@ export function ownedCallerViewContextV1(caller: ResolvedPluginViewState, retain
   const ids = [caller.windowId, caller.focusedWindowId, ...(caller.windowInstances ?? []).map(window => window.id), ...Object.keys(caller.activeUtilityByWindowId ?? {}), ...Object.keys(caller.toolRunTraceCursorByWindowId ?? {})].filter((id): id is string => id !== undefined);
   if (ids.some(id => { const owner = spawnedIdOfWindowInstanceV1(id, spawnedIds); return owner !== null && owner !== spawnedId; })) return null;
   const guestId = (id: string): string => guestWindowIdV1(id, spawnedIds) ?? id;
+  const { recentWindowIds: _callerRecentWindowIds, ...callerView } = caller;
   const normalized: ResolvedPluginViewState = {
-    ...caller,
+    ...callerView,
     ...(caller.windowId === undefined ? {} : { windowId: guestId(caller.windowId) }),
     ...(caller.focusedWindowId === undefined ? {} : { focusedWindowId: guestId(caller.focusedWindowId) }),
     ...(caller.windowInstances === undefined ? {} : { windowInstances: caller.windowInstances.map(window => ({ ...window, id: guestId(window.id) })) }),

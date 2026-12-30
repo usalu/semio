@@ -106,6 +106,9 @@ describe("AgentApprovalAffordance", () => {
     expect(section.getAttribute("tabindex")).toBe("-1");
     for (const attribute of ["data-shared-border-frame", "data-shared-border-edges", "data-shared-border-interactive", "data-shared-border-cell", "data-shared-border-group"]) expect(section.hasAttribute(attribute), attribute).toBe(false);
     expect(section.querySelectorAll("[data-shared-border-frame]").length).toBeGreaterThan(0);
+    const decisions = section.querySelector('[role="group"]');
+    expect(decisions?.hasAttribute("data-shared-border-wrap")).toBe(true);
+    expect(decisions?.hasAttribute("data-shared-border-frame")).toBe(true);
   });
 
   it("falls back to the raw summary text for a plain-text approval", () => {

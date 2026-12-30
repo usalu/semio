@@ -1,0 +1,11 @@
+# Comparison window drag review
+
+The Display tree arms a native template drag and its pointer palette drag from the transfer handle on a draggable template row. Dragging the center of the row does not arm that handle. The docking mode computes either a tab insertion or a split from the release location inside its body; the template drop path does not create a floating window. The previous harness waited for a dock tab after dragging the row center.
+
+The ticket harness now drags the transfer handle with stepped pointer movement onto the existing page canvas and records matching rows, payloads, handle geometry, mode bounds, tabs and window elements both before and after the attempt. The after capture and screenshot run even when the expected tab does not appear. This remains a hypothesis pending a real browser rerun; the TypeScript parser check passed, and no browser or product build was run.
+
+The r4-comp2 DOM evidence shows two identically named rows: the first carries the exact window template MIME and payload, with a transfer grip; the last is a section with only a sort grip. The driver now identifies the single row by its declared MIME and parsed windowKindId, then uses its transfer grip. Browser verification remains pending.
+
+The r4-comp3 after snapshots show successful drops in both locales: the selected dock tab is mode-dock-tab-1.1.1-pdf.compare-1. The previous wait assumed a bare kind rather than a generated instance ID. The harness now discovers the actual instance from the dock tab, activates it and uses that instance in comparison and accessibility panel lookup; the source parses. The downstream journeys remain to be rerun.
+
+The out2 compare-probe-r4 English journey opened later.pdf, chose earlier.pdf, and published the expected brown-to-red change and page addition after 30.364 seconds; activating the change highlighted it. No console errors occurred. The original six-second check was premature. This disproves the hypothesis that generic dispatch projection blocked this run. The same-document check sampled the prior report immediately; the driver now waits for a changed report, and a fresh run is queued. The picked file is the baseline and the open document is the current revision, matching the engine and its highlight target.

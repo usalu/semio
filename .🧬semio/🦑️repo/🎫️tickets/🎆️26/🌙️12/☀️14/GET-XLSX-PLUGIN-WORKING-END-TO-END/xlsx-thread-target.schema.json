@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Provisional revision-bound original OOXML thread selection",
+  "description": "A provisional locator, not authorization. A live Store owner must bind and revalidate the exact original base revision, source and OPC graph.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "baseRevision",
+    "workbookPart",
+    "worksheetPart",
+    "threadPart",
+    "personPart",
+    "rootNodeIndex",
+    "rootId",
+    "rootPersonId",
+    "cell",
+    "resolved"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "workbookPart": {
+      "$ref": "#/$defs/part"
+    },
+    "worksheetPart": {
+      "$ref": "#/$defs/part"
+    },
+    "threadPart": {
+      "$ref": "#/$defs/part"
+    },
+    "personPart": {
+      "$ref": "#/$defs/part"
+    },
+    "rootNodeIndex": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "rootId": {
+      "type": "string",
+      "pattern": "^\\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\\}$"
+    },
+    "rootPersonId": {
+      "type": "string",
+      "pattern": "^\\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\\}$"
+    },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "row",
+        "column"
+      ],
+      "properties": {
+        "row": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16383
+        }
+      }
+    },
+    "resolved": {
+      "type": "boolean"
+    },
+    "baseRevision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "$defs": {
+    "part": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\?#]+$"
+    }
+  }
+}

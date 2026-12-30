@@ -1,0 +1,5 @@
+# Scoped transition row comparison facade
+
+The held 2fb78e native derived-replay compile failed because `semio_os_spr::causal::ScopedTransitionRowComparison` was absent from the replication facade's explicit causal export list. The real causal package already exports this exact type from `transition-row-comparison.rs`; its `advance` borrows both authenticated rows each turn, matching the real `transition-candidate.rs` caller. The separate `transition-comparison.rs` type and implementation remain untouched.
+
+The live replication facade now reexports the existing scoped row type beside its retained counterpart. `causal-scoped-row-export-check.py` failed on the missing export, then passed (`20261229T184355341Z-63418-v1pwo8`); it checks source wiring and is not Rust type checking. Scoped `repo limits` reported zero near or over rows, and pinned rustfmt parsed the facade without writes (`20261229T184414206Z-63782-ko3ulx`, 512 MB lane). No Cargo compiler or test ran; the held source was not modified.

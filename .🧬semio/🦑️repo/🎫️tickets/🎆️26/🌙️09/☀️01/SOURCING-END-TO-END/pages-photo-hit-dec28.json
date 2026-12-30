@@ -1,0 +1,50 @@
+[
+  {
+    "name": "waits until exact unoccluded photo",
+    "samples": [
+      {
+        "id": "unrelated",
+        "canvas": true
+      },
+      {
+        "id": "view-1",
+        "canvas": false
+      },
+      {
+        "id": "view-1",
+        "canvas": true
+      }
+    ],
+    "clickIndex": 2
+  },
+  {
+    "name": "refuses an occluded photo",
+    "samples": [
+      {
+        "id": "view-1",
+        "canvas": false
+      }
+    ],
+    "clickIndex": null
+  },
+  {
+    "name": "never guesses a foreign photo",
+    "samples": [
+      {
+        "id": "view-2",
+        "canvas": true
+      }
+    ],
+    "clickIndex": null
+  },
+  {
+    "name": "accepts the real event-source ancestor of a pointer-transparent canvas",
+    "samples": [
+      {
+        "id": "view-1",
+        "eventSource": true
+      }
+    ],
+    "clickIndex": 0
+  }
+]

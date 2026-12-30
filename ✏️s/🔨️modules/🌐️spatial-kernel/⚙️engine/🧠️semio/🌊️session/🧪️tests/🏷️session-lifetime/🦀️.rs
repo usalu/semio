@@ -260,3 +260,40 @@ fn bounded_family_retirement_preserves_siblings_waits_readers_and_can_pause() {
     retire_port(sealed);
     actor.retire(STOCK);
 }
+
+#[test]
+fn exact_box_exchange_import_is_scoped_and_rejects_v1_or_hostile_geometry() {
+    let source=include_str!("../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json");
+    let mut doc:Value=serde_json::from_str(source).unwrap();
+    let session=Session::new();
+    let result:Value=serde_json::from_str(&session.import_solid_json("semio-brep-box-v2",source,1e-9)).unwrap();
+    let handle=result["handles"][0].as_str().unwrap().to_owned();
+    assert_eq!(invoke(&session,"volume",json!({"shape":handle}))["value"].as_f64(),Some(1.0));
+    doc["version"]=json!(1);
+    let bad:Value=serde_json::from_str(&session.import_solid_json("semio-brep-box-v2",&doc.to_string(),1e-9)).unwrap();
+    assert!(bad.get("error").is_some());
+    doc["version"]=json!(2); doc["curves3"][0]["direction"][0]=json!(0.25);
+    let bad:Value=serde_json::from_str(&session.import_solid_json("semio-brep-box-v2",&doc.to_string(),1e-9)).unwrap();
+    assert!(bad.get("error").is_some());
+    let cylinder=include_str!("../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cylinder.json");
+    let bad:Value=serde_json::from_str(&session.import_solid_json("semio-brep-box-v2",cylinder,1e-9)).unwrap(); assert!(bad.get("error").is_some());
+    let oversized=" ".repeat(262145);
+    let bad:Value=serde_json::from_str(&session.import_solid_json("semio-brep-box-v2",&oversized,1e-9)).unwrap(); assert!(bad.get("error").is_some());
+    assert_eq!(invoke(&session,"volume",json!({"shape":handle}))["value"].as_f64(),Some(1.0));
+}
+
+fn exact_box_test_glb(payload:&[u8],transform:bool)->Vec<u8> {
+    let mut node=json!({"mesh":0});if transform {node["translation"]=json!([1,0,0]);}
+    let doc=json!({"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[node],"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[0,0,0]}],"buffers":[{"byteLength":36+payload.len()}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":payload.len()}],"extensionsUsed":["SEMIO_brep"],"extensions":{"SEMIO_brep":{"bufferView":1}}});
+    let mut json=serde_json::to_vec(&doc).unwrap();while json.len()%4!=0 {json.push(b' ')}let mut bin=vec![0u8;36];bin.extend_from_slice(payload);while bin.len()%4!=0 {bin.push(0)}let len=12+8+json.len()+8+bin.len();let mut out=Vec::new();out.extend_from_slice(b"glTF");out.extend_from_slice(&2u32.to_le_bytes());out.extend_from_slice(&(len as u32).to_le_bytes());out.extend_from_slice(&(json.len() as u32).to_le_bytes());out.extend_from_slice(b"JSON");out.extend_from_slice(&json);out.extend_from_slice(&(bin.len() as u32).to_le_bytes());out.extend_from_slice(b"BIN\0");out.extend_from_slice(&bin);out
+}
+#[test]
+fn exact_box_glb_is_explicit_and_refuses_placement_or_legacy_payload() {
+    let payload=include_bytes!("../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json");
+    let session=Session::new();let encode=|bytes:&[u8]|semio_os_flow::mesh::encode_base64(bytes);
+    let good=exact_box_test_glb(payload,false);let result:Value=serde_json::from_str(&session.import_solid_json("semio-brep-box-v2-glb",&encode(&good),1e-9)).unwrap();let handle=result["handles"][0].as_str().unwrap().to_owned();assert_eq!(invoke(&session,"volume",json!({"shape":handle}))["value"].as_f64(),Some(1.0));
+    let placed=exact_box_test_glb(payload,true);let bad:Value=serde_json::from_str(&session.import_solid_json("semio-brep-box-v2-glb",&encode(&placed),1e-9)).unwrap();assert!(bad.get("error").is_some());
+    let mut v:Value=serde_json::from_slice(payload).unwrap();v["version"]=json!(1);let legacy=exact_box_test_glb(v.to_string().as_bytes(),false);let bad:Value=serde_json::from_str(&session.import_solid_json("semio-brep-box-v2-glb",&encode(&legacy),1e-9)).unwrap();assert!(bad.get("error").is_some());
+    let bad:Value=serde_json::from_str(&session.import_solid_json("semio-brep-box-v2-glb",&"A".repeat(1_398_105),1e-9)).unwrap();assert!(bad.get("error").is_some());
+    assert_eq!(invoke(&session,"volume",json!({"shape":handle}))["value"].as_f64(),Some(1.0));
+}

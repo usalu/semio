@@ -210,6 +210,9 @@
     }
   ],
   "chunkCases": [
+    {"id": "surrogate-pair-crosses-planning-scan", "payloadRuns": [{"character": "a", "count": 524287}, {"character": "😀", "count": 1}, {"character": "z", "count": 32769}], "chunkByteLengths": [32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32767, 32768, 5]},
+    {"id": "ascii-and-unicode-carry-exact-wire-width-across-scans", "payloadRuns": [{"character": "a", "count": 524288}, {"character": "€", "count": 1}, {"character": "z", "count": 524286}, {"character": "ß", "count": 1}], "chunkByteLengths": [32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 3]},
+    {"id": "mixed-script-spans-multiple-planning-scans", "payloadRuns": [{"character": "a😀", "count": 175000}], "chunkByteLengths": [32766, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 32765, 23109]},
     {
       "id": "empty-pick-is-still-one-chunk",
       "why": "A picked empty file is a real pick. One chunk of zero bytes, never zero chunks, or the guest is never told the run happened.",

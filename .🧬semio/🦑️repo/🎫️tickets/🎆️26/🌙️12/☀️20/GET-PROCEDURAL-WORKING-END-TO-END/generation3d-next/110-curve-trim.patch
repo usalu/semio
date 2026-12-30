@@ -1,0 +1,183 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs	2026-12-22 16:36:42
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs	2026-12-23 03:18:06
+@@ -2,7 +2,7 @@
+ //! observes cancellation and disposes every handle it created unless its answer was published.
+ 
+ use neural_engine::retirement::RetainedDictionaryInput;
+-use neural_engine::{Dictionary, EvalError, Operator, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, ValueRetirement};
++use neural_engine::{with_notices, ColdOwner, Dictionary, EvalError, Notice, Operator, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, ValueRetirement, NOTICES_KEY};
+ use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle};
+ use semio_framework_job::StepContext;
+ use semio_framework_value::{DslValue, FromValue, OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, ToValue, ValueError, ValueRefusalKind};
+@@ -59,6 +59,18 @@
+ /// 🧱️ Builds an object from named members.
+ pub fn object<const N: usize>(members: [(&str, DslValue); N]) -> DslValue {
+     DslValue::Object(members.into_iter().map(|(key, value)| (key.to_string(), value)).collect())
++}
++
++/// 📣️ Adds what was adjusted to an answer under the reserved notices key.
++pub fn noticed(output: DslValue, notices: &[Notice]) -> DslValue {
++    let carried = ColdOwner::new(with_notices(Dictionary::new(), notices));
++    match (output, carried.get(NOTICES_KEY)) {
++        (DslValue::Object(mut members), Some(value)) => {
++            members.push((NOTICES_KEY.to_string(), value.to_value()));
++            DslValue::Object(members)
++        }
++        (output, _) => output,
++    }
+ }
+ 
+ /// 🏷️ Builds a typed object carrying its schema.
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs	2026-12-23 00:32:27
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs	2026-12-23 03:18:06
+@@ -2,9 +2,9 @@
+ //! divide, frame, offset, trim, join and project such paths.
+ 
+ use crate::planes::frame_value;
+-use crate::staged::{deferred, each, listed, number, object, once, triple, Ledger, Stages};
++use crate::staged::{deferred, each, listed, noticed, number, object, once, triple, Ledger, Stages};
+ use flow::authoring::{read_integer, read_number};
+-use neural_engine::{Dictionary, EvalError};
++use neural_engine::{Dictionary, EvalError, Notice};
+ use semio_framework_3d_brep_curve::curve_ops::{arc_length, interpolate_curve, param_at_length, reverse_nurbs, split_nurbs, ParamMethod};
+ use semio_framework_3d_brep_curve::{Curve3, NurbsCurve3};
+ use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle, ShapeRoot, ShapeValue, ShapeWire};
+@@ -204,6 +204,18 @@
+         Path { pieces, closed: false }
+     }
+ 
++    /// ➰️ The part from one arc length to another; on a closed path an end beyond the length runs on through the seam.
++    fn span(&self, start: f64, end: f64) -> Path {
++        let length = self.length();
++        if end <= length + JOIN_TOLERANCE {
++            return self.between(start, end);
++        }
++        let mut part = self.between(start, length);
++        part.pieces.extend(self.between(0.0, end - length).pieces);
++        part.closed = end - start >= length - JOIN_TOLERANCE;
++        part
++    }
++
+     fn sampled(&self) -> Vec<Pnt3> {
+         self.pieces.iter().flat_map(|piece| piece.samples(16).map(|parameter| piece.curve.eval(parameter)).collect::<Vec<_>>()).collect()
+     }
+@@ -401,22 +413,40 @@
+     at.into_iter().map(|length| frame_at(&mut state, length)).collect()
+ }
+ 
+-/// 🪓️ The part of a curve between two fractions of its length.
++/// 🪓️ The part of a curve between two fractions of its length. Fractions outside `0..1` are clamped, a reversed range on
++/// an open curve is swapped and on a closed curve runs through the seam.
+ pub fn trim(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
+     let curve = read_geometry(input, "curve")?;
+-    let (start, end) = (read_number(input, "start")?, read_number(input, "end")?);
+-    if !(0.0..=1.0).contains(&start) || !(0.0..=1.0).contains(&end) || start >= end {
+-        return Err(invalid("start and end must be fractions with 0 <= start < end <= 1"));
++    let given = [read_number(input, "start")?, read_number(input, "end")?];
++    if !given.iter().all(|fraction| fraction.is_finite()) {
++        return Err(invalid("start and end must be numbers"));
+     }
+     Ok(once(move |kernel, ledger| {
+         let path = read_path(kernel, &curve)?;
+         let length = path.length();
+-        let part = path.between(start * length, end * length);
++        let [mut start, mut end] = given.map(|fraction| fraction.clamp(0.0, 1.0));
++        let mut notices = Vec::new();
++        if [start, end] != given {
++            notices.push(Notice::new("curve.trim.clamped", &[("start", start.to_string()), ("end", end.to_string())], format!("The range was limited to the curve: {start} to {end}."), format!("Der Bereich wurde auf die Kurve begrenzt: {start} bis {end}.")));
++        }
++        if (end - start).abs() * length <= JOIN_TOLERANCE {
++            return Err(invalid("there is no length between start and end"));
++        }
++        if start > end {
++            if path.closed {
++                end += 1.0;
++                notices.push(Notice::new("curve.trim.wrapped", &[], "The range runs through the seam of the closed curve.", "Der Bereich läuft über die Nahtstelle der geschlossenen Kurve."));
++            } else {
++                std::mem::swap(&mut start, &mut end);
++                notices.push(Notice::new("curve.trim.swapped", &[], "Start and end were swapped.", "Anfang und Ende wurden vertauscht."));
++            }
++        }
++        let part = path.span(start * length, end * length);
+         if part.pieces.is_empty() {
+-            return Err(invalid("the trimmed part is shorter than the tolerance"));
++            return Err(invalid("there is no length between start and end"));
+         }
+         let handle = create_path(kernel, &part)?;
+-        Ok(object([("result", ledger.publish(kernel, handle)?)]))
++        Ok(noticed(object([("result", ledger.publish(kernel, handle)?)]), &notices))
+     }))
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts	2026-12-23 03:18:06
+@@ -0,0 +1,35 @@
++import { expect, test } from "bun:test";
++import { CurvePath, EllipseCurve, LineCurve3, Vector3, type Curve } from "three";
++import fixture from "../🧫️fixtures/🧭️modelling/🔣️.json";
++
++const row = (name: string) => fixture.cases.find((row) => row.name === name)! as unknown as { input: Record<string, never>; expect: Record<string, never>[] };
++
++const wanted = (name: string, channel: string, kind = "length") => row(name).expect.find((entry) => entry["channel"] === channel && kind in entry)![kind] as unknown as number;
++
++const close = (actual: number, expected: number) => expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1e-5 * Math.max(1, Math.abs(expected)));
++
++const line = (from: number[], to: number[]) => new LineCurve3(new Vector3(...from), new Vector3(...to));
++
++const arc = (from: number, to: number, x = 1, y = x) => new EllipseCurve(0, 0, x, y, from, to, false, 0);
++
++const measured = (curve: Curve<Vector3> | Curve<{ x: number; y: number; distanceTo(other: never): number }>, from: number, to: number, steps = 20000) => {
++  let length = 0;
++  let last = curve.getPointAt(from) as Vector3;
++  for (let step = 1; step <= steps; step++) {
++    const next = curve.getPointAt(from + ((to - from) * step) / steps) as Vector3;
++    length += last.distanceTo(next);
++    last = next;
++  }
++  return length;
++};
++
++const turn = Math.PI * 2;
++
++test("three.js reproduces the trimmed lengths", () => {
++  const straight = line([0, 0, 0], [10, 0, 0]);
++  const circle = arc(0, turn);
++  circle.arcLengthDivisions = 20000;
++  close(measured(straight, 0.2, 0.7), wanted("trim swaps a reversed range on a line", "result"));
++  close(measured(straight, 0, 0.7), wanted("trim limits a range to the curve", "result"));
++  close(measured(circle, 0.75, 1) + measured(circle, 0, 0.25), wanted("trim runs through the seam of a circle", "result"));
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧭️modelling.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧭️modelling.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧭️modelling.rs	2026-12-23 00:33:06
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧭️modelling.rs	2026-12-23 03:18:06
+@@ -183,6 +183,12 @@
+         eprintln!("case: {name}");
+         match (world.run(operator, &case["input"]), case["refusal"].as_str()) {
+             (Ok(output), None) => {
++                if let Some(wanted) = case["notices"].as_array() {
++                    let codes: Vec<String> = neural_engine::output_notices(&output).iter().map(|found| found.notice.code.to_string()).collect();
++                    if !codes.iter().map(String::as_str).eq(wanted.iter().filter_map(serde_json::Value::as_str)) {
++                        failures.push(format!("{name} [{operator}]: expected the notices {wanted:?}, got {codes:?}"));
++                    }
++                }
+                 for expected in case["expect"].as_array().into_iter().flatten() {
+                     if let Err(failure) = check(&mut world, &output, expected, tolerance) {
+                         failures.push(format!("{name} [{operator}]: {failure}"));
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json	2026-12-22 19:51:34
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json	2026-12-23 03:18:06
+@@ -93,7 +93,10 @@
+     {"name": "offset that collapses a side is refused", "operator": "brep.curve.offset", "input": {"curve": {"ref": "rectangle.wire"}, "distance": -1}, "refusal": "collapses"},
+     {"name": "trim a line", "operator": "brep.curve.trim", "input": {"curve": {"ref": "line.curve"}, "start": 0.2, "end": 0.7}, "expect": [{"channel": "result", "length": 5}]},
+     {"name": "trim a quarter circle", "operator": "brep.curve.trim", "input": {"curve": {"ref": "circle.curve"}, "end": 0.25}, "expect": [{"channel": "result", "length": 1.5707963267948966}]},
+-    {"name": "trim refuses a reversed range", "operator": "brep.curve.trim", "input": {"curve": {"ref": "line.curve"}, "start": 0.7, "end": 0.2}, "refusal": "start"},
++    {"name": "trim swaps a reversed range on a line", "operator": "brep.curve.trim", "input": {"curve": {"ref": "line.curve"}, "start": 0.7, "end": 0.2}, "expect": [{"channel": "result", "length": 5}], "notices": ["curve.trim.swapped"]},
++    {"name": "trim limits a range to the curve", "operator": "brep.curve.trim", "input": {"curve": {"ref": "line.curve"}, "start": -0.5, "end": 0.7}, "expect": [{"channel": "result", "length": 7}], "notices": ["curve.trim.clamped"]},
++    {"name": "trim runs through the seam of a circle", "operator": "brep.curve.trim", "input": {"curve": {"ref": "circle.curve"}, "start": 0.75, "end": 0.25}, "expect": [{"channel": "result", "length": 3.141592653589793}], "notices": ["curve.trim.wrapped"]},
++    {"name": "trim refuses an empty range", "operator": "brep.curve.trim", "input": {"curve": {"ref": "line.curve"}, "start": 0.5, "end": 0.5}, "refusal": "no length"},
+     {"name": "join two legs given head to head", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legOne.curve"}, {"ref": "legTwo.curve"}]}}, "expect": [{"channel": "wire", "length": 2}]},
+     {"name": "join of one curve keeps it", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "line.curve"}]}}, "expect": [{"channel": "wire", "length": 10}]},
+     {"name": "join refuses a gap", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legOne.curve"}, {"ref": "farLine.curve"}]}}, "refusal": "does not meet"},

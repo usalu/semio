@@ -92,6 +92,10 @@ export function useEffectiveModeLayoutState({ shellLayout, session, extraWindowI
         const active = workspace.activeWindowId !== null && mounted.has(workspace.activeWindowId) ? workspace.activeWindowId : null;
         spawnedWorkspacesRef.current.replace(activeSpawnedEntry, workspace.generation, guestLayout, active, workspace.nextWindowOrdinal);
       }
+      const nextMounted = windowLayoutWindowIdsV1(value);
+      effectiveModeLayoutRef.current = value;
+      mountedWindowIdsRef.current = nextMounted;
+      mountedWindowOwnersRef.current = reconcileWindowMountsV1(mountedWindowOwnersRef.current, nextMounted);
       dispatch({ type: "SET_SHELL_LAYOUT", value });
       const classification = classifyWindowLayoutChange(layoutChangePreviousRef.current, value);
       layoutChangePreviousRef.current = value;
@@ -105,7 +109,7 @@ export function useEffectiveModeLayoutState({ shellLayout, session, extraWindowI
         else if (finalClassification === "rearrange") noteShellCommand("shell.windowMove", shellLabelTextV1("ui.shellCommand.windowMove"));
       }, LAYOUT_CHANGE_SETTLE_MS);
     },
-    [noteShellCommand, activeSpawnedEntry, activeSpawnedApp, spawnedWorkspacesRef],
+    [noteShellCommand, activeSpawnedEntry, activeSpawnedApp, spawnedWorkspacesRef, effectiveModeLayoutRef, mountedWindowIdsRef, mountedWindowOwnersRef],
   );
   return { effectiveModeLayout, mountedWindowIds, handleActiveWindowChange, handleModeLayoutChange };
 }

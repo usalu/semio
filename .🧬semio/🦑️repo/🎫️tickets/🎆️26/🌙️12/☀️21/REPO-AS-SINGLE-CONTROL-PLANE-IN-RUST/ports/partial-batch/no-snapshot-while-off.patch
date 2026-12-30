@@ -1,0 +1,384 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+index 02e7819..1a63164 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -312,6 +312,14 @@ export async function showMeshLoginsV1(storeRoot:string,say:(key:string,variable
+  for(const row of rows.filter(item=>!item.ok))say("fleet.mesh.row",{from:row.from,to:row.to,reason:`@fleet.mesh.reason.${row.reason}`,age:`${Math.max(0,Math.round((nowMs-row.atMs)/1000))}s`,address:row.address??"-"});
+ }
+ 
++/** 🚰️ Says that this machine contributes no code snapshot while sync is off, and how old the newest one of the store is (`.cache/f/code-share.json`, written by the daemon). */
++async function showCodeShare(worktree:string,say:(key:string,variables?:Variables)=>void):Promise<void>{
++ const record=await readFile(join(worktree,".cache","f","code-share.json"),"utf8").then(text=>JSON.parse(text) as {sharing:boolean;newestMs:number|null},()=>undefined);
++ if(record===undefined||record.sharing)return;
++ if(record.newestMs===null)say("status.code-share.none");
++ else say("status.code-share.off",{minutes:Math.max(0,Math.round((Date.now()-record.newestMs)/60_000))});
++}
++
+ async function showFleet(report:FleetReportV1,say:(key:string,variables?:Variables)=>void,header:string,storeRoot:string):Promise<void>{
+  say(header);
+  for(const row of report.rows)say("fleet.row",{origin:row.originId,platform:row.platform??"-",age:row.ageSeconds===null?"-":`${row.ageSeconds}s`,lag:row.behindOrigins===null?"-":`${row.behindOrigins}/${row.incoming}`,basis:row.basis===undefined?"now":`cp:${row.checkpointSeconds??"-"}${row.checkpointSeconds===null||row.checkpointSeconds===undefined?"":"s"}`,sync:row.sync===null?"-":row.sync?"@fleet.on":"@fleet.off",code:row.code??"-",view:row.view===null?"-":`${row.view.modified}/${row.view.deleted}/${row.view.untracked}`,latency:spellLatency(row.latency),verdict:`@fleet.verdict.${row.verdict}`});
+@@ -697,10 +705,11 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
+   }
+   if(signal.aborted)return {exitCode:130};
+   if(parsed.flags.has("--json")){requireAttestShapeV1("Report",report,"Closed fleet report required");context.write(JSON.stringify(report));}
+-  else{await showFleet(report,say,"fleet.header",storeRoot);showReadiness(await readinessReportV1(storeRoot),context,replicaLanguagesV1(parsed.values["--language"],context.environment));}
++  else{await showFleet(report,say,"fleet.header",storeRoot);showReadiness(await readinessReportV1(storeRoot),context,replicaLanguagesV1(parsed.values["--language"],context.environment));await showCodeShare(options.worktree,say);}
+   const blocked=await listAccessV1(storeRoot);
+   for(const item of blocked)say("fleet.access",{origin:item.originId,worktree:item.worktree,state:item.state});
+-  if(!parsed.flags.has("--json"))await showPeerStores(options.groupId,options.originId,say);
++  if(!parsed.flags.has("--json"))await showCodeShare(options.worktree,say);
++   await showPeerStores(options.groupId,options.originId,say);
+   return {exitCode:report.ok&&blocked.length===0?0:1};
+  }
+  if(parsed.operation==="seed"){
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/📖️texts/🔣️.json
+index ff76876..e85a2b8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/📖️texts/🔣️.json
+@@ -29,6 +29,10 @@
+       "en": "The code {digest} of the worktree is shared as a snapshot of the store.",
+       "de": "Der Code {digest} des Arbeitsverzeichnisses ist als Schnappschuss im Speicher geteilt."
+     },
++    "supervise.code.share.off": {
++      "en": "Sync is off: this machine writes no code snapshot, and the newest one in the store is missing or older than {minutes} minutes.",
++      "de": "Sync ist aus: dieser Rechner schreibt keinen Code-Schnappschuss, und der neueste im Speicher fehlt oder ist älter als {minutes} Minuten."
++    },
+     "supervise.code.share.failed": {
+       "en": "Sharing the code of the worktree failed: {reason}",
+       "de": "Das Teilen des Codes des Arbeitsverzeichnisses ist fehlgeschlagen: {reason}"
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
+index 42cf8e0..17f5cf7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
+@@ -8,7 +8,7 @@ use semio_framework_replica_entry as entry;
+ use semio_framework_replica_journal::store::replace_origin_file;
+ use semio_framework_process_js_runtime as js_runtime;
+ use semio_framework_replica_sidecars::{check_health, gate_open, protocol as sidecar_protocol, Retirement, slots::{Facts, Gate, Sidecars}, Settings as SidecarSettings};
+-use semio_framework_replica_supervisor::{code, code_snapshot_directory, code_stale_milliseconds, policy, seal_companions, seal_roles, retryable, History, Action, Rule, Watch};
++use semio_framework_replica_supervisor::{code, code_share_step, code_snapshot_directory, code_stale_milliseconds, policy, seal_companions, seal_roles, retryable, History, Action, Rule, Watch};
+ use serde_json::{json, Value};
+ use std::{collections::{BTreeSet, HashMap}, fs, io, path::{Component, Path, PathBuf}, process::{Command, Stdio}, sync::{mpsc::{channel, Receiver}, Arc, LazyLock}, thread, time::{Duration, Instant, SystemTime}};
+ 
+@@ -143,6 +143,23 @@ pub fn share_code(root: &Path, store: &Path, origin: &str, started: &str, keep:
+     Ok(Some(digest))
+ }
+ 
++/// 🚰️ How a turn of the code sharing ended: a snapshot was offered to the store (its digest when one was written), or nothing may be written and `true` says the newest one is missing or too old.
++enum Shared { Offered(Option<String>), Kept(bool) }
++
++/// 🕰️ The age stamp of the newest snapshot of the store that carries the module.
++fn newest_shared(store: &Path) -> Option<u64> {
++    let top = MODULE.split('/').next().unwrap_or_default();
++    code::list_store(store).iter().filter(|snapshot| snapshot.directory.join("files").join(top).is_dir()).map(|snapshot| snapshot.created_ms).max()
++}
++
++/// 📮️ Keeps `.cache/f/code-share.json`, which `status` reads: whether this machine contributes snapshots and when the newest one of the store was made.
++fn note_share_state(root: &Path, sharing: bool, newest: Option<u64>, now: u64) {
++    let directory = root.join(".cache").join("f");
++    let record = json!({"version": 1, "sharing": sharing, "newestMs": newest, "checkedMs": now}).to_string();
++    let temporary = directory.join(format!("code-share.json.{}.tmp", std::process::id()));
++    if fs::create_dir_all(&directory).and_then(|()| fs::write(&temporary, record)).and_then(|()| fs::rename(&temporary, directory.join("code-share.json"))).is_err() { let _ = fs::remove_file(&temporary); }
++}
++
+ /// 🛟️ The supervision of one daemon run.
+ pub struct Supervision {
+     config: Config,
+@@ -174,7 +191,9 @@ pub struct Supervision {
+     published: bool,
+     entry_at: u64,
+     maintaining: Option<Receiver<Value>>,
+-    sharing: Option<Receiver<Result<Option<String>, String>>>,
++    sharing: Option<Receiver<Result<Shared, String>>>,
++    off: bool,
++    said_stale: bool,
+     share_at: u64,
+     seal_at: u64,
+     upgrading: Option<Receiver<Result<Option<String>, String>>>,
+@@ -208,7 +227,23 @@ impl Supervision {
+             state.set(&[("phase", json!("running")), ("source", json!("worktree")), ("digest", json!(started)), ("base", json!(worktree.to_string_lossy()))], now);
+             state
+         });
+-        Self { watch: Watch::new(config.rule, origin, started, now), config, worktree: worktree.to_owned(), store: store.to_owned(), origin: origin.to_owned(), started: started.to_owned(), boot_ms: now, stat: exe_stat(&exe), exe, probe, hashing: None, observed: None, checking: None, attempts: HashMap::new(), beat_at: now, restarting: false, managed, sidecars, group: group.to_owned(), sidecars_at: now, attester_ready: false, health_at: None, publishing: None, state, sealed: false, sealing: None, published: false, entry_at: now, maintaining: None, sharing: None, share_at: now, seal_at: 0, upgrading: None, native_at: now }
++        Self { watch: Watch::new(config.rule, origin, started, now), config, worktree: worktree.to_owned(), store: store.to_owned(), origin: origin.to_owned(), started: started.to_owned(), boot_ms: now, stat: exe_stat(&exe), exe, probe, hashing: None, observed: None, checking: None, attempts: HashMap::new(), beat_at: now, restarting: false, managed, sidecars, group: group.to_owned(), sidecars_at: now, attester_ready: false, health_at: None, publishing: None, state, sealed: false, sealing: None, published: false, entry_at: now, maintaining: None, sharing: None, off: false, said_stale: false, share_at: now, seal_at: 0, upgrading: None, native_at: now }
++    }
++
++    /// 🔀️ Takes the sync switch. Without sync this supervision writes no code snapshot to the store; switching on writes a fresh one before anything else is sent.
++    pub fn switch(&mut self, on: bool, now: u64, emit: &mut dyn FnMut(Value)) {
++        let turned_on = self.off && on;
++        self.off = !on;
++        if !on { self.share_at = now; return; }
++        self.said_stale = false;
++        if !turned_on || !self.managed { return; }
++        self.share_at = now.saturating_add(self.config.timing.share_every);
++        match share_code(&self.worktree, &self.store, &self.origin, &self.started, self.config.timing.code_keep, 0, now) {
++            Ok(Some(digest)) => emit(notice("sealed", "supervise.code.shared", &[("digest", short(&digest))])),
++            Ok(None) => {}
++            Err(reason) => { self.share_at = now; emit(notice("error", "supervise.code.share.failed", &[("reason", reason)])); }
++        }
++        note_share_state(&self.worktree, true, newest_shared(&self.store), now);
+     }
+ 
+     /// 🔁️ Whether the daemon asked to be restarted for new code.
+@@ -251,7 +286,7 @@ impl Supervision {
+ 
+     fn seal(&mut self, now: u64) {
+         let (root, store, exe, digest, origin, keep) = (self.worktree.clone(), self.store.clone(), self.exe.clone(), self.started.clone(), self.origin.clone(), self.config.timing.code_keep);
+-        let publish = self.sealed && !self.published;
++        let publish = self.sealed && !self.published && !self.off;
+         let (sender, receiver) = channel();
+         self.sealing = Some((publish, receiver));
+         thread::spawn(move || {
+@@ -341,14 +376,18 @@ impl Supervision {
+             }
+         } else if healthy && !retired && !self.restarting && self.managed {
+             let up = now.saturating_sub(self.boot_ms);
+-            if now >= self.seal_at && (!self.sealed && up >= self.config.timing.seal_after || self.sealed && !self.published && up >= self.config.timing.publish_after) { self.seal(now); }
++            if now >= self.seal_at && (!self.sealed && up >= self.config.timing.seal_after || self.sealed && !self.published && !self.off && up >= self.config.timing.publish_after) { self.seal(now); }
+         }
+         if let Some(receiver) = &self.sharing {
+             if let Ok(outcome) = receiver.try_recv() {
+                 self.sharing = None;
+                 match outcome {
+-                    Ok(Some(digest)) => emit(notice("sealed", "supervise.code.shared", &[("digest", short(&digest))])),
+-                    Ok(None) => {}
++                    Ok(Shared::Offered(Some(digest))) => emit(notice("sealed", "supervise.code.shared", &[("digest", short(&digest))])),
++                    Ok(Shared::Offered(None)) => {}
++                    Ok(Shared::Kept(stale)) => {
++                        if stale && !self.said_stale { emit(notice("blocked", "supervise.code.share.off", &[("minutes", (self.config.timing.code_stale / 60_000).to_string())])); }
++                        self.said_stale = stale;
++                    }
+                     Err(reason) => emit(notice("error", "supervise.code.share.failed", &[("reason", reason)])),
+                 }
+             }
+@@ -356,7 +395,14 @@ impl Supervision {
+             self.share_at = now.saturating_add(self.config.timing.share_every);
+             let (root, store, origin, started, keep, stale, (sender, receiver)) = (self.worktree.clone(), self.store.clone(), self.origin.clone(), self.started.clone(), self.config.timing.code_keep, self.config.timing.code_stale, channel());
+             self.sharing = Some(receiver);
+-            thread::spawn(move || { let _ = sender.send(share_code(&root, &store, &origin, &started, keep, stale, now)); });
++            let on = !self.off;
++            thread::spawn(move || {
++                let age = newest_shared(&store).map(|made| now.saturating_sub(made));
++                let (write, said) = code_share_step(on, false, age, stale);
++                let outcome = if write { share_code(&root, &store, &origin, &started, keep, stale, now).map(Shared::Offered) } else { Ok(Shared::Kept(said)) };
++                note_share_state(&root, on, newest_shared(&store), now);
++                let _ = sender.send(outcome);
++            });
+         }
+         if let Some(receiver) = &self.upgrading {
+             if let Ok(outcome) = receiver.try_recv() {
+@@ -371,9 +417,9 @@ impl Supervision {
+             self.native_at = now.saturating_add(self.config.timing.native_every);
+             let (entry_dir, store, limit, (sender, receiver)) = (self.config.entry.clone().unwrap_or_default(), self.store.clone(), Duration::from_millis(self.config.timing.self_check), channel());
+             let hold = semio_framework_replica_native::Hold { uptime_ms: now.saturating_sub(self.boot_ms), rebaseline_age_ms: semio_framework_replica_native::rebaseline_age(&self.worktree, now) };
+-            let flight = format!("dwell:{}", self.origin);
++            let (flight, on) = (format!("dwell:{}", self.origin), !self.off);
+             self.upgrading = Some(receiver);
+-            thread::spawn(move || { let _ = semio_framework_replica_native::promote_running(&entry_dir, &store, &semio_framework_replica_native::target(), now, hold, &flight); let _ = sender.send(semio_framework_replica_native::upgrade_from_store(&entry_dir, &store, &semio_framework_replica_native::target(), now, Some(hold), &|file| check_digest(file, limit, &|| false))); });
++            thread::spawn(move || { if on { let _ = semio_framework_replica_native::promote_running(&entry_dir, &store, &semio_framework_replica_native::target(), now, hold, &flight); } let _ = sender.send(semio_framework_replica_native::upgrade_from_store(&entry_dir, &store, &semio_framework_replica_native::target(), now, Some(hold), &|file| check_digest(file, limit, &|| false))); });
+         }
+         if let Some(receiver) = &self.maintaining {
+             if let Ok(result) = receiver.try_recv() {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs
+index 71f43ff..409972a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs
+@@ -151,6 +151,28 @@ fn the_code_of_the_worktree_is_shared_as_a_snapshot_of_the_store_only_when_none_
+     assert_eq!(code::list_store(&store).len(), 2);
+ }
+ 
++#[test]
++fn with_sync_off_no_snapshot_is_written_an_old_one_is_only_said_and_switching_on_writes_a_fresh_one_first() {
++    let (root, store, entry) = (scratch("share-off"), scratch("share-off-store"), scratch("share-off-entry"));
++    module(&root, "export const x = 1;");
++    let exe = semio_framework_replica_native::binary(&entry);
++    fs::create_dir_all(exe.parent().unwrap()).unwrap();
++    fs::write(&exe, "binary").unwrap();
++    let running = "c".repeat(64);
++    let config = Config { exe: Some(exe), entry: Some(entry), restart: false, timing: Timing { share_after: 0, share_every: 10, code_stale: 1, ..fast().timing }, ..fast() };
++    let mut supervision = Supervision::open(config, &root, &store, "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), now());
++    supervision.switch(false, now(), &mut |_| {});
++    let notices = drive(&mut supervision, 500, false, |_| false);
++    assert_eq!(code::list_store(&store).len(), 0, "{notices:?}");
++    assert_eq!(notices.iter().filter(|line| line["en"].as_str().is_some_and(|text| text.starts_with("Sync is off"))).count(), 1, "{notices:?}");
++    let state = || serde_json::from_str::<Value>(&fs::read_to_string(root.join(".cache/f/code-share.json")).unwrap()).unwrap();
++    assert_eq!((state()["sharing"].clone(), state()["newestMs"].clone()), (json!(false), Value::Null));
++    let mut said = Vec::new();
++    supervision.switch(true, now(), &mut |line| said.push(line));
++    assert_eq!(code::list_store(&store).len(), 1, "{said:?}");
++    assert_eq!(state()["sharing"], json!(true));
++}
++
+ #[test]
+ fn a_healthy_installed_daemon_shares_the_code_of_its_worktree_on_its_own_timer() {
+     let (root, store, entry) = (scratch("share-tick"), scratch("share-tick-store"), scratch("share-tick-entry"));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+index 34a6c01..61406fc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -407,7 +407,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
+         phase.mark("seal-recheck");
+         seal.turn(options.sealed_only, &mut replica.unsealed, store_ok, now, &mut *emit);
+         phase.mark("sync-read");
+-        if now >= clock.sync { clock.sync = now + pace("pollMilliseconds"); let on = sync_on(&worktree); if on != synced { synced = on; emit(if on { notice("paused", "daemon.resumed", &[]) } else { notice("paused", "daemon.paused", &[]) }); } }
++        if now >= clock.sync { clock.sync = now + pace("pollMilliseconds"); let on = sync_on(&worktree); if on != synced { synced = on; emit(if on { notice("paused", "daemon.resumed", &[]) } else { notice("paused", "daemon.paused", &[]) }); supervision.switch(on, now, &mut *emit); } }
+         phase.mark("retired-read");
+         if now >= clock.retired { clock.retired = now + pace("pollMilliseconds") * 2; let view = retired_view(store_ok, || retired_now(&replica.settings.store, &origin), retired); retirement_latched = false; if view != retired { retired = view; emit(if view == Some(true) { notice("retired", "daemon.retired", &[]) } else { notice("retired", "daemon.unretired", &[]) }); } }
+         phase.mark("turn");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+index 7176a31..014189b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+@@ -209,6 +209,14 @@
+       "en": "Fleet: origin platform age lag (origins behind/queued) basis (cp:s = compared at its checkpoint taken s seconds ago, now = compared as it is now) sync code view (modified/deleted/untracked) latency (publish p50/p95 ms | apply p50/p95 ms) verdict",
+       "de": "Flotte: Ursprung Plattform Alter Rückstand (Ursprünge zurück/eingereiht) Grundlage (cp:s = verglichen an seinem Prüfpunkt von vor s Sekunden, now = verglichen wie er jetzt ist) Sync Code Ansicht (geändert/gelöscht/unversioniert) Latenz (Veröffentlichen p50/p95 ms | Anwenden p50/p95 ms) Urteil"
+     },
++    "status.code-share.off": {
++      "en": "Code snapshot: sync is off, this machine contributes none; the newest one in the store is {minutes} min old.",
++      "de": "Code-Schnappschuss: Sync ist aus, dieser Rechner trägt keinen bei; der neueste im Speicher ist {minutes} min alt."
++    },
++    "status.code-share.none": {
++      "en": "Code snapshot: sync is off, this machine contributes none, and the store holds none.",
++      "de": "Code-Schnappschuss: Sync ist aus, dieser Rechner trägt keinen bei, und der Speicher hat keinen."
++    },
+     "status.fleet.header": {
+       "en": "Fleet: origin platform age lag (origins behind/queued) basis (cp:s = compared at its checkpoint taken s seconds ago, now = compared as it is now) sync code view (modified/deleted/untracked) latency (publish p50/p95 ms | apply p50/p95 ms) verdict",
+       "de": "Flotte: Ursprung Plattform Alter Rückstand (Ursprünge zurück/eingereiht) Grundlage (cp:s = verglichen an seinem Prüfpunkt von vor s Sekunden, now = verglichen wie er jetzt ist) Sync Code Ansicht (geändert/gelöscht/unversioniert) Latenz (Veröffentlichen p50/p95 ms | Anwenden p50/p95 ms) Urteil"
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts
+index 434e269..a32e79b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts
+@@ -739,3 +739,10 @@ export async function scriptMainV1(argv:readonly string[]):Promise<number>{
+ }
+ 
+ if(isMainThread&&entry!==undefined&&entry!==""&&(()=>{try{return canonical(entry)===canonical(fileURLToPath(import.meta.url));}catch{return false;}})())process.exitCode=await scriptMainV1(process.argv.slice(2));
++
++/** 🚰️ What a daemon does about the code snapshot of the store: whether it writes one now, and whether it says that the newest is missing or too old. With sync off it never writes.
++ * @see ./🧬️schema/🔣️.json `CodeShareCase` */
++export function codeShareStepV1(on:boolean,turnedOn:boolean,newestAgeMs:number|null,staleMs:number):{write:boolean;notice:boolean}{
++ const old=newestAgeMs===null||newestAgeMs>=staleMs;
++ return {write:on&&(turnedOn||old),notice:!on&&old};
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🦀️.rs
+index 0ea7724..b8d88f5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🦀️.rs
+@@ -26,6 +26,12 @@ pub fn policy(key: &str) -> u64 { ROOT["definitions"]["Policy"]["const"][key].as
+ /// ⏳️ How old the newest code snapshot of a store may be before a daemon publishes the code it runs even though that code keeps changing (`CodeSnapshotPublicationPolicy.staleMilliseconds` of the resilience schema, the one source of the TypeScript twin).
+ pub fn code_stale_milliseconds() -> u64 { serde_json::from_str::<Value>(RESILIENCE).expect("resilience schema")["definitions"]["CodeSnapshotPublicationPolicy"]["const"]["staleMilliseconds"].as_u64().expect("stale milliseconds") }
+ 
++/// 🚰️ What a daemon does about the code snapshot of the store: whether it writes one now, and whether it says that the newest is missing or too old (schema `CodeShareCase`, twin of `codeShareStepV1`). With sync off it never writes.
++pub fn code_share_step(on: bool, turned_on: bool, newest_age_ms: Option<u64>, stale_ms: u64) -> (bool, bool) {
++    let old = newest_age_ms.is_none_or(|age| age >= stale_ms);
++    (on && (turned_on || old), !on && old)
++}
++
+ /// 🛡️ A validator of one definition of the resilience schema.
+ pub fn resilience(definition: &str) -> OwnedJsonSchemaValidator {
+     let mut schema: Value = serde_json::from_str(RESILIENCE).expect("resilience schema");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🐍️.py
+index 5994b92..39235b8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🐍️.py
+@@ -88,6 +88,9 @@ def exhausted_escalation(case):
+     return case["state"]=="exhausted" and case["nowMs"]>=case["atMs"] and case["nowMs"]-case["atMs"]>=case["afterMs"] and (case["escalatedMs"] is None or case["nowMs"]-case["escalatedMs"]>=case["everyMs"])
+ 
+ for case in FIXTURE["exhaustedEscalation"]: check(exhausted_escalation(case)==case["expected"],"exhaustedEscalation %s"%case)
++for case in FIXTURE["codeShare"]:
++    old=case["newestAgeMs"] is None or case["newestAgeMs"]>=case["staleMs"]
++    check({"write":case["on"] and (case["turnedOn"] or old),"notice":not case["on"] and old}==case["expected"],"codeShare %s"%case["name"])
+ if failures:
+     for line in failures: print("FAIL "+line)
+     sys.exit(1)
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🟦️.ts
+index d441f5f..ef7d454 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🟦️.ts
+@@ -72,3 +72,8 @@ test("the escalation constants of the supervisor are the ones of its schema",()=
+  const policy=JSON.parse(readFileSync(join(import.meta.dir,"..","🧬️schema","🔣️.json"),"utf8")).definitions.Policy.const as Record<string,number>;
+  expect(BLOCK_KILL_POLICY_V1).toEqual({streakWindowMs:policy.blockStreakWindowMs,maximumDoublings:policy.blockMaximumDoublings});
+ });
++
++test("the code share steps of the fixture hold and nothing is written with sync off",async()=>{
++ const {codeShareStepV1}=await import("../🟦️.ts"),cases=(fixture as unknown as {codeShare:{name:string;on:boolean;turnedOn:boolean;newestAgeMs:number|null;staleMs:number;expected:unknown}[]}).codeShare;
++ for(const row of cases)expect([row.name,codeShareStepV1(row.on,row.turnedOn,row.newestAgeMs,row.staleMs)]).toEqual([row.name,row.expected]);
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🦀️.rs
+index a032218..62b9e34 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🦀️.rs
+@@ -235,3 +235,11 @@ fn only_files_named_by_the_specific_closed_seal_are_offered() {
+         fs::remove_dir_all(root).unwrap();
+     }
+ }
++
++#[test]
++fn the_code_share_steps_of_the_fixture_hold_and_nothing_is_written_with_sync_off() {
++    for case in fixture()["codeShare"].as_array().unwrap() {
++        let got = code_share_step(case["on"].as_bool().unwrap(), case["turnedOn"].as_bool().unwrap(), case["newestAgeMs"].as_u64(), case["staleMs"].as_u64().unwrap());
++        assert_eq!(got, (case["expected"]["write"].as_bool().unwrap(), case["expected"]["notice"].as_bool().unwrap()), "{}", case["name"]);
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🧫️fixtures/🔣️.json
+index 18412a8..95dbfcf 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧪️tests/🧫️fixtures/🔣️.json
+@@ -751,5 +751,13 @@
+   {"state": "recovered", "atMs": 0, "escalatedMs": null, "nowMs": 99999999, "afterMs": 1800000, "everyMs": 21600000, "expected": false},
+   {"state": "cancelled", "atMs": 0, "escalatedMs": null, "nowMs": 99999999, "afterMs": 1800000, "everyMs": 21600000, "expected": false},
+   {"state": "exhausted", "atMs": 5000, "escalatedMs": null, "nowMs": 4000, "afterMs": 1800000, "everyMs": 21600000, "expected": false}
++ ],
++ "codeShare": [
++  {"name": "sync on and a young snapshot: nothing is written", "on": true, "turnedOn": false, "newestAgeMs": 100000, "staleMs": 1800000, "expected": {"write": false, "notice": false}},
++  {"name": "sync on and the newest is too old: written", "on": true, "turnedOn": false, "newestAgeMs": 1800000, "staleMs": 1800000, "expected": {"write": true, "notice": false}},
++  {"name": "sync off: nothing is written", "on": false, "turnedOn": false, "newestAgeMs": 100000, "staleMs": 1800000, "expected": {"write": false, "notice": false}},
++  {"name": "switched on again: a fresh one first, however young the newest is", "on": true, "turnedOn": true, "newestAgeMs": 100000, "staleMs": 1800000, "expected": {"write": true, "notice": false}},
++  {"name": "sync off although the newest is too old: said, still nothing written", "on": false, "turnedOn": false, "newestAgeMs": 7200000, "staleMs": 1800000, "expected": {"write": false, "notice": true}},
++  {"name": "sync off and the store holds none: said", "on": false, "turnedOn": false, "newestAgeMs": null, "staleMs": 1800000, "expected": {"write": false, "notice": true}}
+  ]
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧬️schema/🔣️.json
+index 354ee90..bb86b43 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🧬️schema/🔣️.json
+@@ -265,6 +265,20 @@
+         "expectedLimitMs": {"$ref": "#/definitions/Count"}
+       }
+     },
++    "CodeShareCase": {
++      "description": "EN: the code snapshot of the store under the sync switch (`codeShareStepV1`): with sync off nothing is written and a missing or old newest snapshot is said; switching on writes a fresh one first. DE: der Code-Schnappschuss des Speichers unter dem Sync-Schalter: ohne Sync wird nichts geschrieben und ein fehlender oder alter neuester Stand gemeldet; das Einschalten schreibt zuerst einen neuen.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["name", "on", "turnedOn", "newestAgeMs", "staleMs", "expected"],
++      "properties": {
++        "name": {"type": "string"},
++        "on": {"type": "boolean"},
++        "turnedOn": {"type": "boolean"},
++        "newestAgeMs": {"anyOf": [{"$ref": "#/definitions/Count"}, {"type": "null"}]},
++        "staleMs": {"$ref": "#/definitions/Count"},
++        "expected": {"type": "object", "additionalProperties": false, "required": ["write", "notice"], "properties": {"write": {"type": "boolean"}, "notice": {"type": "boolean"}}}
++      }
++    },
+     "Fixture": {
+       "type": "object",
+       "additionalProperties": false,
+@@ -280,6 +294,7 @@
+         "upgradeBaseline",
+         "upgradeTimer",
+         "exhaustedEscalation",
++        "codeShare",
+         "blockKill"
+       ],
+       "properties": {
+@@ -298,6 +313,12 @@
+             "$ref": "#/definitions/StallCase"
+           }
+         },
++        "codeShare": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/CodeShareCase"
++          }
++        },
+         "blockKill": {
+           "type": "array",
+           "items": {

@@ -1,0 +1,7 @@
+# Compare word-key performance
+
+For a word alignment with at least sixteen columns on its shorter side, the mounted comparison now assigns stable per-pair keys to those column words. The score loop checks the keys, while each outer row looks its word up once. The dictionary verifies exact string equality and borrows existing text. There is no Unicode normalization or changed tie order. Small grids and a refused key allocation use the existing string comparison, with the same rolling rows and direction trace.
+
+The local optimized native test alternated the prior full matrix and mounted comparison for nine runs per case and checked exact reports. Medians in milliseconds were 21.071/8.631 for 2,000 × 2,000, 23.771/11.107 for 1,000 × 4,000 and 12.861/5.669 for 4,000 × 1,000 (20261228T105434089Z-66938-i2qld1). The absolute times varied with machine load. This is a roughly 2.1–2.4× measured speedup on these local synthetic cases. It does not measure browser or total PDF Compare latency.
+
+The current native witness matched 3,984 full report cases against independent alignment and jsdiff's edit count and verified both refused-trace and refused-key fallback (20261228T105456532Z-69109-89zrdp). The six standalone module tests passed in 20261228T105456533Z-69110-g38tdr. The largest scratch allocation remained 4,000,000 bytes for a four-million-cell pair, plus smaller rolling-row and key storage. Paid slice scheduling and browser performance remain unverified.

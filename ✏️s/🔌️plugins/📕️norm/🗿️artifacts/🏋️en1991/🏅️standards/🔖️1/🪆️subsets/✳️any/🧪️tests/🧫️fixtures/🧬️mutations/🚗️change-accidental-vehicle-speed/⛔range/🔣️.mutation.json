@@ -1,0 +1,6 @@
+{
+  "ChangeAccidentalVehicleSpeed": {
+    "id": "impact-1",
+    "newVehicleSpeed": 0.0
+  }
+}

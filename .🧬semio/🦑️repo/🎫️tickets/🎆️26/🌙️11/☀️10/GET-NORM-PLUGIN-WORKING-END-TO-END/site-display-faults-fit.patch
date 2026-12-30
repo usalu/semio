@@ -1,0 +1,39 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
+@@ -222,6 +222,7 @@
+     assert_eq!(out.instances[1].get("hovered").and_then(Value::as_bool), Some(true));
+     let scene3d = world3d_scene_of(&out, "norm.en1993", true);
+     assert_eq!(scene3d.domain_id.as_deref(), Some("norm.en1993"));
++    assert!(scene3d.fit_json.as_deref().is_some_and(|fit| fit.contains("\"enabled\":true")), "the host frames the first delivery for the window's shape");
+     assert!(scene3d.selection_json.contains("b1") || scene3d.selection_json.contains(&selected[0]));
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🖼️window/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🖼️window/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🖼️ The viewport window body: assembles a `World3dScene` from a lowered viewport and renders it as the `world-3d` surface.
+ 
+ use super::lowering::LoweredViewport;
+-use semio_plugin::{world3d_scene, world3d_selection_json_with_granularity, World3dScene, WorldSunConfig};
++use semio_plugin::{world3d_fit_json, world3d_scene, world3d_selection_json_with_granularity, World3dScene, WorldSunConfig};
+ 
+ #[path = "📄️pages/🦀️.rs"]
+ mod pages;
+@@ -15,6 +15,9 @@
+ pub const VIEWPORT_ACTION_SET_DEFORMATION_SCALE: &str = "viewportSetDeformationScale";
+ pub const VIEWPORT_ACTION_SET_LOAD_CASE: &str = "viewportSetLoadCase";
+ 
++/// 🎯️ Margin of the host's first framing: it knows the window's shape, so a tall window is not cut at its sides.
++pub const VIEWPORT_FIT_PADDING: f64 = 1.05;
++
+ /// 🧊️ Framework scene of a lowered viewport bound to the artifact's interaction domain; the host raycasts instances and dispatches `interactionSelect` with their scoped address.
+ pub fn world3d_scene_of(lowered: &LoweredViewport, domain_id: &str, sun: bool) -> World3dScene {
+     world3d_scene_with_geometry(lowered, domain_id, sun, semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(lowered.meshes.clone())), semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(lowered.instances.clone())))
+@@ -25,6 +28,7 @@
+     let sun = WorldSunConfig { enabled: sun, ..WorldSunConfig::default() };
+     let mut scene = world3d_scene(lowered.camera.json(), meshes, instances, selection, &sun);
+     scene.domain_id = Some(domain_id.to_string());
++    scene.fit_json = Some(world3d_fit_json(1, VIEWPORT_FIT_PADDING, None));
+     scene.scalar_field = lowered.scalar_field.clone();
+     scene.annotations = lowered.annotations.clone();
+     scene.modelling_options = Some(lowered.options);

@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "matching owners",
+      "mode": "valid",
+      "expected": true
+    },
+    {
+      "name": "different positive budget",
+      "mode": "positive-drift",
+      "expected": false
+    },
+    {
+      "name": "same-size nonpolicy drift",
+      "mode": "same-size-other",
+      "expected": false
+    },
+    {
+      "name": "divergent third worker copy",
+      "mode": "duplicate-divergent",
+      "expected": false
+    },
+    {
+      "name": "missing worker document",
+      "mode": "missing-worker",
+      "expected": false
+    },
+    {
+      "name": "different binary digest",
+      "mode": "wrong-binary",
+      "expected": false
+    },
+    {
+      "name": "different source cut",
+      "mode": "wrong-cut",
+      "expected": false
+    },
+    {
+      "name": "different owner digest",
+      "mode": "wrong-owner",
+      "expected": false
+    },
+    {
+      "name": "missing owner",
+      "mode": "missing-owner",
+      "expected": false
+    },
+    {
+      "name": "malformed owner digest",
+      "mode": "malformed-owner",
+      "expected": false
+    },
+    {
+      "name": "warm gate with changed expected policy",
+      "mode": "gate-stale",
+      "expected": false
+    },
+    {
+      "name": "warm gate without evidence",
+      "mode": "gate-no-evidence",
+      "expected": false
+    },
+    {
+      "name": "ok flag alone is no evidence",
+      "mode": "gate-forged-ok",
+      "expected": false
+    },
+    {
+      "name": "warm gate with exact evidence",
+      "mode": "gate-valid",
+      "expected": true
+    },
+    {
+      "name": "different existing native source digest",
+      "mode": "wrong-native-source",
+      "expected": false
+    }
+  ]
+}

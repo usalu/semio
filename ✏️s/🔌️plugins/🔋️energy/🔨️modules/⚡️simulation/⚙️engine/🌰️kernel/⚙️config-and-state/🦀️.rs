@@ -154,6 +154,8 @@ pub struct ZoneState {
     /// 🎚️ The thermostat setpoints of the last solved timestep, `None` without a thermostat.
     pub heating_setpoint_c: Option<f64>,
     pub cooling_setpoint_c: Option<f64>,
+    pub free_conductance_w_k: f64,
+    pub previous_supply_w: f64,
 }
 
 impl ZoneState {
@@ -187,6 +189,8 @@ impl ZoneState {
             hour_temperature_sum_c: 0.0,
             heating_setpoint_c: None,
             cooling_setpoint_c: None,
+            free_conductance_w_k: 0.0,
+            previous_supply_w: 0.0,
             hour_delivered: DeliveredEnergy::default(),
             hour_steps: 0,
         }

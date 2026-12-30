@@ -1,0 +1,58 @@
+{
+  "keyframes": 4096,
+  "identity": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+  ],
+  "cases": [
+    {
+      "name": "rename and node translation",
+      "node": 8,
+      "sample": 1,
+      "reused": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "one changed animation sample",
+      "node": 8,
+      "sample": 3,
+      "reused": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "name": "file owner change",
+      "node": 8,
+      "sample": 3,
+      "owner": "new-file",
+      "reused": [
+        false,
+        false,
+        false
+      ]
+    }
+  ],
+  "entryBudget": {
+    "retained": 2048,
+    "input": 2049
+  }
+}

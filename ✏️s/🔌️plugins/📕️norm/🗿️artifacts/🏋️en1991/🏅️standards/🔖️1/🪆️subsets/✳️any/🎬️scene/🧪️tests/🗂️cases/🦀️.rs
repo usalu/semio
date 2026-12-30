@@ -5,11 +5,11 @@ use checks::catalogue::{catalogue_demo_cases, En1991Cases};
 use scene::projection_kit::design_case::forms;
 use scene::projection_kit::test_support::{assert_case_laws, assert_handle_laws, assert_scene_laws, entity, revision};
 
-fn document() -> model::En1991Snapshot {
-    model::En1991Snapshot { cases: catalogue_demo_cases(), ..model::En1991Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De) }
+fn document() -> En1991Snapshot {
+    En1991Snapshot { cases: catalogue_demo_cases(), ..En1991Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De) }
 }
 
-fn projected(document: &model::En1991Snapshot, placements: &[Placement]) -> StructuralScene {
+fn projected(document: &En1991Snapshot, placements: &[Placement]) -> StructuralScene {
     let report = inferences::evaluate(document);
     project(&SceneInput { document, report: &report, placements, revision: revision() })
 }
@@ -33,7 +33,7 @@ fn every_catalogue_entry_declares_a_form_and_its_keys_are_declared_inputs() {
     for entry in En1991Cases::entries() {
         let geometry = entry.geometry.unwrap_or_else(|| panic!("{} declares no geometry", entry.id));
         for (role, _) in geometry.aux {
-            assert!(scene::projection_kit::design_case::forms::is_aux_role(geometry.form, role), "{}: {role} is no aux role of {:?}", entry.id, geometry.form);
+            assert!(forms::is_aux_role(geometry.form, role), "{}: {role} is no aux role of {:?}", entry.id, geometry.form);
         }
         for key in geometry.keys() {
             assert!(entry.inputs.contains(&key), "{}: geometry key {key} is not a declared input", entry.id);
@@ -53,12 +53,12 @@ fn a_persisted_placement_moves_the_case() {
 
 #[test]
 fn the_dimensions_of_the_drawing_follow_their_driving_inputs() {
-    scene::projection_kit::test_support::assert_case_dimension_laws::<En1991Cases>(&document().cases);
+    projection_kit::test_support::assert_case_dimension_laws::<En1991Cases>(&document().cases);
 }
 
 #[test]
 fn the_default_places_of_the_cases_overlap_nothing() {
     let document = document();
     let layout = Layout::of(&document, &[]);
-    scene::projection_kit::test_support::assert_case_layout_clear::<En1991Cases>(&document.cases, &|id| layout.case(id).cloned(), &forms::no_extras, &[]);
+    projection_kit::test_support::assert_case_layout_clear::<En1991Cases>(&document.cases, &|id| layout.case(id).cloned(), &forms::no_extras, &[]);
 }

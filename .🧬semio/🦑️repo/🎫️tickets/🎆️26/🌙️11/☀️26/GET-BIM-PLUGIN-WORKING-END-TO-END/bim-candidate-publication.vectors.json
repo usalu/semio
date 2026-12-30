@@ -1,0 +1,10 @@
+{
+  "tree": "/🔌️plugin-modules.0123456789abcdef/",
+  "metadata": {
+    "🧾️receipt.json": "{\"pluginId\":\"bim\"}\n",
+    "🧾️sources.json": "{\"sourceTreeDigest\":\"candidate\"}\n",
+    "🔣️.json": "{\"manifest\":{}}\n",
+    "🧾️transpile.json": "{\"rawComponentSha256\":\"candidate\"}\n"
+  },
+  "binary": "do not project"
+}

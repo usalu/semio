@@ -439,6 +439,12 @@ export class ModelViewer {
   }
 
   /** 🏛️ Sets how the next and the shown model present themselves; the camera moves to the direction its preset has there and frames anew. */
+  /** 💡️ Changes the world light without moving the camera. */
+  setLighting(lighting: Lighting | undefined): void {
+    this.presentation = { ...this.presentation, lighting };
+    this.requestRender();
+  }
+
   present(presentation: Presentation): void {
     this.presentation = presentation;
     this.animationBounds.clear();
@@ -453,9 +459,10 @@ export class ModelViewer {
   }
 
   /** 📷️ Moves the camera into a preset direction and frames the model. */
-  setPreset(preset: CameraPreset): void {
+  setPreset(preset: CameraPreset, fovY = this.camera.fovY): void {
     this.preset = preset;
-    this.camera = { ...this.camera, ...this.viewOf(preset) };
+    this.camera = { ...this.camera, ...this.viewOf(preset), fovY };
+    delete this.camera.near;
     this.fit(false);
     this.emit("preset", { preset });
     this.announce({ kind: "preset", preset });

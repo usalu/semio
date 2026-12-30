@@ -1,0 +1,23 @@
+{
+  "path": "collision.txt",
+  "losing": "pre-marker local bytes\n",
+  "winning": "peer folded bytes\n",
+  "cases": [
+    {
+      "name": "held inbound collision retains local custody without exporting bytes during follow or tend",
+      "held": true,
+      "expected": {
+        "ledger": 0,
+        "losingBlobExported": false
+      }
+    },
+    {
+      "name": "unheld inbound collision still publishes the conflict ledger and bytes",
+      "held": false,
+      "expected": {
+        "ledger": 1,
+        "losingBlobExported": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+[
+  {
+    "phase": "registration",
+    "startsWaiting": false,
+    "lateOffers": 1,
+    "firstReloads": 0,
+    "replacementPreparations": 1,
+    "replacementReloads": 1,
+    "refillsAfterFirst": 0
+  },
+  {
+    "phase": "activation",
+    "startsWaiting": true,
+    "lateOffers": 1,
+    "firstReloads": 0,
+    "replacementPreparations": 1,
+    "replacementReloads": 1,
+    "refillsAfterFirst": 0
+  },
+  {
+    "phase": "registration",
+    "startsWaiting": false,
+    "lateOffers": 1,
+    "firstReloads": 0,
+    "replacementPreparations": 1,
+    "replacementReloads": 1,
+    "leave": "deadline",
+    "refillsAfterFirst": 1
+  },
+  {
+    "phase": "activation",
+    "startsWaiting": true,
+    "lateOffers": 1,
+    "firstReloads": 0,
+    "replacementPreparations": 1,
+    "replacementReloads": 1,
+    "leave": "deadline",
+    "refillsAfterFirst": 1
+  },
+  {
+    "phase": "registration followed by controller replacement",
+    "startsWaiting": false,
+    "lateOffers": 1,
+    "firstReloads": 0,
+    "replacementPreparations": 1,
+    "replacementReloads": 1,
+    "leave": "deadline",
+    "replaceBeforeRegistration": true,
+    "refillsAfterFirst": 0
+  }
+]

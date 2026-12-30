@@ -24,6 +24,11 @@ fn peak_of(line: &semio_s_plugin_norm_mechanics::MomentLine) -> f64 {
     }).fold(0.0, |best, m| if m.abs() > best.abs() { m } else { best })
 }
 
+/// 📈 True for a load case of a uniform load, whose peak moment may partly stem from a point load.
+fn uniform_load(load_case: &str) -> bool {
+    !(load_case.ends_with("point") || load_case == "point_mid")
+}
+
 impl MomentLine {
     /// 📈 The line of `spans` equal spans of `l` mm with `share` of the peak moment stemming from the point loads and the rest from the uniform load (each part scaled to unit peak); `None` for no span or a non-positive `l`.
     pub fn build(supports: BeamSupports, spans: usize, l: f64, share: f64) -> Option<Self> {
@@ -51,7 +56,7 @@ impl MomentLine {
             "two_span_udl" | "two_span_point" => (BeamSupports::Pinned, 2),
             _ => return None,
         };
-        Self::build(supports, spans, l, if load_case.ends_with("point") || load_case == "point_mid" { 1.0 } else { share })
+        Self::build(supports, spans, l, if uniform_load(load_case) { share } else { 1.0 })
     }
 
     /// 📈 The moment at `xi` of the member length relative to the peak, negative where it turns against it.
@@ -111,7 +116,7 @@ const TAPER_SWEEP: usize = 2000;
 
 impl TaperProbe {
     fn fmd_at(&self, h: f64) -> f64 {
-        self.kh_fixed.unwrap_or_else(|| size_factor_kh(self.product, self.rho_k, h, self.s_lvl)) * self.fm_d
+        size_factor_kh(self.product, self.rho_k, h, self.s_lvl).min(self.kh_fixed.unwrap_or(f64::INFINITY)) * self.fm_d
     }
 
     /// 🪚️ Moment magnitude at distance `x` from the shallow end in N·mm.
@@ -147,16 +152,15 @@ impl TaperProbe {
 }
 
 /// 🪚️ The [`TaperProbe`] of a T-30 case; a case without the span `l` and a known `load_case` is refused (no constant-moment fallback).
-pub fn taper_probe(c: &Case) -> Result<TaperProbe, String> {
+pub fn taper_probe(c: &Case) -> Result<TaperProbe, Refusal> {
     let m = Mat::load(c)?;
     let (b, h) = (c.n("b")?, c.n("h")?);
-    let tension = c.so("side", "tension") == "tension";
-    let load_case = c.so("load_case", "");
-    let line = c
-        .opt("l")
-        .and_then(|l| MomentLine::of(load_case, c.o("point_share", 0.0), l))
-        .ok_or("the moment line of the member is unknown: give the span l and the load case")?;
-    let m_d = c.o("m_d", 0.0);
+    let tension = c.choice("side", &["tension", "compression"])? == "tension";
+    let unknown = || Refusal::new("input.moment-line", &["l", "load_case"], "The moment along the member is unknown; enter the span and a load case with a known moment line", "Der Momentenverlauf des Bauteils ist unbekannt; die Spannweite und einen Lastfall mit bekannter Momentenlinie angeben");
+    let (l, load_case) = c.opt("l").zip(c.st("load_case")).ok_or_else(unknown)?;
+    let share = if uniform_load(load_case) { c.n("point_share")? } else { 1.0 };
+    let line = MomentLine::of(load_case, share, l).ok_or_else(unknown)?;
+    let m_d = c.n("m_d")?;
     let (f_t90_d, f_c90_d) = (m.fd(m.row.f_t_90_k), m.fd(m.row.f_c_90_k));
     Ok(TaperProbe {
         tension,
@@ -173,23 +177,36 @@ pub fn taper_probe(c: &Case) -> Result<TaperProbe, String> {
         line,
         product: m.row.product,
         rho_k: m.row.rho_k,
-        s_lvl: c.o("s_lvl", 0.12),
+        s_lvl: c.size_exponent(m.row.product),
         kh_fixed: c.opt("kh"),
         fm_d: m.fd(m.row.f_m_k),
     })
 }
 
+/// 📐️ The largest taper angle in degrees for which this program trusts its beam model; no limit of the standard.
+pub const TAPER_MODEL_DEG: f64 = 10.0;
+
+const TAPER_BASIS: (&str, &str) = ("the taper is steeper than 10°, the bound of the beam model of this program", "die Neigung ist größer als 10°, die Grenze des Balkenmodells dieses Programms");
+
 fn t30(c: &Case) -> R {
     let p = taper_probe(c)?;
     let g = p.governing();
     let (sd, fmd, k) = (g.sigma, g.fmd, g.k);
-    let at = format!(" at x = {} mm, h = {} mm, M = {} N·mm", f(g.x), f(g.h), f(g.m));
-    let edge = if g.tension { "tension" } else { "compression" };
+    let at = said(|f| format!(" at x = {} mm, h = {} mm, M = {} N·mm", f(g.x), f(g.h), f(g.m)), |f| format!(" bei x = {} mm, h = {} mm, M = {} N·mm", f(g.x), f(g.h), f(g.m)));
+    let (edge, edge_de) = if g.tension { ("tension", "Zugrand") } else { ("compression", "Druckrand") };
+    let inside = p.alpha_deg <= TAPER_MODEL_DEG;
+    let tilts = may_tilt(c, p.b, g.h, g.m);
+    let modelled = |outcome: Outcome| if inside { outcome } else { outcome.withheld(TAPER_BASIS.0, TAPER_BASIS.1) };
+    let angle = if inside {
+        Outcome::info("taper_angle", "Taper angle α", "Neigungswinkel α", QuantityKind::Dimensionless, p.alpha_deg, loc("α in degrees, no limit in the standard", "α in Grad, keine Grenze in der Norm"))
+    } else {
+        Outcome::ratio("taper_angle", "Taper angle α, calculated up to 10°", "Neigungswinkel α, berechnet bis 10°", p.alpha_deg, TAPER_MODEL_DEG, loc("α in degrees", "α in Grad")).open(TAPER_BASIS.0, TAPER_BASIS.1)
+    };
     Ok(vec![
-        Outcome::stress("tapered_edge", "Tapered edge stress (6.38/6.39)", "Spannung am angeschnittenen Rand (6.38/6.39)", sd, k * fmd, format!("σ_m,α,d = {} ≤ k_m,α·f_m,d = {}·{} ({edge} edge){at}", f(sd), f(k), f(fmd))),
-        Outcome::stress("parallel_edge", "Parallel edge stress (6.37)", "Spannung am parallelen Rand (6.37)", sd, fmd, format!("σ_m,0,d = {} ≤ f_m,d = {}{at}", f(sd), f(fmd))),
-        Outcome::ratio("taper_angle", "Taper angle α ≤ 10°", "Neigungswinkel α ≤ 10°", p.alpha_deg, 10.0, "α in degrees".into()),
-        Outcome::info("governing_section", "Governing section x from the shallow end", "Maßgebender Schnitt x vom flachen Ende", QuantityKind::Length, g.x / 1e3, format!("x = {} mm of {} mm (moment line of the load case, EN 1995-1-1 6.4.2)", f(g.x), f(p.line.span))),
+        modelled(Outcome::stress("tapered_edge", "Tapered edge stress (6.38/6.39)", "Spannung am angeschnittenen Rand (6.38/6.39)", sd, k * fmd, said(|f| format!("σ_m,α,d = {} ≤ k_m,α·f_m,d = {}·{} ({edge} edge){}", f(sd), f(k), f(fmd), at.en), |f| format!("σ_m,α,d = {} ≤ k_m,α·f_m,d = {}·{} ({edge_de}){}", f(sd), f(k), f(fmd), at.de))).held(tilts, LATERAL)),
+        modelled(Outcome::stress("parallel_edge", "Parallel edge stress (6.37)", "Spannung am parallelen Rand (6.37)", sd, fmd, said(|f| format!("σ_m,0,d = {} ≤ f_m,d = {}{}", f(sd), f(fmd), at.en), |f| format!("σ_m,0,d = {} ≤ f_m,d = {}{}", f(sd), f(fmd), at.de))).held(tilts, LATERAL)),
+        angle,
+        Outcome::info("governing_section", "Governing section x from the shallow end", "Maßgebender Schnitt x vom flachen Ende", QuantityKind::Length, g.x / 1e3, said(|f| format!("x = {} mm of {} mm (moment line of the load case, EN 1995-1-1 6.4.2)", f(g.x), f(p.line.span)), |f| format!("x = {} mm von {} mm (Momentenlinie des Lastfalls, EN 1995-1-1 6.4.2)", f(g.x), f(p.line.span)))),
     ])
 }
 
@@ -207,19 +224,52 @@ pub fn apex_kp(alpha_ap: f64, hr: f64) -> f64 {
     k5 + k6 * hr + k7 * hr * hr
 }
 
-/// 🧮 Curvature factor k_r of EN 1995-1-1 6.49: 1 for r_in/t ≥ 240, otherwise 0.76 + 0.001·r_in/t.
+/// 🌈️ The curvature h_ap/r of an apex with the inner radius `r_in`, r = r_in + h_ap/2; a straight underside (`r_in` = 0) has an endless radius, so 0.
+pub fn apex_curvature(h_ap: f64, r_in: f64) -> f64 {
+    if r_in > 0.0 { h_ap / (r_in + 0.5 * h_ap) } else { 0.0 }
+}
+
+/// 🧮 The k_p a check uses: that of [`apex_kp`], but never less than at pitch 0 for the same curvature, below which the polynomial dips by up to 3.2 % for h_ap/r between 0.18 and 0.54; a value of zero or below stays, it is not calculated.
+pub fn apex_kp_design(alpha_ap: f64, hr: f64) -> f64 {
+    let kp = apex_kp(alpha_ap, hr);
+    if kp > 0.0 { kp.max(apex_kp(0.0, hr)) } else { kp }
+}
+
+/// 🧮 Curvature factor k_r of EN 1995-1-1 6.48 and 6.49: 1 for a straight underside (`r_in` = 0) and for r_in/t ≥ 240, otherwise 0.76 + 0.001·r_in/t.
 pub fn apex_kr(r_in: f64, t: f64) -> f64 {
-    if r_in / t >= 240.0 { 1.0 } else { 0.76 + 0.001 * r_in / t }
+    if r_in <= 0.0 || r_in / t >= 240.0 { 1.0 } else { 0.76 + 0.001 * r_in / t }
+}
+
+/// 📉 Whether k_p has passed its largest value, so that a steeper roof or a sharper curvature lowers it: over the pitch only for h_ap/r above 0.65, where the polynomial is concave (from 14.5° at h_ap/r = 2, 15.9° at 1, 19.7° at 0.8), over the curvature only above 27.7°. The shallow dip below 9.3° for h_ap/r between 0.18 and 0.54 does not count, [`apex_kp_design`] bridges it.
+pub fn apex_kp_falls(alpha_ap: f64, hr: f64) -> bool {
+    let t = alpha_ap.tan();
+    let concave = 2.6 * hr - 4.0 * hr * hr < 0.0;
+    let over_pitch = 0.2 - 1.5 * hr + 2.1 * hr * hr + 2.0 * t * (2.6 * hr - 4.0 * hr * hr);
+    let over_curvature = 0.25 - 1.5 * t + 2.6 * t * t + 2.0 * (2.1 * t - 4.0 * t * t) * hr;
+    t < 0.0 || (concave && over_pitch < 0.0) || over_curvature < 0.0
+}
+
+/// 🏛️ An apex beyond the largest k_p.
+const APEX_FALLS: (&str, &str) = (
+    "k_p of the standard falls again for this roof pitch and curvature and may be too small; verify the tension perpendicular to the grain at the apex separately",
+    "k_p der Norm fällt bei dieser Dachneigung und Krümmung wieder ab und kann zu klein sein; den Querzug im First gesondert nachweisen",
+);
+
+/// 🧮 k_p of a T-32 or T-33 case. The polynomials of the standard turn to zero or below for a steep roof over a sharp curvature, which would make the tension perpendicular to the grain vanish; such an apex is not calculated.
+fn positive_apex_kp(ap: &Apex) -> Result<f64, Refusal> {
+    let kp = apex_kp_design(ap.alpha, ap.hr);
+    if kp > 0.0 { Ok(kp) } else { Err(Refusal::unconfirmed("value.no-apex-factor", &["alpha_ap_deg", "h_ap", "r_in"], "The factor k_p of the standard gives no tension perpendicular to the grain for this apex, so it is not calculated; it follows from: {label}", "Der Beiwert k_p der Norm ergibt für diesen First keinen Querzug, daher wird er nicht berechnet; er folgt aus: {label}")) }
 }
 
 struct Apex {
     hr: f64,
     alpha: f64,
+    bent: bool,
 }
 
-fn apex(c: &Case) -> Result<Apex, String> {
+fn apex(c: &Case) -> Result<Apex, Refusal> {
     let (h_ap, r_in) = (c.n("h_ap")?, c.n("r_in")?);
-    Ok(Apex { hr: h_ap / (r_in + 0.5 * h_ap), alpha: c.o("alpha_ap_deg", 0.0).to_radians() })
+    Ok(Apex { hr: apex_curvature(h_ap, r_in), alpha: c.n("alpha_ap_deg")?.to_radians(), bent: r_in > 0.0 })
 }
 
 fn t31(c: &Case) -> R {
@@ -230,45 +280,64 @@ fn t31(c: &Case) -> R {
     let kr = apex_kr(c.n("r_in")?, c.n("t_lam")?);
     let sd = kl * 6.0 * c.n("m_ap")? / (b * h_ap * h_ap);
     let fmd = m.kh_bending(c, h_ap) * m.fd(m.row.f_m_k);
-    Ok(vec![Outcome::stress("apex_bending", "Apex bending stress (6.41)", "Biegespannung im Firstbereich (6.41)", sd, kr * fmd, format!("h_ap/r={} k_l={} k_r={} σ_m,d={} ≤ k_r f_m,d={}", f(ap.hr), f(kl), f(kr), f(sd), f(kr * fmd)))])
+    Ok(vec![Outcome::stress("apex_bending", "Apex bending stress (6.41)", "Biegespannung im Firstbereich (6.41)", sd, kr * fmd, both(|f| format!("h_ap/r={} k_l={} k_r={} σ_m,d={} ≤ k_r f_m,d={}", f(ap.hr), f(kl), f(kr), f(sd), f(kr * fmd)))).held(may_tilt(c, b, h_ap, sd), LATERAL)])
 }
 
-fn apex_volume(c: &Case, ap: &Apex) -> Result<f64, String> {
-    let (b, h_ap) = (c.n("b")?, c.n("h_ap")?);
-    let v_zone = c.opt("v_apex").unwrap_or(b * h_ap * h_ap * (1.0 - 0.25 * ap.alpha.tan()));
-    Ok(v_zone.min(2.0 / 3.0 * c.n("v_beam")?))
+/// 📦️ The stressed volume of the apex zone (EN 1995-1-1 6.4.3 (6), Figure 6.9): b h_ap² (1 − tan α/4) over a straight underside. Over a curved one the zone is the whole curved part: the underside of a pitched cambered beam is nowhere steeper than its top, so the arc over twice the pitch bounds it; without a pitch the upper bound of the clause, two thirds of the beam, counts.
+fn apex_volume(c: &Case, ap: &Apex) -> Result<f64, Refusal> {
+    let (b, h_ap, most) = (c.n("b")?, c.n("h_ap")?, 2.0 / 3.0 * c.n("v_beam")?);
+    let zone = match (ap.bent, ap.alpha > 0.0) {
+        (true, true) => b * h_ap * 2.0 * ap.alpha * (c.n("r_in")? + 0.5 * h_ap),
+        (true, false) => most,
+        _ => 0.0,
+    };
+    Ok(c.most("v_apex", zone.max(b * h_ap * h_ap * (1.0 - 0.25 * ap.alpha.tan()))).min(most))
 }
 
 fn t32(c: &Case) -> R {
     let m = Mat::load(c)?;
     let ap = apex(c)?;
     let (b, h_ap) = (c.n("b")?, c.n("h_ap")?);
-    let pitched_cambered = c.so("shape", "double_tapered") == "pitched_cambered";
-    let kdis = if pitched_cambered { 1.7 } else { 1.4 };
-    let kp = apex_kp(ap.alpha, ap.hr);
-    let v = apex_volume(c, &ap)?;
-    let kvol = (1e7 / v).powf(0.2);
-    let mut sd = kp * 6.0 * c.n("m_ap")? / (b * h_ap * h_ap);
-    if pitched_cambered {
-        sd -= 0.6 * c.o("p_d", 0.0) / b;
+    let pitched_cambered = c.choice("shape", &["double_tapered", "pitched_cambered"])? == "pitched_cambered";
+    if pitched_cambered && !ap.bent {
+        return Err(Refusal::new("input.no-inner-radius", &["r_in"], "A pitched cambered beam has a curved underside; enter its inner radius", "Ein gekrümmter Satteldachträger hat eine gekrümmte Unterseite; ihren Innenradius angeben"));
     }
+    let kdis = if pitched_cambered { 1.7 } else { 1.4 };
+    let kp = positive_apex_kp(&ap)?;
+    let falls = apex_kp_falls(ap.alpha, ap.hr);
+    let v = apex_volume(c, &ap)?;
+    let kvol = volume_factor(m.row.product, v);
+    let sd = kp * 6.0 * c.n("m_ap")? / (b * h_ap * h_ap);
+    let relief = if pitched_cambered { 0.6 * c.n("p_d")? / b } else { 0.0 };
+    let unused = if relief > 0.0 { said(|f| format!("; the relief 0.6 p_d/b = {} of 6.55 is not used, 6.54 is the recommended expression", f(relief)), |f| format!("; die Entlastung 0,6 p_d/b = {} nach 6.55 ist nicht angesetzt, empfohlen ist 6.54", f(relief))) } else { loc("", "") };
     let fd = kdis * kvol * m.fd(m.row.f_t_90_k);
-    let mut out = vec![Outcome::stress("apex_tension90", "Apex tension perpendicular (6.50)", "Querzug im Firstbereich (6.50)", sd, fd, format!("k_p={} k_dis={} k_vol={} V={} mm³ σ_t,90,d={} ≤ {}", f(kp), f(kdis), f(kvol), f(v), f(sd), f(fd)))];
+    let mut out = vec![Outcome::stress("apex_tension90", "Apex tension perpendicular (6.50)", "Querzug im Firstbereich (6.50)", sd, fd, said(|f| format!("k_p={} k_dis={} k_vol={} V={} mm³ σ_t,90,d={} ≤ {}{}", f(kp), f(kdis), f(kvol), f(v), f(sd), f(fd), unused.en), |f| format!("k_p={} k_dis={} k_vol={} V={} mm³ σ_t,90,d={} ≤ {}{}", f(kp), f(kdis), f(kvol), f(v), f(sd), f(fd), unused.de))).held(falls, APEX_FALLS)];
     if let Some(tau) = c.opt("tau_d") {
         let u = tau / m.fd(m.row.f_v_k) + sd / fd;
-        out.push(Outcome::ratio("apex_shear_tension", "Shear and tension perpendicular (6.53)", "Schub und Querzug (6.53)", u, 1.0, format!("τ_d/f_v,d + σ_t,90,d/(k_dis k_vol f_t,90,d) = {}", f(u))));
+        out.push(Outcome::ratio("apex_shear_tension", "Shear and tension perpendicular (6.53)", "Schub und Querzug (6.53)", u, 1.0, both(|f| format!("τ_d/f_v,d + σ_t,90,d/(k_dis k_vol f_t,90,d) = {}", f(u)))).held(falls, APEX_FALLS));
     }
     Ok(out)
 }
+
+/// 🛡️ γ_M of the rods and screws of a reinforcement: the larger of the entered value and the registry value of connections, 1.0 in accidental situations.
+fn rod_gamma_m(c: &Case, m: &Mat) -> f64 {
+    c.o_most("gamma_m_conn", gamma_m_for(c.annex, "connection", m.accidental).unwrap_or(1.3))
+}
+
+/// 🏛️ The rods of a curved apex zone.
+const APEX_LENGTH: (&str, &str) = (
+    "the tension is that of a zone as long as the apex is deep; a curved zone is longer, and its length is not entered, so verify the rods along it separately",
+    "die Zugkraft gilt für einen Bereich, der so lang wie der First hoch ist; ein gekrümmter Bereich ist länger, und seine Länge ist nicht eingegeben, daher die Stäbe darüber gesondert nachweisen",
+);
 
 fn t33(c: &Case) -> R {
     let m = Mat::load(c)?;
     let ap = apex(c)?;
     let (b, h_ap) = (c.n("b")?, c.n("h_ap")?);
-    let sd = apex_kp(ap.alpha, ap.hr) * 6.0 * c.n("m_ap")? / (b * h_ap * h_ap);
-    let ft = 0.5 * sd * b * h_ap;
-    let r_ax = c.n("n_rods")? * c.n("r_ax_k")? * m.kmod / c.o("gamma_m_conn", 1.3);
-    Ok(vec![Outcome::force("apex_reinforcement", "Apex reinforcement tension force", "Zugkraft der Firstverstärkung", ft, r_ax, format!("F_t,90,d = 0.5·σ_t,90,d·b·h_ap = {} N ≤ ΣR_ax,d = {} N", f(ft), f(r_ax)))])
+    let sd = positive_apex_kp(&ap)? * 6.0 * c.n("m_ap")? / (b * h_ap * h_ap);
+    let ft = sd * b * h_ap;
+    let r_ax = c.n("n_rods")? * c.n("r_ax_k")? * m.kmod / rod_gamma_m(c, &m);
+    Ok(vec![Outcome::force("apex_reinforcement", "Apex reinforcement tension force", "Zugkraft der Firstverstärkung", ft, r_ax, both(|f| format!("F_t,90,d = σ_t,90,d·b·h_ap = {} N ≤ ΣR_ax,d = {} N", f(ft), f(r_ax)))).held(ap.bent, APEX_LENGTH).held(apex_kp_falls(ap.alpha, ap.hr), APEX_FALLS)])
 }
 
 /// 🧮 Notch factor k_v of EN 1995-1-1 6.62 for a notch on the support side; 1.0 otherwise.
@@ -304,15 +373,16 @@ pub struct NotchProbe {
 }
 
 /// ✂️ The [`NotchProbe`] of a T-45 case.
-pub fn notch_probe(c: &Case) -> Result<NotchProbe, String> {
+pub fn notch_probe(c: &Case) -> Result<NotchProbe, Refusal> {
     let m = Mat::load(c)?;
     let (b, h, hef) = (c.n("b")?, c.n("h")?, c.n("h_ef")?);
     let alpha = hef / h;
-    if !(alpha > 0.0 && alpha <= 1.0) || c.o("x", 0.0) < 0.0 {
-        return Err("notch geometry requires 0 < h_ef/h ≤ 1 and x ≥ 0".into());
+    let x = c.n("x")?;
+    if !(alpha > 0.0 && alpha <= 1.0) || x < 0.0 {
+        return Err(Refusal::new("input.notch", &["h_ef", "h", "x"], "The effective depth must be greater than 0 and at most the depth, and the notch offset must not be negative", "Die wirksame Höhe muss größer als 0 und höchstens so groß wie die Höhe sein, und der Ausklinkungsabstand darf nicht negativ sein"));
     }
-    let kcr = c.opt("k_cr").unwrap_or_else(|| k_cr_factor(c.annex, m.row.product, m.row.f_v_k));
-    Ok(NotchProbe { b, h, hef, x: c.o("x", 0.0), incl: c.o("incl", 0.0), kn: kn_of(m.row.product), support: c.so("side", "support") == "support", kcr, fvd: m.fd(m.row.f_v_k), v_d: c.o("v_d", 0.0) })
+    let kcr = c.least("k_cr", k_cr_factor(c.annex, m.row.product, m.row.f_v_k));
+    Ok(NotchProbe { b, h, hef, x, incl: c.n("incl")?, kn: kn_of(m.row.product), support: c.choice("side", &["support", "opposite"])? == "support", kcr, fvd: m.fd(m.row.f_v_k), v_d: c.n("v_d")? })
 }
 
 impl NotchProbe {
@@ -322,18 +392,27 @@ impl NotchProbe {
     }
 }
 
-/// ✂️ The NA-DE bounds of an unreinforced support-side notch: h_ef ≥ 0.5·h and x ≤ 0.4·h.
-pub const NOTCH_NA_MIN_RATIO: f64 = 0.5;
+/// ✂️ The least h_ef/h of an unreinforced support-side notch in the German annex to EN 1995-1-1 6.5.2.
+pub fn notch_na_min_ratio() -> f64 {
+    ndp_number("ndp.en1995.notch.min-depth-ratio", AnnexChoice::De)
+}
+
+/// ✂️ The largest x/h of an unreinforced support-side notch in the German annex to EN 1995-1-1 6.5.2.
+pub fn notch_na_max_distance_ratio() -> f64 {
+    ndp_number("ndp.en1995.notch.max-distance-ratio", AnnexChoice::De)
+}
 
 fn t45(c: &Case) -> R {
     let p = notch_probe(c)?;
     let alpha = p.hef / p.h;
     let kv = p.kv(alpha);
     let tau = 1.5 * p.v_d / (p.kcr * p.b * p.hef);
-    let mut out = vec![Outcome::stress("notch_shear", "Notch shear (6.60)", "Schub an der Ausklinkung (6.60)", tau, kv * p.fvd, format!("α={} k_v={} k_cr={} τ_d={} ≤ k_v f_v,d = {}", f(alpha), f(kv), f(p.kcr), f(tau), f(kv * p.fvd)))];
+    let mut out = vec![Outcome::stress("notch_shear", "Notch shear (6.60)", "Schub an der Ausklinkung (6.60)", tau, kv * p.fvd, both(|f| format!("α={} k_v={} k_cr={} τ_d={} ≤ k_v f_v,d = {}", f(alpha), f(kv), f(p.kcr), f(tau), f(kv * p.fvd))))];
     if c.de() {
-        out.push(Outcome::ratio("notch_depth_na", "NA-DE notch depth h_ef ≥ 0.5 h", "NA-DE Ausklinkungstiefe h_ef ≥ 0,5 h", NOTCH_NA_MIN_RATIO, alpha, "unreinforced support-side notch".into()));
-        out.push(Outcome::ratio("notch_position_na", "NA-DE notch position x ≤ 0.4 h", "NA-DE Lage der Ausklinkung x ≤ 0,4 h", p.x, 0.4 * p.h, "x/h".into()));
+        let (depth, depth_reads) = record_ndp_reads(notch_na_min_ratio);
+        let (distance, distance_reads) = record_ndp_reads(notch_na_max_distance_ratio);
+        out.push(Outcome::ratio("notch_depth_na", &format!("NA-DE notch depth h_ef ≥ {depth} h"), &format!("NA-DE Ausklinkungstiefe h_ef ≥ {} h", decimal_comma(depth)), depth, alpha, loc("unreinforced support-side notch", "unverstärkte Ausklinkung auf der Auflagerseite")).citing(&depth_reads));
+        out.push(Outcome::ratio("notch_position_na", &format!("NA-DE notch position x ≤ {distance} h"), &format!("NA-DE Lage der Ausklinkung x ≤ {} h", decimal_comma(distance)), p.x, distance * p.h, loc("x/h", "x/h")).citing(&distance_reads));
     }
     Ok(out)
 }
@@ -347,17 +426,20 @@ pub fn notch_ft90(v_d: f64, alpha: f64) -> f64 {
 fn t46(c: &Case) -> R {
     let m = Mat::load(c)?;
     let alpha = c.n("h_ef")? / c.n("h")?;
+    if !(alpha > 0.0 && alpha <= 1.0) {
+        return Err(Refusal::new("input.notch", &["h_ef", "h"], "The effective depth must be greater than 0 and at most the depth", "Die wirksame Höhe muss größer als 0 und höchstens so groß wie die Höhe sein"));
+    }
     let ft = notch_ft90(c.n("v_d")?, alpha);
-    let r = c.n("n_rods")? * c.n("r_ax_k")? * m.kmod / c.o("gamma_m_conn", 1.3);
-    Ok(vec![Outcome::force("notch_reinforcement", "Reinforced notch tension force", "Zugkraft verstärkte Ausklinkung", ft, r, format!("F_t,90,d = {} N ≤ ΣR_ax,d = {} N", f(ft), f(r)))])
+    let r = c.n("n_rods")? * c.n("r_ax_k")? * m.kmod / rod_gamma_m(c, &m);
+    Ok(vec![Outcome::force("notch_reinforcement", "Reinforced notch tension force", "Zugkraft verstärkte Ausklinkung", ft, r, both(|f| format!("F_t,90,d = {} N ≤ ΣR_ax,d = {} N", f(ft), f(r))))])
 }
 
 /// 🗂 Catalogue rows of the varying-section and notch group.
 pub const ENTRIES: &[Entry] = &[
-    Entry { id: "T-30", part: "EN 1995-1-1", clause: "6.4.2", en: "Single tapered beam", de: "Einfach geneigter Träger", inputs: &["class", "m_d", "b", "h", "alpha_deg", "side", "l", "load_case", "point_share"], eval: t30 },
-    Entry { id: "T-31", part: "EN 1995-1-1", clause: "6.4.3", en: "Double tapered, curved and pitched cambered beam", de: "Satteldach-, gekrümmter und gekrümmter Satteldachträger", inputs: &["class", "m_ap", "b", "h_ap", "r_in", "t_lam", "alpha_ap_deg"], eval: t31 },
-    Entry { id: "T-32", part: "EN 1995-1-1", clause: "6.4.3", en: "Tension perpendicular at apex", de: "Querzug im Firstbereich", inputs: &["class", "m_ap", "b", "h_ap", "r_in", "alpha_ap_deg", "v_beam", "shape", "p_d", "tau_d"], eval: t32 },
-    Entry { id: "T-33", part: "EN 1995-1-1", clause: "6.4.3", en: "Reinforced apex zone", de: "Verstärkter Firstbereich", inputs: &["class", "m_ap", "b", "h_ap", "r_in", "n_rods", "r_ax_k"], eval: t33 },
-    Entry { id: "T-45", part: "EN 1995-1-1", clause: "6.5.2", en: "Notch at support", de: "Ausklinkung am Auflager", inputs: &["class", "v_d", "b", "h", "h_ef", "x", "incl", "side"], eval: t45 },
-    Entry { id: "T-46", part: "EN 1995-1-1", clause: "6.5.2", en: "Reinforced notch", de: "Verstärkte Ausklinkung", inputs: &["class", "v_d", "h", "h_ef", "n_rods", "r_ax_k"], eval: t46 },
+    Entry { id: "T-30", part: "EN 1995-1-1", clause: "6.4.2", en: "Single tapered beam", de: "Einfach geneigter Träger", inputs: &["class", "m_d", "b", "h", "alpha_deg", "side", "l", "load_case", "point_share", "restrained", "sc", "duration", "situation"], eval: t30 },
+    Entry { id: "T-31", part: "EN 1995-1-1", clause: "6.4.3", en: "Double tapered, curved and pitched cambered beam", de: "Satteldach-, gekrümmter und gekrümmter Satteldachträger", inputs: &["class", "m_ap", "b", "h_ap", "r_in", "t_lam", "alpha_ap_deg", "restrained", "sc", "duration", "situation"], eval: t31 },
+    Entry { id: "T-32", part: "EN 1995-1-1", clause: "6.4.3", en: "Tension perpendicular at apex", de: "Querzug im Firstbereich", inputs: &["class", "m_ap", "b", "h_ap", "r_in", "alpha_ap_deg", "v_beam", "shape", "p_d", "tau_d", "sc", "duration", "situation"], eval: t32 },
+    Entry { id: "T-33", part: "EN 1995-1-1", clause: "6.4.3", en: "Reinforced apex zone", de: "Verstärkter Firstbereich", inputs: &["class", "m_ap", "b", "h_ap", "r_in", "n_rods", "r_ax_k", "alpha_ap_deg", "sc", "duration", "gamma_m_conn", "situation"], eval: t33 },
+    Entry { id: "T-45", part: "EN 1995-1-1", clause: "6.5.2", en: "Notch at support", de: "Ausklinkung am Auflager", inputs: &["class", "v_d", "b", "h", "h_ef", "x", "incl", "side", "sc", "duration", "situation"], eval: t45 },
+    Entry { id: "T-46", part: "EN 1995-1-1", clause: "6.5.2", en: "Reinforced notch", de: "Verstärkte Ausklinkung", inputs: &["class", "v_d", "h", "h_ef", "n_rods", "r_ax_k", "sc", "duration", "gamma_m_conn", "situation"], eval: t46 },
 ];

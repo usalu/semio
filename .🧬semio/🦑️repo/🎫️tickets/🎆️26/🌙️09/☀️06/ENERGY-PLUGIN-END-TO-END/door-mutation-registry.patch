@@ -1,0 +1,135 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.toml
+@@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪟️fenestration/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🎚️properties/📦️packages/🦀️rust",
+@@
+ [workspace.dependencies.semio-s-artifact-energy-model-mut-fenestration]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪟️fenestration/📦️packages/🦀️rust"
++
++[workspace.dependencies.semio-s-artifact-energy-model-mut-door]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/📦️packages/🦀️rust"
++
++[workspace.dependencies.semio-s-artifact-energy-model-mut-door-properties]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚪️door/🎚️properties/📦️packages/🦀️rust"
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml
+@@
+ semio-s-artifact-energy-model-mut-fenestration = { workspace = true }
++semio-s-artifact-energy-model-mut-door = { workspace = true }
++semio-s-artifact-energy-model-mut-door-properties = { workspace = true }
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs
+@@
+ extern crate semio_s_artifact_energy_model_mut_fenestration as fenestration_mutations;
++extern crate semio_s_artifact_energy_model_mut_door as door_mutations;
++extern crate semio_s_artifact_energy_model_mut_door_properties as door_properties_mutations;
+@@
+     ReplaceSurfaceWithApertures(crate::surface_mutations::ReplaceSurfaceWithApertures),
++    CreateDoor(crate::door_mutations::CreateDoor),
++    DeleteDoor(crate::door_mutations::DeleteDoor),
++    RenameDoor(crate::door_mutations::RenameDoor),
++    ChangeDoorSurface(crate::door_properties_mutations::ChangeDoorSurface),
++    ChangeDoorConstruction(crate::door_properties_mutations::ChangeDoorConstruction),
++    ChangeDoorArea(crate::door_properties_mutations::ChangeDoorArea),
++    ChangeDoorHeight(crate::door_properties_mutations::ChangeDoorHeight),
++    ChangeDoorSillHeight(crate::door_properties_mutations::ChangeDoorSillHeight),
++    ReplaceDoorVertices(crate::door_properties_mutations::ReplaceDoorVertices),
+ }
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json
+@@
+     {
+       "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/replace-surface-with-apertures/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/create-door/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/delete-door/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/rename-door/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-door-surface/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-door-construction/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-door-area/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-door-height/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-door-sill-height/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/replace-door-vertices/schema.json"
++    }
+-    }
+   ]
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts
+@@
+-  | ChangePvSystemMounting;
++  | ChangePvSystemMounting
++  | CreateDoor
++  | DeleteDoor
++  | RenameDoor
++  | ChangeDoorSurface
++  | ChangeDoorConstruction
++  | ChangeDoorArea
++  | ChangeDoorHeight
++  | ChangeDoorSillHeight
++  | ReplaceDoorVertices;
++
++import type { CreateDoor, DeleteDoor, RenameDoor, ChangeDoorSurface, ChangeDoorConstruction, ChangeDoorArea, ChangeDoorHeight, ChangeDoorSillHeight, ReplaceDoorVertices } from "./🚪️door/🟦️.ts";
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql
+@@
+   | DeleteGasMaterial
++  | CreateDoor
++  | DeleteDoor
++  | RenameDoor
++  | ChangeDoorSurface
++  | ChangeDoorConstruction
++  | ChangeDoorArea
++  | ChangeDoorHeight
++  | ChangeDoorSillHeight
++  | ReplaceDoorVertices
++
++type CreateDoor { id: Int! name: String! surfaceId: Int! constructionId: Int! areaM2: Float! heightM: Float! sillHeightM: Float! verticesM: [[Float!]!]! index: Int }
++type DeleteDoor { id: Int! }
++type RenameDoor { id: Int! newName: String! }
++type ChangeDoorSurface { id: Int! newSurfaceId: Int! }
++type ChangeDoorConstruction { id: Int! newConstructionId: Int! }
++type ChangeDoorArea { id: Int! newAreaM2: Float! }
++type ChangeDoorHeight { id: Int! newHeightM: Float! }
++type ChangeDoorSillHeight { id: Int! newSillHeightM: Float! }
++type ReplaceDoorVertices { id: Int! newVerticesM: [[Float!]!]! }
+ 
+ type ChangePvSystemTemperatureCoefficient { id:Int! newTemperatureCoefficient:Float! }
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
+@@
+     ReplaceSurfaceWithApertures replace_surface_with_apertures = 942;
++    CreateDoor create_door = 950;
++    DeleteDoor delete_door = 951;
++    RenameDoor rename_door = 952;
++    ChangeDoorSurface change_door_surface = 953;
++    ChangeDoorConstruction change_door_construction = 954;
++    ChangeDoorArea change_door_area = 955;
++    ChangeDoorHeight change_door_height = 956;
++    ChangeDoorSillHeight change_door_sill_height = 957;
++    ReplaceDoorVertices replace_door_vertices = 958;
+   }
+ }
++
++message CreateDoor { uint32 id = 1; string name = 2; uint32 surface_id = 3; uint32 construction_id = 4; double area_m2 = 5; double height_m = 6; double sill_height_m = 7; repeated Vertex3 vertices_m = 8; optional uint32 index = 9; }
++message DeleteDoor { uint32 id = 1; }
++message RenameDoor { uint32 id = 1; string new_name = 2; }
++message ChangeDoorSurface { uint32 id = 1; uint32 new_surface_id = 2; }
++message ChangeDoorConstruction { uint32 id = 1; uint32 new_construction_id = 2; }
++message ChangeDoorArea { uint32 id = 1; double new_area_m2 = 2; }
++message ChangeDoorHeight { uint32 id = 1; double new_height_m = 2; }
++message ChangeDoorSillHeight { uint32 id = 1; double new_sill_height_m = 2; }
++message ReplaceDoorVertices { uint32 id = 1; repeated Vertex3 new_vertices_m = 2; }
+*** End Patch

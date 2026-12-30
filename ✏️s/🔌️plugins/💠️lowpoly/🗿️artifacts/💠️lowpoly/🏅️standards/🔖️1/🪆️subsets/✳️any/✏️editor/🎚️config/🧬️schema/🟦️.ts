@@ -2,8 +2,6 @@
 export interface LowpolyConfig {
   /** 🟢️ @state config */
   activeObjectId: string;
-  /** 🎨️ @state config */
-  paintUtility: string;
   /** ⚡️ @state config */
   activePaintLayer: number;
   /** 🛠️ @state config */
@@ -16,12 +14,6 @@ export interface LowpolyConfig {
   paintColorB: number;
   /** 🪣️ @state config */
   paintColorA: number;
-  /** 🗺️ @state config */
-  worldCameraPosition: [number, number, number];
-  /** 🌍️ @state config */
-  worldCameraTarget: [number, number, number];
-  /** 🏔️ @state config */
-  worldCameraFov: number;
   /** 🤝️ @state config */
   engagementInput: string;
   /** 👁️ @state config */
@@ -93,19 +85,15 @@ export const lowpolyLowpolyConfigGuardConstant = <T extends string | number | bo
 //#endregion 🚪️Parsers
 
 export function parseLowpolyConfig(value: unknown, at = "$"): LowpolyConfig {
-  const row = lowpolyLowpolyConfigGuardClosed(lowpolyLowpolyConfigGuardObject(value, at), at, ["activeObjectId", "paintUtility", "activePaintLayer", "utilityParamsJson", "paintColorR", "paintColorG", "paintColorB", "paintColorA", "worldCameraPosition", "worldCameraTarget", "worldCameraFov", "engagementInput", "showEdges", "sunEnabled", "sunAzimuth", "sunElevation", "sunIntensity", "sunColor"]);
+  const row = lowpolyLowpolyConfigGuardClosed(lowpolyLowpolyConfigGuardObject(value, at), at, ["activeObjectId", "activePaintLayer", "utilityParamsJson", "paintColorR", "paintColorG", "paintColorB", "paintColorA", "engagementInput", "showEdges", "sunEnabled", "sunAzimuth", "sunElevation", "sunIntensity", "sunColor"]);
   return {
     activeObjectId: lowpolyLowpolyConfigGuardString(row["activeObjectId"], `${at}.activeObjectId`),
-    paintUtility: lowpolyLowpolyConfigGuardString(row["paintUtility"], `${at}.paintUtility`),
     activePaintLayer: lowpolyLowpolyConfigGuardInteger(row["activePaintLayer"], `${at}.activePaintLayer`, {"minimum": 0}),
     utilityParamsJson: lowpolyLowpolyConfigGuardString(row["utilityParamsJson"], `${at}.utilityParamsJson`),
     paintColorR: lowpolyLowpolyConfigGuardInteger(row["paintColorR"], `${at}.paintColorR`, {"minimum": 0, "maximum": 255}),
     paintColorG: lowpolyLowpolyConfigGuardInteger(row["paintColorG"], `${at}.paintColorG`, {"minimum": 0, "maximum": 255}),
     paintColorB: lowpolyLowpolyConfigGuardInteger(row["paintColorB"], `${at}.paintColorB`, {"minimum": 0, "maximum": 255}),
     paintColorA: lowpolyLowpolyConfigGuardInteger(row["paintColorA"], `${at}.paintColorA`, {"minimum": 0, "maximum": 255}),
-    worldCameraPosition: ((items0): [number, number, number] => [lowpolyLowpolyConfigGuardNumber(items0[0], `${at}.worldCameraPosition[0]`), lowpolyLowpolyConfigGuardNumber(items0[1], `${at}.worldCameraPosition[1]`), lowpolyLowpolyConfigGuardNumber(items0[2], `${at}.worldCameraPosition[2]`)])(lowpolyLowpolyConfigGuardArray(row["worldCameraPosition"], `${at}.worldCameraPosition`, {"minItems": 3, "maxItems": 3})),
-    worldCameraTarget: ((items0): [number, number, number] => [lowpolyLowpolyConfigGuardNumber(items0[0], `${at}.worldCameraTarget[0]`), lowpolyLowpolyConfigGuardNumber(items0[1], `${at}.worldCameraTarget[1]`), lowpolyLowpolyConfigGuardNumber(items0[2], `${at}.worldCameraTarget[2]`)])(lowpolyLowpolyConfigGuardArray(row["worldCameraTarget"], `${at}.worldCameraTarget`, {"minItems": 3, "maxItems": 3})),
-    worldCameraFov: lowpolyLowpolyConfigGuardNumber(row["worldCameraFov"], `${at}.worldCameraFov`),
     engagementInput: lowpolyLowpolyConfigGuardString(row["engagementInput"], `${at}.engagementInput`),
     showEdges: lowpolyLowpolyConfigGuardBoolean(row["showEdges"], `${at}.showEdges`),
     sunEnabled: lowpolyLowpolyConfigGuardBoolean(row["sunEnabled"], `${at}.sunEnabled`),

@@ -1,0 +1,76 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🔌️real/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🔌️real/🟦️.ts
+@@ -10,7 +10,7 @@
+ import {CACHE_GC_LIMITS_V1} from "../../🧬️schema/🟦️.ts";
+ import {compactOnIdleV1,planIdleCompactionV1,type IdleCompactionOutcomeV1,type IdleCompactionPortsV1} from "../🟦️.ts";
+ 
+-/** 🗂️ The directories that hold one fixed image each: every declared partition that is not a serving store, and beside the compiler parent the parents of its other generations (`<name>-<hex>`). A directory without the image is not named. */
++/** 🗂️ The directories that hold one fixed image each: every declared partition, and beside the compiler parent the parents of its other generations (`<name>-<hex>`). A directory without the image is not named. */
+ export function compactableImageDirectoriesV1(declared:readonly string[],compilerParent:string|undefined,imageName:string):readonly string[]{
+  const beside=compilerParent===undefined?[]:(()=>{try{const stem=basename(compilerParent),generation=new RegExp(`^${stem.replace(/[.*+?^${}()|[\]\\]/gu,"\\$&")}(-[0-9a-f]+)?$`,"u");return readdirSync(dirname(compilerParent),{withFileTypes:true}).filter(entry=>entry.isDirectory()&&generation.test(entry.name)).map(entry=>join(dirname(compilerParent),entry.name));}catch{return [];}})();
+  return [...new Set([...declared,...beside])].filter(directory=>{const image=lstatSync(join(directory,imageName),{throwIfNoEntry:false});return image!==undefined&&image.isFile()&&image.nlink===1;}).sort();
+@@ -34,9 +34,9 @@
+   reclaim:async(directory:string,signal:AbortSignal)=>{
+    let lease;
+    try{lease=await acquireResourceLease({directory:machine.leaseDirectory,resource:"native-fixed-image:"+directory,mode:"exclusive",signal:machine.control.signal,control:machine.control,timeoutMs:0});}
+-   catch(error){if(error instanceof ResourceLeaseTimeoutErrorV1)return{outcome:"skipped",reason:"lease-timeout"};throw error;}
+-   try{return{outcome:"reclaimed",...await reclaimNativeImageV1(machine.port(directory,join(directory,machine.imageName)),{check:()=>{signal.throwIfAborted();checkResourceLeaseControl(machine.control);}})};}
+-   catch(error){signal.throwIfAborted();if(/busy/iu.test(String((error as Error)?.message??error)))return{outcome:"skipped",reason:"compiler-active"};throw error;}
++   catch(error){if(error instanceof ResourceLeaseTimeoutErrorV1)return{outcome:"skipped" as const,reason:"lease-timeout"};throw error;}
++   try{return{outcome:"reclaimed" as const,...await reclaimNativeImageV1(machine.port(directory,join(directory,machine.imageName)),{check:()=>{signal.throwIfAborted();checkResourceLeaseControl(machine.control);}})};}
++   catch(error){signal.throwIfAborted();if(/busy/iu.test(String((error as Error)?.message??error)))return{outcome:"skipped" as const,reason:"compiler-active"};throw error;}
+    finally{lease.release();}
+   },
+  });
+@@ -45,9 +45,9 @@
+ /** 🗜️ Returns the free blocks of the fixed images of this workspace, attached or not, one line per image; a dry run only names what is due. A platform without fixed images has nothing to do. */
+ export async function compactRepositoryImagesV1(request:Readonly<{workspace:string;control:ResourceLeaseControl;dryRun:boolean;write(line:string):void}>):Promise<void>{
+  const mechanism=nativeImageReclaimMechanismV1(process.platform);if(mechanism===null||process.platform!=="darwin")return;
+- const{repositoryCacheBudgetV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),{repositoryLeaseDirectoryV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),{repositoryImageCommandRunnerV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts"),{imageSlack}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts");
+- const budget=repositoryCacheBudgetV1(request.workspace),output={maximumBytes:1048576,maximumLines:32768},declared=Object.entries(budget.partitions).filter(([id])=>!imageSlack.servingProfiles.includes(id as never)).map(([,partition])=>partition.directory);
+- const directories=compactableImageDirectoriesV1(declared,budget.partitions.darwinCompilerParent.directory,mechanism.imageName);
++ const{repositoryCacheBudgetV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),{repositoryLeaseDirectoryV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),{repositoryImageCommandRunnerV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts");
++ const budget=repositoryCacheBudgetV1(request.workspace),output={maximumBytes:1048576,maximumLines:32768},declared=Object.values(budget.partitions).map(partition=>partition.directory);
++ const directories=compactableImageDirectoriesV1(declared,budget.partitions.darwinCompilerParent?.directory,mechanism.imageName);
+  if(directories.length===0)return;
+  const port=(directory:string,image:string):NativeImageReclaimPortV1=>createNativeImageDarwinReclaimPortV1({image,cwd:directory,mountPoint:nativeImageRootV1(directory),strictNonforced:true,signal:request.control.signal,run:repositoryImageCommandRunnerV1(request.control,directory,output),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},output})});
+  const ports=imageCompactionPortsV1({
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🧪️tests/🗜️images.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🧪️tests/🗜️images.test.ts
+@@ -7,8 +7,12 @@
+ import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+ import {acquireResourceLease,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import type {NativeImageReclaimPortV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
+-import {compactOnIdleV1} from "../🟦️.ts";
+-import {compactableImageDirectoriesV1,imageCompactionPortsV1,type ImageCompactionMachineV1} from "../🔌️real/🟦️.ts";
++import {compactOnIdleV1,planIdleCompactionV1} from "../🟦️.ts";
++import {IMAGE_COMPACTION_RULE_V1} from "../../../🌡️host-capacity/🧹️disk-recovery/🗜️image-compaction/🟦️.ts";
++import {CACHE_GC_LIMITS_V1} from "../../🧬️schema/🟦️.ts";
++import {nativeImageReclaimDueV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
++import {repositoryCacheBudgetV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
++import {compactableImageDirectoriesV1,compactRepositoryImagesV1,imageCompactionPortsV1,type ImageCompactionMachineV1} from "../🔌️real/🟦️.ts";
+ 
+ const sandbox=realpathSync(mkdtempSync(join(tmpdir(),"idle-images-")));
+ afterAll(()=>{rmSync(sandbox,{recursive:true,force:true});});
+@@ -48,3 +52,21 @@
+  expect(touched).not.toContain(leased);
+  expect((await pass()).map(row=>row.result)).toEqual(["too-soon","compacted","busy","not-due"]);
+ },60_000);
++
++test("the dry run over a repository without images composes the real budget and names nothing",async()=>{
++ const workspace=join(sandbox,"repository"),lines:string[]=[],signal=new AbortController().signal;mkdirSync(workspace,{recursive:true});
++ await compactRepositoryImagesV1({workspace,control:{signal,remainingMilliseconds:()=>null,publish:async()=>{},yieldContinuation:async()=>{}} as unknown as ResourceLeaseControl,dryRun:true,write:line=>{lines.push(line);}});
++ expect(lines).toEqual([]);
++},60_000);
++
++test("the planner runs on the declared budget, rule and limits, so a removed field turns this red",async()=>{
++ const gigabyte=1024**3;
++ expect(nativeImageReclaimDueV1(IMAGE_COMPACTION_RULE_V1,64*gigabyte,gigabyte,100*gigabyte)).toBe(true);
++ expect(planIdleCompactionV1([{partition:"a",due:true,lastAt:1000}],1001,CACHE_GC_LIMITS_V1.idleCompactionIntervalMilliseconds)[0]!.verdict).toBe("too-soon");
++ expect(CACHE_GC_LIMITS_V1.idleCompactionMaximumMilliseconds).toBeGreaterThan(0);
++ if(process.platform!=="darwin")return;
++ const workspace=join(sandbox,"declared"),lines:string[]=[],signal=new AbortController().signal;mkdirSync(workspace,{recursive:true});
++ const directory=repositoryCacheBudgetV1(workspace).partitions.dependencies.directory;mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"fixed.dmg"),"not an image");
++ await compactRepositoryImagesV1({workspace,control:{signal,remainingMilliseconds:()=>null,publish:async()=>{},yieldContinuation:async()=>{}} as unknown as ResourceLeaseControl,dryRun:true,write:line=>{lines.push(line);}});
++ expect(lines).toEqual([`Image ${directory}: not-due / Abbild ${directory}: nicht fällig`]);
++},60_000);

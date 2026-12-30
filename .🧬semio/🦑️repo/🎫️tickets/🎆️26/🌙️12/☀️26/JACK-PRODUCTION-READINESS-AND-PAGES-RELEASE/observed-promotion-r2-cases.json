@@ -1,0 +1,1 @@
+[{"case":"exact","valid":true},{"case":"v1-schema","valid":false},{"case":"wrong-o12","valid":false},{"case":"wrong-core","valid":false},{"case":"wrong-descriptor","valid":false},{"case":"wrong-pins","valid":false},{"case":"wrong-observer","valid":false},{"case":"wrong-manifest","valid":false},{"case":"reused-id","valid":false}]

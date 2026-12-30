@@ -1,0 +1,525 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/⌨️command/🟦️.ts
+@@ -1,3 +1,4 @@
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import Ajv from "ajv";
+ import missing from "../🩺️status-native/missing.json" with {type:"json"};
+ import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+@@ -21,7 +22,7 @@
+ 
+ async function hostFor(){
+  const base=shortTempDirectory("sr-");cleanups.push(()=>cleanup(base));
+- const environment={...process.env,XDG_RUNTIME_DIR:base,TMPDIR:base,LOCALAPPDATA:base} as Record<string,string>,runtime=hostEndpointsV1(implementation,environment);
++ const environment={...process.env,...privateHostEnvironmentV1(base)} as Record<string,string>,runtime=hostEndpointsV1(implementation,environment);
+  const service=createHostServiceV1({runtime,implementation,ports:{planner},policy:{residentCheckMilliseconds:50}});
+  await service.start();cleanups.push(()=>service.stop("test"));
+  return{environment,service,runtime};
+@@ -49,7 +50,7 @@
+  test("start reports a service that cannot be started, in the requested language",async()=>{
+   const root=tempRoot("cmd-start-");cleanups.push(()=>cleanup(root));
+   const base=shortTempDirectory("sr-");cleanups.push(()=>cleanup(base));
+-  const environment={...process.env,XDG_RUNTIME_DIR:base,TMPDIR:base,LOCALAPPDATA:base} as Record<string,string>;
++  const environment={...process.env,...privateHostEnvironmentV1(base)} as Record<string,string>;
+   const out=sink(),err=sink();
+   const exit=await runResidentCommandV1({root,args:["host","start"],languages:["en"],environment,stdout:out,stderr:err,host:{implementation:"3".repeat(64),command:[process.execPath,"-e","process.exit(3)"],runForeground:async()=>0,policy:{...HOST_POLICY_V1,startTimeoutMilliseconds:2000}}});
+   expect(exit).toBe(1);expect(err.text().length).toBeGreaterThan(0);expect(out.text()).toBe("");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/⏳️load-outlives-idle/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/⏳️load-outlives-idle/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** ⏳️ Retains workspaces during admission, index loading and planning until every request and job settles.
+  * @see ../../🏛️service/🌐️host/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import idleLaw from "./🔣️.json" with {type:"json"};
+@@ -19,7 +20,7 @@
+ 
+ const setup=(name:string,policy:Record<string,number>,heldTarget?:string)=>{
+  const dir=join(base,name);mkdirSync(dir,{recursive:true});
+- const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,implementation=createHash("sha256").update("impl-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
++ const env={...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>,implementation=createHash("sha256").update("impl-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
+  const roots=["a","b"].map(id=>{const root=join(dir,id);mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));return realpathSync(root);});
+  const gates=new Map<string,{release:()=>void,started:Promise<void>}>();
+  const gate=(root:string)=>{let release!:()=>void,begun!:()=>void;const opened=new Promise<void>(resolve=>{release=resolve;}),started=new Promise<void>(resolve=>{begun=resolve;});gates.set(root,{release,started});return{opened,begun};};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/⚖️stall-load/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/⚖️stall-load/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** ⚖️ Contract: the silence limit of a starting graph service grows with the load per core (bounded), and the processor time of its process tree counts as progress; vectors in `🔣️vectors.json`, checked against an independent oracle (a Python reader of the same table text).
+  * @see ../../🚪️client/🛰️plan/⚖️stall-load/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+ import {appendFileSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+@@ -54,7 +55,7 @@
+ });
+ 
+ test("a starting service whose process tree spends processor time is not stalled while a parked one is, and the limit follows the load",async()=>{
+- const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","sl-")),environment=process.platform==="win32"?{LOCALAPPDATA:base}:{XDG_RUNTIME_DIR:base,TMPDIR:base};
++ const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","sl-")),environment=privateHostEnvironmentV1(base);
+  const stallLoad={...STALL_LOAD_POLICY_V1,cpuProbeMilliseconds:20},policy={startStallMilliseconds:300,startCeilingMilliseconds:2500,startTimeoutMilliseconds:20000,startPollMilliseconds:10,startLivenessMilliseconds:10};
+  const attempt=(name:string,options:Record<string,unknown>)=>connectHostV1({implementation:name.padEnd(64,"0"),environment,platform:process.platform==="win32"?"win32":"linux",languages:["en"],spawnService:async()=>({pid:4242,alive:()=>true}),policy,stallLoad,...options}).then(()=>undefined,(error:any)=>error);
+  try{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🌐️host/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🌐️host/🟦️.ts
+@@ -1,3 +1,4 @@
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,describe,expect,test} from "bun:test";
+ import Ajv from "ajv";
+ import residentSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
+@@ -44,7 +45,7 @@
+ afterAll(()=>rmSync(base,{recursive:true,force:true}));
+ const oracle=(targets:string[])=>JSON.parse(spawnSync(process.env.SEMIO_PYTHON??"python3",["-I",ORACLE,"plan",GRAPH,...targets],{encoding:"utf8"}).stdout) as Record<string,string[]>;
+ const workspace=(name:string,graph=GRAPH)=>{const root=join(base,name);mkdirSync(root,{recursive:true});copyFileSync(graph,join(root,"graph.json"));return realpathSync(root);};
+-const environment=(name:string)=>{const dir=join(base,"run-"+name);mkdirSync(dir,{recursive:true});return{...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>;};
++const environment=(name:string)=>{const dir=join(base,"run-"+name);mkdirSync(dir,{recursive:true});return{...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>;};
+ const digestOf=(name:string)=>createHash("sha256").update(name).digest("hex");
+ const checkPlan=(tasks:readonly Readonly<{id:string;dependsOn:readonly string[]}>[],targets:string[])=>{
+  const expected=oracle(targets),position=new Map(tasks.map((task,at)=>[task.id,at]));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🌱️boot-phase/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🌱️boot-phase/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🌱️ Contract: while the client waits for a starting graph service it names the phase the service reports in its log (the files it walked included), in both languages, and falls back to the plain wait text while the service has said none.
+  * @see ../../🚪️client/🛰️plan/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+ import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
+@@ -9,7 +10,7 @@
+ import {connectHostV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
+ 
+ const platform=process.platform==="win32"?"win32":"linux",base=platform==="win32"?tmpdir():"/tmp";
+-const privateEnvironment=(directory:string):Record<string,string>=>platform==="win32"?{LOCALAPPDATA:directory}:{XDG_RUNTIME_DIR:directory};
++const privateEnvironment=(directory:string):Record<string,string>=>privateHostEnvironmentV1(directory);
+ 
+ const waitWith=async(log:string|undefined,observeStartupLock?:(path:string)=>void):Promise<Record<string,string>|undefined>=>{
+  const directory=mkdtempSync(join(base,"boot-phase-")),controller=new AbortController();let told:Record<string,string>|undefined;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏠️private-host/🔣️.json
+@@ -0,0 +1,10 @@
++{
++  "ownRoot": [
++    { "file": "📐️booking/🟦️.ts", "reason": "the fixture script runs with a temporary checkout as its working directory" },
++    { "file": "🚪️client/🔇️silence/🟦️.ts", "reason": "the fixture runs in a child whose working directory is a temporary checkout" },
++    { "file": "🚪️client/🔒️startup/📜️script.ts", "reason": "the script runs with a temporary checkout as its working directory" },
++    { "file": "🏛️service/🟦️.ts", "reason": "it serves temporary checkouts with their own session endpoints, not the host log" },
++    { "file": "⌨️command/🟦️.ts", "reason": "it only points an already private environment at another runtime directory" }
++  ],
++  "platforms": ["linux", "darwin", "win32"]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏠️private-host/🟦️.ts
+@@ -0,0 +1,29 @@
++/** 🏠️ Law: a host service that a test starts keeps its sockets, keys, log and exit rows inside the folder of the test.
++ * @see ../🧫️fixtures/🏠️private-host/🟨️.mjs */
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join,relative,sep} from "node:path";
++import {fileURLToPath} from "node:url";
++import vector from "./🔣️.json" with {type:"json"};
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
++import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
++
++const inside=(directory:string,path:string)=>spawnSync("python3",["-I","-c","import os,sys\na,b=(os.path.realpath(p) for p in sys.argv[1:])\nprint(os.path.commonpath([a,b])==a)",directory,path],{encoding:"utf8"}).stdout.trim()==="True";
++
++test("the private environment keeps every path of the host service inside the folder of the test",()=>{
++ const directory=realpathSync(mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","ph-")));
++ try{
++  for(const platform of vector.platforms){
++   const found=hostEndpointsV1("impl",privateHostEnvironmentV1(directory),platform,"1");
++   for(const path of[found.directory,found.log,found.exits,found.key,found.descriptor,found.lock])expect(inside(directory,path),platform+" "+path).toBe(true);
++  }
++ }finally{rmSync(directory,{recursive:true,force:true});}
++});
++
++test("no resident test points the runtime directory away from the process and leaves the machine state in the checkout",()=>{
++ const tests=fileURLToPath(new URL("../",import.meta.url)),own=new Set(vector.ownRoot.map(row=>row.file));
++ const leaking=(readdirSync(tests,{recursive:true}) as string[]).map(path=>relative(tests,join(tests,path)).split(sep).join("/")).filter(path=>path.endsWith(".ts")&&!own.has(path)&&(readFileSync(join(tests,path),"utf8").match(/\{[^{}]*\.\.\.process\.env[^{}]*XDG_RUNTIME_DIR[^{}]*\}/gu)??[]).some(row=>!row.includes("SEMIO_MACHINE_STATE_DIRECTORY")));
++ expect(leaking).toEqual([]);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏷️stall-phase/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏷️stall-phase/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🏷️ Contract: a stall of a graph service start names the phase of the log, or the newest report of the service when it stands in a script report, never `?`.
+  * @see ../../🚪️client/🛰️plan/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {appendFileSync,mkdirSync,mkdtempSync,rmSync} from "node:fs";
+ import {join} from "node:path";
+@@ -9,7 +10,7 @@
+ 
+ const base=mkdtempSync(join(process.platform==="win32"?process.env.TEMP??"C:\\Temp":"/tmp","ss-"));
+ afterAll(()=>rmSync(base,{recursive:true,force:true}));
+-const environment=(name:string)=>{const dir=join(base,name);mkdirSync(dir,{recursive:true});return{...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>;};
++const environment=(name:string)=>{const dir=join(base,name);mkdirSync(dir,{recursive:true});return{...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>;};
+ const digest=(name:string)=>Buffer.from(name.padEnd(32,"x")).toString("hex").slice(0,64).padEnd(64,"0");
+ 
+ test("the stall of a start that stands in a script report names the report and not a question mark",async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/💓️keepalive/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/💓️keepalive/🟦️.ts
+@@ -1,3 +1,4 @@
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {createGovernorV1} from "../../🏛️service/🚦️governor/🟨️.mjs";
+ import waitCase from "./🔣️.json";
+ /** 💓️ Contract: no wait for the graph service is unbounded and silent. A service that holds a request keeps it audible (a keepalive frame while a job holds the client or before it is attached), a request the service lost (a reply that never comes) ends on the client with the bilingual failure `silent` after the declared silence and is asked again, and a keepalive never lets a lost request look alive.
+@@ -20,7 +21,7 @@
+ const GRAPH=join(HERE,"🧫️fixtures/🛰️host-graph.json");
+ const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","ka-"));
+ afterAll(()=>rmSync(base,{recursive:true,force:true}));
+-const environmentOf=(name:string)=>{const dir=join(base,name);mkdirSync(dir,{recursive:true});return{dir,env:{...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>};};
++const environmentOf=(name:string)=>{const dir=join(base,name);mkdirSync(dir,{recursive:true});return{dir,env:{...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>};};
+ const workspaceOf=(name:string)=>{const root=join(base,"w-"+name);mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));return realpathSync(root);};
+ 
+ test("the declared policy names a keepalive that is shorter than the silence deadline",()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/📌️snapshot-read/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/📌️snapshot-read/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 📌️ Contract: a plan request of a command that captured a source snapshot reaches the slice load with the digest and the folder of that snapshot; loads of different snapshots run at once and share nothing, loads of one snapshot are one load, and a snapshot folder the service cannot read is refused with a typed answer in both languages.
+  * @see ../../🏛️service/🌐️host/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {createHash} from "node:crypto";
+@@ -18,7 +19,7 @@
+ 
+ const harness=(name:string)=>{
+  const dir=join(base,name);mkdirSync(dir,{recursive:true});
+- const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,implementation=createHash("sha256").update("impl-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
++ const env={...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>,implementation=createHash("sha256").update("impl-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
+  const root=join(dir,"live");mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));const workspace=realpathSync(root);
+  const started:{digest:string|null;root:string}[]=[],gates:(()=>void)[]=[];
+  const planner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadSlice:request=>new Promise(resolve=>{started.push({digest:request.snapshot?.digest??null,root:request.snapshot?.root??request.root});gates.push(()=>resolve({graph:JSON.parse(readFileSync(GRAPH,"utf8"))}));})});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔀️supersession-drain/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔀️supersession-drain/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 🔀️ Contract: a host service that a newer one superseded keeps every load in flight that still progresses until it answers on the code it started with (drain), and ends only once it has no client and no plan; a promotion alone never cuts a load, whatever its stall; every load still running when the service ends for an explicit reason (`stop`, memory), other than missing file access, is handed over: its client receives the refusal `handover` (retry later, both languages) on the wire instead of a dead connection or `shutdown`; the client follows the successor itself, which answers it while its progress keeps reaching the person. The drain decision matches an independent SQLite oracle on the shared case table.
+  * @see ../../🏛️service/🌐️host/🟨️.mjs `supersededDrainDueV1`, `drainAndExit`
+  * @see ../../../🧭️invocation/🛰️plan/🟦️.ts `requestInvocationPlanV1` */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import table from "./🔣️.json" with {type:"json"};
+@@ -42,7 +43,7 @@
+ };
+ const setup=(name:string)=>{
+  const dir=join(base,name);mkdirSync(dir,{recursive:true});
+- const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,root=join(dir,"w");
++ const env={...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>,root=join(dir,"w");
+  mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));
+  return{env,root:realpathSync(root)};
+ };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔁️lost-start/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔁️lost-start/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🔁️ Contract: a graph service that ended while it started (no exit record: its sources moved under a landing) is started again by the request, bounded and with a bilingual notice; only a service lost every time ends the request as `lost`, and a restart that succeeds answers the request.
+  * @see ../../🚪️client/🛰️plan/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {appendFileSync,mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {join} from "node:path";
+@@ -12,7 +13,7 @@
+ 
+ const base=mkdtempSync(join(process.platform==="win32"?process.env.TEMP??"C:\\Temp":"/tmp","ls-"));
+ afterAll(()=>rmSync(base,{recursive:true,force:true}));
+-const environment=(name:string)=>{const dir=join(base,"run-"+name);mkdirSync(dir,{recursive:true});return{...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>;};
++const environment=(name:string)=>{const dir=join(base,"run-"+name);mkdirSync(dir,{recursive:true});return{...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>;};
+ const workspace=(name:string)=>{const root=join(base,name);mkdirSync(root,{recursive:true});writeFileSync(join(root,"graph.json"),"{}");return realpathSync(root);};
+ const digest=(name:string)=>Buffer.from(name.padEnd(32,"x")).toString("hex").slice(0,64).padEnd(64,"0");
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔄️reload/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔄️reload/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🔄️ Contract: a host service whose implementation is superseded by a newer sealable one drains (refuses new plans, lets the plans in flight finish for a bounded time) after its replacement started, and ends with the reason `reload`; newer code that cannot be sealed, or a replacement that does not start, keeps the running service and is reported in its status. The decision is replayed by an independent Python model.
+  * @see ../../🔄️reload/🟨️.mjs, ../../../🧭️invocation/🔄️reload/🟦️.ts */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,describe,expect,test} from "bun:test";
+ import {EventEmitter} from "node:events";
+ import {createHash} from "node:crypto";
+@@ -24,7 +25,7 @@
+ const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","hr-"));
+ afterAll(()=>rmSync(base,{recursive:true,force:true}));
+ const digestOf=(name:string)=>createHash("sha256").update(name).digest("hex");
+-const environment=(name:string)=>{const dir=join(base,"run-"+name);mkdirSync(dir,{recursive:true});return{...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>;};
++const environment=(name:string)=>{const dir=join(base,"run-"+name);mkdirSync(dir,{recursive:true});return{...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>;};
+ const workspace=(name:string)=>{const root=join(base,name);mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));return realpathSync(root);};
+ const reloadPolicy={checkMilliseconds:50,quietMilliseconds:0,maximumDeferralMilliseconds:0,drainStallMilliseconds:400,retryMilliseconds:100000,replacementMilliseconds:1000};
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔐️capability-token/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔐️capability-token/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 🔐️ Contract: the capability token of a plan request is refused with the reason that is true (missing, signed with another key, expired), in both languages and as retry later; a client asks again with a fresh handshake (it reads the key file of that service again and mints a new token) up to the declared bound and does not report the refusal as fatal; every generation has its own key file, so a draining older generation and a younger one never judge a token against each other's key.
+  * @see ../../🏛️service/🌐️host/🟨️.mjs
+  * @see ../../🚪️client/🛰️plan/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {createHash} from "node:crypto";
+@@ -20,7 +21,7 @@
+ afterAll(()=>rmSync(base,{recursive:true,force:true}));
+ const setup=async(name:string,options:Record<string,unknown>={})=>{
+  const dir=join(base,name);mkdirSync(dir,{recursive:true});
+- const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,implementation=createHash("sha256").update("ct-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
++ const env={...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>,implementation=createHash("sha256").update("ct-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
+  const root=join(base,"w-"+name);mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));
+  const planner=createGraphPlannerPortV1({identify:async()=>"c".repeat(64),loadGraph:async()=>JSON.parse(readFileSync(GRAPH,"utf8"))});
+  const service=createHostServiceV1({runtime,implementation,ports:{planner},policy:{residentCheckMilliseconds:50},...options});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔭️all-generations/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔭️all-generations/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 🔭️ Contract: `repo service host status` and `stop` act on every live service of the workspace, found by its descriptor and verified process identity, not only on the service of the implementation the caller computed: a superseded, draining or stuck generation is listed by `status` and ended by `stop`, and a stale descriptor (dead pid, other workspace) is neither.
+  * @see ../../⌨️command/🌐️host/🟨️.mjs
+  * @see ../../🏛️service/🌐️host/🟨️.mjs `liveServicesV1` */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+@@ -10,7 +11,7 @@
+ 
+ const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","ag-"));
+ afterAll(()=>rmSync(base,{recursive:true,force:true}));
+-const environment={...process.env,XDG_RUNTIME_DIR:base,LOCALAPPDATA:base,TMPDIR:base};
++const environment={...process.env,...privateHostEnvironmentV1(base)};
+ const root="/work/semio",descriptor=(pid:number,row:Record<string,unknown>)=>({v:1,pid,startMs:1000,instance:"i",startedAt:2000+pid,endpoint:"/x.sock",protocol:1,implementation:"ab".repeat(32),identity:{implementation:"ab".repeat(32),root,state:""},busy:0,...row});
+ 
+ test("every live descriptor of the workspace is found, a dead pid and another workspace are not, and a stopping one is",()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛑️cancel/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛑️cancel/🟦️.ts
+@@ -1,3 +1,4 @@
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,describe,expect,test} from "bun:test";
+ import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {freemem,tmpdir} from "node:os";
+@@ -25,7 +26,7 @@
+ const alive=(pid:number)=>{try{process.kill(pid,0);}catch(error:any){return error?.code==="EPERM";}try{return !/^\d+ \(.*\) Z/u.test(readFileSync("/proc/"+pid+"/stat","utf8"));}catch{return true;}};
+ const digestOf=(name:string)=>createHash("sha256").update(name).digest("hex");
+ const workspace=(name:string)=>{const root=join(base,name);mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));return realpathSync(root);};
+-const environment=(name:string)=>{const dir=join(base,"run-"+name);mkdirSync(dir,{recursive:true});return{...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>;};
++const environment=(name:string)=>{const dir=join(base,"run-"+name);mkdirSync(dir,{recursive:true});return{...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>;};
+ 
+ describe("the host service cancels the job of a client that is gone",()=>{
+  const harness=(name:string,bound=false)=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛟️key-keeper/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛟️key-keeper/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 🛟️ Contract: the operating system's temporary-file cleanup never takes the key of a running graph service and a missing key never fails commands for long. A service touches its key before it ages out and writes it back when it is gone; a client that still finds no key restarts the service once and the next generation writes a new one. Incident of 2026-11-22 03:38: macOS `dirhelper` (daily 03:35, files older than three days in the per-user temporary directory) removed the key file of a service that had run for more than three days; every command failed with `(key)` until the service was restarted by hand.
+  * @see ../../📨️protocol/🔑️capability/🛟️keeper/🟨️.mjs
+  * @see ../../🚪️client/🛰️plan/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,describe,expect,test} from "bun:test";
+ import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+ import {spawnSync} from "node:child_process";
+@@ -69,7 +70,7 @@
+ });
+ 
+ describe("a running service and the cleanup of its key",()=>{
+- const environmentOf=(name:string)=>{const dir=folder(name);return{dir,env:{...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>};};
++ const environmentOf=(name:string)=>{const dir=folder(name);return{dir,env:{...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>};};
+  const serviceOf=(name:string,extra:Record<string,unknown>={})=>{
+   const{dir,env}=environmentOf(name),implementation=createHash("sha256").update("impl-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env),root=join(base,"w-"+name);
+   mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛟️older-service-fallback/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛟️older-service-fallback/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🛟️ Contract: a client whose own start does not answer within the fallback wait attaches to a running service of the same checkout (another implementation) that answers a welcome, says so in both languages and leaves the replacement starting; a dead, foreign or silent service is never used.
+  * @see ../../🚪️client/🛰️plan/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {expect,test} from "bun:test";
+ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+ import {createServer} from "node:net";
+@@ -10,7 +11,7 @@
+ import rows from "./🔣️.json";
+ 
+ const platform=process.platform==="win32"?"win32":"linux",shortBase=platform==="win32"?tmpdir():"/tmp";
+-const privateEnvironment=(base:string):Record<string,string>=>platform==="win32"?{LOCALAPPDATA:base}:{XDG_RUNTIME_DIR:base};
++const privateEnvironment=(base:string):Record<string,string>=>privateHostEnvironmentV1(base);
+ const basePolicy={startFallbackMilliseconds:50,startCeilingMilliseconds:700,startTimeoutMilliseconds:700,startPollMilliseconds:20,startLivenessMilliseconds:20,startStallMilliseconds:3600000} as Record<string,number>;
+ 
+ for(const row of rows)test(row.name,async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🤝️handover/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🤝️handover/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🤝️ Contract: a read that hands over to current code reaches the client as the refusal `handover` (both texts), and the plan client asks the service again a bounded number of times, saying so in both languages, before it reports the refusal.
+  * @see ../../🏛️service/🧯️failure/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {expect,test} from "bun:test";
+ import table from "../../🧬️schema/🔣️.json";
+ import {failureRefusalV1} from "../../🏛️service/🧯️failure/🟨️.mjs";
+@@ -70,7 +71,7 @@
+ test("the real plan client reconnects to an asynchronously identified successor after handover",async()=>{
+  const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path"),{createServer}=await import("node:net");
+  const {hostEndpointsV1}=await import("../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs"),{createFrameDecoderV1,encodeFrameV1}=await import("../../📨️protocol/🟨️.mjs"),{HOST_POLICY_V1}=await import("../../📨️protocol/🎚️policy/🟨️.mjs"),{requestPlanV1}=await import("../../🚪️client/🛰️plan/🟨️.mjs");
+- const directory=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","handover-client-")),env={...process.env,XDG_RUNTIME_DIR:directory,TMPDIR:directory,LOCALAPPDATA:directory},old="a".repeat(64),next="b".repeat(64),servers:any[]=[],sockets=new Set<any>(),seen:string[]=[];
++ const directory=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","handover-client-")),env={...process.env,...privateHostEnvironmentV1(directory)},old="a".repeat(64),next="b".repeat(64),servers:any[]=[],sockets=new Set<any>(),seen:string[]=[];
+  const controller=new AbortController();let reached!:()=>void;const arrived=new Promise<void>(resolve=>{reached=resolve;});
+  try{
+   for(const [implementation,isOld] of [[old,true],[next,false]] as const){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🤝️late-attach/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🤝️late-attach/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🤝️ Contract: a client that asks for the plan of a job that has computed its answer and is still binding it to the clients already attached is answered too; it never waits on an open connection for a reply no one will send. The late client either receives the reply of that job or is attached to a new job.
+  * @see ../../🏛️service/🌐️host/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync} from "node:fs";
+ import {createHash} from "node:crypto";
+@@ -17,7 +18,7 @@
+ 
+ test("a client attached while the job binds its reply to the first client is answered",async()=>{
+  const dir=join(base,"run");mkdirSync(dir,{recursive:true});
+- const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,implementation=createHash("sha256").update("impl-late-attach").digest("hex"),runtime=hostEndpointsV1(implementation,env);
++ const env={...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>,implementation=createHash("sha256").update("impl-late-attach").digest("hex"),runtime=hostEndpointsV1(implementation,env);
+  const root=join(base,"w");mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));const workspace=realpathSync(root);
+  const inner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>JSON.parse(readFileSync(GRAPH,"utf8"))});
+  let binding!:()=>void,release!:()=>void;const bindingStarted=new Promise<void>(resolve=>{binding=resolve;}),released=new Promise<void>(resolve=>{release=resolve;});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧫️fixtures/🏠️private-host/🟨️.mjs
+@@ -0,0 +1,5 @@
++/** 🏠️ The environment of a host service that belongs to a test: runtime directory and machine state both inside `directory`, so sockets, keys, the host log and the exit rows of the test never reach the `.cache` of the checkout.
++ * @see ../../🏠️private-host/🟦️.ts */
++import {join} from "node:path";
++
++export function privateHostEnvironmentV1(directory){return{XDG_RUNTIME_DIR:directory,TMPDIR:directory,LOCALAPPDATA:directory,SEMIO_MACHINE_STATE_DIRECTORY:join(directory,"state")};}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧭️start-identity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧭️start-identity/🟦️.ts
+@@ -1,11 +1,12 @@
+ /** 🧭️ Contract: a client that starts the graph service and waits for it listens on every implementation it saw while waiting (the service names itself by the code it reads at boot, so under constant edits it can come up as another implementation than the client computed), connects to the one that answers and says which, announces the move in both languages, and ends a wait that reached the start ceiling with a typed error carrying both languages instead of waiting on silently.
+  * @see ../../🚪️client/🛰️plan/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {expect,test} from "bun:test";
+ import {appendFileSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+ import {createServer} from "node:net";
+ import {tmpdir} from "node:os";
+ const startPlatform=process.platform==="win32"?"win32":"linux",shortBase=startPlatform==="win32"?tmpdir():"/tmp";
+-const privateEnvironment=(base:string):Record<string,string>=>startPlatform==="win32"?{LOCALAPPDATA:base}:{XDG_RUNTIME_DIR:base};
++const privateEnvironment=(base:string):Record<string,string>=>privateHostEnvironmentV1(base);
+ import {basename,join} from "node:path";
+ import {Database} from "bun:sqlite";
+ import {refusalOfPlanV1} from "../../../🧭️invocation/🛰️plan/🟦️.ts";
+@@ -48,7 +49,7 @@
+   for(const row of waitSchema.definitions.TimeoutCases.const){
+    const base=mkdtempSync(join(shortBase,"start-identity-")),environment=privateEnvironment(base),implementation=basename(base)+"-first",next=basename(base)+"-moved",first=hostEndpointsV1(implementation,environment,startPlatform),moved=hostEndpointsV1(next,environment,startPlatform),alive=row.pid!==null;
+    try{
+-    mkdirSync(first.directory,{recursive:true,mode:0o700});mkdirSync(moved.directory,{recursive:true,mode:0o700});
++    mkdirSync(first.directory,{recursive:true,mode:0o700});mkdirSync(moved.directory,{recursive:true,mode:0o700});mkdirSync(first.exits,{recursive:true});
+     writeFileSync(first.log,"expired résumé 🙂 line\n".repeat(1200));
+     let calls=0;
+     const failure:any=await connectHostV1({implementation,environment,platform:startPlatform,languages:["en","de"],identify:()=>++calls>1&&alive?next:implementation,spawnService:()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧯️failure/🔁️same-cause/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧯️failure/🔁️same-cause/🟦️.ts
+@@ -1,4 +1,5 @@
+ /** 🔁️ A failure of the resident service that repeats with the same cause (same name, code and message) is deterministic: from the third time in a row it is the typed `internal-repeated` refusal that says so in both languages and is never retried, as the slice pool does for a worker that ends with the same text. */
++import {privateHostEnvironmentV1} from "../../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {createHash} from "node:crypto";
+ import {mkdirSync,mkdtempSync,realpathSync,rmSync,copyFileSync} from "node:fs";
+@@ -48,7 +49,7 @@
+ });
+ 
+ test("a running resident service answers the third identical request failure with the typed refusal and exit advice never, in both languages",async()=>{
+- const environment=(()=>{const dir=join(base,"run");mkdirSync(dir,{recursive:true});return{...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>;})();
++ const environment=(()=>{const dir=join(base,"run");mkdirSync(dir,{recursive:true});return{...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>;})();
+  const implementation=createHash("sha256").update("impl-same-cause").digest("hex"),runtime=hostEndpointsV1(implementation,environment);
+  const root=join(base,"w");mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));
+  const planner=createGraphPlannerPortV1({identify:async()=>"id",loadGraph:async()=>{throw defect();}});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧽️plan-answered/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧽️plan-answered/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🧽️ Contract: two plans answered by one service process leave the managed heap where the first one left it. Each plan receives a large transient slice graph (as the worker message of a real load); the service settles after the answer (collect, shrink, one bilingual line), so the heap after plan 2 stays within a tolerance of the heap after plan 1 and far below the plan's own footprint.
+  * @see ../../🏛️service/🌐️host/🟨️.mjs */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync} from "node:fs";
+ import {createHash} from "node:crypto";
+@@ -19,7 +20,7 @@
+ 
+ test("plan 2 starts and ends at about the managed size of plan 1; the line names managed, resident and released",async()=>{
+  const dir=join(base,"run");mkdirSync(dir,{recursive:true});
+- const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,implementation=createHash("sha256").update("impl-answered").digest("hex"),runtime=hostEndpointsV1(implementation,env);
++ const env={...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>,implementation=createHash("sha256").update("impl-answered").digest("hex"),runtime=hostEndpointsV1(implementation,env);
+  const root=join(base,"w");mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));const workspace=realpathSync(root);
+  const inner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>JSON.parse(readFileSync(GRAPH,"utf8"))});
+  let footprint=0;const planner={...inner,plan:async(request:any)=>{const slice=Array.from({length:3_000_000},(_,at)=>({at,text:"slice-graph-record-"+at}));footprint=Math.max(footprint,process.memoryUsage().heapUsed/MB);const answer=await inner.plan(request);return slice.length>0?answer:answer;}};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🩺️status-deadline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🩺️status-deadline/🟦️.ts
+@@ -1,3 +1,4 @@
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import {createServer,type Socket} from "node:net";
+@@ -13,7 +14,7 @@
+ import fixture from "./🔣️.json";
+ 
+ const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","hst-"));
+-const environment={...process.env,XDG_RUNTIME_DIR:base,LOCALAPPDATA:base};
++const environment={...process.env,...privateHostEnvironmentV1(base)};
+ afterAll(()=>rmSync(base,{recursive:true,force:true}));
+ 
+ const schema={type:"array",items:{type:"object",additionalProperties:false,required:["mode","result","signals"],properties:{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪦️abandoned-start/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪦️abandoned-start/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 🪦️ Contract: a graph service whose start failed is ended by the client that started it, whatever ended the wait (timeout, lost, abort): left alone it kept its place in the queue of the capacity gate for hours (a 5600 MB graph plan at the head of the line). The service another client is already starting is never ended by a client that only waits for it. `abandonServiceV1` asks first (SIGTERM, the service drops its own leases) and kills after the grace.
+  * @see ../../🚪️client/🛰️plan/🟨️.mjs `connectHostV1`
+  * @see ../../🏗️composition/🌐️host/🟨️.mjs `abandonServiceV1` */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {mkdtempSync,rmSync} from "node:fs";
+ import {tmpdir} from "node:os";
+@@ -10,7 +11,7 @@
+ 
+ const platform=process.platform==="win32"?"win32":"linux",shortBase=platform==="win32"?tmpdir():"/tmp",bases:string[]=[];
+ afterAll(()=>{for(const base of bases)rmSync(base,{recursive:true,force:true});});
+-const scene=()=>{const base=mkdtempSync(join(shortBase,"abandoned-start-"));bases.push(base);return{base,environment:(platform==="win32"?{LOCALAPPDATA:base}:{XDG_RUNTIME_DIR:base}) as Record<string,string>,implementation:basename(base)+"-code"};};
++const scene=()=>{const base=mkdtempSync(join(shortBase,"abandoned-start-"));bases.push(base);return{base,environment:(privateHostEnvironmentV1(base)) as Record<string,string>,implementation:basename(base)+"-code"};};
+ const quick={startCeilingMilliseconds:200,startTimeoutMilliseconds:200,startPollMilliseconds:20,startLivenessMilliseconds:20,startStallMilliseconds:3600000};
+ 
+ test("a service that never answers within the bound is abandoned by the client that started it",async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪪️owner-idle/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪪️owner-idle/🟦️.ts
+@@ -16,7 +16,7 @@
+ 
+ const make=(name:string,route:string,state?:string)=>{
+  const directory=join(base,name);mkdirSync(directory,{recursive:true});
+- const environment={XDG_RUNTIME_DIR:directory,TMPDIR:directory,LOCALAPPDATA:directory,SEMIO_SERVICE_ROUTE:route,...state?{SEMIO_MACHINE_STATE_DIRECTORY:state}:{}} as Record<string,string>,implementation=createHash("sha256").update(name).digest("hex"),runtime=hostEndpointsV1(implementation,environment);
++ const environment={XDG_RUNTIME_DIR:directory,TMPDIR:directory,LOCALAPPDATA:directory,SEMIO_SERVICE_ROUTE:route,SEMIO_MACHINE_STATE_DIRECTORY:state??join(directory,"state")} as Record<string,string>,implementation=createHash("sha256").update(name).digest("hex"),runtime=hostEndpointsV1(implementation,environment);
+  const planner=createGraphPlannerPortV1({loadSlice:async()=>({graph:{version:1,projects:{},dependencies:[]}})});
+  const service=createHostServiceV1({runtime,implementation,environment,ports:{planner,runInFlight:async()=>false},policy:{residentCheckMilliseconds:50,idleShutdownMilliseconds:60000,implicitIdleShutdownMilliseconds:300}} as never);
+  return{service,runtime,environment,implementation};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🫥️quiet-service/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🫥️quiet-service/🟦️.ts
+@@ -2,6 +2,7 @@
+  * @see ../../🚪️client/🛰️plan/🟨️.mjs
+  * @see ../../🏛️service/🌐️host/🟨️.mjs
+  * @see ../💓️keepalive/🟦️.ts */
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
+ import {afterAll,expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import {EventEmitter} from "node:events";
+@@ -59,7 +60,7 @@
+ });
+ const fixture=async(name:string,behave:(plan:{n:number;socket:Socket;id:number},connection:{hello:number})=>void,options:{answerHello?:(count:number)=>boolean;pid?:number}={})=>{
+  const dir=join(base,name);mkdirSync(dir,{recursive:true});
+- const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,implementation=createHash("sha256").update("quiet-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
++ const env={...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>,implementation=createHash("sha256").update("quiet-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
+  mkdirSync(runtime.directory,{recursive:true,mode:0o700});chmodSync(runtime.directory,0o700);writeFileSync(runtime.key,Buffer.alloc(32,7),{mode:0o600});
+  const root=join(base,"w-"+name);mkdirSync(root,{recursive:true});
+  let plans=0,hellos=0;const sockets=new Set<Socket>(),server=createServer(socket=>{
+@@ -175,7 +176,7 @@
+ 
+ test("while the worker of a plan reports nothing (held by the host, waiting for capacity) the service keeps sending typed progress with a notice that says so in both languages",async()=>{
+  const dir=join(base,"worker-quiet");mkdirSync(dir,{recursive:true});
+- const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,implementation=createHash("sha256").update("quiet-worker").digest("hex"),runtime=hostEndpointsV1(implementation,env);
++ const env={...process.env,...privateHostEnvironmentV1(dir)} as Record<string,string>,implementation=createHash("sha256").update("quiet-worker").digest("hex"),runtime=hostEndpointsV1(implementation,env);
+  const root=join(base,"w-worker");mkdirSync(root,{recursive:true});copyFileSync(join(HERE,"🧫️fixtures/🛰️host-graph.json"),join(root,"graph.json"));
+  const graph=JSON.parse(readFileSync(join(HERE,"🧫️fixtures/🛰️host-graph.json"),"utf8"));
+  let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});
+@@ -239,7 +240,7 @@
+ test("hold, then a second silence, then the service is gone, then follow: the client holds while the process lives and answers nothing, sees the process gone at the next silence and follows the successor with the plan kept",async()=>{
+  const doomed=Bun.spawn(["sleep","30"]);let starved=true,old!:Awaited<ReturnType<typeof fixture>>;
+  old=await fixture("gone",({socket,id})=>progress(socket,id),{answerHello:count=>count===1||!starved,pid:doomed.pid});
+- const next=await successor({...process.env,XDG_RUNTIME_DIR:join(base,"gone"),TMPDIR:join(base,"gone"),LOCALAPPDATA:join(base,"gone")} as Record<string,string>,"b".repeat(64));
++ const next=await successor({...process.env,...privateHostEnvironmentV1(join(base,"gone"))} as Record<string,string>,"b".repeat(64));
+  const texts:string[]=[];
+  try{
+   const asked=old.ask({silenceMilliseconds:150,quietHoldMilliseconds:30000,identify:()=>"b".repeat(64),spawnService:async()=>undefined,probe:(input:any)=>probeServiceV1({...input,milliseconds:80}),onProgress:(frame:any)=>{if(frame.phase==="alive"||frame.phase==="start")texts.push(frame.message.en);}});

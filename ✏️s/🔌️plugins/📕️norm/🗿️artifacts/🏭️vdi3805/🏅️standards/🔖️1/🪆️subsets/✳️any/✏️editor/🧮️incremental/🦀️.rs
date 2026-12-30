@@ -26,7 +26,7 @@ impl UnitSource for Vdi3805Family {
 impl semio_s_plugin_norm_compliance::IncrementalNormFamily for Vdi3805Family {}
 
 impl semio_s_plugin_norm_compliance::NormReportFamily for Vdi3805Family {
-    const REPORT_INFERENCE_ID: &'static str = "s.norm.vdi3805.report";
+    const REPORT_INFERENCE_ID: &'static str = "s.norm-product-data.vdi3805.report";
 }
 
 #[cfg(test)]

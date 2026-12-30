@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "id": "valid",
+      "head": "<base href=\"/\" /><meta name=\"robots\" content=\"noindex\" />",
+      "valid": true
+    },
+    {
+      "id": "missing-base",
+      "head": "<meta name=\"robots\" content=\"noindex\" />",
+      "valid": false
+    },
+    {
+      "id": "foreign-base",
+      "head": "<base href=\"/other/\" /><meta name=\"robots\" content=\"noindex\" />",
+      "valid": false
+    },
+    {
+      "id": "duplicate-base",
+      "head": "<base href=\"/\" /><base href=\"/wrong/\" /><meta name=\"robots\" content=\"noindex\" />",
+      "valid": false
+    },
+    {
+      "id": "missing-noindex",
+      "head": "<base href=\"/\" />",
+      "valid": false
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🦀️.rs
+@@ -183,6 +183,15 @@
+         row = row.try_child(child).map_err(|_| controls_error("pdf.view.group-child"))?;
+     }
+     row.try_build().map_err(|_| controls_error("pdf.view.group"))
++}
++
++/// 🗂️ One foldable family of tools; folded ones take a single line.
++fn family(id: &str, label: &str, open: bool, rows: Vec<semio_ui_contract::BuiltNode>) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
++    let mut section = ui::section(ui::Label(UiText::clipped(label))).default_open(open).try_id(id).map_err(|_| controls_error("pdf.view.family-id"))?;
++    for row in rows {
++        section = section.try_child(row).map_err(|_| controls_error("pdf.view.family-child"))?;
++    }
++    section.try_build().map_err(|_| controls_error("pdf.view.family"))
+ }
+ 
+ fn choice(id: &str, label: &'static str, controller_id: &str, kind: &str, armed: &str) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+@@ -250,7 +259,7 @@
+         text_button("pdf-view-replace-all", label("Replace all", "Alle ersetzen"), controller_id, "replace-every-hit", pick_label(locale, "en", "de"), none)?,
+         text_button("pdf-view-replace-all-hidden", label("Replace all, hidden layers too", "Alle ersetzen, auch ausgeblendete Ebenen"), controller_id, "replace-every-hit-hidden", pick_label(locale, "en", "de"), view.query.is_empty())?]);
+     }
+-    let mut inserting = Vec::new();
++    let (mut writing, mut shaping, mut forms, mut paging) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+     for kind in PLACEMENT_KINDS.into_iter().filter(|kind| placements.contains(kind)) {
+         let (id, name) = match kind {
+             "text" => ("pdf-view-insert-text", label("Insert text", "Text einfügen")),
+@@ -268,21 +277,57 @@
+             "button-field" => ("pdf-view-insert-button", label("Insert push button", "Schaltfläche einfügen")),
+             _ => ("pdf-view-insert-page", label("Insert page", "Seite einfügen")),
+         };
+-        inserting.push(choice(id, name, controller_id, kind, &view.placement)?);
++        let target = match kind {
++            "text" | "note" | "freeText" | "stamp" => &mut writing,
++            "rectangle" | "ellipse" | "line" | "image" => &mut shaping,
++            "page" => &mut paging,
++            _ => &mut forms,
++        };
++        target.push(choice(id, name, controller_id, kind, &view.placement)?);
+     }
+     let hint = if view.placement.is_empty() || view.placement == TEXT_TOOL { "" } else { label("Click on a page to place it. Escape cancels. The actions form takes exact values.", "Zum Platzieren auf eine Seite klicken. Escape bricht ab. Das Aktionsformular nimmt genaue Werte an.") };
++    let tools = if replaces && !placements.is_empty() { Some(tool_rows(controller_id, view, stamped, locale)?) } else { None };
++    let armed = view.placement.as_str();
++    let mut viewing = vec![group("pdf-view-pages", label("Pages", "Seiten"), navigation)?, group("pdf-view-zoom", label("Zoom", "Zoom"), zooming)?];
++    let mut shortcuts = None;
++    let (mut drawing, mut cropping, mut stamping) = (Vec::new(), Vec::new(), Vec::new());
++    if let Some(tools) = tools {
++        viewing.push(group("pdf-view-tools", label("Layout", "Anordnung"), tools.view)?);
++        (drawing, cropping, stamping, shortcuts) = (tools.draw, tools.crop, tools.stamps, tools.shortcuts);
++    }
++    viewing.extend(shortcuts);
++    let mut rows = vec![family("pdf-view-family-view", label("View", "Ansicht"), true, viewing)?, family("pdf-view-family-find", label("Find and replace", "Suchen und ersetzen"), !view.query.is_empty(), vec![group("pdf-view-search", label("Search", "Suche"), finding)?])?];
++    let selecting = text_rows(replaces, !placements.is_empty(), controller_id, view, locale)?;
++    let mut texts = Vec::new();
++    if !writing.is_empty() {
++        texts.push(group("pdf-view-insert-texts", label("Insert", "Einfügen"), writing)?);
++    }
++    texts.extend(selecting);
++    if !texts.is_empty() {
++        rows.push(family("pdf-view-family-text", label("Text", "Text"), [TEXT_TOOL, "text", "note", "freeText", "stamp"].contains(&armed), texts)?);
++    }
++    shaping.extend(drawing);
++    if !shaping.is_empty() {
++        rows.push(family("pdf-view-family-shapes", label("Shapes and drawing", "Formen und Zeichnen"), ["rectangle", "ellipse", "line", "image", "ink"].contains(&armed), vec![group("pdf-view-insert-shapes", label("Shapes", "Formen"), shaping)?])?);
++    }
++    if !forms.is_empty() {
++        rows.push(family("pdf-view-family-forms", label("Form fields", "Formularfelder"), armed.ends_with("-field"), vec![group("pdf-view-insert-fields", label("Form fields", "Formularfelder"), forms)?])?);
++    }
++    paging.extend(cropping);
++    let mut pages_rows = Vec::new();
++    if !paging.is_empty() {
++        pages_rows.push(group("pdf-view-insert-pages", label("Pages", "Seiten"), paging)?);
++    }
++    if !stamping.is_empty() {
++        pages_rows.push(group("pdf-view-stamps", label("Headers, footers, watermark", "Kopf-, Fußzeilen, Wasserzeichen"), stamping)?);
++    }
++    if !pages_rows.is_empty() {
++        rows.push(family("pdf-view-family-pages", label("Page tools", "Seitenwerkzeuge"), armed == "crop", pages_rows)?);
++    }
+     if !placements.is_empty() {
+-        inserting.push(line("pdf-view-placement", hint, true)?);
++        rows.push(line("pdf-view-placement", hint, true)?);
+     }
+     let mut column = ui::column().try_id("pdf-view-rows").map_err(|_| controls_error("pdf.view.root-id"))?;
+-    let mut rows = vec![group("pdf-view-pages", label("Pages", "Seiten"), navigation)?, group("pdf-view-zoom", label("Zoom", "Zoom"), zooming)?, group("pdf-view-search", label("Search", "Suche"), finding)?];
+-    if !placements.is_empty() {
+-        rows.push(group("pdf-view-insert", label("Insert", "Einfügen"), inserting)?);
+-    }
+-    if replaces && !placements.is_empty() {
+-        rows.extend(tool_rows(controller_id, view, stamped, locale)?);
+-    }
+-    rows.extend(text_rows(replaces, !placements.is_empty(), controller_id, view, locale)?);
+     for row in rows {
+         column = column.try_child(row).map_err(|_| controls_error("pdf.view.row"))?;
+     }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🧰️tool-rows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🧰️tool-rows/🦀️.rs
+@@ -36,14 +36,23 @@
+         .try_build().map_err(|_| controls_error("pdf.view.toggle"))
+ }
+ 
+-/// 🧰️ The pen, crop, stamp and help rows of `view`; `stamped` counts the pages that carry a stamp.
+-pub fn tool_rows(controller_id: &str, view: &ViewState, stamped: usize, locale: Locale) -> UiAssemblyResult<Vec<semio_ui_contract::BuiltNode>> {
++/// 🧰️ The tool controls of one view, by the family they belong to.
++pub struct ToolRows {
++    pub view: Vec<semio_ui_contract::BuiltNode>,
++    pub draw: Vec<semio_ui_contract::BuiltNode>,
++    pub crop: Vec<semio_ui_contract::BuiltNode>,
++    pub stamps: Vec<semio_ui_contract::BuiltNode>,
++    pub shortcuts: Option<semio_ui_contract::BuiltNode>,
++}
++
++/// 🧰️ The pen, crop, stamp and help controls of `view`; `stamped` counts the pages that carry a stamp.
++pub fn tool_rows(controller_id: &str, view: &ViewState, stamped: usize, locale: Locale) -> UiAssemblyResult<ToolRows> {
+     let label = |en: &'static str, de: &'static str| pick_label(locale, en, de);
+     let settings = ToolSettings::decode(&view.tools);
+     let (drawing, cropping) = (view.placement == "ink", view.placement == "crop");
+-    let mut tools = vec![
+-        mode_toggle("pdf-view-draw", label("Draw freehand", "Freihand zeichnen"), controller_id, "draw-ink", drawing)?,
+-        mode_toggle("pdf-view-crop", label("Crop pages", "Seiten zuschneiden"), controller_id, "crop-tool", cropping)?,
++    let mut draw = vec![mode_toggle("pdf-view-draw", label("Draw freehand", "Freihand zeichnen"), controller_id, "draw-ink", drawing)?];
++    let mut crop = vec![mode_toggle("pdf-view-crop", label("Crop pages", "Seiten zuschneiden"), controller_id, "crop-tool", cropping)?];
++    let layout = vec![
+         mode_toggle("pdf-view-two-pages", label("Two pages", "Doppelseiten"), controller_id, "toggle-spread", settings.spread)?,
+         mode_toggle("pdf-view-cover", label("Cover page", "Deckblatt einzeln"), controller_id, "toggle-cover", settings.cover)?,
+         mode_toggle("pdf-view-presentation", label("Presentation", "Präsentation"), controller_id, "toggle-presentation", settings.presenting)?,
+@@ -59,16 +68,16 @@
+                 _ => label("Yellow pen", "Gelber Stift"),
+             };
+             let chosen = if settings.ink_color == color { format!("{name} ✓") } else { name.to_string() };
+-            tools.push(option_button(&format!("pdf-view-pen-{color}"), &chosen, controller_id, "set-tool-option", "ink-color", color, false)?);
++            draw.push(option_button(&format!("pdf-view-pen-{color}"), &chosen, controller_id, "set-tool-option", "ink-color", color, false)?);
+         }
+-        tools.push(option_input("pdf-view-pen-width", label("Pen width (points)", "Stiftbreite (Punkt)"), &settings.ink_width.to_string(), controller_id, "ink-width")?);
+-        tools.push(line("pdf-view-pen-hint", label("Draw on a page with pointer, pen or finger. Escape ends drawing.", "Mit Zeiger, Stift oder Finger auf einer Seite zeichnen. Escape beendet das Zeichnen."), true)?);
++        draw.push(option_input("pdf-view-pen-width", label("Pen width (points)", "Stiftbreite (Punkt)"), &settings.ink_width.to_string(), controller_id, "ink-width")?);
++        draw.push(line("pdf-view-pen-hint", label("Draw on a page with pointer, pen or finger. Escape ends drawing.", "Mit Zeiger, Stift oder Finger auf einer Seite zeichnen. Escape beendet das Zeichnen."), true)?);
+     }
+     if cropping {
+-        tools.push(option_input("pdf-view-crop-pages", label("Pages to crop (empty: this page)", "Zuzuschneidende Seiten (leer: diese Seite)"), &settings.crop_pages, controller_id, "crop-pages")?);
+-        tools.push(button("pdf-view-crop-apply", label("Apply crop", "Zuschnitt anwenden"), controller_id, "apply-crop", settings.crop.is_none())?);
+-        tools.push(button("pdf-view-crop-reset", label("Reset crop", "Zuschnitt zurücksetzen"), controller_id, "reset-crop", false)?);
+-        tools.push(line("pdf-view-crop-hint", label("Drag on a page. Enter starts or applies, arrows move the bottom right corner, Shift and arrows the top left corner, Escape cancels.", "Auf einer Seite ziehen. Eingabe beginnt oder wendet an, Pfeile verschieben die Ecke unten rechts, Umschalt und Pfeile die Ecke oben links, Escape bricht ab."), true)?);
++        crop.push(option_input("pdf-view-crop-pages", label("Pages to crop (empty: this page)", "Zuzuschneidende Seiten (leer: diese Seite)"), &settings.crop_pages, controller_id, "crop-pages")?);
++        crop.push(button("pdf-view-crop-apply", label("Apply crop", "Zuschnitt anwenden"), controller_id, "apply-crop", settings.crop.is_none())?);
++        crop.push(button("pdf-view-crop-reset", label("Reset crop", "Zuschnitt zurücksetzen"), controller_id, "reset-crop", false)?);
++        crop.push(line("pdf-view-crop-hint", label("Drag on a page. Enter starts or applies, arrows move the bottom right corner, Shift and arrows the top left corner, Escape cancels.", "Auf einer Seite ziehen. Eingabe beginnt oder wendet an, Pfeile verschieben die Ecke unten rechts, Umschalt und Pfeile die Ecke oben links, Escape bricht ab."), true)?);
+     }
+     let blank = settings.stamp_text.trim().is_empty();
+     let stamps = vec![
+@@ -82,7 +91,7 @@
+         button("pdf-view-stamp-remove", label("Remove headers, footers and watermarks", "Kopf-, Fußzeilen und Wasserzeichen entfernen"), controller_id, "remove-page-stamps", stamped == 0)?,
+         line("pdf-view-stamp-count", &format!("{} {stamped}", label("Stamped pages:", "Gestempelte Seiten:")), true)?,
+     ];
+-    let mut rows = vec![group("pdf-view-tools", label("Tools", "Werkzeuge"), tools)?, group("pdf-view-stamps", label("Headers, footers, watermark", "Kopf-, Fußzeilen, Wasserzeichen"), stamps)?];
++    let mut shortcuts = None;
+     if settings.help {
+         let mut keys = Vec::new();
+         for (index, (chord, action)) in VIEW_KEYBINDINGS.iter().enumerate() {
+@@ -90,8 +99,8 @@
+             let (en, de) = VIEW_ACTION_LABELS[position];
+             keys.push(line(&format!("pdf-view-shortcut-{index}"), &format!("{chord}: {}", label(en, de)), false)?);
+         }
+-        rows.push(group("pdf-view-shortcut-list", label("Keyboard shortcuts", "Tastenkürzel"), keys)?);
++        shortcuts = Some(group("pdf-view-shortcut-list", label("Keyboard shortcuts", "Tastenkürzel"), keys)?);
+     }
+-    Ok(rows)
++    Ok(ToolRows { view: layout, draw, crop, stamps, shortcuts })
+ }
+ //#endregion 🧰️ToolRows
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -310,9 +310,9 @@
+     };
+     WindowLayout {
+         root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![
+-            stack(0.2, &[THUMBNAILS_WINDOW_KIND_ID, OUTLINE_WINDOW_KIND_ID, LAYERS_WINDOW_KIND_ID, ATTACHMENTS_WINDOW_KIND_ID, SIGNATURES_WINDOW_KIND_ID]),
+-            WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.58), children: vec![stack(0.3, &[VIEW_CONTROLS_WINDOW_KIND_ID]), stack(0.7, &[main_window_kind_id])] },
+-            stack(0.22, &[INSPECTOR_WINDOW_KIND_ID, TEXT_LAYER_WINDOW_KIND_ID, COMMENTS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID]),
++            stack(0.16, &[THUMBNAILS_WINDOW_KIND_ID, OUTLINE_WINDOW_KIND_ID, LAYERS_WINDOW_KIND_ID, ATTACHMENTS_WINDOW_KIND_ID, SIGNATURES_WINDOW_KIND_ID]),
++            WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.58), children: vec![stack(0.2, &[VIEW_CONTROLS_WINDOW_KIND_ID]), stack(0.8, &[main_window_kind_id])] },
++            stack(0.26, &[INSPECTOR_WINDOW_KIND_ID, TEXT_LAYER_WINDOW_KIND_ID, COMMENTS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID]),
+         ] },
+     }
+ }
+@@ -327,7 +327,7 @@
+     };
+     let layout = WindowLayout {
+         root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![
+-            WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.66), children: vec![stack(0.24, &[VIEW_CONTROLS_WINDOW_KIND_ID]), stack(0.76, &[main_window_kind_id])] },
++            WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.66), children: vec![stack(0.18, &[VIEW_CONTROLS_WINDOW_KIND_ID]), stack(0.82, &[main_window_kind_id])] },
+             stack(0.34, &[THUMBNAILS_WINDOW_KIND_ID, OUTLINE_WINDOW_KIND_ID, LAYERS_WINDOW_KIND_ID, ATTACHMENTS_WINDOW_KIND_ID, SIGNATURES_WINDOW_KIND_ID, INSPECTOR_WINDOW_KIND_ID, TEXT_LAYER_WINDOW_KIND_ID, COMMENTS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID]),
+         ] },
+     };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🪟️page-window/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🪟️page-window/🦀️.rs
+@@ -104,6 +104,6 @@
+         if index == shown.start && index > 0 { painted[0] = Some(top); }
+         if index + 1 == shown.end && index < last { painted[1] = Some(bottom); }
+     }
+-    json!({ "id": "meta:pages", "role": "meta", "wheelPans": true, "cameraRevision": view.revision, "menuArgs": menu_args, "viewReport": { "action": SHOW_PAGE_RANGE, "centre": centre, "painted": painted, "margin": margin, "extent": extent, "zoom": [ZOOM_MIN, ZOOM_MAX] } })
++    json!({ "id": "meta:pages", "role": "meta", "wheelPans": true, "touchDragPans": view.placement.is_empty(), "cameraRevision": view.revision, "menuArgs": menu_args, "viewReport": { "action": SHOW_PAGE_RANGE, "centre": centre, "painted": painted, "margin": margin, "extent": extent, "zoom": [ZOOM_MIN, ZOOM_MAX] } })
+ }
+ //#endregion 🪟️PageWindow
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️view-controls.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️view-controls.json
+@@ -50,7 +50,7 @@
+     }
+   },
+   "layout": {
+-    "wrapped": ["pdf-view-pages", "pdf-view-zoom", "pdf-view-search", "pdf-view-insert", "pdf-view-tools", "pdf-view-stamps"],
++    "wrapped": ["pdf-view-pages", "pdf-view-zoom", "pdf-view-search", "pdf-view-insert-texts", "pdf-view-insert-shapes", "pdf-view-insert-fields", "pdf-view-insert-pages", "pdf-view-tools", "pdf-view-stamps"],
+     "narrow": ["pdf-view-page"],
+     "labelled": {
+       "en": { "pdf-view-find-field": "Find in document", "pdf-view-replacement-field": "Replace with", "pdf-view-stamp-start-field": "First number" },

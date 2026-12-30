@@ -1,0 +1,14 @@
+{
+  "path": "steadyPressure",
+  "revision": 7,
+  "copies": [
+    { "name": "Evidence", "save": "Save evidence", "syntax": "Invalid evidence.", "validation": "Check the evidence.", "instructions": "Enter the record." },
+    { "name": "Nachweis", "save": "Nachweis speichern", "syntax": "Ungültiger Nachweis.", "validation": "Nachweis prüfen.", "instructions": "Datensatz angeben." }
+  ],
+  "cases": [
+    { "locale": "en", "text": "zone \"z1\"", "discard": "Discard", "conflict": "The document changed. Copy or discard the draft before saving.", "applying": "Saving…", "cancel": "Cancel", "failed": "Saving failed. The draft is retained.", "pathLabel": "Path", "line": "Line", "column": "Column" },
+    { "locale": "de", "text": "zone \"z1\"", "discard": "Verwerfen", "conflict": "Das Dokument wurde geändert. Entwurf vor dem Speichern kopieren oder verwerfen.", "applying": "Speichern läuft …", "cancel": "Abbrechen", "failed": "Speichern fehlgeschlagen. Der Entwurf bleibt erhalten.", "pathLabel": "Pfad", "line": "Zeile", "column": "Spalte" },
+    { "locale": "en", "text": "", "discard": "Discard", "conflict": "The document changed. Copy or discard the draft before saving.", "applying": "Saving…", "cancel": "Cancel", "failed": "Saving failed. The draft is retained.", "pathLabel": "Path", "line": "Line", "column": "Column" },
+    { "locale": "de", "text": "", "discard": "Verwerfen", "conflict": "Das Dokument wurde geändert. Entwurf vor dem Speichern kopieren oder verwerfen.", "applying": "Speichern läuft …", "cancel": "Abbrechen", "failed": "Speichern fehlgeschlagen. Der Entwurf bleibt erhalten.", "pathLabel": "Pfad", "line": "Zeile", "column": "Spalte" }
+  ]
+}

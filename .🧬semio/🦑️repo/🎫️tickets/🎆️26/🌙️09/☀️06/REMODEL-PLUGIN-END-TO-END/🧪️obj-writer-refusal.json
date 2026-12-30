@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "case": "invalid-index",
+  "index": 7,
+  "vertices": 3,
+  "expected": {
+    "fault": "remodeling.mesh-file.invalid",
+    "published": false,
+    "inputRetained": true,
+    "textureDeallocations": 0,
+    "cause": "IndexOutOfRange"
+  },
+  "optionsRefusal": {
+    "fault": "mesh file export has no options",
+    "inputRetained": true,
+    "textureDeallocations": 0
+  },
+  "constructorCases": [
+    "transform",
+    "index",
+    "las"
+  ]
+}

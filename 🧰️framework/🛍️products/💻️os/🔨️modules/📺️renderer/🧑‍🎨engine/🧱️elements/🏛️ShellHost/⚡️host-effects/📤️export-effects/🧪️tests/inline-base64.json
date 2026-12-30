@@ -1,0 +1,44 @@
+{
+  "filename": "scene.glb",
+  "mimeType": "model/gltf-binary",
+  "bytes": 1048577,
+  "encodedPage": 131072,
+  "cases": [
+    {
+      "name": "delivery",
+      "outcome": "delivery"
+    },
+    {
+      "name": "task cancellation between pages",
+      "outcome": "cancel"
+    },
+    {
+      "name": "task cancellation before delivery after final page",
+      "outcome": "cancel-final"
+    },
+    {
+      "name": "session cancellation between pages",
+      "outcome": "session-cancel"
+    },
+    {
+      "name": "owner retirement between pages",
+      "outcome": "retire"
+    },
+    {
+      "name": "owner retirement with a session abort",
+      "outcome": "retire-session"
+    },
+    {
+      "name": "interior padding",
+      "outcome": "malformed-middle"
+    },
+    {
+      "name": "non-canonical final padding bits",
+      "outcome": "malformed-end"
+    },
+    {
+      "name": "malformed length",
+      "outcome": "malformed-length"
+    }
+  ]
+}

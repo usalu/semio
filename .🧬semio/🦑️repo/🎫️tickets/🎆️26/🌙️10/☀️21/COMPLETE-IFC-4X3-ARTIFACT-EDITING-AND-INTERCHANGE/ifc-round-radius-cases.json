@@ -1,0 +1,10 @@
+{
+  "product": 21,
+  "profile": 17,
+  "extrusion": 18,
+  "neighbor": 107,
+  "radiusBefore": 0.2,
+  "radiusAfter": 0.3,
+  "heightBefore": 3,
+  "heightAfter": 4
+}

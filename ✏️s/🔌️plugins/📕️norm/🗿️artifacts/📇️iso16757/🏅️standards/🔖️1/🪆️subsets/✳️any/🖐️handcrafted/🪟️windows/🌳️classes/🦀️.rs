@@ -1,9 +1,9 @@
 //! 🌳️ ISO 16757 class hierarchy browser: product groups, classes, series and products of the catalogue as one reading-order tree; a row selects the entity for the sheet, preview and ports, the editor adds the hierarchy edits (add class, remove class, rename product, use the class as the selection request).
 
 use super::super::projection::{self, Entry, Kind};
-use super::super::{Context, DOMAIN};
+use super::super::{info_row, pick_row, Context, DOMAIN};
 use semio_plugin::{BuiltNode, UiAssemblyResult, UiValue};
-use semio_s_plugin_norm_app_surface::handcrafted_panels::{action_row, info_row, pick_row, text_input_row, Panel};
+use semio_s_plugin_norm_app_surface::handcrafted_panels::{action_row, text_input_row, Panel};
 use semio_s_plugin_norm_app_surface::{chrome, ui_value_text};
 
 fn indent(depth: usize) -> String {
@@ -14,11 +14,13 @@ fn summary(context: &Context<'_, '_>, entries: &[Entry], focus: &projection::Foc
     let count = |kind: Kind| entries.iter().filter(|entry| entry.kind == kind).count();
     let selected = focus.product.as_deref().and_then(|id| entries.iter().find(|entry| entry.id == id)).map_or_else(|| "–".to_owned(), |entry| entry.name.clone());
     let (g, c, s, p) = (count(Kind::Group), count(Kind::Class), count(Kind::Series), count(Kind::Product));
-    if context.locale == semio_ui_locale::Locale::De {
-        format!("{g} Produktgruppen, {c} Produktklassen, {s} Serien, {p} Produkte. Gewähltes Produkt: {selected}.")
-    } else {
-        format!("{g} product groups, {c} product classes, {s} series, {p} products. Selected product: {selected}.")
-    }
+    let counts = [
+        (g, ("product group", "Produktgruppe"), ("product groups", "Produktgruppen")),
+        (c, ("product class", "Produktklasse"), ("product classes", "Produktklassen")),
+        (s, ("series", "Serie"), ("series", "Serien")),
+        (p, ("product", "Produkt"), ("products", "Produkte")),
+    ];
+    format!("{}. {}: {selected}.", counts.map(|(number, one, many)| projection::counted(number, one, many, context.locale)).join(", "), chrome("Selected product", "Gewähltes Produkt", context.locale))
 }
 
 fn entry_row(entry: &Entry, context: &Context<'_, '_>, focus: &projection::Focus) -> UiAssemblyResult<BuiltNode> {
@@ -34,12 +36,15 @@ fn edit_rows(context: &Context<'_, '_>, focus: &projection::Focus, ns: &str) -> 
     let catalogue = &context.document.catalogue;
     let mut rows = Vec::new();
     if let Some(product) = focus.product.as_deref().and_then(|id| catalogue.products.iter().find(|product| product.id == id)).filter(|product| projection::selector_safe(&product.id)) {
+        let (shown, field) = projection::shown_name(&product.names, locale);
         let label = format!("{}: {}", chrome("Rename product", "Produkt umbenennen", locale), product.id);
-        rows.push(text_input_row(controller, &format!("{ns}.rename"), &label, &product.names.preferred.text, &format!("catalogue.products[id={}].names.preferred.text", product.id))?);
+        rows.push(text_input_row(controller, &format!("{ns}.rename"), &label, shown, &format!("catalogue.products[id={}].names.{field}", product.id))?);
     }
     if let Some(class) = focus.class.as_deref().filter(|id| projection::selector_safe(id)) {
         let at = |text: &str| -> UiAssemblyResult<UiValue> { ui_value_text(text) };
-        rows.push(action_row(controller, &format!("{ns}.use-class"), &format!("{}: {class}", chrome("Use class as selection request", "Klasse als Auswahlauftrag verwenden", locale)), None, "setField", vec![("path", at("selection.classId")?), ("value", at(class)?)])?);
+        if context.document.selection.class_id != class {
+            rows.push(action_row(controller, &format!("{ns}.use-class"), &format!("{}: {class}", chrome("Use class as selection request", "Klasse als Auswahlauftrag verwenden", locale)), None, "setField", vec![("path", at("selection.classId")?), ("value", at(class)?)])?);
+        }
         rows.push(action_row(controller, &format!("{ns}.remove-class"), &format!("{}: {class}", chrome("Remove product class", "Produktklasse entfernen", locale)), None, "removeItem", vec![("path", at(&format!("catalogue.productClasses[id={class}]"))?), ("index", UiValue::Number(0.0))])?);
     }
     rows.push(action_row(controller, &format!("{ns}.add-class"), &chrome("Add product class", "Produktklasse hinzufügen", locale), None, "insertItem", vec![("path", ui_value_text("catalogue.productClasses")?), ("index", UiValue::Number(catalogue.product_classes.len() as f64))])?);

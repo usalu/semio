@@ -1,0 +1,10 @@
+[
+  {
+    "phase": "response",
+    "deadlineMs": 15000
+  },
+  {
+    "phase": "body",
+    "deadlineMs": 15000
+  }
+]

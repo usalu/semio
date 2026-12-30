@@ -1,0 +1,29 @@
+# Layout archive reopen in the standalone React host
+
+The exact release archive journey exported the edited archive and diverged the original. Its upload was genuine. The original driver waited for an additional window ID, but the standalone publication contract adopts the new guest instance under stable Blueprint and Preview window IDs. The journey now waits for the saved frame and page topology, checks the stable window layout, and verifies the restored story field after publication.
+
+The saved portable archive contains the saved story marker and excludes the diverged marker. A narrow canonical candidate Chromium run imported those bytes, observed the saved story in the inspector, and re-exported its saved content (`20261226T231834261Z-52133-a8tswx`). A second narrow run edited the already open inspector before import and also recovered and re-exported the saved marker (`20261226T232120648Z-65954-jgyehu`). The full diverge-and-reopen sequence on the older held release restored page and frame topology while its already mounted Inspector continued to display the original-only story span for 15 seconds (`20261226T231741540Z-47534-cofkfa`).
+
+The shared React panel store cache now scopes panel heads to the owning program instance, matching how window heads already work. The shell publishes fresh pending panel heads at session transition, and within that instance a partial refresh still retains previously published content. Primary and spawned publication and forced reload agree on the key. Panel wire and DOM surface names stay stable. The focused cache regression passed 2 tests and 22 assertions (`20261226T232054366Z-63601-6frgfx`), and the canonical release linker resolved 2,017 modules with no errors (`20261226T232104186Z-64616-8mb08u`).
+
+The first held archive attempt also logged a predecessor close cleanup fault `plugin.internal.prior-outcome` after opening the new instance. The full archive projection failure also occurred without that retirement fault.
+
+## Same-lineage folder reconnection
+
+The panel-owner candidate first rendered the saved revision in the new instance, then projected the original's third page and later story span. A new archive exported during the stale display still contained the saved marker and excluded the later marker (`20261226T233059055Z-10800-65eo98`). A raw patch trace observed the revised Inspector tree from the guest before browser intake (`20261226T233658628Z-39908-wq7xt1`). The new instance's recorded invocations contained no text edits.
+
+The standalone import adopts a fresh program instance holding the uploaded document. The ShellHost then discovered the local folder remembered for the same document ID and implicitly reconnected it after the transfer. The folder read-back path merges local events into an already initialized program, so the shared lineage and deferred reconnect replaced the imported snapshot's visible projection with the later original edits. The isolated held-bundle witness logged the reconnect attempt for instance 2 and suppressed that single call. The same browser journey then passed both exact topology and story assertions, including after panel reopen and reselection (`20261226T234426051Z-74877-pflgja`). The archive fixture and old guest binary stayed identical. This isolated experiment displaced the native cache hypothesis, and the draft native change was removed.
+
+The generically owned local-folder policy now leaves an initialized document detached when its existing same-lineage folder is remembered or recorded as the last open folder. The existing reconnect offer remains available for an explicit gesture. A fresh program can still save automatically and an untouched app boot can still recover a remembered document. Both language-neutral regression cases failed on the old policy (`20261226T234520317Z-80261-w167rm`). The new policy passed all 26 focused tests (`20261226T234607840Z-84237-ccnnv0`), and SQLite independently validated both same-lineage cases (`20261226T234607834Z-84238-wqodp3`).
+
+
+## Explicit reopen and kept window settings
+
+In a fresh browser context on the packaged candidate, the public Reopen last document button after standalone archive import reloaded the original's exact extra page and later story. The console gate exposed an actor refusal during persisted Window settings replay (`20261226T234846811Z-97120-plflx3`). An isolated browser reload after ordinary document save and view changes reproduced it without archive transfer (`20261226T235028324Z-5279-ghb1zr`).
+
+The startup folder handler replayed the local Window packs after document loading but before its owned surface refresh. Passive generation of camera input could interleave while the prepared Window partition was pending. Suppressing passive ticks alone and awaiting surface refresh alone both left the refusal reproducible. Doing both in the same kept-config ownership phase let both Blueprint and Preview replay packs complete without actor errors, under the same frozen guest (`20261226T235410493Z-21058-fm07en`).
+
+The host now prepares the mounted windows before restoring nonempty settings packs. The program-instance replay phase suppresses passive camera ticks and releases the gate on every exit. The ordinary final refresh republishes the restored window state.
+
+
+On the guarded package, the explicit original-folder reopen completed with exact frame and three-page topology, the later original story, and a clean console (`20261226T235703793Z-32343-no68xv`). The independent reload witness also retained Preview Page 2 and the edited story with a clean console after focusing Blueprint before the story navigation (`20261226T235844004Z-39894-8jb8c3`). Vitest passed all 11 kept-window tests (`20261226T235745104Z-35236-sklzm2`), and SQLite independently validated the four instance, origin, and action policy cases (`20261226T235716270Z-33227-y8mlp4`).

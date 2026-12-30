@@ -1,0 +1,17 @@
+# Restock and empty example browser probe
+
+The independently runnable Desktop probe uses the existing real restock button, observes visible progress or a larger Pool, and chooses the actual No example option. It checks the resulting empty Pool, switches Viewer and Editor through their real controls, checks the empty Pool again, and restores Demo. English and German inputs are in `pages-restock-example.json`. The harness captures the staged release identity before and after the probe; it refuses changed bytes. The probe does not mutate responses or fake an operation outcome.
+
+Run with `SEMIO_LANGUAGE=en repo tools exec --light node -- <ticket>/pages-smoke.mjs <staged-directory> --restock-example <ticket>/🗑️generated/restock-example.json`. The output path must not already exist. The two browser contexts run sequentially.
+
+The language-neutral fixture passed the Node test with AJV independently validating its schema. `node --check` passed for the integration. No browser was launched by this worker: a coordinated browser slot and an exact candidate are required. Consequently the probe has not established a passing real-browser verdict, and its control selectors and timing still need acceptance on the staged candidate. A progress indicator can be shared UI activity, so an observed indicator alone does not establish restock completion. The check of empty rows after both role switches tests continued interaction but does not prove that no still-running task can ever overwrite the document later.
+
+## Release receipt and staging
+
+The full Pages release verification runs this isolated browser profile in both locales. The release receipt records the initial and restored Pool, visible progress or observed growth, the empty Pool, and the two role transitions. The same browser evidence validator runs before the receipt is written and before staging. Missing, reversed, incomplete or inconsistent Restock evidence prevents staging. The direct diagnostic remains available for earlier browser feedback.
+
+An isolated staging fixture reproduced acceptance of a receipt without this evidence. The corrected staging suite rejects all nine negative variants and accepts complete fixture evidence. The bilingual fixture, release profile and cancellation suite passed nine Node tests. The browser has yet to exercise this profile against the new native surface.
+
+The strict probe now checks a new Pool-local operation identity or an observed increase in rows. A separate jsdom fixture verifies that existing operations, unrelated windows and non-group keys cannot satisfy the first path. The probe requires committed picker sequences for both choices, resolves the current Pool after changes, and waits for the captured group to detach before checking empty stock after both role switches. The isolated staging tests now refuse eleven malformed variants. A new group establishes Pool-local activity, while group detachment remains UI evidence rather than a proof that a task cannot publish later. Exact Chromium verification remains pending.
+
+The operation observer now also requires the localized command label from the renderer. The native builder's try_label writes the accessibility label, and the React container exposes it on the concrete Pool operation node. The probe fixture reproduced accepting a new unrelated operation in the same Pool and now rejects it in both locales. All 33 Pages checks passed.

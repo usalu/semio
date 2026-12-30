@@ -1,6 +1,6 @@
 import { expect,test } from "bun:test";
 import Ajv from "ajv/dist/2020";
-import { readFile,writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import cases from "./source-append-cases.json";
 import schema from "./source-append.schema.json";
 import wallCases from "../🧬️schema/🏗️authoring/wall-cases.json";
@@ -29,7 +29,6 @@ test("authored project appends admitted records without changing original bytes"
  const inserted=await (added.text as Blob).text(),encoded=await result!.output!.text();
  expect(inserted).toContain("\r\n");expect(encoded.replace(inserted,"")).toBe(text);
  expect(await parseIfc4x3Step(encoded)).toEqual(history.snapshot);
- await writeFile(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️21/COMPLETE-IFC-4X3-ARTIFACT-EDITING-AND-INTERCHANGE/🗑️generated/source-append-authored.ifc",new Uint8Array(await result!.output!.arrayBuffer()));
  await history.undoAsync(history.revision);const undone=await exportHistory(original,text,history);expect(new Uint8Array(await undone!.output!.arrayBuffer())).toEqual(new Uint8Array(await original.arrayBuffer()));
  await history.redoAsync(history.revision);expect(await exportHistory(original,text,history)).toBeDefined();
 });
@@ -44,7 +43,6 @@ test("edits to newly added records serialize final state and retain existing tri
  const encoded=await result!.output!.text();
  expect(encoded).toContain("/* retained café 🏗 ; #7 */");
  expect(await parseIfc4x3Step(encoded)).toEqual(history.snapshot);
- await writeFile(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️21/COMPLETE-IFC-4X3-ARTIFACT-EDITING-AND-INTERCHANGE/🗑️generated/source-append-properties.ifc",new Uint8Array(await result!.output!.arrayBuffer()));
 });
 test("add then delete returns original bytes and non-suffix additions refuse",async()=>{
  const {original,text}=await base("../📚️examples/🎬️demo/🏗️.ifc"),history=await IfcEditHistory.create(await parseIfc4x3Step(text));
@@ -125,7 +123,6 @@ test("wall duplication and subsequent deletion preserve active source record ide
  const exported=await result!.output!.text(),withoutAppend=exported.replace(appended,"");
  const expected=source.replace(new RegExp("^#"+duplicate.entities!.modified![0]!.id+"=[^\\r\\n]*","m"),line=>line.replace("(#"+wall.id+")","(#"+wall.id+",#"+newId+")"));
  expect(withoutAppend).toBe(expected);expect(await parseIfc4x3Step(exported)).toEqual(history.snapshot);
- await writeFile(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️21/COMPLETE-IFC-4X3-ARTIFACT-EDITING-AND-INTERCHANGE/🗑️generated/source-append-duplicate.ifc",new Uint8Array(await result!.output!.arrayBuffer()));
  const remove=await deleteIfc4x3OccurrenceDiff(history.snapshot,newId);
  await history.executeAsync({mutation:"applyDiff",diff:remove},history.revision);
  const deleted=await exportHistory(original,source,history);expect(deleted).toBeDefined();

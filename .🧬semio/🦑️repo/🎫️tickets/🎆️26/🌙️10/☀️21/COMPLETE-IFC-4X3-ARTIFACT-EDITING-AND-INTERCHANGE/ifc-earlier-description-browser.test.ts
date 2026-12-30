@@ -1,8 +1,9 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 import { test } from "bun:test";
 import { expect } from "@playwright/test";
 import { chromium, type Browser } from "playwright";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import vectors from "./ifc-earlier-description-cases.json";
 
@@ -29,10 +30,11 @@ test("earlier edition Description edit preserves native bytes and one-event hist
       await expect(page.locator("#export")).toBeEnabled();
       return bytes;
     };
-    for (const row of vectors.cases) {
+    for (const [index,row] of vectors.cases.entries()) {
       const source = await readFile(row.fixture);
       const expected = Buffer.from(source.toString("utf8").replace(row.beforeLine, row.afterLine));
       await page.locator("#file").setInputFiles(row.fixture);
+      await awaitIfcBrowserOpen(page,basename(row.fixture),index>0);
       await page.waitForFunction(edition => document.querySelector("h1")?.textContent === edition, row.edition);
       await page.locator("#entity").selectOption(row.entityId);
       await page.locator("#field").selectOption("description");
@@ -72,6 +74,12 @@ test("earlier edition Description edit preserves native bytes and one-event hist
       }
       await page.locator("#language").selectOption("en");
       await page.locator("#undo").click();
+      await expect(page.locator("#diagnostic-navigation-confirm")).toBeVisible();
+      await page.locator("#diagnostic-navigation-keep").click();
+      await expect(page.locator("#name")).toHaveValue("x".repeat(32_768));
+      expect(await download()).toEqual(expected);
+      await page.locator("#undo").click();
+      await page.locator("#diagnostic-navigation-discard").click();
       await expect(page.locator("#redo")).toBeEnabled();
       expect(await download()).toEqual(source);
       expect(await page.locator("#entity").inputValue()).toBe(row.entityId);

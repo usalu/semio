@@ -9,4 +9,4 @@ export interface ChangeBarDiameter {
   newDiameterM: number;
 }
 
-export const parseChangeBarDiameter: NormWireReader<ChangeBarDiameter> = normWireObject<ChangeBarDiameter>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newDiameterM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeBarDiameter: NormWireReader<ChangeBarDiameter> = normWireObject<ChangeBarDiameter>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newDiameterM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

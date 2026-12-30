@@ -1,3 +1,4 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 import { expect, test } from "bun:test";
 import { chromium } from "playwright";
 import { readFile, writeFile } from "node:fs/promises";
@@ -39,6 +40,7 @@ test("prism authoring respects an elevated rotated storey and refuses an ambiguo
     await page.locator("#redo").click();
     expect(await save()).toEqual(result);
     await page.locator("#file").setInputFiles({ name: "reopen.ifc", mimeType: "application/x-ifc", buffer: result });
+    await awaitIfcBrowserOpen(page,"reopen.ifc",true);
     await entity.locator('option[value="39"]').waitFor({ state: "attached" });
     await entity.selectOption(String(vector.existing));
     expect(await page.locator("#name").inputValue()).toBe("Level slab");
@@ -46,12 +48,13 @@ test("prism authoring respects an elevated rotated storey and refuses an ambiguo
     expect(await page.locator("#name").inputValue()).toBe(vector.fields.name);
     const invalid = Buffer.from(fixture.toString().replace("#28=IFCAXIS2PLACEMENT3D(#26,#3,#27);", "#28=IFCAXIS2PLACEMENT3D(#26,$,#27);"));
     await page.locator("#file").setInputFiles({ name: "invalid-axis.ifc", mimeType: "application/x-ifc", buffer: invalid });
-    await page.locator("#document-filename", { hasText: "invalid-axis.ifc" }).waitFor({ state: "visible" });
+    await awaitIfcBrowserOpen(page,"invalid-axis.ifc");
     expect(await author.isHidden()).toBe(true);
     expect(await page.locator("#wall-create").isDisabled()).toBe(true);
     expect(await save()).toEqual(invalid);
     const ambiguous = Buffer.from(fixture.toString().replace("(#14));", "(#14,#30));").replace("ENDSEC;\nEND-ISO", "#29=IFCLOCALPLACEMENT(#9,#2);\n#30=IFCBUILDINGSTOREY('0AAAAAAAAAAAAAAAAAAAAA',$,'Second',$,$,#29,$,$,.ELEMENT.,$);\nENDSEC;\nEND-ISO"));
     await page.locator("#file").setInputFiles({ name: "two-storeys.ifc", mimeType: "application/x-ifc", buffer: ambiguous });
+    await awaitIfcBrowserOpen(page,"two-storeys.ifc");
     await entity.locator('option[value="30"]').waitFor({ state: "attached" });
     await author.locator("summary").waitFor({ state: "visible", timeout: 5000 });
     await author.locator("summary").click();

@@ -8,7 +8,8 @@
   ],
   "limitWM2k": 0.31,
   "cases": [
-    {"name": "matches Annex 1", "actualUWM2k": [0.28, 0.35, 0.9], "hTPrimeWM2k": 0.31, "status": "Pass"},
-    {"name": "below 0.40 but above reference", "actualUWM2k": [0.37, 0.45, 0.9], "hTPrimeWM2k": 0.39142857142857146, "status": "Fail"}
+    {"name": "matches Annex 1 with documented thermal bridges", "bridgesDocumented": true, "actualUWM2k": [0.28, 0.35, 0.9], "hTPrimeWM2k": 0.31, "status": "Pass"},
+    {"name": "matches Annex 1 only with an undocumented surcharge", "bridgesDocumented": false, "actualUWM2k": [0.28, 0.35, 0.9], "hTPrimeWM2k": 0.31, "status": "UnverifiedBasis"},
+    {"name": "below 0.40 but above reference", "bridgesDocumented": false, "actualUWM2k": [0.37, 0.45, 0.9], "hTPrimeWM2k": 0.39142857142857146, "status": "Fail"}
   ]
 }

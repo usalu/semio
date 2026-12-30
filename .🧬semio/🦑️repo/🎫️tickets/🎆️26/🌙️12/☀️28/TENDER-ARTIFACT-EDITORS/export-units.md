@@ -1,0 +1,7 @@
+# Explicit export unit mapping
+
+`formats/units.ts` reports distinct unsupported or custom-fallback units and their position counts for GAEB X82/X83, ÖNORM ONLV, SIA CRBX and SIA E1S. GAEB uses the writer's four-character field and allows an omitted unit. ONLV uses the writer's unit normalization and enumeration. SIA uses the writer's aliases and recognizes units written directly in the fixed-width field. Custom units with an LE fallback are reported for both SIA formats. CRBX still retains the original custom name in its native companion when mapping is skipped.
+
+Suggestions are spelling aliases for the same unit, so replacing them requires no factor. For example, “square metres” suggests m² for GAEB and ÖNORM and m2 for SIA. The helper supplies no conversion from centimetres to metres, does not assume what “set” means, and leaves uncertain suggestions blank. The caller must pass explicit replacement strings to `mapUnits`. Mapping applies once to item rows and preserves their IDs, order, quantities, prices and other fields. Conflicting and invalid replacements are refused.
+
+The neutral fixture covers exact format differences, grouped counts, alias suggestions, blank and invalid input, and optional SIA fallback. Existing fast-xml-parser tests independently inspect the actual GAEB and ONLV fields after mapping. A fixed-column assertion checks the E1S unit, quantity and price, and a CRBX readback verifies an unmapped custom unit can still round-trip. All 34 focused tests passed, with strict TypeScript checking of the helper, app and worker.

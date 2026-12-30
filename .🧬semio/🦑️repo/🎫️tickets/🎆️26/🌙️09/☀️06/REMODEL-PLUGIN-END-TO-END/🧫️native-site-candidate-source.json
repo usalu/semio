@@ -1,0 +1,4 @@
+{
+  "workspace": {"title": "Live workspace", "icon": "<svg><desc>live icon</desc></svg>", "picture": "<svg><desc>live picture</desc></svg>"},
+  "frozen": {"title": "Frozen release", "icon": "<svg><desc>frozen icon</desc></svg>", "picture": "<svg><desc>frozen picture</desc></svg>"}
+}

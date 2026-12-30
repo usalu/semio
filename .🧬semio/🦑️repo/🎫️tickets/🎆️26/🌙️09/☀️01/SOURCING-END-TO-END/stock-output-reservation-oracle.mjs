@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+const root = "✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any";
+const contract = JSON.parse(readFileSync(`${root}/🧬️schema/🔁️transfer/stock-output-reservation.json`, "utf8"));
+const fixture = JSON.parse(readFileSync(`${root}/🧪️tests/🧫️fixtures/📤️transfer/stock-output-reservation.json`, "utf8"));
+const validate = new Ajv().compile({type:"object",required:["cases"],properties:{cases:{type:"array",minItems:1,items:{type:"object",required:["queueBytes","accepted"],properties:{queueBytes:{type:"integer",minimum:0},accepted:{type:"boolean"}},additionalProperties:false}}},additionalProperties:false});
+assert.ok(validate(fixture), JSON.stringify(validate.errors));
+for (const item of fixture.cases) assert.equal(item.queueBytes >= contract.minimumQueueBytes, item.accepted);
+assert.equal(contract.minimumQueueBytes,contract.maximumCsvBytes);
+console.log(`validated ${fixture.cases.length} reservation cases with Ajv`);

@@ -38,11 +38,12 @@
     {
       "name": "empty",
       "remove": [
-        "norm",
         "norm-energy",
         "norm-eurocode",
+        "norm-eurocode-ground",
         "norm-eurocode-materials",
-        "norm-eurocode-structural"
+        "norm-eurocode-structural",
+        "norm-product-data"
       ],
       "append": [],
       "accepted": false
@@ -59,7 +60,7 @@
       "name": "duplicate published module",
       "remove": [],
       "append": [
-        "norm"
+        "norm-product-data"
       ],
       "accepted": false
     },

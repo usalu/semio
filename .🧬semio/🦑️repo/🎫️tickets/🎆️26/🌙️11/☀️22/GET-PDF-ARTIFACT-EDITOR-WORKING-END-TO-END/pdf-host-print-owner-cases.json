@@ -1,0 +1,48 @@
+[
+  {
+    "name": "never invoke a stale owner",
+    "initial": false,
+    "onReturn": false,
+    "valid": true,
+    "opened": false,
+    "calls": 0,
+    "message": null
+  },
+  {
+    "name": "no failure notice for a retired owner",
+    "initial": true,
+    "onReturn": false,
+    "valid": true,
+    "opened": false,
+    "calls": 1,
+    "message": null
+  },
+  {
+    "name": "current owner receives print result",
+    "initial": true,
+    "onReturn": true,
+    "valid": true,
+    "opened": true,
+    "calls": 1,
+    "message": null,
+    "result": "printed"
+  },
+  {
+    "name": "current owner receives browser refusal",
+    "initial": true,
+    "onReturn": true,
+    "valid": true,
+    "opened": false,
+    "calls": 1,
+    "message": "print-unavailable"
+  },
+  {
+    "name": "current owner receives invalid request",
+    "initial": true,
+    "onReturn": true,
+    "valid": false,
+    "opened": false,
+    "calls": 0,
+    "message": "invalid-request"
+  }
+]

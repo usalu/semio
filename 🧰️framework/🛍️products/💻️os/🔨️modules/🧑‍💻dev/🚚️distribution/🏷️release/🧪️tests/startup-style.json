@@ -1,0 +1,7 @@
+{
+  "startup": [
+    "assets/editor.css"
+  ],
+  "entry": "assets/entry.js",
+  "html": "<html><head><title>Draw</title><link media=\"screen\" href=\"./assets/editor.css\" rel=\"stylesheet\" /><link rel=\"stylesheet\" href=\"assets/auxiliary.css\"><script type=\"module\" src=\"/assets/entry.js\"></script></head><body></body></html>"
+}

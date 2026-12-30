@@ -2,9 +2,17 @@
 /** 🧪️ One picked model file of each format just below and just above the kept size goes through the real document-load effect
  * to the import command's arguments: the real read, converter and byte store over an in-repo IndexedDB double; only the
  * picker and the dispatch are stubbed. */
+import assemblyFixture from "../🧫️fixtures/brep-assembly.json";
+import attachmentFixture from "../🧫️fixtures/brep-attachments.json";
 import { beforeAll, expect, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
+import materialFixture from "../🧫️fixtures/obj-material.json";
+import logicalLineCases from "../🧫️fixtures/obj-logical-lines.json";
+import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
+import { MTLLoader } from "three/examples/jsm/loaders/MTLLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { ClampToEdgeWrapping, Texture } from "three";
+import { PNG } from "pngjs";
 import { blake3 } from "@noble/hashes/blake3.js";
 import { SHARD_COMMAND_MAXIMUM_PAGES } from "@semio-tech/framework/actor/shard-client/wire";
 import { ACTOR_BYTE_PAGE_BYTES } from "@semio-tech/framework-actor/page";
@@ -13,9 +21,10 @@ import { parseByteFileUrl, readByteFile } from "../../../../../../../../../../�
 import { browserBlobStore } from "../../../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
 import { IndexedDbDouble } from "../../../../../../../🏪️store/👷️worker/🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
 import { applyRequestFileOpenEffect } from "../../../../🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts";
+import { droppedFileImportEffectV1 } from "../../../🛬️file-drop-port/🟦️.ts";
 import { retireSavedByteFilesV1 } from "../../../🗂️byte-file-import/🟦️.ts";
-import { modelGlbStepsV1 } from "../../🔄️conversion/🟦️.ts";
-import { MODEL_FILE_GLB_ARG, MODEL_FILE_SET_GLB_ARG, modelFileSetV1 } from "../../🟦️.ts";
+import { modelGlbStepsV1, modelGltfFileSetStepsV1 } from "../../🔄️conversion/🟦️.ts";
+import { MODEL_FILE_GLB_ARG, MODEL_FILE_SET_GLB_ARG, modelFileSetV1, modelFilesV1, modelSelectionV1, normalizedOriginalModelV1 } from "../../🟦️.ts";
 
 const mocks = vi.hoisted(() => ({ selection: vi.fn(), dispatch: vi.fn() }));
 vi.mock("../../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts", async (original) => ({ ...(await original<object>()), requestFileSelectionV1: mocks.selection, fileChooserAllowedV1: () => true }));
@@ -78,7 +87,7 @@ const SIZES: Readonly<Record<string, (above: boolean) => Uint8Array<ArrayBuffer>
   ply: (above) => ply(above ? ABOVE + 1 : ABOVE),
 };
 
-async function imported(name: string, bytes: Uint8Array<ArrayBuffer>, options: Readonly<{ action?: string; maximum?: number; signal?: AbortController; files?: readonly File[]; set?: boolean }> = {}) {
+async function imported(name: string, bytes: Uint8Array<ArrayBuffer>, options: Readonly<{ action?: string; maximum?: number; signal?: AbortController; files?: readonly File[]; set?: boolean; drop?: boolean }> = {}) {
   vi.clearAllMocks();
   const action = options.action ?? "importAsset", abort = options.signal ?? new AbortController();
   mocks.selection.mockResolvedValue(options.files ?? [new File([bytes], name)]);
@@ -88,12 +97,137 @@ async function imported(name: string, bytes: Uint8Array<ArrayBuffer>, options: R
   const session = { pluginId: "p", instanceId: 1, app: { id: "a", actions: [], windowKinds: [], commands }, viewState: { windowId: "w" } };
   const effectOwner = { inputSeq: 3, plugin: handle, session };
   const core = { openDocumentSessionsRef: { current: new Map() }, sessionWorkRef: { current: { begin: () => release } }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: abort.signal, progress: (value: number) => progress.push(value), finish: vi.fn() }), notifyDocumentTransfer: notify } } };
-  await applyRequestFileOpenEffect({ originWindow: null, loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect: { requestFileOpen: { accept: ".glb", readAs: "dataUrl", importAction: action, multiple: options.set ?? false, maxFileBytes: options.maximum ?? MAXIMUM } }, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner } as never);
+  const maximum = options.maximum ?? MAXIMUM;
+  const effect = options.drop
+    ? droppedFileImportEffectV1({ action, accept: [".gltf", ".obj"], maximumBytes: maximum }, options.files ?? [])
+    : { requestFileOpen: { accept: ".glb", readAs: "dataUrl", importAction: action, multiple: options.set ?? false, maxFileBytes: maximum } };
+  await applyRequestFileOpenEffect({ originWindow: null, loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner } as never);
+  if (options.drop) expect(mocks.selection).not.toHaveBeenCalled();
   const chunks = mocks.dispatch.mock.calls.map(([, args]) => args as { name: string; payload: string });
   return { notify, release, submissions: chunks, chunks: chunks.length, progress, name: chunks[0]?.name, payload: chunks.length === 0 ? undefined : chunks.map((chunk) => chunk.payload).join("") };
 }
 
 const gltfSetFixture = JSON.parse(readFileSync(new URL("../../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set.json", import.meta.url), "utf8"));
+const texturedSetFixture = JSON.parse(readFileSync(new URL("../../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set-texture.json", import.meta.url), "utf8"));
+
+const literalSetNames = JSON.parse(readFileSync(new URL("../../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set-literal-names.json", import.meta.url), "utf8")) as { documentFile: string; references: { uri: string; file: string }[]; refused: string[] };
+
+test("decodes authored resource URIs once and keeps literal filename punctuation", async () => {
+  const root = "example 10%/";
+  const selected = literalSetNames.references.map((row, index) => new File([Uint8Array.from(texturedSetFixture.resources[index].bytes)], root + row.file));
+  const document = structuredClone(texturedSetFixture.document);
+  document.buffers[0].uri = literalSetNames.references[0]!.uri;
+  document.images[0].uri = literalSetNames.references[1]!.uri;
+  const name = root + literalSetNames.documentFile;
+  const control = { signal: new AbortController().signal, progress() {} };
+  const convert = () => modelFileSetV1([new File([JSON.stringify(document)], name), ...selected], MAXIMUM, control);
+  const [result] = await convert();
+  const ordinary = [new File([JSON.stringify(texturedSetFixture.document)], "model.gltf"), ...texturedSetFixture.resources.map((file: { path: string; bytes: number[] }) => new File([Uint8Array.from(file.bytes)], file.path))];
+  const [expected] = await modelFileSetV1(ordinary, MAXIMUM, control);
+  if (!result || !("file" in result) || !expected || !("file" in expected)) throw new Error(JSON.stringify(result));
+  expect(await result.file.arrayBuffer()).toEqual(await expected.file.arrayBuffer());
+  for (const uri of literalSetNames.refused) {
+    document.buffers[0].uri = uri;
+    expect(await convert()).toEqual([{ name, refusal: "semio-refused:external:" + uri }]);
+  }
+});
+
+const meshoptSet = JSON.parse(readFileSync(new URL("../../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set-meshopt.json", import.meta.url), "utf8"));
+
+test.each([false, true])("packs a relocatable compressed companion buffer (required: %s)", async (required) => {
+  const { MeshoptEncoder, MeshoptDecoder } = await import("meshoptimizer");
+  await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
+  const extension = "EXT_meshopt_compression";
+  const { positions, count, stride, prefixBytes } = meshoptSet;
+  const raw = new Uint8Array(Float32Array.from(positions).buffer);
+  const bytes = MeshoptEncoder.encodeGltfBuffer(raw, count, stride, "ATTRIBUTES");
+  const document = {
+    ...meshoptSet.document,
+    extensionsRequired: required ? [extension] : [],
+    buffers: [
+      required ? { byteLength: raw.length, extensions: { [extension]: { fallback: true } } } : { byteLength: raw.length + prefixBytes, uri: "positions.bin" },
+      { byteLength: bytes.length + prefixBytes, uri: "compressed.bin" },
+    ],
+    bufferViews: [{
+      buffer: 0, byteLength: raw.length, byteOffset: required ? 0 : prefixBytes, byteStride: stride,
+      extensions: { [extension]: { buffer: 1, byteOffset: prefixBytes, byteLength: bytes.length, byteStride: stride, count, mode: "ATTRIBUTES" } },
+    }],
+  };
+  const compressed = new File([new Uint8Array(prefixBytes), Uint8Array.from(bytes)], "compressed.bin");
+  const plain = new File([new Uint8Array(prefixBytes), raw], "positions.bin");
+  const control = { signal: new AbortController().signal, progress() {} };
+  const load = () => modelFileSetV1([new File([JSON.stringify(document)], "triangle.gltf"), compressed, ...(required ? [] : [plain])], MAXIMUM, control);
+  const [result] = await load();
+  if (!result || !("file" in result)) throw new Error(JSON.stringify(result));
+  const glb = Buffer.from(await result.file.arrayBuffer());
+  const destination = new Uint8Array(count * stride);
+  const jsonLength = glb.readUInt32LE(12);
+  const packed = JSON.parse(glb.subarray(20, 20 + jsonLength).toString("utf8"));
+  const compressedView = packed.bufferViews[0].extensions[extension];
+  expect(compressedView.buffer).toBe(0);
+  expect(packed.bufferViews[0].buffer).toBe(required ? 1 : 0);
+  const start = 28 + jsonLength + compressedView.byteOffset;
+  MeshoptDecoder.decodeGltfBuffer(destination, count, stride, glb.subarray(start, start + compressedView.byteLength), "ATTRIBUTES");
+  expect(Array.from(new Float32Array(destination.buffer))).toEqual(positions);
+  const checked = modelGlbStepsV1("triangle.glb", "model/gltf-binary", Uint8Array.from(glb), MAXIMUM);
+  let frame = checked.next();
+  while (!frame.done) frame = checked.next();
+  expect(frame.value).toEqual(Uint8Array.from(glb));
+  document.bufferViews[0]!.extensions[extension].byteLength += prefixBytes + 1;
+  expect(await load()).toEqual([{ name: "triangle.gltf", refusal: "semio-refused:malformed" }]);
+  const view = document.bufferViews[0]!;
+  const packedView = view.extensions[extension];
+  packedView.byteLength = bytes.length;
+  if (required) {
+    packedView.buffer = 0;
+    expect(await load()).toEqual([{ name: "triangle.gltf", refusal: "semio-refused:malformed" }]);
+    packedView.buffer = 1;
+    packedView.count = Math.floor(MAXIMUM / stride) + 1;
+    view.byteLength = packedView.count * stride;
+    document.buffers[0]!.byteLength = view.byteLength;
+    expect(await load()).toEqual([{ name: "triangle.gltf", refusal: "semio-refused:too-large" }]);
+  }
+});
+
+test.each([false, true])("a glTF texture and binary reach the action with exact image and UVs (drop: %s)", async (drop) => {
+  const document = encoder.encode(JSON.stringify(texturedSetFixture.document));
+  const files = [new File([document], "model.gltf"), ...texturedSetFixture.resources.map((resource: { path: string; bytes: number[] }) => new File([Uint8Array.from(resource.bytes)], resource.path))];
+  const missingTexture = await modelFileSetV1(files.slice(0, 2), MAXIMUM, { signal: new AbortController().signal, progress() {} });
+  expect(missingTexture).toEqual([{ name: "model.gltf", refusal: "semio-refused:external:texture%20colors.png" }]);
+  const path = drop ? "nested/" : "";
+  const selected = files.map(file => new File([file], path + file.name));
+  const result = await imported(path + "model.gltf", document, { action: "importMesh", files: selected, set: true, drop });
+  expect(result.chunks).toBe(1);
+  const bytes = Buffer.from(result.payload!.split(",")[1]!, "base64");
+  expect(bytes.readUInt32LE(0)).toBe(0x46546c67);
+  const jsonLength = bytes.readUInt32LE(12);
+  const gltf = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString("utf8"));
+  const binaryStart = 20 + jsonLength + 8;
+  const image = gltf.images[0];
+  expect(image.mimeType).toBe("image/png");
+  const view = gltf.bufferViews[image.bufferView];
+  const pngBytes = bytes.subarray(binaryStart + (view.byteOffset ?? 0), binaryStart + (view.byteOffset ?? 0) + view.byteLength);
+  expect([...pngBytes]).toEqual(texturedSetFixture.resources[1].bytes);
+  const decoded = PNG.sync.read(pngBytes);
+  expect([decoded.width, decoded.height]).toEqual([texturedSetFixture.image.width, texturedSetFixture.image.height]);
+  expect([...decoded.data]).toEqual(texturedSetFixture.image.rgba);
+  expect(gltf.textures[gltf.materials[0].pbrMetallicRoughness.baseColorTexture.index].source).toBe(0);
+  const selfDescriptor = Object.getOwnPropertyDescriptor(globalThis, "self");
+  Object.defineProperty(globalThis, "self", { value: globalThis, configurable: true });
+  const loader = new GLTFLoader();
+  loader.register((parser) => {
+    (parser as unknown as { textureLoader: unknown }).textureLoader = { load: (_url: string, done: (texture: Texture) => void) => done(new Texture()) };
+    return { name: "test-texture" };
+  });
+  const parsed = await loader.parseAsync(Uint8Array.from(bytes).buffer, "").finally(() => {
+    if (selfDescriptor) Object.defineProperty(globalThis, "self", selfDescriptor);
+    else Reflect.deleteProperty(globalThis, "self");
+  });
+  const mesh = parsed.scene.children[0] as unknown as { geometry: { attributes: { position: { array: ArrayLike<number> }; uv: { array: ArrayLike<number> } } }; material: { map: Texture | null } };
+  expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(texturedSetFixture.positions);
+  expect(Array.from(mesh.geometry.attributes.uv.array)).toEqual(texturedSetFixture.uv);
+  expect(mesh.material.map).toBeInstanceOf(Texture);
+});
 
 test("a glTF companion set reaches the mounted action as one self-contained GLB", async () => {
   const document = encoder.encode(JSON.stringify(gltfSetFixture.document));
@@ -144,7 +278,12 @@ test("cancel while reading a companion prevents dispatching the selection", asyn
   const abort = new AbortController();
   const document = new File([JSON.stringify(gltfSetFixture.document)], "model.gltf");
   const resource = new File([new Uint8Array(gltfSetFixture.resources[0].bytes)], gltfSetFixture.resources[0].path);
-  vi.spyOn(resource, "arrayBuffer").mockImplementation(async () => { abort.abort(); return new ArrayBuffer(0); });
+  vi.spyOn(resource, "slice").mockImplementation(() => ({
+    arrayBuffer: async () => {
+      abort.abort();
+      return Uint8Array.from(gltfSetFixture.resources[0].bytes).buffer;
+    },
+  }) as Blob);
   const result = await imported("model.gltf", encoder.encode(""), { files: [document, resource], set: true, signal: abort });
   expect(result.submissions).toEqual([]);
   expect(result.notify).toHaveBeenCalledWith("import-cancelled", "model.gltf", "info");
@@ -368,4 +507,280 @@ test("the normalized original hands off temporary custody only to the same saved
   await retireSavedByteFilesV1(actual.attached!, async () => [hash], () => true);
   expect((await store.holders()).length).toBe(before.length - 1);
   for (const owner of (await store.holders()).filter(holder => !held.includes(holder))) await store.acknowledge(owner);
+});
+
+
+test("standalone picker conversion aborts an active bounded file read", async () => {
+  const file = new File([obj(1), "#" + "x".repeat(800_000)], "triangle.obj");
+  const read = file.slice.bind(file);
+  const controller = new AbortController();
+  let release!: (buffer: ArrayBuffer) => void;
+  const late = new Promise<ArrayBuffer>((resolve) => { release = resolve; });
+  const slice = vi.spyOn(file, "slice").mockImplementation((start, end, type) => {
+    if (start !== 256 * 1024) return read(start, end, type);
+    queueMicrotask(() => controller.abort());
+    return { arrayBuffer: () => late } as Blob;
+  });
+  const pending = modelFilesV1([file], 64, MAXIMUM, { signal: controller.signal, progress: () => {} });
+  try {
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(slice.mock.calls.map(([start, end]) => [start, end])).toEqual([[0, 262144], [262144, 524288]]);
+  } finally {
+    release(new ArrayBuffer(256 * 1024));
+  }
+});
+
+test("reserved model normalization cancels an in-flight slice read", async () => {
+  let release!: (value: ArrayBuffer) => void, started!: () => void;
+  const held = new Promise<ArrayBuffer>((resolve) => { release = resolve; });
+  const begun = new Promise<void>((resolve) => { started = resolve; });
+  const file = new File(["v 0 0 0"], "pending.obj");
+  vi.spyOn(file, "slice").mockImplementation(() => ({ arrayBuffer: () => { started(); return held; } }) as Blob);
+  const controller = new AbortController();
+  const pending = normalizedOriginalModelV1(file, MAXIMUM, { signal: controller.signal, progress: () => {} });
+  await begun;
+  controller.abort();
+  try {
+    const outcome = await Promise.race([pending.then(() => "success", (error) => error), new Promise<string>((resolve) => setTimeout(() => resolve("timeout"), 100))]);
+    expect(outcome).toMatchObject({ name: "AbortError" });
+  } finally {
+    release(new Uint8Array(7).buffer);
+    await pending.catch(() => {});
+  }
+});
+
+test("reserved model normalization reports bounded read progress", async () => {
+  const text = obj(1) + "#" + "x".repeat(800_000);
+  const file = new File([text], "large.obj");
+  const slice = vi.spyOn(file, "slice"), progress: number[] = [];
+  const output = await normalizedOriginalModelV1(file, MAXIMUM, { signal: new AbortController().signal, progress: (completed, total) => progress.push(completed / total) });
+  expect(slice.mock.calls.length).toBeGreaterThan(1);
+  expect(slice.mock.calls.every(([start, end]) => (end ?? file.size) - (start ?? 0) <= 256 * 1024)).toBe(true);
+  expect(progress.some((value) => value > 0 && value < 0.5)).toBe(true);
+  expect(progress.at(-1)).toBe(1);
+  expect(progress).toEqual([...progress].sort((a, b) => a - b));
+  const bytes = await output.arrayBuffer();
+  const gltf = await new GLTFLoader().parseAsync(bytes, "");
+  expect(gltf.scene.children.length).toBeGreaterThan(0);
+});
+
+
+test("glTF set normalization cancels a pending selected-file read", async () => {
+  let release!: (value: ArrayBuffer) => void, started!: () => void;
+  const held = new Promise<ArrayBuffer>((resolve) => { release = resolve; });
+  const begun = new Promise<void>((resolve) => { started = resolve; });
+  const file = new File([JSON.stringify(gltfSetFixture.document)], "model.gltf");
+  vi.spyOn(file, "slice").mockImplementation(() => ({ arrayBuffer: () => { started(); return held; } }) as Blob);
+  const resource = new File([new Uint8Array(gltfSetFixture.resources[0].bytes)], gltfSetFixture.resources[0].path);
+  const controller = new AbortController();
+  const pending = modelFileSetV1([file, resource], MAXIMUM, { signal: controller.signal, progress: () => {} });
+  await begun; controller.abort();
+  try {
+    const outcome = await Promise.race([pending.then(() => "success", (error) => error), new Promise<string>((resolve) => setTimeout(() => resolve("timeout"), 100))]);
+    expect(outcome).toMatchObject({ name: "AbortError" });
+  } finally { release(new ArrayBuffer(file.size)); await pending.catch(() => {}); }
+});
+
+test("a multi-file model selection is refused before reading if its inputs exceed the request budget", async () => {
+  const mesh = encoder.encode(obj(1));
+  const first = new File([mesh], "first.obj");
+  const second = new File([mesh], "second.obj");
+  const firstRead = vi.spyOn(first, "slice");
+  const secondRead = vi.spyOn(second, "slice");
+  const result = await modelSelectionV1([first, second], ABOVE, mesh.length + 1, {
+    signal: new AbortController().signal,
+    progress: vi.fn(),
+  });
+  expect(result).toEqual([{ name: "first.obj", refusal: "semio-refused:too-large" }]);
+  expect(firstRead).not.toHaveBeenCalled();
+  expect(secondRead).not.toHaveBeenCalled();
+});
+
+test("normalized meshes cannot collectively exceed the file selection budget", async () => {
+  const primary = new File([JSON.stringify(gltfSetFixture.document)], "triangle.gltf");
+  const resource = new File([new Uint8Array(gltfSetFixture.resources[0].bytes)], gltfSetFixture.resources[0].path);
+  const mesh = new File([obj(1)], "second.obj");
+  const control = { signal: new AbortController().signal, progress: vi.fn() };
+  const [first] = await modelFileSetV1([primary, resource], MAXIMUM, control);
+  const [second] = await modelFilesV1([mesh], 0, MAXIMUM, control);
+  if (!first || !second || !("file" in first) || !("file" in second)) throw new Error("neutral meshes failed to normalize");
+  const maximum = Math.max(first.file.size, second.file.size) + 64;
+  expect(primary.size + resource.size + mesh.size).toBeLessThan(maximum);
+  expect(first.file.size + second.file.size).toBeGreaterThan(maximum);
+  expect(await modelFilesV1([mesh], 0, maximum, control)).toMatchObject([{ file: expect.any(File) }]);
+  const result = await modelSelectionV1([primary, resource, mesh], 0, maximum, control);
+  expect(result).toEqual([{ name: "triangle.gltf", refusal: "semio-refused:too-large" }]);
+});
+
+test("a small glTF without the selected resource reports the missing companion", async () => {
+  const name = "model.gltf";
+  const bytes = encoder.encode(JSON.stringify(gltfSetFixture.document));
+  const result = await imported(name, bytes, { set: true });
+  expect(result.submissions).toMatchObject([{ name, payload: "semio-refused:external:mesh%20data.bin" }]);
+});
+
+test("glTF set normalization keeps exact fixture bytes and reports monotonic byte progress", async () => {
+  const document = encoder.encode(JSON.stringify(gltfSetFixture.document));
+  const resource = new Uint8Array(gltfSetFixture.resources[0].bytes);
+  const files = [new File([document], "model.gltf"), new File([resource], gltfSetFixture.resources[0].path)];
+  const progress: number[] = [];
+  const output = await modelFileSetV1(files, MAXIMUM, { signal: new AbortController().signal, progress: (done, total) => progress.push(done / total) });
+  const result = output[0]!;
+  expect("file" in result).toBe(true);
+  if (!("file" in result)) throw new Error("fixture was refused");
+  const steps = modelGltfFileSetStepsV1([{ name: "model.gltf", bytes: document }, { name: gltfSetFixture.resources[0].path, bytes: resource }], MAXIMUM);
+  let next = steps.next(); while (!next.done) next = steps.next();
+  expect(new Uint8Array(await result.file.arrayBuffer())).toEqual(next.value);
+  expect(progress.some((value) => value > 0 && value <= 0.5)).toBe(true);
+  expect(progress.at(-1)).toBe(1);
+  expect(progress).toEqual([...progress].sort((a, b) => a - b));
+});
+
+test.each([false, true])("an OBJ material dependency is refused before publication (drop: %s)", async (drop) => {
+  const store = browserBlobStore({ factory });
+  const before = (await store.holders()).length;
+  const bytes = encoder.encode(materialFixture.obj);
+  const result = await imported("material.obj", bytes, { action: "importMesh", set: true, drop, files: [new File([bytes], "material.obj")] });
+  expect(result.submissions).toMatchObject([{ name: "material.obj", payload: "semio-refused:external:surface.mtl" }]);
+  expect((await store.holders()).length).toBe(before);
+});
+
+test.each(logicalLineCases)("OBJ logical line boundary: $case", ({ text, statement }) => {
+  expect(new OBJLoader().parse(text).children).toHaveLength(1);
+  const convert = () => {
+    const steps = modelGlbStepsV1("logical-line.obj", "", encoder.encode(text), MAXIMUM);
+    let next = steps.next();
+    while (!next.done) next = steps.next();
+    return next.value;
+  };
+  if (statement === null) expect(new TextDecoder().decode(convert().subarray(0, 4))).toBe("glTF");
+  else expect(convert).toThrow(expect.objectContaining({ statement }));
+});
+
+test("Three readers identify the OBJ material and texture dependency", () => {
+  const object = new OBJLoader().parse(materialFixture.obj);
+  const material = new MTLLoader().parse(materialFixture.mtl, "").materialsInfo.painted;
+  expect(object).toHaveProperty("materialLibraries", ["surface.mtl"]);
+  expect(material).toMatchObject({ kd: [0.2, 0.4, 0.6], map_kd: "texture.png" });
+});
+
+
+test("selected textured glTF retains authored clamp sampling in the preview GLB", async () => {
+  const document = structuredClone(texturedSetFixture.document);
+  document.samplers = [{ wrapS: 33071, wrapT: 33071 }];
+  document.textures[0].sampler = 0;
+  const bytes = encoder.encode(JSON.stringify(document));
+  const files = [new File([bytes], "model.gltf"), ...texturedSetFixture.resources.map((resource: { path: string; bytes: number[] }) => new File([Uint8Array.from(resource.bytes)], resource.path))];
+  const result = await imported("model.gltf", bytes, { action: "importMesh", files, set: true });
+  const glb = Uint8Array.from(Buffer.from(result.payload!.split(",")[1]!, "base64"));
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "self");
+  Object.defineProperty(globalThis, "self", { value: globalThis, configurable: true });
+  const loader = new GLTFLoader();
+  loader.register((parser) => {
+    (parser as unknown as { textureLoader: unknown }).textureLoader = { load: (_url: string, done: (texture: Texture) => void) => done(new Texture()) };
+    return { name: "test-texture" };
+  });
+  try {
+    const parsed = await loader.parseAsync(glb.buffer, "");
+    const mesh = parsed.scene.children[0] as unknown as { material: { map: Texture }; geometry: { attributes: { uv: { array: ArrayLike<number> } } } };
+    expect(mesh.material.map.wrapS).toBe(ClampToEdgeWrapping);
+    expect(mesh.material.map.wrapT).toBe(ClampToEdgeWrapping);
+    expect(Array.from(mesh.geometry.attributes.uv.array)).toEqual(texturedSetFixture.uv);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "self", descriptor);
+    else Reflect.deleteProperty(globalThis, "self");
+  }
+});
+
+
+test.each(["glb", "gltf"])("dual BRep roots keep their exact independent embedded bytes through %s normalization", async format => {
+  const source = new Uint8Array(13 + attachmentFixture.sourceId.length + attachmentFixture.sourcePackBytes), words = new DataView(source.buffer);
+  source.set(encoder.encode("SBRP")); source.set([1,1,1],4); words.setUint16(7,attachmentFixture.sourceId.length,true); words.setUint32(9,attachmentFixture.sourcePackBytes,true); source.set(encoder.encode(attachmentFixture.sourceId),13);
+  const topology = encoder.encode(attachmentFixture.topology);
+  const binary = new Uint8Array(36 + source.length + topology.length);
+  binary.set(source,36); binary.set(topology,36+source.length);
+  const document = { asset: { version: "2.0" }, meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }], accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3" }], bufferViews: [{ buffer: 0, byteLength: 36 }, { buffer: 0, byteOffset: 36, byteLength: source.length }, { buffer: 0, byteOffset: 36 + source.length, byteLength: topology.length }], buffers: [{ byteLength: binary.length, ...(format === "gltf" ? { uri: `data:application/octet-stream;base64,${Buffer.from(binary).toString("base64")}` } : {}) }], extensionsUsed: ["SEMIO_brep","SEMIO_brep_topology"], extensions: { SEMIO_brep: { bufferView: 1 }, SEMIO_brep_topology: { bufferView: 2 } } };
+  const input = (doc: typeof document, data: Uint8Array): Uint8Array<ArrayBuffer> => {
+    if (format === "gltf") return encoder.encode(JSON.stringify(doc));
+    const json=encoder.encode(JSON.stringify(doc)), head=Math.ceil(json.length/4)*4, tail=Math.ceil(data.length/4)*4, bytes=new Uint8Array(28+head+tail), view=new DataView(bytes.buffer);
+    bytes.set(encoder.encode("glTF")); view.setUint32(4,2,true); view.setUint32(8,bytes.length,true); view.setUint32(12,head,true); bytes.set(encoder.encode("JSON"),16); bytes.fill(32,20,20+head); bytes.set(json,20); view.setUint32(20+head,tail,true); bytes.set(encoder.encode("BIN\0"),24+head); bytes.set(data,28+head); return bytes;
+  };
+  const convert = (doc: typeof document, data = binary) => converted(`model.${format}`,input(doc,data));
+  const output = convert(document);
+  if (format === "glb") expect(output).toEqual(Buffer.from(input(document,binary)));
+  const parsed = await new GLTFLoader().parseAsync(Uint8Array.from(output).buffer,"");
+  expect(parsed.parser.json.extensions).toEqual(document.extensions);
+  expect(new Uint8Array(await parsed.parser.getDependency("bufferView",1))).toEqual(source);
+  expect(new Uint8Array(await parsed.parser.getDependency("bufferView",2))).toEqual(topology);
+  const sourceOnly = structuredClone(document); Reflect.deleteProperty(sourceOnly.extensions,"SEMIO_brep_topology");
+  expect(convert(sourceOnly).length).toBeGreaterThan(0);
+  const topologyOnly = structuredClone(document); Reflect.deleteProperty(topologyOnly.extensions,"SEMIO_brep");
+  expect(convert(topologyOnly).length).toBeGreaterThan(0);
+  const oldSource = structuredClone(sourceOnly); oldSource.bufferViews[1]!.byteLength = 3;
+  expect(convert(oldSource).length).toBeGreaterThan(0);
+  if (format === "gltf") {
+    const separate = structuredClone(document);
+    separate.buffers = [binary.subarray(0,36),source,topology].map(bytes=>({ byteLength: bytes.length, uri: `data:application/octet-stream;base64,${Buffer.from(bytes).toString("base64")}` }));
+    separate.bufferViews[1] = { buffer: 1, byteOffset: 0, byteLength: source.length };
+    separate.bufferViews[2] = { buffer: 2, byteOffset: 0, byteLength: topology.length };
+    const packed = await new GLTFLoader().parseAsync(Uint8Array.from(convert(separate)).buffer,"");
+    expect(new Uint8Array(await packed.parser.getDependency("bufferView",1))).toEqual(source);
+    expect(new Uint8Array(await packed.parser.getDependency("bufferView",2))).toEqual(topology);
+  }
+  const alias = structuredClone(document); alias.extensions.SEMIO_brep_topology.bufferView = 1;
+  expect(() => convert(alias)).toThrow();
+  const overlap = structuredClone(document); overlap.bufferViews[2]!.byteOffset = 40;
+  expect(() => convert(overlap)).toThrow();
+  const extended = new Uint8Array(36 + source.length + attachmentFixture.topologyByteLimit + 1); extended.set(binary);
+  const large = structuredClone(document); large.bufferViews[2]!.byteLength = attachmentFixture.topologyByteLimit + 1; large.buffers[0]!.byteLength = extended.length;
+  if (format === "gltf") large.buffers[0]!.uri = `data:application/octet-stream;base64,${Buffer.from(extended).toString("base64")}`;
+  expect(() => convert(large,extended)).toThrow();
+  const legacy = structuredClone(document); legacy.bufferViews[1]!.byteLength = 3;
+  expect(() => convert(legacy)).toThrow();
+  const stride = structuredClone(document); Object.assign(stride.bufferViews[2]!, { byteStride: 4 });
+  expect(() => convert(stride)).toThrow();
+  const invalid = Uint8Array.from(binary); invalid[36+9]=0;
+  const broken = structuredClone(document);
+  if (format === "gltf") broken.buffers[0]!.uri = `data:application/octet-stream;base64,${Buffer.from(invalid).toString("base64")}`;
+  expect(() => convert(broken, invalid)).toThrow();
+});
+
+
+test.each(["glb","gltf"])("assembly BRep view custody survives %s normalization and rejects invalid ownership", async format => {
+  const source = new Uint8Array(15); source.set(encoder.encode("SBRP")); source.set([1,1,1],4); const header=new DataView(source.buffer); header.setUint16(7,1,true); header.setUint32(9,1,true); source.set(encoder.encode(assemblyFixture.sourceId),13); source.set(assemblyFixture.pack,14);
+  const topology=encoder.encode(JSON.stringify(assemblyFixture.topology));
+  const binary=new Uint8Array(36+source.length+2*topology.length); binary.set(source,36); binary.set(topology,36+source.length); binary.set(topology,36+source.length+topology.length);
+  const dataUri=(bytes:Uint8Array)=>`data:application/octet-stream;base64,${Buffer.from(bytes).toString("base64")}`;
+  const document={asset:{version:"2.0"}, scene:0, scenes:[{nodes:[0,1]}], nodes:[{mesh:0},{mesh:0}], meshes:[{primitives:[{attributes:{POSITION:0}}]}], accessors:[{bufferView:0,componentType:5126,count:3,type:"VEC3"}], bufferViews:[{buffer:0,byteOffset:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:source.length},{buffer:0,byteOffset:36+source.length,byteLength:topology.length},{buffer:0,byteOffset:36+source.length+topology.length,byteLength:topology.length}], buffers:[{byteLength:binary.length,...(format==="gltf"?{uri:dataUri(binary)}:{})}], extensionsUsed:["SEMIO_brep_assembly"], extensions:{SEMIO_brep_assembly:{parts:structuredClone(assemblyFixture.parts)}}};
+  const input=(doc:typeof document,data:Uint8Array):Uint8Array<ArrayBuffer>=>{
+    if(format==="gltf") return encoder.encode(JSON.stringify(doc));
+    const json=encoder.encode(JSON.stringify(doc)),head=Math.ceil(json.length/4)*4,tail=Math.ceil(data.length/4)*4,bytes=new Uint8Array(28+head+tail),view=new DataView(bytes.buffer);
+    bytes.set(encoder.encode("glTF")); view.setUint32(4,2,true); view.setUint32(8,bytes.length,true); view.setUint32(12,head,true); bytes.set(encoder.encode("JSON"),16); bytes.fill(32,20,20+head); bytes.set(json,20); view.setUint32(20+head,tail,true); bytes.set(encoder.encode("BIN\0"),24+head); bytes.set(data,28+head); return bytes;
+  };
+  const convert=(doc:typeof document,data=binary)=>converted(`assembly.${format}`,input(doc,data));
+  const result=convert(document); if(format==="glb") expect(result).toEqual(Buffer.from(input(document,binary)));
+  const parsed=await new GLTFLoader().parseAsync(Uint8Array.from(result).buffer,"");
+  expect(parsed.parser.json.extensions).toEqual(document.extensions);
+  expect(new Uint8Array(await parsed.parser.getDependency("bufferView",1))).toEqual(source);
+  expect(new Uint8Array(await parsed.parser.getDependency("bufferView",2))).toEqual(topology);
+  if (format==="gltf") {
+    const separate=structuredClone(document), chunks=[binary.subarray(0,36),source,topology,topology];
+    separate.buffers=chunks.map(bytes=>({byteLength:bytes.length,uri:dataUri(bytes)}));
+    separate.bufferViews=chunks.map((bytes,buffer)=>({buffer,byteOffset:0,byteLength:bytes.length}));
+    const packed=await new GLTFLoader().parseAsync(Uint8Array.from(convert(separate)).buffer,"");
+    expect(new Uint8Array(await packed.parser.getDependency("bufferView",1))).toEqual(source);
+    expect(new Uint8Array(await packed.parser.getDependency("bufferView",3))).toEqual(topology);
+  }
+  const missing=structuredClone(document); missing.extensions.SEMIO_brep_assembly.parts[1]!.node=5; expect(()=>convert(missing)).toThrow();
+  const overlap=structuredClone(document); overlap.bufferViews[3]!.byteOffset=36+source.length; expect(()=>convert(overlap)).toThrow();
+  const nested=structuredClone(document); nested.scenes[0]!.nodes=[0]; Object.assign(nested.nodes[0]!,{children:[1]}); expect(()=>convert(nested)).toThrow();
+  const mixed=structuredClone(document); Object.assign(mixed.extensions,{SEMIO_brep:{bufferView:1}}); expect(()=>convert(mixed)).toThrow();
+  const stride=structuredClone(document); Object.assign(stride.bufferViews[2]!,{byteStride:4}); expect(()=>convert(stride)).toThrow();
+  const zeroStride=structuredClone(document); Object.assign(zeroStride.bufferViews[2]!,{byteStride:0}); expect(()=>convert(zeroStride)).toThrow();
+  const missingBuffer=structuredClone(document); Reflect.deleteProperty(missingBuffer.bufferViews[2]!,"buffer"); expect(()=>convert(missingBuffer)).toThrow();
+  const duplicate=structuredClone(document); duplicate.extensions.SEMIO_brep_assembly.parts[1]!.topologyBufferView=2; expect(()=>convert(duplicate)).toThrow();
+  const corrupt=Uint8Array.from(binary); corrupt[36+source.length]=0;
+  const bad=structuredClone(document); if(format==="gltf") bad.buffers[0]!.uri=dataUri(corrupt); expect(()=>convert(bad,corrupt)).toThrow();
+  const invalid=Uint8Array.from(binary); invalid[36]=0;
+  const malformed=structuredClone(document); if(format==="gltf") malformed.buffers[0]!.uri=dataUri(invalid); expect(()=>convert(malformed,invalid)).toThrow();
 });

@@ -1,14 +1,14 @@
 import {Database} from "bun:sqlite";
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readlinkSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readlinkSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {createHash} from "node:crypto";
 import {type StageRunResultV1,STAGE_RUN_PROTOCOL_V1,stageMirrorTreeV1,stageOverlayLockV1,stageOverlayNameV1,stageOverlayPathV1,stageTestV1,stageTypecheckV1,withStageOverlayV1} from "../🟦️.ts";
 import {runStageCliV1,stageArgumentsV1} from "../⌨️command/🟦️.ts";
 import {stageRunTextV1} from "../📖️texts/🟦️.ts";
-import {landHashV1,readLandPolicyV1} from "../../🟦️.ts";
+import {landHashV1,landStageWriteV1,readLandPolicyV1} from "../../🟦️.ts";
 import fixture from "./🔣️overlay-paths.json" with {type:"json"};
 
 const oracle=join(import.meta.dir,"🐍️overlay-path.py");
@@ -119,6 +119,17 @@ test("the staged overlay holds live plus stage, real sibling folders, and runs t
  expect(lines.some(line=>line.includes("refreshed"))).toBe(true);
  const typed=await stageTypecheckV1(request,{...run,typecheck:async(overlay,files)=>({passed:false,lines:["TS1 "+files.join(",")]})});
  expect(typed.status).toBe("failed");expect(typed.lines[0]).toContain("🟦️.ts");
+}));
+
+test.skipIf(process.platform==="win32")("a staged real-folder replacement preserves executable bits and original bytes",scratch(async directory=>{
+ const {live,stage}=staged(directory),path="✏️s/c/operation.sh",original="#!/bin/sh\nexit 0\n",replacement="#!/bin/sh\nexit 7\n";
+ put(live,path,original);chmodSync(join(live,path),0o555);
+ landStageWriteV1(live,stage,path,Buffer.from(replacement),live);
+ await withStageOverlayV1({root:live,directory:stage,files:[],language:"en",environment:{}},{rule:{...STAGE_RUN_PROTOCOL_V1,maximumOverlayCharacters:512},journal:null,overlayBase:join(directory,"m")},async overlay=>{
+  expect(createHash("sha256").update(readFileSync(join(overlay,path))).digest("hex")).toBe(createHash("sha256").update(replacement).digest("hex"));
+  expect(lstatSync(join(overlay,path)).mode&0o111).toBe(lstatSync(join(live,path)).mode&0o111);
+  expect(readFileSync(join(live,path),"utf8")).toBe(original);
+ });
 }));
 
 test("stage verdicts preserve typed outcomes and cancellation during the final file",scratch(async directory=>{

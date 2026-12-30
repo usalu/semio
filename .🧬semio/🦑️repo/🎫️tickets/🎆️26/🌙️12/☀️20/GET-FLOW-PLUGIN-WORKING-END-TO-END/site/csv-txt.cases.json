@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "simple-header",
+      "input": "name,value\nalpha,1\n",
+      "rows": [
+        [
+          "name",
+          "value"
+        ],
+        [
+          "alpha",
+          "1"
+        ]
+      ],
+      "canonical": "name,value\nalpha,1\n"
+    },
+    {
+      "id": "unicode-crlf",
+      "input": "name,value\r\n東京,Grüße\r\n",
+      "rows": [
+        [
+          "name",
+          "value"
+        ],
+        [
+          "東京",
+          "Grüße"
+        ]
+      ],
+      "canonical": "name,value\n東京,Grüße\n"
+    },
+    {
+      "id": "quotes-and-comma",
+      "input": "name,value\n\"a,b\",\"say \"\"hi\"\"\"\n",
+      "rows": [
+        [
+          "name",
+          "value"
+        ],
+        [
+          "a,b",
+          "say \"hi\""
+        ]
+      ],
+      "canonical": "name,value\n\"a,b\",\"say \"\"hi\"\"\"\n"
+    },
+    {
+      "id": "quoted-newline",
+      "input": "name,value\nalpha,\"first\nsecond\"\n",
+      "rows": [
+        [
+          "name",
+          "value"
+        ],
+        [
+          "alpha",
+          "first\nsecond"
+        ]
+      ],
+      "canonical": "name,value\nalpha,\"first\nsecond\"\n"
+    },
+    {
+      "id": "empty-fields-no-final-newline",
+      "input": "name,value\n,tail",
+      "rows": [
+        [
+          "name",
+          "value"
+        ],
+        [
+          "",
+          "tail"
+        ]
+      ],
+      "canonical": "name,value\n,tail\n"
+    },
+    {
+      "id": "empty-document",
+      "input": "",
+      "rows": [],
+      "canonical": ""
+    }
+  ],
+  "graph": {
+    "root": "semio_hub_flow_component",
+    "old": "semio_s_artifact_stdio_txt",
+    "leaf": "semio_s_artifact_stdio_txt_schema",
+    "excluded": "semio_s_artifact_stdio_txt_tests",
+    "parents": [
+      "semio_s_artifact_stdio_csv",
+      "semio_s_artifact_stdio_csv_editor",
+      "semio_s_artifact_stdio_csv_io_registry",
+      "semio_s_artifact_stdio_csv_mutations",
+      "semio_s_artifact_stdio_csv_schema",
+      "semio_s_artifact_stdio_csv_snapshot"
+    ]
+  }
+}

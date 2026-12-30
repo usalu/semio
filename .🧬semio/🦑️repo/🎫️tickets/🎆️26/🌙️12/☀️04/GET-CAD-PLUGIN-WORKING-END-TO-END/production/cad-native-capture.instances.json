@@ -1,0 +1,20 @@
+{
+  "componentId": "cad-extension-aec-building",
+  "lock": "version = 4\n",
+  "lockSha256": "083791b01c1a67ae66aca99070c9ee48082d04307473d494376e6de7cf9a654a",
+  "rawHex": "0061736d0d000100",
+  "rawSha256": "24eaf3439a60c96764c4f2c92a0a81b52bd4fe5d5b91f090184a0f6486b1bf29",
+  "cases": [
+    { "name": "absolute receipt", "accepted": true },
+    { "name": "repository-relative receipt", "accepted": true },
+    { "name": "capture exit", "accepted": false, "error": "Successful observed" },
+    { "name": "receipt exit", "accepted": false, "error": "completed capture" },
+    { "name": "receipt digest", "accepted": false, "error": "receipt SHA-256" },
+    { "name": "receipt lock", "accepted": false, "error": "lock digests disagree" },
+    { "name": "live lock", "accepted": false, "error": "lock digests disagree" },
+    { "name": "receipt target", "accepted": false, "error": "locked WASI release" },
+    { "name": "capture locked flag", "accepted": false, "error": "locked WASI release" },
+    { "name": "raw digest", "accepted": false, "error": "Raw component SHA-256" },
+    { "name": "raw component header", "accepted": false, "error": "not a WebAssembly component" }
+  ]
+}

@@ -13,7 +13,7 @@ pub struct ChangeBridgeLane {
     pub new_bridge_lane: u8,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeBridgeLane where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_bridge_lane::ChangeBridgeLane> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeBridgeLane where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeBridgeLane> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "bridge-lane",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeBridgeLane where O
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeBridgeLane where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_bridge_lane::ChangeBridgeLane> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeBridgeLane where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeBridgeLane> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_bridge_lane::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_bridge_lane::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

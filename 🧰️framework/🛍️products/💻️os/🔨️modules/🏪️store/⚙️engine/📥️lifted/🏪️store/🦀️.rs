@@ -71,6 +71,13 @@ use semio_os_store_engine_live::lifted_store::ArtifactStoreDocumentRootCommitAut
 use semio_os_store_engine_live::lifted_store::AppliedMutation;
 use semio_os_store_engine_core::lifted_store::fold_history;
 
+macro_rules! read_delegates {
+    ($($owner:ident $field:ident { $($name:ident ($($dependency:ident),*): $result:ty;)* })*) => {
+        $($(#[doc = concat!("🪞️ [`", stringify!($owner), "::", stringify!($name), "`].")]
+        #[inline] pub fn $name(&self) -> $result { self.$field.$name($(&self.$dependency),*) })*)*
+    };
+}
+
 #[path = "🗒️draft-config-store-and-checkpoint-identity/🦀️.rs"]
 mod draft_config_store_and_checkpoint_identity;
 
@@ -90,6 +97,36 @@ mod supersede_undo_redo_and_backbone_pump;
 
 #[path = "🪞️delegating-accessors-and-reads/🦀️.rs"]
 mod delegating_accessors_and_reads;
+
+pub use semio_os_store_engine_derived::{OwnedParentReplayProbe, ParentReplayBirth, ParentReplayProbeFactory, ParentReplayProbeOwner, ParentReplayProbeRefusal};
+pub use semio_os_store_engine_derived::{TransitionCandidateResult, TransitionReplayCandidate};
+
+impl<P, Mutation> ArtifactStore<P, Mutation>
+where
+    P: semio_os_spr::StoreState,
+    Mutation: semio_os_spr::StoreMutationFor<P>,
+{
+    /// 🎟️ Binds a transition candidate to the sealed original admission and this Store.
+    pub fn begin_transition_replay_candidate<S: backbone::replay_source::ReplayFrameInput + ?Sized>(&self, admission: &backbone::replay_ordinary::ReplayOrdinaryAdmission, source: &S, document: &str, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<(TransitionReplayCandidate, RetainedCloneProgress)>, ValueError> { self.derived().begin_transition_replay_candidate(admission, source, document, effect) }
+    /// ⏭️ Advances the bound transition candidate on this unchanged Store.
+    pub fn advance_transition_replay_candidate<S: backbone::replay_source::ReplayFrameInput + ?Sized>(&self, owner: &mut TransitionReplayCandidate, admission: &backbone::replay_ordinary::ReplayOrdinaryAdmission, source: &S, document: &str, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<RetainedCloneProgress, ValueError> { self.derived().advance_transition_replay_candidate(owner, admission, source, document, effect) }
+    /// ♻️ Returns the transition candidate after rechecking its original Store and source.
+    pub fn close_transition_replay_candidate<S: backbone::replay_source::ReplayFrameInput + ?Sized>(&self, owner: &mut TransitionReplayCandidate, admission: &backbone::replay_ordinary::ReplayOrdinaryAdmission, source: &S, document: &str, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError> { self.derived().close_transition_replay_candidate(owner, admission, source, document, effect) }
+    /// 🎟️ Admits a parent candidate through the app's selected replay factory.
+    pub fn admit_parent_replay_probe(&self, factory: &ParentReplayProbeFactory<P, Mutation>, search: &mut Option<RetainedCommittedEditSearch>, incoming: &semio_os_spr::MutationEnvelope, grant: RetainedCloneGrant, fuel: u64) -> ParentReplayBirth<P, Mutation> {
+        factory.admit(&self.derived(), search, incoming, grant, fuel)
+    }
+
+    /// 📏️ Quotes the next part of the parent replay probe.
+    pub fn parent_replay_probe_demands(&self, probe: &dyn ParentReplayProbeOwner<P, Mutation>, body: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {
+        probe.demands(&self.derived(), body)
+    }
+
+    /// 🧵️ Advances the probe while borrowing the current parent Store components.
+    pub fn step_parent_replay_probe(&mut self, probe: &mut dyn ParentReplayProbeOwner<P, Mutation>, incoming: &semio_os_spr::MutationEnvelope, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ValueError> {
+        probe.step(&mut self.derived_mut(), incoming, effect)
+    }
+}
 
 #[path = "📑️delegating-operations-and-publication/🦀️.rs"]
 mod delegating_operations_and_publication;

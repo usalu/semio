@@ -1,0 +1,12 @@
+# Actual broker entry in the isolated Vite root build
+
+`origin-worker-real-vite.test.ts` uses the real current `🔌️plugin/📇️registry/🌎️hub-source/👷️service-worker/🟦️.ts` as the entry to the ticket-only `origin-worker-vite.ts` plugin. It invokes installed Vite with the actual `semioViteBuild` primitive and a tiny unrelated HTML entry, not a full app or variant build. The strengthened run was admitted by the normal 768 MB capacity broker and passed in both prototype and optimized policies. Temporary generated chunks were confined to the ticket and removed; no product source or site was copied or changed.
+
+| Policy | Total fixture JS | Worker chunks | Worker modules |
+| --- | ---: | --- | ---: |
+| Prototype | 64,396 bytes | `semio-origin-worker.js` | 24 |
+| Optimized | 20,933 bytes | `semio-origin-worker.js` | 16 |
+
+For each emitted worker graph the plugin rejects unowned/external dependencies; the independent `es-module-lexer` walk checks all import specifiers against the emitted graph. Neither output needed another worker chunk for this particular fixture, and no `react-dom` or Electron module appeared in the worker graph. A separate Node process imports and executes the generated entry with `window` and `document` absent and only a minimal service-worker global and in-memory Cache Storage. Using the repository's existing neutral typed store fixture, it confirms the actual broker claims its valid same-origin typed route, returns the exact verified bridge bytes, rejects a tampered blob as corrupt, and leaves unrelated document and cross-origin requests unclaimed. This is stronger than merely matching a route string; it exercises the emitted real broker code.
+
+The companion minimal shared-module fixture in ORIGIN-WORKER-VITE-PROTOTYPE.md separately proves a root worker can retain a hashed shared chunk and that the dev source route serves it. This actual-broker fixture has a deliberately trivial app entry, so it does not prove that the real full application cannot cause a different shared chunk or an unsafe side effect. Node evaluation does not prove service-worker lifecycle, browser Cache Storage, root registration or every variant's graph. The separate `real-broker-r1` Chromium fixture exercised the already-built out3 broker under a root wrapper, but not this newly emitted root artifact. A real shared Vite variant build followed by browser registration and typed-broker regression remains required after the Rel8 freeze.

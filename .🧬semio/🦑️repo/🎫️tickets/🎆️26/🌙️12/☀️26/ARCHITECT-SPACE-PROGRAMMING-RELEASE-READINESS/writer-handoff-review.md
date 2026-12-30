@@ -1,0 +1,7 @@
+# Packed two-tab handoff review
+
+For the gate's single focused browser document, both navigation variants expose the real document ID: inline rows use `document.documentId` and compare it with `openId` (ShellHost `🗃️browser-documents/🟦️.tsx:255`); catalog buttons use `kept.documentId` and compare with `currentId` (`🗂️local-documents/🟦️.tsx:136`). ShellHost passes the attached browser document ID as `openId` and the current document session ID to the catalog (`🟦️.tsx:298–307,463`; `📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx:558–560`). The helper returns the corresponding attribute and does not return the composite key itself.
+
+The lock comparison's suffix is correct: `browserDocumentKeyV1(path, documentId)` returns `path + newline + documentId`, and both exclusive claim and queue request `semio-browser-documents:` plus that key (`🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts:8,46–47,87,111`). A denied writer is queued while the GET continues to read the saved archive (lines 132–142,181–205). The follower state remains usable and does not hide the list button (ShellHost `🗃️browser-documents/🟦️.ts:29–44`, `🟦️.tsx:116,230–236`), so the second tab can invoke the same lookup once its saved row/current attachment is populated.
+
+No definite selector or key mismatch was found by source inspection. This does not prove that the two live tabs finish restoring the same current document in time, that the catalog has populated when queried, or that Web Locks handoff succeeds in the packed release; the new gate has not been run against the bundle.

@@ -1,0 +1,136 @@
+{
+  "navigationBudget": {
+    "items": 515,
+    "cases": [
+      { "columns": 6, "start": 240, "key": "ArrowDown", "focus": 246, "maximumMeasurements": 13 },
+      { "columns": 6, "start": 245, "key": "ArrowUp", "focus": 239, "maximumMeasurements": 13 },
+      { "columns": 1, "start": 514, "key": "ArrowUp", "focus": 513, "maximumMeasurements": 3 },
+      { "columns": 6, "start": 513, "key": "ArrowDown", "focus": 513, "maximumMeasurements": 7 },
+      { "columns": 6, "start": 509, "key": "ArrowDown", "focus": 514, "maximumMeasurements": 13 },
+      { "columns": 6, "start": 250, "key": "ArrowLeft", "focus": 249, "maximumMeasurements": 2 },
+      { "columns": 6, "start": 251, "key": "ArrowRight", "focus": 251, "maximumMeasurements": 2 },
+      { "columns": 4, "direction": "rtl", "start": 20, "key": "ArrowLeft", "focus": 21, "maximumMeasurements": 2 },
+      { "columns": 4, "direction": "rtl", "start": 21, "key": "ArrowRight", "focus": 20, "maximumMeasurements": 2 }
+    ]
+  },
+  "layers": [
+    {
+      "kind": "meta",
+      "gallery": "All photos"
+    },
+    {
+      "kind": "image",
+      "id": "walk:0",
+      "label": "Entry.jpg",
+      "selected": true,
+      "activate": {
+        "action": "setFrameCursor",
+        "args": {
+          "streamId": "walk",
+          "frameIndex": 0
+        }
+      }
+    },
+    {
+      "kind": "image",
+      "id": "walk:1",
+      "label": "Door.jpg",
+      "badge": "Excluded",
+      "activate": {
+        "action": "setFrameCursor",
+        "args": {
+          "streamId": "walk",
+          "frameIndex": 1
+        }
+      }
+    },
+    {
+      "kind": "image",
+      "id": "walk:2",
+      "label": "Yard.jpg",
+      "activate": {
+        "action": "setFrameCursor",
+        "args": {
+          "streamId": "walk",
+          "frameIndex": 2
+        }
+      }
+    },
+    {
+      "kind": "polyline",
+      "id": "mark"
+    },
+    {
+      "kind": "gallery-preview",
+      "photoId": "walk:0",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII="
+    },
+    {
+      "kind": "gallery-preview",
+      "photoId": "walk:1",
+      "dataUrl": "javascript:alert(1)"
+    },
+    {
+      "kind": "image",
+      "id": "invalid",
+      "label": "Invalid",
+      "activate": {
+        "action": "setFrameCursor"
+      }
+    }
+  ],
+  "region": "All photos",
+  "visibleCards": [
+    "Entry.jpg",
+    "Door.jpg Excluded",
+    "Yard.jpg"
+  ],
+  "imageCount": 1,
+  "activation": {
+    "action": "setFrameCursor",
+    "args": {
+      "streamId": "walk",
+      "frameIndex": 1
+    }
+  },
+  "keyboard": [
+    {
+      "columns": 2,
+      "start": 0,
+      "keys": [
+        "ArrowRight",
+        "ArrowRight",
+        "ArrowDown",
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowUp"
+      ],
+      "focused": [
+        1,
+        1,
+        2,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "columns": 1,
+      "start": 0,
+      "keys": [
+        "ArrowDown",
+        "ArrowDown",
+        "ArrowDown",
+        "ArrowUp",
+        "ArrowLeft"
+      ],
+      "focused": [
+        1,
+        2,
+        2,
+        1,
+        1
+      ]
+    }
+  ]
+}

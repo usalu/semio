@@ -88,11 +88,16 @@ impl NormFamilyId {
 
 /// 🧩️ Headless norm family contract: typed document, undoable operations, and compliance evaluation.
 pub trait NormFamily: Send + Sync + 'static {
-    type Document: Clone + PartialEq + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + 'static;
+    type Document: Clone + PartialEq + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + 'static;
     type Mutation: Mutation<Self::Document> + Clone + PartialEq + Send;
 
     fn family_id() -> NormFamilyId;
     fn evaluate(document: &Self::Document) -> CheckReport;
+
+    /// 🫧️ Completes `preview`, the committed `document` with provisional leaf writes laid over it, by what the edit of a written leaf changes besides that leaf (a chosen catalogue section brings its numbers), so a preview shows what the release commits.
+    fn complete_preview(document: &Self::Document, preview: &mut Self::Document) {
+        let _ = (document, preview);
+    }
 
     /// 📐️ Converts an SI remedy value to the named snapshot field's native unit.
     fn remedy_snapshot_value(_path: &str, value: f64) -> f64 {

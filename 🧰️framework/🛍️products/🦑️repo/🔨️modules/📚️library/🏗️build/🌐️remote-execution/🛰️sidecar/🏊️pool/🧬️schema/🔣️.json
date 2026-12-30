@@ -1,0 +1,31 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:build:remote-execution:sidecar:pool:v1",
+ "title": "What the owner pool leaves to the machine it runs on",
+ "definitions": {
+  "Policy": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "unmeasuredSpentAfterMilliseconds",
+    "minimumFreeDiskBytes"
+   ],
+   "properties": {
+    "unmeasuredSpentAfterMilliseconds": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "EN: A booking whose use nobody measured counts as unspent only while it is younger than this; later its process is already missing in the available memory and would count twice. DE: Eine Buchung, deren Verbrauch niemand gemessen hat, zählt nur als offen, solange sie jünger ist; danach fehlt ihr Prozess schon im verfügbaren Speicher und zählte doppelt."
+    },
+    "minimumFreeDiskBytes": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "EN: Below this free space of the checkout's volume the pool runs no child, which stages files there. DE: Unter diesem freien Platz auf dem Laufwerk des Checkouts läuft kein Kindprozess des Pools, der dort Dateien ablegt."
+    }
+   }
+  }
+ },
+ "policy": {
+  "unmeasuredSpentAfterMilliseconds": 600000,
+  "minimumFreeDiskBytes": 10737418240
+ }
+}

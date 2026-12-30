@@ -3,7 +3,7 @@ use semio_s_artifact_norm_en1996_inferences::evaluate;
 use semio_s_artifact_norm_en1996_model::En1996Snapshot;
 
 pub(super) fn documents() -> Vec<En1996Snapshot> {
-    vec![En1996Snapshot::compliant_clay_wall(), En1996Snapshot::noncompliant_multi_fail(), En1996Snapshot::opening_wall_example(), En1996Snapshot::basement_wall_example(), En1996Snapshot::concentrated_load_example(), En1996Snapshot::reinforced_wall_example(), En1996Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De)]
+    vec![En1996Snapshot::compliant_clay_wall(), En1996Snapshot::noncompliant_multi_fail(), En1996Snapshot::opening_wall_example(), En1996Snapshot::basement_wall_example(), En1996Snapshot::concentrated_load_example(), En1996Snapshot::reinforced_wall_example(), En1996Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), En1996Snapshot::full_showcase(), En1996Snapshot { walls: vec![], placements: vec![], cases: vec![], chases: vec![], movement_joints: vec![], ..En1996Snapshot::full_showcase() }]
 }
 
 semio_s_plugin_norm_compliance::incremental_laws!(source = En1996Family, full = evaluate, live = semio_s_artifact_norm_en1996_inferences::live::report, documents = documents());

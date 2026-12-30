@@ -1,0 +1,630 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs
+@@ -236,14 +236,14 @@
+ }
+ 
+ /// 📋 The exact ordinary admission that the native compiler owner expects from its wrapper.
+-pub(crate) struct OwnedCompilerAdmission {
+-    pub(crate) wrapper_pid: u32,
+-    pub(crate) local_input_key: String,
+-    pub(crate) frame: String,
++pub struct OwnedCompilerAdmission {
++    pub wrapper_pid: u32,
++    pub local_input_key: String,
++    pub frame: String,
+ }
+ 
+ /// 🔏 Projects an already verified compiler plan and actual wrapper PID for broker issuance.
+-pub(crate) fn expected_owned_compiler_admission(
++pub fn expected_owned_compiler_admission(
+     expanded: &[String], cwd: &Path, vars: &dyn Fn(&str) -> Option<String>,
+     pass: &str, wrapper_pid: u32, full_input_key: &str, alone: bool,
+ ) -> Option<OwnedCompilerAdmission> {
+@@ -508,6 +508,7 @@
+ /// ⏱️ How long a wrapper waits in the broker queue while its Cargo holds unit locks before it exits `EX_TEMPFAIL`; equals `Policy.bounds.tempfailMilliseconds`.
+ /// @see ./🧬️schema/🔣️.json
+ const ADMISSION_TEMPFAIL: Duration = Duration::from_millis(120_000);
++const ADMISSION_CANCEL_POLL: Duration = Duration::from_millis(25);
+ /// 🏷️ The mark of such an exit on standard error; equals `Policy.bounds.tempfailTag`, `repo cargo` runs the invocation again when it sees it.
+ const TEMPFAIL_TAG: &str = "[admission-tempfail] ";
+ const BROKER_ENVIRONMENT: &str = "SEMIO_BUILD_BROKER";
+@@ -515,19 +516,68 @@
+ const NATIVE_WRAPPER_ENVIRONMENT: &str = "SEMIO_CARGO_WRAPPER";
+ const INCOMPLETE_BINDING: u8 = 2;
+ 
++/// 📨 Sends a nonblocking request without replaying bytes from a successful short write.
++/// @see ./🧪️tests/⌛️deadlines/unix-request-write.tsv
++#[cfg(unix)]
++fn write_request_until(
++    mut remaining: &[u8], bound: Duration, mut write: impl FnMut(&[u8]) -> std::io::Result<usize>,
++    elapsed: impl Fn() -> Duration, mut pause: impl FnMut(Duration), cancelled: &dyn Fn() -> bool,
++) -> std::io::Result<()> {
++    use std::io::{Error, ErrorKind};
++    loop {
++        admission_checkpoint(cancelled)?;
++        let time_left = bound.saturating_sub(elapsed());
++        if time_left.is_zero() {
++            return Err(Error::new(ErrorKind::TimedOut, "broker request write timed out / Zeitlimit beim Senden der Broker-Anfrage überschritten"));
++        }
++        if remaining.is_empty() { return Ok(()); }
++        match write(remaining) {
++            Ok(0) => return Err(ErrorKind::WriteZero.into()),
++            Ok(count) => remaining = &remaining[count..],
++            Err(error) if error.kind() == ErrorKind::Interrupted => {}
++            Err(error) if error.kind() == ErrorKind::WouldBlock => {
++                admission_checkpoint(cancelled)?;
++                let time_left = bound.saturating_sub(elapsed());
++                if !time_left.is_zero() { pause(time_left.min(ADMISSION_CANCEL_POLL)); }
++            }
++            Err(error) => return Err(error),
++        }
++    }
++}
++
+ impl Broker {
+     /// 🔌️ Sends the admission request. Unix keeps an EOF reader after admission, while Windows releases its synchronous reader before reporting RSS.
+-    fn connect(endpoint: &Path, request: &str) -> std::io::Result<Broker> {
+-        Self::connect_with_replies(endpoint, request, Vec::new())
++    fn connect(endpoint: &Path, request: &str, cancelled: &dyn Fn() -> bool) -> std::io::Result<Broker> {
++        Self::connect_with_replies(endpoint, request, Vec::new(), cancelled)
+     }
+ 
+-    fn connect_with_replies(endpoint: &Path, request: &str, owned_replies: Vec<String>) -> std::io::Result<Broker> {
++    fn connect_with_replies(endpoint: &Path, request: &str, owned_replies: Vec<String>, cancelled: &dyn Fn() -> bool) -> std::io::Result<Broker> {
++        admission_checkpoint(cancelled)?;
+         #[cfg(unix)]
+-        let mut stream = std::os::unix::net::UnixStream::connect(endpoint)?;
++        let stream = std::os::unix::net::UnixStream::connect(endpoint)?;
+         #[cfg(windows)]
+-        let mut stream = retry_while(|| std::fs::OpenOptions::new().read(true).write(true).open(endpoint), pipe_busy, PIPE_BUSY_ATTEMPTS, PIPE_BUSY_DELAY)?;
++        let stream = retry_while(|| {
++            admission_checkpoint(cancelled)?;
++            std::fs::OpenOptions::new().read(true).write(true).open(endpoint)
++        }, pipe_busy, PIPE_BUSY_ATTEMPTS, PIPE_BUSY_DELAY)?;
++        admission_checkpoint(cancelled)?;
++        Self::connected(stream, request, owned_replies, cancelled)
++    }
++
++    fn connected(mut stream: BrokerStream, request: &str, owned_replies: Vec<String>, cancelled: &dyn Fn() -> bool) -> std::io::Result<Broker> {
++        #[cfg(unix)]
++        if owned_replies.is_empty() {
++            stream.set_nonblocking(true)?;
++            let began = Instant::now();
++            write_request_until(request.as_bytes(), ADMISSION_SILENCE, |bytes| stream.write(bytes), || began.elapsed(), std::thread::sleep, cancelled)?;
++            stream.set_nonblocking(false)?;
++        } else {
++            stream.write_all(request.as_bytes())?;
++        }
++        #[cfg(windows)]
+         stream.write_all(request.as_bytes())?;
+         stream.flush()?;
++        admission_checkpoint(cancelled)?;
+         let reader = stream.try_clone()?;
+         #[cfg(unix)]
+         let closer = stream.try_clone()?;
+@@ -826,12 +876,19 @@
+ 
+ /// 🔁️ Runs one admission attempt after another while the broker is unreachable or silent, at most `attempts` times; a refusal or a malformed line ends at once.
+ /// @see ./🧪️tests/⌛️deadlines/🟦️.ts
+-fn admit_with_retries<T>(mut attempt: impl FnMut() -> std::io::Result<T>, attempts: u32, pause: impl Fn(u32) -> Duration) -> std::io::Result<T> {
++fn admit_with_retries<T>(mut attempt: impl FnMut() -> std::io::Result<T>, attempts: u32, pause: impl Fn(u32) -> Duration, cancelled: &dyn Fn() -> bool) -> std::io::Result<T> {
+     let mut number = 1;
+     loop {
++        admission_checkpoint(cancelled)?;
+         match attempt() {
+             Err(error) if number < attempts && transient_admission(&error) => {
+-                std::thread::sleep(pause(number));
++                let until = Instant::now()+pause(number);
++                loop {
++                    admission_checkpoint(cancelled)?;
++                    let remaining = until.saturating_duration_since(Instant::now());
++                    if remaining.is_zero() { break; }
++                    std::thread::sleep(remaining.min(ADMISSION_CANCEL_POLL));
++                }
+                 number += 1;
+             }
+             other => return other,
+@@ -843,13 +900,36 @@
+ /// thread reads every freed token to start or park for another unit, so a unit that handed its token back could not reacquire it while the
+ /// units that took it wait for admission in turn (no rustc running, fifo empty). Holding it cannot starve admission: a broker with nothing
+ /// running can admit a waiter within its parent grant, or refuse the job without starting rustc.
+-fn await_admission(mut verdict: impl FnMut() -> std::io::Result<bool>, bound: Duration, mut elapsed: impl FnMut() -> Duration) -> std::io::Result<()> {
+-    while !verdict()? {
+-        if elapsed() >= bound { return Err(queue_tempfail(bound, None)); }
++fn await_admission(
++    mut verdict: impl FnMut(Duration) -> std::io::Result<bool>, bound: Duration, silence: Duration,
++    mut elapsed: impl FnMut() -> Duration, cancelled: &dyn Fn() -> bool,
++) -> std::io::Result<()> {
++    let mut queued = false;
++    loop {
++        admission_checkpoint(cancelled)?;
++        let limit = if queued { bound } else { silence };
++        let expired = || if queued { queue_tempfail(bound, None) } else {
++            std::io::Error::new(std::io::ErrorKind::TimedOut, format!("broker silent for {silence:?}"))
++        };
++        let remaining = limit.saturating_sub(elapsed());
++        if remaining.is_zero() { return Err(expired()); }
++        let reply = verdict(remaining.min(ADMISSION_CANCEL_POLL));
++        admission_checkpoint(cancelled)?;
++        match reply {
++            Ok(true) if elapsed() >= limit => return Err(expired()),
++            Ok(true) => return Ok(()),
++            Ok(false) => queued = true,
++            Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {}
++            Err(error) => return Err(error),
++        }
+     }
+-    Ok(())
+ }
+ 
++fn admission_checkpoint(cancelled: &dyn Fn() -> bool) -> std::io::Result<()> {
++    if cancelled() { Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "compiler broker admission cancelled")) }
++    else { Ok(()) }
++}
++
+ fn queue_tempfail(bound: Duration, owned: Option<&str>) -> std::io::Error {
+     let owned = owned.map_or(String::new(), |proof| format!("{proof} "));
+     std::io::Error::new(std::io::ErrorKind::PermissionDenied, format!("{TEMPFAIL_TAG}{owned}waited {} s in the compiler queue while Cargo holds its unit locks; Cargo ends to free them and `repo cargo` runs the build again, finished units are kept / {} s in der Compiler-Warteschlange gewartet, während Cargo seine Einheiten-Sperren hält; Cargo endet, um sie freizugeben, und `repo cargo` startet den Build erneut, fertige Einheiten bleiben erhalten", bound.as_secs(), bound.as_secs()))
+@@ -862,7 +942,7 @@
+         if cancelled() { return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "owned broker admission cancelled")); }
+         let wait = deadline.saturating_duration_since(Instant::now());
+         if wait.is_zero() { return Ok(None); }
+-        match broker.next_line(wait.min(Duration::from_millis(25))) {
++        match broker.next_line(wait.min(ADMISSION_CANCEL_POLL)) {
+             Ok(line) => return Ok(Some(line)),
+             Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {}
+             Err(error) => return Err(error),
+@@ -888,7 +968,7 @@
+     let mut client = owned_growth::Client::new(capacity);
+     if cancelled() { return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "owned broker admission cancelled")); }
+     let broker = Broker::connect_with_replies(endpoint, &(capacity.frame("growth-attach") + "\n"),
+-        ["growth-attached", "growth-pending", "growth-detached"].map(|op| capacity.frame(op)).into())?;
++        ["growth-attached", "growth-pending", "growth-detached"].map(|op| capacity.frame(op)).into(), &cancelled)?;
+     let attached = owned_line(&broker, Instant::now()+deadlines.attach, &cancelled)?;
+     if let Some(refusal) = attached.as_deref().and_then(|line| owned_growth::refusal(line.trim_end())) { return Err(refusal); }
+     if !attached.is_some_and(|line| client.attached(line.trim_end())) {
+@@ -1154,38 +1234,42 @@
+ 
+ /// 🔏️ Admits, runs and reports one rustc unit through the broker.
+ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &Path, pass: &str, owned: Option<&owned_growth::Capability>) -> Result<ExitCode, String> {
+-    let owned_terminal = owned.map(|_| terminal::Guard::new()).transpose().map_err(|error| error.to_string())?;
+-    let broker = if let Some((capacity, terminal)) = owned.zip(owned_terminal.as_ref()) {
++    let terminal = terminal::Guard::new().map_err(|error| error.to_string())?;
++    let cancelled = || terminal.stop().is_some();
++    let lost = || format!("{} ({}): compiler broker connection lost; owned compiler processes retired / Verbindung zum Compiler-Broker verloren; eigene Compiler-Prozesse beendet", unit.crate_name, unit.target);
++    let status = |stop| match stop {
++        Stop::Interrupt => Ok(130),
++        Stop::Terminate => Ok(143),
++        Stop::Preempted => Err(lost()),
++    };
++    let admission = if let Some(capacity) = owned {
+         if env::var("SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY").ok().as_deref() != Some(capacity.input_digest()) {
+             return Err("owned growth requires the exact verified compiler input digest".to_owned());
+         }
+         let alone = env::var("SEMIO_RUSTC_UNIT_ALONE").is_ok_and(|value| value == "1");
+         let request = admit_line_with_input(unit, pass, std::process::id(), alone, Some(capacity.input_digest()));
+-        admit_owned(endpoint, &request, capacity, || terminal.stop().is_some(), OWNED_DEADLINES).map(Arc::new)
++        admit_owned(endpoint, &request, capacity, cancelled, OWNED_DEADLINES)
+     } else {
+         admit_with_retries(|| {
+-            let broker = Arc::new(Broker::connect(endpoint, &admit_request(unit, pass, std::process::id()))?);
++            let broker = Broker::connect(endpoint, &admit_request(unit, pass, std::process::id()), &cancelled)?;
+             let began = Instant::now();
+-            await_admission(|| broker.verdict(ADMISSION_SILENCE), ADMISSION_TEMPFAIL, || began.elapsed())?;
++            await_admission(|wait| broker.verdict(wait), ADMISSION_TEMPFAIL, ADMISSION_SILENCE, || began.elapsed(), &cancelled)?;
+             Ok(broker)
+-        }, ADMISSION_ATTEMPTS, |attempt| Duration::from_secs((1u64 << attempt).min(15)))
+-    }.map_err(|error| unreachable_broker(&unit.crate_name, &unit.target, endpoint, &error))?;
+-    let terminal = match owned_terminal {
+-        Some(terminal) => terminal,
+-        None => terminal::Guard::new().map_err(|error| error.to_string())?,
++        }, ADMISSION_ATTEMPTS, |attempt| Duration::from_secs((1u64 << attempt).min(15)), &cancelled)
+     };
++    let broker = match admission {
++        Ok(broker) => Arc::new(broker),
++        Err(error) => {
++            if let Some(stop) = terminal.stop() { return status(stop).map(exit_code); }
++            return Err(unreachable_broker(&unit.crate_name, &unit.target, endpoint, &error));
++        }
++    };
+     let stop = || terminal.stop().or_else(|| broker.lost.load(Ordering::Acquire).then_some(Stop::Preempted));
+     let start_ms = now_ms();
+     let rmeta_ms = Arc::new(Mutex::new(None::<u64>));
+     let split = SplitWasiLink::prepare(unit, args)?;
+     let codegen = split.as_ref().map_or(args, |split| split.codegen.as_slice());
+     let outcome = observe_compiler(rustc, codegen, &broker, &stop, &rmeta_ms);
+-    let lost = || format!("{} ({}): compiler broker connection lost; owned compiler processes retired / Verbindung zum Compiler-Broker verloren; eigene Compiler-Prozesse beendet", unit.crate_name, unit.target);
+-    let status = |stop| match stop {
+-        Stop::Interrupt => Ok(130),
+-        Stop::Terminate => Ok(143),
+-        Stop::Preempted => Err(lost()),
+-    };
+     let (mut reason, mut usage) = match outcome.map_err(|error| format!("cannot run {}: {error}", rustc.to_string_lossy()))? {
+         Observed::BeforeStart(reason) => return status(reason).map(exit_code),
+         Observed::Reaped { reason, observation } => (reason, observation),
+@@ -1238,25 +1322,31 @@
+     })
+ }
+ 
+-/// 🔎 Recognizes the reserved compiler selector without granting its private authority.
++/// 🔌 Identifies the compiler selector that opens the private delivery pipe.
+ pub fn is_owned_compiler_selector(argument: &std::ffi::OsStr) -> bool {
+     owned_growth::reserved_argument().is_some_and(|value| argument == std::ffi::OsStr::new(value))
+ }
+ 
+ /// 🚀️ Entry: `semio-build-scheduler <rustc> <args…>`.
+ pub fn main() -> ExitCode {
+-    dispatch_cli(env::args_os().collect(), |process| selected_main(process, None))
++    let (process, owned) = select_compiler_invocation(env::args_os().collect());
++    if owned {
++        let Some(capability) = owned_growth::delivery::read_child_input() else { return owned_binding_refusal() };
++        return selected_main(process, Some(&capability));
++    }
++    selected_main(process, None)
+ }
+ 
+-fn dispatch_cli(process: Vec<OsString>, run: impl FnOnce(Vec<OsString>) -> ExitCode) -> ExitCode {
+-    let Some(argument) = owned_growth::reserved_argument() else { return owned_binding_refusal() };
+-    if process.get(1).is_some_and(|value| value == argument) { return owned_binding_refusal() }
+-    run(process)
++fn select_compiler_invocation(mut process: Vec<OsString>) -> (Vec<OsString>, bool) {
++    let owned = process.get(1).is_some_and(|argument| is_owned_compiler_selector(argument));
++    if owned { process.remove(1); }
++    (process, owned)
+ }
+ 
+-/// 🔏 Runs only the native compiler unit selected by a verified owned launcher.
+-pub(crate) fn main_for_owned_attempt(capability: &VerifiedOwnedCompilerInput) -> ExitCode {
+-    selected_main(env::args_os().collect(), Some(capability))
++fn compiler_command(process: Vec<OsString>) -> Option<(OsString, Vec<OsString>)> {
++    let mut arguments = process.into_iter().skip(1);
++    let compiler = arguments.next()?;
++    Some((compiler, arguments.collect()))
+ }
+ 
+ fn owned_binding_refusal() -> ExitCode {
+@@ -1271,12 +1361,10 @@
+         let unit = post_link_tool(&program).and_then(|tool| parse_tool_unit(tool, &text));
+         return run_unit(&program, &args, unit, false, None);
+     }
+-    let mut arguments = process.into_iter().skip(1);
+-    let Some(rustc) = arguments.next() else {
++    let Some((rustc, args)) = compiler_command(process) else {
+         eprintln!("semio-build-scheduler: expected <rustc> <arguments…>");
+         return ExitCode::from(2);
+     };
+-    let args: Vec<OsString> = arguments.collect();
+     let text = match expand_admission_arguments(&args) { Ok(text) => text, Err(error) => { eprintln!("semio-build-scheduler: {error}"); return ExitCode::from(1); } };
+     let cwd = env::current_dir().ok();
+     let unit = unit_at(&text, &|name| env::var(name).ok(), cwd.as_deref());
+@@ -1295,6 +1383,8 @@
+ 
+ #[cfg(test)]
+ mod tests {
++    use super::*;
++
+     #[test]
+     fn private_selector_matches_the_authored_delivery_protocol() {
+         let selector = super::owned_growth::reserved_argument().expect("closed protocol");
+@@ -1306,20 +1396,35 @@
+     }
+ 
+     #[test]
+-    fn reserved_private_entry_never_reaches_compiler_dispatch() {
+-        use std::cell::Cell;
+-        let called = Cell::new(false);
+-        let args = vec!["scheduler".into(), "--semio-owned-compiler-v1".into(), "rustc".into()];
+-        let result = super::dispatch_cli(args, |_| { called.set(true); std::process::ExitCode::SUCCESS });
+-        assert_eq!(result, std::process::ExitCode::from(super::INCOMPLETE_BINDING));
+-        assert!(!called.get());
+-        let ordinary = vec!["scheduler".into(), "rustc".into()];
+-        assert_eq!(super::dispatch_cli(ordinary, |_| { called.set(true); std::process::ExitCode::SUCCESS }), std::process::ExitCode::SUCCESS);
+-        assert!(called.get());
++    fn compiler_command_uses_the_process_selected_by_owned_delivery() {
++        for row in include_str!("🧪️tests/🔣️compiler-selection.tsv").lines() {
++            let (request, expected) = row.split_once("\t=>\t").unwrap();
++            let mut fields = request.split('\t');
++            let name = fields.next().unwrap();
++            let expected_owned = fields.next() == Some("owned");
++            let (selected, owned) = select_compiler_invocation(fields.map(OsString::from).collect());
++            assert_eq!(owned, expected_owned, "{name}");
++            let observed = compiler_command(selected).map(|(program, arguments)|
++                std::iter::once(program).chain(arguments).collect::<Vec<_>>());
++            let expected = (expected != "-").then(|| expected.split('\t').map(OsString::from).collect());
++            assert_eq!(observed, expected, "{name}");
++        }
+     }
+-    use super::*;
+ 
++    #[cfg(unix)]
+     #[test]
++    fn compiler_command_retains_non_unicode_arguments_after_selection() {
++        use std::os::unix::ffi::{OsStrExt, OsStringExt};
++        let (selected, owned) = select_compiler_invocation(vec![
++            "repo".into(), owned_growth::delivery::ARGUMENT.into(), "rustc".into(), OsString::from_vec(b"arg-\xff".to_vec()),
++        ]);
++        assert!(owned);
++        let (program, arguments) = compiler_command(selected).unwrap();
++        assert_eq!(program, "rustc");
++        assert_eq!(arguments[0].as_bytes(), b"arg-\xff");
++    }
++
++    #[test]
+     fn compiler_wrapper_binding_matches_the_admission_policy() {
+         let schema = include_str!("🧬️schema/🔣️.json");
+         for (field, value) in [("brokerEnvironment", BROKER_ENVIRONMENT), ("passEnvironment", PASS_ENVIRONMENT), ("nativeWrapperEnvironment", NATIVE_WRAPPER_ENVIRONMENT)] {
+@@ -1388,15 +1493,15 @@
+     #[test]
+     fn retries_saturated_pipe_admission_with_a_finite_budget() {
+         let mut calls = 0;
+-        let granted = admit_with_retries(|| { calls += 1; if calls < 3 { Err(std::io::Error::from_raw_os_error(231)) } else { Ok(()) } }, 3, |_| Duration::ZERO);
++        let granted = admit_with_retries(|| { calls += 1; if calls < 3 { Err(std::io::Error::from_raw_os_error(231)) } else { Ok(()) } }, 3, |_| Duration::ZERO, &|| false);
+         assert!(granted.is_ok());
+         assert_eq!(calls, 3);
+         let mut exhausted = 0;
+-        let error = admit_with_retries(|| { exhausted += 1; Err::<(), _>(std::io::Error::from_raw_os_error(231)) }, 3, |_| Duration::ZERO).unwrap_err();
++        let error = admit_with_retries(|| { exhausted += 1; Err::<(), _>(std::io::Error::from_raw_os_error(231)) }, 3, |_| Duration::ZERO, &|| false).unwrap_err();
+         assert_eq!(error.raw_os_error(), Some(231));
+         assert_eq!(exhausted, 3);
+         let mut refused = 0;
+-        let error = admit_with_retries(|| { refused += 1; Err::<(), _>(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "refused")) }, 3, |_| Duration::ZERO).unwrap_err();
++        let error = admit_with_retries(|| { refused += 1; Err::<(), _>(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "refused")) }, 3, |_| Duration::ZERO, &|| false).unwrap_err();
+         assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+         assert_eq!(refused, 1);
+     }
+@@ -1545,10 +1650,10 @@
+         assert!(schema.contains(&format!("\"tempfailMilliseconds\": {},", ADMISSION_TEMPFAIL.as_millis())));
+         assert!(schema.contains(&format!("\"tempfailTag\": \"{TEMPFAIL_TAG}\"")));
+         let clock = std::cell::Cell::new(0u64);
+-        let inside = await_admission(|| { clock.set(clock.get() + 30_000); Ok(clock.get() >= 90_000) }, ADMISSION_TEMPFAIL, || Duration::from_millis(clock.get()));
++        let inside = await_admission(|_| { clock.set(clock.get() + 30_000); Ok(clock.get() >= 90_000) }, ADMISSION_TEMPFAIL, ADMISSION_SILENCE, || Duration::from_millis(clock.get()), &|| false);
+         assert!(inside.is_ok());
+         clock.set(0);
+-        let error = await_admission(|| { clock.set(clock.get() + 30_000); Ok(false) }, ADMISSION_TEMPFAIL, || Duration::from_millis(clock.get())).unwrap_err();
++        let error = await_admission(|_| { clock.set(clock.get() + 30_000); Ok(false) }, ADMISSION_TEMPFAIL, ADMISSION_SILENCE, || Duration::from_millis(clock.get()), &|| false).unwrap_err();
+         assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+         assert!(error.to_string().starts_with(TEMPFAIL_TAG) && error.to_string().contains(" / "));
+         assert_eq!(clock.get(), 120_000, "it stops at the first verdict past the bound");
+@@ -1560,13 +1665,184 @@
+     fn waits_through_refusals() {
+         for refusals in [0usize, 1, 7] {
+             let mut calls = 0;
+-            let result = await_admission(|| { calls += 1; Ok(calls > refusals) }, ADMISSION_TEMPFAIL, || Duration::ZERO);
++            let result = await_admission(|_| { calls += 1; Ok(calls > refusals) }, ADMISSION_TEMPFAIL, ADMISSION_SILENCE, || Duration::ZERO, &|| false);
+             assert!(result.is_ok());
+             assert_eq!(calls, refusals + 1);
+         }
+-        assert_eq!(await_admission(|| Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "broker closed")), ADMISSION_TEMPFAIL, || Duration::ZERO).unwrap_err().to_string(), "broker closed");
++        assert_eq!(await_admission(|_| Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "broker closed")), ADMISSION_TEMPFAIL, ADMISSION_SILENCE, || Duration::ZERO, &|| false).unwrap_err().to_string(), "broker closed");
++    }
++
++
++    fn fixture_fields<const WIDTH: usize>(line: &str, delimiter: char) -> [&str; WIDTH] {
++        let mut fields = line.split(delimiter);
++        let row = std::array::from_fn(|_| fields.next().expect("fixture row is missing a column"));
++        assert!(fields.next().is_none(), "extra fixture field in {line}");
++        row
++    }
++
++    #[test]
++    fn pending_admission_preserves_stop_and_deadline_ordering() {
++        for row in include_str!("🧪️tests/⌛️deadlines/pending-cancellation.tsv").lines().skip(1) {
++            let [queue, silence, initial, expected, steps, name] = fixture_fields(row, '\t');
++            let bound = Duration::from_millis(queue.parse().unwrap());
++            let silence = Duration::from_millis(silence.parse().unwrap());
++            let at = std::cell::Cell::new(Duration::ZERO);
++            let stop = std::cell::Cell::new(initial.parse().unwrap());
++            let mut steps = steps.split(',').filter(|step| *step != "-");
++            let result = await_admission(|poll| {
++                assert!(!poll.is_zero() && poll <= ADMISSION_CANCEL_POLL);
++                let [time, event, cancelled] = fixture_fields(steps.next().expect("bounded queue fixture issued an extra read"), ':');
++                at.set(Duration::from_millis(time.parse().unwrap()));
++                stop.set(cancelled.parse().unwrap());
++                match event {
++                    "queue" => Ok(false),
++                    "grant" => Ok(true),
++                    "silence" => Err(std::io::ErrorKind::TimedOut.into()),
++                    "refuse" => Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "refused")),
++                    event => panic!("invalid fixture event {event}"),
++                }
++            }, bound, silence, || at.get(), &|| stop.get());
++            let actual = match result {
++                Ok(()) => "admit",
++                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => "cancelled",
++                Err(error) if error.kind() == std::io::ErrorKind::TimedOut => "silent",
++                Err(error) if error.to_string().starts_with(TEMPFAIL_TAG) => "tempfail",
++                Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => "refused",
++                Err(error) => panic!("unexpected admission error {error}"),
++            };
++            assert_eq!(actual, expected, "{name}");
++            assert!(steps.next().is_none(), "{name}");
++        }
+     }
+ 
++    #[test]
++    fn cancellation_during_broker_retry_does_not_open_another_connection() {
++        let cancelled=std::cell::Cell::new(false);
++        let mut attempts=0;
++        let result=admit_with_retries(||{
++            attempts+=1;
++            cancelled.set(true);
++            Err::<(),_>(std::io::ErrorKind::ConnectionRefused.into())
++        },3,|_| Duration::from_millis(1),&||cancelled.get());
++        assert_eq!(attempts,1);
++        assert_eq!(result.unwrap_err().kind(),std::io::ErrorKind::Interrupted);
++    }
++
++
++    #[cfg(unix)]
++    #[test]
++    fn ordinary_unix_request_write_is_bounded_and_progressive() {
++        for row in include_str!("🧪️tests/⌛️deadlines/unix-request-write.tsv").lines().skip(1) {
++            let [frame, bound, stop, expected, bytes, expected_pauses, steps, name] = fixture_fields(row, '\t');
++            let frame = format!("{frame}\n");
++            let frame = frame.as_bytes();
++            let bound = Duration::from_millis(bound.parse().unwrap());
++            let at = std::cell::Cell::new(0);
++            let stop = (stop != "-").then(|| stop.parse::<u64>().unwrap());
++            let mut steps = steps.split(',').filter(|step| *step != "-");
++            let mut written = 0;
++            let mut pauses = Vec::new();
++            let result = write_request_until(frame, bound, |suffix| {
++                assert_eq!(suffix, &frame[written..]);
++                let [event, length, advance] = fixture_fields(steps.next().expect("bounded write issued an extra syscall"), ':');
++                at.set(at.get() + advance.parse::<u64>().unwrap());
++                match event {
++                    "write" => {
++                        let count = length.parse::<usize>().unwrap();
++                        written += count;
++                        Ok(count)
++                    }
++                    "blocked" => Err(std::io::ErrorKind::WouldBlock.into()),
++                    "interrupted" => Err(std::io::ErrorKind::Interrupted.into()),
++                    "broken" => Err(std::io::ErrorKind::BrokenPipe.into()),
++                    event => panic!("invalid write fixture event {event}"),
++                }
++            }, || Duration::from_millis(at.get()), |pause| {
++                let ms = pause.as_millis() as u64;
++                pauses.push(ms);
++                at.set(at.get() + ms);
++            }, &|| stop.is_some_and(|stop| at.get() >= stop));
++            let actual = match result {
++                Ok(()) => "sent",
++                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => "cancelled",
++                Err(error) if error.kind() == std::io::ErrorKind::TimedOut => "timeout",
++                Err(error) if error.kind() == std::io::ErrorKind::WriteZero => "write-zero",
++                Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => "broken-pipe",
++                Err(error) => panic!("unexpected write error {error}"),
++            };
++            let expected_pauses: Vec<u64> = expected_pauses.split(',').filter(|value| *value != "-").map(|value| value.parse().unwrap()).collect();
++            assert_eq!(actual, expected, "{name}");
++            assert_eq!(written, bytes.parse::<usize>().unwrap(), "{name}");
++            assert_eq!(pauses, expected_pauses, "{name}");
++            assert!(steps.next().is_none(), "{name}");
++        }
++    }
++
++    #[cfg(unix)]
++    #[test]
++    fn cancelled_unix_request_drops_a_backpressured_socket_before_reply_start() {
++        use std::{io::Read, os::unix::net::UnixStream};
++        let (mut client, mut peer) = UnixStream::pair().unwrap();
++        client.set_nonblocking(true).unwrap();
++        client.set_write_timeout(Some(Duration::from_secs(2))).unwrap();
++        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
++        let data = [b' '; 8192];
++        let mut pushed = 0;
++        while pushed < 4 * 1024 * 1024 {
++            match client.write(&data) {
++                Ok(n) if n != 0 => pushed += n,
++                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => break,
++                result => panic!("unexpected socket write {result:?}"),
++            }
++        }
++        assert!((1..4 * 1024 * 1024).contains(&pushed));
++        let request = " ".repeat(data.len() - 1) + "\n";
++        let polls = std::cell::Cell::new(0);
++        let result = Broker::connected(client, &request, Vec::new(), &|| {
++            polls.set(polls.get() + 1);
++            polls.get() >= 3
++        });
++        let error = result.err().expect("cancelled socket never starts a verdict reader");
++        assert_eq!(error.kind(), std::io::ErrorKind::Interrupted);
++        let mut wire = [0; 8192];
++        let mut received = 0;
++        loop {
++            let count = peer.read(&mut wire).unwrap();
++            if count == 0 { break; }
++            assert!(wire[..count].iter().all(|byte| *byte == b' '));
++            received += count;
++            assert!(received < pushed + request.len());
++        }
++        assert!(received >= pushed);
++    }
++
++    #[cfg(unix)]
++    #[test]
++    fn cancelling_ordinary_admission_closes_the_socket_without_start() {
++        let (client,mut server)=std::os::unix::net::UnixStream::pair().unwrap();
++        server.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
++        let peer=std::thread::spawn(move || {
++            let mut reader=BufReader::new(server.try_clone().unwrap());
++            let mut request=String::new();
++            reader.read_line(&mut request).unwrap();
++            assert_eq!(request,"{\"v\":1,\"op\":\"admit\"}\n");
++            writeln!(server,r#"{{"v":1,"op":"verdict","admitted":false}}"#).unwrap();
++            let mut after=String::new();
++            assert_eq!(reader.read_line(&mut after).unwrap(),0);
++        });
++        let broker=Broker::connected(client,"{\"v\":1,\"op\":\"admit\"}\n",Vec::new(),&|| false).unwrap();
++        let began=Instant::now();
++        let cancelled=std::cell::Cell::new(false);
++        let result=await_admission(|poll| {
++            let frame=broker.verdict(poll);
++            if matches!(frame,Ok(false)) { cancelled.set(true); }
++            frame
++        },Duration::from_secs(1),Duration::from_secs(1),||began.elapsed(),&||cancelled.get());
++        assert_eq!(result.unwrap_err().kind(),std::io::ErrorKind::Interrupted);
++        drop(broker);
++        peer.join().unwrap();
++    }
++
+     /// 🔇️ A broker that never answers is reported after the silence bound, and the request is sent again until it is answered or the attempts are used up; a refusal is never repeated.
+     #[cfg(unix)]
+     #[test]
+@@ -1591,19 +1867,20 @@
+         let mut attempts = 0;
+         let result = admit_with_retries(|| {
+             attempts += 1;
+-            let broker = Broker::connect(Path::new(&endpoint), "{\"v\":1,\"op\":\"admit\"}\n")?;
+-            await_admission(|| broker.verdict(Duration::from_millis(300)), ADMISSION_TEMPFAIL, || Duration::ZERO)?;
++            let broker = Broker::connect(Path::new(&endpoint), "{\"v\":1,\"op\":\"admit\"}\n", &|| false)?;
++            let began=Instant::now();
++            await_admission(|wait| broker.verdict(wait), ADMISSION_TEMPFAIL, Duration::from_millis(300), || began.elapsed(), &|| false)?;
+             Ok(())
+-        }, 5, |_| Duration::ZERO);
++        }, 5, |_| Duration::ZERO, &|| false);
+         assert!(result.is_ok());
+         assert_eq!(attempts, 2);
+         drop(held.join().unwrap());
+         let mut calls = 0;
+-        let refused = admit_with_retries(|| { calls += 1; Err::<(), _>(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "refused")) }, 5, |_| Duration::ZERO);
++        let refused = admit_with_retries(|| { calls += 1; Err::<(), _>(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "refused")) }, 5, |_| Duration::ZERO, &|| false);
+         assert_eq!(refused.unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
+         assert_eq!(calls, 1);
+         let mut gone = 0;
+-        let exhausted = admit_with_retries(|| { gone += 1; Err::<(), _>(std::io::Error::new(std::io::ErrorKind::ConnectionRefused, "restarting")) }, 3, |_| Duration::ZERO);
++        let exhausted = admit_with_retries(|| { gone += 1; Err::<(), _>(std::io::Error::new(std::io::ErrorKind::ConnectionRefused, "restarting")) }, 3, |_| Duration::ZERO, &|| false);
+         assert_eq!(exhausted.unwrap_err().kind(), std::io::ErrorKind::ConnectionRefused);
+         assert_eq!(gone, 3);
+         let _ = std::fs::remove_dir_all(&directory);
+@@ -1644,7 +1921,7 @@
+             (request, reader.read_line(&mut next).unwrap())
+         });
+         let request = "{\"v\":1,\"op\":\"admit\"}\n";
+-        let broker = Broker::connect(&path, request).unwrap();
++        let broker = Broker::connect(&path, request, &|| false).unwrap();
+         drop(broker);
+         assert_eq!(accepted.join().unwrap(), (request.to_owned(), 0));
+         let _ = std::fs::remove_dir_all(&directory);
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🦀️.rs
+@@ -1,5 +1,8 @@
+ //! 🔖 The wrapper's optional closed protocol for an authenticated native Cargo attempt.
+ 
++#[path = "🔌️delivery/🦀️.rs"]
++pub(super) mod delivery;
++
+ pub(super) fn input_digest_is_exact(value: &str) -> bool {
+     value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🔌️delivery/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🔌️delivery/🦀️.rs
+@@ -4,6 +4,7 @@
+ use std::io::{IsTerminal, Read};
+ use std::time::Duration;
+ 
++#[cfg(test)]
+ pub(crate) const ARGUMENT: &str = "--semio-owned-compiler-v1";
+ const MARKER: &str = "semio-owned-compiler-v1";
+ const MAXIMUM_BYTES: usize = 192;

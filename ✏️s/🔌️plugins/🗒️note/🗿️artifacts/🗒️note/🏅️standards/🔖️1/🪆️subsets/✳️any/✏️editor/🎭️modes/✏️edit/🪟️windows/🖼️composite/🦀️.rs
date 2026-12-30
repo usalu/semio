@@ -17,6 +17,7 @@ use semio_plugin::WindowEngagementStatus;
 use semio_plugin::WindowKindDefinition;
 use semio_plugin::WindowMeasure;
 use semio_plugin::WindowOptions;
+use std::collections::HashMap;
 
 //#region 🔖️Constants
 pub const NOTE_PLAY_WINDOW_COMPOSITE: &str = "note-composite";
@@ -54,10 +55,16 @@ pub fn window_measures(document: &NoteSnapshot, camera: &NoteCamera, labels: &No
         options::camera::measure(camera, labels),
         options::grid::measure(document, labels),
         options::snap::measure(document, labels),
-        options::pencil::measure(document, labels),
-        options::eraser_stroke::measure(document, labels),
-        options::eraser_point::measure(document, labels),
     ]
+}
+
+/// 🎛️ Publishes authoring options in the app tool panel.
+pub fn tool_measures(document: &NoteSnapshot, labels: &NotePlayLabels) -> HashMap<String, Vec<WindowMeasure>> {
+    HashMap::from([
+        ("pencil".into(), vec![options::pencil::measure(document, labels)]),
+        ("eraserStroke".into(), vec![options::eraser_stroke::measure(document, labels)]),
+        ("eraserPoint".into(), vec![options::eraser_point::measure(document, labels)]),
+    ])
 }
 
 // 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: `ArtifactEditor::window_engagements` is

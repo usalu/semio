@@ -1,0 +1,13 @@
+# Structured byte-value extent
+
+The public structured source measured a `DslValue::Bytes` writer node as a container with one item per input byte. The actual borrowed JSON writer emits that node as a single quoted Base64 string. This made a valid byte value fail the configured item or depth limit even though its JSON representation contained one scalar.
+
+`StructuredInputExtent::enter` now classifies the actual `JsonWriteNode`: arrays and objects contribute container depth, object keys contribute items, and Octets count as one scalar. The source passes the node directly. A neutral fixture and Rust regression exercise the real Bytes-to-Octets mapping and the exact limit boundary; Ajv validated the fixture and Node's Base64 encoder independently produced the expected string. The changed Rust files passed AST parsing. The real host test has not yet run on this batch; the in-flight held capture predates it.
+
+A second fixture-driven Rust test now exercises the public retained structured source: an unaddressed entry with a Bytes payload must complete at the exact 12-item, four-container-depth limit and retire its source and decoder. Node independently measured those same limits after Base64 conversion. This public test is parser-checked but has not yet been executed against the real host.
+
+A bounded native fallback compiled the current live `StructuredInputExtent` function from stdin with stub writer-node and policy types; both the one-scalar boundary and 12-item/depth-4 boundary tests passed. The two live source hashes remained unchanged during the run, and the generated binary was removed. This is a smoke test of the actual classification body, not a production type-check or execution of the public-source regression. The earlier exact p338fe extern lane was absent; no duplicate host build was queued.
+# Native host fixture retry, 27 December
+
+The actual native host suite passed 12 tests and failed the public Bytes fixture during caller-root closure. That fixture issued only 1 MiB of lifetime copy authority; the original host caller fixture uses 1 GiB. The failure reported 171 bytes left, with the source and decoder already closed. The Bytes fixture now uses the established 1 GiB lifetime copy stock while retaining its 1 MiB per-turn grant, and asserts at least one full turn's copy authority remains before caller retirement. The test file passes the nightly Rust syntax parser. A stock warm replay was refused before lane selection by the 8.0 GiB disk gate with 7.9 GiB available (exit 75). A later retry passed that gate but waited for a new approximately 4,171 MiB lane; it was canceled under the warm-lane constraint. The former p64ab4 lane is held by the 2D Nest suite. This correction has not yet passed native execution.
+

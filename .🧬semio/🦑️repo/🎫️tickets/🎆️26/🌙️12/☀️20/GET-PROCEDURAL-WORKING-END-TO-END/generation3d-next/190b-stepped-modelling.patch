@@ -1,0 +1,249 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/⚙️operation/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/⚙️operation/🦀️.rs
+@@ -5,20 +5,26 @@
+ use semio_framework_value::DslValue;
+ use semio_s_spatial_kernel_semio_session::map_kernel_error;
+ 
+-use super::super::staged::{object, Ledger, Stages};
++use super::super::staged::{noticed, object, Ledger, Stages};
+ 
+ /// ⚙️ One engine operation that answers one shape on `channel`; dropping it leaves the session as it was.
+ struct Operated {
+     channel: &'static str,
++    announces: bool,
+     operation: Option<BrepOperation>,
+     job: Option<BrepOperationJob>,
+ }
+ 
+ /// 🪜️ The stages of `operation`, answering its shape on `channel`.
+ pub(super) fn operated(channel: &'static str, operation: BrepOperation) -> Box<dyn Stages> {
+-    Box::new(Operated { channel, operation: Some(operation), job: None })
++    Box::new(Operated { channel, announces: false, operation: Some(operation), job: None })
+ }
+ 
++/// 📣️ [`operated`] for an operator that also reports what the operation adjusted, as a blend that was clamped.
++pub(super) fn operated_noticed(channel: &'static str, operation: BrepOperation) -> Box<dyn Stages> {
++    Box::new(Operated { channel, announces: true, operation: Some(operation), job: None })
++}
++
+ impl Operated {
+     fn answer(&self, kernel: &Brep, ledger: &mut Ledger, handles: Vec<GeometryHandle>) -> Result<Option<DslValue>, EvalError> {
+         let handle = handles.into_iter().next().ok_or_else(|| EvalError::InvalidInput("operation produced no result".into()))?;
+@@ -41,7 +47,13 @@
+         };
+         match kernel.step_operation_job_sync(job, 1).map_err(|error| map_kernel_error(&error))? {
+             BrepOperationStep::Working(_) => Ok(None),
+-            BrepOperationStep::Ready(handles) => self.answer(kernel, ledger, handles),
++            BrepOperationStep::Ready(handles) => {
++                let answer = self.answer(kernel, ledger, handles)?;
++                Ok(match &self.job {
++                    Some(job) if self.announces => answer.map(|answer| noticed(answer, job.notices())),
++                    _ => answer,
++                })
++            }
+             BrepOperationStep::Cancelled(_) => Err(finished()),
+         }
+     }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🧲️features/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🧲️features/🦀️.rs
+@@ -2,15 +2,18 @@
+ 
+ use neural_engine::{Dictionary, EvalError};
+ use semio_framework_3d_brep_engine::BrepOperation;
+-use semio_s_spatial_kernel_semio_session::{read_geometry, read_geometry_list};
++use semio_s_spatial_kernel_semio_session::{read_channel_number, read_geometry, read_geometry_list};
+ 
+ use super::super::staged::{Plan, Stages};
+-use super::operation::operated;
++use super::operation::{operated, operated_noticed};
+ 
+ /// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
+ pub(super) fn plan(operation: &str) -> Option<Plan> {
+     match operation {
+         "Defeature" => Some(defeature as Plan),
++        "ChamferAsymmetric" => Some(chamfer_asymmetric as Plan),
++        "FilletVariableSelected" => Some(fillet_variable as Plan),
++        "OffsetFace" => Some(offset_face as Plan),
+         _ => None,
+     }
+ }
+@@ -20,3 +23,24 @@
+     let faces = read_geometry_list(input, "faces")?;
+     Ok(operated("solid", BrepOperation::Defeature { shape, faces }))
+ }
++
++fn chamfer_asymmetric(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    let first = read_channel_number(input, "d1")?;
++    let second = read_channel_number(input, "d2")?;
++    Ok(operated_noticed("solid", BrepOperation::ChamferAsymmetric { shape, first, second }))
++}
++
++fn fillet_variable(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    let edges = read_geometry_list(input, "edges")?;
++    let radius_start = read_channel_number(input, "radiusStart")?;
++    let radius_end = read_channel_number(input, "radiusEnd")?;
++    Ok(operated("solid", BrepOperation::FilletVariable { shape, edges, radius_start, radius_end }))
++}
++
++fn offset_face(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let face = read_geometry(input, "face")?;
++    let distance = read_channel_number(input, "distance")?;
++    Ok(operated("faceOut", BrepOperation::OffsetFace { face, distance }))
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🧹️sweeps/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🧹️sweeps/🦀️.rs
+@@ -10,6 +10,9 @@
+ /// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
+ pub(super) fn plan(operation: &str) -> Option<Plan> {
+     match operation {
++        "ExtrudeWire" => Some(extrude_wire as Plan),
++        "ExtrudeFace" => Some(extrude_face as Plan),
++        "Revolve" => Some(revolve as Plan),
+         "Sweep" => Some(sweep as Plan),
+         "Pipe" => Some(pipe as Plan),
+         "Loft" => Some(loft as Plan),
+@@ -19,6 +22,31 @@
+     }
+ }
+ 
++fn extrude_wire(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let wire = read_geometry(input, "wire")?;
++    let vector = read_xyz(input, "vector")?;
++    Ok(operated("solid", BrepOperation::ExtrudeWire { wire, vector }))
++}
++
++fn extrude_face(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let face = read_geometry(input, "face")?;
++    let vector = read_xyz(input, "vector")?;
++    let distance = (vector[0] * vector[0] + vector[1] * vector[1] + vector[2] * vector[2]).sqrt();
++    if distance < 1e-12 {
++        return Err(EvalError::InvalidInput("extrusion vector magnitude must be positive".into()));
++    }
++    let direction = [vector[0] / distance, vector[1] / distance, vector[2] / distance];
++    Ok(operated("solid", BrepOperation::Extrude { face, direction, distance }))
++}
++
++fn revolve(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let face = read_geometry(input, "face")?;
++    let axis_origin = read_xyz(input, "axisOrigin")?;
++    let axis_direction = read_xyz(input, "axisDirection")?;
++    let angle = read_channel_number(input, "angle")?;
++    Ok(operated("solid", BrepOperation::Revolve { face, axis_origin, axis_direction, angle }))
++}
++
+ fn sweep(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
+     let profile = read_geometry(input, "profile")?;
+     let path = read_geometry(input, "path")?;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-modelling.test.ts
+@@ -0,0 +1,33 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import fixture from "./🔣️stepped-modelling.json";
++
++const manifold = await loadManifold();
++manifold.setup();
++const { CrossSection, Manifold } = manifold;
++
++type Solid = { prism?: [[number, number], number]; sheet?: [number, number]; ring?: [number, number, number, number]; chamfer?: [number, number]; filleted?: [number, number] };
++
++const chamfered = (side: number, distance: number) => {
++  const half = side / 2;
++  const inner = half - distance;
++  const signs = [-1, 1];
++  return Manifold.hull(signs.flatMap((x) => signs.flatMap((y) => signs.flatMap((z): [number, number, number][] => [[x * half, y * inner, z * inner], [x * inner, y * half, z * inner], [x * inner, y * inner, z * half]]))));
++};
++
++const measured = ({ prism, sheet, ring, chamfer, filleted }: Solid) => {
++  if (prism) return Manifold.cube([prism[0][0], prism[0][1], prism[1]]).volume();
++  if (sheet) return CrossSection.square(sheet).area();
++  if (ring) {
++    const [inner, outer, height, angle] = ring;
++    return Manifold.revolve([[[inner, 0], [outer, 0], [outer, height], [inner, height]]], 4096, (angle * 180) / Math.PI).volume();
++  }
++  if (chamfer) return chamfered(...chamfer).volume();
++  const [side, radius] = filleted!;
++  const corner = Manifold.cube([radius, radius, side]).subtract(Manifold.cylinder(side, radius, radius, 4096));
++  return Manifold.cube([side, side, side]).subtract(corner).volume();
++};
++
++test("manifold reproduces the measure of every stepped modelling operation", () => {
++  for (const row of fixture.cases) expect(measured(row.solid as unknown as Solid)).toBeCloseTo(row.expected, 5);
++});
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-features.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-features.json
+@@ -3,11 +3,11 @@
+  {"operator":"brep.solid.chamfer","key":"ChamferAll","stepped":false,"inputs":{"geometry":{"shape":"turned"},"distance":0.1}},
+  {"operator":"brep.solid.filletEdges","key":"FilletEdges","stepped":false,"inputs":{"geometry":{"shape":"turned"},"edges":{"edges":"turned","at":[0]},"radius":0.1}},
+  {"operator":"brep.solid.chamferEdges","key":"ChamferEdges","stepped":false,"inputs":{"geometry":{"shape":"turned"},"edges":{"edges":"turned","at":[0]},"distance":0.1}},
+- {"operator":"brep.solid.chamferAsymmetric","key":"ChamferAsymmetric","stepped":false,"inputs":{"geometry":{"shape":"turned"},"d1":0.1,"d2":0.2}},
+- {"operator":"brep.solid.filletVariable","key":"FilletVariableSelected","stepped":false,"inputs":{"geometry":{"shape":"turned"},"edges":{"edges":"turned","at":[0]},"radiusStart":0.1,"radiusEnd":0.2}},
++ {"operator":"brep.solid.chamferAsymmetric","key":"ChamferAsymmetric","stepped":true,"inputs":{"geometry":{"shape":"turned"},"d1":0.1,"d2":0.2}},
++ {"operator":"brep.solid.filletVariable","key":"FilletVariableSelected","stepped":true,"inputs":{"geometry":{"shape":"turned"},"edges":{"edges":"turned","at":[0]},"radiusStart":0.1,"radiusEnd":0.2}},
+  {"operator":"brep.solid.shell","key":"Shell","stepped":false,"inputs":{"geometry":{"shape":"turned"},"thickness":0.1,"openFaces":{"faces":"turned","at":[0]}}},
+  {"operator":"brep.solid.offsetSolid","key":"OffsetSolid","stepped":false,"inputs":{"geometry":{"shape":"turned"},"distance":0.1}},
+- {"operator":"brep.surf.offset","key":"OffsetFace","stepped":false,"inputs":{"face":{"shape":"saddle"},"distance":0.1}},
++ {"operator":"brep.surf.offset","key":"OffsetFace","stepped":true,"inputs":{"face":{"shape":"saddle"},"distance":0.1}},
+  {"operator":"brep.solid.draft","key":"Draft","stepped":false,"inputs":{"geometry":{"shape":"turned"},"faces":{"faces":"turned","at":[2]},"pullDirection":[0,0,1],"neutralPoint":[0,0,3],"angle":0.05}},
+  {"operator":"brep.solid.defeature","key":"Defeature","stepped":true,"inputs":{"geometry":{"shape":"turned"},"faces":{"faces":"turned","at":[0]}}}
+ ]}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-sweeps.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-sweeps.json
+@@ -1,7 +1,7 @@
+ {"cases":[
+- {"operator":"brep.solid.extrude","key":"ExtrudeWire","stepped":false,"inputs":{"wire":{"shape":"spline"},"vector":[0,0,2]}},
+- {"operator":"brep.sweep.extrude","key":"ExtrudeFace","stepped":false,"inputs":{"face":{"shape":"sheet"},"vector":[1,0,2]}},
+- {"operator":"brep.sweep.revolve","key":"Revolve","stepped":false,"inputs":{"face":{"shape":"sheet"},"axisOrigin":[-2,0,0],"axisDirection":[0,1,0],"angle":1.5}},
++ {"operator":"brep.solid.extrude","key":"ExtrudeWire","stepped":true,"inputs":{"wire":{"shape":"spline"},"vector":[0,0,2]}},
++ {"operator":"brep.sweep.extrude","key":"ExtrudeFace","stepped":true,"inputs":{"face":{"shape":"sheet"},"vector":[1,0,2]}},
++ {"operator":"brep.sweep.revolve","key":"Revolve","stepped":true,"inputs":{"face":{"shape":"sheet"},"axisOrigin":[-2,0,0],"axisDirection":[0,1,0],"angle":1.5}},
+  {"operator":"brep.sweep.sweep","key":"Sweep","stepped":true,"inputs":{"profile":{"shape":"profile"},"path":{"shape":"bent"}}},
+  {"operator":"brep.sweep.pipe","key":"Pipe","stepped":true,"inputs":{"profile":{"shape":"profile"},"path":{"shape":"bent"}}},
+  {"operator":"brep.sweep.loft","key":"Loft","stepped":true,"inputs":{"profiles":{"list":[{"shape":"profile"},{"shape":"frame"}]},"smooth":0}},
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-modelling.json
+@@ -0,0 +1,8 @@
++{"stock":[{"name":"cube","operator":"brep.prim3d.box","inputs":{"width":2,"depth":2,"height":2}}],"cases":[
++ {"name":"extruded sheet","operator":"brep.sweep.extrude","key":"ExtrudeFace","inputs":{"face":{"output":{"operator":"brep.surf.planarFace","inputs":{"points":{"list":[[-1.0,-0.5,0],[1.0,-0.5,0],[1.0,0.5,0],[-1.0,0.5,0]]}}}},"vector":[0,0,3]},"measure":"volume","expected":6,"solid":{"prism":[[2,1],3]}},
++ {"name":"extruded rectangle wire","operator":"brep.solid.extrude","key":"ExtrudeWire","inputs":{"wire":{"output":{"operator":"brep.curve.rectangle","inputs":{"width":2,"height":1}}},"vector":[0,0,3]},"measure":"volume","expected":6,"solid":{"prism":[[2,1],3]}},
++ {"name":"revolved meridional square","operator":"brep.sweep.revolve","key":"Revolve","inputs":{"face":{"output":{"operator":"brep.surf.planarFace","inputs":{"points":{"list":[[1,0,0],[2,0,0],[2,1,0],[1,1,0]]}}}},"axisOrigin":[0,0,0],"axisDirection":[0,1,0],"angle":1.5},"measure":"volume","expected":2.25,"tolerance":0.0001,"solid":{"ring":[1,2,1,1.5]}},
++ {"name":"offset sheet","operator":"brep.surf.offset","key":"OffsetFace","inputs":{"face":{"output":{"operator":"brep.surf.planarFace","inputs":{"points":{"list":[[-1.0,-0.5,0],[1.0,-0.5,0],[1.0,0.5,0],[-1.0,0.5,0]]}}}},"distance":0.5},"measure":"area","expected":2,"solid":{"sheet":[2,1]}},
++ {"name":"chamfered cube","operator":"brep.solid.chamferAsymmetric","key":"ChamferAsymmetric","inputs":{"geometry":{"output":{"operator":"brep.prim3d.box","inputs":{"width":2,"depth":2,"height":2}}},"d1":0.25,"d2":0.25},"measure":"volume","expected":7.333333333333333,"solid":{"chamfer":[2,0.25]}},
++ {"name":"variably filleted edge of constant radius","operator":"brep.solid.filletVariable","key":"FilletVariableSelected","inputs":{"geometry":{"shape":"cube"},"edges":{"edges":"cube","at":[0]},"radiusStart":0.5,"radiusEnd":0.5},"measure":"volume","expected":7.892699081698725,"tolerance":0.0001,"solid":{"filleted":[2,0.5]}}
++]}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+@@ -479,7 +479,11 @@
+     let _direct = semio_s_plugin_flow_brep::direct_routes_only();
+     let session = Session::new();
+     let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
+-    let world = world(&session, &registry);
++    let mut world = world(&session, &registry);
++    for row in table["stock"].as_array().into_iter().flatten() {
++        let output = registry.dispatch_cold(row["operator"].as_str().unwrap(), world.input(&row["inputs"])).unwrap_or_else(|error| panic!("{}: {error}", row["name"]));
++        world.shapes.insert(row["name"].as_str().unwrap().to_string(), first_value(&output));
++    }
+     let mut caller = OriginalJobFixtureCaller::admit(OperationId(operation), Generation(1), stock(), || Some(1000), 1500, 32768);
+     let live = || session.with_kernel(|kernel| Ok(kernel.live_handles())).unwrap();
+     for row in table["cases"].as_array().unwrap() {
+@@ -500,7 +504,8 @@
+         let measured = registry.dispatch_cold(&format!("brep.measure.{measure}"), Dictionary::new().insert("geometry", value)).unwrap();
+         let measured = semio_s_spatial_kernel_semio_session::read_channel_number(&measured, measure).unwrap();
+         let expected = row["expected"].as_f64().unwrap();
+-        assert!((measured - expected).abs() < 1e-6 * expected.abs().max(1.0), "{name}: {measured} != {expected}");
++        let tolerance = row["tolerance"].as_f64().unwrap_or(1e-6);
++        assert!((measured - expected).abs() < tolerance * expected.abs().max(1.0), "{name}: {measured} != {expected}");
+     }
+     caller.retire(stock());
+ }
+@@ -529,3 +534,8 @@
+     let measured = |channel: &str| semio_s_spatial_kernel_semio_session::read_channel_number(&output, channel).unwrap();
+     assert!((measured("volume") - (32.0 - std::f64::consts::PI / 2.0)).abs() < 1e-4, "{}", measured("volume"));
+ }
++
++#[test]
++fn modelling_operations_run_in_stages() {
++    stepped(include_str!("🔣️stepped-modelling.json"), 97221);
++}

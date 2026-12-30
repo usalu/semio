@@ -17,13 +17,16 @@ pub fn ignition_model(occupancy: &str) -> Option<(f64, f64, f64)> {
     }
 }
 
+/// ⏱️ Response time in minutes below which Table BB.4 counts an on-site fire brigade.
+pub const ONSITE_RESPONSE_MIN: f64 = 10.0;
+
 /// 🚒 Failure probability from the applicable response row of Table BB.4.
 pub fn brigade_failure(brigade: &str, minutes: f64, project: f64) -> Option<f64> {
     match brigade {
         "public" if minutes.is_finite() && minutes > 0.0 =>
             Some(0.2 + 0.3 * ((minutes - 15.0) / 5.0).clamp(0.0, 1.0)),
-        "onsite_four" if minutes.is_finite() && minutes > 0.0 && minutes < 10.0 => Some(0.02),
-        "onsite_two" if minutes.is_finite() && minutes > 0.0 && minutes < 10.0 => Some(0.05),
+        "onsite_four" if minutes.is_finite() && minutes > 0.0 && minutes < ONSITE_RESPONSE_MIN => Some(0.02),
+        "onsite_two" if minutes.is_finite() && minutes > 0.0 && minutes < ONSITE_RESPONSE_MIN => Some(0.05),
         "project" if project > 0.0 && project <= 1.0 => Some(project),
         _ => None,
     }

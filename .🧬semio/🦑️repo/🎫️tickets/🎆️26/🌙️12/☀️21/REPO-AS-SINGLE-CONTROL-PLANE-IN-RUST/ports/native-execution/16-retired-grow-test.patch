@@ -1,0 +1,432 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/💽️image-recovery/grow.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/💽️image-recovery/grow.json
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/💽️image-recovery/grow.json
++++ /dev/null	1970-01-01 00:00:00 +0000
+@@ -1,46 +0,0 @@
+-[
+-  {
+-    "args": [
+-      "run",
+-      "repo-cache-reset:cache-grow-rust"
+-    ],
+-    "expected": true
+-  },
+-  {
+-    "args": [
+-      "run",
+-      "repo-cache-reset:cache-grow-rust",
+-      "--output=stream"
+-    ],
+-    "expected": true
+-  },
+-  {
+-    "args": [
+-      "run",
+-      "repo-cache-reset:cache-grow-rust",
+-      "--path=/tmp"
+-    ],
+-    "expected": false
+-  },
+-  {
+-    "args": [
+-      "run",
+-      "repo-cache-reset:cache-grow-rust:release"
+-    ],
+-    "expected": false
+-  },
+-  {
+-    "args": [
+-      "run",
+-      "repo-cache-reset:cache-grow-products"
+-    ],
+-    "expected": false
+-  },
+-  {
+-    "args": [
+-      "exec",
+-      "repo-cache-reset:cache-grow-rust"
+-    ],
+-    "expected": false
+-  }
+-]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/💽️image-recovery/grow.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/💽️image-recovery/grow.test.ts
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/💽️image-recovery/grow.test.ts
++++ /dev/null	1970-01-01 00:00:00 +0000
+@@ -1,27 +0,0 @@
+-import {test,expect} from "bun:test";
+-import {Database} from "bun:sqlite";
+-import Ajv from "ajv";
+-import cases from "./grow.json" with {type:"json"};
+-import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+-import {readNativeRepoRecoveryPlanV1,runNativeRepoRecoveryV1,admitsNativeImageDiskRecoveryV1} from "../../🟦️.ts";
+-import {readElasticGrowArgumentsV1} from "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📜️script.ts";
+-import {createIssuedResourceControlV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+-import {declareLibraryBuildTestEnvelopeV1} from "../../../../../🧪️testing/🪪️native-birth/🟦️.ts";
+-import {withBuildTestInvocationV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
+-
+-declareLibraryBuildTestEnvelopeV1({suite:"build-command-line",maximumElapsedMilliseconds:180000});
+-
+-test("only the exact Rust grow owner bypasses graph planning",async()=>{
+- const db=new Database(":memory:"),validate=new Ajv().compile(schema.$defs.GrowRouteCase);
+- try{for(const row of cases){
+-  const oracle=db.query("SELECT json_extract(?1,'$[0]')='run' AND json_extract(?1,'$[1]')='repo-cache-reset:cache-grow-rust' AND (json_array_length(?1)=2 OR (json_array_length(?1)=3 AND json_extract(?1,'$[2]')='--output=stream')) AS accepted").get(JSON.stringify(row.args)) as {accepted:number};
+-  expect(validate(row)).toBe(true);expect(Boolean(oracle.accepted)).toBe(row.expected);
+-  const plan=readNativeRepoRecoveryPlanV1(process.cwd(),row.args);expect(plan?.kind==='cache-image'&&plan.target.operation==='grow').toBe(row.expected);
+- }
+- const args=['run','repo-cache-reset:cache-grow-rust'],plan=readNativeRepoRecoveryPlanV1(process.cwd(),args);
+- expect(admitsNativeImageDiskRecoveryV1(process.cwd(),plan,{SEMIO_DISK_RECOVERY_CHILD:'1',SEMIO_DISK_RECOVERY_IMAGE_VOLUME:'{}'},'darwin',()=>({device:1,availableBytes:1,totalBytes:2}))).toBe(false);
+- for(const value of [undefined,'0','-1','1.5','9007199254740992','garbage'])expect(()=>readElasticGrowArgumentsV1(['rust'],{SEMIO_IMAGE_GROW_MINIMUM_FREE_BYTES:value})).toThrow();
+- expect(readElasticGrowArgumentsV1(['rust'],{SEMIO_IMAGE_GROW_MINIMUM_FREE_BYTES:'23944454144'}).minimumFreeBytes).toBe(23944454144);
+- await withBuildTestInvocationV1(async original=>{const control=createIssuedResourceControlV1(original,'test:rust-grow',5000);let called=false;expect(await runNativeRepoRecoveryV1(process.cwd(),args,original,control,{image:async(context,target)=>{called=true;expect(context.invocation).toBe(original);expect(context.control).toBe(control);expect(target).toEqual({operation:'grow',profile:'rust'});}})).toBe(true);expect(called).toBe(true);});
+- }finally{db.close();}
+-});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/💽️image-recovery/🌡️capacity.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/💽️image-recovery/🌡️capacity.json
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/💽️image-recovery/🌡️capacity.json
++++ /dev/null	1970-01-01 00:00:00 +0000
+@@ -1,14 +0,0 @@
+-{
+-  "cases": [
+-    { "args": ["run", "repo-cache-reset:cache-grow-rust", "--output=stream"], "darwin": "command" },
+-    { "args": ["run", "repo-cache-reset:cache-grow-rust", "--path=/untrusted"], "darwin": "run" },
+-    { "args": ["run", "repo-cache-reset:cache-reclaim-rust", "--output=stream"], "darwin": "command" },
+-    { "args": ["run", "repo-cache-reset:cache-reclaim-wait-rust", "--output=stream"], "darwin": "command" },
+-    { "args": ["run", "repo-cache-reset:cache-reclaim-wait-rust", "--path=/untrusted"], "darwin": "run" },
+-    { "args": ["run", "repo-cache-reset:cache-reclaim-wait-graph"], "darwin": "run" },
+-    { "args": ["run", "repo-cache-reset:cache-reclaim-graph"], "darwin": "command" },
+-    { "args": ["run", "repo-cache-reset:cache-regrow-rust"], "darwin": "run" },
+-    { "args": ["run", "repo-cache-reset:cache-reclaim-rust", "--path=/untrusted"], "darwin": "run" },
+-    { "args": ["run", "a-project:cache-reclaim-rust"], "darwin": "run" }
+-  ]
+-}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/💽️image-recovery/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/💽️image-recovery/🔣️.json
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/💽️image-recovery/🔣️.json
++++ /dev/null	1970-01-01 00:00:00 +0000
+@@ -1,325 +0,0 @@
+-{
+-  "version": 1,
+-  "cases": [
+-    {
+-      "args": ["run", "repo-cache-reset:cache-reclaim-wait-rust"],
+-      "platform": "darwin",
+-      "marked": false,
+-      "request": null,
+-      "volume": { "device": 7, "availableBytes": 35000000000, "totalBytes": 100000000000 },
+-      "name": "bounded Rust reclaim under real tight volume pressure",
+-      "admit": true
+-    },
+-    {
+-      "args": ["run", "repo-cache-reset:cache-reclaim-wait-rust"],
+-      "platform": "darwin",
+-      "marked": false,
+-      "request": null,
+-      "volume": { "device": 7, "availableBytes": 60000000000, "totalBytes": 100000000000 },
+-      "name": "bounded Rust reclaim refuses resolved pressure",
+-      "admit": false
+-    },
+-    {
+-      "args": ["run", "repo-cache-reset:cache-reclaim-wait-rust"],
+-      "platform": "darwin",
+-      "marked": true,
+-      "request": { "version": 1, "device": 7, "requiredFreeBytes": 50000000000 },
+-      "volume": { "device": 7, "availableBytes": 35000000000, "totalBytes": 100000000000 },
+-      "name": "automatic pressure cannot select the bounded operator wait",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-regrow-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": true,
+-      "request": {
+-        "version": 1,
+-        "device": 7,
+-        "requiredFreeBytes": 8192
+-      },
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "owned low device",
+-      "admit": true
+-    },
+-    {
+-      "args": [
+-        "exec",
+-        "repo-cache-reset:cache-regrow-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": true,
+-      "request": {
+-        "version": 1,
+-        "device": 7,
+-        "requiredFreeBytes": 8192
+-      },
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "other verb",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "other:cache-regrow-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": true,
+-      "request": {
+-        "version": 1,
+-        "device": 7,
+-        "requiredFreeBytes": 8192
+-      },
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "arbitrary target",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-regrow-rust",
+-        "--path=/unknown"
+-      ],
+-      "platform": "darwin",
+-      "marked": true,
+-      "request": {
+-        "version": 1,
+-        "device": 7,
+-        "requiredFreeBytes": 8192
+-      },
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "paths through extra args",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-regrow-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": true,
+-      "request": null,
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "forged marker alone",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-regrow-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": false,
+-      "request": {
+-        "version": 1,
+-        "device": 7,
+-        "requiredFreeBytes": 8192
+-      },
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "request without marker",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-regrow-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": true,
+-      "request": {
+-        "version": 1,
+-        "device": 7,
+-        "requiredFreeBytes": 8192
+-      },
+-      "volume": {
+-        "device": 8,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "foreign device",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-regrow-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": true,
+-      "request": {
+-        "version": 1,
+-        "device": 7,
+-        "requiredFreeBytes": 8192
+-      },
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 8192,
+-        "totalBytes": 16384
+-      },
+-      "name": "already fits",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-regrow-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": true,
+-      "request": {
+-        "version": 1,
+-        "device": 7,
+-        "requiredFreeBytes": 32768
+-      },
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "impossible request",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-regrow-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": true,
+-      "request": {
+-        "version": 1,
+-        "device": 7,
+-        "requiredFreeBytes": 8192
+-      },
+-      "volume": null,
+-      "name": "unknown device",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-regrow-rust"
+-      ],
+-      "platform": "linux",
+-      "marked": true,
+-      "request": {
+-        "version": 1,
+-        "device": 7,
+-        "requiredFreeBytes": 8192
+-      },
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "foreign platform",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-reclaim-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": true,
+-      "request": {
+-        "version": 1,
+-        "device": 7,
+-        "requiredFreeBytes": 8192
+-      },
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "reclaim proven exact",
+-      "admit": true
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-reclaim-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": false,
+-      "request": null,
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "manual in-place reclaim",
+-      "admit": true
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-reclaim-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": false,
+-      "request": null,
+-      "volume": null,
+-      "name": "manual reclaim without an image",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-regrow-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": false,
+-      "request": null,
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "manual image regrow",
+-      "admit": false
+-    },
+-    {
+-      "args": [
+-        "run",
+-        "repo-cache-reset:cache-reclaim-rust"
+-      ],
+-      "platform": "darwin",
+-      "marked": true,
+-      "request": null,
+-      "volume": {
+-        "device": 7,
+-        "availableBytes": 1024,
+-        "totalBytes": 16384
+-      },
+-      "name": "marked reclaim without verified pressure",
+-      "admit": false
+-    }
+-  ]
+-}

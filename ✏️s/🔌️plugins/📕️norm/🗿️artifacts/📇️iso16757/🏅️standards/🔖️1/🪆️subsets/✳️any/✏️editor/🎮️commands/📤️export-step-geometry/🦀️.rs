@@ -1,6 +1,7 @@
 //! 📤️ Explicit ISO selected-geometry STEP command.
 use semio_framework_value_derive::{FromValue, ToValue};
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin, NoConfig, NoConfigMutation};
+use crate::export_faults::ExportFault;
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
 use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
 use semio_s_artifact_norm_iso16757_mutations::Iso16757Mutation;
 
@@ -9,17 +10,6 @@ use semio_s_artifact_norm_iso16757_mutations::Iso16757Mutation;
 #[dsl(keyword = "export-step-geometry")]
 #[value(rename_all = "camelCase")]
 pub struct ExportStepGeometry { pub geometry_id: String }
-
-/// 🔐 Verifies the exact snapshot read and operation authority for a STEP export.
-pub(crate) fn validate_input_authority(input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, semio_plugin::EditorApp<crate::Iso16757PlayApp>>, cx: &semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_value::ValueError> {
-    crate::static_box::authority(input, cx, [
-        "STEP geometry requires the original snapshot read",
-        "STEP geometry source binding changed",
-        "STEP geometry snapshot read is borrowed",
-        "STEP geometry snapshot read is missing",
-        "STEP geometry snapshot authority changed",
-    ])
-}
 
 /// 🧭️ Visits at most one original snapshot geometry per paid selection turn.
 #[derive(Default)]
@@ -39,7 +29,7 @@ impl StepBoxSelection {
         semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<P>() + std::mem::size_of::<Option<P>>() + std::mem::size_of::<Option<C>>() + std::mem::size_of::<Option<T>>() + std::mem::size_of::<Option<S>>(), depth: 1, ..Default::default() }
     }
     pub(crate) fn writer_admission_demand() -> semio_framework_value::RetirementDemand {
-        use semio_s_artifact_stdio_step_geometry::geometry::StepSessionDelivery as W;
+        use crate::step_session::StepSessionDelivery as W;
         use semio_s_spatial_kernel_semio_session::{BoxSessionSource as S, SessionCapture as C};
         semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<W>() + std::mem::size_of::<Option<W>>() + std::mem::size_of::<Option<C>>() + std::mem::size_of::<Option<String>>() + std::mem::size_of::<Option<S>>(), depth: 1, ..Default::default() }
     }
@@ -62,15 +52,15 @@ impl StepBoxSelection {
         use semio_framework_value::{RetainedCloneProgress, ValueError, ValueRefusalKind};
         cx.original_source_parent()?;
         if self.binding.as_ref().is_some_and(|binding| !binding.matches(cx)) { return Err(ValueError::invariant("STEP selection Source changed").into()); }
-        validate_input_authority(input, cx)?;
+        crate::static_box::authority(input, cx)?;
         let crate::Iso16757Command::ExportStepGeometry(command) = input.command else { return Err(ValueError::invariant("STEP geometry command changed").into()); };
-        if command.geometry_id.is_empty() || command.geometry_id.len() > 1024 || command.geometry_id.chars().count() > 256 { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "STEP geometry identifier is outside its schema bounds").into()); }
+        if command.geometry_id.is_empty() || command.geometry_id.len() > 1024 || command.geometry_id.chars().count() > 256 { return Err(ExportFault::GeometryId.into()); }
         if cx.is_cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "STEP geometry selection cancelled").into()); }
         if self.xyz.is_some() { return Ok(true); }
-        let Some((id, object)) = input.snapshot.geometry.objects.get_index(self.position) else { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "selected STEP geometry does not exist").into()); };
+        let Some((id, object)) = input.snapshot.geometry.objects.get_index(self.position) else { return Err(ExportFault::GeometryMissing.into()); };
         let demand = Self::demand();
         if !cx.retained_work_can_enter(demand) || !cx.charge_work_unit() { return Ok(false); }
-        let selected = Self::match_box(&command.geometry_id, id, object).map_err(|fault| ValueError::literal(ValueRefusalKind::InvalidValue, fault.step_message()))?;
+        let selected = Self::match_box(&command.geometry_id, id, object).map_err(ExportFault::from)?;
         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
         if self.binding.is_none() { self.binding = Some(semio_framework_job::OriginalSourceBinding::borrow(cx)); }
         if let Some(xyz) = selected { self.xyz = Some(xyz); Ok(true) } else { self.position += 1; Ok(false) }
@@ -148,7 +138,7 @@ impl StepBoxSelection {
         capture: &mut Option<semio_s_spatial_kernel_semio_session::SessionCapture>,
         key: &mut Option<String>,
         source: &mut Option<semio_s_spatial_kernel_semio_session::BoxSessionSource>,
-        output: &mut Option<semio_s_artifact_stdio_step_geometry::geometry::StepSessionDelivery>,
+        output: &mut Option<crate::step_session::StepSessionDelivery>,
         release_limit: usize,
         cx: &mut semio_framework_job::StepContext<'_>,
     ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
@@ -156,13 +146,13 @@ impl StepBoxSelection {
         if output.is_some() { return Err(ValueError::invariant("STEP writer recipient is occupied").into()); }
         if self.xyz(cx)?.is_none() { return Err(ValueError::invariant("STEP geometry selection is incomplete").into()); }
         if cx.is_cancelled() { return Ok(false); }
-        let copy = std::mem::size_of::<semio_s_artifact_stdio_step_geometry::geometry::StepSessionDelivery>() + std::mem::size_of::<Option<semio_s_artifact_stdio_step_geometry::geometry::StepSessionDelivery>>() + std::mem::size_of::<Option<semio_s_spatial_kernel_semio_session::SessionCapture>>() + std::mem::size_of::<Option<String>>() + std::mem::size_of::<Option<semio_s_spatial_kernel_semio_session::BoxSessionSource>>();
+        let copy = std::mem::size_of::<crate::step_session::StepSessionDelivery>() + std::mem::size_of::<Option<crate::step_session::StepSessionDelivery>>() + std::mem::size_of::<Option<semio_s_spatial_kernel_semio_session::SessionCapture>>() + std::mem::size_of::<Option<String>>() + std::mem::size_of::<Option<semio_s_spatial_kernel_semio_session::BoxSessionSource>>();
         let demand = RetirementDemand { copy_bytes: copy, depth: 1, ..Default::default() };
         if cx.retained_grant().maximum_items < 2 || !cx.retained_work_can_enter(demand) || cx.fuel_remaining() < 2 { return Ok(false); }
-        let Some(writer) = semio_s_artifact_stdio_step_geometry::geometry::StepSessionDelivery::admit(capture, key, source, release_limit, cx)? else { return Ok(false); };
+        let Some(writer) = crate::step_session::StepSessionDelivery::admit(capture, key, source, release_limit, cx)? else { return Ok(false); };
         *output = Some(writer);
         if !cx.charge_work_unit() { return Err(ValueError::invariant("STEP writer placement lost its original work").into()); }
-        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Option<semio_s_artifact_stdio_step_geometry::geometry::StepSessionDelivery>>(), ..Default::default() })?;
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Option<crate::step_session::StepSessionDelivery>>(), ..Default::default() })?;
         Ok(true)
     }
 
@@ -201,5 +191,5 @@ mod tests;
 
 /// 🛑 Requires the retained STEP geometry job and its original download owner.
 pub fn handle(_: &ExportStepGeometry, _: &ArtifactView<'_, Iso16757Snapshot>, _: &ConfigView<'_, NoConfig>) -> Result<Emit<Iso16757Mutation, NoConfigMutation>, Fault> {
-    Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.iso16757.step-original-required"), "STEP geometry export requires the original retained geometry job"))
+    Err(ExportFault::StepJob.into())
 }

@@ -1,0 +1,72 @@
+{
+  "captured": {
+    "document": "picture-document",
+    "byte": 7
+  },
+  "cases": [
+    {
+      "name": "same revision",
+      "mode": "image",
+      "document": "picture-document",
+      "byte": 7,
+      "details": "both",
+      "allowed": true
+    },
+    {
+      "name": "document changed",
+      "mode": "image",
+      "document": "picture-document",
+      "byte": 8,
+      "details": "both",
+      "allowed": false
+    },
+    {
+      "name": "another document with the same revision",
+      "mode": "image",
+      "document": "another-document",
+      "byte": 7,
+      "details": "both",
+      "allowed": false
+    },
+    {
+      "name": "revision omitted",
+      "mode": "image",
+      "document": "picture-document",
+      "byte": 7,
+      "details": "document",
+      "allowed": false
+    },
+    {
+      "name": "owner omitted",
+      "mode": "image",
+      "document": "picture-document",
+      "byte": 7,
+      "details": "none",
+      "allowed": false
+    },
+    {
+      "name": "detached import test",
+      "mode": "image",
+      "document": null,
+      "byte": 0,
+      "details": "none",
+      "allowed": true
+    },
+    {
+      "name": "detached session cannot verify a picker",
+      "mode": "image",
+      "document": null,
+      "byte": 0,
+      "details": "both",
+      "allowed": false
+    },
+    {
+      "name": "other modes unaffected",
+      "mode": "add",
+      "document": "another-document",
+      "byte": 8,
+      "details": "none",
+      "allowed": true
+    }
+  ]
+}

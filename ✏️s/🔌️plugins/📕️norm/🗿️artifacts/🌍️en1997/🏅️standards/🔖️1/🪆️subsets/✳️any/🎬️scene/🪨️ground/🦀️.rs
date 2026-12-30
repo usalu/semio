@@ -24,7 +24,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
         }
         let origin = v3(layout.min[0], layout.min[1], -top);
         let binding = ctx.binding(&layer.id, &[]);
-        let name = loc(&format!("Layer {} ({})", layer.id, layer.soil_type), &format!("Schicht {} ({})", layer.id, layer.soil_type));
+        let name = loc(&format!("Layer {} ({})", layer.id, layer.soil_type.labels().label_en), &format!("Schicht {} ({})", layer.id, layer.soil_type.labels().label_de));
         let (phi, gamma, c) = (layer.phi_prime_deg, layer.gamma / 1000.0, layer.cohesion_effective / 1000.0);
         out.push(
             Spec::new(
@@ -45,7 +45,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
             .bound(binding)
             .channel(ColourChannel::Role)
             .opacity(GROUND_OPACITY)
-            .detail(format!("{:.2} to {:.2} m, phi' {phi:.1} deg, c' {c:.1} kPa, gamma {gamma:.1} kN/m3", top, bottom), format!("{:.2} bis {:.2} m, phi' {phi:.1} Grad, c' {c:.1} kPa, gamma {gamma:.1} kN/m3", top, bottom))
+            .detail(format!("{:.2} to {:.2} m, phi' {phi:.1} deg, c' {c:.1} kPa, gamma {gamma:.1} kN/m3", top, bottom), format!("{} bis {} m, phi' {} Grad, c' {} kPa, gamma {} kN/m3", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", top)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", bottom)), semio_s_plugin_norm_compliance::german_number(format_args!("{phi:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{c:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{gamma:.1}"))))
             .handles(ctx.handles_of(&layer.id)),
             &[origin.clone(), v3(layout.max[0], layout.max[1], -bottom)],
         );
@@ -54,7 +54,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
             Annotation::Label {
                 id: format!("{}:label", layer.id),
                 anchor: corner.clone(),
-                text: loc(&format!("{} phi' {phi:.0} deg, c' {c:.0} kPa, gamma {gamma:.1} kN/m3", layer.soil_type), &format!("{} phi' {phi:.0} Grad, c' {c:.0} kPa, gamma {gamma:.1} kN/m3", layer.soil_type)),
+                text: loc(&format!("{} phi' {phi:.0} deg, c' {c:.0} kPa, gamma {gamma:.1} kN/m3", layer.soil_type.labels().label_en), &format!("{} phi' {phi:.0} Grad, c' {c:.0} kPa, gamma {} kN/m3", layer.soil_type.labels().label_de, semio_s_plugin_norm_compliance::german_number(format_args!("{gamma:.1}")))),
                 tone: Tone::Neutral,
             },
             &corner,
@@ -89,14 +89,14 @@ pub fn water(ctx: &Ctx, out: &mut Out) {
             loc("Groundwater table", "Grundwasserspiegel"),
             LAYER_WATER,
         )
-        .detail(format!("{:.2} m below ground", d.groundwater_level), format!("{:.2} m unter Gelände", d.groundwater_level))
+        .detail(format!("{:.2} m below ground", d.groundwater_level), format!("{} m unter Gelände", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", d.groundwater_level))))
         .opacity(WATER_OPACITY)
         .handles(ctx.handles_of("groundwater")),
         &plane,
     );
     let anchor = v3(x0, y0, z);
     out.annotate(
-        Annotation::Label { id: "groundwater:label".into(), anchor: anchor.clone(), text: loc(&format!("GWL {:.2} m", d.groundwater_level), &format!("GW {:.2} m", d.groundwater_level)), tone: Tone::Info },
+        Annotation::Label { id: "groundwater:label".into(), anchor: anchor.clone(), text: loc(&format!("GWL {:.2} m", d.groundwater_level), &format!("GW {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", d.groundwater_level)))), tone: Tone::Info },
         &anchor,
     );
     for well in d.layer_waters.iter().filter(|w| w.well_radius > 1e-6 && w.well_water_depth > 0.0) {
@@ -117,7 +117,7 @@ pub fn water(ctx: &Ctx, out: &mut Out) {
             )
             .detail(
                 format!("water level {:.2} m below ground in the well, radius {:.2} m", well.well_water_depth, well.well_radius),
-                format!("Wasserspiegel {:.2} m unter Gelände im Brunnen, Radius {:.2} m", well.well_water_depth, well.well_radius),
+                format!("Wasserspiegel {} m unter Gelände im Brunnen, Radius {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", well.well_water_depth)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", well.well_radius))),
             )
             .opacity(WATER_OPACITY)
             .handles(ctx.handles_of(&well.id)),

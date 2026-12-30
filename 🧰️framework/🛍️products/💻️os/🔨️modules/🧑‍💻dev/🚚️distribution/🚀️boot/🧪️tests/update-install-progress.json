@@ -1,0 +1,60 @@
+[
+  {
+    "name": "an existing controlled installer can be cancelled before the first byte",
+    "controlled": true,
+    "existing": true,
+    "foreground": false,
+    "refuseOnce": false,
+    "before": "updating"
+  },
+  {
+    "name": "a new controlled installer can be cancelled before transfer progress",
+    "controlled": true,
+    "existing": false,
+    "foreground": false,
+    "refuseOnce": false,
+    "before": "updating"
+  },
+  {
+    "name": "the foreground save keeps priority until it clears",
+    "controlled": true,
+    "existing": false,
+    "foreground": true,
+    "refuseOnce": false,
+    "before": "savingBeforeReload"
+  },
+  {
+    "name": "a refused cancel can be retried",
+    "controlled": true,
+    "existing": true,
+    "foreground": false,
+    "refuseOnce": true,
+    "before": "updating"
+  },
+  {
+    "name": "first install remains owned by cold startup",
+    "controlled": false,
+    "existing": false,
+    "foreground": false,
+    "refuseOnce": false,
+    "before": null
+  },
+  {
+    "name": "a replacement controller cannot resume or cancel the retired transfer",
+    "controlled": true,
+    "existing": true,
+    "foreground": false,
+    "refuseOnce": false,
+    "before": "updating",
+    "retire": true
+  },
+  {
+    "name": "a completed download waits behind the foreground save",
+    "controlled": true,
+    "existing": false,
+    "foreground": true,
+    "refuseOnce": false,
+    "before": "savingBeforeReload",
+    "finishWhileSaving": true
+  }
+]

@@ -28,7 +28,7 @@ describe("browser thumbnail tracking", () => {
       expect(openStore).not.toHaveBeenCalled();
       expect(savedSnapshot).not.toHaveBeenCalled();
     } else {
-      await vi.waitFor(() => expect(savedSnapshot).toHaveBeenCalledWith("workbook"));
+      await vi.waitFor(() => expect(savedSnapshot).toHaveBeenCalledWith("workbook", { unpictured: true }));
       expect(openStore).toHaveBeenCalledTimes(1);
       expect(savedSnapshot).toHaveBeenCalledTimes(1);
     }
@@ -36,18 +36,17 @@ describe("browser thumbnail tracking", () => {
 });
 
 describe("a document that is left", () => {
-  it("keeps the picture it had drawn, before the keeper's own turn came", async () => {
-    const head = { revision: 3 }, kept = new Uint8Array(8);
-    const store = { savedSnapshot: vi.fn(async () => ({ head })), setThumbnailForHead: vi.fn(async () => true), subscribe: vi.fn() };
-    const paint = vi.fn<PicturePainterV1>(async () => kept);
-    const track = createDocumentPictureTrackerV1({ snapshot: () => ({ activeId: "house" }), captureRevision: vi.fn() }, async () => store as never, paint);
+  it("preserves the stored thumbnail without an active proof", async () => {
+    const head = { revision: 3 };
+    const store = { savedSnapshot: vi.fn(async () => ({ head })), setThumbnailForHead: vi.fn(), subscribe: vi.fn() };
+    const track = createDocumentPictureTrackerV1({ snapshot: () => ({ activeId: "house" }), captureRevision: vi.fn(async () => () => true) }, async () => store as never, vi.fn());
     const app = { id: "editor", io: { ports: fixtures.ports.find(row => row.output !== null)!.ports } } as never, handle = { exportAppMedia: vi.fn() } as never;
     const withdraw = offerDrawnPictureV1("7", "icon", `data:image/svg+xml,${encodeURIComponent(fixtures.pictures[0]!.svg!)}`);
     track("house", { instanceId: 7, app, handle });
-    track("empty", { instanceId: 8, app, handle });
+    track("empty", null);
     withdraw();
-    await vi.waitFor(() => expect(store.setThumbnailForHead).toHaveBeenCalledWith("house", head, kept));
-    expect(store.setThumbnailForHead).toHaveBeenCalledTimes(1);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(store.setThumbnailForHead).not.toHaveBeenCalled();
   });
 });
 

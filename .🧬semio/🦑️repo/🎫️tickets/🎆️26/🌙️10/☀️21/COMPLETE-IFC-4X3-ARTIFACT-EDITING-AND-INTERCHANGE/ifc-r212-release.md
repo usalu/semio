@@ -1,0 +1,13 @@
+# Standalone IFC Pages R212
+
+R212 was staged December 29 at 17:03 UTC. The local checkout has eight byte-verified assets totaling 6,512,492 bytes. Inventory SHA-256 `eba8b9fecbfae24297189bfd736816bf64d0fb63adf1df210114b600a6c84695`. The user retains commit and push.
+
+- Both official IFC4.3 angle-unit samples now render product #77, a direct semicircle extrusion defined by a parameter-trimmed circle and a connecting line. Degree and radian operands use their declared angle units. Endpoint adjustment must fit both the declared context precision and the captured world-space tessellation tolerance. The other composite products #131 and #180 retain their unavailable diagnostics.
+- Exact combined Chromium verified the selected raster and unchanged native download in both official files. It also checked numeric creation paste guards, existing numeric editing and logical authoring. Four tests and 69 assertions `20261229T170310237Z-20641-mtp69v`. The current ordinary geometry entry point renders 144 triangles for #77 in each file `20261229T170445389Z-47317-7s0kgo`.
+- Independent IfcOpenShell measured about 3.139526 m³ for each original semicircle. The neutral Three.js fixture checks, excessive precision refusal, reflected anisotropic transform, curve limits, and cancellation passed 8 tests and 39 assertions `20261229T170128862Z-93790-fzbmff`. [Source pins, independent geometry and exact bounds](ifc-composite-semicircle-plan.md)
+- Numeric occurrence authoring rejects line breaks and pastes that would exceed 128 characters after the current selection is replaced. Localized feedback preserves the draft and Undo history. R211 accepted the invalid authoring paste event `20261229T170031799Z-78487-x0puik`. Combined tests use browser-dispatched DOM paste events.
+- Combined strict check `20261229T170241632Z-12909-yea68j`, authenticated candidate builds `20261229T170258012Z-17698-ph2kov`, guarded four-file source install `20261229T170325585Z-24750-o3h4x0`, ordinary build `20261229T170339053Z-28611-dinq6w` and strict check `20261229T170339053Z-28609-3ob8ur`, stage `20261229T170350374Z-31042-f2qnig`, and independent installed comparison `20261229T170359031Z-33715-8mtl0o`.
+
+The last complete managed browser sweep is R210 with 113 tests. The R211 sweep is queued behind managed Cargo and catalog work. The native Rust test is queued for its normal Cargo grant. Authenticated shared IFC editing remains open. [R210 regression evidence](ifc-r210-release.md)
+
+A planned exact R212 system WebKit PNG retest reached its runtime deadline while queued behind native Cargo and catalog reservations. The browser process did not start in this run `20261229T170426663Z-41412-zdjywc`. R204 retains the previously verified system WebKit PNG result.

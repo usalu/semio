@@ -1,0 +1,187 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Proposed owned Ink asset delivery messages",
+  "definitions": {
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controllerId",
+        "appInstanceId",
+        "parentDocumentId",
+        "revision",
+        "generation",
+        "assetKey"
+      ],
+      "properties": {
+        "controllerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "appInstanceId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parentDocumentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "assetKey": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "handle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "binding",
+        "operationId"
+      ],
+      "properties": {
+        "binding": {
+          "$ref": "#/definitions/binding"
+        },
+        "operationId": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "binding",
+        "purpose"
+      ],
+      "properties": {
+        "kind": {
+          "const": "open"
+        },
+        "binding": {
+          "$ref": "#/definitions/binding"
+        },
+        "purpose": {
+          "enum": [
+            "save",
+            "playback"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle",
+        "mime",
+        "extent"
+      ],
+      "properties": {
+        "kind": {
+          "const": "opened"
+        },
+        "handle": {
+          "$ref": "#/definitions/handle"
+        },
+        "mime": {
+          "type": "string",
+          "minLength": 1
+        },
+        "extent": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle",
+        "offset",
+        "maximumBytes"
+      ],
+      "properties": {
+        "kind": {
+          "const": "read"
+        },
+        "handle": {
+          "$ref": "#/definitions/handle"
+        },
+        "offset": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "maximumBytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle",
+        "offset",
+        "dataBase64",
+        "terminal"
+      ],
+      "properties": {
+        "kind": {
+          "const": "page"
+        },
+        "handle": {
+          "$ref": "#/definitions/handle"
+        },
+        "offset": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "dataBase64": {
+          "type": "string"
+        },
+        "terminal": {
+          "type": "boolean"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "cancel",
+            "close",
+            "closed"
+          ]
+        },
+        "handle": {
+          "$ref": "#/definitions/handle"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "kind": "heartbeat",
+    "phase": "progress"
+  },
+  {
+    "kind": "heartbeat",
+    "phase": "module-fetch"
+  },
+  {
+    "kind": "heartbeat",
+    "phase": "module-ready"
+  },
+  {
+    "kind": "core-module",
+    "actorId": "sourcing",
+    "activationGeneration": "7",
+    "url": "https://site.test/core.wasm"
+  },
+  {
+    "kind": "heartbeat",
+    "phase": "actor-ready"
+  }
+]

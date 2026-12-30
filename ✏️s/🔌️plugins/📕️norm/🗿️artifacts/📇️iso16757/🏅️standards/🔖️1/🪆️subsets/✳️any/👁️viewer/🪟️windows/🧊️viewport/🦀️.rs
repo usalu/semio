@@ -9,7 +9,7 @@ use semio_s_plugin_norm_app_surface::interaction_domain_id;
 
 //#region 🔖️Constants
 pub const WINDOW_VIEWPORT: &str = "norm-iso16757-viewport";
-pub const CONTROLLER: &str = "s.norm.iso16757@1/*#viewer";
+pub const CONTROLLER: &str = "s.norm-product-data.iso16757@1/*#viewer";
 pub const BODY_VIEWPORT: &str = "norm.iso16757.view.viewport";
 //#endregion 🔖️Constants
 

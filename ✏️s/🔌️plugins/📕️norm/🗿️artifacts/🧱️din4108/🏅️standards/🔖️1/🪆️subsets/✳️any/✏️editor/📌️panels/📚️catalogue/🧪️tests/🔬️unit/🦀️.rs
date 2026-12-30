@@ -18,7 +18,9 @@ async fn renders_this_standards_catalogue_headline() {
 
 #[test]
 fn renders_reference_tables_with_examples() {
-    let view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let mut view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    view.tree_windows.push(semio_framework::TreeWindowRequest { body_key: BODY_CATALOGUE.into(), node_key: "norm-catalogue.table-verification-pressure-tests".into(), open: Some(true), offset: 0, rows: 4 });
     let windows = TreeWindows::for_body(&view, BODY_CATALOGUE);
     let node = render(Vec::new(), semio_ui_locale::Locale::En, "norm.catalogue", &windows, None).expect("catalogue");
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
@@ -50,6 +52,7 @@ fn design_lambda_table_matches_part4_const() {
 
 #[test]
 fn overview_sections_partition_authored_trace_and_render_last_rows() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let source: serde_json::Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../🧭️spec-trace/🔣️.json"))).expect("authored trace JSON");
     let sections = source["sections"].as_array().expect("overview sections");
     let tables = reference_tables();
@@ -75,4 +78,15 @@ fn overview_sections_partition_authored_trace_and_render_last_rows() {
     let mut expected = source["specIds"].as_array().expect("spec ids").iter().map(|id| id.as_str().expect("id").to_owned()).collect::<Vec<_>>();
     expected.sort();
     assert_eq!(ids, expected);
+}
+
+/// 🧭️ Every traced check id is emitted by an example document or a seeded design case, and every design-case entry of the trace produces a check.
+#[test]
+fn every_traced_check_is_emitted_by_an_example_or_a_design_case() {
+    use semio_s_plugin_norm_compliance::spec_trace::{assert_traced, Emitted};
+    let example = semio_s_artifact_norm_din4108_inferences::evaluate(&semio_s_artifact_norm_din4108_model::Din4108Snapshot::compliant_etics_dwelling());
+    let emitted = Emitted::default()
+        .with_checks(example.checks.iter().map(|check| check.id.as_str()))
+        .with_case_catalogue::<semio_s_artifact_norm_din4108_checks::design_cases::Din4108Cases>(semio_s_plugin_norm_compliance::AnnexChoice::De);
+    assert_traced(&semio_s_artifact_norm_din4108_spec_trace::TABLE, &emitted);
 }

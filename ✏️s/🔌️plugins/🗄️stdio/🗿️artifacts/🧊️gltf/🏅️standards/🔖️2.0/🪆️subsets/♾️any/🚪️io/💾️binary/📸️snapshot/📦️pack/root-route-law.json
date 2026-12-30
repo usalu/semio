@@ -1,0 +1,580 @@
+{
+  "rows": [
+    {
+      "owner": "Accessor",
+      "field": "extensions",
+      "path": [
+        1,
+        5,
+        "a",
+        10
+      ]
+    },
+    {
+      "owner": "Accessor",
+      "field": "extras",
+      "path": [
+        1,
+        5,
+        "a",
+        11
+      ]
+    },
+    {
+      "owner": "Animation",
+      "field": "extensions",
+      "path": [
+        1,
+        13,
+        "a",
+        3
+      ]
+    },
+    {
+      "owner": "Animation",
+      "field": "extras",
+      "path": [
+        1,
+        13,
+        "a",
+        4
+      ]
+    },
+    {
+      "owner": "AnimationSampler",
+      "field": "extensions",
+      "path": [
+        1,
+        13,
+        "a",
+        1,
+        "b",
+        3
+      ]
+    },
+    {
+      "owner": "AnimationSampler",
+      "field": "extras",
+      "path": [
+        1,
+        13,
+        "a",
+        1,
+        "b",
+        4
+      ]
+    },
+    {
+      "owner": "Asset",
+      "field": "extensions",
+      "path": [
+        1,
+        0,
+        4
+      ]
+    },
+    {
+      "owner": "Asset",
+      "field": "extras",
+      "path": [
+        1,
+        0,
+        5
+      ]
+    },
+    {
+      "owner": "BaseColor",
+      "field": "extensions",
+      "path": [
+        1,
+        8,
+        "a",
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "owner": "BaseColor",
+      "field": "extras",
+      "path": [
+        1,
+        8,
+        "a",
+        1,
+        1,
+        3
+      ]
+    },
+    {
+      "owner": "Buffer",
+      "field": "extensions",
+      "path": [
+        1,
+        7,
+        "a",
+        3
+      ]
+    },
+    {
+      "owner": "Buffer",
+      "field": "extras",
+      "path": [
+        1,
+        7,
+        "a",
+        4
+      ]
+    },
+    {
+      "owner": "BufferView",
+      "field": "extensions",
+      "path": [
+        1,
+        6,
+        "a",
+        6
+      ]
+    },
+    {
+      "owner": "BufferView",
+      "field": "extras",
+      "path": [
+        1,
+        6,
+        "a",
+        7
+      ]
+    },
+    {
+      "owner": "Camera",
+      "field": "extensions",
+      "path": [
+        1,
+        14,
+        "a",
+        2
+      ]
+    },
+    {
+      "owner": "Camera",
+      "field": "extras",
+      "path": [
+        1,
+        14,
+        "a",
+        3
+      ]
+    },
+    {
+      "owner": "Channel",
+      "field": "extensions",
+      "path": [
+        1,
+        13,
+        "a",
+        0,
+        "b",
+        2
+      ]
+    },
+    {
+      "owner": "Channel",
+      "field": "extras",
+      "path": [
+        1,
+        13,
+        "a",
+        0,
+        "b",
+        3
+      ]
+    },
+    {
+      "owner": "Document",
+      "field": "extensions",
+      "path": [
+        1,
+        17
+      ]
+    },
+    {
+      "owner": "Document",
+      "field": "extras",
+      "path": [
+        1,
+        18
+      ]
+    },
+    {
+      "owner": "Emissive",
+      "field": "extensions",
+      "path": [
+        1,
+        8,
+        "a",
+        4,
+        2
+      ]
+    },
+    {
+      "owner": "Emissive",
+      "field": "extras",
+      "path": [
+        1,
+        8,
+        "a",
+        4,
+        3
+      ]
+    },
+    {
+      "owner": "Image",
+      "field": "extensions",
+      "path": [
+        1,
+        10,
+        "a",
+        5
+      ]
+    },
+    {
+      "owner": "Image",
+      "field": "extras",
+      "path": [
+        1,
+        10,
+        "a",
+        6
+      ]
+    },
+    {
+      "owner": "Material",
+      "field": "extensions",
+      "path": [
+        1,
+        8,
+        "a",
+        9
+      ]
+    },
+    {
+      "owner": "Material",
+      "field": "extras",
+      "path": [
+        1,
+        8,
+        "a",
+        10
+      ]
+    },
+    {
+      "owner": "Mesh",
+      "field": "extensions",
+      "path": [
+        1,
+        4,
+        "a",
+        3
+      ]
+    },
+    {
+      "owner": "Mesh",
+      "field": "extras",
+      "path": [
+        1,
+        4,
+        "a",
+        4
+      ]
+    },
+    {
+      "owner": "MetallicRoughness",
+      "field": "extensions",
+      "path": [
+        1,
+        8,
+        "a",
+        1,
+        4,
+        2
+      ]
+    },
+    {
+      "owner": "MetallicRoughness",
+      "field": "extras",
+      "path": [
+        1,
+        8,
+        "a",
+        1,
+        4,
+        3
+      ]
+    },
+    {
+      "owner": "Node",
+      "field": "extensions",
+      "path": [
+        1,
+        3,
+        "a",
+        10
+      ]
+    },
+    {
+      "owner": "Node",
+      "field": "extras",
+      "path": [
+        1,
+        3,
+        "a",
+        11
+      ]
+    },
+    {
+      "owner": "Normal",
+      "field": "extensions",
+      "path": [
+        1,
+        8,
+        "a",
+        2,
+        3
+      ]
+    },
+    {
+      "owner": "Normal",
+      "field": "extras",
+      "path": [
+        1,
+        8,
+        "a",
+        2,
+        4
+      ]
+    },
+    {
+      "owner": "Occlusion",
+      "field": "extensions",
+      "path": [
+        1,
+        8,
+        "a",
+        3,
+        3
+      ]
+    },
+    {
+      "owner": "Occlusion",
+      "field": "extras",
+      "path": [
+        1,
+        8,
+        "a",
+        3,
+        4
+      ]
+    },
+    {
+      "owner": "Orthographic",
+      "field": "extensions",
+      "path": [
+        1,
+        14,
+        "a",
+        0,
+        2,
+        4
+      ]
+    },
+    {
+      "owner": "Orthographic",
+      "field": "extras",
+      "path": [
+        1,
+        14,
+        "a",
+        0,
+        2,
+        5
+      ]
+    },
+    {
+      "owner": "Pbr",
+      "field": "extensions",
+      "path": [
+        1,
+        8,
+        "a",
+        1,
+        5
+      ]
+    },
+    {
+      "owner": "Pbr",
+      "field": "extras",
+      "path": [
+        1,
+        8,
+        "a",
+        1,
+        6
+      ]
+    },
+    {
+      "owner": "Perspective",
+      "field": "extensions",
+      "path": [
+        1,
+        14,
+        "a",
+        0,
+        1,
+        4
+      ]
+    },
+    {
+      "owner": "Perspective",
+      "field": "extras",
+      "path": [
+        1,
+        14,
+        "a",
+        0,
+        1,
+        5
+      ]
+    },
+    {
+      "owner": "Primitive",
+      "field": "extensions",
+      "path": [
+        1,
+        4,
+        "a",
+        0,
+        "b",
+        5
+      ]
+    },
+    {
+      "owner": "Primitive",
+      "field": "extras",
+      "path": [
+        1,
+        4,
+        "a",
+        0,
+        "b",
+        6
+      ]
+    },
+    {
+      "owner": "Sampler",
+      "field": "extensions",
+      "path": [
+        1,
+        11,
+        "a",
+        5
+      ]
+    },
+    {
+      "owner": "Sampler",
+      "field": "extras",
+      "path": [
+        1,
+        11,
+        "a",
+        6
+      ]
+    },
+    {
+      "owner": "Scene",
+      "field": "extensions",
+      "path": [
+        1,
+        2,
+        "a",
+        2
+      ]
+    },
+    {
+      "owner": "Scene",
+      "field": "extras",
+      "path": [
+        1,
+        2,
+        "a",
+        3
+      ]
+    },
+    {
+      "owner": "Skin",
+      "field": "extensions",
+      "path": [
+        1,
+        12,
+        "a",
+        4
+      ]
+    },
+    {
+      "owner": "Skin",
+      "field": "extras",
+      "path": [
+        1,
+        12,
+        "a",
+        5
+      ]
+    },
+    {
+      "owner": "Target",
+      "field": "extensions",
+      "path": [
+        1,
+        13,
+        "a",
+        0,
+        "b",
+        1,
+        2
+      ]
+    },
+    {
+      "owner": "Target",
+      "field": "extras",
+      "path": [
+        1,
+        13,
+        "a",
+        0,
+        "b",
+        1,
+        3
+      ]
+    },
+    {
+      "owner": "Texture",
+      "field": "extensions",
+      "path": [
+        1,
+        9,
+        "a",
+        4
+      ]
+    },
+    {
+      "owner": "Texture",
+      "field": "extras",
+      "path": [
+        1,
+        9,
+        "a",
+        5
+      ]
+    }
+  ]
+}

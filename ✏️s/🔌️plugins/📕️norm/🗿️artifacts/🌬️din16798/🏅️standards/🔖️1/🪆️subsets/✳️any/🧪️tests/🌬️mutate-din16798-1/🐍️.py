@@ -86,6 +86,16 @@ KINDS = [
     "clear-vent-inspection-evidence",
     "change-zone-unoccupied-ventilation",
     "clear-zone-unoccupied-ventilation",
+    "change-zone-ventilation-effectiveness",
+    "clear-zone-ventilation-effectiveness",
+    "change-zone-ventilation-effectiveness-reference",
+    "clear-zone-ventilation-effectiveness-reference",
+    "change-zone-local-air-temperature-c",
+    "clear-zone-local-air-temperature-c",
+    "change-zone-mechanical-cooling",
+    "change-envelope-pressure-test",
+    "change-site-wind",
+    "change-steady-pressure",
 ]
 
 #: 🧫️ The committed specification vector each kind is measured on, as (leaf directory, scenario directory), and each
@@ -149,14 +159,38 @@ VECTORS = {
     "change-vent-humidification-provided": ("🚿change-vent-humidification-provided", "✅apply"),
     "change-zone-unoccupied-ventilation": ("🌛️change-zone-unoccupied-ventilation", "✅apply"),
     "clear-zone-unoccupied-ventilation": ("🌜️clear-zone-unoccupied-ventilation", "✅apply"),
+    "change-zone-ventilation-effectiveness": ("🌡️change-zone-ventilation-effectiveness", "✅apply"),
+    "clear-zone-ventilation-effectiveness": ("🌡️clear-zone-ventilation-effectiveness", "✅apply"),
+    "change-zone-ventilation-effectiveness-reference": ("📎️change-zone-ventilation-effectiveness-reference", "✅apply"),
+    "clear-zone-ventilation-effectiveness-reference": ("📎️clear-zone-ventilation-effectiveness-reference", "✅apply"),
+    "change-zone-local-air-temperature-c": ("🌡️change-zone-local-air-temperature-c", "✅apply"),
+    "clear-zone-local-air-temperature-c": ("🌡️clear-zone-local-air-temperature-c", "✅apply"),
+    "change-zone-mechanical-cooling": ("🆒️change-zone-mechanical-cooling", "✅apply"),
+    "change-envelope-pressure-test": ("📐️change-envelope-pressure-test", "✅apply"),
+    "change-site-wind": ("💨️change-site-wind", "✅apply"),
+    "change-steady-pressure": ("🌀️change-steady-pressure", "✅apply"),
+    "change-steady-pressure-clear": ("change-steady-pressure", "🌀️change-steady-pressure", "🧹clear"),
+    "change-steady-pressure-noop": ("change-steady-pressure", "🌀️change-steady-pressure", "🟰noop"),
+    "change-site-wind-clear": ("change-site-wind", "💨️change-site-wind", "🧹clear"),
+    "change-site-wind-noop": ("change-site-wind", "💨️change-site-wind", "🟰noop"),
+    "change-envelope-pressure-test-clear": ("change-envelope-pressure-test", "📐️change-envelope-pressure-test", "🧹clear"),
+    "change-envelope-pressure-test-noop": ("change-envelope-pressure-test", "📐️change-envelope-pressure-test", "🟰noop"),
     "change-vent-inspection-evidence": ("🗂️change-vent-inspection-evidence", "✅apply"),
     "change-vent-inspection-evidence-replace": ("change-vent-inspection-evidence", "🗂️change-vent-inspection-evidence", "🔄️replace"),
+    "change-vent-inspection-evidence-noop": ("change-vent-inspection-evidence", "🗂️change-vent-inspection-evidence", "🟰noop"),
     "clear-vent-inspection-evidence": ("🧽️clear-vent-inspection-evidence", "✅apply"),
     "clear-vent-inspection-evidence-absent": ("clear-vent-inspection-evidence", "🧽️clear-vent-inspection-evidence", "⏸️absent"),
     "change-vent-monthly-fan-evidence": ("📅️change-vent-monthly-fan-evidence", "✅apply"),
     "change-vent-monthly-fan-evidence-replace": ("change-vent-monthly-fan-evidence", "📅️change-vent-monthly-fan-evidence", "🔄️replace"),
+    "change-vent-monthly-fan-evidence-noop": ("change-vent-monthly-fan-evidence", "📅️change-vent-monthly-fan-evidence", "🟰noop"),
     "clear-vent-monthly-fan-evidence": ("🧹️clear-vent-monthly-fan-evidence", "✅apply"),
     "clear-vent-monthly-fan-evidence-absent": ("clear-vent-monthly-fan-evidence", "🧹️clear-vent-monthly-fan-evidence", "⏸️absent"),
+    "change-zone-ventilation-effectiveness-noop": ("change-zone-ventilation-effectiveness", "🌡️change-zone-ventilation-effectiveness", "🟰noop"),
+    "clear-zone-ventilation-effectiveness-absent": ("clear-zone-ventilation-effectiveness", "🌡️clear-zone-ventilation-effectiveness", "⏸️absent"),
+    "change-zone-ventilation-effectiveness-reference-noop": ("change-zone-ventilation-effectiveness-reference", "📎️change-zone-ventilation-effectiveness-reference", "🟰noop"),
+    "clear-zone-ventilation-effectiveness-reference-absent": ("clear-zone-ventilation-effectiveness-reference", "📎️clear-zone-ventilation-effectiveness-reference", "⏸️absent"),
+    "change-zone-local-air-temperature-c-noop": ("change-zone-local-air-temperature-c", "🌡️change-zone-local-air-temperature-c", "🟰noop"),
+    "clear-zone-local-air-temperature-c-absent": ("clear-zone-local-air-temperature-c", "🌡️clear-zone-local-air-temperature-c", "⏸️absent"),
     "insert-zone-dupe": ("insert-zone", "➕️insert-zone", "⛔dupe"),
     "insert-zone-clamp": ("insert-zone", "➕️insert-zone", "📏clamp"),
     "remove-zone-gone": ("remove-zone", "➖️remove-zone", "❓gone"),
@@ -167,6 +201,9 @@ VECTORS = {
 
 #: 📐️ Each kind's committed leaf payload schema, read where the subset keeps it; its stated bounds are the payload's.
 SCHEMAS = {kind: json.loads((Path(__file__).resolve().parents[2] / "🧬️schema" / "🧬️mutations" / VECTORS[kind][0] / "🧬️schema" / "🔣️.json").read_text(encoding="utf-8")) for kind in KINDS}
+
+#: 📸️ The committed snapshot schema, whose declared defaults spell a cleared evidence slot as an explicit null.
+SNAPSHOT_SCHEMA = json.loads((Path(__file__).resolve().parents[2] / "🧬️schema" / "📸️snapshot" / "🔣️.json").read_text(encoding="utf-8"))
 
 #: 🗣️ The real committed DIN EN 16798 document, read where the domain already keeps it.
 DSL_ASSET = "asset://🏢️compliant-office/🗣️.dsl.semio"
@@ -181,5 +218,5 @@ def adapter():
     """🧭️ Registration is by FULL expanded scenario id, so this mirrors the feature's `Examples` tables
     exactly. Oracle role only: registering these handlers as subjects as well would make the reference
     its own subject and manufacture a guaranteed-green self-comparison."""
-    return build_adapter(Subset("DIN EN 16798", KINDS, VECTORS, DSL_ASSET, ENVELOPE, schemas=SCHEMAS))
+    return build_adapter(Subset("DIN 16798", KINDS, VECTORS, DSL_ASSET, ENVELOPE, schemas=SCHEMAS, snapshot_schema=SNAPSHOT_SCHEMA))
 # endregion 🔖️Registration

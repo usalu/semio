@@ -1,0 +1,5 @@
+# History-render native cut mismatch
+
+The native batch receipt `20261227T005159783Z-94555-9w7mdz` reported six `semio-plugin-instance-render` errors because its history-view source referenced `history_full_percent`, `history_peers_refused`, and `history_read_only` while its compiled `HistoryPatch` and `ArtifactStore` dependencies lacked their matching fields/methods. The current live `🎠️kernel/📜️history/🦀️.rs` contains all three fields; the current live store `📑️delegating-operations-and-publication/🦀️.rs` has the corresponding three delegates, and `OriginalStoreSlot` dereferences to `ArtifactStore`. The failure is consistent with mixed versions across the long native build, not a missing live implementation.
+
+The running release descriptor's frozen execution cut `/Users/ueli/.l/3f08/c/5e66185ef167` was checked independently: its history view contains none of those three references, its `HistoryPatch` contains none of the fields, and its store has none of the delegates. That specific source mismatch is absent from the older cut. This does not prove the frozen build will otherwise succeed. No history source was edited and no duplicate build was started.

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "missing-environment-falls-back-to-off",
+      "environment": null,
+      "ambient": "0",
+      "skip": true
+    },
+    {
+      "name": "explicit-off",
+      "environment": "0",
+      "ambient": "1",
+      "skip": true
+    },
+    {
+      "name": "explicit-on-overrides-ambient-off",
+      "environment": "1",
+      "ambient": "0",
+      "skip": false
+    },
+    {
+      "name": "missing-environment-falls-back-to-on",
+      "environment": null,
+      "ambient": "1",
+      "skip": false
+    }
+  ]
+}

@@ -143,3 +143,26 @@ fn a_large_operation_passes_every_reader() {
         assert_eq!(rows,envelopes.len(),"{size}");
     }
 }
+
+#[test]
+fn configured_limits_match_exact_decoder_and_terminal_extent(){
+ let cases:serde_json::Value=serde_json::from_str(include_str!("configured-limits.json")).unwrap();
+ let hex=include_str!("../🛫️native/📬️.hex").trim();let original=(0..hex.len()).step_by(2).map(|i|u8::from_str_radix(&hex[i..i+2],16).unwrap()).collect::<Vec<_>>();
+ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:usize::MAX,maximum_capacity_bytes:usize::MAX,maximum_release_bytes:usize::MAX,maximum_depth:usize::MAX};
+ for case in cases.as_array().unwrap(){
+  let mut bytes=original.clone();let mut limits=super::super::DocumentBackboneBatchLimitsV1::default();let maximum=case["maximum"].as_u64().unwrap() as usize;
+  match case["field"].as_str().unwrap(){"bytes"=>limits.maximum_bytes=maximum,"envelopes"=>limits.maximum_envelopes=maximum,"dependencies_per_envelope"=>limits.maximum_dependencies_per_envelope=maximum,"total_dependencies"=>limits.maximum_total_dependencies=maximum,"target_segments_per_envelope"=>limits.maximum_target_segments_per_envelope=maximum,"total_target_segments"=>limits.maximum_total_target_segments=maximum,"identifier_bytes"=>limits.maximum_identifier_bytes=maximum,"schema_bytes"=>limits.maximum_schema_bytes=maximum,"payload_bytes"=>limits.maximum_payload_bytes=maximum,"trailing"=>bytes.push(0),_=>unreachable!()}
+  let source=semio_framework_value::paged::PagedBytes::<65536>::try_from_slice(&bytes).unwrap();
+  let reference=match super::super::decode_document_backbone_envelopes_exact_with_limits(&source,limits){Ok(rows)=>{for row in rows{retire(row,grant)}true},Err(_)=>false};
+  assert_eq!(RetainedCausalBatchReceiver::with_limits(&source,limits).is_ok(),bytes.len()<=limits.maximum_bytes);
+  let actual=match RetainedCausalCursor::with_limits(&source,limits){Err(_)=>false,Ok(mut cursor)=>{let mut valid=true;for _ in 0..10000{if cursor.is_complete(){break}match cursor.advance(&source,grant){Ok(_)=>{cursor.take_receipt();cursor.pending=None},Err(_)=>{valid=false;break}}}valid&&cursor.is_complete()}};
+  assert_eq!(reference,case["accepted"].as_bool().unwrap(),"{}",case["name"]);assert_eq!(actual,reference,"{}",case["name"]);
+ }
+}
+
+#[test]
+fn configured_policy_cannot_exceed_hot_port_ceiling(){
+ let source=[0u8];let mut limits=super::super::DocumentBackboneBatchLimitsV1::default();limits.maximum_envelopes+=1;
+ assert!(RetainedCausalCursor::with_limits(source.as_slice(),limits).is_err());
+ assert!(RetainedCausalBatchReceiver::with_limits(source.as_slice(),limits).is_err());
+}

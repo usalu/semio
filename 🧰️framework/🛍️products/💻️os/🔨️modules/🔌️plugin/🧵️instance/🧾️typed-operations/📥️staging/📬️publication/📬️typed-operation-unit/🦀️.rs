@@ -390,7 +390,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     if !cx.retained_work_can_enter(d){note_publication_wait(op,"the download notice page is not funded (retained items, copy bytes, depth)",[cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64,d.copy_bytes as u64]);return Ok(())}
                     let Some(message)=download.notices.pop()else{unreachable!("the notice was just observed")};
                     let owner=semio_plugin_instance_jobs::jobs_components::HostEffectOwner::Mounted{origin:mounted.mounted_origin,operation:token.operation,generation:token.generation,instance:token.receiver};
-                    if let Err(owned)=self.tools.typed_effect_outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect{effect:Effect::Notify{message},owner}){if let Effect::Notify{message}=owned.effect{download.notices.push(message)}return Err(plugin_sdk_fault("typed-operation effect receiver is saturated").into())}
+                    if let Err(owned)=self.tools.typed_effect_outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect{effect:Effect::Notify{message},owner,issuance:Some(semio_plugin_instance_jobs::jobs_components::HostEffectIssuance{sequence:token.sequence,attempt:token.attempt})}){if let Effect::Notify{message}=owned.effect{download.notices.push(message)}return Err(plugin_sdk_fault("typed-operation effect receiver is saturated").into())}
                     mounted.page_publication.effect_handed_off=true;mounted.progress_pending=true;
                     mounted.page_publication.plan=Some(PublicationPagePlan{token,intent:PublicationPageIntent::Accepted{lane:TypedOperationResultLane::Effect,count:self.tools.typed_effect_outbox.len()as u64}});
                     cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())
@@ -645,7 +645,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     return Ok(());
                 } else {
                     MediaTransfers::<A>::mint_extension_invocations(mounted.meta.instance_id, emit)?;
-                    if !emit.effects.is_empty(){
+                    if let Some(Effect::DownloadMediaExport{filename,mime_type,data,encoding:Some(encoding)})=emit.effects.last().filter(|effect|matches!(effect,Effect::DownloadMediaExport{encoding:Some(encoding),..} if encoding=="retained-byte-range-v1")) {
+                        if emit.effects.len()!=1 || filename.is_empty() || filename.len()>255 || mime_type.is_empty() || mime_type.len()>128 || data.is_empty() || data.len()>2048 || !emit.events.is_empty() || !emit.tasks.is_empty() || !ephemeral.presence.is_empty() || !ephemeral.transient.is_empty() || !ephemeral.window_transient.is_empty() { return Err(plugin_sdk_fault("retained range requires one bounded terminal effect").into()); }
+                        let _=encoding; PublicationPageIntent::RetainedRange
+                    } else if !emit.effects.is_empty(){
                         let typed_load=matches!(emit.effects.last(),Some(Effect::LoadDocument{..}));
                         let origin_bytes=if typed_load{token.operation.checked_ilog10().unwrap_or(0) as usize+token.generation.checked_ilog10().unwrap_or(0) as usize+2}else{0};
                         let d=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Effect>()+std::mem::size_of::<semio_plugin_instance_jobs::jobs_components::OwnedHostEffect>()+std::mem::size_of::<Option<PublicationPagePlan>>()+2*std::mem::size_of::<bool>()+origin_bytes,capacity_bytes:if typed_load{40}else{0},depth:1,..Default::default()};
@@ -654,7 +657,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                         let effect=match effect{Effect::LoadDocument{pack,spr}=>Effect::LoadOperationDocument{pack,spr,origin:semio_framework::kernel::HostEffectOrigin{receiver:token.receiver,operation:token.operation.to_string(),generation:token.generation.to_string(),sequence:token.sequence,attempt:token.attempt}},other=>other};
                         let retained=match &effect{Effect::LoadOperationDocument{origin,..}=>origin.operation.capacity()+origin.generation.capacity(),_=>0};
                         let owner=semio_plugin_instance_jobs::jobs_components::HostEffectOwner::Mounted{origin:mounted.mounted_origin,operation:token.operation,generation:token.generation,instance:token.receiver};
-                        if let Err(owned)=self.tools.typed_effect_outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect{effect,owner}){let effect=owned.effect;emit.effects.push(match effect{Effect::LoadOperationDocument{pack,spr,..}=>Effect::LoadDocument{pack,spr},other=>other});return Err(plugin_sdk_fault("typed-operation effect receiver is saturated").into())}
+                        if let Err(owned)=self.tools.typed_effect_outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect{effect,owner,issuance:Some(semio_plugin_instance_jobs::jobs_components::HostEffectIssuance{sequence:token.sequence,attempt:token.attempt})}){let effect=owned.effect;emit.effects.push(match effect{Effect::LoadOperationDocument{pack,spr,..}=>Effect::LoadDocument{pack,spr},other=>other});return Err(plugin_sdk_fault("typed-operation effect receiver is saturated").into())}
                         mounted.page_publication.effect_handed_off=true;mounted.progress_pending=true;
                         mounted.page_publication.plan=Some(PublicationPagePlan{token,intent:PublicationPageIntent::Accepted{lane:TypedOperationResultLane::Effect,count:self.tools.typed_effect_outbox.len()as u64}});
                         cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:retained,..Default::default()})?;cx.consume_fuel(1);return Ok(())

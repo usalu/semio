@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "width": 2,
+  "height": 1,
+  "cases": [
+    { "id": "empty-rgb", "width": 0, "depth": 8, "mode": "rgb", "planes": [], "accept": true },
+    { "id": "rgb8-complete", "depth": 8, "mode": "rgb", "planes": [{"id":0,"bytes":[10,20]},{"id":1,"bytes":[30,40]},{"id":2,"bytes":[50,60]},{"id":-1,"bytes":[70,80]}], "accept": true },
+    { "id": "rgb8-implicit-alpha", "depth": 8, "mode": "rgb", "planes": [{"id":0,"bytes":[10,20]},{"id":1,"bytes":[30,40]},{"id":2,"bytes":[50,60]}], "accept": true },
+    { "id": "rgb8-missing-colour", "depth": 8, "mode": "rgb", "planes": [{"id":0,"bytes":[10,20]},{"id":2,"bytes":[50,60]}], "accept": false },
+    { "id": "rgb8-short-colour", "depth": 8, "mode": "rgb", "planes": [{"id":0,"bytes":[10,20]},{"id":1,"bytes":[30]},{"id":2,"bytes":[50,60]}], "accept": false },
+    { "id": "rgb8-short-alpha", "depth": 8, "mode": "rgb", "planes": [{"id":0,"bytes":[10,20]},{"id":1,"bytes":[30,40]},{"id":2,"bytes":[50,60]},{"id":-1,"bytes":[70]}], "accept": false },
+    { "id": "gray16-complete", "depth": 16, "mode": "gray", "planes": [{"id":0,"bytes":[0,0,255,255]},{"id":-1,"bytes":[255,255,128,128]}], "accept": true },
+    { "id": "gray16-partial-sample", "depth": 16, "mode": "gray", "planes": [{"id":0,"bytes":[0,0,255]},{"id":-1,"bytes":[255,255,128,128]}], "accept": false },
+    { "id": "active-mask-short", "depth": 8, "mode": "rgb", "mask": true, "planes": [{"id":0,"bytes":[10,20]},{"id":1,"bytes":[30,40]},{"id":2,"bytes":[50,60]},{"id":-2,"bytes":[64]}], "accept": false },
+    { "id": "active-mask-missing", "depth": 8, "mode": "rgb", "mask": true, "planes": [{"id":0,"bytes":[10,20]},{"id":1,"bytes":[30,40]},{"id":2,"bytes":[50,60]}], "accept": false }
+  ]
+}

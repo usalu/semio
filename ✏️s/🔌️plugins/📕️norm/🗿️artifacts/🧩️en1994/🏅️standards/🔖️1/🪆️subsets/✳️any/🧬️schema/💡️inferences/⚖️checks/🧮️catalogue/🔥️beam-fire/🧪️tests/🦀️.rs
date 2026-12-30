@@ -15,10 +15,10 @@ fn close(a: f64, b: f64, tol: f64) {
 #[test]
 fn steel_temperature_follows_the_lumped_capacity_oracle() {
     let e = beam().evolve(&MINUTES);
-    for (p, expected) in e.points.iter().zip([191.3182, 368.8639, 507.6087, 612.9785]) {
+    for (p, expected) in e.points.iter().zip([196.4115, 379.8591, 523.1254, 631.8307]) {
         close(p.steel_c, expected, 0.05);
     }
-    close(e.points[1].steel_c, 369.2838, 1.0);
+    close(e.points[1].steel_c, 379.8553, 0.05);
 }
 
 #[test]
@@ -29,9 +29,9 @@ fn slab_field_matches_the_numpy_replica_of_the_scheme() {
     for (k, field) in e.fields.iter().enumerate() {
         close(field.at(47, 0), [604.9405, 775.9448, 865.2680, 925.3858][k], 0.05);
         close(field.at(47, 7), [51.0465, 125.9835, 193.5142, 251.8618][k], 0.05);
-        close(field.row_mean(10), [25.9485, 60.2950, 105.4269, 150.4617][k], 0.05);
-        close(field.row_mean(14), [20.6310, 33.6077, 61.6792, 94.5969][k], 0.05);
-        close(field.at(0, 0), [159.2500, 321.7296, 452.8111, 555.1054][k], 0.05);
+        close(field.row_mean(10), [25.9513, 60.3152, 105.4788, 150.5509][k], 0.05);
+        close(field.row_mean(14), [20.6314, 33.6141, 61.7022, 94.6437][k], 0.05);
+        close(field.at(0, 0), [163.3130, 330.8084, 465.9391, 571.2865][k], 0.05);
         close(e.points[k].rebar_c, field.row_mean(10), 1e-9);
     }
 }
@@ -62,12 +62,12 @@ fn reduced_moment_follows_the_stress_block_oracle() {
     let e = b.evolve(&MINUTES);
     let cold = plastic_full(&b.sec, b.fyd, b.ys, b.beff, b.hc, b.fcc).m_nm;
     close(cold, 543263.8, 543263.8 * 1e-4);
-    for (p, (steel_only, with_kc)) in e.points.iter().zip([(543263.80, 543263.80), (543263.80, 543263.80), (416424.84, 416424.84), (245753.88, 245746.88)]) {
+    for (p, (steel_only, with_kc)) in e.points.iter().zip([(543263.80, 543263.80), (543263.80, 543263.80), (390959.40, 390959.40), (220947.79, 220942.15)]) {
         close(p.reduced.steel_only_nm, steel_only, steel_only * 1e-4);
         close(p.reduced.m_nm, with_kc, with_kc * 1e-4);
         assert!(p.reduced.m_nm <= p.reduced.steel_only_nm + 1e-6 && p.reduced.kc <= 1.0);
     }
-    close(e.points[3].reduced.ky, 0.43885, 1e-4);
+    close(e.points[3].reduced.ky, 0.39361, 1e-4);
 }
 
 #[test]

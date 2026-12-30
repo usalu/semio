@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+
+/** 🧪️ Tests an unpublished opening against the existing Original close owner. */
+export function adoptedOpeningPrototypeV1(source:string):string{
+ const one=(from:string,to:string)=>{assert.equal(source.split(from).length,2,"prototype anchor must be unique");source=source.replace(from,()=>to)};
+ one('const coreModuleHolder = (actorId, activationGeneration) =>','const pendingOpenings = new Map();\nconst coreModuleHolder = (actorId, activationGeneration) =>');
+ one('if (actors.has(actorId) || activatingActors.has(actorId))','if (actors.has(actorId) || activatingActors.has(actorId) || pendingOpenings.has(actorId))');
+ one('  activatingActors.add(actorId);\n  adoption.accepted = true;','  activatingActors.add(actorId);\n  const opening = { generation: activationGeneration, adoption, cancelled: false, entry: null, closing: false };\n  pendingOpenings.set(actorId, opening);\n  adoption.accepted = true;');
+ one('    const entry = { api, moduleUrl, component, activationGeneration, pendingAssets: [] };\n    actors.set(actorId, entry);','    const entry = { api, moduleUrl, component, activationGeneration, pendingAssets: [] };\n    if (opening.cancelled) {\n      opening.entry = entry; opening.closing = true;\n      try { await closeOriginalActor(actorId, activationGeneration); } finally { opening.closing = false; }\n      throw new Error("actor-close.activation-cancelled");\n    }\n    actors.set(actorId, entry);');
+ one('    coreModules.release(coreModuleHolder(actorId, activationGeneration));\n    throw failure;','    if (!opening.entry) coreModules.release(coreModuleHolder(actorId, activationGeneration));\n    throw failure;');
+ one('    activatingActors.delete(actorId);','    activatingActors.delete(actorId);\n    if (!opening.entry && pendingOpenings.get(actorId) === opening) pendingOpenings.delete(actorId);');
+ one('async function closeOriginalActor(actorId, activationGeneration) {\n  const actor = actors.get(actorId);','async function closeOriginalActor(actorId, activationGeneration) {\n  const opening = pendingOpenings.get(actorId);\n  const actor = actors.get(actorId) ?? (opening?.generation === activationGeneration ? opening.entry : null);');
+ one('    if (actors.get(actorId) === actor) { actors.delete(actorId); grantedBudgets.delete(actorId); }','    if (actors.get(actorId) === actor) { actors.delete(actorId); grantedBudgets.delete(actorId); }\n    if (opening?.entry === actor) pendingOpenings.delete(actorId);');
+ one('  if (kind === "dispose") {\n    const actor = actors.get(msg.actorId);','  if (kind === "dispose") {\n    const opening = pendingOpenings.get(msg.actorId);\n    if (opening && opening.generation === msg.activationGeneration) {\n      opening.cancelled = true;\n      if (!opening.adoption.adopted && opening.adoption.open) { opening.adoption.open = false; coreModules.release(coreModuleHolder(msg.actorId, msg.activationGeneration)); }\n      if (opening.entry && !opening.closing) { opening.closing = true; try { await closeOriginalActor(msg.actorId, msg.activationGeneration); } finally { opening.closing = false; } }\n      return;\n    }\n    const actor = actors.get(msg.actorId);');
+ return source;
+}

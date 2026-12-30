@@ -1,0 +1,110 @@
+[
+  {
+    "title": "forward waits at unfinished frontier",
+    "count": 1,
+    "complete": false,
+    "active": 0,
+    "moves": [
+      1
+    ],
+    "expected": 0,
+    "pending": [
+      1
+    ]
+  },
+  {
+    "title": "previous waits before first known result",
+    "count": 3,
+    "complete": false,
+    "active": 0,
+    "moves": [
+      -1,
+      1
+    ],
+    "expected": 0,
+    "pending": [
+      -1,
+      1
+    ]
+  },
+  {
+    "title": "first result can be selected before completion",
+    "count": 2,
+    "complete": false,
+    "active": null,
+    "moves": [
+      1,
+      1,
+      1
+    ],
+    "expected": 1,
+    "pending": [
+      1
+    ]
+  },
+  {
+    "title": "completed search keeps exact queued order",
+    "count": 3,
+    "complete": true,
+    "active": 0,
+    "moves": [
+      -1,
+      1,
+      1
+    ],
+    "expected": 1,
+    "pending": []
+  },
+  {
+    "title": "unfinished local backward step is available",
+    "count": 4,
+    "complete": false,
+    "active": 3,
+    "moves": [
+      -1,
+      -1
+    ],
+    "expected": 1,
+    "pending": []
+  },
+  {
+    "title": "without an active result Previous waits for the tail",
+    "count": 2,
+    "complete": false,
+    "active": null,
+    "moves": [
+      -1,
+      1
+    ],
+    "expected": null,
+    "pending": [
+      -1,
+      1
+    ]
+  },
+  {
+    "title": "zero-hit completion retires every queued step",
+    "count": 0,
+    "complete": true,
+    "active": null,
+    "moves": [
+      1,
+      -1,
+      1
+    ],
+    "expected": null,
+    "pending": []
+  },
+  {
+    "title": "two deferred forward steps resolve after later pages",
+    "count": 4,
+    "complete": false,
+    "active": 1,
+    "moves": [
+      1,
+      1
+    ],
+    "expected": 3,
+    "pending": []
+  }
+]

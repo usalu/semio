@@ -1,0 +1,325 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/🦀️.rs
+@@ -85,10 +85,10 @@ use acceptance_error_limits_and_verdicts::{
+     AcceptanceError, AcceptanceSeedFault, AcceptanceVerdict, ACCEPTANCE_ACTOR,
+     ACCEPTANCE_ALTERNATIVE, ACCEPTANCE_CASCADE_BLOCKERS, ACCEPTANCE_CASCADE_CASES,
+     ACCEPTANCE_CASCADE_UNBUILT, ACCEPTANCE_CASES_PER_LEAF, ACCEPTANCE_CHANGES_PER_LEAF,
+-    ACCEPTANCE_CONTROL_KINDS, ACCEPTANCE_DOWNSTREAM_PER_LEAF, ACCEPTANCE_KIND_ATTEMPTS,
++    ACCEPTANCE_CONTROL_KINDS, ACCEPTANCE_DOWNSTREAM_PER_LEAF, acceptance_shard_leaves, acceptance_kind_order,
+ };
+ #[cfg(any(test, feature = "artifact-app-testing"))]
+-pub use acceptance_error_limits_and_verdicts::AcceptanceCase;
++pub use acceptance_error_limits_and_verdicts::{AcceptanceCase, ACCEPTANCE_SHARDS};
+ 
+ #[cfg(any(test, feature = "artifact-app-testing"))]
+ #[path = "📚️acceptance-fixtures-cases-and-change-buckets/🦀️.rs"]
+@@ -123,7 +123,7 @@ pub use withdraw_restore_and_alternative_scenarios::acceptance_withdraw_only_kin
+ #[path = "🔢️end-to-end-assertion-census-and-search/🦀️.rs"]
+ mod end_to_end_assertion_census_and_search;
+ #[cfg(any(test, feature = "artifact-app-testing"))]
+-pub use end_to_end_assertion_census_and_search::{assert_closes_live_history_session, assert_closes_mid_reserved_commit, assert_history_edits_end_to_end};
++pub use end_to_end_assertion_census_and_search::{assert_closes_live_history_session, assert_closes_mid_reserved_commit, assert_history_edits_end_to_end, assert_history_edits_shard};
+ #[cfg(any(test, feature = "artifact-app-testing"))]
+ use end_to_end_assertion_census_and_search::{acceptance_search, AcceptanceSearch};
+ 
+@@ -186,13 +186,13 @@ macro_rules! history_edit_acceptance_law {
+         $crate::history_edit_acceptance_law!(@impl $plugin, $editor, $manifest, ::std::path::Path::new(::core::env!("CARGO_MANIFEST_DIR")).join($fixtures));
+     };
+     (@impl $plugin:literal, $editor:ty, $manifest:expr, $fixtures:expr) => {
+-        /// ⏮️ LAW (design §16.3): a representative editable leaf of this editor is edited in history end to end.
++        /// ⏮️ LAW (design §16.3): a representative editable leaf of this editor is edited in history end to end, and one shard of its leaves is swept.
+         #[cfg(test)]
+-        fn sweep_history_edits() {
++        fn sweep_history_edits(shard: usize) {
+             let fixtures = $fixtures;
+             let examples = <$editor as $crate::__ArtifactEditor>::examples();
+-            let summary = $crate::block_on_acceptance($crate::assert_history_edits_end_to_end::<$crate::__EditorApp<$editor>, <$editor as $crate::__ArtifactEditor>::Members>(
+-                $plugin, $manifest, &fixtures, &examples,
++            let summary = $crate::block_on_acceptance($crate::assert_history_edits_shard::<$crate::__EditorApp<$editor>, <$editor as $crate::__ArtifactEditor>::Members>(
++                $plugin, $manifest, &fixtures, &examples, shard, $crate::ACCEPTANCE_SHARDS,
+             ));
+             ::std::println!("[history-edit-acceptance] {summary}");
+         }
+@@ -211,9 +211,26 @@ macro_rules! history_edit_acceptance_law {
+         /// 🐢️ The end-to-end sweeps open, edit, cascade and close whole documents, so they run at the `quick` test level.
+         #[cfg(test)]
+         mod quick {
++            const _: () = assert!($crate::ACCEPTANCE_SHARDS == 4);
++
++            #[test]
++            fn history_edits_end_to_end_shard_0() {
++                super::sweep_history_edits(0);
++            }
++
++            #[test]
++            fn history_edits_end_to_end_shard_1() {
++                super::sweep_history_edits(1);
++            }
++
++            #[test]
++            fn history_edits_end_to_end_shard_2() {
++                super::sweep_history_edits(2);
++            }
++
+             #[test]
+-            fn history_edits_end_to_end() {
+-                super::sweep_history_edits();
++            fn history_edits_end_to_end_shard_3() {
++                super::sweep_history_edits(3);
+             }
+ 
+             #[test]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/🔢️end-to-end-assertion-census-and-search/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/🔢️end-to-end-assertion-census-and-search/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/🔢️end-to-end-assertion-census-and-search/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/🔢️end-to-end-assertion-census-and-search/🦀️.rs
+@@ -149,6 +149,17 @@ where
+ /// editable leaf is swept ([`acceptance_census`]): one passing case per input-control kind and no broken case are law, the number
+ /// of leaves exercised is a census line appended to the summary.
+ pub async fn assert_history_edits_end_to_end<A, M>(plugin: &str, manifest: fn() -> App, fixtures: &std::path::Path, examples: &[ExampleSource]) -> String
++where
++    A: ArtifactApp + Default,
++    M: ReferenceSpaceMember + MemberFactory + Send + 'static,
++    <A as ArtifactApp>::Snapshot: pack::snapshot::ArtifactDsl,
++{
++    Box::pin(assert_history_edits_shard::<A, M>(plugin, manifest, fixtures, examples, 0, 1)).await
++}
++
++/// 🍕️ Shard `shard` of `shards` of [`assert_history_edits_end_to_end`]: the representative search runs in shard 0 only, the sweep
++/// covers the shard's own leaves, and a control kind those offer but do not prove is tried on the other leaves before it is a gap.
++pub async fn assert_history_edits_shard<A, M>(plugin: &str, manifest: fn() -> App, fixtures: &std::path::Path, examples: &[ExampleSource], shard: usize, shards: usize) -> String
+ where
+     A: ArtifactApp + Default,
+     M: ReferenceSpaceMember + MemberFactory + Send + 'static,
+@@ -163,11 +174,15 @@ where
+     if descriptors.iter().all(|descriptor| withdraw_only.contains(descriptor.semantic_kind)) {
+         return format!("{plugin}: withdraw-only artifact (all {} leaves declare editable: false, design §22.20)", descriptors.len());
+     }
+-    match Box::pin(acceptance_search::<A, M>(plugin, manifest, fixtures, examples, false)).await {
+-        AcceptanceSearch::Passed(summary) => format!("{summary}\n[history-edit-census] {}", Box::pin(acceptance_census::<A, M>(plugin, manifest, fixtures, examples, &withdraw_only)).await),
+-        AcceptanceSearch::Failed(failure) => panic!("{failure}"),
+-        AcceptanceSearch::Exhausted(report) => panic!("{report}"),
+-    }
++    let representative = match shard {
++        0 => match Box::pin(acceptance_search::<A, M>(plugin, manifest, fixtures, examples, false)).await {
++            AcceptanceSearch::Passed(summary) => summary,
++            AcceptanceSearch::Failed(failure) => panic!("{failure}"),
++            AcceptanceSearch::Exhausted(report) => panic!("{report}"),
++        },
++        _ => format!("{plugin}: shard {shard} of {shards}"),
++    };
++    format!("{representative}\n[history-edit-census] {}", Box::pin(acceptance_census::<A, M>(plugin, manifest, fixtures, examples, &withdraw_only, shard, shards)).await)
+ }
+ 
+ /// 🔭️ Which input-control kinds ([`ACCEPTANCE_CONTROL_KINDS`]) the draft editor of `case`'s operation offers a change for: the case
+@@ -209,17 +224,18 @@ where
+ /// 📋️ LAW (design §16.3, session-5 decision): the sweep behind [`assert_history_edits_end_to_end`] over every editable leaf of the
+ /// aggregate (the kinds of `withdraw_only` aside) and its committed cases under `fixtures` — for a leaf that commits no case with a
+ /// document, its committed operations on the documents the app ships ([`acceptance_example_cases`]) — at most
+-/// [`ACCEPTANCE_CASES_PER_LEAF`] per leaf. Law: every input-control kind some case's editor offers ([`acceptance_offered`]) has one case that passes the whole
++/// [`ACCEPTANCE_CASES_PER_LEAF`] per leaf, each leaf drafting the offered kinds in [`acceptance_kind_order`] until one passes. Law: every input-control kind some case's editor offers ([`acceptance_offered`]) has one case that passes the whole
+ /// scenario drafting an input of that kind, and no case breaks the generic mechanism — it panics naming `plugin`, the kind or every
+ /// broken case otherwise. Census, never failing: the leaves exercised of the editable ones, those without a committed editable
+ /// case, and the leaf that proved each kind — the line it answers.
+-async fn acceptance_census<A, M>(plugin: &str, manifest: fn() -> App, fixtures: &std::path::Path, examples: &[ExampleSource], withdraw_only: &BTreeSet<String>) -> String
++async fn acceptance_census<A, M>(plugin: &str, manifest: fn() -> App, fixtures: &std::path::Path, examples: &[ExampleSource], withdraw_only: &BTreeSet<String>, shard: usize, shards: usize) -> String
+ where
+     A: ArtifactApp + Default,
+     M: ReferenceSpaceMember + MemberFactory + Send + 'static,
+     <A as ArtifactApp>::Snapshot: pack::snapshot::ArtifactDsl,
+ {
+-    let leaves: Vec<&str> = <A::Mutation as ::protocol::Mutation<A::Snapshot>>::DESCRIPTORS.iter().map(|descriptor| descriptor.semantic_kind).filter(|kind| !withdraw_only.contains(*kind)).collect();
++    let editable: Vec<&str> = <A::Mutation as ::protocol::Mutation<A::Snapshot>>::DESCRIPTORS.iter().map(|descriptor| descriptor.semantic_kind).filter(|kind| !withdraw_only.contains(*kind)).collect();
++    let leaves = acceptance_shard_leaves(&editable, shard, shards);
+     let mut cases = acceptance_cases::<A>(fixtures);
+     let leaf_of = |case: &AcceptanceCase<A::Mutation>| protocol::SemanticMutation::<A::Snapshot>::semantics(&case.op).kind;
+     let committed: BTreeSet<&str> = cases.iter().map(leaf_of).collect();
+@@ -230,12 +246,14 @@ where
+         }
+     }
+     let shipped = leaves.iter().filter(|leaf| !committed.contains(**leaf) && cases.iter().any(|case| leaf_of(case) == **leaf)).count();
+-    let (mut exercised, mut uncased, mut attempted) = (BTreeSet::new(), Vec::new(), BTreeSet::new());
++    let (mut exercised, mut uncased) = (BTreeSet::new(), Vec::new());
+     let mut offering: [BTreeSet<&str>; 5] = Default::default();
+     let mut proven: [Option<&str>; 5] = [None; 5];
+     let (mut broken, mut skipped) = (Vec::new(), Vec::new());
+-    for leaf in leaves.iter().copied() {
+-        let own: Vec<usize> = cases.iter().enumerate().filter(|(_, case)| leaf_of(case) == leaf).map(|(index, _)| index).take(ACCEPTANCE_CASES_PER_LEAF).collect();
++    let mut seen: Vec<Option<Option<[bool; 5]>>> = vec![None; cases.len()];
++    let of_leaf = |leaf: &str| -> Vec<usize> { cases.iter().enumerate().filter(|(_, case)| leaf_of(case) == leaf).map(|(index, _)| index).collect() };
++    for (position, leaf) in editable.iter().copied().enumerate().filter(|(_, leaf)| leaves.contains(leaf)) {
++        let own: Vec<usize> = of_leaf(leaf).into_iter().take(ACCEPTANCE_CASES_PER_LEAF).collect();
+         if own.is_empty() {
+             uncased.push(leaf);
+         }
+@@ -244,31 +262,26 @@ where
+             let offered = match Box::pin(with_acceptance_caller(async |cx| Box::pin(acceptance_offered::<A, M>(manifest, case, cx)).await)).await {
+                 Ok(offered) => offered,
+                 Err(AcceptanceVerdict::Fail(reason)) => {
++                    seen[index] = Some(None);
+                     broken.push(reason.context(format!("{leaf} ({})", case.directory)));
+                     continue;
+                 }
+                 Err(verdict) => {
++                    seen[index] = Some(None);
+                     skipped.push(format!("{leaf} ({}): {}", case.directory, verdict.text()));
+                     continue;
+                 }
+             };
+-            for kind in (0..5).filter(|kind| offered[*kind]) {
+-                offering[kind].insert(leaf);
+-            }
++            seen[index] = Some(Some(offered));
+             if !offered.contains(&true) {
+                 skipped.push(format!("{leaf} ({}): its editor offers no number, boolean, option, vector or text input to change (references, lists or opaque values only)", case.directory));
+                 continue;
+             }
+-            let mut wanted: Vec<usize> = (0..5).filter(|kind| offered[*kind] && proven[*kind].is_none()).collect();
+-            if wanted.is_empty() && !exercised.contains(leaf) {
+-                wanted.extend((0..5).find(|kind| offered[*kind]));
+-            }
+-            for kind in wanted {
+-                attempted.insert((index, kind));
++            for kind in acceptance_kind_order(position, offered) {
+                 match Box::pin(acceptance_scenario::<A, M>(manifest, case, None, false, Some(kind))).await {
+                     AcceptanceVerdict::Pass(_) => {
+                         exercised.insert(leaf);
+-                        proven[kind].get_or_insert(leaf);
++                        break;
+                     }
+                     AcceptanceVerdict::Fail(reason) => broken.push(reason.context(format!("{leaf} [{}] ({})", ACCEPTANCE_CONTROL_KINDS[kind], case.directory))),
+                     verdict => skipped.push(format!("{leaf} [{}] ({}): {}", ACCEPTANCE_CONTROL_KINDS[kind], case.directory, verdict.text())),
+@@ -279,25 +292,34 @@ where
+             }
+         }
+     }
+-    for kind in 0..5 {
+-        let pending: Vec<usize> = cases.iter().enumerate().filter(|(index, case)| offering[kind].contains(leaf_of(case)) && !attempted.contains(&(*index, kind))).map(|(index, _)| index).take(ACCEPTANCE_KIND_ATTEMPTS).collect();
+-        for index in pending {
+-            if proven[kind].is_some() {
++    let kinds_here = acceptance_shard_leaves(&[0, 1, 2, 3, 4], shard, shards);
++    let ranked: Vec<Vec<usize>> = editable.iter().map(|leaf| of_leaf(leaf)).collect();
++    let swept: Vec<usize> = ranked.iter().flat_map(|own| own.iter().take(ACCEPTANCE_CASES_PER_LEAF)).copied().collect();
++    let further: Vec<usize> = ranked.iter().flat_map(|own| own.iter().skip(ACCEPTANCE_CASES_PER_LEAF)).copied().collect();
++    for kind in kinds_here.iter().copied() {
++        for (index, first_choice) in swept.iter().map(|index| (*index, true)).chain(further.iter().map(|index| (*index, false))) {
++            if proven[kind].is_some() || !first_choice && offering[kind].is_empty() {
+                 break;
+             }
+             let (case, leaf) = (&cases[index], leaf_of(&cases[index]));
++            if seen[index].is_none() {
++                seen[index] = Some(Box::pin(with_acceptance_caller(async |cx| Box::pin(acceptance_offered::<A, M>(manifest, case, cx)).await)).await.ok());
++            }
++            if !seen[index].flatten().is_some_and(|offered| offered[kind]) {
++                continue;
++            }
++            offering[kind].insert(leaf);
+             match Box::pin(acceptance_scenario::<A, M>(manifest, case, None, false, Some(kind))).await {
+-                AcceptanceVerdict::Pass(_) => {
+-                    exercised.insert(leaf);
+-                    proven[kind] = Some(leaf);
+-                }
++                AcceptanceVerdict::Pass(_) => proven[kind] = Some(leaf),
+                 AcceptanceVerdict::Fail(reason) => broken.push(reason.context(format!("{leaf} [{}] ({})", ACCEPTANCE_CONTROL_KINDS[kind], case.directory))),
+                 verdict => skipped.push(format!("{leaf} [{}] ({}): {}", ACCEPTANCE_CONTROL_KINDS[kind], case.directory, verdict.text())),
+             }
+         }
+     }
+     let gaps: Vec<String> = (0..5).filter(|kind| proven[*kind].is_none() && !offering[*kind].is_empty()).map(|kind| format!("{} (offered by {})", ACCEPTANCE_CONTROL_KINDS[kind], offering[kind].iter().copied().collect::<Vec<_>>().join(", "))).collect();
+-    let kinds: Vec<String> = (0..5)
++    let kinds: Vec<String> = kinds_here
++        .iter()
++        .copied()
+         .map(|kind| match proven[kind] {
+             Some(leaf) => format!("{} proven by {leaf}", ACCEPTANCE_CONTROL_KINDS[kind]),
+             None if offering[kind].is_empty() => format!("{} not offered", ACCEPTANCE_CONTROL_KINDS[kind]),
+@@ -317,7 +339,7 @@ where
+         "{plugin}: {} of {} editable leaves exercised ({} withdraw-only by declaration, {} swept only on a shipped document for want of a committed one, {} without any editable case{}{}, {} with cases but not exercised{}{}); control kinds: {}",
+         exercised.len(),
+         leaves.len(),
+-        <A::Mutation as ::protocol::Mutation<A::Snapshot>>::DESCRIPTORS.len() - leaves.len(),
++        <A::Mutation as ::protocol::Mutation<A::Snapshot>>::DESCRIPTORS.len() - editable.len(),
+         shipped,
+         uncased.len(),
+         if uncased.is_empty() { "" } else { ": " },
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/🚧️acceptance-error-limits-and-verdicts/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/🚧️acceptance-error-limits-and-verdicts/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/🚧️acceptance-error-limits-and-verdicts/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/🚧️acceptance-error-limits-and-verdicts/🦀️.rs
+@@ -38,8 +38,45 @@ pub(super) const ACCEPTANCE_CONTROL_KINDS: [&str; 5] = ["number", "boolean", "op
+ /// 🗃️ Committed cases the census tries per leaf before the leaf counts as not exercised.
+ pub(super) const ACCEPTANCE_CASES_PER_LEAF: usize = 3;
+ 
+-/// 🪙️ Further cases tried for one control kind nobody proved in the leaf sweep.
+-pub(super) const ACCEPTANCE_KIND_ATTEMPTS: usize = 12;
++/// 🍕️ Tests the leaf sweep is split into, so that each holds its own process and arena under a splitting test runner.
++pub const ACCEPTANCE_SHARDS: usize = 4;
++
++/// 🔪️ The leaves of shard `shard` of `shards`: every `shards`-th one, so that each leaf belongs to exactly one shard.
++pub(super) fn acceptance_shard_leaves<T: Copy>(leaves: &[T], shard: usize, shards: usize) -> Vec<T> {
++    leaves.iter().skip(shard).step_by(shards).copied().collect()
++}
++
++#[cfg(test)]
++#[test]
++fn acceptance_shards_hold_every_leaf_exactly_once() {
++    for count in 0..=20 {
++        let leaves: Vec<usize> = (0..count).collect();
++        for shards in 1..=ACCEPTANCE_SHARDS + 1 {
++            let mut union: Vec<usize> = (0..shards).flat_map(|shard| acceptance_shard_leaves(&leaves, shard, shards)).collect();
++            union.sort_unstable();
++            assert_eq!(union, leaves, "{count} leaves in {shards} shards");
++        }
++    }
++}
++
++/// 🎚️ The order in which the sweep drafts the control kinds a case of leaf `position` offers: the offered kinds in their declared
++/// order, rotated by the position. It depends on nothing else, so every number of shards drafts the same scenarios.
++pub(super) fn acceptance_kind_order(position: usize, offered: [bool; 5]) -> Vec<usize> {
++    let mut kinds: Vec<usize> = (0..5).filter(|kind| offered[*kind]).collect();
++    let turn = position % kinds.len().max(1);
++    kinds.rotate_left(turn);
++    kinds
++}
++
++#[cfg(test)]
++#[test]
++fn acceptance_kind_order_rotates_the_offered_kinds_by_the_leaf_position() {
++    let offered = [true, false, true, false, true];
++    assert_eq!(acceptance_kind_order(0, offered), [0, 2, 4]);
++    assert_eq!(acceptance_kind_order(1, offered), [2, 4, 0]);
++    assert_eq!(acceptance_kind_order(5, offered), [4, 0, 2]);
++    assert!(acceptance_kind_order(3, [false; 5]).is_empty());
++}
+ 
+ /// 🌋️ Seeded histories the conflict law tries before the editor counts as having no dependents.
+ pub(super) const ACCEPTANCE_CASCADE_CASES: usize = 12;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/📋️inventory/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/📋️inventory/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/📋️inventory/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/📋️inventory/🧫️fixtures/🔣️.json
+@@ -4,7 +4,10 @@
+   "editor": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "registration": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+   "directAssertions": [
+-    "history_edits_end_to_end",
++    "history_edits_end_to_end_shard_0",
++    "history_edits_end_to_end_shard_1",
++    "history_edits_end_to_end_shard_2",
++    "history_edits_end_to_end_shard_3",
+     "history_edit_inputs_resolve",
+     "conflict_history_edits_end_to_end"
+   ]
+diff --git a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🧪️tests/🔬️rust-package-commands/🟦️.ts b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🧪️tests/🔬️rust-package-commands/🟦️.ts
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🧪️tests/🔬️rust-package-commands/🟦️.ts
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🧪️tests/🔬️rust-package-commands/🟦️.ts
+@@ -31,7 +31,10 @@ const FEM3D_VERIFICATION_LAWS = [
+   "editor::fem3d::panels::artifact::tests::rows_are_keyed_by_scoped_entity_identity_and_bound_to_the_fem3d_domain",
+   "editor::fem3d::panels::artifact::tests::load_case_rows_nest_their_loads_and_combination_rows_nest_their_terms",
+   "editor::fem3d::unit_tests::every_command_keeps_its_current_bytes",
+-  "editor::fem3d::unit_tests::context::quick::history_edits_end_to_end",
++  "editor::fem3d::unit_tests::context::quick::history_edits_end_to_end_shard_0",
++  "editor::fem3d::unit_tests::context::quick::history_edits_end_to_end_shard_1",
++  "editor::fem3d::unit_tests::context::quick::history_edits_end_to_end_shard_2",
++  "editor::fem3d::unit_tests::context::quick::history_edits_end_to_end_shard_3",
+   "editor::fem3d::unit_tests::context::history_edit_inputs_resolve",
+   "editor::fem3d::unit_tests::context::quick::conflict_history_edits_end_to_end",
+   "editor::fem3d::unit_tests::undo_restores_document_after_add_node",

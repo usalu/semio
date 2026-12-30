@@ -81,6 +81,7 @@ async fn tank_shell_evidence_events_apply_and_reverse_in_order() {
         Tank::RecordTankShellBasis(RecordTankShellBasis { assessment_id: "shell-1".into(), tank_id, scope: "unconfirmed".into(), height_m: 10.0 }),
         Tank::RecordTankShellRosterEvidence(RecordTankShellRosterEvidence { assessment_id: "shell-1".into(), source: "drawing".into() }),
         Tank::WithdrawTankShellSection(WithdrawTankShellSection { assessment_id: "shell-1".into(), section_id: "base".into() }),
+        Tank::DocumentTankShellSection(DocumentTankShellSection { assessment_id: "shell-1".into(), index: Some(0), section: section("base", 0.0, 5.0) }),
         Tank::WithdrawTankShellAssessment(WithdrawTankShellAssessment { assessment_id: "shell-1".into() }),
     ];
     for event in events {
@@ -89,11 +90,52 @@ async fn tank_shell_evidence_events_apply_and_reverse_in_order() {
         let inverse = event.inverse(&before).expect("inverse");
         let after = protocol::apply_diff_cold(event.diff(&before).diff(), &before).expect("event applies");
         let mut restored = after.clone();
-        for undo in inverse { restored = protocol::apply_diff_cold(undo.diff(&restored).diff(), &restored).expect("inverse applies"); }
+        for undo in inverse.into_iter().rev() { restored = protocol::apply_diff_cold(undo.diff(&restored).diff(), &restored).expect("inverse applies"); }
         assert_eq!(restored, before);
         snapshot = after;
     }
     assert!(snapshot.tank_shell_assessments.is_empty());
+}
+
+/// 🛣️ The browser route opens `seismic-multipart` and expects the outcome rows of this fixture, so both must hold the same document.
+/// @see 🧪️tests/🚦️check-outcome-en1998-1/🥒️.feature
+#[semio_framework_async_macros::async_test]
+async fn the_route_fixture_starts_from_the_example_the_route_opens() {
+    let example = semio_s_artifact_norm_en1998_io::text::snapshot::decode_en1998_dsl(include_str!("../../../../🖼️assets/🏢️seismic-multipart/🏢️seismic-multipart/🗣️.dsl.semio")).expect("example decodes");
+    let fixture: En1998Snapshot = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/✏️change-silo-content-qk-n/✅apply/🔣️.before.json")).unwrap();
+    assert!(fixture == example);
+}
+
+/// 🚫️ Replays the shared refusal vectors: production refuses each value the wire schema forbids and applies its accepted neighbour.
+/// @see 🧬️schema/🛢️tank/🧱️shell-coverage/🧪️tests/🚫️limits.json
+#[semio_framework_async_macros::async_test]
+async fn tank_shell_evidence_events_apply_the_limits_of_the_wire_schema() {
+    use semio_s_artifact_norm_en1998_model::En1998TankShellAssessment;
+    use semio_s_artifact_norm_en1998_mut_silos_tanks_tank::{shell_events::*, SilosTanksTankMutation as Tank};
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../../🛢️tank/🧱️shell-coverage/🧪️tests/🚫️limits.json")).unwrap();
+    let mut base = En1998Snapshot::full_showcase();
+    base.tank_shell_assessments = vec![En1998TankShellAssessment { id: "a".into(), tank_id: "t".into(), scope: "unconfirmed".into(), height_m: 12.0, roster_source: String::new(), sections: vec![] }];
+    for limit in vectors["limits"].as_array().unwrap() {
+        let name = limit["event"].as_str().unwrap();
+        let pointer: String = limit["path"].as_array().unwrap().iter().map(|key| format!("/{}", key.as_str().unwrap())).collect();
+        for (list, accepted) in [("refused", false), ("accepted", true)] {
+            for value in limit[list].as_array().unwrap() {
+                let mut wire = vectors["events"][name].clone();
+                *wire.pointer_mut(&pointer).unwrap() = value.clone();
+                let event = En1998Mutation::SilosTanksTank(match name {
+                    "open" => Tank::OpenTankShellAssessment(serde_json::from_value::<OpenTankShellAssessment>(wire).unwrap()),
+                    "document" => Tank::DocumentTankShellSection(serde_json::from_value::<DocumentTankShellSection>(wire).unwrap()),
+                    _ => Tank::RecordTankShellBasis(serde_json::from_value::<RecordTankShellBasis>(wire).unwrap()),
+                });
+                let label = format!("{} {name}{pointer}={value}", limit["kind"]);
+                let outcome = event.diff(&base);
+                let codes: Vec<&str> = outcome.messages().iter().map(|message| message.code.0.as_str()).collect();
+                assert_eq!(codes, if accepted { vec![] } else { vec![vectors["code"].as_str().unwrap()] }, "{label}");
+                assert_eq!(event.inverse(&base).unwrap().is_empty(), !accepted, "{label}");
+                if !accepted { assert_eq!(protocol::apply_diff_cold(outcome.diff(), &base).unwrap(), base, "{label}"); }
+            }
+        }
+    }
 }
 
 #[semio_framework_async_macros::async_test]

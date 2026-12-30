@@ -1,0 +1,3 @@
+2026-12-29 23:11:22 SIGINT once to runner 42595 of read 42604 (started 22:53:28, worked about 6 min, no owner done), by the explicit exception of the main session, so that the next read carries the new text
+2026-12-29 23:11:25 the service counted the stop as failure 4 in a row: pause until 23:35:24, lifted earlier by a change of the read's code
+2026-12-30 00:02:18 SIGINT once to runner 20811 of read 20824 (started Tue Dec 29 23:17:04 2026), by the word of the main session: no graph tonight, swap above 55 %; owners 5 of 6054 done: 1 present, 4 fetched from the fleet, 0 inferred here (8 running), 60

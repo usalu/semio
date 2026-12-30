@@ -1,0 +1,40 @@
+{
+ "version": 1,
+ "limit": {
+  "description": "How long a compile unit that this machine cannot start at once waits for a worker: as long as it takes here by its last record, between the floor and the cap; a unit without a record waits the unknown value. On 30 December 2026 the wait followed ten times the measured p90 of all waits and stood at 300 s in 95 percent of the minutes; 426 units gave up after it, 1337 were compiled on a worker. The units that were sent take 1.1 s here in the median and 6.4 s at the p90 (records of g1-server); of 3727 measured starts 3546 came within 15 s and 1 after 60 s. A wait longer than the compile it saves cannot pay.",
+  "floorMilliseconds": 15000,
+  "capMilliseconds": 60000,
+  "unknownMilliseconds": 15000
+ },
+ "line": {
+  "description": "One line for all waiting units of a build: after the first wait of afterMilliseconds, then at most every everyMilliseconds. Each waiting unit looks every lookMilliseconds; a row whose limit passed goneMilliseconds ago belongs to a process that died.",
+  "afterMilliseconds": 5000,
+  "everyMilliseconds": 30000,
+  "lookMilliseconds": 1000,
+  "goneMilliseconds": 15000
+ },
+ "record": {
+  "description": "One line per unit that was offered with a wait, in one file per UTC day; the file ends at maximumBytes and days beyond the newest are removed, so the records of a machine never exceed days times maximumBytes. The folded days are published for the fleet every publishMilliseconds.",
+  "bucketSeconds": [
+   15,
+   60,
+   120,
+   300
+  ],
+  "maximumBytes": 1048576,
+  "days": 8,
+  "publishMilliseconds": 300000
+ },
+ "texts": {
+  "en": {
+   "one": "1 unit has waited {longest} s for a free worker; without one it compiles here in {last} s",
+   "many": "{count} units wait for a free worker, the longest for {longest} s; without one they compile here, the first in {first} s, the last in {last} s",
+   "noRoom": "no open worker has room"
+  },
+  "de": {
+   "one": "1 Einheit wartet seit {longest} s auf einen freien Worker; ohne ihn kompiliert sie in {last} s hier",
+   "many": "{count} Einheiten warten auf einen freien Worker, die längste seit {longest} s; ohne ihn kompilieren sie hier, die erste in {first} s, die letzte in {last} s",
+   "noRoom": "kein offener Worker hat Platz"
+  }
+ }
+}

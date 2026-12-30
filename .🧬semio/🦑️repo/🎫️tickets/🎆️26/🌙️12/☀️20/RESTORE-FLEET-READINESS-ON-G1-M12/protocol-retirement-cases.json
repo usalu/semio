@@ -1,0 +1,67 @@
+[
+  {
+    "name": "live lifted retirement holds protocol",
+    "retirement": "lifted",
+    "parked": false,
+    "protocol": 2,
+    "state": "active",
+    "lowest": 2
+  },
+  {
+    "name": "confirmed retirement excluded",
+    "retirement": "retired",
+    "parked": false,
+    "protocol": 2,
+    "state": "retired",
+    "lowest": 4
+  },
+  {
+    "name": "independent parking persists after lift",
+    "retirement": "lifted",
+    "parked": true,
+    "protocol": 2,
+    "state": "parked",
+    "lowest": 4
+  },
+  {
+    "name": "invalid retirement stays conservative",
+    "retirement": "invalid",
+    "parked": false,
+    "protocol": 4,
+    "state": "unknown",
+    "lowest": 1
+  },
+  {
+    "name": "unavailable retired file stays conservative",
+    "retirement": "unreadable",
+    "parked": false,
+    "protocol": 4,
+    "state": "unknown",
+    "lowest": 1
+  },
+  {
+    "name": "wrong origin is invalid",
+    "retirement": "foreign",
+    "parked": false,
+    "protocol": 4,
+    "state": "unknown",
+    "lowest": 1
+  },
+  {
+    "name": "normal current member contributes",
+    "retirement": "absent",
+    "parked": false,
+    "protocol": 3,
+    "state": "active",
+    "lowest": 3
+  },
+  {
+    "name": "a missing roster cannot certify support",
+    "retirement": "absent",
+    "parked": false,
+    "protocol": 4,
+    "state": "unknown",
+    "lowest": 1,
+    "missingRoster": true
+  }
+]

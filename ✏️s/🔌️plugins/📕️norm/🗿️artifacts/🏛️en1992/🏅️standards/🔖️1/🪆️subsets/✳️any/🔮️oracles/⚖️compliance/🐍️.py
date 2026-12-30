@@ -53,6 +53,14 @@ def fyd(fyk):
     return fyk / 1.15
 
 
+def steel_branch(annex, k, euk, fy, es=200000.0):
+    """🔩 Hardening at eps_ud and eps_ud (permille): on the line through k f_yd at eps_uk, ended at 0.9 eps_uk; in DE also at 25 permille and 1.05 f_yd (NA to 3.2.7(2))."""
+    ey, ud = fy / es * 1000, 0.9 * euk
+    ud = min(ud, 25.0) if annex == "De" else ud
+    top = (k - 1) * (ud - ey) / (euk - ey)
+    return 1 + (min(top, 0.05) if annex == "De" else top), ud
+
+
 def sigma_c(c, f, e):
     return 0.0 if e <= 0 or e > c["ecu2"] + 1e-12 else (f * (1 - (1 - e / c["ec2"]) ** c["n"]) if e < c["ec2"] else f)
 
@@ -80,13 +88,14 @@ def section_nm(case, x, alpha_deg=90.0, n_strips=1500):
     proj = pts @ nvec
     hi, depth = proj.max(), proj.max() - proj.min()
     ecu, ec2 = c["ecu2"], c["ec2"]
+    gain, ud = steel_branch(case["annex"], num.get("k", 1.08), num.get("eps_uk", 50.0), fy)
     bars = [(y - cy, z - cz, ar) for y, z, ar in zip(lst["bar_y"], lst["bar_z"], lst["bar_a"])]
     etop = ecu
     if x <= depth:
         for y, z, _ in bars:
             u = hi - (y * nvec[0] + z * nvec[1])
             if u > x:
-                etop = min(etop, 45.0 * x / (u - x))
+                etop = min(etop, ud * x / (u - x))
     else:
         etop = ec2 * x / (x - depth * (1 - ec2 / ecu))
     eps = lambda u: etop * (x - u) / x
@@ -113,7 +122,7 @@ def section_nm(case, x, alpha_deg=90.0, n_strips=1500):
     for y, z, ar in bars:
         e = eps(hi - (y * nvec[0] + z * nvec[1]))
         ey = fy / 200000.0 * 1000
-        st = e * 200.0 if abs(e) <= ey else (fy + (1.08 * fy - fy) / (45.0 - ey) * (min(abs(e), 45.0) - ey)) * np.sign(e)
+        st = e * 200.0 if abs(e) <= ey else (fy + (gain * fy - fy) / (ud - ey) * (min(abs(e), ud) - ey)) * np.sign(e)
         if e > 0:
             st -= sigma_c(c, f, e)
         n += st * ar
@@ -123,6 +132,7 @@ def section_nm(case, x, alpha_deg=90.0, n_strips=1500):
 
 
 def sc_section(case):
+    """🧱 The section in structuralcodes, whose steel reaches f_t at 0.9 ε_uk; `reached` lowers it so that the branch has the slope of 3.2.7(2) to k f_yk at ε_uk."""
     from shapely import Polygon
     from structuralcodes.geometry import SurfaceGeometry, add_reinforcement
     from structuralcodes.materials.concrete import ConcreteEC2_2004
@@ -131,8 +141,11 @@ def sc_section(case):
 
     n, l = case["num"], case["list"]
     fyk = n.get("fyk", 500.0)
+    euk = n.get("eps_uk", 75.0) / 1000.0
+    yielding = fyk / 1.15 / 200000
+    reached = 1.0 + 0.08 * (0.9 * euk - yielding) / (euk - yielding)
     concrete = ConcreteEC2_2004(fck=n["fck"], gamma_c=gamma_c(case["annex"]), alpha_cc=alpha_cc(case["annex"]))
-    steel = ReinforcementEC2_2004(fyk=fyk, Es=200000, ftk=1.08 * fyk, epsuk=n.get("eps_uk", 75.0) / 1000.0, gamma_s=1.15)
+    steel = ReinforcementEC2_2004(fyk=fyk, Es=200000, ftk=reached * fyk, epsuk=euk, gamma_s=1.15)
     geo = SurfaceGeometry(Polygon(list(zip(l["poly_y"], l["poly_z"]))), concrete)
     for y, z, a in zip(l["bar_y"], l["bar_z"], l["bar_a"]):
         geo = add_reinforcement(geo, (y, z), 2.0 * math.sqrt(a / math.pi), steel)
@@ -146,11 +159,11 @@ def sc_s04(case):
 
 def sc_s11(case):
     res = sc_section(case).section_calculator.calculate_moment_curvature(theta=0, n=0)
-    kappa = [abs(float(k)) * 1000.0 for k in res.chi_y][4:]
+    kappa = [abs(float(k)) * 1000.0 for k in res.chi_y][4:-1]
     given = case["list"]["kappa"]
     if len(kappa) != len(given) or any(abs(a - b) > 1e-9 * abs(b) for a, b in zip(kappa, given)):
         raise ValueError("structuralcodes curvature ladder differs from the committed vector")
-    return {f"m_{i}": abs(float(m)) / 1e3 for i, m in enumerate(res.m_y[4:])}
+    return {f"m_{i}": abs(float(m)) / 1e3 for i, m in enumerate(res.m_y[4:-1])}
 
 
 def s04(case):
@@ -254,17 +267,23 @@ def p03(case):
 
 
 def sl06(case):
+    """📏 Crack width quantities of 7.3.4 of a rectangle without normal force; w_k = 0 when neither the quasi-permanent nor the characteristic moment exceeds M_cr = f_ctm b h²/6, cracked when the characteristic one is not given."""
     n = case["num"]
     b, h, d, a, c, phi, m = n["b"], n["h"], n["d"], n["as"], n["c"], n["phi"], n["m_qp"]
-    ae = n["alpha_e"]
+    if max(m, n.get("m_char", math.inf)) <= conc(n["fck"])["fctm"] * b * h * h / 6:
+        return {"wk": 0.0}
+    ecm = ECM.get(int(n["fck"]), 22000.0 * ((n["fck"] + 8) / 10) ** 0.3)
+    ae, ae_eq = n.get("alpha_e", 200000.0 * (1 + n.get("phi_inf", 0.0)) / ecm), n.get("alpha_e", 200000.0 / ecm)
     x = optimize.brentq(lambda x: b * x * x / 2 - ae * a * (d - x), 1e-6, h)
     i2 = b * x**3 / 3 + ae * a * (d - x) ** 2
-    ss = ae * m * (d - x) / i2
+    ss = max(ae * m * (d - x) / i2, n.get("sigma_s", 0.0))
     hc = min(2.5 * (h - d), (h - x) / 3, h / 2)
     rho = a / (b * hc)
     fct = conc(n["fck"])["fctm"]
-    eps = max((ss - 0.4 * fct / rho * (1 + ae * rho)) / 200000.0, 0.6 * ss / 200000.0)
+    eps = max((ss - 0.4 * fct / rho * (1 + ae_eq * rho)) / 200000.0, 0.6 * ss / 200000.0)
     sr = 3.4 * c + 0.8 * 0.5 * 0.425 * phi / rho
+    if case["annex"] == "De":
+        sr = max(sr, min(phi / (3.6 * rho), ss * phi / (3.6 * fct)))
     return {"x": x * MM, "sr_max": sr * MM, "eps_diff": eps}
 
 
@@ -289,7 +308,7 @@ def torsion_limits(case):
     t, ak, uk = torsion_geometry(n)
     f = fcd(annex, n["fck"])
     theta = math.atan(1.0 / n.get("cot_theta", 1.0))
-    t_max = 2.0 * strut_nu(annex, n["fck"]) * f * ak * t * math.sin(theta) * math.cos(theta)
+    t_max = 2.0 * strut_nu(annex, n["fck"]) * (0.7 if annex == "De" else 1.0) * f * ak * t * math.sin(theta) * math.cos(theta)
     return t, ak, uk, f, t_max, 2.0 * ak * t * fctd(annex, n["fck"])
 
 
@@ -332,12 +351,14 @@ def a10(case):
     ac, d = b * h, h / 2.0 + i_s
     omega, nn = a * fy / (ac * f), ned / (ac * f)
     kr = min(1.0, max(0.0, (1.0 + omega - nn) / (1.0 + omega - 0.4)))
-    lam = l0 / (min(h, b) / math.sqrt(12.0))
+    lam = l0 / (h / math.sqrt(12.0))
     kphi = max(1.0, 1.0 + (0.35 + fck / 200.0 - lam / 150.0) * phi)
     inv_r = kr * kphi * (fy / es) / (0.45 * d)
     e2 = inv_r * l0**2 / n.get("c", math.pi**2)
-    e_tot = max(h / 30.0, 20.0) + n.get("ei", l0 / 400.0) + e2
-    return {"e2": e2 * MM, "inv_r": inv_r, "m_ed": ned * e_tot * 1e-3}
+    least = max(h / 30.0, FACTORS.ndp("ndp.en1992.min-eccentricity", annex))
+    e_tot = max(n.get("e0", least) + n.get("ei", l0 / 400.0), least) + e2
+    across = {"lambda_b": n["l0_b"] / (b / math.sqrt(12.0))} if "l0_b" in n else {}
+    return {"e2": e2 * MM, "inv_r": inv_r, "m_ed": ned * e_tot * 1e-3, **across}
 
 
 def sl07(case):
@@ -360,7 +381,7 @@ def fa03(case):
     edge = min(min(x - region.bounds[0], region.bounds[2] - x, y - region.bounds[1], region.bounds[3] - y) for x, y in zip(xs, ys))
     k1 = 8.9 if n.get("cracked", 1.0) > 0 else 12.7
     psi_s = min(1.0, 0.7 + 0.3 * edge / ccr)
-    psi_re = min(1.0, 0.5 + hef / 200)
+    psi_re = min(1.0, 0.5 + hef / 200) if n.get("dense_reinforcement", 1.0) > 0 else 1.0
     return {"n_rk_c": k1 * math.sqrt(fck) * hef**1.5 * cone.area / (2 * ccr) ** 2 * psi_s * psi_re}
 
 
@@ -427,6 +448,9 @@ def st04(case):
 
 def plane(sx, sy, txy, cot):
     t = abs(txy)
+    principal = np.linalg.eigvalsh([[sx, txy], [txy, sy]])
+    if principal[1] <= 0 and max(sx, sy) < 0:
+        return 0.0, 0.0, -principal[0]
     th = math.atan(1.0 / cot)
     c, sn = math.cos(th), math.sin(th)
     rx, ry, sc = np.linalg.solve(np.array([[1.0, 0.0, -c * c], [0.0, 1.0, -sn * sn], [0.0, 0.0, sn * c]]), np.array([sx, sy, t]))
@@ -499,7 +523,7 @@ def b03(case):
 
 def a15(case):
     n = case["num"]
-    k, hb_max = (70.0, 3.5) if n.get("transient", 0.0) > 0.5 else (50.0, 2.5)
+    k, hb_max = (FACTORS.ndp(f"ndp.en1992.lateral.{key}" + ("-transient" if n.get("transient", 0.0) > 0.5 else ""), case["annex"]) for key in ("slenderness-factor", "aspect-max"))
     hb = n["h"] / n["b"]
     return {"util_l": n["l0t"] / n["b"] / (k / hb ** (1 / 3)), "util_h": hb / hb_max}
 
@@ -534,8 +558,8 @@ def sg01(case):
         out.update({"b_w": min(width(lo + (hi - lo) * (i + 0.5) / 400) for i in range(400)) * MM, "a_s": sum(a for _, a in bars) * 1e-6, "d": (zmax - zs) * MM})
     out["b_t"] = poly.intersection(box(poly.bounds[0] - 1, zmin - 1, poly.bounds[2] + 1, cz)).area / (cz - zmin) * MM
     outer = Polygon(poly.exterior)
-    wall = (poly.area / ((poly.exterior.length + sum(r.length for r in poly.interiors)) / 2)) if poly.interiors else float("inf")
-    t = max(min(outer.area / outer.length, wall), 2 * n.get("c", 0.0) + n.get("phi_l", 0.0))
+    wall = min((r.distance(poly.exterior) for r in poly.interiors), default=float("inf"))
+    t = min(max(outer.area / outer.length, 2 * n.get("c", 0.0) + n.get("phi_l", 0.0)), wall)
     inner = outer.buffer(-t / 2, join_style=2, mitre_limit=100.0)
     out.update({"t_ef": t * MM, "a_k": inner.area * 1e-6, "u_k": inner.exterior.length * MM})
     return out
@@ -621,7 +645,7 @@ def m08(case):
     es, k, euk = n.get("es", 200000.0), n.get("k", 1.08), n.get("eps_uk", 50.0)
     eps_yd, eps_ud = fy / es * 1000, 0.9 * euk
     a = abs(n["eps"])
-    s = es * a / 1000 if a <= eps_yd else (fy + (k - 1) * fy * (min(a, eps_ud) - eps_yd) / (eps_ud - eps_yd) if n.get("inclined", 1.0) > 0 else fy)
+    s = es * a / 1000 if a <= eps_yd else (fy + (k - 1) * fy * (min(a, eps_ud) - eps_yd) / (euk - eps_yd) if n.get("inclined", 1.0) > 0 else fy)
     return {"sigma_s": math.copysign(s, n["eps"]) * 1e6, "eps_yd": eps_yd, "eps_ud": eps_ud}
 
 
@@ -643,7 +667,7 @@ def dt14(case):
     n, t, annex = case["num"], case["text"], case["annex"]
     fy = n.get("fyk", 500.0) / FACTORS.ndp("ndp.en1992.gamma-s-acc", annex)
     q1, q2, internal, column = (FACTORS.ndp(f"ndp.en1992.tie-{key}", annex) for key in ("q1", "q2", "internal", "column"))
-    force = {"peripheral": min(n["li"] * q1, q2), "internal": max(internal, 15.0) * n.get("width_m", 1.0), "column": column * n.get("wall_length_m", 1.0)}[t.get("tie", "peripheral")] * 1000.0
+    force = {"peripheral": max(n["li"] * q1, q2), "internal": max(internal, 15.0) * n.get("width_m", 1.0), "column": column * n.get("wall_length_m", 1.0)}[t.get("tie", "peripheral")] * 1000.0
     values = {"f_tie": force, "as_req": force / fy * 1e-6}
     if "as_provided" in n:
         values["util"] = force / fy / n["as_provided"]

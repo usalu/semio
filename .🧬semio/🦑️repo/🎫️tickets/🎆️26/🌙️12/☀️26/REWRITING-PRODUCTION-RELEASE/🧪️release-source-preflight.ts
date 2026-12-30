@@ -14,6 +14,7 @@ const [moduleCut, cargo] = await Promise.all([
 ]);
 
 const entries = [
+  `${library}/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts`,
   "🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts",
   `${os}/🧑‍💻dev/🚚️distribution/📜️script.ts`,
   `${os}/🔌️plugin/📦️model/📸️local-site-proof/🧊️held.ts`,

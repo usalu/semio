@@ -1,0 +1,50 @@
+{
+  "kind": "proposed-folder-ingress-incarnation",
+  "version": 2,
+  "request": {
+    "magic": "SEMIOL2I",
+    "header": [
+      {
+        "name": "magic",
+        "type": "bytes[8]",
+        "offset": 0
+      },
+      {
+        "name": "instance",
+        "type": "u32le",
+        "offset": 8
+      },
+      {
+        "name": "activation",
+        "type": "u64le",
+        "offset": 12
+      },
+      {
+        "name": "lifetime",
+        "type": "u64le",
+        "offset": 20
+      },
+      {
+        "name": "challenge",
+        "type": "u64le",
+        "offset": 28
+      },
+      {
+        "name": "incarnation",
+        "type": "u64le",
+        "offset": 36
+      },
+      {
+        "name": "action",
+        "type": "u8",
+        "offset": 44
+      }
+    ],
+    "begin": "activation=lifetime=incarnation=0; challenge in 1..2^62-1",
+    "non_begin": "activation,lifetime,incarnation all nonzero"
+  },
+  "admitted_reply": "echo request header followed by status 1 and u64le activation,lifetime,incarnation",
+  "operation": "(1<<62)|challenge, additionally bound to exact lifetime/incarnation and folder origin",
+  "identity": "guest issued serial is nonzero and checked nonwrapping per lifetime; accepted challenge is strictly above retained consumed frontier except an exact duplicate live Begin",
+  "status": "proposal only; BeginCopy remains refused"
+}

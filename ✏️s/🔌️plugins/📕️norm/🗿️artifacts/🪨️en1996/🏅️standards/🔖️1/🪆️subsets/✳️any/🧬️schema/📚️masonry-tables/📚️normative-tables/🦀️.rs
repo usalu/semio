@@ -100,15 +100,81 @@ pub fn fk_basis(annex: AnnexChoice, material: UnitMaterial, group: UnitGroup, mo
     out
 }
 
+/// 🧱️ The unit and mortar strength [MPa] f_k may count: f_b at most 75 with general purpose and 50 with thin layer mortar, f_m at most 20 and 2 f_b, 10 with lightweight mortar, for every unit group (EN 1996-1-1 3.6.1.2).
+pub fn strength_limits_mpa(mortar: MortarType, f_b_mpa: f64, f_m_mpa: f64) -> (f64, f64) {
+    let (most_f_b, most_f_m) = match mortar {
+        MortarType::GeneralPurpose => (75.0, 20.0),
+        MortarType::ThinLayer => (50.0, 20.0),
+        MortarType::Lightweight => (75.0, 10.0),
+    };
+    let f_b = f_b_mpa.min(most_f_b);
+    (f_b, f_m_mpa.min(most_f_m).min(2.0 * f_b))
+}
+
+/// 🇩🇪️ f_k [MPa] of the German annex tables NA.4 to NA.11 (DIN EN 1996-1-1/NA:2019-12) for the unit strength `f_st` and the mortar strength `f_m`: of the unit kinds a table offers for the material and the group the one with the lowest strength, because the wall does not name the kind of its units; `None` where the annex has no table (aerated units outside thin layer mortar, concrete units in thin layer mortar, mortar below M 2.5).
+pub fn f_k_table_de_mpa(material: UnitMaterial, group: UnitGroup, mortar: MortarType, f_st: f64, f_m: f64) -> Option<f64> {
+    use UnitMaterial::{Aerated, CalciumSilicate, Clay, Concrete};
+    let solid = group == UnitGroup::Group1;
+    let class = [20.0, 10.0, 5.0, 2.5].into_iter().find(|class| *class <= f_m + 1e-9);
+    let power = |k: f64, alpha: f64, beta: f64, f_st: f64, f_m: f64| k * f_st.powf(alpha) * f_m.powf(beta);
+    match (mortar, material) {
+        (MortarType::GeneralPurpose, Clay | CalciumSilicate) => {
+            let f_m = class?;
+            Some(if solid {
+                power(0.95, 0.585, 0.162, f_st.min(if f_m <= 5.0 { 45.0 } else { 60.0 }), f_m)
+            } else {
+                let weak = material == Clay && matches!(group, UnitGroup::Group3 | UnitGroup::Group4);
+                let ([low, low_strong], [high_weak, high], most) = if weak { ([0.54, 0.56], [0.55, 0.63], 15.0) } else { ([0.68, 0.70], [0.69, 0.79], if f_m <= 5.0 { 25.0 } else { 75.0 }) };
+                if f_st < 10.0 { power(if f_m < 10.0 { low } else { low_strong }, 0.605, 0.189, f_st, f_m) } else { power(if f_m < 5.0 { high_weak } else { high }, 0.585, 0.162, f_st.min(most), f_m) }
+            })
+        }
+        (MortarType::GeneralPurpose, Concrete) => {
+            let f_m = class?.min(10.0);
+            let f_st = f_st.min(3.0 * f_m);
+            Some(if solid {
+                let block = if f_st < 10.0 { power(if f_m < 10.0 { 0.68 } else { 0.70 }, 0.605, 0.189, f_st, f_m) } else { power(0.79, 0.585, 0.162, f_st, f_m) };
+                power(0.67, 0.74, 0.13, f_st, f_m).min(block)
+            } else {
+                power(0.74, 0.63, 0.10, f_st, f_m)
+            })
+        }
+        (MortarType::Lightweight, Clay | CalciumSilicate) => Some(power(if f_st < 7.5 { 0.74 } else { 0.81 }, 0.495, 0.0, f_st.min(15.0), 1.0)),
+        (MortarType::Lightweight, Concrete) => Some(power(0.79, 0.66, 0.0, f_st.min(10.0).min(3.0 * f_m), 1.0)),
+        (MortarType::ThinLayer, CalciumSilicate) => Some(if solid { power(0.80, 0.80, 0.0, f_st.min(35.0), 1.0) } else { power(1.15, 0.585, 0.0, f_st.min(25.0), 1.0) }),
+        (MortarType::ThinLayer, Clay) => {
+            let k = [(25.0, 0.66), (20.0, 0.68), (15.0, 0.70), (12.5, 0.71), (10.0, 0.73)].into_iter().find(|(from, _)| f_st >= *from).map_or(0.75, |(_, k)| k);
+            Some(power(k, 0.70, 0.0, f_st.min(25.0), 1.0))
+        }
+        (MortarType::ThinLayer, Aerated) => {
+            let alpha = if f_st < 5.0 { 0.76 } else if f_st < 7.5 { 0.66 } else if f_st < 10.0 { 0.70 } else { 0.75 };
+            Some(power(0.90, alpha, 0.0, f_st.min(10.0), 1.0))
+        }
+        (MortarType::GeneralPurpose | MortarType::Lightweight, Aerated) | (MortarType::ThinLayer, Concrete) => None,
+    }
+}
+
+/// ⏳️ Factor ζ on the design compressive strength for loads that act for long: 0.85 in the German annex (DIN EN 1996-1-1/NA:2019-12, NCI 6.1.2.1 (NA.8)), 1 in the base text and in a combination of `short` loads. Short are the accidental and the seismic combination; a combination led by the wind keeps 0.85, because self-weight, snow and imposed load act in it too.
+pub fn long_term_factor(annex: AnnexChoice, short: bool) -> f64 {
+    match annex {
+        AnnexChoice::De if !short => 0.85,
+        _ => 1.0,
+    }
+}
+
+/// 🧱️ Modulus factor of the buckling check, E_0 = K f_k: 700 in the German annex (DIN EN 1996-1-1/NA:2019-12, NDP 3.7.2(2)), else [`k_e`].
+pub fn k_e_buckling(annex: AnnexChoice) -> f64 {
+    match annex {
+        AnnexChoice::De => 700.0,
+        AnnexChoice::En => k_e(annex),
+    }
+}
+
 /// 🧱️ f_k [MPa] from the normalised unit strength and the mortar strength [MPa], with the EN caps.
 pub fn f_k_mpa_from(annex: AnnexChoice, material: UnitMaterial, group: UnitGroup, mortar: MortarType, f_b_mpa: f64, f_m_mpa: f64) -> f64 {
+    let table = if annex == AnnexChoice::De { f_k_table_de_mpa(material, group, mortar, f_b_mpa.max(0.0), f_m_mpa.max(0.0)) } else { None };
     let f = fk_factors(annex, material, group, mortar);
-    let f_b = f_b_mpa.max(0.0);
-    let mut f_m = f_m_mpa.max(0.0).min(20.0);
-    if !matches!(group, UnitGroup::Group1) {
-        f_m = f_m.min(2.0 * f_b);
-    }
-    (f.k * f_b.powf(f.alpha) * f_m.powf(f.beta)).min(0.8 * f_b)
+    let (f_b, f_m) = strength_limits_mpa(mortar, f_b_mpa.max(0.0), f_m_mpa.max(0.0));
+    (f.k * f_b.powf(f.alpha) * f_m.powf(f.beta)).min(0.8 * f_b).min(table.unwrap_or(f64::INFINITY))
 }
 
 /// 🧱️ Characteristic f_vk0 [MPa] of Table 3.4 by annex, unit material, mortar type and class.
@@ -220,6 +286,8 @@ pub fn psi2_imposed(annex: AnnexChoice, category: &str) -> f64 {
 }
 
 const FIRE_CLASSES: [u32; 6] = [30, 60, 90, 120, 180, 240];
+/// 🔝️ The highest tabulated fire class [min]; for a longer duration the tables give no thickness, only that it is not less than the one of this class.
+pub const HIGHEST_FIRE_CLASS: u32 = FIRE_CLASSES[FIRE_CLASSES.len() - 1];
 
 /// 🔥 Minimum thickness [mm] of fire class `rei` for the unit material, read from the registry (`ndp.en1996.fire.<material>.rei<class>`).
 fn fire_mm(material: UnitMaterial, rei: u32) -> f64 {
@@ -232,7 +300,7 @@ fn fire_mm(material: UnitMaterial, rei: u32) -> f64 {
     semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1996.fire.{key}.rei{rei}"))
 }
 
-/// 🔥 Tabulated minimum wall thickness [m] of the fire class for the unit material (EN 1996-1-2 Annex B base row; the load-ratio columns are not keyed).
+/// 🔥 Tabulated minimum wall thickness [m] of the fire class for the unit material (EN 1996-1-2 Annex B base row; the load-ratio columns are not keyed); above [`HIGHEST_FIRE_CLASS`] the thickness of that class, a lower limit that can refute but not prove.
 pub fn fire_min_thickness_m(rei: u32, material: UnitMaterial) -> f64 {
     let idx = FIRE_CLASSES.iter().position(|c| rei <= *c).unwrap_or(FIRE_CLASSES.len() - 1);
     fire_mm(material, FIRE_CLASSES[idx]) / 1000.0

@@ -1,0 +1,313 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "documentId",
+        "clientInstanceId",
+        "requestId",
+        "source"
+      ],
+      "properties": {
+        "kind": {
+          "const": "folder-capture-prepare"
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientInstanceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "spaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "enum": [
+            "auto",
+            "manual"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "documentId",
+        "clientInstanceId",
+        "requestId"
+      ],
+      "properties": {
+        "kind": {
+          "const": "folder-capture-cancel"
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientInstanceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "spaceId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "documentId",
+        "clientInstanceId",
+        "requestId",
+        "permitId",
+        "archive"
+      ],
+      "properties": {
+        "kind": {
+          "const": "folder-capture-submit"
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientInstanceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "spaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "permitId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "archive": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "documentId",
+        "clientInstanceId",
+        "requestId",
+        "outcome",
+        "permitId"
+      ],
+      "properties": {
+        "kind": {
+          "const": "folder-capture-prepared"
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientInstanceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "spaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "const": "ready"
+        },
+        "permitId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "documentId",
+        "clientInstanceId",
+        "requestId",
+        "outcome"
+      ],
+      "properties": {
+        "kind": {
+          "const": "folder-capture-prepared"
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientInstanceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "spaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "enum": [
+            "busy",
+            "unavailable"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "documentId",
+        "clientInstanceId",
+        "requestId",
+        "outcome"
+      ],
+      "properties": {
+        "kind": {
+          "const": "folder-capture-cancelled"
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientInstanceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "spaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "enum": [
+            "cancelled",
+            "retained",
+            "unavailable"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "documentId",
+        "clientInstanceId",
+        "requestId",
+        "permitId",
+        "result"
+      ],
+      "properties": {
+        "kind": {
+          "const": "folder-capture-terminal"
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientInstanceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^(?!0{32}$)[0-9a-f]{32}$"
+        },
+        "spaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "permitId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "result": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "released",
+                    "blocked",
+                    "unavailable",
+                    "closed"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "retryAfterMs"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "reschedule"
+                },
+                "retryAfterMs": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5000
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

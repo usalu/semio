@@ -13,7 +13,7 @@ pub struct ChangeAltitude {
     pub new_altitude: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAltitude where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_altitude::ChangeAltitude> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAltitude where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeAltitude> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "altitude",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAltitude where Op:
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeAltitude where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_altitude::ChangeAltitude> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeAltitude where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeAltitude> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_altitude::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_altitude::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

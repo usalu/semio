@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "IFC2x3 occurrence-local Identifier fork command, JSON interchange form",
+  "description": "IDs are canonical decimal strings. Runtime admission additionally checks uint64 range, pairwise distinct IDs, valid Unicode and the encoded STEP payload limit; draft runtime uses bigint.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "product",
+    "relation",
+    "set",
+    "property",
+    "value"
+  ],
+  "properties": {
+    "kind": {
+      "const": "forkIdentifier"
+    },
+    "product": {
+      "$ref": "#/definitions/id"
+    },
+    "relation": {
+      "$ref": "#/definitions/id"
+    },
+    "set": {
+      "$ref": "#/definitions/id"
+    },
+    "property": {
+      "$ref": "#/definitions/id"
+    },
+    "value": {
+      "type": "string",
+      "maxLength": 32767
+    }
+  },
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$"
+    }
+  }
+}

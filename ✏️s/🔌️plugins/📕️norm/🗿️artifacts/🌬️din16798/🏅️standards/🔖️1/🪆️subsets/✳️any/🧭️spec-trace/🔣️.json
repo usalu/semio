@@ -11,7 +11,10 @@
   "VE-06",
   "VE-07",
   "VE-08",
+  "VE-55-SLOVENIA-FAN",
   "VE-09",
+  "VE-56-AIRTIGHTNESS-RECORD",
+  "VE-57-CELLAR-RECORD",
   "VE-10",
   "VE-11",
   "VE-12",
@@ -30,9 +33,32 @@
   "VE-25",
   "VE-26",
   "VE-27",
+  "VE-29",
   "VE-31-ENVELOPE-PRESSURE",
   "VE-32-SITE-WIND",
-  "VE-33-STEADY-PRESSURE"
+  "VE-33-STEADY-PRESSURE",
+  "VE-53-RESIDENTIAL-CO2",
+  "VE-54-PERSONAL-FAN",
+  "VE-30",
+  "VE-34-SITE-SAMPLING",
+  "VE-35-CENTRAL-PRESSURE",
+  "VE-36-HEAT-EXCHANGER",
+  "VE-37-FILTER-MAINTENANCE",
+  "VE-38-AIR-TERMINALS",
+  "VE-39-FILTER-MONITORING",
+  "VE-40-GAS-MITIGATION",
+  "VE-41-DOCUMENTATION-REVIEW",
+  "VE-42-DUCTWORK",
+  "VE-43-NOISE-OBSERVATION",
+  "VE-44-ACCESS-LIMITATIONS",
+  "VE-45-MAINTENANCE-SCOPE",
+  "VE-46-TERMINAL-SELECTION",
+  "VE-47-METHOD2-LEVEL1",
+  "VE-48-AHU-OBSERVATION",
+  "VE-49-SPECIFIC-COOLING",
+  "VE-50-METER-RECOMMENDATION",
+  "VE-51-REFRIGERATION-PARAMETERS",
+  "VE-52-COOLING-SIZING"
  ],
  "items": [
   {
@@ -46,12 +72,14 @@
      "din16798-1.top.winter.",
      "din16798-1.adaptive.",
      "din16798-1.pmv.summer.",
-     "din16798-1.ppd.summer."
+     "din16798-1.ppd.summer.",
+     "din16798-1.pmv.winter.",
+     "din16798-1.ppd.winter."
     ]
    },
    "description": {
-    "en": "The checks cover the implemented seasonal, adaptive and PMV/PPD models.",
-    "de": "Die Prüfungen erfassen die implementierten saisonalen, adaptiven sowie PMV-/PPD-Modelle."
+    "en": "The checks cover the implemented seasonal, adaptive and PMV/PPD models. The PMV/PPD category limits are not confirmed against the standard, so a met limit stays unverified.",
+    "de": "Die Prüfungen erfassen die implementierten saisonalen, adaptiven sowie PMV-/PPD-Modelle. Die PMV-/PPD-Kategoriegrenzwerte sind nicht an der Norm bestätigt; ein eingehaltener Grenzwert bleibt daher ungeprüft."
    }
   },
   {
@@ -96,8 +124,8 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "Occupancy profiles, general dwelling design airflow, ventilation effectiveness, contaminant evidence and the remaining thermal criteria beyond the documented applicability of VE-22 to VE-24 require further models.",
-     "de": "Belegungsprofile, allgemeine Auslegungsvolumenströme für Wohnungen, Lüftungseffektivität, Schadstoffnachweise und die übrigen thermischen Kriterien außerhalb der Anwendungsbereiche von VE-22 bis VE-24 erfordern weitere Modelle."
+     "en": "Occupancy profiles, general dwelling design airflow, contaminant evidence and the remaining thermal criteria beyond the documented applicability of VE-22 to VE-24 require further models. VE-29 covers the project-specific ventilation-effectiveness correction for the 2017 Part 3 basis.",
+     "de": "Belegungsprofile, allgemeine Auslegungsvolumenströme für Wohnungen, Schadstoffnachweise und die übrigen thermischen Kriterien außerhalb der Anwendungsbereiche von VE-22 bis VE-24 erfordern weitere Modelle. VE-29 deckt die projektspezifische Korrektur der Lüftungseffektivität nach Teil 3:2017 ab."
     }
    },
    "description": {
@@ -120,8 +148,8 @@
     ]
    },
    "description": {
-    "en": "The report reaches the existing non-residential checks for design flow, filtration, heat recovery, humidity and fan power.",
-    "de": "Der Bericht führt die vorhandenen Nichtwohngebäudeprüfungen für Auslegungsvolumenstrom, Filtration, Wärmerückgewinnung, Feuchte und Ventilatorleistung aus."
+    "en": "The report reaches the existing non-residential checks for design flow, filtration, heat recovery, humidity and fan power. Design flow and humidification compare recorded values: a shortfall fails, a met demand is informative. The fan power class limits are not confirmed against the standard, so a met class stays unverified. Filtration and heat recovery are shown next to assumed references without a verdict.",
+    "de": "Der Bericht führt die vorhandenen Nichtwohngebäudeprüfungen für Auslegungsvolumenstrom, Filtration, Wärmerückgewinnung, Feuchte und Ventilatorleistung aus. Auslegungsvolumenstrom und Befeuchtung vergleichen erfasste Werte: Eine Unterschreitung ist nicht erfüllt, ein gedeckter Bedarf ist eine Information. Die Klassengrenzwerte der Ventilatorleistung sind nicht an der Norm bestätigt; eine eingehaltene Klasse bleibt daher ungeprüft. Filtration und Wärmerückgewinnung stehen neben angenommenen Vergleichswerten ohne Bewertung."
    }
   },
   {
@@ -153,8 +181,8 @@
     ]
    },
    "description": {
-    "en": "The report estimates annual fan electricity at the documented operating point and shows the fan-flow and setback comparisons. Method 1 distribution and generation require time-step inputs.",
-    "de": "Der Bericht schätzt den jährlichen Ventilatorstrombedarf am erfassten Betriebspunkt und zeigt die Vergleiche zu Ventilatorvolumenstrom und Absenkbetrieb. Verteilung und Erzeugung nach Methode 1 erfordern Zeitschritteingaben."
+    "en": "The report estimates annual fan electricity at the documented operating point and shows the fan flow next to the design flow and the night setback next to an assumed reference, both without a verdict. Method 1 distribution and generation require time-step inputs.",
+    "de": "Der Bericht schätzt den jährlichen Ventilatorstrombedarf am erfassten Betriebspunkt und zeigt den Ventilatorvolumenstrom neben der Auslegung sowie die Nachtabsenkung neben einem angenommenen Vergleichswert, beide ohne Bewertung. Verteilung und Erzeugung nach Methode 1 erfordern Zeitschritteingaben."
    }
   },
   {
@@ -174,19 +202,66 @@
    }
   },
   {
+   "id": "VE-55-SLOVENIA-FAN",
+   "clause": "TSG-1-004:2022 §8.3.2.1",
+   "entity": "VentilationSystem",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-5-2.si-monthly.",
+     "din16798-5-2.si-annual."
+    ]
+   },
+   "description": {
+    "en": "Reports monthly and annual fan electricity under the Slovenian simplified national method when its evidence is documented. The values are information.",
+    "de": "Weist den monatlichen und jährlichen Ventilatorstrom nach dem vereinfachten slowenischen Verfahren aus, wenn dessen Nachweise dokumentiert sind. Die Werte sind Informationen."
+   }
+  },
+  {
    "id": "VE-09",
    "clause": "DIN EN 16798-7",
    "entity": "Zone / Envelope",
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "The applicable airtightness measurement and limit, infiltration method and exposure, and cellar design basis are not documented. The report explicitly marks these outcomes unverified.",
-     "de": "Anwendbare Luftdichtheitsmessung und Grenzwert, Infiltrationsverfahren und Exposition sowie die Auslegungsgrundlage des Kellers sind nicht dokumentiert. Der Bericht weist diese Ergebnisse ausdrücklich als ungeprüft aus."
+     "en": "VE-31 through VE-33 cover recorded pressure-test and site-wind inputs and a documented steady zone calculation. The applicable airtightness limit, required operating conditions for complete infiltration assessment and separate cellar design basis remain unverified.",
+     "de": "VE-31 bis VE-33 erfassen dokumentierte Druckprüf- und Standortwindeingaben sowie eine stationäre Zonenberechnung. Der anwendbare Luftdichtheitsgrenzwert, die für einen vollständigen Infiltrationsnachweis erforderlichen Betriebsbedingungen und die gesonderte Kellerbemessung bleiben ungeprüft."
     }
    },
    "description": {
     "en": "Air infiltration and cellar ventilation require an evidenced method and applicability.",
     "de": "Infiltration und Kellerlüftung erfordern ein belegtes Verfahren und einen Anwendungsnachweis."
+   }
+  },
+  {
+   "id": "VE-56-AIRTIGHTNESS-RECORD",
+   "clause": "EN 16798-7:2017 Annex B B.3.3.15 / §6.4.3",
+   "entity": "Building",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-7.n50",
+     "din16798-7.infiltration"
+    ]
+   },
+   "description": {
+    "en": "Shows the recorded air change rate n50 and the envelope volume. Both stay unverified, because the standard sets no airtightness requirement and the infiltration method is not documented.",
+    "de": "Zeigt die erfasste Luftwechselrate n50 und das Hüllvolumen. Beide bleiben ungeprüft, da die Norm keine Anforderung an die Luftdichtheit stellt und das Infiltrationsverfahren nicht dokumentiert ist."
+   }
+  },
+  {
+   "id": "VE-57-CELLAR-RECORD",
+   "clause": "EN 16798-7:2017 · own assumption",
+   "entity": "Building",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-7.cellar"
+    ]
+   },
+   "description": {
+    "en": "Shows the recorded cellar ventilation and floor area. The contents list of the standard names no cellar clause, so no required airflow is derived.",
+    "de": "Zeigt die erfasste Kellerlüftung und die Kellerfläche. Das Inhaltsverzeichnis der Norm nennt keinen Abschnitt für Keller, daher wird kein erforderlicher Luftvolumenstrom abgeleitet."
    }
   },
   {
@@ -228,8 +303,8 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "The technical and site-measurement procedures still require a dedicated assessment.",
-     "de": "Die technischen Verfahren und die Messverfahren vor Ort erfordern eine eigene Bewertung."
+     "en": "The inspection rows document pre-inspection, selected mechanical ventilation observations, site sampling and Method 1 central pressure. The remaining site procedures and the ventilation-only and air-conditioning methods as a whole still require separate assessment.",
+     "de": "Die Inspektionsnachweise erfassen die Vorprüfung, ausgewählte Beobachtungen an mechanischen Lüftungsanlagen, Stichproben vor Ort und die Druckmessung an Zentralanlagen nach Methode 1. Die übrigen Vor-Ort-Verfahren sowie die vollständigen Verfahren für Lüftungs- und Klimaanlagen bleiben gesondert zu bewerten."
     }
    },
    "description": {
@@ -265,8 +340,8 @@
     ]
    },
    "description": {
-    "en": "The report and category diagrams evaluate the selected complete-mixing zone design method. Defaults include the reference CO₂ balance, the greater of the two office rates and the selected residential supply criterion.",
-    "de": "Bericht und Kategoriediagramme bewerten das gewählte Raum-Auslegungsverfahren bei vollständiger Vermischung. Standardwerte umfassen die CO₂-Stoffbilanz, den größeren der beiden Büro-Luftvolumenströme und das gewählte Wohnraum-Zuluftkriterium."
+    "en": "The report and category diagrams evaluate the selected complete-mixing zone design method. Defaults include the reference CO₂ balance, the greater of the two office rates and the selected residential supply criterion. The CO₂ emission per person is not confirmed against the standard, so airflows from the CO₂ limit method stay unverified.",
+    "de": "Bericht und Kategoriediagramme bewerten das gewählte Raum-Auslegungsverfahren bei vollständiger Vermischung. Standardwerte umfassen die CO₂-Stoffbilanz, den größeren der beiden Büro-Luftvolumenströme und das gewählte Wohnraum-Zuluftkriterium. Die CO₂-Emission je Person ist nicht an der Norm bestätigt; Luftvolumenströme aus dem Verfahren mit CO₂-Grenzwert bleiben daher ungeprüft."
    }
   },
   {
@@ -281,8 +356,8 @@
     ]
    },
    "description": {
-    "en": "German non-residential design uses Tables NA.6 and NA.7 for perceived air quality and Table NA.9 for the CO₂ reference. Method 3 is excluded and the German dwelling branch requires a dwelling-unit design basis.",
-    "de": "Die deutsche Auslegung für Nichtwohngebäude nutzt Tabellen NA.6 und NA.7 für empfundene Luftqualität sowie Tabelle NA.9 für den CO₂-Bezugswert. Verfahren 3 ist ausgeschlossen und die deutsche Wohnraumlüftung erfordert eine Auslegungsgrundlage für die Nutzeinheit."
+    "en": "German non-residential design uses Tables NA.6 and NA.7 for perceived air quality and Table NA.9 for the CO₂ reference. Method 3 is excluded and the German dwelling branch requires a dwelling-unit design basis. The CO₂ emission per person is not confirmed against the standard, so airflows from the CO₂ limit method stay unverified.",
+    "de": "Die deutsche Auslegung für Nichtwohngebäude nutzt Tabellen NA.6 und NA.7 für empfundene Luftqualität sowie Tabelle NA.9 für den CO₂-Bezugswert. Verfahren 3 ist ausgeschlossen und die deutsche Wohnraumlüftung erfordert eine Auslegungsgrundlage für die Nutzeinheit. Die CO₂-Emission je Person ist nicht an der Norm bestätigt; Luftvolumenströme aus dem Verfahren mit CO₂-Grenzwert bleiben daher ungeprüft."
    }
   },
   {
@@ -357,8 +432,8 @@
     ]
    },
    "description": {
-    "en": "The draught prediction uses the annex-specific rate limit and checks the local air model range. A speed remedy respects the same formula and limit.",
-    "de": "Die Zugluftprognose verwendet den anhangbezogenen Grenzwert und prüft den Anwendungsbereich des Luftmodells. Die Abhilfe zur Luftgeschwindigkeit hält dieselbe Formel und denselben Grenzwert ein."
+    "en": "The draught prediction uses the annex-specific rate limit and checks the local air model range. A speed remedy respects the same formula and limit. Without a recorded local air temperature the rate is an estimate at the operative temperature and stays open; a met limit stays unverified until its value is confirmed in print.",
+    "de": "Die Zugluftprognose verwendet den anhangbezogenen Grenzwert und prüft den Anwendungsbereich des Luftmodells. Die Abhilfe zur Luftgeschwindigkeit hält dieselbe Formel und denselben Grenzwert ein. Ohne erfasste örtliche Lufttemperatur ist die Rate eine Schätzung mit der operativen Temperatur und bleibt offen; ein eingehaltener Grenzwert bleibt ungeprüft, bis sein Wert im Druck bestätigt ist."
    }
   },
   {
@@ -388,8 +463,8 @@
     ]
    },
    "description": {
-    "en": "Checks a documented non-residential purge, reduced room airflow or residential reduced flow using the selected Annex B basis, separately from occupied design flow.",
-    "de": "Prüft die dokumentierte Vorspülung in Nichtwohngebäuden, abgesenkte Raumlüftung oder abgesenkte Wohnungslüftung nach Anhang B getrennt vom Auslegungsvolumenstrom bei Belegung."
+    "en": "Checks a documented non-residential purge, reduced room airflow or residential reduced flow using the selected Annex B basis, separately from occupied design flow. The design values are not confirmed against the standard, so a sufficient airflow stays unverified; an airflow below them fails.",
+    "de": "Prüft die dokumentierte Vorspülung in Nichtwohngebäuden, abgesenkte Raumlüftung oder abgesenkte Wohnungslüftung nach Anhang B getrennt vom Auslegungsvolumenstrom bei Belegung. Die Auslegungswerte sind nicht an der Norm bestätigt; ein ausreichender Volumenstrom bleibt daher ungeprüft, ein zu kleiner ist nicht erfüllt."
    }
   },
   {
@@ -451,8 +526,8 @@
     ]
    },
    "description": {
-    "en": "Records supply and extract airflow and mechanical-system fan electrical power with references. Documented values are information; missing fan-power or incomplete airflow evidence is unverified, with no efficiency threshold assumed.",
-    "de": "Erfasst Zu- und Abluftvolumenstrom sowie die elektrische Ventilatorleistung mechanischer Anlagen mit Nachweisen. Dokumentierte Werte sind Informationen; fehlender Leistungsnachweis oder unvollständiger Volumenstromnachweis bleiben ungeprüft, ein Effizienzgrenzwert wird nicht angenommen."
+    "en": "Records supply and extract airflow and mechanical-system fan electrical power with references. Documented values are information; missing fan-power or incomplete airflow evidence is unverified, with no efficiency threshold assumed. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.",
+    "de": "Erfasst Zu- und Abluftvolumenstrom sowie die elektrische Ventilatorleistung mechanischer Anlagen mit Nachweisen. Dokumentierte Werte sind Informationen; fehlender Leistungsnachweis oder unvollständiger Volumenstromnachweis bleiben ungeprüft, ein Effizienzgrenzwert wird nicht angenommen. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft."
    }
   },
   {
@@ -466,8 +541,24 @@
     ]
    },
    "description": {
-    "en": "For mechanical ventilation, records the inspector’s comparison of building-use periods and operating control settings with their sources. Missing evidence is unverified; a recorded difference is information, not a compliance verdict.",
-    "de": "Erfasst für mechanische Lüftung den Vergleich der Gebäudenutzungszeiten mit den Betriebszeiten der Regelung durch die Inspektion samt Quellen. Fehlende Nachweise bleiben ungeprüft; eine erfasste Abweichung ist eine Information und kein Konformitätsurteil."
+    "en": "For mechanical ventilation, records the inspector’s comparison of building-use periods and operating control settings with their sources. Missing evidence is unverified; a recorded difference is information, not a compliance verdict. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.",
+    "de": "Erfasst für mechanische Lüftung den Vergleich der Gebäudenutzungszeiten mit den Betriebszeiten der Regelung durch die Inspektion samt Quellen. Fehlende Nachweise bleiben ungeprüft; eine erfasste Abweichung ist eine Information und kein Konformitätsurteil. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft."
+   }
+  },
+  {
+   "id": "VE-29",
+   "clause": "DIN EN 16798-3:2017-11 §10.1.2",
+   "entity": "ZoneDocument.ventilationEffectiveness",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-1.vent.",
+     "din16798-3.capacity."
+    ]
+   },
+   "description": {
+    "en": "Determine outdoor air at the diffuser from the breathing-zone target and the documented project ventilation effectiveness ε_V for applicable non-residential mechanical systems; the zone and the serving system share the correction.",
+    "de": "Den Außenluftvolumenstrom am Luftdurchlass aus dem Sollwert im Atembereich und der projektspezifisch nachgewiesenen Lüftungseffektivität ε_V für geeignete mechanische Anlagen in Nichtwohngebäuden bestimmen; Zone und versorgende Anlage teilen die Korrektur."
    }
   },
   {
@@ -514,6 +605,336 @@
     "en": "Reports a documented single-zone steady airflow and pressure balance.",
     "de": "Erfasst eine dokumentierte stationäre Luftstrom- und Druckbilanz für eine Zone."
    }
+  },
+  {
+   "id": "VE-53-RESIDENTIAL-CO2",
+   "clause": "EN 16798-1:2019 Table B.12",
+   "entity": "Zone.usageType",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-1.co2."
+    ]
+   },
+   "description": {
+    "en": "Uses the living-room or bedroom CO₂ increment above outdoors for the EN Annex B basis. An unspecified residential room remains unverified, and no supply airflow is derived from the increment.",
+    "de": "Verwendet bei EN-Anhang B den CO₂-Anstieg über Außenluft für Wohn- oder Schlafzimmer. Ein nicht bestimmter Wohnraum bleibt ungeprüft, und aus dem Anstieg wird kein Zuluftvolumenstrom abgeleitet."
+   }
+  },
+  {
+   "id": "VE-54-PERSONAL-FAN",
+   "clause": "DIN EN 16798-1:2022-03 NA.4.1.4 Table NA.5",
+   "entity": "Zone.comfortModel",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-1.personal-fan."
+    ]
+   },
+   "description": {
+    "en": "Reports the tabulated correction for an explicitly controlled workplace fan within the documented category II office scope; annual comfort is assessed separately.",
+    "de": "Erfasst die tabellierte Korrektur eines ausdrücklich persönlich regelbaren Arbeitsplatzventilators im dokumentierten Bürobereich der Kategorie II; der Jahreskomfort wird gesondert bewertet."
+   }
+  },
+  {
+   "id": "VE-30",
+   "clause": "DIN EN 16798-17:2019-09 §§6.2, 6.4.2.3 / CEN/TR 16798-18:2017 §6",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.inspected-sfp."
+    ]
+   },
+   "description": {
+    "en": "Calculate the inspected system specific fan power from the total electrical fan power and the greater of the documented supply and extract flows at the same operating point. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.",
+    "de": "Die spezifische Ventilatorleistung der geprüften Anlage aus der gesamten elektrischen Ventilatorleistung und dem größeren der nachgewiesenen Zu- und Abluftvolumenströme am selben Betriebspunkt berechnen. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft."
+   }
+  },
+  {
+   "id": "VE-34-SITE-SAMPLING",
+   "clause": "DIN EN 16798-17:2019-09 §§5.5, 8",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.on-site-sampling."
+    ]
+   },
+   "description": {
+    "en": "Records the inspected building or component scope, measurement count and inspection reference. An explicit zero is retained and incomplete evidence remains unverified.",
+    "de": "Erfasst die geprüften Gebäudeteile oder Komponenten, die Anzahl der Messungen und den Inspektionsnachweis. Eine ausdrücklich erfasste Null bleibt erhalten. Unvollständige Nachweise bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "VE-35-CENTRAL-PRESSURE",
+   "clause": "DIN EN 16798-17:2019-09 §§6.4.2.3, 8",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.central-pressure."
+    ]
+   },
+   "description": {
+    "en": "For a documented Method 1 central system, reports upstream and downstream air handling unit and air filter readings and their signed pressure changes.",
+    "de": "Für eine dokumentierte Zentralanlage nach Methode 1 werden die Druckmesswerte vor und nach Lüftungsgerät und Luftfilter sowie die vorzeichenbehafteten Druckänderungen ausgewiesen."
+   }
+  },
+  {
+   "id": "VE-36-HEAT-EXCHANGER",
+   "clause": "DIN EN 16798-17:2019-09 §§6.4.2.5, 8",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.heat-exchanger."
+    ]
+   },
+   "description": {
+    "en": "Records exchanger scope, condition, cleanliness and reference for both inspection methods; inaccessible or incomplete evidence remains unverified.",
+    "de": "Erfasst Umfang, Zustand, Sauberkeit und Nachweis des Wärmeübertragers für beide Inspektionsverfahren; unzugängliche oder unvollständige Nachweise bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "VE-37-FILTER-MAINTENANCE",
+   "clause": "DIN EN 16798-17:2019-09 §§6.4.2.4, 7.4.6, 8",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.filter-maintenance."
+    ]
+   },
+   "description": {
+    "en": "Method 1 records filter service frequency, elapsed time, the comparison with visual evidence and its reference; incomplete evidence is unverified. Under Method 2 any supplied details are optional observations: Table 3 does not require this detailed report item.",
+    "de": "Verfahren 1 erfasst Wartungsintervall, verstrichene Zeit, Abgleich mit dem Sichtbefund und Nachweis; unvollständige Angaben bleiben ungeprüft. Bei Verfahren 2 sind Angaben freiwillige Beobachtungen: Tabelle 3 fordert diese detaillierte Berichtsangabe nicht."
+   }
+  },
+  {
+   "id": "VE-38-AIR-TERMINALS",
+   "clause": "DIN EN 16798-17:2019-09 §§6.4.2.6, 8",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.air-terminals."
+    ]
+   },
+   "description": {
+    "en": "Records inspected inlet and outlet scope, cleanliness, operation, adequacy and occupant concerns with a reference; incomplete observations remain unverified. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.",
+    "de": "Erfasst Umfang, Sauberkeit, Funktion und Eignung der Ein- und Auslässe sowie Nutzerhinweise mit Nachweis; unvollständige Beobachtungen bleiben ungeprüft. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft."
+   }
+  },
+  {
+   "id": "VE-39-FILTER-MONITORING",
+   "clause": "DIN EN 16798-17:2019-09 §§6.4.2.4, 7.4.6, 8",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.filter-monitoring."
+    ]
+   },
+   "description": {
+    "en": "Method 1 records the presence and condition of filter pressure gauges and change-warning devices or controls; inaccessible or incomplete evidence is unverified. Under Method 2 any supplied details are optional observations: Table 3 does not require this detailed report item.",
+    "de": "Verfahren 1 erfasst Vorhandensein und Zustand von Filterdruckmessgeräten und Wechselanzeigen oder Regelungen; unzugängliche oder unvollständige Nachweise bleiben ungeprüft. Bei Verfahren 2 sind Angaben freiwillige Beobachtungen: Tabelle 3 fordert diese detaillierte Berichtsangabe nicht."
+   }
+  },
+  {
+   "id": "VE-40-GAS-MITIGATION",
+   "clause": "DIN EN 16798-17:2019-09 §§6.4.1.4, 8",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.gas-mitigation."
+    ]
+   },
+   "description": {
+    "en": "For documented Method 1, records whether a specific-gas mitigation ventilation system exists and was operating during inspection, without inferring gas concentration or safety. Method 2 is excluded.",
+    "de": "Erfasst für dokumentiertes Verfahren 1, ob eine Lüftungsanlage zur Schadgasminderung vorhanden war und während der Inspektion betrieben wurde, ohne Schadgaskonzentration oder Sicherheit abzuleiten. Verfahren 2 ist ausgeschlossen."
+   }
+  },
+  {
+   "id": "VE-41-DOCUMENTATION-REVIEW",
+   "clause": "DIN EN 16798-17:2019-09 §§5.3.6, 6.3, 7.3",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.documentation-review."
+    ]
+   },
+   "description": {
+    "en": "For either inspection method, records missing or outdated documents, collection priorities and the comparison of documents with installed components and drawings. Incomplete evidence remains unverified.",
+    "de": "Erfasst für beide Inspektionsverfahren fehlende oder veraltete Unterlagen, Erhebungsprioritäten und den Abgleich von Unterlagen mit Anlage und Zeichnungen. Unvollständige Nachweise bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "VE-42-DUCTWORK",
+   "clause": "DIN EN 16798-17:2019-09 §§6.4.1.5, 6.4.2.2, 7.4.6",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.ductwork."
+    ]
+   },
+   "description": {
+    "en": "Method 1 records inspected ductwork scope, condition, integrity and cleanliness with a reference; incomplete or inaccessible evidence remains unverified. Under Method 2, supplied details are optional observations: Table 3 does not require this detailed report item.",
+    "de": "Verfahren 1 erfasst Umfang, Zustand, Unversehrtheit und Sauberkeit der geprüften Luftleitungen mit Nachweis; unvollständige oder unzugängliche Nachweise bleiben ungeprüft. Bei Verfahren 2 sind Angaben freiwillige Beobachtungen: Tabelle 3 fordert diese detaillierte Berichtsangabe nicht."
+   }
+  },
+  {
+   "id": "VE-43-NOISE-OBSERVATION",
+   "clause": "DIN EN 16798-17:2019-09 §6.4.2.10.1",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.noise-observation."
+    ]
+   },
+   "description": {
+    "en": "For documented Method 1, records the observed excessive noise, vibration or cross-talk and its probable cause, or documents that none was observed in the inspected scope. No acoustic limit is assessed.",
+    "de": "Erfasst für dokumentiertes Verfahren 1 beobachteten übermäßigen Lärm, Vibration oder Übersprechen und die vermutete Ursache oder dokumentiert deren Fehlen im geprüften Bereich. Ein akustischer Grenzwert wird nicht bewertet."
+   }
+  },
+  {
+   "id": "VE-44-ACCESS-LIMITATIONS",
+   "clause": "DIN EN 16798-17:2019-09 §5.4",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.access-limitations."
+    ]
+   },
+   "description": {
+    "en": "For both inspection methods, records inaccessible system parts, the reasons they could not be checked and their reference, or explicitly documents the inspected scope without access limitations.",
+    "de": "Erfasst für beide Inspektionsverfahren unzugängliche Anlagenteile, Gründe für die fehlende Prüfung und den Nachweis oder dokumentiert ausdrücklich den geprüften Umfang ohne Zugangsbeschränkungen."
+   }
+  },
+  {
+   "id": "VE-45-MAINTENANCE-SCOPE",
+   "clause": "DIN EN 16798-17:2019-09 §§6.4.1.1, 7.4.2",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.maintenance-scope."
+    ]
+   },
+   "description": {
+    "en": "For both inspection methods, records inspection aspects simplified or reduced on maintenance-program evidence, or explicitly documents no reduction within the described scope. Adequacy is not assessed.",
+    "de": "Erfasst für beide Inspektionsverfahren aufgrund von Wartungsnachweisen vereinfachte oder reduzierte Inspektionsaspekte oder dokumentiert ausdrücklich keine Reduzierung im beschriebenen Umfang. Die Angemessenheit wird nicht bewertet."
+   }
+  },
+  {
+   "id": "VE-46-TERMINAL-SELECTION",
+   "clause": "DIN EN 16798-17:2019-09 §6.4.2.6",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.terminal-selection."
+    ]
+   },
+   "description": {
+    "en": "For Method 1, records the measured inlet/exhaust scope and selection guidance when airflow measurements were performed, or explicitly documents no such measurements. Representativeness is not assessed.",
+    "de": "Erfasst für Verfahren 1 den Umfang gemessener Luftdurchlässe und Auswahlhinweise bei durchgeführten Volumenstrommessungen oder dokumentiert ausdrücklich deren Fehlen. Die Repräsentativität wird nicht bewertet."
+   }
+  },
+  {
+   "id": "VE-47-METHOD2-LEVEL1",
+   "clause": "DIN EN 16798-17:2019-09 NA.4 Table NA.3(a)",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.method2-level1."
+    ]
+   },
+   "description": {
+    "en": "Records an agreed Method 2 level 1 on-site visit and the documented system parameters and efficiency values. It does not establish a complete inspection.",
+    "de": "Erfasst eine vereinbarte Vor-Ort-Besichtigung der Stufe 1 nach Verfahren 2 sowie dokumentierte Anlagenparameter und Effizienzwerte. Eine vollständige Inspektion wird nicht nachgewiesen."
+   }
+  },
+  {
+   "id": "VE-48-AHU-OBSERVATION",
+   "clause": "DIN EN 16798-17:2019-09 §§6.4.2.3, 7.4.6",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.ahu-observation."
+    ]
+   },
+   "description": {
+    "en": "Records optional observations of the air-handling unit, accessible scope, condition, visible casing tightness and cleanliness. It does not assess performance or the complete inspection.",
+    "de": "Erfasst freiwillige Beobachtungen zu RLT-Gerät, zugänglichem Umfang, Zustand, sichtbarer Gehäusedichtheit und Sauberkeit. Leistung und vollständige Inspektion werden nicht bewertet."
+   }
+  },
+  {
+   "id": "VE-49-SPECIFIC-COOLING",
+   "clause": "DIN EN 16798-17:2019-09 §7.2, Table 3",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.specific-cooling."
+    ]
+   },
+   "description": {
+    "en": "Records specific cooling load and installed capacity on a shared area basis with separate sources. Sizing and efficiency require separate assessment.",
+    "de": "Erfasst spezifische Kühllast und installierte Kühlleistung auf gemeinsamer Bezugsfläche mit getrennten Quellen. Dimensionierung und Effizienz sind gesondert zu bewerten."
+   }
+  },
+  {
+   "id": "VE-50-METER-RECOMMENDATION",
+   "clause": "DIN EN 16798-17:2019-09 §7.4.8, Table 3",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.meter-recommendation."
+    ]
+   },
+   "description": {
+    "en": "Records the meter and consumption-record basis, the documented building-use assessment and the applicable recommendation. It does not independently calculate efficiency.",
+    "de": "Erfasst Zähler und Verbrauchsaufzeichnungen, die dokumentierte Bewertung zur Gebäudenutzung und die anwendbare Empfehlung. Eine Effizienz wird nicht unabhängig berechnet."
+   }
+  },
+  {
+   "id": "VE-51-REFRIGERATION-PARAMETERS",
+   "clause": "DIN EN 16798-17:2019-09 §7.4.2, Table 3",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.refrigeration-parameters."
+    ]
+   },
+   "description": {
+    "en": "Records the inspector’s observations on refrigeration parameters proposed for separate measurement. No efficiency measurement or full inspection is claimed.",
+    "de": "Erfasst die Beobachtungen zu Messgrößen der Kälteanlage, die für separate Messungen vorgeschlagen werden. Eine Effizienzmessung oder vollständige Inspektion wird nicht nachgewiesen."
+   }
+  },
+  {
+   "id": "VE-52-COOLING-SIZING",
+   "clause": "DIN EN 16798-17:2019-09 §§5.1, 7.2, Table 3",
+   "entity": "VentilationSystem.inspectionEvidence",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-17.cooling-sizing."
+    ]
+   },
+   "description": {
+    "en": "Records the inspector’s cooling sizing assessment with its scope, method, factors, conclusion and uncertainty. Software does not independently establish sizing or efficiency.",
+    "de": "Erfasst die Dimensionierungsbewertung der Inspektion mit Umfang, Verfahren, Faktoren, Ergebnis und Unsicherheit. Die Software bewertet Dimensionierung oder Effizienz nicht selbstständig."
+   }
   }
  ],
  "sections": [
@@ -529,7 +950,8 @@
     "VE-17",
     "VE-20",
     "VE-23",
-    "VE-24"
+    "VE-24",
+    "VE-54-PERSONAL-FAN"
    ]
   },
   {
@@ -546,7 +968,9 @@
     "VE-15",
     "VE-18",
     "VE-19",
-    "VE-22"
+    "VE-22",
+    "VE-29",
+    "VE-53-RESIDENTIAL-CO2"
    ]
   },
   {
@@ -571,7 +995,10 @@
     "VE-06",
     "VE-07",
     "VE-08",
+    "VE-55-SLOVENIA-FAN",
     "VE-09",
+    "VE-56-AIRTIGHTNESS-RECORD",
+    "VE-57-CELLAR-RECORD",
     "VE-31-ENVELOPE-PRESSURE",
     "VE-32-SITE-WIND",
     "VE-33-STEADY-PRESSURE"
@@ -598,7 +1025,27 @@
     "VE-12",
     "VE-25",
     "VE-26",
-    "VE-27"
+    "VE-27",
+    "VE-30",
+    "VE-34-SITE-SAMPLING",
+    "VE-35-CENTRAL-PRESSURE",
+    "VE-36-HEAT-EXCHANGER",
+    "VE-37-FILTER-MAINTENANCE",
+    "VE-38-AIR-TERMINALS",
+    "VE-39-FILTER-MONITORING",
+    "VE-40-GAS-MITIGATION",
+    "VE-41-DOCUMENTATION-REVIEW",
+    "VE-42-DUCTWORK",
+    "VE-43-NOISE-OBSERVATION",
+    "VE-44-ACCESS-LIMITATIONS",
+    "VE-45-MAINTENANCE-SCOPE",
+    "VE-46-TERMINAL-SELECTION",
+    "VE-47-METHOD2-LEVEL1",
+    "VE-48-AHU-OBSERVATION",
+    "VE-49-SPECIFIC-COOLING",
+    "VE-50-METER-RECOMMENDATION",
+    "VE-51-REFRIGERATION-PARAMETERS",
+    "VE-52-COOLING-SIZING"
    ]
   }
  ]

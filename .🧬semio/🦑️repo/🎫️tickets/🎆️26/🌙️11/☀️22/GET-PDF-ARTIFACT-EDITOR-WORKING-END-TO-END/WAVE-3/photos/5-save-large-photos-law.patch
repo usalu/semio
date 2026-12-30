@@ -1,0 +1,69 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,8 @@
+ semio-plugin = { workspace = true }
+ semio-s-artifact-stdio-pdf-schema-4 = { path = "../../../../../../🧬️schema/📦️packages/🦀️rust" }
+ serde_json = "1.0.140"
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-pdf-inferences = { path = "../../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+ semio-framework-job = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-plugin-job-receiving = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🛬️receiving/📦️packages/🦀️rust" }
+ semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/🦀️.rs
+@@ -282,6 +282,55 @@
+     assert_eq!(reopened.pages, snapshot.pages);
+ }
+ 
++/// 📸️ Adds one JPEG kept in graph parts, `bytes` long after comment padding, and paints it on the first page.
++fn add_photo(snapshot: &mut PdfSnapshot, name: &str, mut jpeg: Vec<u8>, length: usize) -> Vec<u8> {
++    use crate::standards::v1_7::subsets::base::schema::snapshot::{stream_bytes, PdfColorSpace, PdfImage, PdfImageBody, PdfOp};
++    use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{ImageGraphExtent, ImagePlane, IMAGE_GRAPH_CHUNK_BYTES};
++    while jpeg.len() + 4 < length {
++        let body = (length - jpeg.len() - 4).min(65_533);
++        let comment = [&[0xFF, 0xFE][..], &((body + 2) as u16).to_be_bytes(), &vec![b' '; body]].concat();
++        let at = jpeg.len() - 2;
++        jpeg.splice(at..at, comment);
++    }
++    let extent = ImageGraphExtent { digest: semio_framework_hash::Sha256::digest(&jpeg), length: jpeg.len() };
++    let base = snapshot.objects.iter().map(|object| object.id.num).max().unwrap_or(0);
++    for (ordinal, window) in jpeg.chunks(IMAGE_GRAPH_CHUNK_BYTES).enumerate() {
++        snapshot.objects.push(PdfIndirectObject { id: ObjRef { num: base + 1 + ordinal as u32, gen: 0 }, value: extent.part(ordinal, stream_bytes(window)).unwrap() });
++    }
++    let mut image = PdfImage::packed(name, 16, 8, PdfColorSpace::DeviceRgb, 8, Vec::new());
++    image.body = PdfImageBody::Artifact { reference: ImagePlane::Jpeg.reference(extent.digest) };
++    snapshot.images.push(image);
++    let mut content: Vec<PdfOp> = snapshot.pages[0].content.iter().cloned().collect();
++    content.extend([PdfOp::Save, PdfOp::Transform { matrix: [80.0, 0.0, 0.0, 40.0, 10.0, 10.0] }, PdfOp::PaintXObject { name: name.into() }, PdfOp::Restore]);
++    snapshot.pages[0].content = content.into();
++    jpeg
++}
++
++/// 🏋️ A document whose two photos together pass the 8 MiB that one command or result may hold still leaves through paid pages, both files byte for byte.
++#[test]
++fn two_large_photos_leave_through_paged_output_unchanged() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🖼️photo-passthrough/🔣️.json")).unwrap();
++    let source = |name: &str| {
++        let case = fixture["cases"].as_array().unwrap().iter().find(|case| case["name"] == name).unwrap();
++        semio_framework_io_base64::base64_standard_decode(case["bytes"].as_str().unwrap()).unwrap()
++    };
++    let mut snapshot = decode_pdf(TWO_PAGES).unwrap();
++    let photos = [add_photo(&mut snapshot, "SemioImage1", source("baseline"), 7_500_000), add_photo(&mut snapshot, "SemioImage2", source("progressive"), 7_500_000)];
++    let actual = native_save(&snapshot);
++    assert!(actual.len() > 2 * 8 * 1024 * 1024 * 7 / 8, "{} bytes", actual.len());
++    if let Some(directory) = std::env::var_os("SEMIO_PDF_PHOTO_OUTPUT") {
++        let directory = std::path::PathBuf::from(directory);
++        std::fs::write(directory.join("two-photos.pdf"), &actual).unwrap();
++        for (index, photo) in photos.iter().enumerate() {
++            std::fs::write(directory.join(format!("two-photos.{index}.jpg")), photo).unwrap();
++        }
++    }
++    let streams = semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_encoded_stream_bodies(&actual).unwrap();
++    for photo in &photos {
++        assert_eq!(streams.iter().filter(|(_, body)| body == photo).count(), 1, "one DCT stream per photo, the file itself");
++    }
++}
++
+ const TWO_PAGES: &[u8] = include_bytes!("../../../../🧪️tests/🧫️fixtures/✏️edit-existing-pdf/2️⃣two-pages.pdf");
+ 
+ #[test]

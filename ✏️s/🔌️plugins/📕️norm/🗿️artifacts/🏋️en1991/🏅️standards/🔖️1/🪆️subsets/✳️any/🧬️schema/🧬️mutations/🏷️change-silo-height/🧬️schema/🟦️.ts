@@ -7,4 +7,4 @@ export interface ChangeSiloHeight {
   newSiloHeight: number;
 }
 
-export const parseChangeSiloHeight: NormWireReader<ChangeSiloHeight> = normWireObject<ChangeSiloHeight>({ newSiloHeight: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeSiloHeight: NormWireReader<ChangeSiloHeight> = normWireObject<ChangeSiloHeight>({ newSiloHeight: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

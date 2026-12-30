@@ -19,7 +19,7 @@ pub use crate::outline::Din16798Outline;
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-#[artifact_schema(id = "s.norm.din16798.inference")]
+#[artifact_schema(id = "s.norm-energy.din16798.inference")]
 pub struct Din16798Inference {
     #[derived]
     pub outline: Din16798Outline,
@@ -35,11 +35,11 @@ impl protocol::Inference<Din16798Snapshot> for Din16798Inference {
 }
 
 impl protocol::InferenceSpec<Din16798Snapshot> for Din16798Inference {
-    fn inference_schema_id() -> &'static str { "s.norm.din16798.inference" }
+    fn inference_schema_id() -> &'static str { "s.norm-energy.din16798.inference" }
     fn schema_version() -> u32 { 1 }
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
         &[protocol::InferenceFieldSpec {
-            id: "s.norm.din16798.inference.outline",
+            id: "s.norm-energy.din16798.inference.outline",
             reads: &[
                 "annex", "thetaRmC", "outdoorCo2Ppm", "zones", "ventSystems",
                 "envelopeN50HInv", "envelopeVolumeM3", "cellarAreaM2", "cellarVentilationM3H", "nightSetbackK",
@@ -56,7 +56,7 @@ pub fn evaluate(document: &Din16798Snapshot) -> CheckReport {
 
 pub fn din16798_artifact_inference_descriptor() -> semio_framework_schema_registry::ArtifactInferenceDescriptor {
     semio_framework_schema_registry::ArtifactInferenceDescriptor {
-        id: "s.norm.din16798.inference",
+        id: "s.norm-energy.din16798.inference",
         inference: semio_framework_schema_registry::FacetLeaves {
             rust: include_str!("🦀️.rs"),
             typescript: include_str!("🟦️.ts"),

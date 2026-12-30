@@ -1,0 +1,59 @@
+{
+  "core": "/renderer-modules/pdf-editor.core.wasm.gz.bin",
+  "componentTags": {
+    "old": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "fresh": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "cases": [
+    {
+      "client": "old",
+      "query": "?h=$OLD",
+      "expected": "old"
+    },
+    {
+      "client": "fresh",
+      "query": "?h=$NEW",
+      "expected": "fresh"
+    },
+    {
+      "client": "old",
+      "query": "?h=$NEW",
+      "expected": null
+    },
+    {
+      "client": "fresh",
+      "query": "?h=$OLD",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "query": "",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "query": "?h=$OLD&h=$OLD",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "query": "?%68=$OLD",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "query": "?v=$OLD",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "query": "?h=$OLD#fragment",
+      "expected": null
+    },
+    {
+      "client": "unknown",
+      "query": "?h=$OLD",
+      "expected": null
+    }
+  ]
+}

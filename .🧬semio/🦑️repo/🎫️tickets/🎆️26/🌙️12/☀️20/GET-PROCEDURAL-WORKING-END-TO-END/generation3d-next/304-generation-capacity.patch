@@ -1,0 +1,101 @@
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛠️preview-and-flow-eval-window-command-work/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛠️preview-and-flow-eval-window-command-work/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛠️preview-and-flow-eval-window-command-work/🦀️.rs	2026-12-20 16:36:14
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛠️preview-and-flow-eval-window-command-work/🦀️.rs	2026-12-23 06:16:01
+@@ -13,16 +13,13 @@
+         &self,
+         command: &Generation3dCommand,
+         snapshot: &Generation3dSnapshot,
+-        _interaction: &protocol::InteractionState,
++        interaction: &protocol::InteractionState,
+         _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Generation3dPlayApp>>>,
+     ) -> Option<usize> {
+-        if matches!(command, Generation3dCommand::SetActiveExample(_)) {
+-            return GENERATION3D_RETAINED_CAPACITY.rows_for_items(1);
+-        }
+-        if !matches!(command, Generation3dCommand::AddGeneration(_) | Generation3dCommand::RemoveGeneration(_) | Generation3dCommand::RenameGeneration(_) | Generation3dCommand::UpdateGenerationValues(_) | Generation3dCommand::SelectGeneration(_)) {
++        if !matches!(command, Generation3dCommand::SetActiveExample(_) | Generation3dCommand::AddGeneration(_) | Generation3dCommand::RemoveGeneration(_) | Generation3dCommand::RenameGeneration(_) | Generation3dCommand::UpdateGenerationValues(_) | Generation3dCommand::SelectGeneration(_)) {
+             return None;
+         }
+-        GENERATION3D_RETAINED_CAPACITY.rows_for_items(snapshot.host_snapshot.widgets.len().checked_add(2)?)
++        generation3d_bounded_extent(command, snapshot, interaction)
+     }
+ 
+     fn work_demands(&self, _input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️work-capacity/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️work-capacity/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️work-capacity/🦀️.rs	2026-12-20 16:34:21
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️work-capacity/🦀️.rs	2026-12-23 06:16:07
+@@ -20,6 +20,27 @@
+     );
+ }
+ 
++/// 📏️ LAW (language-agnostic `🧮️generation-capacity`): a generation gesture authors one durable item, so the size of the graph never refuses it.
++#[test]
++fn a_generation_gesture_answers_the_same_extent_whatever_the_graph_holds() {
++    let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧮️generation-capacity.json")).expect("generation capacity fixture");
++    let interaction = protocol::InteractionState::default();
++    let instance_owner = semio_plugin::ArtifactInstanceOperationOwnerHandle::new(<Generation3dPlayApp as ArtifactEditor>::build_instance_operation_owner());
++    for count in fixture["widgetCounts"].as_array().expect("widget counts") {
++        let mut snapshot = semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot::default();
++        snapshot.host_snapshot.replace_widgets((0..count.as_u64().expect("count")).map(|row| semio_framework_artifact_flow_flow::Widget::InputSlider { id: format!("slider-{row}"), label: "Size".into(), value: 1.0, min: 0.0, max: 2.0, step: 0.1 }).collect());
++        for tool_id in fixture["tools"].as_array().expect("tools") {
++            let tool_id = GENERATION3D_PREVIEW_TOOL_IDS.iter().copied().find(|held| Some(*held) == tool_id.as_str()).expect("a preview tool");
++            let command = <Generation3dPlayApp as ArtifactEditor>::command_from_action(tool_id, &mut None, &mut None).expect("the gesture decodes");
++            let extent = Generation3dPreviewCommandWork::new(tool_id, instance_owner.clone()).extent(&command, &snapshot, &interaction, None);
++            assert_eq!(extent.map(|rows| rows as u64), fixture["expectedRows"].as_u64(), "{tool_id} over {count} widgets");
++        }
++        snapshot.retire_cold();
++    }
++    semio_s_artifact_procedural_3d_testkit::retirement_driver::close_instance_owner::<Generation3dInstanceOperationOwner>(&instance_owner, "the generation capacity owner");
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn every_bounded_retained_route_answers_an_admissible_extent() {
+     let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🧮️generation-capacity.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🧮️generation-capacity.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🧮️generation-capacity.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🧮️generation-capacity.json	2026-12-23 06:16:01
+@@ -0,0 +1,19 @@
++{
++ "format": "semio.generation3d.generation-capacity",
++ "version": 1,
++ "widgetCounts": [
++  0,
++  30,
++  31,
++  64,
++  1000
++ ],
++ "tools": [
++  "addGeneration",
++  "removeGeneration",
++  "renameGeneration",
++  "updateGenerationValues",
++  "selectGeneration"
++ ],
++ "expectedRows": 2
++}
+\ No newline at end of file
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧮️generation-capacity-oracle/🟦️.test.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧮️generation-capacity-oracle/🟦️.test.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧮️generation-capacity-oracle/🟦️.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧮️generation-capacity-oracle/🟦️.test.ts	2026-12-23 06:16:01
+@@ -0,0 +1,19 @@
++/** 🧮️ `ajv` holds the `🧮️generation-capacity` catalogue: every generation gesture answers the same rows whatever the graph holds. */
++import { describe, expect, test } from "bun:test";
++import Ajv2020 from "ajv/dist/2020.js";
++import fixture from "../🧫️fixtures/🧮️generation-capacity.json";
++
++describe("generation3d generation gesture capacity", () => {
++  test("one durable item is one forward and one inverse row beyond thirty widgets", () => {
++    const validate = new Ajv2020().compile({
++      type: "object",
++      required: ["widgetCounts", "tools", "expectedRows"],
++      properties: {
++        widgetCounts: { type: "array", items: { type: "integer", minimum: 0 }, contains: { type: "integer", minimum: 31 } },
++        tools: { type: "array", items: { enum: ["addGeneration", "removeGeneration", "renameGeneration", "updateGenerationValues", "selectGeneration"] }, uniqueItems: true, minItems: 5 },
++        expectedRows: { const: 2 },
++      },
++    });
++    expect(validate(fixture)).toBe(true);
++  });
++});

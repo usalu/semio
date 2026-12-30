@@ -120,7 +120,7 @@ pub use semio_plugin_instance_stores::stores_components::{ConstructorState, Inst
 pub use semio_plugin_instance_history::history_components::{CommandHistory, HostEvents, PastReplay, Transactions};
 pub use semio_plugin_instance_children::children_components::ChildComposition;
 pub use semio_plugin_instance_jobs::jobs_components::{PendingReserved, ToolOperations};
-pub use semio_plugin_instance_docs::docs_components::{MediaTransfers, EnvelopeJobs};
+pub use semio_plugin_instance_docs::docs_components::{MediaTransfers, EnvelopeJobs, ReplayIngressPoll};
 pub use semio_plugin_instance_ladders::ladders_components::{MaintenanceCursors, CloseCursors};
 #[path = "📥️staging/🧬️composer-api/🦀️.rs"]
 mod app_composer_api;

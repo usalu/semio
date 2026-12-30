@@ -1,0 +1,593 @@
+{
+  "title": "Federated Materiallager und Plattform",
+  "emoji": "🏗️",
+  "status": "open",
+  "description": "Föderierte selbst hostbare Materiallager und Entwurfsplattform für mit-bestand mit Demo, Vorprüfungen und Tests",
+  "summary": "Bedarfstermin, Lagerzeitfenster, Verfügbarkeitssuche und datierte Reservierung verbunden. Geänderte Zeitfenster melden Konflikte. SQL-, API-, Chromium-, Paket- und Live-Prüfung bestanden. DNS und öffentlicher Betrieb offen. Siehe Verfügbarkeit.md.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2897"
+  },
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-SERVER",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 00:32:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Föderierte selbst hostbare Materiallager und Entwurfsplattform für mit-bestand mit Demo, Vorprüfungen und Tests"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 00:46:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Lokale Plattform und drei föderierte Materiallager mit SQLite, Zugriffsschlüsseln, sechs Typologien, Vorentwürfen und vereinfachten Vorprüfungen implementiert. API, konkurrierende Buchungen, Browser und alle vier laufenden Dienste nach Neustart geprüft. Öffentliches Hosting mangels DNS und Zielserver offen. Siehe Ergebnis.md.",
+      "files": [
+        {
+          "path": "♻️mit-bestand/server.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/typologien.json"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/ablauf.json"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/model.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/materiallager/stock.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/plattform/studio.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/ui/app.js"
+        },
+        {
+          "path": "♻️mit-bestand/ui/index.html"
+        },
+        {
+          "path": "♻️mit-bestand/ui/style.css"
+        },
+        {
+          "path": "♻️mit-bestand/tests/faelle.json"
+        },
+        {
+          "path": "♻️mit-bestand/tests/test.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/browser.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/README.md"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/setup.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/Caddyfile"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/Dockerfile"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/abnahme.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/Ergebnis.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 02:46:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Integrate all Materiallager and Plattform interfaces with semio design language and existing demonstrator."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:09:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Integrated semio React shell, shared design system, demonstrator emblem, locale, service links and packaged assets in both services. Chromium, federation, package assets and restarted four-service acceptance passed. See Integration.md for scope and limits.",
+      "files": [
+        {
+          "path": "♻️mit-bestand/ui/app.js"
+        },
+        {
+          "path": "♻️mit-bestand/ui/build.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/ui/workspace.jsx"
+        },
+        {
+          "path": "♻️mit-bestand/ui/style.css"
+        },
+        {
+          "path": "♻️mit-bestand/ui/index.html"
+        },
+        {
+          "path": "♻️mit-bestand/server.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/design.json"
+        },
+        {
+          "path": "♻️mit-bestand/tests/browser.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/README.md"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/Dockerfile"
+        },
+        {
+          "path": "♻️mit-bestand/🧺️demonstrator/emblem.ts"
+        },
+        {
+          "path": "♻️mit-bestand/🧺️demonstrator/🪧️brand.ts"
+        },
+        {
+          "path": "♻️mit-bestand/🧺️demonstrator/🟦️.tsx"
+        },
+        {
+          "path": "♻️mit-bestand/🧺️demonstrator/🔨️modules/🌐️locale/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/abnahme.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/Integration.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/visual.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/package.mjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 04:13:30",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Integrated Puzzle 3D, WFC, Nest, FEM 3D, Energy design editor, GIS and parametric BRep generators. Build by 15:00 Europe/Berlin."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 12:32:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Lokaler Prototyp läuft auf den Ports 4380 bis 4383. Native Engine gebaut und installiert, Grenzzustände, Lastabtrag, Mz und Knicken ergänzt, WebGL2-Ansicht, strukturierte Herkunfts-, Verteilungs- und Dokumentformulare, mehrere Nachbearbeitungen je Typologie, 36 Demo-Positionen und sechs geprüfte Vorentwürfe. Rundungsfehler in der räumlichen Nest-Engine behoben. Alle Suiten, Live-Abnahme und eigenständiges Paket bestanden, nur auf macOS. Öffentliche Domain offen. Siehe Ergebnis.md und Integration.md.",
+      "files": [
+        {
+          "path": "♻️mit-bestand/server.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/engine/structure.rs"
+        },
+        {
+          "path": "♻️mit-bestand/engine/client.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/engine/Cargo.lock"
+        },
+        {
+          "path": "♻️mit-bestand/geometry/kernel.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/ablauf.json"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/demo.json"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/evaluate.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/frame.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/geometry.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/model.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/studio.json"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/typologien.json"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/verteilung.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/materiallager/stock.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/materiallager/dokumente.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/plattform/studio.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/ui/analysis.jsx"
+        },
+        {
+          "path": "♻️mit-bestand/ui/angaben.jsx"
+        },
+        {
+          "path": "♻️mit-bestand/ui/cad.jsx"
+        },
+        {
+          "path": "♻️mit-bestand/ui/editor.jsx"
+        },
+        {
+          "path": "♻️mit-bestand/ui/style.css"
+        },
+        {
+          "path": "♻️mit-bestand/ui/viewport.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/ui/workspace.jsx"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/build.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/README.md"
+        },
+        {
+          "path": "♻️mit-bestand/tests/browser.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/faelle.json"
+        },
+        {
+          "path": "♻️mit-bestand/tests/geometry.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/native.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/studio.json"
+        },
+        {
+          "path": "♻️mit-bestand/tests/test.mjs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🪺️nest/⚙️engine/🧊️spatial/📍️place/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🪺️nest/⚙️engine/🧊️spatial/🧪️tests/🔬️unit/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🪺️nest/⚙️engine/🧊️spatial/🧪️tests/🧫️fixtures/🪚️rounding/🔣️.json"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-28 02:03:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Weiterführung nach Übergabe. Nest mit tessellierten Bauteilkörpern verbinden und laufende Demo erneut abnehmen."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-28 03:14:47",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "summary": "Lokaler Paketbuild auf macOS mit wählbaren Ports, WFC-Vorschlägen und gemeinsamem Bestandskontingent, WFC-Portabgleich und Netzpacken auf OpenCascade-Geometrie. Native, Föderations-, Chromium- und Live-Paketabnahme bestanden. Öffentliche Domain ohne DNS und Zielhosting. Siehe Port-und-Nest-Abnahme.md.",
+      "files": [
+        {
+          "path": "♻️mit-bestand/vertrag/studio.json"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/layout.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/engine/assembly.rs"
+        },
+        {
+          "path": "♻️mit-bestand/plattform/studio.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/server.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/ui/editor.jsx"
+        },
+        {
+          "path": "♻️mit-bestand/tests/studio.json"
+        },
+        {
+          "path": "♻️mit-bestand/tests/native.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/layout.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/test.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/browser.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/abnahme.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/getrennt.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/Ergebnis.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/Integration.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/Port-und-Nest-Abnahme.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-28 03:15:12",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "prompt": "Reproduzierbare Bereitstellung für unabhängige Instanzen mit HTTPS, interner Föderation und persistenten Datenträgern."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-28 03:18:46",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "summary": "Bereitstellung mit generiertem Compose, HTTPS über Caddy, getrennten Zugangsdaten und SQLite-Volumes sowie eindeutigen Lagerkennungen. Schema und eigenständige Föderation mit generierten Konfigurationen geprüft. Öffentlicher Zielhost, DNS und Docker-Lauf offen. Siehe Bereitstellung.md.",
+      "files": [
+        {
+          "path": "♻️mit-bestand/betrieb/deploy.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/setup.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/README.md"
+        },
+        {
+          "path": "♻️mit-bestand/tests/deployment.json"
+        },
+        {
+          "path": "♻️mit-bestand/tests/deployment.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/ui/build.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/getrennt.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/Bereitstellung.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-28 03:19:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "prompt": "Bidirektionaler, mandantengetrennter Kontakt zwischen Entwerfenden und Materiallagern."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-28 03:24:11",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "summary": "Mandantengetrennte Anfragen und Lagerantworten in den Postfächern mit Ereignisprotokoll, Wiederholschutz und temporärer Offline-Projektion. API-, Browser-, Paket- und Live-Prüfung bestanden. DNS und öffentlicher Betrieb offen. Siehe Postfach.md.",
+      "files": [
+        {
+          "path": "♻️mit-bestand/vertrag/ablauf.json"
+        },
+        {
+          "path": "♻️mit-bestand/materiallager/stock.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/server.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/ui/workspace.jsx"
+        },
+        {
+          "path": "♻️mit-bestand/tests/faelle.json"
+        },
+        {
+          "path": "♻️mit-bestand/tests/test.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/browser.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/getrennt.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/abnahme.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/Ergebnis.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/Postfach.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-28 03:24:33",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "prompt": "Entwurfsstückliste mit aktuellem Bestand und projektbezogenen Reservierungen verknüpfen."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-28 03:31:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "summary": "Gespeicherte Vorentwürfe haben Stücklisten mit aktuellem Bestand und projektbezogenen Reservierungen. Mengen, Revisionskonflikte und Konkurrenz mit API, Browser, Paket und laufender Demo geprüft. Paket aktiv; DNS und Zielhosting offen. Siehe Stückliste.md.",
+      "files": [
+        {
+          "path": "♻️mit-bestand/vertrag/takeoff.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/ablauf.json"
+        },
+        {
+          "path": "♻️mit-bestand/server.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/ui/workspace.jsx"
+        },
+        {
+          "path": "♻️mit-bestand/ui/style.css"
+        },
+        {
+          "path": "♻️mit-bestand/tests/takeoff.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/faelle.json"
+        },
+        {
+          "path": "♻️mit-bestand/tests/test.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/browser.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/getrennt.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/abnahme.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/Stückliste.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-28 03:32:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "prompt": "Entwurfstermine, verfügbare Zeitfenster und Reservierungen durchgängig abstimmen."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-28 03:36:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "summary": "Bedarfstermin, Lagerzeitfenster, Verfügbarkeitssuche und datierte Reservierung verbunden. Geänderte Zeitfenster melden Konflikte. SQL-, API-, Chromium-, Paket- und Live-Prüfung bestanden. DNS und öffentlicher Betrieb offen. Siehe Verfügbarkeit.md.",
+      "files": [
+        {
+          "path": "♻️mit-bestand/vertrag/availability.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/ablauf.json"
+        },
+        {
+          "path": "♻️mit-bestand/vertrag/model.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/materiallager/stock.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/plattform/studio.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/server.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/ui/workspace.jsx"
+        },
+        {
+          "path": "♻️mit-bestand/ui/editor.jsx"
+        },
+        {
+          "path": "♻️mit-bestand/tests/availability.json"
+        },
+        {
+          "path": "♻️mit-bestand/tests/availability.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/test.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/tests/browser.mjs"
+        },
+        {
+          "path": "♻️mit-bestand/betrieb/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/getrennt.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/abnahme.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FEDERATED-MATERIALLAGER-UND-PLATTFORM/Verfügbarkeit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-28 03:37:28",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "prompt": "Unabhängige Maßtoleranzen und Verteilungen je Achse erfassen und Zuschnitte gegen die Bestandsmaße prüfen."
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "name": "same owner",
+    "first": "drawing-a",
+    "next": "drawing-a",
+    "kind": "asset",
+    "expected": [
+      "preview"
+    ]
+  },
+  {
+    "name": "new owner",
+    "first": "drawing-a",
+    "next": "drawing-b",
+    "kind": "asset",
+    "expected": []
+  },
+  {
+    "name": "owner absent",
+    "first": null,
+    "next": null,
+    "kind": "asset",
+    "expected": []
+  },
+  {
+    "name": "ordinary URL",
+    "first": "drawing-a",
+    "next": "drawing-a",
+    "kind": "url",
+    "expected": []
+  }
+]

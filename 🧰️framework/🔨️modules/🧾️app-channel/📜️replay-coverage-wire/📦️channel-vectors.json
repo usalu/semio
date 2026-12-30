@@ -1,0 +1,32 @@
+[
+  {
+    "direction": "command",
+    "body": "begin",
+    "seq": "0",
+    "hex": "360006000164000101"
+  },
+  {
+    "direction": "command",
+    "body": "append",
+    "seq": "1",
+    "hex": "36010a01020300000303aabbcc"
+  },
+  {
+    "direction": "reply",
+    "body": "begin",
+    "seq": "0",
+    "hex": "240003000001"
+  },
+  {
+    "direction": "reply",
+    "body": "append",
+    "seq": "1",
+    "hex": "24010401020300"
+  },
+  {
+    "direction": "reply",
+    "body": "poll",
+    "seq": "3",
+    "hex": "240306030203020202"
+  }
+]

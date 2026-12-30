@@ -102,7 +102,7 @@ const FASTENER_EXPLICIT: &[Binding] = &[
     bind("t2", "connections[id={connection}].t2M", MM),
 ];
 
-const PANEL: &[Binding] = &[bind("l", "panels[id={row}].spanM", MM), bind("class", "panels[id={row}].strengthClass", 1.0), bind("t_req", "panels[id={row}].fireDurationS", 1.0 / 60.0), bind("width_m", "panels[id={row}].widthM", 1.0)];
+const PANEL: &[Binding] = &[bind("l", "panels[id={row}].spanM", MM), bind("class", "panels[id={row}].strengthClass", 1.0), bind("sc", "panels[id={row}].serviceClass", 1.0), bind("duration", "panels[id={row}].loadDuration", 1.0), bind("t_req", "panels[id={row}].fireDurationS", 1.0 / 60.0), bind("width_m", "panels[id={row}].widthM", 1.0)];
 
 const FLOOR: &[Binding] = &[
     bind("span_m", "floors[id={row}].spanM", 1.0),
@@ -162,7 +162,6 @@ const DECK: &[Binding] = &[
     bind("tau_h", "decks[id={row}].shearStressPa", MPA),
     bind("bar_spacing", "decks[id={row}].barSpacingM", MM),
     bind("deck_depth", "decks[id={row}].deckDepthM", MM),
-    bind("h", "decks[id={row}].deckDepthM", MM),
     bind("f_bar_d", "decks[id={row}].barResistancePa", MPA),
     bind("f_c_90_d", "decks[id={row}].compressionPerpendicularPa", MPA),
     bind("wheel_n", "decks[id={row}].wheelLoadN", 1.0),
@@ -183,24 +182,22 @@ struct Dest<'a> {
     layers: &'a [PanelLayer],
 }
 
-/// 🧮️ The design effects of the governing ULS combinations of a member in the units of the catalogue (N, N·mm).
+/// 🧮️ The design effects of one ultimate combination of a member in the units of the catalogue (N, N·mm), with the load duration and design situation that go with them.
 struct Demand {
     m_nmm: f64,
     v_n: f64,
     q_n_per_mm: f64,
     n_t_n: f64,
     duration: &'static str,
+    situation: &'static str,
     line: Option<(&'static str, f64)>,
     apex_nmm: Option<f64>,
+    ndps: Vec<&'static str>,
 }
 
-/// 📈️ The catalogue load case and point-load share of the moment line of the ULS combination with the highest moment: simply supported, cantilever and two-span members under a line load and an optional point load at midspan (of each span) or at the free end, and, when the actions are given as forces, the line load and point load that statics derive from the peak moment and shear ([`Profile::from_forces`]); `None` when the forces are no statically admissible combination of both (or the loads act in opposite senses), so the dependent checks are refused instead of assuming a constant moment.
-fn load_line(m: &TimberMember, params: &AnnexParams) -> Option<(&'static str, f64)> {
-    let combos = enumerate_combos(m, params);
-    let c = combos.iter().filter(|c| c.kind == ComboKind::Uls).max_by(|a, b| a.m_ed_nm.abs().total_cmp(&b.m_ed_nm.abs()))?;
-    let loaded = c.q_ed_line.abs() > 0.0 || c.f_ed_point.abs() > 0.0;
-    let profile = if loaded { Profile::of(m, c.q_ed_line, c.f_ed_point).filter(|_| c.q_ed_line * c.f_ed_point >= 0.0) } else { Profile::from_forces(m, c.m_ed_nm, c.v_ed_n) };
-    let profile = profile?;
+/// 📈️ The catalogue load case and point-load share of the moment line of a combination: simply supported, cantilever and two-span members under a line load and an optional point load at midspan (of each span) or at the free end, and, when the actions are given as forces, the line load and point load that statics derive from the peak moment and shear ([`Profile::of_combo`]); `None` when the forces are no statically admissible combination of both (or the loads act in opposite senses), so the dependent checks are refused instead of assuming a constant moment.
+fn load_line(m: &TimberMember, c: &LoadCombo) -> Option<(&'static str, f64)> {
+    let profile = Profile::of_combo(m, c)?;
     let (mq, mf) = profile.moment_weights();
     let case = match (m.support, mq > 0.0) {
         (SupportType::SimplySupported, true) => "udl_ss",
@@ -230,35 +227,39 @@ fn apex_moment(m_nmm: f64, line: Option<(&'static str, f64)>) -> Option<f64> {
     line.and_then(|(case, share)| moment_shape(case, share, 0.5)).map(|shape| m_nmm * shape)
 }
 
-/// 📏️ The length of the member in metres: the span, twice for the two equal spans of a continuous beam.
-fn member_length_m(m: &TimberMember) -> f64 {
-    if m.support == SupportType::ContinuousTwoSpan { 2.0 * m.span_m } else { m.span_m }
+/// 🗓️ The stored design situation of a combination.
+fn situation_name(c: &LoadCombo) -> &'static str {
+    if c.kind == ComboKind::Accidental { "accidental" } else { "persistent" }
 }
 
-fn duration_name(duration: LoadDuration) -> &'static str {
-    match duration {
-        LoadDuration::Permanent => "permanent",
-        LoadDuration::Long => "long",
-        LoadDuration::Medium => "medium",
-        LoadDuration::Short => "short",
-        LoadDuration::Instantaneous => "instantaneous",
+/// 🧮️ The design effects of every ultimate combination of a member, unloaded members with one zero demand: a combination with a smaller effect may govern with the lower k_mod of its longer load duration.
+fn demands(m: &TimberMember, params: &AnnexParams) -> Vec<Demand> {
+    let of = |c: &LoadCombo| {
+        let m_nmm = c.m_ed_nm.abs() * MM;
+        let line = load_line(m, c).or_else(|| (m_nmm == 0.0 && m.span_m > 0.0).then(|| unloaded_line(m)));
+        Demand {
+            m_nmm,
+            v_n: c.v_ed_n.abs(),
+            q_n_per_mm: c.q_ed_line.max(0.0) / MM,
+            n_t_n: c.tension(),
+            duration: duration_name(c.duration),
+            situation: situation_name(c),
+            line,
+            apex_nmm: apex_moment(m_nmm, line),
+            ndps: c.ndps.clone(),
+        }
+    };
+    let demands: Vec<Demand> = enumerate_combos(m, params).iter().filter(|c| c.kind.ultimate()).map(of).collect();
+    if !demands.is_empty() {
+        return demands;
     }
+    let line = (m.span_m > 0.0).then(|| unloaded_line(m));
+    vec![Demand { m_nmm: 0.0, v_n: 0.0, q_n_per_mm: 0.0, n_t_n: 0.0, duration: "medium", situation: "persistent", line, apex_nmm: apex_moment(0.0, line), ndps: Vec::new() }]
 }
 
-fn demand(m: &TimberMember, params: &AnnexParams) -> Demand {
-    let combos = enumerate_combos(m, params);
-    let peak = |f: fn(&LoadCombo) -> f64| combos.iter().filter(|c| c.kind == ComboKind::Uls).map(f).fold(0.0_f64, f64::max);
-    let m_nmm = peak(|c| c.m_ed_nm.abs()) * MM;
-    let line = load_line(m, params).or_else(|| (m_nmm == 0.0 && m.span_m > 0.0).then(|| unloaded_line(m)));
-    Demand {
-        m_nmm,
-        v_n: peak(|c| c.v_ed_n.abs()),
-        q_n_per_mm: peak(|c| c.q_ed_line.abs()) / MM,
-        n_t_n: peak(|c| c.n_t_ed_n),
-        duration: governing_uls(&combos).map_or("medium", |c| duration_name(c.duration)),
-        line,
-        apex_nmm: apex_moment(m_nmm, line),
-    }
+/// 🛡️ γ_M of the screws and rods of a reinforcement in the design situation of a demand.
+fn rod_gamma(params: &AnnexParams, g: &Demand) -> f64 {
+    params.gamma_m_connection_in(if g.situation == "accidental" { ComboKind::Accidental } else { ComboKind::Uls })
 }
 
 fn case_row(id: &str, entry: &str, label: &(String, String), numbers: &[(&str, f64)], texts: &[(&str, &str)]) -> CaseRow {
@@ -325,23 +326,110 @@ fn rehome(results: Vec<CheckResult>, row: &CaseRow, bindings: &[Binding], home: 
         .collect()
 }
 
+/// 📐️ The outcomes that compare dimensions only and read no design effect.
+const GEOMETRIC_OUTCOMES: [&str; 5] = ["taper_angle", "governing_section", "hole_limit", "notch_depth_na", "notch_position_na"];
+
+fn geometric(result: &CheckResult) -> bool {
+    result.id.split('.').nth(2).is_some_and(|key| GEOMETRIC_OUTCOMES.contains(&key))
+}
+
+/// 📏️ The results of an entity with one stored field, named by its binding path, set to a new value, over all combinations or only the one of an index; empty when the field is not one of a size.
+type Resize<'a> = dyn Fn(&'static str, f64, Option<usize>) -> Vec<CheckResult> + 'a;
+
+/// 📇️ A result of one combination: the check, the index of the combination and the case row it comes from.
+type Measured<'a> = (CheckResult, usize, &'a (CaseRow, &'static [Binding]));
+
+/// 🎯️ The combinations to evaluate: all, or only the one of an index.
+fn selected(demands: Vec<Demand>, only: Option<usize>) -> Vec<Demand> {
+    match only {
+        Some(index) => demands.into_iter().skip(index).take(1).collect(),
+        None => demands,
+    }
+}
+
+/// 🏁️ The results of an entity over the ultimate combinations of its member: the case rows are evaluated for each combination with its own effects, load duration and design situation, and every check keeps its largest utilisation. Only this governing one is sized, on the entity resized in that combination, and a size is offered only when the resized entity satisfies the check in all combinations.
+fn run_worst(annex: AnnexChoice, demands: &[Demand], rows: &dyn Fn(&Demand) -> Vec<(CaseRow, &'static [Binding])>, home: &Dest<'_>, resize: Option<&Resize<'_>>) -> Vec<CheckResult> {
+    let cases: Vec<_> = demands.iter().map(rows).collect();
+    let measured = |index: usize| -> Vec<Measured<'_>> {
+        let cited = |result: CheckResult| if geometric(&result) { result } else { result.citing(&demands[index].ndps) };
+        cases[index].iter().flat_map(|source| measure_case_row(annex, &source.0).into_iter().map(move |result| (result, source))).map(|(result, source)| (cited(result), index, source)).collect()
+    };
+    let mut all: Vec<Vec<Measured<'_>>> = (0..demands.len()).map(measured).collect();
+    let peak = |results: &[Measured<'_>]| results.iter().filter(|(r, ..)| !geometric(r)).map(|(r, ..)| r.utilization).fold(0.0_f64, f64::max);
+    all.sort_by(|a, b| peak(b).total_cmp(&peak(a)));
+    let mut out: Vec<Measured<'_>> = Vec::new();
+    for next in all.into_iter().flatten() {
+        match out.iter_mut().find(|held| held.0.id == next.0.id) {
+            Some(held) if next.0.utilization > held.0.utilization => *held = next,
+            Some(_) => {}
+            None => out.push(next),
+        }
+    }
+    let mut results = Vec::new();
+    for (mut result, index, (row, bindings)) in out {
+        if let Some(resize) = resize {
+            let (start, id) = (result.utilization, result.id.clone());
+            let reached = |key: &str, size: f64, only: Option<usize>| {
+                let binding = bindings.iter().find(|b| b.key == key)?;
+                resize(binding.path, stored(binding, row, size), only).iter().find(|r| r.id == id).map(|r| r.utilization)
+            };
+            let case = semio_s_plugin_norm_compliance::design_case::DesignCase::from(row);
+            size_design_check(&case, &mut result, &|key, size| reached(key, size, Some(index)), &|key, current, required| settled_size(start, current, required, &|size| reached(key, size, None)));
+        }
+        results.extend(rehome(vec![result], row, bindings, home));
+    }
+    results
+}
+
+/// 🔢️ The most sizes [`settled_size`] tries on the entity.
+const SETTLING_ROUNDS: usize = 3;
+
+/// 🔁️ The size that satisfies a check of the entity in all combinations, `reached` giving its largest utilisation at a size: the `required` one of the governing combination, else the next one on the power law through the utilisations at the `current` and the last size, a thousandth larger; `None` when none of [`SETTLING_ROUNDS`] sizes holds.
+fn settled_size(start: f64, current: f64, required: f64, reached: &dyn Fn(f64) -> Option<f64>) -> Option<f64> {
+    let mut size = required;
+    for _ in 0..SETTLING_ROUNDS {
+        let utilization = reached(size)?;
+        if semio_s_plugin_norm_compliance::within_limit(utilization) {
+            return Some(size);
+        }
+        let slope = (start / utilization).ln() / (size / current).ln();
+        if !(slope.is_finite() && slope > 0.0) {
+            return None;
+        }
+        size = current * (start.ln() / slope).exp() * 1.001;
+    }
+    None
+}
+
+/// 📏️ A document of the one member with its width or depth set to a new value; `None` for another field.
+fn resized_member(document: &En1995Snapshot, member: &str, path: &str, value: f64) -> Option<En1995Snapshot> {
+    let mut m = document.members.iter().find(|m| m.id == member)?.clone();
+    match path {
+        "members[id={member}].bM" => m.b_m = value,
+        "members[id={member}].hM" => m.h_m = value,
+        _ => return None,
+    }
+    Some(En1995Snapshot { members: vec![m], ..En1995Snapshot::empty(document.annex) })
+}
+
 fn run(annex: AnnexChoice, rows: Vec<(CaseRow, &'static [Binding])>, home: &Dest<'_>) -> Vec<CheckResult> {
     rows.into_iter().flat_map(|(row, bindings)| rehome(evaluate_case_row(annex, &row), &row, bindings, home)).collect()
 }
 
-fn dangling(annex: AnnexChoice, collection: &str, row: &str, leaf: &str, label: &(String, String), target: &str, options: Vec<String>) -> CheckResult {
+fn dangling(annex: AnnexChoice, collection: &str, row: &str, leaf: &str, label: &(String, String), target: (&str, &str), options: Vec<String>) -> CheckResult {
+    let (target, target_de) = target;
     let subject = SubjectRef::new(row, format!("{collection}[id={row}].{leaf}"), loc(&label.0, &label.1));
     CheckResult::assess(
         format!("en1995.integrity.dangling.{collection}.{leaf}.{row}"),
         "EN 1995 integrity",
         ClauseId::new("EN 1995-1-1", "§1", "ref"),
         subject.clone(),
-        loc(&format!("Existing {target}"), &format!("Vorhandenes Bezugselement ({target})")),
+        loc(&format!("Existing {target}"), &format!("Vorhandenes Bezugselement ({target_de})")),
     )
     .annex(annex)
-    .explanation(loc(&format!("{collection} '{row}' refers to a {target} that does not exist."), &format!("{collection} '{row}' verweist auf ein nicht vorhandenes Element ({target}).")))
+    .explanation(loc(&format!("{} refers to a {target} that does not exist.", label.0), &format!("{} verweist auf ein nicht vorhandenes Element ({target_de}).", label.1)))
     .status(semio_s_plugin_norm_compliance::CheckStatus::Fail)
-    .remedy(Remedy::one_of(subject, options, loc(&format!("Select an existing {target}."), &format!("Ein vorhandenes Element ({target}) wählen."))))
+    .remedy(Remedy::one_of(subject, options, loc(&format!("Select an existing {target}."), &format!("Ein vorhandenes Element ({target_de}) wählen."))))
     .build()
 }
 
@@ -349,72 +437,180 @@ fn member_ids(document: &En1995Snapshot) -> Vec<String> {
     document.members.iter().map(|m| m.id.clone()).collect()
 }
 
+/// 🧷️ 1 where a rectangle of the width of `m` and the depth `depth_mm` cannot tilt over the lateral length the document leaves possible (k_crit = 1), else 0: the input `restrained` of a case about a deeper section than the one the member check covers.
+fn held_laterally(m: &TimberMember, depth_mm: f64) -> f64 {
+    let Some(props) = semio_s_plugin_norm_compliance::record_ndp_reads(|| properties_for_class(m.strength_class.id())).0 else { return 0.0 };
+    let depth = depth_mm / MM;
+    let factor = k_crit(lambda_rel_m(m.b_m * depth * depth / 6.0, props.f_m_k, m_crit_nm(m.b_m, depth, possible_length_m(m), &props)));
+    if factor >= 1.0 { 1.0 } else { 0.0 }
+}
+
 fn taper_results(document: &En1995Snapshot, params: &AnnexParams, t: &Taper) -> Vec<CheckResult> {
+    let resize = |path: &'static str, value: f64, only: Option<usize>| semio_s_plugin_norm_compliance::record_ndp_reads(|| resized_member(document, &t.member_id, path, value).map(|resized| taper_checks(&resized, params, t, only, None)).unwrap_or_default()).0;
+    taper_checks(document, params, t, None, Some(&resize))
+}
+
+fn taper_checks(document: &En1995Snapshot, params: &AnnexParams, t: &Taper, only: Option<usize>, resize: Option<&Resize<'_>>) -> Vec<CheckResult> {
     let annex = document.annex;
     let label = (format!("Tapered member {}", t.id), format!("Verjüngtes Bauteil {}", t.id));
-    let Some(m) = document.members.iter().find(|m| m.id == t.member_id) else { return vec![dangling(annex, "tapers", &t.id, "memberId", &label, "member", member_ids(document))] };
-    let g = demand(m, params);
+    let Some(m) = document.members.iter().find(|m| m.id == t.member_id) else { return vec![dangling(annex, "tapers", &t.id, "memberId", &label, ("member", "Bauteil"), member_ids(document))] };
+    if !measurable(m, parse_service_class(m.service_class).is_some()) {
+        return Vec::new();
+    }
     let home = Dest { collection: "tapers", row: &t.id, member: &m.id, connection: "", layers: &[] };
     let id = |entry: &str| format!("tapers:{}:{entry}", t.id);
     let (b, h, sc) = (m.b_m * MM, m.h_m * MM, f64::from(m.service_class));
     let class = m.strength_class.id();
-    let mut rows = Vec::new();
     if t.kind == TaperKind::SingleTapered {
-        let mut numbers = vec![("m_d", g.m_nmm), ("b", b), ("h", h), ("alpha_deg", t.taper_angle_rad * DEG), ("sc", sc)];
-        let mut texts = vec![("class", class), ("side", t.tension_side.id()), ("duration", g.duration)];
-        if let Some((load_case, share)) = g.line {
-            numbers.extend([("l", m.span_m * MM), ("point_share", share)]);
-            texts.push(("load_case", load_case));
-        }
-        rows.push((case_row(&id("T-30"), "T-30", &label, &numbers, &texts), TAPER));
-        return run(annex, rows, &home);
+        let rows = |g: &Demand| {
+            let mut numbers = vec![("m_d", g.m_nmm), ("b", b), ("h", h), ("alpha_deg", t.taper_angle_rad * DEG), ("restrained", held_laterally(m, h + member_length_m(m) * MM * t.taper_angle_rad.tan().max(0.0))), ("sc", sc)];
+            let mut texts = vec![("class", class), ("side", t.tension_side.id()), ("duration", g.duration), ("situation", g.situation)];
+            if let Some((load_case, share)) = g.line {
+                numbers.extend([("l", m.span_m * MM), ("point_share", share)]);
+                texts.push(("load_case", load_case));
+            }
+            vec![(case_row(&id("T-30"), "T-30", &label, &numbers, &texts), TAPER)]
+        };
+        let mut out = run_worst(annex, &selected(demands(m, params), only), &rows, &home, resize);
+        out.extend(flat_taper(&owner(annex, "tapers", &t.id, &label), "taperAngleRad", "6.4.2", t.taper_angle_rad));
+        out.extend(unloaded_member(&owner(annex, "tapers", &t.id, &label), m));
+        return out;
     }
-    let h_ap = if t.apex_depth_m > 0.0 { t.apex_depth_m * MM } else { h };
+    let bent = matches!(t.kind, TaperKind::Curved | TaperKind::PitchedCambered);
+    let apex_zone = ("bending and tension perpendicular to the grain in the apex zone", "Biegung und Querzug im Firstbereich");
+    let mut needs = vec![need("apexDepthM", t.apex_depth_m, ("EN 1995-1-1", "6.4.3"), ("Apex depth h_ap", "Firsthöhe h_ap"), apex_zone)];
+    if bent {
+        needs.push(need("innerRadiusM", t.inner_radius_m, ("EN 1995-1-1", "6.4.3"), ("Inner radius r_in", "Innenradius r_in"), apex_zone));
+        needs.push(need("lamellaThicknessM", t.lamella_thickness_m, ("EN 1995-1-1", "6.4.3"), ("Lamella thickness t", "Lamellendicke t"), apex_zone));
+    }
+    if needs.iter().any(|need| !need.met) {
+        return owner(annex, "tapers", &t.id, &label).gaps(&needs);
+    }
+    let h_ap = t.apex_depth_m * MM;
     let alpha_ap = if t.kind == TaperKind::Curved { 0.0 } else { t.apex_angle_rad * DEG };
     let (r_in, t_lam) = (t.inner_radius_m * MM, t.lamella_thickness_m * MM);
+    let held = held_laterally(m, h_ap);
     let shape = if t.kind == TaperKind::PitchedCambered { "pitched_cambered" } else { "double_tapered" };
-    let texts = [("class", class), ("duration", g.duration)];
-    let apex = |numbers: &[(&'static str, f64)]| -> Vec<(&'static str, f64)> { g.apex_nmm.map(|v| ("m_ap", v)).into_iter().chain(numbers.iter().copied()).collect() };
-    rows.push((case_row(&id("T-31"), "T-31", &label, &apex(&[("b", b), ("h_ap", h_ap), ("r_in", r_in), ("t_lam", t_lam), ("alpha_ap_deg", alpha_ap), ("sc", sc)]), &texts), TAPER));
-    let tau = 1.5 * g.v_n / (b * h_ap).max(1e-9);
-    rows.push((
-        case_row(&id("T-32"), "T-32", &label, &apex(&[("b", b), ("h_ap", h_ap), ("r_in", r_in), ("alpha_ap_deg", alpha_ap), ("v_beam", b * h_ap * member_length_m(m) * MM), ("p_d", g.q_n_per_mm), ("tau_d", tau), ("sc", sc)]), &[("class", class), ("duration", g.duration), ("shape", shape)]),
-        TAPER,
-    ));
-    if t.rods > 0 {
-        rows.push((case_row(&id("T-33"), "T-33", &label, &apex(&[("b", b), ("h_ap", h_ap), ("r_in", r_in), ("alpha_ap_deg", alpha_ap), ("n_rods", f64::from(t.rods)), ("r_ax_k", t.rod_resistance_n), ("sc", sc)]), &texts), TAPER));
+    let rows = |g: &Demand| {
+        let texts = [("class", class), ("duration", g.duration), ("situation", g.situation)];
+        let apex = |numbers: &[(&'static str, f64)]| -> Vec<(&'static str, f64)> { g.apex_nmm.map(|v| ("m_ap", v)).into_iter().chain(numbers.iter().copied()).collect() };
+        let tau = 1.5 * g.v_n / (b * h_ap).max(1e-9);
+        let mut rows = vec![
+            (case_row(&id("T-31"), "T-31", &label, &apex(&[("b", b), ("h_ap", h_ap), ("r_in", r_in), ("t_lam", t_lam), ("alpha_ap_deg", alpha_ap), ("restrained", held), ("sc", sc)]), &texts), TAPER),
+            (
+                case_row(&id("T-32"), "T-32", &label, &apex(&[("b", b), ("h_ap", h_ap), ("r_in", r_in), ("alpha_ap_deg", alpha_ap), ("v_beam", b * h_ap * member_length_m(m) * MM), ("p_d", g.q_n_per_mm), ("tau_d", tau), ("sc", sc)]), &[texts[0], texts[1], texts[2], ("shape", shape)]),
+                TAPER,
+            ),
+        ];
+        if t.rods > 0 {
+            rows.push((case_row(&id("T-33"), "T-33", &label, &apex(&[("b", b), ("h_ap", h_ap), ("r_in", r_in), ("alpha_ap_deg", alpha_ap), ("n_rods", f64::from(t.rods)), ("r_ax_k", t.rod_resistance_n), ("gamma_m_conn", rod_gamma(params, g)), ("sc", sc)]), &texts), TAPER));
+        }
+        rows
+    };
+    let mut out = run_worst(annex, &selected(demands(m, params), only), &rows, &home, resize);
+    if t.kind != TaperKind::Curved {
+        out.extend(flat_taper(&owner(annex, "tapers", &t.id, &label), "apexAngleRad", "6.4.3", t.apex_angle_rad));
     }
-    run(annex, rows, &home)
+    out.extend(unloaded_member(&owner(annex, "tapers", &t.id, &label), m));
+    out
+}
+
+/// 📐️ The note that a tapered member has no taper angle: an angle of zero gives no taper and the most favourable stress factors.
+fn flat_taper(owner: &Owner<'_>, leaf: &str, clause: &'static str, angle: f64) -> Option<CheckResult> {
+    (!positive(angle)).then(|| {
+        owner.unverified(
+            "angle.tapers",
+            ("EN 1995-1-1", clause),
+            leaf,
+            ("Taper angle", "Neigungswinkel"),
+            ("The angle is zero, but the member is entered as tapered; the stresses are those of a member without a taper.", "Der Winkel ist null, das Bauteil ist aber als geneigt eingegeben; die Spannungen gelten für ein Bauteil ohne Neigung."),
+            ("Enter the angle of the taper.", "Neigungswinkel eingeben."),
+        )
+    })
 }
 
 fn cutout_results(document: &En1995Snapshot, params: &AnnexParams, c: &Cutout) -> Vec<CheckResult> {
+    let resized = |path: &'static str, value: f64, only: Option<usize>| match path {
+        "cutouts[id={row}].depthM" => cutout_checks(document, params, &Cutout { depth_m: value, ..c.clone() }, only, None),
+        _ => resized_member(document, &c.member_id, path, value).map(|resized| cutout_checks(&resized, params, c, only, None)).unwrap_or_default(),
+    };
+    let resize = |path: &'static str, value: f64, only: Option<usize>| semio_s_plugin_norm_compliance::record_ndp_reads(|| resized(path, value, only)).0;
+    cutout_checks(document, params, c, None, Some(&resize))
+}
+
+fn cutout_checks(document: &En1995Snapshot, params: &AnnexParams, c: &Cutout, only: Option<usize>, resize: Option<&Resize<'_>>) -> Vec<CheckResult> {
     let annex = document.annex;
     let label = (format!("Cut-out {}", c.id), format!("Ausschnitt {}", c.id));
-    let Some(m) = document.members.iter().find(|m| m.id == c.member_id) else { return vec![dangling(annex, "cutouts", &c.id, "memberId", &label, "member", member_ids(document))] };
-    let g = demand(m, params);
+    let Some(m) = document.members.iter().find(|m| m.id == c.member_id) else { return vec![dangling(annex, "cutouts", &c.id, "memberId", &label, ("member", "Bauteil"), member_ids(document))] };
+    if !measurable(m, parse_service_class(m.service_class).is_some()) {
+        return Vec::new();
+    }
+    let size = if c.kind == CutoutKind::Hole {
+        need("lengthM", c.length_m, ("EN 1995-1-1", "5.2"), ("Hole diameter", "Lochdurchmesser"), ("the net section at the hole", "der Nettoquerschnitt am Loch"))
+    } else {
+        need("depthM", c.depth_m, ("EN 1995-1-1", "6.5.2"), ("Notch depth", "Ausklinkungstiefe"), ("the shear resistance at the notch", "die Schubtragfähigkeit an der Ausklinkung"))
+    };
+    if !size.met {
+        return owner(annex, "cutouts", &c.id, &label).gaps(&[size]);
+    }
     let home = Dest { collection: "cutouts", row: &c.id, member: &m.id, connection: "", layers: &[] };
     let id = |entry: &str| format!("cutouts:{}:{entry}", c.id);
     let (b, h, sc) = (m.b_m * MM, m.h_m * MM, f64::from(m.service_class));
-    let texts = [("class", m.strength_class.id()), ("duration", g.duration)];
-    let mut rows = Vec::new();
-    if c.kind == CutoutKind::Hole {
-        rows.push((case_row(&id("T-18"), "T-18", &label, &[("n_t", g.n_t_n), ("b", b), ("h", h), ("hole_d", c.length_m * MM), ("hole_count", 1.0), ("sc", sc)], &texts), CUTOUT));
-        return run(annex, rows, &home);
-    }
+    let class = m.strength_class.id();
     let h_ef = h - c.depth_m * MM;
-    let side = if c.face == CutoutFace::Bottom { "support" } else { "other" };
-    rows.push((case_row(&id("T-45"), "T-45", &label, &[("v_d", g.v_n), ("b", b), ("h", h), ("h_ef", h_ef), ("x", c.distance_m * MM), ("incl", c.slope), ("sc", sc)], &[("class", texts[0].1), ("duration", g.duration), ("side", side)]), CUTOUT));
-    if c.rods > 0 {
-        rows.push((case_row(&id("T-46"), "T-46", &label, &[("v_d", g.v_n), ("h", h), ("h_ef", h_ef), ("n_rods", f64::from(c.rods)), ("r_ax_k", c.rod_resistance_n), ("sc", sc)], &texts), CUTOUT));
+    let side = if c.face == CutoutFace::Bottom { "support" } else { "opposite" };
+    let rows = |g: &Demand| {
+        let texts = [("class", class), ("duration", g.duration), ("situation", g.situation)];
+        if c.kind == CutoutKind::Hole {
+            return vec![(case_row(&id("T-18"), "T-18", &label, &[("n_t", g.n_t_n), ("b", b), ("h", h), ("hole_d", c.length_m * MM), ("hole_count", 1.0), ("length", member_length_m(m) * MM), ("sc", sc)], &texts), CUTOUT)];
+        }
+        let mut rows = vec![(case_row(&id("T-45"), "T-45", &label, &[("v_d", g.v_n), ("b", b), ("h", h), ("h_ef", h_ef), ("x", c.distance_m * MM), ("incl", c.slope), ("sc", sc)], &[texts[0], texts[1], texts[2], ("side", side)]), CUTOUT)];
+        if c.rods > 0 {
+            rows.push((case_row(&id("T-46"), "T-46", &label, &[("v_d", g.v_n), ("h", h), ("h_ef", h_ef), ("n_rods", f64::from(c.rods)), ("r_ax_k", c.rod_resistance_n), ("gamma_m_conn", rod_gamma(params, g)), ("sc", sc)], &texts), CUTOUT));
+        }
+        rows
+    };
+    let demands = demands(m, params);
+    let loaded = demands.iter().any(|g| g.m_nmm > 0.0 || g.v_n > 0.0);
+    let mut out = run_worst(annex, &selected(demands, only), &rows, &home, resize);
+    let cutout_owner = owner(annex, "cutouts", &c.id, &label);
+    out.extend(unloaded_member(&cutout_owner, m));
+    if c.kind == CutoutKind::Notch && c.face == CutoutFace::Bottom && !positive(c.distance_m) {
+        out.push(cutout_owner.unverified("distance.cutouts", ("EN 1995-1-1", "6.5.2"), "distanceM", ("Distance of the notch from the support", "Abstand der Ausklinkung vom Auflager"), NOTCH_DISTANCE_ROW, ("Enter the distance from the support to the notch.", "Abstand vom Auflager zur Ausklinkung eingeben.")));
     }
-    run(annex, rows, &home)
+    if c.kind == CutoutKind::Notch && c.distance_m > m.h_m && loaded {
+        out.push(cutout_owner.unverified(
+            "bending.cutouts",
+            ("EN 1995-1-1", "6.1.6"),
+            "distanceM",
+            ("Bending at a notch in the span", "Biegung an einer Ausklinkung im Feld"),
+            ("The notch lies more than one depth from the support, where the member bends; only its shear is checked, the bending with the remaining depth is not verified.", "Die Ausklinkung liegt weiter als eine Bauteilhöhe vom Auflager, wo das Bauteil gebogen wird; nur ihr Schub ist nachgewiesen, die Biegung mit der verbleibenden Höhe nicht."),
+            ("Verify the bending with the remaining depth as design case T-14.", "Die Biegung mit der verbleibenden Höhe als Einzelnachweis T-14 führen."),
+        ));
+    }
+    if c.kind == CutoutKind::Hole && loaded {
+        out.push(cutout_owner.unverified(
+            "bending.cutouts",
+            ("EN 1995-1-1", "6"),
+            "kind",
+            ("Hole in a member with bending or shear", "Loch in einem Bauteil mit Biegung oder Querkraft"),
+            ("Only the tension in the net section and the diameter are checked, each hole on its own; bending, shear and tension perpendicular to the grain at the hole are not verified.", "Nur der Zug im Nettoquerschnitt und der Durchmesser sind nachgewiesen, jedes Loch für sich; Biegung, Schub und Querzug am Loch sind nicht nachgewiesen."),
+            ("Verify the hole separately.", "Das Loch gesondert nachweisen."),
+        ));
+    }
+    out
 }
+
+const NOTCH_DISTANCE_ROW: (&str, &str) = (
+    "The distance x is zero, which gives the largest k_v; a failure of the notch stays, a smaller utilisation proves nothing. The zero may be forgotten.",
+    "Der Abstand x ist null, was den größten Beiwert k_v ergibt; ein Versagen der Ausklinkung bleibt, eine kleinere Ausnutzung beweist nichts. Die Null kann vergessen sein.",
+);
 
 fn fastener_results(document: &En1995Snapshot, f: &Fastener) -> Vec<CheckResult> {
     let annex = document.annex;
     let label = (format!("Fastener pattern {}", f.id), format!("Verbindungsmittelbild {}", f.id));
-    let Some(c) = document.connections.iter().find(|c| c.id == f.connection_id) else { return vec![dangling(annex, "fasteners", &f.id, "connectionId", &label, "connection", document.connections.iter().map(|c| c.id.clone()).collect())] };
-    let Some(m) = document.members.iter().find(|m| m.id == f.member_id) else { return vec![dangling(annex, "fasteners", &f.id, "memberId", &label, "member", member_ids(document))] };
+    let Some(c) = document.connections.iter().find(|c| c.id == f.connection_id) else { return vec![dangling(annex, "fasteners", &f.id, "connectionId", &label, ("connection", "Verbindung"), document.connections.iter().map(|c| c.id.clone()).collect())] };
+    let Some(m) = document.members.iter().find(|m| m.id == f.member_id) else { return vec![dangling(annex, "fasteners", &f.id, "memberId", &label, ("member", "Bauteil"), member_ids(document))] };
     let home = Dest { collection: "fasteners", row: &f.id, member: &m.id, connection: &c.id, layers: &[] };
     let id = |entry: &str| format!("fasteners:{}:{entry}", f.id);
     let rho = properties_for_class(m.strength_class.id()).map_or(350.0, |p| p.rho_k);
@@ -422,18 +618,32 @@ fn fastener_results(document: &En1995Snapshot, f: &Fastener) -> Vec<CheckResult>
     let kind = fastener_name(c.fastener_type);
     let facts = pattern_facts(f, m.span_m * MM, m.h_m * MM);
     let bindings = if f.positions.is_empty() { FASTENER } else { FASTENER_EXPLICIT };
+    let mut spacings = vec![("d", d), ("alpha_deg", alpha), ("rho_k", rho), ("a1", facts.a1), ("a2", facts.a2), ("a3t", facts.a3t), ("a4c", facts.a4c)];
+    if alpha > 0.0 {
+        spacings.push(("a4t", facts.a4c));
+    }
     let rows = vec![
-        (case_row(&id("T-74"), "T-74", &label, &[("d", d), ("alpha_deg", alpha), ("rho_k", rho), ("a1", facts.a1), ("a2", facts.a2), ("a3t", facts.a3t), ("a4c", facts.a4c)], &[("kind", kind)]), bindings),
-        (case_row(&id("T-75"), "T-75", &label, &[("n", f64::from(facts.per_row)), ("a1", facts.a1), ("d", d), ("alpha_deg", alpha)], &[("kind", kind)]), bindings),
+        (case_row(&id("T-74"), "T-74", &label, &spacings, &[("kind", kind)]), bindings),
+        (case_row(&id("T-75"), "T-75", &label, &[("n", f64::from(facts.per_row)), ("a1", facts.a1), ("d", d), ("alpha_deg", alpha), ("predrilled", 0.0)], &[("kind", kind)]), bindings),
     ];
     let mut out = run(annex, rows, &home);
+    if connection_angle_deg(c).is_some_and(|angle| (angle - alpha.abs()).abs() > 1e-6) {
+        out.push(owner(annex, "fasteners", &f.id, &label).unverified(
+            "angle.fasteners",
+            ("EN 1995-1-1", "8.1.2"),
+            "loadAngleRad",
+            ("Load angle of the pattern and of its connection", "Kraftwinkel des Bildes und seiner Verbindung"),
+            ("The pattern and its connection have different load angles; the spacings are checked with the one of the pattern, the capacity with the one of the connection.", "Das Bild und seine Verbindung haben verschiedene Kraftwinkel; die Abstände sind mit dem des Bildes, die Tragfähigkeit mit dem der Verbindung nachgewiesen."),
+            ("Enter the same load angle in both places.", "An beiden Stellen denselben Kraftwinkel eingeben."),
+        ));
+    }
     let pattern = u64::from(facts.count);
     if pattern != u64::from(c.number) {
         let subject = conn_subject(c, "number");
         let shape = if f.positions.is_empty() { format!("{} × {}", f.columns, f.lines) } else { format!("{} explicit positions", f.positions.len()) };
         let shape_de = if f.positions.is_empty() { format!("{} × {}", f.columns, f.lines) } else { format!("{} explizite Lagen", f.positions.len()) };
         out.push(
-            CheckResult::assess(format!("en1995.8.pattern-count.{}", f.id), "EN 1995-1-1", ClauseId::new("EN 1995-1-1", "§8", "8.1"), subject.clone(), loc("Fastener count of the pattern", "Verbindungsmittelzahl des Bildes"))
+            CheckResult::assess(format!("en1995.integrity.pattern-count.{}", f.id), "EN 1995-1-1", ClauseId::new("EN 1995-1-1", "§8", "8.1"), subject.clone(), loc("Fastener count of the pattern", "Verbindungsmittelzahl des Bildes"))
                 .annex(annex)
                 .explanation(loc(&format!("The pattern ({shape}) holds {pattern} fasteners, the connection declares {}.", c.number), &format!("Das Bild ({shape_de}) enthält {pattern} Verbindungsmittel, die Verbindung gibt {} an.", c.number)))
                 .status(semio_s_plugin_norm_compliance::CheckStatus::Fail)
@@ -450,6 +660,20 @@ pub const PATTERN_LINES_MAX: u32 = 6;
 
 /// 🔩️ The most explicit fastener positions the scene draws.
 pub const PATTERN_POINTS_MAX: usize = 72;
+
+/// 🔩️ The most fasteners one connection drawing shows; a limit of our pictures, not of the standard.
+pub const DRAWN_FASTENERS_MAX: u32 = 2000;
+
+/// 🔩️ The rows and the fasteners per row a drawing shows of an entered grid: all of it up to [`DRAWN_FASTENERS_MAX`], beyond it the first fasteners of the first rows.
+pub fn drawn_grid(rows: u32, per_row: u32) -> (u32, u32) {
+    let per_row = per_row.clamp(1, DRAWN_FASTENERS_MAX);
+    (rows.clamp(1, DRAWN_FASTENERS_MAX / per_row), per_row)
+}
+
+/// ✂️ The sentence of a drawing that shows only `shown` of `entered` pieces `(en, de)`; `None` when it shows all.
+pub fn partial_drawing(shown: u64, entered: u64, pieces: (&str, &str)) -> Option<(String, String)> {
+    (shown < entered).then(|| (format!("The drawing shows {shown} of {entered} {}.", pieces.0), format!("Die Zeichnung zeigt {shown} von {entered} {}.", pieces.1)))
+}
 
 /// 🔩️ Two fasteners whose bottom-edge distances differ by at most this many mm stand in the same row.
 pub const ROW_TOLERANCE_MM: f64 = 0.5;
@@ -598,13 +822,21 @@ fn panel_results(document: &En1995Snapshot, p: &Panel) -> Vec<CheckResult> {
             .remedy(advice(subject, "Enter at least one layer with a positive thickness and the orientation longitudinal or transverse.", "Mindestens eine Lage mit positiver Dicke und der Faserrichtung längs oder quer eingeben."))
             .build()];
     };
+    let panel_owner = owner(annex, "panels", &p.id, &label);
+    let strength = ("bending and shear of the panel", "Biegung und Schub der Platte");
+    let gaps = panel_owner.gaps(&[need("spanM", p.span_m, ("EN 1995-1-1", "CLT"), ("Span of the panel", "Spannweite der Platte"), strength), need("loadPa", p.load_pa, ("EN 1995-1-1", "CLT"), ("Design load of the panel", "Bemessungslast der Platte"), strength)]);
+    if !gaps.is_empty() {
+        return gaps;
+    }
     let id = |entry: &str| format!("panels:{}:{entry}", p.id);
     let numbers = layer_numbers(&layers);
     let m_d = p.load_pa * p.span_m * p.span_m / 8.0;
     let v_d = p.load_pa * p.span_m / 2.0 / MM;
     let ratio = semio_s_plugin_norm_compliance::ndp_number("ndp.en1995.panel.fire-load-ratio", annex);
+    let ((g_r, f_r_k, f_v_clt_k), panel_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (semio_s_plugin_norm_compliance::ndp_common("ndp.en1995.clt.rolling-shear-modulus"), semio_s_plugin_norm_compliance::ndp_common("ndp.en1995.clt.rolling-shear-strength"), semio_s_plugin_norm_compliance::ndp_common("ndp.en1995.clt.gross-shear-strength")));
     let texts = [("class", panel_class(p))];
-    let mut rows = vec![(case_row(&id("T-97"), "T-97", &label, &with_extra(&numbers, &[("l", p.span_m * MM), ("m_d", m_d), ("v_d", v_d)]), &texts), PANEL)];
+    let lasting = [("class", panel_class(p)), ("duration", duration_name(load_duration_of(p.load_duration)))];
+    let mut rows = vec![(case_row(&id("T-97"), "T-97", &label, &with_extra(&numbers, &[("l", p.span_m * MM), ("m_d", m_d), ("v_d", v_d), ("sc", f64::from(p.service_class)), ("g_r", g_r), ("f_r_k", f_r_k), ("f_v_clt_k", f_v_clt_k)]), &lasting), PANEL)];
     let mut out = mixed_grade(annex, p, &label);
     out.extend(strength_class_reference(annex, "panels", &p.id, "strengthClass", panel_class(p), &label));
     for layer in &p.layers {
@@ -612,14 +844,17 @@ fn panel_results(document: &En1995Snapshot, p: &Panel) -> Vec<CheckResult> {
     }
     out.extend(symmetry_note(annex, p, &label, &layers));
     if p.fire_duration_s > 0.0 {
-        rows.push((case_row(&id("T-107"), "T-107", &label, &with_extra(&numbers, &[("t_req", p.fire_duration_s / 60.0), ("m_fi", ratio * m_d)]), &texts), PANEL));
+        rows.push((case_row(&id("T-107"), "T-107", &label, &with_extra(&numbers, &[("t_req", p.fire_duration_s / 60.0), ("m_fi", ratio * m_d), ("fall_off", 1.0)]), &texts), PANEL));
+    } else {
+        out.push(panel_owner.none(
+            "fire.panels",
+            ("EN 1995-1-2", "3.4"),
+            "fireDurationS",
+            ("Fire resistance of the panel", "Feuerwiderstand der Platte"),
+            ("The fire duration is zero: no fire resistance is required and none is verified.", "Die Branddauer ist null: Es ist kein Feuerwiderstand gefordert und keiner nachgewiesen."),
+        ));
     }
-    for mut result in run(annex, rows, &home) {
-        if result.id.contains("t-107") && !result.ndps.iter().any(|read| read == "ndp.en1995.panel.fire-load-ratio") {
-            result.ndps.push("ndp.en1995.panel.fire-load-ratio".to_string());
-        }
-        out.push(result);
-    }
+    out.extend(run(annex, rows, &home).into_iter().map(|result| if result.id.contains("t-107") { result.citing(&["ndp.en1995.panel.fire-load-ratio"]) } else { result.citing(&panel_reads) }));
     out
 }
 
@@ -665,6 +900,10 @@ fn method_letter(method: DiaphragmMethod) -> &'static str {
     }
 }
 
+fn owner<'a>(annex: AnnexChoice, collection: &'static str, id: &'a str, label: &'a (String, String)) -> Owner<'a> {
+    Owner { annex, collection, id, label: (&label.0, &label.1) }
+}
+
 /// 🚧️ A failed layout check: a positive length, count or force the drawing and the checks cannot do without.
 fn layout_failure(annex: AnnexChoice, collection: &str, row: &str, leaf: &str, label: &(String, String), clause: (&str, &str), explanation: (&str, &str)) -> CheckResult {
     layout_failure_in("EN 1995-1-1", annex, collection, row, leaf, label, clause, explanation)
@@ -698,12 +937,51 @@ fn diaphragm_results(document: &En1995Snapshot, d: &Diaphragm) -> Vec<CheckResul
     if !wall && d.diaphragm_length_m <= 0.0 {
         return vec![layout_failure(annex, "diaphragms", &d.id, "diaphragmLengthM", &label, ("9.2.3", "shear-flow"), ("A floor or roof diaphragm needs a positive length.", "Eine Decken- oder Dachscheibe braucht eine positive Länge."))];
     }
+    let load = if wall {
+        need("shearEdN", d.shear_ed_n, ("EN 1995-1-1", "9.2.4"), ("Design shear force of the wall", "Bemessungsschubkraft der Wand"), ("racking and hold-down of the wall", "Scheibentragfähigkeit und Verankerung der Wand"))
+    } else {
+        need("diaphragmForceN", d.diaphragm_force_n, ("EN 1995-1-1", "9.2.3"), ("Design force of the diaphragm", "Bemessungskraft der Scheibe"), ("the shear flow of the diaphragm", "der Schubfluss der Scheibe"))
+    };
+    if !load.met {
+        return owner(annex, "diaphragms", &d.id, &label).gaps(&[load]);
+    }
+    let (factors, factor_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| method_factors(d.method));
     let numbers: Vec<(&str, f64)> = if wall {
-        vec![("f_f_rd", d.fastener_capacity_n), ("b_i", d.panel_width_m * MM), ("h", d.wall_height_m * MM), ("s", d.fastener_spacing_m * MM), ("n_panels", f64::from(d.panels)), ("f_v_ed", d.shear_ed_n), ("r_hold_down", d.hold_down_n)]
+        vec![("f_f_rd", d.fastener_capacity_n), ("b_i", d.panel_width_m * MM), ("h", d.wall_height_m * MM), ("s", d.fastener_spacing_m * MM), ("n_panels", f64::from(d.panels)), ("f_v_ed", d.shear_ed_n), ("r_hold_down", d.hold_down_n), ("q_v", 0.0)].into_iter().chain(factors.iter().copied()).collect()
     } else {
         vec![("f_d", d.diaphragm_force_n), ("l_dia", d.diaphragm_length_m * MM), ("q_v_rd", d.shear_resistance_n_per_m / MM)]
     };
-    run(annex, vec![(case_row(&id("T-94"), "T-94", &label, &numbers, &texts), DIAPHRAGM)], &home)
+    let mut out: Vec<CheckResult> = run(annex, vec![(case_row(&id("T-94"), "T-94", &label, &numbers, &texts), DIAPHRAGM)], &home).into_iter().map(|result| if wall { result.citing(&factor_reads) } else { result }).collect();
+    if wall {
+        out.push(owner(annex, "diaphragms", &d.id, &label).unverified(
+            "posts.diaphragms",
+            ("EN 1995-1-1", "6.3.2"),
+            "shearEdN",
+            ("Posts of the wall", "Rippen der Wand"),
+            ("The compression in the posts from the horizontal and the vertical load and their buckling in the plane of the wall and out of it are not verified; a wall has no section and no vertical load.", "Der Druck in den Rippen aus horizontaler und vertikaler Last und ihr Knicken in der Wandebene und aus ihr heraus sind nicht nachgewiesen; eine Wand enthält weder deren Querschnitt noch die vertikale Last."),
+            ("Verify the posts about both axes as design case T-20.", "Die Rippen um beide Achsen als Einzelnachweis T-20 führen."),
+        ));
+    }
+    if wall && d.method == DiaphragmMethod::MethodB {
+        out.push(owner(annex, "diaphragms", &d.id, &label).unverified(
+            "method-b.diaphragms",
+            ("EN 1995-1-1", "9.2.4.3"),
+            "method",
+            ("Factors of racking method B", "Beiwerte des Verfahrens B"),
+            ("Method B needs k_d, k_q, k_n and k_op of the wall. The diaphragm has no fields for them; all four are taken as 1 without a source.", "Verfahren B braucht k_d, k_q, k_n und k_op der Wand. Die Scheibe hat dafür keine Felder; alle vier sind ohne Quelle mit 1 angesetzt."),
+            ("Verify the wall as design case T-94 with its four factors, or use method A.", "Die Wand als Einzelnachweis T-94 mit ihren vier Beiwerten führen oder Verfahren A wählen."),
+        ));
+    }
+    out
+}
+
+/// 🧮️ The factors of Method B from the registry (EN 1995-1-1 9.2.4.3), for which a diaphragm of the document has no field; none for Method A.
+fn method_factors(method: DiaphragmMethod) -> Vec<(&'static str, f64)> {
+    let row = |key: &str| semio_s_plugin_norm_compliance::ndp_common(key);
+    match method {
+        DiaphragmMethod::MethodA => Vec::new(),
+        DiaphragmMethod::MethodB => vec![("k_d", row("ndp.en1995.diaphragm.method-b-k-d")), ("k_q", row("ndp.en1995.diaphragm.method-b-k-q")), ("k_n", row("ndp.en1995.diaphragm.method-b-k-n")), ("k_op", row("ndp.en1995.diaphragm.method-b-k-op"))],
+    }
 }
 
 fn truss_results(document: &En1995Snapshot, t: &Truss) -> Vec<CheckResult> {
@@ -713,20 +991,70 @@ fn truss_results(document: &En1995Snapshot, t: &Truss) -> Vec<CheckResult> {
     if t.span_m <= 0.0 || t.height_m <= 0.0 || t.bays < 2 || t.restraint_length_m <= 0.0 {
         return vec![layout_failure(annex, "trusses", &t.id, "spanM", &label, ("9.2.5", "truss-layout"), ("A truss needs a positive span, height and restraint length and at least two bays.", "Ein Fachwerkträger braucht eine positive Spannweite, Höhe und Haltelänge und mindestens zwei Felder."))];
     }
+    let chord = need("chordForceN", t.chord_force_n, ("EN 1995-1-1", "9.2.5"), ("Chord force", "Gurtkraft"), ("the bracing of the compression chord", "die Aussteifung des Druckgurts"));
+    if !chord.met {
+        return owner(annex, "trusses", &t.id, &label).gaps(&[chord]);
+    }
     let numbers = [("n_braced", 1.0), ("n_d", t.chord_force_n), ("l_m", t.restraint_length_m), ("q_rd", t.bracing_capacity_n_per_m)];
-    run(annex, vec![(case_row(&format!("trusses:{}:T-95", t.id), "T-95", &label, &numbers, &[("product", t.product.id())]), TRUSS)], &home)
+    let mut out = run(annex, vec![(case_row(&format!("trusses:{}:T-95", t.id), "T-95", &label, &numbers, &[("product", t.product.id())]), TRUSS)], &home);
+    out.push(owner(annex, "trusses", &t.id, &label).unverified(
+        "count.trusses",
+        ("EN 1995-1-1", "9.2.5"),
+        "bracingCapacityNPerM",
+        ("Number of trusses on the bracing", "Anzahl der Fachwerkträger an der Aussteifung"),
+        ("The bracing load q_d is the one of this truss alone; every further truss on the same bracing adds its share.", "Die Aussteifungslast q_d gilt für diesen Träger allein; jeder weitere Träger an derselben Aussteifung kommt mit seinem Anteil hinzu."),
+        ("Enter the bracing under “Bracings” with the number of stabilised members.", "Die Aussteifung unter „Aussteifungen“ mit der Anzahl der ausgesteiften Bauteile eingeben."),
+    ));
+    out.push(owner(annex, "trusses", &t.id, &label).unverified(
+        "bars.trusses",
+        ("EN 1995-1-1", "6.3.2"),
+        "chordForceN",
+        ("Chords and webs of the truss", "Gurte und Füllstäbe des Fachwerkträgers"),
+        ("Neither the resistance of the chords and webs nor their buckling in the plane of the truss and out of it is verified; a truss has no strength class and no bar forces.", "Weder die Tragfähigkeit der Gurte und Füllstäbe noch ihr Knicken in der Fachwerkebene und aus ihr heraus ist nachgewiesen; ein Fachwerkträger enthält keine Festigkeitsklasse und keine Stabkräfte."),
+        ("Verify every compressed bar about both axes as design case T-20.", "Jeden Druckstab um beide Achsen als Einzelnachweis T-20 führen."),
+    ));
+    out
 }
 
-fn bracing_results(document: &En1995Snapshot, b: &Bracing) -> Vec<CheckResult> {
+/// 🗜️ The largest design compression force (N) the loads of a stabilised member give, N_Ed + (1 − k_crit) M_Ed/h with k_crit of its unrestrained length under a load on the top edge ([`unrestrained_length_m`], EN 1995-1-1 9.2.5.3(1), Expression 9.36), and the registry rows of its combination.
+fn stabilised_compression(m: &TimberMember, params: &AnnexParams) -> (f64, Vec<&'static str>) {
+    if !measurable(m, parse_service_class(m.service_class).is_some()) {
+        return (0.0, Vec::new());
+    }
+    let Some(props) = semio_s_plugin_norm_compliance::record_ndp_reads(|| properties_for_class(m.strength_class.id())).0 else { return (0.0, Vec::new()) };
+    let kcrit = k_crit(lambda_rel_m(w_m3(m), props.f_m_k, m_crit_nm(m.b_m, m.h_m, unrestrained_length_m(m), &props)));
+    let of = |c: &LoadCombo| (c.compression() + (1.0 - kcrit) * c.m_ed_nm.abs() / m.h_m, c.ndps.clone());
+    enumerate_combos(m, params).iter().filter(|c| c.kind.ultimate()).map(of).max_by(|a, b| a.0.total_cmp(&b.0)).unwrap_or_default()
+}
+
+fn bracing_results(document: &En1995Snapshot, params: &AnnexParams, b: &Bracing) -> Vec<CheckResult> {
     let annex = document.annex;
     let label = (format!("Bracing {}", b.id), format!("Aussteifung {}", b.id));
-    let Some(m) = document.members.iter().find(|m| m.id == b.member_id) else { return vec![dangling(annex, "bracings", &b.id, "memberId", &label, "member", member_ids(document))] };
+    let Some(m) = document.members.iter().find(|m| m.id == b.member_id) else { return vec![dangling(annex, "bracings", &b.id, "memberId", &label, ("member", "Bauteil"), member_ids(document))] };
     let home = Dest { collection: "bracings", row: &b.id, member: &m.id, connection: "", layers: &[] };
     if b.length_m <= 0.0 || b.stabilised_count == 0 || b.stiffness_n_per_m <= 0.0 {
         return vec![layout_failure(annex, "bracings", &b.id, "lengthM", &label, ("9.2.5", "bracing-layout"), ("A bracing needs a positive length and stiffness and at least one stabilised member.", "Eine Aussteifung braucht eine positive Länge und Steifigkeit und mindestens ein ausgesteiftes Bauteil."))];
     }
-    let numbers = [("n_braced", f64::from(b.stabilised_count)), ("n_d", b.compression_force_n), ("l_m", b.length_m), ("f_rd", b.resistance_n), ("k_br", b.stiffness_n_per_m / MM)];
-    run(annex, vec![(case_row(&format!("bracings:{}:T-96", b.id), "T-96", &label, &numbers, &[]), BRACING)], &home)
+    let compression = need("compressionForceN", b.compression_force_n, ("EN 1995-1-1", "9.2.5"), ("Compression force of the stabilised member", "Druckkraft des ausgesteiften Bauteils"), ("the force and the deflection of the bracing", "Kraft und Verformung der Aussteifung"));
+    if !compression.met {
+        return owner(annex, "bracings", &b.id, &label).gaps(&[compression]);
+    }
+    let (computed, ndps) = stabilised_compression(m, params);
+    let numbers = [("n_braced", f64::from(b.stabilised_count)), ("n_d", b.compression_force_n.max(computed)), ("l_m", b.length_m), ("f_rd", b.resistance_n), ("k_br", b.stiffness_n_per_m / MM)];
+    let results = run(annex, vec![(case_row(&format!("bracings:{}:T-96", b.id), "T-96", &label, &numbers, &[]), BRACING)], &home);
+    if computed <= b.compression_force_n {
+        return results;
+    }
+    let (entered, governing) = (b.compression_force_n / MM, computed / MM);
+    let note = owner(annex, "bracings", &b.id, &label)
+        .check(format!("en1995.input.member-force.{}", b.id), ("EN 1995-1-1", "9.2.5"), "compressionForceN", loc("Compression force of the stabilised member", "Druckkraft des ausgesteiften Bauteils"))
+        .explanation(loc(
+            &format!("The loads of member '{}' give {governing:.2} kN, more than the entered {entered:.2} kN; the larger force is used. The load is taken on the top edge.", m.id),
+            &format!("Die Lasten des Bauteils '{}' ergeben {} kN, mehr als die eingegebenen {} kN; die größere Kraft wird angesetzt. Die Last ist am oberen Rand angesetzt.", m.id, semio_s_plugin_norm_compliance::german_number(format_args!("{governing:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{entered:.2}"))),
+        ))
+        .status(semio_s_plugin_norm_compliance::CheckStatus::Info)
+        .build();
+    results.into_iter().map(|result| result.citing(&ndps)).chain([note]).collect()
 }
 
 /// 🗜️ The case numbers of a stress-laminated deck in the units of T-122: stresses in N/mm², lengths in mm, the bar area from the bar diameter and the plate area from the plate side.
@@ -745,7 +1073,6 @@ fn deck_numbers(d: &Deck) -> Vec<(&'static str, f64)> {
         ("plate_a", side * side),
         ("wheel_n", d.wheel_load_n),
         ("contact_mm", d.wheel_contact_m * MM),
-        ("h", d.deck_depth_m * MM),
         ("f_c_90_d", d.compression_perpendicular_pa * MPA),
     ]
 }
@@ -755,11 +1082,40 @@ fn deck_results(document: &En1995Snapshot, d: &Deck) -> Vec<CheckResult> {
     let label = (format!("Stress-laminated deck {}", d.id), format!("Vorgespanntes Brettstapeldeck {}", d.id));
     let home = Dest { collection: "decks", row: &d.id, member: "", connection: "", layers: &[] };
     let losses = [d.loss_relaxation, d.loss_creep, d.loss_moisture];
-    let positive = [d.span_m, d.deck_width_m, d.deck_depth_m, d.lamination_width_m, d.bar_spacing_m, d.bar_diameter_m, d.plate_side_m, d.initial_prestress_pa, d.bar_resistance_pa];
-    if positive.iter().any(|v| !v.is_finite() || *v <= 0.0) || losses.iter().any(|v| !(0.0..1.0).contains(v)) {
+    let dimensions = [d.span_m, d.deck_width_m, d.deck_depth_m, d.lamination_width_m, d.bar_spacing_m, d.bar_diameter_m, d.plate_side_m, d.initial_prestress_pa, d.bar_resistance_pa];
+    if dimensions.iter().any(|v| !v.is_finite() || *v <= 0.0) || losses.iter().any(|v| !(0.0..1.0).contains(v)) {
         return vec![layout_failure_in("EN 1995-2", annex, "decks", &d.id, "spanM", &label, ("Annex A", "deck-layout"), ("A stress-laminated deck needs positive dimensions, prestress and bar resistance and prestress losses from 0 up to (excluding) 1.", "Ein vorgespanntes Brettstapeldeck braucht positive Abmessungen, Vorspannung und Stabwiderstand und Vorspannverluste von 0 bis ausschließlich 1."))];
     }
-    run(annex, vec![(case_row(&format!("decks:{}:T-122", d.id), "T-122", &label, &deck_numbers(d), &[]), DECK)], &home).into_iter().map(|result| deck_remedy(d, result)).collect()
+    let shear = need("shearStressPa", d.shear_stress_pa, ("EN 1995-2", "A"), ("Design shear stress between the laminations", "Bemessungsschubspannung zwischen den Lamellen"), ("the friction between the laminations", "die Reibung zwischen den Lamellen"));
+    if !shear.met {
+        return owner(annex, "decks", &d.id, &label).gaps(&[shear]);
+    }
+    let wheeled = positive(d.wheel_load_n);
+    let (mu, friction_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| semio_s_plugin_norm_compliance::ndp_common("ndp.en1995.deck.friction-coefficient"));
+    let numbers: Vec<(&str, f64)> = deck_numbers(d).into_iter().filter(|(key, _)| wheeled || !matches!(*key, "wheel_n" | "contact_mm")).chain([("mu", mu)]).collect();
+    let mut out: Vec<CheckResult> = run(annex, vec![(case_row(&format!("decks:{}:T-122", d.id), "T-122", &label, &numbers, &[]), DECK)], &home).into_iter().map(|result| deck_remedy(d, result.citing(&friction_reads))).collect();
+    let deck_owner = owner(annex, "decks", &d.id, &label);
+    if let Some((leaf, _)) = [("lossRelaxation", d.loss_relaxation), ("lossCreep", d.loss_creep), ("lossMoisture", d.loss_moisture)].into_iter().find(|(_, loss)| !positive(*loss)) {
+        out.push(deck_owner.unverified(
+            "losses.decks",
+            ("EN 1995-2", "A"),
+            leaf,
+            ("Prestress losses", "Vorspannverluste"),
+            ("A loss from relaxation, creep or moisture is zero; the remaining prestress is then the largest possible one.", "Ein Verlust aus Relaxation, Kriechen oder Feuchte ist null; die verbleibende Vorspannung ist dann die größtmögliche."),
+            ("Enter all three prestress losses.", "Alle drei Vorspannverluste eingeben."),
+        ));
+    }
+    if !wheeled {
+        out.push(deck_owner.unverified(
+            "wheel.decks",
+            ("EN 1995-2", "A"),
+            "wheelLoadN",
+            ("Wheel load of the deck", "Radlast des Decks"),
+            ("The wheel load is zero: the pressure under a wheel is not verified; the zero may be meant or forgotten.", "Die Radlast ist null: Die Pressung unter einem Rad ist nicht nachgewiesen; die Null kann gewollt oder vergessen sein."),
+            ("Enter the design wheel load.", "Bemessungsradlast eingeben."),
+        ));
+    }
+    out
 }
 
 /// 🩹 The catalogue sizes every failing result on the first lever input, the initial prestress; that helps the prestress and friction checks but worsens the bar force and the plate bearing, so those carry their own remedy (stronger bar, wider anchor plate by the square root of the utilisation) and the wheel spread none.
@@ -768,9 +1124,6 @@ fn deck_remedy(d: &Deck, mut result: CheckResult) -> CheckResult {
         Some(("barResistancePa", QuantityKind::Stress, d.bar_resistance_pa, 1.0, loc("Raise the design bar resistance", "Bemessungswiderstand des Stabes erhöhen"), loc("Use a stronger bar or a larger bar diameter.", "Einen stärkeren oder dickeren Stab wählen.")))
     } else if result.id.starts_with("en1995.t-122.plate_bearing") {
         Some(("plateSideM", QuantityKind::Length, d.plate_side_m, 0.5, loc("Widen the anchor plate", "Ankerplatte verbreitern"), loc("Use a larger anchor plate to spread the bar force.", "Eine größere Ankerplatte zur Verteilung der Stabkraft wählen.")))
-    } else if result.id.starts_with("en1995.t-122.wheel_spread") {
-        result.remedies.clear();
-        None
     } else {
         None
     };
@@ -811,15 +1164,14 @@ pub fn floor_creep_at(document: &En1995Snapshot, f: &Floor, years: f64) -> f64 {
 /// 🧮️ k_def of the floor: from the joist member's product and service class, otherwise solid timber in service class 1.
 pub fn floor_k_def(document: &En1995Snapshot, f: &Floor) -> f64 {
     let (material, sc) = floor_member(document, f).and_then(|m| properties_for_class(m.strength_class.id()).map(|p| (product_key(p.product), m.service_class))).unwrap_or(("solid", 1));
-    k_def_for(material, sc).unwrap_or(0.0)
+    k_def_for(material, sc).unwrap_or(2.0)
 }
 
 fn floor_creep_check(document: &En1995Snapshot, f: &Floor, label: &(String, String)) -> CheckResult {
     let annex = document.annex;
     let subject = SubjectRef::new(&f.id, format!("floors[id={}].eiLNM2PerM", f.id), loc(&label.0, &label.1));
-    let divisor = |de: f64, en: f64| if annex == AnnexChoice::De { de } else { en };
-    let limit = f.span_m / divisor(200.0, 250.0);
-    let k_def = floor_k_def(document, f);
+    let ((divisor, k_def), reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (semio_s_plugin_norm_compliance::ndp_number("ndp.en1995.w-fin-divisor", annex), floor_k_def(document, f)));
+    let limit = f.span_m / divisor;
     let w_fin = floor_creep_at(document, f, CREEP_HORIZON_YEARS);
     let stations = (0..=10)
         .map(|i| {
@@ -832,15 +1184,16 @@ fn floor_creep_check(document: &En1995Snapshot, f: &Floor, label: &(String, Stri
         .utilization(Quantity::new(QuantityKind::Length, w_fin), Quantity::new(QuantityKind::Length, limit))
         .annex(annex)
         .ndps(&["ndp.en1995.creep.time-constant-years"])
+        .ndps(&reads)
         .explanation(loc(
-            &format!("w_fin = w_G (1 + k_def) + w_Q (1 + ψ₂ k_def) = {:.2} mm with k_def = {k_def:.2} against L/{} = {:.2} mm; the intermediate curve uses an unverified time constant.", w_fin * MM, divisor(200.0, 250.0), limit * MM),
-            &format!("w_fin = w_G (1 + k_def) + w_Q (1 + ψ₂ k_def) = {:.2} mm mit k_def = {k_def:.2} gegen L/{} = {:.2} mm; die Zwischenkurve nutzt eine ungeprüfte Zeitkonstante.", w_fin * MM, divisor(200.0, 250.0), limit * MM),
+            &format!("w_fin = w_G (1 + k_def) + w_Q (1 + ψ₂ k_def) = {:.2} mm with k_def = {k_def:.2} against L/{} = {:.2} mm; the intermediate curve uses an assumed time constant.", w_fin * MM, divisor, limit * MM),
+            &format!("w_fin = w_G (1 + k_def) + w_Q (1 + ψ₂ k_def) = {} mm mit k_def = {} gegen L/{} = {} mm; die Zwischenkurve nutzt eine angenommene Zeitkonstante.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w_fin * MM)), semio_s_plugin_norm_compliance::german_number(format_args!("{k_def:.2}")), divisor, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", limit * MM))),
         ))
         .field("creep-time", stations);
     if w_fin > limit {
         let ei = Quantity::new(QuantityKind::Dimensionless, f.ei_l_n_m2_per_m);
         let required = Quantity::new(QuantityKind::Dimensionless, f.ei_l_n_m2_per_m * w_fin / limit);
-        creep = creep.remedy(Remedy::at_least(subject, ei, required, loc(&format!("Increase the floor stiffness EI from {:.0} to at least {:.0} N·m²/m (deeper joists or a stiffer product) so that w_fin stays within L/{}.", ei.value, required.value, divisor(200.0, 250.0)), &format!("Die Deckensteifigkeit EI von {:.0} auf mindestens {:.0} N·m²/m erhöhen (höhere Balken oder steiferes Produkt), damit w_fin innerhalb von L/{} bleibt.", ei.value, required.value, divisor(200.0, 250.0)))));
+        creep = creep.remedy(Remedy::at_least(subject, ei, required, loc(&format!("Increase the floor stiffness EI from {:.0} to at least {:.0} N·m²/m (deeper joists or a stiffer product) so that w_fin stays within L/{}.", ei.value, required.value, divisor), &format!("Die Deckensteifigkeit EI von {:.0} auf mindestens {:.0} N·m²/m erhöhen (höhere Balken oder steiferes Produkt), damit w_fin innerhalb von L/{} bleibt.", ei.value, required.value, divisor))));
     }
     creep.build()
 }
@@ -848,27 +1201,66 @@ fn floor_creep_check(document: &En1995Snapshot, f: &Floor, label: &(String, Stri
 fn floor_results(document: &En1995Snapshot, f: &Floor) -> Vec<CheckResult> {
     let annex = document.annex;
     let label = (format!("Timber floor {}", f.id), format!("Holzdecke {}", f.id));
-    let Some(m) = floor_member(document, f) else { return vec![dangling(annex, "floors", &f.id, "memberId", &label, "member", member_ids(document))] };
+    let Some(m) = floor_member(document, f) else { return vec![dangling(annex, "floors", &f.id, "memberId", &label, ("member", "Bauteil"), member_ids(document))] };
+    if parse_service_class(m.service_class).is_none() {
+        return Vec::new();
+    }
+    let floor_owner = owner(annex, "floors", &f.id, &label);
+    let vibration = ("deflection and vibration of the floor", "Durchbiegung und Schwingung der Decke");
+    let gaps = floor_owner.gaps(&[
+        need("spanM", f.span_m, ("EN 1995-1-1", "7.3"), ("Span of the floor", "Spannweite der Decke"), vibration),
+        need("widthM", f.width_m, ("EN 1995-1-1", "7.3"), ("Width of the floor", "Breite der Decke"), vibration),
+        need("eiLNM2PerM", f.ei_l_n_m2_per_m, ("EN 1995-1-1", "7.3"), ("Bending stiffness along the span", "Biegesteifigkeit in Spannrichtung"), vibration),
+        need("eiBNM2PerM", f.ei_b_n_m2_per_m, ("EN 1995-1-1", "7.3"), ("Bending stiffness across the span", "Biegesteifigkeit quer zur Spannrichtung"), vibration),
+        need("massKgPerM2", f.mass_kg_per_m2, ("EN 1995-1-1", "7.3"), ("Floor mass", "Deckenmasse"), vibration),
+        need("permanentLoadPa", f.permanent_load_pa, ("EN 1995-1-1", "7.2"), ("Permanent load of the floor", "Ständige Last der Decke"), vibration),
+    ]);
+    if !gaps.is_empty() {
+        return gaps;
+    }
     let home = Dest { collection: "floors", row: &f.id, member: &m.id, connection: "", layers: &[] };
     let id = |entry: &str| format!("floors:{}:{entry}", f.id);
     let (span, width, ei_l, ei_b, mass) = (f.span_m, f.width_m, f.ei_l_n_m2_per_m, f.ei_b_n_m2_per_m, f.mass_kg_per_m2);
+    let zeta = if positive(f.damping_ratio) { f.damping_ratio } else { floor_damping() };
     let rows = vec![
         (case_row(&id("T-63"), "T-63", &label, &[("span_m", span), ("ei_l", ei_l), ("mass_kg_m2", mass)], &[]), FLOOR),
         (case_row(&id("T-64"), "T-64", &label, &[("span_m", span), ("width_m", width), ("ei_l", ei_l), ("ei_b", ei_b)], &[]), FLOOR),
-        (case_row(&id("T-65"), "T-65", &label, &[("span_m", span), ("width_m", width), ("ei_l", ei_l), ("ei_b", ei_b), ("mass_kg_m2", mass), ("zeta", f.damping_ratio)], &[]), FLOOR),
+        (case_row(&id("T-65"), "T-65", &label, &[("span_m", span), ("width_m", width), ("ei_l", ei_l), ("ei_b", ei_b), ("mass_kg_m2", mass), ("zeta", zeta)], &[]), FLOOR),
     ];
     let mut out: Vec<CheckResult> = run(annex, rows, &home)
         .into_iter()
-        .map(|mut result| {
-            for id in ["ndp.en1995.floor.f1-limit", "ndp.en1995.floor.unit-load-a"] {
-                if !result.ndps.iter().any(|read| read == id) {
-                    result.ndps.push(id.to_string());
-                }
-            }
-            result
-        })
+        .map(|result| result.citing(&["ndp.en1995.floor.f1-limit", "ndp.en1995.floor.unit-load-a"]))
         .collect();
     out.push(floor_creep_check(document, f, &label));
+    if !positive(f.damping_ratio) {
+        let (en, de) = assumed_damping(zeta);
+        out.push(floor_owner.unverified(
+            "damping.floors",
+            ("EN 1995-1-1", "7.3.3"),
+            "dampingRatio",
+            ("Damping ratio of the floor", "Dämpfungsgrad der Decke"),
+            (&format!("Not entered, taken as: {en}."), &format!("Nicht eingegeben, angesetzt: {de}.")),
+            ("Enter the damping ratio of the floor.", "Dämpfungsgrad der Decke eingeben."),
+        ));
+    }
+    if !positive(f.imposed_load_pa) {
+        out.push(floor_owner.none(
+            "imposed.floors",
+            ("EN 1995-1-1", "7.2"),
+            "imposedLoadPa",
+            ("Imposed load of the floor", "Nutzlast der Decke"),
+            ("The imposed load is zero: the final deflection holds the permanent load only.", "Die Nutzlast ist null: Die Enddurchbiegung enthält nur die ständige Last."),
+        ));
+    } else if !positive(f.psi_2) {
+        out.push(floor_owner.unverified(
+            "psi2.floors",
+            ("EN 1995-1-1", "7.2"),
+            "psi2",
+            ("Quasi-permanent share ψ₂ of the imposed load", "Quasi-ständiger Anteil ψ₂ der Nutzlast"),
+            ("ψ₂ is zero: the imposed load causes no creep. This holds for some loads only, such as roofs; the zero may be meant or forgotten.", "ψ₂ ist null: Die Nutzlast verursacht kein Kriechen. Das gilt nur für manche Lasten, etwa auf Dächern; die Null kann gewollt oder vergessen sein."),
+            ("Enter ψ₂ of the use category.", "ψ₂ der Nutzungskategorie eingeben."),
+        ));
+    }
     out
 }
 
@@ -883,7 +1275,7 @@ pub fn evaluate_entity(document: &En1995Snapshot, collection: &str, index: usize
         "floors" => document.floors.get(index).map(|f| floor_results(document, f)),
         "diaphragms" => document.diaphragms.get(index).map(|d| diaphragm_results(document, d)),
         "trusses" => document.trusses.get(index).map(|t| truss_results(document, t)),
-        "bracings" => document.bracings.get(index).map(|b| bracing_results(document, b)),
+        "bracings" => document.bracings.get(index).map(|b| bracing_results(document, &params, b)),
         "decks" => document.decks.get(index).map(|d| deck_results(document, d)),
         _ => None,
     }
@@ -959,9 +1351,11 @@ pub fn drawing_row(document: &En1995Snapshot, collection: &str, index: usize) ->
             let class = m.strength_class.id();
             let row = if t.kind == TaperKind::SingleTapered {
                 let params = AnnexParams::new(document.annex, document.reliability_class).with_uls_equation(document.uls_equation);
-                let mut numbers = vec![("b", b), ("h", h), ("l", l), ("alpha_deg", t.taper_angle_rad * DEG)];
-                let mut texts = vec![("class", class), ("side", t.tension_side.id())];
-                if let Some((load_case, share)) = load_line(m, &params) {
+                let combos = enumerate_combos(m, &params);
+                let governing = governing_uls(&combos);
+                let mut numbers = vec![("m_d", 0.0), ("sc", f64::from(m.service_class)), ("b", b), ("h", h), ("l", l), ("alpha_deg", t.taper_angle_rad * DEG)];
+                let mut texts = vec![("class", class), ("duration", governing.map_or("permanent", |c| duration_name(c.duration))), ("side", t.tension_side.id()), ("situation", governing.map_or("persistent", situation_name))];
+                if let Some((load_case, share)) = governing.and_then(|c| load_line(m, c)) {
                     numbers.push(("point_share", share));
                     texts.push(("load_case", load_case));
                 }
@@ -983,7 +1377,7 @@ pub fn drawing_row(document: &En1995Snapshot, collection: &str, index: usize) ->
             let row = if c.kind == CutoutKind::Hole {
                 drawing(&c.id, "T-18", &label, &[("b", b), ("h", h), ("l", l), ("hole_d", c.length_m * MM), ("hole_x", c.distance_m * MM), ("hole_z", c.centre_height_m * MM)], &[("class", class)])
             } else {
-                drawing(&c.id, "T-45", &label, &[("b", b), ("h", h), ("l", l), ("h_ef", h - c.depth_m * MM), ("x", c.distance_m * MM), ("incl", c.slope), ("notch_l", c.length_m * MM), ("n_rods", f64::from(c.rods))], &[("class", class), ("side", if c.face == CutoutFace::Bottom { "support" } else { "other" })])
+                drawing(&c.id, "T-45", &label, &[("v_d", 0.0), ("sc", f64::from(m.service_class)), ("b", b), ("h", h), ("l", l), ("h_ef", h - c.depth_m * MM), ("x", c.distance_m * MM), ("incl", c.slope), ("notch_l", c.length_m * MM), ("n_rods", f64::from(c.rods))], &[("class", class), ("duration", "permanent"), ("situation", "persistent"), ("side", if c.face == CutoutFace::Bottom { "support" } else { "opposite" })])
             };
             let homes = homes(CUTOUT, &HomeIds { row: &c.id, member: &m.id, connection: "" }, &row);
             Some((row, homes))
@@ -1016,12 +1410,12 @@ pub fn drawing_row(document: &En1995Snapshot, collection: &str, index: usize) ->
             let layers = layers_mm(p)?;
             let label = (format!("CLT panel {}", p.id), format!("BSP-Platte {}", p.id));
             let mut numbers = layer_numbers(&layers);
-            numbers.extend([("l".to_string(), p.span_m * MM), ("width_m".to_string(), p.width_m)]);
+            numbers.extend([("l".to_string(), p.span_m * MM), ("width_m".to_string(), p.width_m), ("sc".to_string(), f64::from(p.service_class))]);
             if p.fire_duration_s > 0.0 {
                 numbers.push(("t_req".into(), p.fire_duration_s / 60.0));
             }
             let flat: Vec<(&str, f64)> = numbers.iter().map(|(key, value)| (key.as_str(), *value)).collect();
-            let row = drawing(&p.id, "T-97", &label, &flat, &[("class", panel_class(p))]);
+            let row = drawing(&p.id, "T-97", &label, &flat, &[("class", panel_class(p)), ("duration", duration_name(load_duration_of(p.load_duration)))]);
             let mut homes = homes(PANEL, &HomeIds { row: &p.id, member: "", connection: "" }, &row);
             homes.extend(p.layers.iter().enumerate().map(|(k, layer)| Home { key: format!("t{}", k + 1), path: format!("panels[id={}].layers[id={}].thicknessM", p.id, layer.id), scale: MM, offset: 0.0 }));
             Some((row, homes))

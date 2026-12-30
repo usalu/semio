@@ -1,0 +1,7 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),Ajv=require('ajv');
+const validate=new Ajv().compile(JSON.parse(fs.readFileSync(__dirname+'/choice-intent.schema.json','utf8')));
+for(const x of [{object:'place',values:[]},{object:'place',values:['']},{object:'place',values:['New York, NY']},{object:'place',values:['   ']}]){const decoded=JSON.parse(JSON.stringify(x));assert.ok(validate(decoded),JSON.stringify(validate.errors));assert.deepEqual(decoded,x)}
+for(const x of [{object:'place'},{object:'place',values:null},{object:'place',values:['x','y']},{object:'place',values:[null]},{object:'place',values:''},{object:'place',values:[],other:1}])assert.equal(validate(x),false,JSON.stringify(x));
+const defs=fs.readFileSync('🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/🧾️action-arg-definition/🦀️.rs','utf8');const ui=fs.readFileSync('🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🦀️.rs','utf8');const lower=fs.readFileSync('✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬆️lower/📚️catalog-and-info/🦀️.rs','utf8');
+for(const [s,n] of [[defs,'pub fn text_list('],[ui,'UiValue::List(value) => value.serialize(serializer)'],[lower,'if values.len() == 1 {'],[lower,'entry("V", text(&values[0]))']])assert.ok(s.includes(n),n);
+console.log('AJV accepts distinct empty list and empty string item, rejects malformed shapes; typed-list source anchors pass');

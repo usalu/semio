@@ -1,0 +1,152 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Qualified interrupted unit owned backing selection fixture",
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "unit",
+          "samples",
+          "baseline",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "$ref": "#/definitions/unit"
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/sample"
+            }
+          },
+          "baseline": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "expected": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "identity": {
+      "type": "string",
+      "minLength": 1
+    },
+    "unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "source",
+        "profile"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/definitions/identity"
+        },
+        "source": {
+          "$ref": "#/definitions/identity"
+        },
+        "profile": {
+          "$ref": "#/definitions/identity"
+        }
+      }
+    },
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "source",
+        "profile",
+        "attempt",
+        "observedAttempt",
+        "pid",
+        "observedPid",
+        "start",
+        "observedStart",
+        "boot",
+        "observedBoot",
+        "exit",
+        "pressure",
+        "metric",
+        "owner",
+        "bytes"
+      ],
+      "properties": {
+        "unit": {
+          "$ref": "#/definitions/identity"
+        },
+        "source": {
+          "$ref": "#/definitions/identity"
+        },
+        "profile": {
+          "$ref": "#/definitions/identity"
+        },
+        "attempt": {
+          "$ref": "#/definitions/identity"
+        },
+        "observedAttempt": {
+          "$ref": "#/definitions/identity"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "observedPid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "start": {
+          "$ref": "#/definitions/identity"
+        },
+        "observedStart": {
+          "$ref": "#/definitions/identity"
+        },
+        "boot": {
+          "$ref": "#/definitions/identity"
+        },
+        "observedBoot": {
+          "$ref": "#/definitions/identity"
+        },
+        "exit": {
+          "type": "integer"
+        },
+        "pressure": {
+          "type": "boolean"
+        },
+        "metric": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    }
+  }
+}

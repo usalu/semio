@@ -1,0 +1,7 @@
+# Packed core cache denial
+
+The embedded packed core loader now evaluates cache open, match and cached-body reads inside the optional error boundary, so synchronous exceptions as well as asynchronous rejections and bounded waits fall back to verified network parts. A synchronous cache put exception is also caught in the existing best-effort write path. Cancellation is checked before optional cache work; part hashing, bounded decompression and progress behavior are unchanged. Cache pruning remains an asynchronous best-effort task.
+
+The neutral cache-fault fixture now covers denied open, synchronous open and global getter, synchronous match, body read and put, in addition to prior rejected match and failing/stale entries. The generated self-contained loader test checks that each new injected fault fires, compares assembled module bytes exactly, compiles and executes the module, and verifies that a corrupt network part is rejected even when cache open is denied. Its initial test failed with packed-core.compile on a synchronous exception (run 20261230T015314777Z-76461-lqwbsb); after the fix the full suite passed 22 tests, including cancellation, bounds, and integrity (20261230T015346105Z-98568-pva95w), and the fault-exercise assertions passed in the focused rerun (20261230T015409732Z-15218-hmgof8).
+
+This validates the generated loader in the test runtime, not a real browser with an active release service worker or the separate hub-backed source. No browser or heavy build ran.

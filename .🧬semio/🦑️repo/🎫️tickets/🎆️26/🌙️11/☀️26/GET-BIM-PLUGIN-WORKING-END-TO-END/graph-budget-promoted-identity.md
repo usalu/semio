@@ -1,0 +1,9 @@
+# BIM graph budget and resident identity
+
+Release 20261227T091239502Z-48134-8926mr asked for @semio-tech/framework-os-dev:build-bim-react-release and the graph service refused 1224 owners against 1000. The log says this command used promoted implementation 55139285d1dc while background promotion was active. Its captured preflight schema hash 88829bd53800a40bfe6ec84901d24ca86de2c02f1957d411b0ee48df240a1133 has no BIM budget row, so the existing default 1000 was correct for that implementation. The source snapshot digest did not select the tool implementation.
+
+Read-only host status receipt 20261227T094724882Z-40541-wi8ma4 identified PID 90169 as resident group 322c444ea4ffb8c8b179eb028c118d9b94e961a001dfec9d901d49615a188e97. That exact stored group contains utility kernel 7aeee17884673a2cb1eb50a8de6258d09a9668bddb8e8610838e6ed24a9f826d, which embeds the same old schema hash and no BIM row.
+
+The later published nine-kernel group f64fe92879060e58b49a661e4995440ee7dcaf3506aa441509e10924a9a0ea44 contains utility b18c1263f39dc9ce8574a2f4cd5dfc8811407dad62facad81fca4b55a4fdd245 and preflight eef598a56d0fca1bcb802bd473cbee142eb6fc212828654c8f5f6d1a34c7530b. Both, and the current task runtime, contain live schema e3a3f346a25d43d9da0f4b017de833b92ec20871ceed1aca9781d127d30cdcd0 with the named 1350 BIM row. The run command selects the all-kernel group; its next usable current-group invocation derives the host identity from the authenticated group digest, distinct from the old host. Old work need not be interrupted.
+
+The trampoline permits coherent previous-group fallback for a normal command if a newer candidate cannot be used; check the selected implementation notice and host identity on the next launch. Explicit verified promotion is supported by SEMIO_REPO_SEAL=promote and waits for capacity and verification; it was not run by this audit. No source budget or global default was changed.

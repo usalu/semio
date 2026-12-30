@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/lowpoly/model-window/config/schema.json",
+  "title": "LowpolyModelWindowConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "position",
+    "target",
+    "fov",
+    "view",
+    "projection"
+  ],
+  "properties": {
+    "position": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [
+        18,
+        -18,
+        12
+      ]
+    },
+    "target": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [
+        0,
+        0,
+        0
+      ]
+    },
+    "fov": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 180,
+      "default": 45
+    },
+    "view": {
+      "type": "string",
+      "enum": [
+        "",
+        "front",
+        "back",
+        "left",
+        "right",
+        "top",
+        "bottom"
+      ],
+      "default": ""
+    },
+    "projection": {
+      "type": "string",
+      "enum": [
+        "",
+        "perspective",
+        "orthographic"
+      ],
+      "default": ""
+    }
+  }
+}

@@ -1,0 +1,33 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🎟️lease/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🎟️lease/🟦️.ts
+@@ -40,7 +40,7 @@
+ test("an admitted fleet job, a gate action included, holds a grant of the local gate that repo capacity status lists, and gives it back when the job ends",async()=>{
+  const path=directory(),host=hostOf(12000);
+  let release!:()=>void,seen:string|undefined;
+- const verdict=await lease(path,host)({megabytes:2048,needClass:"test-file",observedMegabytes:()=>300},async reservation=>{seen=reservation;await new Promise<void>(resolve=>{release=resolve;});});
++ const verdict=await lease(path,host)({megabytes:2048,needClass:"test-file",observedMegabytes:()=>300},async reservation=>{seen=reservation.id;await new Promise<void>(resolve=>{release=resolve;});});
+  expect(verdict.admit).toBe(true);
+  const held=(await status(path,host)).grants.filter(grant=>grant.operation==="remote-execution");
+  expect(held.length).toBe(1);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🪟️partial/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🪟️partial/🟦️.ts
+@@ -38,7 +38,7 @@
+ 
+ test("a death nobody reported is traceable: the status prints the last cancel of the warden and the kill journal, in the selected language and in the JSON",async()=>{
+  const directory=mkdtempSync(join(tmpdir(),"hcp-"));roots.push(directory);
+- const now=1_796_643_912_000,journal=join(directory,"kills"),alarm=(action:string,atMs:number,pid:number)=>JSON.stringify({version:1,atMs,observed:false,level:"danger",action,reason:"danger",id:`${pid}.51a77536`,pid,kind:"bun-eval",owner:"o",megabytes:258,trigger:"swap-ceiling",host:{},text:{en:`[warden] ${action} bun-eval pid ${pid}`,de:`[Wächter] ${action} bun-eval pid ${pid}`}});
++ const now=1_796_643_912_000,journal=join(directory,"kills"),alarm=(action:string,atMs:number,pid:number)=>JSON.stringify({version:1,atMs,observed:false,level:"danger",action,reason:"danger",id:`${pid}.51a77536`,pid,kind:"bun-eval",owner:"o",megabytes:258,trigger:"swap-ceiling",host:{availableMegabytes:900,guardMegabytes:2048,dangerMegabytes:1024,swapOutMegabytesPerSecond:null,pressure:"warn",headroomMegabytes:null,headroomGuardMegabytes:4096,headroomDangerMegabytes:2048},text:{en:`[warden] ${action} bun-eval pid ${pid}`,de:`[Wächter] ${action} bun-eval pid ${pid}`}});
+  mkdirSync(join(directory,"warden"),{recursive:true});
+  writeFileSync(join(directory,"warden","alarms.jsonl"),[alarm("cancel",now-4_000,2865),alarm("resume",now-1_000,12584)].join("\n")+"\n");
+  recordKillV1({reason:"warden-cancel 2865.51a77536 danger/swap-ceiling bun-eval root 2865",target:2865,signal:"SIGKILL"},journal,now-4_000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪂️runs/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪂️runs/🧪️tests/🟦️.ts
+@@ -34,7 +34,7 @@
+  const scratch = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(),"runs-"));
+  const door = resolve(import.meta.dir,"../../🚪️door/📜️script.ts");
+  const environment = {
+-  ...process.env, SEMIO_LANGUAGE:"en", SEMIO_AGENT:"detached-fixture-owner", SEMIO_REPO_SEAL:"live",
++  ...process.env, SEMIO_LANGUAGE:"en", SEMIO_AGENT:"detached-fixture-owner", SEMIO_REPO_SEAL:undefined,
+   SEMIO_MACHINE_STATE_DIRECTORY:scratch, SEMIO_AGENT_SESSION_DIRECTORY:join(scratch,"sessions"),
+   SEMIO_SCHEDULER_DIRECTORY:join(scratch,"scheduler"), SEMIO_HOST_CAPACITY_DIRECTORY:join(scratch,"capacity"),
+   SEMIO_HOST_CAPACITY:"off", SEMIO_AGENT_SESSION:undefined, SEMIO_RUN_DIRECTORY:undefined,

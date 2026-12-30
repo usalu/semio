@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SEMIO_brep_assembly glTF extension",
+  "description": "Source and display attachment views anchored to distinct scene nodes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "parts"
+  ],
+  "properties": {
+    "parts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "node"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "sourceBufferView"
+            ]
+          },
+          {
+            "required": [
+              "topologyBufferView"
+            ]
+          }
+        ],
+        "properties": {
+          "node": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "sourceBufferView": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "topologyBufferView": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        }
+      }
+    }
+  }
+}

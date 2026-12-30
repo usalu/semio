@@ -24,7 +24,7 @@ pub mod body;
 pub mod requests;
 #[path = "📦️original-host.rs"]
 mod original_host;
-pub use original_host::RetainedOriginalHost;
+pub use original_host::{CurrentByteRangeRequest, RetainedOriginalHost};
 pub use body::BodyReader;
 #[path = "../⚛️reactor/🧵️executor/🦀️.rs"]
 pub mod executor;

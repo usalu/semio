@@ -1,0 +1,351 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🐢️catch-up/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🐢️catch-up/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🐢️catch-up/🟦️.ts
+@@ -0,0 +1,30 @@
++/** 🐢️ Catching up before publishing: after every start and every pause nothing is published until follow reached the end of every journal once. Twin of `🦀️.rs`.
++ * @see ./🧬️schema/🔣️.json */
++export type CatchUpEndV1=Readonly<{segment:number;bytes:number}>;
++export type CatchUpJournalV1=Readonly<{origin:string;head:CatchUpEndV1|"unreadable";cursor:CatchUpEndV1|null}>;
++export type CatchUpWaitV1=Readonly<{origin:string;unreadable:boolean}>;
++export type CatchUpV1=Readonly<{sinceMs:number|null;waiting:readonly CatchUpWaitV1[]}>;
++export const CAUGHT_UP_V1:CatchUpV1=Object.freeze({sinceMs:null,waiting:Object.freeze([])});
++
++/** 🔔️ A start or the end of a pause: publishing waits, since the first such moment that is not yet settled. */
++export const catchUpMarkV1=(state:CatchUpV1,nowMs:number):CatchUpV1=>({sinceMs:state.sinceMs??nowMs,waiting:state.waiting});
++
++const reached=({head,cursor}:CatchUpJournalV1):boolean=>head!=="unreadable"&&cursor!==null&&(cursor.segment>head.segment||cursor.segment===head.segment&&cursor.bytes>=head.bytes);
++
++/** 🚦️ The wait after one turn of follow: `journals` is `null` when they cannot be listed. Publishing may go on once `sinceMs` is `null`. */
++export function catchUpTurnV1(state:CatchUpV1,openQueue:boolean,journals:readonly CatchUpJournalV1[]|null):CatchUpV1{
++ if(state.sinceMs===null)return CAUGHT_UP_V1;
++ const waiting=(journals??[]).filter(journal=>!reached(journal)).map(journal=>({origin:journal.origin,unreadable:journal.head==="unreadable"})).sort((left,right)=>Buffer.compare(Buffer.from(left.origin),Buffer.from(right.origin)));
++ return journals!==null&&!openQueue&&waiting.length===0?CAUGHT_UP_V1:{sinceMs:state.sinceMs,waiting};
++}
++
++/** 💾️ The record `.cache/f/behind.json`. */
++export const catchUpTextV1=(state:CatchUpV1):string=>JSON.stringify({version:1,sinceMs:state.sinceMs,waiting:state.waiting});
++
++/** 📖️ Reads the record; a record that cannot be read still holds publishing, since the oldest time. */
++export function catchUpParseV1(text:string):CatchUpV1{
++ let value:{sinceMs?:unknown;waiting?:unknown}={};
++ try{value=JSON.parse(text)??{};}catch{}
++ const waiting=(Array.isArray(value.waiting)?value.waiting:[]).flatMap((row:{origin?:unknown;unreadable?:unknown})=>typeof row?.origin==="string"?[{origin:row.origin,unreadable:row.unreadable===true}]:[]);
++ return {sinceMs:Number.isInteger(value.sinceMs)?value.sinceMs as number:0,waiting};
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🐢️catch-up/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🐢️catch-up/🧪️tests/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🐢️catch-up/🧪️tests/🟦️.ts
+@@ -0,0 +1,34 @@
++/** 🧪️ The shared cases of catching up before publishing in TypeScript; every step survives the record. */
++import {expect,test} from "bun:test";
++import Ajv from "ajv";
++import {join} from "node:path";
++import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
++import {CAUGHT_UP_V1,catchUpMarkV1,catchUpParseV1,catchUpTextV1,catchUpTurnV1,type CatchUpJournalV1} from "../🟦️.ts";
++
++const python=testPythonV1();
++
++test("the cases satisfy their schema",()=>{
++ const validate=new Ajv({strict:true,allowUnionTypes:true}).compile({definitions:schema.definitions,$ref:"#/definitions/CatchUpCase"});
++ for(const item of fixture.cases)expect(validate(item),JSON.stringify(validate.errors?.[0])).toBe(true);
++});
++
++for(const item of fixture.cases as any[])test(item.name,()=>{
++ let state=CAUGHT_UP_V1;
++ for(const [number,step] of item.steps.entries()){
++  if(step.occasion!==undefined)state=catchUpMarkV1(state,step.nowMs);
++  state=catchUpTurnV1(state,step.openQueue,step.journals as CatchUpJournalV1[]|null);
++  expect({publish:state.sinceMs===null,sinceMs:state.sinceMs,waiting:state.waiting},`step ${number}`).toEqual(step.expect);
++  if(state.sinceMs!==null)state=catchUpParseV1(catchUpTextV1(state));
++ }
++});
++
++test("a record that cannot be read still holds publishing",()=>{
++ for(const text of ["","{","null","{\"version\":1}"])expect(catchUpParseV1(text).sinceMs,text).toBe(0);
++});
++
++test.skipIf(python===null)("the Python oracle agrees with every case",()=>{
++ const result=Bun.spawnSync([python!,"-I",join(import.meta.dirname,"🐍️.py")],{stdout:"pipe",stderr:"pipe"});
++ expect(result.exitCode,result.stdout.toString()+result.stderr.toString()).toBe(0);
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🐢️behind/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🐢️behind/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🐢️behind/🟦️.ts
+@@ -0,0 +1,60 @@
++/** 🐢️ The replica side of catching up before publishing: the record of this machine, the occasions that arm the wait and the journal ends it is judged by.
++ * @see ../../🎣️tiers/🐢️catch-up/🟦️.ts
++ * @see ./🧪️tests/🟦️.ts */
++import {existsSync,mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import {listOriginsV1,readHeadV1} from "../../📒️journal/🟦️.ts";
++import {CAUGHT_UP_V1,catchUpMarkV1,catchUpParseV1,catchUpTextV1,catchUpTurnV1,type CatchUpJournalV1,type CatchUpV1} from "../../🎣️tiers/🐢️catch-up/🟦️.ts";
++import daemon from "../🏃️daemon/🧬️schema/🔣️.json" with {type:"json"};
++import {refreshV1,type ReplicaV1} from "../🟦️.ts";
++
++const beats=new WeakMap<ReplicaV1,number>();
++const fileOf=(directory:string):string=>join(directory,"behind.json");
++
++/** 📖️ The wait recorded below the state folder `directory`. */
++export function readBehindV1(directory:string):CatchUpV1{
++ const file=fileOf(directory);
++ return existsSync(file)?catchUpParseV1(readFileSync(file,"utf8")):CAUGHT_UP_V1;
++}
++
++function write(directory:string,state:CatchUpV1):void{
++ const file=fileOf(directory);
++ if(state.sinceMs===null)return rmSync(file,{force:true});
++ mkdirSync(directory,{recursive:true});
++ writeFileSync(`${file}.tmp`,catchUpTextV1(state));
++ renameSync(`${file}.tmp`,file);
++}
++
++/** 🔔️ A start, a sync switched on again or a store reachable again: publishing waits until the replica caught up. */
++export function markBehindV1(replica:ReplicaV1):void{write(replica.paths.directory,catchUpMarkV1(readBehindV1(replica.paths.directory),Math.floor(replica.settings.now())));}
++
++/** ⏰️ The loop says that it runs now; a later silence of `resumeGapMilliseconds` or more is a sleep or a jump of the clock, after which publishing waits again even in the middle of a turn. */
++export function keepAwakeV1(replica:ReplicaV1):void{
++ const now=replica.settings.now(),last=beats.get(replica);
++ beats.set(replica,Math.max(now,last??now));
++ if(last!==undefined&&now-last>=daemon.definitions.Pace.const.resumeGapMilliseconds)markBehindV1(replica);
++}
++
++async function journalEnds(replica:ReplicaV1,signal?:AbortSignal):Promise<CatchUpJournalV1[]|null>{
++ let origins:string[];
++ try{await refreshV1(replica,signal);origins=await listOriginsV1(replica.settings.storeRoot);}
++ catch{signal?.throwIfAborted();return null;}
++ const ends:CatchUpJournalV1[]=[];
++ for(const origin of origins){
++  if(origin===replica.settings.originId||(replica.held.get(origin)??0)>replica.settings.now())continue;
++  const cursor=replica.cursors[origin]??null;
++  try{const head=await readHeadV1(replica.settings.storeRoot,origin);if(head!==undefined)ends.push({origin,head,cursor});}
++  catch{ends.push({origin,head:"unreadable",cursor});}
++ }
++ return ends;
++}
++
++/** 🐢️ Whether publishing still waits for follow to reach the end of every journal; the record goes once it has. */
++export async function behindV1(replica:ReplicaV1,signal?:AbortSignal):Promise<boolean>{
++ if(beats.has(replica))keepAwakeV1(replica);
++ const before=readBehindV1(replica.paths.directory);
++ if(before.sinceMs===null)return false;
++ const journals=await journalEnds(replica,signal),state=catchUpTurnV1(before,replica.queue.size>0,journals);
++ write(replica.paths.directory,state);
++ return state.sinceMs!==null;
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🐢️behind/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🐢️behind/🧪️tests/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🐢️behind/🧪️tests/🟦️.ts
+@@ -0,0 +1,62 @@
++/** 🧪️ Two replicas, the second one in its running loop: after a start and after a jump of the clock it publishes nothing before it has the files of the first one. */
++import {afterAll,expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {existsSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {blobPathV1} from "../../../📒️journal/🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,runV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../../🟦️.ts";
++import {dropBlindJournalV1} from "../../🕳️blind-journal/🟦️.ts";
++import {readBehindV1} from "../🟦️.ts";
++
++const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-behind-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const until=async(done:()=>boolean,label:string):Promise<void>=>{const end=Date.now()+30_000;while(!done()){if(Date.now()>end)throw Error(`timed out: ${label}`);await Bun.sleep(20);}};
++
++test("a replica that was away publishes nothing before it has the newer files, after a start and after a jump of the clock",async()=>{
++ const store=temp("store"),first=temp("a"),second=temp("b");
++ let jumped=0;
++ const options=(originId:string,worktree:string):ReplicaOptionsV1=>({worktree,storeRoot:store,originId,groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:1,debounceMilliseconds:5,persistMilliseconds:0});
++ const a=await openReplicaV1(options("a",first)),put=(tree:string,path:string,text:string)=>writeFileSync(join(tree,path),text);
++ const read=(tree:string,path:string):string=>existsSync(join(tree,path))?readFileSync(join(tree,path),"utf8"):"";
++ const journalOfSecond=():string=>{const file=join(store,"v1","origins","b","segments","000000000000.jsonl");return existsSync(file)?readFileSync(file,"utf8"):"";};
++ const publishFirst=async(text:string):Promise<()=>void>=>{
++  put(first,"shared.txt",text);
++  expect((await publishOnceV1(a,undefined,["shared.txt"])).published).toBe(1);
++  const blob=blobPathV1(store,createHash("sha256").update(text).digest("hex"));
++  renameSync(blob,`${blob}.late`);
++  return ()=>renameSync(`${blob}.late`,blob);
++ };
++ const waits=async(path:string):Promise<void>=>{
++  put(second,path,`written by the second machine before it has the newer files: ${path}\n`);
++  await until(()=>readBehindV1(join(second,".cache","f")).sinceMs!==null,"the wait is recorded");
++  await Bun.sleep(2500);
++  expect(journalOfSecond()).not.toContain(path);
++ };
++ const controller=new AbortController(),events:ReplicaEventV1[]=[];
++ let running:Promise<unknown>=Promise.resolve();
++ try{
++  put(first,"shared.txt","the version both machines had\n");
++  await publishOnceV1(a,undefined,["shared.txt"]);
++  const joined=await openReplicaV1(options("b",second));
++  await followOnceV1(joined);
++  await closeReplicaV1(joined);
++  expect(read(second,"shared.txt")).toBe("the version both machines had\n");
++
++  let arrive=await publishFirst("published while the second machine was away\n");
++  running=runV1({...options("b",second),now:()=>Date.now()+jumped},controller.signal,event=>events.push(event));
++  await until(()=>events.some(event=>event.event==="started"),"started");
++  await waits("after-start.txt");
++  arrive();
++  await until(()=>journalOfSecond().includes("after-start.txt"),"published after catching up");
++  expect(read(second,"shared.txt")).toBe("published while the second machine was away\n");
++  expect(readBehindV1(join(second,".cache","f")).sinceMs).toBeNull();
++
++  arrive=await publishFirst("published while the clock of the second machine stood still\n");
++  jumped=600_000;
++  await waits("after-jump.txt");
++  arrive();
++  await until(()=>journalOfSecond().includes("after-jump.txt"),"published after catching up again");
++  expect(read(second,"shared.txt")).toBe("published while the clock of the second machine stood still\n");
++ }finally{controller.abort();await running;await closeReplicaV1(a);dropBlindJournalV1(store);}
++},120_000);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -33,6 +33,7 @@
+ import {takeBackGateV1} from "./🪃️take-back/🟦️.ts";
+ import type {ForeignCountersV1} from "../🎣️tiers/✋️foreign-hold/🟦️.ts";
+ import {beginForeignHoldV1,foreignGateV1,settleForeignHoldV1} from "./✋️foreign-hold/🟦️.ts";
++import {behindV1,keepAwakeV1,markBehindV1} from "./🐢️behind/🟦️.ts";
+ import {BLIND_PUT_POLICY_V1,fileBeforeApplyV1,gitBlobIdOfFileV1,KEPT_CLASH_POLICY_V1,keptBurstV1,keptReapplyV1,appliedRunContinuousV1,putBaseVerdictV1,keptClashVerdictV1,keptEditVerdictV1,publishBaseVerdictV1,replayVerdictV1} from "../🎣️tiers/🟦️.ts";
+ import {committedBlobsV1,historyPathsV1,historyProgressV1,type CommittedBlobsV1} from "../🌿️git/🟦️.ts";
+ import {WaitingV1} from "./🧩️change-set/🟦️.ts";
+@@ -166,7 +167,7 @@
+ export type VerifyReportV1=Readonly<{version:1;ok:boolean;checked:number;total:number;truncated:boolean;drift:readonly Drift[];summary:readonly Readonly<{kind:string;prefix:string;count:number}>[];refusedTotal:number;refused:readonly Readonly<{path:string;reason:string}>[]}>;
+ 
+ /** 📊️ The report of `statusV1`, shaped by `Status` of the schema. */
+-export type StatusReportV1=Readonly<{driftRepair?:Readonly<{attempts:number;open:boolean;stopped:DriftGapV1|null;rebuilding:boolean}>;access?:AccessRecordV1;version:1;originId:string;groupId:string;storeRoot:string;reachable:boolean;daemon:Readonly<{running:boolean;pid:number|null;busySeconds?:number;memory?:MemorySampleV1}>;code?:Readonly<{source:"worktree"|"snapshot"|"store";phase:"boot"|"open"|"run"}>;sync:boolean;files:number;queue:Readonly<{incoming:number;outgoing:number|null}>;disk?:Readonly<{freeBytes:number;reserveBytes:number;short:boolean}>|null;foreignHold?:ForeignCountersV1;lost:number;refused:number|null;pending?:Readonly<{count:number;sinceMs:number;history:Readonly<{done:number;total:number;failed:boolean;missing:boolean}>;paths:readonly string[]}>;refusedPaths:RefusedPathsV1;behind:number|null;origins:readonly Readonly<{origin:string;behindEvents:number;behindBytes:number;lastHlc:string|null;ageSeconds:number|null;rejoinRequired:boolean;retired:boolean}>[];latency:LatencyReportV1|null;retired:Readonly<{by:string;reason:string;wallMs:number}>|null;health:Omit<HealthV1,"version"|"pid">|null;store:StoreReportV1|null;bootstrap?:Readonly<{wallMs:number;archive:string|null;bytes:number;held:Readonly<{files:number;bytes:number}>;retiredBytes:number;refusal:Readonly<{need:string;free:string;reserve:string;wallMs:number}>|null}>}>;
++export type StatusReportV1=Readonly<{driftRepair?:Readonly<{attempts:number;open:boolean;stopped:DriftGapV1|null;rebuilding:boolean}>;access?:AccessRecordV1;version:1;originId:string;groupId:string;storeRoot:string;reachable:boolean;daemon:Readonly<{running:boolean;pid:number|null;busySeconds?:number;memory?:MemorySampleV1}>;code?:Readonly<{source:"worktree"|"snapshot"|"store";phase:"boot"|"open"|"run"}>;sync:boolean;files:number;queue:Readonly<{incoming:number;outgoing:number|null}>;disk?:Readonly<{freeBytes:number;reserveBytes:number;short:boolean}>|null;catchUp?:import("../🎣️tiers/🐢️catch-up/🟦️.ts").CatchUpV1;foreignHold?:ForeignCountersV1;lost:number;refused:number|null;pending?:Readonly<{count:number;sinceMs:number;history:Readonly<{done:number;total:number;failed:boolean;missing:boolean}>;paths:readonly string[]}>;refusedPaths:RefusedPathsV1;behind:number|null;origins:readonly Readonly<{origin:string;behindEvents:number;behindBytes:number;lastHlc:string|null;ageSeconds:number|null;rejoinRequired:boolean;retired:boolean}>[];latency:LatencyReportV1|null;retired:Readonly<{by:string;reason:string;wallMs:number}>|null;health:Omit<HealthV1,"version"|"pid">|null;store:StoreReportV1|null;bootstrap?:Readonly<{wallMs:number;archive:string|null;bytes:number;held:Readonly<{files:number;bytes:number}>;retiredBytes:number;refusal:Readonly<{need:string;free:string;reserve:string;wallMs:number}>|null}>}>;
+ 
+ /** 🎞️ A written snapshot. */
+ export type SnapshotResultV1=Readonly<{file:string;hlc:string;entries:number;created:boolean}>;
+@@ -2726,6 +2727,7 @@
+ 
+ /** 📤️ One publish round: walks the shared tree (or only the given touched paths), compares by size and mtime and then by hash, writes blobs before events, appends batched events with `base` = the previous sha256, and updates state and clock; deletions are paths in state that are gone from disk. A `walked` result from `walkLocalV1` replaces the walk. A round that published or deleted something counts as progress for the apply-stall watchdog. With `onlyNewPaths` the round publishes only the first put of paths without head and tombstone (`publishNewPathsV1`). */
+ export async function publishOnceV1(replica:ReplicaV1,signal?:AbortSignal,paths?:readonly string[],walked?:WalkV1,flat?:readonly string[],cold?:boolean,large?:LargePublishV1,durableHint=false,onlyNewPaths=false):Promise<PublishResultV1>{
++ if(await behindV1(replica,signal))return {scanned:0,published:0,deleted:0,touched:0,bytes:0,retry:[...paths??[]]};
+  beginForeignHoldV1(replica);
+  const result=await publishRoundV1(replica,signal,paths,walked,flat,cold,large,durableHint,onlyNewPaths);
+  settleForeignHoldV1(replica,result.retry);
+@@ -4784,16 +4786,18 @@
+  const pulse=setInterval(()=>{const last=lastHealth,next=last===undefined?undefined:healthPulseV1(last,Date.now(),holding,pulseMilliseconds);if(next===undefined)return;lastHealth=next;void writeHealthV1(settings.worktree,lastHealth).catch(()=>{});},pulseMilliseconds);
+  heartbeat.unref?.();
+  try{
++  markBehindV1(replica);
+   while(!signal.aborted&&!restart){
++   keepAwakeV1(replica);
+    try{
+     const enabled=await boundApplyStepV1(applyPhaseOf(replica),"loop:switch",()=>switchOn.get(),loopStepMilliseconds,options.stepScheduler);syncOn=enabled;
+     if(!enabled){large.reset();sidecarsAdmitted=true;if(!suspended){suspended=true;replica.say({event:"sync",reason:"off"});}}
+     else{
+-    if(suspended){suspended=false;full=true;replica.say({event:"sync",reason:"on"});}
++    if(suspended){suspended=false;full=true;markBehindV1(replica);replica.say({event:"sync",reason:"on"});}
+     if(!await boundApplyStepV1(applyPhaseOf(replica),"loop:reachable",()=>reachable.get(outage),loopStepMilliseconds,options.stepScheduler))down();
+     else{
+      everUp=true;
+-     if(outage){outage=false;replica.say({event:"store-reachable"});if(fullWalkDueV1(replica.dirs.size,settings.now()-outageSince,walkGap)){full=true;nextWalk=0;}}
++     if(outage){outage=false;markBehindV1(replica);replica.say({event:"store-reachable"});if(fullWalkDueV1(replica.dirs.size,settings.now()-outageSince,walkGap)){full=true;nextWalk=0;}}
+      const turn=await abandonable(guard.turn(async signal=>{
+      await phased(replica,"turn:gate",async()=>options.storeGate?.());
+      await named("turn:catch-up",()=>catchUpReplicaV1(replica)).catch(error=>{if(error instanceof OriginTakenV1)throw error;if(!signal.aborted&&!(error instanceof StoreStalledV1))noteOnce(replica,`catch-up:${messageOf(error)}`,{event:"error",stage:"open",message:messageOf(error)});});
+@@ -4816,7 +4820,7 @@
+       catch(inbound){if(inbound instanceof OriginTakenV1)throw inbound;if(!signal.aborted)noteOnce(replica,`follow:${messageOf(inbound)}`,{event:"error",stage:"follow",message:messageOf(inbound)});}
+      }
+      else{
+-     if(parked){parked=false;full=true;replica.say({event:"sync",reason:"on"});}
++     if(parked){parked=false;full=true;markBehindV1(replica);replica.say({event:"sync",reason:"on"});}
+      const retry:string[]=[];
+      let followed=false;
+      const follow=async():Promise<void>=>{followed=true;act("follow");await named("turn:follow",()=>followOnceV1(replica,signal,true));};
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
+@@ -1,4 +1,6 @@
+ import {gitBehindV1,normaliseGitConfigV1} from "../../🌿️git/🟦️.ts";
++import {readBehindV1} from "../🐢️behind/🟦️.ts";
++import type {CatchUpV1} from "../../🎣️tiers/🐢️catch-up/🟦️.ts";
+ import {ForeignHoldsV1} from "../../🎣️tiers/✋️foreign-hold/🟦️.ts";
+ import {tornVerdictV1,zeroFileV1} from "../⚓️durable/🟦️.ts";
+ import {loadKeptCorruptLinesV1,blobPathV1,foldEventsV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,readHeadV1,readNewestSnapshotV1,holdsSnapshotV1,reclaimStagingV1,requireOriginIdV1,storePathsV1,streamMembersV1,type FleetEventV1,type FleetCursorV1,type FleetHeadV1,winsV1,writeSnapshotV1} from "../../📒️journal/🟦️.ts";
+@@ -22,6 +24,8 @@
+ import {readDriftRecordV1,previewRepairV1,refreshIgnore,type RepairPlanV1,Bits,ReplicaFoundV1,dequeueIdV1,heldFoldV1,markRebaselineAtV1,absolute,admit,applyQueue,closeReplicaV1,digest,enqueueId,filesKey,gone,guarded,indexes,linksWork,loadLocal,messageOf,noteOnce,openReplicaV1,paceEntries,pacer,persist,pool,publishOnceV1,readIgnoreText,readLock,readMachine,requireReplicaShapeV1,runV1,segmentName,settle,skew,storeReachableV1,syncEnabledV1,tablesV1,type CompactResultV1,type Drift,type JoinResultV1,type Machine,type PublishResultV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaSinkV1,type ReplicaV1,type SnapshotResultV1,type Spans,type StatusReportV1,type StoreFoldV1,type VerifyReportV1} from "../🟦️.ts";
+ 
+ const segmentPattern=/^[0-9]{12}\.jsonl$/u,hexPattern=/^[0-9a-f]{64}$/u,driftLimit=1000,staleStagingMilliseconds=6*3_600_000,collectBatch=2048;
++const catchUpCheck=(directory:string):{catchUp?:CatchUpV1}=>{const state=readBehindV1(directory);return state.sinceMs===null?{}:{catchUp:state};};
++
+ /** 🌱️ Seeds the store from the first machine: creates the store directories, keeps Spotlight out of the store (it lives on the seeding machine's disk, where every published blob and code snapshot would otherwise queue an import in `mds_stores`), and publishes the whole shared tree with batched events, reporting done/total. */
+ export async function seedV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{}):Promise<PublishResultV1>{
+  const store=storePathsV1(options.storeRoot);
+@@ -469,7 +473,7 @@
+  const behind=await gitBehindV1(settings.worktree,signal);
+  const access=reachable?await readAccessV1(settings.storeRoot,settings.originId):undefined;
+  const space=await (settings.space??readApplySpaceV1)(settings.worktree).catch(()=>undefined),verdict=space===undefined?undefined:judgeApplyV1(space),disk:StatusReportV1["disk"]=verdict===undefined||verdict.reserve===0?null:{freeBytes:Math.max(0,Math.floor(verdict.free)),reserveBytes:verdict.reserve,short:verdict.short};
+- const report:StatusReportV1={...access===undefined?{}:{access},version:1,originId:settings.originId,groupId:settings.groupId,storeRoot:settings.storeRoot,reachable,daemon:{running:held!==undefined&&!held.stale||pulse!==undefined,pid:held!==undefined&&!held.stale&&held.pid>0?held.pid:pulse?.pid??null,...pulse!==undefined&&pulse.lagMs>=5000?{busySeconds:Math.floor(pulse.lagMs/1000)}:{},...pulse?.memory===undefined?{}:{memory:pulse.memory}},...pulse===undefined?{}:{code:{source:pulse.source,phase:pulse.phase}},sync,files:tables.files.size-tables.files.count("delete"),queue:{incoming:tables.queue.size,outgoing},disk,foreignHold:ForeignHoldsV1.load(join(settings.worktree,".cache","f","gates"),settings.now()).counters(settings.now()),lost:await countFiles(paths.lost),refused:refusedCount?.length??null,refusedPaths:await readRefusedPathsV1(settings.worktree)??NO_REFUSED_PATHS_V1,...await driftCheck(settings.worktree,settings.originId),...await readPendingRecord(settings.worktree),behind,origins,latency:reachable?(await readAttestationV1(settings.storeRoot,settings.originId))?.latency??null:null,retired:own?.retired===true?{by:own.by,reason:own.reason,wallMs:own.wallMs}:null,health:beat===undefined||!(held!==undefined&&!held.stale||pulse!==undefined)?null:{wallMs:beat.wallMs,store:beat.store,storeSinceMs:beat.storeSinceMs,code:beat.code,pending:beat.pending,failures:beat.failures,trust:beat.trust,...beat.sidecars===undefined?{}:{sidecars:beat.sidecars},...beat.findings===undefined?{}:{findings:beat.findings}},store:reachable?await storeReportV1(settings.storeRoot,settings.compaction,settings.now(),signal,deep).catch(()=>null):null,...await readBootstrapRecord(settings.worktree)};
++ const report:StatusReportV1={...access===undefined?{}:{access},version:1,originId:settings.originId,groupId:settings.groupId,storeRoot:settings.storeRoot,reachable,daemon:{running:held!==undefined&&!held.stale||pulse!==undefined,pid:held!==undefined&&!held.stale&&held.pid>0?held.pid:pulse?.pid??null,...pulse!==undefined&&pulse.lagMs>=5000?{busySeconds:Math.floor(pulse.lagMs/1000)}:{},...pulse?.memory===undefined?{}:{memory:pulse.memory}},...pulse===undefined?{}:{code:{source:pulse.source,phase:pulse.phase}},sync,files:tables.files.size-tables.files.count("delete"),queue:{incoming:tables.queue.size,outgoing},disk,...catchUpCheck(paths.directory),foreignHold:ForeignHoldsV1.load(join(settings.worktree,".cache","f","gates"),settings.now()).counters(settings.now()),lost:await countFiles(paths.lost),refused:refusedCount?.length??null,refusedPaths:await readRefusedPathsV1(settings.worktree)??NO_REFUSED_PATHS_V1,...await driftCheck(settings.worktree,settings.originId),...await readPendingRecord(settings.worktree),behind,origins,latency:reachable?(await readAttestationV1(settings.storeRoot,settings.originId))?.latency??null:null,retired:own?.retired===true?{by:own.by,reason:own.reason,wallMs:own.wallMs}:null,health:beat===undefined||!(held!==undefined&&!held.stale||pulse!==undefined)?null:{wallMs:beat.wallMs,store:beat.store,storeSinceMs:beat.storeSinceMs,code:beat.code,pending:beat.pending,failures:beat.failures,trust:beat.trust,...beat.sidecars===undefined?{}:{sidecars:beat.sidecars},...beat.findings===undefined?{}:{findings:beat.findings}},store:reachable?await storeReportV1(settings.storeRoot,settings.compaction,settings.now(),signal,deep).catch(()=>null):null,...await readBootstrapRecord(settings.worktree)};
+  if(report.store!==null)requireCompactionShapeV1("Store",report.store,"Closed compaction store report required");
+  requireReplicaShapeV1("Status",report,"Closed replica status required");
+  return report;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -162,6 +162,14 @@
+ }
+ 
+ /** 🗣️ The status lines of the hold of rounds that replace the work of other machines. */
++function showCatchUp(report:StatusReportV1,say:(key:string,variables?:Variables)=>void,nowMs:number):void{
++ const state=report.catchUp;
++ if(state===undefined||state.sinceMs===null)return;
++ const seconds=String(Math.floor(Math.max(0,nowMs-state.sinceMs)/1000));
++ if(state.waiting.length===0)return say("status.behind.pending",{seconds});
++ for(const wait of state.waiting)say(wait.unreadable?"status.behind.unreadable":"status.behind.journal",{origin:wait.origin,seconds});
++}
++
+ function showForeignHold(report:StatusReportV1,say:(key:string,variables?:Variables)=>void,nowMs:number):void{
+  const hold=report.foreignHold;
+  if(hold===undefined)return;
+@@ -282,6 +290,7 @@
+  }
+  say("status.queue",{files:report.files,incoming:report.queue.incoming,outgoing:report.queue.outgoing??"?",lost:report.lost});
+  if(report.refused!==null&&report.refused>0)say("status.refused",{refused:report.refused});
++ showCatchUp(report,say,Date.now());
+  showForeignHold(report,say,Date.now());
+  const repair=report.driftRepair;
+  if(repair?.stopped)say("status.repair.stopped",{reason:repair.stopped.reason,origin:repair.stopped.origin,segment:repair.stopped.segment??"-"});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+@@ -735,6 +735,18 @@
+       "en": "Usage: repo replica rounds [release|withdraw <id>] [--yes <digest> --why <reason>] [--agent <name>]",
+       "de": "Aufruf: repo replica rounds [release|withdraw <id>] [--yes <Prüfsumme> --why <Grund>] [--agent <Name>]"
+     },
++    "status.behind.journal": {
++      "en": "Publishing waits since {seconds} s for the journal of {origin}, which is not fully applied here yet. Leave the daemon running and the store reachable: publishing goes on by itself.",
++      "de": "Das Veröffentlichen wartet seit {seconds} s auf das Journal von {origin}, das hier noch nicht vollständig angewendet ist. Daemon laufen und Speicher erreichbar lassen: danach geht es von selbst weiter."
++    },
++    "status.behind.unreadable": {
++      "en": "Publishing waits since {seconds} s: the journal of {origin} cannot be read. Start the daemon on {origin} so that it writes the journal head again, and check `repo replica status` there.",
++      "de": "Das Veröffentlichen wartet seit {seconds} s: das Journal von {origin} ist nicht lesbar. Den Daemon auf {origin} starten, damit er den Journalkopf neu schreibt, und dort `repo replica status` prüfen."
++    },
++    "status.behind.pending": {
++      "en": "Publishing waits since {seconds} s until everything the other machines published is applied here (operations are still queued, or the journals cannot be listed). Leave the daemon running and the store reachable.",
++      "de": "Das Veröffentlichen wartet seit {seconds} s, bis alles von den anderen Rechnern Veröffentlichte hier angewendet ist (Vorgänge stehen noch an, oder die Journale lassen sich nicht auflisten). Daemon laufen und Speicher erreichbar lassen."
++    },
+     "status.hold.held": {
+       "en": "Held rounds: {holds} with {files} files that replace work of other machines, waiting {seconds} s: `repo replica rounds`.",
+       "de": "Angehaltene Runden: {holds} mit {files} Dateien, die Arbeit anderer Rechner ersetzen, seit {seconds} s: `repo replica rounds`."
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+@@ -285,6 +285,7 @@
+       "additionalProperties": false,
+       "required": ["version", "originId", "groupId", "storeRoot", "reachable", "daemon", "sync", "files", "queue", "lost", "refused", "refusedPaths", "origins", "retired", "latency", "health", "store"],
+       "properties": {
++        "catchUp": {"description": "EN: the wait for the journals after a start or a pause; absent once caught up. DE: das Warten auf die Journale nach einem Start oder einer Pause; fehlt, sobald aufgeholt ist.", "type": "object", "additionalProperties": false, "required": ["sinceMs", "waiting"], "properties": {"sinceMs": {"type": "integer", "minimum": 0}, "waiting": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["origin", "unreadable"], "properties": {"origin": {"type": "string"}, "unreadable": {"type": "boolean"}}}}}},
+         "foreignHold": {"description": "The hold of rounds that replace the work of other machines, as counted on this machine.", "type": "object", "additionalProperties": false, "required": ["holds", "files", "damaged", "windowPaths", "windowLimit", "windowUnreadable", "sinceMs"], "properties": {"holds": {"type": "integer", "minimum": 0}, "files": {"type": "integer", "minimum": 0}, "damaged": {"type": "integer", "minimum": 0}, "windowPaths": {"type": "integer", "minimum": 0}, "windowLimit": {"type": "integer", "minimum": 0}, "windowUnreadable": {"type": "boolean"}, "sinceMs": {"type": "integer", "minimum": 0}}},
+         "driftRepair": {"description": "The drift repair of the manifest of this machine, absent before the first one.", "type": "object", "additionalProperties": false, "required": ["attempts", "open", "stopped", "rebuilding"], "properties": {"attempts": {"type": "integer", "minimum": 0}, "open": {"type": "boolean"}, "rebuilding": {"type": "boolean"}, "stopped": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["reason", "origin", "segment"], "properties": {"reason": {"enum": ["gone", "cut", "unreadable", "missing-origin", "snapshot", "record", "damaged-line"]}, "origin": {"type": "string"}, "segment": {"type": ["integer", "null"], "minimum": 0}}}]}}},
+         "version": { "const": 1 },

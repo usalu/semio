@@ -19,3 +19,11 @@ mod unit;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️live/🦀️.rs"]
 mod live_law;
+
+#[cfg(test)]
+#[path = "🧪️tests/🌍️web-edits/🦀️.rs"]
+mod web_edits_law;
+
+#[cfg(test)]
+#[path = "🧪️tests/🎚️model-range/🦀️.rs"]
+mod model_range_law;

@@ -1,3 +1,4 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 import { expect, test } from "bun:test";
 import { chromium } from "playwright";
 import { readFile, writeFile } from "node:fs/promises";
@@ -21,8 +22,9 @@ test("the IFC property editor changes a typed single value and preserves shared 
     const inspect = page.locator("#inspect-properties"), property = page.locator("#property-selector"), value = page.locator("#property-value");
     const original = await makeIfcTextPropertyFixture(join(directory, "wall.ifc"));
     const shared = await makeIfcTextPropertyFixture(join(directory, "wall.ifc"), true);
-    const open = async (buffer: Buffer) => {
-      await file.setInputFiles({ name: "properties.ifc", mimeType: "application/x-ifc", buffer });
+    const open = async (buffer: Buffer, name: string, replacing = false) => {
+      await file.setInputFiles({ name, mimeType: "application/x-ifc", buffer });
+      await awaitIfcBrowserOpen(page,name,replacing);
       await entity.selectOption(vector.product);
       await inspect.click({ timeout: 5000 });
       await property.selectOption(String(vector.property));
@@ -31,7 +33,7 @@ test("the IFC property editor changes a typed single value and preserves shared 
       const [saved] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       return readFile((await saved.path())!);
     };
-    await open(original);
+    await open(original, "properties.ifc");
     expect(await property.locator("option:checked").textContent()).toContain(vector.setName + " · " + vector.name);
     expect(await value.inputValue()).toBe(vector.original);
     const before = await download();
@@ -46,9 +48,9 @@ test("the IFC property editor changes a typed single value and preserves shared 
     expect(await value.inputValue()).toBe(vector.original);
     await page.locator("#redo").click();
     expect(await download()).toEqual(changed);
-    await open(changed);
+    await open(changed, "edited-properties.ifc", true);
     expect(await value.inputValue()).toBe(vector.edited);
-    await open(shared);
+    await open(shared, "shared-properties.ifc");
     expect(await value.inputValue()).toBe(vector.original);
     expect(await page.locator("#property-apply").isDisabled()).toBe(true);
     expect(await page.locator("#property-status").textContent()).toContain("Shared property");

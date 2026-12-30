@@ -1,0 +1,41 @@
+import {createRequire} from 'node:module';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {dirname,join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+const require=createRequire(resolve('package.json'));
+const Ajv=require('ajv');
+const root=dirname(fileURLToPath(import.meta.url));
+const read=path=>JSON.parse(readFileSync(path,'utf8'));
+const ajv=new Ajv({strict:false,strictNumbers:true});
+const fixture=read(join(root,'optics-pv-scalar.fixture.json'));
+assert(ajv.validate(read(join(root,'optics-pv-scalar.schema.json')),fixture),JSON.stringify(ajv.errors));
+const base=resolve('✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any');
+const mutation=join(base,'🧬️schema/🧬️mutations');
+const doc=read(join(base,'🔮️oracles/🔣️.json'));
+const catalog=doc.mutationCatalogs.find(x=>x.id==='energy-model-1-any');
+const manifest=doc.mutationManifests.find(x=>x.artifact==='s.energy.model');
+const knownVectors=new Set(catalog.vectors.map(x=>x.mutationId)),knownManifests=new Set(manifest.mutations.map(x=>x.id));
+const entries=[], vectors=[];let constraints=0;
+for(const o of fixture.operations){
+ const path=join(mutation,o.directory),spec=read(join(path,'🧬️schema/🔣️.json')),descriptor=read(join(path,'🔣️.json'));
+ const meta=spec['x-semio-energy-operation'];assert.equal(meta.semantics.kind,o.kind);assert.equal(meta.field,o.field);assert.equal(meta.collection,o.collection);assert.equal(descriptor.semanticKind,o.kind);
+ assert.equal(spec.properties.mutation.const,o.discriminator);assert(spec.properties[o.payloadKey]);
+ const validate=ajv.compile(spec),payload={mutation:o.discriminator,id:7,[o.payloadKey]:o.changed};
+ assert(validate(payload),`${o.kind}: ${JSON.stringify(validate.errors)}`);
+ assert(validate({...payload,[o.payloadKey]:o.before}),`${o.kind} no-op shape`);
+ assert(validate({...payload,id:999}),`${o.kind} missing-target shape`);
+ if(o.collection==='glazing_materials')for(const boundary of [0,1])assert(validate({...payload,[o.payloadKey]:boundary}),`${o.kind} inclusive boundary`);
+ if(o.field==='temperature_coefficient')for(const invalid of [NaN,Infinity,-Infinity])assert(!validate({...payload,[o.payloadKey]:invalid}),`${o.kind} nonfinite`);
+ if(o.invalid!==null){assert.equal(validate({...payload,[o.payloadKey]:o.invalid}),false,o.kind);constraints++;}
+ assert(!knownVectors.has(o.kind),`${o.kind} vector already exists; refresh proposal`);
+ const dir=o.directory.split('/').at(-1);
+ vectors.push({mutationId:o.kind,sourceMutationDirectoryName:dir,mutationDirectoryName:dir,scenarios:[{id:`${o.kind}-applies`,directoryName:'✅️applies'},{id:`${o.kind}-refuses`,directoryName:'⛔️refuses'}]});
+ const source=readFileSync(join(path,'🔺️diff/🦀️.rs'),'utf8');
+ assert(source.includes(`mutation.target-missing`)&&source.includes('mutation.no-op')&&source.includes(`${o.field}:Some(`),`${o.kind} cold owner changed`);
+ if(!knownManifests.has(o.kind))entries.push({id:o.kind,capability:'energy-model-1-mutate',payloadSchema:'🧬️.schema.json',outcomes:['applied','no-op','rejected'],productionDispatch:{operation:o.kind,bridgeVersion:1,variant:descriptor.aggregateVariant},oracleRequirements:[{capability:'energy-model-1-mutate',qualifyingKind:'verified-native-second-implementation'}]});
+}
+assert.equal(entries.length,4);
+writeFileSync(join(root,'optics-pv-proposed-vectors.json'),JSON.stringify({vectors},null,2)+'\n');
+writeFileSync(join(root,'optics-pv-proposed-manifests.json'),JSON.stringify({mutations:entries},null,2)+'\n');
+console.log(`PASS ${fixture.operations.length} live schema and cold-owner bindings, ${constraints} schema refusals, ${entries.length} detached manifest proposals`);

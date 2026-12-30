@@ -1,0 +1,283 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.d.mts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.d.mts
+index 3765cda477e1705d757fc570d63279896b6ab504..2cf1c6907a4d4d1bdd18ec55b4d17f7919f29307 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.d.mts
+@@ -8,8 +8,8 @@ export function createProcessWorkerV1(url:URL|string,data:unknown,env:Record<str
+ export const workerData:any;
+ export const parentPort:{postMessage(message:unknown):void};
+ export function endWithPoolV1(options?:{channel?:{once(event:"disconnect",listener:()=>void):unknown;off(event:"disconnect",listener:()=>void):unknown};end?:()=>void}):()=>void;
+-export function errorMessageV1(error:unknown):{message:string;stack:string;data?:Record<string,unknown>;refusal?:{code:string;key:string;values:Record<string,unknown>}};
+-export function errorOfMessageV1(message:{type?:string;message:string;stack?:string;data?:Record<string,unknown>;refusal?:{code:string;key:string;values:Record<string,unknown>}}):Error&Record<string,any>;
++export function errorMessageV1(error:unknown):{message:string;stack:string;data?:Record<string,unknown>;refusal?:{code:string;key:string;values:Record<string,unknown>;texts:Readonly<Record<string,string>>}};
++export function errorOfMessageV1(message:{type?:string;message:string;stack?:string;data?:Record<string,unknown>;refusal?:{code:string;key:string;values:Record<string,unknown>;texts?:Readonly<Record<string,string>>}}):Error&Record<string,any>;
+ 
+ /** 🗣 The line of a worker's last words that says why it ended: the last line that names an error, else the last line, without colour codes and at most 300 characters; nothing when the worker said nothing. */
+ export function workerCauseV1(text: string|undefined): string;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs
+index 7f8d343aa3ff5429a95f4f4ebd8a32777a941320..255416c1e2167cd23fce84ffa6ad0a895da3e2af 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs
+@@ -16,6 +16,8 @@ import {processPidExistsV1} from "../../../../../../../../../../🔨️modules/
+ import {HOST_POLICY_V1} from "../../../../📨️protocol/🎚️policy/🟨️.mjs";
+ import {SLICE_GRACE_MILLISECONDS_V1,signalProcessTreeV1} from "../🧹️reap/🟨️.mjs";
+ import { refuseBuildV1 } from "../../../../../📖️texts/🟦️.ts";
++import {CATALOG_LANGUAGES_V1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
++import {renderRepoErrorV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ 
+ export const SLICE_REQUEST_VARIABLE_V1="SEMIO_SLICE_REQUEST";
+ export const SLICE_SPOOL_VARIABLE_V1="SEMIO_SLICE_SPOOL";
+@@ -144,14 +146,14 @@ export function endWithPoolV1({channel:transport=channel(),end=()=>signalProcess
+ 
+ const DATA_STRINGS_V1=Object.freeze(["code","root","entry","source","sha256","vanishedPath"]),DATA_FLAGS_V1=Object.freeze(["replicaUnsettled","unresolvedImport"]);
+ 
+-/** 🏷️ What the load script sends when it fails: message and stack as before, plus the data that names a refused place (`code`, `errno`, `root`, `entry`; the refusal of a `RepoError` keeps its own fields) that an error loses when it crosses the process boundary as text alone. */
++/** 🏷️ What the load script sends when it fails: message and stack as before, plus the data that names a refused place (`code`, `errno`, `root`, `entry`; the refusal of a `RepoError` keeps its own fields and its sentence in every language, because the service may not know the catalog it comes from) that an error loses when it crosses the process boundary as text alone. */
+ export function errorMessageV1(error){
+  const data={};
+  for(const name of DATA_STRINGS_V1)if(typeof error?.[name]==="string")data[name]=error[name];
+  for(const name of DATA_FLAGS_V1)if(error?.[name]===true)data[name]=true;
+  if(Array.isArray(error?.watched))data.watched=error.watched.filter(path=>typeof path==="string").slice(0,16);
+  if(Number.isInteger(error?.errno))data.errno=error.errno;
+- const refusal=error?.name==="RepoError"&&typeof error.code==="string"&&typeof error.key==="string"?{refusal:{code:error.code,key:error.key,values:{...error.values}}}:{};
++ const refusal=error?.name==="RepoError"&&typeof error.code==="string"&&typeof error.key==="string"?{refusal:{code:error.code,key:error.key,values:{...error.values},texts:error.texts??Object.fromEntries(CATALOG_LANGUAGES_V1.map(language=>[language,renderRepoErrorV1({key:error.key,values:{...error.values}},language)]))}}:{};
+  return{message:String(error?.message??error),stack:String(error?.stack??""),...Object.keys(data).length?{data}:{},...refusal};
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.d.mts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.d.mts
+index e85b56f753a2d22fd566e234d8ac403393a3d5af..8ee77eef78164f8a839acaa200ac19bc7c3cad18 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.d.mts
+@@ -1,4 +1,5 @@
+-export function ownerFailureOfV1(error:unknown,depth?:number):{owners:string;message:string}|undefined;
++import type {MessageFieldV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
++export function ownerFailureOfV1(error:unknown,depth?:number):{owners:string;message:MessageFieldV1}|undefined;
+ export function accessDeniedOfV1(error:unknown,options?:{root?:string;platform?:string;home?:string}):string|undefined;
+ export function failureRefusalV1(error:unknown,options:{log:(event:string,detail?:string)=>void;logPath:string;fullImage?:(root:string,request:Readonly<{paths:readonly string[]}>)=>unknown;inspect?:(path:string)=>unknown;retry?:"later"|"never";root?:string;platform?:string;home?:string;environment?:Record<string,string|undefined>;pid?:number;ppid?:number;streak?:{cause:string;count:number};sameCauseMaximum?:number}):{code:"disk"|"internal"|"unserved"|"consent"|"handover"|"stale";key:string;fields:Record<string,string>;retry:"later"|"never"};
+ export function wantedRefusalOfV1(error:unknown,depth?:number):Record<"wanted"|"arrived"|"seconds"|"missing"|"local",string>|undefined;
+@@ -6,9 +7,9 @@ export function deniedPlaceOfV1(error:unknown,depth?:number):string|undefined;
+ export function serviceFactsV1(options?:{environment?:Record<string,string|undefined>;pid?:number;ppid?:number}):string;
+ export function serviceRouteV1(environment?:Record<string,string|undefined>):"launchd"|"direct"|"foreground";
+ export const FAILURE_BLOCK_BYTES_V1:number;
+-export function failureMessageV1(error:unknown):string;
++export function failureMessageV1(error:unknown):MessageFieldV1;
+ export function failureFramesV1(error:unknown):string;
+-export function failureBlockV1(input:{reference:string;detail:string;error:unknown;refusal:{key:string;fields:Record<string,string>};at?:Date;limit?:number}):string;
++export function failureBlockV1(input:{reference:string;detail:string;error:unknown;refusal:{key:string;fields:Readonly<Record<string,MessageFieldV1>>};at?:Date;limit?:number}):string;
+ export function mirrorFailureV1(block:string,reference:string,options?:{environment?:Record<string,string|undefined>;root?:string}):string|undefined;
+ /** 🚪️ Asks the shared fleet store at the gate once, so the mirror of a failure block never waits on a store nobody asked yet. */
+ export function settleFailureMirrorV1(environment?:Record<string,string|undefined>):Promise<void>;
+@@ -26,7 +27,7 @@ export function leaseRefusalOfV1(error: unknown, depth?: number): LeaseRefusalV1
+ /** ⌛️ The words of a lease wait that ran out (`SEMIO_LEASE_TIMEOUT`, the typed refusal of every lease class): the resource, the mode, the seconds waited and the holder the lease registry names, as language-neutral fields, or `undefined` for every other failure. @see ../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts */
+ export function leaseTimeoutRefusalOfV1(error: unknown, depth?: number): Readonly<{requested:string;mode:"exclusive"|"shared";seconds:string;holderPid:string;holderCommand:string;holderSeconds:string}>|undefined;
+ /** 🚧 The owner whose own source failed a read (`BUILD_SOURCE_UNPARSEABLE`, in the error or its causes): the source and the first line of the failure, and whether the replica has not settled (the source was written a moment ago); `undefined` for every other failure. A failure of one owner's source is a fact about that owner, never an unexpected failure of the service. @see ../../../🕸️graph/📥️inference/📦️project-nodes/🚧️source-failure/🟨️.mjs */
+-export function ownerSourceOfV1(error: unknown, depth?: number): Readonly<{unsettled:boolean;fields:Readonly<{source:string;dependency?:string;message:string}>}>|undefined;
++export function ownerSourceOfV1(error: unknown, depth?: number): Readonly<{unsettled:boolean;fields:Readonly<{source:string;dependency?:string;message:MessageFieldV1}>}>|undefined;
+ /** 🪜️ The words of a graph read whose plan (the assembly of a wave) grew past what this machine gives a plan (`build.graph.plan-too-heavy`): the refusal\'s own values, or, when it crossed a process boundary as text, the JSON its message ends with; `undefined` for every other failure. @see ../../../🧠️memory/🪜️plan-stage/🟨️.mjs */
+ export function planRefusalOfV1(error: unknown, depth?: number): Readonly<Record<"stage"|"operation"|"megabytes"|"limit"|"available"|"reserve",string>>|undefined;
+ /** 🔬️ Whether a relative filesystem call that the helper reports as refused (`EPERM`, `reads` agreeing readings of its failure number) is really a refusal of the access of this process: the same place is read once more by path, with the node file system, which does not share the native call. A refusal by path as well (`EPERM`) is the macOS privacy refusal and gives `undefined`; any other answer (the place exists, is absent, or is an ordinary permission) is returned with the place, the reads and the answer, because then the consent of the user is not what is missing. @see https://developer.apple.com/documentation/bundleresources/protecting-the-user-s-files */
+@@ -38,7 +39,7 @@ export function externalTerminationOfV1(error: unknown, depth?: number): string|
+ export function budgetRefusalOfV1(error: unknown, depth?: number): Readonly<{target:string;owners:string;limit:string;over:string;kinds:string;heavy:string}>|undefined;
+ 
+ /** 🧭️ The words of a read whose admitted owner registry changed before the source boundary (searched in the error and its causes); `undefined` for every other failure. */
+-export function registryChangedOfV1(error: unknown, depth?: number): string|undefined;
++export function registryChangedOfV1(error: unknown, depth?: number): MessageFieldV1|undefined;
+ 
+ /** 🪦️ The retirement intent a graph read was refused for, found through the causes of the error. */
+ export function retirementIntentOfV1(error:unknown,depth?:number):{intent:string;reason:string}|undefined;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.mjs
+index 9d8afa7bf80d5269fbda2bc540b36ea45366f17b..4c7682c33a69bd392da438d82ee6e4441d3233f3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.mjs
+@@ -5,7 +5,8 @@ import {volumeFactsTextV1} from "../../../🌡️host-capacity/🧹️disk-recov
+ import {lstatSync,mkdirSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+ import {join} from "node:path";
+ import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
+-import {HOST_POLICY_V1,renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
++import {HOST_POLICY_V1,SUPPORTED_LANGUAGES_V1,renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
++import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ import {SERVICE_ROUTES_V1,consentIdentityV1,protectedFolderOfV1} from "../../🔐️consent/🟨️.mjs";
+ import {diskFullOfV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
+ import {fullImageOfV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🖼️full/🟦️.ts";
+@@ -29,11 +30,19 @@ export function failureFramesV1(error){
+ 
+ const workerFailureCauseV1=error=>typeof error?.workerCause==="string"?error.workerCause.replace(/[\u0000-\u001f\u007f]/gu," ").trim().slice(0,FAILURE_MESSAGE_CHARACTERS_V1):"";
+ 
+-/** 💬️ The one-line message of a failure for the refusal text: its name, message and code on one line, at most 300 characters, so that a remote machine can read what failed without the service log. */
++/** 🗣️ What a failure says to a person, shaped by `shape`: the sentences of a refusal of a catalog in every language (`{en,de}`, those of the process that threw it when they came along, else those of the catalogs of this process), the one text of any other failure; never the machine line `code key {values}`.
++ * @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts */
++const failureWordsV1=(error,shape)=>isRepoErrorV1(error)?Object.fromEntries(SUPPORTED_LANGUAGES_V1.map(language=>[language,shape(String(error.texts?.[language]??renderRepoErrorV1(error,language)))])):shape(String(error?.message??error));
++
++const firstLineV1=text=>text.split("\n")[0].replace(/\s+/gu," ").slice(0,FAILURE_MESSAGE_CHARACTERS_V1);
++
++/** 💬️ The one-line message of a failure for the refusal text, at most 300 characters, so that a remote machine can read what failed without the service log: name, code and message of an ordinary failure, and for a refusal of a catalog its sentence in every language (`{en,de}`). */
+ export function failureMessageV1(error){
+- const text=String(error?.message??error).replace(/\s+/gu," ").trim(),code=typeof error?.code==="string"&&!text.includes(error.code)?" ["+error.code+"]":"",owner=typeof error?.semioProject==="string"&&!text.includes(error.semioProject)?" (project "+error.semioProject+")":"";
+- const cause=workerFailureCauseV1(error);
+- return(String(error?.name??"Error")+code+owner+": "+text+(cause?": "+cause:"")).slice(0,FAILURE_MESSAGE_CHARACTERS_V1);
++ const refusal=isRepoErrorV1(error),cause=workerFailureCauseV1(error);
++ return failureWordsV1(error,words=>{
++  const text=words.replace(/\s+/gu," ").trim(),code=!refusal&&typeof error?.code==="string"&&!text.includes(error.code)?" ["+error.code+"]":"",owner=typeof error?.semioProject==="string"&&!text.includes(error.semioProject)?" (project "+error.semioProject+")":"",lead=(refusal?"":String(error?.name??"Error")+code)+owner;
++  return((lead===""?"":lead.trim()+": ")+text+(cause?": "+cause:"")).slice(0,FAILURE_MESSAGE_CHARACTERS_V1);
++ });
+ }
+ 
+ /** 🔐️ Recognises the macOS file access consent: a relative filesystem call of the service that fails with `EPERM` while the worktree lies below Documents, Desktop or Downloads of the user is a process without the consent of this session (a service whose responsible process is not the launcher `repo`, or a `repo` whose binary was replaced), not a defect of the request. Returns the folder, or `undefined` for every other failure. */
+@@ -143,14 +152,14 @@ export function leaseTimeoutRefusalOfV1(error,depth=4){
+ /** 🧭️ The words of a read whose admitted owner registry changed before the source boundary (`BUILD_OWNER_REGISTRY_CHANGED`, in the error or its causes): a peer edited the registry meanwhile, which is an event of the shared tree and never a defect of the service, so the read is asked again; `undefined` for every other failure. */
+ export function registryChangedOfV1(error,depth=4){
+  if(typeof error!=="object"||error===null||depth<0)return undefined;
+- if(error.code==="BUILD_OWNER_REGISTRY_CHANGED")return String(error.message??"").split(" | ")[0].replace(/\s+/gu," ").slice(0,300);
++ if(error.code==="BUILD_OWNER_REGISTRY_CHANGED")return failureWordsV1(error,words=>words.split(" | ")[0].replace(/\s+/gu," ").slice(0,FAILURE_MESSAGE_CHARACTERS_V1));
+  return registryChangedOfV1(error.cause,depth-1);
+ }
+ 
+ /** 🚧 The owner whose own source failed a read (`BUILD_SOURCE_UNPARSEABLE`, in the error or its causes): the source and the first line of the failure, and whether the replica has not settled (the source was written a moment ago); `undefined` for every other failure. A failure of one owner's source is a fact about that owner, never an unexpected failure of the service. @see ../../../🕸️graph/📥️inference/📦️project-nodes/🚧️source-failure/🟨️.mjs */
+ export function ownerSourceOfV1(error,depth=4){
+  if(typeof error!=="object"||error===null||depth<0)return undefined;
+- if(error.code==="BUILD_SOURCE_UNPARSEABLE"&&typeof error.source==="string")return{unsettled:error.replicaUnsettled===true,fields:{source:error.source,...typeof error.vanishedPath==="string"?{dependency:error.vanishedPath}:{},message:String(error.message??"").split("\n")[0].replace(/\s+/gu," ").slice(0,300)}};
++ if(error.code==="BUILD_SOURCE_UNPARSEABLE"&&typeof error.source==="string")return{unsettled:error.replicaUnsettled===true,fields:{source:error.source,...typeof error.vanishedPath==="string"?{dependency:error.vanishedPath}:{},message:failureWordsV1(error,firstLineV1)}};
+  return ownerSourceOfV1(error.cause,depth-1);
+ }
+ 
+@@ -167,7 +176,7 @@ export function budgetRefusalOfV1(error,depth=4){
+ /** 🛟️ The owners whose own configuration failed a read (`BUILD_OWNER_FAILED`, in the error or its causes) and the first line of the failure of the first one; `undefined` for every other failure. The failure of one project's configuration that the requested tasks need is a fact about that project, never an unexpected failure of the service. @see ../../../🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts */
+ export function ownerFailureOfV1(error,depth=4){
+  if(typeof error!=="object"||error===null||depth<0)return undefined;
+- if(error.code==="BUILD_OWNER_FAILED"&&Array.isArray(error.owners)&&error.owners.length>0){const cause=error.cause?.code==="BUILD_OWNER_FAILED"?error.cause.cause:error.cause;return{owners:error.owners.map(owner=>owner.name).join(", ").slice(0,300),message:String(cause?.message??error.message??"").split("\n")[0].replace(/\s+/gu," ").slice(0,300)};}
++ if(error.code==="BUILD_OWNER_FAILED"&&Array.isArray(error.owners)&&error.owners.length>0){const cause=error.cause?.code==="BUILD_OWNER_FAILED"?error.cause.cause:error.cause;return{owners:error.owners.map(owner=>owner.name).join(", ").slice(0,300),message:failureWordsV1(cause??error,firstLineV1)};}
+  return ownerFailureOfV1(error.cause,depth-1);
+ }
+ 
+@@ -212,7 +221,7 @@ function failureRefusalCoreV1(error,{log,logPath,retry="later",root,platform,hom
+   const owned=ownerSourceOfV1(error);
+  if(owned!==undefined){log(owned.unsettled?"graph-replica-unsettled":"graph-owner-source",JSON.stringify(owned.fields));return{code:owned.unsettled?"stale":"unserved",key:owned.unsettled?"host-graph-replica-unsettled":owned.fields.dependency!==undefined?"host-graph-dependency-missing":"host-graph-owner-source",fields:owned.fields,retry:"later"};}
+   const changed=registryChangedOfV1(error);
+- if(changed!==undefined){log("graph-registry-changed",changed);return{code:"stale",key:"host-graph-registry-changed",fields:{message:changed},retry:"later"};}
++ if(changed!==undefined){log("graph-registry-changed",JSON.stringify(changed));return{code:"stale",key:"host-graph-registry-changed",fields:{message:changed},retry:"later"};}
+   const failed=ownerFailureOfV1(error);
+  if(failed!==undefined){log("graph-owner-failed",JSON.stringify(failed));return{code:"unserved",key:"host-graph-owner-failed",fields:failed,retry:"later"};}
+   const plan=planRefusalOfV1(error);
+@@ -237,7 +246,7 @@ function failureRefusalCoreV1(error,{log,logPath,retry="later",root,platform,hom
+  if(facts)return{code:"disk",key:facts.freeBytes===undefined?"disk-full-unmeasured":"disk-full",fields:{partition:facts.partition,...(facts.freeBytes===undefined?{}:{free:formatDiskBytesV1(facts.freeBytes)}),command:DISK_RECLAIM_COMMAND_V1},retry};
+  if(divergence)return{code:"unserved",key:"host-relative-call-refused",fields:{place:divergence.place,reads:String(divergence.reads),found:divergence.found,reference,log:logPath},retry};
+  if(folder!==undefined)return{code:"consent",key:"access-denied",fields:{folder,reference,log:logPath,place:placePathV1(error)??"?",route:serviceRouteV1(environment),pid:String(pid),ppid:String(ppid),identity:consentIdentityV1({platform:platform??process.platform,home:home??homedir()})?.path??"repo"},retry};
+- const message=failureMessageV1(error),count=streak===undefined?1:(streak.count=streak.cause===message?streak.count+1:1,streak.cause=message,streak.count),fields={reference,log:logPath,message,frames:failureFramesV1(error)};
++ const message=failureMessageV1(error),same=typeof message==="string"?message:JSON.stringify(message),count=streak===undefined?1:(streak.count=streak.cause===same?streak.count+1:1,streak.cause=same,streak.count),fields={reference,log:logPath,message,frames:failureFramesV1(error)};
+  return count>=sameCauseMaximum?{code:"internal",key:"internal-repeated",fields:{...fields,count:String(count)},retry:"never"}:{code:"internal",key:"internal",fields,retry};
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/🎚️policy/🟨️.d.mts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/🎚️policy/🟨️.d.mts
+index dc447571aca4d52e16d0a9f39ad4c4c9551cd51b..2412b121e2edafb5998feb2fd120dcacf1e49377 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/🎚️policy/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/🎚️policy/🟨️.d.mts
+@@ -2,7 +2,9 @@ export type ResidentPolicyV1={readonly version:1;readonly maximumFrameBytes:numb
+ export const POLICY_V1:ResidentPolicyV1;
+ export const SCHEMA_V1:{definitions:Record<string,unknown>};
+ export function validatorV1(name:string):(value:unknown)=>string[];
+-export function renderTextV1(key:string,fields:Readonly<Record<string,string|number>>|undefined,languages:readonly string[]):Partial<Record<"en"|"de",string>>|undefined;
+-export function renderBothV1(key:string,fields?:Readonly<Record<string,string|number>>):Record<"en"|"de",string>;
++/** 🗣️ One field of a message: a value that reads the same in every language, or a text with its words in each of them. */
++export type MessageFieldV1=string|Readonly<Record<"en"|"de",string>>;
++export function renderTextV1(key:string,fields:Readonly<Record<string,MessageFieldV1|number>>|undefined,languages:readonly string[]):Partial<Record<"en"|"de",string>>|undefined;
++export function renderBothV1(key:string,fields?:Readonly<Record<string,MessageFieldV1|number>>):Record<"en"|"de",string>;
+ export const SUPPORTED_LANGUAGES_V1:readonly string[];
+ export const HOST_POLICY_V1:Readonly<typeof import("../../🧬️schema/🔣️.json")["definitions"]["HostPolicy"]["const"]>;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/🎚️policy/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/🎚️policy/🟨️.mjs
+index 4405d8331ed46123a33533d10cc3d47c9986a2d0..34fe53397302dcbc1c952b068f7d16fb1679adeb 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/🎚️policy/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/🎚️policy/🟨️.mjs
+@@ -17,12 +17,14 @@ export function validatorV1(name){return compileSchemaV1(schema,name);}
+ export const SUPPORTED_LANGUAGES_V1=Object.freeze(["en","de"]);
+ const SUPPORTED=SUPPORTED_LANGUAGES_V1;
+ 
++const inLanguageV1=(fields,language)=>Object.fromEntries(Object.entries(fields).map(([name,value])=>[name,typeof value?.[language]==="string"?value[language]:value]));
++
+ function fill(template,fields){return numberedV1(template,fields).replace(/\{([A-Za-z]+)\}/gu,(_,key)=>String(fields[key]??"?"));}
+ 
+-/** 🌐 Renders a message in each requested language that exists; returns undefined when none of them does. */
++/** 🌐 Renders a message in each requested language that exists; returns undefined when none of them does. A field that is a text itself carries it as `{en,de}` and is filled in with the words of the language that is rendered. */
+ export function renderTextV1(key,fields,languages){
+  const out={};
+- for(const language of languages)if(SUPPORTED.includes(language)){const template=POLICY_V1.messages[language][key];if(template===undefined)throw new Error("Unknown message key "+key);out[language]=fill(template,fields??{});}
++ for(const language of languages)if(SUPPORTED.includes(language)){const template=POLICY_V1.messages[language][key];if(template===undefined)throw new Error("Unknown message key "+key);out[language]=fill(template,inLanguageV1(fields??{},language));}
+  return Object.keys(out).length?out:undefined;
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏷️worker-error/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏷️worker-error/🟦️.ts
+index 44cc67817378909f2ba84ff518cff3114b497f82..be87828b20b0bb85c080f33afc06eeb15130c5e4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏷️worker-error/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏷️worker-error/🟦️.ts
+@@ -57,7 +57,7 @@ test("a real child process that fails with a refused place hands root, entry, co
+ test("a refusal of the graph keeps its name and values and wins over a plain code, text without data stays an error without extras",()=>{
+   const refusal=Object.assign(new Error("unserved build.graph.wanted-expired {}"),{name:"RepoError",code:"unserved",key:"build.graph.wanted-expired",values:{wanted:3}});
+   const arrived=errorOfMessageV1({type:"error",...errorMessageV1(refusal)});
+-  expect(arrived).toMatchObject({name:"RepoError",code:"unserved",key:"build.graph.wanted-expired",values:{wanted:3}});
++  expect(arrived).toMatchObject({name:"RepoError",code:"unserved",key:"build.graph.wanted-expired",values:{wanted:3},texts:{en:expect.any(String),de:expect.any(String)}});
+   const plain=errorOfMessageV1({type:"error",message:"boom",stack:"Error: boom\n    at x"});
+   expect(plain.message).toBe("boom");expect(plain.stack).toBe("Error: boom\n    at x");expect(plain.root).toBeUndefined();expect(plain.code).toBeUndefined();
+   expect(errorMessageV1("text")).toEqual({message:"text",stack:""});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🗣️restart-cause/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🗣️restart-cause/🟦️.ts
+index 467cdc5ef82481a3f594e7dc8bb1d537742fa91f..f0b7cca76511b3752c2c49c4861f6edd24a3dfe3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🗣️restart-cause/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🗣️restart-cause/🟦️.ts
+@@ -8,6 +8,7 @@ import{createSlicePoolV1}from"../../🏗️composition/🌐️host/👷️slice-
+ import{createProcessWorkerV1,workerCauseV1}from"../../🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs";
+ import{HOST_POLICY_V1,renderTextV1}from"../../📨️protocol/🎚️policy/🟨️.mjs";
+ import{failureRefusalV1,settleFailureMirrorV1}from"../../🏛️service/🧯️failure/🟨️.mjs";
++import{renderRepoErrorV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ import corpus from"./🔣️.json" with {type:"json"};
+ import bootstrapCorpus from"./🚀️bootstrap.json" with {type:"json"};
+ 
+@@ -47,15 +48,15 @@ for(const vector of corpus)test("an ordinary slice exit preserves worker evidenc
+   await settleFailureMirrorV1(environment);
+   const refusal=failureRefusalV1(error,{log:(_event:string,text?:string)=>{logs.push(String(text));},logPath:"/fixture/host.log",environment});
+   const block=readFileSync(join(directory,"v1","origins","fixture","service-failure.txt"),"utf8");
+-  expect(error.exit).toBe(vector.exit);expect(error.restart).toBe(false);expect(error.message).toBe(`failed build.resident.slice-worker-exited-with-code {"code":"${vector.exit}","value":""}`);
++  expect(error.exit).toBe(vector.exit);expect(error.restart).toBe(false);expect(error.key).toBe("build.resident.slice-worker-exited-with-code");expect(error.values.code).toBe(String(vector.exit));
+   expect(started).toHaveLength(1);expect(refusal.key).toBe("internal");
+   if(vector.cause){
+-   expect(refusal.fields.message).toContain(vector.cause);
++   for(const language of["en","de"] as const)expect(refusal.fields.message[language]).toContain(vector.cause);
+    expect(logs[0]).toContain("worker cause: "+vector.cause);
+    expect(block).toContain("worker cause: "+vector.cause);
+   }else{
+    expect(block).not.toContain("worker cause:");
+-   expect(refusal.fields.message).toBe("RepoError: "+error.message);
++   expect(refusal.fields.message).toEqual({en:renderRepoErrorV1(error,"en"),de:renderRepoErrorV1(error,"de")});
+   }
+  }finally{await pool.close();rmSync(directory,{recursive:true,force:true});}
+ });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧯️failure/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧯️failure/🟦️.ts
+index 9d398cfd8db382dc0fd7c5b2dcaa18f28a7134ff..14306b4d8fe7a702f0b3c9318d1c764f8ab614fc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧯️failure/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧯️failure/🟦️.ts
+@@ -7,6 +7,9 @@ import {accessDeniedOfV1,deniedPlaceOfV1,failureBlockV1,failureDetailV1,failureM
+ import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
+ import {ResourceLeaseTimeoutErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
+ import {LeaseOrderErrorV1,type LeaseViolationV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🟦️.ts";
++import {renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
++import {errorMessageV1,errorOfMessageV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs";
++import {refuseBuildV1} from "../../../📖️texts/🟦️.ts";
+ import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+ 
+ const perm=Object.assign(new Error("Relative filesystem fstatat failed (EPERM)"),{code:"EPERM"}),home="/Users/worker",logs:string[]=[];
+@@ -163,6 +166,19 @@ test("g1-m02 round 27 try 2: the typed graph memory refusal (reference fb106d37,
+  for(const language of ["en","de"]){const text=table[language]["host-graph-memory-refused"] as string;expect(text,language).toBeTruthy();expect(placeholders(text)).toEqual(["free","granted","key","need","seconds"]);}
+ });
+ 
++test("a refusal of a catalog reaches the client as its sentence in each language and never as its machine line, thrown in the service, sent by a worker, from a catalog the service does not know, or as the cause of a project's failure",()=>{
++ const base="/run/semio",thrown=refuseBuildV1("failed","resident.the-machine-daemon-has-no-usable-socket",{base,socketMaximumBytes:"103"}),sent=errorOfMessageV1(JSON.parse(JSON.stringify({type:"error",...errorMessageV1(thrown)})));
++ const foreign=errorOfMessageV1({type:"error",message:"failed elsewhere.gone {}",stack:"",refusal:{code:"failed",key:"elsewhere.gone",values:{},texts:{en:"The place is gone",de:"Der Ort ist weg"}}});
++ const owner=(cause:Error)=>Object.assign(new Error("owner",{cause}),{code:"BUILD_OWNER_FAILED",owners:[{name:"app"}]});
++ for(const [error,english,german] of [[thrown,"no usable socket path below /run/semio","keinen nutzbaren Socket-Pfad"],[sent,"no usable socket path below /run/semio","keinen nutzbaren Socket-Pfad"],[foreign,"The place is gone","Der Ort ist weg"],[owner(thrown),"no usable socket path below /run/semio","keinen nutzbaren Socket-Pfad"]] as const){
++  const refusal=refuse(error,{root:"/Users/Shared/semio"}),shown=renderBothV1(refusal.key,refusal.fields);
++  expect(shown.en).toContain(english);expect(shown.de).toContain(german);expect(shown.de).not.toContain(english);
++  for(const text of [shown.en,shown.de]){expect(text).not.toContain("{");expect(text).not.toContain("RepoError");expect(text).not.toMatch(/failed (?:build|elsewhere)\./u);}
++ }
++ const streak={cause:"",count:0},options={log:()=>undefined,logPath:"/log",root:"/Users/Shared/semio",streak,sameCauseMaximum:2};
++ expect([failureRefusalV1(thrown,options).key,failureRefusalV1(sent,options).key]).toEqual(["internal","internal-repeated"]);
++});
++
+ test("an unexpected failure carries its message in the refusal fields and in both texts, and its block lands in the origin folder of the store",async()=>{
+   const store=mkdtempSync(join(tmpdir(),"fail-store-")),error=Object.assign(new TypeError("x is not iterable"),{code:"E_BOOM"});
+   await storeGateV1.settle(store);

@@ -1,0 +1,58 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts
+@@ -6,6 +6,7 @@
+ import nativeStorageSchema from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
+ import nativeMountSchema from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🧬️schema/🔣️json/🟦️.ts";
+ import {randomBytes} from "node:crypto";
++import {holderCensusCommandV1,judgeHolderCensusV1,type HolderQuestionV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {requireIssuedResourceControlInvocationV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import {acquireResourceLease,acquireQueuedResourceLease,checkResourceLeaseControl,ResourceLeaseTimeoutErrorV1,type ResourceLeaseControl} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+@@ -25,15 +26,22 @@
+ import {imageSlack,imageRecoverySkipReasonV1,type ImageReclaimSkipReasonV1} from "../🧭️volume/🟦️.ts";
+ const protocol=schema.$defs.InactivePublicationProtocol.const;
+ 
+-/** 🎚️ Issues the adapter's bounded signal through the same Original before capturing an image command. */
++/** 🔭️ The holder question a command puts, `undefined` when it is not a command of the holder census. */
++function askedHoldersV1(program:string,args:readonly string[]):HolderQuestionV1|undefined{
++ const path=args.at(-1);if(path===undefined)return undefined;
++ return(["paths","mount"]as const).map(of=>({of,paths:[path]})).find(question=>{const census=holderCensusCommandV1(question,"darwin")!;return program===census.program&&args.length===census.args.length&&args.every((part,index)=>part===census.args[index]);});
++}
++
++/** 🎚️ Issues the adapter's bounded signal through the same Original before capturing an image command. A command of the holder census is judged by the census: an answer it cannot give rejects, and an absent path has no holder. */
+ export function repositoryImageCommandRunnerV1(control:ResourceLeaseControl,directory:string,output:Readonly<{maximumBytes:number;maximumLines:number}>){
+  return (program:string,args:readonly string[],signal?:AbortSignal)=>withRequestedIssuedResourceControlV1(control,0,
+   async actual=>{
+-   if(program!=="lsof"||args.length!==4||args[0]!=="-F"||args[1]!=="pc"||args[2]!=="--")return captureOwnedCommandV1(program,args,directory,{control:actual,output});
+-   try{lstatSync(args[3]!);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return "";throw error;}
++   const question=askedHoldersV1(program,args);
++   if(question===undefined)return captureOwnedCommandV1(program,args,directory,{control:actual,output});
++   try{lstatSync(question.paths[0]!);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return "";throw error;}
+    const result=await captureOwnedCommandResultV1(program,args,directory,{control:actual,output});
+-   if(result.signal===null&&result.status===0&&result.stderr.trim()==="")return result.stdout;
+-   if(result.signal===null&&result.status===1&&result.stderr.trim()==="")return result.stdout;
++   const answer=judgeHolderCensusV1({status:result.signal===null?result.status:null,stdout:result.stdout,stderr:result.stderr},question);
++   if(answer.kind!=="unknown")return result.stdout;
+    throw Error(`${program} ${args.join(" ")} exited with status ${result.status} signal ${result.signal}\n${result.stderr}`);
+   },signal);
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🎚️signal/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🎚️signal/🟦️.ts
+@@ -9,6 +9,7 @@
+ import {withBuildTestInvocationV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
+ import * as routing from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import {repositoryImageCommandRunnerV1} from "../../🧰️maintenance/🟦️.ts";
++import {holderCensusCommandV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import corpus from "./🔣️.json" with {type:"json"};
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ 
+@@ -45,7 +46,8 @@
+    try{
+    const oracle=spawnSync("lsof",["-F","pc","--",image],{encoding:"utf8"});
+    expect(oracle.status).toBe(row.held?0:1);expect(!!oracle.stdout.trim()).toBe(row.held);
+-   expect(!!(await run("lsof",["-F","pc","--",image])).trim()).toBe(row.held);
++   const census=holderCensusCommandV1({of:"paths",paths:[image]},"darwin")!;
++   expect(!!(await run(census.program,census.args)).trim()).toBe(row.held);
+    expect(await run(process.execPath,["-e","process.stdout.write('still open')"])).toBe("still open");
+    }finally{if(handle!==undefined)closeSync(handle);}
+   }

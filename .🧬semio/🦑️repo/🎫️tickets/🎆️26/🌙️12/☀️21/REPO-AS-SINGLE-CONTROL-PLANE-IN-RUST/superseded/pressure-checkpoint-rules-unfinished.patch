@@ -1,0 +1,35 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📸️pressure-checkpoint/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📸️pressure-checkpoint/🟦️.ts
+@@ -30,7 +30,7 @@
+  const {atMs:at,startedAtMs:started}=input;
+  if(row.birthEpochMs!==undefined){
+   const born=row.birthEpochMs;
+-  return Number.isSafeInteger(born)&&born>0&&born<=at&&born<=8.64e15?{at:born,stamp:new Date(born).toISOString(),exact:true}:null;
++  return Number.isSafeInteger(born)&&born>0&&born<=at&&born<=8.64e15&&!(started!==undefined&&started>0&&started<=at&&born>started)?{at:born,stamp:new Date(born).toISOString(),exact:true}:null;
+  }
+  const wall=processTableStartV1(parsePosixProcessStartV1(row.start));
+  if(wall===null)return null;
+@@ -100,10 +100,12 @@
+ 
+ /** 📷️ Records verifiable, bounded ownership and resident memory from the pressure census. */
+ export function pressureCheckpointV2(input:InputV2,code:string){
+- const rows=censusOf(input),roots=new Map<number,boolean>(),matches=new Map<number,number[]>();
++ const rows=censusOf(input),roots=new Map<number,boolean>(),matches=new Map<number,number[]>(),contradicted=new Set<number>(),identities=new Map<string,number>();
++  for(const grant of input.grants)identities.set(grant.id,(identities.get(grant.id)??0)+1);
+  const allGrants=[...input.grants].sort((a,b)=>b.reservedMegabytes-a.reservedMegabytes||a.pid-b.pid||a.id.localeCompare(b.id,"en")||(a.startMs??0)-(b.startMs??0)||(a.parentId??"").localeCompare(b.parentId??"","en"));
+  const grantRows=allGrants.map((grant,index)=>{
+-  const birth=rows.get(grant.pid)?.birth,matched=matchingGrant(birth,grant,input.atMs);
++  const birth=rows.get(grant.pid)?.birth,matched=identities.get(grant.id)===1&&matchingGrant(birth,grant,input.atMs);
++   if(!matched)contradicted.add(grant.pid);
+   roots.set(grant.pid,matched||roots.get(grant.pid)===true);
+   if(matched){
+    const indices=matches.get(grant.pid)??[];indices.push(index);matches.set(grant.pid,indices);
+@@ -118,7 +120,7 @@
+   const byDepth=path.map(({row},depth)=>({depth,grants:matches.get(row.pid)??[]}));
+   const associations=byDepth.reduce((count,row)=>count+row.grants.length,0);
+   const start=(sample?.birth?.exact&&direct?sample.birth.stamp:subject.start)?.slice(0,64)||null;
+-  return {subject,start,byDepth,unverified,associations};
++  return {subject,start,byDepth,unverified:unverified||path.some(({row})=>contradicted.has(row.pid)),associations};
+  });
+  const grants=grantRows.slice(0,policy.maximumRows);
+  const subjectRows=()=>associations.map(({subject,start,byDepth,unverified,associations:total})=>{

@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "scheme": "semio-blob:",
+  "maximumBytes": 1073741824,
+  "cases": [
+    {
+      "name": "minimum",
+      "url": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1b",
+      "expected": {
+        "root": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "byteSize": 1
+      }
+    },
+    {
+      "name": "maximum",
+      "url": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1073741824b",
+      "expected": {
+        "root": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "byteSize": 1073741824
+      }
+    },
+    {
+      "name": "zero",
+      "url": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:0b",
+      "expected": null
+    },
+    {
+      "name": "leading-zero",
+      "url": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:01b",
+      "expected": null
+    },
+    {
+      "name": "over-maximum",
+      "url": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1073741825b",
+      "expected": null
+    },
+    {
+      "name": "negative",
+      "url": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:-1b",
+      "expected": null
+    },
+    {
+      "name": "decimal",
+      "url": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1.0b",
+      "expected": null
+    },
+    {
+      "name": "uppercase-root",
+      "url": "semio-blob:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:1b",
+      "expected": null
+    },
+    {
+      "name": "uppercase-scheme",
+      "url": "SEMIO-BLOB:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1b",
+      "expected": null
+    },
+    {
+      "name": "wrong-scheme",
+      "url": "https:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1b",
+      "expected": null
+    },
+    {
+      "name": "image",
+      "url": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1x1",
+      "expected": null
+    },
+    {
+      "name": "two-references",
+      "url": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1b,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:2b",
+      "expected": null
+    },
+    {
+      "name": "duplicate",
+      "url": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1b,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1b",
+      "expected": null
+    },
+    {
+      "name": "short-root",
+      "url": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1b",
+      "expected": null
+    },
+    {
+      "name": "suffix",
+      "url": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1b?x",
+      "expected": null
+    },
+    {
+      "name": "empty",
+      "url": "semio-blob:",
+      "expected": null
+    }
+  ]
+}

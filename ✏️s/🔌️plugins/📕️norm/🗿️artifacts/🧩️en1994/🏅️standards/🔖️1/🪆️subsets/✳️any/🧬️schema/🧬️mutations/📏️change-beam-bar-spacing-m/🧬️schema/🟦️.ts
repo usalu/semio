@@ -8,4 +8,4 @@ export interface ChangeBeamBarSpacingM {
   newBarSpacingM: number;
 }
 
-export const parseChangeBeamBarSpacingM: NormWireReader<ChangeBeamBarSpacingM> = normWireObject<ChangeBeamBarSpacingM>({ id: normWireRequired(normWireString), newBarSpacingM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBeamBarSpacingM: NormWireReader<ChangeBeamBarSpacingM> = normWireObject<ChangeBeamBarSpacingM>({ id: normWireRequired(normWireString), newBarSpacingM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

@@ -106,7 +106,7 @@ impl<const N:usize> RetainedDiagnosticPreparation<N>{
   for part in &spec.parts[..spec.parts_len]{match part{RetainedDiagnosticPart::Target(index)|RetainedDiagnosticPart::Detail(index) if *index>=N=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"semantic diagnostic part target is out of bounds")),_=>{}}}
   let parts=&spec.parts[..spec.parts_len];
   let needs_list=parts.iter().any(|part|matches!(part,RetainedDiagnosticPart::ListCount|RetainedDiagnosticPart::TotalCount|RetainedDiagnosticPart::ListJoined));
-  if listed!=needs_list{return Err(ValueError::invariant("diagnostic declaration and list owner disagree"));}
+  if needs_list&&!listed{return Err(ValueError::invariant("diagnostic declaration requires a target list"));}
   if listed&&(parts.iter().any(|part|matches!(part,RetainedDiagnosticPart::Target(_)))||(0..N).any(|index|!parts.iter().any(|part|matches!(part,RetainedDiagnosticPart::Detail(slot) if *slot==index)))){
    return Err(ValueError::invariant("a list diagnostic's fixed inputs must be referenced details"));
   }

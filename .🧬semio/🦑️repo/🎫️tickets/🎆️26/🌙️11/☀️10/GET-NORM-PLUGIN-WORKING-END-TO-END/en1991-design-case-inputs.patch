@@ -1,0 +1,1877 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+index 1420065..3133367 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -236,7 +236,7 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+         out.update(loads)
+         out["total"] = math.fsum(loads.values())
+     elif entry == "E11.02":
+-        line = n["wall_load"] if "wall_load" in n else n["wall_gamma"] * n["wall_thickness"] * n["wall_height"] + n.get("finish", 0.0)
++        line = n["wall_load"] if "wall_load" in n else n["wall_gamma"] * n["wall_thickness"] * n["wall_height"] + n["finish"]
+         out["line"] = line
+         out["delta_q"] = KN * next(q for limit, q in PARTITION_BANDS[annex] if line <= limit * KN)
+     elif entry == "E11.09":
+@@ -250,7 +250,7 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+                          "library": 2087, "school": 397, "shopping": 835, "theatre": 417, "transport": 139}
+             out["q_fd"] = gamma * (fire_load[s["occupancy"]] * n["bb_use_chi"] + n["bb_construction_mj"]) * 1e6
+     elif entry == "E12.03":
+-        if any(n.get(key, 0.0) or s.get(key) for key in ACTIVE_MEASURE_INPUTS):
++        if any(n[key] for key in ACTIVE_MEASURE_INPUTS):
+             raise ValueError("active fire-fighting measures are not modelled by this oracle")
+         delta_q1 = float(np.interp(np.log(max(n["area"], 1.0)), np.log([25.0, 250.0, 2500.0, 5000.0, 10000.0]), [1.10, 1.50, 1.90, 2.00, 2.13]))
+         out["delta_q1"] = delta_q1
+@@ -280,9 +280,9 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+         th = {"standard": lambda t: 20 + 345 * np.log10(8 * t + 1), "external": lambda t: 20 + 660 * (1 - 0.687 * np.exp(-0.32 * t) - 0.313 * np.exp(-3.8 * t)), "hydrocarbon": lambda t: 20 + 1080 * (1 - 0.325 * np.exp(-0.167 * t) - 0.675 * np.exp(-2.5 * t))}[c](t)
+         out["theta_g"] = float(th) + 273.15
+     elif entry == "E12.02":
+-        out.update(parametric(n["a_f"], n["a_t"], n["a_v"], n["h_eq"], n["b"], n["q_fd_mj"], n.get("t_lim_min", 20.0) / 60.0))
++        out.update(parametric(n["a_f"], n["a_t"], n["a_v"], n["h_eq"], n["b"], n["q_fd_mj"], n["t_lim_min"] / 60.0))
+     elif entry == "E12.04":
+-        av, ah, h = n["alpha_v"], n.get("alpha_h", 0.0), n["height"]
++        av, ah, h = n["alpha_v"], n["alpha_h"], n["height"]
+         bv = max(10.0, 12.5 * (1 + 10 * av - av * av))
+         wf = max(0.5, (6 / h) ** 0.3 * (0.62 + 90 * (0.4 - av) ** 4 / (1 + bv * ah)))
+         out["t_ed"] = n["q_fd_mj"] * n["k_b"] * wf * 60.0
+@@ -293,15 +293,15 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+         out.update({"L_f": lf, "z_0": z0, "theta": min(900.0, 20 + 0.25 * (0.8 * q) ** (2 / 3) * (z - z0) ** (-5 / 3)) + 273.15})
+     elif entry == "E12.06":
+         tg, tm = n["theta_g_c"] + 273.15, n["theta_m_c"] + 273.15
+-        out["h_net"] = n.get("alpha_c", 25.0) * (tg - tm) + 1.0 * n.get("eps_m", 0.8) * 1.0 * SIGMA_EN1991_1_2 * (tg ** 4 - tm ** 4)
++        out["h_net"] = n["alpha_c"] * (tg - tm) + 1.0 * n["eps_m"] * 1.0 * SIGMA_EN1991_1_2 * (tg ** 4 - tm ** 4)
+     elif entry == "E12.07":
+-        out["eta_fi"] = (n["g_k"] + n["psi"] * n["q_k"]) / (n.get("gamma_g", 1.35) * n["g_k"] + n.get("gamma_q", 1.5) * n["q_k"])
++        out["eta_fi"] = (n["g_k"] + n["psi"] * n["q_k"]) / (n["gamma_g"] * n["g_k"] + n["gamma_q"] * n["q_k"])
+     elif entry == "E12.09":
+         out["phi"] = view_factor(n["height"] / n["distance"], n["width"] / n["distance"])
+     elif entry == "E13.02":
+         sk = snow_ground(s["zone"], n["altitude"])
+         out["s_k"] = sk
+-        if n.get("north_german_lowland", 0.0) > 0.5:
++        if n["north_german_lowland"] > 0.5:
+             out["s_Ad"] = 2.3 * sk
+     elif entry == "E13.03":
+         a = n["alpha"]
+@@ -331,15 +331,15 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+         out["factor"] = gumbel_ratio(n["v"], 1.0 / n["n_years"], "snow")
+     elif entry == "E14.01":
+         vb0 = {1: 22.5, 2: 25.0, 3: 27.5, 4: 30.0}[int(n["zone"])]
+-        out.update({"v_b": vb0, "q_b": 0.5 * n.get("rho", 1.25) * vb0 ** 2})
++        out.update({"v_b": vb0, "q_b": 0.5 * n["rho"] * vb0 ** 2})
+     elif entry == "E14.02":
+         qb0 = 0.5 * 1.25 * {1: 22.5, 2: 25.0, 3: 27.5, 4: 30.0}[int(n["zone"])] ** 2
+-        out["q_p"] = na_profile(qb0, n["z"], n.get("coast", 0.0) > 0.5)
++        out["q_p"] = na_profile(qb0, n["z"], n["coast"] > 0.5)
+     elif entry == "E14.03":
+         phi, sf = n["phi"], n["s"]
+         out["c_o"] = 1.0 if phi < 0.05 else (1 + 2 * sf * phi if phi <= 0.3 else 1 + 0.6 * sf)
+     elif entry == "E14.05":
+-        kr, cr, vm, iv, qp = en_profile(n["z"], int(n["terrain"]), n["v_b"], n.get("rho", 1.25), n.get("c_o", 1.0))
++        kr, cr, vm, iv, qp = en_profile(n["z"], int(n["terrain"]), n["v_b"], n["rho"], n["c_o"])
+         out.update({"k_r": kr, "c_r": cr, "v_m": vm, "I_v": iv, "q_p": qp})
+     elif entry == "E14.06":
+         p = n["p"] if "p" in n else 1.0 / n["n_years"]
+@@ -350,8 +350,8 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+         a, bz = (d, 0.0) if e >= 5 * d else ((e / 5, d - e / 5) if e >= d else (e / 5, 4 * e / 5))
+         out.update({"e": e, "A": a, "B": bz, "C": 0.0 if e >= d else d - e})
+     elif entry == "E14.08" and s["zone"] in "ABCDE":
+-        c10, c1 = wall_cpe(s["zone"], n.get("h_over_d", 1.0))
+-        out.update({"c_pe10_0": c10, "c_pe1_0": c1, "c_pe_area_0": float(np.interp(math.log10(max(min(n.get("area", 10.0), 10.0), 1.0)), [0.0, 1.0], [c1, c10]))})
++        c10, c1 = wall_cpe(s["zone"], n["h_over_d"])
++        out.update({"c_pe10_0": c10, "c_pe1_0": c1, "c_pe_area_0": float(np.interp(math.log10(max(min(n["area"], 10.0), 1.0)), [0.0, 1.0], [c1, c10]))})
+     elif entry == "E14.08" and s["zone"] == "F" and s.get("roof_type") == "flat":
+         e, b, d = n["e"], n["b"], n["d"]
+         f = e / 4 * e / 10
+@@ -359,20 +359,20 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+         h = (e / 2 - e / 10) * b
+         out.update({"area_f": f, "area_g": g, "area_h": h, "area_i": b * d - 2 * f - g - h, "c_pe_area_0": float(np.interp(math.log10(n["area"]), [0.0, 1.0], [-2.5, -1.8]))})
+     elif entry == "E14.12":
+-        out.update(structural_factor(n["h"], n["b"], int(n["terrain"]), n["v_b"], n["delta"], n.get("n_1", 46.0 / n["h"])))
++        out.update(structural_factor(n["h"], n["b"], int(n["terrain"]), n["v_b"], n["delta"], n["n_1"]))
+     elif entry == "E14.13":
+-        out["F_w"] = 0.5 * n.get("rho", 1.25) * n["v_b"] ** 2 * n["c_e"] * n["c_fx"] * n["a_ref"]
++        out["F_w"] = 0.5 * n["rho"] * n["v_b"] ** 2 * n["c_e"] * n["c_fx"] * n["a_ref"]
+     elif entry == "E14.14":
+-        out["v_crit"] = n["b"] * n["n"] / n.get("st", 0.18)
++        out["v_crit"] = n["b"] * n["n"] / n["st"]
+         if "delta_s" in n:
+-            out["Sc"] = 2 * n["delta_s"] * n["m_e"] / (n.get("rho", 1.25) * n["b"] ** 2)
++            out["Sc"] = 2 * n["delta_s"] * n["m_e"] / (n["rho"] * n["b"] ** 2)
+     elif entry == "E14.16" and "b" in n:
+-        out["Re"] = n["b"] * math.sqrt(2 * n["q_p"] / n.get("rho", 1.25)) / 15e-6
++        out["Re"] = n["b"] * math.sqrt(2 * n["q_p"] / n["rho"]) / 15e-6
+     elif entry == "E15.01":
+         shifts = {1: (-3, 16, 12e-6), 2: (4, 4, 12e-6), 3: (8, 2, 10e-6)}[int(n["deck_type"])]
+         temin, temax = n["t_min_c"] + shifts[0], n["t_max_c"] + shifts[1]
+-        t0 = n.get("t_0_c", 10.0)
+-        l = n.get("length", 100.0)
++        t0 = n["t_0_c"]
++        l = n["length"]
+         out.update({"T_e_min": temin + 273.15, "T_e_max": temax + 273.15, "dT_con": t0 - temin, "dT_exp": temax - t0, "dL_con": shifts[2] * (t0 - temin) * l, "dL_exp": shifts[2] * (temax - t0) * l})
+     elif entry == "E15.03":
+         out["sigma"] = n["e"] * n["alpha"] * n["dt"]
+@@ -390,13 +390,13 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+             out["snow_probability"] = 1 / years
+     elif entry == "E16.03":
+         cp = wind_probability_factor(n["p"])
+-        out.update({"c_prob": cp, "v_b": n["v_b"] * cp, "q_b": 0.5 * n.get("rho", 1.25) * (n["v_b"] * cp) ** 2})
++        out.update({"c_prob": cp, "v_b": n["v_b"] * cp, "q_b": 0.5 * n["rho"] * (n["v_b"] * cp) ** 2})
+     elif entry == "E17.06":
+         g, q, psi, sp, l = n["g_k"], n["q_k"], n["psi"], n["s"], n["l"]
+         tp, ti = 0.4 * (g + psi * q) * sp * l, 0.8 * (g + psi * q) * sp * l
+         out.update({"T_p": tp, "T_i": ti, "T_p_req": max(tp, 75e3), "T_i_req": max(ti, 75e3)})
+     elif entry == "E17.08":
+-        energy, f_el = 0.5 * n["mass"] * n["speed"] ** 2, n["speed"] * math.sqrt(n.get("k", 3e5) * n["mass"])
++        energy, f_el = 0.5 * n["mass"] * n["speed"] ** 2, n["speed"] * math.sqrt(n["k"] * n["mass"])
+         out.update({"energy": energy, "F_el": f_el})
+         if "f_pl" in n and "y_el" in n:
+             out["y_max"] = n["y_el"] + (energy - f_el * n["y_el"] / 2) / n["f_pl"]
+@@ -424,12 +424,12 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+             out["braking"] = min(20e3 * n["loaded_length"], 6000e3)
+     elif entry == "E3.01":
+         mn, beta = {"HC1": (1.05, 0.17), "HC2": (1.10, 0.34), "HC3": (1.15, 0.51), "HC4": (1.20, 0.68)}[s["hoist_class"]]
+-        out["phi_2"] = mn + beta * n.get("v_h", 0.0)
++        out["phi_2"] = mn + beta * n["v_h"]
+         if "dm_over_m" in n:
+             out["phi_3"] = 1 - n["dm_over_m"] * (1 + n["beta_3"])
+     elif entry == "E3.02":
+         mn, beta = {"HC1": (1.05, 0.17), "HC2": (1.10, 0.34), "HC3": (1.15, 0.51), "HC4": (1.20, 0.68)}[s["hoist_class"]]
+-        out["Q_r_max"] = (n.get("phi_1", 1.1) * n["q_c"] + (mn + beta * n.get("v_h", 0.0)) * n["q_h"]) / n["wheels"]
++        out["Q_r_max"] = (n["phi_1"] * n["q_c"] + (mn + beta * n["v_h"]) * n["q_h"]) / n["wheels"]
+     elif entry == "E3.03":
+         out.update({"K": 0.2 * n["sum_q_r"], "H_L": 1.5 * 0.2 * n["sum_q_r"] / n["runway_beams"], "f_skew": 0.3 * (1 - math.exp(-250 * n["skew_rad"])), "H_B": n["phi_7"] * n["v_1"] * math.sqrt(n["m_c"] * n["s_b"]), "H_T": n["xi"] * n["m_drive"] / n["a"]})
+     elif entry == "E4.02":
+@@ -444,14 +444,14 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+         out["p_hf_max"] = janssen(n["gamma"], mu / 1.15, 1.2 * k, a, n["z"])["p_hf"]
+         out["p_wf_max"] = 1.15 * mu * janssen(n["gamma"], 1.15 * mu, k / 1.2, a, n["z"])["p_hf"]
+     elif entry in ("E13.01", "E13.12"):
+-        out["s"] = n["mu"] * n.get("c_e", 1.0) * n.get("c_t", 1.0) * n["s_k"]
++        out["s"] = n["mu"] * n["c_e"] * n["c_t"] * n["s_k"]
+     elif entry == "E14.10" and "c_f" in n:
+-        out["F_w"] = n.get("c_s", 1.0) * n.get("c_d", 1.0) * n["c_f"] * n["q_p"] * n["a_ref"]
+-        out["z_e"] = n.get("z_g", 0.0) + n["h"] / 2.0
++        out["F_w"] = n["c_s"] * n["c_d"] * n["c_f"] * n["q_p"] * n["a_ref"]
++        out["z_e"] = n["z_g"] + n["h"] / 2.0
+     elif entry == "E14.11" and "c_f" in n:
+-        out["F_w"] = n.get("c_s", 1.0) * n.get("c_d", 1.0) * n["c_f"] * n["q_p"] * n["a_ref"]
++        out["F_w"] = n["c_s"] * n["c_d"] * n["c_f"] * n["q_p"] * n["a_ref"]
+     elif entry == "E15.06":
+-        out["movement"] = n["alpha"] * (n["dt"] + n.get("margin_k", 0.0)) * n["length"]
++        out["movement"] = n["alpha"] * (n["dt"] + n["margin_k"]) * n["length"]
+     if not out:
+         out = ev_more(entry, annex, n, s, v)
+     return out
+@@ -510,7 +510,7 @@ def ev_more(entry: str, annex: str, n: dict, s: dict, v: dict) -> dict:
+         net, hoist = FORKLIFT[int(n["class"])]
+         out["axle"] = {"pneumatic": 1.4, "solid": 2.0}[s["tyres"]] * (net + hoist) * KN
+     elif entry in ("E11.08", "E2.06"):
+-        depth = n.get("cover", n.get("pavement", 0.0)) + n.get("slab_thickness", 0.0) / 2.0
++        depth = n["cover" if entry == "E11.08" else "pavement"] + n["slab_thickness"] / 2.0
+         sa, sb = spread_footprint(n["a"], n["b"], depth)
+         out["footprint"] = sa * sb
+         out["pressure"] = n["load"] / (sa * sb)
+@@ -521,9 +521,9 @@ def ev_more(entry: str, annex: str, n: dict, s: dict, v: dict) -> dict:
+         out["mu2"] = min(1.6, 0.8 + 0.8 * (a1 + a2) / 2.0 / 30.0)
+     elif entry == "E13.09":
+         sk = snow_ground(s["zone"], n["altitude"]) if de else n["s_k"]
+-        if de and n.get("north_german_lowland", 0.0) < 0.5:
++        if de and n["north_german_lowland"] < 0.5:
+             raise ValueError("exceptional snow load applies to the North German lowland only")
+-        out["s_Ad"] = (2.3 if de else n.get("c_esl", 2.0)) * sk
++        out["s_Ad"] = (2.3 if de else n["c_esl"]) * sk
+     elif entry == "E13.11":
+         out["gamma"] = SNOW_WEIGHT[s["state"]] * KN
+     elif entry == "E12.08":
+@@ -532,18 +532,18 @@ def ev_more(entry: str, annex: str, n: dict, s: dict, v: dict) -> dict:
+         out["theta_g"] = float(np.interp(n["t_min"], v["times_min"], v["temps_c"])) + 273.15
+     elif entry == "E14.04":
+         z0, zmin = terrain_params(int(n["terrain"]))
+-        out["I_v"] = 1.0 / (n.get("c_o", 1.0) * math.log(max(n["z"], zmin) / z0))
++        out["I_v"] = 1.0 / (n["c_o"] * math.log(max(n["z"], zmin) / z0))
+     elif entry == "E14.09":
+-        qp, cpe, cs, cd = n["q_p"], n["c_pe"], n.get("c_s", 1.0), n.get("c_d", 1.0)
++        qp, cpe, cs, cd = n["q_p"], n["c_pe"], n["c_s"], n["c_d"]
+         pressure = lambda cpi: qp * (cpe - cpi) * cs * cd
+         out["w_0"], out["w_1"] = pressure(0.2), pressure(-0.3)
+         ratio = n.get("dominant_ratio", 0.0)
+         if ratio >= 2.0:
+             out["c_pi_dominant"] = interp(ratio, (2.0, 3.0), (0.75, 0.90)) * cpe
+-        out["w_governing"] = max(abs(pressure(c)) for c in (0.2, -0.3, n.get("c_pi", 0.2)))
++        out["w_governing"] = max(abs(pressure(c)) for c in (0.2, -0.3, n["c_pi"]))
+     elif entry == "E14.15":
+         h = n["h"]
+-        out.update({"n_1": 46.0 / h, "phi": (n.get("z", h) / h) ** MODE_EXPONENT[s["mode"]], "delta_s": DELTA_S[s["structure"]]})
++        out.update({"n_1": 46.0 / h, "phi": (n["z"] / h) ** MODE_EXPONENT[s["mode"]], "delta_s": DELTA_S[s["structure"]]})
+     elif entry == "E15.02":
+         heat, cool = DECK_GRADIENT[s["deck"]]
+         kh, kc = (n["k_sur_heat"], n["k_sur_cool"]) if "k_sur_heat" in n and "k_sur_cool" in n else SURFACING[s["surfacing"]]
+@@ -552,13 +552,13 @@ def ev_more(entry: str, annex: str, n: dict, s: dict, v: dict) -> dict:
+         shift = 0.5 * n["altitude"] / 100.0
+         out.update({"t_min": n["t_min_c"] - shift + 273.15, "t_max": n["t_max_c"] - shift + 273.15})
+     elif entry == "E15.08":
+-        t0 = n.get("t_0_c", 10.0)
++        t0 = n["t_0_c"]
+         out.update({"t_0": t0 + 273.15, "dT_con": t0 - n["t_min_c"], "dT_exp": n["t_max_c"] - t0})
+     elif entry == "E16.02":
+-        out["Q_ca"] = n.get("q_ca", 1000.0) * n["area"]
++        out["Q_ca"] = n["q_ca"] * n["area"]
+         if "gamma" in n and "h" in n:
+             out["p_fresh"] = n["gamma"] * n["h"]
+-            out["p_total"] = n["gamma"] * n["h"] + n.get("q_ca_concreting", 750.0)
++            out["p_total"] = n["gamma"] * n["h"] + n["q_ca_concreting"]
+     elif entry == "E16.06":
+         out["Q_c_sum"] = math.fsum(v["q_ci"])
+     elif entry == "E17.01":
+@@ -581,8 +581,8 @@ def ev_more(entry: str, annex: str, n: dict, s: dict, v: dict) -> dict:
+             out[f"udl_{i}"] = udl(i) * wl
+         out["udl_rest"] = LM1_DE["rest"] * max(rem, 0.0)
+     elif entry == "E2.03":
+-        axle = n.get("axle", 400e3)
+-        out.update({"axle": axle, "wheel_pressure": axle / 2.0 / (n.get("a", 0.35) * n.get("b", 0.60))})
++        axle = n["axle"]
++        out.update({"axle": axle, "wheel_pressure": axle / 2.0 / (n["a"] * n["b"])})
+     elif entry == "E2.04":
+         out["total"] = n["axles"] * n["axle_load"]
+     elif entry == "E2.05":
+@@ -601,10 +601,10 @@ def ev_more(entry: str, annex: str, n: dict, s: dict, v: dict) -> dict:
+     elif entry == "E2.13":
+         out["resonance"] = n["frequency"]
+     elif entry == "E2.14":
+-        out.update({"axle": n.get("alpha", 1.0) * 250e3, "udl": n.get("alpha", 1.0) * 80e3})
++        out.update({"axle": n["alpha"] * 250e3, "udl": n["alpha"] * 80e3})
+     elif entry == "E2.15":
+         udl, length = RAIL_SW[s["model"]]
+-        out.update({"udl": n.get("alpha", 1.0) * udl, "total": n.get("alpha", 1.0) * udl * length})
++        out.update({"udl": n["alpha"] * udl, "total": n["alpha"] * udl * length})
+     elif entry == "E3.04":
+         out.update({"static": 1.25 * n["q_h"], "dynamic": 1.1 * n["q_h"]})
+     elif entry == "E3.05":
+@@ -624,7 +624,7 @@ def ev_more(entry: str, annex: str, n: dict, s: dict, v: dict) -> dict:
+         a = n["a_over_u"] if "a_over_u" in n else n["dc"] / 4.0
+         p_hf = janssen(n["gamma"], mu, k, a, n["z"])["p_hf"]
+         if entry == "E4.04":
+-            out.update({"p_he": n.get("c_h", 1.15) * p_hf, "p_we": n.get("c_w", 1.10) * mu * p_hf, "p_pf": 0.2 * p_hf})
++            out.update({"p_he": n["c_h"] * p_hf, "p_we": n["c_w"] * mu * p_hf, "p_pf": 0.2 * p_hf})
+         else:
+             out["p_pf"] = 0.2 * janssen(n["gamma"], mu / 1.15, 1.2 * k, a, n["z"])["p_hf"]
+         if "dc" in n:
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🧮️closed-forms/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🧮️closed-forms/🐍️.py
+index ebd4cae..9c0fec3 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🧮️closed-forms/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🧮️closed-forms/🐍️.py
+@@ -55,13 +55,13 @@ def derive(entry: str, annex: str, n: dict, s: dict, ndp) -> dict:
+     """🧪 Third-party values of one catalogue entry for the keys it can derive independently."""
+     out: dict[str, float] = {}
+     if entry == "E12.04":
+-        av, ah, h = sp.Float(n["alpha_v"]), sp.Float(n.get("alpha_h", 0.0)), sp.Float(n["height"])
++        av, ah, h = sp.Float(n["alpha_v"]), sp.Float(n["alpha_h"]), sp.Float(n["height"])
+         bv = sp.Max(10, sp.Rational(25, 2) * (1 + 10 * av - av**2))
+         wf = sp.Max(sp.Rational(1, 2), (6 / h) ** sp.Float(0.3) * (sp.Float(0.62) + 90 * (sp.Float(0.4) - av) ** 4 / (1 + bv * ah)))
+         out["t_ed"] = float(n["q_fd_mj"] * n["k_b"] * wf * 60)
+     elif entry == "E12.07":
+         g, q, psi = sp.symbols("g q psi")
+-        out["eta_fi"] = float(((g + psi * q) / (sp.Float(n.get("gamma_g", 1.35)) * g + sp.Float(n.get("gamma_q", 1.5)) * q)).subs({g: n["g_k"], q: n["q_k"], psi: n["psi"]}))
++        out["eta_fi"] = float(((g + psi * q) / (sp.Float(n["gamma_g"]) * g + sp.Float(n["gamma_q"]) * q)).subs({g: n["g_k"], q: n["q_k"], psi: n["psi"]}))
+     elif entry == "E13.03":
+         mu1 = interpolate.interp1d([0.0, 30.0, 60.0], [0.8, 0.8, 0.0], bounds_error=False, fill_value=(0.8, 0.0))
+         out["mu1"] = float(mu1(n["alpha"]))
+@@ -82,17 +82,17 @@ def derive(entry: str, annex: str, n: dict, s: dict, ndp) -> dict:
+     elif entry == "E13.08":
+         out["F_s"] = float(sp.Float(n["s"]) * n["b"] * sp.sin(sp.rad(sp.Float(n["alpha"]))))
+     elif entry in ("E13.01", "E13.12"):
+-        out["s"] = float(sp.Float(n["mu"]) * n.get("c_e", 1.0) * n.get("c_t", 1.0) * n["s_k"])
++        out["s"] = float(sp.Float(n["mu"]) * n["c_e"] * n["c_t"] * n["s_k"])
+     elif entry == "E13.10":
+         out["factor"] = return_period(n["v"] * math.sqrt(6) / math.pi, 1.0 / n["n_years"], 1.0, EULER)
+     elif entry == "E14.01":
+         v0 = {1: 22.5, 2: 25.0, 3: 27.5, 4: 30.0}[int(n["zone"])]
+-        out.update({"v_b": v0, "q_b": float(sp.Rational(1, 2) * sp.Float(n.get("rho", 1.25)) * sp.Float(v0) ** 2)})
++        out.update({"v_b": v0, "q_b": float(sp.Rational(1, 2) * sp.Float(n["rho"]) * sp.Float(v0) ** 2)})
+     elif entry == "E14.03":
+         phi, sf = sp.Float(n["phi"]), sp.Float(n["s"])
+         out["c_o"] = float(sp.Piecewise((1, phi < sp.Float(0.05)), (1 + 2 * sf * phi, phi <= sp.Float(0.3)), (1 + sp.Float(0.6) * sf, True)))
+     elif entry in ("E14.04", "E14.05"):
+-        profile = wind_profile(n["z"], int(n["terrain"]), n.get("v_b", 1.0), n.get("rho", 1.25), n.get("c_o", 1.0))
++        profile = wind_profile(n["z"], int(n["terrain"]), n["v_b"] if entry == "E14.05" else 1.0, n["rho"] if entry == "E14.05" else 1.0, n["c_o"])
+         out.update(profile if entry == "E14.05" else {"I_v": profile["I_v"]})
+     elif entry == "E14.06":
+         p = n["p"] if "p" in n else 1.0 / n["n_years"]
+@@ -106,28 +106,28 @@ def derive(entry: str, annex: str, n: dict, s: dict, ndp) -> dict:
+         out["e"] = float(e)
+         out["B"] = float(sp.Piecewise((0, e >= 5 * n["d"]), (sp.Rational(4, 5) * e, e < n["d"]), (n["d"] - e / 5, True)))
+     elif entry == "E14.13":
+-        out["F_w"] = float(sp.Rational(1, 2) * sp.Float(n.get("rho", 1.25)) * sp.Float(n["v_b"]) ** 2 * n["c_e"] * n["c_fx"] * n["a_ref"])
++        out["F_w"] = float(sp.Rational(1, 2) * sp.Float(n["rho"]) * sp.Float(n["v_b"]) ** 2 * n["c_e"] * n["c_fx"] * n["a_ref"])
+     elif entry == "E14.14":
+-        out["v_crit"] = float(sp.Float(n["b"]) * n["n"] / sp.Float(n.get("st", 0.18)))
++        out["v_crit"] = float(sp.Float(n["b"]) * n["n"] / sp.Float(n["st"]))
+         if "delta_s" in n:
+-            out["Sc"] = float(2 * sp.Float(n["delta_s"]) * n["m_e"] / (sp.Float(n.get("rho", 1.25)) * sp.Float(n["b"]) ** 2))
++            out["Sc"] = float(2 * sp.Float(n["delta_s"]) * n["m_e"] / (sp.Float(n["rho"]) * sp.Float(n["b"]) ** 2))
+     elif entry == "E14.16" and "b" in n:
+-        out["Re"] = float(sp.Float(n["b"]) * sp.sqrt(2 * sp.Float(n["q_p"]) / sp.Float(n.get("rho", 1.25))) / sp.Float(15e-6))
++        out["Re"] = float(sp.Float(n["b"]) * sp.sqrt(2 * sp.Float(n["q_p"]) / sp.Float(n["rho"])) / sp.Float(15e-6))
+     elif entry in ("E14.10", "E14.11") and "c_f" in n:
+-        out["F_w"] = float(sp.Float(n.get("c_s", 1.0)) * n.get("c_d", 1.0) * n["c_f"] * n["q_p"] * n["a_ref"])
++        out["F_w"] = float(sp.Float(n["c_s"]) * n["c_d"] * n["c_f"] * n["q_p"] * n["a_ref"])
+         if entry == "E14.10":
+-            out["z_e"] = float(sp.Float(n.get("z_g", 0.0)) + sp.Float(n["h"]) / 2)
++            out["z_e"] = float(sp.Float(n["z_g"]) + sp.Float(n["h"]) / 2)
+     elif entry == "E15.03":
+         out["sigma"] = float(sp.Float(n["e"]) * n["alpha"] * n["dt"])
+     elif entry == "E15.06":
+-        out["movement"] = float(sp.Float(n["alpha"]) * (n["dt"] + n.get("margin_k", 0.0)) * n["length"])
++        out["movement"] = float(sp.Float(n["alpha"]) * (n["dt"] + n["margin_k"]) * n["length"])
+     elif entry == "E2.03":
+-        axle = sp.Float(n.get("axle", 400e3))
+-        out.update({"axle": float(axle), "wheel_pressure": float(axle / 2 / (sp.Float(n.get("a", 0.35)) * sp.Float(n.get("b", 0.60))))})
++        axle = sp.Float(n["axle"])
++        out.update({"axle": float(axle), "wheel_pressure": float(axle / 2 / (sp.Float(n["a"]) * sp.Float(n["b"])))})
+     elif entry == "E2.04":
+         out["total"] = float(sp.Float(n["axles"]) * n["axle_load"])
+     elif entry == "E2.14":
+-        out.update({"axle": float(sp.Float(n.get("alpha", 1.0)) * 250 * KN), "udl": float(sp.Float(n.get("alpha", 1.0)) * 80 * KN)})
++        out.update({"axle": float(sp.Float(n["alpha"]) * 250 * KN), "udl": float(sp.Float(n["alpha"]) * 80 * KN)})
+     elif entry == "E2.07":
+         a_q1, a_q11, q1k, q11k, w1, length = sp.symbols("aQ1 aq1 Q1k q1k w1 L")
+         value = sp.Min(900 * KN, sp.Max(180 * KN * a_q1, sp.Float(0.6) * a_q1 * 2 * q1k + sp.Float(0.1) * a_q11 * q11k * w1 * length))
+@@ -149,7 +149,7 @@ def derive(entry: str, annex: str, n: dict, s: dict, ndp) -> dict:
+             out.update({"traction": float(sp.Min(33 * KN * n["loaded_length"], 1000 * KN)), "braking": float(sp.Min(20 * KN * n["loaded_length"], 6000 * KN))})
+     elif entry == "E3.01":
+         low, slope = HOIST[s["hoist_class"]]
+-        out["phi_2"] = float(sp.Float(low) + sp.Float(slope) * sp.Float(n.get("v_h", 0.0)))
++        out["phi_2"] = float(sp.Float(low) + sp.Float(slope) * sp.Float(n["v_h"]))
+         if "dm_over_m" in n:
+             out["phi_3"] = float(1 - sp.Float(n["dm_over_m"]) * (1 + sp.Float(n["beta_3"])))
+     elif entry == "E3.04":
+@@ -170,7 +170,7 @@ def derive(entry: str, annex: str, n: dict, s: dict, ndp) -> dict:
+     elif entry == "E4.08":
+         out["p"] = float(sp.Float(n["gamma"]) * n["z"])
+     elif entry == "E17.08":
+-        out.update({"energy": float(sp.Rational(1, 2) * sp.Float(n["mass"]) * sp.Float(n["speed"]) ** 2), "F_el": float(sp.Float(n["speed"]) * sp.sqrt(sp.Float(n.get("k", 3e5)) * sp.Float(n["mass"])))})
++        out.update({"energy": float(sp.Rational(1, 2) * sp.Float(n["mass"]) * sp.Float(n["speed"]) ** 2), "F_el": float(sp.Float(n["speed"]) * sp.sqrt(sp.Float(n["k"]) * sp.Float(n["mass"])))})
+     elif entry == "E17.09":
+         out.update({"p_d1": float((3 + sp.Float(n["p_v"])) * KN), "p_d2": float((3 + sp.Float(n["p_v"]) / 2 + sp.Float(0.04) / sp.Float(n["av_over_v"]) ** 2) * KN)})
+     return out
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏋️en1991-catalogue/🥒️.feature b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏋️en1991-catalogue/🥒️.feature
+index 8d05399..9afed1b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏋️en1991-catalogue/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏋️en1991-catalogue/🥒️.feature
+@@ -28,15 +28,15 @@ Feature: EN 1991 action catalogue worked examples
+       | e12-01-theta-g-de     | E12.01 | de    | curve:standard;t_min=60 | theta_g     | 1218.49   | 1e-5      |
+       | e12-01-theta-g-de-2   | E12.01 | de    | curve:hydrocarbon;t_min=30 | theta_g     | 1370.81   | 1e-5      |
+       | e12-01-theta-g-de-3   | E12.01 | de    | curve:external;t_min=5 | theta_g     | 861.61    | 1e-5      |
+-      | e12-02-theta-max-en   | E12.02 | en    | a_f=50;a_t=184.84;a_v=5;h_eq=2;b=1160;q_fd_mj=336 | theta_max   | 1095.32   | 1e-5      |
+-      | e12-03-q-fd-en        | E12.03 | en    | area=250;q_fk_mj=420;delta_q2=1 | q_fd        | 504000000 | 1e-9      |
++      | e12-02-theta-max-en   | E12.02 | en    | a_f=50;a_t=184.84;a_v=5;h_eq=2;b=1160;q_fd_mj=336;t_lim_min=20 | theta_max   | 1095.32   | 1e-5      |
++      | e12-03-q-fd-en        | E12.03 | en    | area=250;q_fk_mj=420;delta_q2=1;sprinkler=0;water_supplies=0;heat_detection=0;smoke_detection=0;alarm=0;onsite_brigade=0;offsite_brigade=0;safe_access=0 | q_fd        | 504000000 | 1e-9      |
+       | e12-03-bb-office | E12.03 | de | bb_source:typical_use;occupancy:office;bb_use_chi=0.8;bb_construction_mj=20;bb_gamma=1.25 | q_fd | 609000000 | 1e-9 |
+       | e12-03-bb-survey | E12.03 | de | bb_source:survey;bb_survey_mj=20;bb_gamma=1.25 | q_fd | 50000000 | 1e-9 |
+-      | e12-04-t-ed-en        | E12.04 | en    | q_fd_mj=504;height=3;alpha_v=0.1;k_b=0.07 | t_ed        | 3515.61   | 1e-5      |
+-      | e12-07-eta-fi-de      | E12.07 | de    | g_k=100;q_k=50;psi=0.5 | eta_fi      | 0.595238  | 1e-6      |
+-      | e13-02-s-k-de         | E13.02 | de    | zone:2;altitude=300 | s_k         | 890.194   | 1e-6      |
+-      | e13-02-s-k-de-2       | E13.02 | de    | zone:3;altitude=800 | s_k         | 4761.655  | 1e-6      |
+-      | e13-02-s-k-de-3       | E13.02 | de    | zone:1a;altitude=50 | s_k         | 812.5     | 1e-9      |
++      | e12-04-t-ed-en        | E12.04 | en    | q_fd_mj=504;height=3;alpha_v=0.1;k_b=0.07;alpha_h=0 | t_ed        | 3515.61   | 1e-5      |
++      | e12-07-eta-fi-de      | E12.07 | de    | g_k=100;q_k=50;psi=0.5;gamma_g=1.35;gamma_q=1.5 | eta_fi      | 0.595238  | 1e-6      |
++      | e13-02-s-k-de         | E13.02 | de    | zone:2;altitude=300;north_german_lowland=0 | s_k         | 890.194   | 1e-6      |
++      | e13-02-s-k-de-2       | E13.02 | de    | zone:3;altitude=800;north_german_lowland=0 | s_k         | 4761.655  | 1e-6      |
++      | e13-02-s-k-de-3       | E13.02 | de    | zone:1a;altitude=50;north_german_lowland=0 | s_k         | 812.5     | 1e-9      |
+       | e13-03-mu1-de         | E13.03 | de    | alpha=40 | mu1         | 0.533333  | 1e-6      |
+       | e13-05-mu3-de         | E13.05 | de    | b=12;h=2 | mu3         | 1.86667   | 1e-5      |
+       | e13-06-mu2-de         | E13.06 | de    | h=1;s_k=850 | mu2         | 2         | 1e-12     |
+@@ -48,33 +48,33 @@ Feature: EN 1991 action catalogue worked examples
+       | e13-06-mu-w-floor-wins | E13.06 | en    | h=0.3;s_k=1500;b1=1;b2=1 | mu_w        | 0.8       | 1e-12     |
+       | e13-13-s-e-de         | E13.13 | de    | s=900 | s_e         | 243       | 1e-9      |
+       | e13-13-f-s-de         | E13.13 | de    | s=1000;b=4;alpha=30 | F_s         | 2000      | 1e-9      |
+-      | e14-01-q-b-de         | E14.01 | de    | zone=3 | q_b         | 472.7     | 2e-4      |
+-      | e14-02-q-p-de         | E14.02 | de    | zone=2;z=30 | q_p         | 997.1     | 2e-4      |
+-      | e14-05-q-p-en         | E14.05 | en    | z=10;terrain=3;v_b=25 | q_p         | 667.652   | 1e-5      |
+-      | e14-05-q-p-en-2       | E14.05 | en    | z=10;terrain=2;v_b=25 | q_p         | 918.863   | 1e-5      |
+-      | e14-05-q-p-en-3       | E14.05 | en    | z=10;terrain=2;v_b=25;c_o=1.3 | q_p         | 1348.91   | 1e-5      |
++      | e14-01-q-b-de         | E14.01 | de    | zone=3;c_dir=1;c_season=1;rho=1.25 | q_b         | 472.7     | 2e-4      |
++      | e14-02-q-p-de         | E14.02 | de    | zone=2;z=30;coast=0 | q_p         | 997.1     | 2e-4      |
++      | e14-05-q-p-en         | E14.05 | en    | z=10;terrain=3;v_b=25;rho=1.25;c_o=1 | q_p         | 667.652   | 1e-5      |
++      | e14-05-q-p-en-2       | E14.05 | en    | z=10;terrain=2;v_b=25;rho=1.25;c_o=1 | q_p         | 918.863   | 1e-5      |
++      | e14-05-q-p-en-3       | E14.05 | en    | z=10;terrain=2;v_b=25;c_o=1.3;rho=1.25 | q_p         | 1348.91   | 1e-5      |
+       | e14-06-c-prob-en      | E14.06 | en    | p=0.2 | c_prob      | 0.854501  | 1e-5      |
+       | e14-07-b-en           | E14.07 | en    | b=30;h=12;d=20 | B           | 15.2      | 1e-12     |
+-      | e14-08-c-pe10-0-en    | E14.08 | en    | zone:D;h_over_d=0.6 | c_pe10_0    | 0.746667  | 1e-5      |
+-      | e14-08-c-pe-area-0-en | E14.08 | en    | zone:F;roof_type:flat;area=3;e=24;b=30;d=20 | c_pe_area_0 | -2.16602  | 1e-5      |
+-      | e14-12-l-en           | E14.12 | en    | h=40;b=30;terrain=3;v_b=25;delta=0.1 | L           | 82.3388   | 1e-5      |
+-      | e14-14-sc-en          | E14.14 | en    | b=0.5;n=1.5;delta_s=0.05;m_e=300 | Sc          | 96        | 1e-9      |
+-      | e15-01-dt-exp-de      | E15.01 | de    | deck_type=1;t_min_c=-24;t_max_c=37 | dT_exp      | 43        | 1e-9      |
+-      | e15-01-dl-exp-de      | E15.01 | de    | deck_type=3;t_min_c=-24;t_max_c=37 | dL_exp      | 0.029     | 1e-9      |
++      | e14-08-c-pe10-0-en    | E14.08 | en    | zone:D;h_over_d=0.6;area=10 | c_pe10_0    | 0.746667  | 1e-5      |
++      | e14-08-c-pe-area-0-en | E14.08 | en    | zone:F;roof_type:flat;area=3;e=24;b=30;d=20;hp_over_h=0 | c_pe_area_0 | -2.16602  | 1e-5      |
++      | e14-12-l-en           | E14.12 | en    | h=40;b=30;terrain=3;v_b=25;delta=0.1;n_1=1.15 | L           | 82.3388   | 1e-5      |
++      | e14-14-sc-en          | E14.14 | en    | b=0.5;n=1.5;delta_s=0.05;m_e=300;st=0.18;rho=1.25 | Sc          | 96        | 1e-9      |
++      | e15-01-dt-exp-de      | E15.01 | de    | deck_type=1;t_min_c=-24;t_max_c=37;t_0_c=10;length=100 | dT_exp      | 43        | 1e-9      |
++      | e15-01-dl-exp-de      | E15.01 | de    | deck_type=3;t_min_c=-24;t_max_c=37;t_0_c=10;length=100 | dL_exp      | 0.029     | 1e-9      |
+       | e15-04-n-leading-de   | E15.04 | de    | dt_m=18;dt_n=43 | n_leading   | 56.5      | 1e-9      |
+-      | e16-03-q-b-de         | E16.03 | de    | p=0.2;v_b=25 | q_b         | 285.223   | 1e-4      |
++      | e16-03-q-b-de         | E16.03 | de    | p=0.2;v_b=25;rho=1.25 | q_b         | 285.223   | 1e-4      |
+       | e17-06-t-p-de         | E17.06 | de    | g_k=5000;q_k=3000;psi=0.3;s=6;l=7.2 | T_p         | 101952    | 1e-6      |
+       | e17-06-t-p-req-de     | E17.06 | de    | g_k=5000;q_k=3000;psi=0.3;s=5;l=6 | T_p_req     | 75000     | 1e-9      |
+       | e17-06-t-i-req-de     | E17.06 | de    | g_k=5000;q_k=3000;psi=0.3;s=5;l=6 | T_i_req     | 141600    | 1e-9      |
+       | e17-08-y-max-soft-de  | E17.08 | de    | mass=1500;speed=15;k=100000;f_pl=1000000;y_el=0.1 | y_max | 0.259564 | 1e-5 |
+-      | e17-08-f-el-de        | E17.08 | de    | mass=1500;speed=15 | F_el        | 318198    | 1e-5      |
++      | e17-08-f-el-de        | E17.08 | de    | mass=1500;speed=15;k=300000 | F_el        | 318198    | 1e-5      |
+       | e17-09-p-d2-de        | E17.09 | de    | p_v=5;av_over_v=0.04 | p_d2        | 30500     | 1e-12     |
+       | e2-01-w-rem-de        | E2.01  | de    | width=10.5 | w_rem       | 1.5       | 1e-12     |
+       | e2-07-q-lk-de         | E2.07  | de    | loaded_length=40 | Q_lk        | 468000    | 1e-9      |
+       | e2-16-phi-2-de        | E2.16  | de    | l_phi=20 | phi_2       | 1.15707   | 1e-5      |
+       | e2-17-q-tk-de         | E2.17  | de    | v_kmh=160;radius=1000;l_f=30;q_vk=1000000 | Q_tk        | 163526    | 1e-4      |
+       | e3-01-phi-2-de        | E3.01  | de    | hoist_class:HC3;v_h=0.25 | phi_2       | 1.2775    | 1e-12     |
+-      | e3-02-q-r-max-de      | E3.02  | de    | q_c=300000;q_h=100000;wheels=2;hoist_class:HC2;v_h=0.25 | Q_r_max     | 224250    | 1e-9      |
++      | e3-02-q-r-max-de      | E3.02  | de    | q_c=300000;q_h=100000;wheels=2;hoist_class:HC2;v_h=0.25;phi_1=1.1 | Q_r_max     | 224250    | 1e-9      |
+       | e4-03-p-hf-en         | E4.03  | en    | gamma=9000;phi=30;mu=0.4;dc=6;z=10 | p_hf        | 25964.1   | 1e-5      |
+       | e4-03-n-wf-en         | E4.03  | en    | gamma=9000;phi=30;mu=0.4;dc=6;z=10 | N_wf        | 64188.8   | 1e-5      |
+       | e4-02-mu-en           | E4.02  | en    | phi=30 | mu          | 0.414214  | 1e-5      |
+@@ -140,9 +140,9 @@ Feature: EN 1991 action catalogue worked examples
+       | e14-09-w-0-de | E14.09 | de | c_d=0.95;c_pe=0.8;c_pi=-0.3;c_s=0.9;dominant_ratio=1;q_p=800 | w_0 | 410.4 | 1e-5 |
+       | e14-09-w-1-de | E14.09 | de | c_d=0.95;c_pe=0.8;c_pi=-0.3;c_s=0.9;dominant_ratio=1;q_p=800 | w_1 | 752.4 | 1e-5 |
+       | e14-09-w-governing-de | E14.09 | de | c_d=0.95;c_pe=0.8;c_pi=-0.3;c_s=0.9;dominant_ratio=1;q_p=800 | w_governing | 752.4 | 1e-5 |
+-      | e14-09-dominant-2-de | E14.09 | de | c_pe=-1.2;dominant_ratio=2;q_p=800 | c_pi_dominant | -0.9 | 1e-9 |
+-      | e14-09-dominant-interpolated-de | E14.09 | de | c_pe=-1.2;dominant_ratio=2.5;q_p=800 | c_pi_dominant | -0.99 | 1e-9 |
+-      | e14-09-dominant-3-de | E14.09 | de | c_pe=-1.2;dominant_ratio=3;q_p=800 | c_pi_dominant | -1.08 | 1e-9 |
++      | e14-09-dominant-2-de | E14.09 | de | c_pe=-1.2;dominant_ratio=2;q_p=800;c_s=1;c_d=1;c_pi=0.2 | c_pi_dominant | -0.9 | 1e-9 |
++      | e14-09-dominant-interpolated-de | E14.09 | de | c_pe=-1.2;dominant_ratio=2.5;q_p=800;c_s=1;c_d=1;c_pi=0.2 | c_pi_dominant | -0.99 | 1e-9 |
++      | e14-09-dominant-3-de | E14.09 | de | c_pe=-1.2;dominant_ratio=3;q_p=800;c_s=1;c_d=1;c_pi=0.2 | c_pi_dominant | -1.08 | 1e-9 |
+       | e4-01-aac-below-100-de | E4.01 | de | capacity_t=99 | aac | 1 | 1e-9 |
+       | e4-01-aac-at-100-de | E4.01 | de | capacity_t=100 | aac | 2 | 1e-9 |
+       | e4-01-aac-at-10000-de | E4.01 | de | capacity_t=10000 | aac | 2 | 1e-9 |
+@@ -317,10 +317,10 @@ Feature: EN 1991 action catalogue worked examples
+       | oracle-e13-10-v0-2-n10-factor | E13.10 | de | n_years=10;v=0.2 | factor | 0.830390135527 | 2e-5 |
+       | oracle-e13-10-v0-4-n100-factor | E13.10 | de | n_years=100;v=0.4 | factor | 1.10690554865 | 2e-5 |
+       | oracle-e13-10-v0-4-n5-factor | E13.10 | de | n_years=5;v=0.4 | factor | 0.632221285013 | 2e-5 |
+-      | oracle-e14-01-zone1-q-b | E14.01 | de | zone=1 | q_b | 316.40625 | 2e-4 |
+-      | oracle-e14-01-zone2-q-b | E14.01 | de | zone=2 | q_b | 390.625 | 2e-4 |
+-      | oracle-e14-01-zone3-q-b | E14.01 | de | zone=3 | q_b | 472.65625 | 2e-4 |
+-      | oracle-e14-01-zone4-q-b | E14.01 | de | zone=4 | q_b | 562.5 | 2e-4 |
++      | oracle-e14-01-zone1-q-b | E14.01 | de | zone=1;c_dir=1;c_season=1;rho=1.25 | q_b | 316.40625 | 2e-4 |
++      | oracle-e14-01-zone2-q-b | E14.01 | de | zone=2;c_dir=1;c_season=1;rho=1.25 | q_b | 390.625 | 2e-4 |
++      | oracle-e14-01-zone3-q-b | E14.01 | de | zone=3;c_dir=1;c_season=1;rho=1.25 | q_b | 472.65625 | 2e-4 |
++      | oracle-e14-01-zone4-q-b | E14.01 | de | zone=4;c_dir=1;c_season=1;rho=1.25 | q_b | 562.5 | 2e-4 |
+       | oracle-e14-03-phi0-02-c-o | E14.03 | de | phi=0.02;s=1.5 | c_o | 1 | 1e-6 |
+       | oracle-e14-03-phi0-1-c-o | E14.03 | de | phi=0.1;s=1.5 | c_o | 1.3 | 1e-6 |
+       | oracle-e14-03-phi0-25-c-o | E14.03 | de | phi=0.25;s=1.5 | c_o | 1.75 | 1e-6 |
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/📚️demo-document/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/📚️demo-document/🔣️.json
+index fe0b7f5..c2d08e7 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/📚️demo-document/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/📚️demo-document/🔣️.json
+@@ -2309,6 +2309,10 @@
+    "labelDe": "Zuginduzierter Druck oberhalb der Gleise",
+    "entryId": "E2.18.1",
+    "numbers": [
++    {
++     "id": "rail_aero_edge",
++     "value": 2.0
++    },
+     {
+      "id": "rail_aero_end",
+      "value": 8.0
+@@ -2316,6 +2320,10 @@
+     {
+      "id": "rail_aero_q",
+      "value": 700.0
++    },
++    {
++     "id": "rail_aero_q_other",
++     "value": 0.0
+     }
+    ],
+    "texts": [
+@@ -2342,6 +2350,10 @@
+     {
+      "id": "rail_aero_q",
+      "value": 500.0
++    },
++    {
++     "id": "rail_aero_q_other",
++     "value": 0.0
+     }
+    ],
+    "texts": []
+@@ -2861,6 +2873,10 @@
+      "id": "silo_delta_cooling",
+      "value": 35.0
+     },
++    {
++     "id": "silo_solid_poisson",
++     "value": 0.3
++    },
+     {
+      "id": "silo_unloading_modulus",
+      "value": 180000000.0
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs
+index 4fd4c99..94c731c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs
+@@ -13,9 +13,9 @@ fn ground(c: &Case) -> Result<f64, String> {
+ }
+ 
+ fn e13_01(c: &Case) -> R {
+-    let (mu, ce, ct) = (c.n("mu")?, c.o("c_e", 1.0), c.o("c_t", 1.0));
++    let (mu, ce, ct) = (c.n("mu")?, c.n("c_e")?, c.n("c_t")?);
+     if mu < 0.0 || ce <= 0.0 || ct <= 0.0 { return Err("mu must not be negative and C_e, C_t must be positive".into()); }
+-    let sk = match c.opt("s_k") { Some(v) if v > 0.0 => v, _ => ground(c)? };
++    let sk = if c.opt("s_k").is_some() { c.pos("s_k")? } else { ground(c)? };
+     let s = part_1_3::roof_snow_pa(sk, mu, ce, ct);
+     Ok(vec![Outcome::info("s", "Roof snow load s", "Dachschneelast s", QuantityKind::Pressure, s).steps(format!("s = μ·C_e·C_t·s_k = {mu:.3}·{ce}·{ct}·{:.4} = {:.4} kN/m².", sk / 1000.0, s / 1000.0))])
+ }
+@@ -35,14 +35,15 @@ fn e13_02(c: &Case) -> R {
+     } else { ground(c)? };
+     let basis: &[&'static str] = if c.de() { &["ndp.en1991.e13.na-zones"] } else { &["ndp.en1991.e13.en-annex-c"] };
+     let mut out = vec![Outcome::info("s_k", "Ground snow load s_k", "Schneelast auf dem Boden s_k", QuantityKind::Pressure, sk).steps(format!("s_k = {:.5} kN/m².", sk / 1000.0)).basis(basis)];
+-    if c.de() && c.o("north_german_lowland", 0.0) > 0.5 { out.push(Outcome::info("s_Ad", "Exceptional snow load s_Ad", "Außergewöhnliche Schneelast s_Ad", QuantityKind::Pressure, part_1_3::exceptional_snow_pa(sk)).steps("s_Ad = 2.3·s_k (North German lowland).").steps_de("s_Ad = 2,3·s_k (Norddeutsches Tiefland).").basis(&["ndp.en1991.e13.na-zones"])); }
++    if c.de() && c.yes("north_german_lowland")? { out.push(Outcome::info("s_Ad", "Exceptional snow load s_Ad", "Außergewöhnliche Schneelast s_Ad", QuantityKind::Pressure, part_1_3::exceptional_snow_pa(sk)).steps("s_Ad = 2.3·s_k (North German lowland).").steps_de("s_Ad = 2,3·s_k (Norddeutsches Tiefland).").basis(&["ndp.en1991.e13.na-zones"])); }
+     Ok(out)
+ }
+ 
+ fn e13_03(c: &Case) -> R {
+-    let (a1, a2) = (c.n("alpha")?, c.o("alpha_2", c.n("alpha")?));
++    let a1 = c.n("alpha")?;
+     let m1 = part_1_3::mu_1(a1);
+     let mut out = vec![Outcome::info("mu1", "Shape coefficient μ₁", "Formbeiwert μ₁", QuantityKind::Dimensionless, m1).steps(format!("μ₁({a1:.1}°) = {m1:.4}."))];
++    let Some(a2) = c.opt("alpha_2") else { return Ok(out) };
+     let m1b = part_1_3::mu_1(a2);
+     out.push(Outcome::info("case_i", "Undrifted: both slopes", "Unverweht: beide Seiten", QuantityKind::Dimensionless, m1.max(m1b)).steps(format!("μ₁(α₁) = {m1:.4}, μ₁(α₂) = {m1b:.4}.")));
+     out.push(Outcome::info("case_ii", "Drifted: 0.5 μ₁(α₁) and μ₁(α₂)", "Verweht: 0,5 μ₁(α₁) und μ₁(α₂)", QuantityKind::Dimensionless, (0.5 * m1).max(m1b)).steps("Duopitch load arrangement (ii).").steps_de("Lastanordnung (ii) des Satteldachs."));
+@@ -78,7 +79,7 @@ fn e13_06(c: &Case) -> R {
+         Outcome::info("mu2", "Drift coefficient μ₂ (0.8 ≤ μ₂ ≤ 2.0)", "Verwehungsbeiwert μ₂ (0,8 ≤ μ₂ ≤ 2,0)", QuantityKind::Dimensionless, capped).steps(format!("μ₂ = {capped:.4}.")).basis(&["ndp.en1991.e13.drift"]),
+         Outcome::info("l_s", "Drift length l_s", "Verwehungslänge l_s", QuantityKind::Length, ls).steps(format!("l_s = 2h within {shortest} to {longest} m = {ls:.2} m.")).steps_de(format!("l_s = 2h innerhalb {shortest} bis {longest} m = {ls:.2} m.")).basis(&["ndp.en1991.e13.drift"]),
+     ];
+-    if let (Some(b1), Some(b2)) = (c.opt("b1"), c.opt("b2")) {
++    if let Some([b1, b2]) = c.together(["b1", "b2"])? {
+         let mu_w = part_1_3::drift_mu_w(h, b1, b2, sk, c.annex);
+         out.push(Outcome::info("mu_w", "Wind-induced μ_w", "Windinduziertes μ_w", QuantityKind::Dimensionless, mu_w).steps(format!("μ_w = (b₁+b₂)/2h limited by γh/s_k = {mu_w:.4}.")).steps_de(format!("μ_w = (b₁+b₂)/2h begrenzt durch γh/s_k = {mu_w:.4}.")).basis(&["ndp.en1991.e13.drift"]));
+     }
+@@ -105,7 +106,7 @@ fn e13_13(c: &Case) -> R {
+     let s = c.pos("s")?;
+     let se = part_1_3::overhang_line_load_n_m(s);
+     let mut out = vec![Outcome::info("s_e", "Overhang line load s_e", "Linienlast Überstand s_e", QuantityKind::Force, se).steps(format!("s_e = k s²/γ = {:.5} kN/m.", se / 1000.0)).basis(&["ndp.en1991.e13.overhang"])];
+-    if let (Some(b), Some(a)) = (c.opt("b"), c.opt("alpha")) {
++    if let Some([b, a]) = c.together(["b", "alpha"])? {
+         let f = part_1_3::snow_guard_force_n_m(s, b, a);
+         out.push(Outcome::info("F_s", "Snow guard force F_s", "Schneefangkraft F_s", QuantityKind::Force, f).steps(format!("F_s = s·b·sin α = {:.4} kN/m.", f / 1000.0)));
+     }
+@@ -115,9 +116,9 @@ fn e13_13(c: &Case) -> R {
+ fn e13_09(c: &Case) -> R {
+     let sk = ground(c)?;
+     let ad = if c.de() {
+-        if c.o("north_german_lowland", 0.0) < 0.5 { return Err("exceptional snow load applies to the North German lowland only".into()); }
++        if !c.yes("north_german_lowland")? { return Err("exceptional snow load applies to the North German lowland only".into()); }
+         part_1_3::exceptional_snow_pa(sk)
+-    } else { c.o("c_esl", 2.0) * sk };
++    } else { c.pos("c_esl")? * sk };
+     Ok(vec![Outcome::info("s_Ad", "Exceptional snow load s_Ad", "Außergewöhnliche Schneelast s_Ad", QuantityKind::Pressure, ad).steps(format!("s_Ad = {:.4} kN/m².", ad / 1000.0)).basis(&["ndp.en1991.e13.na-zones"])])
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs
+index 3f7965e..2eeb6bc 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs
+@@ -11,7 +11,7 @@ pub(super) fn wall_cooling(c: &Case) -> R {
+     if !delta.is_finite() || delta < 0.0 {
+         return Err("input silo_delta_cooling must not be negative".into());
+     }
+-    let poisson = c.o("silo_solid_poisson", 0.3);
++    let poisson = c.n("silo_solid_poisson")?;
+     if !(0.0..=0.5).contains(&poisson) {
+         return Err("input silo_solid_poisson must lie within 0 to 0.5".into());
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs
+index 0a330bc..5646cd3 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs
+@@ -50,15 +50,11 @@ pub(super) fn vertical(c: &Case) -> R {
+ 
+ pub(super) fn crossing_surface(c: &Case) -> R {
+     let first = non_negative(c, "rail_aero_q")? * train_factor(c, "rail_aero_train")?;
+-    let second = if c.opt("rail_aero_q_other").is_some() {
+-        non_negative(c, "rail_aero_q_other")? * train_factor(c, "rail_aero_other_train")?
+-    } else {
+-        0.0
+-    };
+-    let edge_factor = match c.opt("rail_aero_edge") {
+-        Some(_) if non_negative(c, "rail_aero_edge")? <= 1.5 => 0.75,
+-        _ => 1.0,
++    let second = match non_negative(c, "rail_aero_q_other")? {
++        0.0 => 0.0,
++        pressure => pressure * train_factor(c, "rail_aero_other_train")?,
+     };
++    let edge_factor = if non_negative(c, "rail_aero_edge")? <= 1.5 { 0.75 } else { 1.0 };
+     let mut outcomes = pressures(end_factor(c)? * edge_factor * (first + second))?;
+     outcomes.push(Outcome::info("loaded_half_width", "Loaded width on each side of the track", "Belastete Breite je Seite der Gleisachse", QuantityKind::Length, 10.0)
+         .steps("Section 6.6.3 adds the actions of up to two opposing trains.")
+@@ -69,10 +65,9 @@ pub(super) fn crossing_surface(c: &Case) -> R {
+ pub(super) fn adjacent_surface(c: &Case) -> R {
+     let height_factor = |height: f64| ((7.5 - height) / 3.7).clamp(0.0, 1.0);
+     let first = non_negative(c, "rail_aero_q")? * height_factor(c.pos("rail_aero_height")?);
+-    let second = if c.opt("rail_aero_q_other").is_some() {
+-        non_negative(c, "rail_aero_q_other")? * height_factor(c.pos("rail_aero_other_height")?)
+-    } else {
+-        0.0
++    let second = match non_negative(c, "rail_aero_q_other")? {
++        0.0 => 0.0,
++        pressure => pressure * height_factor(c.pos("rail_aero_other_height")?),
+     };
+     pressures(end_factor(c)? * (first + second))
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs
+index 402641b..f162ae5 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs
+@@ -41,8 +41,8 @@ fn e2_02(c: &Case) -> R {
+ }
+ 
+ fn e2_03(c: &Case) -> R {
+-    let q = c.o("axle", part_2::lm2_axle_n(c.annex));
+-    let (a, b) = (c.o("a", 0.35), c.o("b", 0.60));
++    let q = c.pos("axle")?;
++    let (a, b) = (c.pos("a")?, c.pos("b")?);
+     let wheel = q / 2.0;
+     Ok(vec![
+         Outcome::info("axle", "LM2 axle load", "LM2-Achslast", QuantityKind::Force, q).steps(format!("β_Q·400 kN = {:.1} kN.", q / 1000.0)).basis(&["ndp.en1991.e2.na-factors"]),
+@@ -60,7 +60,7 @@ fn e2_05(_c: &Case) -> R { Ok(vec![Outcome::info("q_fk", "Crowd loading q_fk", "
+ 
+ fn e2_06(c: &Case) -> R {
+     let (a, b, load) = (c.pos("a")?, c.pos("b")?, c.pos("load")?);
+-    let spread = c.o("pavement", 0.0) + c.o("slab_thickness", 0.0) / 2.0;
++    let spread = c.n("pavement")? + c.n("slab_thickness")? / 2.0;
+     let (sa, sb) = (a + 2.0 * spread, b + 2.0 * spread);
+     Ok(vec![
+         Outcome::info("footprint", "Dispersed footprint at mid-plane", "Ausgebreitete Aufstandsfläche in Plattenmitte", QuantityKind::Area, sa * sb).steps(format!("{sa:.3}×{sb:.3} m after 45° dispersal through {spread:.3} m.")).steps_de(format!("{sa:.3}×{sb:.3} m nach 45°-Ausbreitung über {spread:.3} m.")),
+@@ -136,7 +136,7 @@ fn e2_13(c: &Case) -> R {
+ }
+ 
+ fn e2_14(c: &Case) -> R {
+-    let alpha = c.o("alpha", 1.0);
++    let alpha = c.pos("alpha")?;
+     if ![0.75, 0.83, 0.91, 1.0, 1.1, 1.21, 1.33, 1.46].iter().any(|a| (a - alpha).abs() < 1e-9) { return Err("classification factor alpha must be one of 0.75, 0.83, 0.91, 1.00, 1.10, 1.21, 1.33, 1.46".into()); }
+     Ok(vec![
+         Outcome::info("axle", "LM71 axle load α·250 kN", "LM71 Achslast α·250 kN", QuantityKind::Force, alpha * 250_000.0).steps(format!("4 axles at 1.6 m, α = {alpha}.")).steps_de(format!("4 Achsen im Abstand 1,6 m, α = {alpha}.")).basis(&["ndp.en1991.e2.rail"]),
+@@ -147,7 +147,7 @@ fn e2_14(c: &Case) -> R {
+ fn e2_15(c: &Case) -> R {
+     let kind = c.s("model")?;
+     let (q, l, gap) = match kind { "sw0" => (133.0, 15.0, 5.3), "sw2" => (150.0, 25.0, 7.0), other => return Err(format!("unknown model {other}; admissible: sw0, sw2")) };
+-    let alpha = c.o("alpha", 1.0);
++    let alpha = c.pos("alpha")?;
+     Ok(vec![
+         Outcome::info("udl", "SW UDL", "SW Gleichlast", QuantityKind::Force, alpha * q * 1000.0).steps(format!("{} kN/m over {l} m, gap {gap} m.", alpha * q)).steps_de(format!("{} kN/m über {l} m, Lücke {gap} m.", alpha * q)).basis(&["ndp.en1991.e2.rail"]),
+         Outcome::info("total", "Load of one loaded length", "Last einer Belastungslänge", QuantityKind::Force, alpha * q * l * 1000.0).steps(format!("{:.0} kN.", alpha * q * l)).basis(&["ndp.en1991.e2.rail"]),
+@@ -181,14 +181,14 @@ fn e2_17(c: &Case) -> R {
+ 
+ fn e3_01(c: &Case) -> R {
+     let class = c.s("hoist_class")?;
+-    let phi2 = part_3::phi_2(class, c.o("v_h", 0.0)).ok_or_else(|| format!("unknown hoist class {class}; admissible: HC1, HC2, HC3, HC4"))?;
++    let phi2 = part_3::phi_2(class, c.n("v_h")?).ok_or_else(|| format!("unknown hoist class {class}; admissible: HC1, HC2, HC3, HC4"))?;
+     let mut out = vec![
+         Outcome::info("phi_1_up", "φ₁ unfavourable", "φ₁ ungünstig", QuantityKind::Dimensionless, 1.1).steps("φ₁ = 1 ± 0.1.").basis(&["ndp.en1991.e3.cranes"]),
+         Outcome::info("phi_1_down", "φ₁ favourable", "φ₁ günstig", QuantityKind::Dimensionless, 0.9).steps("φ₁ = 1 ± 0.1.").basis(&["ndp.en1991.e3.cranes"]),
+         Outcome::info("phi_2", "φ₂ = φ₂,min + β₂ v_h", "φ₂ = φ₂,min + β₂ v_h", QuantityKind::Dimensionless, phi2).steps(format!("{class}: φ₂ = {phi2:.5}.")).basis(&["ndp.en1991.e3.cranes"]),
+         Outcome::info("phi_5", "φ₅", "φ₅", QuantityKind::Dimensionless, part_3::phi_5()).steps("φ₅ = 1.5.").basis(&["ndp.en1991.e3.cranes"]),
+     ];
+-    if let Some(dm) = c.opt("dm_over_m") { let b3 = c.n("beta_3")?; let p3 = part_3::phi_3(dm, b3); out.push(Outcome::info("phi_3", "φ₃ = 1 − Δm/m (1 + β₃)", "φ₃ = 1 − Δm/m (1 + β₃)", QuantityKind::Dimensionless, p3).steps(format!("φ₃ = {p3:.4}.")).basis(&["ndp.en1991.e3.cranes"])); }
++    if let Some([dm, b3]) = c.together(["dm_over_m", "beta_3"])? { let p3 = part_3::phi_3(dm, b3); out.push(Outcome::info("phi_3", "φ₃ = 1 − Δm/m (1 + β₃)", "φ₃ = 1 − Δm/m (1 + β₃)", QuantityKind::Dimensionless, p3).steps(format!("φ₃ = {p3:.4}.")).basis(&["ndp.en1991.e3.cranes"])); }
+     Ok(out)
+ }
+ 
+@@ -198,21 +198,21 @@ fn e3_02(c: &Case) -> R {
+         return Err("Crane loads must be nonnegative and the number of wheels must be a whole number".into());
+     }
+     let class = c.s("hoist_class")?;
+-    let phi2 = part_3::phi_2(class, c.o("v_h", 0.0)).ok_or_else(|| format!("unknown hoist class {class}"))?;
+-    let q = (c.o("phi_1", 1.1) * qc + phi2 * qh) / nw;
++    let phi2 = part_3::phi_2(class, c.n("v_h")?).ok_or_else(|| format!("unknown hoist class {class}"))?;
++    let q = (c.pos("phi_1")? * qc + phi2 * qh) / nw;
+     Ok(vec![Outcome::info("Q_r_max", "Maximum wheel load of load group 1", "Maximale Radlast Lastgruppe 1", QuantityKind::Force, q).steps(format!("Q_r = (φ₁Q_c + φ₂Q_H)/n = {:.3} kN.", q / 1000.0)).basis(&["ndp.en1991.e3.cranes"])])
+ }
+ 
+ fn e3_03(c: &Case) -> R {
+     let mut out = Vec::new();
+-    if let (Some(sq), Some(nr)) = (c.opt("sum_q_r"), c.opt("runway_beams")) {
++    if let Some([sq, nr]) = c.together(["sum_q_r", "runway_beams"])? {
+         let k = part_3::drive_friction_mu() * sq;
+         out.push(Outcome::info("K", "Drive force K = μ ΣQ_r", "Antriebskraft K = μ ΣQ_r", QuantityKind::Force, k).steps(format!("K = {:.2} kN.", k / 1000.0)).basis(&["ndp.en1991.e3.cranes"]));
+         out.push(Outcome::info("H_L", "Longitudinal force H_L = φ₅ K/n_r", "Längskraft H_L = φ₅ K/n_r", QuantityKind::Force, part_3::phi_5() * k / nr).steps(format!("H_L = {:.2} kN.", part_3::phi_5() * k / nr / 1000.0)).basis(&["ndp.en1991.e3.cranes"]));
+     }
+-    if let (Some(xi), Some(m), Some(a)) = (c.opt("xi"), c.opt("m_drive"), c.opt("a")) { out.push(Outcome::info("H_T", "Transverse force H_T = ξ M/a", "Querkraft H_T = ξ M/a", QuantityKind::Force, xi * m / a).steps(format!("H_T = {:.2} kN.", xi * m / a / 1000.0)).basis(&["ndp.en1991.e3.cranes"])); }
++    if let Some([xi, m, a]) = c.together(["xi", "m_drive", "a"])? { out.push(Outcome::info("H_T", "Transverse force H_T = ξ M/a", "Querkraft H_T = ξ M/a", QuantityKind::Force, xi * m / a).steps(format!("H_T = {:.2} kN.", xi * m / a / 1000.0)).basis(&["ndp.en1991.e3.cranes"])); }
+     if let Some(alpha) = c.opt("skew_rad") { out.push(Outcome::info("f_skew", "Skewing factor f", "Schiefstellungsfaktor f", QuantityKind::Dimensionless, part_3::skew_factor(alpha)).steps(format!("f = 0.3(1 − e^(−250α)) = {:.6}.", part_3::skew_factor(alpha))).basis(&["ndp.en1991.e3.cranes"])); }
+-    if let (Some(p7), Some(v1), Some(mc), Some(sb)) = (c.opt("phi_7"), c.opt("v_1"), c.opt("m_c"), c.opt("s_b")) { let h = part_3::buffer_force_n(p7, v1, mc, sb); out.push(Outcome::info("H_B", "Buffer force H_B", "Pufferkraft H_B", QuantityKind::Force, h).steps(format!("H_B = φ₇ v₁ √(m_c S_B) = {:.1} kN.", h / 1000.0)).basis(&["ndp.en1991.e3.cranes"])); }
++    if let Some([p7, v1, mc, sb]) = c.together(["phi_7", "v_1", "m_c", "s_b"])? { let h = part_3::buffer_force_n(p7, v1, mc, sb); out.push(Outcome::info("H_B", "Buffer force H_B", "Pufferkraft H_B", QuantityKind::Force, h).steps(format!("H_B = φ₇ v₁ √(m_c S_B) = {:.1} kN.", h / 1000.0)).basis(&["ndp.en1991.e3.cranes"])); }
+     if out.is_empty() { return Err("missing inputs: give sum_q_r and runway_beams, or xi, m_drive and a, or skew_rad, or phi_7, v_1, m_c and s_b".into()); }
+     Ok(out)
+ }
+@@ -255,7 +255,8 @@ fn silo_inputs(c: &Case) -> Result<(f64, f64, f64, f64, f64), String> {
+ fn e4_01(c: &Case) -> R {
+     let mut out = Vec::new();
+     if let Some(cap) = c.opt("capacity_t") { out.push(Outcome::info("aac", "Action assessment class", "Auswirkungsklasse", QuantityKind::Dimensionless, f64::from(part_4::action_assessment_class(cap))).steps(format!("{cap} t → AAC {}.", part_4::action_assessment_class(cap))).basis(&["ndp.en1991.e4.silo", "ndp.en1991.4.aac-class1-below", "ndp.en1991.4.aac-class3-above"])); }
+-    if let (Some(hc), Some(dc)) = (c.opt("hc"), c.opt("dc")) {
++    if c.opt("gamma").is_some() { c.n("hc")?; }
++    if let Some([hc, dc]) = c.together(["hc", "dc"])? {
+         let r = hc / dc;
+         let (class, bounds) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_4::slenderness_class(r));
+         out.push(Outcome::info("slenderness", "Slenderness h_c/d_c", "Schlankheit h_c/d_c", QuantityKind::Dimensionless, r).steps(format!("h_c/d_c = {r:.4}: {class}.")).basis(&[&["ndp.en1991.e4.silo"][..], &bounds[..]].concat()));
+@@ -300,7 +301,7 @@ fn e4_03(c: &Case) -> R {
+ fn e4_04(c: &Case) -> R {
+     let (gamma, mu, k, a, z) = silo_inputs(c)?;
+     let p_hf = part_4::janssen_horizontal_pa(gamma, a, mu, k, z);
+-    let (ch, cw) = (c.o("c_h", part_4::discharge_c_h()), c.o("c_w", part_4::discharge_c_w()));
++    let (ch, cw) = (c.pos("c_h")?, c.pos("c_w")?);
+     let mut out = vec![
+         Outcome::info("p_he", "Discharge horizontal pressure p_he = C_h p_hf", "Entleerungs-Horizontaldruck p_he = C_h p_hf", QuantityKind::Pressure, ch * p_hf).steps(format!("C_h = {ch}: {:.4} kN/m².", ch * p_hf / 1000.0)).basis(&["ndp.en1991.e4.silo"]),
+         Outcome::info("p_we", "Discharge wall friction p_we = C_w p_wf", "Entleerungs-Wandreibung p_we = C_w p_wf", QuantityKind::Pressure, cw * mu * p_hf).steps(format!("C_w = {cw}: {:.4} kN/m².", cw * mu * p_hf / 1000.0)).basis(&["ndp.en1991.e4.silo"]),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
+index 4b07c48..0346ed8 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
+@@ -6,11 +6,11 @@ fn kelvin(c: f64) -> f64 { c + 273.15 }
+ 
+ fn e15_01(c: &Case) -> R {
+     let ty = c.whole("deck_type")?;
+-    let (t_min, t_max, t_0) = (c.n("t_min_c")?, c.n("t_max_c")?, c.o("t_0_c", 10.0));
++    let (t_min, t_max, t_0) = (c.n("t_min_c")?, c.n("t_max_c")?, c.n("t_0_c")?);
+     let (dn, dx) = part_1_5::bridge_shift(ty).ok_or_else(|| format!("unknown deck type {ty}; admissible: 1 steel, 2 composite, 3 concrete"))?;
+     let (con, exp) = part_1_5::bridge_delta_t_n(ty, t_min, t_max, t_0).ok_or("unknown deck type")?;
+     let alpha = if ty == 3 { 10e-6 } else { 12e-6 };
+-    let l = c.o("length", 100.0);
++    let l = c.pos("length")?;
+     Ok(vec![
+         Outcome::info("T_e_min", "Minimum uniform temperature T_e,min", "Minimale Brückentemperatur T_e,min", QuantityKind::Temperature, kelvin(t_min + dn)).steps(format!("T_e,min = T_min + ΔT = {:.1} °C.", t_min + dn)).basis(&["ndp.en1991.e15.shifts"]),
+         Outcome::info("T_e_max", "Maximum uniform temperature T_e,max", "Maximale Brückentemperatur T_e,max", QuantityKind::Temperature, kelvin(t_max + dx)).steps(format!("T_e,max = T_max + ΔT = {:.1} °C.", t_max + dx)).basis(&["ndp.en1991.e15.shifts"]),
+@@ -23,9 +23,9 @@ fn e15_01(c: &Case) -> R {
+ 
+ fn e15_02(c: &Case) -> R {
+     let (heat, cool) = match c.s("deck")? { "steel" => (18.0, 13.0), "composite" => (15.0, 18.0), "slab" => (15.0, 8.0), "box" => (10.0, 5.0), "beam" => (15.0, 8.0), other => return Err(format!("unknown deck {other}; admissible: steel, composite, slab, box, beam")) };
+-    let (kh, kc) = match (c.opt("k_sur_heat"), c.opt("k_sur_cool")) {
+-        (Some(h), Some(k)) => (h, k),
+-        _ => match c.s("surfacing")? { "unsurfaced" => (0.7, 0.9), "waterproofed" => (1.6, 1.1), "50mm" => (1.0, 1.0), "100mm" | "150mm" => (0.7, 1.2), "ballast" => (0.6, 1.4), other => return Err(format!("unknown surfacing {other}; admissible: unsurfaced, waterproofed, 50mm, 100mm, 150mm, ballast")) },
++    let (kh, kc) = match c.together(["k_sur_heat", "k_sur_cool"])? {
++        Some([heat, cool]) => (heat, cool),
++        None => match c.s("surfacing")? { "unsurfaced" => (0.7, 0.9), "waterproofed" => (1.6, 1.1), "50mm" => (1.0, 1.0), "100mm" | "150mm" => (0.7, 1.2), "ballast" => (0.6, 1.4), other => return Err(format!("unknown surfacing {other}; admissible: unsurfaced, waterproofed, 50mm, 100mm, 150mm, ballast")) },
+     };
+     Ok(vec![
+         Outcome::info("dT_M_heat", "Heating gradient ΔT_M,heat", "Erwärmungsgradient ΔT_M,heat", QuantityKind::Temperature, heat * kh).steps(format!("ΔT_M,heat = {heat}·{kh} = {:.2} K.", heat * kh)).basis(&["ndp.en1991.e15.shifts"]),
+@@ -60,7 +60,7 @@ fn e15_05(c: &Case) -> R {
+ 
+ fn e15_06(c: &Case) -> R {
+     let (a, dt, l) = (c.pos("alpha")?, c.n("dt")?, c.pos("length")?);
+-    let margin = c.o("margin_k", 0.0);
++    let margin = c.n("margin_k")?;
+     let d = part_1_5::expansion_m(a, dt + margin, l);
+     Ok(vec![Outcome::info("movement", "Joint movement", "Fugenbewegung", QuantityKind::Length, d).steps(format!("ΔL = α (ΔT + margin) L = {:.2} mm.", d * 1000.0))])
+ }
+@@ -75,7 +75,7 @@ fn e15_07(c: &Case) -> R {
+ }
+ 
+ fn e15_08(c: &Case) -> R {
+-    let (t_min, t_max, t_0) = (c.n("t_min_c")?, c.n("t_max_c")?, c.o("t_0_c", 10.0));
++    let (t_min, t_max, t_0) = (c.n("t_min_c")?, c.n("t_max_c")?, c.n("t_0_c")?);
+     let (con, exp) = part_1_5::building_delta_t(t_min, t_max, t_0);
+     Ok(vec![
+         Outcome::info("t_0", "Initial temperature T_0", "Anfangstemperatur T_0", QuantityKind::Temperature, kelvin(t_0)).steps(format!("T_0 = {t_0} °C = {:.2} K.", kelvin(t_0))),
+@@ -89,7 +89,6 @@ fn e16_01(c: &Case) -> R {
+     let years = if days <= 3.0 { 2.0 } else if days <= 90.0 { 5.0 } else if days <= 365.0 { 10.0 } else { 50.0 };
+     let p = 1.0 / years;
+     let cp = part_1_6::c_prob(p);
+-    let v = c.o("v_b", 0.0);
+     let mut out = vec![
+         Outcome::info("n_years", "Return period", "Wiederkehrperiode", QuantityKind::Time, years * 365.25 * 86400.0).steps(format!("Duration {days} d → {years} a.")).basis(&["ndp.en1991.e16.returns"]),
+         Outcome::info("c_prob", "Wind probability factor c_prob", "Wind-Wahrscheinlichkeitsbeiwert c_prob", QuantityKind::Dimensionless, cp).steps(format!("c_prob = {cp:.6}.")).basis(&["ndp.en1991.e16.returns"]),
+@@ -103,25 +102,25 @@ fn e16_01(c: &Case) -> R {
+             .steps(format!("EN 1991-1-3 Annex D is applicable only for annual exceedance probabilities up to {limit:.2}."))
+             .steps_de(format!("EN 1991-1-3 Anhang D gilt nur für jährliche Überschreitungswahrscheinlichkeiten bis {}.", format!("{limit:.2}").replace('.', ","))));
+     }
+-    if v > 0.0 { out.push(Outcome::info("v_b", "Scaled basic velocity", "Skalierte Basisgeschwindigkeit", QuantityKind::Dimensionless, v * cp).steps(format!("v_b = {:.4} m/s.", v * cp))); out.push(Outcome::info("q_b", "Scaled basic velocity pressure", "Skalierter Basisgeschwindigkeitsdruck", QuantityKind::Pressure, part_1_4::basic_velocity_pressure_pa(c.o("rho", 1.25), v * cp)).steps("q_b = ½ρ(c_prob v_b)².")); }
++    if c.together(["v_b", "rho"])?.is_some() { let (v, rho) = (c.pos("v_b")?, c.pos("rho")?); out.push(Outcome::info("v_b", "Scaled basic velocity", "Skalierte Basisgeschwindigkeit", QuantityKind::Dimensionless, v * cp).steps(format!("v_b = {:.4} m/s.", v * cp))); out.push(Outcome::info("q_b", "Scaled basic velocity pressure", "Skalierter Basisgeschwindigkeitsdruck", QuantityKind::Pressure, part_1_4::basic_velocity_pressure_pa(rho, v * cp)).steps("q_b = ½ρ(c_prob v_b)².")); }
+     Ok(out)
+ }
+ 
+ fn e16_02(c: &Case) -> R {
+     let area = c.pos("area")?;
+-    let qca = c.o("q_ca", 1000.0);
++    let qca = c.n("q_ca")?;
+     let mut out = vec![Outcome::info("Q_ca", "Personnel and hand tools Q_ca", "Personen und Handwerkzeug Q_ca", QuantityKind::Force, qca * area).steps(format!("Q_ca = {:.2} kN/m² · {area} m² = {:.2} kN.", qca / 1000.0, qca * area / 1000.0)).basis(&["ndp.en1991.e16.returns"])];
+-    if let (Some(g), Some(h)) = (c.opt("gamma"), c.opt("h")) {
++    if let Some([g, h, personnel]) = c.together(["gamma", "h", "q_ca_concreting"])? {
+         let p = part_1_6::fresh_concrete_pressure_pa(g, h);
+         out.push(Outcome::info("p_fresh", "Fresh concrete pressure γh", "Frischbetondruck γh", QuantityKind::Pressure, p).steps(format!("p = {:.2} kN/m².", p / 1000.0)));
+-        out.push(Outcome::info("p_total", "Fresh concrete plus personnel", "Frischbeton plus Personal", QuantityKind::Pressure, p + c.o("q_ca_concreting", 750.0)).steps(format!("p + {:.2} kN/m².", c.o("q_ca_concreting", 750.0) / 1000.0)));
++        out.push(Outcome::info("p_total", "Fresh concrete plus personnel", "Frischbeton plus Personal", QuantityKind::Pressure, p + personnel).steps(format!("p + {:.2} kN/m².", personnel / 1000.0)));
+     }
+     Ok(out)
+ }
+ 
+ fn e16_03(c: &Case) -> R {
+     let (cp, vb) = (part_1_6::c_prob(c.n("p")?), c.pos("v_b")?);
+-    let q = part_1_4::basic_velocity_pressure_pa(c.o("rho", 1.25), vb * cp);
++    let q = part_1_4::basic_velocity_pressure_pa(c.pos("rho")?, vb * cp);
+     Ok(vec![
+         Outcome::info("c_prob", "Probability factor", "Wahrscheinlichkeitsbeiwert", QuantityKind::Dimensionless, cp).steps(format!("c_prob = {cp:.6}.")),
+         Outcome::info("v_b", "Scaled basic velocity", "Skalierte Basisgeschwindigkeit", QuantityKind::Dimensionless, vb * cp).steps(format!("v_b = {:.4} m/s.", vb * cp)),
+@@ -180,15 +179,17 @@ fn e17_07(c: &Case) -> R {
+ }
+ 
+ fn e17_08(c: &Case) -> R {
+-    let (m, v, k) = (c.pos("mass")?, c.pos("speed")?, c.o("k", part_1_7::vehicle_stiffness_n_m()));
++    let (m, v, k) = (c.pos("mass")?, c.pos("speed")?, c.pos("k")?);
+     let f_el = part_1_7::dynamic_impact_force_n(m, v, k);
+     let mut out = vec![
+         Outcome::info("energy", "Kinetic energy ½mv²", "Kinetische Energie ½mv²", QuantityKind::Energy, part_1_7::impact_energy_j(m, v)).steps(format!("E = {:.3} kJ.", part_1_7::impact_energy_j(m, v) / 1000.0)),
+         Outcome::info("F_el", "Elastic impact force F = v√(km)", "Elastische Anprallkraft F = v√(km)", QuantityKind::Force, f_el).steps(format!("F = {:.2} kN.", f_el / 1000.0)).basis(&["ndp.en1991.e17.impact"]),
+     ];
+-    if let (Some(f_pl), Some(y_el)) = (c.opt("f_pl"), c.opt("y_el")) {
++    if c.opt("y_allowed").is_some() { c.n("f_pl")?; }
++    if let Some([_, y_el]) = c.together(["f_pl", "y_el"])? {
++        let f_pl = c.pos("f_pl")?;
+         let y_max = (part_1_7::impact_energy_j(m, v) - 0.5 * f_el * y_el) / f_pl + y_el;
+-        out.push(match c.opt("y_allowed") { Some(a) => Outcome::limit("y_max", "Plastic deformation y_max", "Plastische Verformung y_max", QuantityKind::Length, y_max, a), None => Outcome::info("y_max", "Plastic deformation y_max", "Plastische Verformung y_max", QuantityKind::Length, y_max) }.steps(format!("y_max = (E − ½F_el y_el)/F_pl + y_el = {y_max:.4} m.")));
++        out.push(match c.opt("y_allowed") { Some(a) => Outcome::limit("y_max", "Plastic deformation y_max", "Plastische Verformung y_max", QuantityKind::Length, y_max, a), None => Outcome::info("y_max", "Plastic deformation y_max", "Plastische Verformung y_max", QuantityKind::Length, y_max) }.steps(format!("y_max = (E − ½F_el y_el)/F_pl + y_el = {y_max:.4} m.")).basis(&["ndp.en1991.e17.impact"]));
+     }
+     Ok(out)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs
+index 36aceff..a983d28 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs
+@@ -4,15 +4,14 @@ use super::*;
+ use part_1_4::TerrainCategory;
+ 
+ fn terrain(c: &Case) -> Result<TerrainCategory, String> { let t = c.whole("terrain")?; TerrainCategory::from_u8(t).ok_or_else(|| format!("unknown terrain category {t}; admissible: 0, 1, 2, 3, 4")) }
+-fn rho(c: &Case) -> f64 { c.o("rho", 1.25) }
+ 
+ fn e14_01(c: &Case) -> R {
+     let (vb0, name) = if c.de() {
+         let z = c.whole("zone")?;
+         (na_de::WindZone::from_u8(z).ok_or_else(|| format!("unknown wind zone {z}; admissible: 1, 2, 3, 4"))?.v_b0_m_s(), "NA-DE wind zone")
+     } else { (c.pos("v_b0")?, "EN v_b,0") };
+-    let vb = c.o("c_dir", 1.0) * c.o("c_season", 1.0) * vb0;
+-    let qb = part_1_4::basic_velocity_pressure_pa(rho(c), vb);
++    let vb = c.pos("c_dir")? * c.pos("c_season")? * vb0;
++    let qb = part_1_4::basic_velocity_pressure_pa(c.pos("rho")?, vb);
+     Ok(vec![
+         Outcome::info("v_b", "Basic wind velocity v_b", "Basisgeschwindigkeit v_b", QuantityKind::Dimensionless, vb).steps(format!("{name}: v_b = c_dir·c_season·v_b,0 = {vb:.3} m/s.")),
+         Outcome::info("q_b", "Basic velocity pressure q_b", "Basisgeschwindigkeitsdruck q_b", QuantityKind::Pressure, qb).steps(format!("q_b = ½ρv_b² = {:.4} kN/m².", qb / 1000.0)),
+@@ -29,10 +28,10 @@ fn e14_02(c: &Case) -> R {
+     let z = c.pos("z")?;
+     let zone = c.whole("zone")?;
+     let w = na_de::WindZone::from_u8(zone).ok_or_else(|| format!("unknown wind zone {zone}; admissible: 1, 2, 3, 4"))?;
+-    let coast = c.o("coast", 0.0) > 0.5;
++    let coast = c.yes("coast")?;
+     let qb0 = part_1_4::basic_velocity_pressure_pa(1.25, w.v_b0_m_s());
+     let qp = part_1_4::na_profile_pa(qb0, z, coast);
+-    let mut out = vec![Outcome::info("q_p", "NA-DE profile q_p(z)", "NA-DE Profil q_p(z)", QuantityKind::Pressure, qp).steps(format!("{} profile at z = {z:.1} m: q_p = {:.4} kN/m².", if coast { "coast" } else { "inland" }, qp / 1000.0)).steps_de(format!("{} Profil bei z = {z:.1} m: q_p = {:.4} kN/m².", if coast { "coast" } else { "inland" }, qp / 1000.0)).basis(&["ndp.en1991.e14.na-profile"])];
++    let mut out = vec![Outcome::info("q_p", "NA-DE profile q_p(z)", "NA-DE Profil q_p(z)", QuantityKind::Pressure, qp).steps(format!("{} profile at z = {z:.1} m: q_p = {:.4} kN/m².", if coast { "coast" } else { "inland" }, qp / 1000.0)).steps_de(format!("{} bei z = {z:.1} m: q_p = {:.4} kN/m².", if coast { "Küstenprofil" } else { "Binnenlandprofil" }, qp / 1000.0)).basis(&["ndp.en1991.e14.na-profile"])];
+     if let Some(s) = simplified_qp_pa(zone, z, coast) { out.push(Outcome::info("simplified", "Simplified q_p", "Vereinfachter q_p", QuantityKind::Pressure, s).steps(format!("Simplified table value {:.3} kN/m²; profile/simplified = {:.3}.", s / 1000.0, qp / s)).steps_de(format!("Vereinfachter Tabellenwert {:.3} kN/m²; Profil/vereinfacht = {:.3}.", s / 1000.0, qp / s)).basis(&["ndp.en1991.e14.na-profile"])); }
+     Ok(out)
+ }
+@@ -44,17 +43,17 @@ fn e14_03(c: &Case) -> R {
+ }
+ 
+ fn e14_04(c: &Case) -> R {
+-    let (z, t, co) = (c.pos("z")?, terrain(c)?, c.o("c_o", 1.0));
++    let (z, t, co) = (c.pos("z")?, terrain(c)?, c.pos("c_o")?);
+     let iv = part_1_4::turbulence_intensity(z, t, co);
+     Ok(vec![Outcome::info("I_v", "Turbulence intensity I_v", "Turbulenzintensität I_v", QuantityKind::Dimensionless, iv).steps(format!("I_v(z) = k_I/(c_o ln(z/z₀)) = {iv:.5}."))])
+ }
+ 
+ fn e14_05(c: &Case) -> R {
+-    let (z, t, vb, co) = (c.pos("z")?, terrain(c)?, c.pos("v_b")?, c.o("c_o", 1.0));
++    let (z, t, vb, co) = (c.pos("z")?, terrain(c)?, c.pos("v_b")?, c.pos("c_o")?);
+     let (kr, cr) = (part_1_4::k_r(t), part_1_4::c_r(z, t));
+     let vm = cr * co * vb;
+     let iv = part_1_4::turbulence_intensity(z, t, co);
+-    let qp = part_1_4::en_peak_pressure_pa(z, t, vb, rho(c), co);
++    let qp = part_1_4::en_peak_pressure_pa(z, t, vb, c.pos("rho")?, co);
+     Ok(vec![
+         Outcome::info("k_r", "Terrain factor k_r", "Geländefaktor k_r", QuantityKind::Dimensionless, kr).steps(format!("k_r = 0.19(z₀/0.05)^0.07 = {kr:.6}.")),
+         Outcome::info("c_r", "Roughness factor c_r(z)", "Rauigkeitsbeiwert c_r(z)", QuantityKind::Dimensionless, cr).steps(format!("c_r = k_r ln(z/z₀) = {cr:.6}.")),
+@@ -88,17 +87,19 @@ fn e14_07(c: &Case) -> R {
+ fn e14_08(c: &Case) -> R {
+     let zone = c.s("zone")?;
+     let roof_type = c.text.get("roof_type").map(String::as_str);
+-    let cands = part_1_4::face_cpe_candidates(zone, c.o("h_over_d", 1.0), roof_type, c.o("pitch", 0.0), c.o("hp_over_h", 0.0)).ok_or_else(|| format!("no c_pe table for zone {zone} and roof type {}", roof_type.unwrap_or("none")))?;
+-    let area = c.o("area", 10.0);
++    let wall = matches!(zone.trim().to_ascii_uppercase().as_str(), "A" | "B" | "C" | "D" | "E");
++    let (h_over_d, pitch, hp_over_h) = if wall { (c.pos("h_over_d")?, 0.0, 0.0) } else if c.s("roof_type")?.contains("flat") { (0.0, 0.0, c.n("hp_over_h")?) } else { (0.0, c.n("pitch")?, 0.0) };
++    let cands = part_1_4::face_cpe_candidates(zone, h_over_d, roof_type, pitch, hp_over_h).ok_or_else(|| format!("no c_pe table for zone {zone} and roof type {}", roof_type.unwrap_or("none")))?;
++    let area = c.pos("area")?;
+     let mut out = Vec::new();
+-    let basis: &[&'static str] = if zone.len() == 1 && "ABCDE".contains(&zone.to_ascii_uppercase()) { &[] } else if roof_type.map_or(false, |k| k.contains("flat")) { &["ndp.en1991.e14.cpe-flat"] } else { &["ndp.en1991.e14.cpe-pitched"] };
++    let basis: &[&'static str] = if wall { &[] } else if roof_type.map_or(false, |k| k.contains("flat")) { &["ndp.en1991.e14.cpe-flat"] } else { &["ndp.en1991.e14.cpe-pitched"] };
+     for (i, (c10, c1)) in cands.iter().enumerate() {
+         out.push(Outcome::info(&format!("c_pe10_{i}"), "c_pe,10", "c_pe,10", QuantityKind::Dimensionless, *c10).steps(format!("Zone {zone}, load case {i}: c_pe,10 = {c10:.4}.")).steps_de(format!("Zone {zone}, Lastfall {i}: c_pe,10 = {c10:.4}.")).basis(basis));
+         out.push(Outcome::info(&format!("c_pe1_{i}"), "c_pe,1", "c_pe,1", QuantityKind::Dimensionless, *c1).steps(format!("Zone {zone}, load case {i}: c_pe,1 = {c1:.4}.")).steps_de(format!("Zone {zone}, Lastfall {i}: c_pe,1 = {c1:.4}.")));
+         let a = part_1_4::area_cpe(*c1, *c10, area);
+         out.push(Outcome::info(&format!("c_pe_area_{i}"), "c_pe(A)", "c_pe(A)", QuantityKind::Dimensionless, a).steps(format!("A = {area:.2} m²: c_pe = c_pe,1 − (c_pe,1 − c_pe,10)·log₁₀A = {a:.4}.")));
+     }
+-    if let (Some(e), Some(b), Some(d)) = (c.opt("e"), c.opt("b"), c.opt("d")) {
++    if let Some([e, b, d]) = c.together(["e", "b", "d"])? {
+         let (f, g, h, i) = part_1_4::flat_roof_zone_areas(e, b, d);
+         for (k, v) in [("area_f", f), ("area_g", g), ("area_h", h), ("area_i", i)] { out.push(Outcome::info(k, "Flat roof zone area", "Flachdach Zonenfläche", QuantityKind::Area, v).steps(format!("{k} = {v:.3} m² (F per corner).")).steps_de(format!("{k} = {v:.3} m² (F je Ecke)."))); }
+     }
+@@ -106,7 +107,7 @@ fn e14_08(c: &Case) -> R {
+ }
+ 
+ fn e14_09(c: &Case) -> R {
+-    let (qp, cpe, cs, cd) = (c.pos("q_p")?, c.n("c_pe")?, c.o("c_s", 1.0), c.o("c_d", 1.0));
++    let (qp, cpe, cs, cd) = (c.pos("q_p")?, c.n("c_pe")?, c.pos("c_s")?, c.pos("c_d")?);
+     let mut out = Vec::new();
+     for (i, cpi) in part_1_4::c_pi_cases().iter().enumerate() {
+         let w = part_1_4::wind_pressure_pa(qp, cpe, *cpi, cs, cd);
+@@ -115,15 +116,15 @@ fn e14_09(c: &Case) -> R {
+     if let Some((ratio, cpi)) = c.opt("dominant_ratio").and_then(|ratio| part_1_4::dominant_opening_cpi(cpe, ratio).map(|cpi| (ratio, cpi))) {
+         out.push(Outcome::info("c_pi_dominant", "Internal pressure of a dominant opening", "Innendruck bei dominanter Öffnung", QuantityKind::Dimensionless, cpi).steps(format!("Opening ratio {ratio}: c_pi = {cpi:.4}.")).steps_de(format!("Öffnungsverhältnis {ratio}: c_pi = {cpi:.4}.")));
+     }
+-    out.push(Outcome::info("w_governing", "Governing net pressure magnitude", "Maßgebender Nettodruck", QuantityKind::Pressure, part_1_4::governing_wind_pressure_pa(qp, cpe, c.o("c_pi", 0.2), cs, cd)).steps("Maximum of |w| over c_pi = +0.2, −0.3 and the given c_pi.").steps_de("Maximum von |w| über c_pi = +0,2, −0,3 und das gegebene c_pi."));
++    out.push(Outcome::info("w_governing", "Governing net pressure magnitude", "Maßgebender Nettodruck", QuantityKind::Pressure, part_1_4::governing_wind_pressure_pa(qp, cpe, c.n("c_pi")?, cs, cd)).steps("Maximum of |w| over c_pi = +0.2, −0.3 and the given c_pi.").steps_de("Maximum von |w| über c_pi = +0,2, −0,3 und das gegebene c_pi."));
+     Ok(out)
+ }
+ 
+ fn e14_10(c: &Case) -> R {
+     let (qp, a_ref) = (c.pos("q_p")?, c.pos("a_ref")?);
+-    let cf = c.o("c_f", semio_s_plugin_norm_compliance::ndp_common("ndp.en1991.1-4.cf.signboard-default"));
+-    let f = c.o("c_s", 1.0) * c.o("c_d", 1.0) * cf * qp * a_ref;
+-    let ze = c.o("z_g", 0.0) + c.pos("h")? / 2.0;
++    let cf = c.n("c_f")?;
++    let f = c.pos("c_s")? * c.pos("c_d")? * cf * qp * a_ref;
++    let ze = c.n("z_g")? + c.pos("h")? / 2.0;
+     Ok(vec![
+         Outcome::info("F_w", "Signboard force F_w", "Anzeigetafel Windkraft F_w", QuantityKind::Force, f).steps(format!("F_w = c_s c_d c_f q_p A_ref = {:.3} kN (c_f = {cf}).", f / 1000.0)),
+         Outcome::info("z_e", "Reference height z_e = z_g + h/2", "Bezugshöhe z_e = z_g + h/2", QuantityKind::Length, ze).steps(format!("z_e = {ze:.3} m.")),
+@@ -136,13 +137,14 @@ fn e14_11(c: &Case) -> R {
+         Some(v) => v,
+         None => {
+             let (cf0, b) = (c.pos("c_f0")?, c.pos("b")?);
+-            let psi_r = (1.0 - 1.9 * c.o("r", 0.0) / b).max(0.5);
+-            cf0 * psi_r * c.o("psi_lambda", 1.0)
++            let psi_r = (1.0 - 1.9 * c.n("r")? / b).max(0.5);
++            cf0 * psi_r * c.pos("psi_lambda")?
+         }
+     };
+-    let f = c.o("c_s", 1.0) * c.o("c_d", 1.0) * cf * qp * a_ref;
++    let f = c.pos("c_s")? * c.pos("c_d")? * cf * qp * a_ref;
+     let mut out = vec![Outcome::info("F_w", "Wind force F_w", "Windkraft F_w", QuantityKind::Force, f).steps(format!("F_w = c_s c_d c_f q_p A_ref = {:.3} kN with c_f = {cf:.4}.", f / 1000.0)).steps_de(format!("F_w = c_s c_d c_f q_p A_ref = {:.3} kN mit c_f = {cf:.4}.", f / 1000.0))];
+-    if let (Some(l), Some(b)) = (c.opt("length"), c.opt("b")) {
++    let slender = if c.opt("c_f").is_some() { c.together(["length", "b"])? } else { c.opt("length").map(|l| Ok::<_, String>([l, c.pos("b")?])).transpose()? };
++    if let Some([l, b]) = slender {
+         let lambda = if l >= 50.0 { (1.4 * l / b).min(70.0) } else if l <= 15.0 { (2.0 * l / b).min(70.0) } else { numeric::table(&[(15.0, (2.0 * 15.0 / b).min(70.0)), (50.0, (1.4 * 50.0 / b).min(70.0))], l) };
+         out.push(Outcome::info("lambda", "Effective slenderness λ", "Wirksame Schlankheit λ", QuantityKind::Dimensionless, lambda).steps(format!("λ = {lambda:.3} for l = {l} m, b = {b} m.")).steps_de(format!("λ = {lambda:.3} für l = {l} m, b = {b} m.")));
+     }
+@@ -152,7 +154,7 @@ fn e14_11(c: &Case) -> R {
+ fn e14_12(c: &Case) -> R {
+     let (h, b, t, vb) = (c.pos("h")?, c.pos("b")?, terrain(c)?, c.pos("v_b")?);
+     let delta = c.pos("delta")?;
+-    let n1 = c.opt("n_1").unwrap_or(46.0 / h);
++    let n1 = c.pos("n_1")?;
+     let r = part_1_4::structural_factor(h, b, t, vb, delta, n1);
+     let rows = [("z_s", "Reference height z_s", "Bezugshöhe z_s", QuantityKind::Length), ("L", "Turbulent length scale L(z_s)", "Turbulenzlänge L(z_s)", QuantityKind::Length), ("B2", "Background factor B²", "Hintergrundfaktor B²", QuantityKind::Dimensionless), ("n_1", "Natural frequency n₁", "Eigenfrequenz n₁", QuantityKind::Dimensionless), ("S_L", "Spectral density S_L", "Spektraldichte S_L", QuantityKind::Dimensionless), ("R2", "Resonance factor R²", "Resonanzfaktor R²", QuantityKind::Dimensionless), ("nu", "Up-crossing frequency ν", "Nulldurchgangsfrequenz ν", QuantityKind::Dimensionless), ("k_p", "Peak factor k_p", "Spitzenfaktor k_p", QuantityKind::Dimensionless), ("cscd", "Structural factor c_s c_d", "Strukturbeiwert c_s c_d", QuantityKind::Dimensionless)];
+     Ok(rows.iter().zip(r.iter()).map(|((k, en, de, kind), v)| Outcome::info(k, en, de, *kind, *v).steps(format!("{k} = {v:.6}.")).basis(&["ndp.en1991.e14.annex-b"])).collect())
+@@ -160,17 +162,17 @@ fn e14_12(c: &Case) -> R {
+ 
+ fn e14_13(c: &Case) -> R {
+     let (vb, ce, cf, a) = (c.pos("v_b")?, c.pos("c_e")?, c.pos("c_fx")?, c.pos("a_ref")?);
+-    let f = 0.5 * rho(c) * vb * vb * ce * cf * a;
++    let f = 0.5 * c.pos("rho")? * vb * vb * ce * cf * a;
+     Ok(vec![Outcome::info("F_w", "Bridge wind force F_W", "Brücken-Windkraft F_W", QuantityKind::Force, f).steps(format!("F_W = ½ρv_b² C A_ref = {:.3} kN with C = {:.3}.", f / 1000.0, ce * cf)).steps_de(format!("F_W = ½ρv_b² C A_ref = {:.3} kN mit C = {:.3}.", f / 1000.0, ce * cf)).basis(&["ndp.en1991.e14.bridge"])])
+ }
+ 
+ fn e14_14(c: &Case) -> R {
+     let (b, n) = (c.pos("b")?, c.pos("n")?);
+-    let st = c.o("st", 0.18);
++    let st = c.pos("st")?;
+     let vcrit = part_1_4::vortex_critical_velocity(b, n, st);
+     let mut out = vec![Outcome::info("v_crit", "Critical velocity v_crit", "Kritische Geschwindigkeit v_crit", QuantityKind::Dimensionless, vcrit).steps(format!("v_crit = b n/St = {vcrit:.4} m/s.")).basis(&["ndp.en1991.e14.annex-e"])];
+-    if let (Some(ds), Some(me)) = (c.opt("delta_s"), c.opt("m_e")) {
+-        let sc = 2.0 * ds * me / (rho(c) * b * b);
++    if let Some([ds, me, _]) = c.together(["delta_s", "m_e", "rho"])? {
++        let sc = 2.0 * ds * me / (c.pos("rho")? * b * b);
+         out.push(Outcome::info("Sc", "Scruton number Sc", "Scruton-Zahl Sc", QuantityKind::Dimensionless, sc).steps(format!("Sc = 2δ_s m_e/(ρ b²) = {sc:.3}.")).basis(&["ndp.en1991.e14.annex-e"]));
+     }
+     if let Some(vm) = c.opt("v_m") { out.push(Outcome::warn("relevance", "Vortex shedding relevant when v_crit ≤ 1.25 v_m", "Wirbelerregung relevant bei v_crit ≤ 1,25 v_m", QuantityKind::Dimensionless, 1.25 * vm / vcrit, 1.0).steps(format!("1.25·v_m = {:.3} m/s against v_crit = {vcrit:.3} m/s.", 1.25 * vm)).steps_de(format!("1,25·v_m = {:.3} m/s gegenüber v_crit = {vcrit:.3} m/s.", 1.25 * vm)).basis(&["ndp.en1991.e14.annex-e"])); }
+@@ -182,7 +184,7 @@ fn e14_15(c: &Case) -> R {
+     let n1 = 46.0 / h;
+     let zeta = match c.s("mode")? { mode @ ("framed" | "core" | "cantilever" | "lattice") => semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1991.1-4.mode-exponent.{mode}")), other => return Err(format!("unknown mode {other}; admissible: framed, core, cantilever, lattice")) };
+     let delta_s = match c.s("structure")? { structure @ ("concrete" | "steel" | "mixed") => semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1991.1-4.delta-s.{structure}")), other => return Err(format!("unknown structure {other}; admissible: concrete, steel, mixed")) };
+-    let phi = (c.o("z", h) / h).powf(zeta);
++    let phi = (c.n("z")? / h).powf(zeta);
+     Ok(vec![
+         Outcome::info("n_1", "Natural frequency n₁ = 46/h", "Eigenfrequenz n₁ = 46/h", QuantityKind::Dimensionless, n1).steps(format!("n₁ = {n1:.4} Hz.")).basis(&["ndp.en1991.e14.annex-b"]),
+         Outcome::info("phi", "Mode shape Φ₁(z)", "Eigenform Φ₁(z)", QuantityKind::Dimensionless, phi).steps(format!("Φ₁ = (z/h)^{zeta} = {phi:.4}.")),
+@@ -193,12 +195,12 @@ fn e14_15(c: &Case) -> R {
+ fn e14_16(c: &Case) -> R {
+     let qp = c.pos("q_p")?;
+     let mut out = Vec::new();
+-    if let Some(b) = c.opt("b") {
+-        let v = (2.0 * qp / rho(c)).sqrt();
++    if let Some([b, _]) = c.together(["b", "rho"])? {
++        let v = (2.0 * qp / c.pos("rho")?).sqrt();
+         let re = b * v / 15e-6;
+         out.push(Outcome::info("Re", "Reynolds number Re", "Reynolds-Zahl Re", QuantityKind::Dimensionless, re).steps(format!("v = √(2q_p/ρ) = {v:.3} m/s, Re = b v/ν = {re:.4e}.")));
+     }
+-    if let (Some(cfr), Some(a)) = (c.opt("c_fr"), c.opt("a_fr")) {
++    if let Some([cfr, a]) = c.together(["c_fr", "a_fr"])? {
+         let f = part_1_4::friction_force_n(cfr, qp, a);
+         out.push(Outcome::info("F_fr", "Frictional drag F_fr", "Reibungskraft F_fr", QuantityKind::Force, f).steps(format!("F_fr = c_fr q_p A_fr = {:.3} kN.", f / 1000.0)));
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json
+index 768f2a4..6301fb9 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json
+@@ -186,8 +186,8 @@
+       "key": "alpha_h",
+       "scope": "",
+       "kind": "number",
+-      "en": "Horizontal opening factor α_h = A_h/A_f",
+-      "de": "Beiwert horizontaler Öffnungen α_h = A_h/A_f",
++      "en": "Horizontal opening factor α_h = A_h/A_f (0 = no openings)",
++      "de": "Beiwert horizontaler Öffnungen α_h = A_h/A_f (0 = keine Öffnungen)",
+       "confidence": "high",
+       "unit": "1",
+       "unitId": "One",
+@@ -691,8 +691,8 @@
+       "key": "cover",
+       "scope": "",
+       "kind": "number",
+-      "en": "Cover thickness",
+-      "de": "Überdeckungsdicke",
++      "en": "Cover thickness (0 = none)",
++      "de": "Überdeckungsdicke (0 = keine)",
+       "confidence": "high",
+       "unit": "m",
+       "unitId": "Metre",
+@@ -1023,8 +1023,8 @@
+       "key": "finish",
+       "scope": "E11.02",
+       "kind": "number",
+-      "en": "Finish load per metre of wall",
+-      "de": "Ausbaulast je Meter Wand",
++      "en": "Finish load per metre of wall (0 = none)",
++      "de": "Ausbaulast je Meter Wand (0 = keine)",
+       "confidence": "high",
+       "unit": "N/m",
+       "unitId": "NewtonPerMetre",
+@@ -1079,11 +1079,33 @@
+       "en": "Unit weight γ",
+       "de": "Wichte γ",
+       "confidence": "high",
+-      "note": "E11.01, E16.02, E4.01, E4.03 to E4.05, E4.08",
++      "note": "E11.01 (layer 1), E16.02, E4.01, E4.03 to E4.05, E4.08",
+       "unit": "N/m³",
+       "unitId": "NewtonPerCubicMetre",
+       "example": 25000.0
+     },
++    {
++      "key": "gamma2",
++      "scope": "",
++      "kind": "number",
++      "en": "Unit weight γ of layer 2 instead of the table value",
++      "de": "Wichte γ der Schicht 2 anstelle des Tabellenwerts",
++      "confidence": "high",
++      "note": "E11.01",
++      "unit": "N/m³",
++      "unitId": "NewtonPerCubicMetre"
++    },
++    {
++      "key": "gamma3",
++      "scope": "",
++      "kind": "number",
++      "en": "Unit weight γ of layer 3 instead of the table value",
++      "de": "Wichte γ der Schicht 3 anstelle des Tabellenwerts",
++      "confidence": "high",
++      "note": "E11.01",
++      "unit": "N/m³",
++      "unitId": "NewtonPerCubicMetre"
++    },
+     {
+       "key": "gamma_g",
+       "scope": "",
+@@ -1243,8 +1265,8 @@
+       "key": "hp_over_h",
+       "scope": "",
+       "kind": "number",
+-      "en": "Parapet ratio h_p/h",
+-      "de": "Attikaverhältnis h_p/h",
++      "en": "Parapet ratio h_p/h (0 = no parapet)",
++      "de": "Attikaverhältnis h_p/h (0 = keine Attika)",
+       "confidence": "high",
+       "unit": "1",
+       "unitId": "One"
+@@ -1457,8 +1479,8 @@
+       "key": "margin_k",
+       "scope": "",
+       "kind": "number",
+-      "en": "Temperature margin ΔT_margin",
+-      "de": "Temperaturzuschlag ΔT_margin",
++      "en": "Temperature margin ΔT_margin (0 = none)",
++      "de": "Temperaturzuschlag ΔT_margin (0 = keiner)",
+       "confidence": "high",
+       "unit": "K",
+       "unitId": "Kelvin",
+@@ -2017,7 +2039,9 @@
+       "confidence": "high",
+       "note": "flag",
+       "unit": "1",
+-      "unitId": "One"
++      "unitId": "One",
++      "min": 0.0,
++      "max": 1.0
+     },
+     {
+       "key": "occupancy",
+@@ -2163,8 +2187,8 @@
+       "key": "pavement",
+       "scope": "",
+       "kind": "number",
+-      "en": "Pavement thickness",
+-      "de": "Belagdicke",
++      "en": "Pavement thickness (0 = none)",
++      "de": "Belagdicke (0 = kein Belag)",
+       "confidence": "high",
+       "unit": "m",
+       "unitId": "Metre",
+@@ -3800,8 +3824,8 @@
+       "key": "silo_solid_poisson",
+       "scope": "E4.06",
+       "kind": "number",
+-      "en": "Poisson’s ratio ν of the solid (0.30 if omitted)",
+-      "de": "Querdehnzahl ν des Schüttguts (0,30 ohne Eingabe)",
++      "en": "Poisson’s ratio ν of the solid",
++      "de": "Querdehnzahl ν des Schüttguts",
+       "confidence": "high",
+       "unit": "1",
+       "unitId": "One"
+@@ -3990,8 +4014,8 @@
+       "key": "rail_aero_q_other",
+       "scope": "E2.18.1,E2.18.2",
+       "kind": "number",
+-      "en": "Basic pressure from the second applicable track, if present",
+-      "de": "Grundwert des Drucks aus dem zweiten ansetzbaren Gleis, falls vorhanden",
++      "en": "Basic pressure from the second applicable track (0 = no second train)",
++      "de": "Grundwert des Drucks aus dem zweiten ansetzbaren Gleis (0 = kein zweiter Zug)",
+       "confidence": "high",
+       "unit": "Pa",
+       "unitId": "Pascal"
+@@ -4025,8 +4049,8 @@
+       "key": "rail_aero_edge",
+       "scope": "E2.18.1",
+       "kind": "number",
+-      "en": "Distance from the edge of a wide crossing structure, if applicable",
+-      "de": "Abstand vom Rand eines breiten kreuzenden Bauwerks, falls zutreffend",
++      "en": "Distance from the edge of a wide crossing structure (above 1.5 m if the structure is not wide)",
++      "de": "Abstand vom Rand eines breiten kreuzenden Bauwerks (über 1,5 m, wenn das Bauwerk nicht breit ist)",
+       "confidence": "high",
+       "unit": "m",
+       "unitId": "Metre"
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs
+index bb1c6b6..297f73e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs
+@@ -21,7 +21,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("alpha_1", "Roof pitch α₁", "Dachneigung α₁", UnitId::Degree).example(15.0),
+     InputSpec::number("alpha_2", "Roof pitch α₂", "Dachneigung α₂", UnitId::Degree).example(15.0),
+     InputSpec::number("alpha_c", "Convective heat transfer coefficient α_c", "Wärmeübergangskoeffizient α_c", UnitId::WattPerSquareMetreKelvin).example(25.0),
+-    InputSpec::number("alpha_h", "Horizontal opening factor α_h = A_h/A_f", "Beiwert horizontaler Öffnungen α_h = A_h/A_f", UnitId::One).example(0.0),
++    InputSpec::number("alpha_h", "Horizontal opening factor α_h = A_h/A_f (0 = no openings)", "Beiwert horizontaler Öffnungen α_h = A_h/A_f (0 = keine Öffnungen)", UnitId::One).example(0.0),
+     InputSpec::number("alpha_v", "Vertical opening factor α_v = A_v/A_f", "Beiwert vertikaler Öffnungen α_v = A_v/A_f", UnitId::One).range(0.025, 0.25).example(0.1),
+     InputSpec::number("altitude", "Altitude above sea level", "Höhe über Meeresspiegel", UnitId::Metre),
+     InputSpec::number("area", "Area A", "Fläche A", UnitId::SquareMetre).example(20.0),
+@@ -57,7 +57,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("charge_kg", "Explosive charge", "Sprengstoffmenge", UnitId::Kilogram),
+     InputSpec::number("class", "Forklift class FL (1 to 6)", "Gabelstaplerklasse FL (1 bis 6)", UnitId::One).range(1.0, 6.0).example(2.0).scope("E11.07"),
+     InputSpec::vector("consequence", "Consequence C(D) per hazard", "Folge C(D) je Gefahr", UnitId::One).scope("E17.07"),
+-    InputSpec::number("cover", "Cover thickness", "Überdeckungsdicke", UnitId::Metre).example(0.1),
++    InputSpec::number("cover", "Cover thickness (0 = none)", "Überdeckungsdicke (0 = keine)", UnitId::Metre).example(0.1),
+     InputSpec::choice("curve", "Temperature-time curve", "Temperatur-Zeit-Kurve", &[InputChoice::new("standard", "Standard (ISO 834) curve", "Einheits-Temperaturzeitkurve (ISO 834)"), InputChoice::new("external", "External fire curve", "Außenbrandkurve"), InputChoice::new("hydrocarbon", "Hydrocarbon curve", "Kohlenwasserstoffkurve")]).example_text("standard"),
+     InputSpec::number("d", "Diameter D of the fire", "Durchmesser D des Brandes", UnitId::Metre).example(1.0).scope("E12.05"),
+     InputSpec::number("d", "Depth d of the building", "Tiefe d des Gebäudes", UnitId::Metre).example(20.0).scope("E14.07,E14.08"),
+@@ -83,12 +83,14 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("eccentricity", "Eccentricity", "Exzentrizität", UnitId::Metre).example(0.01),
+     InputSpec::number("eps_m", "Surface emissivity ε_m", "Emissionsgrad ε_m", UnitId::One),
+     InputSpec::number("f_pl", "Plastic resistance F_pl", "Plastische Tragfähigkeit F_pl", UnitId::Newton).example(1000000.0),
+-    InputSpec::number("finish", "Finish load per metre of wall", "Ausbaulast je Meter Wand", UnitId::NewtonPerMetre).example(0.0).scope("E11.02"),
++    InputSpec::number("finish", "Finish load per metre of wall (0 = none)", "Ausbaulast je Meter Wand (0 = keine)", UnitId::NewtonPerMetre).example(0.0).scope("E11.02"),
+     InputSpec::number("fire_area", "Fire area", "Brandfläche", UnitId::SquareMetre),
+     InputSpec::number("floor_area", "Floor area", "Geschossfläche", UnitId::SquareMetre),
+     InputSpec::number("frequency", "Frequency", "Frequenz", UnitId::Hertz),
+     InputSpec::number("g_k", "Characteristic permanent action g_k", "Charakteristische ständige Einwirkung g_k", UnitId::Pascal).example(5000.0),
+     InputSpec::number("gamma", "Unit weight γ", "Wichte γ", UnitId::NewtonPerCubicMetre).example(25000.0),
++    InputSpec::number("gamma2", "Unit weight γ of layer 2 instead of the table value", "Wichte γ der Schicht 2 anstelle des Tabellenwerts", UnitId::NewtonPerCubicMetre),
++    InputSpec::number("gamma3", "Unit weight γ of layer 3 instead of the table value", "Wichte γ der Schicht 3 anstelle des Tabellenwerts", UnitId::NewtonPerCubicMetre),
+     InputSpec::number("gamma_g", "Partial factor γ_G", "Teilsicherheitsbeiwert γ_G", UnitId::One),
+     InputSpec::number("gamma_q", "Partial factor γ_Q", "Teilsicherheitsbeiwert γ_Q", UnitId::One),
+     InputSpec::choice("group", "Traffic load group", "Verkehrslastgruppe", &[InputChoice::new("gr1a", "Group 1a", "Gruppe 1a"), InputChoice::new("gr1b", "Group 1b", "Gruppe 1b"), InputChoice::new("gr2", "Group 2", "Gruppe 2"), InputChoice::new("gr3", "Group 3", "Gruppe 3"), InputChoice::new("gr4", "Group 4", "Gruppe 4"), InputChoice::new("gr5", "Group 5", "Gruppe 5")]).example_text("gr1a"),
+@@ -99,7 +101,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("heat_detection", "Automatic heat detection (1) or not (0)", "Automatische Wärmemeldung (1) oder nicht (0)", UnitId::One).range(0.0, 1.0).example(0.0),
+     InputSpec::number("height", "Height", "Höhe", UnitId::Metre),
+     InputSpec::choice("hoist_class", "Hoisting class", "Hubklasse", &[InputChoice::new("HC1", "Hoisting class HC1", "Hubklasse HC1"), InputChoice::new("HC2", "Hoisting class HC2", "Hubklasse HC2"), InputChoice::new("HC3", "Hoisting class HC3", "Hubklasse HC3"), InputChoice::new("HC4", "Hoisting class HC4", "Hubklasse HC4")]).example_text("HC2"),
+-    InputSpec::number("hp_over_h", "Parapet ratio h_p/h", "Attikaverhältnis h_p/h", UnitId::One),
++    InputSpec::number("hp_over_h", "Parapet ratio h_p/h (0 = no parapet)", "Attikaverhältnis h_p/h (0 = keine Attika)", UnitId::One),
+     InputSpec::number("i", "Second moment of area I", "Flächenträgheitsmoment I", UnitId::MetreFourth).example(0.001),
+     InputSpec::number("k", "Equivalent stiffness k of the vehicle", "Ersatzsteifigkeit k des Fahrzeugs", UnitId::NewtonPerMetre).example(300000.0).scope("E17.08"),
+     InputSpec::number("k", "Lateral pressure ratio K", "Horizontaldruckverhältnis K", UnitId::One).scope("E4.03,E4.04,E4.05"),
+@@ -119,7 +121,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("m_c", "Crab mass m_c", "Katzmasse m_c", UnitId::Kilogram).example(20000.0),
+     InputSpec::number("m_drive", "Moment M for the transverse force H_T = ξ M/a", "Moment M für die Querkraft H_T = ξ M/a", UnitId::NewtonMetre).example(100000.0),
+     InputSpec::number("m_e", "Equivalent mass per length m_e", "Äquivalente Masse je Länge m_e", UnitId::KilogramPerMetre).example(100.0),
+-    InputSpec::number("margin_k", "Temperature margin ΔT_margin", "Temperaturzuschlag ΔT_margin", UnitId::Kelvin).example(0.0),
++    InputSpec::number("margin_k", "Temperature margin ΔT_margin (0 = none)", "Temperaturzuschlag ΔT_margin (0 = keiner)", UnitId::Kelvin).example(0.0),
+     InputSpec::number("mass", "Mass", "Masse", UnitId::Kilogram).example(1500.0),
+     InputSpec::choice("material", "Material", "Werkstoff", &[InputChoice::new("concrete", "Concrete", "Beton"), InputChoice::new("reinforced_concrete", "Reinforced concrete", "Stahlbeton"), InputChoice::new("lightweight_concrete", "Lightweight concrete", "Leichtbeton"), InputChoice::new("steel", "Steel", "Stahl"), InputChoice::new("aluminium", "Aluminium", "Aluminium"), InputChoice::new("timber", "Timber", "Holz"), InputChoice::new("softwood", "Softwood", "Nadelholz"), InputChoice::new("hardwood", "Hardwood", "Laubholz"), InputChoice::new("glulam", "Glulam", "Brettschichtholz"), InputChoice::new("plywood", "Plywood", "Sperrholz"), InputChoice::new("masonry", "Masonry", "Mauerwerk"), InputChoice::new("brick", "Brick", "Ziegel"), InputChoice::new("calcium_silicate", "Calcium silicate", "Kalksandstein"), InputChoice::new("aerated_concrete", "Aerated concrete", "Porenbeton"), InputChoice::new("natural_stone", "Natural stone", "Naturstein"), InputChoice::new("mortar", "Mortar", "Mörtel"), InputChoice::new("cement_screed", "Cement screed", "Zementestrich"), InputChoice::new("asphalt", "Asphalt", "Asphalt"), InputChoice::new("plaster", "Plaster", "Putz"), InputChoice::new("glass", "Glass", "Glas"), InputChoice::new("water", "Water", "Wasser"), InputChoice::new("sand", "Sand", "Sand"), InputChoice::new("gravel", "Gravel", "Kies"), InputChoice::new("clay", "Clay", "Ton"), InputChoice::new("soil_fill", "Soil fill", "Bodenauffüllung")]).example_text("concrete"),
+     InputSpec::choice("material2", "Material of layer 2", "Werkstoff der Schicht 2", &[InputChoice::new("concrete", "Concrete", "Beton"), InputChoice::new("reinforced_concrete", "Reinforced concrete", "Stahlbeton"), InputChoice::new("lightweight_concrete", "Lightweight concrete", "Leichtbeton"), InputChoice::new("steel", "Steel", "Stahl"), InputChoice::new("aluminium", "Aluminium", "Aluminium"), InputChoice::new("timber", "Timber", "Holz"), InputChoice::new("softwood", "Softwood", "Nadelholz"), InputChoice::new("hardwood", "Hardwood", "Laubholz"), InputChoice::new("glulam", "Glulam", "Brettschichtholz"), InputChoice::new("plywood", "Plywood", "Sperrholz"), InputChoice::new("masonry", "Masonry", "Mauerwerk"), InputChoice::new("brick", "Brick", "Ziegel"), InputChoice::new("calcium_silicate", "Calcium silicate", "Kalksandstein"), InputChoice::new("aerated_concrete", "Aerated concrete", "Porenbeton"), InputChoice::new("natural_stone", "Natural stone", "Naturstein"), InputChoice::new("mortar", "Mortar", "Mörtel"), InputChoice::new("cement_screed", "Cement screed", "Zementestrich"), InputChoice::new("asphalt", "Asphalt", "Asphalt"), InputChoice::new("plaster", "Plaster", "Putz"), InputChoice::new("glass", "Glass", "Glas"), InputChoice::new("water", "Water", "Wasser"), InputChoice::new("sand", "Sand", "Sand"), InputChoice::new("gravel", "Gravel", "Kies"), InputChoice::new("clay", "Clay", "Ton"), InputChoice::new("soil_fill", "Soil fill", "Bodenauffüllung")]).example_text("concrete"),
+@@ -132,7 +134,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("n", "Natural frequency n of the structure", "Eigenfrequenz n des Bauwerks", UnitId::Hertz).example(1.0),
+     InputSpec::number("n_1", "Natural frequency n₁", "Eigenfrequenz n₁", UnitId::Hertz),
+     InputSpec::number("n_years", "Return period in years", "Wiederkehrperiode in Jahren", UnitId::Year),
+-    InputSpec::number("north_german_lowland", "North German lowland (1) or not (0)", "Norddeutsches Tiefland (1) oder nicht (0)", UnitId::One),
++    InputSpec::number("north_german_lowland", "North German lowland (1) or not (0)", "Norddeutsches Tiefland (1) oder nicht (0)", UnitId::One).range(0.0, 1.0),
+     InputSpec::choice("occupancy", "Occupancy", "Nutzung", &[InputChoice::new("dwelling", "Dwelling", "Wohnung"), InputChoice::new("residential", "Residential", "Wohngebäude"), InputChoice::new("office", "Office", "Büro"), InputChoice::new("hospital", "Hospital", "Krankenhaus"), InputChoice::new("school", "School", "Schule"), InputChoice::new("hotel", "Hotel", "Hotel"), InputChoice::new("library", "Library", "Bibliothek"), InputChoice::new("shopping", "Shopping", "Verkauf"), InputChoice::new("mall", "Shopping mall", "Einkaufszentrum"), InputChoice::new("theatre", "Theatre", "Theater"), InputChoice::new("transport", "Transport area", "Verkehrsbereich")]).example_text("office"),
+     InputSpec::number("offsite_brigade", "Off-site fire brigade (1) or not (0)", "Werkfeuerwehr extern (1) oder nicht (0)", UnitId::One).range(0.0, 1.0).example(0.0),
+     InputSpec::number("onsite_brigade", "On-site fire brigade (1) or not (0)", "Werkfeuerwehr (1) oder nicht (0)", UnitId::One).range(0.0, 1.0).example(0.0),
+@@ -140,7 +142,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::vector("p_d_h", "Probability of damage per hazard", "Schadenswahrscheinlichkeit je Gefahr", UnitId::One).range(0.0, 1.0).scope("E17.07"),
+     InputSpec::vector("p_h", "Probability of the hazard", "Gefährdungswahrscheinlichkeit", UnitId::One).range(0.0, 1.0).scope("E17.07"),
+     InputSpec::number("p_v", "Venting pressure p_v", "Entlastungsdruck p_v", UnitId::Kilopascal).example(5.0),
+-    InputSpec::number("pavement", "Pavement thickness", "Belagdicke", UnitId::Metre).example(0.1),
++    InputSpec::number("pavement", "Pavement thickness (0 = none)", "Belagdicke (0 = kein Belag)", UnitId::Metre).example(0.1),
+     InputSpec::number("phi", "Upwind slope Φ = H/L", "Luvhangneigung Φ = H/L", UnitId::One).example(0.1).scope("E14.03"),
+     InputSpec::number("phi", "Angle of internal friction φ", "Innerer Reibungswinkel φ", UnitId::Degree).example(30.0).scope("E4.02,E4.03,E4.04,E4.05"),
+     InputSpec::number("phi_1", "Dynamic factor φ₁", "Dynamikfaktor φ₁", UnitId::One),
+@@ -252,7 +254,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("silo_wall_expansion", "Wall expansion coefficient α_w in 10⁻⁶/K", "Wärmeausdehnungskoeffizient der Wand α_w in 10⁻⁶/K", UnitId::One).scope("E4.06"),
+     InputSpec::number("silo_wall_modulus", "Wall elastic modulus E_w", "Elastizitätsmodul der Wand E_w", UnitId::Pascal).scope("E4.06"),
+     InputSpec::number("silo_unloading_modulus", "Measured unloading modulus E_sU at the assessed depth", "Gemessener Entlastungsmodul E_sU in Nachweistiefe", UnitId::Pascal).scope("E4.06"),
+-    InputSpec::number("silo_solid_poisson", "Poisson’s ratio ν of the solid (0.30 if omitted)", "Querdehnzahl ν des Schüttguts (0,30 ohne Eingabe)", UnitId::One).scope("E4.06"),
++    InputSpec::number("silo_solid_poisson", "Poisson’s ratio ν of the solid", "Querdehnzahl ν des Schüttguts", UnitId::One).scope("E4.06"),
+     InputSpec::number("silo_solid_weight", "Unit weight of the stored solid γ", "Wichte des Schüttguts γ", UnitId::NewtonPerCubicMetre).scope("E4.06"),
+     InputSpec::number("silo_base_filling_stress", "Vertical filling stress p_vft at the base of the vertical wall", "Vertikale Füllspannung p_vft am Fuß der vertikalen Wand", UnitId::Pascal).scope("E4.06"),
+     InputSpec::choice("tank_wind_enclosure", "Circular cylindrical tank or catch basin", "Kreiszylindrischer Tank oder Auffangbecken", &[InputChoice::new("open_tank", "Open-top tank", "Tank mit offener Oberseite"), InputChoice::new("open_basin", "Open-top catch basin", "Offenes Auffangbecken"), InputChoice::new("small_vents", "Tank vented through small openings", "Tank mit kleinen Lüftungsöffnungen")]).scope("E4.09"),
+@@ -266,9 +268,9 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("rail_aero_end", "Distance from the nearer structural end along the track", "Abstand vom näheren Bauwerksende in Gleisrichtung", UnitId::Metre).scope("E2.18,E2.18.1,E2.18.2,E2.18.3,E2.18.4"),
+     InputSpec::choice("rail_aero_train", "First train aerodynamic shape", "Aerodynamische Form des ersten Zugs", &[InputChoice::new("unfavourable", "Unfavourable shape", "Ungünstige Form"), InputChoice::new("smooth", "Smooth-sided train", "Zug mit glatten Seitenflächen"), InputChoice::new("streamlined", "Streamlined train", "Stromlinienförmiger Zug")]).scope("E2.18,E2.18.1,E2.18.3"),
+     InputSpec::choice("rail_aero_small_panel", "Panel size for the vertical pressure rule", "Elementgröße für den vertikalen Druckansatz", &[InputChoice::new("full", "Full surface or ordinary panel", "Gesamtfläche oder reguläres Element"), InputChoice::new("small", "Small panel 1.00 m high by 2.50 m long", "Kleines Element mit 1,00 m Höhe und 2,50 m Länge")]).scope("E2.18,E2.18.3"),
+-    InputSpec::number("rail_aero_q_other", "Basic pressure from the second applicable track, if present", "Grundwert des Drucks aus dem zweiten ansetzbaren Gleis, falls vorhanden", UnitId::Pascal).scope("E2.18.1,E2.18.2"),
++    InputSpec::number("rail_aero_q_other", "Basic pressure from the second applicable track (0 = no second train)", "Grundwert des Drucks aus dem zweiten ansetzbaren Gleis (0 = kein zweiter Zug)", UnitId::Pascal).scope("E2.18.1,E2.18.2"),
+     InputSpec::choice("rail_aero_other_train", "Second train aerodynamic shape", "Aerodynamische Form des zweiten Zugs", &[InputChoice::new("unfavourable", "Unfavourable shape", "Ungünstige Form"), InputChoice::new("smooth", "Smooth-sided train", "Zug mit glatten Seitenflächen"), InputChoice::new("streamlined", "Streamlined train", "Stromlinienförmiger Zug")]).scope("E2.18.1"),
+-    InputSpec::number("rail_aero_edge", "Distance from the edge of a wide crossing structure, if applicable", "Abstand vom Rand eines breiten kreuzenden Bauwerks, falls zutreffend", UnitId::Metre).scope("E2.18.1"),
++    InputSpec::number("rail_aero_edge", "Distance from the edge of a wide crossing structure (above 1.5 m if the structure is not wide)", "Abstand vom Rand eines breiten kreuzenden Bauwerks (über 1,5 m, wenn das Bauwerk nicht breit ist)", UnitId::Metre).scope("E2.18.1"),
+     InputSpec::number("rail_aero_height", "Underside height above the first track railhead", "Höhe der Unterseite über der Schienenoberkante des ersten Gleises", UnitId::Metre).scope("E2.18.2"),
+     InputSpec::number("rail_aero_other_height", "Underside height above the second track railhead", "Höhe der Unterseite über der Schienenoberkante des zweiten Gleises", UnitId::Metre).scope("E2.18.2"),
+     InputSpec::number("rail_aero_clearance_min", "Minimum distance from track centre to the surface", "Kleinster Abstand der Fläche von der Gleisachse", UnitId::Metre).scope("E2.18.3"),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs
+index 4c9ae26..d68cb60 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs
+@@ -24,7 +24,7 @@ fn e12_02(c: &Case) -> R {
+     let ((load_min, load_max), (opening_min, opening_max), (b_min, b_max)) = (bounds.fire_load_mj, bounds.opening, bounds.absorptivity);
+     if !(b_min..=b_max).contains(&b) { return Err(format!("input b must lie within {b_min} to {b_max} J/m²s^½K")); }
+     let qfd = c.pos("q_fd_mj")?;
+-    let t_lim = c.o("t_lim_min", 20.0) / 60.0;
++    let t_lim = c.pos("t_lim_min")? / 60.0;
+     let p = part_1_2::parametric_fire(af, at, av, heq, b, qfd, t_lim);
+     let mut out = vec![
+         Outcome::info("O", "Opening factor O", "Öffnungsfaktor O", QuantityKind::Dimensionless, p.o).steps(format!("O = A_v√h_eq/A_t = {:.5} m^½.", p.o)).basis(&["ndp.en1991.e12.annex-a", part_1_2::PARAMETRIC_CURVE_NDP]),
+@@ -44,9 +44,8 @@ fn e12_02(c: &Case) -> R {
+ }
+ 
+ fn delta_n(c: &Case) -> Result<f64, String> {
+-    let flag = |k: &str| c.o(k, 0.0) > 0.5;
+-    let water = match if c.opt("water_supplies").is_some() { c.whole("water_supplies")? } else { 0 } { 0 => 1.0, 1 => 0.87, 2 => 0.7, _ => return Err("input water_supplies must be 0, 1 or 2".into()) };
+-    Ok([(flag("sprinkler"), 0.61), (flag("heat_detection"), 0.87), (flag("smoke_detection"), 0.73), (flag("alarm"), 0.87), (flag("onsite_brigade"), 0.61), (flag("offsite_brigade"), 0.78), (flag("safe_access"), 0.9)].iter().fold(water, |acc, (on, f)| if *on { acc * f } else { acc }))
++    let water = match c.whole("water_supplies")? { 0 => 1.0, 1 => 0.87, 2 => 0.7, _ => return Err("input water_supplies must be 0, 1 or 2".into()) };
++    [("sprinkler", 0.61), ("heat_detection", 0.87), ("smoke_detection", 0.73), ("alarm", 0.87), ("onsite_brigade", 0.61), ("offsite_brigade", 0.78), ("safe_access", 0.9)].iter().try_fold(water, |factor, (measure, reduction)| Ok(if c.yes(measure)? { factor * reduction } else { factor }))
+ }
+ 
+ fn e12_03(c: &Case) -> R {
+@@ -151,14 +150,14 @@ fn e12_04(c: &Case) -> R {
+     let av = c.n("alpha_v")?;
+     if !(0.025..=0.25).contains(&av) { return Err("input alpha_v must lie within 0.025 to 0.25".into()); }
+     let kb = match c.opt("k_b") { Some(v) => v, None => { let b = c.n("b")?; if b > 2500.0 { 0.04 } else if b > 720.0 { 0.055 } else { 0.07 } } };
+-    let t = part_1_2::equivalent_duration_min(qfd, kb, h, av, c.o("alpha_h", 0.0));
++    let t = part_1_2::equivalent_duration_min(qfd, kb, h, av, c.n("alpha_h")?);
+     let mut out = vec![Outcome::info("t_ed", "Equivalent fire duration t_e,d", "Äquivalente Branddauer t_e,d", QuantityKind::Time, t * 60.0).steps(format!("t_e,d = q_f,d·k_b·w_f = {t:.2} min.")).basis(&["ndp.en1991.e12.annex-f"])];
+     if let Some(r) = c.opt("resistance_min") { out.push(Outcome::limit("resistance", "t_e,d ≤ required resistance R", "t_e,d ≤ geforderte Feuerwiderstandsdauer R", QuantityKind::Time, t * 60.0, r * 60.0).steps(format!("t_e,d = {t:.2} min against R = {r:.0} min.")).steps_de(format!("t_e,d = {t:.2} min gegenüber R = {r:.0} min.")).basis(&["ndp.en1991.e12.annex-f"])); }
+     Ok(out)
+ }
+ 
+ fn e12_05(c: &Case) -> R {
+-    let d = match (c.opt("d").filter(|d| *d > 0.0), c.opt("fire_area")) { (Some(d), _) => d, (None, Some(a)) if a > 0.0 => (4.0 * a / std::f64::consts::PI).sqrt(), _ => c.pos("d")? };
++    let d = if c.opt("d").is_none() && c.opt("fire_area").is_some() { (4.0 * c.pos("fire_area")? / std::f64::consts::PI).sqrt() } else { c.pos("d")? };
+     let (q, z) = (c.pos("q_w")?, c.pos("z")?);
+     let (lf, z0, th) = part_1_2::local_fire(d, q, z);
+     if z <= z0 { return Err("height z must lie above the virtual origin".into()); }
+@@ -167,9 +166,9 @@ fn e12_05(c: &Case) -> R {
+         Outcome::info("z_0", "Virtual origin z_0", "Virtueller Ursprung z_0", QuantityKind::Length, z0).steps(format!("z_0 = {z0:.4} m.")).basis(&["ndp.en1991.e12.annex-c"]),
+         Outcome::info("theta", "Plume axis temperature θ(z)", "Plumetemperatur θ(z)", QuantityKind::Temperature, kelvin(th)).steps(format!("θ(z = {z:.2} m) = {th:.1} °C (≤ 900 °C).")).basis(&["ndp.en1991.e12.annex-c"]),
+     ];
+-    if let (Some(h), Some(r)) = (c.opt("ceiling_height"), c.opt("r")) {
++    if let Some([h, r, _, zp]) = c.together(["ceiling_height", "r", "l_h", "z_prime"])? {
+         if lf >= h {
+-            let (lh, zp) = (c.pos("l_h")?, c.o("z_prime", 0.0));
++            let lh = c.pos("l_h")?;
+             let y = (r + h + zp) / (lh + h + zp);
+             let flux = part_1_2::hasemi_flux_w_m2(y);
+             out.push(Outcome::info("hasemi", "Hasemi heat flux ĥ", "Hasemi-Wärmestrom ĥ", QuantityKind::Power, flux).steps(format!("y = {y:.4}: ĥ = {flux:.0} W/m².")).basis(&["ndp.en1991.e12.annex-c"]));
+@@ -180,14 +179,14 @@ fn e12_05(c: &Case) -> R {
+ 
+ fn e12_06(c: &Case) -> R {
+     let (tg, tm) = (c.n("theta_g_c")?, c.n("theta_m_c")?);
+-    let alpha_c = c.o("alpha_c", 25.0);
+-    let h = part_1_2::h_net_w_m2(kelvin(tg), kelvin(tm), alpha_c, part_1_2::configuration_factor(), c.o("eps_m", part_1_2::member_emissivity()), part_1_2::flame_emissivity());
++    let alpha_c = c.n("alpha_c")?;
++    let h = part_1_2::h_net_w_m2(kelvin(tg), kelvin(tm), alpha_c, part_1_2::configuration_factor(), c.n("eps_m")?, part_1_2::flame_emissivity());
+     Ok(vec![Outcome::info("h_net", "Net heat flux ĥ_net", "Nettowärmestrom ĥ_net", QuantityKind::Power, h).steps(format!("ĥ_net = α_c(θ_g−θ_m) + Φ ε_m ε_f σ(θ_g⁴−θ_m⁴) = {h:.0} W/m².")).basis(&["ndp.en1991.e12.firecurves"])])
+ }
+ 
+ fn e12_07(c: &Case) -> R {
+     let (g, q, psi) = (c.pos("g_k")?, c.n("q_k")?, c.n("psi")?);
+-    let eta = part_1_2::eta_fi(g, q, psi, c.o("gamma_g", semio_s_plugin_norm_compliance::ndp_number("ndp.en1990.gG_sup.str.A1", c.annex)), c.o("gamma_q", semio_s_plugin_norm_compliance::ndp_number("ndp.en1990.gQ.str.A1", c.annex)));
++    let eta = part_1_2::eta_fi(g, q, psi, c.pos("gamma_g")?, c.pos("gamma_q")?);
+     Ok(vec![Outcome::info("eta_fi", "Reduction factor η_fi", "Abminderungsfaktor η_fi", QuantityKind::Dimensionless, eta).steps(format!("η_fi = (G + ψ Q)/(γ_G G + γ_Q Q) = {eta:.5}."))])
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🔣️.json
+index 92ffd95..1f7b599 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🔣️.json
+@@ -464,8 +464,10 @@
+   },
+   "E2.18.1": {
+     "numbers": {
++      "rail_aero_edge": 2.0,
+       "rail_aero_end": 8.0,
+-      "rail_aero_q": 700.0
++      "rail_aero_q": 700.0,
++      "rail_aero_q_other": 0.0
+     },
+     "texts": {
+       "rail_aero_train": "streamlined"
+@@ -475,7 +477,8 @@
+     "numbers": {
+       "rail_aero_end": 8.0,
+       "rail_aero_height": 5.0,
+-      "rail_aero_q": 500.0
++      "rail_aero_q": 500.0,
++      "rail_aero_q_other": 0.0
+     }
+   },
+   "E2.18.3": {
+@@ -596,6 +599,7 @@
+     "numbers": {
+       "dc": 8.0,
+       "silo_delta_cooling": 35.0,
++      "silo_solid_poisson": 0.3,
+       "silo_unloading_modulus": 180000000.0,
+       "silo_wall_expansion": 12.0,
+       "silo_wall_modulus": 200000000000.0,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🦀️.rs
+index cda5fa4..472fe6d 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🦀️.rs
+@@ -76,8 +76,8 @@ const DEMOS: &[Demo] = &[
+     Demo { entry: "E2.16", numbers: &[("l_phi", 40.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E2.17", numbers: &[("loaded_length", 40.0), ("radius", 300.0), ("v_kmh", 100.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E2.18", numbers: &[("rail_aero_end", 3.0), ("rail_aero_q", 600.0)], texts: &[("rail_aero_small_panel", "full"), ("rail_aero_train", "smooth")], vectors: &[] },
+-    Demo { entry: "E2.18.1", numbers: &[("rail_aero_end", 8.0), ("rail_aero_q", 700.0)], texts: &[("rail_aero_train", "streamlined")], vectors: &[] },
+-    Demo { entry: "E2.18.2", numbers: &[("rail_aero_end", 8.0), ("rail_aero_height", 5.0), ("rail_aero_q", 500.0)], texts: &[], vectors: &[] },
++    Demo { entry: "E2.18.1", numbers: &[("rail_aero_edge", 2.0), ("rail_aero_end", 8.0), ("rail_aero_q", 700.0), ("rail_aero_q_other", 0.0)], texts: &[("rail_aero_train", "streamlined")], vectors: &[] },
++    Demo { entry: "E2.18.2", numbers: &[("rail_aero_end", 8.0), ("rail_aero_height", 5.0), ("rail_aero_q", 500.0), ("rail_aero_q_other", 0.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E2.18.3", numbers: &[("rail_aero_clearance_max", 5.0), ("rail_aero_clearance_min", 3.0), ("rail_aero_end", 8.0), ("rail_aero_q", 550.0)], texts: &[("rail_aero_small_panel", "full"), ("rail_aero_train", "smooth")], vectors: &[] },
+     Demo { entry: "E2.18.4", numbers: &[("rail_aero_enclosed_length", 12.0), ("rail_aero_enclosed_overhead", 700.0), ("rail_aero_end", 6.0), ("rail_aero_q", 500.0)], texts: &[("rail_aero_enclosed_tracks", "one")], vectors: &[] },
+     Demo { entry: "E2.21", numbers: &[("l_phi", 30.0), ("rail_fatigue_gamma_f", 1.0), ("rail_fatigue_gamma_m", 1.15), ("rail_fatigue_lambda", 1.2), ("rail_fatigue_strength", 100000000.0), ("rail_fatigue_stress", 55000000.0)], texts: &[], vectors: &[] },
+@@ -94,7 +94,7 @@ const DEMOS: &[Demo] = &[
+     Demo { entry: "E4.03", numbers: &[("dc", 6.0), ("k", 0.5), ("mu", 0.4), ("z", 6.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E4.04", numbers: &[("dc", 6.0), ("k", 0.5), ("mu", 0.4), ("z", 10.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E4.05", numbers: &[("dc", 6.0), ("k", 0.5), ("mu", 0.4), ("z", 10.0)], texts: &[], vectors: &[] },
+-    Demo { entry: "E4.06", numbers: &[("dc", 8.0), ("silo_delta_cooling", 35.0), ("silo_unloading_modulus", 180000000.0), ("silo_wall_expansion", 12.0), ("silo_wall_modulus", 200000000000.0), ("silo_wall_thickness", 0.008)], texts: &[("silo_modulus_source", "tested")], vectors: &[] },
++    Demo { entry: "E4.06", numbers: &[("dc", 8.0), ("silo_delta_cooling", 35.0), ("silo_solid_poisson", 0.3), ("silo_unloading_modulus", 180000000.0), ("silo_wall_expansion", 12.0), ("silo_wall_modulus", 200000000000.0), ("silo_wall_thickness", 0.008)], texts: &[("silo_modulus_source", "tested")], vectors: &[] },
+     Demo { entry: "E4.08", numbers: &[("z", 10.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E4.09", numbers: &[("tank_wind_cpe", 0.7), ("tank_wind_qe", 900.0), ("tank_wind_qi", 700.0)], texts: &[("tank_wind_enclosure", "open_tank")], vectors: &[] },
+     Demo { entry: "E4.09.1", numbers: &[("tank_pressure_max", 10000.0), ("tank_pressure_min", -1000.0)], texts: &[("tank_pressure_situation", "operation")], vectors: &[] },
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🧪️tests/🔬️unit/rail-aerodynamics.tsv b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🧪️tests/🔬️unit/rail-aerodynamics.tsv
+index f79bc82..6b09b69 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🧪️tests/🔬️unit/rail-aerodynamics.tsv
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🧪️tests/🔬️unit/rail-aerodynamics.tsv
+@@ -3,10 +3,13 @@ E2.18	rail_aero_q=1000,rail_aero_end=5,rail_aero_train=smooth,rail_aero_small_pa
+ E2.18	rail_aero_q=1000,rail_aero_end=5.01,rail_aero_train=streamlined,rail_aero_small_panel=full	pressure	600
+ E2.18	rail_aero_q=-1,rail_aero_end=10,rail_aero_train=unfavourable,rail_aero_small_panel=full	invalid	-
+ E2.18.1	rail_aero_q=1000,rail_aero_end=10,rail_aero_train=smooth,rail_aero_q_other=600,rail_aero_other_train=streamlined,rail_aero_edge=1.5	pressure	907.5
+-E2.18.1	rail_aero_q=1000,rail_aero_end=0,rail_aero_train=unfavourable,rail_aero_edge=1.51	pressure	2000
+-E2.18.1	rail_aero_q=1000,rail_aero_end=10,rail_aero_train=smooth,rail_aero_q_other=600	invalid	-
+-E2.18.2	rail_aero_q=1000,rail_aero_end=3,rail_aero_height=3.8	pressure	2000
+-E2.18.2	rail_aero_q=1000,rail_aero_end=6,rail_aero_height=7.5	pressure	0
++E2.18.1	rail_aero_q=1000,rail_aero_end=0,rail_aero_train=unfavourable,rail_aero_q_other=0,rail_aero_edge=1.51	pressure	2000
++E2.18.1	rail_aero_q=1000,rail_aero_end=0,rail_aero_train=unfavourable,rail_aero_edge=1.51	invalid	-
++E2.18.1	rail_aero_q=1000,rail_aero_end=0,rail_aero_train=unfavourable,rail_aero_q_other=0	invalid	-
++E2.18.1	rail_aero_q=1000,rail_aero_end=10,rail_aero_train=smooth,rail_aero_q_other=600,rail_aero_edge=2	invalid	-
++E2.18.2	rail_aero_q=1000,rail_aero_end=3,rail_aero_height=3.8,rail_aero_q_other=0	pressure	2000
++E2.18.2	rail_aero_q=1000,rail_aero_end=3,rail_aero_height=3.8	invalid	-
++E2.18.2	rail_aero_q=1000,rail_aero_end=6,rail_aero_height=7.5,rail_aero_q_other=0	pressure	0
+ E2.18.2	rail_aero_q=1000,rail_aero_end=6,rail_aero_height=5.65,rail_aero_q_other=500,rail_aero_other_height=3.8	pressure	1000
+ E2.18.3	rail_aero_q=1000,rail_aero_end=10,rail_aero_train=unfavourable,rail_aero_small_panel=full,rail_aero_clearance_min=3,rail_aero_clearance_max=8	effective_distance	4.2
+ E2.18.3	rail_aero_q=1000,rail_aero_end=10,rail_aero_train=smooth,rail_aero_small_panel=full,rail_aero_clearance_min=7,rail_aero_clearance_max=8	effective_distance	6
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🧪️tests/🔬️unit/silo-thermal.tsv b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🧪️tests/🔬️unit/silo-thermal.tsv
+index e131759..a1734c0 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🧪️tests/🔬️unit/silo-thermal.tsv
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🧪️tests/🔬️unit/silo-thermal.tsv
+@@ -1,10 +1,11 @@
+ source	delta_k	nu	measured_pa	weight_n_m3	base_stress_pa	esu_pa	ct	pressure_pa
+-tested	35	-	180000000	-	-	180000000	1.2	78886.95652173914
+-density	35	-	-	16000	75000	33600000	3	54000
+-tested	0	-	180000000	-	-	180000000	1.2	0
++tested	35	0.3	180000000	-	-	180000000	1.2	78886.95652173914
++tested	35	-	180000000	-	-	-	-	-
++density	35	0.3	-	16000	75000	33600000	3	54000
++tested	0	0.3	180000000	-	-	180000000	1.2	0
+ tested	35	0.2	180000000	-	-	180000000	1.2	72576
+-tested	-5	-	180000000	-	-	-	-	-
++tested	-5	0.3	180000000	-	-	-	-	-
+ tested	35	0.6	180000000	-	-	-	-	-
+-tested	35	-	0	-	-	-	-	-
+-density	35	-	-	0	75000	-	-	-
+-density	35	-	-	16000	-	-	-	-
++tested	35	0.3	0	-	-	-	-	-
++density	35	0.3	-	0	75000	-	-	-
++density	35	0.3	-	16000	-	-	-	-
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+index c0e1f87..76b2a7b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -39,9 +39,19 @@ impl Case {
+     pub fn with_v(mut self, key: &str, value: &[f64]) -> Self { self.vec.insert(key.into(), value.to_vec()); self }
+     pub fn n(&self, key: &str) -> Result<f64, String> { self.num.get(key).copied().ok_or_else(|| format!("missing input {key}")) }
+     pub fn opt(&self, key: &str) -> Option<f64> { self.num.get(key).copied() }
+-    pub fn o(&self, key: &str, default: f64) -> f64 { self.opt(key).unwrap_or(default) }
+     pub fn s(&self, key: &str) -> Result<&str, String> { self.text.get(key).map(String::as_str).ok_or_else(|| format!("missing input {key}")) }
+     pub fn v(&self, key: &str) -> Result<&[f64], String> { self.vec.get(key).map(Vec::as_slice).ok_or_else(|| format!("missing input {key}")) }
++    /// 🧩️ Inputs of an additional check: `None` while none of them is entered; the first one entered asks for the others.
++    pub fn together<const N: usize>(&self, keys: [&str; N]) -> Result<Option<[f64; N]>, String> {
++        if !keys.iter().any(|key| self.num.contains_key(*key)) { return Ok(None); }
++        let mut values = [0.0; N];
++        for (value, key) in values.iter_mut().zip(keys) { *value = self.n(key)?; }
++        Ok(Some(values))
++    }
++    /// 🔘️ Yes (1) or no (0); a missing answer is asked for, never read as no.
++    pub fn yes(&self, key: &str) -> Result<bool, String> {
++        match self.whole(key)? { 0 => Ok(false), 1 => Ok(true), _ => Err(format!("input {key} must lie within 0 to 1")) }
++    }
+     pub fn de(&self) -> bool { self.annex == AnnexChoice::De }
+     /// 🔢 Whole number from 0 to 255, such as a zone, class or category; a fraction or a number outside is refused, never rounded.
+     pub fn whole(&self, key: &str) -> Result<u8, String> {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs
+index 9ac37e7..2f61d7d 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs
+@@ -16,7 +16,7 @@ fn e11_01(c: &Case) -> R {
+     let mut out = Vec::new();
+     let mut total = 0.0;
+     for suffix in ["", "2", "3"] {
+-        if suffix != "" && !c.text.contains_key(&format!("material{suffix}")) { continue; }
++        if suffix != "" && ![format!("gamma{suffix}"), format!("thickness{suffix}")].iter().any(|key| c.num.contains_key(key)) && !c.text.contains_key(&format!("material{suffix}")) { continue; }
+         let (name, gamma) = material_gamma(c, suffix)?;
+         let t = c.pos(&format!("thickness{suffix}"))?;
+         let g = gamma * t;
+@@ -30,7 +30,7 @@ fn e11_01(c: &Case) -> R {
+ fn e11_02(c: &Case) -> R {
+     let line = match c.opt("wall_load") {
+         Some(v) => v,
+-        None => c.pos("wall_gamma")? * c.pos("wall_thickness")? * c.pos("wall_height")? + c.o("finish", 0.0),
++        None => c.pos("wall_gamma")? * c.pos("wall_thickness")? * c.pos("wall_height")? + c.n("finish")?,
+     };
+     let q = part_1_1::partition_allowance_pa(line / 1000.0, c.annex).ok_or_else(|| format!("wall load {:.2} kN/m exceeds the equivalent-load range; apply the wall as an individual line load", line / 1000.0))?;
+     Ok(vec![
+@@ -81,7 +81,7 @@ fn e11_05(c: &Case) -> R {
+         _ => return Err(format!("no barrier line load for category {cat}")),
+     };
+     let mut out = vec![Outcome::info("q_k", "Barrier line load q_k at 1.2 m", "Geländerlast q_k in 1,2 m Höhe", QuantityKind::Force, line * 1000.0).steps(format!("Category {cat}: q_k = {line:.1} kN/m.")).basis(&["ndp.en1991.e11.barrier"])];
+-    if let (Some(m), Some(v)) = (c.opt("mass"), c.opt("speed")) {
++    if let Some([m, v, _, _]) = c.together(["mass", "speed", "delta_c", "delta_b"])? {
+         let travel = c.pos("delta_c")? + c.pos("delta_b")?;
+         let f = 0.5 * m * v * v / travel;
+         out.push(Outcome::info("F_k", "Vehicle barrier force F = ½mv²/(δ_c+δ_b)", "Anpralllast Rückhaltesystem F = ½mv²/(δ_c+δ_b)", QuantityKind::Force, f).steps(format!("F = ½·{m:.0}·{v:.2}²/{travel:.3} = {:.1} kN.", f / 1000.0)).basis(&["ndp.en1991.e11.barrier"]));
+@@ -108,8 +108,8 @@ fn e11_07(c: &Case) -> R {
+ 
+ fn e11_08(c: &Case) -> R {
+     let (a, b) = (c.pos("a")?, c.pos("b")?);
+-    let cover = c.o("cover", 0.0);
+-    let slab_half = c.o("slab_thickness", 0.0) / 2.0;
++    let cover = c.n("cover")?;
++    let slab_half = c.n("slab_thickness")? / 2.0;
+     let (sa, sb) = (a + 2.0 * (cover + slab_half), b + 2.0 * (cover + slab_half));
+     let p = c.pos("load")? / (sa * sb);
+     Ok(vec![
+@@ -125,7 +125,7 @@ fn e11_09(c: &Case) -> R {
+ }
+ 
+ pub(super) const ENTRIES: &[Entry] = &[
+-    Entry { id: "E11.01", standard: "EN 1991-1-1", clause: "Annex A", en: "Self-weight of construction layers", de: "Eigenlast von Bauteilschichten", inputs: &["material", "thickness", "gamma", "material2", "thickness2", "material3", "thickness3"], eval: e11_01 },
++    Entry { id: "E11.01", standard: "EN 1991-1-1", clause: "Annex A", en: "Self-weight of construction layers", de: "Eigenlast von Bauteilschichten", inputs: &["material", "thickness", "gamma", "material2", "gamma2", "thickness2", "material3", "gamma3", "thickness3"], eval: e11_01 },
+     Entry { id: "E11.02", standard: "EN 1991-1-1", clause: "5.2", en: "Movable partitions and façades", de: "Bewegliche Trennwände und Fassaden", inputs: &["wall_load", "wall_gamma", "wall_thickness", "wall_height", "finish"], eval: e11_02 },
+     Entry { id: "E11.03", standard: "EN 1991-1-1", clause: "6.3.1.2", en: "Imposed loads on buildings by category", de: "Nutzlasten Gebäude nach Kategorie", inputs: &["category", "depth"], eval: e11_03 },
+     Entry { id: "E11.04", standard: "EN 1991-1-1", clause: "6.3.1.2", en: "Reduction factors α_A and α_n", de: "Abminderungsbeiwerte α_A und α_n", inputs: &["category", "area", "storeys"], eval: e11_04 },
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+index 43b95ad..02cdc34 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+@@ -24,7 +24,7 @@ async fn registry_has_unique_ids_documented_inputs_and_basis_ids() {
+ async fn missing_and_invalid_inputs_become_not_applicable_results() {
+     use semio_s_plugin_norm_compliance::CheckStatus;
+     for e in registry() {
+-        if e.inputs.is_empty() || e.id == "E2.03" || e.id == "E2.14" { continue; }
++        if e.inputs.is_empty() { continue; }
+         let results = evaluate_case(e.id, &de("empty"));
+         assert!(!results.is_empty(), "{}", e.id);
+         assert!(results.iter().all(|r| r.status == if matches!(e.id, "E12.02" | "E12.04") { CheckStatus::NotApplicable } else { CheckStatus::UnverifiedBasis }), "{} must reject an empty case", e.id);
+@@ -32,6 +32,90 @@ async fn missing_and_invalid_inputs_become_not_applicable_results() {
+     assert!(evaluate_case("E99.99", &de("x"))[0].status == CheckStatus::UnverifiedBasis);
+ }
+ 
++/// 🔀️ Inputs with an entered alternative: without them the case uses the inputs named in its entry instead, such as the zone and altitude for the ground snow load.
++const ALTERNATIVES: [(&str, &[&str]); 13] = [
++    ("E11.01", &["gamma"]), ("E11.02", &["wall_load"]), ("E12.03", &["q_fk_mj", "delta_q2"]), ("E12.04", &["k_b"]), ("E12.05", &["d"]),
++    ("E13.01", &["s_k"]), ("E13.02", &["cen_zone"]), ("E14.06", &["p"]), ("E14.11", &["c_f"]), ("E15.02", &["k_sur_heat", "k_sur_cool"]),
++    ("E4.03", &["mu", "k", "a_over_u"]), ("E4.04", &["mu", "k", "a_over_u"]), ("E4.05", &["mu", "k", "a_over_u"]),
++];
++
++fn without(case: &Case, keys: &[&str]) -> Case {
++    let mut case = case.clone();
++    for key in keys {
++        case.num.remove(*key);
++        case.text.remove(*key);
++        case.vec.remove(*key);
++    }
++    case
++}
++
++fn entered(case: &Case) -> Vec<String> { case.num.keys().chain(case.text.keys()).chain(case.vec.keys()).cloned().collect() }
++
++/// 🕳️ A design case never fills an input itself: grown from empty it only asks for inputs its entry offers, and without any one input it stays open under that name or loses whole rows; no remaining row changes its value.
++#[test]
++fn no_design_case_hides_a_default() {
++    use semio_s_plugin_norm_compliance::design_case::DesignCase;
++    let rows = |id: &str, case: &Case| evaluate_outcomes(id, case).map(|rows| rows.into_iter().map(|row| (row.key, row.value.to_bits())).collect::<Vec<_>>());
++    let named = |reason: &str| -> Vec<String> {
++        let list = reason.strip_prefix("missing inputs: ").or(reason.strip_prefix("missing input ")).unwrap_or_default();
++        list.split(|sign: char| !sign.is_ascii_alphanumeric() && sign != '_').filter(|word| !matches!(*word, "" | "give" | "and" | "or")).map(str::to_owned).collect()
++    };
++    let mut seen = std::collections::BTreeSet::new();
++    let (mut asked, mut removed) = (0, 0);
++    for row in catalogue_demo_cases() {
++        let entry = entry(&row.entry_id).expect("entry");
++        let alternatives = ALTERNATIVES.iter().find(|(id, _)| *id == entry.id).map_or(&[][..], |(_, keys)| *keys);
++        for annex in [AnnexChoice::En, AnnexChoice::De] {
++            let full = case_input(annex, &DesignCase::from(&row));
++            let mut cases = vec![full.clone()];
++            if !alternatives.is_empty() { cases.push(without(&full, alternatives)); }
++            if entry.id == "E14.08" { cases.extend(["flat", "duopitch"].map(|roof| full.clone().with_s("zone", "F").with_s("roof_type", roof))); }
++            for full in cases {
++                let Ok(complete) = rows(entry.id, &full) else { continue };
++                let mut growing = Case::new(&full.id, annex);
++                while let Err(reason) = rows(entry.id, &growing) {
++                    let key = named(&reason).into_iter().next().unwrap_or_else(|| panic!("{}: {reason}", entry.id));
++                    assert!(entry.inputs.contains(&key.as_str()), "{} asks for {key}, which it does not offer", entry.id);
++                    let before = entered(&growing).len();
++                    growing.num.extend(full.num.get(&key).map(|value| (key.clone(), *value)));
++                    growing.text.extend(full.text.get(&key).map(|value| (key.clone(), value.clone())));
++                    growing.vec.extend(full.vec.get(&key).map(|value| (key.clone(), value.clone())));
++                    assert!(entered(&growing).len() > before, "{}: {key} is asked for but not entered", entry.id);
++                    asked += 1;
++                }
++                for key in entered(&full) {
++                    match rows(entry.id, &without(&full, &[key.as_str()])) {
++                        Err(reason) => assert!(named(&reason).iter().any(|word| *word == key || alternatives.contains(&word.as_str())), "{} without {key}: {reason}", entry.id),
++                        Ok(rest) => assert!(alternatives.contains(&key.as_str()) || rest.iter().all(|row| complete.contains(row)), "{} without {key} changes a value", entry.id),
++                    }
++                    removed += 1;
++                }
++                seen.insert(entry.id);
++            }
++        }
++    }
++    assert_eq!(seen.len(), registry().len(), "every entry has a complete demo case");
++    assert!(asked > 500 && removed > 800, "{asked} asked, {removed} removed");
++}
++
++/// 🧩️ The first input of an additional check asks for the others, an entered zero means none, and a layer without its material is named instead of left out.
++#[test]
++fn additional_checks_ask_for_their_other_inputs_and_zero_means_none() {
++    let refusal = |id: &str, case: &Case| evaluate_outcomes(id, case).expect_err(id);
++    let slab = en("layers").with_s("material", "reinforced_concrete").with_n("thickness", 0.2);
++    assert_eq!(refusal("E11.01", &slab.clone().with_n("thickness2", 0.06)), "missing input material2");
++    assert_eq!(refusal("E11.01", &slab.with_n("gamma3", 20_000.0)), "missing input material3");
++    let deck = de("deck").with_s("deck", "steel").with_s("surfacing", "50mm");
++    assert_eq!(refusal("E15.02", &deck.with_n("k_sur_heat", 1.2)), "missing input k_sur_cool");
++    assert_eq!(refusal("E17.08", &de("impact").with_n("mass", 1500.0).with_n("speed", 15.0).with_n("k", 300_000.0).with_n("y_allowed", 0.1)), "missing input f_pl");
++    assert_eq!(refusal("E13.01", &de("roof").with_n("mu", 0.8).with_s("zone", "2").with_n("altitude", 300.0)), "missing input c_e");
++    assert_eq!(refusal("E14.02", &de("profile").with_n("zone", 2.0).with_n("z", 10.0)), "missing input coast");
++    let train = en("train").with_n("rail_aero_q", 1000.0).with_n("rail_aero_end", 0.0).with_s("rail_aero_train", "unfavourable").with_n("rail_aero_edge", 2.0);
++    assert_eq!(refusal("E2.18.1", &train), "missing input rail_aero_q_other");
++    assert_eq!(refusal("E2.18.1", &train.clone().with_n("rail_aero_q_other", 600.0)), "missing input rail_aero_other_train");
++    assert!(evaluate_outcomes("E2.18.1", &train.with_n("rail_aero_q_other", 0.0)).is_ok());
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn e11_worked_examples() {
+     let o = out("E11.01", &en("1").with_s("material", "reinforced_concrete").with_n("thickness", 0.2).with_s("material2", "cement_screed").with_n("thickness2", 0.06));
+@@ -65,16 +149,16 @@ async fn e12_worked_examples() {
+     }
+     for (t, e) in [(5.0, 947.7), (30.0, 1097.7), (60.0, 1100.0)] { assert!((v(&out("E12.01", &de("2").with_s("curve", "hydrocarbon").with_n("t_min", t)), "theta_g") - 273.15 - e).abs() < 0.1); }
+     for (t, e) in [(5.0, 588.5), (30.0, 680.0), (60.0, 680.0)] { assert!((v(&out("E12.01", &de("3").with_s("curve", "external").with_n("t_min", t)), "theta_g") - 273.15 - e).abs() < 0.1); }
+-    let o = out("E12.02", &en("4").with_n("a_f", 50.0).with_n("a_t", 184.84).with_n("a_v", 5.0).with_n("h_eq", 2.0).with_n("b", 1160.0).with_n("q_fd_mj", 336.0));
++    let o = out("E12.02", &en("4").with_n("a_f", 50.0).with_n("a_t", 184.84).with_n("a_v", 5.0).with_n("h_eq", 2.0).with_n("b", 1160.0).with_n("q_fd_mj", 336.0).with_n("t_lim_min", 20.0));
+     near(v(&o, "O"), 0.0382551, 1e-5);
+     near(v(&o, "gamma"), 0.914657, 1e-5);
+     near(v(&o, "q_td"), 90.8894, 1e-5);
+     near(v(&o, "t_max") / 3600.0, 0.475176, 1e-5);
+     near(v(&o, "theta_max") - 273.15, 822.168, 1e-5);
+-    near(v(&out("E12.03", &en("5").with_n("area", 250.0).with_n("q_fk_mj", 420.0).with_n("delta_q2", 1.0)), "q_fd"), 504e6, 1e-9);
+-    near(v(&out("E12.06", &de("6").with_n("theta_g_c", 841.8).with_n("theta_m_c", 500.0)), "h_net"), 62_407.0, 2e-3);
+-    near(v(&out("E12.07", &de("7").with_n("g_k", 100.0).with_n("q_k", 50.0).with_n("psi", 0.5)), "eta_fi"), 0.595238, 1e-6);
+-    let o = out("E12.04", &en("8").with_n("q_fd_mj", 504.0).with_n("height", 3.0).with_n("alpha_v", 0.1).with_n("k_b", 0.07));
++    near(v(&out("E12.03", &en("5").with_n("area", 250.0).with_n("q_fk_mj", 420.0).with_n("delta_q2", 1.0).with_n("sprinkler", 0.0).with_n("water_supplies", 0.0).with_n("heat_detection", 0.0).with_n("smoke_detection", 0.0).with_n("alarm", 0.0).with_n("onsite_brigade", 0.0).with_n("offsite_brigade", 0.0).with_n("safe_access", 0.0)), "q_fd"), 504e6, 1e-9);
++    near(v(&out("E12.06", &de("6").with_n("theta_g_c", 841.8).with_n("theta_m_c", 500.0).with_n("alpha_c", 25.0).with_n("eps_m", 0.8)), "h_net"), 62_407.0, 2e-3);
++    near(v(&out("E12.07", &de("7").with_n("g_k", 100.0).with_n("q_k", 50.0).with_n("psi", 0.5).with_n("gamma_g", 1.35).with_n("gamma_q", 1.5)), "eta_fi"), 0.595238, 1e-6);
++    let o = out("E12.04", &en("8").with_n("q_fd_mj", 504.0).with_n("height", 3.0).with_n("alpha_v", 0.1).with_n("k_b", 0.07).with_n("alpha_h", 0.0));
+     near(v(&o, "t_ed") / 60.0, 58.5935, 1e-5);
+     let o = out("E12.05", &de("9").with_n("d", 1.0).with_n("q_w", 2.0e6).with_n("z", 3.0));
+     near(v(&o, "L_f"), 3.88539, 1e-5);
+@@ -86,14 +170,14 @@ async fn e12_worked_examples() {
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn e13_worked_examples() {
+-    let sk = |zone: &str, alt: f64| v(&out("E13.02", &de("sk").with_s("zone", zone).with_n("altitude", alt)), "s_k");
++    let sk = |zone: &str, alt: f64| v(&out("E13.02", &de("sk").with_s("zone", zone).with_n("altitude", alt).with_n("north_german_lowland", 0.0)), "s_k");
+     near(sk("2", 300.0), 890.194, 1e-6);
+     near(sk("3", 800.0), 4761.655, 1e-6);
+     near(sk("1a", 50.0), 812.5, 1e-9);
+     near(sk("1", 900.0), 1894.04, 1e-5);
+     near(sk("2a", 100.0), 1062.5, 1e-9);
+     near(v(&out("E13.02", &de("g").with_s("zone", "1").with_n("altitude", 50.0).with_n("north_german_lowland", 1.0)), "s_Ad"), 1495.0, 1e-9);
+-    near(v(&out("E13.01", &de("s").with_n("mu", 0.8).with_s("zone", "2").with_n("altitude", 300.0)), "s"), 712.155, 1e-6);
++    near(v(&out("E13.01", &de("s").with_n("mu", 0.8).with_s("zone", "2").with_n("altitude", 300.0).with_n("c_e", 1.0).with_n("c_t", 1.0)), "s"), 712.155, 1e-6);
+     near(v(&out("E13.03", &de("m").with_n("alpha", 40.0)), "mu1"), 0.533333, 1e-6);
+     near(v(&out("E13.04", &de("m").with_n("alpha_1", 30.0).with_n("alpha_2", 30.0)), "mu2"), 1.6, 1e-12);
+     let o = out("E13.06", &de("o").with_n("h", 1.0).with_n("s_k", 850.0));
+@@ -105,45 +189,45 @@ async fn e13_worked_examples() {
+     near(v(&out("E13.10", &de("r").with_n("v", 0.4).with_n("n_years", 100.0)), "factor"), 1.10690554865, 2e-5);
+     near(v(&out("E13.08", &de("f").with_n("s", 1000.0).with_n("b", 4.0).with_n("alpha", 30.0)), "F_s"), 2000.0, 1e-9);
+     near(v(&out("E13.12", &de("w").with_n("c_e", 0.8).with_n("c_t", 1.0).with_n("mu", 0.8).with_n("s_k", 850.0)), "s"), 544.0, 1e-9);
+-    assert!(evaluate_outcomes("E13.02", &de("x").with_s("zone", "7").with_n("altitude", 0.0)).is_err());
++    assert!(evaluate_outcomes("E13.02", &de("x").with_s("zone", "7").with_n("altitude", 0.0).with_n("north_german_lowland", 0.0)).is_err());
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn e14_worked_examples() {
+-    for (zone, q) in [(1.0, 316.4), (2.0, 390.6), (3.0, 472.7), (4.0, 562.5)] { near(v(&out("E14.01", &de("b").with_n("zone", zone)), "q_b"), q, 2e-4); }
+-    for (z, q) in [(5.0, 585.9), (10.0, 664.1), (30.0, 997.1), (100.0, 1425.5)] { near(v(&out("E14.02", &de("p").with_n("zone", 2.0).with_n("z", z)), "q_p"), q, 2e-4); }
+-    let o = out("E14.05", &en("3").with_n("z", 10.0).with_n("terrain", 3.0).with_n("v_b", 25.0));
++    for (zone, q) in [(1.0, 316.4), (2.0, 390.6), (3.0, 472.7), (4.0, 562.5)] { near(v(&out("E14.01", &de("b").with_n("zone", zone).with_n("c_dir", 1.0).with_n("c_season", 1.0).with_n("rho", 1.25)), "q_b"), q, 2e-4); }
++    for (z, q) in [(5.0, 585.9), (10.0, 664.1), (30.0, 997.1), (100.0, 1425.5)] { near(v(&out("E14.02", &de("p").with_n("zone", 2.0).with_n("z", z).with_n("coast", 0.0)), "q_p"), q, 2e-4); }
++    let o = out("E14.05", &en("3").with_n("z", 10.0).with_n("terrain", 3.0).with_n("v_b", 25.0).with_n("rho", 1.25).with_n("c_o", 1.0));
+     near(v(&o, "k_r"), 0.215389, 1e-5);
+     near(v(&o, "c_r"), 0.755275, 1e-5);
+     near(v(&o, "v_m"), 18.8819, 1e-5);
+     near(v(&o, "I_v"), 0.28518, 1e-4);
+     near(v(&o, "q_p"), 667.652, 1e-5);
+-    let o = out("E14.05", &en("4").with_n("z", 10.0).with_n("terrain", 2.0).with_n("v_b", 25.0));
++    let o = out("E14.05", &en("4").with_n("z", 10.0).with_n("terrain", 2.0).with_n("v_b", 25.0).with_n("rho", 1.25).with_n("c_o", 1.0));
+     near(v(&o, "c_r"), 1.00668, 1e-5);
+     near(v(&o, "q_p"), 918.863, 1e-5);
+-    for (t, q) in [(1.0, 1081.45), (0.0, 1165.83), (4.0, 459.442)] { near(v(&out("E14.05", &en("5").with_n("z", 10.0).with_n("terrain", t).with_n("v_b", 25.0)), "q_p"), q, 1e-5); }
++    for (t, q) in [(1.0, 1081.45), (0.0, 1165.83), (4.0, 459.442)] { near(v(&out("E14.05", &en("5").with_n("z", 10.0).with_n("terrain", t).with_n("v_b", 25.0).with_n("rho", 1.25).with_n("c_o", 1.0)), "q_p"), q, 1e-5); }
+     near(v(&out("E14.03", &en("6").with_n("phi", 0.15).with_n("s", 1.0)), "c_o"), 1.3, 1e-12);
+-    near(v(&out("E14.05", &en("6b").with_n("z", 10.0).with_n("terrain", 2.0).with_n("v_b", 25.0).with_n("c_o", 1.3)), "q_p"), 1348.91, 1e-5);
++    near(v(&out("E14.05", &en("6b").with_n("z", 10.0).with_n("terrain", 2.0).with_n("v_b", 25.0).with_n("c_o", 1.3).with_n("rho", 1.25)), "q_p"), 1348.91, 1e-5);
+     let o = out("E14.07", &en("7").with_n("b", 30.0).with_n("h", 12.0).with_n("d", 20.0));
+     near(v(&o, "e"), 24.0, 1e-12);
+     near(v(&o, "A"), 4.8, 1e-12);
+     near(v(&o, "B"), 15.2, 1e-12);
+-    let wall = |zone: &str| out("E14.08", &en("8").with_s("zone", zone).with_n("h_over_d", 0.6));
++    let wall = |zone: &str| out("E14.08", &en("8").with_s("zone", zone).with_n("h_over_d", 0.6).with_n("area", 10.0));
+     near(v(&wall("D"), "c_pe10_0"), 0.746667, 1e-5);
+     near(v(&wall("E"), "c_pe10_0"), -0.393333, 1e-5);
+-    let qp12 = v(&out("E14.05", &en("8b").with_n("z", 12.0).with_n("terrain", 2.0).with_n("v_b", 25.0)), "q_p");
++    let qp12 = v(&out("E14.05", &en("8b").with_n("z", 12.0).with_n("terrain", 2.0).with_n("v_b", 25.0).with_n("rho", 1.25).with_n("c_o", 1.0)), "q_p");
+     near(qp12, 964.573, 1e-5);
+     near(qp12 * v(&wall("D"), "c_pe10_0"), 720.215, 1e-5);
+-    let flat = out("E14.08", &en("9").with_s("zone", "F").with_s("roof_type", "flat").with_n("area", 3.0).with_n("e", 24.0).with_n("b", 30.0).with_n("d", 20.0));
++    let flat = out("E14.08", &en("9").with_s("zone", "F").with_s("roof_type", "flat").with_n("area", 3.0).with_n("e", 24.0).with_n("b", 30.0).with_n("d", 20.0).with_n("hp_over_h", 0.0));
+     near(v(&flat, "area_f"), 14.4, 1e-9);
+     near(v(&flat, "area_g"), 43.2, 1e-9);
+     near(v(&flat, "area_h"), 288.0, 1e-9);
+     near(v(&flat, "area_i"), 240.0, 1e-9);
+     near(v(&flat, "c_pe_area_0"), -2.16602, 1e-5);
+-    near(v(&out("E14.09", &en("10").with_n("q_p", 1000.0).with_n("c_pe", -1.2).with_n("dominant_ratio", 2.0)), "c_pi_dominant"), -0.9, 1e-12);
+-    near(v(&out("E14.09", &en("10b").with_n("q_p", 1000.0).with_n("c_pe", -1.2).with_n("dominant_ratio", 3.0)), "c_pi_dominant"), -1.08, 1e-12);
+-    near(v(&out("E14.09", &en("10c").with_n("q_p", 1000.0).with_n("c_pe", -1.2).with_n("dominant_ratio", 2.5)), "c_pi_dominant"), -0.99, 1e-12);
+-    let o = out("E14.12", &en("12").with_n("h", 40.0).with_n("b", 30.0).with_n("terrain", 3.0).with_n("v_b", 25.0).with_n("delta", 0.1));
++    near(v(&out("E14.09", &en("10").with_n("q_p", 1000.0).with_n("c_pe", -1.2).with_n("dominant_ratio", 2.0).with_n("c_s", 1.0).with_n("c_d", 1.0).with_n("c_pi", 0.2)), "c_pi_dominant"), -0.9, 1e-12);
++    near(v(&out("E14.09", &en("10b").with_n("q_p", 1000.0).with_n("c_pe", -1.2).with_n("dominant_ratio", 3.0).with_n("c_s", 1.0).with_n("c_d", 1.0).with_n("c_pi", 0.2)), "c_pi_dominant"), -1.08, 1e-12);
++    near(v(&out("E14.09", &en("10c").with_n("q_p", 1000.0).with_n("c_pe", -1.2).with_n("dominant_ratio", 2.5).with_n("c_s", 1.0).with_n("c_d", 1.0).with_n("c_pi", 0.2)), "c_pi_dominant"), -0.99, 1e-12);
++    let o = out("E14.12", &en("12").with_n("h", 40.0).with_n("b", 30.0).with_n("terrain", 3.0).with_n("v_b", 25.0).with_n("delta", 0.1).with_n("n_1", 1.15));
+     near(v(&o, "z_s"), 24.0, 1e-12);
+     near(v(&o, "L"), 82.3388, 1e-5);
+     near(v(&o, "B2"), 0.551724, 1e-5);
+@@ -154,19 +238,19 @@ async fn e14_worked_examples() {
+     near(v(&o, "k_p"), 3.40290, 1e-4);
+     near(v(&o, "cscd"), 0.844394, 1e-4);
+     for (p, f) in [(0.2, 0.854501), (0.1, 0.90248), (0.5, 0.776433)] { near(v(&out("E14.06", &en("13").with_n("p", p)), "c_prob"), f, 1e-5); }
+-    let o = out("E14.14", &en("14").with_n("b", 0.5).with_n("n", 1.5).with_n("delta_s", 0.05).with_n("m_e", 300.0));
++    let o = out("E14.14", &en("14").with_n("b", 0.5).with_n("n", 1.5).with_n("delta_s", 0.05).with_n("m_e", 300.0).with_n("st", 0.18).with_n("rho", 1.25));
+     near(v(&o, "v_crit"), 4.16667, 1e-5);
+     near(v(&o, "Sc"), 96.0, 1e-9);
+-    near(v(&out("E14.13", &en("15").with_n("v_b", 25.0).with_n("c_e", 2.0).with_n("c_fx", 1.3).with_n("a_ref", 120.0)), "F_w"), 121_875.0, 1e-9);
+-    near(v(&out("E14.16", &en("16").with_n("q_p", qp12).with_n("b", 0.5)), "Re"), 1.3095e6, 1e-4);
+-    assert!(evaluate_outcomes("E14.01", &de("x").with_n("zone", 0.0)).is_err());
+-    assert!(evaluate_outcomes("E14.05", &en("x").with_n("z", 10.0).with_n("terrain", 7.0).with_n("v_b", 25.0)).is_err());
++    near(v(&out("E14.13", &en("15").with_n("v_b", 25.0).with_n("c_e", 2.0).with_n("c_fx", 1.3).with_n("a_ref", 120.0).with_n("rho", 1.25)), "F_w"), 121_875.0, 1e-9);
++    near(v(&out("E14.16", &en("16").with_n("q_p", qp12).with_n("b", 0.5).with_n("rho", 1.25)), "Re"), 1.3095e6, 1e-4);
++    assert!(evaluate_outcomes("E14.01", &de("x").with_n("zone", 0.0).with_n("c_dir", 1.0).with_n("c_season", 1.0).with_n("rho", 1.25)).is_err());
++    assert!(evaluate_outcomes("E14.05", &en("x").with_n("z", 10.0).with_n("terrain", 7.0).with_n("v_b", 25.0).with_n("rho", 1.25).with_n("c_o", 1.0)).is_err());
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn e15_e16_e17_worked_examples() {
+     for (ty, tmin, tmax, con, exp, dl_con, dl_exp) in [(1.0, -27.0, 53.0, 37.0, 43.0, 0.0444, 0.0516), (2.0, -20.0, 41.0, 30.0, 31.0, 0.036, 0.0372), (3.0, -16.0, 39.0, 26.0, 29.0, 0.026, 0.029)] {
+-        let o = out("E15.01", &de("t").with_n("deck_type", ty).with_n("t_min_c", -24.0).with_n("t_max_c", 37.0));
++        let o = out("E15.01", &de("t").with_n("deck_type", ty).with_n("t_min_c", -24.0).with_n("t_max_c", 37.0).with_n("t_0_c", 10.0).with_n("length", 100.0));
+         near(v(&o, "T_e_min") - 273.15, tmin, 1e-9);
+         near(v(&o, "T_e_max") - 273.15, tmax, 1e-9);
+         near(v(&o, "dT_con"), con, 1e-9);
+@@ -183,15 +267,15 @@ async fn e15_e16_e17_worked_examples() {
+     near(v(&o, "m_leading"), 33.05, 1e-9);
+     near(v(&o, "n_leading"), 56.5, 1e-9);
+     near(v(&out("E15.05", &de("b").with_n("e", 210e9).with_n("i", 1e-3).with_n("alpha", 12e-6).with_n("dt_m", 18.0).with_n("h", 1.0)), "M"), 45_360.0, 1e-9);
+-    near(v(&out("E15.06", &de("j").with_n("alpha", 12e-6).with_n("dt", 43.0).with_n("length", 100.0)), "movement"), 0.0516, 1e-9);
++    near(v(&out("E15.06", &de("j").with_n("alpha", 12e-6).with_n("dt", 43.0).with_n("length", 100.0).with_n("margin_k", 0.0)), "movement"), 0.0516, 1e-9);
+     near(v(&out("E15.07", &de("a").with_n("t_min_c", -24.0).with_n("t_max_c", 37.0).with_n("altitude", 800.0)), "t_min") - 273.15, -28.0, 1e-9);
+-    near(v(&out("E15.08", &de("k").with_n("t_min_c", -24.0).with_n("t_max_c", 37.0)), "t_0"), 283.15, 1e-12);
++    near(v(&out("E15.08", &de("k").with_n("t_min_c", -24.0).with_n("t_max_c", 37.0).with_n("t_0_c", 10.0)), "t_0"), 283.15, 1e-12);
+ 
+-    near(v(&out("E16.02", &de("q").with_n("area", 9.0)), "Q_ca"), 9000.0, 1e-9);
+-    let o = out("E16.02", &de("f").with_n("area", 9.0).with_n("gamma", 25_000.0).with_n("h", 0.6));
++    near(v(&out("E16.02", &de("q").with_n("area", 9.0).with_n("q_ca", 1000.0)), "Q_ca"), 9000.0, 1e-9);
++    let o = out("E16.02", &de("f").with_n("area", 9.0).with_n("gamma", 25_000.0).with_n("h", 0.6).with_n("q_ca", 1000.0).with_n("q_ca_concreting", 750.0));
+     near(v(&o, "p_fresh"), 15_000.0, 1e-9);
+     near(v(&o, "p_total"), 15_750.0, 1e-9);
+-    let o = out("E16.03", &de("w").with_n("p", 0.2).with_n("v_b", 25.0));
++    let o = out("E16.03", &de("w").with_n("p", 0.2).with_n("v_b", 25.0).with_n("rho", 1.25));
+     near(v(&o, "v_b"), 21.3625, 1e-4);
+     near(v(&o, "q_b"), 285.223, 1e-4);
+     near(v(&out("E16.06", &de("s").with_v("q_ci", &[1000.0, 200.0])), "Q_c_sum"), 1200.0, 1e-12);
+@@ -212,7 +296,7 @@ async fn e15_e16_e17_worked_examples() {
+     near(v(&small, "T_i_req"), 141_600.0, 1e-12);
+     near(v(&o, "removal_area"), 60.0, 1e-12);
+     near(v(&o, "key_element"), 612_000.0, 1e-12);
+-    let o = out("E17.08", &de("d").with_n("mass", 1500.0).with_n("speed", 15.0));
++    let o = out("E17.08", &de("d").with_n("mass", 1500.0).with_n("speed", 15.0).with_n("k", 300_000.0));
+     near(v(&o, "F_el"), 318_198.0, 1e-5);
+     near(v(&o, "energy"), 168_750.0, 1e-9);
+     let soft = out("E17.08", &de("d").with_n("mass", 1500.0).with_n("speed", 15.0).with_n("k", 100_000.0).with_n("f_pl", 1.0e6).with_n("y_el", 0.1).with_n("y_allowed", 0.255));
+@@ -251,17 +335,17 @@ async fn e2_e3_e4_worked_examples() {
+     let o = out("E2.17", &de("a").with_n("v_kmh", 160.0).with_n("radius", 1000.0).with_n("l_f", 30.0).with_n("q_vk", 1_000_000.0).with_n("loaded_length", 30.0));
+     near(v(&o, "traction"), 990_000.0, 1e-12);
+     near(v(&o, "braking"), 600_000.0, 1e-12);
+-    near(v(&out("E2.15", &de("s").with_s("model", "sw0")), "total"), 1_995_000.0, 1e-12);
+-    near(v(&out("E2.14", &de("n")), "udl"), 80_000.0, 1e-12);
+-    near(v(&out("E2.03", &de("w")), "wheel_pressure"), 952_381.0, 1e-6);
+-    near(v(&out("E2.06", &de("w2").with_n("a", 0.4).with_n("b", 0.4).with_n("load", 150_000.0)), "pressure"), 937_500.0, 1e-12);
++    near(v(&out("E2.15", &de("s").with_s("model", "sw0").with_n("alpha", 1.0)), "total"), 1_995_000.0, 1e-12);
++    near(v(&out("E2.14", &de("n").with_n("alpha", 1.0)), "udl"), 80_000.0, 1e-12);
++    near(v(&out("E2.03", &de("w").with_n("axle", 400_000.0).with_n("a", 0.35).with_n("b", 0.6)), "wheel_pressure"), 952_381.0, 1e-6);
++    near(v(&out("E2.06", &de("w2").with_n("a", 0.4).with_n("b", 0.4).with_n("load", 150_000.0).with_n("pavement", 0.0).with_n("slab_thickness", 0.0)), "pressure"), 937_500.0, 1e-12);
+ 
+     let o = out("E3.01", &de("p").with_s("hoist_class", "HC2").with_n("v_h", 0.25).with_n("dm_over_m", 0.5).with_n("beta_3", 0.5));
+     near(v(&o, "phi_2"), 1.185, 1e-12);
+     near(v(&o, "phi_3"), 0.25, 1e-12);
+     for (class, phi) in [("HC1", 1.0925), ("HC3", 1.2775), ("HC4", 1.37)] { near(v(&out("E3.01", &de("p").with_s("hoist_class", class).with_n("v_h", 0.25)), "phi_2"), phi, 1e-12); }
+-    near(v(&out("E3.02", &de("h").with_n("q_c", 0.0).with_n("q_h", 100_000.0).with_n("wheels", 1.0).with_s("hoist_class", "HC2").with_n("v_h", 0.25)), "Q_r_max"), 118_500.0, 1e-12);
+-    near(v(&out("E3.02", &de("g1").with_n("q_c", 300_000.0).with_n("q_h", 100_000.0).with_n("wheels", 2.0).with_s("hoist_class", "HC2").with_n("v_h", 0.25)), "Q_r_max"), 224_250.0, 1e-9);
++    near(v(&out("E3.02", &de("h").with_n("q_c", 0.0).with_n("q_h", 100_000.0).with_n("wheels", 1.0).with_s("hoist_class", "HC2").with_n("v_h", 0.25).with_n("phi_1", 1.1)), "Q_r_max"), 118_500.0, 1e-12);
++    near(v(&out("E3.02", &de("g1").with_n("q_c", 300_000.0).with_n("q_h", 100_000.0).with_n("wheels", 2.0).with_s("hoist_class", "HC2").with_n("v_h", 0.25).with_n("phi_1", 1.1)), "Q_r_max"), 224_250.0, 1e-9);
+     let o = out("E3.03", &de("k").with_n("sum_q_r", 400_000.0).with_n("runway_beams", 2.0).with_n("skew_rad", 0.015).with_n("phi_7", 1.25).with_n("v_1", 0.7).with_n("m_c", 20_000.0).with_n("s_b", 2.0e6).with_n("xi", 0.1).with_n("m_drive", 500_000.0).with_n("a", 2.0));
+     near(v(&o, "K"), 80_000.0, 1e-12);
+     near(v(&o, "H_L"), 60_000.0, 1e-12);
+@@ -304,9 +388,9 @@ fn counts_and_classes_are_never_rounded_and_the_lanes_are_bounded() {
+     let refused = |entry: &str, case: Case| evaluate_case(entry, &case).iter().all(|check| check.id.contains(".input."));
+     let cases: [(&str, &str, f64, Case); 7] = [
+         ("E2.04", "axles", 6.0, en("vehicle").with_n("axle_load", 150_000.0)),
+-        ("E14.01", "zone", 2.0, de("zone")),
+-        ("E14.02", "zone", 2.0, de("profile").with_n("z", 10.0)),
+-        ("E15.01", "deck_type", 1.0, en("deck").with_n("t_min_c", -24.0).with_n("t_max_c", 37.0)),
++        ("E14.01", "zone", 2.0, de("zone").with_n("c_dir", 1.0).with_n("c_season", 1.0).with_n("rho", 1.25)),
++        ("E14.02", "zone", 2.0, de("profile").with_n("z", 10.0).with_n("coast", 0.0)),
++        ("E15.01", "deck_type", 1.0, en("deck").with_n("t_min_c", -24.0).with_n("t_max_c", 37.0).with_n("t_0_c", 10.0).with_n("length", 100.0)),
+         ("E11.07", "class", 1.0, en("forklift").with_s("tyres", "solid")),
+         ("E2.10", "lane", 1.0, en("fatigue")),
+         ("E2.01", "width", 96.0, en("deck")),
+@@ -327,12 +411,12 @@ fn counts_and_classes_are_never_rounded_and_the_lanes_are_bounded() {
+ #[semio_framework_async_macros::async_test]
+ async fn validity_ranges_stay_open_and_limits_fail_with_remedies() {
+     use semio_s_plugin_norm_compliance::CheckStatus;
+-    let results = evaluate_case("E12.02", &en("v").with_n("a_f", 50.0).with_n("a_t", 184.84).with_n("a_v", 0.5).with_n("h_eq", 2.0).with_n("b", 1160.0).with_n("q_fd_mj", 336.0));
++    let results = evaluate_case("E12.02", &en("v").with_n("a_f", 50.0).with_n("a_t", 184.84).with_n("a_v", 0.5).with_n("h_eq", 2.0).with_n("b", 1160.0).with_n("q_fd_mj", 336.0).with_n("t_lim_min", 20.0));
+     let outside: Vec<_> = results.iter().filter(|r| r.id.contains("validity_") && !r.remedies.is_empty()).collect();
+     assert!(!outside.is_empty(), "tiny opening must leave the validity range");
+     assert!(results.iter().filter(|r| r.id.contains("validity_")).all(|r| r.status == CheckStatus::UnverifiedBasis && r.utilization == 0.0), "a range of the model is no verdict");
+     assert!(results.iter().all(|r| r.status != CheckStatus::Fail));
+-    let results = evaluate_case("E12.04", &en("r").with_n("q_fd_mj", 504.0).with_n("height", 3.0).with_n("alpha_v", 0.1).with_n("k_b", 0.07).with_n("resistance_min", 30.0));
++    let results = evaluate_case("E12.04", &en("r").with_n("q_fd_mj", 504.0).with_n("height", 3.0).with_n("alpha_v", 0.1).with_n("k_b", 0.07).with_n("resistance_min", 30.0).with_n("alpha_h", 0.0));
+     let fail = results.iter().find(|r| r.status == CheckStatus::Fail).expect("58.6 min exceeds R30");
+     assert!(!fail.remedies.is_empty());
+     assert!(fail.utilization > 1.0);
+@@ -342,15 +426,15 @@ async fn validity_ranges_stay_open_and_limits_fail_with_remedies() {
+ #[test]
+ fn design_cases_cite_the_limits_they_read() {
+     use semio_s_plugin_norm_compliance::CheckStatus;
+-    let fire = en("fire").with_n("a_f", 50.0).with_n("a_t", 184.84).with_n("a_v", 5.0).with_n("h_eq", 2.0).with_n("b", 1160.0).with_n("q_fd_mj", 336.0);
++    let fire = en("fire").with_n("a_f", 50.0).with_n("a_t", 184.84).with_n("a_v", 5.0).with_n("h_eq", 2.0).with_n("b", 1160.0).with_n("q_fd_mj", 336.0).with_n("t_lim_min", 20.0);
+     let silo = en("silo").with_n("hc", 20.0).with_n("dc", 10.0).with_n("gamma", 9000.0);
+     let cases: [(&str, Case, &[&str], &[&str]); 7] = [
+         ("E12.02", fire, &["theta_max", "validity_q", "validity_o", "validity_geometry"][..], &["1-2.parametric-curve", "1-2.parametric-o-min", "1-2.parametric-o-max", "1-2.parametric-qtd-min", "1-2.parametric-qtd-max", "1-2.parametric-area-max", "1-2.parametric-height-max", "1-2.parametric-b-min", "1-2.parametric-b-max"][..]),
+         ("E13.06", en("drift").with_n("h", 1.5).with_n("s_k", 1100.0), &["mu2_raw", "mu2", "l_s"], &["1-3.snow-density", "1-3.drift-length-min", "1-3.drift-length-max"]),
+         ("E13.10", en("period").with_n("v", 0.4).with_n("n_years", 50.0), &["factor"], &["1-3.snow-probability-max"]),
+         ("E14.06", en("wind").with_n("p", 0.02), &["c_prob"], &["1-4.prob-shape", "1-4.prob-exponent"]),
+-        ("E16.01", en("stage").with_n("duration_days", 2.0).with_n("v_b", 25.0), &["c_prob", "snow_probability", "v_b", "q_b"], &["1-3.snow-probability-max", "1-4.prob-shape", "1-4.prob-exponent"]),
+-        ("E16.03", en("short").with_n("p", 0.2).with_n("v_b", 25.0), &["c_prob", "v_b", "q_b"], &["1-4.prob-shape", "1-4.prob-exponent"]),
++        ("E16.01", en("stage").with_n("duration_days", 2.0).with_n("v_b", 25.0).with_n("rho", 1.25), &["c_prob", "snow_probability", "v_b", "q_b"], &["1-3.snow-probability-max", "1-4.prob-shape", "1-4.prob-exponent"]),
++        ("E16.03", en("short").with_n("p", 0.2).with_n("v_b", 25.0).with_n("rho", 1.25), &["c_prob", "v_b", "q_b"], &["1-4.prob-shape", "1-4.prob-exponent"]),
+         ("E4.01", silo.clone(), &["slenderness"], &["4.slenderness-retaining-max", "4.slenderness-squat-max", "4.slenderness-slender-min"]),
+     ];
+     for (entry, case, keys, ids) in cases {
+@@ -392,9 +476,9 @@ async fn informational_values_keep_zero_utilisation_and_respect_evidence_status(
+     assert!(!results.is_empty());
+     for r in &results { assert_eq!(r.status, CheckStatus::UnverifiedBasis, "{}", r.id); assert!(r.utilization.abs() < 1e-12, "{}", r.id); }
+     assert!((results[0].computed.value - 5000.0).abs() < 1e-9);
+-    let negative = evaluate_case("E14.08", &en("n").with_s("zone", "D").with_n("h_over_d", 0.6));
++    let negative = evaluate_case("E14.08", &en("n").with_s("zone", "D").with_n("h_over_d", 0.6).with_n("area", 10.0));
+     assert!(negative.iter().all(|r| matches!(r.status, CheckStatus::Info | CheckStatus::UnverifiedBasis)));
+-    let suction = evaluate_case("E14.08", &en("s").with_s("zone", "A").with_n("h_over_d", 1.0));
++    let suction = evaluate_case("E14.08", &en("s").with_s("zone", "A").with_n("h_over_d", 1.0).with_n("area", 10.0));
+     assert!(suction.iter().all(|r| matches!(r.status, CheckStatus::Info | CheckStatus::UnverifiedBasis) && r.utilization.abs() < 1e-12), "negative information must not fail");
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔮️catalogue-oracle/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔮️catalogue-oracle/🦀️.rs
+index 4c786fc..7d4cbb4 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔮️catalogue-oracle/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔮️catalogue-oracle/🦀️.rs
+@@ -66,13 +66,13 @@ async fn python_oracle_agrees_with_the_catalogue() {
+     let extra = [
+         ("E12.09", de_case("x1").with_n("width", 1.0).with_n("height", 1.0).with_n("distance", 1.0)),
+         ("E12.09", de_case("x2").with_n("width", 3.0).with_n("height", 2.0).with_n("distance", 4.0)),
+-        ("E12.06", de_case("x3").with_n("theta_g_c", 841.8).with_n("theta_m_c", 500.0)),
++        ("E12.06", de_case("x3").with_n("theta_g_c", 841.8).with_n("theta_m_c", 500.0).with_n("alpha_c", 25.0).with_n("eps_m", 0.8)),
+         ("E13.10", de_case("x4").with_n("v", 0.4).with_n("n_years", 100.0)),
+         ("E16.01", de_case("x5").with_n("duration_days", 2.0)),
+-        ("E14.12", Case::new("x6", AnnexChoice::En).with_n("h", 80.0).with_n("b", 25.0).with_n("terrain", 2.0).with_n("v_b", 27.0).with_n("delta", 0.08)),
++        ("E14.12", Case::new("x6", AnnexChoice::En).with_n("h", 80.0).with_n("b", 25.0).with_n("terrain", 2.0).with_n("v_b", 27.0).with_n("delta", 0.08).with_n("n_1", 0.575)),
+         ("E4.03", Case::new("x7", AnnexChoice::En).with_n("gamma", 7000.0).with_n("phi", 35.0).with_n("dc", 8.0).with_n("z", 15.0)),
+-        ("E12.02", Case::new("x8", AnnexChoice::En).with_n("a_f", 50.0).with_n("a_t", 184.84).with_n("a_v", 20.0).with_n("h_eq", 2.0).with_n("b", 1160.0).with_n("q_fd_mj", 80.0)),
+-        ("E14.05", Case::new("x9", AnnexChoice::En).with_n("z", 45.0).with_n("terrain", 4.0).with_n("v_b", 30.0).with_n("rho", 1.2)),
++        ("E12.02", Case::new("x8", AnnexChoice::En).with_n("a_f", 50.0).with_n("a_t", 184.84).with_n("a_v", 20.0).with_n("h_eq", 2.0).with_n("b", 1160.0).with_n("q_fd_mj", 80.0).with_n("t_lim_min", 20.0)),
++        ("E14.05", Case::new("x9", AnnexChoice::En).with_n("z", 45.0).with_n("terrain", 4.0).with_n("v_b", 30.0).with_n("rho", 1.2).with_n("c_o", 1.0)),
+     ];
+     for (entry, case) in extra { cases.push((entry.to_string(), case)); }
+     let stdin: String = cases.iter().map(|(e, c)| encode(e, c) + "\n").collect();

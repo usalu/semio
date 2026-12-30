@@ -1,0 +1,508 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+@@ -192,6 +192,11 @@
+     /// 🎯️ Resolves the config owner for a command that carries an explicit window address.
+     fn retained_typed_window_config_target<'a>(verb: &str, _command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+         Self::retained_window_config_target(verb, view)
++    }
++
++    /// 🔎️ Declares an attached, read-only Window config input for this command.
++    fn retained_typed_reference_window_config_target<'a>(_verb: &str, _command: &'a Self::Command, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
++        Ok(None)
+     }
+ 
+     /// 🎫️ A decoded command was admitted as `operation`, or with `None` failed before it became one. `true` asks the
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+@@ -204,6 +204,11 @@
+     /// 🎯️ Resolves the config owner for a command that carries an explicit window address.
+     fn retained_typed_window_config_target<'a>(verb: &str, _command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+         Self::retained_window_config_target(verb, view)
++    }
++
++    /// 🔎️ Declares an attached, read-only Window config input for this command.
++    fn retained_typed_reference_window_config_target<'a>(_verb: &str, _command: &'a Self::Command, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
++        Ok(None)
+     }
+ 
+     /// 🎫️ A decoded command was admitted as `operation`, or with `None` failed before it became one. `true` asks the
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+@@ -117,6 +117,9 @@
+     }
+     fn retained_typed_window_config_target<'a>(verb: &str, command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+         E::retained_typed_window_config_target(verb, command, view)
++    }
++    fn retained_typed_reference_window_config_target<'a>(verb: &str, command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
++        E::retained_typed_reference_window_config_target(verb, command, view)
+     }
+     fn command_admitted(command: &Self::Command, instance: u32, window: Option<&str>, operation: Option<u64>) -> bool {
+         E::command_admitted(command, instance, window, operation)
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -317,6 +317,13 @@
+ }
+ 
+ impl ArtifactEditor for BimModelApp {
++    fn retained_typed_reference_window_config_target<'a>(verb: &str, _command: &'a Self::Command, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
++        let Some(view) = view else { return Ok(None) };
++        if crate::editor::bim::chrome::addressed_kind(view) != Some(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::WINDOW_KIND_ID) || semio_s_artifact_bim_model_kit::editor::bim::utilities::active(view) != "viewport" || !semio_s_artifact_bim_model_gestures::editor::bim::gestures::POINTER_COMMAND_IDS.contains(&verb) { return Ok(None); }
++        let kind = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID;
++        Ok(view.recent_window_of_kind(kind).map(|window| (window.id.as_str(), kind)))
++    }
++
+     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+         bim_fault_notices()
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🦀️.rs
+@@ -424,25 +424,26 @@
+     pub presence_generation: u64,
+     pub transient_generation: u64,
+     pub window_config_authority: Option<semio_plugin_window_config::WindowConfigAuthority>,
++    pub reference_window_config_authority: Option<semio_plugin_window_config::WindowConfigAuthority>,
+     pub window_transient_authority: Option<semio_plugin_window_transient::window_transient::WindowTransientAuthority>,
+ }
+ 
+ #[doc(hidden)]
+ #[cfg(any(test, feature = "artifact-app-testing"))]
+ pub fn test_artifact_owned_tool_job_context_identity_digest(app_instance_id: u32, canonical_base_revision: [u8; 32], draft_generation: u64, transient_generation: u64, children_digest: u64) -> u64 {
+-    artifact_owned_tool_job_context_identity_digest(app_instance_id, None, canonical_base_revision, draft_generation, transient_generation, children_digest, (None, None))
++    artifact_owned_tool_job_context_identity_digest(app_instance_id, None, canonical_base_revision, draft_generation, transient_generation, children_digest, (None, None, None))
+ }
+ 
+ #[doc(hidden)]
+ #[cfg(any(test, feature = "artifact-app-testing"))]
+ pub fn test_window_transient_context_identity(snapshot: Option<&WindowTransientSnapshot>) -> u64 {
+-    artifact_owned_tool_job_context_identity_digest(7, None, [17; 32], 0, 0, 0, (None, snapshot))
++    artifact_owned_tool_job_context_identity_digest(7, None, [17; 32], 0, 0, 0, (None, snapshot, None))
+ }
+ 
+ #[doc(hidden)]
+ #[cfg(any(test, feature = "artifact-app-testing"))]
+ pub fn test_window_config_context_identity(snapshot: Option<&WindowConfigSnapshot>) -> u64 {
+-    artifact_owned_tool_job_context_identity_digest(7, None, [17; 32], 0, 0, 0, (snapshot, None))
++    artifact_owned_tool_job_context_identity_digest(7, None, [17; 32], 0, 0, 0, (snapshot, None, None))
+ }
+ 
+ /// 📨️ Funds one zero-heap terminal ownership transfer independently of frame birth: one item, one level and the copy of one sealed shared alias handle.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎯️completion-and-owned-context/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎯️completion-and-owned-context/🦀️.rs
+@@ -262,6 +262,7 @@
+     pub draft: std::sync::Arc<A::Draft>,
+     pub transient: std::sync::Arc<A::Transient>,
+     pub window_config: Option<WindowConfigSnapshot>,
++    pub reference_window_config: Option<WindowConfigSnapshot>,
+     pub window_transient: Option<WindowTransientSnapshot>,
+ }
+ 
+@@ -280,6 +281,7 @@
+     pub draft: ArtifactContextRoot<A::Draft>,
+     pub transient: ArtifactContextRoot<A::Transient>,
+     pub window_config: Option<WindowConfigSnapshot>,
++    pub reference_window_config: Option<WindowConfigSnapshot>,
+     pub window_transient: Option<WindowTransientSnapshot>,
+     source_capture_started: bool,
+     draft_source_fault: Option<String>,
+@@ -300,9 +302,9 @@
+     draft_generation: u64,
+     transient_generation: u64,
+     children_digest: u64,
+-    windows: (Option<&WindowConfigSnapshot>, Option<&WindowTransientSnapshot>),
++    windows: (Option<&WindowConfigSnapshot>, Option<&WindowTransientSnapshot>, Option<&WindowConfigSnapshot>),
+ ) -> u64 {
+-    let (window_config, window_transient) = windows;
++    let (window_config, window_transient, reference_window_config) = windows;
+     fn extend(mut digest: u64, bytes: impl IntoIterator<Item = u8>) -> u64 {
+         for byte in bytes {
+             digest = (digest ^ u64::from(byte)).wrapping_mul(0x1000_0000_01b3);
+@@ -326,6 +328,15 @@
+         digest = extend(digest, window.generation().to_le_bytes());
+         digest = extend(digest, window.revision());
+     }
++    digest = extend(digest, [u8::from(reference_window_config.is_some())]);
++    if let Some(window) = reference_window_config {
++        for value in [window.window_id(), window.window_kind_id()] {
++            digest = extend(digest, (value.len() as u64).to_le_bytes());
++            digest = extend(digest, value.bytes());
++        }
++        digest = extend(digest, window.generation().to_le_bytes());
++        digest = extend(digest, window.revision());
++    }
+     digest = extend(digest, [u8::from(window_transient.is_some())]);
+     if let Some(window) = window_transient {
+         for value in [window.window_id(), window.window_kind_id()] {
+@@ -353,9 +364,9 @@
+     /// 📖️ Borrows captured original read authority only for its exact mounted operation.
+     pub fn document_original_read(&self, operation:&semio_plugin_decl_views::AppOperationContext)->Option<&semio_plugin_decl_original_read::DocumentOriginalReadAuthority>{self.document_original_read.as_ref().filter(|authority|authority.matches(operation))}
+     pub fn new(app_instance_id: u32, view_state: Option<std::sync::Arc<ViewModel>>, canonical_base_revision: [u8; 32], draft_generation: u64, transient_generation: u64, snapshots: ArtifactOwnedToolJobSnapshots<A>) -> Self {
+-        let ArtifactOwnedToolJobSnapshots { children, draft, transient, window_config, window_transient } = snapshots;
++        let ArtifactOwnedToolJobSnapshots { children, draft, transient, window_config, window_transient, reference_window_config } = snapshots;
+         let identity_digest =
+-            artifact_owned_tool_job_context_identity_digest(app_instance_id, view_state.as_deref(), canonical_base_revision, draft_generation, transient_generation, children.identity_digest(), (window_config.as_ref(), window_transient.as_ref()));
++            artifact_owned_tool_job_context_identity_digest(app_instance_id, view_state.as_deref(), canonical_base_revision, draft_generation, transient_generation, children.identity_digest(), (window_config.as_ref(), window_transient.as_ref(), reference_window_config.as_ref()));
+         Self {
+             document_original_read: None,
+             app_instance_id,
+@@ -368,6 +379,7 @@
+             transient: ArtifactContextRoot::new(transient),
+             window_config,
+             window_transient,
++            reference_window_config,
+             source_capture_started: false,
+             draft_source_fault: None,
+             transient_source_fault: None,
+@@ -385,9 +397,9 @@
+ 
+     /// 🧳️ Transfers every original captured field into its genuine known or unresolved owner group.
+     pub(crate) fn into_retirement_parts(self)->crate::owned_context::ContextRetirementParts<A>{
+-        let Self{document_original_read,presence_local,presence_peers,presence_peer_factory,app_instance_id:_,view_state,canonical_base_revision:_,draft_generation:_,transient_generation:_,children,draft,transient,window_config,window_transient,source_capture_started:_,draft_source_fault,transient_source_fault,refused_source_reads,identity_digest:_,tool_run,original_tool_run,provisional,provisional_generation:_,gesture}=self;
++        let Self{document_original_read,presence_local,presence_peers,presence_peer_factory,app_instance_id:_,view_state,canonical_base_revision:_,draft_generation:_,transient_generation:_,children,draft,transient,window_config,window_transient,reference_window_config,source_capture_started:_,draft_source_fault,transient_source_fault,refused_source_reads,identity_digest:_,tool_run,original_tool_run,provisional,provisional_generation:_,gesture}=self;
+         let (tool_run,tool_run_sources)=tool_run.map(|view|{let ToolRunView{tool_id,identity,state,provisional_entities,progress,payload}=view;(crate::owned_context::ContextToolRunMetadata{tool_id,identity,state,progress},crate::owned_context::ContextToolRunSources{entities:provisional_entities,payload})}).unzip();
+-        crate::owned_context::ContextRetirementParts{metadata:crate::owned_context::ContextOwnedFields{document_original_read,view_state:view_state.map(crate::owned_context::ContextViewLease::new),tool_run,original_tool_run,draft,transient,presence:presence_local.map(store::os_store::snapshot_read::SnapshotRead::into_erased),window_config,window_transient,provisional,gesture,refused_reads:refused_source_reads,transient_source_fault,draft_source_fault},residual:crate::owned_context::ContextOriginalResidual{children,peers:presence_peers,peer_factory:presence_peer_factory,tool_run:tool_run_sources}}
++        crate::owned_context::ContextRetirementParts{metadata:crate::owned_context::ContextOwnedFields{document_original_read,view_state:view_state.map(crate::owned_context::ContextViewLease::new),tool_run,original_tool_run,draft,transient,presence:presence_local.map(store::os_store::snapshot_read::SnapshotRead::into_erased),window_config,window_transient,reference_window_config,provisional,gesture,refused_reads:refused_source_reads,transient_source_fault,draft_source_fault},residual:crate::owned_context::ContextOriginalResidual{children,peers:presence_peers,peer_factory:presence_peer_factory,tool_run:tool_run_sources}}
+     }
+     /// 🔗️ Captures the exact draft and transient source issuers while preserving every refusal.
+     pub fn with_source_issuers(mut self,draft:&store::DraftStore<A::Draft,A::DraftMutation>,transient:&store::TransientStore<A::Transient,A::TransientMutation>)->Self {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/📸️fields/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/📸️fields/🦀️.rs
+@@ -21,7 +21,7 @@
+ pub struct ContextToolRunSources{pub entities:SharedOriginalStorage<std::collections::BTreeSet<u64>>,pub payload:Option<SharedOriginalStorage<Vec<u8>>>}
+ #[derive(semio_framework_value::RetireOwned)]
+ pub struct ContextOwnedFields<D:Send+Sync+'static,T:Send+Sync+'static,M:Send+'static>{
+- pub document_original_read:Option<semio_plugin_decl_original_read::DocumentOriginalReadAuthority>,pub gesture:GestureCapture<M>,pub view_state:Option<ContextViewLease>,pub tool_run:Option<ContextToolRunMetadata>,pub original_tool_run:Option<semio_framework_tool_run_presentation::ToolRunCapturedView>,pub draft:ArtifactContextRoot<D>,pub transient:ArtifactContextRoot<T>,pub presence:Option<store::os_store::snapshot_read::ErasedSnapshotRead>,pub window_config:Option<WindowConfigSnapshot>,pub window_transient:Option<WindowTransientSnapshot>,pub provisional:Vec<DslValue>,pub refused_reads:[Option<store::os_store::snapshot_read::ErasedSnapshotRead>;2],pub transient_source_fault:Option<String>,pub draft_source_fault:Option<String>,
++ pub document_original_read:Option<semio_plugin_decl_original_read::DocumentOriginalReadAuthority>,pub gesture:GestureCapture<M>,pub view_state:Option<ContextViewLease>,pub tool_run:Option<ContextToolRunMetadata>,pub original_tool_run:Option<semio_framework_tool_run_presentation::ToolRunCapturedView>,pub draft:ArtifactContextRoot<D>,pub transient:ArtifactContextRoot<T>,pub presence:Option<store::os_store::snapshot_read::ErasedSnapshotRead>,pub window_config:Option<WindowConfigSnapshot>,pub reference_window_config:Option<WindowConfigSnapshot>,pub window_transient:Option<WindowTransientSnapshot>,pub provisional:Vec<DslValue>,pub refused_reads:[Option<store::os_store::snapshot_read::ErasedSnapshotRead>;2],pub transient_source_fault:Option<String>,pub draft_source_fault:Option<String>,
+ }
+ pub struct ContextOriginalResidual<A:ArtifactApp>{pub children:Arc<ChildContentView>,pub peers:Option<Arc<store::os_store::presence::PresencePeersRoot<A::Presence>>>,pub peer_factory:Option<Arc<dyn store::SnapshotRetirementFactory<A::Presence>>>,pub tool_run:Option<ContextToolRunSources>}
+ pub struct ContextRetirementParts<A:ArtifactApp>{pub metadata:ContextOwnedFields<A::Draft,A::Transient,A::Mutation>,pub residual:ContextOriginalResidual<A>}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs
+@@ -114,6 +114,18 @@
+         Ok(authority)
+     }
+ 
++    /// 🔎️ Captures a separately declared read-only Window under the same caller metadata.
++    pub async fn capture_reference_window_config_authority(&mut self, command: &A::Command, meta: &ActionMeta) -> Result<Option<semio_plugin_window_config::WindowConfigAuthority>, Fault> {
++        let view = meta.view_state.as_deref();
++        let verb = A::command_id(command).await;
++        let Some((id, kind)) = A::retained_typed_reference_window_config_target(verb, command, view)? else { return Ok(None) };
++        let view = view.ok_or_else(|| plugin_sdk_fault("reference Window requires its original ViewModel roster"))?;
++        let window = view.window_instances.iter().find(|window| window.id == id).ok_or_else(|| plugin_sdk_fault("reference Window is absent from its roster"))?;
++        if window.window_kind_id != kind { return Err(plugin_sdk_fault("reference Window has the wrong kind")); }
++        let target = view.scope_window_instance(id).ok_or_else(|| plugin_sdk_fault("reference Window could not be scoped"))?;
++        self.stores.window_config_store.capture(Some(&target)).await?.map(Some).ok_or_else(|| plugin_sdk_fault("reference Window has no registered owner"))
++    }
++
+     /// 📸️ The roots one typed command runs against, captured once and identically for the shell lane
+     /// that mounts the operation ([`Self::start_typed_command_operation`]) and for the agent lane's prepare
+     /// phase that only previews it ([`Self::preview_addressed_action`]) — so the two lanes can never run
+@@ -123,6 +135,7 @@
+         let (snapshot, config, history) = self.history.command_cache_inputs();
+         let canonical_base_revision = self.stores.store.content_revision();
+         let window_config_authority = self.capture_window_config_authority(command, meta).await?;
++        let reference_window_config_authority = self.capture_reference_window_config_authority(command, meta).await?;
+         let targeted_window_transient_view = match A::retained_window_transient_target(command, meta.view_state.as_deref())? {
+             Some((window_id, expected_kind)) => {
+                 let view = meta.view_state.as_deref().ok_or_else(|| plugin_sdk_fault("targeted window transient capture requires an exact ViewModel roster"))?;
+@@ -154,6 +167,7 @@
+             presence_generation: self.stores.presence_store.generation().await,
+             transient_generation: self.stores.transient_store.generation().await,
+             window_config_authority,
++            reference_window_config_authority,
+             window_transient_authority,
+         })
+     }
+@@ -251,6 +265,7 @@
+             presence_generation,
+             transient_generation,
+             window_config_authority,
++            reference_window_config_authority,
+             window_transient_authority,
+         } = self.capture_typed_command_roots(command.as_ref(), meta).await?;
+         let captured_frontier = [config_generation, draft_generation, presence_generation, transient_generation];
+@@ -268,6 +283,7 @@
+             if context.canonical_base_revision != canonical_base_revision
+                 || context.children.identity_digest() != children.identity_digest()
+                 || !same_config(context.window_config.as_ref(), window_config_authority.as_ref().map(|authority| &authority.snapshot))
++                || !same_config(context.reference_window_config.as_ref(), reference_window_config_authority.as_ref().map(|authority| &authority.snapshot))
+                 || !same_transient(context.window_transient.as_ref(), window_transient_authority.as_ref().map(|authority| &authority.snapshot))
+             {
+                 return Err(plugin_sdk_fault("typed original context roots changed before worker admission"));
+@@ -313,6 +329,7 @@
+                     draft: std::sync::Arc::clone(&draft_snapshot),
+                     transient: std::sync::Arc::clone(&transient),
+                     window_config: window_config_authority.as_ref().map(|authority| authority.snapshot.try_duplicate()).transpose().map_err(|error| error.into_fault())?,
++                    reference_window_config: reference_window_config_authority.as_ref().map(|authority| authority.snapshot.try_duplicate()).transpose().map_err(|error| error.into_fault())?,
+                     window_transient: window_transient_authority.as_ref().map(|authority| authority.snapshot.try_duplicate()).transpose().map_err(|error| error.into_fault())?,
+                 },
+             )
+@@ -404,6 +421,7 @@
+                 presence_generation,
+                 transient_generation,
+                 window_config_authority,
++                reference_window_config_authority,
+                 window_transient_authority,
+                 publication_lanes,
+                 contract: Some(admission.proof.contract()),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
+@@ -808,17 +808,19 @@
+             return Err(plugin_sdk_fault("original preview roots no longer match their admitted operation key").into());
+         }
+         let window_config = roots.window_config_authority.as_ref().map(|authority| &authority.snapshot);
++        let reference_window_config = roots.reference_window_config_authority.as_ref().map(|authority| &authority.snapshot);
+         let window_transient = roots.window_transient_authority.as_ref().map(|authority| &authority.snapshot);
+         let frontier = [roots.config_generation, roots.draft_generation, roots.presence_generation, roots.transient_generation];
+         if let Some(context) = self.original_typed_command.preview_sealed_context.as_mut() {
+             let identity = artifact_owned_tool_job_context_identity_digest(
+                 meta.instance_id, meta.view_state.as_deref(), roots.canonical_base_revision,
+                 roots.draft_generation, roots.transient_generation, roots.children.identity_digest(),
+-                (window_config, window_transient),
++                (window_config, window_transient, reference_window_config),
+             );
+             if self.original_typed_command.preview_frontier != Some(frontier)
+                 || context.identity_digest() != identity
+                 || context.window_config.as_ref().map(|window| window.authority()) != window_config.map(|window| window.authority())
++                || context.reference_window_config.as_ref().map(|window| window.authority()) != reference_window_config.map(|window| window.authority())
+             {
+                 return Err(plugin_sdk_fault("original preview roots changed before producer admission").into());
+             }
+@@ -856,7 +858,7 @@
+                 roots.draft_generation, roots.transient_generation,
+                 ArtifactOwnedToolJobSnapshots {
+                     children: roots.children, draft: roots.draft_snapshot, transient: roots.transient,
+-                    window_config, window_transient,
++                    window_config, window_transient, reference_window_config: reference_window_config.map(|snapshot| snapshot.try_duplicate()).transpose().map_err(FaultFrom::into_fault)?,
+                 },
+             )
+             .with_source_issuers(&self.stores.draft_store, &self.stores.transient_store)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🖱️inline-interaction-and-latest-wins/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🖱️inline-interaction-and-latest-wins/🦀️.rs
+@@ -97,6 +97,25 @@
+                 Err(error)=>{self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return Err(error.into());},
+             };
+             match ensured{
++                Ok(true) if cx.retained_progress()==before=>{},
++                Ok(_)=>{self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return Ok(());},
++                Err(error)=>{self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return Err(error.into());},
++            }
++        }
++        if !pending.closing {
++            let before=cx.retained_progress();
++            let ensured=match pending.metadata() {
++                Ok(metadata)=>{
++                    let view=metadata.view_state.as_deref();
++                    let target=match (pending.command.as_ref(),pending.admission.as_ref()) {
++                        (Some(command),Some(admission))=>A::retained_typed_reference_window_config_target(&admission.verb,command.as_ref(),view).map_err(semio_framework_job::OriginalTurnFailure::from),
++                        _=>Ok(None),
++                    };
++                    match target { Ok(Some((id,kind)))=>self.stores.window_config_store.ensure_for_target(view,id,kind,cx), Ok(None)=>Ok(true), Err(error)=>Err(error) }
++                },
++                Err(error)=>Err(error.into()),
++            };
++            match ensured {
+                 Ok(true) if cx.retained_progress()==before=>{},
+                 Ok(_)=>{self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return Ok(());},
+                 Err(error)=>{self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return Err(error.into());},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs
+@@ -372,6 +372,7 @@
+     pub presence_generation: u64,
+     pub transient_generation: u64,
+     pub window_config_authority: Option<semio_plugin_window_config::WindowConfigAuthority>,
++    pub reference_window_config_authority: Option<semio_plugin_window_config::WindowConfigAuthority>,
+     pub window_transient_authority: Option<semio_plugin_window_transient::window_transient::WindowTransientAuthority>,
+     pub publication_lanes: &'static [ArtifactToolPublicationLane],
+     /// 🔒️ The admitted tool's exact execution contract, which bounds each worker step to `max_work_units_per_step` work units and `max_step_micros` microseconds; a completed-output mount never runs a worker and retains none.
+@@ -471,7 +472,7 @@
+  pub fn original_frame_release_demands(&self)->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Box<Self>>(),release_bytes:size_of::<Self>(),depth:1,..Default::default()}}
+  /// 📐️ Fresh boxed placement writes the fixed header once and moves original field headers.
+  pub fn original_emission_birth_demands()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Self>()+2*size_of::<semio_plugin_job::original_emission::OriginalEmissionInput<A>>()+size_of::<semio_framework_job::OriginalCallerSourceLoan>()+size_of::<semio_framework_job::OriginalSourceBinding>()+2*size_of::<Box<Self>>()+size_of::<ToolCancellationLease>(),capacity_bytes:size_of::<Self>(),depth:1,..Default::default()}}
+- pub fn lease_retirement_ready(&self)->bool{self.stage==MountedTypedCommandFullOperationStage::Retiring&&self.session.is_none()&&self.producer_request.is_none()&&self.producer_request_retirement.is_none()&&self.session_rejected.is_none()&&!self.worker_semantic_pending&&!self.worker_outcome_pending&&self.worker_fault_capture.is_none()&&self.publication.is_none()&&self.publication_retirement.is_none()&&self.pending_artifact_publication.is_none()&&self.publication_recovery_scope.is_none()&&self.original_read_wake.is_none()&&self.original_read_wake_retirement.is_none()&&self.publication_failure.terminal_is_empty()&&self.pending_stream_abort.is_none()&&self.stream_abort_resident.terminal_is_empty()&&!self.pending_publication_outcome.pending()&&self.pending_child_publication.is_none()&&self.owned_child_group.is_none()&&self.captured_child_content.is_none()&&self.result_page.is_none()&&self.page_publication.terminal_is_empty()&&!self.page_publication.witness_abandon_receipt_pending&&self.pending_window_config_receipt.is_none()&&self.raw_input.is_none()&&self.output_chunks.is_none()&&self.output_retirement.is_none()&&self.reserved_producer.is_none()&&self.completion.is_none()&&self.completion_retirement.is_none()&&self.meta.view_state.is_none()&&self.original_emission_caller.is_none()&&self.window_config_authority.is_none()&&self.window_transient_authority.is_none()&&self.actor_capture.is_none()&&self.actor_capture_pending.terminal_is_empty()&&self.verb.capacity()==0&&!self.meta.actor.has_owner()&&self.retained_close_fault.is_none()&&(self.cancellation_lease.is_some()||self.cancellation_retirement.is_some())}
++ pub fn lease_retirement_ready(&self)->bool{self.stage==MountedTypedCommandFullOperationStage::Retiring&&self.session.is_none()&&self.producer_request.is_none()&&self.producer_request_retirement.is_none()&&self.session_rejected.is_none()&&!self.worker_semantic_pending&&!self.worker_outcome_pending&&self.worker_fault_capture.is_none()&&self.publication.is_none()&&self.publication_retirement.is_none()&&self.pending_artifact_publication.is_none()&&self.publication_recovery_scope.is_none()&&self.original_read_wake.is_none()&&self.original_read_wake_retirement.is_none()&&self.publication_failure.terminal_is_empty()&&self.pending_stream_abort.is_none()&&self.stream_abort_resident.terminal_is_empty()&&!self.pending_publication_outcome.pending()&&self.pending_child_publication.is_none()&&self.owned_child_group.is_none()&&self.captured_child_content.is_none()&&self.result_page.is_none()&&self.page_publication.terminal_is_empty()&&!self.page_publication.witness_abandon_receipt_pending&&self.pending_window_config_receipt.is_none()&&self.raw_input.is_none()&&self.output_chunks.is_none()&&self.output_retirement.is_none()&&self.reserved_producer.is_none()&&self.completion.is_none()&&self.completion_retirement.is_none()&&self.meta.view_state.is_none()&&self.original_emission_caller.is_none()&&self.window_config_authority.is_none()&&self.reference_window_config_authority.is_none()&&self.window_transient_authority.is_none()&&self.actor_capture.is_none()&&self.actor_capture_pending.terminal_is_empty()&&self.verb.capacity()==0&&!self.meta.actor.has_owner()&&self.retained_close_fault.is_none()&&(self.cancellation_lease.is_some()||self.cancellation_retirement.is_some())}
+  pub fn lease_retirement_demands(&self,canonical:&ToolCancellationHandle,body:usize)->Result<RetirementDemand,ValueError>{if let Some(owner)=self.cancellation_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{release_bytes:size_of::<ToolCancellationLeaseRetirement>(),depth:1,..Default::default()})}else{owner.retirement_demands(canonical,body)};}Ok(RetirementDemand{copy_bytes:size_of::<ToolCancellationLease>(),capacity_bytes:size_of::<ToolCancellationLeaseRetirement>(),depth:1,..Default::default()})}
+  pub fn lease_retirement_work_demand(&self,body:usize)->Result<u64,ValueError>{if let Some(owner)=self.cancellation_retirement.as_ref(){if !owner.terminal_is_empty(){return owner.retirement_work_demand(body)}}Ok(u64::from(self.cancellation_lease.is_some()||self.cancellation_retirement.is_some()))}
+  /// 🧾️ Names the first owner of the granted publication retirement, in the order of [`Self::granted_retirement_step`], including the unreturned receipts that make it answer silent empty progress.
+@@ -510,7 +511,7 @@
+   if self.diagnostics.is_some(){return "its diagnostics publication"}
+   if self.pending_window_config_receipt.is_some(){return "its window config receipt"}
+   if self.granted_retirement_ready()&&self.granted_retirement_pending(){return self.granted_retirement_blocker()}
+-  if self.publication_retirement.is_none()&&(self.meta.view_state.is_some()||self.window_config_authority.is_some()||self.window_transient_authority.is_some()){return "its snapshot read lease return"}
++  if self.publication_retirement.is_none()&&(self.meta.view_state.is_some()||self.window_config_authority.is_some()||self.reference_window_config_authority.is_some()||self.window_transient_authority.is_some()){return "its snapshot read lease return"}
+   if self.captured_child_content.is_some(){return "its captured child content"}
+   if self.pending_publication_outcome.pending()||self.pending_publication_outcome.report.is_some(){return "its publication outcome"}
+   if self.verb.capacity()!=0||self.meta.actor.has_owner(){return "its verb or actor text"}
+@@ -1046,6 +1047,7 @@
+         if self.publication_retirement.is_none() {
+             if self.meta.view_state.is_some() { return store::os_store::snapshot_read::artifact_retirement_shared_lease_birth_demands(&self.meta.view_state); }
+             if self.window_config_authority.is_some() { return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.window_config_authority); }
++            if self.reference_window_config_authority.is_some() { return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.reference_window_config_authority); }
+             if self.window_transient_authority.is_some() { return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.window_transient_authority); }
+         }
+         if self.captured_child_content.is_some() { return Ok(RetirementDemand{capacity_bytes:semio_framework_value::retirement::arc_custody::shared_retirement_birth_bytes::<ChildContentView>(),..item}); }
+@@ -1085,7 +1087,7 @@
+             semio_framework_value::retained_clone::admit_retained_clone_progress(grant, step.progress(), "typed operation granted retirement")?;
+             return Ok(PluginLifecycleStep::Progress(step.progress()));
+         }
+-        if self.publication_retirement.is_none()&&(self.meta.view_state.is_some()||self.window_config_authority.is_some()||self.window_transient_authority.is_some()) {
++        if self.publication_retirement.is_none()&&(self.meta.view_state.is_some()||self.window_config_authority.is_some()||self.reference_window_config_authority.is_some()||self.window_transient_authority.is_some()) {
+             if let Some((demand, work)) = view_retirement::compact_demands(&self.meta.view_state).filter(|(demand, work)| {
+                 plugin_grant_funds(*demand, grant) && cx.fuel_remaining() >= *work
+             }) {
+@@ -1097,6 +1099,7 @@
+             return semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx,grant,demand,|_,effect|{
+                 let step=if self.meta.view_state.is_some(){store::os_store::snapshot_read::artifact_retirement_admit_shared_lease(&mut self.meta.view_state,&mut self.publication_retirement,effect)}
+                     else if self.window_config_authority.is_some(){store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.window_config_authority,&mut self.publication_retirement,effect)}
++                    else if self.reference_window_config_authority.is_some(){store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.reference_window_config_authority,&mut self.publication_retirement,effect)}
+                     else{store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.window_transient_authority,&mut self.publication_retirement,effect)};
+                 Ok((PluginLifecycleStep::Progress(step.result?.progress()),false))
+             }).map_err(semio_framework_job::OriginalTurnFailure::from);
+@@ -1187,6 +1190,7 @@
+             && !self.meta.actor.has_owner()
+             && self.meta.view_state.is_none()
+             && self.window_config_authority.is_none()
++            && self.reference_window_config_authority.is_none()
+             && self.window_transient_authority.is_none()
+             && self.retained_close_fault.is_none()
+             && self.retained_close_fault_retirement.is_none()
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+@@ -165,6 +165,10 @@
+             self.stores.window_config_store.borrow(&authority.window_kind_id, &authority.window_id)
+                 .is_none_or(|live| !authority.matches_committed(&live))
+         });
++        let stale_reference_window_config = mounted.reference_window_config_authority.as_ref().is_some_and(|authority| {
++            self.stores.window_config_store.borrow(&authority.window_kind_id, &authority.window_id)
++                .is_none_or(|live| !authority.matches_committed(&live))
++        });
+         let outlives_document_edit = (mounted.published_artifact || mounted.published_config || mounted.published_window_config || A::command_ignores_document(&mounted.verb) || matches!(mounted.verb.as_str(), semio_framework::SET_ACTIVE_TOOL_ACTION_ID | semio_framework::SET_ACTIVE_UTILITY_ACTION_ID))
+             && matches!(mounted.publication.as_ref(), Some(ArtifactToolCompletionValue::Emit(Ok(emit), ephemeral)) if !emit.has_artifact_mutations() && emit.child_emits.is_empty() && emit.owned_child_emits.is_empty() && emit.child_preparations.is_empty() && emit.transaction.is_none() && emit.draft_mutations.is_empty() && emit.extension_invocations.is_empty() && emit.events.is_empty() && emit.tasks.is_empty() && emit.effects.iter().all(|effect| matches!(effect, Effect::Notify { .. } | Effect::SetActiveTool { .. } | Effect::SetActiveUtility { .. } | Effect::OpenWindow { .. } | Effect::CloseWindow { .. } | Effect::DispatchAction { .. } | Effect::ReplayShellCommand { .. })) && ephemeral.presence.is_empty() && ephemeral.transient.is_empty() && ephemeral.window_transient.is_empty());
+         if outlives_document_edit && matches!(mounted.pending_artifact_publication, None | Some(PendingArtifactStorePublication::Config(_) | PendingArtifactStorePublication::WindowConfig(_))) && mounted.pending_child_publication.is_none() && mounted.owned_child_group.is_none() && mounted.pending_stream_abort.is_none() && (mounted.artifact_generation != live_generation || mounted.canonical_revision != live_revision) {
+@@ -173,7 +177,7 @@
+             mounted.operation.base_revision = semio_framework_job::RevisionId(u64::from_be_bytes(live_revision[..8].try_into().expect("revision lane width")));
+             mounted.operation.generation = semio_framework_job::Generation(live_generation);
+         }
+-        let rebasable = !stale_window_config && mounted.pending_artifact_publication.is_none() && mounted.contract.is_some_and(|contract| contract.rebases());
++        let rebasable = !stale_window_config && !stale_reference_window_config && mounted.pending_artifact_publication.is_none() && mounted.contract.is_some_and(|contract| contract.rebases());
+         if rebasable && self.stores.store.open_transaction().is_some() {
+             mounted.publication_stall_streak = 0;
+             note_publication_wait(op, "the rebasable publication waits for the open tool transaction to close", [live_generation, 0, 0]);
+@@ -195,8 +199,8 @@
+             }
+         }
+         let adopted = mounted.contract.is_some_and(|contract| contract.rebases()) && mounted.canonical_revision == live_revision && mounted.artifact_generation == live_generation;
+-        if !(adopted || typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation)) || stale_window_config {
+-            let message = if stale_window_config {
++        if !(adopted || typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation)) || stale_window_config || stale_reference_window_config {
++            let message = if stale_window_config || stale_reference_window_config {
+                 "typed-operation pending publication rejected a stale window configuration root"
+             } else {
+                 "typed-operation pending publication rejected a stale immutable document root"
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📥️emission/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📥️emission/🦀️.rs
+@@ -9,7 +9,7 @@
+  pub fn admit_original_reserved(verb:&mut String,meta:&semio_plugin_decl_emission::ActionMeta,frontier:OriginalEmissionPublicationFrontier,contract:semio_framework::ToolExecutionContract,permit:&mut Option<(semio_plugin_job::reserved_jobs::FrameworkReservedCommitPermit,(semio_framework_job::OperationId,semio_framework_job::Generation,usize))>,job:&mut Option<ArtifactReservedToolJob>,completion:&mut Option<ArtifactToolCompletion<A>>,canonical:&ToolCancellationHandle,cx:&mut semio_framework_job::StepContext<'_>,admission:&mut semio_framework_job::OriginalConstructionAdmission,output:&mut Option<Box<Self>>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+   let Some((authority,source))=permit.as_ref()else{return Err(ValueError::invariant("reserved mount requires its retained permit").into())};let parent=cx.original_source_parent()?.source_identity()?;if frontier.document_incarnation!=Some(authority.document_incarnation)||*source!=(cx.operation(),cx.generation(),parent)||!authority.lease.issued_by(canonical)||authority.operation.operation!=authority.lease.original_key().operation_id||authority.operation.generation!=authority.lease.original_key().generation||authority.operation.base_revision!=authority.lease.original_key().base_revision||authority.lease.original_key().app_instance_id!=meta.instance_id||authority.identity.is_none()||authority.producer_fault.is_some()||job.is_none()||completion.is_none(){return Err(ValueError::invariant("reserved mount requires its exact live original producer and lease").into())}
+   let binding=semio_framework_job::OriginalSourceBinding::borrow(cx);let d=RetirementDemand{copy_bytes:size_of::<Self>()+size_of::<ArtifactReservedToolJob>()+size_of::<ArtifactToolCompletion<A>>()+size_of::<semio_plugin_job::reserved_jobs::FrameworkReservedCommitPermit>()+size_of::<ActionMeta>()+size_of::<String>()+2*size_of::<Box<Self>>(),capacity_bytes:size_of::<Self>(),depth:1,..Default::default()};
+-  built(cx,admission,output,semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes:d.copy_bytes,capacity_bytes:d.capacity_bytes,release_bytes:0,depth:d.depth},||{let(mut authority,_)=permit.take().unwrap();let operation=authority.operation;let mounted=Box::write(Box::<Self>::new_uninit(),Self{verb:std::mem::take(verb),meta:meta.clone(),operation,mounted_origin:None,source_identity:binding,original_emission_caller:None,original_emission_decoder:None,original_emission_body:None,document_incarnation:frontier.document_incarnation,genesis_committed_incarnation: None, archive_committed_incarnation: None, canonical_revision:frontier.canonical_revision,artifact_generation:frontier.artifact_generation,config_generation:frontier.config_generation,draft_generation:frontier.draft_generation,presence_generation:frontier.presence_generation,transient_generation:frontier.transient_generation,window_config_authority:None,window_transient_authority:None,publication_lanes:frontier.publication_lanes,contract:Some(contract),session:None,session_rejected:None,producer_source:Some(binding),producer_request:None,producer_request_retirement:None,reserved_producer:job.take(),reserved_construction:Default::default(),completion:completion.take(),completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:Some(authority.lease.into_lease()),identity:authority.identity.take(),identity_progress:authority.identity_progress,worker_semantic_pending:false,worker_outcome_pending:false,worker_fault_capture:None,terminal_seen:false,worker_resume_pending:false,publication:None,tool_stage:crate::typed_operation::OriginalToolSettlementStage::Capture,tool_press_result:None,pending_artifact_publication:None,original_read_wake:None,original_read_wake_retirement:None,retain_composed_result:false,publication_failure:Default::default(),pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false,pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,cancellation_retirement:None,pending_child_publication:None,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false, committed_witness: None,admission_generation: operation.generation.0,captured_child_content:None,captured_child_content_generation:0,page_publication:crate::typed_operation::MountedPagePublication::new(),result_page:None,diagnostics:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,publication_recovery_scope:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:true,progress:None,progress_pending:matches!(contract.shape,semio_framework::ToolExecutionShape::Resumable),user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:false,interaction_revalidated:false, ordinary_serial: false,terminal_fault:None,retained_close_fault:None,retained_close_fault_retirement:None,retained_close_fault_refusal:None,stage:MountedTypedCommandFullOperationStage::Worker});Ok((mounted,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()}))})
++  built(cx,admission,output,semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes:d.copy_bytes,capacity_bytes:d.capacity_bytes,release_bytes:0,depth:d.depth},||{let(mut authority,_)=permit.take().unwrap();let operation=authority.operation;let mounted=Box::write(Box::<Self>::new_uninit(),Self{verb:std::mem::take(verb),meta:meta.clone(),operation,mounted_origin:None,source_identity:binding,original_emission_caller:None,original_emission_decoder:None,original_emission_body:None,document_incarnation:frontier.document_incarnation,genesis_committed_incarnation: None, archive_committed_incarnation: None, canonical_revision:frontier.canonical_revision,artifact_generation:frontier.artifact_generation,config_generation:frontier.config_generation,draft_generation:frontier.draft_generation,presence_generation:frontier.presence_generation,transient_generation:frontier.transient_generation,window_config_authority:None,reference_window_config_authority:None,window_transient_authority:None,publication_lanes:frontier.publication_lanes,contract:Some(contract),session:None,session_rejected:None,producer_source:Some(binding),producer_request:None,producer_request_retirement:None,reserved_producer:job.take(),reserved_construction:Default::default(),completion:completion.take(),completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:Some(authority.lease.into_lease()),identity:authority.identity.take(),identity_progress:authority.identity_progress,worker_semantic_pending:false,worker_outcome_pending:false,worker_fault_capture:None,terminal_seen:false,worker_resume_pending:false,publication:None,tool_stage:crate::typed_operation::OriginalToolSettlementStage::Capture,tool_press_result:None,pending_artifact_publication:None,original_read_wake:None,original_read_wake_retirement:None,retain_composed_result:false,publication_failure:Default::default(),pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false,pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,cancellation_retirement:None,pending_child_publication:None,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false, committed_witness: None,admission_generation: operation.generation.0,captured_child_content:None,captured_child_content_generation:0,page_publication:crate::typed_operation::MountedPagePublication::new(),result_page:None,diagnostics:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,publication_recovery_scope:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:true,progress:None,progress_pending:matches!(contract.shape,semio_framework::ToolExecutionShape::Resumable),user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:false,interaction_revalidated:false, ordinary_serial: false,terminal_fault:None,retained_close_fault:None,retained_close_fault_retirement:None,retained_close_fault_refusal:None,stage:MountedTypedCommandFullOperationStage::Worker});Ok((mounted,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()}))})
+  }
+  /// 🤲️ Direct emissions retain their original receiving loan while borrowing the host authoring authority.
+  pub fn borrows_original_emission_authority(&self)->bool{self.original_emission_caller.is_some()&&self.completion.is_none()&&self.identity.is_none()}
+@@ -26,7 +26,7 @@
+   let decoder=cx.native_receiving_identity().ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original emission mount requires its receiving recipient"))?;
+   let body=capture.original_body();let d=Self::original_emission_birth_demands();
+   capture.handoff_into(cx,output,d,|input,caller,binding|{let semio_plugin_job::original_emission::OriginalEmissionInput{verb,meta,emit,retain_composed_result}=input;
+-   let storage=Box::<Self>::new_uninit();let mounted=Box::write(storage,Self{verb,meta,operation,mounted_origin:None,source_identity:binding,original_emission_caller:Some(caller),original_emission_decoder:Some(decoder),original_emission_body:Some(body),document_incarnation:frontier.document_incarnation,genesis_committed_incarnation:None,archive_committed_incarnation:None,canonical_revision:frontier.canonical_revision,artifact_generation:frontier.artifact_generation,config_generation:frontier.config_generation,draft_generation:frontier.draft_generation,presence_generation:frontier.presence_generation,transient_generation:frontier.transient_generation,window_config_authority:None,window_transient_authority:None,publication_lanes:frontier.publication_lanes,contract:None,session:None,session_rejected:None,producer_source:None,producer_request:None,producer_request_retirement:None,reserved_producer:None,reserved_construction:Default::default(),completion:None,completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:lease.take(),identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},worker_semantic_pending:false,worker_outcome_pending:false,worker_fault_capture:None,terminal_seen:true,worker_resume_pending:false,publication:Some(ArtifactToolCompletionValue::Emit(Ok(emit),semio_plugin_decl_app::app_emission::EphemeralEmit::default())),tool_stage:crate::typed_operation::OriginalToolSettlementStage::Capture,tool_press_result:None,pending_artifact_publication:None,original_read_wake:None,original_read_wake_retirement:None,retain_composed_result,publication_failure:Default::default(),pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false,pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,cancellation_retirement:None,pending_child_publication:None,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false, committed_witness: None,admission_generation: operation.generation.0,captured_child_content:None,captured_child_content_generation:0,page_publication:crate::typed_operation::MountedPagePublication::new(),result_page:None,diagnostics:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,publication_recovery_scope:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:true,progress:None,progress_pending:false,user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:false,interaction_revalidated:false, ordinary_serial: false,terminal_fault:None,retained_close_fault:None,retained_close_fault_retirement:None,retained_close_fault_refusal:None,stage:MountedTypedCommandFullOperationStage::Publishing});
++   let storage=Box::<Self>::new_uninit();let mounted=Box::write(storage,Self{verb,meta,operation,mounted_origin:None,source_identity:binding,original_emission_caller:Some(caller),original_emission_decoder:Some(decoder),original_emission_body:Some(body),document_incarnation:frontier.document_incarnation,genesis_committed_incarnation:None,archive_committed_incarnation:None,canonical_revision:frontier.canonical_revision,artifact_generation:frontier.artifact_generation,config_generation:frontier.config_generation,draft_generation:frontier.draft_generation,presence_generation:frontier.presence_generation,transient_generation:frontier.transient_generation,window_config_authority:None,reference_window_config_authority:None,window_transient_authority:None,publication_lanes:frontier.publication_lanes,contract:None,session:None,session_rejected:None,producer_source:None,producer_request:None,producer_request_retirement:None,reserved_producer:None,reserved_construction:Default::default(),completion:None,completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:lease.take(),identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},worker_semantic_pending:false,worker_outcome_pending:false,worker_fault_capture:None,terminal_seen:true,worker_resume_pending:false,publication:Some(ArtifactToolCompletionValue::Emit(Ok(emit),semio_plugin_decl_app::app_emission::EphemeralEmit::default())),tool_stage:crate::typed_operation::OriginalToolSettlementStage::Capture,tool_press_result:None,pending_artifact_publication:None,original_read_wake:None,original_read_wake_retirement:None,retain_composed_result,publication_failure:Default::default(),pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false,pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,cancellation_retirement:None,pending_child_publication:None,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false, committed_witness: None,admission_generation: operation.generation.0,captured_child_content:None,captured_child_content_generation:0,page_publication:crate::typed_operation::MountedPagePublication::new(),result_page:None,diagnostics:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,publication_recovery_scope:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:true,progress:None,progress_pending:false,user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:false,interaction_revalidated:false, ordinary_serial: false,terminal_fault:None,retained_close_fault:None,retained_close_fault_retirement:None,retained_close_fault_refusal:None,stage:MountedTypedCommandFullOperationStage::Publishing});
+    (mounted,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()})
+   })
+  }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🪟️mounted/♻️frontier/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🪟️mounted/♻️frontier/🦀️.rs
+@@ -261,7 +261,7 @@
+ }
+ #[cfg(any(test, feature = "artifact-app-testing"))]
+ fn blank_mounted_operation<A:ArtifactApp>(binding:job::OriginalSourceBinding,child:Option<PendingChildGroupPublication<A>>)->MountedTypedCommandFullOperation<A>{
+- MountedTypedCommandFullOperation::<A>{verb:String::new(),meta:ActionMeta{ expected_document_revision:None,actor:Default::default(),instance_id:19,view_state:None},operation:job::Operation::new(job::OperationId(23),job::RevisionId(0),job::Generation(1),0),mounted_origin:None,source_identity:binding,document_incarnation: None, genesis_committed_incarnation: None, archive_committed_incarnation: None, canonical_revision:[0;32],artifact_generation:0,config_generation:0,draft_generation:0,presence_generation:0,transient_generation:0,window_config_authority:None,window_transient_authority:None,publication_lanes:&[],contract:Some(semio_framework::ToolExecutionContract::bounded_first_step(1 << 20, 1 << 20, 1 << 20, 1 << 20, 7_999)),session:None,session_rejected:None,producer_source:None,producer_request:None,producer_request_retirement:None,reserved_producer:None,reserved_construction:Default::default(),completion:None,completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:None,identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},worker_semantic_pending:false,worker_outcome_pending:false, original_read_wake: None, original_read_wake_retirement: None, retain_composed_result: false,worker_fault_capture:None,terminal_seen:child.is_some(),worker_resume_pending:false,publication:None,tool_stage:crate::typed_operation::OriginalToolSettlementStage::Capture,tool_press_result:None,pending_artifact_publication:None,publication_failure:Default::default(),pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,cancellation_retirement:None,pending_child_publication:child,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false,admission_generation:1,committed_witness:None,captured_child_content:None,captured_child_content_generation:0,page_publication:crate::typed_operation::MountedPagePublication::new(),result_page:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,publication_recovery_scope:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:false,progress:None,progress_pending:false,user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:false,interaction_revalidated:false, ordinary_serial: false,retained_close_fault:None,retained_close_fault_retirement:None,retained_close_fault_refusal:None,terminal_fault:None,diagnostics:None,stage:MountedTypedCommandFullOperationStage::Publishing,original_emission_caller:None,original_emission_decoder:None,original_emission_body:None,pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false}
++ MountedTypedCommandFullOperation::<A>{verb:String::new(),meta:ActionMeta{ expected_document_revision:None,actor:Default::default(),instance_id:19,view_state:None},operation:job::Operation::new(job::OperationId(23),job::RevisionId(0),job::Generation(1),0),mounted_origin:None,source_identity:binding,document_incarnation: None, genesis_committed_incarnation: None, archive_committed_incarnation: None, canonical_revision:[0;32],artifact_generation:0,config_generation:0,draft_generation:0,presence_generation:0,transient_generation:0,window_config_authority:None,reference_window_config_authority:None,window_transient_authority:None,publication_lanes:&[],contract:Some(semio_framework::ToolExecutionContract::bounded_first_step(1 << 20, 1 << 20, 1 << 20, 1 << 20, 7_999)),session:None,session_rejected:None,producer_source:None,producer_request:None,producer_request_retirement:None,reserved_producer:None,reserved_construction:Default::default(),completion:None,completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:None,identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},worker_semantic_pending:false,worker_outcome_pending:false, original_read_wake: None, original_read_wake_retirement: None, retain_composed_result: false,worker_fault_capture:None,terminal_seen:child.is_some(),worker_resume_pending:false,publication:None,tool_stage:crate::typed_operation::OriginalToolSettlementStage::Capture,tool_press_result:None,pending_artifact_publication:None,publication_failure:Default::default(),pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,cancellation_retirement:None,pending_child_publication:child,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false,admission_generation:1,committed_witness:None,captured_child_content:None,captured_child_content_generation:0,page_publication:crate::typed_operation::MountedPagePublication::new(),result_page:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,publication_recovery_scope:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:false,progress:None,progress_pending:false,user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:false,interaction_revalidated:false, ordinary_serial: false,retained_close_fault:None,retained_close_fault_retirement:None,retained_close_fault_refusal:None,terminal_fault:None,diagnostics:None,stage:MountedTypedCommandFullOperationStage::Publishing,original_emission_caller:None,original_emission_decoder:None,original_emission_body:None,pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false}
+ }
+ /// 🚨️ An operation retains a structural refusal exactly when its close fault or its refused owner can never retire: the language-agnostic corpus decides which retained causes are structural.
+ #[doc(hidden)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/♻️publication-retirement-authority/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/♻️publication-retirement-authority/🦀️.rs
+@@ -108,7 +108,7 @@
+   let mut mounted=semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation::<RetirementApp>{
+    mounted_origin:None,source_identity:semio_framework_job::OriginalSourceBinding::borrow(source_scope.cx()),original_emission_caller:None,original_emission_decoder:None,original_emission_body:None,
+    verb:String::new(),meta:semio_plugin_decl_emission::ActionMeta{ expected_document_revision:None,actor:Default::default(),instance_id:7,view_state:None},operation,document_incarnation: None, genesis_committed_incarnation: None, archive_committed_incarnation: None, canonical_revision:[0;32],artifact_generation:0,config_generation:0,draft_generation:0,presence_generation:0,transient_generation:0,
+-   window_config_authority:None,window_transient_authority:None,publication_lanes:&[],contract:Some(semio_framework::ToolExecutionContract::bounded_first_step(1 << 20, 1 << 20, 1 << 20, 1 << 20, 7_999)),session:None,session_rejected:None,producer_source:None,producer_request:None,producer_request_retirement:None,reserved_producer:None,reserved_construction:Default::default(),completion:None,completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:None,cancellation_retirement:None,worker_semantic_pending:false,worker_outcome_pending:false, original_read_wake: None, original_read_wake_retirement: None, retain_composed_result: false,worker_fault_capture:None,identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},worker_resume_pending:false,terminal_seen:true,publication:None,tool_stage:semio_plugin_retained_command_operation::typed_operation::OriginalToolSettlementStage::Capture,tool_press_result:None,pending_artifact_publication:None,publication_failure:Default::default(),pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false,pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,pending_child_publication:None,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false, admission_generation: operation.generation.0, committed_witness: None,captured_child_content:None,captured_child_content_generation:0,page_publication:semio_plugin_retained_command_operation::typed_operation::MountedPagePublication::new(),result_page:None, diagnostics:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,publication_recovery_scope:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:false,progress:None,progress_pending:false,user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:true,interaction_revalidated:false, ordinary_serial: false,
++   window_config_authority:None,reference_window_config_authority:None,window_transient_authority:None,publication_lanes:&[],contract:Some(semio_framework::ToolExecutionContract::bounded_first_step(1 << 20, 1 << 20, 1 << 20, 1 << 20, 7_999)),session:None,session_rejected:None,producer_source:None,producer_request:None,producer_request_retirement:None,reserved_producer:None,reserved_construction:Default::default(),completion:None,completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:None,cancellation_retirement:None,worker_semantic_pending:false,worker_outcome_pending:false, original_read_wake: None, original_read_wake_retirement: None, retain_composed_result: false,worker_fault_capture:None,identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},worker_resume_pending:false,terminal_seen:true,publication:None,tool_stage:semio_plugin_retained_command_operation::typed_operation::OriginalToolSettlementStage::Capture,tool_press_result:None,pending_artifact_publication:None,publication_failure:Default::default(),pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false,pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,pending_child_publication:None,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false, admission_generation: operation.generation.0, committed_witness: None,captured_child_content:None,captured_child_content_generation:0,page_publication:semio_plugin_retained_command_operation::typed_operation::MountedPagePublication::new(),result_page:None, diagnostics:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,publication_recovery_scope:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:false,progress:None,progress_pending:false,user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:true,interaction_revalidated:false, ordinary_serial: false,
+    terminal_fault:row["existingCode"].as_str().map(|code|semio_plugin_decl_app::borrowed_report(FaultOrigin::Framework,code,semio_framework_diagnostic::Severity::Error,"earlier original terminal report",false)),retained_close_fault:Some(original),retained_close_fault_retirement:None,retained_close_fault_refusal:None,stage:semio_plugin_composition_publication::MountedTypedCommandFullOperationStage::Retiring
+   };
+   {let vectors:serde_json::Value=serde_json::from_str(include_str!("../../🧵️instance/🪆️children/📥️staging/🧱️components/incarnation-freshness.json")).unwrap();let revision=mounted.canonical_revision;let generation=mounted.artifact_generation;for vector in vectors.as_array().unwrap(){let captured=vector["captured"].as_str().unwrap().parse::<u64>().unwrap();let live=vector["live"].as_str().unwrap().parse::<u64>().unwrap();mounted.document_incarnation=Some(semio_plugin_decl_views::CapturedDocumentIncarnation::capture(captured));mounted.artifact_generation=generation.saturating_add(1);assert_eq!(mounted.canonical_revision,revision);assert_eq!(mounted.document_incarnation.unwrap().value(),captured);assert_eq!(mounted.document_incarnation.unwrap().value()==live,vector["publication"].as_bool().unwrap(),"{}",vector["name"]);}mounted.document_incarnation=Some(semio_plugin_decl_views::CapturedDocumentIncarnation::capture(6));
+@@ -381,7 +381,7 @@
+  semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation{
+   mounted_origin:None,source_identity:semio_framework_job::OriginalSourceBinding::borrow(cx),original_emission_caller:None,original_emission_decoder:None,original_emission_body:None,
+   verb:String::new(),meta:semio_plugin_decl_emission::ActionMeta{ expected_document_revision:None,actor:Default::default(),instance_id:7,view_state:None},operation,document_incarnation: None, genesis_committed_incarnation: None, archive_committed_incarnation: None, canonical_revision:revision,artifact_generation:app.stores.store.generation_now(),config_generation:app.stores.config_store.generation_now(),draft_generation:app.stores.draft_store.generation_now(),presence_generation:app.stores.presence_store.generation_now(),transient_generation:app.stores.transient_store.generation_now(),
+-  window_config_authority:None,window_transient_authority:None,publication_lanes:&[],contract:Some(semio_framework::ToolExecutionContract::bounded_first_step(1 << 20, 1 << 20, 1 << 20, 1 << 20, 7_999)),session:None,session_rejected:None,producer_source:None,producer_request:None,producer_request_retirement:None,reserved_producer:None,reserved_construction:Default::default(),completion:None,completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:Some(lease),worker_semantic_pending:false,worker_outcome_pending:false, original_read_wake: None, original_read_wake_retirement: None, retain_composed_result: false,worker_fault_capture:None,identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},worker_resume_pending:false,terminal_seen:true,publication:Some(semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue::Emit(Ok(Default::default()),Default::default())),tool_stage:semio_plugin_retained_command_operation::typed_operation::OriginalToolSettlementStage::Complete,tool_press_result:None,pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false,publication_failure:Default::default(),pending_artifact_publication:Some(pending),pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,cancellation_retirement:None,pending_child_publication:None,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false, admission_generation: operation.generation.0, committed_witness: None,captured_child_content:None,captured_child_content_generation:0,page_publication:semio_plugin_retained_command_operation::typed_operation::MountedPagePublication::new(),result_page:None, diagnostics:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,publication_recovery_scope:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:false,progress:None,progress_pending:false,user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:true,interaction_revalidated:false, ordinary_serial: false,retained_close_fault: None,retained_close_fault_retirement:None,retained_close_fault_refusal:None, terminal_fault:None,stage:semio_plugin_composition_publication::MountedTypedCommandFullOperationStage::Publishing
++  window_config_authority:None,reference_window_config_authority:None,window_transient_authority:None,publication_lanes:&[],contract:Some(semio_framework::ToolExecutionContract::bounded_first_step(1 << 20, 1 << 20, 1 << 20, 1 << 20, 7_999)),session:None,session_rejected:None,producer_source:None,producer_request:None,producer_request_retirement:None,reserved_producer:None,reserved_construction:Default::default(),completion:None,completion_retirement:None,publication_retirement:None,output_retirement:None,raw_input:None,output_chunks:None,cancellation_lease:Some(lease),worker_semantic_pending:false,worker_outcome_pending:false, original_read_wake: None, original_read_wake_retirement: None, retain_composed_result: false,worker_fault_capture:None,identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},worker_resume_pending:false,terminal_seen:true,publication:Some(semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue::Emit(Ok(Default::default()),Default::default())),tool_stage:semio_plugin_retained_command_operation::typed_operation::OriginalToolSettlementStage::Complete,tool_press_result:None,pending_stream_abort:None,stream_abort_resident:Default::default(),stream_abort_completed:false,publication_failure:Default::default(),pending_artifact_publication:Some(pending),pending_publication_outcome:PendingPublicationOutcome::new(),pending_window_config_receipt:None,cancellation_retirement:None,pending_child_publication:None,owned_child_group:None,owned_child_committed:false,owned_child_result_pending:false, admission_generation: operation.generation.0, committed_witness: None,captured_child_content:None,captured_child_content_generation:0,page_publication:semio_plugin_retained_command_operation::typed_operation::MountedPagePublication::new(),result_page:None, diagnostics:None,result_page_presented:false,result_sequence:0,publication_progress:0,publication_checkpoint:None,publication_ownership_progress:None,original_retirement_receipt:None,publication_recovery_scope:None,actor_capture:None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),publication_stall_streak:0,ui_pending:false,progress:None,progress_pending:false,user_cancel_requested:false,published_artifact:false,published_config:false,published_window_config:false,command_logged:true,interaction_revalidated:false, ordinary_serial: false,retained_close_fault: None,retained_close_fault_retirement:None,retained_close_fault_refusal:None, terminal_fault:None,stage:semio_plugin_composition_publication::MountedTypedCommandFullOperationStage::Publishing
+  }
+ }
+ #[doc(hidden)]
+@@ -881,7 +881,7 @@
+         draft_generation: 0,
+         presence_generation: 0,
+         transient_generation: 0,
+-        window_config_authority: None,
++        window_config_authority: None, reference_window_config_authority: None,
+         window_transient_authority: Some(authority),
+         publication_lanes: &[semio_plugin_decl_app::tool_contract::ArtifactToolPublicationLane::WindowTransient], contract: Some(semio_framework::ToolExecutionContract::bounded_first_step(1 << 20, 1 << 20, 1 << 20, 1 << 20, 7_999)),
+         session: None,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🎟️capture/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🎟️capture/🧪️tests/🦀️.rs
+@@ -93,3 +93,45 @@
+  assert!(decoder.terminal_is_empty(),"roster fixture decoder did not close");
+  caller.retire(setup_grant);
+ }
++
++/// 🪟️ Two distinct window captures keep independent authorities through cancellation and paid closure.
++#[test]
++fn original_window_reference_does_not_replace_addressed_authority() {
++ type O=crate::original_genesis_tests::Owner;
++ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:16*1024*1024,maximum_release_bytes:16*1024*1024,maximum_depth:4096};
++ for cut in [0,1,7,usize::MAX] {
++  let mut caller=OriginalJobFixtureCaller::admit(OperationId(224),Generation(9),RetainedCloneGrant{maximum_items:1<<30,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<28,..grant},default_now_us,u64::MAX,1<<28);
++  caller.retain_dispatch().unwrap();let mut decoder=caller.admitted_decoder();
++  let mut registry=WindowConfigOwnerRegistry::new(protocol::ActorId("two-windows".into()));registry.register::<O>().unwrap();
++  let mut view=semio_framework::ViewModel::new(semio_framework::Locale::En,semio_framework::Terminology::Native);
++  view.window_id=Some("sheet".into());view.window_instances=["sheet","plan"].map(|id|semio_framework::ViewWindowInstance{id:id.into(),window_kind_id:O::WINDOW_KIND_ID.into()}).to_vec();
++  let setup=crate::original_genesis_tests::grant();
++  for index in 0..262144 { if turn(&mut caller,&mut decoder,setup,|cx|registry.ensure_for_roster(Some(&view),cx)){break}assert!(index<262143); }
++  let setup_capture=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.max(OriginalWindowConfigCapture::birth_demands().copy_bytes),..setup};
++  let mut captures=[None,None];let mut authorities=[None,None];
++  for slot in 0..2 {
++   for index in 0..262144 {if turn(&mut caller,&mut decoder,setup_capture,|cx|OriginalWindowConfigCapture::admit(cx,&mut captures[slot])){break}assert!(index<262143);}
++   for index in 0..262144 {
++    if slot==1 && index==cut {caller.cancel().cancel_now();break}
++    let target=if slot==0 {None}else{Some(("plan",O::WINDOW_KIND_ID))};
++    if turn(&mut caller,&mut decoder,grant,|cx|captures[slot].as_mut().unwrap().advance_target(&mut registry,Some(&view),target,cx)) {
++     for index in 0..262144 {if turn(&mut caller,&mut decoder,grant,|cx|captures[slot].as_mut().unwrap().take_into(&mut authorities[slot],cx)){break}assert!(index<262143);}
++     break
++    }
++    assert!(index<262143);
++   }
++  }
++  assert_eq!(authorities[0].as_ref().map(|authority|authority.window_id.as_str()),Some("sheet"));
++  if cut==usize::MAX {assert_eq!(authorities[1].as_ref().map(|authority|authority.window_id.as_str()),Some("plan"));}
++  for owner in &mut authorities {
++   let mut close=semio_framework_value::retained_clone::RetainedCloneClose::default();
++   for index in 0..262144 {if owner.is_none()&&close.is_empty(){break}turn(&mut caller,&mut decoder,grant,|cx|cx.with_original_retirement(|cx|{let demand=close.next_owner_demands::<WindowConfigAuthority>(owner.is_some(),&None,4096)?;close_original_effect_step(cx,demand,|effect|if close.is_empty(){let begin=close.begin_granted(&mut *owner,effect);RetirementPollExit::settle(effect,begin.result.map(|step|step.unwrap_or(RetainedCloneStep::Progress(Default::default()))).map_err(Into::into))}else{close.step_granted(4096,effect)})?;Ok(())}));assert!(index<262143);}
++  }
++  for capture in &mut captures {if let Some(source)=capture.as_mut(){for index in 0..262144 {if source.terminal_is_empty(){break}turn(&mut caller,&mut decoder,grant,|cx|cx.with_original_retirement(|cx|source.close_step(cx)));assert!(index<262143);}}}
++  drop(captures);
++  for index in 0..262144 {if registry.terminal_is_empty(){break}turn(&mut caller,&mut decoder,grant,|cx|cx.with_original_retirement(|cx|registry.close_step_context(grant,cx).map(|_|()).map_err(|failure|failure.into())));assert!(index<262143);}
++  drop(registry);
++  for _ in 0..262144 {if decoder.terminal_is_empty(){break}caller.refreshed_turn(setup,|cx|cx.with_original_retirement(|cx|decoder.close_on_source(cx))).unwrap();}
++  assert!(decoder.terminal_is_empty());caller.retire(setup);
++ }
++}

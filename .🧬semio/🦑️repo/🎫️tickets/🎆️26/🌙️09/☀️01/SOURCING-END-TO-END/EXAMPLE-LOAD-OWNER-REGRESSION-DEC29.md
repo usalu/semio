@@ -1,0 +1,7 @@
+# Mounted example-load owner regression
+
+Current `applyLoadDocumentEffect` had lost the earlier exact-example settlement guard and committed-load follow-up handling. Its existing native-path TypeScript fixture reproduced five failures: an older or unowned refusal restored a newer example, an older success deleted its fallback, and persistence or history errors turned a committed document into a reported failure.
+
+A load may now restore the visible example only when its effect owner is still current and its input sequence matches the latest committed example. It clears the fallback only for that same input. After a successful archive load, persistence and history refresh failures remain follow-up failures rather than undoing the applied outcome; failed persistence is reported and history refresh is still attempted. Two additional tests suspend the actual host load, replace its example with a newer input, and release the old success or failure; another retires the effect owner before failure. The neutral example rows use SQLite as an independent equality oracle.
+
+The host-outcome and import suites passed 47 tests and 136 assertions. This fixes stale picker settlement and false post-commit reporting; it does not prove that a late Restock archive effect is prevented from committing after a newer example selection. Effect attribution and the real delayed-completion browser journey remain necessary to establish that ordering. No Chromium or native build was run.

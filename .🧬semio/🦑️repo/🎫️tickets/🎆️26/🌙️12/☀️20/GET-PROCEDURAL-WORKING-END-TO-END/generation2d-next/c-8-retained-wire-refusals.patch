@@ -1,0 +1,408 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🌉️apply/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🌉️apply/🦀️.rs
+@@ -48,7 +48,17 @@
+         Generation2dReplayDisplaced::Generation(generation) => semio_framework_value::FromValue::retire_decoded(generation),
+         Generation2dReplayDisplaced::Json(value) => semio_framework_value::FromValue::retire_decoded(value),
+         Generation2dReplayDisplaced::Synapse(_) | Generation2dReplayDisplaced::Layout(_) | Generation2dReplayDisplaced::Camera(_) | Generation2dReplayDisplaced::Text(_) => {}
++    }
++}
++
++/// 🚧️ Answers a wire the direct diff refuses: its warning-only no-op replays as nothing, every refusal as a fault.
++fn generation2d_replay_refusal(refused: protocol::MutationOutcome<Generation2dDiff>) -> Result<Option<Generation2dReplayDisplaced>, &'static str> {
++    let (delta, messages) = refused.into_parts();
++    delta.retire_cold();
++    if messages.iter().any(|message| matches!(message.level, semio_framework_diagnostic::Severity::Error | semio_framework_diagnostic::Severity::Fatal)) {
++        return Err("generation2d-replay.synapse-refused");
+     }
++    Ok(None)
+ }
+ 
+ /// 🔁️ Direct semantic replay table. It consumes the retained mutation and writes only the
+@@ -91,12 +101,18 @@
+             if snapshot.host_snapshot.synapses.iter().any(|entry| entry.id == payload.synapse.id) {
+                 return Err("generation2d-replay.synapse-duplicate");
+             }
++            if let Some(refused) = semio_s_artifact_procedural_2d_mut_synapses::connect_synapse::diff::refusal(&payload.synapse, snapshot) {
++                return generation2d_replay_refusal(refused);
++            }
+             let index = payload.index.min(snapshot.host_snapshot.synapses.len());
+             snapshot.host_snapshot.synapses.insert(index, generation2d_copy_synapse(&payload.synapse)?);
+             None
+         }
+         Generation2dMutation::ReplaceSynapse(payload) => {
+             let index = snapshot.host_snapshot.synapses.iter().position(|entry| entry.id == payload.synapse.id).ok_or("generation2d-replay.synapse-missing")?;
++            if let Some(refused) = semio_s_artifact_procedural_2d_mut_synapses::replace_synapse::diff::refusal(&payload.synapse, snapshot) {
++                return generation2d_replay_refusal(refused);
++            }
+             Some(Generation2dReplayDisplaced::Synapse(std::mem::replace(&mut snapshot.host_snapshot.synapses[index], generation2d_copy_synapse(&payload.synapse)?)))
+         }
+         Generation2dMutation::DisconnectSynapse(payload) => {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/📁️cases.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/📁️cases.json
+@@ -101,6 +101,215 @@
+           }
+         ]
+       }
++    },
++    {
++      "name": "Self Loop Is Refused",
++      "mutation": {
++        "ConnectSynapse": {
++          "index": 4,
++          "synapse": {
++            "id": "s",
++            "from": "a",
++            "fromPort": "out",
++            "to": "a",
++            "toPort": "in"
++          }
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Cycle Is Refused",
++      "mutation": {
++        "ConnectSynapse": {
++          "index": 4,
++          "synapse": {
++            "id": "y",
++            "from": "d",
++            "fromPort": "out",
++            "to": "a",
++            "toPort": "in"
++          }
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Parallel Wire Is A NoOp",
++      "mutation": {
++        "ConnectSynapse": {
++          "index": 4,
++          "synapse": {
++            "id": "p",
++            "from": "a",
++            "fromPort": "out",
++            "to": "b",
++            "toPort": "in"
++          }
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Missing End Is Refused",
++      "mutation": {
++        "ConnectSynapse": {
++          "index": 4,
++          "synapse": {
++            "id": "m",
++            "from": "a",
++            "fromPort": "out",
++            "to": "zz",
++            "toPort": "in"
++          }
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Forward Wire Is Accepted",
++      "mutation": {
++        "ConnectSynapse": {
++          "index": 4,
++          "synapse": {
++            "id": "ad",
++            "from": "a",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "third"
++          }
++        }
++      },
++      "after": {
++        "synapses": [
++          {
++            "id": "ab",
++            "from": "a",
++            "fromPort": "out",
++            "to": "b",
++            "toPort": "in"
++          },
++          {
++            "id": "cd",
++            "from": "c",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "in"
++          },
++          {
++            "id": "bc",
++            "from": "b",
++            "fromPort": "out",
++            "to": "c",
++            "toPort": "in"
++          },
++          {
++            "id": "bd",
++            "from": "b",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "other"
++          },
++          {
++            "id": "ad",
++            "from": "a",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "third"
++          }
++        ]
++      }
++    },
++    {
++      "name": "Replaced Wire Closing A Cycle Is Refused",
++      "mutation": {
++        "ReplaceSynapse": {
++          "synapse": {
++            "id": "cd",
++            "from": "c",
++            "fromPort": "out",
++            "to": "a",
++            "toPort": "in"
++          }
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Replaced Wire Looping On Itself Is Refused",
++      "mutation": {
++        "ReplaceSynapse": {
++          "synapse": {
++            "id": "bc",
++            "from": "b",
++            "fromPort": "out",
++            "to": "b",
++            "toPort": "in"
++          }
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Replaced Wire To A Missing End Is Refused",
++      "mutation": {
++        "ReplaceSynapse": {
++          "synapse": {
++            "id": "bc",
++            "from": "b",
++            "fromPort": "out",
++            "to": "zz",
++            "toPort": "in"
++          }
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Replaced Wire May Reverse Itself",
++      "mutation": {
++        "ReplaceSynapse": {
++          "synapse": {
++            "id": "ab",
++            "from": "b",
++            "fromPort": "out",
++            "to": "a",
++            "toPort": "in"
++          }
++        }
++      },
++      "after": {
++        "synapses": [
++          {
++            "id": "ab",
++            "from": "b",
++            "fromPort": "out",
++            "to": "a",
++            "toPort": "in"
++          },
++          {
++            "id": "cd",
++            "from": "c",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "in"
++          },
++          {
++            "id": "bc",
++            "from": "b",
++            "fromPort": "out",
++            "to": "c",
++            "toPort": "in"
++          },
++          {
++            "id": "bd",
++            "from": "b",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "other"
++          }
++        ]
++      }
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🕸️wires/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🕸️wires/🦀️.rs
+@@ -1,10 +1,12 @@
+-//! 🕸️ Generation2d wire laws of the retained host edit: a removed widget takes every synapse it carries, one bounded comparison or funded row move per event.
++//! 🕸️ Generation2d wire laws of the retained host edit: a removed widget takes every synapse it carries and no wire closes a loop, one bounded comparison, funded reservation or row move per event.
+ use super::{fixed,invalid};
+ use super::super::retained_scratch_rows::{ScratchRowsWork,ScratchRowsKind};
+ use super::super::retained_scratch_driver::{local_progress,pay,settled_step};
+ use semio_framework_artifact_flow_flow::SynapseSpec;
+ use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetirementDemand,RetirementPollExit,ValueError};
+-use semio_framework_value::retained_clone::retained_clone_grant_admits;
++use semio_framework_value::retained_clone::{RetainedCloneClose,retained_clone_grant_admits};
++use super::super::retained_scratch_driver::begun;
++use std::mem::{ManuallyDrop,size_of};
+ 
+ /// 🧾️ The most synapses one delete cascades, the bound `DeleteWidget` states for its direct diff.
+ const MAXIMUM_CASCADED_SYNAPSES:usize=1024;
+@@ -19,7 +21,7 @@
+ fn end_of(row:&SynapseSpec,side:u8)->&str{if side==0{&row.from}else{&row.to}}
+ 
+ #[derive(Default)]
+-pub(super) struct WireWork{rows:Option<ScratchRowsWork<SynapseSpec>>,removing:bool,draining:bool,cursor:usize,side:u8,byte:usize,incident:usize,closing:bool,progress:RetainedCloneProgress}
++pub(super) struct WireWork{queue:ManuallyDrop<Option<Vec<usize>>>,retirement:RetainedCloneClose,stage:u8,head:usize,probe:usize,rows:Option<ScratchRowsWork<SynapseSpec>>,removing:bool,draining:bool,cursor:usize,side:u8,byte:usize,incident:usize,closing:bool,progress:RetainedCloneProgress}
+ impl WireWork{
+  pub(super) fn progress(&self)->RetainedCloneProgress{self.progress}
+  pub(super) fn retiring(&self)->bool{self.rows.as_ref().is_some_and(|rows|rows.advancing_retirement()||self.draining&&!rows.terminal_is_empty())}
+@@ -52,18 +54,66 @@
+   }
+   Ok(None)
+  }
++ /// 🔀️ Whether `next` moves an end of the held wire: `Some(false)` when both ends stay.
++ pub(super) fn rewired_demands(&self,held:&SynapseSpec,next:&SynapseSpec)->RetirementDemand{fixed(quote(end_of(held,self.side),end_of(next,self.side),self.byte))}
++ pub(super) fn rewired(&mut self,held:&SynapseSpec,next:&SynapseSpec,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<bool>,ValueError>{
++  self.progress=Default::default();let demand=self.rewired_demands(held,next);if !self.event(demand.copy_bytes,effect)?{return Ok(None)}
++  Ok(match compare(end_of(held,self.side),end_of(next,self.side),&mut self.byte){Some(false)=>{self.side=0;Some(true)},Some(true)=>if self.side==0{self.side=1;None}else{self.side=0;Some(false)},None=>None})
++ }
++ fn reached<'a>(&self,synapses:&'a Vec<SynapseSpec>,to:&'a str)->Result<&'a str,ValueError>{
++  if self.head==0{return Ok(to)}
++  self.queue.as_ref().and_then(|queue|queue.get(self.head-1)).and_then(|&at|synapses.get(at)).map(|row|row.to.as_str()).ok_or_else(||invalid("cycle search lost its reached wire"))
++ }
++ pub(super) fn acyclic_demands(&self,synapses:&Vec<SynapseSpec>,from:&str,to:&str,except:&str)->Result<RetirementDemand,ValueError>{
++  let row=synapses.get(self.cursor);
++  Ok(match self.stage{
++   0=>fixed(quote(to,from,self.byte)),
++   1=>RetirementDemand{capacity_bytes:synapses.len().checked_mul(size_of::<usize>()).ok_or_else(||invalid("cycle search extent overflow"))?,depth:1,..Default::default()},
++   2=>fixed(match row{Some(row)=>quote(&row.from,self.reached(synapses,to)?,self.byte),None=>0}),
++   3=>fixed(row.map_or(0,|row|quote(&row.id,except,self.byte))),
++   5=>fixed(row.map_or(0,|row|quote(&row.to,from,self.byte))),
++   _=>fixed(0),
++  })
++ }
++ /// 🔁️ Searches forward from `to` without the replaced wire `except`: `Some(false)` when `from` is reached, so the wire would close a loop.
++ pub(super) fn acyclic(&mut self,synapses:&Vec<SynapseSpec>,from:&str,to:&str,except:&str,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<bool>,ValueError>{
++  self.progress=Default::default();let demand=self.acyclic_demands(synapses,from,to,except)?;if !self.event(demand.copy_bytes,effect)?{return Ok(None)}
++  match self.stage{
++   0=>match compare(to,from,&mut self.byte){Some(true)=>return Ok(Some(false)),Some(false)=>self.stage=1,None=>{}},
++   1=>{let mut queue=Vec::new();queue.try_reserve_exact(synapses.len()).map_err(|_|ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"cycle search backing birth refused"))?;self.progress.retained_capacity_bytes=queue.capacity().checked_mul(size_of::<usize>()).ok_or_else(||invalid("cycle search backing overflow"))?;*self.queue=Some(queue);self.stage=2},
++   2=>match synapses.get(self.cursor){
++    None=>{self.head+=1;self.cursor=0;if self.head>self.queue.as_ref().map_or(0,Vec::len){return Ok(Some(true))}},
++    Some(row)=>{let node=self.reached(synapses,to)?;match compare(&row.from,node,&mut self.byte){Some(true)=>self.stage=3,Some(false)=>self.cursor+=1,None=>{}}},
++   },
++   3=>match compare(&synapses[self.cursor].id,except,&mut self.byte){Some(true)=>{self.cursor+=1;self.stage=2},Some(false)=>{self.probe=0;self.stage=4},None=>{}},
++   4=>{
++    let queue=self.queue.as_ref().ok_or_else(||invalid("cycle search queue is absent"))?;let end=(self.probe+64).min(queue.len());
++    if queue[self.probe..end].contains(&self.cursor){self.cursor+=1;self.stage=2}else{self.probe=end;if end==queue.len(){self.stage=5}}
++   },
++   5=>match compare(&synapses[self.cursor].to,from,&mut self.byte){Some(true)=>return Ok(Some(false)),Some(false)=>{self.queue.as_mut().ok_or_else(||invalid("cycle search queue is absent"))?.push(self.cursor);self.cursor+=1;self.stage=2},None=>{}},
++   _=>return Err(invalid("cycle search stage is invalid")),
++  }
++  Ok(None)
++ }
+  pub(super) fn begin_close(&mut self){self.closing=true;if let Some(rows)=self.rows.as_mut(){rows.begin_close()}}
+- pub(super) fn close_demands(&self,copy:usize)->Result<RetirementDemand,ValueError>{match self.rows.as_ref(){Some(rows) if !rows.terminal_is_empty()=>rows.next_close_demands(copy),Some(_)=>Ok(fixed(0)),None=>Ok(Default::default())}}
++ pub(super) fn close_demands(&self,copy:usize)->Result<RetirementDemand,ValueError>{
++  if !self.retirement.is_empty(){return self.retirement.demands(copy)}
++  if let Some(rows)=self.rows.as_ref(){return if rows.terminal_is_empty(){Ok(fixed(0))}else{rows.next_close_demands(copy)}}
++  if self.queue.is_some(){return self.retirement.next_owner_demands::<Vec<usize>>(true,&None,copy)}
++  Ok(Default::default())
++ }
+  pub(super) fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
+   self.progress=Default::default();let result=self.close_original(body,effect);RetirementPollExit::settle(effect,result)
+  }
+  fn close_original(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,RetirementPollExit>{
+   if !self.closing{return Err(invalid("wire work close was not begun").into())}if self.terminal(){return Ok(RetainedCloneStep::Complete(Default::default()))}
+   if !retained_clone_grant_admits(effect.grant(),self.close_demands(body)?){return Ok(RetainedCloneStep::Progress(Default::default()))}
+-  if let Some(rows)=self.rows.as_mut(){
++  if !self.retirement.is_empty(){self.progress=RetirementPollExit::resume(self.retirement.step_granted(body,effect))?.progress()}
++  else if let Some(rows)=self.rows.as_mut(){
+    if rows.terminal_is_empty(){self.rows=None;self.progress.copied_items=1}else{self.progress=RetirementPollExit::resume(rows.close_step(body,effect))?.progress()}
+-  }
++  }else{self.progress=begun(&mut self.retirement,&mut*self.queue,effect)?.progress()}
+   Ok(RetainedCloneStep::Progress(self.progress))
+  }
+- pub(super) fn terminal(&self)->bool{self.closing&&self.rows.is_none()}
++ pub(super) fn terminal(&self)->bool{self.closing&&self.retirement.is_empty()&&self.rows.is_none()&&self.queue.is_none()}
+ }
++impl Drop for WireWork{fn drop(&mut self){assert!(std::thread::panicking()||self.queue.is_none(),"wire work retains its search queue");if self.queue.is_none(){unsafe{ManuallyDrop::drop(&mut self.queue)}}}}
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🦀️.rs
+@@ -56,7 +56,7 @@
+   if let Some(close)=self.fields.entry_close.as_ref(){return if close.terminal_is_empty(){Ok(fixed(0))}else{close.selected_demand(copy)}}
+   let edit=self.fields.edit.as_ref().ok_or_else(||invalid("procedural host input is absent"))?;
+   match edit{
+-   HostScratchEdit::RemoveWidget{id}if self.guards_wires()=>self.fields.wires.as_ref().map_or(Ok(fixed(0)),|wires|wires.cascade_demands(&source.synapses,id,copy)),
++   _ if self.guards_wires()=>self.wire_demands(source,copy),
+    HostScratchEdit::InsertWidget{..}|HostScratchEdit::ReplaceWidget{..}|HostScratchEdit::RemoveWidget{..}if self.phase==1=>self.scan.next_demands(&source.widgets,self.id()?,widget_id_for),
+    HostScratchEdit::InsertSynapse{..}|HostScratchEdit::ReplaceSynapse{..}|HostScratchEdit::RemoveSynapse{..}if self.phase==1=>self.scan.next_demands(&source.synapses,self.id()?,synapse_id),
+    HostScratchEdit::InsertSynapse{synapse,..}if matches!(self.phase,2|3)=>self.scan.next_demands(&source.widgets,if self.phase==2{&synapse.from}else{&synapse.to},widget_id_for),
+@@ -70,13 +70,38 @@
+    _=>Ok(fixed(0)),
+   }
+  }
+- fn guards_wires(&self)->bool{self.domain==HostScratchDomain::Generation2d&&matches!((self.fields.edit.as_ref(),self.phase),(Some(HostScratchEdit::RemoveWidget{..}),2))}
++ fn guards_wires(&self)->bool{self.domain==HostScratchDomain::Generation2d&&matches!((self.fields.edit.as_ref(),self.phase),(Some(HostScratchEdit::RemoveWidget{..}),2)|(Some(HostScratchEdit::InsertSynapse{..}),5)|(Some(HostScratchEdit::ReplaceSynapse{..}),2..=5))}
++ fn wire_demands(&self,source:&FlowHostSnapshot,copy:usize)->Result<RetirementDemand,ValueError>{
++  match(self.fields.edit.as_ref(),self.phase){
++   (Some(HostScratchEdit::ReplaceSynapse{synapse}),3|4)=>self.scan.next_demands(&source.widgets,if self.phase==3{&synapse.from}else{&synapse.to},widget_id_for),
++   (Some(edit),_)=>{let Some(wires)=self.fields.wires.as_ref()else{return Ok(fixed(0))};match edit{
++    HostScratchEdit::RemoveWidget{id}=>wires.cascade_demands(&source.synapses,id,copy),
++    HostScratchEdit::ReplaceSynapse{synapse}if self.phase==2=>Ok(wires.rewired_demands(source.synapses.get(self.index.ok_or_else(||invalid("replaced wire is absent"))?).ok_or_else(||invalid("replaced wire disappeared"))?,synapse)),
++    HostScratchEdit::InsertSynapse{synapse,..}|HostScratchEdit::ReplaceSynapse{synapse}=>wires.acyclic_demands(&source.synapses,&synapse.from,&synapse.to,&synapse.id),
++    _=>Err(invalid("wire work has a different edit")),
++   }},
++   (None,_)=>Err(invalid("procedural host input is absent")),
++  }
++ }
+  fn advance_wires(&mut self,source:&mut FlowHostSnapshot,effect:&mut RetainedAllocationEffect<'_>)->Result<(),ValueError>{
++  if matches!((self.fields.edit.as_ref(),self.phase),(Some(HostScratchEdit::ReplaceSynapse{..}),3|4)){
++   let Some(HostScratchEdit::ReplaceSynapse{synapse})=self.fields.edit.as_ref()else{return Err(invalid("replaced wire is absent"))};
++   let turn=self.scan.advance(&source.widgets,if self.phase==3{&synapse.from}else{&synapse.to},widget_id_for,effect);self.progress=self.scan.step_progress();
++   if turn.result?{if self.scan.result().is_none(){self.finish(false)}else{self.scan=ScratchRowScan::new();self.phase+=1}}return Ok(())
++  }
+   if self.fields.wires.is_none(){if pay(effect,1)?{self.progress=local_progress(fixed(0));self.fields.wires=Some(Default::default())}return Ok(())}
+   let Fields{edit,wires,..}=&mut*self.fields;let wires=wires.as_mut().ok_or_else(||invalid("wire work is absent"))?;
+-  let Some(HostScratchEdit::RemoveWidget{id})=edit.as_ref()else{return Err(invalid("wire work has a different edit"))};
+-  let answer=wires.cascade(&mut source.synapses,id,effect)?;self.progress=wires.progress();
+-  match answer{Some(true)=>self.phase=3,Some(false)=>self.finish(false),None=>{}}
++  let(answer,passed,refused)=match edit.as_ref(){
++   Some(HostScratchEdit::RemoveWidget{id})=>(wires.cascade(&mut source.synapses,id,effect)?,3,false),
++   Some(HostScratchEdit::ReplaceSynapse{synapse})if self.phase==2=>{
++    let held=source.synapses.get(self.index.ok_or_else(||invalid("replaced wire is absent"))?).ok_or_else(||invalid("replaced wire disappeared"))?;
++    let moved=wires.rewired(held,synapse,effect)?;self.progress=wires.progress();if let Some(moved)=moved{self.phase=if moved{3}else{6}}return Ok(())
++   },
++   Some(HostScratchEdit::InsertSynapse{synapse,..}|HostScratchEdit::ReplaceSynapse{synapse})=>(wires.acyclic(&source.synapses,&synapse.from,&synapse.to,&synapse.id,effect)?,6,false),
++   _=>return Err(invalid("wire work has a different edit")),
++  };
++  self.progress=wires.progress();
++  match answer{Some(true)=>self.phase=passed,Some(false)=>self.finish(refused),None=>{}}
+   Ok(())
+  }
+  pub fn advance(&mut self,source:&mut FlowHostSnapshot,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<bool>{self.progress=Default::default();let result=self.advance_original(source,effect);if effect.performed_work()>0||self.progress!=Default::default(){self.binding=Some(source.source_identity())}RetainedWorkOutcome{result:result.map_err(|error|{if self.progress==Default::default(){self.progress=error.retained_progress()}error.with_retained_progress(self.progress)}),work:effect.performed_work()}}

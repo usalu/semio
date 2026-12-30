@@ -1,0 +1,7 @@
+[
+  {"name":"same row changed","before":[{"id":"a","label":"Member","values":["25%"]}],"after":[{"id":"a","label":"Member","values":["30%"]}],"valid":true},
+  {"name":"unchanged","before":[{"id":"a","label":"Member","values":["25%"]}],"after":[{"id":"a","label":"Member","values":["25%"]}],"valid":false},
+  {"name":"different row","before":[{"id":"a","label":"Member","values":["25%"]}],"after":[{"id":"b","label":"Member","values":["30%"]}],"valid":false},
+  {"name":"reused id","before":[{"id":"a","label":"Member","values":["25%"]}],"after":[{"id":"a","label":"Other","values":["30%"]}],"valid":false},
+  {"name":"missing values","before":[{"id":"a","label":"Member","values":[]}],"after":[{"id":"a","label":"Member","values":["30%"]}],"valid":false}
+]

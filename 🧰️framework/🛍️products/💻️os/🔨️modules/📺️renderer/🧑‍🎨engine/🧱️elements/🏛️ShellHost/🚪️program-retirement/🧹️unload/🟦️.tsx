@@ -23,6 +23,6 @@ export function useShellProgramUnloadGuardV1(port: Readonly<{
     blocked = true;
   }
   useBeforeUnloadGuardV1(blocked && !port.silent);
-  useHeldUpdateV1(blocked, Object.values(port.statuses).find(status => status.writeFailure !== undefined)?.writeFailure);
+  useHeldUpdateV1(blocked, [...port.attachments.keys()].map(key => port.statuses[key]).find(status => status?.writeFailure !== undefined && deriveSavedStateV1(status).kind === "unsaved")?.writeFailure);
   return blocked;
 }

@@ -1,0 +1,23 @@
+{
+  "group": "gaps-views",
+  "checks": [
+    "sheet-displayed-ceiling-plan",
+    "outliner-open-view",
+    "beam-curtain-handles",
+    "stair-ramp-handles",
+    "markers-open-views",
+    "snap-toggles",
+    "argument-pickers",
+    "section-pick",
+    "sheet-pick-hint",
+    "snap-toggles-de",
+    "sheet-pick-hint-de"
+  ],
+  "roles": {
+    "group": "gaps-files",
+    "checks": [
+      "surface-role-round-trip",
+      "surface-role-round-trip-de"
+    ]
+  }
+}

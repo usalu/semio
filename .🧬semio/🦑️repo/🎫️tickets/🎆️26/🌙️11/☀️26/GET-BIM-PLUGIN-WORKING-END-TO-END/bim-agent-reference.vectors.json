@@ -1,0 +1,56 @@
+[
+  {
+    "name": "same view and current source",
+    "view": "equal",
+    "source": "current",
+    "cancelAt": null,
+    "preview": "plan-b",
+    "ordinary": "plan-b",
+    "outcome": "preview"
+  },
+  {
+    "name": "changed view",
+    "view": "changed",
+    "source": "current",
+    "cancelAt": null,
+    "preview": null,
+    "ordinary": null,
+    "outcome": "refuse"
+  },
+  {
+    "name": "missing source",
+    "view": "equal",
+    "source": "missing",
+    "cancelAt": null,
+    "preview": null,
+    "ordinary": null,
+    "outcome": "refuse"
+  },
+  {
+    "name": "replaced source",
+    "view": "equal",
+    "source": "replaced",
+    "cancelAt": null,
+    "preview": null,
+    "ordinary": null,
+    "outcome": "refuse"
+  },
+  {
+    "name": "cancel before handoff",
+    "view": "equal",
+    "source": "current",
+    "cancelAt": "capture",
+    "preview": null,
+    "ordinary": null,
+    "outcome": "cancel"
+  },
+  {
+    "name": "no unambiguous plan",
+    "view": "equal",
+    "source": "none",
+    "cancelAt": null,
+    "preview": null,
+    "ordinary": null,
+    "outcome": "preview"
+  }
+]

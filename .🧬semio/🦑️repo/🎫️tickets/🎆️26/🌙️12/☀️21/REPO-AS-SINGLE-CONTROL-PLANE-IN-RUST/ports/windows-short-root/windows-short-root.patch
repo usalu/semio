@@ -1,0 +1,1672 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 60a4b71..fb778c2 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -7413,6 +7413,7 @@ dependencies = [
+ name = "semio-framework-process-machine-state"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-hash",
+  "serde_json",
+ ]
+ 
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json
+index cf5e0aa..9ca1962 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json
+@@ -164,7 +164,66 @@
+           "variable": "SEMIO_LAND_CACHE",
+           "chosenDirectory": "o",
+           "homeDirectory": ".l",
+-          "hashCharacters": 4
++          "hashCharacters": 4,
++          "driveRoot": {
++            "userVariable": "USERPROFILE",
++            "separator": "\n",
++            "claim": {
++              "program": "powershell.exe",
++              "arguments": [
++                "-NoLogo",
++                "-NoProfile",
++                "-NonInteractive",
++                "-Command"
++              ],
++              "script": [
++                "$ErrorActionPreference='Stop'",
++                "try{$d=$env:SEMIO_SHORT_ROOT_CLAIM",
++                "if((Get-Item -LiteralPath $d -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){exit 3}",
++                "$u=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value",
++                "$o=(Get-Acl -LiteralPath $d).GetOwner([Security.Principal.SecurityIdentifier]).Value",
++                "if($o -ne $u -and $o -ne 'S-1-5-32-544'){exit 4}",
++                "& icacls.exe $d /reset|Out-Null",
++                "if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}",
++                "& icacls.exe $d /inheritance:r /grant:r ('*'+$u+':(OI)(CI)F')|Out-Null",
++                "if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}",
++                "[Console]::Out.Write($o)",
++                "exit 0}catch{exit 1}"
++              ],
++              "variable": "SEMIO_SHORT_ROOT_CLAIM",
++              "record": {"environment": "LOCALAPPDATA", "environmentFolder": ["semio", "short-roots"], "folder": ["AppData", "Local", "semio", "short-roots"], "nameCharacters": 16}
++            },
++            "notice": {
++              "en": "Short root {directory} is not writable, so build lanes and captures stay in the present place.",
++              "de": "Kurzer Stamm {directory} ist nicht beschreibbar, daher bleiben Build-Spuren und Abbilder am bisherigen Ort."
++            }
++          },
++          "moved": {
++            "win32": [
++              {
++                "prefix": ".cache/b/d/m/gradle",
++                "directory": "g"
++              }
++            ],
++            "linux": [],
++            "darwin": []
++          },
++          "collected": {
++            "parents": [
++              "{home}/.l",
++              "{checkoutParent}/.l",
++              "{drive}.l",
++              "{chosen}/o"
++            ],
++            "claims": "driveRoot.claim.record",
++            "contents": {
++              "c": "captures",
++              "s": "source lanes",
++              "o-*": "scratch overlays",
++              "x": "darwin compiler images",
++              "g": "gradle user home"
++            }
++          }
+         },
+         "idCharacters": 12,
+         "maximumRootCharacters": 160,
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.mjs b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.mjs
+new file mode 100644
+index 0000000..865726c
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.mjs
+@@ -0,0 +1,89 @@
++import {spawnSync} from "node:child_process";
++import {createHash} from "node:crypto";
++import {lstatSync,mkdirSync,readFileSync,statSync,writeFileSync} from "node:fs";
++import {homedir} from "node:os";
++import path,{join,win32} from "node:path";
++import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
++
++const short=schema.definitions.Protocol.const.shortBase,rule=short.driveRoot,answers=new Map();
++const digest=text=>createHash("sha256").update(text).digest("hex").slice(0,short.hashCharacters);
++const runClaimV1=(directory,environment)=>{
++ const run=spawnSync(rule.claim.program,[...rule.claim.arguments,rule.claim.script.join("\n")],{env:{...environment,[rule.claim.variable]:directory},windowsHide:true,encoding:"utf8",stdio:["ignore","pipe","ignore"],timeout:30000});
++ return run.status===0?run.stdout.trim():"";
++};
++const identityV1=directory=>{
++ try{const facts=lstatSync(directory,{bigint:true});return facts.isDirectory()?{volume:String(facts.dev),file:String(facts.ino)}:undefined;}catch{return undefined;}
++};
++
++/** 🧭️ The device of the nearest existing ancestor of a path, `undefined` when none can be read. */
++export function checkoutDeviceOfV1(directory){
++ for(let at=path.resolve(directory);;at=path.dirname(at)){
++  try{return statSync(at).dev;}catch{if(path.dirname(at)===at)return undefined;}
++ }
++}
++
++/** 🧾️ The claim record of one folder, in the profile of the claiming user, never inside the folder. */
++export function claimRecordPathV1(directory,user,environment=process.env){
++ const place=rule.claim.record,named=environment[place.environment];
++ const base=named&&path.isAbsolute(named)?join(named,...place.environmentFolder):join(user,...place.folder);
++ return join(base,createHash("sha256").update(directory.toLowerCase()).digest("hex").slice(0,place.nameCharacters)+".json");
++}
++
++/** 🔐️ Whether this user holds a claimed folder: the record in the profile names the folder, the user, its volume and file identity now and the owner the platform claim proved. A missing, unreadable or other record, or no real folder, is `false`; nothing is created or started. */
++export function claimedShortRootV1(folder,user,environment=process.env){
++ const found=identityV1(folder);
++ if(found===undefined)return false;
++ try{
++  const kept=JSON.parse(readFileSync(claimRecordPathV1(folder,user,environment),"utf8"));
++  return String(kept.directory).toLowerCase()===folder.toLowerCase()&&kept.user===user&&kept.volume===found.volume&&kept.file===found.file&&typeof kept.owner==="string"&&kept.owner!=="";
++ }catch{return false;}
++}
++
++/** 🔐️ Holds a claimed folder by {@link claimedShortRootV1}; anything else runs the claim again, which accepts the folder only for its owner and leaves that user as its only grantee. @see https://learn.microsoft.com/windows-server/administration/windows-commands/icacls */
++export function claimShortRootV1(directory,user,environment=process.env,run=runClaimV1){
++ try{mkdirSync(directory,{recursive:true});}catch{return false;}
++ const before=identityV1(directory),record=claimRecordPathV1(directory,user,environment);
++ if(before===undefined)return false;
++ if(claimedShortRootV1(directory,user,environment))return true;
++ const owner=run(directory,environment),after=identityV1(directory);
++ if(!owner||after?.volume!==before.volume||after.file!==before.file)return false;
++ try{mkdirSync(path.dirname(record),{recursive:true});writeFileSync(record,JSON.stringify({directory,user,owner,...after})+"\n");}catch{}
++ return true;
++}
++
++/** 🗣️ The one line, in both languages, that says the drive root is refused. */
++export const shortRootNoticeV1=directory=>[rule.notice.en,rule.notice.de].map(text=>text.replace("{directory}",directory)).join(" / ");
++
++/** 📍️ `<drive of the checkout>\.l\<hash of user and checkout>`, `undefined` for a checkout that is on no drive letter. */
++export function driveShortRootPathV1(root,user){
++ const checkout=win32.resolve(root),drive=win32.parse(checkout).root;
++ return /^[A-Za-z]:\\$/u.test(drive)?win32.join(drive,short.homeDirectory,digest(user+rule.separator+checkout)):undefined;
++}
++
++/** 🪟️ The claimed drive short root of one checkout and user, `undefined` (said once) when it cannot be claimed, so the caller keeps its present place. */
++export function driveShortRootV1(root,user,claim=claimShortRootV1,notify=line=>process.stderr.write(line+"\n")){
++ const directory=driveShortRootPathV1(root,user);
++ if(directory===undefined)return undefined;
++ let held=claim===claimShortRootV1?answers.get(directory):undefined;
++ if(held===undefined){
++  held=claim(directory,user);
++  if(claim===claimShortRootV1)answers.set(directory,held);
++  if(!held)notify(shortRootNoticeV1(directory));
++ }
++ return held?directory:undefined;
++}
++
++/** 🏠️ `<home or checkout parent>/.l/<hash of the checkout>`: the first candidate on the device of the checkout, else the one in the home. */
++export function homeShortRootV1(root,home,deviceOf=checkoutDeviceOfV1,flavor=path){
++ const candidates=[flavor.join(home,short.homeDirectory),flavor.join(flavor.dirname(flavor.resolve(root)),short.homeDirectory)],device=deviceOf(root);
++ return flavor.join((device===undefined?undefined:candidates.find(candidate=>deviceOf(candidate)===device))??candidates[0],digest(root));
++}
++
++/** 🚚️ Where a checkout-relative path that does not fit below the checkout lives: below the short root of the checkout for the prefixes the platform declares; `undefined` for every other path or a refused drive root. */
++export function movedPathV1(root,relative,environment=process.env,platform=process.platform,claim=claimShortRootV1,deviceOf=checkoutDeviceOfV1){
++ const posixed=relative.replaceAll("\\","/"),row=short.moved[platform]?.find(({prefix})=>posixed===prefix||posixed.startsWith(prefix+"/"));
++ if(row===undefined)return undefined;
++ const flavor=platform==="win32"?win32:path.posix,chosen=environment[short.variable],home=()=>environment[platform==="win32"?rule.userVariable:"HOME"]||homedir();
++ const parent=chosen?flavor.resolve(chosen,short.chosenDirectory,digest(root)):platform==="win32"?driveShortRootV1(root,home(),claim):homeShortRootV1(root,home(),deviceOf,flavor);
++ return parent===undefined?undefined:flavor.join(parent,row.directory,...posixed.slice(row.prefix.length).split("/").filter(Boolean));
++}
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.d.mts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.d.mts
+new file mode 100644
+index 0000000..da79b6e
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.d.mts
+@@ -0,0 +1,10 @@
++export type ShortRootClaimV1=(directory:string,user:string)=>boolean;
++export function checkoutDeviceOfV1(directory:string):number|undefined;
++export function claimRecordPathV1(directory:string,user:string,environment?:Readonly<Record<string,string|undefined>>):string;
++export function claimedShortRootV1(folder:string,user:string,environment?:Readonly<Record<string,string|undefined>>):boolean;
++export function claimShortRootV1(directory:string,user:string,environment?:Readonly<Record<string,string|undefined>>,run?:(directory:string,environment:Readonly<Record<string,string|undefined>>)=>string):boolean;
++export function shortRootNoticeV1(directory:string):string;
++export function driveShortRootPathV1(root:string,user:string):string|undefined;
++export function driveShortRootV1(root:string,user:string,claim?:ShortRootClaimV1,notify?:(line:string)=>void):string|undefined;
++export function homeShortRootV1(root:string,home:string,deviceOf?:(path:string)=>number|undefined,flavor?:Pick<typeof import("node:path"),"join"|"dirname"|"resolve">):string;
++export function movedPathV1(root:string,relative:string,environment?:Readonly<Record<string,string|undefined>>,platform?:string,claim?:ShortRootClaimV1,deviceOf?:(path:string)=>number|undefined):string|undefined;
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🦀️.rs
+new file mode 100644
+index 0000000..70f8401
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🦀️.rs
+@@ -0,0 +1,220 @@
++//! 🧭 The short root rule: the claimed Windows drive root and the checkout-relative prefixes that live below a short root.
++
++use semio_framework_hash::sha256_hex;
++use serde_json::Value;
++use std::{
++    collections::BTreeMap,
++    path::{Path, PathBuf},
++    process::{Command, Stdio},
++    sync::{LazyLock, Mutex},
++};
++
++static SHORT: LazyLock<Value> = LazyLock::new(|| {
++    let schema: Value = serde_json::from_str(include_str!("../../🧬️schema/🔣️.json")).expect("checkout snapshot schema");
++    schema["definitions"]["Protocol"]["const"]["shortBase"].clone()
++});
++
++fn text(value: &'static Value) -> &'static str {
++    value.as_str().expect("short root rule")
++}
++fn words(value: &'static Value) -> impl Iterator<Item = &'static str> {
++    value.as_array().expect("short root rule").iter().map(text)
++}
++fn digest(value: &str) -> String {
++    let length = SHORT["hashCharacters"].as_u64().expect("short root rule") as usize;
++    sha256_hex(value.as_bytes())[..length].to_owned()
++}
++fn checkout(root: &str) -> String {
++    let path = root.replace('/', "\\");
++    if path.len() > 3 {
++        path.trim_end_matches('\\').to_owned()
++    } else {
++        path
++    }
++}
++
++/// 🖥 The name the schema gives the host platform.
++pub fn platform() -> &'static str {
++    if cfg!(windows) {
++        "win32"
++    } else if cfg!(target_os = "macos") {
++        "darwin"
++    } else {
++        "linux"
++    }
++}
++
++/// 🔐 Holds a claimed folder by the record its user keeps; anything else runs the platform claim.
++pub fn claim(directory: &str, user: &str) -> bool {
++    static ANSWERS: Mutex<BTreeMap<String, bool>> = Mutex::new(BTreeMap::new());
++    let mut answers = ANSWERS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++    *answers.entry(directory.to_owned()).or_insert_with(|| {
++        let rule = &SHORT["driveRoot"]["claim"];
++        let record = record_path(directory, user, &|name| std::env::var(name).ok());
++        let held = claim_with(directory, user, &record, &|directory| {
++            Command::new(text(&rule["program"]))
++                .args(words(&rule["arguments"]))
++                .arg(words(&rule["script"]).collect::<Vec<_>>().join("\n"))
++                .env(text(&rule["variable"]), directory)
++                .stdin(Stdio::null())
++                .stderr(Stdio::null())
++                .output()
++                .ok()
++                .filter(|output| output.status.success())
++                .and_then(|output| String::from_utf8(output.stdout).ok())
++                .map(|owner| owner.trim().to_owned())
++                .filter(|owner| !owner.is_empty())
++        });
++        if !held {
++            eprintln!("{}", notice(directory));
++        }
++        held
++    })
++}
++
++/// 🧾 The claim record of one folder, in the profile of the claiming user, never inside the folder.
++pub fn record_path(directory: &str, user: &str, env: &dyn Fn(&str) -> Option<String>) -> PathBuf {
++    let place = &SHORT["driveRoot"]["claim"]["record"];
++    let named = env(text(&place["environment"])).map(PathBuf::from).filter(|named| named.is_absolute());
++    let (base, parts) = match named {
++        Some(named) => (named, &place["environmentFolder"]),
++        None => (PathBuf::from(user), &place["folder"]),
++    };
++    let length = place["nameCharacters"].as_u64().expect("short root rule") as usize;
++    let name = sha256_hex(directory.to_lowercase().as_bytes())[..length].to_owned();
++    words(parts).fold(base, |path, part| path.join(part)).join(format!("{name}.json"))
++}
++
++/// 🪪 The volume and file identity of a folder that is no link, spelled as `lstat` reports them.
++pub fn identity(directory: &str) -> Option<(String, String)> {
++    let facts = std::fs::symlink_metadata(directory).ok()?;
++    if !facts.is_dir() {
++        return None;
++    }
++    #[cfg(unix)]
++    {
++        use std::os::unix::fs::MetadataExt;
++        Some((facts.dev().to_string(), facts.ino().to_string()))
++    }
++    #[cfg(windows)]
++    {
++        use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
++        #[repr(C)]
++        struct Information {
++            attributes: u32,
++            times: [u32; 6],
++            volume: u32,
++            size: [u32; 2],
++            links: u32,
++            index: [u32; 2],
++        }
++        #[link(name = "kernel32")]
++        extern "system" {
++            fn GetFileInformationByHandle(file: *mut std::ffi::c_void, information: *mut Information) -> i32;
++        }
++        let folder = std::fs::OpenOptions::new().access_mode(0).custom_flags(0x0220_0000).open(directory).ok()?;
++        let mut information = std::mem::MaybeUninit::<Information>::uninit();
++        if unsafe { GetFileInformationByHandle(folder.as_raw_handle().cast(), information.as_mut_ptr()) } == 0 {
++            return None;
++        }
++        let information = unsafe { information.assume_init() };
++        Some((information.volume.to_string(), (u64::from(information.index[0]) << 32 | u64::from(information.index[1])).to_string()))
++    }
++}
++
++/// 🔐 Whether this user holds a claimed folder by the record in the profile; a missing, unreadable or other record, or no real folder, is `false`, and nothing is created or started.
++pub fn claimed(folder: &str, user: &str) -> bool {
++    claimed_with(folder, user, &record_path(folder, user, &|name| std::env::var(name).ok()))
++}
++
++/// 🧾 [`claimed`] with the record of the caller.
++pub fn claimed_with(folder: &str, user: &str, record: &Path) -> bool {
++    let Some(found) = identity(folder) else { return false };
++    let kept = std::fs::read(record).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
++    kept.is_some_and(|kept| {
++        kept["directory"].as_str().is_some_and(|directory| directory.to_lowercase() == folder.to_lowercase())
++            && kept["user"].as_str() == Some(user)
++            && kept["volume"].as_str() == Some(&found.0)
++            && kept["file"].as_str() == Some(&found.1)
++            && kept["owner"].as_str().is_some_and(|owner| !owner.is_empty())
++    })
++}
++
++/// 🧾 [`claim`] with the record and the platform claim of the caller; the claim answers with the owner it proved.
++pub fn claim_with(directory: &str, user: &str, record: &Path, run: &dyn Fn(&str) -> Option<String>) -> bool {
++    if std::fs::create_dir_all(directory).is_err() {
++        return false;
++    }
++    let Some(before) = identity(directory) else { return false };
++    if claimed_with(directory, user, record) {
++        return true;
++    }
++    let Some(owner) = run(directory) else { return false };
++    if identity(directory).as_ref() != Some(&before) {
++        return false;
++    }
++    let row = serde_json::json!({ "directory": directory, "user": user, "owner": owner, "volume": before.0, "file": before.1 });
++    let _ = record.parent().map(std::fs::create_dir_all);
++    let _ = std::fs::write(record, format!("{row}\n"));
++    true
++}
++
++/// 🗣️ The one line, in both languages, that says the drive root is refused.
++pub fn notice(directory: &str) -> String {
++    ["en", "de"].map(|language| text(&SHORT["driveRoot"]["notice"][language]).replace("{directory}", directory)).join(" / ")
++}
++
++/// 📍 The drive short root of one checkout and user, `None` for a checkout on no drive letter.
++pub fn drive_path(root: &str, user: &str) -> Option<String> {
++    let checkout = checkout(root);
++    let bytes = checkout.as_bytes();
++    if bytes.len() < 3 || !bytes[0].is_ascii_alphabetic() || &bytes[1..3] != b":\\" {
++        return None;
++    }
++    let identity = format!("{user}{}{checkout}", text(&SHORT["driveRoot"]["separator"]));
++    Some(format!("{}{}\\{}", &checkout[..3], text(&SHORT["homeDirectory"]), digest(&identity)))
++}
++
++/// 🧭 The device of the nearest existing ancestor of a path.
++pub fn device_of(path: &Path) -> Option<u64> {
++    #[cfg(unix)]
++    {
++        use std::os::unix::fs::MetadataExt;
++        path.ancestors().find_map(|ancestor| std::fs::metadata(ancestor).ok()).map(|facts| facts.dev())
++    }
++    #[cfg(not(unix))]
++    {
++        let _ = path;
++        None
++    }
++}
++
++/// 🚚 Where a checkout-relative path that does not fit below the checkout lives, `None` for every other path or a refused drive root.
++pub fn moved_path(root: &str, relative: &str, env: &dyn Fn(&str) -> Option<String>, platform: &str, claim: &dyn Fn(&str, &str) -> bool, device_of: &dyn Fn(&Path) -> Option<u64>) -> Option<PathBuf> {
++    let relative = relative.replace('\\', "/");
++    let (tail, row) = SHORT["moved"][platform].as_array()?.iter().find_map(|row| {
++        let tail = relative.strip_prefix(text(&row["prefix"]))?;
++        (tail.is_empty() || tail.starts_with('/')).then_some((tail, row))
++    })?;
++    let separator = if platform == "win32" { "\\" } else { "/" };
++    let chosen = env(text(&SHORT["variable"])).filter(|chosen| !chosen.is_empty());
++    let parent = if let Some(chosen) = chosen {
++        [chosen.trim_end_matches(['/', '\\']), text(&SHORT["chosenDirectory"]), &digest(root)].join(separator)
++    } else if platform == "win32" {
++        let user = env(text(&SHORT["driveRoot"]["userVariable"]))?;
++        drive_path(root, &user).filter(|directory| claim(directory, &user))?
++    } else {
++        let home = env("HOME")?;
++        let directory = text(&SHORT["homeDirectory"]);
++        let candidates = [Path::new(&home).join(directory), Path::new(root).parent().unwrap_or(Path::new(root)).join(directory)];
++        let device = device_of(Path::new(root));
++        let selected = device.and_then(|device| candidates.iter().position(|path| device_of(path) == Some(device)));
++        candidates[selected.unwrap_or_default()].join(digest(root)).to_str()?.to_owned()
++    };
++    let mut result = [parent.as_str(), text(&row["directory"])].join(separator);
++    for part in tail.split('/').filter(|part| !part.is_empty()) {
++        result.push_str(separator);
++        result.push_str(part);
++    }
++    Some(PathBuf::from(result))
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts
+index a8e0158..b1a0629 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts
+@@ -1,25 +1,21 @@
+ import {createHash} from "node:crypto";
+-import {statSync} from "node:fs";
+ import {homedir} from "node:os";
+ import path from "node:path";
++import {checkoutDeviceOfV1,claimShortRootV1,driveShortRootV1,homeShortRootV1,type ShortRootClaimV1} from "./🧭️route/🟨️.mjs";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ 
+ const protocol=schema.definitions.Protocol.const,short=protocol.shortBase;
+ 
+-/** 🧭️ The device of the nearest existing ancestor of a path, `undefined` when none can be read. */
+-export function checkoutDeviceOfV1(directory:string):number|undefined{
+- for(let at=path.resolve(directory);;at=path.dirname(at)){
+-  try{return statSync(at).dev;}catch{if(path.dirname(at)===at)return undefined;}
+- }
+-}
++export {checkoutDeviceOfV1};
+ 
+ /** 🪞️ The ONE short parent of everything a checkout materializes outside itself: the cut store (`<parent>/c`), the snapshot lanes (`<parent>/s`) and the scratch overlays (`<parent>/o-*`), so every clone source and its overlay sit on one volume and a cut becomes an overlay by a near-zero clone. The variable of the protocol, when set, still wins, else the first of `<home>/.l` and `<checkout parent>/.l` that sits on the device of the checkout (a clone cannot cross devices), else `<home>/.l`; always `/<4 hex>` below. Works with the home and path conventions of Windows, Linux and macOS alike.
+  * @see ./../🧬️schema/🔣️.json */
+-export function checkoutShortParentV1(root:string,environment:Readonly<Record<string,string|undefined>>=process.env,home:string=homedir(),deviceOf:(path:string)=>number|undefined=checkoutDeviceOfV1,flavor:Pick<typeof path,"join"|"dirname"|"resolve">=path):string{
++export function checkoutShortParentV1(root:string,environment:Readonly<Record<string,string|undefined>>=process.env,home:string=homedir(),deviceOf:(path:string)=>number|undefined=checkoutDeviceOfV1,flavor:Pick<typeof path,"join"|"dirname"|"resolve">=path,claim:ShortRootClaimV1|null=process.platform==="win32"?claimShortRootV1:null):string{
+  const chosen=environment[short.variable],hash=createHash("sha256").update(root).digest("hex").slice(0,short.hashCharacters);
+  if(chosen)return flavor.resolve(chosen,short.chosenDirectory,hash);
+- const candidates=[flavor.join(home,short.homeDirectory),flavor.join(flavor.dirname(flavor.resolve(root)),short.homeDirectory)],device=deviceOf(root);
+- return flavor.join((device===undefined?undefined:candidates.find(candidate=>deviceOf(candidate)===device))??candidates[0]!,hash);
++ const drive=claim===null?undefined:driveShortRootV1(root,home,claim);
++ if(drive!==undefined)return drive;
++ return homeShortRootV1(root,home,deviceOf,flavor);
+ }
+ 
+ /** 🗂️ The folder that holds the checkout snapshots (the Cargo build roots) of one checkout: `<short parent>/c`, beside the lanes of the source snapshot and on the same volume. */
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🦀️.rs
+index 7e24ea9..5010202 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🦀️.rs
+@@ -5,6 +5,11 @@ use semio_framework_filesystem_workspace::Workspace;
+ use serde_json::Value;
+ use std::{path::{Component, Path, PathBuf}, sync::LazyLock};
+ 
++/// 🧭 The short root rule of the platforms.
++#[path = "🧭️route/🦀️.rs"]
++#[allow(dead_code)]
++pub mod route;
++
+ static POLICY: LazyLock<Value> = LazyLock::new(|| {
+     let schema: Value = serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).expect("checkout snapshot schema");
+     schema["definitions"]["Protocol"]["const"].clone()
+@@ -21,6 +26,18 @@ pub fn select_parent(
+     home: Option<&Path>,
+     chosen: Option<&Path>,
+     device_of: impl Fn(&Path) -> Option<u64>,
++) -> Option<PathBuf> {
++    let claim: Option<&dyn Fn(&str, &str) -> bool> = if cfg!(windows) { Some(&route::claim) } else { None };
++    select_parent_claiming(root, home, chosen, device_of, claim)
++}
++
++/// 🪟 [`select_parent`] with the drive claim of the platform, `None` where there is no drive rule.
++pub fn select_parent_claiming(
++    root: &Path,
++    home: Option<&Path>,
++    chosen: Option<&Path>,
++    device_of: impl Fn(&Path) -> Option<u64>,
++    claim: Option<&dyn Fn(&str, &str) -> bool>,
+ ) -> Option<PathBuf> {
+     if !root.is_absolute() || home.is_some_and(|path| !path.is_absolute())
+         || chosen.is_some_and(|path| !path.is_absolute()) { return None; }
+@@ -29,6 +46,9 @@ pub fn select_parent(
+         chosen.join(short()["chosenDirectory"].as_str()?)
+     } else {
+         let home = home?;
++        if let Some(directory) = claim.and_then(|claim| { let user = home.to_str()?; route::drive_path(root_text, user).filter(|directory| claim(directory, user)) }) {
++            return Some(PathBuf::from(directory));
++        }
+         let directory = short()["homeDirectory"].as_str()?;
+         let candidates = [home.join(directory), root.parent().unwrap_or(root).join(directory)];
+         let device = device_of(root);
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/🦀️.rs
+index 388e133..5b72b9f 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/🦀️.rs
+@@ -20,8 +20,8 @@ fn short_parent_matches_the_independent_path_oracle() {
+         let chosen = row["environment"][short_base::override_name()].as_str().map(Path::new);
+         let observed_home = chosen.is_none().then_some(home);
+         let device = |path: &Path| path.ancestors().find_map(|ancestor| row["devices"][ancestor.to_str()?].as_u64());
+-        let parent = short_base::select_parent(root, observed_home, chosen, device).unwrap();
+-        let base = short_base::select_snapshot_base(root, observed_home, chosen, device).unwrap();
++        let parent = short_base::select_parent_claiming(root, observed_home, chosen, device, None).unwrap();
++        let base = if cfg!(windows) { parent.join("c") } else { short_base::select_snapshot_base(root, observed_home, chosen, device).unwrap() };
+         assert_eq!(parent, Path::new(want["parent"].as_str().unwrap()), "{}", row["id"]);
+         assert_eq!(base, Path::new(want["base"].as_str().unwrap()), "{}", row["id"]);
+         matched += 1;
+@@ -39,3 +39,64 @@ fn observes_the_existing_parent_of_an_unmaterialized_path() {
+     let expected = short_base::select_snapshot_base(&root, None, Some(&chosen), |_| panic!("override must skip device selection"));
+     assert_eq!(short_base::checkout_snapshot_base(&root, None, Some(&chosen)), expected);
+ }
++
++#[test]
++fn short_root_route_matches_the_neutral_fixture() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/route.json")).unwrap();
++    for row in fixture["cases"].as_array().unwrap() {
++        let derived = short_base::route::drive_path(row["root"].as_str().unwrap(), row["user"].as_str().unwrap());
++        assert_eq!(derived.as_deref(), row["parent"].as_str(), "{}", row["id"]);
++    }
++    for row in fixture["routes"].as_array().unwrap() {
++        let platform = row["platform"].as_str().unwrap();
++        let env = |name: &str| (name == "HOME" || name == "USERPROFILE").then(|| row["home"].as_str().unwrap().to_owned());
++        for (relative, expected) in fixture["paths"].as_array().unwrap().iter().zip(row["moved"].as_array().unwrap()) {
++            let derived = short_base::route::moved_path(row["root"].as_str().unwrap(), relative.as_str().unwrap(), &env, platform, &|_, _| true, &|_| None);
++            assert_eq!(derived.as_ref().and_then(|path| path.to_str()), expected.as_str(), "{platform} {relative}");
++        }
++    }
++}
++
++#[test]
++fn claim_trusts_only_the_profile_record_of_this_very_folder() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/route.json")).unwrap();
++    let temporary = std::env::temp_dir().join(format!("claim-{}", std::process::id()));
++    for (index, row) in fixture["claims"]["cases"].as_array().unwrap().iter().enumerate() {
++        let directory = temporary.join(index.to_string()).join("root");
++        let user = temporary.join(index.to_string()).join("user");
++        let (directory, user) = (directory.to_str().unwrap(), user.to_str().unwrap());
++        let record = short_base::route::record_path(directory, user, &|_| None);
++        std::fs::create_dir_all(directory).unwrap();
++        std::fs::create_dir_all(record.parent().unwrap()).unwrap();
++        let (volume, file) = short_base::route::identity(directory).unwrap();
++        let kept = serde_json::json!({ "directory": directory, "user": user, "owner": "S-1-5-21-1", "volume": volume, "file": file });
++        let variant = |key: &str, value: String| {
++            let mut copy = kept.clone();
++            copy[key] = Value::String(value);
++            copy.to_string()
++        };
++        let written = match row["record"].as_str().unwrap() {
++            "this" => Some(kept.to_string()),
++            "other-file" => Some(variant("file", format!("{file}1"))),
++            "other-volume" => Some(variant("volume", format!("{volume}1"))),
++            "other-user" => Some(variant("user", format!("{user}x"))),
++            "no-owner" => Some(variant("owner", String::new())),
++            "unreadable" => Some("{".to_owned()),
++            _ => None,
++        };
++        if let Some(written) = written {
++            std::fs::write(&record, written).unwrap();
++        }
++        if row["inside"] == "forged" {
++            std::fs::write(std::path::Path::new(directory).join(".claim"), kept.to_string()).unwrap();
++        }
++        let checks = std::cell::Cell::new(0);
++        assert_eq!(short_base::route::claimed_with(directory, user, &record), row["record"] == "this", "{}", row["id"]);
++        let claimed = short_base::route::claim_with(directory, user, &record, &|_| {
++            checks.set(checks.get() + 1);
++            (row["check"] == "passes").then(|| "S-1-5-21-1".to_owned())
++        });
++        assert_eq!((Some(claimed), Some(checks.get())), (row["claimed"].as_bool(), row["checks"].as_u64()), "{}", row["id"]);
++    }
++    std::fs::remove_dir_all(&temporary).unwrap();
++}
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/route.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/route.test.ts
+new file mode 100644
+index 0000000..9c2d727
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/route.test.ts
+@@ -0,0 +1,80 @@
++/** 🧭️ The short root rule from one language-neutral fixture, checked against an independent Python computation.
++ * @see ./🧫️fixtures/route.json */
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {lstatSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join,posix,win32} from "node:path";
++import {fileURLToPath} from "node:url";
++import {machinePathV1} from "../../../🏠️machine-state/🟦️.ts";
++import {claimRecordPathV1,claimShortRootV1,claimedShortRootV1,driveShortRootPathV1,driveShortRootV1,movedPathV1} from "../🧭️route/🟨️.mjs";
++import {checkoutShortParentV1} from "../🟦️.ts";
++import fixture from "./🧫️fixtures/route.json";
++
++const oracle=(()=>{const run=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️route.py",import.meta.url))],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout) as {parents:(string|null)[];routes:(string|null)[][];claims:{claimed:boolean;checks:number}[];record:string};})();
++const first=fixture.cases[0]!,held=()=>true,refused=()=>false;
++
++test("every case names the drive short root the independent computation names",()=>{
++ const derived=fixture.cases.map(row=>driveShortRootPathV1(row.root,row.user)??null);
++ expect(derived).toEqual(fixture.cases.map(row=>row.parent));
++ expect(derived).toEqual(oracle.parents);
++});
++
++test("two users of one checkout get two roots",()=>{
++ expect(fixture.cases[0]!.parent).not.toBe(fixture.cases[1]!.parent);
++});
++
++test("each platform moves exactly its declared prefixes below the short root",()=>{
++ const derived=fixture.routes.map(row=>fixture.paths.map(path=>movedPathV1(row.root,path,{HOME:row.home,USERPROFILE:row.home},row.platform,held,()=>undefined)??null));
++ expect(derived).toEqual(fixture.routes.map(row=>row.moved));
++ expect(derived).toEqual(oracle.routes);
++});
++
++test("a claim is trusted only from the record in the profile that names this user and this very folder",()=>{
++ const temporary=mkdtempSync(join(tmpdir(),"claim-"));
++ try{
++  const derived=fixture.claims.cases.map((row,index)=>{
++   const directory=join(temporary,String(index),"root"),user=join(temporary,String(index),"user"),record=claimRecordPathV1(directory,user,{});
++   mkdirSync(directory,{recursive:true});mkdirSync(join(record,".."),{recursive:true});
++   const facts=lstatSync(directory,{bigint:true}),kept={directory,user,owner:"S-1-5-21-1",volume:String(facts.dev),file:String(facts.ino)};
++   const variants:Record<string,string>={this:JSON.stringify(kept),"other-file":JSON.stringify({...kept,file:kept.file+"1"}),"other-volume":JSON.stringify({...kept,volume:kept.volume+"1"}),"other-user":JSON.stringify({...kept,user:user+"x"}),"no-owner":JSON.stringify({...kept,owner:""}),unreadable:"{"};
++   if(row.record!=="none")writeFileSync(record,variants[row.record]!);
++   if(row.inside==="forged")writeFileSync(join(directory,".claim"),JSON.stringify(kept));
++   let checks=0;
++   expect(claimedShortRootV1(directory,user,{}),row.id).toBe(row.record==="this");
++   const claimed=claimShortRootV1(directory,user,{},()=>(checks++,row.check==="passes"?"S-1-5-21-1":""));
++   if(claimed)expect(JSON.parse(readFileSync(record,"utf8")),row.id).toEqual(kept);
++   expect(claimedShortRootV1(directory,user,{}),row.id).toBe(claimed);
++   return {claimed,checks};
++  });
++  const wanted=fixture.claims.cases.map(({claimed,checks})=>({claimed,checks}));
++  expect(derived).toEqual(wanted);
++  expect(oracle.claims).toEqual(wanted);
++ }finally{rmSync(temporary,{recursive:true,force:true});}
++});
++
++test("the claim record lives in the profile of the user, never inside the claimed folder",()=>{
++ const {directory,user,record}=fixture.claims;
++ expect(claimRecordPathV1(directory,user,{})).toBe(join(user,...record));
++ expect(oracle.record).toBe(record.join("/"));
++ const local=join(tmpdir(),"local");
++ expect(claimRecordPathV1(directory,user,{LOCALAPPDATA:local})).toBe(join(local,...record.slice(2)));
++});
++
++test("a refused drive root keeps the present place and says so in both languages",()=>{
++ const said:string[]=[];
++ expect(driveShortRootV1(first.root,first.user,refused,line=>said.push(line))).toBeUndefined();
++ expect(said.length).toBe(1);
++ expect(said[0]).toContain("is not writable");
++ expect(said[0]).toContain("nicht beschreibbar");
++ const present=checkoutShortParentV1(first.root,{},first.user,()=>undefined,win32,null);
++ expect(checkoutShortParentV1(first.root,{},first.user,()=>undefined,win32,refused)).toBe(present);
++});
++
++test("a held drive root carries captures and lanes, an explicit override carries everything and a declared state wins",()=>{
++ expect(checkoutShortParentV1(first.root,{},first.user,()=>undefined,win32,held)).toBe(first.parent!);
++ expect(checkoutShortParentV1(first.root,{SEMIO_LAND_CACHE:"E:\\lanes"},first.user,()=>undefined,win32,held).startsWith("E:\\lanes\\o\\")).toBe(true);
++ expect(movedPathV1("C:\\semio",".cache/b/d/m/gradle",{SEMIO_LAND_CACHE:"E:\\lanes"},"win32")!.startsWith("E:\\lanes\\o\\")).toBe(true);
++ expect(checkoutShortParentV1("/home/dev/semio",{},"/home/dev",()=>undefined,posix,null).startsWith("/home/dev/.l/")).toBe(true);
++ if(process.platform==="darwin")expect(machinePathV1("/Users/dev/semio",".cache","b","r")).toBe("/Users/dev/semio/.cache/b/r");
++});
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/🐍️route.py b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/🐍️route.py
+new file mode 100644
+index 0000000..15291e3
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/🐍️route.py
+@@ -0,0 +1,44 @@
++"""🐍️ Independent computation of the short root rule from the route fixture."""
++
++import hashlib
++import json
++import pathlib
++
++HERE = pathlib.Path(__file__).resolve().parent
++FIXTURE = json.loads((HERE / "🧫️fixtures" / "route.json").read_text(encoding="utf-8"))
++MOVED = {"win32": {(".cache", "b", "d", "m", "gradle"): "g"}, "linux": {}, "darwin": {}}
++
++
++def digest(text):
++    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:4]
++
++
++def parent(root, user):
++    """📍️ `<drive>\\.l\\<hash of user and checkout>`, nothing for a checkout on no drive letter."""
++    path = pathlib.PureWindowsPath(root)
++    if len(path.drive) != 2:
++        return None
++    return str(pathlib.PureWindowsPath(path.anchor, ".l", digest(f"{user}\n{path}")))
++
++
++def route(row, relative):
++    """🚚️ The place of one checkout-relative path, nothing outside the moved prefixes."""
++    windows = row["platform"] == "win32"
++    parts = pathlib.PureWindowsPath(relative).parts
++    for prefix, directory in MOVED[row["platform"]].items():
++        if parts[: len(prefix)] != prefix:
++            continue
++        if windows:
++            return str(pathlib.PureWindowsPath(parent(row["root"], row["home"]), directory, *parts[len(prefix) :]))
++        return str(pathlib.PurePosixPath(row["home"], ".l", digest(row["root"]), directory, *parts[len(prefix) :]))
++    return None
++
++def claim(row):
++    """🔐️ Only the record of this user for this very folder spares the platform claim; a record inside the folder never counts."""
++    checks = 0 if row["record"] == "this" else 1
++    return {"claimed": checks == 0 or row["check"] == "passes", "checks": checks}
++
++CLAIMS = FIXTURE["claims"]
++RECORD = "AppData/Local/semio/short-roots/" + hashlib.sha256(CLAIMS["directory"].lower().encode("utf-8")).hexdigest()[:16] + ".json"
++
++print(json.dumps({"claims": [claim(row) for row in CLAIMS["cases"]], "record": RECORD, "parents": [parent(row["root"], row["user"]) for row in FIXTURE["cases"]], "routes": [[route(row, relative) for relative in FIXTURE["paths"]] for row in FIXTURE["routes"]]}))
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/🧫️fixtures/route.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/🧫️fixtures/route.json
+new file mode 100644
+index 0000000..bfcacbb
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/🧫️fixtures/route.json
+@@ -0,0 +1,164 @@
++{
++  "version": 1,
++  "contract": "short-root-route-v1",
++  "cases": [
++    {
++      "id": "ueli on the system drive",
++      "root": "C:\\Users\\ueli\\Documents\\semio",
++      "user": "C:\\Users\\ueli",
++      "parent": "C:\\.l\\0ca3"
++    },
++    {
++      "id": "another user of the same checkout",
++      "root": "C:\\Users\\ueli\\Documents\\semio",
++      "user": "C:\\Users\\other",
++      "parent": "C:\\.l\\1bf3"
++    },
++    {
++      "id": "checkout on a second drive with forward slashes and a trailing separator",
++      "root": "d:/work/semio/",
++      "user": "C:\\Users\\ueli",
++      "parent": "d:\\.l\\cf05"
++    },
++    {
++      "id": "checkout on a network share",
++      "root": "\\\\server\\share\\semio",
++      "user": "C:\\Users\\ueli",
++      "parent": null
++    }
++  ],
++  "paths": [
++    ".cache/b/r",
++    ".cache/b/r/m/u",
++    ".cache\\b\\r\\m",
++    ".cache/b/rx",
++    ".cache/b/d/m/gradle/caches",
++    ".cache/b/d/m/python",
++    ".cache/b/c",
++    ".nx"
++  ],
++  "routes": [
++    {
++      "platform": "win32",
++      "root": "C:\\Users\\ueli\\Documents\\semio",
++      "home": "C:\\Users\\ueli",
++      "moved": [
++        null,
++        null,
++        null,
++        null,
++        "C:\\.l\\0ca3\\g\\caches",
++        null,
++        null,
++        null
++      ]
++    },
++    {
++      "platform": "linux",
++      "root": "/home/dev/semio",
++      "home": "/home/dev",
++      "moved": [
++        null,
++        null,
++        null,
++        null,
++        null,
++        null,
++        null,
++        null
++      ]
++    },
++    {
++      "platform": "darwin",
++      "root": "/Users/dev/semio",
++      "home": "/Users/dev",
++      "moved": [
++        null,
++        null,
++        null,
++        null,
++        null,
++        null,
++        null,
++        null
++      ]
++    }
++  ],
++  "claims": {
++    "user": "C:\\Users\\ueli",
++    "directory": "C:\\.l\\0ca3",
++    "record": [
++      "AppData",
++      "Local",
++      "semio",
++      "short-roots",
++      "23244afb12ac8d42.json"
++    ],
++    "cases": [
++      {
++        "id": "first claim of a new folder",
++        "record": "none",
++        "inside": "none",
++        "check": "passes",
++        "claimed": true,
++        "checks": 1
++      },
++      {
++        "id": "recorded claim of this very folder",
++        "record": "this",
++        "inside": "none",
++        "check": "refuses",
++        "claimed": true,
++        "checks": 0
++      },
++      {
++        "id": "folder pre-created by someone else, with a forged record inside",
++        "record": "none",
++        "inside": "forged",
++        "check": "refuses",
++        "claimed": false,
++        "checks": 1
++      },
++      {
++        "id": "folder replaced after the claim",
++        "record": "other-file",
++        "inside": "forged",
++        "check": "refuses",
++        "claimed": false,
++        "checks": 1
++      },
++      {
++        "id": "same path on another volume",
++        "record": "other-volume",
++        "inside": "none",
++        "check": "passes",
++        "claimed": true,
++        "checks": 1
++      },
++      {
++        "id": "record of another user",
++        "record": "other-user",
++        "inside": "none",
++        "check": "passes",
++        "claimed": true,
++        "checks": 1
++      },
++      {
++        "id": "record without a proven owner",
++        "record": "no-owner",
++        "inside": "none",
++        "check": "refuses",
++        "claimed": false,
++        "checks": 1
++      },
++      {
++        "id": "unreadable record",
++        "record": "unreadable",
++        "inside": "none",
++        "check": "passes",
++        "claimed": true,
++        "checks": 1
++      }
++    ]
++  }
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts
+index 674a1ab..c459901 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts
+@@ -4,6 +4,7 @@ import {accessSync,constants,existsSync,lstatSync,mkdirSync,readdirSync,readFile
+ import {homedir,tmpdir} from "node:os";
+ import {basename,dirname,isAbsolute,join,normalize,sep} from "node:path";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++import {movedPathV1} from "../📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.mjs";
+ 
+ /** 🏠️ The authored protocol of the machine state root. @see ./🧬️schema/🔣️.json */
+ export const MACHINE_STATE_PROTOCOL_V1=schema.definitions.Protocol.const;
+@@ -85,7 +86,7 @@ export function requireMachineImageMountedBelowV1(path:string,segments:readonly
+ function machineResolvedPathV1(root:string,segments:string[]):string{
+  const live=machineSharedRootV1(root,segments);if(live!==root)return machineResolvedPathV1(live,segments);
+  const directory=machineStateDirectoryV1();
+- if(directory===undefined)return join(root,...segments);
++ if(directory===undefined)return movedPathV1(root,join(".",...segments))??join(root,...segments);
+  const base=directory.replace(/[\\/]+$/,""),own=normalize(root);
+  if(own===base||base===join(own,".cache")||own.startsWith(base+sep))return join(root,...segments);
+  const parts=join(".",...segments).split(sep),moved=P.moved.find(row=>row.prefix===parts[0]);
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟨️.mjs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟨️.mjs
+index 6ead97f..be6842c 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟨️.mjs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟨️.mjs
+@@ -1,5 +1,6 @@
+ import {isAbsolute,join,normalize,sep} from "node:path";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++import {movedPathV1} from "../📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.mjs";
+ 
+ const P=schema.definitions.Protocol.const;
+ 
+@@ -15,7 +16,7 @@ export function machinePathV1(root,...segments){
+  const inScope=prefix=>relative===prefix||relative.startsWith(prefix+"/");
+  if(live!==undefined&&isAbsolute(live)&&normalize(live)===live&&P.shared.prefixes.some(inScope))root=live;
+  const directory=machineStateDirectoryV1();
+- if(directory===undefined)return join(root,...segments);
++ if(directory===undefined)return movedPathV1(root,relative)??join(root,...segments);
+  const base=directory.replace(/[\\/]+$/,""),own=normalize(root);
+  if(own===base||base===join(own,".cache")||own.startsWith(base+sep))return join(root,...segments);
+  const moved=P.moved.find(row=>row.prefix===parts[0]);
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🦀️.rs
+index 7c519a2..603aa86 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🦀️.rs
+@@ -4,6 +4,10 @@ use serde_json::Value;
+ use std::path::{Component, Path, PathBuf};
+ use std::sync::LazyLock;
+ 
++#[allow(dead_code)]
++#[path = "../📸️checkout-snapshot/🏠️short-base/🧭️route/🦀️.rs"]
++mod route;
++
+ static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("machine-state protocol"));
+ 
+ pub fn normalize(path: &Path) -> PathBuf {
+@@ -73,9 +77,28 @@ pub fn path<'a>(root: &Path, parts: impl IntoIterator<Item = &'a str>, env: &dyn
+             }
+         }
+     }
++    if let Some(short) = declared(env).is_none().then_some(()).and(root.to_str().zip(relative.to_str()))
++        .and_then(|(root, relative)| route::moved_path(root, relative, env, route::platform(), &route::claim, &route::device_of)) {
++        return short;
++    }
+     normalize(&root.join(relative))
+ }
+ 
++/// 🚧 The drive short root that was refused for this checkout on Windows, so reports can say the present place is used.
++#[allow(dead_code)]
++pub fn refused_short_root(root: &Path, env: &dyn Fn(&str) -> Option<String>) -> Option<String> {
++    #[cfg(windows)]
++    {
++        let user = env("USERPROFILE")?;
++        route::drive_path(root.to_str()?, &user).filter(|directory| !route::claim(directory, &user))
++    }
++    #[cfg(not(windows))]
++    {
++        let _ = (root, env);
++        None
++    }
++}
++
+ /// 🧮️ The facts the choice of the state directory rests on; the strings are the vocabulary of `Protection.choices` in the schema.
+ #[cfg(test)]
+ pub struct Facts<'a> { pub declared: bool, pub protected: bool, pub provisioned: bool, pub marker: &'a str, pub probe: &'a str }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust/Cargo.toml
+index c823f16..4a38870 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust/Cargo.toml
+@@ -19,4 +19,5 @@ path = "../../🦀️.rs"
+ doctest = false
+ 
+ [dependencies]
++semio-framework-hash = { workspace = true }
+ serde_json = { workspace = true }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🏠️short-root.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🏠️short-root.ts
+index db7c771..be49749 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🏠️short-root.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🏠️short-root.ts
+@@ -1,5 +1,6 @@
+ import {homedir} from "node:os";
+ import {isAbsolute,join,normalize,resolve} from "node:path";
++import {movedPathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧭️route/🟨️.mjs";
+ import {checkoutShortParentV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts";
+ import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+ 
+@@ -14,5 +15,6 @@ export function repositoryShortRootV1(workspace:string,environment:Readonly<Reco
+ /** 🧭️ The absolute directory one authored partition row names: below the short root of the checkout for `placement` `short-root`, below the checkout itself otherwise. Pure placement, no machine-state redirection.
+  * @see ../🧬️schema/🔣️.json */
+ export function repositoryPartitionRowDirectoryV1(workspace:string,row:Readonly<{directory:string;placement?:string}>,environment:Readonly<Record<string,string|undefined>>=process.env):string{
+- return join(row.placement==="short-root"?repositoryShortRootV1(workspace,environment):resolve(workspace),...row.directory.split("/"));
++ if(row.placement==="short-root")return join(repositoryShortRootV1(workspace,environment),...row.directory.split("/"));
++ return movedPathV1(resolve(workspace),row.directory,environment)??join(resolve(workspace),...row.directory.split("/"));
+ }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json
+index b60b3b1..97748bd 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json
+@@ -317,11 +317,12 @@
+       }
+     ],
+     "layout": {
+-      "environments": "python/environments",
++      "environments": "py",
+       "interpreters": "python/interpreters",
+       "cache": "python/uv-cache",
+-      "oracles": "python/oracle-environments",
+-      "pip": "python/pip-cache"
++      "oracles": "po",
++      "pip": "python/pip-cache",
++      "record": "semio-identity"
+     },
+     "variables": {
+       "UV_NO_CONFIG": "1",
+@@ -755,6 +756,10 @@
+         "en": "Unknown Python project: {project}.",
+         "de": "Unbekanntes Python-Projekt: {project}."
+       },
++      "collision": {
++        "en": "{directory} belongs to another environment whose shortened key is the same; it is neither shared nor replaced.",
++        "de": "{directory} gehört zu einer anderen Umgebung mit demselben gekürzten Schlüssel; es wird weder geteilt noch ersetzt."
++      },
+       "digests": {
+         "en": "The digests of the manifest and the lock are required.",
+         "de": "Die Prüfsummen von Manifest und Lock sind erforderlich."
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts
+index 308af65..19d0181 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts
+@@ -1,5 +1,5 @@
+ import {createHash} from "node:crypto";
+-import {existsSync, readFileSync} from "node:fs";
++import {existsSync, readFileSync, writeFileSync} from "node:fs";
+ import {delimiter, dirname, join} from "node:path";
+ import {validateJsonSchemaSubset} from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import {resolveLanguageV1} from "../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+@@ -38,6 +38,7 @@ export type PythonEnvironmentV1 = Readonly<{
+   series: string;
+   groups: readonly string[];
+   key: string;
++  identity: string;
+   directory: string;
+   interpreters: string;
+   cache: string;
+@@ -151,7 +152,7 @@ export function pythonSeriesV1(project: string): string {
+ export function pythonEnvironmentV1(input: PythonEnvironmentInputV1): PythonEnvironmentV1 {
+   const row = pythonProjectV1(input.project), series = pythonSeriesV1(input.project), layout = document.python.layout;
+   if (!/^[a-f0-9]{64}$/u.test(input.manifestSha256) || !/^[a-f0-9]{64}$/u.test(input.lockSha256)) throw new Error(toolchainMessageV1("digests", {}));
+-  const key = row.id + "-" + hash(canonicalToolchainJsonV1({project: row.id, uv: document.python.uv, series, host: input.host, groups: row.groups, manifest: input.manifestSha256, lock: input.lockSha256})).slice(0, 16);
++  const identity = hash(canonicalToolchainJsonV1({project: row.id, uv: document.python.uv, series, host: input.host, groups: row.groups, manifest: input.manifestSha256, lock: input.lockSha256})), key = row.id + "-" + identity.slice(0, 8);
+   const directory = join(input.roots.dependencies, ...layout.environments.split("/"), key), interpreters = join(input.roots.tools, ...layout.interpreters.split("/")), cache = join(input.roots.dependencies, ...layout.cache.split("/"));
+   const variables = Object.freeze({...document.python.variables, UV_PROJECT_ENVIRONMENT: directory, UV_PYTHON_INSTALL_DIR: interpreters, UV_PYTHON: series, UV_CACHE_DIR: cache});
+   const groups = row.groups.flatMap(group => ["--group", group]);
+@@ -161,6 +162,7 @@ export function pythonEnvironmentV1(input: PythonEnvironmentInputV1): PythonEnvi
+     series,
+     groups: Object.freeze([...row.groups]),
+     key,
++    identity,
+     directory,
+     interpreters,
+     cache,
+@@ -184,12 +186,31 @@ export function pythonEnvironmentOfProjectV1(workspace: string, project: string,
+ }
+ 
+ /** 🔮️ A planned oracle host environment: a content-addressed directory and the pip cache every oracle environment shares, both below the dependencies partition. */
+-export type PythonOracleEnvironmentV1 = Readonly<{key: string; directory: string; cache: string}>;
++export type PythonOracleEnvironmentV1 = Readonly<{key: string; identity: string; directory: string; cache: string}>;
+ 
+ /** 🔮️ Plans the interpreter environment a Python oracle host runs in: named by the base interpreter, the host and the declared requirement set alone, so every run, agent and case declaring the same set shares one environment and the shared pip cache instead of materialising a copy per run. */
+ export function pythonOracleEnvironmentV1(roots: ToolchainRootsV1, base: string, requirements: readonly string[], host: ToolchainHostV1 = toolchainHostV1()): PythonOracleEnvironmentV1 {
+-  const layout = document.python.layout, key = "oracle-" + hash(canonicalToolchainJsonV1({base, host, requirements: [...requirements].sort()})).slice(0, 16);
+-  return Object.freeze({key, directory: join(roots.dependencies, ...layout.oracles.split("/"), key), cache: join(roots.dependencies, ...layout.pip.split("/"))});
++  const layout = document.python.layout, identity = hash(canonicalToolchainJsonV1({base, host, requirements: [...requirements].sort()})), key = "oracle-" + identity.slice(0, 8);
++  return Object.freeze({key, identity, directory: join(roots.dependencies, ...layout.oracles.split("/"), key), cache: join(roots.dependencies, ...layout.pip.split("/"))});
++}
++
++/** 🪪️ What the record inside a directory named by a shortened key says of it: `free` without a record, `held` for this full identity, `collision` for any other content, an unreadable one included. */
++export function toolchainKeyStateV1(directory: string, identity: string): "free" | "held" | "collision" {
++  try {
++    return readFileSync(join(directory, document.python.layout.record), "utf8") === identity ? "held" : "collision";
++  } catch (error) {
++    return (error as NodeJS.ErrnoException).code === "ENOENT" ? "free" : "collision";
++  }
++}
++
++/** 🚧️ Refuses a directory that another identity holds under the same shortened key, before anything changes or runs it. */
++export function requireToolchainKeyV1(directory: string, identity: string): void {
++  if (toolchainKeyStateV1(directory, identity) === "collision") throw new Error(toolchainMessageV1("collision", {directory}));
++}
++
++/** 📝️ Records the full identity inside a directory that was just built for it. */
++export function recordToolchainKeyV1(directory: string, identity: string): void {
++  if (existsSync(directory)) writeFileSync(join(directory, document.python.layout.record), identity);
+ }
+ 
+ /** 🐍️ The interpreter inside a planned Python environment, `Scripts/python.exe` on Windows and `bin/python` elsewhere; the environment's digest key makes it follow every manifest or lock change, so a stale environment is never reused. */
+@@ -202,8 +223,8 @@ export function provisionedPythonV1(workspace: string, project = "workspace", an
+   for (let root = workspace; ; root = dirname(root)) {
+     if (existsSync(join(root, "pyproject.toml")) && existsSync(join(root, "uv.lock"))) {
+       try {
+-        const interpreter = pythonEnvironmentInterpreterV1(pythonEnvironmentOfProjectV1(root, project));
+-        return existsSync(interpreter) ? interpreter : null;
++        const plan = pythonEnvironmentOfProjectV1(root, project), interpreter = pythonEnvironmentInterpreterV1(plan);
++        return existsSync(interpreter) && toolchainKeyStateV1(plan.directory, plan.identity) !== "collision" ? interpreter : null;
+       } catch {
+         return null;
+       }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🐍️oracle/🐍️.py b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🐍️oracle/🐍️.py
+index b410ff9..777ef44 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🐍️oracle/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🐍️oracle/🐍️.py
+@@ -12,10 +12,14 @@ def series_of(policy, project_id):
+     project = next(row for row in policy["python"]["projects"] if row["id"] == project_id)
+     return policy["python"]["interpreters"][project["interpreter"]]["series"]
+ 
++def record_state(identity, recorded):
++    return "free" if recorded is None else "held" if recorded == identity else "collision"
++
+ def environment_row(policy, row):
+     project = next(item for item in policy["python"]["projects"] if item["id"] == row["project"])
+     series = series_of(policy, row["project"])
+-    key = project["id"] + "-" + digest(canonical({"project": project["id"], "uv": policy["python"]["uv"], "series": series, "host": row["host"], "groups": project["groups"], "manifest": row["manifest"], "lock": row["lock"]}))[:16]
++    identity = digest(canonical({"project": project["id"], "uv": policy["python"]["uv"], "series": series, "host": row["host"], "groups": project["groups"], "manifest": row["manifest"], "lock": row["lock"]}))
++    key = project["id"] + "-" + identity[:8]
+     layout = policy["python"]["layout"]
+     directory = posixpath.join(row["roots"]["dependencies"], layout["environments"], key)
+     interpreters = posixpath.join(row["roots"]["tools"], layout["interpreters"])
+@@ -23,14 +27,15 @@ def environment_row(policy, row):
+     variables = dict(policy["python"]["variables"])
+     variables.update({"UV_PROJECT_ENVIRONMENT": directory, "UV_PYTHON_INSTALL_DIR": interpreters, "UV_PYTHON": series, "UV_CACHE_DIR": cache})
+     groups = [argument for group in project["groups"] for argument in ("--group", group)]
+-    return {"key": key, "directory": directory, "interpreters": interpreters, "cache": cache, "series": series, "variables": variables,
++    return {"key": key, "identity": identity, "directory": directory, "interpreters": interpreters, "cache": cache, "series": series, "variables": variables,
+             "syncArguments": ["sync", "--locked", "--project", project["root"]] + groups,
+             "runArguments": ["run", "--locked", "--no-sync", "--project", project["root"]]}
+ 
+ def oracle_row(policy, row):
+     layout = policy["python"]["layout"]
+-    key = "oracle-" + digest(canonical({"base": row["base"], "host": row["host"], "requirements": sorted(row["requirements"])}))[:16]
+-    return {"key": key, "directory": posixpath.join(row["roots"]["dependencies"], layout["oracles"], key), "cache": posixpath.join(row["roots"]["dependencies"], layout["pip"])}
++    identity = digest(canonical({"base": row["base"], "host": row["host"], "requirements": sorted(row["requirements"])}))
++    key = "oracle-" + identity[:8]
++    return {"key": key, "identity": identity, "directory": posixpath.join(row["roots"]["dependencies"], layout["oracles"], key), "cache": posixpath.join(row["roots"]["dependencies"], layout["pip"])}
+ 
+ def tool_row(policy, tool, host, root):
+     spec = policy["go"]["tool"] if tool == "go" else policy["python"]["tool"] if tool == "uv" else policy["cmake"][tool]
+@@ -101,6 +106,7 @@ def main():
+         "interpreters": [dict(row, **interpreter_row(policy, row["series"], row["host"], row["root"])) for row in data["interpreters"]],
+         "links": [escapes(row["path"], row["target"]) for row in data["links"]],
+         "files": files(policy),
++        "records": [record_state(data["records"]["identity"], case["recorded"]) for case in data["records"]["cases"]],
+         "props": props_facts(data["props"]) if "props" in data else None,
+     }
+     sys.stdout.write(json.dumps(out, ensure_ascii=False))
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/📜️script.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/📜️script.ts
+index 037cc8f..8ff2043 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/📜️script.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/📜️script.ts
+@@ -1,4 +1,5 @@
+ #!/usr/bin/env repo
++import { machinePathV1 } from "../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+ import { existsSync } from "node:fs";
+ import { copyFile, mkdir, open, rm } from "node:fs/promises";
+ import { join } from "node:path";
+@@ -49,7 +50,7 @@ class MobileScript extends BundleScript {
+       environment.ANDROID_HOME = sdk;
+       delete environment.ANDROID_SDK_ROOT;
+       const { tools, dependencies } = toolchainRootsV1(this.repoRoot);
+-      environment.GRADLE_USER_HOME = join(dependencies, "gradle");
++      environment.GRADLE_USER_HOME = machinePathV1(this.repoRoot, ".cache/b/d/m/gradle");
+       await mkdir(cache, { recursive: true });
+       const offline = environment.CARGO_NET_OFFLINE === "true";
+       const port: NativeToolPortV1 = {
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/🧪️tests/🟦️.ts
+index 54d8174..f358afa 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/🧪️tests/🟦️.ts
+@@ -23,6 +23,6 @@ test("selected graph path validation yields under its actual control and preserv
+ }));
+ 
+ test("selected graph refusal reports distinct selected packages within its declared diagnostic bound",async()=>withBuildTestInvocationV1(async original=>{
+- const row=fixture.cases.find(row=>row.id==="distinct-selected-overflows-are-reported-together")!,parent=createIssuedResourceControlV1(original,"path-envelope:diagnostics",10000);let failure:unknown;try{await requireCargoSelectedPathEnvelopeControlledV1(row.buildDirectory,row.units,parent);}catch(error){failure=error;}expect(failure).toBeInstanceOf(Error);const message=(failure as Error).message;for(const unit of row.units)expect(message).toContain(unit.packageName);expect(message.split("\n").filter(line=>line.startsWith("/")||line.startsWith("\\")).length).toBe(2);expect(original.control.signal.aborted).toBe(false);
+- const wide=Array.from({length:schema.definitions.Policy.const.maximumDiagnosticPaths+3},(_,index)=>({...row.units[0]!,packageName:row.units[0]!.packageName+index,name:row.units[0]!.name+index}));try{await requireCargoSelectedPathEnvelopeControlledV1(row.buildDirectory,wide,parent);}catch(error){expect((error as Error).message.split("\n").filter(line=>line.startsWith("/")||line.startsWith("\\")).length).toBe(schema.definitions.Policy.const.maximumDiagnosticPaths);return;}throw Error("Selected graph overflow was admitted");
++ const row=fixture.cases.find(row=>row.id==="distinct-selected-overflows-are-reported-together")!,parent=createIssuedResourceControlV1(original,"path-envelope:diagnostics",10000);let failure:unknown;try{await requireCargoSelectedPathEnvelopeControlledV1(row.buildDirectory,row.units,parent);}catch(error){failure=error;}expect(failure).toBeInstanceOf(Error);const message=(failure as Error).message;for(const unit of row.units)expect(message).toContain(unit.packageName);expect(String((failure as Error&{values:{value:string}}).values.value).split("\n").filter(line=>line.startsWith("/")||line.startsWith("\\")).length).toBe(2);expect(original.control.signal.aborted).toBe(false);
++ const wide=Array.from({length:schema.definitions.Policy.const.maximumDiagnosticPaths+3},(_,index)=>({...row.units[0]!,packageName:row.units[0]!.packageName+index,name:row.units[0]!.name+index}));try{await requireCargoSelectedPathEnvelopeControlledV1(row.buildDirectory,wide,parent);}catch(error){expect(String((error as Error&{values:{value:string}}).values.value).split("\n").filter(line=>line.startsWith("/")||line.startsWith("\\")).length).toBe(schema.definitions.Policy.const.maximumDiagnosticPaths);return;}throw Error("Selected graph overflow was admitted");
+ }));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/📖️rules/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/📖️rules/🔣️.json
+index 0296b14..a8cd38c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/📖️rules/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/📖️rules/🔣️.json
+@@ -238,6 +238,31 @@
+       }
+     }
+   },
++  "storage.short-root-refused": {
++    "area": "storage",
++    "owner": "storage",
++    "severities": [
++      "warn"
++    ],
++    "data": [
++      "directory"
++    ],
++    "title": {
++      "en": "Short root {directory} is not writable",
++      "de": "Kurzer Stamm {directory} ist nicht beschreibbar"
++    },
++    "detail": {
++      "en": "Build lanes and captures stay in the present place, where long names can pass the 256 characters Windows programs accept.",
++      "de": "Build-Spuren und Abbilder bleiben am bisherigen Ort, wo lange Namen die 256 Zeichen überschreiten können, die Windows-Programme annehmen."
++    },
++    "fix": {
++      "kind": "ask",
++      "note": {
++        "en": "Ask an administrator to let your user create folders in the drive root, or keep the checkout on a drive where you may.",
++        "de": "Eine Administratorin oder einen Administrator bitten, Ordner im Laufwerksstamm zu erlauben, oder den Checkout auf einem Laufwerk halten, auf dem das erlaubt ist."
++      }
++    }
++  },
+   "storage.publication-pending": {
+     "area": "storage",
+     "owner": "storage",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
+index bc7b38a..dec855a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
+@@ -1012,6 +1012,13 @@
+           ],
+           "minimum": 0
+         },
++        "refusedShortRoot": {
++          "type": [
++            "string",
++            "null"
++          ],
++          "minLength": 1
++        },
+         "partitions": {
+           "type": "array",
+           "items": {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🟦️.ts
+index f3e632a..d2cc002 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🟦️.ts
+@@ -41,7 +41,7 @@ export type DoctorProbeStatusV1="ok"|"unavailable"|"failed"|"timeout"|"skipped";
+ export type DoctorProbeRowV1=Readonly<{area:DoctorAreaV1;status:DoctorProbeStatusV1;durationMs:number;reason?:string}>;
+ export type HostFactsV1=Readonly<{cores:number;totalMegabytes:number;availableMegabytes:number;floorMegabytes:number;pressure:"normal"|"warn"|"critical";swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;load:number|null;openFiles:number|null;openFilesMaximum:number|null;governor:"on"|"off"}>;
+ export type PartitionFactsV1=Readonly<{id:string;state:"directory"|"image-backed"|"absent"|"published-backing-missing"|"published-backing-unverified";publication:"none"|"intent"|"receipt";publicationAgeSeconds:number|null}>;
+-export type StorageFactsV1=Readonly<{hostFreeBytes:number|null;hostTotalBytes:number|null;partitions:readonly PartitionFactsV1[]}>;
++export type StorageFactsV1=Readonly<{hostFreeBytes:number|null;hostTotalBytes:number|null;refusedShortRoot?:string|null;partitions:readonly PartitionFactsV1[]}>;
+ export type ToolRowFactsV1=Readonly<{id:string;state:"ok"|"missing"|"drift"|"unprobed";pin:string|null;found:string|null}>;
+ /** 🔒️ One lockfile a wasm build resolves against: the `wasm-bindgen` crate version it locks (null when unreadable) and the version of the pinned binding generator. */
+ export type WasmLockFactsV1=Readonly<{path:string;version:string|null;pinned:string}>;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧮️analysis/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧮️analysis/🦀️.rs
+index fbd72fa..688a6e7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧮️analysis/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧮️analysis/🦀️.rs
+@@ -199,6 +199,9 @@ pub fn analyze(facts: &Json) -> Analysis {
+                 if free < sp.g("hostFreeErrorBytes").n() { sink.add("storage.host-free-low", "error", "cache-disk", data, None); } else if free < sp.g("hostFreeWarnBytes").n() { sink.add("storage.host-free-low", "warn", "cache-disk", data, None); }
+             }
+         }
++        if !storage.g("refusedShortRoot").is_null() {
++            sink.add("storage.short-root-refused", "warn", "cache-disk", d(&[("directory", t(storage.g("refusedShortRoot").s()))]), None);
++        }
+         for part in storage.g("partitions").as_array() {
+             let id = part.g("id").s();
+             if part.g("publication").s() != "none" {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs
+index 0dc60f9..6d3511c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs
+@@ -210,7 +210,7 @@ fn read_storage(ctx: &Ctx) -> Json {
+     let space = ports::free_space(&host, &cancelled(ctx));
+     let link = ctx.root.join("node_modules");
+     let blocked = entry(&link).is_some_and(|facts| facts.file_type().is_symlink()) && !link.exists();
+-    Json::obj().with("hostFreeBytes", opt(space.map(|row| row.1 as f64))).with("hostTotalBytes", opt(space.map(|row| row.0 as f64))).with("loaderBlocked", Json::Bool(blocked)).with("partitions", Json::Arr(rows))
++    Json::obj().with("hostFreeBytes", opt(space.map(|row| row.1 as f64))).with("hostTotalBytes", opt(space.map(|row| row.0 as f64))).with("loaderBlocked", Json::Bool(blocked)).with("refusedShortRoot", machine_state::refused_short_root(&ctx.root, &env).map_or(Json::Null, Json::Str)).with("partitions", Json::Arr(rows))
+ }
+ 
+ fn storage_probe(ctx: &Ctx, _: &Input) -> Read { Ok(Outcome::Sections(vec![("storage", read_storage(ctx))])) }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json
+index 6e708b8..74c44ec 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json
+@@ -4995,6 +4995,7 @@
+           "info": 0
+         }
+       }
+-    }
++    },
++    {"name": "refused drive root is a warning", "ordered": false, "facts": {"version": 1, "atMs": 1792545600000, "platform": "win32", "probes": [], "storage": {"hostFreeBytes": null, "hostTotalBytes": null, "refusedShortRoot": "C:\\.l\\a1b2", "partitions": []}}, "expect": {"findings": [["storage.short-root-refused", "warn", "cache-disk"]], "waits": [], "processes": [], "verdict": "degraded", "counts": {"error": 0, "warn": 1, "info": 0}}}
+   ]
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/📄️oracle.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/📄️oracle.json
+index a3a7ed3..f860280 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/📄️oracle.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/📄️oracle.json
+@@ -3791,6 +3791,43 @@
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "clip": "…xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
++  },
++  {
++   "name": "refused drive root is a warning",
++   "report": "{\n  \"version\": 1,\n  \"atMs\": 1792545600000,\n  \"platform\": \"win32\",\n  \"verdict\": \"degraded\",\n  \"counts\": {\n    \"error\": 0,\n    \"warn\": 1,\n    \"info\": 0\n  },\n  \"probes\": [],\n  \"findings\": [\n    {\n      \"id\": \"storage.short-root-refused\",\n      \"area\": \"storage\",\n      \"owner\": \"storage\",\n      \"severity\": \"warn\",\n      \"subject\": \"cache-disk\",\n      \"data\": {\n        \"directory\": \"C:\\\\.l\\\\a1b2\"\n      },\n      \"title\": {\n        \"en\": \"Short root C:\\\\.l\\\\a1b2 is not writable\",\n        \"de\": \"Kurzer Stamm C:\\\\.l\\\\a1b2 ist nicht beschreibbar\"\n      },\n      \"detail\": {\n        \"en\": \"Build lanes and captures stay in the present place, where long names can pass the 256 characters Windows programs accept.\",\n        \"de\": \"Build-Spuren und Abbilder bleiben am bisherigen Ort, wo lange Namen die 256 Zeichen überschreiten können, die Windows-Programme annehmen.\"\n      },\n      \"fix\": {\n        \"kind\": \"ask\",\n        \"note\": {\n          \"en\": \"Ask an administrator to let your user create folders in the drive root, or keep the checkout on a drive where you may.\",\n          \"de\": \"Eine Administratorin oder einen Administrator bitten, Ordner im Laufwerksstamm zu erlauben, oder den Checkout auf einem Laufwerk halten, auf dem das erlaubt ist.\"\n        }\n      }\n    }\n  ],\n  \"waits\": [],\n  \"processes\": [],\n  \"repairs\": []\n}",
++   "en": [
++    "repo doctor: degraded: work runs, but something slows it",
++    "0 error(s), 1 warning(s), 0 note(s)",
++    "",
++    "## Findings",
++    "[warning] Short root C:\\.l\\a1b2 is not writable (storage, owner storage)",
++    "    Build lanes and captures stay in the present place, where long names can pass the 256 characters Windows programs accept.",
++    "    ask the owner: Ask an administrator to let your user create folders in the drive root, or keep the checkout on a drive where you may.",
++    "",
++    "## Probes"
++   ],
++   "both": [
++    "repo doctor: degraded: work runs, but something slows it",
++    "0 error(s), 1 warning(s), 0 note(s)",
++    "",
++    "## Findings",
++    "[warning] Short root C:\\.l\\a1b2 is not writable (storage, owner storage)",
++    "    Build lanes and captures stay in the present place, where long names can pass the 256 characters Windows programs accept.",
++    "    ask the owner: Ask an administrator to let your user create folders in the drive root, or keep the checkout on a drive where you may.",
++    "",
++    "## Probes",
++    "",
++    "",
++    "repo doctor: beeinträchtigt: die Arbeit läuft, aber etwas bremst sie",
++    "0 Fehler, 1 Warnung(en), 0 Hinweis(e)",
++    "",
++    "## Befunde",
++    "[Warnung] Kurzer Stamm C:\\.l\\a1b2 ist nicht beschreibbar (storage, Eigentümer storage)",
++    "    Build-Spuren und Abbilder bleiben am bisherigen Ort, wo lange Namen die 256 Zeichen überschreiten können, die Windows-Programme annehmen.",
++    "    Eigentümer fragen: Eine Administratorin oder einen Administrator bitten, Ordner im Laufwerksstamm zu erlauben, oder den Checkout auf einem Laufwerk halten, auf dem das erlaubt ist.",
++    "",
++    "## Sonden"
++   ]
+   }
+  ]
+ }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧬️schema/🔣️.json
+index d7dc425..16154a1 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧬️schema/🔣️.json
+@@ -249,9 +249,13 @@
+             "interpreters",
+             "cache",
+             "oracles",
+-            "pip"
++            "pip",
++            "record"
+           ],
+           "properties": {
++            "record": {
++              "$ref": "#/definitions/RelativePath"
++            },
+             "oracles": {
+               "$ref": "#/definitions/RelativePath"
+             },
+@@ -655,6 +659,7 @@
+             "usage",
+             "project",
+             "digests",
++            "collision",
+             "file",
+             "directory",
+             "http",
+@@ -706,6 +711,9 @@
+             "digests": {
+               "$ref": "#/definitions/Text"
+             },
++            "collision": {
++              "$ref": "#/definitions/Text"
++            },
+             "file": {
+               "$ref": "#/definitions/Text"
+             },
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🔣️.json
+index 33c4098..d744fdc 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🔣️.json
+@@ -1221,5 +1221,30 @@
+       },
+       "environment": {}
+     }
+-  ]
++  ],
++  "records": {
++    "identity": "0123abcd11111111111111111111111111111111111111111111111111111111",
++    "cases": [
++      {
++        "name": "a directory without a record",
++        "recorded": null,
++        "state": "free"
++      },
++      {
++        "name": "the record of this identity",
++        "recorded": "0123abcd11111111111111111111111111111111111111111111111111111111",
++        "state": "held"
++      },
++      {
++        "name": "another identity with the same eight characters",
++        "recorded": "0123abcd22222222222222222222222222222222222222222222222222222222",
++        "state": "collision"
++      },
++      {
++        "name": "an empty record",
++        "recorded": "",
++        "state": "collision"
++      }
++    ]
++  }
+ }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🧬️schema/🔣️.json
+index 3a0dfaa..b1380c6 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🧬️schema/🔣️.json
+@@ -3,8 +3,9 @@
+   "title": "Native Toolchain Fixture",
+   "type": "object",
+   "additionalProperties": false,
+-  "required": ["version", "roots", "oracles", "environments", "identities", "tools", "interpreters", "links", "publisher", "messages"],
++  "required": ["version", "roots", "oracles", "environments", "identities", "tools", "interpreters", "links", "publisher", "messages", "records"],
+   "properties": {
++    "records": {"type": "object", "additionalProperties": false, "required": ["identity", "cases"], "properties": {"identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "cases": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["name", "recorded", "state"], "properties": {"name": {"type": "string"}, "recorded": {"type": ["string", "null"]}, "state": {"enum": ["free", "held", "collision"]}}}}}},
+     "version": {"const": 1},
+     "roots": {"type": "array", "minItems": 2, "items": {"$ref": "#/definitions/Roots"}},
+     "oracles": {"type": "array", "minItems": 3, "items": {"$ref": "#/definitions/Oracle"}},
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🟦️.ts
+index d10bfb0..2b35f90 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🟦️.ts
+@@ -19,9 +19,9 @@ const here = import.meta.dir, posix = (path: string) => path.replaceAll("\\", "/
+ const python = testPythonV1();
+ const oracle = (extra: Record<string, unknown> = {}) => {
+   if (python === null) throw new Error("A Python 3 interpreter is required for the independent implementation");
+-  const run = spawnSync(python, ["-I", join(here, "🐍️oracle/🐍️.py")], {input: JSON.stringify({policy, oracles: fixture.oracles, environments: fixture.environments, identities: fixture.identities, tools: fixture.tools, interpreters: fixture.interpreters, links: fixture.links, ...extra}), encoding: "utf8", maxBuffer: 1 << 26});
++  const run = spawnSync(python, ["-I", join(here, "🐍️oracle/🐍️.py")], {input: JSON.stringify({policy, oracles: fixture.oracles, environments: fixture.environments, identities: fixture.identities, tools: fixture.tools, interpreters: fixture.interpreters, links: fixture.links, records: fixture.records, ...extra}), encoding: "utf8", maxBuffer: 1 << 26});
+   if (run.status !== 0) throw new Error(run.stderr);
+-  return JSON.parse(run.stdout) as {oracles: any[]; environments: any[]; identities: any[]; tools: any[]; interpreters: any[]; links: boolean[]; files: {globalJson: string; artifacts: string}; props: any};
++  return JSON.parse(run.stdout) as {oracles: any[]; environments: any[]; identities: any[]; tools: any[]; interpreters: any[]; links: boolean[]; records: string[]; files: {globalJson: string; artifacts: string}; props: any};
+ };
+ const props = toolchains.dotnetDirectoryBuildPropsV1();
+ const expected = oracle({props});
+@@ -121,7 +121,7 @@ describe("the Python oracle environments", () => {
+     expect(expected.oracles.length).toBe(fixture.oracles.length);
+     for (const [index, row] of fixture.oracles.entries()) {
+       const plan = toolchains.pythonOracleEnvironmentV1(row.roots, row.base, row.requirements, hostOf(row.host)), want = expected.oracles[index];
+-      expect({key: plan.key, directory: posix(plan.directory), cache: posix(plan.cache)}, row.name).toEqual(want);
++      expect({key: plan.key, identity: plan.identity, directory: posix(plan.directory), cache: posix(plan.cache)}, row.name).toEqual(want);
+       expect(posix(plan.directory).startsWith(posix(row.roots.dependencies) + "/"), row.name).toBe(true);
+     }
+     expect(expected.oracles[1].key).toBe(expected.oracles[2].key);
+@@ -130,10 +130,30 @@ describe("the Python oracle environments", () => {
+ });
+ 
+ describe("the Python environments", () => {
++  test("a directory held by another identity under the same shortened key is refused in both languages", () => {
++    const {identity, cases} = fixture.records, root = mkdtempSync(join(tmpdir(), "key-"));
++    try {
++      const derived = cases.map((row, index) => {
++        const directory = join(root, String(index));
++        mkdirSync(directory);
++        if (row.recorded !== null) toolchains.recordToolchainKeyV1(directory, row.recorded);
++        const state = toolchains.toolchainKeyStateV1(directory, identity);
++        if (state === "collision") expect(() => toolchains.requireToolchainKeyV1(directory, identity), row.name).toThrow(/shortened key|gekürzten Schlüssel/u);
++        else toolchains.requireToolchainKeyV1(directory, identity);
++        return state;
++      });
++      expect(derived).toEqual(cases.map(row => row.state));
++      expect(expected.records).toEqual(derived);
++    } finally {
++      rmSync(root, {recursive: true, force: true});
++    }
++  });
++
+   test("equal the independent implementation for every project, host, root and lock", () => {
+     expect(expected.environments.length).toBe(fixture.environments.length);
+     for (const [index, row] of fixture.environments.entries()) {
+       const plan = toolchains.pythonEnvironmentV1({project: row.project, host: hostOf(row.host), roots: row.roots, manifestSha256: row.manifest, lockSha256: row.lock}), want = expected.environments[index];
++      expect(plan.identity, row.name).toBe(want.identity);
+       expect({name: row.name, key: plan.key, directory: posix(plan.directory), interpreters: posix(plan.interpreters), cache: posix(plan.cache), series: plan.series}, row.name).toEqual({name: row.name, key: want.key, directory: want.directory, interpreters: want.interpreters, cache: want.cache, series: want.series});
+       const paths = new Set(["UV_PROJECT_ENVIRONMENT", "UV_PYTHON_INSTALL_DIR", "UV_CACHE_DIR"]);
+       expect(Object.fromEntries(Object.entries(plan.variables).map(([name, value]) => [name, paths.has(name) ? posix(value) : value])), row.name).toEqual(want.variables);
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts
+index 231154c..f8e8284 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts
+@@ -31,6 +31,9 @@ export {
+   pythonEnvironmentOfProjectV1,
+   type PythonOracleEnvironmentV1,
+   pythonOracleEnvironmentV1,
++  toolchainKeyStateV1,
++  requireToolchainKeyV1,
++  recordToolchainKeyV1,
+   provisionedPythonV1,
+   pythonEnvironmentMissingV1,
+   dotnetGlobalJsonV1,
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/🧪️tests/🟦️.ts
+index a7d996c..79ac6af 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/🧪️tests/🟦️.ts
+@@ -35,6 +35,12 @@ test("the sibling never lies below the parent directory and never equals it",()=
+  const parent=join(process.platform==="win32"?"C:\\":"/","w","store","b","n"),directory=nativeStorageSiblingDirectoryV1(parent,"a".repeat(40));
+  expect(slash(directory).startsWith(slash(parent)+"/")).toBe(false);expect(directory).not.toBe(parent);expect(nativeStorageSiblingHashV1(parent,directory)).toBe("a".repeat(40));
+ });
++test("two parents whose shortened keys collide keep two sibling directories and neither is taken for the other",()=>{
++ const hash="a".repeat(NATIVE_STORAGE_SIBLING_V1.hashMinimumCharacters),parents=[join(resolve("/pool"),"one","n"),join(resolve("/pool"),"two","n")],children=parents.map(parent=>nativeStorageSiblingDirectoryV1(parent,hash));
++ expect(new Set(children).size).toBe(2);
++ expect(nativeStorageSiblingHashV1(parents[0]!,children[1]!)).toBeUndefined();
++ expect(()=>requireNativeStorageSiblingV1(parents[1]!,children[0]!)).toThrow("sibling");
++});
+ 
+ const GiB=1073741824,line=(value:unknown)=>JSON.stringify(value)+"\n",bytes=(text:string)=>new TextEncoder().encode(text);
+ const childRow=(id:string,directory:string)=>({id,owner:"repository:nx-namespace",kind:"compiler-state",bytes:167903232,phase:"reserved",child:{version:1,allocation:id,parentIdentity:"[\"linux\",1,2,1610612736,\"mapping\"]",directory,filesystemBytes:166723584,maximumPhysicalBytes:167772160,policySha256:"a".repeat(64)}});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🐍️python.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🐍️python.ts
+index 9210efe..a005026 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🐍️python.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🐍️python.ts
+@@ -6,7 +6,7 @@ import {requireIssuedResourceControlInvocationV1,scriptInvocationEnvironment,typ
+ import {compilerStateResourceV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗃️state/🟦️.ts";
+ import {readNativeStorageReservationPolicyV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
+ import {requireNativeStoragePathV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+-import {pythonEnvironmentV1,pythonInterpreterV1,pythonProjectV1,pythonSeriesV1,toolchainHostV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
++import {pythonEnvironmentV1,pythonInterpreterV1,pythonProjectV1,pythonSeriesV1,recordToolchainKeyV1,requireToolchainKeyV1,toolchainHostV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
+ import {nativeCallerPhaseV1,readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+ import {withRepositoryToolingStoreV1} from "../../../💾️storage/🔒️enforcement/🛠️tools/🟦️.ts";
+ import {withExistingRepositoryCacheStoreV1,withRepositoryCacheStoreV1} from "../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
+@@ -75,8 +75,9 @@ export async function prepareOwnedPythonDependenciesV1(project:string,workspace:
+   await withRepositoryCacheStoreV1(root,"dependencies",invocation,phase.leaseControl,async(store,storeControl)=>{
+    const actual=nativeCallerPhaseV1(invocation,root,storeControl),host=toolchainHostV1(),selected=pythonEnvironmentV1({project,host,roots:{dependencies:store.root,tools:tools.root},manifestSha256:source.manifest.sha256,lockSha256:source.lock.sha256}),policy=readNativeStorageReservationPolicyV1(store.storage,store.control);
+    requireNativeStoragePathV1(policy.root,selected.directory);const lease=await acquireResourceLease({directory:policy.leaseDirectory,resource:compilerStateResourceV1(join(store.root,"python","projects",project)),mode:"exclusive",signal:actual.leaseControl.signal,control:actual.leaseControl});let failed=false,failure:unknown;
+-   try{const resource=compilerStateResourceV1(join(store.root,"python","projects",project)),proof=captureResourceLeaseWriterProofV1(lease,policy.leaseDirectory,resource,actual.leaseControl),ready=pythonReadyWriterV1({storageRoot:policy.root,directory:selected.directory,project,key:selected.key,leaseDirectory:policy.leaseDirectory,proof,control:actual.leaseControl});await store.recheck();await tools.recheck();await check();if(reuseReady&&await observePythonReadyV1(selected,host,source.manifest.sha256,source.lock.sha256,actual.leaseControl)){await store.recheck();await tools.recheck();await check();}else{const lockText=await source.lockText(sourceObserver(actual.leaseControl));actual.budget();ready.invalidate();const env=Object.freeze({...bounded,...selected.variables,...authority.network.offline?{UV_OFFLINE:"1"}:{}}),child=ownedNativeToolPortV1(env,actual.leaseControl),fleet=fleetUvPortV1(fleetFetchContextV1(env,root),lockText,line=>console.log(line),undefined,env,()=>{actual.budget();actual.leaseControl.signal.throwIfAborted();}),command=selectPackageManagerV1("python").render("sync",{platform:process.platform,settings:{project:selected.root},lists:{groups:selected.groups}});
++   try{requireToolchainKeyV1(selected.directory,selected.identity);const resource=compilerStateResourceV1(join(store.root,"python","projects",project)),proof=captureResourceLeaseWriterProofV1(lease,policy.leaseDirectory,resource,actual.leaseControl),ready=pythonReadyWriterV1({storageRoot:policy.root,directory:selected.directory,project,key:selected.key,leaseDirectory:policy.leaseDirectory,proof,control:actual.leaseControl});await store.recheck();await tools.recheck();await check();if(reuseReady&&await observePythonReadyV1(selected,host,source.manifest.sha256,source.lock.sha256,actual.leaseControl)){await store.recheck();await tools.recheck();await check();}else{const lockText=await source.lockText(sourceObserver(actual.leaseControl));actual.budget();ready.invalidate();const env=Object.freeze({...bounded,...selected.variables,...authority.network.offline?{UV_OFFLINE:"1"}:{}}),child=ownedNativeToolPortV1(env,actual.leaseControl),fleet=fleetUvPortV1(fleetFetchContextV1(env,root),lockText,line=>console.log(line),undefined,env,()=>{actual.budget();actual.leaseControl.signal.throwIfAborted();}),command=selectPackageManagerV1("python").render("sync",{platform:process.platform,settings:{project:selected.root},lists:{groups:selected.groups}});
+     await actual.advance("native-dependencies:python");try{await fleet.before(env as Record<string,string>);await child.run(command.executable,[...command.arguments],root,actual.leaseControl.signal);actual.budget();await fleet.after(env as Record<string,string>);}finally{await fleet.release();}await store.recheck();await tools.recheck();await check();const executable=join(selected.directory,process.platform==="win32"?"Scripts/python.exe":"bin/python"),version=(await child.capture(executable,["-I","-S","-B","-c","import sys;print('%d.%d.%d' % sys.version_info[:3])"],root,actual.leaseControl.signal)).trim();if(version!==pythonInterpreterV1(selected.series,host).version)throw Error("Pinned Python environment interpreter required");const binary=await observePhysicalFileV1(realpathSync(executable),sourceObserver(actual.leaseControl,readySchema.definitions.Protocol.const.maximumInterpreterBytes));await store.recheck();await tools.recheck();await check();ready.publish({version:1,project,key:selected.key,manifestSha256:source.manifest.sha256,lockSha256:source.lock.sha256,host,interpreterSha256:binary.sha256,interpreterVersion:version});await actual.advance("native-dependencies:python-ready:"+selected.key);}
++    recordToolchainKeyV1(selected.directory,selected.identity);
+    }catch(error){failed=true;failure=error;}
+    if(failed&&!actual.leaseControl.signal.aborted)try{await store.recheck();await tools.recheck();await check();}catch(error){if(!Object.is(failure,error))failure=new AggregateError([failure,error],"Python synchronization and final source check failed");}
+    try{lease.release();}catch(error){if(failed&&!Object.is(failure,error))throw new AggregateError([failure,error],"Python synchronization and writer release failed");throw error;}if(failed)throw failure;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts
+index 9516626..38e90c9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts
+@@ -17,7 +17,7 @@ import { repoToolCacheEnv } from "../../../../🏃️process/🌿️environment/
+ import { cargoToolCommandV1, requireWasmBindgenLocksV1, wasmBindgenVersion, wasmBindgenCommandMatchesV1 } from "../../../🦀️cargo/🕸️wasm-bindgen/🟦️.ts";
+ import { selectPackageManagerV1 } from "../🔌️managers/📚️catalog/🟦️.ts";
+ import { repositoryCachePartitionRootV1 } from "../../../../📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
+-import { NATIVE_TOOLCHAINS_V1, pythonEnvironmentOfProjectV1, toolchainMessageV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
++import { NATIVE_TOOLCHAINS_V1, pythonEnvironmentOfProjectV1, recordToolchainKeyV1, requireToolchainKeyV1, toolchainMessageV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
+ import { toolPinValueV1 } from "../../../../🏗️build/🧰️tool-setup/🟦️.ts";
+ import { pinnedCargoToolsEnvironmentV1, pinnedGoEnvironmentV1, pinnedUvEnvironmentV1, provisionInterpretersV1 } from "../../🛠️tools/🧰️native/🟦️.ts";
+ import { systemNativeToolPortV1 } from "../../🛠️tools/🧰️native/🔌️port/🟦️.ts";
+@@ -84,10 +84,12 @@ export async function prepareDependencies(kind: string, workspace: string, invoc
+     await phase.advance("native-dependencies:python-interpreter");
+     await interpreters([plan.series]);
+     phase.budget();
++    requireToolchainKeyV1(plan.directory, plan.identity);
+     const uvFleet = fleetUvPortV1(fleetFetchContextV1(process.env, workspace), readFileSync(join(workspace, plan.root, "uv.lock"), "utf8"), line => console.log(line));
+     await uvFleet.before(planned as Record<string, string>);
+     await run(...render("python", "sync", { settings: { project: plan.root }, lists: { groups: plan.groups } }), false, planned);
+     await uvFleet.after(planned as Record<string, string>);
++    recordToolchainKeyV1(plan.directory, plan.identity);
+   }
+   else if (kind === "cargo") { const admitted = new Set(discoverCargoWorkspaces(workspace).map(owner => owner.manifest)); for (const manifest of cargoSyncManifestsV1(workspace)) { if (admitted.has(manifest)) await runPreparedCargoDependencyPairV1(workspace,manifest,invocation,storage,runner,phase); else await run("cargo", ["fetch", "--locked", "--manifest-path", manifest]); } }
+   else if (kind === "cargo-lock") { for (const manifest of cargoSyncManifestsV1(workspace)) await run(...render("rust", "lock", { manifest })); }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🐍️python.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🐍️python.ts
+index f6f00f3..f07c2e4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🐍️python.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🐍️python.ts
+@@ -1,11 +1,11 @@
+ import {existsSync} from "node:fs";
+ import {join} from "node:path";
+-import {pythonEnvironmentInterpreterV1,pythonEnvironmentOfProjectV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
++import {pythonEnvironmentInterpreterV1,pythonEnvironmentOfProjectV1,toolchainKeyStateV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
+ import {repositoryCachePartitionRootV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
+ 
+ /** 🐍️ Checks the exact issued dependency partition for the current locked workspace interpreter. */
+ export function repositoryPythonEnvironmentMissingV1(workspace:string):boolean{
+  if(!existsSync(join(workspace,"pyproject.toml"))||!existsSync(join(workspace,"uv.lock")))return false;
+  const roots={dependencies:repositoryCachePartitionRootV1(workspace,"dependencies"),tools:repositoryCachePartitionRootV1(workspace,"tools")};
+- try{return !existsSync(pythonEnvironmentInterpreterV1(pythonEnvironmentOfProjectV1(workspace,"workspace",roots)));}catch{return true;}
++ try{const plan=pythonEnvironmentOfProjectV1(workspace,"workspace",roots);return !existsSync(pythonEnvironmentInterpreterV1(plan))||toolchainKeyStateV1(plan.directory,plan.identity)==="collision";}catch{return true;}
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🐍️python/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🐍️python/🟦️.ts
+index ab1ebfb..03d8ab1 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🐍️python/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🐍️python/🟦️.ts
+@@ -29,14 +29,16 @@ export function requireWorkspaceTestPythonSuccessV1(result:{status:number|null;s
+ 
+ /** 🎟️ Resolves the installed workspace interpreter through registered uv without creating an environment or downloading. */
+ export async function workspaceTestPythonEnvironmentV1(checkout:string,environment:NodeJS.ProcessEnv,signal:AbortSignal):Promise<NodeJS.ProcessEnv>{
+- const{pythonEnvironmentOfProjectV1,nativeDistributionV1,toolchainHostV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts"),{repositoryCachePartitionRootV1}=await import("../../../📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),{runToolV1}=await import("../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts"),{findToolV1}=await import("../../../../../../../🔨️modules/🏃️process/🧰️tools/📖️registry/🟦️.ts");
++ const{pythonEnvironmentOfProjectV1,nativeDistributionV1,requireToolchainKeyV1,toolchainHostV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts"),{repositoryCachePartitionRootV1}=await import("../../../📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),{runToolV1}=await import("../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts"),{findToolV1}=await import("../../../../../../../🔨️modules/🏃️process/🧰️tools/📖️registry/🟦️.ts");
+  signal.throwIfAborted();
+  const{preparedNativeToolV1}=await import("../../../⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/🟦️.ts"),toolsRoot=repositoryCachePartitionRootV1(checkout,"tools"),host=toolchainHostV1(),managerLocator=findToolV1(protocol.manager)?.locate.find(row=>row.kind==="environment");
+  if(!managerLocator||managerLocator.kind!=="environment")throw refuseBuildV1("invalid","suites.registered-uv-environment-locator-required");
+  const managerBinary=nativeDistributionV1(protocol.manager as "uv",host).binaries.find(name=>/^uv(?:\.exe)?$/u.test(name));
+  if(!managerBinary)throw refuseBuildV1("failed","suites.pinned-uv-distribution-requires-its-uv-binary");
+  const manager=join(preparedNativeToolV1(protocol.manager as "uv",host,toolsRoot,environment),managerBinary);
+- const plan=pythonEnvironmentOfProjectV1(checkout,protocol.project,{dependencies:repositoryCachePartitionRootV1(checkout,"dependencies"),tools:toolsRoot}),result=await runToolV1(protocol.manager,workspaceTestPythonArgumentsV1(plan.series),{root:checkout,cwd:checkout,env:workspaceTestPythonVariablesV1(environment,plan.variables,managerLocator.name,manager),signal,capture:true,check:false,maxBuffer:protocol.maximumOutputBytes,heavy:false,caller:import.meta.url});
++ const plan=pythonEnvironmentOfProjectV1(checkout,protocol.project,{dependencies:repositoryCachePartitionRootV1(checkout,"dependencies"),tools:toolsRoot});
++ requireToolchainKeyV1(plan.directory,plan.identity);
++ const result=await runToolV1(protocol.manager,workspaceTestPythonArgumentsV1(plan.series),{root:checkout,cwd:checkout,env:workspaceTestPythonVariablesV1(environment,plan.variables,managerLocator.name,manager),signal,capture:true,check:false,maxBuffer:protocol.maximumOutputBytes,heavy:false,caller:import.meta.url});
+  requireWorkspaceTestPythonSuccessV1(result,signal);
+  const executable=readWorkspaceTestPythonOutputV1(result.stdout,plan.interpreters),locator=findToolV1(protocol.tool)?.locate.find(row=>row.kind==="environment");
+  if(!locator||locator.kind!=="environment")throw refuseBuildV1("invalid","suites.registered-python-environment-locator-required");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts
+index 5f69aee..ba8db20 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts
+@@ -2,7 +2,7 @@ import {existsSync,lstatSync} from "node:fs";
+ import {join,resolve} from "node:path";
+ import type {ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+-import {pythonEnvironmentInterpreterV1,pythonEnvironmentOfProjectV1,toolchainRootsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
++import {pythonEnvironmentInterpreterV1,pythonEnvironmentOfProjectV1,requireToolchainKeyV1,toolchainRootsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
+ import {readNativeCallerAuthorityV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+ import {rootDevPlaygroundRequestV1} from "../../🌱️birth/📨️playground-request/🟦️.ts";
+ import {requireReceivedPlaygroundCutControlV1,requireReceivedPlaygroundExecutionRootV1,withReceivedPlaygroundCutV1,type PlaygroundSourceCutV1} from "../🟦️.ts";
+@@ -36,7 +36,9 @@ function admitCapturedDependenciesV1(root:string,workspace:string):true{
+  if(!lstatSync(join(root,"node_modules"),{throwIfNoEntry:false})?.isDirectory())throw refuseDevV1("invalid","cut.captured-workspace-dependency-bindings-required");
+  const project=existsSync(join(root,"pyproject.toml")),lock=existsSync(join(root,"uv.lock"));
+  if(project!==lock)throw refuseDevV1("invalid","cut.complete-captured-python-dependency-declaration-required");
+- if(project&&!existsSync(pythonEnvironmentInterpreterV1(pythonEnvironmentOfProjectV1(root,"workspace",toolchainRootsV1(workspace)))))throw refuseDevV1("invalid","cut.prepared-python-environment-for-captured-workspace-lock");
++ const prepared=project?pythonEnvironmentOfProjectV1(root,"workspace",toolchainRootsV1(workspace)):undefined;
++ if(prepared)requireToolchainKeyV1(prepared.directory,prepared.identity);
++ if(prepared&&!existsSync(pythonEnvironmentInterpreterV1(prepared)))throw refuseDevV1("invalid","cut.prepared-python-environment-for-captured-workspace-lock");
+  return true;
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🖥️host/🏗️materialization/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🖥️host/🏗️materialization/🟦️.ts
+index d141f20..90841d5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🖥️host/🏗️materialization/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🖥️host/🏗️materialization/🟦️.ts
+@@ -4,7 +4,7 @@ import { testLevelBudgetMs } from "../../../../../../🔨️modules/🏃️proce
+ import { REPO_TEST_DOMAIN_REL, REPO_TEST_RUST_PACKAGE_REL, REPO_TEST_PYTHON_HOST_REL, REPO_TEST_DOTNET_PACKAGE_REL, type MaterializedHost } from "../../🧱️contract/🟦️.ts";
+ import { type Implementation, type TestRole } from "@semio-tech/framework/test/adapter";
+ import { type DiscoveredCase, type OracleHostPackage, agentCacheRoot, loadOracleRegistry, markOutputDir, markRunComplete, oracleHostModule, oracleHostPackagesFor, subjectHostPackagesFor, testCacheDir, testTaxonomy } from "../../📦️packages/🟦️typescript/🟦️.ts";
+-import { provisionedPythonV1, pythonEnvironmentMissingV1, pythonOracleEnvironmentV1, toolchainRootsV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
++import { provisionedPythonV1, pythonEnvironmentMissingV1, pythonOracleEnvironmentV1, recordToolchainKeyV1, requireToolchainKeyV1, toolchainRootsV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
+ import { runProbe } from "@semio-tech/repo-lib/process";
+ import { writeCanonicalGoWorkspaceOverlay } from "@semio-tech/repo-lib/testing";
+ import { cargoLibraryIdentifier, rustIdentifiersOf, rustPackageReferenced, rustSubjectPackage } from "../../🕸️dependencies/🟨️.mjs";
+@@ -339,6 +339,11 @@ export function provisionPythonInterpreter(repoRoot: string, base: string, decla
+   const environment = (): NodeJS.ProcessEnv => ({ ...repositoryTestArtifactEnvironmentV1(repoRoot), PIP_CACHE_DIR: plan.cache });
+   const interpreter = join(dir, process.platform === "win32" ? "Scripts" : "bin", process.platform === "win32" ? "python.exe" : "python3");
+   const stampPath = join(dir, "🧾️packages.json");
++  try {
++    requireToolchainKeyV1(dir, plan.identity);
++  } catch (error) {
++    return { interpreter: base, problems: [`python oracle host: ${(error as Error).message}`] };
++  }
+   const stamp = existsSync(stampPath) ? (JSON.parse(readFileSync(stampPath, "utf8")) as { signature?: string; baseSites?: string[] }) : null;
+   if (stamp?.signature === signature && Array.isArray(stamp.baseSites) && existsSync(interpreter)) return { interpreter, problems: [] };
+ 
+@@ -357,6 +362,7 @@ export function provisionPythonInterpreter(repoRoot: string, base: string, decla
+       return { interpreter: base, problems };
+     }
+   }
++  recordToolchainKeyV1(dir, plan.identity);
+   const baseSites = pythonSiteDirectories(repoRoot, base);
+   const ownSites = pythonSiteDirectories(repoRoot, interpreter);
+   if (baseSites === null || ownSites === null) {

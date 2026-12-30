@@ -1,0 +1,23 @@
+{
+  "schema": "semio.pdf.reload-large.evidence/v1",
+  "fixtures": {
+    "1200k": {
+      "minBytes": 1100000,
+      "maxBytes": 1300000,
+      "images": 6,
+      "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96"
+    },
+    "3m": {
+      "minBytes": 2800000,
+      "maxBytes": 3100000,
+      "images": 15,
+      "sampleSha256": "ab10d506bb7cf778b73bfeb4511e1e1293fb72c774e2dcb396f9173dd0939533"
+    },
+    "8m": {
+      "minBytes": 7800000,
+      "maxBytes": 8300000,
+      "images": 41,
+      "sampleSha256": "1bae17b9c8213ecd9c748d13d5ec1b44f7e51e8f191406e9b9fce0780dbcb5ec"
+    }
+  }
+}

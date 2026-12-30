@@ -1,0 +1,1334 @@
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:36:28
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:37:13
+@@ -23,6 +23,7 @@
+ [dependencies]
+ semio-framework-pack = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+ semio-framework-async = { workspace = true }
++semio-framework-deflate = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
+ semio-framework-artifact-reference = { workspace = true }
+ semio-os-kernel = { workspace = true }
+ semio-plugin = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🦀️.rs	2026-12-23 21:36:28
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🦀️.rs	2026-12-23 21:37:13
+@@ -10,6 +10,18 @@
+         #[path = "."]
+         pub mod artifacts {
+             #[path = "."]
++            pub mod three_mf {
++                #[path = "."]
++                pub mod v1_3 {
++                    #[path = "."]
++                    pub mod any {
++                        #[path = "🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs"]
++                        mod component;
++                        pub use component::*;
++                    }
++                }
++            }
++            #[path = "."]
+             pub mod gltf {
+                 #[path = "."]
+                 pub mod v2_0 {
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/📜️representation.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/📜️representation.json
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/📜️representation.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/📜️representation.json	2026-12-23 21:47:01
+@@ -0,0 +1,15 @@
++{
++  "representations": [
++    {
++      "id": "s.stdio.3mf.standard.1-3.representation.document",
++      "standard": "s.stdio.3mf.standard.1-3",
++      "representation": "document",
++      "mimes": ["model/3mf"],
++      "extensions": [".3mf"],
++      "is_binary": true,
++      "aliases": [],
++      "neutral": true,
++      "status": "declared"
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs	2026-12-23 21:47:01
+@@ -0,0 +1,133 @@
++//! 🖨️ `s.stdio.semio@v1/mesh` into 3MF Core 1.3: an OPC package (content types, root relationship, one model part) in
++//! millimetres. Each mesh becomes one build object. Coincident corners are welded, because 3MF joins triangles only through
++//! shared vertex indices, and triangles that collapse in the weld are left out. Normals, texture coordinates, colours and
++//! materials are not written.
++//!
++//! @see <https://github.com/3MFConsortium/spec_core/blob/master/3MF%20Core%20Specification.md>
++
++use semio_framework_deflate::zip_archive::ZipWriter;
++use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioTopology};
++use std::collections::HashMap;
++use std::fmt::Write;
++
++/// 🗂️ The OPC part naming the media type of every other part.
++pub const CONTENT_TYPES_PART: &str = "[Content_Types].xml";
++/// 🔗️ The OPC part naming the model part.
++pub const RELATIONSHIPS_PART: &str = "_rels/.rels";
++/// 🧊️ The part holding the geometry.
++pub const MODEL_PART: &str = "3D/3dmodel.model";
++
++const CONTENT_TYPES: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>";
++const RELATIONSHIPS: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>";
++
++/// 🧩️ Welded vertices and the triangles that join them.
++struct Surface {
++    vertices: Vec<[f64; 3]>,
++    triangles: Vec<[u32; 3]>,
++}
++
++/// 🏷️ The 3MF representation this codec publishes, as `📜️representation.json` declares it; no stdio artifact owns 3MF.
++pub fn formats() -> Result<Vec<semio_plugin::io::FormatDescriptor>, semio_plugin::ArtifactDefinitionError> {
++    Ok(vec![semio_plugin::io::FormatDescriptor {
++        kind_id: "s.stdio.3mf.standard.1-3.representation.document".into(),
++        short_id: "3mf".into(),
++        aliases: Vec::new(),
++        mimes: vec!["model/3mf".into()],
++        extensions: vec![".3mf".into()],
++        name: "3MF".into(),
++        full_name: "3D Manufacturing Format".into(),
++        neutral: true,
++        dir_name: "🖨️3mf".into(),
++        is_binary: true,
++    }])
++}
++
++fn weld(mesh: &SemioMesh) -> Result<Surface, String> {
++    let mut surface = Surface { vertices: Vec::new(), triangles: Vec::new() };
++    let mut welded = HashMap::<[u64; 3], u32>::new();
++    for primitive in &mesh.primitives {
++        if primitive.topology != SemioTopology::Triangles {
++            return Err(format!("3mf: primitive '{}' is not a triangle surface", primitive.id));
++        }
++        let corners = if primitive.indices.is_empty() { (0..primitive.positions.len() as u32).collect() } else { primitive.indices.clone() };
++        if corners.len() % 3 != 0 {
++            return Err(format!("3mf: primitive '{}' does not group into triangles", primitive.id));
++        }
++        for triangle in corners.chunks_exact(3) {
++            let mut face = [0u32; 3];
++            for (slot, &corner) in face.iter_mut().zip(triangle) {
++                let point = primitive.positions.get(corner as usize).ok_or_else(|| format!("3mf: primitive '{}' names a missing vertex", primitive.id))?;
++                let position = [point.x + 0.0, point.y + 0.0, point.z + 0.0];
++                if position.iter().any(|value| !value.is_finite()) {
++                    return Err(format!("3mf: primitive '{}' has a non-finite coordinate", primitive.id));
++                }
++                *slot = *welded.entry(position.map(f64::to_bits)).or_insert_with(|| {
++                    surface.vertices.push(position);
++                    (surface.vertices.len() - 1) as u32
++                });
++            }
++            if face[0] != face[1] && face[1] != face[2] && face[0] != face[2] {
++                surface.triangles.push(face);
++            }
++        }
++    }
++    Ok(surface)
++}
++
++fn attribute(value: &str) -> String {
++    let mut out = String::with_capacity(value.len());
++    for character in value.chars() {
++        match character {
++            '&' => out.push_str("&amp;"),
++            '<' => out.push_str("&lt;"),
++            '>' => out.push_str("&gt;"),
++            '"' => out.push_str("&quot;"),
++            '\t' | '\n' | '\r' => out.push(' '),
++            other if other < ' ' => {}
++            other => out.push(other),
++        }
++    }
++    out
++}
++
++/// 📝️ The model part's XML: coordinates are the snapshot's own, read as millimetres, in shortest round-trip form.
++pub fn model_xml(snapshot: &SemioMeshSnapshot) -> Result<String, String> {
++    let mut resources = String::new();
++    let mut build = String::new();
++    let mut id = 0usize;
++    for mesh in &snapshot.meshes {
++        let surface = weld(mesh)?;
++        if surface.triangles.is_empty() {
++            continue;
++        }
++        id += 1;
++        let _ = write!(resources, "<object id=\"{id}\" type=\"model\" name=\"{}\"><mesh><vertices>", attribute(&mesh.id));
++        for [x, y, z] in &surface.vertices {
++            let _ = write!(resources, "<vertex x=\"{x}\" y=\"{y}\" z=\"{z}\"/>");
++        }
++        resources.push_str("</vertices><triangles>");
++        for [v1, v2, v3] in &surface.triangles {
++            let _ = write!(resources, "<triangle v1=\"{v1}\" v2=\"{v2}\" v3=\"{v3}\"/>");
++        }
++        resources.push_str("</triangles></mesh></object>");
++        let _ = write!(build, "<item objectid=\"{id}\"/>");
++    }
++    if id == 0 {
++        return Err("3mf: there is no triangle surface to write".into());
++    }
++    Ok(format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model unit=\"millimeter\" xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources>{resources}</resources><build>{build}</build></model>"))
++}
++
++/// 📦️ The whole package; equal snapshots give equal bytes.
++pub fn encode_3mf(snapshot: &SemioMeshSnapshot) -> Result<Vec<u8>, String> {
++    let model = model_xml(snapshot)?;
++    let mut package = ZipWriter::new();
++    for (part, text) in [(CONTENT_TYPES_PART, CONTENT_TYPES), (RELATIONSHIPS_PART, RELATIONSHIPS), (MODEL_PART, model.as_str())] {
++        package.add(part, text.as_bytes()).map_err(|error| format!("3mf: {error}"))?;
++    }
++    package.finish().map_err(|error| format!("3mf: {error}"))
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🧪️tests/🦀️.rs	2026-12-23 21:47:01
+@@ -0,0 +1,115 @@
++//! 🧪️ The 3MF codec against the language-agnostic fixture its TypeScript twin judges with three.js.
++//!
++//! @see ../../../../../../../🧪️tests/🖨️3mf/🟦️.test.ts
++
++use super::{encode_3mf, MODEL_PART};
++use semio_framework_deflate::zip_archive::{ZipArchive, ZipWriter};
++use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
++use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology};
++use semio_s_artifact_stdio_semio_mesh_import::deserializers::artifacts::three_mf::v1_3::any::decode_3mf;
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("../../../../../../../🧪️tests/🖨️3mf/🧫️fixtures/🔣️.json")).expect("3mf fixture")
++}
++
++fn rows<'a>(value: &'a serde_json::Value, key: &str) -> &'a Vec<serde_json::Value> {
++    value[key].as_array().unwrap_or_else(|| panic!("fixture has a `{key}` array"))
++}
++
++fn package(parts: &serde_json::Value) -> Vec<u8> {
++    let mut writer = ZipWriter::new();
++    for (name, text) in parts.as_object().expect("parts") {
++        writer.add(name, text.as_str().expect("part text").as_bytes()).expect("part");
++    }
++    writer.finish().expect("archive")
++}
++
++fn canonical(triangles: &[[[f64; 3]; 3]]) -> Vec<String> {
++    let mut keys: Vec<String> = triangles
++        .iter()
++        .map(|triangle| {
++            let corners = triangle.map(|corner| corner.map(|value| format!("{}", (value * 1e4).round() / 1e4 + 0.0)).join(","));
++            (0..3).map(|start| [0, 1, 2].map(|offset| corners[(start + offset) % 3].as_str()).join(";")).min().expect("three rotations")
++        })
++        .collect();
++    keys.sort();
++    keys
++}
++
++fn triangles(snapshot: &SemioMeshSnapshot) -> Vec<[[f64; 3]; 3]> {
++    snapshot
++        .meshes
++        .iter()
++        .flat_map(|mesh| &mesh.primitives)
++        .flat_map(|primitive| primitive.indices.chunks_exact(3).map(move |face| [face[0], face[1], face[2]].map(|index| primitive.positions[index as usize]).map(|point| [point.x, point.y, point.z])))
++        .collect()
++}
++
++fn expected(row: &serde_json::Value) -> Vec<[[f64; 3]; 3]> {
++    serde_json::from_value(row["triangles"].clone()).expect("triangles")
++}
++
++#[test]
++fn fixture_packages_read_as_placed_millimetre_triangles() {
++    for row in rows(&fixture(), "import") {
++        let decoded = decode_3mf(&package(&row["parts"])).unwrap_or_else(|error| panic!("{}: {error}", row["name"]));
++        assert_eq!(canonical(&triangles(&decoded)), canonical(&expected(row)), "{}", row["name"]);
++        let names: Vec<&str> = decoded.meshes.iter().map(|mesh| mesh.id.as_str()).collect();
++        let declared: Vec<&str> = rows(row, "meshes").iter().map(|name| name.as_str().expect("mesh name")).collect();
++        assert_eq!(names, declared, "{}", row["name"]);
++    }
++}
++
++#[test]
++fn broken_packages_are_refused_with_their_reason() {
++    for row in rows(&fixture(), "refusals") {
++        let error = decode_3mf(&package(&row["parts"])).expect_err("refused");
++        assert!(error.contains(row["reason"].as_str().expect("reason")), "{}: {error}", row["name"]);
++    }
++    assert!(decode_3mf(b"solid not a package").is_err());
++}
++
++#[test]
++fn written_packages_hold_the_fixture_parts_and_read_back() {
++    for row in rows(&fixture(), "export") {
++        let meshes = rows(row, "meshes")
++            .iter()
++            .map(|mesh| {
++                let id = mesh["id"].as_str().expect("id").to_string();
++                let positions: Vec<[f64; 3]> = serde_json::from_value(mesh["positions"].clone()).expect("positions");
++                let indices = serde_json::from_value(mesh["indices"].clone()).expect("indices");
++                let primitive = SemioPrimitive { id: format!("{id}-surface"), topology: SemioTopology::Triangles, positions: positions.into_iter().map(|[x, y, z]| SemioPoint3 { x, y, z }).collect(), indices, ..SemioPrimitive::default() };
++                SemioMesh { id, primitives: vec![primitive] }
++            })
++            .collect();
++        let snapshot = SemioMeshSnapshot { meshes, ..SemioMeshSnapshot::default() };
++        let bytes = encode_3mf(&snapshot).expect("encodes");
++        assert_eq!(bytes, encode_3mf(&snapshot).expect("encodes"), "deterministic");
++        let archive = ZipArchive::parse(&bytes).expect("zip");
++        for (name, text) in row["parts"].as_object().expect("parts") {
++            assert_eq!(String::from_utf8(archive.read(name, 1 << 20).expect("part")).expect("utf-8"), text.as_str().expect("text"), "{name}");
++        }
++        assert!(row["parts"].get(MODEL_PART).is_some());
++        let decoded = decode_3mf(&bytes).expect("reads back");
++        assert_eq!(canonical(&triangles(&decoded)), canonical(&expected(row)));
++        let counts: Vec<u64> = decoded.meshes.iter().map(|mesh| mesh.primitives[0].positions.len() as u64).collect();
++        assert_eq!(counts, rows(row, "vertexCounts").iter().filter_map(serde_json::Value::as_u64).collect::<Vec<_>>());
++    }
++}
++
++#[test]
++fn the_published_representation_is_the_declared_one() {
++    let declared: serde_json::Value = serde_json::from_str(include_str!("../📜️representation.json")).expect("representation");
++    let expected = &declared["representations"][0];
++    let descriptors = super::formats().expect("descriptors");
++    let [descriptor] = descriptors.as_slice() else { panic!("one representation") };
++    assert_eq!(descriptor.kind_id, expected["id"]);
++    assert_eq!(serde_json::json!(descriptor.mimes), expected["mimes"]);
++    assert_eq!(serde_json::json!(descriptor.extensions), expected["extensions"]);
++    assert_eq!(descriptor.is_binary, expected["is_binary"]);
++}
++
++#[test]
++fn a_surface_without_triangles_is_refused() {
++    assert!(encode_3mf(&SemioMeshSnapshot::default()).is_err());
++}
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:36:28
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:37:19
+@@ -22,6 +22,8 @@
+ [dependencies]
+ semio-framework-pack = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+ semio-framework-async = { workspace = true }
++semio-framework-deflate = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xml = { path = "../../../../../../../../../📰️xml/📦️packages/🦀️rust" }
+ semio-framework-artifact-reference = { workspace = true }
+ semio-os-kernel = { workspace = true }
+ semio-plugin = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🦀️.rs	2026-12-23 21:36:28
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🦀️.rs	2026-12-23 21:37:13
+@@ -10,6 +10,18 @@
+         #[path = "."]
+         pub mod artifacts {
+             #[path = "."]
++            pub mod three_mf {
++                #[path = "."]
++                pub mod v1_3 {
++                    #[path = "."]
++                    pub mod any {
++                        #[path = "🧩️deserializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs"]
++                        mod component;
++                        pub use component::*;
++                    }
++                }
++            }
++            #[path = "."]
+             pub mod gltf {
+                 #[path = "."]
+                 pub mod v2_0 {
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs	2026-12-23 21:37:13
+@@ -0,0 +1,243 @@
++//! 🖨️ 3MF into `s.stdio.semio@v1/mesh`: the model part the root relationship names, every build item placed with its
++//! transforms and components (production-extension `path` parts included), scaled from the declared unit into millimetres.
++//! One mesh per build item. Materials, colours, textures and slicer settings are not read.
++//!
++//! @see <https://github.com/3MFConsortium/spec_core/blob/master/3MF%20Core%20Specification.md>
++//! @see <https://github.com/3MFConsortium/spec_production/blob/master/3MF%20Production%20Extension.md>
++
++use semio_framework_deflate::zip_archive::ZipArchive;
++use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
++use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology};
++use semio_s_artifact_stdio_xml::{schema::snapshot::XmlNode, XmlSnapshot};
++use std::collections::{BTreeMap, BTreeSet};
++use std::rc::Rc;
++
++/// 📏️ Most bytes one inflated part may take.
++pub const MAXIMUM_PART_BYTES: usize = 64 << 20;
++/// 🔺️ Most triangles, and most vertices, the placed model may hold.
++pub const MAXIMUM_ELEMENTS: usize = 1_000_000;
++const MAXIMUM_PLACEMENTS: usize = 10_000;
++const MAXIMUM_DEPTH: usize = 16;
++const MODEL_RELATIONSHIP: &str = "http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel";
++const IDENTITY: [f64; 12] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0];
++
++/// 📌️ One object placed by a build item or a component.
++struct Placement {
++    part: Option<String>,
++    object: u32,
++    transform: [f64; 12],
++}
++
++/// 🧊️ One object resource.
++#[derive(Default)]
++struct Object {
++    name: Option<String>,
++    vertices: Vec<[f64; 3]>,
++    triangles: Vec<[u32; 3]>,
++    components: Vec<Placement>,
++}
++
++/// 📄️ One parsed model part.
++struct Model {
++    millimetres: f64,
++    objects: BTreeMap<u32, Object>,
++    build: Vec<Placement>,
++}
++
++/// 🗂️ The package and the model parts read from it so far.
++struct Package<'bytes> {
++    archive: ZipArchive<'bytes>,
++    models: BTreeMap<String, Rc<Model>>,
++    placements: usize,
++}
++
++fn local(name: &str) -> &str {
++    name.rsplit(':').next().unwrap_or(name)
++}
++
++fn elements<'a>(node: &'a XmlNode, tag: &'a str) -> impl Iterator<Item = &'a XmlNode> {
++    let children: &[XmlNode] = match node {
++        XmlNode::Element { children, .. } => children,
++        _ => &[],
++    };
++    children.iter().filter(move |child| matches!(child, XmlNode::Element { name, .. } if local(name) == tag))
++}
++
++fn element<'a>(node: &'a XmlNode, tag: &'a str) -> Option<&'a XmlNode> {
++    elements(node, tag).next()
++}
++
++fn attribute<'a>(node: &'a XmlNode, key: &str) -> Option<&'a str> {
++    match node {
++        XmlNode::Element { attrs, .. } => attrs.iter().find(|attribute| !attribute.name.starts_with("xmlns") && local(&attribute.name) == key).map(|attribute| attribute.value.as_str()),
++        _ => None,
++    }
++}
++
++fn number<T: std::str::FromStr>(node: &XmlNode, key: &str) -> Result<T, String> {
++    attribute(node, key).and_then(|value| value.trim().parse().ok()).ok_or_else(|| format!("3mf: attribute '{key}' is missing or not a number"))
++}
++
++fn transform(node: &XmlNode) -> Result<[f64; 12], String> {
++    let Some(text) = attribute(node, "transform") else { return Ok(IDENTITY) };
++    let values = text.split_ascii_whitespace().map(|value| value.parse::<f64>().ok().filter(|value| value.is_finite())).collect::<Option<Vec<_>>>();
++    values.and_then(|values| <[f64; 12]>::try_from(values).ok()).ok_or_else(|| "3mf: a transform needs 12 finite numbers".into())
++}
++
++fn placement(node: &XmlNode) -> Result<Placement, String> {
++    Ok(Placement { part: attribute(node, "path").map(|path| path.trim_start_matches('/').to_string()), object: number(node, "objectid")?, transform: transform(node)? })
++}
++
++fn object(node: &XmlNode) -> Result<Object, String> {
++    let mut object = Object { name: attribute(node, "name").filter(|name| !name.is_empty()).map(str::to_string), ..Object::default() };
++    if let Some(mesh) = element(node, "mesh") {
++        for vertex in element(mesh, "vertices").into_iter().flat_map(|vertices| elements(vertices, "vertex")) {
++            let position: [f64; 3] = [number(vertex, "x")?, number(vertex, "y")?, number(vertex, "z")?];
++            if position.iter().any(|value| !value.is_finite()) {
++                return Err("3mf: a vertex has a non-finite coordinate".into());
++            }
++            object.vertices.push(position);
++        }
++        for triangle in element(mesh, "triangles").into_iter().flat_map(|triangles| elements(triangles, "triangle")) {
++            let face: [u32; 3] = [number(triangle, "v1")?, number(triangle, "v2")?, number(triangle, "v3")?];
++            if face.iter().any(|index| *index as usize >= object.vertices.len()) {
++                return Err("3mf: a triangle names a missing vertex".into());
++            }
++            if face[0] != face[1] && face[1] != face[2] && face[0] != face[2] {
++                object.triangles.push(face);
++            }
++        }
++    }
++    for component in element(node, "components").into_iter().flat_map(|components| elements(components, "component")) {
++        object.components.push(placement(component)?);
++    }
++    Ok(object)
++}
++
++fn compose(first: &[f64; 12], then: &[f64; 12]) -> [f64; 12] {
++    std::array::from_fn(|index| {
++        let (row, column) = (index / 3, index % 3);
++        let product: f64 = (0..3).map(|inner| first[row * 3 + inner] * then[inner * 3 + column]).sum();
++        if row == 3 { product + then[9 + column] } else { product }
++    })
++}
++
++fn determinant(m: &[f64; 12]) -> f64 {
++    m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6])
++}
++
++impl Package<'_> {
++    fn xml(&self, part: &str) -> Result<XmlNode, String> {
++        let header = self.archive.entries().iter().find(|entry| entry.name.eq_ignore_ascii_case(part)).ok_or_else(|| format!("3mf: part '{part}' is missing"))?;
++        let bytes = self.archive.read_entry(header, MAXIMUM_PART_BYTES).map_err(|error| format!("3mf: {error}"))?;
++        let text = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(&bytes);
++        XmlSnapshot::import_utf8(text).map_err(|error| format!("3mf: part '{part}': {error}"))?.doc.root.ok_or_else(|| format!("3mf: part '{part}' is empty"))
++    }
++
++    fn model(&mut self, part: &str) -> Result<Rc<Model>, String> {
++        if let Some(model) = self.models.get(part) {
++            return Ok(Rc::clone(model));
++        }
++        let root = self.xml(part)?;
++        if !matches!(&root, XmlNode::Element { name, .. } if local(name) == "model") {
++            return Err(format!("3mf: part '{part}' is not a model"));
++        }
++        let millimetres = match attribute(&root, "unit").unwrap_or("millimeter") {
++            "micron" => 0.001,
++            "millimeter" => 1.0,
++            "centimeter" => 10.0,
++            "inch" => 25.4,
++            "foot" => 304.8,
++            "meter" => 1000.0,
++            other => return Err(format!("3mf: unknown unit '{other}'")),
++        };
++        let mut objects = BTreeMap::new();
++        for node in element(&root, "resources").into_iter().flat_map(|resources| elements(resources, "object")) {
++            if objects.insert(number::<u32>(node, "id")?, object(node)?).is_some() {
++                return Err("3mf: two objects share one id".into());
++            }
++        }
++        let build = element(&root, "build").into_iter().flat_map(|build| elements(build, "item")).map(placement).collect::<Result<Vec<_>, _>>()?;
++        let model = Rc::new(Model { millimetres, objects, build });
++        self.models.insert(part.to_string(), Rc::clone(&model));
++        Ok(model)
++    }
++
++    fn place(&mut self, part: &str, placement: &Placement, parent: &[f64; 12], depth: usize, surface: &mut SemioPrimitive, name: &mut Option<String>) -> Result<(), String> {
++        self.placements += 1;
++        if depth > MAXIMUM_DEPTH || self.placements > MAXIMUM_PLACEMENTS {
++            return Err("3mf: components nest or repeat beyond the limit".into());
++        }
++        let part = placement.part.as_deref().unwrap_or(part);
++        let model = self.model(part)?;
++        let object = model.objects.get(&placement.object).ok_or_else(|| format!("3mf: object {} is missing", placement.object))?;
++        let world = compose(&placement.transform, parent);
++        if name.is_none() {
++            name.clone_from(&object.name);
++        }
++        if !object.triangles.is_empty() {
++            let offset = surface.positions.len();
++            if offset + object.vertices.len() > MAXIMUM_ELEMENTS || surface.indices.len() / 3 + object.triangles.len() > MAXIMUM_ELEMENTS {
++                return Err("3mf: the model exceeds 1000000 vertices or triangles".into());
++            }
++            surface.positions.extend(object.vertices.iter().map(|point| {
++                let [x, y, z] = std::array::from_fn(|axis| point[0] * world[axis] + point[1] * world[3 + axis] + point[2] * world[6 + axis] + world[9 + axis]);
++                SemioPoint3 { x, y, z }
++            }));
++            let mirrored = determinant(&world) < 0.0;
++            for [v1, v2, v3] in &object.triangles {
++                let (v2, v3) = if mirrored { (v3, v2) } else { (v2, v3) };
++                surface.indices.extend([*v1, *v2, *v3].map(|index| offset as u32 + index));
++            }
++        }
++        for component in &object.components {
++            self.place(part, component, &world, depth + 1, surface, name)?;
++        }
++        Ok(())
++    }
++}
++
++/// 📥️ The package's build as one mesh per item, in millimetres.
++pub fn decode_3mf(bytes: &[u8]) -> Result<SemioMeshSnapshot, String> {
++    let archive = ZipArchive::parse(bytes).map_err(|error| format!("3mf: {error}"))?;
++    let mut package = Package { archive, models: BTreeMap::new(), placements: 0 };
++    let relationships = package.xml("_rels/.rels")?;
++    let part = elements(&relationships, "Relationship")
++        .find(|relationship| attribute(relationship, "Type") == Some(MODEL_RELATIONSHIP))
++        .and_then(|relationship| attribute(relationship, "Target"))
++        .ok_or_else(|| "3mf: the package names no 3D model".to_string())?
++        .trim_start_matches('/')
++        .to_string();
++    let root = package.model(&part)?;
++    let mut snapshot = SemioMeshSnapshot::default();
++    let mut taken = BTreeSet::new();
++    let (mut vertices, mut triangles) = (0usize, 0usize);
++    for (index, item) in root.build.iter().enumerate() {
++        let mut surface = SemioPrimitive { topology: SemioTopology::Triangles, ..SemioPrimitive::default() };
++        let mut name = None;
++        package.place(&part, item, &IDENTITY, 0, &mut surface, &mut name)?;
++        if surface.indices.is_empty() {
++            continue;
++        }
++        vertices += surface.positions.len();
++        triangles += surface.indices.len() / 3;
++        if vertices > MAXIMUM_ELEMENTS || triangles > MAXIMUM_ELEMENTS {
++            return Err("3mf: the model exceeds 1000000 vertices or triangles".into());
++        }
++        for point in &mut surface.positions {
++            point.x *= root.millimetres;
++            point.y *= root.millimetres;
++            point.z *= root.millimetres;
++        }
++        let mut id = name.unwrap_or_else(|| format!("object-{}", index + 1));
++        while !taken.insert(id.clone()) {
++            id = format!("{id}-{}", index + 1);
++        }
++        surface.id = format!("{id}-surface");
++        snapshot.meshes.push(SemioMesh { id, primitives: vec![surface] });
++    }
++    if snapshot.meshes.is_empty() {
++        return Err("3mf: the build holds no triangle surface".into());
++    }
++    Ok(snapshot)
++}
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/🧪️tests/🖨️3mf/🟦️.test.ts b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/🧪️tests/🖨️3mf/🟦️.test.ts
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/🧪️tests/🖨️3mf/🟦️.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/🧪️tests/🖨️3mf/🟦️.test.ts	2026-12-23 21:38:40
+@@ -0,0 +1,58 @@
++/** 🖨️ Judges the 3MF fixture packages with three.js' 3MFLoader over fflate archives: the triangles the Rust codec must read, and the bytes it must write. */
++import { describe, expect, test } from "bun:test";
++import { XMLValidator } from "fast-xml-parser";
++import { strToU8, zipSync } from "fflate";
++import { JSDOM } from "jsdom";
++import { Mesh, Vector3 } from "three";
++import { ThreeMFLoader } from "three/examples/jsm/loaders/3MFLoader.js";
++import fixture from "./🧫️fixtures/🔣️.json";
++
++type Triangle = number[][];
++
++globalThis.DOMParser = new JSDOM("").window.DOMParser;
++
++const archive = (parts: Record<string, string | undefined>): ArrayBuffer => {
++  const bytes = zipSync(Object.fromEntries(Object.entries(parts).map(([name, text]) => [name, strToU8(text!)])));
++  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
++};
++
++const canonical = (triangles: Triangle[]): string[] =>
++  triangles
++    .map((triangle) => {
++      const corners = triangle.map((corner) => corner.map((value) => (Math.round(value * 1e4) / 1e4 + 0).toString()).join(","));
++      return [0, 1, 2].map((start) => [0, 1, 2].map((offset) => corners[(start + offset) % 3]).join(";")).sort()[0]!;
++    })
++    .sort();
++
++function loaded(parts: Record<string, string | undefined>, scale: number): Triangle[] {
++  const scene = new ThreeMFLoader().parse(archive(parts));
++  scene.updateMatrixWorld(true);
++  const triangles: Triangle[] = [];
++  scene.traverse((node) => {
++    if (!(node instanceof Mesh)) return;
++    const positions = node.geometry.getAttribute("position");
++    const index = node.geometry.getIndex();
++    const count = index ? index.count : positions.count;
++    const mirrored = node.matrixWorld.determinant() < 0;
++    for (let corner = 0; corner < count; corner += 3) {
++      const triangle = [0, 1, 2].map((offset) => {
++        const at = index ? index.getX(corner + offset) : corner + offset;
++        return new Vector3().fromBufferAttribute(positions, at).applyMatrix4(node.matrixWorld).multiplyScalar(scale).toArray();
++      });
++      triangles.push(mirrored ? [triangle[0]!, triangle[2]!, triangle[1]!] : triangle);
++    }
++  });
++  return triangles;
++}
++
++describe("3MF packages", () => {
++  for (const row of fixture.import.filter((row) => row.oracle))
++    test(row.name, () => {
++      expect(canonical(loaded(row.parts, row.millimetresPerUnit))).toEqual(canonical(row.triangles));
++    });
++  for (const row of fixture.export)
++    test(row.name, () => {
++      for (const text of Object.values(row.parts)) expect(XMLValidator.validate(text)).toBe(true);
++      expect(canonical(loaded(row.parts, 1))).toEqual(canonical(row.triangles));
++    });
++});
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/🧪️tests/🖨️3mf/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/🧪️tests/🖨️3mf/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/🧪️tests/🖨️3mf/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/🧪️tests/🖨️3mf/🧫️fixtures/🔣️.json	2026-12-23 21:47:01
+@@ -0,0 +1,679 @@
++{
++  "schema": "semio.mesh.3mf.v1",
++  "import": [
++    {
++      "name": "millimetre tetrahedron with a default unit",
++      "oracle": true,
++      "millimetresPerUnit": 1,
++      "meshes": [
++        "tetra"
++      ],
++      "parts": {
++        "[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>",
++        "_rels/.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>",
++        "3D/3dmodel.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\" name=\"tetra\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"10\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"10\" z=\"0\"/><vertex x=\"0\" y=\"0\" z=\"10\"/></vertices><triangles><triangle v1=\"0\" v2=\"2\" v3=\"1\"/><triangle v1=\"0\" v2=\"1\" v3=\"3\"/><triangle v1=\"0\" v2=\"3\" v3=\"2\"/><triangle v1=\"1\" v2=\"2\" v3=\"3\"/></triangles></mesh></object></resources><build><item objectid=\"1\"/></build></model>"
++      },
++      "triangles": [
++        [
++          [
++            0.0,
++            0.0,
++            0.0
++          ],
++          [
++            0.0,
++            10.0,
++            0.0
++          ],
++          [
++            10.0,
++            0.0,
++            0.0
++          ]
++        ],
++        [
++          [
++            0.0,
++            0.0,
++            0.0
++          ],
++          [
++            10.0,
++            0.0,
++            0.0
++          ],
++          [
++            0.0,
++            0.0,
++            10.0
++          ]
++        ],
++        [
++          [
++            0.0,
++            0.0,
++            0.0
++          ],
++          [
++            0.0,
++            0.0,
++            10.0
++          ],
++          [
++            0.0,
++            10.0,
++            0.0
++          ]
++        ],
++        [
++          [
++            10.0,
++            0.0,
++            0.0
++          ],
++          [
++            0.0,
++            10.0,
++            0.0
++          ],
++          [
++            0.0,
++            0.0,
++            10.0
++          ]
++        ]
++      ]
++    },
++    {
++      "name": "inch unit with a translated item",
++      "oracle": true,
++      "millimetresPerUnit": 25.4,
++      "meshes": [
++        "object-1"
++      ],
++      "parts": {
++        "[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>",
++        "_rels/.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>",
++        "3D/3dmodel.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model unit=\"inch\" xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"10\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"10\" z=\"0\"/><vertex x=\"0\" y=\"0\" z=\"10\"/></vertices><triangles><triangle v1=\"0\" v2=\"2\" v3=\"1\"/><triangle v1=\"0\" v2=\"1\" v3=\"3\"/><triangle v1=\"0\" v2=\"3\" v3=\"2\"/><triangle v1=\"1\" v2=\"2\" v3=\"3\"/></triangles></mesh></object></resources><build><item objectid=\"1\" transform=\"1 0 0 0 1 0 0 0 1 2 0 0\"/></build></model>"
++      },
++      "triangles": [
++        [
++          [
++            50.8,
++            0.0,
++            0.0
++          ],
++          [
++            50.8,
++            254.0,
++            0.0
++          ],
++          [
++            304.79999999999995,
++            0.0,
++            0.0
++          ]
++        ],
++        [
++          [
++            50.8,
++            0.0,
++            0.0
++          ],
++          [
++            304.79999999999995,
++            0.0,
++            0.0
++          ],
++          [
++            50.8,
++            0.0,
++            254.0
++          ]
++        ],
++        [
++          [
++            50.8,
++            0.0,
++            0.0
++          ],
++          [
++            50.8,
++            0.0,
++            254.0
++          ],
++          [
++            50.8,
++            254.0,
++            0.0
++          ]
++        ],
++        [
++          [
++            304.79999999999995,
++            0.0,
++            0.0
++          ],
++          [
++            50.8,
++            254.0,
++            0.0
++          ],
++          [
++            50.8,
++            0.0,
++            254.0
++          ]
++        ]
++      ]
++    },
++    {
++      "name": "centimetre components, one rotated and one mirrored",
++      "oracle": true,
++      "millimetresPerUnit": 10,
++      "meshes": [
++        "pair"
++      ],
++      "parts": {
++        "[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>",
++        "_rels/.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>",
++        "3D/3dmodel.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model unit=\"centimeter\" xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\" name=\"tetra\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"10\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"10\" z=\"0\"/><vertex x=\"0\" y=\"0\" z=\"10\"/></vertices><triangles><triangle v1=\"0\" v2=\"2\" v3=\"1\"/><triangle v1=\"0\" v2=\"1\" v3=\"3\"/><triangle v1=\"0\" v2=\"3\" v3=\"2\"/><triangle v1=\"1\" v2=\"2\" v3=\"3\"/></triangles></mesh></object><object id=\"2\" type=\"model\" name=\"pair\"><components><component objectid=\"1\" transform=\"0 1 0 -1 0 0 0 0 1 20 0 0\"/><component objectid=\"1\" transform=\"-1 0 0 0 1 0 0 0 1 -5 0 0\"/></components></object></resources><build><item objectid=\"2\" transform=\"1 0 0 0 1 0 0 0 1 0 0 1\"/></build></model>"
++      },
++      "triangles": [
++        [
++          [
++            200.0,
++            0.0,
++            10.0
++          ],
++          [
++            100.0,
++            0.0,
++            10.0
++          ],
++          [
++            200.0,
++            100.0,
++            10.0
++          ]
++        ],
++        [
++          [
++            200.0,
++            0.0,
++            10.0
++          ],
++          [
++            200.0,
++            100.0,
++            10.0
++          ],
++          [
++            200.0,
++            0.0,
++            110.0
++          ]
++        ],
++        [
++          [
++            200.0,
++            0.0,
++            10.0
++          ],
++          [
++            200.0,
++            0.0,
++            110.0
++          ],
++          [
++            100.0,
++            0.0,
++            10.0
++          ]
++        ],
++        [
++          [
++            200.0,
++            100.0,
++            10.0
++          ],
++          [
++            100.0,
++            0.0,
++            10.0
++          ],
++          [
++            200.0,
++            0.0,
++            110.0
++          ]
++        ],
++        [
++          [
++            -50.0,
++            0.0,
++            10.0
++          ],
++          [
++            -150.0,
++            0.0,
++            10.0
++          ],
++          [
++            -50.0,
++            100.0,
++            10.0
++          ]
++        ],
++        [
++          [
++            -50.0,
++            0.0,
++            10.0
++          ],
++          [
++            -50.0,
++            0.0,
++            110.0
++          ],
++          [
++            -150.0,
++            0.0,
++            10.0
++          ]
++        ],
++        [
++          [
++            -50.0,
++            0.0,
++            10.0
++          ],
++          [
++            -50.0,
++            100.0,
++            10.0
++          ],
++          [
++            -50.0,
++            0.0,
++            110.0
++          ]
++        ],
++        [
++          [
++            -150.0,
++            0.0,
++            10.0
++          ],
++          [
++            -50.0,
++            0.0,
++            110.0
++          ],
++          [
++            -50.0,
++            100.0,
++            10.0
++          ]
++        ]
++      ]
++    },
++    {
++      "name": "production extension component in a second model part",
++      "oracle": false,
++      "millimetresPerUnit": 1,
++      "meshes": [
++        "assembly"
++      ],
++      "parts": {
++        "[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>",
++        "_rels/.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>",
++        "3D/3dmodel.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model unit=\"millimeter\" xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\" xmlns:p=\"http://schemas.microsoft.com/3dmanufacturing/production/2015/06\"><resources><object id=\"5\" type=\"model\" name=\"assembly\"><components><component p:path=\"/3D/Objects/part.model\" objectid=\"1\" transform=\"1 0 0 0 1 0 0 0 1 0 0 3\"/></components></object></resources><build><item objectid=\"5\"/></build></model>",
++        "3D/Objects/part.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model unit=\"millimeter\" xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"10\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"10\" z=\"0\"/><vertex x=\"0\" y=\"0\" z=\"10\"/></vertices><triangles><triangle v1=\"0\" v2=\"2\" v3=\"1\"/><triangle v1=\"0\" v2=\"1\" v3=\"3\"/><triangle v1=\"0\" v2=\"3\" v3=\"2\"/><triangle v1=\"1\" v2=\"2\" v3=\"3\"/></triangles></mesh></object></resources><build></build></model>"
++      },
++      "triangles": [
++        [
++          [
++            0.0,
++            0.0,
++            3.0
++          ],
++          [
++            0.0,
++            10.0,
++            3.0
++          ],
++          [
++            10.0,
++            0.0,
++            3.0
++          ]
++        ],
++        [
++          [
++            0.0,
++            0.0,
++            3.0
++          ],
++          [
++            10.0,
++            0.0,
++            3.0
++          ],
++          [
++            0.0,
++            0.0,
++            13.0
++          ]
++        ],
++        [
++          [
++            0.0,
++            0.0,
++            3.0
++          ],
++          [
++            0.0,
++            0.0,
++            13.0
++          ],
++          [
++            0.0,
++            10.0,
++            3.0
++          ]
++        ],
++        [
++          [
++            10.0,
++            0.0,
++            3.0
++          ],
++          [
++            0.0,
++            10.0,
++            3.0
++          ],
++          [
++            0.0,
++            0.0,
++            13.0
++          ]
++        ]
++      ]
++    }
++  ],
++  "refusals": [
++    {
++      "name": "no relationships part",
++      "parts": {
++        "[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>",
++        "3D/3dmodel.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"10\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"10\" z=\"0\"/><vertex x=\"0\" y=\"0\" z=\"10\"/></vertices><triangles><triangle v1=\"0\" v2=\"2\" v3=\"1\"/><triangle v1=\"0\" v2=\"1\" v3=\"3\"/><triangle v1=\"0\" v2=\"3\" v3=\"2\"/><triangle v1=\"1\" v2=\"2\" v3=\"3\"/></triangles></mesh></object></resources><build><item objectid=\"1\"/></build></model>"
++      },
++      "reason": "part '_rels/.rels' is missing"
++    },
++    {
++      "name": "unknown unit",
++      "parts": {
++        "[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>",
++        "_rels/.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>",
++        "3D/3dmodel.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model unit=\"furlong\" xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"10\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"10\" z=\"0\"/><vertex x=\"0\" y=\"0\" z=\"10\"/></vertices><triangles><triangle v1=\"0\" v2=\"2\" v3=\"1\"/><triangle v1=\"0\" v2=\"1\" v3=\"3\"/><triangle v1=\"0\" v2=\"3\" v3=\"2\"/><triangle v1=\"1\" v2=\"2\" v3=\"3\"/></triangles></mesh></object></resources><build><item objectid=\"1\"/></build></model>"
++      },
++      "reason": "unknown unit 'furlong'"
++    },
++    {
++      "name": "triangle beyond the vertices",
++      "parts": {
++        "[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>",
++        "_rels/.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>",
++        "3D/3dmodel.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"10\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"10\" z=\"0\"/><vertex x=\"0\" y=\"0\" z=\"10\"/></vertices><triangles><triangle v1=\"0\" v2=\"1\" v3=\"9\"/></triangles></mesh></object></resources><build><item objectid=\"1\"/></build></model>"
++      },
++      "reason": "missing vertex"
++    },
++    {
++      "name": "item of a missing object",
++      "parts": {
++        "[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>",
++        "_rels/.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>",
++        "3D/3dmodel.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"10\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"10\" z=\"0\"/><vertex x=\"0\" y=\"0\" z=\"10\"/></vertices><triangles><triangle v1=\"0\" v2=\"2\" v3=\"1\"/><triangle v1=\"0\" v2=\"1\" v3=\"3\"/><triangle v1=\"0\" v2=\"3\" v3=\"2\"/><triangle v1=\"1\" v2=\"2\" v3=\"3\"/></triangles></mesh></object></resources><build><item objectid=\"7\"/></build></model>"
++      },
++      "reason": "object 7 is missing"
++    },
++    {
++      "name": "component cycle",
++      "parts": {
++        "[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>",
++        "_rels/.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>",
++        "3D/3dmodel.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\"><components><component objectid=\"1\"/></components></object></resources><build><item objectid=\"1\"/></build></model>"
++      },
++      "reason": "beyond the limit"
++    },
++    {
++      "name": "empty build",
++      "parts": {
++        "[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>",
++        "_rels/.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>",
++        "3D/3dmodel.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"10\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"10\" z=\"0\"/><vertex x=\"0\" y=\"0\" z=\"10\"/></vertices><triangles><triangle v1=\"0\" v2=\"2\" v3=\"1\"/><triangle v1=\"0\" v2=\"1\" v3=\"3\"/><triangle v1=\"0\" v2=\"3\" v3=\"2\"/><triangle v1=\"1\" v2=\"2\" v3=\"3\"/></triangles></mesh></object></resources><build></build></model>"
++      },
++      "reason": "no triangle surface"
++    },
++    {
++      "name": "short transform",
++      "parts": {
++        "[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>",
++        "_rels/.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>",
++        "3D/3dmodel.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"10\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"10\" z=\"0\"/><vertex x=\"0\" y=\"0\" z=\"10\"/></vertices><triangles><triangle v1=\"0\" v2=\"2\" v3=\"1\"/><triangle v1=\"0\" v2=\"1\" v3=\"3\"/><triangle v1=\"0\" v2=\"3\" v3=\"2\"/><triangle v1=\"1\" v2=\"2\" v3=\"3\"/></triangles></mesh></object></resources><build><item objectid=\"1\" transform=\"1 0 0\"/></build></model>"
++      },
++      "reason": "12 finite numbers"
++    }
++  ],
++  "export": [
++    {
++      "name": "a welded corner soup and an indexed sheet become two objects",
++      "meshes": [
++        {
++          "id": "a&b",
++          "positions": [
++            [
++              0.0,
++              0.0,
++              0.0
++            ],
++            [
++              0.0,
++              10.0,
++              0.0
++            ],
++            [
++              2.5,
++              0.0,
++              0.0
++            ],
++            [
++              0.0,
++              0.0,
++              0.0
++            ],
++            [
++              2.5,
++              0.0,
++              0.0
++            ],
++            [
++              0.0,
++              0.0,
++              10.0
++            ],
++            [
++              0.0,
++              0.0,
++              0.0
++            ],
++            [
++              0.0,
++              0.0,
++              10.0
++            ],
++            [
++              0.0,
++              10.0,
++              0.0
++            ],
++            [
++              2.5,
++              0.0,
++              0.0
++            ],
++            [
++              0.0,
++              10.0,
++              0.0
++            ],
++            [
++              0.0,
++              0.0,
++              10.0
++            ],
++            [
++              0.0,
++              0.0,
++              0.0
++            ],
++            [
++              0.0,
++              0.0,
++              0.0
++            ],
++            [
++              2.5,
++              0.0,
++              0.0
++            ]
++          ],
++          "indices": []
++        },
++        {
++          "id": "sheet",
++          "positions": [
++            [
++              20.0,
++              0.0,
++              0.0
++            ],
++            [
++              30.0,
++              0.0,
++              0.0
++            ],
++            [
++              20.0,
++              10.0,
++              0.0
++            ]
++          ],
++          "indices": [
++            0,
++            1,
++            2
++          ]
++        }
++      ],
++      "parts": {
++        "[Content_Types].xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/></Types>",
++        "_rels/.rels": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>",
++        "3D/3dmodel.model": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<model unit=\"millimeter\" xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\" name=\"a&amp;b\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"10\" z=\"0\"/><vertex x=\"2.5\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"0\" z=\"10\"/></vertices><triangles><triangle v1=\"0\" v2=\"1\" v3=\"2\"/><triangle v1=\"0\" v2=\"2\" v3=\"3\"/><triangle v1=\"0\" v2=\"3\" v3=\"1\"/><triangle v1=\"2\" v2=\"1\" v3=\"3\"/></triangles></mesh></object><object id=\"2\" type=\"model\" name=\"sheet\"><mesh><vertices><vertex x=\"20\" y=\"0\" z=\"0\"/><vertex x=\"30\" y=\"0\" z=\"0\"/><vertex x=\"20\" y=\"10\" z=\"0\"/></vertices><triangles><triangle v1=\"0\" v2=\"1\" v3=\"2\"/></triangles></mesh></object></resources><build><item objectid=\"1\"/><item objectid=\"2\"/></build></model>"
++      },
++      "vertexCounts": [
++        4,
++        3
++      ],
++      "triangles": [
++        [
++          [
++            0.0,
++            0.0,
++            0.0
++          ],
++          [
++            0.0,
++            10.0,
++            0.0
++          ],
++          [
++            2.5,
++            0.0,
++            0.0
++          ]
++        ],
++        [
++          [
++            0.0,
++            0.0,
++            0.0
++          ],
++          [
++            2.5,
++            0.0,
++            0.0
++          ],
++          [
++            0.0,
++            0.0,
++            10.0
++          ]
++        ],
++        [
++          [
++            0.0,
++            0.0,
++            0.0
++          ],
++          [
++            0.0,
++            0.0,
++            10.0
++          ],
++          [
++            0.0,
++            10.0,
++            0.0
++          ]
++        ],
++        [
++          [
++            2.5,
++            0.0,
++            0.0
++          ],
++          [
++            0.0,
++            10.0,
++            0.0
++          ],
++          [
++            0.0,
++            0.0,
++            10.0
++          ]
++        ],
++        [
++          [
++            20.0,
++            0.0,
++            0.0
++          ],
++          [
++            30.0,
++            0.0,
++            0.0
++          ],
++          [
++            20.0,
++            10.0,
++            0.0
++          ]
++        ]
++      ]
++    }
++  ]
++}

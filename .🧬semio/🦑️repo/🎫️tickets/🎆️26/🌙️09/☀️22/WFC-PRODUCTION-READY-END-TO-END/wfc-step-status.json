@@ -1,0 +1,37 @@
+[
+  {
+    "status": "Paused · Propagating compatibility (4/10)",
+    "attribute": "",
+    "progress": "(4/10)",
+    "step": 4,
+    "incomplete": 4
+  },
+  {
+    "status": "Finalized · Complete (10/10)",
+    "attribute": "",
+    "progress": "(10/10)",
+    "step": 10,
+    "incomplete": null
+  },
+  {
+    "status": "Paused · Propagating compatibility (4/10)",
+    "attribute": "2 of 20 steps (10 %)",
+    "progress": "2 of 20 steps (10 %)",
+    "step": 2,
+    "incomplete": 2
+  },
+  {
+    "status": "Aborted, nothing was changed",
+    "attribute": "",
+    "progress": "",
+    "step": null,
+    "incomplete": null
+  },
+  {
+    "status": "Running · Propagating compatibility (4/10)",
+    "attribute": "",
+    "progress": "(4/10)",
+    "step": 4,
+    "incomplete": 4
+  }
+]

@@ -1,3 +1,4 @@
+import layouts from "./wrap-layout.json";
 import * as React from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -34,6 +35,20 @@ describe("wrapped shared-border rows", () => {
     expect(row.className).toContain("flex-wrap");
     const cells = [...row.querySelectorAll<HTMLElement>(":scope > [data-shared-border-cell]")];
     await waitFor(() => expect(cells.map(cell => [cell.hasAttribute("data-wrap-end"), cell.hasAttribute("data-wrap-last")])).toEqual([[false, false], [true, false], [false, false], [true, false], [true, true]]));
+  });
+
+  it("tracks visible cells through hiding, showing and changing the row element", async () => {
+    const tops: number[] = [];
+    lineTops(tops);
+    const { container, rerender } = render(<></>);
+    for (const layout of layouts) {
+      tops.splice(0, tops.length, ...layout.tops);
+      rerender(<SharedBorderRow wrap as={layout.as === "div" ? "div" : "section"}>
+        {tops.map((_, index) => <SharedBorderRowCell key={index} hidden={layout.hidden.includes(index)}>{index}</SharedBorderRowCell>)}
+      </SharedBorderRow>);
+      const indices = (name: string) => [...container.querySelectorAll("[data-wrap-" + name + "]")].map(cell => Number(cell.textContent));
+      await waitFor(() => expect([indices("end"), indices("last")]).toEqual([layout.end, layout.last]));
+    }
   });
 
   it("reads the lines of every wrapped row before it writes a tag to any of them", async () => {

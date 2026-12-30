@@ -30,29 +30,29 @@ pub fn package_descriptor() -> Result<semio_s_artifact_norm_contract::NormArtifa
 pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::ArtifactDefinitionError> {
     package_descriptor().map_err(|error| semio_plugin::ArtifactDefinitionError::new("artifact.package-schema", error.to_string()))?;
     use semio_s_artifact_norm_contract::definition::{CapabilitySpec, ClaimSpec, LocalizationSpec};
-    const SCHEMA: &[ClaimSpec] = &[ClaimSpec { namespace: "schema", value: "s.norm.din16798" }];
-    const INFERENCE: &[ClaimSpec] = &[ClaimSpec { namespace: "schema", value: "s.norm.din16798.inference" }];
-    const COMPOSER: &[ClaimSpec] = &[ClaimSpec { namespace: "dialect", value: "s.norm.din16798@1/*" }];
+    const SCHEMA: &[ClaimSpec] = &[ClaimSpec { namespace: "schema", value: "s.norm-energy.din16798" }];
+    const INFERENCE: &[ClaimSpec] = &[ClaimSpec { namespace: "schema", value: "s.norm-energy.din16798.inference" }];
+    const COMPOSER: &[ClaimSpec] = &[ClaimSpec { namespace: "dialect", value: "s.norm-energy.din16798@1/*" }];
     const CODEC: &[ClaimSpec] = &[ClaimSpec { namespace: "codec", value: "semio.norm.din16798/v1" }, ClaimSpec { namespace: "codec-extension", value: "22:semio.norm.din16798/v1:din16798" }];
     const EN: &[LocalizationSpec] = &[LocalizationSpec { locale: "en", text: "DIN EN 16798 energy performance of buildings" }];
     const DE: &[LocalizationSpec] = &[LocalizationSpec { locale: "de", text: "DIN EN 16798 Gesamtenergieeffizienz von Gebäuden" }];
     const CAPABILITIES: &[CapabilitySpec] = &[
-        CapabilitySpec { identity: "s.norm.din16798.standard.v1", kind: "standard", descriptor: "v1", claims: &[], localizations: &[] },
-        CapabilitySpec { identity: "s.norm.din16798.standard.v1.profile.any", kind: "profile", descriptor: "any", claims: &[], localizations: &[] },
-        CapabilitySpec { identity: "s.norm.din16798.schema.artifact", kind: "schema", descriptor: "s.norm.din16798", claims: SCHEMA, localizations: &[] },
-        CapabilitySpec { identity: "s.norm.din16798.inference.outline", kind: "inference", descriptor: "s.norm.din16798.inference", claims: INFERENCE, localizations: &[] },
-        CapabilitySpec { identity: "s.norm.din16798.report", kind: "inference", descriptor: "s.norm.din16798.report", claims: &[ClaimSpec { namespace: "schema", value: "s.norm.din16798.report" }], localizations: &[] },
-        CapabilitySpec { identity: "s.norm.din16798.composer.any", kind: "composer", descriptor: "s.norm.din16798@1/*", claims: COMPOSER, localizations: &[] },
-        CapabilitySpec { identity: "s.norm.din16798.grammar.document", kind: "grammar", descriptor: "din16798.document", claims: &[ClaimSpec { namespace: "grammar", value: "din16798.document" }], localizations: &[] },
-        CapabilitySpec { identity: "s.norm.din16798.grammar.op", kind: "grammar", descriptor: "din16798.op", claims: &[ClaimSpec { namespace: "grammar", value: "din16798.op" }], localizations: &[] },
-        CapabilitySpec { identity: "s.norm.din16798.grammar.diff", kind: "grammar", descriptor: "din16798.diff", claims: &[ClaimSpec { namespace: "grammar", value: "din16798.diff" }], localizations: &[] },
-        CapabilitySpec { identity: "s.norm.din16798.grammar.pack", kind: "grammar", descriptor: "din16798.pack", claims: &[ClaimSpec { namespace: "grammar", value: "din16798.pack" }], localizations: &[] },
-        CapabilitySpec { identity: "s.norm.din16798.grammar.spr", kind: "grammar", descriptor: "din16798.spr", claims: &[ClaimSpec { namespace: "grammar", value: "din16798.spr" }], localizations: &[] },
-        CapabilitySpec { identity: "s.norm.din16798.codec.document.v1", kind: "codec", descriptor: "semio.norm.din16798/v1:din16798", claims: CODEC, localizations: &[] },
-        CapabilitySpec { identity: "s.norm.din16798.localization.en", kind: "localization", descriptor: "DIN EN 16798 energy performance of buildings", claims: &[], localizations: EN },
-        CapabilitySpec { identity: "s.norm.din16798.localization.de", kind: "localization", descriptor: "DIN EN 16798 Gesamtenergieeffizienz von Gebäuden", claims: &[], localizations: DE },
+        CapabilitySpec { identity: "s.norm-energy.din16798.standard.v1", kind: "standard", descriptor: "v1", claims: &[], localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din16798.standard.v1.profile.any", kind: "profile", descriptor: "any", claims: &[], localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din16798.schema.artifact", kind: "schema", descriptor: "s.norm-energy.din16798", claims: SCHEMA, localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din16798.inference.outline", kind: "inference", descriptor: "s.norm-energy.din16798.inference", claims: INFERENCE, localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din16798.report", kind: "inference", descriptor: "s.norm-energy.din16798.report", claims: &[ClaimSpec { namespace: "schema", value: "s.norm-energy.din16798.report" }], localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din16798.composer.any", kind: "composer", descriptor: "s.norm-energy.din16798@1/*", claims: COMPOSER, localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din16798.grammar.document", kind: "grammar", descriptor: "din16798.document", claims: &[ClaimSpec { namespace: "grammar", value: "din16798.document" }], localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din16798.grammar.op", kind: "grammar", descriptor: "din16798.op", claims: &[ClaimSpec { namespace: "grammar", value: "din16798.op" }], localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din16798.grammar.diff", kind: "grammar", descriptor: "din16798.diff", claims: &[ClaimSpec { namespace: "grammar", value: "din16798.diff" }], localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din16798.grammar.pack", kind: "grammar", descriptor: "din16798.pack", claims: &[ClaimSpec { namespace: "grammar", value: "din16798.pack" }], localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din16798.grammar.spr", kind: "grammar", descriptor: "din16798.spr", claims: &[ClaimSpec { namespace: "grammar", value: "din16798.spr" }], localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din16798.codec.document.v1", kind: "codec", descriptor: "semio.norm.din16798/v1:din16798", claims: CODEC, localizations: &[] },
+        CapabilitySpec { identity: "s.norm-energy.din16798.localization.en", kind: "localization", descriptor: "DIN EN 16798 energy performance of buildings", claims: &[], localizations: EN },
+        CapabilitySpec { identity: "s.norm-energy.din16798.localization.de", kind: "localization", descriptor: "DIN EN 16798 Gesamtenergieeffizienz von Gebäuden", claims: &[], localizations: DE },
     ];
-    semio_s_artifact_norm_contract::definition::assemble_definition("s.norm.din16798", CAPABILITIES)
+    semio_s_artifact_norm_contract::definition::assemble_definition("s.norm-energy.din16798", CAPABILITIES)
 }
 
 pub fn declaration(definition: semio_plugin::ArtifactDefinition) -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::ArtifactDefinitionError> {

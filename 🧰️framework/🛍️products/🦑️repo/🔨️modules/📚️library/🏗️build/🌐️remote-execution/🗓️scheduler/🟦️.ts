@@ -63,7 +63,7 @@ const gateOf=(operation:Readonly<{platform:readonly Readonly<{name:string;value:
 
 type Operation={
  id:string;instance:string;action:RemoteExecutionDigestV1;key:string;platform:RemoteExecutionPropertyV1[];timeoutSeconds:number;stage:RemoteExecutionStageV1;version:number;createdAt:number;queuedAt:number;
- attempt:number;failures:number;tried:Set<string>;requester?:string;peakMegabytes?:number;submittedBy?:string;offload:boolean;doNotCache?:true;worker?:string;startedAt?:number;outcome?:RemoteExecutionOutcomeV1;subscribers:Set<()=>void>;holds?:Map<string,Readonly<{untilMs:number;count:number;code:string|undefined}>>;lastRefusals?:Map<string,SchedulingRefusalV1>;cancelRequested:boolean;adopted?:true;cancelRequestedAt?:number;lingerTimer?:ReturnType<typeof setTimeout>;restored?:true;restoredWorker?:Readonly<{name:string;origin:string}>;
+ attempt:number;failures:number;tried:Set<string>;requester?:string;peakMegabytes?:number;submittedBy?:string;offload:boolean;declined?:true;doNotCache?:true;worker?:string;startedAt?:number;outcome?:RemoteExecutionOutcomeV1;subscribers:Set<()=>void>;holds?:Map<string,Readonly<{untilMs:number;count:number;code:string|undefined}>>;lastRefusals?:Map<string,SchedulingRefusalV1>;cancelRequested:boolean;adopted?:true;cancelRequestedAt?:number;lingerTimer?:ReturnType<typeof setTimeout>;restored?:true;restoredWorker?:Readonly<{name:string;origin:string}>;
 };
 
 type Worker={
@@ -99,6 +99,7 @@ export class RemoteExecutionSchedulerV1{
  private readonly preparing=new Map<Operation,AbortController>();
  private readonly maximumPreparing:number;
  private readonly inputs:OperationInputLeasesV1;
+ private readonly unleased=new Set<Operation>();
  private renewing=false;
  private closed=false;
  private holdUntil=0;
@@ -183,6 +184,9 @@ export class RemoteExecutionSchedulerV1{
   return stored&&await cachedResultCompleteV1(this.options.content,instance,stored,signal)?stored:undefined;
  }
 
+ /** 🙅️ Ends an operation that no machine may or can take now: it counts as declined (`offloadRejected`) and never as failed, so `failed` tells of work that went wrong. */
+ private decline(operation:Operation,outcome:RemoteExecutionOutcomeV1):void{operation.declined=true;this.finish(operation,outcome);}
+
  private finish(operation:Operation,outcome:RemoteExecutionOutcomeV1):void{
   if(operation.stage==="COMPLETED")return;
   operation.stage="COMPLETED";operation.outcome=outcome;this.preparing.get(operation)?.abort();this.inputs.release(operation.id);
@@ -196,6 +200,7 @@ export class RemoteExecutionSchedulerV1{
   if(outcome.cached)this.counters.cached++;
   else if(outcome.status.code===0)this.counters.completed++;
   else if(outcome.status.code===1)this.counters.cancelled++;
+  else if(operation.declined===true)this.counters.offloadRejected++;
   else this.counters.failed++;
   if(operation.startedAt!==undefined&&!outcome.cached&&outcome.status.code===0){const key=gateOf(operation)??"action",rows=this.durations.get(key)??[];rows.push(Math.max(0,this.clock()-operation.startedAt));if(rows.length>DURATION_SAMPLES)rows.shift();this.durations.set(key,rows);}
   this.emit("completed",`${this.label(operation)} code ${outcome.status.code}${outcome.cached?" cached":""}`);
@@ -240,14 +245,13 @@ export class RemoteExecutionSchedulerV1{
    if(operation.offload&&(this.reserved.get(operation.requester??"")??0)<=now){
     const view=this.view(operation),workers=this.views(),idle=placementIdleCountV1(view,workers,this.load,now);
     if(idle.candidates===0){
-     this.counters.offloadRejected++;
      const standing=placementStandingV1(view,workers,this.load,now),pinned=standing.pin,excluded=placementStandingPinClauseV1(standing);
      const counts=`${standing.workers} workers, ${standing.compatible} compatible${pinned===undefined?"":` (pinned to ${pinned})`}, ${standing.headroom} with headroom, ${idle.candidates} eligible${excluded===undefined?"":`; ${excluded}`}`;
      const why=this.declinedWhy(operation,standing),retryAfterMs=placementFreeInMillisecondsV1(view,workers,this.load,now,worker=>this.runsOf(worker.id));
      if(operation.requester!==undefined)this.demand.record(operation.requester,operation.action.hash,now,pinned);
      const row=pinned===undefined?undefined:standing.rows.find(item=>item.key===pinned),refusal=pinned===undefined?undefined:refusalOfV1("excluded",row?.state??"open",{worker:pinned,...row?.have!==undefined&&row.need!==undefined?{measured:row.have,needed:row.need}:{}});
      this.emit("declined",`${this.label(operation)}: ${counts}, requester ${operation.requester??"unknown"}${why}`);
-     return this.finish(operation,{status:{...DECLINED,message:`No compatible worker can accept this action (${counts})${why}`},actionResult:null,cached:false,worker:"",...retryAfterMs===undefined?{}:{retryAfterMs:Math.round(retryAfterMs)},...refusal===undefined?{}:{refusal}});
+     return this.decline(operation,{status:{...DECLINED,message:`No compatible worker can accept this action (${counts})${why}`},actionResult:null,cached:false,worker:"",...retryAfterMs===undefined?{}:{retryAfterMs:Math.round(retryAfterMs)},...refusal===undefined?{}:{refusal}});
     }
    }
    if(operation.requester!==undefined&&!placementAnyCandidateV1(this.view(operation,false),this.views(),this.load))return this.finish(operation,{status:FAILED_BACK("No other machine can take the action"),actionResult:null,cached:false,worker:""});
@@ -273,15 +277,15 @@ export class RemoteExecutionSchedulerV1{
   const klass=gateOf(operation),name=schedulerHeldClassV1(klass),hold=name===undefined?undefined:this.drainOf(name);
   if(hold!==undefined){
    const why=schedulerDrainBothV1("held",{klass:klass!,until:schedulerDrainTimeV1(hold.untilMs),reason:hold.reason});
-   this.emit("declined",`${this.label(operation)}: ${why}`);
-   this.finish(operation,{status:{...DECLINED,message:why},actionResult:null,cached:false,worker:"",refusal:refusalOfV1("excluded","drained",{said:why})});
+   this.emit("declined",`${this.label(operation)}: ${why}, requester ${operation.requester??"unknown"}`);
+   this.decline(operation,{status:{...DECLINED,message:why},actionResult:null,cached:false,worker:"",refusal:refusalOfV1("excluded","drained",{said:why})});
    return true;
   }
   const pin=this.pinOf(operation),drain=pin===undefined?undefined:this.drainOf(pin);
   if(pin===undefined||drain===undefined)return false;
   const variables={until:schedulerDrainTimeV1(drain.untilMs),reason:drain.reason},why=schedulerDrainBothV1("drained",variables);
-  this.emit("declined",`${this.label(operation)}: ${pin} ${why}`);
-  this.finish(operation,{status:{...DECLINED,message:`No compatible worker can accept this action (pinned to ${pin}; ${pin} excluded by drained): ${why}`},actionResult:null,cached:false,worker:"",refusal:refusalOfV1("excluded","drained",{worker:pin,said:why})});
+  this.emit("declined",`${this.label(operation)}: ${pin} ${why}, requester ${operation.requester??"unknown"}`);
+  this.decline(operation,{status:{...DECLINED,message:`No compatible worker can accept this action (pinned to ${pin}; ${pin} excluded by drained): ${why}`},actionResult:null,cached:false,worker:"",refusal:refusalOfV1("excluded","drained",{worker:pin,said:why})});
   return true;
  }
 
@@ -448,7 +452,7 @@ export class RemoteExecutionSchedulerV1{
    const operation:Operation={id:row.id,instance:row.instance,action:row.action,key,platform:row.platform.map(property=>({name:property.name,value:property.value})),timeoutSeconds:row.timeoutSeconds,stage:row.stage,version:0,createdAt:now,queuedAt:now,attempt:row.attempt,failures:row.failures,tried:new Set(),offload:row.offload,subscribers:new Set(),cancelRequested:false,...row.doNotCache===true||retainedRustOperationV1(row.platform)?{doNotCache:true}:{},...row.requester===undefined?{}:{requester:row.requester},...row.submittedBy===undefined?{}:{submittedBy:row.submittedBy},...row.peakMegabytes===undefined?{}:{peakMegabytes:row.peakMegabytes}};
    if(row.stage==="EXECUTING"){operation.restored=true;operation.startedAt=now-(row.runningMilliseconds??0);if(row.worker!==undefined)operation.restoredWorker=row.worker;this.pendingRestore.add(operation);}
    else this.queue.push(operation);
-   this.operations.set(operation.id,operation);this.byKey.set(key,operation);
+   this.operations.set(operation.id,operation);this.byKey.set(key,operation);this.unleased.add(operation);
    operation.lingerTimer=setTimeout(()=>{this.cancel(operation);},this.lingerOf(operation)+this.resumeGraceMilliseconds);operation.lingerTimer.unref();
    this.counters.restored++;count++;
   }
@@ -480,7 +484,7 @@ export class RemoteExecutionSchedulerV1{
     this.emit("assigned",`${this.label(existing)} adopted from ${registration.name}`);continue;
    }
    const operation:Operation={id:oldId,instance:row.instance,action:row.action,key,platform:[],timeoutSeconds:this.options.defaultActionSeconds,stage:"EXECUTING",version:0,createdAt:this.clock(),queuedAt:this.clock(),attempt,failures:0,tried:new Set(),offload:false,subscribers:new Set(),cancelRequested:false,adopted:true,worker:id,startedAt:this.clock()};
-   this.operations.set(oldId,operation);this.byKey.set(key,operation);this.workers.get(id)!.running.add(row.task);
+   this.operations.set(oldId,operation);this.byKey.set(key,operation);this.unleased.add(operation);this.workers.get(id)!.running.add(row.task);
    operation.lingerTimer=setTimeout(()=>{this.cancel(operation);},this.lingerOf(operation));operation.lingerTimer.unref();
    this.emit("submitted",`${this.label(operation)} adopted from ${registration.name}`);
   }
@@ -683,14 +687,14 @@ export class RemoteExecutionSchedulerV1{
    if(worker&&key!==undefined&&cooled===undefined){
     this.hold(operation,key,passes);
     if(!operation.platform.some(row=>row.name===OFFLOAD_POLICY_V1.property.pin)&&placementAnyCandidateV1(this.view(operation,false),this.views(),this.load))this.requeue(operation,`Worker ${name} refused the action (${cause}), asking again in ${this.cooldowns.policy.replicaWaitSeconds}s`,false);
-    else if(operation.offload){this.counters.offloadRejected++;this.finish(operation,this.declinedByWorker(operation,worker?.registration.origin??name,name,result));}
+    else if(operation.offload){this.decline(operation,this.declinedByWorker(operation,worker?.registration.origin??name,name,result));}
     else this.requeue(operation,`Worker ${name} refused the action`,false);
     return true;
    }
    if(operation.offload){
     if(worker)operation.tried.add(placementKeyV1(this.workerView(worker)));
     if(placementIdleElsewhereV1(this.view(operation),this.views(),this.load,this.clock()))this.requeue(operation,`Worker ${name} refused the action, another machine has headroom`,false);
-    else{this.counters.offloadRejected++;this.finish(operation,this.declinedByWorker(operation,worker?.registration.origin??name,name,result));}
+    else{this.decline(operation,this.declinedByWorker(operation,worker?.registration.origin??name,name,result));}
    }
    else this.requeue(operation,`Worker ${name} refused the action`,false);
    return true;
@@ -741,14 +745,24 @@ export class RemoteExecutionSchedulerV1{
   this.dispatch();
  }
 
- /** 🔐️ Renews the lease on the inputs of the operation whose lease is oldest (one at a time, so renewals never stampede the store); a queued operation whose blobs the store lost although they were leased is answered with all of them, so its requester sends them again at once instead of waiting for the worker to fail. */
+ /** 🔐️ Renews the lease on the inputs of the operation whose lease is oldest (one at a time, so renewals never stampede the store), first of an operation this process took over from the one it replaces and holds no lease of yet: it takes the lease again under the same name, so it is renewed and ends with the operation instead of running out in the middle of it or outliving it, also when the operation ended meanwhile; a queued operation whose blobs the store lost although they were leased is answered with all of them, so its requester sends them again at once instead of waiting for the worker to fail. */
  private renewInputs(now:number):void{
   if(this.renewing)return;
-  const id=this.inputs.due(now)[0];if(id===undefined)return;
-  const operation=this.operations.get(id);
-  if(operation===undefined||operation.stage==="COMPLETED"){this.inputs.release(id);return;}
-  this.renewing=true;
-  void this.inputs.renew(id).then(absent=>{if(absent.length>0&&operation.stage==="QUEUED"){this.emit("refused",`${this.label(operation)}: ${absent.length} input blobs lost while queued`);this.finish(operation,{status:MISSING(...absent),actionResult:null,cached:false,worker:""});}}).catch(()=>undefined).finally(()=>{this.renewing=false;});
+  const [taken]=this.unleased,id=taken?.id??this.inputs.due(now)[0];if(id===undefined)return;
+  const operation=taken??this.operations.get(id);
+  if(operation===undefined||taken===undefined&&operation.stage==="COMPLETED"){this.inputs.release(id);return;}
+  this.renewing=true;if(taken!==undefined)this.unleased.delete(taken);
+  void (taken===undefined?this.inputs.renew(id):this.retake(taken)).then(absent=>{if(absent.length>0&&operation.stage==="QUEUED"){this.emit("refused",`${this.label(operation)}: ${absent.length} input blobs lost while queued`);this.finish(operation,{status:MISSING(...absent),actionResult:null,cached:false,worker:""});}}).catch(()=>undefined).finally(()=>{this.renewing=false;});
+ }
+
+ /** 🤲️ Takes the lease of an operation of the replaced process again and answers the blobs the store lacks; it is ended at once when the operation is over by then. */
+ private async retake(operation:Operation):Promise<readonly RemoteExecutionDigestV1[]>{
+  const {id,instance,action}=operation,bytes=await this.options.content.read(instance,action);
+  if(bytes===undefined)return [action];
+  const absent=await this.inputs.hold(id,instance,action,bytes);
+  this.inputs.move(id,operation.id);
+  if(operation.stage==="COMPLETED")this.inputs.release(operation.id);
+  return absent;
  }
 
  /** 🛑️ Ends operations on an operator's word and tells their waiting clients to run the action locally (status `CANCELLED`, so no retry): one operation by its id or by at least 8 characters of its id or action digest, or `all-stuck`, every unfinished operation older than `stuckSeconds` (counted from its start, or from its queueing). A worker that still runs one is told to stop it. Answers what was ended. */

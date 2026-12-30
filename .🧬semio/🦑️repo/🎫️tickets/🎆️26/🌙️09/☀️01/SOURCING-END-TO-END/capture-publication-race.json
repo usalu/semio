@@ -1,0 +1,1 @@
+{"original":4,"successor":5,"events":[{"event":"begin","sequence":4},{"event":"begin","sequence":5},{"event":"ack","sequence":4},{"event":"ack","sequence":5}],"expected":[true,true,true,true]}

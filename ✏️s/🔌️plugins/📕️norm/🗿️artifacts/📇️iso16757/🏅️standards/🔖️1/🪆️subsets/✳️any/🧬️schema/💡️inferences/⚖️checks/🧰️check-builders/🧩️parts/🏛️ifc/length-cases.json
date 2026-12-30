@@ -102,5 +102,21 @@
   "quantity": true,
   "dimension": "time",
   "expected": 5400.0
+ },
+ {
+  "id": "pressure-ordinary-label",
+  "value": 2.5,
+  "factor": 1000.0,
+  "quantity": false,
+  "dimension": "pressure",
+  "error": true
+ },
+ {
+  "id": "pressure-sound-label",
+  "value": 0.02,
+  "factor": 1.0,
+  "quantity": true,
+  "dimension": "pressure",
+  "error": true
  }
 ]

@@ -1,0 +1,56 @@
+{
+  "title": "Staffage nonuniform path playback audit",
+  "emoji": "🔍",
+  "status": "closed",
+  "description": "Trace authored motion profiles across 2D 3D and export; propose differential fixtures",
+  "summary": "Documented existing cyclist root-joint brake profile and a general playback extraction approach.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:36:28",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Trace authored motion profiles across 2D 3D and export; propose differential fixtures"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:37:30",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Mapped path playback across 2D 3D and exports and documented shared profile design with differential fixtures.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-NONUNIFORM-PATH-PLAYBACK-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 08:03:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Investigate authored cyclist braking profile and shared playback conventions"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:08:10",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Documented existing cyclist root-joint brake profile and a general playback extraction approach.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-NONUNIFORM-PATH-PLAYBACK-AUDIT/cyclist-braking.md"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Fin-only live preimage reconciliation
+
+The [detached fin patch](bestest-fin-detached.patch) plus [standalone test patch](bestest-fin-standalone-test.patch) applied to the current live source in memory with zero fuzz. Of the four existing preimages, only the epJSON export encoder differs from the e4 cut. The newly authored test target did not already exist. The changed encoder's complete mechanical-ventilation loop and its epjson.mechanical-ventilation-unsupported diagnostic were extracted before and after the overlay and matched byte for byte.
+
+[bestest-fin-live-rebase-check.ts](bestest-fin-live-rebase-check.ts) checked four modified/new Rust syntax trees, generated [bestest-fin-live-rebased.patch](bestest-fin-live-rebased.patch) from the current source, and independently reapplied that output to the same in-memory preimages with zero fuzz, comparing each resulting file byte for byte. Run 20261230T042432317Z-15506-yzz9vv passed. This is a point-in-time check: recheck preimages before any later staging, since the worktree is shared.
+
+The prior e4 standalone 700-library admission and independent fixture evidence remain in [fin import completeness](bestest-fin-import-completeness.md). They are not a fresh live source-admission or Rust typecheck, and no claim is made that the e4 component under compilation includes the fin draft or the newer ventilation guard. No source was mounted; no compiler, build, browser or simulation was started.

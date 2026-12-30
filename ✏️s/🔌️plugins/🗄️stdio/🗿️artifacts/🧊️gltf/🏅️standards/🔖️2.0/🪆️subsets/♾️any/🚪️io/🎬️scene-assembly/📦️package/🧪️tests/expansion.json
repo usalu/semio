@@ -140,6 +140,24 @@
       "decoded": null
     },
     {
+      "name": "mixed-case base64 exact",
+      "uri": "DaTa:application/octet-stream;BaSe64,AQID",
+      "resourceLimit": 44,
+      "accepted": true,
+      "decoded": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "mixed-case base64 over",
+      "uri": "DaTa:application/octet-stream;BaSe64,AQID",
+      "resourceLimit": 43,
+      "accepted": false,
+      "decoded": null
+    },
+    {
       "name": "folded base64 exact",
       "uri": "data:application/octet-stream;base64,A QI\nD",
       "resourceLimit": 46,

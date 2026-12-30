@@ -1,0 +1,543 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧗️ladder/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧗️ladder/🟦️.ts
+@@ -85,3 +85,13 @@
+ export function hostGrantMayServeV1(grant:Readonly<Pick<HostGrantV1,"operation"|"lentSinceMs"|"servingSinceMs">>):boolean{
+  return grant.operation==="interactive-service"&&grant.lentSinceMs===undefined&&grant.servingSinceMs===undefined;
+ }
++
++/** 🚏️ Where a grant stands for its holder, the answer of `serve` and `rebuild`: `released` (no longer held), `lent` (its memory is given away while the holder waits), `serving` (charged only what the service holds) or `booked` (the whole reservation is held).
++ * @see ../🧪️tests/🚏️grant-standing/🔣️.json */
++export type HostGrantStandingV1="booked"|"serving"|"lent"|"released";
++
++/** 🚏️ The standing of a grant row, `held` being whether its holder still holds it.
++ * @see ../🧪️tests/🚏️grant-standing/🔣️.json */
++export function hostGrantStandingV1(grant:Readonly<Pick<HostGrantV1,"lentSinceMs"|"servingSinceMs">>,held:boolean):HostGrantStandingV1{
++ return !held?"released":grant.lentSinceMs!==undefined?"lent":grant.servingSinceMs!==undefined?"serving":"booked";
++}
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧗️ladder/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧗️ladder/🧬️schema/🔣️.json
+@@ -4,6 +4,10 @@
+   "title": "Class ladder of host capacity admission",
+   "description": "Language-agnostic contract of the four service classes of the machine (critical, interactive, batch, speculative) and of the one decision a class makes beside the memory rules: whether a waiting request of a higher class takes grants of the speculative class back, and how. `critical` is the class of a request carrying a top mark or the install flag; its stored priority stays `top` (a process cannot claim it for itself: the environment names only batch, interactive and speculative). The numbers are `wait.classPreempt` of the host capacity policy; the rules that order, defer and exclude requests live in the decision (`speculative` behind every other class and only beside what they wait for, `wait.heavyBasisPoints` for whole-or-queue heavy requests, `memory.serving` for the release of a service after its build).",
+   "definitions": {
++    "GrantStanding": {
++      "enum": ["booked", "serving", "lent", "released"],
++      "description": "What a holder answers to serve and rebuild: booked (the whole reservation is held, nothing to take back), serving (charged only what the service holds), lent (the memory is given away while the holder waits) or released (no longer held). Any other answer refuses."
++    },
+     "Class": {
+       "enum": ["critical", "interactive", "batch", "speculative"],
+       "description": "The ladder from the most to the least served class; `lent` (work of another machine) is outside it."
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+@@ -22,7 +22,7 @@
+ import type {HostReasonV1} from "../📏️decision/🟦️.ts";
+ import {hostShapeLimitMegabytesV1,reshapeHostRequestV1} from "../🧶️reshape/🟦️.ts";
+ import {defaultCurrentDecisionPortsV1,evaluateCurrentHostCapacityV1} from "./🔁️current-decision/🟦️.ts";
+-import {hostGrantMayServeV1,hostLadderClassV1,planHostClassPreemptionV1,requireHostGrantV1,resumeHostClassPauseV1,splitHostGrantLadderV1,type HostLadderGrantV1} from "../🧗️ladder/🟦️.ts";
++import {hostGrantMayServeV1,hostGrantStandingV1,type HostGrantStandingV1,hostLadderClassV1,planHostClassPreemptionV1,requireHostGrantV1,resumeHostClassPauseV1,splitHostGrantLadderV1,type HostLadderGrantV1} from "../🧗️ladder/🟦️.ts";
+ import {committedHostMegabytesV1,hostChargeViewV1,hostFloorMegabytesV1} from "../📏️decision/🟦️.ts";
+ const decisionPorts=defaultCurrentDecisionPortsV1();
+ import {systemAncestryV1,WINDOWS_PROCESS_LISTING_V1} from "../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts";
+@@ -51,11 +51,11 @@
+ /** 🌿️ Grows the reservation of a held grant in place, in the fair queue and never as a second grant: `megabytes` is the memory asked on top of what the grant reserves now, `minimumMegabytes` the least extra that is worth taking (what the free memory covers at least is taken, as a reduced upgrade); answers the megabytes added, rejects when the signal aborts or the grant ended. Calls of one grant run one after the other. */
+ export type HostGrantGrowV1=(ask:Readonly<{megabytes:number;minimumMegabytes?:number;signal?:AbortSignal;queuedSinceMs?:number}>)=>Promise<number>;
+ 
+-/** 🍽️ Declares that the build of a resident service (operation `interactive-service`) is over and it only serves: from `memory.serving.afterMilliseconds` later the ledger charges what the service measurably holds plus the serving headroom instead of its build reservation, so waiting builds fit beside it. Answers whether the declaration was taken (`false` for a grant that ended, is lent, is no service or serves already). */
+-export type HostGrantServeV1=()=>Promise<boolean>;
++/** 🍽️ Declares that the build of a resident service (operation `interactive-service`) is over and it only serves: from `memory.serving.afterMilliseconds` later the ledger charges what the service measurably holds plus the serving headroom instead of its build reservation, so waiting builds fit beside it. Answers where the grant stands after it: `serving` when it is marked, else why not (`lent`, `released`, or `booked` for a grant that is no service). */
++export type HostGrantServeV1=()=>Promise<HostGrantStandingV1>;
+ 
+-/** 🔨️ Takes the build memory of a serving service back before a rebuild starts: waits in the fair queue until the host carries the whole reservation again (the in-place growth of a decayed grant), then ends the serving charge; answers whether the service was serving, rejects when the signal aborts. */
+-export type HostGrantRebuildV1=(signal?:AbortSignal)=>Promise<boolean>;
++/** 🔨️ Takes the build memory of a serving or lent service back before a rebuild starts: waits in the fair queue until the host carries the whole reservation again (the in-place growth of a decayed grant), then ends the serving charge. Answers where the grant stands after it (`booked` when the rebuild may start; a lent grant that is no service stays `lent`, an ended one is `released`), rejects when the signal aborts. */
++export type HostGrantRebuildV1=(signal?:AbortSignal)=>Promise<HostGrantStandingV1>;
+ 
+ /** 🪫️ Gives the part of a held reservation above `megabytes` back to the machine while the body runs (the grant row is rewritten with the smaller reservation at once, so builds that wait fit beside it); answers the megabytes given back, `0` when the grant ended, is lent or already holds no more than `megabytes`. The reservation grows again through `grow`.
+  * @see ../🧪️tests/🪫️shrink-grant/🟦️.ts */
+@@ -836,8 +836,8 @@
+  const preemptWatcher=adopted?undefined:schedule.every(()=>{
+   if(!holding||stopped)return;
+   const at=now();
+-  if(existsSync(hostGrantControlPathV1(directory,held.id,"serve"))){try{unlinkSync(hostGrantControlPathV1(directory,held.id,"serve"));}catch{}void serveInPlace().catch(()=>false);}
+-  if(existsSync(hostGrantControlPathV1(directory,held.id,"rebuild"))&&!rebuildAsked){rebuildAsked=true;void rebuildInPlace(options.control.signal).catch(()=>false).finally(()=>{rebuildAsked=false;try{unlinkSync(hostGrantControlPathV1(directory,held.id,"rebuild"));}catch{}});}
++  if(existsSync(hostGrantControlPathV1(directory,held.id,"serve"))){try{unlinkSync(hostGrantControlPathV1(directory,held.id,"serve"));}catch{}void serveInPlace().catch(()=>undefined);}
++  if(existsSync(hostGrantControlPathV1(directory,held.id,"rebuild"))&&!rebuildAsked){rebuildAsked=true;void(state.servingSinceMs===undefined?Promise.resolve():rebuildInPlace(options.control.signal)).catch(()=>undefined).finally(()=>{rebuildAsked=false;try{unlinkSync(hostGrantControlPathV1(directory,held.id,"rebuild"));}catch{}});}
+   if(pausedAtMs!==undefined){
+    const verdict=resumeHostClassPauseV1(policy.wait.classPreempt!,{pausedMilliseconds:at-pausedAtMs,served:readPreemptMarkV1(directory,held.id)?.action!=="pause"});
+    if(!verdict.resume)return;
+@@ -947,20 +947,22 @@
+   };
+   const next=growsBefore.then(run,run);growsBefore=next.catch(()=>undefined);return next;
+  };
++ const standing=()=>hostGrantStandingV1(state,holding&&!stopped);
+  const serveInPlace:HostGrantServeV1=()=>{
+-  const run=async():Promise<boolean>=>{
+-   if(!holding||stopped||!hostGrantMayServeV1(state))return false;
+-   publish({...state,servingSinceMs:now()});return true;
++  const run=async():Promise<HostGrantStandingV1>=>{
++   if(holding&&!stopped&&hostGrantMayServeV1(state))publish({...state,servingSinceMs:now()});
++   return standing();
+   };
+   const next=growsBefore.then(run,run);growsBefore=next.catch(()=>undefined);return next;
+  };
+  const rebuildInPlace:HostGrantRebuildV1=signal=>{
+-  const run=async():Promise<boolean>=>{
+-   if(!holding||stopped||state.servingSinceMs===undefined)return false;
++  const run=async():Promise<HostGrantStandingV1>=>{
++   const before=standing();
++   if(before==="booked"||before==="released"||state.servingSinceMs===undefined&&state.operation!=="interactive-service")return before;
+    const abort=new AbortController(),release=followAbort(abort,signal??options.control.signal);
+    try{await placeInPlace(state.reservedMegabytes,state.reservedMegabytes,abort.signal);}finally{release();}
+-   if(!holding||stopped||state.servingSinceMs===undefined)return false;
+-   const {servingSinceMs:_,...rest}=state;publish(rest);return true;
++   if(standing()!=="released"&&state.servingSinceMs!==undefined){const {servingSinceMs:_,...rest}=state;publish(rest);}
++   return standing();
+   };
+   const next=growsBefore.then(run,run);growsBefore=next.catch(()=>undefined);return next;
+  };
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧗️ladder/🚪️gate/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧗️ladder/🚪️gate/🟦️.ts
+@@ -65,12 +65,12 @@
+   expect(handle.serve).toBeDefined();
+   const row=()=>readGrants(directory,Date.now(),policy,undefined,new AbortController().signal,false).find(grant=>grant.id===handle.id)!;
+   expect(row().servingSinceMs).toBeUndefined();
+-  expect(await handle.serve!()).toBe(true);
++  expect(await handle.serve!()).toBe("serving");
+   expect(row().servingSinceMs).toBeGreaterThan(0);
+-  expect(await handle.serve!()).toBe(false);
+-  expect(await handle.rebuild!()).toBe(true);
++  expect(await handle.serve!()).toBe("serving");
++  expect(await handle.rebuild!()).toBe("booked");
+   expect(row().servingSinceMs).toBeUndefined();
+-  expect(await handle.rebuild!()).toBe(false);
++  expect(await handle.rebuild!()).toBe("booked");
+  });
+ },60000);
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
+@@ -1,6 +1,7 @@
+ import {isDeepStrictEqual} from "node:util";
+ import {recoveryCapacityOperationV1} from "./🛡️recovery-class/🟦️.ts";
+ import {systemAncestryV1} from "../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🟦️.ts";
++import type {HostGrantStandingV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧗️ladder/🟦️.ts";
+ import {growthParentBorrowableV1,holdPhysicalGrowthV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-worker/🟦️.ts";
+ import buildPolicy from "../🔣️policy.json" with {type:"json"};
+ import {type HostScheduleV1,realHostScheduleV1,measuredHostPeakV1,hostAtLeastPeakV1,recordHostOutcomeV1,hostGrowthLabelV1,hostRunAfterNeedV1,declareHostCapacityNeedV1,hostCapacityErrorV1,readLiveHostGrantV1,adoptUpgradedHostPlanV1,attachHostCapacityProcessV1,currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,wholeHostProbeV1,hostClassBoundV1,hostTaughtFixedMegabytesV1,hostOutgrownPeakV1,hostClassCeilingV1,hostLearnCeilingV1,hostProfileV1,createHostPhaseResizerV1,estimateHostPhasesV1,forecastHostQuietV1,formatHostCapacityV1,hostCapacityDirectoryV1,hostEstimateLineageV1,hostFloorMegabytesV1,hostRebuildSlotsV1,hostRequestPriorityV1,hostEnvironmentPriorityV1,learnableHostRunV1,newHostCapacityIdV1,quietHostRequestV1,sizeHostNeedV1,readHostEstimateStoreV1,recordHostForecastV1,recordHostPhasesV1,requestHostCapacityUpgradeV1,requestHostRebuildCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostActionKindV1,type HostRunV1,type HostCapacityHandleV1,type HostCapacityPolicyV1,type HostCapacityPortsV1,type HostRequestV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+@@ -168,24 +169,25 @@
+ 
+ /** 🚪️ Gives a root command (`repo ./📜️script.ts dev playground ...`, its descriptor emitter prerequisite and the cargo and tool children it starts) a grant of the machine-wide gate for its whole life, like `repo run` has one, so no child of it is a tree without a grant that the warden may end for lacking one: a command that already runs under a grant (the inherited grant variable) or a host with the gate off asks for nothing. Answers the promise of the admission and the release. Foreground callers can require propagation of an admission failure. A retained admitted grant stays charged on cancellation until its owner explicitly releases it after cleanup; cancellation before admission still ends the wait. With `quietMegabytes` below `megabytes` the command is admitted quiet at that size and holds `megabytes` as the full request it grows into once any process of it asks for the upgrade (`upgradeBuildCapacityV1`) or its tree outgrows the quiet reservation; `learn` hears the finished run, `executed` telling whether it had to grow.
+  * @see ../🌡️host-capacity/🟦️.ts `reserveRootCommandCapacityV1` and the warden rule `unadmittedWardenRootsV1` */
+-export function reserveRootCommandCapacityV1(input:HostCapacityPortsV1&Readonly<{label:string;megabytes?:number;priority?:HostRequestV1["priority"];environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;requireAdmission?:boolean;retainReservation?:boolean;service?:boolean;quietMegabytes?:number;learn?:(run:HostRunV1)=>void|Promise<void>}>):Readonly<{granted:Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>;release:()=>void;ended:()=>Promise<void>;serve:()=>Promise<boolean>;rebuild:(signal?:AbortSignal)=>Promise<boolean>}>{
++export function reserveRootCommandCapacityV1(input:HostCapacityPortsV1&Readonly<{label:string;megabytes?:number;priority?:HostRequestV1["priority"];environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;requireAdmission?:boolean;retainReservation?:boolean;service?:boolean;quietMegabytes?:number;learn?:(run:HostRunV1)=>void|Promise<void>}>):Readonly<{granted:Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>;release:()=>void;ended:()=>Promise<void>;serve:()=>Promise<HostGrantStandingV1>;rebuild:(signal?:AbortSignal)=>Promise<HostGrantStandingV1>}>{
+  const policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,environment:NodeJS.ProcessEnv={...(input.environment??process.env)},inherited=environment["SEMIO_HOST_CAPACITY_GRANT"]!==undefined;
+  
+  const megabytes=Math.max(1,Math.ceil(input.megabytes??policy.kinds.script.megabytes)),existing=input.retainReservation===true?readLiveHostCapacityReservationV1({...environment,...input.directory===undefined?{}:{SEMIO_HOST_CAPACITY_DIRECTORY:input.directory}},policy):undefined,reuse=inherited&&(input.retainReservation!==true||existing!==undefined&&existing.retainReservation===true&&existing.reservedMegabytes>=megabytes);
+  if(inherited&&!reuse){delete environment.SEMIO_HOST_CAPACITY_GRANT;delete environment.SEMIO_HOST_CAPACITY_PLAN;}
+  const request:HostRequestV1=Object.freeze({id:newHostCapacityIdV1(),operation:input.service===true?"interactive-service":"command",priority:input.priority??"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...input.retainReservation===true||input.service===true?{retainReservation:true}:{},label:input.label.replace(/\p{Cc}/gu,"").slice(0,120)||"command"}),session=currentAgentSessionV1({environment});
+- if(!policy.enabled||environment["SEMIO_HOST_CAPACITY"]==="off"||reuse)return Object.freeze({granted:Promise.resolve(Object.freeze({jobs:1,megabytes,...reuse?{environment:Object.freeze(Object.fromEntries(Object.entries(environment).filter(([key,value])=>key.startsWith("SEMIO_HOST_CAPACITY_")&&typeof value==="string")) as Record<string,string>)}:{}})),release:()=>{},ended:()=>Promise.resolve(),serve:()=>Promise.resolve(false),rebuild:()=>Promise.resolve(false)});
++ if(!policy.enabled||environment["SEMIO_HOST_CAPACITY"]==="off"||reuse)return Object.freeze({granted:Promise.resolve(Object.freeze({jobs:1,megabytes,...reuse?{environment:Object.freeze(Object.fromEntries(Object.entries(environment).filter(([key,value])=>key.startsWith("SEMIO_HOST_CAPACITY_")&&typeof value==="string")) as Record<string,string>)}:{}})),release:()=>{},ended:()=>Promise.resolve(),serve:()=>Promise.resolve<HostGrantStandingV1>("booked"),rebuild:()=>Promise.resolve<HostGrantStandingV1>("booked")});
+  const small=input.quietMegabytes!==undefined&&Math.ceil(input.quietMegabytes)<megabytes,admission:HostRequestV1=small?Object.freeze({...quietHostRequestV1(request,{quiet:true,megabytes:Math.max(1,Math.ceil(input.quietMegabytes!)),rampMilliseconds:0,samples:0,shareBasisPoints:0}),...request.retainReservation===true?{retainReservation:true}:{}}):request;
+  const controller=new AbortController(),control:ResourceLeaseControl=Object.freeze({signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:()=>new Promise<void>(done=>setImmediate(done))});
+  let release=()=>{},admitted=false;const held=new Promise<void>(done=>{release=done;});
+  const cancel=()=>{if(!admitted)controller.abort(refuseCapacityV1("cancelled","root-wait-cancelled",{}, {cause:input.signal?.reason}));if(!admitted||input.retainReservation!==true)release();};
+  const finish=()=>{input.signal?.removeEventListener("abort",cancel);if(!admitted)controller.abort(refuseCapacityV1("cancelled","root-wait-cancelled",{}, {cause:input.signal?.reason}));release();};
+  if(input.signal){if(input.signal.aborted)cancel();else input.signal.addEventListener("abort",cancel,{once:true});}
+- let ended:Promise<void>=Promise.resolve(),taken:HostCapacityHandleV1|undefined;
++ let ended:Promise<void>=Promise.resolve(),taken:HostCapacityHandleV1|undefined,over=false;
++ const absent=()=>Promise.resolve<HostGrantStandingV1>(over?"released":"booked");
+  const granted=new Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>((accept,reject)=>{
+-  ended=withHostCapacityV1({...input,directory:input.directory??hostCapacityDirectoryV1(environment),policy,request:admission,...small?{upgrade:request}:{},control,environment,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{admitted=true;taken=handle;accept(Object.freeze({jobs:handle.jobs,megabytes:Math.floor(handle.plan.memoryMegabytes/Math.max(1,handle.jobs))||megabytes,environment:handle.environment}));await held;}).then(()=>accept(undefined),cause=>{if(input.requireAdmission)reject(cause);else accept(undefined);});
++  ended=withHostCapacityV1({...input,directory:input.directory??hostCapacityDirectoryV1(environment),policy,request:admission,...small?{upgrade:request}:{},control,environment,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{admitted=true;taken=handle;accept(Object.freeze({jobs:handle.jobs,megabytes:Math.floor(handle.plan.memoryMegabytes/Math.max(1,handle.jobs))||megabytes,environment:handle.environment}));await held;}).then(()=>{over=true;accept(undefined);},cause=>{over=true;if(input.requireAdmission)reject(cause);else accept(undefined);});
+  });
+- return Object.freeze({granted,release:finish,ended:()=>ended,serve:()=>taken?.serve?.()??Promise.resolve(false),rebuild:signal=>taken?.rebuild?.(signal)??Promise.resolve(false)});
++ return Object.freeze({granted,release:finish,ended:()=>ended,serve:()=>taken?.serve?.()??absent(),rebuild:signal=>taken?.rebuild?.(signal)??absent()});
+ }
+ 
+ /** 📈️ The memory facts of one machine for grant growth: the total, the free-memory floor and interactive reserve of the host-capacity policy at that total, the share of the rest reservations may take and, for this machine, the memory available now.
+@@ -677,8 +679,13 @@
+ 
+ /** 🚪️ Runs `body` under the grant of {@link reserveRootCommandCapacityV1} and releases it after, whatever the body does. A resident server (`background`, see `residentServerV1`) starts at once and asks for its grant in the background: its handshake never waits for host memory, the wait keeps its progress lines (a gate waiter is not an unadmitted tree for the warden) and ends with the body.
+  * @see ./🛰️resident-servers/🟦️.ts */
+-export async function withRootCommandCapacityV1<T>(label:string,body:(environment:Readonly<Record<string,string>>,pending:Promise<Readonly<Record<string,string>>>,service:Readonly<{serve:()=>Promise<boolean>;rebuild:(signal?:AbortSignal)=>Promise<boolean>}>)=>Promise<T>,input:HostCapacityPortsV1&Readonly<{megabytes?:number;environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;background?:boolean;noticeMilliseconds?:number;retainReservation?:boolean;service?:boolean}>={}):Promise<T>{
+- const{background,noticeMilliseconds,...ports}=input,reservation=reserveRootCommandCapacityV1({...ports,label,requireAdmission:true});let grantId:string|undefined;
++export async function withRootCommandCapacityV1<T>(label:string,body:(environment:Readonly<Record<string,string>>,pending:Promise<Readonly<Record<string,string>>>,service:Readonly<{serve:()=>Promise<HostGrantStandingV1>;rebuild:(signal?:AbortSignal)=>Promise<HostGrantStandingV1>;book:(signal?:AbortSignal)=>Promise<void>}>)=>Promise<T>,input:HostCapacityPortsV1&Readonly<{megabytes?:number;environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;background?:boolean;noticeMilliseconds?:number;retainReservation?:boolean;service?:boolean}>={}):Promise<T>{
++ const{background,noticeMilliseconds,...ports}=input,reserve=(signal:AbortSignal|undefined)=>reserveRootCommandCapacityV1({...ports,...signal===undefined?{}:{signal},label,requireAdmission:true});let reservation=reserve(ports.signal),grantId:string|undefined;
++ const book=async(signal?:AbortSignal):Promise<void>=>{
++  signal?.throwIfAborted();reservation.release();await reservation.ended();
++  const waiting=new AbortController(),releases=[followAbort(waiting,ports.signal),followAbort(waiting,signal)];
++  try{reservation=reserve(waiting.signal);const grant=await reservation.granted;if(!grant)throw refuseCapacityV1("cancelled","root-wait-cancelled");grantId=grant.environment?.SEMIO_HOST_CAPACITY_GRANT;}finally{for(const release of releases)release();}
++ };
+  const pending=reservation.granted.then(grant=>{if(!grant)throw refuseCapacityV1("cancelled","root-wait-cancelled");grantId=grant.environment?.SEMIO_HOST_CAPACITY_GRANT;return grant.environment??{};});
+  void pending.catch(()=>undefined);
+  let notice:ReturnType<typeof setTimeout>|undefined,admitted:Readonly<Record<string,string>>={};
+@@ -691,7 +698,7 @@
+    admitted=await pending;
+    if(ports.signal?.aborted)throw refuseCapacityV1("cancelled","root-wait-cancelled",{}, {cause:ports.signal.reason});
+   }
+-  return await body(admitted,pending,Object.freeze({serve:reservation.serve,rebuild:reservation.rebuild}));
++  return await body(admitted,pending,Object.freeze({serve:()=>reservation.serve(),rebuild:(signal?:AbortSignal)=>reservation.rebuild(signal),book}));
+  }finally{clearTimeout(notice);if(input.service===true&&grantId!==undefined)await learnResidentFootprintV1(label,grantId,input);reservation.release();await reservation.ended();}
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🚪️root-command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🚪️root-command/🟦️.ts
+@@ -202,11 +202,13 @@
+  await withRootCommandCapacityV1("graph-service",async(_initial,pending,service)=>{
+   await pending;const row=()=>{const base=grants(directory)[0];let ladder={};try{ladder=JSON.parse(readFileSync(join(directory,"grants",base.id+".ladder"),"utf8"));}catch{}return{...base,...ladder};};
+   expect(row()).toMatchObject({operation:"interactive-service",retainReservation:true});expect(row().servingSinceMs).toBeUndefined();
+-  expect(await service.serve()).toBe(true);expect(row().servingSinceMs).toBeNumber();
+-  expect(await service.serve()).toBe(false);
+-  expect(await service.rebuild()).toBe(true);expect(row().servingSinceMs).toBeUndefined();
+-  expect(await service.rebuild()).toBe(false);
+-  expect(await service.serve()).toBe(true);
++  expect(await service.serve()).toBe("serving");expect(row().servingSinceMs).toBeNumber();
++  expect(await service.serve()).toBe("serving");
++  expect(await service.rebuild()).toBe("booked");expect(row().servingSinceMs).toBeUndefined();
++  expect(await service.rebuild()).toBe("booked");
++  expect(await service.serve()).toBe("serving");
++  const first=row().id;await service.book();expect(grants(directory)).toHaveLength(1);expect(row().id).not.toBe(first);expect(row().servingSinceMs).toBeUndefined();
++  expect(await service.serve()).toBe("serving");expect(await service.rebuild()).toBe("booked");
+  },{environment:environment as NodeJS.ProcessEnv,directory,policy,sample,service:true,megabytes:1500});
+  expect(grants(directory)).toHaveLength(0);
+ },60000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🌐️host/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🌐️host/🟦️.ts
+@@ -42,5 +42,5 @@
+  let peak=0,recorded=0;
+  const flush=async():Promise<void>=>{if(peak>recorded){recorded=peak;await recordHostServicePeakV1(process.env,peak,bound).catch(()=>undefined);}};
+  const sample=setInterval(()=>{peak=Math.max(peak,process.memoryUsage().rss/2**20);},5000),save=setInterval(()=>{void flush();},60000);sample.unref();save.unref();
+- return runResidentCommandV1({root,args,stdout:machineOutputV1,languages:[language,...["en","de"].filter(other=>other!==language)],environment:process.env,host:{implementation,signal:phaseControl.signal,command:[process.execPath,script,"repo","service","host","run"],runForeground:()=>{return recordHostStartupRefusalV1(residentRuntime.exits,residentRuntime.tag,()=>withRepositoryResidentWatcherV1(root,parent,phaseControl,(_binary,control)=>{return withHostedRemoteCacheV1(control.signal,()=>withImplementationPinV1(async()=>{const{withRootCommandCapacityV1}=await import("../../🌡️host-capacity/🟦️.ts");return withRootCommandCapacityV1("graph-service",(_environment,pending,service)=>runHostForegroundV1({implementation,log:writeHostServiceLogV1,capacity:{ready:pending,serve:service.serve,rebuild:service.rebuild},exit:{graceMilliseconds:HOST_POLICY_V1.exitGraceMilliseconds},reload:{identify:hostReloadIdentityV1(root,process.env,implementation),replace:replaceHostServiceV1({command:[process.execPath,script,"repo","service","host","start"],environment:reloadEnvironment,cwd:root,timeoutMilliseconds:HOST_POLICY_V1.reload.replacementMilliseconds,status:({implementation:wanted})=>requestHostStatusV1({implementation:wanted,environment:process.env})})},workerMemory:()=>slicePool.memory(),workerStatus:()=>slicePool.workers(),workerBusy:()=>slicePool.busy(),workerHandover:error=>slicePool.handover(error),loadSlice:request=>loadSlice(control,request),capture:createRevisionCaptureHookV1({cas:hostCas}),taskState:createHostTaskStateV1({cas:hostCas,settle:sharedClosureSettlerV1,signal:control.signal}),signal:control.signal}),{background:true,service:true,megabytes:HOST_POLICY_V1.serviceStandingGrant.minimumMegabytes,signal:control.signal});}))}).finally(async()=>{clearInterval(sample);clearInterval(save);await slicePool.close();peak=Math.max(peak,process.memoryUsage().rss/2**20);await flush();}))}}});
++ return runResidentCommandV1({root,args,stdout:machineOutputV1,languages:[language,...["en","de"].filter(other=>other!==language)],environment:process.env,host:{implementation,signal:phaseControl.signal,command:[process.execPath,script,"repo","service","host","run"],runForeground:()=>{return recordHostStartupRefusalV1(residentRuntime.exits,residentRuntime.tag,()=>withRepositoryResidentWatcherV1(root,parent,phaseControl,(_binary,control)=>{return withHostedRemoteCacheV1(control.signal,()=>withImplementationPinV1(async()=>{const{withRootCommandCapacityV1}=await import("../../🌡️host-capacity/🟦️.ts");return withRootCommandCapacityV1("graph-service",(_environment,pending,service)=>runHostForegroundV1({implementation,log:writeHostServiceLogV1,capacity:{ready:pending,serve:service.serve,rebuild:service.rebuild,book:service.book},exit:{graceMilliseconds:HOST_POLICY_V1.exitGraceMilliseconds},reload:{identify:hostReloadIdentityV1(root,process.env,implementation),replace:replaceHostServiceV1({command:[process.execPath,script,"repo","service","host","start"],environment:reloadEnvironment,cwd:root,timeoutMilliseconds:HOST_POLICY_V1.reload.replacementMilliseconds,status:({implementation:wanted})=>requestHostStatusV1({implementation:wanted,environment:process.env})})},workerMemory:()=>slicePool.memory(),workerStatus:()=>slicePool.workers(),workerBusy:()=>slicePool.busy(),workerHandover:error=>slicePool.handover(error),loadSlice:request=>loadSlice(control,request),capture:createRevisionCaptureHookV1({cas:hostCas}),taskState:createHostTaskStateV1({cas:hostCas,settle:sharedClosureSettlerV1,signal:control.signal}),signal:control.signal}),{background:true,service:true,megabytes:HOST_POLICY_V1.serviceStandingGrant.minimumMegabytes,signal:control.signal});}))}).finally(async()=>{clearInterval(sample);clearInterval(save);await slicePool.close();peak=Math.max(peak,process.memoryUsage().rss/2**20);await flush();}))}}});
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️texts/🔣️.json
+@@ -1710,6 +1710,10 @@
+     "resident.the-graph-job-ended-without-an-answer": {
+       "en": "The graph job ended without an answer for this client",
+       "de": "Graph-Job ohne Antwort für diesen Client beendet"
++    },
++    "resident.service-capacity-refused": {
++      "en": "Graph service capacity rebuild refused: the grant answers {answer}.",
++      "de": "Neubau-Kapazität des Graphdienstes abgelehnt: die Zusage antwortet {answer}."
+     },
+     "resident.resident-slice-free-space-could-not-be": {
+       "en": "Resident slice free space could not be measured",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
+@@ -227,14 +227,25 @@
+ 
+ const serviceCapacityCoordinatorsV1=new WeakMap();
+ 
+-/** 🛎️ Shares the service grant across startup and every concurrent plan: the grant is booked until a serve succeeded, and a rebuild that had nothing to take back (another owner of the grant rebuilt it already) never refuses a plan.
++/** 🛎️ Shares the service grant across startup and every concurrent plan: no plan runs before the grant answered `booked`. A rebuild answers where the grant stands: `lent` waits for the memory again, `released` books anew, anything else refuses that plan with the answer as its reason, and the next plan asks afresh. A wait longer than `noticeMilliseconds` is reported as the `capacity` phase of the plan until it ends or is cancelled.
+  * @see ../../🧪️tests/🛎️service-capacity/🟦️.ts */
+-export function serviceCapacityCoordinatorV1(capacity){
++export function serviceCapacityCoordinatorV1(capacity,{noticeMilliseconds=1000}={}){
+  let current=serviceCapacityCoordinatorsV1.get(capacity);if(current)return current;
+- let active=0,state="full",serial=Promise.resolve(),rebuilding;
++ let active=0,state="booked",serial=Promise.resolve(),rebuilding;
+  const ready=Promise.resolve(capacity.ready).then(value=>{if(value&&typeof value==="object"&&!value.SEMIO_HOST_CAPACITY_GRANT)state="bypassed";});
+  const enqueue=work=>{const next=serial.then(work,work);serial=next.catch(()=>{});return next;};
+- const serving=()=>enqueue(async()=>{await ready;if(active!==0||state!=="full")return;state="unknown";state=await capacity.serve()?"serving":"full";});
++ const serving=()=>enqueue(async()=>{await ready;if(active!==0||state!=="booked")return;state="unknown";if(await capacity.serve()==="booked")state="booked";});
++ const refused=(answer,cause)=>Object.assign(refuseBuildV1("refused","resident.service-capacity-refused",{answer},cause===undefined?undefined:{cause}),{serviceCapacity:answer});
++ const takeBack=async signal=>{
++  for(let booked=false;;){
++   const answer=await capacity.rebuild(signal);
++   if(answer==="booked")return;
++   signal.throwIfAborted();
++   if(answer==="released"&&!booked&&capacity.book!==undefined){booked=true;try{await capacity.book(signal);}catch(error){signal.throwIfAborted();throw refused(answer,error);}}
++   else if(answer!=="lent")throw refused(String(answer));
++   await new Promise(done=>setImmediate(done));
++  }
++ };
+  const wait=(promise,signal)=>{
+   if(!signal)return promise;signal.throwIfAborted();
+   return new Promise((resolve,reject)=>{const abort=()=>{signal.removeEventListener("abort",abort);reject(signal.reason??Error("cancelled"));};signal.addEventListener("abort",abort,{once:true});promise.then(value=>{signal.removeEventListener("abort",abort);resolve(value);},error=>{signal.removeEventListener("abort",abort);reject(error);});if(signal.aborted)abort();});
+@@ -244,8 +255,10 @@
+   plan:async(planner,input)=>{
+    const signal=input?.signal;signal?.throwIfAborted();active++;
+    try{
+-    const admitted=enqueue(async()=>{await ready;if(active===0)return;if(state==="serving"||state==="unknown"){const controller=new AbortController();rebuilding=controller;try{await capacity.rebuild(controller.signal);state="full";}finally{if(rebuilding===controller)rebuilding=undefined;}}});
+-    await wait(admitted,signal);signal?.throwIfAborted();return await planner.plan(input);
++    const admitted=enqueue(async()=>{await ready;if(active===0||state!=="unknown")return;const controller=new AbortController();rebuilding=controller;try{await takeBack(controller.signal);state="booked";}finally{if(rebuilding===controller)rebuilding=undefined;}});
++    const began=Date.now(),notice=input?.progress===undefined?undefined:setInterval(()=>{void input.progress(Date.now()-began,{phase:"capacity"},true);},noticeMilliseconds);
++    try{await wait(admitted,signal);}finally{clearInterval(notice);}
++    signal?.throwIfAborted();return await planner.plan(input);
+    }finally{active--;if(active===0){rebuilding?.abort();const idle=serving().catch(()=>{});if(!signal?.aborted)await idle;}}
+   },
+  });
+@@ -481,7 +494,7 @@
+        }));
+        return;
+       }
+-      return progress("slice",milliseconds,0,detail===undefined?"host-slice":detail.step===true?(detail.done>detail.total?"host-slice-step-over":"host-slice-step"):"host-slice-detail",{seconds:detail?.step===true?detail.done:Math.round(milliseconds/1000),...detail?{bound:detail.total,phase:detail.phase,done:detail.done,total:detail.total,...detail.reservation===undefined?{}:{reservation:detail.reservation},...detail.leaseWait===undefined?{}:{leaseWait:detail.leaseWait},...detail.running===undefined?{}:{running:detail.running,...detail.decision===undefined?{}:{decision:detail.decision}}}:{},...job.quietNotice!==undefined?{notice:job.quietNotice}:detail?.decision===undefined&&job.notice!==undefined&&Date.now()-job.notice.atMs<NOTICE_MILLISECONDS_V1?{notice:job.notice.decision}:{}},observed);
++      return progress("slice",milliseconds,0,detail===undefined?"host-slice":detail.phase==="capacity"?"host-capacity-wait":detail.step===true?(detail.done>detail.total?"host-slice-step-over":"host-slice-step"):"host-slice-detail",{seconds:detail?.step===true?detail.done:Math.round(milliseconds/1000),...detail?{bound:detail.total,phase:detail.phase,done:detail.done,total:detail.total,...detail.reservation===undefined?{}:{reservation:detail.reservation},...detail.leaseWait===undefined?{}:{leaseWait:detail.leaseWait},...detail.running===undefined?{}:{running:detail.running,...detail.decision===undefined?{}:{decision:detail.decision}}}:{},...job.quietNotice!==undefined?{notice:job.quietNotice}:detail?.decision===undefined&&job.notice!==undefined&&Date.now()-job.notice.atMs<NOTICE_MILLISECONDS_V1?{notice:job.notice.decision}:{}},observed);
+      };
+      const answer=await planner.plan({index:workspace.handle,targets:frame.targets,revision:frame.revision,parent:frame.parent,dirty:frame.dirty,cursor,agent:frame.agent,priority:frame.priority,workspace:workspace.id,root:workspace.root,arguments:frame.arguments,tool:frame.tool,graphPolicy:frame.graphPolicy,grant:frame.grant,owner:frame.owner,snapshot:frame.snapshot,batch:frame.batch,signal:job.controller.signal,progress:reportProgress,wantsReport:()=>subscribers().length>0});
+     if(answer.stats?.seal?.line)log("plan-seal",answer.stats.seal.line);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts
+@@ -10,7 +10,7 @@
+  load(request:{root:string;workspace?:string;signal?:AbortSignal}):Promise<{value:unknown;bytes:number}>;
+  plan(request:{index:Readonly<{value:unknown;key?:string}>;targets:readonly string[];revision?:string;parent?:string;dirty?:{paths:readonly string[];overflow?:boolean;cursor?:string};cursor?:string;agent?:string;root?:string;workspace?:string;arguments?:readonly string[];tool?:string;graphPolicy?:"fresh"|"current";grant?:string;owner?:string;snapshot?:Readonly<{digest:string;root:string}>;batch?:string;signal?:AbortSignal;progress?:HostPlanProgressV1;wantsReport?:()=>boolean}):Promise<{slice?:{graph:unknown;generationPin?:string};revision:string;manifest?:string;pin?:{version:1;revision:string;holder:string;expiresMs:number};tasks:readonly PlanTaskV1[]}>;
+ }
+-export interface HostServiceCapacityPortV1{ready:Promise<unknown>;serve():Promise<boolean>;rebuild(signal?:AbortSignal):Promise<boolean>}
++export interface HostServiceCapacityPortV1{ready:Promise<unknown>;serve():Promise<"booked"|"serving"|"lent"|"released">;rebuild(signal?:AbortSignal):Promise<"booked"|"serving"|"lent"|"released">;book?(signal?:AbortSignal):Promise<void>}
+ export function withServiceCapacityV1<T extends {plan:(input:any)=>Promise<unknown>}>(planner:T,capacity:HostServiceCapacityPortV1|undefined):T;
+ export function startServiceCapacityV1(capacity:HostServiceCapacityPortV1):Promise<void>;
+ export interface HostServiceOptionsV1{runtime:HostEndpointsV1;implementation:string;environment?:Record<string,string|undefined>;snapshotHeld?:(snapshot:unknown,liveRoot:string)=>boolean;access?:{root?:string;platform?:string;home?:string};ports:{planner:HostPlannerPortV1;serviceCapacity?:HostServiceCapacityPortV1;resident?:{rss?():number};standingClaim?:false|Omit<Parameters<typeof standingServiceClaimV1>[0],"pids">;workers?:{memory?():readonly Readonly<Record<string,unknown>>[];busy?():number;active?():number;handover?(error:Error):void};settle?:()=>unknown;admission?:{enter(lane:string,signal:AbortSignal,onPosition?:(position:number)=>void):Promise<()=>void>;readonly inFlight:number;readonly queued:number};cache?:{tick(signal:AbortSignal):Promise<unknown>};reload?:{identify(signal?:AbortSignal):Promise<import("../../🔄️reload/🟨️.mjs").HostIdentityV1>|import("../../🔄️reload/🟨️.mjs").HostIdentityV1;replace(request:{implementation:string;signal?:AbortSignal}):Promise<{started:boolean;reason?:string}>}};policy?:Record<string,unknown>;log?:(event:string,detail:string)=>void;now?:()=>number;requireCapability?:boolean;onExit?:(reason:string)=>void;relieveGraphImage?:(workspace:string,options:{signal?:AbortSignal})=>Promise<Readonly<{relieved:boolean}&Record<string,unknown>>>}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.mjs
+@@ -203,6 +203,7 @@
+  return requesterGoneOfV1(error.cause,depth+1);
+ }
+ function failureRefusalCoreV1(error,{log,logPath,retry="later",root,platform,home,fullImage=fullImageOfV1,inspect,environment=process.env,pid=process.pid,ppid=process.ppid,streak,sameCauseMaximum=HOST_POLICY_V1.sliceRestartSameCauseMaximum}){
++ if(error?.serviceCapacity!==undefined){log("service-capacity-refused",String(error.serviceCapacity));return{code:"unserved",key:"host-graph-capacity-refused",fields:{answer:String(error.serviceCapacity)},retry:"later"};}
+  const handed=handoverOfV1(error);
+   if(handed!==undefined){log("graph-handover",handed);return{code:"handover",key:"host-graph-handover",fields:{message:handed},retry:"later"};}
+   const gone=requesterGoneOfV1(error);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧬️schema/🔣️.json
+@@ -2298,6 +2298,8 @@
+       "host-slice-owners": "Reading the project graph slice ({seconds} s): {phase} {done} of {total}; running (name, kind, seconds, rows): {owners}.",
+       "host-slice-owners-learning": "Reading the project graph slice ({seconds} s): {phase} {done} of {total}; running (name, kind, seconds, rows): {owners}; no memory peak learned for {kind} projects yet ({used} MB assumed, {budget} MB headroom), one at a time.",
+       "host-slice-owners-waiting": "Reading the project graph slice ({seconds} s): {phase} {done} of {total}; running (name, kind, seconds, rows): {owners}; waiting for memory headroom ({used} of {budget} MB reserved).",
++      "host-capacity-wait": "Waiting for the graph service's build memory ({seconds} s).",
++      "host-graph-capacity-refused": "Graph service capacity rebuild refused: the service holds no booked build memory (its grant answers {answer}). Ask again.",
+       "host-slice-reservation-pending": "Reading the project graph slice ({seconds} s): waiting for a host capacity decision on the {requested} MB request.",
+       "host-slice-reservation-wait": "Reading the project graph slice ({seconds} s): waiting for host capacity ({reason}); {active} active grants, {queued} queued requests; the gate reports {spare} MB available to this request above the {floor} MB floor; {requested} MB requested, minimum {minimum} MB, queued for {waited} s.",
+       "host-slice-reservation-granted": "Reading the project graph slice ({seconds} s): host capacity granted {granted} MB for this slice ({requested} MB requested).",
+@@ -2502,6 +2504,8 @@
+       "host-slice-owners": "Lese den Projektgraph-Ausschnitt ({seconds} s): {phase} {done} von {total}; laufen (Name, Art, Sekunden, Zeilen): {owners}.",
+       "host-slice-owners-learning": "Lese den Projektgraph-Ausschnitt ({seconds} s): {phase} {done} von {total}; laufen (Name, Art, Sekunden, Zeilen): {owners}; für {kind}-Projekte ist noch kein Speicherbedarf gelernt ({used} MB angenommen, {budget} MB Reserve), einzeln.",
+       "host-slice-owners-waiting": "Lese den Projektgraph-Ausschnitt ({seconds} s): {phase} {done} von {total}; laufen (Name, Art, Sekunden, Zeilen): {owners}; wartet auf Speicherreserve ({used} von {budget} MB reserviert).",
++      "host-capacity-wait": "Warte auf den Neubau-Speicher des Graphdienstes ({seconds} s).",
++      "host-graph-capacity-refused": "Neubau-Kapazität des Graphdienstes abgelehnt: der Dienst hält keinen gebuchten Neubau-Speicher (seine Zusage antwortet {answer}). Erneut anfragen.",
+       "host-slice-reservation-pending": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf die Kapazitätsentscheidung des Rechners für die Anfrage über {requested} MB.",
+       "host-slice-reservation-wait": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf Rechnerkapazität ({reason}); {active} aktive Reservierungen, {queued} wartende Anfragen; laut Kapazitätsprüfung stehen für diese Anfrage {spare} MB über der Untergrenze von {floor} MB zur Verfügung; {requested} MB angefragt, mindestens {minimum} MB, seit {waited} s in der Warteschlange.",
+       "host-slice-reservation-granted": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Rechner hat {granted} MB für diesen Ausschnitt reserviert ({requested} MB angefragt).",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🟦️.ts
+@@ -2,25 +2,37 @@
+  * @see ../../🏛️service/🌐️host/🟨️.mjs `withServiceCapacityV1` */
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+-import {startServiceCapacityV1,withServiceCapacityV1} from "../../🏛️service/🌐️host/🟨️.mjs";
++import {serviceCapacityCoordinatorV1,startServiceCapacityV1,withServiceCapacityV1} from "../../🏛️service/🌐️host/🟨️.mjs";
+ import cancellation from "./🔣️cancel.json" with {type:"json"};
+ import table from "./🔣️.json" with {type:"json"};
+-import {mkdtempSync,readdirSync,readFileSync,rmSync} from "node:fs";
++import {mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+-import {reserveRootCommandCapacityV1} from "../../../🌡️host-capacity/🟦️.ts";
++import {BUILD_HOST_CAPACITY_POLICY_V1,reserveRootCommandCapacityV1} from "../../../🌡️host-capacity/🟦️.ts";
++import {failureRefusalV1} from "../../🏛️service/🧯️failure/🟨️.mjs";
++import {renderTextV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
++import {hostGrantControlPathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
+ 
+-const recorder=(refuse=false)=>{const log:string[]=[];return{log,capacity:{ready:Promise.resolve(),serve:async()=>{log.push("serve");return true;},rebuild:async(signal?:AbortSignal)=>{log.push(signal===undefined?"rebuild":"rebuild+signal");return true;}},planner:{plan:async(input:{signal?:AbortSignal;value:number})=>{log.push("plan");if(refuse)throw new Error("refused");return input.value*2;}}};};
++const recorder=(refuse=false)=>{const log:string[]=[];return{log,capacity:{ready:Promise.resolve(),serve:async()=>{log.push("serve");return "serving" as const;},rebuild:async(signal?:AbortSignal)=>{log.push(signal===undefined?"rebuild":"rebuild+signal");return "booked" as const;}},planner:{plan:async(input:{signal?:AbortSignal;value:number})=>{log.push("plan");if(refuse)throw new Error("refused");return input.value*2;}}};};
+ 
+ for(const row of table.cases)test(row.name,async()=>{
+- const log:string[]=[],answers={serve:[...row.serve],rebuild:[...row.rebuild]},answer=(kind:"serve"|"rebuild")=>async()=>{log.push(kind);const next=answers[kind].shift();if(next==="throws")throw new Error("unpublished");return next===true;};
+- const capacity={ready:Promise.resolve(),serve:answer("serve"),rebuild:answer("rebuild")},planner=withServiceCapacityV1({plan:async()=>{log.push("plan");return 1;}},capacity);
++ const log:string[]=[],answers={serve:[...row.serve],rebuild:[...row.rebuild],book:[...row.book]},answer=(kind:"serve"|"rebuild"|"book")=>async()=>{log.push(kind);const next=answers[kind].shift();if(next===undefined||next==="throws")throw new Error("unpublished");return next as never;};
++ const capacity={ready:Promise.resolve(),serve:answer("serve"),rebuild:answer("rebuild"),...row.book.length?{book:answer("book")}:{}},planner=withServiceCapacityV1({plan:async()=>{log.push("plan");return 1;}},capacity);
+  if(row.start)await startServiceCapacityV1(capacity);
+- for(let at=0;at<row.plans;at++)expect(await planner.plan({})).toBe(1);
+- expect(log).toEqual(row.log);
+- const db=new Database(":memory:");try{expect(db.query("select sum(value='plan') plans, sum(value='rebuild') rebuilds from json_each(?)").get(JSON.stringify(log))).toEqual({plans:row.plans,rebuilds:row.rebuild.length});}finally{db.close();}
++ const plans:string[]=[];
++ for(let at=0;at<row.plans.length;at++)plans.push(await planner.plan({}).then(()=>"planned",()=>"refused"));
++ expect(plans).toEqual(row.plans);expect(log).toEqual(row.log);
++ const db=new Database(":memory:");try{expect(db.query("select sum(value='plan') plans from json_each(?)").get(JSON.stringify(log))).toEqual({plans:row.plans.filter(plan=>plan==="planned").length});}finally{db.close();}
+ });
+ 
++test("a wait for the build memory is shown until the plan is cancelled",async()=>{
++ const shown:(string|undefined)[]=[],controller=new AbortController();
++ const capacity={ready:Promise.resolve(),serve:async()=>"serving" as const,rebuild:(signal?:AbortSignal)=>new Promise<never>((_done,reject)=>signal!.addEventListener("abort",()=>reject(signal!.reason),{once:true}))};
++ serviceCapacityCoordinatorV1(capacity,{noticeMilliseconds:5});await startServiceCapacityV1(capacity);
++ const pending=withServiceCapacityV1({plan:async(_input:{signal?:AbortSignal;progress?:(milliseconds:number,detail?:{phase?:string})=>void})=>1},capacity).plan({signal:controller.signal,progress:(_milliseconds,detail)=>{shown.push(detail?.phase);if(shown.length===2)controller.abort(new Error(cancellation.cancelReason));}});
++ await expect(pending).rejects.toThrow(cancellation.cancelReason);expect(shown).toEqual(["capacity","capacity"]);
++});
++
+ test("a plan hands its signal to the rebuild, answers and rethrows",async()=>{
+  const {log,capacity,planner}=recorder(),signal=new AbortController().signal,wrapped=withServiceCapacityV1(planner,capacity);
+  await startServiceCapacityV1(capacity);
+@@ -42,22 +54,43 @@
+   const planner=withServiceCapacityV1({plan:async()=>{seen.push(serving());}},capacity);
+   await startServiceCapacityV1(capacity);expect(serving()).toBe(true);
+   await planner.plan({});expect(serving()).toBe(true);
+-  expect(await reservation.rebuild()).toBe(true);
++  writeFileSync(hostGrantControlPathV1(directory,granted!.environment!.SEMIO_HOST_CAPACITY_GRANT!,"rebuild"),"");for(let wait=0;serving()&&wait<500;wait++)await new Promise(done=>setTimeout(done,10));expect(serving()).toBe(false);
+   await planner.plan({});await planner.plan({});
+   expect(seen).toEqual([false,false,false]);expect(serving()).toBe(true);
+  }finally{reservation.release();await reservation.ended();rmSync(directory,{recursive:true,force:true});}
+ },30000);
+ 
+-test("a refusing capacity port never blocks the plan",async()=>{
+- const {log,planner}=recorder();
+- const capacity={ready:Promise.resolve(),serve:async()=>{throw new Error("gone");},rebuild:async()=>{throw new Error("gone");}};
+- expect(await withServiceCapacityV1(planner,capacity).plan({value:2})).toBe(4);expect(log).toEqual(["plan"]);
++test("on the real grant a lent service takes its memory back and a released one books anew",async()=>{
++ const directory=mkdtempSync(join(tmpdir(),"sc-"));let lending=false;
++ const sample=async()=>({host:{version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null},swappedOutMegabytes:0});
++ const policy={...BUILD_HOST_CAPACITY_POLICY_V1,wait:{...BUILD_HOST_CAPACITY_POLICY_V1.wait,pollMilliseconds:20,lendAfterMilliseconds:300}},child=999999;
++ const reserve=()=>reserveRootCommandCapacityV1({label:"graph-service",service:true,megabytes:1536,directory,environment:{},requireAdmission:true,policy,sample,write:()=>undefined,markers:()=>new Map(lending?[[child,1]]:[]),tree:()=>new Map([[process.pid,[child]]])});
++ let reservation=reserve(),books=0;
++ const row=()=>{const name=readdirSync(join(directory,"grants")).find(file=>file.endsWith(".json"))!,grant=JSON.parse(readFileSync(join(directory,"grants",name),"utf8"));let ladder={};try{ladder=JSON.parse(readFileSync(join(directory,"grants",grant.id+".ladder"),"utf8"));}catch{}return{...grant,...ladder} as {id:string;lentSinceMs?:number;servingSinceMs?:number};};
++ try{
++  await reservation.granted;
++  const capacity={ready:Promise.resolve(),serve:()=>reservation.serve(),rebuild:(signal?:AbortSignal)=>reservation.rebuild(signal),book:async()=>{books++;reservation=reserve();await reservation.granted;}},seen:boolean[][]=[];
++  const planner=withServiceCapacityV1({plan:async()=>{const grant=row();seen.push([grant.lentSinceMs!==undefined,grant.servingSinceMs!==undefined]);}},capacity);
++  await startServiceCapacityV1(capacity);
++  lending=true;for(let wait=0;row().lentSinceMs===undefined&&wait<500;wait++)await new Promise(done=>setTimeout(done,10));expect(row().lentSinceMs).toBeNumber();
++  await planner.plan({});lending=false;
++  const first=row().id;reservation.release();await reservation.ended();expect(await reservation.rebuild()).toBe("released");
++  await planner.plan({});
++  expect(seen).toEqual([[false,false],[false,false]]);expect(books).toBe(1);expect(row().id).not.toBe(first);expect(row().servingSinceMs).toBeNumber();
++ }finally{reservation.release();await reservation.ended();rmSync(directory,{recursive:true,force:true});}
++},30000);
++
++test("a capacity port that fails refuses that plan and never the next",async()=>{
++ const {log,planner}=recorder();let broken=true;
++ const capacity={ready:Promise.resolve(),serve:async():Promise<"serving">=>{if(broken)throw new Error("gone");return "serving";},rebuild:async():Promise<"booked">=>{if(broken)throw new Error("gone");return "booked";}},wrapped=withServiceCapacityV1(planner,capacity);
++ await startServiceCapacityV1(capacity);
++ await expect(wrapped.plan({value:2})).rejects.toThrow("gone");broken=false;expect(await wrapped.plan({value:2})).toBe(4);expect(log).toEqual(["plan"]);
+ });
+ 
+ test("cancelling a rebuild does not start the planner and restores serving",async()=>{
+  const events:string[]=[],controller=new AbortController();let waiting=()=>{};
+  const ready=new Promise<void>(resolve=>{waiting=resolve;});
+- const capacity={rebuild:async(signal:AbortSignal)=>{events.push("rebuild");waiting();await new Promise<void>((_resolve,reject)=>signal.addEventListener("abort",()=>reject(signal.reason),{once:true}));},serve:async()=>{events.push("serve");return true;}};
++ const capacity={rebuild:async(signal:AbortSignal)=>{events.push("rebuild");waiting();await new Promise<void>((_resolve,reject)=>signal.addEventListener("abort",()=>reject(signal.reason),{once:true}));},serve:async()=>{events.push("serve");return "serving" as const;}};
+  const planner={plan:async()=>{events.push("plan");}};
+  await startServiceCapacityV1(capacity);
+  const result=withServiceCapacityV1(planner,capacity).plan({signal:controller.signal});
+@@ -73,10 +106,20 @@
+ 
+ test("the service serves once its grant is admitted, never before",async()=>{
+  const log:string[]=[];let admit=()=>{};const ready=new Promise<void>(done=>{admit=done;});
+- const started=startServiceCapacityV1({ready,serve:async()=>{log.push("serve");return true;},rebuild:async()=>true});
++ const started=startServiceCapacityV1({ready,serve:async()=>{log.push("serve");return "serving" as const;},rebuild:async()=>"booked" as const});
+  await Promise.resolve();expect(log).toEqual([]);admit();await started;expect(log).toEqual(["serve"]);
+ });
+ 
+ test("a grant that is never admitted leaves the service without a serving mark and without an error",async()=>{
+- await startServiceCapacityV1({ready:Promise.reject(new Error("cancelled")),serve:async()=>true,rebuild:async()=>true});
++ await startServiceCapacityV1({ready:Promise.reject(new Error("cancelled")),serve:async()=>"serving" as const,rebuild:async()=>"booked" as const});
+ });
++
++test("a refused plan is told in both languages, names the answer and may be asked again however often",async()=>{
++ const capacity={ready:Promise.resolve(),serve:async()=>"serving" as const,rebuild:async()=>"serving" as const},planner=withServiceCapacityV1({plan:async()=>1},capacity),streak={cause:"",count:0};
++ await startServiceCapacityV1(capacity);
++ for(let at=0;at<6;at++){
++  const error=await planner.plan({}).catch((failure:unknown)=>failure),refusal=failureRefusalV1(error,{streak,sameCauseMaximum:2,log:()=>{},logPath:"log",root:process.cwd()});
++  expect(refusal).toMatchObject({code:"unserved",key:"host-graph-capacity-refused",fields:{answer:"serving"},retry:"later"});
++  const texts=renderTextV1(refusal.key,refusal.fields,["en","de"])!;expect(texts.en).toContain("serving");expect(texts.de).toContain("serving");expect(texts.de).not.toBe(texts.en);
++ }
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🔣️.json
+@@ -1,9 +1,16 @@
+ {
+   "cases": [
+-    { "name": "the first plan runs under the grant the service was admitted with", "start": false, "serve": [true], "rebuild": [], "plans": 1, "log": ["plan", "serve"] },
+-    { "name": "a plan after serving takes the memory back and gives it to serving again", "start": true, "serve": [true, true], "rebuild": [true], "plans": 1, "log": ["serve", "rebuild", "plan", "serve"] },
+-    { "name": "a refused serve leaves the grant booked and later plans run", "start": true, "serve": [false, false, false], "rebuild": [], "plans": 2, "log": ["serve", "plan", "serve", "plan", "serve"] },
+-    { "name": "a grant another owner already rebuilt does not stop the plan", "start": true, "serve": [true, true, true], "rebuild": [false, true], "plans": 2, "log": ["serve", "rebuild", "plan", "serve", "rebuild", "plan", "serve"] },
+-    { "name": "a serve that failed is settled by the next rebuild", "start": true, "serve": ["throws", true], "rebuild": [false], "plans": 1, "log": ["serve", "rebuild", "plan", "serve"] }
++    { "name": "the first plan runs under the grant the service was admitted with", "start": false, "serve": ["serving"], "rebuild": [], "book": [], "plans": ["planned"], "log": ["plan", "serve"] },
++    { "name": "a plan after serving takes the memory back and gives it to serving again", "start": true, "serve": ["serving", "serving"], "rebuild": ["booked"], "book": [], "plans": ["planned"], "log": ["serve", "rebuild", "plan", "serve"] },
++    { "name": "a serve that answers booked leaves nothing to take back", "start": true, "serve": ["booked", "booked", "booked"], "rebuild": [], "book": [], "plans": ["planned", "planned"], "log": ["serve", "plan", "serve", "plan", "serve"] },
++    { "name": "a grant another owner already rebuilt does not stop the plan", "start": true, "serve": ["serving", "serving", "serving"], "rebuild": ["booked", "booked"], "book": [], "plans": ["planned", "planned"], "log": ["serve", "rebuild", "plan", "serve", "rebuild", "plan", "serve"] },
++    { "name": "a serve that failed is settled by the next rebuild", "start": true, "serve": ["throws", "serving"], "rebuild": ["booked"], "book": [], "plans": ["planned"], "log": ["serve", "rebuild", "plan", "serve"] },
++    { "name": "a rebuild that leaves the grant serving refuses that plan and the next asks afresh", "start": true, "serve": ["serving", "serving"], "rebuild": ["serving", "booked"], "book": [], "plans": ["refused", "planned"], "log": ["serve", "rebuild", "rebuild", "plan", "serve"] },
++    { "name": "a rebuild that fails refuses that plan and the next asks afresh", "start": true, "serve": ["serving", "serving"], "rebuild": ["throws", "booked"], "book": [], "plans": ["refused", "planned"], "log": ["serve", "rebuild", "rebuild", "plan", "serve"] },
++    { "name": "an answer nobody knows refuses that plan", "start": true, "serve": ["serving", "serving"], "rebuild": ["perhaps", "booked"], "book": [], "plans": ["refused", "planned"], "log": ["serve", "rebuild", "rebuild", "plan", "serve"] },
++    { "name": "a lent grant is asked again until its memory is back", "start": true, "serve": ["lent", "serving"], "rebuild": ["lent", "booked"], "book": [], "plans": ["planned"], "log": ["serve", "rebuild", "rebuild", "plan", "serve"] },
++    { "name": "a released grant is booked anew", "start": true, "serve": ["released", "serving"], "rebuild": ["released", "booked"], "book": ["booked"], "plans": ["planned"], "log": ["serve", "rebuild", "book", "rebuild", "plan", "serve"] },
++    { "name": "a released grant that cannot be booked anew refuses that plan only", "start": true, "serve": ["released", "serving"], "rebuild": ["released", "released", "booked"], "book": ["throws", "booked"], "plans": ["refused", "planned"], "log": ["serve", "rebuild", "book", "rebuild", "book", "rebuild", "plan", "serve"] },
++    { "name": "a grant still released after booking refuses that plan", "start": true, "serve": ["released", "serving"], "rebuild": ["released", "released", "booked"], "book": ["booked"], "plans": ["refused", "planned"], "log": ["serve", "rebuild", "book", "rebuild", "rebuild", "plan", "serve"] }
+   ]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/overlap.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/overlap.test.ts
+@@ -9,28 +9,28 @@
+  expect(new Ajv().validate(schema,cases)).toBe(true);
+  const db=new Database(":memory:");try{for(const row of cases){const answer=db.query("select case when ?1=?2 then 1 else 0 end serve").get(row.starts,row.finishes) as {serve:number};expect(answer.serve,row.name).toBe(row.serve);}}finally{db.close();}
+  let done1!:()=>void,done2!:()=>void;const first=new Promise<void>(r=>done1=r),second=new Promise<void>(r=>done2=r),events:string[]=[];
+- const capacity={ready:Promise.resolve({SEMIO_HOST_CAPACITY_GRANT:"grant"}),serve:async()=>{events.push("serve");return true;},rebuild:async()=>{events.push("rebuild");return true;}};
++ const capacity={ready:Promise.resolve({SEMIO_HOST_CAPACITY_GRANT:"grant"}),serve:async()=>{events.push("serve");return "serving";},rebuild:async()=>{events.push("rebuild");return "booked";}};
+  await startServiceCapacityV1(capacity);events.length=0;const planner=withServiceCapacityV1({plan:async(input:{wait:Promise<void>})=>{events.push("plan");await input.wait;}},capacity);
+  const a=planner.plan({wait:first}),b=planner.plan({wait:second});for(let i=0;i<20&&events.filter(e=>e==="plan").length<2;i++)await new Promise(resolve=>setImmediate(resolve));expect(events).toEqual(["rebuild","plan","plan"]);done1();await a;expect(events.filter(e=>e==="serve")).toHaveLength(0);done2();await b;expect(events.filter(e=>e==="serve")).toHaveLength(1);
+ });
+ 
+ test("startup cannot demote an active plan and cancellation does not demote another",async()=>{
+- let admit!:()=>void,end!:()=>void;const ready=new Promise<void>(r=>admit=r),gate=new Promise<void>(r=>end=r),events:string[]=[];const capacity={ready,serve:async()=>{events.push("serve");return true;},rebuild:async()=>{events.push("rebuild");return true;}};
++ let admit!:()=>void,end!:()=>void;const ready=new Promise<void>(r=>admit=r),gate=new Promise<void>(r=>end=r),events:string[]=[];const capacity={ready,serve:async()=>{events.push("serve");return "serving";},rebuild:async()=>{events.push("rebuild");return "booked";}};
+  const startup=startServiceCapacityV1(capacity),controller=new AbortController(),planner=withServiceCapacityV1({plan:async(input:{signal?:AbortSignal;wait:Promise<void>})=>{events.push("plan");await input.wait;input.signal?.throwIfAborted();}},capacity);
+  const a=planner.plan({signal:controller.signal,wait:gate}),b=planner.plan({wait:gate});admit();await startup;for(let i=0;i<8;i++)await Promise.resolve();expect(events).toEqual(["plan","plan"]);controller.abort(Error("cancelled"));end();await expect(a).rejects.toThrow("cancelled");await b;expect(events).toEqual(["plan","plan","serve"]);
+ });
+ 
+ test("failed rebuild refuses planning and disabled capacity stays usable",async()=>{
+- const events:string[]=[],capacity={ready:Promise.resolve(),serve:async()=>true,rebuild:async()=>false};await startServiceCapacityV1(capacity);const planner=withServiceCapacityV1({plan:async()=>{events.push("plan");}},capacity);await expect(planner.plan({})).rejects.toThrow("refused");expect(events).toEqual([]);
+- const bypass={ready:Promise.resolve({}),serve:async()=>false,rebuild:async()=>false};expect(await withServiceCapacityV1({plan:async()=>42},bypass).plan({})).toBe(42);
++ const events:string[]=[],capacity={ready:Promise.resolve(),serve:async()=>"serving",rebuild:async()=>"serving"};await startServiceCapacityV1(capacity);const planner=withServiceCapacityV1({plan:async()=>{events.push("plan");}},capacity);await expect(planner.plan({})).rejects.toThrow("refused");expect(events).toEqual([]);
++ const bypass={ready:Promise.resolve({}),serve:async()=>"serving",rebuild:async()=>"serving"};expect(await withServiceCapacityV1({plan:async()=>42},bypass).plan({})).toBe(42);
+ });
+ 
+-test("an ambiguous serving transition never authorizes planning",async()=>{const capacity={ready:Promise.resolve(),serve:async()=>false,rebuild:async()=>false};await startServiceCapacityV1(capacity);let ran=false;const planner=withServiceCapacityV1({plan:async()=>{ran=true;}},capacity);await expect(planner.plan({})).rejects.toThrow("refused");expect(ran).toBe(false);});
++test("an ambiguous serving transition never authorizes planning",async()=>{const capacity={ready:Promise.resolve(),serve:async()=>"serving",rebuild:async()=>"serving"};await startServiceCapacityV1(capacity);let ran=false;const planner=withServiceCapacityV1({plan:async()=>{ran=true;}},capacity);await expect(planner.plan({})).rejects.toThrow("refused");expect(ran).toBe(false);});
+ 
+-test("cancelling one pending admission preserves the other plan",async()=>{let admit!:()=>void;const ready=new Promise<void>(r=>admit=r),events:string[]=[],capacity={ready,serve:async()=>{events.push("serve");return true;},rebuild:async()=>{events.push("rebuild");return true;}},planner=withServiceCapacityV1({plan:async()=>{events.push("plan");}},capacity),controller=new AbortController();const first=planner.plan({signal:controller.signal}),second=planner.plan({});controller.abort(Error("cancelled"));admit();await expect(first).rejects.toThrow("cancelled");await second;expect(events).toEqual(["plan","serve"]);});
++test("cancelling one pending admission preserves the other plan",async()=>{let admit!:()=>void;const ready=new Promise<void>(r=>admit=r),events:string[]=[],capacity={ready,serve:async()=>{events.push("serve");return "serving";},rebuild:async()=>{events.push("rebuild");return "booked";}},planner=withServiceCapacityV1({plan:async()=>{events.push("plan");}},capacity),controller=new AbortController();const first=planner.plan({signal:controller.signal}),second=planner.plan({});controller.abort(Error("cancelled"));admit();await expect(first).rejects.toThrow("cancelled");await second;expect(events).toEqual(["plan","serve"]);});
+ 
+-test("cancelled initial wait settles before admission and later demotes the grant",async()=>{let admit!:(value:object)=>void;const ready=new Promise<object>(r=>admit=r),events:string[]=[],capacity={ready,serve:async()=>{events.push("serve");return true;},rebuild:async()=>{events.push("rebuild");return true;}},planner=withServiceCapacityV1({plan:async()=>{events.push("plan");}},capacity),controller=new AbortController(),pending=planner.plan({signal:controller.signal});controller.abort(Error("cancelled"));const settled=await Promise.race([pending.then(()=>"unexpected",()=>"cancelled"),new Promise<string>(resolve=>setTimeout(()=>resolve("blocked"),100))]);expect(settled).toBe("cancelled");expect(events).toEqual([]);admit({SEMIO_HOST_CAPACITY_GRANT:"grant"});for(let i=0;i<20&&!events.includes("serve");i++)await new Promise(resolve=>setImmediate(resolve));expect(events).toEqual(["serve"]);});
++test("cancelled initial wait settles before admission and later demotes the grant",async()=>{let admit!:(value:object)=>void;const ready=new Promise<object>(r=>admit=r),events:string[]=[],capacity={ready,serve:async()=>{events.push("serve");return "serving";},rebuild:async()=>{events.push("rebuild");return "booked";}},planner=withServiceCapacityV1({plan:async()=>{events.push("plan");}},capacity),controller=new AbortController(),pending=planner.plan({signal:controller.signal});controller.abort(Error("cancelled"));const settled=await Promise.race([pending.then(()=>"unexpected",()=>"cancelled"),new Promise<string>(resolve=>setTimeout(()=>resolve("blocked"),100))]);expect(settled).toBe("cancelled");expect(events).toEqual([]);admit({SEMIO_HOST_CAPACITY_GRANT:"grant"});for(let i=0;i<20&&!events.includes("serve");i++)await new Promise(resolve=>setImmediate(resolve));expect(events).toEqual(["serve"]);});
+ 
+-test("a cancelled initial waiter cannot demote a surviving waiter",async()=>{let admit!:(value:object)=>void,finish!:()=>void;const ready=new Promise<object>(r=>admit=r),gate=new Promise<void>(r=>finish=r),events:string[]=[],capacity={ready,serve:async()=>{events.push("serve");return true;},rebuild:async()=>{events.push("rebuild");return true;}},planner=withServiceCapacityV1({plan:async()=>{events.push("plan");await gate;}},capacity),controller=new AbortController(),first=planner.plan({signal:controller.signal}),second=planner.plan({});controller.abort(Error("cancelled"));await expect(first).rejects.toThrow("cancelled");admit({SEMIO_HOST_CAPACITY_GRANT:"grant"});for(let i=0;i<20&&!events.includes("plan");i++)await new Promise(resolve=>setImmediate(resolve));expect(events).toEqual(["plan"]);finish();await second;expect(events).toEqual(["plan","serve"]);});
++test("a cancelled initial waiter cannot demote a surviving waiter",async()=>{let admit!:(value:object)=>void,finish!:()=>void;const ready=new Promise<object>(r=>admit=r),gate=new Promise<void>(r=>finish=r),events:string[]=[],capacity={ready,serve:async()=>{events.push("serve");return "serving";},rebuild:async()=>{events.push("rebuild");return "booked";}},planner=withServiceCapacityV1({plan:async()=>{events.push("plan");await gate;}},capacity),controller=new AbortController(),first=planner.plan({signal:controller.signal}),second=planner.plan({});controller.abort(Error("cancelled"));await expect(first).rejects.toThrow("cancelled");admit({SEMIO_HOST_CAPACITY_GRANT:"grant"});for(let i=0;i<20&&!events.includes("plan");i++)await new Promise(resolve=>setImmediate(resolve));expect(events).toEqual(["plan"]);finish();await second;expect(events).toEqual(["plan","serve"]);});
+ 
+-test("last cancelled rebook aborts its owner and waits to demote until it settles",async()=>{let complete!:(value:boolean)=>void,entered!:()=>void;const enteredPromise=new Promise<void>(r=>entered=r),pendingRebuild=new Promise<boolean>(r=>complete=r),events:string[]=[],capacity={ready:Promise.resolve(),serve:async()=>{events.push("serve");return true;},rebuild:async(signal:AbortSignal)=>{signal.addEventListener("abort",()=>events.push("abort"),{once:true});events.push("rebuild");entered();return pendingRebuild;}},planner=withServiceCapacityV1({plan:async()=>{events.push("plan");}},capacity),controller=new AbortController();await startServiceCapacityV1(capacity);events.length=0;const work=planner.plan({signal:controller.signal});await enteredPromise;controller.abort(Error("cancelled"));await expect(work).rejects.toThrow("cancelled");expect(events).toEqual(["rebuild","abort"]);complete(true);for(let i=0;i<20&&!events.includes("serve");i++)await new Promise(resolve=>setImmediate(resolve));expect(events).toEqual(["rebuild","abort","serve"]);});
++test("last cancelled rebook aborts its owner and waits to demote until it settles",async()=>{let complete!:(value:string)=>void,entered!:()=>void;const enteredPromise=new Promise<void>(r=>entered=r),pendingRebuild=new Promise<string>(r=>complete=r),events:string[]=[],capacity={ready:Promise.resolve(),serve:async()=>{events.push("serve");return "serving";},rebuild:async(signal:AbortSignal)=>{signal.addEventListener("abort",()=>events.push("abort"),{once:true});events.push("rebuild");entered();return pendingRebuild;}},planner=withServiceCapacityV1({plan:async()=>{events.push("plan");}},capacity),controller=new AbortController();await startServiceCapacityV1(capacity);events.length=0;const work=planner.plan({signal:controller.signal});await enteredPromise;controller.abort(Error("cancelled"));await expect(work).rejects.toThrow("cancelled");expect(events).toEqual(["rebuild","abort"]);complete("booked");for(let i=0;i<20&&!events.includes("serve");i++)await new Promise(resolve=>setImmediate(resolve));expect(events).toEqual(["rebuild","abort","serve"]);});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚏️grant-standing/🔣️.json
+@@ -0,0 +1,9 @@
++{
++ "cases": [
++  {"name": "a held grant with its whole reservation is booked", "grant": {}, "held": true, "standing": "booked"},
++  {"name": "a serving mark makes it serving", "grant": {"servingSinceMs": 5}, "held": true, "standing": "serving"},
++  {"name": "a lent grant is lent", "grant": {"lentSinceMs": 7}, "held": true, "standing": "lent"},
++  {"name": "a lent serving grant is lent before it serves", "grant": {"lentSinceMs": 7, "servingSinceMs": 5}, "held": true, "standing": "lent"},
++  {"name": "a grant that is no longer held is released whatever its row says", "grant": {"lentSinceMs": 7, "servingSinceMs": 5}, "held": false, "standing": "released"}
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚏️grant-standing/🐍️.py
+@@ -0,0 +1,4 @@
++"""🚏️ Independent oracle (standard library and jsonschema-free) of the grant standing: reads the cases on standard input and prints the standing of each."""
++import json,sys
++ORDER=(("lentSinceMs","lent"),("servingSinceMs","serving"))
++print(json.dumps([next((name for key,name in ORDER if key in case["grant"]),"booked") if case["held"] else "released" for case in json.load(sys.stdin)["cases"]]))
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚏️grant-standing/🟦️.ts
+@@ -0,0 +1,15 @@
++/** 🚏️ Contract: the answer of `serve` and `rebuild` names where the grant stands; the holder agrees with an independent Python oracle and every answer is one of the schema's names.
++ * @see ./🔣️.json */
++import {expect,test} from "bun:test";
++import Ajv from "ajv";
++import {spawnSync} from "node:child_process";
++import {fileURLToPath} from "node:url";
++import {hostGrantStandingV1} from "../../🧗️ladder/🟦️.ts";
++import schema from "../../🧗️ladder/🧬️schema/🔣️.json";
++import fixture from "./🔣️.json";
++
++test("every case equals the vector, the schema and the independent Python oracle",()=>{
++ const run=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:JSON.stringify(fixture),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);
++ const oracle=JSON.parse(run.stdout) as string[],named=new Ajv({strict:false}).compile(schema.definitions.GrantStanding);
++ fixture.cases.forEach((row,index)=>{const standing=hostGrantStandingV1(row.grant,row.held);expect(standing,row.name).toBe(row.standing as never);expect(oracle[index],row.name).toBe(row.standing);expect(named(standing),row.name).toBe(true);});
++});

@@ -4,8 +4,10 @@ use super::*;
 use semio_s_artifact_norm_en1997_model::{CharacteristicParameter, Investigation, InvestigationKind, ParameterBasis};
 use std::borrow::Cow;
 
-/// 🔢️ Number of independent samples per layer from which the statistical derivation with the Student t factor applies (spec GI: n ≥ 3 per layer recommended); fewer samples give the cautious estimate, the lowest reading inside the layer.
-pub const MIN_SAMPLES: usize = 3;
+/// 🔢️ Number of independent samples per layer from which the statistical derivation with the Student t factor applies, an own assumption in the registry; fewer samples give the cautious estimate, the lowest reading inside the layer. Two samples are the fewest with a deviation.
+pub fn min_samples() -> usize {
+    catalogue::registered("2.4.5.2.min-samples").max(2.0) as usize
+}
 
 /// 🔖️ Registry row: independent samples one investigation point contributes to a layer (1 = the mean of its readings in the layer; k > 1 = k depth segments of one sounding, the scale-of-fluctuation reading), unverified.
 pub const SAMPLES_PER_SOUNDING_ID: &str = "ndp.en1997.2.characteristic-samples-per-sounding";
@@ -125,13 +127,13 @@ pub fn phi_profile(doc: &En1997Snapshot, investigation: &Investigation) -> Vec<(
         .collect()
 }
 
-/// 🎯️ Characteristic value of the independent samples: the statistical value X_m(1 − k_n·V_x) with the Student t factor of `n − 1` degrees of freedom from `n ≥ MIN_SAMPLES` samples, below that the lowest of the `readings` inside the layer (cautious estimate); `None` without samples.
+/// 🎯️ Characteristic value of the independent samples: the statistical value X_m(1 − k_n·V_x) with the Student t factor of `n − 1` degrees of freedom from `n ≥` [`min_samples`] samples, below that the lowest of the `readings` inside the layer (cautious estimate); `None` without samples.
 pub fn characteristic(samples: Vec<Sample>, lowest: f64, readings: usize, rejected: usize) -> Option<Derived> {
     if samples.is_empty() {
         return None;
     }
     let values: Vec<f64> = samples.iter().map(|s| s.value).collect();
-    if values.len() >= MIN_SAMPLES {
+    if values.len() >= min_samples() {
         let (mean, _, variation, kn, xk) = catalogue::investigation::characteristic_value(&values, false, None);
         return Some(Derived { samples, readings, rejected, method: Method::Statistical, mean, variation, kn, characteristic: xk.min(mean) });
     }
@@ -218,8 +220,8 @@ fn parameter_path(layer: &SoilLayer, parameter: CharacteristicParameter) -> Stri
     format!("layers[id={}].{}", layer.id, if parameter == CharacteristicParameter::UndrainedStrength { "cohesionUndrained" } else { "phiPrimeDeg" })
 }
 
-/// 🧮️ The check of one derived characteristic value: the number of independent samples (investigation points) against the statistical minimum, with the method, mean, V_x, k_n and the value used by the checks; nothing to derive fails with a remedy to add readings (no silent fallback to the declared value).
-pub fn characteristic_check(layer: &SoilLayer, resolution: &Resolution, annex: AnnexChoice) -> CheckResult {
+/// 🧮️ The check of one derived characteristic value: the number of independent samples (investigation points) with the method, mean, V_x, k_n and the value used by the checks. The standard states no least number, and the sample rule is not confirmed, so a derived value stays open; nothing to derive fails with a remedy to add readings (no silent fallback to the declared value).
+pub fn characteristic_check(doc: &En1997Snapshot, layer: &SoilLayer, resolution: &Resolution) -> CheckResult {
     let (name_en, name_de, unit, scale) = match resolution.parameter {
         CharacteristicParameter::UndrainedStrength => ("c_u", "c_u", "kPa", 1000.0),
         CharacteristicParameter::FrictionAngle => ("φ′", "φ′", "°", 1.0),
@@ -227,40 +229,140 @@ pub fn characteristic_check(layer: &SoilLayer, resolution: &Resolution, annex: A
     let key = if resolution.parameter == CharacteristicParameter::UndrainedStrength { "cu" } else { "phi" };
     let subject = subject_entity(&layer.id, &parameter_path(layer, resolution.parameter), &format!("Layer {}", layer.id), &format!("Schicht {}", layer.id));
     let n = resolution.derived.as_ref().map_or(0, |d| d.samples.len());
+    let least = min_samples();
+    let (_, rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| derive_layer(doc, layer, resolution.parameter));
     let (en, de) = match &resolution.derived {
-        None => (format!("No CPT/SPT reading inside {:.1}…{:.1} m: no characteristic {name_en} can be derived and the checks use 0.", layer.depth_top, layer.depth_bottom), format!("Keine CPT/SPT-Messung in {:.1}…{:.1} m: kein charakteristischer Wert {name_de} ableitbar, die Nachweise rechnen mit 0.", layer.depth_top, layer.depth_bottom)),
+        None => (format!("No CPT/SPT reading inside {:.1}…{:.1} m: no characteristic {name_en} can be derived and the checks use 0.", layer.depth_top, layer.depth_bottom), format!("Keine CPT/SPT-Messung in {}…{} m: kein charakteristischer Wert {name_de} ableitbar, die Nachweise rechnen mit 0.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", layer.depth_top)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", layer.depth_bottom)))),
         Some(d) => {
-            let how_en = if d.method == Method::Statistical { format!("statistical X_m(1 − k_n V_x): X_m={:.2}, V_x={:.3}, k_n={:.3}", d.mean / scale, d.variation, d.kn) } else { format!("cautious estimate (lowest of {} reading(s), fewer than {MIN_SAMPLES} independent samples for statistics)", d.readings) };
-            let how_de = if d.method == Method::Statistical { format!("statistisch X_m(1 − k_n V_x): X_m={:.2}, V_x={:.3}, k_n={:.3}", d.mean / scale, d.variation, d.kn) } else { format!("vorsichtiger Schätzwert (kleinster von {} Wert(en), weniger als {MIN_SAMPLES} unabhängige Stichproben für Statistik)", d.readings) };
+            let (how_en, how_de) = if d.method == Method::Statistical {
+                (format!("statistical X_m(1 − k_n V_x): X_m={:.2}, V_x={:.3}, k_n={:.3}", d.mean / scale, d.variation, d.kn), format!("statistisch X_m(1 − k_n V_x): X_m={}, V_x={}, k_n={}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", d.mean / scale)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", d.variation)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", d.kn))))
+            } else {
+                (format!("cautious estimate (lowest of {} reading(s), fewer than {least} independent samples for statistics)", d.readings), format!("vorsichtiger Schätzwert (kleinster von {} Wert(en), weniger als {least} unabhängige Stichproben für Statistik)", d.readings))
+            };
             (
                 format!("{name_en},k = {:.2} {unit} from {n} independent sample(s) (one per investigation point: the mean of its {} reading(s) inside the layer), {how_en}; declared {:.2} {unit}; {} reading(s) rejected; the sample rule is an unverified registry row.", d.characteristic / scale, d.readings, resolution.declared / scale, d.rejected),
-                format!("{name_de},k = {:.2} {unit} aus {n} unabhängigen Stichprobe(n) (eine je Aufschlusspunkt: das Mittel seiner {} Messwert(e) in der Schicht), {how_de}; angegeben {:.2} {unit}; {} Messwert(e) verworfen; die Stichprobenregel ist eine ungeprüfte Registerzeile.", d.characteristic / scale, d.readings, resolution.declared / scale, d.rejected),
+                format!("{name_de},k = {} {unit} aus {n} unabhängigen Stichprobe(n) (eine je Aufschlusspunkt: das Mittel seiner {} Messwert(e) in der Schicht), {how_de}; angegeben {} {unit}; {} Messwert(e) verworfen; die Stichprobenregel ist eine ungeprüfte Registerzeile.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", d.characteristic / scale)), d.readings, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", resolution.declared / scale)), d.rejected),
             )
         }
     };
-    let mut check = CheckResult::assess(
+    let samples = Quantity::new(QuantityKind::Dimensionless, n as f64);
+    let check = CheckResult::assess(
         format!("en1997.2.characteristic.{key}.{}", layer.id),
-        "DIN EN 1997-2",
-        ClauseId::new("EN 1997-2", "2", "2.4.5.2"),
+        "DIN EN 1997-1",
+        ClauseId::new("EN 1997-1", "2", "2.4.5.2"),
         subject.clone(),
         loc(&format!("Characteristic {name_en} from investigations"), &format!("Charakteristischer Wert {name_de} aus Erkundungen")),
-    )
-    .minimum(Quantity::new(QuantityKind::Dimensionless, n as f64), Quantity::new(QuantityKind::Dimensionless, MIN_SAMPLES as f64))
-    .annex(annex)
-    .ndp(SAMPLES_PER_SOUNDING_ID)
+    );
+    let check = if n == 0 { check.minimum(samples, Quantity::new(QuantityKind::Dimensionless, 1.0)) } else { check.informative(samples).status(CheckStatus::UnverifiedBasis) };
+    let mut check = check
+    .annex(doc.annex)
+    .ndps(&rows)
     .explanation(loc(&en, &de));
-    if n < MIN_SAMPLES {
+    if n < least {
         check = check.remedy(Remedy::advisory(
             subject,
             loc(&format!("Add CPT/SPT investigation points that reach layer {} or declare the parameter on the layer.", layer.id), &format!("CPT/SPT-Aufschlusspunkte in Schicht {} ergänzen oder den Parameter auf der Schicht angeben.", layer.id)),
         ));
     }
-    check.build()
+    layer_owner(layer, doc.annex).resting_on(check, if n == 0 { f64::INFINITY } else { 0.0 }, &unusable_readings(doc, layer, resolution.parameter)).build()
 }
 
-/// 🧮️ The derivation checks of one layer for every typed basis row that asks for the derived value.
+/// 🪪️ The document row of a soil layer.
+pub fn layer_owner(layer: &SoilLayer, annex: AnnexChoice) -> missing_inputs::Owner<'_> {
+    missing_inputs::Owner { collection: "layers", id: &layer.id, en: format!("Layer {}", layer.id), de: format!("Schicht {}", layer.id), annex }
+}
+
+/// 🕳️ The readings inside a layer that give no value of `parameter` and drop out of its profile: a value of 0, or a cone resistance at or below the overburden.
+pub fn unusable_readings(doc: &En1997Snapshot, layer: &SoilLayer, parameter: CharacteristicParameter) -> Vec<missing_inputs::Need> {
+    let undrained = parameter == CharacteristicParameter::UndrainedStrength;
+    let used = |kind: InvestigationKind| kind == InvestigationKind::Cpt || (kind == InvestigationKind::Spt && !undrained);
+    let usable = |depth: f64, measurement: f64| match undrained {
+        true => measurement > total_stress_pa(&doc.layers, doc.groundwater_level, doc.annex, depth),
+        false => measurement > 0.0 && effective_stress_pa(&doc.layers, doc.groundwater_level, depth) > 0.0,
+    };
+    doc.investigations
+        .iter()
+        .filter(|investigation| used(investigation.kind))
+        .flat_map(|investigation| investigation.readings.iter().map(move |reading| (investigation, reading)))
+        .filter(|(_, reading)| (layer.depth_top..layer.depth_bottom).contains(&reading.depth) && !usable(reading.depth, reading.measurement))
+        .map(|(investigation, reading)| missing_inputs::Need {
+            path: format!("investigations[id={}].readings[id={}].measurement", investigation.id, reading.id),
+            en: "usable reading of the sounding",
+            de: "brauchbarer Messwert der Sondierung",
+            given: false,
+        })
+        .collect()
+}
+
+/// 🔎️ A declared φ′ that nothing in the document supports: the layer has neither q_c nor N and no usable sounding (EN 1997-1 2.4.5.2); `None` with any of them or with a derived basis.
+pub fn unsupported_friction(doc: &En1997Snapshot, layer: &SoilLayer) -> Option<CheckResult> {
+    let friction = CharacteristicParameter::FrictionAngle;
+    let declared = doc.layers.iter().find(|l| l.id == layer.id)?;
+    let derived = doc.characteristic_bases.iter().any(|b| b.layer_id == layer.id && b.parameter == friction && b.basis == ParameterBasis::Derived);
+    if derived || declared.phi_prime_deg <= 0.0 || declared.cpt_qc > 0.0 || declared.spt_n > 0.0 || derive_layer(doc, layer, friction).is_some() {
+        return None;
+    }
+    let owner = layer_owner(layer, doc.annex);
+    let row = missing_inputs::Verification {
+        id: format!("en1997.2.phi.derived.{}", layer.id),
+        part: "DIN EN 1997-1".into(),
+        clause: ClauseId::new("EN 1997-1", "2", "2.4.5.2"),
+        title: loc("Characteristic φ′ vs investigation (EN 1997-1 §2.4.5.2)", "Charakteristischer φ′ vs Erkundung (EN 1997-1 §2.4.5.2)"),
+    };
+    owner.missing(row, CheckStatus::UnverifiedBasis, &[owner.need("cptQc", "cone resistance q_c, blow count N or a sounding in the layer that supports φ′", "Spitzenwiderstand q_c, Schlagzahl N oder Sondierung in der Schicht als Beleg für φ′", false)])
+}
+
+/// ⚖️ A declared strength of a layer that has soundings: it stays at or below the characteristic value they give (EN 1997-1 2.4.5.2), so that an entry never hides what was measured; `None` with a derived basis, without readings in the layer or without a declared value.
+pub fn declared_check(doc: &En1997Snapshot, layer: &SoilLayer, parameter: CharacteristicParameter) -> Option<CheckResult> {
+    if doc.characteristic_bases.iter().any(|b| b.layer_id == layer.id && b.parameter == parameter && b.basis == ParameterBasis::Derived) {
+        return None;
+    }
+    let (key, name, unit, kind, scale, declared) = match parameter {
+        CharacteristicParameter::UndrainedStrength => ("cu", "c_u", "kPa", QuantityKind::Pressure, 1000.0, doc.layers.iter().find(|l| l.id == layer.id)?.cohesion_undrained),
+        CharacteristicParameter::FrictionAngle => ("phi", "φ′", "°", QuantityKind::Dimensionless, 1.0, doc.layers.iter().find(|l| l.id == layer.id)?.phi_prime_deg),
+    };
+    if declared <= 0.0 {
+        return None;
+    }
+    let title = loc(&format!("Declared {name} against the soundings"), &format!("Angegebener Wert {name} gegen die Sondierungen"));
+    let (owner, unusable) = (layer_owner(layer, doc.annex), unusable_readings(doc, layer, parameter));
+    let (derived, rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| derive_layer(doc, layer, parameter));
+    let Some(derived) = derived else {
+        let row = missing_inputs::Verification { id: format!("en1997.2.declared.{key}.{}", layer.id), part: "DIN EN 1997-1".into(), clause: ClauseId::new("EN 1997-1", "2", "2.4.5.2"), title };
+        return owner.missing(row, CheckStatus::UnverifiedBasis, &unusable);
+    };
+    let (bound, n) = (derived.characteristic, derived.samples.len());
+    let subject = subject_entity(&layer.id, &parameter_path(layer, parameter), &format!("Layer {}", layer.id), &format!("Schicht {}", layer.id));
+    let mut check = CheckResult::assess(
+        format!("en1997.2.declared.{key}.{}", layer.id),
+        "DIN EN 1997-1",
+        ClauseId::new("EN 1997-1", "2", "2.4.5.2"),
+        subject.clone(),
+        title,
+    )
+    .utilization(Quantity::new(kind, declared), Quantity::new(kind, bound))
+    .annex(doc.annex)
+    .ndps(&rows)
+    .explanation(loc(
+        &format!("Declared {name} = {:.2} {unit}; the soundings give {name},k = {:.2} {unit} from {n} investigation point(s).", declared / scale, bound / scale),
+        &format!("Angegeben {name} = {} {unit}; die Sondierungen ergeben {name},k = {} {unit} aus {n} Aufschlusspunkt(en).", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", declared / scale)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", bound / scale))),
+    ));
+    if declared > bound {
+        check = check.remedy(Remedy::at_most(
+            subject,
+            Quantity::new(kind, declared),
+            Quantity::new(kind, bound),
+            loc(&format!("Lower the declared {name} to at most {:.2} {unit} or use the value derived from the soundings.", bound / scale), &format!("Den angegebenen Wert {name} auf höchstens {} {unit} senken oder den aus den Sondierungen abgeleiteten Wert verwenden.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", bound / scale)))),
+        ));
+    }
+    Some(owner.resting_on(check, declared / bound, &unusable).build())
+}
+
+/// 🧮️ The checks of the strengths of one layer against the soundings: the derivation for every typed basis row that asks for it, the comparison for a declared value.
 pub fn layer_checks(declared: &En1997Snapshot, layer: &SoilLayer) -> Vec<CheckResult> {
-    resolutions(declared).iter().filter(|r| r.layer_id == layer.id).map(|r| characteristic_check(layer, r, declared.annex)).collect()
+    let derivations = resolutions(declared).into_iter().filter(|r| r.layer_id == layer.id).map(|r| characteristic_check(declared, layer, &r));
+    let comparisons = [CharacteristicParameter::FrictionAngle, CharacteristicParameter::UndrainedStrength].into_iter().filter_map(|parameter| declared_check(declared, layer, parameter));
+    derivations.chain(comparisons).collect()
 }
 
 /// 🧱️ Integrity of the typed bases: a row names an existing layer and each (layer, parameter) pair has one row, so no basis is ambiguous.

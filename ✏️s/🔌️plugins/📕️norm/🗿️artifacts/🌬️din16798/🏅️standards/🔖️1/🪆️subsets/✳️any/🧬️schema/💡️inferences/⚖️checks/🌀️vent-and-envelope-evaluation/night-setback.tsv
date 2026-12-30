@@ -1,0 +1,7 @@
+id	usages	setback_k	status	reference_k
+office	office	4	info	4
+residential-first	residential,office	3	info	4
+office-first	office,residential	3	info	4
+residential-only	residential	3	info	3
+retail-and-residential	retail,residential	2	info	3
+no-zone	-	4	unverified	-

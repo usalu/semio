@@ -1,0 +1,387 @@
+{
+  "annex": "En",
+  "reliabilityClass": "RC2",
+  "members": [
+    {
+      "id": "beam-B1",
+      "labelEn": "Main glulam floor beam B1",
+      "labelDe": "Hauptträger BSH Decke B1",
+      "role": "floor",
+      "strengthClass": "gl28h",
+      "serviceClass": 1,
+      "support": "simplySupported",
+      "bM": 0.2,
+      "hM": 0.4,
+      "spanM": 5.0,
+      "supportLengthM": 0.15,
+      "bearingLengthM": 0.15,
+      "bucklingLengthYM": 5.0,
+      "bucklingLengthZM": 1.5,
+      "lateralRestraintSpacingM": 1.5,
+      "notchDepthM": 0.0,
+      "notchDistanceM": 0.0,
+      "massKgPerM": 120.0,
+      "massKgPerM2": 450.0,
+      "dampingXi": 0.04,
+      "fireDurationS": 0.0,
+      "bridgeNObs": 0.0,
+      "bridgeTLYears": 0.0,
+      "bridgeBeta": 0.0,
+      "bridgeA": 0.0,
+      "bridgeB": 0.0,
+      "bridgeCrowdPerM2": 0.0,
+      "bridgeDeckWidthM": 0.0,
+      "actions": [
+        {
+          "id": "g",
+          "kind": "permanent",
+          "category": "notImposed",
+          "loadDuration": "permanent",
+          "qLineNPerM": 2500.0,
+          "fPointN": 0.0,
+          "mKNm": 0.0,
+          "vKN": 0.0,
+          "nKN": 0.0,
+          "nTKN": 0.0,
+          "fC90KN": 0.0
+        },
+        {
+          "id": "q",
+          "kind": "imposed",
+          "category": "a",
+          "loadDuration": "medium",
+          "qLineNPerM": 3000.0,
+          "fPointN": 0.0,
+          "mKNm": 0.0,
+          "vKN": 0.0,
+          "nKN": 0.0,
+          "nTKN": 0.0,
+          "fC90KN": 0.0
+        }
+      ]
+    },
+    {
+      "id": "beam-B2",
+      "labelEn": "Slender glulam beam B2, imposed load as forces",
+      "labelDe": "Schlanker BSH-Träger B2, Nutzlast als Schnittgrößen",
+      "role": "beam",
+      "strengthClass": "gl28h",
+      "serviceClass": 1,
+      "support": "simplySupported",
+      "bM": 0.12,
+      "hM": 0.6,
+      "spanM": 10.0,
+      "supportLengthM": 0.15,
+      "bearingLengthM": 0.15,
+      "bucklingLengthYM": 10.0,
+      "bucklingLengthZM": 1.5,
+      "lateralRestraintSpacingM": 1.5,
+      "notchDepthM": 0.0,
+      "notchDistanceM": 0.0,
+      "massKgPerM": 120.0,
+      "massKgPerM2": 450.0,
+      "dampingXi": 0.04,
+      "fireDurationS": 0.0,
+      "bridgeNObs": 0.0,
+      "bridgeTLYears": 0.0,
+      "bridgeBeta": 0.0,
+      "bridgeA": 0.0,
+      "bridgeB": 0.0,
+      "bridgeCrowdPerM2": 0.0,
+      "bridgeDeckWidthM": 0.0,
+      "actions": [
+        {
+          "id": "q",
+          "kind": "imposed",
+          "category": "a",
+          "loadDuration": "medium",
+          "qLineNPerM": 0.0,
+          "fPointN": 0.0,
+          "mKNm": 78000.0,
+          "vKN": 31200.0,
+          "nKN": 0.0,
+          "nTKN": 0.0,
+          "fC90KN": 31200.0
+        }
+      ]
+    }
+  ],
+  "connections": [],
+  "placements": [],
+  "tapers": [],
+  "cutouts": [],
+  "fasteners": [],
+  "panels": [],
+  "floors": [],
+  "diaphragms": [],
+  "trusses": [],
+  "bracings": [
+    {
+      "id": "bracing-1",
+      "kind": "plan-bracing",
+      "memberId": "beam-B2",
+      "stabilisedCount": 4,
+      "spacingM": 0.8,
+      "lengthM": 10.0,
+      "braceWidthM": 0.06,
+      "braceDepthM": 0.12,
+      "compressionForceN": 1000.0,
+      "resistanceN": 8000.0,
+      "stiffnessNPerM": 500000.0
+    }
+  ],
+  "decks": [],
+  "ulsEquation": "eq610",
+  "cases": [
+    {
+      "id": "kmod-entered",
+      "labelEn": "Bending with an entered k_mod",
+      "labelDe": "Biegung mit eingegebenem k_mod",
+      "entryId": "T-14",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 200.0
+        },
+        {
+          "id": "h",
+          "value": 400.0
+        },
+        {
+          "id": "m_z",
+          "value": 0.0
+        },
+        {
+          "id": "m_y",
+          "value": 80000000.0
+        },
+        {
+          "id": "sc",
+          "value": 3.0
+        },
+        {
+          "id": "kmod",
+          "value": 0.9
+        }
+      ],
+      "texts": [
+        {
+          "id": "class",
+          "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "permanent"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
+        }
+      ]
+    },
+    {
+      "id": "gamma-entered",
+      "labelEn": "Bending with an entered partial factor",
+      "labelDe": "Biegung mit eingegebenem Teilsicherheitsbeiwert",
+      "entryId": "T-14",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 200.0
+        },
+        {
+          "id": "h",
+          "value": 400.0
+        },
+        {
+          "id": "m_z",
+          "value": 0.0
+        },
+        {
+          "id": "m_y",
+          "value": 112000000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
+          "id": "gamma_m",
+          "value": 1.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "class",
+          "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
+        }
+      ]
+    },
+    {
+      "id": "section-entered",
+      "labelEn": "Bending with an entered section modulus",
+      "labelDe": "Biegung mit eingegebenem Widerstandsmoment",
+      "entryId": "T-14",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 200.0
+        },
+        {
+          "id": "h",
+          "value": 400.0
+        },
+        {
+          "id": "m_z",
+          "value": 0.0
+        },
+        {
+          "id": "m_y",
+          "value": 112000000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
+          "id": "w_y",
+          "value": 8000000.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "class",
+          "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
+        }
+      ]
+    },
+    {
+      "id": "kdef-entered",
+      "labelEn": "Deflection with an entered k_def",
+      "labelDe": "Durchbiegung mit eingegebenem k_def",
+      "entryId": "T-61",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 200.0
+        },
+        {
+          "id": "h",
+          "value": 400.0
+        },
+        {
+          "id": "l",
+          "value": 6000.0
+        },
+        {
+          "id": "load_g",
+          "value": 6.5
+        },
+        {
+          "id": "load_q",
+          "value": 2.0
+        },
+        {
+          "id": "psi_2",
+          "value": 0.3
+        },
+        {
+          "id": "w_q2",
+          "value": 0.0
+        },
+        {
+          "id": "sc",
+          "value": 3.0
+        },
+        {
+          "id": "k_def",
+          "value": 0.1
+        },
+        {
+          "id": "w_c",
+          "value": 0.0
+        },
+        {
+          "id": "limit_fin_divisor",
+          "value": 150.0
+        },
+        {
+          "id": "limit_net_divisor",
+          "value": 250.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "class",
+          "value": "GL28h"
+        },
+        {
+          "id": "load_case",
+          "value": "udl_ss"
+        }
+      ]
+    },
+    {
+      "id": "kmod-safer",
+      "labelEn": "Bending with a safer entered k_mod",
+      "labelDe": "Biegung mit sichererem eingegebenem k_mod",
+      "entryId": "T-14",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 200.0
+        },
+        {
+          "id": "h",
+          "value": 400.0
+        },
+        {
+          "id": "m_z",
+          "value": 0.0
+        },
+        {
+          "id": "m_y",
+          "value": 80000000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
+          "id": "kmod",
+          "value": 0.6
+        }
+      ],
+      "texts": [
+        {
+          "id": "class",
+          "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
+        }
+      ]
+    }
+  ]
+}

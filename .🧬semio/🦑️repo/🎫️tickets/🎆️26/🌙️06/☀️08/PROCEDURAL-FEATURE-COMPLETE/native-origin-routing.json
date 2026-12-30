@@ -1,0 +1,186 @@
+{
+  "options": [
+    {
+      "args": [],
+      "expected": {
+        "pagesRoot": null,
+        "mount": "/",
+        "flags": []
+      }
+    },
+    {
+      "args": [
+        "--drag"
+      ],
+      "expected": {
+        "pagesRoot": null,
+        "mount": "/",
+        "flags": [
+          "--drag"
+        ]
+      }
+    },
+    {
+      "args": [
+        "--drag",
+        "--pages-root=/pages",
+        "--mount=/candidate/",
+        "--browser=webkit"
+      ],
+      "expected": {
+        "pagesRoot": "/pages",
+        "mount": "/candidate/",
+        "flags": [
+          "--drag",
+          "--browser=webkit"
+        ]
+      }
+    },
+    {
+      "args": [
+        "--pages-root=/pages"
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        "--mount=/candidate/"
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        "--pages-root=/pages",
+        "--mount=/candidate/",
+        "--mount=/other/"
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        "--pages-root=/pages",
+        "--mount=/../"
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        "--pages-root=",
+        "--mount=/candidate/"
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        "--pages-root",
+        "/pages",
+        "--mount=/candidate/"
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        "--pages-root=/pages",
+        "--mount=/Candidate/"
+      ],
+      "expected": null
+    }
+  ],
+  "paths": [
+    {
+      "path": "/",
+      "scope": "parent",
+      "file": "index.html"
+    },
+    {
+      "path": "/sw.js",
+      "scope": "parent",
+      "file": "sw.js"
+    },
+    {
+      "path": "/poc/index.html",
+      "scope": "parent",
+      "file": "poc/index.html"
+    },
+    {
+      "path": "/candidate/",
+      "scope": "stage",
+      "file": "index.html"
+    },
+    {
+      "path": "/candidate/assets/a%20b.js",
+      "scope": "stage",
+      "file": "assets/a b.js"
+    },
+    {
+      "path": "/candidate/%F0%9F%8C%8D.js",
+      "scope": "stage",
+      "file": "🌍.js"
+    },
+    {
+      "path": "/candidate/%2e%2e/sw.js",
+      "scope": null
+    },
+    {
+      "path": "/candidate/%2fetc",
+      "scope": null
+    },
+    {
+      "path": "/candidate/%5cfoo",
+      "scope": null
+    },
+    {
+      "path": "/.git/config",
+      "scope": null
+    },
+    {
+      "path": "/candidate/%2eGiT/config",
+      "scope": null
+    },
+    {
+      "path": "/candidate/%00x",
+      "scope": null
+    },
+    {
+      "path": "/candidate/a//b",
+      "scope": null
+    },
+    {
+      "path": "/candidate/%ZZ",
+      "scope": null
+    },
+    {
+      "path": "//example/x",
+      "scope": null
+    },
+    {
+      "path": "/candidate/a?x",
+      "scope": null
+    },
+    {
+      "path": "/candidate/%252e%252e/file",
+      "scope": "stage",
+      "file": "%2e%2e/file"
+    },
+    {
+      "path": "/candidate/CON",
+      "scope": null
+    },
+    {
+      "path": "/candidate/name%3Astream",
+      "scope": null
+    },
+    {
+      "path": "/candidate/%2e/file",
+      "scope": null
+    },
+    {
+      "path": "/candidate/a%2Fb",
+      "scope": null
+    },
+    {
+      "path": "/candidate/a%0Ab",
+      "scope": null
+    }
+  ]
+}

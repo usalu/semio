@@ -53,9 +53,11 @@ pub const COMMANDS: &[CommandRow] = &[
     row("gltfAddTranslationAnimation", ("Animate Translation", "Position animieren"), ("Creates a translation clip for the selected node.", "Erstellt einen Positionsclip für den ausgewählten Knoten."), true),
     row("gltfAddRotationAnimation", ("Animate Rotation", "Drehung animieren"), ("Creates a rotation clip for the selected node.", "Erstellt einen Drehungsclip für den ausgewählten Knoten."), true),
     row("gltfAddScaleAnimation", ("Animate Scale", "Skalierung animieren"), ("Creates a scale clip for the selected node.", "Erstellt einen Skalierungsclip für den ausgewählten Knoten."), true),
+    row("gltfAddWeightsAnimation", ("Animate Morph Weights", "Morph-Gewichte animieren"), ("Creates a morph-weight clip for the selected node.", "Erstellt einen Morph-Gewicht-Clip für den ausgewählten Knoten."), true),
     row("gltfAppendTranslationTrack", ("Add Translation Channel", "Positionskanal hinzufügen"), ("Adds a translation channel to an animation.", "Fügt einer Animation einen Positionskanal hinzu."), true),
     row("gltfAppendRotationTrack", ("Add Rotation Channel", "Drehungskanal hinzufügen"), ("Adds a rotation channel to an animation.", "Fügt einer Animation einen Drehungskanal hinzu."), true),
     row("gltfAppendScaleTrack", ("Add Scale Channel", "Skalierungskanal hinzufügen"), ("Adds a scale channel to an animation.", "Fügt einer Animation einen Skalierungskanal hinzu."), true),
+    row("gltfAppendWeightsTrack", ("Add Morph Weight Channel", "Morph-Gewicht-Kanal hinzufügen"), ("Adds a morph-weight channel to an animation.", "Fügt einer Animation einen Morph-Gewicht-Kanal hinzu."), true),
     CommandRow { id: "gltfDeleteAnimation", name: ("Delete Animation", "Animation löschen"), description: ("Deletes the selected animation clip.", "Löscht den ausgewählten Animationsclip."), edits: true, destructive: true, shortcuts: &[] },
     row("gltfAddCamera", ("Add Camera", "Kamera hinzufügen"), ("Adds a perspective or orthographic camera.", "Fügt eine perspektivische oder orthografische Kamera hinzu."), true),
     row("gltfAddMaterial", ("Add Material", "Material hinzufügen"), ("Adds a material and binds it to the selection.", "Fügt ein Material hinzu und weist es der Auswahl zu."), true),
@@ -177,7 +179,7 @@ fn composed(result: GltfCompositeResult) -> Result<Vec<GltfMutation>, Fault> {
 }
 
 /// 🎯️ The chosen nodes of the selection that exist.
-fn chosen_nodes(document: &GltfDocument, selected: &[String]) -> Vec<usize> {
+pub(super) fn chosen_nodes(document: &GltfDocument, selected: &[String]) -> Vec<usize> {
     selected.iter().filter_map(|id| entity_index(id, "node")).filter(|index| *index < document.nodes.len()).collect()
 }
 
@@ -278,7 +280,7 @@ fn rename(document: &GltfDocument, args: &DslValue, selected: &[String]) -> Resu
 
 /// 🖼️ The bytes and MIME type of an embedded or data-URI image.
 fn image_file(snapshot: &GltfSnapshot, index: usize) -> Option<(Vec<u8>, String)> {
-    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::decode_data_uri;
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::{data_uri, decode_data_uri};
     let image = snapshot.document.images.get(index)?;
     if let Some(view) = image.buffer_view {
         let view = snapshot.document.buffer_views.get(view)?;
@@ -286,7 +288,7 @@ fn image_file(snapshot: &GltfSnapshot, index: usize) -> Option<(Vec<u8>, String)
         return Some((bytes.to_vec(), image.mime_type.clone().unwrap_or_else(|| "image/png".into())));
     }
     let uri = image.uri.as_deref()?;
-    let declared = uri.strip_prefix("data:")?.split([';', ',']).next().filter(|mime| mime.starts_with("image/"));
+    let declared = data_uri::strip_scheme(uri)?.split([';', ',']).next().filter(|mime| mime.starts_with("image/"));
     let mime = image.mime_type.as_deref().or(declared)?.to_string();
     Some((decode_data_uri(uri).ok()?, mime))
 }
@@ -309,11 +311,11 @@ fn export_image(snapshot: &GltfSnapshot, index: usize) -> Result<Effect, Fault> 
 
 fn export(snapshot: &GltfSnapshot, args: &DslValue) -> Result<Effect, Fault> {
     use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::{
-        io::{data_uri::is_valid_data_uri, export::export_self_contained},
+        io::{data_uri::{has_scheme, is_valid_data_uri}, export::{export_self_contained, is_absent_required_meshopt_fallback}},
         schema::snapshot::GltfSourceForm,
     };
-    let external = |uri: Option<&str>, kind: &str, index: usize| uri.filter(|uri| !uri.starts_with("data:")).map_or_else(|| format!("{kind} {index}"), str::to_string);
-    let buffers = snapshot.document.buffers.iter().enumerate().filter(|(index, buffer)| snapshot.buffers.get(*index).is_none_or(|bytes| bytes.len() < buffer.byte_length)).map(|(index, buffer)| external(buffer.uri.as_deref(), "buffer", index));
+    let external = |uri: Option<&str>, kind: &str, index: usize| uri.filter(|uri| !has_scheme(uri)).map_or_else(|| format!("{kind} {index}"), str::to_string);
+    let buffers = snapshot.document.buffers.iter().enumerate().filter(|(index, buffer)| snapshot.buffers.get(*index).is_none_or(|bytes| bytes.len() < buffer.byte_length) && !is_absent_required_meshopt_fallback(snapshot, *index)).map(|(index, buffer)| external(buffer.uri.as_deref(), "buffer", index));
     let images = snapshot.document.images.iter().enumerate().filter(|(_, image)| image.uri.as_deref().is_some_and(|uri| !is_valid_data_uri(uri))).map(|(index, image)| external(image.uri.as_deref(), "image", index));
     let missing = buffers.chain(images).collect::<Vec<_>>().join(", ");
     if !missing.is_empty() {
@@ -424,7 +426,7 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
     let document = &snapshot.document;
     let mutations = |mutations| Plan { mutations, ..Plan::default() };
     let triple = |keys: [&str; 3], default: f64| keys.map(|key| number(args, key).unwrap_or(default));
-    if let Some(planned) = view::plan(tool, args, snapshot, config, selected, document_id) {
+    if let Some(planned) = view::plan(tool, args, snapshot, config, selected, document_id, false) {
         return planned.map(|config| Plan { config, ..Plan::default() });
     }
     let planned = match tool {
@@ -478,7 +480,7 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
             let shape = GltfShape::named(string(args, "shape").unwrap_or("box")).ok_or_else(|| refuse("unknown shape"))?;
             created(snapshot, composed(composite::add_shape(snapshot, shape, None, None))?)
         }
-        "gltfAddTranslationAnimation" | "gltfAddRotationAnimation" | "gltfAddScaleAnimation" | "gltfAppendTranslationTrack" | "gltfAppendRotationTrack" | "gltfAppendScaleTrack" => {
+        "gltfAddTranslationAnimation" | "gltfAddRotationAnimation" | "gltfAddScaleAnimation" | "gltfAddWeightsAnimation" | "gltfAppendTranslationTrack" | "gltfAppendRotationTrack" | "gltfAppendScaleTrack" | "gltfAppendWeightsTrack" => {
             use composite::GltfAnimationEndpoint;
             let append = tool.starts_with("gltfAppend");
             let node = if append {
@@ -516,6 +518,7 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
             let end = match tool {
                 "gltfAddRotationAnimation" | "gltfAppendRotationTrack" => GltfAnimationEndpoint::Rotation(math::quaternion_of_euler(end)),
                 "gltfAddScaleAnimation" | "gltfAppendScaleTrack" => GltfAnimationEndpoint::Scale(end),
+                "gltfAddWeightsAnimation" | "gltfAppendWeightsTrack" => GltfAnimationEndpoint::Weights,
                 _ => GltfAnimationEndpoint::Translation(end),
             };
             let duration = coordinate("duration", 1.0)?;
@@ -580,7 +583,7 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
             mutations(extensions::set_slot(document, material, args)?)
         }
         "gltfSetProperty" => mutations(properties::set_property(snapshot, args)?),
-        "gltfOpenFiles" => Plan { effects: vec![import::request(args)], ..Plan::default() },
+        "gltfOpenFiles" => Plan { effects: vec![import::request(args, None)], ..Plan::default() },
         "gltfImportFiles" => return plan_import(args, snapshot, config, 0, document_id),
         "importAbort" => {
             import::discard(0);

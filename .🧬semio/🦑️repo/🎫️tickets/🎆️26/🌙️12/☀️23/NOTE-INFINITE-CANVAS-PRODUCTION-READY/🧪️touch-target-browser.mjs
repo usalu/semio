@@ -1,0 +1,25 @@
+import { createServer } from "vite";
+import { compile } from '@tailwindcss/node';
+import { Scanner } from '@tailwindcss/oxide';
+import Ajv from 'ajv';
+import lodash from 'lodash';
+const { gte } = lodash;
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { readdir, readFile } from "node:fs/promises";
+const root = process.cwd();
+const ticket = path.dirname(fileURLToPath(import.meta.url));
+const videoData=(await readFile(path.join(root,"🧰️framework/🔨️modules/🖼️assets/🪧️logos/🎞️animation/🎬️animation.mp4"))).toString("base64");
+const stylesDir = process.env.NOTE_PREVIEW_STYLES_DIR ?? path.resolve(root,"../note.semio-tech.com/🧶️bundles");
+const styles = await readdir(stylesDir);
+const css = Object.fromEntries(["renderer","host"].map(kind=>{ const name=styles.find(value=>value.includes(kind+"-styles-") && value.endsWith(".css")); if(!name) throw Error(`Missing ${kind} stylesheet in ${stylesDir}`); return [kind,path.join(stylesDir,name)]; }));
+const relative = path.relative(root, path.join(ticket,"🧪️touch-select-browser.html")).split(path.sep).join("/");
+const server = await createServer({ configFile: false, root, plugins:[{name:"fixture-styles",configureServer(server){server.middlewares.use(async (req,res,next)=>{const kind = req.url === "/__preview_styles__/renderer.css" ? "renderer" : req.url === "/__preview_styles__/host.css" ? "host" : null; if(!kind)return next(); try { res.setHeader("content-type","text/css");res.end(await readFile(css[kind])); } catch(error) { next(error); }});}}], cacheDir:path.join(ticket,"🗑️generated","vite-touch-select"), logLevel:"error", server:{ host:"127.0.0.1", port:0, strictPort:false, watch:{ignored:"**/*"}, fs:{allow:[root]} }, optimizeDeps:{entries:[path.join(ticket,"🧪️touch-select-browser.html")] } });
+
+const law=JSON.parse(await readFile(path.join(ticket,'🧫️touch-target.json'),'utf8'));assert(new Ajv().validate({type:'object',required:['minimum','rootFontSizes','desktopHeight'],properties:{minimum:{type:'number',minimum:44},rootFontSizes:{type:'array',minItems:2,items:{type:'number',minimum:1}},desktopHeight:{type:'number'}}},law));
+const engineDir=path.join(root,'🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine');
+const cssPath=path.join(engineDir,'🎨️.css'),source=await readFile(cssPath,'utf8'),target=path.join(engineDir,'🧱️elements/🖋️InkCanvasHost/🤏️ink-touch-selection/🟦️.tsx');
+assert(source.includes('@source "./🧱️elements";'));const scanner=new Scanner({sources:[{base:path.dirname(target),pattern:'**/*.tsx',negated:false}]});const candidates=scanner.scan();assert(scanner.files.includes(target),'target not scanned');assert(candidates.includes('pointer-coarse:min-h-[44px]')&&candidates.includes('pointer-coarse:min-w-[44px]'));assert(candidates.includes('min-h-9'));const compiled=(await compile(source,{base:engineDir,onDependency:()=>{}})).build(candidates);assert(compiled.includes('44px'));assert(compiled.includes('pointer: coarse'));
+let browser;try{await server.listen();const base='http://127.0.0.1:'+server.httpServer.address().port+'/'+encodeURI(relative);browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});for(const [mobile,language,label] of [[true,'en','Multi-select'],[true,'de','Mehrfachauswahl'],[false,'en','Multi-select']]){const context=await browser.newContext({viewport:{width:320,height:844},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,locale:'en-US'}),page=await context.newPage();await page.goto(base+'?lang='+language,{waitUntil:'networkidle',timeout:45000});await page.addStyleTag({content:compiled});const button=page.getByRole('button',{name:label});await button.waitFor();const result=await button.evaluate(e=>({height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width,minHeight:getComputedStyle(e).minHeight,rootFont:getComputedStyle(document.documentElement).fontSize,coarse:matchMedia('(pointer:coarse)').matches,spacing:getComputedStyle(e).getPropertyValue('--spacing')}));console.log(JSON.stringify({mobile,language,result}));assert.equal(result.coarse,mobile);if(!mobile)assert.equal(result.height,law.desktopHeight);if(mobile){assert(gte(result.height,law.minimum)&&gte(result.width,law.minimum),JSON.stringify(result));await page.evaluate(size=>document.documentElement.style.fontSize=size+'px',law.rootFontSizes[1]);const resized=await button.evaluate(e=>({height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width}));console.log(JSON.stringify({mobile,rootFont:'12px',...resized}));assert(gte(resized.height,law.minimum)&&gte(resized.width,law.minimum),JSON.stringify(resized));const rect=await button.boundingBox();assert(rect&&rect.x>=0&&rect.y>=0&&rect.x+rect.width<=320&&rect.y+rect.height<=844,JSON.stringify(rect));await page.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);assert.equal(await button.getAttribute('aria-pressed'),'true')}await context.close()}}finally{await browser?.close();await server.close()}

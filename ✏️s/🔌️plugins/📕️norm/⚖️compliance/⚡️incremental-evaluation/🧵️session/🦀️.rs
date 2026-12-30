@@ -152,7 +152,7 @@ impl<S: UnitSource> EvaluationSession<S> {
     }
 
     fn rebuild(&mut self) {
-        self.value = shared_value_tree(&*self.document);
+        self.value = owned_value_tree(&self.document);
         self.hashes = ReadHashes::default();
         self.units = S::units(&self.document);
         self.graph = EntityGraph::from_edges(S::references(&self.document));
@@ -399,6 +399,19 @@ impl<S: UnitSource> EvaluationSession<S> {
         if self.selected_active == Some(serial) { self.selected_active = None; self.in_flight = false; self.finish(outcome, sink); }
     }
 
+    /// 🚧️ Ends the evaluation of every stale unit with an open row saying that it could not be finished.
+    fn abandon_stale(&mut self) {
+        for unit in &self.units {
+            if !self.stale.remove(&unit.id) { continue; }
+            let hash = self.hashes.of(&self.value, &unit.reads);
+            self.memo.insert(unit.id.clone(), (hash, vec![unfinished_check(unit)]));
+            self.revision += 1;
+        }
+        self.progress.running.clear();
+        self.in_flight = false;
+        self.merge();
+    }
+
     fn supersede_selected(&mut self) {
         if self.selected_active.take().is_some() { self.serial += 1; self.in_flight = false; }
     }
@@ -470,6 +483,36 @@ impl<S: UnitSource> EvaluationSession<S> {
     }
 }
 
+
+thread_local! {
+    static NEWEST_SOURCES: std::cell::RefCell<Vec<EvaluationSource>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// 🆕️ Remembers the newest committed source a paint of its app instance observed.
+fn observe_source(source: EvaluationSource) {
+    NEWEST_SOURCES.with_borrow_mut(|newest| match newest.iter_mut().find(|known| known.app_instance_id == source.app_instance_id) {
+        Some(known) if source.generation >= known.generation => *known = source,
+        Some(_) => {}
+        None => newest.push(source),
+    });
+}
+
+/// 🕰️ Whether another paint of the same app instance has observed a newer revision than `source`.
+fn outdated_source(source: EvaluationSource) -> bool {
+    NEWEST_SOURCES.with_borrow(|newest| newest.iter().any(|known| known.app_instance_id == source.app_instance_id && known.generation > source.generation && known.canonical_revision != source.canonical_revision))
+}
+
+/// 🚧️ The open row of a unit whose evaluation could not be finished.
+fn unfinished_check<D>(unit: &CheckUnit<D>) -> CheckResult {
+    let subject = unit.subjects.first().map_or_else(
+        || SubjectRef::whole(LocalizedCopy::new("Document", "Dokument")),
+        |entity| SubjectRef::new(entity.id.clone(), format!("{}[id={}]", entity.kind, entity.id), LocalizedCopy::new(entity.id.clone(), entity.id.clone())),
+    );
+    CheckResult::assess(format!("evaluation.unfinished:{}", unit.id.0), "evaluation", ClauseId::new("evaluation", "", ""), subject, LocalizedCopy::new("Check not evaluated", "Nachweis nicht berechnet"))
+        .evidence_only(CheckStatus::UnverifiedBasis)
+        .explanation(LocalizedCopy::new(format!("{}: the calculation could not be finished.", unit.id.0), format!("{}: Die Berechnung konnte nicht abgeschlossen werden.", unit.id.0)))
+        .build()
+}
 
 struct SharedTick<'a, S: UnitSource>(&'a std::sync::Mutex<EvaluationSession<S>>, &'a CancelToken, u64);
 
@@ -565,6 +608,38 @@ impl<S: UnitSource> OwnedSelectedCustody<S> {
         let SelectedSession { mut cursor, token, owner_token, .. } = self.run;
         let selected = cursor.take_owned();
         (self.session, selected, token, owner_token)
+    }
+}
+
+impl<S: UnitSource> DeferredWork for SharedEvaluation<S>
+where
+    S::Document: PartialEq,
+{
+    fn advance(&self, budget: std::time::Duration) -> DeferredStep {
+        let serial = self.1.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().map(|run| run.serial);
+        let held = {
+            let mut session = self.lock();
+            let current = serial == Some(session.serial) && !session.committed_source.is_some_and(outdated_source);
+            if !current && serial == Some(session.serial) {
+                session.in_flight = false;
+            }
+            current.then(|| session.document.clone())
+        };
+        let Some(document) = held else {
+            *self.1.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+            return DeferredStep::Ended;
+        };
+        let _ = self.step_background(&document, budget);
+        if self.1.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_none() {
+            return DeferredStep::Ended;
+        }
+        let session = self.lock();
+        DeferredStep::Running(session.revision.wrapping_add(u64::from(session.progress.done) << 32))
+    }
+
+    fn abandon(&self) {
+        *self.1.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        self.lock().abandon_stale();
     }
 }
 
@@ -739,6 +814,7 @@ where
             if let Some(source) = source {
                 if !session.allows_source(source) || session.committed_source == Some(source) && session.document() != document { return Err("evaluation-source-stale"); }
                 if session.document() == document { session.bind_source(document, source); }
+                observe_source(source);
             }
             if stepping.as_ref().is_some_and(|run| run.serial != session.serial || session.document() != document) {
                 if stepping.as_ref().is_some_and(|run| run.serial == session.serial) { session.in_flight = false; }
@@ -794,6 +870,18 @@ where
             }
         }
         Ok(self.lock().is_settled())
+    }
+
+    /// 🌙️ Hands an unfinished cooperative run to the deferred work of this thread, so it continues without another paint.
+    pub fn defer_unsettled(self: &Arc<Self>)
+    where
+        S: 'static,
+        S::Document: 'static,
+    {
+        if self.1.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_some() {
+            let work: Arc<dyn DeferredWork> = self.clone();
+            semio_framework_job::deferred::defer_work(Arc::downgrade(&work));
+        }
     }
 
     /// 🪪️ Returns a partial or settled report only for the committed source held by this session.

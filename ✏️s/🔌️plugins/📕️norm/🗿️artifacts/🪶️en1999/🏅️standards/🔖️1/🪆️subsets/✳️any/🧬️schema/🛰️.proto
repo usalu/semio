@@ -280,7 +280,8 @@ message WeldGroup {
   double throat = 2;
   double length = 3;
   double beta_w = 4;
-  double haz_extent = 5;
+  WeldDirection direction = 5;
+  double haz_extent = 6;
 }
 enum WeldProcess {
   WELD_PROCESS_MIG = 0;

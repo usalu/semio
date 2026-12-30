@@ -1,0 +1,9 @@
+{
+  "path": "draw.js",
+  "payload": "export const notebook = 'verified';",
+  "guardMs": 500,
+  "owners": [
+    "foreground",
+    "offline refill"
+  ]
+}

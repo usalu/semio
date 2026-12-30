@@ -25,6 +25,13 @@
     "plan": ["storey", "wall-layout", "curtain-layout", "opening-frame", "room", "option-scope"],
     "outliner": ["storey", "wall-layout"]
   },
+  "background": {
+    "shown": { "view": "v-plan-st-ground", "storey": "st-ground" },
+    "later": { "view": "v-plan-st-upper", "storey": "st-upper" },
+    "sheet": "sh-sections",
+    "sheetViews": ["v-section-a", "v-section-b"],
+    "schedule": "sch-walls"
+  },
   "guard": {
     "wall": "w-south",
     "offset": 0.1,

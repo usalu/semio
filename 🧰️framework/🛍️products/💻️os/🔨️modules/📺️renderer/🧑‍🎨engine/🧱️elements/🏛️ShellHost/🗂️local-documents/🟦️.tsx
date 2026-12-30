@@ -164,7 +164,7 @@ export function LocalDocumentsDialogV1(props: Readonly<{
 /** 🏷️ The open document's name, a button that renames it. */
 export function CurrentDocumentNameV1(props: Readonly<{ name: string; locale: string; onRename(): void }>): React.ReactElement {
   return (
-    <button type="button" {...sharedBorderlessBoxProps} data-semio-document-name="" title={localDocumentTextV1("rename", props.locale, props.name)} aria-label={localDocumentTextV1("rename", props.locale, props.name)} className="max-w-[16rem] truncate px-single" onClick={props.onRename}>
+    <button type="button" {...sharedBorderlessBoxProps} data-semio-document-name="" title={localDocumentTextV1("rename", props.locale, props.name)} aria-label={`${props.name}, ${localDocumentTextV1("apply", props.locale)}`} className="min-h-6 min-w-6 max-w-[16rem] truncate px-single pointer-coarse:min-h-11 pointer-coarse:min-w-11" onClick={props.onRename}>
       {props.name}
     </button>
   );

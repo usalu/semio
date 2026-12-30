@@ -1,0 +1,17 @@
+{
+  "href": "/assets/drawing.css",
+  "entry": "https://draw.example/assets/app.js",
+  "integrity": "sha256-example",
+  "scenarios": [
+    {
+      "name": "reconnect",
+      "retired": false
+    },
+    {
+      "name": "retired page",
+      "retired": true
+    }
+  ],
+  "stylesheet": "main { color: rgb(12, 34, 56); }",
+  "expectedColor": "rgb(12, 34, 56)"
+}

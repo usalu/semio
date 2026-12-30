@@ -1,0 +1,733 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/☝️direct/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/☝️direct/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/☝️direct/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/☝️direct/🦀️.rs	2026-12-23 04:18:00
+@@ -0,0 +1,22 @@
++//! ☝️ Operators without a staged job: each is admitted as one announced, cancellable call of its own evaluation, so none answers inside the turn that asked for it.
++
++/// 🧱️ Declares an operator that runs as one announced call.
++macro_rules! direct_operator {
++    ($(#[$meta:meta])* $name:ident, |$input:ident| $body:expr) => {
++        $(#[$meta])*
++        pub struct $name;
++        impl neural_engine::Operator for $name {
++            fn evaluate(&self, $input: &neural_engine::Dictionary) -> Result<neural_engine::Dictionary, neural_engine::EvalError> {
++                $body
++            }
++            fn step_plan(&self, input: neural_engine::Dictionary, grant: semio_framework_value::RetainedCloneGrant) -> Result<(neural_engine::OperatorPlanAdmission, semio_framework_value::RetainedCloneProgress), (neural_engine::EvalError, neural_engine::Dictionary)> {
++                neural_engine::admit_direct(Box::new($name), input, grant)
++            }
++            fn next_plan_copy_byte_demand(&self, _: &neural_engine::Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
++            fn next_plan_capacity_byte_demand(&self, _: &neural_engine::Dictionary, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(neural_engine::direct_route_bytes(size_of::<Self>())) }
++            fn next_plan_release_byte_demand(&self, _: &neural_engine::Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
++            fn next_plan_depth_demand(&self, _: &neural_engine::Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(1) }
++        }
++    };
++}
++pub(crate) use direct_operator;
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🎨️style/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🎨️style/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🎨️style/🦀️.rs	2026-12-23 04:18:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🎨️style/🦀️.rs	2026-12-23 04:18:01
+@@ -1,8 +1,9 @@
+ //! 🎨️ Style operators: fill, fill rule, stroke, opacity and gradients.
+ 
++use super::direct::direct_operator;
+ use super::values::*;
+ use flow_extension_sdk::authoring::{read_items, read_number};
+-use flow_extension_sdk::{immediate_operator, DrawingHandle, DrawingKernel, DrawingStore, FillRule, FillStyle, GradientStop, LineCap, LineJoin, StrokeStyle};
++use flow_extension_sdk::{DrawingHandle, DrawingKernel, DrawingStore, FillRule, FillStyle, GradientStop, LineCap, LineJoin, StrokeStyle};
+ use neural_engine::{with_notices, Dictionary, EvalError, Notice};
+ 
+ fn restyle(input: &Dictionary, apply: impl FnOnce(&mut DrawingStore, &DrawingHandle) -> Result<DrawingHandle, semio_framework_2d::DrawingError>) -> Result<Dictionary, EvalError> {
+@@ -13,7 +14,7 @@
+     })
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🪣️ Solid fill.
+     StyleFill, |input| {
+         let color = color(input, "color", "color", [1.0, 1.0, 1.0, 1.0])?;
+@@ -21,7 +22,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🕳️ Which points the outlines paint: every wound area, or only those crossed an odd number of times.
+     StyleFillRule, |input| {
+         let rule = if optional(input, "rule").is_some() { choice(input, "rule", &[("nonzero", FillRule::Nonzero), ("evenodd", FillRule::Evenodd)])? } else { FillRule::Evenodd };
+@@ -29,7 +30,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🖌️ Outline with width, cap, join, miter limit and dash pattern.
+     StyleStroke, |input| {
+         let color = color(input, "color", "color", [0.0, 0.0, 0.0, 1.0])?;
+@@ -57,7 +58,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🫥️ Opacity of the whole drawing.
+     StyleOpacity, |input| {
+         let stated = read_number(input, "opacity")?;
+@@ -74,7 +75,7 @@
+     Ok(vec![GradientStop { offset: 0.0, color: start }, GradientStop { offset: 1.0, color: end }])
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🌈️ Linear gradient fill.
+     GradientLinear, |input| {
+         let [x1, y1, x2, y2] = numbers(input, ["x1", "y1", "x2", "y2"])?;
+@@ -83,7 +84,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🎯️ Radial gradient fill.
+     GradientRadial, |input| {
+         let [cx, cy] = numbers(input, ["cx", "cy"])?;
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔀️arrange/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔀️arrange/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔀️arrange/🦀️.rs	2026-12-23 04:18:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔀️arrange/🦀️.rs	2026-12-23 04:18:01
+@@ -1,10 +1,11 @@
+ //! 🔀️ Arranging operators: transforms, groups, arrays, alignment, booleans and clipping.
+ 
++use super::direct::direct_operator;
+ use super::geometry::{self, Flat};
+ use super::staged::{staged_operator, Tick, Work};
+ use super::values::*;
+ use flow_extension_sdk::authoring::{read_boolean, read_items, read_number, read_text};
+-use flow_extension_sdk::{immediate_operator, Affine2D, DrawingHandle, DrawingKernel, DrawingStore};
++use flow_extension_sdk::{Affine2D, DrawingHandle, DrawingKernel, DrawingStore};
+ use neural_engine::{with_notices, Dictionary, EvalError, Notice};
+ use semio_framework_expression::AngleUnit;
+ use std::f64::consts::{FRAC_PI_2, TAU};
+@@ -20,7 +21,7 @@
+     })
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ↔️ Moves a drawing.
+     XformTranslate, |input| {
+         let [dx, dy] = numbers(input, ["dx", "dy"])?;
+@@ -33,14 +34,14 @@
+     moved(input, Affine2D::translate(cx, cy).multiply(matrix).multiply(Affine2D::translate(-cx, -cy)))
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🔄️ Rotates a drawing around a pivot, degrees counter-clockwise.
+     XformRotate, |input| {
+         about(input, Affine2D::rotate(radians(input, "angle")?))
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ↕️ Scales a drawing around a pivot.
+     XformScale, |input| {
+         let sx = read_number(input, "sx")?;
+@@ -49,7 +50,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ▱️ Skews a drawing.
+     XformSkew, |input| {
+         let [ax, ay] = numbers(input, ["ax", "ay"])?.map(|degrees| AngleUnit::Degree.to_si(degrees));
+@@ -60,7 +61,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🪞️ Mirrors a drawing at a line through a point.
+     XformMirror, |input| {
+         let [x, y] = numbers(input, ["x", "y"])?;
+@@ -70,7 +71,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🧮️ Applies an affine matrix.
+     XformMatrix, |input| {
+         moved(input, Affine2D(numbers(input, ["xx", "yx", "xy", "yy", "dx", "dy"])?))
+@@ -82,7 +83,7 @@
+     geometry::bounds(&flats).ok_or_else(|| refuse("the drawing is empty", "die Zeichnung ist leer"))
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🔲️ Moves and scales a drawing into a box.
+     XformFit, |input| {
+         let [x, y] = numbers(input, ["x", "y"])?;
+@@ -126,7 +127,7 @@
+     })
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🚃️ Copies in a row with a constant step.
+     ArrayLinear, |input| {
+         let total = count(input, "count", 1, MAX_COPIES)?;
+@@ -135,7 +136,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🎡️ Copies around a center.
+     ArrayPolar, |input| {
+         let total = count(input, "count", 1, MAX_COPIES)?;
+@@ -165,7 +166,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🔢️ Copies in columns and rows.
+     ArrayGrid, |input| {
+         let (columns, rows) = (count(input, "columns", 1, MAX_COPIES)?, count(input, "rows", 1, MAX_COPIES)?);
+@@ -200,7 +201,7 @@
+     sources.iter().map(|source| box_of(store, &source.handle)).collect()
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 📌️ Aligns drawings to their common box.
+     ArrangeAlign, |input| {
+         let horizontal = choice(input, "horizontal", &[("none", Anchor::Keep), ("left", Anchor::Low), ("center", Anchor::Middle), ("right", Anchor::High)])?;
+@@ -220,7 +221,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ↹️ Equal gaps between drawings along one axis; the outermost two stay.
+     ArrangeDistribute, |input| {
+         let axis = choice(input, "axis", &[("x", 0usize), ("y", 1usize)])?;
+@@ -253,7 +254,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🗂️ Groups two drawings.
+     GroupMerge, |input| {
+         let (a, b) = (drawing(input, "a")?, drawing(input, "b")?);
+@@ -261,7 +262,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🏷️ Groups drawings under a name.
+     GroupNamed, |input| {
+         let name = read_text(input, "name")?.to_string();
+@@ -270,7 +271,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 📚️ Groups drawings in the paint order of their layer numbers.
+     GroupLayers, |input| {
+         let sources = drawings(input, "drawings")?;
+@@ -354,7 +355,7 @@
+     BoolIntersectionAll, |input, tick| boolean_all(input, "intersection", tick)
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ✂️ Shows only what lies inside the clip drawing.
+     ClipApply, |input| {
+         let (target, clip) = (drawing(input, "target")?, drawing(input, "clip")?);
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔍️inspect/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔍️inspect/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔍️inspect/🦀️.rs	2026-12-23 04:18:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔍️inspect/🦀️.rs	2026-12-23 04:18:01
+@@ -1,9 +1,10 @@
+ //! 🔍️ Inspecting and exporting operators.
+ 
++use super::direct::direct_operator;
+ use super::geometry::{self, Flat};
+ use super::values::*;
+ use flow_extension_sdk::authoring::{boolean, number, outputs, text};
+-use flow_extension_sdk::{export_pdf_json, immediate_operator, DrawingKernel, FillRule};
++use flow_extension_sdk::{export_pdf_json, DrawingKernel, FillRule};
+ use neural_engine::{Dictionary, EvalError};
+ 
+ type Shapes = Vec<(Vec<Flat>, bool)>;
+@@ -32,7 +33,7 @@
+     })
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 📦️ Bounding box of a drawing.
+     InspectBounds, |input| {
+         let flats: Vec<Flat> = shapes(input)?.into_iter().flat_map(|(flats, _)| flats).collect();
+@@ -42,7 +43,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ⬛️ Enclosed area, summed over the shapes of a drawing.
+     InspectArea, |input| {
+         let area: f64 = filled(input, true)?.iter().map(|(flats, _)| geometry::area(flats)).sum();
+@@ -50,7 +51,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ⭕️ Length of all outlines.
+     InspectPerimeter, |input| {
+         let length: f64 = outlines(shapes(input)?).iter().map(|flats| geometry::length(flats)).sum();
+@@ -58,7 +59,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🎯️ Whether a point lies in a drawing.
+     InspectContains, |input| {
+         let at = point_of(optional(input, "point").ok_or_else(|| EvalError::MissingInput("point".into()))?, "point")?;
+@@ -66,7 +67,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ⚬️ Corner and end points of the outlines.
+     InspectPoints, |input| {
+         let source = drawing(input, "drawing")?;
+@@ -95,7 +96,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🔢️ Number of shapes and contours.
+     InspectCount, |input| {
+         let shapes = shapes(input)?;
+@@ -104,14 +105,14 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🏷️ Name of a named group.
+     InspectName, |input| {
+         Ok(outputs([("name", text(drawing(input, "drawing")?.name.unwrap_or_default()))]))
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 📄️ Drawing as SVG text.
+     ExportSvg, |input| {
+         let source = drawing(input, "drawing")?;
+@@ -120,7 +121,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 📑️ Drawing as a PDF file in base64.
+     ExportPdf, |input| {
+         let source = drawing(input, "drawing")?;
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔤️label/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔤️label/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔤️label/🦀️.rs	2026-12-23 04:18:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔤️label/🦀️.rs	2026-12-23 04:18:01
+@@ -1,11 +1,12 @@
+ //! 🔤️ Text operators.
+ 
++use super::direct::direct_operator;
+ use super::geometry::text_box;
+ use super::values::*;
+ use flow_extension_sdk::authoring::{number, outputs, read_number, read_text};
+-use flow_extension_sdk::{immediate_operator, Affine2D, DrawingFontFamily, DrawingKernel};
++use flow_extension_sdk::{Affine2D, DrawingFontFamily, DrawingKernel};
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🔤️ Text at a baseline point, aligned and rotated around that point; line breaks start new lines.
+     DrawText, |input| {
+         let [x, y] = numbers(input, ["x", "y"])?;
+@@ -41,7 +42,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 📐️ Measured size of a text, independent of the font.
+     TextSize, |input| {
+         let content = read_text(input, "text")?;
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔷️shapes/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔷️shapes/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔷️shapes/🦀️.rs	2026-12-23 04:18:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔷️shapes/🦀️.rs	2026-12-23 04:18:01
+@@ -1,9 +1,10 @@
+ //! 🔷️ Shape operators: primitives of the kernel and composed outlines.
+ 
++use super::direct::direct_operator;
+ use super::geometry::{self, add, distance, polar, sub, times};
+ use super::values::*;
+ use flow_extension_sdk::authoring::{read_integer, read_number, read_text};
+-use flow_extension_sdk::{immediate_operator, Affine2D, DrawingFontFamily, DrawingHandle, DrawingKernel, FillStyle, LineCap, LineJoin, StrokeStyle};
++use flow_extension_sdk::{Affine2D, DrawingFontFamily, DrawingHandle, DrawingKernel, FillStyle, LineCap, LineJoin, StrokeStyle};
+ use neural_engine::EvalError;
+ use semio_framework_2d::{PathSegment, Vec2};
+ use std::f64::consts::{FRAC_PI_2, PI, TAU};
+@@ -15,7 +16,7 @@
+     })
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ▭️ Axis-aligned rectangle.
+     ShapeRect, |input| {
+         let [x, y] = numbers(input, ["x", "y"])?;
+@@ -24,7 +25,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ⬭️ Ellipse around a center.
+     ShapeEllipse, |input| {
+         let [cx, cy] = numbers(input, ["cx", "cy"])?;
+@@ -33,7 +34,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ⚪️ Circle around a center.
+     ShapeCircle, |input| {
+         let [cx, cy] = numbers(input, ["cx", "cy"])?;
+@@ -42,7 +43,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ╱️ Line between two points.
+     ShapeLine, |input| {
+         let [x1, y1, x2, y2] = numbers(input, ["x1", "y1", "x2", "y2"])?;
+@@ -50,7 +51,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ⬡️ Closed polygon through points.
+     ShapePolygon, |input| {
+         let corners = points(input, "points")?;
+@@ -58,7 +59,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ⭐️ Star pointing upwards.
+     ShapeStar, |input| {
+         let center = numbers(input, ["cx", "cy"])?;
+@@ -69,7 +70,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ▢️ Rectangle with rounded corners.
+     ShapeRoundedRect, |input| {
+         let [x, y] = numbers(input, ["x", "y"])?;
+@@ -78,7 +79,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🍕️ Circular sector (pie slice).
+     ShapeSector, |input| {
+         let center = numbers(input, ["cx", "cy"])?;
+@@ -97,7 +98,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ⭕️ Ring between two circles.
+     ShapeRing, |input| {
+         let center = numbers(input, ["cx", "cy"])?;
+@@ -113,7 +114,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ⬢️ Regular polygon with its first corner upwards.
+     ShapeRegularPolygon, |input| {
+         let center = numbers(input, ["cx", "cy"])?;
+@@ -124,7 +125,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🌐️ Grid lines that divide a box into columns and rows.
+     ShapeGrid, |input| {
+         let [x, y] = numbers(input, ["x", "y"])?;
+@@ -149,7 +150,7 @@
+     geometry::polyline(&[tip, add(base, half), sub(base, half)], true)
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ➡️ Arrow from a start to a tip.
+     ShapeArrow, |input| {
+         let [x1, y1, x2, y2] = numbers(input, ["x1", "y1", "x2", "y2"])?;
+@@ -167,7 +168,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 📏️ Dimension line with extension lines, arrow heads and the measured value.
+     ShapeDimension, |input| {
+         let [x1, y1, x2, y2] = numbers(input, ["x1", "y1", "x2", "y2"])?;
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🛤️paths/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🛤️paths/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🛤️paths/🦀️.rs	2026-12-23 04:18:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🛤️paths/🦀️.rs	2026-12-23 04:18:01
+@@ -1,10 +1,11 @@
+ //! 🛤️ Path operators: curve construction and editing of outlines.
+ 
++use super::direct::direct_operator;
+ use super::geometry::{self, Contour, Flat, Leaf};
+ use super::staged::{staged_operator, Tick, Work};
+ use super::values::*;
+ use flow_extension_sdk::authoring::{number, outputs, read_boolean, read_number, read_text};
+-use flow_extension_sdk::{immediate_operator, DrawingKernel, DrawingStore, FillRule, SceneNode};
++use flow_extension_sdk::{DrawingKernel, DrawingStore, FillRule, SceneNode};
+ use neural_engine::{with_notices, Dictionary, EvalError, Notice};
+ use semio_framework_2d::booleans::BooleanOperation;
+ use semio_framework_2d::regions::{OffsetJoin, Region, RegionJob, RegionStep};
+@@ -15,7 +16,7 @@
+ /// ⛽️ Work one turn of the region engine may spend.
+ const TURN_WORK: u64 = 1 << 24;
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 〰️ Open polyline through points.
+     PathPolyline, |input| {
+         let through = points(input, "points")?;
+@@ -26,7 +27,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ▭️ Rectangle as a path.
+     PathRect, |input| {
+         let [x, y] = numbers(input, ["x", "y"])?;
+@@ -38,7 +39,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🌙️ Circular arc.
+     PathArc, |input| {
+         let center = numbers(input, ["cx", "cy"])?;
+@@ -53,7 +54,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ⤴️ Quadratic Bézier curve.
+     PathQuadratic, |input| {
+         let [x1, y1, cx, cy, x2, y2] = numbers(input, ["x1", "y1", "cx", "cy", "x2", "y2"])?;
+@@ -61,7 +62,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🪢️ Cubic Bézier curve.
+     PathCubic, |input| {
+         let [x1, y1, c1x, c1y, c2x, c2y, x2, y2] = numbers(input, ["x1", "y1", "c1x", "c1y", "c2x", "c2y", "x2", "y2"])?;
+@@ -69,7 +70,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🌈️ Smooth curve through points.
+     PathSpline, |input| {
+         let through = points(input, "points")?;
+@@ -81,7 +82,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 📜️ Path from SVG path data.
+     PathSvg, |input| {
+         emit_path(&geometry::parse_svg_path(read_text(input, "data")?).map_err(EvalError::InvalidInput)?)
+@@ -111,7 +112,7 @@
+     geometry::segments_of(&all)
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🚩️ Starts a new contour at a point, alone or after an existing path.
+     PathMove, |input| {
+         let to = numbers(input, ["x", "y"])?;
+@@ -122,7 +123,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🧷️ Adds a straight segment to the end of a path.
+     PathLineTo, |input| {
+         let to = numbers(input, ["x", "y"])?;
+@@ -130,7 +131,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🌀️ Adds a cubic Bézier curve to the end of a path.
+     PathCurveTo, |input| {
+         let [c1x, c1y, c2x, c2y, x, y] = numbers(input, ["c1x", "c1y", "c2x", "c2y", "x", "y"])?;
+@@ -138,7 +139,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🌓️ Adds a circular arc that turns by an angle to the end of a path.
+     PathArcTo, |input| {
+         let to = numbers(input, ["x", "y"])?;
+@@ -207,14 +208,14 @@
+     Ok(handle)
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🔒️ Closes every open contour.
+     PathClose, |input| {
+         edit(input, |outline| Ok(geometry::segments_of(&geometry::contours(outline).into_iter().map(|contour| Contour { closed: true, ..contour }).collect::<Vec<_>>())))
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ↩️ Reverses the direction of every contour.
+     PathReverse, |input| {
+         edit(input, |outline| Ok(geometry::segments_of(&geometry::contours(outline).iter().rev().map(geometry::reversed).collect::<Vec<_>>())))
+@@ -335,7 +336,7 @@
+     PathOffset, offset
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 🪶️ Removes points that barely change the outline.
+     PathSimplify, |input| {
+         let tolerance = size(input, "tolerance")?;
+@@ -356,7 +357,7 @@
+     if total > 0.0 && total.is_finite() { Ok((flats, total)) } else { Err(refuse("the drawing has no length", "die Zeichnung hat keine Länge")) }
+ }
+ 
+-immediate_operator!(
++direct_operator!(
+     /// 📍️ Point, tangent and length at a fraction of the outline.
+     PathAt, |input| {
+         let t = read_number(input, "t")?;
+@@ -370,7 +371,7 @@
+     }
+ );
+ 
+-immediate_operator!(
++direct_operator!(
+     /// ➗️ Points that divide the outline into equal parts.
+     PathDivide, |input| {
+         let parts = count(input, "count", 1, 10_000)?;
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs	2026-12-23 04:18:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs	2026-12-23 04:18:01
+@@ -10,6 +10,8 @@
+ mod values;
+ #[path = "⏳️staged/🦀️.rs"]
+ mod staged;
++#[path = "☝️direct/🦀️.rs"]
++mod direct;
+ #[path = "🔷️shapes/🦀️.rs"]
+ mod shapes;
+ #[path = "🛤️paths/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 04:18:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 04:18:01
+@@ -6,6 +6,7 @@
+ use semio_framework_value::{RetainedCloneGrant as Grant, RetirementDemand};
+ 
+ const CASES: &str = include_str!("../🧫️fixtures/🔣️.json");
++const DIRECT: &str = include_str!("../🧫️fixtures/☝️direct/🔣️.json");
+ const TRANSLATIONS: &str = include_str!("../../🌐️translations/🔣️.json");
+ 
+ fn kernel_read_guard() -> std::sync::RwLockReadGuard<'static, ()> {
+@@ -358,6 +359,34 @@
+         ("draw.bool.union", json(r#"{"a":{"$draw":"draw.shape.circle"},"b":{"$draw":"draw.shape.circle","input":{"cx":4}}}"#)),
+         ("draw.path.offset", json(r#"{"drawing":{"$draw":"draw.shape.circle","input":{"r":50}},"distance":-2}"#)),
+     ]
++}
++
++#[test]
++fn no_draw_operator_answers_inside_the_turn_that_asked() {
++    let registry = ColdOwner::new(module_registry());
++    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
++}
++
++#[test]
++fn an_announced_call_gives_what_direct_evaluation_gives() {
++    let _guard = kernel_read_guard();
++    for case in json(DIRECT).as_array().expect("cases") {
++        let op = case.get("operator").and_then(Json::as_str).expect("operator");
++        let inputs = case.get("input").expect("input");
++        let expected = evaluate(op, Some(inputs)).expect("cold answer");
++        let mut caller = caller();
++        let mut job = admit(op, inputs);
++        assert!(matches!(poll(job.as_mut(), &mut caller), OperatorJobStep::Working(_)), "{op} must be announced first");
++        let output = (0..TURNS).find_map(|_| match poll(job.as_mut(), &mut caller) {
++            OperatorJobStep::Working(_) => None,
++            OperatorJobStep::Done(output) => Some(ColdOwner::new(output)),
++            OperatorJobStep::Cancelled(_) => panic!("{op} cancelled without a request"),
++        });
++        close(job.as_mut(), &mut caller);
++        assert_eq!(*output.expect("the call finishes"), expected, "{op}");
++        let stock = caller.stock();
++        caller.retire(stock);
++    }
+ }
+ 
+ #[test]
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/☝️direct/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/☝️direct/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/☝️direct/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/☝️direct/🔣️.json	2026-12-23 04:18:01
+@@ -0,0 +1,5 @@
++[
++  { "operator": "draw.inspect.area", "input": { "drawing": { "$draw": "draw.shape.rect", "input": { "width": 4, "height": 3 } } } },
++  { "operator": "draw.inspect.perimeter", "input": { "drawing": { "$draw": "draw.shape.rect", "input": { "width": 4, "height": 3 } } } },
++  { "operator": "draw.inspect.count", "input": { "drawing": { "$draw": "draw.shape.circle" } } }
++]

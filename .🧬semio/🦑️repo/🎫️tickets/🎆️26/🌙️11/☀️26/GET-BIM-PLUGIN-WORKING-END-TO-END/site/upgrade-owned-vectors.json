@@ -1,0 +1,17 @@
+[
+  {
+    "path": "/old/asset",
+    "tree": "old",
+    "owned": true
+  },
+  {
+    "path": "/oldish/asset",
+    "tree": "old",
+    "owned": false
+  },
+  {
+    "path": "/other/asset",
+    "tree": "old",
+    "owned": false
+  }
+]

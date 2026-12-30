@@ -44,11 +44,11 @@ export function HomePage(): ReactElement {
           <div className="flex flex-col gap-double">
             <h1 className="m-0 font-serif text-3xl leading-tight sm:text-5xl">{t("home.headline")}</h1>
             <p className="m-0 max-w-[60ch] text-sm leading-normal text-muted-foreground sm:text-base">{t("home.lede")}</p>
-            <div className="flex flex-wrap gap-double" role="group" aria-label={t("home.choose")}>
-              <Button variant="primary" icon="play" className="min-h-11" onClick={() => start("indoor")}>{t("home.startIndoor")}</Button>
-              <Button icon="sun" className="min-h-11" onClick={() => start("beach")}>{t("home.startBeach")}</Button>
-              <ButtonLink href={simulatorHash({ setup: { ...INITIAL_SETUP }, commands: [] })} icon="sparkles" variant="quiet" className="min-h-11">{t("home.quick")}</ButtonLink>
-            </div>
+            <SharedBorderRow wrap role="group" aria-label={t("home.choose")}>
+              <Button grouped variant="primary" icon="play" className="min-h-11" onClick={() => start("indoor")}>{t("home.startIndoor")}</Button>
+              <Button grouped icon="sun" className="min-h-11" onClick={() => start("beach")}>{t("home.startBeach")}</Button>
+              <ButtonLink grouped href={simulatorHash({ setup: { ...INITIAL_SETUP }, commands: [] })} icon="sparkles" variant="quiet" className="min-h-11">{t("home.quick")}</ButtonLink>
+            </SharedBorderRow>
           </div>
           <div className="relative aspect-[16/10] min-h-56 w-full overflow-hidden bg-muted/40" role="group" aria-label={t("home.heroLabel")}>
             {demo === null ? null : (

@@ -1,0 +1,88 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/⌨️command/🌐️host/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/⌨️command/🌐️host/🟨️.mjs
+index b5f44646bac52032f68b140bfc4ea78778775c0a..92afab948265a90e74529ca3d27d86e019bf6f7c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/⌨️command/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/⌨️command/🌐️host/🟨️.mjs
+@@ -9,6 +9,7 @@ import {consentIdentityV1,probeConsentV1} from "../../🔐️consent/🟨️.mjs
+ import {drainTextV1,stopVerdictV1} from "../../🛡️drain/🟦️.ts";
+ import {hostSayV1,renderHostStatusV1} from "./🔭️status/🟨️.mjs";
+ import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
++import {errorTextV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ 
+ const sleep=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds));
+ 
+@@ -29,7 +30,7 @@ export async function runHostCommandV1({services=liveServicesV1,kill=(pid,signal
+    try{
+     const{socket}=await connect({implementation,root:cwd,environment,platform,spawnService:spawn({command,environment,cwd}),signal,languages,fallback:false,confirm:async({runtime})=>{const current=await status();if(!current||current.t!=="service-status"||current.id!==1||typeof current.instance!=="string"||!current.instance||!Number.isSafeInteger(current.pid)||current.pid<=0||current.implementation!==implementation||current.identity?.implementation!==implementation||current.identity?.root!==runtime.identity.root||current.identity?.state!==runtime.identity.state||current.identity?.tag!==runtime.tag||current.identity?.endpoint!==runtime.endpoint||!Array.isArray(current.workspaces)||!Number.isFinite(current.rssMb))throw new HostUnavailableErrorV1("down");found=current;},...policy?{policy}:{}});
+     socket.destroy();
+-   }catch(error){fail(say("host-unavailable",{reason:error instanceof HostUnavailableErrorV1?error.notice(languages[0]):String(error?.message??error)}));return 1;}
++   }catch(error){fail(say("host-unavailable",{reason:error instanceof HostUnavailableErrorV1?error.notice(languages[0]):errorTextV1(error,languages[0])}));return 1;}
+    print(say("host-started",{pid:found.pid,workspaces:found.workspaces.length,megabytes:found.rssMb}));return 0;
+   }
+   case"stop":{
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔄️reload/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔄️reload/🟨️.mjs
+index 9c22c970b5b5e7b84b29721514e8ede689bb6cb7..f965264daae5b56c7026f36d6437f8cf0c1550bb 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔄️reload/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔄️reload/🟨️.mjs
+@@ -1,4 +1,5 @@
+ import{spawn}from"node:child_process";
++import{errorTextsV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ import{createSidecarRestartDebounceV1}from"../../🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts";
+ 
+ /** 🔄️ The reload of a running host service onto a newer implementation. One `tick` per `policy.checkMilliseconds` asks `identify` which implementation the tree wants now (`{implementation}` when it is sealable, `{implementation,blocked}` when it is not): the same digest keeps the service, another one waits for the quiet period (`createSidecarRestartDebounceV1`, so an edit storm never replaces a service per edit), then `replace` starts the replacement and only a replacement that answers lets the service `drain`. A blocked identity, a failed identification or a replacement that did not start keep this service running and are reported in `state()` (the status frame); a failed replacement is not tried again before `retryMilliseconds`. Single-flight, one reload per life.
+@@ -29,7 +30,7 @@ export function createHostReloadV1({implementation,identify,replace,drain,policy
+     void drain();
+    }catch(error){
+     if(signal?.aborted)return;
+-    retryAt=now()+policy.retryMilliseconds;set("failed",String(error?.message??error).slice(0,512),{next});
++    retryAt=now()+policy.retryMilliseconds;set("failed",errorTextsV1(error).slice(0,512),{next});
+    }finally{running=false;}
+   },
+  });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚀️start/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚀️start/🟦️.test.ts
+index b7464897745a5903441b9fb0d29fea4fbf700cc3..b7ff369780855e027a271d44f01a2085d6316966 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚀️start/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚀️start/🟦️.test.ts
+@@ -4,6 +4,9 @@ import Ajv from "ajv";
+ import {readFileSync} from "node:fs";
+ import {posix} from "node:path";
+ import ts from "typescript";
++import {errorTextV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
++import {refuseBuildV1} from "../../../📖️texts/🟦️.ts";
++import {runHostCommandV1 as runHostV1} from "../../⌨️command/🌐️host/🟨️.mjs";
+ import cases from "./🔣️.json" with {type:"json"};
+ function actual(name:string,url:URL,ports:Record<string,unknown>){const text=readFileSync(url,"utf8"),source=ts.createSourceFile("owner.ts",text,ts.ScriptTarget.ESNext,true),node=source.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text===name);if(!node)throw Error("Actual host owner required: "+name);const body=ts.transpileModule(node.getText(source).replace(/^export /u,"")+";return "+name+";",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;return new Function(...Object.keys(ports),body)(...Object.values(ports));}
+ const abandonVerdictV1=actual("abandonVerdictV1",new URL("../../🛡️drain/🟦️.ts",import.meta.url),{});
+@@ -11,7 +14,7 @@ const abandonVerdictV1=actual("abandonVerdictV1",new URL("../../🛡️drain/
+ test("explicit start requests its exact generation and prints only its matching status",async()=>{
+  const validator=new Ajv({strict:true}).compile({type:"object",additionalProperties:false,required:["fault","success"],properties:{fault:{enum:["none","missing","implementation","root","state","tag","endpoint","pid","workspaces","rss","id","instance","kind","identityImplementation","unsafePid","fractionalPid"]},success:{type:"boolean"}}}),db=new Database(":memory:"),implementation="a".repeat(64),runtime={identity:{implementation,root:"/work",state:"/state"},tag:"abc",endpoint:"/endpoint"};
+  class Unavailable extends Error{notice(){return "unavailable";}}
+- const runHostCommandV1=actual("runHostCommandV1",new URL("../../⌨️command/🌐️host/🟨️.mjs",import.meta.url),{liveServicesV1:()=>[],probeConsentV1:()=>{},connectHostV1:()=>{},requestHostStatusV1:()=>{},spawnHostServiceV1:()=>{},HOST_POLICY_V1:{statusReplyMilliseconds:100},hostSayV1:()=>(key:string,fields:unknown)=>key+JSON.stringify(fields),HostUnavailableErrorV1:Unavailable,hostEndpointsV1:()=>runtime,process,performance});
++ const runHostCommandV1=actual("runHostCommandV1",new URL("../../⌨️command/🌐️host/🟨️.mjs",import.meta.url),{liveServicesV1:()=>[],probeConsentV1:()=>{},connectHostV1:()=>{},requestHostStatusV1:()=>{},spawnHostServiceV1:()=>{},HOST_POLICY_V1:{statusReplyMilliseconds:100},hostSayV1:()=>(key:string,fields:unknown)=>key+JSON.stringify(fields),errorTextV1,HostUnavailableErrorV1:Unavailable,hostEndpointsV1:()=>runtime,process,performance});
+  try{for(const row of cases){expect(validator(row)).toBe(true);let status:any={t:"service-status",id:1,instance:"fixture",pid:7,implementation,identity:{...runtime.identity,tag:runtime.tag,endpoint:runtime.endpoint},workspaces:[],rssMb:10};if(row.fault==="missing")status=undefined;else if(row.fault==="implementation")status.implementation="other";else if(row.fault==="root"||row.fault==="state"||row.fault==="tag"||row.fault==="endpoint")status.identity[row.fault]="other";else if(row.fault==="pid")status.pid=0;else if(row.fault==="workspaces")status.workspaces=null;else if(row.fault==="rss")status.rssMb=NaN;else if(row.fault==="id")status.id=2;else if(row.fault==="instance")status.instance="";else if(row.fault==="kind")status.t="welcome";else if(row.fault==="identityImplementation")status.identity.implementation="other";else if(row.fault==="unsafePid")status.pid=2**53;else if(row.fault==="fractionalPid")status.pid=1.5;
+   const out:string[]=[],err:string[]=[];let destroyed=false,confirmed=false;
+   const code=await runHostCommandV1({args:["start"],languages:["en"],implementation,command:[],cwd:"/work",runForeground:async()=>0,environment:{},probe:async()=>({state:"ready"} as never),requestStatus:async()=>status,spawn:(()=>()=>undefined) as never,connect:(async(options:Readonly<{fallback:boolean;root:string;confirm?:(value:unknown)=>Promise<void>}>)=>{expect(options.fallback).toBe(false);expect(options.root).toBe("/work");await options.confirm!({implementation,runtime,started:true} as never);confirmed=true;return{socket:{destroy:()=>{destroyed=true;}} as never,runtime,started:true} as never;}) as never,stdout:{write:(text:string)=>out.push(text)},stderr:{write:(text:string)=>err.push(text)}});
+@@ -19,6 +22,12 @@ test("explicit start requests its exact generation and prints only its matching
+  }}finally{db.close();}
+ });
+ 
++test("a start that is refused by a catalog says why in the caller's language and never as a machine line",async()=>{
++ const refusal=refuseBuildV1("invalid","resident.runtime-directory-must-be-a-private-directory",{path:"/run/semio"});
++ for(const language of ["en","de"]){const err:string[]=[],code=await runHostV1({args:["start"],languages:[language],implementation:"a".repeat(64),command:[],cwd:"/work",runForeground:async()=>0,environment:{},services:()=>[],probe:async()=>({state:"ready"} as never),spawn:(()=>()=>undefined) as never,connect:(async()=>{throw refusal;}) as never,stdout:{write:()=>true},stderr:{write:text=>err.push(text)}});
++  expect(code).toBe(1);expect(err.join("")).toContain(errorTextV1(refusal,language));expect(err.join("")).not.toContain(refusal.message);}
++});
++
+ test("a refused readiness confirmation abandons only the owned unshared startup",async()=>{
+  const text=readFileSync(new URL("../../🚪️client/🛰️plan/🟨️.mjs",import.meta.url),"utf8"),source=ts.createSourceFile("client.mjs",text,ts.ScriptTarget.ESNext,true,ts.ScriptKind.JS),node=source.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="connectHostV1");if(!node)throw Error("Actual host connection owner required");
+  const body=ts.transpileModule(node.getText(source).replace(/^export /u,"")+";return connectHostV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts
+index 9878cbd77c77b5e10b11264fb4300c2e4fea4002..d83faea1757f21cfb53525f2f332027b0141d5a9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts
+@@ -33,6 +33,6 @@ if(mainEntryV1()){
+   let sealed;
+   try{sealed=await Promise.all([import("../🏛️sealed/🟦️.ts"),import("../🏛️sealed/🚦️trampoline/🟦️.ts")]);}
+   catch(error){if(process.env.SEMIO_HOST_SEAL!==undefined){process.stderr.write(`${(error as Error).message}\n`);process.exitCode=1;}else{const{findBuildDoorRootV1}=await import("./🟦️.ts");process.exitCode=await(await import("../🏛️sealed/🚦️trampoline/🛟️fallback/🟨️.mjs")).runStoredGenerationV1({root:findBuildDoorRootV1(import.meta.dirname),argv,environment:process.env,error});}}
+-  if(sealed){try{const{withHostSealV1}=await import("./🔏️host-seal/🟦️.ts");await withHostSealV1(sealed[0].findSealedRootV1(import.meta.dirname),process.env,environment=>sealed[1].startImplementationV1(sealed[0].findSealedRootV1(import.meta.dirname),argv,environment));}catch(error){process.stderr.write(`${(error as Error).message}\n`);process.exitCode=1;}}
++  if(sealed){try{const{withHostSealV1}=await import("./🔏️host-seal/🟦️.ts");await withHostSealV1(sealed[0].findSealedRootV1(import.meta.dirname),process.env,environment=>sealed[1].startImplementationV1(sealed[0].findSealedRootV1(import.meta.dirname),argv,environment));}catch(error){process.stderr.write(`${sealed[0].sealedErrorTextV1(error,sealed[0].sealedLanguagesV1(process.env))}\n`);process.exitCode=1;}}
+  }
+ }

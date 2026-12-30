@@ -61,6 +61,16 @@ async fn norm_io_declares_model_in_and_report_out_beside_the_implicit_document_p
     assert_eq!(io.artifact.id, "computation.norm.din4108");
 }
 
+#[test]
+fn a_port_that_takes_no_payload_refuses_it_with_a_reason_in_english_and_german() {
+    let media = Media { media_type: MediaType { class: MediaClass::Data, form: MediaForm::Value }, payload: MediaPayload::Structured { schema: "semio.norm.din4108/v1".into(), json: "{}".into() } };
+    for (port, english, german) in [("model:in", "nothing was imported", "nichts importiert"), ("artifact:in", "opening it", "Öffnen")] {
+        let Err(MediaError::Payload(refused, reason)) = import_media::<()>(port, &media) else { panic!("{port} accepted a payload") };
+        assert_eq!(refused, port);
+        assert!(reason.contains(english) && reason.contains(german), "{reason}");
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn the_artifact_kind_spec_is_a_data_value_document() {
     let spec = artifact_kind_spec("en1990", "EN 1990", "semio.norm.en1990/v1");
@@ -90,6 +100,7 @@ async fn render_checks_assigns_a_distinct_identity_to_each_check_row() {
 
 #[semio_framework_async_macros::async_test]
 async fn long_unicode_document_text_is_admitted_in_exact_utf8_chunks() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let source = format!("start-{}-end", "ä".repeat(ui::UI_TEXT_MAX_BYTES));
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_text_chunks(&source).expect("chunked node assembly"))).expect("chunked projection");
     let projected: serde_json::Value = serde_json::from_str(&json).expect("third-party projection oracle");
@@ -99,6 +110,7 @@ async fn long_unicode_document_text_is_admitted_in_exact_utf8_chunks() {
 
 #[semio_framework_async_macros::async_test]
 async fn render_inspection_reports_an_unavailable_selection_instead_of_the_first_check() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut report = CheckReport::default();
     report.push(demo_check("1.1"));
     let inside = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_inspection(&report, Some("demo.1.1"), Locale::En, None).expect("node assembly"))).expect("json");
@@ -152,6 +164,11 @@ async fn report_table_columns_and_rows_line_up_with_the_check_report() {
     assert!(rows[0][5].contains("demo check"));
     let rows_de = report_table_rows(&report, Locale::De);
     assert!(rows_de[0][5].contains("Demo-Prüfung"));
+    let mut open = demo_check("1.2");
+    open.evidence_only = true;
+    report.push(open);
+    let shown: Vec<String> = report_table_rows(&report, Locale::En).into_iter().map(|row| row[4].clone()).collect();
+    assert_eq!(shown, ["0.50", "—"]);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -267,11 +284,23 @@ fn format_quantity_uses_natural_units() {
     assert!(format_quantity(&semio_s_plugin_norm_compliance::Quantity::length_m(0.08)).contains("mm"));
     assert!(format_quantity(&semio_s_plugin_norm_compliance::Quantity::u_value_w_m2k(0.24)).contains("W/(m²K)"));
     for row in serde_json::from_str::<Vec<serde_json::Value>>(include_str!("quantity-display.json")).unwrap() {
-        let symbol = row["unit"].as_str().unwrap();
-        let unit = semio_s_plugin_norm_compliance::UnitId::ALL.iter().copied().find(|unit| unit.symbol() == symbol).unwrap();
-        let quantity = semio_s_plugin_norm_compliance::Quantity::new(unit.quantity_kind().unwrap(), row["si"].as_f64().unwrap());
+        let kind = match row["kind"].as_str() {
+            Some("Temperature") => semio_s_plugin_norm_compliance::QuantityKind::Temperature,
+            Some("TemperatureDifference") => semio_s_plugin_norm_compliance::QuantityKind::TemperatureDifference,
+            _ => semio_s_plugin_norm_compliance::UnitId::ALL.iter().copied().find(|unit| Some(unit.symbol()) == row["unit"].as_str()).and_then(|unit| unit.quantity_kind()).unwrap(),
+        };
+        let quantity = semio_s_plugin_norm_compliance::Quantity::new(kind, row["si"].as_f64().unwrap());
         assert_eq!(format_quantity(&quantity), row["display"].as_str().unwrap());
     }
+}
+
+#[test]
+fn a_temperature_remedy_writes_the_unit_of_its_field() {
+    use semio_s_plugin_norm_compliance::{temperature_c, temperature_difference_k, LocalizedCopy, Remedy, SubjectRef};
+    let remedy = |current, required| Remedy::at_most(SubjectRef::new("m1", "theta", LocalizedCopy::new("Temperature", "Temperatur")), current, required, LocalizedCopy::new("Lower it.", "Absenken."));
+    assert_eq!(remedy(temperature_c(600.0), temperature_c(550.0)).field_number(Some(600.0)), 550.0);
+    assert_eq!(remedy(temperature_c(600.0), temperature_c(550.0)).field_number(Some(873.15)), temperature_c(550.0).value);
+    assert_eq!(remedy(temperature_difference_k(2.0), temperature_difference_k(4.0)).field_number(Some(2.0)), 4.0);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -697,7 +726,7 @@ fn catalogue_clauses_link_to_the_current_assessment_in_both_languages() {
         let expected = fields.next().unwrap();
         let items: &'static [SpecTrace] = vec![SpecTrace::new(id, "EN 1997 7.6.2", "Footing", Realisation::Check(fragments), SpecText::new("Assessment evidence", "Nachweise zur Bewertung"))].leak();
         let trace = SpecTraceTable { code: "en1997", standard: "EN 1997", spec: "", spec_ids: &[], items };
-        let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "clauses", designation: None, title: SpecText::new("Clauses", "Abschnitte"), rows: &[0] }]);
+        let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "clauses", designation: None, title: SpecText::new("Clauses", "Abschnitte"), rows: &[0] }], None);
         let request = |node_key: String| TreeWindowRequest { body_key: BODY.into(), node_key, open: Some(true), offset: 0, rows: 8 };
         for locale in [Locale::En, Locale::De] {
             let view = ViewModel {
@@ -732,6 +761,7 @@ fn catalogue_clauses_link_to_the_current_assessment_in_both_languages() {
 
 #[test]
 fn catalogue_empty_tables_list_renders_examples_only() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let json = project_catalogue(&[], Locale::En, &TreeWindows::unhosted());
     assert!(json.contains("Examples") || json.contains("norm-catalogue.examples"), "{json}");
     assert!(!json.contains("norm-catalogue.table-"), "empty tables must not invent sections: {json}");
@@ -806,6 +836,38 @@ fn norm_fault_notices_cover_the_raised_codes_in_both_languages() {
         assert!(!en.trim().is_empty() && !de.trim().is_empty() && en != de, "{code} lacks a distinct EN and DE notice");
         assert!(!semio_s_plugin_norm_compliance::looks_english(de), "{code} German notice reads as English: {de}");
     }
+}
+
+/// 📢️ Every refusal code a source of this crate raises has a row in [`norm_fault_notices`], so no visitor reads a bare code or the developer sentence of a fault.
+#[test]
+fn every_code_a_norm_app_surface_raises_has_a_notice() {
+    fn sources(directory: &std::path::Path, text: &mut String) {
+        for entry in std::fs::read_dir(directory).expect("source directory") {
+            let path = entry.expect("source entry").path();
+            if path.is_dir() {
+                if !path.ends_with("🧪️tests") && !path.ends_with("📦️packages") {
+                    sources(&path, text);
+                }
+            } else if path.extension().is_some_and(|extension| extension == "rs") {
+                text.push_str(&std::fs::read_to_string(&path).expect("source file"));
+            }
+        }
+    }
+    let mut text = String::new();
+    sources(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."), &mut text);
+    let notices = norm_fault_notices();
+    let families = ["editor.", "view.", "exchange."];
+    let pieces: Vec<&str> = text.split('"').collect();
+    let raised: std::collections::BTreeSet<&str> = pieces
+        .windows(2)
+        .filter(|pair| pair[1].strip_prefix("norm.").is_some_and(|rest| families.iter().any(|family| rest.starts_with(family)) && rest.chars().all(|c| c.is_ascii_lowercase() || c == '.' || c == '-')) || ((pair[0].ends_with("FaultCode::new(") || pair[0].ends_with("fault(")) && pair[1].starts_with("norm.")))
+        .map(|pair| pair[1])
+        .collect();
+    assert!(raised.contains("norm.editor.whole-number"), "the scan reads the sources: {raised:?}");
+    let malformed: Vec<_> = raised.iter().copied().chain(notices.iter().map(|(code, _)| *code)).filter(|code| !semio_framework::is_fault_notice_code(code)).collect();
+    assert!(malformed.is_empty(), "codes outside the published grammar, so every norm descriptor would panic: {malformed:?}");
+    let missing: Vec<_> = raised.iter().filter(|code| !notices.iter().any(|(known, _)| known == *code)).collect();
+    assert!(missing.is_empty(), "raised without a notice: {missing:?}");
 }
 
 #[test]
@@ -1010,7 +1072,31 @@ mod marker_cells {
     }
 
     #[test]
+    fn a_gallery_with_many_editable_markers_shows_its_first_diagram_within_the_node_budget() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        fn count(node: &semio_plugin::BuiltNode) -> usize {
+            1 + node.children.iter().map(count).sum::<usize>()
+        }
+        let crowded = |id: &str| {
+            let mut diagram = diagram();
+            let marker = diagram.markers[0].clone();
+            diagram.id = id.into();
+            diagram.markers = (0..60).map(|index| Marker { id: format!("p{index}"), ..marker.clone() }).collect();
+            diagram
+        };
+        let opened = TreeWindowRequest { body_key: "norm.x.play.diagrams".into(), node_key: ["norm.x.play.diagrams.cards", "norm.x.play.diagrams.first.markers"].join(semio_plugin::TREE_WINDOW_PATH_SEPARATOR), open: Some(true), offset: 0, rows: 60 };
+        let view = ViewModel { tree_windows: vec![opened], ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+        let spec = DiagramsWindowSpec { controller_id: Some("s.norm.x@1/*#editor"), ..DiagramsWindowSpec::default() };
+        let node = render_diagrams("norm.x.play.diagrams", &[crowded("first"), crowded("second")], &spec, &TreeWindows::for_body(&view, "norm.x.play.diagrams"), Locale::En).expect("diagrams body");
+        let nodes = count(&node);
+        let shown = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project the diagrams body");
+        assert!(nodes <= semio_ui_contract::UI_DOCUMENT_NODES, "{nodes}");
+        assert!(shown.contains("norm.x.play.diagrams.first.item") && shown.contains("norm.x.play.diagrams.first.marker.m0.input"), "{shown}");
+    }
+
+    #[test]
     fn without_a_controller_every_marker_row_is_read_only() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
         assert!(!body(None, Locale::En).contains(".marker.m0.input"));
     }
 }
@@ -1059,7 +1145,7 @@ fn catalogue_design_case_rows_link_only_current_matching_results() {
     }
     let items: &'static [SpecTrace] = vec![SpecTrace::new("CASE", "EN DEMO §1", "Beam", Realisation::DesignCase("beam"), SpecText::new("Beam design", "Balkenbemessung"))].leak();
     let trace = SpecTraceTable { code: "demo", standard: "EN DEMO", spec: "", spec_ids: &[], items };
-    let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "cases", designation: None, title: SpecText::new("Cases", "Fälle"), rows: &[0] }]);
+    let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "cases", designation: None, title: SpecText::new("Cases", "Fälle"), rows: &[0] }], None);
     for locale in [Locale::En, Locale::De] {
         let request = |node_key: String, offset| TreeWindowRequest { body_key: BODY.into(), node_key, open: Some(true), offset, rows: 8 };
         let path = format!("{SECTION}{TREE_WINDOW_PATH_SEPARATOR}{SECTION}.CASE");
@@ -1071,9 +1157,70 @@ fn catalogue_design_case_rows_link_only_current_matching_results() {
         assert!(output.contains("result.exact") && output.contains("result.member"), "{output}");
         assert!(!output.contains("result.wrong-entry") && !output.contains("result.old") && !output.contains("result.unrelated"), "{output}");
         assert!(output.contains(if locale == Locale::En { "Add case" } else { "Fall hinzufügen" }), "{output}");
-        let view = ViewModel { tree_windows: vec![request(SECTION.into(), 0), request(path, 2)], tree_viewport_rows: Some(2), ..ViewModel::new(locale, semio_ui_locale::Terminology::Native) };
+        let view = ViewModel { tree_windows: vec![request(SECTION.into(), 0), TreeWindowRequest { rows: 2, ..request(path, 2) }], tree_viewport_rows: Some(2), ..ViewModel::new(locale, semio_ui_locale::Terminology::Native) };
         let node = render_catalogue_with_case_browser::<Cases>(&[], &tables, &rows, locale, "norm.catalogue", &TreeWindows::for_body(&view, BODY), Some(CatalogueAssessment { report: &report, settled: true })).expect("windowed case catalogue");
         let output = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project");
         assert!(!output.contains("norm-catalogue.case-add.cases.CASE"), "off-window add must not be built: {output}");
     }
 }
+
+#[test]
+fn catalogue_out_of_scope_preserves_localized_reason_and_provenance() {
+    use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/out-of-scope.json")).unwrap();
+    let items = [SpecTrace::new("T-01", "Clause", "", Realisation::OutOfScope { edition: "2024", source: "Annex A", reason: SpecText::new("Excluded from this edition", "In dieser Ausgabe ausgeschlossen") }, SpecText::new("Description", "Beschreibung"))];
+    let trace = SpecTraceTable { code: "fixture", standard: "Fixture", spec: "", spec_ids: &[], items: Box::leak(Box::new(items)) };
+    let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "scope", designation: None, title: SpecText::new("Scope", "Umfang"), rows: &[0] }], None);
+    let cells = &tables[0].rows[0].cells;
+    for (locale, kind, reason) in [(Locale::En, "kindEn", "reasonEn"), (Locale::De, "kindDe", "reasonDe")] {
+        assert_eq!(cells[3].display(locale), fixture[kind].as_str().unwrap());
+        assert_eq!(cells[4].display(locale), format!("{} · {} · {}", fixture["edition"].as_str().unwrap(), fixture["source"].as_str().unwrap(), fixture[reason].as_str().unwrap()));
+    }
+}
+
+/// 🔤️ No text a norm writes for a person names a document field by its identifier: the field's label says it.
+#[test]
+fn no_norm_text_names_a_field_by_its_identifier() {
+    fn named(directory: &std::path::Path, found: &mut Vec<String>) {
+        for entry in std::fs::read_dir(directory).expect("source directory") {
+            let path = entry.expect("source entry").path();
+            if path.is_dir() {
+                if !path.ends_with("🧪️tests") && !path.ends_with("target") {
+                    named(&path, found);
+                }
+            } else if path.extension().is_some_and(|extension| extension == "rs") {
+                for line in std::fs::read_to_string(&path).expect("source file").lines().filter(|line| !line.trim_start().starts_with("//")) {
+                    for word in ["field ", "Feld "] {
+                        for (at, _) in line.match_indices(word) {
+                            let name: String = line[at + word.len()..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+                            if name.starts_with(|c: char| c.is_ascii_lowercase()) && name.chars().any(|c| c.is_ascii_uppercase()) {
+                                found.push(format!("{}: {word}{name}", path.display()));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mut found = Vec::new();
+    named(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../🗿️artifacts"), &mut found);
+    assert!(found.is_empty(), "identifiers in text: {found:#?}");
+}
+
+/// 🏷️ With field metadata the coverage table names a list and a data path by their labels and leaves an unnamed one empty.
+#[test]
+fn the_coverage_table_prints_no_list_name_or_data_path() {
+    fn meta(path: &str) -> Option<crate::FieldSpec> {
+        matches!(path, "members").then(|| crate::FieldSpec::new("Members", "Bauteile"))
+    }
+    use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+    let items: &'static [SpecTrace] = vec![SpecTrace::new("x.1", "EN 1993 1", "members", Realisation::Data("members[].secretPath"), SpecText::new("Text", "Text"))].leak();
+    let trace = SpecTraceTable { code: "x", standard: "EN 1993", spec: "", spec_ids: &[], items };
+    let tables = spec_trace_section_tables(&trace, &[SpecTraceSection { id: "rows", designation: None, title: SpecText::new("Rows", "Zeilen"), rows: &[0] }], Some(meta));
+    for locale in [Locale::En, Locale::De] {
+        let cells: Vec<String> = tables[0].rows[0].cells.iter().map(|cell| cell.display(locale)).collect();
+        assert!(cells.contains(&if locale == Locale::De { "Bauteile".to_string() } else { "Members".to_string() }), "{cells:?}");
+        assert!(!cells.iter().any(|cell| cell.contains("secretPath") || cell == "members"), "{cells:?}");
+    }
+}
+

@@ -1,0 +1,8 @@
+[
+  {"name": "entered temperature governs over the protected heating", "designTemperature": 550.0, "protectionThickness": 0.02, "rating": "R60", "mu0": 0.5, "class4": false, "steelTemperature": 550.0, "criticalTemperature": 584.67},
+  {"name": "protected heating", "designTemperature": 20.0, "protectionThickness": 0.02, "rating": "R60", "mu0": 0.5, "class4": false, "steelTemperature": 482.21, "criticalTemperature": 584.67},
+  {"name": "bare section", "designTemperature": 20.0, "protectionThickness": 0.0, "rating": "R30", "mu0": 0.5, "class4": false, "steelTemperature": 814.61, "criticalTemperature": 584.67},
+  {"name": "entered temperature above the critical one", "designTemperature": 700.0, "protectionThickness": 0.02, "rating": "R60", "mu0": 0.5, "class4": false, "steelTemperature": 700.0, "criticalTemperature": 584.67},
+  {"name": "thicker protection, low load level", "designTemperature": 20.0, "protectionThickness": 0.04, "rating": "R90", "mu0": 0.3, "class4": false, "steelTemperature": 332.48, "criticalTemperature": 663.78},
+  {"name": "class 4 section", "designTemperature": 20.0, "protectionThickness": 0.02, "rating": "R60", "mu0": 0.3, "class4": true, "steelTemperature": 482.21, "criticalTemperature": 350.0}
+]

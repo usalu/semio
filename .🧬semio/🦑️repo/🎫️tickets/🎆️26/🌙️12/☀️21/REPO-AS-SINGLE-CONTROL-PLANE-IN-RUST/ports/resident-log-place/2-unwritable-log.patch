@@ -1,0 +1,179 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
+@@ -11,7 +11,7 @@
+ import {createGraphPlannerPortV1} from "../../🔌️ports/🧭️plan/🟨️.mjs";
+ import {createPlanSealStoreV1} from "../../🔏️plan-seal/🟨️.mjs";
+ import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
+-import {hostEndpointsV1,prepareHostLogV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
++import {hostEndpointsV1,writableHostLogV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
+ import {fleetHostReadingV1,graphServiceHeapBytesV1,graphServiceLimitMegabytesV1} from "../../../🧠️memory/🟨️.mjs";
+ import {settleGraphMemoryV1} from "../../../🧠️memory/🧽️settle/🟨️.mjs";
+ import {READY_SLICE_REPORT_POLICY_V1} from "../../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts";
+@@ -147,8 +147,8 @@
+ }
+ 
+ export function spawnHostServiceV1({command,environment=process.env,cwd=process.cwd(),launchd={}}){
+- return({runtime})=>{
+-  mkdirSync(runtime.directory,{recursive:true,mode:0o700});prepareHostLogV1(runtime.log);
++ return({runtime:given})=>{
++  mkdirSync(given.directory,{recursive:true,mode:0o700});const runtime=writableHostLogV1(given);
+   const required=environment.SEMIO_SERVICE_ROUTE_REQUIRED==="launchd"&&protectedFolderOfV1(cwd,{platform:launchd.route?.platform??process.platform,...launchd.route?.home?{home:launchd.route.home}:{}})!==undefined,env={...environment,BUN_JSC_forceRAMSize:String(graphServiceHeapBytesV1()),[HOST_POLICY_V1.memoryPurge.environmentVariable]:String(HOST_POLICY_V1.memoryPurge.delayMilliseconds)};
+    delete env[READY_SLICE_REPORT_POLICY_V1.grantEnvironment];
+   for(const name of[...CLIENT_BOUND_ENVIRONMENT_V1,HOST_SEAL_ENVIRONMENT_V1,"SEMIO_SERVICE_ROUTE_REQUIRED","SEMIO_SERVICE_LOG_PATH"])delete env[name];
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/📍️endpoint/🏠️host/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/📍️endpoint/🏠️host/🟨️.d.mts
+@@ -8,3 +8,6 @@
+ export const HOST_LOG_KEEP_V1:16;
+ export function hostLogPathV1(state:string,directory:string,tag:string):string;
+ export function prepareHostLogV1(log:string,keep?:number):void;
++
++/** 🪫️ The endpoints with a log a start can write. */
++export function writableHostLogV1<T extends {log:string;directory:string;tag:string}>(endpoints:T):T&{unwritable?:{log:string;code:string}};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/📍️endpoint/🏠️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/📍️endpoint/🏠️host/🟨️.mjs
+@@ -1,8 +1,8 @@
+ /** 🏠 Where the one graph service of one identity lives: the sealed implementation digest, the checkout root and the machine state root. Two checkouts, two state roots or two code versions never share a service. */
+ import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟨️.mjs";
+ import {createHash} from "node:crypto";
+-import {existsSync,mkdirSync,readdirSync,rmSync,statSync} from "node:fs";
+-import {tmpdir,userInfo} from "node:os";
++import {closeSync,existsSync,mkdirSync,openSync,readdirSync,rmSync,statSync} from "node:fs";
++import {devNull,tmpdir,userInfo} from "node:os";
+ import {dirname,join} from "node:path";
+ import {machineStateIdentityV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+ import {canonicalRootV1,worktreeIdV1} from "../🟨️.mjs";
+@@ -38,6 +38,16 @@
+  }catch{}
+ }
+ 
++/** 🪫️ The endpoints with a log a start can write: `endpoints` itself when its log opens for appending, else a copy whose log lies in the runtime directory (the null device when that fails too) and whose `unwritable` names the wanted path and the system code, so a read-only or full disk never stops a start.
++ * @see ../../../🧪️tests/🪫️unwritable-log/🟦️.ts */
++export function writableHostLogV1(endpoints){
++ const attempt=(log,prepare)=>{try{prepare(log);closeSync(openSync(log,"a",0o600));}catch(error){return String(error?.code??error?.message??error);}};
++ const code=attempt(endpoints.log,prepareHostLogV1);
++ if(code===undefined)return endpoints;
++ const instead=join(endpoints.directory,"host-"+endpoints.tag+".log");
++ return{...endpoints,log:attempt(instead,()=>{})===undefined?instead:devNull,unwritable:{log:endpoints.log,code}};
++}
++
+ /** 🛑 Raised when no runtime directory of this account can hold the socket of the service; carries both languages and the directory that was too long. */
+ export class HostRuntimePathErrorV1 extends Error{
+  constructor(base,bytes){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs
+@@ -12,7 +12,7 @@
+ import {profilePhaseV1,profileRoundTripV1} from "../../../⏱️profile/🟨️.mjs";
+ import {mintCapabilityV1} from "../../📨️protocol/🔑️capability/🟨️.mjs";
+ import {canonicalRootV1,readServiceKeyV1} from "../../📨️protocol/📍️endpoint/🟨️.mjs";
+-import {hostEndpointsV1,workspaceIdV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
++import {hostEndpointsV1,workspaceIdV1,writableHostLogV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
+ import {HOST_POLICY_V1,renderBothV1,renderTextV1,validatorV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
+ import waitSchema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import {createCpuProgressV1,readTreeCpuMillisecondsV1,STALL_LOAD_POLICY_V1,stallLimitMillisecondsV1,startLoadPerCoreV1} from "./⚖️stall-load/🟨️.mjs";
+@@ -207,7 +207,7 @@
+ 
+ /** 🚀 Connects to the host service of `implementation`, starting it through `spawnService` when none answers. Resolves `{socket,runtime,started}`. `spawnService` may resolve a handle `{alive():boolean}` for the process it started: while that process lives the client keeps waiting (a cold start behind a loaded host is silent for minutes, up to `startCeilingMilliseconds`), when it died without a socket the start fails at once as `lost` with the reason from the exit log; without a handle, `startTimeoutMilliseconds` of log silence ends the wait. */
+ export async function connectHostV1({implementation,identify,environment=process.env,platform=process.platform,spawnService,signal,onProgress=()=>{},languages=["en"],policy:given=HOST_POLICY_V1,ignorePids=[],fallback=true,equivalent,probe=probeServiceV1,live=liveServicesV1,root,confirm,loadPerCore=startLoadPerCoreV1,treeCpu=readTreeCpuMillisecondsV1,stallLoad=STALL_LOAD_POLICY_V1}){
+- const policy={...HOST_POLICY_V1,...given},runtime=hostEndpointsV1(implementation,environment,platform,undefined,root),say=(key,fields)=>{const rendered=renderTextV1(key,fields,languages);return rendered??{en:key};};
++ const policy={...HOST_POLICY_V1,...given};let runtime=hostEndpointsV1(implementation,environment,platform,undefined,root);const say=(key,fields)=>{const rendered=renderTextV1(key,fields,languages);return rendered??{en:key};};
+  const initial={implementation,runtime},attach=async(candidate,started)=>{
+   signal?.throwIfAborted();const socket=await tryConnect(candidate.runtime.endpoint);
+   if(signal?.aborted){socket?.destroy();signal.throwIfAborted();}
+@@ -219,6 +219,8 @@
+  if(first)return first;
+  if(!spawnService)throw new HostUnavailableErrorV1("down");
+  preparePrivateDirectoryV1(runtime.directory);
++ runtime=writableHostLogV1(runtime);initial.runtime=runtime;
++ if(runtime.unwritable)onProgress({phase:"start",done:0,total:0,message:waitMessagesV1("unlogged",{log:runtime.unwritable.log,code:runtime.unwritable.code,instead:runtime.log},languages)});
+  const began=performance.now(),logSince=Date.now(),startedAt=logSince-1000;
+  const initialSize=logSize(runtime.log),initialLogOffset=Math.max(0,initialSize),substantive=createStartProgressV1(runtime.log,initialLogOffset),candidates=[{...initial,logOffset:initialLogOffset}],asked={at:-Infinity};
+  let owner,started=false,mine=false,scans=[-Infinity,-Infinity],announced=-2000,seen=initialSize,lastProgress=performance.now(),movedAt=performance.now(),progressAt=performance.now(),handle,checkedAt=-Infinity,living;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🧬️schema/🔣️.json
+@@ -33,7 +33,7 @@
+           "stall": "The graph service made no progress in phase {phase} for {seconds} s while checking {seen} implementation(s).",
+           "live": "The started process was still alive (PID {pid}).",
+           "silence": "The graph service had no confirmed process and no startup log progress for {seconds} s while checking {seen} implementation(s).",
+-          "candidates": "Candidates {candidates}."
++          "candidates": "Candidates {candidates}.", "unlogged": "The service log {log} cannot be written ({code}); this start writes to {instead}. Make its folder writable or free space on its disk."
+         },
+         "de": {
+           "equivalent": "Der laufende Graphdienst der Generation {generation} (PID {pid}) wird genutzt: er führt denselben Dienstcode wie {wanted} aus, daher wird kein neuer Dienst gestartet.",
+@@ -43,7 +43,7 @@
+           "stall": "Der Graphdienst machte {seconds} s lang keinen Fortschritt in der Phase {phase} für die {seen} geprüften Implementierung(en).",
+           "live": "Der gestartete Prozess lief noch (PID {pid}).",
+           "silence": "Für den Graphdienst war kein laufender Prozess bestätigt. Das Startprotokoll zeigte {seconds} s lang keinen Fortschritt für die {seen} geprüften Implementierung(en).",
+-          "candidates": "Kandidaten {candidates}."
++          "candidates": "Kandidaten {candidates}.", "unlogged": "Das Dienstprotokoll {log} ist nicht beschreibbar ({code}); dieser Start schreibt nach {instead}. Den Ordner beschreibbar machen oder Platz auf seinem Datenträger freigeben."
+         }
+       }
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚀️start/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚀️start/🟦️.test.ts
+@@ -22,7 +22,7 @@
+ test("a refused readiness confirmation abandons only the owned unshared startup",async()=>{
+  const text=readFileSync(new URL("../../🚪️client/🛰️plan/🟨️.mjs",import.meta.url),"utf8"),source=ts.createSourceFile("client.mjs",text,ts.ScriptTarget.ESNext,true,ts.ScriptKind.JS),node=source.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="connectHostV1");if(!node)throw Error("Actual host connection owner required");
+  const body=ts.transpileModule(node.getText(source).replace(/^export /u,"")+";return connectHostV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
+- try{for(const mine of [false,true])for(const others of [0,1,null]){let sockets=0,abandoned=0,closed=0,destroyed=0;const socket={destroy:()=>{destroyed++;}},handle={alive:()=>true,abandon:async()=>{abandoned++;}},runtime={directory:"/fixture",tag:"t",lock:"l",log:"g",descriptor:"d",identity:{root:"/work"}},ports={HOST_POLICY_V1:{},hostEndpointsV1:()=>runtime,renderTextV1:()=>({en:""}),tryConnect:async()=>++sockets<3?undefined:socket,HostUnavailableErrorV1:Error,preparePrivateDirectoryV1:()=>{},performance,logSize:()=>0,createStartProgressV1:()=>()=>false,tryStartupOwnerV1:async()=>({verify:()=>{},close:()=>{closed++;}}),startingServiceV1:()=>mine?undefined:handle,othersAttachedV1:()=>others,abandonVerdictV1,probeServiceV1:()=>{},liveServicesV1:()=>[],createCpuProgressV1:()=>()=>false,STALL_LOAD_POLICY_V1:{},readTreeCpuMillisecondsV1:async()=>null,stallLimitMillisecondsV1:(base:number)=>base,startLoadPerCoreV1:()=>0,waitSchema:{definitions:{Policy:{const:{identifyMilliseconds:0,fallbackMilliseconds:0}}}},waitMessagesV1:()=>({en:""})};const run=new Function(...Object.keys(ports),body)(...Object.values(ports));await expect(run({implementation:"x",fallback:false,spawnService:async()=>handle,confirm:async()=>{throw Error("unverified");}})).rejects.toThrow("unverified");const oracle=db.query("select ?=1 and ?=0 abandon").get(mine?1:0,others) as {abandon:number};expect(abandoned).toBe(Number(oracle.abandon===1));expect(closed).toBe(1);expect(destroyed).toBe(1);}}
++ try{for(const mine of [false,true])for(const others of [0,1,null]){let sockets=0,abandoned=0,closed=0,destroyed=0;const socket={destroy:()=>{destroyed++;}},handle={alive:()=>true,abandon:async()=>{abandoned++;}},runtime={directory:"/fixture",tag:"t",lock:"l",log:"g",descriptor:"d",identity:{root:"/work"}},ports={HOST_POLICY_V1:{},hostEndpointsV1:()=>runtime,renderTextV1:()=>({en:""}),tryConnect:async()=>++sockets<3?undefined:socket,HostUnavailableErrorV1:Error,preparePrivateDirectoryV1:()=>{},writableHostLogV1:(endpoints:unknown)=>endpoints,performance,logSize:()=>0,createStartProgressV1:()=>()=>false,tryStartupOwnerV1:async()=>({verify:()=>{},close:()=>{closed++;}}),startingServiceV1:()=>mine?undefined:handle,othersAttachedV1:()=>others,abandonVerdictV1,probeServiceV1:()=>{},liveServicesV1:()=>[],createCpuProgressV1:()=>()=>false,STALL_LOAD_POLICY_V1:{},readTreeCpuMillisecondsV1:async()=>null,stallLimitMillisecondsV1:(base:number)=>base,startLoadPerCoreV1:()=>0,waitSchema:{definitions:{Policy:{const:{identifyMilliseconds:0,fallbackMilliseconds:0}}}},waitMessagesV1:()=>({en:""})};const run=new Function(...Object.keys(ports),body)(...Object.values(ports));await expect(run({implementation:"x",fallback:false,spawnService:async()=>handle,confirm:async()=>{throw Error("unverified");}})).rejects.toThrow("unverified");const oracle=db.query("select ?=1 and ?=0 abandon").get(mine?1:0,others) as {abandon:number};expect(abandoned).toBe(Number(oracle.abandon===1));expect(closed).toBe(1);expect(destroyed).toBe(1);}}
+  finally{db.close();}
+ });
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️unwritable-log/🔣️.json
+@@ -0,0 +1,5 @@
++{
++  "mode": "500",
++  "languages": ["en", "de"],
++  "said": { "en": "cannot be written", "de": "nicht beschreibbar" }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️unwritable-log/🟦️.ts
+@@ -0,0 +1,47 @@
++/** 🪫️ Law: a start whose log cannot be created goes on with a log in the runtime directory and says so.
++ * @see ../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs `writableHostLogV1` */
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {chmodSync,existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync} from "node:fs";
++import {createServer,type Server} from "node:net";
++import {dirname,join} from "node:path";
++import vector from "./🔣️.json" with {type:"json"};
++import {privateHostEnvironmentV1} from "../🧫️fixtures/🏠️private-host/🟨️.mjs";
++import {connectHostV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
++import {hostEndpointsV1,writableHostLogV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
++
++const barred=process.platform==="win32"||process.getuid?.()===0;
++const refusal=(path:string)=>spawnSync("python3",["-I","-c","import errno,os,sys\ntry:\n os.makedirs(sys.argv[1])\nexcept OSError as error:\n print(errno.errorcode[error.errno])",path],{encoding:"utf8"}).stdout.trim();
++const scene=(run:(environment:Record<string,string>)=>Promise<void>)=>async()=>{
++ const base=realpathSync(mkdtempSync(join("/tmp","ul-"))),environment=privateHostEnvironmentV1(base),state=environment.SEMIO_MACHINE_STATE_DIRECTORY;
++ mkdirSync(state,{recursive:true});chmodSync(state,Number.parseInt(vector.mode,8));
++ try{await run(environment);}finally{chmodSync(state,0o700);rmSync(base,{recursive:true,force:true});}
++};
++
++test.skipIf(barred)("a start whose log folder cannot be created goes on and names the path, the reason and the next step",scene(async environment=>{
++ const implementation="c".repeat(64),wanted=hostEndpointsV1(implementation,environment),said:Record<string,string>[]=[];
++ let server:Server|undefined,given="";
++ try{
++  const found=await connectHostV1({implementation,environment,languages:vector.languages,fallback:false,onProgress:(frame:any)=>{if(frame.message)said.push(frame.message);},
++   spawnService:async({runtime}:any)=>{given=runtime.log;server=createServer(socket=>socket.on("error",()=>{}));await new Promise<void>(done=>server!.listen(runtime.endpoint,done));return{alive:()=>true};}});
++  found.socket.destroy();
++  expect(found.started).toBe(true);
++  expect(dirname(given)).toBe(wanted.directory);
++  expect(existsSync(given)).toBe(true);
++  const notice=said.find(message=>message.en?.includes(vector.said.en));
++  expect(notice?.de).toContain(vector.said.de);
++  for(const text of[notice!.en!,notice!.de!])for(const part of[wanted.log,given,refusal(dirname(wanted.log))])expect(text).toContain(part);
++ }finally{server?.close();}
++}));
++
++test.skipIf(barred)("a start that then fails still says how long it waited and what it saw",scene(async environment=>{
++ const error=await connectHostV1({implementation:"d".repeat(64),environment,fallback:false,policy:{startTimeoutMilliseconds:100,startCeilingMilliseconds:100,startStallMilliseconds:100,startPollMilliseconds:10},spawnService:async()=>({alive:()=>true})}).then(()=>undefined,(reason:any)=>reason);
++ expect(error?.startup).toBeDefined();
++ expect(String(error?.code??"")).not.toBe("EACCES");
++}));
++
++test("a writable log stays where it belongs",()=>{
++ const base=realpathSync(mkdtempSync(join("/tmp","ul-")));
++ try{const endpoints=hostEndpointsV1("impl",privateHostEnvironmentV1(base));expect(writableHostLogV1(endpoints)).toBe(endpoints);expect(existsSync(endpoints.log)).toBe(true);}
++ finally{rmSync(base,{recursive:true,force:true});}
++});

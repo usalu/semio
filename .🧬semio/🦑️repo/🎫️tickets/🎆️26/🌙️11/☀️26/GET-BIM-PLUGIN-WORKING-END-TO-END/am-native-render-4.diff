@@ -1,0 +1,10 @@
+--- current-live/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/🦀️.rs
++++ proposed/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/🦀️.rs
+@@ -170,6 +170,7 @@
+ }
+ 
+ #[derive(semio_framework_value::RetireOwned)]
++#[retire_owned(laddered)]
+ #[value(send_only)]
+ #[doc(hidden)]
+ pub struct WindowTransientAuthority {

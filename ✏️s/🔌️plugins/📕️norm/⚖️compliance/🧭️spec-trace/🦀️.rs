@@ -31,13 +31,34 @@ impl SpecText {
     }
 }
 
-/// 🔗️ How a spec id is realised: check-id fragments emitted by an example document or design case, a data table or function, a design-case catalogue entry, or the reason it is not modelled.
+/// 🔗️ How a spec id is realised: check-id selectors emitted by an example document or design case, a data table or function, a design-case catalogue entry, an open implementation gap or an edition-specific scope exclusion.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Realisation {
     Check(&'static [&'static str]),
     Data(&'static str),
     DesignCase(&'static str),
     NotModelled(SpecText),
+    OutOfScope { edition: &'static str, source: &'static str, reason: SpecText },
+}
+
+/// 🧷️ Matches a literal check-id fragment or a qualified id with up to two nonempty variable spans.
+fn matches_check_selector(selector: &str, id: &str) -> bool {
+    let Some((prefix, remaining)) = selector.split_once('*') else {
+        return !selector.is_empty() && id.contains(selector);
+    };
+    let (middle, suffix) = remaining.split_once('*').map_or((None, remaining), |(middle, suffix)| (Some(middle), suffix));
+    if prefix.is_empty() || suffix.contains('*') {
+        return false;
+    }
+    let Some(span) = id.strip_prefix(prefix).and_then(|tail| tail.strip_suffix(suffix)) else {
+        return false;
+    };
+    let Some(middle) = middle else {
+        return !span.is_empty();
+    };
+    !middle.is_empty() && span.char_indices().nth(1).is_some_and(|(start, _)| {
+        span[start..].find(middle).is_some_and(|offset| start + offset + middle.len() < span.len())
+    })
 }
 
 impl Realisation {
@@ -48,13 +69,14 @@ impl Realisation {
             Self::Data(_) => "data",
             Self::DesignCase(_) => "design-case",
             Self::NotModelled(_) => "not-modelled",
+            Self::OutOfScope { .. } => "out-of-scope",
         }
     }
 
-    /// 🎯️ Whether a check id contains a nonempty fragment of this check realisation.
+    /// 🎯️ Whether one check selector belongs to this emitted id.
     pub fn matches_check_id(&self, id: &str) -> bool {
         match self {
-            Self::Check(fragments) => fragments.iter().any(|fragment| !fragment.is_empty() && id.contains(fragment)),
+            Self::Check(selectors) => selectors.iter().any(|selector| matches_check_selector(selector, id)),
             _ => false,
         }
     }
@@ -66,6 +88,7 @@ impl Realisation {
             Self::Data(path) => (*path).into(),
             Self::DesignCase(entry) => (*entry).into(),
             Self::NotModelled(reason) => reason.resolve(locale).into(),
+            Self::OutOfScope { edition, reason, .. } => format!("{edition} · {}", reason.resolve(locale)),
         }
     }
 }
@@ -102,6 +125,7 @@ pub struct TraceCounts {
     pub data: usize,
     pub design_case: usize,
     pub not_modelled: usize,
+    pub out_of_scope: usize,
 }
 
 /// 🗂️ The trace of one artifact: the ids its target spec defines and one [`SpecTrace`] per id, in spec order.
@@ -128,6 +152,7 @@ impl SpecTraceTable {
                 Realisation::Data(_) => counts.data += 1,
                 Realisation::DesignCase(_) => counts.design_case += 1,
                 Realisation::NotModelled(_) => counts.not_modelled += 1,
+                Realisation::OutOfScope { .. } => counts.out_of_scope += 1,
             }
             counts
         })
@@ -193,9 +218,9 @@ impl Emitted {
         self
     }
 
-    /// 🎯️ Whether some emitted check id contains the fragment.
-    pub fn emits(&self, fragment: &str) -> bool {
-        self.check_ids.iter().any(|id| id.contains(fragment))
+    /// 🎯️ Whether an emitted check id satisfies the selector.
+    pub fn emits(&self, selector: &str) -> bool {
+        self.check_ids.iter().any(|id| matches_check_selector(selector, id))
     }
 
     /// 🎯️ Whether the catalogue entry produced checks.
@@ -225,12 +250,19 @@ pub fn problems(table: &SpecTraceTable, emitted: &Emitted) -> Vec<String> {
                     found.push(format!("{}: no check fragment", item.id));
                 }
                 for fragment in checks.iter().filter(|fragment| !emitted.emits(fragment)) {
-                    found.push(format!("{}: no example document or design case emits a check id containing `{fragment}`", item.id));
+                    found.push(format!("{}: no example document or design case emits a check id matching `{fragment}`", item.id));
                 }
             }
             Realisation::Data(path) if path.trim().is_empty() => found.push(format!("{}: empty data path", item.id)),
             Realisation::DesignCase(entry) if !emitted.ran_entry(entry) => found.push(format!("{}: design-case entry `{entry}` produces no check", item.id)),
             Realisation::NotModelled(reason) if reason.shorter_than(20) => found.push(format!("{}: reason too short to explain", item.id)),
+            Realisation::OutOfScope { edition, source, reason }
+                if edition.trim().is_empty()
+                    || source.strip_prefix("https://").is_none_or(|url| url.split('/').next().is_none_or(str::is_empty) || url.contains(char::is_whitespace))
+                    || reason.shorter_than(20) =>
+            {
+                found.push(format!("{}: scope exclusion needs an edition, source and bilingual reason", item.id));
+            }
             _ if item.description.shorter_than(1) => found.push(format!("{}: description missing in a language", item.id)),
             _ => {}
         }

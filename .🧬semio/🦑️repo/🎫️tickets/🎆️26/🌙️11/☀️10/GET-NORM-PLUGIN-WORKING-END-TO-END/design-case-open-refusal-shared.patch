@@ -1,0 +1,297 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🦀️.rs
+@@ -34,6 +34,7 @@
+     pub kind: InputKind,
+     pub unit: UnitId,
+     pub range: Option<(f64, f64)>,
++    pub needed: bool,
+     pub lever: bool,
+     pub example: Option<f64>,
+     pub example_text: Option<&'static str>,
+@@ -41,7 +42,7 @@
+ }
+ impl InputSpec {
+     const fn base(key: &'static str, en: &'static str, de: &'static str, kind: InputKind, unit: UnitId, choices: &'static [InputChoice]) -> Self {
+-        Self { key, en, de, scope: "", kind, unit, range: None, lever: false, example: None, example_text: None, choices }
++        Self { key, en, de, scope: "", kind, unit, range: None, needed: false, lever: false, example: None, example_text: None, choices }
+     }
+     pub const fn number(key: &'static str, en: &'static str, de: &'static str, unit: UnitId) -> Self { Self::base(key, en, de, InputKind::Number, unit, &[]) }
+     pub const fn vector(key: &'static str, en: &'static str, de: &'static str, unit: UnitId) -> Self { Self::base(key, en, de, InputKind::Vector, unit, &[]) }
+@@ -49,6 +50,8 @@
+     pub const fn choice(key: &'static str, en: &'static str, de: &'static str, choices: &'static [InputChoice]) -> Self { Self::base(key, en, de, InputKind::Choice, UnitId::One, choices) }
+     pub const fn text(key: &'static str, en: &'static str, de: &'static str) -> Self { Self::base(key, en, de, InputKind::Text, UnitId::One, &[]) }
+     pub const fn range(mut self, min: f64, max: f64) -> Self { self.range = Some((min, max)); self }
++    /// 🕳️ Marks a number whose 0 has no meaning of its own or favours the check: an entered 0 is reported as open and names the input. An input whose label says what 0 means is not marked.
++    pub const fn needed(mut self) -> Self { self.needed = true; self }
+     pub const fn lever(mut self) -> Self { self.lever = true; self }
+     pub const fn example(mut self, value: f64) -> Self { self.example = Some(value); self }
+     pub const fn example_text(mut self, value: &'static str) -> Self { self.example_text = Some(value); self }
+@@ -314,6 +317,11 @@
+ pub fn input_path(case_id: &str, key: &str, number: bool) -> String {
+     format!("cases[id={case_id}].{}[id={key}].value", if number { "numbers" } else { "texts" })
+ }
++/// 🎯️ The value row of a declared input as remedy target, for a vector or series its first element; the row need not exist yet.
++pub fn input_target(case_id: &str, row: &InputSpec) -> SubjectRef {
++    let key = if row.is_sequence() { row.element_key(0) } else { row.key.to_owned() };
++    SubjectRef::new(case_id, input_path(case_id, &key, row.is_number()), loc(row.en, row.de))
++}
+ //#endregion 🔖️Cases
+ 
+ //#region 🔖️Validation
+@@ -323,6 +331,7 @@
+     UnknownInput { key: String },
+     WrongKind { key: String },
+     OutOfRange { key: String, value: f64, min: f64, max: f64 },
++    Zero { key: String },
+     NotAChoice { key: String, value: String },
+ }
+ /// 🧪 Every issue of `values` against the vocabulary of `entry`; a key that is not a vocabulary row at all is unknown, a number stored as text (or the reverse) is of the wrong kind.
+@@ -335,6 +344,8 @@
+             Some(row) => {
+                 if let Some((min, max)) = row.range.filter(|(min, max)| value < min || value > max) {
+                     out.push(CaseIssue::OutOfRange { key: key.clone(), value: *value, min, max });
++                } else if row.needed && *value == 0.0 {
++                    out.push(CaseIssue::Zero { key: key.clone() });
+                 }
+             }
+         }
+@@ -362,7 +373,7 @@
+ fn issue_result<C: CaseCatalogue>(entry: &CaseEntry, case: &DesignCase, annex: AnnexChoice, issue: &CaseIssue) -> CheckResult {
+     let (key, number) = match issue {
+         CaseIssue::UnknownInput { key } | CaseIssue::WrongKind { key } => (key.as_str(), case.values.numbers.contains_key(key)),
+-        CaseIssue::OutOfRange { key, .. } => (key.as_str(), true),
++        CaseIssue::OutOfRange { key, .. } | CaseIssue::Zero { key } => (key.as_str(), true),
+         CaseIssue::NotAChoice { key, .. } => (key.as_str(), false),
+     };
+     let row = spec::<C>(entry.id, key);
+@@ -375,8 +386,15 @@
+         loc(&format!("{} – input {key}", entry.en), &format!("{} – Eingabe {key}", entry.de)),
+     )
+     .annex(annex)
+-    .status(CheckStatus::Fail);
++    .status(if matches!(issue, CaseIssue::Zero { .. }) { CheckStatus::UnverifiedBasis } else { CheckStatus::Fail });
+     match issue {
++        CaseIssue::Zero { .. } => {
++            let (en, de) = row.map_or((key, key), |r| (r.en, r.de));
++            builder
++                .explanation(loc(&format!("Input {key} is 0. A 0 can be meant or forgotten, so the case stays open."), &format!("Die Eingabe {key} ist 0. Eine 0 kann gemeint oder vergessen sein, deshalb bleibt der Fall offen.")))
++                .remedy(Remedy::advisory(target, loc(&format!("Check the input {en}."), &format!("Die Eingabe {de} prüfen."))))
++                .build()
++        }
+         CaseIssue::UnknownInput { .. } => builder
+             .explanation(loc(&format!("Input {key} is not defined by the catalogue."), &format!("Die Eingabe {key} ist im Katalog nicht definiert.")))
+             .remedy(Remedy::remove(row_target(&target), loc(&format!("Remove the input {key}; the catalogue does not define it."), &format!("Die Eingabe {key} entfernen; der Katalog definiert sie nicht."))))
+@@ -433,7 +451,9 @@
+     let Some(entry) = entry::<C>(&case.entry_id) else {
+         return vec![CheckResult::assess(format!("case.unknown.{}", case.id), "Design case", ClauseId::new("Design case", "§0", "0"), subject, loc("Unknown catalogue entry", "Unbekannter Katalogeintrag"))
+             .annex(annex)
+-            .not_applicable(loc(&format!("No catalogue entry {}.", case.entry_id), &format!("Kein Katalogeintrag {}.", case.entry_id)))
++            .evidence_only(CheckStatus::UnverifiedBasis)
++            .explanation(loc(&format!("No catalogue entry {}, so the case is not checked.", case.entry_id), &format!("Kein Katalogeintrag {}, der Fall wird deshalb nicht nachgewiesen.", case.entry_id)))
++            .remedy(Remedy::advisory(SubjectRef::new(&case.id, format!("cases[id={}].entryId", case.id), loc("Catalogue entry", "Katalogeintrag")), loc("Choose an existing catalogue entry.", "Einen vorhandenen Katalogeintrag wählen.")))
+             .build()];
+     };
+     let mut out: Vec<CheckResult> = issues::<C>(&entry, &case.values).iter().map(|issue| issue_result::<C>(&entry, case, annex, issue)).collect();
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🔬️unit/🦀️.rs
+@@ -9,6 +9,7 @@
+     InputSpec::number("n", "Force N", "Kraft N", UnitId::Kilonewton).scope("T-02"),
+     InputSpec::number("angle", "Angle", "Winkel", UnitId::Degree).range(0.0, 90.0),
+     InputSpec::choice("class", "Class", "Klasse", &[InputChoice::new("C24", "C24", "C24"), InputChoice::new("GL24h", "GL24h", "GL24h")]).example_text("C24"),
++    InputSpec::number("settlement", "Settlement", "Setzung", UnitId::Millimetre).range(0.0, 500.0).needed(),
+     InputSpec::text("note", "Note", "Notiz"),
+ ];
+ 
+@@ -139,10 +140,47 @@
+ }
+ 
+ #[test]
+-fn unknown_entry_is_not_applicable() {
++fn an_entered_value_is_open_only_where_zero_has_no_meaning() {
++    let fixture = fixture();
++    let entry = &ENTRIES[0];
++    for row in fixture["values"].as_array().unwrap() {
++        let (key, value) = (row["key"].as_str().unwrap(), row["value"].as_f64().unwrap());
++        let found = match issues::<Toy>(entry, &CaseValues::default().with_number(key, value)).as_slice() {
++            [] => "none",
++            [CaseIssue::Zero { .. }] => "zero",
++            [CaseIssue::OutOfRange { .. }] => "outOfRange",
++            other => panic!("{key} = {value}: {other:?}"),
++        };
++        assert_eq!(found, row["issue"].as_str().unwrap(), "{key} = {value}");
++    }
++}
++
++#[test]
++fn a_needed_zero_adds_an_open_row_and_softens_no_failure() {
++    let mut open = case("T-01", 200.0, 1_300_000.0);
++    open.values = open.values.with_number("settlement", 0.0);
++    let results = evaluate_case::<Toy>(&open, AnnexChoice::De);
++    assert_eq!(results.iter().map(|r| r.status).collect::<Vec<_>>(), [CheckStatus::UnverifiedBasis, CheckStatus::Fail]);
++    assert_eq!(results[0].remedies[0].target.path, "cases[id=c1].numbers[id=settlement].value");
++    assert!(!results[0].remedies[0].applicable);
++    assert!(results[0].explanation.en.contains("settlement") && results[0].explanation.de.contains("vergessen"));
++}
++
++#[test]
++fn an_input_target_names_the_row_of_a_missing_input() {
++    let row = |key: &str| spec::<Toy>("T-01", key).expect("row");
++    assert_eq!(input_target("c1", row("n")).path, "cases[id=c1].numbers[id=n].value");
++    assert_eq!(input_target("c1", row("class")).path, "cases[id=c1].texts[id=class].value");
++    assert_eq!(input_target("c1", &InputSpec::vector("profile", "P", "P", UnitId::Metre)).path, "cases[id=c1].numbers[id=profile.0].value");
++}
++
++#[test]
++fn an_unknown_entry_stays_open_and_is_named() {
+     let results = evaluate_case::<Toy>(&case("T-99", 200.0, 1.0), AnnexChoice::En);
+     assert_eq!(results.len(), 1);
+-    assert_eq!(results[0].status, CheckStatus::NotApplicable);
++    assert_eq!(results[0].status, CheckStatus::UnverifiedBasis);
++    assert!(results[0].explanation.en.contains("T-99") && results[0].explanation.de.contains("T-99"));
++    assert_eq!(results[0].remedies[0].target.path, "cases[id=c1].entryId");
+ }
+ 
+ #[test]
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🧫️fixtures/🔣️.json
+@@ -21,5 +21,17 @@
+   "levers": [
+     { "current": 200.0, "utilization": 1.3, "required": 260.0 },
+     { "current": 150.0, "utilization": 1.0833333333333333, "required": 162.5 }
++  ],
++  "inputs": {
++    "angle": { "min": 0.0, "max": 90.0, "needed": false },
++    "settlement": { "min": 0.0, "max": 500.0, "needed": true }
++  },
++  "values": [
++    { "key": "angle", "value": 0.0, "issue": "none" },
++    { "key": "angle", "value": 120.0, "issue": "outOfRange" },
++    { "key": "settlement", "value": 0.0, "issue": "zero" },
++    { "key": "settlement", "value": -0.001, "issue": "outOfRange" },
++    { "key": "settlement", "value": 0.001, "issue": "none" },
++    { "key": "settlement", "value": 500.0, "issue": "none" }
+   ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🔮️oracles/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🔮️oracles/🐍️.py
+@@ -28,6 +28,13 @@
+     return [h[2] for h in sorted(hits)]
+ 
+ 
++def issue(rule, value):
++    """🕳️ Outside its bounds a value is wrong; a 0 inside them is open only where the input is marked as needed."""
++    if min(max(value, rule["min"]), rule["max"]) != value:
++        return "outOfRange"
++    return "zero" if rule["needed"] and not value else "none"
++
++
+ def check_fixture():
+     fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+     for case in fixture["searches"]:
+@@ -35,6 +42,8 @@
+         assert got == case["ids"], (case["query"], got, case["ids"])
+     for lever in fixture["levers"]:
+         assert abs(lever["current"] * lever["utilization"] - lever["required"]) < 1e-9, lever
++    for row in fixture["values"]:
++        assert issue(fixture["inputs"][row["key"]], row["value"]) == row["issue"], row
+     return len(fixture["searches"]), len(fixture["levers"])
+ 
+ 
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🥒️scenarios/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🥒️scenarios/🥒️.feature
+@@ -6,6 +6,9 @@
+   - Searching the catalogue for "<query>": Given the catalogue entries of the fixture When the catalogue is searched for "<query>" Then the matching ids are "<ids>" And the oracle search returns the same ids
+   - A new case carries the example inputs of the declared inputs: Given an entry whose width and depth declare examples When a case is seeded Then the numbers and choices with examples are present and the others are absent
+   - Invalid inputs fail with a remedy: Given a case with a choice outside its options and a number outside its bounds When the case is evaluated Then each issue is a failing check with a one-of or a bound remedy on the input path
++  - A forgotten 0 stays open: Given an input marked as needed and entered as 0 When the case is evaluated Then an unverified check names the input in both languages and a failing check of the same case keeps failing
++  - A documented 0 is accepted: Given an input whose bounds include 0 and that is not marked as needed When 0 is entered Then no issue is reported
++  - An unknown entry stays open: Given a case that names an entry the catalogue does not have When the case is evaluated Then one unverified check names the entry in both languages
+   - A failing case sizes the first lever input: Given a failing case with utilisation 1.3 and a lever width of 200 mm When the case is evaluated Then the remedy asks for at least 260 mm on the width input
+   - A case is evaluated into checks addressed to its row: Given a passing case When the case is evaluated Then every check carries the clause of the entry, the case label in both languages and the subject path cases[id=ID]
+   - The artifact vocabulary is consistent: Given the typed input vocabulary of an artifact Then rows are unique per key and scope, labelled in both languages, units are derivable by the unit oracle and choices are unique
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🗣️reasons/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🗣️reasons/🦀️.rs
+@@ -259,6 +259,23 @@
+     crate::LocalizedCopy::new(format!("{id}: {}.", resolved.en), format!("{id}: {}.", resolved.de))
+ }
+ 
++/// 🕳️ The row of a design case that its entry refuses to evaluate: open, with the reason in both languages and an advisory remedy on every declared input the reason names. Only a method the National Annex rules out (`annex.*`) is not applicable. `case_id` is `None` when the values come from another entity than a design case.
++pub fn refused<C: crate::design_case::CaseCatalogue>(check: crate::CheckBuilder, entry_id: &str, case_id: Option<&str>, reason: &str) -> crate::CheckResult {
++    let resolved = explain_reason(reason);
++    let copy = reason_copy(entry_id, reason);
++    if resolved.code.starts_with("annex.") {
++        return check.not_applicable(copy).build();
++    }
++    let named: Vec<&str> = resolved.params.iter().flat_map(|param| param.split(|c: char| !(c.is_alphanumeric() || c == '_'))).collect();
++    let open = check.evidence_only(crate::CheckStatus::UnverifiedBasis).explanation(copy);
++    let Some((entry, case_id)) = crate::design_case::entry::<C>(entry_id).zip(case_id) else { return open.build() };
++    crate::design_case::declared::<C>(&entry)
++        .into_iter()
++        .filter(|row| named.contains(&row.key))
++        .fold(open, |open, row| open.remedy(crate::Remedy::advisory(crate::design_case::input_target(case_id, row), crate::LocalizedCopy::new(format!("Complete or correct the input {}.", row.en), format!("Die Eingabe {} ergänzen oder berichtigen.", row.de)))))
++        .build()
++}
++
+ const ENGLISH_MARKERS: &[&str] = &[
+     "the", "and", "of", "for", "not", "with", "is", "are", "to", "must", "missing", "input", "exceeds", "check", "value", "unknown", "required", "should", "than", "from", "which", "does", "has", "have", "below", "above", "within", "increase", "reduce", "raise", "limit", "load", "length", "width", "thickness", "height", "increases", "applies", "only", "outside", "range", "needs", "give", "series", "case", "member", "section", "resistance", "design",
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🗣️reasons/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🗣️reasons/🧪️tests/🦀️.rs
+@@ -29,7 +29,46 @@
+     assert_eq!(explain_reason("input x must be positive.").de, "Eingabe x muss positiv sein");
+ }
+ 
++struct Toy;
++
++impl crate::design_case::CaseCatalogue for Toy {
++    fn entries() -> Vec<crate::design_case::CaseEntry> {
++        vec![crate::design_case::CaseEntry { id: "T-01", part: "EN TOY-1", clause: "1", en: "Twist", de: "Verwindung", inputs: &["twist", "v_kmh", "basis"], geometry: None }]
++    }
++
++    fn vocabulary() -> &'static [crate::design_case::InputSpec] {
++        use crate::design_case::InputSpec;
++        static ROWS: [InputSpec; 3] = [InputSpec::number("twist", "Twist", "Verwindung", crate::UnitId::One), InputSpec::number("v_kmh", "Train speed", "Zuggeschwindigkeit", crate::UnitId::KilometrePerHour), InputSpec::text("basis", "Basis", "Grundlage")];
++        &ROWS
++    }
++
++    fn evaluate(_: &crate::design_case::CaseEntry, _: crate::AnnexChoice, _: &crate::design_case::DesignCase) -> Vec<crate::CheckResult> {
++        Vec::new()
++    }
++}
++
++/// 🕳️ A refusal leaves the case open and names the field; only a method the National Annex rules out is not applicable.
+ #[test]
++fn a_refused_case_stays_open_and_names_the_missing_input() {
++    let row = |reason: &str, case_id: Option<&str>| {
++        let subject = crate::SubjectRef::new("c1", "cases[id=c1]", crate::LocalizedCopy::new("c1", "c1"));
++        let check = crate::CheckResult::assess("toy.t-01.input.c1", "EN TOY-1", crate::ClauseId::new("EN TOY-1", "§1", "1"), subject, crate::LocalizedCopy::new("Twist", "Verwindung"));
++        refused::<Toy>(check, "T-01", case_id, reason)
++    };
++    let paths = |check: &crate::CheckResult| check.remedies.iter().map(|remedy| remedy.target.path.clone()).collect::<Vec<_>>();
++    let missing = row("missing input v_kmh", Some("c1"));
++    assert_eq!(missing.status, crate::CheckStatus::UnverifiedBasis);
++    assert_eq!(paths(&missing), ["cases[id=c1].numbers[id=v_kmh].value"]);
++    assert_eq!((missing.explanation.en.as_str(), missing.explanation.de.as_str()), ("T-01: missing input v_kmh.", "T-01: Eingabe v_kmh fehlt."));
++    assert_eq!(paths(&row("missing inputs: twist, basis", Some("c1"))), ["cases[id=c1].numbers[id=twist].value", "cases[id=c1].texts[id=basis].value"]);
++    let indeterminate = row("FORM did not converge in 50 iterations", Some("c1"));
++    assert_eq!((indeterminate.status, indeterminate.remedies.len()), (crate::CheckStatus::UnverifiedBasis, 0));
++    let wall = row("missing input v_kmh", None);
++    assert_eq!((wall.status, wall.remedies.len()), (crate::CheckStatus::UnverifiedBasis, 0));
++    assert_eq!(row("The German National Annex excludes Annex F for equivalent fire duration", Some("c1")).status, crate::CheckStatus::NotApplicable);
++}
++
++#[test]
+ fn unmapped_reason_keeps_its_text_under_the_unmapped_code() {
+     let reason = explain_reason("something nobody wrote a rule for");
+     assert_eq!((reason.code, reason.en.as_str(), reason.de.as_str()), (UNMAPPED_REASON, "something nobody wrote a rule for", "something nobody wrote a rule for"));
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🦀️.rs
+@@ -46,7 +46,7 @@
+ 
+ #[path = "🗣️reasons/🦀️.rs"]
+ pub mod reasons;
+-pub use reasons::{explain_reason, german_check_leaks, german_leaks, looks_english, reason_copy, Reason, ReasonRule, RULES as REASON_RULES, UNMAPPED_REASON};
++pub use reasons::{explain_reason, german_check_leaks, german_leaks, looks_english, reason_copy, refused, Reason, ReasonRule, RULES as REASON_RULES, UNMAPPED_REASON};
+ 
+ #[path = "🔤️op-text-and-pack-codec/🦀️.rs"]
+ mod op_text_and_pack_codec;

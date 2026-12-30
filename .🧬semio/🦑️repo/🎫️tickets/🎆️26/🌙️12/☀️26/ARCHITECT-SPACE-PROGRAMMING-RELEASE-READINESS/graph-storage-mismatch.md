@@ -1,0 +1,5 @@
+# Graph reader storage mismatch
+
+The current graph reader `read_repository_charge` in `⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/budget.rs` requires `image.json` for the charged partition and every essential partition. The authored budget marks Rust `.cache/b/r` essential. On this machine `.cache/b/r` exists but `.cache/b/r/image.json` does not; graph `.cache/b/g/image.json` and leases `.cache/b/l/image.json` exist. Thus a sealed graph generation and an inability to read it are compatible: the graph reader refuses before reading generation data because the separate essential Rust receipt is absent.
+
+Doctor’s Darwin policy prescribes `repo tools setup all`, but receipt `20261226T212209171Z-97738-xhxmk1` exited successfully and did not publish that receipt. The prescribed correction is ineffective in this observed session. No supported alternative birth command or safe manual correction was established; preserve storage custody and investigate the repository owner’s partition provisioning path.

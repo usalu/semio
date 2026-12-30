@@ -4,7 +4,7 @@
 use semio_s_plugin_norm_compliance::design_case::{CaseCatalogue, CaseEntry, DesignCase, InputChoice, InputSpec};
 use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, SubjectRef, UnitId};
 
-pub(crate) const ROOM_ENTRY: &str = "DINM-01";
+pub const ROOM_ENTRY: &str = "DINM-01";
 const STANDARD: &str = "DIN 4108-2:2026-05";
 const KEYS: &[&str] = &["room_subject", "room_heat_mode", "room_direct_setpoint", "room_heated_reference", "room_connected_setpoint", "room_occupied"];
 const INPUTS: &[InputSpec] = &[
@@ -22,12 +22,12 @@ fn room_scope(room: &str, mode: &str, heating_room: &str, direct: Option<f64>, c
     if mode == "unheated" { return CheckStatus::NotApplicable; }
     let temperature = match mode { "direct" => direct, "connected" if !heating_room.trim().is_empty() => connected, _ => None };
     let Some(temperature) = temperature.filter(|value| value.is_finite()) else { return CheckStatus::UnverifiedBasis; };
-    let threshold = match section { "5" => 12.0, "6" => 19.0, _ => return CheckStatus::UnverifiedBasis };
+    let threshold = semio_s_plugin_norm_compliance::ndp_common(match section { "5" => "ndp.din4108-2.scope.5.temperature-min", "6" => "ndp.din4108-2.scope.6.temperature-min", _ => return CheckStatus::UnverifiedBasis });
     if temperature >= threshold { CheckStatus::Info } else { CheckStatus::NotApplicable }
 }
 
 /// 🏠️ A documented room and its independent section applicability.
-pub(crate) struct Din4108RoomScopeCases;
+pub struct Din4108RoomScopeCases;
 
 impl CaseCatalogue for Din4108RoomScopeCases {
     fn entries() -> Vec<CaseEntry> {
@@ -56,4 +56,4 @@ mod tests;
 
 #[path = "🌉️junction/🦀️.rs"]
 mod junction;
-pub(crate) use junction::{JunctionCases, ENTRY as JUNCTION_ENTRY};
+pub use junction::{JunctionCases, ENTRY as JUNCTION_ENTRY};

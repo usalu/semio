@@ -1,0 +1,13 @@
+# Cancellable glTF downloads
+
+The glTF guest currently sends large inline Base64 payloads for downloads. The browser now delivers payloads of at least 1 MiB of Base64 through its existing segmented download sink. It decodes quartet-aligned windows of 128 KiB of Base64, yielding to a host macrotask before each window. The progress total counts decoded bytes and accounts for final padding. The shared decoder checks alphabet, padding and unused bits. The ordered sink owns the private pages until the last ownership and cancellation check, then hands a Blob to the native browser download.
+
+The active shell displays an inline progress bar and a Cancel button in English and German. The inline display and Task Manager read the same document-export task list and call the same cancellation action. Focus returns to the preceding live element when the progress row retires. Cancellation during browser delivery discards the buffered pages and stops the download. The guest still serializes its inline export payload before the browser-delivery task starts.
+
+The first mounted export-effects run passed 14 cases with 66 assertions. A 1,048,577-byte fixture generated independently with Node Buffer checks exact bytes, file name, MIME type and decoded progress. The suite also checks user and session cancellation, owner retirement, and malformed input. The first mounted React focus suite passed all 15 cases, including exact native progress, locale, shell isolation, Cancel and focus restoration. The final two added export regression cases check cancellation at the last progress event and simultaneous owner retirement and session abort. Their final mounted rerun stopped during module resolution because the shared React drawing barrel imports a cylinder section source that was absent. The focus rerun hit the same import. The earlier mounted passes are recorded under repo runs 20261230T055739808Z-96458-negir5 and 20261230T060123854Z-98729-l7uldg.
+
+The packed Pages smoke test now clicks Cancel once the large GLB export has delivered some bytes. It checks the cancellation notice and absence of a browser download, then retries and checks binary geometry and image digests on the completed GLB. The offline Source fixture command and syntax checks for the edited runtime TypeScript succeeded. Packed browser execution remains pending.
+
+Session 18293 will retry both mounted suites when the shared drawing section import resolves. It leaves the shared drawing source untouched.
+
+The shared drawing section resolved. The controlled rerun completed with 17 passing effects cases and 15 passing mounted focus cases, including both late cancellation and simultaneous owner retirement.

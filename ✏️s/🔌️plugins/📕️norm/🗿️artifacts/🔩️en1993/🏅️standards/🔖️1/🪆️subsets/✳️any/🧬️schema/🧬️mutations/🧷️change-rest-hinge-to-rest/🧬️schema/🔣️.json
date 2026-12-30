@@ -31,6 +31,7 @@
     },
     "newHingeToRestraint": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Plastic hinge to next restraint (0 = none)",

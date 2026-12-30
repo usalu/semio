@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm_eurocode.en1997;
+package semio.s.norm_eurocode_ground.en1997;
 message En1997Mutation {
   oneof kind {
     ChangeAnnex change_annex = 1;
@@ -58,21 +58,23 @@ message En1997Mutation {
     ChangeFootingInterface change_footing_interface = 209;
     ChangeLoadCaseDesignSituation change_load_case_design_situation = 54;
     ChangeLoadCaseVerticalPerm change_load_case_vertical_perm = 55;
-    ChangeLoadCaseVerticalVar change_load_case_vertical_var = 56;
+    ChangeVariableActionCategory change_variable_action_category = 208;
+    ChangeVariableActionVertical change_variable_action_vertical = 56;
     ChangeLoadCaseHorizPermanent change_load_case_horiz_permanent = 57;
-    ChangeLoadCaseHorizVariable change_load_case_horiz_variable = 58;
+    ChangeVariableActionHorizontal change_variable_action_horizontal = 58;
     ChangeLoadCaseMomentPermanent change_load_case_moment_permanent = 59;
-    ChangeLoadCaseMomentVariable change_load_case_moment_variable = 60;
-    ChangeLoadCasePrecautions change_load_case_precautions = 208;
+    ChangeVariableActionMoment change_variable_action_moment = 60;
+    ChangeLoadCasePrecautions change_load_case_precautions = 210;
     ChangePilePileType change_pile_pile_type = 61;
     ChangePileDiameter change_pile_diameter = 62;
     ChangePileAlphaS change_pile_alpha_s = 63;
     ChangePileUnitShaftResistance change_pile_unit_shaft_resistance = 64;
     ChangePileUnitBaseResistance change_pile_unit_base_resistance = 65;
     ChangePileCompressionPermanent change_pile_compression_permanent = 66;
-    ChangePileCompressionVariable change_pile_compression_variable = 67;
+    ChangePileActionCategory change_pile_action_category = 213;
+    ChangePileActionCompression change_pile_action_compression = 67;
     ChangePileTensionPermanent change_pile_tension_permanent = 68;
-    ChangePileTensionVariable change_pile_tension_variable = 69;
+    ChangePileActionTension change_pile_action_tension = 69;
     ChangeProfileShaftResistance change_profile_shaft_resistance = 70;
     ChangeProfileBaseResistance change_profile_base_resistance = 71;
     ChangeWallHeight change_wall_height = 72;
@@ -96,7 +98,8 @@ message En1997Mutation {
     ChangeSlopeCircleRadius change_slope_circle_radius = 90;
     ChangeUpliftPermStabilizing change_uplift_perm_stabilizing = 91;
     ChangeUpliftPermDestabilizing change_uplift_perm_destabilizing = 92;
-    ChangeUpliftVarDestabilizing change_uplift_var_destabilizing = 93;
+    ChangeUpliftActionCategory change_uplift_action_category = 216;
+    ChangeUpliftActionDestabilizing change_uplift_action_destabilizing = 93;
     ChangeUpliftPorePressure change_uplift_pore_pressure = 94;
     ChangeUpliftTotalStress change_uplift_total_stress = 95;
     ChangeAnchorWallId change_anchor_wall_id = 96;
@@ -149,8 +152,14 @@ message En1997Mutation {
     ChangeStructureId change_structure_id = 143;
     InsertLoadCase insert_load_case = 144;
     RemoveLoadCase remove_load_case = 145;
+    InsertVariableAction insert_variable_action = 211;
+    RemoveVariableAction remove_variable_action = 212;
     InsertTestProfile insert_test_profile = 146;
     RemoveTestProfile remove_test_profile = 147;
+    InsertPileAction insert_pile_action = 214;
+    RemovePileAction remove_pile_action = 215;
+    InsertUpliftAction insert_uplift_action = 217;
+    RemoveUpliftAction remove_uplift_action = 218;
     InsertAnchorTest insert_anchor_test = 148;
     RemoveAnchorTest remove_anchor_test = 149;
     InsertLabPoint insert_lab_point = 150;
@@ -211,6 +220,14 @@ message En1997Mutation {
     ChangeCharacteristicBasisParameter change_characteristic_basis_parameter = 205;
     ChangeCharacteristicBasisBasis change_characteristic_basis_basis = 206;
     ChangeLayerCptNkt change_layer_cpt_nkt = 207;
+    ChangeWallGround change_wall_ground = 219;
+    ChangeSlopeCrestLoad change_slope_crest_load = 220;
+    ChangeLoadCaseLengthwise change_load_case_lengthwise = 221;
+    ChangeVariableActionLengthwise change_variable_action_lengthwise = 222;
+    ChangePileGroupBlockFactor change_pile_group_block_factor = 223;
+    ChangePileShaftMobilisation change_pile_shaft_mobilisation = 224;
+    ChangeEmbWallMobilisation change_emb_wall_mobilisation = 225;
+    ChangeAnchorSpacing change_anchor_spacing = 226;
   }
 }
 message ChangeAnnex {
@@ -421,37 +438,46 @@ message ChangeLoadCaseVerticalPerm {
   string id = 2;
   double new_vertical_permanent = 3;
 }
-message ChangeLoadCaseVerticalVar {
+message ChangeVariableActionCategory {
   string footing_id = 1;
-  string id = 2;
-  double new_vertical_variable = 3;
+  string load_case_id = 2;
+  string id = 3;
+  VariableActionCategory new_category = 4;
+}
+message ChangeVariableActionVertical {
+  string footing_id = 1;
+  string load_case_id = 2;
+  string id = 3;
+  double new_vertical = 4;
 }
 message ChangeLoadCaseHorizPermanent {
   string footing_id = 1;
   string id = 2;
   double new_horizontal_permanent = 3;
 }
-message ChangeLoadCaseHorizVariable {
+message ChangeVariableActionHorizontal {
   string footing_id = 1;
-  string id = 2;
-  double new_horizontal_variable = 3;
+  string load_case_id = 2;
+  string id = 3;
+  double new_horizontal = 4;
 }
 message ChangeLoadCaseMomentPermanent {
   string footing_id = 1;
   string id = 2;
   double new_moment_permanent = 3;
 }
-message ChangeLoadCaseMomentVariable {
+message ChangeVariableActionMoment {
   string footing_id = 1;
-  string id = 2;
-  double new_moment_variable = 3;
+  string load_case_id = 2;
+  string id = 3;
+  double new_moment = 4;
 }
 message ChangeLoadCasePrecautions {
   string footing_id = 1;
   string id = 2;
   optional string reference = 3;
   optional string assessment = 4;
-  optional string conclusion = 5;
+  optional PrecautionConclusion conclusion = 5;
 }
 message ChangePilePileType {
   string id = 1;
@@ -477,17 +503,24 @@ message ChangePileCompressionPermanent {
   string id = 1;
   double new_compression_permanent = 2;
 }
-message ChangePileCompressionVariable {
-  string id = 1;
-  double new_compression_variable = 2;
+message ChangePileActionCategory {
+  string pile_id = 1;
+  string id = 2;
+  VariableActionCategory new_category = 3;
+}
+message ChangePileActionCompression {
+  string pile_id = 1;
+  string id = 2;
+  double new_compression = 3;
 }
 message ChangePileTensionPermanent {
   string id = 1;
   double new_tension_permanent = 2;
 }
-message ChangePileTensionVariable {
-  string id = 1;
-  double new_tension_variable = 2;
+message ChangePileActionTension {
+  string pile_id = 1;
+  string id = 2;
+  double new_tension = 3;
 }
 message ChangeProfileShaftResistance {
   string pile_id = 1;
@@ -583,9 +616,15 @@ message ChangeUpliftPermDestabilizing {
   string id = 1;
   double new_permanent_destabilizing = 2;
 }
-message ChangeUpliftVarDestabilizing {
-  string id = 1;
-  double new_variable_destabilizing = 2;
+message ChangeUpliftActionCategory {
+  string uplift_case_id = 1;
+  string id = 2;
+  VariableActionCategory new_category = 3;
+}
+message ChangeUpliftActionDestabilizing {
+  string uplift_case_id = 1;
+  string id = 2;
+  double new_destabilizing = 3;
 }
 message ChangeUpliftPorePressure {
   string id = 1;
@@ -798,6 +837,17 @@ message RemoveLoadCase {
   string footing_id = 1;
   uint64 index = 2;
 }
+message InsertVariableAction {
+  string footing_id = 1;
+  string load_case_id = 2;
+  uint64 index = 3;
+  VariableAction variable_action = 4;
+}
+message RemoveVariableAction {
+  string footing_id = 1;
+  string load_case_id = 2;
+  uint64 index = 3;
+}
 message InsertTestProfile {
   string pile_id = 1;
   uint64 index = 2;
@@ -805,6 +855,24 @@ message InsertTestProfile {
 }
 message RemoveTestProfile {
   string pile_id = 1;
+  uint64 index = 2;
+}
+message InsertPileAction {
+  string pile_id = 1;
+  uint64 index = 2;
+  PileVariableAction pile_action = 3;
+}
+message RemovePileAction {
+  string pile_id = 1;
+  uint64 index = 2;
+}
+message InsertUpliftAction {
+  string uplift_case_id = 1;
+  uint64 index = 2;
+  UpliftVariableAction uplift_action = 3;
+}
+message RemoveUpliftAction {
+  string uplift_case_id = 1;
   uint64 index = 2;
 }
 message InsertAnchorTest {
@@ -1051,4 +1119,45 @@ message ChangeCharacteristicBasisBasis {
 message ChangeLayerCptNkt {
   string id = 1;
   double new_cpt_nkt = 2;
+}
+message ChangeWallGround {
+  string id = 1;
+  optional double backfill_slope_deg = 2;
+  optional double back_batter_deg = 3;
+  optional double base_friction_deg = 4;
+  optional double backfill_saturated_gamma = 5;
+  optional double weight_arm = 6;
+}
+message ChangeSlopeCrestLoad {
+  string id = 1;
+  optional double crest_load = 2;
+}
+message ChangeLoadCaseLengthwise {
+  string footing_id = 1;
+  string id = 2;
+  optional double horizontal_permanent_lengthwise = 3;
+  optional double moment_permanent_lengthwise = 4;
+}
+message ChangeVariableActionLengthwise {
+  string footing_id = 1;
+  string load_case_id = 2;
+  string id = 3;
+  optional double horizontal_lengthwise = 4;
+  optional double moment_lengthwise = 5;
+}
+message ChangePileGroupBlockFactor {
+  string id = 1;
+  optional double block_bearing_factor = 2;
+}
+message ChangePileShaftMobilisation {
+  string id = 1;
+  optional double shaft_mobilisation_settlement = 2;
+}
+message ChangeEmbWallMobilisation {
+  string id = 1;
+  optional double passive_mobilisation = 2;
+}
+message ChangeAnchorSpacing {
+  string id = 1;
+  optional double spacing = 2;
 }

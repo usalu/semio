@@ -1,0 +1,720 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs
+@@ -123,10 +123,13 @@
+         let local = cargo::offload_local_compiler_megabytes(learned);
+         let whole = grant.fixed_megabytes.checked_add(grant.jobs.checked_mul(grant.per_job_megabytes)?)?.checked_add(local)?;
+         let least = grant.fixed_megabytes + local + grant.jobs.min(cargo::offload_minimum_jobs()) * grant.per_job_megabytes;
++        let start_local = local.min(cargo::unit_megabytes(&cargo::lineage(args)?));
++        let lean = least - local + start_local;
+         request.fixed_megabytes = whole;
+         request.per_job_megabytes = 0;
+-        request.minimum_megabytes = (least < whole).then_some(least);
+-        request.offload = Some(Offload { orchestration_megabytes: grant.fixed_megabytes, local_megabytes: local, wrapper_megabytes: grant.per_job_megabytes });
++        request.minimum_megabytes = (lean < whole).then_some(least);
++        request.floor = (lean < whole).then_some(lean);
++        request.offload = Some(Offload { orchestration_megabytes: grant.fixed_megabytes, local_megabytes: local, start_local_megabytes: start_local, wrapper_megabytes: grant.per_job_megabytes });
+         request.verify().ok()?;
+         Some(SizedCargo { base: request.clone(), request })
+     }
+@@ -194,7 +197,7 @@
+ 
+ /// 🛰 What a Cargo booking of an offloaded build is made of: the orchestrator and the wrapper footprint of every job. It is not part of the wire; the launch derives its jobs from the memory it was granted.
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+-pub struct Offload { pub orchestration_megabytes: u64, pub local_megabytes: u64, pub wrapper_megabytes: u64 }
++pub struct Offload { pub orchestration_megabytes: u64, pub local_megabytes: u64, pub start_local_megabytes: u64, pub wrapper_megabytes: u64 }
+ 
+ /// 🧮 The declared request used for learning and the forecasted request used for admission.
+ pub struct SizedCargo { pub base: Request, pub request: Request }
+@@ -373,9 +376,10 @@
+     /// 🛰 The jobs an offloaded Cargo launch carries for `reserved_megabytes` of granted memory: one per wrapper above the orchestrator, at most the jobs asked for; `None` for every other request.
+     pub fn offload_jobs(&self, reserved_megabytes: u64) -> Option<u64> {
+         let offload = self.offload?;
+-        let own = offload.orchestration_megabytes + offload.local_megabytes;
+-        let asked = self.fixed_megabytes.saturating_sub(own) / offload.wrapper_megabytes.max(1);
+-        Some(cargo::offload_jobs(asked, own, offload.wrapper_megabytes, reserved_megabytes))
++        let asked = self.fixed_megabytes.saturating_sub(offload.orchestration_megabytes + offload.local_megabytes) / offload.wrapper_megabytes.max(1);
++        let least_jobs = asked.min(cargo::offload_minimum_jobs()) * offload.wrapper_megabytes;
++        let kept = cargo::offload_kept_local_megabytes(offload.local_megabytes, offload.start_local_megabytes, reserved_megabytes.saturating_sub(offload.orchestration_megabytes + least_jobs));
++        Some(cargo::offload_jobs(asked, offload.orchestration_megabytes + kept, offload.wrapper_megabytes, reserved_megabytes))
+     }
+ 
+     /// 🧱️ Returns the full booking for a selected job count.
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/cargo-tools.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/cargo-tools.json
+@@ -69,30 +69,30 @@
+           "minimumJobs": 1,
+           "operation": "cargo",
+           "perJobMegabytes": 2048,
+-          "preferredJobs": 2,
++          "preferredJobs": 3,
+           "priority": "batch",
+           "rampMilliseconds": 300000,
+           "rampSlot": false,
++          "unitPeakMegabytes": 1088,
+           "minimumMegabytes": 3584,
+-          "floorMegabytes": 2112,
+-          "unitPeakMegabytes": 1088
++          "floorMegabytes": 2112
+         },
+         "one": {
+           "cpu": 1,
+           "fixedMegabytes": 1536,
+-          "floorMegabytes": 3276,
++          "floorMegabytes": 2457,
+           "id": "cargo-test-identity",
+           "jobs": 1,
+           "memoryMegabytes": 2048,
+           "version": 1
+         },
+         "preferred": {
+-          "cpu": 2,
+-          "fixedMegabytes": 1536,
+-          "floorMegabytes": 3276,
+-          "id": "cargo-test-identity",
+-          "jobs": 2,
+-          "memoryMegabytes": 4096,
++          "cpu": 3,
++          "fixedMegabytes": 1536,
++          "floorMegabytes": 2457,
++          "id": "cargo-test-identity",
++          "jobs": 3,
++          "memoryMegabytes": 6144,
+           "version": 1
+         }
+       }
+@@ -264,30 +264,30 @@
+           "minimumJobs": 1,
+           "operation": "cargo",
+           "perJobMegabytes": 2048,
+-          "preferredJobs": 2,
++          "preferredJobs": 3,
+           "priority": "batch",
+           "rampMilliseconds": 300000,
+           "rampSlot": false,
++          "unitPeakMegabytes": 1088,
+           "minimumMegabytes": 3584,
+-          "floorMegabytes": 2112,
+-          "unitPeakMegabytes": 1088
++          "floorMegabytes": 2112
+         },
+         "one": {
+           "cpu": 1,
+           "fixedMegabytes": 1536,
+-          "floorMegabytes": 3276,
++          "floorMegabytes": 2457,
+           "id": "cargo-test-identity",
+           "jobs": 1,
+           "memoryMegabytes": 2048,
+           "version": 1
+         },
+         "preferred": {
+-          "cpu": 2,
+-          "fixedMegabytes": 1536,
+-          "floorMegabytes": 3276,
+-          "id": "cargo-test-identity",
+-          "jobs": 2,
+-          "memoryMegabytes": 4096,
++          "cpu": 3,
++          "fixedMegabytes": 1536,
++          "floorMegabytes": 2457,
++          "id": "cargo-test-identity",
++          "jobs": 3,
++          "memoryMegabytes": 6144,
+           "version": 1
+         }
+       }
+@@ -373,7 +373,7 @@
+         "one": {
+           "cpu": 1,
+           "fixedMegabytes": 1536,
+-          "floorMegabytes": 3276,
++          "floorMegabytes": 2457,
+           "id": "cargo-test-identity",
+           "jobs": 1,
+           "memoryMegabytes": 2048,
+@@ -382,7 +382,7 @@
+         "preferred": {
+           "cpu": 2,
+           "fixedMegabytes": 1536,
+-          "floorMegabytes": 3276,
++          "floorMegabytes": 2457,
+           "id": "cargo-test-identity",
+           "jobs": 2,
+           "memoryMegabytes": 4096,
+@@ -461,30 +461,30 @@
+           "minimumJobs": 1,
+           "operation": "cargo",
+           "perJobMegabytes": 2048,
+-          "preferredJobs": 2,
++          "preferredJobs": 3,
+           "priority": "batch",
+           "rampMilliseconds": 300000,
+           "rampSlot": false,
++          "unitPeakMegabytes": 1088,
+           "minimumMegabytes": 3584,
+-          "floorMegabytes": 2112,
+-          "unitPeakMegabytes": 1088
++          "floorMegabytes": 2112
+         },
+         "one": {
+           "cpu": 1,
+           "fixedMegabytes": 1536,
+-          "floorMegabytes": 3276,
++          "floorMegabytes": 2457,
+           "id": "cargo-test-identity",
+           "jobs": 1,
+           "memoryMegabytes": 2048,
+           "version": 1
+         },
+         "preferred": {
+-          "cpu": 2,
+-          "fixedMegabytes": 1536,
+-          "floorMegabytes": 3276,
+-          "id": "cargo-test-identity",
+-          "jobs": 2,
+-          "memoryMegabytes": 4096,
++          "cpu": 3,
++          "fixedMegabytes": 1536,
++          "floorMegabytes": 2457,
++          "id": "cargo-test-identity",
++          "jobs": 3,
++          "memoryMegabytes": 6144,
+           "version": 1
+         }
+       }
+@@ -669,7 +669,7 @@
+         "one": {
+           "cpu": 1,
+           "fixedMegabytes": 672,
+-          "floorMegabytes": 3276,
++          "floorMegabytes": 2457,
+           "id": "cargo-test-identity",
+           "jobs": 1,
+           "memoryMegabytes": 2048,
+@@ -678,7 +678,7 @@
+         "preferred": {
+           "cpu": 3,
+           "fixedMegabytes": 672,
+-          "floorMegabytes": 3276,
++          "floorMegabytes": 2457,
+           "id": "cargo-test-identity",
+           "jobs": 3,
+           "memoryMegabytes": 6144,
+@@ -850,25 +850,25 @@
+         },
+         "request": {
+           "cpuPerJob": 1,
+-          "curveMegabytes": 6553,
+-          "envelopePerJobMegabytes": 2048,
+-          "fixedMegabytes": 2808,
+-          "id": "cargo-test-identity",
+-          "minimumJobs": 1,
+-          "operation": "cargo",
+-          "perJobMegabytes": 3745,
++          "curveMegabytes": 6962,
++          "envelopePerJobMegabytes": 2048,
++          "fixedMegabytes": 2984,
++          "id": "cargo-test-identity",
++          "minimumJobs": 1,
++          "operation": "cargo",
++          "perJobMegabytes": 3978,
+           "preferredJobs": 1,
+           "priority": "batch",
+           "rampMilliseconds": 60000,
+           "rampSlot": false,
+-          "minimumMegabytes": 6553,
+-          "floorMegabytes": 2112,
+-          "unitPeakMegabytes": 1088
++          "unitPeakMegabytes": 1088,
++          "minimumMegabytes": 6962,
++          "floorMegabytes": 2112
+         },
+         "one": {
+           "cpu": 1,
+-          "fixedMegabytes": 2808,
+-          "floorMegabytes": 3276,
++          "fixedMegabytes": 2984,
++          "floorMegabytes": 2457,
+           "id": "cargo-test-identity",
+           "jobs": 1,
+           "memoryMegabytes": 2048,
+@@ -876,8 +876,8 @@
+         },
+         "preferred": {
+           "cpu": 1,
+-          "fixedMegabytes": 2808,
+-          "floorMegabytes": 3276,
++          "fixedMegabytes": 2984,
++          "floorMegabytes": 2457,
+           "id": "cargo-test-identity",
+           "jobs": 1,
+           "memoryMegabytes": 2048,
+@@ -986,7 +986,7 @@
+         "one": {
+           "cpu": 1,
+           "fixedMegabytes": 1109,
+-          "floorMegabytes": 3276,
++          "floorMegabytes": 2457,
+           "id": "cargo-test-identity",
+           "jobs": 1,
+           "memoryMegabytes": 2048,
+@@ -995,7 +995,7 @@
+         "preferred": {
+           "cpu": 3,
+           "fixedMegabytes": 1109,
+-          "floorMegabytes": 3276,
++          "floorMegabytes": 2457,
+           "id": "cargo-test-identity",
+           "jobs": 3,
+           "memoryMegabytes": 6144,
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/prepared.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/prepared.json
+@@ -19,7 +19,7 @@
+       "cpu": 2,
+       "memoryMegabytes": 128,
+       "fixedMegabytes": 0,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool",
+@@ -50,7 +50,7 @@
+       "cpu": 1,
+       "memoryMegabytes": 64,
+       "fixedMegabytes": 0,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -103,7 +103,7 @@
+       "cpu": 1,
+       "memoryMegabytes": 0,
+       "fixedMegabytes": 2048,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -129,7 +129,7 @@
+       "cpu": 2,
+       "memoryMegabytes": 0,
+       "fixedMegabytes": 3072,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -154,7 +154,7 @@
+       "cpu": 3,
+       "memoryMegabytes": 6144,
+       "fixedMegabytes": 1536,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -232,7 +232,7 @@
+       "cpu": 1,
+       "memoryMegabytes": 0,
+       "fixedMegabytes": 768,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -259,7 +259,7 @@
+       "cpu": 3,
+       "memoryMegabytes": 64,
+       "fixedMegabytes": 0,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -286,7 +286,7 @@
+       "cpu": 1,
+       "memoryMegabytes": 256,
+       "fixedMegabytes": 0,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -313,7 +313,7 @@
+       "cpu": 1,
+       "memoryMegabytes": 1536,
+       "fixedMegabytes": 0,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -340,7 +340,7 @@
+       "cpu": 1,
+       "memoryMegabytes": 4096,
+       "fixedMegabytes": 0,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -367,7 +367,7 @@
+       "cpu": 1,
+       "memoryMegabytes": 6600,
+       "fixedMegabytes": 0,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -394,7 +394,7 @@
+       "cpu": 1,
+       "memoryMegabytes": 1997,
+       "fixedMegabytes": 0,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -421,7 +421,7 @@
+       "cpu": 1,
+       "memoryMegabytes": 1536,
+       "fixedMegabytes": 0,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -448,7 +448,7 @@
+       "cpu": 1,
+       "memoryMegabytes": 5307,
+       "fixedMegabytes": 0,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+@@ -475,7 +475,7 @@
+       "cpu": 1,
+       "memoryMegabytes": 6144,
+       "fixedMegabytes": 0,
+-      "floorMegabytes": 3276
++      "floorMegabytes": 2457
+     },
+     "argv": [
+       "tool"
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/🦀️.rs
+@@ -358,7 +358,11 @@
+         let whole=orchestration+cargo::offload_local_compiler_megabytes(0)+grant.jobs*grant.per_job_megabytes;
+         let least=orchestration+cargo::offload_local_compiler_megabytes(0)+grant.jobs.min(cargo::offload_minimum_jobs())*grant.per_job_megabytes;
+         assert_eq!((wire["minimumJobs"].as_u64(),wire["preferredJobs"].as_u64(),wire["perJobMegabytes"].as_u64(),wire["fixedMegabytes"].as_u64()),(Some(1),Some(1),Some(0),Some(whole)),"{}",row["name"]);
+-        assert_eq!(wire["minimumMegabytes"].as_u64(),(least<whole).then_some(least),"{}",row["name"]);
++        let start_local=cargo::offload_local_compiler_megabytes(0).min(cargo::unit_megabytes(&cargo::lineage(&words).unwrap()));
++        let lean=least-cargo::offload_local_compiler_megabytes(0)+start_local;
++        assert_eq!(wire["minimumMegabytes"].as_u64(),(lean<whole).then_some(least),"{}",row["name"]);
++        assert_eq!(wire["floorMegabytes"].as_u64(),(lean<whole).then_some(lean),"{}",row["name"]);
++        assert_eq!(sized.request.offload_jobs(lean),Some(grant.jobs.min(cargo::offload_minimum_jobs())),"{}",row["name"]);
+         assert_eq!(sized.request.offload_jobs(whole),Some(grant.jobs),"{}",row["name"]);
+         assert_eq!(sized.request.offload_jobs(least),Some(grant.jobs.min(cargo::offload_minimum_jobs())),"{}",row["name"]);
+         assert!(sized.request.offload().is_some()&&sized.base.offload()==sized.request.offload(),"{}",row["name"]);
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts
+@@ -113,6 +113,12 @@
+  return Math.max(1,Math.min(Math.max(1,asked),Math.floor(Math.max(0,reservedMegabytes-orchestrationMegabytes)/Math.max(1,wrapperMegabytes))));
+ }
+ 
++/** 🪫️ The local compiler memory a grant keeps out of its jobs, between the start reserve and the learned reserve.
++ * @see ./🦀️.rs (`offload_kept_local_megabytes`) */
++export function cargoOffloadKeptLocalMegabytesV1(localMegabytes:number,startLocalMegabytes:number,spareMegabytes:number):number{
++ return Math.max(Math.min(startLocalMegabytes,localMegabytes),Math.min(spareMegabytes,localMegabytes));
++}
++
+ /** 🧠️ The compiler memory an offloaded booking keeps for the units that stay local: the largest peak learned for the selected packages, never under `offload.localCompilerMegabytes` and never above four times it.
+  * @see ./🧪️tests/🛰️offload-grant/🧫️cases.json */
+ export function cargoOffloadLocalMegabytesV1(learnedUnitMegabytes:number=0):number{
+@@ -122,9 +128,9 @@
+ 
+ /** 🛰️ The whole memory an offloaded grant asks for and the least it starts with: the orchestrator, the compiler memory of the units that stay local (`offload.localCompilerMegabytes`) and a wrapper for every job (at the least the wrappers of `offload.minimumJobs`).
+  * @see ./🦀️.rs (`offloaded_cargo`) */
+-export function cargoOffloadBookingV1(grant:CargoOffloadGrantV1,localMegabytes:number=cargoOffloadLocalMegabytesV1()):Readonly<{wholeMegabytes:number;leastMegabytes:number}>{
+- const own=grant.fixedMegabytes+localMegabytes;
+- return Object.freeze({wholeMegabytes:own+grant.jobs*grant.perJobMegabytes,leastMegabytes:own+Math.min(grant.jobs,policy.offload.minimumJobs)*grant.perJobMegabytes});
++export function cargoOffloadBookingV1(grant:CargoOffloadGrantV1,localMegabytes:number=cargoOffloadLocalMegabytesV1(),unitMegabytes:number=policy.typicalUnitMegabytes):Readonly<{wholeMegabytes:number;leastMegabytes:number;floorMegabytes:number}>{
++ const own=grant.fixedMegabytes+localMegabytes,wrappers=Math.min(grant.jobs,policy.offload.minimumJobs)*grant.perJobMegabytes;
++ return Object.freeze({wholeMegabytes:own+grant.jobs*grant.perJobMegabytes,leastMegabytes:own+wrappers,floorMegabytes:grant.fixedMegabytes+Math.min(localMegabytes,unitMegabytes)+wrappers});
+ }
+ 
+ /** 🔒️ Caps the jobs a command line names itself at the granted jobs, so an explicit flag can never exceed the grant; a line without such a flag is limited through the environment alone. */
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🦀️.rs
+@@ -234,6 +234,11 @@
+ pub fn offload_local_compiler_megabytes(learned: u64) -> u64 {
+     let floor = POLICY["offload"]["localCompilerMegabytes"].as_u64().expect("Cargo offload local compiler memory");
+     learned.min(4 * floor).max(floor)
++}
++
++/// 🪫 The local compiler memory an offloaded grant keeps out of its jobs: what is left above the orchestrator and the least wrappers (`spare_megabytes`), between the start reserve and the learned reserve. The rest is grown through the ledger when a unit compiles here.
++pub fn offload_kept_local_megabytes(local_megabytes: u64, start_local_megabytes: u64, spare_megabytes: u64) -> u64 {
++    spare_megabytes.clamp(start_local_megabytes.min(local_megabytes), local_megabytes)
+ }
+ 
+ /// 🛰 The jobs an offloaded launch carries for the memory it was granted (the rule of the portable `cargoOffloadJobsV1`): one per wrapper above the orchestrator, at least one, at most the `asked` jobs of the whole booking.
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🛰️offload-grant/🐍️oracle.py
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🛰️offload-grant/🐍️oracle.py
+@@ -59,7 +59,12 @@
+ 
+ 
+ def booking(row):
+-    return {"whole": row["fixed"] + rule["localCompilerMegabytes"] + row["jobs"] * row["wrapper"], "least": row["fixed"] + rule["localCompilerMegabytes"] + min(row["jobs"], rule["minimumJobs"]) * row["wrapper"]}
++    wrappers = min(row["jobs"], rule["minimumJobs"]) * row["wrapper"]
++    return {"whole": row["fixed"] + row["local"] + row["jobs"] * row["wrapper"], "least": row["fixed"] + row["local"] + wrappers, "floor": row["fixed"] + min(row["local"], row["unit"]) + wrappers}
+ 
+ 
+-json.dump({"grants": [grant(case) for case in data["cases"]], "jobs": [jobs(row) for row in data["reserved"]], "booking": [booking(row) for row in data["booking"]]}, sys.stdout)
++def kept(row):
++    return sorted((min(row["start"], row["local"]), row["spare"], row["local"]))[1]
++
++
++json.dump({"grants": [grant(case) for case in data["cases"]], "jobs": [jobs(row) for row in data["reserved"]], "booking": [booking(row) for row in data["booking"]], "kept": [kept(row) for row in data["kept"]]}, sys.stdout)
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🛰️offload-grant/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🛰️offload-grant/🟦️.ts
+@@ -3,7 +3,7 @@
+ import{spawnSync}from"node:child_process";
+ import{join}from"node:path";
+ import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
+-import{cargoFleetSlotsV1,cargoOffloadBookingV1,cargoOffloadGrantV1,cargoOffloadJobsV1,cargoOffloadLocalMegabytesV1}from"../../🟦️.ts";
++import{cargoFleetSlotsV1,cargoOffloadBookingV1,cargoOffloadGrantV1,cargoOffloadJobsV1,cargoOffloadKeptLocalMegabytesV1,cargoOffloadLocalMegabytesV1}from"../../🟦️.ts";
+ import vectors from"./🧫️cases.json"with{type:"json"};
+ 
+ const policy=schema.definitions.Policy.const;
+@@ -13,7 +13,7 @@
+ test("the offloaded cargo grant equals the vectors and the independent model",()=>{
+  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️oracle.py")],{input:JSON.stringify({...vectors,rule:policy.offload,globalValueFlags:policy.globalValueFlags}),encoding:"utf8"});
+  expect(run.status,run.stderr).toBe(0);
+- const model=JSON.parse(run.stdout) as {grants:unknown[];jobs:number[];booking:{whole:number;least:number}[]};
++ const model=JSON.parse(run.stdout) as {grants:unknown[];jobs:number[];booking:{whole:number;least:number;floor:number}[];kept:number[]};
+  vectors.cases.forEach((row,at)=>{
+   const grant=cargoOffloadGrantV1(row.arguments,row.environment,row.cores,row.fixed);
+   expect(grant??null,row.name).toEqual(row.grant);
+@@ -24,9 +24,14 @@
+   expect(model.jobs[at],row.name).toBe(row.jobs);
+  });
+  vectors.booking.forEach((row,at)=>{
+-  const booked=cargoOffloadBookingV1({jobs:row.jobs,fixedMegabytes:row.fixed,perJobMegabytes:row.wrapper,localSlots:1});
+-  expect({whole:booked.wholeMegabytes,least:booked.leastMegabytes},row.name).toEqual({whole:row.whole,least:row.least});
+-  expect(model.booking[at],row.name).toEqual({whole:row.whole,least:row.least});
++  const booked=cargoOffloadBookingV1({jobs:row.jobs,fixedMegabytes:row.fixed,perJobMegabytes:row.wrapper,localSlots:1},row.local,row.unit);
++  const expected={whole:row.whole,least:row.least,floor:row.floor};
++  expect({whole:booked.wholeMegabytes,least:booked.leastMegabytes,floor:booked.floorMegabytes},row.name).toEqual(expected);
++  expect(model.booking[at],row.name).toEqual(expected);
++ });
++ vectors.kept.forEach((row,at)=>{
++  expect(cargoOffloadKeptLocalMegabytesV1(row.local,row.start,row.spare),row.name).toBe(row.kept);
++  expect(model.kept[at],row.name).toBe(row.kept);
+  });
+ });
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🛰️offload-grant/🧫️cases.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🛰️offload-grant/🧫️cases.json
+@@ -1,29 +1,44 @@
+ {
+- "learned": [{"name": "no history keeps the floor", "learned": 0, "local": 512}, {"name": "a unit learned below the floor keeps the floor", "learned": 300, "local": 512}, {"name": "the learned 615 MB unit starts with its own need", "learned": 615, "local": 615}, {"name": "a huge unit is capped and grows the rest", "learned": 3538, "local": 2048}],"cases":[
+- {"name":"a check on a healthy fleet follows the fleet: cores plus free slots","arguments":["check","--manifest-path","x/Cargo.toml"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"105"},"cores":10,"fixed":514,"grant":{"jobs":64,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":5}},
+- {"name":"a small fleet carries fewer jobs than the maximum","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"14"},"cores":10,"fixed":1024,"grant":{"jobs":24,"fixedMegabytes":1024,"perJobMegabytes":112,"localSlots":5}},
+- {"name":"an explicit -j below the fleet width caps the jobs","arguments":["check","-j","3","-p","x"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"105"},"cores":10,"fixed":514,"grant":{"jobs":3,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":3}},
+- {"name":"an explicit --jobs above the fleet width is cut to it","arguments":["build","--jobs=200"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"30"},"cores":10,"fixed":600,"grant":{"jobs":40,"fixedMegabytes":600,"perJobMegabytes":112,"localSlots":5}},
+- {"name":"CARGO_BUILD_JOBS of the environment never caps an offloaded build","arguments":["clippy"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"30","CARGO_BUILD_JOBS":"3"},"cores":8,"fixed":514,"grant":{"jobs":38,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":4}},
+- {"name":"a global flag before the subcommand is skipped","arguments":["--color","never","check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"20"},"cores":10,"fixed":514,"grant":{"jobs":30,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":5}},
+- {"name":"a single core host keeps one local slot","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"7"},"cores":1,"fixed":514,"grant":{"jobs":8,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":1}},
+- {"name":"a test run executes binaries here and keeps the local formula","arguments":["test"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"105"},"cores":10,"fixed":514,"grant":null},
+- {"name":"a run keeps the local formula","arguments":["run"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"105"},"cores":10,"fixed":514,"grant":null},
+- {"name":"no probe answer keeps the local formula","arguments":["check"],"environment":{},"cores":10,"fixed":514,"grant":null},
+- {"name":"an empty fleet keeps the local formula","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"0"},"cores":10,"fixed":514,"grant":null},
+- {"name":"a malformed answer keeps the local formula","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"many"},"cores":10,"fixed":514,"grant":null},
+- {"name":"a negative answer keeps the local formula","arguments":["check"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"-4"},"cores":10,"fixed":514,"grant":null},
+- {"name":"a -j after the delimiter belongs to the program and caps nothing","arguments":["check","--","-j","2"],"environment":{"SEMIO_OFFLOAD_FLEET_SLOTS":"10"},"cores":10,"fixed":514,"grant":{"jobs":20,"fixedMegabytes":514,"perJobMegabytes":112,"localSlots":5}}
+-],
+-"reserved":[
+-  {"name": "the grant of a running check (1248 MB over a 352 MB orchestrator) keeps its local compiler memory and carries fewer wrappers", "asked": 8, "orchestration": 864, "wrapper": 112, "reserved": 1248, "jobs": 3},
+- {"name":"the whole booking carries every asked job","asked":64,"orchestration":514,"wrapper":112,"reserved":7682,"jobs":64},
+- {"name":"a reduced start carries the jobs it has wrappers for","asked":64,"orchestration":514,"wrapper":112,"reserved":1410,"jobs":8},
+- {"name":"more memory than asked never carries more jobs than asked","asked":20,"orchestration":514,"wrapper":112,"reserved":9000,"jobs":20},
+- {"name":"a grant below the orchestrator still carries one job","asked":64,"orchestration":514,"wrapper":112,"reserved":400,"jobs":1},
+- {"name":"a partial wrapper is not a job","asked":64,"orchestration":514,"wrapper":112,"reserved":1185,"jobs":5}
+-],
+-"booking":[
+- {"name":"64 jobs","jobs":64,"fixed":514,"wrapper":112,"whole":8194,"least":1922},
+- {"name":"fewer jobs than the minimum start","jobs":3,"fixed":514,"wrapper":112,"whole":1362,"least":1362}
+-]}
++  "learned": [
++    {"name": "no history keeps the floor", "learned": 0, "local": 512},
++    {"name": "a unit learned below the floor keeps the floor", "learned": 300, "local": 512},
++    {"name": "the learned 615 MB unit starts with its own need", "learned": 615, "local": 615},
++    {"name": "a huge unit is capped and grows the rest", "learned": 3538, "local": 2048}
++  ],
++  "cases": [
++    {"name": "a check on a healthy fleet follows the fleet: cores plus free slots", "arguments": ["check", "--manifest-path", "x/Cargo.toml"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "105"}, "cores": 10, "fixed": 514, "grant": {"jobs": 64, "fixedMegabytes": 514, "perJobMegabytes": 112, "localSlots": 5}},
++    {"name": "a small fleet carries fewer jobs than the maximum", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "14"}, "cores": 10, "fixed": 1024, "grant": {"jobs": 24, "fixedMegabytes": 1024, "perJobMegabytes": 112, "localSlots": 5}},
++    {"name": "an explicit -j below the fleet width caps the jobs", "arguments": ["check", "-j", "3", "-p", "x"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "105"}, "cores": 10, "fixed": 514, "grant": {"jobs": 3, "fixedMegabytes": 514, "perJobMegabytes": 112, "localSlots": 3}},
++    {"name": "an explicit --jobs above the fleet width is cut to it", "arguments": ["build", "--jobs=200"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "30"}, "cores": 10, "fixed": 600, "grant": {"jobs": 40, "fixedMegabytes": 600, "perJobMegabytes": 112, "localSlots": 5}},
++    {"name": "CARGO_BUILD_JOBS of the environment never caps an offloaded build", "arguments": ["clippy"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "30", "CARGO_BUILD_JOBS": "3"}, "cores": 8, "fixed": 514, "grant": {"jobs": 38, "fixedMegabytes": 514, "perJobMegabytes": 112, "localSlots": 4}},
++    {"name": "a global flag before the subcommand is skipped", "arguments": ["--color", "never", "check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "20"}, "cores": 10, "fixed": 514, "grant": {"jobs": 30, "fixedMegabytes": 514, "perJobMegabytes": 112, "localSlots": 5}},
++    {"name": "a single core host keeps one local slot", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "7"}, "cores": 1, "fixed": 514, "grant": {"jobs": 8, "fixedMegabytes": 514, "perJobMegabytes": 112, "localSlots": 1}},
++    {"name": "a test run executes binaries here and keeps the local formula", "arguments": ["test"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "105"}, "cores": 10, "fixed": 514, "grant": null},
++    {"name": "a run keeps the local formula", "arguments": ["run"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "105"}, "cores": 10, "fixed": 514, "grant": null},
++    {"name": "no probe answer keeps the local formula", "arguments": ["check"], "environment": {}, "cores": 10, "fixed": 514, "grant": null},
++    {"name": "an empty fleet keeps the local formula", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "0"}, "cores": 10, "fixed": 514, "grant": null},
++    {"name": "a malformed answer keeps the local formula", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "many"}, "cores": 10, "fixed": 514, "grant": null},
++    {"name": "a negative answer keeps the local formula", "arguments": ["check"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "-4"}, "cores": 10, "fixed": 514, "grant": null},
++    {"name": "a -j after the delimiter belongs to the program and caps nothing", "arguments": ["check", "--", "-j", "2"], "environment": {"SEMIO_OFFLOAD_FLEET_SLOTS": "10"}, "cores": 10, "fixed": 514, "grant": {"jobs": 20, "fixedMegabytes": 514, "perJobMegabytes": 112, "localSlots": 5}}
++  ],
++  "reserved": [
++    {"name": "the grant of a running check (1248 MB over a 352 MB orchestrator) keeps its local compiler memory and carries fewer wrappers", "asked": 8, "orchestration": 864, "wrapper": 112, "reserved": 1248, "jobs": 3},
++    {"name": "the whole booking carries every asked job", "asked": 64, "orchestration": 514, "wrapper": 112, "reserved": 7682, "jobs": 64},
++    {"name": "a reduced start carries the jobs it has wrappers for", "asked": 64, "orchestration": 514, "wrapper": 112, "reserved": 1410, "jobs": 8},
++    {"name": "more memory than asked never carries more jobs than asked", "asked": 20, "orchestration": 514, "wrapper": 112, "reserved": 9000, "jobs": 20},
++    {"name": "a grant below the orchestrator still carries one job", "asked": 64, "orchestration": 514, "wrapper": 112, "reserved": 400, "jobs": 1},
++    {"name": "a partial wrapper is not a job", "asked": 64, "orchestration": 514, "wrapper": 112, "reserved": 1185, "jobs": 5}
++  ],
++  "booking": [
++    {"name": "64 jobs", "jobs": 64, "fixed": 514, "wrapper": 112, "whole": 9730, "least": 3458, "local": 2048, "unit": 1088, "floor": 2498},
++    {"name": "fewer jobs than the minimum start", "jobs": 3, "fixed": 514, "wrapper": 112, "whole": 2898, "least": 2898, "local": 2048, "unit": 1088, "floor": 1938},
++    {"name": "a check with a large learned unit starts with one checked unit", "jobs": 64, "fixed": 1024, "wrapper": 112, "local": 2048, "unit": 640, "whole": 10240, "least": 3968, "floor": 2560}
++  ],
++  "kept": [
++    {"name": "the whole booking keeps the learned reserve", "local": 2048, "start": 640, "spare": 8000, "kept": 2048},
++    {"name": "a reduced start keeps one unit", "local": 2048, "start": 640, "spare": 640, "kept": 640},
++    {"name": "memory above the floor goes to the reserve first", "local": 2048, "start": 640, "spare": 1500, "kept": 1500},
++    {"name": "never under the start reserve", "local": 2048, "start": 640, "spare": 0, "kept": 640},
++    {"name": "a small learned reserve bounds the start", "local": 512, "start": 640, "spare": 0, "kept": 512}
++  ]
++}
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🐍️.py
+@@ -13,6 +13,8 @@
+         if growth["megabytes"] <= room:
+             started.append(growth["id"])
+             room -= growth["megabytes"]
++    if case.get("newerMegabytes", room + 1) <= room:
++        started.append("newer00000000001")
+     return started
+ 
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🟦️.ts
+@@ -18,7 +18,7 @@
+  const waited=waitedSeconds*1000,ledger:HostGrantV1[]=[{id:holder,operation:"command",jobs:1,cpu:1,reservedMegabytes:fixture.holderReservedMegabytes,admittedAtMs:row.holder==="older"?now-3_600_000:now-waited+500,observedMegabytes:fixture.holderReservedMegabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0}];
+  const base:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:0,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null};
+  const host=withUnmanagedHostV1({...base,availableMegabytes:hostFloorMegabytesV1(policy,base)+row.roomMegabytes},ledger);
+- const queue:HostWaiterV1[]=[{request:{...request("head",fixture.headMegabytes),...(row as {headMarkedTop?:boolean}).headMarkedTop===true?{priority:"top" as const}:{}},arrivedAtMs:now-waited,pid:1,startMs:1},...row.growths.map(growth=>({request:request(growth.id,growth.megabytes,`unit-growth:${holder}`),arrivedAtMs:now-waited+1000,pid:1,startMs:1}))];
++ const queue:HostWaiterV1[]=[{request:{...request("head",fixture.headMegabytes),...(row as {headMarkedTop?:boolean}).headMarkedTop===true?{priority:"top" as const}:{}},arrivedAtMs:now-waited,pid:1,startMs:1},...row.growths.map(growth=>({request:request(growth.id,growth.megabytes,`unit-growth:${holder}`),arrivedAtMs:now-waited+1000,pid:1,startMs:1})),...(row as {newerMegabytes?:number}).newerMegabytes===undefined?[]:[{request:request("newer00000000001",(row as {newerMegabytes?:number}).newerMegabytes!),arrivedAtMs:now-waited+2000,pid:1,startMs:1}]];
+  return evaluateHostCapacityV1(policy,host,ledger,queue,now).decisions.filter(decision=>decision.verdict==="admit"&&decision.id!=="head").map(decision=>decision.id).sort();
+ };
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🦀️.rs
+@@ -46,6 +46,9 @@
+     for growth in row["growths"].as_array().unwrap() {
+         queue.push(json!({"request": request(growth["id"].as_str().unwrap(), &growth["megabytes"], Some(format!("unit-growth:{HOLDER}"))), "arrivedAtMs": NOW - waited + 1000., "pid": 1, "startMs": 1}));
+     }
++    if let Some(megabytes) = row.get("newerMegabytes") {
++        queue.push(json!({"request": request("newer00000000001", megabytes, None), "arrivedAtMs": NOW - waited + 2000., "pid": 1, "startMs": 1}));
++    }
+     let evaluation = evaluate(&policy, &host, &ledger, &queue, NOW, &|| false).expect("evaluation");
+     let mut ids: Vec<String> = evaluation["decisions"].as_array().unwrap().iter().filter(|decision| decision["verdict"] == "admit" && decision["id"] != "head").map(|decision| decision["id"].as_str().unwrap().to_owned()).collect();
+     ids.sort();
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⚖️head-growth/🧫️fixtures/🔣️.json
+@@ -1,9 +1,10 @@
+ {
+- "_comment": "Hand-authored inputs: one machine of 16384 MB, one running grant of 1500 MB that is reserved and resident, an aged head of 3072 MB, growth bookings of that grant (`unit-growth:<grant>`). `roomMegabytes` is the memory above the floor. `holder` says whether the grant started before the head arrived (`older`) or after (`newer`). `waitedSeconds` are the waits of the head inside the window between the aging bound and the starved bound. `admitted` is derived by the independent Python oracle (`🐍️.py`), not by the code: the TypeScript decision and the Rust decision must agree with it. `headMarkedTop`: the head is the target of `repo scheduler prioritize` (class top). A running build gets the memory of its next unit before any waiting request.",
++ "_comment": "Hand-authored inputs: one machine of 16384 MB, one running grant of 1500 MB that is reserved and resident, an aged head of 3072 MB, growth bookings of that grant (`unit-growth:<grant>`). `roomMegabytes` is the memory above the floor. `holder` says whether the grant started before the head arrived (`older`) or after (`newer`). `waitedSeconds` are the waits of the head inside the window between the aging bound and the starved bound. `admitted` is derived by the independent Python oracle (`🐍️.py`), not by the code: the TypeScript decision and the Rust decision must agree with it. `headMarkedTop`: the head is the target of `repo scheduler prioritize` (class top). A running build gets the memory of its next unit before any waiting request. `newerMegabytes`: an ordinary request that arrives after the growths; it is never admitted before them.",
+  "totalMegabytes": 16384,
+  "headMegabytes": 3072,
+  "holderReservedMegabytes": 1500,
+  "waitedSeconds": [
++  121,
+   301,
+   1050,
+   1799
+@@ -101,6 +102,21 @@
+    "admitted": [
+     "growth0000000001"
+    ]
++  },
++  {
++   "name": "a unit of a leanly started run gets its 2048 MB growth before a newer request, however long it has waited past the wrapper's 120 s",
++   "holder": "older",
++   "roomMegabytes": 2655,
++   "newerMegabytes": 2048,
++   "growths": [
++    {
++     "id": "growth0000000001",
++     "megabytes": 2048
++    }
++   ],
++   "admitted": [
++    "growth0000000001"
++   ]
+   }
+  ]
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts
+@@ -12,7 +12,7 @@
+ import { hostCapacityDirectoryV1, hostFloorMegabytesV1, hostLearnCeilingV1, measuredHostPeakV1, learnableHostRunV1, newHostCapacityIdV1, readHostEstimateStoreV1, recordHostOutcomeV1, sizeGateRequestV1, sizeHostRequestV1, updateHostEstimateStoreV1, withHostCapacityV1, type HostActionKindV1, type HostCapacityPolicyV1, type HostCapacityPortsV1, type HostRunV1 } from "../../🏗️build/🌡️host-capacity/🟦️.ts";
+ import { hostProfileV1 } from "../../🏗️build/🌡️host-capacity/🪞️profile/🟦️.ts";
+ import { lockedCargoArgumentsV1 } from "../../🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🟦️.ts";
+-import { cargoUnitlessPeakV1, cargoPeakHintOfLineageV1, CARGO_GRANT_POLICY_V1, boundCargoRequestV1, cargoOffloadBookingV1, cargoOffloadGrantV1, cargoOffloadJobsV1, cargoOffloadLocalMegabytesV1, capCargoGrantJobsV1, cargoFrozenLockCommandV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
++import { cargoUnitlessPeakV1, cargoPeakHintOfLineageV1, CARGO_GRANT_POLICY_V1, boundCargoRequestV1, cargoOffloadBookingV1, cargoOffloadGrantV1, cargoOffloadJobsV1, cargoOffloadKeptLocalMegabytesV1, cargoOffloadLocalMegabytesV1, capCargoGrantJobsV1, cargoFrozenLockCommandV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
+ import { findToolV1, toolCommandNameV1, toolForCommandV1, toolCallerAllowedV1, toolLanguageV1, toolMessageV1, TOOL_REGISTRY_V1, type ToolEntryV1, type ToolRegistryV1 } from "../📖️registry/🟦️.ts";
+ import { resolveToolV1, systemToolHostV1, toolRootV1, type ToolHostV1, type ToolResolutionV1 } from "../🔎️resolve/🟦️.ts";
+ import { toolEnvironmentV1 } from "../🌿️environment/🟦️.ts";
+@@ -70,9 +70,10 @@
+     let request = sized;
+     const offload = cargo ? cargoOffloadGrantV1(ask.arguments!, environment, availableParallelism(), Math.min(sized.fixedMegabytes, CARGO_GRANT_POLICY_V1.orchestration.floorMegabytes)) : undefined;
+     const offloadLocal = offload === undefined ? 0 : cargoOffloadLocalMegabytesV1(cargoPeakHintOfLineageV1(directory, lineage));
++    const offloadUnit = CARGO_GRANT_POLICY_V1.subcommandUnitMegabytes[lineage[1]?.split(":")[1] as keyof typeof CARGO_GRANT_POLICY_V1.subcommandUnitMegabytes] ?? CARGO_GRANT_POLICY_V1.typicalUnitMegabytes;
+     if (offload !== undefined) {
+-      const booking = cargoOffloadBookingV1(offload, offloadLocal);
+-      request = { ...sized, minimumJobs: 1, preferredJobs: 1, fixedMegabytes: booking.wholeMegabytes, perJobMegabytes: 0, ...booking.leastMegabytes < booking.wholeMegabytes ? { minimumMegabytes: booking.leastMegabytes } : {} };
++      const booking = cargoOffloadBookingV1(offload, offloadLocal, offloadUnit);
++      request = { ...sized, minimumJobs: 1, preferredJobs: 1, fixedMegabytes: booking.wholeMegabytes, perJobMegabytes: 0, ...booking.floorMegabytes < booking.wholeMegabytes ? { minimumMegabytes: booking.leastMegabytes, floorMegabytes: booking.floorMegabytes } : {} };
+     } else if (cargo) {
+       const store = readHostEstimateStoreV1(directory);
+       request = boundCargoRequestV1(sizeGateRequestV1(policy, store, "cargo", sized, capacity, now, { declared: sized, lineage }), Math.floor(capacity * policy.estimates.maximumShareBasisPoints / 10000), cargoUnitlessPeakV1(measuredHostPeakV1(policy, store, lineage, now), lineage[1]?.split(":")[1]), lineage[1]?.split(":")[1]);
+@@ -87,7 +88,7 @@
+     const control = Object.freeze({ signal: controller.signal, remainingMilliseconds: () => null, publish: () => undefined, yieldContinuation: () => new Promise<void>(done => setImmediate(done)) });
+     try {
+       return await withHostCapacityV1({ ...ports.gate, directory, policy, request, control, environment, ...learn === undefined ? {} : { learn }, ...ports.write === undefined ? {} : { write: ports.write } }, async handle => {
+-        const jobs = offload === undefined ? handle.jobs : cargoOffloadJobsV1(offload.jobs, offload.fixedMegabytes + offloadLocal, offload.perJobMegabytes, handle.reservedMegabytes);
++        const jobs = offload === undefined ? handle.jobs : cargoOffloadJobsV1(offload.jobs, offload.fixedMegabytes + cargoOffloadKeptLocalMegabytesV1(offloadLocal, Math.min(offloadLocal, offloadUnit), handle.reservedMegabytes - offload.fixedMegabytes - Math.min(offload.jobs, CARGO_GRANT_POLICY_V1.offload.minimumJobs) * offload.perJobMegabytes), offload.perJobMegabytes, handle.reservedMegabytes);
+         const result = await body({ environment: cargo ? { ...handle.environment, ...cargoGrantEnvironmentV1(jobs, environment, ask.cwd ?? process.cwd()), ...offload === undefined ? {} : { [CARGO_GRANT_POLICY_V1.offload.localSlotsEnvironment]: String(Math.min(offload.localSlots, jobs)) } } : handle.environment, jobs });
+         const outcome = result as { status?: number | null; signal?: string | null } | undefined;
+         failed = typeof outcome === "object" && outcome !== null && (outcome.status !== undefined && outcome.status !== 0 || typeof outcome.signal === "string");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧪️tests/🦀️.rs
+@@ -192,3 +192,21 @@
+         assert!(render(&schema).unwrap_err().contains("protobuf field numbers"), "{numbers}");
+     }
+ }
++
++#[test]
++fn rust_structs_refuse_an_absent_required_nullable_member() {
++    let fixture: Value = serde_json::from_str(REQUIRED_NULLABLE).unwrap();
++    let module = |schema: &Value| model::SchemaModule { dir: PathBuf::from("/fixture"), json_path: PathBuf::from("/fixture/🔣️.json"), schema: json::parse(&schema.to_string()).unwrap(), id: fixture["schema"]["$id"].as_str().unwrap().to_owned(), twins: vec![model::Facet::Rust], definitions: json::Map::default() };
++    let body = |text: String| text[text.find(" {\n").unwrap() + 3..text.len() - 2].lines().map(str::to_owned).collect::<Vec<_>>();
++    let lines = |key: &str| fixture["rust"][key].as_array().unwrap().iter().map(|line| line.as_str().unwrap().to_owned()).collect::<Vec<_>>();
++    let leaf = [module(&fixture["schema"])];
++    assert_eq!(body(rust::render_leaf_struct(&leaf[0], &Index::new(&leaf)).map_err(|text| text.en).unwrap().unwrap()), lines("leafFields"));
++    let mut annotated = fixture["schema"].clone();
++    annotated["x-semio-rust"] = fixture["rust"]["record"].clone();
++    let record = [module(&annotated)];
++    assert_eq!(body(rust::render_record_struct(&record[0], &Index::new(&record), None).map_err(|text| text.en).unwrap().unwrap()), lines("recordFields"));
++    annotated["properties"]["requiredNullable"]["x-semio-rust"] = serde_json::json!({ "attributes": fixture["rust"]["stated"] });
++    let stated = [module(&annotated)];
++    let kept = body(rust::render_record_struct(&stated[0], &Index::new(&stated), None).map_err(|text| text.en).unwrap().unwrap()).into_iter().filter(|line| line.starts_with("    #[")).collect::<Vec<_>>();
++    assert_eq!(kept, lines("stated").iter().map(|line| format!("    {line}")).collect::<Vec<_>>());
++}

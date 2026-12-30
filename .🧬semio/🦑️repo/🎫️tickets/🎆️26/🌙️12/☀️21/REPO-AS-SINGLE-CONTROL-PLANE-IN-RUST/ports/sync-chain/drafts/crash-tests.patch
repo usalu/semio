@@ -1,0 +1,136 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏁️race.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏁️race.ts
+@@ -21,12 +21,24 @@
+ import fixture from "../../🛡️resilience/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
+ 
+ type Fault={op:string;match:string;code:string;left:number};
+-let faults:Fault[]=[],hook:((op:string,path:string)=>void|Promise<void>)|undefined,readDelay:((path:string)=>number)|undefined;
++let native:((op:string,from:string,to:string)=>void)|undefined,faults:Fault[]=[],hook:((op:string,path:string)=>void|Promise<void>)|undefined,readDelay:((path:string)=>number)|undefined;
+ const originals={...real};
++const taken=new Set<string>(),refused=new Map<string,string>();
++const staged=/[\\/]sets[\\/][^\\/]+[\\/]staged[\\/]/,aside=/[\\/]sets[\\/][^\\/]+[\\/](undo|staged)[\\/]/;
+ const wrap=(op:string)=>async(...args:unknown[])=>{
+- const path=args.map(String).join("\0"),fault=faults.find(item=>item.op===op&&item.left>0&&path.includes(item.match));
+- if(fault){fault.left--;throw Object.assign(Error(`${fault.code}: injected, ${op}`),{code:fault.code});}
+- await hook?.(op,path);
++ const [from,to]=args.map(String),install=(op==="link"||op==="copyFile")&&staged.test(from!),take=op==="rename"&&aside.test(to??"")&&!aside.test(from!);
++ native?.(op,from!,to!);
++ const replaced=install&&taken.has(to!),kind=install?"rename":op,path=take?`${to}\0${from}`:args.map(String).join("\0");
++ if(install&&op==="copyFile"&&refused.has(to!)){const code=refused.get(to!)!;refused.delete(to!);throw Object.assign(Error(`${code}: injected, ${op}`),{code});}
++ if(!replaced){
++  const fault=faults.find(item=>(item.op===kind||item.op==="unlink"&&op==="rename")&&item.left>0&&path.includes(item.match));
++  try{
++   if(fault){fault.left--;throw Object.assign(Error(`${fault.code}: injected, ${op}`),{code:fault.code});}
++   await hook?.(kind,path);
++  }catch(error){if(install&&op==="link")refused.set(to!,(error as {code:string}).code);throw error;}
++ }
++ if(take)taken.add(from!);
++ if(install)taken.delete(to!);
+  const result=await (originals as unknown as Record<string,(...inner:unknown[])=>unknown>)[op]!(...args);
+  const delay=op==="open"?readDelay?.(String(args[0])):undefined;
+  if(delay){
+@@ -35,13 +47,16 @@
+  }
+  return result;
+ };
+-mock.module("node:fs/promises",()=>({...originals,...Object.fromEntries(["rename","unlink","copyFile","symlink","stat","lstat","open","readdir"].map(op=>[op,wrap(op)]))}));
++mock.module("node:fs/promises",()=>({...originals,...Object.fromEntries(["rename","link","unlink","copyFile","symlink","stat","lstat","open","readdir"].map(op=>[op,wrap(op)]))}));
+ const {applyQueue,closeReplicaV1,compactV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,runV1,seedV1,verifyV1}=await import("../🟦️.ts");
+ 
+ const scratch:string[]=[];
+ const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`replica-race-${label}-`));scratch.push(path);return path;};
+ afterAll(()=>{faults=[];hook=undefined;readDelay=undefined;for(const path of scratch)rmSync(path,{recursive:true,force:true});},300_000);
+ 
++/** 📤️ Publishes one path per round: the paths of one round are one change set, which is applied or refused as a whole. */
++const publishEach=async(replica:Parameters<typeof publishOnceV1>[0],paths:readonly string[])=>{for(const path of paths)await publishOnceV1(replica,undefined,[path]);};
++
+ for(const code of ["EINVAL","ENOENT"])test(`an apply whose rename races with a directory removal (${code}) is retried in place and reported as no error`,async()=>{
+  const store=temp("store"),events:ReplicaEventV1[]=[],options=(name:string)=>({worktree:temp(name),storeRoot:store,originId:name,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0});
+  const a=options("a"),b=options("b");
+@@ -104,7 +119,7 @@
+  const {a,b,clock,store}=await pair(),first=await openReplicaV1(a),second=await openReplicaV1(b);
+  try{
+   put(a,"busy.txt","arriving");put(a,"unrelated.txt","ready");
+-  await publishOnceV1(first);
++  await publishEach(first,["busy.txt","unrelated.txt"]);
+   const db=new Database(":memory:"),started=clock.ms,source=blobPathV1(store,createHash("sha256").update("arriving").digest("hex"));
+   let reads=0;hook=(op,path)=>{if(op==="open"&&path.startsWith(source+"\0"))reads++;};
+   try{
+@@ -146,7 +161,7 @@
+  try{
+   const paths=Array.from({length:fixture.blockedPaths},(_,at)=>"cohort-held/"+at+".txt");
+   for(const path of paths)put(a,path,"held");
+-  await publishOnceV1(first);
++  await publishEach(first,paths);
+   faults=[{op:"rename",match:"cohort-held",code:"EBUSY",left:fixture.blockedPaths*3}];
+   expect(await followOnceV1(second)).toMatchObject({events:fixture.blockedPaths,applied:0,queued:fixture.blockedPaths});
+   expect(faults[0]!.left).toBe(fixture.blockedPaths*2);
+@@ -214,14 +229,10 @@
+    await followOnceV1(second);
+    if(row.readOnly)chmodSync(target,0o444);
+    let late=row.lateFailures;
+-   hook=(op,paths)=>{
+-    if(op!=="rename")return;
+-    const [from,to]=paths.split("\0");
+-    if(from!.includes("displaced-"))return;
+-    if(from===target&&to!.includes("displaced-")){if(row.asideBlocked)throw Object.assign(Error("EPERM: held open without delete sharing"),{code:"EPERM"});return;}
+-    if(to!==target)return;
+-    if(existsSync(target)&&(row.running||(lstatSync(target).mode&0o200)===0))throw Object.assign(Error("EPERM: access denied"),{code:"EPERM"});
+-    if(!existsSync(target)&&late>0){late--;throw Object.assign(Error("EPERM: access denied"),{code:"EPERM"});}
++   const refuse=(reason:string):never=>{throw Object.assign(Error(`EPERM: ${reason}`),{code:"EPERM"});};
++   native=(op,from,to)=>{
++    if(op==="rename"&&from===target&&aside.test(to)&&row.asideBlocked)refuse("held open without delete sharing");
++    if((op==="link"||op==="copyFile")&&to===target&&staged.test(from)&&late>0){if(op==="copyFile")late--;refuse("access denied");}
+    };
+    put(a,name,"new content, longer");await publishOnceV1(first);
+    const expected=db.query(`select case when (?1=1 and ?2=1) or (?1=1 and ?3>0) then 'blocked' else 'installed' end as outcome`)
+@@ -234,27 +245,26 @@
+    if(installed)expect(readdirSync(second.paths.tmp)).toEqual([]);
+    else expect(readdirSync(second.paths.tmp)).toHaveLength(1);
+    if(!installed){
+-    hook=undefined;chmodSync(target,0o644);clock.ms+=60_000;
++    native=undefined;chmodSync(target,0o644);clock.ms+=60_000;
+     expect(await followOnceV1(second)).toMatchObject({applied:1,queued:0});
+     expect(readFileSync(target,"utf8")).toBe("new content, longer");
+    }
+-  }finally{hook=undefined;db.close();await closeReplicaV1(first);await closeReplicaV1(second);}
++  }finally{native=undefined;db.close();await closeReplicaV1(first);await closeReplicaV1(second);}
+  },60_000);
+ }
+ 
+-test("a delete of a read-only target clears the attribute and removes it, and a refused removal puts the attribute back",async()=>{
++test("a delete of a read-only target moves it aside like any other, and a refused move leaves it as it was",async()=>{
+  const {a,b,clock}=await pair(),first=await openReplicaV1(a),second=await openReplicaV1(b),target=join(b.worktree,"gone.txt");
+  try{
+   put(a,"gone.txt","bye");await publishOnceV1(first);await followOnceV1(second);
+   chmodSync(target,0o444);
+   rmSync(join(a.worktree,"gone.txt"));await publishOnceV1(first);
+-  hook=(op,paths)=>{if(op==="unlink"&&paths===target&&(lstatSync(target).mode&0o200)===0)throw Object.assign(Error("EPERM: read-only"),{code:"EPERM"});};
+   expect(await followOnceV1(second)).toMatchObject({applied:1,queued:0});
+   expect(existsSync(target)).toBe(false);
+   put(a,"gone2.txt","bye");await publishOnceV1(first);await followOnceV1(second);
+   const other=join(b.worktree,"gone2.txt");
+   chmodSync(other,0o444);rmSync(join(a.worktree,"gone2.txt"));await publishOnceV1(first);
+-  hook=(op,paths)=>{if(op==="unlink"&&paths===other)throw Object.assign(Error("EPERM: held"),{code:"EPERM"});};
++  hook=(op,paths)=>{if(op==="rename"&&paths.split("\0")[1]===other)throw Object.assign(Error("EPERM: held"),{code:"EPERM"});};
+   clock.ms+=1000;
+   expect(await followOnceV1(second)).toMatchObject({applied:0,queued:1});
+   expect(lstatSync(other).mode&0o200).toBe(0);
+@@ -265,7 +275,7 @@
+  const {a,b}=await pair(),first=await openReplicaV1(a),module="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree";
+  for(let n=0;n<30;n++)put(a,`a-backlog/${String(n).padStart(2,"0")}.txt`,`backlog ${n}`);
+  put(a,`${module}/🔁️replica/🟦️.ts`,"export const code=1;\n");put(a,`${module}/🚦️canary/🟦️.ts`,"export const canary=1;\n");
+- await publishOnceV1(first);
++ await publishEach(first,[...Array.from({length:30},(_,n)=>`a-backlog/${String(n).padStart(2,"0")}.txt`),`${module}/🔁️replica/🟦️.ts`,`${module}/🚦️canary/🟦️.ts`]);
+  const second=await openReplicaV1({...b,concurrency:1}),order:string[]=[];
+  hook=(op,paths)=>{if(op!=="rename")return;const to=paths.split("\0")[1]!;if(to.startsWith(b.worktree))order.push(to.slice(b.worktree.length+1));};
+  try{
+@@ -367,7 +377,7 @@
+  try{
+   const count=completionMs.length+(stallMs===null?0:1);
+   for(let i=0;i<count;i++)put(a,`small-${i}.txt`,"");
+-  await publishOnceV1(first);
++  await publishEach(first,Array.from({length:count},(_,i)=>`small-${i}.txt`));
+   hook=async(op,path)=>{
+    if(op!=="rename"||!path.includes(`\0${join(b.worktree,"small-")}`))return;
+    await probing.promise;

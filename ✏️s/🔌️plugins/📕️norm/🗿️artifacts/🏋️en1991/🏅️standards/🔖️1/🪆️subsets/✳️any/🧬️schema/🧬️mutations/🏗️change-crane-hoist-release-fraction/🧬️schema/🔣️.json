@@ -31,6 +31,7 @@
     },
     "newReleaseFraction": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Suddenly released payload fraction Δm/m",

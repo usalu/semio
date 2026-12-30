@@ -1,0 +1,19 @@
+{
+  "reshape": [
+    { "name": "moved ink", "kind": "ink", "rect": [10, 20, 60, 45], "points": [11, 21, 59, 44], "action": "move", "to": [110, 120, 160, 145], "expected": [111, 121, 159, 144] },
+    { "name": "enlarged ink", "kind": "ink", "rect": [10, 20, 60, 45], "points": [10, 20, 35, 45, 60, 20], "action": "resize", "to": [20, 30, 120, 80], "expected": [20, 30, 70, 80, 120, 30] },
+    { "name": "shrunk line", "kind": "line", "rect": [0, 0, 100, 50], "points": [0, 0, 100, 50], "action": "resize", "to": [10, 10, 60, 35], "expected": [10, 10, 60, 35] },
+    { "name": "moved highlight", "kind": "highlight", "rect": [10, 10, 50, 22], "points": [10, 22, 50, 22, 10, 10, 50, 10], "action": "move", "to": [30, 40, 70, 52], "expected": [30, 52, 70, 52, 30, 40, 70, 40] },
+    { "name": "widened polyline", "kind": "polyline", "rect": [0, 0, 40, 40], "points": [0, 0, 20, 40, 40, 0], "action": "resize", "to": [0, 0, 80, 40], "expected": [0, 0, 40, 40, 80, 0] }
+  ],
+  "drawn": [
+    { "name": "two near strokes form one signature", "strokes": [{ "extra": "10,20,30,40" }, { "extra": "40,40,60,25" }], "signatures": [{ "name": "Signature1", "paths": [[10, 20, 30, 40], [40, 40, 60, 25]], "rect": [9, 19, 61, 41] }] },
+    { "name": "a far stroke starts another signature", "strokes": [{ "extra": "10,20,30,40" }, { "extra": "10,200,40,220" }], "signatures": [{ "name": "Signature1", "paths": [[10, 20, 30, 40]], "rect": [9, 19, 31, 41] }, { "name": "Signature2", "paths": [[10, 200, 40, 220]], "rect": [9, 199, 41, 221] }] },
+    { "name": "another pen colour starts another signature", "strokes": [{ "extra": "10,20,30,40" }, { "extra": "40,40,60,25", "red": 1 }], "signatures": [{ "name": "Signature1", "paths": [[10, 20, 30, 40]], "rect": [9, 19, 31, 41] }, { "name": "Signature2", "paths": [[40, 40, 60, 25]], "rect": [39, 24, 61, 41] }] }
+  ],
+  "typed": [
+    { "name": "a name", "text": "  Ada   Lovelace ", "contents": "Ada Lovelace", "face": "Times-Italic" },
+    { "name": "accented letters", "text": "Jürg Müller", "contents": "Jürg Müller", "face": "Times-Italic" }
+  ],
+  "refused": ["", "   "]
+}

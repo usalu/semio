@@ -3346,7 +3346,7 @@
   },
   "execution": "isolated",
   "executionProtocol": {
-    "appChannelVersion": 26
+    "appChannelVersion": 29
   },
   "quotas": {},
   "contributions": {

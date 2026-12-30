@@ -290,7 +290,7 @@ impl CadPlayApp {
             structure_classic::BODY_KEY => structure_classic::WINDOW_KIND_ID,
             _ => shape::WINDOW_KIND_ID,
         };
-        let active_utility = view_state.active_utility_id.as_deref();
+        let active_utility = view_state.window_utility(None);
         let options = view.runtime.dislocate_options(window_kind_id);
         if let Some(pane) = CadPaneId::all().into_iter().zip(editor_and_interaction_scope::CAD_WORLD_BODY_KEYS).find_map(|(pane, key)| (key == body_key).then_some(pane)) {
             if view.panes.pane(pane).fault.is_some() {

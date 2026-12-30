@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "stable pin",
+      "capturedWindow": "right",
+      "liveWindow": "right",
+      "capturedConfig": "r1",
+      "liveConfig": "r1",
+      "displayedSheet": "sheet-a",
+      "requestedSheet": "sheet-a",
+      "accepted": true
+    },
+    {
+      "name": "pin changed during job",
+      "capturedWindow": "right",
+      "liveWindow": "right",
+      "capturedConfig": "r1",
+      "liveConfig": "r2",
+      "displayedSheet": "sheet-b",
+      "requestedSheet": "sheet-a",
+      "accepted": false
+    },
+    {
+      "name": "sheet differs despite stable pin",
+      "capturedWindow": "right",
+      "liveWindow": "right",
+      "capturedConfig": "r1",
+      "liveConfig": "r1",
+      "displayedSheet": "sheet-b",
+      "requestedSheet": "sheet-a",
+      "accepted": false
+    },
+    {
+      "name": "retired or replaced window",
+      "capturedWindow": "right",
+      "liveWindow": "other",
+      "capturedConfig": "r1",
+      "liveConfig": "r1",
+      "displayedSheet": "sheet-a",
+      "requestedSheet": "sheet-a",
+      "accepted": false
+    }
+  ]
+}

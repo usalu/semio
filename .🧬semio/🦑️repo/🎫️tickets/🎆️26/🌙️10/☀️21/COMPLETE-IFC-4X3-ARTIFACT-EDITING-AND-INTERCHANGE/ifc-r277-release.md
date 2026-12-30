@@ -1,0 +1,9 @@
+# R277 standalone IFC editor release
+
+R277 was staged and independently verified in the Pages checkout. The eight-file inventory totals 6,650,298 bytes with SHA-256 `b8b55dc577e11a07b502baa370e62d1d5296c45ae3bc3f41ca6aa4a5f4410618`.
+
+The IFC4 inspector now edits an exclusive occurrence's native, unit-unset IfcNormalisedRatioMeasure. Exact source decimal validation enforces 0 through 1 before binary64 rounding. The UI accepts natural boundary input such as 1, retains partial drafts, and provides reversible native history and saved-draft replay. The authentic house property #5680 changed from 0.55 to 1 without altering any of the other 6,051 records. The source walker batches Count and ratio slots in one bounded traversal. The guarded batch moved that code to numeric-source.ts and retired count-source.ts. [Ratio integration evidence](ifc4-ratio-integration-report.md)
+
+Exact R277 Chromium passed 12 tests and 95 assertions including Count regression, live worker cancellation, and grid isolation (`20261229T234615302Z-44544-bw20ir`). Stock Firefox 162.0.1 completed the same German ratio edit and exact Undo/Redo (`20261229T234615159Z-44542-9729da`). Output SHA-256 `1d38efc75764162688c1f4764b3402855b9c0f2e0f26e8b18d44657d4242142f` matches the independent WebIFC 0.0.81 result (`20261229T233923694Z-35247-lx44sk`).
+
+Strict candidate and ordinary validation passed (`20261229T234543732Z-43984-rpt73c`, `20261229T234750681Z-46458-d7gbae`). Two independent bundles authenticated (`20261229T234605473Z-44361-9fefg3`). Guarded plan `670275c34d887769a53963d4ea30b39b597c3b39811a30c717761e6f78b0b320` applied successfully (`20261229T234719827Z-45883-aovowq`); the retired file and new import were independently checked (`20261229T234750686Z-46459-99n2hr`). Ordinary package and checkout comparisons passed (`20261229T234839097Z-47445-pprlpr`, `20261229T234844213Z-47900-aly04p`, `20261229T234848343Z-47969-couzmd`).

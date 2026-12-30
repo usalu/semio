@@ -1,0 +1,10 @@
+{
+  "mutation": "specifyDhwSystem",
+  "newDhw": {
+    "dwellingCount": 1,
+    "specificDemandKwhPersonA": 500.0,
+    "storageLossKwhA": 200.0,
+    "distributionLossKwhA": 160.0,
+    "energyCarrier": "natural_gas"
+  }
+}

@@ -45,6 +45,7 @@ export type PluginViewState = {
    * (`windowId` is); it is what lets an app-level panel that authors per-window settings address the
    * pane the user last touched instead of the roster's first entry. */
   readonly focusedWindowId?: string;
+  readonly recentWindowIds?: readonly string[];
   /** 🔓️ The live set of open window instances (base + spawned/split), so `windowMeasures`/`windowEngagements` can return one entry per instance. */
   readonly windowInstances?: readonly { readonly id: string; readonly windowKindId: string }[];
   /** ⏯️ The tool run trace cursor each window instance's renderer echoes, keyed by window instance id: the
@@ -153,7 +154,7 @@ export function parseResolvedPluginViewState(value: unknown): ResolvedPluginView
   const row = Object.fromEntries(Object.entries(object(value)).filter(([, item]) => item !== null));
   const short = ["activeModeId", "activeWindowKindId", "activeUtilityId", "activeToolId", "windowId", "focusedWindowId"];
   const long = VIEW_CONTEXT_LONG_STRING_FIELDS;
-  const allowed = new Set([...short, ...long, "locale", "terminology", "sessionIdentity", "activeUtilityByWindowId", "windowInstances", "toolRunTraceCursorByWindowId", "treeWindows", "treeViewportRows"]);
+  const allowed = new Set([...short, ...long, "locale", "terminology", "sessionIdentity", "activeUtilityByWindowId", "windowInstances", "recentWindowIds", "toolRunTraceCursorByWindowId", "treeWindows", "treeViewportRows"]);
   if (Object.keys(row).some((key) => !allowed.has(key)) || !["en", "de"].includes(row.locale as string) || !["native", "reuse"].includes(row.terminology as string)) throw new Error("view context: explicit supported preferences required");
   for (const key of short) if (row[key] !== undefined) identifier(row[key]);
   for (const key of long) if (row[key] !== undefined && (typeof row[key] !== "string" || Array.from(row[key]).length > VIEW_CONTEXT_LONG_STRING_CHARS)) throw new Error(`view context: invalid panel data at ${key}`);
@@ -179,6 +180,11 @@ export function parseResolvedPluginViewState(value: unknown): ResolvedPluginView
       if (ids.has(id)) throw new Error("view context: repeated window instance");
       ids.add(id);
     }
+  }
+  if (row.recentWindowIds !== undefined) {
+    if (!Array.isArray(row.recentWindowIds) || row.recentWindowIds.length > 64) throw new Error("view context: recent window capacity exceeded");
+    const ids = row.recentWindowIds.map(identifier);
+    if (new Set(ids).size !== ids.length) throw new Error("view context: repeated recent window");
   }
   if (row.toolRunTraceCursorByWindowId !== undefined) {
     const entries = Object.entries(object(row.toolRunTraceCursorByWindowId));
@@ -275,7 +281,7 @@ export function panelViewContext(view: PluginViewState): PluginViewState {
  * Windowed `handleAction` must use this — {@link windowViewContext} alone keeps a stale/absent
  * session `activeToolId`, so retained tool jobs (`fillBuildTick`) never see the armed tool. */
 export function hostArmedViewContext(view: PluginViewState, hostActiveToolId: string | null | undefined, windowId?: string): PluginViewState | undefined {
-  const activeToolId = hostActiveToolId ?? undefined;
+  const activeToolId = hostActiveToolId || undefined;
   const armed = view.activeToolId === activeToolId ? view : { ...view, activeToolId };
   return windowId ? windowViewContext(armed, windowId) : panelViewContext(armed);
 }
@@ -283,13 +289,18 @@ export function hostArmedViewContext(view: PluginViewState, hostActiveToolId: st
 //#endregion 🔌️PluginAndAppContract
 // #endregion 🛂️Manifest
 
+/** 🖱️ A pane’s utility handles gestures before the shared app tool. */
+export function resolveWindowInput(utility: string | null | undefined, tool: string | null | undefined): string | undefined {
+  return utility || tool || undefined;
+}
+
 /** 🎚️ Resolves utilities through exact window ownership; kind requests need an addressed or unique live instance. */
 export function windowUtility(view: PluginViewState, windowId?: string): string | undefined {
   const requested = windowId ?? view.windowId;
   if (requested === undefined) return view.activeUtilityId || undefined;
   const roster = view.windowInstances ?? [];
   let id = requested;
-  if (!roster.some(window => window.id === requested)) {
+  if (requested !== view.windowId && !roster.some(window => window.id === requested)) {
     const candidates = roster.filter(window => window.windowKindId === requested);
     if (candidates.length) {
       const instance = candidates.find(window => window.id === view.windowId) ?? candidates.find(window => window.id === view.focusedWindowId) ?? (candidates.length === 1 ? candidates[0] : undefined);

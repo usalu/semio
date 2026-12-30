@@ -67,7 +67,7 @@ fn the_default_places_of_the_cases_overlap_nothing() {
 #[test]
 fn every_evaluated_case_has_a_result_diagram_bound_to_its_checks() {
     let document = document();
-    let report = semio_s_artifact_norm_en1994_inferences::evaluate(&document);
+    let report = semio_s_plugin_norm_compliance::incremental_evaluation::evaluate_units::<semio_s_artifact_norm_en1994_inferences::En1994Units>(&document);
     let list = diagrams::diagrams(&document, &report, None);
     let mut found = 0;
     for case in &document.cases {

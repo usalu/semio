@@ -1,0 +1,9 @@
+# WFC Pages and device contract audit
+
+The ordinary promotion owner `readSitePromotionCandidateV1` requires the caller-pinned manifest SHA-256, validates its schema and each listed file length and SHA-256, rejects links and special files, and requires `index.html`; promotion retains protected top-level `.git`, `CNAME`, and `README.md`. See `pages-receipt-promotion-audit.md`. A valid manifest alone does not establish browser acceptance.
+
+`wfc-packed-smoke.ts` checks that the current manifest is a regular file, validates its entries, duplicate paths and budget, and pins its digest again after the run. Its matrix covers both locales and desktop/mobile viewports with `browserContextTouchV1`; it checks localized landing and example labels and fill/preview status. It does not configure or assert reduced motion. This is a coverage gap, not evidence that the application fails reduced motion.
+
+`grid2d-packed-png-picker.ts` validates the candidate using the same promotion owner and pin before and after the scenario. It explicitly requires EN and DE verdicts, checks the localized picker command, imports a PNG and checks undo. The existing picker note records that this runner reached its missing-directory guard but had not yet run against a packed candidate; candidate-specific picker behavior therefore remains unproved by that record. `mobile-picker-diagnostic.ts` creates a touch-enabled 390-by-844 English context, but is a diagnostic rather than a bilingual acceptance matrix.
+
+The existing documented candidate-specific picker ingress is `SEMIO_LANGUAGE=en repo tools exec --light bun -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️22/WFC-PRODUCTION-READY-END-TO-END/grid2d-packed-png-picker.ts <published-directory>`. This audit did not execute it, open a browser, compile, or modify application modules. See `wfc-acceptance.md` for older prototype results; they do not prove the currently pinned candidate.

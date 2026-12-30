@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isToolValueOption, WindowToolBand, WindowToolPrompt } from "../../🟦️.tsx";
 import { interactiveActiveFillClass } from "../../../../🔨️modules/🖱️interaction-presentation/🟦️.ts";
+import layout from "../🧫️fixtures/tool-values.json";
 import toolSteps from "../🧫️fixtures/🪜️tool-step/🔣️.json";
 
 const written = (text: string) => ({ kind: "text" as const, text });
@@ -22,6 +23,13 @@ const engagement = {
 
 describe("tool prompt", () => {
   afterEach(cleanup);
+
+  it("groups translated values into adjacent cells and preserves their order", () => {
+    const options = layout.values.map((text, index) => ({ id: String(index), icon: written(text), onPress: press }));
+    const view = render(<WindowToolPrompt engagement={{ ...engagement, options }} />);
+    const cells = view.container.querySelectorAll('[data-shared-border-wrap] > button[data-shared-border-cell]');
+    expect(Array.from(cells, cell => cell.textContent)).toEqual(layout.values);
+  });
 
   it("shows the step, the written value and the keys", () => {
     const view = render(<WindowToolPrompt engagement={engagement} />);
@@ -48,7 +56,7 @@ describe("tool prompt", () => {
 
   it("keeps one band of one height under the drawing, running or not, so the view never moves", () => {
     const view = render(<WindowToolBand />);
-    const sizes = () => [view.container.querySelector('[data-slot="window-tool-band"]')!, view.container.querySelector('[data-slot="window-tool-band"] > div')!].map((element) => element.getAttribute("class") + element.getAttribute("style"));
+    const sizes = () => [view.container.querySelector('[data-slot="window-tool-band"]')!, view.container.querySelector('[data-slot="window-tool-band"] > div')!].map((element) => [element.className, element.getAttribute("style")]);
     const idle = sizes();
     view.rerender(<WindowToolBand engagement={engagement} />);
     expect(sizes()).toEqual(idle);

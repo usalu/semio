@@ -11,13 +11,12 @@ use crate::store::os_store::snapshot_read::{self, CapturedSnapshotSource, Snapsh
 #[derive(semio_framework_value::RetireOwned)]
 pub struct IfcSnapshotSource {
     source: Option<CapturedSnapshotSource<Iso16757Snapshot>>,
-    closing: Option<Box<dyn ErasedSnapshotRetirement>>,
 }
 
 impl IfcSnapshotSource {
     /// 🌱 Takes a source already admitted by the host with its original retirement issuer.
     pub fn new(source: CapturedSnapshotSource<Iso16757Snapshot>) -> Self {
-        Self { source: Some(source), closing: None }
+        Self { source: Some(source) }
     }
 
     /// 🧭 Verifies that a live host read names this exact source and current authority.
@@ -25,29 +24,8 @@ impl IfcSnapshotSource {
         self.source.as_ref().is_some_and(|source| std::ptr::eq(source.get(), read.get()) && read.commit_authority_matches(generation, revision))
     }
 
-    /// 📏 Quotes the next source retirement step.
-    pub fn close_demands(&self, maximum_copy_bytes: usize) -> Result<RetirementDemand, ValueError> {
-        if let Some(closing) = &self.closing {
-            snapshot_read::artifact_retirement_box_demands(closing, maximum_copy_bytes)
-        } else {
-            snapshot_read::artifact_retirement_owned_birth_demands(&self.source)
-        }
-    }
-
-    /// 🧹 Advances source retirement using the host's admitted effect.
-    pub fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
-        if self.closing.is_some() {
-            snapshot_read::artifact_retirement_box_close_step(&mut self.closing, effect.grant().maximum_copy_bytes, effect)
-        } else {
-            snapshot_read::artifact_retirement_admit_owned(&mut self.source, &mut self.closing, effect)
-        }
-    }
-
-    /// 🎛️ Gives the host access to an active retirement ticket when original control is required.
-    pub fn closing_mut(&mut self) -> &mut Option<Box<dyn ErasedSnapshotRetirement>> { &mut self.closing }
-
-    /// ✅ Reports when the captured read and retirement state have both been released.
-    pub fn terminal_is_empty(&self) -> bool { self.source.is_none() && self.closing.is_none() }
+    /// ✅ Reports when the captured read has been released.
+    pub fn terminal_is_empty(&self) -> bool { self.source.is_none() }
 }
 
 impl IfcCatalogueSource for IfcSnapshotSource {

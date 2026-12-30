@@ -1,0 +1,216 @@
+{
+  "AirLoopHVAC": {
+    "Central Loop": {
+      "availability_manager_list_name": "Central Availability List",
+      "branch_list_name": "Central Branches",
+      "demand_side_inlet_node_names": "Central Demand Inlet",
+      "demand_side_outlet_node_name": "Central Demand Outlet",
+      "design_return_air_flow_fraction_of_supply_air_flow": 1.0,
+      "design_supply_air_flow_rate": 0.5,
+      "supply_side_inlet_node_name": "Central Supply Inlet",
+      "supply_side_outlet_node_names": "Central Fan Outlet"
+    }
+  },
+  "BranchList": {
+    "Central Branches": {
+      "branches": [
+        {
+          "branch_name": "Central Main Branch"
+        }
+      ]
+    }
+  },
+  "Branch": {
+    "Central Main Branch": {
+      "components": [
+        {
+          "component_inlet_node_name": "Central Supply Inlet",
+          "component_name": "Central Heater",
+          "component_object_type": "Coil:Heating:Electric",
+          "component_outlet_node_name": "Central Coil Outlet"
+        },
+        {
+          "component_inlet_node_name": "Central Coil Outlet",
+          "component_name": "Central Fan",
+          "component_object_type": "Fan:ConstantVolume",
+          "component_outlet_node_name": "Central Fan Outlet"
+        }
+      ]
+    }
+  },
+  "Fan:ConstantVolume": {
+    "Central Fan": {
+      "air_inlet_node_name": "Central Coil Outlet",
+      "air_outlet_node_name": "Central Fan Outlet",
+      "availability_schedule_name": "Central Run Switch",
+      "fan_total_efficiency": 0.6,
+      "maximum_flow_rate": 0.5,
+      "motor_efficiency": 0.9,
+      "motor_in_airstream_fraction": 1.0,
+      "pressure_rise": 300
+    }
+  },
+  "Coil:Heating:Electric": {
+    "Central Heater": {
+      "air_inlet_node_name": "Central Supply Inlet",
+      "air_outlet_node_name": "Central Coil Outlet",
+      "availability_schedule_name": "Central Always On",
+      "efficiency": 1.0,
+      "nominal_capacity": 100000,
+      "temperature_setpoint_node_name": "Central Coil Outlet"
+    }
+  },
+  "SetpointManager:Scheduled": {
+    "Central Supply Setpoint": {
+      "control_variable": "Temperature",
+      "schedule_name": "Central Supply Temperature",
+      "setpoint_node_or_nodelist_name": "Central Fan Outlet"
+    }
+  },
+  "SetpointManager:MixedAir": {
+    "Central Fan Heat Adjustment": {
+      "control_variable": "Temperature",
+      "fan_inlet_node_name": "Central Coil Outlet",
+      "fan_outlet_node_name": "Central Fan Outlet",
+      "reference_setpoint_node_name": "Central Fan Outlet",
+      "setpoint_node_or_nodelist_name": "Central Coil Outlet"
+    }
+  },
+  "AirLoopHVAC:SupplyPath": {
+    "Central Supply Path": {
+      "components": [
+        {
+          "component_name": "Central Splitter",
+          "component_object_type": "AirLoopHVAC:ZoneSplitter"
+        }
+      ],
+      "supply_air_path_inlet_node_name": "Central Demand Inlet"
+    }
+  },
+  "AirLoopHVAC:ZoneSplitter": {
+    "Central Splitter": {
+      "inlet_node_name": "Central Demand Inlet",
+      "nodes": [
+        {
+          "outlet_node_name": "Central Terminal Inlet"
+        }
+      ]
+    }
+  },
+  "AirLoopHVAC:ReturnPath": {
+    "Central Return Path": {
+      "components": [
+        {
+          "component_name": "Central Mixer",
+          "component_object_type": "AirLoopHVAC:ZoneMixer"
+        }
+      ],
+      "return_air_path_outlet_node_name": "Central Demand Outlet"
+    }
+  },
+  "AirLoopHVAC:ZoneMixer": {
+    "Central Mixer": {
+      "nodes": [
+        {
+          "inlet_node_name": "Central Zone Return"
+        }
+      ],
+      "outlet_node_name": "Central Demand Outlet"
+    }
+  },
+  "AirTerminal:SingleDuct:ConstantVolume:NoReheat": {
+    "Central Terminal": {
+      "air_inlet_node_name": "Central Terminal Inlet",
+      "air_outlet_node_name": "Central Zone Inlet",
+      "availability_schedule_name": "Central Always On",
+      "maximum_air_flow_rate": 0.5
+    }
+  },
+  "ZoneHVAC:AirDistributionUnit": {
+    "Central ADU": {
+      "air_distribution_unit_outlet_node_name": "Central Zone Inlet",
+      "air_terminal_name": "Central Terminal",
+      "air_terminal_object_type": "AirTerminal:SingleDuct:ConstantVolume:NoReheat"
+    }
+  },
+  "ZoneHVAC:EquipmentConnections": {
+    "ZoneHVAC:EquipmentConnections 1": {
+      "zone_air_inlet_node_or_nodelist_name": "Central Zone Inlet",
+      "zone_air_node_name": "Central Zone Air",
+      "zone_conditioning_equipment_list_name": "Central Zone Equipment",
+      "zone_name": "ZONE ONE",
+      "zone_return_air_node_or_nodelist_name": "Central Zone Return"
+    }
+  },
+  "ZoneHVAC:EquipmentList": {
+    "Central Zone Equipment": {
+      "equipment": [
+        {
+          "zone_equipment_cooling_sequence": 1,
+          "zone_equipment_heating_or_no_load_sequence": 1,
+          "zone_equipment_name": "Central ADU",
+          "zone_equipment_object_type": "ZoneHVAC:AirDistributionUnit"
+        }
+      ],
+      "load_distribution_scheme": "SequentialLoad"
+    }
+  },
+  "AvailabilityManager:Scheduled": {
+    "Central Availability": {
+      "schedule_name": "Central Run Switch"
+    }
+  },
+  "AvailabilityManagerAssignmentList": {
+    "Central Availability List": {
+      "managers": [
+        {
+          "availability_manager_name": "Central Availability",
+          "availability_manager_object_type": "AvailabilityManager:Scheduled"
+        }
+      ]
+    }
+  },
+  "Zone": {
+    "ZONE ONE": {
+      "ceiling_height": "Autocalculate",
+      "direction_of_relative_north": 0,
+      "multiplier": 1,
+      "type": 1,
+      "volume": "Autocalculate",
+      "x_origin": 0,
+      "y_origin": 0,
+      "z_origin": 0
+    }
+  },
+  "Schedule:Constant": {
+    "Central Run Switch": {
+      "hourly_value": 1,
+      "schedule_type_limits_name": "Central Any Number"
+    },
+    "Central Always On": {
+      "hourly_value": 1,
+      "schedule_type_limits_name": "Central Any Number"
+    },
+    "Central Supply Temperature": {
+      "hourly_value": 32,
+      "schedule_type_limits_name": "Central Supply Temperature Limits"
+    }
+  },
+  "ScheduleTypeLimits": {
+    "Central Any Number": {},
+    "Central Supply Temperature Limits": {
+      "lower_limit_value": 12,
+      "numeric_type": "Continuous",
+      "unit_type": "Temperature",
+      "upper_limit_value": 36
+    }
+  },
+  "Building": {
+    "Fixture": {}
+  },
+  "OtherEquipment": {
+    "Unrelated": {
+      "zone_or_zonelist_or_space_or_spacelist_name": "ZONE ONE"
+    }
+  }
+}

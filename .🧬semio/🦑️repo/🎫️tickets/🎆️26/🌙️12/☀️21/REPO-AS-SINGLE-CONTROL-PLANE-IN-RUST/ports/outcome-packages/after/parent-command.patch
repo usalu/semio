@@ -1,0 +1,42 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🔒️leases/🔎️holders/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🔒️leases/🔎️holders/🟦️.ts
+index 745c41e9adbf7a9cc38612c57919af0eb4494318..82448959608d472af0042540774980ea383f5428 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🔒️leases/🔎️holders/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🔒️leases/🔎️holders/🟦️.ts
+@@ -46,9 +46,9 @@ const realProbes:LeaseHolderProbesV1=Object.freeze({
+  },
+  command:pid=>{
+   if(process.platform==="win32")return undefined;
+-  const result=spawnSync("ps",["-p",String(pid),"-o","command="],{encoding:"utf8",timeout:policy.commandTimeoutMilliseconds});
++  const result=spawnSync("ps",["-p",String(pid),"-o","command="],{encoding:"utf8",timeout:policy.commandTimeoutMilliseconds,env:{...process.env,LC_ALL:process.platform==="darwin"?"en_US.UTF-8":"C.UTF-8"}});
+   const text=result.error||result.status!==0?"":result.stdout.trim();
+-  return text.length===0?undefined:text.slice(0,policy.maximumCommandCharacters);
++  return text.length===0?undefined:[...text].slice(0,policy.maximumCommandCharacters).join("");
+  },
+  now:Date.now,
+  ownPid:process.pid
+diff --git a/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🧪️tests/🟦️.ts
+index dad82fd3a48b84a5d091461c72d6f2cf5fa1b0ad..0b6dce92ef3667ae5df5075a98729bd243bda3e8 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🧪️tests/🟦️.ts
+@@ -111,7 +111,7 @@ test("an interrupt or a termination ends the process with the conventional exit
+     for (const text of absent) expect(err, name).not.toContain(text);
+     expect(err, name).not.toMatch(/\berror:|\bat interrupt\b|Bun v\d|^\s*\d+ \|/mu);
+     expect(err.split("\n").filter(line => line.trim() !== "").length, name).toBeLessThanOrEqual(2 * contains.length + (signal === "SIGTERM" ? contains.length : 0));
+-    if (signal === "SIGTERM") { expect(err, name).toContain("by no repo tool"); expect(err, name).toContain("von keinem repo-Werkzeug"); }
++    if (signal === "SIGTERM") { expect(err, name).toContain("Sender unknown"); expect(err, name).toContain("Absender unbekannt"); expect(err, name).not.toMatch(/M-p|\uFFFD/u); }
+   }
+ }, 60_000);
+ test("a stalled worker thread aborts its own work and never exits the service process",()=>{
+diff --git a/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts
+index 68c83fa843d70f7e1898bce9f19ee39e4124ddbf..0f798b36fdce032379ead769bbeb928a1f4646d2 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts
+@@ -42,7 +42,7 @@ export function attributedTerminationV1(pid:number=process.pid,directory?:string
+ export function signalSenderNoticeV1(signal:string,languages:readonly("en"|"de")[],pid:number=process.pid,ppid:number=process.ppid,directory?:string):string{
+  let journal:string|undefined,parent:string|undefined;
+  try{journal=(createRequire(import.meta.url)("../../../🎛️owned-execution/🪦️death-note/🟦️.ts") as typeof import("../../../🎛️owned-execution/🪦️death-note/🟦️.ts")).killSenderV1(pid,directory);}catch{}
+- if(journal===undefined&&process.platform!=="win32")try{parent=spawnSync("ps",["-o","command=","-p",String(ppid)],{encoding:"utf8",timeout:2000}).stdout.trim().slice(0,160)||undefined;}catch{}
++ if(journal===undefined&&process.platform!=="win32")try{parent=[...spawnSync("ps",["-o","command=","-p",String(ppid)],{encoding:"utf8",timeout:2000,env:{...process.env,LC_ALL:process.platform==="darwin"?"en_US.UTF-8":"C.UTF-8"}}).stdout.trim()].slice(0,160).join("")||undefined;}catch{}
+  return scriptProcessSignalSenderNoticeV1({signal,pid,ppid,...parent===undefined?{}:{parent},...journal===undefined?{}:{journal}},languages);
+ }
+ 

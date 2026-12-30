@@ -1,0 +1,7 @@
+# Renderer ac bounded integration audit
+
+`renderer-overlay-import-audit.ts ac` reads the actual `ac` staged objects with the current live deferred loader, dispatch and transfer. It passed `20261229T181432312Z-54768-1divkw`: four target files and 126 parsed modules, with relative named imports resolved against staged/live source and declarations checked. `ac-deferred` applies all three diffs from `bim-deferred-renderer.json` in memory only, first checking each review hash, live before hash, unique hunk contexts and full proposed after hash. That run passed `20261229T181432246Z-54769-b28i6s`, likewise four targets and 126 parsed modules.
+
+The staged ledger exactly matched `81cd3439c98eff90081a05fa2952b1870d4fe7350a65e6283d36d18e87950f99`, and the staged route-and-chrome helper and three live transfer dependencies matched every pin in the descriptor. AST checks confirmed `shellHistoryProjectionAfterPatchV1` has three parameters, `readHistory(instanceId: number): Promise<HistoryPatch>`, and `supersededForNewDocumentV1` has an optional fourth `AbortSignal` parameter. The audit also checked both required-host ingress declarations, the optional fourth settled-notice parameter, and duplicate JSX attributes in input views. The three in-memory follow-up hashes matched the descriptor exactly.
+
+This bounded parser and named-export/declaration check is not a TypeScript typecheck, semantic behavior test, custody guarantee over future live changes, or browser acceptance. No source, stage or build was changed or submitted.

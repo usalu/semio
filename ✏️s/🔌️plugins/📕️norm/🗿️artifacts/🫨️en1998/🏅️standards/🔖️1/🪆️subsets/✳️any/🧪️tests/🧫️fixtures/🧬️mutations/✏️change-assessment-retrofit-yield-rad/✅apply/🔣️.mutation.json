@@ -1,0 +1,5 @@
+{
+  "mutation": "changeAssessmentRetrofitYieldRad",
+  "id": "as-1",
+  "newRetrofitChordRotationYieldRad": 0.01
+}

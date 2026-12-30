@@ -317,7 +317,7 @@ fn a_rewritten_source_resets_only_the_view_of_its_document() {
 /// 🕹️ Dispatches `action` through the endpoint its declaration names: a glTF command by its address, else a window action.
 async fn dispatch(app: &mut semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<GltfAnyEditor>>, action: &str, args: Option<semio_framework_value::DslValue>, meta: &semio_plugin::ActionMeta, cx: &mut semio_plugin::StepContext<'_>) -> Result<semio_framework::kernel::InvocationResult, semio_framework_job::OriginalTurnFailure> {
     use semio_plugin::PluginApp;
-    let close = semio_s_artifact_stdio_contract::editing::fixture_mounted_owner_policy().close;
+    let close = semio_s_artifact_stdio_contract::testing::mounted_policy().close;
     if gltf_any_editor_rows().any(|row| row.id == action) {
         let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: app.app_id().await.to_string() }, command_id: action.to_string() };
         semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::dispatch_fixture_command(app, &address, args, None, meta, &mut identity, cx, close).await)
@@ -376,7 +376,7 @@ async fn hidden_and_isolated_nodes_stay_the_same_through_structural_edits() {
             assert_eq!(after.len(), step["count"].as_u64().expect("count") as usize, "{}: {step}", scenario["name"]);
             assert_eq!(serde_json::json!(concealed), step["concealed"], "{}: {step}", scenario["name"]);
         }
-        semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_s_artifact_stdio_contract::editing::fixture_mounted_owner_policy(), scope.cx()).expect("original caller paid app close");
+        semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_s_artifact_stdio_contract::testing::mounted_policy(), scope.cx()).expect("original caller paid app close");
     }
 }
 
@@ -410,7 +410,7 @@ async fn opening_a_file_over_edits_is_undone_back_to_the_edits() {
         semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::load_published_documents(&mut app, &effects, &mut identity, scope.cx()).await).unwrap_or_else(|failure| panic!("{action}: {failure:?}"));
         assert_eq!(app.snapshot().expect("projection").document.nodes[0].name.as_deref(), Some(shown), "after {action}");
     }
-    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_s_artifact_stdio_contract::editing::fixture_mounted_owner_policy(), scope.cx()).expect("original caller paid app close");
+    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_s_artifact_stdio_contract::testing::mounted_policy(), scope.cx()).expect("original caller paid app close");
 }
 
 /// 🧯️ Through the mounted job path: every corrupt file ends in a refusal that names it and frees the way for the next file.
@@ -425,8 +425,13 @@ async fn a_corrupt_file_is_refused_by_name_and_the_next_file_opens() {
     let meta = semio_plugin::artifact_app_laws::meta("local");
     let text = |value: &str| DslValue::String(value.into());
     let open = |name: &str, base64: &str| Some(DslValue::object([("mode".to_string(), text("open")), ("name".to_string(), text(name)), ("payload".to_string(), text(&format!("data:application/octet-stream;base64,{base64}")))]));
+    let initial = &fixture["initial"];
+    let snapshot = <GltfAnyEditor as ArtifactEditor>::decode_natural_file(initial["text"].as_str().unwrap().as_bytes()).expect("the existing document opens");
+    let effects = vec![semio_s_artifact_stdio_contract::load_example_effect(&snapshot, GLTF_ANY_DOCUMENT_SCHEMA)];
+    semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::load_published_documents(&mut app, &effects, &mut identity, scope.cx()).await).expect("the host mounts the existing document");
     let next = &fixture["next"];
     let next_bytes = semio_framework_io_base64::base64_standard_encode(next["text"].as_str().unwrap().as_bytes());
+    let mut previous_node = initial["node"].as_str();
     for case in fixture["refused"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
         let refused = match dispatch(&mut app, "gltfImportFiles", open(name, case["bytes"].as_str().unwrap()), &meta, scope.cx()).await {
@@ -435,15 +440,126 @@ async fn a_corrupt_file_is_refused_by_name_and_the_next_file_opens() {
         };
         let fault = refused.unwrap_or_else(|| panic!("{name}: not refused"));
         if let Some(code) = case["code"].as_str() {
-            assert_eq!(fault.code.as_str(), code, "{name}");
+            assert_eq!(fault.code.as_str(), code, "{name}: {fault:?}");
         }
         assert_eq!(fault.param("file"), Some(name), "{name}: {}", fault.message);
         semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app, meta.instance_id, semio_s_artifact_stdio_contract::testing::mounted_policy(), &mut identity, scope.cx()).await).unwrap_or_else(|failure| panic!("{name}: the refused operation stays: {failure:?}"));
+        assert_eq!(app.snapshot().expect("projection").document.nodes[0].name.as_deref(), previous_node, "after refusing {name}");
         let admitted = dispatch(&mut app, "gltfImportFiles", open(next["name"].as_str().unwrap(), &next_bytes), &meta, scope.cx()).await.unwrap_or_else(|failure| panic!("after {name}: {failure:?}"));
         let receipt = semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app, meta.instance_id, semio_s_artifact_stdio_contract::testing::mounted_policy(), &mut identity, scope.cx()).await).unwrap_or_else(|failure| panic!("after {name}: {failure:?}"));
         let effects: Vec<_> = admitted.requested_effects.iter().cloned().chain(receipt.effects).collect();
         semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::load_published_documents(&mut app, &effects, &mut identity, scope.cx()).await).unwrap_or_else(|failure| panic!("after {name}: {failure:?}"));
         assert_eq!(app.snapshot().expect("projection").document.nodes[0].name.as_deref(), next["node"].as_str(), "after {name}");
+        previous_node = next["node"].as_str();
     }
-    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_s_artifact_stdio_contract::editing::fixture_mounted_owner_policy(), scope.cx()).expect("original caller paid app close");
+    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_s_artifact_stdio_contract::testing::mounted_policy(), scope.cx()).expect("original caller paid app close");
+}
+
+
+#[test]
+fn source_preflight_counts_serialized_strings_without_false_refusal() {
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfBuffer, GltfImage, GltfNode};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️source-name-admission.json")).unwrap();
+    assert_eq!(fixture["limit"].as_u64().unwrap() as usize, editing::SNAPSHOT_SOURCE_TEXT_MAXIMUM_BYTES);
+    for case in fixture["cases"].as_array().unwrap() {
+        let name=case["prefix"].as_str().unwrap_or("").to_owned()+&case["unit"].as_str().unwrap().repeat(case["repeat"].as_u64().unwrap() as usize);
+        let mut snapshot=GltfSnapshot::default();
+        snapshot.document.nodes=(0..case["nodes"].as_u64().unwrap()).map(|_| GltfNode { name:Some(name.clone()), ..Default::default() }).collect();
+        let image_count=case["images"].as_u64().unwrap_or(0) as usize;
+        let buffer_count=case["buffers"].as_u64().unwrap_or(0) as usize;
+        snapshot.document.images=(0..image_count).map(|_| GltfImage { uri:Some(name.clone()), ..Default::default() }).collect();
+        snapshot.document.buffers=(0..buffer_count).map(|_| GltfBuffer { byte_length:0, uri:Some(name.clone()), name:None, extensions:None, extras:None }).collect();
+        let admitted=case["admitted"].as_bool().unwrap();
+        assert_eq!(gltf_source_preflight(&snapshot),admitted,"{}",case["name"]);
+        let editable=case["editable"].as_bool().unwrap();
+        let args=semio_framework_value::DslValue::object([("splices".into(),semio_framework_value::DslValue::String("[]".into()))]);
+        let applied=spliced_source_snapshot(&args,&snapshot);
+        assert_eq!(applied.is_ok(),editable,"{}",case["name"]);
+        if editable {
+            let source=editing::snapshot_edit_source(&snapshot);
+            assert!(source.len()>=name.len()*(snapshot.document.nodes.len()+image_count+buffer_count),"{}",case["name"]);
+            assert_eq!(applied.unwrap(),snapshot,"{}",case["name"]);
+        }
+    }
+}
+
+#[test]
+fn source_applies_the_output_limit_to_nested_metadata() {
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfJson;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️source-metadata-admission.json")).unwrap();
+    assert_eq!(fixture["limit"].as_u64().unwrap() as usize, editing::SNAPSHOT_SOURCE_TEXT_MAXIMUM_BYTES);
+    for case in fixture["cases"].as_array().unwrap() {
+        let text = case["unit"].as_str().unwrap().repeat(case["repeat"].as_u64().unwrap() as usize);
+        let mut metadata = GltfJson::String(text);
+        for _ in 0..case["depth"].as_u64().unwrap() {
+            metadata = GltfJson::Object(vec![("child".into(), metadata)]);
+        }
+        let mut snapshot = GltfSnapshot::default();
+        snapshot.document.extras = Some(metadata);
+        if case["conversionRefused"].as_bool() == Some(true) {
+            use semio_framework_value::{DslValue, NativeEncodeControl, ToValue as _, ValueRefusalKind};
+            let limit = editing::SNAPSHOT_SOURCE_TEXT_MAXIMUM_BYTES;
+            let mut observe = |_| true;
+            let mut control = NativeEncodeControl::new(limit * std::mem::size_of::<DslValue>(), &mut observe);
+            let error = snapshot.to_value_controlled(&mut control).unwrap_err();
+            assert_eq!(error.kind, ValueRefusalKind::OwnershipLimit);
+            assert!(control.owned_bytes() < limit, "oversized metadata was copied");
+        }
+        let result = gltf_source_text(&snapshot);
+        let expected = case["expectEditable"].as_bool().unwrap();
+        assert_eq!(result.is_some(), expected, "{}", case["name"]);
+        let args = semio_framework_value::DslValue::object([("splices".into(), semio_framework_value::DslValue::String("[]".into()))]);
+        let applied = spliced_source_snapshot(&args, &snapshot);
+        assert_eq!(applied.is_ok(), expected, "{}", case["name"]);
+        if let Some(result) = result {
+            assert_eq!(result, editing::snapshot_edit_source(&snapshot));
+            assert_eq!(applied.unwrap(), snapshot);
+        }
+    }
+}
+
+#[test]
+fn source_preserves_flattened_camera_projection_and_optional_members() {
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::read_gltf_document;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️source-camera-parity.json")).unwrap();
+    for case in fixture.as_array().unwrap() {
+        let wire = serde_json::to_vec(&serde_json::json!({ "asset": { "version": "2.0" }, "cameras": [case["camera"].clone()] })).unwrap();
+        let document = read_gltf_document(&wire).unwrap();
+        let snapshot = GltfSnapshot { document, ..GltfSnapshot::default() };
+        let source = gltf_source_text(&snapshot).expect("camera snapshot should be editable");
+        assert_eq!(source, editing::snapshot_edit_source(&snapshot));
+        let parsed = semio_framework_pack_json::parse(&source, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let camera = parsed.get("document").unwrap().get("cameras").unwrap().as_array().unwrap()[0].as_object().unwrap();
+        let keys: Vec<_> = camera.iter().map(|(key, _)| key).collect();
+        let expected: Vec<_> = case["keys"].as_array().unwrap().iter().map(|key| key.as_str().unwrap()).collect();
+        assert_eq!(keys, expected);
+        if case["name"] == "perspective" {
+            assert!(camera.get("extras").is_some_and(semio_framework_pack_json::Value::is_null));
+        }
+        let args = semio_framework_value::DslValue::object([("splices".into(), semio_framework_value::DslValue::String("[]".into()))]);
+        assert_eq!(spliced_source_snapshot(&args, &snapshot).unwrap(), snapshot);
+    }
+}
+
+#[test]
+fn source_apply_enforces_asset_version_compatibility() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🎞️retained-import/🧾️wire-receive/🧪️tests/asset-version.json")).unwrap();
+    let snapshot = GltfSnapshot::default();
+    let before = gltf_source_text(&snapshot).unwrap();
+    for case in fixture.as_array().unwrap() {
+        let version = case["prefix"].as_str().unwrap().repeat(case["repeat"].as_u64().unwrap() as usize)
+            + case["suffix"].as_str().unwrap();
+        let mut asset = serde_json::json!({ "version": version });
+        if let Some(minimum) = case["minimum"].as_str() {
+            asset["minVersion"] = serde_json::Value::String(minimum.to_owned());
+        }
+        let mut edited: serde_json::Value = serde_json::from_str(&before).unwrap();
+        edited["document"]["asset"] = asset;
+        let changes = serde_json::json!([{ "offset": 0, "delete": before.chars().count(), "insert": serde_json::to_string(&edited).unwrap() }]);
+        let args = semio_framework_value::DslValue::object([("splices".into(), semio_framework_value::DslValue::String(changes.to_string()))]);
+        let applied = spliced_source_snapshot(&args, &snapshot);
+        assert_eq!(applied.is_ok(), case["accept"].as_bool().unwrap(), "{}", case["name"]);
+    }
 }

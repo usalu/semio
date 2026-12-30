@@ -1,0 +1,83 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🔐️consent-stall/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🔐️consent-stall/🟦️.ts
+@@ -5,7 +5,7 @@
+ import schema from"./🧬️schema/🔣️.json" with{type:"json"};
+ import{execFileSync}from"node:child_process";
+ import{basename}from"node:path";
+-const policy=Object.freeze({...schema.definitions.Policy.const}),treeWork=watchdogSchema.definitions.Policy.const.treeWorkMinimumMilliseconds;
++const policy=Object.freeze({...schema.definitions.Policy.const});
+ /** 🔐️ The policy of the consent stall rule, from the schema. */
+ export const CONSENT_STALL_POLICY_V1=policy;
+ /** 🙋️ What a check found: the consent is pending (`waiting`) or refused (`denied`) for a protected `folder`, at `place` when known, or a native tree made no progress for its whole window (`stalled`, with the `processState` of the tree). */
+@@ -31,7 +31,7 @@
+  return clock=>{
+   const output=activityAt()>previous;previous=clock;
+   const descendants=children(options.pid),used=descendants===undefined?undefined:cpu([options.pid,...descendants]);
+-  if(used===undefined||baseline===undefined||used<baseline||used-baseline>=treeWork){baseline=used;return true;}
++  if(used===undefined||baseline===undefined||used<baseline||used-baseline>=watchdogSchema.definitions.Policy.const.treeWorkMinimumMilliseconds){baseline=used;return true;}
+   return output;
+  };
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🟦️.ts
+@@ -13,4 +13,4 @@
+  return createFileEventGateV1(createFileEventBudgetV1({maximumPerMinute:sidecarFileEventRowV1(kind,name),windowMilliseconds:policy.windowMilliseconds},now),{floorMilliseconds:policy.floorMilliseconds},now);
+ }
+ /** 💲️ The events one atomic write (temporary file, rename) causes. */
+-export const sidecarWriteEventsV1:number=fleet.definitions.Policy.const.fileEvents.costs.rewrite;
++export const sidecarWriteEventsV1=():number=>fleet.definitions.Policy.const.fileEvents.costs.rewrite;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🏃️runner/🟦️.ts
+@@ -12,7 +12,7 @@
+ 
+  const gate=sidecarFileEventGateV1("role","graph-read");
+  const write=(final:boolean=false):void=>{
+-  if(!final&&!gate.allow(sidecarWriteEventsV1))return;
++  if(!final&&!gate.allow(sidecarWriteEventsV1()))return;
+   const temporary=`${record}.${process.pid}.tmp`;
+   try{writeFileSync(temporary,JSON.stringify({version:1,reason,runner:process.pid,runnerStartMs,read,readStartMs,startedMs,beatMs:Date.now(),log,status,endedMs}));renameSync(temporary,record);}catch{try{rmSync(temporary,{force:true});}catch{}}
+  };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/💓️beat/🧵️thread/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/💓️beat/🧵️thread/🟦️.ts
+@@ -8,7 +8,7 @@
+ const {file,pid,shared,intervalMilliseconds}=workerData as {file:string;pid:number;shared:SharedArrayBuffer;intervalMilliseconds:number};
+ const clock=new BigInt64Array(shared),gate=sidecarFileEventGateV1("role","ready"),beat=():void=>{
+  try{
+-  if(!gate.allow(sidecarWriteEventsV1))return;
++  if(!gate.allow(sidecarWriteEventsV1()))return;
+   const atMs=Date.now(),loopAgeMs=Math.max(0,atMs-Number(Atomics.load(clock,0))),temporary=`${file}.${pid}.tmp`;
+   mkdirSync(dirname(file),{recursive:true});writeFileSync(temporary,JSON.stringify({version:1,pid,atMs,loopAgeMs}));renameSync(temporary,file);
+  }catch{}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🗄️cache/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🗄️cache/🟦️.ts
+@@ -100,7 +100,7 @@
+  const heapFacts=await import("bun:jsc").then(module=>module as {heapSize():number;heapStats():{extraMemorySize:number;objectCount:number;objectTypeCounts:Record<string,number>}},()=>undefined);if(heapFacts!==undefined)server.store.observeHeap(()=>heapFacts.heapSize());let factsTicks=0,countingMilliseconds=0,counted:{extra:number;objects:number;types:Record<string,number>;atMs:number}|undefined;const factsTimer=setInterval(()=>{
+   try{
+    if(heapFacts!==undefined&&(counted===undefined||countingMilliseconds<250||(countingMilliseconds<2000?factsTicks%15===0:factsTicks%60===0))){const began=performance.now(),stats=heapFacts.heapStats();countingMilliseconds=performance.now()-began;counted={extra:stats.extraMemorySize,objects:stats.objectCount,types:Object.fromEntries(Object.entries(stats.objectTypeCounts).sort((left,right)=>right[1]-left[1]).slice(0,12)),atMs:Date.now()};}
+-   factsTicks++;if(!factsGate.allow(sidecarWriteEventsV1))return;const file=join(directory,"v1","memory-facts.json");
++   factsTicks++;if(!factsGate.allow(sidecarWriteEventsV1()))return;const file=join(directory,"v1","memory-facts.json");
+    writeFileSync(file+".tmp",JSON.stringify({version:1,atMs:Date.now(),level:memory.level(),heapBytes:heapFacts?.heapSize()??null,countedAtMs:counted?.atMs??null,countingMilliseconds:Math.round(countingMilliseconds),extraBytes:counted?.extra??null,objects:counted?.objects??null,types:counted?.types??{},rss:process.memoryUsage.rss(),rows:server.store.memoryRows(),nonces:server.noncesHeld(),phases:server.store.phases(),leases:casTransientsCacheSizeV1(casRootV1(environment))})+"\n");renameSync(file+".tmp",file);}catch{}
+  },60000);factsTimer.unref();
+  try{process.send?.({type:"listening"});}catch{}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -1583,7 +1583,7 @@
+  const limit=Math.max(walLimitBytes,replica.checkpointBytes>>3),roll=replica.logBytes>limit||replica.changed.size>checkpointChanges;
+  if(!replica.dirty&&!roll)return;
+  const now=replica.settings.now();
+- if(!force&&(now-replica.persistedAt<replica.settings.persistMilliseconds||!replica.persistGate.allow(sidecarWriteEventsV1)))return;
++ if(!force&&(now-replica.persistedAt<replica.settings.persistMilliseconds||!replica.persistGate.allow(sidecarWriteEventsV1())))return;
+  const keys=[...replica.changed];
+  replica.dirty=false;replica.persistedAt=now;replica.changed.clear();
+  try{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💾️state/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💾️state/🧪️tests/🟦️.ts
+@@ -359,7 +359,7 @@
+   const before=replica.persistedAt;await persist(replica,false);
+   if(replica.persistedAt!==before){writes++;longest=Math.max(longest,at-last);last=at;}
+  }
+- const budget=sidecarFileEventRowV1("service","replica"),perWrite=sidecarWriteEventsV1,minutes=600*100/60000;
++ const budget=sidecarFileEventRowV1("service","replica"),perWrite=sidecarWriteEventsV1(),minutes=600*100/60000;
+  expect(writes).toBeLessThan(600);
+  expect(writes).toBeLessThanOrEqual(Math.ceil(budget/perWrite)*Math.ceil(minutes)+Math.ceil(minutes*60000/10000)+1);
+  expect(longest).toBeLessThanOrEqual(10000+100);

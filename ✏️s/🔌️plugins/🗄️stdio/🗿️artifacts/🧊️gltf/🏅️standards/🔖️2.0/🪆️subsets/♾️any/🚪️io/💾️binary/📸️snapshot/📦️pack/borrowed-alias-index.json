@@ -1,0 +1,23 @@
+{
+  "depth": 130,
+  "leaf": "deep-original",
+  "nodes": 131,
+  "indices": [
+    0,
+    1,
+    63,
+    64,
+    129,
+    130
+  ],
+  "cancelTurns": [
+    0,
+    1,
+    2,
+    7,
+    30,
+    100,
+    300
+  ],
+  "json": "{\"dup\":[1,{\"k\":\"leaf\"}],\"dup\":false,\"empty\":[],\"nil\":null}"
+}

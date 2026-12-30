@@ -1,0 +1,9 @@
+[
+  {
+    "stage": "host",
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx",
+    "before": "4b76c1c94000097e61b3ac32fe52363cf793d85f9e4306f5b0c0337a984f72f5",
+    "after": "a1235a074a124522834987785375f5256dce87f654da4b31ae203c6b32920c6e",
+    "source": "object"
+  }
+]

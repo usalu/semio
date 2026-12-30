@@ -1,0 +1,2440 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🦀️.rs	2026-12-24 16:53:28
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🦀️.rs	2026-12-24 16:53:28
+@@ -22,10 +22,8 @@
+     if example_id.is_empty() {
+         return Some(empty_generation2d_snapshot());
+     }
+-    if example_id == semio_s_artifact_procedural_2d_examples::demo::ID {
+-        return semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(semio_s_artifact_procedural_2d_examples::demo::PRIMARY_TEXT).ok();
+-    }
+-    None
++    let source = semio_s_artifact_procedural_2d_examples::examples().into_iter().find(|source| source.id() == example_id)?;
++    semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(&source.document()).ok()
+ }
+ 
+ /// 🧬️ The whole-document replacement that picking an example or importing a file emits: the artifact's load effect, outside undo history and
+@@ -37,7 +35,7 @@
+     Effect::LoadDocument { pack, spr }
+ }
+ 
+-/// 🎨️ Loads the published `demo` document, clears the graph for an empty id, and ignores an unknown id. The document rides the artifact's
++/// 🎨️ Loads a bundled example document, clears the graph for an empty id, and ignores an unknown id. The document rides the artifact's
+ /// load effect (outside undo history); the config lane follows with the concrete selection leaf when the loaded document selects differently.
+ pub fn emit(payload: &SetActiveExample, _doc: &ArtifactView<'_, Generation2dSnapshot>, cfg: &ConfigView<'_, Generation2dConfig>) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
+     let Some(target) = example_document(&payload.example_id) else {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 16:53:28
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 16:53:28
+@@ -12,3 +12,16 @@
+     assert!(emitted.artifact_mutations.is_empty(), "an example switch authors no mutation rows");
+     assert!(matches!(emitted.effects.as_slice(), [semio_plugin::Effect::LoadDocument { .. }]), "the example rides exactly one load-document effect");
+ }
++
++#[test]
++fn every_bundled_example_loads_its_document() {
++    let empty = empty_generation2d_snapshot();
++    let history = HistoryView::empty();
++    let doc = ArtifactView::new(&empty, &history);
++    let config = Generation2dConfig::default();
++    let cfg = ConfigView { snapshot: &config, window: None };
++    for source in semio_s_artifact_procedural_2d_examples::examples() {
++        let emitted = emit(&SetActiveExample { example_id: source.id().into() }, &doc, &cfg).expect("example loads");
++        assert!(matches!(emitted.effects.as_slice(), [semio_plugin::Effect::LoadDocument { .. }]), "{} rides one load-document effect", source.id());
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs	2026-12-24 16:53:28
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs	2026-12-24 16:53:28
+@@ -38,7 +38,7 @@
+ impl ArtifactEditor for Generation2dPlayApp {
+     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
+     fn examples() -> Vec<semio_plugin::ExampleSource> {
+-        vec![semio_s_artifact_procedural_2d_examples::demo::source()]
++        semio_s_artifact_procedural_2d_examples::examples()
+     }
+     /// 📢️ The localized notices of the editor's own refusal codes (design §20.12): the preview evaluation's and the document-level
+     /// ones.
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🖼️assets/🗣️.dsl.semio b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🖼️assets/🗣️.dsl.semio
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🖼️assets/🗣️.dsl.semio	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🖼️assets/🗣️.dsl.semio	2026-12-24 16:53:28
+@@ -0,0 +1,162 @@
++semio procedural.generation2d.dsl v1
++schema=flow.host_snapshot
++camera {
++  x=0 y=0 zoom=1
++}
++widgets {
++  input-slider id=teeth label="Teeth" value=18 min=8 max=32 step=1
++  input-slider id=radius label="Root Radius" value=95 min=70 max=120 step=1
++  input-slider id=holes label="Spoke Holes" value=6 min=3 max=8 step=1
++  input-slider id=bore label="Bore Radius" value=16 min=8 max=22 step=1
++  neuron id=body neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=tooth_width neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="pi*a/b"}} ]}
++  }
++  neuron id=tooth_left neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-pi*a/(2*b)"}} ]}
++  }
++  neuron id=tooth_top neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-(a+14)"}} ]}
++  }
++  neuron id=tooth neuron-kind=draw.shape.roundedRect preview=true input-ports=[ "x" "y" "width" "height" "radius" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "height" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=20}} ]}
++    "radius" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=3}} ]}
++  }
++  neuron id=teeth_ring neuron-kind=draw.array.polar preview=true input-ports=[ "drawing" "count" "cx" "cy" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=outline neuron-kind=draw.bool.union preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=hole_offset neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-a*0.58"}} ]}
++  }
++  neuron id=hole_radius neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*0.17"}} ]}
++  }
++  neuron id=hole neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=hole_ring neuron-kind=draw.array.polar preview=true input-ports=[ "drawing" "count" "cx" "cy" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=axle neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=key_top neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-(a+6)"}} ]}
++  }
++  neuron id=keyway neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "x" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=-4}} ]}
++    "width" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=8}} ]}
++    "height" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=12}} ]}
++  }
++  neuron id=bore_cut neuron-kind=draw.bool.union preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=voids neuron-kind=draw.group.merge preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=part neuron-kind=draw.bool.difference preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=steel neuron-kind=draw.style.fill preview=true input-ports=[ "drawing" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.561}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.639}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.749}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  neuron id=edge neuron-kind=draw.style.stroke preview=true input-ports=[ "drawing" "width" "colorR" "colorG" "colorB" "colorA" "join" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "width" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=2.5}} ]}
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.122}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.165}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.239}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++    "join" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="round"}} ]}
++  }
++  output-preview id=preview expanded=[ ]
++  preview [key:TEXT value:BLOCK] {
++  }
++}
++layout={
++  teeth={x=0 y=0}
++  radius={x=0 y=160}
++  holes={x=0 y=320}
++  bore={x=0 y=480}
++  body={x=240 y=0}
++  tooth_width={x=240 y=160}
++  tooth_left={x=240 y=320}
++  tooth_top={x=240 y=480}
++  tooth={x=480 y=0}
++  teeth_ring={x=720 y=0}
++  outline={x=960 y=0}
++  hole_offset={x=240 y=640}
++  hole_radius={x=240 y=800}
++  hole={x=480 y=160}
++  hole_ring={x=720 y=160}
++  axle={x=240 y=960}
++  key_top={x=240 y=1120}
++  keyway={x=480 y=320}
++  bore_cut={x=720 y=320}
++  voids={x=960 y=160}
++  part={x=1200 y=0}
++  steel={x=1440 y=0}
++  edge={x=1680 y=0}
++  preview={x=1920 y=0}
++}
++synapses [id:TEXT wire:WIRE] {
++  s1 radius@number->body@r
++  s2 radius@number->tooth_width@"0"
++  s3 teeth@number->tooth_width@"1"
++  s4 radius@number->tooth_left@"0"
++  s5 teeth@number->tooth_left@"1"
++  s6 radius@number->tooth_top@"0"
++  s7 tooth_left@result->tooth@x
++  s8 tooth_top@result->tooth@y
++  s9 tooth_width@result->tooth@width
++  s10 tooth@draw.drawing->teeth_ring@drawing
++  s11 teeth@number->teeth_ring@count
++  s12 body@draw.drawing->outline@a
++  s13 teeth_ring@draw.drawing->outline@b
++  s14 radius@number->hole_offset@"0"
++  s15 radius@number->hole_radius@"0"
++  s16 hole_offset@result->hole@cy
++  s17 hole_radius@result->hole@r
++  s18 hole@draw.drawing->hole_ring@drawing
++  s19 holes@number->hole_ring@count
++  s20 bore@number->axle@r
++  s21 bore@number->key_top@"0"
++  s22 key_top@result->keyway@y
++  s23 axle@draw.drawing->bore_cut@a
++  s24 keyway@draw.drawing->bore_cut@b
++  s25 bore_cut@draw.drawing->voids@a
++  s26 hole_ring@draw.drawing->voids@b
++  s27 outline@draw.drawing->part@a
++  s28 voids@draw.drawing->part@b
++  s29 part@draw.drawing->steel@drawing
++  s30 steel@draw.drawing->edge@drawing
++  s31 edge@draw.drawing->preview
++}
++generations [id:TEXT name:TEXT values:MAP] {
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🟦️.ts	2026-12-24 16:53:00
+@@ -0,0 +1,4 @@
++/** 📚️ Example `parametric-gear`. */
++export const id = "parametric-gear";
++export const label = { en: "Parametric Gear", de: "Parametrisches Zahnrad" } as const;
++export const icon = "file";
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,14 @@
++//! 📚️ Example `parametric-gear`.
++
++use semio_plugin::ExampleSource;
++use semio_ui_locale::LocalizedLabel;
++
++pub const ID: &str = "parametric-gear";
++pub fn label() -> LocalizedLabel {
++    LocalizedLabel::native("Parametric Gear", "Parametrisches Zahnrad")
++}
++pub const ICON: &str = "file";
++pub const PRIMARY_TEXT: &str = include_str!("🖼️assets/🗣️.dsl.semio");
++pub fn source() -> ExampleSource {
++    ExampleSource::new(ID, label(), PRIMARY_TEXT, ICON)
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🧪️tests/🧩️example/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🧪️tests/🧩️example/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🧪️tests/🧩️example/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🧪️tests/🧩️example/🟦️.ts	2026-12-24 16:52:30
+@@ -0,0 +1,23 @@
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { describe, expect, it } from "bun:test";
++import { areaOf, assertArea, assertCommittedGeometry, loadExample, overSliders, type Drawing } from "../../../🧪️tests/🧩️geometry/🟦️.ts";
++
++const example = loadExample(join(dirname(fileURLToPath(import.meta.url)), "../.."));
++
++describe("parametric-gear", () => {
++  it("matches its committed expected geometry", () => {
++    assertCommittedGeometry(example);
++  });
++
++  it("cuts a keyed bore and equal spoke holes out of the toothed outline at every slider end", () => {
++    overSliders(example.graph, (values, { radius, holes, bore }) => {
++      const spokes = holes! * Math.PI * (radius! * 0.17) ** 2;
++      const axle = Math.PI * bore! ** 2;
++      expect(areaOf(values.voids as Drawing)).toBeGreaterThan(spokes + axle);
++      expect(areaOf(values.voids as Drawing)).toBeLessThan(spokes + axle + 8 * 12);
++      assertArea(values.part!, areaOf(values.outline as Drawing) - areaOf(values.voids as Drawing));
++      expect(areaOf(values.outline as Drawing)).toBeGreaterThan(Math.PI * radius! ** 2);
++    });
++  });
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🧪️tests/🧩️example/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🧪️tests/🧩️example/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🧪️tests/🧩️example/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🧪️tests/🧩️example/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,21 @@
++#[test]
++fn asset_parses_and_wires_every_output() {
++    let text = include_str!("../../🖼️assets/🗣️.dsl.semio");
++    let snapshot = semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(text).expect("example dsl parses");
++    assert_eq!(snapshot.host_snapshot.synapses.iter().filter(|synapse| synapse.to == "preview").count(), 1);
++    let printed = semio_s_artifact_procedural_2d_io_text::snapshot::print_dsl(&snapshot);
++    let reparsed = semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(&printed).expect("printed dsl parses");
++    assert_eq!(reparsed.host_snapshot, snapshot.host_snapshot);
++    reparsed.retire_cold();
++    snapshot.retire_cold();
++}
++
++#[test]
++fn inference_determinism_law() {
++    use protocol::Inference;
++    use semio_s_artifact_procedural_2d_model::inferences::Generation2dInference;
++
++    let text = include_str!("../../🖼️assets/🗣️.dsl.semio");
++    let snapshot = semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshotRead::new(semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(text).expect("example dsl parses"));
++    assert_eq!(Generation2dInference::infer(&snapshot).expect("valid materialized inference fixture"), Generation2dInference::infer(&snapshot).expect("valid materialized inference fixture"));
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🧪️tests/🧫️fixtures/🧩️example/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🧪️tests/🧫️fixtures/🧩️example/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🧪️tests/🧫️fixtures/🧩️example/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/⚙️parametric-gear/🧪️tests/🧫️fixtures/🧩️example/🔣️.json	2026-12-24 16:52:13
+@@ -0,0 +1,17 @@
++{
++  "schema": "s.procedural.generation2d.example-geometry/v1",
++  "example": "parametric-gear",
++  "outputs": [
++    "edge"
++  ],
++  "bounds": [
++    -108.308,
++    -109,
++    108.308,
++    109
++  ],
++  "areas": {
++    "part": 26727.092
++  },
++  "tolerance": 0.05
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🖼️assets/🗣️.dsl.semio b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🖼️assets/🗣️.dsl.semio
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🖼️assets/🗣️.dsl.semio	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🖼️assets/🗣️.dsl.semio	2026-12-24 16:53:28
+@@ -0,0 +1,165 @@
++semio procedural.generation2d.dsl v1
++schema=flow.host_snapshot
++camera {
++  x=0 y=0 zoom=1
++}
++widgets {
++  input-slider id=radius label="Sun Radius" value=90 min=60 max=120 step=1
++  input-slider id=stripes label="Stripes" value=6 min=3 max=10 step=1
++  input-slider id=gap label="Stripe Thickness" value=5 min=2 max=8 step=1
++  input-slider id=waves label="Waves" value=7 min=3 max=10 step=1
++  neuron id=sun_top neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-20-a"}} ]}
++  }
++  neuron id=sun_base neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-20+a"}} ]}
++  }
++  neuron id=horizon neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-20+a+8"}} ]}
++  }
++  neuron id=stripe_step neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a/b"}} ]}
++  }
++  neuron id=first_stripe neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-20+a/(2*b)"}} ]}
++  }
++  neuron id=sun neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=-20}} ]}
++  }
++  neuron id=stripe neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "x" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=-130}} ]}
++    "width" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=260}} ]}
++  }
++  neuron id=blinds neuron-kind=draw.array.linear preview=true input-ports=[ "drawing" "count" "dx" "dy" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "dx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=disc neuron-kind=draw.bool.difference preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=bar neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "x" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=-160}} ]}
++    "width" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=320}} ]}
++    "height" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=5}} ]}
++  }
++  neuron id=bars neuron-kind=draw.array.linear preview=true input-ports=[ "drawing" "count" "dx" "dy" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "dx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "dy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=11}} ]}
++  }
++  neuron id=sea_depth neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*11"}} ]}
++  }
++  neuron id=basin neuron-kind=draw.shape.ellipse preview=true input-ports=[ "cx" "cy" "rx" "ry" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "rx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=160}} ]}
++  }
++  neuron id=sea neuron-kind=draw.bool.intersection preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=sea_end neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a+b*11"}} ]}
++  }
++  neuron id=sky_light neuron-kind=draw.gradient.linear preview=true input-ports=[ "drawing" "x1" "y1" "x2" "y2" "startR" "startG" "startB" "startA" "endR" "endG" "endB" "endA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "x1" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "x2" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "startR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++    "startG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.824}} ]}
++    "startB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.247}} ]}
++    "startA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++    "endR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.843}} ]}
++    "endG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.149}} ]}
++    "endB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.498}} ]}
++    "endA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  neuron id=water_light neuron-kind=draw.gradient.linear preview=true input-ports=[ "drawing" "x1" "y1" "x2" "y2" "startR" "startG" "startB" "startA" "endR" "endG" "endB" "endA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "x1" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "x2" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "startR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.169}} ]}
++    "startG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.702}} ]}
++    "startB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.694}} ]}
++    "startA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++    "endR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.106}} ]}
++    "endG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.165}} ]}
++    "endB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.388}} ]}
++    "endA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  output-preview id=preview expanded=[ ]
++  preview [key:TEXT value:BLOCK] {
++  }
++}
++layout={
++  radius={x=0 y=0}
++  stripes={x=0 y=160}
++  gap={x=0 y=320}
++  waves={x=0 y=480}
++  sun_top={x=240 y=0}
++  sun_base={x=240 y=160}
++  horizon={x=240 y=320}
++  stripe_step={x=240 y=480}
++  first_stripe={x=240 y=640}
++  sun={x=240 y=800}
++  stripe={x=480 y=0}
++  blinds={x=720 y=0}
++  disc={x=960 y=0}
++  bar={x=480 y=160}
++  bars={x=720 y=160}
++  sea_depth={x=240 y=960}
++  basin={x=480 y=320}
++  sea={x=960 y=160}
++  sea_end={x=480 y=480}
++  sky_light={x=1200 y=0}
++  water_light={x=1200 y=160}
++  preview={x=1440 y=0}
++}
++synapses [id:TEXT wire:WIRE] {
++  s1 radius@number->sun_top@"0"
++  s2 radius@number->sun_base@"0"
++  s3 radius@number->horizon@"0"
++  s4 radius@number->stripe_step@"0"
++  s5 stripes@number->stripe_step@"1"
++  s6 radius@number->first_stripe@"0"
++  s7 stripes@number->first_stripe@"1"
++  s8 radius@number->sun@r
++  s9 first_stripe@result->stripe@y
++  s10 gap@number->stripe@height
++  s11 stripe@draw.drawing->blinds@drawing
++  s12 stripes@number->blinds@count
++  s13 stripe_step@result->blinds@dy
++  s14 sun@draw.drawing->disc@a
++  s15 blinds@draw.drawing->disc@b
++  s16 horizon@result->bar@y
++  s17 bar@draw.drawing->bars@drawing
++  s18 waves@number->bars@count
++  s19 waves@number->sea_depth@"0"
++  s20 horizon@result->basin@cy
++  s21 sea_depth@result->basin@ry
++  s22 basin@draw.drawing->sea@a
++  s23 bars@draw.drawing->sea@b
++  s24 horizon@result->sea_end@"0"
++  s25 waves@number->sea_end@"1"
++  s26 disc@draw.drawing->sky_light@drawing
++  s27 sun_top@result->sky_light@y1
++  s28 sun_base@result->sky_light@y2
++  s29 sea@draw.drawing->water_light@drawing
++  s30 horizon@result->water_light@y1
++  s31 sea_end@result->water_light@y2
++  s32 sky_light@draw.drawing->preview
++  s33 water_light@draw.drawing->preview
++}
++generations [id:TEXT name:TEXT values:MAP] {
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🟦️.ts	2026-12-24 16:53:00
+@@ -0,0 +1,4 @@
++/** 📚️ Example `retro-sunset`. */
++export const id = "retro-sunset";
++export const label = { en: "Retro Sunset", de: "Retro-Sonnenuntergang" } as const;
++export const icon = "file";
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,14 @@
++//! 📚️ Example `retro-sunset`.
++
++use semio_plugin::ExampleSource;
++use semio_ui_locale::LocalizedLabel;
++
++pub const ID: &str = "retro-sunset";
++pub fn label() -> LocalizedLabel {
++    LocalizedLabel::native("Retro Sunset", "Retro-Sonnenuntergang")
++}
++pub const ICON: &str = "file";
++pub const PRIMARY_TEXT: &str = include_str!("🖼️assets/🗣️.dsl.semio");
++pub fn source() -> ExampleSource {
++    ExampleSource::new(ID, label(), PRIMARY_TEXT, ICON)
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🧪️tests/🧩️example/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🧪️tests/🧩️example/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🧪️tests/🧩️example/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🧪️tests/🧩️example/🟦️.ts	2026-12-24 16:52:30
+@@ -0,0 +1,23 @@
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { describe, expect, it } from "bun:test";
++import { assertArea, assertCommittedGeometry, loadExample, overSliders } from "../../../🧪️tests/🧩️geometry/🟦️.ts";
++
++const example = loadExample(join(dirname(fileURLToPath(import.meta.url)), "../.."));
++
++describe("retro-sunset", () => {
++  it("matches its committed expected geometry", () => {
++    assertCommittedGeometry(example);
++  });
++
++  it("slices the sun by the stripes' share of its lower half", () => {
++    overSliders(example.graph, (values, { radius, stripes, gap }) => {
++      const below = (y: number) => y * Math.sqrt(radius! ** 2 - y ** 2) + radius! ** 2 * Math.asin(y / radius!);
++      const slice = (i: number) => {
++        const top = (radius! / stripes!) * (i + 0.5);
++        return below(Math.min(top + gap!, radius!)) - below(Math.min(top, radius!));
++      };
++      assertArea(values.disc!, Math.PI * radius! ** 2 - Array.from({ length: stripes! }, (_, i) => slice(i)).reduce((a, b) => a + b, 0));
++    });
++  });
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🧪️tests/🧩️example/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🧪️tests/🧩️example/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🧪️tests/🧩️example/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🧪️tests/🧩️example/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,21 @@
++#[test]
++fn asset_parses_and_wires_every_output() {
++    let text = include_str!("../../🖼️assets/🗣️.dsl.semio");
++    let snapshot = semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(text).expect("example dsl parses");
++    assert_eq!(snapshot.host_snapshot.synapses.iter().filter(|synapse| synapse.to == "preview").count(), 2);
++    let printed = semio_s_artifact_procedural_2d_io_text::snapshot::print_dsl(&snapshot);
++    let reparsed = semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(&printed).expect("printed dsl parses");
++    assert_eq!(reparsed.host_snapshot, snapshot.host_snapshot);
++    reparsed.retire_cold();
++    snapshot.retire_cold();
++}
++
++#[test]
++fn inference_determinism_law() {
++    use protocol::Inference;
++    use semio_s_artifact_procedural_2d_model::inferences::Generation2dInference;
++
++    let text = include_str!("../../🖼️assets/🗣️.dsl.semio");
++    let snapshot = semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshotRead::new(semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(text).expect("example dsl parses"));
++    assert_eq!(Generation2dInference::infer(&snapshot).expect("valid materialized inference fixture"), Generation2dInference::infer(&snapshot).expect("valid materialized inference fixture"));
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🧪️tests/🧫️fixtures/🧩️example/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🧪️tests/🧫️fixtures/🧩️example/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🧪️tests/🧫️fixtures/🧩️example/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️retro-sunset/🧪️tests/🧫️fixtures/🧩️example/🔣️.json	2026-12-24 16:52:13
+@@ -0,0 +1,19 @@
++{
++  "schema": "s.procedural.generation2d.example-geometry/v1",
++  "example": "retro-sunset",
++  "outputs": [
++    "sky_light",
++    "water_light"
++  ],
++  "bounds": [
++    -160,
++    -110,
++    160,
++    149
++  ],
++  "areas": {
++    "disc": 21311.238,
++    "sea": 9175.053
++  },
++  "tolerance": 0.05
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🖼️assets/🗣️.dsl.semio b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🖼️assets/🗣️.dsl.semio
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🖼️assets/🗣️.dsl.semio	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🖼️assets/🗣️.dsl.semio	2026-12-24 16:53:28
+@@ -0,0 +1,239 @@
++semio procedural.generation2d.dsl v1
++schema=flow.host_snapshot
++camera {
++  x=0 y=0 zoom=1
++}
++widgets {
++  input-slider id=scallops label="Scallops" value=28 min=14 max=48 step=1
++  input-slider id=radius label="Badge Radius" value=100 min=70 max=130 step=1
++  input-slider id=stars label="Stars" value=12 min=3 max=16 step=1
++  input-slider id=year label="Year" value=2026 min=2000 max=2100 step=1
++  neuron id=disc neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=bump_radius neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="1.15*pi*a/b"}} ]}
++  }
++  neuron id=bump_offset neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-a"}} ]}
++  }
++  neuron id=bump neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=bumps neuron-kind=draw.array.polar preview=true input-ports=[ "drawing" "count" "cx" "cy" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=outer neuron-kind=draw.bool.union preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=inner_radius neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*0.74"}} ]}
++  }
++  neuron id=centre neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=star_offset neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-a*0.87"}} ]}
++  }
++  neuron id=star_radius neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*0.075"}} ]}
++  }
++  neuron id=star_core neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*0.032"}} ]}
++  }
++  neuron id=star neuron-kind=draw.shape.star preview=true input-ports=[ "cx" "cy" "outer" "inner" "count" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "count" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=5}} ]}
++  }
++  neuron id=crown neuron-kind=draw.array.polar preview=true input-ports=[ "drawing" "count" "cx" "cy" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=voids neuron-kind=draw.group.merge preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=seal neuron-kind=draw.bool.difference preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=glow_radius neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*1.15"}} ]}
++  }
++  neuron id=gold neuron-kind=draw.gradient.radial preview=true input-ports=[ "drawing" "cx" "cy" "r" "startR" "startG" "startB" "startA" "endR" "endG" "endB" "endA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "startR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++    "startG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.918}} ]}
++    "startB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.627}} ]}
++    "startA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++    "endR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.722}} ]}
++    "endG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.467}} ]}
++    "endB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.055}} ]}
++    "endA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  neuron id=ring_outer neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*0.68"}} ]}
++  }
++  neuron id=ring_inner neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*0.63"}} ]}
++  }
++  neuron id=band neuron-kind=draw.shape.ring preview=true input-ports=[ "cx" "cy" "outer" "inner" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=title_size neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*0.3"}} ]}
++  }
++  neuron id=title_baseline neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*0.02"}} ]}
++  }
++  neuron id=title neuron-kind=draw.text preview=true input-ports=[ "x" "y" "text" "size" "align" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "x" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "text" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="semio"}} ]}
++    "align" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="center"}} ]}
++  }
++  neuron id=year_text neuron-kind=text.fromNumber preview=true input-ports=[ "number" "decimals" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "decimals" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=year_size neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*0.18"}} ]}
++  }
++  neuron id=year_baseline neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*0.32"}} ]}
++  }
++  neuron id=date neuron-kind=draw.text preview=true input-ports=[ "x" "y" "text" "size" "align" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "x" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "align" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="center"}} ]}
++  }
++  neuron id=rim neuron-kind=draw.style.stroke preview=true input-ports=[ "drawing" "width" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "width" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.5}} ]}
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.541}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.337}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.024}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  neuron id=navy neuron-kind=draw.style.fill preview=true input-ports=[ "drawing" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.114}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.176}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.314}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  output-preview id=preview expanded=[ ]
++  preview [key:TEXT value:BLOCK] {
++  }
++}
++layout={
++  scallops={x=0 y=0}
++  radius={x=0 y=160}
++  stars={x=0 y=320}
++  year={x=0 y=480}
++  disc={x=240 y=0}
++  bump_radius={x=240 y=160}
++  bump_offset={x=240 y=320}
++  bump={x=480 y=0}
++  bumps={x=720 y=0}
++  outer={x=960 y=0}
++  inner_radius={x=240 y=480}
++  centre={x=480 y=160}
++  star_offset={x=240 y=640}
++  star_radius={x=240 y=800}
++  star_core={x=240 y=960}
++  star={x=480 y=320}
++  crown={x=720 y=160}
++  voids={x=960 y=160}
++  seal={x=1200 y=0}
++  glow_radius={x=240 y=1120}
++  gold={x=1440 y=0}
++  ring_outer={x=240 y=1280}
++  ring_inner={x=240 y=1440}
++  band={x=480 y=480}
++  title_size={x=240 y=1600}
++  title_baseline={x=240 y=1760}
++  title={x=480 y=640}
++  year_text={x=240 y=1920}
++  year_size={x=240 y=2080}
++  year_baseline={x=240 y=2240}
++  date={x=480 y=800}
++  rim={x=1680 y=0}
++  navy={x=720 y=320}
++  preview={x=1920 y=0}
++}
++synapses [id:TEXT wire:WIRE] {
++  s1 radius@number->disc@r
++  s2 radius@number->bump_radius@"0"
++  s3 scallops@number->bump_radius@"1"
++  s4 radius@number->bump_offset@"0"
++  s5 bump_offset@result->bump@cy
++  s6 bump_radius@result->bump@r
++  s7 bump@draw.drawing->bumps@drawing
++  s8 scallops@number->bumps@count
++  s9 disc@draw.drawing->outer@a
++  s10 bumps@draw.drawing->outer@b
++  s11 radius@number->inner_radius@"0"
++  s12 inner_radius@result->centre@r
++  s13 radius@number->star_offset@"0"
++  s14 radius@number->star_radius@"0"
++  s15 radius@number->star_core@"0"
++  s16 star_offset@result->star@cy
++  s17 star_radius@result->star@outer
++  s18 star_core@result->star@inner
++  s19 star@draw.drawing->crown@drawing
++  s20 stars@number->crown@count
++  s21 centre@draw.drawing->voids@a
++  s22 crown@draw.drawing->voids@b
++  s23 outer@draw.drawing->seal@a
++  s24 voids@draw.drawing->seal@b
++  s25 radius@number->glow_radius@"0"
++  s26 seal@draw.drawing->gold@drawing
++  s27 glow_radius@result->gold@r
++  s28 radius@number->ring_outer@"0"
++  s29 radius@number->ring_inner@"0"
++  s30 ring_outer@result->band@outer
++  s31 ring_inner@result->band@inner
++  s32 radius@number->title_size@"0"
++  s33 radius@number->title_baseline@"0"
++  s34 title_baseline@result->title@y
++  s35 title_size@result->title@size
++  s36 year@number->year_text@number
++  s37 radius@number->year_size@"0"
++  s38 radius@number->year_baseline@"0"
++  s39 year_baseline@result->date@y
++  s40 year_text@text->date@text
++  s41 year_size@result->date@size
++  s42 gold@draw.drawing->rim@drawing
++  s43 band@draw.drawing->navy@drawing
++  s44 rim@draw.drawing->preview
++  s45 navy@draw.drawing->preview
++  s46 title@draw.drawing->preview
++  s47 date@draw.drawing->preview
++}
++generations [id:TEXT name:TEXT values:MAP] {
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🟦️.ts	2026-12-24 16:53:00
+@@ -0,0 +1,4 @@
++/** 📚️ Example `seal-badge`. */
++export const id = "seal-badge";
++export const label = { en: "Seal Badge", de: "Siegelplakette" } as const;
++export const icon = "file";
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,14 @@
++//! 📚️ Example `seal-badge`.
++
++use semio_plugin::ExampleSource;
++use semio_ui_locale::LocalizedLabel;
++
++pub const ID: &str = "seal-badge";
++pub fn label() -> LocalizedLabel {
++    LocalizedLabel::native("Seal Badge", "Siegelplakette")
++}
++pub const ICON: &str = "file";
++pub const PRIMARY_TEXT: &str = include_str!("🖼️assets/🗣️.dsl.semio");
++pub fn source() -> ExampleSource {
++    ExampleSource::new(ID, label(), PRIMARY_TEXT, ICON)
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🧪️tests/🧩️example/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🧪️tests/🧩️example/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🧪️tests/🧩️example/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🧪️tests/🧩️example/🟦️.ts	2026-12-24 16:52:30
+@@ -0,0 +1,21 @@
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { describe, expect, it } from "bun:test";
++import { areaOf, assertArea, assertCommittedGeometry, loadExample, overSliders, type Drawing } from "../../../🧪️tests/🧩️geometry/🟦️.ts";
++
++const example = loadExample(join(dirname(fileURLToPath(import.meta.url)), "../.."));
++
++describe("seal-badge", () => {
++  it("matches its committed expected geometry", () => {
++    assertCommittedGeometry(example);
++  });
++
++  it("punches one star per count and writes the slider's year", () => {
++    overSliders(example.graph, (values, { radius, stars, year }) => {
++      const pointed = 5 * radius! * 0.075 * radius! * 0.032 * Math.sin(Math.PI / 5);
++      assertArea(values.voids!, Math.PI * (radius! * 0.74) ** 2 + stars! * pointed);
++      assertArea(values.seal!, areaOf(values.outer as Drawing) - areaOf(values.voids as Drawing));
++      expect((values.date as Drawing)[0]!.text!.content).toBe(`${year}`);
++    });
++  });
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🧪️tests/🧩️example/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🧪️tests/🧩️example/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🧪️tests/🧩️example/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🧪️tests/🧩️example/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,21 @@
++#[test]
++fn asset_parses_and_wires_every_output() {
++    let text = include_str!("../../🖼️assets/🗣️.dsl.semio");
++    let snapshot = semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(text).expect("example dsl parses");
++    assert_eq!(snapshot.host_snapshot.synapses.iter().filter(|synapse| synapse.to == "preview").count(), 4);
++    let printed = semio_s_artifact_procedural_2d_io_text::snapshot::print_dsl(&snapshot);
++    let reparsed = semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(&printed).expect("printed dsl parses");
++    assert_eq!(reparsed.host_snapshot, snapshot.host_snapshot);
++    reparsed.retire_cold();
++    snapshot.retire_cold();
++}
++
++#[test]
++fn inference_determinism_law() {
++    use protocol::Inference;
++    use semio_s_artifact_procedural_2d_model::inferences::Generation2dInference;
++
++    let text = include_str!("../../🖼️assets/🗣️.dsl.semio");
++    let snapshot = semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshotRead::new(semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(text).expect("example dsl parses"));
++    assert_eq!(Generation2dInference::infer(&snapshot).expect("valid materialized inference fixture"), Generation2dInference::infer(&snapshot).expect("valid materialized inference fixture"));
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🧪️tests/🧫️fixtures/🧩️example/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🧪️tests/🧫️fixtures/🧩️example/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🧪️tests/🧫️fixtures/🧩️example/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏅️seal-badge/🧪️tests/🧫️fixtures/🧩️example/🔣️.json	2026-12-24 16:52:13
+@@ -0,0 +1,20 @@
++{
++  "schema": "s.procedural.generation2d.example-geometry/v1",
++  "example": "seal-badge",
++  "outputs": [
++    "rim",
++    "navy",
++    "title",
++    "date"
++  ],
++  "bounds": [
++    -112.903,
++    -112.903,
++    112.903,
++    112.903
++  ],
++  "areas": {
++    "seal": 20534.954
++  },
++  "tolerance": 0.05
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🖼️assets/🗣️.dsl.semio b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🖼️assets/🗣️.dsl.semio
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🖼️assets/🗣️.dsl.semio	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🖼️assets/🗣️.dsl.semio	2026-12-24 16:53:28
+@@ -0,0 +1,381 @@
++semio procedural.generation2d.dsl v1
++schema=flow.host_snapshot
++camera {
++  x=0 y=0 zoom=1
++}
++widgets {
++  input-slider id=floors label="Floors" value=4 min=2 max=6 step=1
++  input-slider id=bays label="Bays" value=6 min=3 max=9 step=1
++  input-slider id=window_width label="Window Width" value=22 min=14 max=30 step=1
++  input-slider id=window_height label="Window Height" value=36 min=24 max=44 step=1
++  neuron id=wall_left neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-(a*20+10)"}} ]}
++  }
++  neuron id=wall_width neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*40+20"}} ]}
++  }
++  neuron id=wall_top neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-(a*56+30)/2"}} ]}
++  }
++  neuron id=wall_height neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a*56+86"}} ]}
++  }
++  neuron id=window_left neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-a*20+(40-b)/2"}} ]}
++  }
++  neuron id=window_middle neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-a*20+20"}} ]}
++  }
++  neuron id=springing neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-(a*56+30)/2+22+b/2"}} ]}
++  }
++  neuron id=window_body neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a-b/2"}} ]}
++  }
++  neuron id=arch_radius neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a/2"}} ]}
++  }
++  neuron id=window_box neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=window_arch neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=opening neuron-kind=draw.bool.union preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=bar_left neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a-1.25"}} ]}
++  }
++  neuron id=bar_top neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a-b/2"}} ]}
++  }
++  neuron id=transom_top neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a-1.25"}} ]}
++  }
++  neuron id=mullion neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "width" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=2.5}} ]}
++  }
++  neuron id=transom neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "height" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=2.5}} ]}
++  }
++  neuron id=bars neuron-kind=draw.bool.union preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=pane neuron-kind=draw.bool.difference preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=openings neuron-kind=draw.array.grid preview=true input-ports=[ "drawing" "columns" "rows" "dx" "dy" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "dx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=40}} ]}
++    "dy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=56}} ]}
++  }
++  neuron id=panes neuron-kind=draw.array.grid preview=true input-ports=[ "drawing" "columns" "rows" "dx" "dy" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "dx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=40}} ]}
++    "dy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=56}} ]}
++  }
++  neuron id=sill_left neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a-3"}} ]}
++  }
++  neuron id=sill_top neuron-kind=math.expression preview=true input-ports=[ "0" "1" "2" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a+b-c/2+2"}} ]}
++  }
++  neuron id=sill_width neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a+6"}} ]}
++  }
++  neuron id=sill neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "height" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=4}} ]}
++  }
++  neuron id=sills neuron-kind=draw.array.grid preview=true input-ports=[ "drawing" "columns" "rows" "dx" "dy" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "dx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=40}} ]}
++    "dy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=56}} ]}
++  }
++  neuron id=door_left neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-a*20+6"}} ]}
++  }
++  neuron id=door_middle neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-a*20+20"}} ]}
++  }
++  neuron id=door_springing neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-(a*56+30)/2+a*56+50"}} ]}
++  }
++  neuron id=door_box neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "width" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=28}} ]}
++    "height" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=36}} ]}
++  }
++  neuron id=door_arch neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "r" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=14}} ]}
++  }
++  neuron id=door neuron-kind=draw.bool.union preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=doors neuron-kind=draw.array.linear preview=true input-ports=[ "drawing" "count" "dx" "dy" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "dx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=40}} ]}
++    "dy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=block neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=holes neuron-kind=draw.group.merge preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=cut neuron-kind=draw.group.merge preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=wall neuron-kind=draw.bool.difference preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=cornice_left neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a-8"}} ]}
++  }
++  neuron id=cornice_width neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a+16"}} ]}
++  }
++  neuron id=cornice_top neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a-12"}} ]}
++  }
++  neuron id=plinth_top neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a+b"}} ]}
++  }
++  neuron id=cornice neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "height" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=12}} ]}
++  }
++  neuron id=plinth neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "height" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=10}} ]}
++  }
++  neuron id=cornices neuron-kind=draw.group.merge preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=trim neuron-kind=draw.group.merge preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=brick neuron-kind=draw.style.fill preview=true input-ports=[ "drawing" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.784}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.412}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.29}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  neuron id=mortar neuron-kind=draw.style.stroke preview=true input-ports=[ "drawing" "width" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "width" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.5}} ]}
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.478}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.208}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.141}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  neuron id=glass neuron-kind=draw.style.fill preview=true input-ports=[ "drawing" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.247}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.435}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.6}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  neuron id=stone neuron-kind=draw.style.fill preview=true input-ports=[ "drawing" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.29}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.231}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.212}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  neuron id=timber neuron-kind=draw.style.fill preview=true input-ports=[ "drawing" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.184}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.29}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.247}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  output-preview id=preview expanded=[ ]
++  preview [key:TEXT value:BLOCK] {
++  }
++}
++layout={
++  floors={x=0 y=0}
++  bays={x=0 y=160}
++  window_width={x=0 y=320}
++  window_height={x=0 y=480}
++  wall_left={x=240 y=0}
++  wall_width={x=240 y=160}
++  wall_top={x=240 y=320}
++  wall_height={x=240 y=480}
++  window_left={x=240 y=640}
++  window_middle={x=240 y=800}
++  springing={x=240 y=960}
++  window_body={x=240 y=1120}
++  arch_radius={x=240 y=1280}
++  window_box={x=480 y=0}
++  window_arch={x=480 y=160}
++  opening={x=720 y=0}
++  bar_left={x=480 y=320}
++  bar_top={x=480 y=480}
++  transom_top={x=480 y=640}
++  mullion={x=720 y=160}
++  transom={x=720 y=320}
++  bars={x=960 y=0}
++  pane={x=1200 y=0}
++  openings={x=960 y=160}
++  panes={x=1440 y=0}
++  sill_left={x=480 y=800}
++  sill_top={x=480 y=960}
++  sill_width={x=240 y=1440}
++  sill={x=720 y=480}
++  sills={x=960 y=320}
++  door_left={x=240 y=1600}
++  door_middle={x=240 y=1760}
++  door_springing={x=240 y=1920}
++  door_box={x=480 y=1120}
++  door_arch={x=480 y=1280}
++  door={x=720 y=640}
++  doors={x=960 y=480}
++  block={x=480 y=1440}
++  holes={x=1200 y=160}
++  cut={x=1440 y=160}
++  wall={x=1680 y=0}
++  cornice_left={x=480 y=1600}
++  cornice_width={x=480 y=1760}
++  cornice_top={x=480 y=1920}
++  plinth_top={x=480 y=2080}
++  cornice={x=720 y=800}
++  plinth={x=720 y=960}
++  cornices={x=960 y=640}
++  trim={x=1200 y=320}
++  brick={x=1920 y=0}
++  mortar={x=2160 y=0}
++  glass={x=1680 y=160}
++  stone={x=1440 y=320}
++  timber={x=1200 y=480}
++  preview={x=2400 y=0}
++}
++synapses [id:TEXT wire:WIRE] {
++  s1 bays@number->wall_left@"0"
++  s2 bays@number->wall_width@"0"
++  s3 floors@number->wall_top@"0"
++  s4 floors@number->wall_height@"0"
++  s5 bays@number->window_left@"0"
++  s6 window_width@number->window_left@"1"
++  s7 bays@number->window_middle@"0"
++  s8 floors@number->springing@"0"
++  s9 window_width@number->springing@"1"
++  s10 window_height@number->window_body@"0"
++  s11 window_width@number->window_body@"1"
++  s12 window_width@number->arch_radius@"0"
++  s13 window_left@result->window_box@x
++  s14 springing@result->window_box@y
++  s15 window_width@number->window_box@width
++  s16 window_body@result->window_box@height
++  s17 window_middle@result->window_arch@cx
++  s18 springing@result->window_arch@cy
++  s19 arch_radius@result->window_arch@r
++  s20 window_box@draw.drawing->opening@a
++  s21 window_arch@draw.drawing->opening@b
++  s22 window_middle@result->bar_left@"0"
++  s23 springing@result->bar_top@"0"
++  s24 window_width@number->bar_top@"1"
++  s25 springing@result->transom_top@"0"
++  s26 bar_left@result->mullion@x
++  s27 bar_top@result->mullion@y
++  s28 window_height@number->mullion@height
++  s29 window_left@result->transom@x
++  s30 transom_top@result->transom@y
++  s31 window_width@number->transom@width
++  s32 mullion@draw.drawing->bars@a
++  s33 transom@draw.drawing->bars@b
++  s34 opening@draw.drawing->pane@a
++  s35 bars@draw.drawing->pane@b
++  s36 opening@draw.drawing->openings@drawing
++  s37 bays@number->openings@columns
++  s38 floors@number->openings@rows
++  s39 pane@draw.drawing->panes@drawing
++  s40 bays@number->panes@columns
++  s41 floors@number->panes@rows
++  s42 window_left@result->sill_left@"0"
++  s43 springing@result->sill_top@"0"
++  s44 window_height@number->sill_top@"1"
++  s45 window_width@number->sill_top@"2"
++  s46 window_width@number->sill_width@"0"
++  s47 sill_left@result->sill@x
++  s48 sill_top@result->sill@y
++  s49 sill_width@result->sill@width
++  s50 sill@draw.drawing->sills@drawing
++  s51 bays@number->sills@columns
++  s52 floors@number->sills@rows
++  s53 bays@number->door_left@"0"
++  s54 bays@number->door_middle@"0"
++  s55 floors@number->door_springing@"0"
++  s56 door_left@result->door_box@x
++  s57 door_springing@result->door_box@y
++  s58 door_middle@result->door_arch@cx
++  s59 door_springing@result->door_arch@cy
++  s60 door_box@draw.drawing->door@a
++  s61 door_arch@draw.drawing->door@b
++  s62 door@draw.drawing->doors@drawing
++  s63 bays@number->doors@count
++  s64 wall_left@result->block@x
++  s65 wall_top@result->block@y
++  s66 wall_width@result->block@width
++  s67 wall_height@result->block@height
++  s68 openings@draw.drawing->holes@a
++  s69 doors@draw.drawing->holes@b
++  s70 holes@draw.drawing->cut@a
++  s71 sills@draw.drawing->cut@b
++  s72 block@draw.drawing->wall@a
++  s73 cut@draw.drawing->wall@b
++  s74 wall_left@result->cornice_left@"0"
++  s75 wall_width@result->cornice_width@"0"
++  s76 wall_top@result->cornice_top@"0"
++  s77 wall_top@result->plinth_top@"0"
++  s78 wall_height@result->plinth_top@"1"
++  s79 cornice_left@result->cornice@x
++  s80 cornice_top@result->cornice@y
++  s81 cornice_width@result->cornice@width
++  s82 cornice_left@result->plinth@x
++  s83 plinth_top@result->plinth@y
++  s84 cornice_width@result->plinth@width
++  s85 cornice@draw.drawing->cornices@a
++  s86 plinth@draw.drawing->cornices@b
++  s87 cornices@draw.drawing->trim@a
++  s88 sills@draw.drawing->trim@b
++  s89 wall@draw.drawing->brick@drawing
++  s90 brick@draw.drawing->mortar@drawing
++  s91 panes@draw.drawing->glass@drawing
++  s92 trim@draw.drawing->stone@drawing
++  s93 doors@draw.drawing->timber@drawing
++  s94 mortar@draw.drawing->preview
++  s95 glass@draw.drawing->preview
++  s96 stone@draw.drawing->preview
++  s97 timber@draw.drawing->preview
++}
++generations [id:TEXT name:TEXT values:MAP] {
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🟦️.ts	2026-12-24 16:53:00
+@@ -0,0 +1,4 @@
++/** 📚️ Example `arched-facade`. */
++export const id = "arched-facade";
++export const label = { en: "Arched Facade", de: "Bogenfassade" } as const;
++export const icon = "file";
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,14 @@
++//! 📚️ Example `arched-facade`.
++
++use semio_plugin::ExampleSource;
++use semio_ui_locale::LocalizedLabel;
++
++pub const ID: &str = "arched-facade";
++pub fn label() -> LocalizedLabel {
++    LocalizedLabel::native("Arched Facade", "Bogenfassade")
++}
++pub const ICON: &str = "file";
++pub const PRIMARY_TEXT: &str = include_str!("🖼️assets/🗣️.dsl.semio");
++pub fn source() -> ExampleSource {
++    ExampleSource::new(ID, label(), PRIMARY_TEXT, ICON)
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🧪️tests/🧩️example/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🧪️tests/🧩️example/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🧪️tests/🧩️example/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🧪️tests/🧩️example/🟦️.ts	2026-12-24 16:52:43
+@@ -0,0 +1,23 @@
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { describe, expect, it } from "bun:test";
++import { assertArea, assertCommittedGeometry, loadExample, overSliders } from "../../../🧪️tests/🧩️geometry/🟦️.ts";
++
++const example = loadExample(join(dirname(fileURLToPath(import.meta.url)), "../.."));
++
++describe("arched-facade", () => {
++  it("matches its committed expected geometry", () => {
++    assertCommittedGeometry(example);
++  });
++
++  it("cuts one arch per bay and floor, one door per bay and one sill per window out of the wall", () => {
++    overSliders(example.graph, (values, { floors, bays, window_width: width, window_height: height }) => {
++      const arch = width! * (height! - width! / 2) + (Math.PI * (width! / 2) ** 2) / 2;
++      const door = 28 * 36 + (Math.PI * 14 ** 2) / 2;
++      const block = (bays! * 40 + 20) * (floors! * 56 + 86);
++      assertArea(values.openings!, floors! * bays! * arch);
++      assertArea(values.doors!, bays! * door);
++      assertArea(values.wall!, block - floors! * bays! * (arch + 4 * (width! + 6)) - bays! * door, 5e-3);
++    });
++  });
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🧪️tests/🧩️example/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🧪️tests/🧩️example/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🧪️tests/🧩️example/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🧪️tests/🧩️example/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,21 @@
++#[test]
++fn asset_parses_and_wires_every_output() {
++    let text = include_str!("../../🖼️assets/🗣️.dsl.semio");
++    let snapshot = semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(text).expect("example dsl parses");
++    assert_eq!(snapshot.host_snapshot.synapses.iter().filter(|synapse| synapse.to == "preview").count(), 4);
++    let printed = semio_s_artifact_procedural_2d_io_text::snapshot::print_dsl(&snapshot);
++    let reparsed = semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(&printed).expect("printed dsl parses");
++    assert_eq!(reparsed.host_snapshot, snapshot.host_snapshot);
++    reparsed.retire_cold();
++    snapshot.retire_cold();
++}
++
++#[test]
++fn inference_determinism_law() {
++    use protocol::Inference;
++    use semio_s_artifact_procedural_2d_model::inferences::Generation2dInference;
++
++    let text = include_str!("../../🖼️assets/🗣️.dsl.semio");
++    let snapshot = semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshotRead::new(semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(text).expect("example dsl parses"));
++    assert_eq!(Generation2dInference::infer(&snapshot).expect("valid materialized inference fixture"), Generation2dInference::infer(&snapshot).expect("valid materialized inference fixture"));
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🧪️tests/🧫️fixtures/🧩️example/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🧪️tests/🧫️fixtures/🧩️example/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🧪️tests/🧫️fixtures/🧩️example/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️arched-facade/🧪️tests/🧫️fixtures/🧩️example/🔣️.json	2026-12-24 16:52:13
+@@ -0,0 +1,21 @@
++{
++  "schema": "s.procedural.generation2d.example-geometry/v1",
++  "example": "arched-facade",
++  "outputs": [
++    "mortar",
++    "glass",
++    "stone",
++    "timber"
++  ],
++  "bounds": [
++    -138,
++    -139,
++    138,
++    193
++  ],
++  "areas": {
++    "wall": 52255.476,
++    "panes": 14434.241
++  },
++  "tolerance": 0.05
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📚️catalogue/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📚️catalogue/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📚️catalogue/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📚️catalogue/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,12 @@
++//! 📚️ Ordered catalogue of bundled Generation2d examples.
++pub fn examples() -> Vec<semio_plugin::ExampleSource> {
++    vec![
++        crate::demo::source(),
++        crate::parametric_gear::source(),
++        crate::arched_facade::source(),
++        crate::mounting_plate::source(),
++        crate::retro_sunset::source(),
++        crate::seal_badge::source(),
++        crate::string_art::source(),
++    ]
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🖼️assets/🗣️.dsl.semio b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🖼️assets/🗣️.dsl.semio
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🖼️assets/🗣️.dsl.semio	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🖼️assets/🗣️.dsl.semio	2026-12-24 16:53:28
+@@ -0,0 +1,234 @@
++semio procedural.generation2d.dsl v1
++schema=flow.host_snapshot
++camera {
++  x=0 y=0 zoom=1
++}
++widgets {
++  input-slider id=width label="Width" value=200 min=140 max=260 step=1
++  input-slider id=height label="Height" value=120 min=90 max=160 step=1
++  input-slider id=hole_radius label="Hole Radius" value=8 min=4 max=10 step=1
++  input-slider id=slot_length label="Slot Length" value=56 min=20 max=70 step=1
++  input-slider id=corner_radius label="Corner Radius" value=16 min=0 max=30 step=1
++  neuron id=left neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-a/2"}} ]}
++  }
++  neuron id=right neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a/2"}} ]}
++  }
++  neuron id=top neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-a/2"}} ]}
++  }
++  neuron id=bottom neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a/2"}} ]}
++  }
++  neuron id=plate neuron-kind=draw.shape.roundedRect preview=true input-ports=[ "x" "y" "width" "height" "radius" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=hole_x neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-a/2+22"}} ]}
++  }
++  neuron id=hole_y neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-a/2+22"}} ]}
++  }
++  neuron id=pitch_x neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a-44"}} ]}
++  }
++  neuron id=pitch_y neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a-44"}} ]}
++  }
++  neuron id=hole neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=holes neuron-kind=draw.array.grid preview=true input-ports=[ "drawing" "columns" "rows" "dx" "dy" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "columns" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=2}} ]}
++    "rows" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=2}} ]}
++  }
++  neuron id=slot_start neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="-a/2"}} ]}
++  }
++  neuron id=slot_end neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a/2"}} ]}
++  }
++  neuron id=slot_web neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "y" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=-10}} ]}
++    "height" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=20}} ]}
++  }
++  neuron id=slot_first neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "r" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=10}} ]}
++  }
++  neuron id=slot_second neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "r" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=10}} ]}
++  }
++  neuron id=slot_ends neuron-kind=draw.bool.union preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=slot neuron-kind=draw.bool.union preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=cuts neuron-kind=draw.group.merge preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=part neuron-kind=draw.bool.difference preview=true input-ports=[ "a" "b" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=bore_left neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a-b"}} ]}
++  }
++  neuron id=bore_right neuron-kind=math.expression preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a+b"}} ]}
++  }
++  neuron id=bore_y neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a/2-22"}} ]}
++  }
++  neuron id=sheet neuron-kind=draw.style.fill preview=true input-ports=[ "drawing" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.725}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.796}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.878}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  neuron id=outline neuron-kind=draw.style.stroke preview=true input-ports=[ "drawing" "width" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "width" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.5}} ]}
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.137}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.224}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.357}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  neuron id=width_dimension neuron-kind=draw.shape.dimension preview=true input-ports=[ "x1" "y1" "x2" "y2" "offset" "size" "decimals" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "offset" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=22}} ]}
++    "size" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=10}} ]}
++    "decimals" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=height_dimension neuron-kind=draw.shape.dimension preview=true input-ports=[ "x1" "y1" "x2" "y2" "offset" "size" "decimals" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "offset" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=22}} ]}
++    "size" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=10}} ]}
++    "decimals" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=hole_dimension neuron-kind=draw.shape.dimension preview=true input-ports=[ "x1" "y1" "x2" "y2" "offset" "size" "decimals" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "offset" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=-42}} ]}
++    "size" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=10}} ]}
++    "decimals" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  output-preview id=preview expanded=[ ]
++  preview [key:TEXT value:BLOCK] {
++  }
++}
++layout={
++  width={x=0 y=0}
++  height={x=0 y=160}
++  hole_radius={x=0 y=320}
++  slot_length={x=0 y=480}
++  corner_radius={x=0 y=640}
++  left={x=240 y=0}
++  right={x=240 y=160}
++  top={x=240 y=320}
++  bottom={x=240 y=480}
++  plate={x=480 y=0}
++  hole_x={x=240 y=640}
++  hole_y={x=240 y=800}
++  pitch_x={x=240 y=960}
++  pitch_y={x=240 y=1120}
++  hole={x=480 y=160}
++  holes={x=720 y=0}
++  slot_start={x=240 y=1280}
++  slot_end={x=240 y=1440}
++  slot_web={x=480 y=320}
++  slot_first={x=480 y=480}
++  slot_second={x=480 y=640}
++  slot_ends={x=720 y=160}
++  slot={x=960 y=0}
++  cuts={x=1200 y=0}
++  part={x=1440 y=0}
++  bore_left={x=480 y=800}
++  bore_right={x=480 y=960}
++  bore_y={x=240 y=1600}
++  sheet={x=1680 y=0}
++  outline={x=1920 y=0}
++  width_dimension={x=480 y=1120}
++  height_dimension={x=480 y=1280}
++  hole_dimension={x=720 y=320}
++  preview={x=2160 y=0}
++}
++synapses [id:TEXT wire:WIRE] {
++  s1 width@number->left@"0"
++  s2 width@number->right@"0"
++  s3 height@number->top@"0"
++  s4 height@number->bottom@"0"
++  s5 left@result->plate@x
++  s6 top@result->plate@y
++  s7 width@number->plate@width
++  s8 height@number->plate@height
++  s9 corner_radius@number->plate@radius
++  s10 width@number->hole_x@"0"
++  s11 height@number->hole_y@"0"
++  s12 width@number->pitch_x@"0"
++  s13 height@number->pitch_y@"0"
++  s14 hole_x@result->hole@cx
++  s15 hole_y@result->hole@cy
++  s16 hole_radius@number->hole@r
++  s17 hole@draw.drawing->holes@drawing
++  s18 pitch_x@result->holes@dx
++  s19 pitch_y@result->holes@dy
++  s20 slot_length@number->slot_start@"0"
++  s21 slot_length@number->slot_end@"0"
++  s22 slot_start@result->slot_web@x
++  s23 slot_length@number->slot_web@width
++  s24 slot_start@result->slot_first@cx
++  s25 slot_end@result->slot_second@cx
++  s26 slot_first@draw.drawing->slot_ends@a
++  s27 slot_second@draw.drawing->slot_ends@b
++  s28 slot_web@draw.drawing->slot@a
++  s29 slot_ends@draw.drawing->slot@b
++  s30 holes@draw.drawing->cuts@a
++  s31 slot@draw.drawing->cuts@b
++  s32 plate@draw.drawing->part@a
++  s33 cuts@draw.drawing->part@b
++  s34 hole_x@result->bore_left@"0"
++  s35 hole_radius@number->bore_left@"1"
++  s36 hole_x@result->bore_right@"0"
++  s37 hole_radius@number->bore_right@"1"
++  s38 height@number->bore_y@"0"
++  s39 part@draw.drawing->sheet@drawing
++  s40 sheet@draw.drawing->outline@drawing
++  s41 left@result->width_dimension@x1
++  s42 top@result->width_dimension@y1
++  s43 right@result->width_dimension@x2
++  s44 top@result->width_dimension@y2
++  s45 right@result->height_dimension@x1
++  s46 top@result->height_dimension@y1
++  s47 right@result->height_dimension@x2
++  s48 bottom@result->height_dimension@y2
++  s49 bore_left@result->hole_dimension@x1
++  s50 bore_y@result->hole_dimension@y1
++  s51 bore_right@result->hole_dimension@x2
++  s52 bore_y@result->hole_dimension@y2
++  s53 outline@draw.drawing->preview
++  s54 width_dimension@draw.drawing->preview
++  s55 height_dimension@draw.drawing->preview
++  s56 hole_dimension@draw.drawing->preview
++}
++generations [id:TEXT name:TEXT values:MAP] {
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🟦️.ts	2026-12-24 16:53:00
+@@ -0,0 +1,4 @@
++/** 📚️ Example `mounting-plate`. */
++export const id = "mounting-plate";
++export const label = { en: "Mounting Plate", de: "Montageplatte" } as const;
++export const icon = "file";
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,14 @@
++//! 📚️ Example `mounting-plate`.
++
++use semio_plugin::ExampleSource;
++use semio_ui_locale::LocalizedLabel;
++
++pub const ID: &str = "mounting-plate";
++pub fn label() -> LocalizedLabel {
++    LocalizedLabel::native("Mounting Plate", "Montageplatte")
++}
++pub const ICON: &str = "file";
++pub const PRIMARY_TEXT: &str = include_str!("🖼️assets/🗣️.dsl.semio");
++pub fn source() -> ExampleSource {
++    ExampleSource::new(ID, label(), PRIMARY_TEXT, ICON)
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🧪️tests/🧩️example/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🧪️tests/🧩️example/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🧪️tests/🧩️example/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🧪️tests/🧩️example/🟦️.ts	2026-12-24 16:52:30
+@@ -0,0 +1,26 @@
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { describe, expect, it } from "bun:test";
++import { assertArea, assertCommittedGeometry, loadExample, overSliders, type Drawing } from "../../../🧪️tests/🧩️geometry/🟦️.ts";
++
++const example = loadExample(join(dirname(fileURLToPath(import.meta.url)), "../.."));
++
++describe("mounting-plate", () => {
++  it("matches its committed expected geometry", () => {
++    assertCommittedGeometry(example);
++  });
++
++  it("removes four bolt holes and a round-ended slot from the rounded plate", () => {
++    overSliders(example.graph, (values, { width, height, hole_radius: bolt, slot_length: slot, corner_radius: corner }) => {
++      const plate = width! * height! - (4 - Math.PI) * corner! ** 2;
++      assertArea(values.part!, plate - 4 * Math.PI * bolt! ** 2 - (slot! * 20 + Math.PI * 10 ** 2));
++    });
++  });
++
++  it("states the width, height and bore diameter it was dimensioned with", () => {
++    overSliders(example.graph, (values, { width, height, hole_radius: bolt }) => {
++      const label = (node: string) => (values[node] as Drawing).find((leaf) => leaf.text)!.text!.content;
++      expect([label("width_dimension"), label("height_dimension"), label("hole_dimension")]).toEqual([`${width}`, `${height}`, `${2 * bolt!}`]);
++    });
++  });
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🧪️tests/🧩️example/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🧪️tests/🧩️example/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🧪️tests/🧩️example/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🧪️tests/🧩️example/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,21 @@
++#[test]
++fn asset_parses_and_wires_every_output() {
++    let text = include_str!("../../🖼️assets/🗣️.dsl.semio");
++    let snapshot = semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(text).expect("example dsl parses");
++    assert_eq!(snapshot.host_snapshot.synapses.iter().filter(|synapse| synapse.to == "preview").count(), 4);
++    let printed = semio_s_artifact_procedural_2d_io_text::snapshot::print_dsl(&snapshot);
++    let reparsed = semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(&printed).expect("printed dsl parses");
++    assert_eq!(reparsed.host_snapshot, snapshot.host_snapshot);
++    reparsed.retire_cold();
++    snapshot.retire_cold();
++}
++
++#[test]
++fn inference_determinism_law() {
++    use protocol::Inference;
++    use semio_s_artifact_procedural_2d_model::inferences::Generation2dInference;
++
++    let text = include_str!("../../🖼️assets/🗣️.dsl.semio");
++    let snapshot = semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshotRead::new(semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(text).expect("example dsl parses"));
++    assert_eq!(Generation2dInference::infer(&snapshot).expect("valid materialized inference fixture"), Generation2dInference::infer(&snapshot).expect("valid materialized inference fixture"));
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🧪️tests/🧫️fixtures/🧩️example/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🧪️tests/🧫️fixtures/🧩️example/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🧪️tests/🧫️fixtures/🧩️example/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🔩️mounting-plate/🧪️tests/🧫️fixtures/🧩️example/🔣️.json	2026-12-24 16:52:13
+@@ -0,0 +1,20 @@
++{
++  "schema": "s.procedural.generation2d.example-geometry/v1",
++  "example": "mounting-plate",
++  "outputs": [
++    "outline",
++    "width_dimension",
++    "height_dimension",
++    "hole_dimension"
++  ],
++  "bounds": [
++    -100,
++    -93,
++    131,
++    82.5
++  ],
++  "areas": {
++    "part": 21541.323
++  },
++  "tolerance": 0.05
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🖼️assets/🗣️.dsl.semio b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🖼️assets/🗣️.dsl.semio
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🖼️assets/🗣️.dsl.semio	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🖼️assets/🗣️.dsl.semio	2026-12-24 16:53:28
+@@ -0,0 +1,130 @@
++semio procedural.generation2d.dsl v1
++schema=flow.host_snapshot
++camera {
++  x=0 y=0 zoom=1
++}
++widgets {
++  input-slider id=radius label="Radius" value=130 min=80 max=150 step=1
++  input-slider id=nails label="Nails" value=96 min=48 max=144 step=1
++  input-slider id=skip label="Thread Skip" value=37 min=11 max=47 step=1
++  input-slider id=thread label="Thread Width" value=0.6 min=0.2 max=2 step=0.1
++  neuron id=hoop neuron-kind=draw.shape.circle preview=true input-ports=[ "cx" "cy" "r" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=pins neuron-kind=draw.path.divide preview=true input-ports=[ "drawing" "count" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=turned neuron-kind=list.rotate preview=true input-ports=[ "list" "amount" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=weave neuron-kind=list.interleave preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=thread_path neuron-kind=draw.path.polyline preview=true input-ports=[ "points" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=second_skip neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="floor(a/8)+1"}} ]}
++  }
++  neuron id=near neuron-kind=list.rotate preview=true input-ports=[ "list" "amount" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=rim_weave neuron-kind=list.interleave preview=true input-ports=[ "0" "1" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=rim_path neuron-kind=draw.path.polyline preview=true input-ports=[ "points" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++  }
++  neuron id=frame_outer neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a+7"}} ]}
++  }
++  neuron id=frame_inner neuron-kind=math.expression preview=true input-ports=[ "0" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "formula" {dict=[ {key="$schema" value {text="text"}} {key="value" value {text="a+1"}} ]}
++  }
++  neuron id=frame neuron-kind=draw.shape.ring preview=true input-ports=[ "cx" "cy" "outer" "inner" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "cx" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++    "cy" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
++  }
++  neuron id=blue_thread neuron-kind=draw.style.stroke preview=true input-ports=[ "drawing" "width" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.2}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.275}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.659}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.8}} ]}
++  }
++  neuron id=coral_thread neuron-kind=draw.style.stroke preview=true input-ports=[ "drawing" "width" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.894}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.341}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.18}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.8}} ]}
++  }
++  neuron id=wood neuron-kind=draw.style.fill preview=true input-ports=[ "drawing" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
++  params [key:TEXT value:BLOCK] {
++    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.42}} ]}
++    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.29}} ]}
++    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0.184}} ]}
++    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1.0}} ]}
++  }
++  output-preview id=preview expanded=[ ]
++  preview [key:TEXT value:BLOCK] {
++  }
++}
++layout={
++  radius={x=0 y=0}
++  nails={x=0 y=160}
++  skip={x=0 y=320}
++  thread={x=0 y=480}
++  hoop={x=240 y=0}
++  pins={x=480 y=0}
++  turned={x=720 y=0}
++  weave={x=960 y=0}
++  thread_path={x=1200 y=0}
++  second_skip={x=240 y=160}
++  near={x=720 y=160}
++  rim_weave={x=960 y=160}
++  rim_path={x=1200 y=160}
++  frame_outer={x=240 y=320}
++  frame_inner={x=240 y=480}
++  frame={x=480 y=160}
++  blue_thread={x=1440 y=0}
++  coral_thread={x=1440 y=160}
++  wood={x=720 y=320}
++  preview={x=1680 y=0}
++}
++synapses [id:TEXT wire:WIRE] {
++  s1 radius@number->hoop@r
++  s2 hoop@draw.drawing->pins@drawing
++  s3 nails@number->pins@count
++  s4 pins@points->turned@list
++  s5 skip@number->turned@amount
++  s6 pins@points->weave@"0"
++  s7 turned@rotated->weave@"1"
++  s8 weave@interleaved->thread_path@points
++  s9 nails@number->second_skip@"0"
++  s10 pins@points->near@list
++  s11 second_skip@result->near@amount
++  s12 pins@points->rim_weave@"0"
++  s13 near@rotated->rim_weave@"1"
++  s14 rim_weave@interleaved->rim_path@points
++  s15 radius@number->frame_outer@"0"
++  s16 radius@number->frame_inner@"0"
++  s17 frame_outer@result->frame@outer
++  s18 frame_inner@result->frame@inner
++  s19 thread_path@draw.drawing->blue_thread@drawing
++  s20 thread@number->blue_thread@width
++  s21 rim_path@draw.drawing->coral_thread@drawing
++  s22 thread@number->coral_thread@width
++  s23 frame@draw.drawing->wood@drawing
++  s24 blue_thread@draw.drawing->preview
++  s25 coral_thread@draw.drawing->preview
++  s26 wood@draw.drawing->preview
++}
++generations [id:TEXT name:TEXT values:MAP] {
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🟦️.ts	2026-12-24 16:53:00
+@@ -0,0 +1,4 @@
++/** 📚️ Example `string-art`. */
++export const id = "string-art";
++export const label = { en: "String Art", de: "Fadenbild" } as const;
++export const icon = "file";
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,14 @@
++//! 📚️ Example `string-art`.
++
++use semio_plugin::ExampleSource;
++use semio_ui_locale::LocalizedLabel;
++
++pub const ID: &str = "string-art";
++pub fn label() -> LocalizedLabel {
++    LocalizedLabel::native("String Art", "Fadenbild")
++}
++pub const ICON: &str = "file";
++pub const PRIMARY_TEXT: &str = include_str!("🖼️assets/🗣️.dsl.semio");
++pub fn source() -> ExampleSource {
++    ExampleSource::new(ID, label(), PRIMARY_TEXT, ICON)
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🧪️tests/🧩️example/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🧪️tests/🧩️example/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🧪️tests/🧩️example/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🧪️tests/🧩️example/🟦️.ts	2026-12-24 16:52:30
+@@ -0,0 +1,21 @@
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { describe, expect, it } from "bun:test";
++import { assertCommittedGeometry, loadExample, overSliders, type Drawing } from "../../../🧪️tests/🧩️geometry/🟦️.ts";
++
++const example = loadExample(join(dirname(fileURLToPath(import.meta.url)), "../.."));
++
++describe("string-art", () => {
++  it("matches its committed expected geometry", () => {
++    assertCommittedGeometry(example);
++  });
++
++  it("strings chords whose lengths follow from nail count and skip", () => {
++    overSliders(example.graph, (values, { radius, nails, skip }) => {
++      const thread = (values.thread_path as Drawing)[0]!.contours[0]!.points;
++      expect(thread.length).toBe(2 * nails!);
++      const chord = (steps: number) => 2 * radius! * Math.abs(Math.sin((Math.PI * steps) / nails!));
++      thread.slice(1).forEach((point, i) => expect(Math.abs(Math.hypot(point[0] - thread[i]![0], point[1] - thread[i]![1]) - chord(i % 2 ? skip! - 1 : skip!))).toBeLessThan(0.1));
++    });
++  });
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🧪️tests/🧩️example/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🧪️tests/🧩️example/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🧪️tests/🧩️example/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🧪️tests/🧩️example/🦀️.rs	2026-12-24 16:53:28
+@@ -0,0 +1,21 @@
++#[test]
++fn asset_parses_and_wires_every_output() {
++    let text = include_str!("../../🖼️assets/🗣️.dsl.semio");
++    let snapshot = semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(text).expect("example dsl parses");
++    assert_eq!(snapshot.host_snapshot.synapses.iter().filter(|synapse| synapse.to == "preview").count(), 3);
++    let printed = semio_s_artifact_procedural_2d_io_text::snapshot::print_dsl(&snapshot);
++    let reparsed = semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(&printed).expect("printed dsl parses");
++    assert_eq!(reparsed.host_snapshot, snapshot.host_snapshot);
++    reparsed.retire_cold();
++    snapshot.retire_cold();
++}
++
++#[test]
++fn inference_determinism_law() {
++    use protocol::Inference;
++    use semio_s_artifact_procedural_2d_model::inferences::Generation2dInference;
++
++    let text = include_str!("../../🖼️assets/🗣️.dsl.semio");
++    let snapshot = semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshotRead::new(semio_s_artifact_procedural_2d_io_text::snapshot::parse_dsl(text).expect("example dsl parses"));
++    assert_eq!(Generation2dInference::infer(&snapshot).expect("valid materialized inference fixture"), Generation2dInference::infer(&snapshot).expect("valid materialized inference fixture"));
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🧪️tests/🧫️fixtures/🧩️example/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🧪️tests/🧫️fixtures/🧩️example/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🧪️tests/🧫️fixtures/🧩️example/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🕸️string-art/🧪️tests/🧫️fixtures/🧩️example/🔣️.json	2026-12-24 16:52:13
+@@ -0,0 +1,19 @@
++{
++  "schema": "s.procedural.generation2d.example-geometry/v1",
++  "example": "string-art",
++  "outputs": [
++    "blue_thread",
++    "coral_thread",
++    "wood"
++  ],
++  "bounds": [
++    -137,
++    -137,
++    137,
++    137
++  ],
++  "areas": {
++    "frame": 5051.425
++  },
++  "tolerance": 0.05
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs	2026-12-24 16:53:28
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs	2026-12-24 16:53:28
+@@ -10,3 +10,61 @@
+     #[path = "🎬️demo/🧪️tests/🧩️example/🦀️.rs"]
+     mod tests;
+ }
++#[path = "."]
++pub mod parametric_gear {
++    #[path = "⚙️parametric-gear/🦀️.rs"]
++    mod component;
++    pub use component::*;
++    #[cfg(test)]
++    #[path = "⚙️parametric-gear/🧪️tests/🧩️example/🦀️.rs"]
++    mod tests;
++}
++#[path = "."]
++pub mod arched_facade {
++    #[path = "🏛️arched-facade/🦀️.rs"]
++    mod component;
++    pub use component::*;
++    #[cfg(test)]
++    #[path = "🏛️arched-facade/🧪️tests/🧩️example/🦀️.rs"]
++    mod tests;
++}
++#[path = "."]
++pub mod mounting_plate {
++    #[path = "🔩️mounting-plate/🦀️.rs"]
++    mod component;
++    pub use component::*;
++    #[cfg(test)]
++    #[path = "🔩️mounting-plate/🧪️tests/🧩️example/🦀️.rs"]
++    mod tests;
++}
++#[path = "."]
++pub mod retro_sunset {
++    #[path = "🌅️retro-sunset/🦀️.rs"]
++    mod component;
++    pub use component::*;
++    #[cfg(test)]
++    #[path = "🌅️retro-sunset/🧪️tests/🧩️example/🦀️.rs"]
++    mod tests;
++}
++#[path = "."]
++pub mod seal_badge {
++    #[path = "🏅️seal-badge/🦀️.rs"]
++    mod component;
++    pub use component::*;
++    #[cfg(test)]
++    #[path = "🏅️seal-badge/🧪️tests/🧩️example/🦀️.rs"]
++    mod tests;
++}
++#[path = "."]
++pub mod string_art {
++    #[path = "🕸️string-art/🦀️.rs"]
++    mod component;
++    pub use component::*;
++    #[cfg(test)]
++    #[path = "🕸️string-art/🧪️tests/🧩️example/🦀️.rs"]
++    mod tests;
++}
++
++#[path = "📚️catalogue/🦀️.rs"]
++mod catalogue;
++pub use catalogue::examples;
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧩️geometry/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧩️geometry/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧩️geometry/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧩️geometry/🟦️.ts	2026-12-24 16:52:12
+@@ -0,0 +1,238 @@
++/**
++ * 🔬️ Independent TypeScript twin of the generation2d example graphs: reads the `.dsl.semio` asset, evaluates the
++ * operators the examples wire (booleans by `polygon-clipping`) and paints the wired outputs with Skia. It shares no
++ * code with the Rust kernel; circles and arcs are flattened, so areas carry a flattening tolerance.
++ *
++ * @see https://github.com/mfogel/polygon-clipping
++ */
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { expect } from "bun:test";
++import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
++import clipping from "polygon-clipping";
++
++export type Point = [number, number];
++export type Contour = { points: Point[]; closed: boolean };
++export type Paint = { kind: "solid"; color: number[] } | { kind: "linear" | "radial"; at: number[]; colors: number[][] };
++export type Leaf = { contours: Contour[]; fill?: Paint; stroke?: { color: number[]; width: number }; text?: { content: string; x: number; y: number; size: number } };
++export type Drawing = Leaf[];
++export type Slider = { label: string; value: number; min: number; max: number; step: number };
++export type Node = { kind: string; ports: string[]; params: Record<string, number | string> };
++export type Graph = { sliders: Record<string, Slider>; nodes: Record<string, Node>; outputs: string[]; widgets: string[]; wires: { from: string; fromPort: string; to: string; toPort: string }[] };
++export type Value = number | string | Point[] | Drawing;
++
++export const readGraph = (dsl: string): Graph => {
++  const graph: Graph = { sliders: {}, nodes: {}, outputs: [], widgets: [], wires: [] };
++  let node: Node | undefined;
++  for (const line of dsl.split("\n")) {
++    let match: RegExpMatchArray | null;
++    if ((match = line.match(/^ {2}input-slider id=(\S+) label="([^"]*)" value=(\S+) min=(\S+) max=(\S+) step=(\S+)$/))) {
++      graph.sliders[match[1]!] = { label: match[2]!, value: +match[3]!, min: +match[4]!, max: +match[5]!, step: +match[6]! };
++      graph.widgets.push(match[1]!);
++    } else if ((match = line.match(/^ {2}neuron id=(\S+) neuron-kind=(\S+) preview=\S+ input-ports=\[(.*?)\] output-ports=/))) {
++      node = graph.nodes[match[1]!] = { kind: match[2]!, ports: [...match[3]!.matchAll(/"([^"]*)"|([\w-]+)/g)].map((port) => port[1] ?? port[2]!), params: {} };
++      graph.widgets.push(match[1]!);
++    } else if ((match = line.match(/^ {4}"(\w+)" \{dict=.*\{key="value" value \{(decimal|text)=(.*)\}\} \]\}$/))) node!.params[match[1]!] = match[2] === "text" ? (JSON.parse(match[3]!) as string) : +match[3]!;
++    else if ((match = line.match(/^ {2}output-preview id=(\S+)/))) {
++      graph.outputs.push(match[1]!);
++      graph.widgets.push(match[1]!);
++    } else if ((match = line.match(/^ {2}s\d+ ([\w-]+)(?:@"?([\w.]+)"?)?->([\w-]+)(?:@"?(\w+)"?)?$/))) graph.wires.push({ from: match[1]!, fromPort: match[2] ?? "", to: match[3]!, toPort: match[4] ?? "" });
++  }
++  return graph;
++};
++
++const RADIANS = Math.PI / 180;
++const arc = (cx: number, cy: number, rx: number, ry: number, from: number, sweep: number, pieces: number): Point[] => Array.from({ length: pieces + 1 }, (_, i) => [cx + rx * Math.cos(from + (sweep * i) / pieces), cy + ry * Math.sin(from + (sweep * i) / pieces)]);
++const loop = (points: Point[]): Contour => ({ points, closed: true });
++const ellipse = (cx: number, cy: number, rx: number, ry: number): Contour => loop(arc(cx, cy, rx, ry, -Math.PI / 2, 2 * Math.PI, 360).slice(0, -1));
++const rect = (x: number, y: number, w: number, h: number): Contour => loop([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
++const roundedRect = (x: number, y: number, w: number, h: number, radius: number): Contour => {
++  const r = Math.min(radius, w / 2, h / 2);
++  if (r <= 0) return rect(x, y, w, h);
++  return loop([[x + w - r, y + r, -90], [x + w - r, y + h - r, 0], [x + r, y + h - r, 90], [x + r, y + r, 180]].flatMap(([cx, cy, start]) => arc(cx!, cy!, r, r, start! * RADIANS, Math.PI / 2, 24)));
++};
++const star = (cx: number, cy: number, outer: number, inner: number, tips: number): Contour => loop(Array.from({ length: tips * 2 }, (_, i) => arc(cx, cy, i % 2 ? inner : outer, i % 2 ? inner : outer, (Math.PI * i) / tips - Math.PI / 2, 0, 1)[0]!));
++
++type Multi = Point[][][];
++const region = (drawing: Drawing): Multi => {
++  const parts = drawing.map((leaf) => {
++    const rings = leaf.contours.map((contour) => [[contour.points]] as Multi);
++    return rings.length === 1 ? rings[0]! : (clipping.xor(rings[0] as never, ...(rings.slice(1) as never[])) as Multi);
++  });
++  return clipping.union(parts[0] as never, ...(parts.slice(1) as never[])) as Multi;
++};
++const fromRegion = (multi: Multi): Drawing => [{ contours: multi.flatMap((polygon) => polygon.map((ring) => loop(ring.slice(0, -1)))) }];
++export const areaOf = (drawing: Drawing): number =>
++  region(drawing).reduce((total, polygon) => total + polygon.reduce((sum, ring, rank) => sum + (rank ? -1 : 1) * Math.abs(ring.reduce((a, p, i) => a + p[0] * ring[(i + 1) % ring.length]![1] - ring[(i + 1) % ring.length]![0] * p[1], 0) / 2), 0), 0);
++export const boundsOf = (drawing: Drawing): [number, number, number, number] => {
++  const points = drawing.flatMap((leaf) => leaf.contours.flatMap((contour) => contour.points).concat(leaf.text ? [[leaf.text.x, leaf.text.y - leaf.text.size * 0.8], [leaf.text.x + leaf.text.content.length * leaf.text.size * 0.6, leaf.text.y]] : []));
++  return [Math.min(...points.map((p) => p[0])), Math.min(...points.map((p) => p[1])), Math.max(...points.map((p) => p[0])), Math.max(...points.map((p) => p[1]))];
++};
++
++const moved = (drawing: Drawing, move: (p: Point) => Point): Drawing => drawing.map((leaf) => ({ ...leaf, contours: leaf.contours.map((contour) => ({ closed: contour.closed, points: contour.points.map(move) })) }));
++const styled = (drawing: Drawing, style: Partial<Leaf>): Drawing => drawing.map((leaf) => ({ ...leaf, fill: leaf.fill ?? style.fill, stroke: leaf.stroke ?? style.stroke }));
++
++const lengthOf = ([a, b]: [Point, Point]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
++const divide = (contour: Contour, count: number): Point[] => {
++  const edges = contour.points.map((p, i) => [p, contour.points[(i + 1) % contour.points.length]!] as [Point, Point]);
++  const total = edges.reduce((sum, edge) => sum + lengthOf(edge), 0);
++  return Array.from({ length: count }, (_, index) => {
++    let remaining = (total * index) / count;
++    const edge = edges.find((e) => (remaining <= lengthOf(e) ? true : ((remaining -= lengthOf(e)), false))) ?? edges.at(-1)!;
++    const t = remaining / lengthOf(edge);
++    return [edge[0][0] + (edge[1][0] - edge[0][0]) * t, edge[0][1] + (edge[1][1] - edge[0][1]) * t] as Point;
++  });
++};
++
++const dimension = (i: Record<string, number>, decimals: number): Drawing => {
++  const length = Math.hypot(i.x2! - i.x1!, i.y2! - i.y1!);
++  const [dx, dy] = [(i.x2! - i.x1!) / length, (i.y2! - i.y1!) / length];
++  const [nx, ny] = [dy, -dx];
++  const shift = (x: number, y: number, by: number): Point => [x + nx * by, y + ny * by];
++  const [from, to] = [shift(i.x1!, i.y1!, i.offset!), shift(i.x2!, i.y2!, i.offset!)];
++  const over = i.size! * 0.25 * (i.offset! < 0 ? -1 : 1);
++  const head = (tip: Point, way: number): Contour => {
++    const reach = Math.min(i.size! * 0.6, length / 2);
++    const base: Point = [tip[0] - dx * way * reach, tip[1] - dy * way * reach];
++    return loop([tip, [base[0] - dy * reach * 0.35, base[1] + dx * reach * 0.35], [base[0] + dy * reach * 0.35, base[1] - dx * reach * 0.35]]);
++  };
++  const ink = [0, 0, 0, 1];
++  const label = length.toFixed(decimals);
++  const middle: Point = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
++  return [
++    { contours: [[[i.x1, i.y1], shift(from[0], from[1], over)], [[i.x2, i.y2], shift(to[0], to[1], over)], [from, to]].map((points) => ({ points: points as Point[], closed: false })), stroke: { color: ink, width: i.size! * 0.06 } },
++    { contours: [head(from, -1), head(to, 1)], fill: { kind: "solid", color: ink } },
++    { contours: [], fill: { kind: "solid", color: ink }, text: { content: label, x: middle[0] - label.length * i.size! * 0.3, y: middle[1] - i.size! * 0.3, size: i.size! } },
++  ];
++};
++
++const formula = (text: string, variables: number[]): number => Function("pi", "floor", ...variables.map((_, i) => String.fromCharCode(97 + i)), `return (${text});`)(Math.PI, Math.floor, ...variables) as number;
++
++export const evaluate = (graph: Graph, sliders: Record<string, number> = {}): { values: Record<string, Value>; layers: Drawing } => {
++  const values: Record<string, Value> = {};
++  const value = (id: string): Value => {
++    if (id in values) return values[id]!;
++    if (graph.sliders[id]) return (values[id] = sliders[id] ?? graph.sliders[id]!.value);
++    const node = graph.nodes[id]!;
++    const input: Record<string, Value> = { ...node.params };
++    for (const wire of graph.wires.filter((w) => w.to === id)) input[wire.toPort] = value(wire.from);
++    return (values[id] = operate(node.kind, input));
++  };
++  Object.keys(graph.nodes).forEach(value);
++  return { values, layers: graph.wires.filter((w) => graph.outputs.includes(w.to)).flatMap((w) => value(w.from) as Drawing) };
++};
++
++const operate = (kind: string, input: Record<string, Value>): Value => {
++  const n = (key: string, fallback = 0) => (input[key] ?? fallback) as number;
++  const d = (key: string) => input[key] as Drawing;
++  const points = (key: string) => input[key] as Point[];
++  const color = (prefix: string, fallback: number[]) => ["R", "G", "B", "A"].map((part, i) => n(`${prefix}${part}`, fallback[i]));
++  const one = (contour: Contour): Drawing => [{ contours: [contour] }];
++  const copies = (matrices: ((p: Point) => Point)[]) => matrices.flatMap((move) => moved(d("drawing"), move));
++  const stops = () => [color("start", [1, 0, 0, 1]), color("end", [0, 0, 1, 1])];
++  switch (kind) {
++    case "math.expression": return formula(input.formula as string, Object.keys(input).filter((k) => /^\d+$/.test(k)).sort((a, b) => +a - +b).map((k) => input[k] as number));
++    case "text.fromNumber": return n("number").toFixed(Math.max(n("decimals", -1), 0));
++    case "list.rotate": return points("list").map((_, i, all) => all[(i + (((n("amount", 1) % all.length) + all.length) % all.length)) % all.length]!);
++    case "list.interleave": return points("0").flatMap((p, i) => [p, points("1")[i]!]);
++    case "draw.shape.rect": return one(rect(n("x"), n("y"), n("width", 10), n("height", 10)));
++    case "draw.shape.roundedRect": return one(roundedRect(n("x"), n("y"), n("width", 10), n("height", 10), n("radius", 2)));
++    case "draw.shape.circle": return one(ellipse(n("cx"), n("cy"), n("r", 5), n("r", 5)));
++    case "draw.shape.ellipse": return one(ellipse(n("cx"), n("cy"), n("rx", 10), n("ry", 5)));
++    case "draw.shape.ring": return [{ contours: [ellipse(n("cx"), n("cy"), n("outer", 10), n("outer", 10)), ellipse(n("cx"), n("cy"), n("inner", 6), n("inner", 6))] }];
++    case "draw.shape.star": return one(star(n("cx"), n("cy"), n("outer", 10), n("inner", 4), n("count", 5)));
++    case "draw.shape.dimension": return dimension(input as Record<string, number>, n("decimals", 2));
++    case "draw.path.divide": return divide(d("drawing")[0]!.contours[0]!, n("count", 4));
++    case "draw.path.polyline": return [{ contours: [{ points: points("points"), closed: false }] }];
++    case "draw.array.linear": return copies(Array.from({ length: n("count", 3) }, (_, i) => (p: Point): Point => [p[0] + n("dx", 20) * i, p[1] + n("dy") * i]));
++    case "draw.array.grid": return copies(Array.from({ length: n("columns", 3) * n("rows", 2) }, (_, i) => (p: Point): Point => [p[0] + n("dx", 20) * (i % n("columns", 3)), p[1] + n("dy", 20) * Math.floor(i / n("columns", 3))]));
++    case "draw.array.polar": return copies(Array.from({ length: n("count", 6) }, (_, i) => (p: Point): Point => {
++      const turn = (-n("sweep", 360) * RADIANS * i) / n("count", 6);
++      const [x, y] = [p[0] - n("cx"), p[1] - n("cy")];
++      return [n("cx") + x * Math.cos(turn) - y * Math.sin(turn), n("cy") + x * Math.sin(turn) + y * Math.cos(turn)];
++    }));
++    case "draw.group.merge": return [...d("a"), ...d("b")];
++    case "draw.bool.union": return fromRegion(region([...d("a"), ...d("b")]));
++    case "draw.bool.difference": return fromRegion(clipping.difference(region(d("a")) as never, region(d("b")) as never) as Multi);
++    case "draw.bool.intersection": return fromRegion(clipping.intersection(region(d("a")) as never, region(d("b")) as never) as Multi);
++    case "draw.style.fill": return styled(d("drawing"), { fill: { kind: "solid", color: color("color", [1, 1, 1, 1]) } });
++    case "draw.style.stroke": return styled(d("drawing"), { stroke: { color: color("color", [0, 0, 0, 1]), width: n("width", 1) } });
++    case "draw.gradient.linear": return styled(d("drawing"), { fill: { kind: "linear", at: [n("x1"), n("y1"), n("x2", 10), n("y2")], colors: stops() } });
++    case "draw.gradient.radial": return styled(d("drawing"), { fill: { kind: "radial", at: [n("cx"), n("cy"), n("r", 10)], colors: stops() } });
++    case "draw.text": {
++      const content = input.text as string;
++      const size = n("size", 16);
++      const anchor = { left: 0, center: 0.5, right: 1 }[(input.align ?? "left") as "left"];
++      return [{ contours: [], fill: { kind: "solid", color: [0, 0, 0, 1] }, text: { content, x: n("x") - content.length * size * 0.6 * anchor, y: n("y"), size } }];
++    }
++    default: throw new Error(`the oracle has no ${kind}`);
++  }
++};
++
++const css = ([r, g, b, a]: number[]) => `rgba(${Math.round(r! * 255)},${Math.round(g! * 255)},${Math.round(b! * 255)},${a})`;
++
++/** 🖼️ Paints output layers in wire order, framed to their bounds. */
++export const render = (layers: Drawing, pixels = 800): Buffer => {
++  GlobalFonts.registerFromPath(fileURLToPath(new URL("../".repeat(12) + "🧰️framework/🛍️products/📓️print/🖼️assets/🔤️font/🅰️anta/🅰️Anta-Regular.ttf", import.meta.url)), "Anta");
++  const [left, top, right, bottom] = boundsOf(layers);
++  const scale = (pixels * 0.92) / Math.max(right - left, bottom - top);
++  const canvas = createCanvas(pixels, pixels);
++  const context = canvas.getContext("2d");
++  context.fillStyle = "white";
++  context.fillRect(0, 0, pixels, pixels);
++  context.setTransform(scale, 0, 0, scale, pixels / 2 - (scale * (left + right)) / 2, pixels / 2 - (scale * (top + bottom)) / 2);
++  for (const leaf of layers) {
++    context.beginPath();
++    for (const contour of leaf.contours) {
++      contour.points.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
++      if (contour.closed) context.closePath();
++    }
++    if (leaf.fill) {
++      if (leaf.fill.kind === "solid") context.fillStyle = css(leaf.fill.color);
++      else {
++        const [a, b, c, e] = leaf.fill.at;
++        const gradient = leaf.fill.kind === "linear" ? context.createLinearGradient(a!, b!, c!, e!) : context.createRadialGradient(a!, b!, 0, a!, b!, c!);
++        leaf.fill.colors.forEach((color, i) => gradient.addColorStop(i, css(color)));
++        context.fillStyle = gradient;
++      }
++      if (leaf.text) {
++        context.font = `${leaf.text.size}px Anta`;
++        context.fillText(leaf.text.content, leaf.text.x, leaf.text.y);
++      } else context.fill("evenodd");
++    }
++    if (leaf.stroke) {
++      context.strokeStyle = css(leaf.stroke.color);
++      context.lineWidth = leaf.stroke.width;
++      context.lineJoin = "round";
++      context.stroke();
++    }
++  }
++  return canvas.toBuffer("image/png");
++};
++
++export type Example = { graph: Graph; dsl: string; fixture: ExampleFixture };
++export type ExampleFixture = { schema: string; example: string; outputs: string[]; bounds: number[]; areas: Record<string, number>; tolerance: number };
++
++/** 📚️ Reads an example folder's asset and committed expected geometry. */
++export const loadExample = (folder: string): Example => {
++  const dsl = readFileSync(join(folder, "🖼️assets", "🗣️.dsl.semio"), "utf8");
++  return { dsl, graph: readGraph(dsl), fixture: JSON.parse(readFileSync(join(folder, "🧪️tests", "🧫️fixtures", "🧩️example", "🔣️.json"), "utf8")) as ExampleFixture };
++};
++
++/** ⚖️ The committed outputs, bounds and areas against a fresh evaluation at the authored slider values. */
++export const assertCommittedGeometry = ({ graph, fixture }: Example) => {
++  const { values, layers } = evaluate(graph);
++  expect(graph.wires.filter((wire) => graph.outputs.includes(wire.to)).map((wire) => wire.from)).toEqual(fixture.outputs);
++  boundsOf(layers).forEach((edge, i) => expect(Math.abs(edge - fixture.bounds[i]!)).toBeLessThan(fixture.tolerance));
++  for (const [node, area] of Object.entries(fixture.areas)) expect(Math.abs(areaOf(values[node] as Drawing) / area - 1)).toBeLessThan(1e-3);
++};
++
++/** 🎚️ Runs a law at the authored values and with each slider at both ends of its range. */
++export const overSliders = (graph: Graph, law: (values: Record<string, Value>, sliders: Record<string, number>) => void) => {
++  const authored = Object.fromEntries(Object.entries(graph.sliders).map(([id, slider]) => [id, slider.value]));
++  const cases = [authored, ...Object.entries(graph.sliders).flatMap(([id, slider]) => [{ ...authored, [id]: slider.min }, { ...authored, [id]: slider.max }])];
++  for (const sliders of cases) law(evaluate(graph, sliders).values, sliders);
++};
++
++export const assertArea = (drawing: Value, expected: number, relative = 2e-3) => expect(Math.abs(areaOf(drawing as Drawing) - expected)).toBeLessThan(expected * relative);
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧫️fixtures/📚️roster.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧫️fixtures/📚️roster.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧫️fixtures/📚️roster.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧫️fixtures/📚️roster.json	2026-12-24 16:52:12
+@@ -0,0 +1,11 @@
++{
++  "examples": [
++    { "id": "demo", "directory": "🎬️demo", "en": "Demo", "de": "Demo" },
++    { "id": "parametric-gear", "directory": "⚙️parametric-gear", "en": "Parametric Gear", "de": "Parametrisches Zahnrad" },
++    { "id": "arched-facade", "directory": "🏛️arched-facade", "en": "Arched Facade", "de": "Bogenfassade" },
++    { "id": "mounting-plate", "directory": "🔩️mounting-plate", "en": "Mounting Plate", "de": "Montageplatte" },
++    { "id": "retro-sunset", "directory": "🌅️retro-sunset", "en": "Retro Sunset", "de": "Retro-Sonnenuntergang" },
++    { "id": "seal-badge", "directory": "🏅️seal-badge", "en": "Seal Badge", "de": "Siegelplakette" },
++    { "id": "string-art", "directory": "🕸️string-art", "en": "String Art", "de": "Fadenbild" }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧫️fixtures/📚️roster.test.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧫️fixtures/📚️roster.test.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧫️fixtures/📚️roster.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧫️fixtures/📚️roster.test.ts	2026-12-24 16:52:30
+@@ -0,0 +1,99 @@
++import { expect, test } from "bun:test";
++import { existsSync, readFileSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import Ajv from "ajv";
++import fixture from "./📚️roster.json" with { type: "json" };
++import { evaluate, readGraph, type Graph } from "../🧩️geometry/🟦️.ts";
++
++const examples = new URL("../../", import.meta.url);
++const plugins = new URL("../".repeat(8), examples);
++const read = (url: URL) => readFileSync(fileURLToPath(url), "utf8");
++const extension = (path: string) => read(new URL(`🌊️flow/🧩️extensions/${path}/🦀️.rs`, plugins));
++const graphs = (): [string, Graph][] => fixture.examples.filter((example) => example.id !== "demo").map((example) => [example.id, readGraph(read(new URL(`${example.directory}/🖼️assets/🗣️.dsl.semio`, examples)))]);
++
++type Operator = { inputs: string[]; outputs: string[] };
++
++/** 📇️ The ports each operator declares, read off the extensions' Rust registration tables. */
++const operators = (): Record<string, Operator> => {
++  const found: Record<string, Operator> = {};
++  for (const line of extension("🖍️draw").split("\n")) {
++    const row = line.match(/^\s*row\(\w+, \["(draw\.[\w.]+)"/);
++    if (!row) continue;
++    const inputs = [...line.matchAll(/\b(?:number|word|flag|drawing|color_value|items|typed)\("(\w+)"/g)].map((m) => m[1]!);
++    for (const [, prefix] of line.matchAll(/rgba\("(\w+)"/g)) inputs.push(..."RGBA".split("").map((part) => `${prefix}${part}`));
++    if (line.includes("corners(")) inputs.push("points");
++    const results = [...line.matchAll(/(?:list_)?result\("(\w+)"/g)].map((m) => m[1]!);
++    found[row[1]!] = { inputs, outputs: results.length ? results : ["draw.drawing"] };
++  }
++  for (const line of extension("📃️list").split("\n")) {
++    const row = line.match(/entry!\("(list\.\w+)".*?, \[(.*?)\], \[(.*?)\]\)/);
++    if (!row) continue;
++    const variadic = line.match(/Some\(\("(\w+)"/);
++    found[row[1]!] = { inputs: variadic ? ["0", "1"] : [...row[2]!.matchAll(/"(\w+)":/g)].map((m) => m[1]!), outputs: [...row[3]!.matchAll(/"(\w+)"/g)].map((m) => m[1]!) };
++  }
++  const formula = extension("🧮️math/🧾️expression");
++  expect(formula).toContain('id: "math.expression"');
++  expect(formula).toContain('text("F", "Form", "formula"');
++  expect(formula).toContain('channel("R", "Res", "result"');
++  found["math.expression"] = { inputs: ["formula", ..."0123456789".split("")], outputs: ["result"] };
++  const written = extension("📝️text").split("\n").find((line) => line.includes('entry!("text.fromNumber"'))!;
++  found["text.fromNumber"] = { inputs: [...written.matchAll(/(?:channel|number|switch)\("\w", "\w+", "(\w+)"/g)].map((m) => m[1]!), outputs: ["text"] };
++  return found;
++};
++
++test("the catalogue is the only example roster and every row is named in two languages", () => {
++  const entry = { type: "object", required: ["id", "directory", "en", "de"], properties: { id: { type: "string", pattern: "^[a-z-]+$" }, directory: { type: "string" }, en: { type: "string", minLength: 1 }, de: { type: "string", minLength: 1 } } };
++  expect(new Ajv().validate({ type: "array", uniqueItems: true, items: entry }, fixture.examples)).toBe(true);
++  const order = [...read(new URL("📚️catalogue/🦀️.rs", examples)).matchAll(/crate::(\w+)::source/g)].map((match) => match[1]!.replaceAll("_", "-"));
++  expect(order).toEqual(fixture.examples.map((example) => example.id));
++  for (const example of fixture.examples) {
++    const module = new URL(`${example.directory}/🦀️.rs`, examples);
++    expect(existsSync(fileURLToPath(module))).toBe(true);
++    expect(read(module)).toContain(`LocalizedLabel::native("${example.en}", "${example.de}")`);
++  }
++});
++
++test("every node, port and wire resolves against the operator declarations", () => {
++  const declared = operators();
++  for (const [id, graph] of graphs()) {
++    expect(new Set(graph.widgets).size).toBe(graph.widgets.length);
++    for (const [node, { kind, ports, params }] of Object.entries(graph.nodes)) {
++      expect([id, kind, kind in declared]).toEqual([id, kind, true]);
++      for (const port of [...ports, ...Object.keys(params)]) expect([id, node, port, declared[kind]!.inputs.includes(port)]).toEqual([id, node, port, true]);
++    }
++    const fed = new Set<string>();
++    for (const wire of graph.wires) {
++      const source = graph.nodes[wire.from];
++      expect([id, wire.from, wire.fromPort, source ? declared[source.kind]!.outputs.includes(wire.fromPort) : wire.from in graph.sliders && wire.fromPort === "number"]).toEqual([id, wire.from, wire.fromPort, true]);
++      if (graph.outputs.includes(wire.to)) continue;
++      const target = graph.nodes[wire.to]!;
++      expect([id, wire.to, wire.toPort, declared[target.kind]!.inputs.includes(wire.toPort) && target.ports.includes(wire.toPort) && !(wire.toPort in target.params)]).toEqual([id, wire.to, wire.toPort, true]);
++      expect(fed.has(`${wire.to}@${wire.toPort}`)).toBe(false);
++      fed.add(`${wire.to}@${wire.toPort}`);
++    }
++  }
++});
++
++test("every wired output is painted and every node leads to an output", () => {
++  for (const [id, graph] of graphs()) {
++    const { layers } = evaluate(graph);
++    expect(layers.length).toBeGreaterThan(0);
++    for (const layer of layers) expect([id, Boolean(layer.fill ?? layer.stroke)]).toEqual([id, true]);
++    const reached = new Set(graph.outputs);
++    for (let grown = true; grown; ) {
++      grown = false;
++      for (const wire of graph.wires) if (reached.has(wire.to) && !reached.has(wire.from)) grown = !!reached.add(wire.from);
++    }
++    expect([id, graph.widgets.filter((widget) => !reached.has(widget))]).toEqual([id, []]);
++  }
++});
++
++test("every slider is in range and visibly changes its drawing", () => {
++  for (const [id, graph] of graphs()) {
++    const authored = JSON.stringify(evaluate(graph).layers);
++    for (const [slider, { value, min, max, step }] of Object.entries(graph.sliders)) {
++      expect(value >= min && value <= max && Math.abs((value - min) / step - Math.round((value - min) / step)) < 1e-9).toBe(true);
++      for (const end of [min, max]) if (end !== value) expect([id, slider, end, JSON.stringify(evaluate(graph, { [slider]: end }).layers) === authored]).toEqual([id, slider, end, false]);
++    }
++  }
++});

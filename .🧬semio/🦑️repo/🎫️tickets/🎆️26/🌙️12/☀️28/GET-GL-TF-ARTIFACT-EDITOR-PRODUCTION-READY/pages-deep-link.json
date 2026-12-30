@@ -4,5 +4,7 @@
   "fragment": "#mesh-0-0",
   "locale": "de-CH",
   "openFiles": "Dateien öffnen",
-  "relativeAsset": "assets/editor.js"
+  "relativeAsset": "assets/editor.js",
+  "saveGlb": "Als .glb speichern",
+  "invalidDocument": "{file} kann nicht geöffnet werden."
 }

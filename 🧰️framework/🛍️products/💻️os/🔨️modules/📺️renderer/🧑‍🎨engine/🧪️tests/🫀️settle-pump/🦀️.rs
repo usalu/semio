@@ -332,3 +332,28 @@ fn every_declared_law_is_answered_here() {
         assert!(path.ends_with("🦀️.rs") || path.ends_with("🟦️.ts"), "the oracle is answered by one implementation per language");
     }
 }
+
+/// 🎚️ Moving between panes asks the native settle lane for focused tool controls.
+#[test]
+fn tool_measures_refresh_on_window_focus_change() {
+    use semio_renderer_wgpu_shell_pointer::PointerCtx;
+    let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
+    let fixture: Value = serde_json::from_str(include_str!("tool-measure-focus.json")).unwrap();
+    let windows = fixture["windows"].as_array().unwrap();
+    shell.windows.tool_measures_window_id = Some(windows[0].as_str().unwrap().into());
+    let first = PointerCtx::of(&mut shell).settle_pump_pending();
+    shell.windows.active_window_id = Some(windows[1].as_str().unwrap().into());
+    let focused = PointerCtx::of(&mut shell).settle_pump_pending();
+    shell.windows.tool_measures_window_id = shell.windows.active_window_id.clone();
+    let refreshed = PointerCtx::of(&mut shell).settle_pump_pending();
+    assert_eq!(serde_json::json!([first, focused, refreshed]), fixture["needsRefresh"]);
+    assert_eq!(serde_json::to_value(UiDirtyScope::tool_measures_only()).unwrap(), fixture["scope"]);
+    let mut view = shell.docs.session.as_ref().unwrap().view_state.clone();
+    view.window_id = Some(windows[0].as_str().unwrap().into());
+    view.focused_window_id = Some(windows[1].as_str().unwrap().into());
+    view.window_instances = windows.iter().map(|id| semio_framework::ViewWindowInstance { id: id.as_str().unwrap().into(), window_kind_id: "main".into() }).collect();
+    view.active_utility_by_window_id.insert(windows[1].as_str().unwrap().into(), Some("pane.brush".into()));
+    let projected = view.for_focused_window();
+    assert_eq!(projected.window_id, view.focused_window_id);
+    assert_eq!(projected.active_utility_id.as_deref(), Some("pane.brush"));
+}

@@ -1,19 +1,19 @@
 [
   {
     "message": "installed-service.unavailable",
-    "kind": "unserved"
+    "kind": "unavailable"
   },
   {
     "message": "inference-proposal: exact document owner required",
-    "kind": "unserved"
+    "kind": "sharedDocument"
   },
   {
     "message": "inference-proposal: authenticated authority required",
-    "kind": "unserved"
+    "kind": "sharedDocument"
   },
   {
     "message": "inference.capacity",
-    "kind": "capacity"
+    "kind": "busy"
   },
   {
     "message": "other: installed-service.unavailable",
@@ -21,6 +21,10 @@
   },
   {
     "message": "inference.capacity ",
+    "kind": null
+  },
+  {
+    "message": "constructor",
     "kind": null
   }
 ]

@@ -1,0 +1,494 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❌delete-widget/📍️removes-a-middle-row/🎯️outcome/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❌delete-widget/📍️removes-a-middle-row/🎯️outcome/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❌delete-widget/📍️removes-a-middle-row/🎯️outcome/🔣️.json	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❌delete-widget/📍️removes-a-middle-row/🎯️outcome/🔣️.json	2026-12-23 08:20:49
+@@ -1,3 +1,9 @@
+ {
+-  "status": "applied"
++  "status": "applied",
++  "messages": [
++    {
++      "level": "info",
++      "code": "mutation.cascade"
++    }
++  ]
+ }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❌delete-widget/📍️removes-a-middle-row/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❌delete-widget/📍️removes-a-middle-row/📸️snapshot/➡️after/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❌delete-widget/📍️removes-a-middle-row/📸️snapshot/➡️after/🔣️.json	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❌delete-widget/📍️removes-a-middle-row/📸️snapshot/➡️after/🔣️.json	2026-12-23 08:20:49
+@@ -23,15 +23,7 @@
+         "text": "Column"
+       }
+     ],
+-    "synapses": [
+-      {
+-        "id": "wire-ab",
+-        "from": "node-a",
+-        "to": "node-b",
+-        "fromPort": "solid",
+-        "toPort": "base"
+-      }
+-    ],
++    "synapses": [],
+     "layout": {
+       "node-a": {
+         "x": 0.0,
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❌delete-widget/📍️removes-a-middle-row/🔺️diff/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❌delete-widget/📍️removes-a-middle-row/🔺️diff/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❌delete-widget/📍️removes-a-middle-row/🔺️diff/🔣️.json	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❌delete-widget/📍️removes-a-middle-row/🔺️diff/🔣️.json	2026-12-23 08:20:49
+@@ -12,7 +12,17 @@
+     "moved": [],
+     "modified": []
+   },
+-  "synapses": null,
++  "synapses": {
++    "removed": [
++      {
++        "id": "wire-ab",
++        "index": 0
++      }
++    ],
++    "inserted": [],
++    "moved": [],
++    "modified": []
++  },
+   "layout": null,
+   "generations": null,
+   "selectedGeneration": null,
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs	2026-12-15 21:37:53
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs	2026-12-23 08:20:49
+@@ -370,6 +370,21 @@
+ pub fn synapse_index(host_snapshot: &FlowHostSnapshot, id: &str) -> Option<usize> {
+     host_snapshot.synapses.iter().position(|synapse| synapse.id == id)
+ }
++
++/// 🔁️ Whether a wire `from → to` would close a cycle: `from` is `to` or already reachable from it over the wires other than `except`.
++pub fn closes_cycle(host_snapshot: &FlowHostSnapshot, from: &str, to: &str, except: &str) -> bool {
++    let mut seen = std::collections::BTreeSet::new();
++    let mut open = vec![to];
++    while let Some(widget) = open.pop() {
++        if widget == from {
++            return true;
++        }
++        if seen.insert(widget) {
++            open.extend(host_snapshot.synapses.iter().filter(|synapse| synapse.from == widget && synapse.id != except).map(|synapse| synapse.to.as_str()));
++        }
++    }
++    false
++}
+ //#endregion 🔖️AddressHelpers
+ 
+ #[path = "../🚪️io/📝️text/📸️snapshot/🪞️dsl-mirror/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/↩️inverse/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/↩️inverse/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/↩️inverse/🦀️.rs	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/↩️inverse/🦀️.rs	2026-12-23 08:20:49
+@@ -1,19 +1,27 @@
+-//! ↩️ `delete-widget` inverse — reconstructs a `create-widget` from BASE state (never from the
+-//! diff); a widget already absent from `base` has nothing to undo.
++//! ↩️ `delete-widget` inverse — recreates the removed widget and reconnects every wire it carried, each at its BASE index,
++//! or nothing when the delete was refused. Rows are stored reversed: the widget is recreated first, then the wires in
++//! ascending index order.
+ 
+ use crate::create_widget::CreateWidget;
+ use crate::delete_widget::DeleteWidget;
++use semio_s_artifact_procedural_3d_mut_synapses::connect_synapse::ConnectSynapse;
+ use semio_s_artifact_procedural_3d_model::widget_index;
+ 
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ 
+-/// ↩️ Missing id in `base` ⇒ `Vec::new()` (nothing to undo).
+-pub fn inverse<Op: From<crate::create_widget::CreateWidget>>(payload: &DeleteWidget, base: &Generation3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++/// ↩️ A refused delete has nothing to undo.
++pub fn inverse<Op: From<crate::create_widget::CreateWidget> + From<ConnectSynapse>>(payload: &DeleteWidget, base: &Generation3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+     Ok((|| {
+-    match widget_index(&base.host_snapshot, &payload.id) {
+-        Some(index) => vec![Op::from(CreateWidget { index, widget: base.host_snapshot.widgets[index].clone() })],
+-        None => Vec::new(),
++    let Some(index) = widget_index(&base.host_snapshot, &payload.id) else {
++        return Vec::new();
++    };
++    let carried: Vec<(usize, _)> = base.host_snapshot.synapses.iter().enumerate().filter(|(_, synapse)| synapse.from == payload.id || synapse.to == payload.id).collect();
++    if carried.len() > crate::delete_widget::diff::MAXIMUM_CASCADED_SYNAPSES {
++        return Vec::new();
+     }
++    let mut rows: Vec<Op> = carried.into_iter().rev().map(|(index, synapse)| Op::from(ConnectSynapse { index, synapse: synapse.clone() })).collect();
++    rows.push(Op::from(CreateWidget { index, widget: base.host_snapshot.widgets[index].clone() }));
++    rows
+ 
+     })())
+ }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🔺️diff/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🔺️diff/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🔺️diff/🟦️.ts	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🔺️diff/🟦️.ts	2026-12-23 08:20:49
+@@ -1,7 +1,8 @@
+-/** 🔺️ generation3d delete-widget/🔺️diff — mirror of the id-only widgets-removed delta builder. */
++/** 🔺️ generation3d delete-widget/🔺️diff — mirror of the id-only widgets-removed delta builder with its wire cascade. */
+ import type { DeleteWidget } from "../🦠️mutation/🟦️.ts";
++import type { SynapseSpec } from "../../🔗️connect-synapse/🦠️mutation/🟦️.ts";
+ import type { Widget } from "../../🌱️create-widget/🦠️mutation/🟦️.ts";
+ 
+-export function diff(payload: DeleteWidget): { widgets: { removed: string[]; set: Array<[bigint, Widget]> } } {
+-  return { widgets: { removed: [payload.id], set: [] } };
++export function diff(payload: DeleteWidget, baseSynapses: SynapseSpec[]): { widgets: { removed: string[]; set: Array<[bigint, Widget]> }; synapses: { removed: string[]; set: Array<[bigint, SynapseSpec]> } } {
++  return { widgets: { removed: [payload.id], set: [] }, synapses: { removed: baseSynapses.filter((synapse) => synapse.from === payload.id || synapse.to === payload.id).map((synapse) => synapse.id), set: [] } };
+ }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🔺️diff/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🔺️diff/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🔺️diff/🦀️.rs	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🔺️diff/🦀️.rs	2026-12-23 08:20:49
+@@ -1,15 +1,29 @@
+ //! 🔺️ `delete-widget` sparse diff construction.
+ 
+ use semio_s_artifact_procedural_3d_model::diff::Generation3dDiff;
+-use semio_s_artifact_procedural_3d_model::diff::Generation3dWidgetsDelta;
++use semio_s_artifact_procedural_3d_model::diff::{Generation3dSynapseRemoval, Generation3dSynapsesDelta, Generation3dWidgetsDelta};
+ use crate::delete_widget::DeleteWidget;
+ use semio_s_artifact_procedural_3d_model::widget_index;
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ 
+-/// 🏗️ Builds the sparse fixture delta removing one widget by id.
++/// 🧾️ The most synapses one delete cascades: the `x-semio-inverse-rows` bound of the leaf schema less the widget row.
++pub const MAXIMUM_CASCADED_SYNAPSES: usize = 1024;
++
++/// 🏗️ Builds the sparse fixture delta removing one widget by id together with every wire it still carries.
+ pub fn diff(payload: &DeleteWidget, base: &Generation3dSnapshot) -> protocol::MutationOutcome<Generation3dDiff> {
+     let Some(index) = widget_index(&base.host_snapshot, &payload.id) else {
+         return protocol::MutationOutcome::error("mutation.target-missing", format!("Widget \"{}\" does not exist.", payload.id), [payload.id.clone()]);
+     };
+-    protocol::MutationOutcome::new(Generation3dDiff { widgets: Some(Generation3dWidgetsDelta::removal(&base.host_snapshot.widgets, index)), ..Default::default() })
++    let cascaded: Vec<Generation3dSynapseRemoval> = base.host_snapshot.synapses.iter().enumerate().filter(|(_, synapse)| synapse.from == payload.id || synapse.to == payload.id).map(|(index, synapse)| Generation3dSynapseRemoval { id: synapse.id.clone(), index }).collect();
++    if cascaded.len() > MAXIMUM_CASCADED_SYNAPSES {
++        return protocol::MutationOutcome::error("mutation.target-referenced", format!("Widget \"{}\" carries more than {MAXIMUM_CASCADED_SYNAPSES} synapses; disconnect some first.", payload.id), [payload.id.clone()]);
++    }
++    let ids: Vec<String> = cascaded.iter().map(|removal| removal.id.clone()).collect();
++    let synapses = (!cascaded.is_empty()).then(|| Generation3dSynapsesDelta { removed: cascaded, ..Default::default() });
++    let outcome = protocol::MutationOutcome::new(Generation3dDiff { widgets: Some(Generation3dWidgetsDelta::removal(&base.host_snapshot.widgets, index)), synapses, ..Default::default() });
++    if ids.is_empty() {
++        outcome
++    } else {
++        outcome.info("mutation.cascade", format!("Deleting widget \"{}\" also removes {} connected synapse(s): {}.", payload.id, ids.len(), ids.join(", ")))
++    }
+ }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🦀️.rs	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🦀️.rs	2026-12-23 08:20:49
+@@ -1,6 +1,6 @@
+-//! 🗑️ `delete-widget` payload — removes an id-keyed [`Widget`] from the fixture. It does NOT cascade: the wires naming
+-//! the widget and its layout entry stay standing, and a command that deletes a widget spells that cascade as leaves of
+-//! its own (`generation3d_widget_removal`: `disconnect-synapse`, `delete-widget-position`, then this leaf).
++//! 🗑️ `delete-widget` payload — removes an id-keyed [`Widget`] from the fixture. Every wire still naming
++//! the widget goes with it, so concurrently authored wires never dangle; its layout entry is a leaf of its own
++//! (`generation3d_widget_removal`: `disconnect-synapse`, `delete-widget-position`, then this leaf).
+ 
+ use semio_framework_value_derive::{FromValue, ToValue};
+ use semio_s_artifact_procedural_3d_model::diff::Generation3dDiff;
+@@ -19,7 +19,7 @@
+ 
+ impl<Op> protocol::MutationKind<Generation3dSnapshot, Op> for DeleteWidget
+ where
+-    Op: protocol::Mutation<Generation3dSnapshot, Diff = Generation3dDiff> + From<crate::create_widget::CreateWidget>,
++    Op: protocol::Mutation<Generation3dSnapshot, Diff = Generation3dDiff> + From<crate::create_widget::CreateWidget> + From<semio_s_artifact_procedural_3d_mut_synapses::connect_synapse::ConnectSynapse>,
+ {
+     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "delete", entity: "widget", kind: "delete-widget", record: "DeletedWidget" };
+ 
+@@ -34,7 +34,7 @@
+ 
+ impl<Op> protocol::ColdMutationKind<Generation3dSnapshot, Op> for DeleteWidget
+ where
+-    Op: protocol::ColdMutation<Generation3dSnapshot, ReferenceDiff = Generation3dDiff> + From<crate::create_widget::CreateWidget>,
++    Op: protocol::ColdMutation<Generation3dSnapshot, ReferenceDiff = Generation3dDiff> + From<crate::create_widget::CreateWidget> + From<semio_s_artifact_procedural_3d_mut_synapses::connect_synapse::ConnectSynapse>,
+ {
+     fn diff(&self, base: &Generation3dSnapshot) -> protocol::MutationOutcome<Generation3dDiff> {
+         crate::delete_widget::diff::diff(self, base)
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🧪️tests/📍️removes-a-middle-row/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🧪️tests/📍️removes-a-middle-row/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🧪️tests/📍️removes-a-middle-row/🦀️.rs	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🧪️tests/📍️removes-a-middle-row/🦀️.rs	2026-12-23 08:20:49
+@@ -48,7 +48,7 @@
+     let inverse = inverse_generation3d_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
+     let mut snapshot = Generation3dSnapshotRead::new((*base).clone());
+     apply_generation3d_mutation(&mut snapshot, &mutation).expect("forward applies");
+-    for step in &inverse {
++    for step in inverse.iter().rev() {
+         apply_generation3d_mutation(&mut snapshot, step).expect("inverse step applies");
+     }
+     assert_eq!(snapshot, base, "delete-widget/removes-a-middle-row: inverse did not restore the before-snapshot");
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🧬️schema/🔣️.json	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-widget/🧬️schema/🔣️.json	2026-12-23 08:20:49
+@@ -2,6 +2,7 @@
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "https://json.schemas.assets.semio-tech.com/s/procedural/generation3d/mutation/delete-widget/schema.json",
+   "title": "DeleteWidget",
++  "x-semio-inverse-rows": { "bounded": 1025 },
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️connect-synapse/↩️inverse/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️connect-synapse/↩️inverse/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️connect-synapse/↩️inverse/🦀️.rs	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️connect-synapse/↩️inverse/🦀️.rs	2026-12-23 08:20:49
+@@ -1,13 +1,16 @@
+-//! ↩️ `connect-synapse` inverse — undo of a connect is always a `disconnect-synapse` by id.
++//! ↩️ `connect-synapse` inverse — undo of a connect is always a `disconnect-synapse` by id, or nothing when BASE refused the wire.
+ 
+ use crate::connect_synapse::ConnectSynapse;
+ use crate::disconnect_synapse::DisconnectSynapse;
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ 
+-/// ↩️ Undoing a connect is severing the same edge back out, by its own id.
+-pub fn inverse<Op: From<crate::disconnect_synapse::DisconnectSynapse>>(payload: &ConnectSynapse, _base: &Generation3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++/// ↩️ Undoing a connect is severing the same edge back out, by its own id; a refused connect has nothing to undo.
++pub fn inverse<Op: From<crate::disconnect_synapse::DisconnectSynapse>>(payload: &ConnectSynapse, base: &Generation3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+     Ok((|| {
+-    vec![Op::from(DisconnectSynapse { id: payload.synapse.id.clone() })]
++    match crate::connect_synapse::diff::refusal(&payload.synapse, base) {
++        Some(_) => Vec::new(),
++        None => vec![Op::from(DisconnectSynapse { id: payload.synapse.id.clone() })],
++    }
+ 
+     })())
+ }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️connect-synapse/🔺️diff/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️connect-synapse/🔺️diff/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️connect-synapse/🔺️diff/🦀️.rs	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️connect-synapse/🔺️diff/🦀️.rs	2026-12-23 08:20:49
+@@ -3,22 +3,35 @@
+ use semio_s_artifact_procedural_3d_model::diff::Generation3dDiff;
+ use semio_s_artifact_procedural_3d_model::diff::Generation3dSynapsesDelta;
+ use crate::connect_synapse::ConnectSynapse;
++use semio_framework_artifact_flow_flow::SynapseSpec;
++use semio_s_artifact_procedural_3d_model::closes_cycle;
+ use semio_s_artifact_procedural_3d_model::synapse_index;
+ use semio_s_artifact_procedural_3d_model::widget_index;
+ 
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ 
+-/// 🏗️ Builds the sparse fixture delta for one new synapse edge.
+-pub fn diff(payload: &ConnectSynapse, base: &Generation3dSnapshot) -> protocol::MutationOutcome<Generation3dDiff> {
+-    let id = &payload.synapse.id;
++/// 🚧️ The refusal of wiring `synapse` into the graph of `base`, or nothing when the wire may be added.
++pub fn refusal(synapse: &SynapseSpec, base: &Generation3dSnapshot) -> Option<protocol::MutationOutcome<Generation3dDiff>> {
++    let id = &synapse.id;
+     if synapse_index(&base.host_snapshot, id).is_some() {
+-        return protocol::MutationOutcome::fatal("mutation.duplicate-id", format!("A synapse with id \"{id}\" already exists."), [id.clone()]);
++        return Some(protocol::MutationOutcome::fatal("mutation.duplicate-id", format!("A synapse with id \"{id}\" already exists."), [id.clone()]));
+     }
+-    if widget_index(&base.host_snapshot, &payload.synapse.from).is_none() {
+-        return protocol::MutationOutcome::error("mutation.target-missing", format!("Synapse endpoint widget \"{}\" does not exist.", payload.synapse.from), [payload.synapse.from.clone()]);
++    if widget_index(&base.host_snapshot, &synapse.from).is_none() {
++        return Some(protocol::MutationOutcome::error("mutation.target-missing", format!("Synapse endpoint widget \"{}\" does not exist.", synapse.from), [synapse.from.clone()]));
+     }
+-    if widget_index(&base.host_snapshot, &payload.synapse.to).is_none() {
+-        return protocol::MutationOutcome::error("mutation.target-missing", format!("Synapse endpoint widget \"{}\" does not exist.", payload.synapse.to), [payload.synapse.to.clone()]);
++    if widget_index(&base.host_snapshot, &synapse.to).is_none() {
++        return Some(protocol::MutationOutcome::error("mutation.target-missing", format!("Synapse endpoint widget \"{}\" does not exist.", synapse.to), [synapse.to.clone()]));
++    }
++    if closes_cycle(&base.host_snapshot, &synapse.from, &synapse.to, id) {
++        return Some(protocol::MutationOutcome::error("mutation.target-mismatch", format!("Connecting \"{}\" to \"{}\" would create a cycle.", synapse.from, synapse.to), [id.clone()]));
++    }
++    None
++}
++
++/// 🏗️ Builds the sparse fixture delta for one new synapse edge.
++pub fn diff(payload: &ConnectSynapse, base: &Generation3dSnapshot) -> protocol::MutationOutcome<Generation3dDiff> {
++    if let Some(refused) = refusal(&payload.synapse, base) {
++        return refused;
+     }
+     let at = payload.index.min(base.host_snapshot.synapses.len());
+     protocol::MutationOutcome::new(Generation3dDiff { synapses: Some(Generation3dSynapsesDelta::insertion(at, payload.synapse.clone())), ..Default::default() })
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-20 16:37:34
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-23 08:20:49
+@@ -120,7 +120,7 @@
+ //#region 🔖️Cascades
+ /// 🗑️ The leaves that remove widget `id` with everything that hangs on it, in replay order: the `disconnect-synapse` of every
+ /// wire naming it, the `delete-widget-position` of its layout entry (before the widget goes — the position leaf addresses a
+-/// live widget) and the `delete-widget`. `delete-widget` itself does not cascade; this is where the cascade is spelled. No
++/// live widget) and the `delete-widget`. `delete-widget` itself only cascades wires; this is where the whole removal is spelled. No
+ /// leaves when the document holds no such widget.
+ pub fn generation3d_widget_removal(host_snapshot: &FlowHostSnapshot, id: &str) -> Vec<Generation3dMutation> {
+     if widget_index(host_snapshot, id).is_none() {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧩️widgets/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧩️widgets/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧩️widgets/📦️packages/🦀️rust/Cargo.toml	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧩️widgets/📦️packages/🦀️rust/Cargo.toml	2026-12-23 08:20:49
+@@ -24,6 +24,7 @@
+ semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
+ semio-s-artifact-procedural-3d-model = { workspace = true }
++semio-s-artifact-procedural-3d-mut-synapses = { workspace = true }
+ semio-s-artifact-procedural-3d-terminology = { workspace = true }
+ 
+ [dev-dependencies]
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🕸️wire-rules/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🕸️wire-rules/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🕸️wire-rules/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🕸️wire-rules/🔣️.json	2026-12-23 08:20:49
+@@ -0,0 +1,57 @@
++{
++  "widgets": [
++    "a",
++    "b",
++    "c"
++  ],
++  "wires": [
++    [
++      "ab",
++      "a",
++      "b"
++    ],
++    [
++      "bc",
++      "b",
++      "c"
++    ]
++  ],
++  "connect": [
++    {
++      "id": "ca",
++      "from": "c",
++      "to": "a",
++      "refused": true
++    },
++    {
++      "id": "ba",
++      "from": "b",
++      "to": "a",
++      "refused": true
++    },
++    {
++      "id": "aa",
++      "from": "a",
++      "to": "a",
++      "refused": true
++    },
++    {
++      "id": "ac",
++      "from": "a",
++      "to": "c",
++      "refused": false
++    }
++  ],
++  "delete": [
++    {
++      "id": "b",
++      "remaining": []
++    },
++    {
++      "id": "c",
++      "remaining": [
++        "ab"
++      ]
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-15 21:31:20
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 08:20:49
+@@ -370,3 +370,30 @@
+     semio_os_store_test_support::assert_document_pack_round_trip(&store).await;
+     semio_s_artifact_procedural_3d_testkit::store_fixture::close(store);
+ }
++
++/// 🕸️ A wire that closes a cycle is refused and a deleted widget takes its wires with it, whoever authored them.
++#[test]
++fn wire_rules_hold_on_replay() {
++    let cases: serde_json::Value = serde_json::from_str(include_str!("🕸️wire-rules/🔣️.json")).expect("wire rules decode");
++    let text = |value: &serde_json::Value| value.as_str().expect("text").to_string();
++    let widgets = cases["widgets"].as_array().expect("widgets").iter().map(|id| note(&text(id), "")).collect();
++    let wires = cases["wires"].as_array().expect("wires").iter().map(|row| wire(&text(&row[0]), &text(&row[1]), &text(&row[2]))).collect();
++    let before = document("s", widgets, wires, vec![], &[], None, None);
++    for case in cases["connect"].as_array().expect("connect cases") {
++        let leaf = Generation3dMutation::ConnectSynapse(ConnectSynapse { index: 0, synapse: wire(&text(&case["id"]), &text(&case["from"]), &text(&case["to"])) });
++        let refused = case["refused"].as_bool().expect("refused");
++        assert_eq!(leaf.inverse(&before).expect("connect inverse").is_empty(), refused, "{case}");
++        let mut snapshot = semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshotRead::new(before.clone());
++        assert_eq!(apply_generation3d_mutation(&mut snapshot, &leaf).is_err() || snapshot.host_snapshot.synapses.len() == before.host_snapshot.synapses.len(), refused, "{case}");
++    }
++    for case in cases["delete"].as_array().expect("delete cases") {
++        let leaf = Generation3dMutation::DeleteWidget(DeleteWidget { id: text(&case["id"]) });
++        let after = replay(&before, std::slice::from_ref(&leaf));
++        let remaining: Vec<String> = case["remaining"].as_array().expect("remaining").iter().map(&text).collect();
++        assert_eq!(after.host_snapshot.synapses.iter().map(|synapse| synapse.id.clone()).collect::<Vec<_>>(), remaining, "{case}");
++        let mut undone = leaf.inverse(&before).expect("delete inverse");
++        undone.reverse();
++        assert_eq!(*replay(&after, &undone), before, "{case}");
++    }
++    before.retire_cold();
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs	2026-12-22 21:09:58
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs	2026-12-23 08:20:49
+@@ -159,8 +159,16 @@
+         && !GENERATION3D_RETAINED_OWNER_CATALOG.iter().any(|owner| owner.contains("process2d"))
+ }
+ 
++/// 🗑️ What one replayed widget delete displaces: the widget and the wires that went with it.
+ #[derive(semio_framework_value::RetireOwned)]
++pub struct Generation3dReplayRemoval {
++    pub widget: semio_framework_artifact_flow_flow::Widget,
++    pub synapses: Vec<semio_framework_artifact_flow_flow::SynapseSpec>,
++}
++
++#[derive(semio_framework_value::RetireOwned)]
+ pub enum Generation3dReplayDisplaced {
++    Removal(Generation3dReplayRemoval),
+     Widget(semio_framework_artifact_flow_flow::Widget),
+     Widgets(Vec<semio_framework_artifact_flow_flow::Widget>),
+     Layouts(semio_framework_artifact_flow_flow::OrderedMap<semio_framework_artifact_flow_flow::WidgetLayout>),
+@@ -254,7 +262,18 @@
+         }
+         Generation3dMutation::DeleteWidget(payload) => {
+             let index = snapshot.host_snapshot.widgets.iter().position(|entry| semio_s_artifact_procedural_3d_model::widget_id(entry) == payload.id).ok_or("generation3d-replay.widget-missing")?;
+-            Some(Generation3dReplayDisplaced::Widget(snapshot.host_snapshot.widgets.remove(index)))
++            let carries = |synapse: &semio_framework_artifact_flow_flow::SynapseSpec| synapse.from == payload.id || synapse.to == payload.id;
++            let mut synapses = Vec::new();
++            synapses.try_reserve_exact(snapshot.host_snapshot.synapses.iter().filter(|synapse| carries(synapse)).count()).map_err(|_| "generation3d-replay.displaced-preflight")?;
++            let mut at = 0;
++            while at < snapshot.host_snapshot.synapses.len() {
++                if carries(&snapshot.host_snapshot.synapses[at]) {
++                    synapses.push(snapshot.host_snapshot.synapses.remove(at));
++                } else {
++                    at += 1;
++                }
++            }
++            Some(Generation3dReplayDisplaced::Removal(Generation3dReplayRemoval { widget: snapshot.host_snapshot.widgets.remove(index), synapses }))
+         }
+         Generation3dMutation::ConnectSynapse(payload) => {
+             if snapshot.host_snapshot.synapses.iter().any(|entry| entry.id == payload.synapse.id) {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs
+@@ -287,6 +287,9 @@
+             if [&payload.synapse.from, &payload.synapse.to].iter().any(|end| !snapshot.host_snapshot.widgets.iter().any(|entry| semio_s_artifact_procedural_3d_model::widget_id(entry) == end.as_str())) {
+                 return Err("generation3d-replay.widget-missing");
+             }
++            if semio_s_artifact_procedural_3d_model::closes_cycle(&snapshot.host_snapshot, &payload.synapse.from, &payload.synapse.to, &payload.synapse.id) {
++                return Err("generation3d-replay.synapse-cycle");
++            }
+             let index = payload.index.min(snapshot.host_snapshot.synapses.len());
+             snapshot.host_snapshot.synapses.insert(index, generation3d_copy_synapse(&payload.synapse)?);
+             None
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🔬️oracle/🟦️.test.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🔬️oracle/🟦️.test.ts
+@@ -1,6 +1,6 @@
+ /** 🔮️ Independent model of the `🧫️replay-parity` cases: `graphlib` answers which nodes a leaf may name and `immer` edits the document. */
+ import { describe, expect, test } from "bun:test";
+-import { Graph } from "graphlib";
++import { alg, Graph } from "graphlib";
+ import { produce } from "immer";
+ import fixture from "../🧫️replay-parity/🔣️.json";
+ 
+@@ -15,6 +15,7 @@
+     switch (leaf.mutation) {
+       case "connectSynapse":
+         if (![leaf.synapse.from, leaf.synapse.to].every((end) => graph.hasNode(end))) refused = true;
++        else if (!alg.isAcyclic(graph.setEdge(leaf.synapse.from, leaf.synapse.to))) refused = true;
+         else synapses.splice(leaf.index, 0, leaf.synapse);
+         break;
+       case "moveWidget":
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🧫️replay-parity/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🧫️replay-parity/🔣️.json
+@@ -210,6 +210,7 @@
+         "id": "knob",
+         "value": 12.0
+       }
+-    }
++    },
++    {"id": "wire-closing-a-cycle", "leaf": {"mutation": "connectSynapse", "index": 0, "synapse": {"id": "w", "from": "note", "to": "note", "fromPort": "out", "toPort": "in"}}, "refused": true}
+   ]
+ }

@@ -153,3 +153,36 @@ fn continuous_distance_presses_preview_and_their_abort_cancels() {
         assert_eq!(command_from_action("previewPathOperation", Some(&args)).unwrap(), DrawingCommand::PreviewPathOperation(PreviewPathOperation { operation: operation.into(), distance, join: None, ids: Vec::new() }), "{source}");
     }
 }
+
+#[test]
+fn freehand_world_wire_preserves_every_sample_and_pressure() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🔣️world.json")).unwrap();
+    let decode = |action: &str, row: &serde_json::Value| {
+        let args = semio_framework_pack_json::from_json_str(&row.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        command_from_action(action, Some(&args)).unwrap()
+    };
+    let DrawingCommand::CanvasPointerDown(down) = decode("canvasPointerDown", &rows["down"]) else { panic!("down") };
+    assert_eq!([down.world_x, down.world_y], [Some(10.0), Some(20.0)]);
+    let DrawingCommand::CanvasPointerMove(moved) = decode("canvasPointerMove", &rows["move"]) else { panic!("move") };
+    assert_eq!(moved.world_samples, vec![[10.0, 20.0], [12.5, -4.25]]);
+    assert_eq!(moved.pressures, vec![0.2, 0.8]);
+    let DrawingCommand::CanvasPointerUp(up) = decode("canvasPointerUp", &rows["up"]) else { panic!("up") };
+    assert_eq!([up.world_x, up.world_y], [Some(12.5), Some(-4.25)]);
+}
+
+#[test]
+fn freehand_world_wire_rejects_partial_or_misaligned_samples() {
+    use semio_s_artifact_draw_drawing_editor_tool::freehand_world_pair;
+    assert!(freehand_world_pair(Some(1.0), None, (0.0, 0.0)).is_err());
+    assert!(freehand_world_pair(Some(f64::NAN), Some(1.0), (0.0, 0.0)).is_err());
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🔣️world.json")).unwrap();
+    let args = semio_framework_pack_json::from_json_str(&rows["move"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let DrawingCommand::CanvasPointerMove(mut moved) = command_from_action("canvasPointerMove", Some(&args)).unwrap() else { panic!("move") };
+    let viewport = store::Viewport2d { x: 100.0, y: 200.0, zoom: 2.0 };
+    assert_eq!(moved.freehand_samples(&viewport).unwrap(), vec![[10.0, 20.0], [12.5, -4.25]]);
+    moved.world_samples.pop();
+    assert!(moved.freehand_samples(&viewport).is_err());
+    moved.samples.clear();
+    moved.world_samples.clear();
+    assert_eq!(moved.freehand_samples(&viewport).unwrap(), vec![[12.5, -4.25]]);
+}

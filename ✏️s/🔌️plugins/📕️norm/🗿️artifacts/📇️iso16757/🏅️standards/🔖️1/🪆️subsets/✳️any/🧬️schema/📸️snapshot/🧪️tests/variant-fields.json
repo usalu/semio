@@ -1,0 +1,9 @@
+[
+  { "id": "transform", "type": "GeometryNode", "valid": true, "value": { "node": "transform", "translation": [0, 0, 1], "rotationDeg": [0, 0, 90], "child": { "node": "reference", "geometryId": "box-1" } } },
+  { "id": "transform in snake case", "type": "GeometryNode", "valid": false, "value": { "node": "transform", "translation": [0, 0, 1], "rotation_deg": [0, 0, 90], "child": { "node": "reference", "geometryId": "box-1" } } },
+  { "id": "geometry reference in snake case", "type": "GeometryNode", "valid": false, "value": { "node": "reference", "geometry_id": "box-1" } },
+  { "id": "controlled", "type": "CatalogueValue", "valid": true, "value": { "kind": "controlled", "value": "brass", "listId": "materials" } },
+  { "id": "controlled in snake case", "type": "CatalogueValue", "valid": false, "value": { "kind": "controlled", "value": "brass", "list_id": "materials" } },
+  { "id": "value reference", "type": "CatalogueValue", "valid": true, "value": { "kind": "reference", "targetId": "product-cv" } },
+  { "id": "value reference in snake case", "type": "CatalogueValue", "valid": false, "value": { "kind": "reference", "target_id": "product-cv" } }
+]

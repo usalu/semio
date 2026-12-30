@@ -1,0 +1,42 @@
+[
+  {
+    "name": "before start",
+    "kind": "pre"
+  },
+  {
+    "name": "in flight",
+    "kind": "cancel"
+  },
+  {
+    "name": "successful dimensions and texture",
+    "kind": "success",
+    "width": 1024,
+    "height": 683
+  },
+  {
+    "name": "synchronous source error",
+    "kind": "sync"
+  },
+  {
+    "name": "asynchronous load failure",
+    "kind": "error"
+  },
+  {
+    "name": "synchronous load completion",
+    "kind": "sync-load",
+    "width": 33,
+    "height": 17
+  },
+  {
+    "name": "SVG cancelled during image loading",
+    "kind": "cancel",
+    "svg": true
+  },
+  {
+    "name": "SVG raster texture",
+    "kind": "success",
+    "svg": true,
+    "width": 240,
+    "height": 160
+  }
+]

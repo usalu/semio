@@ -1,0 +1,23 @@
+{
+  "units": ["kN", "kNm", "kN·m", "kNm²", "N", "N·mm", "N/mm", "N/mm²", "MPa", "kPa", "GPa", "MNm/rad", "mm", "mm²", "cm²", "m", "m²", "m⁴", "m/s", "Hz", "%", "°C", "K"],
+  "before": ["=", "≤", "≥", "<", ">", "≈"],
+  "english": ["the", "and", "of", "with", "from", "utilisation", "utilization", "against", "full", "partial", "nominally", "semi", "semiRigid", "rigid", "pinned", "iterations", "strength", "category", "Table", "governing", "resistance", "finPlate", "webCover", "flangeCover", "beamColumn", "firstBelow", "RolledI", "WeldedI", "FixedFork", "fork", "fixed", "laced", "battened", "closely", "redundant", "diagonal", "imposed", "permanent"],
+  "identifiers": ["uls-", "sls-", "ndp."],
+  "keys": ["finPlate", "webCover", "flangeCover", "nominally-pinned"],
+  "german": [
+    {"text": "maßgebend (uls-6.10-w-wind-inf-g-permanent-without-q-imposed), Grundlage: ndp.en1993.1-9.t41.gap-k.diagonal.", "words": []},
+    {"text": "Diese Auswahl: Anschlusskategorie: Kategorie B", "words": []},
+    {"text": "Im Gesamttragwerk das Verhalten semi-rigid annehmen.", "words": ["semi", "rigid"]},
+    {"text": "governing (uls-6.10-q-imposed) und category B", "words": ["category", "governing"]}
+  ],
+  "texts": [
+    {"text": "F_v,Ed=1.5 kN, F_v,Rd=2.25 kN", "point": ["1.5", "2.25"], "comma": []},
+    {"text": "F_v,Ed=1,5 kN bei χ = 0,812", "point": [], "comma": ["1,5", "0,812"]},
+    {"text": "Dicke auf mindestens 12.5 mm erhöhen.", "point": ["12.5"], "comma": []},
+    {"text": "D = 0.212 (Grenze 1)", "point": ["0.212"], "comma": []},
+    {"text": "n = 2.00e6", "point": ["2.00e6"], "comma": []},
+    {"text": "η(6.61)=0,5 nach 5.2.1(4)B und Tabelle 8.3(14)", "point": [], "comma": ["0,5"]},
+    {"text": "Güte 1.4301, Festigkeitsklasse 8.8, EN 1993-1-8 3.6 mit N_1,Rd", "point": [], "comma": []},
+    {"text": "bei (1,2; 3,4) mm vom Schwerpunkt", "point": [], "comma": ["3,4"]}
+  ]
+}

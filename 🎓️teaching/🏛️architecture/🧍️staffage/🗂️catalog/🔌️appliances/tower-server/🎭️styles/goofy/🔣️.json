@@ -238,7 +238,7 @@
           "essence": {"en": "Confetti of a server: a blue cushion on four dark paws with a dark face and a cream lid on its side.", "de": "Konfetti eines Servers: ein blaues Kissen auf vier dunklen Pfoten mit dunklem Gesicht und cremefarbenem Deckel an der Seite."},
           "proportions": {"en": "Cushion 0.43 m square and 0.19 m thick, paws 34 mm wide; every shape with the 0.04 mm pen of a small figure.", "de": "Kissen 0,43 m im Quadrat und 0,19 m dick, Pfoten 34 mm breit; jede Form mit dem 0,04-mm-Stift der kleinen Figur."},
           "simplified": {"en": "The face is one dark blob; each paw is five sections.", "de": "Das Gesicht ist ein dunkler Klecks; jede Pfote hat fünf Schnitte."},
-          "omitted": {"en": "The three ink vents, the media bay and the red power button, all below the mark size of 50 mm.", "de": "Die drei Tuscheschlitze, der Laufwerksschacht und der rote Einschaltknopf, alle unter der Markengröße von 50 mm."}
+          "omitted": {"en": "The three ink vents, the media bay and the red power button, all smaller than the 50 mm the small contour covers.", "de": "Die drei Tuscheschlitze, der Laufwerksschacht und der rote Einschaltknopf, alle kleiner als die 50 mm, die die kleine Kontur deckt."}
         }
       }
     },

@@ -1,0 +1,11 @@
+# Native CRBX attachment retention
+
+The existing SIA CRBX editor keeps the source archive byte for byte when making an unchanged save. After a supported edit it replaces the root E1S member under its original name and regenerates the verified Semio companion. The non-tender ZIP members retain their exact local records and central metadata, with updated archive offsets. This preserves stored and deflated files, directory entries, archive member comments, extra fields, timestamps and permissions. An opaque original archive comment survives, and the Semio companion uses the reserved JSON member when that comment is present.
+
+An edited save requires a reproducible projection or a [verified companion with supported G6 amount edits](native-position-links.md). It also requires any existing Semio companion to agree with the source, commercial warnings to remain in the document, and retained attachment bytes to pass size and ZIP integrity checks. Edited saves refuse unsupported ZIP layouts and members they cannot preserve safely. Keep the original and save edited data as Tendering when in-place CRBX export is refused. The existing native 128 KiB file and document limits still apply.
+
+## Verification
+
+Sixteen standalone SIA tests cover preserved auxiliary data, a stale companion and damaged attachment refusal. Twenty-five native Hub Tender tests on macOS cover the natural-file editor’s unchanged and revised saves, commercial warnings and descriptor freshness. The existing CRBX editor declaration remains current. A mounted desktop session and WASM execution remain unverified.
+
+[Independent ZIP checks](verify-native-attachments.py) use Python zipfile to author a streamed archive with external attachment metadata and to check both revised archives. They verify the root E1S signature and changed payload, the updated companion quantity, untouched local records and data descriptors, member metadata, checksums and the preserved archive comment. The neutral fixture is `🧪️tests/attachments.json` in the SIA artifact. Set `SIA_ATTACHMENT_OUTPUT` to an existing scratch directory and run the standalone SIA suite, then run the independent script with the same directory and `--author`. Rerun the standalone and Hub Tender suites with that directory. The script’s default check compares both original and revised archive pairs.

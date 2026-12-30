@@ -57,7 +57,7 @@ pub fn evaluate(q: &Inputs<'_>) -> Outcome {
     Ok(rows.into_iter().map(|(key, en, de, shift)| Row::evidence(
         key, en, de, CheckStatus::Info, LocalizedCopy::new(
             format!("{shift:+.6} m. Ground displacement scenario {reference}."),
-            format!("{shift:+.6} m. Szenario der Bodenverschiebung {reference}."),
+            format!("{} m. Szenario der Bodenverschiebung {reference}.", semio_s_plugin_norm_compliance::german_number(format_args!("{shift:+.6}"))),
         ),
     )).collect())
 }

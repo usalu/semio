@@ -1,0 +1,915 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/⛓️hold-and-wait/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/⛓️hold-and-wait/🟦️.ts
+index c9b3282a13e304b863bdeaad07560b68ea36e0a4..5d6af12e86a3d9d50c07e5cc816a8d2dbb98df4f 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/⛓️hold-and-wait/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/⛓️hold-and-wait/🟦️.ts
+@@ -1,3 +1,3 @@
+ import {observedTreeTotalsV1} from "../📏️decision/👁️observation/🟦️.ts";
+-import {chargedHostMegabytesV1,hostFloorMegabytesV1,hostGrowthOfV1,hostGrowthParentV1,type HostCapacityPolicyV1,type HostDecisionV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../📏️decision/🟦️.ts";
++import {chargedHostMegabytesV1,hostFloorMegabytesV1,hostGrowthOfV1,hostGrowthParentV1,servingHostMegabytesV1,type HostCapacityPolicyV1,type HostDecisionV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../📏️decision/🟦️.ts";
+ 
+@@ -51,5 +51,5 @@ export function hostPossibleMegabytesV1(policy:HostCapacityPolicyV1,host:Pick<Ho
+ 
+-/** ⏲️ Whether a growth that waited past its deadline can never be served while resident services run: its least need (`minimumMegabytes`) exceeds what this host could give out without the memory the `interactive-service` grants hold (`possibleMegabytes`, their resident `serviceMegabytes` left out) yet fits with it. Waiting longer cannot help (a service never ends by itself), so the answer is `refuse`; before the deadline, or when the services are not what keeps it from its least (it fits without them, or no host state serves it at all and the unreachable rule decides), the answer is `wait`. A pure function that every language ports as written.
++/** ⏲️ Whether a growth that waited past its deadline can never be served while resident services run: its least need (`minimumMegabytes`) exceeds what this host could give out without the memory the `interactive-service` grants hold (`possibleMegabytes`, their resident `serviceMegabytes` left out) yet fits with it. The run then keeps what it has and its request stays open, so the answer is `held`; before the deadline, or when the services are not what keeps it from its least (it fits without them, or no host state serves it at all and the unreachable rule decides), the answer is `wait`. A pure function that every language ports as written.
+  * @see ../🧪️tests/🛟️capacity-starvation/🟦️.ts */
+-export function hostGrowthPastDeadlineV1(policy:HostCapacityPolicyV1,facts:Readonly<{waitedMilliseconds:number;minimumMegabytes:number;host:Pick<HostSampleV1,"totalMegabytes"|"availableMegabytes">;ledger:readonly HostGrantV1[];deadlineMilliseconds:number}>):Readonly<{verdict:"wait"|"refuse";possibleMegabytes:number;serviceMegabytes:number}>{
++export function hostGrowthPastDeadlineV1(policy:HostCapacityPolicyV1,facts:Readonly<{waitedMilliseconds:number;minimumMegabytes:number;host:Pick<HostSampleV1,"totalMegabytes"|"availableMegabytes">;ledger:readonly HostGrantV1[];deadlineMilliseconds:number}>):Readonly<{verdict:"wait"|"held";possibleMegabytes:number;serviceMegabytes:number}>{
+  const services=facts.ledger.filter(grant=>grant.operation==="interactive-service"&&grant.lentSinceMs===undefined),serviceMegabytes=services.reduce((sum,grant)=>sum+(grant.observedMegabytes??grant.reservedMegabytes),0);
+@@ -57,7 +57,7 @@ export function hostGrowthPastDeadlineV1(policy:HostCapacityPolicyV1,facts:Reado
+  const blocked=facts.waitedMilliseconds>=facts.deadlineMilliseconds&&facts.minimumMegabytes>possibleMegabytes&&facts.minimumMegabytes<=possibleMegabytes+serviceMegabytes;
+- return Object.freeze({verdict:blocked?"refuse":"wait",possibleMegabytes,serviceMegabytes});
++ return Object.freeze({verdict:blocked?"held":"wait",possibleMegabytes,serviceMegabytes});
+ }
+ 
+-/** 🛎️ What one request can count on while the grants of `wait.longLivedOperations` keep running: the most the host could give it with every other grant ended (`soonMegabytes`), what the long-lived grants book and who holds it, largest first. */
+-export type HostServiceHoldV1=Readonly<{soonMegabytes:number;heldMegabytes:number;holders:readonly Readonly<{label:string;jobs:number;megabytes:number}>[]}>;
++/** 🛎️ What one request can count on while the grants of `wait.longLivedOperations` keep running: the most the host could give it with every other grant ended (`soonMegabytes`), what the long-lived grants book and who holds it, largest first; `serving` marks a service that has given its build memory back and books only what it uses. */
++export type HostServiceHoldV1=Readonly<{soonMegabytes:number;heldMegabytes:number;holders:readonly Readonly<{label:string;jobs:number;megabytes:number;serving?:true}>[]}>;
+ 
+@@ -65,6 +65,7 @@ export type HostServiceHoldV1=Readonly<{soonMegabytes:number;heldMegabytes:numbe
+  * @see ../📏️decision/⏲️service-held/🦀️.rs */
+-export function hostServiceHoldV1(policy:HostCapacityPolicyV1,host:Pick<HostSampleV1,"totalMegabytes"|"availableMegabytes">,grants:readonly HostGrantV1[]):HostServiceHoldV1{
++export function hostServiceHoldV1(policy:HostCapacityPolicyV1,host:Pick<HostSampleV1,"totalMegabytes"|"availableMegabytes">,grants:readonly HostGrantV1[],nowMs:number):HostServiceHoldV1{
++ const bookedOf=(grant:HostGrantV1):number=>servingHostMegabytesV1(policy,grant,nowMs)??grant.reservedMegabytes;
+  const names=new Set(policy.wait.longLivedOperations??[]),ours=grants.filter(grant=>grant.lentSinceMs===undefined&&grant.nestedIn===undefined),long=ours.filter(grant=>names.has(grant.operation)),floor=hostFloorMegabytesV1(policy,host);
+- const drained=Math.min(host.availableMegabytes+observedTreeTotalsV1(ours.filter(grant=>!names.has(grant.operation))),host.totalMegabytes)-floor,heldMegabytes=long.reduce((sum,grant)=>sum+grant.reservedMegabytes,0);
+- const holders=long.map(grant=>Object.freeze({label:grant.label??`${grant.operation} ${grant.id.slice(0,6)}`,jobs:grant.jobs,megabytes:grant.reservedMegabytes})).sort((left,right)=>right.megabytes-left.megabytes||(left.label<right.label?-1:left.label>right.label?1:0));
++ const drained=Math.min(host.availableMegabytes+observedTreeTotalsV1(ours.filter(grant=>!names.has(grant.operation))),host.totalMegabytes)-floor,heldMegabytes=long.reduce((sum,grant)=>sum+bookedOf(grant),0);
++ const holders=long.map(grant=>Object.freeze({label:grant.label??`${grant.operation} ${grant.id.slice(0,6)}`,jobs:grant.jobs,megabytes:bookedOf(grant),...servingHostMegabytesV1(policy,grant,nowMs)===undefined?{}:{serving:true as const}})).sort((left,right)=>right.megabytes-left.megabytes||(left.label<right.label?-1:left.label>right.label?1:0));
+  return Object.freeze({soonMegabytes:Math.max(0,Math.floor(Math.min(drained,Math.floor(Math.max(0,host.totalMegabytes-floor)*policy.memory.budgetBasisPoints/10000)-heldMegabytes))),heldMegabytes,holders:Object.freeze(holders)});
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts
+index 2d3698546e4691af64c9b7653e8d03871cf3dfe8..35d20056b2dd9977a402deb7b5badcc20cf21ccc 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts
+@@ -15,3 +15,3 @@ export type HostProcessIdentityV1=Readonly<{pid:number;started:string}>;
+ export type HostCapacityWaitV1=Readonly<{reason:Exclude<HostReasonV1,"fits"|"reduced"|"override"|"shrunk"|"lent">;waitedSeconds:number;active:number;queued:number;spareMegabytes:number;floorMegabytes:number;minimumMegabytes:number}>;
+-/** 🔌️ The ports of one gate: time, process identity, host samples, process-tree observation, how long the process has only been waiting in queues, which child processes it has, how long the caller is willing to wait for its admission (`waitBoundMilliseconds`; without it a wait for memory that others hold never ends in a refusal), what to call when a reported wait (`onWait`) is over (`onWaitEnd`), the identity of its parent and the start time of itself; tests replace them. */
++/** 🔌️ The ports of one gate: time, process identity, host samples, process-tree observation, how long the process has only been waiting in queues, which child processes it has, how long the caller is willing to wait for its admission (`waitBoundMilliseconds`; without it a wait for memory that others hold never ends in a refusal), how long its need may be out of reach before it wants the typed refusal instead of the wait (`unreachableBoundMilliseconds`), what to call when a reported wait (`onWait`) is over (`onWaitEnd`), the identity of its parent and the start time of itself; tests replace them. */
+ /** ⏱️ The clock and timers of the gate: `now` is the time, `every` repeats `run` each `milliseconds`, `after` runs it once (both return the function that stops the timer) and `delay` resolves after `milliseconds` or rejects with the signal. Holder and requester take them from one port so one manual schedule steps both. */
+@@ -19,3 +19,3 @@ export type HostScheduleV1=Readonly<{now:()=>number;delay:(milliseconds:number,s
+ 
+-export type HostCapacityPortsV1=Readonly<{schedule?:HostScheduleV1;waitBoundMilliseconds?:number;onWaitEnd?:()=>void;beforeAdmissionRosterRead?:()=>void;onWait?:(facts:HostCapacityWaitV1)=>void;warden?:()=>HostWardenStateV1|null;now?:()=>number;pid?:number;ppid?:number;ancestryOf?:(pid:number)=>ReadonlySet<number>;parent?:()=>Promise<HostProcessIdentityV1|undefined>;self?:()=>Promise<string|undefined>;sample?:(previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>)=>Promise<HostSampleRecordV1>;observe?:(pid:number)=>Promise<number|null>;markers?:(directory:string,id:string)=>ReadonlyMap<number,number>;tree?:(pid:number)=>ReadonlyMap<number,readonly number[]>|undefined;waited?:(nowMs:number)=>number;children?:(pid:number)=>readonly number[]|undefined;cpuMicroseconds?:()=>number;descends?:(pid:number,startMs:number|undefined)=>boolean;resident?:(root:number,except:number)=>Promise<number|null>}>;
++export type HostCapacityPortsV1=Readonly<{schedule?:HostScheduleV1;waitBoundMilliseconds?:number;unreachableBoundMilliseconds?:number;onWaitEnd?:()=>void;beforeAdmissionRosterRead?:()=>void;onWait?:(facts:HostCapacityWaitV1)=>void;warden?:()=>HostWardenStateV1|null;now?:()=>number;pid?:number;ppid?:number;ancestryOf?:(pid:number)=>ReadonlySet<number>;parent?:()=>Promise<HostProcessIdentityV1|undefined>;self?:()=>Promise<string|undefined>;sample?:(previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>)=>Promise<HostSampleRecordV1>;observe?:(pid:number)=>Promise<number|null>;markers?:(directory:string,id:string)=>ReadonlyMap<number,number>;tree?:(pid:number)=>ReadonlyMap<number,readonly number[]>|undefined;waited?:(nowMs:number)=>number;children?:(pid:number)=>readonly number[]|undefined;cpuMicroseconds?:()=>number;descends?:(pid:number,startMs:number|undefined)=>boolean;resident?:(root:number,except:number)=>Promise<number|null>}>;
+ /** 🏁️ What the gate saw of one finished grant: the jobs it ran, the highest megabytes its process tree held at a heartbeat, how long it was actively working (not lent to a queue wait), after how much of that time the tree first came within 5 % of its peak, when it ended and whether its body completed, failed or was cancelled; `phases` are the segments of a run that marked its phases; `executed` says, for a forecast-aware run, whether work had to run (its grant was upgraded or a process of the run asked to start work). */
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/bound.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/bound.rs
+index fe54a53bbe0f1432073887d1fc36e9358f223193..eda9eeaa067ea791cda723dda613df35b3af7950 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/bound.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/bound.rs
+@@ -1,4 +1,4 @@
+-//! ⏲️ Bounds the wait of a request for memory: it ends in an actionable refusal once admission is no longer plausibly reachable, either because even an empty ledger could not give the least it needs (the old rule, restarted by memory that comes back for a moment) or because long-lived services keep it from it for longer than the policy allows (summed over the whole wait, never restarted).
++//! ⏲️ Bounds the wait of a request for memory for the caller that asked for a bound: it then ends in an actionable refusal once its need was out of reach that long (memory that comes back for a moment does not restart the count) or because long-lived services keep it from it for longer than the policy allows (summed over the whole wait, never restarted). Without a bound the request waits in its place and names who holds the memory.
+ //! @see ../../../🧪️tests/⏲️service-held/🟦️.ts
+-use super::{notice::{self, Capacity, Services}, Error, Value, Wait};
++use super::{notice::{self, Capacity, Services}, Error, OutOfReach, Value, Wait};
+ use semio_framework_capacity_decision::service_held::Clock;
+@@ -30,14 +30,9 @@ impl Bound {
+ 
+-    /// 🧑‍⚖️ Judges one wait of a request that cannot be served at `now`: a `patient` one, whose need is measured, waits as long as others hold the memory, names them and keeps its place (only the deadline of its caller ends it); any other is refused when the unreachable time or the service limit is spent, else keeps it waiting with the services named in its progress lines.
+-    pub(super) fn judge(&mut self, policy: &Value, operation: &str, mut capacity: Capacity, unreachable: Option<notice::Unreachable>, holders: &str, services: Option<Services>, now: u64, patient: bool) -> Result<Wait, Error> {
+-        if patient {
+-            if let Some(facts) = unreachable { capacity.behind_programs(facts, holders); }
+-            if let Some(services) = services { capacity.behind_services(services); }
+-            return Ok(Wait::Capacity(capacity));
+-        }
+-        let wait = &policy["wait"];
++    /// 🧑‍⚖️ Judges one wait of a request that cannot be served at `now`: it waits as long as others hold the memory, names them and keeps its place. Only a caller that passed `limit` gets the typed refusal, once its need was out of reach that long or, when it asked for that, once the service limit is spent.
++    pub(super) fn judge(&mut self, policy: &Value, operation: &str, mut capacity: Capacity, unreachable: Option<notice::Unreachable>, holders: &str, services: Option<Services>, now: u64, limit: Option<OutOfReach>) -> Result<Wait, Error> {
+         self.reach = self.reach.step(unreachable.is_some(), now, policy);
+-        if let (Some(facts), Some(since)) = (&unreachable, self.reach.since) {
+-            if wait["unreachableMilliseconds"].as_u64().is_some_and(|limit| now.saturating_sub(since) >= limit) {
+-                return Err(Error::Unreachable { text: notice::unreachable_refusal(operation, facts, now.saturating_sub(since), holders), requested_megabytes: facts.least_megabytes(), grantable_megabytes: facts.grantable_megabytes(), floor_megabytes: facts.floor_megabytes() });
++        if let (Some(limit), Some(facts), Some(since)) = (limit, &unreachable, self.reach.since) {
++            let waited = now.saturating_sub(since);
++            if waited >= limit.milliseconds && facts.grantable_megabytes() >= limit.least_megabytes {
++                return Err(Error::Unreachable { text: notice::unreachable_refusal(operation, facts, waited, holders), requested_megabytes: facts.least_megabytes(), grantable_megabytes: facts.grantable_megabytes(), floor_megabytes: facts.floor_megabytes() });
+             }
+@@ -45,5 +40,10 @@ impl Bound {
+         let spent = self.services.advance(services.is_some(), now, heartbeat(policy));
+-        if let (Some(services), Some(limit)) = (services, wait["serviceHeldMilliseconds"].as_u64()) {
+-            let services = services.spent(spent, limit);
+-            if spent >= limit { return Err(Error::Refused(services.refusal(operation))); }
++        if let Some(facts) = unreachable { capacity.behind_programs(facts, holders); }
++        if let Some(services) = services {
++            let bound = limit.filter(|limit| limit.behind_services).and_then(|_| policy["wait"]["serviceHeldMilliseconds"].as_u64());
++            let services = match bound { Some(bound) => services.spent(spent, bound), None => services };
++            if bound.is_some_and(|bound| spent >= bound) {
++                let [requested_megabytes, grantable_megabytes, floor_megabytes] = services.amounts();
++                return Err(Error::Unreachable { text: services.refusal(operation), requested_megabytes, grantable_megabytes, floor_megabytes });
++            }
+             capacity.behind_services(services);
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/notice.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/notice.rs
+index 46dbe1b963f1d4f081f2964a6b4793e06afc04bf..940981b9c38e6e3b6331047a7554f1b6775c91ff 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/notice.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/notice.rs
+@@ -88,3 +88,3 @@ impl Services {
+     fn values(&self, language: &str) -> [(&'static str, String); 3] {
+-        [("held", number(self.held)), ("soon", number(self.soon)), ("holders", described(language, self.holders.iter().map(|row| (row.label.clone(), "running", row.jobs, row.megabytes))))]
++        [("held", number(self.held)), ("soon", number(self.soon)), ("holders", described(language, self.holders.iter().map(|row| (row.label.clone(), if row.serving { "serving" } else { "running" }, row.jobs, row.megabytes))))]
+     }
+@@ -104,2 +104,5 @@ impl Services {
+ 
++    /// 📏️ The least need, what can free up beside the services and the floor, in megabytes, for the typed refusal of a bounded caller.
++    pub fn amounts(&self) -> [u64; 3] { [self.need as u64, self.soon as u64, self.floor as u64] }
++
+     /// 🛑️ The refusal of a request whose service limit is spent, in both catalogue languages, English first.
+@@ -116,5 +119,5 @@ impl Services {
+ /// 🧮️ The services that stand between a request of least need `least` and `host`, `None` while it does not wait on any.
+-pub fn services(policy: &Value, host: &Value, grants: &[Value], full: &Value, least: u64) -> Option<Services> {
++pub fn services(policy: &Value, host: &Value, grants: &[Value], full: &Value, least: u64, now: u64) -> Option<Services> {
+     let floor = full["floorMegabytes"].as_f64().unwrap_or_default();
+-    let hold = decision::service_held::hold(policy, host, grants, floor);
++    let hold = decision::service_held::hold(policy, host, grants, floor, now as f64);
+     decision::service_held::blocked(&hold, least as f64).then(|| Services { need: least as f64, soon: hold.soon, held: hold.held, floor, total: host["totalMegabytes"].as_f64().unwrap_or_default(), holders: hold.holders, spent: 0, limit: 0 })
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/policy.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/policy.rs
+index 4efb882fba2a62ec6fd45e13abbbba937482eb96..c783a94997dde0147c8b735a64649c11f50be2ff 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/policy.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/policy.rs
+@@ -151,3 +151,3 @@ pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, ros
+                 let request = &pending.waiter["request"];
+-                let services = (ordinary && request["quiet"] != true && request["elastic"] != true).then(|| notice::services(policy.plan.document(), host, &roster.grants, &full, least)).flatten();
++                let services = (ordinary && request["quiet"] != true && request["elastic"] != true).then(|| notice::services(policy.plan.document(), host, &roster.grants, &full, least, now)).flatten();
+                 match notice::unreachable(&full, host, least, decision::persistent_megabytes(&policy.plan.document()["wait"], &roster.grants)).filter(|_| ordinary && reason == "memory") {
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🦀️.rs
+index 5d2133220a080a42522d39c9142baf69e7965738..e7b927895502dee7ba6c92b538b353b19322405e 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🦀️.rs
+@@ -165,4 +165,10 @@ pub struct Ports<'a> {
+     pub deadline: Option<Instant>,
++    /// 🔭️ When a caller wants an answer instead of a wait for memory that others hold; `None` waits.
++    pub out_of_reach: Option<OutOfReach>,
+ }
+ 
++/// 🔭️ How long the need of a request may be out of reach before its caller gets the typed refusal: only when the host could still give `least_megabytes`, and, with `behind_services`, also once the wait behind long-running services spent `wait.serviceHeldMilliseconds`.
++#[derive(Clone, Copy, Debug)]
++pub struct OutOfReach { pub milliseconds: u64, pub least_megabytes: u64, pub behind_services: bool }
++
+ #[derive(Clone, Debug, Eq, PartialEq)]
+@@ -414,4 +420,4 @@ impl<'a> Pending<'a> {
+             policy::Choice::Wait(reason) => { self.bound.clear(policy.plan.document(), at); return Ok(Err(reason)); }
+-            policy::Choice::Unreachable {capacity,facts,services} => return self.bound.judge(policy.plan.document(), &self.prepared.request.operation, capacity, Some(facts), &notice::holders(warden.as_ref()), services, at, self.waiter["request"].get("learnedMegabytes").is_some()).map(Err),
+-            policy::Choice::Held {capacity,services} => return self.bound.judge(policy.plan.document(), &self.prepared.request.operation, capacity, None, "", Some(services), at, self.waiter["request"].get("learnedMegabytes").is_some()).map(Err),
++            policy::Choice::Unreachable {capacity,facts,services} => return self.bound.judge(policy.plan.document(), &self.prepared.request.operation, capacity, Some(facts), &notice::holders(warden.as_ref()), services, at, ports.out_of_reach).map(Err),
++            policy::Choice::Held {capacity,services} => return self.bound.judge(policy.plan.document(), &self.prepared.request.operation, capacity, None, "", Some(services), at, ports.out_of_reach).map(Err),
+         };
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/held.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/held.rs
+index 0661ecf42cfdcb6e45f63b3d03645a0cc2cae933..1c937c1aed63fc6335ec618c82cf41847cfb8287 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/held.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/held.rs
+@@ -42,4 +42,4 @@ fn play(gate: &GatePolicy, policy: &Policy, scenario: &Value) -> Played {
+             policy::Choice::Wait(_) => { bound.clear(document, now); continue; }
+-            policy::Choice::Unreachable { capacity, facts, services } => bound.judge(document, "cargo", capacity, Some(facts), "", services, now, false),
+-            policy::Choice::Held { capacity, services } => bound.judge(document, "cargo", capacity, None, "", Some(services), now, false),
++            policy::Choice::Unreachable { capacity, facts, services } => bound.judge(document, "cargo", capacity, Some(facts), "", services, now, Some(OutOfReach { milliseconds: 180_000, least_megabytes: 0, behind_services: true })),
++            policy::Choice::Held { capacity, services } => bound.judge(document, "cargo", capacity, None, "", Some(services), now, Some(OutOfReach { milliseconds: 180_000, least_megabytes: 0, behind_services: true })),
+         };
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/unfittable.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/unfittable.rs
+index c6c7833f60fdc58a759f6ae70762767276e9f76d..8cc4d364887e432773a7ce6552e05cc86bdc6808 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/unfittable.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/unfittable.rs
+@@ -53,7 +53,5 @@ fn a_cargo_build_above_what_the_host_can_give_out_is_admitted_with_what_is_free(
+ #[test]
+-fn a_request_that_waits_for_memory_no_release_can_give_is_refused_once_waiting_cannot_help() {
++fn a_caller_with_a_bound_gets_the_typed_refusal_once_its_need_was_out_of_reach_that_long() {
+     let (_, policy) = setup();
+-    let mut document = policy.document().clone();
+-    document["wait"]["unreachableMilliseconds"] = 150.into();
+-    let gate = GatePolicy::from_policy(Policy::from_document(document).unwrap()).unwrap();
++    let gate = GatePolicy::from_policy(Policy::from_document(policy.document().clone()).unwrap()).unwrap();
+     let fixture = vector();
+@@ -64,3 +62,3 @@ fn a_request_that_waits_for_memory_no_release_can_give_is_refused_once_waiting_c
+     let mut sample = || Some(Sample { host: host(&gate, &fixture, row["roomMegabytes"].as_u64().unwrap(), clock()), swapped_out_megabytes: None });
+-    let result = wait_owned(&root.0, &prepared, &gate, Ports { session: None, sample: &mut sample, holder: &observe_holder, now: &clock, warden: &|| Ok(None), cancelled: &|| false, progress: &mut |_| {}, deadline: Some(started + Duration::from_secs(10)) });
++    let result = wait_owned(&root.0, &prepared, &gate, Ports { session: None, sample: &mut sample, holder: &observe_holder, now: &clock, warden: &|| Ok(None), cancelled: &|| false, progress: &mut |_| {}, deadline: Some(started + Duration::from_secs(10)), out_of_reach: Some(OutOfReach { milliseconds: 150, least_megabytes: 0, behind_services: true }) });
+     let Err(Error::Unreachable { text, requested_megabytes, grantable_megabytes, .. }) = result else { panic!("an unreachable request must be refused, not wait: {:?}", result.map(|_| ())) };
+@@ -68,3 +66,3 @@ fn a_request_that_waits_for_memory_no_release_can_give_is_refused_once_waiting_c
+     assert!(grantable_megabytes < requested_megabytes, "the typed refusal carries what the host could grant");
+-    assert!(started.elapsed() >= Duration::from_millis(150), "the refusal waits the authored unreachable time");
++    assert!(started.elapsed() >= Duration::from_millis(150), "the refusal waits as long as the caller allows");
+     let (english, german) = text.split_once(" / ").unwrap();
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/🦀️.rs
+index 3b6d9361a48577abdcefd1c9fbded01055d37787..58354bf472a60b66f82f9082abd780136ceefe28 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/🦀️.rs
+@@ -117,3 +117,3 @@ fn exact_lane_loan_is_stamped_and_excludes_a_light_waiter() {
+     let mut sample=||{let mut current=host.clone();current["atMs"]=clock().into();Some(Sample{host:current,swapped_out_megabytes:None})};
+-    let booked=wait_owned(&scratch.0,&held,&gate,Ports{session:None,sample:&mut sample,holder:&observe_holder,now:&clock,warden:&||Ok(None),cancelled:&||false,progress:&mut |_|{},deadline:Some(Instant::now()+Duration::from_secs(4))}).unwrap();
++    let booked=wait_owned(&scratch.0,&held,&gate,Ports{session:None,sample:&mut sample,holder:&observe_holder,now:&clock,warden:&||Ok(None),cancelled:&||false,progress:&mut |_|{},deadline:Some(Instant::now()+Duration::from_secs(4)),out_of_reach:None}).unwrap();
+     assert_eq!(booked.reserved_megabytes,5000);
+@@ -495,3 +495,3 @@ fn the_ledger_admits_only_with_observations_current_at_commit() {
+         let mut ports = Ports { session: None, sample: &mut sample, holder: &observe_holder, now: &now,
+-            warden: &warden, cancelled: &|| false, progress: &mut |_| {}, deadline: None };
++            warden: &warden, cancelled: &|| false, progress: &mut |_| {}, deadline: None, out_of_reach: None };
+         let verdict = pending.attempt(&gate, &mut ports).unwrap();
+@@ -546,3 +546,3 @@ fn observed_writer_defers_host_sampling_until_the_lock_changes() {
+         session: None, sample: &mut sample, holder: &observe_holder, now: &clock,
+-        warden: &|| Ok(None), cancelled: &|| false, progress: &mut progress, deadline: None,
++        warden: &|| Ok(None), cancelled: &|| false, progress: &mut progress, deadline: None, out_of_reach: None,
+     };
+@@ -575,3 +575,3 @@ fn a_grant_whose_ladder_cannot_be_declared_is_retired_before_the_error_returns()
+     let mut ports = Ports { session: None, sample: &mut sample, holder: &observe_holder, now: &clock,
+-        warden: &|| Ok(None), cancelled: &|| false, progress: &mut progress, deadline: None };
++        warden: &|| Ok(None), cancelled: &|| false, progress: &mut progress, deadline: None, out_of_reach: None };
+     assert!(pending.attempt(&gate, &mut ports).is_err(), "the ladder cannot be written");
+@@ -602,3 +602,3 @@ fn an_override_is_recorded_and_blocks_an_independent_physical_admission() {
+     let mut ports = Ports { session: None, sample: &mut sample, holder: &observe_holder, now: &clock,
+-        warden: &|| Ok(None), cancelled: &|| false, progress: &mut progress, deadline: None };
++        warden: &|| Ok(None), cancelled: &|| false, progress: &mut progress, deadline: None, out_of_reach: None };
+     let grant = first_pending.attempt(&gate, &mut ports).unwrap().unwrap();
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+index de62411410c692fe3b954a210796bd6a8799c1ef..bb5af4c74ce0838e9a79b585a57ecd1d2248a554 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+@@ -183,2 +183,11 @@ const formatPath=(directory:string,id:string)=>join(directory,"grants",`${id}${p
+ const statsPath=(directory:string,id:string)=>join(directory,"grants",`${id}.stats`);
++/** ⏱️ The environment name under which a caller passes that bound; it never reaches the command that runs. */
++export const HOST_UNREACHABLE_BOUND_ENVIRONMENT_V1=protocol.unreachableBoundEnvironment;
++
++/** ⏱️ How long the caller of `repo capacity run` lets its need be out of reach before it wants the typed refusal (`Protocol.unreachableBoundEnvironment`), `undefined` for a caller that waits. */
++export function hostUnreachableBoundV1(environment:Readonly<Record<string,string|undefined>>):number|undefined{
++ const value=Number(environment[HOST_UNREACHABLE_BOUND_ENVIRONMENT_V1]);
++ return Number.isSafeInteger(value)&&value>0?value:undefined;
++}
++
+ /** 🔔️ The marker a process of a grant writes to ask its holder for `serve` (the build is over, the grant now only serves) or `rebuild` (take the build memory back before a rebuild starts): `<id>.serve` and `<id>.rebuild` in the grants directory. The holder removes the marker once the request is done, so the asker waits until it is gone.
+@@ -505,3 +514,3 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+  writeJson(waiterPath,record);
+- const original=request,patient=original.learnedMegabytes!==undefined,originalAsked=record.request,hardMegabytes=policy.estimates.minimumMegabytes,reshapes=options.upgrade===undefined&&original.quiet!==true&&original.elastic!==true;
++ const original=request,bounded=options.unreachableBoundMilliseconds,originalAsked=record.request,hardMegabytes=policy.estimates.minimumMegabytes,reshapes=options.upgrade===undefined&&original.quiet!==true&&original.elastic!==true;
+  let degradedMegabytes:number|undefined,shapeKey="",leastStart=hardMegabytes;
+@@ -582,2 +591,3 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+      if(degradedMegabytes!==undefined&&reach.possibleMegabytes>=wanted)degradedMegabytes=undefined;
++     if(bounded!==undefined&&unreachableSince!==undefined&&reachableSince===undefined&&mine.verdict==="wait"&&at-unreachableSince>=bounded){const names=formatHostWardenHoldersV1(wardenState?.()??null);throw hostCapacityErrorV1(names===""?"memoryUnreachable":"memoryUnreachableNamed",{holders:names,operation:request.operation,minimum:least,possible:reach.possibleMegabytes,floor:reach.floorMegabytes,total:host.totalMegabytes,foreign:reach.foreignMegabytes,needed:least+reach.floorMegabytes,seconds:Math.round((at-unreachableSince)/1000)},environment);}
+      if(reshapes&&reachableSince===undefined&&mine.verdict==="wait"&&hostRequestUnreachableV1(policy,unreachableSince,at)&&reach.possibleMegabytes>=leastStart&&degradedMegabytes!==reach.possibleMegabytes){degradedMegabytes=reach.possibleMegabytes;unreachableSince=undefined;write(formatHostCapacityV1(language,"unsatisfiable",{operation:request.operation,seconds:Math.round((at-arrivedAtMs)/1000),reserved:reach.possibleMegabytes,asked:wanted,available:reach.possibleMegabytes,floor:reach.floorMegabytes}));{const mutable=record as {unreachableSinceMs?:number};delete mutable.unreachableSinceMs;writeJson(waiterPath,record);}}
+@@ -593,9 +603,9 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+      }
+-     const hold=mine.verdict!=="wait"||request.quiet===true||request.elastic===true||options.upgrade!==undefined?undefined:hostServiceHoldV1(policy,host,ledger),blocked=hold!==undefined&&hostServiceBlockedV1(hold,least);
++     const hold=mine.verdict!=="wait"||request.quiet===true||request.elastic===true||options.upgrade!==undefined?undefined:hostServiceHoldV1(policy,host,ledger,at),blocked=hold!==undefined&&hostServiceBlockedV1(hold,least);
+      serviceClock=hostServiceClockV1(serviceClock,{blocked,nowMs:at,capMilliseconds:policy.wait.heartbeatMilliseconds});
+-     let services=patient&&mine.verdict==="wait"&&least>reach.possibleMegabytes?formatHostCapacityV1(language,"waitingHeld",{foreign:reach.foreignMegabytes,holders:formatHostWardenHoldersV1(wardenState?.()??null)||formatHostCapacityV1(language,"holdersUnnamed",{}),free:reach.possibleMegabytes,need:least}):"";
++     let services=mine.verdict==="wait"&&least>reach.possibleMegabytes?formatHostCapacityV1(language,"waitingHeld",{foreign:reach.foreignMegabytes,holders:formatHostWardenHoldersV1(wardenState?.()??null)||formatHostCapacityV1(language,"holdersUnnamed",{}),free:reach.possibleMegabytes,need:least}):"";
+      if(hold!==undefined&&blocked&&policy.wait.serviceHeldMilliseconds!==undefined){
+-      const values={held:hold.heldMegabytes,holders:describeHostBlockersV1(language,hold.holders.map(row=>({...row,state:"running" as const}))),soon:hold.soonMegabytes},limit=Math.round(policy.wait.serviceHeldMilliseconds/1000);
+-      if(!patient&&hostServiceHeldExceededV1(policy,blocked,serviceClock))throw hostCapacityErrorV1("memoryHeldByServices",{...values,operation:request.operation,minimum:least,floor:evaluation.floorMegabytes,total:host.totalMegabytes,seconds:Math.round(serviceClock.milliseconds/1000),limit},environment);
+-      services+=patient?formatHostCapacityV1(language,"waitingServicesKept",{...values,need:least}):formatHostCapacityV1(language,"waitingServices",{...values,need:least,left:Math.ceil((policy.wait.serviceHeldMilliseconds-serviceClock.milliseconds)/1000)});
++      const values={held:hold.heldMegabytes,holders:describeHostBlockersV1(language,hold.holders.map(row=>({...row,state:row.serving===true?"serving" as const:"running" as const}))),soon:hold.soonMegabytes},limit=Math.round(policy.wait.serviceHeldMilliseconds/1000);
++      if(bounded!==undefined&&hostServiceHeldExceededV1(policy,blocked,serviceClock))throw hostCapacityErrorV1("memoryHeldByServices",{...values,operation:request.operation,minimum:least,floor:evaluation.floorMegabytes,total:host.totalMegabytes,seconds:Math.round(serviceClock.milliseconds/1000),limit},environment);
++      services+=bounded===undefined?formatHostCapacityV1(language,"waitingServicesKept",{...values,need:least}):formatHostCapacityV1(language,"waitingServices",{...values,need:least,left:Math.ceil((policy.wait.serviceHeldMilliseconds-serviceClock.milliseconds)/1000)});
+      }
+@@ -920,3 +930,3 @@ async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1
+   try{
+-   await (await import("../🔼️upgrade/🟦️.ts")).upgradeHostGrantV1({ledger:Object.freeze({...custody(schedule,publisher),readGrants,readWaiters,queuePath,sample:()=>currentSample(directory,policy,control,options,environment)}),directory,policy,request:quote,control,state:()=>state,publish,requested:()=>!signal.aborted,stopped:()=>stopped||!holding,now,pid,language:resolveHostCapacityLanguageV1(environment),write:options.write??(line=>process.stderr.write(line+"\n")),...options.session===undefined?{}:{session:options.session}});
++   await (await import("../🔼️upgrade/🟦️.ts")).upgradeHostGrantV1({ledger:Object.freeze({...custody(schedule,publisher),readGrants,readWaiters,queuePath,sample:()=>currentSample(directory,policy,control,options,environment)}),directory,policy,request:quote,control,state:()=>state,publish,holders:()=>formatHostWardenHoldersV1(wardenReader(directory,environment,now,options.warden)?.()??null),requested:()=>!signal.aborted,stopped:()=>stopped||!holding,now,pid,language:resolveHostCapacityLanguageV1(environment),write:options.write??(line=>process.stderr.write(line+"\n")),...options.session===undefined?{}:{session:options.session}});
+   }finally{upgrading=false;}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/⏲️service-held/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/⏲️service-held/🦀️.rs
+index 75038fa1f5069d5c754ac6484ea1a1f85a2d021c..5ea8ce0bf86a6a74b1078a390744af05f4783e32 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/⏲️service-held/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/⏲️service-held/🦀️.rs
+@@ -6,5 +6,5 @@ use serde_json::Value;
+ 
+-/// 🛎️ One long-lived grant that keeps its memory until someone stops it.
++/// 🛎️ One long-lived grant that keeps its memory until someone stops it; one that is `serving` has given its build memory back and books only what it uses.
+ #[derive(Clone, Debug, PartialEq)]
+-pub struct Holder { pub label: String, pub jobs: u64, pub megabytes: Number }
++pub struct Holder { pub label: String, pub jobs: u64, pub megabytes: Number, pub serving: bool }
+ 
+@@ -19,4 +19,5 @@ pub fn long_lived(policy: &Value, grant: &Value) -> bool {
+ 
+-/// 🧮️ The ceiling of `ledger` on `host` above `floor` when only the long-lived grants stay.
+-pub fn hold(policy: &Value, host: &Value, ledger: &[Value], floor: Number) -> Hold {
++/// 🧮️ The ceiling of `ledger` on `host` above `floor` at `now` when only the long-lived grants stay.
++pub fn hold(policy: &Value, host: &Value, ledger: &[Value], floor: Number, now: Number) -> Hold {
++    let serving = |grant: &Value| super::ladder::serving_megabytes(policy, grant, now);
+     let total = host.number("totalMegabytes");
+@@ -25,6 +26,6 @@ pub fn hold(policy: &Value, host: &Value, ledger: &[Value], floor: Number) -> Ho
+     let share = fraction((total - floor).max(0.), policy["memory"].number("budgetBasisPoints")).floor();
+-    let held = long.iter().map(|grant| reserved(grant)).sum::<Number>();
++    let held = long.iter().map(|grant| serving(grant).unwrap_or_else(|| reserved(grant))).sum::<Number>();
+     let mut holders: Vec<Holder> = long.iter().map(|grant| Holder {
+         label: grant.named("label").map_or_else(|| format!("{} {}", grant.text("operation"), &grant.text("id")[..grant.text("id").len().min(6)]), str::to_owned),
+-        jobs: grant.number("jobs") as u64, megabytes: reserved(grant),
++        jobs: grant.number("jobs") as u64, megabytes: serving(grant).unwrap_or_else(|| reserved(grant)), serving: serving(grant).is_some(),
+     }).collect();
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+index a15e1682d2354835e366eb84d2df8db1b97cba69..7f1c8712c262f90b1bc5b285f4c515603ffbbcca 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -1228,3 +1228,3 @@ export function resolveHostCapacityLanguageV1(environment:Readonly<Record<string
+ /** 🖨️ Fills one catalogue message of the chosen language; unknown placeholders stay visible. */
+-export function formatHostCapacityV1(language:"en"|"de",name:"waiting"|"admitted"|"estimated"|"phased"|"quiet"|"quietFollowUp"|"upgrading"|"rebooking"|"upgraded"|"upgradedUnchanged"|"upgradedPartly"|"upgradedReduced"|"upgradeWithdrawn"|"grantQuiet"|"grantIdle"|"grantOrphaned"|"deadlockCycle"|"grantReclaimable"|"grantReleased"|"waiterUpgrade"|"reduced"|"shrunk"|"shrunkStopped"|"pastDeadline"|"waitingServices"|"waitingServicesKept"|"waitingHeld"|"holdersUnnamed"|"blockerSelf"|"lent"|"backfilled"|"backfilledCold"|"reducedGrows"|"grown"|"override"|"unsatisfiable"|"bypassed"|"status"|"grant"|"grantLent"|"waiter"|"handover"|"adopted"|"handoverRefused"|"treeUnobserved"|"footprintFallback"|"countersPartial"|"availableUnread"|"blocker"|"waitReport"|"etaIn"|"etaNow"|"etaUnknown"|"blockerHost"|"waitingAgain"|"waitingShort"|"waitingUnreachable"|"waitingBudget"|"waitingLane"|"waitingCharge"|"foreignGrant"|"grantForeign"|"preempting"|"preempted"|"preemptingClass"|"pausingClass"|"preemptedClass"|"pausedClass"|"resumedClass"|"queueWaited"|"nestedLease"|"spare"|"short"|"spareAbove"|"shortAbove"|"megabytes"|"observed"|"unobserved"|"unknown",values:Readonly<Record<string,string|number>>):string{
++export function formatHostCapacityV1(language:"en"|"de",name:"waiting"|"admitted"|"estimated"|"phased"|"quiet"|"quietFollowUp"|"upgrading"|"rebooking"|"upgraded"|"upgradedUnchanged"|"upgradedPartly"|"upgradedReduced"|"upgradeWithdrawn"|"grantQuiet"|"grantIdle"|"grantOrphaned"|"deadlockCycle"|"grantReclaimable"|"grantReleased"|"waiterUpgrade"|"reduced"|"shrunk"|"shrunkStopped"|"pastDeadline"|"waitingServices"|"waitingServicesKept"|"waitingHeld"|"holdersUnnamed"|"growthKept"|"growthOthers"|"blockerSelf"|"lent"|"backfilled"|"backfilledCold"|"reducedGrows"|"grown"|"override"|"unsatisfiable"|"bypassed"|"status"|"grant"|"grantLent"|"waiter"|"handover"|"adopted"|"handoverRefused"|"treeUnobserved"|"footprintFallback"|"countersPartial"|"availableUnread"|"blocker"|"waitReport"|"etaIn"|"etaNow"|"etaUnknown"|"blockerHost"|"waitingAgain"|"waitingShort"|"waitingUnreachable"|"waitingBudget"|"waitingLane"|"waitingCharge"|"foreignGrant"|"grantForeign"|"preempting"|"preempted"|"preemptingClass"|"pausingClass"|"preemptedClass"|"pausedClass"|"resumedClass"|"queueWaited"|"nestedLease"|"spare"|"short"|"spareAbove"|"shortAbove"|"megabytes"|"observed"|"unobserved"|"unknown",values:Readonly<Record<string,string|number>>):string{
+  return fillHostCapacityV1(schema.definitions.Messages.const[language][name],values);
+@@ -1278,3 +1278,3 @@ export class HostCapacityRefusedV1 extends Error{
+ /** 💤️ One thing of ours a waiting request stands behind: the label of its request, whether it runs, is quiet, waits to grow or waits ahead in the queue, its jobs and the megabytes it holds (committed) or asks for. */
+-export type HostBlockerV1=Readonly<{label:string;state:"running"|"growing"|"quiet"|"waiting";jobs:number;megabytes:number}>;
++export type HostBlockerV1=Readonly<{label:string;state:"running"|"growing"|"quiet"|"waiting"|"serving";jobs:number;megabytes:number}>;
+ 
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs
+index 56cb41c0eac266a65237086e00447d93242a0006..b8f080aadde45fafcf22b1d8f7cc38a6f8422b77 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs
+@@ -335,2 +335,5 @@ impl Request {
+ 
++    /// 📍️ Keeps the place of a request that is made smaller while it waits: it counts from `arrived`, unless it already carries an earlier time.
++    pub fn keeping_place(mut self, arrived: u64) -> Self { self.queued_since.get_or_insert(arrived); self }
++
+     /// 🕰️ Carries the time the command first queued, so a run submitted again after a preemption keeps its place in the line.
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts
+index 2400fc8f65d5c04a9341c6ee6221311eff3c8927..679d08add6c67c42cf06c7feabf7e82eebb5503d 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts
+@@ -1,2 +1,2 @@
+-import {hostGrowthPastDeadlineV1} from "../⛓️hold-and-wait/🟦️.ts";
++import {hostGrowthPastDeadlineV1,hostServiceHoldV1} from "../⛓️hold-and-wait/🟦️.ts";
+ import {hostSampleFreshV1} from "../🕰️freshness/🟦️.ts";
+@@ -6,3 +6,3 @@ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../🔒
+ import {beginAdmissionWaitV1} from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+-import {settleGraphPlanDecisionV1,evaluatePaidGraphHostCapacityV1,hostCapacityRefusalV1,hostGrowthReachMegabytesV1,describeHostBlockersV1,describeHostReasonV1,evaluateHostCapacityV1,hostBlockersV1,formatHostCapacityV1,hostSpareWordsV1,hostWaitDeadlineMillisecondsV1,isHostCapacityV1,requireHostCapacityV1,settleHostGrowthV1,type HostCapacityPolicyV1,type HostGrantV1,type HostGrowthSettleV1,type HostReasonV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../📏️decision/🟦️.ts";
++import {settleGraphPlanDecisionV1,evaluatePaidGraphHostCapacityV1,formatHostCapacityErrorV1,HostCapacityRefusedV1,hostGrowthReachMegabytesV1,hostInteractiveReserveMegabytesV1,describeHostBlockersV1,describeHostReasonV1,evaluateHostCapacityV1,hostBlockersV1,formatHostCapacityV1,hostSpareWordsV1,hostWaitDeadlineMillisecondsV1,hostWaitNoticeV1,isHostCapacityV1,requireHostCapacityV1,settleHostGrowthV1,type HostCapacityPolicyV1,type HostGrantV1,type HostGrowthSettleV1,type HostReasonV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1,type HostWaitNoticeStateV1} from "../📏️decision/🟦️.ts";
+ import {hostCapacityDirectoryV1,hostUpgradePathV1,readHostCapacityPlanV1,readLiveHostCapacityPlanV1} from "../🎫️gate/🟦️.ts";
+@@ -69,4 +69,4 @@ export function adoptUpgradedHostPlanV1(environment:Record<string,string|undefin
+ export type HostUpgradeLedgerV1=HostLedgerPrimitivesV1&Readonly<{readGrants:(directory:string,now:number,policy:HostCapacityPolicyV1)=>HostGrantV1[];readWaiters:(directory:string,now:number,policy:HostCapacityPolicyV1)=>HostWaiterV1[];queuePath:(directory:string,arrivedAtMs:number,id:string)=>string;sample:()=>Promise<HostSampleV1>}>;
+-/** 🧳️ Everything the holder knows when it upgrades its grant. */
+-export type HostUpgradeContextV1=Readonly<{ledger:HostUpgradeLedgerV1;directory:string;policy:HostCapacityPolicyV1;request:HostRequestV1;control:ResourceLeaseControl;state:()=>HostGrantV1;publish:(next:HostGrantV1)=>void;requested:()=>boolean;stopped:()=>boolean;now:()=>number;pid:number;language:"en"|"de";write:(line:string)=>void;session?:Readonly<{address:string;weight:number}>;rebuildAskedAtMs?:number;onWait?:(facts:HostCapacityWaitV1)=>void;onWaitEnd?:()=>void}>;
++/** 🧳️ Everything the holder knows when it upgrades its grant; `holders` names the other programs that hold most of the memory. */
++export type HostUpgradeContextV1=Readonly<{holders?:()=>string;ledger:HostUpgradeLedgerV1;directory:string;policy:HostCapacityPolicyV1;request:HostRequestV1;control:ResourceLeaseControl;state:()=>HostGrantV1;publish:(next:HostGrantV1)=>void;requested:()=>boolean;stopped:()=>boolean;now:()=>number;pid:number;language:"en"|"de";write:(line:string)=>void;session?:Readonly<{address:string;weight:number}>;rebuildAskedAtMs?:number;onWait?:(facts:HostCapacityWaitV1)=>void;onWaitEnd?:()=>void}>;
+ 
+@@ -109,3 +109,3 @@ export async function upgradeHostGrantV1(context:HostUpgradeContextV1):Promise<"
+  let record:HostWaiterV1=requireHostCapacityV1<HostWaiterV1>("Waiter",{request,arrivedAtMs,pid,startMs:first.startMs,upgrade:true,...rebuild?{rebuild:first.rebuildScope}:{},...context.session===undefined?{}:{session:context.session.address,weight:context.session.weight}});
+- let asked=request,lastProgress=-Infinity,done=false;
++ let asked=request,lastProgress=-Infinity,done=false,noticed:HostWaitNoticeStateV1|undefined;
+  writeJson(waiterPath,record);
+@@ -129,8 +129,13 @@ export async function upgradeHostGrantV1(context:HostUpgradeContextV1):Promise<"
+      const limit=request.priority==="interactive"?policy.wait.deadlineInteractiveMilliseconds:policy.wait.deadlineBatchMilliseconds;
++     let kept:ReturnType<typeof hostGrowthPastDeadlineV1>|undefined;
+      if(mine.verdict==="wait"&&!rebuild&&limit!==undefined){
+       const minimum=request.minimumMegabytes??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,past=hostGrowthPastDeadlineV1(policy,{waitedMilliseconds:at-started,minimumMegabytes:minimum,host,ledger:grants,deadlineMilliseconds:limit});
+-      if(past.verdict==="refuse")throw hostCapacityRefusalV1(language,"growthBlocked",{operation:request.operation,limit:Math.round(limit/1000),from:state.reservedMegabytes,minimum,possible:past.possibleMegabytes+past.serviceMegabytes,service:past.serviceMegabytes});
++      if(past.verdict==="held")kept=past;
+      }
+      if(rebuild&&mine.reason==="never")return{minimum:request.minimumMegabytes??request.fixedMegabytes,total:host.totalMegabytes,floor:evaluation.floorMegabytes,capacity:Math.floor(Math.max(0,host.totalMegabytes-evaluation.floorMegabytes)*policy.memory.budgetBasisPoints/10000)};
+-     if(mine.verdict==="wait"&&mine.reason==="growth-exceeds-host")throw hostCapacityRefusalV1(language,"growthExceedsHost",{operation:request.operation,wanted:request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,reach:hostGrowthReachMegabytesV1(policy,host),total:host.totalMegabytes,floor:evaluation.floorMegabytes,unmanaged:host.unmanagedMegabytes??0});
++     if(mine.verdict==="wait"&&mine.reason==="growth-exceeds-host"){
++      const unmanaged=host.unmanagedMegabytes??0,reserve=hostInteractiveReserveMegabytesV1(policy,host),values={operation:request.operation,wanted:request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,reach:hostGrowthReachMegabytesV1(policy,host),total:host.totalMegabytes,floor:evaluation.floorMegabytes,unmanaged,kept:Math.max(unmanaged,reserve)},names=context.holders?.()??"";
++      const text=(each:"en"|"de"):string=>formatHostCapacityErrorV1(each,"growthExceedsHost",values)+(unmanaged>reserve?formatHostCapacityV1(each,"growthOthers",{unmanaged,holders:names||formatHostCapacityV1(each,"holdersUnnamed",{}),alone:hostGrowthReachMegabytesV1(policy,{totalMegabytes:host.totalMegabytes})}):"");
++      throw new HostCapacityRefusedV1("growthExceedsHost",text(language),Object.freeze({en:text("en"),de:text("de")}),Object.freeze(values));
++     }
+      if(mine.verdict==="admit"){
+@@ -149,3 +154,8 @@ export async function upgradeHostGrantV1(context:HostUpgradeContextV1):Promise<"
+       if(context.onWait)waitFacts={reason:mine.reason as HostCapacityWaitV1["reason"],waitedSeconds:Math.round((at-started)/1000),active:grants.filter(row=>row.id!==request.id).length,queued:position,spareMegabytes:spare,floorMegabytes:evaluation.floorMegabytes,minimumMegabytes:asked.minimumMegabytes??target};
+-      write(formatHostCapacityV1(language,target===state.reservedMegabytes?"rebooking":"upgrading",{operation:request.operation,seconds:Math.round((at-started)/1000),from:state.reservedMegabytes,to:target,reason:describeHostReasonV1(language,mine.reason as Exclude<HostReasonV1,"fits"|"reduced"|"override"|"shrunk"|"lent"|"backfilled">),spare:hostSpareWordsV1(language,spare,evaluation.floorMegabytes),floor:evaluation.floorMegabytes,running:grants.filter(row=>row.id!==request.id).length,ahead:position,behind:describeHostBlockersV1(language,hostBlockersV1(policy,grants,waiters,evaluation,request.id,at))})+hostUpgradeDeadlineNoteV1(language,policy,request,grants,waiters,evaluation,at-started,at));
++      const line=formatHostCapacityV1(language,target===state.reservedMegabytes?"rebooking":"upgrading",{operation:request.operation,seconds:Math.round((at-started)/1000),from:state.reservedMegabytes,to:target,reason:describeHostReasonV1(language,mine.reason as Exclude<HostReasonV1,"fits"|"reduced"|"override"|"shrunk"|"lent"|"backfilled">),spare:hostSpareWordsV1(language,spare,evaluation.floorMegabytes),floor:evaluation.floorMegabytes,running:grants.filter(row=>row.id!==request.id).length,ahead:position,behind:describeHostBlockersV1(language,hostBlockersV1(policy,grants,waiters,evaluation,request.id,at))})+hostUpgradeDeadlineNoteV1(language,policy,request,grants,waiters,evaluation,at-started,at);
++      if(kept===undefined){write(line);noticed=undefined;}
++      else{
++       const holders=hostServiceHoldV1(policy,host,grants,at).holders,facts={reason:mine.reason,blockers:JSON.stringify(holders),pastDeadline:true};
++       if(hostWaitNoticeV1(noticed,{...facts,nowMs:at},Infinity)==="full"){write(line+formatHostCapacityV1(language,"growthKept",{service:kept.serviceMegabytes,holders:describeHostBlockersV1(language,holders.map(row=>({...row,state:row.serving===true?"serving" as const:"running" as const}))),possible:kept.possibleMegabytes,minimum:asked.minimumMegabytes??target,from:state.reservedMegabytes}));noticed={...facts,writtenAtMs:at};}
++      }
+       progressAt=at;
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/expected.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/expected.json
+index 417a4f712c6f8264cc157ab34aef4c86c954af23..7237384946a445fc740c9e98301cce7931853071 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/expected.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/expected.json
+@@ -61,2 +61,23 @@
+     },
++    {
++      "name": "a service that only serves books what it uses plus the serving headroom, one that marked itself a moment ago still books everything",
++      "floor": 3276,
++      "drain": 11108,
++      "soon": 10408,
++      "held": 2500,
++      "holders": [
++        {
++          "label": "young server",
++          "jobs": 1,
++          "megabytes": 2000
++        },
++        {
++          "label": "dev server",
++          "jobs": 1,
++          "megabytes": 500,
++          "serving": true
++        }
++      ],
++      "blocked": false
++    },
+     {
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🐍️.py b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🐍️.py
+index 444e51cf542dc0d33b7d28e53cef6b903e9e237d..d9e12be9a7ab361ac757d89618d8d12c38470c61 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🐍️.py
+@@ -24,3 +24,17 @@ def floor_of(total):
+ 
+-def ceilings(total, foreign, grants, least):
++def booked(grant, now):
++    """What a long-lived grant books: its reservation, or what it uses plus the serving headroom once it only serves."""
++    rule = MEM["serving"]
++    if grant["operation"] != "interactive-service" or "servingSinceMs" not in grant or now - grant["servingSinceMs"] < rule["afterMilliseconds"]:
++        return None
++    return min(grant["reservedMegabytes"], max(rule["keepMegabytes"], -(-grant["observedMegabytes"] * rule["keepBasisPoints"] // 10000)))
++
++
++def holder(grant, now):
++    given = booked(grant, now)
++    row = {"label": grant.get("label") or "%s %s" % (grant["operation"], grant["id"][:6]), "jobs": grant["jobs"], "megabytes": grant["reservedMegabytes"] if given is None else given}
++    return row if given is None else {**row, "serving": True}
++
++
++def ceilings(total, foreign, grants, least, now=0):
+     floor = floor_of(total)
+@@ -33,5 +47,5 @@ def ceilings(total, foreign, grants, least):
+     drain = min(drain, budget)
+-    held = sum(g["reservedMegabytes"] for g in services)
++    holders = sorted((holder(g, now) for g in services), key=lambda h: (-h["megabytes"], h["label"]))
++    held = sum(row["megabytes"] for row in holders)
+     soon = max(0, min(min(available + sum(g["observedMegabytes"] for g in shorts), total) - floor, budget - held))
+-    holders = sorted(({"label": g.get("label") or "%s %s" % (g["operation"], g["id"][:6]), "jobs": g["jobs"], "megabytes": g["reservedMegabytes"]} for g in services), key=lambda h: (-h["megabytes"], h["label"]))
+     return {"floor": floor, "drain": drain, "soon": soon, "held": held, "holders": holders, "blocked": bool(services) and least > soon,
+@@ -86,3 +100,3 @@ def holds():
+         grants = [{**g, "jobs": g.get("jobs", 1)} for g in case["grants"]]
+-        c = ceilings(case["totalMegabytes"], case["foreignMegabytes"], grants, case["least"])
++        c = ceilings(case["totalMegabytes"], case["foreignMegabytes"], grants, case["least"], case.get("nowMs", 0))
+         out.append({"name": case["name"], "floor": c["floor"], "drain": c["drain"], "soon": c["soon"], "held": c["held"], "holders": c["holders"], "blocked": c["blocked"]})
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🟦️.ts
+index 65b6319848027d863399e4780f5673f804b3accf..d3cbd20a3f2e6753f7b2c917edd08320ed5dff45 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🟦️.ts
+@@ -1,2 +1,2 @@
+-/** ⏲️ Contract: a request waits only while its admission is plausibly reachable within a bounded time. Grants of long-lived services (a dev server, a daemon) never count as freeing soon, the time a request spent blocked by them is summed over its whole wait (memory that other applications give back for a moment never restarts it), progress lines name the services and the time left in both languages, and the refusal at the limit names them with their sizes. The incident of 2026-12-15 (a request waited 8 h behind a dev server and was refused only when the last cycle ended in the low) is replayed in simulated time; the outcome of every scenario equals an independent Python oracle.
++/** ⏲️ Contract: a request waits only while its admission is plausibly reachable within a bounded time. Grants of long-lived services (a dev server, a daemon) never count as freeing soon, the time a request spent blocked by them is summed over its whole wait (memory that other applications give back for a moment never restarts it), progress lines name the services and the time left in both languages, and a caller that passed a bound is refused at the limit with their names and sizes, while every other request waits in its place until the memory is free. The incident of 2026-12-15 (a request waited 8 h behind a dev server and was refused only when the last cycle ended in the low) is replayed in simulated time; the outcome of every scenario equals an independent Python oracle.
+  * @see ./🐍️.py
+@@ -5,3 +5,3 @@
+ import {afterAll,expect,test} from "bun:test";
+-import {mkdtempSync,realpathSync,rmSync} from "node:fs";
++import {mkdtempSync,readdirSync,realpathSync,rmSync} from "node:fs";
+ import {tmpdir} from "node:os";
+@@ -21,3 +21,3 @@ const shipped=(buildPolicy as unknown as {hostCapacity:{wait:Record<string,unkno
+ 
+-const grantOf=(row:{id:string;operation:string;label?:string;jobs?:number;reservedMegabytes:number;observedMegabytes:number;lentSinceMs?:number;nestedIn?:string}):HostGrantV1=>({jobs:1,cpu:1,admittedAtMs:1,pid:1,startMs:1,bootAtMs:0,priority:"batch",...row}) as HostGrantV1;
++const grantOf=(row:{id:string;operation:string;label?:string;jobs?:number;reservedMegabytes:number;observedMegabytes:number;lentSinceMs?:number;nestedIn?:string;servingSinceMs?:number}):HostGrantV1=>({jobs:1,cpu:1,admittedAtMs:1,pid:1,startMs:1,bootAtMs:0,priority:"batch",...row}) as HostGrantV1;
+ const hostOf=(total:number,foreign:number,grants:readonly HostGrantV1[]):HostSampleV1=>({version:1,atMs:1,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:total-foreign-grants.reduce((sum,row)=>sum+(row.observedMegabytes??0),0),pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:100,openFilesMaximum:245760,attachedImages:null}) as HostSampleV1;
+@@ -40,3 +40,3 @@ const play=(scenario:typeof fixture.scenarios[number],bounded:boolean):Outcome=>
+   if(bounded){
+-   const blocked=hostServiceBlockedV1(hostServiceHoldV1(policy,host,grants),scenario.least);
++   const blocked=hostServiceBlockedV1(hostServiceHoldV1(policy,host,grants,nowMs),scenario.least);
+    clock=hostServiceClockV1(clock,{blocked,nowMs,capMilliseconds:policy.wait.heartbeatMilliseconds});
+@@ -53,2 +53,3 @@ test("the oracle output is the stored expectation, and the shipped policy declar
+  for(const key of ["floorBasisPoints","floorMinimumMegabytes","floorMaximumMegabytes","budgetBasisPoints"])expect(shipped.memory[key],key).toBe((fixture.policy.memory as Record<string,number>)[key]);
++ expect(shipped.memory.serving).toEqual(fixture.policy.memory.serving);
+  for(const key of ["heartbeatMilliseconds","unreachableMilliseconds","serviceHeldMilliseconds","longLivedOperations"])expect(shipped.wait[key],key).toEqual((fixture.policy.wait as Record<string,unknown>)[key]);
+@@ -58,3 +59,3 @@ test("what could free up without the services equals the oracle: a service never
+  fixture.holds.forEach((row,index)=>{
+-  const grants=row.grants.map(grant=>grantOf(grant)),host=hostOf(row.totalMegabytes,row.foreignMegabytes,grants),found=hostServiceHoldV1(policy,host,grants),answer=expected.holds[index]!;
++  const grants=row.grants.map(grant=>grantOf(grant)),host=hostOf(row.totalMegabytes,row.foreignMegabytes,grants),found=hostServiceHoldV1(policy,host,grants,row.nowMs??0),answer=expected.holds[index]!;
+   expect(hostFloorMegabytesV1(policy,host),row.name).toBe(answer.floor);
+@@ -62,3 +63,3 @@ test("what could free up without the services equals the oracle: a service never
+   expect(found.heldMegabytes,row.name).toBe(answer.held);
+-  expect(found.holders,row.name).toEqual(answer.holders);
++  expect<unknown>(found.holders,row.name).toEqual(answer.holders);
+   expect(hostServiceBlockedV1(found,row.least),row.name).toBe(answer.blocked);
+@@ -111,3 +112,3 @@ const ask=(fixedMegabytes:number,more:object={})=>({id:newHostCapacityIdV1(),ope
+ 
+-test("the gate refuses a request that waits on a running service after the service limit, naming it, in English and German",async()=>{
++test("a caller with a bound is refused behind a running service after the service limit, naming it, in English and German",async()=>{
+  for(const [language,marker] of [["en_US.UTF-8","long-running services hold 1500 MB"],["de_DE.UTF-8","langlaufende Dienste belegen 1500 MB"]] as const){
+@@ -120,3 +121,3 @@ test("the gate refuses a request that waits on a running service after the servi
+   const started=Date.now();
+-  await expect(withHostCapacityV1({...shared,request:ask(4500,{minimumMegabytes:4500}),control:control()},async granted=>granted)).rejects.toThrow(marker);
++  await expect(withHostCapacityV1({...shared,unreachableBoundMilliseconds:60000,request:ask(4500,{minimumMegabytes:4500}),control:control()},async granted=>granted)).rejects.toThrow(marker);
+   expect(Date.now()-started).toBeGreaterThanOrEqual(fast.wait.serviceHeldMilliseconds!);
+@@ -128 +129,20 @@ test("the gate refuses a request that waits on a running service after the servi
+ },60000);
++
++
++test("without a bound a request behind a running service is never refused: it waits in its place long past the service limit, names the service in both languages and starts when the service ends",async()=>{
++ for(const [language,marker] of [["en_US.UTF-8","It keeps its place"],["de_DE.UTF-8","Sie behält ihren Platz"]] as const){
++  const root=mkdtempSync(join(realpathSync(tmpdir()),"service-held-"));roots.push(root);
++  let free=8000,release:()=>void=()=>undefined,entered:()=>void=()=>undefined,outcome:unknown;
++  const lines:string[]=[],sample=async()=>({host:{...hostOf(16384,0,[]),atMs:Date.now(),availableMegabytes:free},swappedOutMegabytes:0}),shared={directory:root,policy:fast,environment:{LANG:language},write:(line:string)=>{lines.push(line);},observe:async()=>null,sample};
++  const holding=new Promise<void>(done=>{release=done;}),running=new Promise<void>(done=>{entered=done;}),queue=()=>readdirSync(join(root,"queue")).filter(name=>name.endsWith(".json"));
++  const service=withHostCapacityV1({...shared,request:ask(1500,{operation:"interactive-service",priority:"interactive",label:"dev server"}),control:control()},async()=>{entered();await holding;});
++  await running;
++  const asking=withHostCapacityV1({...shared,request:ask(4500,{minimumMegabytes:4500}),control:control()},async granted=>granted.reservedMegabytes).then(value=>{outcome=value;},error=>{outcome=error;});
++  await Bun.sleep(200);const place=queue();expect(place.length).toBe(1);
++  await Bun.sleep(5*fast.wait.serviceHeldMilliseconds!);
++  expect(outcome,"still waiting").toBeUndefined();expect(queue()).toEqual(place);
++  const said=lines.join("\n");expect(said).toContain(marker);expect(said).toContain("dev server");expect(said).toContain("1500 MB");expect(said).toContain("4500 MB");
++  free=16000;release();await service;await asking;
++  expect(outcome).toBe(4500);
++ }
++},60000);
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🦀️.rs
+index 242c35c0fd8d927dc9a7c7753494563fb4e9e450..e9132b4196a49a079384e06ab5ea12549229e34b 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🦀️.rs
+@@ -31,2 +31,3 @@ fn the_shipped_policy_declares_what_the_model_assumes() {
+     for key in ["floorBasisPoints", "floorMinimumMegabytes", "floorMaximumMegabytes", "budgetBasisPoints"] { assert_eq!(policy["memory"][key], model["policy"]["memory"][key], "{key}"); }
++    assert_eq!(policy["memory"]["serving"], model["policy"]["memory"]["serving"]);
+     for key in ["heartbeatMilliseconds", "unreachableMilliseconds", "serviceHeldMilliseconds", "longLivedOperations"] { assert_eq!(policy["wait"][key], model["policy"]["wait"][key], "{key}"); }
+@@ -41,3 +42,3 @@ fn what_could_free_up_without_the_services_equals_the_oracle() {
+         let level = floor(&policy, case["totalMegabytes"].as_f64().unwrap());
+-        let found = hold(&policy, &sample, &grants, level);
++        let found = hold(&policy, &sample, &grants, level, case["nowMs"].as_f64().unwrap_or(0.));
+         assert_eq!(level, answer["floor"].as_f64().unwrap(), "{}", case["name"]);
+@@ -46,3 +47,7 @@ fn what_could_free_up_without_the_services_equals_the_oracle() {
+         assert_eq!(blocked(&found, case["least"].as_f64().unwrap()), answer["blocked"] == true, "{}", case["name"]);
+-        let holders: Vec<Value> = found.holders.iter().map(|row| json!({"label":row.label,"jobs":row.jobs,"megabytes":row.megabytes as u64})).collect();
++        let holders: Vec<Value> = found.holders.iter().map(|row| {
++            let mut out = json!({"label":row.label,"jobs":row.jobs,"megabytes":row.megabytes as u64});
++            if row.serving { out["serving"] = true.into(); }
++            out
++        }).collect();
+         assert_eq!(Value::Array(holders), answer["holders"], "{}", case["name"]);
+@@ -67,3 +72,3 @@ fn the_time_spent_on_services_is_summed_over_the_whole_wait_and_equals_the_oracl
+             if least <= room { break; }
+-            let on_services = blocked(&hold(&policy, &sample, &grants, level), least);
++            let on_services = blocked(&hold(&policy, &sample, &grants, level, second as f64 * 1000.), least);
+             let spent = clock.advance(on_services, second * 1000, cap);
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🧫️fixtures/🔣️.json
+index 89a5a7026252a08cd03f3a60ae1efb5b995ee3c9..552e10b9f604ff34cd1a40f6aba4d75a80b18edf 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏲️service-held/🧫️fixtures/🔣️.json
+@@ -3,3 +3,3 @@
+   "policy": {
+-    "memory": {"floorBasisPoints": 2000, "floorMinimumMegabytes": 1536, "floorMaximumMegabytes": 4096, "budgetBasisPoints": 10000},
++    "memory": {"floorBasisPoints": 2000, "floorMinimumMegabytes": 1536, "floorMaximumMegabytes": 4096, "budgetBasisPoints": 10000, "serving": {"afterMilliseconds": 60000, "keepMegabytes": 128, "keepBasisPoints": 12500}},
+     "wait": {"heartbeatMilliseconds": 15000, "unreachableMilliseconds": 180000, "serviceHeldMilliseconds": 1800000, "longLivedOperations": ["interactive-service", "serve", "daemon"]}
+@@ -17,2 +17,4 @@
+      "grants": [{"id": "service-aaaa1", "label": "dev server", "operation": "interactive-service", "jobs": 1, "reservedMegabytes": 4000, "observedMegabytes": 100}]},
++    {"name": "a service that only serves books what it uses plus the serving headroom, one that marked itself a moment ago still books everything", "nowMs": 1000000, "totalMegabytes": 16384, "foreignMegabytes": 2000, "least": 9000,
++     "grants": [{"id": "service-aaaa1", "label": "dev server", "operation": "interactive-service", "jobs": 1, "reservedMegabytes": 4000, "observedMegabytes": 400, "servingSinceMs": 900000}, {"id": "service-aaaa2", "label": "young server", "operation": "interactive-service", "jobs": 1, "reservedMegabytes": 2000, "observedMegabytes": 300, "servingSinceMs": 990000}]},
+     {"name": "lent and nested grants are not ours to count", "totalMegabytes": 16384, "foreignMegabytes": 2000, "least": 2112,
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🕰️unreachable-clock/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🕰️unreachable-clock/🦀️.rs
+index 6b778303abb9904e3246cfeafc6899e59530ae14..a30880e3cdf51641fed0d725e12b8cba502443f6 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🕰️unreachable-clock/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🕰️unreachable-clock/🦀️.rs
+@@ -4,6 +4,6 @@ use serde_json::{json, Value};
+ #[test]
+-fn a_run_with_a_measured_need_waits_for_memory_that_others_hold_and_any_other_is_refused_after_the_policy_limit() {
++fn a_run_waits_for_memory_that_others_hold_and_only_the_bound_of_its_caller_ends_the_wait() {
+     let policy = json!({"wait":{"unreachableMilliseconds":180_000,"reachableHoldMilliseconds":10_000,"serviceHeldMilliseconds":1_800_000,"heartbeatMilliseconds":15_000}});
+     let (full, host) = (json!({"reachableMegabytes":3000.0,"floorMegabytes":3276}), json!({"totalMegabytes":16384}));
+-    for patient in [true, false] {
++    for limit in [None, Some(OutOfReach { milliseconds: 180_000, least_megabytes: 0, behind_services: true }), Some(OutOfReach { milliseconds: 180_000, least_megabytes: 4000, behind_services: false })] {
+         let mut bound = Bound::default();
+@@ -11,5 +11,5 @@ fn a_run_with_a_measured_need_waits_for_memory_that_others_hold_and_any_other_is
+             let facts = notice::unreachable(&full, &host, 5000, 0.).unwrap();
+-            bound.judge(&policy, "run", Capacity::new("memory"), Some(facts), "Editor 9000 MB", None, 1_000_000 + round * 30_000, patient).is_err()
++            bound.judge(&policy, "run", Capacity::new("memory"), Some(facts), "Editor 9000 MB", None, 1_000_000 + round * 30_000, limit).is_err()
+         });
+-        assert_eq!(refused, (!patient).then_some(6), "patient={patient}");
++        assert_eq!(refused, limit.filter(|limit| limit.least_megabytes <= 3000).map(|_| 6), "{limit:?}");
+     }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🟦️.ts
+index a02dfa6b0eb06441ddb2ca8e6085adcc6905fe48..fa91381b3b2dbb53e9726be3b6524dbee08b2bbe 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🟦️.ts
+@@ -7,3 +7,3 @@ import {join} from "node:path";
+ import {expect,test} from "bun:test";
+-import {evaluateHostCapacityV1,hostGrowthPastDeadlineV1,hostLeastMegabytesV1,hostPossibleMegabytesV1,hostRequestUnreachableV1,hostUnreachableSinceV1,readHostCapacityPolicyV1,upgradeHostGrantV1,HostCapacityRefusedV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
++import {evaluateHostCapacityV1,hostGrowthPastDeadlineV1,hostLeastMegabytesV1,hostPossibleMegabytesV1,hostRequestUnreachableV1,hostUnreachableSinceV1,readHostCapacityPolicyV1,upgradeHostGrantV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
+ import base from "../🧫️fixtures/🔣️.json";
+@@ -69,17 +69,13 @@ for(const row of fixture.deadlines)test("C: "+row.name,()=>{
+ 
+-for(const language of ["en","de"] as const)test("C: upgradeHostGrantV1 past its deadline throws growthBlocked through in-memory ledger ports when only services keep it from its minimum ("+language+")",async()=>{
+- const deadline=policy.wait.deadlineInteractiveMilliseconds!,row=fixture.deadlines[0]!,held=grants([...fixture.otherGrants,fixture.serviceGrant]),mine=held.find(grant=>grant.id==="gis-component")!,lines:string[]=[],removed:string[]=[],written:string[]=[];
++for(const [language,words] of [["en","keeps its 512 MB"],["de","behält seine 512 MB"]] as const)test("C: a growth that services keep from its minimum never ends the run: past the deadline its request stays in the queue and says so once, and again when a service changes ("+language+")",async()=>{
++ const deadline=policy.wait.deadlineInteractiveMilliseconds!,row=fixture.deadlines[0]!,held=grants([...fixture.otherGrants,fixture.serviceGrant]),mine=held.find(grant=>grant.id==="gis-component")!,lines:string[]=[],removed:string[]=[],written:string[]=[],quick={...policy,wait:{...policy.wait,pollMilliseconds:1,progressMilliseconds:1}};
+  const request={id:"gis-component",operation:"graph-plan",priority:"interactive" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:row.minimumMegabytes+800,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:row.minimumMegabytes,retainReservation:true};
+- const ledger={delay:realHostScheduleV1.delay,takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:(path:string)=>{written.push(path);},remove:(path:string)=>{removed.push(path);},queuePath:(directory:string,arrivedAtMs:number,id:string)=>join(directory,arrivedAtMs+"-"+id+".json"),readGrants:()=>held,readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...host(row.availableMegabytes),atMs:origin+deadline+1000})};
++ let calls=0,rounds=0;
++ const now=()=>origin+(calls++===0?0:deadline+1000+calls*20),grown=held.map(grant=>grant.operation==="interactive-service"?{...grant,reservedMegabytes:grant.reservedMegabytes+100}:grant);
++ const ledger={delay:realHostScheduleV1.delay,takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:(path:string)=>{written.push(path);},remove:(path:string)=>{removed.push(path);},queuePath:(directory:string,arrivedAtMs:number,id:string)=>join(directory,arrivedAtMs+"-"+id+".json"),readGrants:()=>rounds>25?grown:held,readWaiters:()=>[] as HostWaiterV1[],sample:async()=>{rounds++;return{...host(row.availableMegabytes),atMs:origin+deadline+1000+calls*20};}};
+  const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
+- let calls=0;
+- const failure=await upgradeHostGrantV1({ledger:ledger as never,directory:"memory",policy,request:request as never,control,state:()=>mine,publish:()=>undefined,requested:()=>true,stopped:()=>false,now:()=>origin+(calls++===0?0:deadline+1000),pid:mine.pid,language,write:line=>lines.push(line)}).then(()=>undefined,error=>error as unknown);
+- expect(failure).toBeInstanceOf(HostCapacityRefusedV1);
+- const refused=failure as HostCapacityRefusedV1;
+- expect(refused.refusal).toBe("growthBlocked");
+- expect(refused.values).toMatchObject({operation:"graph-plan",limit:deadline/1000,from:mine.reservedMegabytes,minimum:row.minimumMegabytes,possible:row.possibleMegabytes+row.serviceMegabytes,service:row.serviceMegabytes});
+- expect(refused.message).toBe(refused.texts[language]);
+- expect(refused.texts.en).toContain("Waiting longer cannot help");
+- expect(refused.texts.de).toContain("Längeres Warten hilft nicht");
+- expect(removed,"the waiter leaves the queue, the run keeps its reservation").toEqual([written[0]!]);
++ const outcome=await upgradeHostGrantV1({ledger:ledger as never,directory:"memory",policy:quick as never,request:request as never,control,state:()=>mine,publish:()=>undefined,requested:()=>true,stopped:()=>rounds>=50,now,pid:mine.pid,language,write:line=>lines.push(line)});
++ expect(outcome,"only the end of the run ends the request").toBe("withdrawn");expect(rounds).toBe(50);
++ expect(lines.filter(line=>line.includes(words)).length,"once at first, once when the service changed").toBe(2);expect(lines.length).toBe(2);
++ expect(removed,"the request leaves the queue only at the end").toEqual([written[0]!]);
+ });
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧫️fixtures/🔣️.json
+index 2eee10d74e8f54890dc0a38fa839a8455ece6544..0445f0191606dac0f258b7979f2ec44999adf42c 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧫️fixtures/🔣️.json
+@@ -96,3 +96,3 @@
+  "deadlines": [
+-  {"name": "minimum-beyond-what-services-leave", "availableMegabytes": 5088, "minimumMegabytes": 3600, "waitedSeconds": 300, "priority": "interactive", "expect": "refuse", "possibleMegabytes": 2836, "serviceMegabytes": 1400},
++  {"name": "minimum-beyond-what-services-leave", "availableMegabytes": 5088, "minimumMegabytes": 3600, "waitedSeconds": 300, "priority": "interactive", "expect": "held", "possibleMegabytes": 2836, "serviceMegabytes": 1400},
+   {"name": "minimum-within-what-services-leave", "availableMegabytes": 5088, "minimumMegabytes": 2700, "waitedSeconds": 300, "priority": "interactive", "expect": "wait", "possibleMegabytes": 2836, "serviceMegabytes": 1400},
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧬️schema/🔣️.json
+index c537bc70a3c4fdfad0b4b10d4f4bf66d5771f2fb..eb2cc8662b6bbdd31853fe6a7758e9c3fb4f1c28 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧬️schema/🔣️.json
+@@ -79,3 +79,3 @@
+         "priority": {"enum": ["batch", "interactive"]},
+-        "expect": {"enum": ["wait", "refuse"]},
++        "expect": {"enum": ["wait", "held"]},
+         "possibleMegabytes": {"type": "integer", "minimum": 0},
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️grant-record/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️grant-record/🟦️.ts
+index 7cd5a45cd49085c4d4a9bffacd245819078f5b1e..4da0abdb49abe3e2c1802dfa22d41975a5461a53 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️grant-record/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️grant-record/🟦️.ts
+@@ -114,3 +114,3 @@ test("a graph plan that asks to grow beyond what the host could ever give is ref
+  const directory=fresh(),plan=request({operation:"graph-plan",fixedMegabytes:3000,minimumMegabytes:3000}),total=host.totalMegabytes;
+- const refused=await withHostCapacityV1(options(directory,{request:plan,observe:async()=>1500,sample:async()=>({host:{...host,unmanagedMegabytes:8400,atMs:Date.now()},swappedOutMegabytes:0})}),async handle=>{
++ const refused=await withHostCapacityV1(options(directory,{request:plan,warden:()=>({atMs:0,hold:false,suspended:[],others:[{command:"Editor",megabytes:5000}]} as never),observe:async()=>1500,sample:async()=>({host:{...host,unmanagedMegabytes:8400,atMs:Date.now()},swappedOutMegabytes:0})}),async handle=>{
+   await sleep(policy.wait.heartbeatMilliseconds*8);
+@@ -127,2 +127,3 @@ test("a graph plan that asks to grow beyond what the host could ever give is ref
+  expect(typed.texts.en).toContain(String(typed.values.reach));
++ for(const [text,words] of [[typed.texts.en,"Other programs hold 8400 MB of this machine, most of it Editor 5000 MB"],[typed.texts.de,"Andere Programme belegen 8400 MB dieses Rechners, das meiste davon Editor 5000 MB"]] as const)expect(text,"others hold the memory, the machine is not too small").toContain(words);
+ });
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+index fd18ca0137e79abaea5741ed3da534a2992f59cf..95f9e88784241e4181b217a72b2428757ff2ed38 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -131,2 +131,3 @@
+         "directoryEnvironment": "SEMIO_HOST_CAPACITY_DIRECTORY",
++        "unreachableBoundEnvironment": "SEMIO_CAPACITY_UNREACHABLE_BOUND_MILLISECONDS",
+         "switchEnvironment": "SEMIO_HOST_CAPACITY",
+@@ -2561,2 +2562,3 @@
+         "shrunkStopped",
++        "growthOthers",
+         "waitingAgain",
+@@ -2566,2 +2568,3 @@
+         "waitingServicesKept",
++        "growthKept",
+         "waitingServices",
+@@ -2662,3 +2665,4 @@
+             "quiet",
+-            "waiting"
++            "waiting",
++            "serving"
+           ],
+@@ -2676,2 +2680,5 @@
+               "type": "string"
++            },
++            "serving": {
++              "type": "string"
+             }
+@@ -2817,3 +2824,2 @@
+             "growthExceedsHost",
+-            "growthBlocked",
+             "memoryStarved",
+@@ -2889,5 +2895,2 @@
+             },
+-            "growthBlocked": {
+-              "type": "string"
+-            },
+             "memoryStarved": {
+@@ -3048,2 +3051,5 @@
+         },
++        "growthOthers": {
++          "type": "string"
++        },
+         "waitingAgain": {
+@@ -3060,2 +3066,5 @@
+         },
++        "growthKept": {
++          "type": "string"
++        },
+         "waitingServicesKept": {
+@@ -3205,3 +3214,4 @@
+             "quiet": "quiet",
+-            "waiting": "waiting ahead"
++            "waiting": "waiting ahead",
++            "serving": "only serving"
+           },
+@@ -3256,4 +3266,3 @@
+             "exactGrantRequired": "An explicit capacity command requires a live reservation of at least {minimum} MB and {cores} {cores|core|cores} held for the full command. The current grant supplies {reserved} MB and {availablecores} {availablecores|core|cores}. Run it outside the enclosing grant or enable capacity admission.",
+-            "growthExceedsHost": "{operation} wants to grow to {wanted} MB, but at most {reach} MB can ever be given to tracked work on this machine ({total} MB minus {floor} MB kept free minus {unmanaged} MB held by other programs). The plan has to shrink: slice it or spill it, or free the memory of the other programs; waiting does not help.",
+-            "growthBlocked": "{operation} waited {limit} s to grow from {from} MB to its least of {minimum} MB, but only {possible} MB can ever be given to tracked work on this machine and resident services hold {service} MB of it for as long as they run. Waiting longer cannot help: the run keeps its {from} MB, so stop a service (or the other programs) or lower the least of this growth.",
++            "growthExceedsHost": "{operation} wants to grow to {wanted} MB, but at most {reach} MB can be given to tracked work on this machine now: of its {total} MB, {floor} MB stay free and {kept} MB are held by other programs or kept for interactive work. The plan has to shrink: slice it or spill it; waiting does not help.",
+             "memoryNeverFits": "{operation} needs at least {minimum} MB of memory, but this machine has {total} MB of which {floor} MB stay reserved, so at most {capacity} MB can ever be given out. It cannot run here: use a machine with more memory (at least {needed} MB), or take the result from the fleet cache instead of computing it here.",
+@@ -3309,2 +3318,3 @@
+           "shrunkStopped": "[capacity] admitted {operation} with {reserved} of {wanted} MB after waiting {seconds}s (limit {limit}s): {reason}, but {spare} MB are free above the {floor} MB floor and {minimum} MB are enough to start",
++          "growthOthers": " Other programs hold {unmanaged} MB of this machine, most of it {holders}. Without them up to {alone} MB would be possible.",
+           "waitingAgain": "[capacity] waiting {seconds}s for {operation}: {reason}, nothing changed since the last line",
+@@ -3313,3 +3323,4 @@
+           "holdersUnnamed": "programs that could not be named",
+-          "waitingServicesKept": "; long-running services hold {held} MB and do not end soon ({holders}): the request needs {need} MB but only {soon} MB can free up without them. It keeps its place and starts once they release enough",
++          "growthKept": "; resident services hold {service} MB ({holders}), so at most {possible} MB can be given now and the growth needs {minimum} MB: the run keeps its {from} MB, and the request stays open until the memory is free",
++          "waitingServicesKept": "; long-running services hold {held} MB ({holders}): the request needs {need} MB but only {soon} MB can free up beside them. It keeps its place and starts once they release enough; a service that marks itself as serving has already given back what it does not use, the others keep their memory until they end",
+           "waitingServices": "; long-running services hold {held} MB and do not end soon ({holders}): the request needs {need} MB but only {soon} MB can free up without them, so this wait ends in {left}s unless they stop",
+@@ -3377,3 +3388,4 @@
+             "quiet": "ruhig",
+-            "waiting": "wartet davor"
++            "waiting": "wartet davor",
++            "serving": "bedient nur"
+           },
+@@ -3428,4 +3440,3 @@
+             "exactGrantRequired": "Ein Befehl mit expliziter Kapazitätsangabe benötigt für seine gesamte Ausführung eine aktive Reservierung von mindestens {minimum} MB und {cores} {cores|Kern|Kernen}. Die aktuelle Zusage stellt {reserved} MB und {availablecores} {availablecores|Kern|Kerne} bereit. Den Befehl außerhalb der umgebenden Zusage ausführen oder die Kapazitätszulassung aktivieren.",
+-            "growthExceedsHost": "{operation} will auf {wanted} MB wachsen, aber diesem Rechner stehen verfolgter Arbeit höchstens {reach} MB je zur Verfügung ({total} MB minus {floor} MB frei gehaltener Speicher minus {unmanaged} MB anderer Programme). Der Plan muss schrumpfen: in Scheiben schneiden oder auslagern, oder den Speicher der anderen Programme freigeben; Warten hilft nicht.",
+-            "growthBlocked": "{operation} hat {limit} s darauf gewartet, von {from} MB auf sein Minimum von {minimum} MB zu wachsen, aber diesem Rechner stehen verfolgter Arbeit höchstens {possible} MB zur Verfügung und residente Dienste halten davon {service} MB, solange sie laufen. Längeres Warten hilft nicht: der Lauf behält seine {from} MB; einen Dienst (oder die anderen Programme) beenden oder das Minimum dieses Wachstums senken.",
++            "growthExceedsHost": "{operation} will auf {wanted} MB wachsen, aber auf diesem Rechner sind für verfolgte Arbeit jetzt höchstens {reach} MB möglich: von seinen {total} MB bleiben {floor} MB frei, und {kept} MB belegen andere Programme oder sind für interaktive Arbeit reserviert. Der Plan muss schrumpfen: in Scheiben schneiden oder auslagern; Warten hilft nicht.",
+             "memoryNeverFits": "{operation} braucht mindestens {minimum} MB Speicher, dieser Rechner hat aber {total} MB, von denen {floor} MB reserviert bleiben, also können höchstens {capacity} MB vergeben werden. Es kann hier nicht laufen: einen Rechner mit mehr Speicher verwenden (mindestens {needed} MB) oder das Ergebnis aus dem Flottencache holen, statt es hier zu berechnen.",
+@@ -3481,2 +3492,3 @@
+           "shrunkStopped": "[capacity] {operation} mit {reserved} von {wanted} MB nach {seconds}s Wartezeit (Grenze {limit}s) zugelassen: {reason}, aber {spare} MB über der Untergrenze von {floor} MB sind frei und {minimum} MB genügen zum Start",
++          "growthOthers": " Andere Programme belegen {unmanaged} MB dieses Rechners, das meiste davon {holders}. Ohne sie wären bis zu {alone} MB möglich.",
+           "waitingAgain": "[capacity] wartet seit {seconds} s auf {operation}: {reason}, seit der letzten Zeile unverändert",
+@@ -3485,3 +3497,4 @@
+           "holdersUnnamed": "Programme, die sich nicht benennen ließen",
+-          "waitingServicesKept": "; langlaufende Dienste belegen {held} MB und enden nicht bald ({holders}): die Anfrage braucht {need} MB, aber ohne sie können nur {soon} MB frei werden. Sie behält ihren Platz und startet, sobald sie genug freigeben",
++          "growthKept": "; residente Dienste halten {service} MB ({holders}), daher sind jetzt höchstens {possible} MB möglich, und das Wachstum braucht {minimum} MB: der Lauf behält seine {from} MB, und die Anfrage bleibt offen, bis der Speicher frei ist",
++          "waitingServicesKept": "; langlaufende Dienste belegen {held} MB ({holders}): die Anfrage braucht {need} MB, aber neben ihnen können nur {soon} MB frei werden. Sie behält ihren Platz und startet, sobald sie genug freigeben; ein Dienst, der nur noch bedient, hat schon zurückgegeben, was er nicht nutzt, die anderen behalten ihren Speicher, bis sie enden",
+           "waitingServices": "; langlaufende Dienste belegen {held} MB und enden nicht bald ({holders}): die Anfrage braucht {need} MB, aber ohne sie können nur {soon} MB frei werden, daher endet dieses Warten in {left} s, wenn sie nicht stoppen",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🔭️read/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🔭️read/🟦️.ts
+index a283b808a3f8e86b53c5f0f3c6859495d7abc689..7db0baaa48c1a59f63844d9c6983f79bea70a9ca 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🔭️read/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🔭️read/🟦️.ts
+@@ -133,3 +133,3 @@ const wardenCancelsV1=async(pids:readonly number[],sinceMs:number):Promise<reado
+ 
+-/** 🚫️ The typed refusal the capacity gate wrote for this read (`repo capacity run` writes \`{"kind":"unreachable","requestedMegabytes":N,"grantableMegabytes":M}\` to \`SEMIO_CAPACITY_REFUSAL_FILE\` when no release can ever give the request what it asked for): the megabytes the host can grant, \`undefined\` without a valid refusal. */
++/** 🚫️ The typed refusal the capacity gate wrote for this read (`repo capacity run` writes \`{"kind":"unreachable","requestedMegabytes":N,"grantableMegabytes":M}\` to \`SEMIO_CAPACITY_REFUSAL_FILE\` when its need was out of reach for `capacityBoundMilliseconds` of the server policy, the bound every read passes, so a read never waits for ever for memory others hold): the megabytes the host can grant, \`undefined\` without a valid refusal. */
+ export function readGraphReadRefusalV1(file:string):number|undefined{
+@@ -165,3 +165,3 @@ async function startGraphReadV1(input:GraphReadInputV1,directory:string,declared
+  rmSync(files.record,{force:true});rmSync(files.stop,{force:true});rmSync(files.checkpoint,{force:true});rmSync(files.refusal,{force:true});if(input.steerDirectory!==undefined)clearWidthV1(input.steerDirectory);rotateGraphReadLogV1(directory,policy.readLogsKept);writeFileSync(files.watch,"");
+- const environment={...input.environment,...input.reason==="refresh"?{[capacitySchema.definitions.Protocol.const.priorityEnvironment]:"batch"}:{},SEMIO_BUILD_GRAPH_POLICY:"fresh",SEMIO_GRAPH_FLEET_READ:"off",SEMIO_GRAPH_BACKGROUND:"1",SEMIO_LEASE_PRIORITY:input.reason==="request"?"interactive":"background",SEMIO_GRAPH_WAVE_ROWS:"1",SEMIO_GRAPH_READ_MAXIMUM_MILLISECONDS:String(policy.inferMaximumMilliseconds+60_000),SEMIO_CAPACITY_REFUSAL_FILE:files.refusal,...input.steerDirectory===undefined?{}:{SEMIO_GRAPH_STEER_DIRECTORY:input.steerDirectory}},env=Object.fromEntries(Object.entries(environment).filter((entry):entry is[string,string]=>entry[1]!==undefined));
++ const environment={...input.environment,...input.reason==="refresh"?{[capacitySchema.definitions.Protocol.const.priorityEnvironment]:"batch"}:{},SEMIO_BUILD_GRAPH_POLICY:"fresh",SEMIO_GRAPH_FLEET_READ:"off",SEMIO_GRAPH_BACKGROUND:"1",SEMIO_LEASE_PRIORITY:input.reason==="request"?"interactive":"background",SEMIO_GRAPH_WAVE_ROWS:"1",SEMIO_GRAPH_READ_MAXIMUM_MILLISECONDS:String(policy.inferMaximumMilliseconds+60_000),SEMIO_CAPACITY_REFUSAL_FILE:files.refusal,[capacitySchema.definitions.Protocol.const.unreachableBoundEnvironment]:String(policy.capacityBoundMilliseconds),...input.steerDirectory===undefined?{}:{SEMIO_GRAPH_STEER_DIRECTORY:input.steerDirectory}},env=Object.fromEntries(Object.entries(environment).filter((entry):entry is[string,string]=>entry[1]!==undefined));
+  const command=graphReadCommandV1(input),child=spawn(process.execPath,[runner,files.record,files.log,files.watch,String(policy.readOrphanMilliseconds),String(policy.readBeatMilliseconds),input.cwd,input.reason,...command],{cwd:input.cwd,detached:true,stdio:"ignore",windowsHide:true,env});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🕸️graph/🔭️read/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🕸️graph/🔭️read/🟦️.ts
+index 7bc89129629c2fbc43a262684ce29de4c376ce01..4ba82b8f6f0c8017a671bb56724fd287f8604622 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🕸️graph/🔭️read/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🕸️graph/🔭️read/🟦️.ts
+@@ -149,2 +149,8 @@ test("the read gets the environment of the server and the arguments `show projec
+ 
++for(const reason of ["request","refresh"] as const)for(const memoryMegabytes of [undefined,4096])test(`law: every read passes its own bound to the capacity gate (${reason}, ${memoryMegabytes??"no"} size), so it is refused by name instead of waiting for ever`,async()=>{
++ const repo=fake("bound",'printf "%s" "$SEMIO_CAPACITY_UNREACHABLE_BOUND_MILLISECONDS" > "$(dirname "$0")/bound"\nexit 0'),directory=temp("bound-dir");
++ await inferGraphReadV1(input(repo,directory,{reason,environment:{SEMIO_CAPACITY_UNREACHABLE_BOUND_MILLISECONDS:"7"},...memoryMegabytes===undefined?{}:{memoryMegabytes}}));
++ expect(readFileSync(join(repo.dir,"bound"),"utf8")).toBe(String(wantedServerPolicyV1.capacityBoundMilliseconds));expect(wantedServerPolicyV1.capacityBoundMilliseconds).toBeGreaterThan(0);
++});
++
+ test("R57 law: a new read never truncates the log of the previous one: the log is renamed by its time and only the newest N stay",()=>{
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
+index 8c7b0b935c319589207b67a489fc0acc438eb658..8d34d22b96caa1f0f5e8ec664fac7a045415921f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
+@@ -571,3 +571,6 @@ fn defer_fingerprint_admission(launch:&Launch<'_>, error:&admission::Error) -> b
+ /// 🚫 The bilingual refusal of a bounded operation whose capacity wait ended without a grant.
+-/// 🚫️ Writes the typed refusal of a request that got no capacity (`{kind: "unreachable", requestedMegabytes, grantableMegabytes}` when no release can satisfy it, `{kind: "deadline"}` when a bounded wait ended) to the file the caller named in `SEMIO_CAPACITY_REFUSAL_FILE`, so a caller reads the kind and the number and never the text; best effort, nothing when no file is named.
++/// ⏱️ The environment name under which a caller says how long its need may be out of reach before it wants the typed refusal instead of a wait; it never reaches the command that runs.
++fn unreachable_bound_name()->&'static str{SCHEMA["definitions"]["Protocol"]["const"]["unreachableBoundEnvironment"].as_str().expect("unreachable bound environment")}
++
++/// 🚫️ Writes the typed refusal of a request that got no capacity (`{kind: "unreachable", boundMilliseconds, requestedMegabytes, grantableMegabytes}` when its need was out of reach for the bound its caller passed, `{kind: "deadline"}` when a bounded wait ended) to the file the caller named in `SEMIO_CAPACITY_REFUSAL_FILE`, so a caller reads the kind and the number and never the text; best effort, nothing when no file is named.
+ fn write_refusal(row:serde_json::Value){
+@@ -679,5 +682,10 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
+     }
++    let arrived=session_store::now();
++    let out_of_reach=env(unreachable_bound_name()).and_then(|value|value.parse::<u64>().ok()).filter(|milliseconds|*milliseconds>0)
++        .map(|milliseconds|admission::OutOfReach{milliseconds,least_megabytes:0,behind_services:true})
++        .or_else(||(reshapes&&learned.is_none()).then(||gate.request_policy().document()["wait"]["unreachableMilliseconds"].as_u64()).flatten()
++            .map(|milliseconds|admission::OutOfReach{milliseconds,least_megabytes:hard,behind_services:false}));
+     let mut granted=loop{let prepared=&shaped;match profile::phase("capacity.native.admission",None,||{
+         let ports=Ports{session,sample:&mut sample,holder:&admission::observe_holder,now:&session_store::now,
+-            warden:&||Ok(host_capacity::warden_state(directory,session_store::now())),cancelled:&cancelled,progress:&mut progress,deadline};
++            warden:&||Ok(host_capacity::warden_state(directory,session_store::now())),cancelled:&cancelled,progress:&mut progress,deadline,out_of_reach};
+         match &launch{
+@@ -695,3 +703,3 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
+             let Some(reduced)=reduced else {
+-                write_refusal(serde_json::json!({"kind":"unreachable","requestedMegabytes":requested_megabytes,"grantableMegabytes":grantable_megabytes}));
++                write_refusal(serde_json::json!({"kind":"unreachable","boundMilliseconds":out_of_reach.map(|limit|limit.milliseconds),"requestedMegabytes":requested_megabytes,"grantableMegabytes":grantable_megabytes}));
+                 return Err(text.into());
+@@ -699,3 +707,3 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
+             diagnostic_line(diagnostic,format_args!("{}",degraded_text(&shaped.request.operation,requested_megabytes,grantable_megabytes,de)));
+-            shaped.request=reduced;
++            shaped.request=reduced.keeping_place(arrived);
+         },
+@@ -720,2 +728,3 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
+         Launch::Cargo{mut command,arguments,base,lineage}=>{
++            command.env_remove(unreachable_bound_name());
+             if let Err(error)=granted.prepare_child(&mut command,&monitor,&admission::observe_holder,&stop) {
+@@ -741,3 +750,4 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
+         }
+-        Launch::Tool(command,_)=>{
++        Launch::Tool(mut command,_)=>{
++            command.env_remove(unreachable_bound_name());
+             return granted.run_with_start(command,&monitor,&admission::observe_holder,&stop,started).map_err(|error|Message::Foreign(format!("{error}")));
+@@ -760,2 +770,3 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
+             let mut command=prepared.command();
++            command.env_remove(unreachable_bound_name());
+             if let Some(job)=job{command.env("SEMIO_SCHEDULED_JOB",job);}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
+index d384a6a06595f42e9caaadc43003639757af5f26..b23e23ea890fd0488c5ebb4fa08ddcd5dbeaf9f7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
+@@ -136,3 +136,3 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
+  const {agentSessionAddressV1,currentAgentSessionV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts");
+- const {newHostCapacityIdV1,readLiveHostCapacityReservationV1,withHostCapacityV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts");
++ const {HOST_UNREACHABLE_BOUND_ENVIRONMENT_V1,hostUnreachableBoundV1,newHostCapacityIdV1,readLiveHostCapacityReservationV1,withHostCapacityV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts");
+  const {memory,operation,request:sized}=prepared??await prepareCapacityRunV1(head,command,context,policy,newHostCapacityIdV1,signal);
+@@ -144,4 +144,5 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
+   const session=currentAgentSessionV1({environment:context.environment});
+-  return await withHostCapacityV1({...context,write:writeDiagnosticLineV1,directory,policy,request:sized,control,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{
+-   const environment={...context.environment,...handle.environment,...handle.plan.jobs>0&&sized.perJobMegabytes>0?{SEMIO_BUILD_PARALLEL:String(handle.jobs)}:{}};
++  const bound=hostUnreachableBoundV1(context.environment);
++  return await withHostCapacityV1({...context,...bound===undefined?{}:{unreachableBoundMilliseconds:bound},write:writeDiagnosticLineV1,directory,policy,request:sized,control,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{
++   const environment={...context.environment,[HOST_UNREACHABLE_BOUND_ENVIRONMENT_V1]:undefined,...handle.environment,...handle.plan.jobs>0&&sized.perJobMegabytes>0?{SEMIO_BUILD_PARALLEL:String(handle.jobs)}:{}};
+    if(memory!==undefined){
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🟦️.ts
+index 0cbb2236728db1a4ab3bd4ece30f6f36f1cb0311..e149fef6cfbba3e8fd3868a99f8df78df85c7c70 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🟦️.ts
+@@ -29,2 +29,20 @@ for(const row of table.cases)test(row.name,()=>{
+ 
++test("a waiting job that let go and is then cancelled leaves no booking behind and gives nothing back twice",()=>{
++ const state=emptySchedulerStateV1(),host={budgetMegabytes:8192,availableMegabytes:14336},add=(row:Row)=>applySchedulerEventV1(policy,state,{type:"submitted",at:0,jobId:row.id,request:request(row)});
++ const tick=()=>{const events=decideTickV1(policy,state,1,host);for(const event of events)applySchedulerEventV1(policy,state,event);return events.flatMap(event=>event.type==="started"?[event.jobId]:[]);},reach=(phase:string)=>applySchedulerEventV1(policy,state,{type:"progressed",at:1,ticket:"big",progress:{phase,done:0,total:0}});
++ add({id:"big",megabytes:8000});expect(tick()).toEqual(["big"]);
++ reach(policy.capacityWaitPhase);add({id:"next",megabytes:5000});expect(tick(),"the booking is free while it waits").toEqual(["next"]);
++ applySchedulerEventV1(policy,state,{type:"cancelled",at:1,ticket:"big"});add({id:"last",megabytes:3000});
++ expect(tick(),"cancelled while it waits: still nothing booked").toEqual(["last"]);
++ applySchedulerEventV1(policy,state,{type:"completed",at:1,jobId:"last",exit:"ok"});
++ reach(policy.capacityGrantedPhase);add({id:"late",megabytes:3000});expect(tick(),"a grant that arrives beside the cancel books again until the job is gone").toEqual([]);
++ const end=()=>applySchedulerEventV1(policy,state,{type:"completed",at:1,jobId:"big",exit:"cancelled"});
++ end();const once=structuredClone(state);end();reach(policy.capacityWaitPhase);
++ expect(state,"a second end and a late report change nothing").toEqual(once);
++ expect([state.jobs.big,state.ticketJob.big,state.keyJob.big]).toEqual([undefined,undefined,undefined]);
++ expect(state.finished.filter(row=>row.jobId==="big").map(row=>row.exit)).toEqual(["cancelled"]);
++ expect(tick()).toEqual(["late"]);
++ expect(Object.values(state.jobs).reduce((sum,job)=>sum+job.reserveMegabytes,0)).toBe(8000);
++});
++
+ test("a wait of the capacity gate reaches the job that carries it, and only while it runs",()=>{
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🦀️.rs
+index 7c280e51fc91280e1ef334935b8434499b4dd767..038a4ddf849fea23cc358c4049ad79b4a8026b26 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🦀️.rs
+@@ -29 +29,31 @@ fn a_job_that_waits_for_memory_gives_its_slot_booking_and_shared_lane_to_others(
+ }
++
++#[test]
++fn a_cancelled_waiting_job_leaves_no_booking_behind_and_ends_once() {
++    let mut state = json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"agents":{},"finished":[]});
++    let put = |state: &mut Value, event: Value| { store::apply(policy(), state, &event); };
++    let add = |state: &mut Value, id: &str, megabytes: u64| put(state, json!({"type":"submitted","at":0,"jobId":id,"request":{"id":id,"agent":format!("agent-{id}"),"workspace":"w","class":"compile","priority":"agent","depth":0,"key":id,
++        "estimate":{"class":"fixture","floorMegabytes":0,"limitMegabytes":megabytes}}}));
++    let reach = |state: &mut Value, phase: &str| put(state, json!({"type":"progressed","at":1,"ticket":"big","progress":{"phase":policy()[phase],"done":0,"total":0}}));
++    let tick = |state: &mut Value| {
++        let mut events = Vec::new();
++        apply(policy(), state, &mut events, 1, 8192, Some(14336), false, &|_| None, &|_| Owner::Unknown, None, None).unwrap();
++        events.iter().filter(|event| event["type"] == "started").map(|event| text(&event["jobId"]).to_owned()).collect::<Vec<_>>()
++    };
++    add(&mut state, "big", 8000);
++    assert_eq!(tick(&mut state), ["big"]);
++    reach(&mut state, "capacityWaitPhase");
++    add(&mut state, "next", 5000);
++    assert_eq!(tick(&mut state), ["next"], "the booking is free while it waits");
++    put(&mut state, json!({"type":"cancelled","at":1,"ticket":"big"}));
++    add(&mut state, "last", 3000);
++    assert_eq!(tick(&mut state), ["last"], "cancelled while it waits: still nothing booked");
++    let end = json!({"type":"completed","at":1,"jobId":"big","exit":"cancelled"});
++    put(&mut state, end.clone());
++    let once = state.clone();
++    put(&mut state, end);
++    reach(&mut state, "capacityWaitPhase");
++    assert_eq!(state, once, "a second end and a late report change nothing");
++    assert!(state["jobs"].get("big").is_none() && state["ticketJob"].get("big").is_none() && state["keyJob"].get("big").is_none());
++    assert_eq!(state["finished"].as_array().unwrap().iter().filter(|row| row["jobId"] == "big").count(), 1);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/🙋️wanted/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/🙋️wanted/🧬️schema/🔣️.json
+index 7a8b2f8afa02a93381cbfafebc95667b28b0e2b5..de23ee3d6087c1f6bafc1a1569733c837cd52291 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/🙋️wanted/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/🙋️wanted/🧬️schema/🔣️.json
+@@ -608,2 +608,3 @@
+         "refreshMaximumMilliseconds": 3600000,
++        "capacityBoundMilliseconds": 180000,
+         "watchMilliseconds": 5000,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs
+index 24c5dcec822aa797d05726116693feb5081409ba..843ce7d557b06d884fb0f58d5bc3a21cadb67a0f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs
+@@ -110,3 +110,3 @@ fn refused_capacity(file: &Path) -> bool {
+ 
+-/// 🏗️ Builds the binary with the command of `build.json` in `worktree`, its output going to `native/build.log`; returns the path of the built file. `cancelled` is polled while the command runs.
++/// 🏗️ Builds the binary with the command of `build.json` in `worktree`, its output going to `native/build.log`. It always passes the bound `capacityBoundMilliseconds` to the capacity gate, so memory that others hold ends in the typed refusal and a later attempt, never in an endless wait. Returns the path of the built file. `cancelled` is polled while the command runs.
+ pub fn build(entry: &Path, worktree: &Path, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, Unbuilt> {
+@@ -123,3 +123,3 @@ fn command(entry: &Path, worktree: &Path, refusal: &Path, cancelled: &dyn Fn() -
+     let log = fs::File::create(directory(entry).join(layout("log"))).map_err(|error| error.to_string())?;
+-    let mut child = Command::new(program).args(arguments).current_dir(worktree).env("SEMIO_NATIVE_SOURCE", worktree).env("SEMIO_CAPACITY_REFUSAL_FILE", refusal).stdin(Stdio::null()).stdout(log.try_clone().map_err(|error| error.to_string())?).stderr(log).spawn().map_err(|error| format!("build could not start: {error}"))?;
++    let mut child = Command::new(program).args(arguments).current_dir(worktree).env("SEMIO_NATIVE_SOURCE", worktree).env("SEMIO_CAPACITY_REFUSAL_FILE", refusal).env("SEMIO_CAPACITY_UNREACHABLE_BOUND_MILLISECONDS", policy_number("capacityBoundMilliseconds").to_string()).stdin(Stdio::null()).stdout(log.try_clone().map_err(|error| error.to_string())?).stderr(log).spawn().map_err(|error| format!("build could not start: {error}"))?;
+     let (started, limit) = (Instant::now(), Duration::from_secs(spec["timeoutSeconds"].as_u64().unwrap_or(7200)));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs
+index 72776cbb3668f44916d1118cd1ab923bd17f5d28..496def1a6889c60237afc1b9825f1d32ac5558b4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs
+@@ -99,2 +99,5 @@ fn the_toolchain_build_runs_the_declared_command_and_names_its_output() {
+     if cfg!(windows) { return; }
++    fs::write(directory(&entry).join("build.json"), json!({"command": ["sh", "-c", "printf %s \"$SEMIO_CAPACITY_UNREACHABLE_BOUND_MILLISECONDS\" > out.bin"], "output": "out.bin"}).to_string()).unwrap();
++    assert_eq!(fs::read_to_string(build(&entry, &worktree, &|| false).unwrap()).unwrap(), policy("capacityBoundMilliseconds").to_string(), "every build passes its bound to the capacity gate");
++    assert!(policy("capacityBoundMilliseconds") > 0);
+     for (kind, later) in [("deadline", true), ("unreachable", true), ("other", false)] {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧬️schema/🔣️.json
+index 055024543de7b89c33610b3c446d458476fce675..45b32a11eae79dfd8a2f051992081d142ba22683 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧬️schema/🔣️.json
+@@ -19,3 +19,3 @@
+     "Publication": {
+-      "const": {"directory": ["v1", "native"], "record": "native.json", "keep": 4, "maximumRecordBytes": 4096, "maximumRecords": 32, "maximumAgeMilliseconds": 604800000, "timeDigits": 15, "upgradeEveryMilliseconds": 300000, "upgradeAfterMilliseconds": 120000, "promotion": {"file": "promoted.json", "maximumBytes": 2048, "proofPrefix": "promotion/v1"}, "takeoverDwellMilliseconds": 1800000, "takeoverQuietMilliseconds": 600000, "rebaselineHoldMaximumMilliseconds": 1800000, "promotionDwellMilliseconds": 1800000, "bootstrap": {"directory": ["v1", "bootstrap", "code"], "seal": "sealed.json", "files": "files", "moduleRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"}, "release": {"file": "release.json", "receipt": "release-source.json", "dispatcher": "repo-dispatch", "dispatcherWindows": "repo-dispatch.exe", "inputs": "native-inputs.json", "maximumReceiptBytes": 8192, "maximumInputsBytes": 8388608}, "withdrawal": {"file": "withdrawn.json", "maximumBytes": 2048, "maximumReasonCharacters": 512}},
++      "const": {"directory": ["v1", "native"], "record": "native.json", "keep": 4, "maximumRecordBytes": 4096, "maximumRecords": 32, "maximumAgeMilliseconds": 604800000, "timeDigits": 15, "upgradeEveryMilliseconds": 300000, "upgradeAfterMilliseconds": 120000, "capacityBoundMilliseconds": 180000, "promotion": {"file": "promoted.json", "maximumBytes": 2048, "proofPrefix": "promotion/v1"}, "takeoverDwellMilliseconds": 1800000, "takeoverQuietMilliseconds": 600000, "rebaselineHoldMaximumMilliseconds": 1800000, "promotionDwellMilliseconds": 1800000, "bootstrap": {"directory": ["v1", "bootstrap", "code"], "seal": "sealed.json", "files": "files", "moduleRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"}, "release": {"file": "release.json", "receipt": "release-source.json", "dispatcher": "repo-dispatch", "dispatcherWindows": "repo-dispatch.exe", "inputs": "native-inputs.json", "maximumReceiptBytes": 8192, "maximumInputsBytes": 8388608}, "withdrawal": {"file": "withdrawn.json", "maximumBytes": 2048, "maximumReasonCharacters": 512}},
+       "description": "EN: Where an install publishes the native binary of a platform for the fleet: `<store>/v1/native/<target>/<publishedAtMs padded to timeDigits>-<sha256[0..16]>/` holds `native.json` (a `Record`) and the binary under its `Layout` name. Content addressed (the record names the sha256 of the bytes), complete by construction (the directory is renamed into place), the newest `keep` stay and so does the newest promoted record that is not withdrawn, however many newer records were published after it (`Prune`). A record of an install also holds the members of its release beside it, in the same directory and the same rename: `release.json` (`RecordRelease`) names by their sha256 the receipt `release-source.json` that binds the binary, the dispatcher it names and `native-inputs.json` (`NativeInputs`), so a worker can adopt the build instead of compiling; `native.json` keeps its shape, so every daemon of the fleet, however old, still reads the record. A worker checks every `upgradeEveryMilliseconds`, after `upgradeAfterMilliseconds` of uptime. The same publication also writes the one entry that every native daemon shipped before this layout reads (its updater asks for `<store>/v1/bootstrap/code/<source digest>/files/bin/repo-<target>`, `bootstrap`): a sealed code snapshot named by the record's source digest whose only file is the binary under its `Layout` snapshot name, a hard link to the payload of the record (a copy where the volume cannot link), complete by one rename and checked after it, kept by the code pruning as long as a record names its digest; a record without a source digest writes none. A record is promoted without a person (`Verification`): the running daemon that has run the binary of a record healthy for `promotionDwellMilliseconds` writes its marker. A rebaseline holds a takeover for at most `rebaselineHoldMaximumMilliseconds` (`Hold`). DE: Wo eine Installation die native Binärdatei einer Plattform für die Flotte veröffentlicht: `<store>/v1/native/<target>/<publishedAtMs aufgefüllt auf timeDigits>-<sha256[0..16]>/` enthält `native.json` (ein `Record`) und die Binärdatei unter ihrem `Layout`-Namen. Inhaltsadressiert (der Eintrag nennt das sha256 der Bytes), vollständig durch Konstruktion (das Verzeichnis wird an seinen Platz umbenannt), die neuesten `keep` bleiben und ebenso der neueste beförderte, nicht zurückgezogene Eintrag, wie viele neuere Einträge auch danach veröffentlicht wurden (`Prune`). Ein Eintrag einer Installation enthält auch die Teile seines Releases daneben, im selben Ordner und mit derselben Umbenennung: `release.json` (`RecordRelease`) nennt mit ihrem sha256 den Nachweis `release-source.json`, der die Binärdatei bindet, den darin genannten Starter und `native-inputs.json` (`NativeInputs`), damit ein Arbeiter den Build übernehmen kann, statt zu kompilieren; `native.json` behält seine Form, also liest jeder Daemon der Flotte, wie alt auch immer, den Eintrag weiter. Ein Arbeiter prüft alle `upgradeEveryMilliseconds` nach `upgradeAfterMilliseconds` Laufzeit. Dieselbe Veröffentlichung schreibt auch den einen Eintrag, den jeder vor diesem Layout ausgelieferte native Daemon liest (sein Aktualisierer fragt `<store>/v1/bootstrap/code/<Quell-Digest>/files/bin/repo-<target>`, `bootstrap`): ein versiegelter Code-Snapshot, benannt nach dem Quell-Digest des Eintrags, dessen einzige Datei die Binärdatei unter dem Snapshot-Namen von `Layout` ist, ein Hardlink auf die Nutzdaten des Eintrags (eine Kopie, wo das Volume nicht verlinken kann), vollständig durch eine Umbenennung und danach geprüft, von der Code-Bereinigung behalten, solange ein Eintrag seinen Digest nennt; ein Eintrag ohne Quell-Digest schreibt keinen. Ein Eintrag wird ohne Person befördert (`Verification`): der laufende Daemon, der die Binärdatei eines Eintrags `promotionDwellMilliseconds` lang gesund betrieben hat, schreibt dessen Markierung. Eine Neubasierung hält eine Übernahme höchstens `rebaselineHoldMaximumMilliseconds` zurück (`Hold`)."

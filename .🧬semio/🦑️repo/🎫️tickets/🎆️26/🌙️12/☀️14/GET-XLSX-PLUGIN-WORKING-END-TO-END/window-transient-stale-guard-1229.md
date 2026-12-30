@@ -1,0 +1,7 @@
+# Window transient replacement custody
+
+The typed-operation publication unit owns the pending window mutation. Its former generation-replacement branches occurred after authority refresh; refresh itself rejects an old document generation, so those branches were unreachable for that race. Both Download and Emit now check before refresh, hand the mutation back to its retained emit and invoke the existing stale/partial-publication cancellation path. Publication source SHA-256: a9968434200fa7ce77c0515fa04d23d9615bbc721f738c9d2ef5fd1342c355ac.
+
+The mounted publication fixture first verifies actual foreign-address refusal, then advances the public registry generation to model replacement between authority capture and publication. It asserts the stale fault, cancelled lease, retained mutation, and no pending write or result. Test source SHA-256: 76f35072a4ac680a0a9132b57cb0633d4f2322cbf54539cf7ce1c4d13818cb38. This is a genuine mounted publication unit with simulated registry replacement, not a full document replacement; the native law has not yet been compiled or run.
+
+This guard does not establish a safe visible picker. Window authority refresh deliberately adopts a newer same-window transient root, so a delayed result could overwrite newer window state even when the document is unchanged. An options read needs an exact window-root or request witness checked at exposure, with stale/cancelled results concealed, before a picker consumer can be mounted.

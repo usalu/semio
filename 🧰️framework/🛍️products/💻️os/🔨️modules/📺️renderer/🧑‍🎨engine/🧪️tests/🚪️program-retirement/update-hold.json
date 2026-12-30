@@ -1,0 +1,17 @@
+[
+  {
+    "id": "write fails while saving",
+    "next": "failed",
+    "result": "rejected"
+  },
+  {
+    "id": "save completes",
+    "next": "saved",
+    "result": "resolved"
+  },
+  {
+    "id": "owner unmounts while saving",
+    "next": "unmounted",
+    "result": "rejected"
+  }
+]

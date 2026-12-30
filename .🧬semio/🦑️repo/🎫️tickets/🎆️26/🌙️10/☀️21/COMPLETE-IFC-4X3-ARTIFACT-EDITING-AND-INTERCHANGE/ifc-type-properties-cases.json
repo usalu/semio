@@ -1,0 +1,43 @@
+{
+  "fixture": "official-cert/Infra-Landscaping.ifc",
+  "typeOwner": 81,
+  "setId": 85,
+  "cases": [
+    {
+      "id": "first occurrence",
+      "product": 89,
+      "rows": [
+        {
+          "id": 83,
+          "name": "Height",
+          "type": "IFCLENGTHMEASURE",
+          "value": "167"
+        },
+        {
+          "id": 84,
+          "name": "Volume",
+          "type": "IFCVOLUMEMEASURE",
+          "value": "0.004"
+        }
+      ]
+    },
+    {
+      "id": "second occurrence shares type",
+      "product": 105,
+      "rows": [
+        {
+          "id": 83,
+          "name": "Height",
+          "type": "IFCLENGTHMEASURE",
+          "value": "167"
+        },
+        {
+          "id": 84,
+          "name": "Volume",
+          "type": "IFCVOLUMEMEASURE",
+          "value": "0.004"
+        }
+      ]
+    }
+  ]
+}

@@ -134,6 +134,11 @@
           "type": "string",
           "description": "Why the unit or label was inferred; the review hint for the owner."
         },
+        "whole": {
+          "type": "boolean",
+          "description": "The number is a count or a class: a fraction is refused."
+        },
+        "yesNo": {"type": "boolean", "description": "The number answers yes or no: only 0 and 1 are accepted."},
         "lever": {
           "type": "boolean",
           "description": "Raising the input raises the capacity roughly in proportion; used for sizing remedies."

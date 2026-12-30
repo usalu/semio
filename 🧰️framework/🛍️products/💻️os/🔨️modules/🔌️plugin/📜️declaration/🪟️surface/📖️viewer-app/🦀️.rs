@@ -124,8 +124,8 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     fn mounted_jobs_terminal_is_empty(instance_id: u32) -> bool {
         V::mounted_jobs_terminal_is_empty(instance_id)
     }
-    fn mounted_job_prepare_snapshot_read(operation: AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &WindowConfigOwnerRegistry, view: Option<&ViewModel>, grant: RetainedCloneGrant) -> crate::MountedSnapshotReadPreparation {
-        V::mounted_job_prepare_snapshot_read(operation, snapshot, windows, view, grant)
+    fn mounted_job_prepare_snapshot_read(operation: AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &WindowConfigOwnerRegistry, window_transients: &WindowTransientOwnerRegistry, view: Option<&ViewModel>, grant: RetainedCloneGrant) -> crate::MountedSnapshotReadPreparation {
+        V::mounted_job_prepare_snapshot_read(operation, snapshot, windows, window_transients, view, grant)
     }
     fn register_window_transient_owners(registry: &mut WindowTransientOwnerRegistry) -> Result<(), Fault> {
         V::register_window_transient_owners(registry)
@@ -279,6 +279,10 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     }
     fn linked_render_window<'a>(body_key: &str, view_state: &'a ViewModel) -> Option<&'a str> {
         V::linked_render_window(body_key, view_state)
+    }
+
+    fn render_window_transient_target<'a>(body_key: &str, view_state: &'a ViewModel) -> Option<(&'a str, &'static str)> {
+        V::render_window_transient_target(body_key, view_state)
     }
 
     async fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree> {

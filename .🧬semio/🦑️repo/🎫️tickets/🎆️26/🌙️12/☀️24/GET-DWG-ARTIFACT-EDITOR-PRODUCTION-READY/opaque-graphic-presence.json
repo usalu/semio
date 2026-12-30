@@ -1,0 +1,12 @@
+{
+  "status": "proposed-not-production",
+  "layout": "AC1024",
+  "jsonPresence": "omitted-or-array",
+  "protobufField": 2,
+  "sharedRecord": { "data": [170, 192], "dataBits": 10, "strings": [128], "stringBits": 1, "handles": [90], "handleBits": 8 },
+  "cases": [
+    { "id": "absent", "graphic": null, "nativeBits": "0", "protoHex": "" },
+    { "id": "present-empty", "graphic": [], "nativeBits": "1000", "protoHex": "1200" },
+    { "id": "present-binary", "graphic": [0, 1, 127, 128, 255, 0, 42], "nativeBits": "10010000011100000000000000010111111110000000111111110000000000101010", "protoHex": "120700017f80ff002a" }
+  ]
+}

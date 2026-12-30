@@ -1,5 +1,10 @@
 //! 🏷️ EN 1993-1-1 Table 5.2 classification of compression parts (mm, N, MPa). See [Table 5.2](https://eurocodes.jrc.ec.europa.eu/).
 
+/// 🔖️ Number of the registry row `ndp.en1993.1-1.t52.<key>` (Table 5.2).
+fn t52(key: &str) -> f64 {
+    semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1993.1-1.t52.{key}"))
+}
+
 pub fn epsilon(fy: f64) -> f64 {
     (235.0 / fy).sqrt()
 }
@@ -16,13 +21,14 @@ pub fn alpha_internal_web(n_ed: f64, c: f64, t: f64, fy: f64) -> f64 {
 /// 🏷️ Class of an internal compression part by stress ratio ψ and plastic fraction α (sheet 1).
 pub fn internal_part_class(c_over_t: f64, eps: f64, psi: f64, alpha: f64) -> u8 {
     let (l1, l2) = if alpha >= 1.0 - 1e-12 {
-        (33.0 * eps, 38.0 * eps)
+        (t52("internal.compression.1") * eps, t52("internal.compression.2") * eps)
     } else if alpha > 0.5 {
-        (396.0 * eps / (13.0 * alpha - 1.0), 456.0 * eps / (13.0 * alpha - 1.0))
+        let divisor = t52("internal.combined.slope") * alpha - 1.0;
+        (t52("internal.combined.1") * eps / divisor, t52("internal.combined.2") * eps / divisor)
     } else {
-        (36.0 * eps / alpha.max(1e-9), 41.5 * eps / alpha.max(1e-9))
+        (t52("internal.combined-low.1") * eps / alpha.max(1e-9), t52("internal.combined-low.2") * eps / alpha.max(1e-9))
     };
-    let l3 = if psi > -1.0 { 42.0 * eps / (0.67 + 0.33 * psi) } else { 62.0 * eps * (1.0 - psi) * (-psi).sqrt() };
+    let l3 = if psi > -1.0 { t52("internal.compression.3") * eps / (t52("internal.psi.constant") + t52("internal.psi.slope") * psi) } else { t52("internal.psi-low") * eps * (1.0 - psi) * (-psi).sqrt() };
     if c_over_t <= l1 {
         1
     } else if c_over_t <= l2 {
@@ -52,16 +58,13 @@ pub fn k_sigma_outstand_tip_compression(psi: f64) -> f64 {
 /// 🏷️ Class of an outstand flange (sheet 2): `tip_compression` selects the stress-distribution rows.
 pub fn outstand_class(c_over_t: f64, eps: f64, alpha: f64, psi: f64, tip_compression: bool) -> u8 {
     let a = alpha.clamp(1e-9, 1.0);
-    let (l1, l2) = if tip_compression {
-        (9.0 * eps / a, 10.0 * eps / a)
-    } else {
-        (9.0 * eps / (a * a.sqrt()), 10.0 * eps / (a * a.sqrt()))
-    };
+    let share = if tip_compression { a } else { a * a.sqrt() };
+    let (l1, l2) = (t52("outstand.1") * eps / share, t52("outstand.2") * eps / share);
     let k = if tip_compression { k_sigma_outstand_tip_compression(psi) } else { 0.57 - 0.21 * psi + 0.07 * psi * psi };
     let l3 = if (alpha - 1.0).abs() < 1e-12 && (psi - 1.0).abs() < 1e-12 {
-        14.0 * eps
+        t52("outstand.3") * eps
     } else {
-        21.0 * eps * k.sqrt()
+        t52("outstand.k-sigma") * eps * k.sqrt()
     };
     if c_over_t <= l1 {
         1
@@ -77,11 +80,11 @@ pub fn outstand_class(c_over_t: f64, eps: f64, alpha: f64, psi: f64, tip_compres
 /// 🏷️ Class of a circular hollow section by d/t (sheet 3).
 pub fn chs_class(d_over_t: f64, eps: f64) -> u8 {
     let e2 = eps * eps;
-    if d_over_t <= 50.0 * e2 {
+    if d_over_t <= t52("chs.1") * e2 {
         1
-    } else if d_over_t <= 70.0 * e2 {
+    } else if d_over_t <= t52("chs.2") * e2 {
         2
-    } else if d_over_t <= 90.0 * e2 {
+    } else if d_over_t <= t52("chs.3") * e2 {
         3
     } else {
         4
@@ -90,7 +93,7 @@ pub fn chs_class(d_over_t: f64, eps: f64) -> u8 {
 
 /// 🏷️ Class 3 test of an angle in compression (sheet 3): h/t and (b+h)/2t limits; otherwise class 4.
 pub fn angle_class(h: f64, b: f64, t: f64, eps: f64) -> u8 {
-    if h / t <= 15.0 * eps && (b + h) / (2.0 * t) <= 11.5 * eps {
+    if h / t <= t52("angle.h") * eps && (b + h) / (2.0 * t) <= t52("angle.b-h") * eps {
         3
     } else {
         4

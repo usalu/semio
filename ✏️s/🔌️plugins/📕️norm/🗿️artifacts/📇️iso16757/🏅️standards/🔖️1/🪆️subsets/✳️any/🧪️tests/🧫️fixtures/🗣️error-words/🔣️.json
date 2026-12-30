@@ -1,0 +1,813 @@
+{
+  "document": "../🧬️mutations/🚦️change-script-limits/✅apply/🔣️.before.json",
+  "cases": [
+    {
+      "id": "division-by-zero",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn / (1 - 1)"
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "en": "division by zero",
+          "de": "Division durch null"
+        }
+      ]
+    },
+    {
+      "id": "script-safety-names-the-cause",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn / (1 - 1)"
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.8.scriptSafety",
+          "en": "did not finish (division by zero)",
+          "de": "lief nicht durch (Division durch null)"
+        }
+      ]
+    },
+    {
+      "id": "unknown-name",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn + width"
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "en": "'width' is neither a number, an input nor a calculation",
+          "de": "'width' ist weder Zahl noch Eingabe noch Rechnung"
+        }
+      ]
+    },
+    {
+      "id": "forbidden-call",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "fetch(dn)"
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "en": "a file, network or import call",
+          "de": "ein Datei-, Netz- oder Importaufruf"
+        }
+      ]
+    },
+    {
+      "id": "step-limit",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn + 1"
+        },
+        {
+          "at": "/scriptLimits/maxSteps",
+          "value": 2
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "en": "more steps than the limit of 2",
+          "de": "mehr Schritte als die Grenze von 2"
+        }
+      ]
+    },
+    {
+      "id": "recursion-limit",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "(((dn)))"
+        },
+        {
+          "at": "/scriptLimits/maxRecursion",
+          "value": 2
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "en": "nested deeper than the limit of 2",
+          "de": "tiefer verschachtelt als die Grenze von 2"
+        }
+      ]
+    },
+    {
+      "id": "table-without-match",
+      "edits": [
+        {
+          "at": "/partNumberRule",
+          "value": {
+            "kind": "table",
+            "rows": [
+              {
+                "dn": "999",
+                "code": "CV999"
+              }
+            ],
+            "outputColumn": "code"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "en": "no row of the table matches the inputs",
+          "de": "keine Zeile der Tabelle passt zu den Eingaben"
+        }
+      ]
+    },
+    {
+      "id": "value-outside-the-allowed-list",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/parameterValues/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 999.0
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.10.bim.index-cv50",
+          "en": "the value of the parameter 'dn' is not one of its allowed values",
+          "de": "der Wert des Parameters 'dn' gehört nicht zu seinen zulässigen Werten"
+        }
+      ]
+    },
+    {
+      "id": "unknown-variant",
+      "edits": [
+        {
+          "at": "/catalogue/productIndexes/0/variantId",
+          "value": "variant-x"
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.10.bim.index-cv50",
+          "en": "the product has no variant 'variant-x'",
+          "de": "das Produkt hat keine Variante 'variant-x'"
+        }
+      ]
+    },
+    {
+      "id": "missing-dimension",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "height": 1.0,
+              "depth": 1.0
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.bbox.geom-valve-50",
+          "en": "the dimension 'width' is missing",
+          "de": "die Abmessung 'Breite' fehlt"
+        }
+      ]
+    },
+    {
+      "id": "empty-boolean",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "boolean",
+            "operator": "Union",
+            "children": []
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.bbox.geom-valve-50",
+          "en": "a boolean node has no children",
+          "de": "ein boolescher Knoten hat keine Kinder"
+        }
+      ]
+    },
+    {
+      "id": "reference-cycle",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "reference",
+            "geometryId": "geom-valve-50"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.bbox.geom-valve-50",
+          "en": "the references form a cycle",
+          "de": "die Verweise bilden einen Kreis"
+        },
+        {
+          "check": "iso16757.5.geometry.occurrences.geom-valve-50",
+          "en": "the references of the geometry object 'geom-valve-50' lead back to it",
+          "de": "die Verweise des Geometrieobjekts 'geom-valve-50' führen auf es zurück"
+        }
+      ]
+    },
+    {
+      "id": "dangling-reference",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "reference",
+            "geometryId": "geom.x"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.geometry.occurrences.geom-valve-50",
+          "en": "geometry.objects.geom.x does not exist",
+          "de": "geometry.objects.geom.x gibt es nicht"
+        }
+      ]
+    },
+    {
+      "id": "edition-label",
+      "edits": [],
+      "expect": [
+        {
+          "check": "iso16757.5.edition.profile",
+          "en": "edition profile Full published edition.",
+          "de": "Editionsprofil Vollständig veröffentlichte Ausgabe."
+        }
+      ]
+    },
+    {
+      "id": "process-label",
+      "edits": [
+        {
+          "at": "/exchangeProcess",
+          "value": "IntegrateIntoSystem"
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.4.1.exchangeProcess",
+          "en": "Exchange process 'Integrate into system'",
+          "de": "Austauschprozess 'In System einbinden'"
+        }
+      ]
+    },
+    {
+      "id": "decimal-comma-units",
+      "edits": [],
+      "expect": [
+        {
+          "check": "iso16757.1.6.unit.prop-dn",
+          "en": "has the factor 0.001 to SI",
+          "de": "Umrechnungsfaktor 0,001 zur SI-Einheit"
+        },
+        {
+          "check": "iso16757.1.6.unitSiFactor.prop-dn",
+          "en": "has the factor 0.001 to SI.",
+          "de": "Umrechnungsfaktor 0,001 zur SI-Einheit."
+        },
+        {
+          "check": "iso16757.4.5.1.property.prop-dn",
+          "en": "the factor 0.001 to SI",
+          "de": "Umrechnungsfaktor 0,001 zur SI-Einheit"
+        },
+        {
+          "check": "iso16757.4.5.1.propertySiFactor.prop-dn",
+          "en": "has the factor 0.001 to SI.",
+          "de": "Umrechnungsfaktor 0,001 zur SI-Einheit."
+        }
+      ]
+    },
+    {
+      "id": "decimal-comma-parameters",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues/0",
+          "value": {
+            "kind": "decimal",
+            "value": 50.5
+          }
+        },
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/defaultValue",
+          "value": {
+            "kind": "decimal",
+            "value": 50.5
+          }
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/parameterValues/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 50.5
+          }
+        },
+        {
+          "at": "/selection/constraints/0/value",
+          "value": {
+            "kind": "decimal",
+            "value": 50.5
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.paramDefault.product-cv.dn",
+          "en": "is 50.5, which is one",
+          "de": "ist 50,5, das ist einer"
+        },
+        {
+          "check": "iso16757.1.6.paramAllowed.product-cv.dn.0",
+          "en": "of parameter 'dn' is 50.5.",
+          "de": "des Parameters 'dn' ist 50,5."
+        },
+        {
+          "check": "iso16757.1.6.1.domain.product-cv.variant-50.dn",
+          "en": "= 50.5 is inside",
+          "de": "= 50,5 liegt im"
+        },
+        {
+          "check": "iso16757.1.4.2.constraintVal.constraint-dn",
+          "en": "The value of condition 'constraint-dn' is 50.5.",
+          "de": "Der Wert der Bedingung 'constraint-dn' ist 50,5."
+        }
+      ]
+    },
+    {
+      "id": "decimal-comma-outside-the-domain",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/parameterValues/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 50.5
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.1.domain.product-cv.variant-50.dn",
+          "en": "= 50.5 is outside",
+          "de": "= 50,5 liegt außerhalb"
+        }
+      ]
+    },
+    {
+      "id": "decimal-comma-below-the-minimum",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "decimal",
+            "value": 14.5
+          }
+        },
+        {
+          "at": "/dictionary/properties/0/valueConstraints/0/min",
+          "value": 15.25
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.3.min.variant:variant-50.prop-dn",
+          "en": "Value 14.5 of",
+          "de": "Wert 14,5 von"
+        },
+        {
+          "check": "iso16757.1.5.3.min.variant:variant-50.prop-dn",
+          "en": "below minimum 15.25.",
+          "de": "unter Minimum 15,25."
+        },
+        {
+          "check": "iso16757.4.5.1.constraint.prop-dn.0",
+          "en": "range [15.25, 300]",
+          "de": "Einschränkungsbereich [15,25; 300]"
+        }
+      ]
+    },
+    {
+      "id": "decimal-comma-above-the-maximum",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "decimal",
+            "value": 300.75
+          }
+        },
+        {
+          "at": "/dictionary/properties/0/valueConstraints/0/max",
+          "value": 300.5
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.3.max.variant:variant-50.prop-dn",
+          "en": "Value 300.75 of",
+          "de": "Wert 300,75 von"
+        },
+        {
+          "check": "iso16757.1.5.3.max.variant:variant-50.prop-dn",
+          "en": "exceeds maximum 300.5.",
+          "de": "überschreitet Maximum 300,5."
+        }
+      ]
+    },
+    {
+      "id": "decimal-comma-reversed-bounds",
+      "edits": [
+        {
+          "at": "/dictionary/properties/0/valueConstraints/0/min",
+          "value": 300.5
+        },
+        {
+          "at": "/dictionary/properties/0/valueConstraints/0/max",
+          "value": 15.25
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.5.1.constraint.prop-dn.0",
+          "en": "Constraint min 300.5 > max 15.25.",
+          "de": "Einschränkung min 300,5 > max 15,25."
+        }
+      ]
+    },
+    {
+      "id": "decimal-comma-geometry",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/ports/0/direction",
+          "value": [
+            0.5,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.volume.geom-valve-50",
+          "en": "volume is 0.003000 m³",
+          "de": "Körpervolumen 0,003000 m³"
+        },
+        {
+          "check": "iso16757.2.5.3.5.clearance.geom-valve-50",
+          "en": "leaves 0.050 m",
+          "de": "engsten Seite von 'geom-valve-50' 0,050 m"
+        },
+        {
+          "check": "iso16757.2.5.3.5.spaceVolume.geom-valve-50.installation",
+          "en": "0.015000 m³",
+          "de": "0,015000 m³"
+        },
+        {
+          "check": "iso16757.2.6.1.portMeta.geom-valve-50.port-in",
+          "en": "0.1118 m",
+          "de": "0,1118 m"
+        },
+        {
+          "check": "iso16757.5.5.portPlacement.geom-valve-50.port-in",
+          "en": "the length 0.5, which",
+          "de": "die Länge 0,5, also"
+        }
+      ]
+    },
+    {
+      "id": "decimal-comma-script-limits",
+      "edits": [],
+      "expect": [
+        {
+          "check": "iso16757.5.8.scriptLimits.capacity",
+          "en": "use 6.40 % of",
+          "de": "nutzen 6,40 % der"
+        }
+      ]
+    },
+    {
+      "id": "geometry-refers-to-itself",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "reference",
+            "geometryId": "geom-valve-50"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.6.1.graph.geom-valve-50.selfReference.geom-valve-50",
+          "en": "is not valid: the object 'geom-valve-50' refers to itself.",
+          "de": "ist nicht gültig: das Objekt 'geom-valve-50' verweist auf sich selbst."
+        }
+      ]
+    },
+    {
+      "id": "geometry-cycle",
+      "edits": [
+        {
+          "at": "/geometry/objects",
+          "value": {
+            "geom-valve-50": {
+              "id": "geom-valve-50",
+              "shape": {
+                "node": "reference",
+                "geometryId": "geom-b"
+              },
+              "symbolic": null,
+              "spaces": [
+                {
+                  "id": "installation",
+                  "kind": "Installation",
+                  "bounds": {
+                    "min": [
+                      -0.05,
+                      -0.05,
+                      -0.05
+                    ],
+                    "max": [
+                      0.2,
+                      0.25,
+                      0.15
+                    ]
+                  }
+                }
+              ],
+              "surfaces": [],
+              "ports": [
+                {
+                  "id": "port-in",
+                  "medium": "water",
+                  "position": [
+                    0.0,
+                    0.1,
+                    0.05
+                  ],
+                  "direction": [
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "portType": "inlet"
+                }
+              ],
+              "parameterBindings": {
+                "width": "prop-dn"
+              }
+            },
+            "geom-b": {
+              "id": "geom-b",
+              "shape": {
+                "node": "reference",
+                "geometryId": "geom-valve-50"
+              },
+              "symbolic": null,
+              "spaces": [
+                {
+                  "id": "installation",
+                  "kind": "Installation",
+                  "bounds": {
+                    "min": [
+                      -0.05,
+                      -0.05,
+                      -0.05
+                    ],
+                    "max": [
+                      0.2,
+                      0.25,
+                      0.15
+                    ]
+                  }
+                }
+              ],
+              "surfaces": [],
+              "ports": [
+                {
+                  "id": "port-in",
+                  "medium": "water",
+                  "position": [
+                    0.0,
+                    0.1,
+                    0.05
+                  ],
+                  "direction": [
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "portType": "inlet"
+                }
+              ],
+              "parameterBindings": {}
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.6.1.graph.geom-valve-50.cycle.geom-b",
+          "en": "the references lead back to the object 'geom-b'.",
+          "de": "die Verweise führen auf das Objekt 'geom-b' zurück."
+        }
+      ]
+    },
+    {
+      "id": "geometry-empty-binding",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings",
+          "value": {
+            "width": ""
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.6.1.graph.geom-valve-50.emptyBinding.geom-valve-50",
+          "en": "a parameter binding of the object 'geom-valve-50' is empty.",
+          "de": "eine Parameterbindung des Objekts 'geom-valve-50' ist leer."
+        }
+      ]
+    },
+    {
+      "id": "dictionary-subtype-cycle",
+      "edits": [
+        {
+          "at": "/dictionary/relationships",
+          "value": [
+            {
+              "id": "r-self",
+              "kind": "IsSubtypeOf",
+              "sourceId": "subject-valve",
+              "targetId": "subject-valve",
+              "cardinality": {
+                "min": 0,
+                "max": 1
+              }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.4.3.subtypeCycle",
+          "en": "the subtype relationships lead back to their start.",
+          "de": "die Untertypbeziehungen führen auf ihren Anfang zurück."
+        }
+      ]
+    },
+    {
+      "id": "dictionary-cardinality",
+      "edits": [
+        {
+          "at": "/dictionary/relationships",
+          "value": [
+            {
+              "id": "r-part",
+              "kind": "HasPart",
+              "sourceId": "subject-valve",
+              "targetId": "subject-valve",
+              "cardinality": {
+                "min": 2,
+                "max": 3
+              }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.4.3.cardinality.r-part",
+          "en": "the cardinality of the relationship 'r-part' does not allow its one target.",
+          "de": "die Kardinalität der Beziehung 'r-part' lässt ihr eines Ziel nicht zu."
+        }
+      ]
+    },
+    {
+      "id": "dictionary-unknown-subjects",
+      "edits": [
+        {
+          "at": "/dictionary/relationships",
+          "value": [
+            {
+              "id": "r-none",
+              "kind": "IsDependentOn",
+              "sourceId": "subject-a",
+              "targetId": "subject-b",
+              "cardinality": {
+                "min": 0,
+                "max": 1
+              }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.4.3.unknownSource.r-none",
+          "en": "the relationship 'r-none' starts at the unknown subject 'subject-a'.",
+          "de": "die Beziehung 'r-none' beginnt beim unbekannten Subjekt 'subject-a'."
+        },
+        {
+          "check": "iso16757.4.4.3.unknownTarget.r-none",
+          "en": "the relationship 'r-none' leads to the unknown subject 'subject-b'.",
+          "de": "die Beziehung 'r-none' führt zum unbekannten Subjekt 'subject-b'."
+        }
+      ]
+    },
+    {
+      "id": "selection-missing-property",
+      "edits": [
+        {
+          "at": "/selection/constraints/0/propertyId",
+          "value": "prop-none"
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.4.2.selection.empty",
+          "en": "matched no products: the product of index 'index-cv50' has no property 'prop-none'.",
+          "de": "fand keine Produkte: das Produkt des Index 'index-cv50' hat keine Eigenschaft 'prop-none'."
+        }
+      ]
+    },
+    {
+      "id": "selection-constraint-not-met",
+      "edits": [
+        {
+          "at": "/selection/constraints/0/value",
+          "value": {
+            "kind": "decimal",
+            "value": 80.0
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.4.2.selection.empty",
+          "en": "the property 'prop-dn' of index 'index-cv50' does not meet its constraint.",
+          "de": "die Eigenschaft 'prop-dn' des Index 'index-cv50' erfüllt ihre Bedingung nicht."
+        }
+      ]
+    },
+    {
+      "id": "selection-of-a-class-without-index",
+      "edits": [
+        {
+          "at": "/selection/classId",
+          "value": "class-none"
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.4.2.selection.empty",
+          "en": "Selection for class 'class-none' matched no products. The",
+          "de": "Auswahl für Klasse 'class-none' fand keine Produkte. Eine"
+        }
+      ]
+    },
+    {
+      "id": "one-id-for-a-product-and-its-index",
+      "edits": [
+        {
+          "at": "/catalogue/productIndexes/0/id",
+          "value": "product-cv"
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.3.1.uniqueId.product-cv",
+          "en": "is reused across product, product index.",
+          "de": "wird mehrfach verwendet: Produkt, Produktindex."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Procedural landing availability labels
+
+When the site’s owned download state marks both editors unavailable, the landing page offers the interactive previews in English or German and names the preview list accordingly. When at least one editor is available, the existing choice and document-retention instructions still apply, including a partially available trial. Editor availability, card actions and existing status messages remain driven by the same download state.
+
+The language-neutral fixture covers both locales with zero available editors and a different single available editor. The existing React suite reproduced both zero-editor failures on the old landing text, while both partial cases passed (`20261228T133920465Z-63167-yt0qd9`). An unchanged third-party SQLite oracle derived available-editor counts through JSON iteration and matched the four expected manifest labels and messages (`20261228T134059857Z-65873-bg4nwt)). The complete owner Vitest scope, including the independent Ajv manifest check, passed 245 cases across 31 files after the change (`20261228T134027651Z-64980-ndi2cn`).
+
+The canonical explicit preview package `32881608bf746245` contains 32 files and 2,357,817 bytes. The strict portable verifier passed (`20261228T134221534Z-68491-msl028`). Staged isolated Chromium and WebKit passed the translated landing labels and their existing interaction suites (`20261228T134233637Z-68939-mxsmdz`). The browser flag is `--preview-labels`, also supported on the fresh English keyboard route.

@@ -1,0 +1,21 @@
+# Live interaction and linked reports
+
+## Solver revision and grouped changes
+
+Planar and spatial run jobs now stamp a preview with their writer's canonical base revision. Rendering, selection topology for planar mode, and editor placement commands compare that stamp with the caller's current committed revision. During retargeting the editor can use authoritative placements without authorizing edits based on the old preview. The linear preview already carried a revision; it now shares the planar field. Extracted Rust and an independent SQLite oracle passed current, stale and missing-source cases. Ajv validated the spatial tick's exact 32-byte revision and rejected malformed sizes and byte ranges.
+
+The 2D and 3D guarded placement batches preflight every row and identity before publishing one diff and one inverse. They check the Store's forward-and-inverse one-item footprint before constructing changes. Existing live transforms, drag release, and pin/unpin entry points were migrated. Independent Ajv accepted both grouped payload contracts and refused malformed rows. The extracted 2D successor and inverse passed peer collision, exact inverse and empty/unchanged no-op scenarios with a stand-in Store footprint. See [2D batch](nest2d-guarded-batch.md), [3D batch](spatial-guarded-transform.md), [2D grouped drag](nest2d-group-drag-conflict.md) and [3D drag baseline](spatial-drag-baseline.md) for precise coverage. A grouped drag now rejects the whole gesture if a peer moved, removed or newly placed a selected copy, and permits pin-only peer changes.
+
+`repo schema generate` finished and emitted both guarded placement leaf scopes. It reported 6,313 scopes and 15,514 repository-wide diagnostics. That schema publication is not a clean global validation claim.
+
+## Read-only linked-mesh reports
+
+The 3D read-only report now assesses the same authoritative child view as the viewer's geometry capture. `Nest3dProblem::with_linked_meshes` compiles the returned part and target geometry, with no fallback to another owner if a requested capture is absent. Spatial `inspect_layout` calculates cargo and rule violations against one compiled problem. The report retains authored counts/mass and marks checks as unavailable if the relevant child or engine proof is missing. The checked result displays fill, height, centre of mass and applicable subset volume; an invalid placement cannot get a completed subset measurement. No parent snapshot is cloned to insert a mesh, and this read-only path does not change active-run child refresh or acceptance.
+
+`spatial-linked-report-check.py` independently checked the analytic tetrahedron fixture in SQLite and compiled the actual captured mesh validation and resolver lifetime methods against interface stubs. Extracted viewer report projection passed typed cargo, absent authority and subset cases against a stand-in engine. The added native scene unit test exercises the real engine and table, with a missing target, interior tetrahedron and outside placement, and has not run. Syntax parsing caught no errors in the directly touched engine, report and mutation modules. Recursive archive open and solver refresh remain separate acceptance requirements.
+
+## Live verification and delivery
+
+The earlier broader fleet test expired before compiling. As of the latest verified poll the local six-test 3D request is still running under session `95245` in `.cache/f/runs/20261228T082716469Z-81064-y7p0ti/output.log`. Capacity lowered the original 2,112 MB reservation to approximately 1,662 MB, but memory pressure and other admitted or higher-priority operations still hold it. No result or compiler diagnostic for these changes has been produced. Continue polling the same live handle. Available local disk remains below the Pages release floor. The current fleet audit found no proven alternative release worker. No new Pages output was staged.
+
+The 3D retained drag baseline stores a single canonical digest of selected committed poses after clearing pin flags, so freshness tracking adds no retained placement copies. The extracted comparison helper and SQLite fixture passed six creation/removal, placement and pin cases. All 377 Nest Rust modules passed syntax parsing after the changes. Session 95245 was still live after 733 seconds of the current memory wait and had not started compiler execution.

@@ -1111,6 +1111,7 @@ fn native_planar_producer_preserves_inline_pack_and_carrier() {
     let packed = pack_source(&admitted).unwrap();
     assert!(!packed.snapshot_pack.is_empty());
     assert!(packed.snapshot_pack.len() <= INLINE_SOURCE_MAX_DECODED_BYTES);
+    assert_eq!(packed.snapshot_pack.as_slice(), include_bytes!("../../../🧪️tests/🧫️fixtures/🧊️brep-solid/🎒️.pack.semio"));
     let carrier = source_to_binary(&admitted).unwrap();
     assert_eq!(&carrier.bytes[..7], b"SBRP\x01\x02\x02");
     let id_len = u16::from_le_bytes([carrier.bytes[7], carrier.bytes[8]]) as usize;

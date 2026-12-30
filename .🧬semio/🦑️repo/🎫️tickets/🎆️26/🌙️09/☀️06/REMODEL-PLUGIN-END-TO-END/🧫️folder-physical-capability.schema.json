@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Folder archive physical capability admission laws",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "action",
+      "pool",
+      "held",
+      "request",
+      "issuedGeneration",
+      "presentedGeneration",
+      "issuedOwner",
+      "presentedOwner",
+      "sourceMatches",
+      "physicallyRetired",
+      "expected"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "action": {
+        "enum": [
+          "reserve",
+          "transfer",
+          "release"
+        ]
+      },
+      "pool": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "held": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "request": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "issuedGeneration": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "presentedGeneration": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "issuedOwner": {
+        "type": "string"
+      },
+      "presentedOwner": {
+        "type": "string"
+      },
+      "sourceMatches": {
+        "type": "boolean"
+      },
+      "physicallyRetired": {
+        "type": "boolean"
+      },
+      "expected": {
+        "enum": [
+          "allow",
+          "deny"
+        ]
+      }
+    }
+  }
+}

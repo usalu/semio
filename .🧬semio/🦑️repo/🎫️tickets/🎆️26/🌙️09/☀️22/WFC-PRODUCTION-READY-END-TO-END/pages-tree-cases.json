@@ -1,0 +1,79 @@
+{
+  "cases": [
+    {
+      "name": "exact",
+      "change": "none",
+      "valid": true
+    },
+    {
+      "name": "altered candidate",
+      "change": "candidate-byte",
+      "valid": false
+    },
+    {
+      "name": "altered installed file",
+      "change": "installed-byte",
+      "valid": false
+    },
+    {
+      "name": "unexpected file",
+      "change": "extra",
+      "valid": false
+    },
+    {
+      "name": "unexpected empty directory",
+      "change": "empty-dir",
+      "valid": false
+    },
+    {
+      "name": "symbolic link",
+      "change": "symlink",
+      "valid": false
+    },
+    {
+      "name": "changed domain baseline",
+      "change": "cname",
+      "valid": false
+    },
+    {
+      "name": "changed readme baseline",
+      "change": "readme",
+      "valid": false
+    },
+    {
+      "name": "different receipt",
+      "change": "receipt",
+      "valid": false
+    },
+    {
+      "name": "wrong receipt pin",
+      "change": "pin",
+      "valid": false
+    },
+    {
+      "name": "unrelated candidate file",
+      "change": "candidate-extra",
+      "valid": false
+    },
+    {
+      "name": "missing installed file",
+      "change": "missing",
+      "valid": false
+    },
+    {
+      "name": "traversal receipt",
+      "change": "traversal",
+      "valid": false
+    },
+    {
+      "name": "duplicate receipt path",
+      "change": "duplicate",
+      "valid": false
+    },
+    {
+      "name": "versioned receipt",
+      "change": "versioned",
+      "valid": false
+    }
+  ]
+}

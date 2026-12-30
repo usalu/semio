@@ -33,3 +33,14 @@ fn catalogue_case_inputs_resolve_to_their_typed_vocabulary_row() {
     assert!(kind.choices().is_some_and(|c| c.iter().any(|x| x.value == "screw" && x.label_de == "Schraube")));
     assert!(en1995_field_meta("cases[id=case-1].numbers[id=not_in_the_vocabulary].value").is_some_and(|m| m.label.en == "Number value"));
 }
+
+/// 🏷️ The checks name every list as the editor labels it.
+#[test]
+fn the_checks_name_the_lists_as_the_editor_labels_them() {
+    let nested = [("members[].actions", "memberActions"), ("connections[].actions", "connectionActions"), ("cases[].numbers", "caseNumbers"), ("cases[].texts", "caseTexts")];
+    let lists = ["members", "connections", "cases", "placements", "tapers", "cutouts", "fasteners", "panels", "floors", "diaphragms", "trusses", "bracings", "decks"].map(|list| (list, list));
+    for (path, list) in lists.into_iter().chain(nested) {
+        let label = &TABLE.iter().find(|(known, _)| *known == path).unwrap_or_else(|| panic!("{path}")).1.label;
+        assert_eq!(semio_s_artifact_norm_en1995_schema::checks::timber::list_label(list), (label.en, label.de), "{path}");
+    }
+}

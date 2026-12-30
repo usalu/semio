@@ -1,0 +1,11 @@
+# Selected Cargo registry admission
+
+The component pass currently retains a registry reader before it creates its selected Cargo workspace. Its registry fetch and fetched-archive proof both address the original workspace lock, so a missing unrelated member can prevent admission of an otherwise complete selected graph.
+
+A correct change must issue the selected closure under the original configuration view, compiler-storage writer and registry custody, and bind its generated manifest and settled lock to the exact original selection, source cut, control, configuration and network grant. The full selected lock must be fetched and verified for all platforms. The same issued closure must then be retained through planning, compilation and path/provenance rebasing; nested requests must retain the original logical selection while proving the selected registry inputs. Settlement must not modify the held source. An online settlement must occur only under genuine registry write custody, while offline admission must respect the original grant.
+
+The current planner token is insufficient: it records issuance root and directory, but exposes neither an attested generated lock nor the complete selection identity. The registry source authority rejects a generated manifest outside the held checkout; its fetched proof reads and validates every registry package of the original lock. Replacing only the `cargo fetch` manifest therefore cannot safely establish readiness.
+
+The existing mirror must also be hardened before it can serve as authority. `mirrorIntactV1` currently checks that generated files exist, rather than checking their content against the selected manifest and allowed lock. Its repair deletes a damaged mirror after a non-atomic holder check would have run; another reader could acquire the mirror between that check and deletion. A correct solution needs a shared publication/retirement lease, integrity validation under that same custody, and a checked handoff to registry receipt and compiler. A trial change was removed because it lacked that atomic coordination.
+
+The focused test route was discovered with `repo test-file --dry-run` (suite `build-cargo-closure`). A 256 MiB native-capacity test was canceled when queued behind the release. No selected-admission change or successful focused test is claimed.

@@ -1,0 +1,642 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🦀️.rs
+@@ -1,6 +1,13 @@
+ //! 🧮️ Evaluation steps and tree building of the flow host: the bounded evaluation steps, blocked ports, dirty widget ids, the status trees and the tree and cluster tree built from the DAG. See [`super`].
+ 
+ use super::*;
++
++/// 🚦️ The parameter a node keeps its state in: metadata, never an input, changed by the widget change that sets it.
++pub const NODE_STATE_PARAM: &str = "$state";
++/// 🔀️ The state of a node that passes its input through.
++pub const NODE_BYPASSED: &str = "bypassed";
++/// ⛔️ The state of a node that gives nothing.
++pub const NODE_DISABLED: &str = "disabled";
+ 
+ /// 🚧️ The blocked ports of any widget of one borrowed graph: the graph is indexed once and compiled at most once.
+ pub struct FlowBlockedPorts<'a>{
+@@ -236,6 +243,7 @@
+         let (nodes, edges) = dag_host_snapshot_execution_rows(&fixture);
+         let mut tree = Self::tree_from_dag(&nodes, &edges);
+         Self::refuse_cycles(&mut tree, &semio_framework_artifact_flow_flow::FlowGraphIndex::new(host_snapshot.widgets(), host_snapshot.synapses()).cycles());
++        Self::apply_node_states(&mut tree, kind_infos);
+         neural::insert_conversions(&mut tree, &|kind| kind_infos.get(kind), &semio_os_flow_operators::flow_conversion_between);
+         tree
+     }
+@@ -248,19 +256,88 @@
+         for cycle in cycles {
+             let names = cycle.join(", ");
+             for neuron in tree.neurons.iter_mut().filter(|neuron| cycle.contains(&neuron.id.as_str())) {
+-                let failed = Dictionary::new()
+-                    .insert("error", NeuralValue::Atom(Atom::String(format!("cycle among nodes {names}"))))
+-                    .insert(neural::FAULT_KEY, NeuralValue::Dictionary(neural::fault("cycleAmong", &[("nodes", &names)])));
+-                std::mem::replace(&mut neuron.params, failed).retire_cold();
+-                neuron.kind = INPUT_KIND.to_string();
+-                if let Some(nested) = neuron.tree.take() {
+-                    nested.retire_cold();
+-                }
++                Self::fail_neuron(neuron, format!("cycle among nodes {names}"), neural::fault("cycleAmong", &[("nodes", &names)]));
+             }
+         }
+         tree.synapses.retain(|synapse| !cycles.iter().flatten().any(|member| *member == synapse.to));
+     }
+ 
++    /// 🚦️ Applies the node states of the tree. A disabled node has failed and says it is disabled. A bypassed node runs no
++    /// operator: each wire from it takes the source of its first wired input, in declared order, whose types fit the output,
++    /// and it fails when a wire finds none. Dependants report a failed node as their root cause.
++    ///
++    /// @see `🧪️tests/🚦️node-states/🧫️fixtures/🔣️.json`
++    pub fn apply_node_states(tree: &mut Tree, kind_infos: &HistoryFoldIndex<String, OperatorInfo>) {
++        let states: BTreeMap<String, String> = tree.neurons.iter().filter_map(|neuron| Some((neuron.id.clone(), neuron.params.get(NODE_STATE_PARAM).and_then(NeuralValue::as_atom).and_then(Atom::as_str)?.to_string()))).collect();
++        if states.is_empty() {
++            return;
++        }
++        let bypassed = |id: &str| states.get(id).is_some_and(|state| state == NODE_BYPASSED);
++        let infos: BTreeMap<&str, &OperatorInfo> = tree.neurons.iter().filter_map(|neuron| Some((neuron.id.as_str(), kind_infos.get(&neuron.kind)?))).collect();
++        let mut stuck = BTreeSet::<String>::new();
++        let mut rewired = Vec::new();
++        for (at, synapse) in tree.synapses.iter().enumerate() {
++            let (mut from, mut port) = (synapse.from.as_str(), synapse.from_port.as_str());
++            while bypassed(from) {
++                let Some(source) = Self::passed_through(&tree.synapses, &infos, from, port) else {
++                    stuck.insert(from.to_string());
++                    break;
++                };
++                (from, port) = source;
++            }
++            if from != synapse.from && !bypassed(from) {
++                rewired.push((at, from.to_string(), port.to_string()));
++            }
++        }
++        for neuron in &tree.neurons {
++            if bypassed(&neuron.id) && !tree.synapses.iter().any(|synapse| synapse.to == neuron.id) {
++                stuck.insert(neuron.id.clone());
++            }
++        }
++        drop(infos);
++        for (at, from, port) in rewired {
++            tree.synapses[at].from = from;
++            tree.synapses[at].from_port = port;
++        }
++        for neuron in &mut tree.neurons {
++            match states.get(&neuron.id).map(String::as_str) {
++                Some(NODE_DISABLED) => Self::fail_neuron(neuron, "the node is disabled".to_string(), neural::fault("nodeDisabled", &[])),
++                Some(NODE_BYPASSED) if stuck.contains(&neuron.id) => Self::fail_neuron(neuron, "the bypassed node has no input to pass through".to_string(), neural::fault("nodeBypassedNoInput", &[])),
++                Some(NODE_BYPASSED) => neuron.kind = OUTPUT_KIND.to_string(),
++                _ => {}
++            }
++        }
++        tree.synapses.retain(|synapse| !states.get(&synapse.to).is_some_and(|state| state == NODE_DISABLED));
++    }
++
++    /// 🔀️ The source a wire from output `port` of the bypassed node `id` takes instead.
++    fn passed_through<'t>(synapses: &'t [Synapse], infos: &BTreeMap<&str, &OperatorInfo>, id: &str, port: &str) -> Option<(&'t str, &'t str)> {
++        let wanted = Self::port_types(infos, id, port, false);
++        let fits = |synapse: &&'t Synapse| {
++            let offered = Self::port_types(infos, &synapse.from, &synapse.from_port, false);
++            wanted.is_empty() || offered.is_empty() || offered.iter().any(|value_type| wanted.contains(value_type))
++        };
++        let source = infos.get(id)?.inputs.iter().find_map(|input| synapses.iter().filter(|synapse| synapse.to == id && synapse.to_port == input.name).find(fits))?;
++        Some((source.from.as_str(), source.from_port.as_str()))
++    }
++
++    /// 🔌️ The declared value types of one port; an unnamed or `out` port is the first one.
++    fn port_types<'i>(infos: &BTreeMap<&str, &'i OperatorInfo>, id: &str, port: &str, input: bool) -> &'i [String] {
++        let Some(info) = infos.get(id).copied() else { return &[] };
++        let specs = if input { &info.inputs } else { &info.outputs };
++        specs.iter().find(|spec| spec.name == port).or_else(|| specs.first().filter(|_| port.is_empty() || port == "out")).map_or(&[], |spec| spec.value_types.as_slice())
++    }
++
++    /// 🧯️ Turns a neuron into one that has already failed with `message` and `fault`.
++    fn fail_neuron(neuron: &mut Neuron, message: String, fault: Dictionary) {
++        let failed = Dictionary::new().insert("error", NeuralValue::Atom(Atom::String(message))).insert(neural::FAULT_KEY, NeuralValue::Dictionary(fault));
++        std::mem::replace(&mut neuron.params, failed).retire_cold();
++        neuron.kind = INPUT_KIND.to_string();
++        if let Some(nested) = neuron.tree.take() {
++            nested.retire_cold();
++        }
++    }
++
+     // #region 🔗️DagTreeConversion
+     pub fn tree_from_dag(nodes: &[WireNode], edges: &[WireEdge]) -> Tree {
+         let neurons = nodes
+@@ -321,3 +398,7 @@
+ #[cfg(test)]
+ #[path = "🧪️tests/🔁️cycles/🦀️.rs"]
+ mod cycle_laws;
++
++#[cfg(test)]
++#[path = "🧪️tests/🚦️node-states/🦀️.rs"]
++mod node_state_laws;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧩️function/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧩️function/🦀️.rs
+@@ -105,7 +105,7 @@
+ pub const FAULT_KEY: &str = "$fault";
+ 
+ /// 🔖️ Every code the engine gives a failure it words itself. Texts of an operator carry none.
+-pub const FAULT_CODES: [&str; 24] = ["sourceFailed", "noChannel", "unknownKind", "missingInput", "cardinality", "mixedList", "cycle", "cycleAmong", "unknownFunction", "unknownMode", "recursionLimit", "maximumRange", "roundLimit", "whenBoolean", "itemsList", "mappedItems", "mappedDepth", "missingOutput", "keepBoolean", "againBoolean", "stateMissing", "item", "round", "omitted"];
++pub const FAULT_CODES: [&str; 26] = ["nodeDisabled", "nodeBypassedNoInput", "sourceFailed", "noChannel", "unknownKind", "missingInput", "cardinality", "mixedList", "cycle", "cycleAmong", "unknownFunction", "unknownMode", "recursionLimit", "maximumRange", "roundLimit", "whenBoolean", "itemsList", "mappedItems", "mappedDepth", "missingOutput", "keepBoolean", "againBoolean", "stateMissing", "item", "round", "omitted"];
+ 
+ /// 🏷️ The fault of one `code` with its arguments.
+ pub fn fault(code: &str, arguments: &[(&str, &str)]) -> Dictionary {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧯️error-words/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧯️error-words/🔣️.json
+@@ -36,6 +36,14 @@
+       "en": "The wires form a cycle between the nodes {nodes}",
+       "de": "Die Verbindungen bilden einen Kreis zwischen den Knoten {nodes}"
+     },
++    "nodeDisabled": {
++      "en": "The node is disabled",
++      "de": "Der Knoten ist deaktiviert"
++    },
++    "nodeBypassedNoInput": {
++      "en": "The bypassed node has no input to pass through",
++      "de": "Der übersprungene Knoten hat keinen Eingang zum Durchreichen"
++    },
+     "unknownFunction": {
+       "en": "The function `{name}` does not exist",
+       "de": "Die Funktion `{name}` gibt es nicht"
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🧪️tests/🚦️node-states/🦀️.rs
+@@ -0,0 +1,27 @@
++//! 🚦️ A disabled node gives nothing, a bypassed node passes its first fitting input through.
++
++use super::*;
++
++#[test]
++fn every_shared_node_state_rewires_and_fails_as_declared() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    let text = |value: &serde_json::Value| value.as_str().unwrap().to_string();
++    let channels = |ports: &serde_json::Value| ports.as_array().unwrap().iter().map(|port| neural::ChannelSpec::any(port[0].as_str().unwrap()).with_value_types(&[text(&port[1])])).collect::<Vec<_>>();
++    let kinds: HistoryFoldIndex<String, OperatorInfo> = fixture["operators"].as_object().unwrap().iter().map(|(id, operator)| (id.clone(), OperatorInfo { id: id.clone(), inputs: channels(&operator["inputs"]), outputs: channels(&operator["outputs"]), ..Default::default() })).collect();
++    for row in fixture["cases"].as_array().unwrap() {
++        let neurons = row["nodes"].as_array().unwrap().iter().map(|node| {
++            let params = node.get("state").map_or_else(Dictionary::new, |state| Dictionary::new().insert(NODE_STATE_PARAM, NeuralValue::Atom(Atom::String(text(state)))));
++            Neuron { id: text(&node["id"]), kind: text(&node["kind"]), params, tree: None }
++        }).collect();
++        let synapses = row["wires"].as_array().unwrap().iter().enumerate().map(|(index, wire)| Synapse { id: format!("w{index}"), from: text(&wire[0]), from_port: text(&wire[1]), to: text(&wire[2]), to_port: text(&wire[3]) }).collect();
++        let mut tree = Tree { neurons, synapses };
++        FlowHost::apply_node_states(&mut tree, &kinds);
++        let wires: Vec<[&str; 4]> = tree.synapses.iter().map(|synapse| [synapse.from.as_str(), synapse.from_port.as_str(), synapse.to.as_str(), synapse.to_port.as_str()]).collect();
++        assert_eq!(serde_json::json!(wires), row["expect"]["wires"], "{}", row["name"]);
++        for neuron in &tree.neurons {
++            let code = neuron.params.get(neural::FAULT_KEY).and_then(NeuralValue::as_dictionary).and_then(|fault| fault.get("code")).and_then(NeuralValue::as_atom).and_then(Atom::as_str);
++            assert_eq!(code, row["expect"]["failed"][neuron.id.as_str()].as_str(), "{} {}", row["name"], neuron.id);
++        }
++        tree.retire_cold();
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🧪️tests/🚦️node-states/🧫️fixtures/🔣️.json
+@@ -0,0 +1,420 @@
++{
++  "operators": {
++    "source": {
++      "inputs": [],
++      "outputs": [
++        [
++          "number",
++          "number"
++        ],
++        [
++          "label",
++          "text"
++        ]
++      ]
++    },
++    "scale": {
++      "inputs": [
++        [
++          "label",
++          "text"
++        ],
++        [
++          "value",
++          "number"
++        ],
++        [
++          "factor",
++          "number"
++        ]
++      ],
++      "outputs": [
++        [
++          "result",
++          "number"
++        ]
++      ]
++    },
++    "sink": {
++      "inputs": [
++        [
++          "value",
++          "number"
++        ]
++      ],
++      "outputs": [
++        [
++          "result",
++          "number"
++        ]
++      ]
++    }
++  },
++  "cases": [
++    {
++      "name": "no state",
++      "nodes": [
++        {
++          "id": "a",
++          "kind": "source"
++        },
++        {
++          "id": "b",
++          "kind": "scale"
++        },
++        {
++          "id": "c",
++          "kind": "scale"
++        },
++        {
++          "id": "d",
++          "kind": "sink"
++        }
++      ],
++      "wires": [
++        [
++          "a",
++          "label",
++          "b",
++          "label"
++        ],
++        [
++          "a",
++          "number",
++          "b",
++          "value"
++        ],
++        [
++          "b",
++          "result",
++          "c",
++          "value"
++        ],
++        [
++          "c",
++          "result",
++          "d",
++          "value"
++        ]
++      ],
++      "expect": {
++        "wires": [
++          [
++            "a",
++            "label",
++            "b",
++            "label"
++          ],
++          [
++            "a",
++            "number",
++            "b",
++            "value"
++          ],
++          [
++            "b",
++            "result",
++            "c",
++            "value"
++          ],
++          [
++            "c",
++            "result",
++            "d",
++            "value"
++          ]
++        ],
++        "failed": {}
++      }
++    },
++    {
++      "name": "bypass takes the first input whose type fits",
++      "nodes": [
++        {
++          "id": "a",
++          "kind": "source"
++        },
++        {
++          "id": "b",
++          "kind": "scale",
++          "state": "bypassed"
++        },
++        {
++          "id": "c",
++          "kind": "scale"
++        },
++        {
++          "id": "d",
++          "kind": "sink"
++        }
++      ],
++      "wires": [
++        [
++          "a",
++          "label",
++          "b",
++          "label"
++        ],
++        [
++          "a",
++          "number",
++          "b",
++          "value"
++        ],
++        [
++          "b",
++          "result",
++          "c",
++          "value"
++        ],
++        [
++          "c",
++          "result",
++          "d",
++          "value"
++        ]
++      ],
++      "expect": {
++        "wires": [
++          [
++            "a",
++            "label",
++            "b",
++            "label"
++          ],
++          [
++            "a",
++            "number",
++            "b",
++            "value"
++          ],
++          [
++            "a",
++            "number",
++            "c",
++            "value"
++          ],
++          [
++            "c",
++            "result",
++            "d",
++            "value"
++          ]
++        ],
++        "failed": {}
++      }
++    },
++    {
++      "name": "two bypassed nodes in a row",
++      "nodes": [
++        {
++          "id": "a",
++          "kind": "source"
++        },
++        {
++          "id": "b",
++          "kind": "scale",
++          "state": "bypassed"
++        },
++        {
++          "id": "c",
++          "kind": "scale",
++          "state": "bypassed"
++        },
++        {
++          "id": "d",
++          "kind": "sink"
++        }
++      ],
++      "wires": [
++        [
++          "a",
++          "label",
++          "b",
++          "label"
++        ],
++        [
++          "a",
++          "number",
++          "b",
++          "value"
++        ],
++        [
++          "b",
++          "result",
++          "c",
++          "value"
++        ],
++        [
++          "c",
++          "result",
++          "d",
++          "value"
++        ]
++      ],
++      "expect": {
++        "wires": [
++          [
++            "a",
++            "label",
++            "b",
++            "label"
++          ],
++          [
++            "a",
++            "number",
++            "b",
++            "value"
++          ],
++          [
++            "a",
++            "number",
++            "c",
++            "value"
++          ],
++          [
++            "a",
++            "number",
++            "d",
++            "value"
++          ]
++        ],
++        "failed": {}
++      }
++    },
++    {
++      "name": "bypass without a fitting input fails",
++      "nodes": [
++        {
++          "id": "a",
++          "kind": "source"
++        },
++        {
++          "id": "b",
++          "kind": "scale",
++          "state": "bypassed"
++        },
++        {
++          "id": "c",
++          "kind": "scale"
++        },
++        {
++          "id": "d",
++          "kind": "sink"
++        }
++      ],
++      "wires": [
++        [
++          "a",
++          "label",
++          "b",
++          "label"
++        ],
++        [
++          "b",
++          "result",
++          "c",
++          "value"
++        ],
++        [
++          "c",
++          "result",
++          "d",
++          "value"
++        ]
++      ],
++      "expect": {
++        "wires": [
++          [
++            "a",
++            "label",
++            "b",
++            "label"
++          ],
++          [
++            "b",
++            "result",
++            "c",
++            "value"
++          ],
++          [
++            "c",
++            "result",
++            "d",
++            "value"
++          ]
++        ],
++        "failed": {
++          "b": "nodeBypassedNoInput"
++        }
++      }
++    },
++    {
++      "name": "a disabled node loses its inputs and keeps its dependants",
++      "nodes": [
++        {
++          "id": "a",
++          "kind": "source"
++        },
++        {
++          "id": "b",
++          "kind": "scale",
++          "state": "disabled"
++        },
++        {
++          "id": "c",
++          "kind": "scale"
++        },
++        {
++          "id": "d",
++          "kind": "sink"
++        }
++      ],
++      "wires": [
++        [
++          "a",
++          "label",
++          "b",
++          "label"
++        ],
++        [
++          "a",
++          "number",
++          "b",
++          "value"
++        ],
++        [
++          "b",
++          "result",
++          "c",
++          "value"
++        ],
++        [
++          "c",
++          "result",
++          "d",
++          "value"
++        ]
++      ],
++      "expect": {
++        "wires": [
++          [
++            "b",
++            "result",
++            "c",
++            "value"
++          ],
++          [
++            "c",
++            "result",
++            "d",
++            "value"
++          ]
++        ],
++        "failed": {
++          "b": "nodeDisabled"
++        }
++      }
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🧪️tests/🚦️node-states/🟦️.test.ts
+@@ -0,0 +1,29 @@
++/** 🔮️ A second implementation of the node states answers the shared cases. */
++import { expect, test } from "bun:test";
++import fixture from "./🧫️fixtures/🔣️.json";
++
++type Wire = [string, string, string, string];
++type Node = { id: string; kind: string; state?: string };
++const operators = fixture.operators as unknown as Record<string, { inputs: [string, string][]; outputs: [string, string][] }>;
++
++function apply(nodes: Node[], wires: Wire[]) {
++  const node = new Map(nodes.map((entry) => [entry.id, entry]));
++  const typeOf = (id: string, port: string) => operators[node.get(id)!.kind]!.outputs.find(([name]) => name === port)![1];
++  const failed: Record<string, string> = {};
++  const source = (id: string, port: string): [string, string] | undefined => {
++    if (node.get(id)!.state !== "bypassed") return [id, port];
++    for (const [name] of operators[node.get(id)!.kind]!.inputs) {
++      const wire = wires.find(([from, fromPort, to, toPort]) => to === id && toPort === name && typeOf(from, fromPort) === typeOf(id, port));
++      if (wire) return source(wire[0], wire[1]);
++    }
++    failed[id] = "nodeBypassedNoInput";
++    return undefined;
++  };
++  const rewired = wires.map(([from, fromPort, to, toPort]): Wire => [...(source(from, fromPort) ?? [from, fromPort]), to, toPort]);
++  for (const entry of nodes) if (entry.state === "disabled") failed[entry.id] = "nodeDisabled";
++  return { wires: rewired.filter(([, , to]) => node.get(to)!.state !== "disabled"), failed };
++}
++
++test.each(fixture.cases.map((row) => [row.name, row] as const))("%s", (_, row) => {
++  expect(apply(row.nodes as Node[], row.wires as Wire[])).toEqual(row.expect as unknown as ReturnType<typeof apply>);
++});

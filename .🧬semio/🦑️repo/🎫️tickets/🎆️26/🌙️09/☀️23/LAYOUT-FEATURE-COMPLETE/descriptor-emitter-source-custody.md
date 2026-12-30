@@ -1,0 +1,13 @@
+# Descriptor emitter reuse across held release cuts
+
+The same held Layout guest source was recognized by both managed component attempts. The earlier attempts `20261227T122358571Z-34140-nzj5mu` and `20261227T130503550Z-95046-742bl8` borrowed a fresh descriptor emitter and continued immediately. The current attempt `20261227T131320176Z-46688-jyyk46` detected 106 changed compiler inputs in the shared emitter publication, beginning with `Cargo.lock`. It correctly refused the mismatched tool and entered a separate 548-unit prerequisite plan in physical lane `q6f3a20`. Its target Layout lane `pe97661` is separate and still retains the previously compiled guest units.
+
+`ensureFreshDescriptorEmitterV1` in the OS descriptor emitter owner inspects one shared tool artifact per platform and mode. It checks compiler provenance and every recorded input against the requested source root. An already matching shared emitter can be issued into the current release's private nonce-qualified handoff. Publishing another valid source generation to the shared slot prevents later callers of an earlier held source cut from finding the previously matching tool there. The handoff validates the binary, compiler receipt and compiler index digests. Relaxing freshness or accepting a previous caller's token would be incorrect.
+
+## Bounded reuse design
+
+Retain a reusable managed emitter artifact keyed by the exact source cut, platform and build mode while an affected cut is in use. Reuse its compiled witnesses and the existing binary, compiler inventory and source-root validation. After successful validation, issue the existing nonce-qualified handoff for the current caller from that checked artifact. Keep the compatibility check on all paths, including a shared reference that appears current. Rebuild only if neither matching managed publication validates. Reclamation may remove unheld generations. Live cut A and cut B must have independent eligible publications when both are held.
+
+The neutral regression is an interleaved release of A, B and A. A and B have different lock and source digests, and the final A must reuse exactly A's binary and compiler records in a newly scoped handoff. Removing or corrupting one artifact must trigger the existing rebuild, and a cross-cut candidate must be refused even if its binary matches. A post-cancel invocation must not reuse an incomplete artifact. Test the lifecycle through the existing emitter publication ports, and test the identity ordering independently with a SQLite lookup over platform, mode and exact source digest.
+
+This design is for a future change in the shared tool owner. Active release compilation and emitter validation were left intact.

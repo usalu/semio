@@ -1,0 +1,10 @@
+const mode = process.argv[2];
+if (mode !== "fresh" && mode !== "shared") throw Error("Specify fresh or shared");
+const settings = { loader: "ts", trimUnusedImports: false } as const;
+const inputs = Array.from({ length: 64 }, (_, file) => Array.from({ length: 30 }, (_, index) => `export { V${index} } from "./${file}-${index}.ts";`).join("\n"));
+const initial = process.memoryUsage.rss();
+const shared = mode === "shared" ? new Bun.Transpiler(settings) : undefined;
+let imports = 0;
+const start = performance.now();
+for (const input of inputs) imports += (shared ?? new Bun.Transpiler(settings)).scan(input).imports.length;
+console.log(JSON.stringify({ mode, files: inputs.length, imports, elapsedMs: Math.round(performance.now() - start), rssDeltaBytes: process.memoryUsage.rss() - initial, peakRssKiB: process.resourceUsage().maxRSS }));

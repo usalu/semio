@@ -63,6 +63,7 @@ import copy
 import importlib.util
 import json
 import os
+import re
 import sys
 
 from semio_repo_test import Adapter, Outcome
@@ -339,18 +340,18 @@ TAXONOMY = ("🧪️tests", "🧫️fixtures", "📇️mutation-leaf-taxonomy-v2
 
 
 def declare_edit_rules(subset):
-    """📜️ Declares the subset's kinds from the `edits` mappings of the committed mutation-leaf taxonomy."""
+    """📜️ Declares the subset's kinds from the `edits` mappings of the committed mutation-leaf taxonomy; a standard name that matches no row is an error, never a run without rules."""
     artifact = subset.standard.lower().replace(" ", "")
     folder = os.path.dirname(os.path.abspath(__file__))
-    while True:
-        path = os.path.join(folder, *TAXONOMY)
-        if os.path.isfile(path):
-            with open(path, encoding="utf-8") as handle:
-                declare_kinds([row for row in json.load(handle)["rows"] if row["artifact"].endswith(artifact)])
-            return
+    while not os.path.isfile(path := os.path.join(folder, *TAXONOMY)):
         if os.path.dirname(folder) == folder:
-            return
+            raise LookupError("mutation-leaf taxonomy not found / Mutationsblatt-Taxonomie nicht gefunden: %s" % "/".join(TAXONOMY))
         folder = os.path.dirname(folder)
+    with open(path, encoding="utf-8") as handle:
+        rows = [row for row in json.load(handle)["rows"] if re.sub("[^a-z0-9]", "", row["artifact"]) == artifact]
+    if not rows:
+        raise LookupError("standard %r matches no taxonomy row / Norm %r passt auf keine Taxonomie-Zeile" % (subset.standard, subset.standard))
+    declare_kinds(rows)
 
 
 def build_adapter(subset):

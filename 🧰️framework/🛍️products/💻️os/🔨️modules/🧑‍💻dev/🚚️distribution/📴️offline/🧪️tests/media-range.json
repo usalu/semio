@@ -1,0 +1,73 @@
+{
+  "path": "credits.mp4",
+  "hex": "00000014667479706d703432000000006d703432",
+  "requests": [
+    {
+      "method": "GET",
+      "range": "bytes=0-3",
+      "status": 206,
+      "contents": "00000014",
+      "contentRange": "bytes 0-3/20"
+    },
+    {
+      "method": "GET",
+      "range": "bytes=4-",
+      "status": 206,
+      "contents": "667479706d703432000000006d703432",
+      "contentRange": "bytes 4-19/20"
+    },
+    {
+      "method": "GET",
+      "range": "bytes=-4",
+      "status": 206,
+      "contents": "6d703432",
+      "contentRange": "bytes 16-19/20"
+    },
+    {
+      "method": "GET",
+      "range": "bytes=18-200",
+      "status": 206,
+      "contents": "3432",
+      "contentRange": "bytes 18-19/20"
+    },
+    {
+      "method": "GET",
+      "range": "bytes=40-41",
+      "status": 416,
+      "contents": ""
+    },
+    {
+      "method": "GET",
+      "range": "bytes=-0",
+      "status": 416,
+      "contents": ""
+    },
+    {
+      "method": "GET",
+      "range": "bytes=0-3,8-10",
+      "status": 200,
+      "contents": "00000014667479706d703432000000006d703432"
+    },
+    {
+      "method": "GET",
+      "range": "units=0-3",
+      "status": 200,
+      "contents": "00000014667479706d703432000000006d703432"
+    },
+    {
+      "method": "GET",
+      "range": "bytes=0-3",
+      "ifRange": "\"old-version\"",
+      "status": 200,
+      "contents": "00000014667479706d703432000000006d703432"
+    },
+    {
+      "method": "HEAD",
+      "range": "bytes=0-3",
+      "status": 200,
+      "contents": ""
+    }
+  ],
+  "mime": "video/mp4",
+  "packedPath": "media.core.wasm.gz.bin"
+}

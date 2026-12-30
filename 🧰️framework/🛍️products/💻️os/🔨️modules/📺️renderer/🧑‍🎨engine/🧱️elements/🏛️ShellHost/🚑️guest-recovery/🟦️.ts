@@ -22,11 +22,12 @@ export interface GuestRecoveryPortV1<D extends GuestRecoveryDocumentV1> {
   /** 🪪️ Shows the new instance in place of `previous`; `reopens` says that a document will be opened in it, so nothing else may fill or save it meanwhile. */
   readonly adopt: (previous: number, instanceId: number, reopens: boolean) => void;
   readonly reopen: (document: D, instanceId: number) => Promise<boolean>;
+  readonly ready: (instanceId: number) => void;
 }
 
 export type GuestRecoveryStatusV1 = Readonly<{ key: string; phase: "restarting" | "restarted" | "stopped"; unsaved: boolean; archive?: Uint8Array | undefined }>;
 
-type GuestSubjectV1<D extends GuestRecoveryDocumentV1> = { port: GuestRecoveryPortV1<D>; instanceId: number; documents: readonly D[]; crashes: number[]; attempt: number };
+type GuestSubjectV1<D extends GuestRecoveryDocumentV1> = { port: GuestRecoveryPortV1<D>; instanceId: number; documents: readonly D[]; crashes: number[]; attempt: number; recovering: boolean };
 
 /** 🔁️ One crash history per program of the shell: it restarts after a crash and stops after {@link GUEST_CRASH_LIMIT_V1} crashes within {@link GUEST_CRASH_WINDOW_MS_V1}. */
 export class GuestRecoveryV1<D extends GuestRecoveryDocumentV1> {
@@ -41,12 +42,28 @@ export class GuestRecoveryV1<D extends GuestRecoveryDocumentV1> {
   }
 
   lost(key: string, instanceId: number, port: GuestRecoveryPortV1<D>): Promise<void> {
-    const subject = this.subjects.get(key) ?? { port, instanceId, documents: [], crashes: [], attempt: 0 };
+    const subject = this.subjects.get(key) ?? { port, instanceId, documents: [], crashes: [], attempt: 0, recovering: false };
     this.subjects.set(key, subject);
-    const documents = port.documents(instanceId).map((document) => (document.archive ? document : { ...document, archive: subject.documents.find((earlier) => earlier.key === document.key)?.archive }));
-    Object.assign(subject, { port, instanceId, documents: documents.length ? documents : subject.documents });
-    for (const document of documents) port.close(document);
+    const recovering = subject.recovering;
+    Object.assign(subject, { port, instanceId, recovering: true });
+    this.closeDocuments(subject, port, instanceId, recovering);
     return this.crashed(key, subject);
+  }
+
+  private closeDocuments(subject: GuestSubjectV1<D>, port: GuestRecoveryPortV1<D>, instanceId: number, keepPending: boolean): void {
+    const previous = new Map(subject.documents.map(document => [document.key, document]));
+    const retained = keepPending ? new Map(previous) : new Map<string, D>();
+    const live = port.documents(instanceId);
+    for (const document of live) {
+      const earlier = previous.get(document.key);
+      retained.set(document.key, {
+        ...document,
+        archive: document.archive ?? earlier?.archive,
+        unsaved: document.unsaved || (keepPending && earlier?.unsaved === true),
+      });
+    }
+    subject.documents = [...retained.values()];
+    for (const document of live) port.close(document);
   }
 
   retry(key: string): Promise<void> {
@@ -71,23 +88,36 @@ export class GuestRecoveryV1<D extends GuestRecoveryDocumentV1> {
   }
 
   private async restart(key: string, subject: GuestSubjectV1<D>): Promise<void> {
+    const { port, instanceId: previous, documents } = subject;
     const attempt = (subject.attempt += 1);
     const superseded = (): boolean => subject.attempt !== attempt;
     this.announce(key, subject, "restarting");
+    let instanceId: number | undefined;
     try {
-      const instanceId = await subject.port.create();
-      if (superseded()) return await subject.port.destroy(instanceId);
-      subject.port.adopt(subject.instanceId, instanceId, subject.documents.length > 0);
+      instanceId = await port.create();
+      if (superseded()) return await port.destroy(instanceId);
+      port.adopt(previous, instanceId, documents.length > 0);
       subject.instanceId = instanceId;
-      for (const document of subject.documents) {
-        const reopened = await subject.port.reopen(document, instanceId);
+      for (const document of documents) {
+        const reopened = await port.reopen(document, instanceId);
         if (superseded()) return;
         if (!reopened) throw new Error("guest-recovery.document-not-reopened");
       }
+      port.ready(instanceId);
+      subject.recovering = false;
       this.announce(key, subject, "restarted");
     } catch (error) {
       if (superseded()) return;
       console.error(`[os-shell] ${key} could not be restarted`, error);
+      if (instanceId !== undefined) {
+        try {
+          try { this.closeDocuments(subject, port, instanceId, true); }
+          finally { await port.destroy(instanceId); }
+        } catch (retirementError) {
+          console.error(`[os-shell] ${key} could not retire its failed replacement`, retirementError);
+        }
+        if (superseded()) return;
+      }
       await this.crashed(key, subject);
     }
   }
@@ -106,6 +136,8 @@ const GUEST_RECOVERY_TEXT_V1 = {
     unwritable: "Changes cannot be saved. Editing is paused until they can.",
     retry: "Try again",
     saveCopy: "Save a copy",
+    downloadStored: "Download the stored file",
+    preparingStored: "Preparing the stored file…",
     reload: "Reload",
     checkingSavedEdits: "Checking saved edits",
     layoutRestored: "The editor was restarted, but its windows were gone. The default layout was restored.",
@@ -118,6 +150,8 @@ const GUEST_RECOVERY_TEXT_V1 = {
     unwritable: "Änderungen können nicht gespeichert werden. Die Bearbeitung ruht, bis das wieder geht.",
     retry: "Erneut versuchen",
     saveCopy: "Kopie speichern",
+    downloadStored: "Gespeicherte Datei herunterladen",
+    preparingStored: "Gespeicherte Datei wird vorbereitet…",
     reload: "Neu laden",
     checkingSavedEdits: "Gespeicherte Änderungen werden geprüft",
     layoutRestored: "Der Editor wurde neu gestartet, aber seine Fenster fehlten. Die Standardanordnung wurde wiederhergestellt.",

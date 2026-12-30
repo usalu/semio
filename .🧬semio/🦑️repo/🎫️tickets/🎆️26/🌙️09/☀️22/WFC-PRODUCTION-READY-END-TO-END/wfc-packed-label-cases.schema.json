@@ -1,0 +1,109 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "descriptor",
+    "queries",
+    "paths"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "descriptor": {
+      "type": "object",
+      "required": [
+        "manifest"
+      ]
+    },
+    "queries": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "variant",
+          "example",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "variant": {
+            "type": "string"
+          },
+          "example": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "object",
+            "required": [
+              "example",
+              "fill"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "example": {
+                "type": "object",
+                "required": [
+                  "en",
+                  "de"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "de": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "fill": {
+                "type": "object",
+                "required": [
+                  "en",
+                  "de"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "de": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "paths": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "release",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "release": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expected": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

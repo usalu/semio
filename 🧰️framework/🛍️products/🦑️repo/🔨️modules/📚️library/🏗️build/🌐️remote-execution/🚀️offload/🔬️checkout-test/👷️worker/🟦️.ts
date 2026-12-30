@@ -22,6 +22,8 @@ import {checkoutWaitReporterV1} from "../🧭️replica/🕰️wait/🟦️.ts";
 import {REMOTE_OPERATION_POLICY_V1,REMOTE_OPERATION_PROPERTY_V1,remoteOperationIsRequestV1,remoteOperationTableV1,type RemoteOperationRequestV1} from "../../🛰️remote-operation/📐️policy/🟦️.ts";
 import type {RemoteOperationsV1} from "../../🛰️remote-operation/👷️worker/🟦️.ts";
 import {createImplementationFlightV1,implementationPromotionOffsetV1} from "../🛫️flight/🟦️.ts";
+import {implementationBehindMemoryV1} from "../🛫️flight/🧠️memory/🟦️.ts";
+import {publishReadyPromotedV1} from "../../../🛰️sidecar/🚦️ready/🍽️serving/📅️promoted/🟦️.ts";
 import {runBoundedPromotionV1} from "../🛫️flight/🪓️deadline/🟦️.ts";
 import portSchema from "../🍽️serves/🧬️schema/🔣️.json" with {type:"json"};
 import type {SealedLiveExactV1} from "../../../../🏛️sealed/🪞️live-exact/🟦️.ts";
@@ -267,13 +269,13 @@ export async function detectWorkerCheckoutTestsV1(root:string,environment:Enviro
  const stage=ready.readyStageEnvironmentV1(environment,root,home),overlay=remote.landWorkerOverlayV1(root,environment),{totalmem}=await import("node:os"),policy=await import("../../🛰️remote-operation/📐️policy/🟦️.ts"),declared=policy.REMOTE_OPERATION_POLICY_V1.capabilities,table=policy.remoteOperationTableV1();let processReadyUntil:number|undefined;
  const refreshProperties=async(signal:AbortSignal)=>{signal.throwIfAborted();if(!table.has("dev process-matrix"))return;try{processReadyUntil=await(await import("../../🛰️remote-operation/🧾️process-matrix/🚦️readiness/🏠️local.ts")).requireProcessMatrixReadinessV1(root,replica.origin,stage,AbortSignal.any([signal,AbortSignal.timeout(2500)]));}catch{processReadyUntil=undefined;signal.throwIfAborted();}};
  await refreshProperties(new AbortController().signal);const capabilitiesNow=()=>workerRemoteCapabilitiesV1(declared,totalmem()/1048576,processReadyUntil);
- const{localImplementationV1:localImplementation}=await import("../../🛰️remote-operation/🪜️implementation-floor/🟦️.ts");
+ const{localImplementationV1:localImplementation,IMPLEMENTATION_TASK_ENTRY_V1:taskEntry}=await import("../../🛰️remote-operation/🪜️implementation-floor/🟦️.ts");
  const sealed=promoteImplementationV1(root,repo,stage);
  sealed.subscribe(createPromotionFailurePublisherV1({store:()=>readFleetMachineV1(root)?.storeRoot,origin:replica.origin}));
  const programs=createTestFileProgramHoldV1();
  const operations=(await import("../../🛰️remote-operation/👷️worker/🟦️.ts")).createRemoteOperationsV1({programs,root,replica,repo,environment:stage,overlay,table,withheld:()=>ready.readyWithheldOfStoreV1(readFleetMachineV1(root)?.storeRoot,replica.origin),capabilities:capabilitiesNow(),capabilitiesNow,available:signal=>remoteExecutionAvailableMegabytesV1(environment,signal),publish:(await import("../../🛰️remote-operation/🧲️adopt/🟦️.ts")).publishedAdoptionOfV1(root,stage,replica.origin),artifacts:async()=>{const{openOffloadSessionV1}=await import("../../🟦️.ts"),session=await openOffloadSessionV1({root:machinePathV1(root,".cache","f","remote-operations","memo"),workspace:root,environment:stage,queue:true});return"decline"in session?undefined:{content:session.content,instance:session.instance};},implementation:{current:()=>localImplementation(root,stage),promote:sealed.promote}});
  const pinned=createCheckoutTestPinnedStateV1(root);
- const checkout=createCheckoutTestsV1({programs,root,replica,repo,environment:stage,overlay,operations,previous:pinned.previous,held:pinned.held,processReadyUntil:()=>processReadyUntil,refreshProperties,implementation:sealed,refused:message=>writeLauncherRefusalV1(root,message),published:verdict=>{void publishReadyServingV1({store:readFleetMachineV1(root)?.storeRoot,origin:replica.origin,verdict});}});
+ const checkout=createCheckoutTestsV1({programs,root,replica,repo,environment:stage,overlay,operations,previous:pinned.previous,held:pinned.held,processReadyUntil:()=>processReadyUntil,refreshProperties,implementation:sealed,refused:message=>writeLauncherRefusalV1(root,message),published:verdict=>{const store=readFleetMachineV1(root)?.storeRoot;void publishReadyServingV1({store,origin:replica.origin,verdict});void publishReadyPromotedV1({store,origin:replica.origin,promotion:localImplementation(root,stage,taskEntry),behindSinceMs:sealed.behind?.()?.sinceMs??implementationBehindMemoryV1(root).read()??null});}});
  return Object.freeze({...checkout,get properties(){return checkout.properties;},
   async beginRetainedRust(bytes:Uint8Array,schedule:RetainedRustWorkerScheduleV1,signal:AbortSignal){
    const {beginRetainedRustTransportV1}=await import("../../../../🦀️test-rust/📸️retained/🚚️transport/👷️worker.ts");
@@ -305,7 +307,7 @@ export function promoteImplementationV1(root:string,repo:string,environment:Envi
   const replica=fleetCheckoutReplicaV1(root,undefined,launcherFleetReaderV1(environment));
   return replica!==undefined&&await readyServingSealedV1({store:readFleetMachineV1(root)?.storeRoot,origins:(await replica.peers?.(undefined,signal,undefined,capability??undefined)??[]).filter(origin=>origin!==replica.origin),nowMs:Date.now()});
  };
- const flight=createImplementationFlightV1({now,...origin===undefined?{}:{debounce:{quietMilliseconds:CHECKOUT_SERVES_POLICY_V1.promotionQuietMilliseconds,maximumMilliseconds:CHECKOUT_SERVES_POLICY_V1.promotionMaximumMilliseconds,offsetMilliseconds:implementationPromotionOffsetV1(origin,CHECKOUT_SERVES_POLICY_V1.promotionSpreadMilliseconds)}},prove:proven,inputs:also=>sealedInputsFingerprintV1(root,also),async promote(signal,waiting){
+ const flight=createImplementationFlightV1({now,memory:implementationBehindMemoryV1(root),...origin===undefined?{}:{debounce:{quietMilliseconds:CHECKOUT_SERVES_POLICY_V1.promotionQuietMilliseconds,maximumMilliseconds:CHECKOUT_SERVES_POLICY_V1.promotionMaximumMilliseconds,offsetMilliseconds:implementationPromotionOffsetV1(origin,CHECKOUT_SERVES_POLICY_V1.promotionSpreadMilliseconds)}},prove:proven,inputs:also=>sealedInputsFingerprintV1(root,also),async promote(signal,waiting){
   const ran=await runBoundedPromotionV1({command:repo,args:["test-file"],cwd:root,environment:{...environment,SEMIO_REPO_SEAL:"promote"},signal,limitMilliseconds,waitLimitMilliseconds,waiting,graceMilliseconds:CHECKOUT_SERVES_POLICY_V1.promotionGraceMilliseconds});
   if(ran.code===0&&ran.expired===null&&ran.failure===undefined)return{ready:true,detail:""};
   const gaveUp=ran.expired===null&&ran.failure===undefined?ran.output.split("\n").map(line=>({line,match:new RegExp(CHECKOUT_SERVES_POLICY_V1.deferredPattern,"u").exec(line)})).find(row=>row.match!==null):undefined;

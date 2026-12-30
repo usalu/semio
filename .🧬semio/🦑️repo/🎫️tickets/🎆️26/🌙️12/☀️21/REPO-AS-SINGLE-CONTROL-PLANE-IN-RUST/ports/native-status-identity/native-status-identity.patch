@@ -1,0 +1,83 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🪪️identity/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🪪️identity/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🪪️ Derives the graph host's implementation and endpoint. The identity is data of the checkout (the revision files its service policy lists, hashed as the service's own client hashes them), never a comparison of the tree with the compiled schema.
+ 
+-use super::{Environment, LIBRARY};
++use super::{version, Environment, LIBRARY};
+ use semio_framework_hash::sha256_hex;
+ use serde_json::Value;
+ use std::fs;
+@@ -44,6 +44,11 @@
+     Ok(Some(sha256_hex(format!("live\0{root}\0{seal}\0{revision}").as_bytes())))
+ }
+ 
++/// 🩺️ The identity a reading verb asks for: the door digest of the sealed mode that runs a command. `None` leaves the read to the sealed door's own program. A verb that starts or stops a service takes `implementation`.
++pub(super) fn published(env: Environment<'_>) -> Option<String> {
++    version::runs_sealed(env).then(|| env("SEMIO_SEALED_DOOR_DIGEST").filter(|value| digest(value, 64))).flatten()
++}
++
+ pub(super) struct Runtime {
+     pub(super) directory: PathBuf,
+     pub(super) endpoint: PathBuf,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🦀️.rs
+@@ -222,10 +222,7 @@
+     let registry = version::registry(&root).ok()?;
+     let protocol = version::language_protocol(&root, &registry).ok()?;
+     let language = version::language(&protocol, registry["languages"].as_array()?, args, &env, version::system_languages).ok()?;
+-    let implementation = match identity::implementation(&root, &env) {
+-        Ok(implementation) => implementation?,
+-        Err(path) => return record(&root, args, &env, 1, true, vec![text(language, "host-status-identity", &[("path", json!(path.to_string_lossy()))])]),
+-    };
++    let implementation = identity::published(&env)?;
+     let runtime = identity::runtime(&implementation, &checkout, &env)?;
+     let timeout = Duration::from_millis(host_policy()["statusReplyMilliseconds"].as_u64()?);
+     let interrupt = Interrupt::listen().ok()?;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🩺️status-native/policy.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🩺️status-native/policy.rs
+@@ -51,3 +51,12 @@
+         }
+     }
+ }
++
++#[test]
++fn a_read_asks_for_the_door_digest_of_the_mode_that_runs_a_command() {
++    let rows: Value = serde_json::from_str(include_str!("published.json")).unwrap();
++    for row in rows.as_array().unwrap() {
++        let env = |name: &str| row["environment"][name].as_str().map(str::to_owned);
++        assert_eq!(published(&env).as_deref(), row["published"].as_str(), "{row}");
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🩺️status-native/published.json
+@@ -0,0 +1,13 @@
++[
++  {"environment": {"SEMIO_SEALED_DOOR_DIGEST": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}, "published": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
++  {"environment": {"SEMIO_REPO_SEAL": "sealed", "SEMIO_SEALED_DOOR_DIGEST": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}, "published": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
++  {"environment": {"SEMIO_REPO_SEAL": "", "SEMIO_SEALED_DOOR_DIGEST": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}, "published": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
++  {"environment": {"SEMIO_REPO_SEAL": "Sealed", "SEMIO_SEALED_DOOR_DIGEST": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}, "published": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
++  {"environment": {"SEMIO_REPO_SEAL": "sealed", "SEMIO_SOURCE_SNAPSHOT": "fixture", "SEMIO_SEALED_DOOR_DIGEST": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}, "published": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
++  {"environment": {"SEMIO_REPO_SEAL": "promote", "SEMIO_SEALED_DOOR_DIGEST": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}, "published": null},
++  {"environment": {"SEMIO_REPO_SEAL": "live", "SEMIO_SEALED_DOOR_DIGEST": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}, "published": null},
++  {"environment": {}, "published": null},
++  {"environment": {"SEMIO_SEALED_DOOR_DIGEST": ""}, "published": null},
++  {"environment": {"SEMIO_SEALED_DOOR_DIGEST": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde"}, "published": null},
++  {"environment": {"SEMIO_SEALED_DOOR_DIGEST": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"}, "published": null}
++]
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🩺️status-native/published.ts
+@@ -0,0 +1,13 @@
++/** 🩺️ Holds the rows of the native read identity against the identity the TypeScript client asks for. */
++import {expect,test} from "bun:test";
++import {hostImplementationV1} from "../../../🧭️invocation/🛰️plan/🟦️.ts";
++import rows from "./published.json" with {type:"json"};
++
++test("a published digest is the identity the TypeScript client asks for",()=>{
++ let published=0;
++ for(const row of rows){
++  if(row.published===null)continue;
++  published++;expect(hostImplementationV1("/checkout",row.environment as NodeJS.ProcessEnv,()=>"revision"),JSON.stringify(row)).toBe(row.published);
++ }
++ expect(published).toBeGreaterThan(0);
++});

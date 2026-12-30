@@ -198,7 +198,7 @@ export const QUEUE_DEADLINE_LOST_V1 = "queue deadline";
 /**
  * 🧵️ A pool of worker processes, each running one service module (`open(session, where)` once, then `run(job)` per job, one at a time). Every job ends as `{ reply }`, `{ failure }` (the service threw) or `{ lost }` (the process died or timed out on every attempt), so a caller decides what a failed job means; nothing is thrown except the abort reason of the signal.
  * A lost job is sent again to a fresh process up to `maximumAttempts` times; more than `maximumRestarts` lost processes disable the pool. `accept(identity)` decides whether a worker that announced its identity may serve; a refusal disables the pool. A worker that grew past its memory budget is replaced after its job; `retired(slot, generation)` tells the caller that a process is gone, so it can reclaim what that process left.
- * Every worker that runs a job is watched: its physical footprint (`footprintOf`, macOS `footprint`, Linux `smaps_rollup`) is read every `footprintMilliseconds`, and a worker above `capMegabytes` (default: `farmChildFootprintMegabytes` of the plan stage policy, the one source of the width and the caps of the farm) is stopped (SIGTERM, SIGKILL after `terminateGraceMilliseconds`; only this pool's own child) and its job goes back to the head of the queue to run ALONE: no job beside it and no further worker is started while it waits or runs. A job that passes `aloneCapMegabytes` even alone settles as `{ overrun }`, which the caller turns into a typed refusal; a capped worker is no lost worker (no attempt, no restart count).
+ * Every worker that runs a job is watched: its physical footprint (`footprintOf`, macOS `footprint`, Linux `smaps_rollup`) is read every `footprintMilliseconds`, and a worker above `capMegabytes` (default: `farmChildFootprintMegabytes` of the plan stage policy, the one source of the width and the caps of the farm) is stopped (SIGTERM, SIGKILL after `terminateGraceMilliseconds`; only this pool's own child) and its job goes back to the head of the queue to run ALONE: no job beside it and no further worker is started while it waits or runs. A job that passes `aloneCapMegabytes` even alone settles as `{ overrun }`, which the caller turns into a typed refusal; a capped worker is no lost worker (no attempt, no restart count). A job starts in the class its recorded peak or the peak this pool already measured for the same project names, so no second job of a project repeats the overrun of the first, and in the last class when the pool has a single worker, which has no neighbour to protect.
  * With `auxiliaryFile` every worker opens that private regular file itself, named by `SEMIO_GRAPH_WORKER_SNAPSHOT`, so no two workers share a file offset and none needs this process scheduled to read it. A worker starts from its environment (`initEnvironment`, schema `Start`): it needs no message of this process, so a busy event loop of the parent never delays it. A process that ends takes every worker with it: they end when their channel closes, and this process kills the workers it still holds when it exits.
  */
 export function createFarmV1({ entry, service, session, workers, megabytes, environment = process.env, signal, policy = P, accept = () => true, report = () => {}, retired = () => {}, priority = {}, spawnProcess = spawn, runtime = graphFarmRuntimeV1(), command = process.execPath, commandArguments = [], auxiliaryFile = undefined, hold = () => false, width = () => Infinity, footprintOf = readProcessFootprintBytesV1, capMegabytes = PLAN_STAGE_POLICY_V1.farmChildFootprintMegabytes["project-farm"].capMegabytes, aloneCapMegabytes = farmAloneCapV1(hostMemoryMegabytesV1()), limitMegabytes = Infinity, speed = localMachineSpeedFactorV1(environment), cpuOf = readProcessCpuMillisecondsV1, liveness = MACHINE_SPEED_POLICY_V1 }) {
@@ -276,7 +276,8 @@ export function createFarmV1({ entry, service, session, workers, megabytes, envi
   const classes = farmCapClassesV1(capMegabytes, aloneCapMegabytes, policy);
   const learned = new Map();
   const recorded = job => Math.max(0, ...[job?.payload?.knownMegabytes, job?.payload?.costMegabytes].filter(value => Number.isFinite(value)));
-  const capOf = job => job.alone === true ? aloneCapMegabytes : job.capMegabytes ??= recorded(job) > 0 ? farmCapClassOfV1(recorded(job), classes, policy) ?? classes.at(-1) : classes[0];
+  const firstCapOf = known => workers === 1 ? classes.at(-1) : known > 0 ? farmCapClassOfV1(known, classes, policy) ?? classes.at(-1) : classes[0];
+  const capOf = job => job.alone === true ? aloneCapMegabytes : job.capMegabytes ??= firstCapOf(Math.max(recorded(job), learned.get(job.payload?.name) ?? 0));
   const knownOf = job => Math.max(recorded(job), learned.get(job?.payload?.name) ?? 0, job?.capMegabytes > classes[0] ? job.capMegabytes : 0);
   const runningKnown = () => slots.reduce((sum, slot) => sum + (slot.state === "busy" ? knownOf(slot.job) : 0), 0);
   const crowded = busy => busy > 0 && queue.length > 0 && runningKnown() + knownOf(queue[0]) > limitMegabytes;
@@ -322,11 +323,11 @@ export function createFarmV1({ entry, service, session, workers, megabytes, envi
       Promise.resolve().then(() => footprintOf(child.pid)).then(bytes => {
         slot.reading = false;
         if (slot.job !== job || slot.child !== child || !Number.isFinite(bytes) || bytes < 0) return;
-        const megabytes = bytes / MEGABYTE;
+        const megabytes = bytes / MEGABYTE, cap = capOf(job);
         job.footprint = Math.max(job.footprint ?? 0, megabytes);
         if (job.payload?.name !== undefined) learned.set(job.payload.name, Math.max(learned.get(job.payload.name) ?? 0, megabytes));
         stats.peakFootprintMegabytes = Math.max(stats.peakFootprintMegabytes, megabytes);
-        if (megabytes > capOf(job)) overrun(slot, megabytes);
+        if (megabytes > cap) overrun(slot, megabytes);
       }, () => { slot.reading = false; });
     }
   };
@@ -398,7 +399,7 @@ export function createFarmV1({ entry, service, session, workers, megabytes, envi
         judging.add(judged);
       }
     });
-    child.once("exit", () => { if (slot.child === child) lose(slot, "exited"); });
+    child.once("exit", (code, signal) => { if (slot.child === child) lose(slot, signal == null ? "exited, code " + code : "exited, signal " + signal); });
     child.once("error", error => { if (slot.child === child) lose(slot, String(error?.message ?? error)); });
     
   };

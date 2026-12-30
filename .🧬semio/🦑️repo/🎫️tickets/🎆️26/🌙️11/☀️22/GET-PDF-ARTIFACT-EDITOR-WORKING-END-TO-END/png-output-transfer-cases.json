@@ -1,0 +1,44 @@
+[
+  {
+    "case": "unstarted or pending",
+    "cancelled": false,
+    "processed": false,
+    "owned": true,
+    "expected": "incomplete"
+  },
+  {
+    "case": "cancelled terminal",
+    "cancelled": true,
+    "processed": true,
+    "owned": true,
+    "expected": "cancelled"
+  },
+  {
+    "case": "first available result",
+    "cancelled": false,
+    "processed": true,
+    "owned": true,
+    "expected": "present"
+  },
+  {
+    "case": "borrow after handoff",
+    "cancelled": false,
+    "processed": true,
+    "owned": false,
+    "expected": "transferred"
+  },
+  {
+    "case": "second move after handoff",
+    "cancelled": false,
+    "processed": true,
+    "owned": false,
+    "expected": "transferred"
+  },
+  {
+    "case": "consume job after handoff",
+    "cancelled": false,
+    "processed": true,
+    "owned": false,
+    "expected": "transferred"
+  }
+]

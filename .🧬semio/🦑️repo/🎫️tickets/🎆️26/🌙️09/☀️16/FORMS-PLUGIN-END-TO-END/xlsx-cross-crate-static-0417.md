@@ -1,0 +1,3 @@
+# XLSX cross-crate static check
+
+On immutable cut 8ae399a24338, a bounded scan of direct semio_s_artifact_stdio_xlsx_base_vocabulary::<name> references identified SML_NS, revision, formula and iso_date; all are explicitly public in that vocabulary owner (20261228T041657239Z-97558-r8n8gu; 20261228T041704114Z-97854-i3d196). A broader direct-prefix inventory was collected for the XLSX base family (20261228T041719385Z-98418-uia4sx), but nested module and wildcard reexports cannot be resolved safely by this textual method. No new manually confirmed unresolved path was found. The earlier 25-library source closure validates local authored paths and budgets, not cross-crate name resolution; the active Rust compiler remains the authority. No edits or builds were made.

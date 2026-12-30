@@ -1,0 +1,402 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🟦️.ts
+index b358ab0..d6ceb48 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🟦️.ts
+@@ -3,13 +3,16 @@
+ import { pickOriginalMedia } from "../../../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
+ import { originalMediaRequest, type OriginalMediaExchange } from "../../../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
+ 
++/** 🚦️ How the renderer watches and stops one transfer. */
++export type OriginalMediaControlV1 = Readonly<{ cancelled: () => boolean; progress: (completed: number, total: number) => void }>;
++
+ /** 📨️ Sends one file under the request `issuedJson` (`args.originalMedia` of the file request) to the instance it names;
+- * resolves once the guest has published it and rejects when the guest or a bound refuses it. */
+-export async function deliverOriginalMediaV1(open: (instanceId: number, issued: unknown) => OriginalMediaExchange, instanceId: number, issuedJson: string, name: string, mediaType: string, bytes: Uint8Array): Promise<void> {
++ * resolves `complete` once the guest has published it, `cancelled` when `control` stopped it first, and rejects when the
++ * guest or a bound refuses it. */
++export async function deliverOriginalMediaV1(open: (instanceId: number, issued: unknown) => OriginalMediaExchange, instanceId: number, issuedJson: string, name: string, mediaType: string, bytes: Uint8Array, control?: OriginalMediaControlV1): Promise<"complete" | "cancelled"> {
+   const issued: unknown = JSON.parse(issuedJson);
+   const request = originalMediaRequest(issued, instanceId);
+   const exchange = open(instanceId, issued);
+   const source = { name, type: mediaType, size: bytes.length, slice: (start: number, end: number) => ({ arrayBuffer: async () => bytes.slice(start, end).buffer as ArrayBuffer }) };
+-  const status = await pickOriginalMedia(request, exchange, async () => [source], () => true, () => ({ signal: new AbortController().signal, progress: () => {}, finish: () => {} }));
+-  if (status !== "complete") throw new Error("original-media.cancelled");
++  return pickOriginalMedia(request, exchange, async () => [source], () => !control?.cancelled(), () => ({ signal: new AbortController().signal, progress: (completed: number, total: number) => control?.progress(completed, total), finish: () => {} }));
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🧪️tests/🟦️.ts
+index bb29530..8759741 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🧪️tests/🟦️.ts
+@@ -26,6 +26,21 @@ describe("wgpu original media delivery", () => {
+     expect(seen.at(-1)).toBe("cancel");
+   });
+ 
++  test("every accepted page is reported and the transfer completes", async () => {
++    const { open } = ingress();
++    const reported: [number, number][] = [];
++    const status = await deliverOriginalMediaV1(open, 7, JSON.stringify(issued), "photo.png", "image/png", new Uint8Array(5_000), { cancelled: () => false, progress: (completed, total) => reported.push([completed, total]) });
++    expect([status, reported]).toEqual(["complete", [[4096, 5000], [5000, 5000]]]);
++  });
++
++  test("cancelling stops the pages, cancels the loan and is not an error", async () => {
++    const { seen, open } = ingress();
++    let cancelled = false;
++    const status = await deliverOriginalMediaV1(open, 7, JSON.stringify(issued), "photo.png", "image/png", new Uint8Array(9_000), { cancelled: () => cancelled, progress: () => { cancelled = true; } });
++    expect(status).toBe("cancelled");
++    expect(seen).toEqual(["begin photo.png image/png 9000", "page 4096", "cancel"]);
++  });
++
+   test("a request issued for another instance never opens an ingress", async () => {
+     await expect(deliverOriginalMediaV1(() => { throw new Error("opened"); }, 8, JSON.stringify(issued), "a.png", "image/png", new Uint8Array(1))).rejects.toThrow("original-media.invalid-issued-request");
+   });
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts
+index 5db5f6a..e93567a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts
+@@ -21,8 +21,8 @@ export interface WgpuJsBridge {
+   readonly createApp: (appId: string) => Promise<number>;
+   readonly destroyApp: (instanceId: number) => Promise<void>;
+   readonly readAppDocumentIdentity: (instanceId: number) => Promise<string>;
+-  /** 🎞️ Sends the bytes of one file under the `originalMedia` request a guest issued; resolves once published. */
+-  readonly deliverOriginalMedia: (instanceId: number, issuedJson: string, name: string, mediaType: string, bytes: Uint8Array) => Promise<void>;
++  /** 🎞️ Sends the bytes of one file under the `originalMedia` request a guest issued, reporting accepted bytes; resolves once published or cancelled. */
++  readonly deliverOriginalMedia: (instanceId: number, issuedJson: string, name: string, mediaType: string, bytes: Uint8Array, cancelled: () => boolean, progress: (completed: number, total: number) => void) => Promise<"complete" | "cancelled">;
+   /** 🎯️ `order` is the flat (wasm-bindgen-friendly) spelling of `PluginDispatchHintV1.order` — the
+    * input ledger's causal key for this one call; omitted ⇒ arrival order. */
+   readonly handleAction: (instanceId: number, invocationPack: string, contextJson: string, order?: number) => Promise<string>;
+@@ -156,7 +156,7 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
+       return handle.importAppMedia(instanceId, input.port, input.descriptor, bytes);
+     },
+     readHistory: (instanceId) => handle.readHistory(instanceId).then((patch) => JSON.stringify(patch, (_key, value: unknown) => (typeof value === "bigint" ? Number(value) : value))),
+-    deliverOriginalMedia: (instanceId, issuedJson, name, mediaType, bytes) => deliverOriginalMediaV1(handle.openOriginalMediaIngress, instanceId, issuedJson, name, mediaType, bytes),
++    deliverOriginalMedia: (instanceId, issuedJson, name, mediaType, bytes, cancelled, progress) => deliverOriginalMediaV1(handle.openOriginalMediaIngress, instanceId, issuedJson, name, mediaType, bytes, { cancelled, progress }),
+     readAppDocumentIdentity: (instanceId) => handle.readAppDocumentIdentity(instanceId).then((identity) => JSON.stringify(identity)),
+     codecPackSchemaHash: (artifactKind) => handle.codec({ operation: "pack-schema-hash", artifactKind }),
+     codecPrintMirror: (artifactKind, pack, spr) => handle.codec({ operation: "print-mirror", artifactKind, pair: { pack, spr } }),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
+index 45146ae..855d55e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
+@@ -354,17 +354,23 @@ impl ProgramBridgeEntry {
+         let _=(id,operation,generation);
+     }
+ 
+-    /// 🎞️ Sends one picked file's bytes through the page bridge under the `originalMedia` request the guest issued; settles once the guest published or refused it.
++    /// 🎞️ Sends one picked file's bytes through the page bridge under the `originalMedia` request the guest issued, reporting accepted
++    /// bytes into `progress` and stopping once `cancelled` is set; `true` once the guest published it, `false` when cancelled.
+     #[cfg(target_arch = "wasm32")]
+-    pub async fn deliver_original_media_bytes(&self, instance_id: u32, issued_json: &str, name: &str, media_type: &str, bytes: &[u8]) -> Result<(), String> {
++    pub async fn deliver_original_media_bytes(&self, instance_id: u32, issued_json: &str, name: &str, media_type: &str, bytes: &[u8], cancelled: Rc<std::cell::Cell<bool>>, progress: Rc<std::cell::Cell<(u64, u64)>>) -> Result<bool, String> {
+         let ProgramBridgeBackend::Js(handle) = &self.backend;
++        let stopped = wasm_bindgen::closure::Closure::<dyn Fn() -> bool>::new(move || cancelled.get());
++        let reported = wasm_bindgen::closure::Closure::<dyn Fn(f64, f64)>::new(move |completed: f64, total: f64| progress.set((completed as u64, total as u64)));
+         let args = Array::new();
+         args.push(&JsValue::from_f64(f64::from(instance_id)));
+         args.push(&JsValue::from_str(issued_json));
+         args.push(&JsValue::from_str(name));
+         args.push(&JsValue::from_str(media_type));
+         args.push(&js_sys::Uint8Array::from(bytes).into());
+-        call_js(handle, "deliverOriginalMedia", &args).await.map(|_| ()).map_err(|error| error.to_string())
++        args.push(stopped.as_ref());
++        args.push(reported.as_ref());
++        let status = call_js(handle, "deliverOriginalMedia", &args).await.map_err(|error| error.to_string())?;
++        Ok(status.as_string().is_some_and(|status| status == "complete"))
+     }
+ 
+     /// 🪪️ Scalar document ownership query shared by native and browser bridges.
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
+index 0f9168a..4291405 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
+@@ -249,6 +249,8 @@ impl ShellState {
+                 dropped_sources: VecDeque::new(),
+                 held_media: VecDeque::new(),
+                 #[cfg(target_arch = "wasm32")]
++                browser_original_media: None,
++                #[cfg(target_arch = "wasm32")]
+                 dropped_files: VecDeque::new(),
+                 #[cfg(not(target_arch = "wasm32"))]
+                 native_media_save: None,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs
+index 98e77c4..d2c3c47 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs
+@@ -100,6 +100,63 @@ pub async fn take_browser_media(held: Option<BrowserPickedFile>, accept: &str, m
+     bytes.map(|bytes| Some((file.name, file.mime, bytes)))
+ }
+ 
++/// 🎞️ One original-media transfer to a browser program, beside the shell's turns so it can be watched and cancelled.
++pub struct BrowserOriginalMediaTask {
++    id: u64,
++    controller_id: String,
++    import_action: String,
++    file: String,
++    cancelled: std::rc::Rc<std::cell::Cell<bool>>,
++    progress: std::rc::Rc<std::cell::Cell<(u64, u64)>>,
++    answer: ShellDetached<Result<bool, String>>,
++}
++
++impl BrowserOriginalMediaTask {
++    pub fn id(&self) -> u64 {
++        self.id
++    }
++
++    pub fn progress(&self) -> (u64, u64) {
++        self.progress.get()
++    }
++}
++
++/// 🏁 How one transfer ended: `Ok(false)` is a cancellation.
++pub struct BrowserOriginalMediaPoll {
++    pub controller_id: String,
++    pub import_action: String,
++    pub file: String,
++    pub result: Result<bool, String>,
++}
++
++impl OpeningState {
++    /// 📤 Starts sending one file's bytes to the program that issued `issued_json`.
++    #[allow(clippy::too_many_arguments)]
++    pub fn start_browser_original_media(&mut self, program: ProgramBridgeEntry, instance: u32, issued_json: String, controller_id: String, import_action: String, file: String, media_type: String, bytes: Vec<u8>) {
++        let id = self.import_transfer_next;
++        self.import_transfer_next = id.wrapping_add(1).max(1);
++        let cancelled = std::rc::Rc::new(std::cell::Cell::new(false));
++        let progress = std::rc::Rc::new(std::cell::Cell::new((0, bytes.len() as u64)));
++        let (worker_cancelled, worker_progress, name) = (cancelled.clone(), progress.clone(), file.clone());
++        let answer = ShellDetached::spawn(async move { program.deliver_original_media_bytes(instance, &issued_json, &name, &media_type, &bytes, worker_cancelled, worker_progress).await });
++        self.browser_original_media = Some(BrowserOriginalMediaTask { id, controller_id, import_action, file, cancelled, progress, answer });
++    }
++
++    /// ⏱️ The ended transfer, once.
++    pub fn poll_browser_original_media(&mut self) -> Option<BrowserOriginalMediaPoll> {
++        let result = self.browser_original_media.as_mut()?.answer.take()?;
++        let task = self.browser_original_media.take()?;
++        Some(BrowserOriginalMediaPoll { controller_id: task.controller_id, import_action: task.import_action, file: task.file, result })
++    }
++
++    /// 🛑 Stops the transfer the task manager named.
++    pub fn cancel_browser_original_media(&mut self, id: u64) -> bool {
++        let Some(task) = self.browser_original_media.as_ref().filter(|task| task.id == id) else { return false; };
++        task.cancelled.set(true);
++        true
++    }
++}
++
+ /// 🗑 Lets the page drop its hold on a picked file.
+ pub async fn release_browser_picked_file(token: u32) {
+     let _ = host_io_call(&serde_json::json!({ "op": "release-picked-file", "token": token }).to_string(), None).await;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
+index 61defce..3a6c9e1 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
+@@ -153,26 +153,3 @@ fn open_original_media(path: &Path) -> Result<(File, String, u64), String> {
+     if !meta.is_file() { return Err("original-media.file-kind".into()); }
+     Ok((file, name, meta.len()))
+ }
+-
+-/// 🧾 Projects accepted bytes and the existing transfer cancellation action.
+-pub(super) fn task_nodes(id: u64, task: &NativeOriginalMediaTask, german: bool) -> [UiNode; 3] {
+-    let (completed, total) = task.progress();
+-    let label = shell_chrome_string("taskManager.transfer.importOriginal", german);
+-    let value = if total == 0 { label.to_owned() } else { format!("{label} · {completed}/{total}") };
+-    let key = format!("documentTransfer:{id}");
+-    [
+-        settings_text_row(label),
+-        UiNode::Progress(semio_ui_declaration::ui::UiProgressNode {
+-            id: format!("os.task-manager.progress.{key}"), completed: completed as f64,
+-            total: (total != 0).then_some(total as f64), value_text: Label::data(value),
+-            presence: UiPresence::default(), menu: None,
+-        }),
+-        UiNode::Button(UiButtonNode {
+-            id: Some(format!("os.task-manager.cancel.{key}")), icon_id: IconName::Square,
+-            label: Label::data(shell_chrome_string("taskManager.transfer.cancelImport", german)),
+-            action: ActionDescriptor { controller_id: "framework".into(), action: IMPORT_TRANSFER_CANCEL_ACTION.into(),
+-                args: semio_renderer_wgpu_host_base::action_args_json!({ "transfer": id }) },
+-            style: None, presence: UiPresence::default(), menu: None,
+-        }),
+-    ]
+-}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+index d8fabc0..2beba80 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -28,7 +28,7 @@ pub use natural_route::{browser_natural_format, route_browser_file, BrowserCatal
+ #[path = "🌐️open.rs"]
+ mod browser_file_open;
+ #[cfg(target_arch = "wasm32")]
+-pub use browser_file_open::{admit_local_catalog_document, retire_local_catalog_document, browser_catalog, local_document_folder_uri, release_browser_picked_file, take_browser_media, BrowserOpenedFile};
++pub use browser_file_open::{admit_local_catalog_document, retire_local_catalog_document, browser_catalog, local_document_folder_uri, release_browser_picked_file, take_browser_media, BrowserOpenedFile, BrowserOriginalMediaPoll, BrowserOriginalMediaTask};
+ 
+ const PICKED_FILE_REFUSALS: &str = include_str!("../../../../../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📂️picked-file-opening/🔣️.json");
+ 
+@@ -167,6 +167,8 @@ impl OpeningState {
+         let idle = self.import_transfers.is_empty();
+         #[cfg(not(target_arch = "wasm32"))]
+         let idle = idle && self.native_media_save.is_none() && self.active_original_media().is_none();
++        #[cfg(target_arch = "wasm32")]
++        let idle = idle && self.browser_original_media.is_none();
+         if idle && self.runtime_tasks.is_empty() {
+             children.push(settings_text_row(shell_chrome_string("taskManager.tasks.empty", is_de)));
+         }
+@@ -198,7 +200,11 @@ impl OpeningState {
+         }
+         #[cfg(not(target_arch = "wasm32"))]
+         if let Some((id, task)) = self.active_original_media() {
+-            children.extend(native_original_media::task_nodes(id, task, is_de));
++            children.extend(original_media_task_nodes(id, task.progress(), is_de));
++        }
++        #[cfg(target_arch = "wasm32")]
++        if let Some(task) = &self.browser_original_media {
++            children.extend(original_media_task_nodes(task.id(), task.progress(), is_de));
+         }
+         #[cfg(not(target_arch = "wasm32"))]
+         if let Some(task) = &self.native_media_save {
+@@ -389,3 +395,25 @@ pub fn icon_import_value(name: &str, data_url: &str) -> Option<String> {
+     };
+     Some(format!("data:{mime};base64,{payload}").trim().to_string())
+ }
++
++/// 🧾 Projects accepted bytes and the existing transfer cancellation action.
++pub(super) fn original_media_task_nodes(id: u64, (completed, total): (u64, u64), german: bool) -> [UiNode; 3] {
++    let label = shell_chrome_string("taskManager.transfer.importOriginal", german);
++    let value = if total == 0 { label.to_owned() } else { format!("{label} · {completed}/{total}") };
++    let key = format!("documentTransfer:{id}");
++    [
++        settings_text_row(label),
++        UiNode::Progress(semio_ui_declaration::ui::UiProgressNode {
++            id: format!("os.task-manager.progress.{key}"), completed: completed as f64,
++            total: (total != 0).then_some(total as f64), value_text: Label::data(value),
++            presence: UiPresence::default(), menu: None,
++        }),
++        UiNode::Button(UiButtonNode {
++            id: Some(format!("os.task-manager.cancel.{key}")), icon_id: IconName::Square,
++            label: Label::data(shell_chrome_string("taskManager.transfer.cancelImport", german)),
++            action: ActionDescriptor { controller_id: "framework".into(), action: IMPORT_TRANSFER_CANCEL_ACTION.into(),
++                args: semio_renderer_wgpu_host_base::action_args_json!({ "transfer": id }) },
++            style: None, presence: UiPresence::default(), menu: None,
++        }),
++    ]
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs
+index b786eff..ec0dc3e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs
+@@ -22,6 +22,8 @@ pub struct OpeningState {
+     #[cfg(not(target_arch = "wasm32"))]
+     pub dropped_sources: VecDeque<std::path::PathBuf>,
+     pub held_media: VecDeque<HeldMedia>,
++    #[cfg(target_arch = "wasm32")]
++    pub browser_original_media: Option<crate::BrowserOriginalMediaTask>,
+     /// 🛬️ OS files the browser page took from a drop, oldest first: each answers one deferred Open File action once no open runs, instead of a picker.
+     #[cfg(target_arch = "wasm32")]
+     pub dropped_files: VecDeque<BrowserPickedFile>,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
+index 1bb3d92..8e09404 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
+@@ -213,6 +213,8 @@ impl<'ctx> ActionsCtx<'ctx> {
+                         if let Some(transfer) = action.args.as_ref().map(dsl_value_as_json).and_then(|args| args.get("transfer").and_then(Value::as_u64)) {
+                             #[cfg(not(target_arch = "wasm32"))]
+                             if self.opening.cancel_media_save(transfer) || self.opening.cancel_original_media(transfer) { return Ok(()); }
++                            #[cfg(target_arch = "wasm32")]
++                            if self.opening.cancel_browser_original_media(transfer) { return Ok(()); }
+                             self.as_session().cancel_import_transfer(transfer);
+                         }
+                         return Ok(());
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
+index 57f2ac2..7969111 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
+@@ -148,41 +148,55 @@ impl<'ctx> PointerCtx<'ctx> {
+             .and_then(|session| Some((self.plugins.plugins.iter().find(|program| program.plugin_id == session.plugin_id)?.clone(), session.instance_id)));
+         let maximum = issued.get("maximumFileBytes").and_then(semio_framework::DslValue::as_u64).unwrap_or(0);
+         let issued = serde_json::Value::from(issued.clone()).to_string();
+-        let mut name = String::new();
+         let held = match self.opening.claim_held_media(&request.controller_id, &request.import_action) {
+             Some(semio_renderer_wgpu_shell_doc_open::HeldMediaSource::Picked(file)) => Some(file),
+             _ => None,
+         };
+-        let outcome = match found {
++        let picked = match found {
+             None => Err("original-media.invalid-issued-request".to_string()),
+-            Some((program, instance)) => match semio_renderer_wgpu_shell_doc_open::take_browser_media(held, &request.accept, maximum).await {
+-                Ok(Some((file, mime, bytes))) => {
+-                    name = file;
+-                    program.deliver_original_media_bytes(instance, &issued, &name, &mime, &bytes).await
+-                }
+-                Ok(None) => return true,
+-                Err(error) => Err(error),
+-            },
++            Some(found) => semio_renderer_wgpu_shell_doc_open::take_browser_media(held, &request.accept, maximum).await.map(|file| file.map(|file| (found, file))),
+         };
+-        match outcome {
+-            Ok(()) => self.settle.owe_refresh(UiDirtyScope::Full),
+-            Err(error) => {
+-                let notice = if error.contains("import-size-limit") { "import-size-limit" } else if error.contains("import-empty") { "import-empty" } else { "import-failed" };
+-                debug_log(&format!("[TRACE] wgpu-shell original media refused: {error}"));
+-                let refusal = Some(semio_renderer_wgpu_shell_surfaces::FileOpenRefusal { notice, file: name });
+-                let import = semio_renderer_wgpu_shell_surfaces::PickedImport { opened: Vec::new(), refusal, controller_id: request.controller_id.clone(), import_action: request.import_action.clone(), args: None, multiple: false };
+-                self.opening.begin_import_transfer(import, &self.docs, self.chrome, self.prefs.active_locale());
+-            }
++        match picked {
++            Ok(Some(((program, instance), (file, media_type, bytes)))) => self.opening.start_browser_original_media(program, instance, issued, request.controller_id.clone(), request.import_action.clone(), file, media_type, bytes),
++            Ok(None) => {}
++            Err(error) => self.refuse_original_media(&request.controller_id, &request.import_action, String::new(), &error),
+         }
+         true
+     }
+ 
++    /// 🚫️ Tells the person why a file did not reach the program, through the import refusal notice.
++    #[cfg(target_arch = "wasm32")]
++    fn refuse_original_media(&mut self, controller_id: &str, import_action: &str, file: String, error: &str) {
++        let notice = if error.contains("import-size-limit") { "import-size-limit" } else if error.contains("import-empty") { "import-empty" } else { "import-failed" };
++        debug_log(&format!("[TRACE] wgpu-shell original media refused: {error}"));
++        let refusal = Some(semio_renderer_wgpu_shell_surfaces::FileOpenRefusal { notice, file });
++        let import = semio_renderer_wgpu_shell_surfaces::PickedImport { opened: Vec::new(), refusal, controller_id: controller_id.to_string(), import_action: import_action.to_string(), args: None, multiple: false };
++        self.opening.begin_import_transfer(import, &self.docs, self.chrome, self.prefs.active_locale());
++    }
++
++    /// 🏁️ Settles a browser transfer that ended: a refusal is told, a cancellation says so, a published file refreshes the shell.
++    #[cfg(target_arch = "wasm32")]
++    fn settle_browser_original_media(&mut self) -> usize {
++        let Some(ended) = self.opening.poll_browser_original_media() else { return 0; };
++        match ended.result {
++            Ok(true) => self.settle.owe_refresh(UiDirtyScope::Full),
++            Ok(false) => {
++                let text = semio_renderer_wgpu_shell_doc_open::import_transfer_notice("import-cancelled", &ended.file, self.prefs.active_locale());
++                self.chrome.show_transient_notice(text, semio_framework::Severity::Info, Some("shell.documentTransfer.import-cancelled"));
++            }
++            Err(error) => self.refuse_original_media(&ended.controller_id, &ended.import_action, ended.file, &error),
++        }
++        1
++    }
++
+     /// 🚪️ Answers the host window's lifecycle notes. It publishes React's unload predicate to the host, holds a requested close the way React's `requestCloseDocument` does (wait up to ten seconds for the store to acknowledge, then ask before discarding, Cancel keeps the document), and turns every OS file dropped onto the window into the Open File action Open File's own picker would have answered.
+     pub fn drain_host_window_lifecycle(&mut self) -> usize {
+         use semio_renderer_wgpu_shell_window_actions as host;
+         let schema = self.docs.session.as_ref().is_some_and(|session| !session.app.io.artifact_schema.is_empty());
+         host::publish_host_unsaved(schema && (self.sync.sync_channel.is_none() || self.sync.saved_state() != ShellSavedState::Saved));
+         let mut worked = 0;
++        #[cfg(target_arch = "wasm32")]
++        { worked += self.settle_browser_original_media(); }
+         let now = semio_renderer_wgpu_shell_async::chrome_now_ms();
+         if host::take_host_close_request() {
+             worked += 1;
+@@ -230,7 +244,7 @@ impl<'ctx> PointerCtx<'ctx> {
+         #[cfg(not(target_arch = "wasm32"))]
+         let busy = self.opening.original_media_running();
+         #[cfg(target_arch = "wasm32")]
+-        let busy = false;
++        let busy = self.opening.browser_original_media.is_some();
+         if let Some(held) = self.opening.held_media.front_mut().filter(|held| !busy && held.dispatched_ms.is_none()) {
+             held.dispatched_ms = Some(now);
+             worked += 1;
+@@ -311,7 +325,7 @@ impl<'ctx> PointerCtx<'ctx> {
+     /// which nothing evaluated at all (`📓️wgpu-progress-visibility-2026-09-14.md` §3.1).
+     pub fn settle_pump_pending(&self) -> bool {
+         #[cfg(target_arch = "wasm32")]
+-        let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.pending_file_opens.is_empty() || !self.opening.dropped_files.is_empty() || !self.opening.held_media.is_empty();
++        let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.pending_file_opens.is_empty() || !self.opening.dropped_files.is_empty() || !self.opening.held_media.is_empty() || self.opening.browser_original_media.is_some();
+         #[cfg(not(target_arch = "wasm32"))]
+         let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.held_media.is_empty();
+         let armed_work = !self.settle.deferred_actions.is_empty() || !self.settle.touch_gestures.is_empty() || !self.settle.suggestion_holds.is_empty() || self.opening.pending_shell_uri_apply || parked || host_window_blur_pending() || semio_renderer_wgpu_shell_window_actions::host_window_lifecycle_pending() || self.sync.close_guard.is_some() || !self.opening.import_transfers.is_empty()

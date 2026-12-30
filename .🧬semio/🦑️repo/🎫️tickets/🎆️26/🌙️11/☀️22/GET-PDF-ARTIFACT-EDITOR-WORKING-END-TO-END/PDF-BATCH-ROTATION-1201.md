@@ -1,0 +1,5 @@
+# Planning batch page rotations directly
+
+The batch authoring route now validates and orders its selected positions, then builds Rotate Left and Rotate Right mutations from the original page metadata. It avoids cloning a working document and applying intermediate mutations for rotations, which have no positional side effects. Rotation normalization starts before the turn is added, so the complete signed input range is safe from overflow.
+
+The mounted-source check failed on the old working-snapshot route and passed with the direct plan. JavaScript and SQLite agree on five neutral cases, including duplicates, ordering, negative inherited rotation, and atomic refusal for an empty or out-of-range selection. Pinned Rust parsed mounted authoring and type-checked the exact validation and rotation branch with refusal and integer-boundary controls. The 156-page rotation browser journey is prepared and independently verified against reference PDFs. Native execution and the current application Save remain pending. [Thumbnail acceptance](PDF-THUMBNAIL-RANGE-BUDGET-1144.md)

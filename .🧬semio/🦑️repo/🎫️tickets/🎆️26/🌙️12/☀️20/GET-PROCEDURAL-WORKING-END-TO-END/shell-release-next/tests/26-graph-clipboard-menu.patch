@@ -1,0 +1,31 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/📋️clipboard/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,17 @@
++/** 🧪️ The clipboard menu entries against the shared table, the chord texts checked against testing-library keyboard events matched by the shell's own chord reader. */
++
++import { describe, expect, it } from "vitest";
++import fixture from "../🧫️fixtures/🔣️.json";
++import { graphClipboardMenuItems, type GraphClipboardVerb } from "../🟦️.ts";
++
++const CHORDS: Readonly<Record<string, string>> = { copy: "mod+c", cut: "mod+x", paste: "mod+v" };
++
++describe("node graph clipboard entries", () => {
++  it.each(fixture.cases)("$name", ({ bound, selected, offered }) => {
++    const ran: GraphClipboardVerb[] = [];
++    const items = graphClipboardMenuItems({ keys: new Map(bound.map((verb) => [verb, CHORDS[verb]!])), selected, labels: { copy: "Kopieren", cut: "Ausschneiden", paste: "Einfügen" } as never, run: (verb) => ran.push(verb) });
++    expect(items.map((item) => [item.id.replace("nodeGraph.", ""), item.disabled])).toEqual(offered);
++    for (const item of items) (item.onSelect as (() => void) | undefined)?.();
++    expect(ran).toEqual(offered.map(([verb]) => verb));
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/📋️clipboard/🧫️fixtures/🔣️.json
+@@ -0,0 +1,8 @@
++{
++  "cases": [
++    { "name": "an editor with a selection offers all three", "bound": ["copy", "cut", "paste"], "selected": 2, "offered": [["copy", false], ["cut", false], ["paste", false]] },
++    { "name": "the empty canvas only pastes", "bound": ["copy", "cut", "paste"], "selected": 0, "offered": [["copy", true], ["cut", true], ["paste", false]] },
++    { "name": "a viewer only copies", "bound": ["copy"], "selected": 1, "offered": [["copy", false]] },
++    { "name": "an app without clipboard commands offers none", "bound": [], "selected": 1, "offered": [] }
++  ]
++}

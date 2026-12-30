@@ -1,0 +1,9 @@
+# Context menu source repair
+
+The live controller imported absent `MenuSurfaceContext` and `refreshContextMenuPath`; its Home/End caller also exceeded the navigation owner's supported directions. The chrome owner now provides an actual nested surface context whose ref tracks its frame, and the navigation owner remaps selected paths by their complete ancestor ID chain, rejects removed or disabled branches, handles Home/End, and refuses to open disabled submenus. Existing neutral refresh scenarios and React DOM checks failed 9/9 before the repair (run `20261228T091905955Z-29856-6uezn6`) and passed 10/10 after adding a real nested-surface containment check (run `20261228T092006191Z-32248-uk7n69`).
+
+The broader pre-existing component suite under this ticket's runner had 7/13 passing (run `20261228T092017352Z-32686-uw4w9y`). Its first three failures report duplicate rendered menu items across tests; this suite lacks explicit cleanup under the runner. One failure lacks `PointerEvent`; two other failures concern disabled row state and title positioning, so this is not a clean broader-suite validation. The separate real Canvas2D import remains with the release owner.
+
+Follow-up: both disabled-row and title-position cases passed individually in a fresh DOM (run `20261228T092048888Z-34159-52lyb9`); their earlier assertions selected leftover elements. The broader suite's PointerEvent absence remains a harness limitation. The release owner separately reported the real in-app Canvas2D ellipse test passed, with 2,560 pixels changed inside the shape and zero outside.
+
+Changed source owners: `🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖱️ContextMenu/🥣️chrome/🟦️.tsx` and `🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖱️ContextMenu/🧭️navigation/🟦️.tsx`; the nested-surface regression was added to `🧪️tests/🧩️component/refresh.test.tsx`. The existing-browser Canvas2D rebuild passed in run `20261228T091955199Z-31787-qtu2rt`.

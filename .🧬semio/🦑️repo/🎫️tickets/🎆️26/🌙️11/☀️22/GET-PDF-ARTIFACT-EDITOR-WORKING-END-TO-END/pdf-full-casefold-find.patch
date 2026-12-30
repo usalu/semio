@@ -1,0 +1,16 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🔍️search/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🔍️search/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🔍️ PDF page search: scalar-lowercased text search over supplied page texts with progress, cancellation, hit navigation and highlight layers.
++//! 🔍️ PDF page search: Unicode 16 default case-folded text search over supplied page texts with progress, cancellation, hit navigation and highlight layers.
+ //! [Unicode case folding](https://www.unicode.org/reports/tr44/#Case_Folding)
+ 
+ use super::*;
+@@ -36,5 +36,5 @@
+ fn folded_scalar(character: char, match_case: bool) -> impl Iterator<Item = char> {
+     let exact = match_case.then_some(character);
+-    let lower = (!match_case).then(|| character.to_lowercase());
+-    exact.into_iter().chain(lower.into_iter().flatten())
++    let folded = (!match_case).then(|| semio_framework_unicode_case_fold::case_fold(character));
++    exact.into_iter().chain(folded.into_iter().flatten())
+ }

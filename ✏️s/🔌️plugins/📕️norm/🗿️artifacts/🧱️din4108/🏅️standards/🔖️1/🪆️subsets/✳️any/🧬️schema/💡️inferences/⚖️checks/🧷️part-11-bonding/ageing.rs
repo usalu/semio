@@ -2,9 +2,10 @@
 //! @see https://knowledge.bsigroup.com/products/thermal-insulation-and-energy-economy-in-buildings-method-to-determine-the-durability-of-bondings-with-adhesive-tapes-and-adhesive-masses-for-the-establishment-of-airtight-layers-under-climatic-conditions-representative-for-indoor-environments
 
 use semio_s_plugin_norm_compliance::design_case::{CaseEntry, DesignCase, InputChoice, InputSpec};
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef, UnitId};
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef, UnitId, ndp_common};
 
 pub(super) const ENTRY: &str = "DINB-02";
+const DAYS_MIN: &str = "ndp.din4108-11.bond-ageing.days-min";
 const STANDARD: &str = "DIN EN 17990:2025-12";
 const TITLE: (&str, &str) = ("Bond test ageing evidence", "Alterungsnachweis der Verklebungsprüfung");
 const KEYS: &[&str] = &["bond_ageing_source", "bond_ageing_application", "bond_ageing_conditioning", "bond_ageing_days"];
@@ -36,7 +37,7 @@ fn classify(source: &str, application: &str, method: &str, days: f64) -> Ageing 
     match method {
         "unaged" => Ageing::Unaged,
         "aged" if !(days * 86_400.0).is_finite() || days < 0.0 => Ageing::Unknown,
-        "aged" if days < 120.0 => Ageing::TooShort,
+        "aged" if days < ndp_common(DAYS_MIN) => Ageing::TooShort,
         "aged" => Ageing::DurationMet,
         _ => Ageing::Unknown,
     }
@@ -56,11 +57,12 @@ pub(super) fn evaluate(annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult
     if matches!(condition, Ageing::DurationMet | Ageing::TooShort) {
         check = check.informative(Quantity::new(QuantityKind::Time, days * 86_400.0));
     }
+    let minimum = || ndp_common(DAYS_MIN);
     let (status, explanation) = match condition {
-        Ageing::DurationMet => (CheckStatus::Info, LocalizedCopy::new("The reported ageing lasted at least 120 days. Assessment of the test conditions and bond performance is separate.", "Die dokumentierte Alterung dauerte mindestens 120 Tage. Prüfbedingungen und Klebeleistung sind gesondert zu beurteilen.")),
-        Ageing::TooShort => (CheckStatus::Fail, LocalizedCopy::new("The reported ageing duration is below the 120-day method minimum.", "Die dokumentierte Alterungsdauer unterschreitet die Mindestdauer des Verfahrens von 120 Tagen.")),
+        Ageing::DurationMet => (CheckStatus::Info, LocalizedCopy::new(format!("The reported ageing lasted at least {} days. Assessment of the test conditions and bond performance is separate.", minimum()), format!("Die dokumentierte Alterung dauerte mindestens {} Tage. Prüfbedingungen und Klebeleistung sind gesondert zu beurteilen.", minimum()))),
+        Ageing::TooShort => (CheckStatus::Fail, LocalizedCopy::new(format!("The reported ageing duration is below the {}-day method minimum.", minimum()), format!("Die dokumentierte Alterungsdauer unterschreitet die Mindestdauer des Verfahrens von {} Tagen.", minimum()))),
         Ageing::Unaged => (CheckStatus::Info, LocalizedCopy::new("This is an unaged laboratory result. The duration comparison applies to the aged test.", "Dies ist eine Laborprüfung ohne Alterung. Der Dauervergleich gilt für die Prüfung nach Alterung.")),
-        Ageing::OutOfScope => (CheckStatus::NotApplicable, LocalizedCopy::new("The selected application or on-site test is outside the EN 17990 laboratory method.", "Die ausgewählte Anwendung oder Baustellenprüfung liegt außerhalb des Laborverfahrens nach EN 17990.")),
+        Ageing::OutOfScope => (CheckStatus::UnverifiedBasis, LocalizedCopy::new("The selected application or on-site test is outside the EN 17990 laboratory method.", "Die ausgewählte Anwendung oder Baustellenprüfung liegt außerhalb des Laborverfahrens nach EN 17990.")),
         Ageing::Unknown => (CheckStatus::UnverifiedBasis, LocalizedCopy::new("Record the laboratory report, application and test method. For an aged test, enter a valid duration.", "Prüfbericht, Anwendung und Prüfverfahren angeben. Bei einer Prüfung nach Alterung eine gültige Dauer erfassen.")),
     };
     vec![check.status(status).explanation(explanation).build()]

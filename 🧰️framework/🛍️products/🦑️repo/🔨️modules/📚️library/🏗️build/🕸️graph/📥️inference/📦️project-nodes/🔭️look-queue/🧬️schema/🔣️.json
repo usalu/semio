@@ -7,15 +7,16 @@
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["maximumOwnersPerJob", "jobsPerChild", "leadJobsPerChild", "assumedChildren", "freshMilliseconds"],
+      "required": ["maximumOwnersPerJob", "jobsPerChild", "leadJobsPerChild", "assumedChildren", "freshMilliseconds", "announcedInARow"],
       "properties": {
         "maximumOwnersPerJob": { "type": "integer", "minimum": 1 },
         "jobsPerChild": { "type": "integer", "minimum": 1 },
         "leadJobsPerChild": { "type": "integer", "minimum": 1 },
         "assumedChildren": { "type": "integer", "minimum": 1 },
-        "freshMilliseconds": { "type": "integer", "minimum": 1 }
+        "freshMilliseconds": { "type": "integer", "minimum": 1 },
+        "announcedInARow": { "type": "integer", "minimum": 1, "description": "EN: Announced owners looked at before one ordinary look is served again. DE: Angekündigte Projekte, die geprüft werden, bevor wieder eine gewöhnliche Prüfung drankommt." }
       },
-      "const": { "maximumOwnersPerJob": 6, "jobsPerChild": 6, "leadJobsPerChild": 3, "assumedChildren": 4, "freshMilliseconds": 60000 }
+      "const": { "maximumOwnersPerJob": 6, "jobsPerChild": 6, "leadJobsPerChild": 3, "assumedChildren": 4, "freshMilliseconds": 60000, "announcedInARow": 15 }
     },
     "Texts": {
       "const": {

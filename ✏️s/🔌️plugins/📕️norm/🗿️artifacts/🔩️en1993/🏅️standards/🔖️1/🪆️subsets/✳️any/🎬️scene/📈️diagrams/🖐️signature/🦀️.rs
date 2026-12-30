@@ -31,14 +31,14 @@ pub fn profile(d: &En1993Snapshot, member: &SteelMember) -> Option<Diagram2d> {
         title: loc(&format!("Profile and section class – {}", member.label), &format!("Profil und Querschnittsklasse – {}", member.label)),
         description: loc(
             &format!("Catalogue section {} with the class of every part (EN 1993-1-1 Table 5.2, ε = {eps:.2}); the flange is class {flange}, the web class {web}, the section class {class}.", section.designation),
-            &format!("Katalogprofil {} mit der Klasse jedes Teils (EN 1993-1-1 Tabelle 5.2, ε = {eps:.2}); der Flansch ist Klasse {flange}, der Steg Klasse {web}, der Querschnitt Klasse {class}.", section.designation),
+            &format!("Katalogprofil {} mit der Klasse jedes Teils (EN 1993-1-1 Tabelle 5.2, ε = {}); der Flansch ist Klasse {flange}, der Steg Klasse {web}, der Querschnitt Klasse {class}.", section.designation, semio_s_plugin_norm_compliance::german_number(format_args!("{eps:.2}"))),
         ),
         axes: vec![axis("Section width y", "Querschnittsbreite y", QuantityKind::Length, "m", AxisScale::Linear, Some((-0.8 * section.b, 0.8 * section.b))), axis("Section height z", "Querschnittshöhe z", QuantityKind::Length, "m", AxisScale::Linear, Some((-0.7 * section.h, 0.7 * section.h)))],
         series: vec![Series::Section { id: "section".into(), label: loc(&section.designation, &section.designation), shape: kit::section_shape(section), strain: None, stress: None, neutral_axis: None }],
         markers: Vec::new(),
         annotations: vec![
-            note("class-flange", Vec2::new(0.0, 0.55 * section.h), format!("Flange: class {flange}, c/t = {:.1}", c_flange / section.tf), format!("Flansch: Klasse {flange}, c/t = {:.1}", c_flange / section.tf), flange),
-            note("class-web", Vec2::new(0.0, 0.0), format!("Web: class {web}, c/t = {:.1}", c_web / section.tw), format!("Steg: Klasse {web}, c/t = {:.1}", c_web / section.tw), web),
+            note("class-flange", Vec2::new(0.0, 0.55 * section.h), format!("Flange: class {flange}, c/t = {:.1}", c_flange / section.tf), format!("Flansch: Klasse {flange}, c/t = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", c_flange / section.tf))), flange),
+            note("class-web", Vec2::new(0.0, 0.0), format!("Web: class {web}, c/t = {:.1}", c_web / section.tw), format!("Steg: Klasse {web}, c/t = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", c_web / section.tw))), web),
             note("class", Vec2::new(0.0, -0.55 * section.h), format!("Section class {class}"), format!("Querschnittsklasse {class}"), class),
         ],
         focus: Some(EntityRef::new(EntityKind::Member, &member.id, format!("members[id={}]", member.id))),

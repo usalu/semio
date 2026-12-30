@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "dependencies": {
+    "semio-s-artifact-wfc-2d-authoring-mutations": "../../🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧰️authoring/📦️packages/🦀️rust",
+    "semio-s-artifact-wfc-2d-fill": "../../🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🔣️fill/📦️packages/🦀️rust",
+    "semio-s-artifact-wfc-2d-io": "../../🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust"
+  },
+  "formats": [
+    "svg",
+    "png",
+    "pdf",
+    "dxf",
+    "dwg",
+    "json",
+    "txt"
+  ],
+  "extensions": [
+    ".json",
+    ".txt",
+    ".wfc2d"
+  ]
+}

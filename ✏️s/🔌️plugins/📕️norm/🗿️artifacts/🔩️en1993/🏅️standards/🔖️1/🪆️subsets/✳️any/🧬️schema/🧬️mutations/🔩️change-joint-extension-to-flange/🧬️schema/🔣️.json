@@ -31,6 +31,7 @@
     },
     "newExtensionToFlange": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Extended part: bolt to flange m_x",

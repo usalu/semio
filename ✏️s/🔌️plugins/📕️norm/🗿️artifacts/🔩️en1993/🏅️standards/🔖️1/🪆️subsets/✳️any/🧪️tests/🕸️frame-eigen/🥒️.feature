@@ -5,10 +5,11 @@ Feature: EN 1993-1-1 5.2.1 elastic critical load factor of a general planar fram
   The independent oracle `🔮️oracles/🕸️frame-eigen/🐍️.py` (numpy and scipy: Hermite beam-column assembly with consistent geometric stiffness, solved with scipy.linalg.eigh, plus the stability-function closed form solved with scipy.optimize.brentq) and the mechanics-kernel eigenvalue of `🕸️frame-eigen` agree on alpha_cr.
   Frame nodes lie in the x-z plane (z up). The portal has fixed bases, a height of 4.0 m, a span of 6.0 m, HEB 240 (I_y 1.126e-4 m4, A 0.0106 m2, E 210 GPa) for all bars and a design load of -200000 N in z on each eaves node. The cantilever column is 4.0 m high with a design load of -100000 N in z on its free top. The loaded portal carries all design loads multiplied by 20.
   The member rows compare the Euler load of one prismatic member (length 5 m, E 210 GPa, I 8e-5 m4, so E I 16.8e6 N m2) from the mechanics `member_modes::buckling` with pi squared E I over the square of the effective length (pinned 1.0, cantilever 2.0, fixed-guided 0.5).
-  Out-of-plane degrees of freedom are restrained; every bar is solved with four elements.
+  Out-of-plane degrees of freedom are restrained; every bar is solved with eight elements.
 
   Further specification assertions, asserted by the Rust unit tests of the artifact and not by the platform adapters:
-  - A slender frame fails the check en1993.1-1.5.2.frame.bar-1 (the portal with all design loads multiplied by 20, alpha_cr 2.438) and the failing check carries one remedy on "frameNodes[id=node-b].loadZ".
+  - A slender frame fails the check en1993.1-1.5.2.frame.bar-1 (the portal with all design loads multiplied by 20, alpha_cr 2.438, below the bound 3.0 of 5.2.2(5)B) and the failing check carries one remedy on "frameNodes[id=node-b].loadZ".
+  - Between 3.0 and the limit of Eq. 5.1 (10 for elastic analysis) the check is informative and the second-order checks of every bar decide; with plastic analysis the check fails below 15.
 
   @id-clause-vector
   @level-quick

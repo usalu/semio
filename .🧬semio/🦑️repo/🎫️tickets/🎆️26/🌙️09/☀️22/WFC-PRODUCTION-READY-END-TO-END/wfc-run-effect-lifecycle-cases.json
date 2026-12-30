@@ -1,0 +1,187 @@
+[
+  {
+    "id": "active-once",
+    "events": [
+      {
+        "kind": "start",
+        "identity": {
+          "instance": 1,
+          "run": "4294967297",
+          "generation": 0,
+          "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+        }
+      },
+      {
+        "kind": "queue",
+        "owner": "run",
+        "ticket": "a"
+      },
+      {
+        "kind": "deliver",
+        "ticket": "a"
+      },
+      {
+        "kind": "deliver",
+        "ticket": "a"
+      }
+    ],
+    "accepted": [
+      "a"
+    ]
+  },
+  {
+    "id": "final-after-retirement",
+    "events": [
+      {
+        "kind": "start",
+        "identity": {
+          "instance": 1,
+          "run": "4294967297",
+          "generation": 0,
+          "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+        }
+      },
+      {
+        "kind": "queue",
+        "owner": "run",
+        "ticket": "a"
+      },
+      {
+        "kind": "complete"
+      },
+      {
+        "kind": "retire"
+      },
+      {
+        "kind": "deliver",
+        "ticket": "a"
+      }
+    ],
+    "accepted": [
+      "a"
+    ]
+  },
+  {
+    "id": "cancel-before-delivery",
+    "events": [
+      {
+        "kind": "start",
+        "identity": {
+          "instance": 1,
+          "run": "4294967297",
+          "generation": 0,
+          "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+        }
+      },
+      {
+        "kind": "queue",
+        "owner": "run",
+        "ticket": "a"
+      },
+      {
+        "kind": "cancel"
+      },
+      {
+        "kind": "retire"
+      },
+      {
+        "kind": "deliver",
+        "ticket": "a"
+      }
+    ],
+    "accepted": []
+  },
+  {
+    "id": "superseded-identity",
+    "events": [
+      {
+        "kind": "start",
+        "identity": {
+          "instance": 1,
+          "run": "4294967297",
+          "generation": 0,
+          "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+        }
+      },
+      {
+        "kind": "queue",
+        "owner": "run",
+        "ticket": "a"
+      },
+      {
+        "kind": "start",
+        "identity": {
+          "instance": 1,
+          "run": "1",
+          "generation": 0,
+          "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+        }
+      },
+      {
+        "kind": "deliver",
+        "ticket": "a"
+      }
+    ],
+    "accepted": []
+  },
+  {
+    "id": "superseded-generation",
+    "events": [
+      {
+        "kind": "start",
+        "identity": {
+          "instance": 1,
+          "run": "4294967297",
+          "generation": 0,
+          "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+        }
+      },
+      {
+        "kind": "queue",
+        "owner": "run",
+        "ticket": "a"
+      },
+      {
+        "kind": "start",
+        "identity": {
+          "instance": 1,
+          "run": "4294967297",
+          "generation": 1,
+          "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+        }
+      },
+      {
+        "kind": "deliver",
+        "ticket": "a"
+      }
+    ],
+    "accepted": []
+  },
+  {
+    "id": "independent-and-mounted",
+    "events": [
+      {
+        "kind": "queue",
+        "owner": "independent",
+        "ticket": "a"
+      },
+      {
+        "kind": "queue",
+        "owner": "mounted",
+        "ticket": "b"
+      },
+      {
+        "kind": "deliver",
+        "ticket": "a"
+      },
+      {
+        "kind": "deliver",
+        "ticket": "b"
+      }
+    ],
+    "accepted": [
+      "a",
+      "b"
+    ]
+  }
+]

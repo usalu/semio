@@ -1,0 +1,1318 @@
+diff --git a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧩️atomic-group/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧩️atomic-group/🟦️.ts
+index fc49cce..a527ac3 100644
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧩️atomic-group/🟦️.ts
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧩️atomic-group/🟦️.ts
+@@ -1,6 +1,8 @@
+ /** 📡️ Seals the exact multipart document edit held by one authenticated actor binding. */
+ 
+ export const ATOMIC_BACKBONE_MAXIMUM_BYTES = 2 * 1024 * 1024;
++/** 🧾️ Physical message bytes one host may hold for the largest carrier: its body plus every bounded frame and envelope header. */
++export const ATOMIC_BACKBONE_HELD_BYTES = ATOMIC_BACKBONE_MAXIMUM_BYTES + 64 * 1024;
+ const BODY_BYTES = 64 * 1024;
+ const PREPARED_TAG = Uint8Array.of(0x80, 0, 0x47, 0);
+ const PART_TAG = Uint8Array.of(0x80, 0, 0x47, 1);
+@@ -110,7 +112,7 @@ export class AtomicDocumentAssembly<Row extends BoundRow> {
+       const transaction = envelopes[0]?.transaction;
+       const author = this.trustedRemoteAuthor ? envelopes[0]?.actor : scope.actor;
+       const seen = new Set<string>();
+-      const separator = transaction?.tool.indexOf("#") ?? -1;
++      const separator = transaction?.tool.lastIndexOf("#") ?? -1;
+       if (!author || !transaction?.id || separator < 1 || transaction.tool.slice(separator + 1) !== "original-media") throw new Error("atomic backbone: transaction");
+       for (const row of envelopes) {
+         if (!row.mutation_id || seen.has(row.mutation_id) || row.document_id !== scope.documentId || row.actor !== author ||
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts
+index dc6ecbf..ace181b 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts
+@@ -139,6 +139,7 @@ export const collaborationDe = {
+       foreignDocument: { label: { normal: "Änderung nicht übernommen: Sie gehört zu einem anderen Dokument", beginner: "Deine Änderung nennt ein anderes Dokument als das hier geöffnete, deshalb wurde sie nicht übernommen." } },
+       unreadable: { label: { normal: "Änderung nicht übernommen: Sie konnte nicht gelesen werden", beginner: "Deine Änderung konnte nicht gelesen werden, deshalb wurde sie nicht übernommen." } },
+       tooLarge: { label: { normal: "Änderung nicht übernommen: Sie ist zu groß zum Senden", beginner: "Deine Änderung ist zu groß, um sie in einem Stück zu senden, deshalb wurde sie nicht übernommen." } },
++      hubOutdated: { label: { normal: "Änderung nicht übernommen: Dieser Hub kann eine so große Änderung nicht annehmen. Er muss aktualisiert werden.", beginner: "Deine Änderung ist für diesen Hub zu groß, deshalb wurde sie nicht übernommen. Der Hub muss aktualisiert werden." } },
+     },
+   },
+   presence: {
+@@ -379,6 +380,7 @@ export const collaborationEn = {
+       foreignDocument: { label: { normal: "Change not applied: it belongs to another document", beginner: "Your change names a different document than the one open here, so it was not applied." } },
+       unreadable: { label: { normal: "Change not applied: it could not be read", beginner: "Your change could not be read, so it was not applied." } },
+       tooLarge: { label: { normal: "Change not applied: it is too large to send", beginner: "Your change is too large to send in one piece, so it was not applied." } },
++      hubOutdated: { label: { normal: "Change not applied: this hub cannot take a change this large. It needs an update.", beginner: "Your change is too large for this hub, so it was not applied. The hub needs an update." } },
+     },
+   },
+   presence: {
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+index c304641..37af494 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -792,6 +792,8 @@ export type UiTranslationSchema = {
+         readonly unreadable: UiLabelValue;
+         /** 📏️ `local.socket-frame-ceiling`: one change alone exceeds what the connection carries. */
+         readonly tooLarge: UiLabelValue;
++        /** 🧱️ `local.hub-outdated`: the hub closed the connection on a change sent whole. */
++        readonly hubOutdated: UiLabelValue;
+       };
+     };
+     /** 👥️ `PresenceBar` roster chrome (ticket `26/08/16/HUB-SPACES-LIVE-PRESENCE-AND-COLLABORATIVE-STUDIOS`
+diff --git a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+index 05897ec..05f7e8f 100644
+--- a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+@@ -31,7 +31,7 @@ export const DOCUMENT_ARCHIVE_MAXIMUM_BYTES = 128 * 1024 * 1024;
+  * when its diagnostics do not decode) and the local actor's own refusals before any frame leaves it — mirrors Rust
+  * `CommandRejectionCode`.
+  * @see ./🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json */
+-export const COMMAND_REJECTION_CODES_V1 = ["hub.refused", "hub.unreadable", "local.read-only", "local.queue-full", "local.backbone-capacity", "local.backbone-duplicate", "local.backbone-pair-unavailable", "local.backbone-scope-mismatch", "local.backbone-malformed", "local.socket-frame-ceiling"] as const;
++export const COMMAND_REJECTION_CODES_V1 = ["hub.refused", "hub.unreadable", "local.read-only", "local.queue-full", "local.backbone-capacity", "local.backbone-duplicate", "local.backbone-pair-unavailable", "local.backbone-scope-mismatch", "local.backbone-malformed", "local.socket-frame-ceiling", "local.hub-outdated"] as const;
+ 
+ /** 🧾️ One {@link COMMAND_REJECTION_CODES_V1} member. */
+ export type CommandRejectionCodeV1 = (typeof COMMAND_REJECTION_CODES_V1)[number];
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
+index 0125cf4..6487c0d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
+@@ -1,4 +1,5 @@
+-import { relayAtomicHubPart } from "../📦️atomic-hub-group/🟦️.ts";
++import { assembleAtomicHubPart } from "../📦️atomic-hub-group/🟦️.ts";
++import { releaseAtomicCustody } from "../🧮️atomic-custody/🟦️.ts";
+ import { decodeBackboneMessage, parseDocumentBackboneTransportMessage } from "../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
+ import type { ArtifactActorConfig, ArtifactActorMsg } from "../../../../🟦️";
+ import { HUB_RECONNECT_MIN_MS, noteAuthoredEnvelopeIds, localCommandRejectionV1 } from "../../../../🟦️";
+@@ -82,6 +83,8 @@ reconnectDelayMs: HUB_RECONNECT_MIN_MS,
+     exactLocalEnvelopes: new WeakMap(),
+     pendingDocumentBackboneBytes: 0,
+     pendingDocumentBackboneMessages: 0,
++    pendingAtomicBackboneBytes: 0,
++    pendingAtomicBackboneMessages: 0,
+     status: { persisted: false, pendingMutations: 0, remote: { kind: "detached" } },
+     frontier: null,
+     pendingResumeToken: null,
+@@ -146,6 +149,7 @@ function admitLocalMutations(
+   channelMessage: unknown,
+   exactEnvelopes: readonly ExactWireMutationEnvelope[] | null = null,
+   exactMessageBytes = 0,
++  whole: Readonly<{ editId: string; messages: number }> | null = null,
+ ): boolean {
+   if (envelopes.length === 0) return false;
+   if (exactEnvelopes !== null && exactEnvelopes.length !== envelopes.length) throw new Error("document backbone: exact batch cardinality mismatch");
+@@ -153,8 +157,8 @@ function admitLocalMutations(
+     rejectReadOnlyExecutionTarget(state, envelopes);
+     return false;
+   }
+-  if (exactEnvelopes !== null && (!Number.isSafeInteger(exactMessageBytes) || exactMessageBytes < 1 || exactMessageBytes > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes)) throw new Error("document backbone: invalid retained byte charge");
+-  if (exactEnvelopes !== null && (state.pendingDocumentBackboneMessages >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || exactMessageBytes > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - state.pendingDocumentBackboneBytes)) {
++  if (exactEnvelopes !== null && whole === null && (!Number.isSafeInteger(exactMessageBytes) || exactMessageBytes < 1 || exactMessageBytes > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes)) throw new Error("document backbone: invalid retained byte charge");
++  if (exactEnvelopes !== null && whole === null && (state.pendingDocumentBackboneMessages - state.pendingAtomicBackboneMessages >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || exactMessageBytes > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - (state.pendingDocumentBackboneBytes - state.pendingAtomicBackboneBytes))) {
+     rejectDocumentBackboneCapacity(state, envelopes, exactMessageBytes);
+     return false;
+   }
+@@ -163,9 +167,11 @@ function admitLocalMutations(
+     return false;
+   }
+   if (exactEnvelopes !== null) {
+-    envelopes.forEach((envelope, index) => state.exactLocalEnvelopes.set(envelope, { envelope: exactEnvelopes[index]!, bytes: index === 0 ? exactMessageBytes : 0, messages: index === 0 ? 1 : 0 }));
+-    state.pendingDocumentBackboneBytes += exactMessageBytes;
+-    state.pendingDocumentBackboneMessages += 1;
++    envelopes.forEach((envelope, index) => state.exactLocalEnvelopes.set(envelope, { envelope: exactEnvelopes[index]!, bytes: index === 0 ? exactMessageBytes : 0, messages: index === 0 ? (whole?.messages ?? 1) : 0, ...(whole === null ? {} : { editId: whole.editId }) }));
++    if (whole === null) {
++      state.pendingDocumentBackboneBytes += exactMessageBytes;
++      state.pendingDocumentBackboneMessages += 1;
++    }
+   }
+   noteAuthoredEnvelopeIds(state.ingestedMutationIds, envelopes.map((envelope, index) => exactEnvelopes?.[index]?.mutation_id ?? envelope.id));
+   state.pendingMutations.push(...envelopes);
+@@ -192,7 +198,12 @@ export async function handleLocalMsg(state: ArtifactState, message: ArtifactActo
+       const parsed = parseDocumentBackboneTransportMessage(message.message);
+       if (parsed.kind === "atomic-part") {
+         if (hubBinding(state.config) !== null) {
+-          await relayAtomicHubPart(state, parsed);
++          const sealed = await assembleAtomicHubPart(state, parsed);
++          if (!sealed) break;
++          const rows = sealed.edit.envelopes.map(opaqueEnvelopeFromWire);
++          if (!admitLocalMutations(state, rows, { kind: "documentBackbone", message: parsed.message }, sealed.edit.envelopes, sealed.held.bytes, { editId: sealed.edit.editId, messages: sealed.held.messages })) {
++            releaseAtomicCustody(state, sealed.held.bytes, sealed.held.messages);
++          }
+           break;
+         }
+         if (state.executionTargetLease?.live && !state.executionTargetLease.fields().grant.write) {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📡️hub-frames/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📡️hub-frames/🟦️.ts
+index a764972..065196e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📡️hub-frames/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📡️hub-frames/🟦️.ts
+@@ -1,4 +1,3 @@
+-import { acknowledgeAtomicHubGroup } from "../📦️atomic-hub-group/🟦️.ts";
+ import type { ServerFrame } from "@semio-tech/framework-replication";
+ import type { DocumentScope } from "../../../../🟦️";
+ import { admitRemoteEnvelopes, encodeBackboneMessage } from "../../../../🟦️";
+@@ -150,10 +149,6 @@ export async function handleHubFrame(
+       return;
+     }
+     state.frontier = frame.Ack.frontier;
+-    if (acknowledgeAtomicHubGroup(state, frame.Ack.batch_id, frame.Ack.stages)) {
+-      flushMutationsToHubIfReady(state);
+-      return;
+-    }
+     await handleAck(state, frame.Ack.batch_id, frame.Ack.stages);
+     return;
+   }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/📡️wire.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/📡️wire.ts
+index 0b2e426..ce2d237 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/📡️wire.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/📡️wire.ts
+@@ -1,10 +1,15 @@
+ /** 🧷️ Encodes and admits the exact fixed-frame WebSocket carrier before ordinary command parsing. */
+-import { atomicBackbonePart } from "../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧩️atomic-group/🟦️.ts";
++import { ATOMIC_BACKBONE_MAXIMUM_BYTES, atomicBackbonePart } from "../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧩️atomic-group/🟦️.ts";
++import { encodeDocumentBackboneEnvelopeBatchExact } from "../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
++import type { ExactWireMutationEnvelope } from "@semio-tech/framework-replication";
+ 
+ const WIRE_COMMAND_LANE = 0;
+ const CLIENT_ATOMIC_PART = 8;
+ const SERVER_ATOMIC_PART = 16;
+ const FRONTIER_MAXIMUM_BYTES = 640;
++const PART_BODY_BYTES = 64 * 1024;
++const PART_HEADER_BYTES = 42;
++const EDIT_IDENTITY_BYTES = 256;
+ 
+ export function encodeClientAtomicDocumentPart(batchId: bigint, part: Uint8Array): Uint8Array<ArrayBuffer> {
+   if (batchId < 0n || batchId > 0xffff_ffff_ffff_ffffn || atomicBackbonePart(part) === undefined) {
+@@ -33,3 +38,28 @@ export function decodeServerAtomicDocumentPart(
+   }
+   return { part, frontier: bytes.subarray(4, 4 + metadataLength) };
+ }
++
++/** 📤️ Seals one authored edit's exact rows into its client frames. The same edit and rows always give the same bytes, so a resend is recognised. */
++export async function sealClientAtomicDocumentEdit(batchId: bigint, editId: string, rows: readonly ExactWireMutationEnvelope[]): Promise<Uint8Array<ArrayBuffer>[]> {
++  const identity = new TextEncoder().encode(editId);
++  if (identity.length === 0 || identity.length > EDIT_IDENTITY_BYTES) throw new Error("atomic Hub frame: edit identity");
++  const width = identity.length < 128 ? [identity.length] : [(identity.length & 127) | 128, identity.length >> 7];
++  const batch = encodeDocumentBackboneEnvelopeBatchExact(rows);
++  const body = new Uint8Array(4 + width.length + identity.length + batch.length);
++  if (body.length > ATOMIC_BACKBONE_MAXIMUM_BYTES) throw new Error("atomic Hub frame: logical extent");
++  body.set([0x80, 0, 0x47, 0, ...width]);
++  body.set(identity, 4 + width.length);
++  body.set(batch, 4 + width.length + identity.length);
++  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", body));
++  return Array.from({ length: Math.ceil(body.length / PART_BODY_BYTES) }, (_, ordinal) => {
++    const piece = body.subarray(ordinal * PART_BODY_BYTES, (ordinal + 1) * PART_BODY_BYTES);
++    const part = new Uint8Array(PART_HEADER_BYTES + piece.length);
++    part.set([0x80, 0, 0x47, 1]);
++    part.set(digest, 4);
++    const header = new DataView(part.buffer);
++    header.setUint32(36, body.length, true);
++    header.setUint16(40, ordinal, true);
++    part.set(piece, PART_HEADER_BYTES);
++    return encodeClientAtomicDocumentPart(batchId, part);
++  });
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🟦️.ts
+index d7361ab..edcd533 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🟦️.ts
+@@ -1,29 +1,24 @@
+-/** 🛰️ Owns the authenticated Hub path for complete original document edits. */
++/** 🛰️ Owns the authenticated Hub carrier of one authored edit that travels as a whole. */
+ import { AtomicDocumentAssembly, atomicBackbonePart, type AtomicDocumentRows } from "../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧩️atomic-group/🟦️.ts";
+ import { decodeAtomicDocumentBackboneBatch } from "../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
+ import { encodeBackboneMessage, type DocumentBackboneTransportMessage } from "../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
+-import { DOCUMENT_BACKBONE_RETENTION_LIMITS, decodeServerFrame, type WireAckStage, type WireFrontierSummary } from "@semio-tech/framework-replication";
+-import { hubCommandRejectionV1, hubTransientApplyRefusalV1 } from "../../../../🟦️";
++import { decodeServerFrame, type WireFrontierSummary } from "@semio-tech/framework-replication";
++import { admitRemoteEnvelopes } from "../../../../🟦️";
+ import { closeHubSocketV1 } from "@semio-tech/framework/directory/client/socket-close";
+ import { artifacts, emitEvent, type ArtifactState } from "../🧾️document-state/🟦️.ts";
+ import { documentAwaitsBrowserActor, retainBackboneBeforeBrowserActor } from "../🎭️actor-lifecycle/🟦️.ts";
+ import { finishCatchupIfReady } from "../🚀️artifact-bootstrap/🟦️.ts";
+-import { requestDocumentActorRecoveryV1 } from "../📥️execution-target-read/🟦️.ts";
+-import { encodeClientAtomicDocumentPart, decodeServerAtomicDocumentPart } from "./📡️wire.ts";
++import { settleCommittedEnvelopes } from "../🧮️hub-ack/🟦️.ts";
++import { wireEnvelopeId } from "../🌉️wire-bridge/🟦️.ts";
++import { decodeServerAtomicDocumentPart } from "./📡️wire.ts";
++import { chargeAtomicCustody, releaseAtomicCustody } from "../🧮️atomic-custody/🟦️.ts";
+ 
+ type Row = ReturnType<typeof decodeAtomicDocumentBackboneBatch>[number];
+ type HostPart = Extract<DocumentBackboneTransportMessage, { kind: "atomic-part" }>;
+-type Group = Readonly<{ edit: AtomicDocumentRows<Row>; bytes: number; messages: number }>;
+-type SocketFlight = Readonly<{ id: number; socket: WebSocket }>;
+-type Outgoing = {
+-  readonly assembly: AtomicDocumentAssembly<Row>;
+-  readonly queue: Group[];
+-  heldBytes: number;
+-  heldMessages: number;
+-  flight: SocketFlight | null;
+-  retry: ReturnType<typeof setTimeout> | null;
+-};
++type Held = { bytes: number; messages: number };
++type Outgoing = Held & { readonly assembly: AtomicDocumentAssembly<Row> };
+ type Incoming = { assembly: AtomicDocumentAssembly<Row>; frontier: WireFrontierSummary | null; nextOrdinal: number };
++export type AtomicHubEdit = Readonly<{ edit: AtomicDocumentRows<Row>; held: Readonly<Held> }>;
+ const outgoing = new WeakMap<ArtifactState, Outgoing>();
+ const incoming = new WeakMap<WebSocket, Incoming>();
+ 
+@@ -33,56 +28,28 @@ function assertCurrent(state: ArtifactState, socket?: WebSocket): void {
+   }
+ }
+ 
+-export async function relayAtomicHubPart(state: ArtifactState, item: HostPart): Promise<void> {
++/** 📥️ Holds the guest's parts, charged to the document's retained ledger, and answers the whole edit with its last part. It needs no live socket: the edit then waits in the outbox like any other. */
++export async function assembleAtomicHubPart(state: ArtifactState, item: HostPart): Promise<AtomicHubEdit | undefined> {
+   assertCurrent(state);
+-  const actor = state.actor;
+-  if (!state.hubActorReady || !actor || state.executionTargetLease?.fields().grant.write !== true) throw new Error("atomic Hub group: write authority");
+-  const scope = { documentId: state.config.documentId, actor, generation: state.openClientInstanceId };
++  const scope = { documentId: state.config.documentId, actor: state.openClientInstanceId, generation: state.openClientInstanceId };
+   let slot = outgoing.get(state);
+   if (!slot) {
+-    slot = { assembly: new AtomicDocumentAssembly(scope, decodeAtomicDocumentBackboneBatch), queue: [], heldBytes: 0, heldMessages: 0, flight: null, retry: null };
++    slot = { assembly: new AtomicDocumentAssembly(scope, decodeAtomicDocumentBackboneBatch, true), bytes: 0, messages: 0 };
+     outgoing.set(state, slot);
+   }
+-  if (slot.heldMessages + 1 > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages ||
+-      slot.heldBytes + item.message.length > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes) {
+-    throw new Error("atomic Hub group: outbox capacity");
+-  }
+-  slot.heldBytes += item.message.length;
+-  slot.heldMessages += 1;
+-  state.pendingDocumentBackboneBytes += item.message.length;
+-  state.pendingDocumentBackboneMessages += 1;
++  chargeAtomicCustody(state, item.message.length);
++  slot.bytes += item.message.length;
++  slot.messages += 1;
+   const sealed = await slot.assembly.admit(scope, item.part);
+   assertCurrent(state);
+-  if (!sealed) return;
+-  const messages = sealed.parts.length;
+-  const bytes = sealed.parts.reduce((total, part) => total + encodeBackboneMessage({ kind: "mutations", envelopes: part }).byteLength, 0);
+-  slot.queue.push({ edit: sealed, bytes, messages });
+-  flushPendingAtomicHubGroup(state);
+-}
+-
+-export function flushPendingAtomicHubGroup(state: ArtifactState): boolean {
+-  const slot = outgoing.get(state);
+-  const group = slot?.queue[0];
+-  if (!slot || !group) return false;
+-  const socket = state.socket;
+-  if (state.hubActorReady && state.actor !== group.edit.scope.actor) {
+-    retireAtomicHubDocument(state);
+-    requestDocumentActorRecoveryV1(state, "inbound-frame");
+-    return true;
+-  }
+-  if (!socket || socket.readyState !== WebSocket.OPEN || !state.hubActorReady ||
+-      slot.flight || slot.retry || state.pendingBatches.size > 0 || state.requiredTailFrontier || state.artifactBootstrap || state.artifactRebootstrapRequired) return true;
+-  const id = state.nextBatchId++;
+-  slot.flight = { id, socket };
+-  for (const part of group.edit.parts) socket.send(encodeClientAtomicDocumentPart(BigInt(id), part));
+-  return true;
++  if (!sealed) return undefined;
++  outgoing.delete(state);
++  return { edit: sealed, held: { bytes: slot.bytes, messages: slot.messages } };
+ }
+ 
+-export function retireAtomicHubSocket(state: ArtifactState, socket: WebSocket): void {
++export function retireAtomicHubSocket(_state: ArtifactState, socket: WebSocket): void {
+   incoming.get(socket)?.assembly.retire();
+   incoming.delete(socket);
+-  const slot = outgoing.get(state);
+-  if (slot?.flight?.socket === socket) slot.flight = null;
+ }
+ 
+ export function retireAtomicHubDocument(state: ArtifactState): void {
+@@ -90,49 +57,16 @@ export function retireAtomicHubDocument(state: ArtifactState): void {
+   const slot = outgoing.get(state);
+   if (!slot) return;
+   slot.assembly.retire();
+-  if (slot.retry !== null) clearTimeout(slot.retry);
+   outgoing.delete(state);
+-  state.pendingDocumentBackboneBytes -= slot.heldBytes;
+-  state.pendingDocumentBackboneMessages -= slot.heldMessages;
+-}
+-
+-/** 🧾️ Requires the durable same-frame receipt before reporting an accepted atomic group. */
+-export function atomicHubAckDispositionV1(stages:readonly WireAckStage[]):"pending"|"accepted"|"rejected"{
+- const applied=stages.filter(stage=>typeof stage!=="string"&&"Applied" in stage);if(applied.length!==1)return "pending";const stage=applied[0];if(!stage||typeof stage==="string"||!("Applied" in stage))return "pending";return stage.Applied.outcome==="Accepted"?(stages.includes("Persisted")?"accepted":"pending"):"rejected";
+-}
+-
+-export function acknowledgeAtomicHubGroup(state: ArtifactState, id: number, stages: readonly WireAckStage[]): boolean {
+-  const slot = outgoing.get(state);
+-  if (!slot || slot.flight?.id !== id || slot.flight.socket !== state.socket) return false;
+-  if (atomicHubAckDispositionV1(stages) === "pending") return true;
+-  const applied = stages.find(stage => typeof stage !== "string" && "Applied" in stage);
+-  if (applied === undefined || typeof applied === "string" || !("Applied" in applied)) return true;
+-  const report = applied.Applied.outcome;
+-  const rejected = typeof report === "object" && "Rejected" in report ? report.Rejected : null;
+-  slot.flight = null;
+-  if (rejected && hubTransientApplyRefusalV1(rejected.messages)) {
+-    slot.retry = setTimeout(() => { slot.retry = null; flushPendingAtomicHubGroup(state); }, 500);
+-    return true;
+-  }
+-  const group = slot.queue.shift()!;
+-  slot.heldBytes -= group.bytes;
+-  slot.heldMessages -= group.messages;
+-  state.pendingDocumentBackboneBytes -= group.bytes;
+-  state.pendingDocumentBackboneMessages -= group.messages;
+-  if (report !== "Accepted") {
+-    if (rejected) emitEvent(state, { kind: "commandOutcome", batchId: id, outcome: hubCommandRejectionV1(rejected) });
+-    requestDocumentActorRecoveryV1(state, "inbound-frame");
+-  } else {
+-    emitEvent(state, { kind: "commandOutcome", batchId: id, outcome: { kind: "accepted" } });
+-  }
+-  return true;
++  releaseAtomicCustody(state, slot.bytes, slot.messages);
+ }
+ 
+ export async function deliverAtomicHubPacket(state: ArtifactState, socket: WebSocket, bytes: Uint8Array): Promise<boolean> {
+   const packet = decodeServerAtomicDocumentPart(bytes);
+   if (!packet) return false;
+   assertCurrent(state, socket);
+-  if (state.artifactBootstrap || state.artifactRebootstrapRequired) throw new Error("atomic Hub group: bootstrap frontier");
++  if (state.artifactRebootstrapRequired) return true;
++  if (state.artifactBootstrap) throw new Error("atomic Hub group: bootstrap frontier");
+   const scope = { documentId: state.config.documentId, actor: state.pendingSocketActorId ?? state.actor, generation: state.openClientInstanceId };
+   let slot = incoming.get(socket);
+   try {
+@@ -154,8 +88,11 @@ export async function deliverAtomicHubPacket(state: ArtifactState, socket: WebSo
+     const frontier = slot.frontier;
+     if (frontier?.head_edit_id !== sealed.editId) throw new Error("atomic Hub group: edit frontier");
+     incoming.delete(socket);
++    settleCommittedEnvelopes(state, sealed.envelopes.map(wireEnvelopeId));
++    const fresh = admitRemoteEnvelopes(state.ingestedMutationIds, sealed.envelopes, wireEnvelopeId);
++    if (fresh.length > 0 && state.pendingMutations.length > 0) state.remoteFoldedOverLocal = true;
+     const reservation = state.browserActorReservation;
+-    for (const envelopes of sealed.parts) {
++    for (const envelopes of fresh.length > 0 ? sealed.parts : []) {
+       assertCurrent(state, socket);
+       const message = encodeBackboneMessage({ kind: "mutations", envelopes });
+       if (reservation) await reservation.receiveBackbone(message);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/ack.json a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/ack.json
+deleted file mode 100644
+index a53df89..0000000
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/ack.json
++++ /dev/null
+@@ -1,72 +0,0 @@
+-[
+-  {
+-    "name": "persisted-accepted",
+-    "stages": [
+-      "Received",
+-      "Persisted",
+-      {
+-        "Applied": {
+-          "outcome": "Accepted"
+-        }
+-      }
+-    ],
+-    "expected": "accepted"
+-  },
+-  {
+-    "name": "accepted-without-persistence",
+-    "stages": [
+-      "Received",
+-      {
+-        "Applied": {
+-          "outcome": "Accepted"
+-        }
+-      }
+-    ],
+-    "expected": "pending"
+-  },
+-  {
+-    "name": "persisted-only",
+-    "stages": [
+-      "Persisted"
+-    ],
+-    "expected": "pending"
+-  },
+-  {
+-    "name": "rejected",
+-    "stages": [
+-      {
+-        "Applied": {
+-          "outcome": {
+-            "Rejected": {
+-              "reason": "denied",
+-              "messages": []
+-            }
+-          }
+-        }
+-      }
+-    ],
+-    "expected": "rejected"
+-  },
+-  {
+-    "name": "ambiguous",
+-    "stages": [
+-      "Persisted",
+-      {
+-        "Applied": {
+-          "outcome": "Accepted"
+-        }
+-      },
+-      {
+-        "Applied": {
+-          "outcome": {
+-            "Rejected": {
+-              "reason": "denied",
+-              "messages": []
+-            }
+-          }
+-        }
+-      }
+-    ],
+-    "expected": "pending"
+-  }
+-]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/ack.test.ts a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/ack.test.ts
+deleted file mode 100644
+index 068fd28..0000000
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/ack.test.ts
++++ /dev/null
+@@ -1,7 +0,0 @@
+-import {test,expect} from "bun:test";
+-import {Database} from "bun:sqlite";
+-import Ajv from "ajv";
+-import rows from "./ack.json" with {type:"json"};
+-import {atomicHubAckDispositionV1} from "../🟦️.ts";
+-
+-test("atomic receipt retires only on durable accepted or an exact rejection",()=>{const schema={type:"array",items:{type:"object",additionalProperties:false,required:["name","stages","expected"],properties:{name:{type:"string"},stages:{type:"array"},expected:{enum:["accepted","rejected","pending"]}}}};expect(new Ajv({strict:true}).validate(schema,rows)).toBe(true);const db=new Database(":memory:");try{for(const row of rows){const applied=row.stages.filter(x=>typeof x==="object"&&x!==null&&"Applied" in x),outcome=applied.length===1?(applied[0] as any).Applied.outcome:null,rejected=typeof outcome==="object"&&outcome!==null&&"Rejected" in outcome,persisted=row.stages.includes("Persisted" as never);const oracle=(db.query("select case when ? != 1 then ? when ? then ? when ? and ? then ? else ? end as result").get(applied.length,"pending",rejected?1:0,"rejected",outcome==="Accepted"?1:0,persisted?1:0,"accepted","pending") as {result:string}).result;expect(oracle,row.name).toBe(row.expected);expect(atomicHubAckDispositionV1(row.stages as any),row.name).toBe(row.expected);}}finally{db.close();}});
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/admission.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/admission.json
+new file mode 100644
+index 0000000..e41365d
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/admission.json
+@@ -0,0 +1,51 @@
++{
++  "document": "document",
++  "actor": "hub.v1.alice",
++  "editId": "edit-image",
++  "transaction": "tx-image",
++  "tool": "s.test@1/*#editor#original-media",
++  "schema": "s.test",
++  "verb": "insert-image",
++  "sourceRowBytes": 32768,
++  "inverseBytes": 64,
++  "partBytes": 65536,
++  "maximumCarrierBytes": 2097152,
++  "maximumRowPayloadBytes": 262144,
++  "images": [
++    {
++      "name": "100 KiB",
++      "fileBytes": 102400,
++      "rowBytes": 32768,
++      "rows": 4,
++      "extent": 205576,
++      "parts": 4,
++      "sha256": "78a8bafdd2fc41825e58cd9df32b9d60cc8ef1c3871f6ee231cef9a8be0c06a4"
++    },
++    {
++      "name": "300 KiB",
++      "fileBytes": 307200,
++      "rowBytes": 32768,
++      "rows": 10,
++      "extent": 616329,
++      "parts": 10,
++      "sha256": "fe18e6f3d70a0a308ddf6ad21ea0c36e9a4fc22246d97747200aac5d8421fa1c"
++    },
++    {
++      "name": "512 KiB declared PNG maximum",
++      "fileBytes": 524288,
++      "rowBytes": 32768,
++      "rows": 16,
++      "extent": 1051668,
++      "parts": 17,
++      "sha256": "4fe6aa4c2283330c6b856c5499c996f2f4f4018de20978f845a84e06ae570e39"
++    }
++  ],
++  "refused": [
++    {
++      "name": "300 KiB in one row",
++      "fileBytes": 307200,
++      "rowBytes": 307200,
++      "reason": "row-payload"
++    }
++  ]
++}
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/admission.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/admission.test.ts
+new file mode 100644
+index 0000000..7d47c00
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📦️atomic-hub-group/🧪️tests/admission.test.ts
+@@ -0,0 +1,345 @@
++import { afterAll, beforeEach, describe, expect, test } from "bun:test";
++import { createHash } from "node:crypto";
++import Ajv from "ajv";
++import law from "./admission.json" with { type: "json" };
++import { encodeBackboneMessage, decodeBackboneMessage } from "../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
++import { decodeAtomicDocumentBackboneBatch, decodeDocumentBackboneEnvelopeBatchExact, encodeDocumentBackboneEnvelopeBatchExact } from "../../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
++import { decodeClientFrame, decodeServerFrame, encodeServerFrame } from "../../../../../../../🔨️modules/📡️replication/📦️packages/🟦️typescript/🟦️.ts";
++import { handleLocalMsg, newArtifactState } from "../../♻️artifact-lifecycle/🟦️.ts";
++import { artifacts, setWorkerPostTestSink, type ArtifactState } from "../../🧾️document-state/🟦️.ts";
++import { handleHubFrame } from "../../📡️hub-frames/🟦️.ts";
++import { flushMutationsToHubIfReady, requeuePendingBatches } from "../../📮️hub-outbox/🟦️.ts";
++import { deliverAtomicHubPacket, retireAtomicHubSocket } from "../🟦️.ts";
++
++type Row = ReturnType<typeof decodeAtomicDocumentBackboneBatch>[number];
++type Event = { kind: string; message?: Uint8Array; envelopes?: unknown[]; outcome?: { kind: string; code?: string } };
++
++const text = new TextEncoder();
++const number = (value: number): number[] => { const out: number[] = []; do { const byte = value & 127; value = Math.floor(value / 128); out.push(value ? byte | 128 : byte); } while (value); return out; };
++const sha = (bytes: Uint8Array): Uint8Array => new Uint8Array(createHash("sha256").update(bytes).digest());
++
++const rowsOf = (fileBytes: number, rowBytes: number, editId = law.editId, first = "prior"): Row[] =>
++  Array.from({ length: Math.ceil(fileBytes / rowBytes) }, (_, row) => {
++    const length = Math.min(rowBytes, fileBytes - row * rowBytes);
++    const hex = Array.from({ length }, (_, index) => ((row * 31 + index) % 251).toString(16).padStart(2, "0")).join("");
++    return {
++      mutation_id: `${editId}#${row}`, document_id: law.document, actor: law.actor, dependencies: [row === 0 ? first : `${editId}#${row - 1}`], observed: null, target: [],
++      diff: { schema: law.schema, payload: text.encode(hex) }, inverse: { schema: law.schema, payload: text.encode("0".repeat(law.inverseBytes)) },
++      timestamp: { actor: 7n, physical_ms: 9n, logical: BigInt(row) }, transaction: { id: law.transaction, tool: law.tool }, verb: law.verb, line: null,
++    };
++  });
++
++const prepared = (editId: string, rows: readonly Row[]): Uint8Array =>
++  Uint8Array.from([0x80, 0, 0x47, 0, ...number(text.encode(editId).length), ...text.encode(editId), ...encodeDocumentBackboneEnvelopeBatchExact(rows)]);
++
++const carrier = (body: Uint8Array): Uint8Array[] =>
++  Array.from({ length: Math.ceil(body.length / law.partBytes) }, (_, ordinal) => {
++    const piece = body.subarray(ordinal * law.partBytes, (ordinal + 1) * law.partBytes);
++    const part = new Uint8Array(42 + piece.length);
++    part.set([0x80, 0, 0x47, 1]);
++    part.set(sha(body), 4);
++    new DataView(part.buffer).setUint32(36, body.length, true);
++    new DataView(part.buffer).setUint16(40, ordinal, true);
++    part.set(piece, 42);
++    return part;
++  });
++
++const guestMessages = (editId: string, rows: readonly Row[]): Uint8Array[] => carrier(prepared(editId, rows)).map((part) => encodeBackboneMessage({ kind: "mutations", envelopes: part }));
++
++function ordinaryMessage(id: string): Uint8Array {
++  const row = { ...rowsOf(16, 16, id)[0]!, mutation_id: id, transaction: null, verb: null };
++  return encodeBackboneMessage({ kind: "mutations", envelopes: encodeDocumentBackboneEnvelopeBatchExact([row]) });
++}
++
++type Peer = { state: ArtifactState; sent: Uint8Array[]; events: Event[] };
++
++const posted: { key: string; event: Event }[] = [];
++let peers: Peer[] = [];
++
++function socket(sent: Uint8Array[]): WebSocket {
++  return { readyState: WebSocket.OPEN, send: (bytes: Uint8Array) => { sent.push(Uint8Array.from(bytes)); }, close() {} } as unknown as WebSocket;
++}
++
++function peer(name: string): Peer {
++  const state = newArtifactState({
++    actorIdentityGrant: { maximumItems: 1024, maximumCopyBytes: 65536, maximumCapacityBytes: 65536, maximumReleaseBytes: 65536, maximumDepth: 64 },
++    documentId: law.document, schema: law.schema, actor: name, watchExternal: false,
++    bindings: [{ kind: "hub", dataClass: "persistedShared", baseUrl: "http://atomic.test", spaceId: name }],
++  }, `${name}/document`, { postMessage() {}, close() {} } as unknown as BroadcastChannel, `client-${name}`);
++  artifacts.set(`${name}/document`, state);
++  const sent: Uint8Array[] = [];
++  const events: Event[] = [];
++  state.socket = socket(sent);
++  state.hubActorReady = true;
++  state.actor = law.actor;
++  state.currentPack = new Uint8Array([1]);
++  state.currentSpr = new Uint8Array([1]);
++  state.frontier = { document_id: law.document, head_edit_ordinal: 0, head_edit_id: "", last_commit_seq: 0, chain_hash: Array(32).fill(0) };
++  state.verifiedColdPair = { assertCurrent() {}, drop() {} } as never;
++  state.executionTargetLease = { live: true, fields: () => ({ grant: { write: true }, browserActor: { kind: "none" } }) } as never;
++  const added = { state, sent, events };
++  peers.push(added);
++  return added;
++}
++
++function cut(target: Peer): void {
++  const old = target.state.socket!;
++  retireAtomicHubSocket(target.state, old);
++  target.state.socket = null;
++  target.state.actor = "";
++  target.state.hubActorReady = false;
++  requeuePendingBatches(target.state);
++}
++
++function reconnect(target: Peer): void {
++  target.state.socket = socket(target.sent);
++  target.state.actor = law.actor;
++  target.state.hubActorReady = true;
++  flushMutationsToHubIfReady(target.state);
++}
++
++const eventsOf = (target: Peer, kind: string): Event[] => posted.filter((row) => row.key === target.state.runtimeKey && row.event.kind === kind).map((row) => row.event);
++
++async function guest(target: Peer, messages: readonly Uint8Array[]): Promise<void> {
++  for (const message of messages) {
++    const held = target.state.pendingDocumentBackboneMessages, bytes = target.state.pendingDocumentBackboneBytes;
++    await handleLocalMsg(target.state, { kind: "documentBackbone", message });
++    expect([target.state.pendingDocumentBackboneMessages - held, target.state.pendingDocumentBackboneBytes - bytes]).toEqual([1, message.byteLength]);
++  }
++}
++
++async function until(done: () => boolean): Promise<void> {
++  for (let turn = 0; turn < 400 && !done(); turn += 1) await new Promise((resolve) => setTimeout(resolve, 5));
++  expect(done()).toBe(true);
++}
++
++class Hub {
++  readonly commits = new Map<string, readonly Row[]>();
++  readonly known = new Set(["prior"]);
++  private parts: Uint8Array[] = [];
++  private position = 0;
++  refuse: string | null = null;
++
++  restart(): void { this.parts = []; }
++
++  take(bytes: Uint8Array): { batchId: number; ack: Uint8Array; relay: Uint8Array[] } | null {
++    let batchId: number, editId: string | null = null, rows: readonly Row[];
++    if (bytes[0] === 0 && bytes[1] === 8) {
++      batchId = Number(new DataView(bytes.buffer, bytes.byteOffset).getBigUint64(2, true));
++      const part = bytes.slice(10);
++      const view = new DataView(part.buffer);
++      expect(view.getUint16(40, true)).toBe(this.parts.length);
++      this.parts.push(part);
++      if (this.parts.length < Math.ceil(view.getUint32(36, true) / law.partBytes)) return null;
++      const body = Uint8Array.from(this.parts.flatMap((frame) => [...frame.subarray(42)]));
++      this.parts = [];
++      expect(sha(body)).toEqual(part.subarray(4, 36));
++      let at = 4, width = body[at++]!;
++      if (width & 128) width = (width & 127) + body[at++]! * 128;
++      editId = new TextDecoder().decode(body.subarray(at, at + width));
++      rows = decodeAtomicDocumentBackboneBatch(body.subarray(at + width));
++    } else {
++      const frame = decodeClientFrame(bytes).frame as { Commands: { batch_id: number; envelopes: Row[] } };
++      batchId = frame.Commands.batch_id;
++      rows = frame.Commands.envelopes;
++    }
++    const inBatch = new Set(rows.map((row) => row.mutation_id));
++    const replayed = rows.every((row) => this.known.has(row.mutation_id));
++    const missing = rows.some((row) => row.dependencies.some((dependency) => !this.known.has(dependency) && !inBatch.has(dependency)));
++    const reason = this.refuse ?? (missing ? "dependency names an unknown edit" : null);
++    let relay: Uint8Array[] = [];
++    if (!replayed && reason === null) {
++      rows.forEach((row) => this.known.add(row.mutation_id));
++      this.position += rows.length;
++      if (editId !== null) { this.commits.set(editId, rows); relay = this.relay(editId, rows); }
++    }
++    const outcome = reason === null || replayed ? "Accepted" : { Rejected: { reason, messages: [] } };
++    const ack = encodeServerFrame({ Ack: { batch_id: batchId, stages: ["Received", "Persisted", { Applied: { outcome } }], frontier: this.frontier(editId ?? rows.at(-1)!.mutation_id) } } as never, "command");
++    return { batchId, ack, relay };
++  }
++
++  private frontier(head: string) {
++    return { document_id: law.document, head_edit_ordinal: this.position, head_edit_id: head, last_commit_seq: this.position, chain_hash: Array(32).fill(1) };
++  }
++
++  relay(editId: string, rows: readonly Row[]): Uint8Array[] {
++    const metadata = encodeServerFrame({ Ack: { batch_id: 0, stages: [], frontier: this.frontier(editId) } } as never, "command");
++    return carrier(prepared(editId, rows)).map((part, ordinal) => {
++      const meta = ordinal === 0 ? metadata : new Uint8Array();
++      return Uint8Array.from([0, 16, meta.length & 255, meta.length >> 8, ...meta, ...part]);
++    });
++  }
++}
++
++async function pump(hub: Hub, from: Peer, others: readonly Peer[] = [], lose = false): Promise<void> {
++  let reply: ReturnType<Hub["take"]> = null;
++  let taken = 0;
++  while (reply === null) {
++    await until(() => from.sent.length > taken);
++    reply = hub.take(from.sent[taken++]!);
++  }
++  from.sent.splice(0, taken);
++  if (lose) return;
++  await handleHubFrame(from.state, decodeServerFrame(reply.ack).frame, null, from.state.socket);
++  for (const other of [from, ...others]) for (const packet of reply.relay) expect(await deliverAtomicHubPacket(other.state, other.state.socket!, packet)).toBe(true);
++}
++
++const drained = async (target: Peer): Promise<Row[]> => {
++  for (let taken = 0; taken < eventsOf(target, "documentBackbone").length; taken += 1) await handleLocalMsg(target.state, { kind: "documentBackbone", message: encodeBackboneMessage({ kind: "ack", opIds: [] }) });
++  return delivered(target);
++};
++
++const delivered = (target: Peer): Row[] => {
++  const parts = eventsOf(target, "documentBackbone").map((event) => decodeBackboneMessage(event.message!) as { envelopes: Uint8Array });
++  if (parts.length === 0) return [];
++  const body = Uint8Array.from(parts.flatMap((part) => [...part.envelopes.subarray(42)]));
++  expect(sha(body)).toEqual(parts[0]!.envelopes.subarray(4, 36));
++  let at = 4, width = body[at++]!;
++  if (width & 128) width = (width & 127) + body[at++]! * 128;
++  return [...decodeAtomicDocumentBackboneBatch(body.subarray(at + width))];
++};
++
++beforeEach(() => {
++  peers = [];
++  posted.length = 0;
++  artifacts.clear();
++  setWorkerPostTestSink((message) => {
++    const value = message as { kind: string; documentId?: string; scope?: { spaceId: string }; event?: Event };
++    if (value.kind === "event" && value.event) posted.push({ key: `${value.scope?.spaceId}/document`, event: value.event });
++  });
++});
++afterAll(() => setWorkerPostTestSink(null));
++
++test("the shared carrier fixture matches this encoder", () => {
++  const schema = { type: "object", required: ["images", "refused", "partBytes"], properties: { partBytes: { type: "integer" }, refused: { type: "array", minItems: 1 }, images: { type: "array", minItems: 3, items: { type: "object", additionalProperties: false, required: ["name", "fileBytes", "rowBytes", "rows", "extent", "parts", "sha256"], properties: { name: { type: "string" }, fileBytes: { type: "integer" }, rowBytes: { type: "integer" }, rows: { type: "integer" }, extent: { type: "integer" }, parts: { type: "integer" }, sha256: { type: "string", pattern: "^[0-9a-f]{64}$" } } } } } };
++  expect(new Ajv({ strict: true }).validate(schema, law)).toBe(true);
++  for (const image of law.images) {
++    const body = prepared(law.editId, rowsOf(image.fileBytes, image.rowBytes));
++    expect([body.length, carrier(body).length, Buffer.from(sha(body)).toString("hex")], image.name).toEqual([image.extent, image.parts, image.sha256]);
++  }
++  for (const refused of law.refused) expect(() => decodeAtomicDocumentBackboneBatch(encodeDocumentBackboneEnvelopeBatchExact(rowsOf(refused.fileBytes, refused.rowBytes)))).toThrow();
++});
++
++describe("an image edit larger than one command batch on a hub document", () => {
++  for (const image of law.images) {
++    test(`${image.name}: both users receive it as one edit`, async () => {
++      const hub = new Hub(), alice = peer("alice"), bob = peer("bob");
++      const rows = rowsOf(image.fileBytes, image.rowBytes);
++      await guest(alice, guestMessages(law.editId, rows));
++      expect(alice.state.pendingMutations.length).toBe(image.rows);
++      await until(() => alice.sent.length === image.parts);
++      expect(alice.sent.every((frame) => frame[0] === 0 && frame[1] === 8)).toBe(true);
++      await pump(hub, alice, [bob]);
++      expect(hub.commits.get(law.editId)).toEqual(rows);
++      expect(alice.state.pendingMutations.length).toBe(0);
++      expect([alice.state.pendingDocumentBackboneBytes, alice.state.pendingDocumentBackboneMessages]).toEqual([0, 0]);
++      expect(eventsOf(alice, "commandOutcome").map((event) => event.outcome!.kind)).toEqual(["accepted"]);
++      expect(delivered(alice)).toEqual([]);
++      expect(await drained(bob)).toEqual(rows);
++    });
++  }
++
++  test("a lost confirmation resends the identical rows and commits once", async () => {
++    const hub = new Hub(), alice = peer("alice");
++    const rows = rowsOf(102400, 32768);
++    await guest(alice, guestMessages(law.editId, rows));
++    await pump(hub, alice, [], true);
++    cut(alice);
++    reconnect(alice);
++    await pump(hub, alice);
++    expect(hub.commits.size).toBe(1);
++    expect(alice.state.pendingMutations.length).toBe(0);
++    expect(eventsOf(alice, "commandOutcome").map((event) => event.outcome!.kind)).toEqual(["accepted"]);
++  });
++
++  test("a catch-up tail that already holds the edit settles it without a resend", async () => {
++    const hub = new Hub(), alice = peer("alice");
++    const rows = rowsOf(102400, 32768);
++    await guest(alice, guestMessages(law.editId, rows));
++    await pump(hub, alice, [], true);
++    cut(alice);
++    alice.state.socket = socket(alice.sent);
++    alice.state.pendingSocketActorId = law.actor;
++    for (const packet of hub.relay(law.editId, rows)) await deliverAtomicHubPacket(alice.state, alice.state.socket, packet);
++    expect([alice.state.outbox.length, alice.state.pendingMutations.length]).toEqual([0, 0]);
++    reconnect(alice);
++    expect(alice.sent).toEqual([]);
++    expect(delivered(alice)).toEqual([]);
++  });
++
++  test("a hub restart between parts commits nothing until every part arrives again", async () => {
++    const hub = new Hub(), alice = peer("alice"), bob = peer("bob");
++    const rows = rowsOf(307200, 32768);
++    await guest(alice, guestMessages(law.editId, rows));
++    await until(() => alice.sent.length === 10);
++    for (const frame of alice.sent.splice(0).slice(0, 4)) expect(hub.take(frame)).toBeNull();
++    hub.restart();
++    expect(hub.commits.size).toBe(0);
++    cut(alice);
++    reconnect(alice);
++    await pump(hub, alice, [bob]);
++    expect(await drained(bob)).toEqual(rows);
++  });
++
++  test("an edit made while the link is down is kept and sent on reconnect", async () => {
++    const hub = new Hub(), alice = peer("alice");
++    cut(alice);
++    await guest(alice, guestMessages(law.editId, rowsOf(102400, 32768)));
++    expect([alice.sent.length, alice.state.pendingMutations.length]).toEqual([0, 4]);
++    reconnect(alice);
++    await pump(hub, alice);
++    expect(hub.commits.size).toBe(1);
++  });
++
++  test("an edit authored before the image reaches the hub before it", async () => {
++    const hub = new Hub(), alice = peer("alice");
++    cut(alice);
++    await guest(alice, [ordinaryMessage("caption")]);
++    await guest(alice, guestMessages(law.editId, rowsOf(102400, 32768, law.editId, "caption")));
++    await guest(alice, [ordinaryMessage("after")]);
++    reconnect(alice);
++    await pump(hub, alice);
++    await pump(hub, alice);
++    await pump(hub, alice);
++    expect([...hub.known]).toEqual(["prior", "caption", "edit-image#0", "edit-image#1", "edit-image#2", "edit-image#3", "after"]);
++    expect(eventsOf(alice, "commandOutcome").map((event) => event.outcome!.kind)).toEqual(["accepted", "accepted", "accepted"]);
++  });
++
++  for (const image of law.images) {
++    test(`${image.name}: a refused part takes the whole image back and the other user receives nothing`, async () => {
++      const hub = new Hub(), alice = peer("alice"), bob = peer("bob");
++      hub.refuse = "invalid argument: refused";
++      await guest(alice, guestMessages(law.editId, rowsOf(image.fileBytes, image.rowBytes)));
++      await pump(hub, alice, [bob]);
++      expect(hub.commits.size).toBe(0);
++      expect([alice.state.pendingMutations.length, alice.state.outbox.length]).toEqual([0, 0]);
++      expect(eventsOf(alice, "commandOutcome").map((event) => event.outcome)).toMatchObject([{ kind: "rejected", code: "hub.refused" }]);
++      for (let taken = 0; taken < eventsOf(alice, "documentBackbone").length; taken += 1) await handleLocalMsg(alice.state, { kind: "documentBackbone", message: encodeBackboneMessage({ kind: "ack", opIds: [] }) });
++      const undone = eventsOf(alice, "documentBackbone").flatMap((event) => {
++        expect(event.message!.length).toBeLessThanOrEqual(262144);
++        return decodeDocumentBackboneEnvelopeBatchExact((decodeBackboneMessage(event.message!) as { envelopes: Uint8Array }).envelopes).map((row) => row.mutation_id);
++      });
++      expect(undone).toEqual(Array.from({ length: image.rows }, (_, row) => `${law.editId}#${image.rows - 1 - row}~undo`));
++      expect(delivered(bob)).toEqual([]);
++    });
++  }
++
++  test("a stale base the hub cannot resolve is refused whole", async () => {
++    const hub = new Hub(), alice = peer("alice");
++    await guest(alice, guestMessages(law.editId, rowsOf(102400, 32768, law.editId, "never-committed")));
++    await pump(hub, alice);
++    expect(hub.commits.size).toBe(0);
++    expect(eventsOf(alice, "commandOutcome").map((event) => event.outcome!.kind)).toEqual(["rejected"]);
++  });
++});
++
++test("a document without a hub relays the carrier to its sibling tabs for a surface app id", async () => {
++  const relayed: Uint8Array[] = [];
++  const state = newArtifactState({
++    actorIdentityGrant: { maximumItems: 1024, maximumCopyBytes: 65536, maximumCapacityBytes: 65536, maximumReleaseBytes: 65536, maximumDepth: 64 },
++    documentId: law.document, schema: law.schema, actor: law.actor, watchExternal: false, bindings: [],
++  }, "local/document", { postMessage: (message: { message: Uint8Array }) => { relayed.push(message.message); }, close() {} } as unknown as BroadcastChannel, "client-local");
++  artifacts.set("local/document", state);
++  for (const message of guestMessages(law.editId, rowsOf(307200, 32768))) await handleLocalMsg(state, { kind: "documentBackbone", message });
++  expect([relayed.length, state.pendingMutations.length]).toEqual([10, 10]);
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts
+index a354804..cd824c4 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts
+@@ -1,4 +1,5 @@
+-import { flushPendingAtomicHubGroup } from "../📦️atomic-hub-group/🟦️.ts";
++import { sealClientAtomicDocumentEdit } from "../📦️atomic-hub-group/📡️wire.ts";
++import { requestDocumentActorRecoveryV1 } from "../📥️execution-target-read/🟦️.ts";
+ import { DOCUMENT_BACKBONE_BATCH_LIMITS, encodeClientCommandsFrameExact, DOCUMENT_BACKBONE_RETENTION_LIMITS, HISTORY_TRANSITION_DIFF_SCHEMA } from "@semio-tech/framework-replication";
+ import type { MutationEnvelope, ExactWireMutationEnvelope, WireFrontierSummary } from "@semio-tech/framework-replication";
+ import type { CommandAckOutcome } from "../../../../🟦️";
+@@ -37,13 +38,15 @@ const HUB_OUTBOX_BATCH_BYTES = DOCUMENT_BACKBONE_BATCH_LIMITS.maximumBytes / 2;
+  * off. Called on every relay, `Ack`, authenticated `Session`, catch-up completion, link restore and refusal timer. */
+ export function flushMutationsToHubIfReady(state: ArtifactState): void {
+   if (!documentBackboneRelayReady(state) || state.pendingBatches.size > 0 || state.transientRefusal?.timer != null) return;
+-  if (flushPendingAtomicHubGroup(state) || state.outbox.length === 0) return;
++  if (state.outbox.length === 0) return;
++  const editId = atomicEditId(state, state.outbox[0]!);
++  if (editId !== undefined) return sendAtomicEdit(state, editId);
+   const limit = state.transientRefusal?.batchLimit ?? HUB_OUTBOX_BATCH_ENVELOPES;
+   const envelopes: MutationEnvelope[] = [];
+   const wireEnvelopes: ExactWireMutationEnvelope[] = [];
+   let bytes = 0;
+   for (const envelope of state.outbox) {
+-    if (envelopes.length === limit) break;
++    if (envelopes.length === limit || atomicEditId(state, envelope) !== undefined) break;
+     const wire = hubWireEnvelope(state, envelope);
+     const size = wire.mutation_id.length + wire.document_id.length + wire.actor.length + wire.diff.schema.length + wire.diff.payload.length + wire.inverse.schema.length + wire.inverse.payload.length + wire.dependencies.reduce((sum, dependency) => sum + dependency.length, 0) + wire.target.reduce((sum, segment) => sum + segment.length, 0);
+     if (envelopes.length > 0 && bytes + size > HUB_OUTBOX_BATCH_BYTES) break;
+@@ -58,6 +61,30 @@ export function flushMutationsToHubIfReady(state: ArtifactState): void {
+   if (state.socket?.readyState === WebSocket.OPEN) state.socket.send(encodeClientCommandsFrameExact(batchId, wireEnvelopes, "command"));
+ }
+ 
++function atomicEditId(state: ArtifactState, envelope: MutationEnvelope): string | undefined {
++  return state.exactLocalEnvelopes.get(envelope)?.editId;
++}
++
++/** 🧩️ Sends the outbox's leading authored edit whole, as one batch of carrier parts, in its place in the queue: what was authored before it has already been answered, what follows waits for its `Ack`. */
++function sendAtomicEdit(state: ArtifactState, editId: string): void {
++  const length = state.outbox.findIndex((envelope) => atomicEditId(state, envelope) !== editId);
++  const rows = state.outbox.splice(0, length < 0 ? state.outbox.length : length);
++  const batchId = state.nextBatchId;
++  state.nextBatchId += 1;
++  state.pendingBatches.set(batchId, rows);
++  const socket = state.socket!;
++  const current = (): boolean => !state.closed && state.socket === socket && socket.readyState === WebSocket.OPEN && state.pendingBatches.get(batchId) === rows;
++  void sealClientAtomicDocumentEdit(BigInt(batchId), editId, rows.map((envelope) => hubWireEnvelope(state, envelope))).then(
++    (frames) => {
++      if (current()) for (const frame of frames) socket.send(frame);
++    },
++    (error) => {
++      console.error("[backbone-worker] an authored edit could not be sealed", state.config.documentId, error);
++      if (current()) requestDocumentActorRecoveryV1(state, "inbound-frame");
++    },
++  );
++}
++
+ /** 🌉️ One outbound envelope as this socket's actor sends it: the exact causal envelope a bound port authored — its authored
+  * `(hlc, id)` kept, only the actor rewritten to the socket's subject, the TS twin of the Rust actors' relay — or the TS twin's
+  * {@link toWireEnvelope} stamped on this worker's clock. */
+@@ -114,16 +141,24 @@ export function rejectDocumentBackboneBootstrapAdmission(state: ArtifactState, b
+ export function releaseDocumentBackboneOwnership(state: ArtifactState, envelopes: readonly MutationEnvelope[]): void {
+   let releasedBytes = 0;
+   let releasedMessages = 0;
++  let atomicBytes = 0;
++  let atomicMessages = 0;
+   for (const envelope of envelopes) {
+     const retained = state.exactLocalEnvelopes.get(envelope);
+     if (retained === undefined) continue;
+     releasedBytes += retained.bytes;
+     releasedMessages += retained.messages;
++    if (retained.editId !== undefined) {
++      atomicBytes += retained.bytes;
++      atomicMessages += retained.messages;
++    }
+     state.exactLocalEnvelopes.delete(envelope);
+   }
+   if (releasedBytes > state.pendingDocumentBackboneBytes || releasedMessages > state.pendingDocumentBackboneMessages) throw new Error("document backbone: retained byte ledger underflow");
+   state.pendingDocumentBackboneBytes -= releasedBytes;
+   state.pendingDocumentBackboneMessages -= releasedMessages;
++  state.pendingAtomicBackboneBytes -= atomicBytes;
++  state.pendingAtomicBackboneMessages -= atomicMessages;
+ }
+ 
+ /** 🔙️ What a batch the hub did not take as sent corrects: each operation rolls back by its own inverse, newest first, and
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🔌️hub-connection/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🔌️hub-connection/🟦️.ts
+index e3a2f6c..1908a74 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🔌️hub-connection/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🔌️hub-connection/🟦️.ts
+@@ -1,3 +1,4 @@
++import { refuseWholeEditsTheHubCannotTake } from "../🧮️hub-ack/🟦️.ts";
+ import { canvasOriginalText } from "../🖼️canvas-original/🟦️.ts";
+ import { disconnectOriginalUpload, originalUploadText } from "../📤️original-upload/🟦️.ts";
+ import { deliverAtomicHubPacket, retireAtomicHubSocket } from "../📦️atomic-hub-group/🟦️.ts";
+@@ -98,7 +99,8 @@ export async function connectHubOnce(state: ArtifactState, binding: Extract<Pers
+         }
+       });
+     };
+-    socket.onclose = () => {
++    socket.onclose = (closed?: CloseEvent) => {
++      if (state.socket === socket) refuseWholeEditsTheHubCannotTake(state, closed?.reason);
+       disconnectOriginalUpload(state, socket);
+       retireAtomicHubSocket(state, socket);
+       state.docAbort.signal.removeEventListener("abort", onAbort);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛑️session-teardown/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛑️session-teardown/🟦️.ts
+index fe2a1e4..514e336 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛑️session-teardown/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛑️session-teardown/🟦️.ts
+@@ -130,5 +130,7 @@ export function closeArtifactRuntime(runtimeKey: string): void {
+   state.exactLocalEnvelopes = new WeakMap();
+   state.pendingDocumentBackboneBytes = 0;
+   state.pendingDocumentBackboneMessages = 0;
++  state.pendingAtomicBackboneBytes = 0;
++  state.pendingAtomicBackboneMessages = 0;
+   artifacts.delete(runtimeKey);
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧩️atomic-document-relay/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧩️atomic-document-relay/🟦️.ts
+index 8ac47de..8f2d5c6 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧩️atomic-document-relay/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧩️atomic-document-relay/🟦️.ts
+@@ -4,7 +4,7 @@ import { decodeAtomicDocumentBackboneBatch } from "../../../../../../🔨️modu
+ import { encodeBackboneMessage, type DocumentBackboneTransportMessage } from "../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
+ import type { ArtifactState } from "../🧾️document-state/🟦️.ts";
+ import { artifacts } from "../🧾️document-state/🟦️.ts";
+-import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
++import { chargeAtomicCustody, releaseAtomicCustody } from "../🧮️atomic-custody/🟦️.ts";
+ import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
+ 
+ type Row = ReturnType<typeof decodeAtomicDocumentBackboneBatch>[number];
+@@ -23,18 +23,13 @@ export async function localAtomicDocumentFrames(state: ArtifactState, part: Part
+   const slots = direction === "outgoing" ? outgoing : incoming;
+   let slot = slots.get(state);
+   if (slot === undefined) {
+-    slot = { assembly: new AtomicDocumentAssembly(scope, decodeAtomicDocumentBackboneBatch), bytes: 0, messages: 0 };
++    slot = { assembly: new AtomicDocumentAssembly(scope, decodeAtomicDocumentBackboneBatch, true), bytes: 0, messages: 0 };
+     slots.set(state, slot);
+   }
+   if (direction === "outgoing") {
+-    if (state.pendingDocumentBackboneMessages + 1 > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages ||
+-        state.pendingDocumentBackboneBytes + part.message.length > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes) {
+-      throw new Error("atomic backbone: local outbox capacity");
+-    }
++    chargeAtomicCustody(state, part.message.length);
+     slot.bytes += part.message.length;
+     slot.messages += 1;
+-    state.pendingDocumentBackboneBytes += part.message.length;
+-    state.pendingDocumentBackboneMessages += 1;
+   }
+   const sealed = await slot.assembly.admit(scope, part.part);
+   if (artifacts.get(state.runtimeKey) !== state) throw new Error("atomic backbone: retired document actor");
+@@ -59,8 +54,7 @@ export function retireLocalAtomicDocumentFrames(state: ArtifactState): void {
+     const slot = slots.get(state);
+     if (slot) {
+       slot.assembly.retire();
+-      state.pendingDocumentBackboneBytes -= slot.bytes;
+-      state.pendingDocumentBackboneMessages -= slot.messages;
++      releaseAtomicCustody(state, slot.bytes, slot.messages);
+     }
+     slots.delete(state);
+   }
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️atomic-custody/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️atomic-custody/🟦️.ts
+new file mode 100644
+index 0000000..4583e62
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️atomic-custody/🟦️.ts
+@@ -0,0 +1,21 @@
++/** 🧮️ Charges and releases the bytes a document holds for whole-edit carriers, apart from the ordinary message bound. */
++import { ATOMIC_BACKBONE_HELD_BYTES } from "../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🧩️atomic-group/🟦️.ts";
++import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
++import type { ArtifactState } from "../🧾️document-state/🟦️.ts";
++
++export function chargeAtomicCustody(state: ArtifactState, bytes: number): void {
++  if (state.pendingAtomicBackboneMessages >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || state.pendingAtomicBackboneBytes + bytes > ATOMIC_BACKBONE_HELD_BYTES) {
++    throw new Error("atomic backbone: outbox capacity");
++  }
++  state.pendingAtomicBackboneBytes += bytes;
++  state.pendingAtomicBackboneMessages += 1;
++  state.pendingDocumentBackboneBytes += bytes;
++  state.pendingDocumentBackboneMessages += 1;
++}
++
++export function releaseAtomicCustody(state: ArtifactState, bytes: number, messages: number): void {
++  state.pendingAtomicBackboneBytes -= bytes;
++  state.pendingAtomicBackboneMessages -= messages;
++  state.pendingDocumentBackboneBytes -= bytes;
++  state.pendingDocumentBackboneMessages -= messages;
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🟦️.ts
+index 4c92a0f..19711b2 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🟦️.ts
+@@ -1,5 +1,5 @@
+-import type { MutationEnvelope, WireAckStage } from "@semio-tech/framework-replication";
+-import { encodeBackboneMessage, hubTransientApplyRefusalV1, hubCommandRejectionV1 } from "../../../../🟦️";
++import { DOCUMENT_BACKBONE_BATCH_LIMITS, type MutationEnvelope, type WireAckStage } from "@semio-tech/framework-replication";
++import { encodeBackboneMessage, hubTransientApplyRefusalV1, hubCommandRejectionV1, localCommandRejectionV1 } from "../../../../🟦️";
+ import type { CommandAckOutcome } from "../../../../🟦️";
+ import { type ArtifactState, emitEvent } from "../🧾️document-state/🟦️.ts";
+ import { flushMutationsToHubIfReady, refusedBatchCorrection, releaseDocumentBackboneOwnership } from "../📮️hub-outbox/🟦️.ts";
+@@ -10,6 +10,24 @@ import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
+ import { resendAfterTransientRefusal } from "../🛰️hub-relay/🟦️.ts";
+ import { documentAwaitsBrowserActor, setStatus } from "../🎭️actor-lifecycle/🟦️.ts";
+ 
++const CORRECTION_MESSAGE_BYTES = DOCUMENT_BACKBONE_BATCH_LIMITS.maximumBytes / 2;
++
++/** ✂️ Splits a correction so that each message fits the hot port, keeping its order: a whole authored edit can be larger than one message. */
++function boundedMessages(envelopes: readonly MutationEnvelope[]): MutationEnvelope[][] {
++  const messages: MutationEnvelope[][] = [];
++  let bytes = 0;
++  for (const envelope of envelopes) {
++    const size = envelope.diff.payload.length + envelope.inverse.inverseDiff.payload.length;
++    if (messages.length === 0 || bytes + size > CORRECTION_MESSAGE_BYTES) {
++      messages.push([]);
++      bytes = 0;
++    }
++    messages.at(-1)!.push(envelope);
++    bytes += size;
++  }
++  return messages;
++}
++
+ /** 🔁️ Applies the hub's correction of one of this human's refused or transformed batches. The Shell's local instance
+  * takes it as envelopes: the rollback, then the hub's replacement. A verified browser actor cannot — its guest has no
+  * rollback protocol, and the TS inverse twin is no op its VCS decodes (`module.vcs: unsupported op format 0`: the child
+@@ -35,10 +53,30 @@ async function applyAckCorrection(state: ArtifactState, sent: readonly MutationE
+     }
+     return;
+   }
+-  emitMutationEvent(state, replacement === null ? rollbacks : [...rollbacks, replacement]);
++  for (const message of boundedMessages(replacement === null ? rollbacks : [...rollbacks, replacement])) emitMutationEvent(state, message);
+   if (retraction !== null && hubBinding(state.config)) emitEvent(state, { kind: "documentBackbone", message: retraction });
+ }
+ 
++/** 🧱️ The close reasons by which a hub says it will never take the carrier just sent: resending the same bytes could only repeat them. */
++const REFUSED_CARRIER_CLOSE_REASONS: ReadonlySet<string> = new Set(["invalid-atomic-document-packet", "invalid-atomic-document-group"]);
++
++/** 🧱️ Ends every whole edit still on its way when the hub closed the socket on a carrier: one refusal, the edits taken back, nothing sent again. */
++export function refuseWholeEditsTheHubCannotTake(state: ArtifactState, reason: string | undefined): void {
++  if (reason === undefined || !REFUSED_CARRIER_CLOSE_REASONS.has(reason)) return;
++  const whole = (envelope: MutationEnvelope): boolean => state.exactLocalEnvelopes.get(envelope)?.editId !== undefined;
++  const inFlight = [...state.pendingBatches].filter(([, rows]) => rows.some(whole));
++  if (inFlight.length === 0) return;
++  for (const [batchId] of inFlight) state.pendingBatches.delete(batchId);
++  const refused = [...inFlight.flatMap(([, rows]) => rows), ...state.outbox.filter(whole)];
++  state.outbox = state.outbox.filter((envelope) => !whole(envelope));
++  releaseDocumentBackboneOwnership(state, refused);
++  const ids = new Set(refused.map((envelope) => envelope.id));
++  state.pendingMutations = state.pendingMutations.filter((envelope) => !ids.has(envelope.id));
++  setStatus(state, { pendingMutations: state.pendingMutations.length });
++  emitEvent(state, { kind: "commandOutcome", batchId: inFlight[0]![0], outcome: localCommandRejectionV1("local.hub-outdated", "the hub does not take a whole edit", { envelopes: refused.length }) });
++  void applyAckCorrection(state, refused, null);
++}
++
+ /** 📮️ Resolves one outbound `Commands` batch's terminal `Applied` stage — mirrors the Rust actor's
+  * `handle_ack`. `pendingMutations` (the UI-facing "unconfirmed" count) is trimmed by id, the same
+  * way the old per-operation `ack` frame used to. */
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts
+index ac83f90..134fa8f 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts
+@@ -90,9 +90,12 @@ reconnectDelayMs: number;
+   outbox: MutationEnvelope[];
+   pendingMutations: MutationEnvelope[];
+   /** 🪢️ Exact causal bytes retained beside bound-port mutations until their terminal Ack. */
+-  exactLocalEnvelopes: WeakMap<MutationEnvelope, Readonly<{ envelope: ExactWireMutationEnvelope; bytes: number; messages: number }>>;
++  exactLocalEnvelopes: WeakMap<MutationEnvelope, Readonly<{ envelope: ExactWireMutationEnvelope; bytes: number; messages: number; editId?: string }>>;
+   pendingDocumentBackboneBytes: number;
+   pendingDocumentBackboneMessages: number;
++  /** 🧩️ The share of the two ledgers above that whole-edit carriers hold, bounded on its own. */
++  pendingAtomicBackboneBytes: number;
++  pendingAtomicBackboneMessages: number;
+   status: ArtifactSyncStatus;
+   /** 🏔️ Last frontier the hub reported (`Welcome.server_frontier` / `Commands.frontier` /
+    * `Ack.frontier`) — the wire-v2 replacement for the old `sinceVersion: number` counter. */
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🟦️.ts
+index d3dd471..65ceb84 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🟦️.ts
+@@ -10,7 +10,7 @@ import { loadKernelHistoryPatchSchema } from "../../../../../../../🔨️module
+ 
+ 
+ type Rejection = { readonly kind: "rejected"; readonly code: string; readonly reason: string; readonly messages: readonly unknown[]; readonly detail?: Readonly<Record<string, number>> };
+-type LocalCode = "local.read-only" | "local.queue-full" | "local.backbone-capacity" | "local.backbone-pair-unavailable" | "local.backbone-scope-mismatch" | "local.backbone-malformed" | "local.socket-frame-ceiling";
++type LocalCode = "local.read-only" | "local.queue-full" | "local.backbone-capacity" | "local.backbone-pair-unavailable" | "local.backbone-scope-mismatch" | "local.backbone-malformed" | "local.socket-frame-ceiling" | "local.hub-outdated";
+ type Fixture = {
+   readonly hub: readonly { readonly name: string; readonly reason: string; readonly messages: string; readonly expect: Rejection }[];
+   readonly local: readonly { readonly code: LocalCode; readonly reason: string; readonly detail?: Readonly<Record<string, number>>; readonly expect: Rejection }[];
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json
+index 0b235d5..42b965d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json
+@@ -6,8 +6,8 @@
+   "$defs": {
+     "Code": {
+       "title": "Command Rejection Code",
+-      "description": "`hub.refused`: the hub refused the batch and its messages decoded; `hub.unreadable`: the hub refused it and its messages did not decode; `local.read-only`: the verified execution target admits no edit; `local.queue-full`: the pending mutation queue is full; `local.backbone-capacity`: the document backbone's pending retention is full or the message breaks its hot limit; `local.backbone-duplicate`: a mutation of the batch is already retained, unsent; `local.backbone-pair-unavailable`: the document has no verified canonical pair to admit mutations against; `local.backbone-scope-mismatch`: an envelope names another document than the actor's; `local.backbone-malformed`: the backbone message does not decode; `local.socket-frame-ceiling`: one envelope's frame alone exceeds the socket's ceiling.",
+-      "enum": ["hub.refused", "hub.unreadable", "local.read-only", "local.queue-full", "local.backbone-capacity", "local.backbone-duplicate", "local.backbone-pair-unavailable", "local.backbone-scope-mismatch", "local.backbone-malformed", "local.socket-frame-ceiling"]
++      "description": "`hub.refused`: the hub refused the batch and its messages decoded; `hub.unreadable`: the hub refused it and its messages did not decode; `local.read-only`: the verified execution target admits no edit; `local.queue-full`: the pending mutation queue is full; `local.backbone-capacity`: the document backbone's pending retention is full or the message breaks its hot limit; `local.backbone-duplicate`: a mutation of the batch is already retained, unsent; `local.backbone-pair-unavailable`: the document has no verified canonical pair to admit mutations against; `local.backbone-scope-mismatch`: an envelope names another document than the actor's; `local.backbone-malformed`: the backbone message does not decode; `local.socket-frame-ceiling`: one envelope's frame alone exceeds the socket's ceiling; `local.hub-outdated`: the hub closed the socket on a change sent whole, so it will never take it.",
++      "enum": ["hub.refused", "hub.unreadable", "local.read-only", "local.queue-full", "local.backbone-capacity", "local.backbone-duplicate", "local.backbone-pair-unavailable", "local.backbone-scope-mismatch", "local.backbone-malformed", "local.socket-frame-ceiling", "local.hub-outdated"]
+     },
+     "Count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+     "Detail": {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json
+index 2cd9f3d..90165a7 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json
+@@ -271,6 +271,22 @@
+           "envelopes": 1
+         }
+       }
++    },
++    {
++      "code": "local.hub-outdated",
++      "reason": "the hub does not take a whole edit",
++      "detail": {
++        "envelopes": 4
++      },
++      "expect": {
++        "kind": "rejected",
++        "code": "local.hub-outdated",
++        "reason": "the hub does not take a whole edit",
++        "messages": [],
++        "detail": {
++          "envelopes": 4
++        }
++      }
+     }
+   ]
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx
+index f4deeb4..87a7ded 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx
+@@ -836,6 +836,7 @@ export const LOCAL_COMMAND_REJECTION_NOTICES_V1 = {
+   "local.backbone-scope-mismatch": { key: "ui.conflict.local.foreignDocument", kind: "error" },
+   "local.backbone-malformed": { key: "ui.conflict.local.unreadable", kind: "error" },
+   "local.socket-frame-ceiling": { key: "ui.conflict.local.tooLarge", kind: "error" },
++  "local.hub-outdated": { key: "ui.conflict.local.hubOutdated", kind: "error" },
+ } as const satisfies Readonly<Record<Exclude<CommandRejectionCodeV1, `hub.${string}`>, { readonly key: UiTranslationKey; readonly kind: Severity }>>;
+ 
+ /** ⚔️ The notice for one refused command batch, read from the one typed rejection contract — total, whatever the producer.
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json
+index cc9372c..0fd85fa 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json
+@@ -370,6 +370,24 @@
+         "en": "Change not applied: it is too large to send",
+         "de": "Änderung nicht übernommen: Sie ist zu groß zum Senden"
+       }
++    },
++    {
++      "name": "a change sent whole to a hub that cannot take it",
++      "rejection": {
++        "kind": "rejected",
++        "code": "local.hub-outdated",
++        "reason": "the hub does not take a whole edit",
++        "messages": [],
++        "detail": {
++          "envelopes": 4
++        }
++      },
++      "kind": "error",
++      "code": "local.hub-outdated",
++      "notice": {
++        "en": "Change not applied: this hub cannot take a change this large. It needs an update.",
++        "de": "Änderung nicht übernommen: Dieser Hub kann eine so große Änderung nicht annehmen. Er muss aktualisiert werden."
++      }
+     }
+   ]
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts b/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts
+index 1540ec7..9fe1bb3 100644
+--- a/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts
+@@ -1,4 +1,5 @@
+ /** 📨️ Document backbone batches: grant actor isolation, retained bytes, refused and transient batches and rebootstrap fencing. */
++import { createHash } from "node:crypto";
+ import type { BackboneWorkerTestDependencies } from "../../🔨️modules/🏪️store/👷️worker/🟦️.ts";
+ import { workerLawFakesV1, FakeHubWebSocket, flushSocketGrantTurns, WORKER_LAW_ACTOR_IDENTITY_GRANT } from "../🧰️worker-law-fakes/🟦️.ts";
+ import type { TestSource } from "../🧰️worker-law-fakes/🟦️.ts";
+@@ -570,6 +571,54 @@ export async function registerDocumentBackboneBatchTests(vitest: Vitest, depende
+       }
+     });
+ 
++
++    it("ends a whole edit an outdated hub cannot take in one refusal, without sending it again", async () => {
++      FakeHubWebSocket.instances = [];
++      const originalWebSocket = globalThis.WebSocket;
++      const originalBroadcastChannel = globalThis.BroadcastChannel;
++      class BoundPortBroadcastChannel {
++        onmessage: ((event: MessageEvent) => void) | null = null;
++        postMessage(): void { throw new Error("bound document backbone must not echo before server authority"); }
++        close(): void {}
++      }
++      (globalThis as unknown as { WebSocket: unknown }).WebSocket = FakeHubWebSocket;
++      (globalThis as unknown as { BroadcastChannel: unknown }).BroadcastChannel = BoundPortBroadcastChannel;
++      const actor = `hub.v1.${"5".repeat(64)}`;
++      testSeams.documentSocketGrantTestIssue = async () => ({ schema: "semio.hub.document-socket-grant/v1", protocol: "semio.session.v1", actorId: actor, expiresAtMs: Number.MAX_SAFE_INTEGER });
++      const documentId = "doc-outdated-hub";
++      const batch = encodeDocumentBackboneEnvelopeBatchExact([{ mutation_id: "image#0", document_id: documentId, actor, dependencies: [], observed: null, target: [], diff: { schema: "demo/v1", payload: encodePackValue("image") }, inverse: { schema: "demo/v1", payload: encodePackValue(null) }, timestamp: { actor: 1n, physical_ms: 2n, logical: 3n }, transaction: { id: "tx-1", tool: "s.demo@1/*#editor#original-media" }, verb: "insert-image", line: null }]);
++      const editId = new TextEncoder().encode("edit-image");
++      const body = Uint8Array.from([0x80, 0, 0x47, 0, editId.length, ...editId, ...batch]);
++      const part = new Uint8Array(42 + body.length);
++      part.set([0x80, 0, 0x47, 1]);
++      part.set(createHash("sha256").update(body).digest(), 4);
++      new DataView(part.buffer).setUint32(36, body.length, true);
++      part.set(body, 42);
++      const outcomes: BackboneWorkerResponse[] = [];
++      testSeams.workerPostTestSink = (message) => outcomes.push(message);
++      const carriers = () => FakeHubWebSocket.instances.flatMap((socket) => socket.sent.filter((frame) => frame[0] === 0 && frame[1] === 8));
++      try {
++        openArtifact({ documentId, schema: "demo/v1", bindings: [{ kind: "hub", dataClass: "persistedShared", baseUrl: "http://hub.test", spaceId: "space-1" }], actor: "caller", actorIdentityGrant: WORKER_LAW_ACTOR_IDENTITY_GRANT });
++        await flushSocketGrantTurns();
++        const socket = FakeHubWebSocket.instances[0]!;
++        socket.open();
++        const state = artifactState(documentId, "space-1")!;
++        installVerifiedDocumentBackbonePair(state);
++        await handleHubFrame(state, { Session: { actor, color: 1 } });
++        handleTsRequest({ kind: "send", documentId, clientInstanceId: state.openClientInstanceId, message: { kind: "documentBackbone", message: encodeBackboneMessage({ kind: "mutations", envelopes: part }) } });
++        await vi.waitFor(() => expect(carriers().length).toBe(1));
++        (socket.onclose as (event: { code: number; reason: string }) => void)({ code: 4401, reason: "invalid-atomic-document-packet" });
++        await vi.waitFor(() => expect(state.pendingMutations.length).toBe(0));
++        const refused = outcomes.flatMap((row) => (row.kind === "event" && row.event.kind === "commandOutcome" ? [row.event.outcome] : []));
++        expect(refused).toEqual([{ kind: "rejected", code: "local.hub-outdated", reason: "the hub does not take a whole edit", messages: [], detail: { envelopes: 1 } }]);
++        expect([state.outbox.length, state.pendingBatches.size, state.pendingDocumentBackboneBytes, state.pendingAtomicBackboneBytes]).toEqual([0, 0, 0, 0]);
++        expect(carriers().length).toBe(1);
++      } finally {
++        closeArtifact(documentId, "space-1");
++        (globalThis as unknown as { WebSocket: unknown }).WebSocket = originalWebSocket;
++        (globalThis as unknown as { BroadcastChannel: unknown }).BroadcastChannel = originalBroadcastChannel;
++      }
++    }, 30_000);
+   });
+   //#endregion 🔖️OfflineResilienceTests
+ }

@@ -1,0 +1,1278 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-drawing-request/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-drawing-request/🦀️.rs
+@@ -6,7 +6,8 @@
+ use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+ use semio_os_flow::FlowEvalSession;
+-use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
++use semio_plugin::file_transfer::open_request;
++use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ 
+ /// 🪪️ This editor's own file-open request id.
+@@ -19,13 +20,5 @@
+ pub struct ImportDrawingRequest {}
+ 
+ pub fn handle(_payload: &ImportDrawingRequest, _doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
+-    Ok(Emit::effect(Effect::RequestFileOpen {
+-        req: semio_plugin::RequestId(GENERATION2D_IMPORT_REQUEST_ID),
+-        accept: GENERATION2D_IMPORT_ACCEPT.into(),
+-        read_as: Some("dataUrl".into()),
+-        import_action: "importDrawing".into(),
+-        multiple: false,
+-        max_file_bytes: None,
+-        args: None,
+-    }))
++    Ok(Emit::effect(open_request(GENERATION2D_IMPORT_REQUEST_ID, GENERATION2D_IMPORT_ACCEPT, "importDrawing")))
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🦀️.rs
+@@ -4,7 +4,7 @@
+ use semio_framework_artifact_flow_flow::FlowHostSnapshot;
+ use semio_os_flow::neural::EvalChannels;
+ 
+-use crate::formats::{DrawingWriter, ExportFormat, ExportedFile, LengthUnit, Noticed, WriterStep};
++use crate::formats::{DrawingWriter, ExportFormat, DownloadFile, LengthUnit, Noticed, WriterStep};
+ use crate::selector::delivered_drawing_handles;
+ 
+ /// 🚫️ The evaluation the export reads did not complete.
+@@ -44,7 +44,7 @@
+     }
+ 
+     /// ▶️ One turn; `scene` renders a delivered handle. The file arrives with the last turn.
+-    pub fn turn(&mut self, format: &ExportFormat, unit: LengthUnit, snapshot: &FlowHostSnapshot, channels: &EvalChannels, scene: impl FnOnce(&str) -> String) -> Result<Option<Noticed<ExportedFile>>, String> {
++    pub fn turn(&mut self, format: &ExportFormat, unit: LengthUnit, snapshot: &FlowHostSnapshot, channels: &EvalChannels, scene: impl FnOnce(&str) -> String) -> Result<Option<Noticed<DownloadFile>>, String> {
+         if self.wire < snapshot.synapses.len() {
+             delivered_drawing_handles(snapshot, channels, self.wire, &mut self.handles)?;
+             self.wire += 1;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🦀️.rs
+@@ -38,7 +38,7 @@
+ }
+ 
+ struct Run {
+-    file: Noticed<ExportedFile>,
++    file: Noticed<DownloadFile>,
+     stages: Vec<&'static str>,
+     rendered: Vec<String>,
+     turns: usize,
+@@ -59,12 +59,12 @@
+             rendered.push(handle.to_owned());
+             scenes[handle].to_string()
+         });
+-        if let Some(file) = turn.expect(format.id) {
++        if let Some(file) = turn.expect(format.file.id) {
+             steps.release();
+             return Run { file, stages, rendered, turns };
+         }
+     }
+-    panic!("{} never finished", format.id);
++    panic!("{} never finished", format.file.id);
+ }
+ 
+ fn close(sample: &serde_json::Value, pixel: [u8; 4], expected: [u8; 4], tolerance: u64, reader: &str) {
+@@ -82,15 +82,15 @@
+     let tolerance = fixture["tolerance"].as_u64().unwrap();
+     for format in EXPORT_FORMATS {
+         let Run { file, stages, rendered, .. } = run(format, &snapshot, &channels, &fixture["scenes"]);
+-        assert_eq!(serde_json::to_value(&stages).unwrap(), fixture["stages"], "{}", format.id);
+-        assert_eq!(rendered, delivered, "{}", format.id);
+-        let expected: Vec<&str> = fixture["notices"][format.id].as_array().unwrap().iter().map(|code| code.as_str().unwrap()).collect();
++        assert_eq!(serde_json::to_value(&stages).unwrap(), fixture["stages"], "{}", format.file.id);
++        assert_eq!(rendered, delivered, "{}", format.file.id);
++        let expected: Vec<&str> = fixture["notices"][format.file.id].as_array().unwrap().iter().map(|code| code.as_str().unwrap()).collect();
+         if expected.is_empty() {
+-            assert!(file.notices.is_empty(), "{} {:?}", format.id, file.notices);
++            assert!(file.notices.is_empty(), "{} {:?}", format.file.id, file.notices);
+             assert_eq!(bilingual_line(&file.notices), None);
+         } else {
+             for code in &expected {
+-                let notice = file.notices.iter().find(|notice| notice.code.0 == *code).unwrap_or_else(|| panic!("{} {code} {:?}", format.id, file.notices));
++                let notice = file.notices.iter().find(|notice| notice.code.0 == *code).unwrap_or_else(|| panic!("{} {code} {:?}", format.file.id, file.notices));
+                 assert!(!notice.text.en.is_empty() && !notice.text.de.is_empty());
+                 let line = bilingual_line(&file.notices).unwrap();
+                 assert!(line.contains(&notice.text.en) && line.contains(&notice.text.de));
+@@ -100,7 +100,7 @@
+             Some("base64") => semio_framework_io_base64::base64_standard_decode(&file.value.data).expect("base64"),
+             _ => file.value.data.into_bytes(),
+         };
+-        let pixmap = match format.id {
++        let pixmap = match format.file.id {
+             "svg" => {
+                 let tree = resvg::usvg::Tree::from_str(std::str::from_utf8(&bytes).unwrap(), &resvg::usvg::Options::default()).expect("resvg reads the svg");
+                 let mut pixmap = resvg::tiny_skia::Pixmap::new(width, height).expect("pixmap");
+@@ -139,7 +139,7 @@
+                 expected = [255; 4];
+             }
+             let start = ((y * width + x) * 4) as usize;
+-            close(sample, pixels[start..start + 4].try_into().unwrap(), expected, tolerance, format.id);
++            close(sample, pixels[start..start + 4].try_into().unwrap(), expected, tolerance, format.file.id);
+         }
+     }
+     retire(snapshot, channels);
+@@ -154,11 +154,11 @@
+         for cancelled_after in 0..total {
+             let mut steps = ExportSteps::default();
+             for _ in 0..cancelled_after {
+-                steps.turn(format, LengthUnit::Millimetre, &snapshot, &channels, |handle| fixture["scenes"][handle].to_string()).expect(format.id);
++                steps.turn(format, LengthUnit::Millimetre, &snapshot, &channels, |handle| fixture["scenes"][handle].to_string()).expect(format.file.id);
+             }
+             steps.release();
+-            assert!(!steps.holds_output(), "{} {cancelled_after}", format.id);
+-            assert_eq!(steps.held_bytes(), 0, "{} {cancelled_after}", format.id);
++            assert!(!steps.holds_output(), "{} {cancelled_after}", format.file.id);
++            assert_eq!(steps.held_bytes(), 0, "{} {cancelled_after}", format.file.id);
+         }
+     }
+     retire(snapshot, channels);
+@@ -173,7 +173,7 @@
+     let (snapshot, channels) = graph(&serde_json::json!([]));
+     for format in EXPORT_FORMATS {
+         let refused = ExportSteps::default().turn(format, LengthUnit::Millimetre, &snapshot, &channels, |_| String::new()).err();
+-        assert_eq!(refused, Some(worded("noDrawing")), "{}", format.id);
++        assert_eq!(refused, Some(worded("noDrawing")), "{}", format.file.id);
+     }
+     retire(snapshot, channels);
+     let deep = (0..40).fold(serde_json::json!({"$schema": "draw.drawing", "handle": "a"}), |inner, _| serde_json::json!({ "nested": inner }));
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🦀️.rs
+@@ -2,12 +2,12 @@
+ //!
+ //! @see ../../../../../../🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️stl-export/🧵️work/🦀️.rs — the 3D route this one mirrors.
+ 
++use semio_plugin::file_transfer::{download, format_options};
+ use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
+ use semio_plugin::{ActionArgOption, ArtifactInstanceOperationOwnerHandle, EditorApp, Effect, Emit, Fault};
+ use semio_plugin::__job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
+ use semio_s_artifact_procedural_2d_editor_commands::export_document::ExportDocument;
+-use semio_s_artifact_procedural_2d_svg_publication::formats::{bilingual_line, EXPORT_FORMATS, SVG_EXPORT};
+-use semio_ui_locale::LocalizedLabel;
++use semio_s_artifact_procedural_2d_svg_publication::formats::{Notice, EXPORT_FORMATS, SVG_EXPORT};
+ use semio_s_artifact_procedural_2d_preview_eval::{scene_read_deadlines, scene_read_invocation, PreviewEvalTarget};
+ 
+ use super::{command_work_step_demands, generation2d_bounded_extent, Generation2dCommand, Generation2dConfigMutation, Generation2dMutation, Generation2dPlayApp, Generation2dSnapshot, NoDraftMutation};
+@@ -21,11 +21,11 @@
+ use work::{ExportTurn, ExportWork};
+ 
+ /// 📤️ The default export format.
+-pub const GENERATION2D_SVG_FORMAT: &str = SVG_EXPORT.id;
++pub const GENERATION2D_SVG_FORMAT: &str = SVG_EXPORT.file.id;
+ 
+ /// 🗂️ The `format` argument's options, one per offered format.
+ pub(super) fn export_format_options() -> Vec<ActionArgOption> {
+-    EXPORT_FORMATS.iter().map(|format| ActionArgOption::new(format.id, LocalizedLabel::native(format.label[0], format.label[1]))).collect()
++    format_options(EXPORT_FORMATS.iter().map(|format| &format.file))
+ }
+ 
+ /// 📄️ The retained download of the committed drawing: the work holds the source lease and the writer in its own custody.
+@@ -63,7 +63,7 @@
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, OriginalTurnFailure> {
+         if self.consumed || self.closing { return Err(Fault::from("generation2d-document-io-work-repeated").into()); }
+         let format = match input.command {
+-            Generation2dCommand::ExportDocument(ExportDocument { format }) => EXPORT_FORMATS.iter().find(|row| row.id == format.as_str()).ok_or_else(|| Fault::from("generation2d-export-format-unsupported"))?,
++            Generation2dCommand::ExportDocument(ExportDocument { format }) => EXPORT_FORMATS.iter().find(|row| row.file.id == format.as_str()).ok_or_else(|| Fault::from("generation2d-export-format-unsupported"))?,
+             _ => return Err(Fault::from("generation2d-document-io-route-rejected").into()),
+         };
+         match self.export.advance(format, input, &self.instance_owner, cx)? {
+@@ -74,20 +74,16 @@
+                 self.consumed = true;
+                 semio_os_flow::begin_drawing_scene_read(&handle);
+                 let mut emit = Emit::<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>::effect(Effect::Notify { message: "Reading the drawing, the download follows / Zeichnung wird gelesen, der Download folgt".into() });
+-                semio_os_flow::await_drawing_export(&handle, format.id);
++                semio_os_flow::await_drawing_export(&handle, format.file.id);
+                 emit.extension_invocations.push(scene_read_invocation(window_id, window_kind_id, &handle, from));
+                 emit.effects.extend(scene_read_deadlines(&emit.extension_invocations));
+                 Ok(ArtifactCommandWorkStep::Complete(emit))
+             }
+-            ExportTurn::Output(file) => {
++            ExportTurn::Output(mut file) => {
+                 self.consumed = true;
+-                let mut emit = Emit::<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>::effect(Effect::DownloadMediaExport {
+-                    filename: format.filename.into(), mime_type: format.mime.into(), data: file.value.data, encoding: file.value.encoding.map(Into::into),
+-                });
+-                emit.effects.extend(bilingual_line(&file.notices).map(|message| Effect::Notify { message }));
+                 let omitted = self.export.omitted();
+-                emit.effects.extend((omitted > 0).then(|| Effect::Notify { message: format!("{omitted} shapes are missing: the drawing is too large / {omitted} Formen fehlen: die Zeichnung ist zu groß") }));
+-                Ok(ArtifactCommandWorkStep::Complete(emit))
++                file.notices.extend((omitted > 0).then(|| Notice::new("export.shapesOmitted", &[("count", omitted.to_string())], format!("{omitted} shapes are missing: the drawing is too large"), format!("{omitted} Formen fehlen: die Zeichnung ist zu groß"))));
++                Ok(ArtifactCommandWorkStep::Complete(Emit { effects: download(&format.file, file.value, &file.notices), ..Default::default() }))
+             }
+         }
+     }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧪️tests/🦀️.rs
+@@ -17,8 +17,8 @@
+     let formats = contract["formats"].as_array().unwrap();
+     assert_eq!(EXPORT_FORMATS.len(), formats.len());
+     for (row, format) in EXPORT_FORMATS.iter().zip(formats) {
+-        assert_eq!([row.id, row.kind, row.mime, row.filename], [&format["id"], &format["kind"], &format["mediaType"], &format["filename"]].map(|value| value.as_str().unwrap()));
+-        for (label, language) in row.label.iter().zip(["en", "de"]) {
++        assert_eq!([row.file.id, row.kind, row.file.mime, row.file.filename], [&format["id"], &format["kind"], &format["mediaType"], &format["filename"]].map(|value| value.as_str().unwrap()));
++        for (label, language) in row.file.label.iter().zip(["en", "de"]) {
+             assert_eq!(*label, format["labels"][language].as_str().unwrap());
+             assert!(argument.to_string().contains(label));
+         }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧵️work/🦀️.rs
+@@ -5,7 +5,7 @@
+ use semio_plugin::retained_command::ArtifactCommandInputs;
+ use semio_plugin::{ArtifactInstanceOperationOwnerHandle, EditorApp, Fault, FaultCode, FaultOrigin};
+ use semio_s_artifact_procedural_2d_model::GENERATION2D_IO_EXPORT;
+-use semio_s_artifact_procedural_2d_svg_publication::{formats::{ExportFormat, ExportedFile, Noticed}, steps::{ExportSteps, EVALUATION_FAILED}};
++use semio_s_artifact_procedural_2d_svg_publication::{formats::{ExportFormat, DownloadFile, Noticed}, steps::{ExportSteps, EVALUATION_FAILED}};
+ 
+ use super::super::Generation2dPlayApp;
+ use super::source::{EvaluationTurn, SvgEvaluationLease};
+@@ -16,7 +16,7 @@
+     Pending { stage: &'static str, preview: &'static [u8] },
+     /// 📨️ A delivered drawing has not been read from the component that owns it: its handle and the bytes held.
+     Read { handle: String, from: usize },
+-    Output(Noticed<ExportedFile>),
++    Output(Noticed<DownloadFile>),
+ }
+ 
+ #[derive(Default)]
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📥️drawing-import/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📥️drawing-import/🦀️.rs
+@@ -4,95 +4,51 @@
+ //! @see ../../🚪️io/📥️import/🖊️drawing/🦀️.rs
+ 
+ use super::*;
+-use semio_framework_diagnostic::notice::{notice_line, ItemNotice};
++use semio_framework_diagnostic::notice::Noticed;
++use semio_plugin::file_transfer::{one_request_import_contract, ImportStep, SteppedFileImport, ONE_REQUEST_COMMAND_BYTES};
+ use semio_s_artifact_procedural_2d_io::import::drawing::{drawing_source_leaves, DrawingImport};
+ 
+ //#region 📥️DrawingImportRoute
+ pub(super) const GENERATION2D_DRAWING_IMPORT_TOOL_IDS: &[&str] = &["importDrawing"];
+ 
+-/// 🎒️ One whole picked file with its envelope: what the paged command ingress can assemble.
+-pub(super) const GENERATION2D_DRAWING_IMPORT_RAW_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES;
+-
+-/// 📏️ The most transferred bytes the framework reassembles for one import, leaving the envelope its room. The shell sends
+-/// the file in chunks, with progress and cancel; the drawing it yields is bounded by the document, not the file.
+-pub(super) const GENERATION2D_DRAWING_IMPORT_STAGING_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES - 65_536;
+-
+-pub(super) fn generation2d_drawing_import_contract() -> ToolExecutionContract {
+-    ToolExecutionContract::bounded_first_step(GENERATION2D_DRAWING_IMPORT_RAW_BYTES, GENERATION2D_RETAINED_DECODED_ITEMS, GENERATION2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
+-}
+-
+-const PROGRESS: [&str; 5] = [
+-    r#"{"en":"Reading the drawing file","de":"Zeichnungsdatei wird gelesen"}"#,
+-    r#"{"en":"Importing the drawing","de":"Zeichnung wird importiert"}"#,
+-    r#"{"en":"Importing the drawing: a quarter done","de":"Zeichnung wird importiert: ein Viertel fertig"}"#,
+-    r#"{"en":"Importing the drawing: half done","de":"Zeichnung wird importiert: zur Hälfte fertig"}"#,
+-    r#"{"en":"Importing the drawing: almost done","de":"Zeichnung wird importiert: fast fertig"}"#,
+-];
+-
+-pub(super) struct Generation2dDrawingImportWork {
++/// 📥️ The drawing import of one dispatch: the reader over the picked file and the owner that owes previews of the edit.
++pub(super) struct Generation2dDrawingImport {
+     instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
+     import: Option<DrawingImport>,
+-    consumed: bool,
+ }
+ 
+-impl Generation2dDrawingImportWork {
++impl Generation2dDrawingImport {
+     pub(super) fn new(instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+-        Self { instance_owner, import: None, consumed: false }
++        Self { instance_owner, import: None }
+     }
+ }
+ 
+-impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dDrawingImportWork {
+-    fn tool_id(&self) -> &'static str {
+-        "importDrawing"
+-    }
++impl SteppedFileImport<EditorApp<Generation2dPlayApp>> for Generation2dDrawingImport {
++    const TOOL_ID: &'static str = "importDrawing";
+ 
+-    fn extent(&self, command: &Generation2dCommand, snapshot: &Generation2dSnapshot, interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Generation2dPlayApp>>>) -> Option<usize> {
+-        generation2d_bounded_extent(command, snapshot, interaction)
++    fn extent(&self) -> Option<usize> {
++        GENERATION2D_RETAINED_CAPACITY.rows_for_items(1)
+     }
+ 
+-    fn work_demands(&self, _input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+-        command_work_step_demands::<EditorApp<Generation2dPlayApp>>()
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>) -> Result<ImportStep<EditorApp<Generation2dPlayApp>>, Fault> {
++        let Generation2dCommand::ImportDrawing(payload) = input.command else {
++            return Err(Fault::from("generation2d-drawing-import-route-rejected"));
++        };
++        let unit = input.snapshot.unit().map_err(Fault::from)?;
++        let import = self.import.get_or_insert_with(|| DrawingImport::new(&payload.name, &payload.payload, unit));
++        let step = import.step().map_err(|refusal| Fault::new(FaultOrigin::App, FaultCode::new(refusal.code()), refusal.to_string()))?;
++        let Some(scene) = step else {
++            let (done, total) = import.progress();
++            return Ok(ImportStep::Reading { done, total });
++        };
++        let mut emit = Emit { artifact_mutations: drawing_source_leaves(&input.snapshot.host_snapshot, scene.value), ..Default::default() };
++        let windows = generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
++        let unserved = semio_s_artifact_procedural_2d_preview_eval::unserved_kinds(&input.snapshot.host_snapshot);
++        self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained))?;
++        Ok(ImportStep::Landed(Noticed { value: emit, notices: scene.notices }))
+     }
+ 
+-    fn terminal_frame_release_bytes(&self) -> Option<usize> {
+-        Some(size_of::<Self>())
+-    }
+-
+-    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+-        let original: Result<_, Fault> = (|| {
+-            if self.consumed {
+-                return Err(Fault::from("generation2d-drawing-import-work-repeated"));
+-            }
+-            let Generation2dCommand::ImportDrawing(payload) = input.command else {
+-                return Err(Fault::from("generation2d-drawing-import-route-rejected"));
+-            };
+-            if cx.is_cancelled() || cx.should_yield() {
+-                return Ok(ArtifactCommandWorkStep::Pending { stage: "drawingImport", preview: b"" });
+-            }
+-            let unit = input.snapshot.unit().map_err(Fault::from)?;
+-            let import = self.import.get_or_insert_with(|| DrawingImport::new(&payload.name, &payload.payload, unit));
+-            let step = import.step().map_err(|refusal| Fault::new(FaultOrigin::App, FaultCode::new(refusal.code()), refusal.to_string()))?;
+-            let Some(scene) = step else {
+-                let (written, total) = import.progress();
+-                let phase = if total == 0 { 0 } else { 1 + (written * 4 / total).min(3) };
+-                return Ok(ArtifactCommandWorkStep::Progress { stage: "drawingImport", preview: PROGRESS[phase].as_bytes() });
+-            };
+-            self.consumed = true;
+-            self.import = None;
+-            let found: Vec<ItemNotice> = scene.notices.iter().map(|notice| ItemNotice { item: Vec::new(), notice: notice.clone() }).collect();
+-            let mut emit = Emit { artifact_mutations: drawing_source_leaves(&input.snapshot.host_snapshot, scene.value), ..Default::default() };
+-            if let (Some(en), Some(de)) = (notice_line(&found, "en"), notice_line(&found, "de")) {
+-                emit.effects.push(Effect::Notify { message: format!("en: {en} | de: {de}") });
+-            }
+-            let windows = generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
+-            let unserved = semio_s_artifact_procedural_2d_preview_eval::unserved_kinds(&input.snapshot.host_snapshot);
+-            self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained))?;
+-            Ok(ArtifactCommandWorkStep::Complete(emit))
+-        })();
+-        original.map_err(semio_framework_job::OriginalTurnFailure::from)
+-    }
+-
+-    fn begin_close(&mut self) {
++    fn release(&mut self) {
+         self.import = None;
+     }
+ }
+@@ -124,10 +80,10 @@
+     }
+ 
+     fn execution_contract(&self) -> ToolExecutionContract {
+-        generation2d_drawing_import_contract()
++        one_request_import_contract(GENERATION2D_RETAINED_DECODED_ITEMS, GENERATION2D_RETAINED_WORK_ITEMS as u64)
+     }
+ 
+-    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: GENERATION2D_DRAWING_IMPORT_RAW_BYTES, checkpoint_resume: false);
++    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: ONE_REQUEST_COMMAND_BYTES, checkpoint_resume: false);
+ }
+ 
+ impl semio_plugin::ArtifactOwnedToolJobFactory for Generation2dDrawingImportJobFactory {
+@@ -146,12 +102,16 @@
+         artifact_schema: "generation.2d",
+         factory: "Generation2dDrawingImportJobFactory",
+         factory_type: Generation2dDrawingImportJobFactory,
+-        contract: generation2d_drawing_import_contract(),
++        contract: one_request_import_contract(GENERATION2D_RETAINED_DECODED_ITEMS, GENERATION2D_RETAINED_WORK_ITEMS as u64),
+         tools: ["importDrawing"]
+     }
+ 
+     pub(super) fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+         Self::bounded_first_step_tool_proofs()
+     }
+ }
+ //#endregion 📥️DrawingImportRoute
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+@@ -171,12 +171,12 @@
+         }
+         let tool_id = original.command.command_id();
+         let contributions = GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&tool_id);
+-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Generation2dCommand::command_id, if contributions { GENERATION2D_CONTRIBUTIONS_RAW_BYTES } else if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&tool_id) { GENERATION2D_DRAWING_IMPORT_RAW_BYTES } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) { GENERATION2D_FLOW_EVAL_RAW_BYTES } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) { GENERATION2D_GRAPH_EDIT_RAW_BYTES } else { GENERATION2D_RETAINED_RAW_BYTES }, GENERATION2D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation2dPlayApp>>> { if contributions {
++        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Generation2dCommand::command_id, if contributions { GENERATION2D_CONTRIBUTIONS_RAW_BYTES } else if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&tool_id) { ONE_REQUEST_COMMAND_BYTES } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) { GENERATION2D_FLOW_EVAL_RAW_BYTES } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) { GENERATION2D_GRAPH_EDIT_RAW_BYTES } else { GENERATION2D_RETAINED_RAW_BYTES }, GENERATION2D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation2dPlayApp>>> { if contributions {
+             Box::new(Generation2dContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false, proof_invalidated: false, registered: false, invalidation: Default::default() })
+         } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) {
+             Box::new(Generation2dGraphEditWork { session: Generation2dSessionCommandWork::new(tool_id, request.instance_operation_owner.clone()), paste: None })
+         } else if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&tool_id) {
+-            Box::new(Generation2dDrawingImportWork::new(request.instance_operation_owner.clone()))
++            Box::new(FileImportWork::new(Generation2dDrawingImport::new(request.instance_operation_owner.clone())))
+         } else if GENERATION2D_DOCUMENT_IO_TOOL_IDS.contains(&tool_id) {
+             Box::new(svg_file::Generation2dDocumentIoWork::new(tool_id, request.instance_operation_owner.clone()))
+         } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) {
+@@ -206,7 +206,7 @@
+             <Self as ArtifactEditor>::command_from_action,
+             |command| match command {
+                 Generation2dCommand::SetContributions(_) => GENERATION2D_CONTRIBUTIONS_RAW_BYTES,
+-                Generation2dCommand::ImportDrawing(_) => GENERATION2D_DRAWING_IMPORT_RAW_BYTES,
++                Generation2dCommand::ImportDrawing(_) => ONE_REQUEST_COMMAND_BYTES,
+                 Generation2dCommand::NodeGraphEdit(_) => GENERATION2D_GRAPH_EDIT_RAW_BYTES,
+                 _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+             },
+@@ -214,7 +214,7 @@
+     }
+ 
+     fn import_maximum_bytes(action: &str) -> usize {
+-        if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&action) { GENERATION2D_DRAWING_IMPORT_STAGING_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
++        if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&action) { ONE_REQUEST_IMPORT_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+     }
+ 
+     fn command_id(command: &Generation2dCommand) -> &'static str {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -159,6 +159,7 @@
+ mod drawing_import;
+ pub use drawing_import::Generation2dDrawingImportJobFactory;
+ use drawing_import::*;
++use semio_plugin::file_transfer::{FileImportWork, ONE_REQUEST_COMMAND_BYTES, ONE_REQUEST_IMPORT_BYTES};
+ pub use svg_file::GENERATION2D_SVG_FORMAT;
+ 
+ //#endregion 🔖️Constants
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗂️formats/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗂️formats/🦀️.rs
+@@ -4,7 +4,8 @@
+ use crate::export::page::Page;
+ use crate::export::serializers::artifacts::svg::v1_1::any::SvgWriter;
+ pub use semio_s_artifact_procedural_2d_model::LengthUnit;
+-pub use semio_s_artifact_stdio_semio_drawing::io::refusal::{bilingual_line, Notice, Noticed};
++pub use semio_framework_diagnostic::notice::{bilingual_line, Notice, Noticed};
++pub use semio_plugin::file_transfer::{DownloadFile, FileFormat};
+ use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
+ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot;
+ use semio_s_artifact_stdio_semio_drawing_png_export::{encode_raster_png, DrawingRasterizer};
+@@ -12,15 +13,9 @@
+ /// ⏳️ One bounded turn of a writer.
+ pub enum WriterStep {
+     Progress,
+-    Done(Noticed<ExportedFile>),
++    Done(Noticed<DownloadFile>),
+ }
+ 
+-/// 📦️ The download payload: text, or base64 where `encoding` says so.
+-pub struct ExportedFile {
+-    pub data: String,
+-    pub encoding: Option<&'static str>,
+-}
+-
+ /// 🖨️ Where a page writer stands.
+ #[derive(Default)]
+ enum PageStage {
+@@ -39,28 +34,25 @@
+     fn held_bytes(&self) -> usize;
+ }
+ 
+-/// 🧾️ One offered format: its argument id, file identity, English and German option label and writer.
++/// 🧾️ One offered format: its file row, artifact kind and writer.
+ pub struct ExportFormat {
+-    pub id: &'static str,
++    pub file: FileFormat,
+     pub kind: &'static str,
+-    pub mime: &'static str,
+-    pub filename: &'static str,
+-    pub label: [&'static str; 2],
+     /// 📏️ A writer of a drawing whose numbers are in the given document unit.
+     pub writer: fn(LengthUnit) -> Box<dyn DrawingWriter>,
+ }
+ 
+ /// 🎨️ SVG 1.1.
+-pub const SVG_EXPORT: ExportFormat = ExportFormat { id: "svg", kind: "s.stdio.svg@1.1", mime: "image/svg+xml", filename: "drawing.svg", label: ["SVG Drawing", "SVG-Zeichnung"], writer: |unit| Box::new(SvgWriter::new(unit)) };
++pub const SVG_EXPORT: ExportFormat = ExportFormat { file: FileFormat { id: "svg", mime: "image/svg+xml", filename: "drawing.svg", label: ["SVG Drawing", "SVG-Zeichnung"] }, kind: "s.stdio.svg@1.1", writer: |unit| Box::new(SvgWriter::new(unit)) };
+ 
+ /// 📄️ PDF 1.4.
+-pub const PDF_EXPORT: ExportFormat = ExportFormat { id: "pdf", kind: "s.stdio.pdf@1.4", mime: "application/pdf", filename: "drawing.pdf", label: ["PDF Document", "PDF-Dokument"], writer: |unit| Box::new(PageWriter::new(None, unit)) };
++pub const PDF_EXPORT: ExportFormat = ExportFormat { file: FileFormat { id: "pdf", mime: "application/pdf", filename: "drawing.pdf", label: ["PDF Document", "PDF-Dokument"] }, kind: "s.stdio.pdf@1.4", writer: |unit| Box::new(PageWriter::new(None, unit)) };
+ 
+ /// 🖼️ PNG 1.2.
+-pub const PNG_EXPORT: ExportFormat = ExportFormat { id: "png", kind: "s.stdio.png@1.2", mime: "image/png", filename: "drawing.png", label: ["PNG Image", "PNG-Bild"], writer: |unit| Box::new(PageWriter::new(Some(SemioDrawingFormat::Png), unit)) };
++pub const PNG_EXPORT: ExportFormat = ExportFormat { file: FileFormat { id: "png", mime: "image/png", filename: "drawing.png", label: ["PNG Image", "PNG-Bild"] }, kind: "s.stdio.png@1.2", writer: |unit| Box::new(PageWriter::new(Some(SemioDrawingFormat::Png), unit)) };
+ 
+ /// 📐️ DXF R12.
+-pub const DXF_EXPORT: ExportFormat = ExportFormat { id: "dxf", kind: "s.stdio.dxf@r12", mime: "image/vnd.dxf", filename: "drawing.dxf", label: ["DXF Drawing", "DXF-Zeichnung"], writer: |unit| Box::new(PageWriter::new(Some(SemioDrawingFormat::Dxf), unit)) };
++pub const DXF_EXPORT: ExportFormat = ExportFormat { file: FileFormat { id: "dxf", mime: "image/vnd.dxf", filename: "drawing.dxf", label: ["DXF Drawing", "DXF-Zeichnung"] }, kind: "s.stdio.dxf@r12", writer: |unit| Box::new(PageWriter::new(Some(SemioDrawingFormat::Dxf), unit)) };
+ 
+ /// 🗂️ The offered formats in menu order.
+ pub const EXPORT_FORMATS: &[ExportFormat] = &[SVG_EXPORT, PDF_EXPORT, PNG_EXPORT, DXF_EXPORT];
+@@ -88,7 +80,7 @@
+             notices.push(notice);
+         }
+     }
+-    WriterStep::Done(Noticed { value: ExportedFile { data: semio_framework_io_base64::base64_standard_encode(file.value), encoding: Some("base64") }, notices })
++    WriterStep::Done(Noticed { value: DownloadFile { data: semio_framework_io_base64::base64_standard_encode(file.value), encoding: Some("base64") }, notices })
+ }
+ 
+ impl DrawingWriter for PageWriter {
+@@ -129,7 +121,7 @@
+                         }
+                         let mut notices = notices;
+                         notices.extend(file.notices);
+-                        Ok(WriterStep::Done(Noticed { value: ExportedFile { data: text, encoding: None }, notices }))
++                        Ok(WriterStep::Done(Noticed { value: DownloadFile { data: text, encoding: None }, notices }))
+                     }
+                     None => Ok(encoded(notices, semio_s_artifact_stdio_semio_drawing_pdf_export::encode_drawing_pdf_reporting(&value, "1.4")?)),
+                 }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📨️drawing-readback/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📨️drawing-readback/🦀️.rs
+@@ -8,7 +8,7 @@
+ use resvg::{tiny_skia, usvg};
+ use semio_framework_pack_json::{object, parse, to_string, JsonMemberPolicy, Value as Json};
+ use semio_os_flow::{accept_drawing_scene_page, drawing_scene_json, drawing_scene_page, render_scene_json, DrawingScenePage};
+-use semio_s_artifact_procedural_2d_io::export::formats::{ExportedFile, ExportFormat, LengthUnit, Noticed, WriterStep, EXPORT_FORMATS};
++use semio_s_artifact_procedural_2d_io::export::formats::{DownloadFile, ExportFormat, LengthUnit, Noticed, WriterStep, EXPORT_FORMATS};
+ use std::collections::BTreeMap;
+ use std::fmt::Write;
+ 
+@@ -118,7 +118,7 @@
+     std::fs::write(file, to_string(&Json::Array(drawings.into_values().map(|(_, drawing)| drawing).collect()))).expect("the pages are written");
+ }
+ 
+-fn file_of(format: &ExportFormat, scene: &str) -> Result<Noticed<ExportedFile>, String> {
++fn file_of(format: &ExportFormat, scene: &str) -> Result<Noticed<DownloadFile>, String> {
+     let mut writer = (format.writer)(LengthUnit::Millimetre);
+     writer.push_scene(scene)?;
+     loop {
+@@ -248,9 +248,9 @@
+         for format in EXPORT_FORMATS {
+             match file_of(format, &scene) {
+                 Ok(file) => {
+-                    files.insert(format.id, file);
++                    files.insert(format.file.id, file);
+                 }
+-                Err(error) => assert!(layers.is_empty(), "{op}: {} refuses a drawing the preview paints: {error}", format.id),
++                Err(error) => assert!(layers.is_empty(), "{op}: {} refuses a drawing the preview paints: {error}", format.file.id),
+             }
+         }
+         let Some(svg) = files.get("svg").map(|file| file.value.data.as_str()) else { continue };
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
+@@ -77,13 +77,13 @@
+                 let mut writer = (format.writer)(LengthUnit::Millimetre);
+                 writer.push_scene(&scene).expect("scene");
+                 let file = loop {
+-                    if let crate::export::formats::WriterStep::Done(file) = writer.step().expect(format.id) {
++                    if let crate::export::formats::WriterStep::Done(file) = writer.step().expect(format.file.id) {
+                         break file;
+                     }
+                 };
+-                assert!(!file.value.data.is_empty(), "{}", format.id);
+-                for code in expected.iter().filter(|_| !kept.contains(&format.id)) {
+-                    assert!(file.notices.iter().any(|notice| notice.code.0 == *code), "{} {code} {:?}", format.id, file.notices);
++                assert!(!file.value.data.is_empty(), "{}", format.file.id);
++                for code in expected.iter().filter(|_| !kept.contains(&format.file.id)) {
++                    assert!(file.notices.iter().any(|notice| notice.code.0 == *code), "{} {code} {:?}", format.file.id, file.notices);
+                 }
+             }
+         }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/🚫️refusal/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/🚫️refusal/🦀️.rs
+@@ -104,12 +104,6 @@
+     if !notices.iter().any(|held| held.code == notice.code) {
+         notices.push(notice);
+     }
+-}
+-
+-/// 📣️ All notices as one host message that names both languages, `None` when the file is exact.
+-pub fn bilingual_line(notices: &[Notice]) -> Option<String> {
+-    let found: Vec<ItemNotice> = notices.iter().map(|notice| ItemNotice { item: Vec::new(), notice: notice.clone() }).collect();
+-    Some(format!("en: {} | de: {}", notice_line(&found, "en")?, notice_line(&found, "de")?))
+ }
+ //#endregion 🔖️Loss
+ 
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🦀️.rs
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🦀️.rs
+@@ -116,6 +116,12 @@
+     (!lines.is_empty()).then(|| lines.join(" · "))
+ }
+ 
++/// 🌐️ All notices as one host message that names both languages; `None` without notices.
++pub fn bilingual_line(notices: &[Notice]) -> Option<String> {
++    let found: Vec<ItemNotice> = notices.iter().map(|notice| ItemNotice { item: Vec::new(), notice: notice.clone() }).collect();
++    Some(format!("en: {} | de: {}", notice_line(&found, "en")?, notice_line(&found, "de")?))
++}
++
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📂️file-transfer/🦀️.rs
+@@ -0,0 +1,157 @@
++//! 📂️ File out and file in for artifact editors: offered format rows, the download of a written file, the picker request, the
++//! bound of a file that arrives as one request, its worded refusal and the retained import work with progress and cancel.
++//! Which formats exist, their readers and writers and the job factory stay with the artifact. Wire schema `🧬️schema/🔣️.json`.
++
++use crate::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
++use crate::{ActionArgOption, ArtifactApp, Effect, Emit, Fault, FaultCode, FaultOrigin, RequestId};
++use semio_framework::kernel::COMMAND_MAXIMUM_BYTES;
++use semio_framework::ToolExecutionContract;
++use semio_framework_diagnostic::notice::{bilingual_line, Notice, Noticed};
++use semio_framework_job::{OriginalTurnFailure, StepContext};
++use semio_ui_locale::LocalizedLabel;
++
++/// 🧾️ One offered file format: its argument id, file identity and English and German option label.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct FileFormat {
++    pub id: &'static str,
++    pub mime: &'static str,
++    pub filename: &'static str,
++    pub label: [&'static str; 2],
++}
++
++/// 🗂️ A `format` argument's options, one per row in the order given.
++pub fn format_options<'a>(rows: impl IntoIterator<Item = &'a FileFormat>) -> Vec<ActionArgOption> {
++    rows.into_iter().map(|row| ActionArgOption::new(row.id, LocalizedLabel::native(row.label[0], row.label[1]))).collect()
++}
++
++/// 📦️ The content of a written file: text, or base64 where `encoding` says so.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct DownloadFile {
++    pub data: String,
++    pub encoding: Option<&'static str>,
++}
++
++/// 📤️ The download of `file` as `format`, followed by one message naming every adjustment in both languages.
++pub fn download(format: &FileFormat, file: DownloadFile, notices: &[Notice]) -> Vec<Effect> {
++    let mut effects = vec![Effect::DownloadMediaExport { filename: format.filename.into(), mime_type: format.mime.into(), data: file.data, encoding: file.encoding.map(Into::into) }];
++    effects.extend(bilingual_line(notices).map(|message| Effect::Notify { message }));
++    effects
++}
++
++/// 📂️ Opens the picker for one file of the `accept` types; the shell sends it to `import_action` as a data URL.
++pub fn open_request(request: u64, accept: &str, import_action: &str) -> Effect {
++    Effect::RequestFileOpen { req: RequestId(request), accept: accept.into(), read_as: Some("dataUrl".into()), import_action: import_action.into(), multiple: false, max_file_bytes: None, args: None }
++}
++
++/// 🎒️ One whole picked file with its envelope: what the paged command ingress can assemble.
++pub const ONE_REQUEST_COMMAND_BYTES: usize = COMMAND_MAXIMUM_BYTES;
++
++/// 📏️ The most transferred bytes of a file that arrives as one request, leaving the envelope its room. An import action
++/// declares it as its `import_maximum_bytes`; the framework's staging refuses a larger file as `file-import.size`, naming
++/// the offered size, this limit and the reason.
++pub const ONE_REQUEST_IMPORT_BYTES: usize = COMMAND_MAXIMUM_BYTES - 65_536;
++
++/// ⚖️ The execution contract of a one-request import with `decoded_items` argument items and `work_items` staged rows.
++pub fn one_request_import_contract(decoded_items: usize, work_items: u64) -> ToolExecutionContract {
++    ToolExecutionContract::bounded_first_step(ONE_REQUEST_COMMAND_BYTES, decoded_items, work_items, 16_384, 7_500)
++}
++
++/// 🚫️ The refusal of something above a byte bound that holds one piece: the offered size, the limit and the reason, in
++/// English and German, in KiB.
++pub fn size_refusal(code: &str, offered: usize, limit: usize) -> Fault {
++    let (offered, limit) = (offered.div_ceil(1024), limit.div_ceil(1024));
++    let message = format!("This is too large: {offered} KiB, and at most {limit} KiB fit, because it has to travel as one piece until content references exist. | Das ist zu groß: {offered} KiB, und höchstens {limit} KiB passen, weil es am Stück übertragen werden muss, bis es Inhaltsverweise gibt.");
++    Fault::new(FaultOrigin::App, FaultCode::new(code), message).with_param("offered", offered.to_string()).with_param("maximum", limit.to_string())
++}
++
++const IMPORT_STAGE: &str = "fileImport";
++
++const IMPORT_PROGRESS: [&str; 5] = [
++    r#"{"en":"Reading the file","de":"Datei wird gelesen"}"#,
++    r#"{"en":"Importing the file","de":"Datei wird importiert"}"#,
++    r#"{"en":"Importing the file: a quarter done","de":"Datei wird importiert: ein Viertel fertig"}"#,
++    r#"{"en":"Importing the file: half done","de":"Datei wird importiert: zur Hälfte fertig"}"#,
++    r#"{"en":"Importing the file: almost done","de":"Datei wird importiert: fast fertig"}"#,
++];
++
++/// 📶️ The English and German preview of an import that has done `done` of `total` units; `total` 0 while it is unknown.
++pub fn import_progress(done: usize, total: usize) -> &'static [u8] {
++    let phase = if total == 0 { 0 } else { 1 + (done.saturating_mul(4) / total).min(3) };
++    IMPORT_PROGRESS[phase].as_bytes()
++}
++
++/// ⏳️ One bounded turn of an import.
++pub enum ImportStep<A: ArtifactApp> {
++    Reading { done: usize, total: usize },
++    /// 🛬️ The file has landed: one edit and what was adjusted to make it.
++    Landed(Noticed<Emit<A::Mutation, A::ConfigMutation, A::DraftMutation>>),
++}
++
++/// 📥️ What an artifact brings to its import: the reader of its command's file and the edit the file lands as.
++pub trait SteppedFileImport<A: ArtifactApp>: Send + 'static {
++    /// 🪪️ The action that receives the picked file.
++    const TOOL_ID: &'static str;
++    /// 🧮️ The staged rows the one edit may take.
++    fn extent(&self) -> Option<usize>;
++    /// ▶️ One turn over the file the command carries.
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, A>) -> Result<ImportStep<A>, Fault>;
++    /// ♻️ Drops the reader and its buffers: the import landed or was cancelled.
++    fn release(&mut self);
++}
++
++/// 🧵️ The retained command work of an import: progress between turns, cancellation between turns, one edit at the end.
++pub struct FileImportWork<R> {
++    import: R,
++    consumed: bool,
++}
++
++impl<R> FileImportWork<R> {
++    /// 🌱️ The work of one dispatch of `import`.
++    pub fn new(import: R) -> Self {
++        Self { import, consumed: false }
++    }
++}
++
++impl<A: ArtifactApp, R: SteppedFileImport<A>> ArtifactCommandWork<A> for FileImportWork<R> {
++    fn tool_id(&self) -> &'static str {
++        R::TOOL_ID
++    }
++
++    fn extent(&self, _command: &A::Command, _snapshot: &A::Snapshot, _interaction: &semio_os_kernel::InteractionState, _context: Option<&crate::app::ArtifactOwnedToolJobContext<A>>) -> Option<usize> {
++        self.import.extent()
++    }
++
++    fn work_demands(&self, _input: &ArtifactCommandInputs<'_, A>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
++        Ok(semio_framework_value::RetirementDemand { copy_bytes: size_of::<Emit<A::Mutation, A::ConfigMutation, A::DraftMutation>>(), depth: 1, ..Default::default() })
++    }
++
++    fn terminal_frame_release_bytes(&self) -> Option<usize> {
++        Some(size_of::<Self>())
++    }
++
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
++        if self.consumed {
++            return Err(Fault::from("file-import-work-repeated").into());
++        }
++        if cx.is_cancelled() || cx.should_yield() {
++            return Ok(ArtifactCommandWorkStep::Pending { stage: IMPORT_STAGE, preview: b"" });
++        }
++        match self.import.step(input)? {
++            ImportStep::Reading { done, total } => Ok(ArtifactCommandWorkStep::Progress { stage: IMPORT_STAGE, preview: import_progress(done, total) }),
++            ImportStep::Landed(Noticed { value: mut emit, notices }) => {
++                self.consumed = true;
++                self.import.release();
++                emit.effects.extend(bilingual_line(&notices).map(|message| Effect::Notify { message }));
++                Ok(ArtifactCommandWorkStep::Complete(emit))
++            }
++        }
++    }
++
++    fn begin_close(&mut self) {
++        self.import.release();
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📂️file-transfer/🧪️tests/🟦️.ts
+@@ -0,0 +1,37 @@
++import assert from "node:assert/strict";
++import { test } from "bun:test";
++import { Database } from "bun:sqlite";
++import Ajv from "ajv";
++import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
++import schema from "../🧬️schema/🔣️.json" with { type: "json" };
++
++test("the file transfer cases keep the schema", () => {
++  const validate = new Ajv({ strict: false }).compile(schema);
++  assert(validate(fixture), JSON.stringify(validate.errors));
++});
++
++test("messages, sizes and progress read the same as SQLite computes them", () => {
++  const db = new Database(":memory:");
++  const one = (sql: string, ...values: (string | number)[]) => (db.query(sql).get(...values) as { value: string | number | null }).value;
++  const kib = (bytes: number) => Number(one("SELECT (?1 + 1023) / 1024 AS value", bytes));
++  try {
++    for (const row of fixture.downloads) {
++      const joined = one("SELECT 'en: ' || group_concat(value ->> 'en', ' · ') || ' | de: ' || group_concat(value ->> 'de', ' · ') AS value FROM json_each(?1)", JSON.stringify(row.notices));
++      assert.equal(joined, row.message);
++    }
++    for (const row of fixture.sizeRefusals) {
++      const message = one("SELECT printf('This is too large: %d KiB, and at most %d KiB fit, because it has to travel as one piece until content references exist. | Das ist zu groß: %d KiB, und höchstens %d KiB passen, weil es am Stück übertragen werden muss, bis es Inhaltsverweise gibt.', ?1, ?2, ?1, ?2) AS value", kib(row.offeredBytes), kib(row.limitBytes));
++      assert.equal(message, row.message);
++    }
++    const bound = fixture.importBound;
++    assert.equal(bound.commandBytes - bound.envelopeBytes, bound.limitBytes);
++    assert.equal(Number(one("SELECT (?1 + ?2 - 1) / ?2 + 1 AS value", bound.limitBytes, bound.chunkBytes)), bound.refused.chunkCount);
++    assert.equal(String(kib(bound.refused.chunkCount * bound.chunkBytes)), bound.refused.offeredKiB);
++    assert.equal(String(kib(bound.limitBytes)), bound.refused.maximumKiB);
++    const previews = [...new Map(fixture.progress.map((row) => [row.preview.en, row.preview])).values()];
++    for (const row of fixture.progress) {
++      const phase = Number(one("SELECT CASE WHEN ?2 = 0 THEN 0 ELSE 1 + min(?1 * 4 / ?2, 3) END AS value", row.done, row.total));
++      assert.deepEqual(row.preview, previews[phase]);
++    }
++  } finally { db.close(); }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📂️file-transfer/🧪️tests/🦀️.rs
+@@ -0,0 +1,93 @@
++use super::*;
++use semio_framework::kernel::{import_chunk_arguments, ImportChunk, ImportStaging, IMPORT_CHUNK_BYTES};
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap()
++}
++
++fn text(value: &serde_json::Value) -> &'static str {
++    Box::leak(value.as_str().unwrap().to_string().into_boxed_str())
++}
++
++fn number(value: &serde_json::Value) -> usize {
++    value.as_u64().unwrap() as usize
++}
++
++fn formats(fixture: &serde_json::Value) -> Vec<FileFormat> {
++    fixture["formats"].as_array().unwrap().iter().map(|row| FileFormat { id: text(&row["id"]), mime: text(&row["mime"]), filename: text(&row["filename"]), label: [text(&row["label"]["en"]), text(&row["label"]["de"])] }).collect()
++}
++
++#[test]
++fn format_options_offer_every_row_in_order_with_both_languages() {
++    let rows = formats(&fixture());
++    let options = format_options(&rows);
++    assert_eq!(options.iter().map(|option| option.value.as_str()).collect::<Vec<_>>(), rows.iter().map(|row| row.id).collect::<Vec<_>>());
++    for (option, row) in options.iter().zip(&rows) {
++        let written = serde_json::to_value(option).unwrap().to_string();
++        assert!(row.label.iter().all(|label| written.contains(label)), "{written}");
++    }
++}
++
++#[test]
++fn a_download_carries_the_file_identity_and_one_message_in_both_languages() {
++    let fixture = fixture();
++    let rows = formats(&fixture);
++    for case in fixture["downloads"].as_array().unwrap() {
++        let format = rows.iter().find(|row| row.id == case["format"].as_str().unwrap()).unwrap();
++        let file = DownloadFile { data: text(&case["data"]).into(), encoding: case["encoding"].as_str().map(|_| "base64") };
++        let notices: Vec<Notice> = case["notices"].as_array().unwrap().iter().enumerate().map(|(index, notice)| Notice::new(&format!("export.fixture{index}"), &[], text(&notice["en"]), text(&notice["de"]))).collect();
++        let effects = download(format, file, &notices);
++        let Effect::DownloadMediaExport { filename, mime_type, data, encoding } = &effects[0] else { panic!("no download") };
++        assert_eq!([filename.as_str(), mime_type.as_str(), data.as_str()], [format.filename, format.mime, case["data"].as_str().unwrap()]);
++        assert_eq!(encoding.as_deref(), case["encoding"].as_str());
++        let messages: Vec<&str> = effects[1..].iter().map(|effect| match effect { Effect::Notify { message } => message.as_str(), _ => panic!("unexpected effect") }).collect();
++        assert_eq!(messages, case["message"].as_str().into_iter().collect::<Vec<_>>());
++    }
++}
++
++#[test]
++fn the_open_request_takes_one_file_as_a_data_url() {
++    let case = &fixture()["openRequest"];
++    let Effect::RequestFileOpen { req, accept, read_as, import_action, multiple, max_file_bytes, args } = open_request(case["request"].as_u64().unwrap(), text(&case["accept"]), text(&case["importAction"])) else { panic!("no request") };
++    assert_eq!(req, RequestId(case["request"].as_u64().unwrap()));
++    assert_eq!([accept.as_str(), import_action.as_str()], [case["accept"].as_str().unwrap(), case["importAction"].as_str().unwrap()]);
++    assert_eq!(read_as.as_deref(), case["readAs"].as_str());
++    assert!(!multiple && max_file_bytes.is_none() && args.is_none());
++}
++
++#[test]
++fn a_file_above_one_request_is_refused_with_size_limit_and_reason() {
++    let bound = &fixture()["importBound"];
++    assert_eq!(ONE_REQUEST_COMMAND_BYTES, number(&bound["commandBytes"]));
++    assert_eq!(ONE_REQUEST_IMPORT_BYTES, number(&bound["limitBytes"]));
++    assert_eq!(IMPORT_CHUNK_BYTES, number(&bound["chunkBytes"]));
++    let chunk = ImportChunk { payload: "a".into(), chunk: 0, chunk_count: number(&bound["refused"]["chunkCount"]) };
++    let refusal = ImportStaging::default().admit_args(Some(&import_chunk_arguments("large.step", &chunk, None)), ONE_REQUEST_IMPORT_BYTES).unwrap_err();
++    assert_eq!(refusal.code(), bound["refused"]["code"].as_str().unwrap());
++    let params = refusal.params();
++    let message = refusal.message();
++    for (name, key) in [("offered", "offeredKiB"), ("maximum", "maximumKiB")] {
++        let expected = bound["refused"][key].as_str().unwrap();
++        assert!(params.contains(&(name, expected.to_string())), "{params:?}");
++        assert!(message.contains(expected), "{message}");
++    }
++}
++
++#[test]
++fn a_size_refusal_names_the_size_the_limit_and_the_reason_in_both_languages() {
++    for case in fixture()["sizeRefusals"].as_array().unwrap() {
++        let fault = size_refusal(text(&case["code"]), number(&case["offeredBytes"]), number(&case["limitBytes"]));
++        assert_eq!(fault.code.0, case["code"].as_str().unwrap());
++        assert_eq!(fault.message, case["message"].as_str().unwrap());
++        assert_eq!(fault.param("offered"), Some(number(&case["offeredBytes"]).div_ceil(1024).to_string().as_str()));
++        assert_eq!(fault.param("maximum"), Some(number(&case["limitBytes"]).div_ceil(1024).to_string().as_str()));
++    }
++}
++
++#[test]
++fn import_progress_previews_follow_the_done_share_in_both_languages() {
++    for case in fixture()["progress"].as_array().unwrap() {
++        let preview: serde_json::Value = serde_json::from_slice(import_progress(number(&case["done"]), number(&case["total"]))).unwrap();
++        assert_eq!(preview, case["preview"]);
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📂️file-transfer/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,139 @@
++{
++  "$schema": "../../🧬️schema/🔣️.json",
++  "formats": [
++    {
++      "id": "svg",
++      "mime": "image/svg+xml",
++      "filename": "drawing.svg",
++      "label": {
++        "en": "SVG Drawing",
++        "de": "SVG-Zeichnung"
++      }
++    },
++    {
++      "id": "pdf",
++      "mime": "application/pdf",
++      "filename": "drawing.pdf",
++      "label": {
++        "en": "PDF Document",
++        "de": "PDF-Dokument"
++      }
++    },
++    {
++      "id": "png",
++      "mime": "image/png",
++      "filename": "drawing.png",
++      "label": {
++        "en": "PNG Image",
++        "de": "PNG-Bild"
++      }
++    }
++  ],
++  "downloads": [
++    {
++      "format": "svg",
++      "data": "<svg/>",
++      "encoding": null,
++      "notices": [],
++      "message": null
++    },
++    {
++      "format": "png",
++      "data": "iVBORw0KGgo=",
++      "encoding": "base64",
++      "notices": [
++        {
++          "en": "an image is left out",
++          "de": "ein Bild wird weggelassen"
++        },
++        {
++          "en": "2 shapes are missing",
++          "de": "2 Formen fehlen"
++        }
++      ],
++      "message": "en: an image is left out · 2 shapes are missing | de: ein Bild wird weggelassen · 2 Formen fehlen"
++    }
++  ],
++  "openRequest": {
++    "request": 132,
++    "accept": ".svg,.dxf",
++    "importAction": "importDrawing",
++    "readAs": "dataUrl"
++  },
++  "importBound": {
++    "commandBytes": 8388608,
++    "envelopeBytes": 65536,
++    "limitBytes": 8323072,
++    "chunkBytes": 32768,
++    "refused": {
++      "code": "file-import.size",
++      "chunkCount": 255,
++      "offeredKiB": "8160",
++      "maximumKiB": "8128"
++    }
++  },
++  "sizeRefusals": [
++    {
++      "code": "fixture.import.size",
++      "offeredBytes": 200000,
++      "limitBytes": 196608,
++      "message": "This is too large: 196 KiB, and at most 192 KiB fit, because it has to travel as one piece until content references exist. | Das ist zu groß: 196 KiB, und höchstens 192 KiB passen, weil es am Stück übertragen werden muss, bis es Inhaltsverweise gibt."
++    },
++    {
++      "code": "fixture.import.size",
++      "offeredBytes": 65537,
++      "limitBytes": 65536,
++      "message": "This is too large: 65 KiB, and at most 64 KiB fit, because it has to travel as one piece until content references exist. | Das ist zu groß: 65 KiB, und höchstens 64 KiB passen, weil es am Stück übertragen werden muss, bis es Inhaltsverweise gibt."
++    }
++  ],
++  "progress": [
++    {
++      "done": 0,
++      "total": 0,
++      "preview": {
++        "en": "Reading the file",
++        "de": "Datei wird gelesen"
++      }
++    },
++    {
++      "done": 0,
++      "total": 8,
++      "preview": {
++        "en": "Importing the file",
++        "de": "Datei wird importiert"
++      }
++    },
++    {
++      "done": 2,
++      "total": 8,
++      "preview": {
++        "en": "Importing the file: a quarter done",
++        "de": "Datei wird importiert: ein Viertel fertig"
++      }
++    },
++    {
++      "done": 4,
++      "total": 8,
++      "preview": {
++        "en": "Importing the file: half done",
++        "de": "Datei wird importiert: zur Hälfte fertig"
++      }
++    },
++    {
++      "done": 6,
++      "total": 8,
++      "preview": {
++        "en": "Importing the file: almost done",
++        "de": "Datei wird importiert: fast fertig"
++      }
++    },
++    {
++      "done": 8,
++      "total": 8,
++      "preview": {
++        "en": "Importing the file: almost done",
++        "de": "Datei wird importiert: fast fertig"
++      }
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📂️file-transfer/🧬️schema/🔣️.json
+@@ -0,0 +1,82 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/os/plugin/file-transfer/component.json",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["formats", "downloads", "openRequest", "importBound", "sizeRefusals", "progress"],
++  "properties": {
++    "$schema": { "type": "string" },
++    "formats": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/FileFormat" } },
++    "downloads": { "type": "array", "items": { "$ref": "#/$defs/Download" } },
++    "openRequest": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["request", "accept", "importAction", "readAs"],
++      "properties": { "request": { "type": "integer", "minimum": 0 }, "accept": { "type": "string" }, "importAction": { "type": "string" }, "readAs": { "const": "dataUrl" } }
++    },
++    "importBound": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["commandBytes", "envelopeBytes", "limitBytes", "chunkBytes", "refused"],
++      "properties": {
++        "commandBytes": { "type": "integer" },
++        "envelopeBytes": { "type": "integer" },
++        "limitBytes": { "type": "integer" },
++        "chunkBytes": { "type": "integer" },
++        "refused": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["code", "chunkCount", "offeredKiB", "maximumKiB"],
++          "properties": { "code": { "const": "file-import.size" }, "chunkCount": { "type": "integer" }, "offeredKiB": { "type": "string" }, "maximumKiB": { "type": "string" } }
++        }
++      }
++    },
++    "sizeRefusals": { "type": "array", "items": { "$ref": "#/$defs/SizeRefusal" } },
++    "progress": { "type": "array", "items": { "$ref": "#/$defs/Progress" } }
++  },
++  "$defs": {
++    "Languages": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["en", "de"],
++      "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
++    },
++    "FileFormat": {
++      "description": "One offered file format: argument id, file identity and option label.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["id", "mime", "filename", "label"],
++      "properties": { "id": { "type": "string" }, "mime": { "type": "string" }, "filename": { "type": "string" }, "label": { "$ref": "#/$defs/Languages" } }
++    },
++    "Download": {
++      "description": "A written file, what was adjusted to write it, and the one message both languages share.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["format", "data", "encoding", "notices", "message"],
++      "properties": {
++        "format": { "type": "string" },
++        "data": { "type": "string" },
++        "encoding": { "enum": ["base64", null] },
++        "notices": { "type": "array", "items": { "$ref": "#/$defs/Languages" } },
++        "message": { "type": ["string", "null"] }
++      }
++    },
++    "SizeRefusal": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["code", "offeredBytes", "limitBytes", "message"],
++      "properties": {
++        "code": { "type": "string" },
++        "offeredBytes": { "type": "integer", "minimum": 0 },
++        "limitBytes": { "type": "integer", "minimum": 0 },
++        "message": { "type": "string" }
++      }
++    },
++    "Progress": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["done", "total", "preview"],
++      "properties": { "done": { "type": "integer", "minimum": 0 }, "total": { "type": "integer", "minimum": 0 }, "preview": { "$ref": "#/$defs/Languages" } }
++    }
++  }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+@@ -923,6 +923,9 @@
+ #[path="🎞️media/📤️snapshot/🦀️.rs"]
+ pub mod native_snapshot_export;
+ 
++#[path="📂️file-transfer/🦀️.rs"]
++pub mod file_transfer;
++
+ #[path="🎞️media/📤️structured/🦀️.rs"]
+ pub mod structured_media_export;
+ pub use semio_plugin_decl_media::original_media;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin.json
+@@ -45,6 +45,7 @@
+     "https://json.schemas.assets.semio-tech.com/os/plugin/describe/component-receipt/sources.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/os/plugin/describe/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/os/plugin/document-backbone-binding.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📡️backbone/🔗️binding/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/os/plugin/file-transfer/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📂️file-transfer/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/os/plugin/guest-fault.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🩹️guest-fault/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/os/plugin/guest-trace.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🎞️guest-trace/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/os/plugin/host/activation/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🎠️activation/🧬️schema/🔣️.json",
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
+@@ -8,7 +8,7 @@
+ 
+ use std::fmt::Write;
+ 
+-use crate::export::formats::{DrawingWriter, ExportedFile, LengthUnit, WriterStep};
++use crate::export::formats::{DrawingWriter, DownloadFile, LengthUnit, WriterStep};
+ use semio_s_artifact_stdio_semio_drawing::io::refusal::Noticed;
+ use crate::export::page::{ellipse_outline, Page, PageFill, PageItem, PageShape, PageStroke};
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+@@ -65,7 +65,7 @@
+             return Ok(WriterStep::Progress);
+         }
+         self.body.push_str("</g></svg>");
+-        Ok(WriterStep::Done(Noticed { value: ExportedFile { data: std::mem::take(&mut self.body), encoding: None }, notices: std::mem::take(&mut self.page.notices) }))
++        Ok(WriterStep::Done(Noticed { value: DownloadFile { data: std::mem::take(&mut self.body), encoding: None }, notices: std::mem::take(&mut self.page.notices) }))
+     }
+ 
+     fn held_bytes(&self) -> usize {
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📥️drawing-import/🧪️tests/🔣️.json
+@@ -0,0 +1,7 @@
++{
++  "name": "squares.svg",
++  "shapes": 300,
++  "minimumProgressTurns": 3,
++  "cancelAfterTurns": 2,
++  "leavesPerSource": 5
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📥️drawing-import/🧪️tests/🦀️.rs
+@@ -0,0 +1,101 @@
++//! ⚖️ Law: the drawing import advances turn by turn with a preview in both languages, lands once, and a cancel between turns
++//! lands nothing and releases the reader.
++
++use super::*;
++use semio_plugin::artifact_app_laws::OriginalWorkFixture;
++use semio_plugin::file_transfer::import_progress;
++use semio_plugin::retained_command::ArtifactCommandSnapshotRead;
++use std::sync::atomic::{AtomicUsize, Ordering};
++use std::sync::Arc;
++
++type App = EditorApp<Generation2dPlayApp>;
++type Step = Result<ArtifactCommandWorkStep<App>, semio_framework_job::OriginalTurnFailure>;
++
++/// 🔢️ The drawing import, counting how often its reader is released.
++struct Counted {
++    import: Generation2dDrawingImport,
++    releases: Arc<AtomicUsize>,
++}
++
++impl SteppedFileImport<App> for Counted {
++    const TOOL_ID: &'static str = <Generation2dDrawingImport as SteppedFileImport<App>>::TOOL_ID;
++
++    fn extent(&self) -> Option<usize> {
++        self.import.extent()
++    }
++
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, App>) -> Result<ImportStep<App>, Fault> {
++        self.import.step(input)
++    }
++
++    fn release(&mut self) {
++        self.releases.fetch_add(1, Ordering::SeqCst);
++        self.import.release();
++    }
++}
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("🔣️.json")).unwrap()
++}
++
++fn number(key: &str) -> usize {
++    fixture()[key].as_u64().unwrap() as usize
++}
++
++fn with_import(run: impl FnOnce(&mut FileImportWork<Counted>, &mut dyn FnMut(&mut FileImportWork<Counted>, &mut OriginalWorkFixture) -> Step, &AtomicUsize)) {
++    let handle = semio_plugin::ArtifactInstanceOperationOwnerHandle::new(<Generation2dPlayApp as ArtifactEditor>::build_instance_operation_owner());
++    let releases = Arc::new(AtomicUsize::new(0));
++    let mut work = FileImportWork::new(Counted { import: Generation2dDrawingImport::new(handle.clone()), releases: releases.clone() });
++    let squares: String = (0..number("shapes")).map(|index| format!(r##"<rect x="{}" y="{}" width="4" height="4" fill="#000000"/>"##, index % 20 * 5, index / 20 * 5)).collect();
++    let payload = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">{squares}</svg>"#);
++    let command = Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: fixture()["name"].as_str().unwrap().into(), payload });
++    let snapshot = semio_s_artifact_procedural_2d_io_text::snapshot::default_snapshot();
++    let config = Generation2dConfig::default();
++    let history = semio_plugin::HistoryView::empty();
++    let interaction = protocol::InteractionState::default();
++    let hover = semio_plugin::app::InteractionHoverState::default();
++    let operation = semio_plugin::app::AppOperationContext { app_instance_id: 1, parent_document_id: "drawing-import-law".into(), operation_id: 1, generation: 1, canonical_base_revision: [1; 32], retained: OriginalWorkFixture::stock(), authoring_seed: "drawing-import-law".into() };
++    let mut turn = |work: &mut FileImportWork<Counted>, caller: &mut OriginalWorkFixture| {
++        caller.work_turn(OriginalWorkFixture::stock(), 8, |cx| work.step(&ArtifactCommandInputs { snapshot_owner: None, snapshot_read: ArtifactCommandSnapshotRead::unavailable(&operation), command: &command, snapshot: &snapshot, config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation: &operation }, cx))
++    };
++    run(&mut work, &mut turn, &releases);
++    drop(work);
++    semio_s_artifact_procedural_2d_testkit::retirement_driver::close_instance_owner::<Generation2dInstanceOperationOwner>(&handle, "the drawing import owner");
++}
++
++#[test]
++fn the_import_reports_progress_each_turn_and_lands_one_edit() {
++    with_import(|work, turn, releases| {
++        let mut caller = OriginalWorkFixture::new();
++        let order: Vec<&[u8]> = (0..4).map(|quarter| import_progress(quarter, 4)).collect();
++        let mut phases = Vec::new();
++        let emit = loop {
++            match turn(work, &mut caller).expect("import turn") {
++                ArtifactCommandWorkStep::Progress { preview, .. } => phases.push(order.iter().position(|known| *known == preview).expect("a worded preview")),
++                ArtifactCommandWorkStep::Complete(emit) => break emit,
++                _ => panic!("an import turn is progress or the edit"),
++            }
++            assert!(phases.len() < 1_000, "the import ends");
++        };
++        assert!(phases.len() >= number("minimumProgressTurns"), "{phases:?}");
++        assert!(phases.windows(2).all(|pair| pair[0] <= pair[1]) && phases.first() < phases.last(), "{phases:?}");
++        assert!(!emit.artifact_mutations.is_empty() && emit.artifact_mutations.len() % number("leavesPerSource") == 0);
++        assert_eq!(releases.load(Ordering::SeqCst), 1);
++        assert!(turn(work, &mut caller).is_err(), "the edit lands once");
++    });
++}
++
++#[test]
++fn a_cancel_between_turns_lands_nothing_and_releases_the_reader() {
++    with_import(|work, turn, releases| {
++        let mut caller = OriginalWorkFixture::new();
++        for _ in 0..number("cancelAfterTurns") {
++            assert!(matches!(turn(work, &mut caller), Ok(ArtifactCommandWorkStep::Progress { .. })));
++        }
++        caller.cancel().cancel_now();
++        assert!(matches!(turn(work, &mut caller), Ok(ArtifactCommandWorkStep::Pending { .. })));
++        assert_eq!(releases.load(Ordering::SeqCst), 0);
++        ArtifactCommandWork::<App>::begin_close(work);
++        assert_eq!(releases.load(Ordering::SeqCst), 1);
++    });
++}

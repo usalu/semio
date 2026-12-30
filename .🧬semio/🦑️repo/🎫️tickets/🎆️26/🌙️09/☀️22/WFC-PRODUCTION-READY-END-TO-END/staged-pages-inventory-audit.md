@@ -1,0 +1,7 @@
+# Staged Pages inventory audit
+
+On 2026-12-28 UTC, the working checkout at /Users/ueli/Documents/wfc.semio-tech.com had manifest SHA-256 c8a4f9a8d3e96a8941a553b479af3ab4f7a1b878e63b8a748a84bd486d58554b. Independent SHA-256 and length checks matched all 219 entries, totalling 98,053,802 bytes. The entire non-Git inventory consists of those entries and .semio-site.json, CNAME, README.md. CNAME SHA-256 is f63211a81b4169ddf76267a626f6b3c6349993a2f412cff7d78b9add1a8eec5b; README.md is 7690064a3302a82ba844dc448d6e6d77021ac3821dbedf558a024505d556e7df. Git status receipt 20261228T020417677Z-87988-iehsez shows both protected files unchanged and deployment changes on ⛳wip. The prior baseline 20261227T073917409Z-20195-d736fb records their same contents.
+
+Ticket Markdown contains no reference to this exact manifest digest. Existing wfc-pages-release.md lists receipt-pinned browser journeys, five-route desktop/touch English/German Chromium/WebKit smoke, two-tab takeover, accessibility and startup, and independent tree verification as acceptance gates. Existing notes predate this staged manifest; their prior results do not establish this candidate passed those gates or its producer provenance.
+
+At inspection, run receipts 20261228T020210438Z-84810-cu2bx0, 20261228T020328498Z-86698-k0kwp3, and 20261228T020409610Z-87827-b84a3e showed active packed smoke, local reopen and Grid2D two-tab probes against this checkout. These are browser tests; their presence does not establish exclusive checkout custody or future immutability.

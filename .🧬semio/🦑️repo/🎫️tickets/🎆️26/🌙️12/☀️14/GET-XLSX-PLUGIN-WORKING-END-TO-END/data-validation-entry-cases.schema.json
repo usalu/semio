@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "cases",
+    "rule"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "locale",
+          "input",
+          "type",
+          "value",
+          "outcome"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "locale": {
+            "enum": [
+              "en",
+              "de"
+            ]
+          },
+          "input": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "number",
+              "text",
+              "blank"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "accept",
+              "reject",
+              "indeterminate"
+            ]
+          }
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "operator",
+        "lower",
+        "upper",
+        "sqref",
+        "allowBlank",
+        "showErrorMessage",
+        "errorStyle"
+      ],
+      "properties": {
+        "type": {
+          "const": "whole"
+        },
+        "operator": {
+          "const": "between"
+        },
+        "lower": {
+          "type": "string"
+        },
+        "upper": {
+          "type": "string"
+        },
+        "sqref": {
+          "type": "string"
+        },
+        "allowBlank": {
+          "type": "boolean"
+        },
+        "showErrorMessage": {
+          "type": "boolean"
+        },
+        "errorStyle": {
+          "const": "stop"
+        }
+      }
+    }
+  }
+}

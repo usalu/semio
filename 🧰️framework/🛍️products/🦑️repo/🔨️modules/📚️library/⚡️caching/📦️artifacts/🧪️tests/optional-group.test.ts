@@ -39,7 +39,7 @@ test("optional leased miss permits publication and strict reader still refuses a
 test("retained WASM reads use the optional group and malformed roots remain errors",async()=>{
  const source=readFileSync(join(import.meta.dir,"../🕸️wasm/👓️reading/🟦️.ts"),"utf8");
  expect(source).toContain("withOptionalRepositoryArtifactGroupV1");
- expect(source).toContain("root,body,true");
+ expect(source).toContain("root,consume,true");
  let failure:unknown;
  try{await repository.invoke(original=>withRepositoryCacheStoreV1(repository.root,"products",original,createIssuedResourceControlV1(original,"test:malformed",0),async(store,phase)=>{const path=join(store.root,"malformed-package");writeFileSync(path,"not a directory");const request={...fixture.request,version:1 as const,path};await withOptionalRepositoryArtifactGroupV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:phase,requests:[request]},async()=>true);}),{maximumElapsedMilliseconds:110000});}catch(error){failure=error;}
  expect(String(failure)).toContain("Distinct actual artifact group directories required");

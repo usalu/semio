@@ -1,0 +1,22 @@
+{
+  "segments": 12,
+  "length": 5,
+  "outer": 0.5,
+  "cases": [
+    {
+      "name": "oblique solid",
+      "inner": 0,
+      "axis": "oblique"
+    },
+    {
+      "name": "oblique hollow",
+      "inner": 0.25,
+      "axis": "oblique"
+    },
+    {
+      "name": "vertical hollow",
+      "inner": 0.25,
+      "axis": "vertical"
+    }
+  ]
+}

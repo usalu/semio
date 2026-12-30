@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1990/mutation/change-member-rd-str-seismic/schema.json",
+  "title": "ChangeMemberRdStrSeismic",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newRdStrSeismic"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeMemberRdStrSeismic"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Member",
+          "de": "Bauteil"
+        },
+        "description": {
+          "en": "The member this mutation addresses, by id.",
+          "de": "Das adressierte Element (Bauteil), per Kennung."
+        },
+        "ref": {
+          "kind": "member"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newRdStrSeismic": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "label": {
+          "en": "Design resistance R_d (STR), seismic",
+          "de": "Bemessungswert des Widerstands R_d (STR), Erdbeben"
+        },
+        "description": {
+          "en": "Design resistance in the seismic design situation (Eq. 6.12b). 0 means not entered: the check then uses the value of the persistent situation and warns.",
+          "de": "Bemessungswiderstand in der Bemessungssituation Erdbeben (Gl. 6.12b). 0 bedeutet nicht eingetragen: Der Nachweis verwendet dann den Wert der ständigen Situation und warnt."
+        },
+        "widget": "stepper",
+        "unit": "N",
+        "displayUnit": "kN",
+        "displayFactor": 0.001,
+        "precision": 2,
+        "step": 1000,
+        "role": "value",
+        "group": "value",
+        "order": 20
+      }
+    }
+  }
+}

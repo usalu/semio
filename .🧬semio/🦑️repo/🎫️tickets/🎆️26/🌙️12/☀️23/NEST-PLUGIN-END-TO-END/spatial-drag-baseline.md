@@ -1,0 +1,5 @@
+# Spatial drag peer baseline
+
+Each retained placement drag records a compact canonical SHA-256 digest of the sorted authoritative committed rows for its selected identities at gesture start, with pinned bits cleared; missing rows denote solver-only or waiting copies. Each continuation compares the full group with the current head while ignoring only the pinned bit. A changed pose or target, peer creation, removal, or lost stock admission aborts and clears the gesture and held presence. Current peer pin state is retained in the drag output. Final publication still uses the grouped compare-and-swap.
+
+The language-neutral fixture covers unchanged, pin-only, pose, target, creation and removal cases; the independent SQLite comparison passes. The command file passes parse-only. An extracted Rust helper passed the same cases with a deterministic digest stand-in, exercising the real selection, sorting and pin normalization; it does not test the SHA implementation or package integration. The native fixture test was not run. Retained baseline state is a fixed-size digest; comparison builds a temporary list of selected committed rows.

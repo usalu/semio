@@ -1,0 +1,14 @@
+{
+  "capacity": 2,
+  "maximumText": 12,
+  "events": [
+    "one",
+    "two-long-message",
+    "three"
+  ],
+  "expected": [
+    "two-long-mes",
+    "three"
+  ],
+  "dropped": 1
+}

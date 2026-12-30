@@ -1,0 +1,35 @@
+const { chromium, webkit }=require('playwright');
+const assert=require('node:assert/strict');
+const origin=process.argv[2]||process.env.STAFFAGE_PROBE_ORIGIN||'http://127.0.0.1:18820';
+(async()=>{for(const [engine, options] of [[chromium,{channel:'chrome'}],[webkit,{}]]){const browser=await engine.launch({headless:true,...options});try{for(const width of [1440]){const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<1000,isMobile:width<1000});try{
+ await page.goto(`${origin}/#/playground/plan?p=city-car~2`);
+ await page.getByRole('button',{name:'Use the linked composition'}).click();
+ await page.locator('[data-placement="url-0"]:visible').first().click();
+ await page.getByRole('link',{name:'3D',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('[data-model-playground]')?.getAttribute('data-state')==='ready',null,{timeout:90000});
+ const actions=page.getByRole('button',{name:'Placement actions',exact:true}); await actions.click();
+ await page.getByRole('menuitem',{name:'Draw path',exact:true}).click();
+ const surface=page.getByRole('group',{name:'Draw path on 3D ground'}); await surface.waitFor();
+ assert.equal(await surface.evaluate(e=>document.activeElement===e),true);
+ await page.keyboard.press('Enter');
+ assert.equal(await page.getByLabel('Waypoint 1 X').count(),0);
+ await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
+ await page.getByLabel('Waypoint 1 X').waitFor();
+ await page.getByRole('button',{name:'Undo',exact:true}).click();
+ await page.getByLabel('Waypoint 1 X').waitFor({state:'detached'});
+ await surface.focus(); await page.keyboard.press('Enter');
+ await page.getByLabel('Waypoint 1 X').waitFor({timeout:5000});
+ await page.keyboard.press('Enter');
+ assert.equal(await page.getByLabel('Waypoint 2 X').count(),0);
+ await surface.scrollIntoViewIfNeeded();
+ const bounds=await surface.boundingBox(); assert(bounds&&bounds.width>40&&bounds.height>40);
+ const points=[[bounds.width*.42,bounds.height*.55],[bounds.width*.58,bounds.height*.6]];
+ for(const [x,y] of points){ if(width<1000) await surface.tap({position:{x,y}}); else await surface.click({position:{x,y}}); }
+ await page.getByLabel('Waypoint 3 X').waitFor({timeout:30000});
+ await page.keyboard.press('Escape');
+ await surface.waitFor({state:'detached'});
+ await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Placement actions');
+ await page.getByRole('link',{name:'Floor plan',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelectorAll('[data-waypoint]').length===3,null,{timeout:30000});
+ console.log(`${engine.name()} ${width}: 3D menu, keyboard and two ground points, escape focus and Plan round trip passed`);
+}finally{await page.close()}}}finally{await browser.close()}}})().catch(error=>{console.error(error);process.exitCode=1});

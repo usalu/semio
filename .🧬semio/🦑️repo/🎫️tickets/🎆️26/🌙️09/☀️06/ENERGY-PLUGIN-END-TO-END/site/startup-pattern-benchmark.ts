@@ -16,4 +16,4 @@ for (let index = 0; index < 21; index++) {
   if (actual !== expected) throw Error("Startup selection changed between samples");
 }
 measurements.sort((a, b) => a - b);
-console.log(JSON.stringify({files: files.size, chosen: JSON.parse(expected).length, resultSha256: Bun.SHA256.hash(expected, "hex"), medianMs: measurements[10]}));
+console.log(JSON.stringify({files: names.length, chosen: JSON.parse(expected).length, resultSha256: Bun.SHA256.hash(expected, "hex"), medianMs: measurements[10]}));

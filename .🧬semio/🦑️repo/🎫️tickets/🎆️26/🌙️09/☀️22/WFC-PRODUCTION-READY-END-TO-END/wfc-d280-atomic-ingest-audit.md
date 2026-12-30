@@ -1,0 +1,9 @@
+# d280 atomic-ingest source audit
+
+Held d280 contains `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🧩️atomic-ingest.rs` SHA `c8bfb0aea01973a280d1c29ac992e1156a5d6f4b52d0ed050e3008230ad195e7`, matching live and available peers m01/m08/m17/m18. Peers m05/m12 hold a distinct 11,404-byte version `e2bffe43712f115d20ae1caf41799bd997ae41dc482d21b901fe36ddf9c4e2d8`; this is an older-looking peer, not an authenticated match to a completed emitter cut.
+
+Compared with that peer, held production code adds a `KeptOut` candidate and peer-capacity refusal, removes an `op`-prefixed JSON-to-native operation normalization before decode and duplicate comparison, and no longer compares `target` or `inverse` in `same_event`. These are substantive behavior differences. No supported conclusion follows here about whether an actual supported sender uses the removed representation, or whether the equality narrowing is intended. Investigate against the real sender and duplicate identity contract before modifying runtime behavior.
+
+The held `peer_operations_fit` takes the supplied `&[MutationEnvelope]`; `note_peer_refused` takes `&mut self`, and the actual ledger field is mutable `ManuallyDrop<MutationDag>`. The new candidate is matched in `commit`, while `discard` intentionally acts only on `Ready`; the related `operation_envelopes` and `commit_ready_remote_batch` signatures match their call shapes. `MutationEnvelope` and its `ArtifactDiff` implement `PartialEq`. No definite compile blocker was established by this source audit. This does not constitute a Rust typecheck or runtime verification.
+
+Evidence: repo fleet mesh read-only peer calls; held source API queries `20261229T203551854Z-19294-m02f9u`, `20261229T203752677Z-33688-f8mo8c`, `20261229T203802822Z-35466-7yifig`. No source modifications or compiler run.

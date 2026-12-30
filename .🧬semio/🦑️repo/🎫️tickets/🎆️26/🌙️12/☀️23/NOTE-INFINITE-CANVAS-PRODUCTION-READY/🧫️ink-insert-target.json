@@ -1,0 +1,925 @@
+{
+  "schema": "semio.proposal.ink-insert-target/v1",
+  "cases": [
+    {
+      "name": "unrelated projection before receipt",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": null,
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-c41abae1063a801a-0",
+          "createdBy": "author-2:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-c41abae1063a801a-0"
+        }
+      ],
+      "expected": {
+        "decision": "wait",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "receipt before own projection",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-c41abae1063a801a-0",
+          "createdBy": "author-2:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-c41abae1063a801a-0"
+        }
+      ],
+      "expected": {
+        "decision": "wait",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "exact owner after unrelated projection",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-c41abae1063a801a-0",
+          "createdBy": "author-2:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-c41abae1063a801a-0"
+        },
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "select",
+        "blockId": "text-9a464ed86225e6b1-0",
+        "interactionId": "note-play-block:text-9a464ed86225e6b1-0",
+        "openEditor": true
+      }
+    },
+    {
+      "name": "projection before receipt",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": null,
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "wait",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "foreign receipt",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "foreign",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "wait",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "other ticket",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-2",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "wait",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "refused",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "refused",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "cancel",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "superseded",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "superseded",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "cancel",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "new selection",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 10,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "cancel",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "retired window",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": false,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "cancel",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "new generation",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 5
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "cancel",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "reused identifier",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-2:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "cancel",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "duplicate projection",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        },
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "cancel",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "wrong interaction address",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "other"
+        }
+      ],
+      "expected": {
+        "decision": "cancel",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "widget selected without editor",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "widget",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "select",
+        "blockId": "text-9a464ed86225e6b1-0",
+        "interactionId": "note-play-block:text-9a464ed86225e6b1-0",
+        "openEditor": false
+      }
+    },
+    {
+      "name": "expired",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": true,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "cancel",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "cancelled",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": true
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "cancel",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "different receipt scope",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-2",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "operation": "author-1:42",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "wait",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    },
+    {
+      "name": "malformed applied receipt",
+      "request": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "selectionEpoch": 9
+      },
+      "receipt": {
+        "ticket": "request-1",
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "authority": "actor",
+        "status": "applied",
+        "blockId": "text-9a464ed86225e6b1-0"
+      },
+      "current": {
+        "scope": {
+          "document": "doc-1",
+          "window": "window-1",
+          "generation": 4
+        },
+        "live": true,
+        "selectionEpoch": 9,
+        "expired": false,
+        "cancelled": false
+      },
+      "projected": [
+        {
+          "id": "text-9a464ed86225e6b1-0",
+          "createdBy": "author-1:42",
+          "kind": "text",
+          "interactionId": "note-play-block:text-9a464ed86225e6b1-0"
+        }
+      ],
+      "expected": {
+        "decision": "cancel",
+        "blockId": null,
+        "interactionId": null,
+        "openEditor": false
+      }
+    }
+  ]
+}

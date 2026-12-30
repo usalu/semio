@@ -1,0 +1,7 @@
+# DWG editor release compile repair
+
+The two-component release pass of `20261227T120039326Z-44858-c03icq` ran from immutable source snapshot `a385115d27ad`. It processed 959 compiler units and linked the Stdio host. The CAD editor crate failed with six Rust errors. The preview did not import `DwgEntityBody`. The shape support crate kept `EllipseAxes`, `LinearDimensionLayout`, and `linear_dimension_layout` visible only to its own parent module even though the editor calls them across crates. The hatch scan omitted its existing ambiguous-component variant.
+
+The live preview imports `DwgEntityBody` and the existing shared shape module exports its axis and dimension contracts. The geometry bodies and callers are unchanged by this visibility repair. Three.js verified five ellipse and arc fixtures in `20261227T133725325Z-38914-jv4x1n` and six linear dimension placements in `20261227T133725325Z-38915-1t0uv2`. The hatch scan routes ambiguous pieces to the existing fail-closed checks. Its neutral fixture and independent oracle are recorded separately. [Hatch compile repair](hatch-compile-repair.md)
+
+The compiled Stdio host also hit an independent descriptor refusal. Its guest assembly reported `s.stdio.md has unresolved dependency s.stdio.txt` and the emitter refused to publish a placeholder. Run `20261227T133924737Z-46681-i32b2j` is the fresh release retry for the editor changes. The descriptor dependency requires separate verification and a correction before a browser artifact can be published. The native integration is pending.

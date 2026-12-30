@@ -1,0 +1,5 @@
+# Paint workspace dependency gap
+
+NodeGraph lock healing failed because the current `semio-framework-surface-paint` manifest names missing document and stroke packages. Local parent manifest matches signed m21 SHA-256 `6cd0aee8ec095631b125378c141e68176489a7432d8798d5b68e677058f611ac`. Server and m18 have older parent SHA-256 `e9d72cb1d063ef6735b88185009e066ece949cd27acc686f3ace621b2e0511d2`; all three peers reported the document package manifest absent (`20261227T041351927Z-38349-h9wj47`, `20261227T041351957Z-38351-z9yo28`, `20261227T041352151Z-38350-koyz3c`).
+
+The current parent adds only two new package dependencies and a document testkit dependency compared with the older server manifest (`20261227T041420499Z-41636-23h11j`). Neither package directory exists locally and no existing Rust source in this paint subtree references the new crate symbols (`20261227T041444656Z-45960-rdkxaz`). This suggests an incomplete concurrent split but does not establish authority to revert it or fabricate packages. No matching authored subtree was found, no files were changed, and no build was started.

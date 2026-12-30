@@ -4,8 +4,10 @@ fn e_shell() -> f64 {
     semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.1-1.e-modulus")
 }
 
-/// 🫙️ Reciprocal of the thin-shell limit t/r < 1/20 that gates the shell checks LS1 to LS4 (spec V-906).
-pub const THIN_SHELL_LIMIT_INVERSE: f64 = 20.0;
+/// 🫙️ Reciprocal of the thin-shell limit t/r that gates the shell checks LS1 to LS4 (spec V-906), from `ndp.en1993.1-6.1.1.thin-shell`.
+pub fn thin_shell_limit_inverse() -> f64 {
+    semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.1-6.1.1.thin-shell")
+}
 
 /// 🫙️ Wall slenderness t/r of a shell.
 pub fn thin_shell_ratio(t: f64, r: f64) -> f64 {
@@ -55,12 +57,12 @@ pub fn alpha_theta(class: char) -> f64 {
     }
 }
 
-/// 🫙️ Shear imperfection factor α_τ (unverified: 0.8).
-pub fn alpha_tau() -> f64 {
-    0.8
+/// 🫙️ Shear imperfection factor α_τ per quality class, the values of the circumferential factor (EN 1993-1-6 D.1.4.2; unverified).
+pub fn alpha_tau(class: char) -> f64 {
+    alpha_theta(class)
 }
 
-/// 🫙️ Meridional factor α_x for fabrication parameter Q, α = 0.62/(1 + 1.91 (Δw_k/t)^1.44)^0.6 with Δw_k = √(r/t) t/Q.
+/// 🫙️ Meridional factor α_x for fabrication parameter Q, α = 0.62/(1 + 1.91 (Δw_k/t)^1.44) with Δw_k = √(r/t) t/Q.
 pub fn alpha_x(r: f64, t: f64, q: f64) -> f64 {
     crate::plates_shells::cylinder_alpha_x(r, t, q)
 }
@@ -101,11 +103,11 @@ pub fn hoop_design(l: f64, r: f64, t: f64, fy: f64, class: char, c_theta: f64, g
 }
 
 /// 🫙️ Design buckling shear stress τ_Rd = χ_τ f_y/(√3 γM1), λ̄0 = 0.4, β = 0.6, η = 1.
-pub fn shear_design(l: f64, r: f64, t: f64, fy: f64, c_tau: f64, gm1: f64) -> ShellStress {
+pub fn shear_design(l: f64, r: f64, t: f64, fy: f64, class: char, c_tau: f64, gm1: f64) -> ShellStress {
     let tau_pl = fy / 3.0_f64.sqrt();
     let cr = tau_rcr(c_tau, omega(l, r, t), t, r);
     let lam = lambda_shell(tau_pl, cr);
-    let chi = chi_shell(lam, alpha_tau(), 0.6, 1.0, 0.4);
+    let chi = chi_shell(lam, alpha_tau(class), 0.6, 1.0, 0.4);
     ShellStress { sigma_cr: cr, lambda: lam, chi, sigma_rd: chi * tau_pl / gm1 }
 }
 

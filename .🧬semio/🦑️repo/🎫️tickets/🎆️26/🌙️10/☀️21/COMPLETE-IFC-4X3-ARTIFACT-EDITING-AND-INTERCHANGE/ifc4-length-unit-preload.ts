@@ -1,0 +1,2 @@
+import {plugin} from "bun";import {resolve,dirname} from "node:path";import {readFileSync} from "node:fs";
+const virtual=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/length-unit.ts"),source=readFileSync(resolve(import.meta.dirname,"ifc4-length-unit-proof.ts"),"utf8");plugin({name:"length-unit-proof",setup(build){build.onResolve({filter:/length-unit\.ts$/},()=>({path:virtual}));build.onLoad({filter:/length-unit\.ts$/},()=>({contents:source,loader:"ts",resolveDir:dirname(virtual)}))}});

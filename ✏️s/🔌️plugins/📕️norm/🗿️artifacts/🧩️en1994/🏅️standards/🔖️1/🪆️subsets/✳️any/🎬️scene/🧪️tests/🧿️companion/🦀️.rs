@@ -29,3 +29,6 @@ mod live_law;
 
 #[path = "../🗂️cases/🦀️.rs"]
 mod cases_tests;
+
+#[path = "../🌍️web-page/🦀️.rs"]
+mod web_page;

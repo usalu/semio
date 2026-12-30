@@ -1,0 +1,20 @@
+{
+  "base": {
+    "before": { "revision": "0000000000000000000000000000000000000000000000000000000000000001", "generation": "17", "children": "8", "incarnation": "9" },
+    "after": { "revision": "0000000000000000000000000000000000000000000000000000000000000001", "generation": "17", "children": "8", "incarnation": "9" },
+    "instance": "7", "operation": "18446744073709551615", "recipientInstance": "7", "recipientOperation": "18446744073709551615",
+    "archiveBytes": 8388544, "receiptBytes": 40, "otherFrameBytes": 24, "frameLimit": 8388608, "available": true, "cancelled": false
+  },
+  "cases": [
+    { "name": "exact fit original owner", "change": {}, "expected": "received" },
+    { "name": "one more byte", "change": { "archiveBytes": 8388545 }, "expected": "over-budget" },
+    { "name": "no native issuer", "change": { "available": false }, "expected": "unavailable" },
+    { "name": "cancelled before acceptance", "change": { "cancelled": true }, "expected": "cancelled" },
+    { "name": "changed full revision", "change": { "after": { "revision": "0000000000000000000000000000000000000000000000000000000000000002", "generation": "17", "children": "8", "incarnation": "9" } }, "expected": "stale" },
+    { "name": "changed generation", "change": { "after": { "revision": "0000000000000000000000000000000000000000000000000000000000000001", "generation": "18", "children": "8", "incarnation": "9" } }, "expected": "stale" },
+    { "name": "changed child generation", "change": { "after": { "revision": "0000000000000000000000000000000000000000000000000000000000000001", "generation": "17", "children": "9", "incarnation": "9" } }, "expected": "stale" },
+    { "name": "replaced instance document", "change": { "after": { "revision": "0000000000000000000000000000000000000000000000000000000000000001", "generation": "17", "children": "8", "incarnation": "10" } }, "expected": "stale" },
+    { "name": "foreign instance", "change": { "recipientInstance": "8" }, "expected": "foreign" },
+    { "name": "adjacent u64 operation", "change": { "recipientOperation": "18446744073709551614" }, "expected": "foreign" }
+  ]
+}

@@ -177,7 +177,7 @@ async fn reactor_native_picker_adopts_in_fifo_order_and_retires_on_cancel() {
         let TestRuntimeApps::Test(app) = &mut mounted.app;
         let outbox = &mut app.tools.typed_effect_outbox;
         outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect::independent(Effect::Notify { message: expected[0].into() })).unwrap();
-        outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect{effect:marked,owner:semio_plugin_instance_jobs::jobs_components::HostEffectOwner::Mounted{origin:Some(semio_framework::kernel::MountedUiActionOrigin{activation_generation:lifetime.activation_generation,action_sequence:7}),operation:request,generation:scope.cx().generation().0,instance}}).unwrap();
+        outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect{effect:marked,owner:semio_plugin_instance_jobs::jobs_components::HostEffectOwner::Mounted{origin:Some(semio_framework::kernel::MountedUiActionOrigin{activation_generation:lifetime.activation_generation,action_sequence:7}),operation:request,generation:scope.cx().generation().0,instance},issuance:None}).unwrap();
         outbox.push(semio_plugin_instance_jobs::jobs_components::OwnedHostEffect::independent(Effect::Notify { message: expected[2].into() })).unwrap();
         wire
     };
@@ -289,8 +289,8 @@ async fn reactor_native_open_refuses_an_empty_or_oversized_actor_by_name() {
     semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
     let bound = semio_plugin_reactor_lifecycle::life_instance_registry::PLUGIN_RUNTIME_ACTOR_BYTES;
     for (instance, actor) in [(41, String::new()), (42, "a".repeat(bound + 1))] {
-        assert_eq!(reactor_native_lifecycle_refusal_code(&runtime, turn_state.as_ref(), reactor_native_lifecycle_open(instance, 8, actor), &mut host).await.as_deref(), Some("plugin.instance-open-actor"));
-        assert!(runtime.guest_lifetimes.borrow().get(instance).is_none());
+        let mut event = Some(reactor_native_lifecycle_open(instance, 8, actor)); let outcome = host.host_turn(|cx| { let budget = reactor_native_lifecycle_budget(cx); Ok(::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel(&runtime, turn_state.as_ref(), &mut event, &mut None, None, budget, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx))) }).expect("the refused native turn is itself a funded host turn");
+        assert!(runtime.guest_lifetimes.borrow().get(instance).is_none(), "instance={instance}, outcome={outcome:?}, remaining_event={event:?}"); assert_eq!(outcome.as_ref().err().and_then(|failure| failure.primary_fault()).map(|fault| fault.code.0.as_str()), Some("plugin.instance-open-actor"), "instance={instance}, outcome={outcome:?}, remaining_event={event:?}");
     }
     host.retire_host().expect("paid native host retirement");
 }
@@ -515,6 +515,131 @@ async fn a_childless_whole_document_archive_replaces_the_live_document() {
     close_member_admission_app(&mut app, &mut cx);
 
     let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).expect("original composition caller paid retirement");
+}
+
+/// 🔎️ A strict inspection witness belongs to the actual live archive admission and expires on the next one.
+#[semio_framework_async_macros::async_test]
+async fn strict_archive_witness_tracks_real_inspection_and_next_admission() {
+    let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original composition caller input");let mut cx=caller.context();
+    let mut app = Box::pin(VcsArtifactApp::<SingleDocumentApp, TestMembers>::new(SingleDocumentApp, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity())).await.expect("the reference snapshot births");
+    let document = app.stores.store.envelope().id.clone();
+    let archive = Box::pin(stamped_single_document_archive(&app, &TestSnapshot { count: 42, label: "inspect".into(), slot: Vec::new() })).await;
+    semio_plugin_testing_laws::artifact_app_laws::admit_document_archive_inspection(&mut app, 95, archive, &mut cx).expect("inspection admission");
+    let status = Box::pin(drive_single_document_archive(&mut app, 95, &mut cx)).await;
+    assert_eq!(status.state, protocol::DocumentArchiveLoadState::Ready, "strict inspection failed: {}", archive_fault_text(&status));
+    assert!(app.ingest.strict_archive_witness(&app.stores, &app.child_composition, &document, 95).is_some());
+    assert!(app.ingest.strict_archive_witness(&app.stores, &app.child_composition, &document, 96).is_none());
+    assert!(app.ingest.strict_archive_witness(&app.stores, &app.child_composition, "other-document", 95).is_none());
+    let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<26,maximum_release_bytes:1<<26,maximum_depth:128};
+    let begin=semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.begin_replay_ingress(&a.stores,&a.child_composition,101,95,&document,8,effect)}).unwrap().unwrap();
+    let(generation,_)=begin.expect("issued replay generation");let mut offset=0;
+    for _ in 0..10000{if offset==4{break}let(accepted,_)=semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.append_replay_ingress(&a.stores,&a.child_composition,101,generation,offset,8,&b"data"[offset..],effect)}).unwrap().unwrap();offset+=accepted;}
+    assert_eq!(offset,4);
+    PluginApp::acknowledge_document_archive_load(&mut app, 95).expect("inspection acknowledgement");
+    let replacement = Box::pin(stamped_single_document_archive(&app, &TestSnapshot { count: 43, label: "next".into(), slot: Vec::new() })).await;
+    semio_plugin_testing_laws::artifact_app_laws::admit_document_archive_load(&mut app, 96, replacement, &mut cx).expect("next archive admission");
+    assert!(app.ingest.strict_archive_witness(&app.stores, &app.child_composition, &document, 95).is_none());
+    let stale=semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.append_replay_ingress(&a.stores,&a.child_composition,101,generation,4,8,b"more",effect)}).unwrap();assert!(stale.is_err());
+
+    let status = Box::pin(drive_single_document_archive(&mut app, 96, &mut cx)).await;
+    assert_eq!(status.state, protocol::DocumentArchiveLoadState::Ready, "replacement failed: {}", archive_fault_text(&status));
+    PluginApp::acknowledge_document_archive_load(&mut app, 96).expect("replacement acknowledgement");
+    close_member_admission_app(&mut app, &mut cx);
+    assert!(app.ingest.replay_ingress_terminal_is_empty());
+    let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).expect("original composition caller paid retirement");
+}
+
+/// 🧬️ A real inspected archive covers only its exact retained ordinary mutation after paid acknowledgement.
+#[semio_framework_async_macros::async_test]
+async fn inspected_archive_ordinary_replay_is_qualified_only_after_acknowledgement(){
+    use semio_plugin_instance_app::ReplayIngressPoll;
+    use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_count::SetCount;
+    let law:serde_json::Value=serde_json::from_str(include_str!("../../🧵️instance/📄️docs/🦠️envelope/📥️staging/replay-coverage.json")).unwrap();
+    assert!(law["cases"].as_array().unwrap().iter().any(|case|case["id"]=="single-ordinary-committed"&&case["expected"]=="exact"));
+    assert!(law["cases"].as_array().unwrap().iter().any(|case|case["id"]=="same-id-altered-actor"&&case["expected"]=="refused"));
+    let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();
+    let mut app=Box::pin(VcsArtifactApp::<SingleDocumentApp,TestMembers>::new(SingleDocumentApp,protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()),semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(),&mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity())).await.unwrap();
+    semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut app,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy());
+    semio_plugin_testing_laws::with_authoring_identity!(|identity|Box::pin(app.stores.store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply{mutations:vec![TestMutation::SetCount(SetCount{value:17})],transaction:None},&mut identity)).await).unwrap();
+    let document=app.stores.store.envelope().id.clone();let doc=protocol::ArtifactId(document.clone());let schema=protocol::SchemaId(SingleDocumentApp::DOCUMENT_SCHEMA.into());
+    let envelopes=protocol::mutation_envelope_from_edit::<TestSnapshot,TestMutation>(app.stores.store.envelope().vcs.edits.last().unwrap(),&doc,&schema).unwrap();assert_eq!(envelopes.len(),1);
+    let wire=protocol::OpBinary::encode_op(&store::os_store::backbone::BackboneMessage::from_envelopes(&envelopes)).unwrap();let archive=Box::pin(PluginApp::document_archive(&app)).await.unwrap();
+    semio_plugin_testing_laws::artifact_app_laws::admit_document_archive_inspection(&mut app,195,archive,&mut cx).unwrap();let status=Box::pin(drive_single_document_archive(&mut app,195,&mut cx)).await;assert_eq!(status.state,protocol::DocumentArchiveLoadState::Ready,"{}",archive_fault_text(&status));PluginApp::acknowledge_document_archive_load(&mut app,195).unwrap();
+    let before=app.snapshot().unwrap();let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<26,maximum_release_bytes:1<<26,maximum_depth:128};
+    let(generation,_)=semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.begin_replay_ingress(&a.stores,&a.child_composition,201,195,&document,wire.len(),effect)}).unwrap().unwrap().unwrap();
+    let mut offset=0;for _ in 0..10000{if offset==wire.len(){break}let end=wire.len().min(offset+65536);let(accepted,_)=semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.append_replay_ingress(&a.stores,&a.child_composition,201,generation,offset,wire.len(),&wire[offset..end],effect)}).unwrap().unwrap();offset+=accepted;}assert_eq!(offset,wire.len());
+    assert!(semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.seal_replay_ingress(&a.stores,&a.child_composition,201,generation,effect)}).unwrap().unwrap().is_some());
+    let admission_law:serde_json::Value=serde_json::from_str(include_str!("../../🧵️instance/📄️docs/🦠️envelope/📥️staging/replay-ingress.json")).unwrap();
+    let one=semio_framework_value::RetainedCloneGrant{maximum_items:admission_law["single_item_admission"]["maximum_items"].as_u64().unwrap() as usize,..grant};
+    let denied=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:0,..one};
+    let mut advance = |grant: semio_framework_value::RetainedCloneGrant| {
+        let work = app.ingest.replay_ingress_admission_work(grant.maximum_copy_bytes).unwrap();
+        semio_framework_value::AuthoringWallet::new(grant, u128::from(work))
+            .run(grant, work, |effect| {
+                assert_eq!(effect.grant().maximum_items, 1);
+                assert_eq!(effect.grant().maximum_copy_bytes, grant.maximum_copy_bytes);
+                let app = &mut app;
+                app.ingest.advance_replay_ingress_admission(&app.stores, &app.child_composition, 201, generation, effect)
+            })
+            .unwrap().unwrap().output.unwrap()
+    };
+    let mut admitted = false;
+    for _ in 0..10000 {
+        let (ready, receipt) = advance(denied);
+        assert!(!ready);
+        assert_eq!(receipt.copied_bytes, 0);
+        assert!(receipt.fits(denied));
+        let (ready, receipt) = advance(one);
+        assert!(receipt.fits(one));
+        if ready {
+            assert_eq!(receipt.copied_items, 1);
+            admitted = true;
+            break;
+        }
+    }
+    assert_eq!(admitted, admission_law["single_item_admission"]["expected_ready"].as_bool().unwrap());
+    let(fuel,(turn_grant,_))=(semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(),cx.original_turn_ceiling());let mut observed=None;
+    for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){semio_plugin_testing_laws::artifact_app_laws::fixture_renew_turn(&mut cx,fuel,turn_grant).unwrap();let status={let a=&mut app;a.ingest.poll_replay_ingress(&mut a.stores,&a.child_composition,201,generation,&mut cx).unwrap()};match status{ReplayIngressPoll::Running=>{},ReplayIngressPoll::Ready(matched)=>{observed=Some(matched);break},other=>panic!("unexpected replay poll: {other:?}")}}
+    assert_eq!(observed,Some(true));assert_eq!(app.snapshot().unwrap(),before);
+    let(matched,_)=semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.acknowledge_replay_ingress(&a.stores,&a.child_composition,201,generation,effect)}).unwrap().unwrap().unwrap();assert!(matched);assert!(app.ingest.replay_ingress_terminal_is_empty());
+    let mut altered=envelopes.clone();altered[0].actor=protocol::ActorId("different-actor".into());let altered_wire=protocol::OpBinary::encode_op(&store::os_store::backbone::BackboneMessage::from_envelopes(&altered)).unwrap();
+    let(generation,_)=semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.begin_replay_ingress(&a.stores,&a.child_composition,202,195,&document,altered_wire.len(),effect)}).unwrap().unwrap().unwrap();
+    let mut offset=0;for _ in 0..10000{if offset==altered_wire.len(){break}let end=altered_wire.len().min(offset+65536);let(accepted,_)=semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.append_replay_ingress(&a.stores,&a.child_composition,202,generation,offset,altered_wire.len(),&altered_wire[offset..end],effect)}).unwrap().unwrap();offset+=accepted;}assert_eq!(offset,altered_wire.len());
+    assert!(semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.seal_replay_ingress(&a.stores,&a.child_composition,202,generation,effect)}).unwrap().unwrap().is_some());
+    let(mut refused,mut cancelled)=(false,false);for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){semio_plugin_testing_laws::artifact_app_laws::fixture_renew_turn(&mut cx,fuel,turn_grant).unwrap();let status={let a=&mut app;a.ingest.poll_replay_ingress(&mut a.stores,&a.child_composition,202,generation,&mut cx).unwrap()};match status{ReplayIngressPoll::Running=>{},ReplayIngressPoll::Fault=>refused=true,ReplayIngressPoll::Cancelled=>{cancelled=true;break},ReplayIngressPoll::Ready(matched)=>panic!("altered actor received readiness: {matched}")}}assert!(refused&&cancelled);
+    assert!(semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|app.ingest.acknowledge_cancelled_replay_ingress(202,generation,effect)).unwrap().unwrap().is_some());
+    for envelope in envelopes{app.stores.store.ingest_remote(envelope).await.unwrap();}assert_eq!(app.snapshot().unwrap(),before,"duplicate ingress must not apply twice");
+    close_member_admission_app(&mut app,&mut cx);let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
+}
+
+
+#[semio_framework_async_macros::async_test]
+async fn inspected_archive_undo_and_redo_replay_are_qualified_only_after_acknowledgement(){
+    use semio_plugin_instance_app::ReplayIngressPoll;
+    use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_count::SetCount;
+    let law:serde_json::Value=serde_json::from_str(include_str!("../../🧵️instance/📄️docs/🦠️envelope/📥️staging/replay-coverage.json")).unwrap();
+    assert!(law["cases"].as_array().unwrap().iter().any(|case|case["id"]=="undo-redo-transition"&&case["expected"]=="exact"));
+    for redo in [false,true]{
+    let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();
+    let mut app=Box::pin(VcsArtifactApp::<SingleDocumentApp,TestMembers>::new(SingleDocumentApp,protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()),semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(),&mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity())).await.unwrap();
+    semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut app,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy());
+    semio_plugin_testing_laws::with_authoring_identity!(|identity|Box::pin(app.stores.store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply{mutations:vec![TestMutation::SetCount(SetCount{value:17})],transaction:None},&mut identity)).await).unwrap();
+    semio_plugin_testing_laws::with_authoring_identity!(|identity|Box::pin(app.stores.store.dispatch(store::os_store::store_schema::ArtifactCommand::Undo,&mut identity)).await).unwrap();if redo{semio_plugin_testing_laws::with_authoring_identity!(|identity|Box::pin(app.stores.store.dispatch(store::os_store::store_schema::ArtifactCommand::Redo,&mut identity)).await).unwrap();}
+    let document=app.stores.store.envelope().id.clone();
+    let key=app.stores.store.envelope().transitions.last_key().unwrap();let envelopes=vec![app.stores.store.envelope().transitions.get_key(key).unwrap().clone()];assert!(protocol::is_history_transition(&envelopes[0]));
+    let wire=protocol::OpBinary::encode_op(&store::os_store::backbone::BackboneMessage::from_envelopes(&envelopes)).unwrap();let archive=Box::pin(PluginApp::document_archive(&app)).await.unwrap();
+    semio_plugin_testing_laws::artifact_app_laws::admit_document_archive_inspection(&mut app,195,archive,&mut cx).unwrap();let status=Box::pin(drive_single_document_archive(&mut app,195,&mut cx)).await;assert_eq!(status.state,protocol::DocumentArchiveLoadState::Ready,"{}",archive_fault_text(&status));PluginApp::acknowledge_document_archive_load(&mut app,195).unwrap();
+    let before=app.snapshot().unwrap();let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<26,maximum_release_bytes:1<<26,maximum_depth:128};
+    let(generation,_)=semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.begin_replay_ingress(&a.stores,&a.child_composition,201,195,&document,wire.len(),effect)}).unwrap().unwrap().unwrap();
+    let mut offset=0;for _ in 0..10000{if offset==wire.len(){break}let end=wire.len().min(offset+65536);let(accepted,_)=semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.append_replay_ingress(&a.stores,&a.child_composition,201,generation,offset,wire.len(),&wire[offset..end],effect)}).unwrap().unwrap();offset+=accepted;}assert_eq!(offset,wire.len());
+    assert!(semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.seal_replay_ingress(&a.stores,&a.child_composition,201,generation,effect)}).unwrap().unwrap().is_some());
+    let(fuel,(turn_grant,_))=(semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(),cx.original_turn_ceiling());let mut observed=None;
+    for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){semio_plugin_testing_laws::artifact_app_laws::fixture_renew_turn(&mut cx,fuel,turn_grant).unwrap();let status={let a=&mut app;a.ingest.poll_replay_ingress(&mut a.stores,&a.child_composition,201,generation,&mut cx).unwrap()};match status{ReplayIngressPoll::Running=>{},ReplayIngressPoll::Ready(matched)=>{observed=Some(matched);break},other=>{let witness=app.ingest.strict_archive_witness(&app.stores,&app.child_composition,&document,195).is_some();let gate=app.stores.store.duplicate_readiness_scoped(&document,&envelopes[0].mutation_id.0,u64::MAX).result;panic!("unexpected replay poll: {other:?}; redo={redo}; witness={witness}; duplicate={gate:?}")}}}
+    assert_eq!(observed,Some(true));assert_eq!(app.snapshot().unwrap(),before);
+    let(matched,_)=semio_plugin_testing_laws::artifact_app_laws::run_fixture_effect(grant,|effect|{let a=&mut app;a.ingest.acknowledge_replay_ingress(&a.stores,&a.child_composition,201,generation,effect)}).unwrap().unwrap().unwrap();assert!(matched);assert!(app.ingest.replay_ingress_terminal_is_empty());
+    for envelope in envelopes{app.stores.store.ingest_remote(envelope).await.unwrap();}assert_eq!(app.snapshot().unwrap(),before,"duplicate ingress must not apply twice");
+    close_member_admission_app(&mut app,&mut cx);let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
+    }
 }
 
 /// 🚪️ The lane that carries the effect must stamp it. The refresh poll is a real emission lane — a

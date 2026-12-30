@@ -1,0 +1,1111 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs	2026-12-23 00:55:19
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs	2026-12-23 00:57:13
+@@ -1,8 +1,9 @@
+-//! 🧮️ The kernel's own operations inside the retained job: one counted kernel unit per step, the same
+-//! adjustments and notices as the direct operator, and receipts that state what the allocator recorded.
++//! 🧮️ The kernel's own operations inside the retained job: one counted kernel unit per step (input copy, planning,
++//! algorithm and publication each in units of their own), the same adjustments and notices as the direct operator, and
++//! receipts that state what the allocator recorded.
+ 
+ use neural_engine::{channel_output, with_notices, Dictionary, EvalError};
+-use semio_framework_3d_brep_engine::{Brep, BrepOperation, BrepOperationAdmission, BrepOperationJob, BrepOperationStep, GeometryHandle, PolygonFacePublication};
++use semio_framework_3d_brep_engine::{Brep, BrepOperation, BrepStagedOperation, BrepStagedStep, GeometryHandle, PolygonFacePublication};
+ use semio_framework_trace::observe_heap_allocations_on_this_thread;
+ use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress as Progress, RetainedCloneStep as Step, RetirementDemand, ValueError, ValueRefusalKind};
+ use semio_framework_value::retained_clone::retained_clone_grant_admits;
+@@ -10,14 +11,21 @@
+ 
+ use super::GeometryOperation;
+ 
+-/// 📏️ The most one kernel unit may allocate or release; the host grants it before the unit runs.
++/// 📏️ What one kernel unit is quoted at while the operation holds little; the host grants the quote before the unit runs.
+ const UNIT_BYTES: usize = 1 << 24;
+ 
++/// 📐️ How far a unit's quote grows with the bytes the operation already holds: one unit may rebuild a table over the whole
++/// working copy, so the quote follows its size instead of capping it.
++const UNIT_BYTES_PER_HELD_BYTE: usize = 4;
++
++/// 🪨️ The most arena slots one step copies.
++const COPY_SLOTS: usize = 64;
++
+ /// 🧮️ A kernel operation in flight, after the certified construction that could not express it.
+ #[derive(Default)]
+ pub(super) struct KernelRun {
+     abandoned: Option<PolygonFacePublication>,
+-    job: Option<Box<BrepOperationJob>>,
++    job: Option<Box<BrepStagedOperation>>,
+     held: usize,
+ }
+ 
+@@ -34,7 +42,8 @@
+     /// 🎟️ Quotes the next unit.
+     pub(super) fn demand(&self, session: &Session) -> Result<RetirementDemand, ValueError> {
+         if let Some(face) = &self.abandoned { return session.polygon_face_close_demand(face); }
+-        Ok(RetirementDemand { capacity_bytes: UNIT_BYTES, release_bytes: UNIT_BYTES.saturating_add(self.held), depth: 1, ..Default::default() })
++        let capacity_bytes = UNIT_BYTES.saturating_add(self.held.saturating_mul(UNIT_BYTES_PER_HELD_BYTE));
++        Ok(RetirementDemand { capacity_bytes, release_bytes: capacity_bytes.saturating_add(self.held), depth: 1, ..Default::default() })
+     }
+ 
+     /// 🎟️ Quotes the release of an unfinished operation.
+@@ -48,7 +57,10 @@
+         if self.abandoned.is_some() { return self.close_abandoned(session, effect).map(Step::Progress); }
+         let demand = self.close_demand(session)?;
+         if !retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1)? { return Ok(Step::Progress(Progress::default())); }
+-        let job = self.job.take();
++        let mut job = self.job.take();
++        if let (Some(job), false) = (job.as_mut(), session.is_closed()) {
++            session.with_kernel(|kernel| { kernel.close_staged_operation_sync(job); Ok(()) }).map_err(|error| ValueError::new(ValueRefusalKind::InvalidValue, error.to_string()))?;
++        }
+         let (_, heap) = observe_heap_allocations_on_this_thread(|| drop(job));
+         self.held = 0;
+         Ok(Step::Progress(Progress { copied_items: 1, released_bytes: heap.released_bytes, ..Default::default() }))
+@@ -80,38 +92,31 @@
+     }
+ }
+ 
+-fn unit(kernel: &mut Brep, kind: GeometryOperation, input: &Dictionary, job: &mut Option<Box<BrepOperationJob>>) -> Result<(Option<Dictionary>, &'static str), EvalError> {
+-    if matches!(kind, GeometryOperation::PlanarFacePoints) {
+-        let points = read_point_list(input, "points")?;
+-        let (handle, adjustments) = kernel.planar_face_from_points_fit_sync(&points).map_err(|error| map_kernel_error(&error))?;
+-        let notices = adjustments.into_iter().map(|adjustment| adjustment.notice()).collect::<Vec<_>>();
+-        return Ok((Some(with_notices(channel_output("face", geometry_dict(kernel, &handle)?), &notices)), "kernel-face"));
+-    }
++fn unit(kernel: &mut Brep, kind: GeometryOperation, input: &Dictionary, job: &mut Option<Box<BrepStagedOperation>>) -> Result<(Option<Dictionary>, &'static str), EvalError> {
+     let Some(running) = job.as_mut() else {
+-        return match kernel.operation_job_sync(operation(kind, input)?).map_err(|error| map_kernel_error(&error))? {
+-            BrepOperationAdmission::Answered(handles) => Ok((Some(solid(kernel, &handles)?), "kernel-answered")),
+-            BrepOperationAdmission::Job(admitted) => {
+-                let phase = admitted.progress().phase;
+-                *job = Some(Box::new(admitted));
+-                Ok((None, phase))
+-            }
++        let admitted = if matches!(kind, GeometryOperation::PlanarFacePoints) {
++            kernel.staged_planar_face_sync(&read_point_list(input, "points")?)
++        } else {
++            kernel.staged_operation_sync(operation(kind, input)?).map_err(|error| map_kernel_error(&error))?
+         };
++        *job = Some(Box::new(admitted));
++        return Ok((None, "kernel-admission"));
+     };
+-    match kernel.step_operation_job_sync(running, 1).map_err(|error| map_kernel_error(&error))? {
+-        BrepOperationStep::Working(progress) => Ok((None, progress.phase)),
+-        BrepOperationStep::Cancelled(_) => Err(EvalError::InvalidInput("the operation was cancelled / die Operation wurde abgebrochen".into())),
+-        BrepOperationStep::Ready(handles) => {
+-            let output = with_notices(solid(kernel, &handles)?, running.notices());
++    match kernel.step_staged_operation_sync(running, COPY_SLOTS).map_err(|error| map_kernel_error(&error))? {
++        BrepStagedStep::Working(phase) => Ok((None, phase)),
++        BrepStagedStep::Ready(handles) => {
++            let channel = if matches!(kind, GeometryOperation::PlanarFacePoints) { "face" } else { "solid" };
++            let output = with_notices(published(kernel, channel, &handles)?, running.notices());
+             *job = None;
+             Ok((Some(output), "kernel-ready"))
+         }
+     }
+ }
+ 
+-/// 📤️ The direct operator's output for the published solid.
+-fn solid(kernel: &Brep, handles: &[GeometryHandle]) -> Result<Dictionary, EvalError> {
++/// 📤️ The direct operator's output for the published geometry.
++fn published(kernel: &Brep, channel: &str, handles: &[GeometryHandle]) -> Result<Dictionary, EvalError> {
+     let handle = handles.first().ok_or_else(|| EvalError::InvalidInput("the operation produced no result / die Operation ergab kein Ergebnis".into()))?;
+-    Ok(channel_output("solid", geometry_dict(kernel, handle)?))
++    Ok(channel_output(channel, geometry_dict(kernel, handle)?))
+ }
+ 
+ /// 🧭️ The request the direct operator makes of the same input.
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 00:55:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 00:57:00
+@@ -24,6 +24,10 @@
+ use semio_framework_3d_brep_sweep::{ExtrudeJob, ExtrudeWireJob, LoftJob, RevolveJob, SweepJob};
+ use semio_framework_3d_brep_representation::topology::{EntityRef, MergeMap};
+ 
++#[path = "🪜️staged/🦀️.rs"]
++mod staged;
++pub use staged::{BrepStagedOperation, BrepStagedStep};
++
+ /// 🧮️ Largest pattern instance count admitted before any transform is built; larger requests are typed refusals.
+ const PATTERN_INSTANCE_LIMIT: usize = 4096;
+ fn pattern_instances(count: usize) -> Result<usize, BrepError> {
+@@ -175,6 +179,11 @@
+ }
+ 
+ impl Brep {
++    /// 🧺️ The working copy a staged admission already made, else a copy of what `handles` reach.
++    fn working(&self, prepared: &mut Option<Extraction>, handles: &[&GeometryHandle]) -> Result<Extraction, BrepError> {
++        prepared.take().map_or_else(|| self.extraction(handles), Ok)
++    }
++
+     /// 🔒️ Copies exactly what `handles` reach into a private working body.
+     fn extraction(&self, handles: &[&GeometryHandle]) -> Result<Extraction, BrepError> {
+         let mut roots = Vec::new();
+@@ -239,6 +248,15 @@
+     stage: Box<dyn StagedOperation>,
+ }
+ 
++/// 🔂️ Whether the operation answers its one solid as a compound: a pattern of fewer than two instances.
++fn answers_compound(operation: &BrepOperation) -> bool {
++    match operation {
++        BrepOperation::LinearPattern { count, .. } | BrepOperation::CircularPattern { count, .. } => *count <= 1,
++        BrepOperation::GridPattern { count_x, count_y, .. } => (*count_x).max(1).saturating_mul((*count_y).max(1)) <= 1,
++        _ => false,
++    }
++}
++
+ /// 🧭️ Wraps a staged job's constructor error the way the one-shot operations always reported it.
+ fn kernel<T>(result: Result<T, KernelError>) -> Result<T, BrepError> {
+     result.map_err(|error| map_err(&error))
+@@ -246,11 +264,11 @@
+ 
+ impl Brep {
+     /// 🧭️ Resolves handles, validates the request and plans the staged job; nothing in the session changes.
+-    fn plan_operation(&self, operation: &BrepOperation) -> Result<Planned, BrepError> {
++    fn plan_operation(&self, operation: &BrepOperation, prepared: &mut Option<Extraction>) -> Result<Planned, BrepError> {
+         match operation {
+             BrepOperation::Fillet { shape, radius } => {
+                 let solid = self.native.solid_id(shape)?;
+-                let x = self.extraction(&[shape])?;
++                let x = self.working(prepared, &[shape])?;
+                 let solid = x.solid(solid)?;
+                 let edges = all_edges(&x.body, solid);
+                 let stage = kernel(BlendJob::fillet(&x.body, solid, &edges, *radius))?;
+@@ -266,16 +284,16 @@
+             BrepOperation::FilletEdges { shape, edges, radius } => {
+                 let solid = self.native.solid_id(shape)?;
+                 let selected = self.scoped_solid_edges(solid, edges)?;
+-                let x = self.extraction(&[shape])?;
++                let x = self.working(prepared, &[shape])?;
+                 let stage = kernel(BlendJob::fillet(&x.body, x.solid(solid)?, &x.edges(&selected)?, *radius))?;
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+-            BrepOperation::Chamfer { shape, distance } => self.plan_chamfer_all(shape, *distance, *distance),
+-            BrepOperation::ChamferAsymmetric { shape, first, second } => self.plan_chamfer_all(shape, *first, *second),
++            BrepOperation::Chamfer { shape, distance } => self.plan_chamfer_all(shape, *distance, *distance, prepared),
++            BrepOperation::ChamferAsymmetric { shape, first, second } => self.plan_chamfer_all(shape, *first, *second, prepared),
+             BrepOperation::ChamferEdges { shape, edges, distance } => {
+                 let solid = self.native.solid_id(shape)?;
+                 let selected = self.scoped_solid_edges(solid, edges)?;
+-                let x = self.extraction(&[shape])?;
++                let x = self.working(prepared, &[shape])?;
+                 let stage = kernel(BlendJob::chamfer(&x.body, x.solid(solid)?, &x.edges(&selected)?, *distance, *distance))?;
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+@@ -293,7 +311,7 @@
+                 if !open_ids.is_empty() && open_ids.len() == scope.len() {
+                     return Err(BrepError::InvalidInput("Keep at least one face when shelling a solid".into()));
+                 }
+-                let x = self.extraction(&[shape])?;
++                let x = self.working(prepared, &[shape])?;
+                 let open: Vec<FaceId> = x.faces(&open_ids.into_iter().collect::<Vec<_>>())?;
+                 let stage = kernel(ShellJob::new(&x.body, x.solid(solid)?, *thickness, &open))?;
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+@@ -303,7 +321,7 @@
+                 let selected = self.face_ids(faces)?;
+                 let mut handles = vec![shape];
+                 handles.extend(faces.iter());
+-                let x = self.extraction(&handles)?;
++                let x = self.working(prepared, &handles)?;
+                 let solid = x.solid(solid)?;
+                 let faces = x.faces(&selected)?;
+                 let stage = kernel(DraftJob::new(&x.body, solid, &faces, vec3(*pull_direction), (pnt(*neutral_point), vec3(*pull_direction)), *angle))?;
+@@ -311,7 +329,7 @@
+             }
+             BrepOperation::OffsetSolid { shape, distance } => {
+                 let solid = self.native.solid_id(shape)?;
+-                let x = self.extraction(&[shape])?;
++                let x = self.working(prepared, &[shape])?;
+                 let stage = kernel(OffsetSolidJob::with_default_corner(&x.body, x.solid(solid)?, *distance))?;
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+@@ -449,9 +467,9 @@
+     }
+ 
+     /// 🎨️ Plans a chamfer of every edge of `shape` with the two face distances.
+-    fn plan_chamfer_all(&self, shape: &GeometryHandle, first: f64, second: f64) -> Result<Planned, BrepError> {
++    fn plan_chamfer_all(&self, shape: &GeometryHandle, first: f64, second: f64, prepared: &mut Option<Extraction>) -> Result<Planned, BrepError> {
+         let solid = self.native.solid_id(shape)?;
+-        let x = self.extraction(&[shape])?;
++        let x = self.working(prepared, &[shape])?;
+         let solid = x.solid(solid)?;
+         let edges = all_edges(&x.body, solid);
+         let stage = kernel(BlendJob::chamfer(&x.body, solid, &edges, first, second))?;
+@@ -508,12 +526,8 @@
+     /// Nothing in the session changes, whatever happens to the job afterwards. A pattern of fewer than
+     /// two instances answers a new one-member compound, and zero instances are refused.
+     pub fn operation_job_sync(&self, operation: BrepOperation) -> Result<BrepOperationAdmission, BrepError> {
+-        let compound = match &operation {
+-            BrepOperation::LinearPattern { count, .. } | BrepOperation::CircularPattern { count, .. } => *count <= 1,
+-            BrepOperation::GridPattern { count_x, count_y, .. } => (*count_x).max(1).saturating_mul((*count_y).max(1)) <= 1,
+-            _ => false,
+-        };
+-        Ok(BrepOperationAdmission::Job(Self::admit(self.plan_operation(&operation)?, compound)))
++        let compound = answers_compound(&operation);
++        Ok(BrepOperationAdmission::Job(Self::admit(self.plan_operation(&operation, &mut None)?, compound)))
+     }
+ 
+     /// 🎫️ Retains a planned operation as a job.
+@@ -527,18 +541,27 @@
+ 
+ // #region 🔖️Stepping
+ 
++/// 🌳️ The entities of the working body an operation's result consists of.
++fn output_roots(output: &StageOutput) -> Vec<EntityRef> {
++    match output {
++        StageOutput::Solid(solid) => vec![EntityRef::Solid(*solid)],
++        StageOutput::Face(face) => vec![EntityRef::Face(*face)],
++        StageOutput::Faces(faces) => faces.iter().map(|face| EntityRef::Face(*face)).collect(),
++        StageOutput::Sides(sides) => sides.iter().flatten().map(|solid| EntityRef::Solid(*solid)).collect(),
++    }
++}
++
+ impl Brep {
+     /// 📥️ Appends the finished result of `running` to the session and registers its handles.
+     fn commit_operation(&mut self, running: Running, output: StageOutput) -> Vec<GeometryHandle> {
+-        let roots: Vec<EntityRef> = match &output {
+-            StageOutput::Solid(solid) => vec![EntityRef::Solid(*solid)],
+-            StageOutput::Face(face) => vec![EntityRef::Face(*face)],
+-            StageOutput::Faces(faces) => faces.iter().map(|face| EntityRef::Face(*face)).collect(),
+-            StageOutput::Sides(sides) => sides.iter().flatten().map(|solid| EntityRef::Solid(*solid)).collect(),
+-        };
+-        let map = self.native.body.absorb(&running.scratch, &roots, running.base);
++        let map = self.native.body.absorb(&running.scratch, &output_roots(&output), running.base);
++        self.register_output(output, &map, running.compound)
++    }
++
++    /// 🎫️ Registers the handles of an appended result, in the operation's own order.
++    fn register_output(&mut self, output: StageOutput, map: &MergeMap, compound: bool) -> Vec<GeometryHandle> {
+         match output {
+-            StageOutput::Solid(solid) if running.compound => vec![self.native.register_compound(vec![map.solids[&solid]])],
++            StageOutput::Solid(solid) if compound => vec![self.native.register_compound(vec![map.solids[&solid]])],
+             StageOutput::Solid(solid) => vec![self.native.register_solid(map.solids[&solid])],
+             StageOutput::Face(face) => vec![self.native.register_face(map.faces[&face])],
+             StageOutput::Faces(faces) => faces.into_iter().map(|face| self.native.register_face(map.faces[&face])).collect(),
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🪜️staged/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🪜️staged/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🪜️staged/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🪜️staged/🦀️.rs	2026-12-23 00:57:00
+@@ -0,0 +1,140 @@
++//! 🪜️ A [`BrepOperationJob`] whose input copy and publication are counted steps too, for hosts that admit memory step by
++//! step. Same operations, results, labels and notices as [`Brep::operation_job_sync`].
++
++use super::*;
++use semio_framework_3d_brep_construction::primitives::PlanarFaceFitJob;
++use semio_framework_3d_brep_representation::topology::BodyTransfer;
++
++/// 🔂️ Where a staged operation stands.
++enum Phase {
++    Copying { operation: Box<BrepOperation>, transfer: Box<BodyTransfer>, body: Box<Body> },
++    Planning { operation: Box<BrepOperation>, extraction: Box<Extraction> },
++    Running(Box<Running>),
++    Publishing { running: Box<Running>, output: StageOutput, transfer: Box<BodyTransfer> },
++}
++
++/// 🪜️ A retained operation. Release it with [`Brep::close_staged_operation_sync`] when it is abandoned.
++pub struct BrepStagedOperation {
++    phase: Option<Phase>,
++    notices: Vec<semio_framework_diagnostic::notice::Notice>,
++}
++
++impl BrepStagedOperation {
++    /// 📣️ What the finished operation adjusted; empty until it is ready.
++    pub fn notices(&self) -> &[semio_framework_diagnostic::notice::Notice] {
++        &self.notices
++    }
++}
++
++/// ⏱️ Outcome of one [`Brep::step_staged_operation_sync`].
++pub enum BrepStagedStep {
++    /// 🔁️ Work remains; the phase the step belonged to.
++    Working(&'static str),
++    /// ✅️ Terminal: the result handles.
++    Ready(Vec<GeometryHandle>),
++}
++
++/// 🧺️ The session entities an operation with a stepped input copy reaches; `None` for operations that copy at planning.
++fn copied_handles(operation: &BrepOperation) -> Option<Vec<&GeometryHandle>> {
++    match operation {
++        BrepOperation::Fillet { shape, .. } | BrepOperation::Chamfer { shape, .. } | BrepOperation::ChamferAsymmetric { shape, .. } | BrepOperation::FilletEdges { shape, .. } | BrepOperation::ChamferEdges { shape, .. } | BrepOperation::Shell { shape, .. } | BrepOperation::OffsetSolid { shape, .. } => Some(vec![shape]),
++        BrepOperation::Draft { shape, faces, .. } => Some(std::iter::once(shape).chain(faces).collect()),
++        _ => None,
++    }
++}
++
++impl Brep {
++    /// ⏱️ Admits `operation` without copying its input yet.
++    pub fn staged_operation_sync(&self, operation: BrepOperation) -> Result<BrepStagedOperation, BrepError> {
++        let phase = match copied_handles(&operation) {
++            Some(handles) => {
++                let mut roots = Vec::new();
++                for handle in handles {
++                    roots.extend(entity_roots(self.native.entity(handle)?));
++                }
++                Phase::Copying { operation: Box::new(operation), transfer: Box::new(BodyTransfer::extract(roots)), body: Box::new(Body::new()) }
++            }
++            None => {
++                let compound = answers_compound(&operation);
++                let Planned { extraction, stage } = self.plan_operation(&operation, &mut None)?;
++                Phase::Running(Box::new(Running { scratch: extraction.body, rec: OpRecorder::new(), stage, base: extraction.base, compound }))
++            }
++        };
++        Ok(BrepStagedOperation { phase: Some(phase), notices: Vec::new() })
++    }
++
++    /// ⏱️ [`Brep::planar_face_from_points_fit_sync`] as a staged operation: the face is built aside and published in steps.
++    pub fn staged_planar_face_sync(&self, points: &[EVec3]) -> BrepStagedOperation {
++        let Extraction { body, base, .. } = self.empty_extraction();
++        let stage = Box::new(PlanarFaceFitJob::new(points.iter().copied().map(pnt).collect()));
++        BrepStagedOperation { phase: Some(Phase::Running(Box::new(Running { scratch: body, rec: OpRecorder::new(), stage, base, compound: false }))), notices: Vec::new() }
++    }
++
++    /// ⏱️ One step: at most `budget` units of a copy, or one unit of planning or of the algorithm.
++    pub fn step_staged_operation_sync(&mut self, job: &mut BrepStagedOperation, budget: usize) -> Result<BrepStagedStep, BrepError> {
++        let phase = job.phase.take().ok_or_else(|| BrepError::Operation("the operation is already terminal".into()))?;
++        let (next, label) = match phase {
++            Phase::Copying { operation, mut transfer, mut body } => {
++                let mut complete = false;
++                for _ in 0..budget {
++                    complete = transfer.step(&self.native.body, &mut body).map_err(|error| BrepError::Operation(error.to_string()))?;
++                    if complete {
++                        break;
++                    }
++                }
++                let next = if complete {
++                    let base = body.labels.next();
++                    Phase::Planning { operation, extraction: Box::new(Extraction { body: *body, map: transfer.finish(), base }) }
++                } else {
++                    Phase::Copying { operation, transfer, body }
++                };
++                (next, "operand-copy")
++            }
++            Phase::Planning { operation, extraction } => {
++                let Planned { extraction, stage } = self.plan_operation(&operation, &mut Some(*extraction))?;
++                let label = stage.progress().phase;
++                (Phase::Running(Box::new(Running { scratch: extraction.body, rec: OpRecorder::new(), stage, base: extraction.base, compound: false })), label)
++            }
++            Phase::Running(mut running) => {
++                let step = running.stage.advance(&mut running.scratch, &mut running.rec).map_err(|error| map_err(&error))?;
++                let label = running.stage.progress().phase;
++                let next = match step {
++                    StageStep::Working => Phase::Running(running),
++                    StageStep::Done(output) => {
++                        let transfer = Box::new(BodyTransfer::absorb(output_roots(&output), running.base));
++                        self.native.unpublished_topology += 1;
++                        Phase::Publishing { running, output, transfer }
++                    }
++                };
++                (next, label)
++            }
++            Phase::Publishing { running, output, mut transfer } => {
++                for _ in 0..budget {
++                    match transfer.step(&running.scratch, &mut self.native.body) {
++                        Ok(false) => {}
++                        Ok(true) => {
++                            self.native.unpublished_topology -= 1;
++                            job.notices = running.stage.notices();
++                            let handles = self.register_output(output, &transfer.finish(), running.compound);
++                            return Ok(BrepStagedStep::Ready(handles));
++                        }
++                        Err(error) => {
++                            self.native.unpublished_topology -= 1;
++                            return Err(BrepError::Operation(error.to_string()));
++                        }
++                    }
++                }
++                (Phase::Publishing { running, output, transfer }, "result-publication")
++            }
++        };
++        job.phase = Some(next);
++        Ok(BrepStagedStep::Working(label))
++    }
++
++    /// ♻️ Abandons an operation. Entities of a partly published result stay unreferenced until the next retention sweep.
++    pub fn close_staged_operation_sync(&mut self, job: &mut BrepStagedOperation) {
++        if matches!(job.phase.take(), Some(Phase::Publishing { .. })) {
++            self.native.unpublished_topology -= 1;
++        }
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 00:55:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 00:56:48
+@@ -135,7 +135,7 @@
+ // #region 🔖️OperationJobs
+ #[path = "⏱️operation-jobs/🦀️.rs"]
+ mod operation_jobs;
+-pub use operation_jobs::{BrepOperationAdmission, BrepOperationJob, BrepOperationProgress, BrepOperationStep};
++pub use operation_jobs::{BrepOperationAdmission, BrepOperationJob, BrepOperationProgress, BrepOperationStep, BrepStagedOperation, BrepStagedStep};
+ // #endregion 🔖️OperationJobs
+ 
+ // #region 🔖️AnalysisSession
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/📣️staged-operation.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/📣️staged-operation.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/📣️staged-operation.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/📣️staged-operation.test.ts	2026-12-23 00:57:46
+@@ -0,0 +1,16 @@
++import { expect, test } from "bun:test";
++import { ExtrudeGeometry, Shape, Vector2, Vector3 } from "three";
++import fixture from "../🧫️fixtures/🪜️staged-operation/🔣️.json";
++
++test("Three reproduces the volume of the inward offset prism", () => {
++  const { sides, radius, height } = fixture.prism;
++  const inner = radius - fixture.inwardOffset / Math.cos(Math.PI / sides);
++  const corners = Array.from({ length: sides }, (_, index) => new Vector2(Math.cos((index / sides) * Math.PI * 2), Math.sin((index / sides) * Math.PI * 2)).multiplyScalar(inner));
++  const position = new ExtrudeGeometry(new Shape(corners), { depth: height - 2 * fixture.inwardOffset, bevelEnabled: false }).getAttribute("position");
++  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
++  let volume = 0;
++  for (let vertex = 0; vertex < position.count; vertex += 3) {
++    volume += a.fromBufferAttribute(position, vertex).dot(b.fromBufferAttribute(position, vertex + 1).cross(c.fromBufferAttribute(position, vertex + 2))) / 6;
++  }
++  expect(Math.abs(volume) / fixture.offsetVolume).toBeCloseTo(1, 5);
++});
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/🦀️.rs	2026-12-23 00:55:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/🦀️.rs	2026-12-23 00:57:46
+@@ -1,5 +1,5 @@
+ //! 🧪️ Operation jobs: 9 tests covering oneshot facade matches fixture; exact integrals of curved results match the original implementation; job driven one unit at a time matches oneshot; and more.
+-use semio_framework_3d_brep_engine::{Brep, BrepError, BrepKernel, BrepOperation, BrepOperationAdmission, BrepOperationProgress, BrepOperationStep, GeometryHandle, GeometryKind};
++use semio_framework_3d_brep_engine::{Brep, BrepError, BrepKernel, BrepOperation, BrepOperationAdmission, BrepOperationProgress, BrepOperationStep, BrepStagedOperation, BrepStagedStep, GeometryHandle, GeometryKind};
+ use serde_json::Value;
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+@@ -607,4 +607,68 @@
+     assert!(kernel.circular_pattern_sync(&shape, [0.0, 0.0, 1.0], 0).is_err());
+ }
+ 
++const STAGED_FIXTURE: &str = include_str!("../🧫️fixtures/🪜️staged-operation/🔣️.json");
+ 
++/// 🏛️ A session holding the fixture's many-sided prism.
++fn prism(fixture: &Value) -> (Brep, GeometryHandle) {
++    let prism = &fixture["prism"];
++    let (sides, radius) = (prism["sides"].as_u64().unwrap(), number(prism, "radius"));
++    let corners = (0..sides).map(|index| {
++        let angle = std::f64::consts::TAU * index as f64 / sides as f64;
++        [radius * angle.cos(), radius * angle.sin(), 0.0]
++    });
++    let mut kernel = Brep::new();
++    let face = kernel.planar_face_from_points_sync(&corners.collect::<Vec<_>>()).unwrap();
++    let solid = kernel.extrude_sync(&face, [0.0, 0.0, 1.0], number(prism, "height")).unwrap();
++    (kernel, solid)
++}
++
++/// 🪜️ Drives a staged operation, counting the steps of each phase.
++fn drive_staged(kernel: &mut Brep, mut job: BrepStagedOperation, steps: &mut BTreeMap<&'static str, usize>) -> Vec<GeometryHandle> {
++    loop {
++        match kernel.step_staged_operation_sync(&mut job, 64).unwrap() {
++            BrepStagedStep::Working(phase) => *steps.entry(phase).or_default() += 1,
++            BrepStagedStep::Ready(handles) => return handles,
++        }
++    }
++}
++
++#[test]
++fn staged_copy_and_publication_of_a_large_solid_match_the_direct_operation() {
++    let fixture: Value = serde_json::from_str(STAGED_FIXTURE).unwrap();
++    let offset = |solid: &GeometryHandle| BrepOperation::OffsetSolid { shape: solid.clone(), distance: -number(&fixture, "inwardOffset") };
++    let (mut direct, solid) = prism(&fixture);
++    let expected = direct.run_operation_sync(offset(&solid)).unwrap();
++    let (mut staged, solid) = prism(&fixture);
++    let mut steps = BTreeMap::new();
++    let job = staged.staged_operation_sync(offset(&solid)).unwrap();
++    let handles = drive_staged(&mut staged, job, &mut steps);
++    assert_eq!(handles, expected);
++    assert_eq!(snapshot(&staged), snapshot(&direct));
++    assert!(steps["operand-copy"] > 16 && steps["result-publication"] > 16, "{steps:?}");
++    let volume = number(&fixture, "offsetVolume");
++    assert!((staged.volume_sync(&handles[0]).unwrap() - volume).abs() <= 1e-6 * volume);
++}
++
++#[test]
++fn staged_planar_face_repair_matches_the_direct_construction() {
++    let fixture: Value = serde_json::from_str(STAGED_FIXTURE).unwrap();
++    let points = fixture["warped"].as_array().unwrap().iter().map(vec3).collect::<Vec<_>>();
++    let mut direct = Brep::new();
++    let (expected, _) = direct.planar_face_from_points_fit_sync(&points).unwrap();
++    let mut staged = Brep::new();
++    let job = staged.staged_planar_face_sync(&points);
++    assert_eq!(drive_staged(&mut staged, job, &mut BTreeMap::new()), vec![expected]);
++    assert_eq!(snapshot(&staged), snapshot(&direct));
++}
++
++#[test]
++fn an_abandoned_staged_publication_leaves_no_live_handle() {
++    let fixture: Value = serde_json::from_str(STAGED_FIXTURE).unwrap();
++    let (mut kernel, solid) = prism(&fixture);
++    let live = kernel.live_handles();
++    let mut job = kernel.staged_operation_sync(BrepOperation::OffsetSolid { shape: solid, distance: -number(&fixture, "inwardOffset") }).unwrap();
++    while !matches!(kernel.step_staged_operation_sync(&mut job, 1).unwrap(), BrepStagedStep::Working("result-publication")) {}
++    kernel.close_staged_operation_sync(&mut job);
++    assert_eq!(kernel.live_handles(), live);
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🪜️staged-operation/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🪜️staged-operation/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🪜️staged-operation/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🪜️staged-operation/🔣️.json	2026-12-23 00:57:46
+@@ -0,0 +1,6 @@
++{
++  "prism": { "sides": 256, "radius": 10, "height": 4 },
++  "inwardOffset": 1,
++  "offsetVolume": 508.87839887912037,
++  "warped": [[0, 0, 0], [4, 0, 0], [4, 4, 2], [0, 4, 0]]
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏟️arena/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏟️arena/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏟️arena/🦀️.rs	2026-12-23 00:55:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏟️arena/🦀️.rs	2026-12-23 00:55:49
+@@ -189,6 +189,8 @@
+     }
+     /// 🔢️ The number of slots, live or free, in constant time: the bound no walk over live entries can exceed, for loops that must not pay the linear count of [`Self::len`] per step.
+     pub fn slot_count(&self) -> usize { self.slots.len() }
++    /// 📍️ The live entry in slot `index`, so a walk can hold a position between steps.
++    pub fn at(&self, index: usize) -> Option<(Id, &T)> { self.slots.get(index).and_then(|slot| slot.value.as_ref().map(|value| (Id::from_raw(index as u32, slot.generation), value))) }
+     pub fn len(&self) -> usize { self.slots.iter().filter(|s| s.value.is_some()).count() }
+     pub fn is_empty(&self) -> bool { self.len() == 0 }
+     /// 🗄️ Frees `id`'s slot without needing its value back — the arena-GC primitive [`Body::compact`]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🔗️merge-and-remap/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🔗️merge-and-remap/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🔗️merge-and-remap/🦀️.rs	2026-12-23 00:55:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🔗️merge-and-remap/🦀️.rs	2026-12-23 00:55:49
+@@ -74,8 +74,7 @@
+         for &root in roots {
+             job.begin_root(root).expect("cold original reachability root");
+             while !job.walk_is_complete() {
+-                let copy=job.next_copy_byte_demand().expect("cold original reachability copy");let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:job.next_capacity_byte_demand(copy).expect("cold original reachability capacity"),maximum_release_bytes:job.next_release_byte_demand().expect("cold original reachability release"),maximum_depth:job.next_depth_demand().expect("cold original reachability depth")};
+-                if let ReachabilityStep::Failed {error,..}=job.step(self,grant).expect("cold original reachability turn"){panic!("cold original reachability refused: {error}");}
++                walk_unit(&mut job,self).expect("cold original reachability turn");
+             }
+         }
+         job.into_set()
+@@ -127,81 +126,12 @@
+         self.copy_in(other, keep, |l: PersistentLabel| PersistentLabel(l.0 + offset))
+     }
+ 
+-    /// ♻️ The one copy walk [`Body::merge_selected`], [`Body::extract`] and [`Body::absorb`] share:
+-    /// copies the entities of `other` inside `keep` (all when `None`), each carrying `relabel` of its
+-    /// label. Never touches `self`'s label counter — the caller owns that bookkeeping.
++    /// ♻️ The one copy walk [`Body::merge_selected`], [`Body::extract`] and [`Body::absorb`] share, driven to completion: see
++    /// [`BodyCopy`]. Never touches `self`'s label counter — the caller owns that bookkeeping.
+     fn copy_in(&mut self, other: &Body, keep: Option<&ReachSet>, mut relabel: impl FnMut(PersistentLabel) -> PersistentLabel) -> MergeMap {
+-        let mut curve3_map: HashMap<Curve3Id, Curve3Id> = HashMap::with_capacity(other.curves3.len());
+-        for (id, c) in other.curves3.iter().filter(|(id, _)| keep.is_none_or(|set| set.curves3.contains(id))) {
+-            curve3_map.insert(id, self.curves3.insert(c.clone()));
+-        }
+-        let mut curve2_map: HashMap<Curve2Id, Curve2Id> = HashMap::with_capacity(other.curves2.len());
+-        for (id, c) in other.curves2.iter().filter(|(id, _)| keep.is_none_or(|set| set.curves2.contains(id))) {
+-            curve2_map.insert(id, self.curves2.insert(c.clone()));
+-        }
+-        let mut surface_map: HashMap<SurfaceId, SurfaceId> = HashMap::with_capacity(other.surfaces.len());
+-        for (id, s) in other.surfaces.iter().filter(|(id, _)| keep.is_none_or(|set| set.surfaces.contains(id))) {
+-            surface_map.insert(id, self.surfaces.insert(s.clone()));
+-        }
+-
+-        let mut vertex_map: HashMap<VertexId, VertexId> = HashMap::with_capacity(other.vertices.len());
+-        for (id, v) in other.vertices.iter().filter(|(id, _)| keep.is_none_or(|set| set.vertices.contains(id))) {
+-            vertex_map.insert(id, self.vertices.insert(Vertex { position: v.position, tol: v.tol, label: relabel(v.label) }));
+-        }
+-
+-        let mut edge_map: HashMap<EdgeId, EdgeId> = HashMap::with_capacity(other.edges.len());
+-        for (id, e) in other.edges.iter().filter(|(id, _)| keep.is_none_or(|set| set.edges.contains(id))) {
+-            edge_map.insert(id, self.edges.insert(Edge { curve: curve3_map[&e.curve], range: e.range, v0: vertex_map[&e.v0], v1: vertex_map[&e.v1], tol: e.tol, label: relabel(e.label) }));
+-        }
+-
+-        let mut coedge_map: HashMap<CoedgeId, CoedgeId> = HashMap::with_capacity(other.coedges.len());
+-        for (id, c) in other.coedges.iter().filter(|(id, _)| keep.is_none_or(|set| set.coedges.contains(id))) {
+-            let placeholder = Coedge { edge: edge_map[&c.edge], forward: c.forward, pcurve: c.pcurve.map(|p| curve2_map[&p]), prange: c.prange, loop_id: null_loop_for_merge(), next: null_coedge_for_merge(), prev: null_coedge_for_merge() };
+-            coedge_map.insert(id, self.coedges.insert(placeholder));
+-        }
+-
+-        let mut loop_map: HashMap<LoopId, LoopId> = HashMap::with_capacity(other.loops.len());
+-        for (id, l) in other.loops.iter().filter(|(id, _)| keep.is_none_or(|set| set.loops.contains(id))) {
+-            let placeholder = Loop { first: coedge_map[&l.first], face: null_face_for_merge() };
+-            loop_map.insert(id, self.loops.insert(placeholder));
+-        }
+-
+-        for (id, c) in other.coedges.iter().filter(|(id, _)| keep.is_none_or(|set| set.coedges.contains(id))) {
+-            let new_id = coedge_map[&id];
+-            let patched = self.coedges.get_mut(new_id).expect("just inserted");
+-            patched.next = coedge_map[&c.next];
+-            patched.prev = coedge_map[&c.prev];
+-            patched.loop_id = loop_map[&c.loop_id];
+-        }
+-
+-        let mut face_map: HashMap<FaceId, FaceId> = HashMap::with_capacity(other.faces.len());
+-        for (id, f) in other.faces.iter().filter(|(id, _)| keep.is_none_or(|set| set.faces.contains(id))) {
+-            let outer = f.outer.map(|l| loop_map[&l]);
+-            let inners: Vec<LoopId> = f.inners.iter().map(|l| loop_map[l]).collect();
+-            let new_id = self.faces.insert(Face { surface: surface_map[&f.surface], outer, inners: inners.clone(), flipped: f.flipped, tol: f.tol, label: relabel(f.label) });
+-            if let Some(outer_id) = outer {
+-                self.loops.get_mut(outer_id).expect("just inserted").face = new_id;
+-            }
+-            for inner_id in &inners {
+-                self.loops.get_mut(*inner_id).expect("just inserted").face = new_id;
+-            }
+-            face_map.insert(id, new_id);
+-        }
+-
+-        let mut shell_map: HashMap<ShellId, ShellId> = HashMap::with_capacity(other.shells.len());
+-        for (id, s) in other.shells.iter().filter(|(id, _)| keep.is_none_or(|set| set.shells.contains(id))) {
+-            let faces = s.faces.iter().map(|f| face_map[f]).collect();
+-            shell_map.insert(id, self.shells.insert(Shell { faces, label: relabel(s.label) }));
+-        }
+-
+-        let mut solid_map: HashMap<SolidId, SolidId> = HashMap::with_capacity(other.solids.len());
+-        for (id, s) in other.solids.iter().filter(|(id, _)| keep.is_none_or(|set| set.solids.contains(id))) {
+-            let outer = shell_map[&s.outer];
+-            let inners = s.inners.iter().map(|sh| shell_map[sh]).collect();
+-            solid_map.insert(id, self.solids.insert(Solid { outer, inners, label: relabel(s.label) }));
+-        }
+-
+-        MergeMap { vertices: vertex_map, edges: edge_map, faces: face_map, shells: shell_map, solids: solid_map }
++        let mut copy = BodyCopy::default();
++        while !copy.step(self, other, keep, &mut relabel) {}
++        copy.finish()
+     }
+ 
+     /// ✂️ A private working copy of exactly what `roots` reach, with every label preserved and the
+@@ -209,10 +139,8 @@
+     /// or failed job leaves `self` untouched by construction. The [`MergeMap`] translates this body's
+     /// ids into the copy's.
+     pub fn extract(&self, roots: &[EntityRef]) -> (Body, MergeMap) {
+-        let keep = self.reachable_from(roots);
+         let mut out = Body::new();
+-        out.labels = LabelSource::from_next(self.labels.next());
+-        let map = out.copy_in(self, Some(&keep), |label| label);
++        let map = BodyTransfer::extract(roots.to_vec()).drive(self, &mut out);
+         (out, map)
+     }
+ 
+@@ -223,22 +151,233 @@
+     /// else was minted meanwhile); a label that was copied in from this body and survived into the
+     /// result gets a fresh one, so two live entities never share a label.
+     pub fn absorb(&mut self, scratch: &Body, roots: &[EntityRef], scratch_base: u64) -> MergeMap {
+-        let keep = scratch.reachable_from(roots);
+-        let first = self.labels.next();
+-        let minted = scratch.labels.next().saturating_sub(scratch_base);
+-        let mut next_fresh = first + minted;
+-        let mut fresh: HashMap<u64, u64> = HashMap::new();
+-        let map = self.copy_in(scratch, Some(&keep), |label| {
+-            if label.0 >= scratch_base {
+-                return PersistentLabel(first + (label.0 - scratch_base));
++        BodyTransfer::absorb(roots.to_vec(), scratch_base).drive(scratch, self)
++    }
++}
++
++/// 🚚️ One resumable copy of the entities of a source body into a target body, one arena slot per unit, in the order
++/// curves, surfaces, vertices, edges, coedges, loops, coedge links, faces, shells, solids.
++#[derive(Default)]
++pub struct BodyCopy {
++    phase: u8,
++    slot: usize,
++    curves3: HashMap<Curve3Id, Curve3Id>,
++    curves2: HashMap<Curve2Id, Curve2Id>,
++    surfaces: HashMap<SurfaceId, SurfaceId>,
++    coedges: HashMap<CoedgeId, CoedgeId>,
++    loops: HashMap<LoopId, LoopId>,
++    map: MergeMap,
++}
++
++impl BodyCopy {
++    /// ⏱️ Copies at most one slot of `source` into `target`; true once everything inside `keep` is copied.
++    pub fn step(&mut self, target: &mut Body, source: &Body, keep: Option<&ReachSet>, relabel: &mut dyn FnMut(PersistentLabel) -> PersistentLabel) -> bool {
++        macro_rules! entry {
++            ($store:ident) => {{
++                if self.slot >= source.$store.slot_count() {
++                    self.phase += 1;
++                    self.slot = 0;
++                    return false;
++                }
++                let found = source.$store.at(self.slot);
++                self.slot += 1;
++                let Some((id, item)) = found.filter(|(id, _)| keep.is_none_or(|set| set.$store.contains(id))) else { return false; };
++                (id, item)
++            }};
++        }
++        match self.phase {
++            0 => {
++                let (id, curve) = entry!(curves3);
++                self.curves3.insert(id, target.curves3.insert(curve.clone()));
+             }
+-            PersistentLabel(*fresh.entry(label.0).or_insert_with(|| {
+-                next_fresh += 1;
+-                next_fresh - 1
+-            }))
+-        });
+-        self.labels = LabelSource::from_next(next_fresh);
+-        map
++            1 => {
++                let (id, curve) = entry!(curves2);
++                self.curves2.insert(id, target.curves2.insert(curve.clone()));
++            }
++            2 => {
++                let (id, surface) = entry!(surfaces);
++                self.surfaces.insert(id, target.surfaces.insert(surface.clone()));
++            }
++            3 => {
++                let (id, v) = entry!(vertices);
++                self.map.vertices.insert(id, target.vertices.insert(Vertex { position: v.position, tol: v.tol, label: relabel(v.label) }));
++            }
++            4 => {
++                let (id, e) = entry!(edges);
++                self.map.edges.insert(id, target.edges.insert(Edge { curve: self.curves3[&e.curve], range: e.range, v0: self.map.vertices[&e.v0], v1: self.map.vertices[&e.v1], tol: e.tol, label: relabel(e.label) }));
++            }
++            5 => {
++                let (id, c) = entry!(coedges);
++                let placeholder = Coedge { edge: self.map.edges[&c.edge], forward: c.forward, pcurve: c.pcurve.map(|p| self.curves2[&p]), prange: c.prange, loop_id: null_loop_for_merge(), next: null_coedge_for_merge(), prev: null_coedge_for_merge() };
++                self.coedges.insert(id, target.coedges.insert(placeholder));
++            }
++            6 => {
++                let (id, l) = entry!(loops);
++                let placeholder = Loop { first: self.coedges[&l.first], face: null_face_for_merge() };
++                self.loops.insert(id, target.loops.insert(placeholder));
++            }
++            7 => {
++                let (id, c) = entry!(coedges);
++                let patched = target.coedges.get_mut(self.coedges[&id]).expect("just inserted");
++                patched.next = self.coedges[&c.next];
++                patched.prev = self.coedges[&c.prev];
++                patched.loop_id = self.loops[&c.loop_id];
++            }
++            8 => {
++                let (id, f) = entry!(faces);
++                let outer = f.outer.map(|l| self.loops[&l]);
++                let inners: Vec<LoopId> = f.inners.iter().map(|l| self.loops[l]).collect();
++                let new_id = target.faces.insert(Face { surface: self.surfaces[&f.surface], outer, inners: inners.clone(), flipped: f.flipped, tol: f.tol, label: relabel(f.label) });
++                if let Some(outer_id) = outer {
++                    target.loops.get_mut(outer_id).expect("just inserted").face = new_id;
++                }
++                for inner_id in &inners {
++                    target.loops.get_mut(*inner_id).expect("just inserted").face = new_id;
++                }
++                self.map.faces.insert(id, new_id);
++            }
++            9 => {
++                let (id, s) = entry!(shells);
++                let faces = s.faces.iter().map(|f| self.map.faces[f]).collect();
++                self.map.shells.insert(id, target.shells.insert(Shell { faces, label: relabel(s.label) }));
++            }
++            10 => {
++                let (id, s) = entry!(solids);
++                let outer = self.map.shells[&s.outer];
++                let inners = s.inners.iter().map(|sh| self.map.shells[sh]).collect();
++                self.map.solids.insert(id, target.solids.insert(Solid { outer, inners, label: relabel(s.label) }));
++            }
++            _ => return true,
++        }
++        false
+     }
++
++    /// 🏁️ The old-to-new ids of the finished copy.
++    pub fn finish(self) -> MergeMap {
++        self.map
++    }
++}
++
++/// 🏷️ How a [`BodyTransfer`] labels what it copies.
++enum TransferLabels {
++    Preserve { started: bool },
++    Append { base: u64, store: u8, slot: usize, copied: u64, first: u64, next_fresh: u64, fresh: HashMap<u64, u64>, reserved: bool },
++}
++
++/// 🚚️ A resumable [`Body::extract`] or [`Body::absorb`]: the reachability walk from the roots, then (when appending) the
++/// count of the labels the target has to reserve, then the [`BodyCopy`]. Present the same source and target on every step.
++pub struct BodyTransfer {
++    roots: Vec<EntityRef>,
++    root: usize,
++    walk: Option<ReachabilityJob>,
++    keep: ReachSet,
++    labels: TransferLabels,
++    copy: BodyCopy,
++}
++
++impl BodyTransfer {
++    fn new(roots: Vec<EntityRef>, labels: TransferLabels) -> Self {
++        Self { roots, root: 0, walk: Some(ReachabilityJob::new()), keep: ReachSet::default(), labels, copy: BodyCopy::default() }
++    }
++
++    /// ✂️ The resumable [`Body::extract`]; the target is an empty body.
++    pub fn extract(roots: Vec<EntityRef>) -> Self {
++        Self::new(roots, TransferLabels::Preserve { started: false })
++    }
++
++    /// 📥️ The resumable [`Body::absorb`]. The labels the copy needs are reserved in the target before its first entity, so
++    /// labels minted between two steps never collide with them.
++    pub fn absorb(roots: Vec<EntityRef>, scratch_base: u64) -> Self {
++        Self::new(roots, TransferLabels::Append { base: scratch_base, store: 0, slot: 0, copied: 0, first: 0, next_fresh: 0, fresh: HashMap::new(), reserved: false })
++    }
++
++    /// ⏱️ One unit: one step of the walk, one slot counted or one slot copied; true once the copy is complete.
++    pub fn step(&mut self, source: &Body, target: &mut Body) -> Result<bool, ValueError> {
++        if let Some(walk) = &mut self.walk {
++            if !walk.walk_is_complete() {
++                walk_unit(walk, source)?;
++            } else if let Some(&root) = self.roots.get(self.root) {
++                walk.begin_root(root).map_err(|_| ValueError::literal(ValueRefusalKind::InvariantViolated, "body transfer root admission is busy"))?;
++                self.root += 1;
++            } else {
++                self.keep = self.walk.take().expect("walking").into_set();
++            }
++            return Ok(false);
++        }
++        let keep = &self.keep;
++        match &mut self.labels {
++            TransferLabels::Preserve { started } => {
++                if !*started {
++                    target.labels = LabelSource::from_next(source.labels.next());
++                    *started = true;
++                }
++                Ok(self.copy.step(target, source, Some(keep), &mut |label| label))
++            }
++            TransferLabels::Append { base, store, slot, copied, first, next_fresh, fresh, reserved } => {
++                let base = *base;
++                if !*reserved {
++                    macro_rules! count {
++                        ($store:ident) => {
++                            if *slot >= source.$store.slot_count() {
++                                *store += 1;
++                                *slot = 0;
++                            } else {
++                                if source.$store.at(*slot).is_some_and(|(id, item)| item.label.0 < base && keep.$store.contains(&id)) {
++                                    *copied += 1;
++                                }
++                                *slot += 1;
++                            }
++                        };
++                    }
++                    match *store {
++                        0 => count!(vertices),
++                        1 => count!(edges),
++                        2 => count!(faces),
++                        3 => count!(shells),
++                        4 => count!(solids),
++                        _ => {
++                            let minted = source.labels.next().saturating_sub(base);
++                            *first = target.labels.next();
++                            *next_fresh = *first + minted;
++                            target.labels = LabelSource::from_next(*next_fresh + *copied);
++                            *reserved = true;
++                        }
++                    }
++                    return Ok(false);
++                }
++                let first = *first;
++                Ok(self.copy.step(target, source, Some(keep), &mut |label| {
++                    if label.0 >= base {
++                        return PersistentLabel(first + (label.0 - base));
++                    }
++                    PersistentLabel(*fresh.entry(label.0).or_insert_with(|| {
++                        *next_fresh += 1;
++                        *next_fresh - 1
++                    }))
++                }))
++            }
++        }
++    }
++
++    /// ♾️ Runs every remaining unit of a transfer whose source is not changing.
++    fn drive(mut self, source: &Body, target: &mut Body) -> MergeMap {
++        while !self.step(source, target).expect("cold original body transfer") {}
++        self.finish()
++    }
++
++    /// 🏁️ The old-to-new ids of the finished copy.
++    pub fn finish(self) -> MergeMap {
++        self.copy.finish()
++    }
++}
++
++/// 🧭️ One step of a reachability walk under exactly the grant it quotes.
++fn walk_unit(walk: &mut ReachabilityJob, body: &Body) -> Result<(), ValueError> {
++    let copy = walk.next_copy_byte_demand()?;
++    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: walk.next_capacity_byte_demand(copy)?, maximum_release_bytes: walk.next_release_byte_demand()?, maximum_depth: walk.next_depth_demand()? };
++    if let ReachabilityStep::Failed { error, .. } = walk.step(body, grant)? {
++        return Err(error);
++    }
++    Ok(())
+ }
+ // #endregion ♻️Reachability
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🦀️.rs	2026-12-23 00:55:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🦀️.rs	2026-12-23 00:55:49
+@@ -39,7 +39,7 @@
+ 
+ #[path = "🔗️merge-and-remap/🦀️.rs"]
+ mod merge_and_remap;
+-pub use merge_and_remap::{EntityCounts, MergeMap, Remap};
++pub use merge_and_remap::{BodyCopy, BodyTransfer, EntityCounts, MergeMap, Remap};
+ 
+ // #region 🔖️History
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs	2026-12-23 00:55:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs	2026-12-23 00:56:21
+@@ -18,7 +18,7 @@
+ use std::f64::consts::{FRAC_PI_2, TAU};
+ 
+ use {crate::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
+-use crate::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
++use crate::staged::{drive_face, drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
+ use semio_framework_3d_brep_representation::arena::{ArenaId, Curve2Id, EdgeId, FaceId, LoopId, SolidId, VertexId};
+ use semio_framework_3d_brep_curve::bspline::KnotVector;
+ use semio_framework_3d_brep_curve::{Curve2, Curve3};
+@@ -597,9 +597,7 @@
+     let tol = Tol::DEFAULT;
+     require_finite_points(points)?;
+     let n_edges = if closed { points.len() } else { points.len() - 1 };
+-    if (0..n_edges).any(|i| points[i].distance(points[(i + 1) % points.len()]) <= tol.value()) {
+-        return Err(PrimitiveRefusal::PointsCoincide.into());
+-    }
++    require_distinct_corners(points, n_edges)?;
+     let vertices: Vec<VertexId> = points.iter().map(|&p| make_vertex(body, p, tol, rec)).collect();
+     let mut members = Vec::new();
+     for i in 0..n_edges {
+@@ -648,36 +646,128 @@
+ /// Collinear points, and five or more points farther off, are refused.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn make_planar_face_from_points_fit(body: &mut Body, points: &[Pnt3], rec: &mut OpRecorder) -> Result<(FaceId, Option<PrimitiveAdjustment>), KernelError> {
+-    if points.len() < 3 {
+-        return Err(KernelError::InvalidInput("planar face needs at least 3 points".into()));
++    let mut job = PlanarFaceFitJob::new(points.to_vec());
++    let face = drive_face(&mut job, body, rec)?;
++    Ok((face, job.adjustment()))
++}
++
++/// 🪨️ The most corners one [`PlanarFaceFitJob`] unit builds vertices or edges for.
++const PLANAR_FACE_UNIT_CORNERS: usize = 64;
++
++/// 🫓️ [`make_planar_face_from_points_fit`] as a resumable operation: one unit decides what the points span, then the
++/// vertices and the edges are built [`PLANAR_FACE_UNIT_CORNERS`] at a time, then one unit attaches the face.
++pub struct PlanarFaceFitJob {
++    points: Vec<Pnt3>,
++    normal: Vec3,
++    bilinear: bool,
++    adjustment: Option<PrimitiveAdjustment>,
++    vertices: Vec<VertexId>,
++    members: Vec<(EdgeId, bool)>,
++    fitted: bool,
++    done: usize,
++}
++
++impl PlanarFaceFitJob {
++    /// 🫓️ Admits the points; nothing is checked or built before the first unit.
++    pub fn new(points: Vec<Pnt3>) -> Self {
++        Self { points, normal: Vec3::ZERO, bilinear: false, adjustment: None, vertices: Vec::new(), members: Vec::new(), fitted: false, done: 0 }
+     }
+-    require_finite_points(points)?;
+-    let closed = points.len() > 3 && points[0].distance(points[points.len() - 1]) <= Tol::DEFAULT.value();
+-    let points = &points[..points.len() - usize::from(closed)];
+-    let normal = newell_normal(points).ok_or(PrimitiveRefusal::FaceDegenerate)?;
+-    let mut corners = points.to_vec();
+-    let mut adjustment = None;
+-    if require_coplanar(points, normal).is_err() {
+-        let sum = points.iter().fold(Vec3::ZERO, |sum, &point| sum + (point - points[0]));
+-        let centre = points[0] + sum * (1.0 / points.len() as f64);
+-        let extent = points.iter().map(|&point| point.distance(centre)).fold(0.0_f64, f64::max);
+-        let deviation = points.iter().map(|&point| (point - centre).dot(normal).abs()).fold(0.0_f64, f64::max);
+-        if deviation <= PLANE_SNAP * extent {
+-            for corner in &mut corners {
+-                let height = (*corner - centre).dot(normal);
+-                *corner = *corner - normal * height;
++
++    /// 🔧️ What was adjusted for points that leave their plane.
++    pub fn adjustment(&self) -> Option<PrimitiveAdjustment> {
++        self.adjustment
++    }
++
++    /// 🧮️ Replaces the points by the corners of the face, flattened where they are close to a plane.
++    fn fit(&mut self) -> Result<(), KernelError> {
++        if self.points.len() < 3 {
++            return Err(KernelError::InvalidInput("planar face needs at least 3 points".into()));
++        }
++        require_finite_points(&self.points)?;
++        let closed = self.points.len() > 3 && self.points[0].distance(self.points[self.points.len() - 1]) <= Tol::DEFAULT.value();
++        self.points.truncate(self.points.len() - usize::from(closed));
++        let points = &mut self.points;
++        self.normal = newell_normal(points).ok_or(PrimitiveRefusal::FaceDegenerate)?;
++        let normal = self.normal;
++        if require_coplanar(points, normal).is_err() {
++            let sum = points.iter().fold(Vec3::ZERO, |sum, &point| sum + (point - points[0]));
++            let centre = points[0] + sum * (1.0 / points.len() as f64);
++            let extent = points.iter().map(|&point| point.distance(centre)).fold(0.0_f64, f64::max);
++            let deviation = points.iter().map(|&point| (point - centre).dot(normal).abs()).fold(0.0_f64, f64::max);
++            if deviation <= PLANE_SNAP * extent {
++                for corner in points.iter_mut() {
++                    let height = (*corner - centre).dot(normal);
++                    *corner = *corner - normal * height;
++                }
++                self.adjustment = Some(PrimitiveAdjustment::PointsFlattened { deviation });
++            } else if points.len() == 4 {
++                self.bilinear = true;
++                self.adjustment = Some(PrimitiveAdjustment::FaceBilinear { deviation });
++                return Ok(());
++            } else {
++                return Err(PrimitiveRefusal::FaceNotPlanar.into());
+             }
+-            adjustment = Some(PrimitiveAdjustment::PointsFlattened { deviation });
+-        } else if points.len() == 4 {
+-            let face = make_bilinear_face(body, points, rec)?;
+-            return Ok((face, Some(PrimitiveAdjustment::FaceBilinear { deviation })));
+-        } else {
+-            return Err(PrimitiveRefusal::FaceNotPlanar.into());
+         }
++        if self.points.len() < 3 {
++            return Err(KernelError::InvalidInput("closed polyline needs at least 3 points".into()));
++        }
++        require_distinct_corners(&self.points, self.points.len())
+     }
+-    let wire = make_polyline_wire(body, &corners, true, rec)?;
+-    let face = make_planar_face_from_wire(body, &wire, corners[0], normal, rec)?;
+-    Ok((face, adjustment))
++}
++
++impl StagedOperation for PlanarFaceFitJob {
++    fn progress(&self) -> StageProgress {
++        let corners = self.points.len();
++        let total = 2 + 2 * corners.div_ceil(PLANAR_FACE_UNIT_CORNERS);
++        let phase = if !self.fitted { "planar-face-fit" } else if self.vertices.len() < corners { "planar-face-vertices" } else if self.members.len() < corners { "planar-face-edges" } else { "planar-face" };
++        StageProgress { done: self.done.min(total), total, phase }
++    }
++
++    fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
++        self.done += 1;
++        if !self.fitted {
++            self.fit()?;
++            self.fitted = true;
++            return Ok(StageStep::Working);
++        }
++        if self.bilinear {
++            let face = make_bilinear_face(body, &self.points, rec)?;
++            self.done = self.progress().total;
++            return Ok(StageStep::Done(StageOutput::Face(face)));
++        }
++        let corners = self.points.len();
++        if self.vertices.len() < corners {
++            let end = corners.min(self.vertices.len() + PLANAR_FACE_UNIT_CORNERS);
++            for index in self.vertices.len()..end {
++                self.vertices.push(make_vertex(body, self.points[index], Tol::DEFAULT, rec));
++            }
++            return Ok(StageStep::Working);
++        }
++        if self.members.len() < corners {
++            let end = corners.min(self.members.len() + PLANAR_FACE_UNIT_CORNERS);
++            for i in self.members.len()..end {
++                let j = (i + 1) % corners;
++                let edge = line_edge(body, self.points[i], self.points[j], self.vertices[i], self.vertices[j], Tol::DEFAULT, rec);
++                self.members.push((edge, true));
++            }
++            return Ok(StageStep::Working);
++        }
++        let wire = Wire { members: std::mem::take(&mut self.members), vertices: std::mem::take(&mut self.vertices), closed: true };
++        let face = make_planar_face_from_wire(body, &wire, self.points[0], self.normal, rec)?;
++        Ok(StageStep::Done(StageOutput::Face(face)))
++    }
++
++    fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
++        self.adjustment.map(|adjustment| adjustment.notice()).into_iter().collect()
++    }
++}
++
++/// 🚧️ Refuses a polyline whose consecutive corners coincide.
++fn require_distinct_corners(points: &[Pnt3], edges: usize) -> Result<(), KernelError> {
++    if (0..edges).any(|i| points[i].distance(points[(i + 1) % points.len()]) <= Tol::DEFAULT.value()) {
++        return Err(PrimitiveRefusal::PointsCoincide.into());
++    }
++    Ok(())
+ }
+ 
+ /// 🪁️ The bilinear patch through four corners in loop order, bounded by the straight edges between them.

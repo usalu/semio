@@ -1,0 +1,4 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');const corpus=JSON.parse(fs.readFileSync(__dirname+'/find-whole-word-vectors.json','utf8'));const segmenter=new Intl.Segmenter('und',{granularity:'word'});
+function boundaries(s){return new Set([...segmenter.segment(s)].map(x=>x.index).concat([s.length]));}
+function matches(text,query){if(!query)return [];const b=boundaries(text),hits=[];let i=0;while((i=text.indexOf(query,i))!==-1){if(b.has(i)&&b.has(i+query.length))hits.push(i);i++}return hits;}
+for(const c of corpus.cases)assert.deepEqual(matches(c.text,c.query),c.utf16,c.id);const c=corpus.run_split;assert.deepEqual(matches(c.runs.join(''),c.query),c.joinedMatches);assert.equal(c.runs.some(run=>matches(run,c.query).length>0),c.runLocalWouldIncorrectlyMatch);console.log(corpus.cases.length+' independent Intl.Segmenter boundary cases plus split-run negative passed');

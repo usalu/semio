@@ -13,10 +13,15 @@
   "selectionClassId": null,
   "selectionSeriesId": null,
   "selectionConstraints": {
-    "removed": [
-      1
-    ],
-    "inserted": []
+    "steps": [
+      {
+        "inserted": null,
+        "removed": {
+          "index": 1,
+          "expectedId": "constraint-prop.length-1"
+        }
+      }
+    ]
   },
   "partNumberRule": null,
   "partNumberInputs": null,

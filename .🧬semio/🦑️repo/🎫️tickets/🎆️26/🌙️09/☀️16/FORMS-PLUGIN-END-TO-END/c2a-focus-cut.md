@@ -1,0 +1,7 @@
+# Frozen component source and current focus
+
+The active build-only launcher calls dev browser-describe forms without a source-root override. Its parser selects snapshot-sources. The repository component driver captures one root and calls the rooted driver with it; the rooted driver maps its plan manifests to that root. The live log announces c2a1471f9da81ed362be63c85e0b5d67bd094e705fb83d6f4df161761adcbe02 once before compilation. A later component receipt remains necessary to verify what was actually produced.
+
+The Try window source in that cut hashes c49c63fd47d43cfc8842bb92be0bbf68919b942a63b876f418af3c117ef4cc9b; live source hashes 2b9f7936df2594de6aacb520b5a972b5fa25f12e67e3a5c50a1f887cf7fef825. Frozen source renders default confirmation as paragraphs; live source uses focus_node for forms-try.submitted.0 when heading and text are absent. Therefore a component following this cut cannot include the current default confirmation focus change. The results window file is byte-identical across the two, SHA 515c247daee26389c86ec5560eeac4152796ec1ff82a265c48d9c45783c8cbff.
+
+No supported public describe option for recapturing only the component after the emitter was found. The internal retained-emitter path checks its request against the cut source root; public describe exposes no retained-emitter selector. A fresh ordinary run may benefit from caches, but reuse across source cuts is not established. The active owner was not disturbed.

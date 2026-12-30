@@ -1,0 +1,10 @@
+import { readHubInferenceRuntimeSource } from "/Users/ueli/Documents/semio/🌎️hub/🧪️testing/📖️source-readers/🟦️.ts";
+import { readModuleTreeSource } from "@semio-tech/framework-compiler-ts/syntax/module-tree";
+const root = "/Users/ueli/Documents/semio";
+const r = readHubInferenceRuntimeSource(root), q = readModuleTreeSource(`${root}/🌎️hub/💡️inference/🪶️sqlite/🦀️.rs`);
+const gis = readModuleTreeSource(`${root}/🌎️hub/🧩️compositions/🌍️gis/💡️inference/🦀️.rs`);
+const rc = r.slice(r.indexOf("pub struct RetainedGisMapApprovalCommitterV1"), r.indexOf("/// 🗺️ The server-materialized Map base"));
+const sc = gis.slice(gis.indexOf("fn parent_store("), gis.indexOf("pub fn gis_map_region_preview("));
+const v = rc.slice(rc.indexOf("async fn verify("), rc.indexOf("async fn commit_retained("));
+console.log("rc", r.indexOf("pub struct RetainedGisMapApprovalCommitterV1"), r.indexOf("/// 🗺️ The server-materialized Map base"), rc.length, "sc", gis.indexOf("fn parent_store("), gis.indexOf("pub fn gis_map_region_preview("), "v", v.length);
+console.log(r.includes("const GIS_MAP_COMMITTER_CAPACITY: usize = 64;"), ['artifact_kind: "s.gis.gismap"','artifact_kind: "s.stdio.semio"','slot: "drawing"','slot: "value"'].map((n) => sc.includes(n)), gis.includes("let drawing_id = snapshot.drawing.child_id.clone();"), gis.includes("let value_id = snapshot.value.child_id.clone();"), rc.includes("B::member_stores(&key, snapshot, actor)"), r.includes("B::member_stores(&key, snapshot, actor)"), rc.includes("ArtifactHandle::submit"), v.indexOf("self.publish_checkpoint("), v.indexOf(".reconcile_committed_approval("), v.indexOf(".checkpoint_applied("), v.indexOf("drop(document_write)"), rc.includes("document_write: GisMapDocumentWriteLeaseV1"));

@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangeEmbWallRetainedHei
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Retained height h of the embedded wall", "Eingespannte Wand: Geländesprung h ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Retained height h of the embedded wall", "Eingebettete Wand: Geländesprung h ändern")
     }
 }
 

@@ -360,7 +360,13 @@ fn paint2d_editing_options_preserve_the_neutral_carrier(){
     let mut unknown=entries.clone();unknown.push(("extra".into(),DslValue::Bool(true)));assert!(Paint2dEditingOptions::from_value(DslValue::Object(unknown)).is_err());
     let mut duplicate=entries.clone();duplicate.push(entries[0].clone());assert!(Paint2dEditingOptions::from_value(DslValue::Object(duplicate)).is_err());
     let mut invalid=options.clone();invalid.image_grid.width=0;assert!(Paint2dEditingOptions::from_value(invalid.to_value()).is_err());
-    invalid=options.clone();invalid.filter_kind="curves".into();assert!(Paint2dEditingOptions::from_value(invalid.to_value()).is_err());
+    let schema: Value = serde_json::from_str(include_str!("../../🎬️scenes/🖼️plane/🎨️paint2d-scene/🎚️editing/🧬️schema/🔣️.json")).unwrap();
+    for kind in schema["properties"]["filterKind"]["enum"].as_array().unwrap() {
+        let mut supported = options.clone();
+        supported.filter_kind = kind.as_str().unwrap().to_string();
+        assert_eq!(Paint2dEditingOptions::from_value(supported.to_value()).unwrap(), supported);
+    }
+    invalid=options.clone();invalid.filter_kind="sepia".into();assert!(Paint2dEditingOptions::from_value(invalid.to_value()).is_err());
 }
 
 #[test]
@@ -572,7 +578,7 @@ fn canvas2d_frame_bench() {
                     "dragAll" => format!("[{}]", (0..layers).map(|index| record(index, frame, true)).collect::<Vec<_>>().join(",")),
                     _ => format!(r#"[{{"id":"meta","role":"meta","frame":{frame}}}]"#),
                 };
-                std::hint::black_box(semio_ui_scene::canvas2d_layer_chunks(&picture, capacity).len() + semio_ui_scene::canvas2d_layer_chunks(&overlay, capacity).len());
+                std::hint::black_box(canvas2d_layer_chunks(&picture, capacity).len() + canvas2d_layer_chunks(&overlay, capacity).len());
                 start.elapsed().as_secs_f64() * 1000.0
             }).collect::<Vec<_>>();
             spent.sort_by(f64::total_cmp);

@@ -1,7 +1,7 @@
 import { DOCUMENT_TITLED_ATTRIBUTE_V1 } from "../🏛️ShellHost/🗂️local-documents/🟦️.ts";
 import * as React from "../⚛️react-port/🟦️.ts";
 import type { ShellLocale } from "@semio-tech/framework";
-import { detectShellLocale, Icon, Popover, PopoverContent, PopoverTrigger, sharedBorderlessBoxProps, useUiTranslation, type NavbarItem } from "@semio-tech/ui-react";
+import { detectShellLocale, Icon, Popover, PopoverContent, PopoverTrigger, SharedBorderPrompt, SharedBorderRow, useUiTranslation, type NavbarItem } from "@semio-tech/ui-react";
 
 type SiteTexts = Readonly<Record<ShellLocale, string>>;
 /** 🧭️ The links of a static site's editor page, in every supported language. */
@@ -26,19 +26,19 @@ export function ShellSiteRecovery({ navigation, pluginId }: Readonly<{ navigatio
   if (!locale) return null;
   const { title, message, reload, back } = navigation.recovery;
   return (
-    <div className="flex h-full min-h-0 flex-col items-center justify-center gap-double p-double text-center" role="alert" data-plugin-recovery={pluginId}>
-      <p className="text-sm font-medium">{title[locale]}</p>
-      <p className="max-w-prose text-sm text-muted-foreground">{message[locale]}</p>
-      <div className="flex flex-wrap justify-center gap-double">
-        <button {...sharedBorderlessBoxProps} type="button" className="px-double py-single underline underline-offset-4" onClick={() => window.location.reload()}>
-          {reload[locale]}
-        </button>
-        {navigation.editors.length > 1 && (
-          <a {...sharedBorderlessBoxProps} href={navigation.home.href} className="px-double py-single underline underline-offset-4">
-            {back[locale]}
-          </a>
-        )}
-      </div>
+    <div className="flex h-full min-h-0 flex-col items-center justify-center-safe overflow-y-auto overscroll-contain text-center" data-plugin-recovery={pluginId}>
+      <SharedBorderPrompt alert message={<><p className="font-medium">{title[locale]}</p><p className="max-w-prose text-muted-foreground">{message[locale]}</p></>}>
+        <SharedBorderRow framed={false} wrap>
+          <button data-shared-border-cell="" type="button" className="flex-auto px-double py-single underline underline-offset-4" onClick={() => window.location.reload()}>
+            {reload[locale]}
+          </button>
+          {navigation.editors.length > 1 && (
+            <a data-shared-border-cell="" href={navigation.home.href} className="flex-auto px-double py-single underline underline-offset-4">
+              {back[locale]}
+            </a>
+          )}
+        </SharedBorderRow>
+      </SharedBorderPrompt>
     </div>
   );
 }
@@ -59,26 +59,28 @@ export function ShellSiteNavigation({ navigation }: Readonly<{ navigation: Shell
   if (!locale || navigation.editors.length === 1) return null;
   const label = navigation.label[locale];
   return (
-    <nav aria-label={navigation.title[locale]} data-slot="site-navigation" className="flex h-full items-center gap-single">
-      <a {...sharedBorderlessBoxProps} href={navigation.home.href} aria-label={navigation.home.name[locale]} title={navigation.home.name[locale]} className="inline-flex size-workbench items-center justify-center">
-        <Icon icon="home" size="small" />
-      </a>
-      <Popover>
-        <PopoverTrigger {...sharedBorderlessBoxProps} aria-label={label} title={label} className="inline-flex size-workbench items-center justify-center">
-          <Icon icon="layout-grid" size="small" />
-        </PopoverTrigger>
-        <PopoverContent side="bottom" align="end" aria-label={label} className="max-w-[90vw] p-0">
-          <ul className="flex flex-col py-single">
-            {navigation.editors.map((editor) => (
-              <li key={editor.href}>
-                <a href={editor.href} aria-current={editor.current ? "page" : undefined} className="block px-double py-single underline-offset-4 hover:underline aria-[current=page]:font-bold">
-                  {editor.name[locale]}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </PopoverContent>
-      </Popover>
+    <nav aria-label={navigation.title[locale]} data-slot="site-navigation" className="flex h-full items-center">
+      <SharedBorderRow className="h-full">
+        <a data-shared-border-cell="" href={navigation.home.href} aria-label={navigation.home.name[locale]} title={navigation.home.name[locale]} className="inline-flex size-workbench items-center justify-center">
+          <Icon icon="home" size="small" />
+        </a>
+        <Popover>
+          <PopoverTrigger data-shared-border-cell="" aria-label={label} title={label} className="inline-flex size-workbench items-center justify-center">
+            <Icon icon="layout-grid" size="small" />
+          </PopoverTrigger>
+          <PopoverContent side="bottom" align="end" aria-label={label} className="max-w-[90vw] p-0">
+            <SharedBorderRow as="ul" orientation="vertical" framed={false} scrollable={{ frameClassName: "max-h-[min(60dvh,24rem)]" }}>
+              {navigation.editors.map((editor) => (
+                <li data-shared-border-cell="" key={editor.href} className="shrink-0">
+                  <a href={editor.href} aria-current={editor.current ? "page" : undefined} className="block px-double py-single [overflow-wrap:anywhere] underline-offset-4 hover:underline aria-[current=page]:font-bold">
+                    {editor.name[locale]}
+                  </a>
+                </li>
+              ))}
+            </SharedBorderRow>
+          </PopoverContent>
+        </Popover>
+      </SharedBorderRow>
     </nav>
   );
 }

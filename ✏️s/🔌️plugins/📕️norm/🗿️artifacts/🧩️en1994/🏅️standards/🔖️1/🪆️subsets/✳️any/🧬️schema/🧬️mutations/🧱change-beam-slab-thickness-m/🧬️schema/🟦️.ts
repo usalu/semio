@@ -8,4 +8,4 @@ export interface ChangeBeamSlabThicknessM {
   newSlabThicknessM: number;
 }
 
-export const parseChangeBeamSlabThicknessM: NormWireReader<ChangeBeamSlabThicknessM> = normWireObject<ChangeBeamSlabThicknessM>({ id: normWireRequired(normWireString), newSlabThicknessM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBeamSlabThicknessM: NormWireReader<ChangeBeamSlabThicknessM> = normWireObject<ChangeBeamSlabThicknessM>({ id: normWireRequired(normWireString), newSlabThicknessM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

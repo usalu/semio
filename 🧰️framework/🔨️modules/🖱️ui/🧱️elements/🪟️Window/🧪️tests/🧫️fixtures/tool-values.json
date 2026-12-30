@@ -1,0 +1,17 @@
+{
+  "widths": [
+    320,
+    528,
+    640,
+    1024
+  ],
+  "step": "Ziehen",
+  "values": [
+    "Durchmesser: 1.234 Meter",
+    "Abstand: 1.234 Meter",
+    "Länge: 1.234 Meter",
+    "Neigungswinkel: 42,75 Grad",
+    "Wiederholungen: 25",
+    "Ebenenabstand: 1.234 Meter"
+  ]
+}

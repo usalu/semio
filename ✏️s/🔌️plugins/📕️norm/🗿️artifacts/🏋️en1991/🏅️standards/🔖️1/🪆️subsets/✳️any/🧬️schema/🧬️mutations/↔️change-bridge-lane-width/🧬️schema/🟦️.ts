@@ -7,4 +7,4 @@ export interface ChangeBridgeLaneWidth {
   newBridgeLaneWidth: number;
 }
 
-export const parseChangeBridgeLaneWidth: NormWireReader<ChangeBridgeLaneWidth> = normWireObject<ChangeBridgeLaneWidth>({ newBridgeLaneWidth: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBridgeLaneWidth: NormWireReader<ChangeBridgeLaneWidth> = normWireObject<ChangeBridgeLaneWidth>({ newBridgeLaneWidth: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

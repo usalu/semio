@@ -1,7 +1,7 @@
 {
   "AddCurve": {
     "curve": {
-      "id": "curve.dp",
+      "id": "curve-dp",
       "xUnit": {
         "symbol": "%",
         "kind": "dimensionless",

@@ -1,0 +1,35 @@
+{
+  "payload": "{\"kind\":\"space\",\"neuronKind\":\"room\"}",
+  "cases": [
+    {
+      "name": "same shell native fallback",
+      "source": "same-native",
+      "mime": false,
+      "allowed": true
+    },
+    {
+      "name": "other shell native fallback",
+      "source": "other-native",
+      "mime": false,
+      "allowed": false
+    },
+    {
+      "name": "other shell native with MIME",
+      "source": "other-native",
+      "mime": true,
+      "allowed": false
+    },
+    {
+      "name": "same shell pointer owned",
+      "source": "same-pointer",
+      "mime": true,
+      "allowed": false
+    },
+    {
+      "name": "direct MIME without source",
+      "source": "none",
+      "mime": true,
+      "allowed": true
+    }
+  ]
+}

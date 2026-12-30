@@ -1,0 +1,22 @@
+[
+  {
+    "locale": "en-US",
+    "failed": 1,
+    "text": "A reference image could not be loaded."
+  },
+  {
+    "locale": "de-CH",
+    "failed": 2,
+    "text": "Einige Referenzbilder konnten nicht geladen werden."
+  },
+  {
+    "locale": "fr",
+    "failed": 1,
+    "text": "A reference image could not be loaded. | Ein Referenzbild konnte nicht geladen werden."
+  },
+  {
+    "locale": "de-DE",
+    "failed": 0,
+    "text": ""
+  }
+]

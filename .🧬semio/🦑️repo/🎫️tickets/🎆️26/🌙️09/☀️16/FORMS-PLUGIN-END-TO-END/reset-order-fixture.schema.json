@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "initial",
+    "cases",
+    "actualShelf"
+  ],
+  "properties": {
+    "initial": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "steps"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "op",
+                "expect"
+              ],
+              "properties": {
+                "op": {
+                  "enum": [
+                    "edit",
+                    "stage",
+                    "read",
+                    "commit",
+                    "cleanup"
+                  ]
+                },
+                "epoch": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "expected": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "next": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "outcome": {
+                  "enum": [
+                    "ok",
+                    "fail"
+                  ]
+                },
+                "expect": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "epoch",
+                    "status"
+                  ],
+                  "properties": {
+                    "epoch": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "status": {
+                      "enum": [
+                        "edited",
+                        "staged",
+                        "read",
+                        "accepted",
+                        "failed",
+                        "stale",
+                        "cleaned"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "op": {
+                        "const": "edit"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "epoch",
+                      "value"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "op": {
+                        "const": "stage"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "id",
+                      "expected",
+                      "next"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "op": {
+                        "const": "commit"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "id",
+                      "outcome"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "op": {
+                        "const": "cleanup"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "epoch"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "actualShelf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document",
+        "window",
+        "kind",
+        "old",
+        "new",
+        "expectedLastWriter"
+      ],
+      "properties": {
+        "document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "window": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "old": {
+          "type": "string",
+          "minLength": 1
+        },
+        "new": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectedLastWriter": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

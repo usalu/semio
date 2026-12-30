@@ -1,4 +1,4 @@
-//! 🎞️ Creates a two-key transform clip in one reversible mutation plan.
+//! 🎞️ Creates a two-key node animation in one reversible mutation plan.
 use super::*;
 
 /// 🎚️ The end transform encoded by a two-key clip.
@@ -6,6 +6,7 @@ pub enum GltfAnimationEndpoint {
     Translation([f64; 3]),
     Rotation([f64; 4]),
     Scale([f64; 3]),
+    Weights,
 }
 
 /// 🧷️ Appends a valid transform animation targeting a TRS node.
@@ -31,6 +32,18 @@ fn transform_animation(snapshot: &GltfSnapshot, animation_index: Option<usize>, 
             (GltfAnimationPath::Rotation, "Rotation", GltfAccessorType::Vec4, samples(start, end))
         }
         GltfAnimationEndpoint::Scale(end) => (GltfAnimationPath::Scale, "Scale", GltfAccessorType::Vec3, samples(target.scale.unwrap_or([1.0; 3]), end)),
+        GltfAnimationEndpoint::Weights => {
+            let missing = || refuse("gltf.animation.invalid-morph-targets", format!("/nodes/{node}/mesh"), "The node needs a mesh with the same nonzero number of morph targets on every primitive and matching weights.", "Der Knoten benötigt ein Mesh mit derselben Anzahl von Morph-Zielen auf jedem Primitiv und passenden Gewichten.");
+            let mesh = target.mesh.and_then(|index| document.meshes.get(index)).ok_or_else(missing)?;
+            let count = mesh.primitives.first().map_or(0, |primitive| primitive.targets.len());
+            if count == 0 || mesh.primitives.iter().any(|primitive| primitive.targets.len() != count) { return Err(missing()); }
+            if count.checked_mul(2 * size_of::<f32>()).is_none_or(|bytes| bytes > APPEND_CHUNK_BYTES) { return Err(invalid()); }
+            let start = if target.weights.is_empty() { &mesh.weights } else { &target.weights };
+            if !start.is_empty() && start.len() != count { return Err(missing()); }
+            let values: Vec<f32> = (0..count).map(|index| start.get(index).copied().unwrap_or(0.0) as f32).collect();
+            let samples = values.iter().copied().chain(values.iter().copied()).collect();
+            (GltfAnimationPath::Weights, "Morph weights", GltfAccessorType::Scalar, samples)
+        }
     };
     if let Some(index) = animation_index {
         let animation = entry(&document.animations, index, "animations")?;
@@ -43,6 +56,7 @@ fn transform_animation(snapshot: &GltfSnapshot, animation_index: Option<usize>, 
         return Err(invalid());
     }
     let times: Vec<u8> = [0.0_f32, duration].into_iter().flat_map(f32::to_le_bytes).collect();
+    let output_count = samples.len() / kind.components();
     let output: Vec<u8> = samples.into_iter().flat_map(f32::to_le_bytes).collect();
     let mut binary = Binary::new(snapshot)?;
     let input_view = binary.view(&times, None, None)?;
@@ -51,7 +65,7 @@ fn transform_animation(snapshot: &GltfSnapshot, animation_index: Option<usize>, 
     binary.finish(&mut mutations);
     let first = document.accessors.len();
     shapes::accessor(&mut mutations, first, input_view, GltfComponentType::Float, GltfAccessorType::Scalar, 2, Some((vec![0.0], vec![f64::from(duration)])));
-    shapes::accessor(&mut mutations, first + 1, output_view, GltfComponentType::Float, kind, 2, None);
+    shapes::accessor(&mut mutations, first + 1, output_view, GltfComponentType::Float, kind, output_count, None);
     let sampler = GltfAnimationSampler { input: first, output: first + 1, interpolation: GltfInterpolation::Linear, extensions: None, extras: None };
     let channel = GltfAnimationChannel { sampler: animation_index.map_or(0, |index| document.animations[index].samplers.len()), target: GltfAnimationChannelTarget { node: Some(node), path, extensions: None, extras: None }, extensions: None, extras: None };
     if let Some(animation) = animation_index {
@@ -129,6 +143,32 @@ mod tests {
         assert!(append_transform_animation(&state, 0, 0, GltfAnimationEndpoint::Scale(scale), 2.0).is_err());
         for edit in undo.iter().rev() { state = apply_gltf_mutation(&state, edit).unwrap(); }
         assert_eq!(state, before);
+    }
+
+    #[test]
+    fn creates_authors_and_undoes_morph_weights(){
+        let law:serde_json::Value=serde_json::from_str(include_str!("morph-fixture.json")).unwrap();
+        let base=parse_gltf_document(br#"{"asset":{"version":"2.0"},"nodes":[{"mesh":0,"weights":[0.25,0.75]}],"meshes":[{"weights":[0.5,0.125],"primitives":[{"attributes":{},"targets":[{},{}]},{"attributes":{},"targets":[{},{}]}]}]}"#).unwrap();
+        let edits=add_transform_animation(&base,0,GltfAnimationEndpoint::Weights,law["duration"].as_f64().unwrap()).unwrap();
+        let mut state=base.clone();let mut undo=Vec::new();
+        for edit in &edits{undo.extend(<GltfMutation as protocol::ColdMutation<GltfSnapshot>>::inverse(edit,&state).unwrap());state=apply_gltf_mutation(&state,edit).unwrap();}
+        let clip=&state.document.animations[0];assert_eq!(clip.channels[0].target.path,GltfAnimationPath::Weights);
+        let sampler=&clip.samplers[0];let read=|index|decode_accessor(&state.document,&state.buffers,index).unwrap().components;
+        assert_eq!(read(sampler.input),serde_json::from_value::<Vec<f64>>(law["times"].clone()).unwrap());
+        assert_eq!(read(sampler.output),serde_json::from_value::<Vec<f64>>(law["samples"].clone()).unwrap());
+        assert_eq!(state.document.accessors[sampler.output].kind,GltfAccessorType::Scalar);assert_eq!(state.document.accessors[sampler.output].count,4);
+        assert!(append_transform_animation(&state,0,0,GltfAnimationEndpoint::Weights,1.0).is_err());
+        let created=state.clone();
+        let edits=super::super::set_animation_keyframe(&state,0,0,1,1,super::super::GltfAnimationKeyframeField::Value,0.5).unwrap();
+        let mut key_undo=Vec::new();for edit in &edits{key_undo.extend(<GltfMutation as protocol::ColdMutation<GltfSnapshot>>::inverse(edit,&state).unwrap());state=apply_gltf_mutation(&state,edit).unwrap();}
+        let sampler=&state.document.animations[0].samplers[0];assert_eq!(decode_accessor(&state.document,&state.buffers,sampler.output).unwrap().components,serde_json::from_value::<Vec<f64>>(law["editedSamples"].clone()).unwrap());
+        for edit in key_undo.iter().rev(){state=apply_gltf_mutation(&state,edit).unwrap();}assert_eq!(state,created);
+        for edit in undo.iter().rev(){state=apply_gltf_mutation(&state,edit).unwrap();}assert_eq!(state,base);
+        let mut bad=base.clone();bad.document.nodes[0].mesh=None;assert!(add_transform_animation(&bad,0,GltfAnimationEndpoint::Weights,1.0).is_err());
+        bad=base.clone();bad.document.meshes[0].primitives[1].targets.pop();assert!(add_transform_animation(&bad,0,GltfAnimationEndpoint::Weights,1.0).is_err());
+        bad=base.clone();bad.document.nodes[0].weights.pop();assert!(add_transform_animation(&bad,0,GltfAnimationEndpoint::Weights,1.0).is_err());
+        bad=base.clone();bad.document.nodes[0].weights.clear();let edits=add_transform_animation(&bad,0,GltfAnimationEndpoint::Weights,1.0).unwrap();
+        for edit in edits{bad=apply_gltf_mutation(&bad,&edit).unwrap();}let sampler=&bad.document.animations[0].samplers[0];assert_eq!(decode_accessor(&bad.document,&bad.buffers,sampler.output).unwrap().components,vec![0.5,0.125,0.5,0.125]);
     }
 
 }

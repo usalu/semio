@@ -1,0 +1,5 @@
+# Native static WebAssembly route ownership
+
+The current generated shard treated the presence of the native static router as ownership of every core URL. Two live route cases showed the resulting missing packed lookup. The generated worker now asks the installed router about the actual URL. A release-scoped or explicitly listed native resource goes directly to its native route. An unclaimed same-origin or foreign resource retains the packed manifest and generic direct fallback.
+
+The neutral corpus also proves an owned versioned release fetches a direct gzip core without any separate manifest request, and that a native worker can compile a foreign packed-only core by fetching its verified bundle. The foreign case originally tried the nonexistent direct Wasm route and failed. Bun's WebAssembly engine compiled and instantiated each candidate independently. All eight real route cases and 12 browser core transport, cancellation and memory-streaming cases passed together (20 total). No node, renderer or native build was started by these fixtures.

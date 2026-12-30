@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status",
+      "attribute",
+      "progress",
+      "step",
+      "incomplete"
+    ],
+    "properties": {
+      "status": {
+        "type": "string"
+      },
+      "attribute": {
+        "type": "string"
+      },
+      "progress": {
+        "type": "string"
+      },
+      "step": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "incomplete": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    }
+  }
+}

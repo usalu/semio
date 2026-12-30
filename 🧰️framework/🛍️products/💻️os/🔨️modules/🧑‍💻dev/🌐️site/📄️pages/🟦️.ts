@@ -5,9 +5,9 @@ import { semioHostBootHeadTags } from "../../../../../../🔨️modules/🖱️u
 import { RUNTIME_ASSET_ROUTES_META, RUNTIME_BASE_META } from "../../../../../../🔨️modules/🖼️assets/🌐️published-page/🟦️.ts";
 import texts from "../🔣️.json" with { type: "json" };
 import { browserSupportV1, UNSUPPORTED_BROWSER_TEXTS_V1, unsupportedBrowserScriptV1 } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts";
-import { SITE_ELEMENT_ID, siteEditorAddressV1, type EmbeddedSiteV1, type SiteTextsV1 } from "../🟦️.ts";
+import { SITE_ELEMENT_ID, siteEditorAddressV1, type EmbeddedSiteV1, type SiteEditorV1, type SiteTextsV1 } from "../🟦️.ts";
 
-export type PlaygroundSiteV1 = Readonly<{ version: 1; title: SiteTextsV1; purpose: SiteTextsV1; icon: string; budgetBytes: number; releaseAssets?: boolean; staticLocalStorage?: boolean; engines?: readonly string[]; editors: readonly Readonly<{ variant: string; name: SiteTextsV1; purpose: SiteTextsV1; picture: string; example?: string }>[] }>;
+export type PlaygroundSiteV1 = Readonly<{ version: 1; title: SiteTextsV1; purpose: SiteTextsV1; icon: string; budgetBytes: number; releaseAssets?: boolean; staticLocalStorage?: boolean; engines?: readonly string[]; editors: readonly (SiteEditorV1 & Readonly<{ picture: string }>)[] }>;
 export type SiteLocaleV1 = keyof SiteTextsV1;
 
 const LOCALES = texts.locales.map((locale) => locale.id) as SiteLocaleV1[];
@@ -34,17 +34,18 @@ body{margin:0;font-family:Anta,system-ui,sans-serif;line-height:1.5;color:var(--
 header,main{max-width:64rem;margin:0 auto;padding:1rem}
 header{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
 h1{font-size:1.5rem;line-height:1.25;margin:0}h2{font-size:1.125rem}p{max-width:40rem}
-[role=group]{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
-button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:0;padding:.5rem 1rem;min-height:2.75rem;cursor:pointer}
+[role=group]{display:flex;max-width:100%;overflow-x:auto;border:1px solid var(--line)}
+[role=group] button+button{border-inline-start:1px solid var(--line)}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:.5rem 1rem;min-height:2.75rem;cursor:pointer}
 button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
-ul{list-style:none;margin:0;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))}
-li a{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;align-content:start;height:100%;box-sizing:border-box;padding:.75rem;border:1px solid var(--line);color:inherit;text-decoration:none}
-li a:hover{border-color:var(--accent)}
+ul{list-style:none;margin:0;padding:0;display:grid;border-block-start:1px solid var(--line);border-inline-start:1px solid var(--line);grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))}
+li a{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;align-content:start;height:100%;box-sizing:border-box;padding:.75rem;border-inline-end:1px solid var(--line);border-block-end:1px solid var(--line);color:inherit;text-decoration:none}
+li a:hover{box-shadow:inset 0 0 0 1px var(--accent)}
 li img{display:block;width:100%;height:auto;aspect-ratio:4/3}
 .name{display:block;font-size:1.125rem;text-decoration:underline;text-underline-offset:.2em}
 .purpose{display:block}
 @media (max-width:40rem){li a{display:flex;flex-wrap:wrap;align-items:flex-start}li img{flex:1 1 6rem;width:6rem}li a>span{flex:100 1 11rem;min-width:0}}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 span[lang]{display:block}
 #language-label{font-size:.875rem}
 #language-label span[lang]{display:inline}#language-label span[lang]+span[lang]::before{content:" / "}

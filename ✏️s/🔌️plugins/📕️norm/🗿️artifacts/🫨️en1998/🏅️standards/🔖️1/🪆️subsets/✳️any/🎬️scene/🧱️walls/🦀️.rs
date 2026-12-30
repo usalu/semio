@@ -35,7 +35,7 @@ pub fn wall_bodies(input: &SceneInput, handles: &Index, b: &En1998Building, r: &
         let masonry = m.material == semio_s_artifact_norm_en1998_model::StructuralMaterial::Masonry;
         let name = loc(
             &format!("{} wall {} at storey {}: l = {:.2} m, t = {:.2} m", if masonry { "Masonry" } else { "Reinforced concrete" }, m.id, storey.id, m.wall_length_m, m.wall_thickness_m),
-            &format!("{}wand {} im Geschoss {}: l = {:.2} m, t = {:.2} m", if masonry { "Mauerwerks" } else { "Stahlbeton" }, m.id, storey.id, m.wall_length_m, m.wall_thickness_m),
+            &format!("{}wand {} im Geschoss {}: l = {} m, t = {} m", if masonry { "Mauerwerks" } else { "Stahlbeton" }, m.id, storey.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", m.wall_length_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", m.wall_thickness_m))),
         );
         let mut spec = Spec::new(EntityKind::Solid, id.clone(), format!("{bp}.members[id={}]", m.id), yaw_box_solid(origin.clone(), m.wall_direction_rad, size.clone()), role_of(m), name, LAYER_STOREYS);
         spec.binding = if masonry { binding.clone() } else { None };
@@ -53,7 +53,7 @@ pub fn stiffness_centre(b: &En1998Building, o: &Vec3, top: f64, storey_index: us
     let at = v3(o.x + plan.centre_of_stiffness_x_m, o.y + plan.centre_of_stiffness_y_m, o.z + top);
     let text = loc(
         &format!("Walls of {}: centre of stiffness ({:.2}, {:.2}) m, r_x = {:.2} m, r_y = {:.2} m, stiffness {}", storey.id, plan.centre_of_stiffness_x_m, plan.centre_of_stiffness_y_m, plan.radius_x_m, plan.radius_y_m, plan.stiffness_factor_text()),
-        &format!("Wände von {}: Steifigkeitsmittelpunkt ({:.2}, {:.2}) m, r_x = {:.2} m, r_y = {:.2} m, stiffness {}", storey.id, plan.centre_of_stiffness_x_m, plan.centre_of_stiffness_y_m, plan.radius_x_m, plan.radius_y_m, plan.stiffness_factor_text()),
+        &format!("Wände von {}: Steifigkeitsmittelpunkt ({}; {}) m, r_x = {} m, r_y = {} m, Steifigkeit {}", storey.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", plan.centre_of_stiffness_x_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", plan.centre_of_stiffness_y_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", plan.radius_x_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", plan.radius_y_m)), semio_s_plugin_norm_compliance::german_number(plan.stiffness_factor_text())),
     );
     out.annotate(Annotation::Label { id: format!("{}:{}:walls-cos", b.id, storey.id), anchor: at.clone(), text, tone: Tone::Info }, &at);
 }

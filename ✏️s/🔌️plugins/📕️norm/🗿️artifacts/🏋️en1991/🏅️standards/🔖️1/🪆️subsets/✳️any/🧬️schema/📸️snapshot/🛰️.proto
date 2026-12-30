@@ -64,169 +64,171 @@ message En1991Snapshot {
   // @state artifact
   double fire_compartment_height = 31;
   // @state artifact
-  double fire_opening_factor = 32;
+  double fire_enclosing_area = 32;
   // @state artifact
-  double fire_thermal_inertia = 33;
+  double fire_opening_factor = 33;
   // @state artifact
-  FireOccupancy fire_occupancy = 34;
+  double fire_thermal_inertia = 34;
   // @state artifact
-  double fire_load_density_qf = 35;
+  FireOccupancy fire_occupancy = 35;
   // @state artifact
-  double assumed_qf_d = 36;
+  double fire_load_density_qf = 36;
   // @state artifact
-  string construction_activity = 37;
+  double assumed_qf_d = 37;
   // @state artifact
-  double assumed_construction_qk = 38;
+  string construction_activity = 38;
   // @state artifact
-  string structure_kind = 39;
+  double assumed_construction_qk = 39;
   // @state artifact
-  uint32 bridge_lane = 40;
+  string structure_kind = 40;
   // @state artifact
-  double bridge_span = 41;
+  uint32 bridge_lane = 41;
   // @state artifact
-  double bridge_lane_width = 42;
+  double bridge_span = 42;
   // @state artifact
-  double assumed_bridge_tandem = 43;
+  double bridge_lane_width = 43;
   // @state artifact
-  double assumed_bridge_udl = 44;
+  double assumed_bridge_tandem = 44;
   // @state artifact
-  double assumed_bridge_lm2 = 45;
+  double assumed_bridge_udl = 45;
   // @state artifact
-  double assumed_bridge_footway = 46;
+  double assumed_bridge_lm2 = 46;
   // @state artifact
-  double assumed_bridge_lm3 = 47;
+  double assumed_bridge_footway = 47;
   // @state artifact
-  double assumed_bridge_lm4 = 48;
+  double assumed_bridge_lm3 = 48;
   // @state artifact
-  string bridge_load_group = 49;
+  double assumed_bridge_lm4 = 49;
   // @state artifact
-  bool crane_claimed = 50;
+  string bridge_load_group = 50;
   // @state artifact
-  string crane_class = 51;
+  bool crane_claimed = 51;
   // @state artifact
-  string hoist_class = 52;
+  string crane_class = 52;
   // @state artifact
-  double hoisting_speed = 53;
+  string hoist_class = 53;
   // @state artifact
-  double assumed_crane_wheel = 54;
+  double hoisting_speed = 54;
   // @state artifact
-  double assumed_crane_horizontal = 55;
+  double assumed_crane_wheel = 55;
   // @state artifact
-  bool silo_claimed = 56;
+  double assumed_crane_horizontal = 56;
   // @state artifact
-  string silo_kind = 57;
+  bool silo_claimed = 57;
   // @state artifact
-  double silo_bulk_density = 58;
+  string silo_kind = 58;
   // @state artifact
-  double silo_height = 59;
+  double silo_bulk_density = 59;
   // @state artifact
-  double silo_hydraulic_radius = 60;
+  double silo_height = 60;
   // @state artifact
-  double silo_mu = 61;
+  double silo_hydraulic_radius = 61;
   // @state artifact
-  double silo_k = 62;
+  double silo_mu = 62;
   // @state artifact
-  double assumed_silo_pressure = 63;
+  double silo_k = 63;
   // @state artifact
-  double assumed_silo_patch = 64;
+  double assumed_silo_pressure = 64;
   // @state artifact
-  double assumed_silo_wall_friction = 65;
+  double assumed_silo_patch = 65;
   // @state artifact
-  double bridge_tandem_x = 66;
+  double assumed_silo_wall_friction = 66;
   // @state artifact
-  double rail_alpha = 67;
+  double bridge_tandem_x = 67;
   // @state artifact
-  double assumed_rail_lm71 = 68;
+  double rail_alpha = 68;
   // @state artifact
-  double assumed_rail_lm71_udl = 69;
+  double assumed_rail_lm71 = 69;
   // @state artifact
-  double assumed_rail_sw0 = 70;
+  double assumed_rail_lm71_udl = 70;
   // @state artifact
-  double assumed_rail_sw2 = 71;
+  double assumed_rail_sw0 = 71;
   // @state artifact
-  double crane_x = 72;
+  double assumed_rail_sw2 = 72;
   // @state artifact
-  double crane_runway_length = 73;
+  double crane_x = 73;
   // @state artifact
-  double crane_wheel_base = 74;
+  double crane_runway_length = 74;
   // @state artifact
-  double silo_diameter = 75;
+  double crane_wheel_base = 75;
   // @state artifact
-  double silo_eccentricity = 76;
+  double silo_diameter = 76;
   // @state artifact
-  double silo_hopper_angle_deg = 77;
+  double silo_eccentricity = 77;
   // @state artifact
-  double bridge_curve_radius = 78;
+  double silo_hopper_angle_deg = 78;
   // @state artifact
-  string fire_load_basis = 79;
+  double bridge_curve_radius = 79;
   // @state artifact
-  repeated FloorArea floors = 80;
+  string fire_load_basis = 80;
   // @state artifact
-  repeated SelfWeightElement self_weight_elements = 81;
+  repeated FloorArea floors = 81;
   // @state artifact
-  repeated RoofArea roofs = 82;
+  repeated SelfWeightElement self_weight_elements = 82;
   // @state artifact
-  repeated WindFace wind_faces = 83;
+  repeated RoofArea roofs = 83;
   // @state artifact
-  repeated AccidentalCase accidental_cases = 84;
+  repeated WindFace wind_faces = 84;
   // @state artifact
-  repeated BridgeLane bridge_lanes = 85;
+  repeated AccidentalCase accidental_cases = 85;
   // @state artifact
-  repeated ConstructionStage construction_stages = 86;
+  repeated BridgeLane bridge_lanes = 86;
   // @state artifact
-  repeated RoofSurface roof_surfaces = 87;
+  repeated ConstructionStage construction_stages = 87;
   // @state artifact
-  repeated Placement placements = 88;
+  repeated RoofSurface roof_surfaces = 88;
   // @state artifact
-  repeated SpecialVehicle special_vehicles = 89;
+  repeated Placement placements = 89;
   // @state artifact
-  repeated WindBridge wind_bridges = 90;
+  repeated SpecialVehicle special_vehicles = 90;
   // @state artifact
-  repeated DynamicElement dynamic_elements = 91;
+  repeated WindBridge wind_bridges = 91;
   // @state artifact
-  repeated ImpactAction impact_actions = 92;
+  repeated DynamicElement dynamic_elements = 92;
   // @state artifact
-  repeated InternalExplosion internal_explosions = 93;
+  repeated ImpactAction impact_actions = 93;
   // @state artifact
-  repeated ThermalSection thermal_sections = 94;
+  repeated InternalExplosion internal_explosions = 94;
   // @state artifact
-  repeated CaseRow cases = 95;
+  repeated ThermalSection thermal_sections = 95;
   // @state artifact
-  repeated HelicopterLanding helicopter_landings = 96;
+  repeated CaseRow cases = 96;
   // @state artifact
-  repeated TieRun tie_runs = 97;
+  repeated HelicopterLanding helicopter_landings = 97;
   // @state artifact
-  repeated ConstructionLoad construction_loads = 98;
+  repeated TieRun tie_runs = 98;
   // @state artifact
-  repeated FallingLoad falling_loads = 99;
+  repeated ConstructionLoad construction_loads = 99;
   // @state artifact
-  repeated ExecutionImperfection execution_imperfections = 100;
+  repeated FallingLoad falling_loads = 100;
   // @state artifact
-  repeated DerailmentCase derailment_cases = 101;
+  repeated ExecutionImperfection execution_imperfections = 101;
   // @state artifact
-  repeated CraneHoist crane_hoists = 102;
+  repeated DerailmentCase derailment_cases = 102;
   // @state artifact
-  repeated Footbridge footbridges = 103;
+  repeated CraneHoist crane_hoists = 103;
   // @state artifact
-  repeated RailDynamic rail_dynamics = 104;
+  repeated Footbridge footbridges = 104;
   // @state artifact
-  repeated LoadDispersal load_dispersals = 105;
+  repeated RailDynamic rail_dynamics = 105;
   // @state artifact
-  repeated BulkSolid bulk_solids = 106;
+  repeated LoadDispersal load_dispersals = 106;
   // @state artifact
-  repeated RotatingMachine rotating_machines = 107;
+  repeated BulkSolid bulk_solids = 107;
   // @state artifact
-  repeated FatigueModel fatigue_models = 108;
+  repeated RotatingMachine rotating_machines = 108;
   // @state artifact
-  repeated SupportCollision support_collisions = 109;
+  repeated FatigueModel fatigue_models = 109;
   // @state artifact
-  repeated LocalFire local_fires = 110;
+  repeated SupportCollision support_collisions = 110;
   // @state artifact
-  repeated SnowGuard snow_guards = 111;
+  repeated LocalFire local_fires = 111;
   // @state artifact
-  repeated RailDerailment rail_derailments = 112;
+  repeated SnowGuard snow_guards = 112;
   // @state artifact
-  repeated RailLoadGroup rail_load_groups = 113;
+  repeated RailDerailment rail_derailments = 113;
   // @state artifact
-  repeated DustExplosion dust_explosions = 114;
+  repeated RailLoadGroup rail_load_groups = 114;
+  // @state artifact
+  repeated DustExplosion dust_explosions = 115;
 }

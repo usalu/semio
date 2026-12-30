@@ -1,0 +1,34 @@
+[
+  {
+    "action": "merge-document",
+    "text": "AABB",
+    "extra": "2,1",
+    "turns": 6,
+    "kind": "insert",
+    "parses": 1
+  },
+  {
+    "action": "replace-page",
+    "text": "CCDD",
+    "extra": "1",
+    "turns": 5,
+    "kind": "replace",
+    "parses": 1
+  },
+  {
+    "action": "replace-page",
+    "text": "",
+    "extra": "",
+    "turns": 1,
+    "kind": "blank",
+    "parses": 1
+  },
+  {
+    "action": "extract-pages",
+    "text": "",
+    "extra": "1; 3",
+    "turns": 8,
+    "kind": "extract",
+    "parses": 1
+  }
+]

@@ -1,0 +1,228 @@
+{
+  "status": "proposed panel contract; no current UI implementation",
+  "ceiling": 3,
+  "records": [
+    {
+      "handle": "1",
+      "name": "Continuous"
+    },
+    {
+      "handle": "9007199254740993",
+      "name": "Dashed"
+    },
+    {
+      "handle": "7",
+      "name": "Center"
+    },
+    {
+      "handle": "8",
+      "name": "Hidden"
+    },
+    {
+      "handle": "9",
+      "name": "Phantom"
+    }
+  ],
+  "locales": {
+    "en": {
+      "label": "Layer linetype of",
+      "unknown": "Unknown linetype"
+    },
+    "de": {
+      "label": "Layer-Linientyp von",
+      "unknown": "Unbekannter Linientyp"
+    }
+  },
+  "cases": [
+    {
+      "name": "known initial",
+      "current": "1",
+      "page": 0,
+      "expected": {
+        "options": [
+          "1",
+          "9007199254740993",
+          "7"
+        ],
+        "selected": "1",
+        "unknown": false
+      }
+    },
+    {
+      "name": "current outside requested page stays visible",
+      "current": "9",
+      "page": 0,
+      "expected": {
+        "options": [
+          "1",
+          "9007199254740993",
+          "9"
+        ],
+        "selected": "9",
+        "unknown": false
+      }
+    },
+    {
+      "name": "later records remain reachable",
+      "current": "1",
+      "page": 1,
+      "expected": {
+        "options": [
+          "7",
+          "8",
+          "1"
+        ],
+        "selected": "1",
+        "unknown": false
+      }
+    },
+    {
+      "name": "final record remains reachable",
+      "current": "1",
+      "page": 2,
+      "expected": {
+        "options": [
+          "9",
+          "1"
+        ],
+        "selected": "1",
+        "unknown": false
+      }
+    },
+    {
+      "name": "unknown current is explicit",
+      "current": "99",
+      "page": 0,
+      "expected": {
+        "options": [
+          "1",
+          "9007199254740993"
+        ],
+        "selected": "",
+        "unknown": true
+      }
+    },
+    {
+      "name": "clamped last page",
+      "current": "9",
+      "page": 8,
+      "expected": {
+        "options": [
+          "9"
+        ],
+        "selected": "9",
+        "unknown": false
+      }
+    }
+  ],
+  "actions": [
+    {
+      "name": "explicit large handle",
+      "current": "1",
+      "args": {
+        "layer": "18446744073709551615",
+        "linetype": "9007199254740993"
+      },
+      "result": "change",
+      "route": "catalog"
+    },
+    {
+      "name": "choice value",
+      "current": "1",
+      "args": {
+        "layer": "18446744073709551615",
+        "value": "9007199254740993"
+      },
+      "result": "change",
+      "route": "select"
+    },
+    {
+      "name": "unchanged",
+      "current": "1",
+      "args": {
+        "layer": "1",
+        "value": "1"
+      },
+      "result": "unchanged",
+      "route": "select"
+    },
+    {
+      "name": "cancel",
+      "current": "1",
+      "args": null,
+      "result": "cancel",
+      "route": "cancel"
+    },
+    {
+      "name": "unknown target",
+      "current": "1",
+      "args": {
+        "layer": "1",
+        "value": "99"
+      },
+      "result": "reject",
+      "route": "select"
+    },
+    {
+      "name": "conflicting arguments",
+      "current": "1",
+      "args": {
+        "layer": "1",
+        "linetype": "1",
+        "value": "7"
+      },
+      "result": "reject",
+      "route": "combined"
+    },
+    {
+      "name": "unsafe numeric handle",
+      "current": "1",
+      "args": {
+        "layer": "1",
+        "value": 9007199254740992
+      },
+      "result": "reject",
+      "route": "select"
+    },
+    {
+      "name": "noncanonical decimal",
+      "current": "1",
+      "args": {
+        "layer": "1",
+        "value": "01"
+      },
+      "result": "reject",
+      "route": "select"
+    },
+    {
+      "name": "catalog numeric handle remains supported",
+      "route": "catalog",
+      "current": "1",
+      "args": {
+        "layer": 1,
+        "linetype": 7
+      },
+      "result": "change"
+    },
+    {
+      "name": "catalog leading zero remains supported",
+      "route": "catalog",
+      "current": "1",
+      "args": {
+        "layer": "01",
+        "linetype": "0007"
+      },
+      "result": "change"
+    },
+    {
+      "name": "select leading zero refused",
+      "route": "select",
+      "current": "1",
+      "args": {
+        "layer": "1",
+        "value": "0007"
+      },
+      "result": "reject"
+    }
+  ]
+}

@@ -13,7 +13,7 @@ pub fn fnv64<'a>(parts: impl IntoIterator<Item = &'a str>) -> u64 {
 /// 🗃️ Fragments by entity id, valid while the stored key equals the requested key.
 #[derive(Debug, Default)]
 pub struct FragmentCache {
-    entries: BTreeMap<String, (u64, Arc<Fragment>)>,
+    entries: BTreeMap<String, (u64, Arc<Fragment>, bool)>,
     hits: usize,
     misses: usize,
 }
@@ -23,11 +23,12 @@ impl FragmentCache {
         Self::default()
     }
 
-    pub fn get_or_build_sealed(&mut self, id: &str, key: u64, build: impl FnOnce() -> Fragment) -> Result<Arc<Fragment>, Vec<Violation>> {
-        if let Some((stored, fragment)) = self.entries.get(id) {
+    /// 🔏️ The fragment of `id` under `key`, and whether every entity of it passed its content laws when it was built.
+    pub fn get_or_build_sealed(&mut self, id: &str, key: u64, build: impl FnOnce() -> Fragment) -> Result<(Arc<Fragment>, bool), Vec<Violation>> {
+        if let Some((stored, fragment, lawful)) = self.entries.get(id) {
             if *stored == key {
                 self.hits += 1;
-                return Ok(Arc::clone(fragment));
+                return Ok((Arc::clone(fragment), *lawful));
             }
         }
         self.misses += 1;
@@ -36,9 +37,11 @@ impl FragmentCache {
         if !violations.is_empty() {
             return Err(violations);
         }
-        let fragment = Arc::new(fragment);
-        self.entries.insert(id.to_owned(), (key, Arc::clone(&fragment)));
-        Ok(fragment)
+        let mut broken = Vec::new();
+        fragment.entities.iter().for_each(|entity| entity.check_content("$", &mut broken));
+        let (fragment, lawful) = (Arc::new(fragment), broken.is_empty());
+        self.entries.insert(id.to_owned(), (key, Arc::clone(&fragment), lawful));
+        Ok((fragment, lawful))
     }
 
     pub fn retain(&mut self, live: &BTreeSet<String>) {

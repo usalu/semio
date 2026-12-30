@@ -37,7 +37,7 @@ mod subject {
             let cases = fixture.array("cases");
             let item = cases.get(index).ok_or_else(|| format!("fixture has no case at index {index}"))?;
             let entry = item.str("entry");
-            let kernel = evaluate_outcomes(&entry, &case_of(item)?)?.into_iter().map(|outcome| (outcome.key.clone(), outcome.value())).collect();
+            let kernel = evaluate_outcomes(&entry, &case_of(item)?).map_err(|refusal| refusal.to_string())?.into_iter().map(|outcome| (outcome.key.clone(), outcome.value())).collect();
             let request = Json::Object(vec![("cases".into(), Json::Array(vec![item.clone()]))]).to_string();
             let answer = run_oracle(context, &context.repo_root.join(ORACLE), &["--catalogue"], Some(&request))?;
             let oracle = numbers_of(answer.array("cases").first().and_then(|first| first.get("values")));

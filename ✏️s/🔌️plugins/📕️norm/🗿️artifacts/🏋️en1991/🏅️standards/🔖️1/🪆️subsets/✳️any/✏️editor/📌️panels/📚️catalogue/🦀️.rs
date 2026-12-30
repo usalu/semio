@@ -22,7 +22,7 @@ pub fn definition() -> PanelTabDefinition {
 
 /// 📚️ Normative reference tables shared with `evaluate()` (Table 6.1 / NA, snow zones, DE NA B.3 q_p).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1991_field_meta));
     tables.extend([imposed_qk_de(), imposed_qk_en(), snow_zone_map(), wind_qp_na_b3()]);
     tables
 }

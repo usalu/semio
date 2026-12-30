@@ -189,7 +189,7 @@
   "specialVehicles": [
     {
       "id": "sv-600",
-      "designation": "SV600",
+      "designation": "600/150",
       "x": 10.0,
       "y": 0.0
     }
@@ -277,6 +277,7 @@
   "assumedHNet": 25000.0,
   "fireCompartmentArea": 100.0,
   "fireCompartmentHeight": 3.0,
+  "fireEnclosingArea": 320.0,
   "fireOpeningFactor": 0.04,
   "fireThermalInertia": 1160.0,
   "fireOccupancy": "office",
@@ -328,7 +329,7 @@
       "psi": 0.3,
       "x": 0.0,
       "y": 3.0,
-      "providedForce": 80000.0
+      "providedForce": 160000.0
     }
   ],
   "constructionLoads": [
@@ -398,7 +399,7 @@
       "loadedLength": 40.0,
       "deckWidth": 3.0,
       "naturalFrequency": 1.9,
-      "assumedServiceAxle": 40000.0
+      "assumedServiceAxle": 80000.0
     }
   ],
   "railDynamics": [
@@ -487,7 +488,7 @@
     {
       "id": "dr-1",
       "situation": "i",
-      "assumedLineLoad": 50000.0,
+      "assumedLineLoad": 120000.0,
       "loadedLength": 20.0,
       "offset": 1.5
     },

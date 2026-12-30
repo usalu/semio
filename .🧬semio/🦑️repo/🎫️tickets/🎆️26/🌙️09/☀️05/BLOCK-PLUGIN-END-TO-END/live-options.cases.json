@@ -1,0 +1,382 @@
+{
+  "schemaCases": [
+    {
+      "name": "bounded initial request",
+      "type": "request",
+      "valid": true,
+      "value": {
+        "source": "catalog.node-kinds",
+        "generation": 2,
+        "query": "custom",
+        "language": "en",
+        "revision": null,
+        "cursor": null,
+        "limit": 32
+      }
+    },
+    {
+      "name": "bounded initial page",
+      "type": "page",
+      "valid": true,
+      "value": {
+        "generation": 2,
+        "revision": "r1",
+        "cursor": null,
+        "items": [
+          {
+            "id": "custom",
+            "name": "Authored kind"
+          }
+        ],
+        "next": "c1"
+      }
+    },
+    {
+      "name": "unbounded page size",
+      "type": "request",
+      "valid": false,
+      "value": {
+        "source": "catalog.node-kinds",
+        "generation": 2,
+        "query": "custom",
+        "language": "en",
+        "revision": null,
+        "cursor": null,
+        "limit": 65
+      }
+    },
+    {
+      "name": "no language",
+      "type": "request",
+      "valid": false,
+      "value": {
+        "source": "catalog.node-kinds",
+        "generation": 2,
+        "query": "custom",
+        "language": "",
+        "revision": null,
+        "cursor": null,
+        "limit": 32
+      }
+    },
+    {
+      "name": "unrecognized option metadata",
+      "type": "page",
+      "valid": false,
+      "value": {
+        "generation": 2,
+        "revision": "r1",
+        "cursor": null,
+        "items": [
+          {
+            "id": "custom",
+            "name": "Authored kind",
+            "html": "unsafe"
+          }
+        ],
+        "next": "c1"
+      }
+    },
+    {
+      "name": "missing revision",
+      "type": "page",
+      "valid": false,
+      "value": {
+        "generation": 2,
+        "revision": null,
+        "cursor": null,
+        "items": [
+          {
+            "id": "custom",
+            "name": "Authored kind"
+          }
+        ],
+        "next": "c1"
+      }
+    },
+    {
+      "name": "overlong search",
+      "type": "request",
+      "valid": false,
+      "value": {
+        "source": "catalog.node-kinds",
+        "generation": 2,
+        "query": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "language": "en",
+        "revision": null,
+        "cursor": null,
+        "limit": 32
+      }
+    }
+  ],
+  "pageCases": [
+    {
+      "name": "current initial page",
+      "state": {
+        "cancelled": false,
+        "generation": 2,
+        "revision": "r1",
+        "cursor": null,
+        "ids": []
+      },
+      "page": {
+        "generation": 2,
+        "revision": "r1",
+        "cursor": null,
+        "items": [
+          {
+            "id": "custom",
+            "name": "Authored kind"
+          }
+        ],
+        "next": "c1"
+      },
+      "accepted": true
+    },
+    {
+      "name": "old request response",
+      "state": {
+        "cancelled": false,
+        "generation": 2,
+        "revision": "r1",
+        "cursor": null,
+        "ids": []
+      },
+      "page": {
+        "generation": 1,
+        "revision": "r1",
+        "cursor": null,
+        "items": [
+          {
+            "id": "custom",
+            "name": "Authored kind"
+          }
+        ],
+        "next": "c1"
+      },
+      "accepted": false
+    },
+    {
+      "name": "changed document revision",
+      "state": {
+        "cancelled": false,
+        "generation": 2,
+        "revision": "r1",
+        "cursor": null,
+        "ids": []
+      },
+      "page": {
+        "generation": 2,
+        "revision": "r2",
+        "cursor": null,
+        "items": [
+          {
+            "id": "custom",
+            "name": "Authored kind"
+          }
+        ],
+        "next": "c1"
+      },
+      "accepted": false
+    },
+    {
+      "name": "cancelled opening",
+      "state": {
+        "cancelled": true,
+        "generation": 2,
+        "revision": "r1",
+        "cursor": null,
+        "ids": []
+      },
+      "page": {
+        "generation": 2,
+        "revision": "r1",
+        "cursor": null,
+        "items": [
+          {
+            "id": "custom",
+            "name": "Authored kind"
+          }
+        ],
+        "next": "c1"
+      },
+      "accepted": false
+    },
+    {
+      "name": "unexpected cursor",
+      "state": {
+        "cancelled": false,
+        "generation": 2,
+        "revision": "r1",
+        "cursor": null,
+        "ids": []
+      },
+      "page": {
+        "generation": 2,
+        "revision": "r1",
+        "cursor": "other",
+        "items": [
+          {
+            "id": "custom",
+            "name": "Authored kind"
+          }
+        ],
+        "next": "c1"
+      },
+      "accepted": false
+    },
+    {
+      "name": "nonadvancing cursor",
+      "state": {
+        "cancelled": false,
+        "generation": 2,
+        "revision": "r1",
+        "cursor": "c1",
+        "ids": []
+      },
+      "page": {
+        "generation": 2,
+        "revision": "r1",
+        "cursor": "c1",
+        "items": [
+          {
+            "id": "custom",
+            "name": "Authored kind"
+          }
+        ],
+        "next": "c1"
+      },
+      "accepted": false
+    },
+    {
+      "name": "duplicate across pages",
+      "state": {
+        "cancelled": false,
+        "generation": 2,
+        "revision": "r1",
+        "cursor": "c1",
+        "ids": [
+          "custom"
+        ]
+      },
+      "page": {
+        "generation": 2,
+        "revision": "r1",
+        "cursor": "c1",
+        "items": [
+          {
+            "id": "custom",
+            "name": "Authored kind"
+          }
+        ],
+        "next": null
+      },
+      "accepted": false
+    }
+  ],
+  "submissions": [
+    {
+      "name": "current imported kind",
+      "available": [
+        "shipped",
+        "imported-wall"
+      ],
+      "args": {
+        "kind": "imported-wall",
+        "x": 12,
+        "y": -4
+      },
+      "revision": "r3",
+      "currentRevision": "r3",
+      "cancelled": false,
+      "accepted": true,
+      "expectedArgs": {
+        "kind": "imported-wall",
+        "x": 12,
+        "y": -4
+      }
+    },
+    {
+      "name": "kind removed while open",
+      "available": [
+        "shipped"
+      ],
+      "args": {
+        "kind": "imported-wall",
+        "x": 12,
+        "y": -4
+      },
+      "revision": "r4",
+      "currentRevision": "r4",
+      "cancelled": false,
+      "accepted": false
+    },
+    {
+      "name": "stale revision",
+      "available": [
+        "shipped",
+        "imported-wall"
+      ],
+      "args": {
+        "kind": "imported-wall",
+        "x": 12,
+        "y": -4
+      },
+      "revision": "r3",
+      "currentRevision": "r4",
+      "cancelled": false,
+      "accepted": false
+    },
+    {
+      "name": "cancelled dialog",
+      "available": [
+        "imported-wall"
+      ],
+      "args": {
+        "kind": "imported-wall",
+        "x": 12,
+        "y": -4
+      },
+      "revision": "r3",
+      "currentRevision": "r3",
+      "cancelled": true,
+      "accepted": false
+    }
+  ],
+  "projection": {
+    "shipped": [
+      {
+        "id": "wall",
+        "name": "Shipped wall"
+      },
+      {
+        "id": "door",
+        "name": "Door"
+      }
+    ],
+    "authored": [
+      {
+        "id": "wall",
+        "name": "Authored wall"
+      },
+      {
+        "id": "imported-wall",
+        "name": "Imported wall"
+      }
+    ],
+    "expected": [
+      {
+        "id": "wall",
+        "name": "Authored wall"
+      },
+      {
+        "id": "door",
+        "name": "Door"
+      },
+      {
+        "id": "imported-wall",
+        "name": "Imported wall"
+      }
+    ]
+  }
+}

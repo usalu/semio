@@ -1,7 +1,8 @@
 /** 🖨️ The finished picture of a drawing on screen, or `later` while it still renders. */
 export type DrawnPictureV1 = Uint8Array | "later";
 
-const offered = new Map<string, Map<string, string | null>>();
+type PictureOffer = Readonly<{ dataUrl: string | null }>;
+const offered = new Map<string, Map<string, PictureOffer>>();
 
 /** 🔓️ Reads the bytes of a data URL, see https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Schemes/data. */
 export function dataUrlBytesV1(url: string): Uint8Array {
@@ -11,10 +12,11 @@ export function dataUrlBytesV1(url: string): Uint8Array {
 
 /** 📤️ Offers what `surface` of a program instance draws; `null` says that it is still rendering. The result withdraws the offer. */
 export function offerDrawnPictureV1(instance: string, surface: string, dataUrl: string | null): () => void {
-  const surfaces = offered.get(instance) ?? new Map<string, string | null>();
-  offered.set(instance, surfaces.set(surface, dataUrl));
+  const surfaces = offered.get(instance) ?? new Map<string, PictureOffer>();
+  const offer = { dataUrl };
+  offered.set(instance, surfaces.set(surface, offer));
   return () => {
-    if (surfaces.get(surface) !== dataUrl) return;
+    if (surfaces.get(surface) !== offer) return;
     surfaces.delete(surface);
     if (!surfaces.size && offered.get(instance) === surfaces) offered.delete(instance);
   };
@@ -24,6 +26,6 @@ export function offerDrawnPictureV1(instance: string, surface: string, dataUrl: 
 export function drawnPictureV1(instance: string): DrawnPictureV1 | null {
   const surfaces = offered.get(instance);
   if (!surfaces) return null;
-  const ready = [...surfaces.values()].find((url) => url !== null);
+  const ready = [...surfaces.values()].find((offer) => offer.dataUrl !== null)?.dataUrl;
   return ready ? dataUrlBytesV1(ready) : "later";
 }

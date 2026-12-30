@@ -1,0 +1,15 @@
+{
+  "owner": "Asset",
+  "field": "extras",
+  "anchor": [
+    1,
+    0,
+    5
+  ],
+  "foreign": [
+    1,
+    0,
+    4
+  ],
+  "payloadFixture": "frontier-pack.json"
+}

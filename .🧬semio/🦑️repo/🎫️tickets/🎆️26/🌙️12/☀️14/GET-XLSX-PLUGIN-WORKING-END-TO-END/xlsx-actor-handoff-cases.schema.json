@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "outcome"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "original-shared",
+              "foreign-source",
+              "equal-text-foreign-owner",
+              "denied-alias",
+              "cancel-before-alias",
+              "conflicting-publication",
+              "preview-no-publication",
+              "worker-closes-first",
+              "host-closes-first"
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "ok",
+              "refuse",
+              "wait"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

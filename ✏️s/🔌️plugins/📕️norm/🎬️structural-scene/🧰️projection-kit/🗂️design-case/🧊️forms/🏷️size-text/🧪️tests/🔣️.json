@@ -1,0 +1,17 @@
+[
+  {"entered": [59.9, 0.3, 0.5], "drawn": [59.9, 0.3, 0.5], "unit": "m", "size": "59.90 x 0.30 x 0.50 m", "note": null, "shown": null},
+  {"entered": [60.0, 0.3, 0.5], "drawn": [60.0, 0.3, 0.5], "unit": "m", "size": "60.00 x 0.30 x 0.50 m", "note": null, "shown": null},
+  {"entered": [60.001, 0.3, 0.5], "drawn": [60.0, 0.3, 0.5], "unit": "m", "size": "60.001 x 0.30 x 0.50 m", "note": "shortened", "shown": "60.00 x 0.30 x 0.50 m"},
+  {"entered": [72.0, 0.3, 0.5], "drawn": [60.0, 0.3, 0.5], "unit": "m", "size": "72.00 x 0.30 x 0.50 m", "note": "shortened", "shown": "60.00 x 0.30 x 0.50 m"},
+  {"entered": [0.0, 0.3, 0.5], "drawn": [4.0, 0.3, 0.5], "unit": "m", "size": "0.00 x 0.30 x 0.50 m", "note": "shows", "shown": "4.00 x 0.30 x 0.50 m"},
+  {"entered": [0.001, 0.3, 0.5], "drawn": [0.002, 0.3, 0.5], "unit": "m", "size": "0.001 x 0.30 x 0.50 m", "note": "shows", "shown": "0.002 x 0.30 x 0.50 m"},
+  {"entered": [1e+27, 0.3, 0.5], "drawn": [60.0, 0.3, 0.5], "unit": "m", "size": "1.00e27 x 0.30 x 0.50 m", "note": "shortened", "shown": "60.00 x 0.30 x 0.50 m"},
+  {"entered": [1.7976931348623157e+308, 0.3, 0.5], "drawn": [60.0, 0.3, 0.5], "unit": "m", "size": "1.80e308 x 0.30 x 0.50 m", "note": "shortened", "shown": "60.00 x 0.30 x 0.50 m"},
+  {"entered": [0.365, 0.0125, 0.5], "drawn": [0.365, 0.0125, 0.5], "unit": "m", "size": "0.365 x 0.0125 x 0.50 m", "note": null, "shown": null},
+  {"entered": [0.365, 0.3, 0.5], "drawn": [0.3333333333333333, 0.3, 0.5], "unit": "m", "size": "0.365 x 0.30 x 0.50 m", "note": "shortened", "shown": "0.333 x 0.30 x 0.50 m"},
+  {"entered": [0.0125, 0.3, 0.5], "drawn": [0.0125, 0.3, 0.5], "unit": "mm", "size": "12.5 × 300 × 500 mm", "note": null, "shown": null},
+  {"entered": [0.1224744871391589, 0.1224744871391589, 4.0], "drawn": [0.1224744871391589, 0.1224744871391589, 4.0], "unit": "mm", "size": "122 × 122 × 4000 mm", "note": null, "shown": null},
+  {"entered": [8.0, 4.0, 0.25], "drawn": [8.0, 4.0, 0.25], "unit": "mm", "size": "8000 × 4000 × 250 mm", "note": null, "shown": null},
+  {"entered": [36.0, 9.0, 0.25], "drawn": [12.0, 6.0, 0.25], "unit": "mm", "size": "36000 × 9000 × 250 mm", "note": "shortened", "shown": "12000 × 6000 × 250 mm"},
+  {"entered": [1.7976931348623157e+308, 4.0, 0.25], "drawn": [12.0, 4.0, 0.25], "unit": "mm", "size": "1.80e308 x 4.00 x 0.25 m", "note": "shortened", "shown": "12.00 x 4.00 x 0.25 m"}
+]

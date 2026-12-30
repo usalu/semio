@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "exact",
+      "suffix": "?h=$TAG",
+      "accepted": true
+    },
+    {
+      "name": "wrong-tag",
+      "suffix": "?h=00000000000000000000000000000000",
+      "accepted": false
+    },
+    {
+      "name": "user-query",
+      "suffix": "?user=private",
+      "accepted": false
+    },
+    {
+      "name": "duplicate-tags",
+      "suffix": "?h=$TAG&h=$TAG",
+      "accepted": false
+    },
+    {
+      "name": "encoded-tag",
+      "suffix": "?h=%33$TAIL",
+      "accepted": false
+    },
+    {
+      "name": "fragment",
+      "suffix": "?h=$TAG#x",
+      "accepted": false
+    },
+    {
+      "name": "bare",
+      "suffix": "",
+      "accepted": false
+    }
+  ]
+}

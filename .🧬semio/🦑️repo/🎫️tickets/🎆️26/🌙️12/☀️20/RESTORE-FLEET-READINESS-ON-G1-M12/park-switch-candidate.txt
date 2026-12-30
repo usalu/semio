@@ -1,0 +1,13 @@
+/** 🧷 Allows replica mutation only after observing marker absence in the same physical origin directory. */
+export async function parkAllowsSyncV1(storeRoot:string,origin:string):Promise<boolean>{
+ const marker=recordOf(storeRoot,origin),directory=dirname(marker);
+ try{
+  const before=await lstat(directory,{bigint:true});
+  if(!before.isDirectory())return false;
+  try{await lstat(marker);return false;}
+  catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")return false;}
+  const after=await lstat(directory,{bigint:true});
+  return after.isDirectory()&&before.dev===after.dev&&before.ino===after.ino
+   &&before.mtimeNs===after.mtimeNs&&before.ctimeNs===after.ctimeNs;
+ }catch{return false;}
+}

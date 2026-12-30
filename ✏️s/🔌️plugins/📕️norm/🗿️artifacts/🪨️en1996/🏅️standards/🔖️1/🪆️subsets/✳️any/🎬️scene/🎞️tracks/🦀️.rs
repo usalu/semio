@@ -27,7 +27,7 @@ fn overlay(wall: &MasonryWall, pose: &WallPose, out: &mut Out) {
     let fields: Vec<ScalarField> = FIRE_CLASSES.iter().map(|&rei| ScalarField { id: format!("fire-demand@{rei}"), unit: QuantityKind::Dimensionless, samples: FieldSamples::Vertex { values: vec![fire_demand(wall, rei); ROWS * COLUMNS] } }).collect();
     let name = loc(&format!("{} – fire thickness demand", wall.label_en), &format!("{} – Brandschutz-Dickenbedarf", wall.label_de));
     let mut spec = Spec::new(EntityKind::Surface, format!("{}:fire-field", wall.id), Geometry::Surface(SurfaceGeometry { shape: SurfaceShape::Grid { grid } }), MaterialRole::Neutral, LAYER_FIRE, name);
-    spec.detail = loc("tabulated minimum thickness over wall thickness for the fire class R (EN 1996-1-2)", "tabellierte Mindestdicke bezogen auf die Wanddicke für die Feuerwiderstandsklasse R (EN 1996-1-2)");
+    spec.detail = loc("tabulated minimum thickness over wall thickness for the fire class REI (EN 1996-1-2)", "tabellierte Mindestdicke bezogen auf die Wanddicke für die Feuerwiderstandsklasse REI (EN 1996-1-2)");
     spec.channel = Some(ColourChannel::Fields { active: fields[0].id.clone(), fields });
     spec.opacity = 0.75;
     out.push(spec, &points);
@@ -49,7 +49,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         return;
     }
     out.global();
-    let stops: Vec<(f64, String, String)> = FIRE_CLASSES.iter().map(|r| (f64::from(*r) * 60.0, format!("fire-demand@{r}"), format!("R {r}"))).collect();
+    let stops: Vec<(f64, String, String)> = FIRE_CLASSES.iter().map(|r| (f64::from(*r) * 60.0, format!("fire-demand@{r}"), format!("REI {r}"))).collect();
     let rows: Vec<(f64, &str, &str, &str)> = stops.iter().map(|(at, id, name)| (*at, id.as_str(), name.as_str(), name.as_str())).collect();
     if let Some(track) = kit_tracks::timed("fire", TrackKind::Time, ("Fire resistance class", "Feuerwiderstandsklasse"), &rows) {
         out.track(track);

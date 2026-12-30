@@ -1,0 +1,174 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Repository tool verification report / Repository-Werkzeugprüfung",
+  "definitions": {
+    "Protocol": {"const":{"argument":"--render-tool-verification-v1","environment":"SEMIO_TOOL_REPORT_EXECUTABLE","maximumBytes":262144,"maximumRows":256,"maximumLines":8}},
+    "NativeVersion": {"const":{
+      "arguments":["tools","verify"],
+      "locator":{"kind":"provisioned","family":"native"},
+      "interpreter":{
+        "kind":"python",
+        "registryOwner":"python",
+        "registryMode":"inherit",
+        "layout":"/python/layout/interpreters",
+        "seriesPrefix":"cpython-",
+        "marker":".toolchain.json",
+        "executables":{"unix":["bin","python3"],"windows":["python.exe"]}
+      },
+      "pinFormat":"json",
+      "toolchainsFile":"🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json",
+      "runtimeProbe":{
+          "assistantScript": {"registryOwner": "bun", "locator": {"kind": "hook"}, "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🟨️.mjs", "verifyArgument": "verify"},
+        "registryMode":"inherit",
+        "cargoInstalled":{
+          "registryOwner":"cargo",
+          "registryMode":"admit",
+          "partition":"rust",
+          "segments":["cargo","home","bin"],
+          "literal":["wasm-pack","trunk"],
+          "lock":{"id":"wasm-bindgen","file":"Cargo.lock","pattern":"^name = \"wasm-bindgen\"\\r?\\nversion = \"([^\"]+)\"$","flags":"m","name":"name = \"wasm-bindgen\"","versionPrefix":"version = \"","maximumBytes":16777216},
+          "registeredQuery":{"command":"cargo","argumentsPrefix":["--version"]}
+        },
+        "packaged":{
+          "micromamba":{
+            "registryMode":"admit",
+            "locator":{"kind":"hook"},
+            "pinPointer":"/micromamba/version",
+            "distributions":"/micromamba/assets",
+            "architecture":"architecture",
+            "requiredPlatform":"darwin",
+            "verifyArgument":"verify-micromamba",
+            "unavailable":"The pinned micromamba is missing or differs from its pin"
+          },
+          "bazel":{
+            "registryMode":"admit",
+            "locator":{"kind":"provisioned","family":"bazel","executable":"bazel"},
+            "pinPointer":"/definitions/Release/const/version",
+            "distributions":"/definitions/Release/const/distributions",
+            "architecture":"arch"
+          },
+          "wasm-opt":{
+            "registryMode":"admit",
+            "locator":{"kind":"provisioned","family":"binaryen","executable":"wasm-opt"},
+            "pinPointer":"/definitions/Release/const/version",
+            "distributions":"/definitions/Release/const/platforms",
+            "architecture":"architecture",
+            "pattern":"version_?(\\d+)",
+            "prefix":"version"
+          }
+        },
+        "dotnet":{
+          "registryMode":"admit",
+          "pinPointer":"/dotnet/sdk",
+          "probe":{"mode":"listed","arguments":["--list-sdks"],"pattern":"^({pin}) \\["},
+          "lineSuffix":" [",
+          "locators":[
+            {"kind":"provisioned","family":"dotnet","executable":"dotnet"},
+            {"kind":"path","names":["dotnet"],"directories":["$DOTNET_ROOT","~/.dotnet"]}
+          ],
+          "assetFile":"🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧬️schema/🔣️.json",
+          "assets":"/definitions/Pins/const/assets",
+          "installers":{"posix":"dotnet-install","windows":"dotnet-install-powershell"},
+          "binaries":{"posix":["dotnet"],"windows":["dotnet.exe"]}
+        },
+        "bun":{
+          "locator":{"kind":"provisioned","family":"bun","executable":"bun"},
+          "pinFormat":"regex",
+          "packageManagerKey":"packageManager",
+          "packageManagerPrefix":"bun@",
+          "launcherLibc":["any","gnu"],
+          "releaseFile":"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🟦️bun/🧬️schema/🔣️.json",
+          "releasePointer":"/definitions/Release/const"
+        },
+        "chromium":{
+          "registryOwner":"playwright",
+          "registryMode":"inherit",
+          "locator":{"kind":"hook"},
+          "bundle":["lib","coreBundle.js"],
+          "browserEnvironment":"PLAYWRIGHT_BROWSERS_PATH",
+          "cacheRoot":[".🧬semio","🦑️repo","⚡️cache"],
+          "cachePrefix":"chromium-",
+          "locationPrefix":"repo-browser-location "
+        },
+        "printToolchain":{
+          "registryMode":"admit",
+          "locator":{"kind":"hook"},
+          "verifyArgument":"verify",
+          "pinPointer":"/version"
+        },
+        "nodeAddon":{
+          "registryOwner":"node",
+          "registryMode":"inherit",
+          "locator":{"kind":"hook"},
+          "verifyArgument":"verify",
+          "unavailable":{"en":"The Node native core is missing at {file}.","de":"Der native Node-Kern fehlt unter {file}."},
+          "observationFailed":{"en":"Could not read the Node native core state.","de":"Der Zustand des nativen Node-Kerns konnte nicht gelesen werden."}
+        },
+        "node":{
+          "locatorKinds":["bootstrap-node","path"],
+          "pinFormat":"rows"
+        },
+        "rustup":{
+          "locator":{"kind":"path","names":["rustup"],"directories":["~/.cargo/bin"]},
+          "registryOwner":"rustup",
+          "registryMode":"none",
+          "admission":{"operation":"tool-query","kind":"script"},
+          "environment":{"RUSTUP_AUTO_INSTALL":"0"},
+          "readOnly":{"rust":["show","active-toolchain"],"rustup":["--version"]},
+          "managerPinFormat":"rows",
+          "toolchainPinFormat":"regex",
+          "channelKey":"channel",
+          "channelPattern":"^channel\\s*=\\s*\"([^\"]+)\"",
+          "nightlyPrefix":"nightly-",
+          "nightlyCapture":"(nightly-\\d{4}-\\d{2}-\\d{2})"
+        }
+      },
+      "maximumRows":256,
+      "versionCapture":"(\\d+\\.\\d+\\.\\d+)",
+        "portableCapture": "(\\d+\\.\\d+p\\d+)",
+        "probeTimeoutMilliseconds": 15000,
+        "probeConcurrency": 4,
+        "timeoutMessage": {"en": "{tool} did not answer within {seconds} s.", "de": "{tool} hat nicht innerhalb von {seconds} s geantwortet."},
+      "pathTools":[
+        {"id":"go","distribution":"/go/tool"},
+        {"id":"uv","distribution":"/python/tool"},
+        {"id":"cmake","distribution":"/cmake/cmake"},
+        {"id":"ninja","distribution":"/cmake/ninja"}
+      ],
+      "maximumProbeBytes":65536,
+      "maximumProbeLines":256,
+      "runtime":{"en":"Runtime: native Repo","de":"Laufzeit: natives Repo"}
+    }},
+    "Tool": {
+      "type":"object","additionalProperties":false,"required":["id","pin","found","status","location"],
+      "properties":{
+        "id":{"type":"string","minLength":1},"pin":{"type":"string"},
+        "found":{"type":["string","null"]},"location":{"type":["string","null"]},"message":{"type":"string"},
+        "status":{"enum":["ok","missing","differs","failed","deferred"]}
+      }
+    },
+    "GoProbe": {
+      "type":"object","additionalProperties":false,"required":["policy","pin","location","output"],
+      "properties":{
+        "policy":{"type":"object"},
+        "pin":{"type":"string"},
+        "location":{"type":"string","minLength":1},
+        "output":{"type":"string","maxLength":65536}
+      }
+    },
+    "Request": {
+      "type":"object","additionalProperties":false,"required":["version","language","catalogue","runtime"],
+      "oneOf":[{"required":["reports"]},{"required":["goProbe"]}],
+      "properties":{
+        "version":{"const":1},"language":{"enum":["en","de",null]},"catalogue":{"type":"object"},
+        "reports":{"type":"array","maxItems":256,"items":{"$ref":"#/definitions/Tool"}},
+        "goProbe":{"$ref":"#/definitions/GoProbe"},
+        "runtime":{"oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["version","path"],"properties":{"version":{"type":"string"},"path":{"type":"string"}}}]}
+      }
+    },
+    "Response": {
+      "type":"object","additionalProperties":false,"required":["version","exit","lines"],
+      "properties":{"version":{"const":1},"exit":{"enum":[0,1]},"lines":{"type":"array","items":{"type":"string"},"maxItems":260}}
+    }
+  }
+}

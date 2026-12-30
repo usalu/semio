@@ -1,0 +1,833 @@
+git part A (LIVE, apply early): the daemon and the boot stage change none of a person's git files. Sync on and off.
+
+- .git/index.lock is never removed: a stale one is named once, with its age and the command.
+- A .git/config git cannot parse is never replaced; .git/shallow never removed; .git/info/exclude never emptied;
+  commit.template never unset. Each is reported in English and German with what a person does by hand: `repo doctor
+  --fix` (the real flag; there is no --repair) handles no git case today.
+- No sweep of pack files or multi-pack-index. joinV1 included.
+- Pinned config keys (part B, unchanged here) are no longer set while sync is off.
+- Both engines (script and native). semio-pin and semio-canary unchanged (part B).
+- A person's exclude rules are no divergence: guards.infoExclude leaves the comparison between machines (attest, fleet,
+  schema, fixtures) and the preflight only notes them. trackedIgnored stays a warning of this machine. Hints, not failures.
+- `repo replica status` (not --json) names the findings on demand, sync on or off. `repo doctor` does not yet.
+
+NEEDS A SUPERVISOR RESTART for the lock part: a running boot stage keeps the old reclaimer in memory until it restarts.
+Not run, not type-checked; rustfmt parse only.
+
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts
+@@ -402,7 +402,28 @@
+  return roots.some(root=>root!==""&&slashed(worktree).startsWith(slashed(root)));
+ }
+ 
+-/** 🛠️ Normalises `.git/config` through git itself for this machine: `core.autocrlf=false`, `core.safecrlf=false`, `core.eol=lf`, `core.protectNTFS=true`, `core.protectHFS=true`, `core.longpaths=true` on Windows, `core.filemode` (false on Windows), `core.symlinks` and `core.ignorecase` from probes of the worktree volume, `core.precomposeunicode=true` on macOS, `core.fsmonitor` (`true` on macOS and Windows, where git has a built-in file system monitor, so that the `git status` of the human tools reads the changed paths from a daemon instead of walking 300 000 files, 27 s down to 7 s on a loaded host and a daemon below 1 % of one core; `false` elsewhere; the processes of the replica pin `core.fsmonitor=false` themselves, see `GIT_PINS_V1`), `core.untrackedCache=true` and `index.version=4` (a smaller index and a cache of untracked directories for plain `git status`; `feature.manyFiles` is not used because it is a bundle that may grow other switches), `gc.auto=0`, `gc.autoPackLimit=0`, `gc.autoDetach=false`, `gc.writeCommitGraph=false`, `fetch.writeCommitGraph=false`, `receive.autogc=false`, `maintenance.auto=false` (no git client repacks or rewrites commit graphs on its own under the replica), `core.logallrefupdates=true`, removes a `commit.template` that points outside the worktree, and empties `.git/info/exclude` (its rules hide files from the git status of one machine only and so made its view differ from the others'; the previous text is kept under `.cache/f/lost/<ms>-info-exclude`). Remote, branch and user sections are untouched; only keys that differ are written. Returns the keys it changed; never throws. */
++/** 🔒️ The private git settings of this worktree, which the sync names and leaves as they are: the number of rules in `.git/info/exclude` and a `commit.template` that points outside the worktree. */
++export async function gitPrivateSettingsV1(worktree:string,signal?:AbortSignal):Promise<Readonly<{excludeRules:number;commitTemplate:string|null}>>{
++ const excludeRules=(await readFile(join(worktree,".git","info","exclude"),"utf8").catch(()=>"")).split("\n").map(line=>line.trim()).filter(line=>line!==""&&!line.startsWith("#")).length;
++ const template=text(await git(worktree,["config","--local","--get","commit.template"],{signal}));
++ if(template===null||template==="")return {excludeRules,commitTemplate:null};
++ const expanded=template.startsWith("~")?join(process.env.HOME??process.env.USERPROFILE??"",template.slice(1)):template,away=relative(resolve(worktree),resolve(worktree,expanded));
++ return {excludeRules,commitTemplate:away.startsWith("..")||isAbsolute(away)?template:null};
++}
++
++/** 🩺️ What `repo replica status` says about the git files of this worktree, looked up when asked, so also while sync is off: a lock older than two minutes, a config git cannot parse, a shallow marker, private exclude rules and a `commit.template` outside the worktree. Reads only. */
++export async function gitHintsV1(worktree:string,signal?:AbortSignal,now:number=Date.now()):Promise<readonly Readonly<{key:string;variables:Readonly<Record<string,string|number>>}>[]>{
++ const hints:{key:string;variables:Record<string,string|number>}[]=[],lock=await stat(join(worktree,".git","index.lock")).catch(()=>undefined);
++ if(lock!==undefined&&now-lock.mtimeMs>120_000)hints.push({key:"status.git.lock",variables:{seconds:Math.floor((now-lock.mtimeMs)/1000)}});
++ if(await gitBrokenV1(worktree,signal)==="config-unreadable")hints.push({key:"status.git.config",variables:{}});
++ if(await stat(join(worktree,".git","shallow")).then(()=>true,()=>false))hints.push({key:"status.git.shallow",variables:{}});
++ const mine=await gitPrivateSettingsV1(worktree,signal);
++ if(mine.excludeRules>0)hints.push({key:"status.git.exclude",variables:{count:mine.excludeRules}});
++ if(mine.commitTemplate!==null)hints.push({key:"status.git.template",variables:{path:mine.commitTemplate}});
++ return hints;
++}
++
++/** 🛠️ Normalises `.git/config` through git itself for this machine: `core.autocrlf=false`, `core.safecrlf=false`, `core.eol=lf`, `core.protectNTFS=true`, `core.protectHFS=true`, `core.longpaths=true` on Windows, `core.filemode` (false on Windows), `core.symlinks` and `core.ignorecase` from probes of the worktree volume, `core.precomposeunicode=true` on macOS, `core.fsmonitor` (`true` on macOS and Windows, where git has a built-in file system monitor, so that the `git status` of the human tools reads the changed paths from a daemon instead of walking 300 000 files, 27 s down to 7 s on a loaded host and a daemon below 1 % of one core; `false` elsewhere; the processes of the replica pin `core.fsmonitor=false` themselves, see `GIT_PINS_V1`), `core.untrackedCache=true` and `index.version=4` (a smaller index and a cache of untracked directories for plain `git status`; `feature.manyFiles` is not used because it is a bundle that may grow other switches), `gc.auto=0`, `gc.autoPackLimit=0`, `gc.autoDetach=false`, `gc.writeCommitGraph=false`, `fetch.writeCommitGraph=false`, `receive.autogc=false`, `maintenance.auto=false` (no git client repacks or rewrites commit graphs on its own under the replica), `core.logallrefupdates=true`, and leaves `.git/info/exclude` and `commit.template` as they are (`gitPrivateSettingsV1` names them). Remote, branch and user sections are untouched; only keys that differ are written. Returns the keys it changed; never throws. */
+ export async function normaliseGitConfigV1(worktree:string,platform:NodeJS.Platform=process.platform,signal?:AbortSignal,temporary:readonly string[]=[tmpdir(),"/tmp","/private/tmp","/var/tmp"]):Promise<readonly string[]>{
+  try{
+   if(!await gitPresentV1(worktree,signal))return [];
+@@ -422,12 +443,6 @@
+   for(const [key,value] of wanted){
+    if(current.get(key.toLowerCase())===value)continue;
+    if((await git(worktree,["config","--local",key,value],{signal}))?.code===0)changed.push(key);
+-  }
+-  if(await clearInfoExcludeV1(worktree)!==null)changed.push("info/exclude");
+-  const template=current.get("commit.template");
+-  if(template!==undefined){
+-   const expanded=template.startsWith("~")?join(process.env.HOME??process.env.USERPROFILE??"",template.slice(1)):template,inside=!relative(resolve(worktree),resolve(worktree,expanded)).startsWith("..")&&!isAbsolute(relative(resolve(worktree),resolve(worktree,expanded)));
+-   if(!inside&&(await git(worktree,["config","--local","--unset-all","commit.template"],{signal}))?.code===0)changed.push("commit.template");
+   }
+   return changed;
+  }catch{return [];}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🔧️config.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🔧️config.ts
+@@ -2,7 +2,7 @@
+ import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+-import {gitBrokenV1,normaliseGitConfigV1,repairGitConfigV1,repairGitShallowV1} from "../🟦️.ts";
++import {gitBrokenV1,gitPrivateSettingsV1,normaliseGitConfigV1,repairGitConfigV1,repairGitShallowV1} from "../🟦️.ts";
+ 
+ setDefaultTimeout(120_000);
+ const scratch:string[]=[];
+@@ -34,21 +34,17 @@
+  expect(readdirSync(join(root,".git")).includes("config")).toBe(false);
+ });
+ 
+-posix("machine-local ignore rules in .git/info/exclude are emptied, kept once under lost, and a view no longer differs from a machine without them",async()=>{
++posix("machine-local ignore rules in .git/info/exclude stay as they are and are counted",async()=>{
+  const root=repository(),exclude=join(root,".git","info","exclude");
+  mkdirSync(join(root,".git","info"),{recursive:true});
+  writeFileSync(exclude,"# comment\nscratch/\n*.sample\n");
+  writeFileSync(join(root,"b.sample"),"x\n");mkdirSync(join(root,"scratch"));writeFileSync(join(root,"scratch","y.txt"),"y\n");
+  const hidden=run(root,"status","--porcelain");
+  expect(hidden).not.toContain("b.sample");
+- expect(await normaliseGitConfigV1(root)).toContain("info/exclude");
+- expect(run(root,"status","--porcelain")).toContain("b.sample");
+- expect(run(root,"status","--porcelain")).toContain("scratch/");
+- const kept=readdirSync(join(root,".cache","f","lost")).filter(name=>name.endsWith("-info-exclude"));
+- expect(kept).toHaveLength(1);
+- expect(readFileSync(join(root,".cache","f","lost",kept[0]!),"utf8")).toBe("# comment\nscratch/\n*.sample\n");
+  expect(await normaliseGitConfigV1(root)).not.toContain("info/exclude");
+- expect(readdirSync(join(root,".cache","f","lost")).filter(name=>name.endsWith("-info-exclude"))).toHaveLength(1);
++ expect(readFileSync(exclude,"utf8")).toBe("# comment\nscratch/\n*.sample\n");
++ expect(run(root,"status","--porcelain")).toBe(hidden);
++ expect((await gitPrivateSettingsV1(root)).excludeRules).toBe(2);
+ });
+ 
+ posix("a shallow boundary over a history that is fully present is removed and kept in lost, and git reads every commit again",async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🟦️.ts
+@@ -72,11 +72,11 @@
+  cli(root,["config","core.autocrlf","true"]);cli(root,["config","core.filemode","false"]);cli(root,["config","core.fsmonitor","true"]);Bun.spawnSync(["git","config","--unset","core.precomposeunicode"],{cwd:root,env:environment});
+  cli(root,["config","remote.origin.url","https://example.test/r.git"]);cli(root,["config","user.name","kept"]);cli(root,["config","commit.template","/somewhere/else/template.txt"]);
+  const changed=await normaliseGitConfigV1(root,"linux");
+- expect(changed).toEqual(expect.arrayContaining(["core.autocrlf","core.filemode","core.fsmonitor","core.untrackedCache","index.version","gc.auto","gc.autoPackLimit","gc.autoDetach","gc.writeCommitGraph","fetch.writeCommitGraph","receive.autogc","maintenance.auto","commit.template"]));
++ expect(changed).toEqual(expect.arrayContaining(["core.autocrlf","core.filemode","core.fsmonitor","core.untrackedCache","index.version","gc.auto","gc.autoPackLimit","gc.autoDetach","gc.writeCommitGraph","fetch.writeCommitGraph","receive.autogc","maintenance.auto"]));
+  const value=(key:string)=>{const result=Bun.spawnSync(["git","config","--local","--get",key],{cwd:root,env:environment,stdout:"pipe"});return result.exitCode===0?result.stdout.toString().trim():null;};
+  expect(value("core.autocrlf")).toBe("false");expect(value("core.filemode")).toBe("true");expect(value("core.fsmonitor")).toBe("false");expect(value("core.untrackedCache")).toBe("true");expect(value("index.version")).toBe("4");expect(value("gc.auto")).toBe("0");
+  expect(value("gc.autopacklimit")).toBe("0");expect(value("gc.autodetach")).toBe("false");expect(value("gc.writecommitgraph")).toBe("false");expect(value("fetch.writecommitgraph")).toBe("false");expect(value("receive.autogc")).toBe("false");
+- expect(value("maintenance.auto")).toBe("false");expect(value("core.logallrefupdates")).toBe("true");expect(value("core.symlinks")).not.toBeNull();expect(value("commit.template")).toBeNull();
++ expect(value("maintenance.auto")).toBe("false");expect(value("core.logallrefupdates")).toBe("true");expect(value("core.symlinks")).not.toBeNull();expect(value("commit.template")).toBe("/somewhere/else/template.txt");
+  expect(value("remote.origin.url")).toBe("https://example.test/r.git");expect(value("user.name")).toBe("kept");
+  expect(await normaliseGitConfigV1(root,"linux")).toEqual([]);
+  expect(await normaliseGitConfigV1(root,"darwin")).toEqual(["core.precomposeunicode"]);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🩹️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🩹️.rs
+@@ -66,23 +66,16 @@
+ }
+ 
+ #[test]
+-fn info_exclude_rules_are_emptied_kept_once_and_the_pins_are_set_once() {
++fn the_pins_are_set_once_and_info_exclude_and_commit_template_stay_and_are_named() {
+     if !has_git() { return; }
+     let root = committed();
+     put(&root, ".git/info/exclude", "# comment\nscratch/\n*.sample\n");
+-    put(&root, "b.sample", "x\n");
+-    assert!(!cli(&root, &["status", "--porcelain"], None, &[]).contains("b.sample"));
++    cli(&root, &["config", "--local", "commit.template", "/outside/template"], None, &[]);
+     let changed = heal::normalise_git_config(&Process, &root, "linux", &no);
+-    assert!(changed.contains(&"info/exclude".to_owned()) && changed.contains(&"core.eol".to_owned()) && changed.contains(&"index.version".to_owned()), "{changed:?}");
+-    assert!(cli(&root, &["status", "--porcelain"], None, &[]).contains("b.sample"));
+-    let kept: Vec<_> = fs::read_dir(root.join(".cache/f/lost")).unwrap().filter_map(|entry| entry.ok()).filter(|entry| entry.file_name().to_string_lossy().ends_with("-info-exclude")).collect();
+-    assert_eq!(kept.len(), 1);
+-    assert_eq!(fs::read_to_string(kept[0].path()).unwrap(), "# comment\nscratch/\n*.sample\n");
+-    assert_eq!(cli(&root, &["config", "--local", "core.eol"], None, &[]).trim(), "lf");
+-    assert!(heal::normalise_git_config(&Process, &root, "linux", &no).iter().all(|name| name != "info/exclude"));
++    assert!(changed.contains(&"core.eol".to_owned()) && changed.contains(&"index.version".to_owned()) && changed.iter().all(|name| name != "info/exclude" && name != "commit.template"), "{changed:?}");
++    assert_eq!(fs::read_to_string(root.join(".git/info/exclude")).unwrap(), "# comment\nscratch/\n*.sample\n");
++    assert_eq!(heal::private_settings(&Process, &root, &no), (2, Some("/outside/template".to_owned())));
+     assert!(heal::normalise_git_config(&Process, &scratch("none"), "linux", &no).is_empty());
+-    cli(&root, &["config", "--local", "commit.template", "/outside/template"], None, &[]);
+-    assert!(heal::normalise_git_config(&Process, &root, "linux", &no).contains(&"commit.template".to_owned()));
+     let _ = fs::remove_dir_all(root);
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🩹️heal/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🩹️heal/🦀️.rs
+@@ -78,7 +78,7 @@
+ 
+ fn resolved(path: &Path) -> PathBuf { fs::canonicalize(path).unwrap_or_else(|_| path.to_owned()) }
+ 
+-/// ⚙️ Pins the local config of a worktree to the keys the fleet needs and returns the names it changed (`info/exclude` and `commit.template` included); empty without git.
++/// ⚙️ Pins the local config of a worktree to the keys the fleet needs and returns the names it changed; `info/exclude` and `commit.template` are left as they are (`private_settings`). Empty without git.
+ pub fn normalise_git_config(runner: &dyn Runner, worktree: &Path, platform: &str, cancelled: &dyn Fn() -> bool) -> Vec<String> {
+     if !git_present(runner, worktree, cancelled) { return Vec::new(); }
+     let Some(listing) = git(runner, worktree, &["config", "--local", "--list", "-z"], cancelled) else { return Vec::new() };
+@@ -94,15 +94,18 @@
+         if current.get(&key.to_lowercase()) == Some(value) { continue; }
+         if git(runner, worktree, &["config", "--local", key, value], cancelled).is_some_and(|done| done.code == 0) { changed.push((*key).to_owned()); }
+     }
+-    if clear_info_exclude(worktree).is_some() { changed.push("info/exclude".into()); }
+-    if let Some(template) = current.get("commit.template") {
+-        let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).unwrap_or_default();
+-        let expanded = if let Some(rest) = template.strip_prefix('~') { format!("{home}{rest}") } else { template.clone() };
+-        let path = worktree.join(&expanded);
+-        let inside = !expanded.starts_with("..") && (Path::new(&expanded).is_relative() || Path::new(&expanded).starts_with(worktree)) && !path.components().any(|part| part == std::path::Component::ParentDir);
+-        if !inside && git(runner, worktree, &["config", "--local", "--unset-all", "commit.template"], cancelled).is_some_and(|done| done.code == 0) { changed.push("commit.template".into()); }
+-    }
+     changed
++}
++
++/// 🔒️ The private git settings of this worktree, which the sync names and leaves as they are: the number of rules in `.git/info/exclude` and a `commit.template` that points outside the worktree.
++pub fn private_settings(runner: &dyn Runner, worktree: &Path, cancelled: &dyn Fn() -> bool) -> (usize, Option<String>) {
++    let rules = rules_of(&fs::read_to_string(worktree.join(".git").join("info").join("exclude")).unwrap_or_default()).len();
++    let template = git(runner, worktree, &["config", "--local", "--get", "commit.template"], cancelled).filter(|done| done.code == 0).map(|done| String::from_utf8_lossy(&done.out).trim().to_owned()).filter(|template| {
++        let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).unwrap_or_default();
++        let expanded = template.strip_prefix('~').map_or_else(|| template.clone(), |rest| format!("{home}{rest}"));
++        expanded.starts_with("..") || Path::new(&expanded).is_absolute() && !Path::new(&expanded).starts_with(worktree) || worktree.join(&expanded).components().any(|part| part == std::path::Component::ParentDir)
++    });
++    (rules, template)
+ }
+ 
+ /// 🩹️ Why a repository cannot be read on this machine, in the order git meets it.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -2,7 +2,7 @@
+ import type {StalledSetV1} from "../🧳️change-sets/🟦️.ts";
+ import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+ import {lstat,readFile,readdir,stat,mkdir,writeFile} from "node:fs/promises";
+-import {gitBrokenV1} from "../../🌿️git/🟦️.ts";
++import {gitBrokenV1,gitHintsV1} from "../../🌿️git/🟦️.ts";
+ import {homedir,tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {isAbsolute,resolve} from "node:path";
+@@ -802,6 +802,7 @@
+    const local=await localReplicaV1(options);
+    say("status.local",{origin:options.originId,group:options.groupId,store:storeRoot});
+    sayLocal(local.sync,local.running,local.pid,say);
++   for(const hint of await gitHintsV1(options.worktree,signal))say(hint.key,hint.variables);
+    say("fleet.sweep.header");
+   }
+   const swept=await sweepFleet(storeRoot,signal,json?undefined:say);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/📖️texts/🔣️.json
+@@ -13,9 +13,21 @@
+    "en": "Git cannot read this repository: {reason}.",
+    "de": "Git kann dieses Repository nicht lesen: {reason}."
+   },
++  "git.config": {
++   "en": "Git cannot parse .git/config ({reason}). Nothing was changed. `git config --local --list` names the broken line; open .git/config and fix it.",
++   "de": "Git kann .git/config nicht lesen ({reason}). Nichts wurde geändert. `git config --local --list` nennt die fehlerhafte Zeile; öffne .git/config und korrigiere sie."
++  },
++  "git.exclude-rules": {
++   "en": "Some files are hidden from git on this machine only: .git/info/exclude holds {count} rule(s). The sync leaves them, and its file list does not come from them. `git status --ignored` shows what they hide; `git check-ignore -v <file>` names the rule.",
++   "de": "Einige Dateien sind nur auf diesem Rechner vor git verborgen: .git/info/exclude enthält {count} Regel(n). Der Abgleich lässt sie stehen, seine Dateiliste stammt nicht daraus. `git status --ignored` zeigt, was sie verbergen; `git check-ignore -v <Datei>` nennt die Regel."
++  },
++  "git.commit-template": {
++   "en": "commit.template points outside the worktree ({path}). The sync leaves it. `git config --local --show-origin --get commit.template` shows where it is set.",
++   "de": "commit.template zeigt aus dem Arbeitsbaum hinaus ({path}). Der Abgleich lässt es stehen. `git config --local --show-origin --get commit.template` zeigt, wo es gesetzt ist."
++  },
+   "git.shallow": {
+-   "en": "The Git history of this repository is shallow and cannot be repaired automatically.",
+-   "de": "Die Git-Historie dieses Repositorys ist flach und lässt sich nicht automatisch reparieren."
++   "en": "The history of this repository is cut by .git/shallow. Nothing was removed. `git fetch --unshallow` brings the missing history.",
++   "de": "Die Historie dieses Repositorys ist durch .git/shallow abgeschnitten. Nichts wurde entfernt. `git fetch --unshallow` holt die fehlende Historie."
+   },
+   "git.repaired": {
+    "en": "Git was repaired ({reason}).",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs
+@@ -1,9 +1,9 @@
+-//! 🌿️ The git side of the daemon loop: watches the health of the git folder of the worktree, repairs it and reaps stuck git daemons. Nothing below `.git` is published or applied.
++//! 🌿️ The git side of the daemon loop: watches the health of the git folder of the worktree, names what is wrong and what a person does about it without changing anything there, and reaps stuck git daemons. Nothing below `.git` is published or applied.
+ //! @see ../../../🌿️git/🚑️heal/🦀️.rs
+ 
+ use semio_framework_replica_git::{
+     daemons::{self, ReapPass, ReapPorts},
+-    heal::{git_broken, repair_git_config, repair_git_shallow},
++    heal::{git_broken, private_settings},
+     runner::Process,
+ };
+ use serde_json::{json, Value};
+@@ -67,25 +67,24 @@
+         if std::thread::Builder::new().name("fsmonitor-reap".to_owned()).spawn(move || { let _ = sender.send(daemons::reap(&*reaper, settle, confirm, grace, &|| false)); }).is_ok() { self.reaping = Some(receiver); }
+     }
+ 
+-    /// 🩺️ Every thirty seconds: whether git can read the repository of `worktree`, repairing a config it cannot parse and a shallow marker.
++    /// 🩺️ Every thirty seconds: whether git can read the repository of `worktree`, whether a shallow marker cuts it and which private settings differ; all only named.
+     pub fn watch(&mut self, worktree: &Path, now: u64, emit: &mut dyn FnMut(Value), cancelled: &dyn Fn() -> bool) {
+         self.reap_daemons(now, emit);
+         for (command, seconds) in semio_framework_replica_git::runner::take_overdue() { emit(note("error", "git.overdue", &[("command", command), ("seconds", seconds.to_string())])); }
+         if now < self.check_at { return; }
+         self.check_at = now + CHECK_MILLISECONDS;
+-        let mut reason = git_broken(&self.runner, worktree, cancelled).map(|broken| broken.name());
+-        if reason == Some("config-unreadable") && repair_git_config(&self.runner, worktree, now, cancelled) {
+-            emit(note("repaired", "git.repaired", &[("reason", "git-config".to_owned())]));
+-            reason = git_broken(&self.runner, worktree, cancelled).map(|broken| broken.name());
+-        }
++        let reason = git_broken(&self.runner, worktree, cancelled).map(|broken| broken.name());
+         if self.broken.is_some() && self.broken != reason { self.noted.remove(&format!("broken:{}", self.broken.unwrap_or_default())); emit(note("repaired", "git.repaired", &[("reason", "git-sound".to_owned())])); }
+         self.broken = reason;
+-        if let Some(name) = reason { self.once(&format!("broken:{name}"), "blocked", "git.broken", &[("reason", name.to_owned())], emit); }
++        if let Some(name) = reason { self.once(&format!("broken:{name}"), "blocked", if name == "config-unreadable" { "git.config" } else { "git.broken" }, &[("reason", name.to_owned())], emit); }
+         if now >= self.shallow_at {
+-            let shallow = worktree.join(".git").join("shallow").exists() && !repair_git_shallow(&self.runner, worktree, now, cancelled);
++            let shallow = worktree.join(".git").join("shallow").exists();
+             if shallow { self.shallow_at = now + SHALLOW_RETRY_MILLISECONDS; self.once("shallow", "blocked", "git.shallow", &[], emit); }
+             else if self.shallow { self.noted.remove("shallow"); emit(note("repaired", "git.repaired", &[("reason", "git-shallow".to_owned())])); }
+             self.shallow = shallow;
+         }
++        let (rules, template) = private_settings(&self.runner, worktree, cancelled);
++        if rules > 0 { self.once("exclude", "kept", "git.exclude-rules", &[("count", rules.to_string())], emit); } else { self.noted.remove("exclude"); }
++        if let Some(path) = template { self.once("template", "kept", "git.commit-template", &[("path", path)], emit); } else { self.noted.remove("template"); }
+     }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🦀️.rs
+@@ -9,7 +9,7 @@
+     record::{read_attestations, read_retirements},
+ };
+ use semio_framework_canary::{decide, publish_refusal, read_refusals, Input, Peer, Verdict, LIMITS};
+-use semio_framework_replica_converge::{clear_info_exclude, judgement_of, keep, write, Cleared, Converge, Event, Ports as ConvergePorts, Record};
++use semio_framework_replica_converge::{judgement_of, keep, write, Cleared, Converge, Event, Ports as ConvergePorts, Record};
+ use semio_framework_replica_engine::Replica;
+ use semio_framework_replica_engine_drift::{change_repair, read_repair, RepairState};
+ use semio_framework_replica_journal::read::read_flat_heads;
+@@ -119,7 +119,7 @@
+ impl ConvergePorts for Machine {
+     fn origin(&self) -> String { self.origin.clone() }
+     fn now(&self) -> u64 { semio_framework_replica_lock::wall_ms() }
+-    fn clear(&mut self) -> Result<Option<Cleared>, String> { Ok(semio_framework_replica_lock::sync_enabled(&self.worktree).then(|| clear_info_exclude(&self.worktree)).flatten()) }
++    fn clear(&mut self) -> Result<Option<Cleared>, String> { Ok(None) }
+     /// 🔇️ With sync off the record stays in the worktree; the refusal makes the next round with sync on send it.
+     fn publish(&mut self, record: &Record) -> Result<(), String> {
+         if !semio_framework_replica_lock::sync_enabled(&self.worktree) { keep(&self.worktree, record); return Err("sync off".to_owned()); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+@@ -640,6 +640,26 @@
+       "en": "Synchronization: on",
+       "de": "Synchronisierung: an"
+     },
++    "status.git.lock": {
++      "en": "A .git/index.lock is {seconds} s old; the sync removes none. If no program is writing, delete it: rm .git/index.lock",
++      "de": "Ein .git/index.lock ist {seconds} s alt; der Abgleich entfernt keines. Wenn kein Programm schreibt, lösche es: rm .git/index.lock"
++    },
++    "status.git.config": {
++      "en": "Git cannot parse .git/config; `git config --local --list` names the broken line.",
++      "de": "Git kann .git/config nicht lesen; `git config --local --list` nennt die fehlerhafte Zeile."
++    },
++    "status.git.shallow": {
++      "en": "The history is cut by .git/shallow; `git fetch --unshallow` brings it.",
++      "de": "Die Historie ist durch .git/shallow abgeschnitten; `git fetch --unshallow` holt sie."
++    },
++    "status.git.exclude": {
++      "en": "Note: {count} rule(s) in .git/info/exclude hide files from git on this machine only; `git status --ignored` shows them.",
++      "de": "Hinweis: {count} Regel(n) in .git/info/exclude verbergen Dateien nur auf diesem Rechner vor git; `git status --ignored` zeigt sie."
++    },
++    "status.git.template": {
++      "en": "Note: commit.template points outside the worktree ({path}).",
++      "de": "Hinweis: commit.template zeigt aus dem Arbeitsbaum hinaus ({path})."
++    },
+     "status.sync.off": {
+       "en": "Synchronization: off",
+       "de": "Synchronisierung: aus"
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔓️index-lock/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔓️index-lock/🟦️.ts
+@@ -1,5 +1,5 @@
+ import {execFile} from "node:child_process";
+-import {lstat,readlink,rm,stat} from "node:fs/promises";
++import {lstat,readlink,stat} from "node:fs/promises";
+ import {join} from "node:path";
+ 
+ /** 🧾️ One running process: its id, its full command line and its working directory (`null` when the operating system does not tell it, as on Windows). */
+@@ -83,13 +83,13 @@
+ }
+ 
+ /** 🧹️ The outcome of one sweep. */
+-export type LockSweepV1=Readonly<{action:"none"|"kept"|"removed";reason?:LockVerdictV1["reason"]|"changed";ageSeconds?:number;bytes?:number}>;
++export type LockSweepV1=Readonly<{action:"none"|"kept";reason?:LockVerdictV1["reason"]|"changed";ageSeconds?:number;bytes?:number}>;
+ 
+-/** 🔓️ Creates the reclaimer of a stale `.git/index.lock` of one repository: each `sweep` looks at the lock, decides with `judgeIndexLockV1`, looks again immediately before the removal and writes one bilingual line to `notice` when it removes the file. A lock with a live git process of this repository is never touched.
++/** 🔓️ Creates the watcher of a stale `.git/index.lock` of one repository: each `sweep` looks at the lock, decides with `judgeIndexLockV1`, looks again and writes one bilingual line to `notice`, once per lock, when it is stale: how old it is and what a person does. It never removes the file.
+  * @see https://git-scm.com/docs/git-status#_background_refresh */
+ export function createIndexLockReclaimerV1(options:Readonly<{root:string;notice:(line:string)=>void;table?:ProcessTableV1;platform?:NodeJS.Platform;now?:()=>number;minAgeMs?:number}>):Readonly<{sweep:()=>Promise<LockSweepV1>}>{
+  const {root,notice}=options,platform=options.platform??process.platform,now=options.now??Date.now,table=options.table??(()=>readProcessTableV1(platform)),lock=join(root,".git","index.lock");
+- let previous:LockSightV1|undefined,announced=false;
++ let previous:LockSightV1|undefined,announced=false,reported="";
+  const sightOf=async():Promise<LockSightV1|undefined>=>{const info=await stat(lock).catch(()=>undefined);return info===undefined||!info.isFile()?undefined:{ino:info.ino,size:info.size,mtimeMs:info.mtimeMs};};
+  return {async sweep(){
+   if(!await lstat(join(root,".git")).then(info=>info.isDirectory(),()=>false))return {action:"none"};
+@@ -104,10 +104,9 @@
+   }
+   const again=await sightOf();
+   if(again===undefined||again.ino!==sight.ino||again.size!==sight.size||again.mtimeMs!==sight.mtimeMs)return {action:"kept",reason:"changed",ageSeconds,bytes:sight.size};
+-  await rm(lock,{force:true}).catch(()=>{});
+-  previous=undefined;announced=false;
+-  notice(`Removed the stale .git/index.lock (${ageSeconds} s old, ${sight.size} bytes, no git process works on this repository) / Das verwaiste .git/index.lock wurde entfernt (${ageSeconds} s alt, ${sight.size} Bytes, kein git-Prozess arbeitet an diesem Repository)`);
+-  return {action:"removed",reason:"stale",ageSeconds,bytes:sight.size};
++  const seen=`${sight.ino}:${sight.mtimeMs}`;
++  if(reported!==seen){reported=seen;notice(`A .git/index.lock is ${ageSeconds} s old. No process named git was found; another program may hold it. Nothing was removed. If no editor or other tool is writing, delete it: rm .git/index.lock (Windows: del .git\\index.lock) / Ein .git/index.lock ist ${ageSeconds} s alt. Es wurde kein Prozess namens git gefunden; ein anderes Programm kann es halten. Nichts wurde entfernt. Wenn kein Editor oder anderes Werkzeug schreibt, lösche es: rm .git/index.lock (Windows: del .git\\index.lock)`);}
++  return {action:"kept",reason:"stale",ageSeconds,bytes:sight.size};
+  }};
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔓️index-lock/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔓️index-lock/🦀️.rs
+@@ -130,10 +130,10 @@
+ 
+ /// 🧹️ The outcome of one sweep.
+ #[derive(Clone, Debug, PartialEq)]
+-pub enum Sweep { None, Kept { reason: Reason, age_seconds: u64, bytes: u64 }, Removed { age_seconds: u64, bytes: u64 } }
++pub enum Sweep { None, Kept { reason: Reason, age_seconds: u64, bytes: u64 } }
+ 
+-/// 🔓️ The reclaimer of a stale `.git/index.lock`: each `sweep` looks at the lock, decides with `judge_index_lock`, looks again immediately before the removal and writes one bilingual line to `notice` when it removes the file.
+-pub struct Reclaimer<'a> { root: PathBuf, lock: PathBuf, platform: String, min_age_ms: Option<f64>, notice: Box<dyn FnMut(&str) + 'a>, table: Box<dyn FnMut() -> Option<Vec<ProcessEntry>> + 'a>, now: Box<dyn FnMut() -> f64 + 'a>, previous: Option<LockSight>, announced: bool }
++/// 🔓️ The reclaimer of a stale `.git/index.lock`: each `sweep` looks at the lock, decides with `judge_index_lock`, looks again and writes one bilingual line to `notice`, once per lock, when it is stale: how old it is and what a person does. It never removes the file.
++pub struct Reclaimer<'a> { root: PathBuf, lock: PathBuf, platform: String, min_age_ms: Option<f64>, notice: Box<dyn FnMut(&str) + 'a>, table: Box<dyn FnMut() -> Option<Vec<ProcessEntry>> + 'a>, now: Box<dyn FnMut() -> f64 + 'a>, previous: Option<LockSight>, announced: bool, reported: Option<LockSight> }
+ 
+ fn sight_of(lock: &Path) -> Option<LockSight> {
+     let info = fs::metadata(lock).ok().filter(|info| info.is_file())?;
+@@ -155,10 +155,10 @@
+ 
+     /// 🔓️ A reclaimer with injected table, clock, platform and minimum age.
+     pub fn with(root: &Path, platform: &str, min_age_ms: Option<f64>, notice: impl FnMut(&str) + 'a, table: impl FnMut() -> Option<Vec<ProcessEntry>> + 'a, now: impl FnMut() -> f64 + 'a) -> Self {
+-        Self { root: root.to_owned(), lock: root.join(".git").join("index.lock"), platform: platform.to_owned(), min_age_ms, notice: Box::new(notice), table: Box::new(table), now: Box::new(now), previous: None, announced: false }
++        Self { root: root.to_owned(), lock: root.join(".git").join("index.lock"), platform: platform.to_owned(), min_age_ms, notice: Box::new(notice), table: Box::new(table), now: Box::new(now), previous: None, announced: false, reported: None }
+     }
+ 
+-    /// 🧹️ Looks at the lock once and removes it when it is stale.
++    /// 🧹️ Looks at the lock once and names it when it is stale.
+     pub fn sweep(&mut self) -> Sweep {
+         if !fs::symlink_metadata(self.root.join(".git")).is_ok_and(|info| info.is_dir()) { return Sweep::None; }
+         let Some(sight) = sight_of(&self.lock) else { self.previous = None; self.announced = false; return Sweep::None };
+@@ -174,10 +174,10 @@
+             return Sweep::Kept { reason: verdict.reason, age_seconds, bytes };
+         }
+         if sight_of(&self.lock) != Some(sight) { return Sweep::Kept { reason: Reason::Changed, age_seconds, bytes }; }
+-        let _ = fs::remove_file(&self.lock);
+-        self.previous = None;
+-        self.announced = false;
+-        (self.notice)(&format!("Removed the stale .git/index.lock ({age_seconds} s old, {bytes} bytes, no git process works on this repository) / Das verwaiste .git/index.lock wurde entfernt ({age_seconds} s alt, {bytes} Bytes, kein git-Prozess arbeitet an diesem Repository)"));
+-        Sweep::Removed { age_seconds, bytes }
++        if self.reported != Some(sight) {
++            self.reported = Some(sight);
++            (self.notice)(&format!("A .git/index.lock is {age_seconds} s old. No process named git was found; another program may hold it. Nothing was removed. If no editor or other tool is writing, delete it: rm .git/index.lock (Windows: del .git\\index.lock) / Ein .git/index.lock ist {age_seconds} s alt. Es wurde kein Prozess namens git gefunden; ein anderes Programm kann es halten. Nichts wurde entfernt. Wenn kein Editor oder anderes Werkzeug schreibt, lösche es: rm .git/index.lock (Windows: del .git\\index.lock)"));
++        }
++        Sweep::Kept { reason: Reason::Stale, age_seconds, bytes }
+     }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔓️index-lock/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔓️index-lock/🧪️tests/🟦️.ts
+@@ -31,16 +31,16 @@
+  expect(verdict).toEqual(item.expect as typeof verdict);
+ });
+ 
+-test("a stale empty lock with no git process is removed with one bilingual line, and git works again",async()=>{
++test("a stale empty lock with no git process is named once in both languages and stays",async()=>{
+  const root=repository(),lock=lockOf(root,300),lines:string[]=[];
+  expect(spawnSync("git",["add","a.txt"],{cwd:root}).status).not.toBe(0);
+- const result=await createIndexLockReclaimerV1({root,notice:line=>lines.push(line),table:async()=>[]}).sweep();
+- expect(result.action).toBe("removed");
+- expect(existsSync(lock)).toBe(false);
++ const watcher=createIndexLockReclaimerV1({root,notice:line=>lines.push(line),table:async()=>[]});
++ expect(await watcher.sweep()).toMatchObject({action:"kept",reason:"stale"});
++ await watcher.sweep();
++ expect(existsSync(lock)).toBe(true);
+  expect(lines).toHaveLength(1);
+- expect(lines[0]).toContain("Removed the stale .git/index.lock");
+- expect(lines[0]).toContain("Das verwaiste .git/index.lock wurde entfernt");
+- expect(spawnSync("git",["add","a.txt"],{cwd:root}).status).toBe(0);
++ expect(lines[0]).toContain("Nothing was removed");
++ expect(lines[0]).toContain("Nichts wurde entfernt");
+ });
+ 
+ test("a lock with a live git process of the repository is never touched, a process of another directory does not count",async()=>{
+@@ -52,7 +52,7 @@
+  expect((await keep.sweep()).reason).toBe("holder");
+  expect(existsSync(lock)).toBe(true);
+  expect(lines).toHaveLength(1);
+- expect((await createIndexLockReclaimerV1({root,notice:()=>{},table:async()=>[other]}).sweep()).action).toBe("removed");
++ expect((await createIndexLockReclaimerV1({root,notice:()=>{},table:async()=>[other]}).sweep()).reason).toBe("stale");
+ });
+ 
+ test("a young lock, an unreadable table and a growing lock stay; a non-empty lock goes only when seen unchanged twice",async()=>{
+@@ -67,7 +67,7 @@
+  const twice=createIndexLockReclaimerV1({root,notice:quiet,table:async()=>[]});
+  expect((await twice.sweep()).reason).toBe("growing");
+  expect(existsSync(old)).toBe(true);
+- expect((await twice.sweep()).action).toBe("removed");
++ expect((await twice.sweep()).reason).toBe("stale");
+ });
+ 
+ test("a lock that changes while the process table is read is kept and not reported",async()=>{
+@@ -78,7 +78,7 @@
+  expect(lines).toHaveLength(0);
+ });
+ 
+-test("the real process table sees a live git process in the repository and the lock stays; after it ends the lock goes",async()=>{
++test("the real process table sees a live git process in the repository and the lock stays; after it ends the lock is named and stays",async()=>{
+  if(process.platform==="win32")return;
+  const root=repository(),lock=lockOf(root,300),lines:string[]=[];
+  const child=spawn("git",["cat-file","--batch"],{cwd:root,stdio:["pipe","ignore","ignore"]});
+@@ -92,8 +92,8 @@
+   expect(existsSync(lock)).toBe(true);
+  }finally{child.stdin.end();child.kill();}
+  await new Promise(done=>child.once("exit",done));
+- expect((await createIndexLockReclaimerV1({root,notice:line=>lines.push(line)}).sweep()).action).toBe("removed");
+- expect(existsSync(lock)).toBe(false);
++ expect((await createIndexLockReclaimerV1({root,notice:line=>lines.push(line)}).sweep()).reason).toBe("stale");
++ expect(existsSync(lock)).toBe(true);
+ });
+ 
+ test("a directory without .git is left alone",async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs
+@@ -202,7 +202,7 @@
+ }
+ 
+ #[test]
+-fn the_reclaimer_removes_a_stale_lock_and_keeps_a_held_or_growing_one() {
++fn the_reclaimer_names_a_stale_lock_once_and_removes_none() {
+     let root = scratch("lock");
+     fs::create_dir_all(root.join(".git")).unwrap();
+     let lock = root.join(".git").join("index.lock");
+@@ -215,15 +215,15 @@
+     for _ in 0..2 { assert!(matches!(reclaimer.sweep(), index_lock::Sweep::Kept { reason: index_lock::Reason::Holder, .. })); }
+     assert_eq!(notices.borrow().len(), 1);
+     *held.borrow_mut() = false;
+-    assert!(matches!(reclaimer.sweep(), index_lock::Sweep::Removed { age_seconds: 200, bytes: 0 }));
+-    assert!(!lock.exists());
+-    assert!(notices.borrow()[1].contains(" / "));
++    for _ in 0..2 { assert!(matches!(reclaimer.sweep(), index_lock::Sweep::Kept { reason: index_lock::Reason::Stale, age_seconds: 200, bytes: 0 })); }
++    assert!(lock.exists() && notices.borrow().len() == 2);
++    assert!(notices.borrow()[1].contains(" / ") && notices.borrow()[1].contains("rm .git/index.lock"));
+     fs::write(&lock, "pending").unwrap();
+     let mtime = fs::metadata(&lock).unwrap().modified().unwrap().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64() * 1000.0;
+     let mut growing = index_lock::Reclaimer::with(&root, "linux", None, |_| {}, || Some(Vec::new()), || mtime + 200_000.0);
+     assert!(matches!(growing.sweep(), index_lock::Sweep::Kept { reason: index_lock::Reason::Growing, .. }));
+-    assert!(matches!(growing.sweep(), index_lock::Sweep::Removed { .. }));
+-    assert!(matches!(growing.sweep(), index_lock::Sweep::None));
++    assert!(matches!(growing.sweep(), index_lock::Sweep::Kept { reason: index_lock::Reason::Stale, .. }));
++    assert_eq!(fs::read_to_string(&lock).unwrap(), "pending");
+ }
+ 
+ #[test]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -22,7 +22,7 @@
+ import {compileIgnoreV1,foldNameV1,hashFileV1,linkRefusalV1,litterPathV1,localOnlyPathV1,machineLocalV1,refusePathV1,scanSharedV1,sharedV1,sweepLitterV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../🚧️boundary/🟦️.ts";
+ import {compactionDefaultsV1,cursorAheadV1,estimateEventsBehindV1,listSnapshotsV1,snapshotSavesV1,type CompactionSettingsV1,type StoreReportV1} from "../🗜️compaction/🟦️.ts";
+ import {createAttesterV1,reflogEntriesV1,readRestartV1,restartDueV1,fleetReportV1,readAttestationsV1,readRetirementV1,retireAfterProbationBreachV1,liftDrainedRetirementsV1,driftStepV1,DRIFT_UNREPAIRED_MESSAGE_V1,DRIFT_REPAIR_POLICY_V1,type DriftRepairStateV1,type FleetFallbackV1,type FleetGuardsV1} from "../🩺️attest/🟦️.ts";
+-import {gitPathAncestryV1,boundFsmonitorV1,fsmonitorPidsV1,fsmonitorRunsV1,fsmonitorWorktreeV1,stopFsmonitorV1,type FsmonitorPortsV1,sweepGitGarbageV1,repairGitConfigV1,repairGitShallowV1,gitBrokenV1,gitGuardsV1,normaliseGitConfigV1,type GitBrokenV1,clearInfoExcludeV1} from "../🌿️git/🟦️.ts";
++import {gitPathAncestryV1,boundFsmonitorV1,fsmonitorPidsV1,fsmonitorRunsV1,fsmonitorWorktreeV1,stopFsmonitorV1,type FsmonitorPortsV1,gitPrivateSettingsV1,gitBrokenV1,gitGuardsV1,normaliseGitConfigV1,type GitBrokenV1} from "../🌿️git/🟦️.ts";
+ import {HELPER_REAPING_V1,reapHelperDaemonsV1,systemHelperReapPortsV1} from "../🌿️git/🧯️daemons/🟦️.ts";
+ import {convergeJudgementOfV1,createConvergeV1,writeConvergeV1} from "./🧩️converge/🟦️.ts";
+ import {createReplicaStatusPublisherV1} from "./🏮️status/🟦️.ts";
+@@ -4340,7 +4340,6 @@
+ async function maintain(replica:ReplicaV1,options:ReplicaOptionsV1):Promise<void>{
+  const {settings,paths}=replica,now=Date.now();
+  await pruneLostV1(paths.lost,{now,retainMs:settings.retentionDays*86_400_000,maxEntries:lostEntries}).catch(()=>0);
+- await sweepGitGarbageV1(settings.worktree,{now}).catch(()=>undefined);
+  for(const file of options.logFiles??defaultLogFiles(settings.worktree))await rotateLogV1(file,{maxBytes:logLimitFileBytes,keepBytes:logKeepBytes}).catch(()=>false);
+  replica.failures.forgetOlderThan(3_600_000);
+  const cool=cooling.get(replica);
+@@ -4500,18 +4499,21 @@
+   sound.at=now+(options.gitCheckMilliseconds??30_000);
+   act("git");
+   let reason=await gitBrokenV1(settings.worktree,signal,healthMetadata);signal.throwIfAborted();
+-  if(reason==="config-unreadable"&&await repairGitConfigV1(settings.worktree,now,signal)){replica.say({event:"repaired",stage:"git",reason:"git-config"});reason=await gitBrokenV1(settings.worktree,signal,healthMetadata);signal.throwIfAborted();}
+   if(sound.broken!==null&&sound.broken!==reason){resolved(replica,`git-broken-${sound.broken}`);replica.say({event:"repaired",stage:"git",reason:"git-sound"});}
+   sound.broken=reason;
+-  if(reason!==null)noteOnce(replica,`git-broken-${reason}`,{event:"blocked",path:".git/HEAD",reason:`git-broken-${reason}`});
++  if(reason!==null)noteOnce(replica,`git-broken-${reason}`,{event:"blocked",path:".git/HEAD",reason:`git-broken-${reason}`,...reason==="config-unreadable"?{path:".git/config",message:"Git cannot parse .git/config. Nothing was changed. `git config --local --list` names the broken line; open .git/config and fix it. / Git kann .git/config nicht lesen. Nichts wurde geändert. `git config --local --list` nennt die fehlerhafte Zeile; öffne .git/config und korrigiere sie."}:{}});
+   if(now<sound.shallowAt)return;
+-  const shallow=await healthMetadata(()=>lstat(join(settings.worktree,".git","shallow")).then(()=>true,()=>false))&&!await repairGitShallowV1(settings.worktree,now,signal);
++  const shallow=await healthMetadata(()=>lstat(join(settings.worktree,".git","shallow")).then(()=>true,()=>false));
+   signal.throwIfAborted();
+-  if(shallow){sound.shallowAt=now+(options.gitShallowMilliseconds??600_000);noteOnce(replica,"git-broken-history-shallow",{event:"blocked",path:".git/shallow",reason:"git-broken-history-shallow"});}
++  if(shallow){sound.shallowAt=now+(options.gitShallowMilliseconds??600_000);noteOnce(replica,"git-broken-history-shallow",{event:"blocked",path:".git/shallow",reason:"git-broken-history-shallow",message:"The history of this repository is cut by .git/shallow. Nothing was removed. `git fetch --unshallow` brings the missing history. / Die Historie dieses Repositorys ist durch .git/shallow abgeschnitten. Nichts wurde entfernt. `git fetch --unshallow` holt die fehlende Historie."});}
+   else if(sound.shallow){resolved(replica,"git-broken-history-shallow");replica.say({event:"repaired",stage:"git",reason:"git-shallow"});}
+   sound.shallow=shallow;
++  const mine=await gitPrivateSettingsV1(settings.worktree,signal);signal.throwIfAborted();
++  const hint=(key:string,applies:boolean,path:string,message:string):void=>{if(!applies)replica.noted.delete(key);else if(!replica.noted.has(key)){replica.noted.add(key);replica.say({event:"kept",stage:"git",path,reason:key,message});}};
++  hint("git-exclude-rules",mine.excludeRules>0,".git/info/exclude",`Some files are hidden from git on this machine only: .git/info/exclude holds ${mine.excludeRules} rule(s). The sync leaves them, and its file list does not come from them. \`git status --ignored\` shows what they hide; \`git check-ignore -v <file>\` names the rule. / Einige Dateien sind nur auf diesem Rechner vor git verborgen: .git/info/exclude enthält ${mine.excludeRules} Regel(n). Der Abgleich lässt sie stehen, seine Dateiliste stammt nicht daraus. \`git status --ignored\` zeigt, was sie verbergen; \`git check-ignore -v <Datei>\` nennt die Regel.`);
++  hint("git-commit-template",mine.commitTemplate!==null,".git/config",`commit.template points outside the worktree (${mine.commitTemplate}). The sync leaves it. \`git config --local --show-origin --get commit.template\` shows where it is set. / commit.template zeigt aus dem Arbeitsbaum hinaus (${mine.commitTemplate}). Der Abgleich lässt es stehen. \`git config --local --show-origin --get commit.template\` zeigt, wo es gesetzt ist.`);
+  };
+- const converge=createConvergeV1({origin:settings.originId,now:settings.now,clear:()=>clearInfoExcludeV1(settings.worktree),publish:record=>writeConvergeV1(settings.storeRoot,settings.worktree,record),say:event=>{replica.say(event);}});
++ const converge=createConvergeV1({origin:settings.originId,now:settings.now,clear:()=>Promise.resolve(null),publish:record=>writeConvergeV1(settings.storeRoot,settings.worktree,record),say:event=>{replica.say(event);}});
+  const status=createReplicaStatusPublisherV1({worktree:settings.worktree,storeRoot:settings.storeRoot,origin:settings.originId,now:settings.now});
+  const statusRefusal=status.refusal();
+  if(statusRefusal!==undefined)noteOnce(replica,statusRefusal.code,{event:"blocked",path:"replica-status.json",reason:statusRefusal.code,message:`${statusRefusal.en} / ${statusRefusal.de}`});
+@@ -4987,7 +4989,7 @@
+     void autoCompactV1(replica,signal);
+     void autoLagSnapshotV1(replica,signal);
+    }
+-   if(!configured&&!signal.aborted){configured=true;void normaliseGitConfigV1(settings.worktree,undefined,signal).catch(()=>[]);}
++   if(!configured&&!signal.aborted&&await syncEnabledV1(settings.worktree)){configured=true;void normaliseGitConfigV1(settings.worktree,undefined,signal).catch(()=>[]);}
+    void converge.tend().catch(()=>{});
+    if(++rounds%heapRounds===0&&replica.activity!==settledAt){settledAt=replica.activity;settleHeap();}
+    if(restart)break;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🙅️hands-off.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🙅️hands-off.test.ts
+@@ -0,0 +1,53 @@
++import {afterAll,expect,test} from "bun:test";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {scopedGitV1} from "../../🌿️git/🧪️tests/🛡️scoped-git/🟦️.ts";
++import {createIndexLockReclaimerV1} from "../🔓️index-lock/🟦️.ts";
++import {joinV1,runV1,seedV1,setSyncEnabledV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../🟦️.ts";
++
++const scratch:string[]=[];
++const temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`hands-off-${label}-`));scratch.push(path);return path;};
++const before={HOME:process.env.HOME,GIT_CONFIG_GLOBAL:process.env.GIT_CONFIG_GLOBAL,GIT_CONFIG_NOSYSTEM:process.env.GIT_CONFIG_NOSYSTEM};
++Object.assign(process.env,{HOME:temp("home"),GIT_CONFIG_GLOBAL:"/dev/null",GIT_CONFIG_NOSYSTEM:"1"});
++afterAll(()=>{
++ for(const [name,value] of Object.entries(before))if(value===undefined)delete process.env[name];else process.env[name]=value;
++ for(const path of scratch)rmSync(path,{recursive:true,force:true});
++});
++const fast={pollMilliseconds:10,debounceMilliseconds:5,persistMilliseconds:0,attestMilliseconds:100,restartStableMilliseconds:100,restartJitterMilliseconds:0,minimumUptimeMilliseconds:0,selfCheck:async()=>({ok:true as const}),logFiles:[] as string[],gitCheckMilliseconds:100};
++const put=(root:string,path:string,text:string):void=>{mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),text);};
++const git=(worktree:string,args:readonly string[]):void=>{
++ const call=scopedGitV1(tmpdir(),worktree,args,{GIT_AUTHOR_NAME:"t",GIT_AUTHOR_EMAIL:"t@example.test",GIT_COMMITTER_NAME:"t",GIT_COMMITTER_EMAIL:"t@example.test",GIT_CONFIG_GLOBAL:"/dev/null",GIT_CONFIG_NOSYSTEM:"1"});
++ expect(Bun.spawnSync(["git",...call.args],{env:call.env}).exitCode).toBe(0);
++};
++const options=(name:string,store:string):ReplicaOptionsV1=>{
++ const code=temp("code");put(code,"x/🟦️.ts","export const a=1;\n");
++ return {worktree:temp(name),storeRoot:store,originId:name,groupId:"g1",...fast,codeRoot:code};
++};
++const cases:readonly Readonly<{name:string;files:readonly string[];damage:(at:(path:string)=>string)=>void;reason:string}>[]=[
++ {name:"a lock of a program that is not git",files:["index.lock"],reason:"",damage:at=>{writeFileSync(at("index.lock"),"held by another program");const old=new Date(Date.now()-3_600_000);utimesSync(at("index.lock"),old,old);}},
++ {name:"a config with remotes that git cannot parse",files:["config"],reason:"git-broken-config-unreadable",damage:at=>{writeFileSync(at("config"),`${readFileSync(at("config"),"utf8")}[remote "origin"]\n\turl = https://example.test/r.git\n[core\n`);}},
++ {name:"a shallow marker",files:["shallow"],reason:"git-broken-history-shallow",damage:at=>{writeFileSync(at("shallow"),`${readFileSync(at("refs/heads/main"),"utf8").trim()}\n`);}},
++ {name:"exclude rules",files:["info/exclude"],reason:"git-exclude-rules",damage:at=>{mkdirSync(dirname(at("info/exclude")),{recursive:true});writeFileSync(at("info/exclude"),"# mine\nprivate.txt\n");}},
++];
++
++for(const item of cases)for(const on of [true,false])test(`${item.name} stays byte for byte through join, daemon turns and the boot stage with sync ${on?"on":"off"}`,async()=>{
++ const store=temp("store"),server=options("server",store),worker=options("worker",store);
++ put(server.worktree,"a.txt","alpha\n");await seedV1(server);
++ git(worker.worktree,["init","-q","-b","main"]);git(worker.worktree,["commit","-q","--allow-empty","-m","initial"]);
++ const at=(path:string):string=>join(worker.worktree,".git",path);
++ item.damage(at);
++ const held=item.files.map(path=>readFileSync(at(path)));
++ if(!on)await setSyncEnabledV1(worker.worktree,false);
++ await joinV1(worker).catch(()=>undefined);
++ const events:ReplicaEventV1[]=[],controller=new AbortController(),running=runV1(worker,controller.signal,event=>events.push(event));
++ try{
++  const end=Date.now()+(on&&item.reason!==""?15_000:2_000);
++  while(Date.now()<end&&!(on&&item.reason!==""&&events.some(event=>event.reason===item.reason)))await Bun.sleep(100);
++ }finally{controller.abort();await running;}
++ const lines:string[]=[],watcher=createIndexLockReclaimerV1({root:worker.worktree,notice:line=>lines.push(line),table:async()=>[]});
++ await watcher.sweep();await watcher.sweep();
++ expect(item.files.map(path=>readFileSync(at(path)))).toEqual(held);
++ expect(existsSync(at("index.lock"))).toBe(item.files.includes("index.lock"));
++ if(on&&item.reason!=="")expect(events.some(event=>event.reason===item.reason)).toBe(true);
++},60_000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🫱️duties.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🫱️duties.test.ts
+@@ -115,25 +115,29 @@
+  }
+ });
+ 
+-posixTest("a running daemon repairs an unreadable config of its own repository and names every other break until it is mended",async()=>{
++posixTest("a running daemon names an unreadable config and every other break of its own repository until a person mends it, and changes none",async()=>{
+  const {worker}=await fleet({"a.txt":"alpha\n"});
+  repository(worker.worktree);
+  const at=(path:string):string=>join(worker.worktree,".git",path),running=daemon({...worker,gitCheckMilliseconds:200});
+  const count=(reason:string):number=>running.events.filter(event=>event.stage==="git"&&event.reason===reason||event.event==="blocked"&&event.reason===reason).length;
+  try{
+   await Bun.sleep(1000);
++  const config=readFileSync(at("config"),"utf8");
+   writeFileSync(at("config"),"[core\n");
+-  await until(()=>count("git-config")===1);
++  await until(()=>count("git-broken-config-unreadable")===1);
++  expect(readFileSync(at("config"),"utf8")).toBe("[core\n");
++  writeFileSync(at("config"),config);
++  await until(()=>count("git-sound")===1);
+   const head=readFileSync(at("HEAD"),"utf8");
+   writeFileSync(at("HEAD"),"");
+   await until(()=>count("git-broken-head-unreadable")===1);
+   writeFileSync(at("HEAD"),head);
+-  await until(()=>count("git-sound")===1);
++  await until(()=>count("git-sound")===2);
+   const tip=git(worker.worktree,["rev-parse","HEAD"]),object=at(join("objects",tip.slice(0,2),tip.slice(2))),bytes=readFileSync(object);
+   unlinkSync(object);
+   await until(()=>count("git-broken-tip-missing")===1);
+   writeFileSync(object,bytes);
+-  await until(()=>count("git-sound")===2);
+-  expect(readdirSync(join(worker.worktree,".cache","f","lost")).some(name=>name.endsWith("-git-config"))).toBe(true);
++  await until(()=>count("git-sound")===3);
++  expect(existsSync(join(worker.worktree,".cache","f","lost"))&&readdirSync(join(worker.worktree,".cache","f","lost")).some(name=>name.endsWith("-git-config"))).toBe(false);
+  }finally{await running.stop();}
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
+@@ -126,7 +126,7 @@
+  const paths=localPathsV1(settings.worktree),fresh=!(await Promise.all([paths.checkpoint,paths.wal].map(file=>stat(file).then(()=>true,()=>false)))).some(Boolean);
+  const replica=await openReplicaV1(options,sink);
+  try{
+-  await normaliseGitConfigV1(settings.worktree,undefined,signal);
++  if(await syncEnabledV1(settings.worktree))await normaliseGitConfigV1(settings.worktree,undefined,signal);
+   let adopted=0,differing=0;
+   if(fresh||replica.files.size===0&&replica.queue.size===0){
+    const folded=await foldInto(settings.storeRoot,replica.manifest,signal,sink,settings.now,heldFoldV1(replica)),{manifest,files,book}=replica;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/⌨️command/🟦️.ts
+@@ -599,7 +599,7 @@
+  const sample=(found:GitGuardsV1,kind:string):string=>found.samples.filter(line=>line.startsWith(`${kind} `)).map(line=>line.slice(kind.length+1)).join(", ")||"-";
+  const before=(version:string,major:number,minor:number):boolean=>{const [first=0,second=0]=version.split(".").map(Number);return first<major||first===major&&second<minor;};
+  guarded("guards.git",found=>found.version===null||before(found.version,2,32)?fail("guards.git.old",{version:found.version??"?"}):ok("guards.git.ok",{version:found.version,pins:found.pins}));
+- guarded("guards.exclude",found=>found.infoExclude>0?fail("guards.exclude.fail",{count:found.infoExclude,file:at(worktree,".git","info","exclude")}):ok("guards.exclude.ok"));
++ guarded("guards.exclude",found=>found.infoExclude>0?warn("guards.exclude.rules",{count:found.infoExclude,file:at(worktree,".git","info","exclude")}):ok("guards.exclude.ok"));
+  guarded("guards.case",found=>found.caseMismatch>0?warn("guards.case.mismatch",{count:found.caseMismatch,paths:sample(found,"case-mismatch")}):found.caseIgnore>0?warn("guards.case.ignore",{count:found.caseIgnore,paths:sample(found,"case-ignore")}):ok("guards.case.ok",{case:found.volume.caseInsensitive?"A=a":"A≠a",normalisation:found.volume.normalisationInsensitive?"NFC=NFD":"NFC≠NFD"}));
+  guarded("guards.tracked",found=>found.trackedRefused>0?fail("guards.tracked.refused",{count:found.trackedRefused,paths:sample(found,"refused")+(found.samples.some(line=>line.startsWith("unsafe-link "))?`, ${sample(found,"unsafe-link")}`:"")}):found.trackedIgnored>0?warn("guards.tracked.ignored",{count:found.trackedIgnored}):found.modeMismatch!==null&&found.modeMismatch>0?warn("guards.tracked.mode",{count:found.modeMismatch,paths:sample(found,"mode")}):ok("guards.tracked.ok",{ignored:found.trackedIgnored,links:found.links}));
+  guarded("guards.paths",found=>{const budget=pathBudgetV1(nodePlatform,found.volume.longPaths===true);return found.overBudget>0?(platform==="windows"&&found.volume.longPaths!==true?fail:warn)("guards.paths.over",{count:found.overBudget,limit:budget.limit,unit:budget.unit==="utf16"?"UTF-16":"UTF-8",paths:sample(found,"over-budget")}):ok("guards.paths.ok",{limit:budget.limit,unit:budget.unit==="utf16"?"UTF-16":"UTF-8"});});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/📖️texts/🔣️.json
+@@ -597,9 +597,9 @@
+       "en": "no rules in .git/info/exclude",
+       "de": "keine Regeln in .git/info/exclude"
+     },
+-    "preflight.guards.exclude.fail": {
+-      "en": "{count} rules in {file}: no flag removes them from git's view, so this machine sees other untracked files than the others; delete the rules (use .gitignore, which is shared)",
+-      "de": "{count} Regeln in {file}: Kein Schalter entfernt sie aus der Sicht von git, diese Maschine sieht daher andere unversionierte Dateien als die anderen; die Regeln löschen (.gitignore verwenden, sie wird geteilt)"
++    "preflight.guards.exclude.rules": {
++      "en": "{count} rules in {file} hide files from git on this machine only. The sync's file list does not come from them; `git status --ignored` shows what they hide",
++      "de": "{count} Regeln in {file} verbergen Dateien nur auf diesem Rechner vor git. Die Dateiliste des Abgleichs stammt nicht daraus; `git status --ignored` zeigt, was sie verbergen"
+     },
+     "preflight.guards.case.ok": {
+       "en": "names are exact on disk and in the index (volume: {case}, {normalisation}); the replica pins core.ignorecase=false for its view",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧪️tests/🟦️.ts
+@@ -1183,8 +1183,8 @@
+ test("the guards fail on what makes this machine see another view and warn on what a human git interface would show differently, in both languages",async()=>{
+  const with_=(change:Partial<GitGuardsV1>,platform:FleetPlatformV1="linux",files:Record<string,string>=linuxFiles())=>preflight("a1",platform,fake(files,linuxCommands(),{guards:async()=>({...GUARDS,...change})}),{languages:["en","de"]});
+  const exclude=await with_({infoExclude:2});
+- expect(exclude.ok).toBe(false);
+- expect(statusOf(exclude)["guards.exclude"]).toBe("fail:guards.exclude.fail");
++ expect(exclude.ok).toBe(true);
++ expect(statusOf(exclude)["guards.exclude"]).toBe("warn:guards.exclude.rules");
+  expect(exclude.text).toContain("2 rules in /home/test/semio/.git/info/exclude");
+  expect(exclude.text).toContain("2 Regeln in /home/test/semio/.git/info/exclude");
+  const old=await with_({version:"2.30.2"});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/⚖️fleet/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/⚖️fleet/🦀️.rs
+@@ -15,7 +15,7 @@
+ 
+ fn recent_at(now: u64, wall: u64) -> bool { let raw = (now as i64 - wall as i64).div_euclid(1000); raw <= FRESH_SECONDS && raw >= -SKEW_SECONDS }
+ 
+-const FIELDS: [&str; 5] = ["code", "manifest", "guards.pins", "guards.infoExclude", "guards.caseIgnore"];
++const FIELDS: [&str; 4] = ["code", "manifest", "guards.pins", "guards.caseIgnore"];
+ 
+ fn value_of(attestation: &Value, field: &str) -> Option<String> {
+     let text = |value: &Value| match value { Value::Null => None, Value::String(text) => Some(text.clone()), other => Some(other.to_string()) };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🟦️.ts
+@@ -57,7 +57,7 @@
+ export type FleetFallbackV1=Readonly<{guard:"code-fallback";source:"snapshot"|"store";reason:string}>;
+ 
+ /** 🔎️ The fields over which settled workers must agree: the manifest, the head commit, the stage tree, the view digest and the guards that produce a divergence (the pins hash, private exclude rules, case-dependent ignore rules, case mismatches, tracked files that an ignore rule matches, refused tracked paths and, among machines that can read it, the executable-bit mismatches). */
+-export type FleetFieldV1="code"|"manifest"|"manifestDigest"|"manifestHeads"|"guards.pins"|"guards.infoExclude"|"guards.caseIgnore";
++export type FleetFieldV1="code"|"manifest"|"manifestDigest"|"manifestHeads"|"guards.pins"|"guards.caseIgnore";
+ 
+ /** ⚠️ A difference of capability that does not make a verdict fail: `git-version` (this origin runs another git than most), `volume` (another case or normalisation behaviour than most), `over-budget` (tracked paths longer than this operating system holds) and `symlinks` (tracked links on a volume that cannot create them). */
+ export type FleetWarningV1=Readonly<{originId:string;kind:"git-version"|"volume"|"over-budget"|"symlinks"|"code-fallback"|"guards-unknown"|"blobs"|"no-checkpoints"|"git-broken"|"never-attested"|"disk-short"|"apply-stalled"|"storagekit-wedged"|"manifest-heads"|"manifest-unproven";detail:string}>;
+@@ -485,10 +485,10 @@
+  if(field==="manifestDigest")return manifestFoldV1(attestation)??null;
+  const guards=attestation.guards;
+  if(guards===null)return null;
+- const value=guards[field.slice(7) as "pins"|"infoExclude"|"caseIgnore"];
++ const value=guards[field.slice(7) as "pins"|"caseIgnore"];
+  return String(value);
+ };
+-const fields:readonly FleetFieldV1[]=["code","manifest","manifestDigest","guards.pins","guards.infoExclude","guards.caseIgnore"];
++const fields:readonly FleetFieldV1[]=["code","manifest","manifestDigest","guards.pins","guards.caseIgnore"];
+ const majority=(values:readonly string[]):string|undefined=>{
+  const counts=new Map<string,number>();
+  for(const value of values)counts.set(value,(counts.get(value)??0)+1);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🐍️.py
+@@ -9,7 +9,7 @@
+ _spec=importlib.util.spec_from_file_location("agreement",os.path.join(os.path.dirname(os.path.abspath(__file__)),"🐍️agreement.py"))
+ agreement=importlib.util.module_from_spec(_spec);_spec.loader.exec_module(agreement)
+ bucket_of,manifest_buckets,compare,oldest_unseen,recent=agreement.bucket_of,agreement.manifest_buckets,agreement.compare,agreement.oldest_unseen,agreement.recent
+-FIELDS=["manifest","guards.pins","guards.infoExclude","guards.caseIgnore"]
++FIELDS=["manifest","guards.pins","guards.caseIgnore"]
+ ALWAYS=("manifest",)
+ 
+ failures=[]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🟦️.ts
+@@ -699,16 +699,16 @@
+   return {exitCode:result.exitCode,text:notices.join("\n")};
+  };
+  try{
+-  await until(async()=>{const report=await fleetReportV1(store);return report.rows.length===3&&report.rows.every(row=>row.settled)&&report.differing.length>0&&report.rows.filter(row=>row.verdict==="ok").length===2;});
++  await until(async()=>{const report=await fleetReportV1(store);return report.rows.length===3&&report.rows.every(row=>row.settled)&&report.warnings.length===3;});
+   const report=await fleetReportV1(store);
+-  expect(report.ok).toBe(false);
+-  expect(report.differing).toEqual([{originId:"a3",field:"guards.infoExclude",value:"1",expected:"0"}]);
+-  expect(report.rows.find(row=>row.originId==="a3")).toMatchObject({verdict:"diverged",differs:["guards.infoExclude"]});
++  expect(report.ok).toBe(true);
++  expect(report.differing).toEqual([]);
++  expect(report.rows.find(row=>row.originId==="a3")).toMatchObject({verdict:"ok"});
+   expect(report.warnings).toEqual([{originId:"a3",kind:"git-version",detail:"2.54.0"},{originId:"a3",kind:"volume",detail:"case=insensitive normalisation=insensitive"},{originId:"a3",kind:"over-budget",detail:"2"}]);
+   expect(validator("Report")(report)).toBe(true);
+   const table=await run(runners[0]!);
+-  expect(table.exitCode).toBe(1);
+-  expect(table.text).toContain("a3 differs in guards.infoExclude: 1 instead of 0");
++  expect(table.exitCode).toBe(0);
++  expect(table.text).not.toContain("guards.infoExclude");
+   expect(table.text).toContain("warning: a3 runs git 2.54.0");
+   expect(table.text).toContain("warning: the volume of a3 behaves differently from most (case=insensitive normalisation=insensitive)");
+   expect((await run(runners[0]!,"de")).text).toContain("Warnung: a3 verwendet git 2.54.0");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🧫️fixtures/🔣️.json
+@@ -7506,7 +7506,7 @@
+    }
+   },
+   {
+-   "name": "guards: private exclude rules on one machine are named",
++   "name": "guards: private exclude rules on one machine are a person's own and compared with nothing",
+    "now": 10000000,
+    "heads": {
+     "a": {
+@@ -7775,7 +7775,7 @@
+    "retirements": {},
+    "expected": {
+     "version": 1,
+-    "ok": false,
++    "ok": true,
+     "freshSeconds": 60,
+     "rows": [
+      {
+@@ -7883,10 +7883,8 @@
+         }
+        }
+       },
+-      "verdict": "diverged",
+-      "differs": [
+-       "guards.infoExclude"
+-      ]
++      "verdict": "ok",
++      "differs": []
+      },
+      {
+       "originId": "c",
+@@ -7943,14 +7941,7 @@
+       "differs": []
+      }
+     ],
+-    "differing": [
+-     {
+-      "originId": "b",
+-      "field": "guards.infoExclude",
+-      "value": "2",
+-      "expected": "0"
+-     }
+-    ],
++    "differing": [],
+     "warnings": []
+    }
+   },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json
+@@ -1068,7 +1068,6 @@
+         "manifestDigest",
+         "manifestHeads",
+         "guards.pins",
+-        "guards.infoExclude",
+         "guards.caseIgnore"
+       ]
+     },

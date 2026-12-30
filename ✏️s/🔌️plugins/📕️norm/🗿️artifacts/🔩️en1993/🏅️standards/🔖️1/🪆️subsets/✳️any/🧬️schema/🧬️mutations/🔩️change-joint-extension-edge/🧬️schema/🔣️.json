@@ -31,6 +31,7 @@
     },
     "newExtensionEdge": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Extended part: bolt to edge e_x",

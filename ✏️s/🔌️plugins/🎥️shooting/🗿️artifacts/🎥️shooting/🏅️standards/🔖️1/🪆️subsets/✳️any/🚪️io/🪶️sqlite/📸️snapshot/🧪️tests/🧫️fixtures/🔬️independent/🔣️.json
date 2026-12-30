@@ -563,8 +563,11 @@
         "width",
         "fill_color",
         "visible",
+        "opacity",
         "width_bits",
-        "width_class"
+        "width_class",
+        "opacity_bits",
+        "opacity_class"
       ],
       "rows": [
         [
@@ -578,7 +581,10 @@
           64,
           "#789abc",
           0,
+          0.375,
           "4634204016564240384",
+          "finite",
+          "4600427019358961664",
           "finite"
         ],
         [
@@ -592,6 +598,9 @@
           null,
           null,
           1,
+          null,
+          null,
+          null,
           null,
           null
         ]
@@ -653,7 +662,9 @@
         ]
       ],
       "count": 1
-    }
+    },
+    {"name": "shooting_shot_sources", "columns": ["id", "document_id", "shot"], "rows": [], "count": 0},
+    {"name": "shooting_shot_source", "columns": ["id", "document_id", "owner", "ordinal", "asset_id", "opacity", "role", "opacity_bits", "opacity_class"], "rows": [], "count": 0}
   ],
   "edit": {
     "table": "shooting_asset",
@@ -810,5 +821,5 @@
     }
   },
   "totalRows": 12,
-  "totalCells": 349
+  "totalCells": 355
 }

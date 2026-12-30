@@ -1,0 +1,5 @@
+# Descriptor native atomic import
+
+Blocker g1-m22-186: descriptor compiler cut `846fc0a6f5d7` reported E0425 for `AtomicBackboneDelivery` in `🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs`, at the two uses in each of two methods. Error evidence: `20261227T075226374Z-34946-05vj1x` and `20261227T075235782Z-35275-vmueue`. A fresh live read `20261227T075242313Z-35453-16ryvy` shows both methods now import `semio_os_store_backbone::atomic_transport::AtomicBackboneDelivery` locally immediately before the reported references; the signatures separately use the existing alias at line 24. The referenced owner exposes `pub mod atomic_transport` and `pub struct AtomicBackboneDelivery` (`20261227T075306375Z-36330-ry6uqg`). This is source-level evidence that the specific missing-name diagnostic is addressed in live WIP, not a successful Rust compile. The coordinator restarted the actual descriptor command on fixed live source, PTY 40957; its outcome is pending.
+
+No production source was changed, no peer source was overwritten and no duplicate descriptor build was started.

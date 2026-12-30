@@ -1,0 +1,54 @@
+[
+  {
+    "kind": "valid",
+    "allowed": true
+  },
+  {
+    "kind": "parent-command",
+    "allowed": false
+  },
+  {
+    "kind": "parent-failed",
+    "allowed": false
+  },
+  {
+    "kind": "child-command",
+    "allowed": false
+  },
+  {
+    "kind": "child-failed",
+    "allowed": false
+  },
+  {
+    "kind": "child-unpaired",
+    "allowed": false
+  },
+  {
+    "kind": "duplicate-child",
+    "allowed": false
+  },
+  {
+    "kind": "outside-time",
+    "allowed": false
+  },
+  {
+    "kind": "short-digest",
+    "allowed": false
+  },
+  {
+    "kind": "foreign-root",
+    "allowed": false
+  },
+  {
+    "kind": "multiple-roots",
+    "allowed": false
+  },
+  {
+    "kind": "missing-summary",
+    "allowed": false
+  },
+  {
+    "kind": "duplicate-summary",
+    "allowed": false
+  }
+]

@@ -15,7 +15,7 @@ import { SelectionOutlineV1, selectionOutlineV1 } from "../📐️Canvas2dHost/�
 import { GpuUnavailableNotice, ShellFaultBoundary } from "../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { shellLabel } from "../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { useWorldCanvasDeviceV1 } from "./🎮️canvas-device/🟦️.ts";
-import { useCallback, useEffect, useMemo, useRef, useState, useContext } from "../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useContext } from "../⚛️react-port/🟦️.ts";
 import { attachTouchContextMenuV1 } from "../👆️long-press/🟦️.ts";
 import { useWorld3dToolPick } from "./🎯️tool-pick/🪝️use-tool-pick/🟦️.tsx";
 import { localizedLabelTextV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
@@ -62,7 +62,7 @@ import { world3dLeftPressOrbits, resolveWorldContextMenuTarget, world3dContextMe
 import { isWorldTransformGumballMode } from "./🧮️gumball-math/🟦️.ts";
 import { WorldBrandContext } from "./🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { WorldInstanceCelebrationsContext } from "./🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
-import { WorldInstancesLayer } from "./🧱️instance-layers/🟦️.tsx";
+import { retryWorldCancelledTextures, WorldInstancesLayer } from "./🧱️instance-layers/🟦️.tsx";
 import { worldKeyboardCameraV1, type WorldKeyboardCameraV1 } from "./⌨️keyboard/🟦️.ts";
 import { createWorldGumballReadoutStore } from "./🔐️gumball-lock/🟦️.ts";
 import { WorldGumballReadoutLine } from "./🔐️gumball-lock/💬️readout-line/🟦️.tsx";
@@ -114,7 +114,7 @@ import { useStableHandlersV1 } from "./🪝️stable-handlers/🟦️.ts";
 import { useShownWorld3dV1, World3dPaintedProbe, world3dShownV1 } from "./🖼️last-picture/🪞️shown/🟦️.ts";
 import { useWorld3dHeldInputV1 } from "./🚦️held-input/🟦️.ts";
 import { inputBarrierForRootV1 } from "../🚦️input-order/🟦️.ts";
-import { createNudgeBurstV1, worldNudgeDeltaV1 } from "./⌨️keyboard/🟦️.ts";
+import { createNudgeBurstV1, worldNudgeDeltaV1, worldKeyboardEligibleV1 } from "./⌨️keyboard/🟦️.ts";
 import { world3dGumballSelectionArgsV1 } from "./🧮️gumball-math/🟦️.ts";
 import { worldCommandSelectionV1 } from "./🔗️instance-selection/🟦️.ts";
 import { world3dMemberPickV1 } from "./🖱️interaction-domain-args/🟦️.ts";
@@ -145,6 +145,8 @@ export function World3dHost(props: ComponentSceneHostProps) {
   Object.assign(core, useWorldMarqueeAndGumball(core));
   Object.assign(core, useWorldPointerAndDrop(core));
   const { reportShotViewport, dispatchWorldCameraDebounced, terrainPicks, holdTouchPress, activeUtility, altHeldRef, publishWorldPresenceView, annotationLayer, annotationStore, attractions, autoFitBounds, autoFitKey, autoFitUserMoved, brushMeshRevisions, brushMeshUrls, brushMode, cameraRef, cameraSeedKey, cameraState, colors, computeStatus, connectDragHoverPosition, connectDragSource, contentBounds, contextMenu, contextMenuTitleLabel, dismissContextMenu, dispatch, emptySceneLabel, engagementPreview, environment, externalPendingProjectionSpec, faceDragSession, fit, fitFramesCamera, fitProjectionContent, frame, geometryRevisionRef, gridFactor, gridSnapEnabled, gumballDragActive, gumballLiveDispatch, gumballTransformPreviewSourceId, handleAutoFitCameraChange, handleDragActive, handleBrushPlace, handleCameraChange, handleCameraNavigate, handleComponentHover, handleConnectDragDrop, handleConnectDragHover, handleEmptyClick, handleFaceDragStart, handleInstanceClick, handleGizmoCameraChange, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleInstancePointerMove, handlePaintAt, handlePointerDown, handlePointerMove, handlePointerUp, handleProjectionContentFrame, handleProjectionKindChange, handleReferenceHover, handleReferenceSelect, handleRegisterBrushMesh, handleSuggestionClose, handleTargetVolumeRelocate, handleTargetVolumeSelect, handleVortexHover, handleVortexPointerArm, handleVortexPointerMove, handleVortexPointerUp, handleVortexSelect, handleWorldOrbitRightPointerDown, handleWorldPick, heatmap, hostRef, hoveredVortexFullIdRef, instances, instancesGroupRef, interaction, interactionDomainId, interactionGranularity, localPresenceActor, lod, lodRef, mapWorldContextMenuSpecs, marqueeCoverage, marqueeDown, marqueeDragActive, marqueeEnd, marqueePath, marqueeStart, meshStylePalette, meshVisuals, meshes, method, modellingOptions, node, noteUserMovedCamera, onCatalogueDragEnter, onCatalogueDragLeave, onCatalogueDragOver, onCatalogueDrop, overlayRailRef, overlayRailSafeArea, paintMode, pendingProjectionSpec, pendingProjectionSpecRef, persistentSelectionMode, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, projectionContentFrameMounted, projectionFramePending, publishHoverPaint, referenceHoveredId, referenceSelectedIds, references, releaseLocalHover, requestContextMenu, scalarField, scene, sceneCamera, sectionCapHex, sectionExtent, selection, selectionMode, setContextMenu, setExternalPendingProjectionSpec, setGumballDragActive, setPendingProjectionSpec, sharedGumballTransformPreview, shellContextMenuFallback, shellScope, subElementPaint, subscribeLocalHoverRelease, suggestionFocus, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, suggestionsRightDownDispatchedAtRef, targetVolumeSelectedIds, targetVolumes, toolRunTrace, visibleSelectionPreview, volumeBrushMode, volumeGumballConfig, volumeLayersInteractive, vortices, voxelHoverOrigin, windowInstanceId, worldOrbitConstraints, worldProjectionSpec , presenceRuntimeKey, hoveredInstanceInteractionTargetRef, guestSelectionIds } = core;
+  const toolOwnsViewport = world3dEngagedEverywhere(selection);
+  const allowKeyboardNudge = selection.interactive !== false && !toolOwnsViewport;
   const nudge = useRef<ReturnType<typeof createNudgeBurstV1<ReturnType<typeof world3dGumballSelectionArgsV1>>> | null>(null);
   const [drawingBounds, setDrawingBounds] = useState<ReadonlyMap<string, WorldDrawingBoundsV1>>(() => new Map());
   const reportDrawingBounds = useCallback((id: string, bounds: WorldDrawingBoundsV1 | null) => {
@@ -162,6 +164,9 @@ export function World3dHost(props: ComponentSceneHostProps) {
   const dispatchRef = useRef(dispatch);
   dispatchRef.current = dispatch;
   useEffect(() => () => nudge.current?.flush(), []);
+  useLayoutEffect(() => {
+    if (!allowKeyboardNudge) nudge.current?.cancel();
+  }, [allowKeyboardNudge]);
   const viewFitRef = useRef<((scope: "all" | "selection") => boolean) | null>(null);
   const markerDrag = useWorldMarkerSurfaceDrag({
     hostRef,
@@ -204,6 +209,8 @@ export function World3dHost(props: ComponentSceneHostProps) {
   }, [terrainMovePosition, dispatch]);
   const previewChannel = usePreviewChannel(node.controllerId);
   const editorLocale = shellScope?.i18n.language ?? "";
+  const armedNavigationHint = toolOwnsViewport ? world3dArmedNavigationHint(editorLocale) : undefined;
+  const menuHint = localizedLabelTextV1(WORLD3D_SUGGESTIONS_LABELS_V1.hint, editorLocale);
   const terrainFeatures = useMemo(() => parseTerrainOverlayDescriptor(scene?.terrainJson, editorLocale), [scene?.terrainJson, editorLocale]);
   const terrainOverlayFeatures = useMemo(() => terrainFeatures.overlays ? [...terrainFeatures.overlays.positions, ...terrainFeatures.overlays.routes, ...terrainFeatures.overlays.regions] : [], [terrainFeatures]);
   const selectTerrainFeature = useCallback((id: string, event: MouseEvent) => {
@@ -341,7 +348,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
   const pictureLoadingLabel = useLabel("ui.common.loading");
   const pictureErrorLabel = useLabel("ui.common.error");
   const pictureCancelLabel = useLabel("ui.common.cancel");
-  const canvasDevice = useWorldCanvasDeviceV1(hasScene);
+  const canvasDevice = useWorldCanvasDeviceV1(hasScene, core.retireImageGpu);
   const focusViewport = () => { if (hostRef.current) focusDrawingSurfaceV1(hostRef.current); };
   const retryCanvas = () => { canvasDevice.retry(); focusViewport(); };
   const canvasBoundary = `world-canvas-${windowInstanceId ?? node.surfaceId}`;
@@ -415,7 +422,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
       style={scene.terrainJson ? undefined : chromePanelSafeAreaStyle("top-right", overlayRailSafeArea, { block: windowChromeClearedTopOffset, inline: "0px" })}
     >
       <WorldMeshLoadingPane loading={meshLoading} progress={worldGlbProgress} locale={editorLocale} />
-      <WorldSurfaceStatusPane visuals={meshVisuals} locale={editorLocale} />
+      <WorldSurfaceStatusPane visuals={meshVisuals} locale={editorLocale} onRetry={() => retryWorldCancelledTextures(meshVisuals)} />
       <WorldComputeStatusPane status={computeStatus} locale={editorLocale} onCancel={() => dispatch(computeStatus.cancelAction, computeStatus.cancelArgs)} />
     </WorldStatusRail>
   );
@@ -495,11 +502,11 @@ export function World3dHost(props: ComponentSceneHostProps) {
       tabIndex={0}
       role="group"
       aria-label={viewportLabel}
-      aria-description={localizedLabelTextV1(WORLD3D_SUGGESTIONS_LABELS_V1.hint, editorLocale)}
+      aria-description={armedNavigationHint ? `${menuHint} ${armedNavigationHint}` : menuHint}
       aria-keyshortcuts="ContextMenu Shift+F10 ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown + - Escape"
       onKeyDownCapture={(event) => {
         const onSurface = event.target === event.currentTarget || (event.target instanceof HTMLElement && event.target.querySelector("canvas") !== null);
-        const movable = onSurface && !event.ctrlKey && !event.metaKey && !event.altKey && (selection.ids?.length ?? 0) > 0 && (selection.componentIds?.length ?? 0) === 0;
+        const movable = onSurface && allowKeyboardNudge && worldKeyboardEligibleV1({ bound: keyBound(event.nativeEvent), prevented: event.defaultPrevented, composing: event.nativeEvent.isComposing }) && !event.ctrlKey && !event.metaKey && !event.altKey && (selection.ids?.length ?? 0) > 0 && (selection.componentIds?.length ?? 0) === 0;
         const delta = movable ? worldNudgeDeltaV1(event.key, event.shiftKey, selection.nudgeStep) : null;
         if (!delta) {
           nudge.current?.flush();
@@ -517,7 +524,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
           clearSelection?.();
           return;
         }
-        if (event.target === event.currentTarget && !event.ctrlKey && !event.metaKey && !event.altKey && !event.defaultPrevented && !keyBound(event.nativeEvent)) {
+        if (event.target === event.currentTarget && !event.ctrlKey && !event.metaKey && !event.altKey && worldKeyboardEligibleV1({ bound: keyBound(event.nativeEvent), prevented: event.defaultPrevented, composing: event.nativeEvent.isComposing })) {
           nudge.current?.flush();
           const moved = worldKeyboardCameraV1(cameraState as WorldKeyboardCameraV1, event.key, event.shiftKey);
           if (moved) {
@@ -607,7 +614,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
                 {(["positions", "routes", "regions"] as const).flatMap((kind) => terrainFeatures.overlays![kind].map((feature) => <li key={`${kind}:${feature.id}`}>{feature.name}</li>))}
               </ul>
             ) : null}
-            <SurfaceControlStack toolbar={scene.rigJson !== undefined ? <WorldRig keyBound={keyBound} drawable={canvasDevice.ready} rigJson={scene.rigJson} hostRef={hostRef} groupRef={instancesGroupRef} locale={editorLocale} /> : null}>
+            <SurfaceControlStack toolbar={scene.rigJson !== undefined ? <WorldRig owner={environment?.playbackOwner} keyBound={keyBound} drawable={canvasDevice.ready} reading={core.rigReading} hostRef={hostRef} groupRef={instancesGroupRef} locale={editorLocale} /> : null}>
               {scene.terrainJson ? (
                 <WorldTerrainHud locale={editorLocale} feedback={feedback} anchor={<>
                   <WorldTerrainStatusLine store={terrainStatusStore} locale={editorLocale} />
@@ -629,9 +636,9 @@ export function World3dHost(props: ComponentSceneHostProps) {
             </SurfaceControlStack>
             <WorldOrbitProjectionSwitchPane spec={worldProjectionSpec} onSpecChange={handleProjectionKindChange} windowElementSegment={windowInstanceId ?? node.surfaceId} />
             <World3dRenderQualityPane windowElementSegment={windowInstanceId ?? node.surfaceId} level={quality.level} tier={quality.tier} locale={editorLocale} onLevel={quality.setLevel} />
-            {world3dEngagedEverywhere(selection) ? (
+            {armedNavigationHint ? (
               <div className="pointer-events-none absolute left-single z-40" style={{ bottom: "calc(var(--window-frame-bottom-clearance, 0px) + 4 * var(--chip-row-height))" }}>
-                <World3dNavigationHint text={world3dArmedNavigationHint(shellScope?.i18n.language)} camera={cameraState} className={`${glassClass} max-w-xs px-single py-1 text-left text-xs`} />
+                <World3dNavigationHint text={armedNavigationHint} camera={cameraState} className={`${glassClass} max-w-xs px-single py-1 text-left text-xs`} />
               </div>
             ) : null}
             <CanvasPresenceOverlayV1
@@ -751,7 +758,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
             ) : null}
             <WorldMeshLoadingContext.Provider value={meshLoading}>
               {brushMeshUrls.map((url) => (
-                <WorldMeshAsset key={url} url={url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel}>
+                <WorldMeshAsset key={url} url={url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel} openSource={openWorldGlbSource}>
                   <BrushMeshRegistrar url={url} revision={brushMeshRevisions.generation + (brushMeshRevisions.urls[url] ?? 0)} onRegister={handleRegisterBrushMesh} />
                 </WorldMeshAsset>
               ))}
@@ -759,7 +766,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
               <WorldPointCloudLayer pointsJson={scene?.pointsJson} />
               {meshes.map((mesh) =>
                 mesh.url && mesh.layersToken ? (
-                  <WorldMeshAsset key={mesh.layersToken} url={mesh.url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel}>
+                  <WorldMeshAsset key={mesh.layersToken} url={mesh.url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel} openSource={openWorldGlbSource}>
                     <SourceLayerReporter url={mesh.url} token={mesh.layersToken} onReport={reportSourceLayers} />
                   </WorldMeshAsset>
                 ) : null,

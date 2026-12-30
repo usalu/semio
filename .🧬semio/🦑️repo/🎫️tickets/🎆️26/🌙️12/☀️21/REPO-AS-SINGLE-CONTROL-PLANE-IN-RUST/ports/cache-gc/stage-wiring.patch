@@ -1,0 +1,708 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json
+@@ -270,6 +270,10 @@
+             "snapshot",
+             "mounts"
+           ]
++        },
++        "stages": {
++          "description": "The stage overlays inside the units of the area are collected one by one: a free, unowned one goes once unused; the budget never takes a younger one, so quietMs equals unusedAgeMs. / Die Stage-Overlays in den Einheiten des Bereichs werden einzeln gesammelt: ein freies, niemandem gehörendes geht, sobald es ungenutzt ist; das Budget nimmt nie ein jüngeres, daher ist quietMs gleich unusedAgeMs.",
++          "const": true
+         }
+       }
+     },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
+@@ -26,7 +26,7 @@
+ /** 💰️ One declared budget: explicit bytes, a share of the partition, or whatever its siblings leave. */
+ export type CacheBudgetV1=Readonly<{bytes:number}>|Readonly<{basisPoints:number}>|Readonly<{remainder:true}>;
+ /** 🧹️ How an area is collected: how long it may stay unused, how long a unit must be quiet, what proves a unit is in use (`pid`: the unit name carries the process id, `(?<pid>…)` in `units`, and a live process holds it), whether a unit is a child (default) or a grandchild of the area directory, and which children of the directory are units at all (`units`, a nested area may then share its directory with the homes of other areas). */
+-export type CacheCollectV1=Readonly<{unusedAgeMs:number|null;quietMs:number;custody:"quiet"|"sqlite"|"lease"|"pid";guard?:"snapshot"|"mounts";lease?:string;depth?:1|2;units?:string;pressure?:"reclaimable"|"pinned";admission?:"evict"}>;
++export type CacheCollectV1=Readonly<{unusedAgeMs:number|null;quietMs:number;custody:"quiet"|"sqlite"|"lease"|"pid";stages?:true;guard?:"snapshot"|"mounts";lease?:string;depth?:1|2;units?:string;pressure?:"reclaimable"|"pinned";admission?:"evict"}>;
+ /** 🚰️ The free space below which an owner is asked to reclaim in the background, and the free space it reclaims up to. */
+ export type CacheReclaimV1=Readonly<{softAvailableBytes:number;targetAvailableBytes:number}>;
+ /** 📐️ The same thresholds relative to the volume of an image, for images whose size differs per machine: a share of the volume in basis points, raised to a floor that never exceeds one and a half times the share, so a small image can always satisfy it and soft stays below target. */
+@@ -99,6 +99,7 @@
+   }
+   if(area.kind==="control"&&(area.collect===undefined)===(area.managed===undefined))refuse("control area "+area.id+" needs exactly one of collect and managed");
+   if(area.collect&&(area.collect.custody==="lease")!==(area.collect.lease!==undefined))refuse("lease custody needs a resource: "+area.id);
++  if(area.collect?.stages&&(area.kind!=="tree"||area.root!=="host"||area.collect.custody!=="quiet"||area.collect.quietMs!==area.collect.unusedAgeMs))refuse("stage collection needs a quiet host tree that keeps a stage until it is unused: "+area.id);
+   if(area.within!==undefined){
+    const home=ledger.areas.find(other=>other.id===area.within);
+    if(area.kind!=="tree"||area.directory===undefined||home===undefined||home.kind!=="control"||home.root!==area.root||home.directory===undefined||!inside(segments(home.directory),segments(area.directory))||segments(home.directory).length===segments(area.directory).length)refuse("a carved-out tree area lies strictly inside a control area of its root: "+area.id);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
+@@ -1692,9 +1692,10 @@
+       },
+       "collect": {
+         "unusedAgeMs": 14400000,
+-        "quietMs": 600000,
++        "quietMs": 14400000,
+         "custody": "quiet",
+-        "guard": "snapshot"
++        "guard": "snapshot",
++        "stages": true
+       },
+       "pattern": "^[0-9a-f]{4}$",
+       "writers": [
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪣️stage-sweep/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪣️stage-sweep/🟦️.ts
+@@ -1,10 +1,10 @@
+-import {readdirSync,rmSync,statSync} from "node:fs";
++import {existsSync,readdirSync,rmSync,statSync} from "node:fs";
+ import {readdir} from "node:fs/promises";
+ import {homedir} from "node:os";
+ import {join} from "node:path";
+-import {agentSessionRegistryRootV1,agentSessionStoreV1,listAgentSessionsV1,type AgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🟦️.ts";
++import {agentSessionAddressV1,agentSessionRegistryRootV1,agentSessionStoreV1,listAgentSessionsV1,type AgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🟦️.ts";
+ import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
+-import {stageOverlayNameV1} from "../../🚉️land/🎭️stage-run/🟦️.ts";
++import {readStageSessionsV1,stageOverlayNameV1} from "../../🚉️land/🎭️stage-run/🟦️.ts";
+ import stageSchema from "../../🚉️land/🎭️stage-run/🧬️schema/🔣️.json" with {type:"json"};
+ import syncSchema from "../../🚉️land/🎭️stage-run/🔁️change-sync/🧬️schema/🔣️.json" with {type:"json"};
+ 
+@@ -37,32 +37,42 @@
+  try{return !writer.tryLock("exclusive");}catch{return true;}finally{writer.close();}
+ }
+ 
+-/** 👥️ The labels of the stages whose agent session is not gone, over every checkout of the registry. A registry that cannot be read names nobody, so the lock and the quiet time alone protect a stage. */
+-export function cacheLiveStageOwnersV1(registry:string=agentSessionRegistryRootV1(),alive?:(pid:number)=>boolean,now?:number):ReadonlySet<string>{
++/** 👥️ The labels of the stages whose agent session is not gone, over every checkout of the registry; `undefined` when a registry that exists cannot be read, and then nothing may go. */
++export function cacheLiveStageOwnersV1(registry:string=agentSessionRegistryRootV1(),alive?:(pid:number)=>boolean,now?:number):ReadonlySet<string>|undefined{
+  const owners=new Set<string>();
+- let worktrees:string[];try{worktrees=readdirSync(registry,{withFileTypes:true}).filter(entry=>entry.isDirectory()&&/^[0-9a-f]{12}$/u.test(entry.name)).map(entry=>entry.name);}catch{return owners;}
+- for(const worktree of worktrees)for(const row of listAgentSessionsV1(agentSessionStoreV1(registry,worktree),{...alive===undefined?{}:{alive},...now===undefined?{}:{now}}))if(row.state!=="gone")for(const label of stageLabelsOfSessionV1(row.session))owners.add(label);
++ try{
++  for(const entry of readdirSync(registry,{withFileTypes:true}))if(entry.isDirectory()&&/^[0-9a-f]{12}$/u.test(entry.name))for(const row of listAgentSessionsV1(agentSessionStoreV1(registry,entry.name),{...alive===undefined?{}:{alive},...now===undefined?{}:{now}}))if(row.state!=="gone")for(const label of stageLabelsOfSessionV1(row.session))owners.add(label);
++ }catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")return undefined;}
+  return owners;
+ }
+ 
+-/** 🛡️ Names what holds one stage, `undefined` when nothing does: its writer lock is held by a live process, or its agent session is not gone.
++/** 🛡️ Names what holds one stage, `undefined` when nothing does: its writer lock is held by a live process, its agent session is not gone, or the sessions cannot be read.
+  * @see ./🧪️tests/🟦️.ts */
+-export async function cacheStageHolderV1(stage:string,ports:Readonly<{stageLockHeld?:(lock:string)=>boolean;stageOwners?:()=>ReadonlySet<string>}>={}):Promise<string|undefined>{
++export async function cacheStageHolderV1(stage:string,ports:Readonly<{stageLockHeld?:(lock:string)=>boolean;stageOwners?:()=>ReadonlySet<string>|undefined}>={}):Promise<string|undefined>{
+  const name=stage.split(/[\\/]/u).at(-1)!;
+  if((ports.stageLockHeld??cacheStageLockHeldV1)(stage+STAGE_SWEEP_V1.sidecars[0]))return "stage-lock:"+name;
+- const label=stageLabelV1(name);
+- return (ports.stageOwners??(()=>cacheLiveStageOwnersV1()))().has(label)?"session:"+label:undefined;
++ const label=stageLabelV1(name),owners=(ports.stageOwners??(()=>cacheLiveStageOwnersV1()))();
++ if(owners===undefined)return "sessions:unreadable";
++ return owners.has(label)?"session:"+label:undefined;
+ }
+ 
++/** ✋️ Takes the writer lock of a stage for the time of its removal, so no run can start inside it; `undefined` when another process has it. The returned step removes the lane files and gives the lock back. */
++export function cacheStageClaimV1(stage:string):(()=>void)|undefined{
++ const lock=stage+STAGE_SWEEP_V1.sidecars[0];
++ let writer:ReturnType<typeof preparePersistentPhysicalLockV1>;try{writer=preparePersistentPhysicalLockV1(lock);}catch{return undefined;}
++ try{if(writer.tryLock("exclusive"))return ()=>{
++  if(!existsSync(stage))removeStageSidecarsV1(stage);
++  writer.close();
++  if(!existsSync(stage))try{rmSync(lock,{force:true});}catch{}
++ };}catch{}
++ writer.close();return undefined;
++}
++
+ /** 📋️ The stage folders directly below one overlay base. */
+ export async function cacheStageFoldersV1(base:string):Promise<string[]>{
+  try{return (await readdir(base,{withFileTypes:true})).filter(entry=>entry.isDirectory()&&stageFolderV1(entry.name)).map(entry=>entry.name).sort();}catch{return [];}
+ }
+ 
+-/** 🧮️ The budget of the stages of one checkout: what the area may use less what everything else of the area uses. Pure and language-agnostic.
+- * @see ./🧪️tests/🧫️fixtures/🔣️.json */
+-export const stageBudgetBytesV1=(areaBudgetBytes:number,otherBytes:number):number=>Math.max(0,areaBudgetBytes-otherBytes);
+-
+ /** 🧹️ Deletes the files that belong to a removed stage folder (writer lock, sync manifest, set-aside folder). */
+ export function removeStageSidecarsV1(stage:string):number{
+  let removed=0;
+@@ -70,17 +80,19 @@
+  return removed;
+ }
+ 
+-/** 🤖️ Releases the stages of one agent session that no process holds, with their lock, manifest and `.real` files; a stage under a held lock stays. The bases are the folders under `~/.l`, one per checkout.
+- * @see ../../🪪️agent-sessions/🟦️.ts */
+-export function releaseSessionStagesV1(session:Pick<AgentSessionV1,"id"|"agent"|"resources">,options:Readonly<{root?:string;lockHeld?:(lock:string)=>boolean}>={}):Readonly<{released:number;kept:number}>{
+- const root=options.root??join(homedir(),".l"),labels=stageLabelsOfSessionV1(session),held=options.lockHeld??cacheStageLockHeldV1;
++/** 🤖️ Releases, with their lock, manifest and `.real` files, the stages whose record names this session and nobody else; a stage under a held lock stays. A stage without a readable record is left to the age rule. The bases are the folders under `~/.l`, one per checkout.
++ * @see ../../🪪️agent-sessions/🟦️.ts
++ * @see ../../🚉️land/🎭️stage-run/🟦️.ts the record */
++export function releaseSessionStagesV1(session:Pick<AgentSessionV1,"id"|"worktree">,options:Readonly<{root?:string;lockHeld?:(lock:string)=>boolean}>={}):Readonly<{released:number;kept:number}>{
++ const root=options.root??join(homedir(),".l"),address=agentSessionAddressV1(session),held=options.lockHeld??cacheStageLockHeldV1;
++ const own=(stage:string):boolean=>{const sessions=readStageSessionsV1(stage);return sessions?.length===1&&sessions[0]===address;};
+  let released=0,kept=0,bases:string[];try{bases=readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isDirectory()&&/^[0-9a-f]{4}$/u.test(entry.name)).map(entry=>join(root,entry.name));}catch{return {released,kept};}
+  for(const base of bases){
+   let names:string[];try{names=readdirSync(base,{withFileTypes:true}).filter(entry=>entry.isDirectory()&&stageFolderV1(entry.name)).map(entry=>entry.name);}catch{continue;}
+-  for(const name of names.filter(row=>labels.has(stageLabelV1(row)))){
+-   const stage=join(base,name);
+-   if(held(stage+STAGE_SWEEP_V1.sidecars[0])){kept++;continue;}
+-   try{rmSync(stage,{recursive:true,force:true});removeStageSidecarsV1(stage);released++;}catch{kept++;}
++  for(const stage of names.map(name=>join(base,name)).filter(own)){
++   const claim=held(stage+STAGE_SWEEP_V1.sidecars[0])?undefined:cacheStageClaimV1(stage);
++   if(!claim){kept++;continue;}
++   try{if(own(stage)){rmSync(stage,{recursive:true,force:true});released++;}}catch{kept++;}finally{claim();}
+   }
+  }
+  return {released,kept};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪣️stage-sweep/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪣️stage-sweep/🧪️tests/🟦️.ts
+@@ -1,8 +1,8 @@
+-/** 🪣️ Contract: a stage overlay is collected when its writer lock is free and its agent session is gone, once quiet, oldest first, until its checkout folder is within the budget; a held lock or a living session keeps it. The decision cases are language-agnostic (`./🧫️fixtures/🔣️.json`) and a Python oracle decides them independently.
++/** 🪣️ Contract: a stage overlay is collected when its writer lock is free, its agent session is gone and it was not used for the unused age; the budget never takes a younger one. Session end releases only the stages whose record names exactly that session. The decision cases are language-agnostic (`./🧫️fixtures/🔣️.json`) and a Python oracle decides them independently.
+  * @see ../🟦️.ts */
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+-import {mkdirSync,mkdtempSync,rmSync,writeFileSync,existsSync,utimesSync} from "node:fs";
++import {chmodSync,existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+@@ -11,16 +11,22 @@
+ import {preparePersistentPhysicalLockV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
+ import {cacheRunnerPortsV1,collectCacheV1} from "../../🏃️runner/🟦️.ts";
+ import {agentSessionReclaimV1} from "../../../🪪️agent-sessions/🟦️.ts";
+-import {cacheStageHolderV1,cacheStageLockHeldV1,releaseSessionStagesV1,removeStageSidecarsV1,stageBudgetBytesV1,stageFolderV1,stageLabelV1,stageLabelsOfSessionV1} from "../🟦️.ts";
++import {cacheLiveStageOwnersV1,cacheStageClaimV1,cacheStageHolderV1,cacheStageLockHeldV1,releaseSessionStagesV1,removeStageSidecarsV1,stageFolderV1,stageLabelV1,stageLabelsOfSessionV1} from "../🟦️.ts";
+ 
+ const decide=async(row:typeof fixture.cases[number])=>{
+  const locks=new Set(row.stages.filter(stage=>stage.lockHeld).map(stage=>"/base/"+stage.name+".lock")),owners=new Set(row.stages.filter(stage=>stage.ownerAlive).map(stage=>stage.name.split("/")[1]!).map(stageLabelV1));
+  const units:CacheUnitV1[]=[];
+  for(const stage of row.stages){const held=await cacheStageHolderV1("/base/"+stage.name,{stageLockHeld:lock=>locks.has(lock),stageOwners:()=>owners});units.push({name:stage.name,bytes:stage.bytes,recencyMs:fixture.nowMs-stage.ageMs,...held?{held}:{}});}
+- const plan=planCacheCollectionV1([{id:"source-snapshots:stages",kind:"area",budgetBytes:stageBudgetBytesV1(row.areaBudgetBytes,row.otherBytes),unusedAgeMs:fixture.unusedAgeMs,quietMs:fixture.quietMs,units}],fixture.nowMs)[0]!;
++ const plan=planCacheCollectionV1([{id:"source-snapshots:stages",kind:"area",budgetBytes:row.areaBudgetBytes,unusedAgeMs:fixture.unusedAgeMs,quietMs:fixture.quietMs,units}],fixture.nowMs)[0]!;
+  return {id:row.id,evicted:plan.removals.map(removal=>removal.name).sort(),kept:Object.fromEntries(plan.kept.map(unit=>[unit.name,unit.reason==="held"?"held:"+units.find(candidate=>candidate.name===unit.name)!.held!.split(":")[0]:unit.reason]))};
+ };
+ 
++test("the shared cases use the ages of the policy",()=>{
++ const collect=readCacheLedgerV1(policy).areas.find(row=>row.id==="source-snapshots")!.collect!;
++ expect([fixture.quietMs,fixture.unusedAgeMs]).toEqual([collect.quietMs,collect.unusedAgeMs!]);
++ expect(()=>readCacheLedgerV1({...policy,areas:policy.areas.map(row=>row.id==="source-snapshots"?{...row,collect:{...row.collect,quietMs:600000}}:row)})).toThrow();
++});
++
+ test("the shared cases decide which stages go, as the expected rows and the python oracle do",async()=>{
+  const oracle=JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️oracle.py"),join(import.meta.dir,"🧫️fixtures","🔣️.json")],{encoding:"utf8"}).stdout);
+  expect(oracle.length).toBe(fixture.cases.length);
+@@ -50,14 +56,26 @@
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ });
+ 
+-test("closing a session releases its free stages with their files and keeps a held one",()=>{
+- const root=mkdtempSync(join(tmpdir(),"semio-stage-release-")),base=join(root,"3f08"),session={id:"agent-0123456789abcdef0123",agent:{id:"agent-0123456789abcdef0123",client:"x",origin:"process"},resources:{cargo:{lane:"agent-0123456789abcdef0123"}}} as never;
++test("closing a session releases only the free stages whose record names exactly it",()=>{
++ const root=mkdtempSync(join(tmpdir(),"semio-stage-release-")),base=join(root,"3f08"),session={worktree:"0123456789ab",id:"agent-0123456789abcdef0123"},mine="0123456789ab."+session.id;
+  try{
+-  const stage=(name:string)=>{mkdirSync(join(base,name),{recursive:true});writeFileSync(join(base,name,"f"),"x");for(const suffix of [".lock",".sync.json",".real"])writeFileSync(join(base,name+suffix),"");return join(base,name);};
+-  const free=stage("st-agent-0123456789-aaaaaa"),busy=stage("st-agent-0123456789-bbbbbb"),other=stage("st-someone-else-cccccc");
++  const stage=(name:string,record?:unknown)=>{mkdirSync(join(base,name),{recursive:true});writeFileSync(join(base,name,"f"),"x");for(const suffix of [".sync.json",".real"])writeFileSync(join(base,name+suffix),"");writeFileSync(join(base,name+".lock"),"");if(record!==undefined)writeFileSync(join(base,name,".repo-stage-sessions.json"),typeof record==="string"?record:JSON.stringify(record));return join(base,name);};
++  const free=stage("st-agent-0123456789-aaaaaa",{version:1,sessions:[mine]}),busy=stage("st-agent-0123456789-bbbbbb",{version:1,sessions:[mine]});
++  const stay=[
++   stage("st-agent-0123456789-cccccc",{version:1,sessions:["0123456789ab.agent-0123456789ffffffffff"]}),
++   stage("st-agent-0123456789-dddddd",{version:1,sessions:["ba9876543210."+session.id]}),
++   stage("st-agent-0123456789-eeeeee",{version:1,sessions:[mine,"0123456789ab.someone-else"]}),
++   stage("st-agent-0123456789-ffffff",{version:1,sessions:[mine,null]}),
++   stage("st-agent-0123456789-000000"),
++   stage("st-agent-0123456789-111111","{"),
++   stage("st-agent-0123456789-222222",{version:2,sessions:[mine]}),
++   stage("st-agent-0123456789-333333",{version:1,sessions:[mine],more:true}),
++  ];
++  if(process.platform!=="win32"){const linked=stage("st-agent-0123456789-444444");writeFileSync(join(root,"record"),JSON.stringify({version:1,sessions:[mine]}));symlinkSync(join(root,"record"),join(linked,".repo-stage-sessions.json"));stay.push(linked);}
+   expect(releaseSessionStagesV1(session,{root,lockHeld:lock=>lock.startsWith(busy)})).toEqual({released:1,kept:1});
+-  expect([existsSync(free),existsSync(free+".lock"),existsSync(free+".sync.json"),existsSync(free+".real"),existsSync(busy),existsSync(other)]).toEqual([false,false,false,false,true,true]);
+-  removeStageSidecarsV1(other);expect(existsSync(other+".lock")).toBe(false);
++  expect([existsSync(free),existsSync(free+".lock"),existsSync(free+".sync.json"),existsSync(free+".real"),existsSync(busy)]).toEqual([false,false,false,false,true]);
++  expect(stay.filter(path=>!existsSync(path))).toEqual([]);
++  removeStageSidecarsV1(stay[0]!);expect(existsSync(stay[0]+".lock")).toBe(false);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+ 
+@@ -65,14 +83,14 @@
+  const ledger=readCacheLedgerV1(policy);
+  expect(cacheRootDirectoryV1("/workspace",ledger,"host")).toBe(join(require("node:os").homedir(),".l"));
+  const area=ledger.areas.find(row=>row.id==="source-snapshots")!;
+- expect([area.collect?.stages,"3f08".match(new RegExp(area.pattern!,"u"))!==null,"3f08.checkout".match(new RegExp(area.pattern!,"u"))!==null]).toEqual([true,true,true]);
++ expect([area.collect?.stages,area.pattern]).toEqual([true,"^[0-9a-f]{4}$"]);
+ });
+ 
+ test("the session reclaim hook releases the stages of the closed session",()=>{
+  const root=mkdtempSync(join(tmpdir(),"semio-stage-hook-")),parent=mkdtempSync(join(tmpdir(),"semio-stage-hook-parent-")),stage=join(root,"3f08","st-agent-0123456789-aaaaaa");
+  try{
+-  mkdirSync(stage,{recursive:true});writeFileSync(stage+".lock","");
+-  const session={id:"agent-0123456789abcdef0123",agent:{id:"agent-0123456789abcdef0123",client:"x",origin:"process"},resources:{cargo:{lane:"agent-0123456789abcdef0123"},tests:{root:"agent-0123456789"}}} as never;
++  mkdirSync(stage,{recursive:true});writeFileSync(stage+".lock","");writeFileSync(join(stage,".repo-stage-sessions.json"),JSON.stringify({version:1,sessions:["0123456789ab.agent-0123456789abcdef0123"]}));
++  const session={worktree:"0123456789ab",id:"agent-0123456789abcdef0123",agent:{id:"agent-0123456789abcdef0123",client:"x",origin:"process"},resources:{cargo:{lane:"agent-0123456789abcdef0123"},tests:{root:"agent-0123456789"}}} as never;
+   expect(agentSessionReclaimV1({parent,stages:{root,lockHeld:()=>false}})(session)).toEqual({released:1,kept:0});
+   expect([existsSync(stage),existsSync(stage+".lock")]).toEqual([false,false]);
+  }finally{rmSync(root,{recursive:true,force:true});rmSync(parent,{recursive:true,force:true});}
+@@ -91,3 +109,54 @@
+   expect(report.removed.map(row=>row.target+"/"+row.name)).toEqual(["source-snapshots:stages/3f08/st-stale-aaaaaa"]);
+  }finally{rmSync(home,{recursive:true,force:true});rmSync(workspace,{recursive:true,force:true});}
+ });
++
++test("a stage used within four hours survives every pressure of the collector",async()=>{
++ let young="",stale="";
++ const home=mkdtempSync(join(tmpdir(),"semio-stage-young-home-")),workspace=mkdtempSync(join(tmpdir(),"semio-stage-young-ws-"));
++ try{
++  const stage=(name:string,minutes:number)=>{const path=join(home,".l","3f08",name),at=new Date(Date.now()-minutes*60_000);mkdirSync(path,{recursive:true});writeFileSync(join(path,"f"),"x".repeat(5000));for(const file of [join(path,"f"),path])utimesSync(file,at,at);return path;};
++  young=stage("st-person-aaaaaa",230);stale=stage("st-person-bbbbbb",260);
++  const report=await collectCacheV1(workspace,cacheLedgerV1(),{dryRun:false,only:new Set(["source-snapshots"]),reclaimBytes:Number.MAX_SAFE_INTEGER},cacheRunnerPortsV1({signal:new AbortController().signal,progress:async()=>{},exclusive:async()=>({release(){}}),hostRoot:()=>join(home,".l"),stageOwners:()=>new Set()}),{language:"en",write:()=>{}});
++  expect([report.failed,existsSync(young),existsSync(stale)]).toEqual([[],true,false]);
++ }finally{rmSync(home,{recursive:true,force:true});rmSync(workspace,{recursive:true,force:true});}
++});
++
++const collectStages=async(prepare:(stage:(name:string)=>string,home:string)=>void,ports:Readonly<{stageLockHeld?:(lock:string)=>boolean;stageOwners?:()=>ReadonlySet<string>|undefined}>,check:(report:Awaited<ReturnType<typeof collectCacheV1>>)=>void)=>{
++ const home=mkdtempSync(join(tmpdir(),"semio-stage-safe-home-")),workspace=mkdtempSync(join(tmpdir(),"semio-stage-safe-ws-"));
++ try{
++  const old=new Date(Date.now()-3*86_400_000),stage=(name:string)=>{const path=join(home,".l","3f08",name);mkdirSync(path,{recursive:true});writeFileSync(join(path,"f"),"x".repeat(5000));for(const at of [join(path,"f"),path])utimesSync(at,old,old);return path;};
++  prepare(stage,home);
++  check(await collectCacheV1(workspace,cacheLedgerV1(),{dryRun:false,only:new Set(["source-snapshots"])},cacheRunnerPortsV1({signal:new AbortController().signal,progress:async()=>{},exclusive:async()=>({release(){}}),hostRoot:()=>join(home,".l"),...ports}),{language:"en",write:()=>{}}));
++ }finally{rmSync(home,{recursive:true,force:true});rmSync(workspace,{recursive:true,force:true});}
++};
++
++test("removing a stale stage unlinks its links and never touches what they point to",async()=>{
++ let stale="",live="";
++ await collectStages((stage,home)=>{
++  live=join(home,"live");mkdirSync(live);writeFileSync(join(live,"source"),"s");
++  stale=stage("st-stale-aaaaaa");symlinkSync(live,join(stale,"node_modules"),"junction");utimesSync(stale,new Date(0),new Date(0));
++ },{stageOwners:()=>new Set()},report=>{
++  expect(report.failed).toEqual([]);
++  expect([existsSync(stale),existsSync(join(live,"source"))]).toEqual([false,true]);
++ });
++});
++
++test("a run that takes the writer lock after the scan keeps its stage",async()=>{
++ let stale="",writer:ReturnType<typeof preparePersistentPhysicalLockV1>|undefined;
++ try{
++  await collectStages(stage=>{stale=stage("st-stale-aaaaaa");writer=preparePersistentPhysicalLockV1(stale+".lock");writer.tryLock("exclusive");},{stageLockHeld:()=>false,stageOwners:()=>new Set()},report=>{
++   expect([report.removed,report.kept,existsSync(stale),existsSync(stale+".lock")]).toEqual([[],1,true,true]);
++   expect(cacheStageClaimV1(stale)).toBeUndefined();
++  });
++ }finally{writer?.close();}
++});
++
++test("no stage goes while the agent sessions cannot be read",async()=>{
++ let stale="";
++ await collectStages(stage=>{stale=stage("st-stale-aaaaaa");},{stageOwners:()=>undefined},report=>{expect([report.removed,existsSync(stale)]).toEqual([[],true]);});
++ const root=mkdtempSync(join(tmpdir(),"semio-stage-registry-"));
++ try{
++  expect(cacheLiveStageOwnersV1(join(root,"none"))).toEqual(new Set());
++  if(process.platform!=="win32"&&process.getuid?.()!==0){chmodSync(root,0);expect(cacheLiveStageOwnersV1(root)).toBeUndefined();chmodSync(root,0o700);}
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪣️stage-sweep/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪣️stage-sweep/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1,7 +1,7 @@
+ {
+  "version": 1,
+  "nowMs": 1800000000000,
+- "quietMs": 600000,
++ "quietMs": 14400000,
+  "unusedAgeMs": 14400000,
+  "names": [
+   {
+@@ -48,7 +48,6 @@
+    "id": "within-budget-and-young",
+    "description": "young stages inside the budget stay",
+    "areaBudgetBytes": 8589934592,
+-   "otherBytes": 0,
+    "stages": [
+     {
+      "name": "3f08/st-a-000001",
+@@ -72,7 +71,6 @@
+    "id": "incident-days-old",
+    "description": "stages that nobody holds and that are days old all go (the 50 GB incident)",
+    "areaBudgetBytes": 8589934592,
+-   "otherBytes": 1073741824,
+    "stages": [
+     {
+      "name": "3f08/st-agent-aaaaaa-111111",
+@@ -112,10 +110,9 @@
+    "kept": {}
+   },
+   {
+-   "id": "over-budget-oldest-first",
+-   "description": "young stages over the budget go oldest first until the folder fits",
++   "id": "young-stages-stay-over-budget",
++   "description": "stages used within four hours stay, however far over budget",
+    "areaBudgetBytes": 8589934592,
+-   "otherBytes": 0,
+    "stages": [
+     {
+      "name": "3f08/st-a-000001",
+@@ -139,16 +136,17 @@
+      "ownerAlive": false
+     }
+    ],
+-   "evicted": [
+-    "3f08/st-c-000003"
+-   ],
+-   "kept": {}
++   "evicted": [],
++   "kept": {
++    "3f08/st-a-000001": "quiet",
++    "3f08/st-b-000002": "quiet",
++    "3f08/st-c-000003": "quiet"
++   }
+   },
+   {
+    "id": "held-lock-is-skipped",
+-   "description": "a held writer lock keeps its stage and the next oldest goes instead",
++   "description": "a held writer lock keeps an old stage while the other old one goes and the young one stays",
+    "areaBudgetBytes": 8589934592,
+-   "otherBytes": 0,
+    "stages": [
+     {
+      "name": "3f08/st-a-000001",
+@@ -160,14 +158,14 @@
+     {
+      "name": "3f08/st-b-000002",
+      "bytes": 3221225472,
+-     "ageMs": 7200000,
++     "ageMs": 72000000,
+      "lockHeld": false,
+      "ownerAlive": false
+     },
+     {
+      "name": "3f08/st-c-000003",
+      "bytes": 3221225472,
+-     "ageMs": 10800000,
++     "ageMs": 108000000,
+      "lockHeld": true,
+      "ownerAlive": false
+     }
+@@ -183,7 +181,6 @@
+    "id": "live-session-keeps-its-stage",
+    "description": "a stage of a living agent session stays even when old",
+    "areaBudgetBytes": 8589934592,
+-   "otherBytes": 0,
+    "stages": [
+     {
+      "name": "3f08/st-agent-1-000001",
+@@ -208,76 +205,60 @@
+    }
+   },
+   {
+-   "id": "quiet-stage-stays",
+-   "description": "a stage touched two minutes ago stays while an older one goes",
++   "id": "four-hours-is-the-line",
++   "description": "one millisecond short of four hours stays, four hours goes",
+    "areaBudgetBytes": 8589934592,
+-   "otherBytes": 0,
+    "stages": [
+     {
+      "name": "3f08/st-a-000001",
+      "bytes": 3221225472,
+-     "ageMs": 120000,
++     "ageMs": 14399999,
+      "lockHeld": false,
+      "ownerAlive": false
+     },
+     {
+      "name": "3f08/st-b-000002",
+      "bytes": 3221225472,
+-     "ageMs": 7200000,
+-     "lockHeld": false,
+-     "ownerAlive": false
+-    },
+-    {
+-     "name": "3f08/st-c-000003",
+-     "bytes": 3221225472,
+-     "ageMs": 10800000,
++     "ageMs": 14400000,
+      "lockHeld": false,
+      "ownerAlive": false
+     }
+    ],
+    "evicted": [
+-    "3f08/st-c-000003"
++    "3f08/st-b-000002"
+    ],
+    "kept": {}
+   },
+   {
+-   "id": "other-bytes-shrink-the-budget",
+-   "description": "what else of the folder uses shrinks the budget of the stages",
+-   "areaBudgetBytes": 8589934592,
+-   "otherBytes": 6442450944,
++   "id": "stage-without-a-session-follows-the-same-four-hours",
++   "description": "a stage nobody's session owns, as a person leaves it, stays for four hours even over budget",
++   "areaBudgetBytes": 1073741824,
+    "stages": [
+     {
+-     "name": "3f08/st-a-000001",
+-     "bytes": 1073741824,
+-     "ageMs": 3600000,
++     "name": "3f08/st-person-000001",
++     "bytes": 3221225472,
++     "ageMs": 1800000,
+      "lockHeld": false,
+      "ownerAlive": false
+     },
+     {
+-     "name": "3f08/st-b-000002",
+-     "bytes": 1073741824,
+-     "ageMs": 7200000,
+-     "lockHeld": false,
+-     "ownerAlive": false
+-    },
+-    {
+-     "name": "3f08/st-c-000003",
+-     "bytes": 1073741824,
++     "name": "3f08/st-person-000002",
++     "bytes": 3221225472,
+      "ageMs": 10800000,
+      "lockHeld": false,
+      "ownerAlive": false
+     }
+    ],
+-   "evicted": [
+-    "3f08/st-c-000003"
+-   ],
+-   "kept": {}
++   "evicted": [],
++   "kept": {
++    "3f08/st-person-000001": "quiet",
++    "3f08/st-person-000002": "quiet"
++   }
+   },
+   {
+    "id": "everything-held",
+    "description": "nothing goes while every stage is held, however far over budget",
+    "areaBudgetBytes": 2147483648,
+-   "otherBytes": 0,
+    "stages": [
+     {
+      "name": "3f08/st-a-000001",
+@@ -301,4 +282,4 @@
+    }
+   }
+  ]
+-}
+\ No newline at end of file
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪣️stage-sweep/🧪️tests/🐍️oracle.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪣️stage-sweep/🧪️tests/🐍️oracle.py
+@@ -1,7 +1,7 @@
+ import json,sys
+ 
+ def decide(fixture,case):
+-    budget=max(0,case["areaBudgetBytes"]-case["otherBytes"])
++    budget=case["areaBudgetBytes"]
+     total=sum(row["bytes"] for row in case["stages"])
+     def block(row):
+         if row["lockHeld"]:return "held:stage-lock"
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {processWriterAliveV1,recordWrittenMsV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
++import {cacheStageClaimV1,cacheStageFoldersV1,cacheStageHolderV1} from "../🪣️stage-sweep/🟦️.ts";
+ import {spawn,spawnSync} from "node:child_process";
+ import {chmod,lstat,mkdir,readdir,readFile,realpath,rename,rmdir,stat,unlink,utimes,writeFile} from "node:fs/promises";
+ import {nativeDirectoryProtocolV1,nativeDirectoryUsageV1,observeNativeDirectoryStateV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
+@@ -42,6 +43,9 @@
+  entryLimit?:number;
+  compilersActive?(directory:string):Promise<boolean>;
+  charges?():readonly Readonly<{partition:string;receipt:number;policy:number}>[];
++ hostRoot?():string;
++ stageLockHeld?(lock:string):boolean;
++ stageOwners?():ReadonlySet<string>|undefined;
+ }>;
+ 
+ /** 👓️ What the collector asks of the image a path lives in: `run` executes one short step under the shared lease of that image (a path outside every image runs the step as it is). */
+@@ -401,7 +405,7 @@
+ /** 🧮️ What a collection did or would do. */
+ export type CacheCollectionV1=Readonly<{dryRun:boolean;plans:readonly CacheTargetPlanV1[];removed:readonly CacheRemovalV1[];kept:number;failed:readonly Readonly<{target:string;name:string;message:string}>[];freedBytes:number;delegated:readonly Readonly<{owner:string;text:string}>[];machine:MachinePlanV1|null;fleetStatePartial:boolean;sizeUpdates:Readonly<Record<string,CacheSizeRecordV1|null>>;seconds:Readonly<Record<string,number>>}>;
+ 
+-type Resolved=Readonly<{target:CacheTargetV1;base:string;prefix:string[];unusedAgeMs:number|null;loose?:boolean;custody?:"quiet"|"sqlite"|"lease"|"pid";guard?:"snapshot"|"mounts";units?:RegExp;release?:()=>void}>;
++type Resolved=Readonly<{target:CacheTargetV1;base:string;prefix:string[];unusedAgeMs:number|null;loose?:boolean;custody?:"quiet"|"sqlite"|"lease"|"pid";guard?:"snapshot"|"mounts";units?:RegExp;release?:()=>void;holds?:(path:string)=>Promise<string|undefined>;claim?:(path:string)=>(()=>void)|undefined}>;
+ 
+ function insideBase(base:string,path:string):boolean{const distance=relative(base,path);return distance!==""&&!distance.startsWith(".."+sep)&&distance!==".."&&!isAbsolute(distance);}
+ 
+@@ -482,6 +486,7 @@
+ /** 🧹️ Plans and, unless asked to only plan, performs the collection: it scans every selected target, takes the area's exclusive lease without waiting, re-checks each unit right before removing it, and never touches a held or recently used one. */
+ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,request:Readonly<{dryRun:boolean;only?:ReadonlySet<string>;except?:ReadonlySet<string>;reclaimBytes?:number;reclaimFiles?:number;inodePressure?:InodePressureV1;machine?:Readonly<{totalBytes:number;source:MachineSourceV1;policy?:MachinePolicyV1}>}>,ports:CacheRunnerPortsV1,output:CacheOutputV1,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions):Promise<CacheCollectionV1>{
+  if(request.inodePressure!==undefined){ports.signal.throwIfAborted();if(request.dryRun||request.reclaimBytes!==undefined||request.only?.size!==1||!request.only.has(INODE_PRESSURE_V1.owner)||(ports.inodeFacts??inodePressureFactsV1)(request.inodePressure)===null)throw refuseBuildV1("failed","cache-gc.inode-pressure-volume-or-scope-unavailable");}
++ const rootOf=(root:Parameters<typeof cacheRootDirectoryV1>[2])=>root==="host"&&ports.hostRoot?ports.hostRoot():cacheRootDirectoryV1(workspace,ledger,root);
+  const text=(key:string,variables:Readonly<Record<string,string|number>>={})=>cacheTextV1(output.language,key,variables),selected=(id:string)=>request.except?.has(id)!==true&&(request.only===undefined||request.only.has(id)),resolved:Resolved[]=[],delegated:{owner:string;text:string}[]=[],failed:{target:string;name:string;message:string}[]=[],deferred:{slot:number;owner:string;id:string;partition?:string}[]=[],refused=new Map<string,string>(),seconds:Record<string,number>={},notes:string[]=[],now=ports.now();
+  try{
+   for(const row of ports.charges?.()??[]){const line=text("gc.charge.refused",{partition:row.partition,receipt:row.receipt,policy:row.policy});refused.set(row.partition,line);output.write(line);}
+@@ -494,7 +499,21 @@
+     deferred.push({slot:notes.length,owner:area.managed.owner,id:area.id,...area.partition===undefined?{}:{partition:area.partition}});seconds[area.id]=(Date.now()-began)/1000;notes.push("");
+     continue;
+    }
+-   if(!area.collect||area.id==="source-snapshots")continue;
++   if(area.collect?.stages){
++    const root=rootOf(area.root),matcher=new RegExp(area.pattern!,"u");let checkouts:string[]=[];
++    try{checkouts=(await readdir(root,{withFileTypes:true})).filter(entry=>entry.isDirectory()&&matcher.test(entry.name)).map(entry=>entry.name).sort();}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")notes.push(text("gc.held",{path:area.id,holder:"unreadable"}));}
++    const names:string[]=[];
++    for(const checkout of checkouts){
++     names.push(...(await cacheStageFoldersV1(join(root,checkout))).map(stage=>checkout+"/"+stage));
++    }
++    if(names.length){
++     const holds=(path:string)=>cacheStageHolderV1(path,{...ports.stageLockHeld?{stageLockHeld:(lock:string)=>ports.stageLockHeld!(lock)}:{},...ports.stageOwners?{stageOwners:()=>ports.stageOwners!()}:{}}),units:CacheUnitV1[]=[];
++     for(const unit of await observe(root,names,area.id+":stages","quiet",ports,undefined,"mounts")){const held=unit.held??await holds(join(root,...unit.name.split("/")));units.push(held?{...unit,held}:unit);}
++     resolved.push({target:{id:area.id+":stages",kind:"area",budgetBytes:cacheAreaBudgetBytesV1(ledger,area,partitions),unusedAgeMs:area.collect.unusedAgeMs,quietMs:area.collect.quietMs,units},base:root,prefix:[],unusedAgeMs:area.collect.unusedAgeMs,custody:"quiet",guard:"mounts",holds,claim:cacheStageClaimV1});
++    }
++    continue;
++   }
++   if(!area.collect)continue;
+    const directory=cacheAreaDirectoryV1(workspace,ledger,area,partitions);let names:string[]=[],base:string,lease:Readonly<{release():void}>|undefined,heldBy:string|undefined,units:CacheUnitV1[];
+    const matcher=area.collect.units===undefined?undefined:new RegExp(area.collect.units,"u");
+    try{
+@@ -527,7 +546,7 @@
+    }
+   }
+   if(request.only===undefined||request.only.has("retired"))for(const retirement of ledger.retirements){
+-   const base=join(cacheRootDirectoryV1(workspace,ledger,retirement.root),...retirement.directory.split("/"));let names:string[];
++   const base=join(rootOf(retirement.root),...retirement.directory.split("/"));let names:string[];
+    const reader=cacheImageReaderOfV1(ports.images,base);try{names=await reader.run(()=>readdir(base));}catch{continue;}
+    resolved.push({target:{id:retirement.root+":"+retirement.directory,kind:"retired",budgetBytes:null,unusedAgeMs:0,quietMs:retirement.quietMs,units:await observe(base,names,retirement.directory,"quiet",ports,undefined,undefined,false,retirement.quietMs)},base,prefix:[],unusedAgeMs:0});
+   }
+@@ -543,7 +562,7 @@
+    }
+   }
+   if(request.only===undefined||request.only.has("undeclared"))for(const root of cacheRootIdsV1(ledger)){
+-   const base=cacheRootDirectoryV1(workspace,ledger,root),names=await undeclaredEntriesV1(workspace,ledger,root,ports.images);
++   const base=rootOf(root),names=root==="host"&&ports.hostRoot?[]:await undeclaredEntriesV1(workspace,ledger,root,ports.images);
+    if(names.length)resolved.push({target:{id:root+":undeclared",kind:"undeclared",budgetBytes:null,unusedAgeMs:ledger.roots[root].undeclaredUnusedAgeMs,quietMs:ledger.roots[root].undeclaredQuietMs,units:await Promise.all((await observe(base,names,root+":undeclared","quiet",ports,undefined,undefined,false,ledger.roots[root].undeclaredQuietMs)).map(async unit=>{const held=unit.held??await nativeTreeHolderV1(join(base,...unit.name.split("/")),ports);return held===undefined?unit:{...unit,held};}))},base,prefix:[],unusedAgeMs:ledger.roots[root].undeclaredUnusedAgeMs,loose:true});
+   }
+   const updates:Record<string,CacheSizeRecordV1|null>={};
+@@ -605,13 +624,15 @@
+     try{
+      again=await measureCacheTreeV1(path,ports,ports.entryLimit??runtime.collectEntriesPerUnit,plan.id);
+      if(!again.present)continue;
+-     held=(again.unreadable?"unreadable":undefined)??(row.guard===undefined?undefined:await cacheSnapshotHolderV1(path,ports,row.guard==="snapshot"))??(row.target.kind==="undeclared"?await nativeTreeHolderV1(path,ports):undefined)??(again.truncated?"incomplete":undefined)??await probeCacheHeldV1(again,ports)??(row.custody==="pid"?cachePidHolderV1(removal.name,row.units,ports,recordWrittenMsV1(path)):undefined)??(capture?await cacheCaptureHolderV1(row.base,removal.name,{installed:ports.captures!.installed(),newest:undefined,open:ports.captures!.openFiles()},ports):undefined);
++     held=(again.unreadable?"unreadable":undefined)??(row.guard===undefined?undefined:await cacheSnapshotHolderV1(path,ports,row.guard==="snapshot"))??await row.holds?.(path)??(row.target.kind==="undeclared"?await nativeTreeHolderV1(path,ports):undefined)??(again.truncated?"incomplete":undefined)??await probeCacheHeldV1(again,ports)??(row.custody==="pid"?cachePidHolderV1(removal.name,row.units,ports,recordWrittenMsV1(path)):undefined)??(capture?await cacheCaptureHolderV1(row.base,removal.name,{installed:ports.captures!.installed(),newest:undefined,open:ports.captures!.openFiles()},ports):undefined);
+     }catch(error){if(ports.signal.aborted||!cacheLeaseRefusedV1(error))throw error;failed.push({target:plan.id,name:removal.name,message:String((error as Error).message??error)});continue;}
+     if(held||request.inodePressure!==undefined&&again.partial||ports.now()-again.recencyMs<quietMs||again.recencyMs>unit.recencyMs){kept++;output.write(held?text("gc.held",{path:label,holder:held}):text("gc.changed",{path:label}));continue;}
+     if(request.inodePressure!==undefined){const free=(ports.inodeFacts??inodePressureFactsV1)(request.inodePressure);if(free===null||free>=request.inodePressure.floor)break;boundary!();}
++    const done=row.claim?.(path);if(row.claim&&!done){kept++;output.write(text("gc.held",{path:label,holder:"stage-lock:"+removal.name}));continue;}
+     announce(text("gc.remove",{path:label,bytes:formatCacheBytesV1(removal.bytes),reason}),removal.bytes);
+     try{if(capture){if(!await ports.captures!.retire(removal.name)){failed.push({target:plan.id,name:removal.name,message:text("gc.held",{path:label,holder:"lease"})});continue;}}else if(request.inodePressure===undefined)await removeCacheTreeV1(path,ports,"remove:"+label,row.target.kind==="undeclared");else{const progress=ticker(ports,()=>"remove:"+label);await cacheImageReaderOfV1(ports.images,path).run(()=>removeInodePressureUnitV1({unit:path,device:request.inodePressure!.device,boundary:boundary!,signal:ports.signal,maximumEntries:runtime.collectEntriesPerUnit,progress}));}removed.push(removal);freed+=removal.bytes;gone.set(plan.id,(gone.get(plan.id)??0)+removal.bytes);goneNames.add(plan.id+"/"+removal.name);}
+     catch(error){if(ports.signal.aborted||request.inodePressure!==undefined)throw error;failed.push({target:plan.id,name:removal.name,message:String((error as Error).message??error)});}
++    finally{done?.();}
+    }
+    if(hiddenCount)output.write(text("gc.more",{id:plan.id,count:hiddenCount,bytes:formatCacheBytesV1(hiddenBytes)}));
+    if(!request.dryRun&&row.target.kind==="retired"&&plan.removals.length===row.target.units.length&&!failed.some(item=>item.target===plan.id)){const reader=cacheImageReaderOfV1(ports.images,row.base);await reader.run(()=>rmdir(row.base).catch(()=>{}));}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️agent-sessions/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️agent-sessions/🟦️.ts
+@@ -1,8 +1,12 @@
+ import {reclaimAgentSessionSandboxesV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🏖️sandbox/🟦️.ts";
++import {releaseSessionStagesV1} from "../🧹️cache-gc/🪣️stage-sweep/🟦️.ts";
+ import {agentSessionRegistryRootV1,agentSessionStoreV1,adoptAgentSessionV1,collectAgentSessionsIfDueV1,type AgentSessionReclaimV1,type AgentSessionV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
+ 
+ /** 🧹️ Releases what a gone session left on this host: its test sandboxes (images detached first) and its temp root; a live sandbox keeps the root. */
+-export const agentSessionReclaimV1=(options:Readonly<{parent?:string;alive?:(pid:number)=>boolean}>={}):AgentSessionReclaimV1=>session=>reclaimAgentSessionSandboxesV1(session,{...options.parent===undefined?{}:{parent:options.parent},...options.alive===undefined?{}:{alive:options.alive}});
++export const agentSessionReclaimV1=(options:Readonly<{parent?:string;alive?:(pid:number)=>boolean;stages?:Parameters<typeof releaseSessionStagesV1>[1]}>={}):AgentSessionReclaimV1=>session=>{
++ const sandboxes=reclaimAgentSessionSandboxesV1(session,{...options.parent===undefined?{}:{parent:options.parent},...options.alive===undefined?{}:{alive:options.alive}}),stages=releaseSessionStagesV1(session,options.stages);
++ return {released:sandboxes.released+stages.released,kept:sandboxes.kept+stages.kept};
++};
+ 
+ /** 🤝️ Attaches the process to its agent session at the door of a command: resolves or opens the session, puts its address into the environment so every child inherits it, and collects gone sessions at most once per interval. A session that cannot be attached never fails the command; the failure is reported once. */
+ export function attachAgentSessionV1(root:string,environment:NodeJS.ProcessEnv=process.env,write:(line:string)=>void=line=>console.warn(line)):AgentSessionV1|undefined{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts
+@@ -1,12 +1,13 @@
+ import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
+ import {createHash} from "node:crypto";
+-import {existsSync,lstatSync,mkdirSync,realpathSync,renameSync,rmSync,statSync,unlinkSync,writeFileSync} from "node:fs";
++import {existsSync,lstatSync,mkdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,unlinkSync,writeFileSync} from "node:fs";
+ import {basename,dirname,join,resolve} from "node:path";
+ import {landCacheDirectoryV1,landBaseProblemsV1,landChangesetV1,landPathV1,readLandPolicyV1,readLandStageV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
+ import {landOverlayBaseV1} from "../🏠️overlay-base/🟦️.ts";
+ import {landBuildOverlayV1,landOverlayMarkerV1,landRemoveOverlayV1,landUpdateTreeV1} from "../🪟️overlay/🟦️.ts";
+ import {readPatchStageV1} from "./🩹️patch/🟦️.ts";
+ import {connectChangeJournalV1} from "../../🏡️resident/📜️journal/🟦️.ts";
++import {agentSessionAddressOfEnvironmentV1} from "../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🟦️.ts";
+ import {STAGE_SYNC_POLICY_V1,readStageSyncManifestV1,stageKeepSyncManifestV1,stagePlanSyncV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,type StageSyncJournalV1,type StageSyncPlanV1} from "./🔁️change-sync/🟦️.ts";
+ import {landIncompleteTestLinesV1,landAffectedTestsV1,landCheckedScriptsV1,landDeclaredTestsV1,landTypecheckV1,landTestsV1,type LandGatePortsV1,type LandTestOutcomeV1} from "../🔬️gates/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+@@ -103,7 +104,9 @@
+  const directory=realpathSync(request.directory),changeset=landChangesetV1(directory,policy),stage=readLandStageV1(directory);
+  if(ports.overlayBase===undefined)machineStateUnindexedV1(landOverlayBaseV1(request.root,request.environment));
+  const overlay=stageOverlayPathV1(ports.overlayBase??landOverlayBaseV1(request.root,request.environment),directory,stage.lane,ports.rule),release=stageOverlayLockV1(overlay);
++ let record:(()=>void)|undefined;
+  try{
++  record=stageSessionRecorderV1(overlay,request.environment);
+   const stale=landBaseProblemsV1(request.root,changeset).length;
+   if(stale>0)notice(text("progress.stale",{count:stale}));
+   const warm=existsSync(join(overlay,landOverlayMarkerV1)),manifest=overlay+STAGE_SYNC_POLICY_V1.manifestSuffix,journal=ports.journal===undefined?connectChangeJournalV1(request.root,request.environment):ports.journal;
+@@ -127,8 +130,9 @@
+   throwIfCancelled(request.signal);
+   writeStageSyncManifestV1(manifest,plan.cursor===undefined?undefined:{version:1,epoch:plan.cursor.epoch,seq:plan.cursor.seq,at:now(),roots:STAGE_RUN_PROTOCOL_V1.realFolders,staged});
+   notice(text("progress.sync.done",{seconds:seconds(begin,now)}));
++  record();
+   return await body(overlay,changeset,policy);
+- }finally{release();}
++ }finally{try{record?.();}finally{release();}}
+ }
+ 
+ /** 🩹️ What a patch overlay hands its body: the read patch stage and whether the live door of the checkout compiled it (then the cache and tickets folders of `patchLiveOmit` are not in the overlay). */
+@@ -162,11 +166,33 @@
+    notice(text("progress.sync.done",{seconds:seconds(begin,now)}));
+    patch.verify();patch.verifyInputs(overlay);
+    if((door(overlay)==="live")!==live)throw Error("patch live door changed");
++   stageSessionRecorderV1(overlay,request.environment);
+    return await body(overlay,{patch,live},policy);
+   }finally{await landRemoveOverlayV1(overlay,{},policy);}
+  }finally{release();}
+ }
+ 
++/** 👥️ Who ran in one stage overlay: the addresses of the agent sessions, `null` for a run that named none; `undefined` when the overlay has no readable record.
++ * @see ./🧬️schema/🔣️.json `sessionRecord` */
++export function readStageSessionsV1(overlay:string):readonly (string|null)[]|undefined{
++ try{
++  const file=join(overlay,STAGE_RUN_PROTOCOL_V1.sessionRecord);if(!lstatSync(file).isFile())return undefined;
++  const record=JSON.parse(readFileSync(file,"utf8")) as {version?:unknown;sessions?:unknown};
++  return record.version===1&&Object.keys(record).sort().join()==="sessions,version"&&Array.isArray(record.sessions)&&record.sessions.length>0&&record.sessions.every(row=>row===null||typeof row==="string"&&row.length>0)?record.sessions as (string|null)[]:undefined;
++ }catch{return undefined;}
++}
++
++/** 📝️ Writes who ran in an overlay that exists, which also makes it used now. A user once named stays named, and an overlay with an unknown past keeps one unnamed user. */
++function stageSessionRecorderV1(overlay:string,environment:NodeJS.ProcessEnv):()=>void{
++ const earlier=existsSync(overlay)?readStageSessionsV1(overlay)??[null]:[],sessions=[...new Set([...earlier,agentSessionAddressOfEnvironmentV1(environment)??null])];
++ const write=():void=>{
++  if(!existsSync(overlay))return;
++  const file=join(overlay,STAGE_RUN_PROTOCOL_V1.sessionRecord),temporary=file+"."+process.pid+".tmp";
++  writeFileSync(temporary,JSON.stringify({version:1,sessions})+"\n",{flag:"wx"});renameSync(temporary,file);
++ };
++ write();return write;
++}
++
+ /** 📍️ The checkout-relative paths named on the command line, each checked to exist in the overlay (staged or live). */
+ function namedFilesV1(request:StageRunRequestV1,overlay:string,policy:LandPolicyV1):readonly string[]{
+  return request.files.map(file=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🧬️schema/🔣️.json
+@@ -9,6 +9,7 @@
+         "prefix": "st-",
+         "writerLockSuffix": ".lock",
+         "realSuffix": ".real",
++        "sessionRecord": ".repo-stage-sessions.json",
+         "nativeMarker": {"path": ".repo-stage-native", "text": "1\n"},
+         "maximumLabelCharacters": 16,
+         "hashCharacters": 6,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🧪️tests/🟦️.ts
+@@ -121,6 +121,22 @@
+  expect(typed.status).toBe("failed");expect(typed.lines[0]).toContain("🟦️.ts");
+ }));
+ 
++test("every run names its agent session in the overlay, and a person or an unknown past stays named",scratch(async directory=>{
++ const {live,stage}=staged(directory),policy=readLandPolicyV1(),file="🧰️framework/m/🟦️.ts";
++ const build=async(_root:string,overlay:string)=>{put(overlay,file,"export const v=2;\n");mkdirSync(join(overlay,"✏️s"),{recursive:true});writeFileSync(join(overlay,".land-overlay"),"1\n");};
++ const run={rule:{...STAGE_RUN_PROTOCOL_V1,maximumOverlayCharacters:512},journal:null,overlayBase:join(directory,"base"),policy,build:build as never,tests:async()=>({passed:true,lines:[]})};
++ mkdirSync(join(live,".cache"),{recursive:true});
++ const as=(session?:string)=>stageTestV1({root:live,directory:stage,files:[file],language:"en",environment:session===undefined?{}:{SEMIO_AGENT_SESSION:session}},run);
++ const first="0123456789ab.one",second="0123456789ab.two";
++ const overlay=(await as(first)).overlay,record=join(overlay,STAGE_RUN_PROTOCOL_V1.sessionRecord),sessions=()=>JSON.parse(readFileSync(record,"utf8")).sessions;
++ expect(sessions()).toEqual([first]);
++ utimesSync(record,new Date(0),new Date(0));
++ await as(first);expect(sessions()).toEqual([first]);expect(lstatSync(record).mtimeMs).toBeGreaterThan(0);
++ await as(second);expect(sessions()).toEqual([first,second]);
++ await as();expect(sessions()).toEqual([first,second,null]);
++ rmSync(record);await as(first);expect(sessions()).toEqual([null,first]);
++}));
++
+ test("stage verdicts preserve typed outcomes and cancellation during the final file",scratch(async directory=>{
+  const {live,stage}=staged(directory),file="🧰️framework/m/🟦️.ts";
+  const cases=JSON.parse(readFileSync(join(import.meta.dir,"test-verdicts.json"),"utf8")) as {runs:string[];status:StageRunResultV1["status"]}[];

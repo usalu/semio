@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+const reader = resolve("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts");
+const bundle = await Bun.build({ entrypoints: [reader], target: "browser", plugins: [{ name: "unrelated-download-boundaries", setup(builder) {
+  builder.onResolve({ filter: /^(?:@semio-tech\/framework(?:-actor\/wire-turn)?|\.\.\/\.\.\/\.\.\/📤️SegmentedDownload\/🟦️\.ts)$/ }, args => ({ path: args.path, namespace: "oracle" }));
+  builder.onLoad({ filter: /.*/, namespace: "oracle" }, () => ({ contents: 'const unexpected = () => { throw new Error("Unrelated download boundary"); }; export const mediaExportBytes = unexpected; export const wireMediaExportEncoding = unexpected; export const segmentedDownloadSinkFactory = () => unexpected;' }));
+} }] });
+assert.ok(bundle.success, bundle.logs.join("\n"));
+const path = resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️28/GET-GL-TF-ARTIFACT-EDITOR-PRODUCTION-READY/🗑️generated/reference-reader.mjs");
+await Bun.write(path, await bundle.outputs[0]!.text());
+const { readSelectedFilesBoundedV1 } = await import(path);
+const abort = new AbortController(); const seen: string[] = []; let release!: () => void;
+const held = new Promise<void>(resolve => { release = resolve; });
+const files = [new File(["one"], "one.bin"), new File(["two"], "two.bin")];
+const pending = readSelectedFilesBoundedV1(files, "dataUrl", 8, { signal: abort.signal, progress() {}, reference: { above: 0, keep: async (file: File) => { seen.push(file.name); await held; return "retained:fixture"; } } });
+assert.deepEqual(seen, ["one.bin"]); abort.abort(); release();
+await assert.rejects(pending, (error: Error) => error.name === "AbortError");
+assert.deepEqual(seen, ["one.bin"]);
+const kept = await readSelectedFilesBoundedV1(files, "dataUrl", 8, { signal: new AbortController().signal, progress() {}, reference: { above: 0, keep: async (file: File) => "retained:" + file.name } });
+assert.deepEqual(kept, files.map(file => ({ name: file.name, contents: "retained:" + file.name })));
+console.log("Cancelled pending reference is refused; next file is not kept; normal references preserve order.");

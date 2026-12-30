@@ -8,14 +8,15 @@ import type { ShardAsset, ShardBudget, ShardCapabilityGrant, ShardCommandIngress
 export class ShardExactActivations {
   private readonly state: ShardClientState;
   private readonly hub: ShardClientHubPort;
-  private readonly pendingActors = new Set<string>();
+  private readonly pendingActors = new Map<string, { cancelled: boolean }>();
   constructor(hub: ShardClientHubPort) { this.hub = hub; this.state = hub.state; }
 
   /** 🧩️ `component` names the deployable component of the module the actor runs (the package descriptor's `components`); `null` runs the module's only, or first, component. */
-  async activate(actorId: string, moduleUrl: string, caps: readonly ShardCapabilityGrant[], budget: ShardBudget, assets: readonly ShardAsset[] = [], component: string | null = null, memoryBytes: number | null = null): Promise<void> {
+  async activate(actorId: string, moduleUrl: string, caps: readonly ShardCapabilityGrant[], budget: ShardBudget, assets: readonly ShardAsset[] = [], component: string | null = null, memoryBytes: number | null = null, recovery: "normal" | "deferred" = "normal"): Promise<void> {
     if (this.pendingActors.has(actorId) || this.state.actorActivations.get(actorId)?.available) throw new Error("actor-close.activation-already-owned");
     if (this.state.activationGeneration >= 0xffffffffffffffffn) throw new Error("actor-close.activation-generation-exhausted");
-    this.pendingActors.add(actorId);
+    const pending = { cancelled: false };
+    this.pendingActors.set(actorId, pending);
     try {
       const hadRoute = this.state.actorShard.has(actorId);
       const slot = this.hub.routing.assignShard(actorId);
@@ -24,6 +25,11 @@ export class ShardExactActivations {
       catch (error) {
         if (!hadRoute && this.state.actorShard.get(actorId) === slot.index) { this.state.actorShard.delete(actorId); slot.actorIds.delete(actorId); }
         throw error;
+      }
+      if (pending.cancelled) {
+        if (!hadRoute && this.state.actorShard.get(actorId) === slot.index) { this.state.actorShard.delete(actorId); slot.actorIds.delete(actorId); }
+        await this.state.originalWorkStock.returnClosed(originalAdmission, true);
+        throw new Error(`ShardClient actor disposed: ${actorId}`);
       }
       let requestId: string;
       try {
@@ -42,7 +48,7 @@ export class ShardExactActivations {
       this.state.actorsPastFirstTurn.delete(actorId);
       let posted = false;
       try {
-        await this.hub.transport.send<void>(slot, { kind: "activate", requestId, actorId, activationGeneration: generation, originalAdmission, moduleUrl, component, memoryBytes, caps, budget, assets, coreModules: this.state.coreModules.seeds(memoryBytes), guestTrace: this.state.guestTrace }, requestId, () => { posted = true; });
+        await this.hub.transport.send<void>(slot, { kind: "activate", requestId, actorId, activationGeneration: generation, originalAdmission, moduleUrl, component, memoryBytes, recovery, caps, budget, assets, coreModules: this.state.coreModules.seeds(memoryBytes), guestTrace: this.state.guestTrace }, requestId, () => { posted = true; });
       } catch (error) {
         if (!posted) {
           if (this.state.actorActivations.get(actorId) === activation) this.state.actorActivations.delete(actorId);
@@ -129,8 +135,11 @@ export class ShardExactActivations {
    * pair with a routing-level `actorShard.delete` only when the actor is gone for good (unusual — most
    * callers instead let `activate` overwrite in place). */
   dispose(actorId: string): void {
+    const pending = this.pendingActors.get(actorId);
+    if (pending) pending.cancelled = true;
     const activation = this.state.actorActivations.get(actorId);
     if (activation) { this.disposeActivation(activation); return; }
+    if (pending) return;
     const shardIndex = this.state.actorShard.get(actorId);
     if (shardIndex === undefined) return;
     this.state.shards[shardIndex]!.actorIds.delete(actorId);

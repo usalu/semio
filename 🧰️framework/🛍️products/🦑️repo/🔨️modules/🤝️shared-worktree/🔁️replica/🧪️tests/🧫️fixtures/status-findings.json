@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "kind": "stale-base-write",
+      "origin": "worker",
+      "en": "One write awaits a later round.",
+      "de": "Ein Schreibvorgang wartet auf eine spätere Runde.",
+      "command": null
+    },
+    {
+      "kind": "publish-paused",
+      "origin": "worker",
+      "en": "Own deletions are paused.",
+      "de": "Eigene Löschungen sind pausiert.",
+      "command": "repo replica confirm"
+    },
+    {
+      "kind": "apply-quarantined",
+      "origin": "peer",
+      "en": "Peer deletions are held.",
+      "de": "Löschungen des Peers sind zurückgehalten.",
+      "command": "repo replica confirm --origin=peer"
+    },
+    {
+      "kind": "root-vacant",
+      "origin": "worker",
+      "en": "The root is vacant.",
+      "de": "Das Wurzelverzeichnis ist leer.",
+      "command": null
+    },
+    {
+      "kind": "future-finding",
+      "origin": "worker",
+      "en": "Another finding.",
+      "de": "Ein weiterer Befund.",
+      "command": null
+    }
+  ]
+}

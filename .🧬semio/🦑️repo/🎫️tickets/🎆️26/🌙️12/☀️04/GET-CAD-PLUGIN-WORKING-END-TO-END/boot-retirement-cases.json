@@ -1,0 +1,7 @@
+[
+  {"name":"fault remains after retirement","fault":true,"replacement":false,"cancel":false,"expected":"alert"},
+  {"name":"successful cleanup","fault":false,"replacement":false,"cancel":false,"expected":"empty"},
+  {"name":"cancelled cleanup","fault":false,"replacement":false,"cancel":true,"expected":"empty"},
+  {"name":"cancelled fault cleanup","fault":true,"replacement":false,"cancel":true,"expected":"empty"},
+  {"name":"replacement survives retirement","fault":false,"replacement":true,"cancel":false,"expected":"replacement"}
+]

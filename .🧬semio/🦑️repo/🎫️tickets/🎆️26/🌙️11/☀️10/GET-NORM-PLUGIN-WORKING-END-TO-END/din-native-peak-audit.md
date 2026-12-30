@@ -1,0 +1,7 @@
+# DIN Native Peak Audit
+
+The read-only capacity status observed both exact native Cargo controllers, PIDs 43411 and 43530, admitted with one job each and initial grants of 2,614 MB and 2,200 MB respectively. The former still carries a measured 4,340 MB unit peak; the broker may need to grant further growth, and admission does not predict a passing test.
+
+The repository's `.cargo/config.toml` already declares `debug = "line-tables-only"` for the development profile and `debug = false` for wildcard dependencies; it also uses the managed rustc wrapper and shared, fingerprinted lane layout. Several unrelated packages have explicit `codegen-units = 64`, but no evidence from this audit establishes that such a setting reduces this particular DIN test's peak or preserves its current warm units. Changing debug or codegen settings can change Cargo fingerprints and force recompilation; no measured peak or completed test demonstrates a benefit for this exact selector. Existing native retry behavior retains completed units under its lane and uses normal broker growth. No alternative profile or flag was established as a faster, lower-peak route for this exact test.
+
+No compiler, test, job control, budget, or profile was started or changed by this audit. Two light `repo tools exec` probes were refused because the dependency store did not answer in time; reading the run metadata also stalled, so the exact effective compiler flags for these live controllers were not independently verified.

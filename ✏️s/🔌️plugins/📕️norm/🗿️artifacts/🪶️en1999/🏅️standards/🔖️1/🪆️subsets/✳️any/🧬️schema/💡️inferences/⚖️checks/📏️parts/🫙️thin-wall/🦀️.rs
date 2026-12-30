@@ -8,11 +8,21 @@ pub fn omega(length: f64, radius: f64, thickness: f64) -> f64 { length / (radius
 /// 🫙 Value of the registry row `ndp.en1999.shell-<key>` (EN and DE agree; unverified rows, see the row evidence).
 pub fn shell_constant(key: &str) -> f64 { semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1999.shell-{key}")) }
 
+/// 🫙 `(short, long)` limits of the length regime: a cylinder is short for ω < short and long for ω > long·r/t.
+pub fn regime_limits() -> (f64, f64) { (shell_constant("regime.short"), shell_constant("regime.long-per-r-over-t")) }
+
 /// 🫙 Axial elastic critical stress σ_x,Rcr = 0.605·E·C_x·t/r (C_x: short, medium, long cylinders; clamped-edge assumption C_x,b = 1).
 pub fn sigma_x_rcr(radius: f64, thickness: f64, length: f64) -> f64 {
     let w = omega(length, radius, thickness);
     let r_t = radius / thickness;
-    let c_x = if w < 1.7 { (1.36 - 1.83 / w + 2.07 / (w * w)).max(0.1) } else if w <= 0.5 * r_t { 1.0 } else { (1.0 + 0.2 * (1.0 - 2.0 * w / r_t)).max(0.6) };
+    let (short, long) = regime_limits();
+    let c_x = if w < short {
+        (shell_constant("cx.constant") - shell_constant("cx.linear") / w + shell_constant("cx.square") / (w * w)).max(shell_constant("cx.floor"))
+    } else if w <= long * r_t {
+        1.0
+    } else {
+        (1.0 + shell_constant("cx.long-factor") * (1.0 - 2.0 * w / r_t)).max(shell_constant("cx.long-floor"))
+    };
     shell_constant("sigma-x-factor") * na_de::E_PA * c_x * thickness / radius
 }
 
@@ -26,10 +36,10 @@ pub fn tau_rcr(radius: f64, thickness: f64, length: f64) -> f64 {
     shell_constant("tau-factor") * na_de::E_PA * (thickness / radius) / omega(length, radius, thickness).max(1e-6).sqrt()
 }
 
-/// 🫙 Imperfection factor α_x = 0.62/(1 + 1.91·(Δw_k/t)^1.44) with Δw_k = √(r/t)·t/Q and fabrication quality parameter Q.
+/// 🫙 Imperfection factor α_x = a/(1 + b·(Δw_k/t)^c) with a, b, c from `ndp.en1999.shell-alpha-x.*`, with Δw_k = √(r/t)·t/Q and fabrication quality parameter Q.
 pub fn alpha_x(radius: f64, thickness: f64, q: f64) -> f64 {
     let dw = (radius / thickness).sqrt() * thickness / q;
-    0.62 / (1.0 + 1.91 * (dw / thickness).powf(1.44))
+    shell_constant("alpha-x.numerator") / (1.0 + shell_constant("alpha-x.factor") * (dw / thickness).powf(shell_constant("alpha-x.exponent")))
 }
 
 /// 🫙 Axial reduction χ_x of the relative slenderness `lambda_bar` with the imperfection factor `alpha` and the registry constants β_x, η_x, λ̄_x0.
@@ -188,25 +198,28 @@ pub struct TransverseLoad {
     pub f_rd: f64,
 }
 
-/// ⬇️ The five structure constants of the transverse web load rule from the registry (`k_F,0`, `k_F,1`, F_cr factor, χ_F constant, m_2 factor); recalled and unverified.
-pub fn transverse_load_constants(annex: AnnexChoice) -> Option<[f64; 5]> {
-    let mut out = [0.0; 5];
-    for (slot, key) in out.iter_mut().zip(["kf-base", "kf-slope", "fcr-factor", "chi-const", "m2-factor"]) {
-        *slot = semio_s_plugin_norm_compliance::ndp_number_opt(&format!("ndp.en1999.transverse-load.{key}"), annex)?;
+/// 🔖️ Registry rows of the structure constants of the transverse web load rule: `k_F,0`, `k_F,1`, F_cr factor, χ_F constant, m_2 factor and the λ̄_F above which m_2 counts; recalled and unverified.
+pub const TRANSVERSE_LOAD_ROWS: [&str; 6] = ["ndp.en1999.transverse-load.kf-base", "ndp.en1999.transverse-load.kf-slope", "ndp.en1999.transverse-load.fcr-factor", "ndp.en1999.transverse-load.chi-const", "ndp.en1999.transverse-load.m2-factor", "ndp.en1999.transverse-load.m2-slenderness"];
+
+/// ⬇️ The numbers of [`TRANSVERSE_LOAD_ROWS`] for the annex, `None` while one of them is not registered.
+pub fn transverse_load_constants(annex: AnnexChoice) -> Option<[f64; 6]> {
+    let mut out = [0.0; 6];
+    for (slot, row) in out.iter_mut().zip(TRANSVERSE_LOAD_ROWS) {
+        *slot = semio_s_plugin_norm_compliance::ndp_number_opt(row, annex)?;
     }
     Some(out)
 }
 
-/// ⬇️ Transverse load resistance of a web loaded through one flange over `s_s`: k_F = k0 + k1·(h_w/a)², m_1 = f_of·b_f/(f_ow·t_w), m_2 = m2·(h_w/t_f)² for λ̄_F > 0.5, l_y = s_s + 2·t_f·(1 + √(m_1 + m_2)) ≤ a, F_cr = c·k_F·E·t_w³/h_w, λ̄_F = √(l_y·t_w·f_ow/F_cr), χ_F = min(χ0/λ̄_F, 1), F_Rd = f_ow·χ_F·l_y·t_w/γ_M1 (`a` ≤ 0: no transverse stiffeners).
-pub fn transverse_load_resistance(h_w: f64, t_w: f64, t_f: f64, b_f: f64, f_o: f64, s_s: f64, a: f64, k: [f64; 5], gamma_m1: f64) -> TransverseLoad {
-    let [k0, k1, c_cr, chi0, m2_factor] = k;
+/// ⬇️ Transverse load resistance of a web loaded through one flange over `s_s`: k_F = k0 + k1·(h_w/a)², m_1 = f_of·b_f/(f_ow·t_w), m_2 = m2·(h_w/t_f)² for λ̄_F above the slenderness limit, l_y = s_s + 2·t_f·(1 + √(m_1 + m_2)) ≤ a, F_cr = c·k_F·E·t_w³/h_w, λ̄_F = √(l_y·t_w·f_ow/F_cr), χ_F = min(χ0/λ̄_F, 1), F_Rd = f_ow·χ_F·l_y·t_w/γ_M1 (`a` ≤ 0: no transverse stiffeners).
+pub fn transverse_load_resistance(h_w: f64, t_w: f64, t_f: f64, b_f: f64, f_o: f64, s_s: f64, a: f64, k: [f64; 6], gamma_m1: f64) -> TransverseLoad {
+    let [k0, k1, c_cr, chi0, m2_factor, m2_slenderness] = k;
     let k_f = if a > 0.0 { k0 + k1 * (h_w / a).powi(2) } else { k0 };
     let m1 = f_o * b_f / (f_o * t_w).max(1e-12);
     let f_cr = c_cr * k_f * na_de::E_PA * t_w.powi(3) / h_w.max(1e-12);
     let reach = |m2: f64| { let l = s_s + 2.0 * t_f * (1.0 + (m1 + m2).sqrt()); if a > 0.0 { l.min(a) } else { l } };
     let lambda = |l: f64| (l * t_w * f_o / f_cr.max(1e-12)).sqrt();
     let l0 = reach(0.0);
-    let (l_y, lambda_f) = if lambda(l0) > 0.5 { let l = reach(m2_factor * (h_w / t_f.max(1e-12)).powi(2)); (l, lambda(l)) } else { (l0, lambda(l0)) };
+    let (l_y, lambda_f) = if lambda(l0) > m2_slenderness { let l = reach(m2_factor * (h_w / t_f.max(1e-12)).powi(2)); (l, lambda(l)) } else { (l0, lambda(l0)) };
     let chi_f = (chi0 / lambda_f.max(1e-12)).min(1.0);
     let l_eff = chi_f * l_y;
     TransverseLoad { k_f, l_y, f_cr, lambda_f, chi_f, l_eff, f_rd: f_o * l_eff * t_w / gamma_m1 }

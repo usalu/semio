@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Packed first-part neutral cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "policy",
+    "moduleHex",
+    "result",
+    "cases",
+    "boundaryPaddingBytes"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "firstPartBytes",
+        "partBytes"
+      ],
+      "properties": {
+        "firstPartBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "partBytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "moduleHex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]+$"
+    },
+    "result": {
+      "type": "integer"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "paddingBytes",
+          "partBytes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "paddingBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "partBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expectedParts": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expectedFirst": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "boundaryPaddingBytes": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

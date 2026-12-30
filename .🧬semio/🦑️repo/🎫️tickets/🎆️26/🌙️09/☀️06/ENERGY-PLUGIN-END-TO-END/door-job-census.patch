@@ -1,0 +1,48 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/📡️wire/🛡️job-vocabulary-and-census/🦀️.rs
+@@
+     pub fenestrations: usize,
++    pub doors: usize,
+@@
+     Fenestrations,
++    Doors,
+@@
+             fenestrations: 1_048_576,
++            doors: 1_048_576,
+@@
+             model.fenestrations.capacity(),
++            model.doors.capacity(),
+@@
+             fenestrations: model.fenestrations.capacity(),
++            doors: model.doors.capacity(),
+@@
+         dimension!(fenestrations, Fenestrations);
++        dimension!(doors, Doors);
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/📡️wire/🔎️observation-and-decode/🦀️.rs
+@@
+     names!(&model.fenestrations);
++    names!(&model.doors);
+@@
+     backing!(model.fenestrations);
++    backing!(model.doors);
+@@
+     for surface in &model.surfaces {
+         bytes = bytes.checked_add(surface.vertices_m.capacity().checked_mul(size_of::<[f64; 3]>())?)?;
+     }
++    for window in &model.fenestrations {
++        bytes = bytes.checked_add(observed_vector_bytes(&window.vertices_m)?)?;
++    }
++    for door in &model.doors {
++        bytes = bytes.checked_add(observed_vector_bytes(&door.vertices_m)?)?;
++    }
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/📡️wire/🔎️census/🦀️.rs
+@@
+    self.model_bytes=self.model_bytes.checked_add(observed_vector_bytes(&model.fenestrations)?)?;
++   self.model_bytes=self.model_bytes.checked_add(observed_vector_bytes(&model.doors)?)?;
+@@
+-  4=>{if let Some(owner)=model.fenestrations.get(self.index){self.identifier_bytes=self.identifier_bytes.checked_add(owner.name.capacity())?;self.index+=1;}else{self.phase+=1;self.index=0;}},
++  4=>{if let Some(owner)=model.fenestrations.get(self.index){self.identifier_bytes=self.identifier_bytes.checked_add(owner.name.capacity())?;self.model_bytes=self.model_bytes.checked_add(observed_vector_bytes(&owner.vertices_m)?)?;self.index+=1;}else{self.phase+=1;self.index=0;}},
+@@
+   18=>{if let Some(owner)=config.schedules.time_series.get(self.index){self.model_bytes=self.model_bytes.checked_add(observed_vector_bytes(&owner.values)?)?;self.index+=1;}else{self.phase+=1;self.index=0;}},
++  19=>{if let Some(owner)=model.doors.get(self.index){self.identifier_bytes=self.identifier_bytes.checked_add(owner.name.capacity())?;self.model_bytes=self.model_bytes.checked_add(observed_vector_bytes(&owner.vertices_m)?)?;self.index+=1;}else{self.phase+=1;self.index=0;}},
+*** End Patch

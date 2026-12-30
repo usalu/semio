@@ -1,0 +1,7 @@
+# Canvas2D Preview content clip
+
+The React renderer reads the first valid `contentClipRect` in scene order and caches it with the parsed layers. A valid clip is a four-number world-space array with finite coordinates and positive width and height. Malformed arrays and non-finite members are ignored.
+
+The host establishes the clip after the world camera transform and after drawing the pasteboard and its grid. The clip encloses the output of the existing compositor, so direct vectors, text, raster images, isolated opacity and blend groups, and cached effects share the same page boundary. An identity-transform group blit remains clipped by the root context. The saved context is restored in a `finally` block before host selection, gestures and rulers paint. Scenes without the field keep the existing paint path. The runtime rectangle uses a separate path object so it does not change the renderer's current drawing path.
+
+The neutral rectangle fixture and JSON Schema are colocated under the Canvas2dHost test fixtures. AJV validated the fixture and the TypeScript parser accepted the changed sources. The runtime helper passed an independent Skia Canvas2D witness using the same fixture. Six pixel probes checked the direct artwork, isolated group, pasteboard and an outside-page overlay after camera transformation. The witness also checked malformed and non-finite tuples and confirmed that a paint exception restores the context. The fixture-backed Vitest source reproduces this witness for the Canvas2dHost test suite.

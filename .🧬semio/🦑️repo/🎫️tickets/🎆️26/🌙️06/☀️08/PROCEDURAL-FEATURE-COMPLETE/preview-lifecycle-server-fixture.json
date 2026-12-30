@@ -1,0 +1,7 @@
+{
+  "root": "root-unchanged",
+  "A": "stage-A",
+  "B": "stage-B",
+  "asset": "candidate-asset",
+  "failureStatus": 503
+}

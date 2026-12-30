@@ -1,0 +1,5 @@
+# Static delivery integrity
+
+The selected Play Vite configuration uses relative `base: ./`. The repository static smoke host explicitly supplies no isolation headers and implements whole-file responses rather than Range handling. Authored split-Wasm browser tests use the static packing and hosting owners, including reload and document checks; these are fixture evidence, not proof that the actual Architect release boots. This scoped source inspection found no concrete isolation-header, Range or absolute workspace URL dependency in the selected path. Runtime verification remains necessary once the real bundle exists.
+
+The static packer splits `.wasm` and recognized compressed browser cores over its 20 MiB threshold into parts of at most 20 MiB, and the static installer verifies split reconstruction and rejects files at or above 100,000,000 bytes. It does not split arbitrary large JS or data files, which would instead be rejected by that installer if they exceed the limit. No actual Architect artifact was available to show such a failure. No build or external service was invoked.

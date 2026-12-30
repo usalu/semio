@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "cold",
+      "temperature": -15,
+      "relativeHumidity": 50,
+      "reference1000DbPerKm": 13.2
+    },
+    {
+      "id": "freezing",
+      "temperature": 0,
+      "relativeHumidity": 50,
+      "reference1000DbPerKm": 6.83
+    },
+    {
+      "id": "cool",
+      "temperature": 10,
+      "relativeHumidity": 50,
+      "reference1000DbPerKm": 4.26
+    }
+  ]
+}

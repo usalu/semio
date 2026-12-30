@@ -1,6 +1,6 @@
 {
   "definition_version": 1,
-  "id": "s.norm.iso16757",
+  "id": "s.norm-product-data.iso16757",
   "artifact": "iso16757",
   "directory": "📇️iso16757",
   "rust_package": "semio-s-artifact-norm-iso16757",

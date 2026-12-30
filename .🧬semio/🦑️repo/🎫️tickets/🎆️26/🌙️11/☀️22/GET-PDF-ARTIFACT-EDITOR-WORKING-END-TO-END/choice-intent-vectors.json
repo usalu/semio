@@ -1,0 +1,100 @@
+{
+  "cases": [
+    {
+      "id": "empty export",
+      "intent": "select",
+      "value": "",
+      "options": [
+        "",
+        "x"
+      ],
+      "expected": [
+        ""
+      ]
+    },
+    {
+      "id": "clear",
+      "intent": "clear",
+      "options": [
+        "",
+        "x"
+      ],
+      "expected": []
+    },
+    {
+      "id": "comma exact",
+      "intent": "select",
+      "value": "New York, NY",
+      "options": [
+        "New York, NY",
+        "New York",
+        "NY"
+      ],
+      "expected": [
+        "New York, NY"
+      ]
+    },
+    {
+      "id": "whitespace exact",
+      "intent": "select",
+      "value": "   ",
+      "options": [
+        "   ",
+        "x"
+      ],
+      "expected": [
+        "   "
+      ]
+    },
+    {
+      "id": "editable custom",
+      "intent": "select",
+      "value": " custom, ",
+      "options": [
+        "x"
+      ],
+      "editable": true,
+      "expected": [
+        " custom, "
+      ]
+    },
+    {
+      "id": "unknown",
+      "intent": "select",
+      "value": "not listed",
+      "options": [
+        "",
+        "x"
+      ],
+      "refuse": true
+    },
+    {
+      "id": "readonly empty",
+      "intent": "select",
+      "value": "",
+      "options": [
+        ""
+      ],
+      "readonly": true,
+      "refuse": true
+    },
+    {
+      "id": "readonly clear",
+      "intent": "clear",
+      "options": [
+        ""
+      ],
+      "readonly": true,
+      "refuse": true
+    },
+    {
+      "id": "empty option removed before dispatch",
+      "intent": "select",
+      "value": "",
+      "options": [
+        "x"
+      ],
+      "refuse": true
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏛️mutate-energy-model-1/🐍️.py
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏛️mutate-energy-model-1/🐍️.py
+@@ -82,12 +82,18 @@
+     return json.loads(ctx.input_bytes(uri))
+ 
+ 
++def _canonical_snapshot(value):
++    """🚪️ Applies the model schema's empty door collection default to an input snapshot."""
++    value["model"].setdefault("doors", [])
++    return value
++
++
+ def _vector(ctx: Context, scenario: str):
+     root = VECTOR_ROOTS[scenario]
+     return (
+-        _read_json(ctx, f"{root}/📸️snapshot/⬅️before/🔣️.json"),
++        _canonical_snapshot(_read_json(ctx, f"{root}/📸️snapshot/⬅️before/🔣️.json")),
+         _read_json(ctx, f"{root}/🦠️mutation/🔣️.json"),
+-        _read_json(ctx, f"{root}/📸️snapshot/➡️after/🔣️.json"),
++        _canonical_snapshot(_read_json(ctx, f"{root}/📸️snapshot/➡️after/🔣️.json")),
+         _read_json(ctx, f"{root}/🎯️outcome/🔣️.json"),
+     )
+ # endregion 🔖️Fixtures
+@@ -396,6 +402,7 @@
+         raise AssertionError("identity-round-trip: this printer does not reproduce the committed carrier's token stream")
+     if not document["model"]["zones"] or not document["model"]["surfaces"]:
+         raise AssertionError("identity-round-trip: the committed model must carry zones and surfaces, or it would not exercise the carrier grammar")
++    document = _canonical_snapshot(document)
+     return Outcome(projection=document, raw=json.dumps(document, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+ # endregion 🔖️Oracle
+ 

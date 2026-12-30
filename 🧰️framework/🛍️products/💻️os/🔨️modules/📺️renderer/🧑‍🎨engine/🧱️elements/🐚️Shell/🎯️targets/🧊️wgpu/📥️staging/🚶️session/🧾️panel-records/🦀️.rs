@@ -34,11 +34,37 @@ pub fn ui_node_is_windowed(node: &UiNode) -> bool {
     }
 }
 
+/// 🚦️ Names the fields that block submission inside the same retained form as Execute.
+pub fn staged_form_issue_row(id: String, defs: &[semio_framework::ActionArgDef], unresolved: &[String], terminology: Terminology, locale: Locale) -> Option<UiTreeItemNode> {
+    if unresolved.is_empty() { return None; }
+    let labels: Vec<_> = defs.iter().filter(|arg| unresolved.contains(&arg.id)).map(|arg| arg.label.resolve(terminology, locale)).collect();
+    let message = shell_chrome_string("common.checkFields", locale == Locale::De);
+    Some(UiTreeItemNode::base(id, Label::data(format!("{message}: {}", labels.join(", ")))))
+}
+
+/// 🎛️ Pairs Execute and Reset in the section header shared by staged commands and actions.
+pub fn staged_form_toolbar(id: String, execute: (String, ActionDescriptor, bool), reset: (String, ActionDescriptor, bool), is_de: bool) -> UiStackNode {
+    let button = |(id, action, disabled), icon_id, label| UiNode::Button(UiButtonNode {
+        id: Some(id),
+        icon_id,
+        label: Label::data(shell_chrome_string(label, is_de)),
+        action,
+        style: None,
+        presence: UiPresence { state: if disabled { semio_ui_declaration::ui::UiState::Disabled } else { semio_ui_declaration::ui::UiState::Normal }, ..UiPresence::default() },
+        menu: None,
+    });
+    UiStackNode {
+        direction: "horizontal".into(), gap: None, padding: None, id: Some(id),
+        children: vec![button(execute, IconName::Check, "common.execute"), button(reset, IconName::Undo, "common.reset")],
+        activate: None, drop_action: None, drop_overlay: None, presence: UiPresence::default(), menu: None,
+    }
+}
+
 /// 📝️ One staged command argument as a labelled row — [`staged_arg_row`] dispatching `stageCommandArg`, so the
 /// value buffers in {@link ShellState::staged_command_args} and nothing fires until Execute.
-pub fn staged_command_arg_row(command_key: &str, arg: &semio_framework::ActionArgDef, value: Option<&Value>, selection: &HashMap<String, semio_framework::DomainSelection>, terminology: Terminology, locale: Locale) -> UiTreeItemNode {
+pub fn staged_command_arg_row(command_key: &str, draft_generation: &str, arg: &semio_framework::ActionArgDef, value: Option<&Value>, selection: &HashMap<String, semio_framework::DomainSelection>, terminology: Terminology, locale: Locale) -> UiTreeItemNode {
     let id = format!("command.{}.arg.{}", command_key.replace(':', "."), arg.id);
-    let stage = ActionDescriptor { controller_id: "framework".into(), action: "stageCommandArg".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "command": command_key.to_string(), "arg": arg.id.clone() }) };
+    let stage = ActionDescriptor { controller_id: "framework".into(), action: "stageCommandArg".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "command": command_key.to_string(), "arg": arg.id.clone(), "draftGeneration": draft_generation }) };
     staged_arg_row(id.clone(), &id, arg, value, &stage, selection, terminology, locale)
 }
 

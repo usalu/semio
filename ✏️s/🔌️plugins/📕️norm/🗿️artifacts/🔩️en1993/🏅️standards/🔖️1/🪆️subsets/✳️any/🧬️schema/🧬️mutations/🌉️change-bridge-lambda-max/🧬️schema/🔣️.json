@@ -31,6 +31,7 @@
     },
     "newLambdaMax": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Upper limit λ_max (0 = none)",

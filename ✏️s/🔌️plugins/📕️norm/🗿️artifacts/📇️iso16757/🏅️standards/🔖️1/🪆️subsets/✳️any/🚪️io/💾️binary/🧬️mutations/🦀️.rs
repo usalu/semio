@@ -219,10 +219,7 @@ impl protocol::OpBinary for Iso16757Mutation {
                 write_json_bin(&mut out, &p.constraint);
                 write_opt_usize_bin(&mut out, &p.index);
             }
-            Iso16757Mutation::RemoveSelectionConstraint(p) => {
-                store::pack_rt::write_varint_u64(&mut out, p.index as u64);
-                write_str_bin(&mut out, &p.expected_id);
-            }
+            Iso16757Mutation::RemoveSelectionConstraint(p) => { store::pack_rt::write_varint_u64(&mut out, p.index as u64); write_str_bin(&mut out, &p.expected_id); }
             Iso16757Mutation::RenameCatalogue(p) => write_str_bin(&mut out, &p.new_name),
             Iso16757Mutation::RenameManufacturer(p) => write_str_bin(&mut out, &p.new_name),
             Iso16757Mutation::ChangeManufacturerId(p) => write_str_bin(&mut out, &p.new_id),
@@ -288,8 +285,8 @@ impl protocol::OpBinary for Iso16757Mutation {
         match tag {
             TAG_CHANGE_EXCHANGE_PROCESS => Ok(Iso16757Mutation::ChangeExchangeProcess(ChangeExchangeProcess { new_exchange_process: read_json_bin(&mut reader).map_err(|e| malformed("new_exchange_process", reader.position(), e))? })),
             TAG_UPDATE_SCRIPT_LIMITS => {
-                let new_max_steps = reader.read_varint_u64().map_err(|e| malformed("new_max_steps", reader.position(), e.to_string()))? as u32;
-                let new_max_recursion = reader.read_varint_u64().map_err(|e| malformed("new_max_recursion", reader.position(), e.to_string()))? as u32;
+                let new_max_steps = u32::try_from(reader.read_varint_u64().map_err(|e| malformed("new_max_steps", reader.position(), e.to_string()))?).map_err(|e| malformed("new_max_steps", reader.position(), e.to_string()))?;
+                let new_max_recursion = u32::try_from(reader.read_varint_u64().map_err(|e| malformed("new_max_recursion", reader.position(), e.to_string()))?).map_err(|e| malformed("new_max_recursion", reader.position(), e.to_string()))?;
                 let new_timeout_ms = reader.read_varint_u64().map_err(|e| malformed("new_timeout_ms", reader.position(), e.to_string()))?;
                 Ok(Iso16757Mutation::ChangeScriptLimits(ChangeScriptLimits { new_max_steps, new_max_recursion, new_timeout_ms }))
             }
@@ -309,8 +306,9 @@ impl protocol::OpBinary for Iso16757Mutation {
             }
             TAG_REMOVE_SELECTION_CONSTRAINT => {
                 let index = reader.read_varint_u64().map_err(|e| malformed("index", reader.position(), e.to_string()))? as usize;
-                let expected_id = read_str_bin(&mut reader).map_err(|e| malformed("expected_id", reader.position(), e))?;
-                Ok(Iso16757Mutation::RemoveSelectionConstraint(RemoveSelectionConstraint { index, expected_id }))
+                let payload = RemoveSelectionConstraint { index, expected_id: read_str_bin(&mut reader).map_err(|e| malformed("expected_id", reader.position(), e))? };
+                payload.admit().map_err(|e| malformed("expected_id", reader.position(), e.to_string()))?;
+                Ok(Iso16757Mutation::RemoveSelectionConstraint(payload))
             }
             TAG_RENAME_CATALOGUE => Ok(Iso16757Mutation::RenameCatalogue(RenameCatalogue { new_name: read_str_bin(&mut reader).map_err(|e| malformed("new_name", reader.position(), e))? })),
             TAG_RENAME_MANUFACTURER => Ok(Iso16757Mutation::RenameManufacturer(RenameManufacturer { new_name: read_str_bin(&mut reader).map_err(|e| malformed("new_name", reader.position(), e))? })),

@@ -1,0 +1,20 @@
+{
+  "title": "Repo as single control plane in Rust",
+  "emoji": "🚦",
+  "status": "open",
+  "description": "Make `repo` the single gate for every repository interaction by humans and agents: the complete binary in clean Rust, blazingly fast to start and interact with, with `repo dashboard` as the human TUI (start tasks, monitor the work fleet). Find and remove remaining TypeScript/bun runtime paths behind repo verbs, measure startup and interaction latency per verb, and establish patterns for long-term growth.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-21 18:32:16",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "prompt": "Make `repo` the single gate for every repository interaction by humans and agents: the complete binary in clean Rust, blazingly fast to start and interact with, with `repo dashboard` as the human TUI (start tasks, monitor the work fleet). Find and remove remaining TypeScript/bun runtime paths behind repo verbs, measure startup and interaction latency per verb, and establish patterns for long-term growth.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

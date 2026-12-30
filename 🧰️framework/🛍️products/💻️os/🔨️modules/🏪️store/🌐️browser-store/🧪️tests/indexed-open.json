@@ -1,0 +1,6 @@
+{
+  "blockedReason": "unavailable",
+  "lateUpgrade": "abort",
+  "lateSuccess": "close",
+  "versionChange": "close"
+}

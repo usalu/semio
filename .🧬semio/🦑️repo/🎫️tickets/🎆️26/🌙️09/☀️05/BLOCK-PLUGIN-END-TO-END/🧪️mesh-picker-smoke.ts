@@ -1,3 +1,4 @@
+import { installMeshReadProbe } from "./🧪️mesh-read-probe.ts";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -5,15 +6,200 @@ import { fileURLToPath } from "node:url";
 import { chromium, type Locator, type Page } from "playwright";
 
 if (process.argv[2] === "--help") {
-  console.log("Usage: bun 🧪️mesh-picker-smoke.ts <loopback-release-origin> [chromium-channel]");
+  console.log("Usage: bun 🧪️mesh-picker-smoke.ts <loopback-release-origin> [chromium-channel]; SEMIO_MESH_PICK_VARIANT=obj-uv selects the OBJ UV seam; cancel-read tests cancellation");
   process.exit(0);
 }
 const ticket = dirname(fileURLToPath(import.meta.url));
 const format = process.env.SEMIO_MESH_PICK_FORMAT ?? "obj";
 assert.ok(["glb", "gltf", "obj", "stl", "ply"].includes(format));
-const generated = join(ticket, "🗑️generated", "mesh-formats");
-const fixture = format === "obj" ? join(ticket, "🧪️smoke-triangle.obj") : join(generated, `triangle.${format}`);
-const invalid = format === "obj" ? join(ticket, "🧪️smoke-invalid.obj") : join(generated, `invalid.${format}`);
+const variant = process.env.SEMIO_MESH_PICK_VARIANT ?? "";
+assert.ok(variant === "" || variant === "obj-uv" || variant === "cancel-read" || variant === "ply-rgb" || variant === "gltf-files" || variant === "gltf-textured" || variant === "gltf-textured-drop" || variant === "gltf-meshopt", "unknown mesh picker variant");
+assert.ok(!variant || (variant === "ply-rgb" ? format === "ply" : variant.startsWith("gltf-") ? format === "gltf" : format === "obj"), "variant and selected format do not match");
+const generated = process.env.SEMIO_MESH_PICK_FIXTURES || join(ticket, "🗑️generated", "mesh-formats");
+const neutralFixtures = join(ticket, "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🧪️tests/🧫️fixtures/🔣️.json");
+function seamFixture(): any {
+  const fixtures = JSON.parse(readFileSync(neutralFixtures, "utf8"));
+  const row = fixtures.models.find((item: any) => item.case === "obj texture seams and relative indices");
+  assert.ok(row, "neutral OBJ UV seam fixture");
+  return row;
+}
+type PickedMeshFile = { name: string; mimeType: string; buffer: Buffer };
+type GltfSetFixture = {
+  document: unknown; resources: { path: string; bytes: number[] }[]; positions: number[];
+  uv?: number[]; image?: { width: number; height: number; rgba: number[] };
+};
+const gltfSetPath = "../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set";
+const meshoptVariant = variant === "gltf-meshopt";
+const gltfSet = variant.startsWith("gltf-") && !meshoptVariant ? JSON.parse(readFileSync(join(ticket, gltfSetPath +
+  (variant.startsWith("gltf-textured") ? "-texture.json" : ".json")), "utf8")) as GltfSetFixture : undefined;
+
+function gltfSetFiles(): PickedMeshFile[] {
+  assert.ok(gltfSet);
+  let name = "local-triangle.gltf";
+  const document = structuredClone(gltfSet.document) as { buffers: { uri: string }[]; images: { uri: string }[] };
+  let paths = gltfSet.resources.map(resource => resource.path);
+  if (variant === "gltf-textured-drop") {
+    const literal = JSON.parse(readFileSync(join(ticket, gltfSetPath + "-literal-names.json"), "utf8")) as {
+      documentFile: string; references: { uri: string; file: string }[];
+    };
+    name = literal.documentFile;
+    paths = literal.references.map(resource => resource.file);
+    document.buffers[0]!.uri = literal.references[0]!.uri;
+    document.images[0]!.uri = literal.references[1]!.uri;
+  }
+  return [
+    { name, mimeType: "model/gltf+json", buffer: Buffer.from(JSON.stringify(document)) },
+    ...gltfSet.resources.map((resource, index) => ({ name: paths[index]!, mimeType: "application/octet-stream", buffer: Buffer.from(resource.bytes) })),
+  ];
+}
+
+const meshoptFixture = meshoptVariant ? JSON.parse(readFileSync(join(ticket, gltfSetPath + "-meshopt.json"), "utf8")) as {
+  positions: number[]; prefixBytes: number; count: number; stride: number; document: Record<string, unknown>;
+} : undefined;
+
+async function meshoptFiles(): Promise<PickedMeshFile[]> {
+  assert.ok(meshoptFixture);
+  const { MeshoptEncoder } = await import("meshoptimizer");
+  const { positions, count, stride, prefixBytes } = meshoptFixture;
+  const extension = "EXT_meshopt_compression";
+  await MeshoptEncoder.ready;
+  const compressed = MeshoptEncoder.encodeGltfBuffer(new Uint8Array(Float32Array.from(positions).buffer), count, stride, "ATTRIBUTES");
+  const document = {
+    ...meshoptFixture.document, extensionsRequired: [extension],
+    buffers: [
+      { byteLength: count * stride, extensions: { [extension]: { fallback: true } } },
+      { byteLength: compressed.length + prefixBytes, uri: "triangle-stream.bin" },
+    ],
+    bufferViews: [{
+      buffer: 0, byteLength: count * stride, byteStride: stride,
+      extensions: { [extension]: { buffer: 1, byteOffset: prefixBytes, byteLength: compressed.length, byteStride: stride, count, mode: "ATTRIBUTES" } },
+    }],
+  };
+  return [
+    { name: "compressed-triangle.gltf", mimeType: "model/gltf+json", buffer: Buffer.from(JSON.stringify(document)) },
+    { name: "triangle-stream.bin", mimeType: "application/octet-stream", buffer: Buffer.concat([Buffer.alloc(prefixBytes), Buffer.from(compressed)]) },
+  ];
+}
+
+async function checkMeshoptGeometry(url: string) {
+  assert.ok(meshoptFixture);
+  const { MeshoptDecoder } = await import("meshoptimizer");
+  const { EXTMeshoptCompression } = await import("@gltf-transform/extensions");
+  const { NodeIO } = await import("@gltf-transform/core");
+  await MeshoptDecoder.ready;
+  const io = new NodeIO().registerExtensions([EXTMeshoptCompression]).registerDependencies({ "meshopt.decoder": MeshoptDecoder });
+  const doc = await io.readBinary(Uint8Array.from(Buffer.from(url.slice(url.indexOf(",") + 1), "base64")));
+  const meshes = doc.getRoot().listMeshes();
+  assert.equal(meshes.length, 1);
+  assert.deepEqual(Array.from(meshes[0]!.listPrimitives()[0]!.getAttribute("POSITION")!.getArray()!), meshoptFixture.positions);
+}
+
+async function checkExportedMeshoptGeometry(format: "glb" | "gltf" | "obj", bytes: Buffer) {
+  assert.ok(meshoptFixture);
+  const { Vector3 } = await import("three");
+  const { MeshoptDecoder } = await import("meshoptimizer");
+  const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
+  const { OBJLoader } = await import("three/examples/jsm/loaders/OBJLoader.js");
+  globalThis.ProgressEvent ??= class extends Event {} as unknown as typeof ProgressEvent;
+  const scene = format === "obj"
+    ? new OBJLoader().parse(bytes.toString("utf8"))
+    : (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(format === "gltf" ? bytes.toString("utf8") : Uint8Array.from(bytes).buffer, "")).scene;
+  scene.updateMatrixWorld(true);
+  const key = (values: number[]) => values.map(value => Math.round(value * 1_000_000) / 1_000_000).join(",");
+  const corners = meshoptFixture.positions;
+  const expected = new Set([key(corners.slice(0, 3)), key(corners.slice(3, 6)), key(corners.slice(6, 9))]);
+  let found = false;
+  scene.traverse(object => {
+    const mesh = object as import("three").Mesh;
+    if (!mesh.isMesh) return;
+    const position = mesh.geometry.getAttribute("position"), index = mesh.geometry.getIndex();
+    if (!position) return;
+    for (let at = 0; at + 2 < (index?.count ?? position.count); at += 3) {
+      const actual = new Set(Array.from({ length: 3 }, (_, corner) => {
+        const vertex = index ? index.getX(at + corner) : at + corner;
+        return key(new Vector3().fromBufferAttribute(position, vertex).applyMatrix4(mesh.matrixWorld).toArray());
+      }));
+      if (actual.size === 3 && [...actual].every(point => expected.has(point))) { found = true; break; }
+    }
+  });
+  assert.ok(found, `The exported ${format} scene lost the imported compressed triangle`);
+}
+
+async function exportCompressedMeshScene(page: Page) {
+  const exportCommand = /^\d?Export( Mesh or Block File)?…/u;
+  for (const format of ["glb", "gltf", "obj"] as const) {
+    await page.getByRole("menuitem", { name: "File", exact: true }).click();
+    await page.getByRole("menuitem", { name: exportCommand }).first().click();
+    await page.getByRole("combobox", { name: /format/iu }).first().click();
+    await page.getByRole("option", { name: new RegExp(`^${format}\\b`, "iu") }).first().click();
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 90_000 }), page.getByRole("button", { name: /^(Export|Run|Apply|Execute)/u }).last().click()]);
+    assert.equal(await download.failure(), null);
+    const stream = await download.createReadStream();
+    assert.ok(stream);
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    await checkExportedMeshoptGeometry(format, Buffer.concat(chunks));
+  }
+}
+
+async function dropMeshFiles(world: Locator, files: readonly PickedMeshFile[]): Promise<void> {
+  const members = files.map(file => ({ name: file.name, type: file.mimeType, bytes: Array.from(file.buffer) }));
+  await world.locator("canvas").first().evaluate((canvas, dropped) => {
+    const target = new DataTransfer();
+    for (const file of dropped) target.items.add(new File([Uint8Array.from(file.bytes)], file.name, { type: file.type }));
+    const bounds = canvas.getBoundingClientRect();
+    const init = { dataTransfer: target, bubbles: true, cancelable: true, clientX: bounds.x + bounds.width / 2, clientY: bounds.y + bounds.height / 2 };
+    canvas.dispatchEvent(new DragEvent("dragover", init));
+    canvas.dispatchEvent(new DragEvent("drop", init));
+  }, members);
+}
+
+async function checkTexturedGltfSet(page: Page, bytes: Buffer, fixture: GltfSetFixture) {
+  assert.ok(fixture.image && fixture.uv);
+  const { NodeIO } = await import("@gltf-transform/core");
+  const document = await new NodeIO().readBinary(bytes);
+  const primitives = document.getRoot().listMeshes().flatMap(mesh => mesh.listPrimitives());
+  assert.equal(primitives.length, 1);
+  assert.deepEqual(Array.from(primitives[0]!.getAttribute("POSITION")!.getArray()!), fixture.positions);
+  assert.deepEqual(Array.from(primitives[0]!.getAttribute("TEXCOORD_0")!.getArray()!), fixture.uv);
+  const texture = primitives[0]!.getMaterial()?.getBaseColorTexture();
+  const png = texture?.getImage();
+  assert.ok(png && texture?.getMimeType() === "image/png");
+  const expected = fixture.resources.find(resource => resource.path.endsWith(".png"));
+  assert.ok(expected);
+  assert.deepEqual([...png], expected.bytes);
+  const decoded = await page.evaluate(async (data) => {
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(data)], { type: "image/png" }));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext("2d");
+    if (!context) throw Error("Browser image decoder has no 2D context");
+    context.drawImage(bitmap, 0, 0);
+    const { width, height } = bitmap;
+    bitmap.close();
+    return { width, height, rgba: [...context.getImageData(0, 0, width, height).data] };
+  }, [...png]);
+  assert.deepEqual(decoded, fixture.image);
+}
+
+async function checkGltfSet(page: Page, url: string) {
+  assert.ok(gltfSet);
+  const bytes = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
+  if (gltfSet.image) return checkTexturedGltfSet(page, bytes, gltfSet);
+  const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
+  globalThis.ProgressEvent ??= class extends Event {} as unknown as typeof ProgressEvent;
+  const content = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, "");
+  const positions = content.scene.getObjectsByProperty("isMesh", true).map(object => Array.from((object as import("three").Mesh).geometry.getAttribute("position").array));
+  assert.deepEqual(positions, [gltfSet.positions], "glTF companion bytes must project the authored triangle");
+}
+
+const fixture = variant === "ply-rgb" ? { name: "rgb-triangle.ply", mimeType: "application/octet-stream", buffer: Buffer.from(JSON.parse(readFileSync(join(ticket, "🧫️ply-rgb.json"), "utf8")).text) } : variant === "cancel-read" ? { name: "cancel-read.obj", mimeType: "text/plain", buffer: Buffer.from(readFileSync(join(ticket, "🧪️smoke-triangle.obj"), "utf8") + "#" + "x".repeat(800_000)) } : variant === "obj-uv" ? { name: "seam.obj", mimeType: "text/plain", buffer: Buffer.from(seamFixture().text) } : format === "obj" ? join(ticket, "🧪️smoke-triangle.obj") : join(generated, `triangle.${format}`);
+const materialPath = join(dirname(neutralFixtures), "obj-material.json");
+function materialObj(): PickedMeshFile {
+  const { obj } = JSON.parse(readFileSync(materialPath, "utf8")) as { obj: string };
+  return { name: "material.obj", mimeType: "text/plain", buffer: Buffer.from(obj) };
+}
+const invalid = variant === "obj-uv" ? materialObj() :
+  format === "obj" ? join(ticket, "🧪️smoke-invalid.obj") : join(generated, `invalid.${format}`);
 const editors = [
   { route: "block3d", world: "window:block3d-world" },
   { route: "block5d", world: "window:block5d-world" },
@@ -32,7 +218,7 @@ async function scene(page: Page, selector: string): Promise<Scene> {
 }
 
 /** 🧊️ Verify the returned GLB contains the source triangle, independently of its data URL name. */
-function checkTriangle(url: string): void {
+function checkTriangle(url: string, sourceFormat = format): void {
   const match = /^data:model\/gltf-binary;base64,(.+)$/u.exec(url);
   assert.ok(match, "imported mesh must be an embedded GLB");
   const bytes = Buffer.from(match[1]!, "base64");
@@ -67,28 +253,175 @@ function checkTriangle(url: string): void {
   const stride = view.byteStride ?? 12;
   const points = Array.from({ length: 3 }, (_, i) => Array.from({ length: 3 }, (_, j) => storage.readFloatLE(offset + i * stride + j * 4)));
   const canonical = (rows: number[][]) => rows.map(row => row.map(n => Math.abs(n) < 1e-6 ? 0 : n).join(",")).sort();
-  const thirdPoint = format === "stl" || format === "ply" ? [0, 0, -1] : [0, 1, 0];
+  const thirdPoint = sourceFormat === "stl" || sourceFormat === "ply" ? [0, 0, -1] : [0, 1, 0];
   assert.deepEqual(canonical(points), canonical([[0, 0, 0], [2, 0, 0], thirdPoint]));
 }
 
+/** 🧵️ Compare the indexed positions and texture coordinates with the shared neutral seam fixture. */
+function checkUvSeam(url: string): void {
+  const match = /^data:model\/gltf-binary;base64,(.+)$/u.exec(url);
+  assert.ok(match, "imported seam must be an embedded GLB");
+  const bytes = Buffer.from(match[1]!, "base64");
+  assert.equal(bytes.toString("ascii", 0, 4), "glTF");
+  assert.equal(bytes.readUInt32LE(4), 2);
+  assert.equal(bytes.readUInt32LE(8), bytes.length);
+  const length = bytes.readUInt32LE(12);
+  assert.equal(bytes.readUInt32LE(16), 0x4e4f534a);
+  const document = JSON.parse(bytes.subarray(20, 20 + length).toString("utf8").trim());
+  const binaryStart = 20 + length;
+  assert.equal(bytes.readUInt32LE(binaryStart + 4), 0x004e4942);
+  const binaryLength = bytes.readUInt32LE(binaryStart);
+  assert.equal(binaryStart + 8 + binaryLength, bytes.length);
+  const binary = bytes.subarray(binaryStart + 8);
+  const expanded = (doc: any, data: Buffer) => {
+    const primitives = doc.meshes.flatMap((mesh: any) => mesh.primitives);
+    assert.equal(primitives.length, 1);
+    const primitive = primitives[0];
+    assert.notEqual(primitive.attributes.TEXCOORD_0, undefined, "imported OBJ UVs must survive normalization");
+    const position = doc.accessors[primitive.attributes.POSITION], uv = doc.accessors[primitive.attributes.TEXCOORD_0], index = primitive.indices === undefined ? undefined : doc.accessors[primitive.indices];
+    assert.equal(position.type, "VEC3"); assert.equal(position.componentType, 5126);
+    assert.equal(uv.type, "VEC2"); assert.equal(uv.componentType, 5126); assert.equal(uv.count, position.count);
+    if (index !== undefined) { assert.equal(index.type, "SCALAR"); assert.ok([5121, 5123, 5125].includes(index.componentType)); assert.equal(index.count, 6); }
+    else assert.equal(position.count, 6);
+    const values = (accessor: any, components: number, at: number) => {
+      const view = doc.bufferViews[accessor.bufferView]; assert.equal(view.buffer, 0);
+      const offset = (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0) + at * (view.byteStride ?? components * 4);
+      return Array.from({ length: components }, (_, axis) => data.readFloatLE(offset + axis * 4));
+    };
+    const iv = index === undefined ? undefined : doc.bufferViews[index.bufferView];
+    if (iv !== undefined) assert.equal(iv.buffer, 0);
+    const start = iv === undefined ? 0 : (iv.byteOffset ?? 0) + (index.byteOffset ?? 0);
+    const width = index === undefined ? 0 : index.componentType === 5121 ? 1 : index.componentType === 5123 ? 2 : 4;
+    return Array.from({ length: index?.count ?? position.count }, (_, i) => {
+      const offset = start + i * (iv?.byteStride ?? width);
+      const vertex = index === undefined ? i : width === 1 ? data.readUInt8(offset) : width === 2 ? data.readUInt16LE(offset) : data.readUInt32LE(offset);
+      assert.ok(vertex < position.count && vertex < uv.count);
+      return { position: values(position, 3, vertex), uv: values(uv, 2, vertex) };
+    });
+  };
+  const expected = seamFixture().glb;
+  assert.deepEqual(expanded(document, binary), expanded(expected.document, Buffer.from(expected.binary, "base64")));
+}
+
+/** 🎨️ Verify the neutral PLY's expanded corner colors and white glTF material through independent loaders. */
+async function checkPlyRgb(url: string): Promise<void> {
+  const match = /^data:model\/gltf-binary;base64,(.+)$/u.exec(url);
+  assert.ok(match, "imported RGB mesh must be an embedded GLB");
+  const { PLYLoader } = await import("three/examples/jsm/loaders/PLYLoader.js");
+  const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
+  globalThis.ProgressEvent ??= class extends Event {} as unknown as typeof ProgressEvent;
+  const row = JSON.parse(readFileSync(join(ticket, "🧫️ply-rgb.json"), "utf8"));
+  const original = new PLYLoader().parse(new TextEncoder().encode(row.text).buffer);
+  const positions = original.getAttribute("position"), colors = original.getAttribute("color");
+  assert.ok(colors);
+  const expected = Array.from({ length: positions.count }, (_, i) => ({
+    p: [positions.getX(i), positions.getZ(i), -positions.getY(i)],
+    c: [colors.getX(i), colors.getY(i), colors.getZ(i)],
+  }));
+  const bytes = Uint8Array.from(Buffer.from(match[1]!, "base64"));
+  const gltf = await new GLTFLoader().parseAsync(bytes.buffer, "");
+  let found = false;
+  gltf.scene.traverse((node: any) => {
+    if (!node.isMesh || !node.geometry) return;
+    const p = node.geometry.getAttribute("position"), c = node.geometry.getAttribute("color"), index = node.geometry.getIndex();
+    if (!p || !c) return;
+    const material = Array.isArray(node.material) ? node.material[0] : node.material;
+    if (!material?.color || material.color.toArray().some((value: number) => Math.abs(value - 1) > 1e-6)) return;
+    const count = index?.count ?? p.count;
+    for (let at = 0; at + 2 < count; at += 3) {
+      const vertices = Array.from({ length: 3 }, (_, i) => {
+        const v = index ? index.getX(at + i) : at + i;
+        return { p: [p.getX(v), p.getY(v), p.getZ(v)], c: [c.getX(v), c.getY(v), c.getZ(v)] };
+      });
+      const same = (left: number[], right: number[]) => left.every((value, i) => Math.abs(value - right[i]!) < 1e-5);
+      if (expected.every((target: any) => vertices.some((actual) => same(actual.p, target.p) && same(actual.c, target.c)))) found = true;
+    }
+  });
+  assert.ok(found, "PLY RGB triangle or neutral white base missing from exported GLB");
+}
+
+async function verifyArtifactRepresentation(page: Page, id: string, before: number) {
+  const panel = page.locator('button[data-slot="panel-tab-button"][id="framework.panel.artifact"]:visible');
+  const section = page.locator('[id="panel:framework.panel.artifact/block3d-play-document.representations"]:visible');
+  if (!await section.isVisible()) await panel.click({ timeout: 15_000 });
+  await section.waitFor({ timeout: 15_000 });
+  if (await section.getAttribute("aria-expanded") === "false") await section.click();
+  const representations = page.locator('[data-tree-window-key="block3d-play-document.representations"]:visible');
+  const item = page.locator('[role="treeitem"][data-ui-node-key=' + JSON.stringify("surface:" + id) + ']:visible');
+  try {
+    await item.waitFor({ timeout: 20_000 });
+    assert.ok(Number(await representations.getAttribute("data-tree-window-total", { timeout: 5_000 })) > before);
+    await item.click({ timeout: 10_000 });
+    await item.and(page.locator('[aria-selected="true"]')).waitFor({ timeout: 10_000 });
+  } catch (error) {
+    const trace = await page.locator("[data-tree-window-key]").evaluateAll(nodes => nodes.map(node =>
+      Object.fromEntries([...node.attributes].filter(attr => attr.name.startsWith("data-tree-window-")).map(attr => [attr.name, attr.value]))));
+    const geometry = await representations.evaluate((node) => {
+      const chain = []; let current: Element | null = node;
+      while (current) { const rect = current.getBoundingClientRect(); const style = getComputedStyle(current); chain.push({ tag: current.tagName, slot: current.getAttribute("data-slot"), top: rect.top, height: rect.height, client: current.clientHeight, scroll: current.scrollHeight, overflow: style.overflowY }); current = current.parentElement; }
+      return chain;
+    });
+    const original = page.viewportSize();
+    await representations.evaluate(node => { for (let current: Element | null = node; current; current = current.parentElement) current.dispatchEvent(new Event("scroll")); window.dispatchEvent(new Event("scroll")); window.dispatchEvent(new Event("resize")); });
+    if (original) await page.setViewportSize({ width: original.width + 1, height: original.height });
+    const afterTrigger = await item.waitFor({ timeout: 5_000 }).then(() => true, () => false);
+    const after = await representations.evaluate(node => Object.fromEntries([...node.attributes].filter(attr => attr.name.startsWith("data-tree-window-")).map(attr => [attr.name, attr.value])));
+    if (original) await page.setViewportSize(original);
+    throw new Error("Missing selectable imported representation " + id + " with window stamps " + JSON.stringify(trace) + " geometry " + JSON.stringify(geometry) + " after scroll/resize " + JSON.stringify({ afterTrigger, after }), { cause: error });
+  }
+}
+
 /** 📂️ Invoke the real localized shell command and intercept its native file chooser. */
-async function pick(page: Page, surface: Locator, path: string): Promise<void> {
+async function pick(page: Page, surface: Locator, path: string | PickedMeshFile | PickedMeshFile[]): Promise<void> {
   await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
   await page.locator("[data-semio-document-switch]:visible, [data-semio-browser-document-opening]:visible").first().waitFor({ state: "hidden", timeout: 45_000 });
   await surface.focus();
   await page.keyboard.press("ControlOrMeta+P");
   const dialog = page.getByRole("dialog").filter({ has: page.getByRole("combobox") });
   await dialog.getByRole("combobox").fill("Import");
-  const command = dialog.locator("[data-command-item-id$=\".openImportSnapshot\"]");
+  const command = dialog.locator("[data-command-item-id$=\".openImportMesh\"]");
   await command.waitFor({ state: "visible" });
   assert.equal(await command.getAttribute("role"), "option");
-  assert.equal(await command.getAttribute("aria-label"), "Import");
+  assert.equal(await command.getAttribute("aria-label"), "Import Mesh…");
   const chooser = page.waitForEvent("filechooser", { timeout: 20_000 });
   const blocked = page.getByText("The browser did not open the file chooser. Select “Try again” to pick a file.", { exact: true }).waitFor({ state: "visible", timeout: 8_000 }).then(() => true, () => false);
   await command.click();
   const first = await Promise.race([chooser.then(value => ({ kind: "chooser" as const, value })), blocked.then(value => ({ kind: "blocked" as const, value }))]);
   if (first.kind === "blocked" && first.value) await page.getByRole("button", { name: "Try again", exact: true }).click();
-  await (first.kind === "chooser" ? first.value : await chooser).setFiles(path);
+  const picker = first.kind === "chooser" ? first.value : await chooser;
+  if (Array.isArray(path)) {
+    assert.ok(picker.isMultiple(), "The real Block mesh chooser must allow explicit companion selection");
+    const accept = (await picker.element().getAttribute("accept") ?? "").split(",");
+    for (const extension of [".gltf", ".bin", ...(gltfSet?.image ? [".png"] : [])]) assert.ok(accept.includes(extension), "Chooser must accept " + extension);
+  }
+  await picker.setFiles(path);
+}
+
+if (process.argv[2] === "--meshopt-oracle") {
+  const { modelFileSetV1 } = await import("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🟦️.ts");
+  const files = (await meshoptFiles()).map(file => new File([Uint8Array.from(file.buffer)], file.name, { type: file.mimeType }));
+  const [model] = await modelFileSetV1(files, 8 * 1024 * 1024, { signal: new AbortController().signal, progress() {} });
+  assert.ok(model && "file" in model);
+  const geometry = Buffer.from(await model.file.arrayBuffer());
+  await checkMeshoptGeometry("data:model/gltf-binary;base64," + geometry.toString("base64"));
+  await checkExportedMeshoptGeometry("glb", geometry);
+  console.log("The current converter produced the exact required-Meshopt triangle through glTF-Transform");
+  process.exit(0);
+}
+
+if (process.argv[2] === "--texture-oracle") {
+  assert.ok(gltfSet?.image);
+  const { modelFileSetV1 } = await import("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🟦️.ts");
+  const files = gltfSetFiles().map(file => new File([Uint8Array.from(file.buffer)], file.name, { type: file.mimeType }));
+  const [model] = await modelFileSetV1(files, 8 * 1024 * 1024, { signal: new AbortController().signal, progress() {} });
+  assert.ok(model && "file" in model);
+  const bytes = Buffer.from(await model.file.arrayBuffer());
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    await checkTexturedGltfSet(await browser.newPage(), bytes, gltfSet);
+    console.log("Independent glTF-Transform and Chrome decoding matched the exact texture and UVs");
+  } finally { await browser.close(); }
+  process.exit(0);
 }
 
 if (process.argv[2] === "--self-check") {
@@ -102,20 +435,74 @@ if (process.argv[2] === "--self-check") {
   glb.write("glTF", 0); glb.writeUInt32LE(2, 4); glb.writeUInt32LE(glb.length, 8);
   glb.writeUInt32LE(padded.length, 12); glb.writeUInt32LE(0x4e4f534a, 16); padded.copy(glb, 20);
   const binary = 20 + padded.length; glb.writeUInt32LE(body.length, binary); glb.writeUInt32LE(0x004e4942, binary + 4); body.copy(glb, binary + 8);
-  checkTriangle(`data:model/gltf-binary;base64,${glb.toString("base64")}`);
+  checkTriangle(`data:model/gltf-binary;base64,${glb.toString("base64")}`, "obj");
   assert.throws(() => checkTriangle("data:model/gltf-binary;base64,Z2xURg=="));
-  console.log("Smoke fixture and independent GLB assertion passed; no browser execution");
+  const seam = seamFixture().glb;
+  const packed = (source: any, body: Buffer) => {
+    const text = Buffer.from(JSON.stringify(source));
+    const padded = Buffer.concat([text, Buffer.alloc((4 - text.length % 4) % 4, 0x20)]);
+    const result = Buffer.alloc(20 + padded.length + 8 + body.length);
+    result.write("glTF", 0); result.writeUInt32LE(2, 4); result.writeUInt32LE(result.length, 8);
+    result.writeUInt32LE(padded.length, 12); result.writeUInt32LE(0x4e4f534a, 16); padded.copy(result, 20);
+    const start = 20 + padded.length; result.writeUInt32LE(body.length, start); result.writeUInt32LE(0x004e4942, start + 4); body.copy(result, start + 8);
+    return `data:model/gltf-binary;base64,${result.toString("base64")}`;
+  };
+  const seamBytes = Buffer.from(seam.binary, "base64");
+  checkUvSeam(packed(seam.document, seamBytes));
+  const withoutUv = structuredClone(seam.document);
+  delete withoutUv.meshes[0].primitives[0].attributes.TEXCOORD_0;
+  assert.throws(() => checkUvSeam(packed(withoutUv, seamBytes)));
+  const sourcePrimitive = seam.document.meshes[0].primitives[0];
+  const sourcePosition = seam.document.accessors[sourcePrimitive.attributes.POSITION], sourceUv = seam.document.accessors[sourcePrimitive.attributes.TEXCOORD_0], sourceIndex = seam.document.accessors[sourcePrimitive.indices];
+  const sourceOffset = (accessor: any) => (seam.document.bufferViews[accessor.bufferView].byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+  const vertexIndices = Array.from({ length: sourceIndex.count }, (_, i) => seamBytes.readUInt32LE(sourceOffset(sourceIndex) + i * 4));
+  for (const indexWidth of [0, 1, 2, 4]) {
+    const positions = Buffer.alloc(6 * 12), uvs = Buffer.alloc(6 * 8);
+    vertexIndices.forEach((vertex, i) => { seamBytes.copy(positions, i * 12, sourceOffset(sourcePosition) + vertex * 12, sourceOffset(sourcePosition) + vertex * 12 + 12); seamBytes.copy(uvs, i * 8, sourceOffset(sourceUv) + vertex * 8, sourceOffset(sourceUv) + vertex * 8 + 8); });
+    const indices = Buffer.alloc(indexWidth * 6);
+    if (indexWidth) for (let i = 0; i < 6; i++) indexWidth === 1 ? indices.writeUInt8(i, i) : indexWidth === 2 ? indices.writeUInt16LE(i, i * 2) : indices.writeUInt32LE(i, i * 4);
+    const body = Buffer.concat([positions, uvs, indices, Buffer.alloc((4 - indices.length % 4) % 4)]);
+    const document = { asset: { version: "2.0" }, buffers: [{ byteLength: body.length }], bufferViews: [{ buffer: 0, byteLength: positions.length }, { buffer: 0, byteOffset: positions.length, byteLength: uvs.length }, { buffer: 0, byteOffset: positions.length + uvs.length, byteLength: indices.length }], accessors: [{ bufferView: 0, componentType: 5126, count: 6, type: "VEC3" }, { bufferView: 1, componentType: 5126, count: 6, type: "VEC2" }, { bufferView: 2, componentType: indexWidth === 1 ? 5121 : indexWidth === 2 ? 5123 : 5125, count: 6, type: "SCALAR" }], meshes: [{ primitives: [{ attributes: { POSITION: 0, TEXCOORD_0: 1 }, ...(indexWidth ? { indices: 2 } : {}) }] }] };
+    checkUvSeam(packed(document, body));
+  }
+  const { modelGlbStepsV1 } = await import("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🔄️conversion/🟦️.ts");
+  const rgbFixture = JSON.parse(readFileSync(join(ticket, "🧫️ply-rgb.json"), "utf8"));
+  const rgbSteps = modelGlbStepsV1(rgbFixture.name, "", new TextEncoder().encode(rgbFixture.text), 1_000_000);
+  let rgbResult = rgbSteps.next(); while (!rgbResult.done) rgbResult = rgbSteps.next();
+  const rgbBytes = Buffer.from(rgbResult.value);
+  await checkPlyRgb(`data:model/gltf-binary;base64,${rgbBytes.toString("base64")}`);
+  const rgbJsonLength = rgbBytes.readUInt32LE(12), rgbDocument = JSON.parse(rgbBytes.subarray(20, 20 + rgbJsonLength).toString("utf8").trim());
+  const rgbAccessor = rgbDocument.accessors[rgbDocument.meshes[0].primitives[0].attributes.COLOR_0];
+  const missingRgb = structuredClone(rgbDocument); delete missingRgb.meshes[0].primitives[0].attributes.COLOR_0;
+  await assert.rejects(checkPlyRgb(packed(missingRgb, rgbBytes.subarray(28 + rgbJsonLength))));
+  const tintedRgb = structuredClone(rgbDocument); tintedRgb.materials[0].pbrMetallicRoughness.baseColorFactor = [0.8, 0.8, 0.8, 1];
+  await assert.rejects(checkPlyRgb(packed(tintedRgb, rgbBytes.subarray(28 + rgbJsonLength))));
+  const brokenRgb = Buffer.from(rgbBytes); brokenRgb.writeFloatLE(0.5, 28 + rgbJsonLength + (rgbDocument.bufferViews[rgbAccessor.bufferView].byteOffset ?? 0));
+  await assert.rejects(checkPlyRgb(`data:model/gltf-binary;base64,${brokenRgb.toString("base64")}`));
+  const wrongUv = Buffer.from(seamBytes);
+  const uv = seam.document.accessors[seam.document.meshes[0].primitives[0].attributes.TEXCOORD_0];
+  wrongUv.writeFloatLE(0.75, seam.document.bufferViews[uv.bufferView].byteOffset);
+  assert.throws(() => checkUvSeam(packed(seam.document, wrongUv)));
+  console.log("Smoke fixture, seam accessor assertions, missing and corrupt UV and PLY RGB checks passed; no browser execution");
   process.exit(0);
 }
 const origin = new URL(process.argv[2] ?? "");
 assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname), "use the local official release");
 const browser = await chromium.launch({ channel: process.argv[3] });
 try {
-  for (const editor of editors) {
-    const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 } });
+  for (const editor of variant === "cancel-read" ? editors.slice(0, 1) : editors) {
+    const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 }, acceptDownloads: meshoptVariant });
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
+    const companionFetches: string[] = [];
+    const inputFiles = meshoptVariant ? await meshoptFiles() : gltfSet ? gltfSetFiles() : undefined;
+    const companionNames = inputFiles?.slice(1).map(file => file.name) ?? [];
+    if (variant === "obj-uv") companionNames.push("surface.mtl");
+    if (companionNames.length) page.on("request", request => {
+      const path = new URL(request.url()).pathname;
+      if (companionNames.some(name => path.endsWith("/" + encodeURIComponent(name)))) companionFetches.push(path);
+    });
     const diagnosticAsset = process.env.SEMIO_DIAGNOSE_AUTHORED_PICKER_ASSET;
     if (diagnosticAsset) {
       await page.route(new URL(`/assets/${diagnosticAsset}`, origin).href, async route => {
@@ -163,7 +550,7 @@ try {
         await debuggerSession.send("Debugger.enable");
         await debuggerSession.send("Debugger.setAsyncCallStackDepth", { maxDepth: 16 });
       }
-      const length = readFileSync(fixture).byteLength;
+      const length = typeof fixture === "string" ? readFileSync(fixture).byteLength : fixture.buffer.byteLength;
       await page.addInitScript(({ length, wireProbe }) => {
         const originalDecode = TextDecoder.prototype.decode;
         TextDecoder.prototype.decode = function (input, options) {
@@ -181,6 +568,7 @@ try {
       }, { length, wireProbe });
     }
 
+    if (variant === "cancel-read") await page.addInitScript(installMeshReadProbe, "cancel-read.obj");
     try {
       const response = await page.goto(new URL(`/${editor.route}/`, origin).href);
       assert.ok(response?.ok());
@@ -202,7 +590,41 @@ try {
         });
         observer.observe(document.body, { childList: true, subtree: true, characterData: true });
       });
-      await pick(page, world, fixture);
+      if (variant === "cancel-read") {
+        const tasks = page.getByText("Tasks", { exact: true }).first();
+        await tasks.click();
+        await page.evaluate(() => { window.__meshReadProbe.armed = true; });
+      }
+      const files = inputFiles;
+      const useDrop = variant === "gltf-textured-drop";
+      let chooserOpened = false;
+      if (useDrop) page.on("filechooser", () => { chooserOpened = true; });
+      if (useDrop) await dropMeshFiles(world, files!.slice(1).concat(files![0]!));
+      else await pick(page, world, files ?? fixture);
+      if (variant === "cancel-read") {
+        await page.waitForFunction(() => window.__meshReadProbe.pending, undefined, { timeout: 10_000 });
+        const row = page.locator('[data-semio-task-manager-lane="documentTransfer"]').filter({ hasText: "cancel-read.obj" });
+        const progress = row.locator('[data-semio-task-manager-progress]');
+        await progress.waitFor({ state: "visible" });
+        assert.ok(Number(await progress.getAttribute("data-semio-task-manager-progress")) > 0, "read progress must advance");
+        const button = row.locator('[data-semio-task-manager-cancel]');
+        await button.waitFor({ state: "visible" });
+        const path = await button.evaluate((element) => {
+          const probe = window.__meshReadProbe;
+          if (probe.pending === "reader") probe.resume?.();
+          (element as HTMLButtonElement).click();
+          if (probe.pending === "blob") probe.resume?.();
+          return probe.pending;
+        });
+        if (path === "reader") await page.waitForFunction(() => window.__meshReadProbe.nativeAbort, undefined, { timeout: 10_000 });
+        await row.waitFor({ state: "hidden", timeout: 10_000 });
+        const afterCancel = await scene(page, selector);
+        assert.deepEqual(afterCancel.meshes, before.meshes);
+        assert.deepEqual(afterCancel.instances, before.instances);
+        assert.deepEqual(errors, []);
+        console.log(`${editor.route}: progress advanced, UI Cancel stopped the ${path} transfer and left the scene unchanged`);
+        continue;
+      }
       await page.waitForFunction(({ selector, oldUrls }) => {
         const raw = document.querySelector(selector)?.getAttribute("data-meshes-json");
         if (!raw) return false;
@@ -216,13 +638,21 @@ try {
         mkdirSync(diagnostics, { recursive: true });
         writeFileSync(join(diagnostics, `${editor.route}-${format}.glb`), Buffer.from(added[0]!.url.split(",")[1]!, "base64"));
       }
-      checkTriangle(added[0]!.url);
+      if (variant === "obj-uv") checkUvSeam(added[0]!.url);
+      else if (variant === "ply-rgb") await checkPlyRgb(added[0]!.url);
+      else if (meshoptVariant) await checkMeshoptGeometry(added[0]!.url);
+      else if (files) await checkGltfSet(page, added[0]!.url);
+      else checkTriangle(added[0]!.url);
       if (format === "glb") {
-        assert.deepEqual(Buffer.from(added[0]!.url.split(",")[1]!, "base64"), readFileSync(fixture));
+        assert.deepEqual(Buffer.from(added[0]!.url.split(",")[1]!, "base64"), readFileSync(fixture as string));
       }
       const projected = after.instances.filter(instance => instance.meshId === added[0]!.id);
       assert.equal(projected.length, 1, "one projected instance uses the imported mesh");
       assert.ok(projected[0]!.id.startsWith("representation-"));
+      if (meshoptVariant) await exportCompressedMeshScene(page);
+      if (editor.route === "block3d" && process.env.SEMIO_MESH_PICK_INCLUDE_PANEL === "1") {
+        await verifyArtifactRepresentation(page, projected[0]!.id, before.meshes.length);
+      }
       await page.evaluate(() => {
         const state = window as unknown as { meshImportObservations: string[] };
         state.meshImportObservations = [];
@@ -232,18 +662,23 @@ try {
         });
         observer.observe(document.body, { childList: true, subtree: true, characterData: true });
       });
-      await pick(page, world, invalid);
-      try { await page.waitForFunction(() => (window as unknown as { meshImportObservations: string[] }).meshImportObservations.some(line => line.includes("The file could not be read; the document is unchanged.")), undefined, { timeout: 15_000 }); }
+      if (useDrop) await dropMeshFiles(world, files!.slice(0, -1));
+      else await pick(page, world, gltfSet?.image && files ? files.slice(0, -1) : files?.[0] ?? invalid);
+      const expectedRefusal = files || variant === "obj-uv" ? "The mesh needs further files." : "The file could not be read; the document is unchanged.";
+      try { await page.waitForFunction((expected) => (window as unknown as { meshImportObservations: string[] }).meshImportObservations.some(line => line.includes(expected)), expectedRefusal, { timeout: 15_000 }); }
       catch (error) { console.error("invalid-file observations", await page.evaluate(() => (window as unknown as { meshImportObservations: string[] }).meshImportObservations)); throw error; }
       const refused = await scene(page, selector);
       assert.deepEqual(refused.meshes, after.meshes);
       assert.deepEqual(refused.instances, after.instances);
+      assert.deepEqual(companionFetches, [], "Explicitly selected companions must not be fetched over the network");
       assert.deepEqual(errors, []);
-      console.log(`${editor.route}: picker imported triangle and rejected malformed ${format.toUpperCase()}; scene membership verified`);
+      assert.equal(chooserOpened, false, "Dropped companions must not open a file chooser");
+      console.log(`${editor.route}: ${useDrop ? "drop" : "picker"} imported ${variant === "obj-uv" ? "OBJ UV seam" : variant === "ply-rgb" ? "PLY RGB triangle" : files ? "glTF and explicit companions" : "triangle"} and refused ${variant === "obj-uv" ? "an unavailable OBJ material library" : "invalid " + format.toUpperCase()}; scene membership verified`);
     } catch (error) {
       const visibleText = await page.locator("body").innerText({ timeout: 2_000 }).catch(() => "");
       const notices = await page.evaluate(() => (window as unknown as { meshImportObservations?: string[] }).meshImportObservations).catch(() => undefined);
-      console.error(JSON.stringify({ editor: editor.route, format, url: page.url(), errors, notices, visibleText: visibleText.trim().slice(0, 2000) }));
+      const readProbe = await page.evaluate(() => window.__meshReadProbe && ({ armed: window.__meshReadProbe.armed, count: window.__meshReadProbe.count, observed: window.__meshReadProbe.observed, pending: window.__meshReadProbe.pending, nativeAbort: window.__meshReadProbe.nativeAbort })).catch(() => undefined);
+      console.error(JSON.stringify({ editor: editor.route, format, variant, url: page.url(), errors, notices, readProbe, visibleText: visibleText.trim().slice(0, 2000) }));
       throw error;
     } finally {
       await context.close();

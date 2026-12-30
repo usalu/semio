@@ -1,0 +1,755 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/🔍️verify/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/🔍️verify/🧪️tests/🦀️.rs
+index 95886c2..6326f05 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/🔍️verify/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/🔍️verify/🧪️tests/🦀️.rs
+@@ -3,6 +3,10 @@
+ use super::*;
+ use semio_framework_repo_cli_replica_verbs::{identity::Identity, Context};
+ 
++#[path = "../../../../../../🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::scoped;
++
+ fn row(path: &str, kind: &str) -> Value { json!({"path": path, "kind": kind}) }
+ 
+ fn scratch(name: &str) -> PathBuf {
+@@ -33,7 +37,7 @@ fn rows_sort_worktree_paths_before_git_paths() {
+ fn loose_objects_that_git_holds_or_that_are_pruned_are_no_drift_but_other_rows_stay() {
+     let worktree = scratch("loose");
+     let git = |arguments: &[&str], input: Option<&str>| {
+-        let mut child = Command::new("git").arg("-C").arg(&worktree).args(arguments).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
++        let mut child = scoped(&worktree, arguments).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
+         if let Some(text) = input { child.stdin.take().unwrap().write_all(text.as_bytes()).unwrap(); } else { drop(child.stdin.take()); }
+         String::from_utf8(child.wait_with_output().unwrap().stdout).unwrap().trim().to_owned()
+     };
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets/🧪️tests/🧹️purge-generated/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets/🧪️tests/🧹️purge-generated/🦀️.rs
+index b696189..9b8cf99 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets/🧪️tests/🧹️purge-generated/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets/🧪️tests/🧹️purge-generated/🦀️.rs
+@@ -9,6 +9,10 @@ use super::*;
+ use std::path::{Path, PathBuf};
+ use std::time::{Duration, SystemTime};
+ 
++#[path = "../../../🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::scoped;
++
+ #[derive(Deserialize)]
+ #[serde(rename_all = "camelCase")]
+ struct Entry {
+@@ -88,10 +92,7 @@ fn scratch() -> PathBuf {
+ 
+ fn git(root: &Path, stdin: &[u8], arguments: &[&str]) {
+     use std::io::Write;
+-    let mut child = std::process::Command::new("git")
+-        .arg("-C")
+-        .arg(root)
+-        .args(arguments)
++    let mut child = scoped(root, arguments)
+         .env_clear()
+         .envs(std::env::vars_os().filter(|(name, _)| !name.to_string_lossy().to_ascii_uppercase().starts_with("GIT_")))
+         .stdin(std::process::Stdio::piped())
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/🧪️tests/🔬️unit/🦀️.rs
+index 1f39bda..6f24175 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/🧪️tests/🔬️unit/🦀️.rs
+@@ -10,6 +10,10 @@ use serde_json::{json, Value};
+ use std::collections::{BTreeMap, BTreeSet};
+ use std::path::{Path, PathBuf};
+ 
++#[path = "../../../🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::{repositoryless, scoped};
++
+ //#region 📥️Fixtures
+ fn fixture(name: &str) -> Value {
+     let path = fixture_path!("..").join("..").join("🧪️tests").join("🧫️fixtures").join(name);
+@@ -510,11 +514,9 @@ fn hermetic_environment(directory: &Path, ambient: &[(String, String)]) -> Vec<(
+ }
+ 
+ fn hermetic_command(directory: &Path, ambient: &[(String, String)], arguments: &[&str]) -> std::process::Command {
+-    let mut command = std::process::Command::new("git");
+-    for (key, value) in pairs(&fixture("🌱️repository-recipe.json")["git"]["config"]) {
+-        command.args(["-c", &format!("{key}={value}")]);
+-    }
+-    command.args(arguments).current_dir(directory).env_clear().envs(hermetic_environment(directory, ambient));
++    let settings: Vec<String> = pairs(&fixture("🌱️repository-recipe.json")["git"]["config"]).into_iter().flat_map(|(key, value)| ["-c".to_string(), format!("{key}={value}")]).collect();
++    let mut command = scoped(directory, &settings.iter().map(String::as_str).chain(arguments.iter().copied()).collect::<Vec<_>>());
++    command.env_clear().envs(hermetic_environment(directory, ambient));
+     command
+ }
+ 
+@@ -652,7 +654,7 @@ fn the_recipe_yields_the_recorded_commit_ids_under_any_ambient_git_configuration
+     }
+     assert!(!git_under(&loud.0, &ambient, &["cat-file", "-p", &ids[0]], None).contains("encoding"), "no encoding header, no signature header");
+     assert_eq!(git_under(&loud.0, &ambient, &["config", "--get", "i18n.commitencoding"], None).trim(), "utf-8");
+-    let global = std::process::Command::new("git").args(["config", "--global", "--get", "i18n.commitencoding"]).current_dir(&loud.0).envs(ambient.iter().filter(|(key, _)| key != "GIT_DIR" && key != "GIT_INDEX_FILE").cloned()).output().unwrap();
++    let global = repositoryless(&loud.0, &["config", "--global", "--get", "i18n.commitencoding"]).envs(ambient.iter().filter(|(key, _)| key != "GIT_DIR" && key != "GIT_INDEX_FILE").cloned()).output().unwrap();
+     assert_eq!(String::from_utf8_lossy(&global.stdout).trim(), "latin1", "control: the ambient really is hostile to a git that is not shielded");
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧪️tests/🗄️repo/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧪️tests/🗄️repo/🦀️.rs
+index 5a8f2ca..7dd2ef8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧪️tests/🗄️repo/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧪️tests/🗄️repo/🦀️.rs
+@@ -17,10 +17,13 @@ use semio_framework_repo_commit::tags::find_last_bundle_wip_commit;
+ use serde_json::Value;
+ use std::collections::BTreeMap;
+ use std::path::{Path, PathBuf};
+-use std::process::Command;
+ use std::sync::atomic::{AtomicUsize, Ordering};
+ use std::sync::Arc;
+ 
++#[path = "../../../../../🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::scoped;
++
+ static COUNTER: AtomicUsize = AtomicUsize::new(0);
+ 
+ struct Repo {
+@@ -52,7 +55,7 @@ impl Repo {
+     }
+ 
+     fn git(&self, args: &[&str]) -> String {
+-        let output = Command::new("git").args(args).current_dir(&self.root).env("GIT_CONFIG_NOSYSTEM", "1").output().expect("git");
++        let output = scoped(&self.root, args).env("GIT_CONFIG_NOSYSTEM", "1").output().expect("git");
+         assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
+         String::from_utf8_lossy(&output.stdout).trim().to_owned()
+     }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/🧪️tests/🦀️.rs
+index f82477e..2d6b762 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/🧪️tests/🦀️.rs
+@@ -2,6 +2,10 @@ use super::*;
+ use serde_json::Value;
+ use std::cell::RefCell;
+ 
++#[path = "../../../../🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::scoped;
++
+ struct Aliases { events: std::rc::Rc<RefCell<Vec<String>>> }
+ 
+ impl temporary::Port for Aliases {
+@@ -223,12 +227,12 @@ fn full_setup_stages_a_stale_binary_through_the_run_operation_and_requires_it()
+ fn git_setup_writes_repo_local_settings_hooks_and_the_agent_alias() {
+     let root = sandbox("git");
+     let clone = root.join("clone");
+-    assert!(std::process::Command::new("git").args(["init", "-q"]).arg(&clone).status().unwrap().success());
++    assert!(scoped(&root, &["init", "-q"]).arg(&clone).status().unwrap().success());
+     std::fs::write(clone.join("AGENTS.md"), "# agents\n").unwrap();
+     let (say, warn) = (|_: &str| {}, |_: &str| {});
+     assert_eq!(run(&context(&clone, "linux", &|_| None, &say, &warn), &System, &["git".to_owned()]), 0);
+     for (key, value) in REPO_LOCAL_GIT_CONFIG {
+-        let output = std::process::Command::new("git").args(["config", "--local", "--get", key]).current_dir(&clone).output().unwrap();
++        let output = scoped(&clone, &["config", "--local", "--get", key]).output().unwrap();
+         assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), value);
+     }
+     assert_eq!(std::fs::read_to_string(clone.join("CLAUDE.md")).unwrap(), "# agents\n");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🧪️tests/🦀️.rs
+index 2aa0cd9..d488b6a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🧪️tests/🦀️.rs
+@@ -1,6 +1,10 @@
+ use super::*;
+ use std::sync::Mutex;
+ 
++#[path = "../../../../../../🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::scoped;
++
+ struct Table { files: BTreeMap<String, String>, prefix: String, asked: Mutex<Vec<String>> }
+ 
+ impl Source for Table {
+@@ -54,7 +58,7 @@ fn a_checkout_lists_ignores_and_names_changes_and_a_plain_folder_is_no_work_tree
+     std::fs::write(root.join("a b.txt"), "a").unwrap();
+     let check = || false;
+     let checkout = Checkout { root: root.clone(), check: &check };
+-    assert!(Command::new("git").args(["init", "--quiet"]).current_dir(&root).status().unwrap().success());
++    assert!(scoped(&root, &["init", "--quiet"]).status().unwrap().success());
+     let listing = checkout.files(&|_| {}).unwrap().unwrap();
+     assert_eq!(listing.untracked, 2);
+     let mut files = listing.files;
+@@ -63,7 +67,7 @@ fn a_checkout_lists_ignores_and_names_changes_and_a_plain_folder_is_no_work_tree
+     assert_eq!(checkout.ignored(&["gen/x".to_owned(), "src/x".to_owned()]).unwrap(), ["gen/x"]);
+     assert!(checkout.changed().unwrap().is_none());
+     for args in [&["add", "a b.txt"][..], &["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "t"]] {
+-        assert!(Command::new("git").args(args).current_dir(&root).status().unwrap().success());
++        assert!(scoped(&root, args).status().unwrap().success());
+     }
+     std::fs::write(root.join("a b.txt"), "b").unwrap();
+     assert!(checkout.changed().unwrap().unwrap().contains("a b.txt"));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧪️tests/🦀️.rs
+index c280066..2ef3c35 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧪️tests/🦀️.rs
+@@ -2,6 +2,10 @@ use super::collation::byte_cmp;
+ use super::owner_markers::{is_discovery_skip_directory, strip_emoji};
+ use std::cmp::Ordering;
+ 
++#[path = "../../../🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::scoped;
++
+ #[test]
+ fn strip_emoji_keeps_ascii_only() {
+     assert_eq!(strip_emoji("✒️writer"), "writer");
+@@ -57,7 +61,7 @@ fn visibility_hides_ignored_paths_and_shows_everything_outside_git() {
+     std::fs::write(base.join(".gitignore"), "ignored/\n").unwrap();
+     let outside = Visibility::load(&base);
+     assert!(outside.visible("ignored", true) && outside.visible("anything", false));
+-    assert!(std::process::Command::new("git").arg("init").arg("-q").current_dir(&base).status().unwrap().success());
++    assert!(scoped(&base, &["init", "-q"]).status().unwrap().success());
+     let inside = Visibility::load(&base);
+     assert!(inside.visible("kept", true) && inside.visible("kept/deep", true) && inside.visible("kept/deep/file.txt", false));
+     assert!(!inside.visible("ignored", true) && !inside.visible("ignored/file.txt", false) && !inside.visible("missing", true));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs
+index 412df5a..5f3dc0a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs
+@@ -13,6 +13,10 @@ use semio_framework_repo_workspace_cleanup::{Control, SystemTools};
+ use serde_json::{json, Value};
+ use std::path::{Path, PathBuf};
+ 
++#[path = "../../../🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::scoped;
++
+ fn fixture() -> Value {
+     serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("fixture")
+ }
+@@ -46,12 +50,7 @@ fn declared_marker_filenames() -> std::collections::HashSet<String> {
+ }
+ 
+ fn git(root: &Path, arguments: &[&str]) {
+-    let inherited = std::env::vars_os().filter(|(name, _)| !name.to_string_lossy().to_ascii_uppercase().starts_with("GIT_"));
+-    let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
+-    let mut command = std::process::Command::new("git");
+-    command.args(arguments).current_dir(root).env_clear().envs(inherited);
+-    command.env("GIT_CEILING_DIRECTORIES", root.parent().unwrap()).env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", null).env("GIT_TEMPLATE_DIR", "");
+-    assert!(command.output().unwrap().status.success(), "git {arguments:?}");
++    assert!(scoped(root, arguments).output().unwrap().status.success(), "git {arguments:?}");
+ }
+ 
+ fn materialise(case: &Value, name: &str) -> PathBuf {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/↩️returns/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/↩️returns/🧪️tests/🦀️.rs
+index 91c846e..1b3168a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/↩️returns/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/↩️returns/🧪️tests/🦀️.rs
+@@ -3,6 +3,10 @@ use crate::{index::Index, scan::{explain, scan, Scanned, Side}};
+ use semio_framework_replica_git::runner::Process;
+ use std::{fs, io::Write, path::{Path, PathBuf}, process::{Command, Stdio}};
+ 
++#[path = "../../🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::scoped;
++
+ fn found(case: &serde_json::Value) -> serde_json::Value {
+     let history: Vec<&str> = case["history"].as_array().expect("history").iter().map(|version| version.as_str().expect("version")).collect();
+     match judge(case["path"].as_str().expect("path"), case["head"].as_str().map(str::as_bytes), case["current"].as_str().map(str::as_bytes), &history) {
+@@ -56,8 +60,7 @@ struct Checkout(PathBuf);
+ 
+ impl Checkout {
+     fn git(&self, args: &[&str]) -> String {
+-        let done = Command::new("git").current_dir(&self.0).envs([("GIT_CONFIG_COUNT", "1"), ("GIT_CONFIG_KEY_0", "core.fsmonitor"), ("GIT_CONFIG_VALUE_0", "false")]).env("GIT_CONFIG_GLOBAL", if cfg!(windows) { "NUL" } else { "/dev/null" }).env("GIT_CONFIG_NOSYSTEM", "1")
+-            .args(["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]).args(args).output().expect("git");
++        let done = scoped(&self.0, &[&["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"][..], args].concat()).env("GIT_CONFIG_GLOBAL", if cfg!(windows) { "NUL" } else { "/dev/null" }).env("GIT_CONFIG_NOSYSTEM", "1").output().expect("git");
+         assert!(done.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&done.stderr));
+         String::from_utf8_lossy(&done.stdout).trim().to_owned()
+     }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🔣️.json
+index 4761dd2..12be591 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🔣️.json
+@@ -8,7 +8,8 @@
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧲️adopt/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🟦️.ts",
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️bootstrap/🧺️packs/🟦️.ts"
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️bootstrap/🧺️packs/🟦️.ts",
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"
+  ],
+  "cases": [
+   {
+@@ -62,6 +63,16 @@
+    "unnamed": 0
+   }
+  ],
++ "helpers": [
++  {"name": "a test helper of its own", "file": "a/🧪️tests/🦀️.rs", "source": "fn git(root: &Path) { Command::new(\"git\").current_dir(root); }", "unguarded": 1},
++  {"name": "a test helper of its own that names a repository", "file": "a/🧪️tests/🦀️.rs", "source": "Command::new(\"git\").args([\"--git-dir=.git\", \"status\"]);", "unguarded": 1},
++  {"name": "a start split over lines", "file": "a/🧪️tests/🔬️unit/🦀️.rs", "source": "let mut command = std::process::Command::new(\n    \"git\",\n);", "unguarded": 1},
++  {"name": "the guarded helper", "file": "a/🧪️tests/🦀️.rs", "source": "scoped(&root, &[\"status\"]).output();", "unguarded": 0},
++  {"name": "another program", "file": "a/🧪️tests/🦀️.rs", "source": "Command::new(\"python3\").arg(\"git\");", "unguarded": 0},
++  {"name": "an inline test module", "file": "a/🦀️.rs", "source": "#[cfg(test)]\nmod tests {\n    fn git() { Command::new(\"git\"); }\n}", "unguarded": 1},
++  {"name": "a product start before the test module", "file": "a/🦀️.rs", "source": "Command::new(\"git\");\n#[cfg(test)]\nmod tests {}", "unguarded": 0},
++  {"name": "a TypeScript test", "file": "a/🧪️tests/🟦️.ts", "source": "Command::new(\"git\")", "unguarded": 0}
++ ],
+  "open": {
+   "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🛡️law/🟦️.ts": 2,
+@@ -75,12 +86,9 @@
+   "🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧪️tests/🔭️stop-senders/🟦️.ts": 2,
+   "🧰️framework/🔨️modules/🏃️process/🪓️termination/🧪️tests/🔭️raw-senders/🟦️.ts": 3,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🚪️public-process/micro-commit-pty.py": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/🔍️verify/🧪️tests/🦀️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🎮️registry/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets/🧪️tests/🧹️purge-generated/🐍️.py": 2,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets/🧪️tests/🧹️purge-generated/🦀️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/🧪️tests/🔢️numstat-parsing/🟦️.ts": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/🧪️tests/🔬️unit/🦀️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🚷️raw-process-spawn/🧪️tests/🐍️oracle/🐍️.py": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🧰️direct-tool-declarations/🧪️tests/🐍️.py": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/⛓️cpu-last/🟦️.ts": 2,
+@@ -114,10 +122,8 @@
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🔖️tags/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🔢️counter/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🔸️bullets/🧪️tests/🟦️.ts": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧪️tests/🗄️repo/🦀️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧭️path-prefixes/🧪️tests/🐍️.py": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧭️path-prefixes/🧪️tests/🟦️.ts": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/🧪️tests/🦀️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧹️ticket-generated/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/📂️source-names/🧪️tests/🕳️hollow/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/🧪️tests/🪪️witness/🟦️.ts": 1,
+@@ -146,7 +152,6 @@
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️ci-report/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🦀️.rs": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🧪️tests/🦀️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧪️tests/🔬️testkit-feature-gate/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🟦️bun/🧪️tests/🐍️.py": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🧩️capabilities/🧪️tests/🟦️.ts": 1,
+@@ -186,28 +191,20 @@
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧹️normalization/🧪️tests/✍️own-file-writers/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🔍️candidate-discovery/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️ticket-output-guard/🧪️tests/🟦️.ts": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/📇️todo-index/🐍️.py": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧪️tests/🐚️bash-three/🟦️.ts": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/↩️returns/🧪️tests/🦀️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🐍️.py": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🐍️merge.py": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🔧️config.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-repository/🟦️.test.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🟦️.ts": 8,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs": 2,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🩹️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧯️daemons/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/💽️storage/🧪️storage.test.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/📮️stage.ts": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📍️relocate/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔀️merge/🧪️tests/🔍️probe.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔀️merge/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔓️index-lock/🧪️tests/🟦️.ts": 3,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️bootstrap/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️bootstrap/🧺️packs/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🌅️resume.ts": 1,
+@@ -223,13 +220,10 @@
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🪨️loose-drain.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️consolidate/🧪️tests/🟦️.ts": 2,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧲️adopt/🧪️tests/🟦️.ts": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🪨️loose/🧪️tests/🦀️.rs": 2,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts": 2,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🟦️.ts": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🌿️git/🦀️.rs": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🧪️tests/🦀️.rs": 1,
+-  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧑️contributors/🧪️tests/🔬️unit/🦀️.rs": 1,
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧩️providers/🧪️tests/🌿️git-version-control/🟦️.ts": 1
+  },
+  "exempt": [
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🟦️.test.ts
+index 982dba5..84c486e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🟦️.test.ts
+@@ -20,12 +20,23 @@ export function unnamedGitStartsV1(source:string):number[]{
+  });
+ }
+ 
++/** 🧰️ How often a Rust test source starts Git itself instead of through the guarded helper `🛡️scoped-git/🦀️.rs`: in a test file every start counts, in a product file only those of an inline test module. */
++export function unguardedRustTestStartsV1(file:string,source:string):number{
++ if(!file.endsWith(".rs"))return 0;
++ const inline=source.search(/#\[cfg\(test\)\]\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{/u),tests=file.includes("/🧪️tests/")?source:inline<0?"":source.slice(inline);
++ return tests.match(/Command::new\(\s*"git"\s*,?\s*\)/gu)?.length??0;
++}
++
++test("the scan finds a Rust test helper of its own",()=>{
++ for(const row of fixture.helpers)expect(unguardedRustTestStartsV1(row.file,row.source),row.name).toBe(row.unguarded);
++});
++
+ test("the scan tells named and unnamed Git starts apart",()=>{
+  for(const row of fixture.cases)expect(unnamedGitStartsV1(row.source).length,row.name).toBe(row.unnamed);
+ });
+ 
+ test("no test or product source starts Git without naming its repository beyond the open list and the reasoned exceptions",()=>{
+- const found:Record<string,number>={},bound=new Set(fixture.bound);
++ const found:Record<string,number>={},unguarded:string[]=[],bound=new Set(fixture.bound);
+  const walk=(directory:string):void=>{
+   for(const entry of readdirSync(directory,{withFileTypes:true})){
+    if(skipped.has(entry.name))continue;
+@@ -34,7 +45,8 @@ test("no test or product source starts Git without naming its repository beyond
+    if(!/\.(ts|rs|py)$/u.test(entry.name))continue;
+    const name=relative(root,path).split(sep).join("/");
+    if(bound.has(name)||name.endsWith("🛡️named-starts/🟦️.test.ts"))continue;
+-   const count=unnamedGitStartsV1(readFileSync(path,"utf8")).length;
++   const source=readFileSync(path,"utf8"),count=unnamedGitStartsV1(source).length;
++   if(unguardedRustTestStartsV1(name,source)>0)unguarded.push(name);
+    if(count>0)found[name]=count;
+   }
+  };
+@@ -42,4 +54,5 @@ test("no test or product source starts Git without naming its repository beyond
+  const open:Record<string,number>={...fixture.open};
+  for(const row of fixture.exempt)open[row.file]=(open[row.file]??0)+row.starts;
+  expect(Object.entries(found).filter(([name,count])=>count>(open[name]??0))).toEqual([]);
++ expect(unguarded).toEqual([]);
+ },300_000);
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs
+new file mode 100644
+index 0000000..c930576
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs
+@@ -0,0 +1,62 @@
++//! 🛡️ The one way a Rust test starts Git: every test module includes this file with `#[path]`; the law `🛡️named-starts` refuses any other start in Rust test sources.
++//! @see 🔣️.json and the TypeScript and Python twins `🟦️.ts`, `🐍️.py`
++#![allow(dead_code)]
++
++use std::{path::{Path, PathBuf}, process::Command};
++
++const QUIET: [(&str, &str); 3] = [("GIT_CONFIG_COUNT", "1"), ("GIT_CONFIG_KEY_0", "core.fsmonitor"), ("GIT_CONFIG_VALUE_0", "false")];
++
++/// 🚧️ Why a test may not start git for a worktree of this scratch folder, given the `GIT_CEILING_DIRECTORIES` of the process: none is set, or a repository lies above the folder and no ceiling at or above it keeps git from reaching it.
++/// @see 🛡️scoped-git/🔣️.json
++pub(crate) fn unshielded(home: &Path, ceilings: &std::ffi::OsStr) -> Option<&'static str> {
++    let physical = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
++    let ceilings: Vec<PathBuf> = std::env::split_paths(ceilings).filter(|entry| !entry.as_os_str().is_empty()).map(|entry| physical(&entry)).collect();
++    let home = physical(home);
++    if ceilings.is_empty() { return Some("no GIT_CEILING_DIRECTORIES; run it through cargo or bun test / ohne GIT_CEILING_DIRECTORIES; über cargo oder bun test starten"); }
++    if ceilings.iter().any(|ceiling| home.starts_with(ceiling)) || !home.ancestors().skip(1).any(|above| above.join(".git").exists()) { return None; }
++    Some("a repository lies above the scratch folder and no ceiling shields it / über dem Arbeitsordner liegt ein Repository ohne Obergrenze")
++}
++
++/// 🔤️ The subcommand of an argument list, past `-c` settings and long options.
++fn subcommand<'a>(args: &[&'a str]) -> Option<&'a str> {
++    let mut words = args.iter();
++    while let Some(word) = words.next() {
++        if *word == "-c" { words.next(); } else if !word.starts_with("--") { return Some(word); }
++    }
++    None
++}
++
++/// 🛡️ The one way a test starts git: bound to the root's own `.git`, without any inherited `GIT_*`; it panics unless the root lies below the temporary directory or the artifact directory of the test run and that folder is shielded (`unshielded`).
++pub(crate) fn scoped(root: &Path, args: &[&str]) -> Command {
++    let physical = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
++    let at = physical(root);
++    let homes: Vec<PathBuf> = [Some(std::env::temp_dir()), std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from)].into_iter().flatten().map(|home| physical(&home)).collect();
++    let home = homes.iter().find(|home| at != **home && at.starts_with(home)).unwrap_or_else(|| panic!("refused git outside the scratch folder / git außerhalb des Arbeitsordners verweigert: {}", root.display()));
++    if let Some(why) = unshielded(home, &std::env::var_os("GIT_CEILING_DIRECTORIES").unwrap_or_default()) { panic!("refused git in {}: {why}", root.display()); }
++    assert!(!at.join(".git").is_file() && !at.join(".git").is_symlink(), "refused git on a pointer to another repository / git auf einen Verweis verweigert: {}", root.display());
++    let mut command = Command::new("git");
++    for (name, _) in std::env::vars().filter(|(name, _)| name.starts_with("GIT_")) { command.env_remove(name); }
++    command.arg("-C").arg(&at).env("GIT_CEILING_DIRECTORIES", home).envs(QUIET);
++    if !matches!(subcommand(args), Some("init" | "clone")) { command.args(["--git-dir=.git", "--work-tree=."]); }
++    command.args(args);
++    command
++}
++
++/// 🧰️ Git for work that needs no repository (`merge-file`, `show-index`, `--version`, reading the global configuration); anything else is refused.
++pub(crate) fn repositoryless(at: &Path, args: &[&str]) -> Command {
++    let global_read = subcommand(args) == Some("config") && args.contains(&"--global") && args.contains(&"--get");
++    assert!(args.first() == Some(&"--version") || matches!(subcommand(args), Some("merge-file" | "show-index")) || global_read, "refused git without a repository / git ohne Repository verweigert: {args:?}");
++    let mut command = Command::new("git");
++    for (name, _) in std::env::vars().filter(|(name, _)| name.starts_with("GIT_")) { command.env_remove(name); }
++    command.current_dir(at).args(args);
++    command
++}
++
++/// 👁️ The one read of a real checkout a measuring test may make: `ls-files` with no optional lock and no file system monitor; anything else is refused.
++pub(crate) fn observed(root: &Path, args: &[&str]) -> Command {
++    assert!(subcommand(args) == Some("ls-files"), "refused git on a real checkout / git auf einem echten Checkout verweigert: {args:?}");
++    let mut command = Command::new("git");
++    for (name, _) in std::env::vars().filter(|(name, _)| name.starts_with("GIT_")) { command.env_remove(name); }
++    command.arg("-C").arg(root).args(["--no-optional-locks", "--git-dir=.git", "--work-tree=."]).args(args).envs(QUIET);
++    command
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs
+index 5cce9ce..3c83931 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs
+@@ -5,6 +5,10 @@ use crate::{daemons, fsmonitor, linearize, plumbing, runner::{self, Outcome, Pro
+ use serde_json::Value;
+ use std::{cell::RefCell, collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Stdio}};
+ 
++#[path = "🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++pub(crate) use scoped_git::{scoped, unshielded};
++
+ fn json(text: &str) -> Value { serde_json::from_str(text).expect("fixture json") }
+ 
+ pub(crate) fn scratch(name: &str) -> PathBuf {
+@@ -17,17 +21,6 @@ pub(crate) fn no() -> bool { false }
+ 
+ fn strings(value: &Value) -> Vec<String> { value.as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect() }
+ 
+-/// 🚧️ Why a test may not start git for a worktree of this scratch folder, given the `GIT_CEILING_DIRECTORIES` of the process: none is set, or a repository lies above the folder and no ceiling at or above it keeps git from reaching it.
+-/// @see 🛡️scoped-git/🔣️.json
+-pub(crate) fn unshielded(home: &Path, ceilings: &std::ffi::OsStr) -> Option<&'static str> {
+-    let physical = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+-    let ceilings: Vec<PathBuf> = std::env::split_paths(ceilings).filter(|entry| !entry.as_os_str().is_empty()).map(|entry| physical(&entry)).collect();
+-    let home = physical(home);
+-    if ceilings.is_empty() { return Some("no GIT_CEILING_DIRECTORIES; run it through cargo or bun test / ohne GIT_CEILING_DIRECTORIES; über cargo oder bun test starten"); }
+-    if ceilings.iter().any(|ceiling| home.starts_with(ceiling)) || !home.ancestors().skip(1).any(|above| above.join(".git").exists()) { return None; }
+-    Some("a repository lies above the scratch folder and no ceiling shields it / über dem Arbeitsordner liegt ein Repository ohne Obergrenze")
+-}
+-
+ #[test]
+ fn a_test_git_call_needs_a_ceiling_and_never_reaches_a_repository_above_its_scratch_folder() {
+     let base = scratch("unshielded");
+@@ -39,22 +32,6 @@ fn a_test_git_call_needs_a_ceiling_and_never_reaches_a_repository_above_its_scra
+     let _ = fs::remove_dir_all(base);
+ }
+ 
+-/// 🛡️ The one way a test starts git: bound to the root's own `.git`, without any inherited `GIT_*`; it panics unless the root lies below the temporary directory or the artifact directory of the test run and that folder is shielded (`unshielded`).
+-pub(crate) fn scoped(root: &Path, args: &[&str]) -> Command {
+-    let physical = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+-    let at = physical(root);
+-    let homes: Vec<PathBuf> = [Some(std::env::temp_dir()), std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from)].into_iter().flatten().map(|home| physical(&home)).collect();
+-    let home = homes.iter().find(|home| at != **home && at.starts_with(home)).unwrap_or_else(|| panic!("refused git outside the scratch folder / git außerhalb des Arbeitsordners verweigert: {}", root.display()));
+-    if let Some(why) = unshielded(home, &std::env::var_os("GIT_CEILING_DIRECTORIES").unwrap_or_default()) { panic!("refused git in {}: {why}", root.display()); }
+-    assert!(!at.join(".git").is_file() && !at.join(".git").is_symlink(), "refused git on a pointer to another repository / git auf einen Verweis verweigert: {}", root.display());
+-    let mut command = Command::new("git");
+-    for (name, _) in std::env::vars().filter(|(name, _)| name.starts_with("GIT_")) { command.env_remove(name); }
+-    command.arg("-C").arg(&at).env("GIT_CEILING_DIRECTORIES", home);
+-    if !matches!(args.first(), Some(&"init" | &"clone")) { command.args(["--git-dir=.git", "--work-tree=."]); }
+-    command.args(args);
+-    command
+-}
+-
+ pub(crate) fn cli(root: &Path, args: &[&str], input: Option<&str>, extra: &[(&str, &str)]) -> String {
+     let mut command = scoped(root, args);
+     command.envs([("GIT_CONFIG_COUNT", "1"), ("GIT_CONFIG_KEY_0", "core.fsmonitor"), ("GIT_CONFIG_VALUE_0", "false")]).env("GIT_AUTHOR_NAME", "t").env("GIT_AUTHOR_EMAIL", "t@example.test").env("GIT_COMMITTER_NAME", "t").env("GIT_COMMITTER_EMAIL", "t@example.test").env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index a184b9b..b605a26 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -3830,6 +3830,10 @@ static TRACKING: Tracking = Tracking;
+ 
+ use std::alloc::GlobalAlloc;
+ 
++#[path = "../../../🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::scoped;
++
+ fn pattern(length: usize, seed: u8) -> Vec<u8> { (0..length).map(|index| (index as u8).wrapping_mul(31).wrapping_add(seed)).collect() }
+ 
+ fn pack_file(root: &Path, name: &str, bytes: &[u8], seconds: u64) {
+@@ -5666,7 +5670,7 @@ fn sent_of(store: &Path, origin: &str, path: &str) -> Vec<Option<String>> {
+ }
+ 
+ fn git_in(cwd: &Path, args: &[&str]) {
+-    let run = std::process::Command::new("git").args(["-c", "core.fsmonitor=false", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]).args(args).current_dir(cwd).output().unwrap();
++    let run = scoped(cwd, &[&["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"][..], args].concat()).output().unwrap();
+     assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs
+index f5e7252..9b26a69 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs
+@@ -6,7 +6,11 @@ use semio_framework_replica_engine::Replica;
+ use semio_framework_replica_engine_base::Settings;
+ use semio_framework_replica_engine_refresh::{follow::Follow, publish::Publish};
+ use serde_json::Value;
+-use std::{cell::Cell, collections::BTreeMap, fs, path::{Path, PathBuf}, io::Read, process::{Command, Stdio}, rc::Rc, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
++use std::{cell::Cell, collections::BTreeMap, fs, path::{Path, PathBuf}, io::Read, process::Stdio, rc::Rc, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
++
++#[path = "../../../🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::scoped;
+ 
+ fn temp(label: &str) -> PathBuf {
+     let path = std::env::temp_dir().join(format!("stage-{label}-{}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(), { static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0); COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }));
+@@ -16,7 +20,7 @@ fn temp(label: &str) -> PathBuf {
+ 
+ /// 🛡️ Runs git with no stdin, both pipes drained concurrently, and a deadline after which the child is killed and the test fails loudly.
+ fn git(root: &Path, args: &[String]) -> String {
+-    let mut child = Command::new("git").args(args).current_dir(root).envs([("GIT_CONFIG_COUNT", "1"), ("GIT_CONFIG_KEY_0", "core.fsmonitor"), ("GIT_CONFIG_VALUE_0", "false")]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).env("GIT_AUTHOR_NAME", "t").env("GIT_AUTHOR_EMAIL", "t@example.test").env("GIT_COMMITTER_NAME", "t").env("GIT_COMMITTER_EMAIL", "t@example.test").env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_TERMINAL_PROMPT", "0").spawn().unwrap();
++    let mut child = scoped(root, &args.iter().map(String::as_str).collect::<Vec<_>>()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).env("GIT_AUTHOR_NAME", "t").env("GIT_AUTHOR_EMAIL", "t@example.test").env("GIT_COMMITTER_NAME", "t").env("GIT_COMMITTER_EMAIL", "t@example.test").env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_TERMINAL_PROMPT", "0").spawn().unwrap();
+     let (mut out, mut err) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
+     let out = std::thread::spawn(move || { let mut bytes = Vec::new(); let _ = out.read_to_end(&mut bytes); bytes });
+     let err = std::thread::spawn(move || { let mut bytes = Vec::new(); let _ = err.read_to_end(&mut bytes); bytes });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+index 153d681..76a02f4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -5,6 +5,10 @@ use semio_framework_replica_engine_refresh::{follow::Follow, publish::Publish};
+ use serde_json::Value;
+ use std::{fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex}, thread::JoinHandle, time::{Duration, SystemTime, UNIX_EPOCH}};
+ 
++#[path = "../../../🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::scoped;
++
+ /// 🚦️ Lets one test at a time run daemons: the daemons walk, watch and sweep, so parallel tests starve each other under load.
+ pub fn serial() -> std::sync::MutexGuard<'static, ()> {
+     static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+@@ -662,7 +666,7 @@ fn a_daemon_started_after_hours_off_sends_new_files_with_the_changed_ones_and_ta
+     std::fs::write(worktree.join(".cache").join("f").join("machine.json"), serde_json::json!({"originId": "a", "groupId": "g1", "storeRoot": store}).to_string()).unwrap();
+     std::fs::write(worktree.join(".gitignore"), ".cache/\n").unwrap();
+     let write = |path: &str, text: &str| { let file = worktree.join(path); std::fs::create_dir_all(file.parent().unwrap()).unwrap(); std::fs::write(file, text).unwrap(); };
+-    let git = |args: &[&str]| assert!(std::process::Command::new("git").args(["-c", "core.fsmonitor=false", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]).args(args).current_dir(&worktree).output().unwrap().status.success());
++    let git = |args: &[&str]| assert!(scoped(&worktree, &[&["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"][..], args].concat()).output().unwrap().status.success());
+     let sent = || -> Vec<(String, String)> {
+         let mut rows = vec![];
+         let mut segments: Vec<_> = std::fs::read_dir(store.join("v1").join("origins").join("a").join("segments")).into_iter().flatten().flatten().map(|entry| entry.path()).collect();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs
+index 8cd12d9..84a89db 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs
+@@ -4,6 +4,10 @@ use crate::{blobs, guard, index_lock, merge, staged_put, wants};
+ use serde_json::Value;
+ use std::{cell::{Cell, RefCell}, fs, path::{Path, PathBuf}, process::Command};
+ 
++#[path = "../../../🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::repositoryless;
++
+ fn scratch(name: &str) -> PathBuf {
+     let root = std::env::temp_dir().join(format!("replica-apply-{name}-{}", std::process::id()));
+     let _ = fs::remove_dir_all(&root);
+@@ -65,13 +69,13 @@ fn the_merge_matches_every_vector() {
+ fn git_merge(directory: &Path, base: &str, ours: &str, theirs: &str) -> Option<String> {
+     let files = ["base", "ours", "theirs"].map(|name| directory.join(name));
+     for (file, text) in files.iter().zip([base, ours, theirs]) { fs::write(file, text).unwrap(); }
+-    let run = Command::new("git").args(["merge-file", "-p"]).arg(&files[1]).arg(&files[0]).arg(&files[2]).output().unwrap();
++    let run = repositoryless(&std::env::temp_dir(), &["merge-file", "-p"]).arg(&files[1]).arg(&files[0]).arg(&files[2]).output().unwrap();
+     run.status.success().then(|| String::from_utf8(run.stdout).unwrap())
+ }
+ 
+ #[test]
+ fn every_vector_and_random_edits_agree_with_git_merge_file() {
+-    if Command::new("git").arg("--version").output().is_err() { return; }
++    if repositoryless(&std::env::temp_dir(), &["--version"]).output().is_err() { return; }
+     let directory = scratch("merge");
+     let fixture = fixture(include_str!("../../🔀️merge/🧪️tests/🧫️fixtures/🔣️.json"));
+     for vector in fixture["vectors"].as_array().unwrap() { assert_eq!(git_merge(&directory, vector["base"].as_str().unwrap(), vector["ours"].as_str().unwrap(), vector["theirs"].as_str().unwrap()).as_deref(), vector["merged"].as_str(), "{}", vector["name"]); }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🪨️loose/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🪨️loose/🧪️tests/🦀️.rs
+index 8ea1846..7fae9e1 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🪨️loose/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🪨️loose/🧪️tests/🦀️.rs
+@@ -2,7 +2,11 @@
+ //! @see ../../../🧪️tests/🧫️fixtures/🪨️loose-drain.json
+ 
+ use super::*;
+-use std::{collections::BTreeSet, process::Command};
++use std::{collections::BTreeSet};
++
++#[path = "../../../../🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::{repositoryless, scoped};
+ 
+ fn vectors() -> Value { serde_json::from_str::<Value>(include_str!("../../../🧪️tests/🧫️fixtures/🪨️loose-drain.json")).unwrap() }
+ 
+@@ -13,7 +17,7 @@ fn scratch(label: &str) -> PathBuf {
+ }
+ 
+ fn git(cwd: &Path, args: &[&str]) -> Option<String> {
+-    let output = Command::new("git").args(args).current_dir(cwd).envs([("GIT_CONFIG_COUNT", "1"), ("GIT_CONFIG_KEY_0", "core.fsmonitor"), ("GIT_CONFIG_VALUE_0", "false")]).env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_AUTHOR_NAME", "t").env("GIT_AUTHOR_EMAIL", "t@example.test").env("GIT_COMMITTER_NAME", "t").env("GIT_COMMITTER_EMAIL", "t@example.test").output().ok()?;
++    let output = scoped(cwd, args).env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_AUTHOR_NAME", "t").env("GIT_AUTHOR_EMAIL", "t@example.test").env("GIT_COMMITTER_NAME", "t").env("GIT_COMMITTER_EMAIL", "t@example.test").output().ok()?;
+     output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+ }
+ 
+@@ -79,7 +83,7 @@ fn the_index_reader_holds_exactly_the_ids_git_show_index_lists() {
+     git(&root, &["repack", "-a", "-d", "-q"]).unwrap();
+     let directory = root.join(".git").join("objects").join("pack");
+     let stem = fs::read_dir(&directory).unwrap().filter_map(|entry| entry.ok()?.file_name().into_string().ok()).find(|name| name.ends_with(".idx")).unwrap().trim_end_matches(".idx").to_owned();
+-    let listed = Command::new("git").arg("show-index").stdin(fs::File::open(directory.join(format!("{stem}.idx"))).unwrap()).output().unwrap();
++    let listed = repositoryless(&directory, &["show-index"]).stdin(fs::File::open(directory.join(format!("{stem}.idx"))).unwrap()).output().unwrap();
+     let ids: BTreeSet<String> = String::from_utf8_lossy(&listed.stdout).lines().filter_map(|line| line.split_whitespace().nth(1).map(str::to_owned)).collect();
+     assert!(ids.len() > 300);
+     let mut witness = LooseWitness::default();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🧪️tests/🦀️.rs
+index 1b0a36a..1c390c3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🧪️tests/🦀️.rs
+@@ -2,6 +2,10 @@ use super::*;
+ use serde_json::Value;
+ use std::process::Command;
+ 
++#[path = "../../🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::{observed, scoped};
++
+ fn folder(id: &str) -> PathBuf {
+     let parent = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
+     let root = parent.join(format!("rw-{}-{id}", std::process::id()));
+@@ -10,8 +14,12 @@ fn folder(id: &str) -> PathBuf {
+     root
+ }
+ 
+-fn run(root: &Path, args: &[&str]) -> Vec<String> {
+-    let answer = Command::new("git").args(args).current_dir(root).output().unwrap();
++fn run(root: &Path, args: &[&str]) -> Vec<String> { listed(scoped(root, args), args) }
++
++fn checkout_list(root: &Path, args: &[&str]) -> Vec<String> { listed(observed(root, args), args) }
++
++fn listed(mut command: Command, args: &[&str]) -> Vec<String> {
++    let answer = command.output().unwrap();
+     assert!(answer.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&answer.stderr));
+     answer.stdout.split(|&byte| byte == 0).filter(|part| !part.is_empty()).map(|part| String::from_utf8_lossy(part).into_owned()).collect()
+ }
+@@ -104,13 +112,13 @@ fn only<'a>(left: &HashSet<&'a String>, right: &HashSet<&'a String>) -> String {
+ fn a_real_checkout_is_walked_as_git_lists_it() {
+     let root = PathBuf::from(std::env::var_os("SEMIO_WALK_MEASURE_ROOT").expect("SEMIO_WALK_MEASURE_ROOT names the checkout to compare"));
+     let started = std::time::Instant::now();
+-    let tracked = run(&root, &["--no-optional-locks", "ls-files", "-z", "-c"]);
++    let tracked = checkout_list(&root, &["ls-files", "-z", "-c"]);
+     println!("tracked {}: {} ms", tracked.len(), started.elapsed().as_millis());
+     let at = std::time::Instant::now();
+     let walked = untracked(&root, &git::rules(&root).unwrap(), &tracked, &|| false, &|_| {}).unwrap();
+     println!("walked {} untracked: {} ms", walked.len(), at.elapsed().as_millis());
+     let at = std::time::Instant::now();
+-    let listed = run(&root, &["--no-optional-locks", "ls-files", "-z", "-o", "--exclude-standard"]);
++    let listed = checkout_list(&root, &["ls-files", "-z", "-o", "--exclude-standard"]);
+     println!("git {} untracked: {} ms", listed.len(), at.elapsed().as_millis());
+     let (ours, theirs) = (walked.iter().collect::<HashSet<_>>(), listed.iter().collect::<HashSet<_>>());
+     println!("only walk {}\nonly git {}", only(&ours, &theirs), only(&theirs, &ours));
+@@ -118,7 +126,7 @@ fn a_real_checkout_is_walked_as_git_lists_it() {
+     let hidden = ignored_folders(&root, &git::rules(&root).unwrap(), &tracked, &|| false, &|_| {}).unwrap();
+     println!("walked {} hidden folders: {} ms", hidden.len(), at.elapsed().as_millis());
+     let at = std::time::Instant::now();
+-    let mut folders = run(&root, &["--no-optional-locks", "ls-files", "-z", "-o", "-i", "--exclude-standard", "--directory"]);
++    let mut folders = checkout_list(&root, &["ls-files", "-z", "-o", "-i", "--exclude-standard", "--directory"]);
+     folders.retain(|path| path.ends_with('/'));
+     println!("git {} hidden folders: {} ms", folders.len(), at.elapsed().as_millis());
+     let (ours, theirs) = (hidden.iter().collect::<HashSet<_>>(), folders.iter().collect::<HashSet<_>>());
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧑️contributors/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧑️contributors/🧪️tests/🔬️unit/🦀️.rs
+index 21917af..1b72730 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧑️contributors/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧑️contributors/🧪️tests/🔬️unit/🦀️.rs
+@@ -8,6 +8,10 @@ use semio_framework_repo_events::Emitter;
+ use semio_framework_test_fixtures::fixture_path;
+ use serde_json::Value;
+ 
++#[path = "../../../🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
++mod scoped_git;
++use scoped_git::scoped;
++
+ //#region 📥️Fixtures
+ fn fixtures_dir() -> PathBuf {
+     fixture_path!("..").join("..").join("🧪️tests").join("🧫️fixtures")
+@@ -244,8 +248,8 @@ fn checkpoint_search_matches_the_sha_or_the_title_case_insensitively() {
+ }
+ 
+ fn git(directory: &Path, arguments: &[&str], date: Option<&str>) -> String {
+-    let mut command = std::process::Command::new("git");
+-    command.args(["-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"]).args(arguments).current_dir(directory).env("GIT_CONFIG_NOSYSTEM", "1");
++    let mut command = scoped(directory, &[&["-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"][..], arguments].concat());
++    command.env("GIT_CONFIG_NOSYSTEM", "1");
+     if let Some(date) = date {
+         command.env("GIT_AUTHOR_DATE", date).env("GIT_COMMITTER_DATE", date);
+     }

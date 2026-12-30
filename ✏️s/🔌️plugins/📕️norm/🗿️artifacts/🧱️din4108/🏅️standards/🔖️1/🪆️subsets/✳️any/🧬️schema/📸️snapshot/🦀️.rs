@@ -20,7 +20,7 @@ use framework_schema::ArtifactSchema;
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[dsl(id = "norm.din4108", layout = "lines")]
-#[artifact_schema(id = "s.norm.din4108")]
+#[artifact_schema(id = "s.norm-energy.din4108")]
 pub struct Din4108Snapshot {
     #[state(artifact)]
     pub climate_zone: ClimateZoneDe,
@@ -67,7 +67,14 @@ impl Din4108Snapshot {
             has_mechanical_ventilation: true,
             airtightness_n50: 1.5,
             bb2_details_conform: true,
-            cases: Vec::new(),
+            cases: vec![CaseRow {
+                id: "pressure-building".into(),
+                label_en: "Whole building pressure test".into(),
+                label_de: "Dichtheitsprüfung des Gesamtgebäudes".into(),
+                entry_id: "G26-01".into(),
+                numbers: vec![CaseNumber { id: "test_volume".into(), value: 300.0 }, CaseNumber { id: "test_pressurisation".into(), value: 430.0 }, CaseNumber { id: "test_depressurisation".into(), value: 440.0 }],
+                texts: vec![CaseText { id: "test_protocol".into(), value: "confirmed".into() }, CaseText { id: "test_ventilation".into(), value: "mechanical".into() }],
+            }],
             zones: vec![
                 ThermalZone {
                     id: "zone-living".into(),
@@ -158,6 +165,9 @@ impl Din4108Snapshot {
         snap.airtightness_n50 = 4.5;
         snap.has_mechanical_ventilation = false;
         snap.bb2_details_conform = false;
+        if let Some(measured) = snap.cases.iter_mut().flat_map(|case| case.numbers.iter_mut()).find(|number| number.id == "test_depressurisation") {
+            measured.value = 460.0;
+        }
         snap.thermal_bridges = vec![ThermalBridge { id: "tb-bad".into(), psi: 0.40, length_m: 50.0, bb2_type: "detailed".into() }];
         if let Some(zone) = snap.zones.first_mut() {
             zone.heaviness = "light".into();
@@ -202,7 +212,7 @@ impl Din4108Snapshot {
                     thickness_m: 0.16,
                     lambda: 0.035,
                     mu: 1.3,
-                    density: 30.0,
+                    density: 100.5,
                     application_type: "WZ".into(), compressive_class: "dm".into(), water_class: "wk".into(), tensile_class: "tk".into(), acoustic_class: "sh".into(), segments: vec![
                         LayerSegment { id: "bay".into(), material_id: "mineral_wool".into(), fraction: 0.85, lambda: 0.035, mu: 1.3, density: 30.0 },
                         LayerSegment { id: "stud".into(), material_id: "softwood".into(), fraction: 0.15, lambda: 0.13, mu: 50.0, density: 500.0 },
@@ -223,7 +233,7 @@ impl Din4108Snapshot {
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
 
 /// 🧩 Parallel fraction of an inhomogeneous ISO 6946 §6.7 layer (area share of one material).
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
@@ -364,7 +374,7 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
 /// 🪪️ This subset's canonical `(artifact_kind, standard, subset)` coordinate (ticket
 /// 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §1) — lives at the ARTIFACT level, not
 /// under the sibling `editor` module, so a viewer file can read it without ever importing through it.
-pub const DIN4108_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.norm.din4108", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
+pub const DIN4108_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.norm-energy.din4108", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
 
 pub const DIN4108_DOCUMENT_SCHEMA: &str = "semio.norm.din4108/v1";
 

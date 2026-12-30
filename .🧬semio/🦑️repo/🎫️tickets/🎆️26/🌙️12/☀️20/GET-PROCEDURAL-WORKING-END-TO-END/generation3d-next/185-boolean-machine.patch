@@ -1,0 +1,1751 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️brep-session-state/🦀️.rs c/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️brep-session-state/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️brep-session-state/🦀️.rs	2026-12-20 16:15:09
++++ c/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️brep-session-state/🦀️.rs	2026-12-23 12:33:19
+@@ -60,8 +60,6 @@
+     pub(super) rec: OpRecorder,
+ }
+ 
+-semio_framework_value::artifact_retire_struct!(BrepBooleanJob {job,rec});
+-
+ impl BrepBooleanJob {
+     /// 📈️ Progress right now — safe to read between steps and after termination.
+     pub fn progress(&self) -> BooleanProgress {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🍃️sheets/🦀️.rs c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🍃️sheets/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🍃️sheets/🦀️.rs	2026-12-23 05:49:20
++++ c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🍃️sheets/🦀️.rs	2026-12-23 12:33:19
+@@ -12,7 +12,7 @@
+     plane: Option<(Pnt3, Vec3)>,
+     rounds: &'static [BooleanOp],
+     tol: f64,
+-    child: Option<BooleanStage>,
++    child: Option<BooleanJob>,
+     ledger: ChildLedger,
+     pieces: Vec<Piece>,
+     adjustment: Option<BooleanAdjustment>,
+@@ -60,7 +60,7 @@
+ 
+ impl StagedOperation for SheetJob {
+     fn progress(&self) -> StageProgress {
+-        self.plan.progress()
++        StageProgress { detail: self.child.as_ref().and_then(|child| StagedOperation::progress(child).detail), ..self.plan.progress() }
+     }
+ 
+     fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
+@@ -82,7 +82,7 @@
+                 (None, None) => return Err(finished()),
+             };
+             self.tool = Some(tool);
+-            let stage = BooleanStage::sheet(body, self.sheet, tool, round, self.tol, rec)?;
++            let stage = BooleanJob::sheet(body, self.sheet, tool, round, self.tol, rec)?;
+             self.ledger = ChildLedger::default();
+             self.ledger.admit(&mut self.plan, 0, &stage);
+             self.child = Some(stage);
+@@ -138,7 +138,7 @@
+ 
+ impl StagedOperation for MemberSplitJob {
+     fn progress(&self) -> StageProgress {
+-        self.plan.progress()
++        StageProgress { detail: self.child.as_ref().and_then(|child| StagedOperation::progress(child).detail), ..self.plan.progress() }
+     }
+ 
+     fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs	2026-12-23 05:49:20
++++ c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs	2026-12-23 12:33:19
+@@ -2,11 +2,10 @@
+ //! [`BooleanFoldJob`] (compound cut and the three patterns). Their one-shot functions
+ //! ([`section_solid_by_plane`], [`split_solid_by_plane`], [`compound_cut`]) are [`drive`] over these
+ //! jobs, so each operation has exactly one implementation (ticket
+-//! `26/09/09/PROCEDURAL-3D-END-TO-END`, lane J). Every nested [`BooleanStage`] reports its units as
++//! `26/09/09/PROCEDURAL-3D-END-TO-END`, lane J). Every nested [`BooleanJob`] reports its units and its progress detail as
+ //! its job's own, so the boolean engine's phases stay visible through it.
+ 
+ use super::*;
+-use super::BooleanStage;
+ use semio_framework_3d_brep_construction::staged::{ChildLedger, Plan, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
+ 
+ #[path = "🍃️sheets/🦀️.rs"]
+@@ -20,7 +19,7 @@
+ 
+ /// ✂️ One side of the cutting plane being intersected with the solid, one boolean unit per advance.
+ struct Clip {
+-    stage: BooleanStage,
++    stage: BooleanJob,
+     tool: SolidId,
+     ledger: ChildLedger,
+ }
+@@ -55,21 +54,13 @@
+ }
+ 
+ impl Clip {
+-    /// ✂️ Admits `solid ∩ side` into `plan`'s first phase; `None` when the fast paths already proved the side empty.
+-    fn admit(body: &mut Body, solid: SolidId, (origin, normal, tol): (Pnt3, Vec3, f64), plan: &mut Plan, rec: &mut OpRecorder) -> Result<Option<Self>, KernelError> {
++    /// ✂️ Admits `solid ∩ side` into `plan`'s first phase.
++    fn admit(body: &mut Body, solid: SolidId, (origin, normal, tol): (Pnt3, Vec3, f64), plan: &mut Plan, rec: &mut OpRecorder) -> Result<Self, KernelError> {
+         let tool = half_space(body, solid, origin, normal, rec)?;
+-        match BooleanStage::new(body, solid, tool, BooleanOp::Intersect, tol, rec) {
+-            Ok(stage) => {
+-                let mut ledger = ChildLedger::default();
+-                ledger.admit(plan, 0, &stage);
+-                Ok(Some(Self { stage, tool, ledger }))
+-            }
+-            Err(KernelError::Boolean(BooleanError::EmptyResult)) => {
+-                remove_solid_and_orphans(body, tool, &HashSet::new(), rec);
+-                Ok(None)
+-            }
+-            Err(error) => Err(error),
+-        }
++        let stage = BooleanJob::new(body, solid, tool, BooleanOp::Intersect, tol, rec)?;
++        let mut ledger = ChildLedger::default();
++        ledger.admit(plan, 0, &stage);
++        Ok(Self { stage, tool, ledger })
+     }
+ 
+     /// ⏱️ Advances the nested boolean by one unit.
+@@ -134,7 +125,7 @@
+ 
+ impl StagedOperation for SectionJob {
+     fn progress(&self) -> StageProgress {
+-        self.plan.progress()
++        StageProgress { detail: self.clip.as_ref().and_then(|clip| StagedOperation::progress(&clip.stage).detail), ..self.plan.progress() }
+     }
+ 
+     fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
+@@ -153,18 +144,14 @@
+             self.plan.settle();
+             return Ok(StageStep::Done(StageOutput::Faces(faces)));
+         }
+-        let mut clipped = Clipped::Working;
+-        if self.clip.is_none() {
+-            let normal = if self.behind { -self.normal } else { self.normal };
+-            self.clip = Clip::admit(body, self.solid, (self.origin, normal, self.tol), &mut self.plan, rec)?;
+-            if self.clip.is_none() {
+-                clipped = Clipped::Empty;
++        let clip = match &mut self.clip {
++            Some(clip) => clip,
++            slot => {
++                let normal = if self.behind { -self.normal } else { self.normal };
++                slot.insert(Clip::admit(body, self.solid, (self.origin, normal, self.tol), &mut self.plan, rec)?)
+             }
+-        }
+-        if let Some(clip) = self.clip.as_mut() {
+-            clipped = clip.advance(body, &mut self.plan, rec)?;
+-        }
+-        match clipped {
++        };
++        match clip.advance(body, &mut self.plan, rec)? {
+             Clipped::Working => {}
+             Clipped::Solid(solid) => {
+                 self.clip = None;
+@@ -215,7 +202,7 @@
+ 
+ impl StagedOperation for SplitJob {
+     fn progress(&self) -> StageProgress {
+-        self.plan.progress()
++        StageProgress { detail: self.clip.as_ref().and_then(|clip| StagedOperation::progress(&clip.stage).detail), ..self.plan.progress() }
+     }
+ 
+     fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
+@@ -231,18 +218,18 @@
+ 
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         self.plan.take().ok_or_else(|| KernelError::Operation("split job already finished".into()))?;
+-        if self.clip.is_none() {
+-            let normal = if self.sides.is_empty() { self.normal } else { -self.normal };
+-            self.clip = Clip::admit(body, self.solid, (self.origin, normal, self.tol), &mut self.plan, rec)?;
+-        }
+-        let side = match self.clip.as_mut() {
+-            None => None,
+-            Some(clip) => match clip.advance(body, &mut self.plan, rec)? {
+-                Clipped::Working => return Ok(StageStep::Working),
+-                Clipped::Empty => None,
+-                Clipped::Solid(solid) => Some(solid),
+-            },
++        let clip = match &mut self.clip {
++            Some(clip) => clip,
++            slot => {
++                let normal = if self.sides.is_empty() { self.normal } else { -self.normal };
++                slot.insert(Clip::admit(body, self.solid, (self.origin, normal, self.tol), &mut self.plan, rec)?)
++            }
+         };
++        let side = match clip.advance(body, &mut self.plan, rec)? {
++            Clipped::Working => return Ok(StageStep::Working),
++            Clipped::Empty => None,
++            Clipped::Solid(solid) => Some(solid),
++        };
+         self.clip = None;
+         self.sides.push(side);
+         let [positive, negative] = self.sides[..] else { return Ok(StageStep::Working) };
+@@ -278,7 +265,7 @@
+     operands: Vec<Operand>,
+     current: SolidId,
+     next_operand: usize,
+-    child: Option<(BooleanStage, Option<SolidId>)>,
++    child: Option<(BooleanJob, Option<SolidId>)>,
+     ledger: ChildLedger,
+     plan: Plan,
+ }
+@@ -309,7 +296,7 @@
+ 
+ impl StagedOperation for BooleanFoldJob {
+     fn progress(&self) -> StageProgress {
+-        self.plan.progress()
++        StageProgress { detail: self.child.as_ref().and_then(|(stage, _)| StagedOperation::progress(stage).detail), ..self.plan.progress() }
+     }
+ 
+     fn folded(&self) -> usize {
+@@ -336,7 +323,7 @@
+                     (copy, Some(copy))
+                 }
+             };
+-            let stage = BooleanStage::new(body, self.current, operand, self.op, self.tol, rec)?;
++            let stage = BooleanJob::new(body, self.current, operand, self.op, self.tol, rec)?;
+             self.ledger = ChildLedger::default();
+             self.ledger.admit(&mut self.plan, 0, &stage);
+             self.child = Some((stage, minted));
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs	2026-12-23 05:49:20
++++ c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs	2026-12-23 12:33:19
+@@ -1,52 +1,88 @@
+-//! ⏳️ Resumable boolean job: the boolean phases, progress, steps and admission, the boolean job with its stepping and the job constructor. See [`super`].
++//! ⏳️ The boolean machine: one owner of every boolean, one bounded unit per advance, from the copy of the operands through
++//! screening, imprint, classification, stitch and validation to the publication of the result. The job works on a private
++//! body, reads the caller's body only while it copies the operands and writes it only while it publishes. See [`super`].
+ 
+ use super::*;
++use super::classification_and_coincidence::{FaceClassification, PairCursor};
++use super::fast_paths::ScreenState;
++use super::imprint_face_pairs::{CrossState, ImprintState, ImprintTarget};
++use super::stitch_and_cleanup::StitchState;
++use semio_framework_3d_brep_construction::primitives::MergeCoplanarJob;
++use semio_framework_3d_brep_construction::staged::{release_job, Rung, StageDetail};
++use semio_framework_3d_brep_representation::topology::{BodyTransfer, EntityRef};
+ 
+ // #region ⏱️ResumableBoolean
+-/// ⏱️ What a [`BooleanJob`] is currently doing. Phases run in declaration order; `Complete` and
+-/// `Cancelled` are terminal.
++/// 🎞️ Arena slots one unit of a copy or a publication moves, and labels one unit of the history records.
++const SLOTS: usize = 64;
++
++/// ⏱️ What a [`BooleanJob`] is currently doing. Phases run in declaration order; `Complete`, `Cancelled` and `Failed` are
++/// terminal.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub enum BooleanPhase {
+-    /// ✂️ Imprinting one (face-of-A, face-of-B) pair per unit.
++    /// 🚚️ Copying the operands into the job's private body, [`SLOTS`] arena slots per unit.
+     #[default]
++    Copying,
++    /// 🔗️ Uniting the members of a compound operand, one child unit per unit.
++    Uniting,
++    /// ⚡️ The fast paths ([`ScreenState`]).
++    Screening,
++    /// 🧱️ Merging the coplanar facets of each operand.
++    Merging,
++    /// 🏷️ Searching coincident faces, one face pair per unit.
++    Coinciding,
++    /// 🪡️ Reading the boundary vertices of one face per unit into the weld table.
++    Welding,
++    /// ✂️ One unit of one (face-of-A, face-of-B) pair.
+     Imprint,
++    /// ✂️ One unit of cutting imprint pieces where they cross.
++    Crossing,
+     /// 🧩 Applying A's queued imprints, one face per unit.
+     ApplyA,
+     /// 🧩 Applying B's queued imprints, one face per unit.
+     ApplyB,
+-    /// 🎯 Classifying one piece of A against B per unit.
++    /// 🎯 Classifying the pieces of A against B, one (point, face) test per unit.
+     ClassifyA,
+-    /// 🎯 Classifying one piece of B against A per unit.
++    /// 🎯 Classifying the pieces of B against A, one (point, face) test per unit.
+     ClassifyB,
+-    /// 🧵 Stitching the selected faces into shells/solids and retiring the operands.
++    /// 🧵 Stitching the selected faces into shells and solids ([`StitchState`]).
+     Stitch,
+     /// 🩺 Validating the result, one [`BodyValidationJob`] unit per unit.
+     Validate,
++    /// 📤️ Copying the result into the caller's body and recording its history.
++    Publishing,
+     Complete,
+     Cancelled,
++    Failed,
+ }
+ 
+ impl BooleanPhase {
+     /// 🏷️ The stable wire tag every host/extension/UI layer names this phase by.
+     pub fn tag(self) -> &'static str {
+         match self {
++            Self::Copying => "copy",
++            Self::Uniting => "union",
++            Self::Screening => "screen",
++            Self::Merging => "merge",
++            Self::Coinciding => "coincide",
++            Self::Welding => "weld",
+             Self::Imprint => "imprint",
++            Self::Crossing => "cross",
+             Self::ApplyA => "applyA",
+             Self::ApplyB => "applyB",
+             Self::ClassifyA => "classifyA",
+             Self::ClassifyB => "classifyB",
+             Self::Stitch => "stitch",
+             Self::Validate => "validate",
++            Self::Publishing => "publish",
+             Self::Complete => "complete",
+             Self::Cancelled => "cancelled",
++            Self::Failed => "failed",
+         }
+     }
+ }
+ 
+-/// 📈 Progress of one resumable boolean. `units_done` never decreases. `units_total` is the plan
+-/// known SO FAR and is revised upward exactly once — when the stitch lands and the result's
+-/// validation plan (how many entities there are to check) can finally be read; nothing about the
+-/// post-stitch body is knowable before the stitch.
++/// 📈 Progress of one resumable boolean. `units_done` never decreases and rises by one per unit. `units_total` is the plan
++/// known SO FAR, revised upward when a size becomes known and settled to `units_done` by the last unit.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub struct BooleanProgress {
+     pub units_done: usize,
+@@ -56,7 +92,7 @@
+     pub phase: BooleanPhase,
+ }
+ 
+-/// ⏱️ Outcome of one budgeted [`BooleanJob::step`].
++/// ⏱️ Outcome of one budgeted [`BooleanJob::step_budgeted`].
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum BooleanStep {
+     /// 🔁 Budget spent, work remains — call `step` again.
+@@ -67,453 +103,681 @@
+     Cancelled(BooleanProgress),
+ }
+ 
+-/// 🔀 What [`boolean_job`] admitted: either a fast path already answered (microseconds, nothing to
+-/// resume), or the general engine owes a resumable job.
++/// 🔀 What [`boolean_job`] admitted: either a fast path already answered, or the general engine owes a resumable job.
+ pub enum BooleanAdmission {
+-    /// ⚡️ A trivial/box fast path answered exactly, in place.
++    /// ⚡️ A trivial/box fast path answered exactly.
+     Answered(SolidId),
+     /// ⏱️ The general exact engine, as a budgetable job.
+     Job(BooleanJob),
+ }
+ 
+-/// ⏱️ The general exact imprint→classify→select→stitch→validate pipeline split into budgetable
+-/// units, so a host can run it inside an interactive step ceiling across many turns, report
+-/// progress, and cancel it — the boolean twin of
+-/// [`semio_framework_3d_brep_tessellation::TessellationJob`].
+-///
+-/// One unit is one face PAIR (imprint), one face (apply/classify) or one
+-/// [`BodyValidationJob`] unit (validate). Measured on `🍩️sphere-cut-with-torus` in a native debug
+-/// build the whole operation costs 4.5 s, of which the stitch is 1.5 s and the validation 3.0 s —
+-/// so the validation's per-face units are the ones that actually make this preemptible, and the
+-/// stitch (one unit, group + signed-volume probe + containment) is the coarsest step this design
+-/// admits (ticket `26/09/09/PROCEDURAL-3D-END-TO-END`).
+-///
+-/// 🚧️ A cancelled or failed job leaves the imprints it already applied in the body. Those imprints
+-/// live on the job's OWN working copies of the operands ([`BooleanJob::new`]), never on the
+-/// operands themselves, so a cancelled boolean leaves its inputs byte-identical and leaves behind
+-/// only unreachable garbage the next compaction reclaims; nothing is rolled back, because the
+-/// kernel has no transaction.
+-pub struct BooleanJob {
+-    pub(super) a: SolidId,
+-    pub(super) b: SolidId,
+-    pub(super) op: BooleanOp,
+-    pub(super) tol: f64,
++/// 🗃️ Everything a boolean retains between units besides the cursor of its current phase.
++struct Data {
++    op: BooleanOp,
++    tol: f64,
+     /// 🍃️ `a` is an open sheet: only its pieces are selected and they are never closed into a solid.
+     sheet: bool,
+-    pub(super) pre_existing_solids: HashSet<SolidId>,
+-    /// ♻️ Every edge/vertex that already existed when this job was planned. the orphan sweep of [`super::stitch_and_cleanup`]
+-    /// may free only what the job itself minted: a bare wire's edges carry no coedge at all, so a
+-    /// whole-arena orphan sweep would eat every live `Wire` handle's geometry as collateral.
+-    pub(super) protected_edges: HashSet<EdgeId>,
+-    pub(super) protected_vertices: HashSet<VertexId>,
++    /// 🔗️ The caller's solids of each operand; several stand for their union.
++    operands: [Vec<SolidId>; 2],
++    /// 🏷️ The caller body's label counter when the copy began.
++    base: u64,
++    work: Box<Body>,
++    log: OpRecorder,
++    members: [Vec<SolidId>; 2],
++    solids: [SolidId; 2],
++    faces: [Vec<FaceId>; 2],
++    all_b: Vec<FaceId>,
+     coincident_a: HashMap<FaceId, bool>,
+-    /// 🧱 Pieces of B found coincident with a piece of A AFTER imprinting (a tool face lying within a
+-    /// stock face — the flush notch), dropped in `ClassifyB` the way a whole coincident B face is
+-    /// dropped up front; their A twins join `coincident_a`.
++    /// 🧱 Faces of B coincident with a face of A, before or AFTER imprinting (a tool face lying within a stock face); their A
++    /// twins decide in `coincident_a`.
+     coincident_b: HashSet<FaceId>,
+-    pub(super) faces_a: Vec<FaceId>,
+-    pub(super) faces_b: Vec<FaceId>,
+-    /// 🔗 Per-face-of-A support cache: the surface and AABB the whole `fb` row is tested against,
+-    /// read once per row instead of once per pair.
+-    row: Option<(Surface, semio_framework_3d_brep_representation::contract::Aabb)>,
+-    pub(super) weld: Vec<(Pnt3, VertexId)>,
+-    pub(super) pending_a: HashMap<FaceId, Vec<Pending>>,
+-    pub(super) pending_b: HashMap<FaceId, Vec<Pending>>,
+-    pieces_a: Vec<FaceId>,
+-    pieces_b: Vec<FaceId>,
+-    pub(super) selected: Vec<FaceId>,
+-    pub(super) result: Option<SolidId>,
+-    validation: Option<BodyValidationJob>,
+-    /// 🎯 What the result solid reaches: the result's validation visits these entities alone, so its units follow the result and not the session's arena.
+-    reach: Option<semio_framework_3d_brep_representation::topology::ReachSet>,
+-    cursor_a: usize,
+-    cursor_b: usize,
+-    apply_a: usize,
+-    apply_b: usize,
+-    classify_a: usize,
+-    classify_b: usize,
+-    pub(super) units_done: usize,
+-    pub(super) units_total: usize,
+-    pub(super) phase: BooleanPhase,
++    weld: Vec<(Pnt3, VertexId)>,
++    welded: HashSet<VertexId>,
++    pending_a: HashMap<FaceId, Vec<Pending>>,
++    pending_b: HashMap<FaceId, Vec<Pending>>,
++    pieces: [Vec<FaceId>; 2],
++    selected: Vec<FaceId>,
++    result: Option<SolidId>,
++    published: Option<SolidId>,
++    detail: StageDetail,
++    faces_done: usize,
++    done: usize,
++    total: usize,
+ }
+ 
++/// 🧭️ The current phase of a boolean with its cursor.
++enum Phase {
++    Copying { transfer: Option<Box<BodyTransfer>>, side: usize },
++    Uniting { side: usize, next: usize, child: Option<Box<BooleanJob>> },
++    Screening(Box<ScreenState>),
++    Pcurves(usize),
++    Merging { side: usize, job: Box<MergeCoplanarJob> },
++    Coinciding(PairCursor),
++    Welding(usize),
++    Imprint(Box<ImprintState>),
++    Crossing(Box<CrossState>),
++    Apply(usize, usize),
++    Rematching(PairCursor),
++    Classify(usize, usize, Option<FaceClassification>),
++    Stitch(Option<Box<StitchState>>),
++    Validate(Box<BodyValidationJob>),
++    Publishing(Option<Box<BodyTransfer>>),
++    Recording(Vec<EntityRef>),
++    Ended,
++}
++
++/// ⏱️ The exact boolean `a op b` as a resumable, cancellable job: one owner for the direct and the retained path.
++///
++/// One unit is at most [`SLOTS`] arena slots (copy, publish), one face, one face pair step, one (point, face) test, one
++/// stitch or one validation unit, so no unit grows with the number of face pairs. Each operand is copied into a private body
++/// which the engine imprints destructively, so the operands stay byte-identical and a job cancelled or failed before its
++/// publication leaves the caller's body untouched. Cancelled during publication, the partly copied entities stay
++/// unreferenced until the host's retention sweeps them. [`StagedOperation::close`] releases one buffer per call.
++///
++/// The `edges` of the progress detail are ids of [`BooleanJob::work_body`].
++pub struct BooleanJob {
++    data: Box<Data>,
++    phase: Phase,
++    ended: Option<BooleanPhase>,
++}
++
+ semio_framework_value::artifact_retire_leaf!(BooleanPhase);
+-semio_framework_value::artifact_retire_struct!(BooleanJob {a,b,op,tol,sheet,result,cursor_a,cursor_b,apply_a,apply_b,classify_a,classify_b,units_done,units_total,phase,pre_existing_solids,protected_edges,protected_vertices,coincident_a,coincident_b,faces_a,faces_b,row,weld,pending_a,pending_b,pieces_a,pieces_b,selected,validation,reach});
+ 
+-/// 🧱 The job's private working copy of `solid`, with every group of edge-adjacent coplanar planar facets (the triangles an
+-/// OBJ or STL box imports as) merged into one polygon face ([`merge_coplanar_planar_faces`]), so no facet diagonal is imprinted.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn merged_operand(body: &mut Body, solid: SolidId, tol: f64, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
+-    let copy = copy_solid(body, solid, rec)?;
+-    match merge_coplanar_planar_faces(body, copy, tol, rec)? {
+-        Some(merged) => {
+-            remove_solid_and_orphans(body, copy, &HashSet::new(), rec);
+-            Ok(merged)
++impl Data {
++    /// 📏️ Raises the plan to hold `units` more units.
++    fn expect(&mut self, units: usize) {
++        self.total = self.total.max(self.done + units + 1);
++    }
++
++    fn screening(&mut self) -> Phase {
++        let [a, b] = self.solids;
++        if self.sheet {
++            self.expect(self.work.solid_faces(a).len());
++            return Phase::Pcurves(0);
+         }
+-        None => Ok(copy),
++        let screen = ScreenState::new(&self.work, a, b, self.op, self.tol);
++        let (done, total) = screen.progress();
++        self.expect(total - done);
++        Phase::Screening(Box::new(screen))
+     }
++
++    fn merging(&self, side: usize) -> Phase {
++        Phase::Merging { side, job: Box::new(MergeCoplanarJob::new(self.solids[side], self.tol)) }
++    }
++
++    fn coinciding(&mut self) -> Phase {
++        self.faces[0] = self.work.solid_faces(self.solids[0]);
++        self.all_b = self.work.solid_faces(self.solids[1]);
++        self.expect(self.faces[0].len() * self.all_b.len());
++        Phase::Coinciding(PairCursor::new(self.faces[0].clone(), self.all_b.clone()))
++    }
++
++    fn imprinting(&mut self) -> Phase {
++        let faces: Vec<FaceId> = self.faces[0].iter().copied().filter(|face| !self.coincident_a.contains_key(face)).collect();
++        let imprint = ImprintState::new(faces, self.faces[1].clone(), self.tol);
++        self.expect(imprint.pairs_total() + 2 * (self.faces[0].len() + self.faces[1].len()));
++        Phase::Imprint(Box::new(imprint))
++    }
++
++    fn publishing(&self) -> Result<Phase, KernelError> {
++        let result = self.result.ok_or_else(|| KernelError::Operation("boolean has no result to publish".into()))?;
++        Ok(Phase::Publishing(Some(Box::new(BodyTransfer::absorb(vec![EntityRef::Solid(result)], self.base)))))
++    }
++
++    /// 🧹️ Releases one owned buffer; `false` when none holds anything.
++    fn release(&mut self) -> bool {
++        macro_rules! arenas {
++            ($($store:ident),+) => {
++                $(if self.work.$store.slot_count() > 0 {
++                    self.work.$store = Default::default();
++                    return true;
++                })+
++            };
++        }
++        arenas!(vertices, edges, coedges, loops, faces, shells, solids, curves3, curves2, surfaces);
++        self.operands.release()
++            || self.members.release()
++            || self.faces.release()
++            || self.all_b.release()
++            || self.coincident_a.release()
++            || self.coincident_b.release()
++            || self.weld.release()
++            || self.welded.release()
++            || self.pending_a.release()
++            || self.pending_b.release()
++            || self.pieces.release()
++            || self.selected.release()
++            || self.detail.edges.release()
++    }
+ }
+ 
++/// 🚚️ Moves up to [`SLOTS`] slots; the id map once the transfer is complete.
++fn transfer_unit(slot: &mut Option<Box<BodyTransfer>>, source: &Body, target: &mut Body) -> Result<Option<semio_framework_3d_brep_representation::topology::MergeMap>, KernelError> {
++    let transfer = slot.as_mut().ok_or_else(|| KernelError::Operation("boolean transfer already finished".into()))?;
++    for _ in 0..SLOTS {
++        if transfer.step(source, target).map_err(|error| KernelError::Operation(format!("boolean transfer failed: {error:?}")))? {
++            return Ok(slot.take().map(|transfer| transfer.finish()));
++        }
++    }
++    Ok(None)
++}
++
++/// ⏱️ Runs one unit of `phase`; the phase that follows when this unit ended it.
++fn unit(phase: &mut Phase, data: &mut Data, body: &mut Body, rec: &mut OpRecorder) -> Result<Option<Phase>, KernelError> {
++    let lost = |what: &str| KernelError::MissingEntity(format!("boolean lost {what}"));
++    match phase {
++        Phase::Copying { transfer, side } => {
++            let side = *side;
++            if transfer.is_none() {
++                let roots: Vec<EntityRef> = data.operands[side].iter().map(|&solid| EntityRef::Solid(solid)).collect();
++                *transfer = Some(Box::new(if side == 0 {
++                    data.base = body.labels.next();
++                    BodyTransfer::extract(roots)
++                } else {
++                    BodyTransfer::absorb(roots, data.base)
++                }));
++            }
++            let Some(map) = transfer_unit(transfer, body, &mut data.work)? else { return Ok(None) };
++            data.members[side] = data.operands[side].iter().map(|solid| map.solids.get(solid).copied().ok_or_else(|| lost("an operand"))).collect::<Result<_, _>>()?;
++            data.solids[side] = data.members[side][0];
++            if side == 0 {
++                return Ok(Some(Phase::Copying { transfer: None, side: 1 }));
++            }
++            if data.members.iter().any(|members| members.len() > 1) {
++                return Ok(Some(Phase::Uniting { side: 0, next: 1, child: None }));
++            }
++            Ok(Some(data.screening()))
++        }
++        Phase::Uniting { side, next, child } => {
++            if child.is_none() {
++                let Some(&member) = data.members[*side].get(*next) else {
++                    if *side == 0 {
++                        (*side, *next) = (1, 1);
++                        return Ok(None);
++                    }
++                    return Ok(Some(data.screening()));
++                };
++                let held = data.solids[*side];
++                let tol = model_tolerance(&data.work, &[held, member])?;
++                *child = Some(Box::new(BooleanJob::new(&mut data.work, held, member, BooleanOp::Unite, tol, &mut data.log)?));
++            }
++            let Some(job) = child.as_mut() else { return Ok(None) };
++            let step = job.advance(&mut data.work, &mut data.log)?;
++            data.expect(job.data.total.saturating_sub(job.data.done));
++            let StageStep::Done(StageOutput::Solid(united)) = step else { return Ok(None) };
++            remove_solid_and_orphans(&mut data.work, data.solids[*side], &HashSet::new(), &mut data.log);
++            remove_solid_and_orphans(&mut data.work, data.members[*side][*next], &HashSet::new(), &mut data.log);
++            data.solids[*side] = united;
++            *next += 1;
++            *child = None;
++            Ok(None)
++        }
++        Phase::Screening(screen) => {
++            let verdict = screen.advance(&mut data.work, &mut data.log);
++            let (done, total) = screen.progress();
++            data.expect(total - done);
++            match verdict.transpose()? {
++                None => Ok(None),
++                Some(Some(solid)) => {
++                    data.result = Some(solid);
++                    data.publishing().map(Some)
++                }
++                Some(None) => Ok(Some(data.merging(0))),
++            }
++        }
++        Phase::Pcurves(index) => {
++            let Some(&face) = data.work.solid_faces(data.solids[0]).get(*index) else { return Ok(Some(data.merging(1))) };
++            if let Some(surface) = data.work.faces.get(face).and_then(|face| data.work.surfaces.get(face.surface)).cloned() {
++                arrangement::ensure_boundary_pcurves(&mut data.work, face, &surface, data.tol)?;
++            }
++            *index += 1;
++            Ok(None)
++        }
++        Phase::Merging { side, job } => {
++            let side = *side;
++            let StageStep::Done(StageOutput::Solid(merged)) = job.advance(&mut data.work, &mut data.log)? else {
++                let progress = job.progress();
++                data.expect(progress.total.saturating_sub(progress.done));
++                return Ok(None);
++            };
++            if merged != data.solids[side] {
++                remove_solid_and_orphans(&mut data.work, data.solids[side], &HashSet::new(), &mut data.log);
++                data.solids[side] = merged;
++            }
++            Ok(Some(if side == 0 { data.merging(1) } else { data.coinciding() }))
++        }
++        Phase::Coinciding(cursor) => {
++            let Some(coincident) = cursor.advance(&data.work, data.tol) else {
++                let (done, total) = cursor.progress();
++                data.expect(total - done);
++                return Ok(None);
++            };
++            data.coincident_b = coincident.iter().map(|&(_, fb, _)| fb).collect();
++            data.coincident_a = coincident.iter().map(|&(fa, _, aligned)| (fa, aligned)).collect();
++            data.faces[1] = data.all_b.iter().copied().filter(|face| !data.coincident_b.contains(face)).collect();
++            data.expect(data.faces[0].len() + data.all_b.len());
++            Ok(Some(Phase::Welding(0)))
++        }
++        Phase::Welding(index) => {
++            let Some(&face) = data.faces[0].iter().chain(&data.all_b).nth(*index) else { return Ok(Some(data.imprinting())) };
++            for coedge in data.work.face_coedges(face) {
++                let Some((id, _)) = data.work.coedge_endpoints(coedge) else { continue };
++                let Some(vertex) = data.work.vertices.get(id) else { continue };
++                if data.welded.insert(id) {
++                    data.weld.push((vertex.position, id));
++                }
++            }
++            *index += 1;
++            Ok(None)
++        }
++        Phase::Imprint(imprint) => {
++            let mut target = ImprintTarget { body: &mut data.work, weld: &mut data.weld, pending_a: &mut data.pending_a, pending_b: &mut data.pending_b, rec: &mut data.log };
++            let finished = imprint.advance(&mut target)?;
++            data.detail = imprint.detail();
++            data.expect(imprint.pairs_total() - imprint.pairs_done());
++            Ok(finished.then(|| Phase::Crossing(Box::new(CrossState::new(&data.pending_a, &data.pending_b, data.tol)))))
++        }
++        Phase::Crossing(cross) => {
++            let mut target = ImprintTarget { body: &mut data.work, weld: &mut data.weld, pending_a: &mut data.pending_a, pending_b: &mut data.pending_b, rec: &mut data.log };
++            let finished = cross.advance(&mut target)?;
++            data.detail.edges.extend_from_slice(cross.minted());
++            Ok(finished.then_some(Phase::Apply(0, 0)))
++        }
++        Phase::Apply(side, index) => {
++            let side = *side;
++            let Some(&face) = data.faces[side].get(*index) else {
++                if side == 0 {
++                    return Ok(Some(Phase::Apply(1, 0)));
++                }
++                data.expect(data.pieces[0].len() * data.pieces[1].len());
++                return Ok(Some(Phase::Rematching(PairCursor::new(data.pieces[0].clone(), data.pieces[1].clone()))));
++            };
++            (data.detail.face, data.detail.faces_total) = (*index + 1, data.faces[side].len());
++            let pending = if side == 0 && data.coincident_a.contains_key(&face) {
++                None
++            } else if side == 0 {
++                data.pending_a.remove(&face)
++            } else {
++                data.pending_b.remove(&face)
++            };
++            match pending {
++                Some(list) => {
++                    let mut splits = Vec::new();
++                    let pieces = arrangement::split_face(&mut data.work, face, &list, data.tol, &mut data.log, &mut splits)?;
++                    imprint_face_pairs::repoint_pending(&mut data.pending_a, &mut data.pending_b, &splits);
++                    data.pieces[side].extend(pieces);
++                }
++                None => data.pieces[side].push(face),
++            }
++            data.faces_done += 1;
++            *index += 1;
++            Ok(None)
++        }
++        Phase::Rematching(cursor) => {
++            let Some(coincident) = cursor.advance(&data.work, data.tol) else {
++                let (done, total) = cursor.progress();
++                data.expect(total - done);
++                return Ok(None);
++            };
++            for (fa, fb, aligned) in coincident {
++                data.coincident_a.insert(fa, aligned);
++                data.coincident_b.insert(fb);
++            }
++            data.expect(data.pieces[0].len() + data.pieces[1].len());
++            Ok(Some(Phase::Classify(0, 0, None)))
++        }
++        Phase::Classify(side, index, classification) => {
++            let side = *side;
++            let Some(&face) = data.pieces[side].get(*index) else {
++                return Ok(Some(if side == 0 && !data.sheet { Phase::Classify(1, 0, None) } else { Phase::Stitch(None) }));
++            };
++            (data.detail.face, data.detail.faces_total) = (*index + 1, data.pieces[side].len());
++            let coincident = if side == 0 { data.coincident_a.get(&face).copied() } else { None };
++            if let Some(aligned) = coincident {
++                if if data.sheet { data.op == BooleanOp::Intersect } else { keep_coincident_boundary(data.op, aligned) } {
++                    data.selected.push(face);
++                }
++            } else if side == 0 || !data.coincident_b.contains(&face) {
++                let job = classification.get_or_insert_with(|| FaceClassification::new(face, data.solids[1 - side], data.tol));
++                let Some(class) = job.advance(&data.work) else {
++                    data.expect(data.pieces[side].len() - *index);
++                    return Ok(None);
++                };
++                let class = class?;
++                if keep_face(data.op, side == 0, class) && !(side == 0 && data.sheet && data.op == BooleanOp::Cut && class == PointClassification::OnBoundary) {
++                    if side == 1 && data.op == BooleanOp::Cut {
++                        flip_face(&mut data.work, face);
++                    }
++                    data.selected.push(face);
++                }
++            }
++            *classification = None;
++            data.faces_done += 1;
++            *index += 1;
++            Ok(None)
++        }
++        Phase::Stitch(stitch) => {
++            if stitch.is_none() {
++                if data.selected.is_empty() {
++                    return Err(KernelError::Boolean(match data.op {
++                        BooleanOp::Cut | BooleanOp::Intersect => BooleanError::EmptyResult,
++                        BooleanOp::Unite => BooleanError::InvalidResult("exact boolean union kept no faces".into()),
++                    }));
++                }
++                let input = StitchInput { selected: std::mem::take(&mut data.selected), operands: data.solids, protected_edges: HashSet::new(), protected_vertices: HashSet::new(), tol: data.tol, sheet: data.sheet };
++                *stitch = Some(Box::new(StitchState::new(input)));
++            }
++            let Some(job) = stitch.as_mut() else { return Ok(None) };
++            let step = job.advance(&mut data.work, &mut data.log)?;
++            let progress = job.progress();
++            data.detail.edges = progress.detail.map(|detail| detail.edges).unwrap_or_default();
++            data.expect(progress.total.saturating_sub(progress.done));
++            let StageStep::Done(StageOutput::Solid(result)) = step else { return Ok(None) };
++            data.result = Some(result);
++            if data.sheet {
++                return data.publishing().map(Some);
++            }
++            let validation = BodyValidationJob::new(&data.work);
++            data.expect(validation.progress().units_total);
++            Ok(Some(Phase::Validate(Box::new(validation))))
++        }
++        Phase::Validate(validation) => {
++            if !validation.is_complete() {
++                let progress = validation.step_scoped(&data.work, 1, None);
++                data.expect(progress.units_total.saturating_sub(progress.units_done));
++                if !validation.is_complete() {
++                    return Ok(None);
++                }
++            }
++            if validation.issue_count() > 0 {
++                let listed: Vec<String> = (0..validation.issue_count()).filter_map(|index| validation.issue(index)).map(|i| format!("{}:{}:{}", i.entity, i.code, i.message)).collect();
++                return Err(KernelError::Boolean(BooleanError::InvalidResult(format!("exact boolean result failed validation: {} issue(s): {}", listed.len(), listed.join(" | ")))));
++            }
++            data.publishing().map(Some)
++        }
++        Phase::Publishing(transfer) => {
++            let Some(map) = transfer_unit(transfer, &data.work, body)? else { return Ok(None) };
++            let result = data.result.and_then(|result| map.solids.get(&result).copied()).ok_or_else(|| lost("its published result"))?;
++            data.published = Some(result);
++            let mut vertices: Vec<_> = map.vertices.into_values().collect();
++            let mut edges: Vec<_> = map.edges.into_values().collect();
++            let mut faces: Vec<_> = map.faces.into_values().collect();
++            let mut shells: Vec<_> = map.shells.into_values().collect();
++            vertices.sort_unstable();
++            edges.sort_unstable();
++            faces.sort_unstable();
++            shells.sort_unstable();
++            let mut created: Vec<EntityRef> = vertices.into_iter().map(EntityRef::Vertex).collect();
++            created.extend(edges.into_iter().map(EntityRef::Edge));
++            created.extend(faces.into_iter().map(EntityRef::Face));
++            created.extend(shells.into_iter().map(EntityRef::Shell));
++            created.push(EntityRef::Solid(result));
++            data.expect(created.len().div_ceil(SLOTS));
++            Ok(Some(Phase::Recording(created)))
++        }
++        Phase::Recording(created) => {
++            for entity in created.split_off(created.len().saturating_sub(SLOTS)) {
++                let label = match entity {
++                    EntityRef::Vertex(id) => body.vertices.get(id).map(|item| item.label),
++                    EntityRef::Edge(id) => body.edges.get(id).map(|item| item.label),
++                    EntityRef::Face(id) => body.faces.get(id).map(|item| item.label),
++                    EntityRef::Shell(id) => body.shells.get(id).map(|item| item.label),
++                    EntityRef::Solid(id) => body.solids.get(id).map(|item| item.label),
++                    _ => None,
++                };
++                if let Some(label) = label {
++                    rec.record_generated(label);
++                }
++            }
++            Ok(created.is_empty().then_some(Phase::Ended))
++        }
++        Phase::Ended => Err(KernelError::Operation("boolean advanced after it ended".into())),
++    }
++}
++
+ impl BooleanJob {
+-    /// 🎟️ Runs the existing result-validation producer on its actual supplied caller turn.
+-    pub fn step(&mut self, body:&mut Body, _rec:&mut OpRecorder, cx:&mut semio_framework_job::StepContext<'_>)->Result<BooleanStep,semio_framework_job::OriginalTurnFailure>{
+-        use semio_framework_value::{ValueError,ValueRefusalKind};
+-        if self.phase!=BooleanPhase::Validate{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original boolean phase has no funded producer yet").into())}
+-        let validation=self.validation.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original boolean result lost its validation producer"))?;
+-        let grant=cx.retained_grant();let demand=validation.funded_demands_for(body,self.reach.as_ref())?;
+-        if cx.should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(BooleanStep::Working(self.progress()))}
+-        let Some((outcome,performed))=cx.with_original_effect(grant,|_,effect|validation.step_funded_for(body,self.reach.as_ref(),1,effect))?else{return Ok(BooleanStep::Working(self.progress()))};
+-        let mut units=0;
+-        semio_framework_job::receive_original_retained_work(cx,semio_framework_value::RetainedWorkOutcome{result:outcome.map(|(receipt,step_units)|{units=step_units;semio_framework_value::retained_clone::RetainedCloneStep::Progress(receipt)}),work:performed.max(1)})?;
+-        self.units_done+=units;self.units_total=self.units_total.max(self.units_done.saturating_add(validation.progress().units_total.saturating_sub(validation.progress().units_done)));
+-        Ok(BooleanStep::Working(self.progress()))
++    /// 🔀 Plans the exact boolean of `a` and `b`; no geometry runs and the body is not touched before the first unit.
++    pub fn new(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, _rec: &mut OpRecorder) -> Result<Self, KernelError> {
++        if a == b {
++            return Err(KernelError::InvalidInput("boolean operands must be distinct solids".into()));
++        }
++        Self::plan(body, [vec![a], vec![b]], op, tol, false)
+     }
+ 
+-    /// 🔀 Plans the general exact boolean of `a` and `b`. Every plan input (which faces exist,
+-    /// which pairs are coincident, the weld table) is read ONCE here, so the walk below is a pure
+-    /// cursor advance.
+-    ///
+-    /// 🐛 The engine imprints DESTRUCTIVELY (it splits the faces it classifies) and the stitch then
+-    /// drops whatever the selection did not keep, so the plan runs on deep copies of both operands
+-    /// ([`copy_solid`]) and the operands themselves are never touched. Without that, one
+-    /// `brep.bool.fuse`/`brep.bool.cut` freed the arena entities of BOTH its inputs, and since the
+-    /// evaluator serves an unchanged input node from cache, the next evaluation of the same graph
+-    /// answered `missing handle: <digest>` for a node whose own parameters never moved
+-    /// (`📓️brep-boolean-input-lifetime-2026-09-15.md`).
+-    pub fn new(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<Self, KernelError> {
+-        Self::plan(body, (a, b), op, tol, false, rec)
++    /// 🔗️ [`BooleanJob::new`] for compound operands: the members of each are united first, inside the job's own unit stream.
++    pub fn united(body: &Body, a: &[SolidId], b: &[SolidId], op: BooleanOp, tol: f64) -> Result<Self, KernelError> {
++        if a.is_empty() || b.is_empty() {
++            return Err(KernelError::InvalidInput("a boolean operand needs at least one solid".into()));
++        }
++        Self::plan(body, [a.to_vec(), b.to_vec()], op, tol, false)
+     }
+ 
+     /// 🍃️ [`BooleanJob::new`] for an open sheet `a` (its faces wrapped as a solid): [`BooleanOp::Intersect`] keeps the parts
+     /// inside or on the solid `b`, [`BooleanOp::Cut`] the parts outside it. The result wraps exactly the kept faces, unclosed.
+-    pub(super) fn sheet(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<Self, KernelError> {
+-        for face in body.solid_faces(a) {
+-            if let Some(surface) = body.faces.get(face).and_then(|face| body.surfaces.get(face.surface)).cloned() {
+-                arrangement::ensure_boundary_pcurves(body, face, &surface, tol)?;
+-            }
+-        }
+-        Self::plan(body, (a, b), op, tol, true, rec)
++    pub(super) fn sheet(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, _rec: &mut OpRecorder) -> Result<Self, KernelError> {
++        Self::plan(body, [vec![a], vec![b]], op, tol, true)
+     }
+ 
+-    fn plan(body: &mut Body, (a, b): (SolidId, SolidId), op: BooleanOp, tol: f64, sheet: bool, rec: &mut OpRecorder) -> Result<Self, KernelError> {
+-        let pre_existing_solids: HashSet<SolidId> = body.solids.iter().map(|(id, _)| id).collect();
+-        let protected_edges: HashSet<EdgeId> = body.edges.iter().map(|(id, _)| id).collect();
+-        let protected_vertices: HashSet<VertexId> = body.vertices.iter().map(|(id, _)| id).collect();
+-        let a = if sheet { copy_solid(body, a, rec)? } else { merged_operand(body, a, tol, rec)? };
+-        let b = merged_operand(body, b, tol, rec)?;
+-        let faces_a_all = body.solid_faces(a);
+-        let faces_b_all = body.solid_faces(b);
+-        let coincident = find_coincident_face_pairs(body, &faces_a_all, &faces_b_all, tol);
+-        let coincident_b: HashSet<FaceId> = coincident.iter().map(|&(_, fb, _)| fb).collect();
+-        let coincident_a: HashMap<FaceId, bool> = coincident.iter().map(|&(fa, _, aligned)| (fa, aligned)).collect();
+-        let faces_b: Vec<FaceId> = faces_b_all.iter().copied().filter(|f| !coincident_b.contains(f)).collect();
+-        let faces_a: Vec<FaceId> = faces_a_all;
+-        let mut weld: Vec<(Pnt3, VertexId)> = Vec::new();
+-        for &face in faces_a.iter().chain(faces_b_all.iter()) {
+-            for coedge_id in body.face_coedges(face) {
+-                let Some((vertex_id, _)) = body.coedge_endpoints(coedge_id) else { continue };
+-                let Some(vertex) = body.vertices.get(vertex_id) else { continue };
+-                if !weld.iter().any(|&(_, existing)| existing == vertex_id) {
+-                    weld.push((vertex.position, vertex_id));
+-                }
+-            }
++    fn plan(body: &Body, operands: [Vec<SolidId>; 2], op: BooleanOp, tol: f64, sheet: bool) -> Result<Self, KernelError> {
++        require_tol(tol)?;
++        for &solid in operands.iter().flatten() {
++            require_solid(body, solid)?;
+         }
+-        let units_total = faces_a.len() * faces_b.len() + 2 * (faces_a.len() + faces_b.len()) + 1;
+-        Ok(Self {
+-            a,
+-            b,
++        let solids = [operands[0][0], operands[1][0]];
++        let data = Data {
+             op,
+             tol,
+             sheet,
+-            pre_existing_solids,
+-            protected_edges,
+-            protected_vertices,
+-            coincident_a,
++            operands,
++            base: 0,
++            work: Box::new(Body::new()),
++            log: OpRecorder::new(),
++            members: Default::default(),
++            solids,
++            faces: Default::default(),
++            all_b: Vec::new(),
++            coincident_a: HashMap::new(),
+             coincident_b: HashSet::new(),
+-            faces_a,
+-            faces_b,
+-            row: None,
+-            weld,
++            weld: Vec::new(),
++            welded: HashSet::new(),
+             pending_a: HashMap::new(),
+             pending_b: HashMap::new(),
+-            pieces_a: Vec::new(),
+-            pieces_b: Vec::new(),
++            pieces: Default::default(),
+             selected: Vec::new(),
+             result: None,
+-            validation: None,
+-            reach: None,
+-            cursor_a: 0,
+-            cursor_b: 0,
+-            apply_a: 0,
+-            apply_b: 0,
+-            classify_a: 0,
+-            classify_b: 0,
+-            units_done: 0,
+-            units_total,
+-            phase: BooleanPhase::Imprint,
+-        })
++            published: None,
++            detail: StageDetail::default(),
++            faces_done: 0,
++            done: 0,
++            total: 1,
++        };
++        Ok(Self { data: Box::new(data), phase: Phase::Copying { transfer: None, side: 0 }, ended: None })
+     }
+ 
++    /// 🧭️ The phase the next unit belongs to, or how the job ended.
++    pub fn phase(&self) -> BooleanPhase {
++        if let Some(ended) = self.ended {
++            return ended;
++        }
++        match &self.phase {
++            Phase::Copying { .. } => BooleanPhase::Copying,
++            Phase::Uniting { .. } => BooleanPhase::Uniting,
++            Phase::Screening(_) => BooleanPhase::Screening,
++            Phase::Pcurves(_) | Phase::Merging { .. } => BooleanPhase::Merging,
++            Phase::Coinciding(_) => BooleanPhase::Coinciding,
++            Phase::Welding(_) => BooleanPhase::Welding,
++            Phase::Imprint(_) => BooleanPhase::Imprint,
++            Phase::Crossing(_) => BooleanPhase::Crossing,
++            Phase::Apply(0, _) => BooleanPhase::ApplyA,
++            Phase::Apply(..) => BooleanPhase::ApplyB,
++            Phase::Rematching(_) | Phase::Classify(0, ..) => BooleanPhase::ClassifyA,
++            Phase::Classify(..) => BooleanPhase::ClassifyB,
++            Phase::Stitch(_) => BooleanPhase::Stitch,
++            Phase::Validate(_) => BooleanPhase::Validate,
++            Phase::Publishing(_) | Phase::Recording(_) => BooleanPhase::Publishing,
++            Phase::Ended => BooleanPhase::Complete,
++        }
++    }
++
++    /// 🔍️ The private body the job computes in; the edges of the progress detail live here.
++    pub fn work_body(&self) -> &Body {
++        &self.data.work
++    }
++
++    /// ⏱️ Runs exactly one unit of a job that has not ended.
++    fn turn(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<(), KernelError> {
++        self.data.detail.edges.clear();
++        match unit(&mut self.phase, &mut self.data, body, rec) {
++            Ok(next) => {
++                self.data.done += 1;
++                if let Some(next) = next {
++                    if matches!(next, Phase::Ended) {
++                        self.ended = Some(BooleanPhase::Complete);
++                        self.data.total = self.data.done;
++                    }
++                    self.phase = next;
++                }
++                if self.ended.is_none() {
++                    self.data.expect(0);
++                }
++                Ok(())
++            }
++            Err(error) => {
++                self.ended = Some(BooleanPhase::Failed);
++                Err(error)
++            }
++        }
++    }
++
++    /// ✅️ The published result of a complete job.
++    fn published(&self) -> Result<SolidId, KernelError> {
++        self.data.published.ok_or_else(|| KernelError::Boolean(BooleanError::InvalidResult("completed boolean carries no solid".into())))
++    }
++
++    /// 🎟️ Runs the existing result-validation producer on its actual supplied caller turn.
++    pub fn step(&mut self, _body: &mut Body, _rec: &mut OpRecorder, cx: &mut semio_framework_job::StepContext<'_>) -> Result<BooleanStep, semio_framework_job::OriginalTurnFailure> {
++        use semio_framework_value::{ValueError, ValueRefusalKind};
++        let (None, Phase::Validate(validation)) = (self.ended, &mut self.phase) else { return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "original boolean phase has no funded producer yet").into()) };
++        let work = &self.data.work;
++        let grant = cx.retained_grant();
++        let demand = validation.funded_demands_for(work, None)?;
++        if cx.should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes || grant.maximum_depth < demand.depth {
++            return Ok(BooleanStep::Working(self.progress()));
++        }
++        let Some((outcome, performed)) = cx.with_original_effect(grant, |_, effect| validation.step_funded_for(work, None, 1, effect))? else { return Ok(BooleanStep::Working(self.progress())) };
++        let mut units = 0;
++        semio_framework_job::receive_original_retained_work(cx, semio_framework_value::RetainedWorkOutcome { result: outcome.map(|(receipt, step_units)| {
++            units = step_units;
++            semio_framework_value::retained_clone::RetainedCloneStep::Progress(receipt)
++        }), work: performed.max(1) })?;
++        let progress = validation.progress();
++        self.data.done += units;
++        self.data.expect(progress.units_total.saturating_sub(progress.units_done));
++        Ok(BooleanStep::Working(self.progress()))
++    }
++
+     /// 📈 This job's progress right now — safe to read between steps and after termination.
+     pub fn progress(&self) -> BooleanProgress {
+         BooleanProgress {
+-            units_done: self.units_done,
+-            units_total: self.units_total.max(self.units_done),
+-            faces_done: self.apply_a + self.apply_b + self.classify_a + self.classify_b,
+-            faces_total: 2 * (self.faces_a.len() + self.faces_b.len()),
+-            phase: self.phase,
++            units_done: self.data.done,
++            units_total: self.data.total.max(self.data.done),
++            faces_done: self.data.faces_done,
++            faces_total: 2 * (self.data.faces[0].len() + self.data.faces[1].len()),
++            phase: self.phase(),
+         }
+     }
+ 
+-    /// 🛑 Retires this job at the next observable boundary. A completed job is never cancelled —
+-    /// supersession may only retire work still in flight, never destroy a result already paid for
+-    /// (the same law `TessellationJob::cancel` states).
++    /// 🛑 Retires this job at the next observable boundary; nothing is released until [`StagedOperation::close`]. A completed
++    /// job is never cancelled — supersession may only retire work still in flight.
+     pub fn cancel(&mut self) {
+-        if matches!(self.phase, BooleanPhase::Complete) {
+-            return;
+-        }
+-        self.phase = BooleanPhase::Cancelled;
+-        self.pending_a.clear();
+-        self.pending_b.clear();
+-        self.weld.clear();
+-        self.validation = None;
++        self.ended.get_or_insert(BooleanPhase::Cancelled);
+     }
+ 
+     /// ✅ True once the job reached a terminal phase.
+     pub fn is_terminal(&self) -> bool {
+-        matches!(self.phase, BooleanPhase::Complete | BooleanPhase::Cancelled)
++        self.ended.is_some()
+     }
+ 
+     /// 🧪️ True while the funded validation producer still owns the next unit, so the caller pays it through [`BooleanJob::step`] and every other phase through [`BooleanJob::step_budgeted`].
+     pub fn is_funded_validation(&self) -> bool {
+-        self.phase == BooleanPhase::Validate && self.validation.as_ref().is_some_and(|validation| !validation.is_complete())
++        self.ended.is_none() && matches!(&self.phase, Phase::Validate(validation) if !validation.is_complete())
+     }
+ 
+     /// ♾️ Runs every remaining unit in one call — the unbudgeted façade [`boolean_solid`] is.
+     pub fn run_to_completion(mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
+-        loop {
+-            match self.step_budgeted(body, rec, usize::MAX)? {
+-                BooleanStep::Done(id) => return Ok(id),
+-                BooleanStep::Cancelled(_) => return Err(KernelError::Boolean(BooleanError::InvalidResult("boolean cancelled".into()))),
+-                BooleanStep::Working(_) => continue,
++        drive_solid(&mut self, body, rec)
++    }
++
++    /// ⏱️ Advances by at most `budget` units. A `budget` of zero is a legal progress probe that performs no work.
++    pub fn step_budgeted(&mut self, body: &mut Body, rec: &mut OpRecorder, budget: usize) -> Result<BooleanStep, KernelError> {
++        for _ in 0..budget {
++            if self.ended.is_some() {
++                break;
+             }
++            self.turn(body, rec)?;
+         }
++        match self.ended {
++            Some(BooleanPhase::Complete) => Ok(BooleanStep::Done(self.published()?)),
++            Some(BooleanPhase::Cancelled) => Ok(BooleanStep::Cancelled(self.progress())),
++            Some(_) => Err(KernelError::Operation("boolean advanced after it failed".into())),
++            None => Ok(BooleanStep::Working(self.progress())),
++        }
+     }
++}
+ 
+-    /// ⏱️ Advances by at most `budget` units. A `budget` of zero is a legal progress probe that
+-    /// performs no work.
+-    pub fn step_budgeted(&mut self, body: &mut Body, rec: &mut OpRecorder, budget: usize) -> Result<BooleanStep, KernelError> {
+-        match self.phase {
+-            BooleanPhase::Complete => return Ok(BooleanStep::Done(self.result.ok_or_else(|| KernelError::Boolean(BooleanError::InvalidResult("completed boolean carries no solid".into())))?)),
+-            BooleanPhase::Cancelled => return Ok(BooleanStep::Cancelled(self.progress())),
+-            _ => {}
++impl StagedOperation for BooleanJob {
++    fn progress(&self) -> StageProgress {
++        StageProgress { done: self.data.done, total: self.data.total.max(self.data.done), phase: self.phase().tag(), detail: Some(self.data.detail.clone()) }
++    }
++
++    fn close(&mut self) -> bool {
++        self.cancel();
++        let held = match &mut self.phase {
++            Phase::Copying { transfer, .. } | Phase::Publishing(transfer) => transfer.as_mut().is_some_and(|transfer| !transfer.close()),
++            Phase::Uniting { child, .. } => release_job(child),
++            Phase::Screening(screen) => !screen.close(),
++            Phase::Merging { job, .. } => !job.close(),
++            Phase::Coinciding(cursor) | Phase::Rematching(cursor) => !cursor.close(),
++            Phase::Imprint(imprint) => !imprint.close(),
++            Phase::Crossing(cross) => !cross.close(),
++            Phase::Classify(_, _, classification) => classification.as_mut().is_some_and(|classification| !classification.close()),
++            Phase::Stitch(stitch) => stitch.as_mut().is_some_and(|stitch| !stitch.close()),
++            Phase::Validate(validation) => !validation.close(),
++            Phase::Recording(created) => created.release(),
++            Phase::Pcurves(_) | Phase::Welding(_) | Phase::Apply(..) | Phase::Ended => false,
++        };
++        if held {
++            return false;
+         }
+-        let mut spent = 0usize;
+-        while spent < budget {
+-            match self.phase {
+-                BooleanPhase::Imprint => {
+-                    if self.cursor_a >= self.faces_a.len() {
+-                        split_crossing_pieces(body, (&mut self.pending_a, &mut self.pending_b), (self.tol, &mut self.weld), rec);
+-                        self.phase = BooleanPhase::ApplyA;
+-                        continue;
+-                    }
+-                    let fa = self.faces_a[self.cursor_a];
+-                    if self.coincident_a.contains_key(&fa) || self.faces_b.is_empty() {
+-                        self.cursor_a += 1;
+-                        self.cursor_b = 0;
+-                        self.row = None;
+-                        continue;
+-                    }
+-                    if self.row.is_none() {
+-                        let Some(face_a) = body.faces.get(fa).cloned() else {
+-                            self.cursor_a += 1;
+-                            self.cursor_b = 0;
+-                            continue;
+-                        };
+-                        let Some(sa) = body.surfaces.get(face_a.surface).cloned() else {
+-                            self.cursor_a += 1;
+-                            self.cursor_b = 0;
+-                            continue;
+-                        };
+-                        let Ok(bb_a) = face_aabb(body, fa) else {
+-                            self.cursor_a += 1;
+-                            self.cursor_b = 0;
+-                            continue;
+-                        };
+-                        self.row = Some((sa, bb_a));
+-                    }
+-                    if self.cursor_b >= self.faces_b.len() {
+-                        self.cursor_a += 1;
+-                        self.cursor_b = 0;
+-                        self.row = None;
+-                        continue;
+-                    }
+-                    let fb = self.faces_b[self.cursor_b];
+-                    let (sa, bb_a) = self.row.take().expect("row cached above");
+-                    let outcome = imprint_face_pair(body, (fa, fb), (&sa, &bb_a), self.tol, &mut self.weld, (&mut self.pending_a, &mut self.pending_b), rec);
+-                    self.row = Some((sa, bb_a));
+-                    outcome?;
+-                    self.cursor_b += 1;
+-                }
+-                BooleanPhase::ApplyA => {
+-                    if self.apply_a >= self.faces_a.len() {
+-                        self.phase = BooleanPhase::ApplyB;
+-                        continue;
+-                    }
+-                    let fa = self.faces_a[self.apply_a];
+-                    if self.coincident_a.contains_key(&fa) {
+-                        self.pieces_a.push(fa);
+-                    } else {
+-                        match self.pending_a.remove(&fa) {
+-                            Some(list) => {
+-                                let mut splits = Vec::new();
+-                                let pieces = arrangement::split_face(body, fa, &list, self.tol, rec, &mut splits)?;
+-                                imprint_face_pairs::repoint_pending(&mut self.pending_a, &mut self.pending_b, &splits);
+-                                self.pieces_a.extend(pieces);
+-                            }
+-                            None => self.pieces_a.push(fa),
+-                        }
+-                    }
+-                    self.apply_a += 1;
+-                }
+-                BooleanPhase::ApplyB => {
+-                    if self.apply_b >= self.faces_b.len() {
+-                        self.phase = BooleanPhase::ClassifyA;
+-                        continue;
+-                    }
+-                    let fb = self.faces_b[self.apply_b];
+-                    match self.pending_b.remove(&fb) {
+-                        Some(list) => {
+-                            let mut splits = Vec::new();
+-                            let pieces = arrangement::split_face(body, fb, &list, self.tol, rec, &mut splits)?;
+-                            imprint_face_pairs::repoint_pending(&mut self.pending_a, &mut self.pending_b, &splits);
+-                            self.pieces_b.extend(pieces);
+-                        }
+-                        None => self.pieces_b.push(fb),
+-                    }
+-                    self.apply_b += 1;
+-                }
+-                BooleanPhase::ClassifyA => {
+-                    if self.classify_a == 0 {
+-                        for (fa, fb, aligned) in find_coincident_face_pairs(body, &self.pieces_a, &self.pieces_b, self.tol) {
+-                            self.coincident_a.insert(fa, aligned);
+-                            self.coincident_b.insert(fb);
+-                        }
+-                    }
+-                    if self.classify_a >= self.pieces_a.len() {
+-                        self.phase = if self.sheet { BooleanPhase::Stitch } else { BooleanPhase::ClassifyB };
+-                        continue;
+-                    }
+-                    let f = self.pieces_a[self.classify_a];
+-                    if let Some(&aligned) = self.coincident_a.get(&f) {
+-                        if if self.sheet { self.op == BooleanOp::Intersect } else { keep_coincident_boundary(self.op, aligned) } {
+-                            self.selected.push(f);
+-                        }
+-                    } else {
+-                        let class = classify_face_against_solid(body, f, self.b, self.tol)?;
+-                        if keep_face(self.op, true, class) && !(self.sheet && self.op == BooleanOp::Cut && class == PointClassification::OnBoundary) {
+-                            self.selected.push(f);
+-                        }
+-                    }
+-                    self.classify_a += 1;
+-                }
+-                BooleanPhase::ClassifyB => {
+-                    if self.classify_b >= self.pieces_b.len() {
+-                        self.phase = BooleanPhase::Stitch;
+-                        continue;
+-                    }
+-                    let f = self.pieces_b[self.classify_b];
+-                    if self.coincident_b.contains(&f) {
+-                        self.classify_b += 1;
+-                        continue;
+-                    }
+-                    let class = classify_face_against_solid(body, f, self.a, self.tol)?;
+-                    if keep_face(self.op, false, class) {
+-                        if matches!(self.op, BooleanOp::Cut) {
+-                            flip_face(body, f);
+-                        }
+-                        self.selected.push(f);
+-                    }
+-                    self.classify_b += 1;
+-                }
+-                BooleanPhase::Stitch => {
+-                    if self.selected.is_empty() {
+-                        let outcome = match self.op {
+-                            BooleanOp::Cut | BooleanOp::Intersect => BooleanError::EmptyResult,
+-                            BooleanOp::Unite => BooleanError::InvalidResult("exact boolean union kept no faces".into()),
+-                        };
+-                        return Err(KernelError::Boolean(outcome));
+-                    }
+-                    let input = StitchInput { selected: self.selected.clone(), operands: [self.a, self.b], protected_edges: std::mem::take(&mut self.protected_edges), protected_vertices: std::mem::take(&mut self.protected_vertices), tol: self.tol, sheet: self.sheet };
+-                    let result = stitch(body, input, rec)?;
+-                    self.result = Some(result);
+-                    if self.sheet {
+-                        self.phase = BooleanPhase::Complete;
+-                        self.units_done += 1;
+-                        spent += 1;
+-                        continue;
+-                    }
+-                    let reach = body.reachable_from(&[semio_framework_3d_brep_representation::topology::EntityRef::Solid(result)]);
+-                    let validation = BodyValidationJob::new(body);
+-                    self.reach = Some(reach);
+-                    self.units_total = self.units_done + 1 + validation.progress().units_total;
+-                    self.validation = Some(validation);
+-                    self.phase = BooleanPhase::Validate;
+-                    self.units_done += 1;
+-                    spent += 1;
+-                    continue;
+-                }
+-                BooleanPhase::Validate => {
+-                    let Some(validation) = self.validation.as_mut() else {
+-                        self.phase = BooleanPhase::Complete;
+-                        continue;
+-                    };
+-                    if validation.is_complete() {
+-                        let issues = issues_scoped_to_new_solids(body, &self.pre_existing_solids, self.validation.take().expect("checked above").into_issues());
+-                        if !issues.is_empty() {
+-                            let listed: Vec<String> = issues.iter().map(|i| format!("{}:{}:{}", i.entity, i.code, i.message)).collect();
+-                            return Err(KernelError::Boolean(BooleanError::InvalidResult(format!("exact boolean result failed validation: {} issue(s): {}", issues.len(), listed.join(" | ")))));
+-                        }
+-                        self.phase = BooleanPhase::Complete;
+-                        continue;
+-                    }
+-                    let before = validation.progress().units_done;
+-                    let after = validation.step_scoped(body, budget - spent, self.reach.as_ref()).units_done;
+-                    let advanced = after.saturating_sub(before).max(1);
+-                    self.units_done += advanced;
+-                    self.units_total = self.units_total.max(self.units_done.saturating_add(validation.progress().units_total.saturating_sub(after)));
+-                    spent += advanced;
+-                    continue;
+-                }
+-                BooleanPhase::Complete => return Ok(BooleanStep::Done(self.result.ok_or_else(|| KernelError::Boolean(BooleanError::InvalidResult("completed boolean carries no solid".into())))?)),
+-                BooleanPhase::Cancelled => return Ok(BooleanStep::Cancelled(self.progress())),
+-            }
+-            self.units_done += 1;
+-            spent += 1;
++        self.phase = Phase::Ended;
++        !self.data.release()
++    }
++
++    fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
++        if self.ended.is_some() {
++            return Err(KernelError::Operation("boolean advanced after it ended".into()));
+         }
+-        match self.phase {
+-            BooleanPhase::Complete => Ok(BooleanStep::Done(self.result.ok_or_else(|| KernelError::Boolean(BooleanError::InvalidResult("completed boolean carries no solid".into())))?)),
+-            BooleanPhase::Cancelled => Ok(BooleanStep::Cancelled(self.progress())),
+-            _ => Ok(BooleanStep::Working(self.progress())),
++        self.turn(body, rec)?;
++        if self.ended.is_none() {
++            return Ok(StageStep::Working);
+         }
++        Ok(StageStep::Done(StageOutput::Solid(self.published()?)))
+     }
+ }
+ 
+-/// 🔀 Admits a boolean: drives the stepped screening ([`screen`]) in place and, when
+-/// neither applies, hands back the general engine as a resumable [`BooleanJob`]. This is the
+-/// entry point an interactive host drives; [`boolean_solid`] is the unbudgeted façade over it.
++/// 🔀 Admits a boolean: runs the job through its copy and screening and, when no fast path answered, hands the rest of it
++/// back as a resumable [`BooleanJob`].
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn boolean_job(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<BooleanAdmission, KernelError> {
+-    require_tol(tol)?;
+-    require_solid(body, a)?;
+-    require_solid(body, b)?;
+-    if a == b {
+-        return Err(KernelError::InvalidInput("boolean operands must be distinct solids".into()));
++    let mut job = BooleanJob::new(body, a, b, op, tol, rec)?;
++    loop {
++        match job.phase() {
++            BooleanPhase::Complete => return Ok(BooleanAdmission::Answered(job.published()?)),
++            BooleanPhase::Copying | BooleanPhase::Screening | BooleanPhase::Publishing => {
++                job.advance(body, rec)?;
++            }
++            _ => return Ok(BooleanAdmission::Job(job)),
++        }
+     }
+-    if let Some(id) = screen(body, a, b, op, tol, rec)? {
+-        return Ok(BooleanAdmission::Answered(id));
+-    }
+-    Ok(BooleanAdmission::Job(BooleanJob::new(body, a, b, op, tol, rec)?))
+ }
+ // #endregion ⏱️ResumableBoolean
+-
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⚡️fast-paths/🦀️.rs c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⚡️fast-paths/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⚡️fast-paths/🦀️.rs	2026-12-23 12:31:09
++++ c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⚡️fast-paths/🦀️.rs	2026-12-23 12:33:19
+@@ -209,6 +209,7 @@
+ 
+ /// ♾️ [`ScreenState`] driven to its verdict: the answered solid, or `None` when the general engine is owed.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++#[cfg(test)]
+ pub(super) fn screen(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
+     let mut state = ScreenState::new(body, a, b, op, tol);
+     loop {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs	2026-12-23 12:31:34
++++ c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs	2026-12-23 12:33:19
+@@ -22,7 +22,7 @@
+ //! face exactly) are detected and merged into one rather than kept twice.
+ //!
+ //! ♻️ Input lifetime: a boolean OWNS everything it answers with and frees nothing it did not
+-//! create. The general engine plans on deep copies of both operands ([`BooleanJob::new`]), every
++//! create. A boolean runs on private copies of both operands ([`BooleanJob`]), every
+ //! fast-path branch that "returns an operand" returns a [`copy_solid`] of it, and the post-stitch
+ //! orphan sweep is scoped to the entities the job itself minted. The operands are read-only
+ //! throughout, because the evaluator above this kernel serves an unchanged input node from cache
+@@ -43,7 +43,7 @@
+ use std::collections::{HashMap, HashSet};
+ 
+ use semio_framework_3d_brep_construction::euler::{add_shell, add_solid, make_edge, make_vertex};
+-use semio_framework_3d_brep_construction::primitives::{make_box, merge_coplanar_planar_faces};
++use semio_framework_3d_brep_construction::primitives::make_box;
+ use semio_framework_3d_brep_construction::staged::{drive, drive_solid, StageOutput, StageProgress, StageStep, StagedOperation};
+ use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_solid};
+ use semio_framework_3d_brep_vector::matrix::{Affine3, Frame3, Mat3};
+@@ -85,16 +85,13 @@
+ /// operation's [`semio_framework_3d_brep_representation::topology::history::OpDelta`].
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn boolean_solid(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
+-    match boolean_job(body, a, b, op, tol, rec)? {
+-        BooleanAdmission::Answered(id) => Ok(id),
+-        BooleanAdmission::Job(job) => job.run_to_completion(body, rec),
+-    }
++    drive_solid(&mut BooleanJob::new(body, a, b, op, tol, rec)?, body, rec)
+ }
+ 
+ /// 🔀 Successively cuts `tools` from `target` (folded [`BooleanOp::Cut`]). Every intermediate is a
+ /// solid this fold minted and nobody else can name, so it is dropped as soon as the next round
+ /// supersedes it — `target` and the tools, which the caller DOES name, are never touched (see
+-/// [`BooleanJob::new`]).
++/// [`BooleanJob`]).
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn compound_cut(body: &mut Body, target: SolidId, tools: &[SolidId], tol: f64, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
+     drive_solid(&mut BooleanFoldJob::compound_cut(body, target, tools, tol)?, body, rec)
+@@ -123,11 +120,13 @@
+ 
+ #[path = "⚡️fast-paths/🦀️.rs"]
+ mod fast_paths;
++#[cfg(test)]
+ use fast_paths::screen;
+ use semio_framework_3d_brep_boolean_stitch::containment;
+ use containment::{Containment, solid_wholly_inside};
+ 
+ use semio_framework_3d_brep_boolean_stitch::point_probe;
++#[cfg(any(test, feature = "testkit"))]
+ use point_probe::local_point_in_solid;
+ #[cfg(test)]
+ use point_probe::PointProbe;
+@@ -137,7 +136,7 @@
+ use whole_spheres::whole_sphere_fast_path;
+ 
+ use semio_framework_3d_brep_boolean_stitch::imprint_face_pairs;
+-use imprint_face_pairs::{imprint_face_pair, split_crossing_pieces, repoint_pending};
++use imprint_face_pairs::repoint_pending;
+ 
+ use semio_framework_3d_brep_boolean_arrangement::{self as arrangement, curve3_extent, issues_scoped_to_new_solids, Pending};
+ #[cfg(test)]
+@@ -148,24 +147,28 @@
+ pub use resumable_boolean_job::{BooleanAdmission, BooleanJob, BooleanPhase, BooleanProgress, BooleanStep, boolean_job};
+ 
+ use semio_framework_3d_brep_boolean_stitch::classification_and_coincidence;
+-use classification_and_coincidence::{classify_face_against_solid, keep_face, flip_face, keep_coincident_boundary, find_coincident_face_pairs};
++use classification_and_coincidence::{keep_face, flip_face, keep_coincident_boundary};
++#[cfg(any(test, feature = "testkit"))]
++use classification_and_coincidence::find_coincident_face_pairs;
++#[cfg(test)]
++use classification_and_coincidence::classify_face_against_solid;
+ 
+ use semio_framework_3d_brep_boolean_stitch::stitch_and_cleanup;
+ use stitch_and_cleanup::{group_shells, remove_solid_and_orphans, StitchInput, stitch};
+ 
+ use semio_framework_3d_brep_boolean_stitch::mesh_preview_and_shell_helpers;
+-pub use mesh_preview_and_shell_helpers::boolean_solid_mesh_preview;
+ use mesh_preview_and_shell_helpers::{solid_from_outer_faces, detached_copy_of_outer_faces, detached_copy_of_shells};
+ #[cfg(test)]
+ use mesh_preview_and_shell_helpers::face_vertex_positions;
++pub use mesh_preview_and_shell_helpers::boolean_solid_mesh_preview;
+ 
+-#[path = "🪜️stage/🦀️.rs"]
+-mod stage;
+ use semio_framework_3d_brep_boolean_stitch::aabb_math;
+-pub use aabb_math::model_tolerance;
+ use aabb_math::{aabb_finite, aabb_dims, aabb_volume, aabb_gap, gap_1d, aabb_intersection, aabb_union, aabb_contains};
+-pub use stage::BooleanStage;
++pub use aabb_math::model_tolerance;
+ 
++/// 🔀️ A boolean as a nested stage of another operation: the [`BooleanJob`] itself.
++pub type BooleanStage = BooleanJob;
++
+ // #region 🔖️Jobs
+ 
+ #[path = "⏱️jobs/🦀️.rs"]
+@@ -187,6 +190,10 @@
+ 
+ #[cfg(test)]
+ pub(crate) use semio_framework_3d_testing_support as test_support;
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️stepped/🦀️.rs"]
++mod stepped;
+ 
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️screening/🦀️.rs"]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️stepped/🦀️.rs c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️stepped/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️stepped/🦀️.rs	1970-01-01 01:00:00
++++ c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️stepped/🦀️.rs	2026-12-23 12:33:19
+@@ -0,0 +1,143 @@
++use super::*;
++use semio_framework_3d_brep_construction::primitives::{make_cylinder, make_sphere};
++use semio_framework_3d_brep_representation::topology::EntityRef;
++use serde_json::Value;
++
++fn fixture() -> Value {
++    serde_json::from_str(include_str!("../🧫️fixtures/booleans-stepped/🔣️.json")).unwrap()
++}
++
++fn number(value: &Value) -> f64 {
++    value.as_f64().expect("fixture number")
++}
++
++fn triple(value: &Value) -> Vec3 {
++    Vec3::new(number(&value[0]), number(&value[1]), number(&value[2]))
++}
++
++fn solid(body: &mut Body, spec: &Value) -> SolidId {
++    let mut rec = OpRecorder::new();
++    let built = match spec["kind"].as_str().unwrap() {
++        "box" => {
++            let size = triple(&spec["size"]);
++            make_box(body, size.x, size.y, size.z, &mut rec).unwrap()
++        }
++        "sphere" => make_sphere(body, number(&spec["radius"]), &mut rec).unwrap(),
++        _ => {
++            let along = make_cylinder(body, number(&spec["radius"]), number(&spec["height"]), &mut rec).unwrap();
++            if spec["axis"] == "x" {
++                let turn = Affine3 { linear: Mat3::from_columns(Vec3::new(0.0, 0.0, -1.0), Vec3::new(0.0, 1.0, 0.0), Vec3::new(1.0, 0.0, 0.0)), translation: Vec3::new(0.0, 0.0, 0.0) };
++                transform_solid(body, along, &turn, &mut rec).unwrap()
++            } else {
++                along
++            }
++        }
++    };
++    let at = triple(&spec["at"]);
++    if at.norm_sq() > 0.0 {
++        transform_solid(body, built, &Affine3::translation(at), &mut rec).unwrap()
++    } else {
++        built
++    }
++}
++
++fn operation(value: &Value) -> BooleanOp {
++    match value.as_str().unwrap() {
++        "fuse" => BooleanOp::Unite,
++        "cut" => BooleanOp::Cut,
++        _ => BooleanOp::Intersect,
++    }
++}
++
++/// 🎬️ The body and operands of the first step of one fixture case.
++fn admitted(case: &Value) -> (Body, SolidId, SolidId, BooleanOp, f64) {
++    let mut body = Body::new();
++    let a = solid(&mut body, &case["start"]);
++    let b = solid(&mut body, &case["steps"][0]["tool"]);
++    let tol = model_tolerance(&body, &[a, b]).unwrap();
++    (body, a, b, operation(&case["steps"][0]["op"]), tol)
++}
++
++/// ⏱️ Steps `job` to its result and counts its units, holding the progress law at each one.
++fn stepped(job: &mut BooleanJob, body: &mut Body) -> (SolidId, usize) {
++    let mut rec = OpRecorder::new();
++    let (mut units, mut pair) = (0, 0);
++    loop {
++        let step = job.advance(body, &mut rec).unwrap();
++        units += 1;
++        let progress = StagedOperation::progress(job);
++        assert_eq!(progress.done, units);
++        assert!(progress.total >= progress.done);
++        let detail = progress.detail.expect("boolean detail");
++        if progress.phase == "imprint" && detail.pairs_total > 0 {
++            let at = (detail.pair.0.max(1) - 1) * (detail.pairs_total / detail.faces_total.max(1)) + detail.pair.1;
++            assert!(at >= pair && at <= pair + 1 || pair == 0, "a unit advanced more than one face pair: {pair} -> {at}");
++            pair = at;
++        }
++        if let StageStep::Done(StageOutput::Solid(solid)) = step {
++            return (solid, units);
++        }
++    }
++}
++
++fn ladder(job: &mut BooleanJob) {
++    assert!((0..100_000).any(|_| job.close()), "close never finished");
++    assert!(job.close(), "a closed job holds nothing");
++}
++
++/// 🔀️ The stepped job leaves the body the blocking entry point leaves, ids and labels included.
++#[test]
++fn stepped_equals_blocking() {
++    for case in fixture()["cases"].as_array().unwrap() {
++        let (mut body, a, b, op, tol) = admitted(case);
++        let mut direct = body.clone();
++        let mut job = BooleanJob::new(&mut body, a, b, op, tol, &mut OpRecorder::new()).unwrap();
++        let (result, _) = stepped(&mut job, &mut body);
++        ladder(&mut job);
++        let expected = boolean_solid(&mut direct, a, b, op, tol, &mut OpRecorder::new()).unwrap();
++        assert_eq!(result, expected, "{}", case["id"]);
++        assert!(body == direct, "{}", case["id"]);
++    }
++}
++
++/// 🛑️ A job cancelled before its publication leaves the body as it was, closes rung by rung and refuses to advance.
++#[test]
++fn cancel_and_close_leave_the_body_unchanged() {
++    for case in fixture()["cases"].as_array().unwrap() {
++        let (mut body, a, b, op, tol) = admitted(case);
++        let before = body.clone();
++        let mut job = BooleanJob::new(&mut body, a, b, op, tol, &mut OpRecorder::new()).unwrap();
++        let mut units = 0;
++        while job.phase() != BooleanPhase::Publishing {
++            job.advance(&mut body, &mut OpRecorder::new()).unwrap();
++            units += 1;
++        }
++        ladder(&mut job);
++        for cut in [0, 1, units / 4, units / 2, units.saturating_sub(1)] {
++            let mut body = before.clone();
++            let mut job = BooleanJob::new(&mut body, a, b, op, tol, &mut OpRecorder::new()).unwrap();
++            for _ in 0..cut {
++                job.advance(&mut body, &mut OpRecorder::new()).unwrap();
++            }
++            job.cancel();
++            assert!(job.advance(&mut body, &mut OpRecorder::new()).is_err());
++            ladder(&mut job);
++            assert!(body == before, "{} cancelled after {cut}", case["id"]);
++        }
++    }
++}
++
++/// 🔗️ A compound operand is united inside the job and the stock keeps every solid it had.
++#[test]
++fn a_compound_operand_is_united_in_the_same_unit_stream() {
++    let spec = |at: [f64; 3]| serde_json::json!({"kind": "box", "at": at, "size": [2.0, 2.0, 2.0]});
++    let mut body = Body::new();
++    let a = solid(&mut body, &spec([0.0, 0.0, 0.0]));
++    let tools = [solid(&mut body, &spec([1.0, 1.0, 1.0])), solid(&mut body, &spec([2.0, 2.0, 2.0]))];
++    let tol = model_tolerance(&body, &[a, tools[0], tools[1]]).unwrap();
++    let kept = body.reachable_from(&[EntityRef::Solid(a)]).faces.len();
++    let mut job = BooleanJob::united(&body, &[a], &tools, BooleanOp::Cut, tol).unwrap();
++    let (result, _) = stepped(&mut job, &mut body);
++    assert!((solid_volume(&body, result, 1e-4).unwrap() - 7.0).abs() < 1e-6);
++    assert_eq!(body.reachable_from(&[EntityRef::Solid(a)]).faces.len(), kept);
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/🖇️imprint-face-pairs/🦀️.rs c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/🖇️imprint-face-pairs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/🖇️imprint-face-pairs/🦀️.rs	2026-12-23 12:31:09
++++ c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/🖇️imprint-face-pairs/🦀️.rs	2026-12-23 12:33:19
+@@ -149,7 +149,6 @@
+ 
+     /// 📈 Face pairs finished.
+     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+-    #[cfg_attr(not(test), allow(dead_code))]
+     pub fn pairs_done(&self) -> usize {
+         self.next.min(self.pairs_total())
+     }
+@@ -162,7 +161,6 @@
+ 
+     /// 🔍️ The pair the last unit worked on, counted from one, and the imprint edges it minted.
+     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+-    #[cfg_attr(not(test), allow(dead_code))]
+     pub fn detail(&self) -> StageDetail {
+         let (pairs_total, faces_total) = (self.pairs_total(), self.faces_a.len());
+         let pair = if pairs_total == 0 { (0, 0) } else { (self.last / self.faces_b.len() + 1, self.last % self.faces_b.len() + 1) };
+@@ -215,7 +213,6 @@
+ 
+     /// 🧹️ Cancels and releases one owned buffer per call; `true` once nothing is held.
+     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+-    #[cfg_attr(not(test), allow(dead_code))]
+     pub fn close(&mut self) -> bool {
+         self.cancel();
+         if let Some((_, pair)) = &mut self.pair {
+@@ -521,7 +518,6 @@
+ 
+     /// 🔍️ The sub-edges the last unit minted.
+     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+-    #[allow(dead_code)]
+     pub fn minted(&self) -> &[EdgeId] {
+         &self.minted
+     }
+@@ -558,7 +554,6 @@
+ 
+     /// 🧹️ Cancels and releases one owned buffer per call; `true` once nothing is held.
+     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+-    #[cfg_attr(not(test), allow(dead_code))]
+     pub fn close(&mut self) -> bool {
+         self.cancel();
+         !(self.live.release() || self.faces.release() || self.used.take().is_some() || self.cuts.release() || self.minted.release())
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🪜️stage/🦀️.rs c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🪜️stage/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🪜️stage/🦀️.rs	2026-12-23 12:31:09
++++ c/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🪜️stage/🦀️.rs	1970-01-01 01:00:00
+@@ -1,60 +0,0 @@
+-//! 🪜️ The boolean as a staged operation. See [`super`].
+-
+-use super::*;
+-
+-// #region 🔖️Stage
+-/// 🔀 A boolean as a staged operation. The fast paths answer in one unit; the general engine runs
+-/// one [`BooleanJob`] unit per advance plus one finishing unit for its terminal transition.
+-pub struct BooleanStage {
+-    pub(super) job: Option<BooleanJob>,
+-    answered: Option<SolidId>,
+-    finished: bool,
+-}
+-
+-impl BooleanStage {
+-    /// 🔀 Admits `a op b` against `body` (the fast paths run here).
+-    pub fn new(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<Self, KernelError> {
+-        Ok(match boolean_job(body, a, b, op, tol, rec)? {
+-            BooleanAdmission::Answered(solid) => Self { job: None, answered: Some(solid), finished: false },
+-            BooleanAdmission::Job(job) => Self { job: Some(job), answered: None, finished: false },
+-        })
+-    }
+-
+-    /// 🍃️ Admits the trim of the wrapped sheet `a` by the solid `b` ([`BooleanJob::sheet`]); no fast path applies.
+-    pub(super) fn sheet(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<Self, KernelError> {
+-        Ok(Self { job: Some(BooleanJob::sheet(body, a, b, op, tol, rec)?), answered: None, finished: false })
+-    }
+-}
+-
+-impl StagedOperation for BooleanStage {
+-    fn progress(&self) -> StageProgress {
+-        match &self.job {
+-            None => StageProgress { done: usize::from(self.finished), total: 1, phase: "boolean", detail: None },
+-            Some(job) => {
+-                let progress = job.progress();
+-                StageProgress { done: progress.units_done + usize::from(self.finished), total: progress.units_total.max(progress.units_done) + 1, phase: progress.phase.tag(), detail: None }
+-            }
+-        }
+-    }
+-
+-    fn close(&mut self) -> bool {
+-        self.job.take().is_none()
+-    }
+-
+-    fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+-        if let Some(solid) = self.answered {
+-            self.finished = true;
+-            return Ok(StageStep::Done(StageOutput::Solid(solid)));
+-        }
+-        let job = self.job.as_mut().ok_or_else(|| KernelError::Operation("boolean stage already finished".into()))?;
+-        match job.step_budgeted(body, rec, 1)? {
+-            BooleanStep::Working(_) => Ok(StageStep::Working),
+-            BooleanStep::Done(solid) => {
+-                self.finished = true;
+-                Ok(StageStep::Done(StageOutput::Solid(solid)))
+-            }
+-            BooleanStep::Cancelled(_) => Err(KernelError::Operation("boolean stage was cancelled".into())),
+-        }
+-    }
+-}
+-// #endregion 🔖️Stage

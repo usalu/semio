@@ -8,4 +8,4 @@ export interface ChangeWallLength {
   newLengthM: number;
 }
 
-export const parseChangeWallLength: NormWireReader<ChangeWallLength> = normWireObject<ChangeWallLength>({ id: normWireRequired(normWireString), newLengthM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeWallLength: NormWireReader<ChangeWallLength> = normWireObject<ChangeWallLength>({ id: normWireRequired(normWireString), newLengthM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

@@ -35,6 +35,7 @@
     "ansi": "\\u001b\\[[0-9;?]*[A-Za-z]",
     "bilingualTail": " / .*$",
     "errorPatterns": [
+     {"rank": 0, "pattern": "failed to read `([^`]+)`", "then": ["^\\s*Caused by:\\s*$", "^\\s*(?:No such file or directory|The system cannot find the (?:path|file) specified)"], "render": "Missing file: {1}", "path": true},
       {"rank": 0, "pattern": "unexpected failure(?: \\d+ times in a row)? \\(reference [0-9a-f]+\\): (?:\\w*Error )?\\[([\\w-]+)\\]: ([^:;]+)", "render": "{1}: {2}"},
      {"rank": 0, "pattern": "unexpected failure(?: \\d+ times in a row)? \\(reference [0-9a-f]+\\): (?:\\w*Error: )?(.*?)(?:; (?:it is deterministic|try again).*)?(?: / .*)?$"},
      {"rank": 1, "pattern": "^\\s*(The project graph could not be read: the source )(?:\\S*?/\\.l/[0-9a-f]+/[a-z]/[^/]+/)?(.+? of its owner cannot be loaded)", "render": "{1}{2}"},

@@ -3,7 +3,7 @@
 @comparison-numerical-v1
 Feature: EN 1991 check outcome of committed documents
   A committed document (mutation snapshots and the hand-built `actions-all-*` fixtures) is evaluated by the production report and by the document oracle `../../🔮️oracles/🚦️check-outcome/🐍️.py` (required over assumed: imposed, concentrated, partitions, self-weight, snow, wind, fire gas temperature, net heat flux, fire load, thermal, construction, impact; third-party: scipy.stats, scipy.integrate, scipy.constants).
-  Each row names one check id, its status (pass at a utilisation of at most 1, fail above 1) and its utilisation; rows were picked away from the near-limit band so the status is unambiguous.
+  Each row names one check id, its status (pass at a utilisation of at most 1, fail above 1) and its utilisation; rows were picked away from the near-limit band so the status is unambiguous. A row that compares nothing (a value the standard sets no limit for, or a calculation model outside its range) is info or unverifiedBasis at utilisation 0; an entry the document contradicts fails at 1.
 
   @id-check-outcome
   @level-quick
@@ -14,29 +14,29 @@ Feature: EN 1991 check outcome of committed documents
     Then its status is "<status>" with utilisation <utilisation> within relative tolerance <tolerance>
     Examples:
       | id | fixture | check | status | utilisation | tolerance |
-      | pass-01 | shared://🧬️mutations/🏢change-floor-assumed-qk/✅apply/🔣️.after.json | en1991.1-1.imposed.office-l1 | pass | 0.3611111111111111 | 1e-6 |
+      | pass-01 | shared://🧬️mutations/🏢change-floor-assumed-qk/✅apply/🔣️.after.json | en1991.1-1.imposed.office-l1 | unverifiedBasis | 0.3611111111111111 | 1e-6 |
       | fail-02 | shared://🧬️mutations/↔️change-assumed-crane-horizontal/✅apply/🔣️.after.json | en1991.1-1.self-weight.slab-rc | fail | 2.5 | 1e-6 |
       | fail-03 | shared://🧬️mutations/↔️change-assumed-crane-horizontal/✅apply/🔣️.after.json | en1991.1-1.imposed.office-l1 | fail | 1.0833333333333333 | 1e-6 |
       | fail-04 | shared://🧬️mutations/↔️change-assumed-crane-horizontal/✅apply/🔣️.before.json | en1991.1-1.imposed.office-l1 | fail | 1.0833333333333333 | 1e-6 |
-      | pass-v2-05 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.imposed.office-l1 | pass | 0.55 | 1e-3 |
-      | pass-v2-06 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.imposed.archive-l2 | pass | 0.6 | 1e-3 |
-      | pass-v2-07 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.self-weight.slab-rc | pass | 0.6 | 1e-3 |
-      | pass-v2-08 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.self-weight.screed | pass | 0.9 | 1e-3 |
-      | pass-v2-09 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-3.snow.roof-main | pass | 0.6 | 1e-3 |
-      | pass-v2-10 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-3.snow.roof-flat | pass | 0.9 | 1e-3 |
-      | pass-v2-11 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-4.wind.facade-d | pass | 0.55 | 1e-3 |
-      | pass-v2-12 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.floor-force.office-l1 | pass | 0.55 | 1e-3 |
-      | pass-v2-13 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.concentrated.office-l1 | pass | 0.7 | 1e-3 |
-      | pass-v2-14 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.partitions.office-l1 | pass | 0.8 | 1e-3 |
-      | pass-v2-15 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.floor-force.archive-l2 | pass | 0.6 | 1e-3 |
-      | pass-v2-16 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.concentrated.archive-l2 | pass | 0.55 | 1e-3 |
-      | pass-v2-17 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.partitions.archive-l2 | pass | 0.7 | 1e-3 |
-      | pass-v2-18 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-2.gas-temperature | pass | 0.7 | 1e-3 |
-      | pass-v2-19 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-2.h-net | pass | 0.8 | 1e-3 |
-      | pass-v2-20 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-2.fire-load | notApplicable | 0 | 1e-3 |
-      | pass-v2-21 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-5.thermal | pass | 0.7 | 1e-3 |
-      | pass-v2-22 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-6.construction | pass | 0.8 | 1e-3 |
-      | pass-v2-23 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-7.impact.impact-1.0 | pass | 0.9 | 1e-3 |
+      | pass-v2-05 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.imposed.office-l1 | unverifiedBasis | 0.55 | 1e-3 |
+      | pass-v2-06 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.imposed.archive-l2 | unverifiedBasis | 0.6 | 1e-3 |
+      | pass-v2-07 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.self-weight.slab-rc | unverifiedBasis | 0.6 | 1e-3 |
+      | pass-v2-08 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.self-weight.screed | unverifiedBasis | 0.9 | 1e-3 |
+      | pass-v2-09 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-3.snow.roof-main | unverifiedBasis | 0.6 | 1e-3 |
+      | pass-v2-10 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-3.snow.roof-flat | unverifiedBasis | 0.9 | 1e-3 |
+      | pass-v2-11 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-4.wind.facade-d | unverifiedBasis | 0.55 | 1e-3 |
+      | pass-v2-12 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.floor-force.office-l1 | unverifiedBasis | 0.55 | 1e-3 |
+      | pass-v2-13 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.concentrated.office-l1 | unverifiedBasis | 0.7 | 1e-3 |
+      | pass-v2-14 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.partitions.office-l1 | unverifiedBasis | 0.8 | 1e-3 |
+      | pass-v2-15 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.floor-force.archive-l2 | unverifiedBasis | 0.6 | 1e-3 |
+      | pass-v2-16 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.concentrated.archive-l2 | unverifiedBasis | 0.55 | 1e-3 |
+      | pass-v2-17 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.partitions.archive-l2 | unverifiedBasis | 0.7 | 1e-3 |
+      | pass-v2-18 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-2.gas-temperature | unverifiedBasis | 0.7 | 1e-3 |
+      | pass-v2-19 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-2.h-net | unverifiedBasis | 0.8 | 1e-3 |
+      | pass-v2-20 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-2.fire-load | unverifiedBasis | 0 | 1e-3 |
+      | pass-v2-21 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-5.thermal | unverifiedBasis | 0.7 | 1e-3 |
+      | pass-v2-22 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-6.construction | unverifiedBasis | 0.8 | 1e-3 |
+      | pass-v2-23 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-7.impact.impact-1.0 | unverifiedBasis | 0.9 | 1e-3 |
       | fail-v2-24 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-1.imposed.office-l1 | fail | 1.3 | 1e-3 |
       | fail-v2-25 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-1.imposed.archive-l2 | fail | 1.5 | 1e-3 |
       | fail-v2-26 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-1.self-weight.slab-rc | fail | 1.5 | 1e-3 |
@@ -52,37 +52,37 @@ Feature: EN 1991 check outcome of committed documents
       | fail-v2-36 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-1.partitions.archive-l2 | fail | 1.6 | 1e-3 |
       | fail-v2-37 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-2.gas-temperature | fail | 1.6 | 1e-3 |
       | fail-v2-38 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-2.h-net | fail | 2 | 1e-3 |
-      | fail-v2-39 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-2.fire-load | notApplicable | 0 | 1e-3 |
+      | fail-v2-39 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-2.fire-load | unverifiedBasis | 0 | 1e-3 |
       | fail-v2-40 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-5.thermal | fail | 1.6 | 1e-3 |
       | fail-v2-41 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-6.construction | fail | 2 | 1e-3 |
       | fail-v2-42 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-7.impact.impact-1.0 | fail | 1.15 | 1e-3 |
-      | pass-v2-43 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-4.dyn-cscd.tower | pass | 0.8 | 1e-3 |
-      | pass-v2-44 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-4.dyn-cscd.stack | pass | 0.8 | 1e-3 |
+      | pass-v2-43 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-4.dyn-cscd.tower | unverifiedBasis | 0.8 | 1e-3 |
+      | pass-v2-44 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-4.dyn-cscd.stack | unverifiedBasis | 0.8 | 1e-3 |
       | fail-v2-45 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-4.dyn-cscd.tower | fail | 1.3 | 1e-3 |
       | fail-v2-46 | shared://🚦️check-outcome/actions-all-fail/🔣️.json | en1991.1-4.dyn-cscd.stack | fail | 1.3 | 1e-3 |
-      | pass-v2-47 | shared://🚦️check-outcome/parametric-fire-pass/🔣️.json | en1991.1-2.gas-temperature | pass | 0.7 | 1e-3 |
-      | pass-v2-48 | shared://🚦️check-outcome/parametric-fire-pass/🔣️.json | en1991.1-2.h-net | pass | 0.8 | 1e-3 |
+      | pass-v2-47 | shared://🚦️check-outcome/parametric-fire-pass/🔣️.json | en1991.1-2.gas-temperature | unverifiedBasis | 0.7 | 1e-3 |
+      | pass-v2-48 | shared://🚦️check-outcome/parametric-fire-pass/🔣️.json | en1991.1-2.h-net | unverifiedBasis | 0.8 | 1e-3 |
       | pass-v2-49 | shared://🚦️check-outcome/parametric-fire-pass/🔣️.json | en1991.1-2.fire-load | unverifiedBasis | 0.55 | 1e-3 |
-      | pass-v2-50 | shared://🚦️check-outcome/parametric-fire-pass/🔣️.json | en1991.1-2.opening-factor | pass | 0.5 | 1e-3 |
+      | pass-v2-50 | shared://🚦️check-outcome/parametric-fire-pass/🔣️.json | en1991.1-2.opening-factor | info | 0 | 1e-3 |
       | fail-v2-51 | shared://🚦️check-outcome/parametric-fire-fail/🔣️.json | en1991.1-2.gas-temperature | fail | 1.6 | 1e-3 |
       | fail-v2-52 | shared://🚦️check-outcome/parametric-fire-fail/🔣️.json | en1991.1-2.h-net | fail | 2 | 1e-3 |
       | fail-v2-53 | shared://🚦️check-outcome/parametric-fire-fail/🔣️.json | en1991.1-2.fire-load | fail | 1.3 | 1e-3 |
-      | fail-v2-54 | shared://🚦️check-outcome/parametric-fire-fail/🔣️.json | en1991.1-2.opening-factor | fail | 1.5 | 1e-3 |
+      | info-v2-54 | shared://🚦️check-outcome/parametric-fire-fail/🔣️.json | en1991.1-2.opening-factor | info | 0 | 1e-3 |
       | fail-v2-55 | shared://🚦️check-outcome/fire-table-office-mean/🔣️.json | en1991.1-2.fire-load | fail | 1.217252608887294 | 1e-3 |
       | pass-v2-56 | shared://🚦️check-outcome/fire-table-entered-above/🔣️.json | en1991.1-2.fire-load | unverifiedBasis | 0.804494397918711 | 1e-3 |
       | pass-v2-57 | shared://🚦️check-outcome/fire-user-specified-below-table/🔣️.json | en1991.1-2.fire-load | unverifiedBasis | 0.7508614380574635 | 1e-3 |
       | pass-v2-58 | shared://🚦️check-outcome/fire-table-ignores-user-value/🔣️.json | en1991.1-2.fire-load | unverifiedBasis | 0.45677404148495704 | 1e-3 |
       | pass-v2-59 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.3.hoist-release.hoist-ok | unverifiedBasis | 0 | 1e-3 |
       | pass-v2-60 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.3.hoist-test-static.hoist-ok | unverifiedBasis | 0 | 1e-3 |
-      | pass-v2-61 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.3.hoist-test-dynamic.hoist-ok | pass | 0 | 1e-3 |
+      | pass-v2-61 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.3.hoist-test-dynamic.hoist-ok | unverifiedBasis | 0 | 1e-3 |
       | pass-v2-62 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.2.footbridge-load.fb-ok | unverifiedBasis | 0 | 1e-3 |
-      | pass-v2-63 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.2.footbridge-horizontal.fb-ok | pass | 0 | 1e-3 |
+      | pass-v2-63 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.2.footbridge-horizontal.fb-ok | unverifiedBasis | 0 | 1e-3 |
       | pass-v2-64 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.2.footbridge-walking.fb-ok | unverifiedBasis | 0 | 1e-3 |
       | pass-v2-64b | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.2.footbridge-walking.fb-stiff | unverifiedBasis | 0 | 1e-3 |
-      | pass-v2-65 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.2.rail-dynamic.rd-ok | pass | 0 | 1e-3 |
+      | pass-v2-65 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.2.rail-dynamic.rd-ok | unverifiedBasis | 0 | 1e-3 |
       | pass-v2-66 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.2.dispersal-footprint.ld-ok | unverifiedBasis | 0 | 1e-3 |
       | pass-v2-67 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.4.bulk-k-mean.bs-ok | unverifiedBasis | 0 | 1e-3 |
-      | pass-v2-68 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.3.machine-force.rm-ok | pass | 0 | 1e-3 |
+      | pass-v2-68 | shared://🚦️check-outcome/collections-pass/🔣️.json | en1991.3.machine-force.rm-ok | info | 0 | 1e-3 |
       | fail-v2-69 | shared://🚦️check-outcome/collections-fail/🔣️.json | en1991.input.craneHoists.hoist-bad.releaseDevice | fail | 1 | 1e-3 |
       | fail-v2-70 | shared://🚦️check-outcome/collections-fail/🔣️.json | en1991.input.craneHoists.hoist-bad.releaseFraction | fail | 1 | 1e-3 |
       | fail-v2-71 | shared://🚦️check-outcome/collections-fail/🔣️.json | en1991.input.craneHoists.hoist-bad.ratedLoad | fail | 1 | 1e-3 |
@@ -100,7 +100,7 @@ Feature: EN 1991 check outcome of committed documents
       | pass-w3-83 | shared://🚦️check-outcome/wave3-pass/🔣️.json | en1991.2.collision-y.co-ok | unverifiedBasis | 0.5 | 1e-3 |
       | pass-w3-84 | shared://🚦️check-outcome/wave3-pass/🔣️.json | en1991.2.collision-x.co-soffit | unverifiedBasis | 0.5 | 1e-3 |
       | pass-w3-85 | shared://🚦️check-outcome/wave3-pass/🔣️.json | en1991.1-2.local-flux.lf-ok | unverifiedBasis | 0.5090713482 | 1e-3 |
-      | pass-w3-86 | shared://🚦️check-outcome/wave3-pass/🔣️.json | en1991.1-3.snow-guard.sg-ok | pass | 0.528 | 1e-3 |
+      | pass-w3-86 | shared://🚦️check-outcome/wave3-pass/🔣️.json | en1991.1-3.snow-guard.sg-ok | unverifiedBasis | 0.528 | 1e-3 |
       | fail-w3-87 | shared://🚦️check-outcome/wave3-fail/🔣️.json | en1991.2.fatigue-axle.fl-low | fail | 2.1 | 1e-3 |
       | fail-w3-88 | shared://🚦️check-outcome/wave3-fail/🔣️.json | en1991.2.fatigue-udl.fl-low | fail | 2.7 | 1e-3 |
       | fail-w3-89 | shared://🚦️check-outcome/wave3-fail/🔣️.json | en1991.input.fatigueModels.fl-model.model | fail | 1 | 1e-3 |
@@ -113,12 +113,12 @@ Feature: EN 1991 check outcome of committed documents
       | fail-w3-96 | shared://🚦️check-outcome/wave3-fail/🔣️.json | en1991.input.localFires.lf-zero.fireDiameter | fail | 1 | 1e-3 |
       | fail-w3-97 | shared://🚦️check-outcome/wave3-fail/🔣️.json | en1991.1-3.snow-guard.sg-weak | fail | 2.112 | 1e-3 |
       | fail-w3-98 | shared://🚦️check-outcome/wave3-fail/🔣️.json | en1991.input.snowGuards.sg-lost.roofId | fail | 1 | 1e-3 |
-      | pass-rs-01 | shared://🚦️check-outcome/rail-silo-pass/🔣️.json | en1991.2.derail-line-load.dr-ok | unverifiedBasis | 0.9 | 1e-3 |
+      | pass-rs-01 | shared://🚦️check-outcome/rail-silo-pass/🔣️.json | en1991.2.derail-line-load.dr-ok | unverifiedBasis | 0.8 | 1e-3 |
       | pass-rs-02 | shared://🚦️check-outcome/rail-silo-pass/🔣️.json | en1991.2.derail-length.dr-ok | unverifiedBasis | 0.8 | 1e-3 |
       | pass-rs-03 | shared://🚦️check-outcome/rail-silo-pass/🔣️.json | en1991.2.derail-offset.dr-ok | unverifiedBasis | 0.6968641115 | 1e-3 |
       | pass-rs-04 | shared://🚦️check-outcome/rail-silo-pass/🔣️.json | en1991.2.derail-line-load.dr-ii | unverifiedBasis | 0.8 | 1e-3 |
-      | pass-rs-05 | shared://🚦️check-outcome/rail-silo-pass/🔣️.json | en1991.2.rail-group-axle.g-ok | pass | 0.8 | 1e-3 |
-      | pass-rs-06 | shared://🚦️check-outcome/rail-silo-pass/🔣️.json | en1991.2.rail-group-udl.g-ok | pass | 0.8 | 1e-3 |
+      | pass-rs-05 | shared://🚦️check-outcome/rail-silo-pass/🔣️.json | en1991.2.rail-group-axle.g-ok | unverifiedBasis | 0.8 | 1e-3 |
+      | pass-rs-06 | shared://🚦️check-outcome/rail-silo-pass/🔣️.json | en1991.2.rail-group-udl.g-ok | unverifiedBasis | 0.8 | 1e-3 |
       | pass-rs-07 | shared://🚦️check-outcome/rail-silo-pass/🔣️.json | en1991.2.rail-group-longitudinal.g-ok | unverifiedBasis | 0.825 | 1e-3 |
       | pass-rs-08 | shared://🚦️check-outcome/rail-silo-pass/🔣️.json | en1991.2.rail-group-lateral.g-ok | unverifiedBasis | 0.8 | 1e-3 |
       | pass-rs-09 | shared://🚦️check-outcome/rail-silo-pass/🔣️.json | en1991.2.footbridge-service.fb-ok | unverifiedBasis | 0.8 | 1e-3 |
@@ -135,76 +135,80 @@ Feature: EN 1991 check outcome of committed documents
       | fail-rs-20 | shared://🚦️check-outcome/rail-silo-fail/🔣️.json | en1991.input.railLoadGroups.g-factor.factorLateral | fail | 1 | 1e-3 |
       | fail-rs-21 | shared://🚦️check-outcome/rail-silo-fail/🔣️.json | en1991.2.footbridge-service.fb-ok | fail | 2.0 | 1e-3 |
       | fail-rs-22 | shared://🚦️check-outcome/rail-silo-fail/🔣️.json | en1991.4.dust-vent-area.de-low | fail | 2.0 | 1e-3 |
-      | fail-rs-23 | shared://🚦️check-outcome/rail-silo-fail/🔣️.json | en1991.input.dustExplosions.de-bad.kst | fail | 1 | 1e-3 |
-      | pass-v30-1 | shared://🎪️showcase/🔣️.json | en1991.1-2.local-flame.fire-1 | pass | 0 | 1e-2 |
+      | open-rs-23 | shared://🚦️check-outcome/rail-silo-fail/🔣️.json | en1991.4.dust-vent-area.de-bad | unverifiedBasis | 0 | 1e-3 |
+      | pass-v30-1 | shared://🎪️showcase/🔣️.json | en1991.1-2.local-flame.fire-1 | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-2 | shared://🎪️showcase/🔣️.json | en1991.1-2.local-flux.fire-1 | unverifiedBasis | 0.848452247 | 1e-2 |
-      | pass-v30-3 | shared://🎪️showcase/🔣️.json | en1991.1-3.snow-guard.guard-1 | pass | 0.131997713 | 1e-2 |
-      | pass-v30-4 | shared://🎪️showcase/🔣️.json | en1991.1-6.stage-combination.short | pass | 0.8 | 1e-2 |
-      | pass-v30-5 | shared://🎪️showcase/🔣️.json | en1991.1-6.falling-load.drop | pass | 0.8237586 | 1e-2 |
-      | pass-v30-6 | shared://🎪️showcase/🔣️.json | en1991.1-6.execution-imperfection.imperfection-1 | pass | 0.833333333 | 1e-2 |
-      | pass-v30-7 | shared://🎪️showcase/🔣️.json | en1991.1-7.derailment-force.derail-1 | pass | 0.833333333 | 1e-2 |
-      | pass-v30-8 | shared://🎪️showcase/🔣️.json | en1991.1-7.helicopter-force.heli-roof | pass | 0.821583836 | 1e-2 |
-      | pass-v30-9 | shared://🎪️showcase/🔣️.json | en1991.1-7.tie-force.tie-internal | pass | 0.9375 | 1e-2 |
+      | pass-v30-3 | shared://🎪️showcase/🔣️.json | en1991.1-3.snow-guard.guard-1 | unverifiedBasis | 0.131997713 | 1e-2 |
+      | pass-v30-4 | shared://🎪️showcase/🔣️.json | en1991.1-6.stage-combination.short | unverifiedBasis | 0.8 | 1e-2 |
+      | pass-v30-5 | shared://🎪️showcase/🔣️.json | en1991.1-6.falling-load.drop | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-6 | shared://🎪️showcase/🔣️.json | en1991.1-6.execution-imperfection.imperfection-1 | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-7 | shared://🎪️showcase/🔣️.json | en1991.1-7.derailment-force.derail-1 | unverifiedBasis | 0.833333333 | 1e-2 |
+      | pass-v30-8 | shared://🎪️showcase/🔣️.json | en1991.1-7.helicopter-force.heli-roof | unverifiedBasis | 0.821583836 | 1e-2 |
+      | pass-v30-9 | shared://🎪️showcase/🔣️.json | en1991.1-7.tie-force.tie-internal | unverifiedBasis | 0.885 | 1e-2 |
       | pass-v30-10 | shared://🎪️showcase/🔣️.json | en1991.2.collision-x.col-pier | unverifiedBasis | 1 | 1e-2 |
       | pass-v30-11 | shared://🎪️showcase/🔣️.json | en1991.2.collision-height.col-pier | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-12 | shared://🎪️showcase/🔣️.json | en1991.2.fatigue-axle.flm-1 | unverifiedBasis | 1 | 1e-2 |
       | pass-v30-13 | shared://🎪️showcase/🔣️.json | en1991.2.fatigue-udl.flm-1 | unverifiedBasis | 1 | 1e-2 |
       | pass-v30-14 | shared://🎪️showcase/🔣️.json | en1991.2.fatigue-vehicle.flm-3 | unverifiedBasis | 0 | 1e-2 |
       | fail-v30-15 | shared://🚦️check-outcome/hazards-fail/🔣️.json | en1991.1-6.stage-combination.short | fail | 2.4 | 1e-2 |
-      | fail-v30-16 | shared://🚦️check-outcome/hazards-fail/🔣️.json | en1991.1-6.falling-load.drop | fail | 2.0593965 | 1e-2 |
-      | fail-v30-17 | shared://🚦️check-outcome/hazards-fail/🔣️.json | en1991.1-6.execution-imperfection.imperfection-1 | fail | 1.66666667 | 1e-2 |
+      | open-v30-16 | shared://🚦️check-outcome/hazards-fail/🔣️.json | en1991.1-6.falling-load.drop | unverifiedBasis | 0 | 1e-2 |
+      | open-v30-17 | shared://🚦️check-outcome/hazards-fail/🔣️.json | en1991.1-6.execution-imperfection.imperfection-1 | unverifiedBasis | 0 | 1e-2 |
       | fail-v30-18 | shared://🚦️check-outcome/hazards-fail/🔣️.json | en1991.1-7.derailment-force.derail-1 | fail | 1.66666667 | 1e-2 |
       | fail-v30-19 | shared://🚦️check-outcome/hazards-fail/🔣️.json | en1991.1-7.helicopter-force.heli-roof | fail | 1.64316767 | 1e-2 |
-      | fail-v30-20 | shared://🚦️check-outcome/hazards-fail/🔣️.json | en1991.1-7.tie-force.tie-peripheral | fail | 3.54 | 1e-2 |
-      | pass-v30-21 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.notional-lanes | pass | 0.5 | 1e-2 |
-      | pass-v30-22 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm1-tandem | pass | 0.75 | 1e-2 |
-      | pass-v30-23 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm1-tandem-position | pass | 0.94 | 1e-2 |
-      | pass-v30-24 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lane-inside.lane-1 | pass | 0.857142857 | 1e-2 |
-      | pass-v30-25 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm1-lane.lane-1 | pass | 0.75 | 1e-2 |
-      | pass-v30-26 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm1-lane-udl.lane-2 | pass | 0.208333333 | 1e-2 |
+      | fail-v30-20 | shared://🚦️check-outcome/hazards-fail/🔣️.json | en1991.1-7.tie-force.tie-peripheral | fail | 3.75 | 1e-2 |
+      | fail-v31-1 | shared://🚦️check-outcome/stages-en/🔣️.json | en1991.1-7.tie-force.tie-internal | fail | 1.77 | 1e-9 |
+      | pass-v30-21 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.notional-lanes | info | 0 | 1e-2 |
+      | pass-v30-22 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm1-tandem | unverifiedBasis | 0.75 | 1e-2 |
+      | pass-v30-23 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm1-tandem-position | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-24 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lane-inside.lane-1 | info | 0 | 1e-2 |
+      | pass-v30-25 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm1-lane.lane-1 | unverifiedBasis | 0.75 | 1e-2 |
+      | pass-v30-26 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm1-lane-udl.lane-2 | unverifiedBasis | 0.208333333 | 1e-2 |
       | pass-v30-27 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm3-vehicle.sv-600 | unverifiedBasis | 0.375 | 1e-2 |
-      | pass-v30-28 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm3-vehicle-position.sv-600 | pass | 0 | 1e-2 |
-      | pass-v30-29 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm3-vehicle-lateral.sv-600 | pass | 0 | 1e-2 |
-      | pass-v30-30 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.braking | unverifiedBasis | 0.46 | 1e-2 |
+      | pass-v30-28 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm3-vehicle-position.sv-600 | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-29 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm3-vehicle-lateral.sv-600 | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-30 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.braking | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-31 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.centrifugal | unverifiedBasis | 0 | 1e-2 |
-      | pass-v30-32 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm1-remaining | pass | 0.208333333 | 1e-2 |
-      | pass-v30-33 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm2 | pass | 0.666666667 | 1e-2 |
-      | pass-v30-34 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.footway | pass | 0.625 | 1e-2 |
-      | pass-v30-35 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm3 | pass | 0.5 | 1e-2 |
-      | pass-v30-36 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm4 | pass | 0.625 | 1e-2 |
-      | pass-v30-37 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.group.selected | pass | 0.75 | 1e-2 |
-      | pass-v30-38 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.3.crane-position | pass | 0.116666667 | 1e-2 |
+      | pass-v30-32 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm1-remaining | unverifiedBasis | 0.208333333 | 1e-2 |
+      | open-lanes-01 | shared://🚦️check-outcome/carriageway-beyond-model/🔣️.json | en1991.2.notional-lanes | unverifiedBasis | 0 | 1e-2 |
+      | open-lanes-02 | shared://🚦️check-outcome/carriageway-beyond-model/🔣️.json | en1991.2.lm1-tandem | unverifiedBasis | 0.75 | 1e-2 |
+      | open-lanes-03 | shared://🚦️check-outcome/carriageway-beyond-model/🔣️.json | en1991.2.lm1-udl | unverifiedBasis | 0.75 | 1e-2 |
+      | pass-v30-33 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm2 | unverifiedBasis | 0.666666667 | 1e-2 |
+      | pass-v30-34 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.footway | unverifiedBasis | 0.625 | 1e-2 |
+      | pass-v30-35 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm3 | unverifiedBasis | 0.5 | 1e-2 |
+      | pass-v30-36 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm4 | unverifiedBasis | 0.625 | 1e-2 |
+      | pass-v30-37 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.group.selected | unverifiedBasis | 0.75 | 1e-2 |
+      | pass-v30-38 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.3.crane-position | info | 0 | 1e-2 |
       | pass-v30-39 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.3.crane-vertical | unverifiedBasis | 0.846666667 | 1e-2 |
       | pass-v30-40 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.3.crane-horizontal | unverifiedBasis | 0.75 | 1e-2 |
-      | pass-v30-41 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-hydraulic-radius | pass | 1 | 1e-2 |
+      | pass-v30-41 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-hydraulic-radius | info | 0 | 1e-2 |
       | pass-v30-42 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-eccentricity | unverifiedBasis | 0 | 1e-2 |
-      | pass-v30-43 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-hopper | unverifiedBasis | 0.666666667 | 1e-2 |
-      | pass-v30-44 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-pressure | pass | 0.726484631 | 1e-2 |
-      | pass-v30-45 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-patch | pass | 0.635674052 | 1e-2 |
-      | pass-v30-46 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-wall-friction | pass | 0.706731488 | 1e-2 |
-      | pass-v30-47 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-discharge | unverifiedBasis | 0.835457325 | 1e-2 |
-      | pass-v30-48 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-discharge-friction | unverifiedBasis | 0.777404637 | 1e-2 |
+      | pass-v30-43 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-hopper | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-44 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-pressure | unverifiedBasis | 0.80111171 | 1e-6 |
+      | pass-v30-45 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-patch | unverifiedBasis | 0.876748982 | 1e-6 |
+      | pass-v30-46 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-wall-friction | unverifiedBasis | 0.88308452 | 1e-6 |
+      | pass-v30-47 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-discharge | unverifiedBasis | 0.921278466 | 1e-6 |
+      | pass-v30-48 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.4.silo-discharge-friction | unverifiedBasis | 0.971392972 | 1e-6 |
       | pass-v30-49 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.bridge-wind.wb-1 | unverifiedBasis | 0.580145263 | 1e-2 |
       | pass-v30-50 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.bridge-wind-vertical.wb-1 | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-51 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.bridge-wind-longitudinal.wb-1 | unverifiedBasis | 0 | 1e-2 |
-      | pass-v30-52 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.bridge-wind-reaction.wb-1 | pass | 0 | 1e-2 |
+      | pass-v30-52 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.bridge-wind-reaction.wb-1 | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-53 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.vortex-shedding.tower | unverifiedBasis | 3.94248992 | 1e-2 |
       | pass-v30-54 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.vortex-reynolds.tower | unverifiedBasis | 0 | 1e-2 |
-      | pass-v30-55 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.dyn-frequency.tower | pass | 0 | 1e-2 |
+      | pass-v30-55 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.dyn-frequency.tower | info | 0 | 1e-2 |
       | pass-v30-56 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-7.impact-force.car | unverifiedBasis | 0.530330086 | 1e-2 |
       | pass-v30-57 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-7.impact-lateral.car | unverifiedBasis | 0 | 1e-2 |
-      | pass-v30-58 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-7.impact-energy.car | pass | 0 | 1e-2 |
+      | pass-v30-58 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-7.impact-energy.car | info | 0 | 1e-2 |
       | pass-v30-59 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-7.impact-force.ship | unverifiedBasis | 0.6 | 1e-2 |
-      | pass-v30-60 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-7.gas-explosion.room | unverifiedBasis | 0.703333333 | 1e-2 |
-      | pass-v30-61 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-7.gas-explosion-domain.room | unverifiedBasis | 0.1 | 1e-2 |
-      | pass-v30-62 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-7.explosion.explosion-1.0 | pass | 0.757142663 | 1e-2 |
+      | pass-v30-60 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-7.gas-explosion.room | unverifiedBasis | 0.783333333 | 1e-6 |
+      | pass-v30-61 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-7.gas-explosion-domain.room | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-62 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-7.explosion.explosion-1.0 | unverifiedBasis | 0.757142663 | 1e-2 |
       | pass-v30-63 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-5.section-range.deck | unverifiedBasis | 0.666666667 | 1e-2 |
-      | pass-v30-64 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-5.section-gradient.deck | pass | 0 | 1e-2 |
-      | pass-v30-65 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-5.section-curvature.deck | pass | 0 | 1e-2 |
-      | pass-v30-66 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-5.section-rotation.deck | pass | 0 | 1e-2 |
-      | pass-v30-67 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-5.section-expansion.deck | pass | 0 | 1e-2 |
+      | pass-v30-64 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-5.section-gradient.deck | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-65 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-5.section-curvature.deck | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-66 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-5.section-rotation.deck | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-67 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-5.section-expansion.deck | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-68 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-5.section-combination.deck | unverifiedBasis | 0 | 1e-2 |
-      | pass-v30-69 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.roof-surface-extent.rs-1 | pass | 0.32 | 1e-2 |
+      | pass-v30-69 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.roof-surface-extent.rs-1 | info | 0 | 1e-2 |
       | pass-v30-70 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-3.roof-step-drift.rs-2 | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-71 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-3.roof-parapet-drift.rs-2 | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-72 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-3.snow-exceptional.roof-main | unverifiedBasis | 0 | 1e-2 |
@@ -214,8 +218,8 @@ Feature: EN 1991 check outcome of committed documents
       | fail-v30-76 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.lm1-lane.lane-1 | fail | 1.5 | 1e-2 |
       | fail-v30-77 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.lm1-lane-udl.lane-1 | fail | 1.5 | 1e-2 |
       | fail-v30-78 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.lm3-vehicle.sv-600 | fail | 1.5 | 1e-2 |
-      | fail-v30-79 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.lm3-vehicle-position.sv-600 | fail | 25 | 1e-2 |
-      | fail-v30-80 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.lm3-vehicle-lateral.sv-600 | fail | 20 | 1e-2 |
+      | open-v30-79 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.lm3-vehicle-position.sv-600 | unverifiedBasis | 0 | 1e-2 |
+      | fail-v30-80 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.lm3-vehicle-lateral.sv-600 | fail | 1 | 1e-2 |
       | fail-v30-81 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.lm2 | fail | 1.33333333 | 1e-2 |
       | fail-v30-82 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.footway | fail | 1.66666667 | 1e-2 |
       | fail-v30-83 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.lm3 | fail | 2 | 1e-2 |
@@ -223,29 +227,96 @@ Feature: EN 1991 check outcome of committed documents
       | fail-v30-85 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.group.selected | fail | 1.5 | 1e-2 |
       | fail-v30-86 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.3.crane-vertical | fail | 1.27 | 1e-2 |
       | fail-v30-87 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.3.crane-horizontal | fail | 1.5 | 1e-2 |
-      | fail-v30-88 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.4.silo-pressure | fail | 1.2713481 | 1e-2 |
-      | fail-v30-89 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.4.silo-patch | fail | 1.69513081 | 1e-2 |
-      | fail-v30-90 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.4.silo-wall-friction | fail | 1.69615557 | 1e-2 |
-      | fail-v30-91 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.4.silo-discharge | fail | 1.46205032 | 1e-2 |
-      | fail-v30-92 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.4.silo-discharge-friction | fail | 1.86577113 | 1e-2 |
+      | fail-v30-88 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.4.silo-pressure | fail | 1.401945492 | 1e-6 |
+      | fail-v30-89 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.4.silo-patch | fail | 3.506995926 | 1e-6 |
+      | fail-v30-90 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.4.silo-wall-friction | fail | 2.119402848 | 1e-6 |
+      | fail-v30-91 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.4.silo-discharge | fail | 1.612237316 | 1e-6 |
+      | fail-v30-92 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.4.silo-discharge-friction | fail | 2.331343133 | 1e-6 |
       | fail-v30-93 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.1-4.bridge-wind.wb-1 | fail | 1.45036316 | 1e-2 |
       | fail-v30-94 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.1-7.impact-force.car | fail | 1.27279221 | 1e-2 |
-      | fail-v30-95 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.1-7.gas-explosion.room | fail | 1.75833333 | 1e-2 |
+      | fail-v30-95 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.1-7.gas-explosion.room | fail | 1.175 | 1e-6 |
       | fail-v30-96 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.1-7.explosion.explosion-1.0 | fail | 7.57142663 | 1e-2 |
       | fail-v30-97 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.1-5.section-range.deck | fail | 1.33333333 | 1e-2 |
-      | pass-v30-98 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-6.stage-load.short | pass | 0.666666667 | 1e-2 |
+      | pass-v30-98 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-6.stage-load.short | unverifiedBasis | 0.666666667 | 1e-2 |
       | pass-v30-99 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-6.stage-wind.short | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-100 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.cpe10.facade-d | unverifiedBasis | 0.533333333 | 1e-2 |
       | pass-v30-101 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.cpe1.facade-d | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-102 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-5.isotherm | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-103 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.1-2.fire.none | notApplicable | 0 | 1e-2 |
-      | pass-v30-104 | shared://🚦️check-outcome/parametric-fire-pass/🔣️.json | en1991.1-2.validity | pass | 0.662019053 | 1e-2 |
-      | pass-v30-105 | shared://🚦️check-outcome/parametric-fire-fail/🔣️.json | en1991.1-2.validity | pass | 0.687019053 | 1e-2 |
-      | pass-v30-106 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm1-udl | pass | 0.75 | 1e-2 |
+      | pass-v30-104 | shared://🚦️check-outcome/parametric-fire-pass/🔣️.json | en1991.1-2.validity | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-105 | shared://🚦️check-outcome/parametric-fire-fail/🔣️.json | en1991.1-2.validity | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-106 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.2.lm1-udl | unverifiedBasis | 0.75 | 1e-2 |
       | fail-v30-107 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.lm1-udl | fail | 1.5 | 1e-2 |
       | fail-corr-01 | shared://🚦️check-outcome/stages-en/🔣️.json | en1991.1-6.stage-return-period.short | fail | 2.5 | 1e-2 |
       | fail-corr-02 | shared://🚦️check-outcome/stages-en/🔣️.json | en1991.1-6.stage-return-period.mid | fail | 2.0 | 1e-2 |
       | pass-corr-03 | shared://🚦️check-outcome/stages-en/🔣️.json | en1991.1-6.stage-return-period.brief | unverifiedBasis | 0.5 | 1e-2 |
       | pass-corr-04 | shared://🚦️check-outcome/stages-en/🔣️.json | en1991.1-6.stage-return-period.long | unverifiedBasis | 0.5 | 1e-2 |
       | pass-corr-05 | shared://🎪️showcase/🔣️.json | en1991.1-6.stage-return-period.short | unverifiedBasis | 0 | 1e-2 |
-      | pass-corr-06 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.braking | unverifiedBasis | 0.472 | 1e-2 |
+      | pass-corr-06 | shared://🚦️check-outcome/families-fail/🔣️.json | en1991.2.braking | unverifiedBasis | 0 | 1e-2 |
+      | fail-gov-01 | shared://🚦️check-outcome/governing-values-fail/🔣️.json | en1991.2.lm1-tandem | fail | 1.2 | 1e-3 |
+      | fail-gov-02 | shared://🚦️check-outcome/governing-values-fail/🔣️.json | en1991.2.lm1-udl | fail | 1.8 | 1e-3 |
+      | fail-gov-03 | shared://🚦️check-outcome/governing-values-fail/🔣️.json | en1991.1-4.wind.roof-main-f | fail | 1.8390065391 | 1e-3 |
+      | fail-gov-04 | shared://🚦️check-outcome/governing-values-fail/🔣️.json | en1991.4.silo-pressure | fail | 2.33657582 | 1e-6 |
+      | fail-gov-05 | shared://🚦️check-outcome/governing-values-fail/🔣️.json | en1991.4.silo-wall-friction | fail | 2.119402848 | 1e-6 |
+      | pass-gov-06 | shared://🚦️check-outcome/families-pass/🔣️.json | en1991.1-4.roof-surface-cpe.rs-2 | unverifiedBasis | 0 | 1e-2 |
+      | open-zero-01 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-2.local-flux.fire-1 | unverifiedBasis | 0 | 1e-3 |
+      | open-zero-02 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-3.snow-guard.guard-1 | unverifiedBasis | 0 | 1e-3 |
+      | open-zero-03 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-4.bridge-wind.wb-1 | unverifiedBasis | 0.4462655868 | 1e-3 |
+      | open-zero-04 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-4.vortex-shedding.tower | unverifiedBasis | 3.942489917 | 1e-3 |
+      | open-zero-05 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-4.wind.facade-d | unverifiedBasis | 0.7715475951 | 1e-3 |
+      | open-zero-06 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-4.wind.roof-main-f | unverifiedBasis | 0.2574609155 | 1e-3 |
+      | open-zero-07 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-5.section-range.deck | unverifiedBasis | 0.4666666667 | 1e-3 |
+      | open-zero-08 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-5.thermal | unverifiedBasis | 0.925 | 1e-3 |
+      | open-zero-09 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-6.falling-load.drop | unverifiedBasis | 0 | 1e-3 |
+      | open-zero-10 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-7.gas-explosion.room | unverifiedBasis | 0.616666667 | 1e-6 |
+      | open-zero-11 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-7.tie-force.tie-dead | unverifiedBasis | 0.9375 | 1e-3 |
+      | open-zero-12 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-7.tie-force.tie-imposed | unverifiedBasis | 0.9375 | 1e-3 |
+      | open-zero-13 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-7.tie-force.tie-psi | unverifiedBasis | 0.9375 | 1e-3 |
+      | fail-zero-14 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.1-7.tie-force.tie-short | fail | 1.5 | 1e-3 |
+      | open-zero-15 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.2.derail-offset.derail-axis | unverifiedBasis | 0 | 1e-3 |
+      | open-zero-16 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.2.rail-group-axle.group-zero | unverifiedBasis | 0 | 1e-3 |
+      | open-zero-17 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.2.rail-group-lateral.group-zero | unverifiedBasis | 0 | 1e-3 |
+      | open-zero-18 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.2.rail-group-longitudinal.group-zero | unverifiedBasis | 0 | 1e-3 |
+      | open-zero-19 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.2.rail-group-udl.group-zero | unverifiedBasis | 0 | 1e-3 |
+      | open-zero-20 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.3.machine-force.rm-1 | unverifiedBasis | 0 | 1e-3 |
+      | open-zero-21 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1991.4.silo-hopper | unverifiedBasis | 0 | 1e-3 |
+      | fail-site-01 | shared://🚦️check-outcome/governing-site-fail/🔣️.json | en1991.1-4.wind.facade-d | fail | 1.1778831 | 1e-3 |
+      | fail-site-02 | shared://🚦️check-outcome/governing-site-fail/🔣️.json | en1991.1-4.wind.roof-steep-g | fail | 1.713284509 | 1e-3 |
+      | fail-site-03 | shared://🚦️check-outcome/governing-site-fail/🔣️.json | en1991.1-4.wind.roof-flat-f | fail | 1.211030738 | 1e-3 |
+      | fail-site-04 | shared://🚦️check-outcome/governing-site-fail/🔣️.json | en1991.1-3.snow.roof-steep | fail | 1.819 | 1e-3 |
+      | fail-site-05 | shared://🚦️check-outcome/governing-site-fail/🔣️.json | en1991.1-3.snow-guard.guard | fail | 1.714969647 | 1e-3 |
+      | fail-site-06 | shared://🚦️check-outcome/governing-site-fail/🔣️.json | en1991.1-1.concentrated.office-l1 | fail | 1.333333333 | 1e-3 |
+      | fail-german-01 | shared://🚦️check-outcome/german-annex-fail/🔣️.json | en1991.1-4.wind.facade-a | fail | 1.204115619 | 1e-3 |
+      | fail-german-02 | shared://🚦️check-outcome/german-annex-fail/🔣️.json | en1991.1-4.wind.roof-flat-i | fail | 1.537563021 | 1e-3 |
+      | fail-german-03 | shared://🚦️check-outcome/german-annex-fail/🔣️.json | en1991.1-3.snow.roof-flat | fail | 1.172413793 | 1e-3 |
+      | fail-german-04 | shared://🚦️check-outcome/german-annex-fail/🔣️.json | en1991.2.rail-group-longitudinal.g-lm71 | fail | 1.153259994 | 1e-3 |
+      | fail-german-05 | shared://🚦️check-outcome/german-annex-fail/🔣️.json | en1991.2.rail-group-longitudinal.g-sw2 | fail | 1.153259994 | 1e-3 |
+      | fail-german-06 | shared://🚦️check-outcome/german-annex-fail/🔣️.json | en1991.2.rail-group-udl.g-sw2 | fail | 1.187366421 | 1e-3 |
+      | fail-german-07 | shared://🚦️check-outcome/german-annex-fail/🔣️.json | en1991.2.derail-line-load.derail-i | fail | 2.9792 | 1e-3 |
+      | fail-german-08 | shared://🚦️check-outcome/german-annex-fail/🔣️.json | en1991.2.footbridge-service.service | fail | 1.6 | 1e-3 |
+      | fail-german-09 | shared://🚦️check-outcome/german-annex-fail/🔣️.json | en1991.1-4.cpe1.facade-a | fail | 6.0 | 1e-3 |
+      | fail-german-10 | shared://🚦️check-outcome/german-annex-fail/🔣️.json | en1991.1-4.cpe10.roof-flat-i | fail | 8.0 | 1e-3 |
+      | open-model-01 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.1-2.gas-temperature | unverifiedBasis | 0 | 1e-3 |
+      | open-model-02 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.1-2.h-net | unverifiedBasis | 0 | 1e-3 |
+      | open-model-03 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.1-2.validity | unverifiedBasis | 0 | 1e-3 |
+      | open-model-04 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.1-2.local-flux.lf-wide | unverifiedBasis | 0 | 1e-3 |
+      | open-solid-01 | shared://🚦️check-outcome/governing-site-fail/🔣️.json | en1991.4.silo-patch | unverifiedBasis | 0 | 1e-3 |
+      | open-vent-01 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.1-7.gas-explosion.slit | unverifiedBasis | 0 | 1e-3 |
+      | fail-vent-02 | shared://🚦️check-outcome/hazards-fail/🔣️.json | en1991.1-7.gas-explosion.room | fail | 1.075 | 1e-6 |
+      | open-model-05 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.1-7.gas-explosion.hall | unverifiedBasis | 0 | 1e-3 |
+      | open-model-06 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.1-7.gas-explosion.cabinet | unverifiedBasis | 0 | 1e-3 |
+      | open-model-07 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.4.dust-vent-area.de-strong | unverifiedBasis | 0 | 1e-3 |
+      | open-model-08 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.4.silo-pressure | unverifiedBasis | 0 | 1e-3 |
+      | open-model-09 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.4.silo-patch | unverifiedBasis | 0 | 1e-3 |
+      | open-model-10 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.4.silo-wall-friction | unverifiedBasis | 0 | 1e-3 |
+      | open-model-11 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.4.silo-discharge | unverifiedBasis | 0 | 1e-3 |
+      | open-model-12 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.4.silo-discharge-friction | unverifiedBasis | 0 | 1e-3 |
+      | open-model-13 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.2.lm3-vehicle-length.sv-off | unverifiedBasis | 0 | 1e-3 |
+      | fail-model-14 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.2.lm3-vehicle-position.sv-off | fail | 1 | 1e-3 |
+      | info-model-15 | shared://🚦️check-outcome/outside-models/🔣️.json | en1991.1-2.opening-factor | info | 0 | 1e-3 |
+      | open-area-01 | shared://🚦️check-outcome/parametric-fire-without-enclosing-area/🔣️.json | en1991.1-2.gas-temperature | unverifiedBasis | 0 | 1e-3 |
+      | open-area-02 | shared://🚦️check-outcome/parametric-fire-without-enclosing-area/🔣️.json | en1991.1-2.h-net | unverifiedBasis | 0 | 1e-3 |
+      | open-area-03 | shared://🚦️check-outcome/parametric-fire-without-enclosing-area/🔣️.json | en1991.1-2.validity | unverifiedBasis | 0 | 1e-3 |
+      | open-area-04 | shared://🚦️check-outcome/parametric-fire-without-enclosing-area/🔣️.json | en1991.1-2.fire-load | unverifiedBasis | 0.55 | 1e-3 |
+      | info-area-05 | shared://🚦️check-outcome/parametric-fire-without-enclosing-area/🔣️.json | en1991.1-2.opening-factor | info | 0 | 1e-3 |
+      | fail-area-06 | shared://🚦️check-outcome/parametric-fire-impossible-enclosing-area/🔣️.json | en1991.input.fireEnclosingArea | fail | 1 | 1e-3 |

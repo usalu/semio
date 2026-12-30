@@ -1,0 +1,1 @@
+{"cases":[{"state":"pending","sameOwner":true,"open":true,"allowed":false},{"state":"incompatible","sameOwner":true,"open":true,"allowed":false},{"state":"compatible","sameOwner":true,"open":true,"allowed":true},{"state":"compatible","sameOwner":false,"open":true,"allowed":false},{"state":"compatible","sameOwner":true,"open":false,"allowed":false}]}

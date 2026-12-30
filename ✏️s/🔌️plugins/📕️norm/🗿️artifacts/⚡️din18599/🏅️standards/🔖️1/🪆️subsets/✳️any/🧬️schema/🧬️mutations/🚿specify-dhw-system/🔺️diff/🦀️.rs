@@ -19,5 +19,5 @@ pub fn diff(payload: &SpecifyDhwSystem, base: &Din18599Snapshot) -> protocol::Mu
             energy_carrier: (old.energy_carrier != new.energy_carrier).then(|| new.energy_carrier.clone()),
         }),
         ..Default::default()
-    })
+    }.following(base))
 }

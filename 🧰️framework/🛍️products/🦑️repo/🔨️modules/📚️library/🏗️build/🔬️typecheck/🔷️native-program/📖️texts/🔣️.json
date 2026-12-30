@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "id": "typecheck-native",
+ "languages": [
+  "en",
+  "de"
+ ],
+ "messages": {
+  "compiler.missing": {
+   "en": "TypeScript {version} is not installed at {program}; run repo dependencies ensure. No older compiler is used instead",
+   "de": "TypeScript {version} fehlt unter {program}; repo dependencies ensure ausführen. Kein älterer Compiler springt ein"
+  },
+  "compiler.version": {
+   "en": "{program} is version {found}, admitted is {expected}; run repo dependencies ensure",
+   "de": "{program} hat Version {found}, zugelassen ist {expected}; repo dependencies ensure ausführen"
+  },
+  "compiler.hash": {
+   "en": "{program} has SHA-256 {found}…, admitted is {expected}…; run repo dependencies ensure",
+   "de": "{program} hat SHA-256 {found}…, zugelassen ist {expected}…; repo dependencies ensure ausführen"
+  },
+  "compiler.output-limit": {
+   "en": "The TypeScript compiler exceeded its {maximum}-byte output limit",
+   "de": "Die Ausgabe des TypeScript-Compilers überschritt die Grenze von {maximum} Bytes"
+  },
+  "capacity.never-fits": {
+   "en": "The type check needs {megabytes} MB, this machine can grant {room}",
+   "de": "Die Typprüfung braucht {megabytes} MB, dieser Rechner kann {room} zusagen"
+  },
+  "capacity.ended": {
+   "en": "The type check was ended for memory at {megabytes} MB and this machine cannot book more; this is no type error",
+   "de": "Die Typprüfung wurde bei {megabytes} MB wegen Speicher beendet, und dieser Rechner kann nicht mehr buchen; das ist kein Typfehler"
+  },
+  "capacity.within-outer": {
+   "en": "The type check expects {expected} MB, the outer booking holds {held} MB; it runs within that booking",
+   "de": "Die Typprüfung erwartet {expected} MB, die äußere Buchung hält {held} MB; sie läuft innerhalb dieser Buchung"
+  },
+  "capacity.ended-within": {
+   "en": "The type check was ended for memory: it expects {expected} MB, the outer booking holds {held} MB; this is no type error",
+   "de": "Die Typprüfung wurde wegen Speicher beendet: Sie erwartet {expected} MB, die äußere Buchung hält {held} MB; das ist kein Typfehler"
+  },
+  "capacity.short-grant": {
+   "en": "The type check was granted {granted} of {megabytes} MB",
+   "de": "Der Typprüfung wurden {granted} von {megabytes} MB zugesagt"
+  }
+ }
+}

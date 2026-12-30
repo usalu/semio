@@ -1,0 +1,86 @@
+{
+ "base": "http://127.0.0.1:6199/",
+ "route": "#/generation3d",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "settleSeconds": 20,
+ "profiles": [
+  {
+   "locale": "en-US",
+   "language": "en"
+  },
+  {
+   "locale": "de-DE",
+   "language": "de"
+  }
+ ],
+ "box": {
+  "example": "rectangle-extrude-volume",
+  "min": [
+   0,
+   0,
+   0
+  ],
+  "max": [
+   2,
+   2,
+   3
+  ],
+  "pairs": [
+   {
+    "from": [
+     0,
+     0,
+     3
+    ],
+    "to": [
+     2,
+     0,
+     3
+    ],
+    "en": "Measurement 1: distance 2, dx 2, dy 0, dz 0 (model units)",
+    "de": "Messung 1: Abstand 2, dx 2, dy 0, dz 0 (Modelleinheiten)"
+   },
+   {
+    "from": [
+     2,
+     0,
+     0
+    ],
+    "to": [
+     2,
+     0,
+     3
+    ],
+    "en": "Measurement 2: distance 3, dx 0, dy 0, dz 3 (model units)",
+    "de": "Messung 2: Abstand 3, dx 0, dy 0, dz 3 (Modelleinheiten)"
+   }
+  ]
+ },
+ "words": {
+  "en": {
+   "example": "extrude",
+   "section": "Section",
+   "flip": "Flip side",
+   "measure": "Measure",
+   "clear": "Clear measurements",
+   "sectionOn": "Section on",
+   "atHalf": "X axis at 0.5",
+   "first": "pick the first point",
+   "second": "first point set"
+  },
+  "de": {
+   "example": "extru",
+   "section": "Schnitt",
+   "flip": "Seite wechseln",
+   "measure": "Messen",
+   "clear": "Messungen löschen",
+   "sectionOn": "Schnitt an",
+   "atHalf": "X-Achse bei 0,5",
+   "first": "ersten Punkt wählen",
+   "second": "erster Punkt gesetzt"
+  }
+ }
+}

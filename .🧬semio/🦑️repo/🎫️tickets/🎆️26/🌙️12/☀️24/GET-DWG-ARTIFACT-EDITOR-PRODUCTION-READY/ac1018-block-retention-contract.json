@@ -1,0 +1,80 @@
+{
+  "description": "AC1018 BLOCK_HEADER metadata retention acceptance contract. Null means unknown provenance. Source frame indexes refer to r2004-block-header-loss.json; nonempty bytes are a synthetic opaque preview payload, not a decoded image.",
+  "sourceFrames": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/🧪️tests/🧫️fixtures/r2004-block-header-loss.json",
+  "cases": [
+    {
+      "id": "unknown",
+      "sourceFrame": null,
+      "legacyTableFlags": null,
+      "blockPreview": null,
+      "write": "reject"
+    },
+    {
+      "id": "empty-default-flags",
+      "sourceFrame": 0,
+      "legacyTableFlags": {
+        "sourceVersion": "AC1018",
+        "xref64": false,
+        "xrefIndexPlusOne": 0
+      },
+      "blockPreview": {
+        "sourceVersion": "AC1018",
+        "bytes": []
+      },
+      "write": "eligible"
+    },
+    {
+      "id": "empty-distinct-flags",
+      "sourceFrame": 1,
+      "legacyTableFlags": {
+        "sourceVersion": "AC1018",
+        "xref64": true,
+        "xrefIndexPlusOne": 7
+      },
+      "blockPreview": {
+        "sourceVersion": "AC1018",
+        "bytes": []
+      },
+      "write": "eligible"
+    },
+    {
+      "id": "nonempty-original-payload",
+      "sourceFrame": 2,
+      "legacyTableFlags": {
+        "sourceVersion": "AC1018",
+        "xref64": false,
+        "xrefIndexPlusOne": 0
+      },
+      "blockPreview": {
+        "sourceVersion": "AC1018",
+        "bytes": [
+          1,
+          2,
+          3
+        ]
+      },
+      "write": "reject-until-validity-proven"
+    },
+    {
+      "id": "unknown-preview",
+      "sourceFrame": null,
+      "legacyTableFlags": {
+        "sourceVersion": "AC1018",
+        "xref64": false,
+        "xrefIndexPlusOne": 0
+      },
+      "blockPreview": null,
+      "write": "reject"
+    },
+    {
+      "id": "unknown-flags",
+      "sourceFrame": null,
+      "legacyTableFlags": null,
+      "blockPreview": {
+        "sourceVersion": "AC1018",
+        "bytes": []
+      },
+      "write": "reject"
+    }
+  ]
+}

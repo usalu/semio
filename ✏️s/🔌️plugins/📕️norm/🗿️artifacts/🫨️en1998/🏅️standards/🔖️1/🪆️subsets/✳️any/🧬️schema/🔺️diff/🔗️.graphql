@@ -26,6 +26,42 @@ type En1998Diff {
   pierBases: JSON!
   criticalRegions: JSON!
   cases: CaseRowDelta!
+  tankShellAssessments: JSON!
+  statedZeros: StatedZerosRows
+}
+type StatedZerosRows {
+  stated: [StatedZero!]!
+  withdrawn: [String!]!
+}
+type En1998TankShellAssessmentDelta {
+  removed: [En1998TankShellAssessmentRemoval!]!
+  inserted: [En1998TankShellAssessmentInsertion!]!
+  moved: [En1998TankShellAssessmentRelocation!]!
+  modified: [En1998TankShellAssessmentModification!]!
+}
+type En1998TankShellAssessmentRemoval {
+  id: String!
+  index: UInt32!
+}
+type En1998TankShellAssessmentInsertion {
+  index: UInt32!
+  row: En1998TankShellAssessment!
+}
+type En1998TankShellAssessmentRelocation {
+  id: String!
+  from: UInt32!
+  to: UInt32!
+}
+type En1998TankShellAssessmentModification {
+  id: String!
+  patch: En1998TankShellAssessmentPatch!
+}
+type En1998TankShellAssessmentPatch {
+  tankId: String
+  scope: String
+  heightM: Float
+  rosterSource: String
+  sections: [En1998TankShellSection!]
 }
 type En1998SystemDelta {
   removed: [En1998SystemRemoval!]!
@@ -226,6 +262,9 @@ type En1998BuildingPatch {
   tieDownMomentNm: Float
   storeyStiffnessBasis: String
   storeyStiffnessRatio: Float
+  nonstructuralGammaA: Float
+  analysisMethod: JSON
+  structuralModel: JSON
 }
 type En1998BridgeDelta {
   removed: [En1998BridgeRemoval!]!
@@ -256,7 +295,6 @@ type En1998BridgePatch {
   vRdN: Float
   bearingDRdM: Float
   permanentGkN: Float
-  correlatedOccupancy: Boolean
   variables: En1998VariableActionDelta
   pierHeightM: Float
   pierMomentRdNm: Float
@@ -266,6 +304,7 @@ type En1998BridgePatch {
   importanceClass: Float
   verticalPeriodS: Float
   pierCrackedInertiaRatio: Float
+  bearingOffsetDisplacementM: Float
 }
 type En1998AssessmentDelta {
   removed: [En1998AssessmentRemoval!]!
@@ -321,6 +360,9 @@ type En1998AssessmentPatch {
   shearForceDemandN: Float
   intermediateSteelAreaM2: JSON
   analysisMethod: JSON
+  retrofitChordRotationYieldRad: JSON
+  retrofitChordRotationUltimateRad: JSON
+  retrofitCapacitySource: JSON
 }
 type En1998SiloDelta {
   removed: [En1998SiloRemoval!]!
@@ -711,6 +753,7 @@ type En1998BearingPatch {
   dRdM: Float
   seatLengthM: Float
   minSupportLengthM: Float
+  offsetDisplacementM: Float
 }
 type En1998JointDelta {
   removed: [En1998JointRemoval!]
@@ -778,6 +821,7 @@ type En1998TieBeamPatch {
   steelDesignStrength: JSON
   relativeDisplacement: JSON
   displacementLimit: JSON
+  displacementLimitSource: JSON
 }
 type En1998SlopeDelta {
   removed: [En1998SlopeRemoval!]
@@ -843,6 +887,7 @@ type En1998IsolationSystemPatch {
   stiffnessNPerM: JSON
   yieldDisplacementM: JSON
   capacityM: JSON
+  offsetDisplacementM: JSON
 }
 type En1998PierBaseDelta {
   removed: [En1998PierBaseRemoval!]

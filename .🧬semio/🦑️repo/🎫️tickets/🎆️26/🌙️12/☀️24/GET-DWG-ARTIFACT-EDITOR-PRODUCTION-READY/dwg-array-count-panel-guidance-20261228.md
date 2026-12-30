@@ -1,0 +1,11 @@
+# Array count guidance in the DWG Properties panel
+
+The English and German labels for rectangular rows, rectangular columns and polar array items now state that the field takes a whole number and show its minimum. The field still sends text to the native `set-tool-option` action on commit. This preserves the existing blank-field no-op and sends fractional, malformed and out-of-range values to the native validator. Rows and columns start at 1. Polar items start at 2. The operation's separate copy limit still applies.
+
+The shared fixture defines six localized labels and sample field values. The native regression builds both actual Properties options columns and checks that every label sits on a node carrying the current value and text commit action. The existing interaction regression covers invalid edits and unchanged state after a refusal.
+
+The fixture test used JSDOM and the independent accessible-name implementation in `dom-accessibility-api`. It confirmed six names and the command minima, then was red on all three original live control labels (`20261228T111203993Z-36375-2hnqdw`). After the panel change, it passed all six checks and the source wiring (`20261228T111252412Z-37965-v3uk9h`). Both production Rust and native test files passed Tree-sitter parsing during installation (`20261228T111245630Z-37630-xabb4z`). The managed native test and actual React panel still await a runnable build.
+
+The test review found four direct dependencies missing from the panels test target. They were already inherited at the DWG workspace level. The panel target now declares them only for tests. The dependency check changed from four missing imports (`20261228T111508995Z-42650-q4xg0o`) to none (`20261228T111631078Z-45803-5rrc9t`). The native test now checks the actual input kind, value, blur policy, localized accessible name, Commit trigger, versioned action and matching option argument from the built node. The exact managed native test request is `20261228T111642633Z-46297-t0bco4`; its first admission is waiting. The native test has yet to run.
+
+The test request obtained an initial 688 MB reservation after 45 seconds. It then waited for 2,048 MB of tooling admission and was cancelled before compilation to release its reservation while the release remained queued. The test process exited 130 in the same run. The release process was left running.

@@ -1,0 +1,951 @@
+{
+  "source": "Values from the independent balance in 🔮️oracles/⚖️compliance. A verdict 'pass' waits as unverified until the registry holds the statutory numbers as verified.",
+  "envelope": [
+    {
+      "name": "house as shipped",
+      "example": "compliant-detached",
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.23912942173268376,
+        "limit": 0.342438042787545,
+        "verdict": "pass"
+      }
+    },
+    {
+      "name": "weak roof recorded",
+      "example": "compliant-detached",
+      "elements": {
+        "roof": {
+          "uValueWM2k": 0.6
+        }
+      },
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.38528489726752807,
+        "limit": 0.342438042787545,
+        "verdict": "fail"
+      }
+    },
+    {
+      "name": "weak roof forgotten",
+      "example": "compliant-detached",
+      "without": [
+        "roof"
+      ],
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.27132257063023907,
+        "limit": 0.38548587395218875,
+        "verdict": "open"
+      }
+    },
+    {
+      "name": "three walls and half the floor forgotten",
+      "example": "compliant-detached",
+      "without": [
+        "wall-n",
+        "wall-e",
+        "wall-w"
+      ],
+      "elements": {
+        "roof": {
+          "areaM2": 75.0
+        },
+        "floor": {
+          "areaM2": 70.0
+        }
+      },
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.2877663068981699,
+        "limit": 0.4087048334115439,
+        "verdict": "open"
+      }
+    },
+    {
+      "name": "same gaps with an understated volume",
+      "example": "compliant-detached",
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.29331856228458886,
+        "limit": 0.41627277203348106,
+        "verdict": "open"
+      },
+      "without": [
+        "wall-n",
+        "wall-e",
+        "wall-w"
+      ],
+      "elements": {
+        "roof": {
+          "areaM2": 70.0
+        },
+        "floor": {
+          "areaM2": 65.0
+        }
+      },
+      "document": {
+        "heatedVolumeM3": 180.0
+      },
+      "zones": {
+        "zone-living": {
+          "volumeM3": 170.0
+        }
+      }
+    },
+    {
+      "name": "mid-terrace house with walls to heated neighbours",
+      "example": "compliant-detached",
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.24077230692326917,
+        "limit": 0.3446763309172707,
+        "verdict": "pass"
+      },
+      "elements": {
+        "wall-e": {
+          "adjacency": "Heated"
+        },
+        "wall-w": {
+          "adjacency": "Heated"
+        }
+      },
+      "document": {
+        "attachment": "MidTerrace"
+      }
+    },
+    {
+      "name": "weak north zone recorded",
+      "example": "compliant-two-zone",
+      "elements": {
+        "wall-n": {
+          "uValueWM2k": 2.8
+        },
+        "win-n": {
+          "uValueWM2k": 2.8
+        }
+      },
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.4939483160347384,
+        "limit": 0.342438042787545,
+        "verdict": "fail"
+      }
+    },
+    {
+      "name": "components of the north zone forgotten",
+      "example": "compliant-two-zone",
+      "without": [
+        "wall-n",
+        "win-n"
+      ],
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.22955199245460975,
+        "limit": 0.3294152322565433,
+        "verdict": "open"
+      }
+    },
+    {
+      "name": "north zone with a component to its heated neighbour only",
+      "example": "compliant-two-zone",
+      "without": [
+        "wall-n",
+        "win-n"
+      ],
+      "add": [
+        {
+          "like": "wall-e",
+          "fields": {
+            "id": "partition",
+            "adjacency": "Heated",
+            "areaM2": 20.0,
+            "zoneId": "zone-office"
+          }
+        }
+      ],
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.22955199245460975,
+        "limit": 0.3294152322565433,
+        "verdict": "pass"
+      }
+    },
+    {
+      "name": "ground slab facing outdoor air",
+      "example": "compliant-detached",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.28
+        },
+        "Roof": {
+          "uValueWM2k": 0.2
+        },
+        "Window": {
+          "uValueWM2k": 1.3
+        },
+        "Door": {
+          "uValueWM2k": 1.8
+        }
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabInterior",
+          "adjacency": "Outdoor",
+          "uValueWM2k": 0.35
+        }
+      },
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.36395467062063125,
+        "limit": 0.3631963567040881,
+        "verdict": "fail"
+      }
+    },
+    {
+      "name": "well insulated slab facing outdoor air",
+      "example": "compliant-detached",
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.2687841558991739,
+        "limit": 0.3631963567040881,
+        "verdict": "pass"
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabInterior",
+          "adjacency": "Outdoor"
+        }
+      }
+    },
+    {
+      "name": "negative bridges below the category",
+      "example": "compliant-detached",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.36
+        },
+        "Roof": {
+          "uValueWM2k": 0.2
+        },
+        "Window": {
+          "uValueWM2k": 1.3
+        },
+        "Door": {
+          "uValueWM2k": 1.8
+        }
+      },
+      "elements": {
+        "floor": {
+          "uValueWM2k": 0.35
+        }
+      },
+      "document": {
+        "deltaUWbWM2k": 0.1,
+        "thermalBridgeCorrection": {
+          "category": "B",
+          "coverageConfirmed": true,
+          "bridges": [
+            {
+              "id": "corner",
+              "source": "Detail C",
+              "lengthM": 130.0,
+              "actualPsiWMk": -0.1,
+              "referencePsiWMk": null
+            }
+          ]
+        }
+      },
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.3488731201016734,
+        "limit": 0.342438042787545,
+        "verdict": "open"
+      }
+    },
+    {
+      "name": "bridges of the category alone",
+      "example": "compliant-detached",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.36
+        },
+        "Roof": {
+          "uValueWM2k": 0.2
+        },
+        "Window": {
+          "uValueWM2k": 1.3
+        },
+        "Door": {
+          "uValueWM2k": 1.8
+        }
+      },
+      "elements": {
+        "floor": {
+          "uValueWM2k": 0.35
+        }
+      },
+      "document": {
+        "deltaUWbWM2k": 0.1,
+        "thermalBridgeCorrection": {
+          "category": "B",
+          "coverageConfirmed": true,
+          "bridges": [
+            {
+              "id": "corner",
+              "source": "Detail C",
+              "lengthM": 0.0,
+              "actualPsiWMk": -0.1,
+              "referencePsiWMk": null
+            }
+          ]
+        }
+      },
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.3488731201016734,
+        "limit": 0.342438042787545,
+        "verdict": "fail"
+      }
+    },
+    {
+      "name": "negative bridges below zero count with the category value",
+      "example": "compliant-detached",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.36
+        },
+        "Roof": {
+          "uValueWM2k": 0.2
+        },
+        "Window": {
+          "uValueWM2k": 1.3
+        },
+        "Door": {
+          "uValueWM2k": 1.8
+        }
+      },
+      "elements": {
+        "floor": {
+          "uValueWM2k": 0.35
+        }
+      },
+      "document": {
+        "deltaUWbWM2k": 0.1,
+        "thermalBridgeCorrection": {
+          "category": "B",
+          "coverageConfirmed": true,
+          "bridges": [
+            {
+              "id": "corner",
+              "source": "Detail C",
+              "lengthM": 150.0,
+              "actualPsiWMk": -0.1,
+              "referencePsiWMk": null
+            }
+          ]
+        }
+      },
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.3488731201016734,
+        "limit": 0.342438042787545,
+        "verdict": "open"
+      }
+    },
+    {
+      "name": "negative corners on a good envelope",
+      "example": "compliant-detached",
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.23912942173268376,
+        "limit": 0.342438042787545,
+        "verdict": "pass"
+      },
+      "document": {
+        "deltaUWbWM2k": 0.1,
+        "thermalBridgeCorrection": {
+          "category": "B",
+          "coverageConfirmed": true,
+          "bridges": [
+            {
+              "id": "corner",
+              "source": "Detail C",
+              "lengthM": 130.0,
+              "actualPsiWMk": -0.1,
+              "referencePsiWMk": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one negative corner among other bridges",
+      "example": "compliant-detached",
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.2793751323872061,
+        "limit": 0.342438042787545,
+        "verdict": "pass"
+      },
+      "document": {
+        "deltaUWbWM2k": 0.1,
+        "thermalBridgeCorrection": {
+          "category": "B",
+          "coverageConfirmed": true,
+          "bridges": [
+            {
+              "id": "corner",
+              "source": "Detail C",
+              "lengthM": 10.0,
+              "actualPsiWMk": -0.1,
+              "referencePsiWMk": null
+            },
+            {
+              "id": "reveal",
+              "source": "Detail R",
+              "lengthM": 100.0,
+              "actualPsiWMk": 0.3,
+              "referencePsiWMk": 0.1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "office recorded as residential",
+      "example": "compliant-detached",
+      "kinds": {
+        "Window": {
+          "uValueWM2k": 2.4
+        }
+      },
+      "zones": {
+        "zone-living": {
+          "usageProfile": "Office"
+        }
+      },
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.31284261808938785,
+        "limit": 0.342438042787545,
+        "verdict": "open"
+      }
+    },
+    {
+      "name": "house with a smaller office",
+      "example": "compliant-two-zone",
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.23912942173268376,
+        "limit": 0.342438042787545,
+        "verdict": "pass"
+      }
+    },
+    {
+      "name": "same office as non-residential",
+      "example": "compliant-detached",
+      "kinds": {
+        "Window": {
+          "uValueWM2k": 2.4
+        }
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabPerimeter"
+        }
+      },
+      "zones": {
+        "zone-living": {
+          "usageProfile": "Office"
+        }
+      },
+      "document": {
+        "buildingCategory": "NonResidential"
+      },
+      "check": "din18599.geg.mean-u.2.",
+      "expected": {
+        "value": 2.4,
+        "limit": 1.5,
+        "verdict": "fail"
+      }
+    },
+    {
+      "name": "dwelling recorded as non-residential",
+      "example": "cooled-office",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.28
+        },
+        "Roof": {
+          "uValueWM2k": 0.28
+        },
+        "Window": {
+          "uValueWM2k": 1.5
+        },
+        "Door": {
+          "uValueWM2k": 0.28
+        }
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabPerimeter",
+          "uValueWM2k": 0.35
+        }
+      },
+      "zones": {
+        "zone-living": {
+          "usageProfile": "WFH"
+        }
+      },
+      "check": "din18599.geg.mean-u.1.",
+      "expected": {
+        "value": 0.2448409471418321,
+        "limit": 0.28,
+        "verdict": "open"
+      }
+    },
+    {
+      "name": "same dwelling as residential",
+      "example": "cooled-office",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.28
+        },
+        "Roof": {
+          "uValueWM2k": 0.28
+        },
+        "Window": {
+          "uValueWM2k": 1.5
+        },
+        "Door": {
+          "uValueWM2k": 0.28
+        }
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabPerimeter",
+          "uValueWM2k": 0.35
+        }
+      },
+      "zones": {
+        "zone-living": {
+          "usageProfile": "WFH"
+        }
+      },
+      "document": {
+        "buildingCategory": "Residential",
+        "dhw": {
+          "dwellingCount": 1
+        }
+      },
+      "check": "din18599.geg.ht-prime",
+      "expected": {
+        "value": 0.38513763488218455,
+        "limit": 0.36988548777802244,
+        "verdict": "fail"
+      }
+    },
+    {
+      "name": "office with a smaller dwelling",
+      "example": "compliant-two-zone",
+      "check": "din18599.geg.mean-u.1.4034000000000000",
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabPerimeter"
+        }
+      },
+      "zones": {
+        "zone-living": {
+          "usageProfile": "Office"
+        },
+        "zone-office": {
+          "usageProfile": "WFH"
+        }
+      },
+      "document": {
+        "buildingCategory": "NonResidential"
+      },
+      "expected": {
+        "value": 0.15767052450135435,
+        "limit": 0.28,
+        "verdict": "pass"
+      }
+    },
+    {
+      "name": "office with a good envelope",
+      "example": "cooled-office",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.2
+        },
+        "Roof": {
+          "uValueWM2k": 0.2
+        },
+        "Window": {
+          "uValueWM2k": 1.3
+        },
+        "Door": {
+          "uValueWM2k": 0.2
+        }
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabPerimeter",
+          "uValueWM2k": 0.2
+        }
+      },
+      "check": "din18599.geg.mean-u.1.",
+      "expected": {
+        "value": 0.1665151877541258,
+        "limit": 0.28,
+        "verdict": "pass"
+      }
+    },
+    {
+      "name": "whole slab as interior part",
+      "example": "cooled-office",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.2
+        },
+        "Roof": {
+          "uValueWM2k": 0.2
+        },
+        "Window": {
+          "uValueWM2k": 1.3
+        },
+        "Door": {
+          "uValueWM2k": 0.2
+        }
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabInterior",
+          "uValueWM2k": 2.0
+        }
+      },
+      "check": "din18599.geg.mean-u.1.",
+      "expected": {
+        "value": 0.2,
+        "limit": 0.28,
+        "verdict": "open",
+        "basisOpen": true
+      }
+    },
+    {
+      "name": "whole slab as edge part",
+      "example": "cooled-office",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.2
+        },
+        "Roof": {
+          "uValueWM2k": 0.2
+        },
+        "Window": {
+          "uValueWM2k": 1.3
+        },
+        "Door": {
+          "uValueWM2k": 0.2
+        }
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabPerimeter",
+          "uValueWM2k": 2.0
+        }
+      },
+      "check": "din18599.geg.mean-u.1.",
+      "expected": {
+        "value": 0.46787849796699355,
+        "limit": 0.28,
+        "verdict": "fail"
+      }
+    },
+    {
+      "name": "large slab with its edge strip",
+      "example": "cooled-office",
+      "check": "din18599.geg.mean-u.1.",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.2
+        },
+        "Roof": {
+          "uValueWM2k": 0.2
+        },
+        "Window": {
+          "uValueWM2k": 1.3
+        },
+        "Door": {
+          "uValueWM2k": 0.2
+        }
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabPerimeter",
+          "areaM2": 400.0,
+          "uValueWM2k": 0.2
+        },
+        "roof": {
+          "areaM2": 600.0
+        }
+      },
+      "add": [
+        {
+          "like": "floor",
+          "fields": {
+            "id": "slab-core",
+            "kind": "GroundSlabInterior",
+            "areaM2": 200.0
+          }
+        }
+      ],
+      "expected": {
+        "value": 0.16454215051857105,
+        "limit": 0.28,
+        "verdict": "pass"
+      }
+    },
+    {
+      "name": "office at 20 degrees",
+      "example": "cooled-office",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.45
+        },
+        "Roof": {
+          "uValueWM2k": 0.45
+        },
+        "Window": {
+          "uValueWM2k": 2.0
+        },
+        "Door": {
+          "uValueWM2k": 0.45
+        }
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabPerimeter",
+          "uValueWM2k": 0.45
+        }
+      },
+      "check": "din18599.geg.mean-u.1.",
+      "expected": {
+        "value": 0.37465917244678304,
+        "limit": 0.28,
+        "verdict": "fail"
+      }
+    },
+    {
+      "name": "office at 18 degrees",
+      "example": "cooled-office",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.45
+        },
+        "Roof": {
+          "uValueWM2k": 0.45
+        },
+        "Window": {
+          "uValueWM2k": 2.0
+        },
+        "Door": {
+          "uValueWM2k": 0.45
+        }
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabPerimeter",
+          "uValueWM2k": 0.45
+        }
+      },
+      "zones": {
+        "zone-living": {
+          "thetaIHeatC": 18.0
+        }
+      },
+      "check": "din18599.geg.mean-u.1.",
+      "expected": {
+        "value": 0.37465917244678304,
+        "limit": 0.5,
+        "verdict": "open"
+      }
+    },
+    {
+      "name": "office at 18 degrees within the stricter limit",
+      "example": "cooled-office",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.2
+        },
+        "Roof": {
+          "uValueWM2k": 0.2
+        },
+        "Window": {
+          "uValueWM2k": 1.3
+        },
+        "Door": {
+          "uValueWM2k": 0.2
+        }
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabPerimeter",
+          "uValueWM2k": 0.2
+        }
+      },
+      "check": "din18599.geg.mean-u.1.",
+      "expected": {
+        "value": 0.1665151877541258,
+        "limit": 0.5,
+        "verdict": "pass"
+      },
+      "zones": {
+        "zone-living": {
+          "thetaIHeatC": 18.0
+        }
+      }
+    },
+    {
+      "name": "logistics hall at 18 degrees",
+      "example": "cooled-office",
+      "kinds": {
+        "Wall": {
+          "uValueWM2k": 0.45
+        },
+        "Roof": {
+          "uValueWM2k": 0.45
+        },
+        "Window": {
+          "uValueWM2k": 2.0
+        },
+        "Door": {
+          "uValueWM2k": 0.45
+        }
+      },
+      "elements": {
+        "floor": {
+          "kind": "GroundSlabPerimeter",
+          "uValueWM2k": 0.45
+        }
+      },
+      "zones": {
+        "zone-living": {
+          "thetaIHeatC": 18.0,
+          "occupancyProfile": "logisticsHall2018"
+        }
+      },
+      "check": "din18599.geg.mean-u.1.",
+      "expected": {
+        "value": 0.37465917244678304,
+        "limit": 0.5,
+        "verdict": "pass"
+      }
+    }
+  ],
+  "energy": [
+    {
+      "name": "house as shipped",
+      "example": "compliant-detached",
+      "disclosed": false,
+      "expected": {
+        "qHKwh": 8537.36700563871,
+        "qPKwh": 2687.1249580713984
+      }
+    },
+    {
+      "name": "glazing to a heated neighbour gains no sun",
+      "example": "compliant-detached",
+      "add": [
+        {
+          "like": "win-s",
+          "fields": {
+            "id": "inner",
+            "areaM2": 20.0,
+            "adjacency": "Heated"
+          }
+        }
+      ],
+      "disclosed": false,
+      "expected": {
+        "qHKwh": 8537.36700563871,
+        "qPKwh": 2687.1249580713984
+      }
+    },
+    {
+      "name": "gas hot water beside a heat pump",
+      "example": "compliant-detached",
+      "document": {
+        "heating": {
+          "generationEfficiency": 4.0,
+          "energyCarrier": "electricity"
+        },
+        "dhw": {
+          "energyCarrier": "natural_gas"
+        }
+      },
+      "disclosed": false,
+      "expected": {
+        "qHKwh": 8537.36700563871,
+        "qPKwh": 6214.590711118862
+      }
+    },
+    {
+      "name": "98 entered for 0.98",
+      "example": "compliant-detached",
+      "document": {
+        "heating": {
+          "generationEfficiency": 98.0
+        }
+      },
+      "disclosed": true,
+      "expected": {
+        "qHKwh": 8537.36700563871,
+        "qPKwh": 2644.18245890997
+      }
+    },
+    {
+      "name": "distribution entered in percent",
+      "example": "compliant-detached",
+      "document": {
+        "heating": {
+          "distributionEfficiency": 96.0
+        }
+      },
+      "disclosed": true,
+      "expected": {
+        "qHKwh": 8537.36700563871,
+        "qPKwh": 2601.2399597485423
+      }
+    },
+    {
+      "name": "negative storage loss",
+      "example": "compliant-detached",
+      "document": {
+        "dhw": {
+          "storageLossKwhA": -9000.0
+        }
+      },
+      "disclosed": true,
+      "expected": {
+        "qHKwh": 8537.36700563871,
+        "qPKwh": 2645.0960291528922
+      }
+    },
+    {
+      "name": "negative fan power",
+      "example": "compliant-detached",
+      "document": {
+        "ventilation": {
+          "fanPowerW": -60.0
+        }
+      },
+      "disclosed": true,
+      "expected": {
+        "qHKwh": 8537.36700563871,
+        "qPKwh": 2147.1249580713984
+      }
+    }
+  ]
+}

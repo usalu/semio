@@ -1,0 +1,503 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json
+index e7d4a58..e525369 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json
+@@ -1429,6 +1429,7 @@
+             "pattern": "^[0-9a-f]{64}$"
+           }
+         },
++        "recent": {"type": "object", "additionalProperties": false, "required": ["spareBytes", "keepBytes", "entries"], "description": "Why recently used entries fell: the bytes spare above the hard disk watermark (negative below it), the bytes of recent entries the eviction kept and how many recent entries it took.", "properties": {"spareBytes": {"type": "integer"}, "keepBytes": {"type": "integer", "minimum": 0}, "entries": {"type": "integer", "minimum": 0}}},
+         "omittedUnitKeys": {
+           "type": "integer",
+           "minimum": 0
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🔣️.json
+index 974cca0..82b2314 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🔣️.json
+@@ -54,7 +54,7 @@
+         "holderRenewMs": 900000,
+         "holderCacheMs": 30000,
+         "holderProtectedShare": 0.4,
+-        "recent": {"windowMs": 86400000, "keepBytes": 21474836480, "hardMarginBytes": 3221225472},
++        "recent": {"windowMs": 86400000, "keepBytes": 21474836480, "hardMarginBytes": 3221225472, "pressedShare": 0.5, "pressedKeepBytes": 8589934592, "pressedAgeBucketMs": 3600000},
+         "admissionBudgetMs": 15000,
+         "highWatermark": 0.9,
+         "lowWatermark": 0.75,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🟦️.ts
+index ae51716..a273646 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🟦️.ts
+@@ -13,7 +13,7 @@ export type CasRoleSizingV1=Readonly<{id:CasRoleV1;sharePercent:number;freePerce
+ /** 📐️ How the cap in force is sized: the floor of a role is `transientBytes` + `releases` x `releaseBytes` (+ `serverBytes` for the server host); a role record in the store lives `roleTtlMs` unless renewed; the floor of a role's hard reserve never exceeds `reserveFloorMaxPercent` of the partition, so the reserve scales down with a small volume; the cap in force also keeps `growthMarginPercent` of the partition free above the reserve for what the store does not own (sparse volume images that never return blocks, builds, temporaries), 3 % being about 28 GiB on the 926 GiB host, two hours of the 12 GiB/h those consumers measured on 2026-12-19 (single source: the sibling schema document, definition `Policy`). */
+ export type CasSizingV1=Readonly<{transientBytes:number;releaseBytes:number;serverBytes:number;roleTtlMs:number;reserveFloorMaxPercent:number;defaultRole:CasRoleV1;roles:readonly CasRoleSizingV1[]}>;
+ /** 🗄️ The size cap (the declared ceiling; the cap in force is `casEffectiveCapBytesV1`: the larger of the role's share of the partition and the role's floor, at most what the host can give while it stays below its high watermark, never below `minimumCapBytes` and never above this ceiling), watermarks, grace times and cadences of the host-wide store (single source: the sibling schema document, definition `Policy`). */
+-export type CasPolicyV1=Readonly<{recent:Readonly<{windowMs:number;keepBytes:number;hardMarginBytes:number}>;version:1;capBytes:number;minimumCapBytes:number;sizing:CasSizingV1;enforceTickMilliseconds:number;volumeReliefReserveFactor:number;incrementBytes:number;transientLeaseMs:number;transientGraceMs:number;requesterLeaseMs:number;transientSegmentBytes:number;sweepEveryMs:number;watermarkTickMs:number;watermarkDebounceMs:number;watermarkStallMs:number;sweepStepBytes:number;sliceMilliseconds:number;sliceShards:number;sliceCooldownMs:number;sliceConcurrency:number;holderTtlMs:number;holderRenewMs:number;holderCacheMs:number;holderProtectedShare:number;admissionBudgetMs:number;highWatermark:number;lowWatermark:number;partition:CasPartitionPolicyV1;heldCapBytes?:number;minAgeMs:number;leaseMaxMs:number;touchGranularityMs:number;temporaryMaxAgeMs:number;ledgerQuietMs:number;lockStaleMs:number;lockProgressStaleMs:number;lockWaitMs:number;progressMs:number;checkEvery:number;statConcurrency:number;walkConcurrency:number;walkBuffer:number;fanOutHexLength:number;areas:readonly CasAreaPolicyV1[]}>;
++export type CasPolicyV1=Readonly<{recent:Readonly<{windowMs:number;keepBytes:number;hardMarginBytes:number;pressedShare:number;pressedKeepBytes:number;pressedAgeBucketMs:number}>;version:1;capBytes:number;minimumCapBytes:number;sizing:CasSizingV1;enforceTickMilliseconds:number;volumeReliefReserveFactor:number;incrementBytes:number;transientLeaseMs:number;transientGraceMs:number;requesterLeaseMs:number;transientSegmentBytes:number;sweepEveryMs:number;watermarkTickMs:number;watermarkDebounceMs:number;watermarkStallMs:number;sweepStepBytes:number;sliceMilliseconds:number;sliceShards:number;sliceCooldownMs:number;sliceConcurrency:number;holderTtlMs:number;holderRenewMs:number;holderCacheMs:number;holderProtectedShare:number;admissionBudgetMs:number;highWatermark:number;lowWatermark:number;partition:CasPartitionPolicyV1;heldCapBytes?:number;minAgeMs:number;leaseMaxMs:number;touchGranularityMs:number;temporaryMaxAgeMs:number;ledgerQuietMs:number;lockStaleMs:number;lockProgressStaleMs:number;lockWaitMs:number;progressMs:number;checkEvery:number;statConcurrency:number;walkConcurrency:number;walkBuffer:number;fanOutHexLength:number;areas:readonly CasAreaPolicyV1[]}>;
+ /** 🗣️ The EN+DE texts of the store; the schema document is their single source. */
+ export const CAS_MESSAGES_V1=Object.freeze(schema.definitions.Messages.const);
+ /** 🗄️ The default policy: a 256 GiB object cap ceiling, 90 % high and 75 % low watermark. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts
+index 9fb59a1..ade7a44 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts
+@@ -12,7 +12,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {CAS_GRAPH_CLOSURE_AREA_V1,CAS_POLICY_V1,casTextV1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
+ import {casBeatDueV1,casBeatEveryMillisecondsV1,casLockHolderStateV1} from "./🧊️stall/🟦️.ts";
+ import {createCasPlannerV1,type CasPlanTotalsV1,type CasReasonV1} from "./🧮️plan.ts";
+-import {casKeeperCountSyncV1,casLinksBeyondKeepersV1,planCasHolderEvictionV1,readCasHeldV1,reconcileCasKeepersV1,recordCasHolderEvictionV1,resetCasHeldCacheV1,type CasHeldV1,type CasHolderPlanBlobV1} from "../🫂️holders/🟦️.ts";
++import {casKeeperCountSyncV1,casRecentKeepBytesV1,casLinksBeyondKeepersV1,planCasHolderEvictionV1,readCasHeldV1,reconcileCasKeepersV1,recordCasHolderEvictionV1,resetCasHeldCacheV1,type CasHeldV1,type CasHolderPlanBlobV1} from "../🫂️holders/🟦️.ts";
+ import {pinnedUnitEntriesV1,UnitEvictionEvidenceV1} from "../🫂️holders/eviction.ts";
+ import {spooledUnitKeysV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📏️spool-size/🟦️.ts";
+ import {reclaimCasObjectsV1} from "../🪦️reclaim/🟦️.ts";
+@@ -161,7 +161,7 @@ async function freeAboveHardWatermark(root:string):Promise<number>{
+ /** 🫂️ The capacity stage, only for the store's own cap: when every object nobody references is gone and the cap still needs `need` bytes, the least recently used entries of the registered holders are removed, with measured compiler costs breaking the order within each age cohort, never below the protected share `holderProtectedShare` of the cap per live holder (their files first, recorded in the holder's own eviction log with the reason `capacity`, the pid and the role of the evicting process), then the objects no remaining entry references, a pin, a lease or a hard link keeps, and the minimum age protects, so no holder is ever left with an entry whose objects were taken behind its back. A dry run only counts. */
+ async function evictHolders(options:CasCollectOptionsV1,policy:CasPolicyV1,held:CasHeldV1,scanned:ReadonlyMap<string,CasHolderPlanBlobV1&{access:number}>,need:number,now:()=>number):Promise<CasHolderEvictionV1>{
+  const blobs=await heldOnDisk(options.root,policy,held,scanned),rows=held.entries.map(entry=>({id:entry.file,holder:entry.holder,access:entry.digests.reduce((latest,digest)=>Math.max(latest,blobs.get(digest)?.access??0),entry.digests.some(digest=>blobs.has(digest))?0:entry.mtimeMs),digests:entry.digests,...(entry.rebuildMs===undefined?{}:{rebuildMs:entry.rebuildMs})}));
+- const unsent=new Set(held.holders.flatMap(holder=>holder.kind==="unit-cache"?[...spooledUnitKeysV1(holder.root)]:[])),spare=await freeAboveHardWatermark(options.root),recent={sinceMs:now()-policy.recent.windowMs,keepBytes:spare>=policy.recent.hardMarginBytes?policy.recent.keepBytes:0};
++ const unsent=new Set(held.holders.flatMap(holder=>holder.kind==="unit-cache"?[...spooledUnitKeysV1(holder.root)]:[])),spare=await freeAboveHardWatermark(options.root),sinceMs=now()-policy.recent.windowMs,recent={sinceMs,keepBytes:casRecentKeepBytesV1(rows,blobs,sinceMs,spare,policy.recent),...spare<policy.recent.hardMarginBytes?{pressed:{ageBucketMs:policy.recent.pressedAgeBucketMs}}:{}};
+  const floor=casHolderFloorBytesV1(policy,held.holders.length),pinned=pinnedUnitEntriesV1(held,now(),spare<0),plan=planCasHolderEvictionV1(rows.map(row=>({...row,unsent:unsent.has(basename(dirname(row.id)))})),blobs,need,new Map(held.holders.map(holder=>[holder.holder,floor])),pinned,policy.minAgeMs,recent),summary={...holderSummary(held,blobs,pinned.size),protectedEntries:plan.protectedEntries};
+  if(plan.entries.length===0)return summary;
+  if(options.dryRun)return{...summary,evictedEntries:plan.entries.length,evictedBlobs:plan.digests.length,freedBytes:plan.freedBytes};
+@@ -179,7 +179,8 @@ async function evictHolders(options:CasCollectOptionsV1,policy:CasPolicyV1,held:
+  const fan=policy.fanOutHexLength,after=await readCasHeldV1(options.root,now(),options.signal),reclaim=await reclaimCasObjectsV1({root:options.root,policy,objectPath:hash=>join(options.root,"v1","o",hash.slice(0,fan),hash.slice(fan))},plan.digests,{now,signal:options.signal,held:after.digests});
+  for(const file of plan.entries){const holder=owner.get(file);if(holder!==undefined){const row=counts.get(holder)??{entries:0,bytes:0};row.entries++;counts.set(holder,row);}}
+  for(const digest of plan.digests){const holder=held.digests.get(digest),size=blobs.get(digest)?.size??0;if(holder!==undefined){const row=counts.get(holder)??{entries:0,bytes:0};row.bytes+=size;counts.set(holder,row);}}
+- for(const holder of held.holders){const row=counts.get(holder.holder);if(row)await recordCasHolderEvictionV1(holder,{...row,...evidence.get(holder.holder)?.fields()},now(),options.role);}
++ const young=new Set(rows.filter(row=>row.access>=sinceMs).map(row=>row.id));
++ for(const holder of held.holders){const row=counts.get(holder.holder);if(row)await recordCasHolderEvictionV1(holder,{...row,...evidence.get(holder.holder)?.fields(),recent:{spareBytes:spare,keepBytes:recent.keepBytes,entries:plan.entries.filter(file=>owner.get(file)===holder.holder&&young.has(file)).length}},now(),options.role);}
+  return{...summary,evictedEntries:removed,evictedBlobs:reclaim.entries,freedBytes:reclaim.bytes};
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🟦️.ts
+index 0f5ecb9..790b02f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🟦️.ts
+@@ -12,7 +12,7 @@ import {CAS_SLICE_PORTS_V1,runCasSlicedV1} from "./⏱️slice/🟦️.ts";
+ import type {CasPolicyV1} from "../🧬️schema/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ 
+-export {planCasHolderEvictionV1,protectCasHolderEntriesV1} from "./🧮️plan.ts";
++export {casRecentKeepBytesV1,planCasHolderEvictionV1,protectCasHolderEntriesV1} from "./🧮️plan.ts";
+ export type {CasHolderPlanBlobV1,CasHolderPlanEntryV1,CasHolderPlanV1} from "./🧮️plan.ts";
+ 
+ const unitProvenance=compileJsonSchemaSubset(unitSchema.definitions.Provenance,unitSchema);
+@@ -136,10 +136,10 @@ export function readCasHeldCachedV1(root:string,policy:Pick<CasPolicyV1,"holderC
+ export const resetCasHeldCacheV1=():void=>{cached.clear();};
+ 
+ /** 🫂️ Appends the capacity eviction of a holder to its own eviction log, with the reason `capacity`, the evicting process and its role (`guard`, `operator`, `recovery` or `collector`) so a loss can be attributed. Best effort, never throws. */
+-export async function recordCasHolderEvictionV1(holder:CasHolderV1,counts:Readonly<{entries:number;bytes:number;unitKeys?:readonly string[];omittedUnitKeys?:number}>,nowMs:number,role:string="collector"):Promise<void>{
++export async function recordCasHolderEvictionV1(holder:CasHolderV1,counts:Readonly<{entries:number;bytes:number;unitKeys?:readonly string[];omittedUnitKeys?:number;recent?:Readonly<{spareBytes:number;keepBytes:number;entries:number}>}>,nowMs:number,role:string="collector"):Promise<void>{
+  try{
+   const line=JSON.stringify({version:1,atMs:nowMs,pid:process.pid,role,capacity:counts.entries,capacityBytes:counts.bytes,reason:"capacity",
+-   ...(counts.unitKeys?{unitKeys:counts.unitKeys,omittedUnitKeys:counts.omittedUnitKeys}:{})});
++   ...(counts.unitKeys?{unitKeys:counts.unitKeys,omittedUnitKeys:counts.omittedUnitKeys}:{}),...(counts.recent?{recent:counts.recent}:{})});
+   if(holder.kind==="unit-cache")appendUnitHistoryV1(holder.evictionLog,line);
+   else{await mkdir(dirname(holder.evictionLog),{recursive:true});await appendFile(holder.evictionLog,line+"\n");}
+  }catch{}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.json
+new file mode 100644
+index 0000000..04dfd52
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.json
+@@ -0,0 +1,269 @@
++{
++ "ageBucketMs": 3600000,
++ "policy": {
++  "keepBytes": 21474836480,
++  "hardMarginBytes": 3221225472,
++  "pressedShare": 0.5,
++  "pressedKeepBytes": 8589934592
++ },
++ "cases": [
++  {
++   "name": "below the reserve with recent units: half of the working set stays",
++   "entries": [
++    {
++     "id": "big-old",
++     "access": 360000001,
++     "digests": [
++      "a"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "small-old",
++     "access": 360000002,
++     "digests": [
++      "b"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "mid",
++     "access": 363600000,
++     "digests": [
++      "c"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "new",
++     "access": 367200000,
++     "digests": [
++      "d"
++     ],
++     "holder": "h"
++    }
++   ],
++   "blobs": {
++    "a": {
++     "size": 3221225472,
++     "freeable": true
++    },
++    "b": {
++     "size": 1073741824,
++     "freeable": true
++    },
++    "c": {
++     "size": 2147483648,
++     "freeable": true
++    },
++    "d": {
++     "size": 2147483648,
++     "freeable": true
++    }
++   },
++   "sinceMs": 360000000,
++   "spareBytes": 1073741824,
++   "need": 17179869184,
++   "keepBytes": 4294967296,
++   "evicted": [
++    "big-old",
++    "small-old"
++   ]
++  },
++  {
++   "name": "below the hard watermark: still frees the deficit",
++   "entries": [
++    {
++     "id": "big-old",
++     "access": 360000001,
++     "digests": [
++      "a"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "small-old",
++     "access": 360000002,
++     "digests": [
++      "b"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "mid",
++     "access": 363600000,
++     "digests": [
++      "c"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "new",
++     "access": 367200000,
++     "digests": [
++      "d"
++     ],
++     "holder": "h"
++    }
++   ],
++   "blobs": {
++    "a": {
++     "size": 3221225472,
++     "freeable": true
++    },
++    "b": {
++     "size": 1073741824,
++     "freeable": true
++    },
++    "c": {
++     "size": 2147483648,
++     "freeable": true
++    },
++    "d": {
++     "size": 2147483648,
++     "freeable": true
++    }
++   },
++   "sinceMs": 360000000,
++   "spareBytes": -6442450944,
++   "need": 17179869184,
++   "keepBytes": 2147483648,
++   "evicted": [
++    "big-old",
++    "small-old",
++    "mid"
++   ]
++  },
++  {
++   "name": "below the hard watermark: older entries cover the deficit first",
++   "entries": [
++    {
++     "id": "stale",
++     "access": 1,
++     "digests": [
++      "s"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "big-old",
++     "access": 360000001,
++     "digests": [
++      "a"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "small-old",
++     "access": 360000002,
++     "digests": [
++      "b"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "mid",
++     "access": 363600000,
++     "digests": [
++      "c"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "new",
++     "access": 367200000,
++     "digests": [
++      "d"
++     ],
++     "holder": "h"
++    }
++   ],
++   "blobs": {
++    "a": {
++     "size": 3221225472,
++     "freeable": true
++    },
++    "b": {
++     "size": 1073741824,
++     "freeable": true
++    },
++    "c": {
++     "size": 2147483648,
++     "freeable": true
++    },
++    "d": {
++     "size": 2147483648,
++     "freeable": true
++    },
++    "s": {
++     "size": 5368709120,
++     "freeable": true
++    }
++   },
++   "sinceMs": 360000000,
++   "spareBytes": -5368709120,
++   "need": 17179869184,
++   "keepBytes": 4294967296,
++   "evicted": [
++    "stale",
++    "big-old",
++    "small-old"
++   ]
++  },
++  {
++   "name": "no recent units: everything needed goes, oldest first",
++   "entries": [
++    {
++     "id": "x",
++     "access": 1,
++     "digests": [
++      "a"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "y",
++     "access": 7200000,
++     "digests": [
++      "b"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "z",
++     "access": 7200001,
++     "digests": [
++      "c"
++     ],
++     "holder": "h"
++    }
++   ],
++   "blobs": {
++    "a": {
++     "size": 3221225472,
++     "freeable": true
++    },
++    "b": {
++     "size": 1073741824,
++     "freeable": true
++    },
++    "c": {
++     "size": 2147483648,
++     "freeable": true
++    },
++    "d": {
++     "size": 2147483648,
++     "freeable": true
++    }
++   },
++   "sinceMs": 360000000,
++   "spareBytes": 1073741824,
++   "need": 4294967296,
++   "keepBytes": 0,
++   "evicted": [
++    "x",
++    "z"
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.py
+new file mode 100644
+index 0000000..1e488c8
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.py
+@@ -0,0 +1,33 @@
++"""🛟️ Independent oracle of the recent budget under disk pressure and of the eviction order, from `pressed.json` on stdin."""
++import json, sys
++
++fixture = json.load(sys.stdin)
++policy, bucket = fixture["policy"], fixture["ageBucketMs"]
++answers = []
++for case in fixture["cases"]:
++    size = {name: blob["size"] for name, blob in case["blobs"].items()}
++    entries = case["entries"]
++    young = [entry for entry in entries if entry["access"] >= case["sinceMs"]]
++    recent = sum(size[entry["digests"][0]] for entry in young)
++    older = sum(size[entry["digests"][0]] for entry in entries if entry not in young)
++    keep = policy["keepBytes"]
++    if case["spareBytes"] < policy["hardMarginBytes"]:
++        missing = max(0, -case["spareBytes"] - older)
++        keep = max(0, min(policy["pressedKeepBytes"], int(recent * policy["pressedShare"]), recent - missing))
++    kept, held = set(), 0
++    for entry in sorted(young, key=lambda row: -row["access"]):
++        if held >= keep:
++            break
++        kept.add(entry["id"])
++        held += size[entry["digests"][0]]
++    order = sorted(entries, key=lambda row: (row in young, row["access"] // bucket, -size[row["digests"][0]], row["access"]))
++    gone, freed = [], 0
++    for entry in order:
++        if freed >= case["need"]:
++            break
++        if entry["id"] in kept:
++            continue
++        gone.append(entry["id"])
++        freed += size[entry["digests"][0]]
++    answers.append({"keepBytes": keep, "evicted": gone})
++print(json.dumps(answers))
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.test.ts
+new file mode 100644
+index 0000000..d54b7eb
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.test.ts
+@@ -0,0 +1,25 @@
++/** 🛟️ Tests for what the capacity eviction keeps of the recent working set under disk pressure. */
++import{expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{fileURLToPath}from"node:url";
++import{testPythonV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import{casRecentKeepBytesV1,planCasHolderEvictionV1}from"../🧮️plan.ts";
++import{CAS_POLICY_V1}from"../../🧬️schema/🟦️.ts";
++import fixture from"./pressed.json"with{type:"json"};
++
++test("every pressure case keeps the declared bytes, evicts in the declared order and agrees with the independent oracle",()=>{
++ const ours=fixture.cases.map(row=>{
++  const blobs=new Map(Object.entries(row.blobs)),keepBytes=casRecentKeepBytesV1(row.entries,blobs,row.sinceMs,row.spareBytes,fixture.policy);
++  const plan=planCasHolderEvictionV1(row.entries,blobs,row.need,new Map(),new Set(),0,{sinceMs:row.sinceMs,keepBytes,pressed:{ageBucketMs:fixture.ageBucketMs}});
++  return{keepBytes,evicted:plan.entries};
++ });
++ ours.forEach((answer,index)=>expect(answer,fixture.cases[index]!.name).toEqual({keepBytes:fixture.cases[index]!.keepBytes,evicted:fixture.cases[index]!.evicted}));
++ const oracle=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./pressed.py",import.meta.url))],{input:JSON.stringify(fixture),encoding:"utf8"});
++ expect(oracle.status,oracle.stderr).toBe(0);
++ expect(JSON.parse(oracle.stdout)).toEqual(ours);
++});
++test("the declared policy keeps a smaller budget under pressure than with room",()=>{
++ expect(CAS_POLICY_V1.recent.pressedKeepBytes).toBeLessThan(CAS_POLICY_V1.recent.keepBytes);
++ expect(CAS_POLICY_V1.recent.pressedShare).toBeGreaterThan(0);
++ expect(CAS_POLICY_V1.recent.pressedShare).toBeLessThan(1);
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/value.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/value.test.ts
+index aed20dd..1bd0bfc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/value.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/value.test.ts
+@@ -32,7 +32,7 @@ test("capacity collection uses measured receipt provenance without changing its
+  const scratch=createTestScratchDirectoryV1("cas-holder-value"),root=join(scratch,"cas"),cache=join(scratch,"unit-cache");
+  const index=join(cache,unitSchema.definitions.Policy.const.layout.entries);
+  const size=1048576,now=2000000;
+- const policy={...CAS_POLICY_V1,capBytes:2*size-1,holderProtectedShare:0,areas:[]};
++ const policy={...CAS_POLICY_V1,capBytes:2*size-1,holderProtectedShare:0,areas:[],recent:{...CAS_POLICY_V1.recent,keepBytes:0,pressedKeepBytes:0}};
+  const hash=(source:Buffer|string)=>createHash("sha256").update(source).digest("hex");
+  const exists=(path:string)=>lstat(path).then(()=>true,error=>{if(error.code==="ENOENT")return false;throw error;});
+  const write=async(name:string,cost:number,access:number)=>{
+@@ -67,6 +67,9 @@ test("capacity collection uses measured receipt provenance without changing its
+   expect(await exists(cheap.object)).toBe(false);
+   expect(await exists(costly.file)).toBe(true);
+   expect(await exists(costly.object)).toBe(true);
++  const logged=(await readFile(join(cache,"evictions.jsonl"),"utf8")).trim().split("\n").map(line=>JSON.parse(line)).at(-1);
++  expect(logged).toMatchObject({reason:"capacity",capacity:1,recent:{keepBytes:0,entries:1}});
++  expect(new Ajv({strict:false}).validate({...unitSchema.definitions.Eviction,definitions:unitSchema.definitions},logged)).toBe(true);
+  }finally{await rm(scratch,{recursive:true,force:true});}
+ });
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧮️plan.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧮️plan.ts
+index 3b7ad53..e7dfe4a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧮️plan.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧮️plan.ts
+@@ -1,7 +1,15 @@
+ /** 🫂️ One entry of a reference holder as the eviction plan sees it: a stable id, when it was last useful, the objects it names and whether its upload to the shared cache is still waiting. */
+ export type CasHolderPlanEntryV1=Readonly<{id:string;access:number;digests:readonly string[];holder?:string;rebuildMs?:number|null;unsent?:boolean}>;
+ /** 🕰️ Which entries count as recent (used at or after `sinceMs`) and how many bytes of them the eviction keeps whatever the need. */
+-export type CasHolderRecentV1=Readonly<{sinceMs:number;keepBytes:number}>;
++export type CasHolderRecentV1=Readonly<{sinceMs:number;keepBytes:number;pressed?:Readonly<{ageBucketMs:number}>}>;
++/** 🛟️ The bytes of recent entries the eviction keeps: the full `keepBytes` while at least `hardMarginBytes` are spare above the hard watermark; below that the share `pressedShare` of the recent working set, at most `pressedKeepBytes`, and never so much that the older entries and the rest of the recent ones cannot free what is missing below the hard watermark. Pure and deterministic. */
++export function casRecentKeepBytesV1(entries:readonly CasHolderPlanEntryV1[],blobs:ReadonlyMap<string,CasHolderPlanBlobV1>,sinceMs:number,spareBytes:number,policy:Readonly<{keepBytes:number;hardMarginBytes:number;pressedShare:number;pressedKeepBytes:number}>):number{
++ if(spareBytes>=policy.hardMarginBytes)return policy.keepBytes;
++ const young=new Set(entries.filter(entry=>entry.access>=sinceMs).flatMap(entry=>entry.digests)),all=new Set(entries.flatMap(entry=>entry.digests));
++ let recent=0,older=0;
++ for(const digest of all){const blob=blobs.get(digest);if(blob?.freeable!==true)continue;if(young.has(digest))recent+=blob.size;else older+=blob.size;}
++ return Math.max(0,Math.min(policy.pressedKeepBytes,Math.floor(recent*policy.pressedShare),recent-Math.max(0,-spareBytes-older)));
++}
+ /** 🫂️ One object the holders reference: its size and whether nothing but those holders keeps it (no pin, no lease, no hard link, older than the minimum age). */
+ export type CasHolderPlanBlobV1=Readonly<{size:number;freeable:boolean}>;
+ /** 🫂️ What the capacity eviction takes: the entries (in eviction order), the objects they alone referenced and the bytes those free. */
+@@ -53,13 +61,14 @@ function orderMeasuredVictimsV1(order:readonly CasHolderPlanEntryV1[],blobs:Read
+  return ranked;
+ }
+ 
+-/** 🫂️ Plans the capacity eviction of reference holders, the last stage after every unreferenced object is gone and only for the store's own cap: by tier (older before recent, uploaded before unsent) and then least recently used first, with optional measured ordering within one holder and recency cohort; an entry a live session pinned is never taken; an entry is taken only when it frees an object nobody else references (or is already dead because one of its objects is gone), and the walk repeats until the `need` bytes are free or no entry qualifies, so entries that share objects fall together. Pure and deterministic.
++/** 🫂️ Plans the capacity eviction of reference holders, the last stage after every unreferenced object is gone and only for the store's own cap: by tier (older before recent, uploaded before unsent) and then least recently used first (under pressure: oldest age bucket first, the largest entry first inside it), with optional measured ordering within one holder and recency cohort; an entry a live session pinned is never taken; an entry is taken only when it frees an object nobody else references (or is already dead because one of its objects is gone), and the walk repeats until the `need` bytes are free or no entry qualifies, so entries that share objects fall together. Pure and deterministic.
+  * @see ../🧬️schema/🔣️.json */
+ export function planCasHolderEvictionV1(entries:readonly CasHolderPlanEntryV1[],blobs:ReadonlyMap<string,CasHolderPlanBlobV1>,need:number,floors:ReadonlyMap<string,number>=new Map(),pinned:ReadonlySet<string>=new Set(),ageWindowMs=0,recent?:CasHolderRecentV1):CasHolderPlanV1{
+  const shielded=protectCasHolderEntriesV1(entries,blobs,floors);
+  if(recent!==undefined&&recent.keepBytes>0)for(const id of protectCasHolderEntriesV1(entries.filter(entry=>entry.access>=recent.sinceMs).map(entry=>({...entry,holder:"recent"})),blobs,new Map([["recent",recent.keepBytes]])))shielded.add(id);
+  if(!(need>0))return{entries:[],digests:[],freedBytes:0,protectedEntries:shielded.size};
+- const order=[...entries].sort((left,right)=>tierOfV1(left,recent)-tierOfV1(right,recent)||left.access-right.access||(left.id<right.id?-1:left.id>right.id?1:0));
++ const bucket=recent?.pressed?.ageBucketMs,bytesOf=(entry:CasHolderPlanEntryV1):number=>[...new Set(entry.digests)].reduce((sum,digest)=>sum+(blobs.get(digest)?.size??0),0);
++ const order=[...entries].sort((left,right)=>tierOfV1(left,recent)-tierOfV1(right,recent)||(bucket===undefined?0:Math.floor(left.access/bucket)-Math.floor(right.access/bucket)||bytesOf(right)-bytesOf(left))||left.access-right.access||(left.id<right.id?-1:left.id>right.id?1:0));
+  const ranked=orderMeasuredVictimsV1(order,blobs,shielded,pinned,ageWindowMs,recent);
+  if(ranked){
+   const plan=pickCasHolderVictimsV1(ranked,blobs,need,shielded,pinned);

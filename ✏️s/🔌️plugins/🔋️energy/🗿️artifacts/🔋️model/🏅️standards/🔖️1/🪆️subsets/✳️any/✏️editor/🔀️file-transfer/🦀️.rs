@@ -1,12 +1,23 @@
 //! 📤️ The export commands of the energy model editor: the model written as IDF, epJSON, JSON, TXT or ZIP and the run results as CSV
 //! or XLSX. Files are read back by Open File (`natural_file`). Every refusal and every note is told in the reader's language.
 
-use crate::editor_commands::refusal;
-use crate::editor_results::indexed::{EnergyResultSource, IndexedEnergyResults};
-use crate::snapshot::EnergyModelSnapshot;
 use semio_plugin::kernel::{Effect, MEDIA_EXPORT_BASE64_ENCODING};
 use semio_plugin::{Fault, Locale};
+use semio_s_artifact_energy_model_editor_commands as editor_commands;
+use editor_commands::refusal;
+use semio_s_artifact_energy_model_editor_results::indexed::{EnergyResultSource, IndexedEnergyResults};
 use semio_s_artifact_energy_model_export as export;
+use semio_s_artifact_energy_model_session as session;
+use semio_s_artifact_energy_model_snapshot as snapshot;
+use semio_s_plugin_energy_engine_model as model;
+use snapshot::EnergyModelSnapshot;
+
+#[path = "../📄️natural-file/🦀️.rs"]
+pub mod natural_file;
+
+const CENTRAL_AIR_EXPORT_CODE: &str = "energy.export.central-air";
+const CENTRAL_AIR_EXPORT_EN: &str = "EnergyPlus {format} cannot preserve the central-air design. In Export model, choose JSON.";
+const CENTRAL_AIR_EXPORT_DE: &str = "EnergyPlus {format} kann die zentrale Lüftungsauslegung nicht erhalten. Unter Modell exportieren JSON auswählen.";
 
 fn say(locale: Locale, en: &'static str, de: &'static str) -> &'static str {
     match locale {
@@ -25,7 +36,8 @@ pub fn notice(title: &str, notes: &[String]) -> Option<Effect> {
     })
 }
 
-fn file_stem(name: &str) -> String {
+/// 🗂️ Bounds and sanitizes a proposed export basename.
+pub fn file_stem(name: &str) -> String {
     let stem: String = name.chars().take(128).map(|letter| if letter.is_alphanumeric() || letter == '-' || letter == '_' { letter } else { '-' }).collect();
     let stem = stem.trim_matches('-');
     if stem.is_empty() { "energy-model".to_string() } else { stem.to_string() }
@@ -69,7 +81,7 @@ impl std::fmt::Write for PreviewWriter<'_> {
 
 /// 🖼️ Resumable elevation projection over a retained model snapshot.
 #[derive(Default, semio_framework_value::RetireOwned)]
-pub(crate) struct ModelPreview {
+pub struct ModelPreview {
     phase: u8,
     ring: usize,
     vertex: usize,
@@ -142,7 +154,7 @@ impl ModelPreview {
     }
 
     /// 🎟️ Advances one original-source turn only after its output capacity and copy are admitted.
-    pub(crate) fn advance_paid(&mut self, snapshot: &EnergyModelSnapshot, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+    pub fn advance_paid(&mut self, snapshot: &EnergyModelSnapshot, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
         let source = snapshot as *const EnergyModelSnapshot as usize;
         if self.paid_source.is_some_and(|original| original != source) { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "energy preview source changed").into()); }
@@ -167,12 +179,12 @@ impl ModelPreview {
     }
 
     /// 📄️ A full or final page can be transferred without copying its backing.
-    pub(crate) fn page_ready(&self) -> bool {
+    pub fn page_ready(&self) -> bool {
         !self.svg.is_empty() && (self.phase == 2 || self.svg.len() > PREVIEW_PAGE_BYTES - PREVIEW_STEP_BYTES)
     }
 
     /// 📤️ Transfers one admitted page to its publication owner.
-    pub(crate) fn take_paid_page(&mut self, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<Vec<u8>>, semio_plugin::__job::OriginalTurnFailure> {
+    pub fn take_paid_page(&mut self, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<Vec<u8>>, semio_plugin::__job::OriginalTurnFailure> {
         use semio_framework_value::{RetainedCloneProgress, RetirementDemand};
         let bytes = std::mem::size_of::<String>() + std::mem::size_of::<Option<Vec<u8>>>();
         if cx.should_yield() || cx.is_cancelled() || !self.page_ready() || !cx.retained_work_can_enter(RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }) { return Ok(None); }
@@ -196,6 +208,10 @@ fn model_preview(snapshot: &EnergyModelSnapshot) -> Result<Vec<u8>, &'static str
 
 /// 📤️ The effects that hand the model to the user as a file of `format`; without a reader there is no note.
 pub fn export_model(snapshot: &EnergyModelSnapshot, name: &str, format: &str, locale: Option<Locale>) -> Result<Vec<Effect>, Fault> {
+    let model = snapshot.model.read();
+    if matches!(format, "idf" | "epjson") && (!model.air_loops.is_empty() || !model.air_system_designs.is_empty()) {
+        return Err(refusal(CENTRAL_AIR_EXPORT_CODE, CENTRAL_AIR_EXPORT_EN.replace("{format}", format), CENTRAL_AIR_EXPORT_DE.replace("{format}", format)).with_param("format", format));
+    }
     let stem = file_stem(name);
     let written = |error: &dyn std::fmt::Display| refusal("energy.export.refused", format!("The model cannot be written as {format}: {error}"), format!("Das Modell kann nicht als {format} geschrieben werden: {error}")).with_param("format", format);
     let mut notes = Vec::new();
@@ -219,7 +235,8 @@ pub fn export_model(snapshot: &EnergyModelSnapshot, name: &str, format: &str, lo
             let message = say(locale, "This SVG is a drawing of the elevation. Keep the Energy model file to continue editing.", "Diese SVG-Datei zeigt eine Ansicht. Behalten Sie die Energiemodell-Datei zur weiteren Bearbeitung.");
             return Some(Effect::Notify { message: message.into() });
         }
-        if matches!(format, "json" | "txt" | "zip") && snapshot.weather_link.get().as_ref().is_some_and(|link| crate::session::EnergyWeatherSource::of(link) == crate::session::EnergyWeatherSource::Linked) {
+        if matches!(format, "json" | "txt" | "zip") && snapshot.selected_portable_weather().is_none()
+            && snapshot.weather_link.get().as_ref().is_some_and(|link| crate::session::EnergyWeatherSource::of(link) == crate::session::EnergyWeatherSource::Linked) {
             let message = say(locale, "This export stores a link to the weather file. Select the file again when you open the model on another device.", "Dieser Export speichert eine Verknüpfung zur Wetterdatei. Wählen Sie die Datei erneut aus, wenn Sie das Modell auf einem anderen Gerät öffnen.");
             return Some(Effect::Notify { message: message.into() });
         }

@@ -1,0 +1,21 @@
+# Hold-and-wait with resident services, 06:34 UTC
+
+The TypeScript resolver in framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/⛓️hold-and-wait/🟦️.ts:24–33 explicitly requires every non-lent, non-supplement root to have an aged growth waiter. The existing conformance test 🧪️tests/⛓️hold-and-wait/🟦️.ts:112–117 intentionally asserts that a root without a growth waiter prevents preemption. This is conservative by contract, but its root filter includes interactive-service grants, which are long-lived and do not have growth waiters. Thus such services deterministically mask detection even in a hypothetical cycle where all transient roots are stalled. The snapshot 20261227T063403390Z-7096-gae6hq contains eight interactive-service roots without growth waiters, three transient command roots with growth waiters, and existing Flow supplemental grants. Some Flow growth requests had arrived only seconds earlier. The single process snapshot does not establish a permanent deadlock or that all transient roots meet the age threshold; no victim is justified by this evidence.
+
+There is a separate arithmetic defect in the proposed-victim fit test. Lines 34 and 39 clamp negative spare to zero before adding predicted release. With spare −500, release 1000 and need 800, the current calculation predicts fit (1000 >= 800), while signed arithmetic yields only 500. The live gate passes evaluation.headroomMegabytes at 🎫️gate/🟦️.ts:537. Actual post-release admission depends on live measurements and other constraints, so even signed estimated release is not a guarantee.
+
+A safe design, if separately authorized and proved, would classify proven resident services separately from transient owners, leave their entire charge in the host calculation, never select services as victims, require aged evidence for each transient root and no admission, and evaluate hypothetical survivors using signed headroom and the real admission constraints before marking minimum necessary victims. Conformance needs neutral fixtures and independent oracle for service plus stalled roots, an unstalled transient root, an active/recent growth, negative headroom, and insufficient predicted release. Preserve all cancellation and custody rules.
+
+A search of the owned host-capacity Rust sources found no direct Rust port of resolveHostHoldAndWaitV1; Rust decision/🧗️ladder/🦀️.rs:29 has a different class-preemption calculation that subtracts signed spare. Establish the active native gate implementation and its contract before claiming parity or changing either owner. No policy, process or grant was changed.
+
+
+## Signed headroom correction
+
+The hold-and-wait release prediction now adds released memory to signed spare memory instead of clamping a deficit to zero. A language-neutral fixture covers negative, zero and positive headroom including the exact fit; a separate Python arithmetic oracle checks the fixture. The existing Python simulation also retains signed room for the preemption prediction. No service classification or process signaling changed.
+
+The new test failed before the production edit on the deficit case (run 20261227T063811225Z-17796-qzhdch), and all 18 hold-and-wait tests passed after it (20261227T063831126Z-18623-9i0bb9). Broader hold-and-wait, in-place growth and ladder run 20261227T063844864Z-19117-n0ittw: 34 pass, one unrelated resident-service test fails because the independently produced first value is 1350 while its hard-coded assertion expects 1125. The per-case oracle comparisons before that assertion passed. No compiler, staged promotion or live scheduler reload was run.
+
+
+## Resident-service ladder fixture
+
+The failing examples were stale: current authored policy sets serving keepMegabytes=512 and keepBasisPoints=15000, so the oracle computes 1350 for 900 MB observed, 512 for 205 MB observed and 900 for 600 MB observed. The Rust serving charge and TypeScript charge implement the same capped maximum and the neutral fixture cases already passed each cross-language oracle comparison. Updated only fixture descriptions and hard-coded test expectations to match the authored policy; no runtime or policy change. The earlier red receipt is 20261227T063844864Z-19117-n0ittw; the full same three-suite run now passes 35 tests and 183 assertions in 20261227T064116131Z-25352-bdogjs. Rust implementation was inspected, not compiled.

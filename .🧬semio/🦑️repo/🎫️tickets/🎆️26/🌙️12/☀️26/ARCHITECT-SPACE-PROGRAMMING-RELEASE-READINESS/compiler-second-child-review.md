@@ -1,0 +1,7 @@
+# Second compiler child review
+
+For the current workspace, `repositoryFundedDarwinCompilerPlacementV1` in `📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts:39` selects the declared darwinCompilerParent and derives one child key and sibling directory from that parent. `darwinFundedCompilerChildKeyV1` at `📍️layout/🟦️.ts:81` hashes the substrate domain and parent path only; it has no build-lane or volume argument. The real placement projection selects the actual funded allocation and enforces the exact sibling mount and compiler directory. Multiple build lanes are directories inside this child, not independently funded images.
+
+The machine placement contract `📦️budget/📂️paths/📍️placement.ts:6` accepts the declared Rust partition only if it equals the deterministic path derived from machine state and HOME on Darwin; it is not an arbitrary target-volume selector. A changed environment path alone is not a supported independent funded placement or evidence of preserved Original provenance. No CLI option for a second child was identified.
+
+The documented rebirth options `SEMIO_COMPILER_CHILD_REBIRTH=waiting|opportunistic` retire the old child and birth its replacement only under exclusive custody; they cannot preserve the existing held child and its warm units. This conclusion covers the current workspace route, not a claim that the generic Native funding API cannot represent other children. No image, state, environment or file was changed.

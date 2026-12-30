@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "case": "metadata-funded",
+      "items": 3,
+      "work": 3,
+      "capacity": 0,
+      "availableItems": 3,
+      "availableWork": 3,
+      "mayAdvance": true
+    },
+    {
+      "case": "items-denied",
+      "items": 3,
+      "work": 3,
+      "capacity": 0,
+      "availableItems": 2,
+      "availableWork": 3,
+      "mayAdvance": false
+    },
+    {
+      "case": "work-denied",
+      "items": 3,
+      "work": 3,
+      "capacity": 0,
+      "availableItems": 3,
+      "availableWork": 2,
+      "mayAdvance": false
+    }
+  ]
+}

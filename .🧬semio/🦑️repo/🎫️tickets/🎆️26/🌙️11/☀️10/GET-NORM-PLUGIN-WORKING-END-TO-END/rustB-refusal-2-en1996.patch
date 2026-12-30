@@ -1,0 +1,378 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️en1996-catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️en1996-catalogue/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️en1996-catalogue/🦀️.rs	2026-12-23 17:28:03
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️en1996-catalogue/🦀️.rs	2026-12-23 17:28:03
+@@ -30,7 +30,7 @@
+             for (key, text) in texts {
+                 case = case.with_s(key, text);
+             }
+-            Ok(evaluate_outcomes(entry, &case)?.into_iter().map(|outcome| (outcome.key.to_string(), outcome.capacity)).collect())
++            Ok(evaluate_outcomes(entry, &case).map_err(|refusal| refusal.to_string())?.into_iter().map(|outcome| (outcome.key.to_string(), outcome.capacity)).collect())
+         });
+         bound
+     }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs	2026-12-23 17:28:03
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs	2026-12-23 17:28:03
+@@ -22,7 +22,7 @@
+         "mx3" => ExposureClass::Mx3,
+         "mx4" => ExposureClass::Mx4,
+         "mx5" => ExposureClass::Mx5,
+-        other => return Err(format!("unknown exposure {other}")),
++        other => return Err(Refusal::not_offered("exposure", other)),
+     };
+     let need = required_mortar_mpa(exposure, c.material()?);
+     let have = c.n("fm_pa")? / 1e6;
+@@ -63,7 +63,7 @@
+         "cantilever" => (7.0, "cantilever"),
+         "continuous" => (26.0, "continuous"),
+         "simple" => (20.0, "simply supported"),
+-        other => return Err(format!("unknown support {other}")),
++        other => return Err(Refusal::not_offered("support", other)),
+     };
+     let factor = 310e6 / c.n("sigma_s_pa")?.max(1.0);
+     out.push(Outcome::limit(QuantityKind::Dimensionless, "l-over-d", &format!("l/d ≤ {limit:.0}·(310/σ_s) ({name})"), &format!("l/d ≤ {limit:.0}·(310/σ_s) ({name})"), span / d, limit * factor, format!("l/d={:.2}, limit {:.2}", span / d, limit * factor)).basis(&["ndp.en1996.m61.slender", "ndp.en1996.m61.steel-stress"]).fix("d_m", QuantityKind::Length, d, ceil_to(span / (limit * factor), 1e-3), true));
+@@ -107,7 +107,7 @@
+                 "vertical" => ChaseKind::Vertical,
+                 "horizontal" => ChaseKind::Horizontal,
+                 "recess" => ChaseKind::Recess,
+-                other => return Err(format!("unknown chase orientation {other}")),
++                other => return Err(Refusal::new("choice.chase-orientation", &["orientation"], "The chase orientation “{value}” is unknown; enter vertical, horizontal or recess", "Die Schlitzrichtung „{value}“ ist unbekannt; vertical (vertikal), horizontal oder recess (Aussparung) eingeben").with_value(other)),
+             };
+             let (depth, width, length) = (c.n("chase_depth_m")?, c.n("chase_width_m")?, c.n("chase_length_m")?);
+             let limits = chase_limits(kind, t, length, f64::INFINITY, 1.0, c.annex);
+@@ -127,7 +127,7 @@
+         out.push(Outcome::limit(QuantityKind::Area, "pier-area", "pier area ≥ minimum", "Pfeilerfläche ≥ Mindestmaß", need, area, format!("{area:.3} m² against {need:.2} m²")).basis(&basis).fix("pier_area_m2", QuantityKind::Area, area, need, true));
+     }
+     if out.is_empty() {
+-        return Err("missing inputs: t_m, bed_joint_m, overlap_m, pier_area_m2".into());
++        return Err(Refusal::missing_any(&["t_m", "bed_joint_m", "overlap_m", "pier_area_m2"]));
+     }
+     Ok(out)
+ }
+@@ -238,7 +238,7 @@
+ 
+ fn m95(c: &Case) -> R {
+     let system = c.s("system")?;
+-    let (lo, hi, rows) = behaviour_factor_range(c.annex, system).ok_or_else(|| format!("unknown system {system}"))?;
++    let (lo, hi, rows) = behaviour_factor_range(c.annex, system).ok_or_else(|| Refusal::new("choice.system", &["system"], "The masonry system “{value}” is unknown; enter unreinforced, confined or reinforced", "Das Mauerwerkssystem „{value}“ ist unbekannt; unreinforced (unbewehrt), confined (eingefasst) oder reinforced (bewehrt) eingeben").with_value(system))?;
+     let mut out = vec![
+         Outcome::info(QuantityKind::Dimensionless, "q-min", "lower q range", "untere q-Grenze", lo, format!("q ∈ [{lo}, {hi}]")).basis(&rows),
+         Outcome::info(QuantityKind::Dimensionless, "q-max", "upper q range", "obere q-Grenze", hi, format!("q ∈ [{lo}, {hi}]")).basis(&rows),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📦️packages/🦀️rust/Cargo.toml	2026-12-23 17:28:03
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📦️packages/🦀️rust/Cargo.toml	2026-12-23 17:28:03
+@@ -21,3 +21,6 @@
+ semio-s-artifact-norm-en1996-model = { workspace = true }
+ semio-s-plugin-norm-compliance = { workspace = true }
+ semio-s-plugin-norm-mechanics = { workspace = true }
++
++[dev-dependencies]
++semio-s-plugin-norm-compliance = { workspace = true, features = ["test-support"] }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs	2026-12-23 17:28:03
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs	2026-12-23 17:28:03
+@@ -2,7 +2,7 @@
+ 
+ extern crate semio_s_plugin_norm_mechanics as mechanics;
+ 
+-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, DesignSituation, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
++use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, DesignSituation, LocalizedCopy, Quantity, QuantityKind, Refusal, Remedy, SubjectRef};
+ use semio_s_artifact_norm_en1996_model::{BarKind, ChaseKind, ExposureClass, FrostClass, TieKind, WallBar, WallTie, MasonryClass, MasonryWall, MortarClass, MortarType, UnitGroup, UnitMaterial, WallLoadCase, WallType};
+ use semio_s_artifact_norm_en1996_masonry_formulas::*;
+ use semio_s_artifact_norm_en1996_masonry_tables::*;
+@@ -30,8 +30,15 @@
+ pub use reinforced_special_and_ties::{joint_spacing_limit_m, ROW_KEYS};
+ pub use serviceability_simplified_and_fire::bed_joint_range_m;
+ 
++/// 🧮️ For vectors that must be equally long and not empty: the number, counted from 1, of the first missing element and the keys that lack it.
++fn first_gap<'a>(vectors: &[(&'a str, &[f64])]) -> Option<(usize, Vec<&'a str>)> {
++    let longest = vectors.iter().map(|(_, values)| values.len()).max().unwrap_or(0).max(1);
++    let shortest = vectors.iter().map(|(_, values)| values.len()).min()?;
++    (shortest < longest).then(|| (shortest + 1, vectors.iter().filter(|(_, values)| values.len() == shortest).map(|(key, _)| *key).collect()))
++}
++
+ /// ⚠️ Result of one evaluator: its outcomes or the reason why the inputs are insufficient.
+-pub type R = Result<Vec<Outcome>, String>;
++pub type R = Result<Vec<Outcome>, Refusal>;
+ 
+ /// 🧾 Inputs of one catalogue verification in SI units (m, Pa, N, N·m); keys are the snake names listed in [`Entry::inputs`].
+ #[derive(Clone, Debug)]
+@@ -131,49 +138,50 @@
+         self.vec.insert(key.into(), value.to_vec());
+         self
+     }
+-    pub fn n(&self, key: &str) -> Result<f64, String> {
+-        self.num.get(key).copied().ok_or_else(|| format!("missing input {key}"))
++    pub fn n(&self, key: &str) -> Result<f64, Refusal> {
++        self.num.get(key).copied().ok_or_else(|| Refusal::missing(key))
+     }
+     pub fn opt(&self, key: &str) -> Option<f64> {
+         self.num.get(key).copied()
+     }
+-    pub fn s(&self, key: &str) -> Result<&str, String> {
+-        self.text.get(key).map(String::as_str).ok_or_else(|| format!("missing input {key}"))
++    pub fn s(&self, key: &str) -> Result<&str, Refusal> {
++        self.text.get(key).map(String::as_str).ok_or_else(|| Refusal::missing(key))
+     }
+-    pub fn v(&self, key: &str) -> Result<&[f64], String> {
+-        self.vec.get(key).map(Vec::as_slice).ok_or_else(|| format!("missing input {key}"))
++    pub fn v(&self, key: &str) -> Result<&[f64], Refusal> {
++        self.vec.get(key).map(Vec::as_slice).ok_or_else(|| Refusal::missing(key))
+     }
+     pub fn de(&self) -> bool {
+         self.annex == AnnexChoice::De
+     }
+-    pub fn material(&self) -> Result<UnitMaterial, String> {
++    pub fn material(&self) -> Result<UnitMaterial, Refusal> {
+         match self.s("material")? {
+             "clay" => Ok(UnitMaterial::Clay),
+             "calcium_silicate" => Ok(UnitMaterial::CalciumSilicate),
+             "aerated" => Ok(UnitMaterial::Aerated),
+             "concrete" => Ok(UnitMaterial::Concrete),
+-            other => Err(format!("unknown material {other}")),
++            other => Err(Refusal::not_offered("material", other)),
+         }
+     }
+-    pub fn group(&self) -> Result<UnitGroup, String> {
+-        Ok(match self.n("group")? as u8 {
++    pub fn group(&self) -> Result<UnitGroup, Refusal> {
++        let group = self.n("group")?;
++        Ok(match group as u8 {
+             1 => UnitGroup::Group1,
+             2 => UnitGroup::Group2,
+             3 => UnitGroup::Group3,
+             4 => UnitGroup::Group4,
+-            other => return Err(format!("unknown group {other}")),
++            _ => return Err(Refusal::new("value.unit-group", &["group"], "The unit group {value} does not exist; enter 1, 2, 3 or 4", "Die Steingruppe {value} gibt es nicht; 1, 2, 3 oder 4 eingeben").with_value(group)),
+         })
+     }
+-    pub fn mortar(&self) -> Result<MortarType, String> {
++    pub fn mortar(&self) -> Result<MortarType, Refusal> {
+         match self.s("mortar")? {
+             "gp" => Ok(MortarType::GeneralPurpose),
+             "tl" => Ok(MortarType::ThinLayer),
+             "lw" => Ok(MortarType::Lightweight),
+-            other => Err(format!("unknown mortar {other}")),
++            other => Err(Refusal::not_offered("mortar", other)),
+         }
+     }
+     /// ⚖️ The partial factor γ_M of the masonry the case enters; without it the case stays open.
+-    pub fn gamma_m(&self) -> Result<f64, String> {
++    pub fn gamma_m(&self) -> Result<f64, Refusal> {
+         self.n("gamma_m")
+     }
+     /// 🧩️ Whether the case enters one of `keys`: the inputs of an additional check belong together, so the first one entered asks for the others.
+@@ -309,7 +317,7 @@
+ 
+ /// 🧾 Raw outcomes of one catalogue entry, `Err` with the reason when inputs are missing or the id is unknown.
+ pub fn evaluate_outcomes(entry_id: &str, case: &Case) -> R {
+-    (entry(entry_id).ok_or_else(|| format!("unknown catalogue entry {entry_id}"))?.eval)(case)
++    (entry(entry_id).ok_or_else(|| Refusal::new("catalogue.unknown-entry", &[], format!("The catalogue has no entry {entry_id}"), format!("Der Katalog hat keinen Eintrag {entry_id}")))?.eval)(case)
+ }
+ 
+ /// 🧮 Evaluate one case against its catalogue entry; a refusal yields a single open result that names the inputs.
+@@ -335,7 +343,7 @@
+     }
+     let (evaluated, read) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (e.eval)(case));
+     match evaluated {
+-        Err(reason) => vec![semio_s_plugin_norm_compliance::refused::<En1996Cases>(base("input", e.en, e.de), e.id, case.subject.as_ref().is_none_or(|(_, path, _)| path.starts_with("cases[")).then_some(case.id.as_str()), &reason)],
++        Err(refusal) => vec![refusal.row::<En1996Cases>(base("input", e.en, e.de), e.id, case.subject.as_ref().is_none_or(|(_, path, _)| path.starts_with("cases[")).then_some(case.id.as_str()))],
+         Ok(outcomes) => outcomes
+             .into_iter()
+             .map(|o| {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧪️materials/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧪️materials/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧪️materials/🦀️.rs	2026-12-23 17:28:03
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧪️materials/🦀️.rs	2026-12-23 17:28:03
+@@ -56,7 +56,7 @@
+     let unfilled = match c.s("head_joint")? {
+         "filled" => false,
+         "unfilled" => true,
+-        other => return Err(format!("unknown head_joint {other}")),
++        other => return Err(Refusal::not_offered("head_joint", other)),
+     };
+     let base = if unfilled { 0.5 * fvk0 } else { fvk0 };
+     let raw = base + 0.4 * sigma.max(0.0);
+@@ -128,15 +128,16 @@
+         "transient" => DesignSituation::Transient,
+         "accidental" => DesignSituation::Accidental,
+         "seismic" => DesignSituation::Seismic,
+-        other => return Err(format!("unknown situation {other}")),
++        other => return Err(Refusal::not_offered("situation", other)),
+     };
+-    let class = match c.n("class")? as u8 {
++    let number = c.n("class")?;
++    let class = match number as u8 {
+         1 => MasonryClass::Class1,
+         2 => MasonryClass::Class2,
+         3 => MasonryClass::Class3,
+         4 => MasonryClass::Class4,
+         5 => MasonryClass::Class5,
+-        other => return Err(format!("unknown class {other}")),
++        _ => return Err(Refusal::new("value.execution-class", &["class"], "The execution class {value} does not exist; enter 1, 2, 3, 4 or 5", "Die Ausführungsklasse {value} gibt es nicht; 1, 2, 3, 4 oder 5 eingeben").with_value(number)),
+     };
+     let params = AnnexParams::for_document(c.annex, class, situation);
+     let gamma = params.gamma_m();
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧪️tests/🗣️german-reasons/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧪️tests/🗣️german-reasons/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧪️tests/🗣️german-reasons/🦀️.rs	2026-12-23 17:28:03
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧪️tests/🗣️german-reasons/🦀️.rs	2026-12-23 17:28:03
+@@ -1,21 +1,22 @@
+ use super::*;
+-use semio_s_plugin_norm_compliance::{explain_reason, german_check_leaks, UNMAPPED_REASON};
++use semio_s_plugin_norm_compliance::german_check_leaks;
+ 
+ #[test]
+-fn every_catalogue_entry_explains_missing_input_in_german_with_a_coded_reason() {
++fn every_catalogue_entry_explains_missing_input_in_both_languages() {
+     let mut leaks = Vec::new();
+-    let mut unmapped = Vec::new();
+     for entry in registry() {
+         for annex in [AnnexChoice::En, AnnexChoice::De] {
+             let case = Case::new("probe", annex);
+-            if let Err(reason) = evaluate_outcomes(entry.id, &case) {
+-                if explain_reason(&reason).code == UNMAPPED_REASON {
+-                    unmapped.push(format!("{}: {reason}", entry.id));
+-                }
++            if let Err(refusal) = evaluate_outcomes(entry.id, &case) {
++                assert!(refusal.en != refusal.de && !refusal.fields.is_empty(), "{}: {refusal}", entry.id);
+             }
+             leaks.extend(german_check_leaks(&evaluate_case(entry.id, &case)));
+         }
+     }
+-    assert!(unmapped.is_empty(), "reasons without a rule in the shared reason table: {unmapped:#?}");
+     assert!(leaks.is_empty(), "English sentences in German check texts: {leaks:#?}");
++}
++
++#[test]
++fn every_refusal_is_bilingual_and_names_an_input() {
++    semio_s_plugin_norm_compliance::refusal::law::assert_refusals_are_bilingual_and_name_an_input::<En1996Cases>();
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧱️vertical-load/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧱️vertical-load/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧱️vertical-load/🦀️.rs	2026-12-23 17:28:03
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧱️vertical-load/🦀️.rs	2026-12-23 17:28:03
+@@ -65,7 +65,7 @@
+ }
+ 
+ /// 📉 Mid-height state per metre: e_mk, creep eccentricity e_k and N_Rd,m.
+-fn mid_state(c: &Case, t: f64) -> Result<(f64, f64, f64, f64, f64), String> {
++fn mid_state(c: &Case, t: f64) -> Result<(f64, f64, f64, f64, f64), Refusal> {
+     let (hef, fd) = (c.n("hef_m")?, c.n("fd_pa")?);
+     let n = c.n("n_mid_n")?;
+     let phi_inf = c.n("phi_inf")?;
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs	2026-12-23 17:28:03
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs	2026-12-23 17:28:03
+@@ -94,8 +94,8 @@
+         }
+     }
+     let (ys, areas) = (c.v("bar_y_m")?, c.v("bar_a_m2")?);
+-    if ys.len() != areas.len() || ys.is_empty() {
+-        return Err("bar_y_m and bar_a_m2 must have equal non-zero length".into());
++    if let Some((bar, short)) = first_gap(&[("bar_y_m", ys), ("bar_a_m2", areas)]) {
++        return Err(Refusal::new("series.bars-unequal", &short, format!("Every bar needs a position and an area; for bar {bar} this is missing: {{label}}"), format!("Jeder Stab braucht eine Lage und eine Fläche; bei Stab {bar} fehlt: {{label}}")));
+     }
+     let section = MnSection { b, depth: l, f_d: fd, f_yd: fyd, e_s: 200e9, bars: ys.iter().copied().zip(areas.iter().copied()).collect() };
+     let n_ed = c.n("n_ed_n")?;
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs	2026-12-23 17:28:03
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs	2026-12-23 17:28:03
+@@ -66,12 +66,13 @@
+ }
+ 
+ /// 🧮️ Computes the [`Bracing`] of a bracing case: cantilever bending plus shear flexibility per wall, direct share `V k_i / Σk`, torsion share `M_t k_i |x_i - x_c| / Σ k_i (x_i - x_c)²`; a case marked `diaphragm = flexible` carries the vector `trib` of tributary fractions and distributes the storey shear by them without torsion (EN 1998-1 4.3.1(4)).
+-pub fn bracing_distribution(c: &Case) -> Result<Bracing, String> {
+-    let (l, t, x, vrd) = (c.v("l_m")?, c.v("t_m")?, c.v("x_m")?, c.v("vrd_n")?);
+-    let n = l.len();
+-    if t.len() != n || x.len() != n || vrd.len() != n || n == 0 {
+-        return Err("vectors l_m, t_m, x_m, vrd_n must have equal non-zero length".into());
++pub fn bracing_distribution(c: &Case) -> Result<Bracing, Refusal> {
++    let walls = [("l_m", c.v("l_m")?), ("t_m", c.v("t_m")?), ("x_m", c.v("x_m")?), ("vrd_n", c.v("vrd_n")?)];
++    if let Some((wall, short)) = first_gap(&walls) {
++        return Err(Refusal::new("series.walls-unequal", &short, format!("Every shear wall needs a length, a thickness, a position and a shear resistance; for wall {wall} these are missing: {{label}}"), format!("Jede Wandscheibe braucht Länge, Dicke, Lage und Querkrafttragfähigkeit; bei Wand {wall} fehlt: {{label}}")));
+     }
++    let [l, t, x, vrd] = walls.map(|(_, values)| values);
++    let n = l.len();
+     let (h, e_mod, v_ed) = (c.n("h_m")?, c.n("e_pa")?, c.n("v_ed_n")?);
+     let stiffness: Vec<f64> = (0..n).map(|i| 1.0 / (h.powi(3) / (3.0 * e_mod * t[i] * l[i].powi(3) / 12.0) + h / (0.4 * e_mod * l[i] * t[i]))).collect();
+     let sum_k: f64 = stiffness.iter().sum();
+@@ -79,14 +80,15 @@
+     let flexible = match c.s("diaphragm")? {
+         "rigid" => false,
+         "flexible" => true,
+-        other => return Err(format!("unknown diaphragm {other}")),
++        other => return Err(Refusal::not_offered("diaphragm", other)),
+     };
+     let eccentricity = if flexible { 0.0 } else { c.n("e0_m")? + 0.05 * c.n("b_m")? };
+     let torsion = v_ed * eccentricity;
+     let j: f64 = stiffness.iter().zip(x).map(|(k, x)| k * (x - centre).powi(2)).sum();
+     let trib = if flexible { Some(c.v("trib")?) } else { None };
+     if let Some(entered) = trib.map(<[f64]>::len).filter(|entered| *entered != n) {
+-        return Err(if entered < n { format!("missing input trib.{entered}") } else { format!("missing input l_m.{n}") });
++        let short: &[&str] = if entered < n { &["trib"] } else { &["l_m", "t_m", "x_m", "vrd_n"] };
++        return Err(Refusal::new("series.shares-unequal", short, format!("Every shear wall needs a tributary share; {n} walls and {entered} shares are entered"), format!("Jede Wandscheibe braucht einen Einzugsanteil; eingegeben sind {n} Wände und {entered} Anteile")));
+     }
+     let direct: Vec<f64> = match trib {
+         Some(trib) => trib.iter().map(|f| v_ed * f).collect(),
+@@ -151,7 +153,7 @@
+         "cantilever" => w * h * h / 2.0,
+         "fixed" => w * h * h / 12.0,
+         "pinned" | "simple" => w * h * h / 8.0,
+-        other => return Err(format!("unknown support {other}")),
++        other => return Err(Refusal::not_offered("support", other)),
+     };
+     let z = t * t / 6.0;
+     let m_rd = (fxd1 + sigma) * z;
+@@ -165,7 +167,7 @@
+     let z = t * t / 6.0;
+     let (fxd1, fxd2) = (c.n("fxk1_pa")? / gamma + sigma, c.n("fxk2_pa")? / gamma);
+     let (m1, m2) = (fxd1 * z, fxd2 * z);
+-    let edges = Edges::parse(c.s("edges")?).ok_or("edges must be four letters of F, S, X (top, bottom, left, right)")?;
++    let edges = Edges::parse(c.s("edges")?).ok_or_else(|| { let code = c.s("edges").unwrap_or_default(); Refusal::new("series.edges", &["edges"], "The edge code “{value}” is not valid; enter four letters for top, bottom, left and right, each F (free), S (simply supported) or X (fixed)", "Der Randcode „{value}“ ist ungültig; vier Buchstaben für oben, unten, links und rechts eingeben, jeweils F (frei), S (gelenkig gelagert) oder X (eingespannt)").with_value(code) })?;
+     let w_rd = yield_line_pressure(edges, l, h, m1, m2);
+     let mu = fxd1 / fxd2;
+     let fixed = [edges_code_has_fixed(c.s("edges")?)];
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs	2026-12-23 17:28:03
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs	2026-12-23 17:28:03
+@@ -252,7 +252,7 @@
+     let keys = |case: &Case| evaluate_outcomes("M-15", case).map(|rows| rows.iter().map(|o| o.key).collect::<Vec<_>>());
+     let lintel = Case::new("lintel", AnnexChoice::De).with_n("t_m", 0.365).with_n("opening_w_m", 1.2).with_n("density", 1800.0);
+     assert_eq!(keys(&lintel), Ok(vec!["lintel-load", "lintel-moment"]));
+-    assert_eq!(keys(&Case::new("empty", AnnexChoice::De).with_n("t_m", 0.365)), Err("missing input pier_l_m".to_owned()));
++    assert_eq!(keys(&Case::new("empty", AnnexChoice::De).with_n("t_m", 0.365)), Err(semio_s_plugin_norm_compliance::Refusal::missing("pier_l_m")));
+ }
+ 
+ #[test]
+@@ -329,7 +329,8 @@
+         let complete = rows(id, &full).unwrap_or_else(|reason| panic!("{id}/{}: {reason}", full.id));
+         let mut growing = Case::new(&full.id, full.annex);
+         while let Err(reason) = rows(id, &growing) {
+-            let key = reason.strip_prefix("missing input ").or(reason.strip_prefix("missing inputs: ")).unwrap_or_else(|| panic!("{id}: {reason}")).split(", ").next().expect("key").to_owned();
++            assert!(reason.code.starts_with("input.missing"), "{id}: {reason}");
++            let key = reason.fields[0].clone();
+             assert!(offered.contains(&key.as_str()), "{id} asks for {key}, which it does not offer");
+             copy(&mut growing, &full, &key);
+             assert!(keys(&growing).contains(&key), "{id}/{}: {key} is asked for but not entered", full.id);
+@@ -341,7 +342,7 @@
+             case.text.remove(&key);
+             case.vec.remove(&key);
+             match rows(id, &case) {
+-                Err(reason) => assert!(reason.starts_with("missing input") && reason.split([' ', ',']).any(|word| word == key), "{id} without {key}: {reason}"),
++                Err(reason) => assert!(reason.code.starts_with("input.missing") && reason.fields.contains(&key), "{id} without {key}: {reason}"),
+                 Ok(rest) => assert!(rest.iter().all(|row| complete.contains(row)), "{id}/{} without {key} changes a value: {rest:?} against {complete:?}", full.id),
+             }
+             removed += 1;
+@@ -363,12 +364,12 @@
+             for case in cases {
+                 for choice in spec.choices {
+                     if let Err(reason) = evaluate_outcomes(entry.id, &case.clone().with_s(spec.key, choice.value)) {
+-                        assert!(reason.starts_with("missing input"), "{} refuses its own choice {} = {}: {reason}", entry.id, spec.key, choice.value);
++                        assert!(reason.code.starts_with("input.missing"), "{} refuses its own choice {} = {}: {reason}", entry.id, spec.key, choice.value);
+                     }
+                     offered += 1;
+                 }
+                 let refused = evaluate_outcomes(entry.id, &case.clone().with_s(spec.key, "not-offered")).err();
+-                assert!(refused.as_ref().is_some_and(|reason| reason.contains("not-offered")), "{} does not refuse an unknown {}: {refused:?}", entry.id, spec.key);
++                assert!(refused.as_ref().is_some_and(|reason| reason.en.contains("not-offered") && reason.fields == [spec.key]), "{} does not refuse an unknown {}: {refused:?}", entry.id, spec.key);
+             }
+         }
+     }

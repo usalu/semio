@@ -1,0 +1,125 @@
+--- a/🧰️framework/🔨️modules/🛂️manifest/🖼️view-model/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🖼️view-model/🦀️.rs
+@@ -58,6 +58,10 @@
+     #[serde(skip_serializing_if = "Option::is_none")]
+     #[value(skip_serializing_if = "Option::is_none")]
+     pub focused_window_id: Option<String>,
++    /// 🕰️ Session-local live Window instance ids, most recently focused first.
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    #[value(default, skip_serializing_if = "Vec::is_empty")]
++    pub recent_window_ids: Vec<String>,
+     /// 🗣️ Active UI locale; plugins resolve their own label set from this via `resolve_labels`/
+     /// `app_labels!`. Non-optional — the shell always resolves one (see `initUiLocaleSync`/
+     /// `detectShellLocale`) before the first `render`, so "nobody set the locale" is unrepresentable.
+@@ -194,7 +198,7 @@
+ impl ViewModel {
+     /// 🧮️ The values and owned heap bytes a native copy of this view allocates; ordered maps share their pages.
+     pub fn copy_extent(&self) -> (usize, usize) {
+-        let Self { active_mode_id, active_tool_id, active_utility_by_window_id: _, active_utility_id, active_window_kind_id, extension_input_json, focused_window_id, locale: _, panel_json, session_identity, terminology: _, tool_run_trace_cursor_by_window_id: _, tree_viewport_rows: _, tree_windows, window_id, window_instances } = self;
++        let Self { active_mode_id, active_tool_id, active_utility_by_window_id: _, active_utility_id, active_window_kind_id, extension_input_json, focused_window_id, locale: _, panel_json, session_identity, terminology: _, tool_run_trace_cursor_by_window_id: _, tree_viewport_rows: _, tree_windows, window_id, window_instances, recent_window_ids } = self;
+         let texts = [active_mode_id, active_tool_id, active_utility_id, active_window_kind_id, extension_input_json, focused_window_id, panel_json, window_id];
+         let mut values = 16;
+         let mut bytes: usize = texts.into_iter().flatten().map(String::len).sum();
+@@ -202,7 +206,9 @@
+             values += 2;
+             bytes += user_id.len() + display_name.len();
+         }
+-        bytes += std::mem::size_of_val(tree_windows.as_slice()) + std::mem::size_of_val(window_instances.as_slice());
++        bytes += std::mem::size_of_val(tree_windows.as_slice()) + std::mem::size_of_val(window_instances.as_slice()) + std::mem::size_of_val(recent_window_ids.as_slice());
++        values += recent_window_ids.len();
++        bytes += recent_window_ids.iter().map(String::len).sum::<usize>();
+         for TreeWindowRequest { body_key, node_key, open: _, offset: _, rows: _ } in tree_windows {
+             values += 5;
+             bytes += body_key.len() + node_key.len();
+@@ -229,6 +235,7 @@
+             terminology,
+             window_id: None,
+             focused_window_id: None,
++            recent_window_ids: Vec::new(),
+             window_instances: Vec::new(),
+             tool_run_trace_cursor_by_window_id: Default::default(),
+             tree_windows: Vec::new(),
+@@ -282,8 +289,8 @@
+ 
+     /// 🧬️ Every field a window or panel projection copies verbatim from the host view; the four scoped fields are the callers' own. Both sides are destructured exhaustively, so a new field cannot be left out of the comparison.
+     fn shares_host_context_with(&self, host: &Self) -> bool {
+-        let Self { active_mode_id, active_tool_id, active_utility_by_window_id, active_utility_id: _, active_window_kind_id: _, extension_input_json, focused_window_id: _, locale, panel_json, session_identity, terminology, tool_run_trace_cursor_by_window_id, tree_viewport_rows, tree_windows, window_id: _, window_instances } = self;
+-        let Self { active_mode_id: host_mode, active_tool_id: host_tool, active_utility_by_window_id: host_utilities, active_utility_id: _, active_window_kind_id: _, extension_input_json: host_extension, focused_window_id: _, locale: host_locale, panel_json: host_panel, session_identity: host_session, terminology: host_terminology, tool_run_trace_cursor_by_window_id: host_cursors, tree_viewport_rows: host_rows, tree_windows: host_tree, window_id: _, window_instances: host_instances } = host;
++        let Self { active_mode_id, active_tool_id, active_utility_by_window_id, active_utility_id: _, active_window_kind_id: _, extension_input_json, focused_window_id: _, locale, panel_json, session_identity, terminology, tool_run_trace_cursor_by_window_id, tree_viewport_rows, tree_windows, window_id: _, window_instances, recent_window_ids } = self;
++        let Self { active_mode_id: host_mode, active_tool_id: host_tool, active_utility_by_window_id: host_utilities, active_utility_id: _, active_window_kind_id: _, extension_input_json: host_extension, focused_window_id: _, locale: host_locale, panel_json: host_panel, session_identity: host_session, terminology: host_terminology, tool_run_trace_cursor_by_window_id: host_cursors, tree_viewport_rows: host_rows, tree_windows: host_tree, window_id: _, window_instances: host_instances, recent_window_ids: host_recent } = host;
+         active_mode_id == host_mode
+             && active_tool_id == host_tool
+             && active_utility_by_window_id == host_utilities
+@@ -296,6 +303,24 @@
+             && tree_viewport_rows == host_rows
+             && tree_windows == host_tree
+             && window_instances == host_instances
++            && recent_window_ids == host_recent
++    }
++
++    /// 🕰️ Finds the most recently focused live window of one kind, or its sole unambiguous instance.
++    pub fn recent_window_of_kind(&self, kind: &str) -> Option<&ViewWindowInstance> {
++        if self.window_instances.len() > 64 || self.recent_window_ids.len() > 64 { return None; }
++        for (index, window) in self.window_instances.iter().enumerate() {
++            if self.window_instances[..index].iter().any(|other| other.id == window.id) { return None; }
++        }
++        for (index, id) in self.recent_window_ids.iter().enumerate() {
++            if self.recent_window_ids[..index].contains(id) || !self.window_instances.iter().any(|window| &window.id == id) { return None; }
++        }
++        for id in &self.recent_window_ids {
++            if let Some(window) = self.window_instances.iter().find(|window| &window.id == id && window.window_kind_id == kind) { return Some(window); }
++        }
++        let mut candidates = self.window_instances.iter().filter(|window| window.window_kind_id == kind);
++        let only = candidates.next()?;
++        candidates.next().is_none().then_some(only)
+     }
+ 
+     /// 🔗️ Whether this view already is the projection of exactly this window instance and kind: its three window fields are what a selection of that window would write.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️mounted/🖼️view-retirement/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️mounted/🖼️view-retirement/🦀️.rs
+@@ -14,9 +14,9 @@
+         active_mode_id, active_tool_id, active_utility_by_window_id, active_utility_id,
+         active_window_kind_id, extension_input_json, focused_window_id, locale: _, panel_json,
+         session_identity, terminology: _, tool_run_trace_cursor_by_window_id,
+-        tree_viewport_rows: _, tree_windows, window_id, window_instances,
++        tree_viewport_rows: _, tree_windows, window_id, window_instances, recent_window_ids,
+     } = &**owner;
+-    let rows = tree_windows.len().checked_add(window_instances.len())?;
++    let rows = tree_windows.len().checked_add(window_instances.len())?.checked_add(recent_window_ids.len())?;
+     if rows > 16 || !active_utility_by_window_id.is_empty() || !tool_run_trace_cursor_by_window_id.is_empty() { return None; }
+ 
+     let mut release = semio_framework_value::shared_retirement_allocation_bytes::<ViewModel>();
+@@ -27,6 +27,8 @@
+     }
+     release = release.checked_add(tree_windows.capacity().checked_mul(size_of::<TreeWindowRequest>())?)?;
+     release = release.checked_add(window_instances.capacity().checked_mul(size_of::<ViewWindowInstance>())?)?;
++    release = release.checked_add(recent_window_ids.capacity().checked_mul(size_of::<String>())?)?;
++    for id in recent_window_ids { release = release.checked_add(id.capacity())?; }
+     for TreeWindowRequest { body_key, node_key, open: _, offset: _, rows: _ } in tree_windows {
+         release = release.checked_add(body_key.capacity())?.checked_add(node_key.capacity())?;
+     }
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️window-view-context/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️window-view-context/🦀️.rs
+@@ -110,3 +110,22 @@
+         assert_eq!(view.window_id.as_deref(), Some("left"));
+     }
+ }
++
++/// 🕰️ The reference window follows live per-session focus and never guesses among split peers.
++#[test]
++fn recent_window_reference_uses_only_unambiguous_live_instances() {
++    let input = serde_json::json!({"locale":"en","terminology":"native","windowInstances":[{"id":"p1","windowKindId":"plan"},{"id":"p2","windowKindId":"plan"},{"id":"s","windowKindId":"sheet"}],"recentWindowIds":["s","p2","p1"]});
++    let view = Retiring::new(serde_json::from_value::<ViewModel>(input.clone()).unwrap());
++    assert_eq!(view.recent_window_of_kind("plan").map(|window| window.id.as_str()), Some("p2"));
++    let projection = Retiring::new(view.for_window_instance("s").unwrap());
++    assert_eq!(projection.recent_window_ids, view.recent_window_ids);
++    let mut ambiguous = input.clone(); ambiguous["recentWindowIds"] = serde_json::json!([]);
++    let ambiguous = Retiring::new(serde_json::from_value::<ViewModel>(ambiguous).unwrap());
++    assert!(ambiguous.recent_window_of_kind("plan").is_none());
++    let mut stale = input.clone(); stale["recentWindowIds"] = serde_json::json!(["closed"]);
++    let stale = Retiring::new(serde_json::from_value::<ViewModel>(stale).unwrap());
++    assert!(stale.recent_window_of_kind("plan").is_none());
++    let mut sole = input; sole["windowInstances"] = serde_json::json!([{"id":"p1","windowKindId":"plan"},{"id":"s","windowKindId":"sheet"}]); sole["recentWindowIds"] = serde_json::json!(["s"]);
++    let sole = Retiring::new(serde_json::from_value::<ViewModel>(sole).unwrap());
++    assert_eq!(sole.recent_window_of_kind("plan").map(|window| window.id.as_str()), Some("p1"));
++}

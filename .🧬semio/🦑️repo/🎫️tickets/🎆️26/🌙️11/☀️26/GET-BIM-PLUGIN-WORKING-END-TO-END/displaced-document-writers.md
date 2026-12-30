@@ -1,0 +1,5 @@
+# Displaced document writers
+
+Native12 found two definitions of ToolOperations::refuse_displaced_write after the document replacement owner arrived concurrently. The implementation in document-replacement remains authoritative: it refuses foreign document writers with document.replaced, acknowledges previously presented pages, and routes worker and publishing failures through existing cancellation and retained retirement ownership. The duplicate in components was removed.
+
+The canonical selection excludes the load issuer, non-writing actions, terminal or already cancelled operations, completed publications, child commits, effects already handed off, and Store publications with an accepted receipt or published artifact not yet reflected in mounted flags. This avoids treating an accepted commit as unapplied. The natural owner now holds seven neutral vectors and a Rust unit test. Receipt 20261227T122550911Z-69197-0oj9s8 validated the vector schema with Ajv and checked expected decisions using an independent SQLite expression; the actual Rust test and native build remain with the native retry.

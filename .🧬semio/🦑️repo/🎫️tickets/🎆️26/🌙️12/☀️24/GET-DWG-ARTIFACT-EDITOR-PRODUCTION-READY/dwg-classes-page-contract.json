@@ -1,0 +1,224 @@
+{
+  "cases": [
+    {
+      "name": "single",
+      "sections": [
+        {
+          "size": 5,
+          "pages": [
+            {
+              "at": 0,
+              "bytes": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "budget": 5,
+      "expect": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "name": "gap-and-tail",
+      "sections": [
+        {
+          "size": 8,
+          "pages": [
+            {
+              "at": 2,
+              "bytes": [
+                9,
+                8
+              ]
+            },
+            {
+              "at": 6,
+              "bytes": [
+                7
+              ]
+            }
+          ]
+        }
+      ],
+      "budget": 8,
+      "expect": [
+        0,
+        0,
+        9,
+        8,
+        0,
+        0,
+        7,
+        0
+      ]
+    },
+    {
+      "name": "overlap-later-wins",
+      "sections": [
+        {
+          "size": 5,
+          "pages": [
+            {
+              "at": 0,
+              "bytes": [
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            {
+              "at": 1,
+              "bytes": [
+                7,
+                8
+              ]
+            }
+          ]
+        }
+      ],
+      "budget": 5,
+      "expect": [
+        1,
+        7,
+        8,
+        4,
+        0
+      ]
+    },
+    {
+      "name": "out-of-order",
+      "sections": [
+        {
+          "size": 6,
+          "pages": [
+            {
+              "at": 4,
+              "bytes": [
+                4,
+                5
+              ]
+            },
+            {
+              "at": 0,
+              "bytes": [
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        }
+      ],
+      "budget": 6,
+      "expect": [
+        1,
+        2,
+        3,
+        0,
+        4,
+        5
+      ]
+    },
+    {
+      "name": "truncates-end",
+      "sections": [
+        {
+          "size": 3,
+          "pages": [
+            {
+              "at": 2,
+              "bytes": [
+                3,
+                4,
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "budget": 3,
+      "expect": [
+        0,
+        0,
+        3
+      ]
+    },
+    {
+      "name": "outside-failed-still-refuses",
+      "sections": [
+        {
+          "size": 3,
+          "pages": [
+            {
+              "at": 8,
+              "bytes": [],
+              "error": true
+            }
+          ]
+        }
+      ],
+      "budget": 3,
+      "error": "page"
+    },
+    {
+      "name": "duplicates-count-toward-budget",
+      "sections": [
+        {
+          "size": 3,
+          "pages": []
+        },
+        {
+          "size": 4,
+          "pages": []
+        }
+      ],
+      "budget": 6,
+      "error": "budget"
+    },
+    {
+      "name": "duplicate-first-selected",
+      "sections": [
+        {
+          "size": 3,
+          "pages": [
+            {
+              "at": 0,
+              "bytes": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "size": 4,
+          "pages": [
+            {
+              "at": 0,
+              "bytes": [
+                9
+              ],
+              "error": true
+            }
+          ]
+        }
+      ],
+      "budget": 7,
+      "expect": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

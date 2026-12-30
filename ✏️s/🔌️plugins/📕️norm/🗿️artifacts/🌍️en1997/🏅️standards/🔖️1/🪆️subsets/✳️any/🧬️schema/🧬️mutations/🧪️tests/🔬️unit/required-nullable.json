@@ -1,0 +1,14 @@
+[
+  {"name": "change-load-case-precautions explicit null", "leaf": "change-load-case-precautions", "payload": {"mutation": "changeLoadCasePrecautions", "footingId": "f1", "id": "l1", "reference": null, "assessment": null, "conclusion": null}, "valid": true},
+  {"name": "change-load-case-precautions value", "leaf": "change-load-case-precautions", "payload": {"mutation": "changeLoadCasePrecautions", "footingId": "f1", "id": "l1", "reference": "drawing", "assessment": "reviewed", "conclusion": "adequate"}, "valid": true},
+  {"name": "change-load-case-precautions unknown conclusion", "leaf": "change-load-case-precautions", "payload": {"mutation": "changeLoadCasePrecautions", "footingId": "f1", "id": "l1", "reference": "drawing", "assessment": "reviewed", "conclusion": "yes"}, "valid": false},
+  {"name": "change-load-case-precautions without reference", "leaf": "change-load-case-precautions", "payload": {"mutation": "changeLoadCasePrecautions", "footingId": "f1", "id": "l1", "assessment": null, "conclusion": null}, "valid": false},
+  {"name": "change-load-case-precautions without assessment", "leaf": "change-load-case-precautions", "payload": {"mutation": "changeLoadCasePrecautions", "footingId": "f1", "id": "l1", "reference": null, "conclusion": null}, "valid": false},
+  {"name": "change-load-case-precautions without conclusion", "leaf": "change-load-case-precautions", "payload": {"mutation": "changeLoadCasePrecautions", "footingId": "f1", "id": "l1", "reference": null, "assessment": null}, "valid": false},
+  {"name": "change-case-text explicit null", "leaf": "change-case-text", "payload": {"mutation": "changeCaseText", "caseId": "c1", "key": "k", "value": null}, "valid": true},
+  {"name": "change-case-text value", "leaf": "change-case-text", "payload": {"mutation": "changeCaseText", "caseId": "c1", "key": "k", "value": "v"}, "valid": true},
+  {"name": "change-case-text without value", "leaf": "change-case-text", "payload": {"mutation": "changeCaseText", "caseId": "c1", "key": "k"}, "valid": false},
+  {"name": "change-case-number explicit null", "leaf": "change-case-number", "payload": {"mutation": "changeCaseNumber", "caseId": "c1", "key": "k", "value": null}, "valid": true},
+  {"name": "change-case-number value", "leaf": "change-case-number", "payload": {"mutation": "changeCaseNumber", "caseId": "c1", "key": "k", "value": 1.5}, "valid": true},
+  {"name": "change-case-number without value", "leaf": "change-case-number", "payload": {"mutation": "changeCaseNumber", "caseId": "c1", "key": "k"}, "valid": false}
+]

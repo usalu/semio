@@ -1,6 +1,7 @@
 //! 🧮️ DIN 4108 check units in exactly the order of [`super::evaluate`]: reference integrity, one unit per zone, the empty-zones verdict, one unit per envelope element, the empty-elements verdict, airtightness, one unit per thermal bridge, one per pressure test and the bridge equivalence.
 
 use super::{evaluate_scoped, evaluate_zones_none, Din4108Snapshot};
+use semio_s_artifact_norm_din4108_checks::part_3::catalogue::DRYING_RESERVE_ENTRY;
 use semio_s_plugin_norm_compliance::incremental_evaluation::{CheckUnit, CostTier, Rows, Scope, UnitSource};
 use semio_s_plugin_norm_compliance::CheckResult;
 
@@ -26,12 +27,13 @@ impl UnitSource for Din4108Units {
             rows = rows.row("elements", "elements", index, &element.id, CostTier::T1, &["elements", "thermalBridges", "cases"], move |d: &Din4108Snapshot| evaluate_scoped(d, Scope::Row("elements", index)).checks);
         }
         rows = rows.part_reading("elements-none", &["elements"], run(Scope::Part("elements-none")));
-        rows = rows.part_reading("airtightness", &["airtightnessN50"], run(Scope::Part("airtightness")));
+        rows = rows.part_reading("airtightness", &["airtightnessN50", "hasMechanicalVentilation", "cases"], run(Scope::Part("airtightness")));
         for (index, bridge) in document.thermal_bridges.iter().enumerate() {
             rows = rows.row("thermalBridges", "thermalBridges", index, &bridge.id, CostTier::T0, &[], move |d: &Din4108Snapshot| evaluate_scoped(d, Scope::Row("thermalBridges", index)).checks);
         }
         for (index, case) in document.cases.iter().enumerate() {
-            rows = rows.row("cases", "cases", index, &case.id, CostTier::T0, &[], move |d: &Din4108Snapshot| evaluate_scoped(d, Scope::Row("cases", index)).checks);
+            let linked: &[&str] = if case.entry_id == DRYING_RESERVE_ENTRY { &["elements.*.id"] } else { &[] };
+            rows = rows.row("cases", "cases", index, &case.id, CostTier::T0, linked, move |d: &Din4108Snapshot| evaluate_scoped(d, Scope::Row("cases", index)).checks);
         }
         rows.part_reading("equivalence", &["thermalBridges", "elements", "bb2DetailsConform"], run(Scope::Part("equivalence"))).finish()
     }

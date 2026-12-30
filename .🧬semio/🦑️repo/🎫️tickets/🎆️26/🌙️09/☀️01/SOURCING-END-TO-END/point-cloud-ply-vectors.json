@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "format": "ascii",
+      "bytesBase64": "cGx5CmZvcm1hdCBhc2NpaSAxLjAKZWxlbWVudCB2ZXJ0ZXggMwpwcm9wZXJ0eSBmbG9hdCB4CnByb3BlcnR5IGZsb2F0IHkKcHJvcGVydHkgZmxvYXQgegpwcm9wZXJ0eSB1Y2hhciByZWQKcHJvcGVydHkgdWNoYXIgZ3JlZW4KcHJvcGVydHkgdWNoYXIgYmx1ZQplbmRfaGVhZGVyCjAuMCAwLjAgMC4wIDI1NSAwIDAKMS4wIDAuMCAwLjAgMCAyNTUgMAowLjAgMS4wIDAuMCAwIDAgMjU1Cg==",
+      "byteLength": 220
+    },
+    {
+      "format": "binary_little_endian",
+      "bytesBase64": "cGx5CmZvcm1hdCBiaW5hcnlfbGl0dGxlX2VuZGlhbiAxLjAKZWxlbWVudCB2ZXJ0ZXggMwpwcm9wZXJ0eSBmbG9hdCB4CnByb3BlcnR5IGZsb2F0IHkKcHJvcGVydHkgZmxvYXQgegpwcm9wZXJ0eSB1Y2hhciByZWQKcHJvcGVydHkgdWNoYXIgZ3JlZW4KcHJvcGVydHkgdWNoYXIgYmx1ZQplbmRfaGVhZGVyCgAAAAAAAAAAAAAAAP8AAAAAgD8AAAAAAAAAAAD/AAAAAAAAAIA/AAAAAAAA/w==",
+      "byteLength": 220
+    },
+    {
+      "format": "binary_big_endian",
+      "bytesBase64": "cGx5CmZvcm1hdCBiaW5hcnlfYmlnX2VuZGlhbiAxLjAKZWxlbWVudCB2ZXJ0ZXggMwpwcm9wZXJ0eSBmbG9hdCB4CnByb3BlcnR5IGZsb2F0IHkKcHJvcGVydHkgZmxvYXQgegpwcm9wZXJ0eSB1Y2hhciByZWQKcHJvcGVydHkgdWNoYXIgZ3JlZW4KcHJvcGVydHkgdWNoYXIgYmx1ZQplbmRfaGVhZGVyCgAAAAAAAAAAAAAAAP8AAD+AAAAAAAAAAAAAAAD/AAAAAAA/gAAAAAAAAAAA/w==",
+      "byteLength": 217
+    }
+  ],
+  "expected": {
+    "pointCount": 3,
+    "positions": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    "colorsLinear": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+    ],
+    "bounds": {
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "max": [
+        1,
+        1,
+        0
+      ]
+    }
+  },
+  "note": "Independent Three.js compatibility vectors; source admission itself only sniffs PLY magic."
+}

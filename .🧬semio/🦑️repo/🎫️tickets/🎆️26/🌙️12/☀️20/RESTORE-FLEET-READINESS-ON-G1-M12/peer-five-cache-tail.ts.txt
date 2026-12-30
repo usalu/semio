@@ -1,0 +1,27 @@
+const entry=join(root,"entry"),native=join(entry,"native"),file=join(native,"repo"),trace=join(root,"trace");
+await mkdir(native,{recursive:true});
+await writeFile(file,script,{mode:0o755});
+let active=true;
+const args:Parameters<typeof witnessedResume>=[checkpointText,checkpointSignature,expectedCheckpoint,store,witness,witnessSignature,()=>active?pin:undefined,()=>now];
+const token=await scratchFiveAuthority(args,document,signature,files,30000,signal,()=>now);
+const nextToken=await scratchFiveAuthority(args,document,signature,files,30000,signal,()=>now);
+assert(token&&nextToken&&token!==nextToken);assert.deepEqual(readFiveOwnerToken(token),readFiveOwnerToken(nextToken));
+const limits={gateMs:2000,gateRetryMs:60000};
+const env=(storeGate:string)=>({TRACE:trace,SELF_REPORT:JSON.stringify({version:1,ok:true,digest:source,nativeReadinessPolicy:{version:2,policies:{...policies,storeGate}}})});
+const results=[];
+for(const test of cases){
+ if(test.state==="trusted")testNativeAuthorityV1(entry,token);
+ if(test.state==="reissued")testNativeAuthorityV1(entry,nextToken);
+ if(test.state==="revoked")active=false;
+ const ok=await gateNativeV1(entry,undefined,env(test.valid?policies.storeGate:"0".repeat(64)),limits);
+ const count=(await readFile(trace)).length;
+ const selected=Boolean(nativeEngineV1(entry,entry,{}));
+ results.push({step:test.step,ok,count,selected});
+}
+store.close();
+await writeFile(join(root,"results.json"),JSON.stringify({mode:MODE,results,synthetic:true}),{flag:"wx"});
+console.log(JSON.stringify({root,mode:MODE,results}));
+for(const [i,result] of results.entries()){
+ const {step,ok,count,selected}=cases[i]!;
+ assert.deepEqual(result,{step,ok,count,selected},step);
+}

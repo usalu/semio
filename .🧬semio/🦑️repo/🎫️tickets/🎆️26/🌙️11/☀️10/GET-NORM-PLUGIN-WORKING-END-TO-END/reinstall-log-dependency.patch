@@ -1,0 +1,24 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 4b6238a..af8beff 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -8943,6 +8943,7 @@ name = "semio-framework-repo-cli-build-request"
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-agent-sessions",
++ "semio-framework-filesystem-workspace",
+  "semio-framework-hash",
+  "semio-framework-process-identity",
+  "semio-framework-process-owned-child",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/📦️packages/🦀️rust/Cargo.toml
+index b3f8a10..a0e99a8 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/📦️packages/🦀️rust/Cargo.toml
+@@ -10,6 +10,7 @@ path = "../../🦀️.rs"
+ 
+ [dependencies]
+ semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
++semio-framework-filesystem-workspace = { path = "../../../../../../../../../🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
+ semio-framework-hash = { path = "../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+ semio-framework-process-identity = { path = "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+ semio-framework-process-owned-child = { path = "../../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }

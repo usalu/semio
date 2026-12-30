@@ -110,7 +110,10 @@
       "overturningBaseYM": 0,
       "tieDownMomentNm": 0,
       "storeyStiffnessBasis": "declared",
-      "storeyStiffnessRatio": 1
+      "storeyStiffnessRatio": 1,
+      "nonstructuralGammaA": 1.0,
+      "analysisMethod": "derived",
+      "structuralModel": "unstated"
     }
   ],
   "bridges": [
@@ -121,7 +124,6 @@
       "vRdN": 50000.25,
       "bearingDRdM": -0.125,
       "permanentGkN": 1500000.75,
-      "correlatedOccupancy": false,
       "pierCrackedInertiaRatio": 1,
       "verticalPeriodS": 0,
       "deckEiNm2": 0,
@@ -136,7 +138,8 @@
           "qkN": -1000.25
         }
       ],
-      "importanceClass": 1.25
+      "importanceClass": 2.0,
+      "bearingOffsetDisplacementM": 0.0
     }
   ],
   "assessments": [
@@ -171,7 +174,10 @@
       "sectionDepthM": 0,
       "chordRotationUltimateRad": 0,
       "chordRotationYieldRad": 0,
-      "chordRotationDemandRad": 0
+      "chordRotationDemandRad": 0,
+      "retrofitChordRotationYieldRad": 0.0,
+      "retrofitChordRotationUltimateRad": 0.0,
+      "retrofitCapacitySource": ""
     }
   ],
   "silos": [
@@ -338,7 +344,8 @@
       "stiffnessNPerM": 25000000.5,
       "dRdM": 0.25,
       "seatLengthM": 0.75,
-      "minSupportLengthM": 0.5
+      "minSupportLengthM": 0.5,
+      "offsetDisplacementM": 0.0
     }
   ],
   "joints": [
@@ -374,7 +381,8 @@
       "steelArea": 0.0021,
       "steelDesignStrength": 430000000,
       "relativeDisplacement": 0.0125,
-      "displacementLimit": 0.025
+      "displacementLimit": 0.025,
+      "displacementLimitSource": "Statik, Abschnitt 4"
     }
   ],
   "slopes": [
@@ -394,5 +402,10 @@
   "isolationSystems": [],
   "pierBases": [],
   "criticalRegions": [],
-  "cases": []
+  "cases": [],
+  "tankShellAssessments": [],
+  "statedZeros": [
+    { "path": "site.aGr", "reason": "任意\u0000" },
+    { "path": "site.sApR", "reason": "世界" }
+  ]
 }

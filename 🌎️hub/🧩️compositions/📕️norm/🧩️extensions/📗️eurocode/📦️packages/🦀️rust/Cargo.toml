@@ -4,7 +4,7 @@ name = "semio-hub-norm-eurocode"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Norm Eurocode plugin — Eurocode basis of design, actions, geotechnical and seismic design (EN 1990, EN 1991, EN 1997, EN 1998)"
+description = "Norm Eurocode plugin — Eurocode basis of design and actions (EN 1990, EN 1991)"
 
 [lints]
 workspace = true
@@ -28,10 +28,6 @@ semio-hub-norm-eurocode-en1990-editor = { workspace = true }
 semio-hub-norm-eurocode-en1990-viewer = { workspace = true }
 semio-hub-norm-eurocode-en1991-editor = { workspace = true }
 semio-hub-norm-eurocode-en1991-viewer = { workspace = true }
-semio-hub-norm-eurocode-en1997-editor = { workspace = true }
-semio-hub-norm-eurocode-en1997-viewer = { workspace = true }
-semio-hub-norm-eurocode-en1998-editor = { workspace = true }
-semio-hub-norm-eurocode-en1998-viewer = { workspace = true }
 semio-s-artifact-norm-en1990-viewer = { workspace = true }
 semio-s-artifact-norm-en1990-model = { workspace = true }
 semio-s-artifact-norm-en1990-editor = { workspace = true }
@@ -40,14 +36,6 @@ semio-s-artifact-norm-en1991-viewer = { workspace = true }
 semio-s-artifact-norm-en1991-model = { workspace = true }
 semio-s-artifact-norm-en1991-editor = { workspace = true }
 semio-s-artifact-norm-en1991 = { workspace = true }
-semio-s-artifact-norm-en1997-viewer = { workspace = true }
-semio-s-artifact-norm-en1997-model = { workspace = true }
-semio-s-artifact-norm-en1997-editor = { workspace = true }
-semio-s-artifact-norm-en1997 = { workspace = true }
-semio-s-artifact-norm-en1998-viewer = { workspace = true }
-semio-s-artifact-norm-en1998-model = { workspace = true }
-semio-s-artifact-norm-en1998-editor = { workspace = true }
-semio-s-artifact-norm-en1998 = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
@@ -61,8 +49,6 @@ semio-plugin = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-s-artifact-norm-en1990-examples = { workspace = true }
 semio-s-artifact-norm-en1991-examples = { workspace = true }
-semio-s-artifact-norm-en1997-examples = { workspace = true }
-semio-s-artifact-norm-en1998-examples = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-framework-async-macros = { workspace = true }

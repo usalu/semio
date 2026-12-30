@@ -1,0 +1,11 @@
+# XLSX tab-separated clipboard recovery
+
+The selected WASI source admission stopped on the physically absent `📋️clipboard/tab-separated.rs`. The live `funded-rows.rs` requires `TabSeparatedAction` and `TabSeparatedActions`; this is a real incremental source-bound parser, not an unused declaration. The older `098a7aa8b7ac` cut contains the complete prior inline row parser but none of the new extracted files.
+
+The new owner emits one decoded character, field boundary, row boundary or completion at a time, retaining only source identity and fixed cursor state. The original `collect` semantics, UTF-8/CRLF handling, escaped quotes, 16,384-field limit, and existing error text are retained. The neutral `tab-separated.json` also restores the fixture already referenced by the live clipboard tests. The previous parser accepted quotes inside unquoted fields and text after closing quotes; these accepted cases are deliberately preserved. The new test's title says “strict,” but its previously absent fixture provided no authoritative stricter cases or error strings, so no additional refusal rule was invented.
+
+The neutral fixture/oracle failed before the file existed (`20261227T095244347Z-90295-4rrj09`). After recovery, the actual module compiled in an isolated rustc harness and passed the independent Python CSV fixture, including Unicode, quoted delimiters/newlines, escaped quotes, CRLF, legacy quote cases, malformed input, capacity boundaries, zero work and source binding (`20261227T095408049Z-93184-hwt7h3`, 192 MiB). The full XLSX package and the actual funded-rows/cancellation integration tests have not been compiled or run.
+
+The same initial live scan also found missing `native-packet.rs` and `packet-writer.rs`; both subsequently arrived from separately owned work and were not edited here. The selected WASI build must validate all sibling owners together.
+
+A further 192 MiB isolated Rust harness loaded the exact old parser directly from the `098a7` held source into memory and exhaustively compared it with the live cursor for all 9,331 strings through length five over letters, quotes, tabs, CR, LF and Unicode. All results, including errors, matched; the independent CSV fixture and limit checks also passed (`20261227T095535807Z-95370-3gfch7`). This does not substitute for the funded-rows integration test.

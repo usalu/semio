@@ -1,108 +1,37 @@
 //! 🏷️ DIN 4108 FieldSpec lookup — SI display units + human en/de choice labels (`[]` wildcards).
 
-use semio_s_artifact_norm_din4108_checks::design_cases::Din4108Cases;
-use semio_s_plugin_norm_compliance::design_case::CaseCatalogue;
+use semio_s_artifact_norm_din4108_scene::{choices, design_cases::Din4108Cases};
+use semio_s_plugin_norm_compliance::design_case::{CaseCatalogue, InputChoice};
 use semio_s_plugin_norm_app_surface::{case_input_field_meta, lookup_norm_field_meta, NormFieldChoice, FieldSpec, UnitId};
 
-const fn choice(value: &'static str, label_en: &'static str, label_de: &'static str) -> NormFieldChoice {
-    NormFieldChoice { value, label_en, label_de }
+const fn offered<const N: usize>(choices: &[InputChoice]) -> [NormFieldChoice; N] {
+    let mut list = [NormFieldChoice { value: "", label_en: "", label_de: "" }; N];
+    let mut index = 0;
+    while index < N {
+        list[index] = NormFieldChoice { value: choices[index].value, label_en: choices[index].en, label_de: choices[index].de };
+        index += 1;
+    }
+    list
 }
 
-const CLIMATE: &[NormFieldChoice] = &[
-    choice("Zone1", "Summer climate region A (cool)", "Sommerklimaregion A (sommerkühl)"),
-    choice("Zone2", "Summer climate region B (moderate)", "Sommerklimaregion B (gemäßigt)"),
-    choice("Zone3", "Summer climate region C (hot)", "Sommerklimaregion C (sommerheiß)"),
-    choice("Zone4", "Summer climate region D", "Sommerklimaregion D"),
-];
-const USAGE: &[NormFieldChoice] = &[
-    choice("residential", "Residential", "Wohngebäude"),
-    choice("nonResidential", "Non-residential", "Nichtwohngebäude"),
-];
-const BOOL: &[NormFieldChoice] = &[choice("true", "Yes", "Ja"), choice("false", "No", "Nein")];
-const HEAVINESS: &[NormFieldChoice] = &[
-    choice("heavy", "Heavy construction", "Schwere Bauweise"),
-    choice("medium", "Medium construction", "Mittlere Bauweise"),
-    choice("light", "Light construction", "Leichte Bauweise"),
-];
-const NIGHT: &[NormFieldChoice] = &[
-    choice("none", "No night ventilation", "Keine Nachtlüftung"),
-    choice("moderate", "Moderate night ventilation", "Mittlere Nachtlüftung"),
-    choice("high", "High night ventilation", "Erhöhte Nachtlüftung"),
-];
-const ORIENT: &[NormFieldChoice] = &[
-    choice("N", "North", "Nord"),
-    choice("NE", "Northeast", "Nordost"),
-    choice("E", "East", "Ost"),
-    choice("SE", "Southeast", "Südost"),
-    choice("S", "South", "Süd"),
-    choice("SW", "Southwest", "Südwest"),
-    choice("W", "West", "West"),
-    choice("NW", "Northwest", "Nordwest"),
-];
-const KIND: &[NormFieldChoice] = &[
-    choice("wall", "Wall", "Wand"),
-    choice("roof", "Roof", "Dach"),
-    choice("floor", "Floor", "Fußboden"),
-    choice("window", "Window", "Fenster"),
-    choice("door", "Door", "Tür"),
-    choice("frameOpaque", "Opaque frame part", "Opaker Rahmenanteil"),
-    choice("rollerShutterBox", "Roller shutter box", "Rollladenkasten"),
-];
-const ADJACENT: &[NormFieldChoice] = &[
-    choice("exterior", "Exterior", "Außenluft"),
-    choice("ground", "Ground", "Erdreich"),
-    choice("unheated", "Unheated space", "Unbeheizter Raum"),
-    choice("otherHeated", "Other heated space", "Anderer beheizter Raum"),
-];
-const BB2: &[NormFieldChoice] = &[
-    choice("categoryA", "Beiblatt 2 category A (equivalent)", "Beiblatt 2 Kategorie A (äquivalent)"),
-    choice("categoryB", "Beiblatt 2 category B (equivalent)", "Beiblatt 2 Kategorie B (äquivalent)"),
-    choice("detailed", "Detailed ψ (not catalogue-equivalent)", "Detailliertes ψ (nicht katalogäquivalent)"),
-];
+const CLIMATE: &[NormFieldChoice] = &offered::<{ choices::CLIMATE.len() }>(choices::CLIMATE);
+const USAGE: &[NormFieldChoice] = &offered::<{ choices::USAGE.len() }>(choices::USAGE);
+const BOOL: &[NormFieldChoice] = &offered::<{ choices::BOOL.len() }>(choices::BOOL);
+const HEAVINESS: &[NormFieldChoice] = &offered::<{ choices::HEAVINESS.len() }>(choices::HEAVINESS);
+const NIGHT: &[NormFieldChoice] = &offered::<{ choices::NIGHT.len() }>(choices::NIGHT);
+const ORIENT: &[NormFieldChoice] = &offered::<{ choices::ORIENT.len() }>(choices::ORIENT);
+const KIND: &[NormFieldChoice] = &offered::<{ choices::KIND.len() }>(choices::KIND);
+const ADJACENT: &[NormFieldChoice] = &offered::<{ choices::ADJACENT.len() }>(choices::ADJACENT);
+const BB2: &[NormFieldChoice] = &offered::<{ choices::BB2.len() }>(choices::BB2);
+const MATERIAL: &[NormFieldChoice] = &offered::<{ choices::MATERIAL.len() }>(choices::MATERIAL);
+const APPLICATION: &[NormFieldChoice] = &offered::<{ choices::APPLICATION.len() }>(choices::APPLICATION);
+const COMPRESSIVE: &[NormFieldChoice] = &offered::<{ choices::COMPRESSIVE.len() }>(choices::COMPRESSIVE);
+const WATER: &[NormFieldChoice] = &offered::<{ choices::WATER.len() }>(choices::WATER);
+const TENSILE: &[NormFieldChoice] = &offered::<{ choices::TENSILE.len() }>(choices::TENSILE);
+const ACOUSTIC: &[NormFieldChoice] = &offered::<{ choices::ACOUSTIC.len() }>(choices::ACOUSTIC);
 
-const APPLICATION: &[NormFieldChoice] = &[
-    choice("DAD", "Roof external (DAD)", "Dach außenseitig (DAD)"),
-    choice("DAA", "Roof under waterproofing (DAA)", "Dach unter Abdichtung (DAA)"),
-    choice("DUK", "Inverted roof (DUK)", "Umkehrdach (DUK)"),
-    choice("DZ", "Roof between rafters (DZ)", "Dach zwischen Sparren (DZ)"),
-    choice("DI", "Internal insulation (DI)", "Innendämmung (DI)"),
-    choice("DEO", "Floor under screed (DEO)", "Fußboden unter Estrich (DEO)"),
-    choice("DES", "Floor impact sound (DES)", "Fußboden Trittschall (DES)"),
-    choice("WAB", "External wall behind cladding (WAB)", "Außenwand hinter Bekleidung (WAB)"),
-    choice("WAA", "External wall ventilated cladding (WAA)", "Außenwand hinterlüftet (WAA)"),
-    choice("WAP", "ETICS external wall (WAP)", "WDVS Außenwand (WAP)"),
-    choice("WZ", "Timber-frame cavity (WZ)", "Holzrahmen Gefach (WZ)"),
-    choice("WH", "External wall timber (WH)", "Außenwand Holzbau (WH)"),
-    choice("WI", "Internal wall insulation (WI)", "Innendämmung Wand (WI)"),
-    choice("WTH", "Between rafters/timber (WTH)", "Zwischen Sparren/Holz (WTH)"),
-    choice("WTR", "Rafter top (WTR)", "Sparrenaufsatz (WTR)"),
-    choice("PW", "Perimeter wall (PW)", "Perimeterdämmung (PW)"),
-    choice("PB", "Perimeter bottom (PB)", "Perimeterboden (PB)"),
-];
-const COMPRESSIVE: &[NormFieldChoice] = &[
-    choice("dh", "Compressive load dh (low)", "Druckbeanspruchung dh (gering)"),
-    choice("ds", "Compressive load ds", "Druckbeanspruchung ds"),
-    choice("dm", "Compressive load dm (medium)", "Druckbeanspruchung dm (mittel)"),
-    choice("dk", "Compressive load dk (high)", "Druckbeanspruchung dk (hoch)"),
-    choice("dx", "Compressive load dx (extreme)", "Druckbeanspruchung dx (extrem)"),
-];
-const WATER: &[NormFieldChoice] = &[
-    choice("wk", "Water absorption wk", "Wasseraufnahme wk"),
-    choice("wf", "Water absorption wf", "Wasseraufnahme wf"),
-    choice("wd", "Water absorption wd", "Wasseraufnahme wd"),
-];
-const TENSILE: &[NormFieldChoice] = &[
-    choice("tk", "Tensile strength tk", "Zugfestigkeit tk"),
-    choice("tf", "Tensile strength tf", "Zugfestigkeit tf"),
-];
-const ACOUSTIC: &[NormFieldChoice] = &[
-    choice("sh", "Acoustic class sh", "Schwingungsgruppe sh"),
-    choice("sm", "Acoustic class sm", "Schwingungsgruppe sm"),
-    choice("sg", "Acoustic class sg", "Schwingungsgruppe sg"),
-];
-
-const TABLE: &[(&str, FieldSpec)] = &[
-    ("cases", FieldSpec::new("Pressure tests", "Differenzdruckmessungen")),
+pub(crate) const TABLE: &[(&str, FieldSpec)] = &[
+    ("cases", FieldSpec::new("Design cases", "Nachweisfälle")),
     ("cases[].id", FieldSpec::new("Case id", "Fall-Id")),
     ("cases[].labelEn", FieldSpec::new("Case label (English)", "Fallbezeichnung (Englisch)")),
     ("cases[].labelDe", FieldSpec::new("Case label (German)", "Fallbezeichnung (Deutsch)")),
@@ -140,12 +69,12 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("elements[].inclinationDeg", FieldSpec::quantity("Inclination", "Neigung", UnitId::Degree)),
     ("elements[].adjacent", FieldSpec::choice("Adjacent space", "Angrenzender Bereich", ADJACENT)),
     ("elements[].areaM2", FieldSpec::quantity("Area", "Fläche", UnitId::SquareMetre)),
-    ("elements[].deltaUG", FieldSpec::quantity("Air void correction ΔU_g", "Luftschichtkorrektur ΔU_g", UnitId::WattPerSquareMetreKelvin)),
-    ("elements[].deltaUF", FieldSpec::quantity("Fastener correction ΔU_f", "Befestigungskorrektur ΔU_f", UnitId::WattPerSquareMetreKelvin)),
-    ("elements[].deltaUR", FieldSpec::quantity("Inverted roof correction ΔU_r", "Umkehrdachkorrektur ΔU_r", UnitId::WattPerSquareMetreKelvin)),
+    ("elements[].deltaUG", FieldSpec::quantity("Air void correction ΔU_g (0 if none)", "Luftschichtkorrektur ΔU_g (0, falls keine)", UnitId::WattPerSquareMetreKelvin)),
+    ("elements[].deltaUF", FieldSpec::quantity("Fastener correction ΔU_f (0 if none)", "Befestigungskorrektur ΔU_f (0, falls keine)", UnitId::WattPerSquareMetreKelvin)),
+    ("elements[].deltaUR", FieldSpec::quantity("Inverted roof correction ΔU_r (0 if none)", "Umkehrdachkorrektur ΔU_r (0, falls keine)", UnitId::WattPerSquareMetreKelvin)),
     ("elements[].layers", FieldSpec::new("Layers (interior→exterior)", "Schichten (innen→außen)")),
     ("elements[].layers[].id", FieldSpec::new("Layer id", "Schicht-Id")),
-    ("elements[].layers[].materialId", FieldSpec::new("Material id", "Material-Id")),
+    ("elements[].layers[].materialId", FieldSpec::choice("Material", "Baustoff", MATERIAL)),
     ("elements[].layers[].thicknessM", FieldSpec::quantity("Thickness", "Dicke", UnitId::Metre)),
     ("elements[].layers[].lambda", FieldSpec::quantity("Design thermal conductivity λ", "Bemessungswärmeleitfähigkeit λ", UnitId::WattPerMetreKelvin)),
     ("elements[].layers[].mu", FieldSpec::quantity("Water vapour resistance factor μ", "Wasserdampf-Diffusionswiderstandszahl μ", UnitId::One)),
@@ -158,7 +87,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
 
     ("elements[].layers[].segments", FieldSpec::new("Inhomogeneous segments (ISO 6946 §6.7)", "Inhomogene Abschnitte (ISO 6946 §6.7)")),
     ("elements[].layers[].segments[].id", FieldSpec::new("Segment id", "Abschnitt-Id")),
-    ("elements[].layers[].segments[].materialId", FieldSpec::new("Segment material id", "Abschnitts-Material-Id")),
+    ("elements[].layers[].segments[].materialId", FieldSpec::choice("Segment material", "Baustoff des Abschnitts", MATERIAL)),
     ("elements[].layers[].segments[].fraction", FieldSpec::quantity("Area fraction", "Flächenanteil", UnitId::One)),
     ("elements[].layers[].segments[].lambda", FieldSpec::quantity("Segment λ", "Abschnitt λ", UnitId::WattPerMetreKelvin)),
     ("elements[].layers[].segments[].mu", FieldSpec::quantity("Segment μ", "Abschnitt μ", UnitId::One)),
@@ -174,10 +103,6 @@ const TABLE: &[(&str, FieldSpec)] = &[
 fn describe_din4108_field(path: &str) -> Option<FieldSpec> {
     case_input_field_meta(Din4108Cases::vocabulary(), path).or_else(|| lookup_norm_field_meta(TABLE, path))
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
 
 /// 🛡️ Descriptive field metadata admitted by the family's actual native setter vocabulary.
 pub fn din4108_field_meta(path: &str) -> Option<FieldSpec> {

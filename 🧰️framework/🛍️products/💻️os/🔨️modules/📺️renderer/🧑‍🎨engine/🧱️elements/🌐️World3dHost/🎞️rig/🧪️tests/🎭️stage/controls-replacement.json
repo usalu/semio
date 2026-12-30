@@ -1,0 +1,20 @@
+[
+  {
+    "name": "free after enabled replacement",
+    "oldEnabled": true,
+    "newEnabled": true,
+    "end": "free"
+  },
+  {
+    "name": "free respects disabled replacement",
+    "oldEnabled": true,
+    "newEnabled": false,
+    "end": "free"
+  },
+  {
+    "name": "release after enabled replacement",
+    "oldEnabled": false,
+    "newEnabled": true,
+    "end": "release"
+  }
+]

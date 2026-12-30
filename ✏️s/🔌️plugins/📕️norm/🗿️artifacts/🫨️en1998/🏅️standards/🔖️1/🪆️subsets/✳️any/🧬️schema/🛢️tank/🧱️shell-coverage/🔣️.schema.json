@@ -6,8 +6,8 @@
   "additionalProperties": false,
   "required": ["id", "tankId", "scope", "heightM", "rosterSource", "sections"],
   "properties": {
-    "id": {"type": "string", "minLength": 1},
-    "tankId": {"type": "string", "minLength": 1},
+    "id": {"type": "string", "pattern": "\\S"},
+    "tankId": {"type": "string", "pattern": "\\S"},
     "scope": {"enum": ["unconfirmed", "cylindrical-steel"]},
     "heightM": {"type": "number", "exclusiveMinimum": 0},
     "rosterSource": {"type": "string"},
@@ -19,7 +19,7 @@
       "additionalProperties": false,
       "required": ["id", "bottomM", "topM", "source", "radiusM", "thicknessM", "modulusPa", "yieldPa", "minPressurePa", "maxPressurePa", "quality", "elasticDemandPa", "plasticDemandPa", "elasticCoverageSource"],
       "properties": {
-        "id": {"type": "string", "minLength": 1}, "bottomM": {"type": "number", "minimum": 0}, "topM": {"type": "number", "exclusiveMinimum": 0},
+        "id": {"type": "string", "pattern": "\\S"}, "bottomM": {"type": "number", "minimum": 0}, "topM": {"type": "number", "exclusiveMinimum": 0},
         "source": {"type": "string"}, "radiusM": {"type": "number", "minimum": 0}, "thicknessM": {"type": "number", "minimum": 0},
         "modulusPa": {"type": "number", "minimum": 0}, "yieldPa": {"type": "number", "minimum": 0}, "minPressurePa": {"type": "number", "minimum": 0},
         "maxPressurePa": {"type": "number", "minimum": 0}, "quality": {"enum": ["unconfirmed", "normal", "quality", "very-high"]},

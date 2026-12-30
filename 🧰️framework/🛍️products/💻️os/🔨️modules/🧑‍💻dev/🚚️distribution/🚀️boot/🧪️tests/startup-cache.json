@@ -1,0 +1,85 @@
+[
+  {
+    "name": "a cache that becomes unavailable",
+    "refused": "open",
+    "attempts": 0,
+    "events": [
+      "start"
+    ]
+  },
+  {
+    "name": "a cache that refuses reads",
+    "refused": "match",
+    "attempts": 0,
+    "events": [
+      "start"
+    ]
+  },
+  {
+    "name": "a full cache",
+    "refused": "put",
+    "attempts": 1,
+    "events": [
+      "start"
+    ]
+  },
+  {
+    "name": "a wrong first download",
+    "first": "failed",
+    "attempts": 2,
+    "events": [
+      "failed",
+      "register",
+      "start"
+    ]
+  },
+  {
+    "name": "a cancelled download",
+    "first": "cancelled",
+    "attempts": 2,
+    "events": [
+      "cancelled",
+      "register",
+      "start"
+    ]
+  },
+  {
+    "name": "cancellation during the final cache write",
+    "first": "cancelled",
+    "cancelAt": "put",
+    "attempts": 2,
+    "events": [
+      "cancelled",
+      "register",
+      "start"
+    ]
+  },
+  {
+    "name": "cancellation while a cache write is refused",
+    "refused": "put",
+    "first": "cancelled",
+    "cancelAt": "put",
+    "attempts": 2,
+    "events": [
+      "cancelled",
+      "start"
+    ]
+  },
+  {
+    "name": "a writable cache",
+    "attempts": 1,
+    "events": [
+      "register",
+      "start"
+    ]
+  },
+  {
+    "name": "a failed app import",
+    "entryFailure": true,
+    "attempts": 1,
+    "events": [
+      "register",
+      "start"
+    ]
+  }
+]

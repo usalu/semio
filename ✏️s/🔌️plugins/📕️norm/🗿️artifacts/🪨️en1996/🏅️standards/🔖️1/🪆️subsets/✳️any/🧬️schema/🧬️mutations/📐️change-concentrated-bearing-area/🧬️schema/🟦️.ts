@@ -10,4 +10,4 @@ export interface ChangeConcentratedBearingArea {
   newBearingAreaM2: number;
 }
 
-export const parseChangeConcentratedBearingArea: NormWireReader<ChangeConcentratedBearingArea> = normWireObject<ChangeConcentratedBearingArea>({ wallId: normWireRequired(normWireString), loadCaseId: normWireRequired(normWireString), id: normWireRequired(normWireString), newBearingAreaM2: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":100000000})) });
+export const parseChangeConcentratedBearingArea: NormWireReader<ChangeConcentratedBearingArea> = normWireObject<ChangeConcentratedBearingArea>({ wallId: normWireRequired(normWireString), loadCaseId: normWireRequired(normWireString), id: normWireRequired(normWireString), newBearingAreaM2: normWireRequired(normWireRange(normWireNumber, {"maximum":100000000,"exclusiveMinimum":0})) });

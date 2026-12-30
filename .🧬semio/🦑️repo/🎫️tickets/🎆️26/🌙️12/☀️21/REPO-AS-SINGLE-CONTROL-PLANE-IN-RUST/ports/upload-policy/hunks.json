@@ -1,0 +1,400 @@
+[
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/📇️catalogue/🔣️.json",
+  "hunks": [
+   [
+    "    {\n      \"id\": \"cache.skip.upload-dropped\",",
+    "    {\n      \"id\": \"cache.skip.upload-denied\",\n      \"kind\": \"counter\",\n      \"unit\": \"count\",\n      \"scope\": \"origin\",\n      \"source\": \"cache-skip-reasons\",\n      \"label\": {\n        \"en\": \"Units not shared: this machine is refused\",\n        \"de\": \"Nicht geteilte Einheiten: diese Maschine ist abgewiesen\"\n      }\n    },\n    {\n      \"id\": \"cache.skip.upload-dropped\","
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/📇️catalogue/🗜️runtime/🔣️.json",
+  "hunks": [
+   [
+    "},{\"id\":\"cache.skip.upload-dropped\",\"kind\":\"counter\",",
+    "},{\"id\":\"cache.skip.upload-denied\",\"kind\":\"counter\",\"unit\":\"count\",\"scope\":\"origin\",\"source\":\"cache-skip-reasons\",\"label\":{\"en\":\"Units not shared: this machine is refused\",\"de\":\"Nicht geteilte Einheiten: diese Maschine ist abgewiesen\"}},{\"id\":\"cache.skip.upload-dropped\",\"kind\":\"counter\","
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/🛰️collector/🧬️schema/🔣️.json",
+  "hunks": [
+   [
+    "\n            \"cache.skip.upload-dropped\",",
+    "\n            \"cache.skip.upload-denied\",\n            \"cache.skip.upload-dropped\","
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/📊️fleet/🔣️.json",
+  "hunks": [
+   [
+    "            \"cache.skip.upload-failed\",\n",
+    "            \"cache.skip.upload-failed\",\n            \"cache.skip.upload-denied\",\n"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/📊️fleet/🗜️runtime/🔣️.json",
+  "hunks": [
+   [
+    "\"cache.skip.upload-failed\",\"cache.skip.upload-dropped\",",
+    "\"cache.skip.upload-failed\",\"cache.skip.upload-denied\",\"cache.skip.upload-dropped\","
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📡️client/🟦️.ts",
+  "hunks": [
+   [
+    " from \"../📄️regular-read/🟦️.ts\";\nimport {sharedKeepAliveFetchV1}",
+    " from \"../📄️regular-read/🟦️.ts\";\nimport {uploadDeniedV1} from \"../📤️uploader/🚧️gate/🟦️.ts\";\nimport {sharedKeepAliveFetchV1}"
+   ],
+   [
+    "upload:access===\"read-write\"&&environment.SEMIO_REMOTE_CACHE_UPLOAD!==\"false\"&&!refused,",
+    "upload:access===\"read-write\"&&environment.SEMIO_REMOTE_CACHE_UPLOAD!==\"false\"&&!refused&&!uploadDeniedV1(root,environment,identity),"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🚧️gate/🟦️.ts",
+  "hunks": [
+   [
+    "import {mkdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from \"node:fs\";\n",
+    "import {mkdirSync,renameSync,rmSync,statSync,writeFileSync} from \"node:fs\";\n"
+   ],
+   [
+    "import {randomBytes} from \"node:crypto\";\n",
+    "import {createHash,randomBytes} from \"node:crypto\";\n"
+   ],
+   [
+    "import {FLEET_POLICY_V1} from \"../../🪪️identity/🟦️.ts\";\n\n",
+    "import {FLEET_POLICY_V1} from \"../../🪪️identity/🟦️.ts\";\nimport {readFleetNoteV1} from \"../../📄️regular-read/🟦️.ts\";\n\n"
+   ],
+   [
+    "type Policy=Pick<typeof fleet.uploader,\"retryBackoffMilliseconds\"|\"maximumBackoffMilliseconds\"|\"deniedMaximumBackoffMilliseconds\">;\n",
+    "type Policy=Pick<typeof fleet.uploader,\"retryBackoffMilliseconds\"|\"maximumBackoffMilliseconds\">;\n\n/** ♾️ The end of a window that no time ends. */\nexport const UPLOAD_GATE_NEVER_V1=Number.MAX_SAFE_INTEGER;\n"
+   ],
+   [
+    "/** ⏱️ The window after the `attempts`-th refusal for one reason: `retryBackoffMilliseconds` doubled per refusal, capped at `maximumBackoffMilliseconds` (`deniedMaximumBackoffMilliseconds` for `denied`, which only a changed credential or an operator can end, so it is probed rarely). */\nexport const gateDelayV1=(reason:string,attempts:number,policy:Policy=fleet.uploader):number=>Math.min(reason===\"denied\"?policy.deniedMaximumBackoffMilliseconds:policy.maximumBackoffMilliseconds,policy.retryBackoffMilliseconds*2**Math.min(Math.max(attempts,1)-1,30));\n",
+    "/** ⏱️ The window after the `attempts`-th refusal for one reason. An outage (`down`, `capacity`) is temporary: `retryBackoffMilliseconds` doubled per refusal, capped at `maximumBackoffMilliseconds`. A refusal (`denied`) gets one window to be confirmed (a server that has not yet learned a new registration refuses once) and then holds until the membership changes. */\nexport const gateDelayV1=(reason:string,attempts:number,policy:Policy=fleet.uploader):number=>reason===\"denied\"&&attempts>1?UPLOAD_GATE_NEVER_V1:Math.min(policy.maximumBackoffMilliseconds,policy.retryBackoffMilliseconds*2**Math.min(Math.max(attempts,1)-1,30));\n"
+   ],
+   [
+    " return{version:1,signature,reasons:{...kept.reasons,[reason]:{attempts,until:now+gateDelayV1(reason,attempts,policy)}}};\n",
+    " return{version:1,signature,reasons:{...kept.reasons,[reason]:{attempts,until:Math.min(UPLOAD_GATE_NEVER_V1,now+gateDelayV1(reason,attempts,policy))}}};\n"
+   ],
+   [
+    "export function readGateV1(root:string):UploadGateV1|undefined{try{const value=JSON.parse(readFileSync(gatePath(root),\"utf8\")) as UploadGateV1;return value.version===1&&typeof value.signature===\"string\"&&typeof value.reasons===\"object\"&&value.reasons!==null?value:undefined;}catch{return undefined;}}\n",
+    "export function readGateV1(root:string):UploadGateV1|undefined{try{const value=JSON.parse(readFleetNoteV1(gatePath(root))??\"\") as UploadGateV1;return value.version===1&&typeof value.signature===\"string\"&&typeof value.reasons===\"object\"&&value.reasons!==null?value:undefined;}catch{return undefined;}}\n"
+   ],
+   [
+    "/** 💾️ Replaces the gate file (atomically); `undefined` removes it. */\nexport function writeGateV1(root:string,gate:UploadGateV1|undefined):void{\n",
+    "/** 💾️ Replaces the gate file (atomically); `undefined` removes it. `false` when the file could not be changed: the caller reports it, so a refusal is never forgotten in silence. */\nexport function writeGateV1(root:string,gate:UploadGateV1|undefined):boolean{\n"
+   ],
+   [
+    "  if(gate===undefined){rmSync(path,{force:true});return;}\n",
+    "  if(gate===undefined){rmSync(path,{force:true});return true;}\n"
+   ],
+   [
+    " }catch{}\n",
+    "  return true;\n }catch{return false;}\n"
+   ],
+   [
+    "/** 🔏️ What can change the answer of the fleet cache for this machine: the identity of the settings (endpoint, generation, token) and the signing keys of the machine; cached for a second. */\n",
+    "/** 🔏️ The membership of this machine as far as it can see it: the identity of the settings (endpoint, generation, token), its signing keys, its registration and its group (by content, so a rewrite of the same facts changes nothing); cached for a second. */\n"
+   ],
+   [
+    " try{const workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||fleetCacheRootV1(environment);if(workspace!==undefined){const directory=fleetIdentityDirectoryV1(workspace);keys=stamp(join(directory,\"cache-read.key\"))+\"/\"+stamp(join(directory,\"cache-write.key\"));}}catch{}\n",
+    " try{const workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||fleetCacheRootV1(environment);if(workspace!==undefined){const directory=fleetIdentityDirectoryV1(workspace);keys=stamp(join(directory,\"cache-read.key\"))+\"/\"+stamp(join(directory,\"cache-write.key\"))+\"/\"+createHash(\"sha256\").update((readFleetNoteV1(join(directory,\"registration.json\"))??\"\")+\"\\0\"+(readFleetNoteV1(join(directory,\"..\",\"machine.json\"))??\"\")).digest(\"hex\").slice(0,16);}}catch{}\n"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🚧️gate/🧪️tests/🐍️.py",
+  "hunks": [
+   [
+    "pol=corpus[\"policy\"]\ndef delay(reason,attempts):return min(pol[\"deniedMaximumBackoffMilliseconds\"] if reason==\"denied\" else pol[\"maximumBackoffMilliseconds\"],",
+    "pol=corpus[\"policy\"]\nNEVER=2**53-1\ndef delay(reason,attempts):return NEVER if reason==\"denied\" and attempts>1 else min(pol[\"maximumBackoffMilliseconds\"],"
+   ],
+   [
+    "            attempts=(known[0] if known else 0)+1;gate[\"reasons\"][step[\"reason\"]]=(attempts,step[\"now\"]+delay(step[\"reason\"],attempts))\n        got={\"until\":max(v[1] for v in gate[\"reasons\"].values()),",
+    "            attempts=(known[0] if known else 0)+1;gate[\"reasons\"][step[\"reason\"]]=(attempts,min(NEVER,step[\"now\"]+delay(step[\"reason\"],attempts)))\n        got={\"until\":max(v[1] for v in gate[\"reasons\"].values()),"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🚧️gate/🧪️tests/🔣️.json",
+  "hunks": [
+   [
+    "{\n \"policy\": {\n",
+    "{\n \"refusals\": [401, 403],\n \"policy\": {\n"
+   ],
+   [
+    "  \"maximumBackoffMilliseconds\": 300000,\n  \"deniedMaximumBackoffMilliseconds\": 3600000\n",
+    "  \"maximumBackoffMilliseconds\": 300000\n"
+   ],
+   [
+    "   \"name\": \"denied refusals double up to the denied cap and a refusal inside its window changes nothing\",\n",
+    "   \"name\": \"a refusal gets one window to be confirmed and then holds until the membership changes; a refusal inside a window changes nothing\",\n"
+   ],
+   [
+    "     \"attempts\": 1\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 15000,\n     \"until\": 45000,\n     \"attempts\": 2\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 16000,\n     \"until\": 45000,\n     \"attempts\": 2\n",
+    "     \"attempts\": 1\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 14999,\n     \"until\": 15000,\n     \"attempts\": 1\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 15000,\n     \"until\": 9007199254740991,\n     \"attempts\": 2\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 16000,\n     \"until\": 9007199254740991,\n     \"attempts\": 2\n"
+   ],
+   [
+    "     \"now\": 45000,\n     \"until\": 105000,\n     \"attempts\": 3\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 105000,\n     \"until\": 225000,\n     \"attempts\": 4\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 225000,\n     \"until\": 465000,\n     \"attempts\": 5\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 465000,\n     \"until\": 945000,\n     \"attempts\": 6\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 945000,\n     \"until\": 1905000,\n     \"attempts\": 7\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 1905000,\n     \"until\": 3825000,\n     \"attempts\": 8\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 3825000,\n     \"until\": 7425000,\n     \"attempts\": 9\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 7425000,\n     \"until\": 11025000,\n     \"attempts\": 10\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 11025000,\n     \"until\": 14625000,\n     \"attempts\": 11\n",
+    "     \"now\": 86400000,\n     \"until\": 9007199254740991,\n     \"attempts\": 2\n"
+   ],
+   [
+    "     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 15000,\n     \"until\": 45000,\n     \"attempts\": 2\n    },\n    {\n     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 45000,\n     \"until\": 105000,\n     \"attempts\": 3\n    },\n    {\n     \"signature\": \"b\",\n",
+    "     \"signature\": \"a\",\n     \"reason\": \"denied\",\n     \"now\": 15000,\n     \"until\": 9007199254740991,\n     \"attempts\": 2\n    },\n    {\n     \"signature\": \"b\",\n"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🚧️gate/🧪️tests/🟦️.ts",
+  "hunks": [
+   [
+    "import {spoolLengthV1} from \"../../../📏️spool-size/🟦️.ts\";\nimport {denyGateV1,gateUntilV1,readGateV1,uploadDeniedV1,writeGateV1,type UploadGateV1} from \"../🟦️.ts\";\n",
+    "import {spoolLengthV1} from \"../../../📏️spool-size/🟦️.ts\";\nimport {storePathsV1} from \"../../../../💾️store/🟦️.ts\";\nimport {denyGateV1,gateUntilV1,readGateV1,uploadDeniedV1,writeGateV1,type UploadGateV1} from \"../🟦️.ts\";\n"
+   ],
+   [
+    "/** 🚧️ A refused upload costs the queue nothing: the gate backs off by reason up to its cap (the language-agnostic corpus, checked by the Python twin as well), a denied pass touches no queue file, the queue is bounded by an age and a size cap, and producers stop queueing while the fleet cache refuses this machine. */\n",
+    "/** 🚧️ A refused upload costs the queue nothing: the gate backs off an outage up to its cap and holds a confirmed refusal (the language-agnostic corpus, checked by the Python twin as well), a denied pass touches no queue file, the queue is bounded by an age and a size cap, and producers stop queueing while the fleet cache refuses this machine. */\n"
+   ],
+   [
+    "test(\"the gate follows the shared corpus: windows double per reason up to the cap, a refusal inside a window changes nothing, a changed signature forgets, the latest reason decides; every gate validates against the schema\",()=>{\n",
+    "test(\"the gate follows the shared corpus: outage windows double up to the cap, a confirmed refusal never ends, a refusal inside a window changes nothing, a changed signature forgets, the latest reason decides; every gate validates against the schema\",()=>{\n"
+   ],
+   [
+    "test(\"a refused machine writes nothing per pass: the queue keeps every file untouched, one gate file holds the refusal and grows its window only when the previous one ended, and a changed credential is tried at once\",async()=>{\n",
+    "test(\"a refused machine writes nothing per pass: the queue keeps every file untouched, one gate file holds the refusal, a second refusal after its first window makes it hold until the membership changes, and a changed credential is tried at once\",async()=>{\n"
+   ],
+   [
+    " expect(readGateV1(root)!.reasons.denied!.attempts,\"the next window doubles\").toBe(2);\n",
+    " expect(readGateV1(root)!.reasons.denied,\"the confirmed refusal holds until the membership changes\").toEqual({attempts:2,until:Number.MAX_SAFE_INTEGER});\n"
+   ],
+   [
+    " await client.hasResult(\"1\".repeat(64));\n expect(client.state()).toBe(\"denied\");\n});\n",
+    " expect(await client.storeBlob(\"1\".repeat(64),new Uint8Array([1]))).toBe(\"busy\");\n expect(client.state()).toBe(\"denied\");\n});\n\ntest(\"a write refused with 401 or 403 keeps the next attempt waiting for the time the schema declares; the second refusal holds\",async()=>{\n for(const status of corpus.refusals){\n  let requests=0;const server=Bun.serve({hostname:\"127.0.0.1\",port:0,fetch:()=>{requests++;return new Response(null,{status});}});\n  try{\n   const root=directory(\"status-\"+status),environment={SEMIO_REMOTE_CACHE_ENDPOINT:`http://127.0.0.1:${server.port}`,SEMIO_REMOTE_CACHE_INSTANCE:\"main\",SEMIO_REMOTE_CACHE_ACCESS:\"read-write\",SEMIO_REMOTE_CACHE_TOKEN:\"t\",SEMIO_CAS_ROOT:directory(\"status-cas-\"+status)},declared=schema.definitions.Policy.const.uploader.retryBackoffMilliseconds;\n   expect(enqueueUploadV1(root,job(1,{offer:true}))).toBe(true);\n   expect(await createFleetClientV1(readFleetSettingsV1(root,environment)!).storeBlob(\"1\".repeat(64),new Uint8Array([1])),\"a refused write\").toBe(\"busy\");\n   const before=Date.now();await drainUploadsV1(root,environment,{idleMilliseconds:0});\n   const row=readGateV1(root)!.reasons.denied!,asked=requests;\n   expect(asked,\"the refused write is the only request\").toBe(1);\n   expect(row.attempts,String(status)).toBe(1);\n   expect(row.until,String(status)).toBeGreaterThanOrEqual(before+declared);\n   expect(row.until,String(status)).toBeLessThanOrEqual(Date.now()+declared);\n   expect(enqueueUploadV1(root,job(2,{offer:true}))).toBe(true);\n   await drainUploadsV1(root,environment,{idleMilliseconds:0});\n   expect(requests,\"nothing is asked inside the window\").toBe(asked);\n   writeGateV1(root,{...readGateV1(root)!,reasons:{denied:{attempts:1,until:Date.now()-1}}});\n   await drainUploadsV1(root,environment,{idleMilliseconds:0});\n   expect(readGateV1(root)!.reasons.denied,String(status)).toEqual({attempts:2,until:Number.MAX_SAFE_INTEGER});\n  }finally{server.stop(true);}\n }\n},120000);\n\ntest(\"a gate file that cannot be written is reported in every language\",async()=>{\n const server=Bun.serve({hostname:\"127.0.0.1\",port:0,fetch:()=>new Response(null,{status:401})});\n try{\n  const root=directory(\"unwritable\"),environment={SEMIO_REMOTE_CACHE_ENDPOINT:`http://127.0.0.1:${server.port}`,SEMIO_REMOTE_CACHE_INSTANCE:\"main\",SEMIO_REMOTE_CACHE_ACCESS:\"read-write\",SEMIO_REMOTE_CACHE_TOKEN:\"t\",SEMIO_CAS_ROOT:directory(\"unwritable-cas\")},file=join(root,fleet.layout.state,fleet.layout.gate);\n  mkdirSync(file,{recursive:true});\n  expect(writeGateV1(root,{version:1,signature:\"a\",reasons:{}})).toBe(false);\n  expect(enqueueUploadV1(root,job(1,{offer:true}))).toBe(true);\n  await drainUploadsV1(root,environment,{idleMilliseconds:0});\n  const reasons=readFileSync(join(storePathsV1(root).events,\"uploader.jsonl\"),\"utf8\").trim().split(\"\\n\").map(line=>String(JSON.parse(line).reason)),said=reasons.filter(reason=>reason.startsWith(\"upload-gate-unwritable: \"));\n  expect(said.length).toBe(1);\n  for(const text of Object.values(fleet.uploadGateUnwritableNotice))expect(said[0]).toContain(text.replace(\"{file}\",file));\n }finally{server.stop(true);}\n},120000);\n"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts",
+  "hunks": [
+   [
+    "import {casRootV1} from \"../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts\";\n",
+    "import {casObjectPathV1,casRootV1} from \"../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts\";\n"
+   ],
+   [
+    "import {publishKeySamplesV1} from \"../🔑️key-samples/🟦️.ts\";\n\n",
+    "import {publishKeySamplesV1} from \"../🔑️key-samples/🟦️.ts\";\nimport {planSpoolPinV1,type PinJobV1} from \"../📌️pin-plan/🟦️.ts\";\nimport {numberedV1} from \"../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/🔢️quantity/🟦️.ts\";\nimport {denyGateV1,gateSignatureV1,readGateV1,uploadDeniedV1,writeGateV1} from \"./🚧️gate/🟦️.ts\";\n\n"
+   ],
+   [
+    "\n/** 🚰️ The summary of one drain. */\n",
+    "\nconst unwritableGates=new Set<string>();\n/** 🧱️ Writes the gate and says once per process and cache root, in every language, when it cannot be written. */\nfunction keepGateV1(root:string,gate:Parameters<typeof writeGateV1>[1]):void{\n if(writeGateV1(root,gate)||unwritableGates.has(root))return;unwritableGates.add(root);\n const notice=fleet.uploadGateUnwritableNotice,file=join(root,fleet.layout.state,fleet.layout.gate);\n emitUnitEventV1(root,{lane:\"uploader\",kind:\"remote-skip\",crate:\"\",key:\"\",milliseconds:0,waitedMs:0,reason:\"upload-gate-unwritable: \"+[notice.en,notice.de].map(text=>text.replace(\"{file}\",file)).join(\" / \")});\n}\n\n/** 🚧️ Records one refusal of this kind under the membership signature; a refusal inside its window changes nothing. */\nfunction noteGateV1(root:string,reason:\"denied\"|\"down\",signature:string):void{\n const gate=readGateV1(root),next=denyGateV1(gate,reason,Date.now(),signature);\n if(next!==gate)keepGateV1(root,next);\n}\n\n/** 🔓️ Forgets one reason of the gate, and the gate with its last reason. */\nfunction clearGateV1(root:string,reason:\"denied\"|\"down\"):void{\n const gate=readGateV1(root);if(gate?.reasons[reason]===undefined)return;\n const {[reason]:_,...reasons}=gate.reasons;\n keepGateV1(root,Object.keys(reasons).length===0?undefined:{...gate,reasons});\n}\n\n/** 🚫️ What a drain does while this machine is known to be refused: `true` when it must end without trying. A changed membership is tried at once; a first refusal whose window passed is confirmed by one write that queues nothing. */\nasync function refusedV1(root:string,client:FleetClientV1,signature:string,signal?:AbortSignal):Promise<boolean>{\n const gate=readGateV1(root),mark=join(root,fleet.layout.state,fleet.layout.denied);\n const forget=()=>{rmSync(mark,{force:true});clearGateV1(root,\"denied\");return false;};\n if(gate?.reasons.denied!==undefined&&gate.signature!==signature)return forget();\n const row=gate?.reasons.denied;\n if(row===undefined){if(client.state()!==\"denied\")return false;noteGateV1(root,\"denied\",signature);return true;}\n if(row.until>Date.now())return true;\n const probe=encoder.encode(\"semio upload probe\"),answer=await client.observeFault(()=>client.storeBlob(sha(probe),probe,signal));\n if(answer.value===\"stored\")return forget();\n if(answer.fault?.category===\"denied\")noteGateV1(root,\"denied\",signature);\n return true;\n}\n\n/** 🧺️ Keeps the queue of a refused machine bounded without rewriting a job: units older than the denied age leave it, and above the denied cap the offers leave first and then the oldest units. */\nfunction boundRefusedSpoolV1(root:string):number{\n const spool=spoolDirectoryV1(root),oldest=Date.now()-fleet.uploader.deniedJobAgeMilliseconds;let rows:{name:string;queuedMs:number;offer:boolean}[]=[];\n try{rows=readdirSync(spool).filter(name=>name.endsWith(\".json\")).map(name=>{let queuedMs=0;try{queuedMs=(JSON.parse(readFileSync(join(spool,name),\"utf8\")) as SpoolJobV1).queuedMs;}catch{}return{name,queuedMs,offer:name.startsWith(\"offer-\")};});}catch{return 0;}\n const drop=(name:string)=>rmSync(join(spool,name),{force:true}),young=rows.filter(row=>row.queuedMs>=oldest);\n for(const row of rows)if(row.queuedMs<oldest)drop(row.name);\n young.sort((left,right)=>Number(right.offer)-Number(left.offer)||left.queuedMs-right.queuedMs);\n const excess=Math.max(0,young.length-fleet.uploader.deniedMaximumEntries);\n for(const row of young.slice(0,excess))drop(row.name);\n return young.length-excess;\n}\n\n/** 🚰️ The summary of one drain. */\n"
+   ],
+   [
+    " const cas=casRootV1(environment),pinHolder=\"unit-spool-\"+sha(encoder.encode(root)).slice(0,16),pinned=new Map<string,string[]>();let pinnedAt=0,pinsChanged=false,pinning:Promise<void>=Promise.resolve();\n",
+    " const cas=casRootV1(environment),pinHolder=\"unit-spool-\"+sha(encoder.encode(root)).slice(0,16),pinned=new Map<string,Omit<PinJobV1,\"name\">>(),signature=gateSignatureV1(root,environment,settings.identity);\n let refused=false;\n if(await refusedV1(root,client,signature,options.signal)){\n  try{result.deferred=boundRefusedSpoolV1(root);await releaseCasPinsV1(cas,pinHolder).catch(()=>undefined);if(workspace){noteSpoolV1(workspace,result.deferred,spoolBoundV1(root),true);writeBuildCountersV1(workspace);}}finally{lock.release();}\n  return {result,idled:false};\n }let pinnedAt=0,pinsChanged=false,pinning:Promise<void>=Promise.resolve();\n"
+   ],
+   [
+    "  const digests=[...pinned.keys()].sort().slice(0,policy.pinMaximumJobs).flatMap(name=>pinned.get(name)!);\n",
+    "  const digests=planSpoolPinV1([...pinned].map(([name,row])=>({name,...row})),{maximumJobs:policy.pinMaximumJobs,maximumBytes:policy.pinMaximumBytes,maximumAgeMilliseconds:policy.maximumJobAgeMilliseconds},now).digests;\n"
+   ],
+   [
+    "   if(at===undefined){try{const waiting=JSON.parse(readFileSync(join(spool,name),\"utf8\")) as SpoolJobV1;at=waiting.deferredBy!==undefined&&waiting.deferredBy!==settings.identity?0:waiting.notBeforeMs??0;if(!pinned.has(name)){pinned.set(name,jobDigestsV1(root,waiting));pinsChanged=true;}}catch{at=0;}dueAt.set(name,at);}\n",
+    "   if(at===undefined){try{const waiting=JSON.parse(readFileSync(join(spool,name),\"utf8\")) as SpoolJobV1;at=waiting.deferredBy!==undefined&&waiting.deferredBy!==settings.identity?0:waiting.notBeforeMs??0;if(!pinned.has(name)){pinned.set(name,{queuedMs:waiting.queuedMs,objects:jobDigestsV1(root,waiting).map(sha256=>{let bytes=0;try{bytes=statSync(casObjectPathV1(cas,sha256)).size;}catch{}return{sha256,bytes};})});pinsChanged=true;}}catch{at=0;}dueAt.set(name,at);}\n"
+   ],
+   [
+    "   if(started-job.queuedMs>policy.maximumJobAgeMilliseconds){finish();result.dropped++;markOfferedV1(root,job.key);countSkipV1(workspace,client.usable()?\"upload-expired\":\"upload-expired-\"+client.state());event(\"remote-skip\",\"upload-expired\");await release();return false;}\n   if(!client.usable()){wait(started+Math.round(policy.retryBackoffMilliseconds*(0.5+Math.random())),\"upload-deferred: \"+client.state(),settings.identity);await release();return false;}\n",
+    "   if(started-job.queuedMs>policy.maximumJobAgeMilliseconds){finish();result.dropped++;markOfferedV1(root,job.key);countSkipV1(workspace,client.usable()?\"upload-expired\":\"upload-expired-\"+client.state());event(\"remote-skip\",\"upload-expired\");await release();return false;}\n   if(client.state()===\"denied\")return false;\n   if(!client.usable()){wait(started+Math.round(policy.retryBackoffMilliseconds*(0.5+Math.random())),\"upload-deferred: \"+client.state(),settings.identity);await release();return false;}\n"
+   ],
+   [
+    "   if(job.offer===true){const present=await client.hasResult(job.key,options.signal);if(options.signal?.aborted)return false;if(present===true){markOfferedV1(root,job.key);finish();result.dropped++;event(\"remote-skip\",\"already-stored\");return true;}}\n",
+    "   if(job.offer===true){const present=await client.hasResult(job.key,options.signal);if(options.signal?.aborted||client.state()===\"denied\")return false;if(present===true){markOfferedV1(root,job.key);finish();result.dropped++;event(\"remote-skip\",\"already-stored\");return true;}}\n"
+   ],
+   [
+    "   if(outcome===true){markOfferedV1(root,job.key);finish();result.uploaded++;countUnitV1(workspace,\"stored\");event(\"remote-publish\",\"uploaded\");return true;}\n",
+    "   if(outcome===true){markOfferedV1(root,job.key);finish();result.uploaded++;countUnitV1(workspace,\"stored\");event(\"remote-publish\",\"uploaded\");clearGateV1(root,\"down\");return true;}\n   if(client.state()===\"denied\")return false;\n"
+   ],
+   [
+    "   if(options.signal?.aborted||Date.now()>=ends||!existsSync(directory))break;\n   if(options.idleMilliseconds!==0){const named=identity();if(named!==undefined&&named!==settings.identity)break;}\n",
+    "   if(options.signal?.aborted||Date.now()>=ends||!existsSync(directory))break;\n   if(client.state()===\"denied\"){refused=true;break;}\n   if(client.state()===\"down\")noteGateV1(root,\"down\",signature);\n   if(options.idleMilliseconds!==0){const named=identity();if(named!==undefined&&named!==settings.identity)break;}\n"
+   ],
+   [
+    "   await pinning;\n   if(workspace)await publishKeySamplesV1(client,{root,workspace,...options.signal===undefined?{}:{signal:options.signal}});\n",
+    "   await pinning;\n   refused||=client.state()===\"denied\";\n   if(refused){\n    noteGateV1(root,\"denied\",signature);\n    const names=queuedNames()??[];let crate=\"\",key=\"\";\n    for(const name of names){\n     try{const job=JSON.parse(readFileSync(join(spool,name),\"utf8\")) as SpoolJobV1;crate=job.crate;key=job.key;const spilled=readSpilledEntryV1(root,job.localKey);if(spilled)dropSpillObjectsV1(root,spilled);if(job.claimed)await client.release(job.key,job.owner,options.signal);}catch{}\n     rmSync(join(spool,name),{force:true});result.dropped++;countSkipV1(workspace,\"upload-denied\");\n    }\n    const notice=fleet.uploadDeniedNotice;\n    emitUnitEventV1(root,{lane:\"uploader\",kind:\"remote-skip\",crate,key,milliseconds:0,waitedMs:0,reason:\"upload-denied: \"+[notice.en,notice.de].map(text=>numberedV1(text,{units:names.length}).replace(\"{units}\",String(names.length))).join(\" / \")});\n   }\n   if(workspace)await publishKeySamplesV1(client,{root,workspace,...options.signal===undefined?{}:{signal:options.signal}});\n"
+   ],
+   [
+    " return {result,idled};\n",
+    " return {result,idled:idled&&!refused};\n"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🧪️tests/🟦️.ts",
+  "hunks": [
+   [
+    "denied);\n expect(await drainUploadsV1(root,",
+    "denied);\n const waiting=join(root,fleet.layout.state,fleet.layout.spool),queued=()=>readFileSync(join(waiting,readdirSync(waiting).find(name=>name.endsWith(\".json\"))!),\"utf8\"),before=queued();\n expect(await drainUploadsV1(root,"
+   ],
+   [
+    " const waiting=join(root,fleet.layout.state,fleet.layout.spool),held=JSON.parse(readFileSync(join(waiting,readdirSync(waiting).find(name=>name.endsWith(\".json\"))!),\"utf8\")) as SpoolJobV1;\n",
+    ""
+   ],
+   [
+    "#/definitions/SpoolJob`)!(held)).toBe(true);\n expect(held.deferredBy).toBe(denied);expect(held.notBeforeMs!,\"put off by the retry delay\").toBeGreaterThan(Date.now());\n",
+    "#/definitions/SpoolJob`)!(JSON.parse(queued()))).toBe(true);\n expect(queued(),\"a refused credential rewrites no job: the gate holds the wait\").toBe(before);\n"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧬️schema/🔣️.json",
+  "hunks": [
+   [
+    "  \"definitions\": {\n    \"BreakerObservation\": {\n",
+    "  \"definitions\": {\n    \"UploadGate\": {\n      \"description\": \"Why the uploads of a cache root wait, under the membership signature it was learned with: per reason the refusals counted so far and the time before which nothing starts. A denial that was confirmed by a second refused request holds until the signature changes (until = 9007199254740991).\",\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\"version\", \"signature\", \"reasons\"],\n      \"properties\": {\n        \"version\": {\"const\": 1},\n        \"signature\": {\"type\": \"string\"},\n        \"reasons\": {\n          \"type\": \"object\",\n          \"propertyNames\": {\"enum\": [\"denied\", \"down\", \"capacity\"]},\n          \"additionalProperties\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"attempts\", \"until\"], \"properties\": {\"attempts\": {\"type\": \"integer\", \"minimum\": 1}, \"until\": {\"type\": \"integer\", \"minimum\": 0, \"maximum\": 9007199254740991}}}\n        }\n      }\n    },\n    \"BreakerObservation\": {\n"
+   ],
+   [
+    "          \"manifests\": \"manifests\", \"down\": \"down\", \"episode\": \"down.episode\", \"probe\": \"down.probe\", \"denied\": \"denied\", \"noClaims\": \"noclaims\", \"reachable\": \"reachable\", \"uploader\": \"uploader.lock\", \"spawned\": \"uploader.spawned\", \"uploaderIdentity\": \"uploader.identity\", \"spoolRegistry\": \"unit-spools\" },\n",
+    "          \"manifests\": \"manifests\", \"down\": \"down\", \"episode\": \"down.episode\", \"probe\": \"down.probe\", \"denied\": \"denied\", \"noClaims\": \"noclaims\", \"reachable\": \"reachable\", \"uploader\": \"uploader.lock\", \"spawned\": \"uploader.spawned\", \"uploaderIdentity\": \"uploader.identity\", \"spoolRegistry\": \"unit-spools\", \"gate\": \"uploader.gate\" },\n"
+   ],
+   [
+    "        \"uploader\": { \"heartbeatMilliseconds\": 2000, \"staleMilliseconds\": 10000, \"idleMilliseconds\": 900000, \"pollMilliseconds\": 200, \"waitingPollMilliseconds\": 2000, \"spawnThrottleMilliseconds\": 3000, \"jobMilliseconds\": 120000, \"maximumJobAgeMilliseconds\": 86400000, \"retryBackoffMilliseconds\": 15000, \"maximumBackoffMilliseconds\": 300000, \"takeoverMilliseconds\": 30000, \"sweepMilliseconds\": 5000, \"registryRefreshMilliseconds\": 600000, \"registryRetentionMilliseconds\": 3600000, \"pinMaximumJobs\": 16384, \"pinRefreshMilliseconds\": 30000 },\n",
+    "        \"uploader\": { \"heartbeatMilliseconds\": 2000, \"staleMilliseconds\": 10000, \"idleMilliseconds\": 900000, \"pollMilliseconds\": 200, \"waitingPollMilliseconds\": 2000, \"spawnThrottleMilliseconds\": 3000, \"jobMilliseconds\": 120000, \"maximumJobAgeMilliseconds\": 86400000, \"retryBackoffMilliseconds\": 15000, \"maximumBackoffMilliseconds\": 300000, \"takeoverMilliseconds\": 30000, \"sweepMilliseconds\": 5000, \"registryRefreshMilliseconds\": 600000, \"registryRetentionMilliseconds\": 3600000, \"pinMaximumJobs\": 16384, \"pinMaximumBytes\": 8589934592, \"pinRefreshMilliseconds\": 30000, \"deniedJobAgeMilliseconds\": 21600000, \"deniedMaximumEntries\": 1024 },\n        \"uploadGateUnwritableNotice\": { \"en\": \"the upload gate file {file} cannot be written: a refusal or an outage is not remembered, so the next uploader asks the fleet cache again\", \"de\": \"die Upload-Sperrdatei {file} ist nicht beschreibbar: eine Abweisung oder ein Ausfall wird nicht gemerkt, der nächste Uploader fragt den Flotten-Cache erneut\" },\n        \"uploadDeniedNotice\": { \"en\": \"the fleet cache refused this machine (401/403): {units} {units|unit|units} left the upload queue and nothing is queued until its membership changes\", \"de\": \"der Flotten-Cache hat diese Maschine abgewiesen (401/403): {units} {units|Einheit verließ|Einheiten verließen} die Upload-Warteschlange, und bis sich ihre Mitgliedschaft ändert, wird nichts eingereiht\" },\n"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📇️summary/🦀️.rs",
+  "hunks": [
+   [
+    " offload.at(\"spool\").clone()); }\n        result.set(\"offload\", value);\n",
+    " offload.at(\"spool\").clone()); }\n        if offload.is_defined(\"uploads\") { value.set(\"uploads\", offload.at(\"uploads\").clone()); }\n        result.set(\"offload\", value);\n"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🚀️offload/🦀️.rs",
+  "hunks": [
+   [
+    "\n/// 🚀️ The offload fact from the slot directory of the unit cache and the counters directory.\n",
+    "\n/// 🚧️ Why the uploads of the unit cache root wait, from its gate file: refused by the fleet cache, or unreachable until the window of the outage ends.\nfn uploads(cache_root: &Path, now_ms: f64) -> Option<Json> {\n    let path = cache_root.join(FLEET[\"layout\"][\"state\"].as_str().unwrap_or(\"fl\")).join(FLEET[\"layout\"][\"gate\"].as_str()?);\n    let maximum = limit(&[\"readers\", \"maximumOffloadSlotBytes\"]) as u64;\n    let (file, _) = open_record(&path, maximum).ok()?;\n    let mut text = String::new();\n    file.take(maximum).read_to_string(&mut text).ok()?;\n    let gate = Json::parse(&text)?;\n    let reasons = gate.at(\"reasons\");\n    if reasons.is_defined(\"denied\") {\n        return Some(obj! {\"state\" => \"refused\", \"attempts\" => reasons.at(\"denied\").at(\"attempts\").clone(), \"retrySeconds\" => 0u64});\n    }\n    let down = reasons.is_defined(\"down\").then(|| reasons.at(\"down\"))?;\n    let left = down.at(\"until\").num() - now_ms;\n    (left > 0.0).then(|| obj! {\"state\" => \"unreachable\", \"attempts\" => down.at(\"attempts\").clone(), \"retrySeconds\" => (left / 1000.0).ceil() as u64})\n}\n\n/// 🚀️ The offload fact from the slot directory of the unit cache and the counters directory.\n"
+   ],
+   [
+    " available));\n    (!cancelled()).then(|| obj! {\"offload\" => fact}",
+    " available));\n    if let Some(found) = uploads(cache_root, now_ms) { fact.set(\"uploads\", found); }\n    (!cancelled()).then(|| obj! {\"offload\" => fact}"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🟦️.ts",
+  "hunks": [
+   [
+    ")();\n const counters=readOffloadCountersV1(context.root),",
+    ")();\n const uploads=await(async()=>{try{const {readGateV1}=await import(\"../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🚧️gate/🟦️.ts\"),reasons=readGateV1(cacheRoot)?.reasons,now=context.now();if(reasons?.denied!==undefined)return{state:\"refused\" as const,attempts:reasons.denied.attempts,retrySeconds:0};if(reasons?.down!==undefined&&reasons.down.until>now)return{state:\"unreachable\" as const,attempts:reasons.down.attempts,retrySeconds:Math.ceil((reasons.down.until-now)/1000)};return undefined;}catch{return undefined;}})();\n const counters=readOffloadCountersV1(context.root),"
+   ],
+   [
+    ",...spool===undefined?{}:{spool}};\n return {offload}",
+    ",...spool===undefined?{}:{spool},...uploads===undefined?{}:{uploads}};\n return {offload}"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖨️render/🦀️.rs",
+  "hunks": [
+   [
+    "\n        for build in offload.at(\"builds\").list().iter().take(shown) { lines.push(fill_object(language,",
+    "\n        if offload.is_defined(\"uploads\") {\n            let uploads = offload.at(\"uploads\");\n            if uploads.at(\"state\").text() == \"refused\" { lines.push(say!(language, \"offload.uploads.refused\", attempts = uploads.at(\"attempts\"))); }\n            else { lines.push(say!(language, \"offload.uploads.unreachable\", attempts = uploads.at(\"attempts\"), retrySeconds = uploads.at(\"retrySeconds\"))); }\n        }\n        for build in offload.at(\"builds\").list().iter().take(shown) { lines.push(fill_object(language,"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🟦️.ts",
+  "hunks": [
+   [
+    "number>>;spool?:Readonly<{depth:number;bound:number}>}",
+    "number>>;spool?:Readonly<{depth:number;bound:number}>;uploads?:Readonly<{state:\"refused\"|\"unreachable\";attempts:number;retrySeconds:number}>}"
+   ],
+   [
+    "...fact.spool===undefined?{}:{spool:fact.spool},deadline:fact.reasons.deadline??0,",
+    "...fact.spool===undefined?{}:{spool:fact.spool},...fact.uploads===undefined?{}:{uploads:fact.uploads},deadline:fact.reasons.deadline??0,"
+   ],
+   [
+    "...offload.spool===undefined?{}:{spool:offload.spool}};}",
+    "...offload.spool===undefined?{}:{spool:offload.spool},...offload.uploads===undefined?{}:{uploads:offload.uploads}};}"
+   ],
+   [
+    "));\n  for(const build of(offload.builds as Row[]).slice(0,",
+    "));\n  if(offload.uploads!==undefined){const uploads=offload.uploads as Row;lines.push(say(uploads.state===\"refused\"?\"offload.uploads.refused\":\"offload.uploads.unreachable\",{attempts:uploads.attempts,retrySeconds:uploads.retrySeconds}));}\n  for(const build of(offload.builds as Row[]).slice(0,"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🟦️.ts",
+  "hunks": [
+   [
+    "]})).toEqual([]);\n  const home=join(root,\"home\"),",
+    "]})).toEqual([]);\n  expect(queued.uploads,\"no gate: uploads run\").toBeUndefined();\n  const offloadAt=async(reasons:Record<string,{attempts:number;until:number}>)=>{writeFileSync(join(unit,\"fl\",\"uploader.gate\"),JSON.stringify({version:1,signature:\"s\",reasons}));return(await readFleetOffloadV1({root,environment:{SEMIO_UNIT_CACHE_ROOT:unit},language:\"en\",now:()=>now})).offload!;};\n  const refused=await offloadAt({denied:{attempts:2,until:Number.MAX_SAFE_INTEGER}}),outage=await offloadAt({down:{attempts:3,until:now+29001}}),over=await offloadAt({down:{attempts:3,until:now-1}});\n  expect([refused.uploads,outage.uploads,over.uploads]).toEqual([{state:\"refused\",attempts:2,retrySeconds:0},{state:\"unreachable\",attempts:3,retrySeconds:30},undefined]);\n  for(const row of [refused,outage])expect(validateFleetFactsV1({version:1,atMs:now,workspace:root,offload:row,sources:[{id:\"offload\",ok:true,milliseconds:1}]})).toEqual([]);\n  expect(fleetTextV1(\"en\",\"offload.uploads.refused\",{attempts:2})).toContain(\"membership\");expect(fleetTextV1(\"de\",\"offload.uploads.refused\",{attempts:2})).toContain(\"Mitgliedschaft\");\n  expect(fleetTextV1(\"en\",\"offload.uploads.unreachable\",{attempts:3,retrySeconds:30})).toContain(\"30 s\");expect(fleetTextV1(\"de\",\"offload.uploads.unreachable\",{attempts:3,retrySeconds:30})).toContain(\"30 s\");\n  const home=join(root,\"home\"),"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧬️schema/🔣️.json",
+  "hunks": [
+   [
+    "      \"warden.cancelled\",\n      \"cache.skip.spool-full\",\n      \"cache.skip.upload-expired\",\n      \"cache.skip.upload-expired-down\",\n      \"cache.skip.upload-expired-denied\",\n      \"cache.skip.upload-entry-gone\",\n      \"cache.skip.upload-failed\",\n      \"cache.skip.upload-dropped\",\n      \"cache.skip.key-incomplete\",\n      \"cache.skip.path-dependent\",\n      \"cache.skip.read-only\",\n      \"cache.skip.diverged\",\n      \"cache.skip.breaker-denied\",\n      \"cache.skip.other\",\n",
+    "      \"warden.cancelled\",\n      \"cache.skip.spool-full\",\n      \"cache.skip.upload-expired\",\n      \"cache.skip.upload-expired-down\",\n      \"cache.skip.upload-expired-denied\",\n      \"cache.skip.upload-entry-gone\",\n      \"cache.skip.upload-failed\",\n      \"cache.skip.upload-denied\",\n      \"cache.skip.upload-dropped\",\n      \"cache.skip.key-incomplete\",\n      \"cache.skip.path-dependent\",\n      \"cache.skip.read-only\",\n      \"cache.skip.diverged\",\n      \"cache.skip.breaker-denied\",\n      \"cache.skip.other\",\n"
+   ],
+   [
+    "     \"anomalousMetrics\": [\n      \"cache.skip.spool-full\",\n      \"cache.skip.upload-expired\",\n      \"cache.skip.upload-expired-down\",\n      \"cache.skip.upload-expired-denied\",\n      \"cache.skip.upload-entry-gone\",\n      \"cache.skip.upload-failed\",\n      \"cache.skip.upload-dropped\",\n      \"cache.skip.key-incomplete\",\n      \"cache.skip.path-dependent\",\n      \"cache.skip.read-only\",\n      \"cache.skip.diverged\",\n      \"cache.skip.breaker-denied\",\n      \"cache.skip.other\",\n",
+    "     \"anomalousMetrics\": [\n      \"cache.skip.spool-full\",\n      \"cache.skip.upload-expired\",\n      \"cache.skip.upload-expired-down\",\n      \"cache.skip.upload-expired-denied\",\n      \"cache.skip.upload-entry-gone\",\n      \"cache.skip.upload-failed\",\n      \"cache.skip.upload-denied\",\n      \"cache.skip.upload-dropped\",\n      \"cache.skip.key-incomplete\",\n      \"cache.skip.path-dependent\",\n      \"cache.skip.read-only\",\n      \"cache.skip.diverged\",\n      \"cache.skip.breaker-denied\",\n      \"cache.skip.other\",\n"
+   ],
+   [
+    "     \"de\": \"  Upload-Spool: {depth} {depth|Einheit wartet|Einheiten warten} auf den Flotten-Cache (ein Kompilieren wartet ab {bound})\"\n    },\n",
+    "     \"de\": \"  Upload-Spool: {depth} {depth|Einheit wartet|Einheiten warten} auf den Flotten-Cache (ein Kompilieren wartet ab {bound})\"\n    },\n    \"offload.uploads.refused\": {\n     \"en\": \"  uploads refused: the fleet cache does not accept this machine ({attempts} {attempts|refusal|refusals}); after the second refusal nothing is queued until its membership changes\",\n     \"de\": \"  Uploads abgewiesen: der Flotten-Cache nimmt diese Maschine nicht an ({attempts} {attempts|Ablehnung|Ablehnungen}); nach der zweiten Ablehnung wird nichts eingereiht, bis sich ihre Mitgliedschaft ändert\"\n    },\n    \"offload.uploads.unreachable\": {\n     \"en\": \"  uploads paused: the fleet cache is unreachable ({attempts} outage {attempts|window|windows}, next try in {retrySeconds} s)\",\n     \"de\": \"  Uploads pausiert: der Flotten-Cache ist nicht erreichbar ({attempts} Ausfallfenster, nächster Versuch in {retrySeconds} s)\"\n    },\n"
+   ],
+   [
+    "         \"minimum\": 1\n        }\n       }\n      }\n     }\n    },\n    \"rates\": {\n",
+    "         \"minimum\": 1\n        }\n       }\n      },\n      \"uploads\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"state\", \"attempts\", \"retrySeconds\"], \"properties\": {\"state\": {\"enum\": [\"refused\", \"unreachable\"]}, \"attempts\": {\"type\": \"integer\", \"minimum\": 1}, \"retrySeconds\": {\"type\": \"integer\", \"minimum\": 0}}}\n     }\n    },\n    \"rates\": {\n"
+   ],
+   [
+    "    \"spool\": {\"description\": \"The jobs of the machine's unit cache root waiting in the upload spool for the fleet cache, and the bound beyond which a compile waits for room.\", \"type\": \"object\", \"additionalProperties\": false, \"required\": [\"depth\", \"bound\"], \"properties\": {\"depth\": {\"type\": \"integer\", \"minimum\": 0}, \"bound\": {\"type\": \"integer\", \"minimum\": 1}}}\n",
+    "    \"spool\": {\"description\": \"The jobs of the machine's unit cache root waiting in the upload spool for the fleet cache, and the bound beyond which a compile waits for room.\", \"type\": \"object\", \"additionalProperties\": false, \"required\": [\"depth\", \"bound\"], \"properties\": {\"depth\": {\"type\": \"integer\", \"minimum\": 0}, \"bound\": {\"type\": \"integer\", \"minimum\": 1}}},\n    \"uploads\": {\"description\": \"Why the uploads of this machine to the fleet cache wait: refused (the cache does not accept the machine; after a second refusal until its membership changes) or unreachable (an outage, with the seconds until the next try); absent while uploads run.\", \"type\": \"object\", \"additionalProperties\": false, \"required\": [\"state\", \"attempts\", \"retrySeconds\"], \"properties\": {\"state\": {\"enum\": [\"refused\", \"unreachable\"]}, \"attempts\": {\"type\": \"integer\", \"minimum\": 1}, \"retrySeconds\": {\"type\": \"integer\", \"minimum\": 0}}}\n"
+   ],
+   [
+    "    \"spool\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"depth\", \"bound\"], \"properties\": {\"depth\": {\"type\": \"integer\", \"minimum\": 0}, \"bound\": {\"type\": \"integer\", \"minimum\": 1}}}\n",
+    "    \"spool\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"depth\", \"bound\"], \"properties\": {\"depth\": {\"type\": \"integer\", \"minimum\": 0}, \"bound\": {\"type\": \"integer\", \"minimum\": 1}}},\n    \"uploads\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"state\", \"attempts\", \"retrySeconds\"], \"properties\": {\"state\": {\"enum\": [\"refused\", \"unreachable\"]}, \"attempts\": {\"type\": \"integer\", \"minimum\": 1}, \"retrySeconds\": {\"type\": \"integer\", \"minimum\": 0}}}\n"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧬️schema/🗜️runtime/🔣️.json",
+  "hunks": [
+   [
+    "\"warden.cancelled\",\"cache.skip.spool-full\",\"cache.skip.upload-expired\",\"cache.skip.upload-expired-down\",\"cache.skip.upload-expired-denied\",\"cache.skip.upload-entry-gone\",\"cache.skip.upload-failed\",\"cache.skip.upload-dropped\",\"cache.skip.key-incomplete\",\"cache.skip.path-dependent\",\"cache.skip.read-only\",\"cache.skip.diverged\",\"cache.skip.breaker-denied\",\"cache.skip.other\",",
+    "\"warden.cancelled\",\"cache.skip.spool-full\",\"cache.skip.upload-expired\",\"cache.skip.upload-expired-down\",\"cache.skip.upload-expired-denied\",\"cache.skip.upload-entry-gone\",\"cache.skip.upload-failed\",\"cache.skip.upload-denied\",\"cache.skip.upload-dropped\",\"cache.skip.key-incomplete\",\"cache.skip.path-dependent\",\"cache.skip.read-only\",\"cache.skip.diverged\",\"cache.skip.breaker-denied\",\"cache.skip.other\","
+   ],
+   [
+    "\"anomalousMetrics\":[\"cache.skip.spool-full\",\"cache.skip.upload-expired\",\"cache.skip.upload-expired-down\",\"cache.skip.upload-expired-denied\",\"cache.skip.upload-entry-gone\",\"cache.skip.upload-failed\",\"cache.skip.upload-dropped\",\"cache.skip.key-incomplete\",\"cache.skip.path-dependent\",\"cache.skip.read-only\",\"cache.skip.diverged\",\"cache.skip.breaker-denied\",",
+    "\"anomalousMetrics\":[\"cache.skip.spool-full\",\"cache.skip.upload-expired\",\"cache.skip.upload-expired-down\",\"cache.skip.upload-expired-denied\",\"cache.skip.upload-entry-gone\",\"cache.skip.upload-failed\",\"cache.skip.upload-denied\",\"cache.skip.upload-dropped\",\"cache.skip.key-incomplete\",\"cache.skip.path-dependent\",\"cache.skip.read-only\",\"cache.skip.diverged\",\"cache.skip.breaker-denied\","
+   ],
+   [
+    "},{\"id\":\"cache.skip.upload-dropped\",\"label\":{\"en\":\"Units not shared: upload dropped\",",
+    "},{\"id\":\"cache.skip.upload-denied\",\"label\":{\"en\":\"Units not shared: this machine is refused\",\"de\":\"Nicht geteilte Einheiten: diese Maschine ist abgewiesen\"}},{\"id\":\"cache.skip.upload-dropped\",\"label\":{\"en\":\"Units not shared: upload dropped\","
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧮️aggregate/🦀️.rs",
+  "hunks": [
+   [
+    "    if fact.is_defined(\"spool\") { section.set(\"spool\", fact.at(\"spool\").clone()); }\n    section.set(\"deadline\",",
+    "    if fact.is_defined(\"spool\") { section.set(\"spool\", fact.at(\"spool\").clone()); }\n    if fact.is_defined(\"uploads\") { section.set(\"uploads\", fact.at(\"uploads\").clone()); }\n    section.set(\"deadline\","
+   ]
+  ]
+ }
+]

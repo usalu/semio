@@ -1,0 +1,37 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-22 09:31:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-22 09:31:49
+@@ -352,7 +352,7 @@
+ 
+ /// 📈️ Utilisation of every limit result of a case as bars (one bar per named result), with the table twin.
+ fn case_results(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
+-    let rows: Vec<&crate::norm::CheckResult> = report.checks.iter().filter(|k| k.subject.entity_id == c.id && k.utilization.is_finite() && k.utilization > 0.0).collect();
++    let rows: Vec<&crate::norm::CheckResult> = report.checks.iter().filter(|k| k.subject.entity_id == c.id && k.rated_utilisation().is_some()).collect();
+     if rows.is_empty() {
+         return None;
+     }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️entity-curves/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️entity-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️entity-curves/🦀️.rs	2026-12-22 09:31:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️entity-curves/🦀️.rs	2026-12-22 09:31:49
+@@ -169,7 +169,7 @@
+ 
+ /// 📊️ The utilisation of every check of a member as bars (bending, shear, bearing, tension, buckling, notch, fire, bridge, material), one bar per check with the limit 1, with a marker bound to the check it shows.
+ pub(super) fn member_results(report: &CheckReport, m: &TimberMember) -> Option<Diagram2d> {
+-    let rows: Vec<(&str, f64, String, String, Tone)> = report.checks.iter().filter(|k| k.subject.entity_id == m.id && k.utilization.is_finite() && k.utilization > 0.0).map(|k| (k.id.as_str(), k.utilization, k.title.en.clone(), k.title.de.clone(), scene::verdict_tone(k.status, k.utilization))).collect();
++    let rows: Vec<(&str, f64, String, String, Tone)> = report.checks.iter().filter(|k| k.subject.entity_id == m.id && k.rated_utilisation().is_some()).map(|k| (k.id.as_str(), k.utilization, k.title.en.clone(), k.title.de.clone(), scene::verdict_tone(k.status, k.utilization))).collect();
+     if rows.is_empty() {
+         return None;
+     }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:49
+@@ -129,7 +129,8 @@
+     let binding = member.utilisation.as_ref().expect("binding");
+     let governing = norm::governing_check(report.checks.iter().filter(|c| c.status != norm::CheckStatus::NotApplicable && c.subject.entity_id == "beam-B1" && c.utilization.is_finite())).expect("a governing check");
+     let expected = governing.utilization.max(0.0);
+-    assert!((binding.ratio - expected).abs() < 1e-12, "the binding {} = {} against the governing check {} = {expected}", binding.check_id, binding.ratio, governing.id);
++    let ratio = binding.ratio.expect("rated");
++    assert!((ratio - expected).abs() < 1e-12, "the binding {} = {} against the governing check {} = {expected}", binding.check_id, ratio, governing.id);
+     assert_eq!(member.appearance.channel, scene::ColourChannel::Utilisation);
+ }
+ 

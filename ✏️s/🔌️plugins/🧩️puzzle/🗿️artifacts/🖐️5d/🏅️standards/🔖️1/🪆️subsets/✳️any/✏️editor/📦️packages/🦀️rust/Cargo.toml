@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-artifact-puzzle-5d-geometry-import = { path = "../../🖌️session/📥️snapshot-import/🧬️geometry/📦️packages/🦀️rust" }
 semio-framework-io-base64 = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 machine = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🔄️machine/📦️packages/🦀️rust", package = "semio-framework-machine" }
 pack = { workspace = true }
@@ -98,6 +99,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+semio-s-artifact-puzzle-5d-geometry-import = { path = "../../🖌️session/📥️snapshot-import/🧬️geometry/📦️packages/🦀️rust", features = ["testkit"] }
 rstar = "0.12"
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

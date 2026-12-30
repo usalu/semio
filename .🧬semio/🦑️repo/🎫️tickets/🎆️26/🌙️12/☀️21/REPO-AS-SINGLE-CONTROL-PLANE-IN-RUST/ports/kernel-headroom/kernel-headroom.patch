@@ -1,0 +1,710 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🎟️mcp.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🎟️mcp.ts
+@@ -1,6 +1,6 @@
+ import {MCP_BINARY_TARGET,mcpStagingTargetV1} from "../../../../../../../../../💻️os/🔨️modules/🌉️mcp/📦️binary/🎯️staging/🟦️.ts";
+ import stagingSchema from "../../../../../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🧬️schema/🔣️.json" with {type:"json"};
+-import {rootDevMcpBuildRequestV1,rootDevMcpModelBuildRequestV1,rootDevMcpModelConfigurationV1} from "../../../../../../🎛️commands/🛠️dev/🌱️birth/🟦️.ts";
++import {rootDevMcpBuildRequestV1,rootDevMcpModelBuildRequestV1,rootDevMcpModelConfigurationV1} from "../../../../../../🎛️commands/🛠️dev/🌱️birth/📨️mcp/🟦️.ts";
+ import schema from "../../../../../../🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json" with {type:"json"};
+ 
+ /** 🎟️ Recognizes the exact issued live MCP command and its selected launch. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts
+@@ -1,5 +1,4 @@
+ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+-import mcpRequestSchema from "./📨️mcp/🔣️.json" with { type: "json" };
+ import registry from "../../🗂️registry/🔣️.json" with { type: "json" };
+ import type { NativeBuildCallerCapabilitiesV1 } from "../../../🏗️build/📥️caller/📋️contract/🟦️.ts";
+ import { validateJsonSchemaSubset } from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+@@ -8,9 +7,9 @@
+ import stagingSchema from "../../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🧬️schema/🔣️.json" with { type: "json" };
+ import { rootDevHubRequestV1 } from "./🌐️hub-request/🟦️.ts";
+ import { rootDevPlaygroundPreparedChildV1, rootDevPlaygroundRequestV1 } from "./📨️playground-request/🟦️.ts";
++import { rootDevMcpBuildRequestV1, rootDevMcpModelBuildRequestV1, rootDevMcpModelConfigurationV1 } from "./📨️mcp/🟦️.ts";
+ import { refuseDevV1 } from "../📖️texts/🟦️.ts";
+-import { isAbsolute, relative, resolve, sep } from "node:path";
+-import { readFileSync } from "node:fs";
++import { resolve } from "node:path";
+ 
+ const protocol = schema.$defs.Protocol.const;
+ const generatedOwnersV1=()=>stagingSchema.definitions.Producer.const.prerequisites.map(row => Object.freeze(["run", row.target, protocol.outputFlag]));
+@@ -115,33 +114,6 @@
+ /** 🧭️ The launcher's build mode for an environment: exactly what `servePublishedMcpStdioV1` derives from the issued invocation. */
+ export const rootDevMcpBuildModeV1 = (environment: Readonly<Record<string, string | undefined>>): BuildMode => readBuildMode(environment.SEMIO_BUILD_MODE ?? MCP_STDIO_BUILD_MODE_V1);
+ 
+-/** 🎯️ Recognizes only the finite workspace MCP publication request. */
+-export const rootDevMcpBuildRequestV1 = (argv: readonly string[]): boolean => validateJsonSchemaSubset(mcpRequestSchema.$defs.McpBuildRequest, argv).length === 0;
+-
+-/** 🎯️ Recognizes the exact finite MCP model request. */
+-export const rootDevMcpModelBuildRequestV1 = (argv: readonly string[]): string | null => {
+-  const prefix = mcpRequestSchema.$defs.McpModelBuildProtocol.const.prefix;
+-  if (argv.length !== prefix.length + 1 && argv.length !== prefix.length + 3 || !prefix.every((word,index)=>argv[index]===word)) return null;
+-  const pluginId=argv[prefix.length]!, held=argv.length===prefix.length+3;
+-  if(held && argv[prefix.length+1]!==mcpRequestSchema.$defs.McpModelBuildProtocol.const.sourceDigestFlag)return null;
+-  const request=held?{pluginId,sourceDigest:argv[prefix.length+2]}:{pluginId};
+-  return validateJsonSchemaSubset(mcpRequestSchema.$defs.McpModelBuildRequest,request).length ? null : pluginId;
+-};
+-
+-/** 📸️ Reads the exact retained source digest only from a valid finite model request. */
+-export const rootDevMcpModelSourceDigestV1 = (argv:readonly string[]):string|null => rootDevMcpModelBuildRequestV1(argv)!==null && argv.length===mcpRequestSchema.$defs.McpModelBuildProtocol.const.prefix.length+3 ? argv.at(-1)! : null;
+-
+-/** 📚️ Reads the selected catalog and target from the canonical workspace MCP declaration. */
+-export function rootDevMcpModelConfigurationV1(root:string):Readonly<{catalog:string;catalogTarget:string}>{
+-  const workspace=resolve(root),config=JSON.parse(readFileSync(resolve(workspace,".mcp.json"),"utf8"))?.mcpServers?.semio;
+-  const args=config?.args;
+-  if(config?.type!=="stdio"||config.command!=="repo"||!Array.isArray(args)||!args.every((value:unknown)=>typeof value==="string")||!protocol.prefix.every((word,index)=>args[index]===word))throw Error("Exact configured semio MCP required");
+-  const value=(flag:string)=>{const at=args.indexOf(flag);if(at<protocol.prefix.length||args.indexOf(flag,at+1)!==-1||typeof args[at+1]!=="string"||args[at+1].startsWith("--"))throw Error("Exact configured MCP catalog required");return args[at+1] as string;};
+-  const path=value("--catalog"),catalogTarget=value(protocol.catalogFlag),catalog=resolve(workspace,path),within=relative(workspace,catalog);
+-  if(isAbsolute(path)||!within||within===".."||within.startsWith(".."+sep)||isAbsolute(within)||validateJsonSchemaSubset(schema.$defs.Target,catalogTarget).length)throw Error("Workspace MCP catalog and declared target required");
+-  return Object.freeze({catalog,catalogTarget});
+-}
+-
+ /** 🌱️ Declares only the native gateway and explicit catalog descendants of the canonical OS MCP launch, mode-suffixed exactly as the launcher stages them. */
+ export function rootDevMcpBuildRequestsV1(argv: readonly string[], mode: BuildMode): readonly (readonly string[])[] | null {
+   const build = rootDevMcpBuildRequestV1(argv) || rootDevMcpModelBuildRequestV1(argv)!==null;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📨️mcp/🟦️.ts
+@@ -0,0 +1,36 @@
++/** 📨️ Recognizes the finite workspace MCP requests from their declarations alone, so that the lowest cache layers can ask without the dev command and everything it reaches.
++ * @see ./🔣️.json */
++import { readFileSync } from "node:fs";
++import { isAbsolute, relative, resolve, sep } from "node:path";
++import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with { type: "json" };
++import mcpRequestSchema from "./🔣️.json" with { type: "json" };
++
++const protocol = schema.$defs.Protocol.const;
++
++/** 🎯️ Recognizes only the finite workspace MCP publication request. */
++export const rootDevMcpBuildRequestV1 = (argv: readonly string[]): boolean => validateJsonSchemaSubset(mcpRequestSchema.$defs.McpBuildRequest, argv).length === 0;
++
++/** 🎯️ Recognizes the exact finite MCP model request. */
++export const rootDevMcpModelBuildRequestV1 = (argv: readonly string[]): string | null => {
++  const prefix = mcpRequestSchema.$defs.McpModelBuildProtocol.const.prefix;
++  if (argv.length !== prefix.length + 1 && argv.length !== prefix.length + 3 || !prefix.every((word,index)=>argv[index]===word)) return null;
++  const pluginId=argv[prefix.length]!, held=argv.length===prefix.length+3;
++  if(held && argv[prefix.length+1]!==mcpRequestSchema.$defs.McpModelBuildProtocol.const.sourceDigestFlag)return null;
++  const request=held?{pluginId,sourceDigest:argv[prefix.length+2]}:{pluginId};
++  return validateJsonSchemaSubset(mcpRequestSchema.$defs.McpModelBuildRequest,request).length ? null : pluginId;
++};
++
++/** 📸️ Reads the exact retained source digest only from a valid finite model request. */
++export const rootDevMcpModelSourceDigestV1 = (argv:readonly string[]):string|null => rootDevMcpModelBuildRequestV1(argv)!==null && argv.length===mcpRequestSchema.$defs.McpModelBuildProtocol.const.prefix.length+3 ? argv.at(-1)! : null;
++
++/** 📚️ Reads the selected catalog and target from the canonical workspace MCP declaration. */
++export function rootDevMcpModelConfigurationV1(root:string):Readonly<{catalog:string;catalogTarget:string}>{
++  const workspace=resolve(root),config=JSON.parse(readFileSync(resolve(workspace,".mcp.json"),"utf8"))?.mcpServers?.semio;
++  const args=config?.args;
++  if(config?.type!=="stdio"||config.command!=="repo"||!Array.isArray(args)||!args.every((value:unknown)=>typeof value==="string")||!protocol.prefix.every((word,index)=>args[index]===word))throw Error("Exact configured semio MCP required");
++  const value=(flag:string)=>{const at=args.indexOf(flag);if(at<protocol.prefix.length||args.indexOf(flag,at+1)!==-1||typeof args[at+1]!=="string"||args[at+1].startsWith("--"))throw Error("Exact configured MCP catalog required");return args[at+1] as string;};
++  const path=value("--catalog"),catalogTarget=value(protocol.catalogFlag),catalog=resolve(workspace,path),within=relative(workspace,catalog);
++  if(isAbsolute(path)||!within||within===".."||within.startsWith(".."+sep)||isAbsolute(within)||validateJsonSchemaSubset(schema.$defs.Target,catalogTarget).length)throw Error("Workspace MCP catalog and declared target required");
++  return Object.freeze({catalog,catalogTarget});
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/mcp-model-birth.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/mcp-model-birth.test.ts
+@@ -3,7 +3,7 @@
+ import Ajv from "ajv";
+ import schema from "../📨️mcp/🔣️.json";
+ import cases from "./mcp-model-birth.json";
+-import {rootDevMcpModelBuildRequestV1,rootDevMcpModelSourceDigestV1,rootDevMcpModelConfigurationV1} from "../🟦️.ts";
++import {rootDevMcpModelBuildRequestV1,rootDevMcpModelSourceDigestV1,rootDevMcpModelConfigurationV1} from "../📨️mcp/🟦️.ts";
+ 
+ test("finite model request has closed bounded selection",()=>{
+  const validate=new Ajv().compile(schema.$defs.McpModelBuildRequest),db=new Database(":memory:");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
+@@ -188,7 +188,7 @@
+   private async runMcp(segments: string[]): Promise<void> {
+     const a = segments[0];
+     if (a === "build" && segments[1] === "os" && segments[2] === "--model") {
+-      const {rootDevMcpModelBuildRequestV1,rootDevMcpModelSourceDigestV1}=await import("./🌱️birth/🟦️.ts");
++      const {rootDevMcpModelBuildRequestV1,rootDevMcpModelSourceDigestV1}=await import("./🌱️birth/📨️mcp/🟦️.ts");
+       const args=["dev","mcp",...segments],selected=rootDevMcpModelBuildRequestV1(args);
+       if(!selected)throw Error("Exact finite MCP model request required");
+       await this.runMcpModel(selected,rootDevMcpModelSourceDigestV1(args)??undefined);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts
+@@ -1,2 +1,2 @@
+ export { prepareRootPlaygroundBirthV1, rootCommandFreshCapabilitiesV1, rootCommandRetriesFreshBuildV1, rootPlaygroundDefersCapacityV1 } from "../../../../🎛️commands/🌱️birth/🟦️.ts";
+-export { rootDevMcpBuildRequestV1, rootDevMcpModelBuildRequestV1 } from "../../../../🎛️commands/🛠️dev/🌱️birth/🟦️.ts";
++export { rootDevMcpBuildRequestV1, rootDevMcpModelBuildRequestV1 } from "../../../../🎛️commands/🛠️dev/🌱️birth/📨️mcp/🟦️.ts";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
+@@ -3,7 +3,7 @@
+ import {createReadStream} from "node:fs";
+ import {lstat,readdir,realpath} from "node:fs/promises";
+ import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlDescendantV1,requireIssuedResourceControlRefinementV1,scriptInvocationEnvironment,withIssuedResourceControlV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+-import {withOwnedCommandChannelV1,withOwnedResidentCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,readOwnedCommandChannelDiagnosticsV1,writeOwnedCommandOutputV1,writeOwnedCommandChannelV1,streamOwnedCommandChannelV1,type OwnedCommandChannelSinksV1,type OwnedCommandChannelV1,type OwnedCommandOutputSinkV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
++import {withOwnedCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,readOwnedCommandChannelDiagnosticsV1,writeOwnedCommandOutputV1,writeOwnedCommandChannelV1,type OwnedCommandChannelV1,type OwnedCommandOutputSinkV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+ import type {RunSourceV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🎯️run-source/🟦️.ts";
+@@ -25,9 +25,6 @@
+ import {preparationCutRetryErrorV1,type PreparationCutRetryV1} from "./🔁️retry/🟦️.ts";
+ import {sameWorkspaceCheckoutV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
+ import { refuseDevV1,sayDevV1 } from "../📖️texts/🟦️.ts";
+-import {withBrowserSuccessorAckV1} from "./🤝️successor/🟦️.ts";
+-import type {RetainedBrowserSourceV1} from "../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts";
+-import type {RetainedBrowserHostLaunchV1} from "../🎮️playground/🤝️successor/🏁️host/🟦️.ts";
+ import {bindRetainedPlaygroundPreparationOverlayPortV1} from "../../../🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts";
+ 
+ export type PlaygroundSourceCutV1=Readonly<{version:1;sourceRoot:string;sourceDigest:string}>;
+@@ -35,7 +32,7 @@
+ const receivedCuts=new WeakMap<object,Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl}>>();
+ const receivedRoots=new WeakMap<object,string>();
+ const receivedDemands=new WeakMap<object,Readonly<{name:string;endpoint:string;secret:string}>>();
+-type ReceivedSuccessorV1=Readonly<{identity:Readonly<{pid:number;sourceDigest:string;owner:string;port:number}>;offer:Readonly<{endpoint:string;secret:string}>}>;
++export type ReceivedSuccessorV1=Readonly<{identity:Readonly<{pid:number;sourceDigest:string;owner:string;port:number}>;offer:Readonly<{endpoint:string;secret:string}>}>;
+ const receivedSuccessors=new WeakMap<object,ReceivedSuccessorV1>();
+ /** 🪪️ Admits a private successor only for this exact child and held source. */
+ export function admitReceivedPlaygroundSuccessorV1(value:unknown,cut:PlaygroundSourceCutV1,pid:number):ReceivedSuccessorV1{
+@@ -239,6 +236,14 @@
+   });
+  };
+  return parent?withRequestedIssuedResourceControlV1(parent,0,run):withIssuedResourceControlV1(invocation,"dev:playground:retained-preparation",0,run);
++}
++
++/** 🧷️ Reads what the held cut and its overlay were issued with, for the one child that may run in them. */
++export function requireOwnedPlaygroundOverlayOwnerV1(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1):Readonly<{workspace:string;argv:readonly string[];control:ResourceLeaseControl;dev:bigint;ino:bigint}>{
++ requireOwnedPlaygroundSourceCutV1(invocation,cut);requireOwnedPlaygroundSourceOverlayV1(invocation,overlay);
++ const held=cuts.get(cut)!,copied=overlays.get(overlay)!;
++ if(copied.cut!==cut||overlay.sourceDigest!==cut.sourceDigest)throw refuseDevV1("invalid","cut.exact-original-playground-overlay-cut-required");
++ return Object.freeze({workspace:held.workspace,argv:held.argv,control:copied.control,dev:copied.dev,ino:copied.ino});
+ }
+ 
+ /** 📬️ Removes the parent-verified CAD emitter option from the held child request. */
+@@ -260,47 +265,6 @@
+  const hello=JSON.parse(line) as {version:1;kind:"hello";pid:number;nonce:string};
+  if(validateJsonSchemaSubset(wireSchema.definitions.Hello,hello).length||hello.pid!==channel.pid)throw refuseDevV1("invalid","cut.exact-playground-child-hello-required");
+  return Object.freeze(hello);
+-}
+-
+-/** 🚸️ Runs the original request in the exact held copied overlay. */
+-type DemandCheckV1=typeof import("../🎮️playground/🧩️demand/🏭️producer/🟦️.ts").requirePreparedComponentDemandChannelV1;
+-export type PlaygroundDemandGrantV1=Readonly<{kind?:"prepared";proof:Parameters<DemandCheckV1>[2];channel:Parameters<DemandCheckV1>[3]}|{kind:"retained";proof:RetainedBrowserSourceV1;channel:Parameters<DemandCheckV1>[3]}>;
+-type SuccessorRequestV1=Readonly<{owner:string;port:number;host:RetainedBrowserHostLaunchV1;recheck:()=>Promise<void>;acknowledged:(identity:Readonly<{pid:number;sourceDigest:string;owner:string;port:number}>)=>Promise<void>}>;
+-type PlaygroundOverlayConsumerV1<T>=Readonly<({body:(channel:OwnedCommandChannelV1)=>Promise<T>}|{sinks:OwnedCommandChannelSinksV1})&{successor?:SuccessorRequestV1}>;
+-export async function withOwnedPlaygroundOverlayChildV1<T>(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl,consumer:Readonly<{body:(channel:OwnedCommandChannelV1)=>Promise<T>;successor?:SuccessorRequestV1}>,demand?:PlaygroundDemandGrantV1):ReturnType<typeof withOwnedCommandChannelV1<T>>;
+-export async function withOwnedPlaygroundOverlayChildV1(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl,consumer:Readonly<{sinks:OwnedCommandChannelSinksV1;successor?:SuccessorRequestV1}>,demand?:PlaygroundDemandGrantV1):ReturnType<typeof withOwnedResidentCommandChannelV1>;
+-export async function withOwnedPlaygroundOverlayChildV1<T>(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl,consumer:PlaygroundOverlayConsumerV1<T>,demand?:PlaygroundDemandGrantV1){
+- requireOwnedPlaygroundSourceCutV1(invocation,cut);requireOwnedPlaygroundSourceOverlayV1(invocation,overlay);
+- const cutOwner=cuts.get(cut)!,overlayOwner=overlays.get(overlay)!;
+- if(overlayOwner.cut!==cut||overlay.sourceDigest!==cut.sourceDigest)throw refuseDevV1("invalid","cut.exact-original-playground-overlay-cut-required");
+- requireIssuedResourceControlRefinementV1(overlayOwner.control,control);
+- const demandOwner=demand?await import("../🎮️playground/🧩️demand/🏭️producer/🟦️.ts"):undefined,retainedSource=demand?.kind==="retained"?await import("../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts"):undefined,hostOwner=consumer.successor?await import("../🎮️playground/🤝️successor/🏁️host/🟦️.ts"):undefined;
+- const demandCheck=()=>{if(!demand)return;if(demand.kind==="retained"){demandOwner!.requireRetainedComponentDemandChannelV1(invocation,demand.proof,demand.channel);const held=retainedSource!.requireRetainedBrowserSourceV1(demand.proof,invocation,control);if(held.sourceRoot!==cut.sourceRoot||held.sourceDigest!==cut.sourceDigest)throw refuseDevV1("invalid","cut.exact-retained-demand-cut-required");}else demandOwner!.requirePreparedComponentDemandChannelV1(invocation,cut,demand.proof,demand.channel);};
+- demandCheck();if(consumer.successor&&demand?.kind!=="retained")throw refuseDevV1("invalid","cut.successor-requires-retained-demand-authority");
+- const recheck=async()=>{requireOwnedPlaygroundSourceOverlayV1(invocation,overlay);const row=await lstat(overlay.root,{bigint:true});if(!row.isDirectory()||row.isSymbolicLink()||row.dev!==overlayOwner.dev||row.ino!==overlayOwner.ino)throw refuseDevV1("failed","cut.held-playground-overlay-inode-changed");};
+- await recheck();const original=readOwnedBuildInvocationV1(cutOwner.workspace,invocation,cutOwner.argv),proof=await requireCheckoutSnapshotRootV1(cut.sourceRoot,cutOwner.workspace);if(proof.digest!==cut.sourceDigest)throw refuseDevV1("failed","cut.held-playground-source-proof-changed");
+- const launch=consumer.successor?hostOwner!.requireRetainedBrowserHostLaunchV1(consumer.successor.host,invocation,control):undefined,command=launch?.command??process.execPath;
+- const args=[...launch?launch.args:[join(overlay.root,"📜️script.ts")],...preparedPlaygroundChildArgumentsV1(cutOwner.argv,demand!==undefined)];
+- const options={control,env:{...playgroundChildEnvironmentV1(scriptInvocationEnvironment(invocation,process.env),overlay.root,cutOwner.workspace),...launch?.environment},output:{maximumBytes:Math.min(65536,original.native.transport.maximumBytes),maximumLines:Math.min(512,original.native.transport.maximumLines)}};
+- let ackTask:Promise<void>|undefined;const ackStop=new AbortController();
+- const handshake=async(channel:OwnedCommandChannelV1)=>{
+-  const hello=await readPlaygroundChildHelloV1(channel,control,"sinks" in consumer?consumer.sinks.stderr:process.stderr);
+-  await recheck();requireOwnedPlaygroundSourceCutV1(invocation,cut);demandCheck();if("sinks" in consumer)await streamOwnedCommandChannelV1(channel,consumer.sinks);
+-  const send=async(successor?:ReceivedSuccessorV1)=>{const frame={version:1,kind:"cut",parent:process.pid,nonce:hello.nonce,cut,overlayRoot:overlay.root,...demand?{demand:demand.channel}:{},...successor?{successor}:{}};if(validateJsonSchemaSubset(wireSchema.definitions.Cut,frame).length)throw refuseDevV1("invalid","cut.closed-playground-child-cut-frame-required");await writeOwnedCommandChannelV1(channel,{version:1,text:JSON.stringify(frame)+"\n"});};
+-  if(consumer.successor){
+-   const request=consumer.successor,identity={pid:hello.pid,sourceDigest:cut.sourceDigest,owner:request.owner,port:request.port},check=async()=>{await recheck();requireOwnedPlaygroundSourceCutV1(invocation,cut);demandCheck();await request.recheck();};
+-   if("sinks" in consumer){
+-    let sent!:()=>void,failed!:(error:unknown)=>void;const frameSent=new Promise<void>((yes,no)=>{sent=yes;failed=no;});
+-    ackTask=withBrowserSuccessorAckV1(identity,AbortSignal.any([control.signal,ackStop.signal]),check,async offer=>{try{await send({identity,offer});sent();}catch(error){failed(error);throw error;}}).then(()=>request.acknowledged(identity));
+-    void ackTask.catch(error=>{failed(error);ackStop.abort(error);});await frameSent;
+-   }else{await withBrowserSuccessorAckV1(identity,control.signal,check,offer=>send({identity,offer}));await request.acknowledged(identity);}
+-  }else await send();
+- };
+- if("sinks" in consumer){
+-  try{return await withRequestedIssuedResourceControlV1(control,0,phase=>withOwnedResidentCommandChannelV1(command,args,overlay.root,{...options,control:phase,sinks:consumer.sinks},handshake),ackStop.signal);}
+-  finally{ackStop.abort();await ackTask?.catch(()=>{});}
+- }
+- return withRequestedIssuedResourceControlV1(control,original.native.child.maximumElapsedMilliseconds,childControl=>withOwnedCommandChannelV1(command,args,overlay.root,{...options,control:childControl},async channel=>{await handshake(channel);return consumer.body(channel);}));
+ }
+ 
+ /** 🎯️ Holds one managed run source as a cut for the renderer-only WGPU route and drops it when its callback ends or is cancelled. */
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🧒️child/🟦️.ts
+@@ -0,0 +1,55 @@
++/** 🚸️ Starts the one child of a held playground cut: it alone reaches the component demand producer, the retained browser source and the successor host, so that reading a cut costs none of them.
++ * @see ../🟦️.ts */
++import {join} from "node:path";
++import {lstat} from "node:fs/promises";
++import {requireIssuedResourceControlRefinementV1,scriptInvocationEnvironment,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++import {withOwnedCommandChannelV1,withOwnedResidentCommandChannelV1,writeOwnedCommandChannelV1,streamOwnedCommandChannelV1,type OwnedCommandChannelSinksV1,type OwnedCommandChannelV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
++import {type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
++import {requireCheckoutSnapshotRootV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
++import {readOwnedBuildInvocationV1} from "../../../../🏗️build/📥️caller/🟦️.ts";
++import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
++import wireSchema from "../🧬️schema/📨️child.json" with {type:"json"};
++import { refuseDevV1} from "../../📖️texts/🟦️.ts";
++import {withBrowserSuccessorAckV1} from "../🤝️successor/🟦️.ts";
++import type {RetainedBrowserSourceV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts";
++import type {RetainedBrowserHostLaunchV1} from "../../🎮️playground/🤝️successor/🏁️host/🟦️.ts";
++import {type PlaygroundSourceCutV1,type ReceivedSuccessorV1,requireOwnedPlaygroundSourceCutV1,type PlaygroundSourceOverlayV1,requireOwnedPlaygroundSourceOverlayV1,requireOwnedPlaygroundOverlayOwnerV1,preparedPlaygroundChildArgumentsV1,playgroundChildEnvironmentV1,readPlaygroundChildHelloV1} from "../🟦️.ts";
++
++type DemandCheckV1=typeof import("../../🎮️playground/🧩️demand/🏭️producer/🟦️.ts").requirePreparedComponentDemandChannelV1;
++export type PlaygroundDemandGrantV1=Readonly<{kind?:"prepared";proof:Parameters<DemandCheckV1>[2];channel:Parameters<DemandCheckV1>[3]}|{kind:"retained";proof:RetainedBrowserSourceV1;channel:Parameters<DemandCheckV1>[3]}>;
++type SuccessorRequestV1=Readonly<{owner:string;port:number;host:RetainedBrowserHostLaunchV1;recheck:()=>Promise<void>;acknowledged:(identity:Readonly<{pid:number;sourceDigest:string;owner:string;port:number}>)=>Promise<void>}>;
++type PlaygroundOverlayConsumerV1<T>=Readonly<({body:(channel:OwnedCommandChannelV1)=>Promise<T>}|{sinks:OwnedCommandChannelSinksV1})&{successor?:SuccessorRequestV1}>;
++/** 🚸️ Runs the original request in the exact held copied overlay. */
++export async function withOwnedPlaygroundOverlayChildV1<T>(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl,consumer:Readonly<{body:(channel:OwnedCommandChannelV1)=>Promise<T>;successor?:SuccessorRequestV1}>,demand?:PlaygroundDemandGrantV1):ReturnType<typeof withOwnedCommandChannelV1<T>>;
++export async function withOwnedPlaygroundOverlayChildV1(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl,consumer:Readonly<{sinks:OwnedCommandChannelSinksV1;successor?:SuccessorRequestV1}>,demand?:PlaygroundDemandGrantV1):ReturnType<typeof withOwnedResidentCommandChannelV1>;
++export async function withOwnedPlaygroundOverlayChildV1<T>(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl,consumer:PlaygroundOverlayConsumerV1<T>,demand?:PlaygroundDemandGrantV1){
++ const owner=requireOwnedPlaygroundOverlayOwnerV1(invocation,cut,overlay);
++ requireIssuedResourceControlRefinementV1(owner.control,control);
++ const demandOwner=demand?await import("../../🎮️playground/🧩️demand/🏭️producer/🟦️.ts"):undefined,retainedSource=demand?.kind==="retained"?await import("../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts"):undefined,hostOwner=consumer.successor?await import("../../🎮️playground/🤝️successor/🏁️host/🟦️.ts"):undefined;
++ const demandCheck=()=>{if(!demand)return;if(demand.kind==="retained"){demandOwner!.requireRetainedComponentDemandChannelV1(invocation,demand.proof,demand.channel);const held=retainedSource!.requireRetainedBrowserSourceV1(demand.proof,invocation,control);if(held.sourceRoot!==cut.sourceRoot||held.sourceDigest!==cut.sourceDigest)throw refuseDevV1("invalid","cut.exact-retained-demand-cut-required");}else demandOwner!.requirePreparedComponentDemandChannelV1(invocation,cut,demand.proof,demand.channel);};
++ demandCheck();if(consumer.successor&&demand?.kind!=="retained")throw refuseDevV1("invalid","cut.successor-requires-retained-demand-authority");
++ const recheck=async()=>{requireOwnedPlaygroundSourceOverlayV1(invocation,overlay);const row=await lstat(overlay.root,{bigint:true});if(!row.isDirectory()||row.isSymbolicLink()||row.dev!==owner.dev||row.ino!==owner.ino)throw refuseDevV1("failed","cut.held-playground-overlay-inode-changed");};
++ await recheck();const original=readOwnedBuildInvocationV1(owner.workspace,invocation,owner.argv),proof=await requireCheckoutSnapshotRootV1(cut.sourceRoot,owner.workspace);if(proof.digest!==cut.sourceDigest)throw refuseDevV1("failed","cut.held-playground-source-proof-changed");
++ const launch=consumer.successor?hostOwner!.requireRetainedBrowserHostLaunchV1(consumer.successor.host,invocation,control):undefined,command=launch?.command??process.execPath;
++ const args=[...launch?launch.args:[join(overlay.root,"📜️script.ts")],...preparedPlaygroundChildArgumentsV1(owner.argv,demand!==undefined)];
++ const options={control,env:{...playgroundChildEnvironmentV1(scriptInvocationEnvironment(invocation,process.env),overlay.root,owner.workspace),...launch?.environment},output:{maximumBytes:Math.min(65536,original.native.transport.maximumBytes),maximumLines:Math.min(512,original.native.transport.maximumLines)}};
++ let ackTask:Promise<void>|undefined;const ackStop=new AbortController();
++ const handshake=async(channel:OwnedCommandChannelV1)=>{
++  const hello=await readPlaygroundChildHelloV1(channel,control,"sinks" in consumer?consumer.sinks.stderr:process.stderr);
++  await recheck();requireOwnedPlaygroundSourceCutV1(invocation,cut);demandCheck();if("sinks" in consumer)await streamOwnedCommandChannelV1(channel,consumer.sinks);
++  const send=async(successor?:ReceivedSuccessorV1)=>{const frame={version:1,kind:"cut",parent:process.pid,nonce:hello.nonce,cut,overlayRoot:overlay.root,...demand?{demand:demand.channel}:{},...successor?{successor}:{}};if(validateJsonSchemaSubset(wireSchema.definitions.Cut,frame).length)throw refuseDevV1("invalid","cut.closed-playground-child-cut-frame-required");await writeOwnedCommandChannelV1(channel,{version:1,text:JSON.stringify(frame)+"\n"});};
++  if(consumer.successor){
++   const request=consumer.successor,identity={pid:hello.pid,sourceDigest:cut.sourceDigest,owner:request.owner,port:request.port},check=async()=>{await recheck();requireOwnedPlaygroundSourceCutV1(invocation,cut);demandCheck();await request.recheck();};
++   if("sinks" in consumer){
++    let sent!:()=>void,failed!:(error:unknown)=>void;const frameSent=new Promise<void>((yes,no)=>{sent=yes;failed=no;});
++    ackTask=withBrowserSuccessorAckV1(identity,AbortSignal.any([control.signal,ackStop.signal]),check,async offer=>{try{await send({identity,offer});sent();}catch(error){failed(error);throw error;}}).then(()=>request.acknowledged(identity));
++    void ackTask.catch(error=>{failed(error);ackStop.abort(error);});await frameSent;
++   }else{await withBrowserSuccessorAckV1(identity,control.signal,check,offer=>send({identity,offer}));await request.acknowledged(identity);}
++  }else await send();
++ };
++ if("sinks" in consumer){
++  try{return await withRequestedIssuedResourceControlV1(control,0,phase=>withOwnedResidentCommandChannelV1(command,args,overlay.root,{...options,control:phase,sinks:consumer.sinks},handshake),ackStop.signal);}
++  finally{ackStop.abort();await ackTask?.catch(()=>{});}
++ }
++ return withRequestedIssuedResourceControlV1(control,original.native.child.maximumElapsedMilliseconds,childControl=>withOwnedCommandChannelV1(command,args,overlay.root,{...options,control:childControl},async channel=>{await handshake(channel);return consumer.body(channel);}));
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🔗️dependencies/🧪️tests/entry-child.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🔗️dependencies/🧪️tests/entry-child.test.ts
+@@ -7,7 +7,8 @@
+ import {createScriptProcessEnvelope,withScriptProcessEnvelope} from "@semio-tech/process/routing";
+ import {readOwnedCommandChannelLineV1} from "@semio-tech/process/execution";
+ import {createNativeBuildCallerCapabilitiesV1} from "../../../../../🏗️build/📥️caller/🟦️.ts";
+-import {withOwnedPlaygroundSourceCutV1,withOwnedPlaygroundSourceOverlayV1,withOwnedPlaygroundOverlayChildV1} from "../../🟦️.ts";
++import {withOwnedPlaygroundSourceCutV1,withOwnedPlaygroundSourceOverlayV1} from "../../🟦️.ts";
++import {withOwnedPlaygroundOverlayChildV1} from "../../🧒️child/🟦️.ts";
+ import {Database} from "bun:sqlite";
+ import fixture from "./entry-child.json" with {type:"json"};
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🔗️dependencies/🧪️tests/overlay-child.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🔗️dependencies/🧪️tests/overlay-child.test.ts
+@@ -10,7 +10,8 @@
+ import {createScriptProcessEnvelope,withScriptProcessEnvelope} from "@semio-tech/process/routing";
+ import {readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1} from "@semio-tech/process/execution";
+ import {createNativeBuildCallerCapabilitiesV1} from "../../../../../🏗️build/📥️caller/🟦️.ts";
+-import {withOwnedPlaygroundSourceCutV1,withOwnedPlaygroundSourceOverlayV1,withOwnedPlaygroundOverlayChildV1} from "../../🟦️.ts";
++import {withOwnedPlaygroundSourceCutV1,withOwnedPlaygroundSourceOverlayV1} from "../../🟦️.ts";
++import {withOwnedPlaygroundOverlayChildV1} from "../../🧒️child/🟦️.ts";
+ 
+ for(const row of deadlineFixture.parents)test(`held overlay is projected to the real child under a ${row.id} Original`,async()=>{
+  const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"overlay-")),live=join(directory,"live"),scratch=join(directory,"scratch"),argv=["dev","playground","s","react","prototype","--source-cut=gis"];
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🔗️dependencies/🧪️tests/overlay-lease.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🔗️dependencies/🧪️tests/overlay-lease.test.ts
+@@ -4,9 +4,9 @@
+ import ts from"typescript";
+ 
+ test("the overlay child reuses the owner-held implementation pin",async()=>{
+- const source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("cut.ts",source,ts.ScriptTarget.Latest,true),node=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="withOwnedPlaygroundOverlayChildV1"&&row.body);
++ const source=readFileSync(new URL("../../🧒️child/🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("cut.ts",source,ts.ScriptTarget.Latest,true),node=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="withOwnedPlaygroundOverlayChildV1"&&row.body);
+  if(!node)throw Error("Actual overlay child required");const code=ts.transpileModule(node.getText(tree).replace("export async function","async function")+";return withOwnedPlaygroundOverlayChildV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+- const invocation={},control={},cut={sourceRoot:"/cut",sourceDigest:"digest"},overlay={root:"/overlay",sourceDigest:"digest"},environment={SEMIO_SEALED_PARTITION_PIN:"owner-token"},cutOwner={workspace:"/live",argv:[]},overlayOwner={invocation,cut,control,dev:1n,ino:2n},cuts=new WeakMap([[cut,cutOwner]]),overlays=new WeakMap([[overlay,overlayOwner]]),overlaySeals=new WeakMap([[overlay,{invocation,cut,control,environment}]]);let children=0;
+- const ports={requireOwnedPlaygroundSourceCutV1:()=>{},requireOwnedPlaygroundSourceOverlayV1:()=>{},cuts,overlays,overlaySeals,requireIssuedResourceControlRefinementV1:()=>{},lstat:async()=>({isDirectory:()=>true,isSymbolicLink:()=>false,dev:1n,ino:2n}),readOwnedBuildInvocationV1:()=>({native:{transport:{maximumBytes:1024,maximumLines:8},child:{maximumElapsedMilliseconds:1000}}}),requireCheckoutSnapshotRootV1:async()=>({digest:"digest"}),join,playgroundChildEnvironmentV1:(env:object)=>env,scriptInvocationEnvironment:()=>({}),withOwnedResidentCommandChannelV1:async(_exec:unknown,_args:unknown,_cwd:unknown,options:{env:Record<string,string>})=>{children++;expect(options.env.SEMIO_SEALED_PARTITION_PIN).toBe("owner-token");return {value:{status:0,signal:null}};},refuseDevV1:()=>Error("wrong owner")};
+- const run=new Function(...Object.keys(ports),code)(...Object.values(ports));await run(invocation,cut,overlay,control,{sinks:{}});expect(children).toBe(1);overlaySeals.set(overlay,{invocation:{},cut,control,environment});await expect(run(invocation,cut,overlay,control,{sinks:{}})).rejects.toThrow("wrong owner");expect(children).toBe(1);
++ const invocation={},control={},cut={sourceRoot:"/cut",sourceDigest:"digest"},overlay={root:"/overlay",sourceDigest:"digest"},environment={SEMIO_SEALED_PARTITION_PIN:"owner-token"};let children=0,owned=true;
++ const ports={requireOwnedPlaygroundOverlayOwnerV1:()=>{if(!owned)throw Error("wrong owner");return {workspace:"/live",argv:[],control,dev:1n,ino:2n};},requireOwnedPlaygroundSourceCutV1:()=>{},requireOwnedPlaygroundSourceOverlayV1:()=>{},preparedPlaygroundChildArgumentsV1:(argv:readonly string[])=>[...argv],requireIssuedResourceControlRefinementV1:()=>{},lstat:async()=>({isDirectory:()=>true,isSymbolicLink:()=>false,dev:1n,ino:2n}),readOwnedBuildInvocationV1:()=>({native:{transport:{maximumBytes:1024,maximumLines:8},child:{maximumElapsedMilliseconds:1000}}}),requireCheckoutSnapshotRootV1:async()=>({digest:"digest"}),join,playgroundChildEnvironmentV1:(env:object)=>env,scriptInvocationEnvironment:()=>environment,withRequestedIssuedResourceControlV1:async(_control:unknown,_elapsed:unknown,body:(phase:object)=>unknown)=>body(control),withOwnedResidentCommandChannelV1:async(_exec:unknown,_args:unknown,_cwd:unknown,options:{env:Record<string,string>})=>{children++;expect(options.env.SEMIO_SEALED_PARTITION_PIN).toBe("owner-token");return {value:{status:0,signal:null}};},refuseDevV1:()=>Error("wrong owner")};
++ const run=new Function(...Object.keys(ports),code)(...Object.values(ports));await run(invocation,cut,overlay,control,{sinks:{}});expect(children).toBe(1);owned=false;await expect(run(invocation,cut,overlay,control,{sinks:{}})).rejects.toThrow("wrong owner");expect(children).toBe(1);
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🟦️.ts
+@@ -6,7 +6,8 @@
+ import {allocateServeInstancePortV1} from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🟦️.ts";
+ import {playgroundComponentClosureV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts";
+ import {runtimeCatalogBuildInventoryV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
+-import {withRetainedSourceCutPreparationOverlayV1,withOwnedPlaygroundOverlayChildV1,recheckRetainedPlaygroundPreparationOverlayV1} from "../../📸️cut/🟦️.ts";
++import {withRetainedSourceCutPreparationOverlayV1,recheckRetainedPlaygroundPreparationOverlayV1} from "../../📸️cut/🟦️.ts";
++import {withOwnedPlaygroundOverlayChildV1} from "../../📸️cut/🧒️child/🟦️.ts";
+ import {withRetainedBrowserSourceV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts";
+ import {withRetainedBrowserCompletionsV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts";
+ import {withRetainedComponentDemandV1} from "../🧩️demand/🏭️producer/🟦️.ts";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧬️schema/🔣️.json
+@@ -459,7 +459,7 @@
+       }
+     },
+     "ComputedImportSites": {
+-      "description": "Every computed import, require, resolve or createRequire-base site of the files in the repository command closures (owner, site count) and the roots those sites, or a worker spawn with count 0, may load. The closure law derives the counts from the TypeScript parser; a site outside this table, a changed count or a row without site or root fails it.",
++      "description": "Every computed import, require, resolve or createRequire-base site of the files in the repository command closures (owner, site count) and the roots those sites, or a worker spawn with count 0, may load. The closure law derives the counts from the TypeScript parser; a site outside this table, a changed count or a row without site or root fails it. A root listed in `ports` is loaded only through a token that its port module declares: it enters a capture only when the capture also holds that module, so a closure that cannot name a provider does not pay for it.",
+       "const": [
+         {
+           "owner": "🧰️framework/🔨️modules/⚙️runtime/🟢️node/📦️esbuild/🟦️.ts",
+@@ -489,22 +489,21 @@
+             "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🔌️provider/🟦️.ts",
+             "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🧩️artifact-package/🔌️provider/🟦️.ts",
+             "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🟦️typescript/🔌️provider/🟦️.ts"
+-          ]
++          ],
++          "ports": {
++            "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏪️store/📦️packaging/🔌️provider/🟦️.ts": "🧰️framework/🔨️modules/🏃️process/🧩️extension-package/🟦️.ts",
++            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🔌️provider/🟦️.ts": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/📤️publication/🔌️provider/🟦️.ts",
++            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎨️styling/🏗️builder/🐍️python/🔌️provider/🟦️.ts": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🐍️python/📜️script.ts",
++            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🕸️wasm/🔌️provider/🟦️.ts": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🕸️wasm-build/🔌️provider/🟦️.ts",
++            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🛠️repository-tooling/🔌️provider/🟦️.ts": "🧰️framework/🔨️modules/🏃️process/🛠️repository-tooling/🟦️.ts",
++            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo-workspace/🔌️provider/🟦️.ts": "🧰️framework/🔨️modules/🏃️process/🦀️cargo-workspace/🟦️.ts",
++            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🔌️provider/🟦️.ts": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/🔌️provider/🟦️.ts",
++            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🧩️artifact-package/🔌️provider/🟦️.ts": "🧰️framework/🔨️modules/🏃️process/🧩️artifact-package/🟦️.ts",
++            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🟦️typescript/🔌️provider/🟦️.ts": "🧰️framework/🔨️modules/🏃️process/🏗️build/🟦️typescript/🔌️provider/🟦️.ts"
++          }
+         },
+         {
+           "owner": "🧰️framework/🔨️modules/🏃️process/🧰️tools/🎭️playwright/🟦️.ts",
+-          "count": 1,
+-          "roots": []
+-        },
+-        {
+-          "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/📜️script.ts",
+-          "count": 1,
+-          "roots": [
+-            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/🎚️config/🟦️.ts"
+-          ]
+-        },
+-        {
+-          "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🔀️stream-mux-server/🟦️.ts",
+           "count": 1,
+           "roots": []
+         },
+@@ -553,23 +552,6 @@
+         {
+           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔗️activation/📍️resolve/🟨️.mjs",
+           "count": 3,
+-          "roots": []
+-        },
+-        {
+-          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🕸️lazy/🏭️puzzle/🟦️.ts",
+-          "count": 1,
+-          "roots": []
+-        },
+-        {
+-          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🗂️catalog/🏭️provider/🟦️.ts",
+-          "count": 1,
+-          "roots": [
+-            "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts"
+-          ]
+-        },
+-        {
+-          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts",
+-          "count": 2,
+           "roots": []
+         },
+         {
+@@ -681,15 +663,6 @@
+           "roots": []
+         },
+         {
+-          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🔎️verification/🟦️.ts",
+-          "count": 3,
+-          "roots": [
+-            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/🎚️config/🟦️.ts",
+-            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/🟦️.ts",
+-            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📽️projection/🟦️.ts"
+-          ]
+-        },
+-        {
+           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🏗️builder/📥️inputs/🔌️nx/🟦️.ts",
+           "count": 1,
+           "roots": []
+@@ -716,21 +689,6 @@
+         {
+           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🟨️.mjs",
+           "count": 4,
+-          "roots": []
+-        },
+-        {
+-          "owner": "🧰️framework/🔨️modules/🏃️process/🏗️build/🟦️typescript/🟦️.ts",
+-          "count": 1,
+-          "roots": []
+-        },
+-        {
+-          "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts",
+-          "count": 1,
+-          "roots": []
+-        },
+-        {
+-          "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",
+-          "count": 2,
+           "roots": []
+         },
+         {
+@@ -739,11 +697,6 @@
+           "roots": []
+         },
+         {
+-          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🏭️producer/🟦️.ts",
+-          "count": 1,
+-          "roots": []
+-        },
+-        {
+           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🍞️bun/🟦️.ts",
+           "count": 1,
+           "roots": []
+@@ -759,21 +712,6 @@
+           "roots": []
+         },
+         {
+-          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🌐️vite/🟦️.ts",
+-          "count": 3,
+-          "roots": []
+-        },
+-        {
+-          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🌐️vite/🕸️wasm/🟦️.ts",
+-          "count": 1,
+-          "roots": []
+-        },
+-        {
+-          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🚨️policy/🏃️runner/🟦️.ts",
+-          "count": 1,
+-          "roots": []
+-        },
+-        {
+           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧒️child/🟨️.mjs",
+           "count": 1,
+           "roots": []
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts
+@@ -55,7 +55,7 @@
+ /** 📦️ Installed third-party tool packages that stay outside the captured closure and load natively from the pinned installation. */
+ export const nxAuthorizerInstalledPackagesV1=Object.freeze(["typescript","vite"]);
+ const runtimeDataCompanionPathsV1=new Set(authorizerSchema.$defs.RuntimeDataCompanions.const.flatMap(row=>row.paths));
+-const external=new Set([...nxAuthorizerExternalModulesV1,...nxAuthorizerInstalledPackagesV1]),maximumSourceFiles=authorizerSchema.properties.sources.maxItems,computedRoots=new Map<string,readonly string[]>(authorizerSchema.$defs.ComputedImportSites.const.filter(row=>row.roots.length).map(row=>[row.owner,Object.freeze([...row.roots])] as const)),runtimeDataCompanions=new Map<string,readonly string[]>([...new Set([...authorizerSchema.$defs.RuntimeDataCompanions.const.map(row=>row.owner),...computedRoots.keys()])].map(owner=>[owner,Object.freeze([...authorizerSchema.$defs.RuntimeDataCompanions.const.filter(row=>row.owner===owner).flatMap(row=>row.paths),...(computedRoots.get(owner)??[])])] as const));
++const external=new Set([...nxAuthorizerExternalModulesV1,...nxAuthorizerInstalledPackagesV1]),maximumSourceFiles=authorizerSchema.properties.sources.maxItems,computedRoots=new Map<string,readonly string[]>(authorizerSchema.$defs.ComputedImportSites.const.filter(row=>row.roots.length).map(row=>[row.owner,Object.freeze([...row.roots])] as const)),computedPortsV1=new Map<string,Readonly<Record<string,string>>>(authorizerSchema.$defs.ComputedImportSites.const.flatMap(row=>"ports" in row?[[row.owner,row.ports as Readonly<Record<string,string>>] as const]:[])),runtimeDataCompanions=new Map<string,readonly string[]>([...new Set([...authorizerSchema.$defs.RuntimeDataCompanions.const.map(row=>row.owner),...computedRoots.keys()])].map(owner=>[owner,Object.freeze([...authorizerSchema.$defs.RuntimeDataCompanions.const.filter(row=>row.owner===owner).flatMap(row=>row.paths),...(computedRoots.get(owner)??[]).filter(path=>computedPortsV1.get(owner)?.[path]===undefined)])] as const));
+ /** 🚫️ The owners whose computed-site roots a capture of one entry leaves out (`ComputedRootExclusions`), by entry. */
+ const excludedRootOwners=new Map<string,ReadonlySet<string>>(authorizerSchema.$defs.ComputedRootExclusions.const.map(row=>row.entry).filter((entry,at,all)=>all.indexOf(entry)===at).map(entry=>[entry,new Set(authorizerSchema.$defs.ComputedRootExclusions.const.filter(row=>row.entry===entry).map(row=>row.owner))] as const));
+ /** 🧭️ The computed-site roots a capture of `entry` derives: all of `ComputedImportSites` but the owners the entry excludes. */
+@@ -351,7 +351,7 @@
+   if(torn?.forced.has(path)&&options.proven?.(path)!==undefined){held.set(path,bytes);bytes=new Uint8Array(options.proven(path)!);contents.set(path,bytes);files.set(path,hash(bytes));}
+   else if(options.proven!==undefined&&extname(path)!==".json"&&!runtimeDataCompanionPathsV1.has(path)&&path!==nxAuthorizerGraphRosterPathV1){try{scannedImportRowsV1(path,sourceText(bytes).replace(/^#![^\r\n]*/u,""),installed);}catch(error){const earlier=options.proven(path);if(earlier===undefined||typeof error!=="object"||error===null||!("sourceLoader"in error))throw error;held.set(path,bytes);bytes=new Uint8Array(earlier);contents.set(path,bytes);files.set(path,hash(bytes));}}
+   shapes.set(path,fileShapeV1(path,bytes,installed));
+-  for(const companion of [...new Set(entries.flatMap(owner=>companionsOfV1(owner,path))),...(options.roots?.get(path)??[])]){sourcePath(root,companion);rememberOrigin(companion,{kind:"declared-companion",importer:path});pending.push(companion);prefetch(companion);}
++  for(const companion of [...new Set(entries.flatMap(owner=>companionsOfV1(owner,path))),...(options.roots?.get(path)??[]).filter(target=>computedPortsV1.get(path)?.[target]===undefined)]){sourcePath(root,companion);rememberOrigin(companion,{kind:"declared-companion",importer:path});pending.push(companion);prefetch(companion);}
+   if(extname(path)===".json"){JSON.parse(sourceText(bytes));continue;}
+   if(runtimeDataCompanionPathsV1.has(path))continue;
+   const source=sourceText(bytes).replace(/^#![^\r\n]*/u,"");
+@@ -385,6 +385,12 @@
+    if(installed){await capture(path);dataOnly.add(path);shapes.set(path,hash("data"));}
+    else{pending.push(path);prefetch(path);}
+   }
++  await drain();
++ }
++ for(;;){
++  const due=[...computedPortsV1].flatMap(([owner,ports])=>files.has(owner)?(roots.get(owner)??[]).filter(path=>ports[path]!==undefined&&files.has(ports[path]!)&&!files.has(path)).map(path=>({owner,path})):[]);
++  if(!due.length)break;
++  for(const{owner,path}of due){signal.throwIfAborted();sourcePath(root,path);rememberOrigin(path,{kind:"declared-companion",importer:owner});pending.push(path);prefetch(path);}
+   await drain();
+  }
+  if(misses.length){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🧭️closure-law/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🧭️closure-law/🟦️.ts
+@@ -1,3 +1,4 @@
++import ts from"typescript";
+ import{expect,test}from"bun:test";
+ import{existsSync,readFileSync}from"node:fs";
+ import{dirname,join,posix,resolve}from"node:path";
+@@ -11,7 +12,7 @@
+ import{buildBackendDriverUrlV1,buildBackendIdsV1}from"../../../../../../🏗️build/🔌️backends/🟦️.ts";
+ 
+ const posixRelative=(from:string,to:string)=>posix.relative(from,to),here=dirname(fileURLToPath(import.meta.url)),root=resolve(here,"../../../../../../../../../../.."),library="\u{1F9F0}️framework/\u{1F6CD}️products/\u{1F991}️repo/\u{1F528}️modules/\u{1F4DA}️library/",command=library+"\u{1F3D7}️build/⌨️command/";
+-type Row={owner:string;count:number;roots:readonly string[]};
++type Row={owner:string;count:number;roots:readonly string[];ports?:Readonly<Record<string,string>>};
+ const table=schema.$defs.ComputedImportSites.const as readonly Row[],doorMain=library+"🏗️build/🚪️door/🏃️main/🟦️.ts",kernels=Object.values(selection.properties.kernels.const as Record<string,string>).map(path=>command+path);
+ const compare=(left:string,right:string)=>Buffer.compare(Buffer.from(left),Buffer.from(right));
+ 
+@@ -108,7 +109,7 @@
+ /** 🏠️ Declared roots exist, enter every closure through their owner, and the derived package markers match the installed packages. */
+ test("declared roots and installed package markers hold",async()=>{
+  const{files,imports,roots}=await kernelClosuresV1();
+- for(const[owner,list]of roots){expect(files.has(owner),owner).toBe(true);for(const target of list){expect(existsSync(join(root,target)),target).toBe(true);expect(files.has(target),target).toBe(true);expect(imports.get(owner)![closureTargetSchemesV1.root+target],target).toBe(target);}}
++ for(const[owner,list]of roots){expect(files.has(owner),owner).toBe(true);const ports=table.find(row=>row.owner===owner)!.ports??{};for(const target of list){const port=ports[target],held=port===undefined||files.has(port);expect(existsSync(join(root,target)),target).toBe(true);if(!held)continue;expect(files.has(target),target).toBe(true);expect(imports.get(owner)![closureTargetSchemesV1.root+target],target).toBe(target);}}
+  const markers=new Set<string>();for(const map of imports.values())for(const target of Object.values(map))if(target.startsWith(closureTargetSchemesV1.installed))markers.add(target);
+  expect(markers.size).toBeGreaterThan(0);
+  for(const marker of markers){const body=marker.slice(closureTargetSchemesV1.installed.length),at=body.lastIndexOf("@"),name=body.slice(0,at),version=body.slice(at+1),manifest=JSON.parse(readFileSync(installedManifestV1(name),"utf8"))as{version:string};expect(manifest.version,marker).toBe(version);}
+@@ -144,6 +145,20 @@
+  for(const path of expected)expect(existsSync(join(root,path)),path).toBe(true);
+ });
+ 
++/** 🚪️ A root behind a port is loaded only through the token its port module declares, so each kernel holds it exactly when it holds that module. The designation and the port module's own syntax tree say which token leads to which root. */
++test("a provider behind a port enters only the closures that hold its port",async()=>{
++ const designation=JSON.parse(readFileSync(join(root,library,"🏃️process/🔌️providers/🔣️.json"),"utf8"))as{providers:Record<string,string>},row=table.find(row=>row.owner==="🧰️framework/🔨️modules/🏃️process/🔌️providers/🟦️.ts")!,ports=row.ports??{};
++ expect(Object.keys(ports).sort(compare)).toEqual([...row.roots].sort(compare));
++ for(const[target,port]of Object.entries(ports)){
++  const names:string[]=[],visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&ts.isIdentifier(node.expression)&&node.expression.text==="defineScriptProviderV1"&&node.arguments[0]&&ts.isStringLiteralLike(node.arguments[0]))names.push(node.arguments[0].text);ts.forEachChild(node,visit);};
++  visit(ts.createSourceFile(port,readFileSync(join(root,port),"utf8"),ts.ScriptTarget.Latest,true));
++  expect(names.map(name=>posix.normalize(posix.join(library,"🏃️process/🔌️providers",designation.providers[name]!))),port).toEqual([target]);
++ }
++ let left=0;
++ for(const entry of kernels){const held=new Set(nxAuthorizerCapturedBytesV1(await captureNxAuthorizerSourcesV1(root,entry,AbortSignal.timeout(300000),{installed:true})).keys());if(!held.has(row.owner)||schema.$defs.ComputedRootExclusions.const.some(excluded=>excluded.entry===entry&&excluded.owner===row.owner))continue;for(const[target,port]of Object.entries(ports)){if(held.has(port))expect(held.has(target),entry+" "+target).toBe(true);else left++;}}
++ expect(left).toBeGreaterThan(0);
++},900000);
++
+ /** 🚫️ A computed-site root exclusion names a sealed entry and an owner of the table, and the capture of that entry holds none of the owner's roots, while the capture of an entry without exclusion holds all of them. The pinned graph reader reads a sealed graph and never runs a script provider, and every provider reaches graph load.
+  * @see ../../🧬️schema/🔣️.json `ComputedRootExclusions` */
+ test("a computed-site root exclusion leaves the roots of its owner out of the capture of its entry only",async()=>{
+@@ -155,6 +170,7 @@
+  const owner=exclusions.find(row=>row.entry===pinned)!.owner,roots=table.find(site=>site.owner===owner)!.roots;
+  const held=async(entry:string)=>new Set(nxAuthorizerCapturedBytesV1(await captureNxAuthorizerSourcesV1(root,entry,AbortSignal.timeout(300000),{installed:true})).keys());
+  const [left,kept]=await Promise.all([held(pinned),held(runtime)]);
+- for(const path of roots){expect(left.has(path),"pinned excludes "+path).toBe(false);expect(kept.has(path),"runtime holds "+path).toBe(true);}
++ const ports=table.find(site=>site.owner===owner)!.ports??{};
++ for(const path of roots){expect(left.has(path),"pinned excludes "+path).toBe(false);expect(kept.has(path),"runtime holds "+path).toBe(ports[path]===undefined||kept.has(ports[path]!));}
+  expect(left.has(owner)).toBe(true);
+ },900000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🟦️.ts
+@@ -3,6 +3,8 @@
+ import {basename,dirname,join,resolve} from "node:path";
+ import {fileURLToPath} from "node:url";
+ import policy from "./🔣️.json" with {type:"json"};
++import closure from "../../📥️source/🔏️closure/🧬️schema/🔣️.json" with {type:"json"};
++import selection from "../../⌨️command/🧭️selection/🧬️schema/🔣️.json" with {type:"json"};
+ import {relativeSpecifiersOfSourceV1,unresolvedImportsOfSourceV1} from "../../📸️snapshot/🧱️module-cut/🟦️.ts";
+ import {sealedPolicyV1} from "../../🏛️sealed/🟦️.ts";
+ import {catalogueRuntimeFromTextV1} from "../../⚙️operations/🗜️runtime/🟦️.ts";
+@@ -12,13 +14,16 @@
+ import {missingExportsV1} from "./🔤️exports/🟦️.ts";
+ 
+ /** 🧾️ One answer of the install preflight: a refusal the install would raise later, or with `refuses` false a warning. */
+-export type InstallPreflightRowV1=Readonly<{kind:"import"|"export"|"boundary"|"near"|"crate"|"member"|"lock"|"offline"|"cargo"|"catalogue"|"entry"|"closure";path:string;line?:number;detail?:string;refuses:boolean}>;
++export type InstallPreflightRowV1=Readonly<{kind:"import"|"export"|"boundary"|"near"|"crate"|"member"|"lock"|"offline"|"cargo"|"catalogue"|"entry"|"closure"|"headroom";path:string;line?:number;detail?:string;refuses:boolean}>;
+ export type InstallPreflightReportV1=Readonly<{rows:readonly InstallPreflightRowV1[];entries:number;files:number;crates:number;milliseconds:number}>;
+ /** 🔌️ The seams of the preflight: `lock` answers why Cargo refuses the locked, offline reading, undefined when it holds; `packageStore` says whether that reading saw the package store the install builds with, by default when the environment names one in `CARGO_HOME`. A missing package is a finding only then: the install itself opens its store after the preflight and refuses there. */
+-export type InstallPreflightPortsV1=Readonly<{roots?:readonly string[];lock?:(root:string,manifest:string)=>InstallCargoRefusalV1|undefined|Promise<InstallCargoRefusalV1|undefined>;packageStore?:boolean;signal?:AbortSignal;say?:(line:string)=>void}>;
++export type InstallPreflightPortsV1=Readonly<{roots?:readonly string[];kernels?:readonly string[];ceiling?:number;lock?:(root:string,manifest:string)=>InstallCargoRefusalV1|undefined|Promise<InstallCargoRefusalV1|undefined>;packageStore?:boolean;signal?:AbortSignal;say?:(line:string)=>void}>;
+ 
+ const MODULE=/\.[cm]?[jt]sx?$/u,CATALOGUE="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations";
+ 
++const KERNELS=Object.values(selection.properties.kernels.const).map(file=>join(dirname(CATALOGUE),"⌨️command",file).split("\\").join("/"));
++const{maximumSourceBytes}=closure.definitions.Policy.const,{share}=closure.definitions.KernelHeadroom.const;
++
+ /** 🔒️ Why Cargo refuses the locked, offline reading of a workspace: the lock does not fit the manifests, a package is not on this machine, or Cargo could not run at all. */
+ export type InstallCargoRefusalV1=Readonly<{kind:"lock"|"offline"|"cargo";detail:string}>;
+ 
+@@ -58,7 +63,7 @@
+  return{rows,crates};
+ }
+ 
+-/** 🔭️ Asks, before an install copies or compiles anything, what its sealed promotion and its frozen release preflight would refuse, with the functions those use: the files each sealed entry seals, walked by the installer's own source traversal, and their unresolved relative imports and the names they take from a module that does not export them, the source and embedded boundaries of every crate in the closure of the installed binaries, absent workspace members, a stale lock and a stale compiled operation catalogue.
++/** 🔭️ Asks, before an install copies or compiles anything, what its sealed promotion and its frozen release preflight would refuse, with the functions those use: the files each sealed entry seals, walked by the installer's own source traversal, and their unresolved relative imports and the names they take from a module that does not export them, the source and embedded boundaries of every crate in the closure of the installed binaries, absent workspace members, a stale lock and a stale compiled operation catalogue. It also warns of every command kernel that holds more than its share of the source bound (`KernelHeadroom`), so that whoever installs sees it before a landing breaks on it.
+  * @see ./🧬️schema/🔣️.json
+  * @see ./🧪️tests/🟦️.test.ts */
+ export async function installPreflightV1(workspace:string,ports:InstallPreflightPortsV1={}):Promise<InstallPreflightReportV1>{
+@@ -85,6 +90,16 @@
+    catch(error){signal.throwIfAborted();add({kind:"closure",path:entry,detail:(error instanceof Error?error.message:String(error)).split("\n")[0]!,refuses:true});}
+   }
+  }
++ const ceiling=ports.ceiling??Math.floor(maximumSourceBytes*share.numerator/share.denominator),kernels=(ports.kernels??KERNELS).filter(exact);
++ let measured=0;
++ for(const entry of kernels){
++  signal.throwIfAborted();
++  ports.say?.(`${++measured}/${kernels.length} ${entry}`);
++  try{
++   const bytes=(await withNxAuthorizerReadSessionV1(session,()=>listNxAuthorizerSourcesV1(root,[entry],signal,{installed:true}))).reduce((sum,path)=>sum+statSync(join(root,path)).size,0);
++   if(bytes>ceiling)add({kind:"headroom",path:entry,detail:`${bytes}/${ceiling}`,refuses:false});
++  }catch(error){signal.throwIfAborted();add({kind:"closure",path:entry,detail:(error instanceof Error?error.message:String(error)).split("\n")[0]!,refuses:true});}
++ }
+  const texts=new Map<string,string>();
+  while(queue.length){
+   ports.signal?.throwIfAborted();
+@@ -103,8 +118,8 @@
+   const catalogue=(name:string)=>{try{return readFileSync(join(root,CATALOGUE,name),"utf8");}catch{return "";}};
+   if(catalogue("🗜️runtime/🔣️.json")!==catalogueRuntimeFromTextV1(catalogue("🔣️catalog.json")))add({kind:"catalogue",path:CATALOGUE+"/🔣️catalog.json",refuses:true});
+  }
+- const {rows:measured,crates}=await measuring;
+- for(const row of measured)add(row);
++ const {rows:bounded,crates}=await measuring;
++ for(const row of bounded)add(row);
+  const refusal=await locking;
+  if(refusal!==undefined&&(refusal.kind!=="offline"||(ports.packageStore??Boolean(process.env.CARGO_HOME))))add({...refusal,path:"Cargo.lock",refuses:true});
+  return{rows,entries:entries.length,files:new Set([...sources,...seen]).size,crates,milliseconds:performance.now()-started};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🔣️.json
+@@ -22,6 +22,7 @@
+       "offline": "a package is missing on this machine and the install may not download it: {detail}",
+       "cargo": "Cargo could not check the lock: {detail}",
+       "export": "{path}:{line} imports {detail}, which that module does not export",
++      "headroom": "kernel {path} is above its share of the source bound, cut an import edge before it breaks: {detail} bytes",
+       "walking": "sealed entries, walked together"
+     },
+     "de": {
+@@ -39,6 +40,7 @@
+       "offline": "Ein Paket fehlt auf diesem Rechner und die Installation darf es nicht herunterladen: {detail}",
+       "cargo": "Cargo konnte die Sperrdatei nicht prüfen: {detail}",
+       "export": "{path}:{line} importiert {detail}, was dieses Modul nicht exportiert",
++      "headroom": "Kern {path} liegt über seinem Anteil der Quellgrenze, vor dem Bruch eine Importkante kappen: {detail} Bytes",
+       "walking": "versiegelte Einstiege, gemeinsam durchlaufen"
+     }
+   },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧬️schema/🔣️.json
+@@ -85,6 +85,7 @@
+         "crate",
+         "entry",
+         "closure",
++        "headroom",
+         "import",
+         "lock",
+         "member",
+@@ -110,6 +111,10 @@
+           "type": "string",
+           "minLength": 1
+         },
++        "headroom": {
++          "type": "string",
++          "minLength": 1
++        },
+         "import": {
+           "type": "string",
+           "minLength": 1
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🟦️.test.ts
+@@ -1,6 +1,6 @@
+ import {afterAll,expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+-import {mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
++import {mkdirSync,mkdtempSync,realpathSync,rmSync,statSync,symlinkSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {installCargoRefusalV1,installLockRefusalV1,installPreflightLinesV1,installPreflightV1,requireInstallPreflightV1} from "../🟦️.ts";
+@@ -60,6 +60,19 @@
+  expect(JSON.parse(taken.stdout)).toEqual(cases.names.late);
+ });
+ 
++test("warns, in both languages and without refusing, of a command kernel above its share of the source bound, counted as the independent reading counts it",async()=>{
++ const tree=join(root,"headroom"),{entry,files,links}=cases.sealed;
++ for(const [path,text] of Object.entries(files))put(`headroom/${path}`,text);
++ for(const app of ["Cargo.toml","app/Cargo.toml","app/main.rs","lib/Cargo.toml","lib/lib.rs","lib/part.rs"] as const)put(`headroom/${app}`,cases.files[app]);
++ for(const [link,target] of Object.entries(links)){mkdirSync(dirname(join(tree,link)),{recursive:true});symlinkSync(join(tree,target),join(tree,link),"junction");}
++ const bytes=python(tree,entry).sealed.reduce((sum,path)=>sum+statSync(join(tree,path)).size,0),measure=async(ceiling:number)=>await installPreflightV1(tree,{...ports,kernels:[entry],ceiling});
++ expect((await measure(bytes)).rows.filter(row=>row.kind==="headroom")).toEqual([]);
++ const report=await measure(bytes-1);
++ expect(report.rows.filter(row=>row.kind==="headroom")).toEqual([{kind:"headroom",path:entry,detail:`${bytes}/${bytes-1}`,refuses:false}]);
++ const line=installPreflightLinesV1(report).find(line=>line.includes(entry))!;
++ expect(line).toContain("is above its share");expect(line).toContain("über seinem Anteil");
++});
++
+ test("a missing package refuses only when Cargo read the package store of the install, a stale lock always",async()=>{
+  const kinds=async(kind:"offline"|"lock",packageStore:boolean)=>(await installPreflightV1(root,{...ports,packageStore,lock:()=>({kind,detail:"accesskit"})})).rows.filter(row=>row.path==="Cargo.lock").map(row=>[row.kind,row.refuses]);
+  expect(await kinds("offline",true)).toEqual([["offline",true]]);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🔣️.json
+@@ -658,6 +658,7 @@
+       "typecheck": "none",
+       "files": [
+         "📥️source/🔏️closure/🛂️readmission/🧪️tests/🏃️tasks/🟦️.ts",
++        "📥️source/🔏️closure/🧪️tests/📏️kernels/🟦️.ts",
+         "📥️source/🔏️closure/🧪️tests/🧾️mismatch/🟦️.ts",
+         "📥️source/🔏️closure/🧪️tests/🌳️test-tree/🟦️.ts",
+         "📥️source/🔏️closure/🟢️node/🧪️tests/🟦️.ts",

@@ -1,0 +1,399 @@
+{
+  "cases": [
+    {
+      "name": "ordered-matching-entries",
+      "topic": "process.machines",
+      "appId": "process3d-play",
+      "required": [
+        "appId",
+        "moduleId",
+        "label",
+        "iconId",
+        "machinesJson"
+      ],
+      "entries": [
+        {
+          "pluginId": "other",
+          "topicContribution": {
+            "topic": "process.other",
+            "payload": {
+              "appId": "process3d-play"
+            }
+          }
+        },
+        {
+          "pluginId": "wood",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "wood",
+              "label": "W\"ood",
+              "iconId": "beam",
+              "machinesJson": "[]"
+            }
+          },
+          "ignored": "outside projection"
+        },
+        {
+          "pluginId": "steel",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "steel",
+              "label": "Steel",
+              "iconId": "bar",
+              "machinesJson": "[]"
+            }
+          }
+        }
+      ],
+      "selected": [
+        1,
+        2
+      ],
+      "encoded": [
+        "[{\"pluginId\":\"wood\",\"topicContribution\":{\"topic\":\"process.machines\",\"payload\":{\"appId\":\"process3d-play\",\"moduleId\":\"wood\",\"label\":\"W\\\"ood\",\"iconId\":\"beam\",\"machinesJson\":\"[]\"}}}]",
+        "[{\"pluginId\":\"steel\",\"topicContribution\":{\"topic\":\"process.machines\",\"payload\":{\"appId\":\"process3d-play\",\"moduleId\":\"steel\",\"label\":\"Steel\",\"iconId\":\"bar\",\"machinesJson\":\"[]\"}}}]"
+      ]
+    },
+    {
+      "name": "foreign-app-and-missing-field",
+      "topic": "process.machines",
+      "appId": "process3d-play",
+      "required": [
+        "appId",
+        "moduleId",
+        "label",
+        "iconId",
+        "machinesJson"
+      ],
+      "entries": [
+        {
+          "pluginId": "foreign",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "other",
+              "moduleId": "wood",
+              "label": "Wood",
+              "iconId": "beam",
+              "machinesJson": "[]"
+            }
+          }
+        },
+        {
+          "pluginId": "incomplete",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "wood"
+            }
+          }
+        }
+      ],
+      "selected": [],
+      "encoded": []
+    },
+    {
+      "name": "excluded-deduplicated-and-limited",
+      "topic": "process.machines",
+      "appId": "process3d-play",
+      "required": [
+        "appId",
+        "moduleId",
+        "label",
+        "iconId",
+        "machinesJson"
+      ],
+      "deduplicate": true,
+      "excluded": [
+        "reserved"
+      ],
+      "maximumModules": 3,
+      "entries": [
+        {
+          "pluginId": "reserved",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "reserved",
+              "label": "reserved",
+              "iconId": "shape",
+              "machinesJson": "[]"
+            }
+          }
+        },
+        {
+          "pluginId": "wood",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "wood",
+              "label": "W\"ood",
+              "iconId": "beam",
+              "machinesJson": "[]"
+            }
+          }
+        },
+        {
+          "pluginId": "wood",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "wood",
+              "label": "W\"ood",
+              "iconId": "beam",
+              "machinesJson": "[]"
+            }
+          }
+        },
+        {
+          "pluginId": "steel",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "steel",
+              "label": "Steel",
+              "iconId": "bar",
+              "machinesJson": "[]"
+            }
+          }
+        },
+        {
+          "pluginId": "other",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "other",
+              "label": "other",
+              "iconId": "shape",
+              "machinesJson": "[]"
+            }
+          }
+        }
+      ],
+      "selected": [
+        1,
+        3
+      ],
+      "encoded": [
+        "[{\"pluginId\":\"wood\",\"topicContribution\":{\"topic\":\"process.machines\",\"payload\":{\"appId\":\"process3d-play\",\"moduleId\":\"wood\",\"label\":\"W\\\"ood\",\"iconId\":\"beam\",\"machinesJson\":\"[]\"}}}]",
+        "[{\"pluginId\":\"steel\",\"topicContribution\":{\"topic\":\"process.machines\",\"payload\":{\"appId\":\"process3d-play\",\"moduleId\":\"steel\",\"label\":\"Steel\",\"iconId\":\"bar\",\"machinesJson\":\"[]\"}}}]"
+      ]
+    },
+    {
+      "name": "output-limit-truncates",
+      "topic": "process.machines",
+      "appId": "process3d-play",
+      "required": [
+        "appId",
+        "moduleId",
+        "label",
+        "iconId",
+        "machinesJson"
+      ],
+      "entries": [
+        {
+          "pluginId": "other",
+          "topicContribution": {
+            "topic": "process.other",
+            "payload": {
+              "appId": "process3d-play"
+            }
+          }
+        },
+        {
+          "pluginId": "wood",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "wood",
+              "label": "W\"ood",
+              "iconId": "beam",
+              "machinesJson": "[]"
+            }
+          },
+          "ignored": "outside projection"
+        },
+        {
+          "pluginId": "steel",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "steel",
+              "label": "Steel",
+              "iconId": "bar",
+              "machinesJson": "[]"
+            }
+          }
+        }
+      ],
+      "selected": [
+        1
+      ],
+      "encoded": [
+        "[{\"pluginId\":\"wood\",\"topicContribution\":{\"topic\":\"process.machines\",\"payload\":{\"appId\":\"process3d-play\",\"moduleId\":\"wood\",\"label\":\"W\\\"ood\",\"iconId\":\"beam\",\"machinesJson\":\"[]\"}}}]"
+      ],
+      "outputLimit": 178,
+      "requireCompleteOutput": false,
+      "outcome": "ok"
+    },
+    {
+      "name": "output-limit-refuses",
+      "topic": "process.machines",
+      "appId": "process3d-play",
+      "required": [
+        "appId",
+        "moduleId",
+        "label",
+        "iconId",
+        "machinesJson"
+      ],
+      "entries": [
+        {
+          "pluginId": "other",
+          "topicContribution": {
+            "topic": "process.other",
+            "payload": {
+              "appId": "process3d-play"
+            }
+          }
+        },
+        {
+          "pluginId": "wood",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "wood",
+              "label": "W\"ood",
+              "iconId": "beam",
+              "machinesJson": "[]"
+            }
+          },
+          "ignored": "outside projection"
+        },
+        {
+          "pluginId": "steel",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "steel",
+              "label": "Steel",
+              "iconId": "bar",
+              "machinesJson": "[]"
+            }
+          }
+        }
+      ],
+      "selected": [
+        1
+      ],
+      "encoded": [
+        "[{\"pluginId\":\"wood\",\"topicContribution\":{\"topic\":\"process.machines\",\"payload\":{\"appId\":\"process3d-play\",\"moduleId\":\"wood\",\"label\":\"W\\\"ood\",\"iconId\":\"beam\",\"machinesJson\":\"[]\"}}}]"
+      ],
+      "outputLimit": 178,
+      "requireCompleteOutput": true,
+      "outcome": "limit"
+    },
+    {
+      "name": "skip-oversize-before-smaller-same-module",
+      "topic": "process.machines",
+      "appId": "process3d-play",
+      "required": [
+        "appId",
+        "moduleId",
+        "label",
+        "iconId",
+        "machinesJson"
+      ],
+      "entries": [
+        {
+          "pluginId": "wood",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "wood",
+              "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "iconId": "beam",
+              "machinesJson": "[]"
+            }
+          }
+        },
+        {
+          "pluginId": "wood",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "wood",
+              "label": "W\"ood",
+              "iconId": "beam",
+              "machinesJson": "[]"
+            }
+          }
+        }
+      ],
+      "selected": [
+        1
+      ],
+      "encoded": [
+        "[{\"pluginId\":\"wood\",\"topicContribution\":{\"topic\":\"process.machines\",\"payload\":{\"appId\":\"process3d-play\",\"moduleId\":\"wood\",\"label\":\"W\\\"ood\",\"iconId\":\"beam\",\"machinesJson\":\"[]\"}}}]"
+      ],
+      "deduplicate": true,
+      "excluded": [],
+      "maximumModules": 1,
+      "outputLimit": 178,
+      "requireCompleteOutput": false,
+      "outcome": "ok"
+    },
+    {
+      "name": "localized-label-preserves-payload-order",
+      "topic": "process.machines",
+      "appId": "process3d-play",
+      "required": [
+        "appId",
+        "moduleId",
+        "label",
+        "iconId",
+        "machinesJson"
+      ],
+      "entries": [
+        {
+          "pluginId": "wood",
+          "topicContribution": {
+            "topic": "process.machines",
+            "payload": {
+              "appId": "process3d-play",
+              "moduleId": "wood",
+              "label": {
+                "en": "Wood",
+                "de": "Holz"
+              },
+              "iconId": "beam",
+              "machinesJson": "[]"
+            }
+          }
+        }
+      ],
+      "selected": [
+        0
+      ],
+      "encoded": [
+        "[{\"pluginId\":\"wood\",\"topicContribution\":{\"topic\":\"process.machines\",\"payload\":{\"appId\":\"process3d-play\",\"moduleId\":\"wood\",\"label\":{\"en\":\"Wood\",\"de\":\"Holz\"},\"iconId\":\"beam\",\"machinesJson\":\"[]\"}}}]"
+      ]
+    }
+  ]
+}

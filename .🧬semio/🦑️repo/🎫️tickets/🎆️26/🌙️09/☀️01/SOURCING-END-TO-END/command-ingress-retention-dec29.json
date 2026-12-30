@@ -1,0 +1,56 @@
+[
+  {
+    "name": "complete edit on the same instance",
+    "active": 13,
+    "incoming": 13,
+    "complete": true,
+    "closing": false,
+    "outputClosing": false,
+    "retire": false
+  },
+  {
+    "name": "output of a complete edit awaiting acknowledgement",
+    "active": 13,
+    "incoming": 13,
+    "complete": true,
+    "closing": false,
+    "outputClosing": false,
+    "retire": false
+  },
+  {
+    "name": "incomplete page assembly on the same instance",
+    "active": 13,
+    "incoming": 13,
+    "complete": false,
+    "closing": false,
+    "outputClosing": false,
+    "retire": true
+  },
+  {
+    "name": "incomplete page assembly on a different instance",
+    "active": 13,
+    "incoming": 14,
+    "complete": false,
+    "closing": false,
+    "outputClosing": false,
+    "retire": false
+  },
+  {
+    "name": "bound output retirement",
+    "active": 13,
+    "incoming": 13,
+    "complete": true,
+    "closing": false,
+    "outputClosing": true,
+    "retire": true
+  },
+  {
+    "name": "closing instance",
+    "active": 13,
+    "incoming": 13,
+    "complete": true,
+    "closing": true,
+    "outputClosing": false,
+    "retire": true
+  }
+]

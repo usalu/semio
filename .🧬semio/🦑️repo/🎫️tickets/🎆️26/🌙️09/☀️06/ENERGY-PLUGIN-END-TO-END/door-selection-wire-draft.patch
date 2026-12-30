@@ -1,0 +1,120 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🦀️.rs
+@@ -88,6 +88,11 @@
+ pub fn energy_scene_target_id(id: EntityId) -> String {
+     id.0.to_string()
+ }
++
++/// 🪟️ A window target retains its family even if another row has the same numeric id.
++pub fn energy_scene_window_target_id(id: EntityId) -> String { format!("window:{}", id.0) }
++/// 🚪️ A door target retains its family even if another row has the same numeric id.
++pub fn energy_scene_door_target_id(id: EntityId) -> String { format!("door:{}", id.0) }
+ //#endregion 🔖️Identity
+ 
+ //#region 🔖️Style
+@@ -441,7 +446,7 @@
+ 
+     for window in model.fenestrations() {
+         let Some(polygon) = model_fenestration_polygon(model, window) else { continue };
+-        let target_id = energy_scene_target_id(window.id);
++        let target_id = energy_scene_window_target_id(window.id);
+         let color = style.paint(window.id, &target_id, ENERGY_SCENE_FENESTRATION_COLOR);
+         let mesh_id = format!("{ENERGY_SCENE_FENESTRATION_MESH_PREFIX}{}", window.id.0);
+         let Some(mesh) = polygon_mesh(&mesh_id, &polygon, color) else { continue };
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🚪️doors/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🚪️doors/🦀️.rs
+@@ -46,7 +46,7 @@
+ pub(super) fn push_doors(model: &impl EnergySceneModel, style: &EnergySceneStyle<'_>, meshes: &mut Vec<Value>, instances: &mut Vec<Value>) {
+     for door in model.doors() {
+         let Some(polygon) = model_door_polygon(model, door) else { continue };
+-        let target_id = energy_scene_target_id(door.id);
++        let target_id = energy_scene_door_target_id(door.id);
+         let color = style.paint(door.id, &target_id, ENERGY_SCENE_DOOR_COLOR);
+         let mesh_id = format!("{ENERGY_SCENE_DOOR_MESH_PREFIX}{}", door.id.0);
+         let Some(mesh) = polygon_mesh(&mesh_id, &polygon, color) else { continue };
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🗂️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🗂️catalogue/🦀️.rs
+@@ -358,17 +358,25 @@
+ /// 🆔️ The interaction target id of the row at `index`, unique across every family.
+ pub fn target_id(family: &Family, row: &[(String, DslValue)], index: usize) -> String {
+     let key = number_of(row, &family.key_field).unwrap_or(0);
+-    match family.id_space.as_str() {
+-        "schedule" => format!("s{key}"),
+-        "zoneKey" => format!("r{key}"),
+-        "pair" => format!("a{key}-{}", number_of(row, "surface_b_id").unwrap_or(0)),
+-        "index" => format!("o{index}"),
++    match (family.family.as_str(), family.id_space.as_str()) {
++        ("fenestrations", _) => format!("window:{key}"),
++        ("doors", _) => format!("door:{key}"),
++        (_, "schedule") => format!("s{key}"),
++        (_, "zoneKey") => format!("r{key}"),
++        (_, "pair") => format!("a{key}-{}", number_of(row, "surface_b_id").unwrap_or(0)),
++        (_, "index") => format!("o{index}"),
+         _ => key.to_string(),
+     }
+ }
+ 
+ /// 🔎️ The family and position a target id addresses.
+ pub fn resolve(view: &EnergyModelView<'_>, target: &str) -> Option<(&'static Family, usize)> {
++    if let Some((kind, raw)) = target.split_once(':') {
++        let key = match kind { "window" => "fenestrations", "door" => "doors", _ => return None };
++        let id = raw.parse::<u32>().ok()?;
++        let family = family(key)?;
++        return ids(view, key).position(|other| other == id).map(|index| (family, index));
++    }
+     let space = match target.chars().next()? {
+         's' => "schedule",
+         'r' => "zoneKey",
+@@ -377,7 +385,7 @@
+         _ => "entity",
+     };
+     let rest = if space == "entity" { target } else { &target[1..] };
+-    families().iter().filter(|family| family.id_space == space).find_map(|family| {
++    families().iter().filter(|family| family.id_space == space && family.family != "fenestrations" && family.family != "doors").find_map(|family| {
+         let key = family.family.as_str();
+         match space {
+             "index" => rest.parse::<usize>().ok().filter(|index| *index < count(view, key)).map(|index| (family, index)),
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -925,7 +925,7 @@
+         return summary(model, snapshot, config, key, locale, windows);
+     };
+     let kind = family.granularity.as_str();
+-    let entity = crate::model::EntityId(id.parse().unwrap_or(0));
++    let entity = crate::model::EntityId(id.rsplit_once(':').map_or(id, |(_, raw)| raw).parse().unwrap_or(0));
+     let system = unit_system(config);
+     let mut builder = PanelTreeBuilder::new(ROOT)?;
+     if interaction.selected_ids.len() > 1 {
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+@@ -235,7 +235,7 @@
+         assert!(ids.contains(&energy_scene_target_id(surface.id).as_str()), "surface {} is missing", surface.id.0);
+     }
+     for window in &model.fenestrations {
+-        assert!(ids.contains(&energy_scene_target_id(window.id).as_str()), "window {} is missing", window.id.0);
++        assert!(ids.contains(&energy_scene_window_target_id(window.id).as_str()), "window {} is missing", window.id.0);
+     }
+     assert!(meshes_json.contains(ENERGY_SCENE_FENESTRATION_MESH_PREFIX), "the two south windows carry their own meshes");
+     for mesh in parsed(&meshes_json).as_array().expect("meshes") {
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧪️tests/🔬️unit/🦀️.rs
+@@ -70,7 +70,7 @@
+         assert!(scene.instances_json.contains(&format!("\"id\":\"{id}\"")), "surface {} ({}) has no instance: {}", surface.id.0, surface.name, scene.instances_json);
+     }
+     for window in &model.fenestrations {
+-        let id = energy_target_id(window.id);
++        let id = crate::scene::energy_scene_window_target_id(window.id);
+         assert!(scene.instances_json.contains(&format!("\"id\":\"{id}\"")), "window {} ({}) has no instance: {}", window.id.0, window.name, scene.instances_json);
+     }
+     assert!(scene.meshes_json.contains("energy-surface-"), "every surface carries a data mesh");
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🧪️tests/🔬️unit/🦀️.rs
+@@ -20,7 +20,7 @@
+     let view = snapshot.model.read();
+     let zone = energy_target_id(view.zones.get(0).expect("zone").id);
+     let surface = energy_target_id(view.surfaces.get(0).expect("surface").id);
+-    let window = energy_target_id(view.fenestrations.get(0).expect("window").id);
++    let window = format!("window:{}", view.fenestrations.get(0).expect("window").id.0);
+     let material = energy_target_id(view.materials.get(0).expect("material").id);
+     let construction = energy_target_id(view.constructions.get(0).expect("construction").id);
+     assert_eq!(energy_entity_kind(&snapshot, &zone), Some(ENERGY_GRANULARITY_ZONE));

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "long",
+    "key": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk-attachment",
+    "filename": "large-selected.bin",
+    "bytes": 786469,
+    "token": "large payload with a stable 33-byte trailing fingerprint",
+    "seed": 3
+  },
+  {
+    "id": "empty",
+    "key": "empty-a",
+    "filename": "empty-selected.bin",
+    "bytes": 0,
+    "token": "empty",
+    "seed": 0
+  },
+  {
+    "id": "neighbor",
+    "key": "neighbor-b",
+    "filename": "neighbor-selected.bin",
+    "bytes": 73,
+    "token": "independent neighbor body",
+    "seed": 31
+  }
+]

@@ -1,7 +1,9 @@
 //! 🎬️ EN 1991 structural scene: the pure projection of the actions snapshot and its check report to the locale-free `StructuralScene`, its `Diagram2d` set and its drag handles. See [`semio_s_plugin_norm_structural_scene`].
 
+#[cfg(test)]
 extern crate semio_s_artifact_norm_en1991_checks as checks;
 extern crate semio_s_artifact_norm_en1991_model as model;
+#[cfg(test)]
 extern crate semio_s_artifact_norm_en1991_scene_fields as fields;
 extern crate semio_s_plugin_norm_compliance as norm;
 extern crate semio_s_plugin_norm_structural_scene as scene;
@@ -9,8 +11,7 @@ extern crate semio_s_plugin_norm_structural_scene as scene;
 extern crate semio_s_artifact_norm_en1991_scene_members as members;
 extern crate semio_s_artifact_norm_en1991_scene_members_projection as projection;
 
-use projection::{deflection, snow, traffic};
-use members::{kit, envelope, wind, gravity, thermal_fire, accidental, collections, silo, wave3, wave3_rows, dynamics};
+use members::kit;
 pub use members::kit::{binding_of_owner, entities_of, entity_dependencies, entity_kind_of, family_of, focus_of_outcome, inert_reference, is_outcome, owner_entity, report_owner, route_of, scalar_owner, scene_report, CheckRoute, EntityKindSpec, DOCUMENT_CHECKS, DRAWN_FAMILIES, ENTITY_KINDS, OUTCOME_FAMILIES};
 pub use members::layout;
 pub use members::layout::{Layout, Placement};
@@ -85,18 +86,19 @@ pub fn live_scene_of(document: &En1991Snapshot, report: &CheckReport) -> Structu
     let placements = projection_kit::placements_of(document);
     let revision = projection_kit::revision_of(document, &placements, report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, &scene_report(report), &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, &scene_report(report), &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
-    let counts = (d.floors.len(), d.roofs.len(), d.wind_faces.len(), d.accidental_cases.len());
+    let worst = projection_kit::worst_percent(input.report);
+    let counted = |count: usize, one: &str, many: &str| format!("{count} {}", if count == 1 { one } else { many });
+    let (floors, roofs, faces, cases) = (d.floors.len(), d.roofs.len(), d.wind_faces.len(), d.accidental_cases.len());
     kit::bi(|de| {
         if de {
-            format!("EN-1991-Einwirkungsmodell mit {} Geschossflächen, {} Dächern, {} Windflächen und {} außergewöhnlichen Fällen; größte Ausnutzung {} %.", counts.0, counts.1, counts.2, counts.3, kit::num(worst * 100.0, 0, true))
+            format!("EN-1991-Einwirkungsmodell mit {}, {}, {} und {}; größte Ausnutzung {worst}.", counted(floors, "Geschossfläche", "Geschossflächen"), counted(roofs, "Dach", "Dächern"), counted(faces, "Windfläche", "Windflächen"), counted(cases, "außergewöhnlichem Fall", "außergewöhnlichen Fällen"))
         } else {
-            format!("EN 1991 actions model with {} floors, {} roofs, {} wind faces and {} accidental cases; worst utilisation {} %.", counts.0, counts.1, counts.2, counts.3, kit::num(worst * 100.0, 0, false))
+            format!("EN 1991 actions model with {}, {}, {} and {}; worst utilisation {worst}.", counted(floors, "floor", "floors"), counted(roofs, "roof", "roofs"), counted(faces, "wind face", "wind faces"), counted(cases, "accidental case", "accidental cases"))
         }
     })
 }
@@ -112,3 +114,7 @@ mod live_law;
 #[cfg(test)]
 #[path = "🧪️tests/🗂️cases/🦀️.rs"]
 mod case_law;
+
+#[cfg(test)]
+#[path = "🧪️tests/🌍️web-page/🦀️.rs"]
+mod web_page;

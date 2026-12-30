@@ -1,4 +1,10 @@
-import { drawIconSvg, sunPositionFromAzimuthElevation, ICON_SOURCE_LAYER, ICON_SOURCE_NODE, type IconBrepLinework, type IconDrawingSection } from "./🖋️drawing/🟦️.ts";
+import { DecodedModelCache } from "./📦️model-cache/🟦️.ts";
+import { estimateModelBytes } from "./📦️model-cache/🧊️estimate/🟦️.ts";
+import { certifiedEdgeBounds } from "./🖋️drawing/🔭️view/🎞️fit/🟦️.ts";
+import { isIconInstancedMesh, isIconLine, isIconMesh } from "./🧊️scene-objects/🟦️.ts";
+import { ICON_CUTTER_SOURCE, prepareCutModels, type PlacedCutModel } from "./🔪️solid-cut/🧩️placed/🟦️.ts";
+import { Slices } from "./🖋️drawing/⏱️slices/🟦️.ts";
+import { drawIconSvg, sunPositionFromAzimuthElevation, ICON_SOURCE_LAYER, ICON_SOURCE_NODE, ICON_SOURCE_ROOT, type IconBrepLinework, type IconDrawingSection } from "./🖋️drawing/🟦️.ts";
 import { sourceLayer } from "./🏷️source-layer/🟦️.ts";
 import { decodePayload, type Payload } from "../../../🎬️scene/📐️math/🧊️brep/🟦️.ts";
 import {applyIconRenderTransform} from "./🧊️transform/🟦️.ts";
@@ -73,15 +79,19 @@ export function configureHostPorts(overrides: HostPortOverrides): () => void {
 
 const GLB_MESH_FRAME_ROTATION_X = Math.PI / 2;
 const GLB_RETRY_DELAYS_MS = [200, 800] as const;
+const GLB_CACHE_MODELS = 64;
+const GLB_CACHE_BYTES = 128 * 1024 * 1024;
+const ASSEMBLY_CACHE_BYTES = 192 * 1024 * 1024;
 
 type IconGlbLoad = {
   controller: AbortController;
   group: Promise<THREE.Group>;
   consumers: number;
-  settled: boolean;
 };
 
-const ICON_RENDER_GLB_CACHE = ephemeralMap<string, IconGlbLoad>("framework.modules.ui.packages.typescript.targets.react.index.tsx.ICON_RENDER_GLB_CACHE");
+const ICON_RENDER_GLB_LOADS = ephemeralMap<string, IconGlbLoad>("framework.modules.ui.packages.typescript.targets.react.index.tsx.ICON_RENDER_GLB_LOADS");
+const ICON_RENDER_GLB_CACHE = new DecodedModelCache<THREE.Group>(GLB_CACHE_MODELS, GLB_CACHE_BYTES);
+const ICON_RENDER_GLB_BYTES = new WeakMap<THREE.Group, number>();
 const ICON_RENDER_BREP = new WeakMap<THREE.Group, Payload>();
 
 /** 🌫️ Empty/`transparent` lets the host surface show through — mirrors world-3d environment JSON. */
@@ -158,7 +168,7 @@ async function fetchGlbBytes(url: URL, signal: AbortSignal): Promise<ArrayBuffer
 /** 🔖️ Records on every drawn object its source layer and glTF node, which survive cloning. */
 function markIconSources(parser: Parameters<typeof sourceLayer>[0], scene: THREE.Object3D): void {
   scene.traverse((object) => {
-    if (!(object instanceof THREE.Mesh || object instanceof THREE.Line)) return;
+    if (!(isIconMesh(object) || isIconLine(object))) return;
     object.userData[ICON_SOURCE_LAYER] = sourceLayer(parser, object);
     for (let current: THREE.Object3D | null = object; current; current = current.parent) {
       const node = parser.associations.get(current as never)?.nodes;
@@ -181,6 +191,7 @@ async function fetchGlbGroup(url: string, signal: AbortSignal): Promise<THREE.Gr
     const gltf = await loader.parseAsync(bytes, resourcePath);
     signal.throwIfAborted();
     const root = new THREE.Group();
+    root.userData[ICON_SOURCE_ROOT] = true;
     const frame = new THREE.Group();
     frame.rotation.x = GLB_MESH_FRAME_ROTATION_X;
     frame.add(gltf.scene);
@@ -199,6 +210,10 @@ async function fetchGlbGroup(url: string, signal: AbortSignal): Promise<THREE.Gr
       signal.throwIfAborted();
       ICON_RENDER_BREP.set(root, decodePayload(new Uint8Array(buffer)));
     }
+    const authoredBytes = bytes.byteLength + url.length * 2;
+    const decodedBytes = await estimateModelBytes([root], Math.max(ASSEMBLY_CACHE_BYTES - authoredBytes, 0), new Slices(signal));
+    signal.throwIfAborted();
+    ICON_RENDER_GLB_BYTES.set(root, authoredBytes + decodedBytes);
     return root;
   } catch (error) {
     if (!signal.aborted) loader.manager.itemError(url);
@@ -209,23 +224,25 @@ async function fetchGlbGroup(url: string, signal: AbortSignal): Promise<THREE.Gr
 }
 
 function loadGlbGroup(url: string): IconGlbLoad {
-  const cached = ICON_RENDER_GLB_CACHE.get(url);
-  if (cached) return cached;
+  const loading = ICON_RENDER_GLB_LOADS.get(url);
+  if (loading) return loading;
   const controller = new AbortController();
-  const load: IconGlbLoad = { controller, group: Promise.resolve().then(() => fetchGlbGroup(url, controller.signal)), consumers: 0, settled: false };
-  ICON_RENDER_GLB_CACHE.set(url, load);
-  void load.group.then(
-    () => { load.settled = true; },
-    () => {
-      load.settled = true;
-      if (ICON_RENDER_GLB_CACHE.get(url) === load) ICON_RENDER_GLB_CACHE.delete(url);
-    },
-  );
+  const load: IconGlbLoad = { controller, group: Promise.resolve().then(() => fetchGlbGroup(url, controller.signal)), consumers: 0 };
+  ICON_RENDER_GLB_LOADS.set(url, load);
+  void load.group.then(group => {
+    if (ICON_RENDER_GLB_LOADS.get(url) !== load) return;
+    ICON_RENDER_GLB_CACHE.set(url, group, ICON_RENDER_GLB_BYTES.get(group)!);
+    ICON_RENDER_GLB_LOADS.delete(url);
+  }, () => {
+    if (ICON_RENDER_GLB_LOADS.get(url) === load) ICON_RENDER_GLB_LOADS.delete(url);
+  });
   return load;
 }
 
 function waitForGlbGroup(url: string, signal?: AbortSignal): Promise<THREE.Group> {
   signal?.throwIfAborted();
+  const cached = ICON_RENDER_GLB_CACHE.get(url);
+  if (cached) return Promise.resolve(cached);
   const load = loadGlbGroup(url);
   load.consumers++;
   return new Promise((resolve, reject) => {
@@ -234,8 +251,8 @@ function waitForGlbGroup(url: string, signal?: AbortSignal): Promise<THREE.Group
       if (released) return;
       released = true;
       signal?.removeEventListener("abort", abort);
-      if (--load.consumers !== 0 || load.settled) return;
-      if (ICON_RENDER_GLB_CACHE.get(url) === load) ICON_RENDER_GLB_CACHE.delete(url);
+      if (--load.consumers !== 0 || ICON_RENDER_GLB_LOADS.get(url) !== load) return;
+      ICON_RENDER_GLB_LOADS.delete(url);
       load.controller.abort();
     };
     const abort = () => {
@@ -253,30 +270,57 @@ function waitForGlbGroup(url: string, signal?: AbortSignal): Promise<THREE.Group
   });
 }
 
-function applyIconMaterial(group: THREE.Object3D, material: IconRenderRequest["material"]): void {
-  if (material) {
-    group.traverse((obj) => {
-      if (!(obj instanceof THREE.Mesh)) return;
-      const mat = new THREE.MeshStandardMaterial({
-        color: material.color ?? "#9aa0ab",
-        metalness: material.metalness ?? 0,
-        roughness: material.roughness ?? 1,
-      });
-      if (material.emissive) {
-        mat.emissive.set(material.emissive);
-        mat.emissiveIntensity = material.emissiveIntensity ?? 1;
-      }
-      obj.material = mat;
-      obj.castShadow = true;
-      obj.receiveShadow = true;
-    });
+/** 🎨️ Applies a shot's finish while preserving each source material's geometry groups and alpha. */
+export function applyIconMaterial(group: THREE.Object3D, material: IconRenderRequest["material"], opacity: number | ((mesh: THREE.Mesh) => number) = 1): () => void {
+  const finishes = new Map<number, Map<THREE.Material, THREE.Material>>();
+  const restore: (() => void)[] = [];
+  if (!material && opacity === 1) return () => {};
+  const { color, metalness, roughness, emissive, emissiveIntensity } = material ?? {};
+
+  function finish(source: THREE.Material, alpha: number): THREE.Material {
+    let byMaterial = finishes.get(alpha);
+    if (!byMaterial) finishes.set(alpha, (byMaterial = new Map()));
+    const existing = byMaterial.get(source);
+    if (existing) return existing;
+    const shaded = source.clone() as THREE.MeshStandardMaterial;
+    if (alpha < 1) {
+      shaded.opacity *= alpha;
+      shaded.transparent = true;
+      shaded.depthWrite = false;
+    }
+    if (color !== undefined) shaded.color?.set(color);
+    if (metalness !== undefined && "metalness" in shaded) shaded.metalness = metalness;
+    if (roughness !== undefined && "roughness" in shaded) shaded.roughness = roughness;
+    if (emissive !== undefined) shaded.emissive?.set(emissive);
+    if (emissiveIntensity !== undefined && "emissiveIntensity" in shaded) shaded.emissiveIntensity = emissiveIntensity;
+    byMaterial.set(source, shaded);
+    return shaded;
   }
+
+  group.traverse((object) => {
+    if (!isIconMesh(object)) return;
+    const alpha = typeof opacity === "number" ? opacity : opacity(object);
+    if (!material && alpha === 1) return;
+    const original = object.material;
+    const { castShadow, receiveShadow } = object;
+    object.material = Array.isArray(original) ? original.map(source => finish(source, alpha)) : finish(original, alpha);
+    object.castShadow = true;
+    object.receiveShadow = true;
+    restore.push(() => {
+      object.material = original;
+      object.castShadow = castShadow;
+      object.receiveShadow = receiveShadow;
+    });
+  });
+  return () => {
+    for (const reset of restore) reset();
+    for (const byMaterial of finishes.values()) for (const shaded of byMaterial.values()) shaded.dispose();
+  };
 }
 
 function buildIconScene(request: IconRenderRequest, model: THREE.Group): THREE.Scene {
   const scene = new THREE.Scene();
   scene.add(model);
-  applyIconMaterial(scene, request.material);
   const lights = request.lights ?? ICON_RENDER_DEFAULT_LIGHTS;
   const ambient = new THREE.AmbientLight(lights.ambientColor, lights.ambientIntensity);
   const sunPos = sunPositionFromAzimuthElevation(lights.sunAzimuth, lights.sunElevation);
@@ -312,30 +356,100 @@ export function iconRenderPerspectiveDistanceForRadius(radius: number, fovDeg: n
 }
 
 /** 🎥️ The camera a request shows: {@link iconRenderFramedPose}, at the drawing scale 1:n of a parallel projection. */
-export function iconRenderCameraPose(request: IconRenderRequest, model: THREE.Object3D, source: object = model): IconRenderCamera {
-  const pose = iconRenderFramedPose(request, model, source);
+export function iconRenderCameraPose(request: IconRenderRequest, model: THREE.Object3D, source: object = model, certified?: THREE.Box3): IconRenderCamera {
+  const pose = iconRenderFramedPose(request, model, source, certified);
   if (request.scale === undefined || !iconRenderCameraIsOrthographic(pose)) return pose;
   return { ...pose, zoom: (1000 / request.scale / 25.4) * (request.resolution ?? 96) };
 }
 
-const ICON_MODEL_BOUNDS = new WeakMap<object, Map<string, THREE.Box3>>();
+const ICON_MODEL_BOUNDS = new WeakMap<object, { key: string; bounds: THREE.Box3 }>();
+const ICON_CERTIFIED_BOUNDS = new WeakMap<object, { key: string; bounds: THREE.Box3 }>();
 
-/** 📦️ Exact vertex bounds of the placed model, cached per loaded source and request transform; the WGPU renderer frames the same box. */
-function iconModelBounds(request: IconRenderRequest, model: THREE.Object3D, source: object): THREE.Box3 {
-  const cached = ICON_MODEL_BOUNDS.get(source) ?? new Map<string, THREE.Box3>();
-  ICON_MODEL_BOUNDS.set(source, cached);
-  const key = JSON.stringify(request.transform ?? null);
-  const bounds = cached.get(key) ?? new THREE.Box3().setFromObject(model, true);
-  cached.set(key, bounds);
+function* scanBounds(model: THREE.Object3D, excluded: ReadonlySet<string>): Generator<void, THREE.Box3> {
+  const bounds = new THREE.Box3(), vertex = new THREE.Vector3(), placed = new THREE.Box3();
+  const instance = new THREE.Matrix4(), localBox = new THREE.Box3();
+  const selection = excluded.size !== 0;
+  const pending: [THREE.Object3D, boolean][] = [[model, true]];
+  const drawable: { object: THREE.Object3D; geometry: THREE.BufferGeometry }[] = [];
+  let scanned = 0;
+  while (pending.length) {
+    yield;
+    const [object, parentVisible] = pending.pop()!;
+    object.updateWorldMatrix(object === model, false);
+    const visible = parentVisible && object.visible;
+    for (let index = object.children.length - 1; index >= 0; index--) {
+      if (++scanned % 64 === 0) yield;
+      pending.push([object.children[index]!, visible]);
+    }
+    if (selection && (!visible || (!isIconMesh(object) && !isIconLine(object)) || excluded.has(object.userData[ICON_SOURCE_LAYER] ?? ""))) continue;
+    const geometry = (object as THREE.Mesh).geometry;
+    if (geometry) drawable.push({ object, geometry });
+  }
+  for (const { object, geometry } of drawable) {
+    yield;
+    if (isIconInstancedMesh(object)) {
+      if (!object.boundingBox) {
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        if (!geometry.boundingBox || geometry.boundingBox.isEmpty()) continue;
+        localBox.makeEmpty();
+        for (let index = 0; index < object.count; index++) {
+          if (++scanned % 64 === 0) yield;
+          object.getMatrixAt(index, instance);
+          localBox.union(placed.copy(geometry.boundingBox).applyMatrix4(instance));
+        }
+        object.boundingBox = localBox.clone();
+      }
+      bounds.union(placed.copy(object.boundingBox).applyMatrix4(object.matrixWorld));
+      continue;
+    }
+    const positions = geometry.getAttribute("position");
+    if (!positions) {
+      if (!selection) {
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        if (geometry.boundingBox) bounds.union(placed.copy(geometry.boundingBox).applyMatrix4(object.matrixWorld));
+      }
+      continue;
+    }
+    for (let index = 0; index < positions.count; index++) {
+      if (++scanned % 64 === 0) yield;
+      if (isIconMesh(object)) object.getVertexPosition(index, vertex);
+      else vertex.fromBufferAttribute(positions, index);
+      bounds.expandByPoint(vertex.applyMatrix4(object.matrixWorld));
+    }
+  }
   return bounds;
+}
+
+function excludedIconLayers(request: IconRenderRequest): string[] {
+  const mappings = new Map(request.drawing?.layerMappings?.map(({ source, visible }) => [source, visible]));
+  return [...mappings].filter(([, visible]) => visible === false).map(([layer]) => layer).sort();
+}
+
+/** 📦️ The vertex bounds of the placed drawing, cached for its latest transform and layer selection. */
+function* scanIconModelBounds(request: IconRenderRequest, model: THREE.Object3D, source: object): Generator<void, THREE.Box3> {
+  const excluded = excludedIconLayers(request);
+  const key = JSON.stringify([request.transform ?? null, excluded]);
+  const cached = ICON_MODEL_BOUNDS.get(source);
+  if (cached?.key === key) return cached.bounds;
+  const bounds = yield* scanBounds(model, new Set(excluded));
+  ICON_MODEL_BOUNDS.set(source, { key, bounds });
+  return bounds;
+}
+
+function iconModelBounds(request: IconRenderRequest, model: THREE.Object3D, source: object): THREE.Box3 {
+  const scan = scanIconModelBounds(request, model, source);
+  let step = scan.next();
+  while (!step.done) step = scan.next();
+  return step.value;
 }
 
 /** 🎯️ `request.camera`, or — with `request.fit` enabled — the same viewing direction re-targeted at
  * the model's bounding-sphere centre and backed off so the sphere fills the frame (`padding` ≥ 1). */
-function iconRenderFramedPose(request: IconRenderRequest, model: THREE.Object3D, source: object): IconRenderCamera {
+function iconRenderFramedPose(request: IconRenderRequest, model: THREE.Object3D, source: object, certified?: THREE.Box3): IconRenderCamera {
   const camera = request.camera;
   if (!request.fit?.enabled) return camera;
-  const sphere = iconModelBounds(request, model, source).getBoundingSphere(new THREE.Sphere());
+  const bounds = iconModelBounds(request, model, source);
+  const sphere = (certified ? bounds.clone().union(certified) : bounds).getBoundingSphere(new THREE.Sphere());
   if (!Number.isFinite(sphere.radius) || sphere.radius <= 0) return camera;
   const padding = request.fit.padding ?? 1.25;
   const direction = new THREE.Vector3(camera.position[0] - camera.target[0], camera.position[1] - camera.target[1], camera.position[2] - camera.target[2]);
@@ -360,9 +474,11 @@ function iconRenderFramedPose(request: IconRenderRequest, model: THREE.Object3D,
 
 /** 🔨️ Builds the three.js camera for an icon shot — perspective or orthographic to match the scene lane. */
 export function buildIconCamera(request: IconRenderRequest, pose: IconRenderCamera = request.camera): THREE.Camera {
+  const distance = Math.hypot(...pose.position.map((value, axis) => value - pose.target[axis]!));
+  const far = request.fit?.enabled ? Math.max(10_000, 2 * distance) : 10_000;
   const camera = iconRenderCameraIsOrthographic(pose)
-    ? new THREE.OrthographicCamera(request.width / -2, request.width / 2, request.height / 2, request.height / -2, 0.1, 10_000)
-    : new THREE.PerspectiveCamera(pose.fov ?? 50, request.width / request.height, 0.1, 10_000);
+    ? new THREE.OrthographicCamera(request.width / -2, request.width / 2, request.height / 2, request.height / -2, 0.1, far)
+    : new THREE.PerspectiveCamera(pose.fov ?? 50, request.width / request.height, 0.1, far);
   camera.up.fromArray(pose.up ?? [0, 0, 1]);
   if (camera.up.lengthSq() === 0) camera.up.set(0, 1, 0);
   else camera.up.normalize();
@@ -377,11 +493,11 @@ export function buildIconCamera(request: IconRenderRequest, pose: IconRenderCame
   camera.updateProjectionMatrix();
   return camera;
 }
-async function renderIconSvg(scene: THREE.Scene, camera: THREE.Camera, request: IconRenderRequest, model: object, signal?: AbortSignal, brep?: IconBrepLinework, progress?: (completed: number) => void, sections?: readonly IconDrawingSection[]): Promise<IconRenderResult> {
+async function renderIconSvg(scene: THREE.Scene, camera: THREE.Camera, request: IconRenderRequest, model: object, signal?: AbortSignal, breps?: readonly IconBrepLinework[], progress?: (completed: number) => void, sections?: readonly IconDrawingSection[]): Promise<IconRenderResult> {
   const svgMarkup = await drawIconSvg(scene, camera, request, {
     stroke: resolveIconRenderStroke(request.material?.stroke),
     signal,
-    brep,
+    breps,
     sections,
     cache: { model, pose: JSON.stringify(request.transform ?? null) },
     progress: (stage) => progress?.(stage === "model" ? 2 : 3),
@@ -389,11 +505,15 @@ async function renderIconSvg(scene: THREE.Scene, camera: THREE.Camera, request: 
   return { dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`, svgMarkup };
 }
 
-async function renderIconPng(scene: THREE.Scene, camera: THREE.Camera, request: IconRenderRequest, model: object, rasterPreview: boolean, signal?: AbortSignal, brep?: IconBrepLinework, progress?: (completed: number) => void): Promise<IconRenderResult> {
+async function renderIconPng(scene: THREE.Scene, camera: THREE.Camera, request: IconRenderRequest, model: object, rasterPreview: boolean, signal?: AbortSignal, breps?: readonly IconBrepLinework[], progress?: (completed: number) => void): Promise<IconRenderResult> {
   const plan = iconRasterPlan(request);
   const [width, height] = rasterPreview ? iconRasterPreviewSize(request.width, request.height) : [request.width, request.height];
-  const surfaces = plan.surfaces ? renderIconSurfaces(scene, camera, width, height, request.shadowEnabled === true, request.section) : null;
-  const vector = await renderIconSvg(scene, camera, request, model, signal, brep, progress, plan.sections);
+  let surfaces: HTMLCanvasElement | null = null;
+  if (plan.surfaces) {
+    const bounds = await new Slices(signal).drain(scanIconModelBounds(request, scene, model));
+    surfaces = renderIconSurfaces(scene, camera, width, height, request.shadowEnabled === true, request.section, bounds);
+  }
+  const vector = await renderIconSvg(scene, camera, request, model, signal, breps, progress, plan.sections);
   signal?.throwIfAborted();
   return { dataUrl: await composeIconRaster(plan, surfaces, vector.svgMarkup!, width, height, request.resolution ?? 96, signal) };
 }
@@ -429,28 +549,168 @@ function applyIconRenderShape(result: IconRenderResult, shape: IconRenderShape |
   return { dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`, svgMarkup };
 }
 
-/** 🖌️ Default three.js-backed icon render port (layered SVG drawing, PNG as WebGL surfaces below the same drawing), reassignable via {@link configureHostPorts}. */
+const ICON_ASSET_LOAD_WIDTH = 4;
+
+interface PlacedIconModel extends PlacedCutModel {
+  readonly sourceIndex: number;
+  readonly payload?: Payload;
+}
+
+interface CachedCuts {
+  readonly templates: readonly PlacedIconModel[];
+  users: number;
+  retired: boolean;
+}
+
+let lastAssembly: {
+  readonly inputs: readonly THREE.Group[];
+  readonly assets: ReadonlyMap<string, THREE.Group>;
+  readonly bytes: number;
+  readonly pose: string;
+  readonly key: object;
+  cuts?: CachedCuts;
+} | undefined;
+
+function retireIconCuts(cuts: CachedCuts) {
+  cuts.retired = true;
+  if (cuts.users === 0) for (const model of cuts.templates) model.dispose?.();
+}
+
+function iconAssemblyKey(loaded: readonly THREE.Group[], request: IconRenderRequest): object {
+  if (!request.sources) {
+    if (lastAssembly?.cuts) retireIconCuts(lastAssembly.cuts);
+    lastAssembly = undefined;
+    return loaded[0]!;
+  }
+  const pose = JSON.stringify(request.sources.map(({ id, role, transform }) => [id, role ?? "subject", transform ?? null]));
+  const cached = lastAssembly;
+  if (cached?.pose === pose && loaded.length === cached.inputs.length && loaded.every((model, index) => model === cached.inputs[index])) return cached.key;
+  if (cached?.cuts) retireIconCuts(cached.cuts);
+  const key = {};
+  const assets = new Map(request.sources.map(({ assetUrl }, index) => [assetUrl, loaded[index]!]));
+  const bytes = [...assets.values()].reduce((total, model) => total + (ICON_RENDER_GLB_BYTES.get(model) ?? Infinity), 0);
+  lastAssembly = bytes <= ASSEMBLY_CACHE_BYTES ? { inputs: loaded, assets, bytes, pose, key } : undefined;
+  return key;
+}
+
+async function acquireIconCuts(key: object, place: () => readonly PlacedIconModel[], signal: AbortSignal | undefined, progress: (completed: number) => void): Promise<CachedCuts> {
+  let cuts = lastAssembly?.key === key ? lastAssembly.cuts : undefined;
+  if (cuts) progress(cuts.templates.length);
+  else {
+    const templates = await prepareCutModels(place(), new Slices(signal), progress);
+    let keep = false;
+    try {
+      const current = lastAssembly;
+      if (current?.key === key && !current.cuts) {
+        const generated = templates.flatMap((model) => model.dispose ? [model.model] : []);
+        const remaining = ASSEMBLY_CACHE_BYTES - current.bytes;
+        keep = (await estimateModelBytes(generated, remaining, new Slices(signal))) <= remaining;
+      }
+    } catch (error) {
+      for (const model of templates) model.dispose?.();
+      throw error;
+    }
+    const current = lastAssembly;
+    if (current?.key === key && current.cuts) {
+      for (const model of templates) model.dispose?.();
+      cuts = current.cuts;
+    } else {
+      const retain = keep && current?.key === key;
+      cuts = { templates, users: 0, retired: !retain };
+      if (retain) current.cuts = cuts;
+    }
+  }
+  cuts.users++;
+  return cuts;
+}
+
+/** 🖌️ Default three.js-backed icon render port, with SVG linework shared by PNG. */
 export let iconRenderPort: IconRenderPort = {
   async render(request, signal, progress, options): Promise<IconRenderResult> {
-    const total = 4;
+    const sources = request.sources ?? [{ assetUrl: request.assetUrl, transform: request.transform, opacity: undefined, role: undefined }];
+    const cutting = sources.some(({ role }) => role === "cutter");
+    const preparation = sources.length + (cutting ? sources.filter(({ role }) => role !== "cutter").length : 0);
+    const total = preparation + 3;
     const publish = (completed: number) => {
       signal?.throwIfAborted();
       progress?.(completed, total);
     };
     publish(0);
-    const loaded = await waitForGlbGroup(request.assetUrl, signal);
-    publish(1);
-    const model = cloneSkeleton(loaded) as THREE.Group;
-    applyIconRenderTransform(model,request.transform);
-    const scene = buildIconScene(request, model);
-    const camera = buildIconCamera(request, iconRenderCameraPose(request, model, loaded));
-    const payload = ICON_RENDER_BREP.get(loaded);
-    const brep = payload ? { payload, matrixWorld: () => model.children[0]!.matrixWorld.elements } : undefined;
-    const result = request.format === "svg" ? await renderIconSvg(scene, camera, request, loaded, signal, brep, publish) : await renderIconPng(scene, camera, request, loaded, options?.rasterPreview === true, signal, brep, publish);
-    signal?.throwIfAborted();
-    const shaped = applyIconRenderShape(result, request.shape, request.width, request.height);
-    publish(total);
-    return shaped;
+    const previous = request.sources ? lastAssembly?.assets : undefined;
+    const loaded: THREE.Group[] = [];
+    const acquisition = new AbortController();
+    const abortAcquisition = () => acquisition.abort(signal?.reason);
+    signal?.addEventListener("abort", abortAcquisition, { once: true });
+    try {
+      signal?.throwIfAborted();
+      for (let first = 0; first < sources.length; first += ICON_ASSET_LOAD_WIDTH) {
+        const batch = sources.slice(first, first + ICON_ASSET_LOAD_WIDTH);
+        loaded.push(...await Promise.all(batch.map(({ assetUrl }) => previous?.get(assetUrl) ?? waitForGlbGroup(assetUrl, acquisition.signal))));
+        publish(loaded.length);
+      }
+    } finally {
+      signal?.removeEventListener("abort", abortAcquisition);
+      acquisition.abort();
+    }
+    const key = iconAssemblyKey(loaded, request);
+    const assembly = new THREE.Group();
+    const breps: IconBrepLinework[] = [];
+    const restores: (() => void)[] = [];
+    try {
+      const place = () => sources.map((source, index): PlacedIconModel => {
+        const original = loaded[index]!;
+        const model = cloneSkeleton(original) as THREE.Group;
+        applyIconRenderTransform(model, source.transform);
+        const payload = ICON_RENDER_BREP.get(original);
+        const exactBox = payload?.box ? { size: payload.box, frame: model.children[0]! } : undefined;
+        const polyhedron = payload?.polyhedron ? { band: payload.polyhedron, frame: model.children[0]! } : undefined;
+        const cylinder = payload?.cylinder ? { band: payload.cylinder, frame: model.children[0]! } : undefined;
+        const cone = payload?.cone ? { band: payload.cone, frame: model.children[0]! } : undefined;
+        const torus = payload?.torus ? { band: payload.torus, frame: model.children[0]! } : undefined;
+        const sphere = payload?.sphere ? { band: payload.sphere, frame: model.children[0]! } : undefined;
+        return { model, payload, hasBrep: !!payload, exactBox, polyhedron, cylinder, cone, torus, sphere, role: source.role, sourceIndex: index };
+      });
+      const cuts = cutting ? await acquireIconCuts(key, place, signal, (completed) => publish(sources.length + completed)) : undefined;
+      if (cuts) restores.push(() => {
+        cuts.users--;
+        if (cuts.retired && cuts.users === 0) retireIconCuts(cuts);
+      });
+      const models = cuts ? cuts.templates.map((entry) => ({ ...entry, model: cloneSkeleton(entry.model) as THREE.Group })) : place();
+      for (const { model, payload, hasBrep, cutLinework, sourceIndex, dispose } of models) {
+        assembly.add(model);
+        if (cutLinework) breps.push({ source: model, payload: cutLinework, matrixWorld: () => model.matrixWorld.elements });
+        else if (hasBrep && payload) breps.push({ source: model, payload, matrixWorld: () => model.children[0]!.matrixWorld.elements });
+        const opacity = sources[sourceIndex]!.opacity ?? 1;
+        restores.push(applyIconMaterial(model, request.material, dispose ? (mesh) => {
+          const cutter = mesh.userData[ICON_CUTTER_SOURCE] as number | undefined;
+          return opacity * (cutter === undefined ? 1 : sources[cutter]!.opacity ?? 1);
+        } : opacity));
+      }
+      const scene = buildIconScene(request, assembly);
+      let certified: THREE.Box3 | undefined;
+      const drawing = request.drawing;
+      if (request.fit?.enabled && breps.length && (drawing?.visibleLines !== false || drawing.hiddenLines || drawing.outlineLines)) {
+        const excluded = excludedIconLayers(request);
+        const boundsKey = JSON.stringify([request.transform ?? null, excluded]);
+        const cached = ICON_CERTIFIED_BOUNDS.get(key);
+        if (cached?.key === boundsKey) certified = cached.bounds;
+        else {
+          assembly.updateWorldMatrix(true, true);
+          certified = await certifiedEdgeBounds(breps, new Set(excluded), new Slices(signal));
+          ICON_CERTIFIED_BOUNDS.set(key, { key: boundsKey, bounds: certified });
+        }
+      }
+      if (request.fit?.enabled) await new Slices(signal).drain(scanIconModelBounds(request, assembly, key));
+      const camera = buildIconCamera(request, iconRenderCameraPose(request, assembly, key, certified));
+      const report = (stage: number) => publish(preparation + stage - 1);
+      const result = request.format === "svg" ? await renderIconSvg(scene, camera, request, key, signal, breps, report) : await renderIconPng(scene, camera, request, key, options?.rasterPreview === true, signal, breps, report);
+      signal?.throwIfAborted();
+      const shaped = applyIconRenderShape(result, request.shape, request.width, request.height);
+      publish(total);
+      return shaped;
+    } finally {
+      for (const restore of restores.reverse()) restore();
+    }
   },
 };
 

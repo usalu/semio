@@ -1,0 +1,19 @@
+{
+  "journey": "textInPlace",
+  "text": "Grüße 1234",
+  "replacement": "edited",
+  "toolId": "text",
+  "overlay": "[data-canvas-text-overlay]",
+  "locations": {
+    "create": [
+      0.4,
+      0.4
+    ],
+    "reopen": [
+      0.41,
+      0.4
+    ]
+  },
+  "initialLayers": 0,
+  "committedLayers": 1
+}

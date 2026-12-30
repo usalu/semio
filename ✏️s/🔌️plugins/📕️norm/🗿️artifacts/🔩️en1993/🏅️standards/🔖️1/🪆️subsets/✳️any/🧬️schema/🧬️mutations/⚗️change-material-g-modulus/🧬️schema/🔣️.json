@@ -31,6 +31,7 @@
     },
     "newGModulus": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Shear modulus G",

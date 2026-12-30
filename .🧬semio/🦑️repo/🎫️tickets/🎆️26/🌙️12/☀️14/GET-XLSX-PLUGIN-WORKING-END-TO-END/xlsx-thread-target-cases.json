@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "thread-root",
+      "change": "none",
+      "selection": "A1",
+      "outcome": "target"
+    },
+    {
+      "id": "real-legacy-note-is-not-thread",
+      "change": "none",
+      "selection": "B1",
+      "outcome": "absent"
+    },
+    {
+      "id": "duplicate-root-id",
+      "change": "duplicate-root-id",
+      "selection": "A1",
+      "outcome": "refused"
+    },
+    {
+      "id": "ambiguous-same-cell",
+      "change": "duplicate-root-ref",
+      "selection": "A1",
+      "outcome": "refused"
+    },
+    {
+      "id": "duplicate-person",
+      "change": "duplicate-person-id",
+      "selection": "A1",
+      "outcome": "refused"
+    },
+    {
+      "id": "unknown-person",
+      "change": "unknown-person-id",
+      "selection": "A1",
+      "outcome": "refused"
+    },
+    {
+      "id": "bad-root-guid",
+      "change": "malformed-root-id",
+      "selection": "A1",
+      "outcome": "refused"
+    },
+    {
+      "id": "bad-person-guid",
+      "change": "malformed-person-id",
+      "selection": "A1",
+      "outcome": "refused"
+    },
+    {
+      "id": "orphan-reply",
+      "change": "orphan-reply",
+      "selection": "A1",
+      "outcome": "refused"
+    },
+    {
+      "id": "reply-wrong-cell",
+      "change": "contradictory-reply-ref",
+      "selection": "A1",
+      "outcome": "refused"
+    },
+    {
+      "id": "external-thread",
+      "change": "external-thread-target",
+      "selection": "A1",
+      "outcome": "refused"
+    },
+    {
+      "id": "two-thread-parts",
+      "change": "duplicate-thread-relationship",
+      "selection": "A1",
+      "outcome": "refused"
+    },
+    {
+      "id": "revision-moved",
+      "change": "stale-revision",
+      "selection": "A1",
+      "outcome": "refused"
+    },
+    {
+      "id": "bounds",
+      "change": "oversized-records",
+      "selection": "A1",
+      "outcome": "refused"
+    }
+  ]
+}

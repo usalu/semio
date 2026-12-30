@@ -14,6 +14,11 @@ fn whole_arg(value: &semio_framework_value::DslValue) -> Option<u64> {
     value.as_u64().or_else(|| value.as_f64().filter(|float| float.is_finite() && float.fract() == 0.0 && (0.0..=u32::MAX as f64).contains(float)).map(|float| float as u64))
 }
 
+/// 📍️ The optional row position of a `pasteEntities` (`at`) or `moveEntity` (`to`) payload: absent, or a whole number within `u32`.
+pub fn position_arg(args: Option<&semio_framework_value::DslValue>, key: &str) -> Result<Option<u32>, String> {
+    args.and_then(|value| value.get(key)).map(|at| whole_arg(at).and_then(|at| u32::try_from(at).ok()).ok_or_else(|| format!("'{key}' must be a whole non-negative number"))).transpose()
+}
+
 /// 🎯️ Builds the args-side of an app's `command_from_action` bridge for `selected-check` — the shells
 /// still speak `{action,args}` for chrome actions.
 pub fn selected_check_id_arg(args: Option<&semio_framework_value::DslValue>) -> Option<String> {
@@ -27,10 +32,11 @@ pub fn path_arg(args: Option<&semio_framework_value::DslValue>) -> String {
         .unwrap_or_default()
 }
 
-/// 🎯️ Index argument used by `insertItem` / `removeItem` / `applyRemedy.remedyIndex`.
-pub fn index_arg(args: Option<&semio_framework_value::DslValue>, key: &str) -> usize {
+/// 🎯️ The index of an `insertItem`, `removeItem`, `applyRemedy` or `previewRemedy` payload under its camel or snake case key: `0` when absent, refused unless it is a whole number within `u32`.
+pub fn index_arg(args: Option<&semio_framework_value::DslValue>, key: &str) -> Result<u32, String> {
     let snake: String = key.chars().flat_map(|c| if c.is_ascii_uppercase() { vec!['_', c.to_ascii_lowercase()] } else { vec![c] }).collect();
-    args.and_then(|value| value.get(key).or_else(|| value.get(&snake))).and_then(whole_arg).map(|value| value as usize).unwrap_or(0)
+    let present = if args.is_some_and(|value| value.get(key).is_some()) { key } else { &snake };
+    position_arg(args, present).map(Option::unwrap_or_default)
 }
 
 /// 🎯️ Optional value argument — host control merges under `value`; the typed command's own projection carries the JSON text as `valueJson` (or `value_json`); absent ⇒ JSON null.
@@ -57,12 +63,20 @@ fn dsl_value_from_json(json: &str) -> Result<semio_framework_value::DslValue, St
     semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())
 }
 
+/// 0️⃣ The reason a draft writes at the stated-zero field of an entry: JSON text or null as such, any other text as it stands.
+fn stated_reason(path: &str, value_json: &str) -> Option<semio_framework_value::DslValue> {
+    use semio_framework_value::DslValue;
+    path.ends_with(semio_s_plugin_norm_compliance::STATED_ZERO_FIELD)
+        .then(|| dsl_value_from_json(value_json).ok().filter(|value| matches!(value, DslValue::String(_) | DslValue::Null)).unwrap_or_else(|| DslValue::String(value_json.to_owned())))
+}
+
 /// ✏️ Shared `setField` handler body used by every family's command leaf.
 pub fn dispatch_set_field<D, M, F>(document: &D, path: &str, value_json: &str, resolve: F) -> Result<Emit<M, NoConfigMutation>, Fault>
 where
+    D: semio_framework_value::ToValue,
     F: FnOnce(&D, &NormEdit) -> Result<Vec<M>, String>,
 {
-    let value = dsl_value_from_json(value_json).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.set-field-value"), error))?;
+    let value = stated_reason(path, value_json).map_or_else(|| dsl_value_from_json(value_json), Ok).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.set-field-value"), error))?;
     handle_set_field(document, path, value, resolve)
 }
 
@@ -137,6 +151,16 @@ pub enum MoveTarget {
 }
 
 impl EvalReason {
+    /// 🏷️ Returns the canonical evaluation reason token.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            Self::Edit => "edit",
+            Self::Commit => "commit",
+            Self::Remedy => "remedy",
+            Self::Manual => "manual",
+        }
+    }
+
     pub fn parse(raw: &str) -> Option<Self> {
         match raw {
             "edit" => Some(Self::Edit),
@@ -196,13 +220,19 @@ pub fn move_arg(args: Option<&semio_framework_value::DslValue>) -> Result<LiveCo
     let number = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_f64);
     let path = text("path").ok_or("moveEntity needs a 'path'")?;
     let id = text("id").ok_or("moveEntity needs an 'id'")?;
-    let target = match (number("to"), text("over"), number("step")) {
-        (Some(to), None, None) if to >= 0.0 => MoveTarget::To(to as usize),
-        (None, Some(over), None) => MoveTarget::Over(over),
-        (None, None, Some(step)) if step == 1.0 || step == -1.0 => MoveTarget::Step(step as isize),
-        (_, _, _) => return Err("moveEntity needs exactly one of 'to' (a position), 'over' (a row id) or 'step' (-1 or 1)".into()),
-    };
+    let target = move_target(position_arg(args, "to")?, text("over").as_deref(), number("step"))?;
     Ok(LiveCommand::MoveEntity { path, id, target })
+}
+
+/// 🎯️ Decodes the original evaluation selection and validates its scheduling reason.
+pub fn evaluation_args(args: Option<&semio_framework_value::DslValue>) -> Result<(Option<Vec<String>>, EvalReason), String> {
+    if args.is_some_and(|value| !value.is_null() && !matches!(value, semio_framework_value::DslValue::Object(_))) { return Err("evaluation arguments must be an object".into()); }
+    let reason = match args.and_then(|value| value.get("reason")) {
+        None => EvalReason::Manual,
+        Some(value) if value.is_null() => EvalReason::Manual,
+        Some(value) => EvalReason::parse(value.as_str().ok_or("evaluation reason must be a string")?).ok_or("unknown evaluation reason")?,
+    };
+    Ok((units_arg(args)?, reason))
 }
 
 /// 🧩️ Reads the optional `args.units: [UnitId]`; absent means the whole plan.
@@ -276,18 +306,18 @@ impl LiveCommand {
         match id {
             "setFields" => writes_arg(args).map(|writes| Self::SetFields { writes }),
             "previewRemedy" if args.and_then(|value| value.get("insert")).is_some() => insert_arg(args).map(|(spec, at, free)| Self::PreviewInsert { spec, at, free }),
-            "previewRemedy" => Ok(Self::PreviewRemedy { check_id: check_id_arg(args), index: index_arg(args, "remedyIndex"), option: index_arg(args, "optionIndex") }),
+            "previewRemedy" => Ok(Self::PreviewRemedy { check_id: check_id_arg(args), index: index_arg(args, "remedyIndex")? as usize, option: index_arg(args, "optionIndex")? as usize }),
             "clearPreview" => Ok(Self::ClearPreview),
             "cancelEvaluation" => Ok(Self::CancelEvaluation),
             "evaluateUnits" => {
-                let reason = args.and_then(|value| value.get("reason")).and_then(semio_framework_value::DslValue::as_str).map_or(Some(EvalReason::Manual), EvalReason::parse).ok_or("unknown evaluation reason")?;
-                Ok(Self::EvaluateUnits { units: units_arg(args)?, reason })
+                let (units, reason) = evaluation_args(args)?;
+                Ok(Self::EvaluateUnits { units, reason })
             }
             "copyEntities" => entities_arg(args).map(|(collection, ids)| Self::CopyEntities { collection, ids }),
             "duplicateEntities" => entities_arg(args).map(|(collection, ids)| Self::DuplicateEntities { collection, ids }),
             "pasteEntities" => {
                 let clip_json = args.and_then(|value| value.get("clip")).map(semio_framework_pack_json::to_json_string).ok_or("pasteEntities needs a 'clip'")?;
-                Ok(Self::PasteEntities { clip_json, at: args.and_then(|value| value.get("at")).and_then(semio_framework_value::DslValue::as_f64).map(|at| at as usize) })
+                Ok(Self::PasteEntities { clip_json, at: position_arg(args, "at")?.map(|at| at as usize) })
             }
             "moveEntity" => move_arg(args),
             "deleteEntities" => entities_arg(args).map(|(collection, ids)| Self::DeleteEntities { collection, ids }),

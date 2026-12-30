@@ -38,18 +38,43 @@ pub fn alpha_cr_portal_fixed(e: f64, ic: f64, ib: f64, h: f64, span: f64, p_col:
     None
 }
 
-/// 🌐️ Relative excess of the Horne approximation (Eq. 5.2) over the eigenvalue; Eq. 5.2 is only accepted while it stays within [`horne_tolerance`] of the eigenvalue.
+/// 🌐️ Relative excess of the Horne approximation (Eq. 5.2) over the eigenvalue; positive means that Eq. 5.2 lies on the unsafe side.
 pub fn horne_excess(horne: f64, eigen: f64) -> f64 {
     horne / eigen - 1.0
 }
 
-/// 🌐️ Accepted relative excess of Eq. 5.2 over the eigenvalue, read from the registry (`ndp.en1993.v-026.2`).
-pub fn horne_tolerance() -> f64 {
-    semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.v-026.2")
+/// 🌐️ Smallest α_cr for which first-order analysis is sufficient (Eq. 5.1 of 5.2.1(3)): 10 for elastic and 15 for plastic analysis, read from the registry ([`alpha_cr_limit_id`]).
+pub fn alpha_cr_limit(plastic: bool) -> f64 {
+    semio_s_plugin_norm_compliance::ndp_common(alpha_cr_limit_id(plastic))
 }
 
-pub fn alpha_cr_limit(plastic: bool) -> f64 {
-    if plastic { 15.0 } else { 10.0 }
+/// 🔖️ Registry id of [`alpha_cr_limit`] for the analysis type.
+pub fn alpha_cr_limit_id(plastic: bool) -> &'static str {
+    if plastic { "ndp.en1993.1-1.alpha-cr-first-order.plastic" } else { "ndp.en1993.1-1.alpha-cr-first-order.elastic" }
+}
+
+/// 🔖️ Registry ids of the bounds that decide about `alpha_cr`: Eq. 5.1, and below it also [`alpha_cr_min`].
+pub fn alpha_cr_ids(alpha_cr: f64, plastic: bool) -> &'static [&'static str] {
+    match (alpha_cr >= alpha_cr_limit(plastic), plastic) {
+        (true, false) => &["ndp.en1993.1-1.alpha-cr-first-order.elastic"],
+        (true, true) => &["ndp.en1993.1-1.alpha-cr-first-order.plastic"],
+        (false, false) => &["ndp.en1993.1-1.alpha-cr-first-order.elastic", "ndp.en1993.1-1.alpha-cr-min"],
+        (false, true) => &["ndp.en1993.1-1.alpha-cr-first-order.plastic", "ndp.en1993.1-1.alpha-cr-min"],
+    }
+}
+
+/// 🌐️ Smallest α_cr for which first-order sway effects may be amplified by 1/(1-1/α_cr) (5.2.2(5)B and (6)B), read from the registry (`ndp.en1993.1-1.alpha-cr-min`).
+pub fn alpha_cr_min() -> f64 {
+    semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.1-1.alpha-cr-min")
+}
+
+/// 🚦️ Bound α_cr is compared with: Eq. 5.1 when nothing else accounts for the second-order effects, [`alpha_cr_min`] for a frame whose second-order effects are checked, and none in the range between both bounds, where those checks decide.
+pub fn alpha_cr_required(alpha_cr: f64, plastic: bool, second_order_checked: bool) -> Option<f64> {
+    if alpha_cr >= alpha_cr_limit(plastic) || !second_order_checked {
+        Some(alpha_cr_limit(plastic))
+    } else {
+        (alpha_cr < alpha_cr_min()).then(alpha_cr_min)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,7 +87,7 @@ pub enum AnalysisMode {
 pub fn analysis_mode(alpha_cr: f64, plastic: bool) -> AnalysisMode {
     if alpha_cr >= alpha_cr_limit(plastic) {
         AnalysisMode::FirstOrder
-    } else if alpha_cr >= 3.0 {
+    } else if alpha_cr >= alpha_cr_min() {
         AnalysisMode::AmplifiedFirstOrder
     } else {
         AnalysisMode::SecondOrder
@@ -70,7 +95,7 @@ pub fn analysis_mode(alpha_cr: f64, plastic: bool) -> AnalysisMode {
 }
 
 pub fn amplification(alpha_cr: f64) -> Option<f64> {
-    if alpha_cr >= 3.0 { Some(1.0 / (1.0 - 1.0 / alpha_cr)) } else { None }
+    if alpha_cr >= alpha_cr_min() { Some(1.0 / (1.0 - 1.0 / alpha_cr)) } else { None }
 }
 
 /// 📐️ Sway imperfection φ = φ0 α_h α_m (Eq. 5.5) with φ0 from `ndp.en1993.1-1.phi0` (recommended 1/200, unverified); `h` in m.

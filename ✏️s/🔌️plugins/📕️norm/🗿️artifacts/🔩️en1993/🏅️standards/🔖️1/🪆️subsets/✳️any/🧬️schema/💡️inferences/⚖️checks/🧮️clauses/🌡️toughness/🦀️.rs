@@ -5,6 +5,9 @@ use semio_s_plugin_norm_compliance::{ndp_number_opt, AnnexChoice};
 
 pub const TEMPERATURES: [f64; 7] = [10.0, 0.0, -10.0, -20.0, -30.0, -40.0, -50.0];
 
+/// 🥶 Lowest reference temperature of Table 2.1, in °C.
+pub const COLDEST: f64 = TEMPERATURES[6];
+
 /// 🌡️ Stress levels σ_Ed/f_y(t) of Table 2.1 with their registry key, ascending.
 pub const LEVELS: [(f64, &str); 3] = [(0.25, "r25"), (0.5, "r50"), (0.75, "r75")];
 

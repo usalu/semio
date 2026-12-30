@@ -70,7 +70,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                         role: MaterialRole::Weld,
                         binding: binding.clone(),
                         name: loc(&format!("Weld of {}", joint.id), &format!("Schweißnaht {}", joint.id)),
-                        detail: loc(&format!("fillet a = {:.1} mm, length {:.0} mm", joint.weld_throat * 1e3, joint.weld_length * 1e3), &format!("Kehlnaht a = {:.1} mm, Länge {:.0} mm", joint.weld_throat * 1e3, joint.weld_length * 1e3)),
+                        detail: loc(&format!("fillet a = {:.1} mm, length {:.0} mm", joint.weld_throat * 1e3, joint.weld_length * 1e3), &format!("Kehlnaht a = {} mm, Länge {:.0} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", joint.weld_throat * 1e3)), joint.weld_length * 1e3)),
                         layer: LAYER_JOINTS,
                         handles: Vec::new(),
                         deformation: None,
@@ -78,8 +78,11 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                     &[from, to],
                 );
             }
-        } else if joint.bolt_diameter > 1e-6 && !d.joint_rows.iter().any(|r| r.joint_id == joint.id) {
+        } else if joint.bolt_diameter > 1e-6 && super::checks::model_range::joint_holds(joint) && !d.joint_rows.iter().any(|r| r.joint_id == joint.id) {
             let d_bolt = joint.bolt_diameter;
+            let (all_rows, per_row) = (joint.bolt_rows.max(1), joint.bolts_per_row.max(1));
+            let rows = all_rows.min((BOLTS_DRAWN as u32 / per_row).max(1));
+            let rest = left_out((all_rows * per_row) as usize, (rows * per_row) as usize, ("bolts", "Schrauben"));
             let from = along(&end, &pose.frame.x, thickness);
             let to = along(&end, &pose.frame.x, -0.6 * d_bolt);
             let preload = (joint.preload_force > 0.0).then(|| Quantity::new(QuantityKind::Force, joint.preload_force));
@@ -94,15 +97,15 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                         axis: Segment3 { from: from.clone(), to: to.clone() },
                         diameter: d_bolt,
                         head: HeadShape::Hex,
-                        pattern: Some(Pattern::Grid { nx: joint.bolt_rows.max(1), ny: joint.bolts_per_row.max(1), sx: joint.pitch.max(1e-3), sy: joint.gauge.max(1e-3) }),
+                        pattern: Some(Pattern::Grid { nx: rows, ny: per_row, sx: joint.pitch.max(1e-3), sy: joint.gauge.max(1e-3) }),
                         hole_clearance: Some(if d_bolt <= 0.024 { 0.002 } else { 0.003 }),
                     }),
                     role: MaterialRole::Bolt,
                     binding: binding.clone(),
                     name: loc(&format!("Bolts of {}", joint.id), &format!("Schrauben {}", joint.id)),
                     detail: loc(
-                        &format!("{} × {} M{:.0} class {}", joint.bolt_rows, joint.bolts_per_row, d_bolt * 1e3, joint.bolt_class),
-                        &format!("{} × {} M{:.0} Festigkeitsklasse {}", joint.bolt_rows, joint.bolts_per_row, d_bolt * 1e3, joint.bolt_class),
+                        &format!("{} × {} M{:.0} class {}{}", joint.bolt_rows, joint.bolts_per_row, d_bolt * 1e3, joint.bolt_class, rest.0),
+                        &format!("{} × {} M{:.0} Festigkeitsklasse {}{}", joint.bolt_rows, joint.bolts_per_row, d_bolt * 1e3, joint.bolt_class, rest.1),
                     ),
                     layer: LAYER_JOINTS,
                     handles: Vec::new(),
@@ -120,7 +123,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 role: MaterialRole::Steel,
                 binding,
                 name: label.clone(),
-                detail: loc(&format!("{} joint on {}", joint.kind, joint.member_id), &format!("{}-Anschluss an {}", joint.kind, joint.member_id)),
+                detail: loc(&format!("Joint on {1} ({0})", super::checks::choice_en(joint.kind), joint.member_id), &format!("Anschluss an {1} ({0})", super::checks::choice_de(joint.kind), joint.member_id)),
                 layer: LAYER_JOINTS,
                 handles: handles::ids(d, layout, &joint.id),
                 deformation: None,

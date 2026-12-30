@@ -1,4 +1,5 @@
 /** 🧩️ Turns files dropped onto a drawing surface into placement steps: everything that fits one paste becomes one undo step laid out side by side, the rest is imported file by file. */
+import { mediaContentTypeV1, MEDIA_SNIFF_BYTES_V1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🧭️route/🟦️.ts";
 
 export const DROPPED_MARKUP_BYTES_V1 = 1_048_576;
 export const DROPPED_GAP_V1 = 16;
@@ -24,7 +25,10 @@ async function wrappedRaster(file: File, size: DroppedSizeV1): Promise<string> {
 
 /** 📏️ The pixel size of an image file; zero for a file the browser cannot decode. */
 export async function droppedSizeV1(file: File): Promise<DroppedSizeV1> {
-  const image = file.type.startsWith("image/") ? await createImageBitmap(file).catch(() => undefined) : undefined;
+  const head = new Uint8Array(await file.slice(0, MEDIA_SNIFF_BYTES_V1).arrayBuffer());
+  const type = mediaContentTypeV1(head);
+  const binary = type !== undefined && ["image/png", "image/jpeg", "image/gif", "image/webp"].includes(type) || head[0] === 0x42 && head[1] === 0x4d || head[0] === 0x49 && head[1] === 0x49 && head[2] === 42 && head[3] === 0 || head[0] === 0x4d && head[1] === 0x4d && head[2] === 0 && head[3] === 42;
+  const image = binary ? await createImageBitmap(file).catch(() => undefined) : undefined;
   const size = { width: image?.width ?? 0, height: image?.height ?? 0 };
   image?.close();
   return size;

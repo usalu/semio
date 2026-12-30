@@ -1,0 +1,5 @@
+# JavaScript Dependency Image Growth Owner
+
+Installer preflight `20261220T155809572Z-79763-djpedo` found the storage wrapper importing a grow function that its parent defined but did not export. The parent and child also contained identical storage wrappers; the actual build, bootstrap and dependency command callers use the child. The parent now exports its existing growth operation and the unused duplicate parent wrapper is removed. The child remains the sole retry owner. Growth planning, partition identity, exclusive maintenance, host floor, cancellation and retry behavior are unchanged.
+
+The new real module-import regression failed with the missing export in `20261220T161121806Z-8644-pmnaz3`. After the correction it passed alongside the existing schema-backed growth cases and independent Python model in `20261220T161143585Z-9623-wsp2l2` (five tests, 51 assertions). This establishes module connection and the existing plan laws; it does not claim an actual image-growth integration or installer verdict.

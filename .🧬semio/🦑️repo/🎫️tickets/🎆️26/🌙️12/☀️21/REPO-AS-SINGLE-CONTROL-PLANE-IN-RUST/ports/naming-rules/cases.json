@@ -1,0 +1,245 @@
+[
+ {
+  "name": "outside",
+  "path": "a.rs",
+  "content": "// #region 🔖️A\n// Summary of the section.\n//! Module.\n/// Doc.\nfn a() {}\n/* between */\n// #endregion 🔖️A\n",
+  "findings": []
+ },
+ {
+  "name": "body",
+  "path": "a.rs",
+  "content": "fn a() {\n    // why\n    let x = 1; // trailing\n    /* block\n       more */\n}\n",
+  "findings": [
+   {
+    "statute": "code/comment/inline",
+    "path": "a.rs",
+    "line": 2,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   },
+   {
+    "statute": "code/comment/inline",
+    "path": "a.rs",
+    "line": 3,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   },
+   {
+    "statute": "code/comment/block",
+    "path": "a.rs",
+    "line": 4,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   }
+  ]
+ },
+ {
+  "name": "docstrings-inside",
+  "path": "a.rs",
+  "content": "struct A {\n    /// Field.\n    x: u8,\n    /** Other. */\n    y: u8,\n}\n",
+  "findings": []
+ },
+ {
+  "name": "modules-are-no-definitions",
+  "path": "a.rs",
+  "content": "mod tests {\n    // helpers\n    fn a() {}\n}\n#[cfg(test)]\nmod more {\n    // helpers\n}\n",
+  "findings": []
+ },
+ {
+  "name": "literals",
+  "path": "a.rs",
+  "content": "fn a<'x>() {\n    let b = (\"// no\", r#\"/* \"no\" */\"#, '\"', '\\'', \"a\\\"//\");\n    /* /* nested */ // still */\n}\n",
+  "findings": [
+   {
+    "statute": "code/comment/block",
+    "path": "a.rs",
+    "line": 3,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   }
+  ],
+  "beyondGo": true
+ },
+ {
+  "name": "allowed-inside",
+  "path": "a.rs",
+  "content": "fn a() {\n    // TODO Ueli: later\n    // and continued\n    // #region 🔖️B\n    // #endregion 🔖️B\n}\n",
+  "findings": []
+ },
+ {
+  "name": "body",
+  "path": "a.ts",
+  "content": "export function a() {\n  // why\n  const x = 1; /* block */\n  return x; // done\n}\n",
+  "findings": [
+   {
+    "statute": "code/comment/inline",
+    "path": "a.ts",
+    "line": 2,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   },
+   {
+    "statute": "code/comment/block",
+    "path": "a.ts",
+    "line": 3,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   },
+   {
+    "statute": "code/comment/inline",
+    "path": "a.ts",
+    "line": 4,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   }
+  ]
+ },
+ {
+  "name": "literals",
+  "path": "a.ts",
+  "content": "function a(s: string) {\n  const url = \"http://x\";\n  const re = /\\/*[/]\"/g;\n  const t = `// no ${s /* yes */} /* no */`;\n  return s.split(/'/); // yes\n}\n",
+  "findings": [
+   {
+    "statute": "code/comment/block",
+    "path": "a.ts",
+    "line": 4,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   },
+   {
+    "statute": "code/comment/inline",
+    "path": "a.ts",
+    "line": 5,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   }
+  ],
+  "beyondGo": true
+ },
+ {
+  "name": "docstrings-and-directives",
+  "path": "a.ts",
+  "content": "interface A {\n  /** Name. */\n  name: string;\n}\nfunction a() {\n  // eslint-disable-next-line\n  // @ts-expect-error\n  import(/* @vite-ignore */ \"x\");\n}\n",
+  "findings": []
+ },
+ {
+  "name": "outside",
+  "path": "a.ts",
+  "content": "// #region 🔖️A\n// Summary.\nimport x from \"y\"; // why\nnamespace B {\n  // c\n}\n// #endregion 🔖️A\n",
+  "findings": []
+ },
+ {
+  "name": "object-literal",
+  "path": "a.ts",
+  "content": "const a = {\n  // key\n  b: 1,\n};\n",
+  "findings": [
+   {
+    "statute": "code/comment/inline",
+    "path": "a.ts",
+    "line": 2,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   }
+  ]
+ },
+ {
+  "name": "members-and-body",
+  "path": "a.go",
+  "content": "type A struct {\n\t// Name is the name.\n\tName string // why\n}\n\nconst (\n\t// B is b.\n\tB = 1\n)\n\nfunc a() {\n\t// why\n\ts := `//no`\n\t_ = s //nolint:all\n}\n",
+  "findings": [
+   {
+    "statute": "code/comment/inline",
+    "path": "a.go",
+    "line": 3,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   },
+   {
+    "statute": "code/comment/inline",
+    "path": "a.go",
+    "line": 12,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   }
+  ]
+ },
+ {
+  "name": "body",
+  "path": "a.py",
+  "content": "# Module.\nimport os  # why\n\ndef a():\n    \"\"\"Doc # no.\"\"\"\n    # why\n    return \"#\"  # trailing\n\n# after\n",
+  "findings": [
+   {
+    "statute": "code/comment/inline",
+    "path": "a.py",
+    "line": 6,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   },
+   {
+    "statute": "code/comment/inline",
+    "path": "a.py",
+    "line": 7,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   }
+  ]
+ },
+ {
+  "name": "class-and-directives",
+  "path": "a.py",
+  "content": "class A:\n    # why\n    x = 1  # noqa\n\n    def b(self):\n        return [\n            # item\n            '''#''',\n        ]\n",
+  "findings": [
+   {
+    "statute": "code/comment/inline",
+    "path": "a.py",
+    "line": 2,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   },
+   {
+    "statute": "code/comment/inline",
+    "path": "a.py",
+    "line": 7,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   }
+  ]
+ },
+ {
+  "name": "docstrings",
+  "path": "a.cs",
+  "content": "class A {\n    /// <summary>x</summary>\n    public int B;\n    void C() { var s = @\"// \"\"no\"\"\"; // yes\n    }\n}\n",
+  "findings": [
+   {
+    "statute": "code/comment/inline",
+    "path": "a.cs",
+    "line": 4,
+    "emoji": "",
+    "sibling": "",
+    "module": ""
+   }
+  ]
+ },
+ {
+  "name": "other-language",
+  "path": "a.sh",
+  "content": "a() {\n  # why\n}\n",
+  "findings": []
+ }
+]

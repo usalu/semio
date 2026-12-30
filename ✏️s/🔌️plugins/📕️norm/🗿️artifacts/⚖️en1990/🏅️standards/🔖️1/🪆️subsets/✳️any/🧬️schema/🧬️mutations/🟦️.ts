@@ -72,7 +72,11 @@ import { type ChangeMemberPrecamber, parseChangeMemberPrecamber } from "./🏗�
 import { type ChangeMemberRdEquDestab, parseChangeMemberRdEquDestab } from "./🏗️change-member-rd-equ-destab/🧬️schema/🟦️.ts";
 import { type ChangeMemberRdEquStab, parseChangeMemberRdEquStab } from "./🏗️change-member-rd-equ-stab/🧬️schema/🟦️.ts";
 import { type ChangeMemberRdFat, parseChangeMemberRdFat } from "./🏗️change-member-rd-fat/🧬️schema/🟦️.ts";
+import { type ChangeMemberRdGeoAccidental, parseChangeMemberRdGeoAccidental } from "./🏗️change-member-rd-geo-accidental/🧬️schema/🟦️.ts";
+import { type ChangeMemberRdGeoSeismic, parseChangeMemberRdGeoSeismic } from "./🏗️change-member-rd-geo-seismic/🧬️schema/🟦️.ts";
 import { type ChangeMemberRdGeo, parseChangeMemberRdGeo } from "./🏗️change-member-rd-geo/🧬️schema/🟦️.ts";
+import { type ChangeMemberRdStrAccidental, parseChangeMemberRdStrAccidental } from "./🏗️change-member-rd-str-accidental/🧬️schema/🟦️.ts";
+import { type ChangeMemberRdStrSeismic, parseChangeMemberRdStrSeismic } from "./🏗️change-member-rd-str-seismic/🧬️schema/🟦️.ts";
 import { type ChangeMemberRdStr, parseChangeMemberRdStr } from "./🏗️change-member-rd-str/🧬️schema/🟦️.ts";
 import { type ChangeMemberSecondOrderAnalysis, parseChangeMemberSecondOrderAnalysis } from "./🏗️change-member-second-order-analysis/🧬️schema/🟦️.ts";
 import { type ChangeMemberSlsLimitChar, parseChangeMemberSlsLimitChar } from "./🏗️change-member-sls-limit-char/🧬️schema/🟦️.ts";
@@ -173,6 +177,10 @@ export type En1990Mutation =
   | ChangeMemberLabelDe
   | ChangeMemberRdStr
   | ChangeMemberRdGeo
+  | ChangeMemberRdStrAccidental
+  | ChangeMemberRdGeoAccidental
+  | ChangeMemberRdStrSeismic
+  | ChangeMemberRdGeoSeismic
   | ChangeMemberRdEquStab
   | ChangeMemberRdEquDestab
   | ChangeMemberRdFat
@@ -309,6 +317,10 @@ export const parseEn1990Mutation: NormWireReader<En1990Mutation> = normWireTagge
   changeMemberLabelDe: parseChangeMemberLabelDe,
   changeMemberRdStr: parseChangeMemberRdStr,
   changeMemberRdGeo: parseChangeMemberRdGeo,
+  changeMemberRdStrAccidental: parseChangeMemberRdStrAccidental,
+  changeMemberRdGeoAccidental: parseChangeMemberRdGeoAccidental,
+  changeMemberRdStrSeismic: parseChangeMemberRdStrSeismic,
+  changeMemberRdGeoSeismic: parseChangeMemberRdGeoSeismic,
   changeMemberRdEquStab: parseChangeMemberRdEquStab,
   changeMemberRdEquDestab: parseChangeMemberRdEquDestab,
   changeMemberRdFat: parseChangeMemberRdFat,

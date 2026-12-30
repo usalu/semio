@@ -1,0 +1,93 @@
+[
+  {
+    "name": "entry limit and access recency",
+    "maxEntries": 2,
+    "maxBytes": 20,
+    "actions": [
+      [
+        "set",
+        "a",
+        3
+      ],
+      [
+        "set",
+        "b",
+        4
+      ],
+      [
+        "get",
+        "a"
+      ],
+      [
+        "set",
+        "c",
+        5
+      ],
+      [
+        "get",
+        "b"
+      ],
+      [
+        "get",
+        "a"
+      ],
+      [
+        "get",
+        "c"
+      ]
+    ]
+  },
+  {
+    "name": "byte limit, replacement and oversized admission",
+    "maxEntries": 3,
+    "maxBytes": 8,
+    "actions": [
+      [
+        "set",
+        "a",
+        3
+      ],
+      [
+        "set",
+        "b",
+        4
+      ],
+      [
+        "set",
+        "a",
+        5
+      ],
+      [
+        "get",
+        "b"
+      ],
+      [
+        "set",
+        "a",
+        9
+      ],
+      [
+        "get",
+        "a"
+      ],
+      [
+        "set",
+        "c",
+        8
+      ],
+      [
+        "set",
+        "d",
+        1
+      ],
+      [
+        "get",
+        "c"
+      ],
+      [
+        "get",
+        "d"
+      ]
+    ]
+  }
+]

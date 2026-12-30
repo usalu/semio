@@ -2,8 +2,11 @@
 
 use crate::horizontal::diaphragm;
 use crate::{part_1, part_5};
+use semio_s_artifact_norm_en1998_schema_formulas::tank_shell as tank_shell_buckling;
+use semio_s_artifact_norm_en1998_schema_formulas_catalogue_pipe::{pipe_dynamic_model_review, pipe_joint_tightness, pipe_lateral_force_acceleration, pipe_minimum_operating_level, pipe_orthogonal_response, pipe_seismic_analysis, pipe_support_differential_movement, pipe_support_layout_limits, pipe_support_seismic_factor, pipe_system_classification};
+use semio_s_artifact_norm_en1998_schema_formulas_catalogue_tank::{silo_anchor_connection, tank_attachment, tank_base_plate_membrane, tank_base_plate_rotation, tank_bunding, tank_corner_integrity, tank_freeboard};
+use semio_s_plugin_norm_compliance::{CheckStatus, LocalizedCopy, QuantityKind, Refusal};
 use semio_s_plugin_norm_compliance::design_case::DesignCase;
-use semio_s_plugin_norm_compliance::{CheckStatus, LocalizedCopy, QuantityKind};
 
 #[path = "🧱️retrofit/🦀️.rs"]
 pub mod retrofit;
@@ -41,10 +44,6 @@ pub mod buried_pipe_transverse_wave_transfer;
 #[path = "buried-pipe-combined-harmonic-strain.rs"]
 pub mod buried_pipe_combined_harmonic_strain;
 
-use semio_s_artifact_norm_en1998_schema_formulas::tank_shell as tank_shell_buckling;
-use semio_s_artifact_norm_en1998_schema_formulas_catalogue_pipe::{pipe_dynamic_model_review, pipe_joint_tightness, pipe_lateral_force_acceleration, pipe_minimum_operating_level, pipe_orthogonal_response, pipe_seismic_analysis, pipe_support_differential_movement, pipe_support_layout_limits, pipe_support_seismic_factor, pipe_system_classification};
-use semio_s_artifact_norm_en1998_schema_formulas_catalogue_tank::{silo_anchor_connection, tank_attachment, tank_base_plate_membrane, tank_base_plate_rotation, tank_bunding, tank_corner_integrity, tank_freeboard};
-
 /// 📏️ One verification row: what is demanded, what is available and the worked steps.
 pub struct Row {
     pub key: &'static str,
@@ -57,7 +56,17 @@ pub struct Row {
 
 impl Row {
     pub fn new(key: &'static str, en: &'static str, de: &'static str, kind: QuantityKind, demand: f64, capacity: f64, steps: String) -> Self {
-        Self { key, en, de, values: Some((kind, demand, capacity)), steps: LocalizedCopy::new(steps.clone(), steps), status: None }
+        Self { key, en, de, values: Some((kind, demand, capacity)), steps: LocalizedCopy::new(&steps, german_steps(&steps)), status: None }
+    }
+    /// 🇩🇪️ The worked steps in German where they are more than symbols and numbers.
+    pub fn german(mut self, steps: &str) -> Self {
+        self.steps.de = german_steps(steps);
+        self
+    }
+    /// 📎️ Appends the source the user entered, word for word in both languages.
+    pub fn cited(mut self, source: &str) -> Self {
+        self.steps = LocalizedCopy::new(format!("{}; source: {source}.", self.steps.en), format!("{}; Quelle: {source}.", self.steps.de));
+        self
     }
     pub fn evidence(key: &'static str, en: &'static str, de: &'static str, status: CheckStatus, steps: LocalizedCopy) -> Self {
         Self { key, en, de, values: None, steps, status: Some(status) }
@@ -68,19 +77,54 @@ impl Row {
     }
 }
 
-/// 🧾 Rows of one evaluation, or the reason an input is missing.
-pub type Outcome = Result<Vec<Row>, String>;
+/// 🇩🇪️ Worked steps with the decimal comma: a number with one point between digits. Clause and formula numbers stay (`(8.1)`, `§8.2`, `A.4.4`, `4.3.3`).
+pub fn german_steps(steps: &str) -> String {
+    let part = |c: char| c.is_ascii_digit() || c == '.';
+    let (mut out, mut rest, mut before) = (String::with_capacity(steps.len()), steps, None);
+    while let Some(start) = rest.find(part) {
+        let (head, tail) = rest.split_at(start);
+        let (run, after) = tail.split_at(tail.find(|c: char| !part(c)).unwrap_or(tail.len()));
+        before = head.chars().next_back().or(before);
+        let clause = before.is_some_and(|c| c.is_alphabetic() || c == '§') || before == Some('(') && after.starts_with(')');
+        let decimal = !clause && run.trim_end_matches('.').matches('.').count() == 1 && !run.starts_with('.');
+        out.push_str(head);
+        if decimal { out.push_str(&run.replacen('.', ",", 1)) } else { out.push_str(run) }
+        before = run.chars().next_back();
+        rest = after;
+    }
+    out + rest
+}
+
+/// 🧾 Rows of one evaluation, or the refusal that names the inputs to complete or correct.
+pub type Outcome = Result<Vec<Row>, Refusal>;
 
 /// 🔢️ The typed numbers and texts of one design case.
 pub struct Inputs<'a>(pub &'a DesignCase);
 
 impl Inputs<'_> {
-    pub fn n(&self, key: &str) -> Result<f64, String> {
-        self.0.values.numbers.get(key).copied().ok_or_else(|| format!("missing input {key}"))
+    pub fn n(&self, key: &str) -> Result<f64, Refusal> {
+        self.0.values.numbers.get(key).copied().ok_or_else(|| Refusal::missing(key))
     }
 
-    pub fn t(&self, key: &str) -> Result<&str, String> {
-        self.0.values.texts.get(key).map(String::as_str).ok_or_else(|| format!("missing input {key}"))
+    pub fn t(&self, key: &str) -> Result<&str, Refusal> {
+        self.0.values.texts.get(key).map(String::as_str).ok_or_else(|| Refusal::missing(key))
+    }
+
+    /// 🔎️ The refusal of numbers a model does not take. It names those that are wrong on their own: of `above_zero` the ones not above zero, of `from_zero` the negative ones; when each is valid alone, all entered ones.
+    fn refuse(&self, code: &'static str, above_zero: &[&str], from_zero: &[&str], en: &str, de: &str) -> Refusal {
+        let entered = |keys: &[&str], valid: fn(f64) -> bool| -> (Vec<String>, Vec<String>) {
+            keys.iter().filter_map(|key| self.0.values.numbers.get(*key).map(|value| (key.to_string(), *value))).fold((Vec::new(), Vec::new()), |(mut wrong, mut all), (key, value)| {
+                if !(value.is_finite() && valid(value)) {
+                    wrong.push(key.clone());
+                }
+                all.push(key);
+                (wrong, all)
+            })
+        };
+        let ((mut wrong, mut all), (negative, others)) = (entered(above_zero, |value| value > 0.0), entered(from_zero, |value| value >= 0.0));
+        wrong.extend(negative);
+        all.extend(others);
+        Refusal { fields: if wrong.is_empty() { all } else { wrong }, ..Refusal::new(code, &[], en, de) }
     }
 }
 
@@ -89,16 +133,30 @@ fn base_shear_row(key: &'static str, en: &'static str, de: &'static str, force: 
     Ok(vec![Row::new(key, en, de, QuantityKind::Force, force, v_rd, format!("Fb = {force:.0} N; VRd = {v_rd:.0} N"))])
 }
 
-/// 📉 EN 1998-1 §3.2.2.5 and §4.3.3.2.2: base shear Fb = Sd(T1) m λ against the base shear resistance.
+/// 📐️ The corner periods T_B ≤ T_C ≤ T_D of a horizontal spectrum, refused in any other order.
+fn corner_periods(q: &Inputs<'_>) -> Result<[f64; 3], Refusal> {
+    let corners = [q.n("t_b")?, q.n("t_c")?, q.n("t_d")?];
+    if corners.windows(2).all(|pair| pair[0] <= pair[1]) { Ok(corners) } else { Err(Refusal::new("en1998.spectrum.corners", &["t_b", "t_c", "t_d"], "Enter the corner periods in the order T_B ≤ T_C ≤ T_D", "Die Eckperioden in der Reihenfolge T_B ≤ T_C ≤ T_D angeben")) }
+}
+
+/// 📉 EN 1998-1 §3.2.2.5 and §4.3.3.2.2: base shear Fb = Sd(T1) m λ against the base shear resistance, with λ = 1 above 2 T_C and only within the range T1 ≤ min(4 T_C; 2 s) of the lateral force method.
 pub fn base_shear_design(q: &Inputs<'_>) -> Outcome {
-    let sd = part_1::design_spectrum_horizontal(q.n("a_g")?, q.n("s_soil")?, q.n("t_b")?, q.n("t_c")?, q.n("t_d")?, q.n("q_factor")?, q.n("t_1")?);
-    base_shear_row("base-shear", "Fb = Sd(T1) m λ ≤ VRd", "Fb = Sd(T1) m λ ≤ VRd", sd * q.n("mass")? * q.n("lambda_c")?, q)
+    let ([t_b, t_c, t_d], t_1, lambda) = (corner_periods(q)?, q.n("t_1")?, q.n("lambda_c")?);
+    if t_1 > 2.0 * t_c && lambda < 1.0 {
+        return Err(Refusal::new("en1998.base-shear.lambda", &["lambda_c"], "Enter λ = 1.0: a smaller correction factor holds only for T1 of at most 2 T_C", "λ = 1,0 angeben: ein kleinerer Korrekturbeiwert gilt nur für T1 bis höchstens 2 T_C"));
+    }
+    if !part_1::lateral_force_method_applicable(t_1, t_c, true) {
+        return Err(Refusal::new("en1998.base-shear.period", &["t_1"], "Use the modal response spectrum analysis: the lateral force method ends at 4 T_C and at 2.0 s", "Das modale Antwortspektrenverfahren verwenden: das vereinfachte Verfahren endet bei 4 T_C und bei 2,0 s"));
+    }
+    let sd = part_1::design_spectrum_horizontal(q.n("a_g")?, q.n("s_soil")?, t_b, t_c, t_d, q.n("q_factor")?, t_1);
+    base_shear_row("base-shear", "Fb = Sd(T1) m λ ≤ VRd", "Fb = Sd(T1) m λ ≤ VRd", sd * q.n("mass")? * lambda, q)
 }
 
 /// 📈 EN 1998-1 §3.2.2.2: elastic response force Se(T1, η) m against the base shear resistance.
 pub fn elastic_force(q: &Inputs<'_>) -> Outcome {
     let eta = part_1::damping_correction(q.n("xi_percent")?);
-    let se = part_1::elastic_response_spectrum_eta(q.n("a_g")?, q.n("s_soil")?, q.n("t_b")?, q.n("t_c")?, q.n("t_d")?, q.n("t_1")?, eta);
+    let [t_b, t_c, t_d] = corner_periods(q)?;
+    let se = part_1::elastic_response_spectrum_eta(q.n("a_g")?, q.n("s_soil")?, t_b, t_c, t_d, q.n("t_1")?, eta);
     base_shear_row("elastic", "Fel = Se(T1, η) m ≤ VRd", "Fel = Se(T1, η) m ≤ VRd", se * q.n("mass")?, q)
 }
 
@@ -117,49 +175,74 @@ pub fn modal_analysis(q: &Inputs<'_>) -> Outcome {
     let (periods, shapes) = part_1::shear_building_modes(&masses, &stiffness);
     let effective = part_1::effective_modal_masses(&masses, &shapes);
     let (total, covered) = (masses.iter().sum::<f64>(), effective.iter().sum::<f64>());
-    let (a_g, s_soil, t_b, t_c, t_d, q_factor) = (q.n("a_g")?, q.n("s_soil")?, q.n("t_b")?, q.n("t_c")?, q.n("t_d")?, q.n("q_factor")?);
+    let ([t_b, t_c, t_d], a_g, s_soil, q_factor) = (corner_periods(q)?, q.n("a_g")?, q.n("s_soil")?, q.n("q_factor")?);
     let modal: Vec<f64> = periods.iter().zip(&effective).map(|(t, m)| m * part_1::design_spectrum_horizontal(a_g, s_soil, t_b, t_c, t_d, q_factor, *t)).collect();
     let separated = periods.iter().enumerate().all(|(i, a)| periods.iter().skip(i + 1).all(|b| (*a).min(*b) <= 0.9 * (*a).max(*b)));
     let (method, v_b) = if separated { ("SRSS", part_1::srss_combine(&modal)) } else { ("CQC", part_1::cqc_combine(&modal, &periods, q.n("xi_percent")? / 100.0)) };
     let v_rd = q.n("v_rd")?;
     Ok(vec![
-        Row::new("modal-mass", "Σ Meff,n ≥ 0.9 m", "Σ Meff,n ≥ 0,9 m", QuantityKind::Mass, 0.9 * total, covered, format!("T = {periods:.3?} s; Meff = {effective:.0?} kg; Σ Meff = {covered:.0} kg of {total:.0} kg")),
-        Row::new("modal-shear", "Vb ≤ VRd (modal combination)", "Vb ≤ VRd (modale Überlagerung)", QuantityKind::Force, v_b, v_rd, format!("{method} combination of {modal:.0?} N gives Vb = {v_b:.0} N; VRd = {v_rd:.0} N")),
+        Row::new("modal-mass", "Σ Meff,n ≥ 0.9 m", "Σ Meff,n ≥ 0,9 m", QuantityKind::Mass, 0.9 * total, covered, format!("T = {periods:.3?} s; Meff = {effective:.0?} kg; Σ Meff = {covered:.0} kg of {total:.0} kg"))
+            .german(&format!("T = {} s; Meff = {} kg; Σ Meff = {covered:.0} kg von {total:.0} kg", format!("{periods:.3?}").replace(", ", "; "), format!("{effective:.0?}").replace(", ", "; "))),
+        Row::new("modal-shear", "Vb ≤ VRd (modal combination)", "Vb ≤ VRd (modale Überlagerung)", QuantityKind::Force, v_b, v_rd, format!("{method} combination of {modal:.0?} N gives Vb = {v_b:.0} N; VRd = {v_rd:.0} N"))
+            .german(&format!("{method}-Überlagerung von {} N ergibt Vb = {v_b:.0} N; VRd = {v_rd:.0} N", format!("{modal:.0?}").replace(", ", "; "))),
     ])
 }
 
-/// 🌍️ EN 1998-1 §3.1.2 Eq. 3.1: vs,30 = 30/Σ(hi/vi) of three layers against the lower bound of the assumed ground type.
+/// 🌍️ EN 1998-1 §3.1.2 Eq. 3.1: vs,30 = 30/Σ(hi/vi) over the top 30 m of three layers against the lower bound of the assumed ground type; layers below 30 m do not count, and a shallower profile is refused.
 pub fn ground_velocity(q: &Inputs<'_>) -> Outcome {
     let layers = [(q.n("h_1")?, q.n("vs_1")?), (q.n("h_2")?, q.n("vs_2")?), (q.n("h_3")?, q.n("vs_3")?)];
-    let vs30 = part_1::vs30_from_layers(&layers);
+    if layers.iter().map(|layer| layer.0).sum::<f64>() < 30.0 - 1e-9 {
+        return Err(Refusal::new("en1998.ground.depth", &["h_1", "h_2", "h_3"], "Enter layers down to a depth of 30 m, the depth of vs,30", "Schichten bis in 30 m Tiefe angeben, der Tiefe von vs,30"));
+    }
+    let vs30 = part_1::time_averaged_over_depth(&layers, 30.0);
     let class = part_1::ground_class_from_vs30(vs30).map_or("-".to_string(), |c| c.to_string());
     let v_min = q.n("vs_min")?;
-    Ok(vec![Row::new("vs30", "vs,30 ≥ lower bound", "vs,30 ≥ Untergrenze", QuantityKind::Dimensionless, v_min, vs30, format!("vs,30 = {vs30:.1} m/s (ground type {class}); lower bound {v_min:.0} m/s"))])
+    Ok(vec![Row::new("vs30", "vs,30 ≥ lower bound", "vs,30 ≥ Untergrenze", QuantityKind::Dimensionless, v_min, vs30, format!("vs,30 = {vs30:.1} m/s (ground type {class}); lower bound {v_min:.0} m/s")).german(&format!("vs,30 = {vs30:.1} m/s (Baugrundtyp {class}); Untergrenze {v_min:.0} m/s"))])
 }
 
-/// 🌊️ EN 1998-5 §4.1.4: factor of safety against liquefaction FL = CRR7.5 MSF/CSR against the required value.
+/// 🌊️ EN 1998-5 §4.1.4 and Annex B: factor of safety against liquefaction FL = CRR7.5 MSF/CSR against the required value, with CSR = 0.65 (amax/g)(σv/σ′v) and no depth reduction; the factor of Youd et al. (2001) with r_d stands beside it.
 pub fn liquefaction(q: &Inputs<'_>) -> Outcome {
-    let f_l = part_5::liquefaction_safety_factor(q.n("n1_60")?, q.n("fines_percent")?, q.n("a_max")?, q.n("sigma_v")?, q.n("sigma_v_eff")?, q.n("z_depth")?, q.n("magnitude")?);
-    let required = q.n("f_l_min")?;
-    Ok(vec![Row::new("liquefaction", "FL ≥ FL,min", "FL ≥ FL,min", QuantityKind::Dimensionless, required, f_l, format!("FL = {f_l:.3}; required {required:.2}"))])
+    let (n1_60, fines, a_max, sigma_v, sigma_v_eff, z, magnitude, required) = (q.n("n1_60")?, q.n("fines_percent")?, q.n("a_max")?, q.n("sigma_v")?, q.n("sigma_v_eff")?, q.n("z_depth")?, q.n("magnitude")?, q.n("f_l_min")?);
+    if sigma_v_eff > sigma_v {
+        return Err(Refusal::new("en1998.liquefaction.stresses", &["sigma_v", "sigma_v_eff"], "Enter an effective stress σ′v of at most the total stress σv", "Eine effektive Spannung σ′v von höchstens der totalen Spannung σv angeben"));
+    }
+    let resistance = part_5::liquefaction_crr75(part_5::liquefaction_n1_60cs(n1_60, fines)) * part_5::liquefaction_msf(magnitude);
+    if resistance.is_infinite() {
+        return Ok(vec![Row::evidence("liquefaction", "FL ≥ FL,min", "FL ≥ FL,min", CheckStatus::NotApplicable, LocalizedCopy::new("Sand with a clean-sand blow count (N1)60cs of 30 or more does not liquefy.", "Sand mit einer Reinsand-Schlagzahl (N1)60cs ab 30 verflüssigt sich nicht."))]);
+    }
+    let f_l = resistance / part_5::liquefaction_csr_annex_b(semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.en5.liquefaction.annex-b.csr-factor"), a_max, sigma_v, sigma_v_eff);
+    let youd = part_5::liquefaction_safety_factor(n1_60, fines, a_max, sigma_v, sigma_v_eff, z, magnitude);
+    Ok(vec![Row::new("liquefaction", "FL ≥ FL,min", "FL ≥ FL,min", QuantityKind::Dimensionless, required, f_l, format!("FL = {f_l:.3}; required {required:.2}; with r_d after Youd et al. {youd:.3}")).german(&format!("FL = {f_l:.3}; erforderlich {required:.2}; mit r_d nach Youd et al. {youd:.3}"))])
 }
 
-/// 🏗️ EN 1998-5 §5.4.2: bending moment at depth z of a long pile under the inertial head shear against the moment resistance.
+/// 🏗️ EN 1998-5 §5.4.2: bending moment of a long pile under the inertial head shear against the moment resistance, at the depth z of the section and at the depth of its largest value; the closed form holds for β L ≥ π only.
 pub fn pile_inertial(q: &Inputs<'_>) -> Outcome {
     let fixed = q.t("head_fixity")? == "fixed";
     let shear = q.n("head_shear")?;
-    let response = part_5::pile_inertial(q.n("e_pile")?, q.n("d_pile")?, q.n("l_pile")?, q.n("k_h")?, shear, fixed);
-    let moment = part_5::pile_inertial_moment_at(&response, shear, fixed, q.n("z_check")?).abs();
+    let (length, z) = (q.n("l_pile")?, q.n("z_check")?);
+    if z > length {
+        return Err(Refusal::new("en1998.pile.section-depth", &["z_check"], "Enter a section within the length of the pile", "Einen Schnitt innerhalb der Pfahllänge angeben"));
+    }
+    let response = part_5::pile_inertial(q.n("e_pile")?, q.n("d_pile")?, length, q.n("k_h")?, shear, fixed);
+    if !response.long {
+        return Err(Refusal::new("en1998.pile.short", &["l_pile"], "Analyse a pile with β L below π with its real length and toe condition: the closed form of the long pile does not hold", "Einen Pfahl mit β L unter π mit seiner wirklichen Länge und Fußbedingung berechnen: die geschlossene Lösung des langen Pfahls gilt nicht"));
+    }
+    let moment = part_5::pile_inertial_moment_at(&response, shear, fixed, z).abs();
     let m_rd = q.n("m_rd")?;
-    Ok(vec![Row::new("pile-moment", "|M(z)| ≤ MRd", "|M(z)| ≤ MRd", QuantityKind::Moment, moment, m_rd, format!("β = {:.3} 1/m; |M(z)| = {moment:.0} N·m; maximum {:.0} N·m; MRd = {m_rd:.0} N·m", response.beta, response.max_moment_nm))])
+    let largest = response.max_moment_nm;
+    Ok(vec![Row::new("pile-moment-max", "max |M| ≤ MRd", "max |M| ≤ MRd", QuantityKind::Moment, largest, m_rd, format!("max |M| = {largest:.0} N·m; MRd = {m_rd:.0} N·m")), Row::new("pile-moment", "|M(z)| ≤ MRd", "|M(z)| ≤ MRd", QuantityKind::Moment, moment, m_rd, format!("β = {:.3} 1/m; |M(z)| = {moment:.0} N·m; maximum {:.0} N·m; MRd = {m_rd:.0} N·m", response.beta, response.max_moment_nm)).german(&format!("β = {} 1/m; |M(z)| = {moment:.0} N·m; größter Wert {:.0} N·m; MRd = {m_rd:.0} N·m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", response.beta)), response.max_moment_nm))])
 }
 
-/// 🔗 EN 1998-1 §4.4.2.5: chord force N(x) = Fd x (L − x)/(2 L D) of a diaphragm under the storey force against the chord resistance A fd.
+/// 🔗 EN 1998-1 §4.4.2.5: chord force N(x) = Fd x (L − x)/(2 L D) of a diaphragm under the storey force against the chord resistance A fd, at the section x and at mid span, where it is largest.
 pub fn diaphragm_chord(q: &Inputs<'_>) -> Outcome {
     let f_d = diaphragm::design_force_n(q.n("f_storey")?, q.n("gamma_d")?);
-    let n_ed = diaphragm::chord_force_at_n(f_d, q.n("span_dia")?, q.n("depth_dia")?, q.n("x_pos")?);
+    let (span, depth, x) = (q.n("span_dia")?, q.n("depth_dia")?, q.n("x_pos")?);
+    if x > span {
+        return Err(Refusal::new("en1998.diaphragm.section", &["x_pos"], "Enter a section within the span of the diaphragm", "Einen Schnitt innerhalb der Spannweite der Scheibe angeben"));
+    }
+    let (n_ed, largest) = (diaphragm::chord_force_at_n(f_d, span, depth, x), diaphragm::chord_force_n(f_d, span, depth));
     let n_rd = diaphragm::chord_resistance_n(q.n("chord_area")?, q.n("chord_fd")?);
-    Ok(vec![Row::new("chord", "NEd(x) ≤ NRd", "NEd(x) ≤ NRd", QuantityKind::Force, n_ed, n_rd, format!("Fd = {f_d:.0} N; NEd(x) = {n_ed:.0} N; NRd = {n_rd:.0} N"))])
+    Ok(vec![Row::new("chord-max", "max NEd ≤ NRd", "max NEd ≤ NRd", QuantityKind::Force, largest, n_rd, format!("Fd = {f_d:.0} N; max NEd = Fd L/(8 D) = {largest:.0} N; NRd = {n_rd:.0} N")), Row::new("chord", "NEd(x) ≤ NRd", "NEd(x) ≤ NRd", QuantityKind::Force, n_ed, n_rd, format!("Fd = {f_d:.0} N; NEd(x) = {n_ed:.0} N; NRd = {n_rd:.0} N"))])
 }
 
 /// 🗼 EN 1998-6 Annex B: component-energy modal damping and its elastic horizontal spectrum.
@@ -170,13 +253,13 @@ pub fn tower_modal_damping(q: &Inputs<'_>) -> Outcome {
     let experimental = source == "experimental";
     let damping = if experimental {
         let ratio = q.n("xi_percent")? / 100.0;
-        if !(0.0..=1.0).contains(&ratio) { return Err("Experimental damping must be between 0 and 100 percent".into()); }
+        if !(0.0..=1.0).contains(&ratio) { return Err(Refusal::new("en1998.tower.damping-range", &["xi_percent"], "Enter the measured damping between 0 and 100 percent", "Die gemessene Dämpfung zwischen 0 und 100 Prozent angeben")); }
         ratio
     } else if source == "energy" {
         let damage_limit = match q.t("tw_action")? {
             "damage" => true,
             "design" => false,
-            _ => return Err("Select the damage limitation or design seismic action".into()),
+            _ => return Err(Refusal::new("en1998.tower.action", &["tw_action"], "Select the seismic action: damage limitation or design", "Die Erdbebeneinwirkung wählen: Schadensbegrenzung oder Bemessung")),
         };
         let energies = [
             q.n("tw_welded_energy")?, q.n("tw_bolted_energy")?, q.n("tw_reinforced_energy")?, q.n("tw_prestressed_energy")?,
@@ -189,21 +272,21 @@ pub fn tower_modal_damping(q: &Inputs<'_>) -> Outcome {
             let (_, lower, upper) = MODAL_DAMPING_RATIOS[index];
             let ratio = q.n(key)? / 100.0;
             if !(lower..=upper).contains(&ratio) {
-                return Err("Foundation component damping lies outside its representative Annex B interval".into());
+                return Err(Refusal::new("en1998.tower.foundation-damping", &[key], "Enter a foundation damping within the range of EN 1998-6, Annex B", "Eine Gründungsdämpfung im Bereich von EN 1998-6, Anhang B, angeben"));
             }
             damping_ratios[index] = ratio;
         }
-        energy_weighted_modal_damping(&energies, &damping_ratios).ok_or("Supply positive total strain energy and finite nonnegative component energies for this mode")?
+        energy_weighted_modal_damping(&energies, &damping_ratios).ok_or_else(|| q.refuse("en1998.tower.energies", &[], &["tw_welded_energy", "tw_bolted_energy", "tw_reinforced_energy", "tw_prestressed_energy", "tw_ceramic_energy", "tw_masonry_energy", "tw_liner_steel_energy", "tw_frp_energy", "tw_sway_energy", "tw_rocking_energy", "tw_vertical_energy"], "Enter strain energies that are not negative; at least one must be above zero", "Formänderungsenergien angeben, die nicht negativ sind; mindestens eine muss über null liegen"))?
     } else {
-        return Err("Select calculated or experimentally justified modal damping".into());
+        return Err(Refusal::new("en1998.tower.damping-source", &["tw_damping_source"], "Select where the modal damping comes from: calculated or measured", "Die Herkunft der modalen Dämpfung wählen: berechnet oder gemessen"));
     };
     let (ag, soil, tb, tc, td, period, mass, resistance) = (q.n("a_g")?, q.n("s_soil")?, q.n("t_b")?, q.n("t_c")?,
         q.n("t_d")?, q.n("t_1")?, q.n("mass")?, q.n("v_rd")?);
     if ![ag, soil, tb, tc, td, period, mass, resistance].iter().all(|value| value.is_finite())
         || ag <= 0.0 || soil <= 0.0 || tb <= 0.0 || tc < tb || td < tc || period < 0.0 || mass <= 0.0 || resistance <= 0.0 {
-        return Err("Use positive spectrum and resistance parameters and ordered periods T_B ≤ T_C ≤ T_D".into());
+        return Err(q.refuse("en1998.tower.spectrum", &["a_g", "s_soil", "t_b", "t_c", "t_d", "mass", "v_rd"], &["t_1"], "Enter positive values and corner periods in the order T_B ≤ T_C ≤ T_D", "Positive Werte und Eckperioden in der Reihenfolge T_B ≤ T_C ≤ T_D angeben"));
     }
-    let eta = part_1::damping_correction(100.0 * damping);
+    let eta = part_1::damping_correction(100.0 * if experimental { damping } else { damping.min(0.15) });
     let se = part_1::elastic_response_spectrum_eta(ag, soil, tb, tc, td, period, eta);
     let (limit, explanation) = if experimental {
         (1.0, format!("ξ = {:.2} % · η = {eta:.4}.", 100.0 * damping))
@@ -223,38 +306,41 @@ pub fn guyed_mast_cable(q: &Inputs<'_>) -> Outcome {
     use crate::part_6::guy_cable_stiffness_n_m;
 
     if q.t("guy_mass_model")? != "included" {
-        return Err("Include all cable and ice mass and address any significant impulsive cable response in the separate mast model".into());
+        return Err(Refusal::new("en1998.guy.mass-model", &["guy_mass_model"], "Confirm that the mast model contains the full cable and ice mass and any impulsive cable response", "Bestätigen, dass das Mastmodell die gesamte Seil- und Eismasse und eine mögliche stoßartige Seilantwort enthält"));
     }
     let h = q.n("guy_mast_height")?;
-    if !h.is_finite() || h <= 0.0 { return Err("Enter the positive mast height".into()); }
+    if !h.is_finite() || h <= 0.0 { return Err(Refusal::new("en1998.guy.mast-height", &["guy_mast_height"], "Enter a mast height above zero", "Eine Masthöhe über null angeben")); }
     let weight = match q.t("guy_sag_model")? {
         "short" if h < 40.0 => 0.0,
         "negligible" => 0.0,
         "sag" => {
             let weight = q.n("guy_unit_weight")?;
-            if weight <= 0.0 { return Err("The sag model requires the combined positive cable and ice unit weight".into()); }
+            if weight <= 0.0 { return Err(Refusal::new("en1998.guy.unit-weight", &["guy_unit_weight"], "Enter the weight of cable and ice per volume, above zero", "Das Gewicht von Seil und Eis je Volumen angeben, größer als null")); }
             weight
         },
-        _ => return Err("Model the equilibrium-dependent sag of a tall mast cable unless negligible sag is substantiated".into()),
+        _ => return Err(Refusal::new("en1998.guy.sag-model", &["guy_sag_model", "guy_mast_height"], "Select the model with cable sag for a mast of this height, or justify that the sag is negligible", "Für einen Mast dieser Höhe das Modell mit Seildurchhang wählen oder begründen, dass der Durchhang vernachlässigbar ist")),
     };
     let wrap = match q.t("guy_modulus_basis")? {
         "cable" => 0.0,
         "strand" => q.n("guy_wrap_angle")?,
-        _ => return Err("Select the tested cable modulus or the modulus of the wrapped strand".into()),
+        _ => return Err(Refusal::new("en1998.guy.modulus-basis", &["guy_modulus_basis"], "Select whether the modulus applies to the tested cable or to the strand", "Wählen, ob der Elastizitätsmodul für das geprüfte Seil oder für die Litze gilt")),
     };
     let length = q.n("guy_length")?;
     let area = q.n("guy_area")?;
     let preload = q.n("guy_preload_stress")?;
     let seismic = q.n("guy_seismic_stress")?;
     if !preload.is_finite() || !seismic.is_finite() || preload <= 0.0 || seismic < 0.0 {
-        return Err("The preload must be positive and the maximum seismic stress variation nonnegative".into());
+        return Err(q.refuse("en1998.guy.stresses", &["guy_preload_stress"], &["guy_seismic_stress"], "Enter a cable preload above zero and a seismic stress variation that is not negative", "Eine Seilvorspannung über null und eine seismische Spannungsänderung angeben, die nicht negativ ist"));
     }
     let Some(stiffness) = guy_cable_stiffness_n_m(length, area, q.n("guy_inclination")?,
         q.n("guy_modulus")?, wrap, weight, q.n("guy_equilibrium_stress")?) else {
-        return Err("Use valid cable geometry and positive tensile stress for the equilibrium state".into());
+        let mut from_zero = vec!["guy_inclination"];
+        from_zero.extend((wrap != 0.0).then_some("guy_wrap_angle"));
+        from_zero.extend((weight != 0.0).then_some("guy_unit_weight"));
+        return Err(q.refuse("en1998.guy.geometry", &["guy_length", "guy_area", "guy_modulus", "guy_equilibrium_stress"], &from_zero, "Enter a valid cable geometry, a positive modulus and a tensile stress above zero", "Eine gültige Seilgeometrie, einen positiven Elastizitätsmodul und eine Zugspannung über null angeben"));
     };
     let behaviour = q.n("q_factor")?;
-    if !behaviour.is_finite() || behaviour < 1.0 { return Err("The behaviour factor must be at least one".into()); }
+    if !behaviour.is_finite() || behaviour < 1.0 { return Err(Refusal::new("en1998.guy.behaviour-factor", &["q_factor"], "Enter a behaviour factor of at least 1", "Einen Verhaltensbeiwert von mindestens 1 angeben")); }
     let stress_status = if seismic < preload { CheckStatus::Pass } else { CheckStatus::Fail };
     Ok(vec![
         Row::new("stress", "Seismic stress variation below the cable preload", "Seismische Spannungsänderung unter Seilvorspannung", QuantityKind::Stress,
@@ -270,7 +356,7 @@ pub fn guyed_mast_cable(q: &Inputs<'_>) -> Outcome {
 pub fn pipe_wave(q: &Inputs<'_>) -> Outcome {
     use crate::part_4::{PipeWaveInput, bonded_pipe_wave_response};
     if q.t("pipe_wave_basis")? != "stable-welded" {
-        return Err("Confirm stable homogeneous ground, a welded steel pipe and the Annex B wave model.".into());
+        return Err(Refusal::new("en1998.pipe-wave.basis", &["pipe_wave_basis"], "Confirm stable, uniform ground, a welded steel pipe and the wave model of EN 1998-4, Annex B", "Stabilen, gleichmäßigen Baugrund, ein geschweißtes Stahlrohr und das Wellenmodell nach EN 1998-4, Anhang B, bestätigen"));
     }
     let inputs = PipeWaveInput {
         peak_longitudinal_velocity_m_s: q.n("pipe_peak_velocity")?,
@@ -283,10 +369,11 @@ pub fn pipe_wave(q: &Inputs<'_>) -> Outcome {
         elastic_modulus_pa: q.n("pipe_modulus")?,
         available_bond_shear_pa: q.n("pipe_available_shear")?,
     };
-    let response = bonded_pipe_wave_response(inputs).ok_or("Enter finite wave amplitudes, positive wave speeds and valid pipe geometry and material properties.")?;
+    let response = bonded_pipe_wave_response(inputs).ok_or_else(|| q.refuse("en1998.pipe-wave.values", &["pipe_speed_long", "pipe_speed_trans", "pipe_radius", "pipe_thickness", "pipe_modulus"], &["pipe_peak_velocity", "pipe_peak_a_long", "pipe_peak_a_trans", "pipe_available_shear"], "Enter wave speeds above zero and a valid pipe geometry and material", "Wellengeschwindigkeiten über null sowie gültige Rohrgeometrie und Werkstoffwerte angeben"))?;
     let bond = Row::new("bond", "Perfect bond under (B.6)", "Vollständiger Verbund nach (B.6)", QuantityKind::Stress,
         response.required_bond_shear_pa, inputs.available_bond_shear_pa,
-        format!("τₑ = t E a∥ / c∥² = {:.3} Pa, τavailable = {:.3} Pa", response.required_bond_shear_pa, inputs.available_bond_shear_pa));
+        format!("τₑ = t E a∥ / c∥² = {:.3} Pa, τavailable = {:.3} Pa", response.required_bond_shear_pa, inputs.available_bond_shear_pa))
+        .german(&format!("τₑ = t E a∥ / c∥² = {:.3} Pa, τvorhanden = {:.3} Pa", response.required_bond_shear_pa, inputs.available_bond_shear_pa));
     let bond = if response.required_bond_shear_pa == 0.0 { bond.status(CheckStatus::Info) } else { bond };
     if !response.bond_sufficient {
         return Ok(vec![bond]);
@@ -303,8 +390,7 @@ pub fn pipe_wave(q: &Inputs<'_>) -> Outcome {
 }
 
 fn pipe_basis(en: &'static str, de: &'static str) -> Row {
-    Row::new("basis", en, de, QuantityKind::Dimensionless, 0.0, 1.0, String::new())
-        .status(CheckStatus::UnverifiedBasis)
+    Row::evidence("basis", en, de, CheckStatus::UnverifiedBasis, LocalizedCopy::new("", ""))
 }
 
 /// 🌍️ Verify the project response of an affected welded pipeline segment under §6.5.3(1)P.
@@ -439,7 +525,8 @@ pub fn pipe_rupture_alignment(q: &Inputs<'_>) -> Outcome {
             _ => CheckStatus::UnverifiedBasis,
         };
         Row::new(key, en, de, QuantityKind::Dimensionless, 1.0, 1.0,
-            "Project evidence only; ground response and pipe capacity require separate assessment.".into()).status(status)
+            "Project evidence only; ground response and pipe capacity require separate assessment.".into())
+            .german("Nur Projektnachweis; Bodenverhalten und Rohrtragfähigkeit sind gesondert nachzuweisen.").status(status)
     };
     Ok(vec![
         assess("route", "Relatively straight alignment without sharp direction or elevation changes", "Relativ geradlinige Führung ohne scharfe Richtungs- oder Höhenänderungen", "pipe_alignment_route", "aligned"),
@@ -455,12 +542,13 @@ pub fn pipe_fault_burial(q: &Inputs<'_>) -> Outcome {
     let depth = match (q.n("pipe_burial_selected"), q.n("pipe_burial_practical")) {
         (Ok(selected), Ok(practical)) if selected.is_finite() && practical.is_finite() && selected >= 0.0 && practical >= 0.0 && selected >= practical => {
             let status = if selected == practical { CheckStatus::Info } else { CheckStatus::Warning };
-            Row::new("burial", "Selected and lowest practical project burial depths", "Gewählte und niedrigste praktisch mögliche Verlegetiefe", QuantityKind::Length, selected, practical, format!("selected = {selected:.3} m; project minimum = {practical:.3} m")).status(status)
+            Row::new("burial", "Selected and lowest practical project burial depths", "Gewählte und niedrigste praktisch mögliche Verlegetiefe", QuantityKind::Length, selected, practical, format!("selected = {selected:.3} m; project minimum = {practical:.3} m")).german(&format!("gewählt = {} m; Projektminimum = {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{selected:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{practical:.3}")))).status(status)
         }
         _ => { let mut row = pipe_basis("Document consistent burial depths", "Plausible Verlegetiefen dokumentieren"); row.key = "burial"; row }
     };
     let status = match q.t("pipe_burial_friction").ok() { Some("reduced") => CheckStatus::Info, Some("concern") => CheckStatus::Warning, _ => CheckStatus::UnverifiedBasis };
-    let friction = Row::new("friction", "Pipe-soil interface friction evidence", "Nachweis der Rohr-Boden-Grenzflächenreibung", QuantityKind::Dimensionless, 1.0, 1.0, "Project evidence only; no universal friction limit is specified.".into()).status(status);
+    let friction = Row::new("friction", "Pipe-soil interface friction evidence", "Nachweis der Rohr-Boden-Grenzflächenreibung", QuantityKind::Dimensionless, 1.0, 1.0, "Project evidence only; no universal friction limit is specified.".into())
+        .german("Nur Projektnachweis; ein allgemeiner Grenzwert der Reibung ist nicht festgelegt.").status(status);
     Ok(vec![depth, friction])
 }
 
@@ -484,7 +572,7 @@ pub fn pipe_fault_orientation(q: &Inputs<'_>) -> Outcome {
             Ok(minimum) if minimum.is_finite() && minimum > 0.0 && minimum <= selected => {
                 let status = if selected == minimum { CheckStatus::Info } else { CheckStatus::Warning };
                 Row::new("angle", "Selected and smallest practical acute crossing angle", "Gewählter und kleinster praktisch möglicher spitzer Querungswinkel", QuantityKind::Dimensionless, selected, minimum,
-                    format!("α = {selected:.3}°; project minimum / Projektminimum = {minimum:.3}°")).status(status)
+                    format!("α = {selected:.3}°; project minimum = {minimum:.3}°")).german(&format!("α = {selected:.3}°; Projektminimum = {minimum:.3}°")).status(status)
             }
             _ => { let mut row = pipe_basis("Document a consistent project minimum crossing angle", "Plausiblen kleinsten Querungswinkel des Projekts dokumentieren"); row.key = "angle"; row }
         };
@@ -495,7 +583,8 @@ pub fn pipe_fault_orientation(q: &Inputs<'_>) -> Outcome {
             Ok(value) if value.is_finite() => {
                 let status = if value > 0.0 { CheckStatus::Info } else { CheckStatus::Warning };
                 Row::new("strike", "Strike-slip projection promotes tensile elongation", "Blattverschiebungsprojektion begünstigt Zugdehnung", QuantityKind::Length, value, 0.0,
-                    format!("Δu · t = {value:.3} m; positive = elongation / positiv = Dehnung. Project kinematics only; pipe capacity is not assessed / nur Projektkinematik, kein Rohrtragfähigkeitsnachweis.")).status(status)
+                    format!("Δu · t = {value:.3} m; positive = elongation. Project kinematics only; pipe capacity is not assessed."))
+                    .german(&format!("Δu · t = {} m; positiv = Dehnung. Nur Projektkinematik, kein Rohrtragfähigkeitsnachweis.", semio_s_plugin_norm_compliance::german_number(format_args!("{value:.3}")))).status(status)
             }
             _ => { let mut row = pipe_basis("Document the signed strike-slip projection", "Vorzeichenbehaftete Projektion der Blattverschiebung dokumentieren"); row.key = "strike"; row }
         };
@@ -536,7 +625,7 @@ pub fn silo_wall_pressure(q: &Inputs<'_>) -> Outcome {
         })
     };
     let info = |key, en, de, value, steps| Row::new(key, en, de, QuantityKind::Pressure, value, 0.0, steps).status(CheckStatus::Info);
-    let unresolved = |key, en, de, steps| Row::new(key, en, de, QuantityKind::Pressure, 0.0, 0.0, steps).status(CheckStatus::UnverifiedBasis);
+    let unresolved = |key, en, de, steps: String| Row::evidence(key, en, de, CheckStatus::UnverifiedBasis, LocalizedCopy::new(&steps, german_steps(&steps)));
     let rows = match pressure() {
         Some(SiloPressure::Applicable { reference_pa, additional_pa, total_pa }) => vec![
             info("reference", "Horizontal reference pressure", "Horizontaldruck-Bezugswert", reference_pa,
@@ -564,13 +653,17 @@ pub fn bridge_spatial_set_a(q: &Inputs<'_>) -> Outcome {
     use crate::part_2::{spatial_set_a, spatial_variability_required};
     let length = q.n("spatial_deck_length")?;
     let limit = q.n("spatial_length_limit")?;
-    let required = spatial_variability_required(length, limit, q.t("spatial_ground_types")? == "variable")
-        .ok_or("Enter positive finite deck and limiting lengths.")?;
+    let ground = q.t("spatial_ground_types")?;
+    if !matches!(ground, "uniform" | "variable") {
+        return Err(Refusal::not_offered("spatial_ground_types", ground));
+    }
+    let required = spatial_variability_required(length, limit, ground == "variable")
+        .ok_or_else(|| q.refuse("en1998.spatial.lengths", &["spatial_deck_length", "spatial_length_limit"], &[], "Enter a deck length and a limiting length above zero", "Eine Überbaulänge und eine Grenzlänge über null angeben"))?;
     if !required {
-        return Err("The ground type is uniform and the deck does not exceed the supplied length limit.".into());
+        return Err(Refusal::not_applicable("en1998.spatial.not-needed", &["spatial_ground_types", "spatial_deck_length", "spatial_length_limit"], "The ground is uniform and the deck is not longer than the limiting length, so this check is not needed", "Der Baugrund ist einheitlich und der Überbau nicht länger als die Grenzlänge, deshalb ist dieser Nachweis nicht nötig"));
     }
     let (strain, displacement) = spatial_set_a(q.n("spatial_ground_displacement")?, q.n("spatial_reference_distance")?, q.n("spatial_decorrelation")?)
-        .ok_or("Enter a nonnegative design displacement and reference distance and a positive decorrelation distance.")?;
+        .ok_or_else(|| q.refuse("en1998.spatial.set-a", &["spatial_decorrelation"], &["spatial_ground_displacement", "spatial_reference_distance"], "Enter a ground displacement and a reference distance that are not negative and a decorrelation distance above zero", "Eine Bodenverschiebung und einen Bezugsabstand, die nicht negativ sind, sowie einen Dekorrelationsabstand über null angeben"))?;
     Ok(vec![
         Row::new("set-a", "Same-sign Set A support displacement", "Gleichgerichtete Auflagerverschiebung nach Satz A", QuantityKind::Length,
             displacement, 0.0, format!("dri = min(εr Li, √2 dg) = {displacement:.6} m")).status(CheckStatus::Info),
@@ -584,7 +677,7 @@ pub fn bridge_spatial_set_b(q: &Inputs<'_>) -> Outcome {
     use crate::part_2::spatial_set_b;
     let displacement = spatial_set_b(q.n("spatial_left_spacing")?, q.n("spatial_right_spacing")?,
         q.n("spatial_governing_strain")?, q.n("spatial_opposite_factor")?)
-        .ok_or("Enter the actual adjacent support spacing and nonnegative values for the governing strain and βr.")?;
+        .ok_or_else(|| q.refuse("en1998.spatial.set-b", &[], &["spatial_left_spacing", "spatial_right_spacing", "spatial_governing_strain", "spatial_opposite_factor"], "Enter the distances to the adjacent supports, and a strain and a factor β_r that are not negative", "Die Abstände zu den Nachbarstützen sowie eine Dehnung und einen Faktor β_r angeben, die nicht negativ sind"))?;
     Ok(vec![Row::new("set-b", "Absolute displacement magnitude at this support", "Betrag der absoluten Verschiebung an diesem Auflager",
         QuantityKind::Length, displacement, 0.0, format!("|di| = βr εr Lav / 2 = {displacement:.6} m")).status(CheckStatus::Info)])
 }
@@ -596,10 +689,10 @@ pub fn bridge_spatial_effect(q: &Inputs<'_>) -> Outcome {
         "force" => QuantityKind::Force,
         "moment" => QuantityKind::Moment,
         "movement" => QuantityKind::Length,
-        _ => return Err("Select the effect quantity and use the same units for all three inputs.".into()),
+        _ => return Err(Refusal::new("en1998.spatial.effect-kind", &["spatial_effect_kind", "spatial_inertia", "spatial_effect_a", "spatial_effect_b"], "Select the kind of effect and use the same unit for all three values", "Die Art der Schnittgröße wählen und für alle drei Werte dieselbe Einheit verwenden")),
     };
     let values = [q.n("spatial_inertia")?, q.n("spatial_effect_a")?, q.n("spatial_effect_b")?];
-    let effect = spatial_combined_effect(values[0], values[1], values[2]).ok_or("Enter finite structural effects in consistent units.")?;
+    let effect = spatial_combined_effect(values[0], values[1], values[2]).ok_or_else(|| Refusal::new("en1998.spatial.effects", &["spatial_effect_kind", "spatial_inertia", "spatial_effect_a", "spatial_effect_b"], "Enter the three effects as numbers in the same unit", "Die drei Schnittgrößen als Zahlen in derselben Einheit angeben"))?;
     Ok(vec![Row::new("srss", "Combined structural effect", "Überlagerte Auswirkung", kind, effect, 0.0,
         format!("√(EI² + max(|EA|, |EB|)²) = {effect:.6}")).status(CheckStatus::Info)])
 }
@@ -609,13 +702,13 @@ pub fn silo_anchor_connections(q: &Inputs<'_>) -> Outcome {
     let source = q.t("silo_anchor_source").unwrap_or("");
     let values = silo_anchor_connection::connection_resistances(q.t("silo_anchor_basis").ok() == Some("confirmed"), source, q.n("silo_anchor_resistance").ok(), q.n("silo_anchor_structure").ok(), q.n("silo_anchor_foundation").ok());
     let row = |key, en, de, value: Option<(f64, f64)>| match value {
-        Some((demand, capacity)) => Row::new(key, en, de, QuantityKind::Force, demand, capacity, format!("1.25 × R_anchor = {demand:.3} N; R_connection = {capacity:.3} N; source/Quelle: {source}.")),
-        None => Row::new(key, en, de, QuantityKind::Force, 0.0, 0.0, "Document the same anchor group, force mode, resistance basis and valid connection resistance. Gleiche Ankergruppe, Kraftrichtung, Widerstandsgrundlage und gültigen Anschlusswiderstand dokumentieren.".into()).status(CheckStatus::UnverifiedBasis),
+        Some((demand, capacity)) => Row::new(key, en, de, QuantityKind::Force, demand, capacity, format!("1.25 × R_anchor = {demand:.3} N; R_connection = {capacity:.3} N")).cited(source),
+        None => Row::evidence(key, en, de, CheckStatus::UnverifiedBasis, LocalizedCopy::new("Document the same anchor group, force mode, resistance basis and valid connection resistance.", "Gleiche Ankergruppe, Kraftrichtung, Widerstandsgrundlage und gültigen Anschlusswiderstand dokumentieren.")),
     };
     Ok(vec![
         row("structure", "Connection to structure", "Anschluss an das Tragwerk", values[0]),
         row("foundation", "Connection to foundation", "Anschluss an die Gründung", values[1]),
-        Row::new("ductility", "Elasticity and ductility of anchorage", "Elastizität und Duktilität der Verankerung", QuantityKind::Dimensionless, 0.0, 0.0, "Elastic seismic response, ductility and dissipative anchorage are not established by the resistance comparison. Elastisches Verhalten, Duktilität und dissipative Verankerung sind durch den Widerstandsvergleich nicht nachgewiesen.".into()).status(CheckStatus::UnverifiedBasis),
+        Row::evidence("ductility", "Elasticity and ductility of anchorage", "Elastizität und Duktilität der Verankerung", CheckStatus::UnverifiedBasis, LocalizedCopy::new("Elastic seismic response, ductility and dissipative anchorage are not established by the resistance comparison.", "Elastisches Verhalten, Duktilität und dissipative Verankerung sind durch den Widerstandsvergleich nicht nachgewiesen.")),
     ])
 }
 
@@ -623,14 +716,14 @@ pub fn silo_anchor_connections(q: &Inputs<'_>) -> Outcome {
 pub fn tank_pipe_attachment(q: &Inputs<'_>) -> Outcome {
     let source = q.t("tank_attachment_source").unwrap_or("");
     let Some((demand, limit)) = tank_attachment::elastic_limit(q.t("tank_attachment_basis").ok() == Some("confirmed"), source, q.n("tank_attachment_factor").ok(), q.n("tank_attachment_action").ok(), q.n("tank_attachment_elastic").ok()) else {
-        return Ok(vec![Row::new("basis", "Document the matched force, elastic limit and selected national factor", "Zugeordnete Kraft, elastischen Grenzwert und gewählten nationalen Beiwert dokumentieren", QuantityKind::Force, 0.0, 0.0, String::new()).status(CheckStatus::UnverifiedBasis)]);
+        return Ok(vec![Row::evidence("basis", "Document the matched force, elastic limit and selected national factor", "Zugeordnete Kraft, elastischen Grenzwert und gewählten nationalen Beiwert dokumentieren", CheckStatus::UnverifiedBasis, LocalizedCopy::new("", ""))]);
     };
-    Ok(vec![Row::new("elastic", "Amplified pipe force against elastic tank limit", "Überhöhte Rohrleitungskraft gegen elastischen Tankgrenzwert", QuantityKind::Force, demand, limit, format!("γp1 × F = {demand:.3} N; elastic limit = {limit:.3} N; source/Quelle: {source}."))])
+    Ok(vec![Row::new("elastic", "Amplified pipe force against elastic tank limit", "Überhöhte Rohrleitungskraft gegen elastischen Tankgrenzwert", QuantityKind::Force, demand, limit, format!("γp1 × F = {demand:.3} N; elastic limit = {limit:.3} N")).german(&format!("γp1 × F = {demand:.3} N; elastischer Grenzwert = {limit:.3} N")).cited(source)])
 }
 
 /// 🔧 Assesses documented tank piping displacement and yielding under EN 1998-4:2006 §4.5.2.3(1)–(2)P.
 pub fn tank_piping_uls(q: &Inputs<'_>) -> Outcome {
-    let unresolved = || Row::new("evidence", "Document the assessed displacement, selected factor and matched resistances", "Berücksichtigte Verschiebung, gewählten Beiwert und zugeordnete Widerstände dokumentieren", QuantityKind::Force, 0.0, 0.0, String::new()).status(CheckStatus::UnverifiedBasis);
+    let unresolved = || Row::evidence("evidence", "Document the assessed displacement, selected factor and matched resistances", "Berücksichtigte Verschiebung, gewählten Beiwert und zugeordnete Widerstände dokumentieren", CheckStatus::UnverifiedBasis, LocalizedCopy::new("", ""));
     let source = q.t("tank_uls_source").unwrap_or("").trim();
     if source.is_empty() {
         return Ok(vec![unresolved()]);
@@ -643,7 +736,7 @@ pub fn tank_piping_uls(q: &Inputs<'_>) -> Outcome {
                 return Ok(vec![unresolved()]);
             };
             rows.push(Row::new("minimum-displacement", "Minimum imposed relative displacement", "Mindestens anzusetzende Relativverschiebung", QuantityKind::Length, minimum, 0.0,
-                format!("Δ = (x / 500 m) × d_g = {minimum:.6} m; source/Quelle: {source}.")).status(CheckStatus::Info));
+                format!("Δ = (x / 500 m) × d_g = {minimum:.6} m")).cited(source).status(CheckStatus::Info));
             Some(minimum)
         }
         Ok("project") => None,
@@ -653,7 +746,7 @@ pub fn tank_piping_uls(q: &Inputs<'_>) -> Outcome {
     let result = tank_attachment::piping_connection_uls(source, applied, minimum, q.n("tank_uls_overstrength").ok(), q.n("tank_uls_pipe_resistance").ok(), q.n("tank_uls_connection_resistance").ok());
     rows.push(match result {
         Some((demand, limit)) => Row::new("connection-yielding", "Piping overstrength against tank connection yield limit", "Überfestigkeit der Rohrleitung gegen Fließgrenze des Tankanschlusses", QuantityKind::Force, demand, limit,
-            format!("γp2 × R_pipe = {demand:.3} N; R_connection = {limit:.3} N; Δ = {:.6} m; source/Quelle: {source}.", applied.unwrap_or_default())),
+            format!("γp2 × R_pipe = {demand:.3} N; R_connection = {limit:.3} N; Δ = {:.6} m", applied.unwrap_or_default())).cited(source),
         None => unresolved(),
     });
     Ok(rows)
@@ -701,7 +794,7 @@ pub fn tank_freeboard(q: &Inputs<'_>) -> Outcome {
     let row = match assessment {
         Assessment::Freeboard { wave, available } => {
             let comparison = Row::new("freeboard", "Wave height against available freeboard", "Wellenhöhe gegen vorhandenes Freibord",
-                QuantityKind::Length, wave, available, format!("d = {wave:.3} m; h = {available:.3} m; source/Quelle: {source}."));
+                QuantityKind::Length, wave, available, format!("d = {wave:.3} m; h = {available:.3} m")).cited(source);
             if wave == 0.0 { comparison.status(CheckStatus::Info) } else { comparison }
         }
         Assessment::Roof => Row::evidence("roof", "Roof uplift protection", "Dachwiderstand gegen Aufwärtsdruck", CheckStatus::Pass,
@@ -741,19 +834,18 @@ pub fn tank_shell_buckling(q: &Inputs<'_>) -> Outcome {
         };
         let details = format!("{formula}: σm = {:.3} MPa; σlim = {:.3} MPa", stress / 1e6, limit / 1e6);
         if limit == 0.0 {
-            let status = if stress == 0.0 { CheckStatus::Pass } else { CheckStatus::Fail };
-            return Row::evidence(key, en, de, status, LocalizedCopy::new(format!("{details}. Source: {source}."),
-                format!("{details}. Quelle: {source}.")));
+            return Row::evidence(key, en, de, CheckStatus::Fail, LocalizedCopy::new(format!("{details}. Source: {source}."),
+                format!("{}. Quelle: {source}.", german_steps(&details))));
         }
-        Row::new(key, en, de, QuantityKind::Stress, stress, limit, format!("{details}. Source/Quelle: {source}."))
+        Row::new(key, en, de, QuantityKind::Stress, stress, limit, details).cited(source)
     };
     Ok(vec![
         comparison("elastic-buckling", "Elastic shell buckling", "Elastisches Schalenbeulen",
-            number("tank_shell_elastic_demand").zip(elastic), "A.62–A.68",
+            number("tank_shell_elastic_demand").filter(|stress| *stress > 0.0).zip(elastic), "A.62–A.68",
             LocalizedCopy::new("Document the cylindrical section, fabrication quality and compressive demand at the minimum seismic pressure. The normalized pressure must be below 5.",
                 "Zylindrischen Schnitt, Ausführungsqualität und Druckbeanspruchung beim kleinsten seismischen Innendruck dokumentieren. Der normierte Innendruck muss unter 5 liegen.")),
         comparison("elastic-plastic-collapse", "Elastic-plastic shell collapse", "Elastisch-plastisches Schalenversagen",
-            number("tank_shell_plastic_demand").zip(plastic), "A.69",
+            number("tank_shell_plastic_demand").filter(|stress| *stress > 0.0).zip(plastic), "A.69",
             LocalizedCopy::new("Document the cylindrical section and compressive demand at the maximum seismic pressure. The corresponding hoop stress must be within the yield limit.",
                 "Zylindrischen Schnitt und Druckbeanspruchung beim größten seismischen Innendruck dokumentieren. Die resultierende Umfangsspannung darf die Streckgrenze nicht überschreiten.")),
     ])
@@ -776,10 +868,10 @@ pub fn tank_base_plate_rotation(q: &Inputs<'_>) -> Outcome {
             let rule = format!("A.61: θ = 2w/L − w/(2R) = {demand:.6} rad; θlim = {capacity:.6} rad.");
             let details = if basis == "annex-020" {
                 LocalizedCopy::new(format!("{rule} The documented 0.05 steel strain and 2s plastic hinge give 0.20 rad. Source: {source}."),
-                    format!("{rule} Die dokumentierte Stahldehnung 0,05 und Gelenklänge 2s ergeben 0,20 rad. Quelle: {source}."))
+                    format!("{} Die dokumentierte Stahldehnung 0,05 und Gelenklänge 2s ergeben 0,20 rad. Quelle: {source}.", german_steps(&rule)))
             } else {
                 LocalizedCopy::new(format!("{rule} Uplift assessment: {source}. Rotation capacity: {capacity_source}."),
-                    format!("{rule} Nachweis zum Abheben: {source}. Rotationskapazität: {capacity_source}."))
+                    format!("{} Nachweis zum Abheben: {source}. Rotationskapazität: {capacity_source}.", german_steps(&rule)))
             };
             let mut row = Row::new("hinge-rotation", "Plastic hinge rotation (rad)", "Plastische Gelenkrotation (rad)",
                 QuantityKind::Dimensionless, demand, capacity, String::new())
@@ -846,7 +938,7 @@ pub fn tank_base_plate_membrane(q: &Inputs<'_>) -> Outcome {
             let rule = format!("A.60: σrb = {:.6} MPa.", stress / 1e6);
             let mut row = Row::new("radial-membrane", "Radial membrane stress estimate", "Geschätzte radiale Membranspannung",
                 QuantityKind::Stress, stress, 0.0, String::new()).status(CheckStatus::Info);
-            row.steps = LocalizedCopy::new(format!("{rule} Source: {source}."), format!("{rule} Quelle: {source}."));
+            row.steps = LocalizedCopy::new(format!("{rule} Source: {source}."), format!("{} Quelle: {source}.", german_steps(&rule)));
             row
         }
         Assessment::AnalysisRequired => Row::evidence("bending-model", "Plate bending governs", "Plattenbiegung ist maßgebend", CheckStatus::UnverifiedBasis,
@@ -875,26 +967,26 @@ pub fn pipe_support_seismic_factor(q: &Inputs<'_>) -> Outcome {
     let pipe = if let Some(selected) = assessment.selected_q {
         let status = if selected <= maximum { CheckStatus::Pass } else { CheckStatus::Fail };
         Row::new("pipe-q", "Selected pipeline behaviour factor", "Gewählter Verhaltensbeiwert der Rohrleitung",
-            QuantityKind::Dimensionless, selected, maximum, format!("q = {selected:.3}; qmax = {maximum:.1}; source/Quelle: {source}.")).status(status)
+            QuantityKind::Dimensionless, selected, maximum, format!("q = {selected:.3}; qmax = {maximum:.1}")).cited(source).status(status)
     } else {
         Row::evidence("pipe-q", "Selected pipeline behaviour factor", "Gewählter Verhaltensbeiwert der Rohrleitung",
             CheckStatus::UnverifiedBasis, LocalizedCopy::new(format!("Record the q used in the analysis. The section allows up to {maximum:.1}."),
-                format!("Den in der Berechnung verwendeten Wert q erfassen. Der Querschnitt erlaubt bis zu {maximum:.1}.")))
+                format!("Den in der Berechnung verwendeten Wert q erfassen. Der Querschnitt erlaubt bis zu {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{maximum:.1}")))))
     };
     let mut rows = vec![pipe];
     if let Some(factor) = assessment.amplification {
         rows.push(Row::new("support-amplification", "Amplification of the analysed support effect", "Überhöhung der berechneten Auflagerbeanspruchung",
-            QuantityKind::Dimensionless, factor, 0.0, format!("(1 + q)/2 = {factor:.3}; source/Quelle: {source}.")).status(CheckStatus::Info));
+            QuantityKind::Dimensionless, factor, 0.0, format!("(1 + q)/2 = {factor:.3}")).cited(source).status(CheckStatus::Info));
     }
     let support = if let Some((force, resistance)) = assessment.support {
-        let details = format!("FEd = {:.3} kN; FRd = {:.3} kN; source/Quelle: {source}.", force / 1000.0, resistance / 1000.0);
+        let details = format!("FEd = {:.3} kN; FRd = {:.3} kN", force / 1000.0, resistance / 1000.0);
         if resistance == 0.0 {
             let status = if force == 0.0 { CheckStatus::Pass } else { CheckStatus::Fail };
             Row::evidence("support-resistance", "Amplified support force against design resistance", "Überhöhte Auflagerkraft gegen Bemessungswiderstand",
-                status, LocalizedCopy::new(details.clone(), details))
+                status, LocalizedCopy::new(&details, german_steps(&details))).cited(source)
         } else {
             Row::new("support-resistance", "Amplified support force against design resistance", "Überhöhte Auflagerkraft gegen Bemessungswiderstand",
-                QuantityKind::Force, force, resistance, details)
+                QuantityKind::Force, force, resistance, details).cited(source)
         }
     } else {
         Row::evidence("support-resistance", "Amplified support force against design resistance", "Überhöhte Auflagerkraft gegen Bemessungswiderstand",
@@ -1004,7 +1096,7 @@ pub fn pipe_joint_tightness(q: &Inputs<'_>) -> Outcome {
             let [joint, analysis, qualification] = references;
             explanation = LocalizedCopy::new(
                 format!("{evidence_en} {joint} ({analysis}, {qualification}), Δ = {axial:.6} m, |θ| = {rotation:.6} rad."),
-                format!("{evidence_de} {joint} ({analysis}, {qualification}), Δ = {axial:.6} m, |θ| = {rotation:.6} rad."),
+                format!("{evidence_de} {joint} ({analysis}, {qualification}), Δ = {} m, |θ| = {} rad.", semio_s_plugin_norm_compliance::german_number(format_args!("{axial:.6}")), semio_s_plugin_norm_compliance::german_number(format_args!("{rotation:.6}"))),
             );
         }
     }
@@ -1029,7 +1121,7 @@ pub fn pipe_lateral_force_acceleration(q: &Inputs<'_>) -> Outcome {
             "Untersuchtes Auflager und Richtung bezeichnen. Dann den maßgebenden Spektralhöchstwert am Auflager oder die gesondert begründete projektbezogene Beschleunigung mit ihrer Grundlage angeben.")),
         Assessment::SupportSpectrum { peak, applied } => (CheckStatus::Info, Some(applied), LocalizedCopy::new(
             format!("The accepted support-spectrum value is 1.5 × {peak:.3} m/s² = {applied:.3} m/s² ({reference})."),
-            format!("Der zulässige Spektralwert am Auflager beträgt 1,5 × {peak:.3} m/s² = {applied:.3} m/s² ({reference})."))),
+            format!("Der zulässige Spektralwert am Auflager beträgt 1,5 × {} m/s² = {} m/s² ({reference}).", semio_s_plugin_norm_compliance::german_number(format_args!("{peak:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{applied:.3}"))))),
         Assessment::ProjectJustified(applied) => (CheckStatus::Info, Some(applied), LocalizedCopy::new(
             format!("Applied project acceleration from the separate justification ({reference}, {justification})."),
             format!("Angesetzte Projektbeschleunigung aus der gesonderten Begründung ({reference}, {justification})."))),

@@ -1,0 +1,5 @@
+# Surface action restoration
+
+`Interpreter/🌉️scene-host-contract/surface-action.ts` was missing while Paint2d, World3d, Canvas, Board, map, text, table and other hosts imported `surfaceActionArgs`. Existing host calls and World3d interaction assertions establish `surfaceId` and optional window `windowId`. The restored function copies the action payload and binds those actual host identities, preserving a supplied empty window identifier and leaving the payload unmodified. The source bytes of the earlier missing module were not recovered; this is a contract-based restoration.
+
+The neutral fixture was red on missing import and passes the Ajv-validated SQLite JSON-merge oracle after restoration. The mounted World3d keyboard regression passed 1/1. The actual Paint2d pending-import suite passed with the repository-managed Playwright browser path; its first run lacked that path and failed only its Chromium launch. The jsdom run logs the existing unimplemented canvas warnings. No full renderer build or authored candidate browser run was performed.

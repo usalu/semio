@@ -1,0 +1,734 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️corner-radii.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️corner-radii.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️corner-radii.json	2026-12-23 03:44:56
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️corner-radii.json	2026-12-23 03:45:30
+@@ -23,11 +23,10 @@
+         1,
+         3
+       ],
+-      "volume": 459.31298,
+-      "tolerance": 0.001,
+-      "notices": [
+-        "blend.corner-radius-ramp"
+-      ]
++      "volume": 459.63,
++      "tolerance": 0.0003,
++      "notices": [],
++      "compound": true
+     },
+     {
+       "id": "one-smaller-two-larger",
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:44:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:45:30
+@@ -780,6 +780,9 @@
+ // #endregion 🔖️OneShot
+ 
+ #[cfg(test)]
++#[path = "../🧪️tests/⚖️corner-three-radii/🦀️.rs"]
++mod corner_three_radii_tests;
++#[cfg(test)]
+ #[path = "../🧪️tests/⚖️corner-canal/🦀️.rs"]
+ mod corner_canal_tests;
+ #[cfg(test)]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-radii/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-radii/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-radii/🟦️.test.ts	2026-12-23 03:44:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-radii/🟦️.test.ts	2026-12-23 03:45:30
+@@ -53,7 +53,7 @@
+ });
+ 
+ test("the recorded volumes agree with the hull of the rolling balls", () => {
+-  for (const row of law.rows.filter((row) => !("canal" in row))) {
++  for (const row of law.rows.filter((row) => !("canal" in row) && !("compound" in row))) {
+     const [x, y, large] = ((row as { built?: number[] }).built ?? row.radii) as Vec3;
+     expect(Math.abs(volume(x, y, large) - row.volume) / row.volume).toBeLessThan(2e-4);
+   }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🟦️.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🟦️.test.ts	2026-12-23 03:45:30
+@@ -0,0 +1,44 @@
++/** 🫧️ Dense-mesh Manifold oracle for the three-radius corner: https://github.com/elalish/manifold */
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import law from "../🧫️fixtures/🧭️corner-radii/🔣️.json";
++
++const wasm = await loadManifold();
++wasm.setup();
++const { Manifold } = wasm;
++type Vec3 = [number, number, number];
++
++/** 📐️ The box as the opening by the smaller ball of the body the two larger cylinders leave: its core dilated by that ball. */
++function volume([large, middle, small]: Vec3, [u, v, w]: Vec3, sections: number, segments: number): number {
++  const sphere = Array.from({ length: segments + 1 }, (_, i) => -Math.PI / 2 + (Math.PI * i) / segments).flatMap((latitude) =>
++    Array.from({ length: 2 * segments }, (_, j): Vec3 => {
++      const longitude = (Math.PI * j) / segments;
++      return [Math.cos(latitude) * Math.cos(longitude), Math.cos(latitude) * Math.sin(longitude), Math.sin(latitude)];
++    }),
++  );
++  const near = (radius: number, height: number): number => (height < radius ? radius - Math.sqrt(Math.max((radius - small) ** 2 - (radius - height) ** 2, 0)) : small);
++  const beyond = 2 * Math.max(u, v, w);
++  const core: Vec3[] = [[small, small, beyond], [beyond, small, beyond], [small, beyond, beyond], [beyond, beyond, beyond]];
++  for (let i = 0; i <= sections; i++) {
++    const rise = Math.sin(((Math.PI / 2) * i) / sections);
++    for (const height of [middle - (middle - small) * rise, large - (large - small) * rise]) {
++      const first = near(large, height);
++      const second = near(middle, height);
++      core.push([first, second, height], [beyond, second, height], [first, beyond, height], [beyond, beyond, height]);
++    }
++  }
++  const hull = Manifold.hull(core.flatMap((c) => sphere.map((s): Vec3 => [c[0] + small * s[0], c[1] + small * s[1], c[2] + small * s[2]])));
++  const solid = hull.trimByPlane([-1, 0, 0], -u).trimByPlane([0, -1, 0], -v).trimByPlane([0, 0, -1], -w);
++  const result = solid.volume();
++  solid.delete();
++  hull.delete();
++  return result;
++}
++
++test("three radii have the volume of the dense mesh", () => {
++  const row = law.rows.find((row) => "compound" in row)!;
++  const [width, depth, height] = law.box as Vec3;
++  const [second, small, large] = row.radii as Vec3;
++  const measured = volume([large, second, small], [width, height, depth], 48, 32);
++  expect(Math.abs(measured - row.volume) / row.volume).toBeLessThan(3e-4);
++});
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🦀️.rs	2026-12-23 03:45:30
+@@ -0,0 +1,63 @@
++//! 🌀️ Radii 3, 2 and 1 at each of the eight corners of a box: a torus piece and a canal face, both touching
++//! their neighbours with the unit ball.
++
++use super::super::*;
++use super::*;
++use semio_framework_3d_brep_surface::Surface;
++use serde_json::Value;
++
++const LAW: &str = include_str!("../🧫️fixtures/🧭️corner-radii/🔣️.json");
++
++#[test]
++fn every_box_corner_of_three_radii_has_an_exact_torus_and_canal() {
++    let law: Value = serde_json::from_str(LAW).unwrap();
++    let size = [0, 1, 2].map(|axis| law["box"][axis].as_f64().unwrap());
++    for index in 0..8usize {
++        let corner = [0, 1, 2].map(|axis| if index >> axis & 1 == 1 { size[axis] } else { 0.0 });
++        let mut kernel = Brep::new();
++        let shape = kernel.box_prim_sync(size[0], size[1], size[2]).unwrap();
++        let mut edges: Vec<Option<GeometryHandle>> = vec![None; 3];
++        for handle in kernel.deconstruct_sync(&shape).unwrap().edges {
++            let bounds = kernel.bounds_sync(&handle).unwrap();
++            let axis = (0..3).find(|&i| bounds.max[i] - bounds.min[i] > 1e-3).unwrap();
++            if (0..3).all(|i| i == axis || (bounds.min[i] - corner[i]).abs() < 1e-3) {
++                edges[axis] = Some(handle);
++            }
++        }
++        let edges = edges.into_iter().map(Option::unwrap).collect();
++        let blended = kernel.run_operation_noticed_sync(BrepOperation::FilletEdges { shape, edges, radius: 0.0, tangent_chain: false, radii: vec![2.0, 1.0, 3.0] }).unwrap();
++        assert!(blended.notices.is_empty(), "{corner:?}");
++        let body = &kernel.native.body;
++        let solid = kernel.native.solid_id(&blended.value[0]).unwrap();
++        let surfaces: Vec<&Surface> = body.solid_faces(solid).into_iter().map(|face| body.surfaces.get(body.faces.get(face).unwrap().surface).unwrap()).collect();
++        assert_eq!(surfaces.iter().filter(|surface| matches!(surface, Surface::Torus { major_radius, minor_radius, .. } if (major_radius - 2.0).abs() < 1e-9 && (minor_radius - 1.0).abs() < 1e-9)).count(), 1, "{corner:?}");
++        let canal = surfaces.iter().find(|surface| matches!(surface, Surface::Nurbs { .. })).unwrap();
++        for step in 0..32 {
++            let u = f64::from(step) / 32.0;
++            let theta = std::f64::consts::FRAC_PI_2 * u;
++            let across = ((3.0 + theta.sin()) / (1.0 + theta.sin())).sqrt();
++            let center = [3.0 - theta.cos() * across, 2.0 - theta.sin(), 2.0 - theta.cos()];
++            for v in [0.0, 0.5, 1.0] {
++                let at = canal.eval(v, u);
++                let at = [at.x, at.y, at.z];
++                let local = [0, 1, 2].map(|i| (at[i] - corner[i]).abs());
++                let off: f64 = (0..3).map(|i| (local[i] - center[i]).powi(2)).sum::<f64>().sqrt();
++                assert!((off - 1.0).abs() < 1e-7, "{corner:?} {u} {v}: {off}");
++                if v == 0.5 {
++                    continue;
++                }
++                let on_large = (local[0] - 3.0).hypot(local[1] - 3.0);
++                let on_middle = (local[1] - 2.0).hypot(local[2] - 2.0);
++                let radial = if (on_large - 3.0).abs() < 1e-7 {
++                    [(local[0] - 3.0) / 3.0, (local[1] - 3.0) / 3.0, 0.0]
++                } else {
++                    assert!((on_middle - 2.0).abs() < 1e-7, "{corner:?} {u} {v}: {on_large} {on_middle}");
++                    [0.0, (local[1] - 2.0) / 2.0, (local[2] - 2.0) / 2.0]
++                };
++                let normal = canal.normal(v, u).unwrap();
++                let along: f64 = [normal.x, normal.y, normal.z].iter().zip(radial).map(|(n, r)| n.abs() * r.abs()).sum();
++                assert!((along - 1.0).abs() < 1e-6, "{corner:?} {u} {v}: {along}");
++            }
++        }
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🧭️corner-radii/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🧭️corner-radii/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🧭️corner-radii/🔣️.json	2026-12-23 03:44:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🧭️corner-radii/🔣️.json	2026-12-23 03:45:30
+@@ -23,11 +23,10 @@
+         1,
+         3
+       ],
+-      "volume": 459.31298,
+-      "tolerance": 0.001,
+-      "notices": [
+-        "blend.corner-radius-ramp"
+-      ]
++      "volume": 459.63,
++      "tolerance": 0.0003,
++      "notices": [],
++      "compound": true
+     },
+     {
+       "id": "one-smaller-two-larger",
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 03:44:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 03:45:30
+@@ -23,7 +23,9 @@
+     pub(super) edges: BTreeMap<EdgeId, EdgeId>,
+     pub(super) ranges: BTreeMap<EdgeId, (f64, f64)>,
+     pub(super) tangency: BTreeMap<(EdgeId, usize), (EdgeId, bool)>,
+-    pub(super) ends: BTreeMap<(EdgeId, usize), (EdgeId, bool)>,
++    pub(super) ends: BTreeMap<(EdgeId, usize), Vec<(EdgeId, bool)>>,
++    pub(super) rings: BTreeMap<VertexId, Vec<Vec<(EdgeId, bool)>>>,
++    pub(super) splices: BTreeMap<VertexId, (EdgeId, bool)>,
+ }
+ 
+ /// 🎨️ A curve's midpoint and travel direction over `range`.
+@@ -44,6 +46,12 @@
+         id
+     }
+ 
++    /// 🧵️ The result edge of one stretch of a corner or patch end, flagged when it runs against it.
++    pub(super) fn piece(&mut self, body: &mut Body, (curve, range, against): &Piece, rec: &mut OpRecorder) -> Option<(EdgeId, bool)> {
++        let ends = [self.vertex(body, curve.eval(range.0), rec), self.vertex(body, curve.eval(range.1), rec)];
++        self.edge(body, curve, None, *range, ends, rec).map(|(edge, reversed)| (edge, reversed != *against))
++    }
++
+     /// 🎨️ The result edge running over `range` of `curve`: `None` when it has vanished, the edge
+     /// already there when one coincides with it.
+     pub(super) fn edge(&mut self, body: &mut Body, curve: &Curve3, stored: Option<Curve3Id>, range: (f64, f64), [v0, v1]: [VertexId; 2], rec: &mut OpRecorder) -> Option<(EdgeId, bool)> {
+@@ -497,31 +505,36 @@
+                     let id = self.minted.vertex(body, point, rec);
+                     corner.verts.insert(face, id);
+                 }
++                if let Some(compound) = &corner.compound {
++                    let vertex = self.incident[unit.index].0;
++                    let rings = compound.rings.iter().map(|(_, ring)| ring.iter().filter_map(|piece| self.minted.piece(body, piece, rec)).collect()).collect();
++                    self.minted.rings.insert(vertex, rings);
++                    if let Some(fresh) = compound.splice.as_ref().and_then(|(_, piece)| self.minted.piece(body, piece, rec)) {
++                        self.minted.splices.insert(vertex, fresh);
++                    }
++                }
+             }
+             CARRIED => mint_carried_edge(body, self.carried[unit.index], &self.corners, &self.solid_faces, &mut self.minted, rec)?,
+             SEAMS => {
+                 let edge = self.selected[unit.index];
+                 let patch = &self.patches[&edge];
+                 for i in 0..2 {
+-                    let v0 = self.corners[&patch.end_vertex[0]].verts[&patch.faces[i]];
+-                    let v1 = self.corners[&patch.end_vertex[1]].verts[&patch.faces[i]];
+-                    if let Some(fresh) = self.minted.edge(body, &patch.tangency(i), None, patch.run[i], [v0, v1], rec) {
++                    let tangency = patch.tangency(i);
++                    let v0 = self.minted.vertex(body, tangency.eval(patch.run[i].0), rec);
++                    let v1 = self.minted.vertex(body, tangency.eval(patch.run[i].1), rec);
++                    if let Some(fresh) = self.minted.edge(body, &tangency, None, patch.run[i], [v0, v1], rec) {
+                         self.minted.tangency.insert((edge, i), fresh);
+                     }
+                 }
+                 for slot in 0..2 {
+                     if patch.closed && slot == 1 {
+-                        if let Some(&seam) = self.minted.ends.get(&(edge, 0)) {
++                        if let Some(seam) = self.minted.ends.get(&(edge, 0)).cloned() {
+                             self.minted.ends.insert((edge, 1), seam);
+                         }
+                         continue;
+                     }
+-                    let (curve, range) = patch.end_curve(slot);
+-                    let v0 = self.corners[&patch.end_vertex[slot]].verts[&patch.faces[0]];
+-                    let v1 = self.corners[&patch.end_vertex[slot]].verts[&patch.faces[1]];
+-                    if let Some(fresh) = self.minted.edge(body, &curve, None, range, [v0, v1], rec) {
+-                        self.minted.ends.insert((edge, slot), fresh);
+-                    }
++                    let fresh: Vec<(EdgeId, bool)> = patch.end_pieces(slot).iter().filter_map(|piece| self.minted.piece(body, piece, rec)).collect();
++                    self.minted.ends.insert((edge, slot), fresh);
+                 }
+             }
+             FACES => {
+@@ -538,7 +551,11 @@
+             }
+             CORNER_FACES => {
+                 let vertex = self.incident[unit.index].0;
+-                if self.corners[&vertex].corner_surface.is_some() {
++                if let Some(compound) = &self.corners[&vertex].compound {
++                    for ((surface, _), ring) in compound.rings.iter().zip(&self.minted.rings[&vertex]) {
++                        self.faces.push(build_ring_face(body, surface, ring, rec)?);
++                    }
++                } else if self.corners[&vertex].corner_surface.is_some() {
+                     self.faces.push(build_corner_face(body, vertex, &self.corners[&vertex], &self.patches, &self.minted, rec)?);
+                 }
+             }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🌀️corner-three-radii/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🌀️corner-three-radii/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🌀️corner-three-radii/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🌀️corner-three-radii/🦀️.rs	2026-12-23 03:45:30
+@@ -0,0 +1,105 @@
++//! 🌀️ The exact corner of a right box corner where blends of three radii `R1 > R2 > r` meet. The ball of
++//! radius `r` leaves the straight blend of the smallest edge at depth `R1`, then rests on the largest
++//! cylinder and the flat face of the middle edge along a circular arc of radius `R1 − r` (a torus piece),
++//! and from depth `R2` on touches both cylinders (a canal surface) until it rests on the shared face, where
++//! the two contact curves meet. See [`super`] and https://en.wikipedia.org/wiki/Canal_surface.
++
++use super::*;
++
++/// 🧵️ A stretch of an edge a corner asks for: the curve, its parameter range and whether it is walked
++/// against that range.
++pub(super) type Piece = (Curve3, (f64, f64), bool);
++
++/// 🧩️ A corner of more than one face.
++#[derive(Default)]
++pub(super) struct Compound {
++    /// 🧵️ Patch ends of several stretches, each from the patch's first face to its second.
++    pub(super) chains: BTreeMap<EdgeId, Vec<Piece>>,
++    /// 🪡️ The curve a face of the solid gains between the two blends it carries.
++    pub(super) splice: Option<(FaceId, Piece)>,
++    /// 🎭️ The corner faces, each with its ring counter-clockwise in its own `(u, v)`.
++    pub(super) rings: Vec<(Surface, Vec<Piece>)>,
++}
++
++/// 🌀️ The corner of `incident`, or `None` when the radii or faces are not of that shape.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub(super) fn three_radii_corner(body: &Body, vertex: VertexId, incident: &[EdgeId], patches: &BTreeMap<EdgeId, Patch>) -> Result<Option<Corner>, KernelError> {
++    let &[first, second, third] = incident else { return Ok(None) };
++    let mut sorted = [(first, 0.0), (second, 0.0), (third, 0.0)];
++    for entry in &mut sorted {
++        let Surface::Cylinder { radius, .. } = patches[&entry.0].surface else { return Ok(None) };
++        entry.1 = radius;
++    }
++    sorted.sort_by(|a, b| b.1.total_cmp(&a.1));
++    let [(one, large), (two, middle), (least, radius)] = sorted;
++    if !(large > middle + WELD && middle > radius + WELD) {
++        return Ok(None);
++    }
++    let Some(top) = patches[&one].faces.into_iter().find(|face| patches[&two].faces.contains(face)) else { return Ok(None) };
++    let side = |edge: EdgeId| patches[&edge].faces.into_iter().find(|&face| face != top).ok_or_else(|| KernelError::Operation("blend: a corner edge lost its side face".into()));
++    let (side_one, side_two) = (side(one)?, side(two)?);
++    if !patches[&least].faces.contains(&side_one) || !patches[&least].faces.contains(&side_two) {
++        return Ok(None);
++    }
++    let origin = body.vertices.get(vertex).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
++    let (m, n1, n2) = (outward_normal_at(body, top, origin)?, outward_normal_at(body, side_one, origin)?, outward_normal_at(body, side_two, origin)?);
++    if [m.dot(n1), m.dot(n2), n1.dot(n2)].iter().any(|cosine| cosine.abs() > DIR_EPS) {
++        return Ok(None);
++    }
++    let at = |d1: f64, d2: f64, depth: f64| origin - n1 * d1 - n2 * d2 - m * depth;
++    let (a1, a2) = (large - radius, middle - radius);
++    let drop = large - middle;
++    let sweep = (drop / a1).asin();
++    let inset = large - (a1 * a1 - drop * drop).sqrt();
++    let points = BTreeMap::from([(side_one, at(0.0, radius, large)), (side_two, at(radius, 0.0, large)), (top, at(large, middle, 0.0))]);
++    let mut corner = Corner { points, verts: BTreeMap::new(), runs: BTreeMap::new(), cap: None, corner_surface: None, corner_edges: incident.to_vec(), trims: BTreeMap::new(), compound: None };
++    for (edge, face, point) in [
++        (least, side_one, corner.points[&side_one]),
++        (least, side_two, corner.points[&side_two]),
++        (one, side_one, corner.points[&side_one]),
++        (one, top, corner.points[&top]),
++        (two, side_two, at(inset, 0.0, middle)),
++        (two, top, corner.points[&top]),
++    ] {
++        let patch = &patches[&edge];
++        let i = usize::from(patch.faces[1] == face);
++        corner.runs.insert((edge, face), tangency_param(patch, i, point)?);
++    }
++
++    let start = n1;
++    let end = n1 * sweep.cos() + m * sweep.sin();
++    let forward = n2.cross(n1).dot(m) > 0.0;
++    let x = if forward { start } else { end };
++    let torus = Surface::Torus { frame: Frame3 { origin: at(large, radius, large), x, y: n2.cross(x), z: n2 }, major_radius: a1, minor_radius: radius };
++    let lateral = torus.isocurve(IsoDirection::V, 0.0);
++    let flat = torus.isocurve(IsoDirection::V, FRAC_PI_2);
++    let torus_ring = vec![
++        (lateral.clone(), (0.0, sweep), false),
++        (torus.isocurve(IsoDirection::U, sweep), (0.0, FRAC_PI_2), false),
++        (flat.clone(), (0.0, sweep), true),
++        (torus.isocurve(IsoDirection::U, 0.0), (0.0, FRAC_PI_2), true),
++    ];
++
++    let (canal, at_one) = canal_surface(radius, |theta| {
++        let across = (a2 * (a1 + drop + a2 * theta.sin()) / (1.0 + theta.sin())).sqrt();
++        let (d1, d2, depth) = (large - theta.cos() * across, middle - a2 * theta.cos(), middle - a2 * theta.sin());
++        let first = (n1 * (large - d1) + m * (large - depth)) * (1.0 / a1);
++        (at(d1, d2, depth), first, n2 * theta.cos() + m * theta.sin())
++    })?;
++    let contact_one = canal.isocurve(IsoDirection::U, at_one);
++    let contact_two = canal.isocurve(IsoDirection::U, 1.0 - at_one);
++    let canal_ring = vec![
++        (canal.isocurve(IsoDirection::V, 0.0), (0.0, 1.0), false),
++        (canal.isocurve(IsoDirection::U, 1.0), (0.0, 1.0), false),
++        (canal.isocurve(IsoDirection::U, 0.0), (0.0, 1.0), true),
++    ];
++
++    let mut largest = vec![(lateral, (0.0, sweep), !forward), (contact_one, (0.0, 1.0), false)];
++    if patches[&one].faces[0] != side_one {
++        largest.reverse();
++        largest.iter_mut().for_each(|piece| piece.2 = !piece.2);
++    }
++    let chains = BTreeMap::from([(one, largest), (two, vec![(contact_two, (0.0, 1.0), patches[&two].faces[0] != side_two)])]);
++    corner.compound = Some(Box::new(Compound { chains, splice: Some((side_two, (flat, (0.0, sweep), false))), rings: vec![(torus, torus_ring), (canal, canal_ring)] }));
++    Ok(Some(corner))
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs	2026-12-23 03:44:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs	2026-12-23 03:45:30
+@@ -41,6 +41,10 @@
+     patch.run = run;
+     for slot in 0..2 {
+         let (a, b) = (at(&ends, slot, 0), at(&ends, slot, 1));
++        if let Some(chain) = corners[&ends[slot]].compound.as_ref().and_then(|compound| compound.chains.get(&edge)) {
++            patch.ends[slot] = EndTrim::Chain(chain.clone());
++            continue;
++        }
+         if let Some(contact) = corners[&ends[slot]].trims.get(&edge) {
+             patch.ends[slot] = EndTrim::Conic(contact.clone());
+             continue;
+@@ -180,9 +184,15 @@
+             if corner.cap == Some(face) {
+                 let patch = &patches[&corner.corner_edges[0]];
+                 let slot = usize::from(patch.end_vertex[1] == end_vertex);
+-                if let Some(&fresh) = minted.ends.get(&(patch.edge, slot)) {
+-                    members.push(blend_member(body, surface, fresh, !patch_end_forward(patch, slot))?);
++                members.extend(end_members(body, surface, minted.ends.get(&(patch.edge, slot)), !patch_end_forward(patch, slot))?);
++            }
++            let spliced = corner.compound.as_ref().and_then(|compound| compound.splice.as_ref()).is_some_and(|(at, _)| *at == face);
++            if let (true, Some(&fresh), Some(tail)) = (spliced, minted.splices.get(&end_vertex), members.last().map(|member| walked(body, member))) {
++                let mut member = blend_member(body, surface, fresh, true)?;
++                if walked(body, &member)?.0 != tail?.1 {
++                    member.forward = !member.forward;
+                 }
++                members.push(member);
+             }
+         }
+     }
+@@ -221,12 +231,18 @@
+     let surface = patch.surface.clone();
+     let tangency = |i: usize| (minted.tangency.get(&(edge, i)), patch_tangency_forward(patch, i));
+     let end = |slot: usize| (minted.ends.get(&(edge, slot)), patch_end_forward(patch, slot));
+-    let entries = if patch.ring_is_ccw() { [tangency(0), end(1), tangency(1), end(0)] } else { [end(0), tangency(1), end(1), tangency(0)] };
+-    let mut members = Vec::with_capacity(4);
+-    for (fresh, forward) in entries {
+-        if let Some(&fresh) = fresh {
+-            members.push(blend_member(body, &surface, fresh, forward)?);
+-        }
++    let tangent = |i: usize| {
++        let (fresh, forward) = tangency(i);
++        fresh.map(|&fresh| blend_member(body, &surface, fresh, forward)).into_iter().collect::<Result<Vec<_>, _>>()
++    };
++    let across = |slot: usize| {
++        let (fresh, forward) = end(slot);
++        end_members(body, &surface, fresh, forward)
++    };
++    let entries = if patch.ring_is_ccw() { [tangent(0), across(1), tangent(1), across(0)] } else { [across(0), tangent(1), across(1), tangent(0)] };
++    let mut members = Vec::with_capacity(5);
++    for entry in entries {
++        members.extend(entry?);
+     }
+     if vanished(&members) {
+         return Ok(None);
+@@ -246,11 +262,10 @@
+     for &edge in &corner.corner_edges {
+         let patch = &patches[&edge];
+         let slot = usize::from(patch.end_vertex[1] == vertex);
+-        let Some(&fresh) = minted.ends.get(&(edge, slot)) else { continue };
+-        let member = blend_member(body, &surface, fresh, !patch_end_forward(patch, slot))?;
+-        let ent = body.edges.get(member.edge).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
+-        let (from, to) = if member.forward { (ent.v0, ent.v1) } else { (ent.v1, ent.v0) };
+-        pending.push((member, from, to));
++        for member in end_members(body, &surface, minted.ends.get(&(edge, slot)), !patch_end_forward(patch, slot))? {
++            let (from, to) = walked(body, &member)?;
++            pending.push((member, from, to));
++        }
+     }
+     let mut ordered = vec![pending.remove(0)];
+     while !pending.is_empty() {
+@@ -262,6 +277,32 @@
+         return Err(KernelError::Operation("blend: the corner ring does not close".into()));
+     }
+     let mut members: Vec<Member> = ordered.into_iter().map(|(member, _, _)| member).collect();
++    Ok(attach_with_pcurves(body, surface_id, &mut members, &mut [], false, rec))
++}
++
++/// 🧭️ The vertices a member runs from and to.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn walked(body: &Body, member: &Member) -> Result<(VertexId, VertexId), KernelError> {
++    let entity = body.edges.get(member.edge).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
++    Ok(if member.forward { (entity.v0, entity.v1) } else { (entity.v1, entity.v0) })
++}
++
++/// 🧵️ A face's use of a patch end's stretches, walked from the patch's first face to its second when
++/// `forward`, and the other way round otherwise.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn end_members(body: &Body, surface: &Surface, stretches: Option<&Vec<(EdgeId, bool)>>, forward: bool) -> Result<Vec<Member>, KernelError> {
++    let mut members = stretches.into_iter().flatten().map(|&fresh| blend_member(body, surface, fresh, forward)).collect::<Result<Vec<_>, _>>()?;
++    if !forward {
++        members.reverse();
++    }
++    Ok(members)
++}
++
++/// 🎭️ One face of a compound corner from its ring of minted edges, already in order.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub(super) fn build_ring_face(body: &mut Body, surface: &Surface, ring: &[(EdgeId, bool)], rec: &mut OpRecorder) -> Result<FaceId, KernelError> {
++    let mut members = ring.iter().map(|&fresh| blend_member(body, surface, fresh, true)).collect::<Result<Vec<_>, _>>()?;
++    let surface_id = body.surfaces.insert(surface.clone());
+     Ok(attach_with_pcurves(body, surface_id, &mut members, &mut [], false, rec))
+ }
+ // #endregion 🔖️Surgery
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔺️blend-corners/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔺️blend-corners/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔺️blend-corners/🦀️.rs	2026-12-23 03:44:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔺️blend-corners/🦀️.rs	2026-12-23 03:45:30
+@@ -16,6 +16,8 @@
+     pub(super) corner_edges: Vec<EdgeId>,
+     /// 🫧️ The end curves of patches that this corner trims otherwise than by a cross-section or a cap.
+     pub(super) trims: BTreeMap<EdgeId, Curve3>,
++    /// 🧩️ A corner of several faces.
++    pub(super) compound: Option<Box<Compound>>,
+ }
+ 
+ /// 🎨️ Every solid edge and face incident to `vertex`.
+@@ -37,7 +39,7 @@
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn tangency_param(patch: &Patch, i: usize, point: Pnt3) -> Result<f64, KernelError> {
++pub(super) fn tangency_param(patch: &Patch, i: usize, point: Pnt3) -> Result<f64, KernelError> {
+     curve_param_at(&patch.tangency(i), point, (f64::NEG_INFINITY, f64::INFINITY)).ok_or_else(|| KernelError::Operation("blend: the corner point does not lie on the patch's own tangency curve".into()))
+ }
+ 
+@@ -60,7 +62,7 @@
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn tangent_joint(body: &Body, vertex: VertexId, incident: &[EdgeId], patches: &BTreeMap<EdgeId, Patch>) -> Result<Option<Corner>, KernelError> {
+     let position = body.vertices.get(vertex).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
+-    let mut corner = Corner { points: BTreeMap::new(), verts: BTreeMap::new(), runs: BTreeMap::new(), cap: None, corner_surface: None, corner_edges: incident.to_vec(), trims: BTreeMap::new() };
++    let mut corner = Corner { points: BTreeMap::new(), verts: BTreeMap::new(), runs: BTreeMap::new(), cap: None, corner_surface: None, corner_edges: incident.to_vec(), trims: BTreeMap::new(), compound: None };
+     for edge in incident {
+         let patch = &patches[edge];
+         for i in 0..2 {
+@@ -92,7 +94,7 @@
+ ///   its centre and every end circle is a GREAT circle on it), a planar triangle for a chamfer.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub(super) fn build_corner(body: &Body, vertex: VertexId, incident: &[EdgeId], patches: &BTreeMap<EdgeId, Patch>, solid_faces: &BTreeSet<FaceId>, spec: BlendSpec) -> Result<Corner, KernelError> {
+-    let mut corner = Corner { points: BTreeMap::new(), verts: BTreeMap::new(), runs: BTreeMap::new(), cap: None, corner_surface: None, corner_edges: Vec::new(), trims: BTreeMap::new() };
++    let mut corner = Corner { points: BTreeMap::new(), verts: BTreeMap::new(), runs: BTreeMap::new(), cap: None, corner_surface: None, corner_edges: Vec::new(), trims: BTreeMap::new(), compound: None };
+     if incident.len() == 1 && patches[&incident[0]].closed {
+         let patch = &patches[&incident[0]];
+         for i in 0..2 {
+@@ -122,6 +124,9 @@
+             corner.corner_edges = vec![patch.edge];
+         }
+         3 => {
++            if let Some(compound) = three_radii_corner(body, vertex, incident, patches)? {
++                return Ok(compound);
++            }
+             let mut normals: BTreeMap<FaceId, Vec3> = BTreeMap::new();
+             let vertex_position = body.vertices.get(vertex).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
+             for &face in &star_faces {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs	2026-12-23 03:44:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs	2026-12-23 03:45:30
+@@ -111,11 +111,15 @@
+ 
+ #[path = "🫧️corner-canal/🦀️.rs"]
+ mod corner_canal;
+-use corner_canal::{canal_corner, canals_everywhere};
++use corner_canal::{canal_corner, canal_surface, canals_everywhere};
+ 
++#[path = "🌀️corner-three-radii/🦀️.rs"]
++mod corner_three_radii;
++use corner_three_radii::{Compound, Piece, three_radii_corner};
++
+ #[path = "🔺️blend-corners/🦀️.rs"]
+ mod blend_corners;
+-use blend_corners::{Corner, build_corner, conic_end_trim, corner_surface};
++use blend_corners::{Corner, build_corner, conic_end_trim, corner_surface, tangency_param};
+ 
+ #[path = "⏱️blend-job/🦀️.rs"]
+ mod blend_job;
+@@ -124,7 +128,7 @@
+ 
+ #[path = "🔪️face-surgery/🦀️.rs"]
+ mod face_surgery;
+-use face_surgery::{build_corner_face, build_patch_face, carried_params, mint_carried_edge, rebuild_face, trim_patch};
++use face_surgery::{build_corner_face, build_ring_face, build_patch_face, carried_params, mint_carried_edge, rebuild_face, trim_patch};
+ 
+ #[path = "🕳️hole-clearance/🦀️.rs"]
+ mod hole_clearance;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs	2026-12-23 03:44:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs	2026-12-23 03:45:30
+@@ -51,6 +51,7 @@
+ pub(super) enum EndTrim {
+     Iso(f64),
+     Conic(Curve3),
++    Chain(Vec<Piece>),
+ }
+ 
+ /// 🎨️ One blend patch: its analytic support plus the parametric addresses of its four boundaries.
+@@ -90,12 +91,12 @@
+     pub(super) fn tangency(&self, i: usize) -> Curve3 {
+         self.surface.isocurve(self.cross_dir, self.cross[i])
+     }
+-    /// 🎨️ The end curve at `slot` and its own parameter range, running from `faces[0]`'s tangency
+-    /// point to `faces[1]`'s.
+-    pub(super) fn end_curve(&self, slot: usize) -> (Curve3, (f64, f64)) {
++    /// 🎨️ The stretches of the end at `slot`, running from `faces[0]`'s tangency point to `faces[1]`'s.
++    pub(super) fn end_pieces(&self, slot: usize) -> Vec<Piece> {
+         match &self.ends[slot] {
+-            EndTrim::Iso(w) => (self.surface.isocurve(self.run_dir(), *w), (self.cross[0], self.cross[1])),
+-            EndTrim::Conic(curve) => (curve.clone(), (0.0, 1.0)),
++            EndTrim::Iso(w) => vec![(self.surface.isocurve(self.run_dir(), *w), (self.cross[0], self.cross[1]), false)],
++            EndTrim::Conic(curve) => vec![(curve.clone(), (0.0, 1.0), false)],
++            EndTrim::Chain(pieces) => pieces.clone(),
+         }
+     }
+     /// 🎨️ Whether the ring `[tangency 0, end@hi, tangency 1, end@lo]` walks the patch's `(u, v)`
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🫧️corner-canal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🫧️corner-canal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🫧️corner-canal/🦀️.rs	2026-12-23 03:44:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🫧️corner-canal/🦀️.rs	2026-12-23 03:45:30
+@@ -41,11 +41,23 @@
+     }
+     at.values().filter(|here| here.iter().any(|&(_, radius)| radius != here[0].1)).all(|here| {
+         let &[first, second, third] = here.as_slice() else { return false };
+-        let Some([a, b, c]) = two_and_one([first.1, second.1, third.1]) else { return false };
++        let radii = [first.1, second.1, third.1];
++        let equal = two_and_one(radii);
++        let Some([a, b, c]) = equal.or_else(|| {
++            let mut order = [0, 1, 2];
++            order.sort_by(|&i, &j| radii[j].total_cmp(&radii[i]));
++            (radii[order[0]] > radii[order[1]] + WELD && radii[order[1]] > radii[order[2]] + WELD).then_some(order)
++        }) else {
++            return false;
++        };
+         let faces = [a, b, c].map(|i| edge_faces(body, &solid_faces, here[i].0));
+         let Some(&shared) = faces[0].iter().find(|face| faces[1].contains(face)) else { return false };
+         let Ok((_, up)) = face_plane(body, shared) else { return false };
+-        faces[2].len() == 2 && faces[2].iter().all(|&side| face_plane(body, side).is_ok_and(|(_, normal)| normal.dot(up).abs() <= DIR_EPS))
++        let square = || match faces[2].as_slice() {
++            &[one, other] => matches!((face_plane(body, one), face_plane(body, other)), (Ok((_, first)), Ok((_, second))) if first.dot(second).abs() <= DIR_EPS),
++            _ => false,
++        };
++        (equal.is_some() || square()) && faces[2].len() == 2 && faces[2].iter().all(|&side| face_plane(body, side).is_ok_and(|(_, normal)| normal.dot(up).abs() <= DIR_EPS))
+     })
+ }
+ 
+@@ -59,49 +71,26 @@
+     Some(Curve3::Nurbs { knots, controls, weights })
+ }
+ 
+-/// 🫧️ The canal corner of three blended edges meeting with the given corner `points` and outward face
+-/// `normals`, or `None` when their radii or faces are not of that shape.
++/// 🌀️ The envelope of the balls of `radius` whose centre and two unit contact directions at `θ` in
++/// `[0, π/2]` `section` gives, as a rational spline with `u` across from one contact to the other and
++/// `v = θ / (π/2)`, ending in one point. The second value is the `u` of the first contact, chosen so that the normal points outward.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub(super) fn canal_corner(incident: &[EdgeId], patches: &BTreeMap<EdgeId, Patch>, points: &BTreeMap<FaceId, Pnt3>, normals: &BTreeMap<FaceId, Vec3>) -> Result<Option<Canal>, KernelError> {
++pub(super) fn canal_surface(radius: f64, section: impl Fn(f64) -> (Pnt3, Vec3, Vec3)) -> Result<(Surface, f64), KernelError> {
+     let refused = || KernelError::Operation("blend: no canal surface closes this corner".into());
+-    let &[first, second, third] = incident else { return Ok(None) };
+-    let mut radii = [0.0; 3];
+-    for (slot, edge) in [first, second, third].iter().enumerate() {
+-        let Surface::Cylinder { radius, .. } = patches[edge].surface else { return Ok(None) };
+-        radii[slot] = radius;
+-    }
+-    let Some([a, b, c]) = two_and_one(radii) else { return Ok(None) };
+-    let (large, radius) = (radii[a], radii[c]);
+-    let [one, other] = [incident[a], incident[b]];
+-    let Some(shared) = patches[&one].faces.into_iter().find(|face| patches[&other].faces.contains(face)) else { return Ok(None) };
+-    let side = |edge: EdgeId| patches[&edge].faces.into_iter().find(|&face| face != shared).ok_or_else(refused);
+-    let (side_one, side_other) = (side(one)?, side(other)?);
+-    let (up, n_one, n_other) = (normals[&shared], normals[&side_one], normals[&side_other]);
+-    if n_one.dot(up).abs() > DIR_EPS || n_other.dot(up).abs() > DIR_EPS || 1.0 + n_one.dot(n_other) <= DIR_EPS {
+-        return Ok(None);
+-    }
+-    let inset = large - radius;
+-    let start = points[&side_one] - n_one * radius;
+-    let across = (n_one + n_other) * (inset / (1.0 + n_one.dot(n_other)));
+-    let center = |theta: f64| start - across * (1.0 - theta.cos()) + up * (inset * theta.sin());
+-    let outward = |side: Vec3, theta: f64| side * theta.cos() + up * theta.sin();
+-    let apex = center(FRAC_PI_2) + up * radius;
+-    if (start + n_other * radius).distance(points[&side_other]) > WELD || apex.distance(points[&shared]) > WELD {
+-        return Ok(None);
+-    }
+     let mut columns: [Vec<Pnt3>; 3] = Default::default();
+     let mut scales: [Vec<Pnt3>; 3] = Default::default();
+     for i in 0..=SECTIONS {
+-        let theta = FRAC_PI_2 * i as f64 / SECTIONS as f64;
+-        let (middle, to_one, to_other) = (center(theta), outward(n_one, theta), outward(n_other, theta));
++        let (middle, to_one, to_other) = section(FRAC_PI_2 * i as f64 / SECTIONS as f64);
+         let cosine = to_one.dot(to_other);
+         let tip = middle + (to_one + to_other) * (radius / (1.0 + cosine));
+-        let section = [(middle + to_one * radius, 1.0), (tip, (0.5 * (1.0 + cosine)).sqrt()), (middle + to_other * radius, 1.0)];
+-        for (j, (point, weight)) in section.into_iter().enumerate() {
++        let points = [(middle + to_one * radius, 1.0), (tip, (0.5 * (1.0 + cosine)).sqrt()), (middle + to_other * radius, 1.0)];
++        for (j, (point, weight)) in points.into_iter().enumerate() {
+             columns[j].push(Pnt3::new(point.x * weight, point.y * weight, point.z * weight));
+             scales[j].push(Pnt3::new(weight, 0.0, 0.0));
+         }
+     }
++    let (tip_middle, tip_one, _) = section(FRAC_PI_2);
++    let apex = tip_middle + tip_one * radius;
+     let count = SECTIONS + 1;
+     let mut controls: Vec<Vec<Pnt3>> = vec![Vec::with_capacity(count); 3];
+     let mut weights: Vec<Vec<f64>> = vec![Vec::with_capacity(count); 3];
+@@ -123,7 +112,7 @@
+     let u_knots = KnotVector::new(vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0], 2, 3).ok_or_else(refused)?;
+     let mut surface = Surface::Nurbs { u_knots: u_knots.clone(), v_knots: v_knots.clone(), controls: controls.clone(), weights: weights.clone() };
+     let mut at_one = 0.0;
+-    if surface.normal(0.5, 0.5).is_none_or(|normal| normal.dot(surface.eval(0.5, 0.5) - center(0.5 * FRAC_PI_2)) <= 0.0) {
++    if surface.normal(0.5, 0.5).is_none_or(|normal| normal.dot(surface.eval(0.5, 0.5) - section(0.5 * FRAC_PI_2).0) <= 0.0) {
+         controls.reverse();
+         weights.reverse();
+         surface = Surface::Nurbs { u_knots, v_knots, controls, weights };
+@@ -131,13 +120,47 @@
+     }
+     for i in 0..SECTIONS {
+         let v = (i as f64 + 0.5) / SECTIONS as f64;
+-        let middle = center(FRAC_PI_2 * v);
++        let middle = section(FRAC_PI_2 * v).0;
+         for u in [0.0, 0.5, 1.0] {
+             if (surface.eval(u, v).distance(middle) - radius).abs() > ACCEPTED {
+                 return Err(refused());
+             }
+         }
+     }
++    Ok((surface, at_one))
++}
++
++/// 🫧️ The canal corner of three blended edges meeting with the given corner `points` and outward face
++/// `normals`, or `None` when their radii or faces are not of that shape.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub(super) fn canal_corner(incident: &[EdgeId], patches: &BTreeMap<EdgeId, Patch>, points: &BTreeMap<FaceId, Pnt3>, normals: &BTreeMap<FaceId, Vec3>) -> Result<Option<Canal>, KernelError> {
++    let refused = || KernelError::Operation("blend: no canal surface closes this corner".into());
++    let &[first, second, third] = incident else { return Ok(None) };
++    let mut radii = [0.0; 3];
++    for (slot, edge) in [first, second, third].iter().enumerate() {
++        let Surface::Cylinder { radius, .. } = patches[edge].surface else { return Ok(None) };
++        radii[slot] = radius;
++    }
++    let Some([a, b, c]) = two_and_one(radii) else { return Ok(None) };
++    let (large, radius) = (radii[a], radii[c]);
++    let [one, other] = [incident[a], incident[b]];
++    let Some(shared) = patches[&one].faces.into_iter().find(|face| patches[&other].faces.contains(face)) else { return Ok(None) };
++    let side = |edge: EdgeId| patches[&edge].faces.into_iter().find(|&face| face != shared).ok_or_else(refused);
++    let (side_one, side_other) = (side(one)?, side(other)?);
++    let (up, n_one, n_other) = (normals[&shared], normals[&side_one], normals[&side_other]);
++    if n_one.dot(up).abs() > DIR_EPS || n_other.dot(up).abs() > DIR_EPS || 1.0 + n_one.dot(n_other) <= DIR_EPS {
++        return Ok(None);
++    }
++    let inset = large - radius;
++    let start = points[&side_one] - n_one * radius;
++    let across = (n_one + n_other) * (inset / (1.0 + n_one.dot(n_other)));
++    let center = |theta: f64| start - across * (1.0 - theta.cos()) + up * (inset * theta.sin());
++    let outward = |side: Vec3, theta: f64| side * theta.cos() + up * theta.sin();
++    let apex = center(FRAC_PI_2) + up * radius;
++    if (start + n_other * radius).distance(points[&side_other]) > WELD || apex.distance(points[&shared]) > WELD {
++        return Ok(None);
++    }
++    let (surface, at_one) = canal_surface(radius, |theta| (center(theta), outward(n_one, theta), outward(n_other, theta)))?;
+     let mut trims = BTreeMap::new();
+     for (edge, face, u) in [(one, side_one, at_one), (other, side_other, 1.0 - at_one)] {
+         let contact = surface.isocurve(IsoDirection::U, u);

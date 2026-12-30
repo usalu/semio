@@ -1,0 +1,58 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -5366,6 +5366,22 @@
+     let mut sent = 0;
+     for _ in 0..3 { c.follow_once().unwrap(); sent += c.publish_paths(&["notes.txt".to_owned()]).unwrap().published; time.set(time.get() + 1_000); }
+     assert_eq!(sent, 0, "a head this replica never applied is never the base of a put, whatever the stamp");
++}
++
++/// 🛟️ A local file is replaced only after its bytes are under `lost/`: with the copy unwritable it stays and nothing is published (twin of `🛟️lost-copy.ts`).
++#[test]
++fn a_local_file_stays_and_is_not_published_when_the_copy_under_lost_cannot_be_written() {
++    for (local, ahead) in [("work nobody had\n", 10i64), ("work nobody had\n", -3_600), ("one\n", 10)] {
++        let (store, time, sc, mut c) = queued_local_file(|now| (now / 1_000) as i64 + ahead);
++        put(&sc.worktree, "notes.txt", local, ((time.get() / 1_000) as i64 + ahead) as u64);
++        let lost = sc.worktree.join(".cache").join("f").join("lost");
++        fs::create_dir_all(lost.parent().unwrap()).unwrap();
++        let _ = fs::remove_dir_all(&lost);
++        fs::write(&lost, "in the way").unwrap();
++        for _ in 0..3 { let _ = c.publish_paths(&["notes.txt".to_owned()]); let _ = c.follow_once(); time.set(time.get() + 1_000); }
++        assert_eq!(fs::read_to_string(sc.worktree.join("notes.txt")).unwrap(), local, "{ahead}: the file stays");
++        assert!(sent_of(&store, "c", "notes.txt").is_empty(), "{ahead}: nothing is published");
++    }
+ }
+ 
+ fn sent_of(store: &Path, origin: &str, path: &str) -> Vec<Option<String>> {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛟️lost-copy.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛟️lost-copy.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛟️lost-copy.ts
+@@ -0,0 +1,27 @@
++/** 🛟️ Contract: a local file is replaced only after its bytes are under `lost/`; when the copy cannot be written the file stays and nothing is published over the head. */
++import {afterAll,expect,test} from "bun:test";
++import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {createHash} from "node:crypto";
++import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,refreshV1} from "../🟦️.ts";
++import {appendEventsV1,formatHlcV1,readHeadV1,writeBlobV1} from "../../📒️journal/🟦️.ts";
++
++const sha=(text:string):string=>createHash("sha256").update(text).digest("hex"),path="src/a.txt",scratch:string[]=[];
++afterAll(()=>{for(const each of scratch)rmSync(each,{recursive:true,force:true});});
++
++for(const [name,age] of [["saved after the head",0],["saved before the head",3_600_000]] as const)
++ test(`${name}: with lost/ unwritable the file stays and nothing is published / mit unbeschreibbarem lost/ bleibt die Datei und nichts wird veröffentlicht`,async()=>{
++  const temp=(label:string):string=>{const made=mkdtempSync(join(tmpdir(),`copy-${label}-`));scratch.push(made);return made;},store=temp("store"),source=temp("blobs"),tree=temp("tree"),now=Date.now();
++  const put=async(text:string,ms:number,base:string|null):Promise<void>=>{const blob=join(source,sha(text));writeFileSync(blob,text);await writeBlobV1(store,"good",sha(text),blob);await appendEventsV1(store,"good",[{version:1,hlc:formatHlcV1({ms,counter:0},"good"),operation:"put",path,sha256:sha(text),bytes:text.length,executable:false,base}]);};
++  const file=join(tree,path);mkdirSync(dirname(file),{recursive:true});
++  const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},echoRevertSeconds:0,pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()});
++  try{
++   await put("version one\n",now-120_000,null);await put("head\n",now-60_000,sha("version one\n"));await refreshV1(replica);
++   writeFileSync(file,"local work\n");utimesSync(file,(now-age)/1000,(now-age)/1000);
++   mkdirSync(join(tree,".cache","f"),{recursive:true});rmSync(join(tree,".cache","f","lost"),{recursive:true,force:true});writeFileSync(join(tree,".cache","f","lost"),"in the way");
++   for(let turn=0;turn<3;turn++){await followOnceV1(replica);await publishOnceV1(replica,undefined,[path]);}
++   expect(readFileSync(file,"utf8")).toBe("local work\n");
++   expect((await readHeadV1(store,"c"))?.events??0).toBe(0);
++  }finally{await closeReplicaV1(replica);}
++ },120_000);

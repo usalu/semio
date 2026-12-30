@@ -5,15 +5,20 @@ use scene::projection_kit::test_support::{revision, entity, assert_handle_laws};
 use scene::{canonical_json, Validate};
 use std::collections::BTreeSet;
 
-fn report_of(document: &En1996Snapshot) -> CheckReport {
-    let mut report = masonry::evaluate_building(document.annex, document.masonry_class, document.design_situation, document.reliability_class, document.storeys, &document.walls);
-    report.extend(masonry::detailing_checks(document.annex, &document.walls, &document.chases, &document.movement_joints).checks);
-    report
+#[path = "../../../🧬️schema/🧪️tests/🔟️decimal-comma/🦀️.rs"]
+mod decimal_comma;
+
+#[path = "../../../🧬️schema/🧪️tests/🙈️field-names/🦀️.rs"]
+mod field_names;
+
+/// 🧾️ The report as the product draws it: the units of the document with walls, design cases and detailing, every check filed under its owner.
+pub(super) fn report_of(document: &En1996Snapshot) -> CheckReport {
+    norm::incremental_evaluation::evaluate_units::<masonry::En1996Units>(document)
 }
 
 fn scene_of(document: &En1996Snapshot, placements: &[Placement]) -> (StructuralScene, CheckReport) {
     let report = report_of(document);
-    let scene = project(&SceneInput { document, report: &report, placements, revision: revision() });
+    let scene = project(&SceneInput { document, report: &report, placements, revision: revision(), load_case: None });
     (scene, report)
 }
 
@@ -33,7 +38,7 @@ fn rich() -> En1996Snapshot {
     wall.as_vertical_m2 = 1.0e-3;
     wall.as_horizontal_m2 = 4.0e-4;
     wall.f_yd_pa = 435e6;
-    wall.load_cases[0].concentrated = vec![model::ConcentratedLoad { id: "beam-B".into(), force_n: 35_000.0, bearing_area_m2: 0.04, bearing_length_m: 0.20, distance_a1_m: 0.5, position_m: 2.5 }];
+    wall.load_cases[0].concentrated = vec![model::ConcentratedLoad { id: "beam-B".into(), force_n: 35_000.0, bearing_area_m2: 0.04, bearing_length_m: 0.20, distance_a1_m: 0.5, position_m: 2.5, action: model::ConcentratedAction::Permanent }];
     document
 }
 
@@ -60,6 +65,89 @@ fn the_scene_of_every_fixture_validates() {
         assert_eq!(scene.validate(), Ok(()), "violations");
         assert_eq!(scene.schema, scene::SCENE_SCHEMA_ID);
     }
+}
+
+fn emptied() -> En1996Snapshot {
+    En1996Snapshot { walls: vec![], placements: vec![], cases: vec![], chases: vec![], movement_joints: vec![], ..En1996Snapshot::full_showcase() }
+}
+
+/// 🚨️ The live scene of the new document, of every shipped example and of a document without a row is accepted by the validator, whichever load case is chosen, and draws as many entities as the plain projection.
+#[test]
+fn no_shipped_document_is_drawn_with_a_refusal_note() {
+    let documents = [
+        ("new", En1996Snapshot::default()),
+        ("example-en", En1996Snapshot::example(norm::AnnexChoice::En)),
+        ("example-de", En1996Snapshot::example(norm::AnnexChoice::De)),
+        ("compliant", compliant()),
+        ("failing", failing()),
+        ("openings", En1996Snapshot::opening_wall_example()),
+        ("rich", rich()),
+        ("basement", En1996Snapshot::basement_wall_example()),
+        ("concentrated-load", En1996Snapshot::concentrated_load_example()),
+        ("reinforced", En1996Snapshot::reinforced_wall_example()),
+        ("members", En1996Snapshot::members_wall_example()),
+        ("bracing", En1996Snapshot::bracing_walls_example()),
+        ("full-showcase", En1996Snapshot::full_showcase()),
+        ("emptied", emptied()),
+    ];
+    for (name, document) in documents {
+        let (plain, report) = scene_of(&document, &projection_kit::placements_of(&document));
+        let live = live_scene_of(&document, &report);
+        assert!(live.annotations.iter().all(|note| note.id() != scene::projection::refusal::REFUSAL_NOTE_ID), "{name}: {}", live.description.en);
+        assert_eq!(live.entities.len(), plain.entities.len(), "{name}");
+        let load_cases: BTreeSet<&str> = document.walls.iter().flat_map(|wall| &wall.load_cases).map(|case| case.id.as_str()).collect();
+        for load_case in load_cases {
+            let shown = live_scene_showing(&document, &report, Some(load_case));
+            assert!(shown.annotations.iter().all(|note| note.id() != scene::projection::refusal::REFUSAL_NOTE_ID), "{name}, {load_case}: {}", shown.description.en);
+        }
+    }
+}
+
+/// 🙈️ No text of the scene, of its diagrams and of its grips shows a reader the internal name of a field or a document path.
+#[test]
+fn no_text_of_the_scene_names_an_internal_field() {
+    let names = field_names::internal_names();
+    let (mut found, mut read) = (BTreeSet::new(), 0);
+    let mut look = |text: &str| {
+        read += 1;
+        found.extend(field_names::internal_in(text, &names).into_iter().map(|name| format!("{name} in {text}")));
+    };
+    for document in [compliant(), failing(), rich(), En1996Snapshot::basement_wall_example(), En1996Snapshot::members_wall_example(), En1996Snapshot::bracing_walls_example(), En1996Snapshot::full_showcase()] {
+        let (scene, report) = scene_of(&document, &[]);
+        for shown in std::iter::once(canonical_json(&scene)).chain(diagrams(&document, &report, None).iter().map(canonical_json)) {
+            for pair in shown.split("{\"de\":\"").skip(1) {
+                let (de, rest) = pair.split_once("\",\"en\":\"").expect("a text holds both languages");
+                look(de);
+                look(rest.split("\"}").next().unwrap_or_default());
+            }
+        }
+        let selection: Vec<scene::EntityRef> = scene.entities.iter().map(|part| part.entity.clone()).collect();
+        for handle in handles(&document, &[], &selection) {
+            look(&handle.accessible_name.en);
+            look(&handle.accessible_name.de);
+        }
+    }
+    assert!(read > 1000, "{read} texts read");
+    assert!(found.is_empty(), "{found:#?}");
+}
+
+/// 🔟️ Every bilingual text of the scene and of the diagrams, from names and details to series, notes and table headers, writes the comma in German and the point in English.
+#[test]
+fn the_numbers_of_the_scene_have_the_decimal_sign_of_their_language() {
+    let (mut wrong, mut read) = (BTreeSet::new(), 0);
+    for document in [compliant(), failing(), rich(), En1996Snapshot::basement_wall_example(), En1996Snapshot::concentrated_load_example(), En1996Snapshot::reinforced_wall_example(), En1996Snapshot::members_wall_example(), En1996Snapshot::bracing_walls_example(), En1996Snapshot::full_showcase()] {
+        let (scene, report) = scene_of(&document, &[]);
+        for shown in std::iter::once(canonical_json(&scene)).chain(diagrams(&document, &report, None).iter().map(canonical_json)) {
+            for pair in shown.split("{\"de\":\"").skip(1) {
+                let (de, rest) = pair.split_once("\",\"en\":\"").expect("a text holds both languages");
+                let en = rest.split("\"}").next().unwrap_or_default();
+                read += 1;
+                wrong.extend(decimal_comma::misprint("text", en, de));
+            }
+        }
+    }
+    assert!(read > 1000, "{read} texts read");
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 #[test]
@@ -115,7 +203,7 @@ fn zone_colours_follow_the_station_utilisation_of_the_compression_checks() {
     let compression = check(&report, &format!("en1996.6.1.2.compression.{}.{lc}", wall.id));
     let combined = compression.utilization;
     let mid = check(&report, &format!("en1996.6.1.2.compression.mid.{}.{lc}", wall.id)).utilization;
-    let ratio = |zone: &str| entity(&scene, &format!("{}:{zone}", wall.id)).utilisation.as_ref().expect("zone binding").ratio;
+    let ratio = |zone: &str| entity(&scene, &format!("{}:{zone}", wall.id)).utilisation.as_ref().expect("zone binding").ratio.expect("rated");
     let worst = ratio("zone-top").max(ratio("zone-mid")).max(ratio("zone-bottom"));
     assert!((worst - combined).abs() < 1e-9 * combined.max(1.0), "worst zone {worst} vs check {combined}");
     assert!((ratio("zone-mid") - mid).abs() < 1e-9 * mid.max(1.0), "mid zone {} vs check {mid}", ratio("zone-mid"));
@@ -220,11 +308,18 @@ fn the_bond_pattern_respects_the_unit_budget() {
     let initial = projector.project(&KitDoc { snapshot: &document, placements: &[], view }, &evaluation, &ProjectionContext::new(1, Lod::Lod1)).expect("initial bond scene");
     let with_units = |scene: &StructuralScene| scene.entities.iter().filter(|e| e.entity.id.ends_with(":units")).map(|e| e.entity.id.clone()).collect::<Vec<_>>();
     assert_eq!(with_units(&initial), ["w0:units", "w1:units"]);
+    let says_so = |scene: &StructuralScene, id: &str| {
+        let detail = &entity(scene, &format!("{id}:zone-mid")).accessible_detail;
+        assert_eq!(detail.en.contains("limited to 3000 units"), detail.de.contains("auf 3000 Steine begrenzt"), "{detail:?}");
+        detail.en.contains("limited to 3000 units")
+    };
+    assert_eq!(["w0", "w1", "w2", "w3"].map(|id| says_so(&initial, id)), [false, false, true, true]);
     document.walls[0].unit_length_m = 0.005;
     document.walls[0].unit_height_m = 0.005;
     let changed = ChangedSet::of(["w0"]);
     let (updated, _) = projector.project_delta(&KitDoc { snapshot: &document, placements: &[], view }, &changed, &evaluation, &ProjectionContext::new(2, Lod::Lod1)).expect("bond scene after edit");
     assert_eq!(with_units(&updated), ["w1:units", "w2:units"]);
+    assert_eq!(["w0", "w1", "w2", "w3"].map(|id| says_so(&updated, id)), [true, false, false, true]);
     assert_eq!(updated.entities.iter().filter(|e| e.entity.id.ends_with(":mortar")).count(), 4);
 }
 
@@ -307,9 +402,46 @@ fn every_advertised_handle_exists_and_writes_a_known_leaf() {
     for tag in ["width", "height", "sill"] {
         assert!(ids.contains(&format!("wall-openings:opening-win-1:{tag}")), "missing opening handle {tag}");
     }
-    for id in ["wall-openings:slab-top:bearing-depth", "wall-openings:slab-top:span", "wall-openings:resultant-top:eccentricity", "wall-openings:resultant-bottom:eccentricity", "wall-openings:conc-ulsinz-beam-B:bearing-length"] {
+    for id in ["wall-openings:slab-top:bearing-depth", "wall-openings:slab-top:lc-ulsinz-span", "wall-openings:resultant-top:eccentricity", "wall-openings:resultant-bottom:eccentricity", "wall-openings:conc-ulsinz-beam-B:bearing-length"] {
         assert!(ids.contains(id), "missing {id}");
     }
+}
+
+/// 🏋️ The floor of a wall shows the span of the shown load case and names it with the count in both languages; every load case has its own span grip that writes its own row, and only the grip of the shown one stays.
+#[test]
+fn the_floor_and_its_span_grip_follow_the_shown_load_case() {
+    let mut document = compliant();
+    let mut second = document.walls[0].load_cases[0].clone();
+    second.id = "uls-second".into();
+    (document.walls[0].load_cases[0].slab_span_m, second.slab_span_m) = (1.0, 2.0);
+    let first = document.walls[0].load_cases[0].id.clone();
+    document.walls[0].load_cases.push(second);
+    let (wall, report) = (document.walls[0].clone(), report_of(&document));
+    let floor = |load_case: Option<&str>| {
+        let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision(), load_case });
+        let slab = entity(&scene, &format!("{}:slab-top", wall.id)).clone();
+        let scene::Geometry::Plate(plate) = &slab.geometry else { panic!("the floor is a plate") };
+        let depth = plate.outline.outer.points.iter().map(|point| point.y).fold(0.0, f64::max);
+        (depth, slab.accessible_detail.clone(), slab.entity.clone())
+    };
+    let (short, by_default, slab) = floor(None);
+    let (long, chosen, _) = floor(Some("uls-second"));
+    assert!((long - short - 0.5).abs() < 1e-9, "half of the span is drawn: {short} and {long}");
+    assert!(by_default.en.contains(&format!("floor span 1.00 m, Load case 1 of 2: {first}")) && by_default.de.contains(&format!("Deckenspannweite 1,00 m, Lastfall 1 von 2: {first}")), "{by_default:?}");
+    assert!(chosen.en.contains("floor span 2.00 m, Load case 2 of 2: uls-second") && chosen.de.contains("Deckenspannweite 2,00 m, Lastfall 2 von 2: uls-second"), "{chosen:?}");
+    let all = handles(&document, &[], &[slab]);
+    assert_handle_laws(&all);
+    let spans = |handles: Vec<scene::Handle>| handles.into_iter().filter(|handle| handle.id.ends_with("-span")).collect::<Vec<_>>();
+    assert_eq!(spans(all.clone()).len(), 2);
+    for (shown, number, span) in [(first.as_str(), 1, 1.0), ("uls-second", 2, 2.0)] {
+        let grips = spans(shown_handles(&document, all.clone(), Some(shown)));
+        let [grip] = grips.as_slice() else { panic!("one grip for {shown}: {grips:?}") };
+        let scene::HandleKind::ScalarAlong { axis } = &grip.kind else { panic!("scalar grip") };
+        assert_eq!(grip.writes[0].path, format!("walls[id={}].loadCases[id={shown}].slabSpanM", wall.id));
+        assert!((grip.writes[0].value_at(grip.anchor.dot(axis)) - span).abs() < 1e-6, "{shown}");
+        assert!(grip.accessible_name.en.contains(&format!("Load case {number} of 2: {shown}")) && grip.accessible_name.de.contains(&format!("Lastfall {number} von 2: {shown}")));
+    }
+    assert_eq!(spans(shown_handles(&document, all.clone(), None))[0].id, spans(shown_handles(&document, all, Some(&first)))[0].id);
 }
 
 #[test]
@@ -388,6 +520,18 @@ fn every_diagram_validates_and_has_a_table_twin() {
     }
     let report = report_of(&rich());
     assert!(diagrams(&rich(), &report, None).iter().any(|d| d.id.starts_with("mn:")), "reinforced walls get the M-N curve");
+}
+
+#[test]
+fn the_interaction_marker_carries_wind_and_earth_with_the_least_normal_force() {
+    let mut document = En1996Snapshot::reinforced_wall_example();
+    document.walls[0].load_cases[0].h_k_earth_n = 45_000.0;
+    let report = report_of(&document);
+    let diagram = diagrams(&document, &report, None).into_iter().find(|d| d.id.starts_with("mn:")).expect("interaction");
+    let marker = diagram.markers.iter().find(|m| m.id == "demand").expect("demand");
+    let moment = 1.5 * (800.0 * 0.8 * 2.75 * 2.75 / 8.0 + 45_000.0 * 2.75 * 2.0 / (9.0 * 3f64.sqrt()) / 5.0) / 1000.0;
+    let force = (120_000.0 + 0.5 * 1800.0 * 9.81 * 0.365 * 2.75 * 5.0) / 5.0 / 1000.0;
+    assert!((marker.at.y - moment).abs() < 1e-9 && (marker.at.x - force).abs() < 1e-9, "{:?} against {force}, {moment}", marker.at);
 }
 
 #[test]
@@ -488,7 +632,7 @@ fn walls_json(document: &En1996Snapshot) -> String {
             let (ab, a_ef, _) = profile::bearing_terms(w, c);
             format!("{{\"id\":\"{}-{}\",\"bearingLength\":{},\"ab\":{ab},\"aEf\":{a_ef},\"a1\":{}}}", lc.id, c.id, c.bearing_length_m, c.distance_a1_m)
         })).collect();
-        format!("{{\"id\":\"{}\",\"length\":{},\"height\":{},\"thickness\":{},\"unitHeight\":{},\"unitLength\":{},\"joint\":{},\"openings\":[{}],\"concentrated\":[{}],\"clayGroup1\":{}}}", w.id, w.length_m, w.height_m, w.thickness_m, w.unit_height_m, w.unit_length_m, w.bed_joint_thickness_m, openings.join(","), loads.join(","), matches!((w.unit_material, w.unit_group, w.mortar_type), (model::UnitMaterial::Clay, model::UnitGroup::Group1, model::MortarType::GeneralPurpose)))
+        format!("{{\"id\":\"{}\",\"length\":{},\"height\":{},\"thickness\":{},\"unitHeight\":{},\"unitLength\":{},\"joint\":{},\"openings\":[{}],\"concentrated\":[{}],\"clayGroup1\":{},\"annex\":\"{:?}\",\"material\":\"{:?}\",\"group\":\"{:?}\",\"mortar\":\"{:?}\"}}", w.id, w.length_m, w.height_m, w.thickness_m, w.unit_height_m, w.unit_length_m, w.bed_joint_thickness_m, openings.join(","), loads.join(","), matches!((w.unit_material, w.unit_group, w.mortar_type), (model::UnitMaterial::Clay, model::UnitGroup::Group1, model::MortarType::GeneralPurpose)), document.annex, w.unit_material, w.unit_group, w.mortar_type)
     };
     document.walls.iter().map(wall).collect::<Vec<_>>().join(",")
 }
@@ -501,21 +645,35 @@ fn the_independent_oracle_agrees() {
     let diagram_json: Vec<String> = diagrams(&document, &report, None).iter().map(canonical_json).collect();
     let square = profile::Lateral { load_case: "square".into(), m1: 1500.0, m2: 1500.0, edges: masonry::numerical_models::Edges::parse("SSSS").expect("edges"), l_ef: 4.0, w_ed: 0.0 };
     let closed = format!("{{\"m\":1500.0,\"l\":4.0,\"pressure\":{}}}", square.pressure(4.0, 4.0));
-    let input = format!("{{\"scene\":{},\"diagrams\":[{}],\"walls\":[{}],\"kE\":{},\"yieldSquare\":{}}}", canonical_json(&scene), diagram_json.join(","), walls_json(&document), masonry::k_e(document.annex), closed);
+    let input = format!("{{\"scene\":{},\"diagrams\":[{}],\"walls\":[{}],\"kE\":{},\"yieldSquare\":{}}}", canonical_json(&scene), diagram_json.join(","), walls_json(&document), masonry::k_e_buckling(document.annex), closed);
     let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../🔮️oracles/🐍️.py");
     let output = norm::python_oracle::run_ok(script, &[], Some(input.as_bytes()));
     let verdict = String::from_utf8_lossy(&output.stdout);
     assert!(verdict.contains("\"ok\": true"), "oracle verdict: {verdict}");
 }
 
-#[test]
-fn projecting_a_thousand_walls_stays_interactive() {
+pub(super) fn thousand_walls() -> En1996Snapshot {
     let mut document = compliant();
     let template = document.walls[0].clone();
     document.walls = (0..1000).map(|i| model::MasonryWall { id: format!("w{i}"), ..template.clone() }).collect();
+    document
+}
+
+#[test]
+fn a_thousand_walls_project_to_a_lawful_scene() {
+    let document = thousand_walls();
+    let scene = project(&SceneInput { document: &document, report: &CheckReport::default(), placements: &[], revision: revision(), load_case: None });
+    assert!(scene.entities.len() >= 1000);
+    assert_eq!(scene.validate(), Ok(()));
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore = "latency gate: the 4.0 s budget of projecting a thousand walls holds for a release build; run it there by name")]
+fn projecting_a_thousand_walls_stays_interactive() {
+    let document = thousand_walls();
     let report = CheckReport::default();
     let started = std::time::Instant::now();
-    let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision() });
+    let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision(), load_case: None });
     assert!(scene.entities.len() >= 1000);
     eprintln!("[latency] en1996/scene-cold-1000 p50_ms={0:.3} p95_ms={0:.3} budget_ms={1:.1}", started.elapsed().as_secs_f64() * 1e3, 4000.0);
     assert!(started.elapsed().as_millis() < 4000, "projection took {:?}", started.elapsed());
@@ -545,7 +703,7 @@ fn compression_stations_colour_the_zones_with_a_vertex_field_over_the_height() {
         let scene::ColourChannel::Fields { fields, .. } = &zone.appearance.channel else { panic!("field channel") };
         let scene::FieldSamples::Vertex { values } = &fields[0].samples else { panic!("vertex samples") };
         assert!(values.iter().all(|v| v.is_finite() && *v >= 0.0));
-        let ratio = zone.utilisation.as_ref().expect("binding").ratio;
+        let ratio = zone.utilisation.as_ref().expect("binding").ratio.expect("rated");
         assert!((ratio - check.stations[section].utilization).abs() < 1e-9, "{tag}");
     }
 }
@@ -592,6 +750,7 @@ fn braced() -> En1996Snapshot {
     for (wall, x) in document.walls.iter_mut().chain(std::iter::once(&mut second)).zip([0.0, 6.0]) {
         wall.wall_type = model::WallType::Shear;
         wall.plan_x_m = x;
+        wall.plan_angle_deg = 90.0;
         wall.in_plane_shear_n = 20_000.0;
     }
     document.walls.push(second);
@@ -613,6 +772,51 @@ fn the_bracing_diagram_distributes_the_storey_shear_by_stiffness() {
     assert!(diagrams(&compliant(), &report_of(&compliant()), None).iter().all(|d| d.id != "bracing:document"));
 }
 
+/// 🧭️ Walls along x share the shear by their position y; a wall across them takes no share, and the centre of stiffness stands on the y axis.
+#[test]
+fn the_bracing_diagram_shows_only_the_walls_that_share_the_shear() {
+    let mut document = braced();
+    for (wall, y) in document.walls.iter_mut().zip([0.0, 6.0]) {
+        (wall.plan_x_m, wall.plan_y_m, wall.plan_angle_deg) = (0.0, y, 0.0);
+    }
+    let mut across = document.walls[0].clone();
+    (across.id, across.plan_angle_deg, across.in_plane_shear_n) = ("wall-across".into(), 90.0, 5_000.0);
+    document.walls.insert(0, across);
+    let report = report_of(&document);
+    let all = diagrams(&document, &report, None);
+    let diagram = all.iter().find(|d| d.id == "bracing:document").expect("bracing diagram");
+    let ids: Vec<&str> = diagram.markers.iter().map(|m| m.id.as_str()).collect();
+    assert_eq!(ids, [format!("share-{}", document.walls[1].id), "share-wall-shear-2".to_owned()]);
+    assert!(diagram.markers.iter().all(|m| m.binding.is_none()), "the drag of a marker moves along the first axis only");
+    let shares = &diagram.table_twin.columns.iter().find(|c| c.header.en == "Share V_i").expect("shares").values;
+    assert!(shares.len() == 2 && shares[0] > shares[1], "the longer wall takes more: {shares:?}");
+    let lines: Vec<_> = diagram.series.iter().filter_map(|s| if let scene::Series::Limit { axis, value, .. } = s { Some((axis, *value)) } else { None }).collect();
+    assert!(lines.len() == 2 && lines.iter().all(|(axis, value)| matches!(axis, scene::AxisRef::Y) && (0.0..6.0).contains(value)), "centre and load line lie between the walls");
+}
+
+/// 🚧️ No grip can write 0 into a field the document wants above 0, neither at its lower limit nor far below it.
+#[test]
+fn no_grip_writes_a_zero_the_document_refuses() {
+    use masonry::BoundedRow;
+    let mut held = 0;
+    for document in [full(), braced(), rich(), En1996Snapshot::full_showcase()] {
+        let wall = document.walls.iter().max_by_key(|wall| wall.bars.len() + wall.prestress.len()).expect("a wall");
+        let positive: BTreeSet<&str> = wall.positive().into_iter().map(|(field, _)| field).chain(["fPkPa", "diameterM", "spanM", "tributaryAreaM2", "slabSpanM", "bearingAreaM2", "bearingLengthM"]).collect();
+        let (scene, _) = scene_of(&document, &[]);
+        let selection: Vec<scene::EntityRef> = scene.entities.iter().map(|e| e.entity.clone()).collect();
+        for handle in handles(&document, &[], &selection) {
+            let Some(limits) = &handle.limits else { continue };
+            for write in [limits.min, limits.clamp(-1.0e9)].into_iter().flat_map(|s| handle.writes_at(s)) {
+                if write.path.rsplit('.').next().is_some_and(|field| positive.contains(field)) {
+                    assert!(write.value > 0.0, "{} writes {} into {}", handle.id, write.value, write.path);
+                    held += 1;
+                }
+            }
+        }
+    }
+    assert!(held > 100, "{held} writes at a lower limit");
+}
+
 #[test]
 fn the_concentrated_load_spreads_as_a_wedge_to_the_effective_length_at_mid_height() {
     let document = rich();
@@ -621,7 +825,7 @@ fn the_concentrated_load_spreads_as_a_wedge_to_the_effective_length_at_mid_heigh
     let load = &wall.load_cases[0].concentrated[0];
     let wedge = entity(&scene, "wall-openings:wedge-ulsinz-beam-B");
     assert!(volume(&wedge.geometry).abs() > 0.0);
-    let (lo, hi) = spreading::spread_extent(load.position_m, load.bearing_length_m, 0.5 * wall.height_m, wall.length_m);
+    let (lo, hi) = masonry::spread_extent(load.position_m, load.bearing_length_m, 0.5 * wall.height_m, wall.length_m);
     assert!(((hi - lo) - (load.bearing_length_m + wall.height_m / 3f64.sqrt()).min(wall.length_m)).abs() < 1e-9);
     assert!(wedge.handles.iter().any(|h| h.ends_with(":position")));
 }
@@ -797,7 +1001,7 @@ fn the_stress_field_loads_the_side_of_the_eccentric_resultant_and_grows_with_the
     document.walls[0].eccentricity_bottom_m = 0.0;
     document.walls[0].slab_bearing_depth_m = document.walls[0].thickness_m;
     for case in &mut document.walls[0].load_cases {
-        case.slab_span_m = 0.0;
+        case.slab_span_m = 1e-6;
         case.q_p_wind_pa = 0.0;
     }
     let (front_small, back_small) = stress_extremes(&document, "zone-top");
@@ -889,7 +1093,13 @@ fn the_concentrated_load_terms_follow_eq_6_9_and_6_10() {
     load.distance_a1_m = 0.0;
     assert!(profile::bearing_terms(wall, &load).2 <= 1.25 + 1e-12);
     load.bearing_area_m2 = 0.5 * a_ef;
-    assert!((profile::bearing_terms(wall, &load).2 - 1.0).abs() < 1e-12);
+    let contact = load.bearing_length_m * wall.thickness_m;
+    assert!(contact < load.bearing_area_m2 && (profile::bearing_terms(wall, &load).0 - contact).abs() < 1e-12, "an area larger than the contact counts as the contact");
+    load.bearing_length_m = 4.0;
+    load.bearing_area_m2 = 0.0;
+    load.bearing_area_m2 = 0.5 * profile::bearing_terms(wall, &load).1;
+    let (ab, a_ef, beta) = profile::bearing_terms(wall, &load);
+    assert!(ab > 0.45 * a_ef && (beta - 1.0).abs() < 1e-12);
 }
 
 #[test]
@@ -929,7 +1139,7 @@ fn placements_are_a_registered_kind_whose_rows_resolve_when_no_wall_owns_the_id(
 
 fn full() -> En1996Snapshot {
     let mut document = En1996Snapshot::members_wall_example();
-    document.walls[0].load_cases[0].concentrated = vec![model::ConcentratedLoad { id: "beam-B".into(), force_n: 35_000.0, bearing_area_m2: 0.04, bearing_length_m: 0.20, distance_a1_m: 0.5, position_m: 2.5 }];
+    document.walls[0].load_cases[0].concentrated = vec![model::ConcentratedLoad { id: "beam-B".into(), force_n: 35_000.0, bearing_area_m2: 0.04, bearing_length_m: 0.20, distance_a1_m: 0.5, position_m: 2.5, action: model::ConcentratedAction::Permanent }];
     document
 }
 
@@ -938,22 +1148,14 @@ fn routed_documents() -> Vec<En1996Snapshot> {
     vec![compliant(), failing(), rich(), full(), braced(), En1996Snapshot::basement_wall_example(), En1996Snapshot::concentrated_load_example(), En1996Snapshot::reinforced_wall_example(), En1996Snapshot::bracing_walls_example(), with_cases]
 }
 
-fn full_report(document: &En1996Snapshot) -> CheckReport {
-    let mut report = report_of(document);
-    for case in &document.cases {
-        report.extend(schema::checks::masonry::evaluate_design_case(&norm::design_case::DesignCase::from(case), document.annex));
-    }
-    report
-}
-
 /// 🧭️ Every check outcome of every demo document is drawn by exactly one route: its owner entity (which stands in the scene, and which the focus resolves to) or the document badge.
 #[test]
 fn every_check_outcome_routes_to_its_entity_or_the_document_badge() {
     use super::kit::{focus_of_outcome, is_document_check, route_of, CheckRoute};
     let mut seen = 0;
     for document in routed_documents() {
-        let report = full_report(&document);
-        let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision() });
+        let report = report_of(&document);
+        let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision(), load_case: None });
         for check in &report.checks {
             seen += 1;
             let route = route_of(&document, check).unwrap_or_else(|| panic!("check {} (subject {:?}) has no owner", check.id, check.subject.entity_id));
@@ -977,7 +1179,7 @@ fn every_check_outcome_routes_to_its_entity_or_the_document_badge() {
 fn sub_entities_own_the_checks_whose_ids_name_them() {
     use super::kit::owner_entity;
     let document = full();
-    let report = full_report(&document);
+    let report = report_of(&document);
     let owner = |id: &str| owner_entity(&document, check(&report, id)).unwrap_or_else(|| panic!("{id}"));
     assert_eq!(owner("en1996.8.6.chase-depth.chase-1"), "wall-members:chase-chase-1");
     assert_eq!(owner("en1996.8.5.joint-spacing.wall-members"), "wall-members:joint-joint-1");
@@ -995,9 +1197,35 @@ fn a_chase_is_toned_by_the_worst_check_it_owns() {
     let document = full();
     let (scene, report) = scene_of(&document, &[]);
     let id = "wall-members:chase-chase-1";
-    let worst = report.checks.iter().filter(|c| c.utilization.is_finite() && c.status != norm::CheckStatus::NotApplicable && !is_document_check(&c.id) && owner_entity(&document, c).as_deref() == Some(id)).map(|c| c.utilization).fold(0.0, f64::max);
-    let bound = entity(&scene, id).utilisation.as_ref().expect("binding").ratio;
-    assert!((bound - worst).abs() < 1e-9, "{bound} vs {worst}");
+    let worst = norm::governing_check(report.checks.iter().filter(|c| c.utilization.is_finite() && c.status != norm::CheckStatus::NotApplicable && !is_document_check(&c.id) && owner_entity(&document, c).as_deref() == Some(id))).expect("a check of the chase");
+    let bound = entity(&scene, id).utilisation.as_ref().expect("binding");
+    assert_eq!(bound.check_id, worst.id);
+    assert!((bound.ratio.expect("rated") - worst.utilization).abs() < 1e-9, "{:?} vs {}", bound.ratio, worst.utilization);
+}
+
+/// 🚦️ No zone or resultant of a wall is a pass, and no marker or bar has the tone of one, while its own check ranks above a pass; a marker without a check is neutral.
+#[test]
+fn no_part_looks_like_a_pass_under_a_check_that_is_none() {
+    for document in [compliant(), rich(), failing(), full()] {
+        let (scene, report) = scene_of(&document, &[]);
+        let above_pass = |id: &str| check(&report, id).status.severity() > norm::CheckStatus::Pass.severity();
+        let mut parts = 0;
+        for part in scene.entities.iter().filter(|e| [":zone-", ":resultant-"].iter().any(|tag| e.entity.id.contains(tag))) {
+            let Some(bound) = &part.utilisation else { continue };
+            parts += 1;
+            assert!(!above_pass(&bound.check_id) || bound.status != scene::CheckStatus::Pass, "{}", part.entity.id);
+        }
+        assert!(parts > 0);
+        for diagram in diagrams(&document, &report, None) {
+            for marker in &diagram.markers {
+                match marker.bound_check.as_deref() {
+                    Some(id) if marker.utilisation.is_some() && above_pass(id) => assert!(matches!(marker.tone, scene::Tone::Warning | scene::Tone::Error), "{} {}", diagram.id, marker.id),
+                    None if marker.utilisation.is_some() => assert_eq!(marker.tone, scene::Tone::Neutral, "{} {}", diagram.id, marker.id),
+                    _ => {}
+                }
+            }
+        }
+    }
 }
 
 /// 🎚️ The numeric fields of every row of the snapshot schema have a viewport grip (geometric or gauge) or a documented exemption; every gauge writes a field of its schema definition with the schema step.
@@ -1119,7 +1347,7 @@ fn the_enhancement_diagram_plots_beta_over_the_distance_with_the_design_point() 
     assert!(ab / a_ef <= 0.45 && beta >= 1.0 && beta <= 1.5);
 }
 
-/// 📊️ Every check of a wall whose family no dedicated diagram draws is a bar of its outcome diagram, none appears twice, and the drawn families have no bar.
+/// 📊️ Every check of a wall that is no mere information and whose family no dedicated diagram draws is a bar of its outcome diagram, none appears twice, and the drawn families have no bar.
 #[test]
 fn every_check_family_is_drawn_by_a_dedicated_diagram_or_the_outcome_diagram() {
     use super::kit::{is_document_check, is_drawn_family, owner_entity};
@@ -1127,7 +1355,7 @@ fn every_check_family_is_drawn_by_a_dedicated_diagram_or_the_outcome_diagram() {
         let report = report_of(&document);
         let all = diagrams(&document, &report, None);
         for wall in &document.walls {
-            let expected: Vec<&norm::CheckResult> = report.checks.iter().filter(|c| c.utilization.is_finite() && c.status != norm::CheckStatus::NotApplicable && !is_document_check(&c.id) && !is_drawn_family(&c.id) && owner_entity(&document, c).is_some_and(|o| o.split(':').next() == Some(wall.id.as_str()))).collect();
+            let expected: Vec<&norm::CheckResult> = report.checks.iter().filter(|c| c.utilization.is_finite() && !matches!(c.status, norm::CheckStatus::NotApplicable | norm::CheckStatus::Info) && !is_document_check(&c.id) && !is_drawn_family(&c.id) && owner_entity(&document, c).is_some_and(|o| o.split(':').next() == Some(wall.id.as_str()))).collect();
             let outcome = all.iter().find(|d| d.id == format!("check-outcomes:{}", wall.id));
             assert_eq!(outcome.is_some(), !expected.is_empty(), "{}", wall.id);
             let Some(outcome) = outcome else { continue };
@@ -1149,4 +1377,119 @@ fn the_basis_badge_follows_the_document_annex_in_the_scene_and_every_diagram() {
         let (scene, report) = scene_of(&document, &[]);
         (scene, diagrams(&document, &report, None))
     });
+}
+
+/// 🧭️ The JSON pointer of every length, count and duration of a document.
+fn length_pointers(value: &serde_json::Value, at: String, out: &mut Vec<String>) {
+    match value {
+        serde_json::Value::Object(fields) => fields.iter().for_each(|(key, field)| {
+            if field.is_number() && (key.ends_with('M') || ["storeys", "fireReiMin", "supportSides"].contains(&key.as_str())) {
+                out.push(format!("{at}/{key}"));
+            } else {
+                length_pointers(field, format!("{at}/{key}"), out);
+            }
+        }),
+        serde_json::Value::Array(items) => items.iter().enumerate().for_each(|(index, item)| length_pointers(item, format!("{at}/{index}"), out)),
+        _ => {}
+    }
+}
+
+/// ✏️ The documents in which one length, count or duration is 0, 1, negative, tiny or very large; each field is taken from the first example that holds it, and a value the reader refuses is left out.
+fn documents_with_one_extreme_length() -> Vec<(String, En1996Snapshot)> {
+    let (mut out, mut seen) = (Vec::new(), std::collections::BTreeSet::new());
+    for document in [En1996Snapshot::members_wall_example(), En1996Snapshot::concentrated_load_example(), En1996Snapshot::opening_wall_example()] {
+        let json = serde_json::to_value(&document).expect("document as JSON");
+        let mut pointers = Vec::new();
+        length_pointers(&json, String::new(), &mut pointers);
+        assert!(pointers.len() > 20, "{pointers:?}");
+        for pointer in pointers {
+            if !seen.insert(pointer.split('/').filter(|part| part.parse::<usize>().is_err()).collect::<Vec<_>>().join("/")) {
+                continue;
+            }
+            let values: [serde_json::Value; 6] = if pointer.ends_with('M') { [0.0.into(), (-1.0).into(), 5e-4.into(), 1.0.into(), 1e4.into(), 1e9.into()] } else { [0.into(), 1.into(), 5.into(), 255.into(), 1_000_000_000.into(), u32::MAX.into()] };
+            for value in values {
+                let mut changed = json.clone();
+                *changed.pointer_mut(&pointer).expect("field") = value.clone();
+                if let Ok(document) = serde_json::from_value(changed) {
+                    out.push((format!("{pointer} = {value}"), document));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// 🚫️ Whatever length is entered, scene, live scene, diagrams and handles end; a wall outside its bounds is not drawn.
+#[test]
+fn an_extreme_length_never_breaks_the_scene_the_diagrams_or_the_handles() {
+    let documents = documents_with_one_extreme_length();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, std::num::NonZero::get) {
+            scope.spawn(|| {
+                while let Some((name, document)) = documents.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                    survives_every_view(name, document);
+                }
+            });
+        }
+    });
+}
+
+/// 👁️ Scene, live scene, diagrams and handles of `document` end within the time budget and leave out a wall outside its bounds.
+fn survives_every_view(name: &str, document: &En1996Snapshot) {
+    use masonry::BoundedRow;
+    let started = std::time::Instant::now();
+    let (scene, report) = scene_of(document, &[]);
+    let live = live_scene_of(document, &report);
+    assert!(live.annotations.iter().all(|note| note.id() != scene::projection::refusal::REFUSAL_NOTE_ID), "{name}: {}", live.description.en);
+    diagrams(document, &report, None);
+    let selection: Vec<EntityRef> = scene.entities.iter().map(|e| e.entity.clone()).collect();
+    handles(document, &[], &selection);
+    assert!(started.elapsed().as_secs() < 20, "{name} takes {:?}", started.elapsed());
+    for wall in document.walls.iter().filter(|wall| !wall.is_sound()) {
+        assert!(scene.entities.iter().all(|e| projection_kit::base_id(&e.entity.id) != wall.id), "{name}");
+        assert!(handles(document, &[], &[kit::wall_ref(&wall.id)]).is_empty() && diagrams(document, &report, Some(&wall.id)).is_empty(), "{name}");
+    }
+}
+
+/// 🔢️ A wall too long and too high for its usual bar spacing shows a limited number of bars and layers and says so in both languages.
+#[test]
+fn the_bars_of_a_huge_wall_are_limited_and_the_detail_says_so() {
+    let mut document = rich();
+    let detail = |document: &En1996Snapshot, tag: &str| entity(&scene_of(document, &[]).0, &format!("{}:{tag}", document.walls[0].id)).accessible_detail.clone();
+    for tag in ["rebar-v", "rebar-h"] {
+        assert!(!detail(&document, tag).en.contains("limited"), "{tag}");
+    }
+    document.walls[0].length_m = 1e4;
+    document.walls[0].height_m = 1e4;
+    for (tag, en, de) in [("rebar-v", "501 bars", "501 Stäbe"), ("rebar-h", "500 layers", "500 Lagen")] {
+        let text = detail(&document, tag);
+        assert!(text.en.starts_with(en) && text.en.contains("limited to this number") && text.de.starts_with(de) && text.de.contains("auf diese Anzahl begrenzt"), "{text:?}");
+    }
+}
+
+#[test]
+fn a_chase_deeper_than_a_thin_wall_is_drawn_through_it() {
+    let mut document = En1996Snapshot::members_wall_example();
+    document.walls[0].thickness_m = 0.005;
+    let (scene, _) = scene_of(&document, &[]);
+    assert!(scene.entities.iter().any(|e| e.entity.id == "wall-members:chase-chase-1"));
+}
+
+/// 📏️ The force arrows stand at the eccentricity Φ is taken from, and the yield lines name the design pressure their utilisation is taken from.
+#[test]
+fn the_displayed_actions_are_those_of_the_checks() {
+    let document = rich();
+    let (scene, _) = scene_of(&document, &[]);
+    let wall = &document.walls[0];
+    let p = profile::governing(&document, wall).expect("profile");
+    for (tag, station) in [("resultant-top", 0usize), ("resultant-bottom", 2)] {
+        let e = [p.e_top, 0.0, p.e_bottom][station];
+        let shown = p.design_eccentricity(e, wall.thickness_m);
+        assert!((masonry::phi_i(shown, wall.thickness_m) * p.phi2 - p.phi[station]).abs() < 1e-12, "{tag}");
+        assert!(entity(&scene, &format!("{}:{tag}", wall.id)).accessible_detail.en.contains(&format!("eccentricity {:.1} mm", shown * 1000.0)), "{tag}");
+    }
+    let w_ed = profile::lateral(&document, wall).expect("lateral").w_ed;
+    let detail = &entity(&scene, &format!("{}:yield-1", wall.id)).accessible_detail;
+    assert!(detail.en.contains(&format!("w_Ed = {w_ed:.0} Pa")) && detail.de.contains(&format!("w_Ed = {w_ed:.0} Pa")), "{detail:?}");
 }

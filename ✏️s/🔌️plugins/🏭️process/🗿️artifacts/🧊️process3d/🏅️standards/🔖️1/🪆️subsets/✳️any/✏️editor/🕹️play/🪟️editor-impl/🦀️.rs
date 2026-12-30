@@ -16,7 +16,7 @@ mod action_bridge;
 pub(super) fn process3d_render_body(body_key: &str, document: &ArtifactView<'_, Process3dSnapshot>, config: &Process3dConfig, view_state: &semio_plugin::ViewModel, selected_ids: &[String], hovered_ids: &[String], granularity: &str, hover: &placement_hover::PlacementHover) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let doc = document.snapshot;
     let labels = process3d_labels(view_state);
-    let active_utility = view_state.active_utility_id.as_deref().filter(|utility| !utility.is_empty()).unwrap_or(PROCESS3D_DEFAULT_UTILITY);
+    let active_utility = view_state.window_utility(None).unwrap_or(PROCESS3D_DEFAULT_UTILITY);
     let base_body_key = body_key.split_once(':').map_or(body_key, |(base, _)| base);
     let windows = semio_plugin::TreeWindows::for_body(view_state, base_body_key);
     match base_body_key {
@@ -390,12 +390,7 @@ impl ArtifactEditor for Process3dPlayApp {
         }
 
     fn window_engagements(doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, semio_plugin::WindowEngagement> {
-        use semio_plugin::WindowEngagement;
-        let active_utility = view_state.active_utility_id.as_deref().filter(|utility| !utility.is_empty()).unwrap_or(PROCESS3D_DEFAULT_UTILITY);
-        let main = workpiece::PROCESS_3D_PLAY_WINDOW_MAIN;
-        std::iter::once(main).chain(view_state.window_instances.iter().filter(|window| window.window_kind_id == main).map(|window| window.id.as_str()))
-            .map(|id| (id.to_owned(), WindowEngagement { requested_utility: workpiece::requested_utility(cfg.snapshot, id), ..workpiece::engagement(doc.snapshot, cfg.snapshot, active_utility, process3d_labels(view_state)) }))
-            .collect()
+        workpiece::window_engagements(doc.snapshot, cfg.snapshot, view_state)
     }
 
     fn window_measures(_doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<WindowMeasure>> {

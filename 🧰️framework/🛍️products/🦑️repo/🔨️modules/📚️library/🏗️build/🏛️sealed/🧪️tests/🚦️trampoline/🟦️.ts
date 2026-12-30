@@ -52,7 +52,7 @@ test("the sealed door runs the stored snapshot: a live edit that does not parse 
  expect(refused.code).toBe(2);expect(refused.err).toContain("Expected SEMIO_REPO_SEAL=sealed|promote");expect(refused.err).toContain("Erwartet SEMIO_REPO_SEAL=sealed|promote");
 },120_000);
 
-test("a promoter that fails keeps the last good snapshot running and says so; promote mode promotes and runs nothing; a broken file is held at its proven bytes, a tree that cannot be loaded is refused, and a tree that cannot be promoted and has no snapshot ends with exit 75 after the refusal and runs nothing",async()=>{
+test("a promoter that fails keeps the last good snapshot running and says so; promote mode promotes and runs nothing; promote mode refuses a file that does not parse (a worker and the landing gate take its exit 0 as proof that the installed tools ARE the live tree, so it never holds bytes back), as it refuses a tree that cannot be loaded, while ordinary commands keep the last good snapshot, and a tree that cannot be promoted and has no snapshot ends with exit 75 after the refusal and runs nothing",async()=>{
  const root=await fresh();await promote(root);setFixtureTreeV1(root,"B");
  const failed=await run(root,["x"],{SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTER:"broken"});
  expect(failed).toMatchObject({code:0,out:"DOOR A x\n"});expect(failed.err).toContain("The promotion of the live tree failed (the promoter does not load)");expect(failed.err).toContain("Die Beförderung des Arbeitsbaums ist fehlgeschlagen");
@@ -60,8 +60,9 @@ test("a promoter that fails keeps the last good snapshot running and says so; pr
  expect(promoted).toMatchObject({code:0,out:""});expect(promoted.err).toContain("Sealed snapshot");
  expect(await run(root,["x"],{SEMIO_REPO_SEAL:"sealed"})).toMatchObject({code:0,out:"DOOR B x\n",err:""});
  setFixtureTreeV1(root,"S");
- const held=await run(root,["x"],{SEMIO_REPO_SEAL:"promote"});
- expect(held.code,"a file that does not parse is held at its last proven bytes, so the tree is still promotable").toBe(0);expect(held.err).toContain("held back at their last proven bytes");expect(held.err).toContain("tool/helper.ts:1:16");
+ const unparsed=await run(root,["x"],{SEMIO_REPO_SEAL:"promote"});
+ expect(unparsed.code,"exit 0 of a promote run proves that the sealed snapshot is the live tree, so a file that does not parse refuses it").toBe(1);expect(unparsed.err).toContain("The live tree is not promoted: tool/helper.ts:1:16");expect(unparsed.err).toContain("Der Arbeitsbaum wird nicht befördert: tool/helper.ts:1:16");
+ expect(await run(root,["x"],{SEMIO_REPO_SEAL:"sealed"})).toMatchObject({code:0,out:"DOOR B x\n"});
  setFixtureTreeV1(root,"X");
  const refused=await run(root,["x"],{SEMIO_REPO_SEAL:"promote"});
  expect(refused.code,"a file that parses but cannot be loaded has no bytes to fall back to a later load: the promotion is refused").toBe(1);
@@ -593,13 +594,13 @@ test("a readiness stage command runs the newest settled tree: it promotes a drif
  expect(readSealedPointerV1(entry)).toBeDefined();
 },300_000);
 
-test("a readiness stage whose promotion is starved runs the previous group or ends with exit 75 and a notice in both languages: it asks the door once and never promotes the kernels again, and a group that lacks kernels of the command is never run (no internal error of exit 1, no 'No coherent authenticated partition group')",async()=>{
+test("a readiness stage whose promotion is starved runs the previous group or ends with exit 75 and a notice in both languages: it asks the door once and never promotes the kernels again, and a group that lacks kernels of the command is never run (no internal error of exit 1, no 'No coherent authenticated partition group') (without the per-host spread, which would postpone the promotion of a just-made fixture by the offset of the host name that runs the test)",async()=>{
  const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),fs=await import("node:fs"),root=await fresh(),exit=process.exitCode,calls:string[]=[],stage=policyData.promotion.stage,written:string[]=[],write=process.stderr.write.bind(process.stderr);
  const door=repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../🚪️entry/🟦️.ts",import.meta.url))),store=sealedEntryOfV1(root,door);fs.mkdirSync(store.directory,{recursive:true});
  fs.writeFileSync(store.pointer,JSON.stringify({version:1,entry:door,digest:"a".repeat(64),loader:"b".repeat(64),bytes:1,files:1,promotedAtMs:Date.now()-5*3_600_000,previous:[]}));
  process.stderr.write=((text:string)=>{written.push(String(text));return true;}) as never;
  try{
-  await startImplementationV1(root,["repo","cache","verify"],{SEMIO_REPO_SEAL:"sealed",[stage.environment]:stage.value},{promote:async(_root,entry)=>{calls.push(entry);throw Error("The tooling reservation is gone and cannot grow to the publication size.");},promotionCapacity:(environment,_say,signal,work)=>work(environment,signal??new AbortController().signal)});
+  await startImplementationV1(root,["repo","cache","verify"],{SEMIO_REPO_SEAL:"sealed",[stage.environment]:stage.value},{promote:async(_root,entry)=>{calls.push(entry);throw Error("The tooling reservation is gone and cannot grow to the publication size.");},promotionCapacity:(environment,_say,signal,work)=>work(environment,signal??new AbortController().signal),policy:{...policyData,promotion:{...policyData.promotion,spreadMilliseconds:0}} as never});
  }finally{process.stderr.write=write;}
  const text=written.join("");
  try{
@@ -609,13 +610,13 @@ test("a readiness stage whose promotion is starved runs the previous group or en
  }finally{process.exitCode=exit??0;}
 });
 
-test("a command of a bootstrap stage whose promotion failed and whose store holds no group ends with exit 75 and a notice in both languages that names the unusable members (no internal error of exit 1)",async()=>{
+test("a command of a bootstrap stage whose promotion failed and whose store holds no group ends with exit 75 and a notice in both languages that names the unusable members (no internal error of exit 1) (without the per-host spread, which would postpone the promotion of a just-made fixture by the offset of the host name that runs the test)",async()=>{
  const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),fs=await import("node:fs"),root=await fresh(),exit=process.exitCode,calls:string[]=[],stage=policyData.promotion.stage,written:string[]=[],write=process.stderr.write.bind(process.stderr);
  const door=repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../🚪️entry/🟦️.ts",import.meta.url))),store=sealedEntryOfV1(root,door);fs.mkdirSync(store.directory,{recursive:true});
  fs.writeFileSync(store.pointer,JSON.stringify({version:1,entry:door,digest:"a".repeat(64),loader:"b".repeat(64),bytes:1,files:1,promotedAtMs:Date.now()-5*3_600_000,previous:[]}));
  process.stderr.write=((text:string)=>{written.push(String(text));return true;}) as never;
  try{
-  await startImplementationV1(root,["repo","cache","verify"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,entry)=>{calls.push(entry);throw Error("The tooling reservation is gone and cannot grow to the publication size.");},promotionCapacity:(environment,_say,signal,work)=>work(environment,signal??new AbortController().signal)});
+  await startImplementationV1(root,["repo","cache","verify"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,entry)=>{calls.push(entry);throw Error("The tooling reservation is gone and cannot grow to the publication size.");},promotionCapacity:(environment,_say,signal,work)=>work(environment,signal??new AbortController().signal),policy:{...policyData,promotion:{...policyData.promotion,spreadMilliseconds:0}} as never});
  }finally{process.stderr.write=write;}
  const text=written.join("");
  try{

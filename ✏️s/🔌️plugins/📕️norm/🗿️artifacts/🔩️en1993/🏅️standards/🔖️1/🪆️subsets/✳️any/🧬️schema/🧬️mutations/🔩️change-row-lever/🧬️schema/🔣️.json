@@ -31,6 +31,7 @@
     },
     "newLever": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Lever arm h_r to the compression centre",

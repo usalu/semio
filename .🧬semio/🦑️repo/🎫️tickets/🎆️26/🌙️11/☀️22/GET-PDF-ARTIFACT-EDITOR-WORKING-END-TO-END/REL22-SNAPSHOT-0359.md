@@ -1,0 +1,13 @@
+# Rel22 snapshot admission
+
+Rel22/out19 entered actual Cargo work at about 03:31 UTC after obtaining its 2,560 MiB carried reservation. It retains the current optimized dependency profile, 32 codegen units on the snapshot and final packages, and the explicit final-only LTO-off flag for the single-editor component. No final component compiler has been invoked at the current stage.
+
+The snapshot-2 unit’s first window opened at about 03:55 UTC with a 5,619 MiB forecast. Its requested supplement was 3,059 MiB. The native wrapper explicitly returned NOT RUN after 140 seconds at its growth wait limit. The current offload journal recorded ten infrastructure fallback attempts through 03:57:33 UTC, all refused at the cache health probe by HTTP 401. No CAS upload, remote placement, compiler memory peak or Rust diagnostic was observed for that snapshot unit. The ordinary warm retry was compiling through dependencies at 03:59 UTC.
+
+The [snapshot profile audit](REL22-SNAPSHOT-PROFILE-AUDIT-0357.md) found the actual broker history key does not distinguish an opt-level-only change. Earlier authenticated snapshot-2 peaks at the same 32-CGU selector were 4,831 and 4,889 MiB. A narrower role-code carve is not an established way to reduce the live admission requirement. The supported execution route remains ordinary host admission or a worker authorized for the exact unit.
+
+A prepared fallback can wait outside Cargo until the standard host report shows a 5,632 or 6,144 MiB grant reachable, then submit that amount through ordinary capacity with the same final-only option. Readiness is an observation, and actual admission is still required. The direct driver removes redundant Node wrappers and preserves the existing staging leases. Its preparation is recorded in [the bounded readiness check](POC-RELEASE-READINESS.md). It was not started while Rel22 remained active.
+
+The second snapshot window returned NOT RUN after 138 seconds at about 04:05 UTC. The supplement was again 3,059 MiB on the same 5,619 MiB forecast. The broker’s offload probes again failed with HTTP 401 before any CAS upload or remote run. I stopped only the owned Rel22 automatic release retry and its sealed acceptance waiter. Both exited 130. There is no Rel22 capture, static site or final link result.
+
+Rel23/out20 now waits outside Cargo with the prepared direct full-parent route. It selects a normal 6,144 or 5,632 MiB request only after the standard report says that amount is reachable, preserves the final-only LTO-off flag and both CGU32 selectors, and takes a fresh PDF owner snapshot before submission. No browser matrix is attached until a real release request submits. The known PoC browser retry can proceed on released local capacity during the wait.

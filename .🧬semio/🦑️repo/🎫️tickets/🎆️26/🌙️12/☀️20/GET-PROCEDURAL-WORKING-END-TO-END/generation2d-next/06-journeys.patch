@@ -1,0 +1,1858 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🧫️fixtures/generation2d.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🧫️fixtures/generation2d.json
+@@ -10,7 +10,13 @@
+         "examples",
+         "export",
+         "build",
+-        "generate"
++        "generate",
++        "gradient-page",
++        "gradient-cad",
++        "empty-export",
++        "operators-path",
++        "operators-star",
++        "operators-pivot"
+       ]
+     },
+     {
+@@ -21,7 +27,10 @@
+       "selected": [
+         "examples",
+         "build",
+-        "generate"
++        "generate",
++        "operators-path",
++        "operators-star",
++        "operators-pivot"
+       ]
+     }
+   ]
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json
+@@ -12,6 +12,14 @@
+     "g2d-examples": {
+       "kind": "rust-examples",
+       "directory": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples"
++    },
++    "flow-words": {
++      "kind": "json-files",
++      "directory": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue/🌐️translations"
++    },
++    "draw-words": {
++      "kind": "json-files",
++      "directory": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🌐️translations"
+     }
+   },
+   "mount": {
+@@ -112,6 +120,89 @@
+         "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
+         "✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🖼️generation2d-mounted-svg/🔣️.json"
+       ]
++    },
++    {
++      "id": "gradient-page",
++      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🌈️gradient-page/🟦️.ts",
++      "touches": [
++        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
++        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
++        "🌎️hub/🧩️compositions/🌀️procedural",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
++        "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🌈️gradient"
++      ]
++    },
++    {
++      "id": "gradient-cad",
++      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📐️gradient-cad/🟦️.ts",
++      "touches": [
++        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
++        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
++        "🌎️hub/🧩️compositions/🌀️procedural",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
++        "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🌈️gradient"
++      ]
++    },
++    {
++      "id": "empty-export",
++      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔌️empty-export/🟦️.ts",
++      "touches": [
++        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
++        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
++        "🌎️hub/🧩️compositions/🌀️procedural",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔌️empty-export"
++      ]
++    },
++    {
++      "id": "operators-path",
++      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🛤️operators-path/🟦️.ts",
++      "touches": [
++        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
++        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
++        "🌎️hub/🧩️compositions/🌀️procedural",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost"
++      ]
++    },
++    {
++      "id": "operators-star",
++      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/⭐️operators-star/🟦️.ts",
++      "touches": [
++        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
++        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
++        "🌎️hub/🧩️compositions/🌀️procedural",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost"
++      ]
++    },
++    {
++      "id": "operators-pivot",
++      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔄️operators-pivot/🟦️.ts",
++      "touches": [
++        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
++        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
++        "🌎️hub/🧩️compositions/🌀️procedural",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost"
++      ]
+     }
+   ]
+ }
+--- /dev/null
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔌️empty-export/📐️svg.ts
+@@ -0,0 +1,14 @@
++/** 📐️ Checks the SVG of the 10 × 10 rectangle built from an empty document. */
++import { SaxesParser } from "saxes";
++
++export function verifyBuiltRectangleSvgV1({ filename, content }: { filename: string; content: Uint8Array }, signal: AbortSignal): void {
++  signal.throwIfAborted();
++  if (filename !== "drawing.svg") throw Error(`Unexpected file ${filename}`);
++  const parser = new SaxesParser({ xmlns: true });
++  const paths: string[] = [];
++  parser.on("opentag", tag => {
++    if (tag.local === "path") paths.push((tag.attributes.d?.value.match(/[A-Za-z]|[-+]?(?:\d+(?:\.\d*)?|\.\d+)/g) ?? []).join(" "));
++  });
++  parser.write(new TextDecoder("utf-8", { fatal: true }).decode(content)).close();
++  if (paths.length !== 1 || paths[0] !== "M 0 0 L 10 0 L 10 10 L 0 10 Z") throw Error(`The SVG does not hold the built rectangle (${paths.join(" | ")})`);
++}
+--- /dev/null
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔌️empty-export/🟦️.ts
+@@ -0,0 +1,21 @@
++/** 🧭️ The `empty-export` journey of generation2d: a drawing built from an empty document, wired into Preview and Export by keyboard, exported and disconnected, in English and German.
++ * @see ../../🔣️.json */
++import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { osDevJourneyTestsV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++import type { MatrixPageV1 } from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
++import { probeFlowGraphV1 } from "../🔬️canvas/🟦️.ts";
++import { verifyBuiltRectangleSvgV1 } from "./📐️svg.ts";
++
++async function requireOutputs(page: MatrixPageV1, count: number): Promise<void> {
++  const wires = (await probeFlowGraphV1(page))?.synapses ?? [];
++  if (wires.length !== count || wires.some(wire => !wire.from.startsWith("draw_shape_rect_")) || new Set(wires.map(wire => wire.to)).size !== count) throw Error(`Expected ${count} wires from the rectangle into outputs: ${JSON.stringify(wires)}`);
++}
++
++const verify = {
++  "outputs-wired": (page: MatrixPageV1) => requireOutputs(page, 2),
++  "one-wire-left": (page: MatrixPageV1) => requireOutputs(page, 1),
++};
++
++const verifiers = { verify, verifyDownload: verifyBuiltRectangleSvgV1 };
++
++await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json", "empty-export", test, verifiers);
+--- /dev/null
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🛤️operators-path/🟦️.ts
+@@ -0,0 +1,17 @@
++/** 🧭️ The `operators-path` journey of generation2d: Start Path, Line To, Offset Path and Mirror built from an empty document, in English and German.
++ * @see ../../🔣️.json */
++import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { osDevJourneyTestsV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++import type { MatrixPageV1 } from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
++import { probeInkBoundsV1 } from "../🔬️canvas/🟦️.ts";
++
++const verify = {
++  async "mirrored-path"(page: MatrixPageV1) {
++    const ink = await probeInkBoundsV1(page, "generation2d.play.preview");
++    if (ink === null || ink[0] > -8 || ink[2] < 8 || ink[0] < -13 || ink[2] > 13 || ink[3] - ink[1] < 2 || ink[3] - ink[1] > 6) throw Error(`The offset and mirrored path is not painted on both sides (ink: ${JSON.stringify(ink)})`);
++  },
++};
++
++const verifiers = { verify };
++
++await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json", "operators-path", test, verifiers);
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas/🟦️.ts
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas/🟦️.ts
+@@ -43,6 +43,28 @@
+   }
+ }
+ 
++function sampleInkBounds(selector: string): [number, number, number, number] | null {
++  const canvas = Array.from(document.querySelectorAll<HTMLCanvasElement>(selector))
++    .find(candidate => candidate.clientWidth > 0 && candidate.clientHeight > 0);
++  const context = canvas?.getContext("2d");
++  if (!canvas || !context) return null;
++  const scale = canvas.width / canvas.clientWidth;
++  const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
++  let bounds: [number, number, number, number] | null = null;
++  for (let offset = 0; offset < pixels.length; offset += 4) {
++    if (pixels[offset + 3]! < 128 || (pixels[offset]! + pixels[offset + 1]! + pixels[offset + 2]!) / 3 >= 160) continue;
++    const x = ((offset / 4) % canvas.width - canvas.width / 2) / scale;
++    const y = (Math.floor(offset / 4 / canvas.width) - canvas.height / 2) / scale;
++    bounds = bounds ? [Math.min(bounds[0], x), Math.min(bounds[1], y), Math.max(bounds[2], x), Math.max(bounds[3], y)] : [x, y, x, y];
++  }
++  return bounds;
++}
++
++/** 📦️ The box of the dark pixels of one preview surface in drawing units around its centre: left, top, right, bottom. */
++export function probeInkBoundsV1(page: MatrixPageV1, surfaceId: string): Promise<[number, number, number, number] | null> {
++  return page.probe<[number, number, number, number] | null>(`(${sampleInkBounds.toString()})(${JSON.stringify(`[data-surface-id="${surfaceId}"] canvas`)})`);
++}
++
+ /** 🕸️ The widgets and wires of the graph the flow window shows, or `null` before it is mounted. */
+ export function probeFlowGraphV1(page: MatrixPageV1): Promise<Readonly<{ widgets: readonly Readonly<{ id: string }>[]; synapses: readonly Readonly<{ from: string; to: string; toPort: string }>[] }> | null> {
+   return page.probe(`(()=>{const json=document.querySelector('[data-surface-id="generation2d.play.main"][data-host-snapshot-json]')?.getAttribute("data-host-snapshot-json");return json?JSON.parse(json):null;})()`);
+--- /dev/null
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🌈️gradient-page/🟦️.ts
+@@ -0,0 +1,9 @@
++/** 🧭️ The `gradient-page` journey of generation2d: a gradient drawing downloaded as SVG and PDF, in English and German.
++ * @see ../../🔣️.json */
++import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { osDevJourneyTestsV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++import { requireGradientWiredV1, verifyGradientDownloadV1 } from "../🌈️gradient/📐️files.ts";
++
++const verifiers = { verifyDownload: verifyGradientDownloadV1, verify: { "gradient-wired": requireGradientWiredV1 } };
++
++await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json", "gradient-page", test, verifiers);
+--- /dev/null
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔄️operators-pivot/🟦️.ts
+@@ -0,0 +1,17 @@
++/** 🧭️ The `operators-pivot` journey of generation2d: a rectangle rotated by a typed angle around a typed pivot, in English and German.
++ * @see ../../🔣️.json */
++import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { osDevJourneyTestsV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++import type { MatrixPageV1 } from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
++import { probeInkBoundsV1 } from "../🔬️canvas/🟦️.ts";
++
++const verify = {
++  async "pivoted-rectangle"(page: MatrixPageV1) {
++    const ink = await probeInkBoundsV1(page, "generation2d.play.preview");
++    if (ink === null || ink[0] < -2 || ink[2] < 37 || ink[2] > 42 || ink[1] > -8 || ink[1] < -12 || ink[3] < 8 || ink[3] > 12) throw Error(`The rectangle is not rotated around its pivot (ink: ${JSON.stringify(ink)})`);
++  },
++};
++
++const verifiers = { verify };
++
++await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json", "operators-pivot", test, verifiers);
+--- /dev/null
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📐️gradient-cad/🟦️.ts
+@@ -0,0 +1,9 @@
++/** 🧭️ The `gradient-cad` journey of generation2d: a gradient drawing downloaded as PNG and DXF with the reported DXF loss, in English and German.
++ * @see ../../🔣️.json */
++import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { osDevJourneyTestsV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++import { requireGradientLossV1, requireGradientWiredV1, verifyGradientDownloadV1 } from "../🌈️gradient/📐️files.ts";
++
++const verifiers = { verifyDownload: verifyGradientDownloadV1, verify: { "gradient-wired": requireGradientWiredV1, "gradient-loss-reported": requireGradientLossV1 } };
++
++await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json", "gradient-cad", test, verifiers);
+--- /dev/null
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/⭐️operators-star/🟦️.ts
+@@ -0,0 +1,17 @@
++/** 🧭️ The `operators-star` journey of generation2d: a star and its offset outline built from an empty document, in English and German.
++ * @see ../../🔣️.json */
++import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { osDevJourneyTestsV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++import type { MatrixPageV1 } from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
++import { probeInkBoundsV1 } from "../🔬️canvas/🟦️.ts";
++
++const verify = {
++  async "offset-star"(page: MatrixPageV1) {
++    const ink = await probeInkBoundsV1(page, "generation2d.play.preview");
++    if (ink === null || Math.max(-ink[0], -ink[1], ink[2], ink[3]) < 11 || ink.some(edge => Math.abs(edge) > 20) || ink[0] > -8 || ink[2] < 8) throw Error(`The offset star is not painted (ink: ${JSON.stringify(ink)})`);
++  },
++};
++
++const verifiers = { verify };
++
++await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json", "operators-star", test, verifiers);
+--- /dev/null
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🌈️gradient/📐️files.ts
+@@ -0,0 +1,74 @@
++/** 🌈️ Checks the files and the reported loss of the Demo drawing with a linear gradient, the SVG with saxes, the PDF with pdf.js and the PNG with pngjs. */
++import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
++import { PNG } from "pngjs";
++import { SaxesParser } from "saxes";
++import type { MatrixPageV1 } from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
++import { probeFlowGraphV1 } from "../🔬️canvas/🟦️.ts";
++
++const LOSS = ["a gradient is written as its average colour", "ein Farbverlauf wird als seine mittlere Farbe geschrieben"];
++
++function checkSvg(content: Uint8Array): void {
++  const parser = new SaxesParser({ xmlns: true });
++  const fills: string[] = [];
++  const gradients: string[] = [];
++  let stops = 0;
++  parser.on("opentag", tag => {
++    if (tag.local === "linearGradient") gradients.push(tag.attributes.id?.value ?? "");
++    if (tag.local === "stop") stops++;
++    if (tag.local === "path") fills.push(tag.attributes.fill?.value ?? "");
++  });
++  parser.write(new TextDecoder("utf-8", { fatal: true }).decode(content)).close();
++  if (gradients.length !== 1 || stops < 2 || !fills.includes(`url(#${gradients[0]})`)) throw Error(`No path is filled by the linear gradient (gradients ${gradients.length}, stops ${stops}, fills ${fills.join(" ")})`);
++}
++
++async function checkPdf(content: Uint8Array): Promise<void> {
++  const task = getDocument({ data: new Uint8Array(content) });
++  try {
++    const operators = await (await (await task.promise).getPage(1)).getOperatorList();
++    if (!operators.fnArray.includes(OPS.shadingFill)) throw Error("The PDF page paints no shading");
++  } finally {
++    await task.destroy();
++  }
++}
++
++function checkPng(content: Uint8Array): void {
++  const { data } = PNG.sync.read(Buffer.from(content));
++  let red = false;
++  let blue = false;
++  for (let offset = 0; offset < data.length; offset += 4) {
++    if (data[offset + 3]! < 200 || data[offset + 1]! > 60) continue;
++    red ||= data[offset]! > 180 && data[offset + 2]! < 90;
++    blue ||= data[offset + 2]! > 180 && data[offset]! < 90;
++  }
++  if (!red || !blue) throw Error(`The PNG does not run from red to blue (red ${red}, blue ${blue})`);
++}
++
++function checkDxf(content: Uint8Array): void {
++  const lines = new TextDecoder("utf-8", { fatal: true }).decode(content).trimEnd().split(/\r?\n/u).map(line => line.trim());
++  const entities = lines.filter((_, index) => index % 2 === 1 && lines[index - 1] === "0");
++  if (lines.length % 2 !== 0 || entities.at(-1) !== "EOF" || !entities.includes("SOLID") || !entities.includes("POLYLINE")) throw Error(`The DXF holds no filled, outlined rectangle (entities ${entities.join(" ")})`);
++}
++
++/** 📥️ Checks one downloaded file of the gradient drawing by its name. */
++export async function verifyGradientDownloadV1({ filename, content }: { filename: string; content: Uint8Array }, signal: AbortSignal): Promise<void> {
++  signal.throwIfAborted();
++  if (filename === "drawing.svg") checkSvg(content);
++  else if (filename === "drawing.pdf") await checkPdf(content);
++  else if (filename === "drawing.png") checkPng(content);
++  else if (filename === "drawing.dxf") checkDxf(content);
++  else throw Error(`Unexpected file ${filename}`);
++}
++
++/** 🕸️ Requires the gradient node between the rectangle and the outline. */
++export async function requireGradientWiredV1(page: MatrixPageV1): Promise<void> {
++  const wires = (await probeFlowGraphV1(page))?.synapses.map(wire => `${wire.from}>${wire.to}.${wire.toPort}`) ?? [];
++  const into = wires.find(wire => /^rect>draw_gradient_linear_\w+\.drawing$/u.test(wire));
++  const gradient = into?.slice("rect>".length, -".drawing".length);
++  if (!gradient || !wires.includes(`${gradient}>outline.drawing`) || wires.includes("rect>outline.drawing")) throw Error(`The gradient is not wired into the drawing: ${wires.join(" ")}`);
++}
++
++/** 📣️ Requires the DXF loss notice on screen in both languages. */
++export async function requireGradientLossV1(page: MatrixPageV1): Promise<void> {
++  const shown = await page.probe<boolean>(`${JSON.stringify(LOSS)}.every(sentence => document.body.textContent.includes(sentence))`);
++  if (!shown) throw Error("The DXF export does not report the flattened gradient");
++}
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧮️matrix/🔣️.json
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧮️matrix/🔣️.json
+@@ -534,31 +534,41 @@
+           }
+         },
+         {
+-          "do": "click",
++          "do": "press",
+           "target": {
+             "role": "treeitem",
+-            "pattern": "^Inputs\\b"
+-          }
++            "rowKey": "procedural2d-play-catalogue.inputs"
++          },
++          "key": "ArrowRight"
+         },
+         {
+           "do": "click",
+           "target": {
+-            "role": "treeitem",
+-            "pattern": "^Slider$"
++            "role": "button",
++            "name": "flow-words:inputSlider.name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.inputSlider"
++            }
+           }
+         },
+         {
+-          "do": "click",
++          "do": "press",
+           "target": {
+             "role": "treeitem",
+-            "pattern": "^Draw / Shapes\\b"
+-          }
++            "rowKey": "procedural2d-play-catalogue.draw/Shapes"
++          },
++          "key": "ArrowRight"
+         },
+         {
+           "do": "click",
+           "target": {
+-            "role": "treeitem",
+-            "pattern": "^Rect$"
++            "role": "button",
++            "name": "draw-words:[draw.shape.rect].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.shape.rect"
++            }
+           }
+         },
+         {
+@@ -750,8 +760,1434 @@
+         {
+           "do": "verify",
+           "id": "generated-rectangle"
++        }
++      ]
++    },
++    {
++      "id": "gradient-page",
++      "description": {
++        "en": "A linear gradient inserted into the Demo drawing is exported as SVG with its gradient and as PDF with a shading",
++        "de": "Ein in die Demo-Zeichnung eingefügter linearer Verlauf wird als SVG mit Verlauf und als PDF mit Schattierung exportiert"
++      },
++      "budgetMs": 2000,
++      "steps": [
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "name": "ui:ui.common.noExample"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "name": "g2d-examples:examples[demo].label"
++          }
++        },
++        {
++          "do": "expect",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          },
++          "state": {
++            "text": "g2d-examples:examples[demo].label"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.catalogue"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "procedural2d-play-catalogue.draw/Gradient"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.gradient.linear].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.gradient.linear"
++            }
++          }
++        },
++        {
++          "do": "expect",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.gradient.linear].name",
++            "exact": false,
++            "nth": 0,
++            "within": {
++              "role": "list",
++              "name": "ui:ui.nodeGraph.nodes"
++            }
++          },
++          "state": {
++            "visible": true
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourceNode"
++          },
++          "key": "ArrowRight",
++          "times": 2
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourcePort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetNode"
++          },
++          "key": "End"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetPort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connect"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourceNode"
++          },
++          "key": "End"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourcePort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetPort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connect"
++          }
++        },
++        {
++          "do": "verify",
++          "id": "gradient-wired"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.history",
++            "name": "ui:ui.panel.history"
++          },
++          "key": "ControlOrMeta+Shift+E"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "pattern": "^Format$"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "pattern": "^(?:SVG Drawing|SVG-Zeichnung)$"
++          }
++        },
++        {
++          "do": "download",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.common.execute"
++          },
++          "key": "Enter",
++          "extension": ".svg",
++          "minBytes": 100
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.history",
++            "name": "ui:ui.panel.history"
++          },
++          "key": "ControlOrMeta+Shift+E"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "pattern": "^Format$"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "pattern": "^(?:PDF Document|PDF-Dokument)$"
++          }
++        },
++        {
++          "do": "download",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.common.execute"
++          },
++          "key": "Enter",
++          "extension": ".pdf",
++          "minBytes": 200
++        }
++      ]
++    },
++    {
++      "id": "gradient-cad",
++      "description": {
++        "en": "The same gradient drawing is exported as PNG with both colours and as DXF, which reports that the gradient became one colour",
++        "de": "Dieselbe Verlaufszeichnung wird als PNG mit beiden Farben und als DXF exportiert, das meldet, dass der Verlauf zu einer Farbe wurde"
++      },
++      "budgetMs": 1900,
++      "steps": [
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "name": "ui:ui.common.noExample"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "name": "g2d-examples:examples[demo].label"
++          }
++        },
++        {
++          "do": "expect",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          },
++          "state": {
++            "text": "g2d-examples:examples[demo].label"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.catalogue"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "procedural2d-play-catalogue.draw/Gradient"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.gradient.linear].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.gradient.linear"
++            }
++          }
++        },
++        {
++          "do": "expect",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.gradient.linear].name",
++            "exact": false,
++            "nth": 0,
++            "within": {
++              "role": "list",
++              "name": "ui:ui.nodeGraph.nodes"
++            }
++          },
++          "state": {
++            "visible": true
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourceNode"
++          },
++          "key": "ArrowRight",
++          "times": 2
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourcePort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetNode"
++          },
++          "key": "End"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetPort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connect"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourceNode"
++          },
++          "key": "End"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourcePort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetPort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connect"
++          }
++        },
++        {
++          "do": "verify",
++          "id": "gradient-wired"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.history",
++            "name": "ui:ui.panel.history"
++          },
++          "key": "ControlOrMeta+Shift+E"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "pattern": "^Format$"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "pattern": "^(?:PNG Image|PNG-Bild)$"
++          }
++        },
++        {
++          "do": "download",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.common.execute"
++          },
++          "key": "Enter",
++          "extension": ".png",
++          "minBytes": 60
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.history",
++            "name": "ui:ui.panel.history"
++          },
++          "key": "ControlOrMeta+Shift+E"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "pattern": "^Format$"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "pattern": "^(?:DXF Drawing|DXF-Zeichnung)$"
++          }
++        },
++        {
++          "do": "download",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.common.execute"
++          },
++          "key": "Enter",
++          "extension": ".dxf",
++          "minBytes": 100
++        },
++        {
++          "do": "verify",
++          "id": "gradient-loss-reported"
++        }
++      ]
++    },
++    {
++      "id": "empty-export",
++      "description": {
++        "en": "A drawing built from an empty document is wired into Preview and Export by keyboard, exported as SVG, and one wire is disconnected",
++        "de": "Eine aus einem leeren Dokument aufgebaute Zeichnung wird per Tastatur mit Vorschau und Export verbunden, als SVG exportiert, und eine Verbindung wird getrennt"
++      },
++      "budgetMs": 2000,
++      "steps": [
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "name": "ui:ui.common.noExample"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.catalogue"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "procedural2d-play-catalogue.draw/Shapes"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.shape.rect].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.shape.rect"
++            }
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "procedural2d-play-catalogue.outputs"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "flow-words:outputPreview.name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.outputPreview"
++            }
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "flow-words:[outputExport.svg].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.outputExport.svg"
++            }
++          }
++        },
++        {
++          "do": "expect",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.shape.rect].name",
++            "exact": false,
++            "nth": 0,
++            "within": {
++              "role": "list",
++              "name": "ui:ui.nodeGraph.nodes"
++            }
++          },
++          "state": {
++            "visible": true
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourceNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourcePort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetPort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connect"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourceNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourcePort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetPort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connect"
++          }
++        },
++        {
++          "do": "verify",
++          "id": "outputs-wired"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.history",
++            "name": "ui:ui.panel.history"
++          },
++          "key": "ControlOrMeta+Shift+E"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "pattern": "^Format$"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "pattern": "^(?:SVG Drawing|SVG-Zeichnung)$"
++          }
++        },
++        {
++          "do": "download",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.common.execute"
++          },
++          "key": "Enter",
++          "extension": ".svg",
++          "minBytes": 100
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "pattern": "→",
++            "nth": 1,
++            "within": {
++              "role": "list",
++              "name": "ui:ui.nodeGraph.connections"
++            }
++          }
++        },
++        {
++          "do": "verify",
++          "id": "one-wire-left"
+         }
+       ]
++    },
++    {
++      "id": "operators-path",
++      "description": {
++        "en": "Build a path with Start Path and Line To, offset it, mirror it and see both sides in the preview",
++        "de": "Einen Pfad mit „Pfad beginnen“ und „Linie bis“ aufbauen, ihn versetzen, spiegeln und beide Seiten in der Vorschau sehen"
++      },
++      "budgetMs": 2000,
++      "steps": [
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "name": "ui:ui.common.noExample"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.catalogue"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "procedural2d-play-catalogue.draw/Paths"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.path.move].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.path.move"
++            }
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.path.lineTo].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.path.lineTo"
++            }
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.path.offset].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.path.offset"
++            }
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "procedural2d-play-catalogue.draw/Transform"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.xform.mirror].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.xform.mirror"
++            }
++          }
++        },
++        {
++          "do": "expect",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.path.lineTo].name",
++            "exact": false,
++            "nth": 0,
++            "within": {
++              "role": "list",
++              "name": "ui:ui.nodeGraph.nodes"
++            }
++          },
++          "state": {
++            "visible": true
++          }
++        },
++        {
++          "do": "expect",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.xform.mirror].name",
++            "exact": false,
++            "nth": 0,
++            "within": {
++              "role": "list",
++              "name": "ui:ui.nodeGraph.nodes"
++            }
++          },
++          "state": {
++            "visible": true
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourceNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourcePort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetPort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connect"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourceNode"
++          },
++          "key": "ArrowRight",
++          "times": 2
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourcePort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetPort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connect"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourceNode"
++          },
++          "key": "ArrowRight",
++          "times": 3
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourcePort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetPort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connect"
++          }
++        },
++        {
++          "do": "verify",
++          "id": "mirrored-path"
++        }
++      ]
++    },
++    {
++      "id": "operators-star",
++      "description": {
++        "en": "Add a star, offset it and see the larger outline in the preview",
++        "de": "Einen Stern hinzufügen, ihn versetzen und den größeren Umriss in der Vorschau sehen"
++      },
++      "budgetMs": 3700,
++      "steps": [
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "name": "ui:ui.common.noExample"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.catalogue"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "procedural2d-play-catalogue.draw/Shapes"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.shape.star].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.shape.star"
++            }
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "procedural2d-play-catalogue.draw/Paths"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.path.offset].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.path.offset"
++            }
++          }
++        },
++        {
++          "do": "expect",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.shape.star].name",
++            "exact": false,
++            "nth": 0,
++            "within": {
++              "role": "list",
++              "name": "ui:ui.nodeGraph.nodes"
++            }
++          },
++          "state": {
++            "visible": true
++          }
++        },
++        {
++          "do": "expect",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.path.offset].name",
++            "exact": false,
++            "nth": 0,
++            "within": {
++              "role": "list",
++              "name": "ui:ui.nodeGraph.nodes"
++            }
++          },
++          "state": {
++            "visible": true
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourceNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourcePort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetPort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connect"
++          }
++        },
++        {
++          "do": "verify",
++          "id": "offset-star"
++        }
++      ]
++    },
++    {
++      "id": "operators-pivot",
++      "description": {
++        "en": "Rotate a rectangle by a typed angle around a typed pivot and see it on the other side of the pivot",
++        "de": "Ein Rechteck um einen eingegebenen Winkel um einen eingegebenen Drehpunkt drehen und es jenseits des Drehpunkts sehen"
++      },
++      "budgetMs": 2200,
++      "steps": [
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "name": "ui:ui.common.noExample"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.catalogue"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "procedural2d-play-catalogue.draw/Shapes"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.shape.rect].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.shape.rect"
++            }
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "procedural2d-play-catalogue.draw/Transform"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.xform.rotate].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.xform.rotate"
++            }
++          }
++        },
++        {
++          "do": "expect",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.shape.rect].name",
++            "exact": false,
++            "nth": 0,
++            "within": {
++              "role": "list",
++              "name": "ui:ui.nodeGraph.nodes"
++            }
++          },
++          "state": {
++            "visible": true
++          }
++        },
++        {
++          "do": "expect",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.xform.rotate].name",
++            "exact": false,
++            "nth": 0,
++            "within": {
++              "role": "list",
++              "name": "ui:ui.nodeGraph.nodes"
++            }
++          },
++          "state": {
++            "visible": true
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourceNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourcePort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetPort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connect"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.xform.rotate].channels.angle",
++            "exact": false
++          },
++          "key": "Enter"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "textbox",
++            "name": "draw-words:[draw.xform.rotate].channels.angle",
++            "exact": false
++          },
++          "key": "ControlOrMeta+a"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "textbox",
++            "name": "draw-words:[draw.xform.rotate].channels.angle",
++            "exact": false
++          },
++          "key": "1"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "textbox",
++            "name": "draw-words:[draw.xform.rotate].channels.angle",
++            "exact": false
++          },
++          "key": "8"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "textbox",
++            "name": "draw-words:[draw.xform.rotate].channels.angle",
++            "exact": false
++          },
++          "key": "0"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "textbox",
++            "name": "draw-words:[draw.xform.rotate].channels.angle",
++            "exact": false
++          },
++          "key": "Enter"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.xform.rotate].channels.cx",
++            "exact": false
++          },
++          "key": "Enter"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "textbox",
++            "name": "draw-words:[draw.xform.rotate].channels.cx",
++            "exact": false
++          },
++          "key": "ControlOrMeta+a"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "textbox",
++            "name": "draw-words:[draw.xform.rotate].channels.cx",
++            "exact": false
++          },
++          "key": "2"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "textbox",
++            "name": "draw-words:[draw.xform.rotate].channels.cx",
++            "exact": false
++          },
++          "key": "0"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "textbox",
++            "name": "draw-words:[draw.xform.rotate].channels.cx",
++            "exact": false
++          },
++          "key": "Enter"
++        },
++        {
++          "do": "verify",
++          "id": "pivoted-rectangle"
++        }
++      ]
+     }
+   ]
+ }

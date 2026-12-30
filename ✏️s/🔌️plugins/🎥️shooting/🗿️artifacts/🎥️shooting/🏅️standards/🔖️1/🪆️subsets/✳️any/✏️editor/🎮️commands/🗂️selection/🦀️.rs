@@ -81,7 +81,7 @@ pub mod duplicate_selection {
     pub fn handle(_payload: &DuplicateSelection, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let scene = scene_focused(ctx);
         if scene && !ctx.selected_asset_ids.is_empty() {
-            return Ok(duplicate_assets(doc.snapshot, &ctx.selected_asset_ids));
+            return duplicate_assets(doc, &ctx.selected_asset_ids);
         }
         if scene && cfg.snapshot.selected_shot_ids.is_empty() {
             return Ok(Emit::default());

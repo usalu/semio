@@ -35,6 +35,7 @@
     },
     "newActionSd": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Action standard deviation σ_E",

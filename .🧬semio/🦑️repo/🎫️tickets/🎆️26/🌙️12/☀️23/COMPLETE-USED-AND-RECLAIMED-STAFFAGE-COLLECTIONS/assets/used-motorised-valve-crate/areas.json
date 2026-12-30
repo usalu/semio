@@ -1,0 +1,12 @@
+{
+ "pallet": 2.453,
+ "crate": 3.874,
+ "bedding": 1.074,
+ "valve-bodies": 0.998,
+ "actuators": 0.625,
+ "hero-body": 0.072,
+ "hero-actuator": 0.051,
+ "stub-hot": 0.09,
+ "stub-mixed": 0.09,
+ "stub-cool": 0.09
+}

@@ -1,0 +1,6 @@
+import {readFileSync} from "node:fs";
+import Ajv2020 from "ajv/dist/2020.js";
+import {Database} from "bun:sqlite";
+const root=process.cwd(),fixture=JSON.parse(readFileSync(`${root}/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🪪️input-identity/🧪️tests/🧫️fixtures/🔣️.json`,"utf8")),schema=JSON.parse(readFileSync(`${import.meta.dir}/session-progress-fixture.schema.json`,"utf8")),validate=new Ajv2020().compile(schema);if(!validate(fixture))throw Error(JSON.stringify(validate.errors));
+const db=new Database(":memory:"),sql=db.query(`with rows as (select cast(key as integer) idx,json_extract(value,'$[0]') bytes,json_extract(value,'$[1]') ready,json_extract(value,'$[2]') expected from json_each(?1)), prev as (select *,lag(bytes,1,0) over(order by idx) old_bytes,lag(ready,1,0) over(order by idx) old_ready from rows) select idx,(bytes / ?2 > old_bytes / ?2 or (ready and not old_ready)) as actual,expected from prev order by idx`);
+for(const row of sql.all(JSON.stringify(fixture.progress.samples),fixture.progress.flushBytes) as {idx:number;actual:number;expected:number}[]){if(Boolean(row.actual)!==Boolean(row.expected))throw Error(`sample ${row.idx}`);console.log(`sample ${row.idx} PASS`)}

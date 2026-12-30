@@ -12,6 +12,7 @@ role = "library"
 [dependencies]
 semio-s-plugin-norm-ndp-model = { path = "../../🧱️model/📦️packages/🦀️rust" }
 semio-s-plugin-norm-ndp-din16798 = { path = "../../🗃️table/din16798/📦️packages/🦀️rust" }
+semio-s-plugin-norm-ndp-din18599 = { path = "../../🗃️table/din18599/📦️packages/🦀️rust" }
 semio-s-plugin-norm-ndp-din4108 = { path = "../../🗃️table/din4108/📦️packages/🦀️rust" }
 semio-s-plugin-norm-ndp-en1990 = { path = "../../🗃️table/en1990/📦️packages/🦀️rust" }
 semio-s-plugin-norm-ndp-en1991 = { path = "../../🗃️table/en1991/📦️packages/🦀️rust" }
@@ -23,6 +24,8 @@ semio-s-plugin-norm-ndp-en1996 = { path = "../../🗃️table/en1996/📦️pack
 semio-s-plugin-norm-ndp-en1997 = { path = "../../🗃️table/en1997/📦️packages/🦀️rust" }
 semio-s-plugin-norm-ndp-en1998 = { path = "../../🗃️table/en1998/📦️packages/🦀️rust" }
 semio-s-plugin-norm-ndp-en1999 = { path = "../../🗃️table/en1999/📦️packages/🦀️rust" }
+semio-s-plugin-norm-ndp-iso16757 = { path = "../../🗃️table/iso16757/📦️packages/🦀️rust" }
+semio-s-plugin-norm-ndp-vdi3805 = { path = "../../🗃️table/vdi3805/📦️packages/🦀️rust" }
 
 [lints]
 workspace = true

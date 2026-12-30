@@ -1,0 +1,12 @@
+{
+  "cancellationOwners": [
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs",
+      "sha256": "b6b04b67c312135d226aaaf91600ceb5f661fab35a8e237e897f366847a272aa"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs",
+      "sha256": "c951e4cf61a6ee18c4c846b03b51398b9d2c84c02331ba98498618f6043c79ed"
+    }
+  ]
+}

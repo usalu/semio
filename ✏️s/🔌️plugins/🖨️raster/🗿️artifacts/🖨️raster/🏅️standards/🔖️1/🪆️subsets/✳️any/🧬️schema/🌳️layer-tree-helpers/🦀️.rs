@@ -21,17 +21,33 @@ pub struct LayerProtection {pub locked:bool,pub inherited:bool,pub descendant:bo
 pub fn layer_locked(layer:&RasterLayerNode)->bool {match layer {RasterLayerNode::Pixel {locked,..}|RasterLayerNode::Group {locked,..}|RasterLayerNode::Adjustment {locked,..}=>*locked}}
 /// ✂️ Whether a layer is clipped to the nearest unclipped layer below it in its group.
 pub fn layer_clipping(layer:&RasterLayerNode)->bool {match layer {RasterLayerNode::Pixel {clipping,..}|RasterLayerNode::Group {clipping,..}|RasterLayerNode::Adjustment {clipping,..}=>*clipping}}
-pub fn layer_protection(layers:&[RasterLayerNode],id:&str)->Option<LayerProtection> {
-    fn below(layers:&[RasterLayerNode])->bool {layers.iter().any(|layer|layer_locked(layer)||matches!(layer,RasterLayerNode::Group {children,..} if below(children)))}
-    fn visit(layers:&[RasterLayerNode],id:&str,inherited:bool)->Option<LayerProtection> {
+fn any_locked_layer(layers: &[RasterLayerNode]) -> bool {
+    layers.iter().any(|layer| layer_locked(layer) || matches!(layer, RasterLayerNode::Group { children, .. } if any_locked_layer(children)))
+}
+
+/// 🔏️ Resolves protection for a known node and the lock inherited from its ancestors.
+pub fn layer_protection_at(layer: &RasterLayerNode, inherited: bool) -> LayerProtection {
+    let locked = layer_locked(layer);
+    let descendant = matches!(layer, RasterLayerNode::Group { children, .. } if any_locked_layer(children));
+    let editable = !locked && !inherited;
+    LayerProtection { locked, inherited, descendant, editable, structural: editable && !descendant, can_change_lock: !inherited }
+}
+
+pub fn layer_protection(layers: &[RasterLayerNode], id: &str) -> Option<LayerProtection> {
+    fn visit(layers: &[RasterLayerNode], id: &str, inherited: bool) -> Option<LayerProtection> {
         for layer in layers {
-            let locked=layer_locked(layer);
-            if layer_node_id(layer)==id {let descendant=matches!(layer,RasterLayerNode::Group {children,..} if below(children));let editable=!locked&&!inherited;return Some(LayerProtection {locked,inherited,descendant,editable,structural:editable&&!descendant,can_change_lock:!inherited});}
-            if let RasterLayerNode::Group {children,..}=layer {if let Some(found)=visit(children,id,inherited||locked){return Some(found);}}
+            if layer_node_id(layer) == id {
+                return Some(layer_protection_at(layer, inherited));
+            }
+            if let RasterLayerNode::Group { children, locked, .. } = layer {
+                if let Some(found) = visit(children, id, inherited || *locked) {
+                    return Some(found);
+                }
+            }
         }
         None
     }
-    visit(layers,id,false)
+    visit(layers, id, false)
 }
 
 pub fn require_layer_edit(layers:&[RasterLayerNode],id:&str,structural:bool)->Result<(),&'static str> {

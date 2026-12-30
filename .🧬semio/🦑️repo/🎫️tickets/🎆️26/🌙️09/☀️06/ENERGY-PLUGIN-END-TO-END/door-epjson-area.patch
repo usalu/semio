@@ -1,0 +1,98 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🚪️doors/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🚪️doors/🦀️.rs
+@@ -19,9 +19,18 @@
+             (lowest - base, highest - lowest)
+         }
+         None => (0.0, 0.0),
+     };
+-    let area = if corners.len() == 4 { distance(corners[0], corners[1]) * distance(corners[1], corners[2]) } else { crate::geometry::surface_area_m2(corners) };
++    let origin = corners.first().copied().unwrap_or([0.0; 3]);
++    let mut normal = [0.0_f64; 3];
++    for pair in corners.get(1..).unwrap_or_default().windows(2) {
++        let a = [pair[0][0]-origin[0],pair[0][1]-origin[1],pair[0][2]-origin[2]];
++        let b = [pair[1][0]-origin[0],pair[1][1]-origin[1],pair[1][2]-origin[2]];
++        normal[0] += a[1]*b[2]-a[2]*b[1];
++        normal[1] += a[2]*b[0]-a[0]*b[2];
++        normal[2] += a[0]*b[1]-a[1]*b[0];
++    }
++    let area = normal[0].hypot(normal[1]).hypot(normal[2]) * 0.5;
+     (sill, height, area)
+ }
+ 
+ /// 🪞️ The lower-cased names of the second objects of paired openings, noticing links that name nothing and pairs whose sides differ.
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🚪️openings/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🚪️openings/🦀️.rs
+@@ -69,8 +69,37 @@
+     let Some(Value::Object(group)) = root.get_mut("FenestrationSurface:Detailed") else { panic!("openings") };
+     let Some(Value::Object(door)) = group.get_mut("Front Door") else { panic!("door") };
+     door.insert("construction_name", Value::from("Missing"));
+     let import = decode_model(&Value::Object(root)).expect("decode");
++    assert!(import.model.doors.iter().all(|door| door.name != "Front Door"));
++    assert_eq!(import.model.fenestrations.len(), 1);
+     let notice = import.diagnostics.iter().find(|notice| notice.code.as_str() == "epjson.door.unknown-construction").expect("notice");
+     assert_eq!(crate::export::report::object_of(notice).1, "Front Door");
+     assert!(!notice.text.en.is_empty() && !notice.text.de.is_empty());
+ }
++
++#[test]
++fn skew_door_area_and_construction_survive_epjson_round_trip() {
++    let fixture = parse(include_str!("skew-door.json"), JsonMemberPolicy::Reject).expect("fixture");
++    let vertices = match fixture.get("vertices") { Some(Value::Array(rows)) => rows, _ => panic!("vertices") };
++    let Value::Object(mut root) = source() else { panic!("object") };
++    let Some(Value::Object(group)) = root.get_mut("FenestrationSurface:Detailed") else { panic!("openings") };
++    let Some(Value::Object(door)) = group.get_mut("Front Door") else { panic!("door") };
++    for (index, row) in vertices.iter().enumerate() {
++        let Value::Array(coordinates) = row else { panic!("point") };
++        for (axis, coordinate) in ["x", "y", "z"].iter().zip(coordinates) {
++            door.insert(&format!("vertex_{}_{axis}_coordinate", index + 1), coordinate.clone());
++        }
++    }
++    let imported = decode_model(&Value::Object(root)).expect("decode").model;
++    let door = imported.doors.iter().find(|door| door.name == "Front Door").expect("door");
++    let expected = fixture.get("areaM2").and_then(Value::as_f64).expect("area");
++    assert!((door.area_m2 - expected).abs() < 1e-6);
++    let construction = imported.constructions.iter().find(|row| row.id == door.construction_id).expect("construction");
++    assert_eq!(construction.name, "Door Wood");
++    let written = crate::export::epjson::encode_model(&imported);
++    let again = decode_model(&written).expect("reimport").model;
++    let restored = again.doors.iter().find(|row| row.name == "Front Door").expect("restored");
++    assert!((restored.area_m2 - expected).abs() < 1e-6);
++    assert_eq!(restored.vertices_m, door.vertices_m);
++    assert_eq!(again.constructions.iter().find(|row| row.id == restored.construction_id).expect("construction").name, "Door Wood");
++}
+===================================================================
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🚪️openings/skew-door.json
+@@ -0,0 +1,30 @@
++{
++  "name": "Front Door",
++  "surfaceType": "Door",
++  "host": "A South",
++  "construction": "Door Wood",
++  "vertices": [
++    [
++      0.5,
++      0,
++      2
++    ],
++    [
++      0.5,
++      0,
++      0
++    ],
++    [
++      1.5,
++      0,
++      0
++    ],
++    [
++      2,
++      0,
++      2
++    ]
++  ],
++  "areaM2": 2.5,
++  "oldAreaM2": 2
++}

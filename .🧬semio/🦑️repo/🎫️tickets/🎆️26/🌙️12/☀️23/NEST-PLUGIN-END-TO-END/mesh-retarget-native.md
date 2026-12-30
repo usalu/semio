@@ -1,0 +1,11 @@
+# Native spatial mesh retarget probe
+
+`mesh-retarget-check.py` compiles the actual foundation, solid, and spatial crates into isolated ticket-generated artifacts, extracts the actual schema `mesh_bounds`, `scaled_mesh_positions`, and `valid_mesh_scale` function definitions, and uses the language-neutral `mesh-scale.json` tetrahedron fixture. It ran successfully through `repo tools exec --light python` with `SEMIO_TOOL_PYTHON` pointing to the installed system Python. The harness asserts the results below; it does not compile the full Nest application or exercise editor gestures.
+
+The original target accepts a pinned box and a free box. Scaling x to 0.5 leaves the pin unchanged, removes the now-outside free box from best and marks it unplaced. A checkpoint round-trip preserves that result. Restoring the original target retains the pin; it leaves the removed free box for subsequent search rather than restoring its previous pose automatically.
+
+When the same free box is dragged while the target shrinks, the engine retains it as Dragged and reports an outside-stock conflict. Restoring the original target preserves the drag and clears the conflict; shrinking again restores the conflict. Dropping it unpinned causes best and live to remove it immediately, marks it unplaced, and clears held conflicts. A valid unpinned drop stays in both best and live and retains the unrelated pin. A bounded solver step leaves best valid.
+
+Before the fix, `SpatialNester::amend(Drop)` installed the new body as fixed, then `settle_amendment(Some(touched))` queued the touch in every lane and caught up the leading lane. `Lane::yield_to` rebuilt its load with the fixed body. Only then did `drop_free` remove the hold, prune best and call `refresh`; that refresh read the leading lane's stale working load, briefly showing the rejected pose as Free without a held conflict. The regression failed before the fix. The engine now queues and catches up the leading lane a second time only if pruning rejected the released body; other lanes retain their existing pending touch.
+
+After the fix the native harness passed, including a direct extraction and execution of the new box-target Rust unit test. The complete cargo test suite and full Nest application remain unverified.

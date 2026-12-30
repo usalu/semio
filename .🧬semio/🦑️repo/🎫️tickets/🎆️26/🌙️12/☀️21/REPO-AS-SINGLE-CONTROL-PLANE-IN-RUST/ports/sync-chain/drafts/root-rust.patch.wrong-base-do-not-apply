@@ -1,0 +1,962 @@
+--- a/🧰️framework/🔨️modules/📁️filesystem/🏷️file-claims/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🔨️modules/📁️filesystem/🏷️file-claims/🦀️.rs	2026-12-23 07:15:37
+@@ -11,6 +11,10 @@
+ 
+ use semio_framework_store_gate as store_gate;
+ 
++#[path = "../../../🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫚️store-root/🦀️.rs"]
++#[allow(dead_code)]
++mod store_generation;
++
+ pub static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("file claims schema"));
+ 
+ pub fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
+@@ -180,7 +184,11 @@
+         let local = machine(parts("localDirectory"));
+         let configuration: Value = fs::read(machine(vec![".cache", "f", "machine.json"])).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
+         let declared = |variable: &str, key: &str| env(variable).filter(|value| !value.is_empty()).or_else(|| configuration[key].as_str().filter(|value| !value.is_empty()).map(str::to_owned));
+-        let store = declared("SEMIO_FLEET_STORE_ROOT", "storeRoot");
++        let store = match store_generation::variable_store_root(env) {
++            Some(Err(refused)) => return Self { write: local, origins: None, offline: false, model: None, skipped: Some(json!({"access":"refused","en":refused,"de":refused})) },
++            Some(Ok(root)) => Some(root.to_string_lossy().into_owned()),
++            None => store_generation::checked_store_root(configuration["generation"].as_u64(), configuration["storeRoot"].as_str().filter(|value| !value.is_empty()).map(str::to_owned)),
++        };
+         let origin = declared("SEMIO_FLEET_ORIGIN", "originId").filter(|origin| valid_name(origin, 64));
+         let Some((store, origin)) = store.zip(origin) else { return Self { write: local, origins: None, offline: false, model: None, skipped: None } };
+         let model = Some(Self::model_file(root, env));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🎒️fleet-archive/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🎒️fleet-archive/🦀️.rs	2026-12-23 07:15:37
+@@ -12,6 +12,10 @@
+ use std::sync::Arc;
+ use std::time::{Duration, Instant};
+ 
++#[path = "../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫚️store-root/🦀️.rs"]
++#[allow(dead_code)]
++mod store_generation;
++
+ /// 🎛 Carries the validated ZIP extraction and executable probe inputs.
+ pub struct ArchiveRuntime<'a> {
+     pub member: &'a str,
+@@ -23,13 +27,12 @@
+ /// 🏪 Resolves the local fleet archive store under the existing machine-state policy.
+ pub fn store(root: &Path, env: version::Environment<'_>) -> Option<PathBuf> {
+     if env("SEMIO_FLEET_FETCH").as_deref() == Some("off") { return None; }
+-    if let Some(path) = env("SEMIO_FLEET_STORE_ROOT").filter(|path| !path.is_empty()) {
+-        let path = PathBuf::from(path);
+-        return path.is_absolute().then_some(path);
++    if let Some(named) = store_generation::variable_store_root(env) {
++        return named.map_err(|refused| eprintln!("{refused}")).ok().filter(|path| path.is_absolute());
+     }
+     let path = machine_state::path(root, [".cache/f/machine.json"], env);
+     let doc: Value = serde_json::from_slice(&bounded_file(&path, 1 << 20)?).ok()?;
+-    let path = PathBuf::from(doc["storeRoot"].as_str()?);
++    let path = PathBuf::from(store_generation::checked_store_root(doc["generation"].as_u64(), doc["storeRoot"].as_str())?);
+     path.is_absolute().then_some(path)
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/↩️undo/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/↩️undo/🦀️.rs	2026-12-23 07:15:37
+@@ -14,7 +14,7 @@
+     if let Some((_, _, store)) = machine_of(worktree)? { return Ok(PathBuf::from(store)); }
+     let platform = match std::env::consts::OS { "macos" => "macos", "linux" => "linux", "windows" => "windows", other => return Err(format!("Supported fleet platform required: {other}")) };
+     let topology: Value = serde_json::from_str(TOPOLOGY).map_err(|error| error.to_string())?;
+-    topology["storeMount"][platform].as_str().map(PathBuf::from).ok_or_else(|| "Declared store mount required".to_owned())
++    topology["storeMount"][platform].as_str().map(|mount| semio_framework_replica_lock::store_root::store_root(std::path::Path::new(mount))).ok_or_else(|| "Declared store mount required".to_owned())
+ }
+ 
+ fn now_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64) }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🦀️.rs	2026-12-23 07:15:37
+@@ -13,8 +13,6 @@
+ pub mod identity;
+ #[path = "🔬️self-check/🦀️.rs"]
+ pub mod self_check;
+-#[path = "🩹️repair/🦀️.rs"]
+-pub mod repair;
+ #[path = "📋️status/🦀️.rs"]
+ pub mod status;
+ #[path = "🕰️time/🦀️.rs"]
+@@ -30,7 +28,6 @@
+ 
+ pub const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
+ pub const REPLICA_SCHEMA: &str = include_str!("../../../../🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json");
+-const ATTEST_SCHEMA: &str = include_str!("../../../../🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json");
+ const CATALOGUES: [&str; 6] = [
+     include_str!("../../../../🤝️shared-worktree/🔁️replica/📣️conflicts/📖️texts/🔣️.json"),
+     include_str!("../../../../🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json"),
+@@ -44,7 +41,6 @@
+ static MESSAGES: LazyLock<BTreeMap<String, Value>> = LazyLock::new(|| {
+     let mut merged = BTreeMap::new();
+     for text in CATALOGUES { for (key, value) in serde_json::from_str::<Value>(text).expect("replica catalogue")["messages"].as_object().expect("messages") { merged.insert(key.clone(), value.clone()); } }
+-    merged.insert("status.repair.record".to_owned(), serde_json::from_str::<Value>(ATTEST_SCHEMA).expect("attest schema")["definitions"]["DriftRepairPolicy"]["const"]["damagedRecord"].clone());
+     merged
+ });
+ 
+@@ -144,6 +140,7 @@
+ /// 🪪️ The identity of this machine from `.cache/f/machine.json`, validated against the `Machine` definition; `None` when the file is missing.
+ pub fn machine_of(worktree: &Path) -> Result<Option<(String, String, String)>, String> {
+     let text = match std::fs::read_to_string(worktree.join(".cache").join("f").join("machine.json")) { Ok(text) => text, Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None), Err(error) => return Err(error.to_string()) };
++    if serde_json::from_str::<Value>(&text).ok().is_some_and(|value| value["generation"].as_u64() != Some(semio_framework_replica_lock::store_root::STORE_GENERATION)) { return Err(semio_framework_replica_lock::store_root::machine_refusal()); }
+     let mut schema: Value = serde_json::from_str(REPLICA_SCHEMA).map_err(|error| error.to_string())?;
+     schema["$ref"] = Value::from("#/definitions/Machine");
+     semio_framework_schema_validator::OwnedJsonSchemaValidator::compile(&schema.to_string()).map_err(|error| format!("{error:?}"))?.validate_json(&text).map_err(|_| "Closed replica machine required".to_owned())?;
+@@ -178,8 +175,6 @@
+ pub fn intend(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, intend::run) }
+ /// ✅️ `repo replica confirm [--origin <origin>] [--discard]`.
+ pub fn confirm(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, confirm::run) }
+-/// 🩹️ `repo replica repair`.
+-pub fn repair(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, repair::run) }
+ /// 📋️ `repo replica status [--json]`.
+ pub fn status(invocation: &mut Invocation<'_>) -> Result<(), CliError> { adapt(invocation, status::run) }
+ /// 🔬️ `repo replica self-check [--boot-seconds <s>]`.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs	2026-12-23 07:15:37
+@@ -18,7 +18,7 @@
+ 
+ fn platform_store(topology: &Value) -> Result<PathBuf, String> {
+     let platform = match std::env::consts::OS { "macos" => "macos", "linux" => "linux", "windows" => "windows", other => return Err(format!("Supported fleet platform required: {other}")) };
+-    topology["storeMount"][platform].as_str().map(PathBuf::from).ok_or_else(|| "Declared store mount required".to_owned())
++    topology["storeMount"][platform].as_str().map(|mount| semio_framework_replica_lock::store_root::store_root(std::path::Path::new(mount))).ok_or_else(|| "Declared store mount required".to_owned())
+ }
+ 
+ pub fn identify(context: &Context<'_>, parsed: &Arguments) -> Result<Identity, String> {
+@@ -38,7 +38,7 @@
+     let file = identity.worktree.join(".cache").join("f").join("machine.json");
+     if let Some(parent) = file.parent() { fs::create_dir_all(parent).map_err(|error| error.to_string())?; }
+     let temporary = file.with_extension(format!("{}.tmp", std::process::id()));
+-    let text = json!({"version": 1, "originId": identity.origin, "groupId": identity.group, "storeRoot": identity.store.to_string_lossy(), "key": identity.key}).to_string();
++    let text = json!({"version": 1, "generation": semio_framework_replica_lock::store_root::STORE_GENERATION, "originId": identity.origin, "groupId": identity.group, "storeRoot": identity.store.to_string_lossy(), "key": identity.key}).to_string();
+     fs::write(&temporary, text).and_then(|()| fs::rename(&temporary, &file)).map_err(|error| error.to_string())
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🧪️replica-verbs-conformance/🧪️tests/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🧪️replica-verbs-conformance/🧪️tests/🦀️.rs	2026-12-23 07:15:37
+@@ -90,7 +90,7 @@
+ fn the_status_report_follows_its_schema() {
+     let worktree = scratch("status");
+     fs::create_dir_all(worktree.join(".cache").join("f")).unwrap();
+-    fs::write(worktree.join(".cache/f/machine.json"), json!({"version": 1, "originId": "a", "groupId": "g1", "storeRoot": worktree.to_string_lossy()}).to_string()).unwrap();
++    fs::write(worktree.join(".cache/f/machine.json"), json!({"generation": 2, "version": 1, "originId": "a", "groupId": "g1", "storeRoot": worktree.to_string_lossy()}).to_string()).unwrap();
+     let mut lines = Vec::<String>::new();
+     let mut write = |line: &str| lines.push(line.to_owned());
+     let mut ignore = |_: &str| {};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/📊️fleet/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/📊️fleet/🦀️.rs	2026-12-23 07:15:37
+@@ -554,7 +554,7 @@
+         let source = Source::default();
+         assert_eq!(source.origins(&root), None);
+         let store = root.join("remote");
+-        std::fs::write(&machine, serde_json::json!({"storeRoot":store}).to_string()).unwrap();
++        std::fs::write(&machine, serde_json::json!({"generation":2,"storeRoot":store}).to_string()).unwrap();
+         assert_eq!(source.origins(&root), Some(store.join("v1/origins")));
+         std::fs::remove_file(&machine).unwrap();
+         assert_eq!(source.origins(&root), None);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🌐️web/🧪️tests/📱️device/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🌐️web/🧪️tests/📱️device/🦀️.rs	2026-12-23 07:15:37
+@@ -96,7 +96,7 @@
+     write(root, "samples/big.txt", "0123456789abcdef0123456789abcdef0123456789abcde\n".repeat(19_200).as_bytes());
+     write(root, "samples/binary.bin", &[0, 159, 146, 150, 0, 255]);
+     write(root, ".env", b"SAMPLE=dummy-value\n");
+-    write(root, ".cache/f/machine.json", json!({"storeRoot": base.join("store")}).to_string().as_bytes());
++    write(root, ".cache/f/machine.json", json!({"generation": 2, "storeRoot": base.join("store")}).to_string().as_bytes());
+     write(root, ".🧬semio/🦑️repo/🎯️goals/SAMPLE-GOAL/🎯️goal.json", json!({"title": "Sample Goal", "description": "Describe.", "prompt": "Aim.", "status": "open", "dates": {"due": "2030-01-04"}, "client": "codex", "llm": "sample"}).to_string().as_bytes());
+     for (slug, title, status) in [("SAMPLE", "Sample", "open"), ("FINISHED", "Finished", "closed")] {
+         let ticket = json!({"title": title, "emoji": "🧪", "status": status, "description": "Describe.", "goal": "SAMPLE-GOAL", "interactions": [{"kind": "ticket.open", "date": "2030-01-02 10:00:00", "author": "sample", "client": "codex", "prompt": "Do it."}]});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🛂️gateway/🧪️tests/🗄️local/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🛂️gateway/🧪️tests/🗄️local/🦀️.rs	2026-12-23 07:15:37
+@@ -267,7 +267,7 @@
+     let space = Workspace::new("fleet");
+     let store = space.root.join("store");
+     copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../📊️fleet/🧪️tests/🧫️fixtures/🏪️store/origins"), &store.join("v1/origins"));
+-    space.write(".cache/f/machine.json", json!({"storeRoot": store}).to_string().as_bytes());
++    space.write(".cache/f/machine.json", json!({"generation": 2, "storeRoot": store}).to_string().as_bytes());
+     refused(space.get("fleet", &[("range", "1h")]), 400, "invalid");
+     refused(space.get("fleet", &[("range", "2h"), ("language", "en")]), 400, "invalid");
+     refused(space.get("fleet", &[("origin", "../x"), ("language", "en")]), 400, "invalid");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📊️fleet/📂️store/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📊️fleet/📂️store/🦀️.rs	2026-12-23 07:15:37
+@@ -16,6 +16,10 @@
+ use std::sync::{mpsc, Arc, OnceLock};
+ use std::time::{Duration, Instant};
+ 
++#[path = "../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫚️store-root/🦀️.rs"]
++#[allow(dead_code)]
++mod store_generation;
++
+ const CATALOGUE: &str = include_str!("../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/📇️catalogue/🗜️runtime/🔣️.json");
+ const MAXIMUM_FILE_BYTES: u64 = 1 << 20;
+ const PRODUCTION_TIER_MS: [u64; 5] = [1000, 10_000, 60_000, 600_000, 3_600_000];
+@@ -63,14 +67,14 @@
+     catalogue().get(id).is_none_or(|row| row.platforms.is_empty() || row.platforms.iter().any(|listed| listed == name))
+ }
+ 
+-/// 🗄️ Where the origins of the fleet publish: the explicit store root, else the `storeRoot` that `<state>/f/machine.json` of this machine names, below `v1/origins`.
++/// 🗄️ Where the origins of the fleet publish: the explicit store root (refused without the current record, as every root the variable names), else the `storeRoot` that `<state>/f/machine.json` of this machine names, below `v1/origins`.
+ /// `state` is the declared machine state directory (it stands for `<workspace>/.cache`), `None` keeps the state in the workspace.
+ pub fn origins_directory(workspace: &Path, explicit: Option<&str>, state: Option<&Path>) -> Option<PathBuf> {
+-    let named = explicit.filter(|root| !root.is_empty()).map(PathBuf::from).or_else(|| {
++    let named = if let Some(named) = store_generation::variable_store_root(&|_| explicit.map(str::to_owned)) { named.ok()? } else {
+         let machine = state.map_or_else(|| workspace.join(".cache"), Path::to_path_buf).join("f").join("machine.json");
+         let value: serde_json::Value = serde_json::from_slice(&read_small(&machine)?).ok()?;
+-        value.get("storeRoot")?.as_str().filter(|root| !root.is_empty()).map(PathBuf::from)
+-    })?;
++        store_generation::checked_store_root(value["generation"].as_u64(), value.get("storeRoot")?.as_str()).filter(|root| !root.is_empty()).map(PathBuf::from)?
++    };
+     Some(named.join("v1").join("origins"))
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🌐️labels/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🌐️labels/🦀️.rs	2026-12-23 07:15:37
+@@ -167,7 +167,7 @@
+     fleet_observing: "Worker readiness observed. Reading the remaining fleet data…", "Bereitschaft der Arbeiter erfasst. Weitere Flottendaten werden gelesen…";
+     fleet_partial: "Worker readiness observed. The remaining fleet data is delayed or unavailable.", "Bereitschaft der Arbeiter erfasst. Weitere Flottendaten sind verspätet oder nicht verfügbar.";
+     fleet_loading: "Waiting for the fleet snapshot from the daemon…", "Warte auf den Flottenstand vom Hintergrunddienst…";
+-    fleet_store_unavailable: "The shared fleet store cannot be read. Set SEMIO_FLEET_STORE_ROOT or provision this machine.", "Der gemeinsame Flottenspeicher ist nicht lesbar. SEMIO_FLEET_STORE_ROOT setzen oder diesen Rechner einrichten.";
++    fleet_store_unavailable: "The shared fleet store cannot be read. Set SEMIO_FLEET_STORE_ROOT to a root with the current generation record, or provision this machine.", "Der gemeinsame Flottenspeicher ist nicht lesbar. SEMIO_FLEET_STORE_ROOT auf eine Wurzel mit aktuellem Generationsnachweis setzen oder diesen Rechner einrichten.";
+     fleet_no_origins: "The store has no origin folders yet.", "Der Speicher enthält noch keine Herkunftsordner.";
+     fleet_total: "Σ fleet", "Σ Flotte";
+     fleet_total_ready: "{ready}/{total} setup-ready", "{ready}/{total} Setup bereit";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🦀️.rs	2026-12-23 07:15:37
+@@ -13,6 +13,9 @@
+ use std::sync::{mpsc, Arc, LazyLock};
+ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+ 
++#[path = "../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫚️store-root/🔢️generation/🦀️.rs"]
++mod store_generation;
++
+ #[path = "🧭️addresses/🦀️.rs"]
+ mod addresses;
+ 
+@@ -141,7 +144,7 @@
+     let value = std::fs::read(machine(&request.root, &request.environment, "machine.json")).ok().and_then(|bytes| parse(&bytes)).unwrap_or(Value::Null);
+     let word = |key: &str| value[key].as_str().filter(|text| !text.is_empty()).map(str::to_owned);
+     let name = |key: &str| word(key).filter(|text| addresses::is_origin(text));
+-    Machine { store: word("storeRoot").map(PathBuf::from), group: name("groupId"), origin: name("originId") }
++    Machine { store: store_generation::checked_store_root(value["generation"].as_u64(), word("storeRoot")).map(PathBuf::from), group: name("groupId"), origin: name("originId") }
+ }
+ 
+ fn publish_registration(request: &Request, store: &Path, origin: &str) {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🔌️context/🧭️native/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🔌️context/🧭️native/🦀️.rs	2026-12-23 07:15:37
+@@ -9,6 +9,10 @@
+ use std::path::{Path, PathBuf};
+ use std::sync::{LazyLock, OnceLock};
+ 
++#[path = "../../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫚️store-root/🦀️.rs"]
++#[allow(dead_code)]
++mod store_generation;
++
+ pub use semio_framework_agent_sessions as session_store;
+ pub use semio_framework_repo_dashboard_fleet::{physical_observations as observations, store::{format_template, read_parallel}};
+ pub use semio_framework_repo_fleet_status::text::{policy, SCHEMA};
+@@ -126,11 +130,10 @@
+ }
+ 
+ pub fn store_root(root: &Path, env: session_store::Environment<'_>) -> Option<PathBuf> {
+-    env("SEMIO_FLEET_STORE_ROOT").or_else(|| {
+-        let path = machine_state::path(root, [".cache", "f", "machine.json"], env);
+-        let value: Value = serde_json::from_slice(&fs::read(path).ok()?).ok()?;
+-        value.get("storeRoot")?.as_str().map(str::to_owned)
+-    }).filter(|value| !value.is_empty()).map(PathBuf::from)
++    if let Some(named) = store_generation::variable_store_root(env) { return named.map_err(|refused| eprintln!("{refused}")).ok(); }
++    let path = machine_state::path(root, [".cache", "f", "machine.json"], env);
++    let value: Value = serde_json::from_slice(&fs::read(path).ok()?).ok()?;
++    store_generation::checked_store_root(value["generation"].as_u64(), value.get("storeRoot")?.as_str()).filter(|value| !value.is_empty()).map(PathBuf::from)
+ }
+ 
+ #[cfg(test)]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/⌨️command/🧪️tests/🪞️copy/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/⌨️command/🧪️tests/🪞️copy/🦀️.rs	2026-12-23 07:15:37
+@@ -16,7 +16,7 @@
+         fs::create_dir_all(store.join("v1/origins/g1-a")).unwrap();
+         fs::write(store.join("v1/origins/g1-a/memory.json"), json!({"lastAlarms":[{"megabytes":case["store"],"atMs":now,"owner":"rustc --crate-name unit"}]}).to_string()).unwrap();
+         if case["machine"] == true {
+-            fs::write(root.join(".cache/f/machine.json"), json!({"originId":"g1-own","storeRoot":store.to_str()}).to_string()).unwrap();
++            fs::write(root.join(".cache/f/machine.json"), json!({"generation": 2, "originId":"g1-own","storeRoot":store.to_str()}).to_string()).unwrap();
+         }
+         if let Some(megabytes) = case["copy"]["megabytes"].as_u64() {
+             let checked = now - case["copy"]["ageMilliseconds"].as_u64().unwrap();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs	2026-12-23 07:15:37
+@@ -6,6 +6,10 @@
+ use semio_framework_repo_doctor::{capture::capture, redact_command, Json, Q, BUDGET};
+ use std::{collections::{HashMap, HashSet}, fs, path::{Path, PathBuf}, sync::Arc, time::Duration};
+ 
++#[path = "../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫚️store-root/🦀️.rs"]
++#[allow(dead_code)]
++mod store_generation;
++
+ /// 🎛️ What every probe may touch: the checkout, the cancellation and the progress sink.
+ pub struct Ctx { pub root: PathBuf, pub cancelled: Arc<dyn Fn() -> bool + Send + Sync>, pub progress: Arc<dyn Fn(&str) + Send + Sync> }
+ 
+@@ -535,7 +539,7 @@
+ fn remote_retention(ctx: &Ctx) -> Option<Json> {
+     let server = BUILD_POLICY.g("remoteCache").g("server");
+     let machine = read_json(&machine_state::path(&ctx.root, [".cache", "f", "machine.json"], &env), 1 << 20);
+-    let grouped = machine.as_ref().is_some_and(|row| row.g("storeRoot").as_str().is_some() && row.g("originId").s() == format!("{}-server", row.g("group").s()));
++    let grouped = machine.as_ref().is_some_and(|row| store_generation::checked_store_root(row.g("generation").as_f64().map(|number| number as u64), row.g("storeRoot").as_str()).is_some() && row.g("originId").s() == format!("{}-server", row.g("group").s()));
+     let directory = if grouped { fleet_area_home(ctx, server.g("fleetArea").s())? } else {
+         let directory = Path::new(server.g("directory").s());
+         if directory.is_absolute() { directory.to_path_buf() } else { ctx.root.join(directory) }
+@@ -641,7 +645,11 @@
+ // 🌊️ replica
+ 
+ fn replica_probe(ctx: &Ctx, input: &Input) -> Read {
+-    let root = env("SEMIO_FLEET_STORE_ROOT").filter(|value| !value.is_empty()).or_else(|| read_json(&machine_state::path(&ctx.root, [".cache", "f", "machine.json"], &env), 1 << 20).and_then(|value| value.g("storeRoot").as_str().filter(|value| !value.is_empty()).map(str::to_owned)));
++    let root = match store_generation::variable_store_root(&env) {
++        Some(Ok(root)) => Some(root.to_string_lossy().into_owned()),
++        Some(Err(refused)) => return Ok(Outcome::Unavailable(refused)),
++        None => read_json(&machine_state::path(&ctx.root, [".cache", "f", "machine.json"], &env), 1 << 20).and_then(|value| store_generation::checked_store_root(value.g("generation").as_f64().map(|number| number as u64), value.g("storeRoot").as_str()).filter(|value| !value.is_empty()).map(str::to_owned)),
++    };
+     let Some(root) = root else { return Ok(Outcome::Unavailable("This checkout shares no group store".into())) };
+     let access = crate::repo_cli::store_gate::probe(Path::new(&root));
+     if access != "ok" { let skip = crate::repo_cli::store_gate::skip(access); return Ok(Outcome::Unavailable(format!("{} / {}", skip["en"].as_str().unwrap_or(""), skip["de"].as_str().unwrap_or("")))); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔬️selfcheck/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔬️selfcheck/🦀️.rs	2026-12-23 07:15:37
+@@ -39,7 +39,7 @@
+ 
+ fn identity(worktree: &Path, store: &Path, origin: &str, key: &str) -> std::io::Result<()> {
+     fs::create_dir_all(worktree.join(".cache").join("f"))?;
+-    fs::write(worktree.join(".cache").join("f").join("machine.json"), json!({"version": 1, "originId": origin, "groupId": "check", "storeRoot": store.to_string_lossy(), "key": key}).to_string())
++    fs::write(worktree.join(".cache").join("f").join("machine.json"), json!({"version": 1, "generation": semio_framework_replica_lock::store_root::STORE_GENERATION, "originId": origin, "groupId": "check", "storeRoot": store.to_string_lossy(), "key": key}).to_string())
+ }
+ 
+ /// ⏱️ How long a daemon may take to end after its stop flag is raised.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs	2026-12-23 07:15:37
+@@ -5,6 +5,7 @@
+ 
+ use semio_framework_attest::code as source;
+ use semio_framework_replica_entry as entry;
++use semio_framework_replica_lock::store_root;
+ use semio_framework_replica_journal::store::replace_origin_file;
+ use semio_framework_process_js_runtime as js_runtime;
+ use semio_framework_replica_sidecars::{check_health, gate_open, protocol as sidecar_protocol, Retirement, slots::{Facts, Gate, Sidecars}, Settings as SidecarSettings};
+@@ -134,6 +135,7 @@
+     code::seal(root, MODULE, &digest, &files, now).map_err(|error| error.to_string())?;
+     let copy = module_directory(&code_snapshot_directory(root, &digest).join("files"));
+     if source::code_digest(&copy).map_err(|error| error.to_string())? != digest { let _ = fs::remove_dir_all(code_snapshot_directory(root, &digest)); return Err("the code changed while it was copied".to_owned()); }
++    if store_root::code_generation(&copy) != Some(store_root::STORE_GENERATION) { let _ = fs::remove_dir_all(code_snapshot_directory(root, &digest)); return Err(format!("code without store generation {0} is not published / Code ohne Speichergeneration {0} wird nicht veröffentlicht", store_root::STORE_GENERATION)); }
+     code::publish(root, store, &digest, origin)?;
+     let mut protect = attested(store);
+     protect.extend(pinned(store));
+@@ -262,7 +264,6 @@
+     fn publish_health(&mut self, now: u64, healthy: bool, retired: bool) {
+         if let Some(running) = &self.publishing { if matches!(running.try_recv(), Err(std::sync::mpsc::TryRecvError::Empty)) { return; } self.publishing = None; }
+         let Some(sidecars) = &self.sidecars else { return };
+-        if self.off { return; }
+         if self.health_at.is_some_and(|at| now.saturating_sub(at) < self.config.timing.health) { return; }
+         self.health_at = Some(now);
+         let gate = Gate { attester_ready: self.attester_ready, admitted: true, parked: retired, store: (if healthy { "ok" } else { "stalled" }).to_owned() };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs	2026-12-23 07:15:37
+@@ -1,14 +1,13 @@
+ //! 🏃️ The loop of the Rust replica daemon: takes the single-daemon lock (or hands it over from the daemon that holds it), loads `state.ckp`, then per turn consumes the hints, publishes the hot set and, at its pace, the whole tree, follows the other origins, persists the state and writes the health record, the status record and the attestation. Every expensive step reports progress and honours the cancellation.
+ //! @see ./🧬️schema/🔣️.json
+ 
+-use semio_framework_replica_journal::faults::FaultKind;
+ use semio_framework_replica_apply::guard::Guard as DiskGuard;
+ use semio_framework_replica_boundary::scan::Walker;
+-use semio_framework_replica_engine::{faults, rules::walk_yield, DriftStart, Replica};
++use semio_framework_replica_engine::{rules::walk_yield, Replica};
+ use semio_framework_replica_engine_authority as authority;
+ use semio_framework_replica_engine_base::{Error as EngineError, Settings};
+ use semio_framework_replica_engine_follow::Budget;
+-use semio_framework_replica_engine_refresh::{drift::Drift, follow::Follow, proof::Proof, publish::Publish, reassert::Reassert};
++use semio_framework_replica_engine_refresh::{drift::Drift, follow::Follow, publish::Publish, reassert::Reassert};
+ use semio_framework_replica_tiers::Tier;
+ use semio_framework_replica_git::daemons::ReapPorts;
+ use semio_framework_replica_lock::{acquire, hand_over, paths, wall_ms, Paths, Refusal};
+@@ -23,8 +22,6 @@
+ pub mod epoch;
+ #[path = "📨️hints/🦀️.rs"]
+ pub mod hints;
+-#[path = "🔋️power/🦀️.rs"]
+-pub mod power;
+ #[path = "🛡️fleet/🦀️.rs"]
+ pub mod fleet;
+ #[path = "♻️retirement/🦀️.rs"]
+@@ -78,6 +75,7 @@
+ pub fn read_machine(worktree: &Path) -> Result<Option<Machine>, String> {
+     let text = match fs::read_to_string(worktree.join(".cache").join("f").join("machine.json")) { Ok(text) => text, Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None), Err(error) => return Err(error.to_string()) };
+     let value: Value = serde_json::from_str(&text).map_err(|error| error.to_string())?;
++    if value["generation"].as_u64() != Some(semio_framework_replica_lock::store_root::STORE_GENERATION) { return Err(semio_framework_replica_lock::store_root::machine_refusal()); }
+     let field = |name: &str| value[name].as_str().filter(|text| !text.is_empty()).map(str::to_owned).ok_or_else(|| format!("Closed replica machine required: {name}"));
+     Ok(Some(Machine { origin: field("originId")?, group: field("groupId")?, store: PathBuf::from(field("storeRoot")?), key: value["key"].as_str().map(str::to_owned) }))
+ }
+@@ -178,10 +176,10 @@
+ impl Drop for Stop { fn drop(&mut self) { self.0.store(true, Ordering::Relaxed); } }
+ 
+ /// 🧭️ The lap that runs now and since when: what the stall watchdog names when the loop stops moving.
+-struct Phase { lap: AtomicUsize, since_ms: AtomicU64, started_ms: u64, done: AtomicU64, total: AtomicU64, progress_ms: AtomicU64, step: std::sync::Mutex<&'static str>, pulse: std::sync::Mutex<Option<beat::Pulse>>, last: std::sync::Mutex<(u64, Vec<(&'static str, u64)>)> }
++struct Phase { lap: AtomicUsize, since_ms: AtomicU64, started_ms: u64, done: AtomicU64, total: AtomicU64, progress_ms: AtomicU64, absorb: [AtomicU64; 3], step: std::sync::Mutex<&'static str>, pulse: std::sync::Mutex<Option<beat::Pulse>>, last: std::sync::Mutex<(u64, Vec<(&'static str, u64)>)> }
+ 
+ impl Phase {
+-    fn new() -> Self { Self { lap: AtomicUsize::new(0), since_ms: AtomicU64::new(wall_ms()), started_ms: wall_ms(), done: AtomicU64::new(0), total: AtomicU64::new(0), progress_ms: AtomicU64::new(wall_ms()), step: std::sync::Mutex::new(""), pulse: std::sync::Mutex::new(None), last: std::sync::Mutex::new((0, Vec::new())) } }
++    fn new() -> Self { Self { lap: AtomicUsize::new(0), since_ms: AtomicU64::new(wall_ms()), started_ms: wall_ms(), done: AtomicU64::new(0), total: AtomicU64::new(0), progress_ms: AtomicU64::new(wall_ms()), absorb: [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)], step: std::sync::Mutex::new(""), pulse: std::sync::Mutex::new(None), last: std::sync::Mutex::new((0, Vec::new())) } }
+     fn enter(&self, lap: usize) { self.lap.store(lap, Ordering::Relaxed); self.since_ms.store(wall_ms(), Ordering::Relaxed); if let Ok(mut step) = self.step.lock() { *step = ""; } }
+     /// 🔖️ Names the step inside the lap that runs now (a read of the store, the apply of a path), so a hang inside `refresh` is told from one inside `apply`; a step is a progress as well.
+     pub(crate) fn mark(&self, step: &'static str) { if let Ok(mut held) = self.step.lock() { *held = step; } self.since_ms.store(wall_ms(), Ordering::Relaxed); if let Ok(held) = self.pulse.lock() { if let Some(pulse) = held.as_ref() { pulse.step(step); } } }
+@@ -190,12 +188,14 @@
+     fn label(&self) -> &'static str { LAPS[self.lap.load(Ordering::Relaxed).min(LAPS.len() - 1)] }
+     fn stage(&self) -> &'static str { let step = self.step.lock().map_or("", |held| *held); if step.is_empty() { self.label() } else { step } }
+     fn progress(&self, done: u64, total: u64) { if let Ok(held) = self.pulse.lock() { if let Some(pulse) = held.as_ref() { pulse.progress(done, total); } } if self.done.swap(done, Ordering::Relaxed) != done { self.progress_ms.store(wall_ms(), Ordering::Relaxed); } self.total.store(total, Ordering::Relaxed); }
++    /// 📊️ Keeps the counters of the absorb pass (examined, settled, left) for the activity record.
++    fn absorbed(&self, (examined, settled, left): (u64, u64, u64)) { self.absorb[0].store(examined, Ordering::Relaxed); self.absorb[1].store(settled, Ordering::Relaxed); self.absorb[2].store(left, Ordering::Relaxed); }
+     fn finish(&self, rows: &[(&'static str, u64)]) { if let Ok(mut last) = self.last.lock() { *last = (rows.iter().map(|row| row.1).sum(), rows.to_vec()); } }
+     /// 🏃️ The activity record of `origin` (schema `Activity`, file `activity.json`): the stage that runs now and since when, the progress and the stage times of the last turn.
+     fn activity(&self, origin: &str) -> Value {
+         let (turn, rows) = self.last.lock().map(|last| last.clone()).unwrap_or_default();
+         let stages: serde_json::Map<String, Value> = rows.iter().filter(|row| row.1 > 0).map(|row| (row.0.to_owned(), json!(row.1))).collect();
+-        json!({"version": 1, "originId": origin, "wallMs": wall_ms(), "stage": self.stage(), "sinceMs": self.since_ms.load(Ordering::Relaxed), "progressMs": self.progress_ms.load(Ordering::Relaxed), "startedMs": self.started_ms, "done": self.done.load(Ordering::Relaxed), "total": self.total.load(Ordering::Relaxed), "turnMs": turn, "stages": stages})
++        json!({"version": 1, "originId": origin, "wallMs": wall_ms(), "stage": self.stage(), "sinceMs": self.since_ms.load(Ordering::Relaxed), "progressMs": self.progress_ms.load(Ordering::Relaxed), "startedMs": self.started_ms, "done": self.done.load(Ordering::Relaxed), "total": self.total.load(Ordering::Relaxed), "turnMs": turn, "stages": stages, "absorb": {"examined": self.absorb[0].load(Ordering::Relaxed), "settled": self.absorb[1].load(Ordering::Relaxed), "left": self.absorb[2].load(Ordering::Relaxed)}})
+     }
+ }
+ 
+@@ -309,41 +309,9 @@
+     (end, published, None)
+ }
+ 
+-/// 🚰️ Whether the replica drains (`queued` counts the open queue only: the unappliable ones wait for something else, so counting them kept every receive-only replica draining and its lift of the rebaseline held back forever): it is receive-only with paths still to apply or a compare still running, or at least `catchUpQueue` paths wait. A draining replica spends its turn on the apply (`drainFollowSliceMilliseconds`), publishes nothing that cannot be published yet and runs the watch and git duties only every `drainDutyMilliseconds` (vectors `🧪️tests/drain-policy.json`).
++/// 🚰️ Whether the replica drains (`queued` counts the open queue only: the paths of the virtual index realm stay queued by design and the unappliable ones wait for something else, so counting them kept every receive-only replica draining and its lift of the rebaseline held back forever): it is receive-only with paths still to apply or a compare still running, or at least `catchUpQueue` paths wait. A draining replica spends its turn on the apply (`drainFollowSliceMilliseconds`), publishes nothing that cannot be published yet and runs the watch and git duties only every `drainDutyMilliseconds` (vectors `🧪️tests/drain-policy.json`).
+ pub(crate) fn drains(receive_only: bool, rebasing: bool, queued: usize) -> bool { (receive_only && (queued > 0 || rebasing)) || queued as u64 >= pace("catchUpQueue") }
+ 
+-/// 🩹️ Runs a due drift repair on a replica that may work (sync on, store reachable, not retired) and says both what differs and what was set back, in both languages; `true` when the register changed.
+-pub(crate) fn mend(replica: &mut Replica, working: bool, repair: &fleet::Repair, emit: &mut dyn FnMut(Value)) -> bool {
+-    if !working { return false; }
+-    match repair.open {
+-        Some(true) => {
+-            let now = wall_ms();
+-            replica.faults.note(faults::Fault { kind: FaultKind::DriftUnrepaired, origin: replica.settings.origin.clone(), path: Some(".".to_owned()), segment: None, byte: None, event: None, reason: "manifest".to_owned(), since_ms: now, last_ms: now, count: 0 }, now);
+-            emit(notice("blocked", "daemon.drift.unrepaired", &[]));
+-        }
+-        Some(false) => replica.faults.resolve_kind(FaultKind::DriftUnrepaired),
+-        None => {}
+-    }
+-    if repair.fields.is_empty() { return false; }
+-    emit(notice("drift", "daemon.drift.apart", &[("fields", repair.fields.join(",")), ("attempt", repair.attempt.to_string())]));
+-    begin_repair(replica, emit)
+-}
+-
+-/// 🚦️ Begins a drift repair; `true` when it began.
+-fn begin_repair(replica: &mut Replica, emit: &mut dyn FnMut(Value)) -> bool {
+-    match replica.repair_drift(false) {
+-        Ok(DriftStart::Begun) => { emit(notice("repaired", "daemon.drift.refold", &[])); true }
+-        Ok(DriftStart::Busy) => false,
+-        Err(error) => { emit(notice("error", "daemon.error", &[("reason", text_of(&error))])); false }
+-    }
+-}
+-
+-/// ⛔️ Says once that a repair stopped because the journals are incomplete.
+-fn say_stopped(replica: &mut Replica, emit: &mut dyn FnMut(Value)) {
+-    let Some(gap) = replica.stop_news.take() else { return };
+-    emit(notice("blocked", "daemon.drift.stopped", &[("reason", gap.reason), ("origin", gap.origin), ("segment", gap.segment.map_or_else(|| "-".to_owned(), |segment| segment.to_string()))]));
+-}
+-
+ /// 🚰️ Whether the publish of a receive-only replica is skipped this turn: while paths wait or the compare runs, a publish only answers `retry` (the lift of the marker needs both done), so it costs the turn and gives nothing.
+ pub(crate) fn publish_skipped(receive_only: bool, queued: usize, compare_open: bool) -> bool { receive_only && (queued > 0 || compare_open) }
+ 
+@@ -382,10 +350,8 @@
+         let queued = replica.queue.len();
+         far_jump(replica, now, emit);
+         let room = |bytes: u64| !disk.borrow_mut().check(bytes as f64).short;
+-        let worktree = replica.settings.worktree.clone();
+-        let stop = || cancelled() || !sync_on(&worktree);
+         let started = Instant::now();
+-        let followed = replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(follow_slice_milliseconds(queued, draining))), stop: &stop, room: &room })?;
++        let followed = replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(follow_slice_milliseconds(queued, draining))), stop: cancelled, room: &room })?;
+         let idle = verifying && walk_follow_ready(draining, replica.open_queue(), followed.more, followed.kept > 0 || followed.held > 0, !replica.capped.is_empty(), !replica.pending_is_empty(), !replica.read_faults_empty()) && replica.sync_complete();
+         if let Some(delay) = walk_follow_delay(verifying, idle, started.elapsed().as_millis() as u64, pace("pollMilliseconds"), pace("walkFollowIdleMaximumMilliseconds")) { *due = wall_ms().saturating_add(delay); }
+         if followed.held > 0 { failures.note("disk-short", now); }
+@@ -438,7 +404,7 @@
+     let mut modes = Value::Null;
+     let mut changes = report::ChangeMeter::default();
+     let mut live_cut = report::LiveCut::default();
+-    let mut git = git_glue::Glue::new(reaper);
++    let mut git = git_glue::Glue::new(wall_ms(), reaper);
+     let (mut watched, opened) = tiers::Tiers::open(replica);
+     let mut seal = SealRecheck::new(wall_ms(), pace("sealRecheckMilliseconds"), { let (store, code) = (replica.settings.store.clone(), code.to_owned()); Arc::new(move || semio_framework_replica_native::sealed(&store, &code, &report::code_digest())) });
+     for line in opened { emit(line); }
+@@ -467,7 +433,7 @@
+         was_working = working;
+         last_turn = now;
+         if !working { if let Some(line) = watched.discard() { emit(line); } }
+-        if synced && !replica.probation_breaches.is_empty() { for (breached, path, hlc) in replica.confirm_breaches() { retirement::retire_after_breach(&replica.settings.store, &origin, &breached, &path, &hlc, now); if breached == origin { retirement_latched = true; } } }
++        if !replica.probation_breaches.is_empty() { for (breached, path, hlc) in replica.confirm_breaches() { retirement::retire_after_breach(&replica.settings.store, &origin, &breached, &path, &hlc, now); if breached == origin { retirement_latched = true; } } }
+         let rebasing = replica.rebaseline_active();
+         let draining = drains(replica.receive_only, rebasing, replica.open_queue());
+         replica.draining = draining;
+@@ -527,6 +493,7 @@
+                     if queued == 0 && !touched.is_empty() { noted = now; }
+                     if events > 0 { clock.flush = flush_deadline(queued, events, now, clock.flush, pace("debounceMilliseconds")); tree.bump(); }
+                 } else { laps.mark("watch"); }
++                replica.stop_checks = cancelled();
+                 if !holding && !touched.is_empty() && now >= clock.flush {
+                     let list: Vec<_> = std::mem::take(&mut touched).into_iter().collect();
+                     let done = replica.publish_paths(&list)?;
+@@ -606,22 +573,22 @@
+                     }
+                     busy = true;
+                 }
++                if let Some((path, done, total)) = replica.check_progress.clone() { phase.mark("pack-check"); phase.progress(done, total); emit(notice("progress", "daemon.pack-check.progress", &[("path", path), ("done", done.to_string()), ("total", total.to_string())])); }
+                 laps.mark("walk");
+                 if follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, walk.as_ref().is_some_and(|run| run.uninterrupted), cancelled, &mut *emit)? { dirty = true; busy = true; }
+                 laps.mark("follow");
+                 if watching && now >= clock.git {
+                     let spent = Instant::now();
+-                    git.watch(&worktree, now, &mut *emit, cancelled);
++                    git.watch(replica, now, &mut *emit, cancelled);
+                     clock.git = wall_ms() + git_gap(spent.elapsed().as_millis() as u64, pace("gitDutyPercent"), pace("gitMaximumGapMilliseconds"));
+                 }
++                if git.take_full() { clock.walk = 0; }
+                 laps.mark("git");
+                 if !draining && !holding && ((!busy && walk.is_none() && touched.is_empty()) || semio_framework_replica_tiers::drift_audit_starved((clock.drift > 0).then_some(clock.drift), wall_ms(), semio_framework_replica_tiers::drift_audit_bound("starveSeconds"))) {
+                     clock.drift = wall_ms();
+                     let audited = replica.drift_step(&|path| touched.contains(path) || hot.contains_key(path), cancelled);
+                     if audited.released > 0 { dirty = true; busy = true; tree.bump(); emit(notice("drift", "daemon.drift.released", &[("released", audited.released.to_string())])); }
+                     if audited.restored > 0 { dirty = true; busy = true; tree.bump(); emit(notice("drift", "daemon.drift.restored", &[("restored", audited.restored.to_string()), ("looked", audited.looked.to_string())])); }
+-                    let checked = replica.content_step(&power::Machine, &|path| touched.contains(path) || hot.contains_key(path), &|| cancelled() || !sync_on(&worktree));
+-                    if checked.restored > 0 { dirty = true; busy = true; tree.bump(); emit(notice("drift", "daemon.drift.restored", &[("restored", checked.restored.to_string()), ("looked", checked.looked.to_string())])); }
+                 }
+                 Ok(())
+             })();
+@@ -661,11 +628,9 @@
+         if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let sample = changes.sample(now, replica.stats.folded_events); let _ = report::write_status(&worktree, &origin, now, &over, &modes, &sample); }
+         { let cut: std::collections::BTreeMap<String, (u64, u64)> = replica.cursors.iter().map(|(name, cursor)| (name.clone(), (cursor.segment, cursor.bytes))).collect(); live_cut.tick(&worktree, &origin, now, &cut); }
+         laps.mark("status");
+-        if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } if let Some(repair) = fleet.take_repair() { if mend(replica, working, &repair, &mut *emit) { dirty = true; tree.bump(); } } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
++        if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
+         laps.mark("fleet");
+-        if working { replica.take_repair_request(); }
+-        say_stopped(replica, &mut *emit);
+-        { let left = replica.queue.len() as u64; peak = peak.max(left); let (checked, total) = if replica.repair_work.is_some() || replica.refold_active() || replica.proof_active() || replica.seed_active() { replica.refold_progress() } else if replica.rebaseline_active() && !replica.compare_rows_done() { replica.compare_progress() } else { (0, 0) }; if total > 0 { phase.progress(checked, total); } else { phase.progress(peak - left, peak); } }
++        { let left = replica.queue.len() as u64; peak = peak.max(left); phase.absorbed(replica.absorb_counters()); let (checked, total) = if replica.refold_active() || replica.proof_active() || replica.seed_active() { replica.refold_progress() } else if replica.rebaseline_active() && !replica.compare_rows_done() { replica.compare_progress() } else { (0, 0) }; if total > 0 { phase.progress(checked, total); } else { phase.progress(peak - left, peak); } }
+         phase.finish(&laps.rows);
+         if let Some(line) = laps.slow() { emit(line); }
+         let wait = if busy { 1 } else if !touched.is_empty() { pace("debounceMilliseconds") } else { pace("hintMilliseconds") };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📡️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📡️.rs	2026-12-23 07:15:37
+@@ -13,7 +13,7 @@
+ 
+ fn machine(worktree: &Path, store: &Path, origin: &str, key: &str) {
+     fs::create_dir_all(worktree.join(".cache").join("f")).unwrap();
+-    fs::write(worktree.join(".cache").join("f").join("machine.json"), format!("{{\"version\":1,\"originId\":\"{origin}\",\"groupId\":\"g1\",\"storeRoot\":\"{}\",\"key\":\"{key}\"}}", store.display())).unwrap();
++    fs::write(worktree.join(".cache").join("f").join("machine.json"), format!("{{\"version\":1,\"generation\":2,\"originId\":\"{origin}\",\"groupId\":\"g1\",\"storeRoot\":\"{}\",\"key\":\"{key}\"}}", store.display())).unwrap();
+ }
+ 
+ fn start(worktree: &Path) -> Running { start_walking(worktree, 3600) }
+@@ -49,7 +49,7 @@
+     let (store, a, b) = (temp("store"), temp("a"), temp("b"));
+     machine(&a, &store, "a", "0123456789abcdef0123456789abcdef");
+     machine(&b, &store, "b", "fedcba9876543210fedcba9876543210");
+-    assert!(super::tests::scoped_git::scoped(&a, &["init", "-q"]).output().unwrap().status.success());
++    fs::create_dir_all(a.join(".git").join("objects")).unwrap();
+     fs::create_dir_all(a.join("active")).unwrap();
+     fs::write(a.join("active").join("cold.txt"), "cold").unwrap();
+     let (first, second) = (start(&a), start(&b));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs	2026-12-23 07:15:37
+@@ -6,7 +6,7 @@
+ use std::{fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex}, thread::JoinHandle, time::{Duration, SystemTime, UNIX_EPOCH}};
+ 
+ #[path = "../../../🌿️git/🧪️tests/🛡️scoped-git/🦀️.rs"]
+-pub mod scoped_git;
++mod scoped_git;
+ use scoped_git::scoped;
+ 
+ /// 🚦️ Lets one test at a time run daemons: the daemons walk, watch and sweep, so parallel tests starve each other under load.
+@@ -23,7 +23,7 @@
+ 
+ fn machine(worktree: &Path, store: &Path, origin: &str, key: &str) {
+     fs::create_dir_all(worktree.join(".cache").join("f")).unwrap();
+-    fs::write(worktree.join(".cache").join("f").join("machine.json"), format!("{{\"version\":1,\"originId\":\"{origin}\",\"groupId\":\"g1\",\"storeRoot\":\"{}\",\"key\":\"{key}\"}}", store.display())).unwrap();
++    fs::write(worktree.join(".cache").join("f").join("machine.json"), format!("{{\"version\":1,\"generation\":2,\"originId\":\"{origin}\",\"groupId\":\"g1\",\"storeRoot\":\"{}\",\"key\":\"{key}\"}}", store.display())).unwrap();
+ }
+ 
+ pub struct Running { stop: Arc<AtomicBool>, handle: Option<JoinHandle<Result<Exit, String>>>, events: Arc<Mutex<Vec<Value>>> }
+@@ -313,12 +313,6 @@
+         let _ = fs::remove_dir_all(&tree);
+         fs::create_dir_all(file.parent().unwrap()).unwrap();
+         match row["file"].as_str().unwrap() { "text" => fs::write(&file, row["text"].as_str().unwrap()).unwrap(), "directory" => fs::create_dir(&file).unwrap(), _ => {} }
+-        #[cfg(unix)]
+-        if row["file"] == "denied" {
+-            fs::write(&file, row["text"].as_str().unwrap()).unwrap();
+-            fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o000)).unwrap();
+-        }
+-        if row["file"] == "denied" && (cfg!(not(unix)) || fs::read(&file).is_ok()) { continue; }
+         assert_eq!(super::sync_on(&tree), row["enabled"].as_bool().unwrap(), "{}", row["name"]);
+         let _ = fs::remove_dir_all(&tree);
+     }
+@@ -460,15 +454,17 @@
+     for index in 0..300 { assert_eq!(fs::read_to_string(b.join(format!("rows/f{index}.txt"))).unwrap(), format!("row {index}")); }
+ }
+ 
+-/// 🚰️ A row without a manifest entry cannot be applied: it may neither keep a receive-only replica draining nor hold its publish, because the lift of the rebaseline runs inside that publish.
++/// 🚰️ Rows of the virtual index realm stay queued by design and a row without a manifest entry cannot be applied: neither may keep a receive-only replica draining or hold its publish, because the lift of the rebaseline runs inside that publish (g1-m04, m05, m06 and m21 stayed in `rebaseline` for hours).
+ #[test]
+-fn unappliable_rows_neither_drain_nor_hold_the_rebaseline_lift() {
++fn queued_index_realm_rows_and_unappliable_rows_neither_drain_nor_hold_the_rebaseline_lift() {
+     let _serial = serial();
+     let (store, worktree) = (temp("openstore"), temp("openwork"));
+     let settings = semio_framework_replica_engine_base::Settings { worktree, store, origin: "open-a".into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(semio_framework_replica_lock::wall_ms), kill: None };
+     let mut replica = semio_framework_replica_engine::Replica::open(settings).unwrap();
++    replica.queue.insert(semio_framework_replica_git::INDEX_BASE.to_owned());
++    replica.queue.insert(format!("{}src/a.ts", semio_framework_replica_git::INDEX_PREFIX));
+     replica.queue.insert("gone/without-manifest-row.txt".to_owned());
+-    assert_eq!((replica.queue.len(), replica.open_queue()), (1, 0));
++    assert_eq!((replica.queue.len(), replica.open_queue()), (3, 0));
+     assert!(!super::drains(true, false, replica.open_queue()) && !super::publish_skipped(true, replica.open_queue(), false));
+ }
+ 
+@@ -667,7 +663,7 @@
+     let (worktree, store) = (root.join("tree"), root.join("store"));
+     std::fs::create_dir_all(worktree.join(".cache").join("f")).unwrap();
+     std::fs::create_dir_all(&store).unwrap();
+-    std::fs::write(worktree.join(".cache").join("f").join("machine.json"), serde_json::json!({"originId": "a", "groupId": "g1", "storeRoot": store}).to_string()).unwrap();
++    std::fs::write(worktree.join(".cache").join("f").join("machine.json"), serde_json::json!({"generation": 2, "originId": "a", "groupId": "g1", "storeRoot": store}).to_string()).unwrap();
+     std::fs::write(worktree.join(".gitignore"), ".cache/\n").unwrap();
+     let write = |path: &str, text: &str| { let file = worktree.join(path); std::fs::create_dir_all(file.parent().unwrap()).unwrap(); std::fs::write(file, text).unwrap(); };
+     let git = |args: &[&str]| assert!(scoped(&worktree, &[&["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"][..], args].concat()).output().unwrap().status.success());
+@@ -746,14 +742,17 @@
+ 
+ #[test]
+ fn only_the_ports_that_were_handed_in_end_a_process_and_without_them_none_is_asked_for() {
+-    let root = temp("host");
++    let (root, store) = (temp("host"), temp("host-store"));
++    machine(&root, &store, "a", "k");
++    let settings = semio_framework_replica_engine_base::Settings { worktree: root, store, origin: "a".into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(super::wall_ms), kill: None };
++    let mut replica = semio_framework_replica_engine::Replica::open(settings).unwrap();
+     let recorded = Arc::new(Recorded::default());
+-    let mut without = super::git_glue::Glue::new(None);
+-    let mut with = super::git_glue::Glue::new(Some(recorded.clone()));
++    let mut without = super::git_glue::Glue::new(0, None);
++    let mut with = super::git_glue::Glue::new(0, Some(recorded.clone()));
+     let (mut quiet, mut said) = (Vec::new(), Vec::new());
+     for turn in 1..=200u64 {
+-        without.watch(&root, turn, &mut |event| quiet.push(event), &|| false);
+-        with.watch(&root, turn, &mut |event| said.push(event), &|| false);
++        without.watch(&mut replica, turn, &mut |event| quiet.push(event), &|| false);
++        with.watch(&mut replica, turn, &mut |event| said.push(event), &|| false);
+         if said.iter().any(|event: &Value| event["event"] == "repaired") { break; }
+         std::thread::sleep(Duration::from_millis(10));
+     }
+@@ -761,127 +760,4 @@
+     if cfg!(windows) { assert_eq!(recorded.asked.load(Ordering::Relaxed), 0); return; }
+     assert_eq!((recorded.asked.load(Ordering::Relaxed), recorded.ended.lock().unwrap().clone(), reaped(&said)), (1, vec![0], 1));
+     assert_eq!(reaped(&quiet), 0);
+-}
+-
+-#[test]
+-fn a_drifted_register_is_repaired_reported_once_in_both_languages_and_never_over_an_unpublished_edit() {
+-    use semio_framework_attest::fleet::DriftRepair;
+-    use semio_framework_replica_engine_base::Known;
+-    use semio_framework_replica_engine_refresh::{follow::Follow, publish::Publish};
+-    use serde_json::json;
+-    let shared: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🪢️drift-repair.json")).unwrap();
+-    for scenario in shared["scenarios"].as_array().unwrap() {
+-        let name = scenario["name"].as_str().unwrap();
+-        let (store, one, two) = (temp("driftstore"), temp("drift-a"), temp("drift-b"));
+-        let settings = |worktree: &Path, origin: &str| semio_framework_replica_engine_base::Settings { worktree: worktree.to_owned(), store: store.clone(), origin: origin.into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(semio_framework_replica_lock::wall_ms), kill: None };
+-        fs::write(one.join("a.txt"), "fleet\n").unwrap();
+-        let mut a = semio_framework_replica_engine::Replica::open(settings(&one, "drift-a")).unwrap();
+-        a.publish_all().unwrap();
+-        let mut b = semio_framework_replica_engine::Replica::open(settings(&two, "drift-b")).unwrap();
+-        b.follow_once().unwrap();
+-        let real = b.files["a.txt"].clone();
+-        if let Some(path) = scenario["edit"]["path"].as_str() { fs::write(two.join(path), scenario["edit"]["text"].as_str().unwrap()).unwrap(); }
+-        let row = |hlc: &str, sha: &str| Known { entry: semio_framework_replica_journal::event::Entry { hlc: hlc.to_owned(), operation: semio_framework_replica_journal::event::Operation::Put { sha256: sha.repeat(64), bytes: 1, executable: false } }, mtime_ms: 1.0, seen_ms: None, unverified: false };
+-        let sync = scenario["sync"].as_bool().unwrap();
+-        let recurs = scenario["recurs"].as_bool().unwrap();
+-        let report = json!({"rows": [{"originId": "drift-b", "verdict": "diverged", "differs": ["manifest"]}]});
+-        let (mut state, mut events) = (DriftRepair { at: 0, attempts: 0, open: false }, Vec::new());
+-        for check in 0..if recurs { 6 } else { 2 } {
+-            if recurs || check == 0 {
+-                b.files.insert("a.txt".to_owned(), row("0000000000001-000000-g1-seed", "e"));
+-                b.files.insert("phantom.txt".to_owned(), row("0000000000002-000000-g1-seed", "f"));
+-            }
+-            let now = if recurs { state.at.max(1_000) } else { 1_000 + check };
+-            if let Some(repair) = super::fleet::repair_due(&mut state, &report, "drift-b", sync, now) { super::mend(&mut b, sync, &repair, &mut |line| events.push(line)); }
+-        }
+-        if !recurs {
+-            for _ in 0..200 { b.follow_once().unwrap(); if !b.refold_active() && !b.repairing() { break; } std::thread::sleep(Duration::from_millis(10)); }
+-            b.follow_once().unwrap();
+-        }
+-        assert_eq!(state.open, scenario["open"].as_bool().unwrap(), "{name}");
+-        assert_eq!(b.faults.open().any(|fault| fault.kind == "drift-unrepaired" && fault.path.as_deref() == Some(".")), state.open, "{name}");
+-        for finding in b.faults.findings(8).iter().filter(|finding| finding["kind"] == "drift-unrepaired") {
+-            let blocked = events.iter().find(|line| line["event"] == "blocked").unwrap();
+-            assert_eq!((&finding["en"], &finding["de"]), (&blocked["en"], &blocked["de"]), "{name}");
+-        }
+-        let drifts: Vec<&Value> = events.iter().filter(|line| line["event"] == "drift").collect();
+-        assert_eq!(drifts.len() as u64, scenario["drifts"].as_u64().unwrap(), "{name}");
+-        for line in &events { assert!(!line["en"].as_str().unwrap().is_empty() && !line["de"].as_str().unwrap().is_empty() && line["en"] != line["de"], "{name}: {line}"); }
+-        let restored = scenario["restored"].as_bool().unwrap();
+-        assert_eq!(!b.files.contains_key("phantom.txt"), restored, "{name}");
+-        if let Some(path) = scenario["edit"]["path"].as_str() {
+-            assert_eq!(fs::read_to_string(two.join(path)).unwrap(), scenario["edit"]["text"].as_str().unwrap(), "{name}: the unpublished edit stays");
+-        } else if restored {
+-            assert_eq!((b.files["a.txt"].entry.hlc.as_str(), fs::read_to_string(two.join("a.txt")).unwrap()), (real.entry.hlc.as_str(), "fleet\n".to_owned()), "{name}");
+-        }
+-    }
+-}
+-
+-
+-#[test]
+-fn a_difference_that_the_applied_state_does_not_explain_rebuilds_the_manifest_from_the_journals() {
+-    use semio_framework_replica_engine_refresh::{follow::Follow, publish::Publish};
+-    let (store, one) = (temp("refoldstore"), temp("refold-a"));
+-    let settings = semio_framework_replica_engine_base::Settings { worktree: one.clone(), store: store.clone(), origin: "refold-a".into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(semio_framework_replica_lock::wall_ms), kill: None };
+-    fs::write(one.join("a.txt"), "fleet\n").unwrap();
+-    let mut a = semio_framework_replica_engine::Replica::open(settings).unwrap();
+-    a.publish_all().unwrap();
+-    a.follow_once().unwrap();
+-    let mut events = Vec::new();
+-    assert!(!super::mend(&mut a, false, &super::fleet::Repair { fields: vec!["manifest".into()], attempt: 1, open: None }, &mut |line| events.push(line)));
+-    assert!(events.is_empty() && !a.repairing(), "nothing while sync is off");
+-    assert!(super::mend(&mut a, true, &super::fleet::Repair { fields: vec!["manifest".into()], attempt: 1, open: None }, &mut |line| events.push(line)));
+-    assert!(a.repairing(), "{events:?}");
+-}
+-
+-#[test]
+-fn a_restarted_daemon_goes_on_with_the_next_attempt_of_the_drift_repair() {
+-    let worktree = temp("drift-restart");
+-    let report = serde_json::json!({"rows": [{"originId": "a", "verdict": "diverged", "differs": ["manifest"]}]});
+-    let saved = || semio_framework_replica_engine_drift::read_repair(&worktree, "a").unwrap();
+-    assert_eq!(super::fleet::due_repair(&worktree, &report, "a", true, 0), None);
+-    for attempt in 1..=2 { assert_eq!(super::fleet::due_repair(&worktree, &report, "a", true, saved().at).unwrap().attempt, attempt); }
+-    assert_eq!(super::fleet::due_repair(&worktree, &report, "a", true, saved().at - 1), None, "no new refold before the wait is over");
+-    assert_eq!(super::fleet::due_repair(&worktree, &report, "a", true, saved().at).unwrap().attempt, 3);
+-}
+-
+-
+-/// 🔌️ Counts the reads of a repair and switches sync off during the read number `off_after`.
+-struct SwitchingReads { reads: std::sync::atomic::AtomicU64, off_after: u64, switch: PathBuf }
+-
+-impl semio_framework_replica_engine_drift::ReadPort for SwitchingReads {
+-    fn read(&self, file: &Path, from: u64, length: u64) -> std::io::Result<Vec<u8>> {
+-        if self.reads.fetch_add(1, Ordering::SeqCst) + 1 == self.off_after { fs::write(&self.switch, r#"{"version":1,"enabled":false}"#)?; }
+-        semio_framework_replica_engine_drift::ReadPort::read(&semio_framework_replica_engine_drift::DiskReads, file, from, length)
+-    }
+-}
+-
+-#[test]
+-fn sync_switched_off_stops_the_repair_in_the_daemon_loop_after_a_counted_step() {
+-    use semio_framework_replica_engine_follow::Budget;
+-    let (store, a, b) = world();
+-    let settings = |worktree: &Path, origin: &str| semio_framework_replica_engine_base::Settings { worktree: worktree.to_owned(), store: store.clone(), origin: origin.into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(semio_framework_replica_lock::wall_ms), kill: None };
+-    let name = "x".repeat(150);
+-    for index in 0..1_200 { let file = a.join(format!("rows/{index:04}-{name}.txt")); fs::create_dir_all(file.parent().unwrap()).unwrap(); fs::write(file, format!("row {index}")).unwrap(); }
+-    let mut writer = semio_framework_replica_engine::Replica::open(settings(&a, "off-a")).unwrap();
+-    assert_eq!(writer.publish_all().unwrap().published, 1_200);
+-    let mut replica = semio_framework_replica_engine::Replica::open(settings(&b, "off-b")).unwrap();
+-    assert_eq!(replica.follow_within(&Budget { paths: usize::MAX, slice: None, stop: &|| false, room: &|_| true }).unwrap().applied, 1_200);
+-    let switch = b.join(".cache").join("f").join("sync.json");
+-    let port = Arc::new(SwitchingReads { reads: Default::default(), off_after: 1, switch: switch.clone() });
+-    replica.repair_reads = port.clone();
+-    replica.repair_drift(true).unwrap();
+-    let disk = std::cell::RefCell::new(super::DiskGuard::new(&b, || semio_framework_replica_lock::wall_ms() as f64));
+-    let (mut failures, mut tree) = (super::Failures { rows: Default::default(), streak: 0 }, super::epoch::Epoch::open(&b, "off-b"));
+-    let mut turn = |replica: &mut semio_framework_replica_engine::Replica| { super::follow_slice(replica, &disk, &mut failures, &mut tree, &mut 0, semio_framework_replica_lock::wall_ms(), false, false, &|| false, &mut |_| {}).unwrap(); };
+-    for _ in 0..5 { turn(&mut replica); }
+-    let stopped = port.reads.load(Ordering::SeqCst);
+-    assert!(stopped >= 1 && stopped <= 1 + semio_framework_replica_engine_base::policy("driftOffSteps"), "{stopped}");
+-    assert!(replica.repairing(), "the repair waits, it is not given up");
+-    let (done, total) = replica.refold_progress();
+-    assert!(done > 0 && done < total, "the switch went off while journals were left to read: {done} of {total}");
+-    fs::remove_file(&switch).unwrap();
+-    for _ in 0..2_000 { turn(&mut replica); if !replica.repairing() { break; } std::thread::sleep(Duration::from_millis(1)); }
+-    assert!(!replica.repairing(), "the repair finishes once sync is on; it stands at {:?}", replica.refold_progress());
+-    assert!(port.reads.load(Ordering::SeqCst) > stopped, "the repair read on once sync was on: {} reads, {stopped} when it stopped", port.reads.load(Ordering::SeqCst));
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/🦀️.rs	2026-12-23 07:15:37
+@@ -5,6 +5,8 @@
+ use serde_json::{json, Value};
+ use std::{fs, io, path::{Path, PathBuf}, sync::{Arc, Condvar, Mutex}, thread, time::{Duration, SystemTime, UNIX_EPOCH}};
+ 
++#[path = "../🧷️sidecars/🕸️mesh/🫚️store-root/🦀️.rs"]
++pub mod store_root;
+ #[path = "🩺️health/🦀️.rs"]
+ pub mod health;
+ #[path = "📖️read/🦀️.rs"]
+@@ -51,21 +53,8 @@
+ }
+ 
+ /// ⏱️ Wall clock in epoch milliseconds.
+-pub fn wall_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64) + ahead() }
++pub fn wall_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64) }
+ 
+-#[cfg(not(feature = "made-up-clock"))]
+-fn ahead() -> u64 { 0 }
+-
+-#[cfg(feature = "made-up-clock")]
+-static AHEAD: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+-
+-#[cfg(feature = "made-up-clock")]
+-fn ahead() -> u64 { AHEAD.load(std::sync::atomic::Ordering::Relaxed) }
+-
+-/// ⏩️ Moves the clock of this process ahead, for a test of what happens after hours or a day; built into test builds only.
+-#[cfg(feature = "made-up-clock")]
+-pub fn advance_wall_ms(milliseconds: u64) { AHEAD.fetch_add(milliseconds, std::sync::atomic::Ordering::Relaxed); }
+-
+ /// 🚫️ Why the lock was not taken.
+ #[derive(Debug)]
+ pub enum Refusal { Busy(u64), Cancelled, Io(io::Error) }
+@@ -107,7 +96,7 @@
+     fs::create_dir_all(&paths.directory)?;
+     let own = u64::from(std::process::id());
+     let start = semio_framework_process_identity::process_start(own).unwrap_or_else(wall_ms);
+-    let body = json!({"version": 1, "pid": own, "startMs": start, "originId": origin, "bootMs": read::boot_ms(), "hb": true}).to_string();
++    let body = json!({"version": 1, "pid": own, "startMs": start, "originId": origin, "bootMs": read::boot_ms(), "hb": true, "generation": store_root::STORE_GENERATION}).to_string();
+     for _ in 0..policy("attempts") {
+         if cancelled() { return Err(Refusal::Cancelled); }
+         match fs::OpenOptions::new().write(true).create_new(true).open(&paths.lock) {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🦀️.rs	2026-12-23 07:15:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🦀️.rs	2026-12-23 07:15:37
+@@ -83,7 +83,7 @@
+     }).collect();
+     fs::write(snapshot.join("sealed.json"), json!({"version": 1, "digest": digest, "createdMs": 1, "moduleRoot": "m", "files": rows}).to_string()).unwrap();
+     fs::create_dir_all(root.join(".cache/f")).unwrap();
+-    fs::write(root.join(".cache/f/machine.json"), json!({"originId": "g1-test", "storeRoot": store.display().to_string()}).to_string()).unwrap();
++    fs::write(root.join(".cache/f/machine.json"), json!({"generation": 2, "originId": "g1-test", "storeRoot": store.display().to_string()}).to_string()).unwrap();
+     fs::create_dir_all(home.join(".bun/bin")).unwrap();
+     let stub = home.join(".bun/bin/bun");
+     fs::write(&stub, "#!/bin/sh\necho \"$@\" > \"$HOME/stub-arguments\"\n").unwrap();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫚️store-root/🔢️generation/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫚️store-root/🔢️generation/🦀️.rs	2026-12-23 07:15:37
+@@ -0,0 +1,7 @@
++//! 🔢️ The store generation and the rule for a root read out of `machine.json`, on `std` alone, so that a crate without the replica can include it by path.
++
++/// 🔢️ The store format generation of this build; `StoreGeneration` of the replica schema names the same number.
++pub const STORE_GENERATION: u64 = 2;
++
++/// 🪪️ The store root a `machine.json` names, `None` unless the file carries this generation: an older file names no store.
++pub fn checked_store_root<T>(generation: Option<u64>, store_root: Option<T>) -> Option<T> { store_root.filter(|_| generation == Some(STORE_GENERATION)) }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫚️store-root/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫚️store-root/🦀️.rs	2026-12-23 07:15:37
+@@ -0,0 +1,104 @@
++//! 🫚️ The one place that forms a shared-store root, the Rust twin of `🟨️.mjs`: a folder of the volume named from the store format generation, its record and the checks of the record and of `machine.json`.
++
++use serde_json::Value;
++use std::{fs, io, path::{Path, PathBuf}};
++
++#[path = "🔢️generation/🦀️.rs"]
++pub mod number;
++pub use number::{checked_store_root, STORE_GENERATION};
++
++pub const STORE_ROOT_VARIABLE: &str = "SEMIO_FLEET_STORE_ROOT";
++
++/// 🔎️ What the record of a root says; only `Present` lets anything be served, taken or started.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Generation { Present, Missing, Differs, Unreadable }
++
++/// 🌿️ The store root on a volume: a store mount, a server export or a peer mount.
++pub fn store_root(volume: &Path) -> PathBuf { volume.join(format!("g{STORE_GENERATION}")) }
++
++pub fn generation_file(root: &Path) -> PathBuf { root.join("v1").join("generation.json") }
++
++pub fn generation(root: &Path) -> Generation {
++    let text = match fs::read_to_string(generation_file(root)) {
++        Ok(text) => text,
++        Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => return Generation::Missing,
++        Err(_) => return Generation::Unreadable,
++    };
++    let Ok(value) = serde_json::from_str::<Value>(&text) else { return Generation::Unreadable };
++    match (value["version"].as_u64(), value["generation"].as_u64()) {
++        (Some(1), Some(STORE_GENERATION)) => Generation::Present,
++        (Some(1), Some(_)) => Generation::Differs,
++        _ => Generation::Unreadable,
++    }
++}
++
++pub fn refusal(name: &str, state: Generation) -> String {
++    let (en, de) = match state {
++        Generation::Present => return String::new(),
++        Generation::Missing => ("has no generation record", "hat keinen Generationsnachweis"),
++        Generation::Differs => ("carries another store generation", "trägt eine andere Speichergeneration"),
++        Generation::Unreadable => ("has a generation record that cannot be read", "hat einen unlesbaren Generationsnachweis"),
++    };
++    format!("Refused: the store {name} {en} (generation {STORE_GENERATION} is required) / Abgelehnt: der Speicher {name} {de} (Generation {STORE_GENERATION} ist erforderlich)")
++}
++
++pub fn require_store_root(root: &Path) -> Result<(), String> {
++    match generation(root) { Generation::Present => Ok(()), state => Err(refusal(&root.to_string_lossy(), state)) }
++}
++
++/// 🔑️ The root the variable names, `None` when unset or empty. The variable is no second way past the check: a root without the current record is refused.
++pub fn variable_store_root(env: &dyn Fn(&str) -> Option<String>) -> Option<Result<PathBuf, String>> {
++    let root = PathBuf::from(env(STORE_ROOT_VARIABLE).filter(|root| !root.is_empty())?);
++    Some(match generation(&root) { Generation::Present => Ok(root), state => Err(refusal(&format!("{} ({STORE_ROOT_VARIABLE})", root.display()), state)) })
++}
++
++/// ✍️ Writes the record; seeding calls it last.
++pub fn write_generation(root: &Path) -> io::Result<()> {
++    let file = generation_file(root);
++    let temporary = file.with_extension(format!("{}.tmp", std::process::id()));
++    fs::create_dir_all(root.join("v1"))?;
++    fs::write(&temporary, format!("{{\"version\":1,\"generation\":{STORE_GENERATION}}}"))?;
++    fs::rename(&temporary, &file)
++}
++
++/// 🪪️ The store root of a parsed `machine.json`; an older file names no store.
++pub fn machine_store_root(machine: &Value) -> Option<&str> {
++    if machine["generation"].as_u64() != Some(STORE_GENERATION) { return None; }
++    machine["storeRoot"].as_str().filter(|root| !root.is_empty())
++}
++
++pub fn machine_refusal() -> String {
++    format!("This machine is not switched to store generation {STORE_GENERATION}: nothing is published or applied. Run the switch-on step on this machine (replica sync --on). / Diese Maschine ist nicht auf die Speichergeneration {STORE_GENERATION} umgestellt: nichts wird veröffentlicht oder angewendet. Führe den Einschaltschritt auf dieser Maschine aus (replica sync --on).")
++}
++
++/// 📌️ What the code pin of a root says; only `Present` lets anything be served, taken or started.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum CodePin { Present { digest: String, created_ms: u64 }, Missing, Unreadable }
++
++fn json_file(file: &Path) -> Result<Value, CodePin> {
++    let text = fs::read_to_string(file).map_err(|error| if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) { CodePin::Missing } else { CodePin::Unreadable })?;
++    serde_json::from_str(&text).map_err(|_| CodePin::Unreadable)
++}
++
++/// 📌️ The code the store pins (highest key of `bootstrap/event-pins.json`, its `sealed.json`), the twin of `codePinV1`.
++pub fn code_pin(root: &Path) -> CodePin {
++    let pins = match json_file(&root.join("v1").join("bootstrap").join("event-pins.json")) { Ok(value) => value, Err(state) => return state };
++    let Some((_, digest)) = pins["pins"].as_object().into_iter().flatten().filter_map(|(key, digest)| Some((key.parse::<u64>().ok()?, digest))).max_by_key(|row| row.0) else { return CodePin::Missing };
++    let Some(digest) = digest.as_str().filter(|digest| digest.len() == 64 && digest.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))) else { return CodePin::Unreadable };
++    let seal = match json_file(&root.join("v1").join("bootstrap").join("code").join(digest).join("sealed.json")) { Ok(value) => value, Err(state) => return state };
++    match seal["createdMs"].as_u64() {
++        Some(created_ms) if created_ms > 0 && seal["digest"].as_str() == Some(digest) => CodePin::Present { digest: digest.to_owned(), created_ms },
++        _ => CodePin::Unreadable,
++    }
++}
++
++/// 🧬️ The store generation a code carries, read from its own store-root module below `module_directory`; `None` for a code from before the generations.
++pub fn code_generation(module_directory: &Path) -> Option<u64> {
++    let file = ["🔁️replica", "🧷️sidecars", "🕸️mesh", "🫚️store-root", "🟨️.mjs"].iter().fold(module_directory.to_owned(), |base, part| base.join(part));
++    let text = fs::read_to_string(file).ok()?;
++    text.split_once("STORE_GENERATION_V1=")?.1.split_once(';')?.0.parse().ok()
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫚️store-root/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫚️store-root/🧪️tests/🦀️.rs	2026-12-23 07:15:37
+@@ -0,0 +1,17 @@
++use super::*;
++
++#[test]
++fn the_code_pin_reads_as_the_shared_cases_say() {
++    let fixture: Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧱️code-floor.json")).unwrap();
++    let digest = "a".repeat(64);
++    for row in fixture["pins"].as_array().unwrap() {
++        let root = std::env::temp_dir().join(format!("code-pin-{}-{}", std::process::id(), row["name"].as_str().unwrap().replace(' ', "-")));
++        let code = root.join("v1").join("bootstrap").join("code").join(&digest);
++        fs::create_dir_all(&code).unwrap();
++        if let Some(text) = row["pins"].as_str() { fs::write(root.join("v1").join("bootstrap").join("event-pins.json"), text).unwrap(); }
++        if let Some(text) = row["seal"].as_str() { fs::write(code.join("sealed.json"), text).unwrap(); }
++        let state = match code_pin(&root) { CodePin::Present { .. } => "present", CodePin::Missing => "missing", CodePin::Unreadable => "unreadable" };
++        assert_eq!(state, row["state"].as_str().unwrap(), "{}", row["name"]);
++        fs::remove_dir_all(&root).unwrap();
++    }
++}

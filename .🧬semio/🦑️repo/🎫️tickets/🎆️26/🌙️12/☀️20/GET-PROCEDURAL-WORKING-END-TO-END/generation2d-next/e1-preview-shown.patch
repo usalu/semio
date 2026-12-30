@@ -1,0 +1,2758 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs
+@@ -219,6 +219,7 @@
+         tools: [
+             "nodeGraphViewport",
+             "setClusterView",
++            "setPreviewOff",
+             "setShowMode",
+             "setActiveExample",
+             "generate",
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs
+@@ -27,6 +27,10 @@
+     pub show_mode: String,
+     /// 👁️ Active generation selection.
+     pub selected_generation_id: Option<String>,
++    /// 🙈️ The ids of the widgets whose preview this editor hides.
++    pub preview_off: Vec<String>,
++    /// 👀️ The ids of the widgets whose preview this editor switched on.
++    pub preview_on: Vec<String>,
+ }
+ 
+ //#region 🔖️ArtifactCodec
+@@ -88,7 +92,7 @@
+ 
+ impl Default for Generation2dConfig {
+     fn default() -> Self {
+-        Self { show_mode: default_show_mode(), selected_generation_id: None }
++        Self { show_mode: default_show_mode(), selected_generation_id: None, preview_off: Vec::new(), preview_on: Vec::new() }
+     }
+ }
+ 
+@@ -96,7 +100,7 @@
+     "preview".into()
+ }
+ 
+-store::config_diff! { record: Generation2dConfig, diff: Generation2dConfigDiff, fields: { show_mode: String, selected_generation_id: Option<String> } }
++store::config_diff! { record: Generation2dConfig, diff: Generation2dConfigDiff, fields: { show_mode: String, selected_generation_id: Option<String>, preview_off: Vec<String>, preview_on: Vec<String> } }
+ //#endregion 🔖️Config
+ 
+ //#region 🔖️ConfigOperations
+@@ -109,8 +113,28 @@
+     SetShowMode(SetShowModeSetting),
+     #[dsl(key = "selected-generation")]
+     SetSelectedGeneration(SetSelectedGenerationSetting),
++    #[dsl(key = "preview-off")]
++    SetPreviewOff(SetPreviewOff),
++    #[dsl(key = "preview-on")]
++    SetPreviewOn(SetPreviewOn),
+ }
+ 
++/// 🙈️ The widgets a write hides the preview of.
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[dsl(keyword = "preview-off")]
++pub struct SetPreviewOff {
++    pub ids: Vec<String>,
++}
++
++/// 👀️ The widgets a write switches the preview of on.
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[dsl(keyword = "preview-on")]
++pub struct SetPreviewOn {
++    pub ids: Vec<String>,
++}
++
+ /// 👁️ The display mode a show-mode write sets; its wire record is exactly the former variant's fields.
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+@@ -213,6 +237,22 @@
+             display_name: "Set Selected Generation",
+             emoji: "🎯️",
+             aggregate_variant: "SetSelectedGeneration",
++            payload_schema: "🧬️schema/🔣️.json",
++            text_opcode: None,
++            binary_tag: None,
++            invertibility: protocol::MutationInvertibility::ExplicitMutation,
++            diff_participation: protocol::MutationDiffParticipation::Detect,
++            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
++            composition: protocol::MutationComposition::Atomic,
++            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
++        },
++        protocol::MutationLeafDescriptor {
++            schema_version: 1,
++            owner: "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🙈️set-preview-off",
++            semantic_kind: "set-preview-off",
++            display_name: "Set Hidden Previews",
++            emoji: "🙈️",
++            aggregate_variant: "SetPreviewOff",
+             payload_schema: "🧬️schema/🔣️.json",
+             text_opcode: None,
+             binary_tag: None,
+@@ -222,12 +262,30 @@
+             composition: protocol::MutationComposition::Atomic,
+             required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+         },
++        protocol::MutationLeafDescriptor {
++            schema_version: 1,
++            owner: "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/👀️set-preview-on",
++            semantic_kind: "set-preview-on",
++            display_name: "Set Shown Previews",
++            emoji: "👀️",
++            aggregate_variant: "SetPreviewOn",
++            payload_schema: "🧬️schema/🔣️.json",
++            text_opcode: None,
++            binary_tag: None,
++            invertibility: protocol::MutationInvertibility::ExplicitMutation,
++            diff_participation: protocol::MutationDiffParticipation::Detect,
++            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
++            composition: protocol::MutationComposition::Atomic,
++            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
++        },
+     ];
+ 
+     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
+         match self {
+             Generation2dConfigMutation::SetShowMode(_) => &Self::DESCRIPTORS[0],
+             Generation2dConfigMutation::SetSelectedGeneration(_) => &Self::DESCRIPTORS[1],
++            Generation2dConfigMutation::SetPreviewOff(_) => &Self::DESCRIPTORS[2],
++            Generation2dConfigMutation::SetPreviewOn(_) => &Self::DESCRIPTORS[3],
+         }
+     }
+ 
+@@ -240,12 +298,16 @@
+         protocol::MutationOutcome::new(match self {
+             Generation2dConfigMutation::SetShowMode(SetShowModeSetting { value }) => Generation2dConfigDiff { show_mode: Some(value.clone()), ..Default::default() },
+             Generation2dConfigMutation::SetSelectedGeneration(SetSelectedGenerationSetting { selected_generation_id }) => Generation2dConfigDiff { selected_generation_id: Some(selected_generation_id.clone()), ..Default::default() },
++            Generation2dConfigMutation::SetPreviewOff(SetPreviewOff { ids }) => Generation2dConfigDiff { preview_off: Some(ids.clone()), ..Default::default() },
++            Generation2dConfigMutation::SetPreviewOn(SetPreviewOn { ids }) => Generation2dConfigDiff { preview_on: Some(ids.clone()), ..Default::default() },
+         })
+     }
+     fn inverse(&self, base: &Generation2dConfig) -> Result<Vec<Self>, semio_framework_value::ValueError> {
+         Ok(vec![match self {
+             Generation2dConfigMutation::SetShowMode(_) => Generation2dConfigMutation::SetShowMode(SetShowModeSetting { value: base.show_mode.clone() }),
+             Generation2dConfigMutation::SetSelectedGeneration(_) => Generation2dConfigMutation::SetSelectedGeneration(SetSelectedGenerationSetting { selected_generation_id: base.selected_generation_id.clone() }),
++            Generation2dConfigMutation::SetPreviewOff(_) => Generation2dConfigMutation::SetPreviewOff(SetPreviewOff { ids: base.preview_off.clone() }),
++            Generation2dConfigMutation::SetPreviewOn(_) => Generation2dConfigMutation::SetPreviewOn(SetPreviewOn { ids: base.preview_on.clone() }),
+         }])
+     }
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🦀️.rs
+@@ -26,8 +26,19 @@
+     semio_os_store_test_support::assert_op_line_round_trip(&Generation2dConfigMutation::SetShowMode(SetShowModeSetting { value: "generate".into() }));
+     semio_os_store_test_support::assert_op_line_round_trip(&Generation2dConfigMutation::SetSelectedGeneration(SetSelectedGenerationSetting { selected_generation_id: None }));
+     semio_os_store_test_support::assert_op_line_round_trip(&Generation2dConfigMutation::SetSelectedGeneration(SetSelectedGenerationSetting { selected_generation_id: Some("g1".into()) }));
++    semio_os_store_test_support::assert_op_line_round_trip(&Generation2dConfigMutation::SetPreviewOff(SetPreviewOff { ids: vec!["rect".into(), "circle".into()] }));
++    semio_os_store_test_support::assert_op_line_round_trip(&Generation2dConfigMutation::SetPreviewOn(SetPreviewOn { ids: Vec::new() }));
+ }
+ 
++/// 🙈️ Hiding and switching on previews round-trip through the config lane and restore what they replaced.
++#[semio_framework_async_macros::async_test]
++async fn config_preview_rosters_satisfy_the_inverse_sum_law() {
++    let base = Generation2dConfig { preview_off: vec!["circle".into()], preview_on: vec!["rect".into()], ..Generation2dConfig::default() };
++    for mutation in [Generation2dConfigMutation::SetPreviewOff(SetPreviewOff { ids: vec!["rect".into()] }), Generation2dConfigMutation::SetPreviewOn(SetPreviewOn { ids: Vec::new() })] {
++        protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation, &base).await;
++    }
++}
++
+ /// 🧾️ The payload-record variants keep the former named variants' externally tagged wire byte for byte, checked against an
+ /// independent serde_json reading of the exact historical literals.
+ #[test]
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/📜️.wit
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/📜️.wit
+@@ -6,6 +6,8 @@
+     record editor-config {
+         show-mode: string,
+         selected-generation-id: string,
++        preview-off: list<string>,
++        preview-on: list<string>,
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql
+@@ -1,4 +1,6 @@
+ type Generation2dConfig {
+   showMode: String! @state(class: CONFIG)
+   selectedGenerationId: String @state(class: CONFIG)
++  previewOff: [String!]! @state(class: CONFIG)
++  previewOn: [String!]! @state(class: CONFIG)
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json
+@@ -5,7 +5,9 @@
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+-    "showMode"
++    "showMode",
++    "previewOff",
++    "previewOn"
+   ],
+   "properties": {
+     "showMode": {
+@@ -15,6 +17,48 @@
+     "selectedGenerationId": {
+       "type": "string",
+       "x-semio-state": "config"
++    },
++    "previewOff": {
++      "type": "array",
++      "items": {
++        "type": "string"
++      },
++      "uniqueItems": true,
++      "x-semio-state": "config",
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Hidden previews",
++          "de": "Ausgeblendete Vorschauen"
++        },
++        "description": {
++          "en": "The widgets whose preview is hidden.",
++          "de": "Die Elemente, deren Vorschau ausgeblendet ist."
++        },
++        "group": "view",
++        "order": 80
++      }
++    },
++    "previewOn": {
++      "type": "array",
++      "items": {
++        "type": "string"
++      },
++      "uniqueItems": true,
++      "x-semio-state": "config",
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Shown previews",
++          "de": "Eingeblendete Vorschauen"
++        },
++        "description": {
++          "en": "The widgets whose preview is switched on.",
++          "de": "Die Elemente, deren Vorschau eingeblendet ist."
++        },
++        "group": "view",
++        "order": 81
++      }
+     }
+   }
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto
+@@ -5,4 +5,8 @@
+   string show_mode = 1;
+   // @state config
+   optional string selected_generation_id = 2;
++  // @state config
++  repeated string preview_off = 3;
++  // @state config
++  repeated string preview_on = 4;
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts
+@@ -4,4 +4,8 @@
+   showMode: string;
+   /** 👉️ @state config */
+   selectedGenerationId?: string;
++  /** 🙈️ @state config */
++  previewOff: string[];
++  /** 👀️ @state config */
++  previewOn: string[];
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🦀️.rs
+@@ -9,6 +9,10 @@
+     pub show_mode: String,
+     #[state(config)]
+     pub selected_generation_id: Option<String>,
++    #[state(config)]
++    pub preview_off: Vec<String>,
++    #[state(config)]
++    pub preview_on: Vec<String>,
+ }
+ 
+ //region 📎 App-schema descriptor
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs
+@@ -2,10 +2,11 @@
+ 
+ use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
+ use semio_s_artifact_procedural_2d_model::GENERATION2D_PLAY_APP_ID;
+-use semio_os_flow_preview::kept_drawing_picture;
++use semio_os_flow_preview::{shown_drawing_picture, PreviewFramer, PreviewRoster};
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+ use semio_os_flow::FlowEvalSession;
+ use semio_plugin::BuiltNode;
++use semio_plugin::Canvas2dFraming;
+ use semio_plugin::Canvas2dScene;
+ use semio_ui_locale::LocalizedLabel;
+ use semio_plugin::SurfaceKind;
+@@ -44,9 +45,9 @@
+ //#endregion 🔖️Definition
+ 
+ //#region 🔖️Render
+-/// 👁️ Overlays evaluated draw-handle layers, plus (in `"wire"` show mode) a schematic node box per
+-/// visible widget.
+-pub fn render(document: &Generation2dSnapshot, app_config: &Generation2dConfig, window_config: &config::Generation2dEditPreviewWindowConfig, session: &FlowEvalSession, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
++/// 👁️ Overlays the drawing layers the graph and the viewer's choices show, plus (in `"wire"` show mode) a schematic node box per
++/// visible widget, framed by `framer` when the drawing is new.
++pub fn render(document: &Generation2dSnapshot, app_config: &Generation2dConfig, window_config: &config::Generation2dEditPreviewWindowConfig, session: &FlowEvalSession, framer: Option<&std::sync::Mutex<PreviewFramer>>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+     let fixture = &document.host_snapshot;
+     let mut boxes = Vec::new();
+     if app_config.show_mode == "wire" {
+@@ -69,10 +70,13 @@
+         }
+     }
+     let _ = GENERATION2D_PLAY_APP_ID;
++    let roster = PreviewRoster::of(fixture, &app_config.preview_off, &app_config.preview_on);
++    let picture = shown_drawing_picture(session.eval_json(), "generation2d-preview", boxes, Some(roster));
++    let framing = PreviewFramer::framing(framer, &picture).map(|(revision, bounds)| Canvas2dFraming { revision, bounds, padding: 32.0 });
+     semio_s_procedural_core_semantic_ui::scene_surface(
+         GENERATION2D_PLAY_SURFACE_PREVIEW,
+         semio_plugin::plugin_app_close_prelude::SurfaceKind::Canvas2d,
+-        &Canvas2dScene { framing: None, camera_x: window_config.viewport.x, camera_y: window_config.viewport.y, zoom: window_config.viewport.zoom, layers_json: kept_drawing_picture(session.eval_json(), "generation2d-preview", boxes).to_string(), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
++        &Canvas2dScene { framing, camera_x: window_config.viewport.x, camera_y: window_config.viewport.y, zoom: window_config.viewport.zoom, layers_json: picture.layers_json.to_string(), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
+         semio_plugin::surface_name(locale, "Preview", "Vorschau"),
+         None,
+     )
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
+@@ -204,12 +204,12 @@
+ 
+ /// 🕹️ `selection` is the live `graph`-domain widget ids `render_with_request_context` resolved —
+ /// the marks-free `render` path passes an empty slice.
+-pub fn render(document: &Generation2dSnapshot, config: &config::Generation2dMainWindowConfig, session: &FlowEvalSession, selection: &[String], locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+-    render_revisioned(document, config, session, selection, locale, None)
++pub fn render(document: &Generation2dSnapshot, config: &config::Generation2dMainWindowConfig, session: &FlowEvalSession, selection: &[String], preview_off: &[String], locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
++    render_revisioned(document, config, session, selection, preview_off, locale, None)
+ }
+ 
+ /// 🗃️ [`render`] that keeps the document-derived payload while `revision`, the committed content revision of `document`, holds.
+-pub fn render_revisioned(document: &Generation2dSnapshot, config: &config::Generation2dMainWindowConfig, session: &FlowEvalSession, selection: &[String], locale: semio_ui_locale::Locale, revision: Option<[u8; 32]>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
++pub fn render_revisioned(document: &Generation2dSnapshot, config: &config::Generation2dMainWindowConfig, session: &FlowEvalSession, selection: &[String], preview_off: &[String], locale: semio_ui_locale::Locale, revision: Option<[u8; 32]>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+     let language = match locale {
+         semio_ui_locale::Locale::En => "en",
+         semio_ui_locale::Locale::De => "de",
+@@ -222,6 +222,7 @@
+         semio_plugin::plugin_app_close_prelude::SurfaceKind::NodeGraph,
+         &NodeGraphScene {
+             editable: Some(true),
++            preview_off_json: (!preview_off.is_empty()).then(|| semio_framework_pack_json::to_json_string(&preview_off.to_vec())),
+             interaction_domain: Some(NodeGraphInteractionDomain {
+                 id: GENERATION2D_INTERACTION_DOMAIN.into(),
+                 node_target_prefix: GENERATION2D_GRAPH_NODE_TARGET_PREFIX.into(),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🧪️tests/🔬️unit/🦀️.rs
+@@ -50,7 +50,7 @@
+     let config = config::Generation2dMainWindowConfig::default();
+     let session = FlowEvalSession::new();
+     let selection = vec!["slider".into(), "rect".into()];
+-    let node = render(&document, &config, &session, &selection, semio_ui_locale::Locale::En).expect("empty fixture still renders a node-graph scene");
++    let node = render(&document, &config, &session, &selection, &[], semio_ui_locale::Locale::En).expect("empty fixture still renders a node-graph scene");
+     let tree = semio_plugin::built_to_component_tree(node);
+     let encoded = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("tree json");
+     session.retire_cold();
+@@ -120,7 +120,7 @@
+             semio_os_flow::catalogue::present_flow_translations(std::iter::once(("law:presented".into(), Default::default())).collect());
+         }
+         let before = graph_build_counts().0;
+-        let node = render_revisioned(&document, &config, &session, &[], semio_ui_locale::Locale::En, Some([revision; 32])).expect("graph scene");
++        let node = render_revisioned(&document, &config, &session, &[], &[], semio_ui_locale::Locale::En, Some([revision; 32])).expect("graph scene");
+         semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("tree json");
+         assert_eq!(graph_build_counts().0 - before, builds, "revision {revision}");
+     }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/👁️preview/🦀️.rs
+@@ -2,9 +2,10 @@
+ 
+ use semio_s_artifact_procedural_2d_terminology::Generation2dLabels;
+ use semio_s_artifact_procedural_2d_model::GENERATION2D_PLAY_APP_ID;
+-use semio_os_flow_preview::kept_drawing_picture;
++use semio_os_flow_preview::{shown_drawing_picture, PreviewFramer, PreviewRoster};
+ use semio_plugin::built_text_node;
+ use semio_plugin::BuiltNode;
++use semio_plugin::Canvas2dFraming;
+ use semio_plugin::Canvas2dScene;
+ use semio_ui_locale::LocalizedLabel;
+ use semio_plugin::SurfaceKind;
+@@ -43,17 +44,18 @@
+ //#endregion 🔖️Definition
+ 
+ //#region 🔖️Render
+-pub fn render(config: &config::Generation2dGeneratePreviewWindowConfig, preview_text: Option<&str>, labels: &Generation2dLabels, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
++pub fn render(config: &config::Generation2dGeneratePreviewWindowConfig, preview_text: Option<&str>, roster: PreviewRoster, framer: Option<&std::sync::Mutex<PreviewFramer>>, labels: &Generation2dLabels, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+     let eval_json = preview_text.filter(|value| !value.is_empty()).unwrap_or("");
+     if eval_json.is_empty() {
+         return built_text_node(semio_ui_locale::Label::data(labels.preview_hint.as_str())).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.generate-preview.hint", "fixed UI hint admission failed"));
+     }
+-    let layers = kept_drawing_picture(eval_json, "generation2d-generate-preview", Vec::new()).to_string();
++    let picture = shown_drawing_picture(eval_json, "generation2d-generate-preview", Vec::new(), Some(roster));
++    let framing = PreviewFramer::framing(framer, &picture).map(|(revision, bounds)| Canvas2dFraming { revision, bounds, padding: 32.0 });
+     let _ = GENERATION2D_PLAY_APP_ID;
+     semio_s_procedural_core_semantic_ui::scene_surface(
+         GENERATION2D_PLAY_SURFACE_GENERATE_PREVIEW,
+         semio_plugin::plugin_app_close_prelude::SurfaceKind::Canvas2d,
+-        &Canvas2dScene { framing: None, camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: layers, snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
++        &Canvas2dScene { framing, camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: picture.layers_json.to_string(), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
+         semio_plugin::surface_name(locale, "Preview", "Vorschau"),
+         None,
+     )
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🙈️set-preview-off/🦀️.rs
+@@ -0,0 +1,76 @@
++//! 🙈️ Generation2d command — `set-preview-off`: hides or shows the previews of widgets, or of the graph selection when
++//! it names none. Hidden previews are this editor's own view state, never the document.
++
++use semio_framework_value_derive::{FromValue, ToValue};
++use semio_os_flow::FlowEvalSession;
++use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
++use semio_s_artifact_procedural_2d_editor_config::{Generation2dConfig, Generation2dConfigMutation};
++use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
++use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
++
++#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++#[dsl(keyword = "set-preview-off")]
++pub struct SetPreviewOff {
++    pub ids: Vec<String>,
++    pub value: Option<bool>,
++}
++
++/// 🎯️ The widgets a graph selection names: its nodes and the owners of its ports, wires aside.
++fn selected_widgets(wires: &[String], graph_ids: &[String]) -> Vec<String> {
++    graph_ids
++        .iter()
++        .filter(|id| !wires.contains(id))
++        .map(|id| id.split(['@', '#']).next().unwrap_or(id).to_string())
++        .collect::<std::collections::BTreeSet<_>>()
++        .into_iter()
++        .collect()
++}
++
++/// 🧮️ The hidden and switched-on rosters after hiding (`true`), showing (`false`) or toggling `ids`; toggling shows them only
++/// when the preview paints none of them, which `unpainted` lists.
++pub fn preview_rosters_after(off: &[String], on: &[String], unpainted: &[String], ids: &[String], value: Option<bool>) -> (Vec<String>, Vec<String>) {
++    let hide = value.unwrap_or_else(|| !ids.iter().all(|id| unpainted.contains(id)));
++    let without = |roster: &[String]| roster.iter().filter(|id| !ids.contains(id)).cloned().collect::<Vec<_>>();
++    let with = |roster: &[String]| {
++        let mut next = roster.to_vec();
++        for id in ids {
++            if !next.contains(id) {
++                next.push(id.clone());
++            }
++        }
++        next
++    };
++    if hide {
++        (with(off), without(on))
++    } else {
++        (without(off), with(on))
++    }
++}
++
++/// 🎯️ Applies the command to the widgets it names, else to the ones the graph selection names; `wires` are the graph's wire ids.
++pub fn apply_selected(payload: &SetPreviewOff, config: &Generation2dConfig, wires: &[String], unpainted: &[String], graph_ids: &[String]) -> Emit<Generation2dMutation, Generation2dConfigMutation> {
++    let ids = if payload.ids.is_empty() { selected_widgets(wires, graph_ids) } else { payload.ids.clone() };
++    if ids.is_empty() {
++        return Emit::default();
++    }
++    let (off, on) = preview_rosters_after(&config.preview_off, &config.preview_on, unpainted, &ids, payload.value);
++    let mut writes = Vec::new();
++    if off != config.preview_off {
++        writes.push(Generation2dConfigMutation::SetPreviewOff(semio_s_artifact_procedural_2d_editor_config::SetPreviewOff { ids: off }));
++    }
++    if on != config.preview_on {
++        writes.push(Generation2dConfigMutation::SetPreviewOn(semio_s_artifact_procedural_2d_editor_config::SetPreviewOn { ids: on }));
++    }
++    if writes.is_empty() {
++        return Emit::default();
++    }
++    Emit::config(writes)
++}
++
++pub fn handle(payload: &SetPreviewOff, _doc: &ArtifactView<'_, Generation2dSnapshot>, cfg: &ConfigView<'_, Generation2dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
++    Ok(apply_selected(payload, cfg.snapshot, &[], &cfg.snapshot.preview_off, &[]))
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🙈️set-preview-off/🧪️tests/🔬️unit/🦀️.rs
+@@ -0,0 +1,25 @@
++//! 🔬️ The shared `🧫️fixtures` table of hidden previews, the same one the `lodash` oracle holds.
++
++use super::*;
++use semio_framework_pack_json::Value;
++
++#[test]
++fn hidden_previews_match_the_shared_fixture() {
++    let fixture = semio_framework_pack_json::parse(include_str!("../🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("preview-off fixture");
++    let strings = |row: &Value, key: &str| row.get(key).and_then(Value::as_array).expect("rows").iter().filter_map(|item| item.as_str().map(str::to_string)).collect::<Vec<_>>();
++    let wires = strings(&fixture, "wires");
++    for case in fixture.get("cases").and_then(Value::as_array).expect("cases") {
++        let config = Generation2dConfig { preview_off: strings(case, "off"), preview_on: strings(case, "on"), ..Default::default() };
++        let payload = SetPreviewOff { ids: strings(case, "ids"), value: case.get("value").and_then(Value::as_bool) };
++        let emit = apply_selected(&payload, &config, &wires, &strings(case, "unpainted"), &strings(case, "selection"));
++        let (mut off, mut on) = (config.preview_off.clone(), config.preview_on.clone());
++        for mutation in &emit.config_mutations {
++            match mutation {
++                Generation2dConfigMutation::SetPreviewOff(write) => off = write.ids.clone(),
++                Generation2dConfigMutation::SetPreviewOn(write) => on = write.ids.clone(),
++                other => panic!("unexpected write {other:?}"),
++            }
++        }
++        assert_eq!((off, on), (strings(case, "expectedOff"), strings(case, "expectedOn")), "{:?}", case.get("id"));
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🙈️set-preview-off/🧪️tests/🔮️oracle/🟦️.test.ts
+@@ -0,0 +1,18 @@
++/** 🔮️ `lodash` set algebra holds the `🧫️fixtures` table of hidden previews: hide moves ids into the hidden set, show into the switched-on set. */
++import { describe, expect, test } from "bun:test";
++import lodash from "lodash";
++import fixture from "../🧫️fixtures/🔣️.json";
++
++const widgetsOf = (selection: readonly string[]) => lodash.uniq(selection.filter((id) => !fixture.wires.includes(id)).map((id) => id.split(/[@#]/)[0]!)).sort();
++
++describe("generation2d hidden previews", () => {
++  for (const row of fixture.cases) {
++    test(row.id, () => {
++      const ids = row.ids.length > 0 ? row.ids : widgetsOf(row.selection);
++      const hide = row.value ?? lodash.difference(ids, row.unpainted).length > 0;
++      const off = ids.length === 0 ? row.off : hide ? lodash.union(row.off, ids) : lodash.difference(row.off, ids);
++      const on = ids.length === 0 ? row.on : hide ? lodash.difference(row.on, ids) : lodash.union(row.on, ids);
++      expect([off, on]).toEqual([row.expectedOff, row.expectedOn]);
++    });
++  }
++});
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🙈️set-preview-off/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,169 @@
++{
++  "format": "semio.generation2d.preview-off",
++  "version": 1,
++  "wires": [
++    "w1"
++  ],
++  "cases": [
++    {
++      "id": "hide-one",
++      "off": [],
++      "on": [],
++      "unpainted": [],
++      "ids": [
++        "box"
++      ],
++      "selection": [],
++      "value": true,
++      "expectedOff": [
++        "box"
++      ],
++      "expectedOn": []
++    },
++    {
++      "id": "hide-another-keeps-the-first",
++      "off": [
++        "box"
++      ],
++      "on": [],
++      "unpainted": [
++        "box"
++      ],
++      "ids": [
++        "circle"
++      ],
++      "selection": [],
++      "value": true,
++      "expectedOff": [
++        "box",
++        "circle"
++      ],
++      "expectedOn": []
++    },
++    {
++      "id": "hide-takes-back-a-switched-on-node",
++      "off": [],
++      "on": [
++        "box"
++      ],
++      "unpainted": [],
++      "ids": [
++        "box"
++      ],
++      "selection": [],
++      "value": true,
++      "expectedOff": [
++        "box"
++      ],
++      "expectedOn": []
++    },
++    {
++      "id": "show-switches-a-source-on",
++      "off": [],
++      "on": [],
++      "unpainted": [
++        "box"
++      ],
++      "ids": [
++        "box"
++      ],
++      "selection": [],
++      "value": false,
++      "expectedOff": [],
++      "expectedOn": [
++        "box"
++      ]
++    },
++    {
++      "id": "show-lifts-a-hidden-node",
++      "off": [
++        "box"
++      ],
++      "on": [],
++      "unpainted": [
++        "box"
++      ],
++      "ids": [
++        "box"
++      ],
++      "selection": [],
++      "value": false,
++      "expectedOff": [],
++      "expectedOn": [
++        "box"
++      ]
++    },
++    {
++      "id": "toggle-shows-only-when-nothing-is-painted",
++      "off": [],
++      "on": [],
++      "unpainted": [
++        "box"
++      ],
++      "ids": [
++        "box",
++        "union"
++      ],
++      "selection": [],
++      "value": null,
++      "expectedOff": [
++        "box",
++        "union"
++      ],
++      "expectedOn": []
++    },
++    {
++      "id": "toggle-shows-an-unpainted-node",
++      "off": [],
++      "on": [],
++      "unpainted": [
++        "box"
++      ],
++      "ids": [
++        "box"
++      ],
++      "selection": [],
++      "value": null,
++      "expectedOff": [],
++      "expectedOn": [
++        "box"
++      ]
++    },
++    {
++      "id": "toggle-selection-skips-wires",
++      "off": [],
++      "on": [],
++      "unpainted": [],
++      "ids": [],
++      "selection": [
++        "w1",
++        "union@out",
++        "union"
++      ],
++      "value": null,
++      "expectedOff": [
++        "union"
++      ],
++      "expectedOn": []
++    },
++    {
++      "id": "nothing-selected",
++      "off": [
++        "box"
++      ],
++      "on": [],
++      "unpainted": [
++        "box"
++      ],
++      "ids": [],
++      "selection": [
++        "w1"
++      ],
++      "value": null,
++      "expectedOff": [
++        "box"
++      ],
++      "expectedOn": []
++    }
++  ]
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+@@ -51,6 +51,8 @@
+ pub mod set_eval_outputs;
+ #[path = "👁️set-show-mode/🦀️.rs"]
+ pub mod set_show_mode;
++#[path = "🙈️set-preview-off/🦀️.rs"]
++pub mod set_preview_off;
+ #[path = "🎨️set-active-example/🦀️.rs"]
+ pub mod set_active_example;
+ #[path = "🎚️update-generation-values/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,7 @@
+ semio-framework-value-native-owned = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+ semio-framework-value-native-receiving-original = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
+ semio-os-flow = { workspace = true }
++semio-os-flow-preview = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/📦️packages/🦀️rust" }
+ semio-os-kernel = { workspace = true }
+ semio-plugin = { workspace = true }
+ semio-ui-locale = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
+@@ -29,6 +29,7 @@
+ use semio_s_artifact_procedural_2d_editor_commands::set_contributions;
+ use semio_s_artifact_procedural_2d_editor_commands::set_eval_outputs;
+ use semio_s_artifact_procedural_2d_editor_commands::set_show_mode;
++use semio_s_artifact_procedural_2d_editor_commands::set_preview_off;
+ use semio_s_artifact_procedural_2d_editor_commands::update_generation_values;
+ use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
+ use semio_s_artifact_procedural_2d_editor_config::Generation2dConfigMutation;
+@@ -90,6 +91,7 @@
+         "importDrawingRequest" as "import-drawing-request" => import_drawing_request::ImportDrawingRequest,
+         "importDrawing" as "import-drawing" => import_drawing::ImportDrawing,
+         "setClusterView" as "set-cluster-view" => set_cluster_view::SetClusterView,
++        "setPreviewOff" as "set-preview-off" => set_preview_off::SetPreviewOff,
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
+@@ -12,6 +12,7 @@
+     UiTouchRow::new("renameGeneration", UiTouch::PARAMETERS),
+     UiTouchRow::new("updateGenerationValues", UiTouch::PARAMETERS.and(UiTouch::PREVIEW)),
+     UiTouchRow::new("selectGeneration", UiTouch::PARAMETERS.and(UiTouch::PREVIEW)),
++    UiTouchRow::new("setPreviewOff", UiTouch::VIEW),
+     UiTouchRow::new("setShowMode", UiTouch::VIEW),
+     UiTouchRow::new("generate", UiTouch::VIEW),
+     UiTouchRow::new("setEvalOutputs", UiTouch::PREVIEW),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📥️drawing-import/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📥️drawing-import/🦀️.rs
+@@ -44,7 +44,10 @@
+         let mut emit = Emit { artifact_mutations: drawing_source_leaves(&input.snapshot.host_snapshot, scene.value), ..Default::default() };
+         let windows = generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
+         let unserved = semio_s_artifact_procedural_2d_preview_eval::unserved_kinds(&input.snapshot.host_snapshot);
+-        self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained))?;
++        self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
++            owner.expect_new_drawing();
++            owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained)
++        })?;
+         super::generation2d_declare_ui_touch(&mut emit, "importDrawing", false)?;
+         Ok(ImportStep::Landed(Noticed { value: emit, notices: scene.notices }))
+     }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust/🦀️.rs
+@@ -2,7 +2,7 @@
+ extern crate semio_os_kernel as protocol;
+ extern crate semio_os_kernel as store;
+ 
+-use semio_s_artifact_procedural_2d_editor_config::{Generation2dConfig, Generation2dConfigMutation, SetSelectedGenerationSetting, SetShowModeSetting};
++use semio_s_artifact_procedural_2d_editor_config::{Generation2dConfig, Generation2dConfigMutation, SetPreviewOff, SetPreviewOn, SetSelectedGenerationSetting, SetShowModeSetting};
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+ use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
+ 
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/🦀️.rs
+@@ -217,19 +217,20 @@
+ //#endregion 📬️ArtifactStorePreparation
+ 
+ //#region 📬️ConfigStorePreparation
+-pub(super) const GENERATION2D_CONFIG_TEXT_MAXIMUM_BYTES: usize = 128;
++pub(super) const GENERATION2D_CONFIG_TEXT_MAXIMUM_BYTES: usize = 2_048;
+ 
+ const GENERATION2D_CONFIG_PUBLICATION_MAXIMUM_BYTES: usize = 4_096;
+ 
+ //#region 🎟️Admission
+ fn generation2d_config_text_bytes(config: &Generation2dConfig) -> usize {
+-    [config.show_mode.len(), config.selected_generation_id.as_ref().map_or(0, String::len)].into_iter().fold(0usize, usize::saturating_add)
++    [config.show_mode.len(), config.selected_generation_id.as_ref().map_or(0, String::len)].into_iter().chain(config.preview_off.iter().chain(&config.preview_on).map(String::len)).fold(0usize, usize::saturating_add)
+ }
+ 
+ fn generation2d_config_publication_bytes(mutation: &Generation2dConfigMutation) -> Result<usize, String> {
+     let bytes = match mutation {
+         Generation2dConfigMutation::SetShowMode(SetShowModeSetting { value }) => value.len(),
+         Generation2dConfigMutation::SetSelectedGeneration(SetSelectedGenerationSetting { selected_generation_id }) => selected_generation_id.as_ref().map_or(0, String::len),
++        Generation2dConfigMutation::SetPreviewOff(SetPreviewOff { ids }) | Generation2dConfigMutation::SetPreviewOn(SetPreviewOn { ids }) => ids.iter().map(String::len).fold(0usize, usize::saturating_add),
+     };
+     if bytes > GENERATION2D_CONFIG_TEXT_MAXIMUM_BYTES {
+         return Err("generation2d-config-text-envelope".into());
+@@ -323,6 +324,14 @@
+                 next.selected_generation_id.clone_from(&setting.selected_generation_id);
+                 Generation2dConfigMutation::SetSelectedGeneration(SetSelectedGenerationSetting { selected_generation_id: base.get().selected_generation_id.clone() })
+             }
++            Generation2dConfigMutation::SetPreviewOff(setting) => {
++                next.preview_off.clone_from(&setting.ids);
++                Generation2dConfigMutation::SetPreviewOff(SetPreviewOff { ids: base.get().preview_off.clone() })
++            }
++            Generation2dConfigMutation::SetPreviewOn(setting) => {
++                next.preview_on.clone_from(&setting.ids);
++                Generation2dConfigMutation::SetPreviewOn(SetPreviewOn { ids: base.get().preview_on.clone() })
++            }
+         };
+         if generation2d_config_text_bytes(&next) > GENERATION2D_CONFIG_TEXT_MAXIMUM_BYTES {
+             return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "generation2d-config-post-text-envelope"));
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+@@ -286,6 +286,7 @@
+             }
+             "setClusterView" => Ok(Generation2dCommand::SetClusterView(set_cluster_view::SetClusterView { view_json: args.get("view").map(semio_framework_pack_json::to_json_string).unwrap_or_default() })),
+             "nodeGraphViewport" => Ok(Generation2dCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: parse_flow_viewport(&args)? })),
++            "setPreviewOff" => Ok(Generation2dCommand::SetPreviewOff(set_preview_off::SetPreviewOff { ids: args.get("ids").and_then(semio_framework_value::DslValue::as_array).map(|ids| ids.iter().filter_map(|id| id.as_str().map(str::to_string)).collect()).unwrap_or_default(), value: args.get("value").and_then(semio_framework_value::DslValue::as_bool) })),
+             "setShowMode" => Ok(Generation2dCommand::SetShowMode(set_show_mode::SetShowMode { value: str_arg(&["value", "showMode"]).unwrap_or_default() })),
+             "setActiveExample" => Ok(Generation2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: str_arg(&["exampleId", "example_id", "id"]).unwrap_or_default() })),
+             "generate" => Ok(Generation2dCommand::Generate(enter_generate::Generate {})),
+@@ -450,7 +451,7 @@
+ 
+     fn render(body_key: &str, doc: &ArtifactView<'_, Generation2dSnapshot>, cfg: &ConfigView<'_, Generation2dConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+         let mut session = FlowEvalSession::new();
+-        let rendered = generation2d_render_body(body_key, doc, cfg, view_state, &GraphInteractionMarks::default(), &session);
++        let rendered = generation2d_render_body(body_key, doc, cfg, view_state, &GraphInteractionMarks::default(), &session, None);
+         close_flow_session(&mut session);
+         rendered
+     }
+@@ -471,12 +472,17 @@
+         if body_key == generate_preview::GENERATION2D_PLAY_BODY_GENERATE_PREVIEW {
+             let labels = generation2d_labels(view_state);
+             let window_config = generate_preview::config::current(cfg);
+-            return generate_preview::render(&window_config, transient.snapshot.generation_preview_text.as_deref(), labels, view_state.locale).map(semio_plugin::built_to_component_tree);
++            let preview_text = transient.snapshot.generation_preview_text.as_deref();
++            let roster = generation2d_preview_roster(doc.snapshot, cfg.snapshot);
++            return owner.inspect_original::<Generation2dInstanceOperationOwner, _>(|owner| {
++                generate_preview::render(&window_config, preview_text, roster, Some(&owner.generation_framer), labels, view_state.locale).map(semio_plugin::built_to_component_tree)
++            }).map_err(|error| semio_plugin::PluginAssemblyError::new("generation2d.eval-session-owner", error.message))?
++                .unwrap_or_else(|| Err(semio_plugin::PluginAssemblyError::new("generation2d.eval-session-owner", "instance evaluation owner is busy")));
+         }
+         let marks = GraphInteractionMarks::from_interaction(interaction);
+         owner.inspect_original::<Generation2dInstanceOperationOwner, _>(|owner| {
+             let session = owner.eval_session.as_ref().ok_or_else(|| semio_plugin::PluginAssemblyError::new("generation2d.eval-session-owner", "instance evaluation is closing"))?;
+-            generation2d_render_body(body_key, doc, cfg, view_state, &marks, session)
++            generation2d_render_body(body_key, doc, cfg, view_state, &marks, session, Some(&owner.document_framer))
+         }).map_err(|error| semio_plugin::PluginAssemblyError::new("generation2d.eval-session-owner", error.message))?
+             .unwrap_or_else(|| Err(semio_plugin::PluginAssemblyError::new("generation2d.eval-session-owner", "instance evaluation owner is busy")))
+ 
+@@ -568,7 +574,7 @@
+     fn context_menu_body(
+         request: &semio_plugin::ContextMenuRequest,
+         doc: &ArtifactView<'_, Generation2dSnapshot>,
+-        _cfg: &ConfigView<'_, Generation2dConfig>,
++        cfg: &ConfigView<'_, Generation2dConfig>,
+         view_state: &semio_plugin::ViewModel,
+         marks: &GraphInteractionMarks,
+         registry: &semio_plugin::AppActionRegistry,
+@@ -581,6 +587,20 @@
+         menu = menu.group("mode", |m| m.action("setShowMode"));
+         menu = menu.group("create", |m| m.command("addGeneration"));
+         menu = menu.group("methods", |m| m.action("selectGeneration"));
++        if !nodes.is_empty() {
++            let roster = generation2d_preview_roster(doc.snapshot, cfg.snapshot);
++            let all_off = nodes.iter().all(|id| roster.switched_off(id));
++            let row = semio_plugin::ContextMenuItemSpec {
++                id: "toggle-preview".into(),
++                label: Some(if all_off { labels.show_preview.as_str() } else { labels.hide_preview.as_str() }.into()),
++                icon: Some(if all_off { "eye" } else { "eye-off" }.into()),
++                checked: Some(!all_off),
++                action: Some("setPreviewOff".into()),
++                args: Some(semio_plugin::dsl_value!({ "ids": nodes.to_vec(), "value": !all_off })),
++                ..Default::default()
++            };
++            menu = menu.group("view", |m| m.item(row));
++        }
+         menu.item(node_graph_delete_selection_spec(labels.delete_selection.as_str(), view_state, &nodes, &edges, NodeGraphDeleteDispatch::ViaNodeGraphEdit)).build()
+     }
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🦀️.rs
+@@ -52,6 +52,16 @@
+ }
+ //#endregion 🔖️GraphInteraction
+ 
++/// 🗺️ What decides which drawings the editor's previews paint: the graph and this editor's choices.
++pub(super) fn generation2d_preview_roster(document: &Generation2dSnapshot, config: &Generation2dConfig) -> semio_os_flow_preview::PreviewRoster {
++    semio_os_flow_preview::PreviewRoster::of(&document.host_snapshot, &config.preview_off, &config.preview_on)
++}
++
++/// 🙈️ The widgets the graph draws as not previewed.
++pub(super) fn generation2d_hidden_previews(document: &Generation2dSnapshot, config: &Generation2dConfig, session: &FlowEvalSession) -> Vec<String> {
++    semio_os_flow_preview::hidden_preview_widgets(session.eval_json(), &generation2d_preview_roster(document, config))
++}
++
+ /// 🧱️ Every window body of the generation2d editor, rendered against ONE already-resolved evaluation
+ /// session — shared by the marks-free `render` (scratch session) and `render_with_request_context`
+ /// (the instance's retained session) so there is exactly one body-key match in the app.
+@@ -62,6 +72,7 @@
+     view_state: &semio_plugin::ViewModel,
+     marks: &GraphInteractionMarks,
+     session: &FlowEvalSession,
++    framer: Option<&std::sync::Mutex<semio_os_flow_preview::PreviewFramer>>,
+ ) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+     let document = doc.snapshot;
+     let config = cfg.snapshot;
+@@ -69,11 +80,12 @@
+     let rendered = match body_key {
+         flow_window::GENERATION2D_PLAY_BODY_MAIN => {
+             let window_config = flow_window::config::current(cfg);
+-            flow_window::render_revisioned(document, &window_config, session, &marks.graph_selection_ids(), view_state.locale, doc.committed_render_operation().map(|operation| operation.canonical_base_revision))
++            let hidden = generation2d_hidden_previews(document, config, session);
++            flow_window::render_revisioned(document, &window_config, session, &marks.graph_selection_ids(), &hidden, view_state.locale, doc.committed_render_operation().map(|operation| operation.canonical_base_revision))
+         }
+         edit_preview::GENERATION2D_PLAY_BODY_PREVIEW => {
+             let window_config = edit_preview::config::current(cfg);
+-            edit_preview::render(document, config, &window_config, session, view_state.locale)
++            edit_preview::render(document, config, &window_config, session, framer, view_state.locale)
+         }
+         generations::GENERATION2D_PLAY_BODY_GENERATIONS => generations::render(
+             &document.generation,
+@@ -85,7 +97,7 @@
+         form::GENERATION2D_PLAY_BODY_GENERATE_FORM => form::render(document, &document.generation, view_state, labels),
+         generate_preview::GENERATION2D_PLAY_BODY_GENERATE_PREVIEW => {
+             let window_config = generate_preview::config::current(cfg);
+-            generate_preview::render(&window_config, None, labels, view_state.locale)
++            generate_preview::render(&window_config, None, generation2d_preview_roster(document, config), framer, labels, view_state.locale)
+         }
+         document_panel::GENERATION2D_PLAY_BODY_ARTIFACT => document_panel::render(document, config, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::GENERATION2D_PLAY_BODY_ARTIFACT)),
+         catalogue_panel::GENERATION2D_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::GENERATION2D_PLAY_BODY_CATALOGUE), view_state.locale),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -36,6 +36,8 @@
+         window_generate_form: native_en "Form", native_de "Formular", reuse_en "Form", reuse_de "Formular";
+         window_generate_preview: native_en "Preview", native_de "Vorschau", reuse_en "Preview", reuse_de "Vorschau";
+         delete_selection: native_en "Delete selection", native_de "Auswahl löschen", reuse_en "Delete selection", reuse_de "Auswahl löschen";
++        hide_preview: native_en "Hide preview", native_de "Vorschau ausblenden", reuse_en "Hide preview", reuse_de "Vorschau ausblenden";
++        show_preview: native_en "Show preview", native_de "Vorschau einblenden", reuse_en "Show preview", reuse_de "Vorschau einblenden";
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛰️owner-and-io/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛰️owner-and-io/🦀️.rs
+@@ -42,12 +42,14 @@
+     pub export_proof: export_input::ExportEvaluationProof,
+     pub closing: bool,
+     pub shown: semio_plugin::UiShown,
++    pub document_framer: std::sync::Mutex<semio_os_flow_preview::PreviewFramer>,
++    pub generation_framer: std::sync::Mutex<semio_os_flow_preview::PreviewFramer>,
+ }
+ 
+ impl Generation2dInstanceOperationOwner {
+     pub fn new() -> Self {
+         let(registry,generation)=semio_os_flow::registry::bootstrap_flow_operator_registry_source();
+-        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(Box::new(FlowEvalSession::new())), generation_session: Some(Box::new(FlowEvalSession::new())), run_link: PreviewEvalRunLink::default(), export_proof: Default::default(), closing: false, shown: Default::default() }
++        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(Box::new(FlowEvalSession::new())), generation_session: Some(Box::new(FlowEvalSession::new())), run_link: PreviewEvalRunLink::default(), export_proof: Default::default(), closing: false, shown: Default::default(), document_framer: Default::default(), generation_framer: Default::default() }
+     }
+ 
+     pub fn with_session<R>(&mut self, body: impl FnOnce(&mut FlowEvalSession) -> R) -> Result<R, Fault> {
+@@ -62,6 +64,13 @@
+         self.shown.note(match target { PreviewEvalTarget::Document => "document", PreviewEvalTarget::Generation => "generation" }, digest)
+     }
+ 
++    /// 🖼️ Frames the next drawing of both previews, after the document was replaced or grew by an import.
++    pub fn expect_new_drawing(&mut self) {
++        for framer in [&mut self.document_framer, &mut self.generation_framer] {
++            framer.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner).expect_new_drawing();
++        }
++    }
++
+     /// 🧳️ Both sessions and the run link, while the instance is live.
+     pub fn parts(&mut self) -> Result<(PreviewEvalSessions<'_>, &mut PreviewEvalRunLink), Fault> {
+         let Self { eval_session, generation_session, run_link, closing, .. } = self;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -40,6 +40,7 @@
+ use semio_s_artifact_procedural_2d_editor_commands::set_contributions;
+ use semio_s_artifact_procedural_2d_editor_commands::set_eval_outputs;
+ use semio_s_artifact_procedural_2d_editor_commands::set_show_mode;
++use semio_s_artifact_procedural_2d_editor_commands::set_preview_off;
+ use semio_s_artifact_procedural_2d_editor_commands::update_generation_values;
+ use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
+ use semio_s_artifact_procedural_2d_editor_config::Generation2dConfigMutation;
+@@ -198,6 +199,7 @@
+         .mutation_command("renameGeneration", LocalizedLabel::native("Rename Generation", "Generation umbenennen"), "document")
+         .mutation_command("updateGenerationValues", LocalizedLabel::native("Update Generation Values", "Generationswerte aktualisieren"), "document")
+         .action_with(ActionDefinition::new("setClusterView", LocalizedLabel::native("Set Cluster View", "Clusteransicht festlegen"), ActionKind::View, "camera"))
++        .action_with(ActionDefinition::new("setPreviewOff", LocalizedLabel::native("Hide or Show Preview", "Vorschau aus- oder einblenden"), ActionKind::View, "eye-off"))
+         .action_with(ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Set Viewport", "Ansicht festlegen"), ActionKind::View, "camera"))
+         .action_with(categorized_action("setShowMode", LocalizedLabel::native("Set Show Mode", "Anzeigemodus festlegen"), ActionKind::View, "mode"))
+         .mutation_command("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"), "document")
+@@ -241,6 +243,7 @@
+         .action_interactive_job("updateGenerationValues", InteractiveJobClassification::Migrated)
+         .action_interactive_job("nodeGraphViewport", InteractiveJobClassification::Migrated)
+         .action_interactive_job("setClusterView", InteractiveJobClassification::Migrated)
++        .action_interactive_job("setPreviewOff", InteractiveJobClassification::Migrated)
+         .action_interactive_job("setShowMode", InteractiveJobClassification::Migrated)
+         .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
+         .action_destructive("setActiveExample")
+@@ -302,6 +305,7 @@
+             ActionArgDef::index("fieldIndex", LocalizedLabel::native("Field", "Feld")),
+         ])
+         .command_args("selectGeneration", vec![ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation"))])
++        .action_args("setPreviewOff", vec![ActionArgDef::text_list("ids", LocalizedLabel::native("Widgets", "Elemente")).hidden(), ActionArgDef::toggle("value", LocalizedLabel::native("Hidden", "Ausgeblendet")).hidden()])
+         .action_args("setShowMode", vec![
+             ActionArgDef::select("value", LocalizedLabel::native("Show Mode", "Anzeigemodus"), vec![
+                 ActionArgOption::new("preview", LocalizedLabel::native("Preview", "Vorschau")),
+@@ -347,6 +351,7 @@
+         .action_describe("addWidget", LocalizedLabel::native("Adds a new widget of the given kind (an input or an operator of the 2D generator graph) to the canvas.", "Fügt der Fläche ein neues Widget der angegebenen Art hinzu (eine Eingabe oder einen Operator des 2D-Generatorgraphen)."))
+         .action_describe("removeWidget", LocalizedLabel::native("Removes one widget by id from the generator graph together with its connections.", "Entfernt ein Widget anhand seiner Id samt seiner Verbindungen aus dem Generatorgraphen."))
+         .action_describe("reorganize", LocalizedLabel::native("Lays out every widget of the generator graph automatically from left to right, overwriting their manual positions.", "Ordnet alle Widgets des Generatorgraphen automatisch von links nach rechts an und überschreibt ihre manuellen Positionen."))
++        .action_describe("setPreviewOff", LocalizedLabel::native("Hides or shows the 2D preview of the given widgets, or of the graph selection when none are given; only the view changes.", "Blendet die 2D-Vorschau der angegebenen Elemente aus oder ein, ohne Angabe die der Auswahl im Graphen; nur die Ansicht ändert sich."))
+         .action_describe("setShowMode", LocalizedLabel::native("Sets what the editor shows, such as the generator graph or the generated result; only the view changes.", "Legt fest, was der Editor zeigt, etwa den Generatorgraphen oder das erzeugte Ergebnis; nur die Ansicht ändert sich."))
+         .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole 2D generator with one of the plugin's bundled examples, by example id.", "Ersetzt den gesamten 2D-Generator durch eines der mitgelieferten Beispiele, anhand der Beispiel-Id."))
+         .action_describe("moveMediaNode", LocalizedLabel::native("Moves one widget to the canvas position x, y.", "Verschiebt ein Widget an die Position x, y der Fläche."))
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs
+@@ -440,6 +440,7 @@
+         Generation2dCommand::ImportDrawingRequest(import_drawing_request::ImportDrawingRequest {}),
+         Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: "a.svg".into(), payload: "<svg/>".into() }),
+         Generation2dCommand::SetClusterView(set_cluster_view::SetClusterView { view_json: r#"{"path":["c"]}"#.into() }),
++        Generation2dCommand::SetPreviewOff(set_preview_off::SetPreviewOff { ids: vec!["n1".into()], value: Some(true) }),
+     ]
+ }
+ #[semio_framework_async_macros::async_test]
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️command-arguments/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️command-arguments/🔣️.json
+@@ -148,6 +148,22 @@
+   "setClusterView": {
+    "exempt": "chrome"
+   },
++  "setPreviewOff": {
++   "args": [
++    {
++     "id": "ids",
++     "required": false,
++     "sample": [
++      "n1"
++     ]
++    },
++    {
++     "id": "value",
++     "required": false,
++     "sample": true
++    }
++   ]
++  },
+   "setShowMode": {
+    "args": [
+     {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -6,6 +6,7 @@
+ pub const GENERATION2D_BOUNDED_TOOL_IDS: &[&str] = &[
+     "nodeGraphViewport",
+     "setClusterView",
++    "setPreviewOff",
+     "setShowMode",
+     "setActiveExample",
+     "generate",
+@@ -62,7 +63,7 @@
+ /// work capacity.
+ pub(super) const GENERATION2D_RETAINED_DECODED_ITEMS: usize = 64;
+ 
+-/// 🧾️ The ONE execution contract all 23 routes publish — the factory's `execution_contract()` and
++/// 🧾️ The ONE execution contract all 24 routes publish — the factory's `execution_contract()` and
+ /// every row of `bounded_first_step_tool_proofs!` alike.
+ pub fn generation2d_bounded_contract() -> ToolExecutionContract {
+     ToolExecutionContract::bounded_first_step(GENERATION2D_RETAINED_RAW_BYTES, GENERATION2D_RETAINED_DECODED_ITEMS, GENERATION2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
+@@ -74,7 +75,7 @@
+     snapshot: &Generation2dSnapshot,
+     config: &Generation2dConfig,
+     history: &semio_plugin::HistoryView,
+-    _interaction: &protocol::InteractionState,
++    interaction: &protocol::InteractionState,
+     _hover: &semio_plugin::app::InteractionHoverState,
+     context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Generation2dPlayApp>>>,
+     operation: &AppOperationContext,
+@@ -102,6 +103,12 @@
+             next.cluster_path = payload.cluster_path();
+             Ok(Emit { window_config_mutations: flow_window::config::addressed(view, &base, next)?, ..Default::default() })
+         }
++        Generation2dCommand::SetPreviewOff(payload) => {
++            let unpainted = generation2d_hidden_previews(snapshot, config, session);
++            let graph_ids: &[String] = interaction.selection.get(semio_s_artifact_procedural_2d_model::GENERATION2D_INTERACTION_DOMAIN).map_or(&[], |selection| selection.ids.as_slice());
++            let wires: Vec<String> = snapshot.host_snapshot.synapses.iter().map(|synapse| synapse.id.clone()).collect();
++            Ok(set_preview_off::apply_selected(payload, config, &wires, &unpainted, graph_ids))
++        }
+         _ => command.dispatch(&doc, &cfg, session),
+     }
+ }
+@@ -158,6 +165,9 @@
+         let unserved = semio_s_artifact_procedural_2d_preview_eval::unserved_kinds(&input.snapshot.host_snapshot);
+         let emit = self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+             let mut emit = owner.with_session(|session| generation2d_retained_reduce(input.command, input.snapshot, input.config, input.history, input.interaction, input.hover, input.context, input.operation, session))??;
++            if matches!(input.command, Generation2dCommand::SetActiveExample(_)) {
++                owner.expect_new_drawing();
++            }
+             owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained)?;
+             generation2d_declare_ui_touch(&mut emit, input.command.command_id(), false)?;
+             Ok(emit)
+@@ -616,6 +626,7 @@
+     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
+         ArtifactToolPublicationContract { tool_id: "nodeGraphViewport", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+         ArtifactToolPublicationContract { tool_id: "setClusterView", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
++        ArtifactToolPublicationContract { tool_id: "setPreviewOff", lanes: &[ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "setShowMode", lanes: &[ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "generate", lanes: &[ArtifactToolPublicationLane::Config] },
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs
+@@ -1,6 +1,8 @@
+ //! 👁️ Generation2d read-only preview projects the evaluation held by the viewer's instance.
+ 
++use semio_os_flow_preview::{layer_bounds, shown_drawing_layers, PreviewRoster};
+ use semio_plugin::BuiltNode;
++use semio_plugin::Canvas2dFraming;
+ use semio_plugin::Canvas2dScene;
+ use semio_ui_locale::LocalizedLabel;
+ use semio_plugin::SurfaceKind;
+@@ -37,18 +39,19 @@
+ //#endregion 🔖️Definition
+ 
+ //#region 🔖️Render
+-/// 🖼️ Projects a published flow evaluation without starting work during render.
+-pub fn evaluated_layers(evaluation: Option<&str>) -> Vec<semio_framework_pack_json::Value> {
+-    evaluation.map_or_else(Vec::new, |text| semio_os_flow_preview::evaluated_drawing_layers(text, WINDOW_KIND_ID))
++/// 🖼️ Projects the drawings of a published flow evaluation that the document's graph shows, without starting work during render.
++pub fn evaluated_layers(evaluation: Option<&str>, roster: &PreviewRoster) -> Vec<semio_framework_pack_json::Value> {
++    evaluation.map_or_else(Vec::new, |text| shown_drawing_layers(text, WINDOW_KIND_ID, roster))
+ }
+ 
+-/// 👁️ Renders the canvas from the instance's most recent evaluation.
+-pub fn render_evaluation(evaluation: Option<&str>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+-    let layers = evaluated_layers(evaluation);
++/// 👁️ Renders the canvas from the instance's most recent evaluation, framed once when a drawing first appears.
++pub fn render_evaluation(evaluation: Option<&str>, roster: &PreviewRoster, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
++    let layers = evaluated_layers(evaluation, roster);
++    let framing = layer_bounds(&layers).map(|bounds| Canvas2dFraming { revision: 1, bounds, padding: 32.0 });
+     semio_s_procedural_core_semantic_ui::scene_surface(
+         SURFACE_ID,
+         semio_plugin::plugin_app_close_prelude::SurfaceKind::Canvas2d,
+-        &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(layers)), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
++        &Canvas2dScene { framing, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(layers)), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
+         semio_plugin::surface_name(locale, "Preview", "Vorschau"),
+         None,
+     )
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,5 +1,11 @@
+ use super::*;
++use semio_os_flow_preview::PreviewWidget;
+ 
++/// 🗺️ A graph of one unwired node.
++fn roster() -> PreviewRoster {
++    PreviewRoster { widgets: vec![PreviewWidget { id: "rect".into(), ..Default::default() }], ..Default::default() }
++}
++
+ #[test]
+ fn definition_declares_the_canvas_2d_surface_and_body_key() {
+     let def = definition();
+@@ -9,20 +15,20 @@
+ 
+ #[test]
+ fn preview_has_an_empty_canvas_until_evaluation_publishes() {
+-    assert!(evaluated_layers(None).is_empty());
+-    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_evaluation(None, semio_ui_locale::Locale::En).expect("viewer fixture"))).expect("render json");
++    assert!(evaluated_layers(None, &roster()).is_empty());
++    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_evaluation(None, &roster(), semio_ui_locale::Locale::En).expect("viewer fixture"))).expect("render json");
+     assert!(json.contains("canvas-2d"));
+ }
+ 
+ #[test]
+ fn published_evaluation_projects_a_portable_rectangle() {
+-    let evaluation = r#"{"$schema":"draw.drawing","handle":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff","projection":"{\"fill\":[1.0,0.0,0.0,1.0],\"height\":17.0,\"width\":42.0,\"x\":0.0,\"y\":0.0}"}"#;
+-    let layers = evaluated_layers(Some(evaluation));
++    let evaluation = r#"{"rect":{"out":{"$schema":"draw.drawing","handle":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff","projection":"{\"fill\":[1.0,0.0,0.0,1.0],\"height\":17.0,\"width\":42.0,\"x\":0.0,\"y\":0.0}"}}}"#;
++    let layers = evaluated_layers(Some(evaluation), &roster());
+     assert_eq!(layers.len(), 1);
+     let fill = layers[0].get("fill").expect("portable fill");
+     assert_eq!(fill.get("kind").and_then(semio_framework_pack_json::Value::as_str), Some("solid"));
+     assert_eq!(fill.get("color").and_then(semio_framework_pack_json::Value::as_array).unwrap().iter().map(semio_framework_pack_json::Value::as_f64).collect::<Vec<_>>(), vec![Some(1.0), Some(0.0), Some(0.0), Some(1.0)]);
+-    let node = render_evaluation(Some(evaluation), semio_ui_locale::Locale::En).expect("evaluated viewer scene");
++    let node = render_evaluation(Some(evaluation), &roster(), semio_ui_locale::Locale::En).expect("evaluated viewer scene");
+     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(node)).expect("render json");
+     assert!(json.contains("generation2d-view-preview-ffffffff"));
+     assert_eq!(layers[0].get("id").and_then(semio_framework_pack_json::Value::as_str), Some("generation2d-view-preview-ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff-0"));
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -162,7 +162,7 @@
+ 
+     fn render(body_key: &str, _doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+         let node = match body_key {
+-            preview::BODY_KEY => preview::render_evaluation(None, view_state.locale),
++            preview::BODY_KEY => preview::render_evaluation(None, &Default::default(), view_state.locale),
+             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.unknown-body", "fixed UI unknown-body admission failed")),
+         }?;
+         Ok(semio_plugin::built_to_component_tree(node))
+@@ -182,7 +182,8 @@
+             return Self::render(body_key, doc, cfg, view_state).map(Some).map_err(Into::into);
+         }
+         let rendered = owner.inspect_original::<PreviewEvalInstanceOwner, _>(|held| {
+-            preview::render_evaluation(held.document_evaluation(), view_state.locale).map(semio_plugin::built_to_component_tree)
++            let roster = semio_os_flow_preview::PreviewRoster::of(&doc.snapshot.host_snapshot, &[], &[]);
++            preview::render_evaluation(held.document_evaluation(), &roster, view_state.locale).map(semio_plugin::built_to_component_tree)
+         }).map_err(|error| semio_plugin::PluginAssemblyError::new("generation2d-viewer.preview-owner", error.message))?;
+         rendered.transpose().map_err(Into::into)
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🦀️.rs
+@@ -1,5 +1,6 @@
+-//! ✏️ Domain-neutral 2D projection of evaluated drawings into canvas layers: paths, rectangles and text, in one stable handle order.
++//! ✏️ Domain-neutral 2D projection of evaluated drawings into canvas layers: paths, rectangles and text, stacked as the graph wires them.
+ 
++use semio_framework_artifact_flow_flow::{FlowHostSnapshot, Widget};
+ use semio_os_flow::{drawing_scene_read, DrawingSceneRead};
+ use std::collections::{BTreeMap, BTreeSet};
+ use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+@@ -41,6 +42,250 @@
+     drawings.extend(slots.into_iter().map(|(_, handle, drawing)| (handle, drawing)));
+ }
+ 
++/// 🧩️ One widget of a graph as far as the preview needs it: its id, whether it is an output and whether its own preview flag is off.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct PreviewWidget {
++    pub id: String,
++    pub output: bool,
++    pub document_off: bool,
++}
++
++/// 🪢️ One wire of a graph.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct PreviewWire {
++    pub from: String,
++    pub from_port: String,
++    pub to: String,
++}
++
++/// 👁️ What decides which drawings a preview paints: the graph's widgets and wires in list order and the ids the viewer switched off or on.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct PreviewRoster {
++    pub widgets: Vec<PreviewWidget>,
++    pub wires: Vec<PreviewWire>,
++    pub off: Vec<String>,
++    pub on: Vec<String>,
++}
++
++impl PreviewRoster {
++    /// 🗺️ The roster of a flow graph with the choices `off` and `on`.
++    pub fn of(host: &FlowHostSnapshot, off: &[String], on: &[String]) -> Self {
++        let widgets = host
++            .widgets
++            .iter()
++            .map(|widget| {
++                let (id, output, document_off) = match widget {
++                    Widget::Neuron { id, preview, .. } => (id, false, !*preview),
++                    Widget::OutputPreview { id, .. } | Widget::OutputExport { id, .. } => (id, true, false),
++                    Widget::InputSlider { id, .. } | Widget::InputNote { id, .. } | Widget::InputImage { id, .. } | Widget::Variable { id, .. } | Widget::OutputAction { id, .. } | Widget::Cluster { id, .. } => (id, false, false),
++                };
++                PreviewWidget { id: id.clone(), output, document_off }
++            })
++            .collect();
++        let wires = host.synapses.iter().map(|synapse| PreviewWire { from: synapse.from.clone(), from_port: synapse.from_port.clone(), to: synapse.to.clone() }).collect();
++        Self { widgets, wires, off: off.to_vec(), on: on.to_vec() }
++    }
++}
++
++impl PreviewRoster {
++    /// 📑️ Whether the wiring and the choices alone leave widget `id` unpainted, for a surface that holds no evaluation.
++    pub fn switched_off(&self, id: &str) -> bool {
++        let chosen = |ids: &[String]| ids.iter().any(|held| held == id);
++        if chosen(&self.off) {
++            return true;
++        }
++        if chosen(&self.on) {
++            return false;
++        }
++        let output = |to: &str| self.widgets.iter().any(|widget| widget.output && widget.id == to);
++        if self.widgets.iter().any(|widget| widget.id == id && (widget.output || widget.document_off)) {
++            return self.widgets.iter().any(|widget| widget.id == id && widget.document_off);
++        }
++        if self.wires.iter().any(|wire| output(&wire.to)) {
++            !self.wires.iter().any(|wire| wire.from == id && output(&wire.to))
++        } else {
++            self.wires.iter().any(|wire| wire.from == id)
++        }
++    }
++}
++
++type DrawingSlot<'a> = (String, &'a str, &'a semio_framework_pack_json::Value);
++
++/// 🎨️ The drawings a roster paints, bottom first and each handle once, with the widgets whose preview is off.
++///
++/// Drawings wired into an output are painted in wire and list order, the order export uses. Without any wire into an output the
++/// terminal drawings are painted: those no drawing downstream is made from. Widgets switched on follow in list order; a widget
++/// or output switched off paints nothing.
++fn shown_slots<'a>(outputs: &'a semio_framework_pack_json::Value, roster: &PreviewRoster) -> (Vec<DrawingSlot<'a>>, Vec<String>) {
++    let on: BTreeSet<&str> = roster.on.iter().map(String::as_str).collect();
++    let mut off: BTreeSet<&str> = roster.off.iter().map(String::as_str).collect();
++    off.extend(roster.widgets.iter().filter(|widget| widget.document_off && !on.contains(widget.id.as_str())).map(|widget| widget.id.as_str()));
++    let drawings: BTreeMap<&str, Vec<DrawingSlot<'a>>> = roster
++        .widgets
++        .iter()
++        .filter(|widget| !widget.output)
++        .filter_map(|widget| {
++            let mut slots = Vec::new();
++            collect_drawing_slots(outputs.get(&widget.id)?.get("out")?, &format!("{}/out", widget.id), &mut slots);
++            (!slots.is_empty()).then_some((widget.id.as_str(), slots))
++        })
++        .collect();
++    let output_ids: BTreeSet<&str> = roster.widgets.iter().filter(|widget| widget.output).map(|widget| widget.id.as_str()).collect();
++    let mut shown = Vec::new();
++    let mut painting = BTreeSet::new();
++    let wired: Vec<&PreviewWire> = roster.wires.iter().filter(|wire| output_ids.contains(wire.to.as_str())).collect();
++    if wired.is_empty() {
++        for widget in &roster.widgets {
++            let id = widget.id.as_str();
++            if off.contains(id) || !drawings.contains_key(id) || feeds_a_drawing(id, roster, &drawings, &output_ids) {
++                continue;
++            }
++            painting.insert(id);
++            shown.extend(drawings[id].iter().cloned());
++        }
++    }
++    for wire in wired {
++        let id = wire.from.as_str();
++        if off.contains(id) || off.contains(wire.to.as_str()) {
++            continue;
++        }
++        let Some(slots) = drawings.get(id) else { continue };
++        let port = if wire.from_port.is_empty() { format!("{id}/out") } else { format!("{id}/out/{}", wire.from_port) };
++        painting.insert(id);
++        shown.extend(slots.iter().filter(|(path, _, _)| path.strip_prefix(port.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))).cloned());
++    }
++    for widget in &roster.widgets {
++        let id = widget.id.as_str();
++        if on.contains(id) && !off.contains(id) {
++            if let Some(slots) = drawings.get(id) {
++                painting.insert(id);
++                shown.extend(slots.iter().cloned());
++            }
++        }
++    }
++    let mut seen = BTreeSet::new();
++    shown.retain(|(_, handle, _)| seen.insert(*handle));
++    let mut hidden: Vec<String> = roster.widgets.iter().map(|widget| widget.id.as_str()).filter(|id| off.contains(id) || drawings.contains_key(id) && !painting.contains(id)).map(str::to_string).collect();
++    hidden.extend(roster.off.iter().filter(|id| roster.widgets.iter().all(|widget| widget.id != **id)).cloned());
++    (shown, hidden)
++}
++
++/// ⬇️ Whether a drawing downstream of `id` is made from it, outputs aside.
++fn feeds_a_drawing(id: &str, roster: &PreviewRoster, drawings: &BTreeMap<&str, Vec<DrawingSlot<'_>>>, outputs: &BTreeSet<&str>) -> bool {
++    let mut pending = vec![id];
++    let mut seen = BTreeSet::new();
++    while let Some(from) = pending.pop() {
++        for wire in roster.wires.iter().filter(|wire| wire.from == from && !outputs.contains(wire.to.as_str())) {
++            let to = wire.to.as_str();
++            if seen.insert(to) {
++                if drawings.contains_key(to) {
++                    return true;
++                }
++                pending.push(to);
++            }
++        }
++    }
++    false
++}
++
++/// 🙈️ The widgets a graph draws as not previewed: those switched off and those holding drawings the roster does not paint.
++pub fn hidden_preview_widgets(eval_json: &str, roster: &PreviewRoster) -> Vec<String> {
++    let outputs = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or(semio_framework_pack_json::Value::Null);
++    shown_slots(&outputs, roster).1
++}
++
++/// 🔢️ Revisions of automatic framings, unique so that a new owner never repeats one its canvas has applied.
++static FRAMINGS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
++
++/// 🖼️ Decides when a canvas frames its drawing: once when the first drawing appears and once after each announced replacement.
++#[derive(Debug, Default)]
++pub struct PreviewFramer {
++    settled: bool,
++    last: BTreeSet<String>,
++    stale: BTreeSet<String>,
++    revision: Option<u32>,
++}
++
++impl PreviewFramer {
++    /// 📨️ Announces that the document was replaced or grew by an import, so the next different drawing is framed.
++    pub fn expect_new_drawing(&mut self) {
++        self.settled = false;
++        self.stale.clone_from(&self.last);
++    }
++
++    /// 🧰️ The framing of `picture` as revision and bounds, when `framer` has one.
++    pub fn framing(framer: Option<&Mutex<Self>>, picture: &ShownPicture) -> Option<(u32, [f64; 4])> {
++        let revision = framer?.lock().unwrap_or_else(PoisonError::into_inner).frame(picture)?;
++        picture.bounds.map(|bounds| (revision, bounds))
++    }
++
++    /// 🔖️ The framing revision for a picture of `handles`; `None` until a whole drawing has been framed.
++    pub fn frame(&mut self, picture: &ShownPicture) -> Option<u32> {
++        if picture.whole && picture.bounds.is_some() && !self.settled && picture.handles != self.stale {
++            self.settled = true;
++            self.revision = Some(FRAMINGS.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
++        }
++        if picture.whole {
++            self.last.clone_from(&picture.handles);
++        }
++        self.revision
++    }
++}
++
++/// 📦️ One canvas picture: its layers, the drawings on it, whether all of them have arrived and the box they cover.
++#[derive(Clone, Debug)]
++pub struct ShownPicture {
++    pub layers_json: Arc<str>,
++    pub handles: BTreeSet<String>,
++    pub whole: bool,
++    pub bounds: Option<[f64; 4]>,
++}
++
++/// 📐️ The box the drawing layers cover in canvas coordinates, `None` when they show nothing.
++pub fn layer_bounds(layers: &[semio_framework_pack_json::Value]) -> Option<[f64; 4]> {
++    use semio_framework_pack_json::Value;
++    let mut bounds: Option<[f64; 4]> = None;
++    for layer in layers {
++        let [a, b, c, d, e, f] = affine_transform_array(layer.get("transform").unwrap_or(&Value::Null));
++        let mut points: Vec<(f64, f64)> = Vec::new();
++        let pair = |value: &Value| Some((value.as_array()?.first()?.as_f64()?, value.as_array()?.get(1)?.as_f64()?));
++        for segment in layer.get("segments").and_then(Value::as_array).into_iter().flatten() {
++            points.extend(["to", "ctrl", "ctrl1", "ctrl2"].into_iter().filter_map(|key| segment.get(key).and_then(&pair)));
++            if let (Some((x, y)), Some(rx), Some(ry)) = (segment.get("to").and_then(&pair), segment.get("rx").and_then(Value::as_f64), segment.get("ry").and_then(Value::as_f64)) {
++                let reach = 2.0 * rx.abs().max(ry.abs());
++                points.extend([(x - reach, y - reach), (x + reach, y + reach)]);
++            }
++        }
++        if let Some(text) = layer.get("text") {
++            if let (Some(x), Some(y), Some(size), Some(content)) = (layer.get("x").and_then(Value::as_f64), layer.get("y").and_then(Value::as_f64), text.get("size").and_then(Value::as_f64), text.get("content").and_then(Value::as_str)) {
++                points.extend([(x, y), (x + 0.6 * size * content.chars().count() as f64, y + size)]);
++            }
++        }
++        for (x, y) in points {
++            let (x, y) = (a * x + c * y + e, b * x + d * y + f);
++            if x.is_finite() && y.is_finite() {
++                let held = bounds.get_or_insert([x, y, x, y]);
++                *held = [held[0].min(x), held[1].min(y), held[2].max(x), held[3].max(y)];
++            }
++        }
++    }
++    bounds
++}
++
++/// ✒️ Gives a shape with neither fill nor stroke a one-pixel outline in the theme's ink, in the preview only.
++fn outline_unstyled(layer: &mut semio_framework_pack_json::Value) {
++    use semio_framework_pack_json::{Object, Value};
++    let unpainted = |key: &str| layer.get(key).is_none_or(Value::is_null);
++    if !unpainted("fill") || !unpainted("stroke") || layer.get("text").is_some() || layer.get("segments").and_then(Value::as_array).is_none_or(|segments| segments.is_empty()) {
++        return;
++    }
++    let ink: Object = [("role".into(), "foreground".into())].into_iter().collect();
++    let stroke: Object = [("ink".into(), Value::Object(ink)), ("width".into(), Value::from(1.0)), ("screenSpace".into(), true.into())].into_iter().collect();
++    if let Value::Object(object) = layer {
++        object.insert("stroke", Value::Object(stroke));
++    }
++}
++
+ /// 🩹️ One fault of an evaluation: the widget where it began, empty for a fault of the whole program, and its message.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct EvaluationFault {
+@@ -313,22 +558,51 @@
+     scene_layers_from_nodes(&[Value::Object(scene)], handle, prefix)
+ }
+ 
+-/// 🧿️ Renders evaluated drawing values in the stable handle order shared by both preview windows.
++/// 🧿️ Renders every evaluated drawing value in the stable handle order.
+ pub fn evaluated_drawing_layers(eval_json: &str, prefix: &str) -> Vec<semio_framework_pack_json::Value> {
+-    drawing_layers_and_reads(eval_json, prefix).0
++    drawing_layers_and_reads(eval_json, prefix, None).layers
+ }
+ 
+-fn drawing_layers_and_reads(eval_json: &str, prefix: &str) -> (Vec<semio_framework_pack_json::Value>, Vec<(String, DrawingStamp)>) {
+-    let Ok(outputs) = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return Default::default(); };
+-    let mut slots = Vec::new();
+-    collect_drawing_slots(&outputs, "", &mut slots);
+-    slots.sort_by(|left, right| left.1.cmp(right.1));
+-    slots.dedup_by(|left, right| left.1 == right.1);
++/// 👁️ Renders the drawings `roster` paints, stacked in its order, followed by the faults of the evaluation.
++pub fn shown_drawing_layers(eval_json: &str, prefix: &str, roster: &PreviewRoster) -> Vec<semio_framework_pack_json::Value> {
++    drawing_layers_and_reads(eval_json, prefix, Some(roster)).layers
++}
++
++/// 🗂️ One build of the drawing layers of an evaluation.
++#[derive(Default)]
++struct DrawingBuild {
++    layers: Vec<semio_framework_pack_json::Value>,
++    reads: Vec<(String, DrawingStamp)>,
++    handles: BTreeSet<String>,
++    whole: bool,
++    bounds: Option<[f64; 4]>,
++}
++
++fn drawing_layers_and_reads(eval_json: &str, prefix: &str, roster: Option<&PreviewRoster>) -> DrawingBuild {
++    let Ok(outputs) = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return DrawingBuild::default(); };
++    let slots = match roster {
++        Some(roster) => shown_slots(&outputs, roster).0,
++        None => {
++            let mut slots = Vec::new();
++            collect_drawing_slots(&outputs, "", &mut slots);
++            slots.sort_by(|left, right| left.1.cmp(right.1));
++            slots.dedup_by(|left, right| left.1 == right.1);
++            slots
++        }
++    };
+     let reads = slots.iter().map(|(_, handle, _)| (handle.to_string(), drawing_stamp(handle))).collect();
++    let handles = slots.iter().map(|(_, handle, _)| handle.to_string()).collect();
++    let whole = slots.iter().all(|(_, handle, _)| drawing_scene_read(handle).is_none_or(|read| read.complete() || read.error.is_some()));
+     let mut painted = BTreeSet::new();
+     let mut layers: Vec<_> = slots.into_iter().flat_map(|(slot, handle, drawing)| kept_drawing_layers(&slot, handle, drawing, prefix, &mut painted)).collect();
++    let is_note = |layer: &semio_framework_pack_json::Value| layer.get("id").and_then(semio_framework_pack_json::Value::as_str).is_some_and(|id| id.ends_with("-note"));
++    let drawn: Vec<_> = layers.iter().filter(|layer| !is_note(layer)).cloned().collect();
++    let bounds = layer_bounds(&drawn);
++    if roster.is_some() {
++        layers.iter_mut().for_each(outline_unstyled);
++    }
+     layers.extend(fault_layers(&outputs, prefix));
+-    (layers, reads)
++    DrawingBuild { layers, reads, handles, whole, bounds }
+ }
+ 
+ /// 🔖️ What the reader holds of one drawing: text bytes, total, omitted shapes and refusal.
+@@ -342,8 +616,9 @@
+ struct KeptPicture {
+     eval_json: String,
+     extra: Vec<semio_framework_pack_json::Value>,
++    roster: Option<PreviewRoster>,
+     reads: Vec<(String, DrawingStamp)>,
+-    layers_json: Arc<str>,
++    picture: ShownPicture,
+ }
+ 
+ thread_local! {
+@@ -356,24 +631,30 @@
+     PICTURE_BUILDS.get()
+ }
+ 
+-/// 🗃️ The layers JSON of [`evaluated_drawing_layers`] followed by `extra`, built again only when the evaluation, `extra` or
+-/// what has been read of one of its drawings differs from the last build for `prefix`.
++/// 🗃️ The layers JSON of [`evaluated_drawing_layers`] followed by `extra`, built again only when an input changed.
+ pub fn kept_drawing_picture(eval_json: &str, prefix: &str, extra: Vec<semio_framework_pack_json::Value>) -> Arc<str> {
++    shown_drawing_picture(eval_json, prefix, extra, None).layers_json
++}
++
++/// 🗃️ The picture `roster` paints followed by `extra`, built again only when the evaluation, `extra`, the roster or what has
++/// been read of one of its drawings differs from the last build for `prefix`.
++pub fn shown_drawing_picture(eval_json: &str, prefix: &str, extra: Vec<semio_framework_pack_json::Value>, roster: Option<PreviewRoster>) -> ShownPicture {
+     let kept = KEPT_PICTURES.with_borrow(|pictures| {
+         pictures
+             .get(prefix)
+-            .filter(|picture| picture.eval_json == eval_json && picture.extra == extra && picture.reads.iter().all(|(handle, stamp)| drawing_stamp(handle) == *stamp))
+-            .map(|picture| Arc::clone(&picture.layers_json))
++            .filter(|kept| kept.eval_json == eval_json && kept.extra == extra && kept.roster == roster && kept.reads.iter().all(|(handle, stamp)| drawing_stamp(handle) == *stamp))
++            .map(|kept| kept.picture.clone())
+     });
+-    if let Some(layers_json) = kept {
+-        return layers_json;
++    if let Some(picture) = kept {
++        return picture;
+     }
+     PICTURE_BUILDS.set(PICTURE_BUILDS.get() + 1);
+-    let (mut layers, reads) = drawing_layers_and_reads(eval_json, prefix);
++    let DrawingBuild { mut layers, reads, handles, whole, bounds } = drawing_layers_and_reads(eval_json, prefix, roster.as_ref());
+     layers.extend(extra.iter().cloned());
+     let layers_json: Arc<str> = semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(layers)).into();
+-    KEPT_PICTURES.with_borrow_mut(|pictures| pictures.insert(prefix.to_string(), KeptPicture { eval_json: eval_json.to_string(), extra, reads, layers_json: Arc::clone(&layers_json) }));
+-    layers_json
++    let picture = ShownPicture { layers_json, handles, whole, bounds };
++    KEPT_PICTURES.with_borrow_mut(|pictures| pictures.insert(prefix.to_string(), KeptPicture { eval_json: eval_json.to_string(), extra, roster, reads, picture: picture.clone() }));
++    picture
+ }
+ 
+ #[cfg(test)]
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/👁️shown-drawings.test.ts
+@@ -0,0 +1,38 @@
++/** 👁️ `graphlib` reachability and `lodash` set algebra hold the shared fixture of painted and dimmed preview widgets. */
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import graphlib from "graphlib";
++import lodash from "lodash";
++
++type Widget = { readonly id: string; readonly output?: boolean; readonly documentOff?: boolean };
++type Wire = { readonly from: string; readonly fromPort: string; readonly to: string };
++type Case = { readonly name: string; readonly widgets: readonly Widget[]; readonly wires: readonly Wire[]; readonly off: readonly string[]; readonly on: readonly string[]; readonly outputs: Record<string, { readonly out: unknown }>; readonly painted: readonly string[]; readonly hidden: readonly string[] };
++
++const fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/👁️shown-drawings/🔣️.json", import.meta.url), "utf8")) as { readonly cases: readonly Case[] };
++
++function handles(value: unknown): string[] {
++  if (value === null || typeof value !== "object") return [];
++  const record = value as Record<string, unknown>;
++  if (record.$schema === "draw.drawing") return [record.handle as string];
++  const keys = record.$schema === "list" ? lodash.sortBy(Object.keys(record).filter((key) => key !== "$schema"), Number) : Object.keys(record).sort();
++  return keys.flatMap((key) => handles(record[key]));
++}
++
++test.each(fixture.cases)("$name", ({ widgets, wires, off, on, outputs, painted, hidden }) => {
++  const outputIds = widgets.filter((widget) => widget.output).map((widget) => widget.id);
++  const sources = widgets.filter((widget) => !widget.output && handles(outputs[widget.id]?.out).length > 0).map((widget) => widget.id);
++  const switchedOff = lodash.union(off, widgets.filter((widget) => widget.documentOff && !on.includes(widget.id)).map((widget) => widget.id));
++  const graph = new graphlib.Graph();
++  for (const widget of widgets) graph.setNode(widget.id);
++  for (const wire of wires) if (!outputIds.includes(wire.to)) graph.setEdge(wire.from, wire.to);
++  const wired = wires.filter((wire) => outputIds.includes(wire.to));
++  const terminal = (id: string) => lodash.intersection(lodash.without(graphlib.alg.preorder(graph, [id]), id), sources).length === 0;
++  const base = wired.length === 0
++    ? sources.filter((id) => !switchedOff.includes(id) && terminal(id)).map((id) => ({ id, value: outputs[id]!.out }))
++    : wired.filter((wire) => sources.includes(wire.from) && !switchedOff.includes(wire.from) && !switchedOff.includes(wire.to)).map((wire) => ({ id: wire.from, value: wire.fromPort === "out" ? outputs[wire.from]!.out : (outputs[wire.from]!.out as Record<string, unknown>)[wire.fromPort] }));
++  const extra = sources.filter((id) => on.includes(id) && !switchedOff.includes(id)).map((id) => ({ id, value: outputs[id]!.out }));
++  const shown = [...base, ...extra];
++  expect(lodash.uniq(shown.flatMap((entry) => handles(entry.value)))).toEqual([...painted]);
++  const dimmed = widgets.map((widget) => widget.id).filter((id) => switchedOff.includes(id) || (sources.includes(id) && !shown.some((entry) => entry.id === id)));
++  expect([...dimmed, ...lodash.difference(off, widgets.map((widget) => widget.id))]).toEqual([...hidden]);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🖼️framed-outline.test.ts
+@@ -0,0 +1,59 @@
++/** 🖼️ Three.js holds the framed bounds, the shared fit keeps them on screen and Skia shows an unstyled shape as a one-pixel line at any zoom. */
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { createCanvas, Path2D } from "@napi-rs/canvas";
++import { Matrix3, Vector2 } from "three";
++import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
++import { JSDOM } from "jsdom";
++import { fitCanvasFrame } from "../../../../../../../../🔨️modules/🖱️ui/🎬️scene/📷️framing/🟦️.ts";
++import { drawSceneNode } from "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts";
++
++const fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/🖼️framing/🔣️.json", import.meta.url), "utf8"));
++type Segment = { readonly kind: string; readonly to?: number[]; readonly ctrl1?: number[]; readonly ctrl2?: number[] };
++const data = (segments: readonly Segment[]) => segments.map((s) => (s.kind === "move" ? `M${s.to}` : s.kind === "line" ? `L${s.to}` : s.kind === "cubic" ? `C${s.ctrl1} ${s.ctrl2} ${s.to}` : "Z")).join(" ");
++
++test("fixture bounds cover every painted point and fit on screen", () => {
++  const previous = globalThis.DOMParser;
++  globalThis.DOMParser = new JSDOM("").window.DOMParser as unknown as typeof DOMParser;
++  try {
++    for (const row of fixture.bounds) {
++      if (row.bounds === null) continue;
++      const points = row.layers.flatMap((layer: { transform: number[]; segments: Segment[] }) => {
++        const [a, b, c, d, e, f] = layer.transform as [number, number, number, number, number, number];
++        const matrix = new Matrix3().set(a, c, e, b, d, f, 0, 0, 1);
++        const shape = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${data(layer.segments)}"/></svg>`).paths[0]!;
++        return shape.subPaths.flatMap((part) => part.getPoints(64)).map((point) => new Vector2(point.x, point.y).applyMatrix3(matrix));
++      });
++      for (const point of points) {
++        expect(point.x >= row.bounds[0] && point.x <= row.bounds[2] && point.y >= row.bounds[1] && point.y <= row.bounds[3]).toBe(true);
++      }
++      const camera = fitCanvasFrame({ revision: 1, bounds: row.bounds, padding: 32 }, 640, 480)!;
++      for (const point of points) {
++        expect(Math.abs((point.x - camera.x) * camera.zoom)).toBeLessThanOrEqual(320);
++        expect(Math.abs((point.y - camera.y) * camera.zoom)).toBeLessThanOrEqual(240);
++      }
++    }
++  } finally {
++    globalThis.DOMParser = previous;
++  }
++});
++
++test("an unstyled shape is a visible hairline at every zoom", () => {
++  const previous = globalThis.Path2D;
++  globalThis.Path2D = Path2D as unknown as typeof globalThis.Path2D;
++  try {
++    const inks = { foreground: [0, 0, 0, 255] } as never;
++    for (const zoom of fixture.unstyled.zooms) {
++      const canvas = createCanvas(480, 480);
++      const context = canvas.getContext("2d");
++      context.setTransform(zoom, 0, 0, zoom, 20, 20);
++      drawSceneNode(context as unknown as CanvasRenderingContext2D, { segments: fixture.unstyled.segments, stroke: fixture.unstyled.stroke }, new Map(), 1, undefined, inks);
++      const across = context.getImageData(0, 20 + 5 * zoom, 30, 1).data;
++      const coverage = Array.from({ length: 30 }, (_, x) => across[x * 4 + 3]! / 255).reduce((sum, alpha) => sum + alpha, 0);
++      expect(coverage).toBeGreaterThan(0.8);
++      expect(coverage).toBeLessThan(1.2);
++    }
++  } finally {
++    globalThis.Path2D = previous;
++  }
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🦀️.rs
+@@ -195,7 +195,63 @@
+     }
+ }
+ 
++/// 👁️ The roster paints the shared fixture's drawings in its order and names the widgets it leaves dimmed.
+ #[test]
++fn shown_drawings_match_the_shared_fixture() {
++    use semio_framework_pack_json::Value;
++    let fixture = semio_framework_pack_json::parse(include_str!("../🧫️fixtures/👁️shown-drawings/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture");
++    let text = |row: &Value, key: &str| row.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
++    let flag = |row: &Value, key: &str| row.get(key).and_then(Value::as_bool).unwrap_or(false);
++    let rows = |row: &Value, key: &str| row.get(key).and_then(Value::as_array).expect("rows").clone();
++    let strings = |row: &Value, key: &str| rows(row, key).iter().filter_map(|item| item.as_str().map(str::to_string)).collect::<Vec<_>>();
++    for case in rows(&fixture, "cases") {
++        let roster = PreviewRoster {
++            widgets: rows(&case, "widgets").iter().map(|row| PreviewWidget { id: text(row, "id"), output: flag(row, "output"), document_off: flag(row, "documentOff") }).collect(),
++            wires: rows(&case, "wires").iter().map(|row| PreviewWire { from: text(row, "from"), from_port: text(row, "fromPort"), to: text(row, "to") }).collect(),
++            off: strings(&case, "off"),
++            on: strings(&case, "on"),
++        };
++        let (slots, hidden) = shown_slots(case.get("outputs").expect("outputs"), &roster);
++        assert_eq!(slots.iter().map(|(_, handle, _)| handle.to_string()).collect::<Vec<_>>(), strings(&case, "painted"), "{:?}", case.get("name"));
++        assert_eq!(hidden, strings(&case, "hidden"), "{:?}", case.get("name"));
++    }
++}
++
++/// 🖼️ Bounds, the once-only framing and the hairline of an unstyled shape hold the shared fixture.
++#[test]
++fn framing_matches_the_shared_fixture() {
++    use semio_framework_pack_json::Value;
++    let fixture = semio_framework_pack_json::parse(include_str!("../🧫️fixtures/🖼️framing/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture");
++    let rows = |row: &Value, key: &str| row.get(key).and_then(Value::as_array).expect("rows").clone();
++    for case in rows(&fixture, "bounds") {
++        let expected = case.get("bounds").and_then(Value::as_array).map(|values| [0, 1, 2, 3].map(|index| values[index].as_f64().expect("number")));
++        assert_eq!(layer_bounds(&rows(&case, "layers")), expected, "{:?}", case.get("name"));
++    }
++    for case in rows(&fixture, "framer") {
++        let mut framer = PreviewFramer::default();
++        let mut revisions: Vec<u32> = Vec::new();
++        for step in rows(&case, "steps") {
++            if step.get("replace").and_then(Value::as_bool).unwrap_or(false) {
++                framer.expect_new_drawing();
++            }
++            let handles: BTreeSet<String> = rows(&step, "handles").iter().filter_map(|handle| handle.as_str().map(str::to_string)).collect();
++            let bounds = (!handles.is_empty()).then_some([0.0, 0.0, 1.0, 1.0]);
++            let picture = ShownPicture { layers_json: "[]".into(), handles, whole: step.get("whole").and_then(Value::as_bool).unwrap_or(true), bounds };
++            if let Some(revision) = framer.frame(&picture) {
++                if revisions.last() != Some(&revision) {
++                    revisions.push(revision);
++                }
++            }
++            assert_eq!(revisions.len() as f64, step.get("framed").and_then(Value::as_f64).expect("framed"), "{:?}", case.get("name"));
++        }
++    }
++    let unstyled = fixture.get("unstyled").expect("unstyled");
++    let mut layer = Value::Object([("segments".into(), unstyled.get("segments").expect("segments").clone()), ("fill".into(), Value::Null), ("stroke".into(), Value::Null)].into_iter().collect());
++    outline_unstyled(&mut layer);
++    assert!(same(layer.get("stroke"), unstyled.get("stroke").expect("stroke")));
++}
++
++#[test]
+ fn one_change_builds_one_picture() {
+     let fixture = semio_framework_pack_json::parse(include_str!("../🧫️fixtures/🗃️kept-picture/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+     for row in fixture.get("cases").unwrap().as_array().unwrap() {
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🧫️fixtures/👁️shown-drawings/🔣️.json
+@@ -0,0 +1,635 @@
++{
++  "format": "semio.drawing-preview.shown",
++  "version": 1,
++  "cases": [
++    {
++      "name": "an output-wired drawing hides its sources",
++      "widgets": [
++        {
++          "id": "rect"
++        },
++        {
++          "id": "move"
++        },
++        {
++          "id": "view",
++          "output": true
++        }
++      ],
++      "wires": [
++        {
++          "from": "rect",
++          "fromPort": "out",
++          "to": "move"
++        },
++        {
++          "from": "move",
++          "fromPort": "out",
++          "to": "view"
++        }
++      ],
++      "off": [],
++      "on": [],
++      "outputs": {
++        "rect": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-rect",
++            "kind": "path",
++            "projection": ""
++          }
++        },
++        "move": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-move",
++            "kind": "path",
++            "projection": ""
++          }
++        }
++      },
++      "painted": [
++        "h-move"
++      ],
++      "hidden": [
++        "rect"
++      ]
++    },
++    {
++      "name": "outputs paint in wire order",
++      "widgets": [
++        {
++          "id": "a"
++        },
++        {
++          "id": "b"
++        },
++        {
++          "id": "first",
++          "output": true
++        },
++        {
++          "id": "second",
++          "output": true
++        }
++      ],
++      "wires": [
++        {
++          "from": "b",
++          "fromPort": "out",
++          "to": "second"
++        },
++        {
++          "from": "a",
++          "fromPort": "out",
++          "to": "first"
++        }
++      ],
++      "off": [],
++      "on": [],
++      "outputs": {
++        "a": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-a",
++            "kind": "path",
++            "projection": ""
++          }
++        },
++        "b": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-b",
++            "kind": "path",
++            "projection": ""
++          }
++        }
++      },
++      "painted": [
++        "h-b",
++        "h-a"
++      ],
++      "hidden": []
++    },
++    {
++      "name": "nothing wired paints the terminal drawings in list order",
++      "widgets": [
++        {
++          "id": "z"
++        },
++        {
++          "id": "a"
++        },
++        {
++          "id": "b"
++        }
++      ],
++      "wires": [
++        {
++          "from": "a",
++          "fromPort": "out",
++          "to": "b"
++        }
++      ],
++      "off": [],
++      "on": [],
++      "outputs": {
++        "z": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-z",
++            "kind": "path",
++            "projection": ""
++          }
++        },
++        "a": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-a",
++            "kind": "path",
++            "projection": ""
++          }
++        },
++        "b": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-b",
++            "kind": "path",
++            "projection": ""
++          }
++        }
++      },
++      "painted": [
++        "h-z",
++        "h-b"
++      ],
++      "hidden": [
++        "a"
++      ]
++    },
++    {
++      "name": "a measurement does not replace its drawing",
++      "widgets": [
++        {
++          "id": "rect"
++        },
++        {
++          "id": "area"
++        }
++      ],
++      "wires": [
++        {
++          "from": "rect",
++          "fromPort": "out",
++          "to": "area"
++        }
++      ],
++      "off": [],
++      "on": [],
++      "outputs": {
++        "rect": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-rect",
++            "kind": "path",
++            "projection": ""
++          }
++        },
++        "area": {
++          "out": 100
++        }
++      },
++      "painted": [
++        "h-rect"
++      ],
++      "hidden": []
++    },
++    {
++      "name": "a drawing made through a number replaces its source",
++      "widgets": [
++        {
++          "id": "rect"
++        },
++        {
++          "id": "count"
++        },
++        {
++          "id": "circle"
++        }
++      ],
++      "wires": [
++        {
++          "from": "rect",
++          "fromPort": "out",
++          "to": "count"
++        },
++        {
++          "from": "count",
++          "fromPort": "out",
++          "to": "circle"
++        }
++      ],
++      "off": [],
++      "on": [],
++      "outputs": {
++        "rect": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-rect",
++            "kind": "path",
++            "projection": ""
++          }
++        },
++        "count": {
++          "out": 4
++        },
++        "circle": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-circle",
++            "kind": "path",
++            "projection": ""
++          }
++        }
++      },
++      "painted": [
++        "h-circle"
++      ],
++      "hidden": [
++        "rect"
++      ]
++    },
++    {
++      "name": "a source switched on paints above the result",
++      "widgets": [
++        {
++          "id": "rect"
++        },
++        {
++          "id": "move"
++        },
++        {
++          "id": "view",
++          "output": true
++        }
++      ],
++      "wires": [
++        {
++          "from": "rect",
++          "fromPort": "out",
++          "to": "move"
++        },
++        {
++          "from": "move",
++          "fromPort": "out",
++          "to": "view"
++        }
++      ],
++      "off": [],
++      "on": [
++        "rect"
++      ],
++      "outputs": {
++        "rect": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-rect",
++            "kind": "path",
++            "projection": ""
++          }
++        },
++        "move": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-move",
++            "kind": "path",
++            "projection": ""
++          }
++        }
++      },
++      "painted": [
++        "h-move",
++        "h-rect"
++      ],
++      "hidden": []
++    },
++    {
++      "name": "a source switched off paints nothing",
++      "widgets": [
++        {
++          "id": "rect"
++        },
++        {
++          "id": "move"
++        },
++        {
++          "id": "view",
++          "output": true
++        }
++      ],
++      "wires": [
++        {
++          "from": "rect",
++          "fromPort": "out",
++          "to": "move"
++        },
++        {
++          "from": "move",
++          "fromPort": "out",
++          "to": "view"
++        }
++      ],
++      "off": [
++        "move"
++      ],
++      "on": [],
++      "outputs": {
++        "rect": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-rect",
++            "kind": "path",
++            "projection": ""
++          }
++        },
++        "move": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-move",
++            "kind": "path",
++            "projection": ""
++          }
++        }
++      },
++      "painted": [],
++      "hidden": [
++        "rect",
++        "move"
++      ]
++    },
++    {
++      "name": "an output switched off paints nothing",
++      "widgets": [
++        {
++          "id": "rect"
++        },
++        {
++          "id": "move"
++        },
++        {
++          "id": "view",
++          "output": true
++        }
++      ],
++      "wires": [
++        {
++          "from": "rect",
++          "fromPort": "out",
++          "to": "move"
++        },
++        {
++          "from": "move",
++          "fromPort": "out",
++          "to": "view"
++        }
++      ],
++      "off": [
++        "view"
++      ],
++      "on": [],
++      "outputs": {
++        "rect": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-rect",
++            "kind": "path",
++            "projection": ""
++          }
++        },
++        "move": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-move",
++            "kind": "path",
++            "projection": ""
++          }
++        }
++      },
++      "painted": [],
++      "hidden": [
++        "rect",
++        "move",
++        "view"
++      ]
++    },
++    {
++      "name": "a document preview flag hides a node",
++      "widgets": [
++        {
++          "id": "a",
++          "documentOff": true
++        },
++        {
++          "id": "b"
++        }
++      ],
++      "wires": [],
++      "off": [],
++      "on": [],
++      "outputs": {
++        "a": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-a",
++            "kind": "path",
++            "projection": ""
++          }
++        },
++        "b": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-b",
++            "kind": "path",
++            "projection": ""
++          }
++        }
++      },
++      "painted": [
++        "h-b"
++      ],
++      "hidden": [
++        "a"
++      ]
++    },
++    {
++      "name": "switching on overrides the document preview flag",
++      "widgets": [
++        {
++          "id": "a",
++          "documentOff": true
++        },
++        {
++          "id": "b"
++        }
++      ],
++      "wires": [],
++      "off": [],
++      "on": [
++        "a"
++      ],
++      "outputs": {
++        "a": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-a",
++            "kind": "path",
++            "projection": ""
++          }
++        },
++        "b": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-b",
++            "kind": "path",
++            "projection": ""
++          }
++        }
++      },
++      "painted": [
++        "h-a",
++        "h-b"
++      ],
++      "hidden": []
++    },
++    {
++      "name": "a list paints in index order and each drawing once",
++      "widgets": [
++        {
++          "id": "list"
++        },
++        {
++          "id": "view",
++          "output": true
++        }
++      ],
++      "wires": [
++        {
++          "from": "list",
++          "fromPort": "out",
++          "to": "view"
++        }
++      ],
++      "off": [],
++      "on": [],
++      "outputs": {
++        "list": {
++          "out": {
++            "$schema": "list",
++            "1": {
++              "$schema": "draw.drawing",
++              "handle": "h-one",
++              "kind": "path",
++              "projection": ""
++            },
++            "0": {
++              "$schema": "draw.drawing",
++              "handle": "h-two",
++              "kind": "path",
++              "projection": ""
++            },
++            "10": {
++              "$schema": "draw.drawing",
++              "handle": "h-one",
++              "kind": "path",
++              "projection": ""
++            },
++            "2": {
++              "$schema": "draw.drawing",
++              "handle": "h-three",
++              "kind": "path",
++              "projection": ""
++            }
++          }
++        }
++      },
++      "painted": [
++        "h-two",
++        "h-one",
++        "h-three"
++      ],
++      "hidden": []
++    },
++    {
++      "name": "a wire delivers only its port",
++      "widgets": [
++        {
++          "id": "split"
++        },
++        {
++          "id": "view",
++          "output": true
++        }
++      ],
++      "wires": [
++        {
++          "from": "split",
++          "fromPort": "right",
++          "to": "view"
++        }
++      ],
++      "off": [],
++      "on": [],
++      "outputs": {
++        "split": {
++          "out": {
++            "left": {
++              "$schema": "draw.drawing",
++              "handle": "h-left",
++              "kind": "path",
++              "projection": ""
++            },
++            "right": {
++              "$schema": "draw.drawing",
++              "handle": "h-right",
++              "kind": "path",
++              "projection": ""
++            }
++          }
++        }
++      },
++      "painted": [
++        "h-right"
++      ],
++      "hidden": []
++    },
++    {
++      "name": "an id outside this level stays off",
++      "widgets": [
++        {
++          "id": "a"
++        }
++      ],
++      "wires": [],
++      "off": [
++        "cluster::inner"
++      ],
++      "on": [],
++      "outputs": {
++        "a": {
++          "out": {
++            "$schema": "draw.drawing",
++            "handle": "h-a",
++            "kind": "path",
++            "projection": ""
++          }
++        }
++      },
++      "painted": [
++        "h-a"
++      ],
++      "hidden": [
++        "cluster::inner"
++      ]
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🧫️fixtures/🖼️framing/🔣️.json
+@@ -0,0 +1,358 @@
++{
++  "format": "semio.drawing-preview.framing",
++  "version": 1,
++  "bounds": [
++    {
++      "name": "a placed square",
++      "layers": [
++        {
++          "transform": [
++            1,
++            0,
++            0,
++            1,
++            5,
++            -3
++          ],
++          "segments": [
++            {
++              "kind": "move",
++              "to": [
++                0,
++                0
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                10,
++                0
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                10,
++                10
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                0,
++                10
++              ]
++            },
++            {
++              "kind": "close"
++            }
++          ]
++        }
++      ],
++      "bounds": [
++        5,
++        -3,
++        15,
++        7
++      ]
++    },
++    {
++      "name": "two layers join",
++      "layers": [
++        {
++          "transform": [
++            1,
++            0,
++            0,
++            1,
++            0,
++            0
++          ],
++          "segments": [
++            {
++              "kind": "move",
++              "to": [
++                0,
++                0
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                10,
++                0
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                10,
++                10
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                0,
++                10
++              ]
++            },
++            {
++              "kind": "close"
++            }
++          ]
++        },
++        {
++          "transform": [
++            2,
++            0,
++            0,
++            2,
++            20,
++            20
++          ],
++          "segments": [
++            {
++              "kind": "move",
++              "to": [
++                0,
++                0
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                10,
++                0
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                10,
++                10
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                0,
++                10
++              ]
++            },
++            {
++              "kind": "close"
++            }
++          ]
++        }
++      ],
++      "bounds": [
++        0,
++        0,
++        40,
++        40
++      ]
++    },
++    {
++      "name": "control points are covered",
++      "layers": [
++        {
++          "transform": [
++            1,
++            0,
++            0,
++            1,
++            0,
++            0
++          ],
++          "segments": [
++            {
++              "kind": "move",
++              "to": [
++                0,
++                0
++              ]
++            },
++            {
++              "kind": "cubic",
++              "ctrl1": [
++                0,
++                8
++              ],
++              "ctrl2": [
++                8,
++                8
++              ],
++              "to": [
++                8,
++                0
++              ]
++            }
++          ]
++        }
++      ],
++      "bounds": [
++        0,
++        0,
++        8,
++        8
++      ]
++    },
++    {
++      "name": "nothing to show",
++      "layers": [
++        {
++          "transform": [
++            1,
++            0,
++            0,
++            1,
++            0,
++            0
++          ],
++          "segments": []
++        }
++      ],
++      "bounds": null
++    }
++  ],
++  "framer": [
++    {
++      "name": "first drawing frames once, a slider change does not",
++      "steps": [
++        {
++          "handles": [],
++          "framed": 0
++        },
++        {
++          "handles": [
++            "a"
++          ],
++          "framed": 1
++        },
++        {
++          "handles": [
++            "a2"
++          ],
++          "framed": 1
++        }
++      ]
++    },
++    {
++      "name": "a replacement waits for the new drawing",
++      "steps": [
++        {
++          "handles": [
++            "a"
++          ],
++          "framed": 1
++        },
++        {
++          "replace": true,
++          "handles": [
++            "a"
++          ],
++          "framed": 1
++        },
++        {
++          "handles": [
++            "b"
++          ],
++          "framed": 2
++        },
++        {
++          "handles": [
++            "b2"
++          ],
++          "framed": 2
++        }
++      ]
++    },
++    {
++      "name": "a partial picture is not framed",
++      "steps": [
++        {
++          "handles": [
++            "a"
++          ],
++          "whole": false,
++          "framed": 0
++        },
++        {
++          "handles": [
++            "a"
++          ],
++          "framed": 1
++        }
++      ]
++    },
++    {
++      "name": "an emptied document frames the next drawing",
++      "steps": [
++        {
++          "handles": [
++            "a"
++          ],
++          "framed": 1
++        },
++        {
++          "replace": true,
++          "handles": [],
++          "framed": 1
++        },
++        {
++          "handles": [
++            "b"
++          ],
++          "framed": 2
++        }
++      ]
++    }
++  ],
++  "unstyled": {
++    "segments": [
++      {
++        "kind": "move",
++        "to": [
++          0,
++          0
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          10,
++          0
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          10,
++          10
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          0,
++          10
++        ]
++      },
++      {
++        "kind": "close"
++      }
++    ],
++    "stroke": {
++      "ink": {
++        "role": "foreground"
++      },
++      "width": 1,
++      "screenSpace": true
++    },
++    "zooms": [
++      4,
++      40
++    ]
++  }
++}

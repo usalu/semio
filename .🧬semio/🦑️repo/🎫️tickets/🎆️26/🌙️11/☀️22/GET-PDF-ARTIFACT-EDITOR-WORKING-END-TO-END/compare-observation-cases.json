@@ -1,0 +1,133 @@
+[
+  {
+    "kind": "cancel",
+    "value": {},
+    "expect": {
+      "pass": false,
+      "category": "precondition",
+      "reason": "compare-operation-task-not-observed"
+    }
+  },
+  {
+    "kind": "cancel",
+    "value": {
+      "operationTask": true,
+      "cancelControl": true,
+      "cancelClicked": true,
+      "cancellingSeen": true,
+      "taskRetired": true,
+      "previousDocumentSaved": true
+    },
+    "expect": {
+      "pass": false,
+      "category": "precondition",
+      "reason": "typed-terminal-not-observable"
+    }
+  },
+  {
+    "kind": "cancel",
+    "value": {
+      "operationTask": true,
+      "cancelControl": true,
+      "cancelClicked": true,
+      "cancellingSeen": true,
+      "taskRetired": true,
+      "previousDocumentSaved": true,
+      "terminal": {
+        "bound": true,
+        "kind": "cancelled"
+      }
+    },
+    "expect": {
+      "pass": true,
+      "category": "pass",
+      "reason": "cancelled-without-stale-report"
+    }
+  },
+  {
+    "kind": "cancel",
+    "value": {
+      "operationTask": true,
+      "cancelControl": true,
+      "cancelClicked": true,
+      "cancellingSeen": true,
+      "taskRetired": true,
+      "previousDocumentSaved": true,
+      "terminal": {
+        "bound": true,
+        "kind": "completed"
+      }
+    },
+    "expect": {
+      "pass": false,
+      "category": "failure",
+      "reason": "terminal-not-cancelled"
+    }
+  },
+  {
+    "kind": "supersede",
+    "value": {
+      "operationTask": true,
+      "replacementAccepted": true,
+      "oldActiveAtReplacement": true,
+      "taskRetired": true,
+      "currentDocumentSaved": true
+    },
+    "expect": {
+      "pass": false,
+      "category": "precondition",
+      "reason": "late-typed-terminal-not-observable"
+    }
+  },
+  {
+    "kind": "supersede",
+    "value": {
+      "operationTask": true,
+      "replacementAccepted": true,
+      "oldActiveAtReplacement": true,
+      "taskRetired": true,
+      "currentDocumentSaved": true,
+      "terminal": {
+        "bound": true,
+        "afterReplacement": true,
+        "kind": "completed"
+      }
+    },
+    "expect": {
+      "pass": false,
+      "category": "precondition",
+      "reason": "late-effect-attempt-not-observable"
+    }
+  },
+  {
+    "kind": "document",
+    "value": {
+      "operationTask": true,
+      "replacementAccepted": true,
+      "oldActiveAtReplacement": true,
+      "taskRetired": true,
+      "currentDocumentSaved": true,
+      "terminal": {
+        "bound": true,
+        "afterReplacement": true,
+        "kind": "cancelled"
+      }
+    },
+    "expect": {
+      "pass": true,
+      "category": "pass",
+      "reason": "superseded-work-did-not-publish"
+    }
+  },
+  {
+    "kind": "document",
+    "value": {
+      "staleReportSeen": true
+    },
+    "expect": {
+      "pass": false,
+      "category": "failure",
+      "reason": "stale-report-visible"
+    }
+  }
+]

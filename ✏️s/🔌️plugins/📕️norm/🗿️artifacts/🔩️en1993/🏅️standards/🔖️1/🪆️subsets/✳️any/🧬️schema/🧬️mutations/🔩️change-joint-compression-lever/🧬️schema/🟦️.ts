@@ -1,11 +1,11 @@
 /** 🔩️ `change-joint-compression-lever` wire twin: the leaf payload `ChangeJointCompressionLever`, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
-import { normWireNumber, normWireObject, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+import { normWireNumber, normWireObject, normWireRange, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
 
 export interface ChangeJointCompressionLever {
   id: string;
   newCompressionLever: number;
 }
 
-export const parseChangeJointCompressionLever: NormWireReader<ChangeJointCompressionLever> = normWireObject<ChangeJointCompressionLever>({ id: normWireRequired(normWireString), newCompressionLever: normWireRequired(normWireNumber) });
+export const parseChangeJointCompressionLever: NormWireReader<ChangeJointCompressionLever> = normWireObject<ChangeJointCompressionLever>({ id: normWireRequired(normWireString), newCompressionLever: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });

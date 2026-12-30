@@ -1,0 +1,32 @@
+[
+  {
+    "name": "matching",
+    "page": "a",
+    "listing": "a",
+    "expected": true
+  },
+  {
+    "name": "different trial",
+    "page": "a",
+    "listing": "b",
+    "expected": false
+  },
+  {
+    "name": "missing marker",
+    "page": "none",
+    "listing": "a",
+    "expected": false
+  },
+  {
+    "name": "commented marker",
+    "page": "comment",
+    "listing": "a",
+    "expected": false
+  },
+  {
+    "name": "release page with trial",
+    "page": "release",
+    "listing": "a",
+    "expected": false
+  }
+]

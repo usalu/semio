@@ -1,0 +1,125 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index 424a8d3..03974c7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -410,7 +410,7 @@ fn a_burst_of_peer_deletes_is_quarantined_and_applied_on_confirm() {
+ }
+ 
+ #[test]
+-fn the_walk_publishes_the_shared_git_paths_and_keeps_the_private_ones_and_never_publishes_an_object_delete() {
++fn the_walk_publishes_only_the_working_tree_and_nothing_below_the_git_folder() {
+     let store = temp("gstore");
+     let mut a = Replica::open(settings_of("git-a", &store)).unwrap();
+     let root = a.settings.worktree.clone();
+@@ -422,14 +422,13 @@ fn the_walk_publishes_the_shared_git_paths_and_keeps_the_private_ones_and_never_
+     put(&root, ".git/objects/ab/tmp_obj_1", "temporary", 1_700_000_000);
+     put(&root, "a.txt", "text", 1_700_000_000);
+     let paths = a.walk_paths(&|| false);
+-    assert_eq!(paths, [".git/HEAD", ".git/objects/ab/cdef", ".git/refs/heads/main", "a.txt"]);
+-    assert_eq!(a.publish_all().unwrap().published, 4);
++    assert_eq!(paths, ["a.txt"]);
++    assert_eq!(a.publish_all().unwrap().published, 1);
+     fs::remove_file(root.join(".git/objects/ab/cdef")).unwrap();
+     let report = a.publish_all().unwrap();
+     assert_eq!(report.deleted, 0);
+-    assert!(matches!(a.manifest[".git/objects/ab/cdef"].operation, semio_framework_replica_journal::event::Operation::Put { .. }));
+-    assert_eq!(a.heal_git(&|| false), 1);
+-    assert!(a.queue.contains(".git/objects/ab/cdef"));
++    assert_eq!(a.manifest.keys().collect::<Vec<_>>(), ["a.txt"]);
++    assert_eq!(a.heal_git(&|| false), 0);
+ }
+ 
+ #[test]
+@@ -438,9 +437,9 @@ fn the_deletion_of_a_path_the_boundary_keeps_on_the_machine_is_never_published_e
+     let store = temp("private-delete-store");
+     let mut a = Replica::open(settings_of("private-a", &store)).unwrap();
+     let root = a.settings.worktree.clone();
+-    let (private, shared) = (".git/refs/codex/turn-diffs/checkpoints/abc", ".git/refs/heads/x");
++    let (private, shared) = (".git/refs/codex/turn-diffs/checkpoints/abc", "b.txt");
+     put(&root, "a.txt", "text", 1_700_000_000);
+-    put(&root, shared, "0000000000000000000000000000000000000001\n", 1_700_000_000);
++    put(&root, shared, "shared", 1_700_000_000);
+     a.publish_all().unwrap();
+     let row = Entry { hlc: "1700000000000-000000-old".to_owned(), operation: Operation::Put { sha256: "a".repeat(64), bytes: 41, executable: false } };
+     a.manifest.insert(private.to_owned(), row.clone());
+@@ -449,7 +448,7 @@ fn the_deletion_of_a_path_the_boundary_keeps_on_the_machine_is_never_published_e
+     assert_eq!(report.deleted, 0, "the private path is not published as a delete");
+     assert!(a.files.get(private).is_none() && matches!(a.manifest[private].operation, Operation::Put { .. }));
+     fs::remove_file(root.join(shared)).unwrap();
+-    assert_eq!(a.publish_paths(&[shared.to_owned()]).unwrap().deleted, 1, "a shared ref still publishes its deletion");
++    assert_eq!(a.publish_paths(&[shared.to_owned()]).unwrap().deleted, 1, "a shared file still publishes its deletion");
+ }
+ 
+ #[test]
+@@ -467,22 +466,20 @@ fn a_pack_the_fleet_does_not_hold_stays_on_its_machine_until_it_is_authorised()
+ }
+ 
+ #[test]
+-fn a_vanished_register_of_the_index_realm_is_never_deleted_and_the_heal_sweep_requeues_what_the_disk_lost() {
++fn a_register_below_the_git_folder_is_never_applied_nor_requeued_and_the_index_realm_is_never_deleted() {
++    use semio_framework_replica_journal::event::{Entry, Operation};
+     let store = temp("rstore");
+     let mut a = Replica::open(settings_of("realm-a", &store)).unwrap();
+     let mut b = Replica::open(settings_of("realm-b", &store)).unwrap();
+-    let root = a.settings.worktree.clone();
+-    put(&root, ".git/refs/heads/main", "0000000000000000000000000000000000000001\n", 1_700_000_000);
++    put(&a.settings.worktree, "a.txt", "text", 1_700_000_000);
+     a.publish_all().unwrap();
+     assert_eq!(a.publish_paths(&[".cache/f/index-base".to_owned()]).unwrap().deleted, 0);
+     b.follow_once().unwrap();
+-    let held = b.settings.worktree.join(".git/refs/heads/main");
+-    assert!(held.exists());
+-    fs::remove_file(&held).unwrap();
+-    assert_eq!(b.heal_git(&|| false), 1);
+-    assert!(b.queue.contains(".git/refs/heads/main"));
+-    b.follow_once().unwrap();
+-    assert!(held.exists());
++    assert!(b.settings.worktree.join("a.txt").exists());
++    let register = ".git/refs/heads/main";
++    b.manifest.insert(register.to_owned(), Entry { hlc: "1700000000000-000000-old".to_owned(), operation: Operation::Put { sha256: "a".repeat(64), bytes: 41, executable: false } });
++    assert_eq!(b.heal_git(&|| false), 0);
++    assert!(!b.queue.contains(register) && !b.settings.worktree.join(register).exists());
+ }
+ 
+ /// 🕐️ The walk yield decides every vector of the TypeScript fixture the same way.
+@@ -3077,15 +3074,15 @@ fn a_replica_that_resumes_never_publishes_earlier_fleet_content_found_on_disk_wh
+ }
+ 
+ #[test]
+-fn the_apply_class_of_every_vector_and_a_bounded_follow_takes_source_before_refs_and_notes() {
++fn the_apply_class_of_every_vector_and_a_bounded_follow_takes_source_before_notes() {
+     let vectors: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🏷️apply-class.json")).unwrap();
+     for case in vectors["cases"].as_array().unwrap() { assert_eq!(u64::from(crate::follow::apply_class(case["path"].as_str().unwrap())), case["class"].as_u64().unwrap(), "{}", case["path"]); }
+     let store = temp("store");
+     let make = |label: &str| Settings { worktree: temp(label), store: store.clone(), origin: label.into(), group: "g1".into(), key: None, modeless: false, now: Rc::new(|| 1_700_000_000_000), kill: None };
+     let (mut a, mut b) = (Replica::open(make("a")).unwrap(), Replica::open(make("b")).unwrap());
+-    for (index, path) in [".git/refs/heads/x", "notes.md", "crate/Cargo.toml"].iter().enumerate() { put(&a.settings.worktree, path, &format!("{index}\n"), 1_700_000_000 + index as u64); a.publish_paths(&[(*path).to_owned()]).unwrap(); }
++    for (index, path) in ["notes.md", "crate/Cargo.toml"].iter().enumerate() { put(&a.settings.worktree, path, &format!("{index}\n"), 1_700_000_000 + index as u64); a.publish_paths(&[(*path).to_owned()]).unwrap(); }
+     b.follow_within(&Budget { paths: 1, slice: None, stop: &|| false, room: &|_| true }).unwrap();
+-    assert!(b.settings.worktree.join("crate").join("Cargo.toml").exists(), "the manifest is applied first although the ref was published first");
++    assert!(b.settings.worktree.join("crate").join("Cargo.toml").exists(), "the manifest is applied first although the note was published first");
+     assert!(!b.settings.worktree.join("notes.md").exists());
+     b.follow_within(&Budget { paths: 1, slice: None, stop: &|| false, room: &|_| true }).unwrap();
+     assert!(b.settings.worktree.join("notes.md").exists());
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🦀️.rs
+index 05d771c..3c48151 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🦀️.rs
+@@ -151,7 +151,7 @@ fn the_path_policy_vectors_hold() {
+ #[test]
+ fn shared_combines_ignore_git_and_the_path_policy() {
+     let ignore = Ignore::compile("*.log\n", false);
+-    for (path, wanted) in [("src/a.ts", true), ("src/a.log", false), (".git/config", false), (".git/index", false), (".git/refs/heads/main", true), (".git/index.lock", false), (".git/info/exclude", false), ("sub/.git/config", false), ("src/con.ts", false), (".gitignore", true)] {
++    for (path, wanted) in [("src/a.ts", true), ("src/a.log", false), (".git/config", false), (".git/index", false), (".git/refs/heads/main", false), (".git/index.lock", false), (".git/info/exclude", false), ("sub/.git/config", false), ("src/con.ts", false), (".gitignore", true)] {
+         assert_eq!(shared(path, false, &ignore), wanted, "{path}");
+     }
+ }
+@@ -250,7 +250,7 @@ fn the_scanner_lists_shared_files_sorted_and_skips_ignored_trees_and_nested_repo
+     for file in ["b.txt", "a.txt", "src/z.ts", "src/deep/y.ts", "keep.log", "out/o.txt", "sub/out/o.txt", "sub/kept.txt", "node_modules/x/index.js", ".git/HEAD", ".git/config", ".git/index", ".git/logs/HEAD", "sub/.git/config", "t/🗑️generated/a.log", "t/🗑generated/b.log", "t/keep.txt"] { put(&root, file, "x"); }
+     let ignore = Ignore::compile("node_modules\n*.log\n/out/\n", false);
+     let scan = scan_shared(&root, &ignore, &no, None, None).unwrap();
+-    assert_eq!(scan.entries.iter().map(|entry| entry.path.as_str()).collect::<Vec<_>>(), [".git/HEAD", "a.txt", "b.txt", "src/deep/y.ts", "src/z.ts", "t/keep.txt"]);
++    assert_eq!(scan.entries.iter().map(|entry| entry.path.as_str()).collect::<Vec<_>>(), ["a.txt", "b.txt", "src/deep/y.ts", "src/z.ts", "t/keep.txt"]);
+     assert!(scan.refused.is_empty());
+     let mut seen = Vec::new();
+     let visited = scan_shared(&root, &ignore, &no, Some(&mut |entry| seen.push(entry.path)), None).unwrap();

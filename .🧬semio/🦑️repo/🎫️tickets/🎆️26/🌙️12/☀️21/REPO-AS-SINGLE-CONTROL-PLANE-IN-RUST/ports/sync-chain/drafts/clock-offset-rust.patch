@@ -1,0 +1,269 @@
+diff -ruN -x .e*.py -x *.rej -x *.orig t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
+--- t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs	2026-12-23 08:50:54
++++ t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs	2026-12-23 08:50:55
+@@ -132,6 +132,12 @@
+         let trust = &record["trust"];
+         if trust["verifiedMs"].is_null() { voice.say(context, "status.health.trust.pending", &[])?; }
+         else if !trust["lostMs"].is_null() && trust["verifiedMs"].as_u64() <= trust["lostMs"].as_u64() { voice.say(context, "status.health.trust.lost", &[("seconds", seconds(&trust["lostMs"])), ("kind", text(&trust["lostKind"]))])?; }
++        if record["clock"].is_object() {
++            for source in ["store", "events"] {
++                let found = &record["clock"][source];
++                voice.say(context, &format!("status.health.clock.{source}.{}", text(&found["verdict"])), &[("seconds", number(&found["seconds"])), ("origin", text(&found["origin"]))])?;
++            }
++        }
+         if record["refold"].is_object() { voice.say(context, "status.health.refold", &[("done", number(&record["refold"]["done"])), ("total", number(&record["refold"]["total"]))])?; }
+         for finding in record["findings"].as_array().into_iter().flatten() {
+             if finding["kind"] == "late-limit" { voice.say(context, "status.health.late-limit", &[("origin", text(&finding["origin"]))])?; continue; }
+diff -ruN -x .e*.py -x *.rej -x *.orig t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+--- t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts	2026-12-23 08:50:54
++++ t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts	2026-12-23 08:50:55
+@@ -264,6 +264,11 @@
+   if(report.health.pending!==null)say("status.health.pending",{digest:report.health.pending.code.slice(0,12),reason:report.health.pending.reason});
+   if(report.health.trust.verifiedMs===null)say("status.health.trust.pending");
+   else if(report.health.trust.lostMs!==null&&report.health.trust.verifiedMs<=report.health.trust.lostMs)say("status.health.trust.lost",{seconds:seconds(report.health.trust.lostMs),kind:report.health.trust.lostKind??"-"});
++  const clock=report.health.clock;
++  if(clock!==undefined){
++   say(`status.health.clock.store.${clock.store.verdict}`,{seconds:clock.store.seconds??0});
++   say(`status.health.clock.events.${clock.events.verdict}`,{seconds:clock.events.seconds??0,origin:clock.events.origin??""});
++  }
+   if(report.health.refold!==undefined)say("status.health.refold",{done:report.health.refold.done,total:report.health.refold.total});
+   for(const finding of report.health.findings??[])if(finding.kind==="late-limit")say("status.health.late-limit",{origin:finding.origin});else if(finding.kind==="clock-skew")say("status.health.clock-skew",{origin:finding.origin,seconds:finding.reason??"?"});else say("status.health.finding",{kind:finding.kind,origin:finding.origin,count:finding.count});
+   for(const failure of report.health.failures)say("status.health.failure",{kind:failure.kind,count:failure.count,seconds:seconds(failure.lastMs)});
+diff -ruN -x .e*.py -x *.rej -x *.orig t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+--- t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs	2026-12-23 08:52:06
++++ t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs	2026-12-23 08:52:06
+@@ -208,6 +208,24 @@
+ 
+ const BEHIND_FILE: &str = ".cache/f/behind.json";
+ 
++const CLOCK_PROBE: &str = ".clock-probe";
++
++/// 🧭️ What the clock of this machine was compared with shows, per source: the time the store volume gives a new file, and the newest event of the other machines. `unknown` is the answer when a source shows no difference beyond the warn limit: a local volume dates files with the own clock, and old events show nothing.
++/// @see ./🧪️tests/🧫️fixtures/🧭️clock-offset.json
++pub fn clock_offset(before: u64, after: u64, stored: Option<u64>, newest: Option<(&str, u64)>, warn: u64) -> Value {
++    let seconds = |milliseconds: u64| milliseconds.div_ceil(1000);
++    let store = match stored {
++        Some(stored) if stored > after.saturating_add(warn) => json!({"verdict": "behind", "seconds": seconds(stored - after)}),
++        Some(stored) if stored.saturating_add(warn) < before => json!({"verdict": "ahead", "seconds": seconds(before - stored)}),
++        _ => json!({"verdict": "unknown"}),
++    };
++    let events = match newest.filter(|(_, at)| *at > after.saturating_add(warn)) {
++        Some((origin, at)) => json!({"verdict": "behind", "seconds": seconds(at - after), "origin": origin}),
++        None => json!({"verdict": "unknown"}),
++    };
++    json!({"store": store, "events": events})
++}
++
+ const LATE_MEMO: &str = "late.checked";
+ const LATE_REFOLD: &str = "events written ahead of this clock may have been passed over, so the journals are read again once";
+ 
+@@ -315,6 +333,21 @@
+         spans.events.truncate(stop);
+         spans.marks.truncate(stop);
+         cursor
++    }
++
++    /// 🧭️ Measures the own clock: writes a probe file into the own store directory, reads the time it got, removes it, and reads the newest head of the other machines. The daemon asks only while this machine may write (`sync` on, not retired).
++    pub fn measure_clock(&self) -> Value {
++        let own = self.settings.origin.clone();
++        let probe = store_paths(&self.settings.store).origins.join(&own).join(CLOCK_PROBE);
++        let before = wall(&self.settings);
++        let stored = fs::write(&probe, b"").and_then(|()| fs::metadata(&probe)).and_then(|meta| meta.modified()).ok().and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok()).map(|at| at.as_millis() as u64);
++        let _ = fs::remove_file(&probe);
++        let after = wall(&self.settings);
++        let heads: Vec<(String, u64)> = list_origins(&self.settings.store).unwrap_or_default().into_iter().filter(|origin| *origin != own).filter_map(|origin| {
++            let head = semio_framework_replica_journal::read::read_head(&self.settings.store, &origin).ok()??;
++            Some((origin, hlc::parse_hlc(&head.hlc).ok()?.ms))
++        }).collect();
++        clock_offset(before, after, stored, heads.iter().max_by_key(|(_, at)| *at).map(|(origin, at)| (origin.as_str(), *at)), policy("clockWarnMilliseconds"))
+     }
+ 
+     /// 📚️ Reads on in the late part of each late journal, one chunk a call from where the last one ended, and keeps the paths it names.
+diff -ruN -x .e*.py -x *.rej -x *.orig t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+--- t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs	2026-12-23 08:52:06
++++ t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs	2026-12-23 08:52:06
+@@ -7403,6 +7403,16 @@
+     semio_framework_replica_journal::read::read_event_spans(store, origin, None, None, None, None, &never).map_or(Vec::new(), |spans| spans.events.into_iter().map(|event| event.path).collect())
+ }
+ 
++/// 🧭️ The rows of `🧭️clock-offset.json`.
++#[test]
++fn the_clock_offset_is_judged_as_the_shared_table_says() {
++    let rows: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🧭️clock-offset.json")).unwrap();
++    for row in rows.as_array().unwrap() {
++        let newest = row["newest"].as_array().map(|pair| (pair[0].as_str().unwrap(), pair[1].as_u64().unwrap()));
++        assert_eq!(crate::clock_offset(row["before"].as_u64().unwrap(), row["after"].as_u64().unwrap(), row["stored"].as_u64(), newest, 10_000), row["expected"], "{}", row["name"]);
++    }
++}
++
+ /// 🧺️ The rows of `🧺️late-paths.json`: which deletes wait for a late journal.
+ #[test]
+ fn a_delete_waits_only_for_a_path_the_late_part_names() {
+diff -ruN -x .e*.py -x *.rej -x *.orig t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧬️schema/🔣️.json t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧬️schema/🔣️.json
+--- t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧬️schema/🔣️.json	2026-12-23 08:50:54
++++ t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧬️schema/🔣️.json	2026-12-23 08:50:55
+@@ -8,6 +8,8 @@
+       "const": {
+         "futureMilliseconds": 60000,
+         "latePaths": 10000,
++        "clockWarnMilliseconds": 10000,
++        "clockProbeMilliseconds": 3600000,
+         "racyMilliseconds": 2000,
+         "mintAttempts": 1,
+         "readEvents": 20000,
+diff -ruN -x .e*.py -x *.rej -x *.orig t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+--- t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs	2026-12-23 08:38:34
++++ t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs	2026-12-23 08:39:06
+@@ -94,6 +94,9 @@
+ /// 👁️ The retirement view of the daemon after one read: the read counts only while the store answers; an unreachable store keeps the last view, so a store blip never reports `unretired` and `retired` again.
+ fn retired_view(store_ok: bool, read: impl FnOnce() -> bool, last: Option<bool>) -> Option<bool> { if store_ok { Some(read()) } else { last } }
+ 
++/// 🧭️ Whether the clock is measured now: only while this machine may work (sync on, store reachable, not retired), after a wake-up and at most once per `clockProbeMilliseconds` otherwise.
++fn measures_clock(working: bool, resumed: bool, now: u64, due: u64) -> bool { working && (resumed || now >= due) }
++
+ /// 🔁️ Whether the replica engine must be told that the process resumed: the loop was not working and works now, or the previous turn is `gap_ms` or more behind (a stall, a sleep and wake); a limit of 0 turns the gap rule off.
+ /// @see ./🧬️schema/🔣️.json `ResumeGate`
+ fn resumes(was_working: bool, working: bool, gap_ms: u64, gap_limit_ms: u64) -> bool { (!was_working && working) || (gap_limit_ms > 0 && gap_ms >= gap_limit_ms) }
+@@ -396,7 +399,7 @@
+     Ok(changed)
+ }
+ 
+-struct Clock { drift: u64, git: u64, follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64, modes: u64, duties: u64 }
++struct Clock { offset: u64, drift: u64, git: u64, follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64, modes: u64, duties: u64 }
+ 
+ fn flush_deadline(queued: usize, added: usize, now: u64, deadline: u64, delay: u64) -> u64 {
+     if queued == 0 && added > 0 { now.saturating_add(delay) } else { deadline }
+@@ -416,9 +419,10 @@
+ fn turns(options: &Options, reaper: Option<Arc<dyn ReapPorts + Send + Sync>>, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
+     let (worktree, origin) = (replica.settings.worktree.clone(), replica.settings.origin.clone());
+     let walk_every = options.walk_seconds.unwrap_or(pace("walkSeconds")) * 1000;
+-    let mut clock = Clock { drift: 0, git: 0, follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0, duties: 0 };
++    let mut clock = Clock { offset: 0, drift: 0, git: 0, follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0, duties: 0 };
+     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
+     let mut retired: Option<bool> = None;
++    let mut offset = semio_framework_replica_engine::clock_offset(0, 0, None, None, 0);
+     let mut gatherer = summary::Gatherer::default();
+     let mut retirement_latched = false;
+     let (mut was_working, mut last_turn) = (true, wall_ms());
+@@ -460,6 +464,7 @@
+         let working = retirement_allows_work(store_ok, synced, retired, retirement_latched);
+         let resumed = resumes(was_working, working, now.saturating_sub(last_turn), pace("resumeGapMilliseconds"));
+         if !working || resumed { if let Some(run) = walk.as_mut() { run.uninterrupted = false; } }
++        if measures_clock(working, resumed, now, clock.offset) { clock.offset = now + semio_framework_replica_engine_base::policy("clockProbeMilliseconds"); offset = replica.measure_clock(); }
+         if resumed {
+             replica.mark_resumed();
+             if let Err(error) = replica.mark_behind() { emit(notice("error", "daemon.error", &[("reason", error.to_string())])); }
+@@ -651,7 +656,7 @@
+         if now >= clock.health + pace("healthMilliseconds") {
+             clock.health = now;
+             over = replica.capped.iter().map(|name| (name.clone(), semio_framework_replica_engine_base::policy("readEvents"))).collect();
+-            let vitals = report::Vitals { refold: replica.refold_active().then(|| replica.refold_progress()), wall: now, code: code.to_owned(), store_ok, store_since, failures: failures.list(), findings: replica.gate.findings(&origin).into_iter().chain(replica.faults.findings(4)).chain(replica.torn.findings(&origin, now)).take(8).collect(), trust: fleet.trust().to_value(), sidecars: supervision.sidecar_rows() };
++            let vitals = report::Vitals { clock: offset.clone(), refold: replica.refold_active().then(|| replica.refold_progress()), wall: now, code: code.to_owned(), store_ok, store_since, failures: failures.list(), findings: replica.gate.findings(&origin).into_iter().chain(replica.faults.findings(4)).chain(replica.torn.findings(&origin, now)).take(8).collect(), trust: fleet.trust().to_value(), sidecars: supervision.sidecar_rows() };
+             if let Err(error) = report::write_health(local, &vitals) { failures.note("health", now); emit(notice("error", "daemon.error", &[("reason", error.to_string())])); }
+         }
+         laps.mark("health");
+diff -ruN -x .e*.py -x *.rej -x *.orig t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+--- t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs	2026-12-23 08:37:36
++++ t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs	2026-12-23 08:39:06
+@@ -301,6 +301,8 @@
+     assert!(!super::flushes_on_restart(false, true, Some(false)));
+     assert!(!super::flushes_on_restart(true, true, None), "an unread retirement state must not republish");
+     assert!(super::retirement_allows_work(true, true, Some(false), false));
++    assert!(!super::measures_clock(false, true, 10, 0), "never while off or retired");
++    assert!(super::measures_clock(true, true, 10, 20) && super::measures_clock(true, false, 20, 20) && !super::measures_clock(true, false, 19, 20), "after a wake-up, else when due");
+     assert!(!super::retirement_allows_work(true, true, None, false));
+     assert!(!super::retirement_allows_work(true, true, Some(false), true), "a latched retirement stops work until the read clears it");
+ }
+diff -ruN -x .e*.py -x *.rej -x *.orig t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs
+--- t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs	2026-12-23 08:38:34
++++ t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs	2026-12-23 08:39:06
+@@ -45,7 +45,7 @@
+ }
+ 
+ /// 🩺️ The state the health record reports.
+-pub struct Vitals { pub wall: u64, pub code: String, pub store_ok: bool, pub store_since: u64, pub failures: Vec<(String, u64, u64)>, pub findings: Vec<Value>, pub trust: Value, pub sidecars: Vec<Value>, pub refold: Option<(u64, u64)> }
++pub struct Vitals { pub wall: u64, pub code: String, pub store_ok: bool, pub store_since: u64, pub failures: Vec<(String, u64, u64)>, pub findings: Vec<Value>, pub trust: Value, pub sidecars: Vec<Value>, pub refold: Option<(u64, u64)>, pub clock: Value }
+ 
+ /// ✍️ Writes the health record, validated against the resilience schema.
+ pub fn write_health(paths: &Paths, vitals: &Vitals) -> std::io::Result<()> {
+@@ -53,6 +53,7 @@
+     let mut record = json!({"version": 1, "wallMs": vitals.wall, "pid": std::process::id(), "code": vitals.code, "store": if vitals.store_ok { "ok" } else { "unreachable" }, "storeSinceMs": vitals.store_since, "pending": null, "failures": failures,
+         "trust": vitals.trust, "sidecars": vitals.sidecars});
+     if let Some((done, total)) = vitals.refold { record["refold"] = json!({"done": done, "total": total}); }
++    record["clock"] = vitals.clock.clone();
+     if !vitals.findings.is_empty() { record["findings"] = Value::Array(vitals.findings.clone()); }
+     health::write(paths, &record)
+ }
+diff -ruN -x .e*.py -x *.rej -x *.orig t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+--- t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json	2026-12-23 08:50:54
++++ t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json	2026-12-23 08:50:55
+@@ -81,6 +81,26 @@
+       "en": "{origin} wrote events {seconds} s ahead of the clock of this machine: they wait until the clocks agree, and none is skipped.",
+       "de": "{origin} hat Ereignisse geschrieben, die der Uhr dieses Rechners um {seconds} s voraus sind: sie warten, bis die Uhren übereinstimmen, und keines wird übersprungen."
+     },
++    "status.health.clock.store.behind": {
++      "en": "Clock against the file time of the store: this machine is {seconds} s behind. Set the clock.",
++      "de": "Uhr gegen die Dateizeit des Stores: dieser Rechner geht {seconds} s nach. Uhr stellen."
++    },
++    "status.health.clock.store.ahead": {
++      "en": "Clock against the file time of the store: this machine is {seconds} s ahead. Set the clock.",
++      "de": "Uhr gegen die Dateizeit des Stores: dieser Rechner geht {seconds} s vor. Uhr stellen."
++    },
++    "status.health.clock.store.unknown": {
++      "en": "Clock against the file time of the store: unknown.",
++      "de": "Uhr gegen die Dateizeit des Stores: unbekannt."
++    },
++    "status.health.clock.events.behind": {
++      "en": "Clock against the newest event of other machines: at least {seconds} s behind {origin}. Check both clocks.",
++      "de": "Uhr gegen das neueste Ereignis anderer Rechner: mindestens {seconds} s hinter {origin}. Beide Uhren prüfen."
++    },
++    "status.health.clock.events.unknown": {
++      "en": "Clock against the newest event of other machines: unknown.",
++      "de": "Uhr gegen das neueste Ereignis anderer Rechner: unbekannt."
++    },
+     "status.health.refold": {
+       "en": "The journals are read again from the start: {done} of {total} segments. Nothing is published until this has ended.",
+       "de": "Die Journale werden von Anfang an neu gelesen: {done} von {total} Segmenten. Bis dahin wird nichts veröffentlicht."
+diff -ruN -x .e*.py -x *.rej -x *.orig t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧭️clock-offset.json t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧭️clock-offset.json
+--- t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧭️clock-offset.json	1970-01-01 01:00:00
++++ t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧭️clock-offset.json	2026-12-23 08:39:06
+@@ -0,0 +1,9 @@
++[
++ {"name": "a local volume shows nothing", "before": 1000000, "after": 1000005, "stored": 1000000, "newest": null, "expected": {"store": {"verdict": "unknown"}, "events": {"verdict": "unknown"}}},
++ {"name": "the store dates a file later", "before": 1000000, "after": 1000005, "stored": 1125005, "newest": null, "expected": {"store": {"verdict": "behind", "seconds": 125}, "events": {"verdict": "unknown"}}},
++ {"name": "the store dates a file earlier", "before": 1000000, "after": 1000005, "stored": 400000, "newest": null, "expected": {"store": {"verdict": "ahead", "seconds": 600}, "events": {"verdict": "unknown"}}},
++ {"name": "a difference at the limit is not reported", "before": 1000000, "after": 1000005, "stored": 1010005, "newest": null, "expected": {"store": {"verdict": "unknown"}, "events": {"verdict": "unknown"}}},
++ {"name": "no probe and old events", "before": 1000000, "after": 1000000, "stored": null, "newest": ["b", -2600000], "expected": {"store": {"verdict": "unknown"}, "events": {"verdict": "unknown"}}},
++ {"name": "an event from ahead is a lower bound", "before": 1000000, "after": 1000000, "stored": null, "newest": ["b", 1090000], "expected": {"store": {"verdict": "unknown"}, "events": {"verdict": "behind", "seconds": 90, "origin": "b"}}},
++ {"name": "both sources are named", "before": 1000000, "after": 1000000, "stored": 1090000, "newest": ["b", 1120000], "expected": {"store": {"verdict": "behind", "seconds": 90}, "events": {"verdict": "behind", "seconds": 120, "origin": "b"}}}
++]
+diff -ruN -x .e*.py -x *.rej -x *.orig t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
+--- t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts	2026-12-23 08:38:34
++++ t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts	2026-12-23 08:39:06
+@@ -27,7 +27,8 @@
+ /** 🧭️ The daemon is inside a long turn (first walk, sweep): the heartbeat on its own timer refreshes `wallMs` and says in which `phase` it is and since when, so a reader sees a living daemon that is verifying, not a dead one. */
+ export type HealthSweepV1=Readonly<{state:"verifying";phase:string;sinceMs:number}>;
+ 
+-export type HealthV1=Readonly<{refold?:Readonly<{done:number;total:number}>;version:1;wallMs:number;pid:number;code:string;store:"ok"|"stalled"|"unreachable";storeSinceMs:number;pending:Readonly<{code:string;ok:false;reason:string}>|null;failures:readonly FailureSummaryV1[];trust:TrustV1;sidecars?:readonly SidecarStateV1[];findings?:readonly HealthFindingV1[];sweep?:HealthSweepV1}>;
++export type ClockSourceV1=Readonly<{verdict:"ahead"|"behind"|"unknown";seconds?:number;origin?:string}>;
++export type HealthV1=Readonly<{clock?:Readonly<{store:ClockSourceV1;events:ClockSourceV1}>;refold?:Readonly<{done:number;total:number}>;version:1;wallMs:number;pid:number;code:string;store:"ok"|"stalled"|"unreachable";storeSinceMs:number;pending:Readonly<{code:string;ok:false;reason:string}>|null;failures:readonly FailureSummaryV1[];trust:TrustV1;sidecars?:readonly SidecarStateV1[];findings?:readonly HealthFindingV1[];sweep?:HealthSweepV1}>;
+ 
+ /** 🔤️ The native runtime error codes treated as sharing failures by target mutations. */
+ export type TargetSharingCodeV1=keyof typeof targetSharingKindsV1;
+diff -ruN -x .e*.py -x *.rej -x *.orig t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json
+--- t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json	2026-12-23 08:38:34
++++ t3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json	2026-12-23 08:39:06
+@@ -372,6 +372,13 @@
+       "$ref": "#/definitions/Sidecar"
+      }
+     },
++    "clock": {
++     "description": "The clock of this machine against the file time of the store and against the newest event of the other machines.",
++     "type": "object",
++     "additionalProperties": false,
++     "required": ["store", "events"],
++     "properties": {"store": {"type": "object", "additionalProperties": false, "required": ["verdict"], "properties": {"verdict": {"enum": ["ahead", "behind", "unknown"]}, "seconds": {"type": "integer", "minimum": 0}, "origin": {"type": "string"}}}, "events": {"type": "object", "additionalProperties": false, "required": ["verdict"], "properties": {"verdict": {"enum": ["ahead", "behind", "unknown"]}, "seconds": {"type": "integer", "minimum": 0}, "origin": {"type": "string"}}}}
++    },
+     "refold": {
+      "description": "How far the journals are folded again while nothing is published: segments read of all segments.",
+      "type": "object",

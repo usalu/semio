@@ -1,0 +1,40 @@
+// Proposed regression input for the existing replica-engine scenarios test module.
+// Set SEMIO_HOLD_FIXTURE to this ticket's hold-contract.cases.json in an isolated test run.
+// publication-hold.json is a proposed control, not a supported current interface.
+#[test]
+fn a_held_replica_follows_without_publishing_through_rebaseline_and_restart() {
+    let fixture: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(std::env::var_os("SEMIO_HOLD_FIXTURE").expect("fixture path")).expect("fixture"),
+    ).expect("fixture JSON");
+    let case = fixture["cases"].as_array().unwrap().iter().find(|row| row["id"] == "rebaseline-does-not-release").unwrap();
+    let action = case["actions"].as_array().unwrap().iter().find(|row| row["op"] == "put").unwrap();
+    let (path, value) = (action["path"].as_str().unwrap(), action["value"].as_str().unwrap());
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "baseline.txt", "base\n", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    let control = sb.worktree.join(".cache").join("f");
+    let marker = control.join("boot").join("rebaseline.json");
+    std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
+    std::fs::write(&marker, format!("{{\"atMs\":{}}}", seconds * 1_000)).unwrap();
+    std::fs::write(control.join("publication-hold.json"), "{\"version\":1,\"held\":true}").unwrap();
+    put(&sb.worktree, path, value, seconds + 5);
+    put(&sa.worktree, "peer.txt", "peer\n", seconds + 6);
+    a.publish_all().unwrap();
+    let head = semio_framework_replica_journal::store::store_paths(&store).origins.join("b").join("head.json");
+    let before = std::fs::read(&head).ok();
+    for _ in 0..8 { b.follow_once().unwrap(); b.publish_paths(&[path.to_owned()]).unwrap(); if !marker.exists() { break; } }
+    assert!(!marker.exists(), "temporary rebaseline must finish");
+    assert_eq!(std::fs::read_to_string(sb.worktree.join("peer.txt")).unwrap(), "peer\n");
+    b.save_state(&|| false).unwrap();
+    drop(b);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.follow_once().unwrap();
+    b.publish_paths(&[path.to_owned()]).unwrap();
+    assert_eq!(std::fs::read_to_string(sb.worktree.join(path)).unwrap(), value);
+    assert_eq!(std::fs::read(&head).ok(), before, "held origin must not append before explicit release");
+}

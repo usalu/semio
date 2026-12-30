@@ -1,5 +1,5 @@
 """👀️ Watches the ten tool pointers of workers while the class `test-file` is open: a pointer that moves to a digest the hub has published is a renewal and is only named. Any other new digest is suspicious: it is ordinary when `publication-proof.py explain` of fast-landings recomputes it from the hub's records and the files that changed on live (the digest contains the root folder, so that of a copy never comes out), or when the hub has it within ten minutes; otherwise the mark goes back. A worker that does not answer three times in a row ends the opening too. Usage, from the checkout root on the hub: python3 -I watch-publications.py <minutes> <seconds between readings> <until for the mark, ISO> <worker>... ; `once` instead of the minutes prints one reading and sets nothing."""
-import base64, glob, json, subprocess, sys, tempfile, time
+import base64, glob, hashlib, itertools, json, re, subprocess, sys, tempfile, time
 import os
 os.environ["SEMIO_REPO_SELF_REINSTALL"] = "off"
 
@@ -7,6 +7,7 @@ ROOT = "/Users/ueli/Documents/semio/"
 TOOLS = [path[len(ROOT):] for path in sorted(glob.glob(ROOT + ".🧬semio/🦑️repo/⚡️cache/implementation/*/current.json"))]
 TICKET = __file__.rsplit("/", 1)[0]
 PROOF = TICKET.rsplit("/", 1)[0] + "/FAST-LANDINGS-AND-TESTS/publication-proof.py"
+JOURNAL = PROOF.replace("publication-proof.py", "explain-by-journal.py")
 GRACE = int(os.environ.get("WATCH_GRACE_SECONDS", "600"))
 
 
@@ -44,13 +45,42 @@ def stop(reason):
     sys.exit(3)
 
 
+def divergent(worker, digests):
+    """🔀 Whether every digest comes out of one of the hub's last records when files that this worker is known to hold in another version (`divergent.json`, each found by hand) take the place of the hub's."""
+    rows = [row for row in json.load(open(TICKET + "/divergent.json")) if row["worker"] == worker] if os.path.isfile(TICKET + "/divergent.json") else []
+    for name, digest in digests.items():
+        records = sorted((path for path in glob.glob(f"{ROOT}.🧬semio/🦑️repo/⚡️cache/implementation/{name}/*.json") if re.fullmatch("[0-9a-f]{64}[.]json", os.path.basename(path))), key=os.path.getmtime)[-4:]
+        texts = (json.load(open(path)) for path in reversed(records))
+        ways = [{row["path"]: row for row in pick} for count in range(1, len(rows) + 1) for pick in itertools.combinations(rows, count)]
+        if not any(hashlib.sha256(json.dumps({**record, "files": [{**file, "sha256": way[file["path"]]["sha256"], "size": way[file["path"]]["size"]} if file["path"] in way else file for file in record["files"]]}, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest() == digest for record in texts for way in ways):
+            return False
+    return bool(rows)
+
+
 def explained(worker):
     with tempfile.TemporaryDirectory() as folder:
         whole = subprocess.run(["python3", "-I", PROOF, "read", worker, folder + "/reading.json"], capture_output=True, text=True, cwd=ROOT, timeout=300)
         if whole.returncode:
             return False, "not read whole"
-        told = subprocess.run(["python3", "-I", PROOF, "explain", folder + "/reading.json"], capture_output=True, text=True, cwd=ROOT, timeout=300)
-        return told.returncode == 0, told.stdout.strip().split("\n")[-1][:200]
+        try:
+            told = subprocess.run(["python3", "-I", PROOF, "explain", folder + "/reading.json"], capture_output=True, text=True, cwd=ROOT, timeout=120)
+            if told.returncode == 0:
+                return True, told.stdout.strip().split("\n")[-1][:200]
+        except subprocess.TimeoutExpired:
+            pass
+        since = time.strftime("%H%M", time.localtime(max(time.time() - 7 * 3600, time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1)))))
+        rows = json.load(open(TICKET + "/divergent.json")) if os.path.isfile(TICKET + "/divergent.json") else []
+        own = ",".join(row["path"] + "=" + row["sha256"][:12] for row in rows if row["worker"] == worker)
+        words = "nothing answered in time"
+        for near in ("240", "420", "720"):
+            try:
+                told = subprocess.run(["python3", "-I", JOURNAL, folder + "/reading.json", since], capture_output=True, text=True, cwd=ROOT, timeout=200, env={**os.environ, "NEAR_SECONDS": near, "OWN_TEXTS": own})
+            except subprocess.TimeoutExpired:
+                continue
+            words = told.stdout.strip().split("\n")[-1][:180]
+            if told.returncode == 0:
+                return True, f"by the journal ({near} s): {words}"
+        return False, "by the journal: " + words
 
 
 before = {worker: read(worker) for worker in workers}
@@ -80,7 +110,7 @@ while time.time() < end:
         doubt = suspicious[worker] = {name: row for name, row in suspicious[worker].items() if not known(name, row[0])}
         if doubt:
             try:
-                right, words = explained(worker)
+                right, words = (True, "known divergent files") if divergent(worker, {name: row[0] for name, row in doubt.items()}) else explained(worker)
             except Exception as error:
                 right, words = False, type(error).__name__
             say("suspicious", worker, len(doubt), "digests the hub lacks;", "recomputed:" if right else "not recomputed:", words)

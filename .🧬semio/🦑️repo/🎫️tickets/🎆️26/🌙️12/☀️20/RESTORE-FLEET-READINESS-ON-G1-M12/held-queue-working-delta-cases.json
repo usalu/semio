@@ -1,0 +1,104 @@
+{
+  "queue": [
+    {
+      "path": "case/child",
+      "operation": [
+        "put"
+      ]
+    },
+    {
+      "path": "tree",
+      "operation": [
+        "delete"
+      ]
+    },
+    {
+      "path": "old/leaf",
+      "operation": [
+        "put"
+      ]
+    },
+    {
+      "path": "new",
+      "operation": [
+        "put"
+      ]
+    },
+    {
+      "path": "utf/é",
+      "operation": [
+        "put"
+      ]
+    },
+    {
+      "path": "untouched",
+      "operation": [
+        "put"
+      ]
+    },
+    {
+      "path": "a/.git/index",
+      "operation": [
+        "put"
+      ]
+    }
+  ],
+  "gitStatus": [
+    [
+      " M",
+      "CASE",
+      null
+    ],
+    [
+      "??",
+      "tree/leaf",
+      null
+    ],
+    [
+      "R ",
+      "new",
+      "old"
+    ],
+    [
+      " M",
+      "utf/é",
+      null
+    ],
+    [
+      " M",
+      "a/.git/index",
+      null
+    ]
+  ],
+  "protectedPaths": [
+    "tree/other",
+    "old"
+  ],
+  "expected": [
+    {
+      "path": "case/child",
+      "operation": "put",
+      "alreadyDeferred": false
+    },
+    {
+      "path": "tree",
+      "operation": "delete",
+      "alreadyDeferred": true
+    },
+    {
+      "path": "old/leaf",
+      "operation": "put",
+      "alreadyDeferred": true
+    },
+    {
+      "path": "new",
+      "operation": "put",
+      "alreadyDeferred": false
+    },
+    {
+      "path": "utf/é",
+      "operation": "put",
+      "alreadyDeferred": false
+    }
+  ]
+}

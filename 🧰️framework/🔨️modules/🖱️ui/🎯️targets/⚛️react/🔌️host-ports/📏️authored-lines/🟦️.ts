@@ -1,5 +1,5 @@
 /** 📏️ Reads glTF line geometry through the React renderer's Three adapter. */
-import * as THREE from "three";
+import type * as THREE from "three";
 
 /** 🔗️ Yields indexed vertex pairs from the exact authored draw ranges. */
 export function* authoredLineSegments(line: THREE.Line): Iterable<readonly [number, number]> {
@@ -18,8 +18,8 @@ export function* authoredLineSegments(line: THREE.Line): Iterable<readonly [numb
     const start = Math.max(0, range.start, group.start);
     const end = Math.min(total, range.start + range.count, group.start + group.count);
     if (end - start < 2) continue;
-    const stride = line instanceof THREE.LineSegments ? 2 : 1;
+    const stride = ("isLineSegments" in line && line.isLineSegments === true) ? 2 : 1;
     for (let i = start; i + 1 < end; i += stride) yield [vertex(i), vertex(i + 1)];
-    if (line instanceof THREE.LineLoop) yield [vertex(end - 1), vertex(start)];
+    if ("isLineLoop" in line && line.isLineLoop === true) yield [vertex(end - 1), vertex(start)];
   }
 }

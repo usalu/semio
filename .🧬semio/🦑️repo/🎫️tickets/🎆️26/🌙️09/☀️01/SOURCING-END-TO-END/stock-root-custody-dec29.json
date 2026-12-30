@@ -1,0 +1,23 @@
+[
+  {
+    "case": "denied move keeps original",
+    "funded": false,
+    "same": true,
+    "owned": false,
+    "retainedInput": true
+  },
+  {
+    "case": "funded move takes original",
+    "funded": true,
+    "same": true,
+    "owned": true,
+    "retainedInput": false
+  },
+  {
+    "case": "foreign root refused",
+    "funded": true,
+    "same": false,
+    "owned": false,
+    "retainedInput": true
+  }
+]

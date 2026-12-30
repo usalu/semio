@@ -2,7 +2,7 @@
  * @see ../../🟦️.ts */
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
-import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync,realpathSync}from"node:fs";
+import{chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync,realpathSync}from"node:fs";
 import{createHash}from"node:crypto";
 import{Database}from"bun:sqlite";
 import Ajv from"ajv";
@@ -11,9 +11,13 @@ import{join,resolve}from"node:path";
 import{fileURLToPath}from"node:url";
 import{requireTestToolV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{UNIT_CACHE_POLICY_V1}from"../../../../🔏️key/🟦️.ts";
-import{extendGuardedLaneRestartHoldV1,holdLaneOfBuildDirectoryV1,holdLaneV1,laneRetainedV1,listLanesV1,readLaneV1,recordLaneSizeV1,removeLaneV1}from"../../../🟦️.ts";
-import{acquirePooledLaneV1,boundedPoolV1,planPoolAcquireV1,planPoolTrimV1,poolBoundsV1,readPoolV1,type PoolLaneV1}from"../../🟦️.ts";
+import{extendGuardedLaneRestartHoldV1,holdLaneOfBuildDirectoryV1,holdLaneV1,lanePathsV1,laneRestartHeldV1,laneRetainedV1,listLanesV1,readLaneV1,recordLaneSizeV1,removeLaneV1}from"../../../🟦️.ts";
+import{acquirePooledLaneV1,boundedPoolV1,planPoolAcquireV1,planPoolTrimV1,poolBoundsV1,readPoolV1,reapOrphanLanesV1,type PoolLaneV1}from"../../🟦️.ts";
 import{planGcV1}from"../../../../🧹️gc/🟦️.ts";
+import*as lanes from"../../../🟦️.ts";
+import{reclaimIdleLaneImageCommitmentV1,reclaimIdleLaneImagesForHostFreeV1,retireClampedLaneImagesV1,type LaneImagePortsV1}from"../../🧩️image/🟦️.ts";
+import{pruneLaneUnitsV1}from"../../../../🧹️gc/🪦️lane-units/🟦️.ts";
+import{appendNativeImageShardEventV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import corpus from"./🔣️.json";
 import guard from"./guard.json";
 import guardSchema from"./guard.schema.json";
@@ -43,7 +47,7 @@ test("guarded restart extension only admits the exact idle held lane",async()=>{
 });
 
 test("the corpus policy is the authored policy",()=>{
- expect(corpus.policy).toEqual({productPrefix:UNIT_CACHE_POLICY_V1.pool.product.prefix,retainMilliseconds:UNIT_CACHE_POLICY_V1.pool.product.retainMilliseconds});
+ expect(corpus.policy).toEqual({productPrefix:UNIT_CACHE_POLICY_V1.pool.product.prefix,retainMilliseconds:UNIT_CACHE_POLICY_V1.pool.product.retainMilliseconds,restartHoldMilliseconds:UNIT_CACHE_POLICY_V1.pool.restartHoldMilliseconds});
  expect(UNIT_CACHE_POLICY_V1.pool.restartHoldMilliseconds).toBeGreaterThan(0);
  expect(UNIT_CACHE_POLICY_V1.pool.restartHoldMilliseconds).toBeLessThan(UNIT_CACHE_POLICY_V1.gc.laneIdleMilliseconds);
 });
@@ -122,4 +126,79 @@ test("a collector plan cannot remove a lane held after it was measured",async()=
   expect(removeLaneV1(root,id,"lane",expired)).toBe(false);
   try{Date.now=()=>expired;expect(removeLaneV1(root,id,"lane",expired)).toBe(true);}finally{Date.now=originalNow;}
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+const permissions=process.platform!=="win32"&&process.getuid?.()!==0,hold=UNIT_CACHE_POLICY_V1.pool.restartHoldMilliseconds;
+const idle={census:()=>({cwd:false,open:false})};
+const written=(root:string,id:string,text:string,agedMs:number)=>{const paths=lanePathsV1(root,id);mkdirSync(paths.base,{recursive:true});writeFileSync(paths.metadata,text);const at=new Date(Date.now()-agedMs);utimesSync(paths.metadata,at,at);return paths;};
+
+test("a record that is there and cannot be read as the lane's record holds the lane for a bounded time, a missing one holds nothing",()=>{
+ const run=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);
+ const verdicts=JSON.parse(run.stdout).records;
+ for(const[index,row]of corpus.records.entries()){
+  expect(verdicts[index],row.id+" oracle").toBe(row.expect);
+  if((row.file==="unreadable"||row.file==="sealed")&&!permissions)continue;
+  const root=scratch(),id="p000001",paths=lanePathsV1(root,id);
+  try{
+   if(row.file==="notdir"){mkdirSync(join(paths.base,".."),{recursive:true});writeFileSync(paths.base,"");expect(laneRestartHeldV1(root,id,Date.now()),row.id).toBe(row.expect);continue;}
+   mkdirSync(paths.base,{recursive:true});
+   if(row.file!=="missing")written(root,id,row.file==="record"?JSON.stringify({version:1,id,createdMs:1,..."holdDeltaMs"in row?{holdUntilMs:Date.now()+row.holdDeltaMs!}:{}}):row.text??"{}",row.agedMs??0);
+   if(row.file==="unreadable")chmodSync(paths.metadata,0);
+   if(row.file==="sealed")chmodSync(paths.base,0);
+   const after=row.checkAfterMs??0;
+   expect(laneRestartHeldV1(root,id,Date.now()+after),row.id).toBe(row.expect);
+   if(after===0)expect(removeLaneV1(root,id,"lane",Date.now(),undefined,idle),row.id+" collection").toBe(!row.expect);
+  }finally{if(row.file==="sealed"&&existsSync(paths.base))chmodSync(paths.base,0o700);rmSync(root,{recursive:true,force:true});}
+ }
+});
+
+test("modification and change time of an unreadable record bound its hold, also after the clock was set back",()=>{
+ for(const row of corpus.times)expect(row.nowMs<lanes.unreadableLaneHoldUntilMsV1(row,row.nowMs),row.id).toBe(row.expect);
+});
+
+test("an unreadable record is told once, in both languages, with the lane, the file and the end of the hold",()=>{
+ const root=scratch(),lines:string[]=[];
+ try{
+  const paths=written(root,"p000001","{",1000),now=Date.now(),write=(line:string)=>{lines.push(line);};
+  const until=lanes.laneHoldUntilMsV1(root,"p000001",now,write)!;lanes.laneHoldUntilMsV1(root,"p000001",now,write);
+  expect(lines).toHaveLength(1);
+  for(const part of["p000001",paths.metadata,new Date(until).toISOString(),"counts as held for a restart","für einen Neustart gehalten"])expect(lines[0]).toContain(part);
+  expect(lines[0]).not.toContain("{lane}");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("pool, collector, orphan reaper and unit pruning leave a lane with a torn record alone until the hold time has passed",async()=>{
+ const root=scratch();
+ try{
+  const paths=written(root,"p000001","{",1000),lane=()=>readPoolV1(root,Date.now())[0];
+  expect(lane()).toMatchObject({held:true,retained:true});
+  expect(listLanesV1(root,Date.now())[0]).toMatchObject({held:true,retained:true});
+  expect(reapOrphanLanesV1(root,Date.now(),undefined,0).removed).toEqual([]);
+  expect((await pruneLaneUnitsV1(root,"p000001",{volume:()=>({capacityBytes:100,usedBytes:0})})).kind).toBe("held");
+  expect(existsSync(paths.base)).toBe(true);
+  written(root,"p000001","{",hold+1000);
+  expect(lane()).toMatchObject({held:false,retained:false});
+  expect(removeLaneV1(root,"p000001","lane",Date.now(),undefined,idle)).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("every image reclaim counts a lane with a torn record as retained",async()=>{
+ const GiB=1073741824;
+ const images=(tornGiB:number)=>{
+  const base=scratch(),directory=join(base,"r"),root=join(directory,"m","u"),retired:string[]=[];
+  mkdirSync(join(root,UNIT_CACHE_POLICY_V1.layout.locks),{recursive:true});
+  written(root,"ptorn01","{",60000);written(root,"pplain1",JSON.stringify({version:1,id:"pplain1",createdMs:1,usedMs:Date.now()}),0);
+  for(const[id,size]of[["ptorn01",tornGiB],["pplain1",64]]as const)appendNativeImageShardEventV1(directory,{type:"born",id,key:id,root:0,path:"u/l/"+id,capacityBytes:size*GiB,atMs:1});
+  const ports:LaneImagePortsV1={directory,rule:{enabled:true,headroomPercent:100,volumeBytes:400e9,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:2*GiB}]},platform:"darwin",hostFreeBytes:()=>100*GiB,now:Date.now,lock:async body=>body(),lifecycle:{async create(){},async attach(){},async detach(){},async resize(){},async retire(layout){retired.push(layout.id);}}};
+  return{base,root,ports,retired};
+ };
+ const commitment=images(64),hostFree=images(128),clamped=images(64);
+ try{
+  await reclaimIdleLaneImageCommitmentV1(commitment.root,{...commitment.ports,hostCommitment:()=>({committedBytes:commitment.retired.length===0?100*GiB:0,ceilingBytes:100*GiB})},Date.now());
+  expect(commitment.retired,"commitment").toEqual(["pplain1"]);
+  await reclaimIdleLaneImagesForHostFreeV1(hostFree.root,{...hostFree.ports,hostFreeBytes:()=>hostFree.retired.length===0?0:1e15},Date.now(),1);
+  expect(hostFree.retired,"host free").toEqual(["pplain1"]);
+  await retireClampedLaneImagesV1(clamped.root,{...clamped.ports,measure:()=>({usedBytes:GiB,hostFreeBytes:100*GiB})},Date.now(),{exists:()=>false,entries:()=>[],mounted:()=>true,available:()=>GiB/2});
+  expect(clamped.retired,"clamped").toEqual(["pplain1"]);
+ }finally{for(const world of[commitment,hostFree,clamped])rmSync(world.base,{recursive:true,force:true});}
 });

@@ -391,7 +391,12 @@ pub fn dispatch_in_view(app: &mut Puzzle2dApp, action: &str, args: Option<&Value
     let _ = app.window_transient_generation(&view_state)?;
     let action_meta = ActionMeta { view_state: Some(std::sync::Arc::new(view_state)), ..meta(app.stores.store.local_actor_id().0.as_str()) };
     let result = dispatch_declared(app, action, action_args(args, window_id), &action_meta);
-    settle(app, result)
+    let outcome = settle(app, result);
+    if let Some(mut view) = action_meta.view_state.and_then(|view| std::sync::Arc::try_unwrap(view).ok()) {
+        std::mem::take(&mut view.active_utility_by_window_id).retire_cold();
+        std::mem::take(&mut view.tool_run_trace_cursor_by_window_id).retire_cold();
+    }
+    outcome
 }
 
 /// 🧾️ Returns the rows published for document edits appended by this command.

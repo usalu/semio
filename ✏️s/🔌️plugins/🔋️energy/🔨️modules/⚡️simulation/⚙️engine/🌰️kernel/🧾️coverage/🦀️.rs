@@ -44,12 +44,13 @@ pub const DECLARATION: &[CollectionCoverage] = &[
     row("equipment", Honoured, &["zone_id", "schedule_id", "watts_per_area", "radiant_fraction", "latent_fraction"], &[], &[]),
     row("thermostats", Honoured, &["zone_id", "heating_setpoint_schedule_id", "cooling_setpoint_schedule_id"], &[], &["heating_throttle_range_k", "cooling_throttle_range_k"]),
     row("humidistats", Ignored, &[], &[], &["zone_id", "humidifying_setpoint_schedule_id", "dehumidifying_setpoint_schedule_id", "humidifying_throttle_range", "dehumidifying_throttle_range"]),
-    row("setpoint_managers", Ignored, &[], &[], &["kind", "schedule_id"]),
+    row("setpoint_managers", Approximated, &[], &["kind", "schedule_id"], &[]),
     row("ideal_loads", Honoured, &["zone_id", "max_heating_capacity_w", "max_cooling_capacity_w"], &[], &["max_heating_supply_air_temp_c", "min_cooling_supply_air_temp_c", "outdoor_air_per_person_m3_s", "outdoor_air_per_area_m3_s_m2"]),
     row("zone_equipment", Approximated, &["zone_id"], &["equipment_type", "heating_capacity_w"], &["priority", "cooling_capacity_w"]),
-    row("air_loops", Ignored, &[], &[], &["supply_node_id", "return_node_id", "design_supply_air_flow_m3_s", "terminal_zone_ids"]),
+    row("air_loops", Approximated, &[], &["design_supply_air_flow_m3_s", "terminal_zone_ids"], &["supply_node_id", "return_node_id"]),
+    row("air_system_designs", Approximated, &["air_loop_id", "availability_schedule_id", "setpoint_manager_id", "minimum_supply_temperature_c", "maximum_supply_temperature_c", "fan_pressure_pa", "fan_efficiency", "heating", "economizer", "terminals"], &["cooling", "heat_recovery_effectiveness"], &[]),
     row("plant_loops", Approximated, &[], &["supply_temperature_c", "return_temperature_c", "design_flow_kg_s", "equipment_ids"], &["loop_type"]),
-    row("outdoor_air_systems", Ignored, &[], &[], &["air_loop_id", "min_oa_flow_m3_s", "economizer_enabled"]),
+    row("outdoor_air_systems", Approximated, &[], &["air_loop_id", "min_oa_flow_m3_s", "economizer_enabled"], &[]),
     row("infiltrations", Honoured, &["zone_id", "schedule_id", "method", "design_flow_ach", "flow_per_exterior_area_m3_s_m2", "effective_leakage_area_m2", "discharge_coefficient", "stack_height_m", "constant_term_coefficient", "temperature_term_coefficient", "velocity_term_coefficient", "velocity_squared_term_coefficient"], &[], &[]),
     row("mechanical_ventilations", Honoured, &["zone_id", "schedule_id", "design_flow_m3_s", "fan_total_efficiency", "fan_delta_pressure_pa"], &[], &[]),
     row("shading_surfaces", Honoured, &["vertices_m"], &[], &["transmittance_schedule_id"]),
@@ -98,7 +99,7 @@ pub const COVERAGE_TEXTS: &[(&str, &str, &str)] = &[
     ("lighting-return-air", "Lighting heat sent to return air leaves the building.", "In die Abluft abgegebene Beleuchtungswärme verlässt das Gebäude."),
     ("thermostat-throttle", "Thermostats are ideal; the throttling range is ignored.", "Thermostate sind ideal; der Regelbereich wird ignoriert."),
     ("humidistat", "Humidistats are ignored; humidity is not controlled.", "Hygrostate werden ignoriert; die Feuchte wird nicht geregelt."),
-    ("setpoint-manager", "Setpoint managers are ignored.", "Sollwertregler werden ignoriert."),
+    ("setpoint-manager", "Setpoint managers without an authored air system are ignored.", "Sollwertregler ohne ausgelegte Lüftungsanlage werden ignoriert."),
     ("ideal-loads-outdoor-air", "Outdoor air of ideal loads systems is ignored.", "Die Außenluft idealer Lastsysteme wird ignoriert."),
     ("ideal-loads-supply-temperature", "Supply air temperature limits of ideal loads systems are ignored.", "Die Zulufttemperaturgrenzen idealer Lastsysteme werden ignoriert."),
     ("zone-equipment-cooling-capacity", "The cooling capacity of zone equipment is ignored; it does not cool.", "Die Kühlleistung der Zonengeräte wird ignoriert; sie kühlen nicht."),
@@ -106,9 +107,12 @@ pub const COVERAGE_TEXTS: &[(&str, &str, &str)] = &[
     ("zone-equipment-fan-coil-inert", "Fan coils have no coils and deliver nothing.", "Gebläsekonvektoren haben keine Register und liefern nichts."),
     ("zone-equipment-as-electric-baseboard", "The equipment is simulated as an electric baseboard with its heating capacity.", "Das Gerät wird als elektrische Sockelleistenheizung mit seiner Heizleistung simuliert."),
     ("zone-without-thermostat", "The zone has a heating or cooling system but no thermostat, so it is never conditioned.", "Die Zone hat eine Heizung oder Kühlung, aber keinen Thermostat, und wird daher nie konditioniert."),
-    ("air-loop", "Air loops are ignored.", "Luftkreisläufe werden ignoriert."),
+    ("air-loop", "Air loops without a system design are ignored.", "Luftkreisläufe ohne Anlagenauslegung werden ignoriert."),
+    ("air-loop-sensible", "Air systems use constant-volume supply and previous-step return conditions; ducts, plenums and relief fans are not modelled.", "Lüftungsanlagen verwenden konstanten Volumenstrom und Abluftzustände des vorigen Zeitschritts; Kanäle, Plenen und Fortluftventilatoren werden nicht abgebildet."),
+    ("air-loop-cooling-constant", "Cooling coils use rated capacity, COP and sensible heat ratio.", "Kühlregister verwenden Nennleistung, COP und sensiblen Wärmeanteil."),
+    ("air-loop-heat-recovery", "Heat recovery is sensible only, without frost control or drive power.", "Die Wärmerückgewinnung ist nur sensibel, ohne Frostschutz und Antriebsleistung."),
     ("plant-loop", "Plant loops use a fixed pump, one capped load and no equipment models.", "Anlagenkreisläufe verwenden eine feste Pumpe, eine begrenzte Last und keine Erzeugermodelle."),
-    ("outdoor-air-system", "Outdoor air systems and economizers are ignored.", "Außenluftsysteme und Economizer werden ignoriert."),
+    ("outdoor-air-system", "Outdoor air systems without an authored air system are ignored.", "Außenluftsysteme ohne ausgelegte Lüftungsanlage werden ignoriert."),
     ("shading-transmittance", "Shading transmittance schedules are ignored; shading is opaque.", "Transmissionszeitpläne der Verschattung werden ignoriert; die Verschattung ist opak."),
     ("space-list", "Space lists are ignored.", "Raumlisten werden ignoriert."),
     ("thermal-enclosure", "Thermal enclosures are ignored; every zone is its own enclosure.", "Thermische Hüllen werden ignoriert; jede Zone ist ihre eigene Hülle."),
@@ -183,7 +187,7 @@ pub fn coverage_findings(model: &Model) -> Vec<CoverageFinding> {
     out.add("thermostat-throttle", "thermostats", Ignored, throttled);
     let humidistats: Vec<String> = model.humidistats.iter().map(|control| out.of_zone(control.zone_id, control.id)).collect();
     out.add("humidistat", "humidistats", Ignored, humidistats);
-    out.add("setpoint-manager", "setpoint_managers", Ignored, model.setpoint_managers.iter().map(|manager| manager.name.clone()));
+    out.add("setpoint-manager", "setpoint_managers", Ignored, model.setpoint_managers.iter().filter(|manager|!model.air_system_designs.iter().any(|design|design.setpoint_manager_id==manager.id)).map(|manager| manager.name.clone()));
     let ventilated: Vec<String> = model.ideal_loads.iter().filter(|ideal| ideal.outdoor_air_per_person_m3_s > 0.0 || ideal.outdoor_air_per_area_m3_s_m2 > 0.0).map(|ideal| out.of_zone(ideal.zone_id, ideal.id)).collect();
     out.add("ideal-loads-outdoor-air", "ideal_loads", Ignored, ventilated);
     let supply_limited: Vec<String> = model.ideal_loads.iter().filter(|ideal| ideal.max_heating_supply_air_temp_c != 50.0 || ideal.min_cooling_supply_air_temp_c != 13.0).map(|ideal| out.of_zone(ideal.zone_id, ideal.id)).collect();
@@ -200,9 +204,12 @@ pub fn coverage_findings(model: &Model) -> Vec<CoverageFinding> {
         (model.ideal_loads.iter().any(|ideal| ideal.zone_id == zone.id) || model.zone_equipment.iter().any(|unit| unit.zone_id == zone.id)) && !model.thermostats.iter().any(|thermostat| thermostat.zone_id == zone.id)
     });
     out.add("zone-without-thermostat", "thermostats", Ignored, uncontrolled.map(|zone| zone.name.clone()));
-    out.add("air-loop", "air_loops", Ignored, model.air_loops.iter().map(|air_loop| air_loop.name.clone()));
+    out.add("air-loop", "air_loops", Ignored, model.air_loops.iter().filter(|air_loop|!model.air_system_designs.iter().any(|design|design.air_loop_id==air_loop.id)).map(|air_loop| air_loop.name.clone()));
+    out.add("air-loop-sensible", "air_loops", Approximated, model.air_loops.iter().filter(|air_loop|model.air_system_designs.iter().any(|design|design.air_loop_id==air_loop.id)).map(|air_loop|air_loop.name.clone()));
+    out.add("air-loop-cooling-constant", "air_system_designs", Approximated, model.air_system_designs.iter().filter(|design|design.cooling.is_some()).map(|design|id(design.id)));
+    out.add("air-loop-heat-recovery", "air_system_designs", Approximated, model.air_system_designs.iter().filter(|design|design.heat_recovery_effectiveness.is_some()).map(|design|id(design.id)));
     out.add("plant-loop", "plant_loops", Approximated, model.plant_loops.iter().map(|plant| plant.name.clone()));
-    out.add("outdoor-air-system", "outdoor_air_systems", Ignored, model.outdoor_air_systems.iter().map(|system| id(system.id)));
+    out.add("outdoor-air-system", "outdoor_air_systems", Ignored, model.outdoor_air_systems.iter().filter(|system|!model.air_system_designs.iter().any(|design|design.air_loop_id==system.air_loop_id)).map(|system| id(system.id)));
     out.add("shading-transmittance", "shading_surfaces", Ignored, model.shading_surfaces.iter().filter(|shade| shade.transmittance_schedule_id.is_some()).map(|shade| shade.name.clone()));
     out.add("space-list", "space_lists", Ignored, model.space_lists.iter().map(|list| list.name.clone()));
     out.add("thermal-enclosure", "thermal_enclosures", Ignored, model.thermal_enclosures.iter().map(|enclosure| enclosure.name.clone()));

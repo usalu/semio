@@ -1,0 +1,305 @@
+{
+  "version": 1,
+  "base": {
+    "owner": {
+      "document": "doc-a",
+      "incarnation": "mount-1"
+    },
+    "table": {
+      "id": "table-a",
+      "incarnation": "table-1"
+    },
+    "rows": [
+      "r1",
+      "r2"
+    ],
+    "columns": [
+      "c1",
+      "c2"
+    ],
+    "cells": [
+      {
+        "row": "r1",
+        "column": "c1",
+        "value": "A",
+        "stamp": "v1"
+      },
+      {
+        "row": "r1",
+        "column": "c2",
+        "value": "Q",
+        "stamp": "v2"
+      },
+      {
+        "row": "r2",
+        "column": "c1",
+        "value": "A",
+        "stamp": "v3"
+      },
+      {
+        "row": "r2",
+        "column": "c2",
+        "value": "Q",
+        "stamp": "v4"
+      }
+    ]
+  },
+  "draft": {
+    "owner": {
+      "document": "doc-a",
+      "incarnation": "mount-1"
+    },
+    "table": {
+      "id": "table-a",
+      "incarnation": "table-1"
+    },
+    "row": "r1",
+    "column": "c1",
+    "expectedStamp": "v1",
+    "text": "X"
+  },
+  "cases": [
+    {
+      "name": "unchanged",
+      "events": [],
+      "result": "accepted",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "target-aba",
+      "events": [
+        {
+          "type": "write",
+          "row": "r1",
+          "column": "c1",
+          "value": "B",
+          "stamp": "v5"
+        },
+        {
+          "type": "write",
+          "row": "r1",
+          "column": "c1",
+          "value": "A",
+          "stamp": "v6"
+        }
+      ],
+      "result": "conflict"
+    },
+    {
+      "name": "equal-row-replacement",
+      "events": [
+        {
+          "type": "replaceRow",
+          "old": "r1",
+          "new": "r3",
+          "stamps": [
+            "v5",
+            "v6"
+          ]
+        }
+      ],
+      "result": "conflict"
+    },
+    {
+      "name": "equal-column-replacement",
+      "events": [
+        {
+          "type": "replaceColumn",
+          "old": "c1",
+          "new": "c3",
+          "stamps": [
+            "v5",
+            "v6"
+          ]
+        }
+      ],
+      "result": "conflict"
+    },
+    {
+      "name": "row-moved",
+      "events": [
+        {
+          "type": "moveRow",
+          "id": "r1",
+          "to": 1
+        }
+      ],
+      "result": "accepted",
+      "position": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "column-moved",
+      "events": [
+        {
+          "type": "moveColumn",
+          "id": "c1",
+          "to": 1
+        }
+      ],
+      "result": "accepted",
+      "position": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "identical-row-move",
+      "events": [
+        {
+          "type": "moveRow",
+          "id": "r2",
+          "to": 0
+        }
+      ],
+      "result": "accepted",
+      "position": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "independent-cell",
+      "events": [
+        {
+          "type": "write",
+          "row": "r2",
+          "column": "c2",
+          "value": "Y",
+          "stamp": "v5"
+        }
+      ],
+      "result": "accepted",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "other-cell-undo",
+      "events": [
+        {
+          "type": "write",
+          "row": "r2",
+          "column": "c2",
+          "value": "Y",
+          "stamp": "v5"
+        },
+        {
+          "type": "write",
+          "row": "r2",
+          "column": "c2",
+          "value": "Q",
+          "stamp": "v6"
+        }
+      ],
+      "result": "accepted",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "target-undo",
+      "events": [
+        {
+          "type": "write",
+          "row": "r1",
+          "column": "c1",
+          "value": "B",
+          "stamp": "v5"
+        },
+        {
+          "type": "write",
+          "row": "r1",
+          "column": "c1",
+          "value": "A",
+          "stamp": "v6"
+        }
+      ],
+      "result": "conflict"
+    },
+    {
+      "name": "owner-replaced-same-document",
+      "events": [
+        {
+          "type": "owner",
+          "document": "doc-a",
+          "incarnation": "mount-2"
+        }
+      ],
+      "result": "stale-owner"
+    },
+    {
+      "name": "table-recreated-same-id",
+      "events": [
+        {
+          "type": "table",
+          "id": "table-a",
+          "incarnation": "table-2"
+        }
+      ],
+      "result": "conflict"
+    },
+    {
+      "name": "delete-and-resurrect-row",
+      "events": [
+        {
+          "type": "replaceRow",
+          "old": "r1",
+          "new": "r4",
+          "stamps": [
+            "v5",
+            "v6"
+          ]
+        }
+      ],
+      "result": "conflict"
+    },
+    {
+      "name": "geometry-only",
+      "events": [
+        {
+          "type": "geometry"
+        }
+      ],
+      "result": "accepted",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "race-after-precheck",
+      "events": [],
+      "afterPrecheck": [
+        {
+          "type": "write",
+          "row": "r1",
+          "column": "c1",
+          "value": "B",
+          "stamp": "v5"
+        }
+      ],
+      "result": "conflict"
+    },
+    {
+      "name": "explicit-same-value-write",
+      "events": [
+        {
+          "type": "write",
+          "row": "r1",
+          "column": "c1",
+          "value": "A",
+          "stamp": "v5"
+        }
+      ],
+      "result": "conflict"
+    }
+  ]
+}

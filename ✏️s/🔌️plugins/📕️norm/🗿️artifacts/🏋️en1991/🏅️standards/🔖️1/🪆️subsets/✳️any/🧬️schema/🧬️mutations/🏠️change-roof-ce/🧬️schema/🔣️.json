@@ -31,10 +31,11 @@
     },
     "newCE": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
-          "en": "Exposure coefficient cE",
-          "de": "Aussetzungskoeffizient cE"
+          "en": "Exposure coefficient C_e",
+          "de": "Umgebungskoeffizient C_e"
         },
         "widget": "stepper",
         "precision": 2,

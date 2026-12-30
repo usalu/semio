@@ -1,0 +1,5 @@
+# 3D playground JSON filename
+
+Detailed JSON export no longer names a previously selected GLB/FBX representation or passes scene and variant filters to the JSON encoder. JSON remains a full model at the selected scale; detailed exports name their selected time range, while quick JSON names the scale alone. GLB and FBX retain their representation-specific names and filters.
+
+The focused red/green UI test and composed scene export suite passed 10 tests, including preservation of the Forces GLB selection. React TypeScript checking passed. Actual Chromium and WebKit downloads passed against both a live-source prototype and the static release candidate at port 18790: after selecting Forces, detailed JSON was named `staffage-playground_1-100-t0p10-0p50.json`, contained a 0.4-second animation and all three scenes; quick JSON was named `staffage-playground_1-100.json` and contained the full timeline and all scenes. `🧪️staged.cjs` accepts a candidate origin and browser engine to repeat this check.

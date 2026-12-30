@@ -1,0 +1,9118 @@
+{
+ "$schema": "../../../🧬️schema/🔣️.json#/$defs/AssetDocument",
+ "version": "semio.staffage/v2",
+ "asset": {
+  "id": "reclaimed-stone-cladding-slabs",
+  "category": "components",
+  "title": {
+   "en": "Reclaimed Stone Cladding Slabs",
+   "de": "Gebrauchte Natursteinplatten"
+  },
+  "summary": {
+   "en": "Ten dismantled travertine facade slabs of 900 x 600 x 30 mm stand on their long edges in a timber A-rack of a component exchange, leaning 8 degrees on both sides with softwood laths between them; the outermost, 38.6 kg, is the offered one. Its use shows in the soiled face with the clean ghost and the four drill holes of a removed sign, in the chipped corner and in the four anchor slots sawn into its long edges, by which it is hung again on two load-bearing and two restraint anchors under wind.",
+   "de": "Zehn ausgebaute Travertin-Fassadenplatten von 900 x 600 x 30 mm stehen auf ihren Längskanten in einem Holz-A-Bock einer Bauteilbörse, beidseits 8 Grad geneigt mit Nadelholzleisten dazwischen; die äußerste, 38.6 kg, ist die angebotene. Ihr Gebrauch zeigt sich an der verschmutzten Sichtfläche mit dem sauberen Schatten und den vier Bohrlöchern eines entfernten Schilds, an der abgeplatzten Ecke und an den vier in ihre Längskanten gesägten Ankerschlitzen, an denen sie auf zwei Trag- und zwei Halteankern unter Wind wieder aufgehängt wird."
+  },
+  "tags": [
+   {
+    "id": "component",
+    "title": {
+     "en": "component",
+     "de": "Bauteil"
+    }
+   },
+   {
+    "id": "reclaimed",
+    "title": {
+     "en": "reclaimed",
+     "de": "wiederverwendet"
+    }
+   },
+   {
+    "id": "natural-stone",
+    "title": {
+     "en": "natural stone",
+     "de": "Naturstein"
+    }
+   },
+   {
+    "id": "travertine",
+    "title": {
+     "en": "travertine",
+     "de": "Travertin"
+    }
+   },
+   {
+    "id": "cladding",
+    "title": {
+     "en": "cladding",
+     "de": "Bekleidung"
+    }
+   },
+   {
+    "id": "facade",
+    "title": {
+     "en": "facade",
+     "de": "Fassade"
+    }
+   },
+   {
+    "id": "slab",
+    "title": {
+     "en": "slab",
+     "de": "Platte"
+    }
+   },
+   {
+    "id": "a-frame-rack",
+    "title": {
+     "en": "A-frame rack",
+     "de": "A-Rahmen-Regal"
+    }
+   }
+  ],
+  "provenance": {
+   "author": "Semio staffage component authors",
+   "method": "handcrafted",
+   "created": "2026-12-23",
+   "references": [
+    {
+     "id": "din-18516-3",
+     "citation": "DIN 18516-3:2018-03 Cladding for external walls, ventilated at rear, Part 3: Natural stone, requirements, design (slabs at least 30 mm thick, fixing of each slab at four points by anchor dowels in the edges, two of them load-bearing and two restraining, dowel axis at least 2.5 slab thicknesses from the corner)."
+    },
+    {
+     "id": "din-en-1469",
+     "citation": "DIN EN 1469:2015-05 Natural stone products, slabs for cladding, requirements (dimensions, tolerances and declared properties of cladding slabs)."
+    },
+    {
+     "id": "din-en-12372",
+     "citation": "DIN EN 12372:2007-02 Natural stone test methods, determination of flexural strength under concentrated load (the test behind the flexural strength of a slab)."
+    },
+    {
+     "id": "siegesmund-stone-in-architecture",
+     "citation": "Siegesmund, S.; Snethlage, R. (eds.): Stone in Architecture. Properties, Durability. 5th ed., Berlin: Springer, 2014 (travertine: apparent density about 2.4 to 2.5 t/m3, flexural strength about 8 to 15 MPa, modulus of elasticity about 40 to 60 GPa; typical ranges, the values here are rounded estimates inside them)."
+    },
+    {
+     "id": "en-iso-10456",
+     "citation": "EN ISO 10456:2007 Building materials and products, hygrothermal properties, Table 3 (limestone, hard 2200 kg/m3: 1.7 W/mK; extra hard 2600 kg/m3: 2.3 W/mK; natural stone 1000 J/kgK; softwood 450 kg/m3, 0.13 W/mK, 1600 J/kgK)."
+    },
+    {
+     "id": "en-iso-13786",
+     "citation": "EN ISO 13786:2017 Thermal performance of building components, dynamic thermal characteristics: periodic penetration depth delta = sqrt(lambda T / (pi rho c))."
+    },
+    {
+     "id": "ashrae-fundamentals",
+     "citation": "ASHRAE Handbook Fundamentals (2021), Chapter 33 physical properties of materials: emissivity and solar absorptance of building surfaces (light stone about 0.4, weathered and soiled surfaces absorb more than new ones; typical rounded values, not table look-ups)."
+    },
+    {
+     "id": "en-1991-1-4",
+     "citation": "EN 1991-1-4:2005 Eurocode 1, Part 1-4 wind actions, Table 7.1 external pressure coefficients of vertical walls for loaded areas up to 1 m2 (cpe,1 zone A -1.4, zone D +1.0)."
+    },
+    {
+     "id": "din-en-1991-1-4-na",
+     "citation": "DIN EN 1991-1-4/NA:2010-12 German National Annex, Table NA.B.3: wind zone 2, inland, building height up to 10 m, peak velocity pressure qp = 0.65 kN/m2."
+    },
+    {
+     "id": "en-338",
+     "citation": "EN 338:2016 Structural timber, strength classes (C24: bending strength 24 MPa, mean modulus of elasticity 11 GPa, mean density 420 kg/m3)."
+    },
+    {
+     "id": "din-iso-128-50",
+     "citation": "DIN ISO 128-50:2002 Technical drawings, general principles of presentation, part 50: basic conventions for areas on sections and cuts (hatching)."
+    },
+    {
+     "id": "din-1356-1",
+     "citation": "DIN 1356-1:1995 Building drawings, part 1: types of drawings, contents and basic principles of presentation (scales, line groups)."
+    }
+   ],
+   "notes": {
+    "en": "Ventilated natural stone cladding of the 1970s and 1980s after DIN 18516-3: slabs 900 x 600 x 30 mm on four anchors in sawn edge slots 180 mm from the corners. Slab format, slot size, rack and lath dimensions are authored estimates of the typical product and of a joiner-made yard rack; material values are rounded from the cited literature, nothing is measured. Standards and literature are cited from general knowledge; the documents were not opened for this model.",
+    "de": "Hinterlüftete Natursteinbekleidung der 1970er und 1980er Jahre nach DIN 18516-3: Platten 900 x 600 x 30 mm auf vier Ankern in gesägten Kantenschlitzen 180 mm von den Ecken. Plattenformat, Schlitzgröße, Bock- und Leistenmaße sind Schätzwerte des typischen Produkts und eines vom Zimmerer gebauten Hofbocks; Stoffwerte sind aus der zitierten Literatur gerundet, nichts ist gemessen. Normen und Literatur sind aus allgemeiner Kenntnis zitiert; die Dokumente wurden für dieses Modell nicht geöffnet."
+   }
+  },
+  "dimensions": {
+   "heightM": 0.84,
+   "widthM": 0.9,
+   "depthM": 0.96,
+   "massKg": 38.63
+  },
+  "materials": [
+   {
+    "id": "travertine-weathered",
+    "title": {
+     "en": "Travertine, honed face weathered and soiled by forty years on a facade",
+     "de": "Travertin, geschliffene Sichtfläche nach vierzig Jahren an der Fassade verwittert und verschmutzt"
+    },
+    "emissivity": 0.93,
+    "solarAbsorptivity": 0.6,
+    "densityKgM3": 2400.0,
+    "conductivityWmK": 2.0,
+    "specificHeatJKgK": 1000,
+    "elasticModulusPa": 50000000000.0,
+    "strengthPa": 10000000.0,
+    "source": "authored-estimate",
+    "reference": "siegesmund-stone-in-architecture"
+   },
+   {
+    "id": "travertine-sawn",
+    "title": {
+     "en": "Travertine, sawn back and edges, light and clean",
+     "de": "Travertin, gesägte Rückseite und Kanten, hell und sauber"
+    },
+    "emissivity": 0.92,
+    "solarAbsorptivity": 0.42,
+    "densityKgM3": 2400.0,
+    "conductivityWmK": 2.0,
+    "specificHeatJKgK": 1000,
+    "elasticModulusPa": 50000000000.0,
+    "strengthPa": 10000000.0,
+    "source": "authored-estimate",
+    "reference": "siegesmund-stone-in-architecture"
+   },
+   {
+    "id": "rack-softwood",
+    "title": {
+     "en": "Weathered softwood C24 of the rack and the spacer laths",
+     "de": "Verwittertes Nadelholz C24 des Bocks und der Abstandsleisten"
+    },
+    "emissivity": 0.9,
+    "solarAbsorptivity": 0.7,
+    "densityKgM3": 450.0,
+    "conductivityWmK": 0.13,
+    "specificHeatJKgK": 1600,
+    "elasticModulusPa": 11000000000.0,
+    "strengthPa": 24000000.0,
+    "source": "literature",
+    "reference": "en-338"
+   }
+  ],
+  "rig": {
+   "kind": "structural",
+   "root": "rack",
+   "bones": [
+    {
+     "id": "rack",
+     "parent": null,
+     "title": {
+      "en": "Timber A-rack of the component exchange, softwood 100 x 80, 80 x 60 and 140 x 60 mm (yard equipment, stays on the ground; about 20 kg, not counted in the component mass)",
+      "de": "Holz-A-Bock der Bauteilbörse, Nadelholz 100 x 80, 80 x 60 und 140 x 60 mm (Hofausrüstung, bleibt am Boden; etwa 20 kg, nicht in der Bauteilmasse gezählt)"
+     },
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0,
+     "lengthM": 0.9,
+     "joint": {
+      "type": "fixed"
+     }
+    },
+    {
+     "id": "stack-a",
+     "parent": "rack",
+     "title": {
+      "en": "Four stock slabs with their spacer laths on the near side, leaning 8 degrees (stay in the rack, about 155 kg, not counted)",
+      "de": "Vier Lagerplatten mit ihren Abstandsleisten auf der vorderen Seite, 8 Grad geneigt (bleiben im Bock, etwa 155 kg, nicht gezählt)"
+     },
+     "x": 0,
+     "y": 0.11086,
+     "z": -0.2334,
+     "angleDeg": 0,
+     "twistDeg": -8.0,
+     "lengthM": 0.9,
+     "joint": {
+      "type": "fixed"
+     }
+    },
+    {
+     "id": "stack-b",
+     "parent": "rack",
+     "title": {
+      "en": "Five stock slabs with their spacer laths on the far side, leaning 8 degrees (stay in the rack, about 193 kg, not counted)",
+      "de": "Fünf Lagerplatten mit ihren Abstandsleisten auf der hinteren Seite, 8 Grad geneigt (bleiben im Bock, etwa 193 kg, nicht gezählt)"
+     },
+     "x": 0,
+     "y": 0.11378,
+     "z": 0.25419,
+     "angleDeg": 0,
+     "twistDeg": 8.0,
+     "lengthM": 0.9,
+     "joint": {
+      "type": "fixed"
+     }
+    },
+    {
+     "id": "travel",
+     "parent": "rack",
+     "title": {
+      "en": "Travel carrier (massless, moves the slab along the yard to the wall)",
+      "de": "Fahrträger (masselos, verfährt die Platte über den Hof zur Wand)"
+     },
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0,
+     "lengthM": 0,
+     "joint": {
+      "type": "prismatic",
+      "axisDeg": 0,
+      "minM": 0,
+      "maxM": 2.0
+     }
+    },
+    {
+     "id": "hoist",
+     "parent": "travel",
+     "title": {
+      "en": "Hoist carrier of the slab clamp (massless, lifts and lowers the slab)",
+      "de": "Hubträger der Plattenzange (masselos, hebt und senkt die Platte)"
+     },
+     "x": 0,
+     "y": 0,
+     "angleDeg": 0,
+     "lengthM": 0,
+     "joint": {
+      "type": "prismatic",
+      "axisDeg": 90,
+      "minM": 0,
+      "maxM": 1.2
+     }
+    },
+    {
+     "id": "pivot",
+     "parent": "hoist",
+     "title": {
+      "en": "Tilt axis along the bottom edge of the slab (rests leaning 8 degrees in the rack, plumb on the clamp and on the wall)",
+      "de": "Kippachse entlang der Unterkante der Platte (ruht 8 Grad geneigt im Bock, lotrecht an der Zange und an der Wand)"
+     },
+     "x": 0,
+     "y": 0.12547,
+     "z": -0.33738,
+     "angleDeg": 0,
+     "twistDeg": -8.0,
+     "lengthM": 0,
+     "joint": {
+      "type": "revolute",
+      "minDeg": 0,
+      "maxDeg": 0,
+      "twistMinDeg": 0,
+      "twistMaxDeg": 8.0
+     }
+    },
+    {
+     "id": "slab",
+     "parent": "pivot",
+     "title": {
+      "en": "Travertine cladding slab 900 x 600 x 30 mm, the outermost of the near side",
+      "de": "Travertin-Fassadenplatte 900 x 600 x 30 mm, die äußerste der vorderen Seite"
+     },
+     "x": 0,
+     "y": 0.3,
+     "angleDeg": 0,
+     "lengthM": 0.9,
+     "joint": {
+      "type": "fixed"
+     },
+     "mass": {
+      "kg": 38.63,
+      "comX": 0.4497,
+      "comY": -0.0002,
+      "distribution": "uniform",
+      "source": "authored-estimate",
+      "reference": "siegesmund-stone-in-architecture"
+     },
+     "section": {
+      "areaM2": 0.018,
+      "secondMomentM4": 1.35e-06,
+      "extremeFibreM": 0.015,
+      "material": "travertine-weathered",
+      "title": {
+       "en": "Slab 600 x 30 mm, bending across its thickness",
+       "de": "Platte 600 x 30 mm, Biegung über die Dicke"
+      }
+     }
+    }
+   ]
+  },
+  "anchors": [
+   {
+    "id": "seat-a",
+    "bone": "slab",
+    "x": 0.1,
+    "y": -0.3,
+    "z": 0,
+    "kind": "contact",
+    "title": {
+     "en": "Bottom edge on the seat wedge of the left trestle",
+     "de": "Unterkante auf dem Sitzkeil des linken Bocks"
+    },
+    "support": "contact",
+    "normalDeg": 90,
+    "tiltDeg": 8.0,
+    "footprintLengthM": 0.1,
+    "footprintWidthM": 0.03,
+    "frictionCoefficient": 0.5
+   },
+   {
+    "id": "seat-b",
+    "bone": "slab",
+    "x": 0.8,
+    "y": -0.3,
+    "z": 0,
+    "kind": "contact",
+    "title": {
+     "en": "Bottom edge on the seat wedge of the right trestle",
+     "de": "Unterkante auf dem Sitzkeil des rechten Bocks"
+    },
+    "support": "contact",
+    "normalDeg": 90,
+    "tiltDeg": 8.0,
+    "footprintLengthM": 0.1,
+    "footprintWidthM": 0.03,
+    "frictionCoefficient": 0.5
+   },
+   {
+    "id": "lean-a",
+    "bone": "slab",
+    "x": 0.212,
+    "y": 0,
+    "z": 0.015,
+    "kind": "contact",
+    "title": {
+     "en": "Back leaning on the left spacer lath",
+     "de": "Rückseite an der linken Abstandsleiste angelehnt"
+    },
+    "support": "contact",
+    "normalDeg": 90,
+    "tiltDeg": -82.0,
+    "footprintLengthM": 0.024,
+    "footprintWidthM": 0.6,
+    "frictionCoefficient": 0.4
+   },
+   {
+    "id": "lean-b",
+    "bone": "slab",
+    "x": 0.712,
+    "y": 0,
+    "z": 0.015,
+    "kind": "contact",
+    "title": {
+     "en": "Back leaning on the right spacer lath",
+     "de": "Rückseite an der rechten Abstandsleiste angelehnt"
+    },
+    "support": "contact",
+    "normalDeg": 90,
+    "tiltDeg": -82.0,
+    "footprintLengthM": 0.024,
+    "footprintWidthM": 0.6,
+    "frictionCoefficient": 0.4
+   },
+   {
+    "id": "clamp-grip",
+    "bone": "slab",
+    "x": 0.45,
+    "y": 0.3,
+    "z": 0,
+    "kind": "support",
+    "title": {
+     "en": "Grip of the scissor slab clamp at the middle of the top edge",
+     "de": "Griff der Scheren-Plattenzange in der Mitte der Oberkante"
+    },
+    "support": "pin"
+   },
+   {
+    "id": "bearing-anchor-a",
+    "bone": "slab",
+    "x": 0.18,
+    "y": -0.3,
+    "z": 0,
+    "kind": "support",
+    "title": {
+     "en": "Left load-bearing anchor in the bottom edge slot",
+     "de": "Linker Traganker im Schlitz der Unterkante"
+    },
+    "support": "pin"
+   },
+   {
+    "id": "bearing-anchor-b",
+    "bone": "slab",
+    "x": 0.72,
+    "y": -0.3,
+    "z": 0,
+    "kind": "support",
+    "title": {
+     "en": "Right load-bearing anchor in the bottom edge slot",
+     "de": "Rechter Traganker im Schlitz der Unterkante"
+    },
+    "support": "pin"
+   },
+   {
+    "id": "restraint-anchor-a",
+    "bone": "slab",
+    "x": 0.18,
+    "y": 0.3,
+    "z": 0,
+    "kind": "support",
+    "title": {
+     "en": "Left restraint anchor in the top edge slot (holds across the wall only)",
+     "de": "Linker Halteanker im Schlitz der Oberkante (hält nur quer zur Wand)"
+    },
+    "support": "roller",
+    "normalDeg": 90,
+    "tiltDeg": 90
+   },
+   {
+    "id": "restraint-anchor-b",
+    "bone": "slab",
+    "x": 0.72,
+    "y": 0.3,
+    "z": 0,
+    "kind": "support",
+    "title": {
+     "en": "Right restraint anchor in the top edge slot (holds across the wall only)",
+     "de": "Rechter Halteanker im Schlitz der Oberkante (hält nur quer zur Wand)"
+    },
+    "support": "roller",
+    "normalDeg": 90,
+    "tiltDeg": 90
+   },
+   {
+    "id": "wind-resultant",
+    "bone": "slab",
+    "x": 0.45,
+    "y": 0,
+    "z": -0.015,
+    "kind": "load",
+    "title": {
+     "en": "Wind resultant at the centre of the weathered face",
+     "de": "Windresultierende in der Mitte der Sichtfläche"
+    }
+   }
+  ],
+  "representations": {
+   "50": {
+    "status": "authored",
+    "denominator": 50,
+    "validRange": {
+     "minDenominator": 20,
+     "maxDenominator": 75
+    },
+    "pens": {
+     "body": 0.35,
+     "detail": 0.18,
+     "texture": 0.1,
+     "glazing": null,
+     "ground": 0.5
+    },
+    "hatches": [
+     {
+      "id": "travertine-bedding",
+      "title": {
+       "en": "Travertine, bedding and pores along the slab",
+       "de": "Travertin, Lager und Poren längs der Platte"
+      },
+      "pattern": "lines",
+      "angleDeg": 0,
+      "spacingMm": 0.9,
+      "penMm": 0.1
+     }
+    ],
+    "geometry": {
+     "elevation": [
+      {
+       "id": "post-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.06,
+       "y": 0.08,
+       "w": 0.08,
+       "h": 0.7
+      },
+      {
+       "id": "seat-wedge-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.3,
+       "filled": true,
+       "tone": 0.55,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": 0.08,
+       "w": 0.1,
+       "h": 0.05758
+      },
+      {
+       "id": "sleeper-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.4,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": 0.0,
+       "w": 0.1,
+       "h": 0.08
+      },
+      {
+       "id": "sleeper-end-grain-a",
+       "bone": "rack",
+       "role": "texture",
+       "z": 0.45,
+       "filled": false,
+       "tone": 0.3,
+       "region": "rack-timber",
+       "kind": "poly",
+       "points": [
+        [
+         0.07,
+         0.02
+        ],
+        [
+         0.1,
+         0.058
+        ],
+        [
+         0.13,
+         0.02
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "post-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.76,
+       "y": 0.08,
+       "w": 0.08,
+       "h": 0.7
+      },
+      {
+       "id": "seat-wedge-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.3,
+       "filled": true,
+       "tone": 0.55,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.75,
+       "y": 0.08,
+       "w": 0.1,
+       "h": 0.05758
+      },
+      {
+       "id": "sleeper-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.4,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.75,
+       "y": 0.0,
+       "w": 0.1,
+       "h": 0.08
+      },
+      {
+       "id": "sleeper-end-grain-b",
+       "bone": "rack",
+       "role": "texture",
+       "z": 0.45,
+       "filled": false,
+       "tone": 0.3,
+       "region": "rack-timber",
+       "kind": "poly",
+       "points": [
+        [
+         0.77,
+         0.02
+        ],
+        [
+         0.8,
+         0.058
+        ],
+        [
+         0.83,
+         0.02
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "ridge",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.5,
+       "filled": true,
+       "tone": 0.52,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": 0.78,
+       "w": 0.8,
+       "h": 0.06
+      },
+      {
+       "id": "base-rail",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.35,
+       "filled": true,
+       "tone": 0.48,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.15,
+       "y": 0.0,
+       "w": 0.6,
+       "h": 0.08
+      },
+      {
+       "id": "stock-a",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "hatch": "travertine-bedding",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3114,
+        "z1": -0.1554
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "spacer-lath-1",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.4,
+       "filled": true,
+       "tone": 0.58,
+       "region": "stock-slabs",
+       "material": "rack-softwood",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3234,
+        "z1": -0.3114
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.2,
+         0.0
+        ],
+        [
+         0.224,
+         0.0
+        ],
+        [
+         0.224,
+         0.6
+        ],
+        [
+         0.2,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "spacer-lath-2",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.4,
+       "filled": true,
+       "tone": 0.58,
+       "region": "stock-slabs",
+       "material": "rack-softwood",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3234,
+        "z1": -0.3114
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.7,
+         0.0
+        ],
+        [
+         0.724,
+         0.0
+        ],
+        [
+         0.724,
+         0.6
+        ],
+        [
+         0.7,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "hatch": "travertine-bedding",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.15519,
+        "z1": 0.35319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-back",
+       "bone": "slab",
+       "role": "body",
+       "z": 2.8,
+       "filled": true,
+       "tone": 0.82,
+       "region": "sawn-back",
+       "material": "travertine-sawn",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.31062,
+        "z1": -0.28062
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.278
+        ],
+        [
+         0.87,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-face",
+       "bone": "slab",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.66,
+       "region": "weathered-face",
+       "material": "travertine-weathered",
+       "hatch": "travertine-bedding",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.31062,
+        "z1": -0.28062
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.278
+        ],
+        [
+         0.87,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "sign-ghost",
+       "bone": "slab",
+       "role": "texture",
+       "z": 3.1,
+       "filled": true,
+       "tone": 0.8,
+       "region": "weathered-face",
+       "kind": "rect",
+       "x": 0.3,
+       "y": -0.1,
+       "w": 0.3,
+       "h": 0.2
+      },
+      {
+       "id": "drill-hole-1",
+       "bone": "slab",
+       "role": "detail",
+       "z": 3.3,
+       "filled": false,
+       "tone": 0.2,
+       "region": "weathered-face",
+       "kind": "ellipse",
+       "cx": 0.33,
+       "cy": 0.07,
+       "rx": 0.007,
+       "ry": 0.007
+      },
+      {
+       "id": "drill-hole-2",
+       "bone": "slab",
+       "role": "detail",
+       "z": 3.3,
+       "filled": false,
+       "tone": 0.2,
+       "region": "weathered-face",
+       "kind": "ellipse",
+       "cx": 0.57,
+       "cy": 0.07,
+       "rx": 0.007,
+       "ry": 0.007
+      },
+      {
+       "id": "drill-hole-3",
+       "bone": "slab",
+       "role": "detail",
+       "z": 3.3,
+       "filled": false,
+       "tone": 0.2,
+       "region": "weathered-face",
+       "kind": "ellipse",
+       "cx": 0.33,
+       "cy": -0.07,
+       "rx": 0.007,
+       "ry": 0.007
+      },
+      {
+       "id": "drill-hole-4",
+       "bone": "slab",
+       "role": "detail",
+       "z": 3.3,
+       "filled": false,
+       "tone": 0.2,
+       "region": "weathered-face",
+       "kind": "ellipse",
+       "cx": 0.57,
+       "cy": -0.07,
+       "rx": 0.007,
+       "ry": 0.007
+      },
+      {
+       "id": "soiling-streak-1",
+       "bone": "slab",
+       "role": "texture",
+       "z": 3.2,
+       "filled": false,
+       "tone": 0.35,
+       "region": "weathered-face",
+       "kind": "poly",
+       "points": [
+        [
+         0.105,
+         0.29
+        ],
+        [
+         0.11,
+         0.12
+        ],
+        [
+         0.102,
+         -0.02
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "soiling-streak-2",
+       "bone": "slab",
+       "role": "texture",
+       "z": 3.2,
+       "filled": false,
+       "tone": 0.35,
+       "region": "weathered-face",
+       "kind": "poly",
+       "points": [
+        [
+         0.245,
+         0.29
+        ],
+        [
+         0.25,
+         0.17
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "soiling-streak-3",
+       "bone": "slab",
+       "role": "texture",
+       "z": 3.2,
+       "filled": false,
+       "tone": 0.35,
+       "region": "weathered-face",
+       "kind": "poly",
+       "points": [
+        [
+         0.66,
+         0.29
+        ],
+        [
+         0.668,
+         0.08
+        ],
+        [
+         0.66,
+         -0.12
+        ],
+        [
+         0.664,
+         -0.21
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "soiling-streak-4",
+       "bone": "slab",
+       "role": "texture",
+       "z": 3.2,
+       "filled": false,
+       "tone": 0.35,
+       "region": "weathered-face",
+       "kind": "poly",
+       "points": [
+        [
+         0.8,
+         0.29
+        ],
+        [
+         0.795,
+         0.14
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "soiling-streak-5",
+       "bone": "slab",
+       "role": "texture",
+       "z": 3.2,
+       "filled": false,
+       "tone": 0.35,
+       "region": "weathered-face",
+       "kind": "poly",
+       "points": [
+        [
+         0.455,
+         -0.11
+        ],
+        [
+         0.45,
+         -0.27
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "chip-fracture",
+       "bone": "slab",
+       "role": "texture",
+       "z": 3.2,
+       "filled": false,
+       "tone": 0.3,
+       "region": "weathered-face",
+       "kind": "poly",
+       "points": [
+        [
+         0.858,
+         0.296
+        ],
+        [
+         0.886,
+         0.282
+        ],
+        [
+         0.896,
+         0.266
+        ]
+       ],
+       "closed": false
+      }
+     ],
+     "front": [
+      {
+       "id": "sleeper",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": -0.48,
+       "y": 0.0,
+       "w": 0.96,
+       "h": 0.08
+      },
+      {
+       "id": "seat-wedge-near",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.3,
+       "filled": true,
+       "tone": 0.55,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "poly",
+       "points": [
+        [
+         -0.42353,
+         0.08
+        ],
+        [
+         -0.15897,
+         0.08
+        ],
+        [
+         -0.15616,
+         0.1
+        ],
+        [
+         -0.42353,
+         0.13758
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "seat-wedge-far",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.3,
+       "filled": true,
+       "tone": 0.55,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "poly",
+       "points": [
+        [
+         0.42353,
+         0.13758
+        ],
+        [
+         0.15616,
+         0.1
+        ],
+        [
+         0.15897,
+         0.08
+        ],
+        [
+         0.42353,
+         0.08
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "post-near",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.25,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "poly",
+       "points": [
+        [
+         -0.15897,
+         0.08
+        ],
+        [
+         -0.09838,
+         0.08
+        ],
+        [
+         0.0,
+         0.78
+        ],
+        [
+         -0.06059,
+         0.78
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "post-far",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.25,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "poly",
+       "points": [
+        [
+         0.06059,
+         0.78
+        ],
+        [
+         -0.0,
+         0.78
+        ],
+        [
+         0.09838,
+         0.08
+        ],
+        [
+         0.15897,
+         0.08
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "ridge-end",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.4,
+       "filled": true,
+       "tone": 0.52,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": -0.07,
+       "y": 0.78,
+       "w": 0.14,
+       "h": 0.06
+      },
+      {
+       "id": "stock-a-1",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.78,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.1854,
+        "z1": -0.1554
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-a-2",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.78,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.2274,
+        "z1": -0.1974
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-a-3",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.78,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.2694,
+        "z1": -0.2394
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-a-4",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.78,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3114,
+        "z1": -0.2814
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "spacer-lath-a-1",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.1,
+       "filled": true,
+       "tone": 0.58,
+       "region": "stock-slabs",
+       "material": "rack-softwood",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.1974,
+        "z1": -0.1854
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.7,
+         0.0
+        ],
+        [
+         0.724,
+         0.0
+        ],
+        [
+         0.724,
+         0.6
+        ],
+        [
+         0.7,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "spacer-lath-a-2",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.1,
+       "filled": true,
+       "tone": 0.58,
+       "region": "stock-slabs",
+       "material": "rack-softwood",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.2394,
+        "z1": -0.2274
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.7,
+         0.0
+        ],
+        [
+         0.724,
+         0.0
+        ],
+        [
+         0.724,
+         0.6
+        ],
+        [
+         0.7,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "spacer-lath-a-3",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.1,
+       "filled": true,
+       "tone": 0.58,
+       "region": "stock-slabs",
+       "material": "rack-softwood",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.2814,
+        "z1": -0.2694
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.7,
+         0.0
+        ],
+        [
+         0.724,
+         0.0
+        ],
+        [
+         0.724,
+         0.6
+        ],
+        [
+         0.7,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "spacer-lath-a-4",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.1,
+       "filled": true,
+       "tone": 0.58,
+       "region": "stock-slabs",
+       "material": "rack-softwood",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3234,
+        "z1": -0.3114
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.7,
+         0.0
+        ],
+        [
+         0.724,
+         0.0
+        ],
+        [
+         0.724,
+         0.6
+        ],
+        [
+         0.7,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b-1",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.78,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.15519,
+        "z1": 0.18519
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b-2",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.78,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.19719,
+        "z1": 0.22719
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b-3",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.78,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.23919,
+        "z1": 0.26919
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b-4",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.78,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.28119,
+        "z1": 0.31119
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b-5",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.78,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.32319,
+        "z1": 0.35319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "spacer-lath-b-1",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.1,
+       "filled": true,
+       "tone": 0.58,
+       "region": "stock-slabs",
+       "material": "rack-softwood",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.18519,
+        "z1": 0.19719
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.7,
+         0.0
+        ],
+        [
+         0.724,
+         0.0
+        ],
+        [
+         0.724,
+         0.6
+        ],
+        [
+         0.7,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "spacer-lath-b-2",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.1,
+       "filled": true,
+       "tone": 0.58,
+       "region": "stock-slabs",
+       "material": "rack-softwood",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.22719,
+        "z1": 0.23919
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.7,
+         0.0
+        ],
+        [
+         0.724,
+         0.0
+        ],
+        [
+         0.724,
+         0.6
+        ],
+        [
+         0.7,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "spacer-lath-b-3",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.1,
+       "filled": true,
+       "tone": 0.58,
+       "region": "stock-slabs",
+       "material": "rack-softwood",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.26919,
+        "z1": 0.28119
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.7,
+         0.0
+        ],
+        [
+         0.724,
+         0.0
+        ],
+        [
+         0.724,
+         0.6
+        ],
+        [
+         0.7,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "spacer-lath-b-4",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.1,
+       "filled": true,
+       "tone": 0.58,
+       "region": "stock-slabs",
+       "material": "rack-softwood",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.31119,
+        "z1": 0.32319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.7,
+         0.0
+        ],
+        [
+         0.724,
+         0.0
+        ],
+        [
+         0.724,
+         0.6
+        ],
+        [
+         0.7,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-edge",
+       "bone": "slab",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.7,
+       "regions": [
+        "weathered-face",
+        "sawn-back"
+       ],
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.31062,
+        "z1": -0.28062
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.278
+        ],
+        [
+         0.87,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      }
+     ],
+     "plan": [
+      {
+       "id": "sleeper-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": -0.48,
+       "w": 0.1,
+       "h": 0.96
+      },
+      {
+       "id": "seat-wedge-near-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.3,
+       "filled": true,
+       "tone": 0.55,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": -0.42353,
+       "w": 0.1,
+       "h": 0.26456
+      },
+      {
+       "id": "seat-wedge-far-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.3,
+       "filled": true,
+       "tone": 0.55,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": 0.15897,
+       "w": 0.1,
+       "h": 0.26456
+      },
+      {
+       "id": "post-near-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.35,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.06,
+       "y": -0.15897,
+       "w": 0.08,
+       "h": 0.15897
+      },
+      {
+       "id": "post-far-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.35,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.06,
+       "y": -0.0,
+       "w": 0.08,
+       "h": 0.15897
+      },
+      {
+       "id": "sleeper-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.75,
+       "y": -0.48,
+       "w": 0.1,
+       "h": 0.96
+      },
+      {
+       "id": "seat-wedge-near-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.3,
+       "filled": true,
+       "tone": 0.55,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.75,
+       "y": -0.42353,
+       "w": 0.1,
+       "h": 0.26456
+      },
+      {
+       "id": "seat-wedge-far-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.3,
+       "filled": true,
+       "tone": 0.55,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.75,
+       "y": 0.15897,
+       "w": 0.1,
+       "h": 0.26456
+      },
+      {
+       "id": "post-near-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.35,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.76,
+       "y": -0.15897,
+       "w": 0.08,
+       "h": 0.15897
+      },
+      {
+       "id": "post-far-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.35,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.76,
+       "y": -0.0,
+       "w": 0.08,
+       "h": 0.15897
+      },
+      {
+       "id": "ridge",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.6,
+       "filled": true,
+       "tone": 0.52,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": -0.07,
+       "w": 0.8,
+       "h": 0.14
+      },
+      {
+       "id": "base-rail-near",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.25,
+       "filled": true,
+       "tone": 0.48,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.15,
+       "y": -0.42,
+       "w": 0.6,
+       "h": 0.06
+      },
+      {
+       "id": "base-rail-far",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.25,
+       "filled": true,
+       "tone": 0.48,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.15,
+       "y": 0.36,
+       "w": 0.6,
+       "h": 0.06
+      },
+      {
+       "id": "stock-a-1",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.7,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.1854,
+        "z1": -0.1554
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-a-2",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.7799999999999999,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.2274,
+        "z1": -0.1974
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-a-3",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.7,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.2694,
+        "z1": -0.2394
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-a-4",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.7799999999999999,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3114,
+        "z1": -0.2814
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-joint-a-1",
+       "bone": "rack",
+       "role": "detail",
+       "z": 2.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.1083
+        ],
+        [
+         0.9,
+         -0.1083
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-a-2",
+       "bone": "rack",
+       "role": "detail",
+       "z": 2.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.14989
+        ],
+        [
+         0.9,
+         -0.14989
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-a-3",
+       "bone": "rack",
+       "role": "detail",
+       "z": 2.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.19149
+        ],
+        [
+         0.9,
+         -0.19149
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "anchor-slot-a-1-1",
+       "bone": "stack-a",
+       "role": "detail",
+       "z": 2.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.1744,
+        "z1": -0.1664
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.14,
+         0.57
+        ],
+        [
+         0.22,
+         0.57
+        ],
+        [
+         0.22,
+         0.6
+        ],
+        [
+         0.14,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-a-1-2",
+       "bone": "stack-a",
+       "role": "detail",
+       "z": 2.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.1744,
+        "z1": -0.1664
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.68,
+         0.57
+        ],
+        [
+         0.76,
+         0.57
+        ],
+        [
+         0.76,
+         0.6
+        ],
+        [
+         0.68,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-a-2-1",
+       "bone": "stack-a",
+       "role": "detail",
+       "z": 2.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.2164,
+        "z1": -0.2084
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.14,
+         0.57
+        ],
+        [
+         0.22,
+         0.57
+        ],
+        [
+         0.22,
+         0.6
+        ],
+        [
+         0.14,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-a-2-2",
+       "bone": "stack-a",
+       "role": "detail",
+       "z": 2.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.2164,
+        "z1": -0.2084
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.68,
+         0.57
+        ],
+        [
+         0.76,
+         0.57
+        ],
+        [
+         0.76,
+         0.6
+        ],
+        [
+         0.68,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-a-3-1",
+       "bone": "stack-a",
+       "role": "detail",
+       "z": 2.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.2584,
+        "z1": -0.2504
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.14,
+         0.57
+        ],
+        [
+         0.22,
+         0.57
+        ],
+        [
+         0.22,
+         0.6
+        ],
+        [
+         0.14,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-a-3-2",
+       "bone": "stack-a",
+       "role": "detail",
+       "z": 2.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.2584,
+        "z1": -0.2504
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.68,
+         0.57
+        ],
+        [
+         0.76,
+         0.57
+        ],
+        [
+         0.76,
+         0.6
+        ],
+        [
+         0.68,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-a-4-1",
+       "bone": "stack-a",
+       "role": "detail",
+       "z": 2.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3004,
+        "z1": -0.2924
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.14,
+         0.57
+        ],
+        [
+         0.22,
+         0.57
+        ],
+        [
+         0.22,
+         0.6
+        ],
+        [
+         0.14,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-a-4-2",
+       "bone": "stack-a",
+       "role": "detail",
+       "z": 2.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3004,
+        "z1": -0.2924
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.68,
+         0.57
+        ],
+        [
+         0.76,
+         0.57
+        ],
+        [
+         0.76,
+         0.6
+        ],
+        [
+         0.68,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b-1",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.7,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.15519,
+        "z1": 0.18519
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b-2",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.7799999999999999,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.19719,
+        "z1": 0.22719
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b-3",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.7,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.23919,
+        "z1": 0.26919
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b-4",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.7799999999999999,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.28119,
+        "z1": 0.31119
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b-5",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.7,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.32319,
+        "z1": 0.35319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-joint-b-1",
+       "bone": "rack",
+       "role": "detail",
+       "z": 1.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.1083
+        ],
+        [
+         0.9,
+         0.1083
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-b-2",
+       "bone": "rack",
+       "role": "detail",
+       "z": 1.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.14989
+        ],
+        [
+         0.9,
+         0.14989
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-b-3",
+       "bone": "rack",
+       "role": "detail",
+       "z": 1.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.19149
+        ],
+        [
+         0.9,
+         0.19149
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-b-4",
+       "bone": "rack",
+       "role": "detail",
+       "z": 1.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.23308
+        ],
+        [
+         0.9,
+         0.23308
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "anchor-slot-b-1-1",
+       "bone": "stack-b",
+       "role": "detail",
+       "z": 1.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.16619,
+        "z1": 0.17419
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.14,
+         0.57
+        ],
+        [
+         0.22,
+         0.57
+        ],
+        [
+         0.22,
+         0.6
+        ],
+        [
+         0.14,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-b-1-2",
+       "bone": "stack-b",
+       "role": "detail",
+       "z": 1.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.16619,
+        "z1": 0.17419
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.68,
+         0.57
+        ],
+        [
+         0.76,
+         0.57
+        ],
+        [
+         0.76,
+         0.6
+        ],
+        [
+         0.68,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-b-2-1",
+       "bone": "stack-b",
+       "role": "detail",
+       "z": 1.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.20819,
+        "z1": 0.21619
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.14,
+         0.57
+        ],
+        [
+         0.22,
+         0.57
+        ],
+        [
+         0.22,
+         0.6
+        ],
+        [
+         0.14,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-b-2-2",
+       "bone": "stack-b",
+       "role": "detail",
+       "z": 1.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.20819,
+        "z1": 0.21619
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.68,
+         0.57
+        ],
+        [
+         0.76,
+         0.57
+        ],
+        [
+         0.76,
+         0.6
+        ],
+        [
+         0.68,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-b-3-1",
+       "bone": "stack-b",
+       "role": "detail",
+       "z": 1.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.25019,
+        "z1": 0.25819
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.14,
+         0.57
+        ],
+        [
+         0.22,
+         0.57
+        ],
+        [
+         0.22,
+         0.6
+        ],
+        [
+         0.14,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-b-3-2",
+       "bone": "stack-b",
+       "role": "detail",
+       "z": 1.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.25019,
+        "z1": 0.25819
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.68,
+         0.57
+        ],
+        [
+         0.76,
+         0.57
+        ],
+        [
+         0.76,
+         0.6
+        ],
+        [
+         0.68,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-b-4-1",
+       "bone": "stack-b",
+       "role": "detail",
+       "z": 1.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.29219,
+        "z1": 0.30019
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.14,
+         0.57
+        ],
+        [
+         0.22,
+         0.57
+        ],
+        [
+         0.22,
+         0.6
+        ],
+        [
+         0.14,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-b-4-2",
+       "bone": "stack-b",
+       "role": "detail",
+       "z": 1.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.29219,
+        "z1": 0.30019
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.68,
+         0.57
+        ],
+        [
+         0.76,
+         0.57
+        ],
+        [
+         0.76,
+         0.6
+        ],
+        [
+         0.68,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-b-5-1",
+       "bone": "stack-b",
+       "role": "detail",
+       "z": 1.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.33419,
+        "z1": 0.34219
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.14,
+         0.57
+        ],
+        [
+         0.22,
+         0.57
+        ],
+        [
+         0.22,
+         0.6
+        ],
+        [
+         0.14,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-b-5-2",
+       "bone": "stack-b",
+       "role": "detail",
+       "z": 1.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.33419,
+        "z1": 0.34219
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.68,
+         0.57
+        ],
+        [
+         0.76,
+         0.57
+        ],
+        [
+         0.76,
+         0.6
+        ],
+        [
+         0.68,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-edge",
+       "bone": "slab",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.7,
+       "regions": [
+        "weathered-face",
+        "sawn-back"
+       ],
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.31062,
+        "z1": -0.28062
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.278
+        ],
+        [
+         0.87,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-1",
+       "bone": "slab",
+       "role": "detail",
+       "z": 3.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "sawn-back",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.29962,
+        "z1": -0.29162
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.14,
+         0.27
+        ],
+        [
+         0.22,
+         0.27
+        ],
+        [
+         0.22,
+         0.3
+        ],
+        [
+         0.14,
+         0.3
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "anchor-slot-2",
+       "bone": "slab",
+       "role": "detail",
+       "z": 3.2,
+       "filled": true,
+       "tone": 0.25,
+       "region": "sawn-back",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.29962,
+        "z1": -0.29162
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.68,
+         0.27
+        ],
+        [
+         0.76,
+         0.27
+        ],
+        [
+         0.76,
+         0.3
+        ],
+        [
+         0.68,
+         0.3
+        ]
+       ],
+       "closed": true
+      }
+     ]
+    },
+    "decisions": {
+     "silhouette": {
+      "en": "Side elevation: the soiled face of the offered slab 900 x 600 mm (18 x 12 mm on paper) leaning 8 degrees on the near side of the rack, over the two sleepers with their seat wedges, the base rail and the ridge above. Front elevation: the A of the two posts on the sleeper with five slab edges leaning on each side, the laths in the gaps. Plan: the top edges of the ten leaning slabs on both sides of the ridge over the sleepers and rails.",
+      "de": "Seitenansicht: die verschmutzte Sichtfläche der angebotenen Platte 900 x 600 mm (18 x 12 mm auf dem Papier), 8 Grad geneigt auf der vorderen Seite des Bocks, über den beiden Schwellen mit ihren Sitzkeilen, dem Fußriegel und dem First darüber. Vorderansicht: das A der beiden Pfosten auf der Schwelle mit je fünf angelehnten Plattenkanten, die Leisten in den Spalten. Draufsicht: die Oberkanten der zehn geneigten Platten beidseits des Firsts über Schwellen und Riegeln."
+     },
+     "retained": {
+      "en": "The chipped top corner with its fracture line, the four drill holes and the clean ghost of the removed sign, five soiling streaks below the old joints, the anchor slots in the top edges of all ten slabs and a stroke at every joint between two stock slabs in the plan, the spacer laths, the end grain of the sleepers.",
+      "de": "Die abgeplatzte obere Ecke mit ihrer Bruchlinie, die vier Bohrlöcher und der saubere Schatten des entfernten Schilds, fünf Schmutzläufer unter den alten Fugen, die Ankerschlitze in den Oberkanten aller zehn Platten und ein Strich an jeder Fuge zwischen zwei Lagerplatten in der Draufsicht, die Abstandsleisten, das Hirnholz der Schwellen."
+     },
+     "merged": {
+      "en": "The sawn back is drawn as the hidden back cell of the slab; in the side elevation each stock pack is one cell behind the offered slab, so it shows when the slab is lifted.",
+      "de": "Die gesägte Rückseite ist als verdeckte Rückzelle der Platte gezeichnet; in der Seitenansicht ist jedes Lagerpaket eine Zelle hinter der angebotenen Platte, damit es beim Anheben erscheint."
+     },
+     "omitted": {
+      "en": "Single pores of the travertine (hatch instead), the slots of the bottom edges, the nails of the rack.",
+      "de": "Einzelne Poren des Travertins (stattdessen Schraffur), die Schlitze der Unterkanten, die Nägel des Bocks."
+     },
+     "thinElements": {
+      "en": "Slab edges are 0.6 mm and the lath gaps 0.24 mm wide on paper at true size; the slots (1.6 x 0.16 mm) are filled dark cells.",
+      "de": "Plattenkanten sind auf dem Papier 0,6 mm und die Leistenspalte 0,24 mm breit in wahrer Größe; die Schlitze (1,6 x 0,16 mm) sind dunkel gefüllte Zellen."
+     },
+     "hatching": {
+      "en": "Horizontal lines of 0.9 mm for the bedding of the travertine on the faces (DIN ISO 128-50); timber by tone.",
+      "de": "Waagerechte Linien mit 0,9 mm für das Lager des Travertins auf den Flächen (DIN ISO 128-50); Holz über den Tonwert."
+     },
+     "styles": {
+      "en": "Outline 0.35 mm, details 0.18 mm, texture 0.1 mm; stone light, the soiled face a step darker, timber mid grey.",
+      "de": "Kontur 0,35 mm, Details 0,18 mm, Textur 0,1 mm; Stein hell, die verschmutzte Fläche eine Stufe dunkler, Holz mittelgrau."
+     },
+     "overlays": {
+      "en": "Each thermal region has its own cell: weathered face, sawn back (back cell), the stock packs with their laths, the rack timber.",
+      "de": "Jede thermische Region hat ihre eigene Zelle: Sichtfläche, gesägte Rückseite (Rückzelle), die Lagerpakete mit ihren Leisten, das Bockholz."
+     }
+    }
+   },
+   "100": {
+    "status": "authored",
+    "denominator": 100,
+    "validRange": {
+     "minDenominator": 75,
+     "maxDenominator": 150
+    },
+    "pens": {
+     "body": 0.25,
+     "detail": 0.13,
+     "texture": 0.1,
+     "glazing": null,
+     "ground": 0.35
+    },
+    "hatches": [
+     {
+      "id": "travertine-bedding",
+      "title": {
+       "en": "Travertine, bedding along the slab",
+       "de": "Travertin, Lager längs der Platte"
+      },
+      "pattern": "lines",
+      "angleDeg": 0,
+      "spacingMm": 0.7,
+      "penMm": 0.1
+     }
+    ],
+    "geometry": {
+     "elevation": [
+      {
+       "id": "trestle-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": 0.0,
+       "w": 0.1,
+       "h": 0.78
+      },
+      {
+       "id": "trestle-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.75,
+       "y": 0.0,
+       "w": 0.1,
+       "h": 0.78
+      },
+      {
+       "id": "ridge",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.5,
+       "filled": true,
+       "tone": 0.52,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": 0.78,
+       "w": 0.8,
+       "h": 0.06
+      },
+      {
+       "id": "base-rail",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.35,
+       "filled": true,
+       "tone": 0.48,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.15,
+       "y": 0.0,
+       "w": 0.6,
+       "h": 0.08
+      },
+      {
+       "id": "stock-a",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "hatch": "travertine-bedding",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3114,
+        "z1": -0.1554
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "hatch": "travertine-bedding",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.15519,
+        "z1": 0.35319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-back",
+       "bone": "slab",
+       "role": "body",
+       "z": 2.8,
+       "filled": true,
+       "tone": 0.82,
+       "region": "sawn-back",
+       "material": "travertine-sawn",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.31062,
+        "z1": -0.26862
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.278
+        ],
+        [
+         0.87,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-face",
+       "bone": "slab",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.66,
+       "region": "weathered-face",
+       "material": "travertine-weathered",
+       "hatch": "travertine-bedding",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.31062,
+        "z1": -0.26862
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.278
+        ],
+        [
+         0.87,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "sign-ghost",
+       "bone": "slab",
+       "role": "texture",
+       "z": 3.1,
+       "filled": true,
+       "tone": 0.8,
+       "region": "weathered-face",
+       "kind": "rect",
+       "x": 0.3,
+       "y": -0.1,
+       "w": 0.3,
+       "h": 0.2
+      },
+      {
+       "id": "drill-hole-1",
+       "bone": "slab",
+       "role": "detail",
+       "z": 3.3,
+       "filled": false,
+       "tone": 0.2,
+       "region": "weathered-face",
+       "kind": "ellipse",
+       "cx": 0.33,
+       "cy": 0.07,
+       "rx": 0.007,
+       "ry": 0.007
+      },
+      {
+       "id": "drill-hole-2",
+       "bone": "slab",
+       "role": "detail",
+       "z": 3.3,
+       "filled": false,
+       "tone": 0.2,
+       "region": "weathered-face",
+       "kind": "ellipse",
+       "cx": 0.57,
+       "cy": 0.07,
+       "rx": 0.007,
+       "ry": 0.007
+      },
+      {
+       "id": "drill-hole-3",
+       "bone": "slab",
+       "role": "detail",
+       "z": 3.3,
+       "filled": false,
+       "tone": 0.2,
+       "region": "weathered-face",
+       "kind": "ellipse",
+       "cx": 0.33,
+       "cy": -0.07,
+       "rx": 0.007,
+       "ry": 0.007
+      },
+      {
+       "id": "drill-hole-4",
+       "bone": "slab",
+       "role": "detail",
+       "z": 3.3,
+       "filled": false,
+       "tone": 0.2,
+       "region": "weathered-face",
+       "kind": "ellipse",
+       "cx": 0.57,
+       "cy": -0.07,
+       "rx": 0.007,
+       "ry": 0.007
+      },
+      {
+       "id": "soiling-streak-1",
+       "bone": "slab",
+       "role": "texture",
+       "z": 3.2,
+       "filled": false,
+       "tone": 0.35,
+       "region": "weathered-face",
+       "kind": "poly",
+       "points": [
+        [
+         0.108,
+         0.285
+        ],
+        [
+         0.104,
+         0.0
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "soiling-streak-2",
+       "bone": "slab",
+       "role": "texture",
+       "z": 3.2,
+       "filled": false,
+       "tone": 0.35,
+       "region": "weathered-face",
+       "kind": "poly",
+       "points": [
+        [
+         0.664,
+         0.285
+        ],
+        [
+         0.662,
+         -0.2
+        ]
+       ],
+       "closed": false
+      }
+     ],
+     "front": [
+      {
+       "id": "trestle",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "path",
+       "d": "M -0.48 0.0 L 0.48 0.0 L 0.48 0.08 L 0.42353 0.08 L 0.42353 0.13758 L 0.15616 0.1 L 0.06059 0.78 L -0.06059 0.78 L -0.15616 0.1 L -0.42353 0.13758 L -0.42353 0.08 L -0.48 0.08 Z M -0.09838 0.08 L 0.09838 0.08 L 0.00562 0.74 L -0.00562 0.74 Z"
+      },
+      {
+       "id": "ridge-end",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.4,
+       "filled": true,
+       "tone": 0.52,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": -0.07,
+       "y": 0.78,
+       "w": 0.14,
+       "h": 0.06
+      },
+      {
+       "id": "stock-a",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3114,
+        "z1": -0.1554
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-joint-a-1",
+       "bone": "rack",
+       "role": "detail",
+       "z": 2.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         -0.19181,
+         0.10501
+        ],
+        [
+         -0.1083,
+         0.69917
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-a-2",
+       "bone": "rack",
+       "role": "detail",
+       "z": 2.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         -0.2334,
+         0.11086
+        ],
+        [
+         -0.14989,
+         0.70502
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-a-3",
+       "bone": "rack",
+       "role": "detail",
+       "z": 2.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         -0.27499,
+         0.1167
+        ],
+        [
+         -0.19149,
+         0.71086
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "stock-b",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.15519,
+        "z1": 0.35319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-joint-b-1",
+       "bone": "rack",
+       "role": "detail",
+       "z": 1.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.19181,
+         0.10501
+        ],
+        [
+         0.1083,
+         0.69917
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-b-2",
+       "bone": "rack",
+       "role": "detail",
+       "z": 1.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.2334,
+         0.11086
+        ],
+        [
+         0.14989,
+         0.70502
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-b-3",
+       "bone": "rack",
+       "role": "detail",
+       "z": 1.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.27499,
+         0.1167
+        ],
+        [
+         0.19149,
+         0.71086
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-b-4",
+       "bone": "rack",
+       "role": "detail",
+       "z": 1.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.31658,
+         0.12255
+        ],
+        [
+         0.23308,
+         0.71671
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-edge",
+       "bone": "slab",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.7,
+       "regions": [
+        "weathered-face",
+        "sawn-back"
+       ],
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.31062,
+        "z1": -0.26862
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.278
+        ],
+        [
+         0.87,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      }
+     ],
+     "plan": [
+      {
+       "id": "trestle-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": -0.48,
+       "w": 0.1,
+       "h": 0.96
+      },
+      {
+       "id": "trestle-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.75,
+       "y": -0.48,
+       "w": 0.1,
+       "h": 0.96
+      },
+      {
+       "id": "ridge",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.6,
+       "filled": true,
+       "tone": 0.52,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": -0.07,
+       "w": 0.8,
+       "h": 0.14
+      },
+      {
+       "id": "base-rail-near",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.25,
+       "filled": true,
+       "tone": 0.48,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.15,
+       "y": -0.42,
+       "w": 0.6,
+       "h": 0.06
+      },
+      {
+       "id": "base-rail-far",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.25,
+       "filled": true,
+       "tone": 0.48,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.15,
+       "y": 0.36,
+       "w": 0.6,
+       "h": 0.06
+      },
+      {
+       "id": "stock-a",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3114,
+        "z1": -0.1554
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-joint-a-1",
+       "bone": "rack",
+       "role": "detail",
+       "z": 2.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.1083
+        ],
+        [
+         0.9,
+         -0.1083
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-a-2",
+       "bone": "rack",
+       "role": "detail",
+       "z": 2.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.14989
+        ],
+        [
+         0.9,
+         -0.14989
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-a-3",
+       "bone": "rack",
+       "role": "detail",
+       "z": 2.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.19149
+        ],
+        [
+         0.9,
+         -0.19149
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "stock-b",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.15519,
+        "z1": 0.35319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-joint-b-1",
+       "bone": "rack",
+       "role": "detail",
+       "z": 1.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.1083
+        ],
+        [
+         0.9,
+         0.1083
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-b-2",
+       "bone": "rack",
+       "role": "detail",
+       "z": 1.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.14989
+        ],
+        [
+         0.9,
+         0.14989
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-b-3",
+       "bone": "rack",
+       "role": "detail",
+       "z": 1.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.19149
+        ],
+        [
+         0.9,
+         0.19149
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-joint-b-4",
+       "bone": "rack",
+       "role": "detail",
+       "z": 1.3,
+       "filled": false,
+       "tone": 0.25,
+       "region": "stock-slabs",
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.23308
+        ],
+        [
+         0.9,
+         0.23308
+        ]
+       ],
+       "closed": false
+      },
+      {
+       "id": "slab-edge",
+       "bone": "slab",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.7,
+       "regions": [
+        "weathered-face",
+        "sawn-back"
+       ],
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.31062,
+        "z1": -0.26862
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.278
+        ],
+        [
+         0.87,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      }
+     ]
+    },
+    "decisions": {
+     "silhouette": {
+      "en": "The slab face 9 x 6 mm on paper with the chipped corner over two trestle posts, rail and ridge; front: one A-shaped trestle outline with its void, each pack as one cell with a stroke at every joint between two slabs and the offered slab as its own strip; plan: the two packs with their joint strokes and the slab strip over trestles, ridge and rails.",
+      "de": "Die Plattenfläche 9 x 6 mm auf dem Papier mit der abgeplatzten Ecke über zwei Bockpfosten, Riegel und First; Vorderansicht: ein A-förmiger Bockumriss mit seiner Öffnung, jedes Paket als eine Zelle mit einem Strich an jeder Fuge zwischen zwei Platten und die angebotene Platte als eigener Streifen; Draufsicht: die beiden Pakete mit ihren Fugenstrichen und der Plattenstreifen über Böcken, First und Riegeln."
+     },
+     "retained": {
+      "en": "The chipped corner, the sign ghost with its four drill holes as small circles, two soiling streaks.",
+      "de": "Die abgeplatzte Ecke, der Schildschatten mit seinen vier Bohrlöchern als kleine Kreise, zwei Schmutzläufer."
+     },
+     "merged": {
+      "en": "Sleeper, wedges and posts of a trestle are one outline in the front view and one bar in elevation and plan.",
+      "de": "Schwelle, Keile und Pfosten eines Bocks sind in der Vorderansicht ein Umriss und in Seitenansicht und Draufsicht ein Balken."
+     },
+     "omitted": {
+      "en": "The spacer laths, the anchor slots, the fracture line, the end grain.",
+      "de": "Die Abstandsleisten, die Ankerschlitze, die Bruchlinie, das Hirnholz."
+     },
+     "thinElements": {
+      "en": "The 12 mm gaps (0.08 mm at 1:150) cannot print as gaps: each is one stroke on its centre line, and the offered slab is 42 mm wide, closed over the lath gap behind it, in the drawing and in the 3D model.",
+      "de": "Die 12-mm-Spalte (0,08 mm bei 1:150) sind als Spalte nicht druckbar: jeder ist ein Strich auf seiner Mittellinie, und die angebotene Platte ist 42 mm breit, über den Leistenspalt hinter ihr geschlossen, in der Zeichnung und im 3D-Modell."
+     },
+     "hatching": {
+      "en": "Bedding lines of 0.7 mm on the faces.",
+      "de": "Lagerlinien mit 0,7 mm auf den Flächen."
+     },
+     "styles": {
+      "en": "Outline 0.25 mm, details 0.13 mm, texture 0.1 mm.",
+      "de": "Kontur 0,25 mm, Details 0,13 mm, Textur 0,1 mm."
+     },
+     "overlays": {
+      "en": "Regions as at 1:50.",
+      "de": "Regionen wie bei 1:50."
+     }
+    }
+   },
+   "200": {
+    "status": "authored",
+    "denominator": 200,
+    "validRange": {
+     "minDenominator": 150,
+     "maxDenominator": 350
+    },
+    "pens": {
+     "body": 0.18,
+     "detail": 0.1,
+     "texture": null,
+     "glazing": null,
+     "ground": 0.25
+    },
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {
+       "id": "trestle-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": 0.0,
+       "w": 0.1,
+       "h": 0.78
+      },
+      {
+       "id": "trestle-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.75,
+       "y": 0.0,
+       "w": 0.1,
+       "h": 0.78
+      },
+      {
+       "id": "ridge",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.5,
+       "filled": true,
+       "tone": 0.52,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": 0.78,
+       "w": 0.8,
+       "h": 0.06
+      },
+      {
+       "id": "base-rail",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.35,
+       "filled": true,
+       "tone": 0.48,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.15,
+       "y": 0.0,
+       "w": 0.6,
+       "h": 0.08
+      },
+      {
+       "id": "stock-a",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3114,
+        "z1": -0.1554
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.15519,
+        "z1": 0.35319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-back",
+       "bone": "slab",
+       "role": "body",
+       "z": 2.8,
+       "filled": true,
+       "tone": 0.82,
+       "region": "sawn-back",
+       "material": "travertine-sawn",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.31062,
+        "z1": -0.26862
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-face",
+       "bone": "slab",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.68,
+       "region": "weathered-face",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.31062,
+        "z1": -0.26862
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      }
+     ],
+     "front": [
+      {
+       "id": "trestle",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "path",
+       "d": "M -0.48 0.0 L 0.48 0.0 L 0.48 0.08 L 0.42353 0.13758 L 0.15616 0.1 L 0.06059 0.78 L -0.06059 0.78 L -0.15616 0.1 L -0.42353 0.13758 L -0.48 0.08 Z M -0.09838 0.08 L 0.09838 0.08 L 0.00562 0.74 L -0.00562 0.74 Z"
+      },
+      {
+       "id": "ridge-end",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.4,
+       "filled": true,
+       "tone": 0.52,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": -0.07,
+       "y": 0.78,
+       "w": 0.14,
+       "h": 0.06
+      },
+      {
+       "id": "stock-a",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3114,
+        "z1": -0.1554
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.15519,
+        "z1": 0.35319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-edge",
+       "bone": "slab",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.7,
+       "regions": [
+        "weathered-face",
+        "sawn-back"
+       ],
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.31062,
+        "z1": -0.26862
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      }
+     ],
+     "plan": [
+      {
+       "id": "trestle-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": -0.48,
+       "w": 0.1,
+       "h": 0.96
+      },
+      {
+       "id": "trestle-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.75,
+       "y": -0.48,
+       "w": 0.1,
+       "h": 0.96
+      },
+      {
+       "id": "ridge",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.6,
+       "filled": true,
+       "tone": 0.52,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": -0.07,
+       "w": 0.8,
+       "h": 0.14
+      },
+      {
+       "id": "base-rail-near",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.25,
+       "filled": true,
+       "tone": 0.48,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.15,
+       "y": -0.42,
+       "w": 0.6,
+       "h": 0.06
+      },
+      {
+       "id": "base-rail-far",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.25,
+       "filled": true,
+       "tone": 0.48,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.15,
+       "y": 0.36,
+       "w": 0.6,
+       "h": 0.06
+      },
+      {
+       "id": "stock-a",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3114,
+        "z1": -0.1554
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.15519,
+        "z1": 0.35319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-edge",
+       "bone": "slab",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.7,
+       "regions": [
+        "weathered-face",
+        "sawn-back"
+       ],
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.31062,
+        "z1": -0.26862
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      }
+     ]
+    },
+    "decisions": {
+     "silhouette": {
+      "en": "The slab face 4.5 x 3 mm on paper as a plain rectangle; front: the trestle outline with the two pack blocks and the offered slab as a strip of 0.21 mm closed against its pack; plan: two pack bands and the slab strip beside the ridge.",
+      "de": "Die Plattenfläche 4,5 x 3 mm auf dem Papier als glattes Rechteck; Vorderansicht: der Bockumriss mit den beiden Paketblöcken und der angebotenen Platte als Streifen von 0,21 mm, am Paket anliegend; Draufsicht: zwei Paketbänder und der Plattenstreifen neben dem First."
+     },
+     "retained": {
+      "en": "The lean of slabs and posts, the void of the trestle, ridge and rails, the offered slab apart from its pack by its own tone.",
+      "de": "Die Neigung von Platten und Pfosten, die Öffnung des Bocks, First und Riegel, die angebotene Platte über ihren eigenen Tonwert vom Paket abgesetzt."
+     },
+     "merged": {
+      "en": "The stock slabs of each side are one block; the wedges merge into the sloped trestle outline.",
+      "de": "Die Lagerplatten jeder Seite sind ein Block; die Keile gehen im geneigten Bockumriss auf."
+     },
+     "omitted": {
+      "en": "Chip, drill holes, sign ghost, streaks, laths and gaps, the hatch.",
+      "de": "Abplatzung, Bohrlöcher, Schildschatten, Schmutzläufer, Leisten und Spalte, die Schraffur."
+     },
+     "thinElements": {
+      "en": "The offered slab is widened from 30 to 42 mm by the lath gap behind it.",
+      "de": "Die angebotene Platte ist um den Leistenspalt hinter ihr von 30 auf 42 mm verbreitert."
+     },
+     "hatching": {
+      "en": "No hatch: the faces read by their tone.",
+      "de": "Keine Schraffur: die Flächen lesen sich über ihren Tonwert."
+     },
+     "styles": {
+      "en": "Outline 0.18 mm, details 0.1 mm.",
+      "de": "Kontur 0,18 mm, Details 0,1 mm."
+     },
+     "overlays": {
+      "en": "Regions as at 1:50; front and plan colour the slab strip with both of its faces.",
+      "de": "Regionen wie bei 1:50; Vorderansicht und Draufsicht färben den Plattenstreifen mit seinen beiden Flächen."
+     }
+    }
+   },
+   "500": {
+    "status": "authored",
+    "denominator": 500,
+    "validRange": {
+     "minDenominator": 350,
+     "maxDenominator": 1000
+    },
+    "pens": {
+     "body": 0.13,
+     "detail": null,
+     "texture": null,
+     "glazing": null,
+     "ground": 0.18
+    },
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {
+       "id": "trestle-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": 0.0,
+       "w": 0.1,
+       "h": 0.78
+      },
+      {
+       "id": "trestle-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.75,
+       "y": 0.0,
+       "w": 0.1,
+       "h": 0.78
+      },
+      {
+       "id": "ridge",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.5,
+       "filled": true,
+       "tone": 0.52,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": 0.765,
+       "w": 0.8,
+       "h": 0.075
+      },
+      {
+       "id": "stock-a",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3114,
+        "z1": -0.1554
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.15519,
+        "z1": 0.35319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-back",
+       "bone": "slab",
+       "role": "body",
+       "z": 2.8,
+       "filled": true,
+       "tone": 0.82,
+       "region": "sawn-back",
+       "material": "travertine-sawn",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.34362,
+        "z1": -0.26862
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-face",
+       "bone": "slab",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.68,
+       "region": "weathered-face",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.34362,
+        "z1": -0.26862
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      }
+     ],
+     "front": [
+      {
+       "id": "trestle",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "poly",
+       "points": [
+        [
+         -0.48,
+         0.0
+        ],
+        [
+         0.48,
+         0.0
+        ],
+        [
+         0.48,
+         0.08
+        ],
+        [
+         0.42353,
+         0.13758
+        ],
+        [
+         0.15616,
+         0.1
+        ],
+        [
+         0.06059,
+         0.78
+        ],
+        [
+         -0.06059,
+         0.78
+        ],
+        [
+         -0.15616,
+         0.1
+        ],
+        [
+         -0.42353,
+         0.13758
+        ],
+        [
+         -0.48,
+         0.08
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "ridge-end",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.4,
+       "filled": true,
+       "tone": 0.52,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": -0.07,
+       "y": 0.765,
+       "w": 0.14,
+       "h": 0.075
+      },
+      {
+       "id": "stock-a",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3114,
+        "z1": -0.1554
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.15519,
+        "z1": 0.35319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-edge",
+       "bone": "slab",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.7,
+       "regions": [
+        "weathered-face",
+        "sawn-back"
+       ],
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.34362,
+        "z1": -0.26862
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      }
+     ],
+     "plan": [
+      {
+       "id": "trestle-a",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": -0.48,
+       "w": 0.1,
+       "h": 0.96
+      },
+      {
+       "id": "trestle-b",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.2,
+       "filled": true,
+       "tone": 0.5,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.75,
+       "y": -0.48,
+       "w": 0.1,
+       "h": 0.96
+      },
+      {
+       "id": "ridge",
+       "bone": "rack",
+       "role": "body",
+       "z": 0.6,
+       "filled": true,
+       "tone": 0.52,
+       "region": "rack-timber",
+       "material": "rack-softwood",
+       "kind": "rect",
+       "x": 0.05,
+       "y": -0.07,
+       "w": 0.8,
+       "h": 0.14
+      },
+      {
+       "id": "stock-a",
+       "bone": "stack-a",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.3114,
+        "z1": -0.1554
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "stock-b",
+       "bone": "stack-b",
+       "role": "body",
+       "z": 1.0,
+       "filled": true,
+       "tone": 0.72,
+       "region": "stock-slabs",
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": 0.15519,
+        "z1": 0.35319
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.9,
+         0.0
+        ],
+        [
+         0.9,
+         0.6
+        ],
+        [
+         0.0,
+         0.6
+        ]
+       ],
+       "closed": true
+      },
+      {
+       "id": "slab-edge",
+       "bone": "slab",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.7,
+       "regions": [
+        "weathered-face",
+        "sawn-back"
+       ],
+       "material": "travertine-weathered",
+       "solid": {
+        "kind": "extruded",
+        "sweep": "w",
+        "z0": -0.34362,
+        "z1": -0.26862
+       },
+       "kind": "poly",
+       "points": [
+        [
+         0.0,
+         -0.3
+        ],
+        [
+         0.9,
+         -0.3
+        ],
+        [
+         0.9,
+         0.3
+        ],
+        [
+         0.0,
+         0.3
+        ]
+       ],
+       "closed": true
+      }
+     ]
+    },
+    "decisions": {
+     "silhouette": {
+      "en": "1.8 x 1.7 mm on paper: the slab face over two trestle posts under the ridge; front: the solid A of the trestle with two pack blocks and the slab strip; plan: the two trestles, the ridge, two pack bands and the slab strip.",
+      "de": "1,8 x 1,7 mm auf dem Papier: die Plattenfläche über zwei Bockpfosten unter dem First; Vorderansicht: das volle A des Bocks mit zwei Paketblöcken und dem Plattenstreifen; Draufsicht: die beiden Böcke, der First, zwei Paketbänder und der Plattenstreifen."
+     },
+     "retained": {
+      "en": "The A of the rack, the lean, the two packs and the offered slab as its own strip.",
+      "de": "Das A des Bocks, die Neigung, die beiden Pakete und die angebotene Platte als eigener Streifen."
+     },
+     "merged": {
+      "en": "Trestles are filled outlines; the ridge takes the post tops in.",
+      "de": "Böcke sind gefüllte Umrisse; der First nimmt die Pfostenköpfe auf."
+     },
+     "omitted": {
+      "en": "Every stroke and trace of use, the void of the trestles, the base rails.",
+      "de": "Jeder Strich und jede Gebrauchsspur, die Öffnung der Böcke, die Fußriegel."
+     },
+     "thinElements": {
+      "en": "The offered slab is widened from 30 to 75 mm (0.15 mm on paper, 0.2 mm with the pen at 1:1000), the ridge from 60 to 75 mm.",
+      "de": "Die angebotene Platte ist von 30 auf 75 mm verbreitert (0,15 mm auf dem Papier, mit der Feder 0,2 mm bei 1:1000), der First von 60 auf 75 mm."
+     },
+     "hatching": {
+      "en": "No hatch.",
+      "de": "Keine Schraffur."
+     },
+     "styles": {
+      "en": "Outline 0.13 mm.",
+      "de": "Kontur 0,13 mm."
+     },
+     "overlays": {
+      "en": "Regions as at 1:200.",
+      "de": "Regionen wie bei 1:200."
+     }
+    }
+   }
+  },
+  "symbols": [],
+  "poses": [
+   {
+    "id": "stored",
+    "title": {
+     "en": "Stored on edge in the A-rack",
+     "de": "Hochkant im A-Bock gelagert"
+    },
+    "description": {
+     "en": "Ten slabs stand on their long edges on the inclined seat wedges of the timber A-rack and lean 8 degrees against its posts, four and the offered one on the near side, five on the far side, each pair kept apart by two softwood laths; the offered slab is the outermost of the near side with its soiled face outwards.",
+     "de": "Zehn Platten stehen auf ihren Längskanten auf den geneigten Sitzkeilen des Holz-A-Bocks und lehnen 8 Grad an seinen Pfosten, vier und die angebotene auf der vorderen, fünf auf der hinteren Seite, je zwei durch zwei Nadelholzleisten getrennt; die angebotene Platte ist die äußerste der vorderen Seite, die verschmutzte Sichtfläche nach außen."
+    },
+    "bones": {},
+    "ground": "authored",
+    "contacts": [
+     "seat-a",
+     "seat-b",
+     "lean-a",
+     "lean-b"
+    ],
+    "thermal": {
+     "regions": {
+      "weathered-face": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.6
+      },
+      "sawn-back": {
+       "exposedFraction": 0.9,
+       "sunlitFraction": 0
+      },
+      "stock-slabs": {
+       "exposedFraction": 0.9,
+       "sunlitFraction": 0.3
+      },
+      "rack-timber": {
+       "exposedFraction": 0.85,
+       "sunlitFraction": 0.2
+      }
+     },
+     "emitters": {}
+    },
+    "loads": []
+   },
+   {
+    "id": "lifted",
+    "title": {
+     "en": "Lifted on the slab clamp",
+     "de": "An der Plattenzange angehoben"
+    },
+    "description": {
+     "en": "A scissor slab clamp grips the middle of the top edge, stands the slab plumb and hoists it 0.85 m out of the rack; rack, laths and the nine stock slabs stay where they are.",
+     "de": "Eine Scheren-Plattenzange greift die Mitte der Oberkante, stellt die Platte lotrecht und hebt sie 0.85 m aus dem Bock; Bock, Leisten und die neun Lagerplatten bleiben, wo sie sind."
+    },
+    "bones": {
+     "hoist": {
+      "dy": 0.85
+     },
+     "pivot": {
+      "twistDeg": 8.0
+     }
+    },
+    "ground": "authored",
+    "contacts": [
+     "clamp-grip"
+    ],
+    "thermal": {
+     "regions": {
+      "weathered-face": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.7
+      },
+      "sawn-back": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.1
+      },
+      "stock-slabs": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.45
+      },
+      "rack-timber": {
+       "exposedFraction": 0.85,
+       "sunlitFraction": 0.2
+      }
+     },
+     "emitters": {}
+    },
+    "loads": []
+   },
+   {
+    "id": "reinstalled",
+    "title": {
+     "en": "Reinstalled on four anchors",
+     "de": "Auf vier Ankern wieder eingebaut"
+    },
+    "description": {
+     "en": "The slab hangs plumb in front of a new wall 1.5 m along the yard: two load-bearing anchors in the slots of its bottom edge carry its 38.6 kg, two restraint anchors in the slots of its top edge hold it across the wall; the cavity behind it is ventilated.",
+     "de": "Die Platte hängt 1.5 m weiter lotrecht vor einer neuen Wand: zwei Traganker in den Schlitzen ihrer Unterkante tragen ihre 38.6 kg, zwei Halteanker in den Schlitzen ihrer Oberkante halten sie quer zur Wand; der Luftraum dahinter ist hinterlüftet."
+    },
+    "bones": {
+     "travel": {
+      "dx": 1.5
+     },
+     "hoist": {
+      "dy": 0.6
+     },
+     "pivot": {
+      "twistDeg": 8.0
+     }
+    },
+    "ground": "authored",
+    "contacts": [
+     "bearing-anchor-a",
+     "bearing-anchor-b",
+     "restraint-anchor-a",
+     "restraint-anchor-b"
+    ],
+    "thermal": {
+     "regions": {
+      "weathered-face": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.7
+      },
+      "sawn-back": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "stock-slabs": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.45
+      },
+      "rack-timber": {
+       "exposedFraction": 0.85,
+       "sunlitFraction": 0.2
+      }
+     },
+     "emitters": {}
+    },
+    "loads": []
+   },
+   {
+    "id": "reinstalled-wind-suction",
+    "title": {
+     "en": "Reinstalled under wind suction",
+     "de": "Wieder eingebaut unter Windsog"
+    },
+    "description": {
+     "en": "Wind suction 0.91 kN/m2 (qp 0.65 kN/m2, cpe,1 -1.4 in the edge zone A) pulls the 0.54 m2 face outwards with 491 N; the four anchors hold it across the wall.",
+     "de": "Windsog 0.91 kN/m2 (qp 0.65 kN/m2, cpe,1 -1,4 im Randbereich A) zieht die 0,54 m2 große Fläche mit 491 N nach außen; die vier Anker halten sie quer zur Wand."
+    },
+    "bones": {
+     "travel": {
+      "dx": 1.5
+     },
+     "hoist": {
+      "dy": 0.6
+     },
+     "pivot": {
+      "twistDeg": 8.0
+     }
+    },
+    "ground": "authored",
+    "contacts": [
+     "bearing-anchor-a",
+     "bearing-anchor-b",
+     "restraint-anchor-a",
+     "restraint-anchor-b"
+    ],
+    "thermal": {
+     "regions": {
+      "weathered-face": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.7
+      },
+      "sawn-back": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "stock-slabs": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.45
+      },
+      "rack-timber": {
+       "exposedFraction": 0.85,
+       "sunlitFraction": 0.2
+      }
+     },
+     "emitters": {}
+    },
+    "loads": [
+     {
+      "id": "wind-suction",
+      "kind": "wind",
+      "title": {
+       "en": "Wind suction on the face, 491 N",
+       "de": "Windsog auf die Fläche, 491 N"
+      },
+      "anchor": "wind-resultant",
+      "fxN": 0,
+      "fyN": 0,
+      "fzN": -491.4,
+      "source": "literature",
+      "reference": "en-1991-1-4"
+     }
+    ]
+   },
+   {
+    "id": "reinstalled-wind-pressure",
+    "title": {
+     "en": "Reinstalled under wind pressure",
+     "de": "Wieder eingebaut unter Winddruck"
+    },
+    "description": {
+     "en": "Wind pressure 0.65 kN/m2 (cpe,1 +1.0, zone D) presses the face against its anchors with 351 N.",
+     "de": "Winddruck 0.65 kN/m2 (cpe,1 +1,0, Bereich D) drückt die Fläche mit 351 N gegen ihre Anker."
+    },
+    "bones": {
+     "travel": {
+      "dx": 1.5
+     },
+     "hoist": {
+      "dy": 0.6
+     },
+     "pivot": {
+      "twistDeg": 8.0
+     }
+    },
+    "ground": "authored",
+    "contacts": [
+     "bearing-anchor-a",
+     "bearing-anchor-b",
+     "restraint-anchor-a",
+     "restraint-anchor-b"
+    ],
+    "thermal": {
+     "regions": {
+      "weathered-face": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.7
+      },
+      "sawn-back": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "stock-slabs": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0.45
+      },
+      "rack-timber": {
+       "exposedFraction": 0.85,
+       "sunlitFraction": 0.2
+      }
+     },
+     "emitters": {}
+    },
+    "loads": [
+     {
+      "id": "wind-pressure",
+      "kind": "wind",
+      "title": {
+       "en": "Wind pressure on the face, 351 N",
+       "de": "Winddruck auf die Fläche, 351 N"
+      },
+      "anchor": "wind-resultant",
+      "fxN": 0,
+      "fyN": 0,
+      "fzN": 351.0,
+      "source": "literature",
+      "reference": "en-1991-1-4"
+     }
+    ]
+   }
+  ],
+  "clips": [
+   {
+    "id": "lift",
+    "title": {
+     "en": "Lift out of the rack",
+     "de": "Aus dem Bock heben"
+    },
+    "description": {
+     "en": "The clamp takes the slab at its top edge, stands it plumb on its bottom edge off the spacer laths and hoists it 0.85 m; rack, laths and stock slabs stay.",
+     "de": "Die Zange fasst die Platte an der Oberkante, stellt sie auf ihrer Unterkante lotrecht von den Abstandsleisten weg und hebt sie 0.85 m; Bock, Leisten und Lagerplatten bleiben."
+    },
+    "durationS": 8,
+    "fps": 25,
+    "loop": false,
+    "rootMotion": "none",
+    "keys": [
+     {
+      "t": 0,
+      "pose": "stored",
+      "ease": "smooth"
+     },
+     {
+      "t": 2.5,
+      "pose": "stored",
+      "ease": "smooth",
+      "bones": {
+       "pivot": {
+        "twistDeg": 8.0
+       }
+      }
+     },
+     {
+      "t": 8,
+      "pose": "lifted",
+      "ease": "smooth"
+     }
+    ],
+    "contacts": [
+     {
+      "anchor": "seat-a",
+      "fromS": 0,
+      "toS": 2.5
+     },
+     {
+      "anchor": "seat-b",
+      "fromS": 0,
+      "toS": 2.5
+     },
+     {
+      "anchor": "lean-a",
+      "fromS": 0,
+      "toS": 1
+     },
+     {
+      "anchor": "lean-b",
+      "fromS": 0,
+      "toS": 1
+     },
+     {
+      "anchor": "clamp-grip",
+      "fromS": 1,
+      "toS": 8
+     }
+    ],
+    "phases": [
+     {
+      "id": "upright",
+      "fromS": 0,
+      "toS": 2.5,
+      "title": {
+       "en": "Stand plumb",
+       "de": "Lotrecht stellen"
+      }
+     },
+     {
+      "id": "hoist",
+      "fromS": 2.5,
+      "toS": 8,
+      "title": {
+       "en": "Hoist",
+       "de": "Heben"
+      }
+     }
+    ],
+    "events": [
+     {
+      "t": 1,
+      "kind": "contact-off",
+      "title": {
+       "en": "Slab leaves the spacer laths",
+       "de": "Platte verlässt die Abstandsleisten"
+      },
+      "target": "lean-a"
+     },
+     {
+      "t": 2.5,
+      "kind": "contact-off",
+      "title": {
+       "en": "Slab leaves the seat wedges",
+       "de": "Platte verlässt die Sitzkeile"
+      },
+      "target": "seat-a"
+     }
+    ],
+    "tracks": []
+   },
+   {
+    "id": "wind-gust",
+    "title": {
+     "en": "Wind suction gust on the reinstalled slab",
+     "de": "Windsogböe an der wieder eingebauten Platte"
+    },
+    "description": {
+     "en": "The suction at the building edge rises to its design value and falls again; the four anchors take the outward pull.",
+     "de": "Der Sog an der Gebäudeecke steigt auf seinen Bemessungswert und fällt wieder; die vier Anker nehmen den Zug nach außen auf."
+    },
+    "durationS": 6,
+    "fps": 25,
+    "loop": false,
+    "rootMotion": "none",
+    "keys": [
+     {
+      "t": 0,
+      "pose": "reinstalled-wind-suction",
+      "ease": "smooth"
+     },
+     {
+      "t": 6,
+      "pose": "reinstalled-wind-suction",
+      "ease": "smooth"
+     }
+    ],
+    "contacts": [
+     {
+      "anchor": "bearing-anchor-a",
+      "fromS": 0,
+      "toS": 6
+     },
+     {
+      "anchor": "bearing-anchor-b",
+      "fromS": 0,
+      "toS": 6
+     },
+     {
+      "anchor": "restraint-anchor-a",
+      "fromS": 0,
+      "toS": 6
+     },
+     {
+      "anchor": "restraint-anchor-b",
+      "fromS": 0,
+      "toS": 6
+     }
+    ],
+    "phases": [
+     {
+      "id": "gust",
+      "fromS": 0,
+      "toS": 6,
+      "title": {
+       "en": "Gust",
+       "de": "Böe"
+      }
+     }
+    ],
+    "events": [
+     {
+      "t": 3,
+      "kind": "load-on",
+      "title": {
+       "en": "Peak suction",
+       "de": "Sogspitze"
+      }
+     }
+    ],
+    "tracks": [
+     {
+      "target": "load:wind-suction",
+      "ease": "smooth",
+      "keys": [
+       {
+        "t": 0,
+        "v": 0
+       },
+       {
+        "t": 3,
+        "v": 1
+       },
+       {
+        "t": 6,
+        "v": 0
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "sun-passing",
+    "title": {
+     "en": "Sun passes over the reinstalled slab",
+     "de": "Die Sonne zieht über die wieder eingebaute Platte"
+    },
+    "description": {
+     "en": "Over a looped day the sunlit share of the weathered face rises from shade to full sun and falls again while the back stays in the shade of the ventilated cavity.",
+     "de": "Über einen geschlossenen Tag steigt der besonnte Anteil der Sichtfläche vom Schatten zur vollen Sonne und fällt wieder, während die Rückseite im Schatten des Hinterlüftungsraums bleibt."
+    },
+    "durationS": 12,
+    "fps": 25,
+    "loop": true,
+    "rootMotion": "none",
+    "keys": [
+     {
+      "t": 0,
+      "pose": "reinstalled",
+      "ease": "smooth"
+     },
+     {
+      "t": 12,
+      "pose": "reinstalled",
+      "ease": "smooth"
+     }
+    ],
+    "contacts": [
+     {
+      "anchor": "bearing-anchor-a",
+      "fromS": 0,
+      "toS": 12
+     },
+     {
+      "anchor": "bearing-anchor-b",
+      "fromS": 0,
+      "toS": 12
+     },
+     {
+      "anchor": "restraint-anchor-a",
+      "fromS": 0,
+      "toS": 12
+     },
+     {
+      "anchor": "restraint-anchor-b",
+      "fromS": 0,
+      "toS": 12
+     }
+    ],
+    "phases": [
+     {
+      "id": "day",
+      "fromS": 0,
+      "toS": 12,
+      "title": {
+       "en": "Day",
+       "de": "Tag"
+      }
+     }
+    ],
+    "events": [
+     {
+      "t": 6,
+      "kind": "thermal",
+      "title": {
+       "en": "Face in full sun",
+       "de": "Fläche in voller Sonne"
+      }
+     }
+    ],
+    "tracks": [
+     {
+      "target": "region:weathered-face:sunlitFraction",
+      "ease": "smooth",
+      "keys": [
+       {
+        "t": 0,
+        "v": 0
+       },
+       {
+        "t": 6,
+        "v": 1
+       },
+       {
+        "t": 12,
+        "v": 0
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "thermal": {
+   "environment": {
+    "airTempC": 15,
+    "meanRadiantTempC": 15,
+    "skyTempC": 2,
+    "groundTempC": 14,
+    "relativeHumidity": 0.65,
+    "windMS": 2,
+    "windDirectionDeg": 90,
+    "solarWM2": 600,
+    "diffuseFraction": 0.25,
+    "pressurePa": 101325
+   },
+   "passengers": [],
+   "operating": [],
+   "regions": [
+    {
+     "id": "weathered-face",
+     "title": {
+      "en": "Weathered and soiled face of the offered slab with its edges to mid thickness",
+      "de": "Verwitterte und verschmutzte Sichtfläche der angebotenen Platte mit ihren Kanten bis zur halben Dicke"
+     },
+     "kind": "wall",
+     "model": "passive",
+     "material": "travertine-weathered",
+     "areaM2": 0.572,
+     "characteristicLengthM": 0.6,
+     "geometry": "vertical-plate",
+     "skyViewFactor": 0.5,
+     "layers": [],
+     "heatCapacityJM2K": 36000.0,
+     "source": "authored-estimate",
+     "reference": "en-iso-10456"
+    },
+    {
+     "id": "sawn-back",
+     "title": {
+      "en": "Sawn back of the offered slab with the anchor slots and the rest of its edges",
+      "de": "Gesägte Rückseite der angebotenen Platte mit den Ankerschlitzen und dem Rest ihrer Kanten"
+     },
+     "kind": "wall",
+     "model": "passive",
+     "material": "travertine-sawn",
+     "areaM2": 0.606,
+     "characteristicLengthM": 0.6,
+     "geometry": "vertical-plate",
+     "skyViewFactor": 0.2,
+     "layers": [],
+     "heatCapacityJM2K": 36000.0,
+     "source": "authored-estimate",
+     "reference": "en-iso-10456"
+    },
+    {
+     "id": "stock-slabs",
+     "title": {
+      "en": "Envelope of the two packs of stock slabs with their laths and still air gaps",
+      "de": "Hülle der beiden Pakete der Lagerplatten mit ihren Leisten und ruhenden Luftspalten"
+     },
+     "kind": "surface",
+     "model": "passive",
+     "material": "travertine-weathered",
+     "areaM2": 3.222,
+     "characteristicLengthM": 0.6,
+     "geometry": "vertical-plate",
+     "skyViewFactor": 0.4,
+     "layers": [],
+     "heatCapacityJM2K": 108088.0,
+     "source": "authored-estimate",
+     "reference": "en-iso-13786"
+    },
+    {
+     "id": "rack-timber",
+     "title": {
+      "en": "Weathered softwood of the A-rack",
+      "de": "Verwittertes Nadelholz des A-Bocks"
+     },
+     "kind": "surface",
+     "model": "passive",
+     "material": "rack-softwood",
+     "areaM2": 2.22,
+     "characteristicLengthM": 0.08,
+     "geometry": "vertical-plate",
+     "skyViewFactor": 0.3,
+     "layers": [],
+     "heatCapacityJM2K": 21600.0,
+     "source": "authored-estimate",
+     "reference": "en-iso-10456"
+    }
+   ],
+   "emitters": [],
+   "minimumAirPassageM": 0.012,
+   "assumptions": [
+    {
+     "en": "Reference case: a mild sunny day in the yard, air 15 degC, sky 2 degC, wind 2 m/s, sun 600 W/m2; all values are authored estimates. The slabs and the rack are passive: they draw no power and release no heat.",
+     "de": "Referenzfall: ein milder sonniger Tag auf dem Hof, Luft 15 °C, Himmel 2 °C, Wind 2 m/s, Sonne 600 W/m2; alle Werte sind Schätzwerte. Platten und Bock sind passiv: sie nehmen keine Leistung auf und geben keine Wärme ab."
+    },
+    {
+     "en": "The face that looked at the weather for about forty years is soiled and absorbs 0.60 of the sun, the sawn back and edges 0.42 (clean light travertine about 0.4); conductivity 2.0 W/mK lies between hard (1.7) and extra hard limestone (2.3) of EN ISO 10456 for 2400 kg/m3. Each face of the 30 mm slab stores heat in half its thickness (36 kJ/(m2 K)); the daily penetration depth of 151 mm (EN ISO 13786) is far larger than the slab.",
+     "de": "Die Fläche, die etwa vierzig Jahre dem Wetter zugewandt war, ist verschmutzt und absorbiert 0,60 der Sonne, die gesägte Rückseite und die Kanten 0,42 (sauberer heller Travertin etwa 0,4); die Wärmeleitfähigkeit 2,0 W/mK liegt zwischen hartem (1,7) und extra hartem Kalkstein (2,3) der EN ISO 10456 für 2400 kg/m3. Jede Fläche der 30-mm-Platte speichert Wärme in ihrer halben Dicke (36 kJ/(m2 K)); die tägliche Eindringtiefe von 151 mm (EN ISO 13786) ist weit größer als die Platte."
+    },
+    {
+     "en": "The nine stock slabs exchange heat as two packs: the 12 mm gaps between them are shaded, nearly still air, so the region is the envelope of each pack (3.22 m2) with the heat capacity of all its stone spread over it (108 kJ/(m2 K)); the faces inside the packs are not exchange surfaces.",
+     "de": "Die neun Lagerplatten tauschen Wärme als zwei Pakete: die 12 mm breiten Spalte zwischen ihnen sind beschattete, nahezu ruhende Luft, daher ist die Region die Hülle jedes Pakets (3.22 m2) mit der darauf verteilten Wärmekapazität des ganzen Steins (108 kJ/(m2 K)); die Flächen im Inneren der Pakete sind keine Austauschflächen."
+    },
+    {
+     "en": "In the reinstalled poses the back looks into the ventilated cavity of the cladding (DIN 18516-3): it is exposed to the cavity air and never sunlit; the stock in the rack then lacks its outermost slab and takes more sun.",
+     "de": "In den Einbauposen blickt die Rückseite in den Hinterlüftungsraum der Bekleidung (DIN 18516-3): sie ist der Luft des Luftraums ausgesetzt und nie besonnt; dem Lager im Bock fehlt dann seine äußerste Platte, es erhält mehr Sonne."
+    }
+   ]
+  },
+  "structure": {
+   "gravityMS2": 9.81,
+   "dynamics": "quasi-static",
+   "supports": [],
+   "clinical": false,
+   "assumptions": [
+    {
+     "en": "Each pose names its own supports as contacts: stored, the bottom edge on the two seat wedges (normal 8 degrees off the vertical, friction 0.5) and the back on the two spacer laths (unilateral, friction 0.4); lifted, the grip of the slab clamp as a pin; reinstalled, two load-bearing anchors in the bottom edge as pins and two restraint anchors in the top edge that hold across the wall only.",
+     "de": "Jede Pose nennt ihre eigenen Auflager als Kontakte: gelagert die Unterkante auf den beiden Sitzkeilen (Normale 8 Grad aus der Lotrechten, Reibung 0,5) und die Rückseite an den beiden Abstandsleisten (einseitig, Reibung 0,4); angehoben der Griff der Plattenzange als Gelenk; eingebaut zwei Traganker in der Unterkante als Gelenke und zwei Halteanker in der Oberkante, die nur quer zur Wand halten."
+    },
+    {
+     "en": "The archive solves one rigid body per pose, so only the offered slab carries a segment mass and every pose shows its load path alone. The rack (about 20 kg of softwood at 450 kg/m3), the nine stock slabs (38.70 kg each) and the sixteen laths (78 g each), together about 370 kg, stay on the ground in every pose and are not counted in the component mass.",
+     "de": "Das Archiv löst je Pose einen starren Körper, daher trägt nur die angebotene Platte eine Segmentmasse, und jede Pose zeigt allein ihren Lastpfad. Der Bock (etwa 20 kg Nadelholz mit 450 kg/m3), die neun Lagerplatten (je 38.70 kg) und die sechzehn Leisten (je 78 g), zusammen etwa 370 kg, bleiben in jeder Pose am Boden und zählen nicht zur Bauteilmasse."
+    },
+    {
+     "en": "Slab mass 38.63 kg from volume x density: 900 x 600 x 30 mm less the chipped corner, the four anchor slots of 80 x 30 x 8 mm and the four 14 mm drill holes, at 2400 kg/m3 (travertine 2.4 to 2.5 t/m3); spread uniformly along the slab. Section 600 x 30 mm (A = 180 cm2, I = 135.0 cm4), modulus 50 GPa and flexural strength 10 MPa are rounded estimates inside the ranges of the literature, not test values of DIN EN 12372.",
+     "de": "Plattenmasse 38.63 kg aus Volumen x Dichte: 900 x 600 x 30 mm abzüglich der abgeplatzten Ecke, der vier Ankerschlitze 80 x 30 x 8 mm und der vier 14-mm-Bohrlöcher, mit 2400 kg/m3 (Travertin 2,4 bis 2,5 t/m3); gleichmäßig über die Platte verteilt. Querschnitt 600 x 30 mm (A = 180 cm2, I = 135.0 cm4), E-Modul 50 GPa und Biegefestigkeit 10 MPa sind gerundete Schätzwerte innerhalb der Literaturbereiche, keine Prüfwerte nach DIN EN 12372."
+    },
+    {
+     "en": "The anchor slots sit 180 mm from the corners (at least 2.5 slab thicknesses = 75 mm, DIN 18516-3). Wind on the reinstalled slab after EN 1991-1-4 with qp = 0.65 kN/m2 (DIN NA wind zone 2, inland, up to 10 m) and the coefficients for loaded areas up to 1 m2: suction cpe,1 -1.4 in the edge zone A (491 N), pressure cpe,1 +1.0 (351 N), each as one resultant at the centre of the face (authored estimate, not a code check).",
+     "de": "Die Ankerschlitze sitzen 180 mm von den Ecken (mindestens 2,5 Plattendicken = 75 mm, DIN 18516-3). Wind auf die wieder eingebaute Platte nach EN 1991-1-4 mit qp = 0,65 kN/m2 (DIN NA Windzone 2, Binnenland, bis 10 m) und den Beiwerten für Lasteinzugsflächen bis 1 m2: Sog cpe,1 -1,4 im Randbereich A (491 N), Druck cpe,1 +1,0 (351 N), jeweils als eine Resultierende in der Mitte der Fläche (Schätzwert, kein Normnachweis)."
+    }
+   ]
+  },
+  "volumes": {
+   "50": {
+    "status": "authored",
+    "denominator": 50,
+    "body": [
+     {
+      "id": "sleepers",
+      "kind": "box",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.5,
+      "size": [
+       0.1,
+       0.08,
+       0.96
+      ],
+      "transform": {
+       "translation": [
+        0.1,
+        0.04,
+        0.0
+       ]
+      },
+      "repeat": {
+       "count": 2,
+       "translation": [
+        0.7,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "id": "seat-wedges-near",
+      "kind": "extrude",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.55,
+      "profile": [
+       [
+        0.08,
+        -0.42353
+       ],
+       [
+        0.08,
+        -0.15897
+       ],
+       [
+        0.1,
+        -0.15616
+       ],
+       [
+        0.13758,
+        -0.42353
+       ]
+      ],
+      "plane": "yz",
+      "from": 0.05,
+      "to": 0.15,
+      "repeat": {
+       "count": 2,
+       "translation": [
+        0.7,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "id": "seat-wedges-far",
+      "kind": "extrude",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.55,
+      "profile": [
+       [
+        0.13758,
+        0.42353
+       ],
+       [
+        0.1,
+        0.15616
+       ],
+       [
+        0.08,
+        0.15897
+       ],
+       [
+        0.08,
+        0.42353
+       ]
+      ],
+      "plane": "yz",
+      "from": 0.05,
+      "to": 0.15,
+      "repeat": {
+       "count": 2,
+       "translation": [
+        0.7,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "id": "posts-near",
+      "kind": "extrude",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.5,
+      "profile": [
+       [
+        0.08,
+        -0.15897
+       ],
+       [
+        0.08,
+        -0.09838
+       ],
+       [
+        0.78,
+        0.0
+       ],
+       [
+        0.78,
+        -0.06059
+       ]
+      ],
+      "plane": "yz",
+      "from": 0.06,
+      "to": 0.14,
+      "repeat": {
+       "count": 2,
+       "translation": [
+        0.7,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "id": "posts-far",
+      "kind": "extrude",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.5,
+      "profile": [
+       [
+        0.78,
+        0.06059
+       ],
+       [
+        0.78,
+        -0.0
+       ],
+       [
+        0.08,
+        0.09838
+       ],
+       [
+        0.08,
+        0.15897
+       ]
+      ],
+      "plane": "yz",
+      "from": 0.06,
+      "to": 0.14,
+      "repeat": {
+       "count": 2,
+       "translation": [
+        0.7,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "id": "ridge",
+      "kind": "box",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.52,
+      "size": [
+       0.8,
+       0.06,
+       0.14
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.81,
+        0.0
+       ]
+      }
+     },
+     {
+      "id": "base-rails",
+      "kind": "box",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.48,
+      "size": [
+       0.6,
+       0.08,
+       0.06
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.04,
+        -0.39
+       ]
+      },
+      "repeat": {
+       "count": 2,
+       "translation": [
+        0,
+        0,
+        0.78
+       ]
+      }
+     },
+     {
+      "id": "stock-a-back",
+      "kind": "extrude",
+      "bone": "stack-a",
+      "material": "travertine-sawn",
+      "role": "body",
+      "tone": 0.8,
+      "profile": [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        0.9,
+        0.0
+       ],
+       [
+        0.9,
+        0.6
+       ],
+       [
+        0.0,
+        0.6
+       ]
+      ],
+      "plane": "xy",
+      "from": 0.067,
+      "to": 0.078,
+      "repeat": {
+       "count": 4,
+       "translation": [
+        0,
+        0,
+        -0.042
+       ]
+      }
+     },
+     {
+      "id": "stock-a-core",
+      "kind": "extrude",
+      "bone": "stack-a",
+      "material": "travertine-sawn",
+      "role": "body",
+      "tone": 0.8,
+      "profile": [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        0.14,
+        0.0
+       ],
+       [
+        0.14,
+        0.03
+       ],
+       [
+        0.22,
+        0.03
+       ],
+       [
+        0.22,
+        0.0
+       ],
+       [
+        0.68,
+        0.0
+       ],
+       [
+        0.68,
+        0.03
+       ],
+       [
+        0.76,
+        0.03
+       ],
+       [
+        0.76,
+        0.0
+       ],
+       [
+        0.9,
+        0.0
+       ],
+       [
+        0.9,
+        0.6
+       ],
+       [
+        0.76,
+        0.6
+       ],
+       [
+        0.76,
+        0.57
+       ],
+       [
+        0.68,
+        0.57
+       ],
+       [
+        0.68,
+        0.6
+       ],
+       [
+        0.22,
+        0.6
+       ],
+       [
+        0.22,
+        0.57
+       ],
+       [
+        0.14,
+        0.57
+       ],
+       [
+        0.14,
+        0.6
+       ],
+       [
+        0.0,
+        0.6
+       ]
+      ],
+      "plane": "xy",
+      "from": 0.059,
+      "to": 0.067,
+      "repeat": {
+       "count": 4,
+       "translation": [
+        0,
+        0,
+        -0.042
+       ]
+      }
+     },
+     {
+      "id": "stock-a-face",
+      "kind": "extrude",
+      "bone": "stack-a",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.72,
+      "profile": [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        0.9,
+        0.0
+       ],
+       [
+        0.9,
+        0.6
+       ],
+       [
+        0.0,
+        0.6
+       ]
+      ],
+      "plane": "xy",
+      "from": 0.048,
+      "to": 0.059,
+      "repeat": {
+       "count": 4,
+       "translation": [
+        0,
+        0,
+        -0.042
+       ]
+      }
+     },
+     {
+      "id": "laths-a-1",
+      "kind": "box",
+      "bone": "stack-a",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.58,
+      "size": [
+       0.024,
+       0.6,
+       0.012
+      ],
+      "transform": {
+       "translation": [
+        0.212,
+        0.3,
+        0.042
+       ]
+      },
+      "repeat": {
+       "count": 4,
+       "translation": [
+        0,
+        0,
+        -0.042
+       ]
+      }
+     },
+     {
+      "id": "laths-a-2",
+      "kind": "box",
+      "bone": "stack-a",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.58,
+      "size": [
+       0.024,
+       0.6,
+       0.012
+      ],
+      "transform": {
+       "translation": [
+        0.712,
+        0.3,
+        0.042
+       ]
+      },
+      "repeat": {
+       "count": 4,
+       "translation": [
+        0,
+        0,
+        -0.042
+       ]
+      }
+     },
+     {
+      "id": "stock-b-back",
+      "kind": "extrude",
+      "bone": "stack-b",
+      "material": "travertine-sawn",
+      "role": "body",
+      "tone": 0.8,
+      "profile": [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        0.9,
+        0.0
+       ],
+       [
+        0.9,
+        0.6
+       ],
+       [
+        0.0,
+        0.6
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.099,
+      "to": -0.088,
+      "repeat": {
+       "count": 5,
+       "translation": [
+        0,
+        0,
+        0.042
+       ]
+      }
+     },
+     {
+      "id": "stock-b-core",
+      "kind": "extrude",
+      "bone": "stack-b",
+      "material": "travertine-sawn",
+      "role": "body",
+      "tone": 0.8,
+      "profile": [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        0.14,
+        0.0
+       ],
+       [
+        0.14,
+        0.03
+       ],
+       [
+        0.22,
+        0.03
+       ],
+       [
+        0.22,
+        0.0
+       ],
+       [
+        0.68,
+        0.0
+       ],
+       [
+        0.68,
+        0.03
+       ],
+       [
+        0.76,
+        0.03
+       ],
+       [
+        0.76,
+        0.0
+       ],
+       [
+        0.9,
+        0.0
+       ],
+       [
+        0.9,
+        0.6
+       ],
+       [
+        0.76,
+        0.6
+       ],
+       [
+        0.76,
+        0.57
+       ],
+       [
+        0.68,
+        0.57
+       ],
+       [
+        0.68,
+        0.6
+       ],
+       [
+        0.22,
+        0.6
+       ],
+       [
+        0.22,
+        0.57
+       ],
+       [
+        0.14,
+        0.57
+       ],
+       [
+        0.14,
+        0.6
+       ],
+       [
+        0.0,
+        0.6
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.088,
+      "to": -0.08,
+      "repeat": {
+       "count": 5,
+       "translation": [
+        0,
+        0,
+        0.042
+       ]
+      }
+     },
+     {
+      "id": "stock-b-face",
+      "kind": "extrude",
+      "bone": "stack-b",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.72,
+      "profile": [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        0.9,
+        0.0
+       ],
+       [
+        0.9,
+        0.6
+       ],
+       [
+        0.0,
+        0.6
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.08,
+      "to": -0.069,
+      "repeat": {
+       "count": 5,
+       "translation": [
+        0,
+        0,
+        0.042
+       ]
+      }
+     },
+     {
+      "id": "laths-b-1",
+      "kind": "box",
+      "bone": "stack-b",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.58,
+      "size": [
+       0.024,
+       0.6,
+       0.012
+      ],
+      "transform": {
+       "translation": [
+        0.212,
+        0.3,
+        -0.063
+       ]
+      },
+      "repeat": {
+       "count": 4,
+       "translation": [
+        0,
+        0,
+        0.042
+       ]
+      }
+     },
+     {
+      "id": "laths-b-2",
+      "kind": "box",
+      "bone": "stack-b",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.58,
+      "size": [
+       0.024,
+       0.6,
+       0.012
+      ],
+      "transform": {
+       "translation": [
+        0.712,
+        0.3,
+        -0.063
+       ]
+      },
+      "repeat": {
+       "count": 4,
+       "translation": [
+        0,
+        0,
+        0.042
+       ]
+      }
+     },
+     {
+      "id": "slab-face",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.66,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.278
+       ],
+       [
+        0.87,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.015,
+      "to": -0.004,
+      "holes": [
+       [
+        [
+         0.337,
+         0.07
+        ],
+        [
+         0.33606,
+         0.0735
+        ],
+        [
+         0.3335,
+         0.07606
+        ],
+        [
+         0.33,
+         0.077
+        ],
+        [
+         0.3265,
+         0.07606
+        ],
+        [
+         0.32394,
+         0.0735
+        ],
+        [
+         0.323,
+         0.07
+        ],
+        [
+         0.32394,
+         0.0665
+        ],
+        [
+         0.3265,
+         0.06394
+        ],
+        [
+         0.33,
+         0.063
+        ],
+        [
+         0.3335,
+         0.06394
+        ],
+        [
+         0.33606,
+         0.0665
+        ]
+       ],
+       [
+        [
+         0.577,
+         0.07
+        ],
+        [
+         0.57606,
+         0.0735
+        ],
+        [
+         0.5735,
+         0.07606
+        ],
+        [
+         0.57,
+         0.077
+        ],
+        [
+         0.5665,
+         0.07606
+        ],
+        [
+         0.56394,
+         0.0735
+        ],
+        [
+         0.563,
+         0.07
+        ],
+        [
+         0.56394,
+         0.0665
+        ],
+        [
+         0.5665,
+         0.06394
+        ],
+        [
+         0.57,
+         0.063
+        ],
+        [
+         0.5735,
+         0.06394
+        ],
+        [
+         0.57606,
+         0.0665
+        ]
+       ],
+       [
+        [
+         0.337,
+         -0.07
+        ],
+        [
+         0.33606,
+         -0.0665
+        ],
+        [
+         0.3335,
+         -0.06394
+        ],
+        [
+         0.33,
+         -0.063
+        ],
+        [
+         0.3265,
+         -0.06394
+        ],
+        [
+         0.32394,
+         -0.0665
+        ],
+        [
+         0.323,
+         -0.07
+        ],
+        [
+         0.32394,
+         -0.0735
+        ],
+        [
+         0.3265,
+         -0.07606
+        ],
+        [
+         0.33,
+         -0.077
+        ],
+        [
+         0.3335,
+         -0.07606
+        ],
+        [
+         0.33606,
+         -0.0735
+        ]
+       ],
+       [
+        [
+         0.577,
+         -0.07
+        ],
+        [
+         0.57606,
+         -0.0665
+        ],
+        [
+         0.5735,
+         -0.06394
+        ],
+        [
+         0.57,
+         -0.063
+        ],
+        [
+         0.5665,
+         -0.06394
+        ],
+        [
+         0.56394,
+         -0.0665
+        ],
+        [
+         0.563,
+         -0.07
+        ],
+        [
+         0.56394,
+         -0.0735
+        ],
+        [
+         0.5665,
+         -0.07606
+        ],
+        [
+         0.57,
+         -0.077
+        ],
+        [
+         0.5735,
+         -0.07606
+        ],
+        [
+         0.57606,
+         -0.0735
+        ]
+       ]
+      ]
+     },
+     {
+      "id": "slab-core",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-sawn",
+      "role": "body",
+      "tone": 0.8,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.14,
+        -0.3
+       ],
+       [
+        0.14,
+        -0.27
+       ],
+       [
+        0.22,
+        -0.27
+       ],
+       [
+        0.22,
+        -0.3
+       ],
+       [
+        0.68,
+        -0.3
+       ],
+       [
+        0.68,
+        -0.27
+       ],
+       [
+        0.76,
+        -0.27
+       ],
+       [
+        0.76,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.278
+       ],
+       [
+        0.87,
+        0.3
+       ],
+       [
+        0.76,
+        0.3
+       ],
+       [
+        0.76,
+        0.27
+       ],
+       [
+        0.68,
+        0.27
+       ],
+       [
+        0.68,
+        0.3
+       ],
+       [
+        0.22,
+        0.3
+       ],
+       [
+        0.22,
+        0.27
+       ],
+       [
+        0.14,
+        0.27
+       ],
+       [
+        0.14,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.004,
+      "to": 0.004,
+      "holes": [
+       [
+        [
+         0.337,
+         0.07
+        ],
+        [
+         0.33606,
+         0.0735
+        ],
+        [
+         0.3335,
+         0.07606
+        ],
+        [
+         0.33,
+         0.077
+        ],
+        [
+         0.3265,
+         0.07606
+        ],
+        [
+         0.32394,
+         0.0735
+        ],
+        [
+         0.323,
+         0.07
+        ],
+        [
+         0.32394,
+         0.0665
+        ],
+        [
+         0.3265,
+         0.06394
+        ],
+        [
+         0.33,
+         0.063
+        ],
+        [
+         0.3335,
+         0.06394
+        ],
+        [
+         0.33606,
+         0.0665
+        ]
+       ],
+       [
+        [
+         0.577,
+         0.07
+        ],
+        [
+         0.57606,
+         0.0735
+        ],
+        [
+         0.5735,
+         0.07606
+        ],
+        [
+         0.57,
+         0.077
+        ],
+        [
+         0.5665,
+         0.07606
+        ],
+        [
+         0.56394,
+         0.0735
+        ],
+        [
+         0.563,
+         0.07
+        ],
+        [
+         0.56394,
+         0.0665
+        ],
+        [
+         0.5665,
+         0.06394
+        ],
+        [
+         0.57,
+         0.063
+        ],
+        [
+         0.5735,
+         0.06394
+        ],
+        [
+         0.57606,
+         0.0665
+        ]
+       ],
+       [
+        [
+         0.337,
+         -0.07
+        ],
+        [
+         0.33606,
+         -0.0665
+        ],
+        [
+         0.3335,
+         -0.06394
+        ],
+        [
+         0.33,
+         -0.063
+        ],
+        [
+         0.3265,
+         -0.06394
+        ],
+        [
+         0.32394,
+         -0.0665
+        ],
+        [
+         0.323,
+         -0.07
+        ],
+        [
+         0.32394,
+         -0.0735
+        ],
+        [
+         0.3265,
+         -0.07606
+        ],
+        [
+         0.33,
+         -0.077
+        ],
+        [
+         0.3335,
+         -0.07606
+        ],
+        [
+         0.33606,
+         -0.0735
+        ]
+       ],
+       [
+        [
+         0.577,
+         -0.07
+        ],
+        [
+         0.57606,
+         -0.0665
+        ],
+        [
+         0.5735,
+         -0.06394
+        ],
+        [
+         0.57,
+         -0.063
+        ],
+        [
+         0.5665,
+         -0.06394
+        ],
+        [
+         0.56394,
+         -0.0665
+        ],
+        [
+         0.563,
+         -0.07
+        ],
+        [
+         0.56394,
+         -0.0735
+        ],
+        [
+         0.5665,
+         -0.07606
+        ],
+        [
+         0.57,
+         -0.077
+        ],
+        [
+         0.5735,
+         -0.07606
+        ],
+        [
+         0.57606,
+         -0.0735
+        ]
+       ]
+      ]
+     },
+     {
+      "id": "slab-back",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-sawn",
+      "role": "body",
+      "tone": 0.82,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.278
+       ],
+       [
+        0.87,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": 0.004,
+      "to": 0.015,
+      "holes": [
+       [
+        [
+         0.337,
+         0.07
+        ],
+        [
+         0.33606,
+         0.0735
+        ],
+        [
+         0.3335,
+         0.07606
+        ],
+        [
+         0.33,
+         0.077
+        ],
+        [
+         0.3265,
+         0.07606
+        ],
+        [
+         0.32394,
+         0.0735
+        ],
+        [
+         0.323,
+         0.07
+        ],
+        [
+         0.32394,
+         0.0665
+        ],
+        [
+         0.3265,
+         0.06394
+        ],
+        [
+         0.33,
+         0.063
+        ],
+        [
+         0.3335,
+         0.06394
+        ],
+        [
+         0.33606,
+         0.0665
+        ]
+       ],
+       [
+        [
+         0.577,
+         0.07
+        ],
+        [
+         0.57606,
+         0.0735
+        ],
+        [
+         0.5735,
+         0.07606
+        ],
+        [
+         0.57,
+         0.077
+        ],
+        [
+         0.5665,
+         0.07606
+        ],
+        [
+         0.56394,
+         0.0735
+        ],
+        [
+         0.563,
+         0.07
+        ],
+        [
+         0.56394,
+         0.0665
+        ],
+        [
+         0.5665,
+         0.06394
+        ],
+        [
+         0.57,
+         0.063
+        ],
+        [
+         0.5735,
+         0.06394
+        ],
+        [
+         0.57606,
+         0.0665
+        ]
+       ],
+       [
+        [
+         0.337,
+         -0.07
+        ],
+        [
+         0.33606,
+         -0.0665
+        ],
+        [
+         0.3335,
+         -0.06394
+        ],
+        [
+         0.33,
+         -0.063
+        ],
+        [
+         0.3265,
+         -0.06394
+        ],
+        [
+         0.32394,
+         -0.0665
+        ],
+        [
+         0.323,
+         -0.07
+        ],
+        [
+         0.32394,
+         -0.0735
+        ],
+        [
+         0.3265,
+         -0.07606
+        ],
+        [
+         0.33,
+         -0.077
+        ],
+        [
+         0.3335,
+         -0.07606
+        ],
+        [
+         0.33606,
+         -0.0735
+        ]
+       ],
+       [
+        [
+         0.577,
+         -0.07
+        ],
+        [
+         0.57606,
+         -0.0665
+        ],
+        [
+         0.5735,
+         -0.06394
+        ],
+        [
+         0.57,
+         -0.063
+        ],
+        [
+         0.5665,
+         -0.06394
+        ],
+        [
+         0.56394,
+         -0.0665
+        ],
+        [
+         0.563,
+         -0.07
+        ],
+        [
+         0.56394,
+         -0.0735
+        ],
+        [
+         0.5665,
+         -0.07606
+        ],
+        [
+         0.57,
+         -0.077
+        ],
+        [
+         0.5735,
+         -0.07606
+        ],
+        [
+         0.57606,
+         -0.0735
+        ]
+       ]
+      ]
+     }
+    ],
+    "thermal": [
+     {
+      "id": "th-slab-face",
+      "of": "slab-face",
+      "region": "weathered-face",
+      "sectionFaces": [
+       "+w"
+      ]
+     },
+     {
+      "id": "th-slab-core",
+      "of": "slab-core",
+      "region": "sawn-back",
+      "sectionFaces": [
+       "-w"
+      ]
+     },
+     {
+      "id": "th-slab-back",
+      "of": "slab-back",
+      "region": "sawn-back"
+     },
+     {
+      "id": "th-stock-a",
+      "kind": "box",
+      "bone": "stack-a",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.72,
+      "size": [
+       0.9,
+       0.6,
+       0.156
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.3,
+        0.0
+       ]
+      },
+      "region": "stock-slabs"
+     },
+     {
+      "id": "th-stock-b",
+      "kind": "box",
+      "bone": "stack-b",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.72,
+      "size": [
+       0.9,
+       0.6,
+       0.198
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.3,
+        0.0
+       ]
+      },
+      "region": "stock-slabs"
+     },
+     {
+      "id": "th-sleepers",
+      "of": "sleepers",
+      "region": "rack-timber"
+     },
+     {
+      "id": "th-seat-wedges-near",
+      "of": "seat-wedges-near",
+      "region": "rack-timber"
+     },
+     {
+      "id": "th-seat-wedges-far",
+      "of": "seat-wedges-far",
+      "region": "rack-timber"
+     },
+     {
+      "id": "th-posts-near",
+      "of": "posts-near",
+      "region": "rack-timber"
+     },
+     {
+      "id": "th-posts-far",
+      "of": "posts-far",
+      "region": "rack-timber"
+     },
+     {
+      "id": "th-ridge",
+      "of": "ridge",
+      "region": "rack-timber"
+     },
+     {
+      "id": "th-base-rails",
+      "of": "base-rails",
+      "region": "rack-timber"
+     }
+    ],
+    "structure": [
+     {
+      "id": "st-slab-face",
+      "of": "slab-face",
+      "member": "slab",
+      "part": "member"
+     },
+     {
+      "id": "st-slab-core",
+      "of": "slab-core",
+      "member": "slab",
+      "part": "member"
+     },
+     {
+      "id": "st-slab-back",
+      "of": "slab-back",
+      "member": "slab",
+      "part": "member"
+     },
+     {
+      "id": "st-tilt-joint",
+      "kind": "capsule",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.4,
+      "p0": [
+       0.065,
+       -0.285,
+       0
+      ],
+      "p1": [
+       0.835,
+       -0.285,
+       0
+      ],
+      "r0": 0.015,
+      "r1": 0.015,
+      "member": "slab",
+      "part": "joint"
+     },
+     {
+      "id": "st-stock-a",
+      "kind": "extrude",
+      "bone": "stack-a",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.74,
+      "profile": [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        0.9,
+        0.0
+       ],
+       [
+        0.9,
+        0.6
+       ],
+       [
+        0.0,
+        0.6
+       ]
+      ],
+      "plane": "xy",
+      "from": 0.048,
+      "to": 0.078,
+      "repeat": {
+       "count": 4,
+       "translation": [
+        0,
+        0,
+        -0.042
+       ]
+      },
+      "member": "stack-a",
+      "part": "member"
+     },
+     {
+      "id": "st-stock-b",
+      "kind": "extrude",
+      "bone": "stack-b",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.74,
+      "profile": [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        0.9,
+        0.0
+       ],
+       [
+        0.9,
+        0.6
+       ],
+       [
+        0.0,
+        0.6
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.099,
+      "to": -0.069,
+      "repeat": {
+       "count": 5,
+       "translation": [
+        0,
+        0,
+        0.042
+       ]
+      },
+      "member": "stack-b",
+      "part": "member"
+     },
+     {
+      "id": "st-sleepers",
+      "of": "sleepers",
+      "member": "rack",
+      "part": "member"
+     },
+     {
+      "id": "st-seat-wedges-near",
+      "of": "seat-wedges-near",
+      "member": "rack",
+      "part": "member"
+     },
+     {
+      "id": "st-seat-wedges-far",
+      "of": "seat-wedges-far",
+      "member": "rack",
+      "part": "member"
+     },
+     {
+      "id": "st-posts-near",
+      "of": "posts-near",
+      "member": "rack",
+      "part": "member"
+     },
+     {
+      "id": "st-posts-far",
+      "of": "posts-far",
+      "member": "rack",
+      "part": "member"
+     },
+     {
+      "id": "st-ridge",
+      "of": "ridge",
+      "member": "rack",
+      "part": "member"
+     },
+     {
+      "id": "st-base-rails",
+      "of": "base-rails",
+      "member": "rack",
+      "part": "member"
+     }
+    ],
+    "decisions": [
+     {
+      "en": "Body: every slab is three layers across its 30 mm (11 mm face, 8 mm core, 11 mm back) so that the four anchor slots of 80 x 30 x 8 mm are real notches of the core in the long edges; the offered slab also has its chipped top corner (30 x 22 mm) and the four 14 mm drill holes of a removed sign. Nine stock slabs as repeats at a pitch of 42 mm, sixteen spacer laths 24 x 12 x 600 mm standing on the seats.",
+      "de": "Körper: jede Platte besteht über ihre 30 mm aus drei Lagen (11 mm Sichtlage, 8 mm Kern, 11 mm Rücklage), damit die vier Ankerschlitze 80 x 30 x 8 mm echte Kerben des Kerns in den Längskanten sind; die angebotene Platte hat zudem ihre abgeplatzte obere Ecke (30 x 22 mm) und die vier 14-mm-Bohrlöcher eines entfernten Schilds. Neun Lagerplatten als Wiederholungen im Abstand von 42 mm, sechzehn Abstandsleisten 24 x 12 x 600 mm auf den Sitzen stehend."
+     },
+     {
+      "en": "Rack: two sleepers 100 x 80 mm, four seat wedges inclined 8 degrees, four posts 80 x 60 mm leaning 8 degrees, the ridge 140 x 60 mm and two base rails 60 x 80 mm, all on the rack bone. Thermal: the face layer is the weathered face, core and back layer the sawn back (their glued interface is a section face), the stock packs are two envelope boxes, the rack timber by reference. Structure: the three layers of the slab by reference (the slotted slab is the member), its tilt joint along the bottom edge, the stock slabs as plain plates, the rack members by reference; the slab mass is spread uniformly, so there is no mass marker.",
+      "de": "Bock: zwei Schwellen 100 x 80 mm, vier um 8 Grad geneigte Sitzkeile, vier um 8 Grad geneigte Pfosten 80 x 60 mm, der First 140 x 60 mm und zwei Fußriegel 60 x 80 mm, alle am Bock-Knochen. Thermik: die Sichtlage ist die verwitterte Fläche, Kern und Rücklage die gesägte Rückseite (ihre verklebte Grenzfläche ist eine Schnittfläche), die Lagerpakete sind zwei Hüllquader, das Bockholz per Verweis. Tragwerk: die drei Lagen der Platte per Verweis (die geschlitzte Platte ist der Stab), ihr Kippgelenk entlang der Unterkante, die Lagerplatten als glatte Scheiben, die Bockstäbe per Verweis; die Plattenmasse ist gleichmäßig verteilt, daher gibt es keine Massenmarke."
+     }
+    ]
+   },
+   "100": {
+    "status": "authored",
+    "denominator": 100,
+    "body": [
+     {
+      "id": "trestles",
+      "kind": "extrude",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.5,
+      "profile": [
+       [
+        0.0,
+        -0.48
+       ],
+       [
+        0.0,
+        0.48
+       ],
+       [
+        0.08,
+        0.48
+       ],
+       [
+        0.08,
+        0.42353
+       ],
+       [
+        0.13758,
+        0.42353
+       ],
+       [
+        0.1,
+        0.15616
+       ],
+       [
+        0.78,
+        0.06059
+       ],
+       [
+        0.78,
+        -0.06059
+       ],
+       [
+        0.1,
+        -0.15616
+       ],
+       [
+        0.13758,
+        -0.42353
+       ],
+       [
+        0.08,
+        -0.42353
+       ],
+       [
+        0.08,
+        -0.48
+       ]
+      ],
+      "plane": "yz",
+      "from": 0.05,
+      "to": 0.15,
+      "holes": [
+       [
+        [
+         0.08,
+         -0.09838
+        ],
+        [
+         0.08,
+         0.09838
+        ],
+        [
+         0.74,
+         0.00562
+        ],
+        [
+         0.74,
+         -0.00562
+        ]
+       ]
+      ],
+      "repeat": {
+       "count": 2,
+       "translation": [
+        0.7,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "id": "ridge",
+      "kind": "box",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.52,
+      "size": [
+       0.8,
+       0.06,
+       0.14
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.81,
+        0.0
+       ]
+      }
+     },
+     {
+      "id": "base-rails",
+      "kind": "box",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.48,
+      "size": [
+       0.6,
+       0.08,
+       0.06
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.04,
+        -0.39
+       ]
+      },
+      "repeat": {
+       "count": 2,
+       "translation": [
+        0,
+        0,
+        0.78
+       ]
+      }
+     },
+     {
+      "id": "stock-a",
+      "kind": "box",
+      "bone": "stack-a",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.72,
+      "size": [
+       0.9,
+       0.6,
+       0.156
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.3,
+        0.0
+       ]
+      }
+     },
+     {
+      "id": "stock-b",
+      "kind": "box",
+      "bone": "stack-b",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.72,
+      "size": [
+       0.9,
+       0.6,
+       0.198
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.3,
+        0.0
+       ]
+      }
+     },
+     {
+      "id": "slab-plate",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.68,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.278
+       ],
+       [
+        0.87,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.015,
+      "to": 0.027
+     }
+    ],
+    "thermal": [
+     {
+      "id": "th-slab-face",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.66,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.278
+       ],
+       [
+        0.87,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.015,
+      "to": 0.0,
+      "region": "weathered-face",
+      "sectionFaces": [
+       "+w"
+      ]
+     },
+     {
+      "id": "th-slab-back",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-sawn",
+      "role": "body",
+      "tone": 0.82,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.278
+       ],
+       [
+        0.87,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": 0.0,
+      "to": 0.015,
+      "region": "sawn-back",
+      "sectionFaces": [
+       "-w"
+      ]
+     },
+     {
+      "id": "th-stock-a",
+      "of": "stock-a",
+      "region": "stock-slabs"
+     },
+     {
+      "id": "th-stock-b",
+      "of": "stock-b",
+      "region": "stock-slabs"
+     },
+     {
+      "id": "th-trestles",
+      "of": "trestles",
+      "region": "rack-timber"
+     },
+     {
+      "id": "th-ridge",
+      "of": "ridge",
+      "region": "rack-timber"
+     },
+     {
+      "id": "th-base-rails",
+      "of": "base-rails",
+      "region": "rack-timber"
+     }
+    ],
+    "structure": [
+     {
+      "id": "st-slab",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.68,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.015,
+      "to": 0.015,
+      "member": "slab",
+      "part": "member"
+     },
+     {
+      "id": "st-tilt-joint",
+      "kind": "capsule",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.4,
+      "p0": [
+       0.07,
+       -0.28,
+       0
+      ],
+      "p1": [
+       0.83,
+       -0.28,
+       0
+      ],
+      "r0": 0.02,
+      "r1": 0.02,
+      "member": "slab",
+      "part": "joint"
+     },
+     {
+      "id": "st-stock-a",
+      "of": "stock-a",
+      "member": "stack-a",
+      "part": "member"
+     },
+     {
+      "id": "st-stock-b",
+      "of": "stock-b",
+      "member": "stack-b",
+      "part": "member"
+     },
+     {
+      "id": "st-trestles",
+      "of": "trestles",
+      "member": "rack",
+      "part": "member"
+     },
+     {
+      "id": "st-ridge",
+      "of": "ridge",
+      "member": "rack",
+      "part": "member"
+     },
+     {
+      "id": "st-base-rails",
+      "of": "base-rails",
+      "member": "rack",
+      "part": "member"
+     }
+    ],
+    "decisions": [
+     {
+      "en": "Body: each stock pack is one block with its laths and 12 mm gaps inside (a gap is 0.08 mm on paper at 1:150 and cannot print; the drawing marks every joint by a stroke), the offered slab is 42 mm thick, closed over the lath gap behind it, and keeps its chipped corner; the 8 mm slots and the 14 mm drill holes are under the 15 mm feature: the slots are left out, the holes are drawn as small circles only. Each trestle is one outline of sleeper, wedges and posts with the void between the posts, 100 mm deep.",
+      "de": "Körper: jedes Lagerpaket ist ein Block mit seinen Leisten und 12-mm-Spalten im Inneren (ein Spalt misst bei 1:150 0,08 mm auf dem Papier und ist nicht druckbar; die Zeichnung markiert jede Fuge durch einen Strich), die angebotene Platte ist 42 mm dick, über den Leistenspalt hinter ihr geschlossen, und behält ihre abgeplatzte Ecke; die 8-mm-Schlitze und die 14-mm-Bohrlöcher liegen unter dem Merkmal von 15 mm: die Schlitze entfallen, die Löcher werden nur als kleine Kreise gezeichnet. Jeder Bock ist ein Umriss aus Schwelle, Keilen und Pfosten mit der Öffnung zwischen den Pfosten, 100 mm tief."
+     },
+     {
+      "en": "Thermal: the offered slab is two half plates of 15 mm, one per face, the pack blocks and the rack by reference. Structure: the slab at its true 30 mm section with a 40 mm joint bar, the pack blocks and the rack by reference.",
+      "de": "Thermik: die angebotene Platte besteht aus zwei Halbscheiben von 15 mm, eine je Fläche, Paketblöcke und Bock per Verweis. Tragwerk: die Platte mit ihrem wahren 30-mm-Querschnitt mit einem 40-mm-Gelenkstab, Paketblöcke und Bock per Verweis."
+     }
+    ]
+   },
+   "200": {
+    "status": "authored",
+    "denominator": 200,
+    "body": [
+     {
+      "id": "trestles",
+      "kind": "extrude",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.5,
+      "profile": [
+       [
+        0.0,
+        -0.48
+       ],
+       [
+        0.0,
+        0.48
+       ],
+       [
+        0.08,
+        0.48
+       ],
+       [
+        0.13758,
+        0.42353
+       ],
+       [
+        0.1,
+        0.15616
+       ],
+       [
+        0.78,
+        0.06059
+       ],
+       [
+        0.78,
+        -0.06059
+       ],
+       [
+        0.1,
+        -0.15616
+       ],
+       [
+        0.13758,
+        -0.42353
+       ],
+       [
+        0.08,
+        -0.48
+       ]
+      ],
+      "plane": "yz",
+      "from": 0.05,
+      "to": 0.15,
+      "holes": [
+       [
+        [
+         0.08,
+         -0.09838
+        ],
+        [
+         0.08,
+         0.09838
+        ],
+        [
+         0.74,
+         0.00562
+        ],
+        [
+         0.74,
+         -0.00562
+        ]
+       ]
+      ],
+      "repeat": {
+       "count": 2,
+       "translation": [
+        0.7,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "id": "ridge",
+      "kind": "box",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.52,
+      "size": [
+       0.8,
+       0.06,
+       0.14
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.81,
+        0.0
+       ]
+      }
+     },
+     {
+      "id": "base-rails",
+      "kind": "box",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.48,
+      "size": [
+       0.6,
+       0.08,
+       0.06
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.04,
+        -0.39
+       ]
+      },
+      "repeat": {
+       "count": 2,
+       "translation": [
+        0,
+        0,
+        0.78
+       ]
+      }
+     },
+     {
+      "id": "stock-a",
+      "kind": "box",
+      "bone": "stack-a",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.72,
+      "size": [
+       0.9,
+       0.6,
+       0.156
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.3,
+        0.0
+       ]
+      }
+     },
+     {
+      "id": "stock-b",
+      "kind": "box",
+      "bone": "stack-b",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.72,
+      "size": [
+       0.9,
+       0.6,
+       0.198
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.3,
+        0.0
+       ]
+      }
+     },
+     {
+      "id": "slab-plate",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.68,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.015,
+      "to": 0.027
+     }
+    ],
+    "thermal": [
+     {
+      "id": "th-slab-face",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.66,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.015,
+      "to": 0.006,
+      "region": "weathered-face",
+      "sectionFaces": [
+       "+w"
+      ],
+      "sheet": true
+     },
+     {
+      "id": "th-slab-back",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-sawn",
+      "role": "body",
+      "tone": 0.82,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": 0.006,
+      "to": 0.027,
+      "region": "sawn-back",
+      "sectionFaces": [
+       "-w"
+      ],
+      "sheet": true
+     },
+     {
+      "id": "th-stock-a",
+      "of": "stock-a",
+      "region": "stock-slabs"
+     },
+     {
+      "id": "th-stock-b",
+      "of": "stock-b",
+      "region": "stock-slabs"
+     },
+     {
+      "id": "th-trestles",
+      "of": "trestles",
+      "region": "rack-timber"
+     },
+     {
+      "id": "th-ridge",
+      "of": "ridge",
+      "region": "rack-timber"
+     },
+     {
+      "id": "th-base-rails",
+      "of": "base-rails",
+      "region": "rack-timber"
+     }
+    ],
+    "structure": [
+     {
+      "id": "st-slab",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.68,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.015,
+      "to": 0.015,
+      "member": "slab",
+      "part": "member"
+     },
+     {
+      "id": "st-tilt-joint",
+      "kind": "capsule",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.4,
+      "p0": [
+       0.08,
+       -0.27,
+       0
+      ],
+      "p1": [
+       0.82,
+       -0.27,
+       0
+      ],
+      "r0": 0.03,
+      "r1": 0.03,
+      "member": "slab",
+      "part": "joint"
+     },
+     {
+      "id": "st-stock-a",
+      "of": "stock-a",
+      "member": "stack-a",
+      "part": "member"
+     },
+     {
+      "id": "st-stock-b",
+      "of": "stock-b",
+      "member": "stack-b",
+      "part": "member"
+     },
+     {
+      "id": "st-trestles",
+      "of": "trestles",
+      "member": "rack",
+      "part": "member"
+     },
+     {
+      "id": "st-ridge",
+      "of": "ridge",
+      "member": "rack",
+      "part": "member"
+     },
+     {
+      "id": "st-base-rails",
+      "of": "base-rails",
+      "member": "rack",
+      "part": "member"
+     }
+    ],
+    "decisions": [
+     {
+      "en": "Body: the pack blocks and the 42 mm slab as at 1:100, the slab without the chip (22 mm, under the 30 mm feature). The trestle outline loses the step of the wedges and keeps the void.",
+      "de": "Körper: die Paketblöcke und die 42-mm-Platte wie bei 1:100, die Platte ohne die Abplatzung (22 mm, unter dem Merkmal von 30 mm). Der Bockumriss verliert die Stufe der Keile und behält die Öffnung."
+     },
+     {
+      "en": "Thermal: two half plates of 21 mm as declared sheets for the faces of the slab, the pack blocks and the rack by reference. Structure: the slab at its true 30 mm section inside the widened body with a 60 mm joint bar, pack blocks and rack by reference.",
+      "de": "Thermik: zwei Halbscheiben von 21 mm als erklärte Bleche für die Flächen der Platte, Paketblöcke und Bock per Verweis. Tragwerk: die Platte mit ihrem wahren 30-mm-Querschnitt im verbreiterten Körper mit einem 60-mm-Gelenkstab, Paketblöcke und Bock per Verweis."
+     }
+    ]
+   },
+   "500": {
+    "status": "authored",
+    "denominator": 500,
+    "body": [
+     {
+      "id": "trestles",
+      "kind": "extrude",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.5,
+      "profile": [
+       [
+        0.0,
+        -0.48
+       ],
+       [
+        0.0,
+        0.48
+       ],
+       [
+        0.08,
+        0.48
+       ],
+       [
+        0.13758,
+        0.42353
+       ],
+       [
+        0.1,
+        0.15616
+       ],
+       [
+        0.78,
+        0.06059
+       ],
+       [
+        0.78,
+        -0.06059
+       ],
+       [
+        0.1,
+        -0.15616
+       ],
+       [
+        0.13758,
+        -0.42353
+       ],
+       [
+        0.08,
+        -0.48
+       ]
+      ],
+      "plane": "yz",
+      "from": 0.05,
+      "to": 0.15,
+      "repeat": {
+       "count": 2,
+       "translation": [
+        0.7,
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "id": "ridge",
+      "kind": "box",
+      "bone": "rack",
+      "material": "rack-softwood",
+      "role": "body",
+      "tone": 0.52,
+      "size": [
+       0.8,
+       0.075,
+       0.14
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.8025,
+        0.0
+       ]
+      }
+     },
+     {
+      "id": "stock-a",
+      "kind": "box",
+      "bone": "stack-a",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.72,
+      "size": [
+       0.9,
+       0.6,
+       0.156
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.3,
+        0.0
+       ]
+      }
+     },
+     {
+      "id": "stock-b",
+      "kind": "box",
+      "bone": "stack-b",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.72,
+      "size": [
+       0.9,
+       0.6,
+       0.198
+      ],
+      "transform": {
+       "translation": [
+        0.45,
+        0.3,
+        0.0
+       ]
+      }
+     },
+     {
+      "id": "slab-plate",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.68,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.048,
+      "to": 0.027
+     }
+    ],
+    "thermal": [
+     {
+      "id": "th-slab-face",
+      "of": "slab-plate",
+      "region": "weathered-face",
+      "sectionFaces": [
+       "+w",
+       "-u",
+       "+u",
+       "-v",
+       "+v"
+      ]
+     },
+     {
+      "id": "th-slab-back",
+      "of": "slab-plate",
+      "region": "sawn-back",
+      "sectionFaces": [
+       "-w"
+      ]
+     },
+     {
+      "id": "th-stock-a",
+      "of": "stock-a",
+      "region": "stock-slabs"
+     },
+     {
+      "id": "th-stock-b",
+      "of": "stock-b",
+      "region": "stock-slabs"
+     },
+     {
+      "id": "th-trestles",
+      "of": "trestles",
+      "region": "rack-timber"
+     },
+     {
+      "id": "th-ridge",
+      "of": "ridge",
+      "region": "rack-timber"
+     }
+    ],
+    "structure": [
+     {
+      "id": "st-slab",
+      "kind": "extrude",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.68,
+      "profile": [
+       [
+        0.0,
+        -0.3
+       ],
+       [
+        0.9,
+        -0.3
+       ],
+       [
+        0.9,
+        0.3
+       ],
+       [
+        0.0,
+        0.3
+       ]
+      ],
+      "plane": "xy",
+      "from": -0.015,
+      "to": 0.015,
+      "member": "slab",
+      "part": "member",
+      "sheet": true
+     },
+     {
+      "id": "st-tilt-joint",
+      "kind": "capsule",
+      "bone": "slab",
+      "material": "travertine-weathered",
+      "role": "body",
+      "tone": 0.4,
+      "p0": [
+       0.09,
+       -0.26,
+       0
+      ],
+      "p1": [
+       0.8099999999999999,
+       -0.26,
+       0
+      ],
+      "r0": 0.04,
+      "r1": 0.04,
+      "member": "slab",
+      "part": "joint"
+     },
+     {
+      "id": "st-stock-a",
+      "of": "stock-a",
+      "member": "stack-a",
+      "part": "member"
+     },
+     {
+      "id": "st-stock-b",
+      "of": "stock-b",
+      "member": "stack-b",
+      "part": "member"
+     },
+     {
+      "id": "st-trestles",
+      "of": "trestles",
+      "member": "rack",
+      "part": "member"
+     },
+     {
+      "id": "st-ridge",
+      "of": "ridge",
+      "member": "rack",
+      "part": "member"
+     }
+    ],
+    "decisions": [
+     {
+      "en": "Body: the offered slab is widened from 30 mm to the smallest feature of 75 mm (0.15 mm on paper), outwards by 33 mm and inwards by the 12 mm lath gap; the ridge is widened from 60 to 75 mm downwards, the trestles are solid outlines without the void, the base rails (60 mm) are left out. The packs stay blocks.",
+      "de": "Körper: die angebotene Platte ist von 30 mm auf das kleinste Merkmal von 75 mm (0,15 mm auf dem Papier) verbreitert, um 33 mm nach außen und um den 12-mm-Leistenspalt nach innen; der First ist von 60 auf 75 mm nach unten verbreitert, die Böcke sind volle Umrisse ohne Öffnung, die Fußriegel (60 mm) entfallen. Die Pakete bleiben Blöcke."
+     },
+     {
+      "en": "Thermal: the widened slab plate carries both faces by reference, the pack blocks and the rack by reference. Structure: the slab at its true 30 mm section as a declared sheet inside the widened body with an 80 mm joint bar. Minimal: no further merge keeps the slab, the two packs and the rack apart.",
+      "de": "Thermik: die verbreiterte Plattenscheibe trägt beide Flächen per Verweis, Paketblöcke und Bock per Verweis. Tragwerk: die Platte mit ihrem wahren 30-mm-Querschnitt als erklärtes Blech im verbreiterten Körper mit einem 80-mm-Gelenkstab. Minimal: keine weitere Zusammenfassung hält Platte, beide Pakete und Bock auseinander."
+     }
+    ]
+   }
+  },
+  "presentation": {
+   "defaultPose": "stored",
+   "defaultClip": "lift",
+   "defaultScale": 50
+  },
+  "exports": [
+   "svg",
+   "pdf",
+   "dxf",
+   "dwg",
+   "png-sequence",
+   "mp4",
+   "webm",
+   "component",
+   "glb",
+   "fbx",
+   "model",
+   "model-zip"
+  ],
+  "completion": "authored"
+ }
+}

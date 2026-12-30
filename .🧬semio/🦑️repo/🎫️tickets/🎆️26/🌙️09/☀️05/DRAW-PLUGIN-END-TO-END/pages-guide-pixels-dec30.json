@@ -1,0 +1,21 @@
+{
+  "width": 64,
+  "height": 48,
+  "background": [
+    246,
+    241,
+    222
+  ],
+  "guide": [
+    28,
+    169,
+    223
+  ],
+  "distractor": [
+    203,
+    85,
+    32
+  ],
+  "vertical": 31,
+  "horizontal": 16
+}

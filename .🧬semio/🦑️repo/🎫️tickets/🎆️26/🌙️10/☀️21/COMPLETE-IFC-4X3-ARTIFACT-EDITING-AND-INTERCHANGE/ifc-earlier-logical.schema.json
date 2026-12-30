@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"array","minItems":3,"items":{"type":"object","additionalProperties":false,"required":["before","after"],"properties":{"before":{"enum":["T","F","U"]},"after":{"enum":["T","F","U"]}}}}

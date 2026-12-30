@@ -1,0 +1,48 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪄️catalogue-spotlight/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪄️catalogue-spotlight/🟦️.tsx
+@@ -167,6 +167,8 @@
+   readonly onClose: () => void;
+ }) {
+   const inputId = React.useId();
++  const listId = `${inputId}-list`;
++  const optionId = (index: number) => `${listId}-${index}`;
+   const rootRef = useRef<HTMLDivElement>(null);
+   const activeItemRef = useRef<HTMLButtonElement | null>(null);
+   const [query, setQuery] = useState("");
+@@ -221,6 +223,11 @@
+           <Input
+             id={`flow-spotlight-${inputId}`}
+             aria-label={typeToAddLabel}
++            role="combobox"
++            aria-expanded={visible.length > 0}
++            aria-controls={listId}
++            aria-autocomplete="list"
++            aria-activedescendant={activeItem && shouldPreview ? optionId(activeIndex) : undefined}
+             autoFocus
+             value={query}
+             placeholder={typeToAddLabel}
+@@ -266,6 +273,7 @@
+         </div>
+         <div
+           className={flowSpotlightSuggestionListScrollClass(expanded && hasMore)}
++          id={listId}
+           role="listbox"
+           onWheel={(event) => event.stopPropagation()}
+         >
+@@ -282,6 +290,8 @@
+                   ref={active ? activeItemRef : undefined}
+                   type="button"
+                   role="option"
++                  id={optionId(globalIndex)}
++                  title={item.summary || undefined}
+                   aria-selected={active}
+                   className={cn(floatingMenuItemClass, active && "bg-active-base text-emphasized")}
+                   onPointerEnter={() => {
+@@ -296,6 +306,7 @@
+                 >
+                   <span className="truncate">{item.name}</span>
+                   {item.neuronKind ? <span className="text-muted-foreground truncate text-2xs">{item.neuronKind}</span> : null}
++                  {item.summary && (active || expanded) ? <span className="text-muted-foreground line-clamp-2 w-full text-left text-2xs">{item.summary}</span> : null}
+                 </button>
+               );
+             })

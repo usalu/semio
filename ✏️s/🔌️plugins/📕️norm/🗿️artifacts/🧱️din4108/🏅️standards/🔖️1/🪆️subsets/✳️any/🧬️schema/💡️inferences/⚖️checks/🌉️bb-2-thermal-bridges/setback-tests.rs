@@ -35,6 +35,6 @@ fn pictorial_setback() {
         case.values.texts.insert("detail_setback_evidence".into(), fields[2].into());
         if let Ok(value) = fields[3].parse() { case.values.numbers.insert("detail_setback_mm".into(), value); }
         let expected = match fields[4] { "Pass" => CheckStatus::Pass, "Fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
-        assert_eq!(Din4108Cases::evaluate(&entry, AnnexChoice::De, &case)[0].status, expected, "{}", fields[0]);
+        assert_eq!(Din4108Cases::compared(&entry, AnnexChoice::De, &case)[0].status, expected, "{}", fields[0]);
     }
 }

@@ -1,0 +1,76 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔆️image-preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔆️image-preview/🦀️.rs
+@@ -4,7 +4,7 @@
+ use crate::scene::{cached_image, hold_image, ImageKey};
+ use semio_framework_artifact_reference::ArtifactRef;
+ use semio_framework_value::paged::ByteReadSource;
+-use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{ImageGraphSource, ImagePlane};
++use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{ImageGraphSource, ImagePlane, PNG_GRAPH_MAXIMUM_PIXELS};
+ use semio_s_artifact_stdio_pdf_paint_codecs as paint_codecs;
+ use semio_s_artifact_stdio_jpg_inferences::standards::v_jfif_1_01::subsets::document::io::{binary::snapshot::decoded_components::JpgComponentDecoder, ycbcr_to_rgb};
+ use semio_s_artifact_stdio_pdf_mut_base_4::standards::v1_7::subsets::base::{
+@@ -14,6 +14,9 @@
+ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{PdfImage, PdfImageBody, PdfImageMask, PdfObject, PdfStreamFilter};
+ 
+ const MAX_PREVIEW_EDGE: f64 = 256.0;
++/// ⏳️ The most pixels of a picked JPEG the canvas decodes within one turn.
++const DEFERRED_PREVIEW_JPEG_PIXELS: u64 = 2 * 1024 * 1024;
++const PLACEHOLDER_EDGE: u32 = 64;
+ /// 🫧️ MuPDF smooths an image upscaled by less than this factor on both axes and keeps larger upscales as crisp samples.
+ const SMOOTH_UPSCALE_LIMIT: f64 = 4.0;
+ const MAX_DCT_WORKING_BYTES: usize = 96 * 1024 * 1024;
+@@ -59,6 +62,9 @@
+     let fill = item.object.fill;
+     let inline = match inline { Some(PdfOp::InlineImage { image }) => Some(image), _ => None };
+     let xobject = if inline.is_some() { None } else { Some(snapshot.image(&item.object.text)?) };
++    if let Some(url) = xobject.and_then(deferred_preview) {
++        return Some(url);
++    }
+     let inferred = xobject.and_then(|image| infer_jpx_space(&resources, image));
+     let reduced = xobject.and_then(|image| reduced_fax(&resources, image));
+     let resolve = |reference: &ArtifactRef, size: (u32, u32), channels: usize| match &reduced {
+@@ -137,6 +143,26 @@
+     Ok(semio_plugin::Effect::DownloadMediaExport { filename: format!("{stem}.{extension}"), mime_type: mime_type.into(), data: semio_framework_io_base64::base64_standard_encode(bytes), encoding: Some("base64".into()) })
+ }
+ 
++/// 🪧️ The stand-in of a picked photo too large to decode while the person waits: a framed, crossed grey field. The saved file holds the photo itself.
++pub fn deferred_preview(image: &PdfImage) -> Option<String> {
++    let PdfImageBody::Artifact { reference } = &image.body else { return None };
++    let budget = match ImagePlane::match_reference(reference)? {
++        ImagePlane::Jpeg => DEFERRED_PREVIEW_JPEG_PIXELS,
++        _ => PNG_GRAPH_MAXIMUM_PIXELS as u64,
++    };
++    if u64::from(image.width) * u64::from(image.height) <= budget {
++        return None;
++    }
++    let mut raster = semio_framework_pixels::RasterImage::new(PLACEHOLDER_EDGE, PLACEHOLDER_EDGE);
++    for (index, rgba) in raster.pixels.chunks_exact_mut(4).enumerate() {
++        let (column, row) = (index as u32 % PLACEHOLDER_EDGE, index as u32 / PLACEHOLDER_EDGE);
++        let line = column == 0 || row == 0 || column == PLACEHOLDER_EDGE - 1 || row == PLACEHOLDER_EDGE - 1 || column == row || column + row == PLACEHOLDER_EDGE - 1;
++        let grey = if line { 128 } else { 216 };
++        rgba.copy_from_slice(&[grey, grey, grey, 255]);
++    }
++    png_data_url(&raster)
++}
++
+ /// 🗃️ The picked PNG file itself, for an image that still refers to its graph parts.
+ fn original_png(snapshot: &PdfSnapshot, image: &PdfImage) -> Option<Vec<u8>> {
+     let PdfImageBody::Artifact { reference } = &image.body else { return None };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -115,6 +115,7 @@
+             }
+         }
+         commit(&mut snapshot, &mutations);
++        assert!(deferred_preview(&snapshot.images[0]).is_none(), "{name}: a small photo is previewed");
+         let (written, decoded) = reopened(&snapshot);
+         assert!(reference_encoded_stream_bodies(&written).unwrap().iter().any(|(_, body)| *body == bytes), "{name}: the file bytes are embedded unchanged");
+         let image = of_kind(&decoded, ObjectKind::Image).remove(0);
+@@ -163,6 +164,7 @@
+         commit(&mut snapshot, &mutations);
+         let (written, decoded) = reopened(&snapshot);
+         assert!(reference_encoded_stream_bodies(&written).unwrap().iter().any(|(_, body)| *body == idat), "the IDAT stream is embedded unchanged");
++        assert!(deferred_preview(&snapshot.images[0]).is_some_and(|url| url.starts_with("data:image/png;base64,")), "a large PNG shows the stand-in");
+         assert_eq!(decoded.images[0].color_space, Some(space));
+         let saved = emit_page_edit(&snapshot, "save-image", &json!({ "page": 1, "object": of_kind(&snapshot, ObjectKind::Image)[0].id }).to_string()).unwrap();
+         let [semio_plugin::Effect::DownloadMediaExport { mime_type, data, .. }] = saved.effects.as_slice() else { panic!("no download") };

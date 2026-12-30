@@ -72,8 +72,8 @@ export function world3dPressHitsModel(press: { readonly clientX: number; readonl
 }
 
 const NAVIGATION_HINTS = {
-  en: "Orbit: middle drag or Alt+drag. Pan: right drag or Shift+middle drag.",
-  de: "Drehen: mittlere Maustaste oder Alt+Ziehen. Verschieben: rechte Maustaste oder Umschalt+mittlere Maustaste.",
+  en: "Orbit with middle drag, Alt+drag or the arrow keys. Pan with right drag, Shift+middle drag or Shift+arrow keys. Zoom with + and −.",
+  de: "Drehen mit mittlerer Maustaste, Alt+Ziehen oder den Pfeiltasten. Verschieben mit rechter Maustaste, Umschalt+mittlerer Maustaste oder Umschalt+Pfeiltasten. Zoomen mit + und −.",
 } as const;
 
 /** 🧭️ How to move the camera while a tool holds the left button. */

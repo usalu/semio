@@ -1,0 +1,22 @@
+[
+  {
+    "operation": "open",
+    "failure": "reject"
+  },
+  {
+    "operation": "keys",
+    "failure": "stall"
+  },
+  {
+    "operation": "delete",
+    "failure": "stall"
+  },
+  {
+    "operation": "claim",
+    "failure": "reject"
+  },
+  {
+    "operation": "claim",
+    "failure": "stall"
+  }
+]

@@ -21,19 +21,19 @@ export interface Din4108Diff {
   /** @state artifact */
   bb2DetailsConform: boolean | null;
   /** @state artifact */
-  zones?: Din4108ZoneDelta;
+  zones: Din4108ZoneDelta;
   /** @state artifact */
-  elements?: Din4108ElementDelta;
+  elements: Din4108ElementDelta;
   /** @state artifact */
-  thermalBridges?: Din4108ThermalBridgeDelta;
+  thermalBridges: Din4108ThermalBridgeDelta;
   cases: CaseRowDelta;
 }
 
 export interface Din4108WindowDelta {
-  removed?: Din4108WindowRemoval[];
-  inserted?: Din4108WindowInsertion[];
-  moved?: Din4108WindowRelocation[];
-  modified?: Din4108WindowModification[];
+  removed: Din4108WindowRemoval[];
+  inserted: Din4108WindowInsertion[];
+  moved: Din4108WindowRelocation[];
+  modified: Din4108WindowModification[];
 }
 
 export interface Din4108WindowRemoval {
@@ -66,10 +66,10 @@ export interface Din4108WindowPatch {
 }
 
 export interface Din4108LayerDelta {
-  removed?: Din4108LayerRemoval[];
-  inserted?: Din4108LayerInsertion[];
-  moved?: Din4108LayerRelocation[];
-  modified?: Din4108LayerModification[];
+  removed: Din4108LayerRemoval[];
+  inserted: Din4108LayerInsertion[];
+  moved: Din4108LayerRelocation[];
+  modified: Din4108LayerModification[];
 }
 
 export interface Din4108LayerRemoval {
@@ -108,10 +108,10 @@ export interface Din4108LayerPatch {
 }
 
 export interface Din4108ZoneDelta {
-  removed?: Din4108ZoneRemoval[];
-  inserted?: Din4108ZoneInsertion[];
-  moved?: Din4108ZoneRelocation[];
-  modified?: Din4108ZoneModification[];
+  removed: Din4108ZoneRemoval[];
+  inserted: Din4108ZoneInsertion[];
+  moved: Din4108ZoneRelocation[];
+  modified: Din4108ZoneModification[];
 }
 
 export interface Din4108ZoneRemoval {
@@ -139,14 +139,14 @@ export interface Din4108ZonePatch {
   floorAreaM2: number | null;
   heaviness: string | null;
   nightVentilation: string | null;
-  windows?: Din4108WindowDelta;
+  windows: Din4108WindowDelta;
 }
 
 export interface Din4108ElementDelta {
-  removed?: Din4108ElementRemoval[];
-  inserted?: Din4108ElementInsertion[];
-  moved?: Din4108ElementRelocation[];
-  modified?: Din4108ElementModification[];
+  removed: Din4108ElementRemoval[];
+  inserted: Din4108ElementInsertion[];
+  moved: Din4108ElementRelocation[];
+  modified: Din4108ElementModification[];
 }
 
 export interface Din4108ElementRemoval {
@@ -180,14 +180,14 @@ export interface Din4108ElementPatch {
   deltaUG: number | null;
   deltaUF: number | null;
   deltaUR: number | null;
-  layers?: Din4108LayerDelta;
+  layers: Din4108LayerDelta;
 }
 
 export interface Din4108ThermalBridgeDelta {
-  removed?: Din4108ThermalBridgeRemoval[];
-  inserted?: Din4108ThermalBridgeInsertion[];
-  moved?: Din4108ThermalBridgeRelocation[];
-  modified?: Din4108ThermalBridgeModification[];
+  removed: Din4108ThermalBridgeRemoval[];
+  inserted: Din4108ThermalBridgeInsertion[];
+  moved: Din4108ThermalBridgeRelocation[];
+  modified: Din4108ThermalBridgeModification[];
 }
 
 export interface Din4108ThermalBridgeRemoval {
@@ -217,32 +217,32 @@ export interface Din4108ThermalBridgePatch {
   bb2Type: string | null;
 }
 
-export const parseDin4108Diff: NormWireReader<Din4108Diff> = normWireObject<Din4108Diff>({ climateZone: normWireDefault(normWireNullable(parseDin4108ClimateZoneDe), () => null), usage: normWireDefault(normWireNullable(normWireString), () => null), tIntC: normWireDefault(normWireNullable(normWireNumber), () => null), rhInt: normWireDefault(normWireNullable(normWireNumber), () => null), hasMechanicalVentilation: normWireDefault(normWireNullable(normWireBoolean), () => null), airtightnessN50: normWireDefault(normWireNullable(normWireNumber), () => null), bb2DetailsConform: normWireDefault(normWireNullable(normWireBoolean), () => null), zones: normWireOptional(normWireAny<[Din4108ZoneDelta]>(normWireRef(() => parseDin4108ZoneDelta))), elements: normWireOptional(normWireAny<[Din4108ElementDelta]>(normWireRef(() => parseDin4108ElementDelta))), thermalBridges: normWireOptional(normWireAny<[Din4108ThermalBridgeDelta]>(normWireRef(() => parseDin4108ThermalBridgeDelta))), cases: normWireRequired(normWireRef(() => parseCaseRowDelta)) });
-export const parseDin4108WindowDelta: NormWireReader<Din4108WindowDelta> = normWireObject<Din4108WindowDelta>({ removed: normWireOptional(normWireArray(normWireRef(() => parseDin4108WindowRemoval))), inserted: normWireOptional(normWireArray(normWireRef(() => parseDin4108WindowInsertion))), moved: normWireOptional(normWireArray(normWireRef(() => parseDin4108WindowRelocation))), modified: normWireOptional(normWireArray(normWireRef(() => parseDin4108WindowModification))) });
+export const parseDin4108Diff: NormWireReader<Din4108Diff> = normWireObject<Din4108Diff>({ climateZone: normWireDefault(normWireNullable(parseDin4108ClimateZoneDe), () => null), usage: normWireDefault(normWireNullable(normWireString), () => null), tIntC: normWireDefault(normWireNullable(normWireNumber), () => null), rhInt: normWireDefault(normWireNullable(normWireNumber), () => null), hasMechanicalVentilation: normWireDefault(normWireNullable(normWireBoolean), () => null), airtightnessN50: normWireDefault(normWireNullable(normWireNumber), () => null), bb2DetailsConform: normWireDefault(normWireNullable(normWireBoolean), () => null), zones: normWireRequired(normWireAny<[Din4108ZoneDelta]>(normWireRef(() => parseDin4108ZoneDelta))), elements: normWireRequired(normWireAny<[Din4108ElementDelta]>(normWireRef(() => parseDin4108ElementDelta))), thermalBridges: normWireRequired(normWireAny<[Din4108ThermalBridgeDelta]>(normWireRef(() => parseDin4108ThermalBridgeDelta))), cases: normWireRequired(normWireRef(() => parseCaseRowDelta)) });
+export const parseDin4108WindowDelta: NormWireReader<Din4108WindowDelta> = normWireObject<Din4108WindowDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseDin4108WindowRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseDin4108WindowInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseDin4108WindowRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseDin4108WindowModification))) });
 export const parseDin4108WindowRemoval: NormWireReader<Din4108WindowRemoval> = normWireObject<Din4108WindowRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseDin4108WindowInsertion: NormWireReader<Din4108WindowInsertion> = normWireObject<Din4108WindowInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), row: normWireRequired(parseDin4108ZoneWindow) });
 export const parseDin4108WindowRelocation: NormWireReader<Din4108WindowRelocation> = normWireObject<Din4108WindowRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseDin4108WindowModification: NormWireReader<Din4108WindowModification> = normWireObject<Din4108WindowModification>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseDin4108WindowPatch)) });
 export const parseDin4108WindowPatch: NormWireReader<Din4108WindowPatch> = normWireObject<Din4108WindowPatch>({ orientation: normWireDefault(normWireNullable(normWireString), () => null), inclinationDeg: normWireDefault(normWireNullable(normWireNumber), () => null), areaM2: normWireDefault(normWireNullable(normWireNumber), () => null), gValue: normWireDefault(normWireNullable(normWireNumber), () => null), shadingFc: normWireDefault(normWireNullable(normWireNumber), () => null) });
-export const parseDin4108LayerDelta: NormWireReader<Din4108LayerDelta> = normWireObject<Din4108LayerDelta>({ removed: normWireOptional(normWireArray(normWireRef(() => parseDin4108LayerRemoval))), inserted: normWireOptional(normWireArray(normWireRef(() => parseDin4108LayerInsertion))), moved: normWireOptional(normWireArray(normWireRef(() => parseDin4108LayerRelocation))), modified: normWireOptional(normWireArray(normWireRef(() => parseDin4108LayerModification))) });
+export const parseDin4108LayerDelta: NormWireReader<Din4108LayerDelta> = normWireObject<Din4108LayerDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseDin4108LayerRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseDin4108LayerInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseDin4108LayerRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseDin4108LayerModification))) });
 export const parseDin4108LayerRemoval: NormWireReader<Din4108LayerRemoval> = normWireObject<Din4108LayerRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseDin4108LayerInsertion: NormWireReader<Din4108LayerInsertion> = normWireObject<Din4108LayerInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), row: normWireRequired(parseDin4108LayerDocument) });
 export const parseDin4108LayerRelocation: NormWireReader<Din4108LayerRelocation> = normWireObject<Din4108LayerRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseDin4108LayerModification: NormWireReader<Din4108LayerModification> = normWireObject<Din4108LayerModification>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseDin4108LayerPatch)) });
 export const parseDin4108LayerPatch: NormWireReader<Din4108LayerPatch> = normWireObject<Din4108LayerPatch>({ materialId: normWireDefault(normWireNullable(normWireString), () => null), thicknessM: normWireDefault(normWireNullable(normWireNumber), () => null), lambda: normWireDefault(normWireNullable(normWireNumber), () => null), mu: normWireDefault(normWireNullable(normWireNumber), () => null), density: normWireDefault(normWireNullable(normWireNumber), () => null), applicationType: normWireDefault(normWireNullable(normWireString), () => null), compressiveClass: normWireDefault(normWireNullable(normWireString), () => null), waterClass: normWireDefault(normWireNullable(normWireString), () => null), tensileClass: normWireDefault(normWireNullable(normWireString), () => null), acousticClass: normWireDefault(normWireNullable(normWireString), () => null), segments: normWireDefault(normWireNullable(normWireArray(parseDin4108LayerSegment)), () => null) });
-export const parseDin4108ZoneDelta: NormWireReader<Din4108ZoneDelta> = normWireObject<Din4108ZoneDelta>({ removed: normWireOptional(normWireArray(normWireRef(() => parseDin4108ZoneRemoval))), inserted: normWireOptional(normWireArray(normWireRef(() => parseDin4108ZoneInsertion))), moved: normWireOptional(normWireArray(normWireRef(() => parseDin4108ZoneRelocation))), modified: normWireOptional(normWireArray(normWireRef(() => parseDin4108ZoneModification))) });
+export const parseDin4108ZoneDelta: NormWireReader<Din4108ZoneDelta> = normWireObject<Din4108ZoneDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseDin4108ZoneRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseDin4108ZoneInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseDin4108ZoneRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseDin4108ZoneModification))) });
 export const parseDin4108ZoneRemoval: NormWireReader<Din4108ZoneRemoval> = normWireObject<Din4108ZoneRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseDin4108ZoneInsertion: NormWireReader<Din4108ZoneInsertion> = normWireObject<Din4108ZoneInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), row: normWireRequired(parseDin4108ThermalZone) });
 export const parseDin4108ZoneRelocation: NormWireReader<Din4108ZoneRelocation> = normWireObject<Din4108ZoneRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseDin4108ZoneModification: NormWireReader<Din4108ZoneModification> = normWireObject<Din4108ZoneModification>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseDin4108ZonePatch)) });
-export const parseDin4108ZonePatch: NormWireReader<Din4108ZonePatch> = normWireObject<Din4108ZonePatch>({ floorAreaM2: normWireDefault(normWireNullable(normWireNumber), () => null), heaviness: normWireDefault(normWireNullable(normWireString), () => null), nightVentilation: normWireDefault(normWireNullable(normWireString), () => null), windows: normWireOptional(normWireRef(() => parseDin4108WindowDelta)) });
-export const parseDin4108ElementDelta: NormWireReader<Din4108ElementDelta> = normWireObject<Din4108ElementDelta>({ removed: normWireOptional(normWireArray(normWireRef(() => parseDin4108ElementRemoval))), inserted: normWireOptional(normWireArray(normWireRef(() => parseDin4108ElementInsertion))), moved: normWireOptional(normWireArray(normWireRef(() => parseDin4108ElementRelocation))), modified: normWireOptional(normWireArray(normWireRef(() => parseDin4108ElementModification))) });
+export const parseDin4108ZonePatch: NormWireReader<Din4108ZonePatch> = normWireObject<Din4108ZonePatch>({ floorAreaM2: normWireDefault(normWireNullable(normWireNumber), () => null), heaviness: normWireDefault(normWireNullable(normWireString), () => null), nightVentilation: normWireDefault(normWireNullable(normWireString), () => null), windows: normWireRequired(normWireRef(() => parseDin4108WindowDelta)) });
+export const parseDin4108ElementDelta: NormWireReader<Din4108ElementDelta> = normWireObject<Din4108ElementDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseDin4108ElementRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseDin4108ElementInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseDin4108ElementRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseDin4108ElementModification))) });
 export const parseDin4108ElementRemoval: NormWireReader<Din4108ElementRemoval> = normWireObject<Din4108ElementRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseDin4108ElementInsertion: NormWireReader<Din4108ElementInsertion> = normWireObject<Din4108ElementInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), row: normWireRequired(parseDin4108EnvelopeElement) });
 export const parseDin4108ElementRelocation: NormWireReader<Din4108ElementRelocation> = normWireObject<Din4108ElementRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseDin4108ElementModification: NormWireReader<Din4108ElementModification> = normWireObject<Din4108ElementModification>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseDin4108ElementPatch)) });
-export const parseDin4108ElementPatch: NormWireReader<Din4108ElementPatch> = normWireObject<Din4108ElementPatch>({ kind: normWireDefault(normWireNullable(normWireString), () => null), zoneId: normWireDefault(normWireNullable(normWireString), () => null), orientationDeg: normWireDefault(normWireNullable(normWireNumber), () => null), inclinationDeg: normWireDefault(normWireNullable(normWireNumber), () => null), adjacent: normWireDefault(normWireNullable(normWireString), () => null), areaM2: normWireDefault(normWireNullable(normWireNumber), () => null), deltaUG: normWireDefault(normWireNullable(normWireNumber), () => null), deltaUF: normWireDefault(normWireNullable(normWireNumber), () => null), deltaUR: normWireDefault(normWireNullable(normWireNumber), () => null), layers: normWireOptional(normWireRef(() => parseDin4108LayerDelta)) });
-export const parseDin4108ThermalBridgeDelta: NormWireReader<Din4108ThermalBridgeDelta> = normWireObject<Din4108ThermalBridgeDelta>({ removed: normWireOptional(normWireArray(normWireRef(() => parseDin4108ThermalBridgeRemoval))), inserted: normWireOptional(normWireArray(normWireRef(() => parseDin4108ThermalBridgeInsertion))), moved: normWireOptional(normWireArray(normWireRef(() => parseDin4108ThermalBridgeRelocation))), modified: normWireOptional(normWireArray(normWireRef(() => parseDin4108ThermalBridgeModification))) });
+export const parseDin4108ElementPatch: NormWireReader<Din4108ElementPatch> = normWireObject<Din4108ElementPatch>({ kind: normWireDefault(normWireNullable(normWireString), () => null), zoneId: normWireDefault(normWireNullable(normWireString), () => null), orientationDeg: normWireDefault(normWireNullable(normWireNumber), () => null), inclinationDeg: normWireDefault(normWireNullable(normWireNumber), () => null), adjacent: normWireDefault(normWireNullable(normWireString), () => null), areaM2: normWireDefault(normWireNullable(normWireNumber), () => null), deltaUG: normWireDefault(normWireNullable(normWireNumber), () => null), deltaUF: normWireDefault(normWireNullable(normWireNumber), () => null), deltaUR: normWireDefault(normWireNullable(normWireNumber), () => null), layers: normWireRequired(normWireRef(() => parseDin4108LayerDelta)) });
+export const parseDin4108ThermalBridgeDelta: NormWireReader<Din4108ThermalBridgeDelta> = normWireObject<Din4108ThermalBridgeDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseDin4108ThermalBridgeRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseDin4108ThermalBridgeInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseDin4108ThermalBridgeRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseDin4108ThermalBridgeModification))) });
 export const parseDin4108ThermalBridgeRemoval: NormWireReader<Din4108ThermalBridgeRemoval> = normWireObject<Din4108ThermalBridgeRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseDin4108ThermalBridgeInsertion: NormWireReader<Din4108ThermalBridgeInsertion> = normWireObject<Din4108ThermalBridgeInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), row: normWireRequired(parseDin4108ThermalBridge) });
 export const parseDin4108ThermalBridgeRelocation: NormWireReader<Din4108ThermalBridgeRelocation> = normWireObject<Din4108ThermalBridgeRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });

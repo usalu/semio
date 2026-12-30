@@ -4,6 +4,7 @@ import { JSDOM } from "jsdom";
 import { BOOT_WITHOUT_SAVED_KEY } from "../../../../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import { staticBootText } from "../../🟦️.ts";
 import { showBootFailureV1 } from "../🟦️.ts";
+import layout from "../../📐️layout/🧪️tests/🔣️.json";
 import cases from "../🧫️fixtures/🔣️.json";
 import refusals from "../🧫️fixtures/recovery-refusal.json";
 
@@ -22,6 +23,11 @@ for (const entry of refusals) {
       storage: { setItem: () => { throw new Error("storage denied"); } },
     });
     const [retry, without, copy] = document.querySelectorAll("button");
+    expect(document.body.style.overflow).toBe("auto");
+    for (const control of document.querySelectorAll("button")) {
+      expect(control.style.minBlockSize).toBe(layout.minControlHeight + "px");
+      expect(parseFloat(control.style.borderBlockStart)).toBe(layout.seam);
+    }
     without!.click();
     expect(document.querySelector('[role="status"]')?.textContent).toBe(entry.storage);
     expect(reload).not.toHaveBeenCalled();

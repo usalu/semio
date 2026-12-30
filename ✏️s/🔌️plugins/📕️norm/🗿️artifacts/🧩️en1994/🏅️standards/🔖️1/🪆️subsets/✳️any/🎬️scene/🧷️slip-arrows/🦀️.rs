@@ -1,4 +1,4 @@
-//! 🧷️ Interface slip arrows of the EN 1994 scene: one arrow per sampled stud station on the steel-slab interface, pointing the way the slab slips against the steel, its length and colour following the slip `δ(x)` against the capacity δ_uk = 6 mm (EN 1994-1-1, 6.6.1.1, 6.6.2). The values are those of the `slip-distribution` diagram.
+//! 🧷️ Interface slip arrows of the EN 1994 scene: one arrow per sampled stud station on the steel-slab interface, pointing the way the slab slips against the steel, its length following the slip `δ(x)` over 6 mm. The arrows are information without a verdict: EN 1994-1-1, 6.6.1.1 asks for the characteristic slip capacity of a stud from push-out tests, which the document does not hold. The values are those of the `slip-distribution` diagram.
 
 use super::beams::local_frame;
 use super::diagrams::{slip_at, slip_inputs, SLIP_CAPACITY_MM};
@@ -8,7 +8,6 @@ use super::layout::Layout;
 use super::scene::*;
 use super::SceneInput;
 
-const STUD_PREFIXES: [&str; 3] = ["en1994.6.6.", "en1994.2.6.8.3.stud.", "en1994.6.2.1.3."];
 pub const MAX_ARROWS: usize = 12;
 const SHAFT: f64 = 0.01;
 const MIN_SLIP_MM: f64 = 1e-3;
@@ -37,7 +36,6 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         if f.l_total <= 1e-6 || f.steel.height_m <= 1e-6 {
             continue;
         }
-        let gov = binding(input.report, &beam.id, &STUD_PREFIXES);
         let pitch = f.station_pitch();
         for (k, (x, slip)) in arrows(&f).into_iter().enumerate() {
             let length = arrow_length(slip, pitch);
@@ -55,13 +53,13 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 stations: Vec::new(),
             });
             let ratio = slip.abs() / SLIP_CAPACITY_MM;
-            let share = gov.as_ref().map_or(0.0, |g| ratio / g.ratio.max(1e-9));
-            let name = loc(&format!("Slip arrow {} of {}: δ = {slip:+.2} mm", k + 1, beam.id), &format!("Schlupfpfeil {} von {}: δ = {slip:+.2} mm", k + 1, beam.id));
+            let shown = if slip.abs() < 0.005 { 0.0 } else { slip };
+            let name = loc(&format!("Slip arrow {} of beam {}: δ = {shown:+.2} mm", k + 1, crate::checks::names::short(&beam.id)), &format!("Schlupfpfeil {} von Träger {}: δ = {} mm", k + 1, crate::checks::names::short(&beam.id), semio_s_plugin_norm_compliance::german_number(format_args!("{shown:+.2}"))));
             let detail = loc(
-                &format!("Interface slip {:.2} mm at x = {x:.2} m, {:.0} % of the slip capacity δ_uk = 6 mm (EN 1994-1-1, 6.6.1.1)", slip.abs(), ratio * 100.0),
-                &format!("Fugenschlupf {:.2} mm bei x = {x:.2} m, {:.0} % der Schlupfkapazität δ_uk = 6 mm (EN 1994-1-1, 6.6.1.1)", slip.abs(), ratio * 100.0),
+                &format!("Interface slip {:.2} mm at x = {x:.2} m from the load–slip model, {:.0} % of 6 mm (EN 1994-1-1, 6.6.1.1); information, not a check", slip.abs(), ratio * 100.0),
+                &format!("Fugenschlupf {} mm bei x = {} m aus dem Last-Schlupf-Modell, {:.0} % von 6 mm (EN 1994-1-1, 6.6.1.1); Information, kein Nachweis", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", slip.abs())), semio_s_plugin_norm_compliance::german_number(format_args!("{x:.2}")), ratio * 100.0),
             );
-            let spec = Spec::new(EntityKind::Member, format!("{}:slip-{}", beam.id, k + 1), "beams", geometry, MaterialRole::Steel, name, LAYER_SLIP).bound(scaled(&gov, share)).detailed(detail);
+            let spec = Spec::new(EntityKind::Member, format!("{}:slip-{}", beam.id, k + 1), "beams", geometry, MaterialRole::Steel, name, LAYER_SLIP).detailed(detail);
             out.push(spec, &[frame.origin, end]);
         }
     }

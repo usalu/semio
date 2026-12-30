@@ -1,0 +1,5 @@
+# Archive replica repair — December 29
+
+One live replica burst arrived with missing archive dependencies. The hub recorded the worker-wire miss as g1-server-3248. The local file history and preserved-file scan did not yield the absent event schema or coverage fixture. The wire repair derives the JSON Schema from the existing typed event consumer and its Ajv test, keeps archive bytes opaque to the JSON schema and leaves structural archive validation with the artifact codec. The named wire-contract export forwards the already-authored cooperative comparison.
+
+The managed Bun runner passed 15 tests across the receipt and worker wire suites, with 72 assertions. These include the independent Ajv receipt/event checks, scoped ownership agreement and rejection of the proof flag outside an exact tracked archive replacement. The 12:16 linker resolved 2,499 modules and reduced the four errors to two references to the same absent ShellHost proof module. Recovery for that module is separate and pending.

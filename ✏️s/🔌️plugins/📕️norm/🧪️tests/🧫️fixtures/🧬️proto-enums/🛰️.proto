@@ -9,3 +9,8 @@ enum NodeBRestraint {
   NODE_B_RESTRAINT_FIXED = 1;
   NODE_B_RESTRAINT_PINNED = 2;
 }
+enum T1Method {
+  T1_METHOD_CT = 0;
+  T1_METHOD_RAYLEIGH = 1;
+  T1_METHOD_GIVEN = 2;
+}

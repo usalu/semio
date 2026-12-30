@@ -198,7 +198,10 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
    }
    case "lane-codegen-leftovers":return{...base,collect:async({signal})=>sweepLaneCodegenLeftoversV1({directory:root,limit,dryRun,signal,now:now(),bound:bounds.laneCodegenLeftovers})};
    case "obsolete-code-snapshots":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectExpiredV1(entries,now(),bounds.obsoleteCodeSnapshots)})).freedBytes};
-   case "replica-lost":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectExpiredV1(entries,now(),bounds.replicaLost)})).freedBytes};
+   case "typecheck-state":{
+    const state=async()=>await import("../🧺️bounds/🔬️typecheck-state/🟦️.ts"),place=async():Promise<string>=>(await state()).typecheckStateRootV1(context.environment,context.home);
+    return{...base,describe:async()=>({root:await place()}),measure:async signal=>tree(await place())(signal),collect:async({signal})=>{const{typecheckStateOrphanedV1}=await state(),directory=await place();return(await applyBoundV1({directory,limit,dryRun,signal,candidate:entry=>entry.directory,select:entries=>selectExpiredV1(entries,now(),bounds.typecheckState),refuse:async path=>!typecheckStateOrphanedV1(path,path.slice(directory.length+1))})).freedBytes;}};
+   }
    case "footprint-logs":return{...base,collect:async({signal})=>(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectRotatedV1(entries,now(),bounds.footprintLogs)})).freedBytes};
    case "read-verdicts":return{...base,collect:async({signal})=>{
     const candidate=finishedReadVerdictV1(now(),bounds.readVerdicts,alive);

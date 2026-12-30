@@ -1,0 +1,80 @@
+[
+  {
+    "name": "ReadOnlyText",
+    "type": "Tx",
+    "flags": 1,
+    "value": "Customer reference",
+    "display": [
+      "Customer reference",
+      "Customer reference"
+    ]
+  },
+  {
+    "name": "EditableText",
+    "type": "Tx",
+    "flags": 0,
+    "value": "Can edit",
+    "display": null
+  },
+  {
+    "name": "ReadOnlyPassword",
+    "type": "Tx",
+    "flags": 8193,
+    "value": "Fixture value",
+    "display": [
+      "Hidden",
+      "Verborgen"
+    ]
+  },
+  {
+    "name": "EditablePassword",
+    "type": "Tx",
+    "flags": 8192,
+    "value": "Fixture value",
+    "display": null
+  },
+  {
+    "name": "ReadOnlyChoice",
+    "type": "Ch",
+    "flags": 1,
+    "value": "B",
+    "option": [
+      "B",
+      "Blue"
+    ],
+    "display": [
+      "Blue",
+      "Blue"
+    ]
+  },
+  {
+    "name": "ReadOnlyCheck",
+    "type": "Btn",
+    "flags": 1,
+    "value": "Yes",
+    "display": [
+      "Checked",
+      "Aktiviert"
+    ]
+  },
+  {
+    "name": "ReadOnlyRadio",
+    "type": "Btn",
+    "flags": 32769,
+    "value": "Blue",
+    "display": [
+      "Blue",
+      "Blue"
+    ]
+  },
+  {
+    "name": "ReadOnlyOff",
+    "type": "Btn",
+    "flags": 1,
+    "value": "Off",
+    "display": [
+      "Unchecked",
+      "Deaktiviert"
+    ]
+  }
+]

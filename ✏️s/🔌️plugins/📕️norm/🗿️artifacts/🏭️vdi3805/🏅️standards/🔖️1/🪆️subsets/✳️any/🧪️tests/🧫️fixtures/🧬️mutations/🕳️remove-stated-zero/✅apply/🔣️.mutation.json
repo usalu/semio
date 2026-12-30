@@ -1,0 +1,5 @@
+{
+  "RemoveStatedZero": {
+    "path": "catalog.products[id=VLV-50-001].configuration.attributes.authorityMin"
+  }
+}

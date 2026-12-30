@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Guide model contract cases",
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "before",
+          "operation",
+          "outcome",
+          "after"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "before": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/guide"
+            }
+          },
+          "operation": {
+            "$ref": "#/$defs/operation"
+          },
+          "outcome": {
+            "enum": [
+              "applied",
+              "unchanged",
+              "locked",
+              "invalid"
+            ]
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/guide"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "guide": {
+      "type": "object",
+      "required": [
+        "id",
+        "axis",
+        "position",
+        "locked"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "axis": {
+          "enum": [
+            "x",
+            "y"
+          ]
+        },
+        "position": {
+          "type": "number",
+          "minimum": -10000000,
+          "maximum": 10000000
+        },
+        "locked": {
+          "type": "boolean"
+        }
+      }
+    },
+    "operation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "id",
+            "axis",
+            "position",
+            "locked"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "create"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "axis": {
+              "enum": [
+                "x",
+                "y"
+              ]
+            },
+            "position": {
+              "type": "number",
+              "minimum": -10000000,
+              "maximum": 10000000
+            },
+            "locked": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "id",
+            "axis",
+            "position"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "move"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "axis": {
+              "enum": [
+                "x",
+                "y"
+              ]
+            },
+            "position": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "delete"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    }
+  }
+}

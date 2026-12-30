@@ -1,0 +1,7 @@
+# Draw vector retirement and hidden-layer fit
+
+Zoom to Fit and the navigator now omit explicit hidden layers from content bounds, matching draw and hit-testing behavior. The registered navigation run passed 14 tests and 40 assertions in `20261230T092026731Z-99752-z1wv6p`. The neutral fixture was independently checked with Three.js Box2. See [hidden-layer fit](hidden-layer-fit.md).
+
+The blocking vector adapter now captures preparation failure before cancelling and handing its active job to controlled retirement. It checks close outcomes for failure and progress. The blocking SVG adapter copies successful page content while the writer still owns it, then routes all pages and private owners through the same retirement closure used after an error. When a compatible mounted plan is supplied, bounds are checked before cloning it. The authored native tests exercise missing-reference preparation failure and SVG work-limit rejection. The native suite is live under `20261230T092151447Z-79011-39h0a6` and remains unverified. The Rust syntax check passed. The general recovery contract when retirement itself refuses an exact grant remains open. See [vector retirement audit](draw-vector-output-retirement-audit-dec30.md).
+
+The managed native and frontend producers, stage, pinned browser acceptance and corrected promotion receipts are live and unverified. A fresh production candidate manifest is absent. The local Pages checkout still contains the previous preview.

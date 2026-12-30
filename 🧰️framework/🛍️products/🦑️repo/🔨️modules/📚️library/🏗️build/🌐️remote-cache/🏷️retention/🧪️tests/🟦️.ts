@@ -1,7 +1,7 @@
 import {afterAll,expect,test} from "bun:test";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {createHash} from "node:crypto";
-import {cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {statSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {readFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
@@ -16,6 +16,7 @@ import {RemoteCacheStoreV1} from "../../💾️store/🟦️.ts";
 import {auditRemoteCacheDirectoryV1,readRemoteCacheMetaV1,scanRemoteCacheMetaV1} from "../🟦️.ts";
 import {declareV1,openTreeDigestsV1} from "../🍂️staleness/🟦️.ts";
 import {ownProcessIdentityV1,readProcessStartV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import {casSpaceTakenV1} from "../../../🗄️cas/📏️space/🟦️.ts";
 
 const python=testPythonV1(),oracle=join(import.meta.dir,"../../../🪢️slots/🧪️tests/🐍️oracle/🐍️.py"),scratch:string[]=[];
 const directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`rcache-stale-${label}-`));scratch.push(path);return path;};
@@ -153,8 +154,9 @@ test("reclaim applies the pin, hard-link and minimum-age protections of the host
  await pinCasV1(cas,CAS_POLICY_V1,"holder",[other.hash],60_000,Date.now());
  expect((await reclaimCasObjectsV1(old,[other.hash])).pinned).toBe(1);expect(existsSync(old.objectPath(other.hash))).toBe(true);
  await old.release("holder");
- expect(await reclaimCasObjectsV1(old,[other.hash],{dryRun:true})).toMatchObject({entries:1,bytes:3});expect(existsSync(old.objectPath(other.hash)),"a dry run removes nothing").toBe(true);
- expect(await reclaimCasObjectsV1(old,[other.hash,other.hash,"not-a-digest"])).toMatchObject({entries:1,bytes:3});expect(existsSync(old.objectPath(other.hash))).toBe(false);
+ const taken=casSpaceTakenV1(statSync(old.objectPath(other.hash)));
+ expect(await reclaimCasObjectsV1(old,[other.hash],{dryRun:true})).toMatchObject({entries:1,bytes:taken});expect(existsSync(old.objectPath(other.hash)),"a dry run removes nothing").toBe(true);
+ expect(await reclaimCasObjectsV1(old,[other.hash,other.hash,"not-a-digest"])).toMatchObject({entries:1,bytes:taken});expect(existsSync(old.objectPath(other.hash))).toBe(false);
  expect((await reclaimCasObjectsV1(old,[other.hash])).missing).toBe(1);
 });
 

@@ -1,0 +1,1 @@
+export default {"test":{"include":["🧱️elements/📍️PaneOverlay/🧪️tests/🟦️.tsx","🧱️elements/🕸️NodeGraph/🧪️tests/🪟️overlay-placement/🟦️.tsx","🧱️elements/🧭️TiledMapHost/🧪️tests/🗺️interaction/🟦️.tsx"],"environment":"jsdom","maxWorkers":1}};

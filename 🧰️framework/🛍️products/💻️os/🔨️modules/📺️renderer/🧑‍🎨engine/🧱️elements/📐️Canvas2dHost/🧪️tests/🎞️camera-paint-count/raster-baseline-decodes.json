@@ -1,0 +1,9 @@
+{
+  "owner": "baseline-decodes",
+  "assets": [
+    "photo-one",
+    "photo-two",
+    "photo-three"
+  ],
+  "expectedSceneSweeps": 1
+}

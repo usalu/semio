@@ -7,6 +7,7 @@ use replication::{ByteReference, StoredReference};
 use semio_framework_mesh_engine::face_triangulation::{triangulate_face, TriangulationRefusal};
 use semio_framework_pack_json::{json, parse, to_string, JsonMemberPolicy, Value};
 use semio_framework_value::bytes::{decode_base64, encode_base64};
+use semio_s_artifact_shooting_shooting_inferences::ShootingSnapshot;
 
 const GLB_URL_PREFIX: &str = "data:model/gltf-binary;base64,";
 const STL_METRES_PER_UNIT: f64 = 0.001;
@@ -68,7 +69,7 @@ fn names_byte_file(url: &str) -> bool {
 }
 
 /// 🗂️ The exact byte files named by the held Shooting snapshot, ordered and deduplicated.
-pub fn snapshot_byte_references(snapshot: &crate::ShootingSnapshot) -> Result<Vec<ByteReference>, ModelFault> {
+pub fn snapshot_byte_references(snapshot: &ShootingSnapshot) -> Result<Vec<ByteReference>, ModelFault> {
     let mut references = Vec::new();
     for asset in &snapshot.assets {
         let Some(line) = asset.url.strip_prefix("semio-blob:") else { continue };
@@ -94,7 +95,11 @@ pub fn import_model(name: &str, payload: &str, maximum_bytes: usize) -> Result<I
         return if names_byte_file(payload) || payload.starts_with('/') || payload.contains("://") { Ok(ImportedModel { url: payload.to_string(), format: named }) } else { Err(DAMAGED) };
     };
     let (media, text) = data.split_once(";base64,").ok_or(DAMAGED)?;
+    let text = text.trim();
+    let encoded_limit = maximum_bytes.div_ceil(3).saturating_mul(4);
+    if text.len() > encoded_limit { return Err(ModelFault::TooLarge); }
     let bytes = decode_base64(text).map_err(|_| DAMAGED)?;
+    if bytes.len() > maximum_bytes { return Err(ModelFault::TooLarge); }
     let format = if media == "model/gltf-binary" && bytes.starts_with(b"glTF") { ModelFormat::Glb } else { model_format(name, media, &bytes).ok_or(ModelFault::Unsupported)? };
     let glb = match format {
         ModelFormat::Glb => {
@@ -232,6 +237,11 @@ fn check_document(document: &Value, binary: usize) -> Result<(), ModelFault> {
         }
         views.push((length, number(view, "byteStride")?));
     }
+    if let Some(extension) = document.get("extensions").and_then(|extensions| extensions.get("SEMIO_brep")) {
+        let index = extension.get("bufferView").and_then(Value::as_u64).and_then(|index| usize::try_from(index).ok()).ok_or(DAMAGED)?;
+        let &(length, stride) = views.get(index).ok_or(DAMAGED)?;
+        if length == 0 || length > 262_144 || stride != 0 { return Err(DAMAGED); }
+    }
     let accessors = list(document, "accessors");
     for accessor in accessors {
         if accessor.get("bufferView").is_none() {
@@ -341,17 +351,26 @@ struct Surface {
     mode: u64,
     points: Vec<[f32; 3]>,
     normals: Vec<[f32; 3]>,
+    uvs: Vec<[f32; 2]>,
+    has_uv: bool,
+    colors: Vec<[f32; 3]>,
     indices: Vec<u32>,
     corners: HashMap<[u32; 3], u32>,
 }
 
 impl Surface {
-    fn corner(&mut self, key: [u32; 3], point: [f32; 3], normal: Option<[f32; 3]>) {
+    fn corner(&mut self, key: [u32; 3], point: [f32; 3], normal: Option<[f32; 3]>, uv: Option<[f32; 2]>, color: Option<[f32; 3]>) {
         let next = self.points.len() as u32;
         let index = *self.corners.entry(key).or_insert(next);
         if index == next {
             self.points.push(point);
             self.normals.extend(normal);
+            if uv.is_some() && !self.has_uv {
+                self.uvs.resize(next as usize, [0.0, 0.0]);
+                self.has_uv = true;
+            }
+            if self.has_uv { self.uvs.push(uv.unwrap_or([0.0, 0.0])); }
+            self.colors.extend(color);
         }
         self.indices.push(index);
     }
@@ -436,6 +455,14 @@ impl Scene {
                 if surface.normals.len() == surface.points.len() {
                     attributes.insert("NORMAL", json!(add(&bytes(&surface.normals), 34962, vectors(surface.normals.len()))));
                 }
+                if surface.colors.len() == surface.points.len() {
+                    attributes.insert("COLOR_0", json!(add(&bytes(&surface.colors), 34962, vectors(surface.colors.len()))));
+                }
+                if surface.has_uv {
+                    let uv_bytes: Vec<u8> = surface.uvs.iter().flatten().flat_map(|value| value.to_le_bytes()).collect();
+                    let uv_accessor = json!({ "componentType": 5126u64, "count": (surface.uvs.len() as u64), "type": "VEC2" }).as_object().cloned().unwrap_or_default();
+                    attributes.insert("TEXCOORD_0", json!(add(&uv_bytes, 34962, uv_accessor)));
+                }
                 let indices: Vec<u8> = surface.indices.iter().flat_map(|index| index.to_le_bytes()).collect();
                 let scalars = json!({ "componentType": 5125u64, "count": (surface.indices.len() as u64), "type": "SCALAR" }).as_object().cloned().unwrap_or_default();
                 let indices = add(&indices, 34963, scalars);
@@ -454,11 +481,13 @@ impl Scene {
             meshes.push(Value::Object(mesh));
             nodes.push(Value::Object(node));
         }
+        let colored = self.parts.iter().any(|part| part.surfaces.iter().any(|surface| !surface.colors.is_empty()));
         let materials = self
             .materials
             .iter()
             .map(|name| {
-                let mut material = json!({ "doubleSided": true, "pbrMetallicRoughness": { "baseColorFactor": [0.8, 0.8, 0.8, 1.0], "metallicFactor": 0.0, "roughnessFactor": 1.0 } }).as_object().cloned().unwrap_or_default();
+                let base = if colored { 1.0 } else { 0.8 };
+                let mut material = json!({ "doubleSided": true, "pbrMetallicRoughness": { "baseColorFactor": [base, base, base, 1.0], "metallicFactor": 0.0, "roughnessFactor": 1.0 } }).as_object().cloned().unwrap_or_default();
                 if !name.is_empty() {
                     material.insert("name", json!(name.clone()));
                 }
@@ -526,7 +555,7 @@ fn read_obj(bytes: &[u8]) -> Result<Scene, ModelFault> {
     }
     let text = String::from_utf8_lossy(bytes);
     let mut scene = Scene::new();
-    let (mut points, mut normals) = (Vec::<[f32; 3]>::new(), Vec::<[f32; 3]>::new());
+    let (mut points, mut normals, mut uvs) = (Vec::<[f32; 3]>::new(), Vec::<[f32; 3]>::new(), Vec::<[f32; 2]>::new());
     let (mut object, mut group, mut material) = (String::new(), String::new(), 0);
     let mut held = String::new();
     for (number, line) in text.trim_start_matches('\u{feff}').lines().enumerate() {
@@ -548,6 +577,11 @@ fn read_obj(bytes: &[u8]) -> Result<Scene, ModelFault> {
                 let vector = triple(&mut words).and_then(|[x, y, z]| Some([finite(x)?, finite(y)?, finite(z)?])).ok_or(damaged)?;
                 if keyword == "v" { points.push(vector) } else { normals.push(vector) }
             }
+            "vt" => {
+                let u = words.next().and_then(|v| v.parse::<f64>().ok()).and_then(finite).ok_or_else(|| damaged.clone())?;
+                let v = words.next().unwrap_or("0").parse::<f64>().ok().and_then(finite).ok_or_else(|| damaged.clone())?;
+                uvs.push([u, v]);
+            }
             "o" => (object, group) = (rest.to_string(), String::new()),
             "g" => group = if rest == "default" || rest == "off" { String::new() } else { rest.to_string() },
             "usemtl" => material = scene.material(rest),
@@ -556,15 +590,19 @@ fn read_obj(bytes: &[u8]) -> Result<Scene, ModelFault> {
                 for word in words {
                     let mut fields = word.split('/');
                     let point = fields.next().and_then(|field| obj_index(field, points.len())).ok_or_else(|| damaged.clone())?;
-                    let normal = match fields.nth(1).filter(|field| !field.is_empty()) {
+                    let uv = match fields.next().filter(|field| !field.is_empty()) {
+                        Some(field) => Some(obj_index(field, uvs.len()).ok_or_else(|| damaged.clone())?),
+                        None => None,
+                    };
+                    let normal = match fields.next().filter(|field| !field.is_empty()) {
                         Some(field) => Some(obj_index(field, normals.len()).ok_or_else(|| damaged.clone())?),
                         None => None,
                     };
-                    corners.push((point, normal));
+                    corners.push((point, normal, uv));
                 }
-                let put = |surface: &mut Surface, corner: (usize, Option<usize>)| {
+                let put = |surface: &mut Surface, corner: (usize, Option<usize>, Option<usize>)| {
                     let normal = corner.1.and_then(|normal| unit(normals[normal]));
-                    surface.corner([corner.0 as u32, corner.1.map_or(u32::MAX, |normal| normal as u32), 0], points[corner.0], normal);
+                    surface.corner([corner.0 as u32, corner.1.map_or(u32::MAX, |normal| normal as u32), corner.2.map_or(u32::MAX, |uv| uv as u32)], points[corner.0], normal, corner.2.map(|uv| uvs[uv]), None);
                 };
                 if keyword == "l" {
                     if corners.len() < 2 {
@@ -572,8 +610,8 @@ fn read_obj(bytes: &[u8]) -> Result<Scene, ModelFault> {
                     }
                     let surface = scene.surface(part, material, LINES);
                     for pair in corners.windows(2) {
-                        put(surface, (pair[0].0, None));
-                        put(surface, (pair[1].0, None));
+                        put(surface, (pair[0].0, None, pair[0].2));
+                        put(surface, (pair[1].0, None, pair[1].2));
                     }
                 } else {
                     if corners.len() < 3 {
@@ -609,7 +647,7 @@ fn stl_facet(scene: &mut Scene, name: &str, corners: [[f64; 3]; 3]) -> Option<()
     }
     let surface = scene.surface(name, 0, TRIANGLES);
     for point in points {
-        surface.corner(point.map(f32::to_bits), point, None);
+        surface.corner(point.map(f32::to_bits), point, None, None, None);
     }
     Some(())
 }
@@ -760,11 +798,15 @@ fn read_ply(bytes: &[u8]) -> Result<Scene, ModelFault> {
         Some("binary_big_endian") => PlyBody::Binary { bytes: data, big: true },
         _ => return Err(DAMAGED),
     };
-    let (mut points, mut normals, mut faces, mut edges) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut points, mut normals, mut colors, mut faces, mut edges) = (Vec::new(), Vec::new(), Vec::<[f32; 3]>::new(), Vec::new(), Vec::new());
     for element in &elements {
         if element.rows > data.len() || (element.rows > 0 && element.properties.is_empty()) {
             return Err(DAMAGED);
         }
+        let rgb = element.name == "vertex" && ["red", "green", "blue"].iter().all(|name| {
+            let mut matches = element.properties.iter().filter(|property| property.name == *name);
+            matches.next().is_some_and(|property| property.count.is_none() && matches!(property.kind, PlyKind::U8)) && matches.next().is_none()
+        });
         for _ in 0..element.rows {
             let mut scalars = HashMap::new();
             let mut corners = None;
@@ -784,6 +826,11 @@ fn read_ply(bytes: &[u8]) -> Result<Scene, ModelFault> {
                 "vertex" => {
                     points.push(read(["x", "y", "z"]).and_then(|point| from_z_up(point, 1.0)).ok_or(DAMAGED)?);
                     normals.extend(read(["nx", "ny", "nz"]).and_then(|normal| from_z_up(normal, 1.0)).and_then(unit));
+                    if rgb {
+                        let channels = read(["red", "green", "blue"]).ok_or(DAMAGED)?;
+                        if channels.iter().any(|value| !value.is_finite() || value.fract() != 0.0 || *value < 0.0 || *value > 255.0) { return Err(DAMAGED); }
+                        colors.push(channels.map(|value| { let c = value / 255.0; (if c < 0.04045 { c * 0.0773993808 } else { (c * 0.9478672986 + 0.0521327014).powf(2.4) }) as f32 }));
+                    }
                 }
                 "face" => faces.push(corners.ok_or(DAMAGED)?),
                 "edge" => edges.push([*scalars.get("vertex1").ok_or(DAMAGED)?, *scalars.get("vertex2").ok_or(DAMAGED)?]),
@@ -794,7 +841,7 @@ fn read_ply(bytes: &[u8]) -> Result<Scene, ModelFault> {
     let index = |value: f64| Some(value as usize).filter(|&index| value >= 0.0 && value.fract() == 0.0 && index < points.len()).ok_or(DAMAGED);
     let smooth = normals.len() == points.len();
     let mut scene = Scene::new();
-    let put = |surface: &mut Surface, point: usize| surface.corner([point as u32, 0, 0], points[point], smooth.then(|| normals[point]));
+    let put = |surface: &mut Surface, point: usize| surface.corner([point as u32, 0, 0], points[point], smooth.then(|| normals[point]), None, (colors.len() == points.len()).then(|| colors[point]));
     for face in faces {
         let face = face.into_iter().map(index).collect::<Result<Vec<_>, _>>()?;
         if face.len() < 3 {

@@ -1,0 +1,14 @@
+[package]
+name = "wfc-native-poc"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+semio-s-plugin-wfc-engine-foundation = { path = "../../../../../../../../✏️s/🔌️plugins/🀄️wfc/⚙️engine/🏛️foundation/📦️packages/🦀️rust" }
+semio-s-plugin-wfc-engine-kernel = { path = "../../../../../../../../✏️s/🔌️plugins/🀄️wfc/⚙️engine/🧠️kernel/📦️packages/🦀️rust" }
+
+[[bin]]
+name = "wfc-native-poc"
+path = "main.rs"

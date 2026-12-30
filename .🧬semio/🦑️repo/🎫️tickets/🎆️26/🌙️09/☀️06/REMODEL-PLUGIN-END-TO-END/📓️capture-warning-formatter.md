@@ -1,0 +1,5 @@
+# Funded capture warning formatter
+
+The session-products formatter owns the exact `CameraCapture`, accepts only the three established frame warning kinds, and writes `kind:<stream-byte-length>:<stream-id>:<frame-index>:<asset-id>`. It quotes inline decimal preparation, reserves one output buffer under an exact capacity quote, copies UTF-8-aligned bounded chunks under work grants, and returns both warning and capture only through a funded handoff. Its retained owner can be retired with the normal controlled retirement protocol on cancellation, including partial output. No temporary formatted strings or runtime dependencies were added.
+
+The language-neutral fixture covers all three kinds, embedded colons, empty IDs, multibyte Unicode, maximum frame index and long paged IDs. The iconv-lite oracle independently checked all expected spellings. The mounted law covers copy/capacity refusal, cancellation and result retirement. Both changed Rust files parsed with tree-sitter; scoped repo limits reported no overages. Native compilation and execution remain outstanding under the coordinated check. RunJob and product publication wiring is owned by the other workers.

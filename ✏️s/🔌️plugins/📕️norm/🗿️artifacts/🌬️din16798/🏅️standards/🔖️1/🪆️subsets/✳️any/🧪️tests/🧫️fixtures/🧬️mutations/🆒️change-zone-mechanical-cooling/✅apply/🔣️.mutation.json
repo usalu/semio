@@ -1,0 +1,6 @@
+{
+  "ChangeZoneMechanicalCooling": {
+    "zoneId": "zone-office",
+    "newMechanicalCooling": "present"
+  }
+}

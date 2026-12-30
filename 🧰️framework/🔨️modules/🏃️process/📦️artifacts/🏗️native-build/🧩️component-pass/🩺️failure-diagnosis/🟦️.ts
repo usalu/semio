@@ -5,7 +5,7 @@ import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 /** 🏷️ The error code of a build unit that the host killed under it; the churn protocol lists it with the codes that end the process with the restart exit code (75), so the outermost command runs the pass again. */
 export const UNIT_KILLED_CODE_V1="SEMIO_UNIT_KILLED";
 
-/** 🪓️ One compile unit whose process ended by signal: the wrapper reports `128 + signal` as its exit, which is all Cargo gets to see, so Cargo prints no compiler diagnostic for it. `transient` marks the kill a fresh run cures (`SIGKILL`: the host killed it, the usual cause is memory pressure); any other signal is a crash of the compiler itself and stays a hard failure. */
+/** 🪓️ One compile unit whose process ended by signal: the wrapper reports `128 + signal` as its exit, which is all Cargo gets to see, so Cargo prints no compiler diagnostic for it. `transient` marks the kill a fresh run cures (`SIGKILL`: the host killed it, the usual cause is memory pressure); SIGTERM has an unknown termination source; other signals remain hard failures. */
 export type UnitKillV1=Readonly<{unit:string;pass:string;exit:number;signal:number;name:string;peakRssBytes:number;transient:boolean;text:string}>;
 
 /** 📋️ What the driver knows about one finished unit: the broker's record. */
@@ -26,7 +26,7 @@ export function killedUnitsV1(units:readonly UnitEndV1[],platform:string=process
  for(const unit of units){
   const ended=unitExitSignalV1(unit.exit,platform);if(!ended)continue;
   const transient=ended.signal===sigkillV1,name=`${unit.package}@${unit.crate} (${unit.crateTypes.join(",")})`,peak=`${(unit.peakRssBytes/1024**3).toFixed(2)} GiB`;
-  const cause=transient?`killed from outside the compiler, which is memory pressure (out-of-memory kill, jetsam) or a capacity-breach kill; the unit had reached ${peak} resident`:`the compiler crashed (${ended.name}); the unit had reached ${peak} resident`;
+  const cause=transient?`killed from outside the compiler, which is memory pressure (out-of-memory kill, jetsam) or a capacity-breach kill; the unit had reached ${peak} resident`:ended.signal===constants.signals.SIGTERM?`termination source is unknown; the unit had reached ${peak} resident / Ursache der Beendigung ist unbekannt; die Einheit hatte ${peak} Arbeitsspeicher belegt`:`the compiler crashed (${ended.name}); the unit had reached ${peak} resident`;
   rows.push(Object.freeze({unit:name,pass:unit.pass,exit:unit.exit,signal:ended.signal,name:ended.name,peakRssBytes:unit.peakRssBytes,transient,text:`[${unit.pass}] unit ${name} ended by ${ended.name} (exit ${unit.exit}): ${cause}`}));
  }
  return Object.freeze(rows);

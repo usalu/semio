@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "case": "complete",
+      "ready": true,
+      "sameSource": true,
+      "funded": true,
+      "space": true,
+      "issued": true
+    },
+    {
+      "case": "unsettled",
+      "ready": false,
+      "sameSource": true,
+      "funded": true,
+      "space": true,
+      "issued": false
+    },
+    {
+      "case": "foreign",
+      "ready": true,
+      "sameSource": false,
+      "funded": true,
+      "space": true,
+      "issued": false
+    },
+    {
+      "case": "denied",
+      "ready": true,
+      "sameSource": true,
+      "funded": false,
+      "space": true,
+      "issued": false
+    },
+    {
+      "case": "queue-full",
+      "ready": true,
+      "sameSource": true,
+      "funded": true,
+      "space": false,
+      "issued": false
+    }
+  ]
+}

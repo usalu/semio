@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Preserved journal AppleDouble companion inventory v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["version", "checkpointSha256", "origin", "disposition", "sidecars"],
+  "properties": {
+    "version": {"const": 1},
+    "checkpointSha256": {"$ref": "#/definitions/digest"},
+    "origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}(?![\\s\\S])"},
+    "disposition": {"const": "preserve"},
+    "sidecars": {"type": "array", "maxItems": 128, "items": {
+      "type": "object", "additionalProperties": false, "required": ["name", "segment", "bytes", "sha256"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^\\._[0-9]{12}\\.jsonl(?![\\s\\S])"},
+        "segment": {"type": "string", "pattern": "^[0-9]{12}\\.jsonl(?![\\s\\S])"},
+        "bytes": {"type": "integer", "minimum": 26, "maximum": 65536},
+        "sha256": {"$ref": "#/definitions/digest"}
+      }
+    }}
+  },
+  "definitions": {"digest": {"type": "string", "pattern": "^[a-f0-9]{64}(?![\\s\\S])"}}
+}

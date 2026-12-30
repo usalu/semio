@@ -1,0 +1,80 @@
+{
+  "cases": [
+    {
+      "id": "both-verdicts",
+      "first": [
+        true
+      ],
+      "second": [
+        true
+      ],
+      "wanted": [
+        [
+          "first",
+          true
+        ],
+        [
+          "second",
+          true
+        ]
+      ],
+      "exit": 0
+    },
+    {
+      "id": "second-missing",
+      "first": [
+        true
+      ],
+      "second": [],
+      "wanted": [
+        [
+          "first",
+          true
+        ],
+        [
+          "second",
+          false
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "id": "first-missing",
+      "first": [],
+      "second": [
+        true
+      ],
+      "wanted": [
+        [
+          "first",
+          false
+        ],
+        [
+          "second",
+          true
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "id": "second-explicit-failure",
+      "first": [
+        true
+      ],
+      "second": [
+        false
+      ],
+      "wanted": [
+        [
+          "first",
+          true
+        ],
+        [
+          "second",
+          false
+        ]
+      ],
+      "exit": 1
+    }
+  ]
+}

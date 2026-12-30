@@ -16,6 +16,7 @@
     "scopes": [
       { "present": ["webassembly", "jspi", "workers", "decompression", "webgl2", "secure-context"], "missing": [] },
       { "present": ["webassembly", "workers", "decompression", "webgl2", "secure-context"], "missing": ["jspi"] },
+      { "present": ["jspi", "workers", "decompression", "webgl2", "secure-context"], "missing": ["webassembly"] },
       { "present": [], "missing": ["webassembly", "jspi", "workers", "decompression", "webgl2", "secure-context"] }
     ]
   },

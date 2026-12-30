@@ -1,0 +1,450 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🟦️.ts
+@@ -1,23 +1,21 @@
+-import {spawnSync} from "node:child_process";
++import {spawn} from "node:child_process";
+ import {existsSync,readdirSync,readFileSync,statSync} from "node:fs";
+ import {basename,dirname,join,resolve} from "node:path";
++import {fileURLToPath} from "node:url";
+ import policy from "./🔣️.json" with {type:"json"};
+ import {relativeSpecifiersOfSourceV1,unresolvedImportsOfSourceV1} from "../../📸️snapshot/🧱️module-cut/🟦️.ts";
+ import {sealedPolicyV1} from "../../🏛️sealed/🟦️.ts";
+-import {limitsExcessV1,limitsMeasureCrateV1,limitsReadCrateV1} from "../../🚧️limits/🦀️crates/🟦️.ts";
+ import {catalogueRuntimeFromTextV1} from "../../⚙️operations/🗜️runtime/🟦️.ts";
+-import {censusNxAuthorizerSourcesV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
++import {censusNxAuthorizerSourcesV1,listNxAuthorizerSourcesV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
+ import {createNxAuthorizerReadSessionV1,withNxAuthorizerReadSessionV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
+-import {manifestClosureV1} from "../../../⚡️caching/🦀️cargo/🧮️manifest-closure/🟦️.ts";
+ import {cargoMissingMembersV1} from "../../../⚡️caching/🦀️cargo/🎯️need/🟦️.ts";
+-import {cargoSourceBoundaryPressureV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
+-import {rustEmbeddedCeilingV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🟦️.ts";
++import {missingExportsV1} from "./🔤️exports/🟦️.ts";
+ 
+ /** 🧾️ One answer of the install preflight: a refusal the install would raise later, or with `refuses` false a warning. */
+-export type InstallPreflightRowV1=Readonly<{kind:"import"|"boundary"|"near"|"crate"|"member"|"lock"|"offline"|"cargo"|"catalogue"|"entry"|"closure";path:string;line?:number;detail?:string;refuses:boolean}>;
++export type InstallPreflightRowV1=Readonly<{kind:"import"|"export"|"boundary"|"near"|"crate"|"member"|"lock"|"offline"|"cargo"|"catalogue"|"entry"|"closure";path:string;line?:number;detail?:string;refuses:boolean}>;
+ export type InstallPreflightReportV1=Readonly<{rows:readonly InstallPreflightRowV1[];entries:number;files:number;crates:number;milliseconds:number}>;
+ /** 🔌️ The seams of the preflight: `lock` answers why Cargo refuses the locked, offline reading, undefined when it holds; `packageStore` says whether that reading saw the package store the install builds with, by default when the environment names one in `CARGO_HOME`. A missing package is a finding only then: the install itself opens its store after the preflight and refuses there. */
+-export type InstallPreflightPortsV1=Readonly<{roots?:readonly string[];lock?:(root:string,manifest:string)=>InstallCargoRefusalV1|undefined;packageStore?:boolean;signal?:AbortSignal;say?:(line:string)=>void}>;
++export type InstallPreflightPortsV1=Readonly<{roots?:readonly string[];lock?:(root:string,manifest:string)=>InstallCargoRefusalV1|undefined|Promise<InstallCargoRefusalV1|undefined>;packageStore?:boolean;signal?:AbortSignal;say?:(line:string)=>void}>;
+ 
+ const MODULE=/\.[cm]?[jt]sx?$/u,CATALOGUE="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations";
+ 
+@@ -31,13 +29,36 @@
+  return{kind:new RegExp(policy.cargoRefusals.lock,"u").test(said)?"lock":new RegExp(policy.cargoRefusals.offline,"u").test(said)?"offline":"cargo",detail};
+ }
+ 
++/** 📡️ Runs one program to its end without blocking this process: its exit status, both streams and why it did not run at all. */
++function ran(program:string,args:readonly string[],options:Readonly<{cwd:string;env?:NodeJS.ProcessEnv;input?:string;timeout?:number;signal?:AbortSignal;line?:(line:string)=>void}>):Promise<Readonly<{status:number|null;stderr:string;error?:Error}>>{
++ return new Promise(done=>{
++  const child=spawn(program,args,{cwd:options.cwd,env:options.env,timeout:options.timeout,signal:options.signal,stdio:["pipe",options.line?"pipe":"ignore","pipe"]});
++  let pending="",stderr="",failed:Error|undefined;
++  child.stdout?.setEncoding("utf8").on("data",(chunk:string)=>{const lines=(pending+chunk).split("\n");pending=lines.pop()!;for(const line of lines)options.line!(line);});
++  child.stderr!.setEncoding("utf8").on("data",(chunk:string)=>{stderr+=chunk;});
++  child.on("error",error=>{failed=error;});
++  child.on("close",status=>done({status,stderr,...failed?{error:failed}:{}}));
++  child.stdin!.on("error",()=>{}).end(options.input??"");
++ });
++}
++
+ /** 📦️ Asks Cargo, without letting it write or download anything, whether the lock of the workspace of `manifest` holds. */
+-export function installLockRefusalV1(root:string,manifest:string,environment:Readonly<Record<string,string|undefined>>=process.env):InstallCargoRefusalV1|undefined{
+- const run=spawnSync("cargo",["metadata","--locked","--offline","--format-version","1","--manifest-path",join(root,manifest)],{cwd:root,encoding:"utf8",stdio:["ignore","ignore","pipe"],timeout:policy.lockTimeoutMilliseconds,env:{...environment,CARGO_NET_OFFLINE:"true",RUSTUP_AUTO_INSTALL:"0",RUSTC:environment.RUSTC||"rustc",RUSTC_WRAPPER:""}});
++export async function installLockRefusalV1(root:string,manifest:string,environment:Readonly<Record<string,string|undefined>>=process.env,signal?:AbortSignal):Promise<InstallCargoRefusalV1|undefined>{
++ const run=await ran("cargo",["metadata","--locked","--offline","--format-version","1","--manifest-path",join(root,manifest)],{cwd:root,timeout:policy.lockTimeoutMilliseconds,signal,env:{...environment,CARGO_NET_OFFLINE:"true",RUSTUP_AUTO_INSTALL:"0",RUSTC:environment.RUSTC||"rustc",RUSTC_WRAPPER:""}});
+  return run.status===0?undefined:installCargoRefusalV1(run.error?.message??run.stderr);
+ }
+ 
+-/** 🔭️ Asks, before an install copies or compiles anything, what its sealed promotion and its frozen release preflight would refuse, with the functions those use: the files each sealed entry seals, walked by the installer's own source traversal, and their unresolved relative imports, the source and embedded boundaries of every crate in the closure of the installed binaries, absent workspace members, a stale lock and a stale compiled operation catalogue.
++/** 📏️ The crate findings of the worker that measures beside the source walk; a worker that does not finish measured nothing and refuses the preflight. */
++async function measuredCrates(root:string,roots:readonly string[],say?:(line:string)=>void,signal?:AbortSignal):Promise<Readonly<{rows:readonly InstallPreflightRowV1[];crates:number}>>{
++ const rows:InstallPreflightRowV1[]=[];
++ let crates:number|undefined;
++ const run=await ran(process.execPath,[fileURLToPath(new URL("./👷️crates/🟦️.ts",import.meta.url))],{cwd:root,signal,input:JSON.stringify({root,roots}),line:text=>{const message=JSON.parse(text) as {row?:InstallPreflightRowV1;progress?:string;crates?:number};if(message.row)rows.push(message.row);else if(message.progress!==undefined)say?.(message.progress);else crates=message.crates;}});
++ signal?.throwIfAborted();
++ if(run.status!==0||crates===undefined)throw Error(run.error?.message??run.stderr.trim().split("\n").slice(-3).join(" "));
++ return{rows,crates};
++}
++
++/** 🔭️ Asks, before an install copies or compiles anything, what its sealed promotion and its frozen release preflight would refuse, with the functions those use: the files each sealed entry seals, walked by the installer's own source traversal, and their unresolved relative imports and the names they take from a module that does not export them, the source and embedded boundaries of every crate in the closure of the installed binaries, absent workspace members, a stale lock and a stale compiled operation catalogue.
+  * @see ./🧬️schema/🔣️.json
+  * @see ./🧪️tests/🟦️.test.ts */
+ export async function installPreflightV1(workspace:string,ports:InstallPreflightPortsV1={}):Promise<InstallPreflightReportV1>{
+@@ -46,49 +67,47 @@
+  const sealed=join(root,sealedPolicyV1.cacheDirectory),entries:string[]=[];
+  for(const key of existsSync(sealed)?readdirSync(sealed):[])try{const {entry}=JSON.parse(readFileSync(join(sealed,key,"current.json"),"utf8")) as {entry?:unknown};if(typeof entry==="string")entries.push(entry);}catch{}
+  const seen=new Set<string>(),queue:string[]=[],sources=new Set<string>(),session=createNxAuthorizerReadSessionV1(),signal=ports.signal??new AbortController().signal;
+- let walked=0;
+- for(const entry of entries){
++ const roots=ports.roots??policy.roots;
++ const measuring=measuredCrates(root,roots,ports.say,ports.signal),locking=Promise.resolve((ports.lock??((at,manifest)=>installLockRefusalV1(at,manifest,process.env,ports.signal)))(root,join(roots[0]!,"Cargo.toml")));
++ measuring.catch(()=>{});locking.catch(()=>{});
++ const present:string[]=[];
++ for(const entry of entries)if(exact(entry))present.push(entry);else add({kind:"entry",path:entry,refuses:false});
++ queue.push(...present);
++ const walk=async(run:()=>Promise<readonly string[]>)=>{for(const path of await withNxAuthorizerReadSessionV1(session,run)){sources.add(path);queue.push(path);}};
++ if(present.length)try{ports.say?.(`${present.length} ${policy.texts.en.walking} / ${policy.texts.de.walking}`);await walk(()=>listNxAuthorizerSourcesV1(root,present as [string,...string[]],signal,{installed:true}));}
++ catch{
+   signal.throwIfAborted();
+-  if(!exact(entry)){add({kind:"entry",path:entry,refuses:false});continue;}
+-  queue.push(entry);
+-  ports.say?.(`${++walked}/${entries.length} ${entry}`);
+-  try{for(const source of(await withNxAuthorizerReadSessionV1(session,()=>censusNxAuthorizerSourcesV1(root,entry,signal,{installed:true}))).sources){sources.add(source.path);queue.push(source.path);}}
+-  catch(error){signal.throwIfAborted();add({kind:"closure",path:entry,detail:(error instanceof Error?error.message:String(error)).split("\n")[0]!,refuses:true});}
++  let walked=0;
++  for(const entry of present){
++   signal.throwIfAborted();
++   ports.say?.(`${++walked}/${present.length} ${entry}`);
++   try{await walk(async()=>(await censusNxAuthorizerSourcesV1(root,entry,signal,{installed:true})).sources.map(source=>source.path));}
++   catch(error){signal.throwIfAborted();add({kind:"closure",path:entry,detail:(error instanceof Error?error.message:String(error)).split("\n")[0]!,refuses:true});}
++  }
+  }
++ const texts=new Map<string,string>();
+  while(queue.length){
+   ports.signal?.throwIfAborted();
+   const file=queue.pop()!;
+   if(seen.has(file)||!MODULE.test(file))continue;
+   seen.add(file);
+   const text=readFileSync(join(root,file),"utf8");
++  texts.set(file,text);
+   for(const spec of unresolvedImportsOfSourceV1(file,text,exact))add({kind:"import",path:file,line:text.slice(0,Math.max(0,text.indexOf(spec))).split("\n").length,detail:spec,refuses:true});
+   for(const spec of relativeSpecifiersOfSourceV1(text)){const target=join(dirname(file),spec).split("\\").join("/");if(exact(target)&&statSync(join(root,target)).isFile())queue.push(target);}
+  }
++ const read=(path:string)=>texts.get(path)??(exact(path)&&statSync(join(root,path)).isFile()?readFileSync(join(root,path),"utf8"):undefined);
++ for(const gap of missingExportsV1(seen,read))add({kind:"export",path:gap.path,line:gap.line,detail:`${gap.name} (${gap.target})`,refuses:gap.value&&!/\.d\.[cm]?ts$/u.test(gap.path)});
+  for(const gap of cargoMissingMembersV1(root,ports.signal))add({kind:"member",path:gap.directory,refuses:true});
+  if(existsSync(join(root,CATALOGUE,"🔣️catalog.json"))){
+-  const read=(name:string)=>{try{return readFileSync(join(root,CATALOGUE,name),"utf8");}catch{return "";}};
+-  if(read("🗜️runtime/🔣️.json")!==catalogueRuntimeFromTextV1(read("🔣️catalog.json")))add({kind:"catalogue",path:CATALOGUE+"/🔣️catalog.json",refuses:true});
++  const catalogue=(name:string)=>{try{return readFileSync(join(root,CATALOGUE,name),"utf8");}catch{return "";}};
++  if(catalogue("🗜️runtime/🔣️.json")!==catalogueRuntimeFromTextV1(catalogue("🔣️catalog.json")))add({kind:"catalogue",path:CATALOGUE+"/🔣️catalog.json",refuses:true});
+  }
+- const roots=ports.roots??policy.roots,{crates}=manifestClosureV1(root,roots,{scope:"package"});
+- let done=0;
+- for(const member of crates){
+-  ports.signal?.throwIfAborted();
+-  if(++done%100===0)ports.say?.(`${done}/${crates.length}`);
+-  const crate=limitsReadCrateV1(root,join(member.directory,"Cargo.toml").split("\\").join("/"));
+-  const closure=crate&&await limitsMeasureCrateV1(root,{...crate,entries:crate.entries.filter(entry=>entry.kind==="lib"||entry.kind==="bin"||entry.kind==="build")},{deferCompilerGenerated:false,...ports.signal?{signal:ports.signal}:{}});
+-  if(!crate||!closure){add({kind:"crate",path:member.name,detail:member.directory,refuses:true});continue;}
+-  const observed={files:closure.physical.files.value,bytes:closure.physical.bytes.value,lines:closure.lines},limits={files:crate.boundary.maxSourceFiles,bytes:crate.boundary.maxSourceBytes,lines:crate.boundary.maxActiveLines};
+-  const over=limitsExcessV1(crate,closure).map(axis=>`${axis} ${observed[axis]}/${limits[axis]}`);
+-  if(closure.embedded.files>rustEmbeddedCeilingV1.files||closure.embedded.bytes>rustEmbeddedCeilingV1.bytes)over.push(`embedded files ${closure.embedded.files}/${rustEmbeddedCeilingV1.files}, bytes ${closure.embedded.bytes}/${rustEmbeddedCeilingV1.bytes}`);
+-  if(over.length)add({kind:"boundary",path:member.name,detail:over.join(", "),refuses:true});
+-  else{
+-   const near=cargoSourceBoundaryPressureV1(crate.boundary,observed,policy.nearRatio).map(row=>`${row.count} ${row.observed}/${row.limit}`);
+-   if(near.length)add({kind:"near",path:member.name,detail:near.join(", "),refuses:false});
+-  }
+- }
+- const refusal=(ports.lock??installLockRefusalV1)(root,join(roots[0]!,"Cargo.toml"));
++ const {rows:measured,crates}=await measuring;
++ for(const row of measured)add(row);
++ const refusal=await locking;
+  if(refusal!==undefined&&(refusal.kind!=="offline"||(ports.packageStore??Boolean(process.env.CARGO_HOME))))add({...refusal,path:"Cargo.lock",refuses:true});
+- return{rows,entries:entries.length,files:new Set([...sources,...seen]).size,crates:crates.length,milliseconds:performance.now()-started};
++ return{rows,entries:entries.length,files:new Set([...sources,...seen]).size,crates,milliseconds:performance.now()-started};
+ }
+ 
+ /** 🗣️ The report as lines, English and German one after the other: warnings, then refusals, then the summary. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🔣️.json
+@@ -20,7 +20,9 @@
+       "closure": "the installer cannot seal entry {path}: {detail}",
+       "refused": "The install would be refused:",
+       "offline": "a package is missing on this machine and the install may not download it: {detail}",
+-      "cargo": "Cargo could not check the lock: {detail}"
++      "cargo": "Cargo could not check the lock: {detail}",
++      "export": "{path}:{line} imports {detail}, which that module does not export",
++      "walking": "sealed entries, walked together"
+     },
+     "de": {
+       "import": "{path}:{line} importiert {detail}, das unter genau diesem Namen nicht existiert",
+@@ -35,7 +37,9 @@
+       "closure": "Der Installer kann den Einstieg {path} nicht versiegeln: {detail}",
+       "refused": "Die Installation würde abgelehnt:",
+       "offline": "Ein Paket fehlt auf diesem Rechner und die Installation darf es nicht herunterladen: {detail}",
+-      "cargo": "Cargo konnte die Sperrdatei nicht prüfen: {detail}"
++      "cargo": "Cargo konnte die Sperrdatei nicht prüfen: {detail}",
++      "export": "{path}:{line} importiert {detail}, was dieses Modul nicht exportiert",
++      "walking": "versiegelte Einstiege, gemeinsam durchlaufen"
+     }
+   },
+   "cargoRefusals": {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧬️schema/🔣️.json
+@@ -145,6 +145,14 @@
+         "closure": {
+           "type": "string",
+           "minLength": 1
++        },
++        "export": {
++          "type": "string",
++          "minLength": 1
++        },
++        "walking": {
++          "type": "string",
++          "minLength": 1
+         }
+       }
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🟦️.test.ts
+@@ -5,7 +5,7 @@
+ import {dirname,join} from "node:path";
+ import {installCargoRefusalV1,installLockRefusalV1,installPreflightLinesV1,installPreflightV1,requireInstallPreflightV1} from "../🟦️.ts";
+ import {sealedPolicyV1} from "../../../🏛️sealed/🟦️.ts";
+-import {captureNxAuthorizerSourcesV1} from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
++import {captureNxAuthorizerSourcesV1,listNxAuthorizerSourcesV1} from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
+ import cases from "./🔣️.json" with {type:"json"};
+ 
+ const root=realpathSync(mkdtempSync(join(tmpdir(),"install-preflight-")));
+@@ -39,8 +39,25 @@
+  expect(captured.manifest.sources.map(row=>row.path).sort()).toEqual(seals);
+  expect(report.files).toBe(seals.length);
+  expect(report.rows.filter(row=>row.kind==="closure"||row.kind==="import")).toEqual([]);
++ const table="tools/table.json",signal=new AbortController().signal,alone=await captureNxAuthorizerSourcesV1(tree,table,signal,{installed:true});
++ expect([...await listNxAuthorizerSourcesV1(tree,[entry,table],signal,{installed:true})].sort()).toEqual([...new Set([...captured.manifest.sources,...alone.manifest.sources].map(row=>row.path))].sort());
+ });
+ 
++test("refuses a name its target does not export and only warns about one that types alone use, as the bundler of the runtime sees it",async()=>{
++ const tree=join(root,"names"),{entry,files,gaps}=cases.names;
++ for(const [path,text] of Object.entries(files))put(`names/${path}`,text);
++ for(const app of ["Cargo.toml","app/Cargo.toml","app/main.rs","lib/Cargo.toml","lib/lib.rs","lib/part.rs"] as const)put(`names/${app}`,cases.files[app]);
++ put(`names/${sealedPolicyV1.cacheDirectory}/one/current.json`,JSON.stringify({entry}));
++ const report=await installPreflightV1(tree,ports);
++ expect(report.rows.filter(row=>row.kind==="export").map(row=>[row.path,row.detail!,row.refuses]).sort()).toEqual([...gaps].sort());
++ const built=await Bun.build({entrypoints:[join(tree,entry)],target:"bun",throw:false});
++ expect(built.success).toBe(false);
++ expect(built.logs.map(log=>/for import "([^"]+)"/u.exec(log.message)![1]).sort()).toEqual(gaps.filter(gap=>gap[2]&&gap[0]===entry).map(gap=>String(gap[1]).split(" ")[0]!).sort());
++ const linked=spawnSync(process.execPath,[join(tree,"tools/again.ts")],{encoding:"utf8"});
++ expect(linked.status).not.toBe(0);
++ expect(linked.stderr).toContain("absent");
++});
++
+ test("a missing package refuses only when Cargo read the package store of the install, a stale lock always",async()=>{
+  const kinds=async(kind:"offline"|"lock",packageStore:boolean)=>(await installPreflightV1(root,{...ports,packageStore,lock:()=>({kind,detail:"accesskit"})})).rows.filter(row=>row.path==="Cargo.lock").map(row=>[row.kind,row.refuses]);
+  expect(await kinds("offline",true)).toEqual([["offline",true]]);
+@@ -62,9 +79,9 @@
+  put(`cargo/${item.kind}/b/src/lib.rs`,"");
+  mkdirSync(home,{recursive:true});
+  expect(spawnSync("cargo",["generate-lockfile","--offline"],{cwd:workspace,env:{...environment,RUSTC:"rustc",RUSTC_WRAPPER:""}}).status).toBe(0);
+- expect(installLockRefusalV1(workspace,"Cargo.toml",environment)).toBeUndefined();
++ expect(await installLockRefusalV1(workspace,"Cargo.toml",environment)).toBeUndefined();
+  writeFileSync(join(workspace,"Cargo.toml"),item.manifest);
+- const refusal=installLockRefusalV1(workspace,"Cargo.toml",environment)!;
++ const refusal=(await installLockRefusalV1(workspace,"Cargo.toml",environment))!;
+  expect<string>(refusal.kind).toBe(item.kind);
+  expect<string>(installCargoRefusalV1(item.said).kind).toBe(item.kind);
+  const line=installPreflightLinesV1({rows:[{...refusal,path:"Cargo.lock",refuses:true}],entries:0,files:0,crates:0,milliseconds:0})[0]!;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🔣️.json
+@@ -76,5 +76,41 @@
+       "tools/closure.ts",
+       "tools/table.json"
+     ]
++  },
++  "names": {
++    "entry": "tools/names.ts",
++    "files": {
++      "tools/names.ts": "import {kept,lost,type Shape,type Gone,Only} from \"./hub.ts\";\nimport missing from \"./leaf.ts\";\nimport {other,absent} from \"./again.ts\";\nexport const all=[kept,lost,missing,other,absent];\nexport const typed=(value:Only):Shape|Gone=>value;\n",
++      "tools/hub.ts": "export * from \"./leaf.ts\";\nexport const kept=1;\n",
++      "tools/leaf.ts": "export interface Shape{a:number}\nexport const renamed=2;\n",
++      "tools/again.ts": "export {renamed as other,absent} from \"./leaf.ts\";\n"
++    },
++    "gaps": [
++      [
++        "tools/names.ts",
++        "lost (tools/hub.ts)",
++        true
++      ],
++      [
++        "tools/names.ts",
++        "Gone (tools/hub.ts)",
++        false
++      ],
++      [
++        "tools/names.ts",
++        "Only (tools/hub.ts)",
++        false
++      ],
++      [
++        "tools/names.ts",
++        "default (tools/leaf.ts)",
++        true
++      ],
++      [
++        "tools/again.ts",
++        "absent (tools/leaf.ts)",
++        true
++      ]
++    ]
+   }
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🔤️exports/🟦️.ts
+@@ -0,0 +1,77 @@
++import {dirname,join} from "node:path";
++import ts from "typescript";
++
++/** 📥️ One name a module takes from another: by import or re-export; `value` when the runtime needs it, false when only types use it. */
++export type ModuleWantV1=Readonly<{from:string;name:string;line:number;value:boolean}>;
++/** 📇️ What one source declares for others and takes from others: `stars` are `export * from` specifiers; `open` marks a source whose names cannot be listed by reading it (CommonJS, `export =`). */
++export type ModuleNamesV1=Readonly<{names:ReadonlySet<string>;stars:readonly string[];open:boolean;wants:readonly ModuleWantV1[]}>;
++
++const COMMONJS=/\bmodule\.exports\b|(?:^|[;\n])[ \t]*exports\./u;
++
++/** 🔤️ Reads the exported and the wanted names of one source with the parser of TypeScript, without resolving or type checking anything.
++ * @see ../🧪️tests/🟦️.test.ts
++ * @see https://github.com/microsoft/TypeScript/wiki/Using-the-Compiler-API */
++export function moduleNamesOfSourceV1(path:string,text:string):ModuleNamesV1{
++ const source=ts.createSourceFile(path,text,ts.ScriptTarget.Latest,false,/\.[jt]sx$/u.test(path)?ts.ScriptKind.TSX:/\.[cm]?js$/u.test(path)?ts.ScriptKind.JS:ts.ScriptKind.TS);
++ const names=new Set<string>(),stars:string[]=[],wants:ModuleWantV1[]=[],imported:{local:string;at:number}[]=[];
++ let open=/\.[cm]?js$/u.test(path)&&COMMONJS.test(text);
++ const lineOf=(node:ts.Node)=>source.getLineAndCharacterOfPosition(node.getStart(source)).line+1;
++ const want=(from:string,name:string,node:ts.Node,value:boolean)=>wants.push({from,name,line:lineOf(node),value});
++ const bound=(name:ts.BindingName):void=>{if(ts.isIdentifier(name))names.add(name.text);else for(const element of name.elements)if(!ts.isOmittedExpression(element))bound(element.name);};
++ for(const node of source.statements){
++  if(ts.isImportDeclaration(node)){
++   const from=(node.moduleSpecifier as ts.StringLiteral).text,clause=node.importClause,typed=clause?.isTypeOnly===true;
++   if(clause?.name){want(from,"default",clause,!typed);imported.push({local:clause.name.text,at:wants.length-1});}
++   if(clause?.namedBindings&&ts.isNamedImports(clause.namedBindings))for(const element of clause.namedBindings.elements){want(from,(element.propertyName??element.name).text,element,!typed&&!element.isTypeOnly);imported.push({local:element.name.text,at:wants.length-1});}
++  }else if(ts.isExportDeclaration(node)){
++   const from=node.moduleSpecifier&&(node.moduleSpecifier as ts.StringLiteral).text,clause=node.exportClause;
++   if(!clause){if(from!==undefined)stars.push(from);}
++   else if(ts.isNamespaceExport(clause))names.add(clause.name.text);
++   else for(const element of clause.elements){names.add(element.name.text);if(from!==undefined)want(from,(element.propertyName??element.name).text,element,!node.isTypeOnly&&!element.isTypeOnly);}
++  }else if(ts.isExportAssignment(node)){if(node.isExportEquals)open=true;else names.add("default");}
++  else{
++   const modifiers=ts.canHaveModifiers(node)?ts.getModifiers(node)??[]:[];
++   if(!modifiers.some(row=>row.kind===ts.SyntaxKind.ExportKeyword))continue;
++   if(modifiers.some(row=>row.kind===ts.SyntaxKind.DefaultKeyword))names.add("default");
++   else if(ts.isVariableStatement(node))for(const declaration of node.declarationList.declarations)bound(declaration.name);
++   else{const name=(node as ts.DeclarationStatement).name;if(name&&ts.isIdentifier(name))names.add(name.text);}
++  }
++ }
++ return{names,stars,wants:typesOnly(source,wants,imported),open};
++}
++
++/** 🏷️ Takes the runtime need from every import whose local name only type positions use. */
++function typesOnly(source:ts.SourceFile,wants:readonly ModuleWantV1[],imported:readonly {local:string;at:number}[]):readonly ModuleWantV1[]{
++ const unused=new Set(imported.filter(row=>wants[row.at]!.value).map(row=>row.local));
++ const visit=(node:ts.Node):void=>{
++  if(unused.size===0||ts.isImportDeclaration(node)||ts.isTypeNode(node)&&!ts.isExpressionWithTypeArguments(node)||ts.isInterfaceDeclaration(node)||ts.isTypeAliasDeclaration(node))return;
++  if(ts.isIdentifier(node))unused.delete(node.text);
++  else ts.forEachChild(node,visit);
++ };
++ ts.forEachChild(source,visit);
++ const typed=new Set(imported.filter(row=>unused.has(row.local)).map(row=>row.at));
++ return wants.map((row,at)=>typed.has(at)?{...row,value:false}:row);
++}
++
++/** 🕳️ One wanted name that its target module does not export. */
++export type ModuleGapV1=Readonly<{path:string;line:number;name:string;target:string;value:boolean}>;
++
++/** 🔍️ The names the given modules take from relative modules that do not export them. `text` reads a module by its path below the root, undefined when it is no file; `export * from` is followed, the declaration file beside a JavaScript module counts for it, and a module whose names cannot be listed (CommonJS, a star export of a package) answers for every name. */
++export function missingExportsV1(files:Iterable<string>,text:(path:string)=>string|undefined):readonly ModuleGapV1[]{
++ const read=new Map<string,ModuleNamesV1|undefined>(),gaps:ModuleGapV1[]=[];
++ const of=(path:string)=>{if(!read.has(path)){const source=text(path);read.set(path,source===undefined?undefined:moduleNamesOfSourceV1(path,source));}return read.get(path);};
++ const beside=(path:string,spec:string)=>spec.startsWith(".")&&/\.[cm]?[jt]sx?$/u.test(spec)?join(dirname(path),spec).split("\\").join("/"):undefined;
++ const has=(path:string,name:string,seen:Set<string>):boolean=>{
++  const module=of(path);
++  if(module===undefined||module.open||module.names.has(name))return true;
++  seen.add(path);
++  const declared=path.replace(/\.([cm]?)js$/u,".d.$1ts");
++  if(declared!==path&&of(declared)?.names.has(name))return true;
++  return name!=="default"&&module.stars.some(spec=>{const next=beside(path,spec);return next===undefined?true:!seen.has(next)&&has(next,name,seen);});
++ };
++ for(const path of files)for(const want of of(path)?.wants??[]){
++  const target=beside(path,want.from);
++  if(target!==undefined&&!has(target,want.name,new Set()))gaps.push({path,line:want.line,name:want.name,target,value:want.value});
++ }
++ return gaps;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/👷️crates/🟦️.ts
+@@ -0,0 +1,28 @@
++/** 👷️ Measures the source boundary of every crate in the closure of the installed binaries beside the source walk of the install preflight: request `{root, roots}` on stdin, one JSON line per progress step and finding, and the closing `crates` count on stdout.
++ * @see ../🧬️schema/🔣️.json */
++import {join} from "node:path";
++import policy from "../🔣️.json" with {type:"json"};
++import {limitsExcessV1,limitsMeasureCrateV1,limitsReadCrateV1} from "../../../🚧️limits/🦀️crates/🟦️.ts";
++import {manifestClosureV1} from "../../../../⚡️caching/🦀️cargo/🧮️manifest-closure/🟦️.ts";
++import {cargoSourceBoundaryPressureV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
++import {rustEmbeddedCeilingV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🟦️.ts";
++
++const {root,roots}=JSON.parse(await Bun.stdin.text()) as {root:string;roots:readonly string[]};
++const say=(line:unknown)=>process.stdout.write(JSON.stringify(line)+"\n");
++const {crates}=manifestClosureV1(root,roots,{scope:"package"});
++let done=0;
++for(const member of crates){
++ if(++done%100===0)say({progress:`${done}/${crates.length}`});
++ const crate=limitsReadCrateV1(root,join(member.directory,"Cargo.toml").split("\\").join("/"));
++ const closure=crate&&await limitsMeasureCrateV1(root,{...crate,entries:crate.entries.filter(entry=>entry.kind==="lib"||entry.kind==="bin"||entry.kind==="build")},{deferCompilerGenerated:false});
++ if(!crate||!closure){say({row:{kind:"crate",path:member.name,detail:member.directory,refuses:true}});continue;}
++ const observed={files:closure.physical.files.value,bytes:closure.physical.bytes.value,lines:closure.lines},limits={files:crate.boundary.maxSourceFiles,bytes:crate.boundary.maxSourceBytes,lines:crate.boundary.maxActiveLines};
++ const over=limitsExcessV1(crate,closure).map(axis=>`${axis} ${observed[axis]}/${limits[axis]}`);
++ if(closure.embedded.files>rustEmbeddedCeilingV1.files||closure.embedded.bytes>rustEmbeddedCeilingV1.bytes)over.push(`embedded files ${closure.embedded.files}/${rustEmbeddedCeilingV1.files}, bytes ${closure.embedded.bytes}/${rustEmbeddedCeilingV1.bytes}`);
++ if(over.length)say({row:{kind:"boundary",path:member.name,detail:over.join(", "),refuses:true}});
++ else{
++  const near=cargoSourceBoundaryPressureV1(crate.boundary,observed,policy.nearRatio).map(row=>`${row.count} ${row.observed}/${row.limit}`);
++  if(near.length)say({row:{kind:"near",path:member.name,detail:near.join(", "),refuses:false}});
++ }
++}
++say({crates:crates.length});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts
+@@ -33,7 +33,7 @@
+  * @see ../../../../🏗️build/🕸️graph/📥️inference/♻️revision/📋️roster/📌️capture/📥️source/🟨️.mjs the collector of the build graph */
+ export type NxAuthorizerCatalogueCollectorV1=(root:string,port:Readonly<{exists:(path:string)=>Promise<boolean>;read:(path:string)=>Promise<Uint8Array>}>)=>Promise<void>;
+ /** 🛠️ Selects what a capture derives beyond the compiler toolkit: installed third-party packages and computed-site roots for command closures. */
+-export interface NxAuthorizerCaptureOptionsV1{readonly installed?:boolean;readonly workspaceSources?:boolean;readonly catalogueData?:false|NxAuthorizerCatalogueCollectorV1;readonly roots?:ReadonlyMap<string,readonly string[]>;readonly memo?:Readonly<{file:string;served?:(served:"memo"|"capture")=>void}>;readonly proven?:(path:string)=>Uint8Array|undefined;readonly report?:(text:string)=>void;readonly probe?:(kind:"read"|"entry",path:string,attempt:number)=>void|Promise<void>}
++export interface NxAuthorizerCaptureOptionsV1{readonly also?:readonly string[];readonly listed?:boolean;readonly installed?:boolean;readonly workspaceSources?:boolean;readonly catalogueData?:false|NxAuthorizerCatalogueCollectorV1;readonly roots?:ReadonlyMap<string,readonly string[]>;readonly memo?:Readonly<{file:string;served?:(served:"memo"|"capture")=>void}>;readonly proven?:(path:string)=>Uint8Array|undefined;readonly report?:(text:string)=>void;readonly probe?:(kind:"read"|"entry",path:string,attempt:number)=>void|Promise<void>}
+ function requireCapturedBytesV1(source:NxAuthorizerSourcesV1):ReadonlyMap<string,Uint8Array>{
+  const bytes=capturedBytes.get(source);
+  if(!bytes)throw Error("Original captured authorizer bytes required");
+@@ -317,6 +317,8 @@
+ /** 📏️ Measures a bounded source closure without issuing capture authority. */
+ export async function censusNxAuthorizerSourcesV1(workspace:string,entry:string,signal:AbortSignal,options:Readonly<{installed?:boolean;progress?:(files:number,phase:"capture"|"projection")=>void}>={}):Promise<NxAuthorizerCensusV1>{return await traverseNxAuthorizerSourcesV1(workspace,entry,signal,options.installed===undefined?{}:{installed:options.installed},options.progress??(()=>{})) as NxAuthorizerCensusV1;}
+ /** 📥️ Captures the exact authorizer image within the admission policy. */
++/** 🗂️ The paths of one walk over the closures of several entries together: what their seals read, without images, hashes or a manifest, at the cost of little more than the largest of them. A refusal does not say which entry it belongs to; walk that entry alone to learn it. */
++export async function listNxAuthorizerSourcesV1(workspace:string,entries:readonly [string,...string[]],signal:AbortSignal,options:Readonly<{installed?:boolean}>={}):Promise<readonly string[]>{return await traverseNxAuthorizerSourcesV1(workspace,entries[0],signal,{...options,also:entries.slice(1),listed:true}) as unknown as readonly string[];}
+ export async function captureNxAuthorizerSourcesV1(workspace:string,entry:string,signal:AbortSignal,options:NxAuthorizerCaptureOptionsV1={}):Promise<NxAuthorizerSourcesV1>{return await traverseNxAuthorizerSourcesV1(workspace,entry,signal,options) as NxAuthorizerSourcesV1;}
+ const membershipRetryV1=authorizerSchema.$defs.SourceMembershipRetry.const;
+ /** 🌊️ Whether a failure is the live tree moving under a capture (a path vanished, was replaced or changed between listing and reading) rather than a fact about the sources. */
+@@ -335,8 +337,8 @@
+  const incremental=remembered===undefined&&!options.catalogueData&&options.memo!==undefined&&options.roots===undefined&&!tornActiveV1(torn)?await replayCapturedPartialV1(workspace,entry,signal,options.installed===true,options.memo.file,options.report):undefined;
+  if(remembered??incremental){const result=(remembered??incremental)!;if(options.catalogueData)catalogueCaptures.set(result,options.catalogueData);options.memo!.served?.("memo");return result;}
+  if(options.memo!==undefined&&options.roots===undefined)options.report?.("memo absent or stale, walking the tool closure");
+- const held=new Map<string,Uint8Array>(),holes:TornHoleV1[]=[],shapes=new Map<string,string>(),installed=options.installed===true,roots=options.roots??computedRootsOfV1(entry),root=resolve(workspace),files=new Map<string,string>(),contents=new Map<string,Uint8Array>(),pending=[entry],resolutions=new Map<string,string>(),marks=new Map<string,string>(),versions=new Map<string,string>(),observed:NxAuthorizerObservationV1[]=[],ancestry=createNxAuthorizerAncestryV1(),discovery:RuntimeDataDiscoveryV1={directories:new Set(),results:new Set(),observed,ancestry,...options.probe?{probe:(kind:"entry",path:string)=>options.probe!(kind,path,attempt)}:{},entries:0,bytes:0};let total=0;
+- const origins=new Map<string,{kind:string;importer:string|null;specifier?:string}>([[entry,{kind:"entry",importer:null}]]),incoming=new Map<string,{from:string;dynamic:boolean}[]>(),misses:{path:string;specifier:string;dynamic:boolean;error:Error}[]=[];
++ const held=new Map<string,Uint8Array>(),holes:TornHoleV1[]=[],shapes=new Map<string,string>(),installed=options.installed===true,entries=[entry,...options.also??[]],roots=options.roots??new Map(entries.flatMap(owner=>[...computedRootsOfV1(owner)])),root=resolve(workspace),files=new Map<string,string>(),contents=new Map<string,Uint8Array>(),pending=[...entries],resolutions=new Map<string,string>(),marks=new Map<string,string>(),versions=new Map<string,string>(),observed:NxAuthorizerObservationV1[]=[],ancestry=createNxAuthorizerAncestryV1(),discovery:RuntimeDataDiscoveryV1={directories:new Set(),results:new Set(),observed,ancestry,...options.probe?{probe:(kind:"entry",path:string)=>options.probe!(kind,path,attempt)}:{},entries:0,bytes:0};let total=0;
++ const origins=new Map<string,{kind:string;importer:string|null;specifier?:string}>(entries.map(owner=>[owner,{kind:"entry",importer:null}])),incoming=new Map<string,{from:string;dynamic:boolean}[]>(),misses:{path:string;specifier:string;dynamic:boolean;error:Error}[]=[];
+  const rememberOrigin=(target:string,origin:{kind:string;importer:string|null;specifier?:string})=>{if(!origins.has(target))origins.set(target,origin);};
+  const edge=(child:string,from:string,dynamic:boolean)=>{const rows=incoming.get(child);if(rows)rows.push({from,dynamic});else incoming.set(child,[{from,dynamic}]);};
+  const window=authorizerSchema.$defs.SourceReadAhead.const.concurrency,reading=new Map<string,Promise<Uint8Array>>(),slots={free:window,queue:[] as (()=>void)[]},ahead=(path:string):Promise<Uint8Array>=>{let row=reading.get(path);if(!row){row=(async()=>{if(slots.free<=0)await new Promise<void>(go=>slots.queue.push(go));else slots.free--;try{if(torn?.excluded.has(path))throw Object.assign(Error("ENOENT: "+path+" is left out of the closure"),{code:"ENOENT",path});await options.probe?.("read",path,attempt);return await readNxAuthorizerSourceV1(root,path,signal,ancestry);}finally{const next=slots.queue.shift();if(next)next();else slots.free++;}})();row.catch(()=>undefined);reading.set(path,row);}return row;};
+@@ -349,7 +351,7 @@
+   if(torn?.forced.has(path)&&options.proven?.(path)!==undefined){held.set(path,bytes);bytes=new Uint8Array(options.proven(path)!);contents.set(path,bytes);files.set(path,hash(bytes));}
+   else if(options.proven!==undefined&&extname(path)!==".json"&&!runtimeDataCompanionPathsV1.has(path)&&path!==nxAuthorizerGraphRosterPathV1){try{scannedImportRowsV1(path,sourceText(bytes).replace(/^#![^\r\n]*/u,""),installed);}catch(error){const earlier=options.proven(path);if(earlier===undefined||typeof error!=="object"||error===null||!("sourceLoader"in error))throw error;held.set(path,bytes);bytes=new Uint8Array(earlier);contents.set(path,bytes);files.set(path,hash(bytes));}}
+   shapes.set(path,fileShapeV1(path,bytes,installed));
+-  for(const companion of [...companionsOfV1(entry,path),...(options.roots?.get(path)??[])]){sourcePath(root,companion);rememberOrigin(companion,{kind:"declared-companion",importer:path});pending.push(companion);prefetch(companion);}
++  for(const companion of [...new Set(entries.flatMap(owner=>companionsOfV1(owner,path))),...(options.roots?.get(path)??[])]){sourcePath(root,companion);rememberOrigin(companion,{kind:"declared-companion",importer:path});pending.push(companion);prefetch(companion);}
+   if(extname(path)===".json"){JSON.parse(sourceText(bytes));continue;}
+   if(runtimeDataCompanionPathsV1.has(path))continue;
+   const source=sourceText(bytes).replace(/^#![^\r\n]*/u,"");
+@@ -388,7 +390,7 @@
+  if(misses.length){
+   const eager=new Set<string>(),later=new Map<string,string[]>();
+   for(const[child,rows]of incoming)for(const row of rows)if(!row.dynamic)(later.get(row.from)??later.set(row.from,[]).get(row.from)!).push(child);
+-  const stack=[entry];
++  const stack=[...entries];
+   while(stack.length){const path=stack.pop()!;if(eager.has(path))continue;eager.add(path);stack.push(...later.get(path)??[]);}
+   const fatal=misses.find(row=>!row.dynamic&&eager.has(row.path));if(fatal)throw fatal.error;
+   for(const row of misses)if(!marks.has(row.specifier))marks.set(row.specifier,closureTargetSchemesV1.installed+closurePackageNameV1(row.specifier)+"@"+closureAbsentVersionV1);
+@@ -441,6 +443,7 @@
+   }catch{signal.throwIfAborted();}
+  }
+  await verifyNxAuthorizerAncestryV1(ancestry,signal);
++ if(options.listed)return [...files.keys()].sort(compare) as unknown as NxAuthorizerSourcesV1;
+  if(progress){
+   progress(files.size,"projection");signal.throwIfAborted();const sorted=[...files].sort(([left],[right])=>compare(left,right)),resolutionRows=[...resolutions].sort(([left],[right])=>compare(left,right)).map(([specifier,path])=>({specifier,path})),derived=installed?{installed:Object.fromEntries([...marks].sort(([left],[right])=>compare(left,right))),roots}:undefined,imports=new Map<string,Readonly<Record<string,string>>>(),batch=authorizerSchema.$defs.SourceCensusPolicy.const.progressFiles;
+   for(let offset=0;offset<sorted.length;offset+=batch){await new Promise<void>(done=>setTimeout(done,0));signal.throwIfAborted();const selected=new Map(sorted.slice(offset,offset+batch).map(([path])=>[path,contents.get(path)!] as const));for(const[path,map]of nxAuthorizerImportProjectionV1(root,selected,resolutionRows,derived,()=>signal.throwIfAborted(),contents))imports.set(path,map);progress(files.size,"projection");signal.throwIfAborted();}

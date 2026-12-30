@@ -29,10 +29,12 @@ export type RigLane = {
   readonly clips: readonly RigClip[];
   readonly lights: readonly RigLight[];
   readonly cameras: readonly RigCamera[];
-  readonly variants: readonly RigVariant[];
+  readonly variants: ReadonlyMap<string, RigVariant>;
+  readonly animatedNodes: ReadonlySet<string>;
+  readonly skinnedInstances: ReadonlySet<string>;
 };
 
-export type RigProblemCode = "lane" | "hierarchy" | "node" | "data" | "length" | "times" | "skin" | "light" | "camera";
+export type RigProblemCode = "lane" | "hierarchy" | "node" | "data" | "length" | "times" | "skin" | "skin-limit" | "light" | "camera";
 export type RigProblem = { readonly code: RigProblemCode; readonly subject: string };
 export type RigReading = { readonly lane: RigLane | null; readonly problems: readonly RigProblem[] };
 
@@ -44,6 +46,7 @@ const MESSAGES: Readonly<Record<RigProblemCode, Readonly<Record<"en" | "de", str
   length: { en: "Keyframe data has the wrong length.", de: "Keyframe-Daten haben die falsche Länge." },
   times: { en: "Keyframe times are not increasing.", de: "Keyframe-Zeiten sind nicht aufsteigend." },
   skin: { en: "A skin is inconsistent and is not applied.", de: "Eine Haut ist inkonsistent und wird nicht angewendet." },
+  "skin-limit": { en: "The graphics device cannot animate every skin in this view. You can still edit and export the model.", de: "Das Grafikgerät kann nicht alle Skins in dieser Ansicht animieren. Sie können das Modell weiterhin bearbeiten und exportieren." },
   light: { en: "A light is inconsistent and is not shown.", de: "Ein Licht ist inkonsistent und wird nicht angezeigt." },
   camera: { en: "A camera is inconsistent and is not offered.", de: "Eine Kamera ist inkonsistent und wird nicht angeboten." },
 };
@@ -67,9 +70,14 @@ const tuple = (value: unknown, fallback: readonly number[]): readonly number[] =
   return items.length === fallback.length && items.every((item) => typeof item === "number" && Number.isFinite(item)) ? (items as number[]) : fallback;
 };
 
-function floats(value: unknown): Float32Array | null {
+type FloatDecoder = (base64: string) => Float32Array | null;
+
+function floats(value: unknown, decode: FloatDecoder): Float32Array | null {
   const encoded = record(value).f32;
-  if (typeof encoded !== "string") return null;
+  return typeof encoded === "string" ? decode(encoded) : null;
+}
+
+function decodeFloats(encoded: string): Float32Array | null {
   try {
     const bytes = decodeWorldBase64(encoded);
     if (bytes.byteLength % 4) return null;
@@ -110,14 +118,14 @@ function topological(nodes: readonly RigNode[]): number[] {
   return order;
 }
 
-function channel(source: Unknown, nodes: readonly RigNode[], broken: ReadonlySet<number>): RigChannel | RigProblemCode {
+function channel(source: Unknown, nodes: readonly RigNode[], broken: ReadonlySet<number>, decode: FloatDecoder): RigChannel | RigProblemCode {
   const node = index(source.node, nodes.length);
   if (node === null || broken.has(node)) return "node";
   const path = source.path as RigPath;
   const interpolation = source.interpolation as RigInterpolation;
   if (!["translation", "rotation", "scale", "weights"].includes(path) || !["LINEAR", "STEP", "CUBICSPLINE"].includes(interpolation)) return "data";
-  const times = floats(source.times);
-  const values = floats(source.values);
+  const times = floats(source.times, decode);
+  const values = floats(source.values, decode);
   if (!times || !values) return "data";
   const width = path === "weights" ? nodes[node]!.weights.length : WIDTHS[path];
   if (times.length === 0 || width === 0 || values.length !== times.length * width * (interpolation === "CUBICSPLINE" ? 3 : 1)) return "length";
@@ -125,7 +133,7 @@ function channel(source: Unknown, nodes: readonly RigNode[], broken: ReadonlySet
   return { node, path, interpolation, width, times, values };
 }
 
-function read(source: Unknown): RigReading {
+function read(source: Unknown, decode: FloatDecoder): RigReading {
   const problems: RigProblem[] = [];
   const report = (code: RigProblemCode, subject: string) => problems.push({ code, subject });
   if (!Array.isArray(source.nodes)) return { lane: null, problems: [{ code: "lane", subject: "nodes" }] };
@@ -154,7 +162,7 @@ function read(source: Unknown): RigReading {
   const skins = list(source.skins).map((raw, at) => {
     const skin = record(raw);
     const joints = list(skin.joints).map((joint) => index(joint, count));
-    const inverseBind = floats(skin.inverseBind);
+    const inverseBind = floats(skin.inverseBind, decode);
     if (joints.length === 0 || joints.some((joint) => joint === null || broken.has(joint)) || !inverseBind || inverseBind.length !== joints.length * 16) {
       report("skin", `skin-${at}`);
       return null;
@@ -170,7 +178,7 @@ function read(source: Unknown): RigReading {
   const clips = list(source.clips).map((raw, at): RigClip => {
     const clip = record(raw);
     const id = text(clip.id, `animation-${at}`);
-    const read = list(clip.channels).map((item) => channel(record(item), nodes, broken));
+    const read = list(clip.channels).map((item) => channel(record(item), nodes, broken, decode));
     const fault = read.find((item): item is RigProblemCode => typeof item === "string") ?? (read.length === 0 ? "length" : null);
     if (fault) report(fault, id);
     const channels = fault ? [] : (read as RigChannel[]);
@@ -202,29 +210,62 @@ function read(source: Unknown): RigReading {
     }
     return [{ node, id: text(camera.id, `camera-${at}`), name: text(camera.name, ""), type, yfov, aspectRatio: optional(camera.aspectRatio), znear, zfar, xmag, ymag }];
   });
-  const variants = list(source.variants).flatMap((raw): RigVariant[] => {
+  const variants = new Map<string, RigVariant>();
+  list(source.variants).forEach((raw, at) => {
     const variant = record(raw);
+    if (typeof variant.name !== "string") return;
     const materials = new Map(list(variant.materials).flatMap((item) => {
       const entry = record(item);
       return typeof entry.meshId === "string" && Object.keys(record(entry.material)).length > 0 ? [[entry.meshId, record(entry.material)] as const] : [];
     }));
-    return typeof variant.name === "string" ? [{ name: variant.name, materials }] : [];
+    variants.set(`variant-${at}`, { name: variant.name, materials });
   });
-  return { lane: { variants, nodes, order, frame: tuple(source.frame, RIG_FRAME), skins, bindings, clips, lights, cameras }, problems };
+  const moving = new Set<number>();
+  for (const clip of clips) for (const channel of clip.channels) if (channel.path !== "weights") moving.add(channel.node);
+  if (moving.size > 0) for (const at of order) if (moving.has(nodes[at]!.parent)) moving.add(at);
+  const animatedNodes = new Set([...moving].map(at => nodes[at]!.id));
+  const skinnedInstances = new Set(bindings.map(binding => binding.instance));
+  return { lane: { variants, animatedNodes, skinnedInstances, nodes, order, frame: tuple(source.frame, RIG_FRAME), skins, bindings, clips, lights, cameras }, problems };
 }
 
-let held: { readonly json: string; readonly reading: RigReading } | null = null;
+const EMPTY_RIG: RigReading = { lane: null, problems: [] };
+
+function readRig(json: string | null | undefined, decode: FloatDecoder): RigReading {
+  if (!json) return EMPTY_RIG;
+  try {
+    return read(record(JSON.parse(json) as unknown), decode);
+  } catch {
+    return { lane: null, problems: [{ code: "lane", subject: "rigJson" }] };
+  }
+}
 
 /** 📖️ The rig of one scene, `null` without a lane or when the lane is not readable at all. */
 export function readRigLane(json: string | null | undefined): RigReading {
-  if (!json) return { lane: null, problems: [] };
-  if (held?.json === json) return held.reading;
-  let reading: RigReading;
-  try {
-    reading = read(record(JSON.parse(json) as unknown));
-  } catch {
-    reading = { lane: null, problems: [{ code: "lane", subject: "rigJson" }] };
-  }
-  held = { json, reading };
-  return reading;
+  return readRig(json, decodeFloats);
+}
+
+const REUSED_SAMPLE_CHARACTERS = 8 * 1024 * 1024;
+const REUSED_SAMPLE_ENTRIES = 2048;
+
+/** 🧠️ Reuses immutable samples from the preceding reading in one viewport, within a bounded key budget. */
+export function createRigLaneReader(): (json: string | null | undefined) => RigReading {
+  let previous = new Map<string, Float32Array>();
+  return json => {
+    const current = new Map<string, Float32Array>();
+    let characters = 0;
+    const reading = readRig(json, encoded => {
+      if (encoded.length > REUSED_SAMPLE_CHARACTERS) return decodeFloats(encoded);
+      const kept = current.get(encoded);
+      if (kept) return kept;
+      const decoded = previous.get(encoded) ?? decodeFloats(encoded);
+      if (decoded && current.size < REUSED_SAMPLE_ENTRIES && characters + encoded.length <= REUSED_SAMPLE_CHARACTERS) {
+        current.set(encoded, decoded);
+        characters += encoded.length;
+      }
+      return decoded;
+    });
+    if (!reading.lane) current.clear();
+    previous = current;
+    return reading;
+  };
 }

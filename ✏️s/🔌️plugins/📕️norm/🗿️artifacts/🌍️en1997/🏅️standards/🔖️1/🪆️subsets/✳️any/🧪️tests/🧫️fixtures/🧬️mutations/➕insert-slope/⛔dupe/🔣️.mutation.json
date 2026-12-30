@@ -10,6 +10,7 @@
     "circleCentreX": 0.0,
     "circleCentreZ": 0.0,
     "circleRadius": 0.0,
-    "width": 0.0
+    "width": 0.0,
+    "crestLoad": null
   }
 }

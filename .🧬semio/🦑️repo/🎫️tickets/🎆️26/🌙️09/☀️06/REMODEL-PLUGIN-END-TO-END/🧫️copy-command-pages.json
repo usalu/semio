@@ -1,0 +1,10 @@
+[
+  { "tag": 52, "bytes": 8388608, "admit": true },
+  { "tag": 52, "bytes": 8388609, "admit": true },
+  { "tag": 52, "bytes": 8764640, "admit": true, "split": true },
+  { "tag": 52, "bytes": 134283264, "admit": true },
+  { "tag": 52, "bytes": 134283265, "admit": false },
+  { "tag": 32, "bytes": 8764640, "admit": true },
+  { "tag": 43, "bytes": 8764640, "admit": true },
+  { "tag": 1, "bytes": 8388609, "admit": false }
+]

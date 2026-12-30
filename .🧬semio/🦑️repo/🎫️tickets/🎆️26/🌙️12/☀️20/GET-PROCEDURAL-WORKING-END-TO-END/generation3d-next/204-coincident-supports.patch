@@ -1,0 +1,1028 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/🏄️surface-surface/🌀️conics-coaxial-and-cylinders/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/🏄️surface-surface/🌀️conics-coaxial-and-cylinders/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/🏄️surface-surface/🌀️conics-coaxial-and-cylinders/🦀️.rs	2026-12-23 21:32:02
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/🏄️surface-surface/🌀️conics-coaxial-and-cylinders/🦀️.rs	2026-12-23 21:32:02
+@@ -161,6 +161,35 @@
+     Ok(Branches::March(a.clone(), b.clone()))
+ }
+ 
++/// 🤏️ The pairs a distance alone settles: skew or crossing cylinders, and a cylinder with an off-axis sphere. Surfaces too far
++/// apart (or a sphere strictly inside the cylinder) have no branch; surfaces touching in exactly one point are
++/// [`IntersectError::Tangent`], which marching cannot trace. Two cylinders touching from inside cross there and stay marched.
++// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
++pub(super) fn isolated_contact(a: &Surface, b: &Surface, tol: f64) -> Option<Result<Vec<IntCurve>, IntersectError>> {
++    let (distance, outside, inside) = match (a, b) {
++        (Surface::Cylinder { frame: fa, radius: ra }, Surface::Cylinder { frame: fb, radius: rb }) => {
++            let (u, v) = (fa.z.normalized()?, fb.z.normalized()?);
++            if u.cross(v).norm() <= tol {
++                return None;
++            }
++            (closest_points_on_lines(fa.origin, u, fb.origin, v).2, ra + rb, None)
++        }
++        (Surface::Sphere { frame: sphere, radius: rs }, Surface::Cylinder { frame: cylinder, radius: rc }) | (Surface::Cylinder { frame: cylinder, radius: rc }, Surface::Sphere { frame: sphere, radius: rs }) => {
++            let distance = (sphere.origin - cylinder.origin).cross(cylinder.z.normalized()?).norm();
++            if distance <= tol {
++                return None;
++            }
++            (distance, rs + rc, (*rc > rs + tol).then(|| rc - rs))
++        }
++        _ => return None,
++    };
++    if distance > outside + tol || inside.is_some_and(|inside| distance < inside - tol) {
++        return Some(Ok(Vec::new()));
++    }
++    let touching = (distance - outside).abs() <= tol || inside.is_some_and(|inside| (distance - inside).abs() <= tol);
++    touching.then_some(Err(IntersectError::Tangent))
++}
++
+ /// 🏄 Closest points between two infinite lines `(p1+t·d1)`/`(p2+s·d2)` (both `d` unit) as
+ /// `(t, s, distance)` — falls back to `t=s=0` when the lines are parallel (caller only uses the
+ /// distance in that branch).
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/🏄️surface-surface/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/🏄️surface-surface/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/🏄️surface-surface/🦀️.rs	2026-12-23 21:32:02
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/🏄️surface-surface/🦀️.rs	2026-12-23 21:32:02
+@@ -82,6 +82,9 @@
+     let straight = |branches| (branches, false);
+     let mirrored = |branches| (branches, true);
+     let march = || Branches::March(a.clone(), b.clone());
++    if let Some(contact) = isolated_contact(a, b, tol) {
++        return contact.map(Branches::Exact).map(straight);
++    }
+     match (a, b) {
+         (Surface::Plane { frame: fa }, Surface::Plane { frame: fb }) => plane_plane(fa, fb, tol).map(Branches::Exact).map(straight),
+         (Surface::Plane { frame }, Surface::Cylinder { frame: cf, radius }) => plane_cylinder(frame, cf, *radius, tol).map(Branches::Exact).map(straight),
+@@ -124,7 +127,7 @@
+ 
+ #[path = "🌀️conics-coaxial-and-cylinders/🦀️.rs"]
+ mod conics_coaxial_and_cylinders;
+-use conics_coaxial_and_cylinders::{coaxial_case, cylinder_cylinder};
++use conics_coaxial_and_cylinders::{coaxial_case, cylinder_cylinder, isolated_contact};
+ #[cfg(test)]
+ use conics_coaxial_and_cylinders::steinmetz;
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs	2026-12-23 21:32:02
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs	2026-12-23 21:32:02
+@@ -389,7 +389,7 @@
+                     return Ok(Some(Phase::Apply(1, 0)));
+                 }
+                 data.expect(data.pieces[0].len() * data.pieces[1].len());
+-                return Ok(Some(Phase::Rematching(PairCursor::new(data.pieces[0].clone(), data.pieces[1].clone()))));
++                return Ok(Some(Phase::Rematching(PairCursor::of_pieces(data.pieces[0].clone(), data.pieces[1].clone()))));
+             };
+             (data.detail.face, data.detail.faces_total) = (*index + 1, data.faces[side].len());
+             let pending = if side == 0 && data.coincident_a.contains_key(&face) {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs	2026-12-23 21:32:02
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs	2026-12-23 21:32:02
+@@ -215,6 +215,10 @@
+ #[path = "🧪️tests/🔬️whole-spheres/🦀️.rs"]
+ mod whole_sphere_cases;
+ 
++#[cfg(test)]
++#[path = "🧪️tests/🔬️coincident-supports/🦀️.rs"]
++mod coincident_supports;
++
+ #[cfg(any(test, feature = "testkit"))]
+ pub mod testkit {
+     use super::*;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️coincident-supports/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️coincident-supports/🟦️.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️coincident-supports/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️coincident-supports/🟦️.ts	2026-12-23 21:32:36
+@@ -0,0 +1,34 @@
++import { expect, test } from "bun:test";
++import ManifoldModule from "manifold-3d";
++import fixture from "../🧫️fixtures/coincident-supports/🔣️.json";
++
++type Vec = [number, number, number];
++type Operand = { kind: string; radius?: number; height?: number; size?: number[]; turnDegrees: number[]; translate: number[] };
++
++test("manifold-3d reproduces the volumes of solids with coincident and tangent supports", async () => {
++  const wasm = await ManifoldModule();
++  wasm.setup();
++  const build = (spec: Operand) => {
++    const segments = fixture.circularSegments;
++    const local =
++      spec.kind === "box" ? wasm.Manifold.cube(spec.size as Vec)
++      : spec.kind === "cylinder" ? wasm.Manifold.cylinder(spec.height!, spec.radius!, spec.radius!, segments)
++      : spec.kind === "sphere" ? wasm.Manifold.sphere(spec.radius!, segments)
++      : wasm.Manifold.sphere(spec.radius!, segments).trimByPlane([0, 0, 1], 0);
++    return local.rotate(spec.turnDegrees as Vec).translate(spec.translate as Vec);
++  };
++  for (const row of fixture.cases) {
++    const a = build(row.a);
++    const b = build(row.b);
++    const results = { fuse: a.add(b), cut: a.subtract(b), intersect: a.intersect(b) };
++    try {
++      for (const operation of ["fuse", "cut", "intersect"] as const) {
++        const want = row[operation]?.volume ?? 0;
++        const got = results[operation].volume();
++        expect([row.id, operation, Math.abs(got - want) <= fixture.tolerance.oracleRelative * Math.max(want, 1)]).toEqual([row.id, operation, true]);
++      }
++    } finally {
++      for (const solid of [a, b, ...Object.values(results)]) solid.delete();
++    }
++  }
++}, 120000);
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️coincident-supports/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️coincident-supports/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️coincident-supports/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️coincident-supports/🦀️.rs	2026-12-23 21:32:36
+@@ -0,0 +1,114 @@
++use super::*;
++use semio_framework_3d_brep_analysis::{manifold_report, mass_properties, topology_counts, validity, ShapeScope, Watertightness};
++use semio_framework_3d_brep_construction::primitives::{make_cylinder, make_sphere};
++use semio_framework_3d_brep_intersect::intersect_surface_surface;
++use serde_json::Value;
++
++const FIXTURE: &str = include_str!("../🧫️fixtures/coincident-supports/🔣️.json");
++
++fn number(value: &Value) -> f64 {
++    value.as_f64().expect("fixture number")
++}
++
++fn triple(value: &Value) -> Vec3 {
++    Vec3::new(number(&value[0]), number(&value[1]), number(&value[2]))
++}
++
++fn point(value: &Value) -> Pnt3 {
++    Pnt3::new(number(&value[0]), number(&value[1]), number(&value[2]))
++}
++
++fn support(spec: &Value) -> Surface {
++    let radius = number(&spec["radius"]);
++    match spec["kind"].as_str().expect("fixture kind") {
++        "sphere" => Surface::Sphere { frame: Frame3 { origin: point(&spec["centre"]), ..Frame3::WORLD }, radius },
++        "cylinder" => Surface::Cylinder { frame: Frame3::from_normal(point(&spec["origin"]), triple(&spec["axis"])).expect("axis"), radius },
++        other => panic!("unknown fixture kind {other}"),
++    }
++}
++
++fn operand(body: &mut Body, rec: &mut OpRecorder, spec: &Value) -> SolidId {
++    let solid = match spec["kind"].as_str().expect("fixture kind") {
++        "box" => {
++            let size = triple(&spec["size"]);
++            make_box(body, size.x, size.y, size.z, rec).unwrap()
++        }
++        "cylinder" => make_cylinder(body, number(&spec["radius"]), number(&spec["height"]), rec).unwrap(),
++        "sphere" => make_sphere(body, number(&spec["radius"]), rec).unwrap(),
++        "hemisphere" => {
++            let ball = make_sphere(body, number(&spec["radius"]), rec).unwrap();
++            let tol = model_tolerance(body, &[ball]).unwrap();
++            split_solid_by_plane(body, ball, Pnt3::new(0.0, 0.0, 0.0), Vec3::Z, tol, rec).unwrap().0.expect("upper half")
++        }
++        other => panic!("unknown fixture kind {other}"),
++    };
++    let turn = triple(&spec["turnDegrees"]);
++    let turn = Affine3::rotation_axis_angle(Vec3::Z, turn.z.to_radians())
++        .compose(&Affine3::rotation_axis_angle(Vec3::Y, turn.y.to_radians()).compose(&Affine3::rotation_axis_angle(Vec3::X, turn.x.to_radians())));
++    transform_solid(body, solid, &Affine3::translation(triple(&spec["translate"])).compose(&turn), rec).unwrap()
++}
++
++/// 🧪️ Every contact of the language-agnostic `coincident-supports` fixture: supports touching in one point are a tangency with
++/// no curve to imprint, supports apart have no curve at all.
++#[test]
++fn isolated_contacts_are_tangencies() {
++    let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
++    for case in fixture["contacts"].as_array().unwrap() {
++        let id = case["id"].as_str().unwrap();
++        let outcome = intersect_surface_surface(&support(&case["a"]), &support(&case["b"]), 1e-7);
++        match case["expect"].as_str().unwrap() {
++            "tangent" => assert!(matches!(outcome, Err(IntersectError::Tangent)), "{id}: {outcome:?}"),
++            _ => assert!(matches!(&outcome, Ok(curves) if curves.is_empty()), "{id}: {outcome:?}"),
++        }
++    }
++}
++
++/// 🧪️ Every case of the fixture: solids touching along a line or in a point, or sharing part of a cylinder or sphere behind
++/// differently placed seams, combine to watertight results with the analytic volume, area and shell count, or to nothing.
++#[test]
++fn coincident_and_tangent_supports_combine_exactly() {
++    let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
++    let tolerance = number(&fixture["tolerance"]["relative"]);
++    let mut failed = Vec::new();
++    for case in fixture["cases"].as_array().unwrap() {
++        for (name, op) in [("fuse", BooleanOp::Unite), ("cut", BooleanOp::Cut), ("intersect", BooleanOp::Intersect)] {
++            let id = format!("{} {name}", case["id"].as_str().unwrap());
++            let mut body = Body::new();
++            let mut rec = OpRecorder::new();
++            let a = operand(&mut body, &mut rec, &case["a"]);
++            let b = operand(&mut body, &mut rec, &case["b"]);
++            let tol = model_tolerance(&body, &[a, b]).unwrap();
++            let outcome = boolean_solid(&mut body, a, b, op, tol, &mut rec);
++            let want = &case[name];
++            if want.is_null() {
++                if !matches!(outcome, Err(KernelError::Boolean(BooleanError::EmptyResult))) {
++                    failed.push(format!("{id}: expected nothing, got {outcome:?}"));
++                }
++                continue;
++            }
++            let result = match outcome {
++                Ok(result) => result,
++                Err(error) => {
++                    failed.push(format!("{id}: {error}"));
++                    continue;
++                }
++            };
++            let scope = ShapeScope::solid(result);
++            let mass = mass_properties(&body, &scope, 1e-4).unwrap();
++            for (what, got) in [("volume", mass.volumetric.map_or(f64::NAN, |v| v.volume)), ("area", mass.area)] {
++                let expected = number(&want[what]);
++                if !((got - expected).abs() <= tolerance * expected) {
++                    failed.push(format!("{id}: {what} {got} vs {expected}"));
++                }
++            }
++            let shells = topology_counts(&body, &scope).unwrap().shells;
++            if shells != want["shells"].as_u64().expect("shells") as usize {
++                failed.push(format!("{id}: {shells} shells"));
++            }
++            if manifold_report(&body, &scope).unwrap().verdict != Watertightness::Watertight || !validity(&body, &scope).unwrap().ok {
++                failed.push(format!("{id}: not a valid watertight solid"));
++            }
++        }
++    }
++    assert!(failed.is_empty(), "{}", failed.join("\n"));
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/coincident-supports/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/coincident-supports/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/coincident-supports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/coincident-supports/🔣️.json	2026-12-23 21:32:36
+@@ -0,0 +1,595 @@
++{
++ "tolerance": {
++  "relative": 0.001,
++  "oracleRelative": 0.005
++ },
++ "circularSegments": 256,
++ "contacts": [
++  {
++   "id": "crosswise-rods-touching",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "origin": [
++     0,
++     0,
++     0
++    ],
++    "axis": [
++     0,
++     0,
++     1
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 0.5,
++    "origin": [
++     1.5,
++     0,
++     2
++    ],
++    "axis": [
++     0,
++     1,
++     0
++    ]
++   },
++   "expect": "tangent"
++  },
++  {
++   "id": "crosswise-rods-apart",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "origin": [
++     0,
++     0,
++     0
++    ],
++    "axis": [
++     0,
++     0,
++     1
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 0.5,
++    "origin": [
++     1.75,
++     0,
++     2
++    ],
++    "axis": [
++     0,
++     1,
++     0
++    ]
++   },
++   "expect": "apart"
++  },
++  {
++   "id": "ball-touching-rod-from-outside",
++   "a": {
++    "kind": "sphere",
++    "radius": 0.5,
++    "centre": [
++     0,
++     1.5,
++     2
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 1,
++    "origin": [
++     0,
++     0,
++     0
++    ],
++    "axis": [
++     0,
++     0,
++     1
++    ]
++   },
++   "expect": "tangent"
++  },
++  {
++   "id": "ball-touching-rod-from-inside",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "origin": [
++     0,
++     0,
++     0
++    ],
++    "axis": [
++     0,
++     0,
++     1
++    ]
++   },
++   "b": {
++    "kind": "sphere",
++    "radius": 0.5,
++    "centre": [
++     0.5,
++     0,
++     2
++    ]
++   },
++   "expect": "tangent"
++  },
++  {
++   "id": "ball-inside-rod",
++   "a": {
++    "kind": "sphere",
++    "radius": 0.25,
++    "centre": [
++     0.25,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 1,
++    "origin": [
++     0,
++     0,
++     0
++    ],
++    "axis": [
++     0,
++     0,
++     1
++    ]
++   },
++   "expect": "apart"
++  },
++  {
++   "id": "ball-beside-rod",
++   "a": {
++    "kind": "sphere",
++    "radius": 0.5,
++    "centre": [
++     2,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 1,
++    "origin": [
++     0,
++     0,
++     0
++    ],
++    "axis": [
++     0,
++     0,
++     1
++    ]
++   },
++   "expect": "apart"
++  }
++ ],
++ "cases": [
++  {
++   "id": "rods-touching-along-both-seams",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 2,
++    "turnDegrees": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 0.5,
++    "height": 1,
++    "turnDegrees": [
++     0,
++     0,
++     180
++    ],
++    "translate": [
++     1.5,
++     0,
++     0.5
++    ]
++   },
++   "fuse": {
++    "volume": 7.0685834705770345,
++    "area": 23.561944901923447,
++    "shells": 2
++   },
++   "cut": {
++    "volume": 6.283185307179586,
++    "area": 18.84955592153876,
++    "shells": 1
++   },
++   "intersect": null
++  },
++  {
++   "id": "rods-touching-along-a-line-inside-both-faces",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 2,
++    "turnDegrees": [
++     0,
++     0,
++     90
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 0.5,
++    "height": 1,
++    "turnDegrees": [
++     0,
++     0,
++     90
++    ],
++    "translate": [
++     1.5,
++     0,
++     0.5
++    ]
++   },
++   "fuse": {
++    "volume": 7.0685834705770345,
++    "area": 23.561944901923447,
++    "shells": 2
++   },
++   "cut": {
++    "volume": 6.283185307179586,
++    "area": 18.84955592153876,
++    "shells": 1
++   },
++   "intersect": null
++  },
++  {
++   "id": "rod-touching-a-box-face-inside-both-faces",
++   "a": {
++    "kind": "box",
++    "size": [
++     2,
++     2,
++     2
++    ],
++    "turnDegrees": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     1,
++     -1,
++     0
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 1,
++    "turnDegrees": [
++     0,
++     0,
++     30
++    ],
++    "translate": [
++     0,
++     0,
++     0.5
++    ]
++   },
++   "fuse": {
++    "volume": 11.141592653589793,
++    "area": 36.56637061435917,
++    "shells": 2
++   },
++   "cut": {
++    "volume": 8,
++    "area": 24,
++    "shells": 1
++   },
++   "intersect": null
++  },
++  {
++   "id": "rod-touching-a-rod-crosswise-in-one-point",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 4,
++    "turnDegrees": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 0.5,
++    "height": 4,
++    "turnDegrees": [
++     -90,
++     0,
++     0
++    ],
++    "translate": [
++     1.5,
++     -2,
++     2
++    ]
++   },
++   "fuse": {
++    "volume": 15.707963267948966,
++    "area": 45.553093477052,
++    "shells": 2
++   },
++   "cut": {
++    "volume": 12.566370614359172,
++    "area": 31.41592653589793,
++    "shells": 1
++   },
++   "intersect": null
++  },
++  {
++   "id": "ball-touching-a-rod-side-in-one-point",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 4,
++    "turnDegrees": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "sphere",
++    "radius": 0.5,
++    "turnDegrees": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     1.5,
++     2
++    ]
++   },
++   "fuse": {
++    "volume": 13.08996938995747,
++    "area": 34.55751918948772,
++    "shells": 2
++   },
++   "cut": {
++    "volume": 12.566370614359172,
++    "area": 31.41592653589793,
++    "shells": 1
++   },
++   "intersect": null
++  },
++  {
++   "id": "coaxial-equal-rods-overlapping-seams-0-apart",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 2,
++    "turnDegrees": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 2,
++    "turnDegrees": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     1
++    ]
++   },
++   "fuse": {
++    "volume": 9.42477796076938,
++    "area": 25.132741228718345,
++    "shells": 1
++   },
++   "cut": {
++    "volume": 3.141592653589793,
++    "area": 12.566370614359172,
++    "shells": 1
++   },
++   "intersect": {
++    "volume": 3.141592653589793,
++    "area": 12.566370614359172,
++    "shells": 1
++   }
++  },
++  {
++   "id": "coaxial-equal-rods-overlapping-seams-90-apart",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 2,
++    "turnDegrees": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 2,
++    "turnDegrees": [
++     0,
++     0,
++     90
++    ],
++    "translate": [
++     0,
++     0,
++     1
++    ]
++   },
++   "fuse": {
++    "volume": 9.42477796076938,
++    "area": 25.132741228718345,
++    "shells": 1
++   },
++   "cut": {
++    "volume": 3.141592653589793,
++    "area": 12.566370614359172,
++    "shells": 1
++   },
++   "intersect": {
++    "volume": 3.141592653589793,
++    "area": 12.566370614359172,
++    "shells": 1
++   }
++  },
++  {
++   "id": "coaxial-equal-rods-overlapping-seams-137-apart",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 2,
++    "turnDegrees": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 2,
++    "turnDegrees": [
++     0,
++     0,
++     137
++    ],
++    "translate": [
++     0,
++     0,
++     1
++    ]
++   },
++   "fuse": {
++    "volume": 9.42477796076938,
++    "area": 25.132741228718345,
++    "shells": 1
++   },
++   "cut": {
++    "volume": 3.141592653589793,
++    "area": 12.566370614359172,
++    "shells": 1
++   },
++   "intersect": {
++    "volume": 3.141592653589793,
++    "area": 12.566370614359172,
++    "shells": 1
++   }
++  },
++  {
++   "id": "two-half-balls-sharing-a-quarter",
++   "a": {
++    "kind": "hemisphere",
++    "radius": 1,
++    "turnDegrees": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "hemisphere",
++    "radius": 1,
++    "turnDegrees": [
++     90,
++     0,
++     30
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "fuse": {
++    "volume": 3.141592653589793,
++    "area": 12.566370614359172,
++    "shells": 1
++   },
++   "cut": {
++    "volume": 1.0471975511965976,
++    "area": 6.283185307179586,
++    "shells": 1
++   },
++   "intersect": {
++    "volume": 1.0471975511965976,
++    "area": 6.283185307179586,
++    "shells": 1
++   }
++  }
++ ]
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/🏷️classification-and-coincidence/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/🏷️classification-and-coincidence/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/🏷️classification-and-coincidence/🦀️.rs	2026-12-23 21:32:02
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/🏷️classification-and-coincidence/🦀️.rs	2026-12-23 21:32:02
+@@ -1,6 +1,7 @@
+ //! 🏷️ Classification and coincidence: the interior face point, the stepped face classification and keep rules and the coincident face detection. See [`super`].
+ 
+ use super::*;
++use super::imprint_face_pairs::is_open_edge;
+ use semio_framework_3d_brep_construction::staged::Rung;
+ 
+ // #region 🔖️Scoping
+@@ -291,20 +292,27 @@
+     faces_b: Vec<FaceId>,
+     next: usize,
+     found: Vec<(FaceId, FaceId, bool)>,
++    pieces: bool,
+ }
+ 
+ impl PairCursor {
+     /// 🎟️ Plans the search of `faces_a` against `faces_b`.
+     pub fn new(faces_a: Vec<FaceId>, faces_b: Vec<FaceId>) -> Self {
+-        Self { faces_a, faces_b, next: 0, found: Vec::new() }
++        Self { faces_a, faces_b, next: 0, found: Vec::new(), pieces: false }
+     }
+ 
++    /// 🎟️ [`PairCursor::new`] over imprinted pieces, which also match across differently placed seams. Whole operand faces must
++    /// not: a pair found before the imprint is never imprinted, so its boundary circles would stay split differently.
++    pub fn of_pieces(faces_a: Vec<FaceId>, faces_b: Vec<FaceId>) -> Self {
++        Self { pieces: true, ..Self::new(faces_a, faces_b) }
++    }
++
+     /// ⏱️ One (fa, fb) test. `Some`: every coincident pair with its alignment, in (a, b) order.
+     pub fn advance(&mut self, body: &Body, tol: f64) -> Option<Vec<(FaceId, FaceId, bool)>> {
+         let total = self.faces_a.len() * self.faces_b.len();
+         if self.next < total {
+             let (fa, fb) = (self.faces_a[self.next / self.faces_b.len()], self.faces_b[self.next % self.faces_b.len()]);
+-            if let Some(aligned) = coincident_pair(body, fa, fb, tol) {
++            if let Some(aligned) = coincident_pair(body, fa, fb, tol).or_else(|| self.pieces.then(|| reseamed_pair(body, fa, fb, tol)).flatten()) {
+                 self.found.push((fa, fb, aligned));
+             }
+             self.next += 1;
+@@ -343,9 +351,29 @@
+     }
+ }
+ 
++/// 🪡️ [`coincident_pair`] for two pieces of one cylinder or sphere whose seams lie elsewhere: the boundaries agree once the
++/// seams are left out, and a point inside `fa` is inside `fb` (two halves share their rim but no point inside).
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn loop_positions(body: &Body, loop_id: LoopId) -> Vec<Pnt3> {
+-    body.loop_coedges(loop_id)
++fn reseamed_pair(body: &Body, fa: FaceId, fb: FaceId, tol: f64) -> Option<bool> {
++    let (sa, sb) = (body.surfaces.get(body.faces.get(fa)?.surface)?, body.surfaces.get(body.faces.get(fb)?.surface)?);
++    if !(matches!(sa, Surface::Cylinder { .. } | Surface::Sphere { .. }) && surfaces_equal(sa, sb, tol)) {
++        return None;
++    }
++    let open = |face: FaceId| {
++        let coedges = body.face_coedges(face).into_iter().filter(|&c| body.coedges.get(c).is_some_and(|coedge| is_open_edge(body, face, coedge.edge, tol))).collect();
++        positions(body, coedges)
++    };
++    if !same_points(&open(fa), &open(fb), tol) {
++        return None;
++    }
++    let inner = closest_uv(sb, sb.domain(), interior_point_of_face(body, fa, tol)?, tol);
++    point_in_face_uv_periodic(body, fb, Pnt2::new(inner.u, inner.v), tol).then(|| coincident_face_alignment(body, fa, fb, tol)).flatten()
++}
++
++/// 📍️ The start vertex and the edge midpoint of every coedge.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn positions(body: &Body, coedges: Vec<CoedgeId>) -> Vec<Pnt3> {
++    coedges
+         .into_iter()
+         .filter_map(|c| {
+             let (start, _) = body.coedge_endpoints(c)?;
+@@ -360,8 +388,12 @@
+ /// ↔️ Whether two outer loops bound the same region: every start vertex and every edge midpoint of one lies on the other, both ways, so two pieces that merely share their corner points (a lens and the crescent beside it) are told apart by their differing edges.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn loops_coincide(body: &Body, la: LoopId, lb: LoopId, tol: f64) -> bool {
+-    let pa = loop_positions(body, la);
+-    let pb = loop_positions(body, lb);
++    same_points(&positions(body, body.loop_coedges(la)), &positions(body, body.loop_coedges(lb)), tol)
++}
++
++/// ↔️ Whether two boundary point lists of equal, non-zero length cover each other.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn same_points(pa: &[Pnt3], pb: &[Pnt3], tol: f64) -> bool {
+     if pa.is_empty() || pa.len() != pb.len() {
+         return false;
+     }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/🖇️imprint-face-pairs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/🖇️imprint-face-pairs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/🖇️imprint-face-pairs/🦀️.rs	2026-12-23 21:32:02
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/🖇️imprint-face-pairs/🦀️.rs	2026-12-23 21:32:02
+@@ -8,8 +8,8 @@
+ use semio_framework_3d_brep_representation::contract::Aabb;
+ 
+ // #region 🔖️ExactImprintEngine
+-/// ✂️ The curves a face pair has to imprint. [`IntersectError::Tangent`] (coincident plane supports, or a sphere touching a
+-/// plane or sphere in one point) has none; every other failure refuses the boolean, because skipping the pair would leave
++/// ✂️ The curves a face pair has to imprint. [`IntersectError::Tangent`] (coincident plane supports, or two supports touching
++/// in one point) has none; every other failure refuses the boolean, because skipping the pair would leave
+ /// the operands unimprinted and the result silently wrong.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn transverse_curves(outcome: Result<Vec<IntCurve>, IntersectError>) -> Result<Vec<IntCurve>, KernelError> {
+@@ -30,12 +30,46 @@
+ /// ✂️ Whether `face` has a boundary edge with a length that is not one of its seams, so a neighbouring face crosses the support there.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn has_open_boundary(body: &Body, face: FaceId, tol: f64) -> bool {
+-    body.face_coedges(face).into_iter().filter_map(|c| body.coedges.get(c)).any(|coedge| {
+-        !edge_is_seam_of(body, face, coedge.edge)
+-            && body.edges.get(coedge.edge).is_some_and(|edge| body.curves3.get(edge.curve).is_some_and(|curve| curve3_extent(curve, edge.range) > tol))
+-    })
++    body.face_coedges(face).into_iter().filter_map(|c| body.coedges.get(c)).any(|coedge| is_open_edge(body, face, coedge.edge, tol))
+ }
+ 
++/// ✂️ Whether `edge` has a length and is not a seam of `face`.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub(crate) fn is_open_edge(body: &Body, face: FaceId, edge: EdgeId, tol: f64) -> bool {
++    !edge_is_seam_of(body, face, edge) && body.edges.get(edge).is_some_and(|edge| body.curves3.get(edge.curve).is_some_and(|curve| curve3_extent(curve, edge.range) > tol))
++}
++
++/// 🤝️ Whether the two faces only meet from opposite sides along a straight line through `point`: the outward normals oppose and
++/// the bends of the two supports across the line add up to more than zero, so the solids do not overlap beside it. A concave
++/// support that bends more than the other side allows (a bore wall tangent to a box face) overlaps it and is imprinted.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn touches_from_outside(body: &Body, (fa, fb): (FaceId, FaceId), (sa, sb): (&Surface, &Surface), point: Pnt3, tol: f64) -> bool {
++    let outward = |face: FaceId, surface: &Surface| {
++        let uv = closest_uv(surface, surface.domain(), point, tol);
++        let sense = if body.faces.get(face)?.flipped { -1.0 } else { 1.0 };
++        let normal = surface.normal(uv.u, uv.v)? * sense;
++        Some((normal, bend_across_ruling(surface, normal, point, tol)?))
++    };
++    outward(fa, sa).zip(outward(fb, sb)).is_some_and(|((a, bend_a), (b, bend_b))| a.dot(b) < -1.0 + 1e-9 && bend_a + bend_b > 1e-9)
++}
++
++/// ➰️ The curvature of a ruled support across its ruling at `point`, positive where `normal` points away from its axis. `None`
++/// for supports whose bend is not known here.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn bend_across_ruling(surface: &Surface, normal: Vec3, point: Pnt3, tol: f64) -> Option<f64> {
++    match surface {
++        Surface::Plane { .. } => Some(0.0),
++        Surface::Cylinder { frame, .. } | Surface::Cone { frame, .. } => {
++            let axis = frame.z.normalized()?;
++            let offset = point - frame.origin;
++            let radial = offset - axis * offset.dot(axis);
++            let radius = radial.norm();
++            (radius > tol).then(|| normal.dot(radial) / (radius * radius))
++        }
++        _ => None,
++    }
++}
++
+ /// 🎯️ The job state an imprint unit writes: the body, the weld table, each operand's queued imprints and the history recorder.
+ pub struct ImprintTarget<'a> {
+     pub body: &'a mut Body,
+@@ -244,6 +278,12 @@
+     split_coincident_runs_at_vertices(body, ic, (fa, fb), runs, tol)
+ }
+ 
++/// 📍️ The point halfway along `(t0, t1)` of an intersection curve.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn middle_of(ic: &IntCurve, (t0, t1): (f64, f64)) -> Pnt3 {
++    ic.curve3.eval(0.5 * (t0 + t1))
++}
++
+ /// 🔀 Imprints one run on the pair: reuses the boundary it runs along or mints the shared edge, and queues what each side owes.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn imprint_run(
+@@ -265,6 +305,10 @@
+     }
+     let along_a = coincident_boundary_edge(body, fa, ic, (t0, t1), tol);
+     let along_b = coincident_boundary_edge(body, fb, ic, (t0, t1), tol);
++    let bounds = |face: FaceId, along: Option<EdgeId>| along.is_some_and(|edge| !edge_is_seam_of(body, face, edge));
++    if matches!(ic.curve3, semio_framework_3d_brep_curve::Curve3::Line { .. }) && !bounds(fa, along_a) && !bounds(fb, along_b) && touches_from_outside(body, (fa, fb), (sa, sb), middle_of(ic, (t0, t1)), tol) {
++        return Ok(());
++    }
+     let (t0, t1) = if full_period {
+         if let Some(edge) = along_a.or(along_b).and_then(|id| body.edges.get(id)) {
+             let point = body.vertices.get(edge.v0).ok_or_else(|| KernelError::MissingEntity(format!("vertex {}", edge.v0)))?.position;
+@@ -273,7 +317,7 @@
+         } else { (t0, t1) }
+     } else { (t0, t1) };
+     let endpoints = (ic.curve3.eval(t0), ic.curve3.eval(t1));
+-    let middle = ic.curve3.eval(0.5 * (t0 + t1));
++    let middle = middle_of(ic, (t0, t1));
+     for (face, along, pending) in [(fa, along_a, &mut *pending_a), (fb, along_b, &mut *pending_b)] {
+         if let Some(edge_id) = along.filter(|&edge| edge_is_seam_of(body, face, edge)) {
+             let marker = body.curves2.insert(Curve2::Line { origin: Pnt2::new(0.0, 0.0), dir: Vec2::new(0.0, 0.0) });

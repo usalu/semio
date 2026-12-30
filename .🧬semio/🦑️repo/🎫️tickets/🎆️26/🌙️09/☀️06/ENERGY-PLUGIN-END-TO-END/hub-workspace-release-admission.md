@@ -1,0 +1,9 @@
+# Hub workspace release admission
+
+At 15:55 UTC owned BEM release session `74422` exited before capture. Cargo could not refresh the Hub lockfile because the `semio-hub-norm` member inherited `semio-hub-norm-din16798-editor` from `workspace.dependencies` and the entry was absent. The Norm composition's eight local editor and viewer crates already existed. The manifest now uses direct paths to those existing packages, while dependencies shared with other compositions continue through the Hub workspace. The independently held Hub root manifest and managed lockfile were outside the edit.
+
+The [workspace preflight](workspace-inheritance-preflight.ts) checks resolved normal, build, and development dependency paths for explicit workspace members and their target sections. The live Hub and root manifests passed 411 and 1,033 member checks in `20261229T155651479Z-29754-2b0j2j` and `20261229T155723542Z-30889-6e7fwz`. The independent Iarna parser checked the exact names of all eight local packages in `20261229T155651466Z-29755-94vywt`. A synthetic language-neutral Cargo workspace verified glob members and target inheritance, and reproduced rejection for an absent inherited entry in `20261229T155723551Z-30890-ooy81x`.
+
+Retry `18962` received its owned 768 MB command grant at 15:56 UTC and published browser support. Successful synchronization and a new source digest are required before treating the manifest repair as accepted by the release build.
+
+At 15:58 UTC the owned preparation reported that the live Hub lockfile was current. In `20261229T155942245Z-35458-x8rkm0` the regenerated Hub lock records all eight Norm app dependencies and the direct interpreter dependencies. The live repository-root lock still recorded the former interpreter kernel dependencies at that sample. The managed capture refreshes the lock used by its compiler.

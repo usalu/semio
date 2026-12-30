@@ -1,7 +1,7 @@
 //! 🏚️ EN 1998-3 assessment state: analysis method gating by knowledge level (AS-08), material strengths from tests (AS-03), cyclic shear capacity V_R (AS-06) and the verification rule of ductile and brittle mechanisms (AS-07). See [`super::part_3`] and the spec table 3.3 of `📐️specs/en1997-en1998-target.md`.
 
 use super::part_3::{self, AnnexA, RcMember};
-use semio_s_artifact_norm_en1998_model::{En1998Assessment, KnowledgeLevel};
+use semio_s_artifact_norm_en1998_model::{AnalysisMethodChoice, En1998Assessment, KnowledgeLevel};
 use semio_s_plugin_norm_compliance::{ndp_number, AnnexChoice};
 
 /// 🧭 Analysis method of an assessment (EN 1998-3 4.3): lateral force, modal response spectrum, nonlinear static (pushover) or nonlinear time history.
@@ -154,17 +154,53 @@ pub fn assessment_shear_capacity(a: &En1998Assessment, annex: AnnexChoice) -> Op
     let caps = part_3::design_capacities(a, &k, b.cf);
     let strengths = caps.member.unwrap_or(member.over_cf(b.cf));
     let x_m = strengths.yield_neutral_axis_depth_m(&k).unwrap_or_else(|| part_3::yield_neutral_axis_ratio(&strengths, k.steel_modulus_mpa).max(0.0) * member.d);
-    let mu_pl = plastic_ductility(a.chord_rotation_demand_rad, caps.yield_rad);
+    let mu_pl = plastic_ductility(a.chord_rotation_demand_rad.abs(), caps.yield_rad);
     let brittle = RcMember { f_c: Mechanism::Brittle.design_strength(member.f_c, b.cf, gamma_c), f_yw: Mechanism::Brittle.design_strength(member.f_yw, b.cf, gamma_s), ..member };
     Some(cyclic_shear_capacity(&brittle, x_m, mu_pl, a.gamma_el, &ShearCoefficients::from_registry(annex)))
 }
 
-/// 🔍 Demand over capacity of the two mechanisms of an assessed member and the capacities they rest on: ductile D/C = θ_Ed/θ_Rd of the limit state, brittle E_d/R_d = V_Ed/V_R.
+/// 💥 Shear demand of the brittle mechanism: the entered V_Ed and, once the member yields in bending, the shear M/L_V that its own flexural strength causes (`None` when the section gives no strength).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ShearDemand {
+    pub entered_n: f64,
+    pub yields: bool,
+    pub hinge_n: Option<f64>,
+}
+
+impl ShearDemand {
+    /// ⚖️ The demand that counts: the larger of the entered shear and the shear at flexural yielding.
+    pub fn governing_n(&self) -> f64 {
+        self.hinge_n.map_or(self.entered_n, |hinge| hinge.max(self.entered_n))
+    }
+
+    /// 💥 Whether the shear at flexural yielding exceeds the entered one.
+    pub fn from_hinge(&self) -> bool {
+        self.hinge_n.is_some_and(|hinge| hinge > self.entered_n)
+    }
+
+    /// ❔ Whether the member yields but its flexural strength is not known.
+    pub fn is_open(&self) -> bool {
+        self.yields && self.hinge_n.is_none()
+    }
+}
+
+/// 💥 Shear demand of an assessment. The flexural strength takes the upper strengths CF·f_m (f_m after a declared nonlinear analysis), because a stronger hinge raises the shear (EN 1998-3 4.5.1, not compared with the print); the concrete stays within the strength range of the registry rows.
+pub fn shear_demand(a: &En1998Assessment, annex: AnnexChoice) -> ShearDemand {
+    let entered_n = a.shear_force_demand_n.abs();
+    let (b, k) = (basis(a, annex), AnnexA::from_registry(annex));
+    let yields = plastic_ductility(a.chord_rotation_demand_rad.abs(), part_3::design_capacities(a, &k, b.cf).yield_rad) > 0.0;
+    let upper = if matches!(a.analysis_method, AnalysisMethodChoice::Pushover | AnalysisMethodChoice::Nlth) { 1.0 } else { b.cf };
+    let hinge_n = RcMember::of(a).filter(|m| yields && m.l_v > 0.0).and_then(|m| RcMember { f_c: (m.f_c * upper).min(k.max_concrete_mpa), f_y: m.f_y * upper, ..m }.section_response(&k).map(|r| r.m_y.max(r.m_u) / m.l_v));
+    ShearDemand { entered_n, yields, hinge_n }
+}
+
+/// 🔍 Demand over capacity of the two mechanisms of an assessed member and the capacities they rest on: ductile D/C = θ_Ed/θ_Rd of the limit state, brittle E_d/R_d with E_d of [`shear_demand`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MemberRatios {
     pub chord: Option<f64>,
     pub chord_capacity_rad: f64,
     pub shear: Option<f64>,
+    pub shear_demand: ShearDemand,
     pub shear_capacity_n: f64,
 }
 
@@ -180,8 +216,9 @@ pub fn member_ratios(a: &En1998Assessment, annex: AnnexChoice) -> MemberRatios {
     let caps = part_3::design_capacities(a, &k, b.cf);
     let sd_factor = ndp_number("ndp.en1998.en3.chord-rotation.sd-factor", annex);
     let chord_capacity_rad = part_3::chord_rotation_capacity_rad(&a.limit_state.token(), caps.yield_rad, caps.ultimate_rad, sd_factor).unwrap_or(0.0);
-    let chord = (a.chord_rotation_demand_rad > 0.0).then(|| demand_capacity_ratio(a.chord_rotation_demand_rad, chord_capacity_rad));
+    let chord = (a.chord_rotation_demand_rad != 0.0).then(|| demand_capacity_ratio(a.chord_rotation_demand_rad.abs(), chord_capacity_rad));
     let shear_capacity_n = assessment_shear_capacity(a, annex).map_or(0.0, |s| s.resistance_n);
-    let shear = (a.shear_force_demand_n > 0.0).then(|| demand_capacity_ratio(a.shear_force_demand_n, shear_capacity_n));
-    MemberRatios { chord, chord_capacity_rad, shear, shear_capacity_n }
+    let shear_demand = shear_demand(a, annex);
+    let shear = (a.shear_force_demand_n != 0.0).then(|| demand_capacity_ratio(shear_demand.governing_n(), shear_capacity_n));
+    MemberRatios { chord, chord_capacity_rad, shear, shear_demand, shear_capacity_n }
 }

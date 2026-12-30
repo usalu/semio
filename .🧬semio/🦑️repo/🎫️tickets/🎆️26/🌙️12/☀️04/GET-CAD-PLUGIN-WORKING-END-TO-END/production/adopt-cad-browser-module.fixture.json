@@ -1,0 +1,64 @@
+{
+  "identity": {
+    "owner": "component-module:unit",
+    "plugin": "cad",
+    "package": "unit",
+    "profile": "release",
+    "sourceTreeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "provenanceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "sourceCutDigest": null
+  },
+  "payloads": {
+    "unit.core.wasm": "synthetic core",
+    "unit.js": "synthetic guest",
+    "🌉️bridge.js": "synthetic bridge"
+  },
+  "files": [
+    {
+      "path": "unit.core.wasm",
+      "bytes": 14,
+      "sha256": "ba1a13a414ed668cfee6b6c8215d5e980240da823bd43ca237f1b8a0b0a8f7f7"
+    },
+    {
+      "path": "unit.js",
+      "bytes": 15,
+      "sha256": "e184c55335dd5b1970dbca99f18c0b7747dc950ce39804f4af607a7e896645a8"
+    },
+    {
+      "path": "🌉️bridge.js",
+      "bytes": 16,
+      "sha256": "0b60812507ffd4f1219d1e839868632c70d20e7e5ebeff949c7c226655e5e11d"
+    }
+  ],
+  "copyPaths": [
+    {
+      "name": "short primary file",
+      "roots": [
+        "instance/modules/cad",
+        "instance/modules/.a0/m"
+      ],
+      "member": "unit.core.wasm",
+      "accepted": true
+    },
+    {
+      "name": "long published member",
+      "roots": [
+        "instance/modules/cad",
+        "instance/modules/.a0/m"
+      ],
+      "padding": 121,
+      "member": "😀",
+      "accepted": false
+    },
+    {
+      "name": "long scratch only",
+      "roots": [
+        "instance/modules/cad",
+        "instance/modules/.a0/m"
+      ],
+      "scratchPadding": 224,
+      "member": "unit.core.wasm",
+      "accepted": false
+    }
+  ]
+}

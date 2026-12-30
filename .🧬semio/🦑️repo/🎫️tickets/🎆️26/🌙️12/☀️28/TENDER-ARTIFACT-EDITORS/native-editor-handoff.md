@@ -1,0 +1,13 @@
+# JSON handoff to a native editor
+
+The browser shell formerly sent a spawn's JSON to an undeclared `setDocument` action and discarded any error. It now resolves the exact requested editor, requires its paired JSON natural-file declaration, checks the UTF-8 transport limit, and gives the original bytes to the editor's admitted native import. A payload opens a fresh instance. An explicit identifier that is already in use is refused. The tab appears after import commits, and a failed import or an expired source owner retires the newly created instance.
+
+All 124 renderer tests passed. The new tests use a controlled editor transport and the actual shell spawn handler. They cover exact app selection, imported UTF-8 bytes, format and role admission, rejection before transfer above the byte limit, awaiting the guest, failure cleanup, stale-owner cleanup and an attempted overwrite. This verifies the browser handoff contract. Layout still needs its real natural codec and Tender still needs the initiating command. The new path does not yet verify persistence or a cross-editor round-trip on the shipped site.
+
+The live release is still queued for memory. The capacity report found no idle grants or confirmed deadlocks. No matching admitted native PDF build was found, and Store source dependencies are still incomplete. The Pages checkout contains the previous standalone site.
+
+## Keeping the generated document
+
+The same document-transfer path used by Open File now imports generated JSON into the fresh editor, reads its archive, writes and attaches the document, records the library entry and finally focuses the new tab. The task's cancellation signal reaches the native import. The publisher builds the tab from the current panel at commit time, so it avoids rewriting the panel snapshot captured before import. The document name is made unique with the library's existing naming rule.
+
+All 127 renderer tests passed. The generated-document test controlled the catalog acknowledgement, verified that focus waited for it and reopened the stored archive under the same document UUID in a fresh instance. Another test retired the source during catalog recording and verified that the shell closed the attachment, removed the catalog entry and released the transfer slot without opening a tab. The cancellation test aborted the receiving task before any archive write. These tests exercise shell coordination with controlled storage and editor ports. Full renderer type checking ran out of Node heap before emitting type diagnostics. The real Layout codec, the Tender handoff action and an integrated run on the packaged site remain pending.

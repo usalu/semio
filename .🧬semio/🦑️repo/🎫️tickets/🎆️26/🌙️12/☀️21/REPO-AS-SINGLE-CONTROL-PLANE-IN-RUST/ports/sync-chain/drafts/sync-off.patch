@@ -1,0 +1,312 @@
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/🦀️.rs
+@@ -51,8 +51,21 @@
+ }
+ 
+ /// ⏱️ Wall clock in epoch milliseconds.
+-pub fn wall_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64) }
++pub fn wall_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64) + ahead() }
+ 
++#[cfg(not(feature = "made-up-clock"))]
++fn ahead() -> u64 { 0 }
++
++#[cfg(feature = "made-up-clock")]
++static AHEAD: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++
++#[cfg(feature = "made-up-clock")]
++fn ahead() -> u64 { AHEAD.load(std::sync::atomic::Ordering::Relaxed) }
++
++/// ⏩️ Moves the clock of this process ahead, for a test of what happens after hours or a day; built into test builds only.
++#[cfg(feature = "made-up-clock")]
++pub fn advance_wall_ms(milliseconds: u64) { AHEAD.fetch_add(milliseconds, std::sync::atomic::Ordering::Relaxed); }
++
+ /// 🚫️ Why the lock was not taken.
+ #[derive(Debug)]
+ pub enum Refusal { Busy(u64), Cancelled, Io(io::Error) }
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust/Cargo.toml
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,9 @@
+ [lib]
+ path = "../../🦀️.rs"
+ 
++[features]
++made-up-clock = []
++
+ [dependencies]
+ semio-framework-process-identity = { path = "../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+ semio-framework-schema-validator.workspace = true
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️converge/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️converge/🦀️.rs
+@@ -209,12 +209,17 @@
+ 
+ /// 📮️ States the record in `.cache/f/converge.json` of the worktree first and in the store after; never fails the loop.
+ pub fn write(store: &Path, worktree: &Path, record: &Record) -> Result<(), semio_framework_replica_journal::Error> {
++    replace_origin_file(store, &record.origin, policy()["recordName"].as_str().unwrap(), &keep(worktree, record))
++}
++
++/// 🏠️ States the record in the worktree alone, as while sync is off; returns its text.
++pub fn keep(worktree: &Path, record: &Record) -> String {
+     let body = record.to_value().to_string();
+     let local = worktree.join(".cache").join("f").join(policy()["localName"].as_str().unwrap());
+     let temporary = local.with_extension(format!("json.{}.tmp", std::process::id()));
+     let staged = local.parent().is_some_and(|directory| fs::create_dir_all(directory).is_ok()) && fs::write(&temporary, &body).is_ok() && fs::rename(&temporary, &local).is_ok();
+     if !staged { let _ = fs::remove_file(&temporary); }
+-    replace_origin_file(store, &record.origin, policy()["recordName"].as_str().unwrap(), &body)
++    body
+ }
+ 
+ /// 👀️ Reads the record of an origin; `None` when missing, torn or not of the closed shape.
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛡️fleet/🦀️.rs
+@@ -9,7 +9,7 @@
+     record::{read_attestations, read_retirements},
+ };
+ use semio_framework_canary::{decide, publish_refusal, read_refusals, Input, Peer, Verdict, LIMITS};
+-use semio_framework_replica_converge::{clear_info_exclude, judgement_of, write, Cleared, Converge, Event, Ports as ConvergePorts, Record};
++use semio_framework_replica_converge::{clear_info_exclude, judgement_of, keep, write, Cleared, Converge, Event, Ports as ConvergePorts, Record};
+ use semio_framework_replica_engine::Replica;
+ use semio_framework_replica_engine_drift::{change_repair, read_repair, RepairState};
+ use semio_framework_replica_journal::read::read_flat_heads;
+@@ -54,12 +54,12 @@
+ /// 💓️ How long the thread of the duties waits for a new snapshot before it attests the last one again: the attestation is written by this thread, so it keeps coming while a turn of the loop runs (its `activity` shows what the loop does).
+ const HEARTBEAT_MILLISECONDS: u64 = 5000;
+ 
+-fn watch_store(store: PathBuf, origin: String, view: Arc<Mutex<View>>, stop: Arc<AtomicBool>) {
++fn watch_store(store: PathBuf, worktree: PathBuf, origin: String, view: Arc<Mutex<View>>, stop: Arc<AtomicBool>) {
+     thread::spawn(move || {
+         while !stop.load(Ordering::Relaxed) {
+             let heads = read_flat_heads(&store).unwrap_or_default().iter().map(|(origin, head)| (origin.clone(), json!({"segment": head.segment, "bytes": head.bytes}))).collect();
+             let fresh = View { filled: true, attestations: read_attestations(&store), retirements: read_retirements(&store), refusals: read_refusals(&store), heads };
+-            if !fresh.retirements.get(&origin).is_some_and(|record| record["retired"] == true) { crate::retirement::lift_drained(&store, &origin, semio_framework_replica_lock::wall_ms()); }
++            if semio_framework_replica_lock::sync_enabled(&worktree) && !fresh.retirements.get(&origin).is_some_and(|record| record["retired"] == true) { crate::retirement::lift_drained(&store, &origin, semio_framework_replica_lock::wall_ms()); }
+             if let Ok(mut held) = view.lock() { *held = fresh; }
+             let mut waited = 0;
+             while waited < VIEW_MILLISECONDS && !stop.load(Ordering::Relaxed) { thread::sleep(Duration::from_millis(100)); waited += 100; }
+@@ -95,7 +95,7 @@
+         match decide(&input) { Verdict::Ok(_) => Ok(()), Verdict::Wait { why, origin, seconds } => Err(semio_framework_canary::reason(why, origin.as_deref(), seconds)) }
+     }
+     fn check(&mut self, digest: &str) -> Check { match &mut self.native { Some(native) => native.check(digest), None => Check::Passed } }
+-    fn refused(&mut self, digest: &str, reason: &str) { let _ = publish_refusal(&self.store, &self.origin, digest, reason, self.now()); }
++    fn refused(&mut self, digest: &str, reason: &str) { if semio_framework_replica_lock::sync_enabled(&self.worktree) { let _ = publish_refusal(&self.store, &self.origin, digest, reason, self.now()); } }
+     fn failures(&self) -> Vec<(String, u64, u64)> { held(&self.shared).failures.clone() }
+     fn latency(&self) -> Value { held(&self.shared).latency.clone().unwrap_or_else(semio_framework_attest::record::silent_latency) }
+     fn event_source(&self) -> Option<Value> { held(&self.shared).event_source.clone() }
+@@ -114,8 +114,12 @@
+ impl ConvergePorts for Machine {
+     fn origin(&self) -> String { self.origin.clone() }
+     fn now(&self) -> u64 { semio_framework_replica_lock::wall_ms() }
+-    fn clear(&mut self) -> Result<Option<Cleared>, String> { Ok(clear_info_exclude(&self.worktree)) }
+-    fn publish(&mut self, record: &Record) -> Result<(), String> { write(&self.store, &self.worktree, record).map_err(|error| format!("{error:?}")) }
++    fn clear(&mut self) -> Result<Option<Cleared>, String> { Ok(semio_framework_replica_lock::sync_enabled(&self.worktree).then(|| clear_info_exclude(&self.worktree)).flatten()) }
++    /// 🔇️ With sync off the record stays in the worktree; the refusal makes the next round with sync on send it.
++    fn publish(&mut self, record: &Record) -> Result<(), String> {
++        if !semio_framework_replica_lock::sync_enabled(&self.worktree) { keep(&self.worktree, record); return Err("sync off".to_owned()); }
++        write(&self.store, &self.worktree, record).map_err(|error| format!("{error:?}"))
++    }
+     fn say(&mut self, event: Event) { held(&self.shared).events.push(event); }
+ }
+ 
+@@ -184,7 +188,7 @@
+         let settings = &replica.settings;
+         let shared = Arc::new(Mutex::new(Shared { store_ok: true, ..Shared::default() }));
+         let (view, stop) = (Arc::new(Mutex::new(View::default())), Arc::new(AtomicBool::new(false)));
+-        watch_store(settings.store.clone(), settings.origin.clone(), view.clone(), stop.clone());
++        watch_store(settings.store.clone(), settings.worktree.clone(), settings.origin.clone(), view.clone(), stop.clone());
+         let inputs = Inputs { worktree: settings.worktree.clone(), view: view.clone(), native: Updater::open(entry, settings.worktree.clone(), settings.store.clone()), shared: shared.clone(), probe: NativeProbe::new(settings.worktree.clone(), Duration::from_secs(30)), exe: None, store: settings.store.clone(), origin: settings.origin.clone(), group: settings.group.clone(), running: String::new(), first: None };
+         let mut attester = Attester::new(inputs, Options::new(settings.store.clone(), &settings.origin, &settings.group, platform()));
+         attester.start();
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
+@@ -262,6 +262,7 @@
+     fn publish_health(&mut self, now: u64, healthy: bool, retired: bool) {
+         if let Some(running) = &self.publishing { if matches!(running.try_recv(), Err(std::sync::mpsc::TryRecvError::Empty)) { return; } self.publishing = None; }
+         let Some(sidecars) = &self.sidecars else { return };
++        if self.off { return; }
+         if self.health_at.is_some_and(|at| now.saturating_sub(at) < self.config.timing.health) { return; }
+         self.health_at = Some(now);
+         let gate = Gate { attester_ready: self.attester_ready, admitted: true, parked: retired, store: (if healthy { "ok" } else { "stalled" }).to_owned() };
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -467,7 +467,7 @@
+         was_working = working;
+         last_turn = now;
+         if !working { if let Some(line) = watched.discard() { emit(line); } }
+-        if !replica.probation_breaches.is_empty() { for (breached, path, hlc) in replica.confirm_breaches() { retirement::retire_after_breach(&replica.settings.store, &origin, &breached, &path, &hlc, now); if breached == origin { retirement_latched = true; } } }
++        if synced && !replica.probation_breaches.is_empty() { for (breached, path, hlc) in replica.confirm_breaches() { retirement::retire_after_breach(&replica.settings.store, &origin, &breached, &path, &hlc, now); if breached == origin { retirement_latched = true; } } }
+         let rebasing = replica.rebaseline_active();
+         let draining = drains(replica.receive_only, rebasing, replica.open_queue());
+         replica.draining = draining;
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust/Cargo.toml
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,10 @@
+ [lib]
+ path = "../../🦀️.rs"
+ 
++[[test]]
++name = "sync_off"
++path = "../../🧪️tests/🔇️sync-off/🦀️.rs"
++
+ [dependencies]
+ semio-framework-runtime-language = { path = "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+ semio-framework-replica-engine = { path = "../../../⚙️engine/📦️packages/🦀️rust" }
+@@ -56,5 +60,6 @@
+ serde_json = { workspace = true }
+ 
+ [dev-dependencies]
++semio-framework-replica-lock = { path = "../../../🔒️lock/📦️packages/🦀️rust", features = ["made-up-clock"] }
+ semio-framework-replica-operations = { path = "../../../🧮️operations/📦️packages/🦀️rust" }
+ semio-framework-replica-delete-breaker = { path = "../../../🧯️delete-breaker/📦️packages/🦀️rust" }
+--- c3/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🔇️sync-off/🦀️.rs
++++ tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🔇️sync-off/🦀️.rs
+@@ -0,0 +1,151 @@
++//! 🔇️ With sync switched off a daemon writes nothing the fleet shares but its own attestation, activity and heads, whatever waits and however long it runs. A binary of its own, because it moves the clock of the process.
++
++use semio_framework_replica_daemon::{run, Exit, Options};
++use semio_framework_replica_engine::Replica;
++use semio_framework_replica_engine_base::Settings;
++use semio_framework_replica_engine_drift::Request;
++use semio_framework_replica_engine_follow::Budget;
++use semio_framework_replica_engine_refresh::{follow::Follow, publish::Publish};
++use semio_framework_replica_lock::{advance_wall_ms, wall_ms};
++use std::{collections::{BTreeMap, BTreeSet}, fs, path::{Path, PathBuf}, rc::Rc, sync::{atomic::{AtomicBool, Ordering}, Arc}, thread::{self, JoinHandle}, time::{Duration, SystemTime, UNIX_EPOCH}};
++
++const ALLOWED: [&str; 3] = ["origins/a/attest.json", "origins/a/activity.json", "origins/a/heads.json"];
++const STEP_MILLISECONDS: u64 = 600_000;
++const DAY_AND_AN_HOUR_MILLISECONDS: u64 = 90_000_000;
++
++type Files = BTreeMap<String, (u64, String)>;
++
++fn files(root: &Path) -> Files {
++    fn walk(root: &Path, directory: &Path, out: &mut Files) {
++        for item in fs::read_dir(directory).into_iter().flatten().flatten() {
++            let path = item.path();
++            if item.file_type().is_ok_and(|kind| kind.is_dir()) { walk(root, &path, out); continue; }
++            let Ok(bytes) = fs::read(&path) else { continue };
++            out.insert(path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/"), (bytes.len() as u64, semio_framework_hash::sha256_hex(&bytes)));
++        }
++    }
++    let mut out = Files::new();
++    walk(root, root, &mut out);
++    out
++}
++
++fn differing(before: &Files, after: &Files) -> BTreeSet<String> { before.keys().chain(after.keys()).filter(|name| before.get(*name) != after.get(*name)).cloned().collect() }
++
++fn forbidden(before: &Files, after: &Files) -> Vec<String> { differing(before, after).into_iter().filter(|name| !ALLOWED.iter().any(|allowed| name.ends_with(allowed))).collect() }
++
++fn put(root: &Path, path: &str, text: &str) {
++    let file = root.join(path);
++    fs::create_dir_all(file.parent().unwrap()).unwrap();
++    fs::write(file, text).unwrap();
++}
++
++fn settings(worktree: &Path, store: &Path, origin: &str) -> Settings { Settings { worktree: worktree.to_owned(), store: store.to_owned(), origin: origin.into(), group: "g1".into(), key: None, modeless: false, now: Rc::new(wall_ms), kill: None } }
++
++fn follow(replica: &mut Replica) { replica.follow_within(&Budget { paths: usize::MAX, slice: None, stop: &|| false, room: &|_| true }).unwrap(); }
++
++fn switch(worktree: &Path, on: bool) { put(worktree, ".cache/f/sync.json", &format!(r#"{{"version":1,"enabled":{on}}}"#)); }
++
++struct Daemon { stop: Arc<AtomicBool>, handle: JoinHandle<Result<Exit, String>> }
++
++fn start(worktree: &Path) -> Daemon {
++    let stop = Arc::new(AtomicBool::new(false));
++    let (flag, worktree) = (stop.clone(), worktree.to_owned());
++    Daemon { stop, handle: thread::spawn(move || run(&Options { worktree, store: None, handover: false, walk_seconds: Some(1), exit_after_walk: false, sealed_only: false }, None, &|| flag.load(Ordering::Relaxed), &mut |_| {})) }
++}
++
++impl Daemon {
++    fn finish(self) {
++        self.stop.store(true, Ordering::Relaxed);
++        assert_eq!(self.handle.join().unwrap(), Ok(Exit::Stopped));
++        thread::sleep(Duration::from_secs(2));
++    }
++}
++
++fn pass_time(daemon: &Daemon) {
++    for _ in 0..9 {
++        advance_wall_ms(STEP_MILLISECONDS);
++        thread::sleep(Duration::from_millis(1_500));
++        assert!(!daemon.handle.is_finished(), "the daemon ended");
++    }
++}
++
++/// 🌍️ A store with two machines in step, then everything a switched-off machine must leave alone.
++fn case(label: &str, during_work: bool) {
++    let root = std::env::temp_dir().join(format!("sync-off-{label}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
++    let (store, a, b) = (root.join("store"), root.join("a"), root.join("b"));
++    for (worktree, origin, key) in [(&a, "a", "0123456789abcdef0123456789abcdef"), (&b, "b", "fedcba9876543210fedcba9876543210")] {
++        fs::create_dir_all(&store).unwrap();
++        put(worktree, ".cache/f/machine.json", &serde_json::json!({"version": 1, "originId": origin, "groupId": "g1", "storeRoot": store, "key": key}).to_string());
++    }
++    for index in 0..30 { put(&b, &format!("shared/f{index}.txt"), "from b"); }
++    let mut other = Replica::open(settings(&b, &store, "b")).unwrap();
++    other.publish_all().unwrap();
++    {
++        let mut own = Replica::open(settings(&a, &store, "a")).unwrap();
++        follow(&mut own);
++        put(&a, "own.txt", "from a");
++        own.publish_all().unwrap();
++        own.save_state(&|| false).unwrap();
++    }
++    follow(&mut other);
++    let running = during_work.then(|| {
++        switch(&a, true);
++        let daemon = start(&a);
++        let started = files(&store);
++        put(&a, "work.txt", "published while on");
++        let deadline = SystemTime::now() + Duration::from_secs(60);
++        while !differing(&started, &files(&store)).iter().any(|name| name.starts_with("origins/a/journal")) {
++            assert!(SystemTime::now() < deadline, "the daemon did not publish while on");
++            thread::sleep(Duration::from_millis(200));
++        }
++        daemon
++    });
++    switch(&a, false);
++    thread::sleep(Duration::from_secs(3));
++    let settled = files(&store);
++    for index in 0..5 { put(&b, &format!("shared/f{index}.txt"), "changed by b"); }
++    put(&b, "shared/new-b.txt", "new from b");
++    other.publish_all().unwrap();
++    let before = files(&store);
++    assert!(forbidden(&settled, &before).iter().all(|name| !name.starts_with("origins/a/")), "written while off: {:?}", forbidden(&settled, &before));
++
++    for index in 5..8 { put(&a, &format!("shared/f{index}.txt"), "changed while off"); }
++    for index in 8..11 { fs::remove_file(a.join(format!("shared/f{index}.txt"))).unwrap(); }
++    put(&a, "added-while-off.txt", "new");
++    let drifted = a.join("shared/f11.txt");
++    let stamp = fs::metadata(&drifted).unwrap().modified().unwrap();
++    fs::write(&drifted, "drift!").unwrap();
++    fs::File::options().write(true).open(&drifted).unwrap().set_modified(stamp).unwrap();
++    Request::Preview.write(&a);
++    put(&a, ".cache/f/boot/refold.json", r#"{"version":1,"reason":"a person asks to refold"}"#);
++    put(&a, ".cache/f/delete-breaker-confirm.json", r#"{"version":1,"wallMs":1,"scope":"publish","decision":"confirm","count":3}"#);
++    put(&a, ".cache/f/gates/rounds/1-released.json", r#"{"version":1,"id":"1-released","verdict":"pass","sinceMs":1,"origin":"b","takers":{},"paths":["shared/f5.txt"]}"#);
++    put(&a, ".git/info/exclude", "private.txt\n");
++    let tree = files(&a);
++
++    let daemon = running.unwrap_or_else(|| start(&a));
++    pass_time(&daemon);
++    daemon.finish();
++    advance_wall_ms(DAY_AND_AN_HOUR_MILLISECONDS);
++    let daemon = start(&a);
++    pass_time(&daemon);
++    daemon.finish();
++
++    let after = files(&store);
++    assert_eq!(forbidden(&before, &after), Vec::<String>::new(), "{label}: written into the store while sync was off");
++    let local = |name: &String| name.starts_with(".cache/");
++    let now = files(&a);
++    assert_eq!(differing(&tree, &now).into_iter().filter(|name| !local(name)).collect::<Vec<_>>(), Vec::<String>::new(), "{label}: the tree changed while sync was off");
++    eprintln!("{label}: local files that changed: {:?}", differing(&tree, &now).into_iter().filter(local).collect::<Vec<_>>());
++
++    fs::remove_file(a.join(".cache/f/boot/refold.json")).ok();
++    Replica::open(settings(&a, &store, "a")).unwrap().publish_paths(&["added-while-off.txt".to_owned()]).unwrap();
++    assert!(forbidden(&after, &files(&store)).iter().any(|name| name.contains("origins/a/")), "{label}: one publish behind the switch is seen");
++    fs::remove_dir_all(root).unwrap();
++}
++
++#[test]
++fn a_switched_off_daemon_leaves_the_store_and_the_tree_alone() {
++    case("off-from-the-start", false);
++    case("off-during-work", true);
++}

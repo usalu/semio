@@ -1,0 +1,334 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
+@@ -94,19 +94,21 @@
+ }
+ /** 🧮️ The bytes the live shards of one root declare in all: capacities of sparse images cost nothing until written, but every one may be filled, so their sum is what the host volume could be asked for. Pure and language-agnostic. */
+ export function nativeImageShardCommittedBytesV1(live:NativeImageShardStateV1,root?:number):number{let sum=0;for(const record of live.values())if(root===undefined||record.root===root)sum+=record.capacityBytes;return sum;}
++/** 🧾️ What a `host-free` refusal tells the user: what the host volume has free, what stays kept back, what an image needs and what would still fit. */
++export type NativeImageShardHostFreeV1=Readonly<{hostFreeBytes:number;reserveBytes:number;requiredBytes:number;desiredBytes:number;fittedBytes:number}>;
+ /** 📏️ The capacity a shard is born with: as large as the cap, the share of free host space and the room the commitment budget leaves allow (the backing is sparse, so the declared size costs nothing until written, but the declared sizes of one root never add up to more than the budget), never below the key's working set plus headroom. `refused` names why nothing can be born. Pure and language-agnostic. */
+-export function nativeImageShardCapacityV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes"|"headroomPercent">,facts:Readonly<{needBytes:number;hostFreeBytes:number;budgetRoomBytes?:number;hostRoomBytes?:number}>):Readonly<{capacityBytes:number}|{refused:"cap"|"host-free"|"budget"|"commitment"}>{
++export function nativeImageShardCapacityV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes"|"headroomPercent">,facts:Readonly<{needBytes:number;hostFreeBytes:number;budgetRoomBytes?:number;hostRoomBytes?:number}>):Readonly<{capacityBytes:number}|{refused:"cap"|"budget"|"commitment"}|{refused:"host-free";hostFree:NativeImageShardHostFreeV1}>{
+  const cap=alignDown(nativeImageShardCapBytesV1(platform,rule),protocol.alignBytes),want=nativeImageShardWantBytesV1(rule,facts.needBytes);
+  if(want>cap)return{refused:"cap"};
+  const room=alignDown(Math.max(0,facts.hostFreeBytes-nativeImageHostFloorBytesV1(rule.volumeBytes)),protocol.alignBytes);
+- if(room<want)return{refused:"host-free"};
++ if(room<want)return{refused:"host-free",hostFree:{hostFreeBytes:facts.hostFreeBytes,reserveBytes:nativeImageHostFloorBytesV1(rule.volumeBytes),requiredBytes:want,desiredBytes:want,fittedBytes:room}};
+  const budget=facts.budgetRoomBytes===undefined?Infinity:alignDown(Math.max(0,facts.budgetRoomBytes),protocol.alignBytes);
+  if(budget<want)return{refused:"budget"};
+  const host=facts.hostRoomBytes===undefined?Infinity:alignDown(Math.max(0,facts.hostRoomBytes),protocol.alignBytes);
+  return host<want?{refused:"commitment"}:{capacityBytes:Math.min(cap,room,budget,host)};
+ }
+ /** 🎯️ The decision for one logical path: the home image, an existing shard, a shard to birth at a capacity, or a refusal (`id-collision`, `shard-limit`, `cap`, `host-free`, `budget`). */
+-export type NativeImageShardDecisionV1=Readonly<{kind:"home"}|{kind:"existing";id:string;key:string;root:number;capacityBytes:number}|{kind:"birth";id:string;key:string;root:number;capacityBytes:number}|{kind:"refused";id:string;key:string;root:number;reason:"id-collision"|"shard-limit"|"cap"|"host-free"|"budget"|"commitment"}>;
++export type NativeImageShardDecisionV1=Readonly<{kind:"home"}|{kind:"existing";id:string;key:string;root:number;capacityBytes:number}|{kind:"birth";id:string;key:string;root:number;capacityBytes:number}|{kind:"refused";id:string;key:string;root:number;reason:"id-collision"|"shard-limit"|"cap"|"host-free"|"budget"|"commitment";hostFree?:NativeImageShardHostFreeV1}>;
+ /** 🎯️ Decides which image holds a logical path. Disabled rules and unsupported platforms always answer home, so the layout before the switchover is the layout of a disabled rule. A `budgetBytes` bounds the declared capacities of the shards of the path's root: a birth that would exceed it is refused (`budget`); a `hostRoomBytes` is the room the host-wide commitment budget leaves over all images of all roots, a birth above it is refused (`commitment`). Pure and language-agnostic. */
+ export function nativeImageShardSelectV1(input:Readonly<{rule:NativeImageShardRuleV1;platform:string;live:NativeImageShardStateV1;path:string;hostFreeBytes:number;budgetBytes?:number;hostRoomBytes?:number}>):NativeImageShardDecisionV1{
+  if(!input.rule.enabled||!nativeImageShardSupportedV1(input.platform))return{kind:"home"};
+@@ -115,7 +117,7 @@
+  if(record!==undefined)return record.key===found.key?{kind:"existing",...shard,capacityBytes:record.capacityBytes}:{kind:"refused",...shard,reason:"id-collision"};
+  if(input.live.size>=protocol.maximumShards)return{kind:"refused",...shard,reason:"shard-limit"};
+  const made=nativeImageShardCapacityV1(input.platform,input.rule,{needBytes:input.rule.roots[found.root]!.needBytes,hostFreeBytes:input.hostFreeBytes,...input.budgetBytes===undefined?{}:{budgetRoomBytes:input.budgetBytes-nativeImageShardCommittedBytesV1(input.live,found.root)},...input.hostRoomBytes===undefined?{}:{hostRoomBytes:input.hostRoomBytes}});
+- return"refused"in made?{kind:"refused",...shard,reason:made.refused}:{kind:"birth",...shard,capacityBytes:made.capacityBytes};
++ return"refused"in made?{kind:"refused",...shard,reason:made.refused,..."hostFree"in made?{hostFree:made.hostFree}:{}}:{kind:"birth",...shard,capacityBytes:made.capacityBytes};
+ }
+ /** 🗂️ Where one image lives: its directory (`<partition>/s/<id>`), backing, receipt, the logical mount point inside the home mount and the lease resource that guards it alone. The home image is the partition directory itself, mounted at `<directory>/m`. */
+ export type NativeImageShardLayoutV1=Readonly<{id:string;key:string|null;directory:string;image:string;receipt:string;mountPoint:string;leaseResource:string}>;
+@@ -215,7 +217,7 @@
+  return Object.freeze({volumes:Object.freeze(out),shortfallBytes});
+ }
+ /** 💬️ The bilingual line of a key that cannot get an image. */
+-export function nativeImageShardRefusedTextV1(language:"en"|"de",values:Readonly<{key:string;partition:string;free:string;need:string}>):string{return protocol.messages.refused[language].replace(/\{(\w+)\}/gu,(_,name:string)=>values[name as keyof typeof values]??"");}
++export function nativeImageShardRefusedTextV1(language:"en"|"de",values:Readonly<{key:string;partition:string;free:string;need:string;reserve:string}>):string{return protocol.messages.refused[language].replace(/\{(\w+)\}/gu,(_,name:string)=>values[name as keyof typeof values]??"");}
+ /** 💬️ The bilingual line of a key whose image would exceed the commitment budget of its root. */
+ export function nativeImageShardOvercommittedTextV1(language:"en"|"de",values:Readonly<{key:string;partition:string;committed:string;budget:string;need:string}>):string{return protocol.messages.overcommitted[language].replace(/\{(\w+)\}/gu,(_,name:string)=>values[name as keyof typeof values]??"");}
+ /** 💬️ The bilingual line of a reclaim pass in which some images failed. */
+@@ -332,18 +334,18 @@
+ export type NativeImageShardLifecycleV1=ReturnType<typeof createNativeImageShardDarwinLifecycleV1>;
+ type LockV1=<T>(body:()=>Promise<T>)=>Promise<T>;
+ /** 🌱️ Makes the image of one logical path exist and be mounted, born lazily: `home` for a path no root claims, the existing shard (mounted again when it is not), or a new one created at its capacity, mounted and logged, all inside `lock` so two commands never birth the same key. The order is log, create, mount: the birth is logged before its first file exists, so a crash leaves a logged shard that `repairNativeImageShardsV1` and `reclaimLeakedNativeImageShardsV1` retire, and a failed or cancelled birth detaches, removes and retires its shard before it rethrows. */
+-export async function ensureNativeImageShardV1(given:Readonly<{directory:string;rule:NativeImageShardRuleV1;platform:string;path:string;hostFreeBytes:()=>number;budgetBytes?:()=>number|undefined;hostRoomBytes?:()=>number|undefined;measuredNeedBytes?:()=>number|undefined;now:()=>number;lifecycle:NativeImageShardLifecycleV1;lock:LockV1;check?:()=>void}>):Promise<Readonly<{kind:"home"}|{kind:"existing"|"birth";layout:NativeImageShardLayoutV1;capacityBytes:number}|{kind:"refused";reason:string;key:string}>>{
++export async function ensureNativeImageShardV1(given:Readonly<{directory:string;rule:NativeImageShardRuleV1;platform:string;path:string;hostFreeBytes:()=>number;budgetBytes?:()=>number|undefined;hostRoomBytes?:()=>number|undefined;measuredNeedBytes?:()=>number|undefined;now:()=>number;lifecycle:NativeImageShardLifecycleV1;lock:LockV1;check?:()=>void}>):Promise<Readonly<{kind:"home"}|{kind:"existing"|"birth";layout:NativeImageShardLayoutV1;capacityBytes:number}|{kind:"refused";reason:string;key:string;hostFree?:NativeImageShardHostFreeV1}>>{
+  const check=given.check??(()=>{}),home=nativeImageShardHomeLayoutV1(given.directory),budget=given.budgetBytes?.();
+  const hostRoom=()=>given.hostRoomBytes?.();
+  const choose=()=>nativeImageShardSelectV1({rule:given.rule,platform:given.platform,live:nativeImageShardFoldV1(readNativeImageShardLedgerV1(given.directory)),path:given.path,hostFreeBytes:given.hostFreeBytes(),...budget===undefined?{}:{budgetBytes:budget},...hostRoom()===undefined?{}:{hostRoomBytes:hostRoom()!}});
+  const first=choose();check();
+  if(first.kind==="home")return{kind:"home"};
+- if(first.kind==="refused")return{kind:"refused",reason:first.reason,key:first.key};
++ if(first.kind==="refused")return{kind:"refused",reason:first.reason,key:first.key,...first.hostFree===undefined?{}:{hostFree:first.hostFree}};
+  if(first.kind==="existing"){const layout=nativeImageShardLayoutV1(given.directory,{...first,path:nativeImageShardPathV1(given.rule,first.root,first.key)});if(nativeImageShardImagePresentV1(layout)){await given.lifecycle.attach(layout,home);return{kind:"existing",layout,capacityBytes:first.capacityBytes};}}
+  return given.lock(async()=>{
+   const again=choose();check();
+   if(again.kind==="home")return{kind:"home"}as const;
+-  if(again.kind==="refused")return{kind:"refused",reason:again.reason,key:again.key}as const;
++  if(again.kind==="refused")return{kind:"refused",reason:again.reason,key:again.key,...again.hostFree===undefined?{}:{hostFree:again.hostFree}}as const;
+   const layout=nativeImageShardLayoutV1(given.directory,{...again,path:nativeImageShardPathV1(given.rule,again.root,again.key)});
+   if(again.kind==="existing"){await given.lifecycle.attach(layout,home);return{kind:"existing",layout,capacityBytes:again.capacityBytes}as const;}
+   const capacityBytes=Math.min(again.capacityBytes,nativeImageShardSizedBytesV1(given.platform,given.rule,{needBytes:given.rule.roots[again.root]!.needBytes,...given.measuredNeedBytes?.()===undefined?{}:{measuredBytes:given.measuredNeedBytes()!}}));
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧬️schema/🔣️.json
+@@ -78,8 +78,8 @@
+         },
+         "messages": {
+           "refused": {
+-            "en": "No image can be born for {key}: the host volume of {partition} has {free} free, a shard needs {need}.",
+-            "de": "Für {key} kann kein Image angelegt werden: das Hostvolume von {partition} hat {free} frei, ein Shard braucht {need}."
++            "en": "No image can be born for {key}: the host volume of {partition} has {free} free, a shard needs {need} and {reserve} stay kept back.",
++            "de": "Für {key} kann kein Image angelegt werden: das Hostvolume von {partition} hat {free} frei, ein Shard braucht {need} und {reserve} bleiben zurückbehalten."
+           },
+           "overcommitted": {
+             "en": "No image can be born for {key}: the shards of {partition} already declare {committed} of the {budget} the machine budget allows, a shard needs {need}.",
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🟦️.ts
+@@ -39,7 +39,7 @@
+  expect(ours).toEqual(answers.capacity);expect(ours).toEqual(corpus.capacity.map(row=>row.capacityBytes));
+  expect(nativeImageShardCapBytesV1("darwin")).toBe(2**35);for(const platform of["linux","win32","freebsd"])expect(nativeImageShardCapBytesV1(platform)).toBe(0);
+  expect(nativeImageShardCapBytesV1("darwin",{maximumImageBytes:8*GiB})).toBe(8*GiB);expect(nativeImageShardCapBytesV1("darwin",{maximumImageBytes:99*GiB})).toBe(2**35);
+- expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:34359738368+13*GiB})).toEqual({capacityBytes:13*GiB});expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:20*GiB})).toMatchObject({refused:"host-free"});
++ expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:68719476736+13*GiB})).toEqual({capacityBytes:13*GiB});expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:20*GiB})).toMatchObject({refused:"host-free"});
+  expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:40*GiB,hostFreeBytes:900*GiB})).toEqual({refused:"cap"});expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:10*GiB})).toMatchObject({refused:"host-free"});
+ });
+ test("the capacity a shard is born with follows the measured need and the growth target of a filling image equals the oracle, bounded by cap, host and commitment room",()=>{
+@@ -155,7 +155,7 @@
+   },backingHeld:async()=>false});
+   const layout=nativeImageShardLayoutV1(directory,{id:"lanexx",key:"lanexx",path:"u/l/lanexx"});
+   await lifecycle.create(layout,16*GiB);
+-  expect(calls.map(call=>call[0])).toEqual(["/usr/bin/hdiutil","/usr/bin/hdiutil"]);
++  expect(calls.map(call=>call[0])).toEqual(["disk-image-utility","disk-image-utility"]);
+   expect(calls.map(call=>[call[1],call[call.indexOf("-size")+1]])).toEqual([["create","64m"],["resize","16384m"]]);
+   expect(calls[1]!.at(-1)).toBe(layout.image);
+   expect(existsSync(seed)).toBe(false);
+@@ -305,9 +305,9 @@
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ });
+ test("the refusal and the partial-failure lines exist in both languages",()=>{
+- const values={key:"pcab777",partition:"rust",free:"3 GiB",need:"9 GiB"};
+- expect(nativeImageShardRefusedTextV1("en",values)).toBe("No image can be born for pcab777: the host volume of rust has 3 GiB free, a shard needs 9 GiB.");
+- expect(nativeImageShardRefusedTextV1("de",values)).toBe("Für pcab777 kann kein Image angelegt werden: das Hostvolume von rust hat 3 GiB frei, ein Shard braucht 9 GiB.");
++ const values={key:"pcab777",partition:"rust",free:"3 GiB",need:"9 GiB",reserve:"4 GiB"};
++ expect(nativeImageShardRefusedTextV1("en",values)).toBe("No image can be born for pcab777: the host volume of rust has 3 GiB free, a shard needs 9 GiB and 4 GiB stay kept back.");
++ expect(nativeImageShardRefusedTextV1("de",values)).toBe("Für pcab777 kann kein Image angelegt werden: das Hostvolume von rust hat 3 GiB frei, ein Shard braucht 9 GiB und 4 GiB bleiben zurückbehalten.");
+  expect(nativeImageShardPartialTextV1("en",{failed:"1",total:"3",partition:"rust",ids:"abc"})).toContain("1 of 3 shards of rust failed (abc)");expect(nativeImageShardPartialTextV1("de",{failed:"1",total:"3",partition:"rust",ids:"abc"})).toContain("1 von 3 Shards von rust");
+ });
+ const reclaimRule={reclaimFloorBytes:GiB,reclaimRatioPercent:150,reclaimTightHostFreeBytes:0};
+@@ -447,5 +447,5 @@
+ test("the final under-lock refusal reports its own sampled host capacity",async()=>{
+  const directory=mkdtempSync(join(testScratchRootV1("shard"),"facts-"));let reads=0,created=0;
+  const lifecycle={create:async()=>{created++;},attach:async()=>{},detach:async()=>{},retire:async()=>{}} as unknown as NativeImageShardLifecycleV1;
+- try{const result=await ensureNativeImageShardV1({directory,rule,platform:"darwin",path:"u/l/pfacts",hostFreeBytes:()=>++reads===1?100*GiB:5*GiB,now:()=>1,lifecycle,lock:async body=>body()});expect(result).toEqual({kind:"refused",reason:"host-free",key:"pfacts",hostFree:{hostFreeBytes:5*GiB,reserveBytes:32*GiB,requiredBytes:10*GiB,desiredBytes:10*GiB,fittedBytes:0}});expect(reads).toBe(2);expect(created).toBe(0);}finally{rmSync(directory,{recursive:true,force:true});}
++ try{const result=await ensureNativeImageShardV1({directory,rule,platform:"darwin",path:"u/l/pfacts",hostFreeBytes:()=>++reads===1?100*GiB:5*GiB,now:()=>1,lifecycle,lock:async body=>body()});expect(result).toEqual({kind:"refused",reason:"host-free",key:"pfacts",hostFree:{hostFreeBytes:5*GiB,reserveBytes:64*GiB,requiredBytes:10*GiB,desiredBytes:10*GiB,fittedBytes:0}});expect(reads).toBe(2);expect(created).toBe(0);}finally{rmSync(directory,{recursive:true,force:true});}
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🔣️.json
+@@ -241,7 +241,7 @@
+         "root": 0,
+         "hostFree": {
+           "hostFreeBytes": 5368709120,
+-          "reserveBytes": 34359738368,
++          "reserveBytes": 68719476736,
+           "requiredBytes": 10737418240,
+           "desiredBytes": 10737418240,
+           "fittedBytes": 0
+@@ -483,7 +483,14 @@
+         "key": "pnew1",
+         "kind": "refused",
+         "reason": "host-free",
+-        "root": 0
++        "root": 0,
++        "hostFree": {
++          "desiredBytes": 10737418240,
++          "fittedBytes": 0,
++          "hostFreeBytes": 10737418240,
++          "requiredBytes": 10737418240,
++          "reserveBytes": 68719476736
++        }
+       }
+     },
+     {
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🐍️.py
+@@ -6,7 +6,7 @@
+ MINIMUM=GIB;ALIGN=GIB;BIRTH=128*(1<<20);MAXIMUM_SHARDS=256;BUDGET=256
+ def scaled(rule,total):
+     return rule[2] if total is None else min(rule[2],max(rule[1],total*rule[0]//10000))
+-HOST_FLOOR=(1000,16*GIB,32*GIB);IMAGE_MAXIMUM=(1200,4*GIB,128*GIB)
++HOST_FLOOR=(1750,16*GIB,64*GIB);IMAGE_MAXIMUM=(1200,4*GIB,128*GIB)
+ def floor_of(rule):
+     return 0 if rule.get("volumeBytes") is None else scaled(HOST_FLOOR,rule["volumeBytes"])
+ def volume_cap(rule):
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
+@@ -274,6 +274,11 @@
+ /// 🧱️ Why nothing can be born.
+ pub type Refusal = &'static str;
+ 
++/// 🧾️ What a `host-free` refusal tells the user: what the host volume has free, what stays kept back, what an image needs and what would still fit.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
++#[serde(rename_all = "camelCase")]
++pub struct HostFree { pub host_free_bytes: i64, pub reserve_bytes: i64, pub required_bytes: i64, pub desired_bytes: i64, pub fitted_bytes: i64 }
++
+ /// 📏️ The capacity a shard is born with, or the reason it cannot be born.
+ pub fn capacity(platform: &str, rule: &Rule, need_bytes: i64, host_free_bytes: i64, budget_room_bytes: Option<i64>, host_room_bytes: Option<i64>) -> Result<i64, Refusal> {
+     let cap = align_down(rule_cap_bytes(platform, rule), align());
+@@ -293,7 +298,7 @@
+     Home,
+     Existing { id: String, key: String, root: usize, capacity_bytes: i64 },
+     Birth { id: String, key: String, root: usize, capacity_bytes: i64 },
+-    Refused { id: String, key: String, root: usize, reason: Refusal },
++    Refused { id: String, key: String, root: usize, reason: Refusal, host_free: Option<HostFree> },
+ }
+ 
+ impl Decision {
+@@ -303,7 +308,11 @@
+             Decision::Home => serde_json::json!({"kind": "home"}),
+             Decision::Existing { id, key, root, capacity_bytes } => serde_json::json!({"kind": "existing", "id": id, "key": key, "root": root, "capacityBytes": capacity_bytes}),
+             Decision::Birth { id, key, root, capacity_bytes } => serde_json::json!({"kind": "birth", "id": id, "key": key, "root": root, "capacityBytes": capacity_bytes}),
+-            Decision::Refused { id, key, root, reason } => serde_json::json!({"kind": "refused", "id": id, "key": key, "root": root, "reason": reason}),
++            Decision::Refused { id, key, root, reason, host_free } => {
++                let mut value = serde_json::json!({"kind": "refused", "id": id, "key": key, "root": root, "reason": reason});
++                if let Some(facts) = host_free { value["hostFree"] = serde_json::json!(facts); }
++                value
++            }
+         }
+     }
+ }
+@@ -317,13 +326,19 @@
+     let Some(found) = key_of(&input.rule.roots, input.path) else { return Decision::Home };
+     let KeyHit { root, key, id } = found;
+     if let Some(record) = input.live.get(&id) {
+-        return if record.key == key { Decision::Existing { id, key, root, capacity_bytes: record.capacity_bytes } } else { Decision::Refused { id, key, root, reason: "id-collision" } };
++        return if record.key == key { Decision::Existing { id, key, root, capacity_bytes: record.capacity_bytes } } else { Decision::Refused { id, key, root, reason: "id-collision", host_free: None } };
+     }
+-    if input.live.len() as i64 >= number(protocol(), "maximumShards") { return Decision::Refused { id, key, root, reason: "shard-limit" }; }
++    if input.live.len() as i64 >= number(protocol(), "maximumShards") { return Decision::Refused { id, key, root, reason: "shard-limit", host_free: None }; }
+     let room = input.budget_bytes.map(|budget| budget - committed_bytes(input.live, Some(root as i64)));
+     match capacity(input.platform, input.rule, input.rule.roots[root].need_bytes, input.host_free_bytes, room, input.host_room_bytes) {
+         Ok(capacity_bytes) => Decision::Birth { id, key, root, capacity_bytes },
+-        Err(reason) => Decision::Refused { id, key, root, reason },
++        Err(reason) => {
++            let host_free = (reason == "host-free").then(|| {
++                let (want, reserve) = (want_bytes(input.rule.headroom_percent, input.rule.roots[root].need_bytes), host_floor_bytes(input.rule));
++                HostFree { host_free_bytes: input.host_free_bytes, reserve_bytes: reserve, required_bytes: want, desired_bytes: want, fitted_bytes: align_down((input.host_free_bytes - reserve).max(0), align()) }
++            });
++            Decision::Refused { id, key, root, reason, host_free }
++        }
+     }
+ }
+ 
+@@ -729,7 +744,7 @@
+ }
+ 
+ /// 💬️ The line of a key that cannot get an image.
+-pub fn refused_text(key: &str, partition: &str, free: &str, need: &str) -> Line { Line::new(&protocol()["messages"], "refused", &[("key", key.to_owned()), ("partition", partition.to_owned()), ("free", free.to_owned()), ("need", need.to_owned())]) }
++pub fn refused_text(key: &str, partition: &str, free: &str, need: &str, reserve: &str) -> Line { Line::new(&protocol()["messages"], "refused", &[("key", key.to_owned()), ("partition", partition.to_owned()), ("free", free.to_owned()), ("need", need.to_owned()), ("reserve", reserve.to_owned())]) }
+ /// 💬️ The line of a key whose image the machine budget refuses.
+ pub fn overcommitted_text(key: &str, partition: &str, committed: &str, budget: &str, need: &str) -> Line { Line::new(&protocol()["messages"], "overcommitted", &[("key", key.to_owned()), ("partition", partition.to_owned()), ("committed", committed.to_owned()), ("budget", budget.to_owned()), ("need", need.to_owned())]) }
+ /// 💬️ The line of a partition whose shards failed in part.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! Growth is the plan of the growth twin under the lane rule (never above the platform cap: a lane image above the unmap limit could never return blocks), executed as detach, resize, attach while no process holds the mount; a mount that stays held is waited for a bounded time and then reported with its holders, never silently skipped.
+ //! @see ../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts
+ 
+-use super::{Birth, Layout, Record, born_event, cap_bytes, critical_host_free_bytes, detach_layout, home_layout, host_floor_bytes, key_of, lifecycle_command, protocol, read_live_ledger, require_rule, select, shard_layout, sized_bytes, supported, Decision, Event, Flavor, LedgerTail, ShardLedgerUpdate};
++use super::{HostFree, Birth, Layout, Record, born_event, cap_bytes, critical_host_free_bytes, detach_layout, home_layout, host_floor_bytes, key_of, lifecycle_command, protocol, read_live_ledger, require_rule, select, shard_layout, sized_bytes, supported, Decision, Event, Flavor, LedgerTail, ShardLedgerUpdate};
+ use semio_framework_io_ordered_json::Json;
+ use semio_framework_native_image_shard_growth as growth;
+ use semio_framework_repo_cargo_lanes as lanes;
+@@ -19,7 +19,7 @@
+ 
+ /// 🧭️ What became of the image of one lane: it has none (`Home`), is as it was (`Existing`), was mounted again (`Mounted`), was born (`Born`), was grown (`Grown`), could not grow for a named reason (`Waiting`, `Failed`, with the rollback fault of a birth that could not be retired) or could not be born because the host has no room for it (`Refused`: the lane waits, it never enters the home image).
+ #[derive(Clone, Debug, PartialEq)]
+-pub enum Outcome { Home, Existing, Mounted, Born { capacity_bytes: i64 }, Grown { from_bytes: i64, to_bytes: i64 }, Waiting { reason: Fault }, Refused { reason: String }, Failed { reason: Fault, rollback: Option<Fault> } }
++pub enum Outcome { Home, Existing, Mounted, Born { capacity_bytes: i64 }, Grown { from_bytes: i64, to_bytes: i64 }, Waiting { reason: Fault }, Refused { reason: String, host_free: Option<HostFree> }, Failed { reason: Fault, rollback: Option<Fault> } }
+ 
+ fn failed(reason: Fault) -> Outcome { Outcome::Failed { reason, rollback: None } }
+ 
+@@ -248,13 +248,16 @@
+     let measured = lanes::lane_need_bytes(root, id).and_then(|bytes| i64::try_from(bytes).ok());
+     let allowed = match select(&super::Selection { rule: &rule, platform, live: &live, path: &wanted_path, host_free_bytes: host_free, budget_bytes: None, host_room_bytes: None }) {
+         Decision::Birth { capacity_bytes, .. } => capacity_bytes,
+-        Decision::Refused { reason, .. } => return Outcome::Refused { reason: reason.to_owned() },
++        Decision::Refused { reason, host_free, .. } => return Outcome::Refused { reason: reason.to_owned(), host_free },
+         Decision::Home | Decision::Existing { .. } => return Outcome::Home,
+     };
+     let keep = host_floor_bytes(&rule).max(i64::try_from(critical_host_free_bytes()).unwrap_or(i64::MAX));
+     let capacity_bytes = match lane_birth_capacity(sized_bytes(platform, &rule, need, measured), host_free, keep, rule.host_free_reserve_percent.unwrap_or(100), align, need + align) {
+         Ok(fitted) => fitted.min(allowed),
+-        Err(_) => return Outcome::Refused { reason: "host-free".to_owned() },
++        Err(_) => {
++            let facts = HostFree { host_free_bytes: host_free, reserve_bytes: keep, required_bytes: need + align, desired_bytes: sized_bytes(platform, &rule, need, measured), fitted_bytes: (host_free - keep).max(0) / align * align };
++            return Outcome::Refused { reason: "host-free".to_owned(), host_free: Some(facts) };
++        }
+     };
+     let event = match born_event(&Birth { rule: &rule, platform, live: &live, key: &hit.key, root: hit.root, capacity_bytes, at_ms: now_ms(), budget_bytes: None, host_room_bytes: None }) {
+         Ok(event) => event,
+@@ -329,7 +332,12 @@
+         Outcome::Grown { from_bytes, to_bytes } => line(format!(": its image grew from {} GiB to {} GiB before the build.", gib(*from_bytes), gib(*to_bytes)), format!(": ihr Image wuchs vor dem Build von {} GiB auf {} GiB.", gib(*from_bytes), gib(*to_bytes))),
+         Outcome::Mounted => line(": its image was mounted again.".to_owned(), ": ihr Image wurde wieder eingehängt.".to_owned()),
+         Outcome::Born { capacity_bytes } => line(format!(": it got an image of its own of {} GiB on the host volume.", gib(*capacity_bytes)), format!(": sie hat ein eigenes Image von {} GiB auf dem Host-Volume bekommen.", gib(*capacity_bytes))),
+-        Outcome::Refused { reason } => line(format!(" waits: the host volume has no room for an image of its own ({reason}). It never enters the home image."), format!(" wartet: Das Host-Volume hat keinen Platz für ein eigenes Image ({reason}). Sie betritt das Home-Image nie.")),
++        Outcome::Refused { reason, host_free } => {
++            let (en, de) = host_free.map_or_else(Default::default, |facts| (
++                format!(" It has {} GiB free, an image needs {} GiB and {} GiB stay kept back.", gib(facts.host_free_bytes), gib(facts.required_bytes), gib(facts.reserve_bytes)),
++                format!(" Frei sind {} GiB, ein Image braucht {} GiB und {} GiB bleiben zurückbehalten.", gib(facts.host_free_bytes), gib(facts.required_bytes), gib(facts.reserve_bytes))));
++            line(format!(" waits: the host volume has no room for an image of its own ({reason}).{en} It never enters the home image."), format!(" wartet: Das Host-Volume hat keinen Platz für ein eigenes Image ({reason}).{de} Sie betritt das Home-Image nie."))
++        }
+         Outcome::Waiting { reason } => line(format!(" waits for its image. {}", reason.text("en")), format!(" wartet auf ihr Image. {}", reason.text("de"))),
+         Outcome::Failed { reason, rollback } => {
+             let also = |language: &str, lead: &str| rollback.as_ref().map_or_else(String::new, |fault| format!(" {lead} {}", fault.text(language)));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs
+@@ -246,7 +246,7 @@
+         let got = full_text(&FullFacts { image: facts["image"].as_str().unwrap().into(), partition: facts["partition"].as_str().unwrap().into(), capacity_bytes: facts["capacityBytes"].as_i64().unwrap(), available_bytes: facts["availableBytes"].as_i64().unwrap(), inner_free_bytes: facts["innerFreeBytes"].as_i64().unwrap(), host_free_bytes: facts["hostFreeBytes"].as_i64().unwrap(), reclaimed_bytes: facts["reclaimedBytes"].as_i64().unwrap(), attempts: facts["attempts"].as_i64().unwrap() });
+         assert_eq!((got.text("en").as_str(), got.text("de").as_str()), (row["en"].as_str().unwrap(), row["de"].as_str().unwrap()));
+     }
+-    let refused = refused_text("k", "/p", "1.0 GiB", "2.0 GiB");
++    let refused = refused_text("k", "/p", "1.0 GiB", "2.0 GiB", "3.0 GiB");
+     assert_eq!(json!({"en": refused.text("en"), "de": refused.text("de")}), vectors["texts"]["refused"]);
+     let over = overcommitted_text("k", "/p", "3.0 GiB", "4.0 GiB", "2.0 GiB");
+     assert_eq!(json!({"en": over.text("en"), "de": over.text("de")}), vectors["texts"]["overcommitted"]);
+@@ -575,7 +575,7 @@
+                 assert!(world.directories.iter().any(|path| path.ends_with("m/u/l/p000001")), "{:?}", world.directories);
+             }
+             "refused" => {
+-                assert_eq!(outcome, lane_growth::Outcome::Refused { reason: want["reason"].as_str().unwrap().to_owned() }, "{}", case["name"]);
++                assert!(matches!(&outcome, lane_growth::Outcome::Refused { reason, host_free } if reason == want["reason"].as_str().unwrap() && host_free.is_some() == (reason == "host-free")), "{}: {outcome:?}", case["name"]);
+                 assert!(world.commands.is_empty() && read_ledger(&directory).unwrap().is_empty(), "{}", case["name"]);
+             }
+             _ => {
+@@ -649,7 +649,7 @@
+             "born" => Outcome::Born { capacity_bytes: 10 },
+             "grown" => Outcome::Grown { from_bytes: 10, to_bytes: 20 },
+             "waiting" => Outcome::Waiting { reason: fault },
+-            "refused" => Outcome::Refused { reason },
++            "refused" => Outcome::Refused { reason, host_free: None },
+             "failed" => Outcome::Failed { reason: fault, rollback: None },
+             other => panic!("unknown outcome {other}"),
+         };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🧫️fixtures/🔣️.json
+@@ -2593,8 +2593,8 @@
+       }
+     ],
+     "refused": {
+-      "en": "No image can be born for k: the host volume of /p has 1.0 GiB free, a shard needs 2.0 GiB.",
+-      "de": "Für k kann kein Image angelegt werden: das Hostvolume von /p hat 1.0 GiB frei, ein Shard braucht 2.0 GiB."
++      "en": "No image can be born for k: the host volume of /p has 1.0 GiB free, a shard needs 2.0 GiB and 3.0 GiB stay kept back.",
++      "de": "Für k kann kein Image angelegt werden: das Hostvolume von /p hat 1.0 GiB frei, ein Shard braucht 2.0 GiB und 3.0 GiB bleiben zurückbehalten."
+     },
+     "overcommitted": {
+       "en": "No image can be born for k: the shards of /p already declare 3.0 GiB of the 4.0 GiB the machine budget allows, a shard needs 2.0 GiB.",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧬️schema/shards.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧬️schema/shards.json
+@@ -100,8 +100,8 @@
+     },
+     "messages": {
+      "refused": {
+-      "en": "No image can be born for {key}: the host volume of {partition} has {free} free, a shard needs {need}.",
+-      "de": "Für {key} kann kein Image angelegt werden: das Hostvolume von {partition} hat {free} frei, ein Shard braucht {need}."
++      "en": "No image can be born for {key}: the host volume of {partition} has {free} free, a shard needs {need} and {reserve} stay kept back.",
++      "de": "Für {key} kann kein Image angelegt werden: das Hostvolume von {partition} hat {free} frei, ein Shard braucht {need} und {reserve} bleiben zurückbehalten."
+      },
+      "overcommitted": {
+       "en": "No image can be born for {key}: the shards of {partition} already declare {committed} of the {budget} the machine budget allows, a shard needs {need}.",

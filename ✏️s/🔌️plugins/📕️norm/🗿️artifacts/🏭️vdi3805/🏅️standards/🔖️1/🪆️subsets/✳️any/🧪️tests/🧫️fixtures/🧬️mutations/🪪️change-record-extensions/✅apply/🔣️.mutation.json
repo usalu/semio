@@ -1,0 +1,12 @@
+{
+  "ChangeRecordExtensions": {
+    "id": "VLV-50-001",
+    "recordIndex": 1,
+    "newExtensions": {
+      "fields": {
+        "finish": "chrome",
+        "gasket": "EPDM"
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 //! 🧱️ Wall plan of a storey: the stiffness centre and the torsional radii that follow from the positioned wall rows of `buildings[].members[]` (EN 1998-1 4.2.3.2, 4.3.3.2.4).
 
-use super::cracked_stiffness;
-use semio_s_artifact_norm_en1998_model::{En1998Member, En1998Storey, MemberKind};
+use super::{cracked_stiffness, part_1};
+use semio_s_artifact_norm_en1998_model::{En1998Building, En1998Member, En1998Storey, MemberKind};
 
 /// 🧪 Ratio G/E of the shear to the Young modulus of an isotropic material, `1 / (2 (1 + ν))`; ν is the member's `wallPoissonRatio` (ν = 0.25 gives the 0.4 of EN 1996-1-1 3.7.3, ν = 0.2 the 1/2.4 of EN 1992-1-1; both values are entered data and unverified here).
 pub fn shear_to_young_ratio(poisson_ratio: f64) -> f64 {
@@ -129,4 +129,49 @@ pub fn stiffness_centre_of(members: &[En1998Member], storey: &En1998Storey) -> (
         Some(plan) => (plan.centre_of_stiffness_x_m, plan.centre_of_stiffness_y_m, true),
         None => (storey.centre_of_stiffness_x_m, storey.centre_of_stiffness_y_m, false),
     }
+}
+
+/// 🌀 Torsion of a building under an action in one direction (EN 1998-1 4.3.3.2.4): the plan side across it, the largest offset of the centres across it with its storey, and whether the centres of mass and stiffness coincide in both directions in every storey.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PlanTorsion<'a> {
+    pub l_e_m: f64,
+    pub offset_m: f64,
+    pub worst_storey: &'a str,
+    pub symmetric: bool,
+}
+
+impl PlanTorsion<'_> {
+    /// 📏 Distance x of the edge element, without e_ai.
+    pub fn x_m(&self) -> f64 {
+        0.5 * self.l_e_m + self.offset_m
+    }
+
+    /// 🌀 δ of the edge element with `factor`.
+    pub fn delta_with(&self, factor: f64) -> f64 {
+        part_1::torsion_amplification(factor, self.x_m(), self.l_e_m)
+    }
+
+    /// 🌀 Factor of the forces: 0.6 for a symmetric plan, else the 1.2 of two planar models, one per direction.
+    pub fn factor(&self) -> f64 {
+        if self.symmetric { part_1::TORSION_FACTOR } else { part_1::TORSION_FACTOR_PLANAR }
+    }
+
+    /// 🌀 δ of the forces.
+    pub fn delta(&self) -> f64 {
+        self.delta_with(self.factor())
+    }
+}
+
+/// 🌀 The torsion of `building` under an action along y or x; `None` without plan dimensions.
+pub fn plan_torsion(building: &En1998Building, along_y: bool) -> Option<PlanTorsion<'_>> {
+    if building.plan_width_m <= 0.0 || building.plan_length_m <= 0.0 {
+        return None;
+    }
+    let offsets = building.storeys.iter().map(|s| {
+        let (cs_x, cs_y, _) = stiffness_centre_of(&building.members, s);
+        let (e_x, e_y) = ((s.centre_of_mass_x_m - cs_x).abs(), (s.centre_of_mass_y_m - cs_y).abs());
+        if along_y { (e_x, e_y, s.id.as_str()) } else { (e_y, e_x, s.id.as_str()) }
+    });
+    let (offset_m, other_m, worst_storey) = offsets.fold((0.0_f64, 0.0_f64, ""), |(across, along, worst), (e, other, id)| if e > across { (e, along.max(other), id) } else { (across, along.max(other), worst) });
+    Some(PlanTorsion { l_e_m: if along_y { building.plan_width_m } else { building.plan_length_m }, offset_m, worst_storey, symmetric: offset_m.max(other_m) <= 1e-6 })
 }

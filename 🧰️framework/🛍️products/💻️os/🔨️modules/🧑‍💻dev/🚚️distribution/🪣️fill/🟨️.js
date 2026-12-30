@@ -1,49 +1,198 @@
-/** 🪣️ Downloads every file of one release into a content-addressed store: resumable, cancellable, verified by SHA-256, with progress in bytes. A file is accepted either as published or, for a gzip payload, as its inflated content. */
-export async function fillReleaseV1(release, { store, base, signal, progress, fetchFile = fetch, lanes = 4, priority = "auto" }) {
+const RELEASE_CONTENT_TYPES_V1 = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json", wasm: "application/wasm", svg: "image/svg+xml", png: "image/png", mp4: "video/mp4", glb: "model/gltf-binary", ico: "image/x-icon", woff: "font/woff", woff2: "font/woff2", otf: "font/otf", webmanifest: "application/manifest+json", ttf: "font/ttf", txt: "text/plain; charset=utf-8" };
+const releaseContentTypeV1 = path => RELEASE_CONTENT_TYPES_V1[path.split(".").pop()] ?? "application/octet-stream";
+
+class ReleaseAliasFailure extends Error {}
+
+/** 🪣️ Fills a content-addressed release inventory with resumable, cancellable, SHA-256-verified transfers and progress in inventory bytes. A file is accepted either as published or, for a gzip payload, as its inflated content. The available callback receives a fresh-body factory before cache publication, and the verified callback follows publication. */
+export async function fillReleaseV1(release, { store, base, signal, progress, fetchFile = fetch, lanes = 4, priority = "auto", largestFirst = false, flights, onAvailable = undefined, onVerified = undefined }) {
   const total = release.files.reduce((sum, file) => sum + file.bytes, 0);
-  const received = new Map();
   let done = 0;
-  const report = (file, bytes) => {
-    const next = Math.min(bytes, file.bytes);
-    done += next - (received.get(file.path) ?? 0);
-    received.set(file.path, next);
-    progress?.({ done, total, path: file.path });
-  };
   const hex = async bytes => [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(byte => byte.toString(16).padStart(2, "0")).join("");
-  const types = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json", wasm: "application/wasm", svg: "image/svg+xml", png: "image/png", ico: "image/x-icon", woff: "font/woff", woff2: "font/woff2", ttf: "font/ttf", txt: "text/plain; charset=utf-8" };
   const key = file => new URL("__semio/" + file.sha256, base).href;
-  const queue = [...release.files];
-  const failures = new AbortController();
-  const stop = signal ? AbortSignal.any([signal, failures.signal]) : failures.signal;
-  const one = async file => {
-    stop.throwIfAborted();
-    if (await store.match(key(file))) return report(file, file.bytes);
-    const url = new URL(file.path.split("/").map(encodeURIComponent).join("/"), base).href;
-    const response = await fetchFile(url, { cache: "no-cache", signal: stop, priority });
-    if (!response.ok || !response.body) throw new Error("release.fetch-failed " + response.status + " " + file.path);
-    const reader = response.body.getReader(), parts = [];
-    let length = 0;
-    for (let next = await reader.read(); !next.done; next = await reader.read()) {
-      parts.push(next.value);
-      length += next.value.length;
-      report(file, length);
+  const identity = file => [key(file), file.bytes, file.content?.sha256 ?? null, file.content?.bytes ?? null];
+  const aliases = new Map();
+  for (const file of release.files) {
+    const id = JSON.stringify(identity(file));
+    const group = aliases.get(id);
+    if (group) group.push(file);
+    else aliases.set(id, [file]);
+  }
+  const queue = [...aliases.values()];
+  if (largestFirst) queue.sort((a, b) => b[0].bytes - a[0].bytes);
+  const controller = new AbortController();
+  const stop = controller.signal;
+  const abortReason = source => source.reason === undefined ? new DOMException("Aborted", "AbortError") : source.reason;
+  const relay = () => controller.abort(abortReason(signal));
+  const checkAbort = source => { if (source.aborted) throw abortReason(source); };
+  const waitForResponse = async (open, signal) => {
+    let cancel;
+    try {
+      return await new Promise((resolve, reject) => {
+        cancel = () => reject(abortReason(signal));
+        signal.addEventListener("abort", cancel, { once: true });
+        checkAbort(signal);
+        Promise.resolve(open()).then(response => {
+          if (signal.aborted) void response.body?.cancel().catch(() => undefined);
+          else resolve(response);
+        }, reject);
+      });
+    } finally { signal.removeEventListener("abort", cancel); }
+  };
+  const transferBytes = async (file, stop, report) => {
+    const controller = new AbortController(), signal = controller.signal;
+    let idle;
+    const touch = () => {
+      clearTimeout(idle);
+      idle = setTimeout(() => controller.abort(new ReleaseAliasFailure("release.transfer-idle " + file.path)), 30000);
+    };
+    const relayAbort = () => controller.abort(abortReason(stop));
+    stop.addEventListener("abort", relayAbort, { once: true });
+    if (stop.aborted) relayAbort();
+    try {
+      const url = new URL(file.path.split("/").map(encodeURIComponent).join("/"), base).href;
+      touch();
+      const response = await waitForResponse(() => fetchFile(url, { cache: "no-cache", signal, priority }), signal);
+      if (!response.ok || !response.body) {
+        void response.body?.cancel().catch(() => undefined);
+        const Failure = response.status === 404 || response.status === 410 ? ReleaseAliasFailure : Error;
+        throw new Failure("release.fetch-failed " + response.status + " " + file.path);
+      }
+      touch();
+      const reader = response.body.getReader();
+      const cancel = () => { void reader.cancel(signal.reason).catch(() => undefined); };
+      signal.addEventListener("abort", cancel, { once: true });
+      if (signal.aborted) cancel();
+      try {
+        const alternate = file.content?.bytes ?? file.bytes;
+        const limit = Math.max(file.bytes, alternate);
+        let buffer = new Uint8Array(Math.min(file.bytes, alternate)), length = 0;
+        for (let next = await reader.read(); !next.done; next = await reader.read()) {
+          checkAbort(signal);
+          if (next.value.byteLength === 0) continue;
+          touch();
+          const end = length + next.value.byteLength;
+          if (end > limit) throw new ReleaseAliasFailure("release.digest-mismatch " + file.path);
+          if (end > buffer.byteLength) {
+            const larger = new Uint8Array(limit);
+            larger.set(buffer.subarray(0, length));
+            buffer = larger;
+          }
+          buffer.set(next.value, length);
+          length = end;
+          report(file, length);
+        }
+        checkAbort(signal);
+        if (length !== file.bytes && length !== file.content?.bytes) throw new ReleaseAliasFailure("release.digest-mismatch " + file.path);
+        return buffer.subarray(0, length);
+      } catch (error) {
+        if (!signal.aborted) void reader.cancel().catch(() => undefined);
+        throw error;
+      } finally {
+        signal.removeEventListener("abort", cancel);
+        reader.releaseLock();
+      }
+    } catch (error) {
+      checkAbort(signal);
+      throw error;
+    } finally {
+      clearTimeout(idle);
+      stop.removeEventListener("abort", relayAbort);
     }
-    const bytes = new Uint8Array(length);
-    let offset = 0;
-    for (const part of parts) { bytes.set(part, offset); offset += part.length; }
-    const digest = await hex(bytes);
-    if (digest !== file.sha256 && digest !== file.content?.sha256) { received.set(file.path, 0); throw new Error("release.digest-mismatch " + file.path); }
-    await store.put(key(file), new Response(bytes, { headers: { "content-type": types[file.path.split(".").pop()] ?? "application/octet-stream" } }));
+  };
+  const download = async (file, stop, report, available) => {
+    checkAbort(stop);
+    const cached = await store.match(key(file));
+    void cached?.body?.cancel().catch(() => undefined);
+    checkAbort(stop);
+    if (cached) return report(file, file.bytes);
+    const bytes = await transferBytes(file, stop, report);
+    const length = bytes.byteLength, digest = await hex(bytes);
+    if (!(length === file.bytes && digest === file.sha256) && !(length === file.content?.bytes && digest === file.content?.sha256)) throw new ReleaseAliasFailure("release.digest-mismatch " + file.path);
+    checkAbort(stop);
+    const snapshot = new Blob([bytes]);
+    const verifiedResponse = () => new Response(snapshot, { headers: { "content-type": releaseContentTypeV1(file.path) } });
+    available(verifiedResponse);
+    await store.put(key(file), verifiedResponse(), verifiedResponse);
+    checkAbort(stop);
     report(file, file.bytes);
+    return verifiedResponse;
   };
+  const one = async (file, report) => {
+    const available = factory => onAvailable?.(file, factory);
+    if (!flights) return download(file, stop, report, available);
+    checkAbort(stop);
+    const id = JSON.stringify([file.path, ...identity(file)]);
+    let entry = flights.get(id);
+    if (!entry) {
+      entry = { abort: new AbortController(), listeners: new Set(), promise: null, available: undefined };
+      const owned = entry;
+      flights.set(id, owned);
+      owned.promise = Promise.resolve().then(() => download(file, owned.abort.signal, (_file, bytes) => {
+        for (const listener of [...owned.listeners]) listener.progress(bytes);
+      }, factory => {
+        owned.available = factory;
+        for (const listener of [...owned.listeners]) listener.available(factory);
+      })).finally(() => { if (flights.get(id) === owned) flights.delete(id); });
+    }
+    const owned = entry;
+    return new Promise((resolve, reject) => {
+      let finished = false;
+      const listener = {
+        progress(bytes) { try { report(file, bytes); } catch (error) { finish(error); } },
+        available(factory) { try { available(factory); } catch (error) { finish(error); } },
+      };
+      const finish = (error, verified) => {
+        if (finished) return;
+        finished = true;
+        stop.removeEventListener("abort", cancel);
+        owned.listeners.delete(listener);
+        if (!owned.listeners.size && flights.get(id) === owned) { flights.delete(id); owned.abort.abort(); }
+        if (error === undefined) resolve(verified); else reject(error);
+      };
+      const cancel = () => finish(abortReason(stop));
+      owned.listeners.add(listener);
+      stop.addEventListener("abort", cancel, { once: true });
+      if (stop.aborted) cancel();
+      else if (owned.available) listener.available(owned.available);
+      owned.promise.then(verified => finish(undefined, verified), error => finish(error));
+    });
+  };
+  const fillGroup = async group => {
+    let highWater = 0;
+    const report = (file, bytes) => {
+      const completed = Math.min(bytes, file.bytes);
+      if (completed > highWater) {
+        done += (completed - highWater) * group.length;
+        highWater = completed;
+      }
+      progress?.({ done, total, path: file.path });
+    };
+    for (const [index, file] of group.entries()) {
+      try {
+        const verified = await one(file, report);
+        checkAbort(stop);
+        if (verified) onVerified?.(file, verified);
+        return;
+      } catch (error) {
+        checkAbort(stop);
+        if (!(error instanceof ReleaseAliasFailure) || index === group.length - 1) throw error;
+      }
+    }
+  };
+  let nextGroup = 0;
   const lane = async () => {
-    for (let file = queue.shift(); file; file = queue.shift()) await one(file);
+    while (nextGroup < queue.length) await fillGroup(queue[nextGroup++]);
   };
+  signal?.addEventListener("abort", relay, { once: true });
+  if (signal?.aborted) relay();
   try {
     await Promise.all(Array.from({ length: lanes }, lane));
+    checkAbort(stop);
   } catch (error) {
-    failures.abort(error);
+    controller.abort(error);
     throw error;
+  } finally {
+    signal?.removeEventListener("abort", relay);
   }
   return { total };
 }

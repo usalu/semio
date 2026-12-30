@@ -1,0 +1,9 @@
+[
+  {"path":"view.tsx","loader":"tsx","source":"import { type Model } from './model'; import { thing } from './runtime'; export const view = <section>{thing}</section>;","sites":["./model","./runtime"]},
+  {"path":"view.jsx","loader":"jsx","source":"import { thing } from './runtime'; export const view = <section>{thing}</section>;","sites":["./runtime"]},
+  {"path":"module.ts","loader":"ts","source":"import { type Model } from './model'; export const value: number = 1;","sites":["./model"]},
+  {"path":"module.cts","loader":"ts","source":"const value: number = 1; const item = require('./item');","sites":["./item"]},
+  {"path":"module.mts","loader":"ts","source":"export const value: number = 1;","sites":[]},
+  {"path":"module.js","loader":"js","source":"import { item } from './item'; export const value = item;","sites":["./item"]},
+  {"path":"module.mjs","loader":"js","source":"export const value = 1;","sites":[]}
+]

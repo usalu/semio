@@ -1,0 +1,7 @@
+# g1-m20: static site for a sub-folder of a web address ("release-relative"), 30 December, 10:42
+
+- **What:** unsent work in progress on g1-m20. 34 files below `🧑‍💻dev/🚚️distribution/🌐️static-site` and `🧑‍💻dev/🌐️site` differ from live (15 edits, 19 new), the last from 30 December, 10:17. All are saved on the hub (`m20-unsent.sqlite`). Read only.
+- **Belongs together, marked by the same words (`release-relative`, `PackAddressing`):** `📦️pack/🟦️.ts` (04:31) with its test and cases, `static-site/🧬️schema/🔣️.json` (02:57), `🚀️boot/🚪️install/🟦️.ts`, `🛰️routes/🚪️install/🟦️.ts`, `🛰️routes/📍️release-relative/` (new, two files), `🌐️site/📤️publication/🟦️.ts` (09:57). The newer files `build-custody.*` and `wfc-routes.*` were written in the same hours; that they belong to it is inferred.
+- **Older, separate pieces in the same folders:** `🧭️browser-documents` (28 December), `🎨️style`, `🖼️drawing`, `🎨️overview` (27 December), `catalog-root` (27 December).
+- **The refusal "Computed entry site not declared":** not explained. The computed place (`join(import.meta.dir, "..", entry)`) is the same in live's text, the list of declared places does not name the file on live either, and the authorizers folder is the same on m20 and live. So the change of `📦️pack` is not the cause by itself; more likely the tool on m20 reaches the file by an import that live does not have. No such import is in the saved texts of m20; its copy is not complete.
+- **Not staged yet:** somebody works on it now. A held stage from half-finished files would be a half set again.

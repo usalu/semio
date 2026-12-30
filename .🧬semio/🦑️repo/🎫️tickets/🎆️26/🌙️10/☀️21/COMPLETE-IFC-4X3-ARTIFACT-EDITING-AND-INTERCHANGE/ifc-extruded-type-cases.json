@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "profile": {
+    "width": 0.1,
+    "depth": 0.2,
+    "web": 0.0056,
+    "flange": 0.0085,
+    "fillet": 0.012,
+    "length": 2
+  },
+  "origin": [
+    1000,
+    2000,
+    3000
+  ],
+  "min": [
+    -0.05,
+    -0.1,
+    0
+  ],
+  "max": [
+    0.05,
+    0.1,
+    2
+  ],
+  "volume": 0.005704395594288147,
+  "tolerance": 0.00002,
+  "rectangle": {
+    "width": 1,
+    "depth": 1,
+    "length": 2,
+    "volume": 2
+  }
+}

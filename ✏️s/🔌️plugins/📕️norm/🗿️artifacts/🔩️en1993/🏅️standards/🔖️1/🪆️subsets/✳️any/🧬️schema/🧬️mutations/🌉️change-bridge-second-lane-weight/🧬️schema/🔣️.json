@@ -31,6 +31,7 @@
     },
     "newSecondLaneWeight": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Second lane mean weight Q_m2",

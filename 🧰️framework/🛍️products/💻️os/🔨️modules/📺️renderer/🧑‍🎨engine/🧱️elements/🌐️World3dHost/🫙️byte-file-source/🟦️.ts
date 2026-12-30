@@ -18,12 +18,36 @@ type Entry = {
   total: number;
 };
 
-/** 🗃️ Shares a replicated byte-file read until its last consumer releases it. Completed object URLs stay available to the page. */
-export function byteFileSources(host: () => ByteFileSourceHost) {
+/** 🗃️ Shares replicated reads and bounds the unleased completed object URL cache. */
+export function byteFileSources(host: () => ByteFileSourceHost, limits: Readonly<{ maxBytes: number; maxEntries: number }> = { maxBytes: 64 * 1024 * 1024, maxEntries: 64 }) {
+  if (!Number.isSafeInteger(limits.maxBytes) || limits.maxBytes < 0 || !Number.isSafeInteger(limits.maxEntries) || limits.maxEntries < 0) throw new RangeError("invalid byte-file cache limits");
   const entries = new Map<string, Entry>();
   const owners = new Map<string, number>();
+  const listeners = new Set<(sourceUrl: string, objectUrl: string) => void>();
+  const idle = new Map<string, Entry>();
+  let idleBytes = 0;
+  const removeIdle = (url: string, entry: Entry) => {
+    if (idle.get(url) !== entry) return;
+    idle.delete(url);
+    idleBytes -= entry.total;
+  };
+  const trim = () => {
+    while (idle.size > limits.maxEntries || idleBytes > limits.maxBytes) {
+      const candidate = idle.entries().next().value;
+      if (!candidate) break;
+      const [url, entry] = candidate;
+      removeIdle(url, entry);
+      if (entries.get(url) !== entry || owners.has(url) || entry.url === undefined) continue;
+      entries.delete(url);
+      worldMeshProgressEvents.update();
+      for (const listener of [...listeners]) { try { listener(url, entry.url); } catch {} }
+      URL.revokeObjectURL(entry.url);
+    }
+  };
   const retain = (url: string) => {
     owners.set(url, (owners.get(url) ?? 0) + 1);
+    const entry = entries.get(url);
+    if (entry) removeIdle(url, entry);
     let active = true;
     return () => {
       if (!active) return;
@@ -35,9 +59,14 @@ export function byteFileSources(host: () => ByteFileSourceHost) {
       }
       owners.delete(url);
       const entry = entries.get(url);
-      if (!entry || entry.url) return;
+      if (!entry) return;
       queueMicrotask(() => {
-        if (owners.has(url) || entries.get(url) !== entry || entry.url) return;
+        if (owners.has(url) || entries.get(url) !== entry) return;
+        if (entry.url !== undefined) {
+          if (!idle.has(url)) { idle.set(url, entry); idleBytes += entry.total; }
+          trim();
+          return;
+        }
         entries.delete(url);
         worldMeshProgressEvents.update();
         if (!entry.settled) entry.controller.abort();
@@ -81,18 +110,34 @@ export function byteFileSources(host: () => ByteFileSourceHost) {
   };
   return {
     retain,
-    async load(url: string): Promise<string> {
+    onEvicted(listener: (sourceUrl: string, objectUrl: string) => void): () => void {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    async load(url: string, signal?: AbortSignal): Promise<string> {
+      signal?.throwIfAborted();
       const release = retain(url);
+      let abort: (() => void) | undefined;
       try {
         const entry = open(url);
-        await entry.pending;
+        if (signal) {
+          await new Promise<void>((resolve, reject) => {
+            abort = () => reject(signal.reason);
+            signal.addEventListener("abort", abort, { once: true });
+            if (signal.aborted) abort();
+            entry.pending.then(resolve, reject);
+          });
+        } else await entry.pending;
+        signal?.throwIfAborted();
         if (entry.url !== undefined) return entry.url;
         throw entry.error;
       } finally {
+        if (abort) signal?.removeEventListener("abort", abort);
         release();
       }
     },
     suspend(url: string): string {
+      if (!owners.has(url)) throw new Error("byte-file source requires a lease");
       const entry = open(url);
       if (entry.url !== undefined) return entry.url;
       if (!entry.settled) throw entry.pending;

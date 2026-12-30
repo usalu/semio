@@ -1,0 +1,11 @@
+import {resolve,dirname} from 'node:path';
+const root=resolve(process.argv[2]??'.');
+const base=resolve('🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference');
+const inference=await import(base+'/🟨️.mjs');await inference.libraryBootstrap;
+const obs=await import(resolve(base,'../../👁️observation/🟨️.mjs'));
+const inputs=await import(resolve(base,'🧭️script-inputs/🟨️.mjs'));
+const cache=inputs.createScriptInputCache({workspaceRoot:root});
+const nodes=await import(resolve(base,'📦️project-nodes/🟨️.mjs')); const owners=await import(resolve(base,'🔎️owner-discovery/🟨️.mjs'));
+const contracts=await obs.observeInferenceSnapshotV1(()=>nodes.projectGeneratorContractsV1(root));
+cache.generatedOutput=path=>owners.readBuildProducedCompileOutputV1(path,root,contracts,undefined);
+try {const result=await obs.observeInferenceSnapshotV1(async()=>{const readers=inputs.closureApiV1(cache,root).sharedClosureGroupReaders('🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers','🔣️.json');const pair=readers.find(([name])=>name==='toolClosure:cargo-command:native');if(!pair)throw Error('missing cargo tool');return await pair[1]();});console.log(JSON.stringify({ok:true,files:result.length,theme:result.filter(x=>typeof x==='string'&&x.includes('🌓️theme'))}));} catch(error){console.error(JSON.stringify({message:String(error),key:error.key,values:error.values})); const nodes=[...cache.walkNodes.values()].map(v=>v.node).filter(x=>x?.kind==="module"), parents=new Map(); for(const n of nodes)for(const edge of n.imports??[]){if(!edge.path)continue;const rows=parents.get(edge.path)??[];rows.push(n.path);parents.set(edge.path,rows)} const seed=[...cache.generatedImports.keys()].filter(x=>x.includes("🌓️theme")),q=seed.map(x=>[x]),seen=new Set(seed); let found=0; for(let at=0;at<q.length&&found<6;at++){const chain=q[at],p=chain.at(-1);if(p.endsWith("⚡️caching/🦀️cargo/📜️script.ts")||p.includes("🏃️process/🔌️providers/")&&!p.includes("🧪️tests")){console.error("CHAIN",chain.map(x=>x.replace(root+"/", "")).reverse().join(" -> "));found++;continue;}for(const next of parents.get(p)??[])if(!seen.has(next)){seen.add(next);q.push([...chain,next]);}}console.error("searched",seen.size);process.exitCode=1;}

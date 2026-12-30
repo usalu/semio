@@ -174,11 +174,12 @@ message En1999ConnectionsPatch {
   optional double welds_throat = 13;
   optional double welds_length = 14;
   optional double welds_beta_w = 15;
-  optional double welds_haz_extent = 16;
-  optional En1999ConnectionsActionsRows actions = 17;
-  optional double load_eccentricity = 18;
-  optional double hole_stagger = 19;
-  optional string force_method = 20;
+  optional WeldDirection welds_direction = 16;
+  optional double welds_haz_extent = 17;
+  optional En1999ConnectionsActionsRows actions = 18;
+  optional double load_eccentricity = 19;
+  optional double hole_stagger = 20;
+  optional string force_method = 21;
 }
 message En1999ConnectionsRemoved {
   string id = 1;

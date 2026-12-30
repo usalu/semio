@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tag",
+    "normalTag",
+    "seq",
+    "parentPack",
+    "parentSpr",
+    "members",
+    "inspectHex",
+    "loadHex"
+  ],
+  "properties": {
+    "tag": {
+      "const": 53
+    },
+    "normalTag": {
+      "const": 32
+    },
+    "seq": {
+      "const": 0
+    },
+    "parentPack": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "parentSpr": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "members": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "inspectHex": {
+      "const": "3500000000"
+    },
+    "loadHex": {
+      "const": "2000000000"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+import { resolve, dirname } from "node:path";
+import { cargoDeclaredPackageSelectionsV1, cargoWorkspaceForManifest, cargoWorkspaceMembers } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts";
+const root=resolve(".");
+const pairs=[
+["🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📦️packages/🦀️rust/Cargo.toml","semio-plugin-decl-original-media","."],
+...["arena","owned","pairs"].map((kind,i)=>[["✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔀️adjacency-and-validation/🧱️validation-node-arena/📦️packages/🦀️rust/Cargo.toml","✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔀️adjacency-and-validation/🧱️validation-owned-index/📦️packages/🦀️rust/Cargo.toml","✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔀️adjacency-and-validation/🧱️validation-pair-index/📦️packages/🦀️rust/Cargo.toml"][i],"semio-s-artifact-architect-program-validation-"+kind,"✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program"])
+];
+for(const [manifest,name,workspace] of pairs){const owner=cargoWorkspaceForManifest(root,manifest);const selected=cargoDeclaredPackageSelectionsV1(root,manifest,[name]);const inventory=cargoWorkspaceMembers(root,owner,undefined,dirname(manifest));if(owner.directory!==workspace||selected?.length!==1||selected[0].manifest!==manifest||!inventory.some(row=>row.manifest===manifest&&row.name===name))throw Error(JSON.stringify({manifest,owner:owner.directory,selected,inventory}));console.log(JSON.stringify({name,workspace:owner.directory,manifest}));}

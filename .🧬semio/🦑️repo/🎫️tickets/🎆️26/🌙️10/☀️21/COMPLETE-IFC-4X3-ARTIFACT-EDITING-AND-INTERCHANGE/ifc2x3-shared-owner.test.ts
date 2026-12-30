@@ -1,0 +1,4 @@
+import {test,expect} from "bun:test";
+import {resolve} from "node:path";
+const dir=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base"),file=dir+"/🧪️tests/🧫️fixtures/🏥️wellness-center-sama-street-level/🏥️wellness-center-sama-street-level.ifc",io=await import(dir+"/🚪️io/🟦️.ts"),{Ifc2x3NameOwner}=await import(dir+"/🚪️io/🪟️details/name-owner.ts");
+test("shared original identifier cannot be authorized as a private label",async()=>{const owner=new Ifc2x3NameOwner(io.decodeIfc2x3(await Bun.file(file).text())),revision=owner.revision,before=owner.snapshot(),tuple={product:246n,relation:351n,set:324n,property:323n};await expect(owner.checkPrivateLabel(revision,tuple,"q",()=>{})).rejects.toThrow("ifc.label.shared");expect(owner.revision).toBe(revision);expect(owner.snapshot()).toEqual(before)});

@@ -1,0 +1,12 @@
+[
+  {
+    "source": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/📦️packages/🦀️rust/🦀️.rs",
+    "manifestDirectory": ".",
+    "package": "semio-os-kernel-dsl-derive"
+  },
+  {
+    "source": "🧰️framework/🔨️modules/🌱️value/✨️derive/🚪️io/📝️text/📸️snapshot/🦀️.rs",
+    "manifestDirectory": "📦️packages/🦀️rust",
+    "package": "semio-framework-value-derive-resources"
+  }
+]

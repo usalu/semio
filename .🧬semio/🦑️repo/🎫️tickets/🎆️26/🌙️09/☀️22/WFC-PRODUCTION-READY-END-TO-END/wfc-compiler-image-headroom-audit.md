@@ -1,0 +1,3 @@
+# Compiler image headroom audit
+
+At 06:25 UTC read-only inventory of `/Users/ueli/.l/3f08/x/p-16c1dec9/m/u/l` showed only `paab487`, `qf3ff80` and internal `d`. The first is the active WFC lane and the second is the peer MCP lane; neither may be retired. Previously recorded candidates including `qb37a1c` are absent. The exact selected unit-cache GC route documented in `compiler-disk-reclaim-audit.md` rechecks identity, active compiler, holds and custody, but no present retired own lane of at least 72 MiB has been established. Internal cache directories are not an authorized manual deletion target. Await the already queued owner `plan --capacity`; no cleanup or policy change was performed.

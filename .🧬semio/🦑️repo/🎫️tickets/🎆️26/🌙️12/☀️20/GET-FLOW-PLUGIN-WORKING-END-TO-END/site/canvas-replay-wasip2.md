@@ -1,0 +1,5 @@
+# Canvas scene WASIP2 replay guard
+
+The failed Flow batch emitted 32 errors in `semio-framework-canvas-scene`, all from host/browser Vello replay compiled for WASIP2: missing backend and peniko, their conversions, and the gated `VelloFragment`. The current `SceneCommand::replay_into_with` lacked the same target guard already present on its host/browser wrapper, adapter and variant.
+
+Added only `#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]` to that method in `🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/📦️shape-and-command/🦀️.rs`. Its other call is under the narrower browser-wasm cfg (run `20261228T102539565Z-92404-36pb5x`). A neutral cfg fixture validated with AJV and SQLite failed before the change (run `20261228T102521277Z-91442-pp2yjr`) and passed after (run `20261228T102530612Z-92019-b7ks0h`). This is a source-boundary check, not a Rust compile. The actual failed Cargo JSONL had already disappeared when inspected; the ticket batch log retained the diagnostics. No Cargo was started.

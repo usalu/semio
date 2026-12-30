@@ -58,7 +58,35 @@
           "Baugrundmodell (EN 1997-1, 2.4.3 und 3.2)",
           "Schichten"
         ]
-      }
+      },
+      "scroll": {
+        "list": "{body}.layers",
+        "entry": "{body}.layer.layer-sand",
+        "offset": 1,
+        "rows": 6
+      },
+      "fieldRows": [
+        {
+          "path": "geotechnicalCategory",
+          "en": "Geotechnical category",
+          "de": "Geotechnische Kategorie"
+        },
+        {
+          "path": "groundwaterLevel",
+          "en": "Groundwater level",
+          "de": "Grundwasserstand"
+        },
+        {
+          "path": "layers[id=layer-sand].soilType",
+          "en": "Soil type",
+          "de": "Bodenart"
+        },
+        {
+          "path": "layers[id=layer-sand].phiPrimeDeg",
+          "en": "Friction angle φ′",
+          "de": "Reibungswinkel φ′"
+        }
+      ]
     },
     {
       "role": "footing",
@@ -71,7 +99,30 @@
           "Maßgebender Lastfall",
           "Flachgründungen"
         ]
-      }
+      },
+      "scroll": {
+        "list": "{body}.footings",
+        "entry": "{body}.footing.footing-F1",
+        "offset": 2,
+        "rows": 5
+      },
+      "fieldRows": [
+        {
+          "path": "footings[id=footing-F1].width",
+          "en": "Width B",
+          "de": "Breite B"
+        },
+        {
+          "path": "footings[id=footing-F1].embedment",
+          "en": "Embedment D_f",
+          "de": "Einbindetiefe D_f"
+        },
+        {
+          "path": "footings[id=footing-F1].settlementLimit",
+          "en": "Settlement limit",
+          "de": "Setzungsgrenze"
+        }
+      ]
     },
     {
       "role": "design-approach",
@@ -86,7 +137,19 @@
           "Teilsicherheitssätze des Verfahrens",
           "Nachweise"
         ]
-      }
+      },
+      "fieldRows": [
+        {
+          "path": "annex",
+          "en": "National annex",
+          "de": "Nationaler Anhang"
+        },
+        {
+          "path": "geotechnicalCategory",
+          "en": "Geotechnical category",
+          "de": "Geotechnische Kategorie"
+        }
+      ]
     },
     {
       "role": "retaining-wall",
@@ -101,7 +164,30 @@
           "Erddruckansatz",
           "Wandbewegung"
         ]
-      }
+      },
+      "scroll": {
+        "list": "{body}.walls",
+        "entry": "{body}.wall.wall-W1",
+        "offset": 4,
+        "rows": 6
+      },
+      "fieldRows": [
+        {
+          "path": "retainingWalls[id=wall-W1].height",
+          "en": "Wall height from base to top",
+          "de": "Wandhöhe von der Sohle bis zur Krone"
+        },
+        {
+          "path": "retainingWalls[id=wall-W1].stemThickness",
+          "en": "Stem thickness",
+          "de": "Schaftdicke"
+        },
+        {
+          "path": "retainingWalls[id=wall-W1].backfillGamma",
+          "en": "Backfill γ",
+          "de": "Hinterfüllung γ"
+        }
+      ]
     }
   ]
 }

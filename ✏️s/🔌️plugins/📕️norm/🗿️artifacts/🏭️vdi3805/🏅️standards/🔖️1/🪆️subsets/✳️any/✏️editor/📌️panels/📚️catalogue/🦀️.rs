@@ -9,6 +9,7 @@ use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL;
 
 use semio_s_plugin_norm_app_surface::{CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
 use semio_s_plugin_norm_compliance::ClauseId;
+use semio_s_artifact_norm_vdi3805_checks::{PART29_FUNCTIONS, Part29Function};
 use semio_s_artifact_norm_vdi3805_model::{CONNECTION_TYPE_ROWS, FILTER_CLASS_ROWS, PRESSURE_CLASS_ROWS, SHEET_NUMERIC_BOUNDS_AIRFLOW, SHEET_NUMERIC_BOUNDS_DN, SHEET_NUMERIC_BOUNDS_16_PRESSURE_DROP_PA};
 
 #[path = "../../../🧭️spec-trace/🦀️.rs"]
@@ -120,10 +121,36 @@ fn bound_table(id: &'static str, title_en: &'static str, title_de: &'static str,
     }
 }
 
+/// 📋 Function interfaces of corrections 29-0001 to 29-0004 (VDI 3805-29 §5.2.2), the rows the report discloses.
+fn pipe_functions_table() -> CatalogueTable {
+    CatalogueTable {
+        id: "part29-functions",
+        title_en: "Part 29 function interfaces",
+        title_de: "Funktionsschnittstellen nach Blatt 29",
+        clause: ClauseId::new("VDI 3805", "29", "5.2.2 / 2026-04"),
+        columns: vec![
+            CatalogueColumn { id: "correction", label_en: "Correction", label_de: "Berichtigung", unit: None },
+            CatalogueColumn { id: "function", label_en: "Function", label_de: "Funktion", unit: None },
+            CatalogueColumn { id: "parameters", label_en: "Ordered REAL parameters", label_de: "Geordnete REAL-Parameter", unit: None },
+            CatalogueColumn { id: "return", label_en: "Return type", label_de: "Rückgabetyp", unit: None },
+        ],
+        rows: PART29_FUNCTIONS.iter().map(|function| CatalogueRow {
+            id: function.correction.into(),
+            cells: vec![
+                CatalogueCell::text(function.correction),
+                CatalogueCell::text(function.symbol),
+                CatalogueCell::localized(function.parameter_list("input", "output"), function.parameter_list("Eingabe", "Ausgabe")),
+                CatalogueCell::text(format!("CHARACTER({})", Part29Function::RETURN_CHARACTERS)),
+            ],
+        }).collect(),
+    }
+}
+
 /// 📚️ Normative reference tables shown beside examples.
 pub fn catalogue_tables() -> Vec<CatalogueTable> {
-    let mut tables = semio_s_plugin_norm_app_surface::spec_trace_section_tables(&spec_trace::TABLE, spec_trace::SECTIONS);
+    let mut tables = semio_s_plugin_norm_app_surface::spec_trace_section_tables(&spec_trace::TABLE, spec_trace::SECTIONS, Some(crate::field_meta::vdi3805_field_meta));
     tables.extend([
+        pipe_functions_table(),
         connection_type_table(),
         pressure_class_table(),
         filter_class_table(),

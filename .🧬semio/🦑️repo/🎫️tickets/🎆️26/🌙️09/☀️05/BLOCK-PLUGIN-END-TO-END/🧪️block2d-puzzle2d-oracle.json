@@ -1,0 +1,44 @@
+{
+  "kind": "mounted-catalog-witness",
+  "catalog": {
+    "nodeKinds": [
+      {
+        "id": "mounted-catalog-witness",
+        "presentation": {
+          "shape": "rectangle",
+          "width": 73,
+          "height": 41,
+          "handles": [
+            {
+              "handleKind": "joint",
+              "angle": 1.5,
+              "radius": 0.5
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "snapshot": {
+    "nodes": [
+      {
+        "id": "n",
+        "nodeKind": "mounted-catalog-witness",
+        "shape": "rectangle",
+        "width": 73,
+        "height": 41,
+        "handles": [
+          {
+            "handleKind": "joint",
+            "angle": 1.5,
+            "radius": 0.5
+          }
+        ]
+      }
+    ]
+  },
+  "binary64": {
+    "4052400000000000": 73,
+    "4044800000000000": 41
+  }
+}

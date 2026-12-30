@@ -1,0 +1,7 @@
+# Exact page inspector authority fields
+
+The detached transport contract carries the one-based page number and instance as bounded integers, the complete canonical revision as lower-case hexadecimal and two independent 64-bit generations as canonical decimal text. The latter preserves exact values beyond JavaScript's safe integer range. The document identifier obeys the current 512 UTF-8 byte UiText limit. The terminal epoch permanently refuses new authorities for that mount.
+
+Ajv and independent JavaScript BigInt checks classified 26 transport cases. The compiled Rust scalar decision agreed on the 25 cases that have the expected field shape (`20261228T055915736Z-31734-nm0dsy`). The extra-property case is rejected by the schema and still needs an actual typed action decoder. This leaves the queued admission and live commit integration open.
+
+The app-local transient epoch cannot safely be treated as an ordinary reversible SetView payload. The shared agent preview retains an ephemeral mutation without its original generation and applies it with the current store generation. Existing PDF view-only agent previews are refused, so the exact PDF occurrence is unproven, but the actor contract must not rely on that exclusion. A page-selection epoch updated from the actual current root inside the serialized publication seam, or an equivalent instance-owned nonreversible record, keeps prior page authority retired across replays and same-page rerenders.

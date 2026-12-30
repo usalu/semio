@@ -1,0 +1,14 @@
+# Browser-library two-tab handoff candidate
+
+A separate, opt-in ticket script `bim-library-two-tab.ts` uses the real browser library UI, same browser context, actual current library entry ID, the follower status, the localized takeover control and native BIM JSON exports. It verifies both pages refer to the same entry, the first writer becomes a follower, the second becomes saved, preexisting wall identities and geometry survive, one explicitly located wall is added, the exact library head revision and content digest advance, and the same entry, model and exact head/checkpoint survive reload. It records screenshots, four model exports, and `library-handoff.json` with the before/after/reopened verified checkpoints.
+
+The read-only checkpoint helper is `bim-browser-library-save.mjs`; it validates an exact head and checkpoint SHA-256 inside the current library database. This scenario targets `kind:browser` library custody and intentionally makes no claim about the older `/@browser` folder transport or a stale write being attempted by a follower: the follower is opened in viewer mode, then takes over. The exact observed controls come from `📚️DocumentLibrary/🟦️.tsx:347–362`, `📚️DocumentLibrary/🪝️shell/🟦️.tsx:494–498,526–549,1065–1071`, and `📚️DocumentLibrary/💾️save-state/🟦️.tsx:40–50`.
+
+To invoke as a pinned release scenario, add `{ name: "library-two-tab", example: "house", script: "bim-library-two-tab.ts", pinned: true }` to the runner’s `optionalScenariosV1` and select `--scenario library-two-tab` with the ordinary `--candidate-pin`, `--site`, source and provenance options. This is deliberately not in the default scenario list. Standalone after separately establishing a trusted hosted candidate: `repo capacity run --memory=3072 --cpu=1 -- repo tools exec --light bun -- <ticket>/bim-library-two-tab.ts --url <origin> --out <ticket-output>`; standalone execution itself does not pin the site.
+
+Fixture tests use neutral JSON vectors and a Three.js Vector2 geometry cross-check. The negative vectors reject mismatched document, missing follower, failed takeover, altered prior wall, missing/new wall with wrong geometry, non-advanced revision, unchanged hash, or altered checkpoint after reload. Red receipts `20261230T021126250Z-46021-kws41d` and `20261230T021408823Z-68455-z51a5b`; green receipt `20261230T021455090Z-74825-yoj78j` (26 tests, 148 assertions across handoff, library and gaps). No browser was launched; the actual UI flow, browser-library build mode, and candidate artifact remain unverified in a live candidate. No runner registration, product, build or Pages changes.
+
+Current SHA-256:
+- `bim-library-two-tab.ts`: `f4a6b386af74cb0a875503e2ed0b11132cd77d2278004b30e8c3111738b68ac2`
+- `bim-library-two-tab.test.ts`: `c0ed09dcd2987c97d363d90037d8632edec3cb906b72e09a9f7b7aba056e4469`
+- `bim-library-two-tab-vectors.json`: `0ed2581c11ed6576ffd070a1e6593f159d9b71edf1959b2a6d722ae6f7041d99`

@@ -1,0 +1,1 @@
+import {resolve} from "node:path"; export default {test:{environment:"node",include:[resolve('🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑\u200d🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🧪️tests/🧯️worker-fault.test.ts')],maxWorkers:1}};

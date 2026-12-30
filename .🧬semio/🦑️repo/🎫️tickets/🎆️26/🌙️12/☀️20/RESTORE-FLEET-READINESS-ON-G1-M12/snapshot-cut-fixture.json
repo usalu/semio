@@ -1,0 +1,50 @@
+[
+  {
+    "wire": "{\"version\":1,\"hlc\":\"x\",\"manifest\":{\"aa\":{\"operation\":\"put\",\"sha256\":\"abc\"},\"gone\":{\"operation\":\"delete\"}},\"cursors\":{\"peer\":{\"segment\":0,\"bytes\":4}}}",
+    "targets": [
+      "aa",
+      "gone",
+      "absent"
+    ],
+    "rows": {
+      "aa": {
+        "operation": "put",
+        "sha256": "abc"
+      },
+      "gone": {
+        "operation": "delete"
+      },
+      "absent": null
+    }
+  },
+  {
+    "wire": "{ \"cursors\":{}, \"hlc\":\"x\",\"manifest\":{\"🧪\":{\"operation\":\"link\",\"target\":\"file\"}},\"version\":1}",
+    "targets": [
+      "🧪"
+    ],
+    "rows": {
+      "🧪": {
+        "operation": "link",
+        "target": "file"
+      }
+    }
+  },
+  {
+    "wire": "{\"version\":1,\"hlc\":\"x\",\"manifest\":{\"dup\":{\"operation\":\"put\"},\"dup\":{\"operation\":\"delete\"}},\"cursors\":{}}",
+    "targets": [
+      "dup"
+    ]
+  },
+  {
+    "wire": "{\"version\":1,\"hlc\":\"x\",\"manifest\":{\"a\":{\"operation\":\"put\"}},\"cursors\":{}} trailing",
+    "targets": [
+      "a"
+    ]
+  },
+  {
+    "wire": "{\"version\":1,\"hlc\":\"x\",\"manifest\":{\"a\":{\"operation\":\"unrecognized\"}},\"cursors\":{}}",
+    "targets": [
+      "a"
+    ]
+  }
+]

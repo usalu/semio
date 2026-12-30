@@ -1,0 +1,12 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 8fee714..b704d49 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -27295,6 +27295,7 @@ dependencies = [
+  "semio-framework-actor",
+  "semio-framework-async",
+  "semio-framework-hash",
++ "semio-framework-io-base64",
+  "semio-framework-job",
+  "semio-framework-pack-json",
+  "semio-framework-replication",

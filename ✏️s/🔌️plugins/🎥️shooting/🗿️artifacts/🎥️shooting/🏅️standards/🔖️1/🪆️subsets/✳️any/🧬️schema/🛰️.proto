@@ -55,6 +55,16 @@ message ShootingSection {
   optional string fill = 4;
 }
 
+message ShootingShotSource {
+  string asset_id = 1;
+  optional double opacity = 2;
+  optional string role = 3;
+}
+
+message ShootingShotSources {
+  repeated ShootingShotSource entries = 1;
+}
+
 message ShootingShot {
   string id = 1;
   string label = 2;
@@ -69,6 +79,7 @@ message ShootingShot {
   optional double resolution = 11;
   optional double scale = 12;
   optional ShootingSection section = 13;
+  optional ShootingShotSources sources = 14;
 }
 
 message ShootingSun {
@@ -147,4 +158,5 @@ message ShootingLayerMapping {
   optional double width = 4;
   optional string fill_color = 5;
   optional bool visible = 6;
+  optional double opacity = 7;
 }

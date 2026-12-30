@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SEMIO_brep_topology glTF extension",
+  "description": "Drawing topology in an embedded, unstrided buffer view. The optional SEMIO_brep native source carrier occupies a separate non-overlapping view.",
+  "type": "object",
+  "properties": {
+    "bufferView": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+  },
+  "required": ["bufferView"],
+  "additionalProperties": false
+}

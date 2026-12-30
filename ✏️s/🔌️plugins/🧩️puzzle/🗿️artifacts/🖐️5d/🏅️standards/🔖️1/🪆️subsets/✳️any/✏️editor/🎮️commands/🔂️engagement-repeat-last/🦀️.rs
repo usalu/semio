@@ -8,7 +8,7 @@ use semio_s_artifact_puzzle_5d_interaction::editor::puzzle5d::interaction::Puzzl
 /// reconfigured by the framework driver and CONTINUES its deterministic sequence (`Resume`) instead of
 /// restarting it. With any other gesture armed there is nothing to repeat.
 pub fn engagement_repeat_last(ctx: &mut Puzzle5dActionCtx<'_>) {
-    if ctx.scene.active_utility != fill_tool::TOOL_ID {
+    if ctx.view_state.and_then(|view| view.window_utility(Some(ctx.window_id))).is_some() || ctx.scene.active_utility != fill_tool::TOOL_ID {
         ctx.abort = true;
         return;
     }

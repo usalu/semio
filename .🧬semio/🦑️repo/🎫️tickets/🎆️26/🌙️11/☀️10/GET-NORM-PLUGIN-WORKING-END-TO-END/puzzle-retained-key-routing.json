@@ -1,0 +1,55 @@
+[
+  {
+    "schema": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema",
+    "records": "🧱️records",
+    "prefix": "Puzzle2d",
+    "ids": [
+      "Puzzle2dHandle",
+      "Puzzle2dNode",
+      "Puzzle2dEdge",
+      "Puzzle2dTargetRegion"
+    ],
+    "pairRow": "Puzzle2dKindCompatibility",
+    "pairKey": "Puzzle2dKindCompatibilityKey"
+  },
+  {
+    "schema": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema",
+    "records": "📚️document-model",
+    "prefix": "Puzzle3d",
+    "ids": [
+      "Puzzle3dVortex",
+      "Puzzle3dObject",
+      "Puzzle3dAttraction",
+      "Puzzle3dTargetVolume",
+      "Puzzle3dReference"
+    ],
+    "pairRow": "Puzzle3dKindCompatibility",
+    "pairKey": "Puzzle3dKindCompatibilityKey"
+  },
+  {
+    "schema": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema",
+    "records": "🧱️document-records",
+    "prefix": "Puzzle5d",
+    "ids": [
+      "Puzzle5dGrip",
+      "Puzzle5dPart",
+      "Puzzle5dFastener",
+      "Puzzle5dTargetVolume"
+    ],
+    "pairRow": "Puzzle5dKindCompatibility",
+    "pairKey": "Puzzle5dKindCompatibilityKey",
+    "cloneMembers": [
+      "Puzzle5dGrip2d",
+      "Puzzle5dGrip3d",
+      "Puzzle5dPart2d",
+      "Puzzle5dPart3d",
+      "Puzzle5dPartAnchor",
+      "Puzzle5dCompatSpecificity",
+      "Puzzle5dGrip",
+      "Puzzle5dPart",
+      "Puzzle5dFastener",
+      "Puzzle5dTargetVolume",
+      "Puzzle5dKindCompatibility"
+    ]
+  }
+]

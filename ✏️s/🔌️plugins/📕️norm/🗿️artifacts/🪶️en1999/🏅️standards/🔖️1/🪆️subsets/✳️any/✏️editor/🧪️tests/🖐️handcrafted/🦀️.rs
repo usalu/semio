@@ -20,6 +20,7 @@ fn expected() -> Vec<ModeSummary> {
 }
 
 fn rendered(role: &str, locale: Locale, controller: Option<&'static str>, selected: &[String]) -> String {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = En1999Snapshot::full_showcase();
     let host = Host::live(document.clone(), &live());
     let view = ViewModel::new(locale, Terminology::Native);
@@ -79,9 +80,20 @@ fn the_haz_window_renders_in_english_and_german() {
 #[test]
 fn the_buckling_window_renders_in_english_and_german() {
     let en = rendered("buckling", Locale::En, Some(CONTROLLER_ID), &[]);
-    assert!(en.contains("Buckling classes and buckling curves") && en.contains("setField") && en.contains("Cross-section class per plate"), "{en}");
+    assert!(en.contains("Cross-section classes and buckling curves") && en.contains("setField") && en.contains("Cross-section class per plate"), "{en}");
     let de = rendered("buckling", Locale::De, Some(CONTROLLER_ID), &[]);
-    assert!(de.contains("Knickklassen und Knickkurven") && de.contains("Knicklängen"), "{de}");
+    assert!(de.contains("Querschnittsklassen und Knicklinien") && de.contains("Knicklängen"), "{de}");
+}
+
+/// ⭕️ A round tube has no plates: its wall is classified in one row, no count reads zero, and no button adds a weld run without a plate to weld.
+#[test]
+fn the_windows_of_a_round_post_speak_of_its_wall() {
+    let post = ["post-chs".to_owned()];
+    let (en, de) = (rendered("buckling", Locale::En, Some(CONTROLLER_ID), &post), rendered("buckling", Locale::De, Some(CONTROLLER_ID), &post));
+    assert!(en.contains("Cross-section class of the tube") && en.contains("Tube wall") && en.contains("highest class 3"), "{en}");
+    assert!(de.contains("Querschnittsklasse des Rohrs") && de.contains("Rohrwand") && de.contains("höchste Klasse 3"), "{de}");
+    let haz = rendered("haz", Locale::En, Some(CONTROLLER_ID), &post);
+    assert!(!haz.contains("Plates of the section") && !haz.contains("Add a weld run"), "{haz}");
 }
 
 #[test]
@@ -128,12 +140,13 @@ fn gather(value: &serde_json::Value, command: &mut Command) {
     }
 }
 
+/// 🎯️ Every document command of the projected tree: a control names it in the `action` of a binding, a row in the `activation` of its target, both with their `args` beside it.
 fn collect(value: &serde_json::Value, out: &mut Vec<Command>) {
     match value {
         serde_json::Value::Object(map) => {
-            if let Some(action) = map.values().filter_map(serde_json::Value::as_str).find(|text| ["setField", "insertItem", "removeItem", "applyRemedy"].contains(text)) {
+            if let Some(action) = map.get("action").map_or_else(|| map.get("activation"), |action| action.get("name")).and_then(serde_json::Value::as_str).filter(|name| ["setField", "insertItem", "removeItem", "applyRemedy"].contains(name)) {
                 let mut command = Command { action: action.to_owned(), strings: Vec::new(), numbers: Vec::new() };
-                gather(value, &mut command);
+                map.get("args").into_iter().for_each(|args| gather(args, &mut command));
                 out.push(command);
             }
             map.values().for_each(|item| collect(item, out));
@@ -179,6 +192,38 @@ fn the_haz_window_commits_weld_runs_with_insert_and_remove_item() {
         assert!(all.iter().any(|command| command.action == "removeItem" && command.has("weldRuns") && command.numbers.contains(&(index as f64))), "no removeItem for {}", run.id);
         assert!(all.iter().any(|command| command.action == "setField" && command.has(&format!("weldRuns[id={}].length", run.id))));
     }
+}
+
+#[test]
+fn a_new_weld_run_gets_an_id_that_no_weld_run_has() {
+    let mut document = En1999Snapshot::full_showcase();
+    document.weld_runs[0].id = format!("w{}", document.weld_runs.len() + 1);
+    let report = semio_s_artifact_norm_en1999_inferences::evaluate(&document);
+    let view = ViewModel::new(Locale::En, Terminology::Native);
+    let body = blocks::body_key(handcrafted::VARIANT, false, "haz");
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let node = handcrafted::render("haz", &body, &Ctx { document: &document, report: &report, selected: &[], controller: Some(CONTROLLER_ID), meta_fn: Some(field_meta::en1999_field_meta), locale: Locale::En, windows: &TreeWindows::for_body(&view, &body) }).expect("a signature role").expect("the window renders");
+    let all = commands_of(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project the window"));
+    let row = all.iter().find(|command| command.action == "insertItem" && command.has("weldRuns")).and_then(Command::row).expect("insertItem weldRuns");
+    let id = row["id"].as_str().expect("id");
+    assert!(!id.is_empty() && document.weld_runs.iter().all(|run| run.id != id), "{id} is taken");
+}
+
+#[test]
+fn every_entry_of_every_list_is_reached_inside_the_node_budget() {
+    use semio_s_plugin_norm_app_surface::signature_windows::{signature_window_findings, SignatureList, SignatureWindows};
+    let fixture = fixture();
+    let rows: Vec<[String; 4]> = fixture["longLists"].as_array().expect("lists").iter().map(|row| ["role", "path", "list", "entry"].map(|key| row[key].as_str().expect("text").to_owned())).collect();
+    let lists: Vec<SignatureList<'_>> = rows.iter().map(|[role, path, list, entry]| SignatureList { role, path, list, entry }).collect();
+    let windows = SignatureWindows::<En1999Snapshot, (semio_s_plugin_norm_compliance::CheckReport, En1999Snapshot)> {
+        body: &|role, editor| blocks::body_key(handcrafted::VARIANT, !editor, role),
+        prepare: &|document: En1999Snapshot| (semio_s_artifact_norm_en1999_inferences::evaluate(&document), document),
+        draw: &|(report, document), body, locale, editor, view| {
+            let role = handcrafted::role_of_body(!editor, body).expect("a signature body");
+            handcrafted::render(role, body, &Ctx { document, report, selected: &[], controller: editor.then_some(CONTROLLER_ID), meta_fn: Some(field_meta::en1999_field_meta), locale, windows: &TreeWindows::for_body(view, body) }).expect("a signature role")
+        },
+    };
+    assert_eq!(signature_window_findings(&En1999Snapshot::full_showcase(), &windows, &lists), Vec::<String>::new());
 }
 
 #[test]

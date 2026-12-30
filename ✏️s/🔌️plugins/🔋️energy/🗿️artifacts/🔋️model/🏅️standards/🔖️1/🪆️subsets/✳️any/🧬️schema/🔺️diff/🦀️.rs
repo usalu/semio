@@ -55,6 +55,24 @@ impl EnergyLinkSlotDelta {
 }
 //#endregion 🔖️LinkSlotDelta
 
+/// 🌧️ A portable weather replacement distinguishes clearing the field from leaving it unchanged.
+#[derive(Clone, Debug, PartialEq, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
+#[value(tag = "kind", rename_all = "camelCase")]
+pub enum PortableWeatherDelta {
+    Detached,
+    Attached { capture: snapshot::portable_weather::PortableWeather },
+}
+
+impl PortableWeatherDelta {
+    /// 🌦️ The delta that restores the complete prior capture, including its own pinned link.
+    pub fn leaving(capture: &Option<snapshot::portable_weather::PortableWeather>) -> Self {
+        capture.as_ref().map_or(Self::Detached, |capture| Self::Attached { capture: capture.clone() })
+    }
+    fn capture(&self) -> Option<snapshot::portable_weather::PortableWeather> {
+        match self { Self::Detached => None, Self::Attached { capture } => Some(capture.clone()) }
+    }
+}
+
 //#region 🔖️Diff
 /// 🔺️ Sparse delta for the energy-model artifact: the model patch plus the two link slots. Absent means unchanged.
 #[derive(Clone, Debug, Default, PartialEq, ArtifactSchema, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
@@ -70,6 +88,9 @@ pub struct ReferenceEnergyModelDiff {
     #[state(artifact)]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub weather_link: Option<EnergyLinkSlotDelta>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub portable_weather: Option<PortableWeatherDelta>,
 }
 
 impl ReferenceEnergyModelDiff {
@@ -81,6 +102,13 @@ impl ReferenceEnergyModelDiff {
     /// 🌦️ The diff that attaches or detaches the weather file slot.
     pub fn weather(delta: EnergyLinkSlotDelta) -> Self {
         Self { weather_link: Some(delta), ..Self::default() }
+    }
+
+    /// 🌧️ Atomically replaces the weather selection and its separately pinned portable capture.
+    pub fn portable_weather(weather_link: Option<store::ArtifactLink>, portable_weather: Option<snapshot::portable_weather::PortableWeather>) -> Self {
+        let weather_link = match weather_link { Some(link) => EnergyLinkSlotDelta::Attached { link }, None => EnergyLinkSlotDelta::Detached };
+        let portable_weather = match portable_weather { Some(capture) => PortableWeatherDelta::Attached { capture }, None => PortableWeatherDelta::Detached };
+        Self { weather_link: Some(weather_link), portable_weather: Some(portable_weather), ..Self::default() }
     }
 
     /// 🪢️ The diff that attaches or detaches the referenced-model slot.
@@ -104,6 +132,9 @@ impl ColdMutationDiff<EnergyModelSnapshot> for ReferenceEnergyModelDiff {
         if other.weather_link.is_some() {
             self.weather_link = other.weather_link;
         }
+        if other.portable_weather.is_some() {
+            self.portable_weather = other.portable_weather;
+        }
     }
 
     fn apply(&self, base: &mut EnergyModelSnapshot, _capability: ApplyCapability) -> MutationApplyResult<()> {
@@ -111,9 +142,11 @@ impl ColdMutationDiff<EnergyModelSnapshot> for ReferenceEnergyModelDiff {
         let install_model = self.model.prepare_fields(&base.model, _capability)?;
         let referenced = self.referenced_model.as_ref().map(|delta| protocol::PreparedField::new(delta.link(), semio_framework_value::FromValue::retire_decoded, _capability));
         let weather = self.weather_link.as_ref().map(|delta| protocol::PreparedField::new(delta.link(), semio_framework_value::FromValue::retire_decoded, _capability));
+        let portable = self.portable_weather.as_ref().map(|delta| protocol::PreparedField::new(delta.capture(), semio_framework_value::FromValue::retire_decoded, _capability));
         install_model(&mut base.model);
         if let Some(prepared) = referenced { prepared.install(&mut base.referenced_model); }
         if let Some(prepared) = weather { prepared.install(&mut base.weather_link); }
+        if let Some(prepared) = portable { prepared.install(&mut base.portable_weather); }
         Ok(())
     }
 }
@@ -122,7 +155,7 @@ impl DiffAlgebra<EnergyModelSnapshot> for ReferenceEnergyModelDiff {
 
 
     fn is_empty(&self) -> bool {
-        self.model.unchanged() && self.referenced_model.is_none() && self.weather_link.is_none()
+        self.model.unchanged() && self.referenced_model.is_none() && self.weather_link.is_none() && self.portable_weather.is_none()
     }
 }
 
@@ -132,6 +165,7 @@ impl ColdDiffAlgebra<EnergyModelSnapshot> for ReferenceEnergyModelDiff {
             model: self.model.inverse(&base.model),
             referenced_model: self.referenced_model.as_ref().map(|_| EnergyLinkSlotDelta::leaving(&base.referenced_model)),
             weather_link: self.weather_link.as_ref().map(|_| EnergyLinkSlotDelta::leaving(&base.weather_link)),
+            portable_weather: self.portable_weather.as_ref().map(|_| PortableWeatherDelta::leaving(&base.portable_weather)),
         }
     }
 }

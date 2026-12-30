@@ -1,0 +1,11 @@
+[
+ {"args":["tools","verify"],"query":true,"grant":false,"ledger":"full","outcome":"answers"},
+ {"args":["tools","verify","chromium"],"query":true,"grant":false,"ledger":"full","outcome":"answers"},
+ {"args":["--language","de","tools","verify","chromium"],"query":true,"grant":false,"ledger":"full","outcome":"answers"},
+ {"args":["tools","list","--json"],"query":true,"grant":false,"ledger":"full","outcome":"answers"},
+ {"args":["claim","list"],"query":true,"grant":false,"ledger":"full","outcome":"answers"},
+ {"args":["--tool=nx","cache","status"],"query":true,"grant":false,"ledger":"full","outcome":"answers"},
+ {"args":["tools","setup"],"query":false,"grant":true,"ledger":"full","outcome":"waits"},
+ {"args":["tools","exec","node","--","--version"],"query":false,"grant":true,"ledger":"full","outcome":"waits"},
+ {"args":["cache","gc"],"query":false,"grant":true,"ledger":"full","outcome":"waits"}
+]

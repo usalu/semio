@@ -1,0 +1,3113 @@
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/📋️clipboard/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/📋️clipboard/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/📋️clipboard/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/📋️clipboard/🦀️.rs	2026-12-23 06:18:53
+@@ -0,0 +1,90 @@
++//! 📋️ Copy, cut and paste of graph nodes and the wires between them: the selection becomes a graph fragment (the same JSON the
++//! `paste` authoring row reads), and a cut and a paste land as the id-keyed leaves of one edit.
++
++use super::authoring::{author, fragment_corner, is_cluster_port, level_at, path_of, Authored, COPY_STEP};
++use semio_framework::kernel::{PastePlacement, CLIPBOARD_TEXT_MAX_BYTES};
++use semio_framework_artifact_flow_flow::{FlowHostSnapshot, SynapseSpec, Widget};
++use semio_framework_tool_machine::{NodeGraphAuthoringRow, NodeGraphEditRow};
++use semio_s_artifact_procedural_3d_model::widget_id;
++use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
++use std::collections::BTreeSet;
++
++/// 🪜️ Separates the clusters a selected target sits in from each other and from its own id; the twin of `FLOW_LEVEL_SEPARATOR`.
++const LEVEL_SEPARATOR: &str = "::";
++/// 🏷️ The schema of a copied generation3d graph fragment.
++pub const GENERATION3D_CLIPBOARD_SCHEMA: &str = "procedural.3d.graph-fragment";
++/// 🧺️ The text of one copy and how many nodes it holds.
++pub struct Copied {
++    pub text: String,
++    pub nodes: usize,
++}
++
++/// 🎯️ The cluster path of the level a selection lives in and the selected ids there, without handle suffixes: a target picked
++/// inside a cluster names its level (`cluster::inner`), a bare id is looked for in the graph.
++fn selection_of(document: &FlowHostSnapshot, selected: &[String]) -> (Vec<String>, BTreeSet<String>) {
++    let targets: Vec<(&str, &str)> = selected
++        .iter()
++        .map(|id| {
++            let target = id.split(['#', '@']).next().unwrap_or(id);
++            target.rsplit_once(LEVEL_SEPARATOR).unwrap_or(("", target))
++        })
++        .collect();
++    let level = targets.iter().map(|(level, _)| *level).find(|level| !level.is_empty()).unwrap_or("");
++    let ids: BTreeSet<String> = targets.iter().filter(|(held, _)| *held == level).map(|(_, id)| id.to_string()).collect();
++    let path = if level.is_empty() { path_of(document, &|id| ids.contains(id)) } else { level.split(LEVEL_SEPARATOR).map(str::to_string).collect() };
++    (path, ids)
++}
++
++/// 📄️ The fragment of the selected nodes and the wires between them; `None` when no node is selected.
++pub fn copy(document: &FlowHostSnapshot, selected: &[String]) -> Option<Copied> {
++    let (path, ids) = selection_of(document, selected);
++    let level = level_at(document, &path)?;
++    let chosen: Vec<Widget> = level.widgets.iter().filter(|widget| ids.contains(widget_id(widget)) && !is_cluster_port(widget)).cloned().collect();
++    if chosen.is_empty() {
++        level.retire_cold();
++        return None;
++    }
++    let held: BTreeSet<String> = chosen.iter().map(|widget| widget_id(widget).to_string()).collect();
++    let nodes = held.len();
++    let mut fragment = FlowHostSnapshot::default();
++    fragment.synapses = level.synapses.iter().filter(|wire| held.contains(&wire.from) && held.contains(&wire.to)).cloned().collect::<Vec<SynapseSpec>>();
++    for id in &held {
++        if let Some(layout) = level.layout.get(id.as_str()) {
++            fragment.layout.insert(id.clone(), layout.clone());
++        }
++    }
++    fragment.replace_widgets(chosen);
++    let text = semio_framework_pack_json::to_json_string(&fragment);
++    fragment.retire_cold();
++    level.retire_cold();
++    Some(Copied { text, nodes })
++}
++
++/// 🧱️ Whether a copied text fits the clipboard.
++pub fn fits_clipboard(copied: &Copied) -> bool {
++    copied.text.len() <= CLIPBOARD_TEXT_MAX_BYTES
++}
++
++/// ✂️ The leaves that remove the selected nodes, with their wires, and the selected wires.
++pub fn cut(document: &FlowHostSnapshot, selected: &[String]) -> Result<Vec<Generation3dMutation>, String> {
++    let (path, ids) = selection_of(document, selected);
++    let Some(level) = level_at(document, &path) else { return Ok(Vec::new()) };
++    let node_ids: Vec<String> = level.widgets.iter().filter(|widget| ids.contains(widget_id(widget)) && !is_cluster_port(widget)).map(|widget| widget_id(widget).to_string()).collect();
++    let synapse_ids: Vec<String> = level.synapses.iter().filter(|wire| ids.contains(&wire.id)).map(|wire| wire.id.clone()).collect();
++    level.retire_cold();
++    Ok(author(document, &path, &[NodeGraphEditRow::Delete { node_ids, synapse_ids }])?.leaves)
++}
++
++/// 📍️ Where the corner of a pasted text goes: the placement's anchoring of its nodes, else one step beside the originals.
++fn target(text: &str, placement: &PastePlacement) -> Result<(f64, f64), String> {
++    let corner = fragment_corner(text)?.unwrap_or_default();
++    let shift = placement.point_translation([[corner.0, corner.1, 0.0]], [COPY_STEP, COPY_STEP, 0.0]);
++    Ok((corner.0 + shift[0], corner.1 + shift[1]))
++}
++
++/// 📥️ Pastes `text` onto the top level of `document`; a text without graph nodes is refused.
++pub fn paste(document: &FlowHostSnapshot, text: &str, placement: &PastePlacement) -> Result<Authored, String> {
++    let at = target(text, placement)?;
++    let row = NodeGraphEditRow::Author(NodeGraphAuthoringRow::Paste { text: text.to_string(), x: at.0, y: at.1 });
++    author(document, &[], &[row])
++}
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/📦️packages/🦀️rust/Cargo.toml	2026-11-11 00:46:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/📦️packages/🦀️rust/Cargo.toml	2026-12-23 06:18:53
+@@ -18,6 +18,7 @@
+ [dependencies]
+ semio-framework = { workspace = true }
+ semio-framework-artifact-flow-flow = { workspace = true }
++semio-framework-diagnostic = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+ semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+ semio-os-flow = { workspace = true }
+@@ -30,6 +31,7 @@
+ semio-s-artifact-procedural-3d-editor-panels = { workspace = true }
+ semio-s-artifact-procedural-3d-mode-edit = { workspace = true }
+ semio-s-artifact-procedural-3d-model = { workspace = true }
++semio-s-artifact-procedural-3d-mut-synapses = { workspace = true }
+ semio-s-artifact-procedural-3d-mut-widgets = { workspace = true }
+ semio-s-artifact-procedural-3d-mutations = { workspace = true }
+ 
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs	2026-12-23 05:49:19
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs	2026-12-23 06:18:53
+@@ -9,7 +9,8 @@
+ use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
+ use semio_s_artifact_procedural_3d_model::with_host;
+ use semio_s_artifact_procedural_3d_mutations::GraphEditor;
+-use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_rows, NodeDragRecord, NodeGraphAuthoringRow, NodeGraphEditRow, NodePortSide};
++use semio_framework::kernel::Effect;
++use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_path, node_graph_edit_rows, NodeDragRecord, NodeGraphAuthoringRow, NodeGraphEditRow, NodePortSide};
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ use semio_framework_artifact_flow_flow::FlowHostSnapshot;
+ use semio_os_flow::FlowEvalSession;
+@@ -17,20 +18,49 @@
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ 
++#[path = "🧩️authoring/🦀️.rs"]
++mod authoring;
++pub use authoring::{author, notice_message, Authored};
++#[path = "📋️clipboard/🦀️.rs"]
++pub mod clipboard;
++
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+ #[dsl(keyword = "graph-edit")]
+ pub struct NodeGraphEdit {
+     pub operations_json: String,
+ }
+ 
+-/// 🧾️ The rows of one `nodeGraphEdit` batch through the ONE shared closed decoder (`🛠️tool-machine`
++/// 🧾️ The cluster path and rows of one batch through the ONE shared closed decoder (`🛠️tool-machine`
+ /// [`node_graph_edit_rows`], design §13.3): a whole-fixture host-snapshot row, an ambient-selection delete, an absolute
+-/// move, an unknown operation or any malformed row refuses the whole batch before anything is authored.
++/// move, an unknown operation or any malformed row refuses the whole batch before anything is authored. The wire text is
++/// the row array, or `{path, operations}` for a batch acting inside a cluster.
++pub fn batch(payload: &NodeGraphEdit) -> Result<(Vec<String>, Vec<NodeGraphEditRow>), Fault> {
++    let parsed = semio_framework_pack_json::parse(&payload.operations_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| Fault::from(format!("nodeGraphEdit operations are not JSON: {error}")))?;
++    let parsed = semio_framework_pack_json::to_dsl_value(&parsed);
++    let args = match parsed.as_object() {
++        Some(_) => parsed,
++        None => semio_framework_value::DslValue::object([("operations".to_string(), parsed)]),
++    };
++    Ok((node_graph_edit_path(&args).map_err(Fault::from)?, node_graph_edit_rows(&args).map_err(Fault::from)?))
++}
++
++/// 🧾️ The rows of one batch ([`batch`]).
+ pub fn rows(payload: &NodeGraphEdit) -> Result<Vec<NodeGraphEditRow>, Fault> {
+-    let operations = semio_framework_pack_json::parse(&payload.operations_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| Fault::from(format!("nodeGraphEdit operations are not JSON: {error}")))?;
+-    node_graph_edit_rows(&semio_framework_value::DslValue::object([("operations".to_string(), semio_framework_pack_json::to_dsl_value(&operations))])).map_err(Fault::from)
++    batch(payload).map(|(_, rows)| rows)
+ }
+ 
++/// 🎛️ The operator input patch a typed number, text or boolean means.
++fn param_patch(key: &str, value: &semio_framework_value::DslValue) -> Result<String, String> {
++    let schema = match value {
++        semio_framework_value::DslValue::Bool(_) => "boolean",
++        semio_framework_value::DslValue::String(_) => "text",
++        _ if value.as_f64().is_some() => "number",
++        _ => return Err("an operator input cannot be reset here; type a value or wire a source".into()),
++    };
++    let literal = semio_framework_value::DslValue::object([("$schema".to_string(), semio_framework_value::DslValue::String(schema.into())), ("value".to_string(), value.clone())]);
++    Ok(semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::object([(key.to_string(), literal)])))
++}
++
+ /// 🎛️ The input literal a typed `setNodeParam` value means; a reset or any other shape has none and refuses the batch.
+ fn param_input(value: &semio_framework_value::DslValue) -> Option<WidgetInputValue> {
+     match value {
+@@ -51,6 +81,8 @@
+ ///   its input drops and the `connect-synapse` of the new one, a port insertion the `update-widget` of the operator and the
+ ///   `update-synapse` of every wire it renumbers, a delete the `disconnect-synapse` / `delete-widget-position` / `delete-widget`
+ ///   of everything the node holds; a refused host edit refuses the batch.
++/// - `duplicate`, `paste`, `makeCluster`, `dissolveCluster`, `renameCluster`, `reconnect`, `insert`, `insertWired` and every
++///   batch acting inside a cluster — authored on a working copy of that level ([`author`]).
+ fn apply_rows(doc: &ArtifactView<'_, Generation3dSnapshot>, rows: &[NodeGraphEditRow]) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
+     if let Some(row) = rows.iter().find_map(|row| match row {
+         NodeGraphEditRow::Author(NodeGraphAuthoringRow::SetNodeParam { value, .. }) if param_input(value).is_some() => None,
+@@ -160,6 +192,28 @@
+ /// 🕹️ The one entry every route takes — `app_commands!`'s generated dispatch and the retained reducer alike: the decoded
+ /// rows name every entity they edit, so no route reads an ambient selection.
+ pub fn handle(payload: &NodeGraphEdit, doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
+-    apply_rows(doc, &rows(payload)?)
++    let (path, rows) = batch(payload)?;
++    let authoring = !path.is_empty() || rows.iter().any(|row| matches!(row, NodeGraphEditRow::Author(row) if !matches!(row, NodeGraphAuthoringRow::SetNodeParam { .. })));
++    if authoring {
++        authored_emit(doc, &path, &rows)
++    } else {
++        apply_rows(doc, &rows)
++    }
++}
++
++/// 🧩️ The emit of a batch that authors nodes or acts inside a cluster: one edit (a released drag one tool transaction) of
++/// the leaves, with what was adjusted as a host notice.
++fn authored_emit(doc: &ArtifactView<'_, Generation3dSnapshot>, path: &[String], rows: &[NodeGraphEditRow]) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
++    let authored = author(&doc.snapshot.host_snapshot, path, rows).map_err(|reason| Fault::from(format!("nodeGraphEdit refusal: {reason}")))?;
++    let gesture = rows.iter().find_map(|row| match row {
++        NodeGraphEditRow::Move(record) => Some(record.gesture_id.as_str()),
++        _ => None,
++    });
++    let mut emit: Emit<Generation3dMutation, Generation3dConfigMutation> = match gesture {
++        Some(gesture) => node_drag_emit(semio_s_artifact_procedural_3d_model::GENERATION3D_EDITOR_APP_ID, "nodeGraphEdit", doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str()), gesture, authored.leaves).into(),
++        None => Emit { artifact_mutations: authored.leaves, ..Default::default() },
++    };
++    emit.effects.extend(notice_message(&authored.notices).map(|message| Effect::Notify { message }));
++    Ok(emit)
+ }
+ 
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧩️authoring/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧩️authoring/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧩️authoring/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧩️authoring/🦀️.rs	2026-12-23 06:18:53
+@@ -0,0 +1,798 @@
++//! 🧩️ The authoring rows of `nodeGraphEdit` (duplicate, paste, grouping, moved wire ends, inserts) and every row acting inside a
++//! cluster: each is applied to a working copy of the level it names, and the difference lands as the id-keyed leaves of the
++//! document, so undo replays their inverses. What has a sensible answer is adjusted and reported; the rest is refused.
++
++use super::param_patch;
++use semio_framework_artifact_flow_flow::{FlowGui, FlowHostSnapshot, FlowNodeGui, NodeChrome, SynapseSpec, Widget, WidgetLayout};
++use semio_framework_diagnostic::notice::{notice_line, ItemNotice, Notice};
++use semio_framework_tool_machine::{NodeGraphAuthoringRow, NodeGraphEditRow, NodePortSide};
++use semio_framework_value::DslValue;
++use semio_os_flow::bridge::{neuron_to_exploded_widget, widget_to_inner_neuron};
++use semio_os_flow::neural::{Atom, ColdRetire, Dictionary, Neuron, Synapse, Tree, Value, INPUT_KIND, OUTPUT_KIND};
++use semio_os_flow::FlowHost;
++use semio_s_artifact_procedural_3d_model::{widget_id, with_host};
++use semio_s_artifact_procedural_3d_mut_synapses::{connect_synapse::ConnectSynapse, disconnect_synapse::DisconnectSynapse};
++use semio_s_artifact_procedural_3d_mut_widgets::{create_widget::CreateWidget, delete_widget::DeleteWidget, delete_widget_position::DeleteWidgetPosition, move_widget::MoveWidget, update_widget::UpdateWidget};
++use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
++use std::collections::{BTreeMap, BTreeSet};
++
++/// 🪜️ How far a duplicated or pasted copy steps aside.
++pub(super) const COPY_STEP: f64 = 24.0;
++const CLUSTER_KIND: &str = "cluster";
++
++/// 📦️ The leaves of one batch and what was adjusted to give them.
++pub struct Authored {
++    pub leaves: Vec<Generation3dMutation>,
++    pub notices: Vec<Notice>,
++}
++
++/// 📣️ The notices as one host message naming both languages; `None` without notices.
++pub fn notice_message(notices: &[Notice]) -> Option<String> {
++    let found: Vec<ItemNotice> = notices.iter().map(|notice| ItemNotice { item: Vec::new(), notice: notice.clone() }).collect();
++    Some(format!("en: {} | de: {}", notice_line(&found, "en")?, notice_line(&found, "de")?))
++}
++
++/// ✍️ Applies `rows` to the level `path` leads to in `document` and answers the leaves that turn the document into the result.
++pub fn author(document: &FlowHostSnapshot, path: &[String], rows: &[NodeGraphEditRow]) -> Result<Authored, String> {
++    let mut graph = document.clone();
++    let mut notices = Vec::new();
++    let result = enter(&mut graph, path, rows, &mut notices);
++    let leaves = result.map(|()| difference(document, &graph));
++    graph.retire_cold();
++    Ok(Authored { leaves: leaves?, notices })
++}
++
++fn enter(graph: &mut FlowHostSnapshot, path: &[String], rows: &[NodeGraphEditRow], notices: &mut Vec<Notice>) -> Result<(), String> {
++    let Some((head, rest)) = path.split_first() else {
++        let mut level = Level { graph, originals: &[], born: &mut Vec::new(), inside: false, notices };
++        return rows.iter().try_for_each(|row| level.apply(row));
++    };
++    let widget = graph.widgets.iter_mut().find(|widget| widget_id(widget) == head);
++    let Some(Widget::Cluster { tree, flow, .. }) = widget else {
++        return Err(format!("\"{head}\" is no cluster of this graph / \"{head}\" ist kein Cluster dieses Graphen"));
++    };
++    let mut inner = graph_of(tree, flow);
++    let mut born = Vec::new();
++    let result = if rest.is_empty() {
++        let mut level = Level { graph: &mut inner, originals: &tree.neurons, born: &mut born, inside: true, notices };
++        rows.iter().try_for_each(|row| level.apply(row))
++    } else {
++        enter(&mut inner, rest, rows, notices)
++    };
++    if result.is_ok() {
++        let next = tree_of(tree, flow, &inner, &born);
++        std::mem::replace(tree, next).retire_cold();
++        write_places(flow, &inner);
++    }
++    inner.retire_cold();
++    born.into_iter().for_each(ColdRetire::retire_cold);
++    result
++}
++
++//#region 🔖️Levels
++/// 📍️ The places a cluster keeps for the cluster `id` inside it, whose own entries are named `id/inner`.
++fn nested_places(places: &FlowGui, id: &str) -> FlowGui {
++    let mut nested = FlowGui { camera: places.camera.clone(), nodes: Default::default(), previews: Vec::new() };
++    let prefix = format!("{id}/");
++    for (key, node) in places.nodes.iter() {
++        if let Some(inner) = key.strip_prefix(&prefix) {
++            nested.nodes.insert(inner.to_string(), node.clone());
++        }
++    }
++    nested
++}
++
++/// 🧩️ The widget one inner operator shows as.
++fn inner_widget(neuron: &Neuron, places: &FlowGui) -> Widget {
++    match neuron.tree.as_deref() {
++        Some(tree) => {
++            let name = neuron.params.get("name").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).unwrap_or(neuron.id.as_str()).to_string();
++            Widget::Cluster { id: neuron.id.clone(), name, tree: tree.clone(), flow: nested_places(places, &neuron.id), params: Dictionary::new() }
++        }
++        None => neuron_to_exploded_widget(neuron),
++    }
++}
++
++/// 🗺️ The level a cluster body shows as: its operators as widgets, its wires and the places it stores.
++fn graph_of(tree: &Tree, places: &FlowGui) -> FlowHostSnapshot {
++    let mut graph = FlowHostSnapshot::default();
++    graph.replace_widgets(tree.neurons.iter().map(|neuron| inner_widget(neuron, places)).collect());
++    graph.synapses = tree.synapses.iter().map(|wire| SynapseSpec { id: wire.id.clone(), from: wire.from.clone(), to: wire.to.clone(), from_port: wire.from_port.clone(), to_port: wire.to_port.clone() }).collect();
++    for neuron in &tree.neurons {
++        if let Some(node) = places.nodes.get(&neuron.id) {
++            graph.layout.insert(neuron.id.clone(), node.layout.clone());
++        }
++    }
++    graph
++}
++
++fn neuron_of(widget: &Widget, original: Option<&Neuron>) -> Option<Neuron> {
++    match widget {
++        Widget::Cluster { id, name, tree, .. } => {
++            let params = original.map_or_else(Dictionary::new, |neuron| neuron.params.clone());
++            let params = params.insert("name", Value::Atom(Atom::String(name.clone())));
++            let kind = original.map_or(CLUSTER_KIND, |neuron| neuron.kind.as_str());
++            Some(Neuron { id: id.clone(), kind: kind.to_string(), params, tree: Some(Box::new(tree.clone())) })
++        }
++        _ => widget_to_inner_neuron(widget),
++    }
++}
++
++/// 💾️ The cluster body of an edited level; an operator the level did not touch keeps its original record.
++fn tree_of(original: &Tree, places: &FlowGui, graph: &FlowHostSnapshot, born: &[Neuron]) -> Tree {
++    let neurons = graph
++        .widgets
++        .iter()
++        .filter_map(|widget| {
++            let id = widget_id(widget);
++            if let Some(neuron) = born.iter().find(|neuron| neuron.id == id) {
++                return Some(neuron.clone());
++            }
++            let held = original.neurons.iter().find(|neuron| neuron.id == id);
++            if let Some(neuron) = held {
++                let shown = inner_widget(neuron, places);
++                let same = shown == *widget;
++                shown.retire_cold();
++                if same {
++                    return Some(neuron.clone());
++                }
++            }
++            neuron_of(widget, held)
++        })
++        .collect();
++    let synapses = graph.synapses.iter().map(|wire| Synapse { id: wire.id.clone(), from: wire.from.clone(), to: wire.to.clone(), from_port: wire.from_port.clone(), to_port: wire.to_port.clone() }).collect();
++    Tree { neurons, synapses }
++}
++
++fn write_places(places: &mut FlowGui, graph: &FlowHostSnapshot) {
++    let mut next = FlowGui { camera: places.camera.clone(), nodes: Default::default(), previews: places.previews.clone() };
++    for (id, layout) in graph.layout.iter() {
++        let chrome = places.nodes.get(id).map_or(NodeChrome::Plain { preview: true }, |node| node.chrome.clone());
++        next.nodes.insert(id.clone(), FlowNodeGui { layout: layout.clone(), chrome });
++    }
++    for widget in &graph.widgets {
++        if let Widget::Cluster { id, flow, .. } = widget {
++            for (inner, node) in flow.nodes.iter() {
++                next.nodes.insert(format!("{id}/{inner}"), node.clone());
++            }
++        }
++    }
++    std::mem::replace(places, next).retire_cold();
++}
++//#endregion 🔖️Levels
++
++/// 🆔️ `id` when it is free, else the first free `<stem>_<n>`, the stem being `id` without a trailing `_<n>`.
++fn free_id(id: &str, taken: impl Fn(&str) -> bool) -> String {
++    if !taken(id) {
++        return id.into();
++    }
++    let stem = id.rsplit_once('_').filter(|(_, serial)| !serial.is_empty() && serial.bytes().all(|byte| byte.is_ascii_digit())).map_or(id, |(stem, _)| stem);
++    (2u64..).map(|serial| format!("{stem}_{serial}")).find(|candidate| !taken(candidate)).unwrap_or_else(|| id.into())
++}
++
++fn renamed(mut widget: Widget, next: String) -> Widget {
++    match &mut widget {
++        Widget::Neuron { id, .. } | Widget::InputSlider { id, .. } | Widget::InputNote { id, .. } | Widget::InputImage { id, .. } | Widget::Variable { id, .. } | Widget::OutputPreview { id, .. } | Widget::OutputAction { id, .. } | Widget::OutputExport { id, .. } | Widget::Cluster { id, .. } => *id = next,
++    }
++    widget
++}
++
++/// 🧺️ The ids a level holds and the new names the copies took.
++struct Copies {
++    taken: BTreeSet<String>,
++    names: BTreeMap<String, String>,
++}
++
++impl Copies {
++    fn of(graph: &FlowHostSnapshot) -> Self {
++        Self { taken: graph.widgets.iter().map(|widget| widget_id(widget).to_string()).collect(), names: BTreeMap::new() }
++    }
++}
++
++/// 📥️ The widgets, wires and places of one pasted fragment and the offset that lands its corner on the target.
++struct Incoming {
++    widgets: Vec<Widget>,
++    wires: Vec<SynapseSpec>,
++    places: BTreeMap<String, (f64, f64)>,
++    offset: (f64, f64),
++}
++
++/// 📄️ The graph a pasted text holds; a text without nodes is refused.
++fn fragment_of(text: &str) -> Result<FlowHostSnapshot, String> {
++    let refusal = || "the pasted text holds no copied graph nodes / Der eingefügte Text enthält keine kopierten Graph-Knoten".to_string();
++    let fragment: FlowHostSnapshot = semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| refusal())?;
++    if fragment.widgets.is_empty() {
++        fragment.retire_cold();
++        return Err(refusal());
++    }
++    Ok(fragment)
++}
++
++fn corner_of(fragment: &FlowHostSnapshot) -> Option<(f64, f64)> {
++    fragment.layout.iter().fold(None, |corner: Option<(f64, f64)>, (_, layout)| Some(corner.map_or((layout.x, layout.y), |(x, y)| (x.min(layout.x), y.min(layout.y)))))
++}
++
++/// 📍️ The top-left corner of the pasted nodes (`None` when none has a place); a text without nodes is refused.
++pub(super) fn fragment_corner(text: &str) -> Result<Option<(f64, f64)>, String> {
++    let fragment = fragment_of(text)?;
++    let corner = corner_of(&fragment);
++    fragment.retire_cold();
++    Ok(corner)
++}
++
++fn incoming(text: &str, at: (f64, f64), inside: bool, notices: &mut Vec<Notice>) -> Result<Incoming, String> {
++    let mut fragment = fragment_of(text)?;
++    let corner = corner_of(&fragment).unwrap_or(at);
++    let mut seen = BTreeSet::new();
++    let mut widgets = Vec::new();
++    for widget in std::mem::take(&mut fragment.widgets) {
++        let id = widget_id(&widget).to_string();
++        if id.is_empty() || (inside && is_output(&widget)) || !seen.insert(id.clone()) {
++            notices.push(Notice::new("generation3d.graph.pasteSkipped", &[("subject", id.clone())], format!("Pasted node \"{id}\" was left out."), format!("Der eingefügte Knoten \"{id}\" wurde ausgelassen.")));
++            widget.retire_cold();
++        } else {
++            widgets.push(widget);
++        }
++    }
++    let places = widgets
++        .iter()
++        .enumerate()
++        .map(|(row, widget)| (widget_id(widget).to_string(), fragment.layout.get(widget_id(widget)).map_or((corner.0, corner.1 + row as f64 * 80.0), |layout| (layout.x, layout.y))))
++        .collect();
++    let wires = std::mem::take(&mut fragment.synapses);
++    fragment.retire_cold();
++    Ok(Incoming { widgets, wires, places, offset: (at.0 - corner.0, at.1 - corner.1) })
++}
++
++/// 🧭️ The cluster path to the level that holds a wanted node; the top level when it holds one or none does.
++pub(super) fn path_of(document: &FlowHostSnapshot, wanted: &dyn Fn(&str) -> bool) -> Vec<String> {
++    if document.widgets.iter().any(|widget| wanted(widget_id(widget))) {
++        return Vec::new();
++    }
++    for widget in &document.widgets {
++        if let Widget::Cluster { id, tree, .. } = widget {
++            if let Some(mut path) = path_in(tree, wanted) {
++                path.insert(0, id.clone());
++                return path;
++            }
++        }
++    }
++    Vec::new()
++}
++
++fn path_in(tree: &Tree, wanted: &dyn Fn(&str) -> bool) -> Option<Vec<String>> {
++    if tree.neurons.iter().any(|neuron| wanted(&neuron.id)) {
++        return Some(Vec::new());
++    }
++    tree.neurons.iter().find_map(|neuron| {
++        let mut path = path_in(neuron.tree.as_deref()?, wanted)?;
++        path.insert(0, neuron.id.clone());
++        Some(path)
++    })
++}
++
++/// 🗺️ A copy of the level `path` leads to; the caller retires it.
++pub(super) fn level_at(document: &FlowHostSnapshot, path: &[String]) -> Option<FlowHostSnapshot> {
++    let Some((head, rest)) = path.split_first() else {
++        return Some(document.clone());
++    };
++    let Widget::Cluster { tree, flow, .. } = document.widgets.iter().find(|widget| widget_id(widget) == head)? else {
++        return None;
++    };
++    let inner = graph_of(tree, flow);
++    let found = level_at(&inner, rest);
++    inner.retire_cold();
++    found
++}
++
++/// 🚪️ Whether a widget is an input or output port of the cluster around it.
++pub(super) fn is_cluster_port(widget: &Widget) -> bool {
++    matches!(widget, Widget::Neuron { neuron_kind, .. } if neuron_kind == INPUT_KIND || neuron_kind == OUTPUT_KIND)
++}
++
++fn is_output(widget: &Widget) -> bool {
++    matches!(widget, Widget::OutputPreview { .. } | Widget::OutputAction { .. } | Widget::OutputExport { .. })
++}
++
++fn hosted<R>(graph: &FlowHostSnapshot, body: impl FnOnce(&mut FlowHost) -> Result<R, String>) -> Result<R, String> {
++    with_host(graph, body).map_err(|error| error.into_message().to_string()).and_then(|result| result)
++}
++
++/// 🔁️ Whether a wire `from → to` closes a cycle over the wires of `graph`.
++fn closes_cycle(graph: &FlowHostSnapshot, from: &str, to: &str) -> bool {
++    let mut seen = BTreeSet::new();
++    let mut open = vec![to];
++    while let Some(widget) = open.pop() {
++        if widget == from {
++            return true;
++        }
++        if seen.insert(widget) {
++            open.extend(graph.synapses.iter().filter(|synapse| synapse.from == widget).map(|synapse| synapse.to.as_str()));
++        }
++    }
++    false
++}
++
++struct Level<'a> {
++    graph: &'a mut FlowHostSnapshot,
++    originals: &'a [Neuron],
++    born: &'a mut Vec<Neuron>,
++    inside: bool,
++    notices: &'a mut Vec<Notice>,
++}
++
++impl Level<'_> {
++    fn note(&mut self, code: &str, subject: &str, en: String, de: String) {
++        self.notices.push(Notice::new(code, &[("subject", subject.to_string())], en, de));
++    }
++
++    fn holds(&self, id: &str) -> bool {
++        self.graph.widgets.iter().any(|widget| widget_id(widget) == id)
++    }
++
++    fn boundary(&self, id: &str) -> Option<&str> {
++        self.originals.iter().chain(self.born.iter()).find(|neuron| neuron.id == id).map(|neuron| neuron.kind.as_str()).filter(|kind| *kind == INPUT_KIND || *kind == OUTPUT_KIND)
++    }
++
++    fn widget_ids(&self) -> Vec<String> {
++        self.graph.widgets.iter().map(|widget| widget_id(widget).to_string()).collect()
++    }
++
++    fn free_wire(&self) -> String {
++        (1u64..).map(|serial| format!("s{serial}")).find(|candidate| self.graph.synapses.iter().all(|wire| wire.id != *candidate)).unwrap_or_default()
++    }
++
++    /// 📍️ Where a node sits: its stored place, inside a cluster else the place the level view draws it at.
++    fn place(&self, id: &str) -> Option<(f64, f64)> {
++        if let Some(layout) = self.graph.layout.get(id) {
++            return Some((layout.x, layout.y));
++        }
++        if !self.inside {
++            return None;
++        }
++        let stored: Vec<(f64, f64)> = self.graph.layout.iter().map(|(_, layout)| (layout.x, layout.y)).collect();
++        let left = stored.iter().map(|at| at.0).reduce(f64::min).unwrap_or(0.0);
++        let right = stored.iter().map(|at| at.0).reduce(f64::max).unwrap_or(0.0);
++        let top = stored.iter().map(|at| at.1).reduce(f64::min).unwrap_or(0.0);
++        let side = self.boundary(id);
++        let row = self.graph.widgets.iter().map(widget_id).filter(|other| self.graph.layout.get(other).is_none() && self.boundary(other) == side).position(|other| other == id)?;
++        let x = match side {
++            Some(INPUT_KIND) => left - 220.0,
++            Some(_) => right + 220.0,
++            None => left,
++        };
++        Some((x, top + row as f64 * 80.0))
++    }
++
++    fn apply(&mut self, row: &NodeGraphEditRow) -> Result<(), String> {
++        match row {
++            NodeGraphEditRow::Connect { source_node_id, source_port_id, target_node_id, target_port_id } => {
++                self.connect((source_node_id, source_port_id), (target_node_id, target_port_id), None);
++            }
++            NodeGraphEditRow::Disconnect { synapse_id } => {
++                if !self.graph.synapses.iter().any(|wire| wire.id == *synapse_id) {
++                    self.note("generation3d.graph.wireMissing", synapse_id, format!("Wire \"{synapse_id}\" was already gone."), format!("Die Verbindung \"{synapse_id}\" war bereits entfernt."));
++                }
++                self.graph.synapses.retain(|wire| wire.id != *synapse_id);
++            }
++            NodeGraphEditRow::Move(record) => {
++                for id in &record.node_ids {
++                    if let Some((x, y)) = self.place(id).filter(|_| self.holds(id) && record.moves()) {
++                        self.graph.layout.insert(id.clone(), WidgetLayout { x: x + record.dx, y: y + record.dy });
++                    }
++                }
++            }
++            NodeGraphEditRow::SetSlider { widget_id: id, value: next } => {
++                for widget in &mut self.graph.widgets {
++                    if let Widget::InputSlider { id: held, value, .. } = widget {
++                        if held == id {
++                            *value = *next;
++                        }
++                    }
++                }
++            }
++            NodeGraphEditRow::InsertPort { node_id, side, index } => self.insert_port(node_id, *side == NodePortSide::Input, *index as usize),
++            NodeGraphEditRow::Delete { node_ids, synapse_ids } => self.delete(node_ids, synapse_ids),
++            NodeGraphEditRow::Author(row) => match row {
++                NodeGraphAuthoringRow::Paste { text, x, y } => self.paste(text, (*x, *y))?,
++                NodeGraphAuthoringRow::Duplicate { node_ids } => self.duplicate(node_ids),
++                NodeGraphAuthoringRow::MakeCluster { node_ids, name } => self.group(node_ids, name)?,
++                NodeGraphAuthoringRow::DissolveCluster { node_id } => self.ungroup(node_id)?,
++                NodeGraphAuthoringRow::RenameCluster { node_id, name } => self.set_param(node_id, "name", &DslValue::String(name.clone()))?,
++                NodeGraphAuthoringRow::SetNodeParam { node_id, key, value } => self.set_param(node_id, key, value)?,
++                NodeGraphAuthoringRow::Reconnect { synapse_id, source_node_id, source_port_id, target_node_id, target_port_id } => {
++                    self.reconnect(synapse_id, (source_node_id, source_port_id), (target_node_id, target_port_id));
++                }
++                NodeGraphAuthoringRow::Insert { kind, neuron_kind, x, y } => {
++                    self.insert(kind, neuron_kind, (*x, *y))?;
++                }
++                NodeGraphAuthoringRow::InsertWired { neuron_kind, x, y, node_id, port_id, from_output, new_port_id } => {
++                    let id = self.insert("neuron", neuron_kind, (*x, *y))?;
++                    let (end, added) = ((node_id.as_str(), port_id.as_str()), (id.as_str(), new_port_id.as_str()));
++                    let (from, to) = if *from_output { (end, added) } else { (added, end) };
++                    self.connect(from, to, None);
++                }
++            },
++        }
++        Ok(())
++    }
++
++    //#region 🔖️Wires
++    /// 🔌️ Draws one wire, displacing whatever fed its target port; a wire the graph cannot hold is left out and reported.
++    fn connect(&mut self, from: (&str, &str), to: (&str, &str), keep_id: Option<&str>) -> bool {
++        let subject = format!("{}:{} -> {}:{}", from.0, from.1, to.0, to.1);
++        let port = |level: &Self, (node, port): (&str, &str)| (node.to_string(), if level.boundary(node).is_some() { String::new() } else { port.to_string() });
++        let (source, target) = (port(self, from), port(self, to));
++        if !self.holds(&source.0) || !self.holds(&target.0) {
++            self.note("generation3d.graph.wireEndMissing", &subject, format!("{subject} was not wired: a node no longer exists."), format!("{subject} wurde nicht verbunden: ein Knoten existiert nicht mehr."));
++            return false;
++        }
++        if self.graph.synapses.iter().any(|wire| wire.from == source.0 && wire.from_port == source.1 && wire.to == target.0 && wire.to_port == target.1) {
++            return false;
++        }
++        let impossible = source.0 == target.0 || self.boundary(&source.0) == Some(OUTPUT_KIND) || self.boundary(&target.0) == Some(INPUT_KIND) || closes_cycle(self.graph, &source.0, &target.0);
++        let drawn = if impossible {
++            Err("cycle or direction".to_string())
++        } else if self.inside {
++            Ok(self.free_wire())
++        } else {
++            hosted(self.graph, |host| host.connect_ports(&source.0, &source.1, &target.0, &target.1).map_err(|error| error.to_string()))
++        };
++        let Ok(drawn) = drawn else {
++            self.note("generation3d.graph.wireRefused", &subject, format!("{subject} was not wired: the two ports cannot be joined."), format!("{subject} wurde nicht verbunden: die beiden Anschlüsse passen nicht zusammen."));
++            return false;
++        };
++        self.graph.synapses.retain(|wire| !(wire.to == target.0 && wire.to_port == target.1));
++        let id = keep_id.map(str::to_string).unwrap_or_else(|| if self.graph.synapses.iter().any(|wire| wire.id == drawn) { self.free_wire() } else { drawn });
++        self.graph.synapses.push(SynapseSpec { id, from: source.0, to: target.0, from_port: source.1, to_port: target.1 });
++        true
++    }
++
++    fn reconnect(&mut self, id: &str, from: (&str, &str), to: (&str, &str)) {
++        let Some(at) = self.graph.synapses.iter().position(|wire| wire.id == id) else {
++            self.note("generation3d.graph.wireMissing", id, format!("Wire \"{id}\" was already gone; a new one was drawn."), format!("Die Verbindung \"{id}\" war bereits entfernt; eine neue wurde gezogen."));
++            self.connect(from, to, None);
++            return;
++        };
++        let old = self.graph.synapses.remove(at);
++        if self.connect(from, to, Some(&old.id)) {
++            if let Some(wire) = self.graph.synapses.pop() {
++                let at = at.min(self.graph.synapses.len());
++                self.graph.synapses.insert(at, wire);
++            }
++        } else {
++            let at = at.min(self.graph.synapses.len());
++            self.graph.synapses.insert(at, old);
++        }
++    }
++
++    fn insert_port(&mut self, id: &str, input: bool, index: usize) {
++        let rebuilt = hosted(self.graph, |host| {
++            if input { host.add_input_port(id, index) } else { host.add_output_port(id, index) }.map_err(|error| error.to_string())?;
++            let widget = host.host_snapshot.widgets.iter().find(|widget| widget_id(widget) == id).cloned().ok_or_else(|| "the host lost the node".to_string())?;
++            let wires: Vec<SynapseSpec> = host.host_snapshot.synapses.iter().filter(|wire| wire.from == id || wire.to == id).cloned().collect();
++            Ok((widget, wires))
++        });
++        match rebuilt {
++            Ok((widget, wires)) => {
++                for after in wires {
++                    if let Some(held) = self.graph.synapses.iter_mut().find(|wire| wire.id == after.id) {
++                        *held = after;
++                    }
++                }
++                self.put(widget);
++            }
++            Err(_) => self.note("generation3d.graph.portFixed", id, format!("\"{id}\" takes no further port."), format!("\"{id}\" nimmt keinen weiteren Anschluss auf.")),
++        }
++    }
++    //#endregion 🔖️Wires
++
++    //#region 🔖️Nodes
++    fn put(&mut self, next: Widget) {
++        match self.graph.widgets.iter_mut().find(|widget| widget_id(widget) == widget_id(&next)) {
++            Some(held) => std::mem::replace(held, next).retire_cold(),
++            None => next.retire_cold(),
++        }
++    }
++
++    fn delete(&mut self, node_ids: &[String], synapse_ids: &[String]) {
++        let (gone, kept): (Vec<Widget>, Vec<Widget>) = std::mem::take(&mut self.graph.widgets).into_iter().partition(|widget| node_ids.iter().any(|id| id == widget_id(widget)));
++        self.graph.widgets = kept;
++        let gone_ids: BTreeSet<String> = gone.iter().map(|widget| widget_id(widget).to_string()).collect();
++        gone.into_iter().for_each(Widget::retire_cold);
++        self.graph.synapses.retain(|wire| !gone_ids.contains(&wire.from) && !gone_ids.contains(&wire.to) && !synapse_ids.contains(&wire.id));
++        for id in &gone_ids {
++            self.graph.layout.remove(id);
++        }
++    }
++
++    fn set_param(&mut self, id: &str, key: &str, value: &DslValue) -> Result<(), String> {
++        let (text, number) = (value.as_str().map(str::to_string), value.as_f64().filter(|number| number.is_finite()));
++        let mut operator = false;
++        let set = self.graph.widgets.iter_mut().find(|widget| widget_id(widget) == id).is_some_and(|widget| match widget {
++            Widget::InputSlider { label, value, min, max, step, .. } => match (key, number, text.as_ref()) {
++                ("value", Some(next), _) => { *value = next; true }
++                ("min", Some(next), _) => { *min = next; true }
++                ("max", Some(next), _) => { *max = next; true }
++                ("step", Some(next), _) => { *step = next; true }
++                ("label", _, Some(next)) => { label.clone_from(next); true }
++                _ => false,
++            },
++            Widget::InputNote { text: held, .. } => text.as_ref().filter(|_| matches!(key, "value" | "text")).map(|next| held.clone_from(next)).is_some(),
++            Widget::InputImage { src, .. } => text.as_ref().filter(|_| matches!(key, "dataUrl" | "src")).map(|next| src.clone_from(next)).is_some(),
++            Widget::Variable { name, schema, .. } => match (key, text.as_ref()) {
++                ("name", Some(next)) => { name.clone_from(next); true }
++                ("schema", Some(next)) => { schema.clone_from(next); true }
++                _ => false,
++            },
++            Widget::Cluster { name, .. } => text.as_ref().filter(|_| key == "name").map(|next| name.clone_from(next)).is_some(),
++            Widget::Neuron { .. } => {
++                operator = true;
++                true
++            }
++            _ => false,
++        });
++        let set = match (set && operator, param_patch(key, value)) {
++            (false, _) => set,
++            (true, Err(_)) => false,
++            (true, Ok(patch)) => {
++                let widget = hosted(self.graph, |host| {
++                    host.set_neuron_params(id, &patch).map_err(|error| error.to_string())?;
++                    host.host_snapshot.widgets.iter().find(|widget| widget_id(widget) == id).cloned().ok_or_else(|| "the host lost the node".to_string())
++                })?;
++                self.put(widget);
++                true
++            }
++        };
++        if !set {
++            let subject = format!("{id}.{key}");
++            self.note("generation3d.graph.paramUnchanged", &subject, format!("{subject} was not changed: the node takes no such value."), format!("{subject} wurde nicht geändert: der Knoten nimmt keinen solchen Wert an."));
++        }
++        Ok(())
++    }
++
++    /// ➕️ Adds one node at `position` and answers its id.
++    fn insert(&mut self, kind: &str, neuron_kind: &str, position: (f64, f64)) -> Result<String, String> {
++        let boundary = match kind {
++            "clusterInput" => Some(("__in_", "input", INPUT_KIND)),
++            "clusterOutput" => Some(("__out_", "output", OUTPUT_KIND)),
++            _ => None,
++        };
++        let id = if let Some((id_prefix, channel_prefix, boundary_kind)) = boundary {
++            if !self.inside {
++                return Err("inputs and outputs are added inside a cluster / Ein- und Ausgänge werden innerhalb eines Clusters hinzugefügt".into());
++            }
++            let channel_taken = |channel: &str| self.originals.iter().chain(self.born.iter()).any(|neuron| neuron.params.get("channel").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()) == Some(channel));
++            let serial = (1u64..).find(|serial| !self.holds(&format!("{id_prefix}{serial}")) && !channel_taken(&format!("{channel_prefix}{serial}"))).unwrap_or(1);
++            let params = Dictionary::new().insert("channel", Value::Atom(Atom::String(format!("{channel_prefix}{serial}")))).insert("operators", Value::Atom(Atom::String("dictionary".into())));
++            let neuron = Neuron::with_kind(format!("{id_prefix}{serial}"), boundary_kind, params);
++            let widget = neuron_to_exploded_widget(&neuron);
++            let id = neuron.id.clone();
++            self.born.push(neuron);
++            self.graph.widgets.push(widget);
++            id
++        } else {
++            if self.inside && matches!(kind, "outputPreview" | "outputAction" | "outputExport") {
++                return Err("an output node cannot live inside a cluster / Ein Ausgabeknoten kann nicht in einem Cluster liegen".into());
++            }
++            let mut entries = vec![("kind".to_string(), DslValue::String(kind.into()))];
++            if !neuron_kind.is_empty() {
++                entries.push(("neuronKind".to_string(), DslValue::String(neuron_kind.into())));
++            }
++            let descriptor = semio_framework_pack_json::to_json_string(&DslValue::object(entries));
++            let widget = hosted(self.graph, |host| {
++                let id = host.add_widget(&descriptor, position.0, position.1).map_err(|error| error.to_string())?;
++                host.host_snapshot.widgets.iter().find(|widget| widget_id(widget) == id).cloned().ok_or_else(|| "the host added no node".to_string())
++            })?;
++            let id = widget_id(&widget).to_string();
++            self.graph.widgets.push(widget);
++            id
++        };
++        self.graph.layout.insert(id.clone(), WidgetLayout { x: position.0, y: position.1 });
++        Ok(id)
++    }
++    //#endregion 🔖️Nodes
++
++    //#region 🔖️Copies
++    /// 📋️ Adds copies of `widgets` under free ids at `places` moved by `offset`, with the wires running between two of them.
++    fn add_copies(&mut self, widgets: Vec<Widget>, wires: &[SynapseSpec], places: &BTreeMap<String, (f64, f64)>, offset: (f64, f64)) {
++        let mut copies = Copies::of(self.graph);
++        self.place_copies(widgets.into_iter(), places, offset, &mut copies);
++        self.wire_copies(wires, &copies);
++    }
++
++    fn place_copies(&mut self, widgets: impl Iterator<Item = Widget>, places: &BTreeMap<String, (f64, f64)>, offset: (f64, f64), copies: &mut Copies) {
++        for widget in widgets {
++            let old = widget_id(&widget).to_string();
++            let next = free_id(&old, |candidate| copies.taken.contains(candidate));
++            if let Some((x, y)) = places.get(&old) {
++                self.graph.layout.insert(next.clone(), WidgetLayout { x: x + offset.0, y: y + offset.1 });
++            }
++            self.graph.widgets.push(renamed(widget, next.clone()));
++            copies.taken.insert(next.clone());
++            copies.names.insert(old, next);
++        }
++    }
++
++    fn wire_copies(&mut self, wires: &[SynapseSpec], copies: &Copies) {
++        let used: BTreeSet<String> = self.graph.synapses.iter().map(|wire| wire.id.clone()).collect();
++        let mut serial = 0u64;
++        for wire in wires {
++            if let (Some(from), Some(to)) = (copies.names.get(&wire.from), copies.names.get(&wire.to)) {
++                serial += 1;
++                while used.contains(&format!("s{serial}")) {
++                    serial += 1;
++                }
++                self.graph.synapses.push(SynapseSpec { id: format!("s{serial}"), from: from.clone(), to: to.clone(), from_port: wire.from_port.clone(), to_port: wire.to_port.clone() });
++            }
++        }
++    }
++
++    fn duplicate(&mut self, node_ids: &[String]) {
++        let chosen: Vec<Widget> = self.graph.widgets.iter().filter(|widget| node_ids.iter().any(|id| id == widget_id(widget)) && self.boundary(widget_id(widget)).is_none()).cloned().collect();
++        if chosen.len() < node_ids.len() {
++            let skipped = (node_ids.len() - chosen.len()).to_string();
++            self.note("generation3d.graph.duplicateSkipped", &skipped, format!("{skipped} node(s) were not duplicated: they are cluster ports or no longer exist."), format!("{skipped} Knoten wurden nicht dupliziert: es sind Cluster-Anschlüsse oder sie existieren nicht mehr."));
++        }
++        let places: BTreeMap<String, (f64, f64)> = chosen.iter().filter_map(|widget| self.place(widget_id(widget)).map(|at| (widget_id(widget).to_string(), at))).collect();
++        let wires = self.graph.synapses.clone();
++        self.add_copies(chosen, &wires, &places, (COPY_STEP, COPY_STEP));
++    }
++
++    fn paste(&mut self, text: &str, at: (f64, f64)) -> Result<(), String> {
++        let Incoming { widgets, wires, places, offset } = incoming(text, at, self.inside, self.notices)?;
++        self.add_copies(widgets, &wires, &places, offset);
++        Ok(())
++    }
++    //#endregion 🔖️Copies
++
++    //#region 🔖️Clusters
++    /// 🪢️ Takes the host's grouped or exploded graph: surviving nodes keep their records and places, and a wire between two of
++    /// them that the host did not carry over is kept.
++    fn adopt(&mut self, mut after: FlowHostSnapshot, replaced: &[String]) {
++        for widget in &mut after.widgets {
++            let id = widget_id(widget).to_string();
++            if let Some(held) = self.graph.widgets.iter().find(|held| widget_id(held) == id && !replaced.contains(&id)) {
++                std::mem::replace(widget, held.clone()).retire_cold();
++            }
++        }
++        for (id, layout) in self.graph.layout.iter() {
++            if !replaced.iter().any(|gone| gone == id) {
++                after.layout.insert(id.clone(), layout.clone());
++            }
++        }
++        for wire in &self.graph.synapses {
++            let kept = !replaced.contains(&wire.from) && !replaced.contains(&wire.to);
++            if kept && !after.synapses.iter().any(|held| held.id == wire.id) {
++                after.synapses.push(wire.clone());
++            }
++        }
++        std::mem::replace(self.graph, after).retire_cold();
++    }
++
++    fn group(&mut self, node_ids: &[String], name: &str) -> Result<(), String> {
++        let eligible: Vec<String> = node_ids
++            .iter()
++            .filter(|id| self.boundary(id).is_none() && self.graph.widgets.iter().any(|widget| widget_id(widget) == id.as_str() && !is_output(widget) && !matches!(widget, Widget::Cluster { .. })))
++            .cloned()
++            .collect();
++        if eligible.len() < node_ids.len() {
++            let skipped = (node_ids.len() - eligible.len()).to_string();
++            self.note("generation3d.graph.groupSkipped", &skipped, format!("{skipped} node(s) stayed outside the group: outputs, clusters, cluster ports and missing nodes are not grouped."), format!("{skipped} Knoten blieben außerhalb der Gruppe: Ausgaben, Cluster, Cluster-Anschlüsse und fehlende Knoten werden nicht gruppiert."));
++        }
++        if eligible.len() < 2 {
++            self.note("generation3d.graph.groupTooSmall", name, "Nothing was grouped: a group needs two nodes.".into(), "Nichts wurde gruppiert: eine Gruppe braucht zwei Knoten.".into());
++            return Ok(());
++        }
++        let (cluster_id, mut after) = hosted(self.graph, |host| {
++            let id = host.collapse_selection(&eligible).map_err(|error| error.to_string())?;
++            Ok((id, host.host_snapshot.clone()))
++        })?;
++        if !name.is_empty() {
++            for widget in &mut after.widgets {
++                if let Widget::Cluster { id, name: held, .. } = widget {
++                    if *id == cluster_id {
++                        *held = name.to_string();
++                    }
++                }
++            }
++        }
++        self.adopt(after, &eligible);
++        Ok(())
++    }
++
++    fn ungroup(&mut self, cluster_id: &str) -> Result<(), String> {
++        let Some(Widget::Cluster { tree, flow, .. }) = self.graph.widgets.iter().find(|widget| widget_id(widget) == cluster_id) else {
++            self.note("generation3d.graph.notACluster", cluster_id, format!("\"{cluster_id}\" is no cluster; nothing was ungrouped."), format!("\"{cluster_id}\" ist kein Cluster; nichts wurde aufgelöst."));
++            return Ok(());
++        };
++        let nested: Vec<Widget> = tree.neurons.iter().filter(|neuron| neuron.tree.is_some()).map(|neuron| renamed(inner_widget(neuron, flow), format!("{cluster_id}/{}", neuron.id))).collect();
++        let exploded = hosted(self.graph, |host| {
++            host.explode_cluster(cluster_id).map_err(|error| error.to_string())?;
++            Ok(host.host_snapshot.clone())
++        });
++        let mut after = match exploded {
++            Ok(after) => after,
++            Err(error) => {
++                nested.into_iter().for_each(Widget::retire_cold);
++                return Err(error);
++            }
++        };
++        for widget in nested {
++            match after.widgets.iter_mut().find(|held| widget_id(held) == widget_id(&widget)) {
++                Some(held) => std::mem::replace(held, widget).retire_cold(),
++                None => widget.retire_cold(),
++            }
++        }
++        let prefix = format!("{cluster_id}/");
++        let restored: Vec<String> = after.widgets.iter().map(|widget| widget_id(widget).to_string()).filter(|id| id.starts_with(&prefix)).collect();
++        let mut taken = self.widget_ids();
++        for old in restored {
++            let next = free_id(&old[prefix.len()..], |candidate| taken.iter().any(|id| id == candidate));
++            taken.push(next.clone());
++            if let Some(at) = after.widgets.iter().position(|widget| widget_id(widget) == old) {
++                let widget = after.widgets.remove(at);
++                after.widgets.insert(at, renamed(widget, next.clone()));
++            }
++            if let Some(layout) = after.layout.get(&old).cloned() {
++                after.layout.remove(&old);
++                after.layout.insert(next.clone(), layout);
++            }
++            for wire in &mut after.synapses {
++                if wire.from == old {
++                    wire.from.clone_from(&next);
++                }
++                if wire.to == old {
++                    wire.to.clone_from(&next);
++                }
++            }
++        }
++        self.adopt(after, &[cluster_id.to_string()]);
++        Ok(())
++    }
++    //#endregion 🔖️Clusters
++}
++
++/// ↔️ The leaves that turn `before` into `after`, in an order every leaf applies in: wires cut, nodes removed, nodes added
++/// and replaced, nodes placed, wires drawn.
++fn difference(before: &FlowHostSnapshot, after: &FlowHostSnapshot) -> Vec<Generation3dMutation> {
++    let mut leaves: Vec<Generation3dMutation> = Vec::new();
++    for wire in &before.synapses {
++        if !after.synapses.contains(wire) {
++            leaves.push(Generation3dMutation::DisconnectSynapse(DisconnectSynapse { id: wire.id.clone() }));
++        }
++    }
++    let survives = |id: &str| after.widgets.iter().any(|widget| widget_id(widget) == id);
++    for widget in &before.widgets {
++        let id = widget_id(widget);
++        if !survives(id) {
++            if before.layout.get(id).is_some() {
++                leaves.push(Generation3dMutation::DeleteWidgetPosition(DeleteWidgetPosition { id: id.to_string() }));
++            }
++            leaves.push(Generation3dMutation::DeleteWidget(DeleteWidget { id: id.to_string() }));
++        }
++    }
++    for (at, widget) in after.widgets.iter().enumerate() {
++        match before.widgets.iter().find(|held| widget_id(held) == widget_id(widget)) {
++            None => leaves.push(Generation3dMutation::CreateWidget(CreateWidget { index: at, widget: widget.clone() })),
++            Some(held) if held != widget => leaves.push(Generation3dMutation::UpdateWidget(UpdateWidget { widget: widget.clone() })),
++            Some(_) => {}
++        }
++    }
++    for (id, layout) in after.layout.iter() {
++        if before.layout.get(id) != Some(layout) && survives(id) {
++            leaves.push(Generation3dMutation::MoveWidget(MoveWidget { id: id.clone(), layout: layout.clone() }));
++        }
++    }
++    for (id, _) in before.layout.iter() {
++        if after.layout.get(id).is_none() && survives(id) {
++            leaves.push(Generation3dMutation::DeleteWidgetPosition(DeleteWidgetPosition { id: id.clone() }));
++        }
++    }
++    for (at, wire) in after.synapses.iter().enumerate() {
++        if !before.synapses.contains(wire) {
++            leaves.push(Generation3dMutation::ConnectSynapse(ConnectSynapse { index: at, synapse: wire.clone() }));
++        }
++    }
++    leaves
++}
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/📋️clipboard.test.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/📋️clipboard.test.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/📋️clipboard.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/📋️clipboard.test.ts	2026-12-23 06:18:53
+@@ -0,0 +1,54 @@
++/** 🔮️ `graphlib` as the independent model of the `🧫️clipboard` cases: a copy is the subgraph induced by the selected nodes, a paste adds it under free ids, a cut removes the selected nodes and wires. */
++import { describe, expect, test } from "bun:test";
++import { Graph } from "graphlib";
++import fixture from "../🧫️clipboard/🔣️.json";
++
++const free = (id: string, taken: Set<string>) => {
++  if (!taken.has(id)) return id;
++  const stem = id.replace(/_\d+$/, "");
++  let serial = 2;
++  while (taken.has(`${stem}_${serial}`)) serial++;
++  return `${stem}_${serial}`;
++};
++
++const documentGraph = () => {
++  const graph = new Graph({ multigraph: true });
++  fixture.document.widgets.forEach((widget) => graph.setNode(widget.id));
++  fixture.document.synapses.forEach((wire) => graph.setEdge(wire.from, wire.to, `${wire.from}:${wire.fromPort}>${wire.to}:${wire.toPort}`, wire.id));
++  return graph;
++};
++
++const read = (graph: Graph) => ({ nodes: graph.nodes().sort(), wires: graph.edges().map((edge) => graph.edge(edge) as string).sort() });
++
++describe("generation3d clipboard", () => {
++  for (const row of fixture.cases) {
++    test(row.id, () => {
++      const selected = new Set(row.selected.map((id) => id.split(/[#@]/)[0]!));
++      const source = documentGraph();
++      const nodes = source.nodes().filter((id) => selected.has(id));
++      const held = source.edges().filter((edge) => nodes.includes(edge.v) && nodes.includes(edge.w));
++      if (row.copy) {
++        expect({ nodes: [...nodes].sort(), wires: held.map((edge) => source.edge(edge) as string).sort() }).toEqual(row.copy);
++        const target = documentGraph();
++        const taken = new Set(target.nodes());
++        const names = new Map<string, string>();
++        for (const id of nodes) {
++          names.set(id, free(id, taken));
++          taken.add(names.get(id)!);
++          target.setNode(names.get(id)!);
++        }
++        for (const edge of held) {
++          const label = (source.edge(edge) as string).replace(`${edge.v}:`, `${names.get(edge.v)}:`).replace(`>${edge.w}:`, `>${names.get(edge.w)}:`);
++          target.setEdge(names.get(edge.v)!, names.get(edge.w)!, label, `copy-${edge.name}`);
++        }
++        expect(read(target)).toEqual(row.paste!);
++      } else {
++        expect(nodes).toEqual([]);
++      }
++      const cut = documentGraph();
++      cut.edges().filter((edge) => selected.has(edge.name!)).forEach((edge) => cut.removeEdge(edge));
++      nodes.forEach((id) => cut.removeNode(id));
++      expect(read(cut)).toEqual(row.cut);
++    });
++  }
++});
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/🟦️.test.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/🟦️.test.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/🟦️.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/🟦️.test.ts	2026-12-23 06:18:53
+@@ -0,0 +1,89 @@
++/** 🔮️ Independent model of the `🧫️graph-authoring` cases over `graphlib`: duplicate, paste, reconnect and the edits inside a cluster give the nodes and wires the guest is held to. */
++import { describe, expect, test } from "bun:test";
++import { alg, Graph } from "graphlib";
++import fixture from "../🧫️graph-authoring/🔣️.json";
++
++type Wire = { from: string; to: string; fromPort: string; toPort: string; id?: string };
++type Level = { nodes: string[]; wires: Wire[] };
++
++const line = (wire: Wire) => `${wire.from}:${wire.fromPort}>${wire.to}:${wire.toPort}`;
++
++const free = (id: string, taken: Set<string>) => {
++  if (!taken.has(id)) return id;
++  const stem = id.replace(/_\d+$/, "");
++  let serial = 2;
++  while (taken.has(`${stem}_${serial}`)) serial++;
++  return `${stem}_${serial}`;
++};
++
++const copy = (level: Level, ids: string[], source: Level) => {
++  const names = new Map<string, string>();
++  const taken = new Set(level.nodes);
++  for (const id of ids.filter((id) => source.nodes.includes(id))) {
++    names.set(id, free(id, taken));
++    taken.add(names.get(id)!);
++  }
++  const copies = source.wires.filter((wire) => names.has(wire.from) && names.has(wire.to)).map((wire) => ({ ...wire, from: names.get(wire.from)!, to: names.get(wire.to)! }));
++  level.nodes.push(...names.values());
++  level.wires.push(...copies);
++};
++
++const acyclic = (level: Level) => {
++  const graph = new Graph({ multigraph: true });
++  level.nodes.forEach((node) => graph.setNode(node));
++  level.wires.forEach((wire, index) => graph.setEdge(wire.from, wire.to, true, String(index)));
++  return alg.isAcyclic(graph);
++};
++
++const connect = (level: Level, wire: Wire) => {
++  const next = { nodes: level.nodes, wires: [...level.wires.filter((held) => !(held.to === wire.to && held.toPort === wire.toPort)), wire] };
++  if (!level.nodes.includes(wire.from) || !level.nodes.includes(wire.to) || !acyclic(next)) return false;
++  level.wires = next.wires;
++  return true;
++};
++
++const apply = (level: Level, row: any, inside: boolean) => {
++  if (row.operation === "duplicate") copy(level, row.nodeIds, { nodes: [...level.nodes], wires: [...level.wires] });
++  if (row.operation === "paste") {
++    const pasted = JSON.parse(row.text);
++    copy(level, pasted.widgets.map((widget: any) => widget.id), { nodes: pasted.widgets.map((widget: any) => widget.id), wires: pasted.synapses });
++  }
++  const end = (id: string, port: string) => (inside && /^__(in|out)_/.test(id) ? "" : port);
++  if (row.operation === "connect" || row.operation === "reconnect") {
++    const old = level.wires.find((wire) => wire.id === row.synapseId);
++    level.wires = level.wires.filter((wire) => wire !== old);
++    const wire = { id: row.synapseId, from: row.sourceNodeId, to: row.targetNodeId, fromPort: end(row.sourceNodeId, row.sourcePortId), toPort: end(row.targetNodeId, row.targetPortId) };
++    if (!connect(level, wire) && old) level.wires.push(old);
++  }
++  if (row.operation === "delete") {
++    level.nodes = level.nodes.filter((node) => !row.nodeIds.includes(node));
++    level.wires = level.wires.filter((wire) => !row.nodeIds.includes(wire.from) && !row.nodeIds.includes(wire.to) && !row.synapseIds.includes(wire.id));
++  }
++  if (row.operation === "insert" && row.kind === "clusterInput") {
++    let serial = 1;
++    while (level.nodes.includes(`__in_${serial}`)) serial++;
++    level.nodes.push(`__in_${serial}`);
++  }
++};
++
++describe("graph authoring cases", () => {
++  for (const scenario of fixture.cases as any[]) {
++    if (scenario.refused) continue;
++    test(scenario.id, () => {
++      const document: Level = { nodes: scenario.before.widgets.map((widget: any) => widget.id), wires: scenario.before.synapses.map((wire: any) => ({ ...wire })) };
++      let inner: Level | undefined;
++      if (scenario.path) {
++        const tree = scenario.before.widgets.find((widget: any) => widget.id === scenario.path[0]).tree;
++        inner = { nodes: tree.neurons.map((neuron: any) => neuron.id), wires: tree.synapses.map((wire: any) => ({ ...wire })) };
++      }
++      scenario.operations.forEach((row: any) => apply(inner ?? document, row, inner !== undefined));
++      expect([...document.nodes].sort()).toEqual(scenario.expect.nodes);
++      expect(document.wires.map(line).sort()).toEqual(scenario.expect.wires);
++      expect(acyclic(document)).toBe(true);
++      if (inner) {
++        expect([...inner.nodes].sort()).toEqual(scenario.expect.inner.nodes);
++        expect(inner.wires.map(line).sort()).toEqual(scenario.expect.inner.wires);
++      }
++    });
++  }
++});
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs	2026-12-15 21:37:48
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 06:18:53
+@@ -14,6 +14,7 @@
+ use semio_plugin::PluginApp;
+ #[cfg(test)] use semio_framework::kernel::UiDirtyScope;
+ #[cfg(test)] use semio_framework_artifact_flow_flow::FlowHostSnapshot;
++#[cfg(test)] use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
+ 
+ const SLIDER_GESTURE_FIXTURE_JSON: &str = include_str!("../../../../../🧪️tests/🧫️fixtures/🎚️slider-gesture.json");
+ 
+@@ -240,3 +241,163 @@
+     assert_eq!(edit_rows(&mut app).await.len() - before, 1, "one delete row, one edit");
+ }
+ //#endregion 🔗️EditRows
++
++//#region 🧩️Authoring
++/// ⚖️ LAW (language-agnostic `🧫️graph-authoring`, independently modelled by `🔬️oracle`): every authoring row, at the top level
++/// and inside a cluster, gives the nodes, wires and notices the case names, every leaf applies, and the leaves' inverses
++/// replayed backwards restore the document exactly.
++#[test]
++fn authoring_rows_edit_and_undo_as_the_fixture_says() {
++    use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
++    use semio_s_artifact_procedural_3d_mutations::{central_apply::apply_generation3d_mutation, inverse_generation3d_mutation};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️graph-authoring/🔣️.json")).expect("graph authoring fixture");
++    let wires = |synapses: &[semio_framework_artifact_flow_flow::SynapseSpec]| {
++        let mut rows: Vec<String> = synapses.iter().map(|wire| format!("{}:{}>{}:{}", wire.from, wire.from_port, wire.to, wire.to_port)).collect();
++        rows.sort();
++        rows
++    };
++    let expected = |value: &serde_json::Value| value.as_array().expect("list").iter().map(|row| row.as_str().expect("text").to_string()).collect::<Vec<_>>();
++    for case in fixture["cases"].as_array().expect("cases") {
++        let id = case["id"].as_str().expect("case id");
++        let decode = || semio_framework_pack_json::from_json_str::<FlowHostSnapshot>(&case["before"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("case document");
++        let path = case.get("path").map(|path| expected(path)).unwrap_or_default();
++        let batch = serde_json::json!({ "path": path, "operations": case["operations"] });
++        let payload = NodeGraphEdit { operations_json: if path.is_empty() { case["operations"].to_string() } else { batch.to_string() } };
++        let (path, rows) = semio_s_artifact_procedural_3d_node_graph_edit::batch(&payload).expect("rows decode");
++        let before = decode();
++        let authored = author(&before, &path, &rows);
++        if case["refused"].as_bool() == Some(true) {
++            assert!(authored.is_err(), "{id}");
++            before.retire_cold();
++            continue;
++        }
++        let authored = authored.unwrap_or_else(|reason| panic!("{id}: {reason}"));
++        let mut snapshot = Generation3dSnapshot { host_snapshot: decode(), generation: Default::default() };
++        let mut inverses = Vec::new();
++        for leaf in &authored.leaves {
++            inverses.push(inverse_generation3d_mutation(&snapshot, leaf).expect("inverse"));
++            apply_generation3d_mutation(&mut snapshot, leaf).unwrap_or_else(|messages| panic!("{id}: {messages:?}"));
++        }
++        let expect = &case["expect"];
++        let mut nodes: Vec<String> = snapshot.host_snapshot.widgets.iter().map(|widget| semio_s_artifact_procedural_3d_model::widget_id(widget).to_string()).collect();
++        nodes.sort();
++        assert_eq!(nodes, expected(&expect["nodes"]), "{id}: nodes");
++        assert_eq!(wires(&snapshot.host_snapshot.synapses), expected(&expect["wires"]), "{id}: wires");
++        assert_eq!(authored.notices.iter().map(|notice| notice.code.0.to_string()).collect::<Vec<_>>(), expected(&expect["notices"]), "{id}: notices");
++        assert!(authored.notices.iter().all(|notice| !notice.text.en.is_empty() && !notice.text.de.is_empty()), "{id}: both languages");
++        if let Some(inner) = expect.get("inner") {
++            let tree = snapshot.host_snapshot.widgets.iter().find_map(|widget| match widget {
++                semio_framework_artifact_flow_flow::Widget::Cluster { id, tree, .. } if inner["cluster"] == id.as_str() => Some(tree),
++                _ => None,
++            }).expect("cluster");
++            let mut held: Vec<String> = tree.neurons.iter().map(|neuron| neuron.id.clone()).collect();
++            held.sort();
++            assert_eq!(held, expected(&inner["nodes"]), "{id}: inner nodes");
++            let mut drawn: Vec<String> = tree.synapses.iter().map(|wire| format!("{}:{}>{}:{}", wire.from, wire.from_port, wire.to, wire.to_port)).collect();
++            drawn.sort();
++            assert_eq!(drawn, expected(&inner["wires"]), "{id}: inner wires");
++        }
++        for inverse in inverses.into_iter().rev() {
++            for leaf in &inverse {
++                apply_generation3d_mutation(&mut snapshot, leaf).unwrap_or_else(|messages| panic!("{id}: undo {messages:?}"));
++            }
++            inverse.into_iter().for_each(Generation3dMutation::retire_cold);
++        }
++        assert!(snapshot.host_snapshot.widgets == before.widgets && snapshot.host_snapshot.synapses == before.synapses && snapshot.host_snapshot.layout == before.layout, "{id}: undo restores the document");
++        authored.leaves.into_iter().for_each(Generation3dMutation::retire_cold);
++        snapshot.retire_cold();
++        before.retire_cold();
++    }
++}
++//#endregion 🧩️Authoring
++
++/// ⚖️ LAW: two operators holding typed inputs group into one cluster and the cluster dissolves back into both, under their ids
++/// and with every wire.
++#[test]
++fn group_and_dissolve_return_the_grouped_operators() {
++    use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
++    use semio_s_artifact_procedural_3d_mutations::central_apply::apply_generation3d_mutation;
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️graph-authoring/🔣️.json")).expect("graph authoring fixture");
++    let mut document = fixture["cases"][0]["before"].clone();
++    document["widgets"][3]["params"] = serde_json::json!({ "b": 2 });
++    let mut snapshot = Generation3dSnapshot { host_snapshot: semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("document"), generation: Default::default() };
++    let ids = |snapshot: &Generation3dSnapshot| {
++        let mut ids: Vec<String> = snapshot.host_snapshot.widgets.iter().map(|widget| semio_s_artifact_procedural_3d_model::widget_id(widget).to_string()).collect();
++        ids.sort();
++        ids
++    };
++    let (before, wired) = (ids(&snapshot), snapshot.host_snapshot.synapses.len());
++    let edit = |snapshot: &mut Generation3dSnapshot, row: serde_json::Value| {
++        let (path, rows) = semio_s_artifact_procedural_3d_node_graph_edit::batch(&NodeGraphEdit { operations_json: serde_json::json!([row]).to_string() }).expect("rows decode");
++        for leaf in author(&snapshot.host_snapshot, &path, &rows).unwrap_or_else(|reason| panic!("{reason}")).leaves {
++            apply_generation3d_mutation(snapshot, &leaf).unwrap_or_else(|messages| panic!("{messages:?}"));
++            leaf.retire_cold();
++        }
++    };
++    edit(&mut snapshot, serde_json::json!({ "operation": "makeCluster", "nodeIds": ["add", "mul"], "name": "Frame" }));
++    let cluster = snapshot.host_snapshot.widgets.iter().find_map(|widget| match widget {
++        semio_framework_artifact_flow_flow::Widget::Cluster { id, name, .. } => Some((id.clone(), name.clone())),
++        _ => None,
++    });
++    let (cluster, name) = cluster.expect("a cluster");
++    assert_eq!(name, "Frame");
++    edit(&mut snapshot, serde_json::json!({ "operation": "dissolveCluster", "nodeId": cluster }));
++    assert_eq!(ids(&snapshot), before);
++    assert_eq!(snapshot.host_snapshot.synapses.len(), wired);
++    snapshot.retire_cold();
++}
++
++//#region 📋️Clipboard
++/// ⚖️ LAW (language-agnostic `🧫️clipboard`, independently modelled by `🔬️oracle`): copy takes the selected nodes and the wires
++/// between them, paste adds them under free ids, cut removes them, and the inverses of either edit restore the document.
++#[test]
++fn copy_cut_and_paste_edit_and_undo_as_the_fixture_says() {
++    use semio_framework::kernel::{PasteAnchor, PastePlacement};
++    use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
++    use semio_s_artifact_procedural_3d_mutations::central_apply::{apply_generation3d_mutation, inverse_generation3d_mutation};
++    use semio_s_artifact_procedural_3d_node_graph_edit::clipboard::{copy, cut, paste};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️clipboard/🔣️.json")).expect("clipboard fixture");
++    let decode = || semio_framework_pack_json::from_json_str::<FlowHostSnapshot>(&fixture["document"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture document");
++    let strings = |value: &serde_json::Value| value.as_array().expect("list").iter().map(|row| row.as_str().expect("text").to_string()).collect::<Vec<_>>();
++    let check = |id: &str, leaves: Vec<Generation3dMutation>, expect: &serde_json::Value| {
++        let before = decode();
++        let mut snapshot = Generation3dSnapshot { host_snapshot: decode(), generation: Default::default() };
++        let mut inverses = Vec::new();
++        for leaf in &leaves {
++            inverses.push(inverse_generation3d_mutation(&snapshot, leaf).expect("inverse"));
++            apply_generation3d_mutation(&mut snapshot, leaf).unwrap_or_else(|messages| panic!("{id}: {messages:?}"));
++        }
++        let mut nodes: Vec<String> = snapshot.host_snapshot.widgets.iter().map(|widget| semio_s_artifact_procedural_3d_model::widget_id(widget).to_string()).collect();
++        nodes.sort();
++        let mut wires: Vec<String> = snapshot.host_snapshot.synapses.iter().map(|wire| format!("{}:{}>{}:{}", wire.from, wire.from_port, wire.to, wire.to_port)).collect();
++        wires.sort();
++        assert_eq!(nodes, strings(&expect["nodes"]), "{id}: nodes");
++        assert_eq!(wires, strings(&expect["wires"]), "{id}: wires");
++        for inverse in inverses.into_iter().rev() {
++            for leaf in &inverse {
++                apply_generation3d_mutation(&mut snapshot, leaf).unwrap_or_else(|messages| panic!("{id}: undo {messages:?}"));
++            }
++            inverse.into_iter().for_each(Generation3dMutation::retire_cold);
++        }
++        assert!(snapshot.host_snapshot.widgets == before.widgets && snapshot.host_snapshot.synapses == before.synapses && snapshot.host_snapshot.layout == before.layout, "{id}: undo restores the document");
++        leaves.into_iter().for_each(Generation3dMutation::retire_cold);
++        snapshot.retire_cold();
++        before.retire_cold();
++    };
++    for case in fixture["cases"].as_array().expect("cases") {
++        let id = case["id"].as_str().expect("case id");
++        let document = decode();
++        let selected = strings(&case["selected"]);
++        let copied = copy(&document, &selected);
++        assert_eq!(copied.is_some(), !case["copy"].is_null(), "{id}: copy");
++        if let Some(copied) = copied {
++            assert_eq!(copied.nodes, strings(&case["copy"]["nodes"]).len(), "{id}: copied nodes");
++            let placement = PastePlacement { anchor: PasteAnchor::Original, position: None };
++            let authored = paste(&document, &copied.text, &placement).unwrap_or_else(|reason| panic!("{id}: {reason}"));
++            check(id, authored.leaves, &case["paste"]);
++        }
++        check(id, cut(&document, &selected).expect("cut"), &case["cut"]);
++        document.retire_cold();
++    }
++}
++//#endregion 📋️Clipboard
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️clipboard/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️clipboard/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️clipboard/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️clipboard/🔣️.json	2026-12-23 06:18:53
+@@ -0,0 +1,196 @@
++{
++ "document": {
++  "schema": "flow.host_snapshot",
++  "camera": {
++   "x": 0,
++   "y": 0,
++   "zoom": 1
++  },
++  "widgets": [
++   {
++    "kind": "inputSlider",
++    "id": "a",
++    "label": "a",
++    "value": 3,
++    "min": 0,
++    "max": 10,
++    "step": 1
++   },
++   {
++    "kind": "inputSlider",
++    "id": "b",
++    "label": "b",
++    "value": 3,
++    "min": 0,
++    "max": 10,
++    "step": 1
++   },
++   {
++    "kind": "neuron",
++    "id": "add",
++    "neuronKind": "math.add",
++    "params": {},
++    "inputPorts": [],
++    "outputPorts": [],
++    "preview": true
++   },
++   {
++    "kind": "neuron",
++    "id": "mul",
++    "neuronKind": "math.multiply",
++    "params": {},
++    "inputPorts": [],
++    "outputPorts": [],
++    "preview": true
++   }
++  ],
++  "synapses": [
++   {
++    "id": "s1",
++    "from": "a",
++    "to": "add",
++    "fromPort": "number",
++    "toPort": "a"
++   },
++   {
++    "id": "s2",
++    "from": "add",
++    "to": "mul",
++    "fromPort": "sum",
++    "toPort": "a"
++   }
++  ],
++  "layout": {
++   "a": {
++    "x": 0,
++    "y": 0
++   },
++   "b": {
++    "x": 0,
++    "y": 100
++   },
++   "add": {
++    "x": 200,
++    "y": 0
++   },
++   "mul": {
++    "x": 400,
++    "y": 0
++   }
++  }
++ },
++ "cases": [
++  {
++   "id": "two-wired-nodes",
++   "selected": [
++    "a",
++    "add"
++   ],
++   "copy": {
++    "nodes": [
++     "a",
++     "add"
++    ],
++    "wires": [
++     "a:number>add:a"
++    ]
++   },
++   "paste": {
++    "nodes": [
++     "a",
++     "a_2",
++     "add",
++     "add_2",
++     "b",
++     "mul"
++    ],
++    "wires": [
++     "a:number>add:a",
++     "a_2:number>add_2:a",
++     "add:sum>mul:a"
++    ]
++   },
++   "cut": {
++    "nodes": [
++     "b",
++     "mul"
++    ],
++    "wires": []
++   }
++  },
++  {
++   "id": "a-handle-id-and-a-selected-wire",
++   "selected": [
++    "mul@a",
++    "s2"
++   ],
++   "copy": {
++    "nodes": [
++     "mul"
++    ],
++    "wires": []
++   },
++   "paste": {
++    "nodes": [
++     "a",
++     "add",
++     "b",
++     "mul",
++     "mul_2"
++    ],
++    "wires": [
++     "a:number>add:a",
++     "add:sum>mul:a"
++    ]
++   },
++   "cut": {
++    "nodes": [
++     "a",
++     "add",
++     "b"
++    ],
++    "wires": [
++     "a:number>add:a"
++    ]
++   }
++  },
++  {
++   "id": "a-wire-alone-is-no-copy",
++   "selected": [
++    "s1"
++   ],
++   "copy": null,
++   "cut": {
++    "nodes": [
++     "a",
++     "add",
++     "b",
++     "mul"
++    ],
++    "wires": [
++     "add:sum>mul:a"
++    ]
++   }
++  },
++  {
++   "id": "targets-of-a-level-that-is-gone-touch-nothing-outside-it",
++   "selected": [
++    "gone::a",
++    "gone::s1"
++   ],
++   "copy": null,
++   "cut": {
++    "nodes": [
++     "a",
++     "add",
++     "b",
++     "mul"
++    ],
++    "wires": [
++     "a:number>add:a",
++     "add:sum>mul:a"
++    ]
++   }
++  }
++ ]
++}
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️graph-authoring/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️graph-authoring/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️graph-authoring/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️graph-authoring/🔣️.json	2026-12-23 06:18:53
+@@ -0,0 +1,1488 @@
++{
++ "cases": [
++  {
++   "id": "duplicate-keeps-inner-wires",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "inputSlider",
++      "id": "b",
++      "label": "b",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "neuron",
++      "id": "add",
++      "neuronKind": "math.add",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     },
++     {
++      "kind": "neuron",
++      "id": "mul",
++      "neuronKind": "math.multiply",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "add",
++      "fromPort": "number",
++      "toPort": "a"
++     },
++     {
++      "id": "s2",
++      "from": "add",
++      "to": "mul",
++      "fromPort": "sum",
++      "toPort": "a"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "b": {
++      "x": 0,
++      "y": 100
++     },
++     "add": {
++      "x": 200,
++      "y": 0
++     },
++     "mul": {
++      "x": 400,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "duplicate",
++     "nodeIds": [
++      "a",
++      "add"
++     ]
++    }
++   ],
++   "expect": {
++    "nodes": [
++     "a",
++     "a_2",
++     "add",
++     "add_2",
++     "b",
++     "mul"
++    ],
++    "wires": [
++     "a:number>add:a",
++     "a_2:number>add_2:a",
++     "add:sum>mul:a"
++    ],
++    "notices": []
++   }
++  },
++  {
++   "id": "duplicate-of-a-missing-node-is-reported",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "inputSlider",
++      "id": "b",
++      "label": "b",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "neuron",
++      "id": "add",
++      "neuronKind": "math.add",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     },
++     {
++      "kind": "neuron",
++      "id": "mul",
++      "neuronKind": "math.multiply",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "add",
++      "fromPort": "number",
++      "toPort": "a"
++     },
++     {
++      "id": "s2",
++      "from": "add",
++      "to": "mul",
++      "fromPort": "sum",
++      "toPort": "a"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "b": {
++      "x": 0,
++      "y": 100
++     },
++     "add": {
++      "x": 200,
++      "y": 0
++     },
++     "mul": {
++      "x": 400,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "duplicate",
++     "nodeIds": [
++      "ghost"
++     ]
++    }
++   ],
++   "expect": {
++    "nodes": [
++     "a",
++     "add",
++     "b",
++     "mul"
++    ],
++    "wires": [
++     "a:number>add:a",
++     "add:sum>mul:a"
++    ],
++    "notices": [
++     "generation3d.graph.duplicateSkipped"
++    ]
++   }
++  },
++  {
++   "id": "paste-takes-free-ids",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "inputSlider",
++      "id": "b",
++      "label": "b",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "neuron",
++      "id": "add",
++      "neuronKind": "math.add",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     },
++     {
++      "kind": "neuron",
++      "id": "mul",
++      "neuronKind": "math.multiply",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "add",
++      "fromPort": "number",
++      "toPort": "a"
++     },
++     {
++      "id": "s2",
++      "from": "add",
++      "to": "mul",
++      "fromPort": "sum",
++      "toPort": "a"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "b": {
++      "x": 0,
++      "y": 100
++     },
++     "add": {
++      "x": 200,
++      "y": 0
++     },
++     "mul": {
++      "x": 400,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "paste",
++     "text": "{\"schema\": \"flow.host_snapshot\", \"camera\": {\"x\": 0, \"y\": 0, \"zoom\": 1}, \"widgets\": [{\"kind\": \"inputSlider\", \"id\": \"a\", \"label\": \"a\", \"value\": 3, \"min\": 0, \"max\": 10, \"step\": 1}, {\"kind\": \"neuron\", \"id\": \"add\", \"neuronKind\": \"math.add\", \"params\": {}, \"inputPorts\": [], \"outputPorts\": [], \"preview\": true}], \"synapses\": [{\"id\": \"s1\", \"from\": \"a\", \"to\": \"add\", \"fromPort\": \"number\", \"toPort\": \"a\"}], \"layout\": {\"a\": {\"x\": 10, \"y\": 10}, \"add\": {\"x\": 30, \"y\": 10}}}",
++     "x": 500,
++     "y": 500
++    }
++   ],
++   "expect": {
++    "nodes": [
++     "a",
++     "a_2",
++     "add",
++     "add_2",
++     "b",
++     "mul"
++    ],
++    "wires": [
++     "a:number>add:a",
++     "a_2:number>add_2:a",
++     "add:sum>mul:a"
++    ],
++    "notices": []
++   }
++  },
++  {
++   "id": "paste-of-other-text-is-refused",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "inputSlider",
++      "id": "b",
++      "label": "b",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "neuron",
++      "id": "add",
++      "neuronKind": "math.add",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     },
++     {
++      "kind": "neuron",
++      "id": "mul",
++      "neuronKind": "math.multiply",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "add",
++      "fromPort": "number",
++      "toPort": "a"
++     },
++     {
++      "id": "s2",
++      "from": "add",
++      "to": "mul",
++      "fromPort": "sum",
++      "toPort": "a"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "b": {
++      "x": 0,
++      "y": 100
++     },
++     "add": {
++      "x": 200,
++      "y": 0
++     },
++     "mul": {
++      "x": 400,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "paste",
++     "text": "hello",
++     "x": 0,
++     "y": 0
++    }
++   ],
++   "refused": true
++  },
++  {
++   "id": "reconnect-moves-the-source",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "inputSlider",
++      "id": "b",
++      "label": "b",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "neuron",
++      "id": "add",
++      "neuronKind": "math.add",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     },
++     {
++      "kind": "neuron",
++      "id": "mul",
++      "neuronKind": "math.multiply",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "add",
++      "fromPort": "number",
++      "toPort": "a"
++     },
++     {
++      "id": "s2",
++      "from": "add",
++      "to": "mul",
++      "fromPort": "sum",
++      "toPort": "a"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "b": {
++      "x": 0,
++      "y": 100
++     },
++     "add": {
++      "x": 200,
++      "y": 0
++     },
++     "mul": {
++      "x": 400,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "reconnect",
++     "synapseId": "s1",
++     "sourceNodeId": "b",
++     "sourcePortId": "number",
++     "targetNodeId": "add",
++     "targetPortId": "a"
++    }
++   ],
++   "expect": {
++    "nodes": [
++     "a",
++     "add",
++     "b",
++     "mul"
++    ],
++    "wires": [
++     "add:sum>mul:a",
++     "b:number>add:a"
++    ],
++    "notices": []
++   }
++  },
++  {
++   "id": "reconnect-that-closes-a-cycle-keeps-the-wire",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "inputSlider",
++      "id": "b",
++      "label": "b",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "neuron",
++      "id": "add",
++      "neuronKind": "math.add",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     },
++     {
++      "kind": "neuron",
++      "id": "mul",
++      "neuronKind": "math.multiply",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "add",
++      "fromPort": "number",
++      "toPort": "a"
++     },
++     {
++      "id": "s2",
++      "from": "add",
++      "to": "mul",
++      "fromPort": "sum",
++      "toPort": "a"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "b": {
++      "x": 0,
++      "y": 100
++     },
++     "add": {
++      "x": 200,
++      "y": 0
++     },
++     "mul": {
++      "x": 400,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "reconnect",
++     "synapseId": "s1",
++     "sourceNodeId": "mul",
++     "sourcePortId": "product",
++     "targetNodeId": "add",
++     "targetPortId": "a"
++    }
++   ],
++   "expect": {
++    "nodes": [
++     "a",
++     "add",
++     "b",
++     "mul"
++    ],
++    "wires": [
++     "a:number>add:a",
++     "add:sum>mul:a"
++    ],
++    "notices": [
++     "generation3d.graph.wireRefused"
++    ]
++   }
++  },
++  {
++   "id": "group-of-one-node-is-reported",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "inputSlider",
++      "id": "b",
++      "label": "b",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "neuron",
++      "id": "add",
++      "neuronKind": "math.add",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     },
++     {
++      "kind": "neuron",
++      "id": "mul",
++      "neuronKind": "math.multiply",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "add",
++      "fromPort": "number",
++      "toPort": "a"
++     },
++     {
++      "id": "s2",
++      "from": "add",
++      "to": "mul",
++      "fromPort": "sum",
++      "toPort": "a"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "b": {
++      "x": 0,
++      "y": 100
++     },
++     "add": {
++      "x": 200,
++      "y": 0
++     },
++     "mul": {
++      "x": 400,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "makeCluster",
++     "nodeIds": [
++      "a",
++      "ghost"
++     ],
++     "name": ""
++    }
++   ],
++   "expect": {
++    "nodes": [
++     "a",
++     "add",
++     "b",
++     "mul"
++    ],
++    "wires": [
++     "a:number>add:a",
++     "add:sum>mul:a"
++    ],
++    "notices": [
++     "generation3d.graph.groupSkipped",
++     "generation3d.graph.groupTooSmall"
++    ]
++   }
++  },
++  {
++   "id": "rename-a-cluster",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "cluster",
++      "id": "c",
++      "name": "Cluster",
++      "tree": {
++       "neurons": [
++        {
++         "id": "__in_1",
++         "kind": "input",
++         "params": {}
++        },
++        {
++         "id": "n1",
++         "kind": "math.add",
++         "params": {}
++        },
++        {
++         "id": "n2",
++         "kind": "math.add",
++         "params": {}
++        },
++        {
++         "id": "__out_1",
++         "kind": "output",
++         "params": {}
++        }
++       ],
++       "synapses": [
++        {
++         "id": "w1",
++         "from": "__in_1",
++         "to": "n1",
++         "fromPort": "",
++         "toPort": "a"
++        },
++        {
++         "id": "w2",
++         "from": "n2",
++         "to": "__out_1",
++         "fromPort": "sum",
++         "toPort": ""
++        }
++       ]
++      },
++      "flow": {
++       "camera": {
++        "x": 0,
++        "y": 0,
++        "zoom": 1
++       },
++       "nodes": {},
++       "previews": []
++      },
++      "params": {}
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "c",
++      "fromPort": "number",
++      "toPort": "input1"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "c": {
++      "x": 200,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "renameCluster",
++     "nodeId": "c",
++     "name": "Frame"
++    }
++   ],
++   "expect": {
++    "nodes": [
++     "a",
++     "c"
++    ],
++    "wires": [
++     "a:number>c:input1"
++    ],
++    "notices": []
++   }
++  },
++  {
++   "id": "delete-inside-a-cluster",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "cluster",
++      "id": "c",
++      "name": "Cluster",
++      "tree": {
++       "neurons": [
++        {
++         "id": "__in_1",
++         "kind": "input",
++         "params": {}
++        },
++        {
++         "id": "n1",
++         "kind": "math.add",
++         "params": {}
++        },
++        {
++         "id": "n2",
++         "kind": "math.add",
++         "params": {}
++        },
++        {
++         "id": "__out_1",
++         "kind": "output",
++         "params": {}
++        }
++       ],
++       "synapses": [
++        {
++         "id": "w1",
++         "from": "__in_1",
++         "to": "n1",
++         "fromPort": "",
++         "toPort": "a"
++        },
++        {
++         "id": "w2",
++         "from": "n2",
++         "to": "__out_1",
++         "fromPort": "sum",
++         "toPort": ""
++        }
++       ]
++      },
++      "flow": {
++       "camera": {
++        "x": 0,
++        "y": 0,
++        "zoom": 1
++       },
++       "nodes": {},
++       "previews": []
++      },
++      "params": {}
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "c",
++      "fromPort": "number",
++      "toPort": "input1"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "c": {
++      "x": 200,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "delete",
++     "nodeIds": [
++      "n1"
++     ],
++     "synapseIds": []
++    }
++   ],
++   "path": [
++    "c"
++   ],
++   "expect": {
++    "nodes": [
++     "a",
++     "c"
++    ],
++    "wires": [
++     "a:number>c:input1"
++    ],
++    "notices": [],
++    "inner": {
++     "cluster": "c",
++     "nodes": [
++      "__in_1",
++      "__out_1",
++      "n2"
++     ],
++     "wires": [
++      "n2:sum>__out_1:"
++     ]
++    }
++   }
++  },
++  {
++   "id": "connect-inside-a-cluster",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "cluster",
++      "id": "c",
++      "name": "Cluster",
++      "tree": {
++       "neurons": [
++        {
++         "id": "__in_1",
++         "kind": "input",
++         "params": {}
++        },
++        {
++         "id": "n1",
++         "kind": "math.add",
++         "params": {}
++        },
++        {
++         "id": "n2",
++         "kind": "math.add",
++         "params": {}
++        },
++        {
++         "id": "__out_1",
++         "kind": "output",
++         "params": {}
++        }
++       ],
++       "synapses": [
++        {
++         "id": "w1",
++         "from": "__in_1",
++         "to": "n1",
++         "fromPort": "",
++         "toPort": "a"
++        },
++        {
++         "id": "w2",
++         "from": "n2",
++         "to": "__out_1",
++         "fromPort": "sum",
++         "toPort": ""
++        }
++       ]
++      },
++      "flow": {
++       "camera": {
++        "x": 0,
++        "y": 0,
++        "zoom": 1
++       },
++       "nodes": {},
++       "previews": []
++      },
++      "params": {}
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "c",
++      "fromPort": "number",
++      "toPort": "input1"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "c": {
++      "x": 200,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "connect",
++     "sourceNodeId": "n1",
++     "sourcePortId": "sum",
++     "targetNodeId": "n2",
++     "targetPortId": "a"
++    }
++   ],
++   "path": [
++    "c"
++   ],
++   "expect": {
++    "nodes": [
++     "a",
++     "c"
++    ],
++    "wires": [
++     "a:number>c:input1"
++    ],
++    "notices": [],
++    "inner": {
++     "cluster": "c",
++     "nodes": [
++      "__in_1",
++      "__out_1",
++      "n1",
++      "n2"
++     ],
++     "wires": [
++      "__in_1:>n1:a",
++      "n1:sum>n2:a",
++      "n2:sum>__out_1:"
++     ]
++    }
++   }
++  },
++  {
++   "id": "insert-inside-a-cluster",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "cluster",
++      "id": "c",
++      "name": "Cluster",
++      "tree": {
++       "neurons": [
++        {
++         "id": "__in_1",
++         "kind": "input",
++         "params": {}
++        },
++        {
++         "id": "n1",
++         "kind": "math.add",
++         "params": {}
++        },
++        {
++         "id": "n2",
++         "kind": "math.add",
++         "params": {}
++        },
++        {
++         "id": "__out_1",
++         "kind": "output",
++         "params": {}
++        }
++       ],
++       "synapses": [
++        {
++         "id": "w1",
++         "from": "__in_1",
++         "to": "n1",
++         "fromPort": "",
++         "toPort": "a"
++        },
++        {
++         "id": "w2",
++         "from": "n2",
++         "to": "__out_1",
++         "fromPort": "sum",
++         "toPort": ""
++        }
++       ]
++      },
++      "flow": {
++       "camera": {
++        "x": 0,
++        "y": 0,
++        "zoom": 1
++       },
++       "nodes": {},
++       "previews": []
++      },
++      "params": {}
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "c",
++      "fromPort": "number",
++      "toPort": "input1"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "c": {
++      "x": 200,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "insert",
++     "kind": "clusterInput",
++     "neuronKind": "",
++     "x": 0,
++     "y": 0
++    }
++   ],
++   "path": [
++    "c"
++   ],
++   "expect": {
++    "nodes": [
++     "a",
++     "c"
++    ],
++    "wires": [
++     "a:number>c:input1"
++    ],
++    "notices": [],
++    "inner": {
++     "cluster": "c",
++     "nodes": [
++      "__in_1",
++      "__in_2",
++      "__out_1",
++      "n1",
++      "n2"
++     ],
++     "wires": [
++      "__in_1:>n1:a",
++      "n2:sum>__out_1:"
++     ]
++    }
++   }
++  },
++  {
++   "id": "duplicate-inside-a-cluster",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "cluster",
++      "id": "c",
++      "name": "Cluster",
++      "tree": {
++       "neurons": [
++        {
++         "id": "__in_1",
++         "kind": "input",
++         "params": {}
++        },
++        {
++         "id": "n1",
++         "kind": "math.add",
++         "params": {}
++        },
++        {
++         "id": "n2",
++         "kind": "math.add",
++         "params": {}
++        },
++        {
++         "id": "__out_1",
++         "kind": "output",
++         "params": {}
++        }
++       ],
++       "synapses": [
++        {
++         "id": "w1",
++         "from": "__in_1",
++         "to": "n1",
++         "fromPort": "",
++         "toPort": "a"
++        },
++        {
++         "id": "w2",
++         "from": "n2",
++         "to": "__out_1",
++         "fromPort": "sum",
++         "toPort": ""
++        }
++       ]
++      },
++      "flow": {
++       "camera": {
++        "x": 0,
++        "y": 0,
++        "zoom": 1
++       },
++       "nodes": {},
++       "previews": []
++      },
++      "params": {}
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "c",
++      "fromPort": "number",
++      "toPort": "input1"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "c": {
++      "x": 200,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "duplicate",
++     "nodeIds": [
++      "n1",
++      "n2"
++     ]
++    }
++   ],
++   "path": [
++    "c"
++   ],
++   "expect": {
++    "nodes": [
++     "a",
++     "c"
++    ],
++    "wires": [
++     "a:number>c:input1"
++    ],
++    "notices": [],
++    "inner": {
++     "cluster": "c",
++     "nodes": [
++      "__in_1",
++      "__out_1",
++      "n1",
++      "n1_2",
++      "n2",
++      "n2_2"
++     ],
++     "wires": [
++      "__in_1:>n1:a",
++      "n2:sum>__out_1:"
++     ]
++    }
++   }
++  },
++  {
++   "id": "edit-in-a-missing-cluster-is-refused",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "cluster",
++      "id": "c",
++      "name": "Cluster",
++      "tree": {
++       "neurons": [
++        {
++         "id": "__in_1",
++         "kind": "input",
++         "params": {}
++        },
++        {
++         "id": "n1",
++         "kind": "math.add",
++         "params": {}
++        },
++        {
++         "id": "n2",
++         "kind": "math.add",
++         "params": {}
++        },
++        {
++         "id": "__out_1",
++         "kind": "output",
++         "params": {}
++        }
++       ],
++       "synapses": [
++        {
++         "id": "w1",
++         "from": "__in_1",
++         "to": "n1",
++         "fromPort": "",
++         "toPort": "a"
++        },
++        {
++         "id": "w2",
++         "from": "n2",
++         "to": "__out_1",
++         "fromPort": "sum",
++         "toPort": ""
++        }
++       ]
++      },
++      "flow": {
++       "camera": {
++        "x": 0,
++        "y": 0,
++        "zoom": 1
++       },
++       "nodes": {},
++       "previews": []
++      },
++      "params": {}
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "c",
++      "fromPort": "number",
++      "toPort": "input1"
++     }
++    ],
++    "layout": {
++     "a": {
++      "x": 0,
++      "y": 0
++     },
++     "c": {
++      "x": 200,
++      "y": 0
++     }
++    }
++   },
++   "operations": [
++    {
++     "operation": "delete",
++     "nodeIds": [
++      "n1"
++     ],
++     "synapseIds": []
++    }
++   ],
++   "path": [
++    "gone"
++   ],
++   "refused": true
++  }
++ ]
++}
+\ No newline at end of file
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs	2026-12-23 06:11:59
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs	2026-12-23 06:18:53
+@@ -116,7 +116,12 @@
+         "setActiveExample" => Ok(Generation3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: str_arg(&["exampleId", "example_id", "value"]).unwrap_or_default() })),
+         "nodeGraphEdit" => {
+             semio_framework_tool_machine::node_graph_edit_rows(&args).map_err(Fault::from)?;
+-            Ok(Generation3dCommand::NodeGraphEdit(node_graph_edit::NodeGraphEdit { operations_json: args.get("operations").map(semio_framework_pack_json::to_json_string).unwrap_or_else(|| "[]".into()) }))
++            let operations = args.get("operations").map(semio_framework_pack_json::to_json_string).unwrap_or_else(|| "[]".into());
++            let operations_json = match args.get("path") {
++                Some(path) => format!("{{\"path\":{},\"operations\":{operations}}}", semio_framework_pack_json::to_json_string(path)),
++                None => operations,
++            };
++            Ok(Generation3dCommand::NodeGraphEdit(node_graph_edit::NodeGraphEdit { operations_json }))
+         }
+         "deleteSelection" => Ok(Generation3dCommand::DeleteSelection(delete_selection::DeleteSelection {})),
+         "removeWidget" => Ok(Generation3dCommand::RemoveWidget(remove_widget::RemoveWidget { widget_id: str_arg(&["widgetId", "widget_id", "id"]).unwrap_or_default() })),
+diff -ruN -x node_modules -x target -x *.orig a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs	2026-12-20 16:36:14
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs	2026-12-23 06:18:53
+@@ -342,6 +342,41 @@
+         })
+     }
+ 
++    fn clipboard_media_type() -> Option<MediaType> {
++        Some(MediaType { class: MediaClass::ThreeD, form: MediaForm::Flow })
++    }
++
++    /// 📋️ The selected nodes and the wires between them.
++    fn copy_fragment(doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>, interaction: &InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
++        use semio_plugin::kernel::{ClipboardError, ClipboardFragment};
++        let selected: Vec<String> = interaction.selection("graph").ids.iter().cloned().collect();
++        let copied = node_graph_edit::clipboard::copy(&doc.snapshot.host_snapshot, &selected).ok_or(ClipboardError::EmptySelection)?;
++        if !node_graph_edit::clipboard::fits_clipboard(&copied) {
++            return Err(ClipboardError::Refused(Fault::from("the selection is too large for the clipboard; copy fewer nodes / die Auswahl ist zu groß für die Zwischenablage; weniger Knoten kopieren")));
++        }
++        Ok(ClipboardFragment {
++            schema: node_graph_edit::clipboard::GENERATION3D_CLIPBOARD_SCHEMA.into(),
++            media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Flow },
++            dsl_text: copied.text,
++            pack_bytes: None,
++            source_app: GENERATION3D_EDITOR_APP_ID.into(),
++            label: format!("{} nodes / Knoten", copied.nodes),
++        })
++    }
++
++    fn cut_operations(doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>, interaction: &InteractionView<'_>) -> Vec<Generation3dMutation> {
++        let selected: Vec<String> = interaction.selection("graph").ids.iter().cloned().collect();
++        node_graph_edit::clipboard::cut(&doc.snapshot.host_snapshot, &selected).unwrap_or_default()
++    }
++
++    /// 📥️ Pastes onto the top level as one edit, with what was adjusted as a host notice.
++    fn paste_emit(doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation, Self::DraftMutation>, semio_plugin::kernel::ClipboardError> {
++        let authored = node_graph_edit::clipboard::paste(&doc.snapshot.host_snapshot, &fragment.dsl_text, placement).map_err(semio_plugin::kernel::ClipboardError::ParseFailed)?;
++        let mut emit: Emit<Generation3dMutation, Generation3dConfigMutation, Self::DraftMutation> = Emit { artifact_mutations: authored.leaves, ..Default::default() };
++        emit.effects.extend(node_graph_edit::notice_message(&authored.notices).map(|message| Effect::Notify { message }));
++        Ok(emit)
++    }
++
+     /// 🕸️ Publishes the graph's namespaced widgets, handles and wires.
+     fn interaction_topology(doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>) -> Result<InteractionTopology, semio_framework_value::ValueError> {
+         let host = &doc.snapshot.host_snapshot;
+--- a/✏️s/🧑‍💻dev/🧩️composition/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🧑‍💻dev/🧩️composition/📦️packages/🦀️rust/Cargo.toml
+@@ -80,6 +80,8 @@
+ semio-s-artifact-procedural-3d-terminology = { workspace = true }
+ semio-s-artifact-procedural-3d-model = { workspace = true }
+ semio-framework-value = { path = "../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-framework-tool-machine = { path = "../../../../../🧰️framework/🔨️modules/🛠️tool-machine/📦️packages/🦀️rust" }
++semio-s-procedural-core-graph-authoring = { path = "../../../../🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/📦️packages/🦀️rust" }
+ semio-framework-artifact-playbook-playbook.workspace = true
+ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+ semio-s-spatial-kernel-semio-session = { workspace = true }

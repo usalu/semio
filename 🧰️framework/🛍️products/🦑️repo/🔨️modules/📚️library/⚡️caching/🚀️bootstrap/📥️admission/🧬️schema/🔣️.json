@@ -12,5 +12,13 @@
       "minimum": 1,
       "maximum": 64
     }
+  },
+  "definitions": {
+    "InventoryProtocol": {
+      "const": {
+        "excludedRoot": ".🧬semio",
+        "maximumBytes": 67108864
+      }
+    }
   }
 }

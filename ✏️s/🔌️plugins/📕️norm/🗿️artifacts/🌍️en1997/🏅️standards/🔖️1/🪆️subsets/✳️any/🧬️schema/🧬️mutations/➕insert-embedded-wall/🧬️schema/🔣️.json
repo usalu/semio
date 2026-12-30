@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/insert-embedded-wall/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/insert-embedded-wall/schema.json",
   "title": "InsertEmbeddedWall",
   "type": "object",
   "additionalProperties": false,
@@ -34,16 +34,16 @@
       }
     },
     "embeddedWall": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/EmbeddedWall",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/snapshot.json#/$defs/EmbeddedWall",
       "x-semio-ui": {
         "role": "value",
         "label": {
           "en": "Embedded wall",
-          "de": "Eingespannte Wand"
+          "de": "Eingebettete Wand"
         },
         "description": {
           "en": "The complete embedded wall record to insert.",
-          "de": "Der vollständige einzufügende Datensatz (Eingespannte Wand)."
+          "de": "Der vollständige einzufügende Datensatz (Eingebettete Wand)."
         },
         "group": "record",
         "order": 20

@@ -1,0 +1,23 @@
+[
+  {
+    "name": "dense-155",
+    "count": 200,
+    "start": 0,
+    "stride": 1,
+    "selected": 155
+  },
+  {
+    "name": "dense-156",
+    "count": 200,
+    "start": 0,
+    "stride": 1,
+    "selected": 156
+  },
+  {
+    "name": "sparse-10000",
+    "count": 100000,
+    "start": 0,
+    "stride": 9,
+    "selected": 10000
+  }
+]

@@ -1,0 +1,323 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🩻️cause/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🩻️cause/🟦️.ts
+index 7e5b659476b299b93dc3d5f53df167b456b4c911..e37f01c0051f42752dab815713cba55903273204 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🩻️cause/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🩻️cause/🟦️.ts
+@@ -1,5 +1,5 @@
+ import {constants} from "node:os";
+-import {testFileFailuresV1} from "../../../../🔬️test-file/🩻️failures/🟦️.ts";
++import {testFileFailuresV1} from "../../../../🩻️test-failures/🟦️.ts";
+ import {remoteOperationTextV1} from "../📐️policy/🟦️.ts";
+ 
+ /** 🩻️ Why a failed run failed: the first failing test, no test ran, a signal, an exit status the output does not explain, the budget or a cancel. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️native/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️native/🧪️tests/🟦️.ts
+index e2e3ed1f32443c74a898270ad0ad08ee18ed027a..df603d604cf701f5bf793066c77605478bbf2f35 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️native/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️native/🧪️tests/🟦️.ts
+@@ -3,7 +3,7 @@ import {expect,test} from "bun:test";
+ import Ajv from "ajv";
+ import {readFileSync} from "node:fs";
+ import {renderTestFileResultV1,testFileArgumentsV1,testFileResultV1,type TestFileRowV1} from "../../🟦️.ts";
+-import {testFileFailuresV1} from "../../🩻️failures/🟦️.ts";
++import {testFileFailuresV1} from "../../../🩻️test-failures/🟦️.ts";
+ 
+ const cases=JSON.parse(readFileSync(new URL("./🔣️cases.json",import.meta.url),"utf8"));
+ const protocol=JSON.parse(readFileSync(new URL("../🧬️schema/🔣️.json",import.meta.url),"utf8"));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🟦️.ts
+index e532e80d874bf040f6fd31ace7050b46231ff3b8..7414a662e0d55ea91df0e0b6434ea5fe82ec157d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🟦️.ts
+@@ -10,7 +10,7 @@ import {expandProcessTestSuiteV1,processTestSuiteToolsV1,readProcessTestTableV1,
+ import {createRequire} from "node:module";
+ import {isRepoErrorV1,type RepoErrorV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "./📖️texts/🟦️.ts";
+-import {testFileFailuresV1,type TestFileFailureV1} from "./🩻️failures/🟦️.ts";
++import {testFileFailuresV1,type TestFileFailureV1} from "../🩻️test-failures/🟦️.ts";
+ import type {TestFileVitestOwnerV1} from "./🧪️vitest/📍️declarations/🟦️.ts";
+ import {testFileCodeV1,testFileCargoSelectionV1,testFileCargoTargetManifestsV1,testFileDeclarationProblemsV1,testFileDeclaredByPathV1,testFileDeclaredOrRefuseV1,testFileFactsV1,testFileGoSelectionV1,type TestFileCargoIndexV1,type TestFileCargoSelectionV1,type TestFileEnvironmentV1,type TestFileRunnerIdV1,type TestFileSelectionV1} from "./🧭️runner/🟦️.ts";
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🩻️failures/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🩻️failures/🟦️.ts
+deleted file mode 100644
+index a7aace010c65444f86a0192144814e505288f9c5..0000000000000000000000000000000000000000
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🩻️failures/🟦️.ts
++++ /dev/null
+@@ -1,58 +0,0 @@
+-/** 🩻️ One failing test of a failed file row: its name and the first assertion or diff it printed. */
+-export type TestFileFailureV1=Readonly<{name:string;detail:string}>;
+-
+-/** 📏️ The bounds of the failures a row keeps; `🧬️schema/🔣️.json` declares the same numbers on `Row.failures`. */
+-export const TEST_FILE_FAILURE_LIMITS_V1=Object.freeze({maximum:8,nameCharacters:160,detailCharacters:400,detailLines:4});
+-
+-const ANSI=/\u001b\[[0-9;]*m/gu;
+-const fit=(text:string,limit:number)=>text.length<=limit?text:text.slice(0,limit-1)+"…";
+-const joined=(lines:readonly string[])=>fit(lines.slice(0,TEST_FILE_FAILURE_LIMITS_V1.detailLines).map(line=>line.trim().replace(/\s+/gu," ")).join(" | "),TEST_FILE_FAILURE_LIMITS_V1.detailCharacters);
+-
+-function bunV1(lines:readonly string[]):Map<string,string>{
+- const found=new Map<string,string>();let block:string[]=[];
+- for(const line of lines){
+-  const fail=/^\(fail\) (.+?)(?: \[[\d.]+m?s\])?$/u.exec(line);
+-  if(fail){const start=block.findIndex(row=>/^\s*(?:\w*[Ee]rror)\b[^\n]*:/u.test(row)),body=start<0?[]:block.slice(start).filter(row=>row.trim()!=="");const end=body.findIndex(row=>/^\s*at /u.test(row));if(!found.get(fail[1]!))found.set(fail[1]!,joined(end<0?body:body.slice(0,end)));block=[];continue;}
+-  if(/^\((?:pass|skip|todo)\) /u.test(line)){block=[];continue;}
+-  block.push(line);
+- }
+- return found;
+-}
+-
+-function cargoV1(lines:readonly string[]):Map<string,string>{
+- const found=new Map<string,string>();
+- for(const [at,line] of lines.entries()){
+-  const head=/^---- (.+) stdout ----$/u.exec(line);
+-  if(!head)continue;
+-  const body:string[]=[];
+-  for(let next=at+1;next<lines.length&&!/^(?:---- |failures:|test result:|note: run with)/u.test(lines[next]!);next++)if(lines[next]!.trim()!=="")body.push(lines[next]!.replace(/^thread '[^']*' /u,""));
+-  found.set(head[1]!,joined(body));
+- }
+- for(const line of lines){const failed=/^test (.+) \.\.\. FAILED$/u.exec(line);if(failed&&!found.has(failed[1]!))found.set(failed[1]!,"");}
+- return found;
+-}
+-
+-function vitestV1(lines:readonly string[]):Map<string,string>{
+- const found=new Map<string,string>();
+- for(const [at,line] of lines.entries()){
+-  const fail=/^\s*(?:FAIL|×)\s+(.+?)(?:\s+\d+ms)?$/u.exec(line);
+-  if(!fail||found.has(fail[1]!))continue;
+-  const body=lines.slice(at+1,at+12),error=body.findIndex(row=>/^\s*(?:\w*Error)\b[^\n]*:/u.test(row));
+-  found.set(fail[1]!,error<0?"":joined(body.slice(error).filter(row=>row.trim()!==""&&!/^\s*(?:❯|at )/u.test(row))));
+- }
+- return found;
+-}
+-
+-function goV1(lines:readonly string[]):Map<string,string>{
+- const found=new Map<string,string>();
+- for(const [at,line] of lines.entries()){const fail=/^\s*--- FAIL: (\S+)/u.exec(line);if(fail&&!found.has(fail[1]!))found.set(fail[1]!,joined(lines.slice(at+1,at+6).filter(row=>/^\s+\S/u.test(row)&&!/^\s*---/u.test(row))));}
+- return found;
+-}
+-
+-/** 🩻️ Reads the failing tests of one failed run out of its output, bounded: the names and the first assertion or diff of each, for bun, Vitest, Cargo and Go output, plus how many more failed beyond the bound; nothing when the output names no failing test. */
+-export function testFileFailuresV1(mode:string,output:string):Readonly<{failures:readonly TestFileFailureV1[];omitted:number}>|undefined{
+- const lines=output.replace(ANSI,"").split("\n"),found=mode==="cargo"?cargoV1(lines):mode==="vitest"?vitestV1(lines):mode==="go"?goV1(lines):bunV1(lines);
+- if(found.size===0)return;
+- const all=[...found].map(([name,detail])=>Object.freeze({name:fit(name.trim(),TEST_FILE_FAILURE_LIMITS_V1.nameCharacters),detail}));
+- return Object.freeze({failures:Object.freeze(all.slice(0,TEST_FILE_FAILURE_LIMITS_V1.maximum)),omitted:Math.max(0,all.length-TEST_FILE_FAILURE_LIMITS_V1.maximum)});
+-}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🩻️failures/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🩻️failures/🧪️tests/🟦️.ts
+deleted file mode 100644
+index d6dc9141398a22cc009894e6f5157a20fa3a2c0a..0000000000000000000000000000000000000000
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🩻️failures/🧪️tests/🟦️.ts
++++ /dev/null
+@@ -1,73 +0,0 @@
+-import {expect,test} from "bun:test";
+-import {spawnSync} from "node:child_process";
+-import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
+-import {tmpdir} from "node:os";
+-import {join} from "node:path";
+-import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+-import {TEST_FILE_FAILURE_LIMITS_V1,testFileFailuresV1} from "../🟦️.ts";
+-import {renderTestFileResultV1,testFileResultV1,validateTestFileDocumentV1,type TestFileRowV1} from "../../🟦️.ts";
+-
+-const CARGO=`running 2 tests
+-test pass_one ... ok
+-test laws::adds ... FAILED
+-
+-failures:
+-
+----- laws::adds stdout ----
+-thread 'laws::adds' panicked at src/laws.rs:7:9:
+-assertion \`left == right\` failed
+-  left: 1
+- right: 2
+-note: run with \`RUST_BACKTRACE=1\` environment variable to display a backtrace
+-
+-
+-failures:
+-    laws::adds
+-
+-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+-`;
+-
+-test("the failure bounds equal the bounds the row schema declares",()=>{
+- const failures=(schema as any).definitions.Row.properties.failures;
+- expect([failures.maxItems,failures.items.properties.name.maxLength,failures.items.properties.detail.maxLength]).toEqual([TEST_FILE_FAILURE_LIMITS_V1.maximum,TEST_FILE_FAILURE_LIMITS_V1.nameCharacters,TEST_FILE_FAILURE_LIMITS_V1.detailCharacters]);
+-});
+-
+-test("cargo output names the failing test with its first assertion",()=>{
+- const found=testFileFailuresV1("cargo",CARGO)!;
+- expect(found.failures).toEqual([{name:"laws::adds",detail:"panicked at src/laws.rs:7:9: | assertion `left == right` failed | left: 1 | right: 2"}]);
+- expect(found.omitted).toBe(0);
+-});
+-
+-test("a passing output names no failure",()=>{
+- expect(testFileFailuresV1("cargo","test a ... ok\ntest result: ok. 1 passed; 0 failed;\n")).toBeUndefined();
+- expect(testFileFailuresV1("plain","(pass) a [0.1ms]\n 1 pass\n 0 fail\n")).toBeUndefined();
+-});
+-
+-test("the real bun output of a failing file yields the same names bun counts as failed",()=>{
+- const directory=mkdtempSync(join(tmpdir(),"semio-failures-"));
+- try{
+-  writeFileSync(join(directory,"sample.test.ts"),'import {test,expect} from "bun:test";\ntest("adds",()=>{expect(1+1).toBe(3);});\ntest("fine",()=>{expect(1).toBe(1);});\ntest("diff",()=>{expect({a:1}).toEqual({a:2});});\n');
+-  const run=spawnSync(process.execPath,["test","sample.test.ts"],{cwd:directory,encoding:"utf8",env:{...process.env,NO_COLOR:"1"}}),output=run.stdout+run.stderr,found=testFileFailuresV1("plain",output)!;
+-  expect(found.failures.map(failure=>failure.name)).toEqual(["adds","diff"]);
+-  expect(found.failures[0]!.detail).toContain("Expected: 3");
+-  expect(found.failures[0]!.detail).toContain("Received: 2");
+-  expect(/^\s*(\d+) fail\s*$/mu.exec(output)![1]).toBe(String(found.failures.length));
+- }finally{rmSync(directory,{recursive:true,force:true});}
+-});
+-
+-test("failures are bounded and the rest is counted",()=>{
+- const output=Array.from({length:12},(_,at)=>`error: boom ${at}\n(fail) case ${at} [0.1ms]`).join("\n");
+- const found=testFileFailuresV1("plain",output)!;
+- expect(found.failures.length).toBe(TEST_FILE_FAILURE_LIMITS_V1.maximum);
+- expect(found.omitted).toBe(4);
+- expect(testFileFailuresV1("plain","error: "+"x".repeat(900)+"\n(fail) "+"n".repeat(500))!.failures[0]!.detail.length).toBeLessThanOrEqual(TEST_FILE_FAILURE_LIMITS_V1.detailCharacters);
+-});
+-
+-test("a failed row renders its failing tests in English and German and validates against the schema",()=>{
+- const row:TestFileRowV1={file:"a.rs",mode:"cargo",table:null,suite:"s",status:"failed",seconds:1,pass:1,fail:1,error:"exit 101",tail:CARGO};
+- const result=testFileResultV1([row],1,false);
+- expect(result.files[0]!.failures![0]!.name).toBe("laws::adds");
+- expect(validateTestFileDocumentV1("Result",result)).toEqual([]);
+- expect(renderTestFileResultV1(result,"en")).toContain("FAIL laws::adds: panicked at src/laws.rs:7:9");
+- expect(renderTestFileResultV1(result,"de")).toContain("FEHLGESCHLAGEN laws::adds: panicked at");
+-});
+diff --git a/b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩻️test-failures/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩻️test-failures/🟦️.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..6933aa6cdb7d7503f9f5647638f90c9f80b13cb8
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩻️test-failures/🟦️.ts
+@@ -0,0 +1,58 @@
++/** 🩻️ One failing test of a failed file row: its name and the first assertion or diff it printed. */
++export type TestFileFailureV1=Readonly<{name:string;detail:string}>;
++
++/** 📏️ The bounds of the failures a row keeps; `../🔬️test-file/🧬️schema/🔣️.json` declares the same numbers on `Row.failures`. */
++export const TEST_FILE_FAILURE_LIMITS_V1=Object.freeze({maximum:8,nameCharacters:160,detailCharacters:400,detailLines:4});
++
++const ANSI=/\u001b\[[0-9;]*m/gu;
++const fit=(text:string,limit:number)=>text.length<=limit?text:text.slice(0,limit-1)+"…";
++const joined=(lines:readonly string[])=>fit(lines.slice(0,TEST_FILE_FAILURE_LIMITS_V1.detailLines).map(line=>line.trim().replace(/\s+/gu," ")).join(" | "),TEST_FILE_FAILURE_LIMITS_V1.detailCharacters);
++
++function bunV1(lines:readonly string[]):Map<string,string>{
++ const found=new Map<string,string>();let block:string[]=[];
++ for(const line of lines){
++  const fail=/^\(fail\) (.+?)(?: \[[\d.]+m?s\])?$/u.exec(line);
++  if(fail){const start=block.findIndex(row=>/^\s*(?:\w*[Ee]rror)\b[^\n]*:/u.test(row)),body=start<0?[]:block.slice(start).filter(row=>row.trim()!=="");const end=body.findIndex(row=>/^\s*at /u.test(row));if(!found.get(fail[1]!))found.set(fail[1]!,joined(end<0?body:body.slice(0,end)));block=[];continue;}
++  if(/^\((?:pass|skip|todo)\) /u.test(line)){block=[];continue;}
++  block.push(line);
++ }
++ return found;
++}
++
++function cargoV1(lines:readonly string[]):Map<string,string>{
++ const found=new Map<string,string>();
++ for(const [at,line] of lines.entries()){
++  const head=/^---- (.+) stdout ----$/u.exec(line);
++  if(!head)continue;
++  const body:string[]=[];
++  for(let next=at+1;next<lines.length&&!/^(?:---- |failures:|test result:|note: run with)/u.test(lines[next]!);next++)if(lines[next]!.trim()!=="")body.push(lines[next]!.replace(/^thread '[^']*' /u,""));
++  found.set(head[1]!,joined(body));
++ }
++ for(const line of lines){const failed=/^test (.+) \.\.\. FAILED$/u.exec(line);if(failed&&!found.has(failed[1]!))found.set(failed[1]!,"");}
++ return found;
++}
++
++function vitestV1(lines:readonly string[]):Map<string,string>{
++ const found=new Map<string,string>();
++ for(const [at,line] of lines.entries()){
++  const fail=/^\s*(?:FAIL|×)\s+(.+?)(?:\s+\d+ms)?$/u.exec(line);
++  if(!fail||found.has(fail[1]!))continue;
++  const body=lines.slice(at+1,at+12),error=body.findIndex(row=>/^\s*(?:\w*Error)\b[^\n]*:/u.test(row));
++  found.set(fail[1]!,error<0?"":joined(body.slice(error).filter(row=>row.trim()!==""&&!/^\s*(?:❯|at )/u.test(row))));
++ }
++ return found;
++}
++
++function goV1(lines:readonly string[]):Map<string,string>{
++ const found=new Map<string,string>();
++ for(const [at,line] of lines.entries()){const fail=/^\s*--- FAIL: (\S+)/u.exec(line);if(fail&&!found.has(fail[1]!))found.set(fail[1]!,joined(lines.slice(at+1,at+6).filter(row=>/^\s+\S/u.test(row)&&!/^\s*---/u.test(row))));}
++ return found;
++}
++
++/** 🩻️ Reads the failing tests of one failed run out of its output, bounded: the names and the first assertion or diff of each, for bun, Vitest, Cargo and Go output, plus how many more failed beyond the bound; nothing when the output names no failing test. */
++export function testFileFailuresV1(mode:string,output:string):Readonly<{failures:readonly TestFileFailureV1[];omitted:number}>|undefined{
++ const lines=output.replace(ANSI,"").split("\n"),found=mode==="cargo"?cargoV1(lines):mode==="vitest"?vitestV1(lines):mode==="go"?goV1(lines):bunV1(lines);
++ if(found.size===0)return;
++ const all=[...found].map(([name,detail])=>Object.freeze({name:fit(name.trim(),TEST_FILE_FAILURE_LIMITS_V1.nameCharacters),detail}));
++ return Object.freeze({failures:Object.freeze(all.slice(0,TEST_FILE_FAILURE_LIMITS_V1.maximum)),omitted:Math.max(0,all.length-TEST_FILE_FAILURE_LIMITS_V1.maximum)});
++}
+diff --git a/b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩻️test-failures/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩻️test-failures/🧪️tests/🟦️.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..69a42a7afa7d6e9e683968efecd04bbdc7f5feea
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩻️test-failures/🧪️tests/🟦️.ts
+@@ -0,0 +1,73 @@
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import schema from "../../🔬️test-file/🧬️schema/🔣️.json" with {type:"json"};
++import {TEST_FILE_FAILURE_LIMITS_V1,testFileFailuresV1} from "../🟦️.ts";
++import {renderTestFileResultV1,testFileResultV1,validateTestFileDocumentV1,type TestFileRowV1} from "../../🔬️test-file/🟦️.ts";
++
++const CARGO=`running 2 tests
++test pass_one ... ok
++test laws::adds ... FAILED
++
++failures:
++
++---- laws::adds stdout ----
++thread 'laws::adds' panicked at src/laws.rs:7:9:
++assertion \`left == right\` failed
++  left: 1
++ right: 2
++note: run with \`RUST_BACKTRACE=1\` environment variable to display a backtrace
++
++
++failures:
++    laws::adds
++
++test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
++`;
++
++test("the failure bounds equal the bounds the row schema declares",()=>{
++ const failures=(schema as any).definitions.Row.properties.failures;
++ expect([failures.maxItems,failures.items.properties.name.maxLength,failures.items.properties.detail.maxLength]).toEqual([TEST_FILE_FAILURE_LIMITS_V1.maximum,TEST_FILE_FAILURE_LIMITS_V1.nameCharacters,TEST_FILE_FAILURE_LIMITS_V1.detailCharacters]);
++});
++
++test("cargo output names the failing test with its first assertion",()=>{
++ const found=testFileFailuresV1("cargo",CARGO)!;
++ expect(found.failures).toEqual([{name:"laws::adds",detail:"panicked at src/laws.rs:7:9: | assertion `left == right` failed | left: 1 | right: 2"}]);
++ expect(found.omitted).toBe(0);
++});
++
++test("a passing output names no failure",()=>{
++ expect(testFileFailuresV1("cargo","test a ... ok\ntest result: ok. 1 passed; 0 failed;\n")).toBeUndefined();
++ expect(testFileFailuresV1("plain","(pass) a [0.1ms]\n 1 pass\n 0 fail\n")).toBeUndefined();
++});
++
++test("the real bun output of a failing file yields the same names bun counts as failed",()=>{
++ const directory=mkdtempSync(join(tmpdir(),"semio-failures-"));
++ try{
++  writeFileSync(join(directory,"sample.test.ts"),'import {test,expect} from "bun:test";\ntest("adds",()=>{expect(1+1).toBe(3);});\ntest("fine",()=>{expect(1).toBe(1);});\ntest("diff",()=>{expect({a:1}).toEqual({a:2});});\n');
++  const run=spawnSync(process.execPath,["test","sample.test.ts"],{cwd:directory,encoding:"utf8",env:{...process.env,NO_COLOR:"1"}}),output=run.stdout+run.stderr,found=testFileFailuresV1("plain",output)!;
++  expect(found.failures.map(failure=>failure.name)).toEqual(["adds","diff"]);
++  expect(found.failures[0]!.detail).toContain("Expected: 3");
++  expect(found.failures[0]!.detail).toContain("Received: 2");
++  expect(/^\s*(\d+) fail\s*$/mu.exec(output)![1]).toBe(String(found.failures.length));
++ }finally{rmSync(directory,{recursive:true,force:true});}
++});
++
++test("failures are bounded and the rest is counted",()=>{
++ const output=Array.from({length:12},(_,at)=>`error: boom ${at}\n(fail) case ${at} [0.1ms]`).join("\n");
++ const found=testFileFailuresV1("plain",output)!;
++ expect(found.failures.length).toBe(TEST_FILE_FAILURE_LIMITS_V1.maximum);
++ expect(found.omitted).toBe(4);
++ expect(testFileFailuresV1("plain","error: "+"x".repeat(900)+"\n(fail) "+"n".repeat(500))!.failures[0]!.detail.length).toBeLessThanOrEqual(TEST_FILE_FAILURE_LIMITS_V1.detailCharacters);
++});
++
++test("a failed row renders its failing tests in English and German and validates against the schema",()=>{
++ const row:TestFileRowV1={file:"a.rs",mode:"cargo",table:null,suite:"s",status:"failed",seconds:1,pass:1,fail:1,error:"exit 101",tail:CARGO};
++ const result=testFileResultV1([row],1,false);
++ expect(result.files[0]!.failures![0]!.name).toBe("laws::adds");
++ expect(validateTestFileDocumentV1("Result",result)).toEqual([]);
++ expect(renderTestFileResultV1(result,"en")).toContain("FAIL laws::adds: panicked at src/laws.rs:7:9");
++ expect(renderTestFileResultV1(result,"de")).toContain("FEHLGESCHLAGEN laws::adds: panicked at");
++});

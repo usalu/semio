@@ -1,6 +1,6 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-footing-interface/schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-footing-interface/schema.json",
   "title": "ChangeFootingInterface",
   "type": "object",
   "additionalProperties": false,
@@ -13,7 +13,24 @@
       "const": "changeFootingInterface"
     },
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Footing",
+          "de": "Fundament"
+        },
+        "description": {
+          "en": "The footing this mutation addresses, by id.",
+          "de": "Die adressierte Zeile (Fundament), per Kennung."
+        },
+        "ref": {
+          "kind": "spread-foundation"
+        },
+        "group": "target",
+        "order": 10
+      }
     },
     "frictionDeg": {
       "type": [
@@ -21,13 +38,32 @@
         "null"
       ],
       "minimum": 0,
-      "exclusiveMaximum": 90
+      "exclusiveMaximum": 90,
+      "x-semio-ui": {
+        "label": {
+          "en": "Characteristic base interface friction angle",
+          "de": "Charakteristischer Sohlenreibungswinkel"
+        },
+        "unit": "°",
+        "role": "value",
+        "group": "value",
+        "order": 20
+      }
     },
     "reference": {
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "x-semio-ui": {
+        "label": {
+          "en": "Base interface evidence reference",
+          "de": "Nachweisreferenz der Sohlengrenzfläche"
+        },
+        "role": "value",
+        "group": "value",
+        "order": 30
+      }
     }
   }
 }

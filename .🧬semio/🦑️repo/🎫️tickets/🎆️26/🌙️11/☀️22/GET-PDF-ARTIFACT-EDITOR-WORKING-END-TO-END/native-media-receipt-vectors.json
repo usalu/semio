@@ -1,0 +1,63 @@
+[
+  {
+    "name": "mixed",
+    "frames": [
+      "ephemeral",
+      "status"
+    ],
+    "seq": "9007199254740993",
+    "actual": "9007199254740993",
+    "generation": "9007199254740995",
+    "returned": "9007199254740995",
+    "ok": true
+  },
+  {
+    "name": "wrong-sequence",
+    "frames": [
+      "ephemeral",
+      "status"
+    ],
+    "seq": "9007199254740993",
+    "actual": "9007199254740994",
+    "generation": "9007199254740995",
+    "returned": "9007199254740995",
+    "ok": false
+  },
+  {
+    "name": "wrong-generation",
+    "frames": [
+      "status"
+    ],
+    "seq": "9007199254740993",
+    "actual": "9007199254740993",
+    "generation": "9007199254740995",
+    "returned": "9007199254740996",
+    "ok": false
+  },
+  {
+    "name": "duplicate",
+    "frames": [
+      "status",
+      "ephemeral",
+      "status"
+    ],
+    "seq": "9007199254740993",
+    "actual": "9007199254740993",
+    "generation": "9007199254740995",
+    "returned": "9007199254740995",
+    "ok": false
+  },
+  {
+    "name": "other-sequence",
+    "frames": [
+      "other",
+      "status",
+      "ephemeral"
+    ],
+    "seq": "9007199254740993",
+    "actual": "9007199254740993",
+    "generation": "9007199254740995",
+    "returned": "9007199254740995",
+    "ok": true
+  }
+]

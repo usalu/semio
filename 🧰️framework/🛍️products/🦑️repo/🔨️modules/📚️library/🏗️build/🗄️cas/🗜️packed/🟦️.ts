@@ -8,8 +8,8 @@ import {refuseBuildV1} from "../../📖️texts/🟦️.ts";
 /** 🗜️ The suffix and header of a packed object. Nothing writes this form any more; it is read until the last such object has left its store. @see ./🧬️schema/🔣️.json */
 export const CAS_PACKED_POLICY_V1=Object.freeze(schema.definitions.Policy.const);
 
-/** 🧱️ One object as it lies on disk: the file, the bytes it takes and whether it is packed. */
-export type CasStoredV1=Readonly<{path:string;size:number;mtimeMs:number;nlink:number;packed:boolean}>;
+/** 🧱️ One object as it lies on disk: the file, its content bytes as `stat` gives them, its blocks and whether it is packed. */
+export type CasStoredV1=Readonly<{path:string;size:number;blocks?:number;mtimeMs:number;nlink:number;packed:boolean}>;
 
 /** 🛤️ Where the packed form of the object at `path` lies. */
 export const casPackedPathV1=(path:string):string=>path+CAS_PACKED_POLICY_V1.suffix;
@@ -18,7 +18,7 @@ export const casPackedPathV1=(path:string):string=>path+CAS_PACKED_POLICY_V1.suf
 export const casDigestOfNameV1=(shard:string,name:string):string=>shard+(name.endsWith(CAS_PACKED_POLICY_V1.suffix)?name.slice(0,-CAS_PACKED_POLICY_V1.suffix.length):name);
 
 const stored=async(path:string,packed:boolean):Promise<CasStoredV1|undefined>=>{
- try{const info=await stat(path);return info.isFile()?{path,size:info.size,mtimeMs:info.mtimeMs,nlink:info.nlink,packed}:undefined;}
+ try{const info=await stat(path);return info.isFile()?{path,size:info.size,blocks:info.blocks,mtimeMs:info.mtimeMs,nlink:info.nlink,packed}:undefined;}
  catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}
 };
 

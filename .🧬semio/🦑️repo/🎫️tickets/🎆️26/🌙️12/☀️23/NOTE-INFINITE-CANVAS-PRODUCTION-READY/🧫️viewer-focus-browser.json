@@ -1,0 +1,38 @@
+{
+  "blocks": [
+    {
+      "id": "viewer-visible",
+      "name": "First visible",
+      "kind": "text",
+      "x": 70,
+      "y": 70,
+      "width": 120,
+      "height": 60,
+      "visible": true,
+      "locked": false,
+      "paragraphs": [],
+      "fontSize": 14,
+      "fontWeight": "normal",
+      "align": "left"
+    },
+    {
+      "id": "viewer-far",
+      "name": "Far offscreen",
+      "kind": "text",
+      "x": 2400,
+      "y": 70,
+      "width": 120,
+      "height": 60,
+      "visible": true,
+      "locked": false,
+      "paragraphs": [],
+      "fontSize": 14,
+      "fontWeight": "normal",
+      "align": "left"
+    }
+  ],
+  "descriptions": {
+    "en": "Tab moves between blocks. Use arrow keys or drag to pan. Plus and minus zoom. 1 shows all content.",
+    "de": "Mit der Tabulatortaste zwischen Blöcken wechseln. Zum Verschieben die Pfeiltasten verwenden oder die Ansicht ziehen. Plus und Minus ändern den Zoom. 1 zeigt den gesamten Inhalt."
+  }
+}

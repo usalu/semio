@@ -1,0 +1,198 @@
+{
+  "viewport": {
+    "width": 800,
+    "height": 600
+  },
+  "table": {
+    "id": "table-1",
+    "interactionId": "item:table-1",
+    "name": "Schedule",
+    "kind": "table",
+    "x": 10,
+    "y": 10,
+    "width": 220,
+    "height": 70,
+    "rotation": 0,
+    "visible": true,
+    "locked": false,
+    "columns": [
+      "Entry"
+    ],
+    "rows": [
+      [
+        {
+          "content": "Row 1"
+        }
+      ],
+      [
+        {
+          "content": "Row 2"
+        }
+      ],
+      [
+        {
+          "content": "Row 3"
+        }
+      ],
+      [
+        {
+          "content": "Row 4"
+        }
+      ],
+      [
+        {
+          "content": "Row 5"
+        }
+      ],
+      [
+        {
+          "content": "Row 6"
+        }
+      ],
+      [
+        {
+          "content": "Row 7"
+        }
+      ],
+      [
+        {
+          "content": "Row 8"
+        }
+      ],
+      [
+        {
+          "content": "Row 9"
+        }
+      ],
+      [
+        {
+          "content": "Row 10"
+        }
+      ],
+      [
+        {
+          "content": "Row 11"
+        }
+      ],
+      [
+        {
+          "content": "Row 12"
+        }
+      ],
+      [
+        {
+          "content": "Row 13"
+        }
+      ],
+      [
+        {
+          "content": "Row 14"
+        }
+      ],
+      [
+        {
+          "content": "Row 15"
+        }
+      ],
+      [
+        {
+          "content": "Row 16"
+        }
+      ],
+      [
+        {
+          "content": "Row 17"
+        }
+      ],
+      [
+        {
+          "content": "Row 18"
+        }
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "id": "locked",
+      "interactive": true,
+      "locked": true,
+      "scroll": true
+    },
+    {
+      "id": "read-only",
+      "interactive": false,
+      "locked": false,
+      "scroll": true
+    },
+    {
+      "id": "editable",
+      "interactive": true,
+      "locked": false,
+      "scroll": false
+    }
+  ],
+  "labels": {
+    "en": "Scroll table",
+    "de": "Tabelle scrollen"
+  },
+  "keyboard": [
+    {
+      "key": "ArrowUp",
+      "top": 100,
+      "expected": 60,
+      "prevented": true
+    },
+    {
+      "key": "ArrowDown",
+      "top": 100,
+      "expected": 140,
+      "prevented": true
+    },
+    {
+      "key": "ArrowUp",
+      "top": 0,
+      "expected": 0,
+      "prevented": false
+    },
+    {
+      "key": "ArrowDown",
+      "top": 300,
+      "expected": 300,
+      "prevented": false
+    },
+    {
+      "key": "ArrowUp",
+      "top": 100,
+      "expected": 100,
+      "prevented": false,
+      "ctrlKey": true
+    },
+    {
+      "key": "ArrowDown",
+      "top": 100,
+      "expected": 100,
+      "prevented": false,
+      "shiftKey": true
+    },
+    {
+      "key": "ArrowUp",
+      "top": 100,
+      "expected": 100,
+      "prevented": false,
+      "altKey": true
+    },
+    {
+      "key": "ArrowDown",
+      "top": 100,
+      "expected": 100,
+      "prevented": false,
+      "metaKey": true
+    },
+    {
+      "key": "ArrowRight",
+      "top": 100,
+      "expected": 100,
+      "prevented": false
+    }
+  ]
+}

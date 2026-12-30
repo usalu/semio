@@ -1,0 +1,36 @@
+{
+  "name": "rgb-triangle.ply",
+  "text": "ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nelement face 1\nproperty list uchar int vertex_indices\nend_header\n0 0 0 255 0 0\n1 0 0 0 128 0\n0 1 0 0 0 10\n3 0 1 2\n",
+  "rgb8": [
+    [
+      255,
+      0,
+      0
+    ],
+    [
+      0,
+      128,
+      0
+    ],
+    [
+      0,
+      0,
+      10
+    ]
+  ],
+  "triangleIndices": [
+    0,
+    1,
+    2
+  ],
+  "variants": [
+    {
+      "format": "binary_little_endian",
+      "base64": "cGx5CmZvcm1hdCBiaW5hcnlfbGl0dGxlX2VuZGlhbiAxLjAKZWxlbWVudCB2ZXJ0ZXggMwpwcm9wZXJ0eSBmbG9hdCB4CnByb3BlcnR5IGZsb2F0IHkKcHJvcGVydHkgZmxvYXQgegpwcm9wZXJ0eSB1Y2hhciByZWQKcHJvcGVydHkgdWNoYXIgZ3JlZW4KcHJvcGVydHkgdWNoYXIgYmx1ZQplbGVtZW50IGZhY2UgMQpwcm9wZXJ0eSBsaXN0IHVjaGFyIGludCB2ZXJ0ZXhfaW5kaWNlcwplbmRfaGVhZGVyCgAAAAAAAAAAAAAAAP8AAAAAgD8AAAAAAAAAAACAAAAAAAAAAIA/AAAAAAAACgMAAAAAAQAAAAIAAAA="
+    },
+    {
+      "format": "binary_big_endian",
+      "base64": "cGx5CmZvcm1hdCBiaW5hcnlfYmlnX2VuZGlhbiAxLjAKZWxlbWVudCB2ZXJ0ZXggMwpwcm9wZXJ0eSBmbG9hdCB4CnByb3BlcnR5IGZsb2F0IHkKcHJvcGVydHkgZmxvYXQgegpwcm9wZXJ0eSB1Y2hhciByZWQKcHJvcGVydHkgdWNoYXIgZ3JlZW4KcHJvcGVydHkgdWNoYXIgYmx1ZQplbGVtZW50IGZhY2UgMQpwcm9wZXJ0eSBsaXN0IHVjaGFyIGludCB2ZXJ0ZXhfaW5kaWNlcwplbmRfaGVhZGVyCgAAAAAAAAAAAAAAAP8AAD+AAAAAAAAAAAAAAACAAAAAAAA/gAAAAAAAAAAACgMAAAAAAAAAAQAAAAI="
+    }
+  ]
+}

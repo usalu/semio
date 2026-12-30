@@ -2,8 +2,8 @@
 //! an action that does not take part in the active combination stays as a ghost at its characteristic value. The reliability, consequence and annex badges and the combination selector group belong here too.
 
 use super::scene::projection_kit::{loc, mul, along, entity_ref, polyline};
-use super::inferences::group_coefficient;
-use super::checks::{k_fi_for_rc, psi_entry_of, psi_is_ordered, psi_lookup, resolve_psi_category, target_reliability_index_for};
+use super::inferences::{context_for, group_coefficient};
+use super::checks::{FactorSet, psi_entry_of, psi_is_ordered, psi_lookup, resolve_psi_category, target_reliability_index_for};
 use super::combinations::Column;
 use super::kit::*;
 use super::layout::Layout;
@@ -21,7 +21,6 @@ pub(crate) struct Row {
     pub collection: &'static str,
     pub kind: LoadKind,
     pub value: f64,
-    pub category: String,
     pub name: LocalizedCopy,
     pub psi: Option<CombinationFactors>,
 }
@@ -48,19 +47,19 @@ pub(crate) fn rows(document: &En1990Snapshot) -> Vec<Row> {
             semio_s_artifact_norm_en1990_model::PermanentKind::Prestress => ("Prestress", "Vorspannung"),
             _ => ("Permanent action", "Ständige Einwirkung"),
         };
-        out.push(Row { id: p.id.clone(), collection: "permanents", kind, value: p.gk, category: p.kind.as_str().to_string(), name: loc(&format!("{en} {}", p.id), &format!("{de} {}", p.id)), psi: None });
+        out.push(Row { id: p.id.clone(), collection: "permanents", kind, value: p.gk, name: loc(&format!("{en} {}", p.id), &format!("{de} {}", p.id)), psi: None });
     }
     for v in &document.variables {
         let category = resolve_psi_category(document.annex, &v.category, document.altitude_m);
         let psi = psi_lookup(document.annex, &category).filter(|row| psi_is_ordered(*row)).map(|row| CombinationFactors { psi0: row.psi_0, psi1: row.psi_1, psi2: row.psi_2 });
         let label = psi_entry_of(&category).map_or((category.clone(), category.clone()), |e| (e.label_en.to_string(), e.label_de.to_string()));
-        out.push(Row { id: v.id.clone(), collection: "variables", kind: variable_kind(&category), value: v.qk, category, name: loc(&format!("{} {}", label.0, v.id), &format!("{} {}", label.1, v.id)), psi });
+        out.push(Row { id: v.id.clone(), collection: "variables", kind: variable_kind(&category), value: v.qk, name: loc(&format!("{} {}", label.0, v.id), &format!("{} {}", label.1, v.id)), psi });
     }
     for a in &document.accidentals {
-        out.push(Row { id: a.id.clone(), collection: "accidentals", kind: LoadKind::Accidental, value: a.ad, category: "accidental".into(), name: loc(&format!("Accidental action {}", a.id), &format!("Außergewöhnliche Einwirkung {}", a.id)), psi: None });
+        out.push(Row { id: a.id.clone(), collection: "accidentals", kind: LoadKind::Accidental, value: a.ad, name: loc(&format!("Accidental action {}", a.id), &format!("Außergewöhnliche Einwirkung {}", a.id)), psi: None });
     }
     for s in &document.seismics {
-        out.push(Row { id: s.id.clone(), collection: "seismics", kind: LoadKind::Seismic, value: s.a_ed(), category: "seismic".into(), name: loc(&format!("Seismic action {}", s.id), &format!("Erdbebeneinwirkung {}", s.id)), psi: None });
+        out.push(Row { id: s.id.clone(), collection: "seismics", kind: LoadKind::Seismic, value: s.a_ed(), name: loc(&format!("Seismic action {}", s.id), &format!("Erdbebeneinwirkung {}", s.id)), psi: None });
     }
     out
 }
@@ -71,7 +70,11 @@ pub(crate) fn lift(index: usize) -> f64 {
 }
 
 fn kn(value: f64) -> String {
-    format!("{:.1} kN", value / 1e3)
+    format!("{:.2} kN", value / 1e3)
+}
+
+fn german_kn(value: f64) -> String {
+    format!("{} kN", german(format_args!("{:.2}", value / 1e3)))
 }
 
 pub(crate) fn affected(document: &En1990Snapshot, action: &str) -> Vec<String> {
@@ -105,9 +108,9 @@ fn glyph_of(kind: LoadKind, frame: &Frame, span: f64, depth: f64, lift: f64, mag
 
 fn design_words(factor: Option<f64>, value: f64, column: Option<&Column>) -> (LocalizedCopy, f64) {
     match (factor, column) {
-        (Some(f), Some(c)) if f.abs() > 1e-12 => (loc(&format!("γ·ψ = {f:.3}, design value {} in {} lead {}", kn(f * value), c.combination.equation.label(), c.leading()), &format!("γ·ψ = {f:.3}, Bemessungswert {} in {} führend {}", kn(f * value), c.combination.equation.label(), c.leading())), (f * value).abs()),
-        (_, Some(c)) => (loc(&format!("not part of {} lead {}; characteristic value {}", c.combination.equation.label(), c.leading(), kn(value)), &format!("nicht Teil von {} führend {}; charakteristischer Wert {}", c.combination.equation.label(), c.leading(), kn(value))), value.abs()),
-        (_, None) => (loc(&format!("characteristic value {}", kn(value)), &format!("charakteristischer Wert {}", kn(value))), value.abs()),
+        (Some(f), Some(c)) if f.abs() > 1e-12 => (loc(&format!("γ·ψ = {f:.3}, design value {} in {} lead {}", kn(f * value), c.combination.equation.label(), c.leading()), &format!("γ·ψ = {}, Bemessungswert {} in {} führend {}", german(format_args!("{f:.3}")), german_kn(f * value), c.combination.equation.label(), c.leading())), (f * value).abs()),
+        (_, Some(c)) => (loc(&format!("not part of {} lead {}; characteristic value {}", c.combination.equation.label(), c.leading(), kn(value)), &format!("nicht Teil von {} führend {}; charakteristischer Wert {}", c.combination.equation.label(), c.leading(), german_kn(value))), value.abs()),
+        (_, None) => (loc(&format!("characteristic value {}", kn(value)), &format!("charakteristischer Wert {}", german_kn(value))), value.abs()),
     }
 }
 
@@ -137,26 +140,26 @@ pub(crate) fn override_badge(d: &En1990Snapshot, action: &str) -> Option<(Locali
         } else if deviating[index] {
             let annex = annex_for_action(d, row.factor, action).map_or_else(|| "-".to_string(), |a| format!("{a:.3}"));
             en.push(format!("{symbol} {:.3} (NA {annex})", row.value));
-            de.push(format!("{symbol} {:.3} (NA {annex})", row.value));
+            de.push(format!("{symbol} {} (NA {})", german(format_args!("{:.3}", row.value)), german(format_args!("{annex}"))));
         }
     }
     (!en.is_empty()).then(|| (LocalizedCopy::new(format!("Deviates from NA: {}", en.join(", ")), format!("Weicht vom NA ab: {}", de.join(", "))), tone))
 }
 
-pub(crate) fn project(input: &SceneInput, layout: &Layout, active: Option<&Column>, out: &mut Out) {
+pub(crate) fn project(input: &SceneInput, layout: &Layout, active: Option<&Column>, cut: Option<LocalizedCopy>, out: &mut Out) {
     let d = input.document;
     let rows = rows(d);
     for (index, row) in rows.iter().enumerate() {
         if !out.wants(&row.id) {
             continue;
         }
-        let factor = active.and_then(|c| c.factor(&row.id));
-        let ghost = active.is_some() && factor.is_none_or(|f| f.abs() <= 1e-12);
-        let (words, magnitude) = design_words(factor, row.value, active);
         let deviates = active.is_some_and(|c| c.deviates(&row.id));
         let override_badge = override_badge(d, &row.id);
         for member_id in affected(d, &row.id) {
             let (Some(pose), Some(member)) = (layout.member(&member_id), d.members.iter().find(|m| m.id == member_id)) else { continue };
+            let factor = active.and_then(|column| super::combinations::factors_on_member(d, &member_id, &row.id, std::slice::from_ref(column)).pop().flatten());
+            let ghost = active.is_some() && factor.is_none_or(|f| f.abs() <= 1e-12);
+            let (words, magnitude) = design_words(factor, row.value, active);
             let lift = lift(index);
             let case = LoadCaseRef { id: row.id.clone(), kind: row.kind, psi: row.psi.clone() };
             let (geometry, anchor) = glyph_of(row.kind, &pose.frame, member.span, member_depth(member.span), lift, magnitude, case);
@@ -169,7 +172,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, active: Option<&Colum
                     role: MaterialRole::Load { kind: row.kind },
                     binding: None,
                     name: loc(&format!("{} on {}", row.name.en, member.label_en), &format!("{} auf {}", row.name.de, member.label_de)),
-                    detail: loc(&format!("{}: {}{}", row.category, words.en, if deviates { " (deviates from NA)" } else { "" }), &format!("{}: {}{}", row.category, words.de, if deviates { " (weicht vom NA ab)" } else { "" })),
+                    detail: loc(&format!("{}{}", words.en, if deviates { " (deviates from NA)" } else { "" }), &format!("{}{}", words.de, if deviates { " (weicht vom NA ab)" } else { "" })),
                     layer: LAYER_LOADS,
                     handles: handles::action_ids(d, &row.id),
                     deformation: None,
@@ -183,10 +186,11 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, active: Option<&Colum
             }
         }
     }
-    badges(input, layout, active, rows.len(), out);
+    badges(input, layout, active, cut, rows.len(), out);
     selector(input, layout, active, out);
     traffic_group_components(input, layout, active, out);
     group_chips(input, layout, active, rows.len(), out);
+    group_verdict(input, layout, rows.len(), out);
 }
 
 /// 📍️ The frame of the first member and the height of the badge stack above its axis.
@@ -202,35 +206,32 @@ pub(crate) fn selector_anchor(document: &En1990Snapshot, layout: &Layout) -> Opt
     Some(along(&along(&frame.origin, &frame.x, 1.0), &frame.z, base - BADGE_LANE))
 }
 
-fn badges(input: &SceneInput, layout: &Layout, active: Option<&Column>, actions: usize, out: &mut Out) {
+fn badges(input: &SceneInput, layout: &Layout, active: Option<&Column>, cut: Option<LocalizedCopy>, actions: usize, out: &mut Out) {
     let d = input.document;
     out.global();
     let Some((frame, base)) = badge_anchor(input.document, layout, actions) else { return };
     let target = target_reliability_index_for(d.reliability_class.number(), d.reference_period_years);
     let unverified = d.variables.iter().filter(|v| psi_entry_of(&v.category).is_some_and(|e| !e.verified())).count();
     let annex = d.annex.label();
+    let k_fi = context_for(d, FactorSet::StrB).map_or(1.0, |ctx| ctx.k_fi);
     let mut lines: Vec<(&str, LocalizedCopy, Tone)> = vec![
         ("consequence", loc(&format!("Consequence class CC{}", d.consequence_class), &format!("Schadensfolgeklasse CC{}", d.consequence_class)), Tone::Neutral),
         (
             "reliability",
-            loc(&format!("Reliability class RC{} · K_FI = {:.2} · {}/{}", d.reliability_class.number(), k_fi_for_rc(d.reliability_class.number()).unwrap_or(1.0), d.supervision_level, d.inspection_level), &format!("Zuverlässigkeitsklasse RC{} · K_FI = {:.2} · {}/{}", d.reliability_class.number(), k_fi_for_rc(d.reliability_class.number()).unwrap_or(1.0), d.supervision_level, d.inspection_level)),
+            loc(&format!("Reliability class RC{} · K_FI = {:.2} · {}/{}", d.reliability_class.number(), k_fi, d.supervision_level, d.inspection_level), &format!("Zuverlässigkeitsklasse RC{} · K_FI = {} · {}/{}", d.reliability_class.number(), german(format_args!("{k_fi:.2}")), d.supervision_level, d.inspection_level)),
             if d.reliability_class.number() == d.consequence_class { Tone::Info } else { Tone::Warning },
         ),
         (
             "beta",
             loc(
                 &format!("β = {:.2}{} for {:.0} a", d.beta_computed, target.map_or(String::new(), |t| format!(" (target {t:.2})")), d.reference_period_years),
-                &format!("β = {:.2}{} für {:.0} a", d.beta_computed, target.map_or(String::new(), |t| format!(" (Ziel {t:.2})")), d.reference_period_years),
-            ),
+                &format!("β = {}{} für {:.0} a", german(format_args!("{:.2}", d.beta_computed)), target.map_or(String::new(), |t| format!(" (Ziel {})", german(format_args!("{t:.2}")))), d.reference_period_years)),
             check_tone(input.report, "en1990.annex-c.beta"),
         ),
         ("annex", loc(&format!("Annex {annex}"), &format!("Anhang {annex}")), Tone::Neutral),
     ];
     if let Some(applied) = input.report.checks.iter().find(|c| c.id == "en1990.annex-b.kfi-applied") {
-        lines.push(("kfi-applied", loc(&format!("Applied γ_G,sup = K_FI·γ = {:.3}", applied.computed.value), &format!("Angewendetes γ_G,sup = K_FI·γ = {:.3}", applied.computed.value)), Tone::Info));
-    }
-    if input.report.checks.iter().any(|c| c.id == "en1990.a2.traffic-groups" && c.status != norm::CheckStatus::NotApplicable) {
-        lines.push(("traffic-groups", loc("Traffic load groups", "Verkehrslastgruppen"), check_tone(input.report, "en1990.a2.traffic-groups")));
+        lines.push(("kfi-applied", loc(&format!("Applied γ_G,sup = K_FI·γ = {:.3}", applied.computed.value), &format!("Angewendetes γ_G,sup = K_FI·γ = {}", german(format_args!("{:.3}", applied.computed.value)))), Tone::Info));
     }
     let applied = super::inferences::factor_overrides::deviations(d).into_iter().filter(|deviates| *deviates).count();
     let refused = super::inferences::factor_overrides::verdicts(d).iter().filter(|v| **v != super::inferences::factor_overrides::Verdict::Applied).count();
@@ -245,7 +246,10 @@ fn badges(input: &SceneInput, layout: &Layout, active: Option<&Column>, actions:
     }
     if let Some(column) = active {
         let e = column.combination.total();
-        lines.push(("combination", loc(&format!("Active {} · lead {} · Σ = {}", column.combination.equation.label(), column.leading(), kn(e)), &format!("Aktiv {} · führend {} · Σ = {}", column.combination.equation.label(), column.leading(), kn(e))), Tone::Info));
+        lines.push(("combination", loc(&format!("Active {} · lead {} · Σ = {}", column.combination.equation.label(), column.leading(), kn(e)), &format!("Aktiv {} · führend {} · Σ = {}", column.combination.equation.label(), column.leading(), german_kn(e))), Tone::Info));
+    }
+    if let Some(note) = cut {
+        lines.push(("combinations-shown", note, Tone::Neutral));
     }
     for (index, (key, text, tone)) in lines.into_iter().enumerate() {
         let anchor = along(&frame.origin, &frame.z, base + BADGE_LANE * index as f64);
@@ -314,8 +318,8 @@ fn traffic_group_components(input: &SceneInput, layout: &Layout, active: Option<
             let case = LoadCaseRef { id: row.id.clone(), kind: LoadKind::Variable, psi: None };
             let geometry = Geometry::Load(LoadGlyph::Line { path: polyline(&[a.clone(), b]), direction: mul(&pose.frame.z, -1.0), profile: LoadProfile::Uniform { value: Quantity::new(QuantityKind::Force, magnitude) }, case });
             let words = match coefficient {
-                Some(c) => (format!("{} · {} · c = {c:.2} · {}", row.group.as_str(), variable.category, kn(magnitude)), format!("{} · {} · c = {c:.2} · {}", row.group.as_str(), variable.category, kn(magnitude))),
-                None => (format!("{} · {} · awaiting value (registry cell not transcribed) · {}", row.group.as_str(), variable.category, kn(magnitude)), format!("{} · {} · Wert ausstehend (Registerzelle nicht übertragen) · {}", row.group.as_str(), variable.category, kn(magnitude))),
+                Some(c) => (format!("{} · {} · c = {c:.2} · {}", row.group.as_str(), variable.category, kn(magnitude)), format!("{} · {} · c = {} · {}", row.group.as_str(), variable.category, german(format_args!("{c:.2}")), german_kn(magnitude))),
+                None => (format!("{} · {} · awaiting value (registry cell not transcribed) · {}", row.group.as_str(), variable.category, kn(magnitude)), format!("{} · {} · Wert ausstehend (Registerzelle nicht übertragen) · {}", row.group.as_str(), variable.category, german_kn(magnitude))),
             };
             out.push(
                 Spec {
@@ -338,9 +342,20 @@ fn traffic_group_components(input: &SceneInput, layout: &Layout, active: Option<
     }
 }
 
-/// 🚦️ One chip per traffic load group beside the combination badges: the active group is highlighted. The group follows the group selector (`view.activeTrafficGroup`) and, without a choice, the active combination.
+/// 🚦️ The badge of the traffic group check, behind the group chips. It belongs to the row the check names, the action in the wrong group, because only the part of that row reads the check; without an offender it belongs to the document.
+fn group_verdict(input: &SceneInput, layout: &Layout, actions: usize, out: &mut Out) {
+    let d = input.document;
+    let Some(check) = input.report.checks.iter().find(|c| c.id == "en1990.a2.traffic-groups" && c.status != norm::CheckStatus::NotApplicable) else { return };
+    let Some((frame, base)) = badge_anchor(d, layout, actions) else { return };
+    let anchor = along(&along(&frame.origin, &frame.z, base - BADGE_LANE * 2.0), &frame.x, 1.0 + 1.2 * present_groups(d).len() as f64);
+    out.owned_by(super::kit::entities_of(d).into_iter().find(|row| row.id == check.subject.entity_id));
+    out.annotate(Annotation::Label { id: "badge:traffic-groups".into(), anchor: anchor.clone(), text: loc("Traffic load groups", "Verkehrslastgruppen"), tone: check_tone(input.report, &check.id) }, &anchor);
+}
+
+/// 🚦️ One chip per traffic load group beside the combination badges, owned by the document and not by a row of the group: the active group is highlighted. The group follows the group selector (`view.activeTrafficGroup`) and, without a choice, the active combination.
 fn group_chips(input: &SceneInput, layout: &Layout, active: Option<&Column>, actions: usize, out: &mut Out) {
     let d = input.document;
+    out.global();
     let Some((frame, base)) = badge_anchor(d, layout, actions) else { return };
     let current = active_group(d, active, input.traffic_group);
     let groups = present_groups(d);

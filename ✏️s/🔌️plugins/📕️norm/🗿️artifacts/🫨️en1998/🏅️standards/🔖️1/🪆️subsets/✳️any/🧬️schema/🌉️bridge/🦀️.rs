@@ -1,12 +1,20 @@
 //! 🌉️ Seismic response of a bridge (EN 1998-2): piers as cantilever springs in series with their bearings, the deck as a rigid mass or as a beam on the springs, the modal solution by the shared mechanics kernel, CQC-combined support forces and displacements, capacity design of the piers and the seat length. Pure functions of numbers and model rows; the checks and the scene call them so picture and report cannot disagree. See [EN 1998-2](https://eur-lex.europa.eu/).
 
-use crate::{part_1, part_3};
-use semio_s_artifact_norm_en1998_model::{En1998Bearing, En1998Pier, PierStiffnessBasis};
+use crate::{part_1, part_3, part_3_state};
+use semio_s_plugin_norm_compliance::AnnexChoice;
+use semio_s_artifact_norm_en1998_model::{BearingDevice, En1998Bearing, En1998Pier, PierStiffnessBasis};
 use semio_s_plugin_norm_mechanics::{Analysis, Control, MassType, Material, Member as BeamMember, Model, NodalMass, Node, Section, Support as BeamSupport};
 
 pub const DECK_ELEMENTS: f64 = 20.0;
 pub const MODES: usize = 4;
 pub const DAMPING: f64 = 0.05;
+/// 🔝️ The most piers and bearings of one bridge the spectrum analysis covers: a bound of this model, not of the standard.
+pub const MOST_SUPPORTS: usize = 200;
+
+/// 📍️ Whether a support at `x_m` stands under a deck of `length_m`.
+pub fn on_deck(x_m: f64, length_m: f64) -> bool {
+    (-1.0e-6..=length_m + 1.0e-6).contains(&x_m)
+}
 
 /// 🧭️ The direction of the analysis: along the deck axis (piers bend about their transverse axis) or across it (piers bend about their longitudinal axis).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,6 +33,17 @@ pub struct Support {
     pub pier_transverse_n_per_m: f64,
     pub bearing_n_per_m: f64,
     pub bearing_rigid: bool,
+    pub bearing_free: bool,
+}
+
+/// 🔒 Whether a bearing without a stiffness holds the deck: every device but a sliding one.
+fn holds_rigidly(bearing: &En1998Bearing) -> bool {
+    bearing.stiffness_n_per_m <= 0.0 && bearing.device != BearingDevice::Sliding
+}
+
+/// 🛝 Whether the bearings of a line only slide: there are some, and none has a stiffness or holds the deck.
+fn only_slides(bearings: &[&En1998Bearing]) -> bool {
+    !bearings.is_empty() && bearings.iter().all(|b| b.stiffness_n_per_m <= 0.0 && b.device == BearingDevice::Sliding)
 }
 
 /// 📐 Stiffness of a cantilever pier with the free top, `k = 3 E I / H³` for `E` in MPa.
@@ -42,18 +61,21 @@ impl Support {
         !self.pier_id.is_empty()
     }
 
-    /// 🔗 Stiffness of the support line in the direction; an abutment without a bearing stiffness gives no restraint.
+    /// 🔗 Stiffness of the support line in the direction; sliding bearings and an abutment without a bearing stiffness give no restraint.
     pub fn stiffness_n_per_m(&self, direction: Direction) -> f64 {
         if !self.is_pier() {
-            return if self.bearing_rigid { 0.0 } else { self.bearing_n_per_m };
+            return self.bearing_n_per_m;
+        }
+        if self.bearing_free {
+            return 0.0;
         }
         series_n_per_m(if direction == Direction::Longitudinal { self.pier_longitudinal_n_per_m } else { self.pier_transverse_n_per_m }, self.bearing_n_per_m, self.bearing_rigid)
     }
 
-    /// 📏 Share of the support displacement that sits in the bearing, `k / k_b` (the pier takes the rest).
+    /// 📏 Share of the support displacement that sits in the bearing, `k / k_b` (the pier takes the rest): all of it on an abutment and in a sliding bearing.
     pub fn bearing_share(&self, direction: Direction) -> f64 {
+        if self.bearing_free || !self.is_pier() { return 1.0; }
         if self.bearing_rigid || self.bearing_n_per_m <= 0.0 { return 0.0; }
-        if !self.is_pier() { return 1.0; }
         self.stiffness_n_per_m(direction) / self.bearing_n_per_m
     }
 }
@@ -67,6 +89,44 @@ pub fn cracked_ratio(declared: f64) -> f64 {
 pub fn pier_section(p: &En1998Pier, direction: Direction) -> part_3::RcMember {
     let (width, depth) = if direction == Direction::Longitudinal { (p.section_b_m, p.section_h_m) } else { (p.section_h_m, p.section_b_m) };
     part_3::RcMember::pier(width, depth, p.cover_m, p.reinforcement_ratio, p.axial_load_n, p.concrete_fck_mpa, p.steel_fyk_mpa)
+}
+
+/// 💪 Flexural resistances of a pier: the one entered value M_Rd, and per direction the design moment of the entered section (`None` while cover, reinforcement, strengths or axial force are not given).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PierMoments {
+    pub entered_nm: f64,
+    pub longitudinal_nm: Option<f64>,
+    pub transverse_nm: Option<f64>,
+}
+
+impl PierMoments {
+    pub fn section_nm(&self, direction: Direction) -> Option<f64> {
+        if direction == Direction::Longitudinal { self.longitudinal_nm } else { self.transverse_nm }
+    }
+
+    /// 📉 The resistance against M_Ed: the smaller of the entered and the section value.
+    pub fn resistance_nm(&self, direction: Direction) -> f64 {
+        self.section_nm(direction).map_or(self.entered_nm, |section| section.min(self.entered_nm))
+    }
+
+    /// 📈 The moment of the capacity design, whose hinge loads the pier in shear: the largest of the entered and the section values.
+    pub fn hinge_nm(&self) -> f64 {
+        [self.longitudinal_nm, self.transverse_nm].into_iter().flatten().fold(self.entered_nm, f64::max)
+    }
+
+    pub fn section_governs(&self, direction: Direction) -> bool {
+        self.section_nm(direction).is_some_and(|section| section < self.entered_nm)
+    }
+}
+
+/// 💪 The flexural resistances of a pier with the design strengths f_ck/γ_c and f_yk/γ_s. All bars count in the two outer layers and no long-term factor reduces the concrete, so the section value is an upper estimate.
+pub fn pier_moments(p: &En1998Pier, annex: AnnexChoice) -> PierMoments {
+    let design = |direction: Direction| {
+        let section = Some(pier_section(p, direction)).filter(|s| p.cover_m > 0.0 && p.cover_m < 0.5 * s.h && s.n != 0.0 && s.a_s1 > 0.0 && s.f_c > 0.0 && s.f_y > 0.0)?;
+        let (gamma_c, gamma_s) = part_3_state::material_factors(annex);
+        part_3::RcMember { f_c: section.f_c / gamma_c, f_y: section.f_y / gamma_s, ..section }.section_response(&part_3::AnnexA::from_registry(annex)).map(|r| r.m_y.max(r.m_u))
+    };
+    PierMoments { entered_nm: p.moment_rd_nm, longitudinal_nm: design(Direction::Longitudinal), transverse_nm: design(Direction::Transverse) }
 }
 
 /// 🧱 Gross flexural stiffness `E I_g` in N·m² of a pier for bending in `direction`.
@@ -102,7 +162,8 @@ pub fn supports(bridge_id: &str, piers: &[En1998Pier], bearings: &[En1998Bearing
                 pier_longitudinal_n_per_m: pier_stiffness_n_per_m(p.modulus_mpa, pier_ei_ratio(p, Direction::Longitudinal, declared_cracked_ratio, k) * p.section_b_m * p.section_h_m.powi(3) / 12.0, p.height_m),
                 pier_transverse_n_per_m: pier_stiffness_n_per_m(p.modulus_mpa, pier_ei_ratio(p, Direction::Transverse, declared_cracked_ratio, k) * p.section_h_m * p.section_b_m.powi(3) / 12.0, p.height_m),
                 bearing_n_per_m: carried.iter().map(|b| b.stiffness_n_per_m.max(0.0)).sum(),
-                bearing_rigid: carried.iter().any(|b| b.stiffness_n_per_m <= 0.0),
+                bearing_rigid: carried.iter().any(|b| holds_rigidly(b)),
+                bearing_free: only_slides(&carried),
             }
         })
         .collect();
@@ -111,9 +172,10 @@ pub fn supports(bridge_id: &str, piers: &[En1998Pier], bearings: &[En1998Bearing
             Some(line) => {
                 line.bearing_ids.push(b.id.clone());
                 line.bearing_n_per_m += b.stiffness_n_per_m.max(0.0);
-                line.bearing_rigid |= b.stiffness_n_per_m <= 0.0;
+                line.bearing_rigid |= holds_rigidly(b);
+                line.bearing_free &= only_slides(&[b]);
             }
-            None => out.push(Support { pier_id: String::new(), bearing_ids: vec![b.id.clone()], x_m: b.x_m, pier_longitudinal_n_per_m: 0.0, pier_transverse_n_per_m: 0.0, bearing_n_per_m: b.stiffness_n_per_m.max(0.0), bearing_rigid: b.stiffness_n_per_m <= 0.0 }),
+            None => out.push(Support { pier_id: String::new(), bearing_ids: vec![b.id.clone()], x_m: b.x_m, pier_longitudinal_n_per_m: 0.0, pier_transverse_n_per_m: 0.0, bearing_n_per_m: b.stiffness_n_per_m.max(0.0), bearing_rigid: holds_rigidly(b), bearing_free: only_slides(&[b]) }),
         }
     }
     out.sort_by(|a, b| a.x_m.total_cmp(&b.x_m));
@@ -148,8 +210,8 @@ struct Modes {
     support_nodes: Vec<usize>,
 }
 
-fn nodes_of(length_m: f64, xs: &[f64]) -> (Vec<f64>, Vec<usize>) {
-    let mut key: Vec<f64> = xs.iter().copied().chain([0.0, length_m]).collect();
+fn nodes_of(start_m: f64, length_m: f64, xs: &[f64]) -> (Vec<f64>, Vec<usize>) {
+    let mut key: Vec<f64> = xs.iter().copied().chain([start_m, start_m + length_m]).collect();
     key.sort_by(f64::total_cmp);
     key.dedup_by(|a, b| (*a - *b).abs() < 1.0e-6);
     let step = length_m / DECK_ELEMENTS;
@@ -162,11 +224,14 @@ fn nodes_of(length_m: f64, xs: &[f64]) -> (Vec<f64>, Vec<usize>) {
     (nodes, support_nodes)
 }
 
-fn deck_modes(mass_kg: f64, length_m: f64, ei_nm2: f64, xs: &[f64], stiffness: &[f64]) -> Option<Modes> {
+fn deck_modes(mass_kg: f64, start_m: f64, length_m: f64, ei_nm2: f64, xs: &[f64], stiffness: &[f64]) -> Option<Modes> {
     if mass_kg <= 0.0 || length_m <= 0.0 || ei_nm2 <= 0.0 || xs.is_empty() || stiffness.iter().all(|k| *k <= 0.0) {
         return None;
     }
-    let (nodes, support_nodes) = nodes_of(length_m, xs);
+    if xs.len() > MOST_SUPPORTS || !xs.iter().all(|x| on_deck(x - start_m, length_m)) {
+        return None;
+    }
+    let (nodes, support_nodes) = nodes_of(start_m, length_m, xs);
     let linear = mass_kg / length_m;
     let lumps: Vec<f64> = (0..nodes.len()).map(|i| linear * (nodes[(i + 1).min(nodes.len() - 1)] - nodes[i.saturating_sub(1)]) / 2.0).collect();
     let e = 1.0e10;
@@ -227,8 +292,9 @@ pub fn analyse(direction: Direction, mass_kg: f64, length_m: f64, ei_nm2: f64, x
             base_shear_n: force,
         });
     }
-    let length = if length_m > 0.0 { length_m } else { xs.iter().copied().fold(f64::MIN, f64::max) - xs.iter().copied().fold(f64::MAX, f64::min) };
-    let modes = deck_modes(mass_kg, length, ei_nm2, xs, stiffness)?;
+    let (first, last) = (xs.iter().copied().fold(f64::MAX, f64::min), xs.iter().copied().fold(f64::MIN, f64::max));
+    let (start, length) = if length_m > 0.0 { (0.0, length_m) } else { (first, last - first) };
+    let modes = deck_modes(mass_kg, start, length, ei_nm2, xs, stiffness)?;
     let count = modes.periods.len();
     let mut forces = vec![vec![0.0; count]; xs.len()];
     let mut displacements = vec![vec![0.0; count]; xs.len()];

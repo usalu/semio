@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join, relative, resolve, sep } from "node:path";
+
+const generated = join(import.meta.dirname, "🗑️generated");
+const args = process.argv.slice(2);
+const selected = args[0]?.startsWith("--stage=") ? args.shift()!.slice("--stage=".length) : "jl";
+assert.match(selected, /^j[a-z]$/u);
+const stage = join(generated, selected);
+const specPath = join(stage, "stage.json");
+const stageSpec = await Bun.file(specPath).json();
+assert.equal(stageSpec.id, selected);
+const owner = "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🔨️modules/🧠️lsp";
+const hash = (value: Uint8Array) => new Bun.CryptoHasher("sha256").update(value).digest("hex");
+let path: string;
+let base: Buffer;
+let update: Buffer;
+if (args.length === 1 && args[0] === "--wasm-cache-input") {
+  path = join(owner, "📦️packages", "🦀️rust", "📋️project.json");
+  base = await readFile(path);
+  const project = JSON.parse(base.toString("utf8"));
+  const manifest = `{workspaceRoot}/${owner}/**/Cargo.toml`;
+  const lock = `{workspaceRoot}/${owner}/Cargo.lock`;
+  assert.equal(project.namedInputs.default.filter((input: unknown) => input === manifest).length, 1);
+  assert.ok(!project.namedInputs.default.includes(lock));
+  const line = `    ${JSON.stringify(manifest)},\n`;
+  assert.equal(base.toString("utf8").split(line).length, 2);
+  update = Buffer.from(base.toString("utf8").replace(line, line + `      ${JSON.stringify(lock)},\n`));
+  const next = JSON.parse(update.toString("utf8"));
+  assert.deepEqual(next.namedInputs.default.filter((input: unknown) => input !== lock), project.namedInputs.default);
+} else {
+  assert.equal(args.length, 4, "Pass <live lock> <live SHA-256> <ticket candidate> <candidate SHA-256>");
+  const [live, liveSha, candidate, candidateSha] = args;
+  assert.ok(live === "🧰️framework/Cargo.lock" || live === "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/Cargo.lock");
+  path = live;
+  const from = resolve(candidate);
+  assert.ok(relative(generated, from).length && from.startsWith(generated + sep));
+  base = await readFile(path);
+  update = await readFile(from);
+  assert.match(liveSha, /^[0-9a-f]{64}$/u);
+  assert.match(candidateSha, /^[0-9a-f]{64}$/u);
+  assert.equal(hash(base), liveSha);
+  assert.equal(hash(update), candidateSha);
+}
+assert.ok(!(path in stageSpec.bases), "Stage already includes this source");
+assert.notEqual(hash(base), hash(update));
+const target = join(stage, "tree", path);
+assert.ok(target.length <= 256, path);
+await mkdir(dirname(target), { recursive: true });
+await writeFile(target, update, { flag: "wx" });
+const baseSha = hash(base);
+const retained = join(stage, "base", baseSha);
+if (!(await Bun.file(retained).exists())) await writeFile(retained, base, { flag: "wx" });
+assert.equal(hash(await Bun.file(retained).bytes()), baseSha);
+stageSpec.bases[path] = baseSha;
+await writeFile(specPath, JSON.stringify(stageSpec, null, 2) + "\n");
+console.log(JSON.stringify({ path, base: baseSha, candidate: hash(update) }));

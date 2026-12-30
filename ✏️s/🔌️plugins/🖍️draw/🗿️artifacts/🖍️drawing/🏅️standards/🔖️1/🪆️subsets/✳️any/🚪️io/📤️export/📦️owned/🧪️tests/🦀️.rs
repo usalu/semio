@@ -407,3 +407,44 @@ fn a_picture_past_the_download_limit_is_named_by_its_layer(){
     assert_eq!(super::oversized_picture(&document(1024)),None);
     assert!(super::oversized_picture(&document(super::RAW_OUTPUT_LIMIT)).is_some());
 }
+
+#[test]
+fn no_artboard_vector_bounds_include_each_effect_scope() {
+ let cases:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/✨️effect-bounds.json")).unwrap();
+ for row in cases.as_array().unwrap() {
+  let groups=row["effects"].as_array().unwrap().iter().map(|value| {
+   let shadow=value.get("shadow").map(|shadow|semio_s_artifact_draw_drawing_model::DrawingSceneShadow{dx:shadow["dx"].as_f64().unwrap(),dy:shadow["dy"].as_f64().unwrap(),blur:shadow["blur"].as_f64().unwrap(),color:[0.0,0.0,0.0,1.0]});
+   semio_s_artifact_draw_drawing_model::DrawingSceneGroup{id:"effect".into(),opacity:1.0,blend_mode:"normal".into(),effect:Some(semio_s_artifact_draw_drawing_model::DrawingSceneEffect{blur:value["blur"].as_f64().unwrap(),shadow})}
+  }).collect::<Vec<_>>();
+  let numbers=|key:&str| { let a=row[key].as_array().unwrap(); [a[0].as_f64().unwrap(),a[1].as_f64().unwrap(),a[2].as_f64().unwrap(),a[3].as_f64().unwrap()] };
+  assert_eq!(effect_bounds(numbers("bounds"),&groups),numbers("expected"),"{}",row["name"]);
+ }
+}
+
+#[test]
+fn no_artboard_svg_export_keeps_effect_scope_while_artboard_clips() {
+ let fixtures:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔍️scale/🔣️.json")).unwrap();
+ let row=fixtures["cases"].as_array().unwrap().iter().find(|row|row["name"]=="blur and shadow").unwrap();
+ for (board,selected,expected) in [(None,false,"viewBox=\"10 4 50 40\""),(Some(semio_s_artifact_draw_drawing_model::DrawingArtboard{width:64.0,height:48.0}),false,"viewBox=\"0 0 64 48\""),(Some(semio_s_artifact_draw_drawing_model::DrawingArtboard{width:64.0,height:48.0}),true,"viewBox=\"10 4 50 40\"")] {
+  let mut input=row["document"].clone();
+  if selected { let mut far=input["layers"][0].clone();far["id"]=serde_json::json!("far");far["name"]=serde_json::json!("far");far["transform"]["x"]=serde_json::json!(10000);input["layers"].as_array_mut().unwrap().push(far); }
+  let mut document:DrawingSnapshot=serde_json::from_value(input).unwrap();document.artboard=board;
+  let selection=if selected{vec!["a".to_string()]}else{Vec::new()};
+  let mut producer=ExportProducer::borrowed(&document,ExportOptions{format:"svg",width:None,height:None,transparent:true,scale:None,selection});
+  let mut caller=serializer_caller(37,1);let mut complete=false;
+  for _ in 0..1_000_000 {
+   let result=caller.turn(TURN_GRANT,|cx|Ok::<_,semio_framework_job::OriginalTurnFailure>(producer.advance(1,[0;32],cx))).unwrap().unwrap();
+   if result {complete=true;break;}
+  }
+  assert!(complete);
+  let output=producer.output().unwrap();let bytes=(0..output.page_count()).flat_map(|index|output.page(index).unwrap().iter().copied()).collect::<Vec<_>>();
+  let svg=String::from_utf8(bytes).unwrap();assert!(svg.contains(expected),"{svg}");assert!(svg.contains("<feOffset"));if selected{assert!(!svg.contains("data-layer-id=\"far\""));}
+  producer.begin_close();
+  for _ in 0..1_000_000 {
+   if producer.terminal_is_empty(){break}
+   let demand=producer.close_demands(32768).unwrap();
+   caller.turn(retirement_grant(demand),|cx|cx.with_original_retirement(|cx|semio_framework_job::close_original_effect_step(cx,demand,|effect|producer.close_step(effect)))).unwrap();
+  }
+  assert!(producer.terminal_is_empty());caller.retire_exact();
+ }
+}

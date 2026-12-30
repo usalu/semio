@@ -3,11 +3,15 @@
 import { describe, expect, test } from "vitest";
 import { Box3, type BufferGeometry, type Object3D, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MTLLoader } from "three/examples/jsm/loaders/MTLLoader.js";
+import materialFixture from "./🧫️fixtures/obj-material.json";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { ModelFault, modelGlbStepsV1 } from "../🔄️conversion/🟦️.ts";
+import { modelFilesV1 } from "../🟦️.ts";
 import fixtures from "./🧫️fixtures/🔣️.json";
+import budget from "./🧫️fixtures/model-size-budget.json";
 
 globalThis.ProgressEvent ??= class extends Event {} as unknown as typeof ProgressEvent;
 
@@ -81,6 +85,117 @@ function converted(name: string, data: ArrayBuffer): Uint8Array {
   return step.value;
 }
 
+test("a mesh that cannot fit the GLB limit stops before output assembly", () => {
+  const obj = budget.vertices + budget.face.repeat(budget.triangles);
+  const source = new TextEncoder().encode(obj);
+  expect(source.byteLength).toBeLessThan(budget.maximumBytes);
+  const reference = scene(new OBJLoader().parse(obj));
+  const corners = reference.objects.reduce((count, object) => count + object.geometry.getAttribute("position").count, 0);
+  expect(corners / 3).toBe(budget.triangles);
+  expect(corners * Uint32Array.BYTES_PER_ELEMENT).toBeGreaterThan(budget.maximumBytes);
+  const steps = modelGlbStepsV1(budget.name, "", source, budget.maximumBytes);
+  expect(() => steps.next()).toThrow("model.too-large");
+});
+
+test("a checked GLB obeys the same exact size boundary", () => {
+  const by = new TextEncoder().encode(budget.vertices + budget.face);
+  const glb = Uint8Array.from(converted(budget.name, by.buffer));
+  expect(() => modelGlbStepsV1("bounded.glb", "", glb, glb.length - 1).next()).toThrow("model.too-large");
+  const exact = modelGlbStepsV1("bounded.glb", "", glb, glb.length);
+  expect(exact.next().done).toBe(false);
+  expect(exact.next()).toEqual({ done: true, value: glb });
+});
+
+test("the picker refuses an expansion over its limit even when the original fits inline", async () => {
+  const file = new File([budget.vertices + budget.face.repeat(budget.triangles)], budget.name);
+  const result = await modelFilesV1([file], budget.maximumBytes, budget.maximumBytes, {
+    signal: new AbortController().signal, progress: () => {},
+  });
+  expect(result).toEqual([{ name: budget.name, refusal: "semio-refused:too-large" }]);
+});
+
+test("a wide PLY property yields before its unneeded values finish parsing", () => {
+  const { header, geometry, values, triangles } = budget.plyList;
+  const text = `${header}${geometry}${values + 1} ${"0 ".repeat(values)}`;
+  const unreadable = new TextEncoder().encode(text + "bad\n");
+  const steps = modelGlbStepsV1("wide.ply", "", unreadable, MAXIMUM);
+  expect(steps.next().done).toBe(false);
+  expect(() => { for (const _ of steps) {} }).toThrow("model.malformed");
+  const valid = new TextEncoder().encode(text + "0\n");
+  const expected = new PLYLoader().parse(valid.buffer);
+  expect(expected.getIndex()!.count / 3).toBe(triangles);
+  const result = converted("wide.ply", valid.buffer);
+  const length = new DataView(result.buffer, result.byteOffset).getUint32(12, true);
+  const document = JSON.parse(new TextDecoder().decode(result.subarray(20, 20 + length)));
+  expect(document.accessors[document.meshes[0].primitives[0].indices].count / 3).toBe(triangles);
+});
+
+test("a wide OBJ face yields during triangulation and preserves all triangles", () => {
+  const { vertices, triangles } = budget.wideObj;
+  const ring = Array.from({ length: vertices }, (_, index) => {
+    const angle = index * 2 * Math.PI / vertices;
+    return `v ${Math.cos(angle)} ${Math.sin(angle)} 0`;
+  });
+  const face = `f ${ring.map((_, index) => index + 1).join(" ")}`;
+  const obj = `${ring.join("\n")}\n${face}\n# ${"padding ".repeat(512)}\n`;
+  const source = new TextEncoder().encode(obj);
+  const steps = modelGlbStepsV1("wide.obj", "", source, MAXIMUM);
+  expect(steps.next().value).toBeLessThan(0.7);
+  expect(steps.return(new Uint8Array()).done).toBe(true);
+  const reference = scene(new OBJLoader().parse(obj));
+  expect(reference.objects[0]!.geometry.getAttribute("position").count / 3).toBe(triangles);
+  const result = converted("wide.obj", source.buffer);
+  const length = new DataView(result.buffer, result.byteOffset).getUint32(12, true);
+  const document = JSON.parse(new TextDecoder().decode(result.subarray(20, 20 + length)));
+  expect(document.accessors[document.meshes[0].primitives[0].indices].count / 3).toBe(triangles);
+});
+
+test("OBJ texture seams survive conversion", () => {
+  const row = fixtures.models.find((item) => item.case === "obj texture seams and relative indices")!;
+  const source = new OBJLoader().parse(row.text!);
+  let reference: BufferGeometry | undefined;
+  source.traverse((object) => { if ((object as Drawn).geometry) reference = (object as Drawn).geometry; });
+  const uv = reference!.getAttribute("uv");
+  const glb = converted(row.name, bytes(row));
+  const jsonLength = new DataView(glb.buffer, glb.byteOffset).getUint32(12, true);
+  const document = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + jsonLength)));
+  const primitive = document.meshes[0].primitives[0], accessor = document.accessors[primitive.attributes.TEXCOORD_0];
+  const binary = 28 + jsonLength, uvView = document.bufferViews[accessor.bufferView], indexView = document.bufferViews[document.accessors[primitive.indices].bufferView];
+  const values = new DataView(glb.buffer, glb.byteOffset + binary + uvView.byteOffset, uvView.byteLength);
+  const indices = new DataView(glb.buffer, glb.byteOffset + binary + indexView.byteOffset, indexView.byteLength);
+  expect(accessor.count).toBe(5);
+  expect(Array.from({ length: uv.count }, (_, i) => { const at = indices.getUint32(i * 4, true); return [values.getFloat32(at * 8, true), values.getFloat32(at * 8 + 4, true)]; }))
+    .toEqual(Array.from({ length: uv.count }, (_, i) => [uv.getX(i), uv.getY(i)]));
+});
+
+test("embedded glTF base64 decoding yields between chunks and rejects invalid late bytes", () => {
+  const row = fixtures.models.find((item) => item.name === "tri.gltf")!;
+  const document = JSON.parse(row.text!), data = Buffer.alloc(300_000);
+  document.buffers[0].uri = `data:application/octet-stream;base64,${data.toString("base64")}`;
+  document.buffers[0].byteLength = data.length;
+  const input = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
+  const steps = modelGlbStepsV1("chunk.gltf", "", input(document), MAXIMUM);
+  expect(steps.next().value).toBe(0.2);
+  expect(steps.next().value).toBe(0.2);
+  steps.return(undefined as never);
+  for (const tail of ["!AAA", "=AAA", "AA=A", "A==="]) {
+    const invalid = structuredClone(document), uri = invalid.buffers[0].uri as string;
+    invalid.buffers[0].uri = uri.slice(0, -4) + tail;
+    expect(() => converted("chunk.gltf", input(invalid).buffer)).toThrow();
+  }
+});
+
+test("PLY uchar RGB is linear vertex color on a white base", async () => {
+  for (const row of (fixtures.models as Row[]).filter((entry) => entry.case.startsWith("ply uchar RGB "))) {
+    const expected = new PLYLoader().parse(bytes(row)).getAttribute("color");
+    const output = converted(row.name, bytes(row));
+    const gltf = await new GLTFLoader().parseAsync(Uint8Array.from(output).buffer, "");
+    const mesh = gltf.scene.children[0] as unknown as { geometry: BufferGeometry; material: { color: { toArray(): number[] } } };
+    expect(Array.from(mesh.geometry.getAttribute("color").array)).toEqual(Array.from(expected.array));
+    expect(mesh.material.color.toArray()).toEqual([1, 1, 1]);
+  }
+});
+
 describe("the TypeScript converter", () => {
   for (const row of fixtures.models as (Row & { name: string; glb: { document: unknown; binary: string } })[]) {
     test(row.case, () => {
@@ -119,4 +234,15 @@ describe("the TypeScript converter", () => {
       }
     }
   });
+});
+
+test("OBJ external material library is required by the independent readers", () => {
+  const object = new OBJLoader().parse(materialFixture.obj);
+  const materials = new MTLLoader().parse(materialFixture.mtl, "");
+  expect(object.materialLibraries).toEqual(["surface.mtl"]);
+  expect(materials.materialsInfo.painted).toMatchObject({ kd: [0.2, 0.4, 0.6], map_kd: "texture.png" });
+  expect(() => converted("material.obj", new TextEncoder().encode(materialFixture.obj).buffer)).toThrow("model.external");
+  const encode = (text: string) => new TextEncoder().encode(text).buffer;
+  expect(() => converted("material.obj", encode(materialFixture.obj.replace("mtllib surface.mtl", "mtllib \\\n surface.mtl")))).toThrow("model.external");
+  expect(converted("material.obj", encode(materialFixture.obj.replace("mtllib surface.mtl", "# mtllib surface.mtl"))).length).toBeGreaterThan(0);
 });

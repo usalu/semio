@@ -16,13 +16,24 @@ use semio_renderer_projected_linework::{
 
 use super::paint::Surface;
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📥️lanes.rs"]
+mod lanes;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🔺️triangles.rs"]
+pub(super) mod triangles;
+
 /// 🧩️ One primitive range: its material, source layer and node instance.
+#[derive(Clone, Copy)]
 pub(super) struct Primitive {
     pub surface: Surface,
     pub layer: u16,
     pub node: u16,
+    pub source: Option<u16>,
+    pub opacity: f32,
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct Triangle {
     pub points: [[f32; 3]; 3],
     pub tint: [f32; 4],
@@ -68,8 +79,14 @@ pub(super) struct FrameCut {
 #[derive(Default)]
 pub struct IconSvgModel {
     pub(super) layers: Vec<String>,
+    pub(super) sources: Vec<crate::request::IconRenderSourceFields>,
+    pub(super) origin: Option<[f64; 3]>,
     pub(super) primitives: Vec<Primitive>,
     pub(super) triangles: Vec<Triangle>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) funded_triangles: Option<triangles::FundedTriangles>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) source_triangle_ranges: Vec<std::ops::Range<usize>>,
     pub(super) authored: Vec<([[f32; 3]; 2], u16)>,
     pub(super) curves: Vec<(Edge, u16)>,
     pub(super) bounds: ([f32; 3], [f32; 3]),
@@ -129,6 +146,8 @@ impl IconSvgModel {
 
     /// 🧹️ Releases one bounded part of the model; true once empty.
     pub fn close_step(&mut self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.funded_triangles.is_some() { return false }
         if let Some((_, frame)) = self.section.as_mut() {
             if frame.close_step() {
                 self.section = None;
@@ -149,16 +168,59 @@ impl IconSvgModel {
                 }
             )*};
         }
-        release!(triangles, authored, curves, primitives, layers);
+        release!(triangles, authored, curves, primitives, layers, sources);
+        #[cfg(not(target_arch = "wasm32"))]
+        if !self.source_triangle_ranges.is_empty() { self.source_triangle_ranges.pop(); return false }
+        self.origin = None;
         true
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.frame.is_none() && self.section.is_none() && self.triangles.is_empty() && self.authored.is_empty() && self.curves.is_empty() && self.primitives.is_empty() && self.layers.is_empty()
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.funded_triangles.is_some() || !self.source_triangle_ranges.is_empty() { return false }
+        self.frame.is_none() && self.section.is_none() && self.triangles.is_empty() && self.authored.is_empty() && self.curves.is_empty() && self.primitives.is_empty() && self.layers.is_empty() && self.sources.is_empty() && self.origin.is_none()
     }
 
     pub fn triangle_count(&self) -> usize {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(triangles) = &self.funded_triangles { return triangles.len() }
         self.triangles.len()
+    }
+
+    /// 🧭️ Returns the contiguous triangle range belonging to one merged source.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn source_triangle_range(&self, source: usize) -> Option<std::ops::Range<usize>> {
+        self.source_triangle_ranges.get(source).cloned()
+    }
+
+    /// 📏️ Quotes the next funded triangle retirement turn.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn triangle_retirement_demand(&self) -> semio_framework_value::RetirementDemand {
+        self.funded_triangles.as_ref().map_or_else(Default::default, |triangles| triangles.retirement_demand())
+    }
+
+    /// 🧹️ Retires one funded triangle allocation or one remaining model portion.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn close_step_with_triangle_authority(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(bool, semio_framework_value::retained_clone::RetainedCloneProgress), String> {
+        let mut receipt = Default::default();
+        if let Some(triangles) = &mut self.funded_triangles {
+            if triangles.retire(effect, &mut receipt)? { self.funded_triangles = None; }
+            return Ok((false, receipt));
+        }
+        Ok((self.close_step(), receipt))
+    }
+
+    pub(super) fn triangle(&self, index: usize) -> Option<&Triangle> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(triangles) = &self.funded_triangles { return triangles.get(index) }
+        self.triangles.get(index)
+    }
+
+    fn append_triangle(&mut self, triangle: Triangle) -> Result<(), String> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(triangles) = &mut self.funded_triangles { return triangles.push(triangle) }
+        self.triangles.push(triangle);
+        Ok(())
     }
 
     pub(super) fn layer(&mut self, name: &str) -> u16 {
@@ -182,6 +244,8 @@ pub(super) struct Extraction {
     colors: Option<usize>,
     uvs: Option<usize>,
     texture: Option<Texture>,
+    #[cfg(not(target_arch = "wasm32"))]
+    lane_authority: Option<lanes::LaneAuthority>,
 }
 
 /// 🧵️ The base colour texture of the primitive being copied: first reduced row by row, then summed over its triangles.
@@ -209,6 +273,12 @@ fn item<const N: usize>(bytes: &[u8], index: u32) -> Option<[[u8; 4]; N]> {
 }
 
 impl Extraction {
+    fn mesh_item<const N: usize>(&self, lane: usize, index: u32) -> Option<[[u8; 4]; N]> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.lane_authority.is_some() { return self.lane_item(lane, index) }
+        item::<N>(&self.lanes.get(lane)?.1, index)
+    }
+
     pub(super) fn new(asset: &World3dMeshAsset) -> Result<Self, String> {
         let mesh = asset.mesh;
         let schema = match mesh.schema() {
@@ -223,7 +293,7 @@ impl Extraction {
         let layers = asset.appearance.source_layers();
         for (index, primitive) in asset.appearance.primitives().iter().enumerate() {
             let layer = model.layer(layers.primitive_layer(index));
-            model.primitives.push(Primitive { surface: Surface::authored(&primitive.material), layer, node: layers.primitive_node(index) });
+            model.primitives.push(Primitive { surface: Surface::authored(&primitive.material), layer, node: layers.primitive_node(index), source: None, opacity: 1.0 });
         }
         if let Some(source) = asset.appearance.projected_curve_source() {
             for edge in decode_payload(source)?.edges {
@@ -238,7 +308,7 @@ impl Extraction {
             lanes.push((mesh.page_cursor(field).map_err(|fault| format!("icon SVG mesh pages were unavailable: {fault:?}"))?, Vec::new()));
         }
         let (colors, uvs) = (colored.then_some(2), textured.then(|| lanes.len() - 1));
-        Ok(Self { model, mesh, primitive: 0, index: 0, edge: 0, lanes, loaded: 0, colors, uvs, texture: None })
+        Ok(Self { model, mesh, primitive: 0, index: 0, edge: 0, lanes, loaded: 0, colors, uvs, texture: None, #[cfg(not(target_arch = "wasm32"))] lane_authority: None })
     }
 
     /// 🔎️ The texture of a primitive about to be copied, if its texels are at hand.
@@ -298,7 +368,7 @@ impl Extraction {
             self.index += 3;
             let mut indices = [0u32; 3];
             for (lane, index) in indices.iter_mut().enumerate() {
-                *index = item::<1>(&self.lanes[0].1, offset + lane as u32).map(|[value]| u32::from_le_bytes(value)).ok_or("icon SVG index read failed")?;
+                *index = self.mesh_item::<1>(0, offset + lane as u32).map(|[value]| u32::from_le_bytes(value)).ok_or("icon SVG index read failed")?;
                 if *index >= schema.vertices {
                     return Err("icon SVG triangle referenced a missing vertex".into());
                 }
@@ -306,23 +376,23 @@ impl Extraction {
             let mut points = [[0.0; 3]; 3];
             let mut tint = [1.0; 4];
             for (point, index) in points.iter_mut().zip(indices) {
-                *point = item::<3>(&self.lanes[1].1, index).ok_or("icon SVG position read failed")?.map(f32::from_le_bytes);
+                *point = self.mesh_item::<3>(1, index).ok_or("icon SVG position read failed")?.map(f32::from_le_bytes);
             }
-            if let (Some(Texture::Summing(sum)), Some(lane)) = (self.texture.as_mut(), self.uvs) {
+            if let Some(lane) = self.uvs.filter(|_| matches!(self.texture.as_ref(), Some(Texture::Summing(_)))) {
                 let mut corners = [[0.0; 2]; 3];
                 for (corner, index) in corners.iter_mut().zip(indices) {
-                    *corner = item::<2>(&self.lanes[lane].1, index).ok_or("icon SVG texture coordinate read failed")?.map(|value| f64::from(f32::from_le_bytes(value)));
+                    *corner = self.mesh_item::<2>(lane, index).ok_or("icon SVG texture coordinate read failed")?.map(|value| f64::from(f32::from_le_bytes(value)));
                 }
-                sum.add(corners);
+                if let Some(Texture::Summing(sum)) = self.texture.as_mut() { sum.add(corners); }
             }
-            if let Some((_, colors)) = self.colors.map(|lane| &self.lanes[lane]) {
+            if let Some(lane) = self.colors {
                 tint = [0.0; 4];
                 for index in indices {
-                    let color = item::<4>(colors, index).ok_or("icon SVG vertex color read failed")?.map(f32::from_le_bytes);
+                    let color = self.mesh_item::<4>(lane, index).ok_or("icon SVG vertex color read failed")?.map(f32::from_le_bytes);
                     tint = std::array::from_fn(|channel| tint[channel] + color[channel] / 3.0);
                 }
             }
-            self.model.triangles.push(Triangle { points, tint, primitive: self.primitive as u32 });
+            self.model.append_triangle(Triangle { points, tint, primitive: self.primitive as u32 })?;
             return Ok(false);
         }
         if self.edge >= schema.edges {

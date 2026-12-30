@@ -5,6 +5,7 @@ resolver = "2"
 members = [
     "⚖️compliance/📜️annex-and-tables/🔖️ndp/📦️packages/🦀️rust",
     "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din18599/📦️packages/🦀️rust",
     "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din4108/📦️packages/🦀️rust",
     "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1990/📦️packages/🦀️rust",
     "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1991/📦️packages/🦀️rust",
@@ -16,6 +17,8 @@ members = [
     "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1997/📦️packages/🦀️rust",
     "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1998/📦️packages/🦀️rust",
     "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1999/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/iso16757/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/vdi3805/📦️packages/🦀️rust",
     "⚖️compliance/📜️annex-and-tables/🔖️ndp/🧱️model/📦️packages/🦀️rust",
     "⚖️compliance/📦️packages/🦀️rust",
     "⚖️compliance/🧪️tests/🥣️companion/📦️packages/🦀️rust",
@@ -55,6 +58,7 @@ exclude = [
     "**/🏭️bridge/**",
     "**/👽️guest/**",
     "**/🔮️oracles/**",
+    "🔮️oracles/🥒️steps/📦️packages/🦀️rust",
     "🗿️artifacts/**",
     "🗿️artifacts/⚖️en1990",
     "🗿️artifacts/⚡️din18599",
@@ -149,9 +153,6 @@ path = "../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecm
 [workspace.dependencies.semio-s-artifact-stdio-xlsx-base-model]
 path = "../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust"
 
-[workspace.dependencies.semio-s-plugin-norm-exchange]
-path = "📇️registry/🧬️contract/🔀️exchange/📦️packages/🦀️rust"
-
 [workspace.dependencies.semio-ui-contract]
 path = "../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust"
 
@@ -213,6 +214,9 @@ path = "📇️registry/🧬️contract/🖥️app-surface/🧾️panels/📦️
 
 [workspace.dependencies.semio-s-plugin-norm-app-surface-live-editor]
 path = "📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-exchange]
+path = "📇️registry/🧬️contract/🔀️exchange/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-plugin-norm-compliance]
 path = "⚖️compliance/📦️packages/🦀️rust"

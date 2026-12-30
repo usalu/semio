@@ -3,8 +3,13 @@
 #[test]
 fn default_snapshot_editable_leaves_have_meta() {
     use semio_s_artifact_norm_en1997_checks::lookup_field_meta;
-    let snap = compliant_demo();
+    let mut snap = compliant_demo();
+    let footing = &mut snap.footings[0];
+    (footing.base_interface_friction_deg, footing.base_interface_reference) = (Some(30.0), Some("shear test".into()));
+    let load = &mut footing.load_cases[0];
+    (load.precaution_reference, load.precaution_assessment, load.precaution_conclusion) = (Some("drawing".into()), Some("reviewed".into()), Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate));
     let value = serde_json::to_value(&snap).expect("json");
+    assert_eq!(value.pointer("/footings/0/loadCases/0/precautionConclusion"), Some(&serde_json::json!("adequate")), "the optional fields are part of the walked document");
     let mut missing = Vec::new();
     fn walk(prefix: &str, value: &serde_json::Value, missing: &mut Vec<String>) {
         match value {
@@ -90,7 +95,7 @@ fn undrained_cu_bearing_and_sliding_can_fail_with_remedies() {
     doc.layers[0].phi_prime_deg = 0.0;
     doc.footings[0].load_cases[0].design_situation = semio_s_artifact_norm_en1997_model::SituationChoice::Transient;
     doc.footings[0].load_cases[0].vertical_permanent = 800_000.0;
-    doc.footings[0].load_cases[0].horizontal_variable = 200_000.0;
+    doc.footings[0].load_cases[0].variable_actions[0].horizontal = 200_000.0;
     let report = check_project(&doc);
     let ub = report.checks.iter().find(|c| c.id.contains("bearing.undrained")).expect("undrained bearing");
     let us = report.checks.iter().find(|c| c.id.contains("sliding.undrained")).expect("undrained sliding");
@@ -129,15 +134,20 @@ fn pile_type_changes_design_compression_resistance() {
     let mut doc = compliant_demo();
     doc.design_approach = semio_s_artifact_norm_en1997_model::ApproachChoice::Da1Geo;
     doc.piles[0].pile_type = semio_s_artifact_norm_en1997_model::PileType::Bored;
-    let r_bored = check_project(&doc).checks.iter().find(|c| c.id.contains("compression")).map(|c| c.limit.value).unwrap();
+    let r_bored = check_project(&doc).checks.iter().find(|c| c.id == "en1997.7.6.2.compression.pile-P1").map(|c| c.limit.value).unwrap();
     doc.piles[0].pile_type = semio_s_artifact_norm_en1997_model::PileType::Driven;
-    let r_driven = check_project(&doc).checks.iter().find(|c| c.id.contains("compression")).map(|c| c.limit.value).unwrap();
+    let r_driven = check_project(&doc).checks.iter().find(|c| c.id == "en1997.7.6.2.compression.pile-P1").map(|c| c.limit.value).unwrap();
     doc.piles[0].pile_type = semio_s_artifact_norm_en1997_model::PileType::Cfa;
-    let r_cfa = check_project(&doc).checks.iter().find(|c| c.id.contains("compression")).map(|c| c.limit.value).unwrap();
+    let r_cfa = check_project(&doc).checks.iter().find(|c| c.id == "en1997.7.6.2.compression.pile-P1").map(|c| c.limit.value).unwrap();
     assert!(
         (r_bored - r_driven).abs() > 1.0 || (r_bored - r_cfa).abs() > 1.0,
         "pileType must change R_c,d; bored={r_bored} driven={r_driven} cfa={r_cfa}"
     );
+    for (name, resistance, utilisation) in [("bored", r_bored, 0.493_354_694_8), ("driven", r_driven, 0.460_019_918_1), ("cfa", r_cfa, 0.474_595_961_1)] {
+        let demand = 1.35 * 500e3 + 1.5 * 100e3;
+        let lighter = 500e3 + 1.3 * 100e3;
+        assert!([demand, lighter].iter().any(|action| (action / resistance - utilisation).abs() < 1e-6), "{name}: R_c,d = {resistance} against the oracle utilisation {utilisation}");
+    }
 }
 
 #[test]
@@ -217,7 +227,7 @@ fn phi_stated_above_investigation_fails_and_remedy_passes() {
     apply_remedy_required(&mut doc, &remedy.target.path, remedy.required.value);
     let after = check_project(&doc);
     let cleared = after.checks.iter().find(|c| c.id == fail.id).expect("same check");
-    assert_eq!(cleared.status, CheckStatus::Pass, "u={}", cleared.utilization);
+    assert_verdict_up_to_the_basis(cleared, CheckStatus::Pass);
 }
 
 #[test]
@@ -238,8 +248,8 @@ fn governing_design_situation_changes_with_load_case_situation() {
 
     let lc = doc.footings[0].load_cases.first_mut().expect("lc");
     lc.design_situation = semio_s_artifact_norm_en1997_model::SituationChoice::Transient;
-    lc.vertical_variable *= 3.0;
-    lc.horizontal_variable *= 3.0;
+    lc.variable_actions[0].vertical *= 3.0;
+    lc.variable_actions[0].horizontal *= 3.0;
     let after = check_project(&doc);
     let project_after = after.checks.iter().find(|c| c.id == "en1997.governing.situation").expect("project governing after");
     let footing_after = after
@@ -311,8 +321,9 @@ fn typed_facets_have_no_unknown_and_match_rust_fields() {
 }
 
 /// 🎬️ Leaves that only shape the scene (the anchor head depth and the thickness of the embedded wall are drawn, no check reads them); the leaf law asserts they still change no check, so an entry goes the day a check reads it.
-const SCENE_ONLY_LEAVES: [&str; 2] = ["anchors[0].headDepth", "embeddedWalls[0].thickness"];
+const SCENE_ONLY_LEAVES: [&str; 1] = ["anchors[0].headDepth"];
 
+/// ✏️ Every editable leaf of the compliant document changes a check, an empty optional entry as soon as it is entered; a leaf that needs another entry first changes one in its scenario.
 #[test]
 fn perturb_every_editable_leaf_changes_some_check() {
     let base = compliant_demo();
@@ -425,6 +436,7 @@ fn perturb_every_editable_leaf_changes_some_check() {
                 out
             }
             serde_json::Value::Bool(b) => vec![serde_json::json!(!b)],
+            serde_json::Value::Null => vec![serde_json::json!(0.5), serde_json::json!(2.0), serde_json::json!(15.0), serde_json::json!(20_000.0), serde_json::json!("report")],
             serde_json::Value::String(s) => {
                 let alts = [
                     "en", "de", "En", "De", "EN", "DE",
@@ -451,6 +463,7 @@ fn perturb_every_editable_leaf_changes_some_check() {
                     }
                 }
                 out.push(serde_json::json!(format!("{s}-x")));
+                out.push(serde_json::json!(""));
                 out
             }
             _ => return false,
@@ -461,7 +474,7 @@ fn perturb_every_editable_leaf_changes_some_check() {
         })
     };
     type Setup = fn(&mut En1997Snapshot);
-    let scenarios: [(&[&str], Setup); 7] = [
+    let scenarios: [(&[&str], Setup); 14] = [
         (
             &["piles[0].dynamicTestCount", "piles[0].dynamicResistanceMean", "piles[0].dynamicResistanceMin", "piles[0].hammerEfficiency", "piles[0].hammerWeight", "piles[0].dropHeight", "piles[0].setPerBlow", "piles[0].elasticCompression"],
             |d| {
@@ -489,6 +502,31 @@ fn perturb_every_editable_leaf_changes_some_check() {
                 (test.drainage_height, test.consolidation_time, test.design_life) = (1.5, 1.0e7, 3.0e8);
             },
         ),
+        (&["footings[0].baseInterfaceReference"], |d| {
+            let footing = &mut d.footings[0];
+            (footing.embedment, footing.base_interface_friction_deg, footing.base_interface_reference) = (0.0, Some(20.0), Some("report".into()));
+            footing.load_cases[0].horizontal_permanent = 300_000.0;
+        }),
+        (&["footings[0].loadCases[0].precautionReference", "footings[0].loadCases[0].precautionAssessment", "footings[0].loadCases[0].precautionConclusion"], |d| {
+            let width = d.footings[0].width;
+            let case = &mut d.footings[0].load_cases[0];
+            case.moment_permanent = 0.4 * width * case.vertical_permanent;
+            (case.precaution_reference, case.precaution_assessment) = (Some("report".into()), Some("assessed".into()));
+            case.precaution_conclusion = Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Inadequate);
+        }),
+        (&["footings[0].loadCases[0].variableActions[0].category", "piles[0].variableActions[0].category", "upliftCases[0].variableActions[0].category"], |d| {
+            let second = |id: &str| format!("{id}-second");
+            let live = d.footings[0].load_cases[0].variable_actions[0].clone();
+            d.footings[0].load_cases[0].variable_actions.push(semio_s_artifact_norm_en1997_model::VariableAction { id: second(&live.id), ..live });
+            let head = d.piles[0].variable_actions[0].clone();
+            d.piles[0].variable_actions.push(semio_s_artifact_norm_en1997_model::PileVariableAction { id: second(&head.id), ..head });
+            let uplift = d.uplift_cases[0].variable_actions[0].clone();
+            d.uplift_cases[0].variable_actions.push(semio_s_artifact_norm_en1997_model::UpliftVariableAction { id: second(&uplift.id), ..uplift });
+        }),
+        (&["retainingWalls[0].backfillSaturatedGamma"], |d| d.groundwater_level = 1.0),
+        (&["anchors[0].inclinationDeg"], |d| d.anchors[0].spacing = Some(2.0)),
+        (&["anchors[0].tendon"], |d| d.anchors[0].min_free_length = 0.5),
+        (&["embeddedWalls[0].passiveMobilisation"], |d| d.embedded_walls[0].passive_mobilisation = Some(1.0)),
         (&["layerWaters[0].wellCapacity", "layerWaters[0].influenceRadius", "layerWaters[0].wellRadius", "layerWaters[0].wellWaterDepth"], |d| {
             let water = &mut d.layer_waters[0];
             (water.well_radius, water.well_water_depth) = (0.3, 15.0);
@@ -663,4 +701,34 @@ fn governing_layer_id_missing_still_fails_with_duplicates_present() {
     let report = check_project(&doc);
     let bishop = report.checks.iter().find(|c| c.id.contains("bishop")).unwrap();
     assert_eq!(bishop.status, CheckStatus::Fail);
+}
+
+/// 🎛️ Every choice a picker offers is a word the document accepts and reads back unchanged, so no picker entry is refused after it is chosen.
+#[test]
+fn every_offered_choice_is_accepted_by_the_document() {
+    use semio_s_artifact_norm_en1997_checks::lookup_field_meta;
+    fn leaves(pointer: &str, path: &str, value: &serde_json::Value, found: &mut Vec<(String, String)>) {
+        match value {
+            serde_json::Value::Object(map) => map.iter().for_each(|(key, item)| leaves(&format!("{pointer}/{key}"), &if path.is_empty() { key.clone() } else { format!("{path}.{key}") }, item, found)),
+            serde_json::Value::Array(items) => items.iter().enumerate().for_each(|(index, item)| leaves(&format!("{pointer}/{index}"), &format!("{path}[{index}]"), item, found)),
+            _ => found.push((pointer.to_owned(), path.to_owned())),
+        }
+    }
+    let mut assessed = compliant_demo();
+    assessed.footings[0].load_cases[0].precaution_conclusion = Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate);
+    let document = serde_json::to_value(assessed).expect("document");
+    let mut found = Vec::new();
+    leaves("", "", &document, &mut found);
+    let mut offered = 0;
+    for (pointer, path) in found {
+        for choice in lookup_field_meta(&path).and_then(|meta| meta.choices()).unwrap_or(&[]) {
+            let mut edited = document.clone();
+            *edited.pointer_mut(&pointer).expect("leaf") = if choice.value == "notAssessed" { serde_json::Value::Null } else { serde_json::json!(choice.value) };
+            let written = edited.pointer(&pointer).cloned();
+            let read: En1997Snapshot = serde_json::from_value(edited).unwrap_or_else(|error| panic!("{path} offers {}: {error}", choice.value));
+            assert_eq!(serde_json::to_value(read).expect("document").pointer(&pointer).cloned(), written, "{path}");
+            offered += 1;
+        }
+    }
+    assert!(offered >= 30, "{offered} choices offered");
 }

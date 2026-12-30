@@ -1,0 +1,22 @@
+[
+  {
+    "id": "inserted-product-group-row",
+    "message": { "productGroups": { "inserted": [{ "index": 1, "row": { "id": "valves", "names": { "preferred": { "locale": "de", "text": "Ventile" }, "alternatives": [{ "locale": "en", "text": "Valves" }] } } }] } }
+  },
+  {
+    "id": "inserted-product-with-variant-value",
+    "message": { "products": { "inserted": [{ "index": 2, "row": { "id": "p", "seriesId": "s", "names": { "preferred": { "locale": "en", "text": "P" } }, "variants": [{ "id": "v", "parameterValues": { "dn": { "integer": 50 } }, "propertyValues": [{ "definitionId": "length", "value": { "quantity": { "value": 2.5, "unit": { "symbol": "m", "dimension": { "length": 1, "time": -2 }, "siFactor": 1 } } } }] }] } }] } }
+  },
+  {
+    "id": "geometry-entry-with-nested-node",
+    "message": { "geometryObjects": { "added": [{ "key": "g", "value": { "id": "g", "shape": { "transform": { "translation": [1, 0, 0], "rotationDeg": [0, 0, 90], "child": { "primitive": { "kind": "box", "parameters": { "width": 2 } } } } } } }] } }
+  },
+  {
+    "id": "part-number-table-and-input",
+    "message": { "partNumberRule": { "table": { "rows": [{ "cells": { "dn": "50", "number": "A-50" } }], "outputColumn": "number" } }, "partNumberInputs": { "modified": [{ "key": "dn", "value": { "text": "65" } }] } }
+  },
+  {
+    "id": "definition-patch-and-exchange",
+    "message": { "propertyDefinitions": { "modified": [{ "id": "d", "patch": { "cardinality": { "min": 1, "max": 4 }, "kind": "ISO16757_PROPERTY_KIND_DYNAMIC" } }] }, "exchangeProcess": "ISO16757_EXCHANGE_PROCESS_PROVIDE_CATALOGUE" }
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "e5f4c0563a3031396a4f7ae9ae121e6355f734cedeac6016d5ac7f5186e0c24e",
+    "after": "7ac8867afd96600e85e70e621504e2a15279b3475c0ab77f1e0f6987a17332cc",
+    "bytes": 48546
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "before": "e2e5f0e895511b154c14ea9c85a8b32dcdb50440b808f93a624ba7ed1c744385",
+    "after": "c6875ead53f4b2c9d93576410a0f58c277ef0d95bf210b3ce96b0a98c9354680",
+    "bytes": 383076
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/occurrence-material-proof.ts",
+    "before": "46642e8f2de4de2872df60b8089c507705a80e292320a7201d31cfbdf2671b7d",
+    "after": "753c63ab7a8d6061afd8db155808c47f94dd2b0def40d76dbc3a8c9d5c957d93",
+    "bytes": 4913
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/layer-usage-proof.ts",
+    "before": null,
+    "after": "3d8f1e4408d94b06eb73ba6cbceb08155ddbd1dc04d06e479f1c0c05dcffe4e2",
+    "bytes": 5144
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "name": "verified own origin without marker",
+    "kind": "absent",
+    "allow": true
+  },
+  {
+    "name": "matching park marker",
+    "kind": "valid",
+    "allow": false
+  },
+  {
+    "name": "foreign record still prevents mutation",
+    "kind": "foreign",
+    "allow": false
+  },
+  {
+    "name": "malformed marker remains a hold",
+    "kind": "malformed",
+    "allow": false
+  },
+  {
+    "name": "non-file park marker remains a hold",
+    "kind": "directory",
+    "allow": false
+  },
+  {
+    "name": "unavailable own origin is unknown",
+    "kind": "missing-origin",
+    "allow": false
+  },
+  {
+    "name": "symlink own origin is unknown",
+    "kind": "symlink-origin",
+    "allow": false
+  },
+  {
+    "name": "dangling marker symlink is a hold",
+    "kind": "symlink-marker",
+    "allow": false
+  }
+]

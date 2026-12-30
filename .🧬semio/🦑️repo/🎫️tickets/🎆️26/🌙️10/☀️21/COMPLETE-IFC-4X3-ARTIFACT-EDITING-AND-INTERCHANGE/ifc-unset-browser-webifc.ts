@@ -1,0 +1,6 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {createRequire} from "node:module";
+import {resolve} from "node:path";
+const pkg=resolve(import.meta.dirname,"🗑️generated/web-ifc-proof");assert.equal((await Bun.file(resolve(pkg,"package.json")).json()).version,"0.0.81");const web=createRequire(resolve(pkg,"package.json"))(resolve(pkg,"web-ifc-api-node.js")),api=new web.IfcAPI();await api.Init();
+try{for(const [file,kind] of [["unset-browser.ifc","unset"],["retyped-browser.ifc","label"]] as const){const bytes=new Uint8Array(await Bun.file(resolve(import.meta.dirname,"🗑️generated",file)).arrayBuffer()),model=api.OpenModel(bytes);try{const p=api.GetLine(model,17),set=api.GetLine(model,18),rel=api.GetLine(model,19);assert.equal(p.Unit,null);assert.deepEqual(set.HasProperties.map((x:any)=>x.value),[17]);assert.deepEqual(rel.RelatedObjects.map((x:any)=>x.value),[16]);assert.equal(rel.RelatingPropertyDefinition.value,18);if(kind==="unset")assert.equal(p.NominalValue,null);else {assert.equal(p.NominalValue.name,"IFCLABEL");assert.equal(p.NominalValue.value,"New")}console.log(JSON.stringify({file,sha256:createHash("sha256").update(bytes).digest("hex"),nominal:p.NominalValue,unit:p.Unit,set:18,member:17,product:16,relation:19}));}finally{api.CloseModel(model)}}}finally{api.Dispose()}

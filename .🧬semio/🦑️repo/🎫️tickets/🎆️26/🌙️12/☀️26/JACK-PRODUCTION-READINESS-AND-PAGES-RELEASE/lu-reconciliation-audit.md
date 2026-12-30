@@ -1,0 +1,5 @@
+# lu reconciliation
+
+Current live Canvas text owner does not mount `text::code` and `shaped_label` takes two arguments. `lu` code module calls the three-argument version, so `lu` cannot compile independently. `lq` additionally clamps code-span boundaries before UTF-8 slicing; `lu` does not contain this fix. The drifted `lr` Canvas text owner cannot be copied over the current adjacent changes without a fresh semantic reconciliation. No `lw` stage was created and no native build was run.
+
+`lu` remains an unwrapped partial role: schema currently accepts arbitrary role strings, and wrap/row navigation, scene roundtrip, diagnostic and placeholder behavior and mounted browser performance remain unverified. Its six-case Python Unicode oracle passed in Repo run `20261228T055135403Z-89529-7kzwjw`, but does not execute staged Rust. A completed candidate needs the three-argument shaper and module export reconciled with current Canvas source, the lq boundary fix and tests, closed native/schema role agreement, and real Rust plus mounted paint/hit/caret acceptance.

@@ -1,0 +1,188 @@
+{
+  "months": [1, 4, 7, 10],
+  "zoneCodes": ["A", "B", "C"],
+  "focalRuns": {
+    "corner-football-house": [["shrub", 4], ["accent", 6], ["groundcover", 9]],
+    "courtyard-pool-house": [["flower", 10], ["groundcover", 9], ["accent", 7]],
+    "garden-veranda-house": [["shrub", 6], ["accent", 8], ["groundcover", 13]],
+    "hillside-badminton-house": [["shrub", 2], ["accent", 6], ["flower", 8]],
+    "slope-cantilever-house": [["shrub", 3], ["flower", 8], ["accent", 6]],
+    "stacked-box-house": [["flower", 6], ["accent", 7], ["groundcover", 16]],
+    "street-court-house": [["flower", 10], ["accent", 9], ["shrub", 2]],
+    "twin-cantilever-house": [["flower", 10], ["accent", 9], ["shrub", 3]]
+  },
+  "courts": [
+    { "house": "corner-football-house", "floor": "roof-turf", "level": 6.75, "equipment": "football", "heading": [-1,0] },
+    { "house": "hillside-badminton-house", "floor": "court-floor", "level": 12.25, "equipment": "racket", "heading": [0,-1] },
+    { "house": "street-court-house", "floor": "roof-court-floor", "level": 9.5, "equipment": "basketball", "heading": [1,0] }
+  ],
+  "printCheck": { "months": [1, 7], "drawing": "site-plan", "denominator": 500 },
+  "elevationChecks": [{ "house": "corner-football-house", "month": 7, "denominators": [100, 200] }],
+  "borderCount": 3,
+  "heathAccent": {
+    "house": "garden-veranda-house",
+    "species": "Jasione montana",
+    "source": "https://www.verspreidingsatlas.nl/0669",
+    "heightM": [0.10, 0.45],
+    "headDiameterM": [0.015, 0.025],
+    "bloomMonths": [6, 7, 8]
+  },
+  "bloomIntensity": [0, 0.25, 0.5, 0.75, 1],
+  "bloomSamples": [
+    { "parts": 3, "crowns": false, "counts": [0, 1, 2, 2, 3] },
+    { "parts": 7, "crowns": false, "counts": [0, 2, 4, 5, 7] },
+    { "parts": 3, "crowns": true, "counts": [0, 1, 1, 2, 2] },
+    { "parts": 6, "crowns": true, "counts": [0, 1, 2, 2, 3] },
+    { "parts": 7, "crowns": true, "counts": [0, 1, 2, 3, 4] }
+  ],
+  "treeScaffolds": [
+    { "species": "Acer campestre", "limbs": 5, "drooping": false },
+    { "species": "Quercus ilex", "limbs": 6, "drooping": false },
+    { "species": "Betula pendula", "limbs": 5, "drooping": true },
+    { "species": "Quercus pubescens", "limbs": 6, "drooping": false },
+    { "species": "Quercus rotundifolia", "limbs": 6, "drooping": false },
+    { "species": "Sorbus aucuparia", "limbs": 4, "drooping": false }
+  ],
+  "minimumBorderWidthM": 0.76,
+  "finishWeather": [
+    { "rainShare": 1, "snowM": 0, "look": "clear", "tint": "#000000", "mix": 0 },
+    { "rainShare": 1.6, "snowM": 0, "look": "damp", "tint": "#162c40", "mix": 0.30 },
+    { "rainShare": 1.6, "snowM": 0.08, "look": "snow", "tint": "#eff6fc", "mix": 0.88 }
+  ],
+  "minimumPanelSeparationM": 0.05,
+  "panelCornerSupportToleranceM": 0.008,
+  "strata": ["tree","shrub","grass","flower","groundcover","accent"],
+  "dormant": [{ "house": "slope-cantilever-house", "role": "flower", "months": [7, 10] }],
+  "sites": [
+    ["corner-football-house", "fan", 0, 5],
+    ["courtyard-pool-house", "pergola", 46, 6],
+    ["garden-veranda-house", "butterfly", 39, 4],
+    ["hillside-badminton-house", "sail", 0, 3],
+    ["slope-cantilever-house", null, 36, 0],
+    ["stacked-box-house", "helix", 24, 6],
+    ["street-court-house", "wave", 0, 5],
+    ["twin-cantilever-house", "wing", 16, 4]
+  ],
+  "solar": {
+    "samples": [
+      [
+        3,
+        12,
+        1
+      ],
+      [
+        3,
+        15,
+        1
+      ],
+      [
+        6,
+        12,
+        2
+      ],
+      [
+        12,
+        12,
+        1
+      ]
+    ],
+    "sites": [
+      {
+        "id": "corner-football-house",
+        "prefix": "pv-fan-",
+        "modules": 5,
+        "minimumIncidence": 0.3
+      },
+      {
+        "id": "hillside-badminton-house",
+        "prefix": "pv-sail-",
+        "modules": 3,
+        "minimumIncidence": 0.45
+      },
+      {
+        "id": "stacked-box-house",
+        "prefix": "pv-helix-",
+        "modules": 6,
+        "minimumIncidence": 0.45
+      },
+      {
+        "id": "twin-cantilever-house",
+        "prefix": "pv-wing-",
+        "modules": 4,
+        "minimumIncidence": 0.25,
+        "utcOffsetShift": -1
+      },
+      {
+        "id": "street-court-house",
+        "prefix": "pv-wave-",
+        "modules": 5,
+        "minimumIncidence": 0.45,
+        "winterShade": {
+          "trees": [
+            "garden-tree-1-",
+            "garden-tree-2-"
+          ],
+          "maximumRays": 2
+        }
+      },
+      {
+        "id": "courtyard-pool-house",
+        "prefix": "pv-pergola-",
+        "modules": 6,
+        "minimumIncidence": 0.25
+      },
+      {
+        "id": "garden-veranda-house",
+        "prefix": "pv-butterfly-",
+        "modules": 4,
+        "minimumIncidence": 0.2
+      },
+      {
+        "id": "courtyard-pool-house",
+        "prefix": "pv-roof-",
+        "modules": 46,
+        "minimumIncidence": 0.3
+      },
+      {
+        "id": "garden-veranda-house",
+        "prefix": "pv-roof-",
+        "modules": 39,
+        "minimumIncidence": 0.3
+      },
+      {
+        "id": "slope-cantilever-house",
+        "prefix": "pv-roof-",
+        "modules": 36,
+        "minimumIncidence": 0.3,
+        "utcOffsetShift": -1
+      }
+    ],
+    "roofSamples": [
+      [
+        3,
+        12,
+        1
+      ],
+      [
+        3,
+        15,
+        1
+      ],
+      [
+        6,
+        10,
+        2
+      ],
+      [
+        6,
+        12,
+        2
+      ],
+      [
+        6,
+        15,
+        2
+      ]
+    ]
+  }
+}

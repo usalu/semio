@@ -1,0 +1,69 @@
+{
+  "pageCount": 20,
+  "ranges": [
+    {
+      "index": 0,
+      "style": "RomanLower",
+      "start": 1,
+      "prefix": null
+    },
+    {
+      "index": 4,
+      "style": "Decimal",
+      "start": 1,
+      "prefix": null
+    },
+    {
+      "index": 7,
+      "style": "Decimal",
+      "start": 8,
+      "prefix": "A-"
+    },
+    {
+      "index": 10,
+      "style": "LettersUpper",
+      "start": 26,
+      "prefix": null
+    },
+    {
+      "index": 13,
+      "style": "LettersUpper",
+      "start": 52,
+      "prefix": null
+    },
+    {
+      "index": 15,
+      "style": "LettersLower",
+      "start": 52,
+      "prefix": "App-"
+    },
+    {
+      "index": 18,
+      "style": null,
+      "start": 1,
+      "prefix": "付録"
+    }
+  ],
+  "expected": [
+    "i",
+    "ii",
+    "iii",
+    "iv",
+    "1",
+    "2",
+    "3",
+    "A-8",
+    "A-9",
+    "A-10",
+    "Z",
+    "AA",
+    "BB",
+    "ZZ",
+    "AAA",
+    "App-zz",
+    "App-aaa",
+    "App-bbb",
+    "付録",
+    "付録"
+  ]
+}

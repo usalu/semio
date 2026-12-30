@@ -1,0 +1,102 @@
+{
+  "layers": [
+    {
+      "role": "meta",
+      "selectionIds": [
+        "wall"
+      ]
+    },
+    {
+      "id": "selected:face",
+      "pickId": "wall",
+      "selected": true,
+      "segments": [
+        {
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "to": [
+            2,
+            1
+          ]
+        }
+      ],
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        10,
+        20
+      ]
+    },
+    {
+      "id": "selected:detail",
+      "pickId": "wall",
+      "selected": true,
+      "segments": [
+        {
+          "to": [
+            5,
+            4
+          ]
+        },
+        {
+          "to": [
+            7,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "selected:door",
+      "pickId": "door",
+      "selected": true,
+      "segments": [
+        {
+          "to": [
+            -3,
+            -2
+          ]
+        },
+        {
+          "to": [
+            -1,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hover:other",
+      "segments": [
+        {
+          "to": [
+            -200,
+            -200
+          ]
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "wall",
+    "door"
+  ],
+  "wallBounds": [
+    5,
+    4,
+    12,
+    21
+  ],
+  "allSelectedBounds": [
+    -3,
+    -2,
+    12,
+    21
+  ]
+}

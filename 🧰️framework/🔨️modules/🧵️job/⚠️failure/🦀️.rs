@@ -92,6 +92,8 @@ impl OriginalTurnFailure{
  pub fn primary_source_close(&self)->Option<&OriginalSourceCloseFailure>{match &self.primary{OriginalTurnPrimary::SourceClose(source)=>Some(source),_=>None}}
  /// 🧭️ The plain semantic fault of a refusal that spent and retained nothing and carries no receipt, context or work refusal, so a boundary can answer it as a typed refusal of one command instead of failing the whole turn.
  pub fn plain_refusal(&self)->Option<&Fault>{let spent=&self.effects;match &self.primary{OriginalTurnPrimary::Fault(fault) if self.receipt_refusal.is_none()&&self.context_refusal.is_none()&&self.work_refusal.is_none()&&spent.copied_items==0&&spent.copied_bytes==0&&spent.retained_capacity_bytes==0&&spent.released_bytes==0=>Some(fault),_=>None}}
+ /// 🧳️ Moves a wholly unpaid semantic fault out, or returns the complete original failure unchanged.
+ pub fn into_plain_refusal(self)->Result<Fault,Self>{if !self.plain_refusal().is_some_and(|fault|fault.retained_progress()==RetainedCloneProgress::default()){return Err(self)}match self.primary{OriginalTurnPrimary::Fault(fault)=>Ok(fault),_=>unreachable!()}}
  /// 🫴️ Lends only the original native refusal when that is the retained primary.
  pub fn primary_value(&self)->Option<&ValueError>{match &self.primary{OriginalTurnPrimary::Value(error)=>Some(error),_=>None}}
  /// 🫱️ Lends the complete original diagnostic without weakening its owned fields.

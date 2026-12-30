@@ -1,0 +1,54 @@
+
+#[test]
+fn cancel_after_format_settlement_preserves_the_original_terminal_receipt() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("natural-source-late-cancel.json")).unwrap();
+    let extent = law["extent"].as_u64().unwrap() as u32;
+    let full = grant(1 << 20);
+    for row in law["cases"].as_array().unwrap() {
+        let live = NaturalSourceOperation { operation: 1, generation: 5, instance: 3 };
+        let declaration = NaturalSourceDeclaration { format_kind: "s.bim.ifc", extension: ".ifc", media_type: "application/x-step", binary: true };
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(734), Generation(1), full, semio_framework_job::default_now_us, u64::MAX, 1 << 24);
+        caller.retain_dispatch().unwrap();
+        let mut slot: Option<NaturalFileSourceGuest> = None;
+        let selected = NaturalSourceOffer { declaration, extent };
+        assert_eq!(caller.turn(full, |cx| NaturalFileSourceGuest::prepare(live, true, declaration, extent, 9, selected, &mut slot, cx)).unwrap(), NaturalSourceStatus::Accepted);
+        let guest = slot.as_mut().unwrap();
+        let control = NaturalSourceBegin { loan: guest.loan(), owner: u64::from(live.instance), seq: 9, kind: NATURAL_SOURCE_COMMAND_KIND, extent };
+        assert_eq!(caller.turn(full, |cx| guest.begin(control, live, true, cx)).unwrap(), NaturalSourceStatus::Accepted);
+        let cursor = CommandPageCursor { owner: u64::from(live.instance), generation: live.generation, command_index: 0, command_count: 1, instance: live.instance, seq: 9, kind: NATURAL_SOURCE_COMMAND_KIND, page_index: 0, page_count: 1, item_count: 1, metadata: extent };
+        let mut incoming = Some((cursor, vec![7; extent as usize]));
+        assert_eq!(caller.turn(full, |cx| guest.stage_page(&mut incoming, live, true, cx)).unwrap(), NaturalSourceStatus::Pending);
+        let mut acknowledged = false;
+        for _ in 0..100 {
+            if caller.turn(full, |cx| guest.poll_page(live, true, cx)).unwrap().is_some() { acknowledged = true; break; }
+        }
+        assert!(acknowledged);
+        assert_eq!(caller.turn(full, |cx| guest.complete(control, live, true, cx)).unwrap(), NaturalSourceStatus::Pending);
+        let mut input = None;
+        assert!(caller.turn(full, |cx| guest.take_source(live, true, &mut input, cx)).unwrap());
+        let mut input = input.unwrap();
+        for _ in 0..10_000 {
+            if input.terminal_is_empty() { break; }
+            caller.turn(full, |cx| cx.with_original_retirement(|cx| {
+                let body = cx.retained_grant().maximum_copy_bytes;
+                let demand = input.next_demand(body)?;
+                close_original_effect_step(cx, demand, |effect| input.step(body, effect))?;
+                Ok(())
+            })).unwrap();
+        }
+        assert!(input.terminal_is_empty());
+        drop(input);
+        let published = row["published"].as_bool().unwrap();
+        assert!(caller.turn(full, |cx| guest.finish_format(live, published, cx)).unwrap());
+        assert!(guest.completion_pending());
+        let foreign = NaturalSourceBegin { seq: 10, ..control };
+        assert_eq!(format!("{:?}", caller.turn(full, |cx| guest.cancel(foreign, live, true, cx)).unwrap()), row["foreign"].as_str().unwrap());
+        assert_eq!(format!("{:?}", caller.turn(full, |cx| guest.cancel(control, live, true, cx)).unwrap()), row["matching"].as_str().unwrap());
+        assert!(guest.completion_pending());
+        let terminal = caller.turn(full, |cx| guest.terminal_receipt(cx)).unwrap().unwrap();
+        assert_eq!(format!("{terminal:?}"), row["terminal"].as_str().unwrap());
+        assert_eq!(caller.turn(full, |cx| guest.terminal_receipt(cx)).unwrap(), None);
+        assert_eq!(format!("{:?}", caller.turn(full, |cx| guest.cancel(control, live, true, cx)).unwrap()), row["afterTerminal"].as_str().unwrap());
+        caller.retire(full);
+    }
+}

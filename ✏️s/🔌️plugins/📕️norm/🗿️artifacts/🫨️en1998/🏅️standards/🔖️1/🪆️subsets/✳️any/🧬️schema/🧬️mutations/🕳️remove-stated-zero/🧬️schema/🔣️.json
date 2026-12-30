@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1998/mutation/remove-stated-zero/schema.json",
+  "title": "RemoveStatedZero",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "path"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "removeStatedZero"
+    },
+    "path": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Entry",
+          "de": "Eintrag"
+        },
+        "description": {
+          "en": "Value path of the entry whose 0 is meant, e.g. site.sApR.",
+          "de": "Wertpfad des Eintrags, dessen 0 gemeint ist, z. B. site.sApR."
+        },
+        "group": "target",
+        "order": 10
+      }
+    }
+  }
+}

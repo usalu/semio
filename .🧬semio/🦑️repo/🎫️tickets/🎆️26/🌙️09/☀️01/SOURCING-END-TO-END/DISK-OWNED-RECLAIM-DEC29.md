@@ -1,0 +1,5 @@
+# Disk owned-reclaim check
+
+At about 16:30 UTC, `repo capacity status` sampled 15,571,320,832 bytes free against the hard threshold of 14,495,514,624 bytes: 1,075,806,208 bytes of margin. Disk state was soft/observe with collector idle. The Sourcing retry PID 63333 remained a 512 MB memory waiter, 116 MB short in that sample; this admission had not begun its compiler. The preceding scoped source-snapshot dry-run reported zero removable entries. A bounded top-level stat of this ticket’s generated directory found no regular file above 10 MiB; this is not a recursive survey or proof of ownership of other artifacts.
+
+The current cache ledger records products at 10,198,040,576 bytes versus zero in the earlier 15:52 sample, but those aggregate records do not identify their owner, establish a host-volume delta, or establish that any object is unheld. They cannot attribute the recent volume decline to this or another run. No exact completed unreferenced ticket-owned reclaim target was established; generic cache or image eviction would not meet the requested ownership constraint. No cleanup, compilation or unrelated personal-file inspection was performed.

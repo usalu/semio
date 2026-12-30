@@ -1,0 +1,30 @@
+{
+  "nowMs": 1700000000000,
+  "maximumFiles": 1,
+  "maximumAgeMilliseconds": 5000,
+  "rows": [
+    {
+      "name": "old",
+      "ageMs": 10000,
+      "contents": "old"
+    },
+    {
+      "name": "middle",
+      "ageMs": 2000,
+      "contents": "middle"
+    },
+    {
+      "name": "fresh",
+      "ageMs": 1000,
+      "contents": "fresh"
+    }
+  ],
+  "removed": [
+    "middle",
+    "old"
+  ],
+  "preserved": [
+    "fresh",
+    "outside"
+  ]
+}

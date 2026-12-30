@@ -1,0 +1,38 @@
+[
+  {
+    "kind": "valid",
+    "allowed": true
+  },
+  {
+    "kind": "hash",
+    "allowed": false
+  },
+  {
+    "kind": "wrong-base",
+    "allowed": false
+  },
+  {
+    "kind": "same-output",
+    "allowed": false
+  },
+  {
+    "kind": "missing-manifest",
+    "allowed": false
+  },
+  {
+    "kind": "duplicate-pin",
+    "allowed": false
+  },
+  {
+    "kind": "escaping-pin",
+    "allowed": false
+  },
+  {
+    "kind": "wrong-args",
+    "allowed": false
+  },
+  {
+    "kind": "extra",
+    "allowed": false
+  }
+]

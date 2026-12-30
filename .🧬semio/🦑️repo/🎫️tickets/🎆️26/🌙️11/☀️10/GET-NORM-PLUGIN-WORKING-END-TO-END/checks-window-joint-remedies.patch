@@ -1,0 +1,39 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🩹️remedy-chips/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🩹️remedy-chips/🦀️.rs
+@@ -41,11 +41,16 @@
+     format!("{} → {} {}", quantity_text(&remedy.current, locale), remedy_bound_symbol(remedy.bound), quantity_text(&remedy.required, locale))
+ }
+ 
+-/// 🩹️ Chip rows of one check: choice remedies yield one `setField` row per option, applicable remedies an `applyRemedy` row, the rest a read-only row.
++/// 🧩️ Whether `remedy` belongs to a joint plan that the chip of the first path of the plan already applies as a whole (see [`crate::remedy_resolutions`]).
++fn shown_by_its_plan(remedy: &Remedy) -> bool {
++    matches!(remedy.bound, RemedyBound::AtLeast | RemedyBound::AtMost | RemedyBound::Exactly) && remedy.options.first().is_some_and(|first| *first != remedy.target.path)
++}
++
++/// 🩹️ Chip rows of one check, a joint plan as one chip: choice remedies yield one `setField` row per option, applicable remedies an `applyRemedy` row, the rest a read-only row.
+ pub fn remedy_chip_rows(id: &str, check: &CheckResult, locale: Locale, controller_id: Option<&'static str>) -> UiAssemblyResult<Vec<BuiltNode>> {
+     let protocol = protocol_locale(locale);
+     let mut rows = Vec::new();
+-    for (remedy_index, remedy) in check.remedies.iter().enumerate() {
++    for (remedy_index, remedy) in check.remedies.iter().enumerate().filter(|(_, remedy)| !shown_by_its_plan(remedy)) {
+         let action = remedy.action.resolve(&protocol);
+         let chip_id = format!("{id}.remedy-{remedy_index}");
+         if matches!(remedy.bound, RemedyBound::OneOf) {
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
+@@ -402,7 +402,14 @@
+     }
+     if matches!(check.status, CheckStatus::Fail | CheckStatus::Warning) {
+         let mut children: UiFixedList<_> = UiFixedList::default();
+-        for row in check_detail_rows(&id, check, locale, spec)? {
++        let mut details = check_detail_rows(&id, check, locale, spec)?;
++        if details.len() > semio_ui_contract::UI_FIXED_LIST_ITEMS {
++            let hidden = details.split_off(semio_ui_contract::UI_FIXED_LIST_ITEMS - 1);
++            let label = format!("… {} {}", hidden.len(), chrome("more rows", "weitere Zeilen", locale));
++            hidden.into_iter().for_each(semio_plugin::retire_unplaced);
++            details.push(tree_item_desc(format!("{id}.more"), norm_ui_label(label)?, None)?);
++        }
++        for row in details {
+             children.try_push(row).map_err(|_| row_error("ui.fixed-capacity"))?;
+         }
+         builder = builder.default_open(true).try_children(children).map_err(|_| row_error("ui.node.children"))?;

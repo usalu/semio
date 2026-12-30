@@ -1,0 +1,161 @@
+{
+  "cases": [
+    {
+      "name": "new capture",
+      "before": {
+        "weatherLink": null,
+        "portableWeather": null
+      },
+      "after": {
+        "weatherLink": {
+          "target": {
+            "artifactId": "station-zurich",
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          },
+          "pin": {
+            "kind": "checkpoint",
+            "id": "one"
+          },
+          "role": "weather"
+        },
+        "portableWeather": {
+          "link": {
+            "target": {
+              "artifactId": "station-zurich",
+              "dialect": {
+                "artifactKind": "s.stdio.epw",
+                "standard": "energyplus",
+                "subset": "*"
+              }
+            },
+            "pin": {
+              "kind": "checkpoint",
+              "id": "one"
+            },
+            "role": "weather"
+          },
+          "source": "LOCATION,Zürich,ZH\n"
+        }
+      }
+    },
+    {
+      "name": "replace capture",
+      "before": {
+        "weatherLink": {
+          "target": {
+            "artifactId": "station-zurich",
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          },
+          "pin": {
+            "kind": "checkpoint",
+            "id": "one"
+          },
+          "role": "weather"
+        },
+        "portableWeather": {
+          "link": {
+            "target": {
+              "artifactId": "station-zurich",
+              "dialect": {
+                "artifactKind": "s.stdio.epw",
+                "standard": "energyplus",
+                "subset": "*"
+              }
+            },
+            "pin": {
+              "kind": "checkpoint",
+              "id": "one"
+            },
+            "role": "weather"
+          },
+          "source": "prior\n"
+        }
+      },
+      "after": {
+        "weatherLink": {
+          "target": {
+            "artifactId": "station-zurich",
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          },
+          "pin": {
+            "kind": "checkpoint",
+            "id": "two"
+          },
+          "role": "weather"
+        },
+        "portableWeather": {
+          "link": {
+            "target": {
+              "artifactId": "station-zurich",
+              "dialect": {
+                "artifactKind": "s.stdio.epw",
+                "standard": "energyplus",
+                "subset": "*"
+              }
+            },
+            "pin": {
+              "kind": "checkpoint",
+              "id": "two"
+            },
+            "role": "weather"
+          },
+          "source": "new\n"
+        }
+      }
+    },
+    {
+      "name": "restore historical capture",
+      "before": {
+        "weatherLink": {
+          "target": {
+            "artifactId": "station-zurich",
+            "dialect": {
+              "artifactKind": "s.stdio.epw",
+              "standard": "energyplus",
+              "subset": "*"
+            }
+          },
+          "pin": {
+            "kind": "checkpoint",
+            "id": "two"
+          },
+          "role": "weather"
+        },
+        "portableWeather": {
+          "link": {
+            "target": {
+              "artifactId": "station-zurich",
+              "dialect": {
+                "artifactKind": "s.stdio.epw",
+                "standard": "energyplus",
+                "subset": "*"
+              }
+            },
+            "pin": {
+              "kind": "checkpoint",
+              "id": "one"
+            },
+            "role": "weather"
+          },
+          "source": "retained\n"
+        }
+      },
+      "after": {
+        "weatherLink": null,
+        "portableWeather": null
+      }
+    }
+  ]
+}

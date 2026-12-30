@@ -111,15 +111,15 @@ export function unitWorkspaceOfV1(root:string,environment:Readonly<Record<string
  return undefined;
 }
 
-/** 🥀️ The pass the collectors run (command, maintenance, free-space pressure, the watching collector): at most once per interval, against the host store of this account, in the mode of the cache policy (`dry-run` by default: it only records) and never failing the collection. Answers the number of keys removed. */
-export async function retireLocalStaleUnitsV1(root:string,nowMs:number,signal?:AbortSignal,options:Readonly<{graceMilliseconds?:number;intervalMilliseconds?:number;mode?:StalenessModeV1;workspace?:string;host?:Pick<CasStoreV1,"root"|"policy"|"objectPath">}>={}):Promise<number>{
+/** 🥀️ The pass the collectors run (command, maintenance, free-space pressure, the watching collector): at most once per interval, against the host store of this account, in the mode of the cache policy (`dry-run` by default: it only records) and never failing the collection. `unusedMilliseconds` shortens how long an unused entry stays, live or without a live consumer; it never lengthens a period of the policy. Answers the number of keys removed. */
+export async function retireLocalStaleUnitsV1(root:string,nowMs:number,signal?:AbortSignal,options:Readonly<{graceMilliseconds?:number;intervalMilliseconds?:number;unusedMilliseconds?:number;mode?:StalenessModeV1;workspace?:string;host?:Pick<CasStoreV1,"root"|"policy"|"objectPath">}>={}):Promise<number>{
  const stamp=join(root,"retire.stamp");
  try{
   const workspace=options.workspace??unitWorkspaceOfV1(root);if(workspace===undefined)return 0;
   let last=0;try{last=statSync(stamp).mtimeMs;}catch{}
   if(nowMs-last<(options.intervalMilliseconds??UNIT_RETIREMENT_INTERVAL_MILLISECONDS_V1))return 0;
   writeFileSync(stamp,String(nowMs));utimesSync(stamp,nowMs/1000,nowMs/1000);
-  const result=await retireStaleUnitsV1(root,{workspace,nowMs,...options.mode===undefined?{}:{mode:options.mode},...options.graceMilliseconds===undefined?{}:{graceMilliseconds:options.graceMilliseconds},host:options.host??createCasStoreV1({root:casRootV1()}),...signal?{signal}:{}});
+  const result=await retireStaleUnitsV1(root,{workspace,nowMs,...options.mode===undefined?{}:{mode:options.mode},...options.graceMilliseconds===undefined?{}:{graceMilliseconds:options.graceMilliseconds},...options.unusedMilliseconds===undefined?{}:{maximumAgeMilliseconds:Math.min(options.unusedMilliseconds,staleness.maximumAgeMilliseconds),unreachedGraceMilliseconds:Math.min(options.unusedMilliseconds,options.graceMilliseconds??staleness.unreachedGraceMilliseconds)},host:options.host??createCasStoreV1({root:casRootV1()}),...signal?{signal}:{}});
   return result.removedKeys;
  }catch{return 0;}
 }

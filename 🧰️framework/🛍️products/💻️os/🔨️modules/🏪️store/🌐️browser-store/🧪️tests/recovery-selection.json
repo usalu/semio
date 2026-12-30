@@ -1,0 +1,35 @@
+[
+  {
+    "kind": "previous",
+    "revision": 2,
+    "accepted": true
+  },
+  {
+    "kind": "previous",
+    "revision": 3,
+    "accepted": false
+  },
+  {
+    "kind": "previous",
+    "revision": 99,
+    "accepted": false
+  },
+  {
+    "kind": "proven",
+    "revision": 1,
+    "accepted": true
+  },
+  {
+    "kind": "proven",
+    "revision": 2,
+    "accepted": false
+  },
+  {
+    "kind": "previous",
+    "revision": 2,
+    "bytes": [
+      9
+    ],
+    "accepted": false
+  }
+]

@@ -1,0 +1,31 @@
+# Transfer worker integration, 28 December
+
+The export worker is split from the import command and exposes only exportCuratedCsv, exportCuratedModel and exportStockCsv through SOURCING_CURATION_TRANSFER_TOOL_IDS. Construct TransferWork::new(tool_id) and use SOURCING_CURATION_TRANSFER_CONTRACT. It requires the three matching typed command variants, export_curated_csv, the transfer/domain/scene dependencies and sourcing_curation_finish_emit. The output lane is host effects.
+
+Stock collection now copies one row per progress step. Ordering by name currently sorts all collected rows together. Curated export still collects all rows at initialization. The transfer domain builds its whole CSV or GLB in finish. These paths are not release ready.
+
+The retained lifecycle is not closed: terminal_is_empty returns true unconditionally while ExportRun may own rows, evaluation, mesh buffers and data; begin_close does not retire them. A compliant implementation needs per-owner granted retirement, including nested evaluation/GLB owners, and incremental output construction. Cancellation checks occur between steps but this does not establish bounded close. Checkpoint replay also needs a verified bound and identity. Do not mount the worker as a migrated job until those requirements have passed tests.
+
+Import requires a separate worker, incremental reading, semantic mutation closure and an artifact publication lane. Its current handler parses and clones synchronously and cannot serve as a retained substitute.
+
+No compiler, test runner or browser was started. The existing Python oracles were inspected only; they were not run.
+
+The schema now contains CsvCellCursor, an allocation-free, page-bounded text cell writer, and a fixture test for page sizes 1–16. It remains uncompiled and unrun. Integrating a complete borrowed row cursor, dynamic field enumeration, sorting, geometry measurement, output-chunk receipt accounting and owner retirement remains necessary. The modern BIM schedule CSV worker demonstrates ControlledRetirement and original output chunk custody. Stock work also needs work_demands and original-effect receipts; cancellation checks alone do not account for owned work.
+
+The repository-managed Node process independently parsed every fixture record with d3-dsv and verified its cells including formula neutralization. This validates the fixture only, not the uncompiled Rust cursor.
+
+Further schema milestones: StockFieldCursor enumerates dynamic names using borrowed stock extras, and CsvTableCursor writes BOM, cells and CRLF in page-sized pieces using CsvCellCursor. Fixture, signed-number, scan-progress, field-order and multirow tests were added but are uncompiled. Remaining work includes the stock-specific cell provider, field header disambiguation, localized names and measured geometry, sorted order, and funded output/retirement integration.
+
+The dormant import adapter now converts complete parsed ObjectKind records into ObjectKindExtra for the newly landed create builders. The adapter still clones/parses synchronously and is not a retained import job.
+
+The output.rs helper implements original segmented queue receipt, bounded 64-byte copies, 4 MiB limit, final download transfer and ControlledRetirement close using the BIM schedule producer pattern. It is not mounted, tested or compiled. Its caller must advance a copy of the CSV cursor only after its complete produced fragment is accepted; scanning-only turns must also consume work fuel. The existing typology Evaluation::new and envelope are synchronous, unreceipted whole-definition operations; preserving exact geometry metrics requires a funded resumable implementation.
+
+The stock base-cell provider now streams borrowed labels, typology segments and scalar values, and uses fixed-stack number formatting. It reports MeasurePending rather than silently dropping a required quantity. Existing geometry_cache::measured stores the same fine Evaluation totals and envelope/limit gate as ExportRun, but cache misses still clone givens and run Evaluation::new, envelope and evaluation steps without retained work receipts. The scene owner added measured_for, which accepts borrowed ObjectKindExtra fields. No native compiler or runtime verification has been performed.
+
+The schema now also exposes fixed bilingual stock headers, an explicit stock base-cell source, per-row count/value cursors, stable order selection, segmented typology path encoding, fixed-stack scalar/measure formatting, and request_stock_measures with explicit pending/stopped/unavailable/known state. Tests compare these paths to the existing export; no compiled or runtime verification has occurred. Borrowed localized text must be pinned for the duration of a cell because cursor offsets assume stable input. Dynamic header disambiguation, funded cache-miss work and a complete top-level job remain outstanding.
+
+The schema now includes a generation-checked incremental dynamic-header planner, and header-work retains fingerprints and header descriptors under funded retirement while streaming headers through OwnedCsvOutput. The planner tests compare shipped modules and forced prior-header collisions against column_header in both locales, plus a changed-fingerprint refusal. These tests are written but have not run. The helper is integrated with the segmented output owner, not yet with a complete stock job; sorting, metric producer custody, receipt testing and release acceptance remain open.
+
+At 08:30 the managed capacity summary reported −1,526 MiB headroom and 10 running grants. The required blocker_report call failed with blocker.store: corrupt event log: g1-server staged append size. The coordinator was informed.
+
+The header helper now incrementally computes a canonical SHA-256 identity over the snapshot revision, ordered tagged module fingerprints and row count. The 40-byte checkpoint format stores this identity and progress; restore must compare the captured identity before planning or emitting. An independent Node crypto calculation produced the expected fixture digest, and a Rust test uses that fixture but has not run. The transfer crate depends on the verified path for semio-framework-hash. The top-level job must disable checkpoints until the full identity is available and bind its actual original snapshot revision and captured context.

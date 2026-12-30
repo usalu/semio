@@ -1,0 +1,2753 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+@@ -12,7 +12,7 @@
+ import {reclaimCachesV1,reclaimLeftoversV1,reclaimOverlayVolumeV1,reclaimPortsV1,reclaimRustContentsV1,reclaimSnapshotsV1} from "./🚨️emergency/🧽️reclaim/🟨️.mjs";
+ import {censusPortsV1,censusRunV1} from "./🔭️census/🟨️.mjs";
+ import {holderAliveV1,holderBornByV1,holderOfLockV1} from "./🫀️holder/🟨️.mjs";
+-import {lostEntriesV1,lostFilesReadV1,lostListV1,lostReadJsonV1,lostReadV1,lostRoundReadV1,lostRoundsV1,lostSweepV1,lostTreeV1} from "./🧺️lost/🟨️.mjs";
++import {lostListV1,lostReadJsonV1,lostReadV1,lostRoundReadV1,lostRoundsV1,lostSweepV1} from "./🧺️lost/🟨️.mjs";
+ import {gateClosureRowsV1,gateClosureV1,healGateClosureV1,installGateClosureV1} from "./🧩️gate-closure/🟨️.mjs";
+ import {serviceReportV1} from "./🩺️service/🟨️.mjs";
+ import {mountsBelowV1,mountStateV1} from "./🗻️mount-table/🟨️.mjs";
+@@ -211,7 +211,7 @@
+  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
+ };
+ /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
+-export const meshGateVersionV1=45;
++export const meshGateVersionV1=46;
+ 
+ /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
+ export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
+@@ -889,7 +889,7 @@
+  if(typeof worktree!=="string")throw Error("no worktree / kein Arbeitsbaum");
+  const input=await lostReadJsonV1(stream,policy.maximumInputBytes),dirs=Array.isArray(input.dirs)?input.dirs.filter(dir=>typeof dir==="string"):[""];
+  const result=lostListV1(worktree,dirs,policy);
+- return {...result,notice:meshNoticeV1("lost.listed",{directories:result.rows.length,entries:result.entries,rest:result.rest.length})};
++ return {...result,notice:meshNoticeV1("lost.listed",{directories:result.rows.length,entries:result.entries,hidden:result.rows.reduce((sum,row)=>sum+(row.hidden??0),0),rest:result.rest.length})};
+ }
+ 
+ /** 🧺️ The answer of the gate verb `sweep-lost`: moves the files `{rows}` of the stdin JSON under `<worktree>/.cache/f/lost/<stamp>/` (`lostSweepV1`, `stamp` defaults to the time and `sweep`), so a rebaseline finds none of them as a path the mesh never saw.
+@@ -910,32 +910,19 @@
+  return {...result,notice:meshNoticeV1("lost.read",{files:result.rows.filter(row=>row.error===undefined).length,bytes:result.bytes,refused:result.rows.filter(row=>row.error!==undefined).length,rest:result.rest.length})};
+ }
+ 
+-/** 🗃️ The answer of the read-only gate verb `lost`: what the replica and `sweep-lost` set aside under `.cache/f/lost` of the worktree of this machine, the one place below the protected `.cache` the gate looks into. `{op:"list",sinceMs,after,limit}` (the default) lists the rounds (`lostRoundsV1`), `{op:"read",rounds}` reads named rounds (`lostRoundReadV1`), `{op:"entries",sinceMs,after,limit}` lists the older children that are no rounds (`lostEntriesV1`), `{op:"tree",entry}` the files below one of them (`lostTreeV1`) and `{op:"fetch",files:[{entry,path}]}` reads named files of them (`lostFilesReadV1`), all within the limits of `read`; nothing is written and no link is followed.
++/** 🗃️ The answer of the read-only gate verb `lost`: what the replica and `sweep-lost` set aside under `.cache/f/lost` of the worktree of this machine, the one place below the protected `.cache` the gate looks into, and of that only copies of paths the sync itself shares (`lostSharedV1`). `{op:"list",sinceMs,after,limit}` (the default) lists the rounds (`lostRoundsV1`), `{op:"read",rounds}` reads named rounds (`lostRoundReadV1`), all within the limits of `read`; everything else is counted in `refused` and never named; nothing is written and no link is followed.
+  * @see ./🧬️schema/🔣️.json `Policy.lost` */
+ export async function meshLostV1(stream,platform=meshPlatformV1(),policy=meshPolicyV1.lost){
+  const worktree=entryManifest(platform)?.worktree;
+  if(typeof worktree!=="string")throw Error("no worktree / kein Arbeitsbaum");
+  const input=await lostReadJsonV1(stream,policy.maximumInputBytes),op=input.op??"list";
+- if(!["list","read","entries","tree","fetch"].includes(op))throw Error(`op must be list, read, entries, tree or fetch / op muss list, read, entries, tree oder fetch sein: ${String(op).slice(0,40)}`);
+- const page={sinceMs:input.sinceMs,after:input.after,limit:input.limit},count=rows=>rows.filter(row=>row.error===undefined).length;
++ if(op!=="list"&&op!=="read")throw Error(`op must be list or read / op muss list oder read sein: ${String(op).slice(0,40)}`);
+  if(op==="read"){
+   const result=lostRoundReadV1(worktree,Array.isArray(input.rounds)?input.rounds.filter(round=>typeof round==="string"):[],policy);
+-  return {...result,notice:meshNoticeV1("lost.rounds-read",{files:count(result.rows),bytes:result.bytes,refused:result.rows.length-count(result.rows),rest:result.rest.length})};
+- }
+- if(op==="entries"){
+-  const result=lostEntriesV1(worktree,page,policy);
+-  return {...result,notice:meshNoticeV1("lost.entries-listed",{entries:result.rows.length,directory:policy.directory})};
+- }
+- if(op==="tree"){
+-  const result=lostTreeV1(worktree,input.entry,policy);
+-  return {...result,notice:meshNoticeV1("lost.tree-listed",{files:result.rows.length,entry:result.entry,truncated:result.truncated?1:0})};
+- }
+- if(op==="fetch"){
+-  const result=lostFilesReadV1(worktree,Array.isArray(input.files)?input.files.filter(row=>row!==null&&typeof row==="object"):[],policy);
+-  return {...result,notice:meshNoticeV1("lost.files-read",{files:count(result.rows),bytes:result.bytes,refused:result.rows.length-count(result.rows),rest:result.rest.length})};
+- }
+- const result=lostRoundsV1(worktree,page,policy);
+- return {...result,notice:meshNoticeV1("lost.rounds-listed",{rounds:result.rows.length,directory:policy.directory})};
++  return {...result,notice:meshNoticeV1("lost.rounds-read",{files:result.rows.filter(row=>row.error===undefined).length,bytes:result.bytes,refused:result.refused+result.rows.filter(row=>row.error!==undefined).length,rest:result.rest.length})};
++ }
++ const result=lostRoundsV1(worktree,{sinceMs:input.sinceMs,after:input.after,limit:input.limit},policy);
++ return {...result,notice:meshNoticeV1("lost.rounds-listed",{rounds:result.rows.length,directory:policy.directory,refused:result.refused})};
+ }
+ 
+ /** 🧱️ The `boot` and `disk` blocks of `status`, computed in a child process of this program (`parts`) that is killed after `partsMilliseconds` (or `SEMIO_FLEET_MESH_PARTS_MS`): a file call that blocks for ever (a wedged mounted image, a dead volume) can never be interrupted from inside the process, so it must not take the answer of the gate, or the check of a new gate that the boot program runs on the spot, with it. A block the child did not deliver is null and `blocked` names its step and why; the blocks it delivered stay. */
+@@ -1786,6 +1773,9 @@
+  return "present";
+ }
+ 
++/** 🙅️ How many things a call of a worktree verb refused or did not name: the line the gate keeps of it says nothing else. */
++const meshWithheldV1=(verb,result)=>!["listing","read","lost","sweep-lost"].includes(verb)?0:(Number.isInteger(result?.refused)?result.refused:0)+(Array.isArray(result?.rows)?result.rows.reduce((sum,row)=>sum+(row.error==="refused"?1:0)+(row.hidden??0),0):0);
++
+ /** 🚪️ The forced command of the mesh sshd: judges `SSH_ORIGINAL_COMMAND`, refuses with a typed notice (exit 77) or runs the verb and prints one JSON line. An admitted verb first appends its start (`<mesh>/gate-starts.jsonl`, schema `👷️worker-status/🧬️activity.json`); every call then writes its transcript (the exact stdout line, empty stderr, monotonic duration) and last appends its outcome with the same `id` to `<mesh>/gate.jsonl`, so a start without an outcome is a running or interrupted command.
+  * @see ../../../👷️worker-status/🧬️activity.json */
+ export async function meshGateV1(peer,command,directory=meshDirectoryV1(),platform=meshPlatformV1()){
+@@ -1806,6 +1796,8 @@
+    const gib=bytes=>bytes===null?"?":(bytes/1073741824).toFixed(1),blocked=result.blocked.slice(0,4).map(row=>`${row.name} ${gib(row.bytes)} GiB (${row.reason})`).join(", "),notice=meshNoticeV1("gate.failed",{verb:"collect",caller:peer,error:`freed nothing, free ${gib(result.freeBeforeBytes)} of floor ${gib(result.floorBytes)} GiB${result.steps.some(step=>step.note==="timed out")?", timed out":""}; blocked by: ${blocked===""?"nothing named":blocked}`});
+    return finish(1,{ok:false,verb:"collect",result,notice},{peer,verb:"collect",ok:false,error:notice.en});
+   }
++  const withheld=meshWithheldV1(verdict.verb,result);
++  if(withheld>0){const refusals=join(directory,"gate-refused.jsonl");appendLine(refusals,{version:1,atMs,peer,verb:verdict.verb,refused:withheld});boundLog(refusals);}
+   const notice=meshNoticeV1("gate.done",{verb:verdict.verb,caller:peer,result:JSON.stringify(result).slice(0,160)});
+   return finish(0,{ok:true,verb:verdict.verb,result,notice},{peer,verb:verdict.verb,args,ok:true});
+  }catch(error){const notice=meshNoticeV1("gate.failed",{verb:verdict.verb,caller:peer,error:error.notice??String(error.message??error).slice(0,200)});return finish(1,{ok:false,verb:verdict.verb,notice},{peer,verb:verdict.verb,ok:false,error:notice.en});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+@@ -49,7 +49,7 @@
+   "Policy": {
+    "description": "EN: The mesh policy. `signals` the rule of every signal the gate sends: no pid below `minimumPid` (0, 1 and negative numbers: `kill(-1)` is every process of the user), never the gate itself or its parent except to continue them, a whole group only for a pid that leads it and never the gate's own group; `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes (`none`, `pids`, `cancel-word`, `digest`) and whether it is allowed (`enabled: false` is the kill switch that turns one verb off, refused as `verb-refused`, without a new gate); a word outside the set is an unknown verb and there is no shell verb; `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`, `lost`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `serviceReport` names everything the read-only verb `service` reads, which takes no argument and no request; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), `serviceReport` alles, was das lesende Verb `service` liest (ohne Argument und ohne Anfrage), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
+    "const": {
+-    "gateVersion": 45,
++    "gateVersion": 46,
+     "signals": {"minimumPid": 2},
+     "adoptLease": {
+      "prefix": ".lease-",
+@@ -69,7 +69,7 @@
+      "heldVerbs": ["rebaseline", "sweep-lost"]
+     },
+     "lost": {
+-     "description": "EN: What the gate keeps of a worktree under `directory` and the three verbs that use it. `listing` takes `{dirs}` on stdin (worktree-relative directories, `\"\"` is the root) and answers their children (name, kind, bytes, modification time) without following a link and without any ignore rule: the caller applies the ignore rules of the replica and walks one level per call; at most `maximumDirectories` directories and, once `maximumListedEntries` children were listed, no further directory (`rest` is asked again), a directory is cut at `maximumDirectoryEntries`. `sweep-lost` takes `{stamp,rows}` on stdin and moves each named file or link into the bounded quarantine layout of the replica (`<directory>/<ms>-<digest>/<name>` and a `.lost.json` that names the path; `layout` repeats the constants of `🗃️lost-layout`) (at most `maximumPaths` rows; a row that carries bytes and modification time is skipped as changed when the file differs); a path with `..`, an absolute path, a backslash, one longer than `maximumPathCharacters`, one below a root of `protected` (compared without case) or below a symbolic link is refused. `read` (read-only, a third verb) takes `{paths}` on stdin and answers per file path, bytes, modification time, sha256 and base64 content: at most `maximumReadPaths` paths per call, no file above `maximumReadFileBytes`, at most `maximumReadTotalBytes` in all (the paths beyond a bound come back in `rest`), nothing with a part named in `readIgnored`, below or behind a symbolic link, or whose real path leaves the worktree. `lost` (read-only, the fourth verb; `{op:\"entries\",sinceMs,after,limit}` lists the older children of `directory` that are no rounds (`<hlc>` folders, `index-` copies, jsonl files) with kind, write time and size, `{op:\"tree\",entry}` lists the files below one of them (at most `legacy.maximumTreeFiles` files and `legacy.maximumTreeDepth` levels, links listed and never entered) and `{op:\"fetch\",files:[{entry,path}]}` reads named files of them within the limits of `read`, under the same protections as the rounds) is the only verb that looks below the protected `.cache`, and only below `directory`: `{op:\"list\",sinceMs,after,limit}` (the default) answers the rounds `<ms>-<digest>` the replica and `sweep-lost` set aside, in the order of the round name, those written at or after `sinceMs` and after the round name `after`, at most `rounds.maximumPage` (`rounds.defaultPage` without `limit`), with `next` as the cursor of the following page: per round the round name, the time of the event (`eventMs`) and of the write (`writtenMs`), the original path, the reason (`sweep` or `set-aside`), the kept file name, bytes and sha256 of the manifest; `{op:\"read\",rounds}` answers the bytes of named rounds (a round name of `rounds.folderPattern` only, never a path) within the limits of `read`. A link anywhere on the way or as a round, a manifest or a kept file is never followed, a manifest larger than `rounds.maximumManifestBytes` or naming a path is refused, and nothing is written; `.git` and the rest of `.cache` stay protected for every verb. `stampPattern` is the form of `stamp`; `maximumInputBytes` bounds stdin. DE: Was das Tor unter `directory` aufbewahrt und die zwei Verben, die es füllen: `listing` zählt die Kinder genannter Ordner auf (ohne Ignore-Regeln, der Aufrufer wendet sie an), `sweep-lost` verschiebt genannte Dateien unter `<directory>/<stamp>/`; Pfade außerhalb des Arbeitsbaums oder unter geschützten Wurzeln werden abgelehnt; `read` liest genannte Dateien nur lesend (`{paths}` auf stdin): höchstens `maximumReadPaths` Pfade je Aufruf, keine Datei über `maximumReadFileBytes`, insgesamt höchstens `maximumReadTotalBytes` (der Rest steht in `rest`), nichts in einem Teil aus `readIgnored`, nichts unter oder hinter einem symbolischen Link; Antwort je Datei: Pfad, Größe, Änderungszeit, sha256, base64; `lost` (nur lesend; `entries` zählt die älteren Einträge von `directory` auf, die keine Runden sind, `tree` die Dateien darunter, `fetch` liest benannte Dateien davon, mit denselben Schutzregeln) ist das einzige Verb, das unter dem geschützten `.cache` liest, und nur unter `directory`: `{op:\"list\",sinceMs,after,limit}` zählt die zurückgestellten Runden `<ms>-<digest>` auf (Runde, Ereignis- und Schreibzeit, ursprünglicher Pfad, Grund, Dateiname, Bytes, sha256), `{op:\"read\",rounds}` liest die Bytes genannter Runden (nur Rundennamen, nie Pfade) in den Grenzen von `read`; ein Link wird nie verfolgt, nichts wird geschrieben, `.git` und der Rest von `.cache` bleiben für jedes Verb geschützt.",
++     "description": "EN: What the gate keeps of a worktree under `directory` and the three verbs that use it. `listing` takes `{dirs}` on stdin (worktree-relative directories, `\"\"` is the root) and answers their children (name, kind, bytes, modification time) without following a link: only what the sync itself shares is named (the rule of `lost` below, asked once per call; a directory when it can hold shared paths), the rest is a count per directory (`hidden`), and the caller walks one level per call; at most `maximumDirectories` directories and, once `maximumListedEntries` children were listed, no further directory (`rest` is asked again), a directory is cut at `maximumDirectoryEntries`. `sweep-lost` takes `{stamp,rows}` on stdin and moves each named file or link into the bounded quarantine layout of the replica (`<directory>/<ms>-<digest>/<name>` and a `.lost.json` that names the path; `layout` repeats the constants of `🗃️lost-layout`) (at most `maximumPaths` rows; a row that carries bytes and modification time is skipped as changed when the file differs); a path with `..`, an absolute path, a backslash, one longer than `maximumPathCharacters`, one below a root of `protected` (compared without case) or below a symbolic link is refused. `read` (read-only, a third verb) takes `{paths}` on stdin and answers per file path, bytes, modification time, sha256 and base64 content, only of files the sync itself shares and that do not open like a private key (one refusal for everything else, which does not say whether the file exists): at most `maximumReadPaths` paths per call, no file above `maximumReadFileBytes`, at most `maximumReadTotalBytes` in all (the paths beyond a bound come back in `rest`), nothing with a part named in `readIgnored`, below or behind a symbolic link, or whose real path leaves the worktree. `lost` (read-only, the fourth verb) is the only verb that looks below the protected `.cache`, only below `directory`, and it serves only copies of paths the sync itself shares: a round with a whole manifest whose path is plain, not ignored by the root `.gitignore` and not private (`never`: parts, names and beginnings of names that never leave, and the first line of a private key). Everything else (no or a broken manifest, anything that is no round, a link, a private or unshared path, a file a manifest does not list) is only counted (`refused`), never named. `{op:\"list\",sinceMs,after,limit}` (the default) answers the served rounds `<ms>-<digest>` in the order of the round name, those written at or after `sinceMs` and after the round name `after`, at most `rounds.maximumPage` (`rounds.defaultPage` without `limit`), with `next` as the cursor of the following page: per round the round name, the time of the event (`eventMs`) and of the write (`writtenMs`), the original path, the reason (`sweep` or `set-aside`), the kept file name, bytes and sha256 of the manifest and the listed further files (`extra`); `{op:\"read\",rounds}` answers the bytes of named rounds (a round name of `rounds.folderPattern` only, never a path) within the limits of `read`. A manifest larger than `rounds.maximumManifestBytes` or naming a path as a file is refused, and nothing is written; `.git` and the rest of `.cache` stay protected for every verb. `stampPattern` is the form of `stamp`; `maximumInputBytes` bounds stdin. DE: Was das Tor unter `directory` aufbewahrt und die zwei Verben, die es füllen: `listing` nennt von den Kindern genannter Ordner nur die geteilten und zählt die übrigen, `sweep-lost` verschiebt genannte Dateien unter `<directory>/<stamp>/`; Pfade außerhalb des Arbeitsbaums oder unter geschützten Wurzeln werden abgelehnt; `read` liest von den genannten Dateien nur geteilte, nicht private, nur lesend (`{paths}` auf stdin): höchstens `maximumReadPaths` Pfade je Aufruf, keine Datei über `maximumReadFileBytes`, insgesamt höchstens `maximumReadTotalBytes` (der Rest steht in `rest`), nichts in einem Teil aus `readIgnored`, nichts unter oder hinter einem symbolischen Link; Antwort je Datei: Pfad, Größe, Änderungszeit, sha256, base64; `lost` (nur lesend) ist das einzige Verb, das unter dem geschützten `.cache` liest, nur unter `directory`, und gibt nur Kopien von Pfaden heraus, die die Synchronisation selbst teilt (ganzes Manifest, nicht von der `.gitignore` der Wurzel ignoriert, nicht privat nach `never`); alles andere wird nur gezählt (`refused`), nie genannt: `{op:\"list\",sinceMs,after,limit}` zählt die ausgelieferten Runden `<ms>-<digest>` auf, `{op:\"read\",rounds}` liest die Bytes genannter Runden (nur Rundennamen, nie Pfade) in den Grenzen von `read`; ein Link wird nie verfolgt, nichts wird geschrieben, `.git` und der Rest von `.cache` bleiben für jedes Verb geschützt.",
+      "directory": ".cache/f/lost",
+      "maximumEntries": 5000,
+      "samples": 20,
+@@ -84,7 +84,7 @@
+      "maximumReadTotalBytes": 3145728,
+      "readIgnored": [".git", ".cache", "node_modules", "target"],
+      "rounds": {"folderPattern": "^[0-9]{13}-[0-9a-f]{12}$", "defaultPage": 100, "maximumPage": 200, "maximumManifestBytes": 16384},
+-     "legacy": {"maximumNameCharacters": 200, "defaultPage": 100, "maximumPage": 200, "maximumTreeFiles": 2000, "maximumTreeDepth": 12},
++     "never": {"segments": [".git", ".cache", "secrets", "🗑️generated"], "names": ["machine.json", ".DS_Store", "keys.json", "authorized_keys", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519"], "suffixes": [".pem", ".key", ".p12", ".pfx", ".ppk", ".jks", ".keystore"], "prefixes": [".env", "._"], "headerBytes": 128, "headers": ["^-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----", "^---- BEGIN SSH2 (?:[A-Z0-9]+ )*PRIVATE KEY ----", "^PuTTY-User-Key-File-[0-9]+:"]},
+      "maximumInputBytes": 4194304,
+      "stampPattern": "^[0-9a-z][0-9a-z-]{0,47}$",
+      "layout": {"digestCharacters": 12, "maximumNameCharacters": 80, "manifestName": ".lost.json", "reservedPrefix": "_", "zeroMilliseconds": "0000000000000", "origin": "mesh-gate"}
+@@ -131,6 +131,27 @@
+     "provisionMilliseconds": 60000,
+     "connectTimeoutSeconds": 6,
+     "commandTimeoutSeconds": 900,
++    "reveals": {
++      "ping": {"gives": [], "starts": false, "allowed": {"en": "The time and the origin id of this machine.", "de": "Die Zeit und die Kennung dieser Maschine."}},
++      "status": {"gives": ["content", "names"], "starts": false, "allowed": {"en": "Health facts: disk, load, boot and replica state, mount paths, process names and pids, and the last line of the boot shim log.", "de": "Zustandsangaben: Platte, Last, Start- und Replikzustand, Einhängepfade, Prozessnamen und PIDs sowie die letzte Zeile des Protokolls des Startskripts."}},
++      "stopped": {"gives": ["names"], "starts": false, "allowed": {"en": "Stopped and zombie processes: pid, parent and program name, never arguments.", "de": "Angehaltene und Zombie-Prozesse: PID, Eltern-PID und Programmname, nie Argumente."}},
++      "resume": {"gives": [], "starts": true, "allowed": {"en": "Continues the named pids; answers pids.", "de": "Setzt die genannten PIDs fort; antwortet mit PIDs."}},
++      "restart-replica": {"gives": [], "starts": true, "allowed": {"en": "Restarts the replica service; answers its state.", "de": "Startet den Replikdienst neu; antwortet mit seinem Zustand."}},
++      "restart-ready": {"gives": [], "starts": true, "allowed": {"en": "Restarts the build agent when it is stale; answers pids and ages.", "de": "Startet den veralteten Build-Agenten neu; antwortet mit PIDs und Altern."}},
++      "rebaseline": {"gives": [], "starts": true, "allowed": {"en": "Orders or cancels a rebaseline; answers the order.", "de": "Ordnet einen Neuabgleich an oder bricht ihn ab; antwortet mit dem Auftrag."}},
++      "sync-on": {"gives": [], "starts": true, "allowed": {"en": "Turns the sync switch on; answers the state before.", "de": "Schaltet die Synchronisation ein; antwortet mit dem vorigen Zustand."}},
++      "sync-off": {"gives": [], "starts": true, "allowed": {"en": "Pauses the sync; answers the state before.", "de": "Hält die Synchronisation an; antwortet mit dem vorigen Zustand."}},
++      "adopt": {"gives": ["names"], "starts": true, "allowed": {"en": "Takes a sealed snapshot and installs and restarts it; answers folders and the end of the install output.", "de": "Nimmt einen versiegelten Stand an, installiert ihn und startet neu; antwortet mit Ordnern und dem Ende der Installationsausgabe."}},
++      "collect": {"gives": ["names"], "starts": true, "allowed": {"en": "Removes rebuildable data; answers the paths and names of holders below the worktree and the caches.", "de": "Entfernt wiederherstellbare Daten; antwortet mit Pfaden und Namen der Halter unter Arbeitsbaum und Caches."}},
++      "reap": {"gives": ["names"], "starts": true, "allowed": {"en": "Ends zombie parents; answers program names and pids.", "de": "Beendet Eltern von Zombie-Prozessen; antwortet mit Programmnamen und PIDs."}},
++      "end-orphans": {"gives": [], "starts": true, "allowed": {"en": "Ends orphaned workers; answers pids.", "de": "Beendet verwaiste Arbeitsprozesse; antwortet mit PIDs."}},
++      "log": {"gives": ["content", "names"], "starts": false, "allowed": {"en": "The last lines of the fixed files of `Policy.log`, whatever those programs printed; no file of the worktree outside .cache/f.", "de": "Die letzten Zeilen der festen Dateien aus `Policy.log`, was immer die Programme ausgegeben haben; keine Datei des Arbeitsbaums außerhalb von .cache/f."}},
++      "listing": {"gives": ["names"], "starts": false, "allowed": {"en": "Names, kinds, sizes and times of shared files and folders only; the rest as a count.", "de": "Namen, Arten, Größen und Zeiten nur geteilter Dateien und Ordner; der Rest als Anzahl."}},
++      "sweep-lost": {"gives": ["names"], "starts": true, "allowed": {"en": "Moves named untracked files under .cache/f/lost; answers counts and samples of the paths the caller named.", "de": "Verschiebt genannte, nicht verfolgte Dateien nach .cache/f/lost; antwortet mit Anzahlen und Beispielen der vom Aufrufer genannten Pfade."}},
++      "read": {"gives": ["content", "names"], "starts": false, "allowed": {"en": "Contents of shared files only, never a private one; one refusal for everything else.", "de": "Inhalte nur geteilter Dateien, nie privater; eine Ablehnung für alles andere."}},
++      "lost": {"gives": ["content", "names"], "starts": false, "allowed": {"en": "Copies below .cache/f/lost of shared paths only; everything else as a count.", "de": "Kopien unter .cache/f/lost nur von geteilten Pfaden; alles andere als Anzahl."}},
++      "service": {"gives": ["content", "names"], "starts": false, "allowed": {"en": "The states of the service jobs, the signatures of the fleet binaries and the TCC log lines of `Policy.serviceReport`.", "de": "Die Zustände der Dienste, die Signaturen der Flottenprogramme und die TCC-Protokollzeilen aus `Policy.serviceReport`."}}
++    },
+     "verbs": {
+      "ping": {
+       "enabled": true,
+@@ -2283,32 +2304,20 @@
+      "de": "Das Flottentor hat {verb} für den Aufrufer {caller} ausgeführt: {result}."
+     },
+     "lost.listed": {
+-     "en": "Listed {directories} directories of the worktree ({entries} entries, {rest} left for the next call).",
+-     "de": "{directories} Ordner des Arbeitsbaums aufgelistet ({entries} Einträge, {rest} für den nächsten Aufruf übrig)."
++     "en": "Listed {directories} directories of the worktree ({entries} entries, {hidden} more not named because the sync does not share them, {rest} left for the next call).",
++     "de": "{directories} Ordner des Arbeitsbaums aufgelistet ({entries} Einträge, {hidden} weitere nicht genannt, weil die Synchronisation sie nicht teilt, {rest} für den nächsten Aufruf übrig)."
+     },
+     "lost.read": {
+-     "en": "Read {files} files ({bytes} bytes) of the worktree without writing anything; {refused} refused, {rest} left for the next call.",
+-     "de": "{files} Dateien ({bytes} Bytes) des Arbeitsbaums gelesen, ohne etwas zu schreiben; {refused} abgelehnt, {rest} für den nächsten Aufruf übrig."
+-    },
+-    "lost.entries-listed": {
+-     "en": "Listed {entries} older entries below {directory} that are no rounds (the answer names the cursor of the next page, if any).",
+-     "de": "{entries} ältere Einträge unter {directory} aufgelistet, die keine Runden sind (die Antwort nennt den Cursor der nächsten Seite, falls es eine gibt)."
+-    },
+-    "lost.tree-listed": {
+-     "en": "Listed {files} files below the entry {entry} (a bound was hit: {truncated}, 1 yes and 0 no).",
+-     "de": "{files} Dateien unter dem Eintrag {entry} aufgelistet (eine Grenze wurde erreicht: {truncated}, 1 ja und 0 nein)."
+-    },
+-    "lost.files-read": {
+-     "en": "Read {files} files ({bytes} bytes) of older entries without writing anything; {refused} refused, {rest} left for the next call.",
+-     "de": "{files} Dateien ({bytes} Bytes) älterer Einträge gelesen, ohne etwas zu schreiben; {refused} abgelehnt, {rest} für den nächsten Aufruf übrig."
++     "en": "Read {files} files ({bytes} bytes) of the worktree without writing anything; {refused} refused, {rest} left for the next call. Only files the sync itself shares are served, never a private one; a refusal does not say whether a file exists.",
++     "de": "{files} Dateien ({bytes} Bytes) des Arbeitsbaums gelesen, ohne etwas zu schreiben; {refused} abgelehnt, {rest} für den nächsten Aufruf übrig. Ausgeliefert werden nur Dateien, die die Synchronisation selbst teilt, nie eine private; eine Ablehnung sagt nicht, ob es die Datei gibt."
+     },
+     "lost.rounds-listed": {
+-     "en": "Listed {rounds} rounds set aside under {directory} (the answer names the cursor of the next page, if any).",
+-     "de": "{rounds} unter {directory} zurückgestellte Runden aufgelistet (die Antwort nennt den Cursor der nächsten Seite, falls es eine gibt)."
++     "en": "Listed {rounds} rounds set aside under {directory}; {refused} entries are not served: only copies of paths the sync itself shares leave this machine, never a private file or anything without a whole manifest.",
++     "de": "{rounds} unter {directory} zurückgestellte Runden aufgelistet; {refused} Einträge werden nicht ausgeliefert: nur Kopien von Pfaden, die die Synchronisation selbst teilt, verlassen diese Maschine, nie eine private Datei oder etwas ohne ganzes Manifest."
+     },
+     "lost.rounds-read": {
+-     "en": "Read {files} set-aside rounds ({bytes} bytes) without writing anything; {refused} refused, {rest} left for the next call.",
+-     "de": "{files} zurückgestellte Runden ({bytes} Bytes) gelesen, ohne etwas zu schreiben; {refused} abgelehnt, {rest} für den nächsten Aufruf übrig."
++     "en": "Read {files} set-aside rounds ({bytes} bytes) without writing anything; {refused} refused (not a whole copy of a path the sync shares, or too large), {rest} left for the next call.",
++     "de": "{files} zurückgestellte Runden ({bytes} Bytes) gelesen, ohne etwas zu schreiben; {refused} abgelehnt (keine ganze Kopie eines geteilten Pfads, oder zu groß), {rest} für den nächsten Aufruf übrig."
+     },
+     "lost.swept": {
+      "en": "Moved {moved} local-only files ({bytes} bytes) under {directory}; {missing} gone, {changed} changed meanwhile, {exists} already there, {refused} refused, {failed} failed.",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.d.mts
+@@ -1,17 +1,17 @@
+-export type LostPolicyV1 = Readonly<{ directory: string; maximumPathCharacters: number; protected: readonly string[]; samples: number; maximumDirectories: number; maximumListedEntries: number; maximumDirectoryEntries: number; maximumPaths: number; maximumReadPaths: number; maximumReadFileBytes: number; maximumReadTotalBytes: number; readIgnored: readonly string[]; stampPattern: string; maximumInputBytes: number; rounds: LostRoundsPolicyV1; legacy: LostLegacyPolicyV1; layout: LostLayoutV1 }>;
+-export type LostLegacyPolicyV1 = Readonly<{ maximumNameCharacters: number; defaultPage: number; maximumPage: number; maximumTreeFiles: number; maximumTreeDepth: number }>;
++export type LostNeverV1 = Readonly<{ segments: readonly string[]; names: readonly string[]; prefixes: readonly string[]; suffixes: readonly string[]; headerBytes: number; headers: readonly string[] }>;
++export type LostPolicyV1 = Readonly<{ directory: string; maximumPathCharacters: number; protected: readonly string[]; samples: number; maximumDirectories: number; maximumListedEntries: number; maximumDirectoryEntries: number; maximumPaths: number; maximumReadPaths: number; maximumReadFileBytes: number; maximumReadTotalBytes: number; readIgnored: readonly string[]; stampPattern: string; maximumInputBytes: number; rounds: LostRoundsPolicyV1; never: LostNeverV1; layout: LostLayoutV1 }>;
+ export type LostRoundsPolicyV1 = Readonly<{ folderPattern: string; defaultPage: number; maximumPage: number; maximumManifestBytes: number }>;
+ export type LostLayoutV1 = Readonly<{ digestCharacters: number; maximumNameCharacters: number; manifestName: string; reservedPrefix: string; zeroMilliseconds: string; origin: string }>;
+ export type LostPathRefusalV1 = "empty" | "too-long" | "absolute" | "separator" | "traversal" | "protected";
+ export type LostEntryV1 = readonly [name: string, kind: "d" | "f" | "l" | "o", bytes: number, mtimeMs: number];
+-export type LostListRowV1 = Readonly<{ dir: string; entries: readonly LostEntryV1[] }> | Readonly<{ dir: string; error: string }>;
++export type LostListRowV1 = Readonly<{ dir: string; entries: readonly LostEntryV1[]; hidden?: number }> | Readonly<{ dir: string; error: string }>;
+ export type LostListV1 = Readonly<{ version: 1; rows: readonly LostListRowV1[]; rest: readonly string[]; entries: number; truncated: readonly string[] }>;
+ export type LostSweepRowV1 = Readonly<{ path: string; bytes?: number; mtimeMs?: number }>;
+ export type LostSweepV1 = Readonly<{ version: 1; stamp: string; directory: string; moved: number; bytes: number; missing: number; changed: number; exists: number; live: number; refused: number; failed: number; samples: Readonly<{ refused: readonly { path: string; reason: string }[]; failed: readonly { path: string; reason: string }[] }> }>;
+ export type LostReadRowV1 = Readonly<{ path: string; bytes: number; mtimeMs: number; sha256: string; base64: string }> | Readonly<{ path: string; error: string }>;
+ export type LostReadV1 = Readonly<{ version: 1; rows: readonly LostReadRowV1[]; rest: readonly string[]; bytes: number }>;
+ /** 🧺️ The disk facts of the two verbs; each defaults to the file system. */
+-export interface LostPortsV1 { lstat(path: string): import("node:fs").Stats; readdir(path: string): import("node:fs").Dirent[]; exists(path: string): boolean; mkdirs(path: string): void; rename(from: string, to: string): void; copy(from: string, to: string, link: boolean): void; remove(path: string): void; write(path: string, text: string): void; digest(path: string): string; read(path: string): Buffer; real(path: string): string; tracked(worktree: string): ReadonlySet<string> | null }
++export interface LostPortsV1 { open(path: string): Readonly<{ stat(): import("node:fs").Stats; read(bytes: number): Buffer; close(): void }>; ignored(worktree: string, paths: readonly string[]): Set<string> | null; lstat(path: string): import("node:fs").Stats; readdir(path: string): import("node:fs").Dirent[]; exists(path: string): boolean; mkdirs(path: string): void; rename(from: string, to: string): void; copy(from: string, to: string, link: boolean): void; remove(path: string): void; write(path: string, text: string): void; digest(path: string): string; read(path: string): Buffer; real(path: string): string; tracked(worktree: string): ReadonlySet<string> | null }
+ export type LostSweepPortsV1 = Partial<LostPortsV1>;
+ /** 🧭️ Why a worktree-relative path is refused, `null` when it is acceptable. */
+ export function lostPathVerdictV1(path: unknown, policy: LostPolicyV1, root?: boolean): LostPathRefusalV1 | null;
+@@ -32,27 +32,16 @@
+ export type LostExtraV1 = Readonly<{ name: string; bytes: number | null; listedBytes: number | null; sha256: string | null }>;
+ export type LostRoundCheckV1 = Readonly<{ writtenMs?: number; record?: LostManifestV1; bytes?: number; error?: LostRoundErrorV1 | "error"; extra?: readonly LostExtraV1[] }>;
+ export type LostRoundRowV1 = Readonly<{ round: string; eventMs: number; writtenMs: number | null; path: string; reason: "sweep" | "set-aside"; origin: string; name: string; bytes: number; sha256: string; extra?: readonly LostExtraV1[] }> | Readonly<{ round: string; eventMs: number; writtenMs: number | null; error: LostRoundErrorV1 | "error"; path?: string; extra?: readonly LostExtraV1[] }>;
+-export type LostRoundsV1 = Readonly<{ version: 1; rows: readonly LostRoundRowV1[]; next: string | null; error?: string }>;
++export type LostRoundsV1 = Readonly<{ version: 1; rows: readonly LostRoundRowV1[]; next: string | null; refused: number; error?: string }>;
+ export type LostRoundReadRowV1 = Readonly<{ round: string; path: string; name: string; bytes: number; mtimeMs: number; sha256: string; verified: boolean; base64: string; extra?: readonly LostExtraV1[] }> | Readonly<{ round: string; error: string }>;
+-export type LostRoundReadV1 = Readonly<{ version: 1; rows: readonly LostRoundReadRowV1[]; rest: readonly string[]; bytes: number }>;
++export type LostRoundReadV1 = Readonly<{ version: 1; rows: readonly LostRoundReadRowV1[]; rest: readonly string[]; bytes: number; refused: number }>;
++/** 🤫️ Whether a path or name is private whatever the ignore rules say. */
++export function lostPrivateV1(path: string, never: LostNeverV1): boolean;
++/** 🤝️ The paths that the sync itself shares, the only ones whose copies may leave the machine. */
++export function lostSharedV1(worktree: string, paths: readonly string[], policy: LostPolicyV1, ports?: LostPortsV1): Set<string>;
+ /** 🗂️ Why a round folder is unusable, else its manifest and the size of the kept file. */
+ export function lostRoundCheckV1(base: string, name: string, policy: Pick<LostPolicyV1, "rounds"> & { layout: Pick<LostLayoutV1, "manifestName"> }, ports?: LostPortsV1): LostRoundCheckV1;
+ /** 🗃️ The rounds below the lost directory, read-only, paged by round name. */
+ export function lostRoundsV1(worktree: string, request: Readonly<{ sinceMs?: number; after?: string; limit?: number }>, policy: LostPolicyV1, ports?: LostPortsV1): LostRoundsV1;
+ /** 📖️ The bytes of named rounds, read-only, within the limits of `lostReadV1`. */
+ export function lostRoundReadV1(worktree: string, names: readonly string[], policy: LostPolicyV1, ports?: LostPortsV1): LostRoundReadV1;
+-export type LostEntryRowV1 = Readonly<{ entry: string; kind: "d" | "f" | "l" | "o"; writtenMs: number; bytes: number | null }>;
+-export type LostEntriesV1 = Readonly<{ version: 1; rows: readonly LostEntryRowV1[]; next: string | null; error?: string }>;
+-export type LostTreeRowV1 = Readonly<{ path: string; kind: "f" | "l" | "o"; bytes: number | null; mtimeMs: number }>;
+-export type LostTreeV1 = Readonly<{ version: 1; entry: string; rows: readonly LostTreeRowV1[]; truncated: boolean; error?: string }>;
+-export type LostFileRequestV1 = Readonly<{ entry: string; path?: string }>;
+-export type LostFileRowV1 = Readonly<{ entry: string; path: string; bytes: number; mtimeMs: number; sha256: string; base64: string }> | Readonly<{ entry: string; path: string; error: string }>;
+-export type LostFilesV1 = Readonly<{ version: 1; rows: readonly LostFileRowV1[]; rest: readonly { entry: string; path: string }[]; bytes: number }>;
+-/** 🏷️ Whether a name of the lost directory is a safe single path part that is no round. */
+-export function lostLegacyNameV1(name: unknown, policy: Pick<LostPolicyV1, "legacy" | "rounds"> & { layout: Pick<LostLayoutV1, "manifestName"> }): boolean;
+-/** 🗂️ The children of the lost directory that are no rounds, read-only, paged by name. */
+-export function lostEntriesV1(worktree: string, request: Readonly<{ sinceMs?: number; after?: string; limit?: number }>, policy: LostPolicyV1, ports?: LostPortsV1): LostEntriesV1;
+-/** 🌳️ The files below one such child, bounded, links listed and never entered. */
+-export function lostTreeV1(worktree: string, entry: unknown, policy: LostPolicyV1, ports?: LostPortsV1): LostTreeV1;
+-/** 📖️ The bytes of named files of such children, read-only, within the limits of `lostReadV1`. */
+-export function lostFilesReadV1(worktree: string, requests: readonly LostFileRequestV1[], policy: LostPolicyV1, ports?: LostPortsV1): LostFilesV1;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.mjs
+@@ -2,11 +2,28 @@
+  * @see ../🧬️schema/🔣️.json `Policy.lost`
+  * @see ../../../../🤝️shared-worktree/🚧️boundary/🟦️.ts */
+ import {createHash} from "node:crypto";
+-import {closeSync,copyFileSync,existsSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
++import {closeSync,constants as fsConstants,copyFileSync,existsSync,fstatSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+ import {meshCommandV1} from "../🔌️commands/🟨️.mjs";
++import {devNull,tmpdir} from "node:os";
+ import {join} from "node:path";
+ 
+-const portsV1={lstat:path=>lstatSync(path),readdir:path=>readdirSync(path,{withFileTypes:true}),exists:path=>existsSync(path),mkdirs:path=>{mkdirSync(path,{recursive:true});},rename:(from,to)=>{renameSync(from,to);},copy:(from,to,link)=>{if(link)symlinkSync(readlinkSync(from),to);else copyFileSync(from,to);},remove:path=>{rmSync(path,{force:true});},write:(path,text)=>{writeFileSync(path,text);},digest:path=>{const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20),fd=openSync(path,"r");try{for(let n=readSync(fd,buffer,0,buffer.length,null);n>0;n=readSync(fd,buffer,0,buffer.length,null))hash.update(buffer.subarray(0,n));}finally{closeSync(fd);}return hash.digest("hex");},read:path=>readFileSync(path),real:path=>realpathSync(path),tracked:worktree=>{const list=args=>{const out=meshCommandV1("git",["-C",worktree,...args],{maxBuffer:1<<30});return out.status===0?out.stdout.toString("utf8").split("\u0000").filter(Boolean).map(path=>path.normalize("NFC")):null;},index=list(["ls-files","-z","--cached"]);return index===null?null:new Set([...index,...(list(["ls-tree","-r","-z","--name-only","--full-tree","HEAD"])??[])]);}};
++/** 🙈️ The paths of `paths` that the root `.gitignore` of the worktree ignores, decided by git in a throwaway repository that holds a copy of that one file, so no nested, info or global rule changes what the replica decides and nothing is written near the worktree; `null` without the file or an answer. */
++const ignoredByRootV1=(worktree,paths)=>{
++ let home;
++ try{
++  const rules=readFileSync(join(worktree,".gitignore"));home=mkdtempSync(join(tmpdir(),"semio-lost-"));
++  const env={...process.env,GIT_CONFIG_GLOBAL:devNull,GIT_CONFIG_NOSYSTEM:"1"};
++  for(const name of ["GIT_DIR","GIT_WORK_TREE","GIT_INDEX_FILE","GIT_CONFIG_PARAMETERS","GIT_CONFIG_COUNT"])delete env[name];
++  const git=(args,input)=>meshCommandV1("git",["-c","core.fsmonitor=false","-C",home,...args],{env:{...env,GIT_OPTIONAL_LOCKS:"0"},maxBuffer:1<<26,...input===undefined?{}:{input}});
++  if(git(["init","-q","--template="]).status!==0)return null;
++  writeFileSync(join(home,".gitignore"),rules);
++  for(const path of paths)if(path.endsWith("/"))mkdirSync(join(home,...path.split("/")),{recursive:true});
++  const done=git(["-c","core.ignorecase=false","-c",`core.excludesFile=${devNull}`,"check-ignore","--no-index","-z","--stdin"],`${paths.join("\0")}\0`);
++  return done.status===0||done.status===1?new Set(done.stdout.toString("utf8").split("\0").filter(Boolean)):null;
++ }catch{return null;}finally{if(home!==undefined)rmSync(home,{recursive:true,force:true});}
++};
++
++const portsV1={lstat:path=>lstatSync(path),readdir:path=>readdirSync(path,{withFileTypes:true}),exists:path=>existsSync(path),mkdirs:path=>{mkdirSync(path,{recursive:true});},rename:(from,to)=>{renameSync(from,to);},copy:(from,to,link)=>{if(link)symlinkSync(readlinkSync(from),to);else copyFileSync(from,to);},remove:path=>{rmSync(path,{force:true});},write:(path,text)=>{writeFileSync(path,text);},digest:path=>{const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20),fd=openSync(path,"r");try{for(let n=readSync(fd,buffer,0,buffer.length,null);n>0;n=readSync(fd,buffer,0,buffer.length,null))hash.update(buffer.subarray(0,n));}finally{closeSync(fd);}return hash.digest("hex");},read:path=>readFileSync(path),real:path=>realpathSync(path),open:path=>{const fd=openSync(path,fsConstants.O_RDONLY|(fsConstants.O_NOFOLLOW??0)|(fsConstants.O_NONBLOCK??0));return {stat:()=>fstatSync(fd),read:bytes=>{const buffer=Buffer.alloc(bytes);let done=0;for(let count=1;done<bytes&&count>0;done+=count)count=readSync(fd,buffer,done,bytes-done,done);return buffer.subarray(0,done);},close:()=>{closeSync(fd);}};},ignored:(worktree,paths)=>ignoredByRootV1(worktree,paths),tracked:worktree=>{const list=args=>{const out=meshCommandV1("git",["-C",worktree,...args],{maxBuffer:1<<30});return out.status===0?out.stdout.toString("utf8").split("\u0000").filter(Boolean).map(path=>path.normalize("NFC")):null;},index=list(["ls-files","-z","--cached"]);return index===null?null:new Set([...index,...(list(["ls-tree","-r","-z","--name-only","--full-tree","HEAD"])??[])]);}};
+ const kindOf=info=>info.isSymbolicLink()?"l":info.isDirectory()?"d":info.isFile()?"f":"o";
+ 
+ /** 🧭️ Why a worktree-relative path is refused (`empty`, `too-long`, `absolute`, `separator` for a backslash or NUL, `traversal` for a `.` or `..` part or an empty part, `protected` below a root of `policy.protected`, compared without case and in NFC), `null` when it is acceptable. The empty path is the worktree itself and is acceptable only for a directory (`root`). */
+@@ -34,21 +51,35 @@
+  return null;
+ }
+ 
+-/** 📂️ The children of the directories `dirs` (worktree-relative, `""` is the root), at most `maximumDirectories` and, once `maximumListedEntries` children were listed, no further directory (`rest`: the directories not listed, to ask again; a directory is always listed whole up to `maximumDirectoryEntries`, `truncated` names one cut there). A row is `{dir,entries:[[name,kind,bytes,mtimeMs]]}` with the kind `d` directory, `f` file, `l` link, `o` other, or `{dir,error}` with the refusal or `missing`, `link`, `not-directory`, `error`. Sorted by name; nothing is followed. */
++/** 📂️ The children of the directories `dirs` (worktree-relative, `""` is the root), at most `maximumDirectories` and, once `maximumListedEntries` children were read, no further directory (`rest`: the directories not listed, to ask again; a directory is always read whole up to `maximumDirectoryEntries`, `truncated` names one cut there). Only what the sync itself shares is named (`lostSharedV1`, asked once for the whole call): a shared file or link, and a directory that can hold shared paths; a file that opens like a private key is not named. A row is `{dir,entries:[[name,kind,bytes,mtimeMs]],hidden?}` with the kind `d` directory, `f` file, `l` link, `o` other and `hidden` the number of children not named, or `{dir,error}` with the refusal of `lostPathVerdictV1`, `refused` (a directory that holds nothing shared or is not spelled as on disk), `missing`, `link`, `not-directory` or `error`. Sorted by name; nothing is followed. */
+ export function lostListV1(worktree,dirs,policy,ports=portsV1){
+- const rows=[],rest=[],truncated=[];let entries=0;
++ const looks=[],rows=[],rest=[],truncated=[],folders=new Map(),under=(dir,name)=>dir===""?name:`${dir}/${name}`,asked=dirs.slice(0,policy.maximumDirectories);let read=0,entries=0;
++ const open=lostSharedV1(worktree,asked.filter(dir=>dir!=="").map(dir=>`${dir}/`),policy,ports);
+  for(const [index,dir] of dirs.entries()){
+-  if(index>=policy.maximumDirectories||entries>=policy.maximumListedEntries){rest.push(dir);continue;}
+-  const refusal=lostPathVerdictV1(dir,policy,true)??lostWalkV1(worktree,dir===""?[]:dir.split("/"),ports);
+-  if(refusal!==null){rows.push({dir,error:refusal});continue;}
+-  let items;try{items=ports.readdir(dir===""?worktree:join(worktree,...dir.split("/")));}catch{rows.push({dir,error:"error"});continue;}
++  if(index>=policy.maximumDirectories||read>=policy.maximumListedEntries){rest.push(dir);continue;}
++  const refusal=lostPathVerdictV1(dir,policy,true)??(dir!==""&&!open.has(`${dir}/`)?"refused":lostWalkV1(worktree,dir===""?[]:dir.split("/"),ports));
++  if(refusal!==null){looks.push({dir,error:refusal,items:[]});continue;}
++  const spelled=lostSpelledV1(worktree,dir===""?[]:dir.split("/"),folders,ports);
++  if(spelled===null){looks.push({dir,error:"refused",items:[]});continue;}
++  let items;try{items=ports.readdir(join(worktree,...spelled));}catch{looks.push({dir,error:"error",items:[]});continue;}
+   items.sort((left,right)=>left.name<right.name?-1:left.name>right.name?1:0);
+-  const cut=items.length>policy.maximumDirectoryEntries,out=[];
+-  for(const item of cut?items.slice(0,policy.maximumDirectoryEntries):items){
+-   try{const info=ports.lstat(join(worktree,...(dir===""?[]:dir.split("/")),item.name));out.push([item.name,kindOf(info),info.size,info.mtimeMs]);}catch{}
++  if(items.length>policy.maximumDirectoryEntries){truncated.push(dir);items=items.slice(0,policy.maximumDirectoryEntries);}
++  read+=items.length;looks.push({dir,real:spelled.join("/"),items});
++ }
++ const question=(dir,item)=>under(dir,item.name)+(item.isDirectory()?"/":"");
++ const shared=lostSharedV1(worktree,looks.flatMap(look=>look.error===undefined?[...look.real===look.dir||look.real===""?[]:[`${look.real}/`],...look.items.map(item=>question(look.real,item))]:[]),policy,ports);
++ for(const {dir,real,error,items} of looks){
++  const refusal=error??(real!==dir&&!shared.has(`${real}/`)?"refused":undefined);
++  if(refusal!==undefined){rows.push({dir,error:refusal});continue;}
++  const named=[];let hidden=0;
++  for(const item of items){
++   if(!shared.has(question(real,item))){hidden++;continue;}
++   const path=join(worktree,...real===""?[]:real.split("/"),item.name);let info;
++   try{info=ports.lstat(path);}catch{continue;}
++   if(info.isFile()&&lostKeyV1(path,policy.never,ports)){hidden++;continue;}
++   named.push([item.name,kindOf(info),info.size,info.mtimeMs]);
+   }
+-  if(cut)truncated.push(dir);
+-  entries+=out.length;rows.push({dir,entries:out});
++  entries+=named.length;rows.push({dir,entries:named,...hidden>0?{hidden}:{}});
+  }
+  return {version:1,rows,rest,entries,truncated};
+ }
+@@ -94,32 +125,37 @@
+  return report;
+ }
+ 
+-/** 📖️ Reads the files `paths` (worktree-relative) whole and read-only: at most `maximumReadPaths` per call and `maximumReadTotalBytes` in all (the paths beyond a bound are in `rest`, to ask again), none above `maximumReadFileBytes`. A row is `{path,bytes,mtimeMs,sha256,base64}` or `{path,error}` with the refusal of `lostPathVerdictV1`, `ignored` (a part named in `policy.readIgnored`, compared without case and in NFC), `link` (a link on the way or the file itself), `escape` (its real path leaves the worktree), `missing`, `not-file`, `too-large` or `error`. Nothing is written and no link is followed.
++/** 📖️ Reads the files `paths` (worktree-relative) whole and read-only, only those the sync itself shares (`lostSharedV1`, asked once for the whole call): at most `maximumReadPaths` per call and `maximumReadTotalBytes` in all (the paths beyond a bound are in `rest`, to ask again), none above `maximumReadFileBytes`. A row is `{path,bytes,mtimeMs,sha256,base64}` or `{path,error}`. `refused` is the one answer, always of the same shape, for every path that is not shared (ignored, private, below a protected root or a part of `policy.readIgnored`, no plain path, not spelled as on disk), for one that is not there and for a file that opens like a private key, of which only its first bytes are read: it does not say whether the file exists. A path is judged by its text before the disk is touched, and again in its spelling on disk. A shared path may also answer `link` (a link on the way or the file itself), `escape`, `not-directory`, `not-file`, `too-large` or `error`. Each file is opened once and read from that handle. Nothing is written and no link is followed.
+  * @see ../🧬️schema/🔣️.json `Policy.lost` */
+ export function lostReadV1(worktree,paths,policy,ports=portsV1){
+- const rows=[],rest=[],ignored=policy.readIgnored.map(name=>name.normalize("NFC").toLowerCase());let total=0,full=false,base;
++ const rows=[],rest=[],folders=new Map(),ignored=policy.readIgnored.map(name=>name.normalize("NFC").toLowerCase());let total=0,full=false,base;
+  try{base=ports.real(worktree);}catch{base=null;}
++ const bounded=paths.slice(0,policy.maximumReadPaths),shared=lostSharedV1(worktree,bounded.filter(path=>typeof path==="string"&&!path.endsWith("/")),policy,ports);
++ const looks=bounded.map(path=>{
++  const parts=shared.has(path)?path.split("/"):null;
++  if(parts===null||parts.some(part=>ignored.includes(part.normalize("NFC").toLowerCase())))return {error:"refused"};
++  const walked=lostWalkV1(worktree,parts.slice(0,-1),ports);
++  if(walked!==null)return {error:walked==="missing"?"refused":walked};
++  const spelled=lostSpelledV1(worktree,parts,folders,ports);
++  return spelled===null?{error:"refused"}:{parts:spelled,spelled:spelled.join("/")};
++ });
++ const respelled=looks.flatMap((look,index)=>look.spelled===undefined||look.spelled===bounded[index]?[]:[look.spelled]),again=respelled.length===0?new Set():lostSharedV1(worktree,respelled,policy,ports);
+  for(const [index,path] of paths.entries()){
+   if(full||index>=policy.maximumReadPaths){rest.push(path);continue;}
+-  const refusal=lostPathVerdictV1(path,policy);
+-  if(refusal!==null){rows.push({path:String(path).slice(0,240),error:refusal});continue;}
+-  const parts=path.split("/");
+-  if(parts.some(part=>ignored.includes(part.normalize("NFC").toLowerCase()))){rows.push({path,error:"ignored"});continue;}
+-  const walked=lostWalkV1(worktree,parts.slice(0,-1),ports);
+-  if(walked!==null){rows.push({path,error:walked});continue;}
+-  const source=join(worktree,...parts);let info;
+-  try{info=ports.lstat(source);}catch(error){rows.push({path,error:error?.code==="ENOENT"||error?.code==="ENOTDIR"?"missing":"error"});continue;}
+-  if(info.isSymbolicLink()){rows.push({path,error:"link"});continue;}
+-  if(!info.isFile()){rows.push({path,error:"not-file"});continue;}
+-  if(info.size>policy.maximumReadFileBytes){rows.push({path,error:"too-large"});continue;}
+-  if(total+info.size>policy.maximumReadTotalBytes){full=true;rest.push(path);continue;}
+-  try{
+-   const real=ports.real(source);
+-   if(base===null||real!==join(base,...parts)){rows.push({path,error:"escape"});continue;}
+-   const data=ports.read(source);
+-   total+=data.length;
+-   rows.push({path,bytes:data.length,mtimeMs:info.mtimeMs,sha256:createHash("sha256").update(data).digest("hex"),base64:data.toString("base64")});
+-  }catch{rows.push({path,error:"error"});}
++  const look=looks[index],refuse=error=>{rows.push({path:String(path).slice(0,240),error});};
++  if(look.error!==undefined){refuse(look.error);continue;}
++  if(look.spelled!==path&&!again.has(look.spelled)){refuse("refused");continue;}
++  const source=join(worktree,...look.parts);let info;
++  try{info=ports.lstat(source);}catch(error){refuse(error?.code==="ENOENT"||error?.code==="ENOTDIR"?"refused":"error");continue;}
++  if(info.isSymbolicLink()){refuse("link");continue;}
++  if(!info.isFile()){refuse("not-file");continue;}
++  if(base===null){refuse("error");continue;}
++  const taken=lostTakeV1(source,join(base,...look.parts),policy.never,size=>size<=policy.maximumReadFileBytes&&total+size<=policy.maximumReadTotalBytes,ports);
++  if(taken.error!==undefined){refuse(taken.error);continue;}
++  if(taken.info.size>policy.maximumReadFileBytes){refuse("too-large");continue;}
++  if(taken.data===undefined){full=true;rest.push(path);continue;}
++  total+=taken.data.length;
++  rows.push({path,bytes:taken.data.length,mtimeMs:taken.info.mtimeMs,sha256:createHash("sha256").update(taken.data).digest("hex"),base64:taken.data.toString("base64")});
+  }
+  return {version:1,rows,rest,bytes:total};
+ }
+@@ -147,129 +183,122 @@
+ 
+ const lostRoundNameV1=(name,policy)=>typeof name==="string"&&new RegExp(policy.rounds.folderPattern,"u").test(name);
+ 
+-/** 🗃️ The rounds below the lost directory of the replica, read-only (`lost` verb, request `{sinceMs,after,limit}`): `{round,eventMs,writtenMs,path,reason,origin,name,bytes,sha256}` per round in the order of the round name, only those written at or after `sinceMs` and after the round name `after`, at most `limit` (bounded by `rounds.maximumPage`), `next` is the cursor for the following page or `null`. A round that is not whole carries `error` of `lostRoundCheckV1` instead of the record. `extra` of `lostRoundCheckV1` shows the further files of the folder. `reason` is `sweep` for the rounds of the gate and `set-aside` for those the replica kept. The lost directory and every part of its path must be plain directories, a folder whose name is not a round name is not listed, and nothing outside it is read.
++/** 🤫️ Whether a worktree-relative path or a file name is private whatever the ignore rules say: a part of it is one of `never.segments` or `never.names`, begins with one of `never.prefixes` or ends in one of `never.suffixes`, compared without case, in NFC, without emoji variation selectors and, as Windows opens a name, without a stream after `:` and without trailing dots and spaces.
++ * @see ../🧬️schema/🔣️.json `Policy.lost.never` */
++export function lostPrivateV1(path,never){
++ const plain=name=>name.normalize("NFC").replaceAll("\uFE0F","").toLowerCase().split(":")[0].replace(/[. ]+$/u,""),whole=[...never.segments,...never.names].map(plain),prefixes=never.prefixes.map(plain);
++ return path.split("/").map(plain).some(part=>whole.includes(part)||prefixes.some(prefix=>part.startsWith(prefix))||never.suffixes.some(suffix=>part.endsWith(suffix)));
++}
++
++/** 🤝️ The paths of `paths` that the sync itself shares, the only ones whose names or bytes may leave the machine, judged by their text alone: a plain worktree-relative path (a directory ends in `/`: shared means it can hold shared paths) below no protected root, not private (`lostPrivateV1`) and not ignored by the root `.gitignore` in the spelling asked or in NFC; none while that cannot be told. The ignore rules are asked once per call. The gate cannot import the boundary of the replica (it lies outside the installed gate, and the gate runs no code of the worktree): `sharedV1` of `🚧️boundary` and this answer the same table.
++ * @see ./🧪️tests/🧫️fixtures/🔒️private.json */
++export function lostSharedV1(worktree,paths,policy,ports=portsV1){
++ const bare=path=>path.endsWith("/")?path.slice(0,-1):path,open=paths.filter(path=>lostPathVerdictV1(bare(path),policy)===null&&!lostPrivateV1(bare(path),policy.never));
++ const ignored=open.length===0?new Set():ports.ignored(worktree,[...new Set(open.flatMap(path=>[path,path.normalize("NFC")]))]);
++ return new Set(ignored===null?[]:open.filter(path=>!ignored.has(path)&&!ignored.has(path.normalize("NFC"))));
++}
++
++/** 🗝️ Whether leading bytes open a private key, which no replica publishes (twin of `privateKeyHeadV1`). */
++const lostKeyHeadV1=(head,never)=>{const line=head.toString("latin1").replace(/^\xEF\xBB\xBF/u,"").slice(0,never.headerBytes).split(/\r?\n/u)[0];return never.headers.some(header=>new RegExp(header,"u").test(line));};
++
++/** 🗝️ Whether a file opens like a private key; a file that cannot be read counts as one. */
++const lostKeyV1=(file,never,ports)=>{
++ let handle;
++ try{handle=ports.open(file);return lostKeyHeadV1(handle.read(never.headerBytes+3),never);}catch{return true;}finally{handle?.close();}
++};
++
++/** 📤️ Takes a file that may leave through one handle: it is opened once (never through a link), must be the file at `real` that was judged, and is read from that handle, its first bytes for the key check and the whole only when `wants(size)`. `{info,data?}` or `{error}` with `refused` (a private key), `not-file`, `escape` or `error`. */
++const lostTakeV1=(file,real,never,wants,ports)=>{
++ let handle;
++ try{
++  handle=ports.open(file);
++  const info=handle.stat();
++  if(!info.isFile())return {error:"not-file"};
++  const at=ports.lstat(file);
++  if(ports.real(file)!==real||at.dev!==info.dev||at.ino!==info.ino)return {error:"escape"};
++  if(lostKeyHeadV1(handle.read(never.headerBytes+3),never))return {error:"refused"};
++  return wants(info.size)?{info,data:handle.read(info.size)}:{info};
++ }catch{return {error:"error"};}finally{handle?.close();}
++};
++
++/** 🧬️ The spelling on disk of `parts` below `root`: each part the entry of its folder with exactly that name or the same name in another Unicode form, else `null` (another case, a short name, a trailing dot or a stream of Windows are no entry). `folders` remembers the folders read. */
++const lostSpelledV1=(root,parts,folders,ports)=>{
++ const spelled=[];
++ for(const part of parts){
++  const folder=join(root,...spelled);
++  if(!folders.has(folder)){try{folders.set(folder,ports.readdir(folder).map(item=>item.name));}catch{folders.set(folder,[]);}}
++  const names=folders.get(folder),found=names.includes(part)?part:names.find(name=>name.normalize("NFC")===part.normalize("NFC"));
++  if(found===undefined)return null;
++  spelled.push(found);
++ }
++ return spelled;
++};
++
++/** 🔎️ One child of the lost directory before the shared rule: its write time and, only for a whole round, the check with the path its manifest names. */
++const lostLookV1=(base,name,policy,ports)=>{
++ if(!lostRoundNameV1(name,policy)){try{return {writtenMs:ports.lstat(join(base,name)).mtimeMs};}catch{return {};}}
++ const check=lostRoundCheckV1(base,name,policy,ports);
++ return check.record===undefined||check.error!==undefined?{writtenMs:check.writtenMs}:{writtenMs:check.writtenMs,path:check.record.path,check};
++};
++
++/** 🎫️ What of a whole round with a shared path may leave: `undefined` when its kept file is private, else the further files that the manifest lists and that are not private (`extra`) and the number of the other ones (`withheld`). */
++const lostServedV1=(base,name,check,policy,ports)=>{
++ const hidden=(file,bytes)=>lostPrivateV1(file,policy.never)||bytes!==null&&lostKeyV1(join(base,name,file),policy.never,ports);
++ if(hidden(check.record.name,check.bytes))return undefined;
++ const all=check.extra??[],extra=all.filter(item=>item.sha256!==null&&!hidden(item.name,item.bytes));
++ return {beside:extra.length===0?{}:{extra},withheld:all.length-extra.length};
++};
++
++/** 🗃️ The rounds below the lost directory of the replica, read-only (`lost` verb, request `{sinceMs,after,limit}`): `{round,eventMs,writtenMs,path,reason,origin,name,bytes,sha256}` per round in the order of the round name, only those written at or after `sinceMs` and after the round name `after`, at most `limit` (bounded by `rounds.maximumPage`), `next` is the cursor for the following page or `null`. Only copies the sync shares are named (`lostSharedV1` of the path of a whole manifest); every other child and every withheld file is only counted, in `refused`. `reason` is `sweep` for the rounds of the gate and `set-aside` for those the replica kept. The lost directory and every part of its path must be plain directories and nothing outside it is read.
+  * @see ../🧬️schema/🔣️.json `Policy.lost.rounds` */
+ export function lostRoundsV1(worktree,request,policy,ports=portsV1){
+  const parts=policy.directory.split("/"),walked=lostWalkV1(worktree,parts,ports);
+- if(walked!==null)return {version:1,rows:[],next:null,error:walked};
++ if(walked!==null)return {version:1,rows:[],next:null,refused:0,error:walked};
+  const base=join(worktree,...parts),limit=Math.min(Number.isSafeInteger(request.limit)&&request.limit>0?request.limit:policy.rounds.defaultPage,policy.rounds.maximumPage),since=Number.isFinite(request.sinceMs)?request.sinceMs:0,after=typeof request.after==="string"?request.after:"";
+- let items;try{items=ports.readdir(base);}catch{return {version:1,rows:[],next:null,error:"error"};}
+- const names=items.map(item=>item.name).filter(name=>lostRoundNameV1(name,policy)&&name>after).sort(),rows=[];let next=null;
+- for(const name of names){
+-  const check=lostRoundCheckV1(base,name,policy,ports);
+-  if(check.writtenMs!==undefined&&check.writtenMs<since)continue;
+-  if(rows.length>=limit){next=rows.at(-1).round;break;}
+-  const head={round:name,eventMs:Number(name.slice(0,13)),writtenMs:check.writtenMs??null,...check.extra===undefined?{}:{extra:check.extra}};
+-  rows.push(check.record===undefined||check.error!==undefined?{...head,error:check.error,...check.record===undefined?{}:{path:check.record.path}}:{...head,path:check.record.path,reason:check.record.origin===policy.layout.origin?"sweep":"set-aside",origin:check.record.origin,name:check.record.name,bytes:check.bytes,sha256:check.record.sha256});
+- }
+- return {version:1,rows,next};
+-}
+-
+-/** 📖️ Reads the bytes of the named rounds below the lost directory whole and read-only (`lost` verb, request `{rounds}`): at most `maximumReadPaths` rounds per call, none above `maximumReadFileBytes`, at most `maximumReadTotalBytes` in all (the rounds beyond a bound are in `rest`). A row is `{round,path,name,bytes,mtimeMs,sha256,verified,base64}` (`verified` says the bytes hash to the digest of the manifest) or `{round,error}` with `name` for a name that is not a round name, the error of `lostRoundCheckV1`, `missing`, `link`, `too-large`, `escape` or `error`. Only the folder and the file the manifest names are opened, no link is followed and nothing is written.
++ let items;try{items=ports.readdir(base);}catch{return {version:1,rows:[],next:null,refused:0,error:"error"};}
++ const names=items.map(item=>item.name).filter(name=>name>after).sort(),rows=[];let next=null,refused=0,refusedAtLastRow=0;
++ for(let at=0;at<names.length&&next===null;at+=policy.rounds.maximumPage){
++  const looks=names.slice(at,at+policy.rounds.maximumPage).map(name=>({name,...lostLookV1(base,name,policy,ports)})).filter(look=>look.writtenMs===undefined||look.writtenMs>=since);
++  const shared=lostSharedV1(worktree,looks.flatMap(look=>look.path===undefined?[]:[look.path]),policy,ports);
++  for(const look of looks){
++   const served=shared.has(look.path)?lostServedV1(base,look.name,look.check,policy,ports):undefined;
++   if(served===undefined){refused++;continue;}
++   if(rows.length>=limit){next=rows.at(-1).round;break;}
++   const {record,bytes}=look.check;
++   refused+=served.withheld;refusedAtLastRow=refused;
++   rows.push({round:look.name,eventMs:Number(look.name.slice(0,13)),writtenMs:look.writtenMs,path:record.path,reason:record.origin===policy.layout.origin?"sweep":"set-aside",origin:record.origin,name:record.name,bytes,sha256:record.sha256,...served.beside});
++  }
++ }
++ return {version:1,rows,next,refused:next===null?refused:refusedAtLastRow};
++}
++
++/** 📖️ Reads the bytes of the named rounds below the lost directory whole and read-only (`lost` verb, request `{rounds}`): at most `maximumReadPaths` rounds per call, none above `maximumReadFileBytes`, at most `maximumReadTotalBytes` in all (the rounds beyond a bound are in `rest`). A row is `{round,path,name,bytes,mtimeMs,sha256,verified,base64}` (`verified` says the bytes hash to the digest of the manifest) or `{round,error}` with `too-large`, `escape` or `error`. A name that is no whole round with a shared path (`lostSharedV1`) has no row and is only counted in `refused`, so the answer tells nothing about it. Only the folder and the file the manifest names are opened, no link is followed and nothing is written.
+  * @see ../🧬️schema/🔣️.json `Policy.lost.rounds` */
+ export function lostRoundReadV1(worktree,names,policy,ports=portsV1){
+- const parts=policy.directory.split("/"),rows=[],rest=[],walked=lostWalkV1(worktree,parts,ports);let total=0,full=false,real=null;
+- if(walked!==null)return {version:1,rows:names.map(round=>({round:String(round).slice(0,80),error:walked})),rest:[],bytes:0};
+- const base=join(worktree,...parts);
++ const parts=policy.directory.split("/"),rows=[],rest=[],walked=lostWalkV1(worktree,parts,ports);let total=0,full=false,real=null,refused=0;
++ if(walked!==null)return {version:1,rows:names.map(round=>({round:String(round).slice(0,80),error:walked})),rest:[],bytes:0,refused:0};
++ const base=join(worktree,...parts),looks=names.slice(0,policy.maximumReadPaths).map(round=>lostRoundNameV1(round,policy)?lostLookV1(base,round,policy,ports):{});
++ const shared=lostSharedV1(worktree,looks.flatMap(look=>look.path===undefined?[]:[look.path]),policy,ports);
+  try{real=ports.real(base);}catch{}
+  for(const [index,round] of names.entries()){
+   if(full||index>=policy.maximumReadPaths){rest.push(round);continue;}
+-  if(!lostRoundNameV1(round,policy)){rows.push({round:String(round).slice(0,80),error:"name"});continue;}
+-  const check=lostRoundCheckV1(base,round,policy,ports);
+-  if(check.record===undefined||check.error!==undefined){rows.push({round,error:check.error});continue;}
+-  const file=join(base,round,check.record.name);
+-  if(check.bytes>policy.maximumReadFileBytes){rows.push({round,error:"too-large"});continue;}
+-  if(total+check.bytes>policy.maximumReadTotalBytes){full=true;rest.push(round);continue;}
++  const look=looks[index],served=shared.has(look.path)?lostServedV1(base,round,look.check,policy,ports):undefined;
++  if(served===undefined){refused++;continue;}
++  const {record,bytes,writtenMs}=look.check,file=join(base,round,record.name);
++  refused+=served.withheld;
++  if(bytes>policy.maximumReadFileBytes){rows.push({round,error:"too-large"});continue;}
++  if(total+bytes>policy.maximumReadTotalBytes){full=true;rest.push(round);continue;}
+   try{
+-   if(real===null||ports.real(file)!==join(real,round,check.record.name)){rows.push({round,error:"escape"});continue;}
+-   const data=ports.read(file),sha256=createHash("sha256").update(data).digest("hex");
++   if(real===null){rows.push({round,error:"escape"});continue;}
++   const taken=lostTakeV1(file,join(real,round,record.name),policy.never,()=>true,ports);
++   if(taken.error==="refused"){refused++;continue;}
++   if(taken.error!==undefined){rows.push({round,error:taken.error});continue;}
++   const data=taken.data,sha256=createHash("sha256").update(data).digest("hex");
+    total+=data.length;
+-   rows.push({round,path:check.record.path,name:check.record.name,bytes:data.length,mtimeMs:check.writtenMs,sha256,verified:check.record.sha256===sha256,base64:data.toString("base64"),...check.extra===undefined?{}:{extra:check.extra}});
++   rows.push({round,path:record.path,name:record.name,bytes:data.length,mtimeMs:writtenMs,sha256,verified:record.sha256===sha256,base64:data.toString("base64"),...served.beside});
+   }catch{rows.push({round,error:"error"});}
+  }
+- return {version:1,rows,rest,bytes:total};
+-}
+-
+-/** 🏷️ Whether `name` is a name of the lost directory that is not a round (`rounds.folderPattern`) and safe to name in a request: a single path part of at most `legacy.maximumNameCharacters` characters, neither `.` nor `..`, without a separator, a backslash or a control character, and not the manifest name. These are the older folders and files the replica kept before the round layout (`<hlc>` folders that hold the original path, `index-…` copies, `stale-writes.jsonl`).
+- * @see ../🧬️schema/🔣️.json `Policy.lost.legacy` */
+-export const lostLegacyNameV1=(name,policy)=>typeof name==="string"&&name!==""&&Array.from(name).length<=policy.legacy.maximumNameCharacters&&name!=="."&&name!==".."&&name!==policy.layout.manifestName&&!/[\\/\u0000-\u001f\u007f]/u.test(name)&&!new RegExp(policy.rounds.folderPattern,"u").test(name);
+-
+-const lostLegacyPartV1=part=>typeof part==="string"&&part!==""&&part!=="."&&part!==".."&&!/[\\/\u0000-\u001f\u007f]/u.test(part);
+-
+-/** 🗂️ The children of the lost directory that are not rounds, read-only (`{op:"entries",sinceMs,after,limit}`): `{entry,kind,writtenMs,bytes}` per child in name order (`kind` `d`, `f`, `l` or `o`, `bytes` only of a file), written at or after `sinceMs`, after the name `after`, at most `limit` (bounded by `legacy.maximumPage`), `next` the cursor of the next page or `null`. The same walk as `lostRoundsV1`: every part of the directory must be a plain directory, nothing is followed and nothing is read but names and `lstat`.
+- * @see ../🧬️schema/🔣️.json `Policy.lost.legacy` */
+-export function lostEntriesV1(worktree,request,policy,ports=portsV1){
+- const parts=policy.directory.split("/"),walked=lostWalkV1(worktree,parts,ports);
+- if(walked!==null)return {version:1,rows:[],next:null,error:walked};
+- const base=join(worktree,...parts),limit=Math.min(Number.isSafeInteger(request.limit)&&request.limit>0?request.limit:policy.legacy.defaultPage,policy.legacy.maximumPage),since=Number.isFinite(request.sinceMs)?request.sinceMs:0,after=typeof request.after==="string"?request.after:"";
+- let items;try{items=ports.readdir(base);}catch{return {version:1,rows:[],next:null,error:"error"};}
+- const names=items.map(item=>item.name).filter(name=>lostLegacyNameV1(name,policy)&&name>after).sort(),rows=[];let next=null;
+- for(const name of names){
+-  let info;try{info=ports.lstat(join(base,name));}catch{continue;}
+-  if(info.mtimeMs<since)continue;
+-  if(rows.length>=limit){next=rows.at(-1).entry;break;}
+-  rows.push({entry:name,kind:kindOf(info),writtenMs:info.mtimeMs,bytes:info.isFile()?info.size:null});
+- }
+- return {version:1,rows,next};
+-}
+-
+-/** 🌳️ The files below one non-round child of the lost directory (`{op:"tree",entry}`): `{path,kind,bytes,mtimeMs}` per file (`f`) or link (`l`, listed, never entered) with the path below the entry, in name order, at most `legacy.maximumTreeFiles` rows and `legacy.maximumTreeDepth` levels (`truncated` says a bound was hit). A child that is a file is its own single row with the path `""`. The entry must be a plain directory or file, never a link.
+- * @see ../🧬️schema/🔣️.json `Policy.lost.legacy` */
+-export function lostTreeV1(worktree,entry,policy,ports=portsV1){
+- const parts=policy.directory.split("/"),walked=lostWalkV1(worktree,parts,ports);
+- if(walked!==null)return {version:1,entry:String(entry).slice(0,200),rows:[],truncated:false,error:walked};
+- if(!lostLegacyNameV1(entry,policy))return {version:1,entry:String(entry).slice(0,200),rows:[],truncated:false,error:"name"};
+- const base=join(worktree,...parts,entry);let info;
+- try{info=ports.lstat(base);}catch{return {version:1,entry,rows:[],truncated:false,error:"missing"};}
+- if(info.isSymbolicLink())return {version:1,entry,rows:[],truncated:false,error:"link"};
+- if(info.isFile())return {version:1,entry,rows:[{path:"",kind:"f",bytes:info.size,mtimeMs:info.mtimeMs}],truncated:false};
+- if(!info.isDirectory())return {version:1,entry,rows:[],truncated:false,error:"not-directory"};
+- const rows=[];let truncated=false;
+- const walk=(directory,prefix,depth)=>{
+-  let items;try{items=ports.readdir(directory);}catch{return;}
+-  items.sort((left,right)=>left.name<right.name?-1:left.name>right.name?1:0);
+-  for(const item of items){
+-   if(truncated)return;
+-   if(!lostLegacyPartV1(item.name))continue;
+-   let child;try{child=ports.lstat(join(directory,item.name));}catch{continue;}
+-   const path=prefix===""?item.name:`${prefix}/${item.name}`;
+-   if(child.isDirectory()){if(depth+1>=policy.legacy.maximumTreeDepth){truncated=true;return;}walk(join(directory,item.name),path,depth+1);continue;}
+-   if(rows.length>=policy.legacy.maximumTreeFiles){truncated=true;return;}
+-   rows.push({path,kind:child.isSymbolicLink()?"l":child.isFile()?"f":"o",bytes:child.isFile()?child.size:null,mtimeMs:child.mtimeMs});
+-  }
+- };
+- walk(base,"",0);
+- return {version:1,entry,rows,truncated};
+-}
+-
+-/** 📖️ Reads named files of non-round children of the lost directory whole and read-only (`{op:"fetch",files:[{entry,path}]}`, `path` `""` for a child that is a file): at most `maximumReadPaths` files per call, none above `maximumReadFileBytes`, at most `maximumReadTotalBytes` in all (`rest` names the requests beyond a bound). A row is `{entry,path,bytes,mtimeMs,sha256,base64}` or `{entry,path,error}` with `name`, `path` (a part that is empty, `.`, `..` or has a separator), the refusal of the walk (`missing`, `link`, `not-directory`), `not-file`, `too-large`, `escape` or `error`. Every part of the way is looked at with `lstat`, no link is followed, the real path must stay below the lost directory, nothing is written.
+- * @see ../🧬️schema/🔣️.json `Policy.lost.legacy` */
+-export function lostFilesReadV1(worktree,requests,policy,ports=portsV1){
+- const parts=policy.directory.split("/"),rows=[],rest=[],walked=lostWalkV1(worktree,parts,ports);let total=0,full=false,real=null;
+- const label=request=>({entry:String(request?.entry).slice(0,200),path:String(request?.path??"").slice(0,400)});
+- if(walked!==null)return {version:1,rows:requests.map(request=>({...label(request),error:walked})),rest:[],bytes:0};
+- const base=join(worktree,...parts);
+- try{real=ports.real(base);}catch{}
+- for(const [index,request] of requests.entries()){
+-  if(full||index>=policy.maximumReadPaths){rest.push(label(request));continue;}
+-  const entry=request?.entry,path=request?.path??"",segments=path===""?[]:typeof path==="string"?path.split("/"):null;
+-  if(!lostLegacyNameV1(entry,policy)){rows.push({...label(request),error:"name"});continue;}
+-  if(segments===null||!segments.every(lostLegacyPartV1)||Array.from(path).length>policy.maximumPathCharacters){rows.push({...label(request),error:"path"});continue;}
+-  const inner=lostWalkV1(base,[entry,...segments.slice(0,-1)],ports);
+-  if(inner!==null&&!(segments.length===0&&inner==="not-directory")){rows.push({...label(request),error:inner});continue;}
+-  const file=join(base,entry,...segments);let info;
+-  try{info=ports.lstat(file);}catch(error){rows.push({...label(request),error:error?.code==="ENOENT"||error?.code==="ENOTDIR"?"missing":"error"});continue;}
+-  if(info.isSymbolicLink()){rows.push({...label(request),error:"link"});continue;}
+-  if(!info.isFile()){rows.push({...label(request),error:"not-file"});continue;}
+-  if(info.size>policy.maximumReadFileBytes){rows.push({...label(request),error:"too-large"});continue;}
+-  if(total+info.size>policy.maximumReadTotalBytes){full=true;rest.push(label(request));continue;}
+-  try{
+-   if(real===null||ports.real(file)!==join(real,entry,...segments)){rows.push({...label(request),error:"escape"});continue;}
+-   const data=ports.read(file);total+=data.length;
+-   rows.push({entry,path,bytes:data.length,mtimeMs:info.mtimeMs,sha256:createHash("sha256").update(data).digest("hex"),base64:data.toString("base64")});
+-  }catch{rows.push({...label(request),error:"error"});}
+- }
+- return {version:1,rows,rest,bytes:total};
++ return {version:1,rows,rest,bytes:total,refused};
+ }
+ 
+ /** 📥️ Reads a stream whole as JSON, refusing more than `maximumBytes` (the caller closes its end; an empty stream is `{}`). */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🐍️oracle/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🐍️oracle/🐍️.py
+@@ -1,7 +1,7 @@
+ """🐍️ Independent oracle of the lost verbs: plays the path verdict and the stamp form of the language-agnostic fixture with `posixpath`, `re` and `unicodedata` only, and the sweep scenario on a real temporary tree with `shutil` and `os.walk`.
+ @see ../🧫️fixtures/🔣️.json
+ """
+-import base64,hashlib,json,os,posixpath,re,shutil,sys,tempfile,unicodedata
++import base64,hashlib,json,os,posixpath,re,shutil,subprocess,sys,tempfile,unicodedata
+ HERE=os.path.dirname(os.path.abspath(__file__))
+ F=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🔣️.json"),encoding="utf-8"))
+ P=F["policy"]
+@@ -34,23 +34,28 @@
+     checks+=1
+     if place(row["stamp"],row["path"])!=(row["folder"],row["name"]): bad.append("place "+row["path"])
+ 
++def shared(root,path):
++    never=P["never"];plain=lambda name:re.sub(r"[. ]+$","",unicodedata.normalize("NFC",name).replace("\ufe0f","").lower().split(":")[0])
++    if verdict(path,False) is not None or any(plain(part) in [plain(x) for x in never["segments"]+never["names"]] or plain(part).startswith(tuple(plain(x) for x in never["prefixes"])) or plain(part).endswith(tuple(never["suffixes"])) for part in path.split("/")): return False
++    home=tempfile.mkdtemp();env=dict(os.environ,GIT_CONFIG_GLOBAL=os.devnull,GIT_CONFIG_NOSYSTEM="1")
++    subprocess.run(["git","init","-q","--template=",home],env=env,check=True);shutil.copy(os.path.join(root,".gitignore"),home)
++    code=subprocess.run(["git","-C",home,"-c","core.ignorecase=false","check-ignore","--no-index","-q","--",path],env=env).returncode;shutil.rmtree(home);return code==1
++
+ def read(root,paths,pol):
+     rows=[];rest=[];total=0;full=False;ignored=[unicodedata.normalize("NFC",n).lower() for n in pol["readIgnored"]]
+     for i,path in enumerate(paths):
+         if full or i>=pol["maximumReadPaths"]: rest.append(path);continue
+-        why=verdict(path,False)
+-        if why is not None: rows.append({"path":path,"error":why});continue
+         parts=path.split("/")
+-        if any(unicodedata.normalize("NFC",p).lower() in ignored for p in parts): rows.append({"path":path,"error":"ignored"});continue
++        if not shared(root,path) or any(unicodedata.normalize("NFC",p).lower() in ignored for p in parts): rows.append({"path":path,"error":"refused"});continue
+         walk=root;bad=None
+         for part in parts[:-1]:
+             walk=os.path.join(walk,part)
+             if os.path.islink(walk): bad="link";break
+-            if not os.path.lexists(walk): bad="missing";break
++            if not os.path.lexists(walk): bad="refused";break
+             if not os.path.isdir(walk): bad="not-directory";break
+         if bad: rows.append({"path":path,"error":bad});continue
+         source=os.path.join(root,*parts)
+-        if not os.path.lexists(source): rows.append({"path":path,"error":"missing"});continue
++        if not os.path.lexists(source): rows.append({"path":path,"error":"refused"});continue
+         if os.path.islink(source): rows.append({"path":path,"error":"link"});continue
+         if not os.path.isfile(source): rows.append({"path":path,"error":"not-file"});continue
+         size=os.path.getsize(source)
+@@ -62,6 +67,7 @@
+ 
+ root=tempfile.mkdtemp()
+ try:
++    open(os.path.join(root,".gitignore"),"w",encoding="utf-8").write(F["gitignore"])
+     for f in F["tree"]:
+         full=os.path.join(root,*f["path"].split("/"));os.makedirs(os.path.dirname(full),exist_ok=True)
+         open(full,"wb").write(b"x"*f["bytes"])
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🐍️oracle/🔒️private.py
+@@ -0,0 +1,27 @@
++"""🔒️ Independent oracle of the table of what `lost` may serve: the rule written again with `json`, `re`, `unicodedata` and git alone. All contents are made up.
++@see ../🧫️fixtures/🔒️private.json"""
++import json,os,re,subprocess,sys,tempfile,unicodedata
++HERE=os.path.dirname(os.path.abspath(__file__))
++T=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🔒️private.json"),encoding="utf-8"))
++NEVER=json.load(open(os.path.join(HERE,"..","..","..","🧬️schema","🔣️.json"),encoding="utf-8"))["definitions"]["Policy"]["const"]["lost"]["never"]
++root=tempfile.mkdtemp(prefix="oracle-private-");env=dict(os.environ,GIT_CONFIG_GLOBAL=os.devnull,GIT_CONFIG_NOSYSTEM="1")
++subprocess.run(["git","init","-q","--template=",root],env=env,check=True)
++open(os.path.join(root,".gitignore"),"w",encoding="utf-8").write(T["gitignore"])
++plain=lambda name:re.sub(r"[. ]+$","",unicodedata.normalize("NFC",name).replace("\ufe0f","").lower().split(":")[0])
++def shared(path):
++    parts=path.split("/")
++    if path.startswith("/") or any(part in ("",".","..") for part in parts): return False
++    if any(plain(part) in [plain(x) for x in NEVER["segments"]+NEVER["names"]] or plain(part).startswith(tuple(plain(x) for x in NEVER["prefixes"])) or plain(part).endswith(tuple(NEVER["suffixes"])) for part in parts): return False
++    return subprocess.run(["git","-C",root,"-c","core.ignorecase=false","check-ignore","--no-index","-q","--",path],env=env).returncode==1
++def served(child):
++    if not re.fullmatch(r"[0-9]{13}-[0-9a-f]{12}",child["name"]) or "path" not in child or "manifest" in child or child.get("link"): return False
++    first=child["content"].split("\n")[0]
++    return shared(child["path"]) and shared(child["file"]) and not any(re.search(header,first) for header in NEVER["headers"])
++def readable(item):
++    if item.get("link") or not shared(unicodedata.normalize("NFC",item["path"])): return False
++    return not any(re.search(header,item["content"].split("\n")[0]) for header in NEVER["headers"])
++SPELLED={item["path"] for item in T["worktree"] if readable(item)}
++bad=[c["name"] for c in T["children"] if served(c)!=c["served"]]+[path for path,expected in T["paths"] if shared(path)!=expected]+[item["path"] for item in T["worktree"] if readable(item)!=item["served"]]+[path for path in T["asked"] if unicodedata.normalize("NFC",path) in SPELLED]
++print("%d checks, %d failures"%(len(T["children"])+len(T["paths"])+len(T["worktree"])+len(T["asked"]),len(bad)))
++for name in bad: print(" ",name)
++sys.exit(1 if bad else 0)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🐍️oracle/🗃️legacy.py
++++ /dev/null
+@@ -1,98 +0,0 @@
+-"""🗂️ Independent oracle of the older entries of the lost directory (`entries`, `tree`, `fetch` of the gate verb `lost`): builds the tree of the fixture on a temporary directory and replays listing, tree and read with `os`, `re` and `hashlib` only (no code of the product).
+-@see ../🧫️fixtures/🗃️legacy.json
+-"""
+-import base64,hashlib,json,os,re,shutil,sys,tempfile
+-HERE=os.path.dirname(os.path.abspath(__file__))
+-F=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🗃️legacy.json"),encoding="utf-8"));P=F["policy"];L=P["legacy"]
+-bad=[];checks=0
+-def check(label,got,want):
+-    global checks;checks+=1
+-    if got!=want: bad.append("%s: %r != %r"%(label,got,want))
+-root=tempfile.mkdtemp(prefix="oracle-legacy-");lost=os.path.join(root,".cache","f","lost");os.makedirs(lost)
+-open(os.path.join(root,"outside.txt"),"w").write("OUTSIDE")
+-for r in F["elsewhere"]:
+-    p=os.path.join(root,"elsewhere",r["path"]);os.makedirs(os.path.dirname(p),exist_ok=True);open(p,"w").write(r["content"])
+-for n in F["nodes"]:
+-    p=os.path.join(lost,*n["path"].split("/"))
+-    if n["type"]=="file": os.makedirs(os.path.dirname(p),exist_ok=True);open(p,"w",encoding="utf-8").write(n["content"]);os.utime(p,(n["mtime"]/1000,n["mtime"]/1000))
+-    if n["type"]=="link": os.makedirs(os.path.dirname(p),exist_ok=True);os.symlink(n["target"].replace("{root}",root),p)
+-for n in F["nodes"]:
+-    if n["type"]=="dirtime":
+-        p=os.path.join(lost,*n["path"].split("/"));os.utime(p,(n["mtime"]/1000,n["mtime"]/1000))
+-ROUND=re.compile(P["rounds"]["folderPattern"])
+-CTRL=re.compile(r"[\\/\x00-\x1f\x7f]")
+-def legacy_name(n): return isinstance(n,str) and n!="" and len(n)<=L["maximumNameCharacters"] and n not in(".","..",P["layout"]["manifestName"]) and not CTRL.search(n) and not ROUND.fullmatch(n)
+-def part_ok(x): return isinstance(x,str) and x not in("","..",".") and not CTRL.search(x)
+-def kind(p):
+-    if os.path.islink(p): return "l"
+-    if os.path.isdir(p): return "d"
+-    if os.path.isfile(p): return "f"
+-    return "o"
+-def ms(p): return int(round(os.lstat(p).st_mtime*1000))
+-def plain(rows): return [dict(r,**({"writtenMs":None} if "writtenMs" in r else {"mtimeMs":None})) if r.get("kind")=="l" else r for r in rows]
+-def entries(req):
+-    lim=req.get("limit");lim=min(lim if isinstance(lim,int) and lim>0 else L["defaultPage"],L["maximumPage"])
+-    since=req.get("sinceMs",0);after=req.get("after","")
+-    names=sorted(n for n in os.listdir(lost) if legacy_name(n) and n>after);rows=[];nxt=None
+-    for n in names:
+-        p=os.path.join(lost,n)
+-        if ms(p)<since: continue
+-        if len(rows)>=lim: nxt=rows[-1]["entry"];break
+-        k=kind(p);rows.append({"entry":n,"kind":k,"writtenMs":ms(p),"bytes":os.path.getsize(p) if k=="f" else None})
+-    return {"rows":rows,"next":nxt}
+-for c in F["entries"]:
+-    got=entries(c["request"]);check("entries "+c["id"],{"rows":plain(got["rows"]),"next":got["next"]},{"rows":plain(c["expected"]["rows"]),"next":c["expected"]["next"]})
+-def tree(entry):
+-    out={"rows":[],"truncated":False}
+-    if not legacy_name(entry): out["error"]="name";return out
+-    base=os.path.join(lost,entry)
+-    if not os.path.lexists(base): out["error"]="missing";return out
+-    if os.path.islink(base): out["error"]="link";return out
+-    if os.path.isfile(base): out["rows"]=[{"path":"","kind":"f","bytes":os.path.getsize(base),"mtimeMs":ms(base)}];return out
+-    state={"stop":False}
+-    def walk(d,prefix,depth):
+-        for name in sorted(os.listdir(d)):
+-            if state["stop"]: return
+-            if not part_ok(name): continue
+-            p=os.path.join(d,name);rel=prefix+name if prefix=="" else prefix+"/"+name
+-            if os.path.isdir(p) and not os.path.islink(p):
+-                if depth+1>=L["maximumTreeDepth"]: state["stop"]=True;return
+-                walk(p,rel,depth+1);continue
+-            if len(out["rows"])>=L["maximumTreeFiles"]: state["stop"]=True;return
+-            k=kind(p);out["rows"].append({"path":rel,"kind":k,"bytes":os.path.getsize(p) if k=="f" else None,"mtimeMs":ms(p)})
+-    walk(base,"",0);out["truncated"]=state["stop"];return out
+-for c in F["trees"]:
+-    got=tree(c["entry"]);e=c["expected"]
+-    check("tree "+c["id"],{"rows":plain(got["rows"]),"truncated":got["truncated"],"error":got.get("error")},{"rows":plain(e["rows"]),"truncated":e["truncated"],"error":e.get("error")})
+-def fetch(files):
+-    rows=[];rest=[];total=0;full=False
+-    for i,rq in enumerate(files):
+-        lab={"entry":rq["entry"],"path":rq.get("path","")}
+-        if full or i>=P["maximumReadPaths"]: rest.append(lab);continue
+-        e=rq["entry"];path=rq.get("path","")
+-        if not legacy_name(e): rows.append(dict(lab,error="name"));continue
+-        segs=[] if path=="" else path.split("/")
+-        if not all(part_ok(s) for s in segs) or len(path)>P["maximumPathCharacters"]: rows.append(dict(lab,error="path"));continue
+-        cur=lost;err=None
+-        for s in [e]+segs[:-1]:
+-            cur=os.path.join(cur,s)
+-            if not os.path.lexists(cur): err="missing";break
+-            if os.path.islink(cur): err="link";break
+-            if not os.path.isdir(cur): err="not-directory";break
+-        if err=="not-directory" and not segs: err=None
+-        if err: rows.append(dict(lab,error=err));continue
+-        f=os.path.join(lost,e,*segs)
+-        if not os.path.lexists(f): rows.append(dict(lab,error="missing"));continue
+-        if os.path.islink(f): rows.append(dict(lab,error="link"));continue
+-        if not os.path.isfile(f): rows.append(dict(lab,error="not-file"));continue
+-        size=os.path.getsize(f)
+-        if size>P["maximumReadFileBytes"]: rows.append(dict(lab,error="too-large"));continue
+-        if total+size>P["maximumReadTotalBytes"]: full=True;rest.append(lab);continue
+-        data=open(f,"rb").read();total+=len(data)
+-        rows.append({"entry":e,"path":path,"bytes":len(data),"mtimeMs":ms(f),"sha256":hashlib.sha256(data).hexdigest(),"base64":base64.b64encode(data).decode()})
+-    return {"rows":rows,"rest":rest,"bytes":total}
+-for c in F["fetches"]: check("fetch "+c["id"],fetch(c["files"]),c["expected"])
+-shutil.rmtree(root)
+-print("%d checks, %d failures"%(checks,len(bad)))
+-for b in bad: print(" ",b)
+-sys.exit(1 if bad else 0)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🐍️oracle/🗃️rounds.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🐍️oracle/🗃️rounds.py
+@@ -1,7 +1,7 @@
+ """🗃️ Independent oracle of the `lost` gate verb: builds the rounds of the fixture on a temporary tree and replays the listing with its paging and lower time bound, the read by round name, the protection of the path and the verdict of the cleanup with `os`, `hashlib`, `re` and `json` only (no code of the product).
+ @see ../🧫️fixtures/🗃️rounds.json
+ """
+-import base64,hashlib,json,os,re,shutil,sys,tempfile
++import base64,hashlib,json,os,re,shutil,subprocess,sys,tempfile,unicodedata
+ HERE=os.path.dirname(os.path.abspath(__file__))
+ F=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🗃️rounds.json"),encoding="utf-8"))
+ P=F["policy"];bad=[];checks=0
+@@ -44,36 +44,49 @@
+     k=os.path.join(d,rec["name"])
+     if not os.path.lexists(k) or os.path.islink(k) or not os.path.isfile(k): return wr,"not-file",rec
+     return wr,None,(rec,os.path.getsize(k))
++w(os.path.join(root,".gitignore"),F["gitignore"])
++NEVER=json.load(open(os.path.join(HERE,"..","..","..","🧬️schema","🔣️.json"),encoding="utf-8"))["definitions"]["Policy"]["const"]["lost"]["never"]
++def private(path):
++    plain=lambda name:re.sub(r"[. ]+$","",unicodedata.normalize("NFC",name).replace("\ufe0f","").lower().split(":")[0])
++    return any(part in [plain(x) for x in NEVER["segments"]+NEVER["names"]] or part.startswith(tuple(plain(x) for x in NEVER["prefixes"])) or part.endswith(tuple(NEVER["suffixes"])) for part in map(plain,path.split("/")))
++def ignored(path):
++    d=tempfile.mkdtemp(prefix="oracle-ignore-");env=dict(os.environ,GIT_CONFIG_GLOBAL=os.devnull,GIT_CONFIG_NOSYSTEM="1")
++    subprocess.run(["git","init","-q","--template=",d],env=env,check=True);shutil.copy(os.path.join(root,".gitignore"),d)
++    code=subprocess.run(["git","-C",d,"-c","core.ignorecase=false","check-ignore","--no-index","-q","--",path],env=env).returncode;shutil.rmtree(d);return code!=1
++def served(name):
++    if not PAT.fullmatch(name): return None
++    wr,err,info=inspect(name)
++    if err is not None: return None
++    rec,size=info;path=rec["path"]
++    if path.startswith(("/",".cache/",".git/")) or ".." in path.split("/") or private(path) or private(rec["name"]) or ignored(path): return None
++    return wr,rec,size
+ def listing(req):
+-    names=sorted(n for n in os.listdir(lost) if PAT.fullmatch(n) and n>req.get("after",""))
++    names=sorted(n for n in os.listdir(lost) if n>req.get("after",""))
+     lim=req.get("limit");lim=min(lim if isinstance(lim,int) and lim>0 else P["rounds"]["defaultPage"],P["rounds"]["maximumPage"])
+-    rows=[];nxt=None
++    rows=[];nxt=None;refused=atlast=0
+     for n in names:
+-        wr,err,info=inspect(n)
++        d=os.path.join(lost,n)
++        wr=inspect(n)[0] if PAT.fullmatch(n) else int(round(os.lstat(d).st_mtime*1000))
+         if wr is not None and wr<req.get("sinceMs",0): continue
++        found=served(n)
++        if found is None: refused+=1;continue
+         if len(rows)>=lim: nxt=rows[-1]["round"];break
+-        row={"round":n,"eventMs":int(n[:13]),"writtenMs":wr}
+-        if err is None:
+-            rec,size=info;row.update(path=rec["path"],reason="sweep" if rec["origin"]==P["layout"]["origin"] else "set-aside",origin=rec["origin"],name=rec["name"],bytes=size,sha256=rec["sha256"])
+-        else:
+-            row["error"]=err
+-            if err=="not-file": row["path"]=info["path"]
+-        rows.append(row)
+-    return {"rows":rows,"next":nxt}
++        wr,rec,size=found;atlast=refused
++        rows.append({"round":n,"eventMs":int(n[:13]),"writtenMs":wr,"path":rec["path"],"reason":"sweep" if rec["origin"]==P["layout"]["origin"] else "set-aside","origin":rec["origin"],"name":rec["name"],"bytes":size,"sha256":rec["sha256"]})
++    return {"rows":rows,"next":nxt,"refused":refused if nxt is None else atlast}
+ for c in F["list"]: check("list "+c["id"],listing(c["request"]),c["expected"])
+ def read(names):
+-    rows=[];rest=[];total=0;full=False
++    rows=[];rest=[];total=0;full=False;refused=0
+     for i,n in enumerate(names):
+         if full or i>=P["maximumReadPaths"]: rest.append(n);continue
+-        if not PAT.fullmatch(n): rows.append({"round":n,"error":"name"});continue
+-        wr,err,info=inspect(n)
+-        if err: rows.append({"round":n,"error":err});continue
+-        rec,size=info
++        found=served(n)
++        if found is None: refused+=1;continue
++        wr,rec,size=found
+         if size>P["maximumReadFileBytes"]: rows.append({"round":n,"error":"too-large"});continue
+         if total+size>P["maximumReadTotalBytes"]: full=True;rest.append(n);continue
+         data=open(os.path.join(lost,n,rec["name"]),"rb").read();total+=len(data)
+         rows.append({"round":n,"path":rec["path"],"name":rec["name"],"bytes":len(data),"mtimeMs":wr,"sha256":hashlib.sha256(data).hexdigest(),"verified":hashlib.sha256(data).hexdigest()==rec["sha256"],"base64":base64.b64encode(data).decode()})
+-    return {"rows":rows,"rest":rest,"bytes":total}
++    return {"rows":rows,"rest":rest,"bytes":total,"refused":refused}
+ for c in F["read"]: check("read "+c["id"],read(c["rounds"]),c["expected"])
+ for s in F["protectedSetups"]:
+     d=tempfile.mkdtemp(prefix="oracle-prot-")
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🔒️private.test.ts
+@@ -0,0 +1,120 @@
++/** 🔒️ Law: the gate verb `lost` names and serves only copies of paths the sync itself shares; a private or unshared file, and anything without a whole manifest, is only counted. The table is shared with `./🐍️oracle/🔒️private.py`; every content in it is made up.
++ * @see ./🧫️fixtures/🔒️private.json */
++import{afterEach,expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{createHash}from"node:crypto";
++import{closeSync,fstatSync,lstatSync,mkdirSync,mkdtempSync,openSync,readdirSync,readFileSync,readSync,realpathSync,rmSync,symlinkSync,writeFileSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{dirname,join}from"node:path";
++import{lostListV1,lostReadV1,lostRoundReadV1,lostRoundsV1,lostSharedV1}from"../🟨️.mjs";
++import{meshPolicyV1,meshSchemaV1}from"../../🟨️.mjs";
++import{compileIgnoreV1,LITTER_POLICY_V1,LOCAL_ONLY_POLICY_V1,sharedV1}from"../../../../../🚧️boundary/🟦️.ts";
++import keys from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧬️schema/🔣️.json"with{type:"json"};
++import table from"./🧫️fixtures/🔒️private.json"with{type:"json"};
++
++const policy=meshPolicyV1.lost as never,scratch:string[]=[];
++afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
++const put=(path:string,text:string):void=>{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,text);};
++type Child=Readonly<{name:string;file:string;content:string;served:boolean;path?:string;manifest?:string;link?:boolean}>;
++function tree():string{
++ const root=mkdtempSync(join(tmpdir(),"semio-private-"));scratch.push(root);
++ put(join(root,".gitignore"),table.gitignore);put(join(root,"outside.txt"),"made-up text outside the round\n");
++ for(const child of table.children as Child[]){
++  const folder=join(root,".cache","f","lost",child.name);
++  if(child.link===true){mkdirSync(folder,{recursive:true});symlinkSync(join(root,"outside.txt"),join(folder,child.file));}else put(join(folder,child.file),child.content);
++  const manifest=child.manifest??(child.path===undefined?undefined:JSON.stringify({version:1,path:child.path,hlc:"1700000000000-000000-g1-m01",origin:"g1-m01",name:child.file,bytes:Buffer.byteLength(child.content),sha256:createHash("sha256").update(child.content).digest("hex")}));
++  if(manifest!==undefined)put(join(folder,".lost.json"),manifest);
++ }
++ return root;
++}
++const served=(table.children as Child[]).filter(child=>child.served),refused=(table.children as Child[]).filter(child=>!child.served);
++
++test("list and read name only the copies of shared paths, count the rest and say nothing else about it",()=>{
++ const root=tree(),listed=lostRoundsV1(root,{limit:100},policy),read=lostRoundReadV1(root,(table.children as Child[]).map(child=>child.name),policy);
++ expect(listed.rows.map(row=>row.round)).toEqual(served.map(child=>child.name).sort());
++ expect(read.rows.map(row=>row.round)).toEqual(served.map(child=>child.name));
++ expect([listed.refused,read.refused]).toEqual([refused.length,refused.length]);
++ const answers=JSON.stringify([listed,read]);
++ for(const child of refused)for(const said of [child.name,child.path,JSON.stringify(child.content).slice(1,-1),Buffer.from(child.content).toString("base64")])if(said!==undefined)expect(answers,`${child.name} ${said}`).not.toContain(said);
++});
++
++type Item=Readonly<{path:string;content:string|null;served:boolean;link?:string}>;
++function worktree():string{
++ const root=mkdtempSync(join(tmpdir(),"semio-private-tree-")),outside=mkdtempSync(join(tmpdir(),"semio-outside-"));scratch.push(root,outside);
++ put(join(root,".gitignore"),table.gitignore);put(join(outside,"made-up.txt"),"made-up text outside the worktree\n");
++ for(const item of table.worktree as Item[])if(item.link===undefined)put(join(root,item.path),item.content!);else{mkdirSync(dirname(join(root,item.path)),{recursive:true});symlinkSync(item.link==="outside"?join(outside,"made-up.txt"):join(root,item.link),join(root,item.path));}
++ return root;
++}
++
++test("read serves only the shared files, and every other path has one answer whether it exists or not",()=>{
++ const root=worktree(),items=table.worktree as Item[],absent=["src/absent.txt","secrets/absent",".env.absent","build/absent.js"],asked=lostReadV1(root,[...items.map(item=>item.path),...absent],policy);
++ for(const [index,item] of items.entries()){
++  const row=asked.rows[index]!;
++  if(item.served)expect(Buffer.from((row as {base64:string}).base64,"base64").toString("utf8"),item.path).toBe(item.content!);
++  else expect(row,item.path).toEqual({path:item.path,error:item.link===undefined?"refused":"link"});
++ }
++ for(const [index,path] of absent.entries())expect(asked.rows[items.length+index]).toEqual({path,error:"refused"});
++});
++
++test("another case, another Unicode form, a detour, a trailing dot or a stream reaches nothing",()=>{
++ const root=worktree(),rows=lostReadV1(root,table.asked,policy).rows;
++ expect(rows).toEqual(table.asked.map(path=>({path,error:"refused"})));
++});
++
++test("listing names only shared files and directories that can hold shared paths, and counts the rest",()=>{
++ const root=worktree(),result=lostListV1(root,["","src","app","keys","secrets","Secrets","build"],policy),row=(dir:string)=>result.rows.find(item=>item.dir===dir) as {entries?:[string,string][];hidden?:number;error?:string};
++ const named=(dir:string)=>[row(dir).entries!.map(entry=>entry[0]),row(dir).hidden??0];
++ expect(named("")).toEqual([[".gitignore","app","keys","src"],4]);
++ expect(named("src")).toEqual([["link-env.txt","link-out.txt","new-untracked.txt","shared.txt"],1]);
++ expect(named("app")).toEqual([[],1]);expect(named("keys")).toEqual([[],2]);
++ for(const dir of ["secrets","Secrets","build"])expect(row(dir)).toEqual({dir,error:"refused"} as never);
++ const said=JSON.stringify(result);for(const word of [".env\"","harmless-name","machine.json","deploy.pem","out.js","priv"])expect(said).not.toContain(word);
++});
++
++test("one call asks the ignore question once, and a private name never touches the disk",()=>{
++ const root=worktree(),touched:string[]=[];let asked=0;
++ const spy=<T,>(path:string,value:()=>T):T=>{touched.push(path);return value();};
++ const ports={lstat:(path:string)=>spy(path,()=>lstatSync(path)),readdir:(path:string)=>spy(path,()=>readdirSync(path,{withFileTypes:true})),real:(path:string)=>realpathSync(path),open:(path:string)=>spy(path,()=>{const fd=openSync(path,"r");return {stat:()=>fstatSync(fd),read:(bytes:number)=>{const buffer=Buffer.alloc(bytes);return buffer.subarray(0,readSync(fd,buffer,0,bytes,0));},close:()=>closeSync(fd)};}),ignored:()=>{asked++;return new Set<string>();}};
++ lostReadV1(root,[".env","secrets/x","keys/deploy.pem","keys/machine.json","a/../.env",".ENV"],policy,ports as never);expect([asked,touched]).toEqual([0,[]]);
++ lostReadV1(root,(table.worktree as Item[]).map(item=>item.path),policy,ports as never);expect(asked).toBe(1);
++ expect(readFileSync(join(root,".gitignore"),"utf8")).toBe(table.gitignore);
++});
++
++test("the gate keeps one line per refusing call without a path, and every verb says what it hands out",async()=>{
++ const directory=mkdtempSync(join(tmpdir(),"semio-gate-"));scratch.push(directory);
++ const verbs=Object.keys(meshPolicyV1.verbs).sort(),reveals=(meshPolicyV1 as unknown as {reveals:Record<string,{gives:string[];starts:boolean;allowed:{en:string;de:string}}>}).reveals;
++ expect(Object.keys(reveals).sort(),"a verb without a row, or a row without a verb").toEqual(verbs);
++ expect([...meshSchemaV1.definitions.Verb.enum].sort()).toEqual(verbs);
++ for(const row of Object.values(reveals)){expect(row.gives.every(gift=>gift==="content"||gift==="names")).toBe(true);expect(typeof row.starts).toBe("boolean");expect(row.allowed.en).not.toBe(row.allowed.de);}
++ const root=worktree(),entry=mkdtempSync(join(tmpdir(),"semio-entry-"));scratch.push(entry);put(join(entry,"entry.json"),JSON.stringify({worktree:root}));
++ const ran=spawnSync(process.execPath,[join(import.meta.dir,"..","..","🟨️.mjs"),"gate","g1-made-up"],{input:JSON.stringify({paths:[".env","secrets/x","src/shared.txt"]}),encoding:"utf8",env:{...process.env,SEMIO_FLEET_MESH_DIR:directory,SEMIO_FLEET_ENTRY_DIR:entry,SSH_ORIGINAL_COMMAND:"read"}});
++ expect(ran.status,ran.stderr).toBe(0);
++ const lines=readFileSync(join(directory,"gate-refused.jsonl"),"utf8").trim().split("\n");
++ expect(lines.map(line=>JSON.parse(line))).toEqual([{version:1,atMs:expect.any(Number),peer:"g1-made-up",verb:"read",refused:2}]);
++});
++
++test("without a root ignore file, or without an answer of git, nothing is served",()=>{
++ const root=tree();rmSync(join(root,".gitignore"));
++ expect(lostRoundsV1(root,{limit:100},policy)).toEqual({version:1,rows:[],next:null,refused:(table.children as Child[]).length});
++});
++
++test("the shared rule of the gate answers the table, and serves nothing that the boundary of the replica keeps local",()=>{
++ const root=tree(),shared=lostSharedV1(root,table.paths.map(([path])=>path as string),policy),ignore=compileIgnoreV1(table.gitignore);
++ for(const [path,expected] of table.paths as [string,boolean][]){
++  expect(shared.has(path),path).toBe(expected);
++  if(expected)expect(sharedV1(path,false,ignore),path).toBe(true);
++ }
++});
++
++test("the private parts of the policy cover the local-only and litter names of the boundary and the headers of the private-key rule",()=>{
++ const never=(meshPolicyV1.lost as unknown as {never:{segments:string[];names:string[];prefixes:string[];headers:string[];headerBytes:number}}).never;
++ for(const name of LOCAL_ONLY_POLICY_V1.names)expect(never.segments).toContain(name);
++ for(const name of LITTER_POLICY_V1.names)expect(never.names).toContain(name);
++ for(const prefix of LITTER_POLICY_V1.prefixes)expect(never.prefixes).toContain(prefix);
++ expect([never.headers,never.headerBytes]).toEqual([keys.definitions.Policy.const.headers,keys.definitions.Policy.const.firstLineBytes]);
++});
++
++test("an independent reader of the same table serves the same",()=>{
++ const oracle=spawnSync(Bun.which("python3")??Bun.which("python")!,["-I",join(import.meta.dir,"🐍️oracle","🔒️private.py")],{encoding:"utf8"});
++ expect([oracle.status,oracle.stdout.trim()]).toEqual([0,`${table.children.length+table.paths.length+table.worktree.length+table.asked.length} checks, 0 failures`]);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🗃️legacy.test.ts
++++ /dev/null
+@@ -1,67 +0,0 @@
+-/** 🗂️ Contract: the ops `entries`, `tree` and `fetch` of the gate verb `lost` list and read the older children of `.cache/f/lost` that are no rounds (`<hlc>` folders without a manifest, `index-` copies, jsonl files) with paging, a lower time bound and the same protections as the rounds (no link followed, no `..` or separator, no round name, size bounds); the vectors of the JSON fixture are language-agnostic and the Python oracle replays them with `os` and `hashlib` only.
+- * @see ../🟨️.mjs
+- * @see ./🧫️fixtures/🗃️legacy.json */
+-import{afterEach,expect,test}from"bun:test";
+-import{mkdirSync,mkdtempSync,readdirSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
+-import{tmpdir}from"node:os";
+-import{dirname,join}from"node:path";
+-import{Readable}from"node:stream";
+-import{lostEntriesV1,lostFilesReadV1,lostTreeV1}from"../🟨️.mjs";
+-import{meshGateVersionV1,meshLostV1,meshNoticeV1,meshPolicyV1}from"../../🟨️.mjs";
+-import vectors from"./🧫️fixtures/🗃️legacy.json"with{type:"json"};
+-
+-const policy=vectors.policy,scratch:string[]=[];
+-afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
+-const lostOf=(root:string):string=>join(root,".cache","f","lost");
+-const stamp=(path:string,ms:number):void=>{const time=new Date(ms);utimesSync(path,time,time);};
+-function build():string{
+- const root=mkdtempSync(join(tmpdir(),"semio-legacy-"));scratch.push(root);
+- const base=lostOf(root);mkdirSync(base,{recursive:true});
+- writeFileSync(join(root,"outside.txt"),"OUTSIDE");
+- for(const row of vectors.elsewhere){const file=join(root,"elsewhere",row.path);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,row.content);}
+- for(const node of vectors.nodes){
+-  const path=join(base,...node.path.split("/"));
+-  if(node.type==="file"){mkdirSync(dirname(path),{recursive:true});writeFileSync(path,node.content!);stamp(path,node.mtime!);}
+-  if(node.type==="link"){mkdirSync(dirname(path),{recursive:true});symlinkSync(node.target!.replace("{root}",root),path);}
+- }
+- for(const node of vectors.nodes)if(node.type==="dirtime")stamp(join(base,...node.path.split("/")),node.mtime!);
+- return root;
+-}
+-const plain=(rows:readonly {kind?:string;writtenMs?:number|null;mtimeMs?:number|null}[])=>rows.map(row=>row.kind==="l"?{...row,...("writtenMs" in row?{writtenMs:null}:{mtimeMs:null})}:row);
+-
+-test("the shipped policy carries the bounds of the older entries and the gate version is raised with it",()=>{
+- const legacy=meshPolicyV1.lost.legacy;
+- for(const key of ["maximumNameCharacters","defaultPage","maximumPage","maximumTreeFiles","maximumTreeDepth"])expect(legacy[key as keyof typeof legacy],key).toBeGreaterThan(0);
+- expect(meshPolicyV1.gateVersion).toBe(meshGateVersionV1);
+- for(const key of ["lost.entries-listed","lost.tree-listed","lost.files-read"]){const notice=meshNoticeV1(key,{entries:1,directory:"d",files:1,entry:"e",truncated:0,bytes:2,refused:0,rest:0});expect(notice.en,key).not.toContain("{");expect(notice.de,key).not.toContain("{");}
+-});
+-
+-test("the listing of the older entries answers every vector and leaves out rounds, names with control characters and the manifest name",()=>{
+- const root=build();
+- for(const row of vectors.entries){const answer=lostEntriesV1(root,row.request,policy as never);expect({rows:plain(answer.rows),next:answer.next},row.id).toEqual({rows:plain(row.expected.rows as never),next:row.expected.next});}
+- const names=lostEntriesV1(root,{limit:4},policy as never).rows.map(row=>row.entry);
+- expect(names).not.toContain("1700000100000-000000000001");expect(names).not.toContain("bad\nname");
+-});
+-
+-test("the tree of one entry answers every vector and never enters a link",()=>{
+- const root=build();
+- for(const row of vectors.trees){const answer=lostTreeV1(root,row.entry,policy as never);expect({rows:plain(answer.rows),truncated:answer.truncated,...answer.error===undefined?{}:{error:answer.error}},row.id).toEqual({rows:plain(row.expected.rows as never),truncated:row.expected.truncated,...(row.expected as {error?:string}).error===undefined?{}:{error:(row.expected as {error?:string}).error}});}
+-});
+-
+-test("reading named files answers every vector, within the size bounds, and refuses links, odd paths and round names",()=>{
+- const root=build();
+- for(const row of vectors.fetches)expect(lostFilesReadV1(root,row.files,policy as never),row.id).toEqual({version:1,...row.expected});
+-});
+-
+-test("the gate verb answers entries, tree and fetch bilingual and writes nothing",async()=>{
+- const root=build(),entry=mkdtempSync(join(tmpdir(),"semio-legacy-entry-")),before=readdirSync(lostOf(root)).sort(),saved=process.env.SEMIO_FLEET_ENTRY_DIR;scratch.push(entry);
+- writeFileSync(join(entry,"entry.json"),JSON.stringify({worktree:root}));process.env.SEMIO_FLEET_ENTRY_DIR=entry;
+- try{
+-  const ask=(request:unknown)=>meshLostV1(Readable.from([Buffer.from(JSON.stringify(request))]) as never,"linux");
+-  const listed=await ask({op:"entries",limit:2}) as {rows:{entry:string}[];notice:{en:string;de:string}};
+-  expect(listed.rows.map(row=>row.entry)).toEqual(["1700000000000-info-exclude","1797559724261-000000-g1-m14"]);expect(listed.notice.en).toContain("2 older entries");expect(listed.notice.de).toContain("2 ältere");
+-  const tree=await ask({op:"tree",entry:"1797559724261-000000-g1-m14"}) as {rows:unknown[];notice:{en:string}};expect(tree.rows.length).toBe(5);expect(tree.notice.en).toContain("files below the entry");
+-  const read=await ask({op:"fetch",files:[{entry:"index-1797559724261",path:""}]}) as {rows:{base64:string}[]};expect(Buffer.from(read.rows[0].base64,"base64").toString("utf8")).toBe("INDEXDATA");
+-  expect(readdirSync(lostOf(root)).sort()).toEqual(before);
+- }finally{if(saved===undefined)delete process.env.SEMIO_FLEET_ENTRY_DIR;else process.env.SEMIO_FLEET_ENTRY_DIR=saved;}
+-});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🗃️rounds.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🗃️rounds.test.ts
+@@ -28,6 +28,7 @@
+ 
+ function listing():string{
+  const root=temporary(),base=lostOf(root);
++ put(join(root,".gitignore"),vectors.gitignore);
+  put(join(root,"secret-outside.txt"),"OUTSIDE");put(join(base,"secret.txt"),"SECRET");
+  put(join(root,"elsewhere","f8.txt"),"theta");
+  for(const round of vectors.rounds as Round[]){
+@@ -67,7 +68,7 @@
+  const root=listing();
+  for(const row of vectors.list){
+   const answer=lostRoundsV1(root,row.request,policy as never);
+-  expect({rows:answer.rows,next:answer.next},row.id).toEqual(row.expected);
++  expect({rows:answer.rows,next:answer.next,refused:answer.refused},row.id).toEqual(row.expected);
+  }
+  const names=lostRoundsV1(root,{limit:4},policy as never).rows.map(item=>item.round);
+  for(const foreign of vectors.foreign)expect(names).not.toContain(foreign);
+@@ -91,7 +92,7 @@
+  for(const path of [".cache",".cache/f",".cache/f/lost",`.cache/f/lost/${vectors.rounds[0].name}/a.txt`,".git/config",".CACHE/f"])expect(lostPathVerdictV1(path,meshPolicyV1.lost as never),path).toBe("protected");
+  const shipped=meshPolicyV1.lost as never,rows=lostListV1(root,[".cache",".cache/f",".cache/f/lost"],shipped).rows;
+  expect(rows.map(row=>(row as {error?:string}).error)).toEqual(["protected","protected","protected"]);
+- expect(lostReadV1(root,[`.cache/f/lost/${vectors.rounds[0].name}/a.txt`],shipped).rows[0]).toEqual({path:`.cache/f/lost/${vectors.rounds[0].name}/a.txt`,error:"protected"});
++ expect(lostReadV1(root,[`.cache/f/lost/${vectors.rounds[0].name}/a.txt`],shipped).rows[0]).toEqual({path:`.cache/f/lost/${vectors.rounds[0].name}/a.txt`,error:"refused"});
+  expect(lostSweepV1(root,"1700000000000-test",[{path:`.cache/f/lost/${vectors.rounds[0].name}/a.txt`}],shipped,{tracked:()=>new Set()}).refused).toBe(1);
+  expect(existsSync(join(lostOf(root),vectors.rounds[0].name,"a.txt"))).toBe(true);
+ });
+@@ -101,12 +102,12 @@
+  put(join(entry,"entry.json"),JSON.stringify({worktree:root}));process.env.SEMIO_FLEET_ENTRY_DIR=entry;
+  try{
+   const ask=(request:unknown)=>meshLostV1(Readable.from([Buffer.from(JSON.stringify(request))]) as never,"linux");
+-  const listed=await ask({sinceMs:1700000500000,limit:2}) as {rows:{round:string}[];next:string;notice:{en:string;de:string}};
+-  expect(listed.rows.map(row=>row.round)).toEqual([vectors.rounds[0].name,vectors.rounds[5].name]);expect(listed.next).toBe(vectors.rounds[5].name);
+-  expect(listed.notice.en).toContain("2 rounds");expect(listed.notice.de).toContain("2 ");
++  const listed=await ask({sinceMs:1700000500000,limit:1}) as {rows:{round:string}[];next:string;refused:number;notice:{en:string;de:string}};
++  expect(listed.rows.map(row=>row.round)).toEqual([vectors.rounds[0].name]);expect([listed.next,listed.refused]).toEqual([vectors.rounds[0].name,2]);
++  expect(listed.notice.en).toContain("1 rounds");expect(listed.notice.en).toContain("2 entries are not served");expect(listed.notice.de).toContain("2 Einträge werden nicht ausgeliefert");
+   const read=await ask({op:"read",rounds:[vectors.rounds[0].name]}) as {rows:{base64:string;verified:boolean}[];notice:{en:string}};
+   expect(Buffer.from(read.rows[0].base64,"base64").toString("utf8")).toBe("alpha");expect(read.rows[0].verified).toBe(true);expect(read.notice.en).toContain("1 set-aside");
+-  await expect(ask({op:"delete"})).rejects.toThrow();
++  for(const op of ["delete","entries","tree","fetch"])await expect(ask({op})).rejects.toThrow();
+   expect(readdirSync(lostOf(root)).sort()).toEqual(before);
+  }finally{if(saved===undefined)delete process.env.SEMIO_FLEET_ENTRY_DIR;else process.env.SEMIO_FLEET_ENTRY_DIR=saved;}
+ });
+@@ -122,6 +123,7 @@
+ 
+ function cleanup(reachable:boolean):string{
+  const root=temporary(),store=join(root,"store"),base=lostOf(root);
++ put(join(root,".gitignore"),vectors.gitignore);
+  put(join(root,".cache","f","machine.json"),JSON.stringify({storeRoot:reachable?store:join(root,"unmounted-store"),origin:"g1-m06"}));
+  mkdirSync(join(store,"v1","blobs"),{recursive:true});
+  for(const round of vectors.cleanup.rounds as Kept[])if((round.where==="blob"||round.where==="both")&&round.sha256!=="")put(join(store,"v1","blobs",round.sha256.slice(0,2),round.sha256),round.content);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🟦️.ts
+@@ -21,6 +21,7 @@
+ };
+ const build=()=>{
+  const root=mkdtempSync(join(tmpdir(),"semio-lost-"));scratch.push(root);
++ writeFileSync(join(root,".gitignore"),vectors.gitignore);
+  for(const file of vectors.tree){const path=join(root,...file.path.split("/"));mkdirSync(dirname(path),{recursive:true});writeFileSync(path,"x".repeat(file.bytes));}
+  return root;
+ };
+@@ -39,7 +40,7 @@
+  expect(meshGateVerdictV1("listing")).toEqual({ok:true,verb:"listing",args:[]});
+  expect(meshGateVerdictV1("sweep-lost")).toEqual({ok:true,verb:"sweep-lost",args:[]});
+  expect(meshGateVerdictV1("sweep-lost x").reason).toBe("argument-invalid");
+- for(const key of ["lost.listed","lost.swept"]){const notice=meshNoticeV1(key,{directories:1,entries:2,rest:0,moved:1,bytes:2,directory:"d",missing:0,changed:0,exists:0,refused:0,failed:0});expect(notice.en).not.toContain("{");expect(notice.de).not.toContain("{");}
++ for(const key of ["lost.listed","lost.swept"]){const notice=meshNoticeV1(key,{directories:1,entries:2,hidden:0,rest:0,moved:1,bytes:2,directory:"d",missing:0,changed:0,exists:0,refused:0,failed:0});expect(notice.en).not.toContain("{");expect(notice.de).not.toContain("{");}
+ });
+ 
+ test("the sweep moves the named files under the stamp, refuses outside paths, protected roots and links, and reports the counts of the vector",()=>{
+@@ -78,7 +79,7 @@
+  const first=lostListV1(root,["","old","old/ticket","keep"],{...policy,maximumListedEntries:100} as never);
+  expect(first.rows.map(row=>row.dir)).toEqual(["","old","old/ticket"]);expect(first.rest).toEqual(["keep"]);
+  const head=first.rows[0]!;if(!("entries" in head))throw Error("The listing of the top directory required");const top=head.entries.map(row=>[row[0],row[1]]);
+- expect(top).toEqual([[".git","d"],["alias","l"],["keep","d"],["old","d"]]);
++ expect(top).toEqual([[".gitignore","f"],["alias","l"],["keep","d"],["old","d"]]);expect((head as {hidden?:number}).hidden,"the git directory is counted and not named").toBe(1);
+  const capped=lostListV1(root,["","old","keep"],policy as never);expect(capped.rows.map(row=>row.dir)).toEqual([""]);expect(capped.rest).toEqual(["old","keep"]);
+  const next=lostListV1(root,first.rest,policy as never);expect(next.rows).toEqual([{dir:"keep",entries:[["known.txt","f",3,expect.any(Number)]]}]);
+  const refused=lostListV1(root,["alias","../x",".git","nope","keep/known.txt"],{...policy,maximumDirectories:9} as never);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🧫️fixtures/🔒️private.json
+@@ -0,0 +1,302 @@
++{
++ "description": "EN: Which children of the lost directory may leave the machine: only copies of paths the sync itself shares. All contents are made up. DE: Welche Einträge des lost-Ordners die Maschine verlassen dürfen: nur Kopien von Pfaden, die die Synchronisation selbst teilt. Alle Inhalte sind erfunden.",
++ "gitignore": "node_modules/\n.env\n*.made-up\n!kept.made-up\n/build\nprivé/\n",
++ "children": [
++  {
++   "name": "1700000000001-000000000001",
++   "file": "kept",
++   "content": "made-up text of 01\n",
++   "served": true,
++   "path": "src/good.txt"
++  },
++  {
++   "name": "1700000000002-000000000002",
++   "file": "kept",
++   "content": "made-up text of 02\n",
++   "served": true,
++   "path": "docs/deep/also good.md"
++  },
++  {
++   "name": "1700000000123-git-config",
++   "file": "config",
++   "content": "[remote \"origin\"]\n\turl = https://made-up:not-a-token@example.invalid/x.git\n",
++   "served": false
++  },
++  {
++   "name": "1700000000004-000000000004",
++   "file": ".env",
++   "content": "MADE_UP_04=not-a-secret\n",
++   "served": false,
++   "path": ".env"
++  },
++  {
++   "name": "1700000000005-000000000005",
++   "file": ".env.local",
++   "content": "MADE_UP_05=not-a-secret\n",
++   "served": false,
++   "path": "app/.env.local"
++  },
++  {
++   "name": "1700000000006-000000000006",
++   "file": "kept",
++   "content": "made-up text of 06\n",
++   "served": false
++  },
++  {
++   "name": "1700000000007-000000000007",
++   "file": "kept",
++   "content": "made-up text of 07\n",
++   "served": false,
++   "path": "src/linked.txt",
++   "link": true
++  },
++  {
++   "name": "1700000000008-000000000008",
++   "file": "kept",
++   "content": "made-up text of 08\n",
++   "served": false,
++   "path": "secrets/made-up.txt"
++  },
++  {
++   "name": "1700000000009-000000000009",
++   "file": "kept",
++   "content": "made-up text of 09\n",
++   "served": false,
++   "path": ".git/config"
++  },
++  {
++   "name": "1700000000010-00000000000a",
++   "file": "kept",
++   "content": "made-up text of 0a\n",
++   "served": false,
++   "path": "nested/.git/config"
++  },
++  {
++   "name": "1700000000011-00000000000b",
++   "file": "kept",
++   "content": "made-up text of 0b\n",
++   "served": false,
++   "path": "keys/machine.json"
++  },
++  {
++   "name": "1700000000012-00000000000c",
++   "file": "kept",
++   "content": "made-up text of 0c\n",
++   "served": false,
++   "path": ".cache/f/machine.json"
++  },
++  {
++   "name": "1700000000013-00000000000d",
++   "file": "kept",
++   "content": "made-up text of 0d\n",
++   "served": false,
++   "path": "../x"
++  },
++  {
++   "name": "1700000000014-00000000000e",
++   "file": "kept",
++   "content": "made-up text of 0e\n",
++   "served": false,
++   "path": "/etc/made-up"
++  },
++  {
++   "name": "1700000000015-00000000000f",
++   "file": "kept",
++   "content": "made-up text of 0f\n",
++   "served": false,
++   "path": "node_modules/made-up.js"
++  },
++  {
++   "name": "1700000000016-000000000010",
++   "file": "kept",
++   "content": "made-up text of 10\n",
++   "served": false,
++   "path": "local.made-up"
++  },
++  {
++   "name": "1700000000017-000000000011",
++   "file": "kept",
++   "content": "-----BEGIN MADE UP PRIVATE KEY-----\nnot a key\n",
++   "served": false,
++   "path": "src/looks-like-a-key.pem"
++  },
++  {
++   "name": "1700000000018-000000000012",
++   "file": "kept",
++   "content": "made-up text of 12\n",
++   "served": false,
++   "path": "src/🗑️generated/out.txt"
++  },
++  {
++   "name": "1700000000019-000000000013",
++   "file": ".DS_Store",
++   "content": "made-up text of 13\n",
++   "served": false,
++   "path": "src/.DS_Store"
++  },
++  {
++   "name": "1700000000020-000000000014",
++   "file": "kept",
++   "content": "made-up text of 14\n",
++   "served": false,
++   "path": "src/bad-manifest.txt",
++   "manifest": "{not json"
++  }
++ ],
++ "paths": [
++  [
++   "src/a.txt",
++   true
++  ],
++  [
++   "kept.made-up",
++   true
++  ],
++  [
++   "other.made-up",
++   false
++  ],
++  [
++   "a/kept.made-up",
++   true
++  ],
++  [
++   "build/x",
++   false
++  ],
++  [
++   "a/build/x",
++   true
++  ],
++  [
++   "node_modules/a",
++   false
++  ],
++  [
++   ".git/config",
++   false
++  ],
++  [
++   "a/.git/config",
++   false
++  ],
++  [
++   ".env",
++   false
++  ],
++  [
++   "a/.ENV.production",
++   false
++  ],
++  [
++   "secrets/a",
++   false
++  ],
++  [
++   "a/Secrets/b",
++   false
++  ],
++  [
++   "machine.json",
++   false
++  ],
++  [
++   ".cache/f/machine.json",
++   false
++  ],
++  [
++   "../x",
++   false
++  ],
++  [
++   "/x",
++   false
++  ],
++  [
++   "a/../x",
++   false
++  ],
++  [
++   "._a",
++   false
++  ]
++ ],
++ "worktree": [
++  {
++   "path": "src/shared.txt",
++   "content": "made-up shared text\n",
++   "served": true
++  },
++  {
++   "path": "src/new-untracked.txt",
++   "content": "made-up text of a new file\n",
++   "served": true
++  },
++  {
++   "path": ".env",
++   "content": "MADE_UP_A=not-a-secret\n",
++   "served": false
++  },
++  {
++   "path": "app/.env.local",
++   "content": "MADE_UP_B=not-a-secret\n",
++   "served": false
++  },
++  {
++   "path": "secrets/x",
++   "content": "made-up text behind secrets\n",
++   "served": false
++  },
++  {
++   "path": "src/harmless-name.txt",
++   "content": "-----BEGIN MADE UP PRIVATE KEY-----\nnot a key\n",
++   "served": false
++  },
++  {
++   "path": "keys/deploy.pem",
++   "content": "made-up text in a pem\n",
++   "served": false
++  },
++  {
++   "path": "keys/machine.json",
++   "content": "{\"made\":\"up\"}\n",
++   "served": false
++  },
++  {
++   "path": "build/out.js",
++   "content": "made-up build output\n",
++   "served": false
++  },
++  {
++   "path": "privé/note.txt",
++   "content": "made-up text of an ignored folder\n",
++   "served": false
++  },
++  {
++   "path": "src/link-out.txt",
++   "content": null,
++   "served": false,
++   "link": "outside"
++  },
++  {
++   "path": "src/link-env.txt",
++   "content": null,
++   "served": false,
++   "link": ".env"
++  }
++ ],
++ "asked": [
++  ".ENV",
++  "Secrets/x",
++  "a/../.env",
++  ".env.",
++  ".env ",
++  ".env::$DATA",
++  "src/shared.txt.",
++  "src/shared.txt:stream",
++  "SRC/shared.txt",
++  "privé/note.txt",
++  "keys/DEPLOY.PEM",
++  "secrets./x"
++ ]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🧫️fixtures/🔣️.json
+@@ -30,6 +30,43 @@
+    "reservedPrefix": "_",
+    "zeroMilliseconds": "0000000000000",
+    "origin": "mesh-gate"
++  },
++  "never": {
++   "segments": [
++    ".git",
++    ".cache",
++    "secrets",
++    "🗑️generated"
++   ],
++   "names": [
++    "machine.json",
++    ".DS_Store",
++    "keys.json",
++    "authorized_keys",
++    "id_rsa",
++    "id_dsa",
++    "id_ecdsa",
++    "id_ed25519"
++   ],
++   "suffixes": [
++    ".pem",
++    ".key",
++    ".p12",
++    ".pfx",
++    ".ppk",
++    ".jks",
++    ".keystore"
++   ],
++   "prefixes": [
++    ".env",
++    "._"
++   ],
++   "headerBytes": 128,
++   "headers": [
++    "^-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----",
++    "^---- BEGIN SSH2 (?:[A-Z0-9]+ )*PRIVATE KEY ----",
++    "^PuTTY-User-Key-File-[0-9]+:"
++   ]
+   }
+  },
+  "paths": [
+@@ -193,11 +230,11 @@
+      },
+      {
+       "path": "x/node_modules/y.js",
+-      "error": "ignored"
++      "error": "refused"
+      },
+      {
+       "path": "../o",
+-      "error": "traversal"
++      "error": "refused"
+      }
+     ],
+     "rest": [
+@@ -243,11 +280,11 @@
+     "rows": [
+      {
+       "path": "gone.txt",
+-      "error": "missing"
++      "error": "refused"
+      },
+      {
+       "path": ".GIT/HEAD",
+-      "error": "protected"
++      "error": "refused"
+      },
+      {
+       "path": "old",
+@@ -352,5 +389,6 @@
+    "folder": "1797624938786-90f11892c1e2",
+    "name": "_.lost.json"
+   }
+- ]
+-}
+\ No newline at end of file
++ ],
++ "gitignore": "node_modules/\ntarget/\n"
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🧫️fixtures/🗃️legacy.json
++++ /dev/null
+@@ -1,693 +0,0 @@
+-{
+- "description": "EN: Language-agnostic vectors of the older children of `.cache/f/lost` that are no rounds (`<hlc>` folders without a manifest, `index-` copies, jsonl files) for the ops `entries`, `tree` and `fetch` of the gate verb `lost`: listing with paging and a lower time bound, the tree of one entry, reading named files, and the protections (links, `..`, separators, control characters, round names, size bounds). Links are created by the tests; the expected answers are written by hand. DE: Sprachunabhängige Vektoren für die älteren Einträge von `.cache/f/lost`, die keine Runden sind.",
+- "policy": {
+-  "directory": ".cache/f/lost",
+-  "maximumPathCharacters": 60,
+-  "maximumReadPaths": 3,
+-  "maximumReadFileBytes": 10,
+-  "maximumReadTotalBytes": 16,
+-  "rounds": {
+-   "folderPattern": "^[0-9]{13}-[0-9a-f]{12}$",
+-   "defaultPage": 3,
+-   "maximumPage": 4,
+-   "maximumManifestBytes": 300
+-  },
+-  "layout": {
+-   "manifestName": ".lost.json",
+-   "origin": "mesh-gate"
+-  },
+-  "legacy": {
+-   "maximumNameCharacters": 40,
+-   "defaultPage": 3,
+-   "maximumPage": 4,
+-   "maximumTreeFiles": 4,
+-   "maximumTreeDepth": 3
+-  }
+- },
+- "nodes": [
+-  {
+-   "path": "1700000000000-info-exclude",
+-   "type": "file",
+-   "content": "x=1\n",
+-   "mtime": 1700000001000
+-  },
+-  {
+-   "path": "1797559724261-000000-g1-m14/big.bin",
+-   "type": "file",
+-   "content": "0123456789abcdefghij",
+-   "mtime": 1700000002000
+-  },
+-  {
+-   "path": "1797559724261-000000-g1-m14/link.txt",
+-   "type": "link",
+-   "target": "{root}/outside.txt"
+-  },
+-  {
+-   "path": "1797559724261-000000-g1-m14/src/a.txt",
+-   "type": "file",
+-   "content": "alpha",
+-   "mtime": 1700000002000
+-  },
+-  {
+-   "path": "1797559724261-000000-g1-m14/src/deep/b.txt",
+-   "type": "file",
+-   "content": "beta",
+-   "mtime": 1700000002000
+-  },
+-  {
+-   "path": "1797559724261-000000-g1-m14/src/deep/x/y.txt",
+-   "type": "file",
+-   "content": "why",
+-   "mtime": 1700000002000
+-  },
+-  {
+-   "path": "1797559724261-000000-g1-m14",
+-   "type": "dirtime",
+-   "mtime": 1700000002000
+-  },
+-  {
+-   "path": "evil",
+-   "type": "link",
+-   "target": "{root}/elsewhere"
+-  },
+-  {
+-   "path": "index-1797559724261",
+-   "type": "file",
+-   "content": "INDEXDATA",
+-   "mtime": 1700000004000
+-  },
+-  {
+-   "path": "stale-writes.jsonl",
+-   "type": "file",
+-   "content": "{\"a\":1}\n{\"b\"}\n",
+-   "mtime": 1700000005000
+-  },
+-  {
+-   "path": "weird name é.txt",
+-   "type": "file",
+-   "content": "abc",
+-   "mtime": 1700000006000
+-  },
+-  {
+-   "path": "bad\nname",
+-   "type": "file",
+-   "content": "hidden",
+-   "mtime": 1700000007000
+-  },
+-  {
+-   "path": "1700000100000-000000000001/f.txt",
+-   "type": "file",
+-   "content": "round",
+-   "mtime": 1700000008000
+-  },
+-  {
+-   "path": "1700000100000-000000000001/.lost.json",
+-   "type": "file",
+-   "content": "{}",
+-   "mtime": 1700000008000
+-  },
+-  {
+-   "path": "1700000100000-000000000001",
+-   "type": "dirtime",
+-   "mtime": 1700000008000
+-  }
+- ],
+- "elsewhere": [
+-  {
+-   "path": "secret.txt",
+-   "content": "ELSEWHERE"
+-  }
+- ],
+- "entries": [
+-  {
+-   "id": "default-page",
+-   "request": {
+-    "op": "entries"
+-   },
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "1700000000000-info-exclude",
+-      "kind": "f",
+-      "writtenMs": 1700000001000,
+-      "bytes": 4
+-     },
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "kind": "d",
+-      "writtenMs": 1700000002000,
+-      "bytes": null
+-     },
+-     {
+-      "entry": "evil",
+-      "kind": "l",
+-      "writtenMs": null,
+-      "bytes": null
+-     }
+-    ],
+-    "next": "evil"
+-   }
+-  },
+-  {
+-   "id": "after-cursor",
+-   "request": {
+-    "op": "entries",
+-    "after": "evil",
+-    "limit": 4
+-   },
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "index-1797559724261",
+-      "kind": "f",
+-      "writtenMs": 1700000004000,
+-      "bytes": 9
+-     },
+-     {
+-      "entry": "stale-writes.jsonl",
+-      "kind": "f",
+-      "writtenMs": 1700000005000,
+-      "bytes": 14
+-     },
+-     {
+-      "entry": "weird name é.txt",
+-      "kind": "f",
+-      "writtenMs": 1700000006000,
+-      "bytes": 3
+-     }
+-    ],
+-    "next": null
+-   }
+-  },
+-  {
+-   "id": "limit-capped",
+-   "request": {
+-    "op": "entries",
+-    "limit": 100
+-   },
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "1700000000000-info-exclude",
+-      "kind": "f",
+-      "writtenMs": 1700000001000,
+-      "bytes": 4
+-     },
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "kind": "d",
+-      "writtenMs": 1700000002000,
+-      "bytes": null
+-     },
+-     {
+-      "entry": "evil",
+-      "kind": "l",
+-      "writtenMs": null,
+-      "bytes": null
+-     },
+-     {
+-      "entry": "index-1797559724261",
+-      "kind": "f",
+-      "writtenMs": 1700000004000,
+-      "bytes": 9
+-     }
+-    ],
+-    "next": "index-1797559724261"
+-   }
+-  },
+-  {
+-   "id": "since-bound",
+-   "request": {
+-    "op": "entries",
+-    "sinceMs": 1700000003000
+-   },
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "evil",
+-      "kind": "l",
+-      "writtenMs": null,
+-      "bytes": null
+-     },
+-     {
+-      "entry": "index-1797559724261",
+-      "kind": "f",
+-      "writtenMs": 1700000004000,
+-      "bytes": 9
+-     },
+-     {
+-      "entry": "stale-writes.jsonl",
+-      "kind": "f",
+-      "writtenMs": 1700000005000,
+-      "bytes": 14
+-     }
+-    ],
+-    "next": "stale-writes.jsonl"
+-   }
+-  },
+-  {
+-   "id": "nothing-after-last",
+-   "request": {
+-    "op": "entries",
+-    "after": "zzzz"
+-   },
+-   "expected": {
+-    "rows": [],
+-    "next": null
+-   }
+-  }
+- ],
+- "trees": [
+-  {
+-   "id": "hlc-folder-without-manifest",
+-   "entry": "1797559724261-000000-g1-m14",
+-   "expected": {
+-    "rows": [
+-     {
+-      "path": "big.bin",
+-      "kind": "f",
+-      "bytes": 20,
+-      "mtimeMs": 1700000002000
+-     },
+-     {
+-      "path": "link.txt",
+-      "kind": "l",
+-      "bytes": null,
+-      "mtimeMs": null
+-     },
+-     {
+-      "path": "src/a.txt",
+-      "kind": "f",
+-      "bytes": 5,
+-      "mtimeMs": 1700000002000
+-     },
+-     {
+-      "path": "src/deep/b.txt",
+-      "kind": "f",
+-      "bytes": 4,
+-      "mtimeMs": 1700000002000
+-     }
+-    ],
+-    "truncated": true
+-   }
+-  },
+-  {
+-   "id": "file-entry",
+-   "entry": "index-1797559724261",
+-   "expected": {
+-    "rows": [
+-     {
+-      "path": "",
+-      "kind": "f",
+-      "bytes": 9,
+-      "mtimeMs": 1700000004000
+-     }
+-    ],
+-    "truncated": false
+-   }
+-  },
+-  {
+-   "id": "link-entry",
+-   "entry": "evil",
+-   "expected": {
+-    "rows": [],
+-    "truncated": false,
+-    "error": "link"
+-   }
+-  },
+-  {
+-   "id": "round-name-is-not-legacy",
+-   "entry": "1700000100000-000000000001",
+-   "expected": {
+-    "rows": [],
+-    "truncated": false,
+-    "error": "name"
+-   }
+-  },
+-  {
+-   "id": "traversal-name",
+-   "entry": "../x",
+-   "expected": {
+-    "rows": [],
+-    "truncated": false,
+-    "error": "name"
+-   }
+-  },
+-  {
+-   "id": "control-character",
+-   "entry": "bad\nname",
+-   "expected": {
+-    "rows": [],
+-    "truncated": false,
+-    "error": "name"
+-   }
+-  },
+-  {
+-   "id": "missing",
+-   "entry": "nothing-here",
+-   "expected": {
+-    "rows": [],
+-    "truncated": false,
+-    "error": "missing"
+-   }
+-  },
+-  {
+-   "id": "manifest-name",
+-   "entry": ".lost.json",
+-   "expected": {
+-    "rows": [],
+-    "truncated": false,
+-    "error": "name"
+-   }
+-  }
+- ],
+- "fetches": [
+-  {
+-   "id": "two-files",
+-   "files": [
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "src/a.txt"
+-    },
+-    {
+-     "entry": "index-1797559724261",
+-     "path": ""
+-    }
+-   ],
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "src/a.txt",
+-      "bytes": 5,
+-      "mtimeMs": 1700000002000,
+-      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+-      "base64": "YWxwaGE="
+-     },
+-     {
+-      "entry": "index-1797559724261",
+-      "path": "",
+-      "bytes": 9,
+-      "mtimeMs": 1700000004000,
+-      "sha256": "d9c01c3efce30ac656e41dce4b1e9a60a3e43ecb1b505169af0b0ca9839677cd",
+-      "base64": "SU5ERVhEQVRB"
+-     }
+-    ],
+-    "rest": [],
+-    "bytes": 14
+-   }
+-  },
+-  {
+-   "id": "total-bound",
+-   "files": [
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "src/a.txt"
+-    },
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "src/deep/b.txt"
+-    },
+-    {
+-     "entry": "index-1797559724261",
+-     "path": ""
+-    }
+-   ],
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "src/a.txt",
+-      "bytes": 5,
+-      "mtimeMs": 1700000002000,
+-      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+-      "base64": "YWxwaGE="
+-     },
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "src/deep/b.txt",
+-      "bytes": 4,
+-      "mtimeMs": 1700000002000,
+-      "sha256": "f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753",
+-      "base64": "YmV0YQ=="
+-     }
+-    ],
+-    "rest": [
+-     {
+-      "entry": "index-1797559724261",
+-      "path": ""
+-     }
+-    ],
+-    "bytes": 9
+-   }
+-  },
+-  {
+-   "id": "count-bound",
+-   "files": [
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "src/a.txt"
+-    },
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "src/a.txt"
+-    },
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "src/a.txt"
+-    },
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "src/deep/b.txt"
+-    }
+-   ],
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "src/a.txt",
+-      "bytes": 5,
+-      "mtimeMs": 1700000002000,
+-      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+-      "base64": "YWxwaGE="
+-     },
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "src/a.txt",
+-      "bytes": 5,
+-      "mtimeMs": 1700000002000,
+-      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+-      "base64": "YWxwaGE="
+-     },
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "src/a.txt",
+-      "bytes": 5,
+-      "mtimeMs": 1700000002000,
+-      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+-      "base64": "YWxwaGE="
+-     }
+-    ],
+-    "rest": [
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "src/deep/b.txt"
+-     }
+-    ],
+-    "bytes": 15
+-   }
+-  },
+-  {
+-   "id": "too-large",
+-   "files": [
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "big.bin"
+-    },
+-    {
+-     "entry": "stale-writes.jsonl",
+-     "path": ""
+-    }
+-   ],
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "big.bin",
+-      "error": "too-large"
+-     },
+-     {
+-      "entry": "stale-writes.jsonl",
+-      "path": "",
+-      "error": "too-large"
+-     }
+-    ],
+-    "rest": [],
+-    "bytes": 0
+-   }
+-  },
+-  {
+-   "id": "link-file",
+-   "files": [
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "link.txt"
+-    }
+-   ],
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "link.txt",
+-      "error": "link"
+-     }
+-    ],
+-    "rest": [],
+-    "bytes": 0
+-   }
+-  },
+-  {
+-   "id": "link-entry",
+-   "files": [
+-    {
+-     "entry": "evil",
+-     "path": "secret.txt"
+-    },
+-    {
+-     "entry": "evil",
+-     "path": ""
+-    }
+-   ],
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "evil",
+-      "path": "secret.txt",
+-      "error": "link"
+-     },
+-     {
+-      "entry": "evil",
+-      "path": "",
+-      "error": "link"
+-     }
+-    ],
+-    "rest": [],
+-    "bytes": 0
+-   }
+-  },
+-  {
+-   "id": "path-parts",
+-   "files": [
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "src/../big.bin"
+-    },
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "/etc/passwd"
+-    },
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "src//a.txt"
+-    }
+-   ],
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "src/../big.bin",
+-      "error": "path"
+-     },
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "/etc/passwd",
+-      "error": "path"
+-     },
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "src//a.txt",
+-      "error": "path"
+-     }
+-    ],
+-    "rest": [],
+-    "bytes": 0
+-   }
+-  },
+-  {
+-   "id": "names",
+-   "files": [
+-    {
+-     "entry": "1700000100000-000000000001",
+-     "path": "f.txt"
+-    },
+-    {
+-     "entry": "../x",
+-     "path": ""
+-    },
+-    {
+-     "entry": ".lost.json",
+-     "path": ""
+-    }
+-   ],
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "1700000100000-000000000001",
+-      "path": "f.txt",
+-      "error": "name"
+-     },
+-     {
+-      "entry": "../x",
+-      "path": "",
+-      "error": "name"
+-     },
+-     {
+-      "entry": ".lost.json",
+-      "path": "",
+-      "error": "name"
+-     }
+-    ],
+-    "rest": [],
+-    "bytes": 0
+-   }
+-  },
+-  {
+-   "id": "directory-and-missing",
+-   "files": [
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "src"
+-    },
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": "nope.txt"
+-    },
+-    {
+-     "entry": "1797559724261-000000-g1-m14",
+-     "path": ""
+-    }
+-   ],
+-   "expected": {
+-    "rows": [
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "src",
+-      "error": "not-file"
+-     },
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "nope.txt",
+-      "error": "missing"
+-     },
+-     {
+-      "entry": "1797559724261-000000-g1-m14",
+-      "path": "",
+-      "error": "not-file"
+-     }
+-    ],
+-    "rest": [],
+-    "bytes": 0
+-   }
+-  }
+- ]
+-}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🧫️fixtures/🗃️rounds.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🧫️fixtures/🗃️rounds.json
+@@ -1,5 +1,5 @@
+ {
+- "description": "EN: Language-agnostic vectors of the `lost` gate verb (rounds the replica set aside under .cache/f/lost): listing with paging and a lower time bound, reading by round name, the protection of the path, and the verdict of the emergency cleanup on rounds that are published or not. The rounds are built by the tests (times set with utimes, links where `kind` says so), the expected answers are written by hand and replayed by the Python oracle with `os`, `hashlib` and `re` only. DE: Sprachunabhängige Vektoren des Tor-Verbs `lost`: Auflisten mit Seiten und unterer Zeitgrenze, Lesen nach Rundenname, Schutz des Pfads und das Urteil der Notfall-Rückgewinnung über veröffentlichte und unveröffentlichte Runden.",
++ "description": "EN: Language-agnostic vectors of the `lost` gate verb (rounds the replica set aside under .cache/f/lost): listing with paging and a lower time bound, reading by round name, the protection of the path, and the verdict of the emergency cleanup on rounds that are published or not. The rounds are built by the tests (times set with utimes, links where `kind` says so), the expected answers are written by hand and replayed by the Python oracle with `os`, `hashlib` and `re` only. DE: Sprachunabhängige Vektoren des Tor-Verbs `lost`: Auflisten mit Seiten und unterer Zeitgrenze, Lesen nach Rundenname, Schutz des Pfads und das Urteil der Notfall-Rückgewinnung über veröffentlichte und unveröffentlichte Runden. EN: only copies of paths the sync shares are named or read; everything else is counted in `refused`. DE: Nur Kopien geteilter Pfade werden genannt oder gelesen, alles andere wird in `refused` gezählt.",
+  "policy": {
+   "directory": ".cache/f/lost",
+   "maximumReadPaths": 3,
+@@ -14,6 +14,48 @@
+   "layout": {
+    "manifestName": ".lost.json",
+    "origin": "mesh-gate"
++  },
++  "protected": [
++   ".git",
++   ".cache"
++  ],
++  "maximumPathCharacters": 1024,
++  "never": {
++   "segments": [
++    ".git",
++    ".cache",
++    "secrets",
++    "🗑️generated"
++   ],
++   "names": [
++    "machine.json",
++    ".DS_Store",
++    "keys.json",
++    "authorized_keys",
++    "id_rsa",
++    "id_dsa",
++    "id_ecdsa",
++    "id_ed25519"
++   ],
++   "suffixes": [
++    ".pem",
++    ".key",
++    ".p12",
++    ".pfx",
++    ".ppk",
++    ".jks",
++    ".keystore"
++   ],
++   "prefixes": [
++    ".env",
++    "._"
++   ],
++   "headerBytes": 128,
++   "headers": [
++    "^-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----",
++    "^---- BEGIN SSH2 (?:[A-Z0-9]+ )*PRIVATE KEY ----",
++    "^PuTTY-User-Key-File-[0-9]+:"
++   ]
+   }
+  },
+  "rounds": [
+@@ -172,7 +214,8 @@
+       "sha256": "be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67"
+      }
+     ],
+-    "next": "1700000300000-000000000003"
++    "next": "1700000300000-000000000003",
++    "refused": 2
+    }
+   },
+   {
+@@ -183,36 +226,6 @@
+    },
+    "expected": {
+     "rows": [
+-     {
+-      "round": "1700000400000-000000000004",
+-      "eventMs": 1700000400000,
+-      "writtenMs": 1700000200000,
+-      "error": "manifest-missing"
+-     },
+-     {
+-      "round": "1700000500000-000000000005",
+-      "eventMs": 1700000500000,
+-      "writtenMs": 1700000100000,
+-      "error": "manifest-invalid"
+-     }
+-    ],
+-    "next": "1700000500000-000000000005"
+-   }
+-  },
+-  {
+-   "id": "last-page",
+-   "request": {
+-    "after": "1700000700000-000000000007",
+-    "limit": 4
+-   },
+-   "expected": {
+-    "rows": [
+-     {
+-      "round": "1700000800000-000000000008",
+-      "eventMs": 1700000800000,
+-      "writtenMs": null,
+-      "error": "not-directory"
+-     },
+      {
+       "round": "1700000900000-000000000009",
+       "eventMs": 1700000900000,
+@@ -225,7 +238,32 @@
+       "sha256": "6bc14bdc4517a7a682c6910de2e2946eb8e1ecd04090728fef6d092a7ceb62c5"
+      }
+     ],
+-    "next": null
++    "next": null,
++    "refused": 8
++   }
++  },
++  {
++   "id": "last-page",
++   "request": {
++    "after": "1700000700000-000000000007",
++    "limit": 4
++   },
++   "expected": {
++    "rows": [
++     {
++      "round": "1700000900000-000000000009",
++      "eventMs": 1700000900000,
++      "writtenMs": 1700000900000,
++      "path": "big.bin",
++      "reason": "set-aside",
++      "origin": "g1-m01",
++      "name": "big.bin",
++      "bytes": 20,
++      "sha256": "6bc14bdc4517a7a682c6910de2e2946eb8e1ecd04090728fef6d092a7ceb62c5"
++     }
++    ],
++    "next": null,
++    "refused": 4
+    }
+   },
+   {
+@@ -269,13 +307,19 @@
+       "sha256": "be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67"
+      },
+      {
+-      "round": "1700000400000-000000000004",
+-      "eventMs": 1700000400000,
+-      "writtenMs": 1700000200000,
+-      "error": "manifest-missing"
++      "round": "1700000900000-000000000009",
++      "eventMs": 1700000900000,
++      "writtenMs": 1700000900000,
++      "path": "big.bin",
++      "reason": "set-aside",
++      "origin": "g1-m01",
++      "name": "big.bin",
++      "bytes": 20,
++      "sha256": "6bc14bdc4517a7a682c6910de2e2946eb8e1ecd04090728fef6d092a7ceb62c5"
+      }
+     ],
+-    "next": "1700000400000-000000000004"
++    "next": null,
++    "refused": 10
+    }
+   },
+   {
+@@ -298,38 +342,6 @@
+       "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8"
+      },
+      {
+-      "round": "1700000600000-000000000006",
+-      "eventMs": 1700000600000,
+-      "writtenMs": 1700000600000,
+-      "error": "manifest-invalid"
+-     },
+-     {
+-      "round": "1700000700000-000000000007",
+-      "eventMs": 1700000700000,
+-      "writtenMs": 1700000700000,
+-      "error": "not-file",
+-      "path": "src/f7.txt"
+-     },
+-     {
+-      "round": "1700000800000-000000000008",
+-      "eventMs": 1700000800000,
+-      "writtenMs": null,
+-      "error": "not-directory"
+-     }
+-    ],
+-    "next": "1700000800000-000000000008"
+-   }
+-  },
+-  {
+-   "id": "since-then-cursor",
+-   "request": {
+-    "sinceMs": 1700000500000,
+-    "limit": 4,
+-    "after": "1700000800000-000000000008"
+-   },
+-   "expected": {
+-    "rows": [
+-     {
+       "round": "1700000900000-000000000009",
+       "eventMs": 1700000900000,
+       "writtenMs": 1700000900000,
+@@ -341,7 +353,33 @@
+       "sha256": "6bc14bdc4517a7a682c6910de2e2946eb8e1ecd04090728fef6d092a7ceb62c5"
+      }
+     ],
+-    "next": null
++    "next": null,
++    "refused": 8
++   }
++  },
++  {
++   "id": "since-then-cursor",
++   "request": {
++    "sinceMs": 1700000500000,
++    "limit": 4,
++    "after": "1700000800000-000000000008"
++   },
++   "expected": {
++    "rows": [
++     {
++      "round": "1700000900000-000000000009",
++      "eventMs": 1700000900000,
++      "writtenMs": 1700000900000,
++      "path": "big.bin",
++      "reason": "set-aside",
++      "origin": "g1-m01",
++      "name": "big.bin",
++      "bytes": 20,
++      "sha256": "6bc14bdc4517a7a682c6910de2e2946eb8e1ecd04090728fef6d092a7ceb62c5"
++     }
++    ],
++    "next": null,
++    "refused": 3
+    }
+   },
+   {
+@@ -350,15 +388,9 @@
+     "sinceMs": 1700001000000
+    },
+    "expected": {
+-    "rows": [
+-     {
+-      "round": "1700000800000-000000000008",
+-      "eventMs": 1700000800000,
+-      "writtenMs": null,
+-      "error": "not-directory"
+-     }
+-    ],
+-    "next": null
++    "rows": [],
++    "next": null,
++    "refused": 6
+    }
+   },
+   {
+@@ -368,7 +400,8 @@
+    },
+    "expected": {
+     "rows": [],
+-    "next": null
++    "next": null,
++    "refused": 3
+    }
+   },
+   {
+@@ -412,7 +445,8 @@
+       "sha256": "be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67"
+      }
+     ],
+-    "next": "1700000300000-000000000003"
++    "next": "1700000300000-000000000003",
++    "refused": 2
+    }
+   }
+  ],
+@@ -447,7 +481,8 @@
+      }
+     ],
+     "rest": [],
+-    "bytes": 9
++    "bytes": 9,
++    "refused": 0
+    }
+   },
+   {
+@@ -483,7 +518,8 @@
+     "rest": [
+      "1700000300000-000000000003"
+     ],
+-    "bytes": 9
++    "bytes": 9,
++    "refused": 0
+    }
+   },
+   {
+@@ -515,16 +551,13 @@
+       "sha256": "f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753",
+       "verified": true,
+       "base64": "YmV0YQ=="
+-     },
+-     {
+-      "round": "1700000400000-000000000004",
+-      "error": "manifest-missing"
+      }
+     ],
+     "rest": [
+      "1700000500000-000000000005"
+     ],
+-    "bytes": 9
++    "bytes": 9,
++    "refused": 1
+    }
+   },
+   {
+@@ -540,7 +573,8 @@
+      }
+     ],
+     "rest": [],
+-    "bytes": 0
++    "bytes": 0,
++    "refused": 0
+    }
+   },
+   {
+@@ -549,14 +583,10 @@
+     "1700000700000-000000000007"
+    ],
+    "expected": {
+-    "rows": [
+-     {
+-      "round": "1700000700000-000000000007",
+-      "error": "not-file"
+-     }
+-    ],
++    "rows": [],
+     "rest": [],
+-    "bytes": 0
++    "bytes": 0,
++    "refused": 1
+    }
+   },
+   {
+@@ -565,14 +595,10 @@
+     "1700000600000-000000000006"
+    ],
+    "expected": {
+-    "rows": [
+-     {
+-      "round": "1700000600000-000000000006",
+-      "error": "manifest-invalid"
+-     }
+-    ],
++    "rows": [],
+     "rest": [],
+-    "bytes": 0
++    "bytes": 0,
++    "refused": 1
+    }
+   },
+   {
+@@ -581,14 +607,10 @@
+     "1700000800000-000000000008"
+    ],
+    "expected": {
+-    "rows": [
+-     {
+-      "round": "1700000800000-000000000008",
+-      "error": "not-directory"
+-     }
+-    ],
++    "rows": [],
+     "rest": [],
+-    "bytes": 0
++    "bytes": 0,
++    "refused": 1
+    }
+   },
+   {
+@@ -597,14 +619,10 @@
+     "1700000500000-000000000005"
+    ],
+    "expected": {
+-    "rows": [
+-     {
+-      "round": "1700000500000-000000000005",
+-      "error": "manifest-invalid"
+-     }
+-    ],
++    "rows": [],
+     "rest": [],
+-    "bytes": 0
++    "bytes": 0,
++    "refused": 1
+    }
+   },
+   {
+@@ -615,22 +633,10 @@
+     "a/b"
+    ],
+    "expected": {
+-    "rows": [
+-     {
+-      "round": "..",
+-      "error": "name"
+-     },
+-     {
+-      "round": "../x",
+-      "error": "name"
+-     },
+-     {
+-      "round": "a/b",
+-      "error": "name"
+-     }
+-    ],
++    "rows": [],
+     "rest": [],
+-    "bytes": 0
++    "bytes": 0,
++    "refused": 3
+    }
+   },
+   {
+@@ -641,22 +647,10 @@
+     "1700000100000-000000000001\\x"
+    ],
+    "expected": {
+-    "rows": [
+-     {
+-      "round": "1700000100000-000000000001/..",
+-      "error": "name"
+-     },
+-     {
+-      "round": "/etc/passwd",
+-      "error": "name"
+-     },
+-     {
+-      "round": "1700000100000-000000000001\\x",
+-      "error": "name"
+-     }
+-    ],
++    "rows": [],
+     "rest": [],
+-    "bytes": 0
++    "bytes": 0,
++    "refused": 3
+    }
+   },
+   {
+@@ -667,22 +661,10 @@
+     ".lost.json"
+    ],
+    "expected": {
+-    "rows": [
+-     {
+-      "round": "1700000100000-00000000000A",
+-      "error": "name"
+-     },
+-     {
+-      "round": "",
+-      "error": "name"
+-     },
+-     {
+-      "round": ".lost.json",
+-      "error": "name"
+-     }
+-    ],
++    "rows": [],
+     "rest": [],
+-    "bytes": 0
++    "bytes": 0,
++    "refused": 3
+    }
+   },
+   {
+@@ -691,14 +673,10 @@
+     "1700000000000-ffffffffffff"
+    ],
+    "expected": {
+-    "rows": [
+-     {
+-      "round": "1700000000000-ffffffffffff",
+-      "error": "not-directory"
+-     }
+-    ],
++    "rows": [],
+     "rest": [],
+-    "bytes": 0
++    "bytes": 0,
++    "refused": 1
+    }
+   }
+  ],
+@@ -1357,14 +1335,6 @@
+      "sha256": "f80983633e1dfc13f13c6e7a1c7912c98112ca0855a71d46e3208871c9e12b1e"
+     }
+    ],
+-   "1699000000000-0000000000ad": [
+-    {
+-     "name": "0123456789ab-x.dat",
+-     "bytes": 24,
+-     "listedBytes": null,
+-     "sha256": null
+-    }
+-   ],
+    "1699000000000-0000000000ae": [
+     {
+      "name": "0123456789ab-x.dat",
+@@ -1382,5 +1352,6 @@
+     }
+    ]
+   }
+- }
++ },
++ "gitignore": "node_modules/\n.env\n"
+ }

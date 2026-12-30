@@ -1,0 +1,47 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "color",
+    "tolerance",
+    "minimumPixels",
+    "minimumFill",
+    "aspectTolerance",
+    "maxPixels"
+  ],
+  "properties": {
+    "color": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "tolerance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "minimumPixels": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "minimumFill": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
+    "aspectTolerance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "maxPixels": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

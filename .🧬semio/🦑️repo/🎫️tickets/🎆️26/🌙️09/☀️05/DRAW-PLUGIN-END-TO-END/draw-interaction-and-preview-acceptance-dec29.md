@@ -1,0 +1,11 @@
+# Draw interaction and preview acceptance
+
+Repeated wheel input beyond the canvas zoom limits used to publish a fractional camera drift and schedule a full repaint. The unchanged scale now preserves the exact camera coordinates before the anchor math runs. The Draw canvas reports unchanged wheel input to the renderer and it skips scheduling a frame. Wheel input remains captured by the canvas and moving back into the zoom range still publishes and paints. Canvas sessions without a change result keep their existing frame behavior.
+
+The React canvas demand suite passed 14 tests and the mounted Canvas2d input suite passed 56. Both new regressions first failed on the previous behavior. The active rotation math suite and camera paint counter passed another 10 tests, including the independent gl-matrix rotation oracle. A separate inherited rotation unit suite imports an older API and fixture shape whose producers could not be located. It is recorded in the rotation audit and absent from the reported pass counts.
+
+A mounted library regression reproduced eleven thumbnail reads for ten notifications while two reads were held. The library now allows at most two concurrent reads per visible row, coalesces waiting notifications into one newest read, and rejects superseded pixels. The second slot lets a new preview display while an older read is pending. Recycled rows revoke their image URLs. All 31 mounted library tests passed.
+
+The slow-start restart now waits for the save barrier and allows retry on refusal. The mounted boot harness reproduced the bypass and the adjacent boot suite passed 44 tests. A new crop browser journey imports an asymmetric PNG, calibrates the handles from rendered pixels, exercises the real inspector action and interruption, and checks committed JSON and exported colors. Its independent Sharp pixel and calibration tests passed. The mounted journey needs a current full runtime.
+
+Vite compiled the four watched authored inputs in isolation and independently verified their hashes and output assets. The controlled site fixture passed staging, receipt-pinned promotion, and installed-byte verification with the current boot code. Both full managed Draw producers remain in host admission, and the Pages checkout still holds the previous preview. Full browser acceptance and production installation remain pending.

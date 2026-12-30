@@ -1,0 +1,49 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🖱️selection-law/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🖱️selection-law/🦀️.rs
+@@ -167,7 +167,7 @@
+                         view.tree_windows = leaf.levels.iter().enumerate().map(|(level, (_, at))| TreeWindowRequest { body_key: body.into(), node_key: leaf.levels[..=level].iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>().join(&TREE_WINDOW_PATH_SEPARATOR.to_string()), open: (opened == Some(level)).then_some(true), offset: (*at).try_into().expect("row offset"), rows: 8 }).collect();
+                         let _arena = $crate::law_ui_arena();
+                         let shown = $crate::selection_law::projected(render_body(body, &semio_plugin::ArtifactView::new(document, &history), &semio_plugin::ConfigView { snapshot: &config, window: None }, &view, &picked, &frame).expect("the editor renders"));
+-                        ["input", "stepper", "readonly"].iter().any(|control| shown.contains(&format!("norm-inputs.{}.{control}\"", leaf.path)))
++                        ["input", "stepper", "readonly", "select", "choices"].iter().any(|control| shown.contains(&format!("norm-inputs.{}.{control}\"", leaf.path)))
+                     };
+                     if !has_field(None) && !(0..leaf.levels.len()).any(|level| has_field(Some(level))) {
+                         unreachable.push(format!("document {number}: {}", leaf.path));
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/🦀️.rs
+@@ -85,13 +85,14 @@
+ /// 🌿️ A row nested in another row is a window of its own, so that a closed one is its head line alone and its body is built only while it is open.
+ fn entity_row(context: &OutlinerContext<'_, '_>, row: &EntityRow<'_>, count: usize, meta_fn: Option<NormFieldMetaFn>, body: &mut dyn FnMut(&EntityRow<'_>) -> UiAssemblyResult<Option<BuiltNode>>) -> UiAssemblyResult<BuiltNode> {
+     let selected = is_selected(context.state, row);
++    let open = selected || row.id.is_empty();
+     let collection = row.path.split('[').next().unwrap_or_default();
+     let nested = is_nested(row);
+     let reorder = !nested && !row.id.is_empty() && context.state.reorderable.contains(&collection);
+     let locale = context.locale;
+     let address = context.state.interaction_domain.and_then(|_| row_address(row));
+     let id = address.clone().unwrap_or_else(|| format!("norm-outliner.{}", row.path));
+-    let item = ui::tree_item(norm_ui_label(row_label(context, row))?).try_id(id.as_str()).map_err(|_| ui_error("ui.node.id"))?.default_open(selected).selected(selected);
++    let item = ui::tree_item(norm_ui_label(row_label(context, row))?).try_id(id.as_str()).map_err(|_| ui_error("ui.node.id"))?.default_open(open).selected(selected);
+     let item = if address.is_some() { item.granularity(ui_text("entity")?) } else { item };
+     let item = if reorder { bind_on(item.draggable(true).drag_data(drag_payload(&row.id)?), Trigger::Drop, context.controller_id, "moveEntity", action_args_map(vec![("path", ui_value_text(collection)?), ("over", ui_value_text(&row.id)?)])?)? } else { item };
+     let remove = || -> UiAssemblyResult<BuiltNode> {
+@@ -101,7 +102,7 @@
+     let removable = meta_fn.and_then(|lookup| lookup(&row.path)).is_some_and(|meta| meta.can_remove);
+     if nested {
+         let parts: &[RowPart] = if removable { &[RowPart::Body, RowPart::Remove] } else { &[RowPart::Body] };
+-        return tree_window_item(context.windows, item, &id, selected, parts, |part| match part {
++        return tree_window_item(context.windows, item, &id, open, parts, |part| match part {
+             RowPart::Body => body(row)?.ok_or_else(|| ui_error("ui.node.child")),
+             RowPart::Remove => remove(),
+         });
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
+@@ -359,7 +359,7 @@
+             if context.pinned.as_deref() == Some(row.path.as_str()) {
+                 return tree_item_desc(format!("norm-inputs.{}.pinned", row.path), norm_ui_label(chrome("Properties", "Eigenschaften", locale))?, Some(chrome("Shown at the top of this window.", "Oben in diesem Fenster angezeigt.", locale).into()));
+             }
+-            entries_section(context, &row.path, chrome("Properties", "Eigenschaften", locale), entries, selected || is_nested(row), depth + 1)
++            entries_section(context, &row.path, chrome("Properties", "Eigenschaften", locale), entries, selected || row.id.is_empty() || is_nested(row), depth + 1)
+         }),
+         DslValue::Array(items) => scalar_list(context, path, label, items, depth),
+         DslValue::Bytes(bytes) => tree_item_desc(format!("norm-inputs.{path}"), norm_ui_label(label)?, Some(format!("{} {}", bytes.len(), chrome("bytes", "Bytes", locale)))),

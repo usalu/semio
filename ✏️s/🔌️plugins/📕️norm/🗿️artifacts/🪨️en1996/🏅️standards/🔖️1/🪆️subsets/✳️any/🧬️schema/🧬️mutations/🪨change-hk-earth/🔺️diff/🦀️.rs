@@ -5,8 +5,8 @@ use semio_s_artifact_norm_en1996_diff::{En1996Diff, En1996LoadCaseDelta, En1996L
 use semio_s_artifact_norm_en1996_model::En1996Snapshot;
 
 pub fn diff(payload: &ChangeHKEarth, base: &En1996Snapshot) -> protocol::MutationOutcome<En1996Diff> {
-    if !payload.new_h_k_earth_n.is_finite() {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "The value must be finite.", Vec::<String>::new());
+    if let Some(reason) = semio_s_artifact_norm_en1996_model::input_bounds::not_negative("WallLoadCase", "hKEarthN", &payload.id, payload.new_h_k_earth_n) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", reason, Vec::<String>::new());
     }
     let Some(r0) = base.walls.iter().find(|row| row.id == payload.wall_id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("wall {} does not exist.", payload.wall_id), [payload.wall_id.clone()]);

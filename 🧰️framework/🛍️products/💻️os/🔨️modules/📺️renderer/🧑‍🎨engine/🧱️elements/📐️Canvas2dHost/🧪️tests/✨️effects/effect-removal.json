@@ -1,0 +1,85 @@
+{
+  "width": 360,
+  "height": 250,
+  "rows": [
+    {
+      "name": "both scopes are visible",
+      "scopes": [
+        "a",
+        "b"
+      ],
+      "pending": 2,
+      "runs": 2
+    },
+    {
+      "name": "the first group is hidden",
+      "scopes": [
+        "hidden-a",
+        "b"
+      ],
+      "pending": 1,
+      "runs": 2
+    },
+    {
+      "name": "the second group loses its effect",
+      "scopes": [
+        "plain-b"
+      ],
+      "pending": 0,
+      "runs": 2
+    },
+    {
+      "name": "showing the first group starts a fresh filter",
+      "scopes": [
+        "a"
+      ],
+      "pending": 1,
+      "runs": 3
+    }
+  ],
+  "nested": {
+    "both": 3,
+    "nested": 2,
+    "rebuilt": 4
+  },
+  "offscreen": {
+    "rows": [
+      {
+        "name": "visible work begins",
+        "pan": 0,
+        "pending": 1,
+        "runs": 1,
+        "completed": 0
+      },
+      {
+        "name": "hidden unfinished work is canceled",
+        "pan": 1000,
+        "pending": 0,
+        "runs": 1,
+        "completed": 0
+      },
+      {
+        "name": "the returned view schedules a new exact result",
+        "pan": 0,
+        "pending": 0,
+        "runs": 2,
+        "completed": 1,
+        "settle": true
+      },
+      {
+        "name": "hidden finished work stays reusable",
+        "pan": 1000,
+        "pending": 0,
+        "runs": 2,
+        "completed": 1
+      },
+      {
+        "name": "the finished effect is reused on return",
+        "pan": 0,
+        "pending": 0,
+        "runs": 2,
+        "completed": 1
+      }
+    ]
+  }
+}

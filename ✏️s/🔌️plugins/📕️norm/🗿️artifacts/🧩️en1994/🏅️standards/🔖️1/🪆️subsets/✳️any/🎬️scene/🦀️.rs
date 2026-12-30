@@ -45,6 +45,7 @@ pub use diagrams::diagrams;
 pub use handles::handles;
 
 pub use base::{eigen_modes, facts, handles, layout};
+pub use checks::names;
 use base::{kit, statics};
 use kit::Out;
 use model::En1994Snapshot;
@@ -112,6 +113,11 @@ impl SceneKit for En1994Kit {
     }
 
     fn finish(doc: &KitDoc<'_, En1994Snapshot>, summary_only: &CheckReport, scene: &mut StructuralScene) {
+        if scene.entities.is_empty() {
+            let ground = scene::projection_kit::with_site(Fragment::default(), summary_only);
+            scene.bounds = ground.bounds.unwrap_or_else(|| scene.bounds.clone());
+            scene.entities = ground.entities;
+        }
         kit::finish(scene, summary(&input_of(doc, summary_only)));
         tracks::finish(scene);
     }
@@ -131,15 +137,15 @@ pub fn live_scene_of(document: &En1994Snapshot, report: &CheckReport) -> Structu
     let placements = projection_kit::placements_of(document);
     let revision = projection_kit::revision_of(document, &placements, report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let worst = projection_kit::worst_percent(input.report);
     let kind = if d.structure_kind == semio_s_artifact_norm_en1994_model::StructureKind::Bridge { ("bridge", "Brücke") } else { ("building", "Hochbau") };
     LocalizedCopy::new(
-        format!("EN 1994 composite {} model with {} beams, {} columns and {} slabs; worst utilisation {:.0} %.", kind.0, d.beams.len(), d.columns.len(), d.slabs.len(), worst * 100.0),
-        format!("EN-1994-Verbundmodell ({}) mit {} Trägern, {} Stützen und {} Decken; größte Ausnutzung {:.0} %.", kind.1, d.beams.len(), d.columns.len(), d.slabs.len(), worst * 100.0),
+        format!("EN 1994 composite {} model with {} beams, {} columns and {} slabs; worst utilisation {worst}.", kind.0, d.beams.len(), d.columns.len(), d.slabs.len()),
+        format!("EN-1994-Verbundmodell ({}) mit {} Trägern, {} Stützen und {} Decken; größte Ausnutzung {worst}.", kind.1, d.beams.len(), d.columns.len(), d.slabs.len()),
     )
 }

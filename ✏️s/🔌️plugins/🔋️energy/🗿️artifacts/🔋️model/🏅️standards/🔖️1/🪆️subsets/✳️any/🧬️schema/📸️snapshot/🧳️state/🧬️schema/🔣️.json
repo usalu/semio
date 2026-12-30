@@ -7,7 +7,7 @@
   "properties": {
     "schema": {"const": "semio.energy.retained-model-state/v1"},
     "authority": {"const": "model"},
-    "snapshotFields": {"const": ["schema", "model", "referencedModel", "weatherLink"]},
+    "snapshotFields": {"const": ["schema", "model", "referencedModel", "weatherLink", "portableWeather"]},
     "storage": {
       "type": "object", "additionalProperties": false,
       "required": ["rows", "variableFields", "fanout", "maximumCopyBytes", "simulationInput"],

@@ -1,0 +1,24 @@
+{
+  "required": [
+    {"name": "cold boot", "unit": "ms"},
+    {"name": "warm boot", "unit": "ms"},
+    {"name": "load example BESTEST 900", "unit": "ms"},
+    {"name": "load example BESTEST 600", "unit": "ms"},
+    {"name": "edit to visible", "unit": "ms"},
+    {"name": "undo to visible", "unit": "ms"},
+    {"name": "redo to visible", "unit": "ms"},
+    {"name": "annual simulation BESTEST 600", "unit": "ms"},
+    {"name": "annual simulation BESTEST 900", "unit": "ms"}
+  ],
+  "cases": [
+    {"name": "complete", "change": "none", "valid": true},
+    {"name": "additional observation", "change": "extra", "valid": true},
+    {"name": "missing", "change": "missing", "valid": false},
+    {"name": "duplicate", "change": "duplicate", "valid": false},
+    {"name": "negative", "change": "negative", "valid": false},
+    {"name": "not finite", "change": "nan", "valid": false},
+    {"name": "infinite", "change": "infinity", "valid": false},
+    {"name": "null", "change": "null", "valid": false},
+    {"name": "wrong unit", "change": "unit", "valid": false}
+  ]
+}

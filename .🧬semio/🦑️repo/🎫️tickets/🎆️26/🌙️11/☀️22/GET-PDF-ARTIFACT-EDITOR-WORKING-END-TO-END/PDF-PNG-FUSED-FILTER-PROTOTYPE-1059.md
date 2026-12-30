@@ -1,0 +1,5 @@
+# PNG adaptive filter performance prototype
+
+The detached fused filter scores None, Sub, Up, Average and Paeth in one pass over borrowed source bytes, then writes only the selected filter. Tie ordering remains the lower filter number. The same scores can be accumulated in 113-byte ranges without retaining copies of individual rows. The optimized local Rust witness checked each output row and filter byte against the actual batch encoder's chooser. At 2,048 row bytes by 512 lines, current/fused median times in milliseconds were 2.941/1.236 for noise, 2.949/1.403 for a text-like pattern and 2.951/1.403 for a repeated pattern (20261228T105908542Z-97719-fzycc3).
+
+The prototype and witness are ticket-only. This does not measure application or browser export time. No production filter interface changed. The native PDF check began compiling at approximately 10:57 UTC, so the editor source is held while that build advances. The separate experimental byte-parity stream is still unmounted and retains full input. Its correctness and compaction requirements are documented in PNG-STREAM-COMPACTION-AUDIT-1105.md.

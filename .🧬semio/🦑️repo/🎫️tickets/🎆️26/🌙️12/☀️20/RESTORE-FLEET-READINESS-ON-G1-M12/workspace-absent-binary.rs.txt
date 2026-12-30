@@ -1,0 +1,53 @@
+impl Workspace {
+    /// 🧷 Publishes bytes only to an absent owned name, then rechecks its logical directory and content.
+    pub fn publish_absent_owned_bytes(&self, name: &str, temporary: &str, data: &[u8], executable: bool, cancelled: &dyn Fn() -> bool) -> Result<EntryFacts, OwnedFileError> {
+        for leaf in [name, temporary] {
+            validate_relative(leaf)?;
+            bounded(&self.root.join(leaf))?;
+            if leaf.contains('/') || name == temporary { return Err(error(ErrorKind::InvalidPath, leaf, "Distinct owned file names required").into()); }
+        }
+        if cancelled() { return Err(error(ErrorKind::Cancelled, name, "Publication cancelled").into()); }
+        #[cfg(windows)]
+        { self.require_ntfs_publication(name)?; if executable { return Err(error(ErrorKind::Unsupported, name, "Executable mode unsupported").into()); } }
+        let mut stage = native::create_artifact(&self.root, &self.anchor, temporary).map_err(|failure| io(temporary, failure))?;
+        let original = EntryFacts::from_handle(&stage, temporary)?;
+        let prepared = (|| -> Result<EntryFacts, Error> {
+            #[cfg(unix)]
+            { use std::os::unix::fs::PermissionsExt; stage.set_permissions(std::fs::Permissions::from_mode(if executable { 0o755 } else { 0o644 })).map_err(|failure| io(name, failure))?; }
+            for block in data.chunks(64 * 1024) {
+                if cancelled() { return Err(error(ErrorKind::Cancelled, name, "Publication cancelled")); }
+                stage.write_all(block).map_err(|failure| io(name, failure))?;
+            }
+            stage.sync_all().map_err(|failure| io(name, failure))?;
+            let facts = EntryFacts::from_handle(&stage, temporary)?;
+            if facts.link_count() != 1 || facts.physical_identity() != original.physical_identity() || self.entry_facts(temporary, cancelled)?.as_ref() != Some(&facts) { return Err(error(ErrorKind::Conflict, temporary, "Stage changed")); }
+            if cancelled() { return Err(error(ErrorKind::Cancelled, name, "Publication cancelled")); }
+            Ok(facts)
+        })();
+        let staged = match prepared {
+            Ok(facts) => facts,
+            Err(failure) => {
+                if self.entry_facts(temporary, &|| false).ok().flatten().is_some_and(|facts| facts.physical_identity() == original.physical_identity()) { let _ = native::remove_in(&self.root, &self.anchor, temporary); }
+                return Err(failure.into());
+            }
+        };
+        if let Err(failure) = native::move_no_replace(&self.root, &self.anchor, temporary, &self.root, &self.anchor, name) {
+            if self.entry_facts(temporary, &|| false).ok().flatten().is_some_and(|facts| facts.physical_identity() == original.physical_identity()) { let _ = native::remove_in(&self.root, &self.anchor, temporary); }
+            return Err(io(name, failure).into());
+        }
+        let committed = |failure| OwnedFileError { error: failure, committed: true };
+        native::sync_parents(&self.root, &self.anchor, temporary, &self.root, &self.anchor, name).map_err(|failure| committed(io(name, failure)))?;
+        let logical = Workspace::new(&self.root).map_err(committed)?;
+        if logical.root_identity().map_err(committed)? != self.root_identity().map_err(committed)? { return Err(committed(error(ErrorKind::Conflict, name, "Logical parent changed"))); }
+        let current = logical.entry_facts(name, cancelled).map_err(committed)?.ok_or_else(|| committed(error(ErrorKind::Conflict, name, "Installed name missing")))?;
+        if current.physical_identity() != staged.physical_identity() || current.byte_length() != data.len() as u64 { return Err(committed(error(ErrorKind::Conflict, name, "Installed name changed"))); }
+        #[cfg(unix)]
+        if (current.native_mode() & 0o111 != 0) != executable { return Err(committed(error(ErrorKind::Conflict, name, "Installed mode changed"))); }
+        let mut offset = 0usize;
+        let mut equal = true;
+        let seen = logical.observe_entry_bytes(name, data.len() as u64, &current, cancelled, &mut |block| { let end = offset.saturating_add(block.len()); if data.get(offset..end) != Some(block) { equal = false; } offset = end; }).map_err(committed)?;
+        if !matches!(seen, super::IndexedRead::Observed) || !equal || offset != data.len() { return Err(committed(error(ErrorKind::Conflict, name, "Installed bytes changed"))); }
+        if Workspace::new(&self.root).map_err(committed)?.root_identity().map_err(committed)? != self.root_identity().map_err(committed)? { return Err(committed(error(ErrorKind::Conflict, name, "Logical parent changed after verification"))); }
+        Ok(current)
+    }
+}

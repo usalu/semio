@@ -1,0 +1,5 @@
+# Style Assets
+
+- Shared source icons live in `🧰️framework/🔨️modules/🖼️assets/🔣️icons/`; the assets README lists stable catalog IDs and explains that many derive from Lucide (ISC). Official Rust host integration uses the runtime asset port and generated icon pack `🔣️icons/🤖️generated/🔤️shortcodes/🔣️.json`; its documented policy says no Rust crate embeds an icon.
+- Generated palette CSS at `🧰️framework/🔨️modules/🖱️ui/🎨️styling/🎨️palette/🎨️.css` defines the canonical faces and `/🖼️assets/*` URLs. The sans stack is Anta, Anta Extended, Anta Math, Anta Symbols, Noto Emoji; monospace is Share Tech Mono and Noto Emoji. WOFF2 sources are under `🧰️framework/🔨️modules/🖼️assets/🔤️fonts/`.
+- A standalone binary conflicts with the documented runtime-pack convention if icons are embedded. Prefer the existing Canvas asset port when available; if self-contained distribution is required, settle that policy explicitly and generate a build-time embedded pack from the canonical catalog and font files, preserving `/🖼️assets/*` URL routes and licenses. Do not copy or hand-maintain SVGs. Serve font files with font/woff2 and SVGs with image/svg+xml.

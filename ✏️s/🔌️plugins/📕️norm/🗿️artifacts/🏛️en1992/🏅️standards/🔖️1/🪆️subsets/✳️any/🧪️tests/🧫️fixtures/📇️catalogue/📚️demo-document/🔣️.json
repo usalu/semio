@@ -485,6 +485,56 @@
       ]
     },
     {
+      "id": "case-a-07",
+      "labelEn": "Plastic rotation capacity",
+      "labelDe": "Plastische Rotationsfähigkeit",
+      "entryId": "A-07",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "lambda_shear",
+          "value": 3.0
+        },
+        {
+          "id": "theta_pl",
+          "value": 0.01
+        },
+        {
+          "id": "xu_d",
+          "value": 0.2
+        },
+        {
+          "id": "xy_d",
+          "value": 0.3
+        }
+      ],
+      "texts": [
+        {
+          "id": "steel_class",
+          "value": "B"
+        }
+      ]
+    },
+    {
       "id": "case-a-08",
       "labelEn": "Non-linear analysis safety format",
       "labelDe": "Nichtlineare Berechnung, Sicherheitsformat",
@@ -609,12 +659,24 @@
           "value": 20.0
         },
         {
+          "id": "eps_uk",
+          "value": 50.0
+        },
+        {
           "id": "fck",
           "value": 30.0
         },
         {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
           "id": "h",
           "value": 500.0
+        },
+        {
+          "id": "k",
+          "value": 1.08
         },
         {
           "id": "kappa_points",
@@ -625,8 +687,16 @@
           "value": 6000.0
         },
         {
+          "id": "l0_b",
+          "value": 2000.0
+        },
+        {
           "id": "n_ed",
           "value": 500000.0
+        },
+        {
+          "id": "phi_ef",
+          "value": 2.0
         },
         {
           "id": "steps",
@@ -1113,6 +1183,10 @@
       "entryId": "BR-03",
       "numbers": [
         {
+          "id": "alpha_deg",
+          "value": 90.0
+        },
+        {
           "id": "asw_s",
           "value": 0.9
         },
@@ -1129,8 +1203,32 @@
           "value": 450.0
         },
         {
+          "id": "fatigue",
+          "value": 1.0
+        },
+        {
           "id": "fck",
           "value": 30.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "rho",
+          "value": 0.003
+        },
+        {
+          "id": "s",
+          "value": 200.0
+        },
+        {
+          "id": "sigma_cp",
+          "value": 0.0
+        },
+        {
+          "id": "sigma_n",
+          "value": 0.0
         },
         {
           "id": "v_ed",
@@ -1177,9 +1275,17 @@
         {
           "id": "lambda4",
           "value": 1.0
+        },
+        {
+          "id": "phi_fat",
+          "value": 1.0
         }
       ],
       "texts": [
+        {
+          "id": "kind",
+          "value": "straight"
+        },
         {
           "id": "tendon_kind",
           "value": "post_curved_steel"
@@ -1193,8 +1299,16 @@
       "entryId": "BR-05",
       "numbers": [
         {
+          "id": "act",
+          "value": 75000.0
+        },
+        {
           "id": "b",
           "value": 300.0
+        },
+        {
+          "id": "f_cr",
+          "value": 100000.0
         },
         {
           "id": "fck",
@@ -1205,11 +1319,23 @@
           "value": 2.9
         },
         {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
           "id": "h",
           "value": 500.0
         },
         {
+          "id": "n_ed",
+          "value": 0.0
+        },
+        {
           "id": "prestressed_bonded",
+          "value": 0.0
+        },
+        {
+          "id": "pure_tension",
           "value": 0.0
         },
         {
@@ -1221,6 +1347,10 @@
         {
           "id": "exposure",
           "value": "XC4"
+        },
+        {
+          "id": "part",
+          "value": "web"
         }
       ]
     },
@@ -1264,6 +1394,14 @@
           "value": 450.0
         },
         {
+          "id": "e1",
+          "value": 3000.0
+        },
+        {
+          "id": "e2",
+          "value": 3000.0
+        },
+        {
           "id": "fck",
           "value": 30.0
         },
@@ -1282,6 +1420,10 @@
         {
           "id": "rho_lz",
           "value": 0.01
+        },
+        {
+          "id": "sigma_cp",
+          "value": 0.0
         },
         {
           "id": "wheel_print",
@@ -1309,8 +1451,16 @@
           "value": 30.0
         },
         {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
           "id": "h",
           "value": 500.0
+        },
+        {
+          "id": "isolated",
+          "value": 1.0
         },
         {
           "id": "l0",
@@ -1373,6 +1523,10 @@
           "value": 30.0
         },
         {
+          "id": "l0_fi",
+          "value": 3000.0
+        },
+        {
           "id": "mu_fi",
           "value": 0.7
         },
@@ -1430,6 +1584,10 @@
         {
           "id": "cot_theta",
           "value": 2.0
+        },
+        {
+          "id": "n_ed",
+          "value": 0.0
         },
         {
           "id": "v_ed",
@@ -2102,6 +2260,14 @@
           "value": 40.0
         },
         {
+          "id": "c2_left",
+          "value": 1000.0
+        },
+        {
+          "id": "c2_right",
+          "value": 1000.0
+        },
+        {
           "id": "d",
           "value": 16.0
         },
@@ -2114,12 +2280,20 @@
           "value": 30.0
         },
         {
+          "id": "gamma_inst",
+          "value": 1.0
+        },
+        {
           "id": "hef",
           "value": 100.0
         },
         {
           "id": "n_ed",
           "value": 20000.0
+        },
+        {
+          "id": "psi_h_nb",
+          "value": 1.0
         }
       ],
       "texts": []
@@ -2167,8 +2341,24 @@
           "value": 1.0
         },
         {
+          "id": "dense_reinforcement",
+          "value": 0.0
+        },
+        {
+          "id": "e_nx",
+          "value": 0.0
+        },
+        {
+          "id": "e_ny",
+          "value": 0.0
+        },
+        {
           "id": "fck",
           "value": 30.0
+        },
+        {
+          "id": "gamma_inst",
+          "value": 1.0
         },
         {
           "id": "hef",
@@ -2278,8 +2468,24 @@
           "value": 1.0
         },
         {
+          "id": "dense_reinforcement",
+          "value": 0.0
+        },
+        {
+          "id": "e_nx",
+          "value": 0.0
+        },
+        {
+          "id": "e_ny",
+          "value": 0.0
+        },
+        {
           "id": "fck",
           "value": 30.0
+        },
+        {
+          "id": "gamma_inst",
+          "value": 1.0
         },
         {
           "id": "hef",
@@ -2288,6 +2494,22 @@
         {
           "id": "v_ed",
           "value": 10000.0
+        },
+        {
+          "id": "x_max",
+          "value": 300.0
+        },
+        {
+          "id": "x_min",
+          "value": -300.0
+        },
+        {
+          "id": "y_max",
+          "value": 300.0
+        },
+        {
+          "id": "y_min",
+          "value": -300.0
         }
       ],
       "texts": [
@@ -2432,6 +2654,10 @@
           "value": 30.0
         },
         {
+          "id": "fct_eff",
+          "value": 2.9
+        },
+        {
           "id": "h",
           "value": 500.0
         },
@@ -2440,19 +2666,44 @@
           "value": 10.0
         },
         {
+          "id": "m_char",
+          "value": 180000000.0
+        },
+        {
           "id": "m_qp",
           "value": 150000000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 0.0
         },
         {
           "id": "phi",
           "value": 20.0
         },
         {
+          "id": "phi_inf",
+          "value": 2.4
+        },
+        {
+          "id": "prestressed_bonded",
+          "value": 0.0
+        },
+        {
+          "id": "s",
+          "value": 200.0
+        },
+        {
           "id": "sigma_s",
           "value": 250.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "action",
+          "value": "bending"
+        }
+      ]
     },
     {
       "id": "case-lq-04",
@@ -2757,6 +3008,14 @@
           "value": 400.0
         },
         {
+          "id": "c2",
+          "value": 400.0
+        },
+        {
+          "id": "circular",
+          "value": 0.0
+        },
+        {
           "id": "d",
           "value": 450.0
         },
@@ -2773,11 +3032,20 @@
           "value": 0.01
         },
         {
+          "id": "sigma_cp",
+          "value": 0.0
+        },
+        {
           "id": "v_ed",
           "value": 200000.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "position",
+          "value": "interior"
+        }
+      ]
     },
     {
       "id": "case-p-06",
@@ -2804,6 +3072,14 @@
         {
           "id": "fck",
           "value": 30.0
+        },
+        {
+          "id": "footing_c1",
+          "value": 3000.0
+        },
+        {
+          "id": "footing_c2",
+          "value": 3000.0
         },
         {
           "id": "rho_ly",
@@ -2833,6 +3109,14 @@
         {
           "id": "c1",
           "value": 400.0
+        },
+        {
+          "id": "c2",
+          "value": 400.0
+        },
+        {
+          "id": "circular",
+          "value": 0.0
         },
         {
           "id": "d",
@@ -2867,7 +3151,12 @@
           "value": 200000.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "position",
+          "value": "interior"
+        }
+      ]
     },
     {
       "id": "case-pa-01",
@@ -3005,6 +3294,14 @@
         {
           "id": "pm_t",
           "value": 450000.0
+        },
+        {
+          "id": "r_inf",
+          "value": 0.9
+        },
+        {
+          "id": "r_sup",
+          "value": 1.1
         }
       ],
       "texts": [
@@ -3108,6 +3405,10 @@
           "value": 30.0
         },
         {
+          "id": "l0_fi",
+          "value": 3000.0
+        },
+        {
           "id": "mu_fi",
           "value": 0.7
         },
@@ -3154,7 +3455,12 @@
           "value": 90.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "faces",
+          "value": "blr"
+        }
+      ]
     },
     {
       "id": "case-r-05",
@@ -3200,6 +3506,10 @@
         },
         {
           "id": "l0_fi",
+          "value": 3000.0
+        },
+        {
+          "id": "l0_fi_b",
           "value": 3000.0
         },
         {
@@ -3356,12 +3666,24 @@
           "value": 210.0
         },
         {
+          "id": "eps_uk",
+          "value": 50.0
+        },
+        {
           "id": "fck",
           "value": 30.0
         },
         {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
           "id": "h",
           "value": 500.0
+        },
+        {
+          "id": "k",
+          "value": 1.08
         },
         {
           "id": "m_edy",

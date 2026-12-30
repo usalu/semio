@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "The result of repo stage test",
+  "description": "The Result of ../🔣️.json with one status more: `nothing`, when a file ran only skipped cases and nothing failed (exit 4). It stands apart because native programs embed that file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "command",
+    "stage",
+    "overlay",
+    "status",
+    "seconds",
+    "lines"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "command": {
+      "const": "test"
+    },
+    "stage": {
+      "type": "string"
+    },
+    "overlay": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "passed",
+        "failed",
+        "unverified",
+        "cancelled",
+        "banned",
+        "nothing"
+      ]
+    },
+    "seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -22,7 +22,27 @@
     "din18599_wind_class",
     "din18599_facade_daylight",
     "din18599_lighting_room_index",
-    "din18599_cogeneration"
+    "din18599_cogeneration",
+    "din18599_stated_zero"
+  ],
+  "choiceColumns": [
+    ["din18599_document", "construction_state"],
+    ["din18599_document", "building_category"],
+    ["din18599_document", "attachment"],
+    ["din18599_document", "use_class"],
+    ["din18599_document", "method"],
+    ["din18599_document", "automation_class"],
+    ["din18599_zone", "usage_profile"],
+    ["din18599_zone", "thermal_mass_class"],
+    ["din18599_zone", "fan_schedule"],
+    ["din18599_zone", "occupancy_profile"],
+    ["din18599_element", "kind"],
+    ["din18599_element", "adjacency"],
+    ["din18599_pv_monthly", "operating_mode"],
+    ["din18599_bridge_correction", "category"],
+    ["din18599_air_treatment", "period"],
+    ["din18599_air_treatment", "process"],
+    ["din18599_air_treatment", "scope"]
   ],
   "buildingCategory": [
     "Residential",
@@ -44,6 +64,10 @@
   "method": [
     "DetailedMonthly",
     "Tabular"
+  ],
+  "constructionState": [
+    "NewBuilding",
+    "ExistingBuilding"
   ],
   "automationClass": [
     "A",

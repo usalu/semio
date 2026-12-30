@@ -33,7 +33,7 @@ use std::collections::BTreeMap;
 
 /// 🎬️ The complete scene of one document revision: deterministic, locale-free, validated by the golden and law tests; the same fragments the live scene assembles per entity.
 pub fn project(input: &SceneInput) -> StructuralScene {
-    project_whole::<En1993Kit>(&KitDoc { snapshot: input.document, placements: input.placements, view: scene::projection::ViewOptions::none() }, input.report, input.revision.clone())
+    scene_members::eigen::inline(|| project_whole::<En1993Kit>(&KitDoc { snapshot: input.document, placements: input.placements, view: scene::projection::ViewOptions::none() }, input.report, input.revision.clone()))
 }
 
 /// 🧲️ The live-scene contract of EN 1993, delegating to the modules above.
@@ -67,6 +67,15 @@ impl SceneKit for En1993Kit {
         kit::finish(scene, summary(&input_of(doc, summary_only)));
     }
 
+    fn site_stamps(doc: &KitDoc<'_, En1993Snapshot>) -> BTreeMap<String, String> {
+        let d = doc.snapshot;
+        d.members
+            .iter()
+            .filter_map(|member| Some((member.id.clone(), (d.sections.iter().find(|s| s.id == member.section_id)?, d.materials.iter().find(|m| m.id == member.material_id)?, member))))
+            .map(|(id, (section, material, member))| (id, format!("modes:{}", u8::from(!scene_members::eigen::pending(member, section, material)))))
+            .collect()
+    }
+
     fn layout_stamps(doc: &KitDoc<'_, En1993Snapshot>) -> BTreeMap<String, String> {
         kit::layout_stamps(doc.snapshot, &Layout::of(doc.snapshot, doc.placements))
     }
@@ -79,16 +88,16 @@ pub fn live_scene_of(document: &En1993Snapshot, report: &CheckReport) -> Structu
     let placements = projection_kit::placements_of(document);
     let revision = projection_kit::revision_of(document, &placements, report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let worst = projection_kit::worst_percent(input.report);
     let counts = (d.members.len(), d.joints.len(), d.plated_panels.len() + d.silo_shells.len() + d.piles.len() + d.tension_components.len() + d.cold_formed_members.len());
     LocalizedCopy::new(
-        format!("EN 1993 steel model with {} members, {} joints and {} further elements; worst utilisation {:.0} %.", counts.0, counts.1, counts.2, worst * 100.0),
-        format!("EN-1993-Stahlmodell mit {} Bauteilen, {} Anschlüssen und {} weiteren Elementen; größte Ausnutzung {:.0} %.", counts.0, counts.1, counts.2, worst * 100.0),
+        format!("EN 1993 steel model with {} members, {} joints and {} further elements; worst utilisation {worst}.", counts.0, counts.1, counts.2),
+        format!("EN-1993-Stahlmodell mit {} Bauteilen, {} Anschlüssen und {} weiteren Elementen; größte Ausnutzung {worst}.", counts.0, counts.1, counts.2),
     )
 }
 

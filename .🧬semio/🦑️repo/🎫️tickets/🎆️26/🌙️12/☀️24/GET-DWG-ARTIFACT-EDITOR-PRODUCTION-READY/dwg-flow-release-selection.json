@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "variant": "stdio-dwg-ac1018",
+      "purpose": "build",
+      "flow": true
+    },
+    {
+      "variant": "stdio-dwg-ac1024",
+      "purpose": "build",
+      "flow": true
+    },
+    {
+      "variant": "stdio-dwg-ac1018",
+      "purpose": null,
+      "flow": false
+    },
+    {
+      "variant": "stdio-dwg-ac1024",
+      "purpose": null,
+      "flow": false
+    },
+    {
+      "variant": "flow",
+      "purpose": null,
+      "flow": true
+    },
+    {
+      "variant": "cad",
+      "purpose": null,
+      "flow": false
+    },
+    {
+      "variant": "cad",
+      "purpose": "build",
+      "flow": false
+    },
+    {
+      "variant": "stdio-dwg-ac1018",
+      "purpose": "build",
+      "sourceCutComponent": "xlsx",
+      "flow": false
+    }
+  ]
+}

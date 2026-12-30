@@ -1,0 +1,7 @@
+# g1-m06 promotion notice audit
+
+The targeted worker refused before dispatch with a truncated notice naming `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🎯️static-dispatch/🟦️.ts` and an ENOENT reported at Infinite `🧪️tests/🔬️rust-package-commands/🟦️.ts:0:0`. The absent target of the ENOENT was truncated; this message alone cannot identify it.
+
+The named static-dispatch file does not exist in the current local tree, and a text search of repo TypeScript found no references to `static-dispatch`. The current Infinite module exists; all 16 literal relative imports declared directly in it resolve to files. Most decisively, `repo tools exec --light bun -- -e` dynamically imported that exact live module successfully (run `20261228T092057574Z-19927-rlpqgu`). This resolves and evaluates its normal static module graph without running its exported commands. A bounded textual traversal of its reachable imports is not a compiler or reliable dependency proof because strings and generated module source create false matches.
+
+These observations support a divergent or incomplete m06 replica as a plausible explanation; they do not prove the worker state or exclude a different dynamically selected path. In particular, successful import is not a WFC font generation, promotion self-check, or fleet execution. No current exact local owner defect was established and no code or worker state was changed.

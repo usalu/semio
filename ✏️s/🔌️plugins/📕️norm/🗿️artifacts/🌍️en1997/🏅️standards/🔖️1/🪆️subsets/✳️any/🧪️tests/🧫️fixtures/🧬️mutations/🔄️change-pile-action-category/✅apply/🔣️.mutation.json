@@ -1,0 +1,6 @@
+{
+  "mutation": "changePileActionCategory",
+  "pileId": "pile-P1",
+  "id": "live-load",
+  "newCategory": "wind"
+}

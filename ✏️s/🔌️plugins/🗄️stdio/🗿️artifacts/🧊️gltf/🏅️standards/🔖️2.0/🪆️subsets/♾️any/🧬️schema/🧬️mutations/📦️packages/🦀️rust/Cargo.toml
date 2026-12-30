@@ -15,6 +15,9 @@ workspace = true
 [lib]
 path = "🦀️.rs"
 
+[features]
+testing = []
+
 [dependencies]
 semio-s-artifact-stdio-gltf-mutations-add-required = { path = "../../✅️required/➕️add/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-gltf-mutations-mut-any = { path = "../../🪪️asset/🧾️change-extras/📦️packages/🦀️rust" }

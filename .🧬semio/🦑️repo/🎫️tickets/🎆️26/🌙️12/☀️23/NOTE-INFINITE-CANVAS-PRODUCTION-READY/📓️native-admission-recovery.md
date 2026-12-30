@@ -1,0 +1,9 @@
+# Native descriptor admission recovery
+
+The native refresh 20261228T144608215Z-79075-kqza1l exited 2 before invoking Cargo at 18:35 CET. The scheduler computed that it could provide 90 MiB at most against the 512 MiB command grant. Its bounded promoter correctly ended when the candidate did not appear. A later sample showed 630 MiB of headroom, so retry 20261228T173612077Z-73828-02w1ou entered normal admission. It also exited 2 before compilation at 18:40 CET when possible headroom dropped to 39 MiB. Both logs are retained in the ticket's generated folder.
+
+The ticket's 🐍️native-admission-retry.py polls the normal capacity ledger and starts a single managed Cargo command after a fresh sample shows sufficient headroom. A logged initial command-memory refusal without a capture resumes polling with bounded backoff. Other errors and preexisting candidates stop for inspection. After successful exit the existing descriptor verifier authenticates the candidate and checks source freshness, then passes it to the qualification watcher with a no-clobber hard link. No capacity floor, service, source or release gate changed.
+
+The mock recovery check passed in 20261228T174226049Z-6051-dqkcwa. It exercised stale and undersized samples, the exact refusal category, one retry at a time, preservation of separate attempt logs and verification order. The real supervisor started as 20261228T174231515Z-6588-vzof8q and was awaiting headroom at the latest check in 20261228T174251488Z-8195-3dajov. No native compiler or candidate has been observed from the supervisor yet.
+
+At 18:57 CET the supervisor obtained an eligible capacity sample and started its first managed retry, logging to `native-emitter-admission-20261228T175738586979Z.log`. The submitted command was still queued for the 512 MiB grant in the subsequent sample (20261228T175848980Z-52369-z4h8us). No capture had been produced.

@@ -1,0 +1,13 @@
+# Exact CAD browser core custody
+
+The private pack previously compared the decoded browser core with the materialized CAD core. Four extension programs were required as routes. The independent verifier now also compares each extension's reconstructed Wasm with the corresponding materialized core. The component identity data supplies both the materializer and the verifier, including the directory names for Structure and Shape. The verifier checks each expected release route, the extension's on-demand declaration, the ordered content-addressed gzip parts, the Wasm header, the expanded byte count, and the original core digest.
+
+The production browser runner independently checks the complete packed receipt and all five split cores before serving the candidate and after the last Chrome gate. It also checks the receipt's own digest across that interval. Packing verifies against the materialized module directory. The Chrome pass verifies the packed bytes described by that receipt.
+
+The neutral test vector has seven cases. Node's gzip implementation produced and independently decoded each core, and the native WebAssembly validator accepted each synthetic input. The Python release check accepted the exact five-core fixture and rejected a missing core, duplicate core, wrong route, eager extension, substituted valid Wasm program, and modified compressed part. [Test run](/Users/ueli/Documents/semio/.cache/f/runs/20261229T134054243Z-25143-498eu0/output.log) · [Qualifier syntax](/Users/ueli/Documents/semio/.cache/f/runs/20261229T134104526Z-27754-zdwce5/output.log)
+
+The production browser verdict still requires the five completed native component builds and the current renderer.
+
+The registered boot command independently resolved all five component inputs to their expected Cargo packages with `--locked` and target `wasm32-wasip2`. The current static-site suite passed 66 tests and 553 assertions, including official on-demand extension packing, content verification, and promotion rollback. [Materializer roster](/Users/ueli/Documents/semio/.cache/f/runs/20261229T134147625Z-37768-ms3637/output.log) · [Static-site suite](/Users/ueli/Documents/semio/.cache/f/runs/20261229T134332146Z-60764-g5dbz0/output.log)
+
+A separate TOML and JSON check matched the five Cargo library outputs to the current official Pages required-file pairs and four optional-program fixture routes. The production post-install command now requires all four extensions again against the exact qualified receipt. [Independent route comparison](/Users/ueli/Documents/semio/.cache/f/runs/20261229T135335735Z-85832-mqejnj/output.log)

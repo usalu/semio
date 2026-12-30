@@ -14,7 +14,7 @@ pub struct ChangeAccidentalAssumedForce {
     pub new_assumed_force: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAccidentalAssumedForce where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_accidental_assumed_force::ChangeAccidentalAssumedForce> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAccidentalAssumedForce where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeAccidentalAssumedForce> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "accidental-assumed-force",
@@ -27,13 +27,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAccidentalAssumedF
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeAccidentalAssumedForce where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_accidental_assumed_force::ChangeAccidentalAssumedForce> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeAccidentalAssumedForce where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeAccidentalAssumedForce> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_accidental_assumed_force::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_accidental_assumed_force::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

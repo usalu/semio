@@ -1,0 +1,180 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "events",
+          "expect"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "events": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "enum": [
+                    "begin",
+                    "progress",
+                    "complete",
+                    "cancel",
+                    "cancelled",
+                    "clear"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "generation": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "units": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "report": {
+                  "type": "string"
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "clear"
+                      }
+                    }
+                  },
+                  "then": {
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "id"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "generation"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "units"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "report"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "else": {
+                    "required": [
+                      "id",
+                      "generation"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "progress"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "units"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "complete"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "report"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "expect": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "state",
+              "id",
+              "generation",
+              "units",
+              "report"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "empty",
+                  "working",
+                  "cancelling",
+                  "ready"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "generation": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "units": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "report": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

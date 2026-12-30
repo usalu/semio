@@ -29,14 +29,15 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
     inferencePortOpeningRef, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, loadedPluginsRef,
     pluginSupervisorByIdRef, reportRefreshFault, documentServiceInventoryRef, ensureBackboneWorker,
     establishPrimaryWithShardRetry, panel, spawnedIdsRef, focusedProgram, focusedApp, focusedSpawnedId,
-    activeUtilityByWindowIdRef, activeToolIdRef, writeToolRegister, writeUtilityRegister, activeWindowIdRef, shellStateRef,
+    activeUtilityByWindowIdRef, activeToolIdRef, writeToolRegister, writeUtilityRegister, activeWindowId, activeWindowIdRef, shellStateRef,
     toolRegisters, publishContributions, refreshUi, treeWindowSchedulerRef, spawnedWorkspacesRef
   } = core;
   const focusedBinding = focusedSpawnedId ? panel?.spawnedApps.find(entry => entry.id === focusedSpawnedId) : undefined;
   const scopedLayout = focusedSpawnedId && shellLayout && focusedBinding ? { owner: focusedSpawnedId, generation: spawnedWorkspacesRef.current.read(focusedBinding)?.generation, mounted: windowLayoutWindowIdsV1(shellLayout) } : null;
   const scopedLayoutRef = useRef(scopedLayout);
   scopedLayoutRef.current = scopedLayout;
-  const scopedLayoutKey = scopedLayout === null ? null : JSON.stringify([scopedLayout.owner, scopedLayout.generation, [...scopedLayout.mounted].sort()]);
+  const scopedFocus = activeWindowId !== null && scopedLayout?.mounted.has(activeWindowId) ? activeWindowId : null;
+  const scopedLayoutKey = scopedLayout === null ? null : JSON.stringify([scopedLayout.owner, scopedLayout.generation, [...scopedLayout.mounted].sort(), scopedFocus]);
   const refreshSpawnedUiPass = useCallback(
     async (spawned: SpawnedAppEntry, viewState: ViewModel) => {
       const workspace = spawnedWorkspacesRef.current.read(spawned);

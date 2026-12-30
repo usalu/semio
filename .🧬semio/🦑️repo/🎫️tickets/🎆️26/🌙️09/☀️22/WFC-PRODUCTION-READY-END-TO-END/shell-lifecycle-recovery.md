@@ -1,0 +1,7 @@
+# Shell lifecycle helper recovery
+
+React link run `20261226T213848793Z-8372-x1c8d8` reported absent `candidate-dependencies.ts` and `group-entries.ts`. Both were recovered exclusively from the live g1-m17 peer, with byte count and SHA-256 verified against the read-only mesh response. The peer implementation retains required dependency and version checks, transitive reservations, dependency wait cycle detection, available-source checks, and prompt cancellation. Peer-authored neutral case sets and focused test files were recovered alongside them.
+
+Run `20261226T214034496Z-12949-vva5k1`: 11 tests passed, 40 assertions. Tests cover broken dependent pins, absent prerequisites, cycles, reservation lifetime, concurrent waits, manifest merging, source availability and cancellation. No full build was run.
+
+Later group linkage lost `listGroupEntries` and `mergeDiscoveredGroupEntries`. Both functions were restored exactly from g1-m11 source SHA `040763b425aa4eb5f4937d92fcd831498dc13cebf555169f5e343e5315f640a3`, retaining current adjacent group behavior. The missing test schema was recovered from g1-m15, and neutral cases were reconciled with its URL field and the current explicit empty manifest metadata. The existing suite passed 9 tests and 23 assertions, including Ajv and SQLite (`20261227T005645074Z-55918-hjyhki`); separate focused merge and cancellation checks passed (`20261227T005533792Z-54353-1hj7bn`).

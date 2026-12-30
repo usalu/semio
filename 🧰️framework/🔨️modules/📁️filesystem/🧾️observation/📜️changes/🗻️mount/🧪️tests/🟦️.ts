@@ -55,7 +55,7 @@ test("the client refuses every call on a remote file system without starting a s
  const directory=realpathSync(mkdtempSync(join(tmpdir(),"mount-")));
  try{
   let started=0,asked=0;
-  const client=createChangeJournalClientV1({directory,root:directory,start:async()=>{started++;},fileSystem:async()=>{asked++;return {type:"virtiofs",mount:"/workspaces/semio"};}});
+  const client=createChangeJournalClientV1({directory,root:directory,environment:{SEMIO_REPO_CHANGES:"on"},start:async()=>{started++;},fileSystem:async()=>{asked++;return {type:"virtiofs",mount:"/workspaces/semio"};}});
   for(const answer of[await client.cursor(),await client.since({epoch:"0123456789abcdef",seq:1},[""])]){
    expect(answer).toMatchObject({exact:false,reason:"remote-file-system",path:"/workspaces/semio",detail:"virtiofs"});
    if(!("reason" in answer))throw Error("refusal expected");
@@ -74,7 +74,7 @@ test("a question that fails or a local file system leaves the client as it was",
  try{
   for(const fileSystem of[async()=>undefined,async()=>{throw Error("no answer");}]){
    let started=0;
-   const client=createChangeJournalClientV1({directory,root:directory,start:async()=>{started++;},fileSystem});
+   const client=createChangeJournalClientV1({directory,root:directory,environment:{SEMIO_REPO_CHANGES:"on"},start:async()=>{started++;},fileSystem});
    expect(await client.cursor()).toMatchObject({exact:false,reason:"no-service"});expect(started).toBe(1);
   }
  }finally{rmSync(directory,{recursive:true,force:true});}

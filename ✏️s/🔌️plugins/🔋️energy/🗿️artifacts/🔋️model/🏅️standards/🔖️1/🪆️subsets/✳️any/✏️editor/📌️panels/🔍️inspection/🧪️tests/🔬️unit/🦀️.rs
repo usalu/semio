@@ -47,6 +47,43 @@ fn carries_a_tree(json: &str) -> bool {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn mechanical_ventilation_design_preview_names_its_basis_and_values() {
+    let mut model = crate::examples::bestest_650::model();
+    model.mechanical_ventilations[0].fan_delta_pressure_pa = 300.0;
+    model.mechanical_ventilations[0].fan_total_efficiency = 0.6;
+    let snapshot = snapshot_of(&model);
+    for (locale, title, ach, fan) in [
+        (Locale::En, "At full schedule · design estimate", "Design air changes", "Design fan power"),
+        (Locale::De, "Bei vollem Zeitplan · Auslegungswert", "Auslegungs-Luftwechsel", "Ventilatorleistung bei Auslegung"),
+    ] {
+        let json = panel(&snapshot, &["64"], locale);
+        for expected in [title, ach, fan, "13.141666667", "236.55", "1/h", "W"] {
+            assert!(json.contains(expected), "{expected}: {json}");
+        }
+    }
+    let (ach, fan) = entities::ventilation_estimates(0.4731, None, 300.0, 0.6);
+    assert!(ach.is_none());
+    assert!((fan.unwrap() - 236.55).abs() < 1e-9);
+    assert!(entities::ventilation_estimates(0.4731, Some(0.0), 300.0, 0.0).0.is_none());
+    assert!(entities::ventilation_estimates(0.4731, Some(0.0), 300.0, 0.0).1.is_none());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn central_air_inspector_shows_design_in_both_languages() {
+    use crate::model::{AirCoolingCoilDesign, AirEconomizerDesign, AirHeatingCoilDesign, AirSystemDesign, AirTerminalDesign, EntityId, HeatSourceKind, ModelAirLoop};
+    let mut model = crate::examples::demo::model();
+    model.air_loops.push(ModelAirLoop { id: EntityId(900), name: "Loop".into(), supply_node_id: 1, return_node_id: 2, design_supply_air_flow_m3_s: 0.5, terminal_zone_ids: vec![EntityId(1)] });
+    model.air_system_designs.push(AirSystemDesign { id: EntityId(901), air_loop_id: EntityId(900), availability_schedule_id: crate::schedule::ScheduleId(1), setpoint_manager_id: EntityId(902), minimum_supply_temperature_c: 13.0, maximum_supply_temperature_c: 35.0, fan_pressure_pa: 600.0, fan_efficiency: 0.6, heating: Some(AirHeatingCoilDesign { source: HeatSourceKind::NaturalGas, efficiency: 0.9, capacity_w: 20000.0 }), cooling: Some(AirCoolingCoilDesign { capacity_w: 15000.0, cop: 3.2, sensible_heat_ratio: 0.75 }), economizer: Some(AirEconomizerDesign::FixedDryBulb { lockout_c: 19.0 }), heat_recovery_effectiveness: Some(0.7), terminals: vec![AirTerminalDesign { zone_id: EntityId(1), supply_flow_m3_s: 0.5, reheat: None }] });
+    let snapshot = snapshot_of(&model);
+    for (locale, title, source) in [(Locale::En, "Central air design", "Natural gas"), (Locale::De, "Zentrales Lüftungssystem", "Erdgas")] {
+        let json = panel(&snapshot, &["900"], locale);
+        assert!(json.contains(title), "{json}");
+        assert!(json.contains(source), "{json}");
+        assert!(json.contains("energy-model-inspection.air-design.terminal.1"), "{json}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn the_panel_tab_declares_the_framework_inspection_slot_and_this_body_key() {
     let tab = definition();
     assert_eq!(tab.body_key.as_deref(), Some(BODY_KEY));

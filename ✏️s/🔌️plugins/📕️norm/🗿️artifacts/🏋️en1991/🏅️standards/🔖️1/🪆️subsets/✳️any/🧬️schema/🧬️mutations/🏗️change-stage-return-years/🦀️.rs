@@ -13,7 +13,7 @@ pub struct ChangeStageReturnYears {
     pub new_return_years: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeStageReturnYears where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_stage_return_years::ChangeStageReturnYears> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeStageReturnYears where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeStageReturnYears> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "stage-return-years",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeStageReturnYears w
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeStageReturnYears where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_stage_return_years::ChangeStageReturnYears> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeStageReturnYears where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeStageReturnYears> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_stage_return_years::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_stage_return_years::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

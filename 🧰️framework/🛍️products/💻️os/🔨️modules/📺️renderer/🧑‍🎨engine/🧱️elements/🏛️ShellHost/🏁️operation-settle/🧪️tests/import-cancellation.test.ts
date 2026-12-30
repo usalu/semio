@@ -9,7 +9,7 @@ for (const row of cases) test(row.name, () => {
   if (row.abort === "before-registration") abort.abort();
   let cancels = 0;
   let completion: ((event: { instanceId: number; operation: bigint }) => void) | undefined;
-  const task = beginDispatchedOperationTaskV1({ title: row.name, owner: "raster", instanceId: 7, current: () => true, signal: abort.signal, subscribe: listener => { completion = listener; return () => { completion = undefined; }; } });
+  const task = beginDispatchedOperationTaskV1({ scope: {}, title: row.name, owner: "raster", instanceId: 7, current: () => true, signal: abort.signal, subscribe: listener => { completion = listener; return () => { completion = undefined; }; } });
   if (row.abort === "before-admission") abort.abort();
   task.admit(9n, async () => { cancels++; return { kind: "applied" }; });
   if (row.abort === "after-admission") abort.abort();
@@ -24,7 +24,7 @@ for (const end of ["completion", "terminal", "explicit", "retirement"] as const)
   let current = true, cancels = 0;
   let completion: ((event: { instanceId: number; operation: bigint }) => void) | undefined;
   let terminal: ((event: { receiver: number; operation: bigint; generation: bigint }) => void) | undefined;
-  const task = beginDispatchedOperationTaskV1({ title: end, owner: "raster", instanceId: 7, current: () => current, signal: abort.signal, revealMs: 1, subscribe: listener => { completion = listener; return () => { completion = undefined; }; }, subscribeTerminal: listener => { terminal = listener; return () => { terminal = undefined; }; } });
+  const task = beginDispatchedOperationTaskV1({ scope: {}, title: end, owner: "raster", instanceId: 7, current: () => current, signal: abort.signal, revealMs: 1, subscribe: listener => { completion = listener; return () => { completion = undefined; }; }, subscribeTerminal: listener => { terminal = listener; return () => { terminal = undefined; }; } });
   task.admit(9n, async () => { cancels++; return { kind: "applied" }; }, 2n);
   expect(getEventListeners(abort.signal, "abort")).toHaveLength(1);
   if (end === "completion") completion?.({ instanceId: 7, operation: 9n });
@@ -41,7 +41,7 @@ for (const end of ["completion", "terminal", "explicit", "retirement"] as const)
 test("an operation that settled before admission leaves no listener", () => {
   const abort = new AbortController();
   let completion: ((event: { instanceId: number; operation: bigint }) => void) | undefined, cancels = 0;
-  const task = beginDispatchedOperationTaskV1({ title: "early", owner: "raster", instanceId: 7, current: () => true, signal: abort.signal, subscribe: listener => { completion = listener; return () => { completion = undefined; }; } });
+  const task = beginDispatchedOperationTaskV1({ scope: {}, title: "early", owner: "raster", instanceId: 7, current: () => true, signal: abort.signal, subscribe: listener => { completion = listener; return () => { completion = undefined; }; } });
   completion?.({ instanceId: 7, operation: 9n });
   task.admit(9n, async () => { cancels++; return { kind: "applied" }; });
   expect(getEventListeners(abort.signal, "abort")).toHaveLength(0);
@@ -52,7 +52,7 @@ test("an operation that settled before admission leaves no listener", () => {
 test("a failed terminal subscription disposes the completion subscription", () => {
   const abort = new AbortController();
   let disposed = false;
-  expect(() => beginDispatchedOperationTaskV1({ title: "failed", owner: "raster", instanceId: 7, current: () => true, signal: abort.signal, subscribe: () => () => { disposed = true; }, subscribeTerminal: () => { throw new Error("closed"); } })).toThrow("closed");
+  expect(() => beginDispatchedOperationTaskV1({ scope: {}, title: "failed", owner: "raster", instanceId: 7, current: () => true, signal: abort.signal, subscribe: () => () => { disposed = true; }, subscribeTerminal: () => { throw new Error("closed"); } })).toThrow("closed");
   expect(disposed).toBe(true);
   expect(getEventListeners(abort.signal, "abort")).toHaveLength(0);
 });

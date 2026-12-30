@@ -1,0 +1,18 @@
+{
+  "title": "Guard Staffage playground undo against concurrent edits",
+  "emoji": "📜️",
+  "status": "open",
+  "description": "Reproduce and correct general in-memory playground undo overwriting newer edits from another tab, with guarded event semantics and independent browser evidence.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 08:56:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Reproduce and correct general in-memory playground undo overwriting newer edits from another tab, with guarded event semantics and independent browser evidence."
+    }
+  ]
+}

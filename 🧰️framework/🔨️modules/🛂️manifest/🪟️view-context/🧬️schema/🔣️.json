@@ -27,6 +27,12 @@
     "focusedWindowId": {
       "$ref": "#/$defs/Identifier"
     },
+    "recentWindowIds": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/Identifier" }
+    },
     "panelJson": {
       "type": "string",
       "maxLength": 65536

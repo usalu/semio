@@ -9,6 +9,7 @@ type WriterTab = Pick<BrowserTabV1, "claim" | "release" | "epoch">;
 export function createBrowserDocumentWritersV1(tabForDocument: () => Promise<WriterTab>, refused: () => void = () => {}) {
   const bindings = new Map<string, Readonly<{ binding: BrowserBinding; owner: ProgramOwner }>>();
   const queued = new Map<string, Promise<void>>();
+  const attaching = new WeakMap<object, Set<number>>();
 
   const serialize = async <T>(key: string, operation: () => Promise<T>): Promise<T> => {
     const result = (queued.get(key) ?? Promise.resolve()).then(operation);
@@ -37,16 +38,20 @@ export function createBrowserDocumentWritersV1(tabForDocument: () => Promise<Wri
         signal.throwIfAborted();
         const tab = await tabForDocument();
         signal.throwIfAborted();
-        if (boundElsewhere(key, owner)) {
+        const heldInstances = attaching.get(owner.handle) ?? new Set<number>();
+        if (heldInstances.has(owner.instanceId) || boundElsewhere(key, owner)) {
           refused();
           throw new Error("browser-document.other-entry");
         }
         const previousEpoch = tab.epoch(key);
-        const claim = await tab.claim(key);
-        const epoch = claim.role === "editor" ? claim.epoch : undefined;
-        const binding: BrowserBinding = Object.freeze({ kind: "browser", dataClass: "persistedLocalOnly", key, ...(epoch === undefined ? {} : { epoch }) });
+        heldInstances.add(owner.instanceId);
+        attaching.set(owner.handle, heldInstances);
+        let epoch: number | undefined;
         let attached = false;
         try {
+          const claim = await tab.claim(key);
+          epoch = claim.role === "editor" ? claim.epoch : undefined;
+          const binding: BrowserBinding = Object.freeze({ kind: "browser", dataClass: "persistedLocalOnly", key, ...(epoch === undefined ? {} : { epoch }) });
           signal.throwIfAborted();
           const held = bindings.get(key);
           if (epoch !== undefined && held?.binding.epoch === epoch && !sameOwner(held.owner, owner)) return null;
@@ -55,7 +60,42 @@ export function createBrowserDocumentWritersV1(tabForDocument: () => Promise<Wri
           if (attached && epoch !== undefined && tab.epoch(key) === epoch) bindings.set(key, { binding, owner });
           return receipt;
         } finally {
+          heldInstances.delete(owner.instanceId);
+          if (heldInstances.size === 0) attaching.delete(owner.handle);
           if (!attached && epoch !== undefined && previousEpoch !== epoch && tab.epoch(key) === epoch) tab.release(key);
+        }
+      });
+    },
+
+    rebind<T>(binding: BrowserBinding, previous: ProgramOwner, successor: ProgramOwner, attach: (replacement: BrowserBinding) => Promise<T | null>): Promise<{ receipt: T; adopted: boolean } | null> {
+      const { key, epoch } = binding;
+      if (key === undefined || epoch === undefined) return Promise.resolve(null);
+      return serialize(key, async () => {
+        const tab = await tabForDocument();
+        const held = bindings.get(key);
+        if (held?.binding !== binding || !sameOwner(held.owner, previous)) return null;
+        if (tab.epoch(key) !== epoch) {
+          bindings.delete(key);
+          return null;
+        }
+        const heldInstances = attaching.get(successor.handle) ?? new Set<number>();
+        if (heldInstances.has(successor.instanceId) || boundElsewhere(key, successor)) {
+          refused();
+          throw new Error("browser-document.other-entry");
+        }
+        heldInstances.add(successor.instanceId);
+        attaching.set(successor.handle, heldInstances);
+        try {
+          const replacement: BrowserBinding = Object.freeze({ ...binding });
+          const receipt = await attach(replacement);
+          const adopted = tab.epoch(key) === epoch;
+          if (receipt === null) return null;
+          if (adopted) bindings.set(key, { binding: replacement, owner: successor });
+          return { receipt, adopted };
+        } finally {
+          if (tab.epoch(key) !== epoch && bindings.get(key)?.binding === binding) bindings.delete(key);
+          heldInstances.delete(successor.instanceId);
+          if (heldInstances.size === 0) attaching.delete(successor.handle);
         }
       });
     },

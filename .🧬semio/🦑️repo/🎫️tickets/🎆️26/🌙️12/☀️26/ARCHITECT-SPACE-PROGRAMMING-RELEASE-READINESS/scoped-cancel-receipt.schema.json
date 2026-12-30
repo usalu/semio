@@ -1,0 +1,47 @@
+{
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "slot",
+          "receipt",
+          "copy",
+          "released"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "slot": {
+            "enum": [
+              "busy",
+              "absent",
+              "owned"
+            ]
+          },
+          "receipt": {
+            "enum": [
+              "pending",
+              "ok",
+              "outer-error"
+            ]
+          },
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "released": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

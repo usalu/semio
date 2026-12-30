@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","required":["id","rotation","point","expectedHit"],"additionalProperties":false,"properties":{"id":{"type":"string"},"rotation":{"type":"number"},"point":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number"}},"expectedHit":{"type":"boolean"}}}}

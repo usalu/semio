@@ -1,0 +1,90 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🧿️image-strays.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🧿️image-strays.test.ts
+@@ -5,7 +5,7 @@
+ import {dirname,join} from "node:path";
+ import fixture from "./🧿️image-strays.json";
+ import {cacheImageStraysV1,cacheLedgerV1,pruneEmptyImageStraysV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+-import {cacheRunnerPortsV1,collectCacheV1} from "../🏃️runner/🟦️.ts";
++import {cacheAttachedDevicesV1,cacheRunnerPortsV1,collectCacheV1} from "../🏃️runner/🟦️.ts";
+ 
+ const lay=(directory:string,files:readonly string[]):void=>{for(const file of files){const path=join(directory,...file.split("/"));mkdirSync(file.endsWith("/")?path:dirname(path),{recursive:true});if(!file.endsWith("/"))writeFileSync(path,"x");}};
+ 
+@@ -112,3 +112,18 @@
+   }finally{rmSync(workspace,{recursive:true,force:true});}
+  }
+ });
++
++test("an image that is attached and not mounted is named as such with its disks",async()=>{
++ const workspace=realpathSync(mkdtempSync(join(tmpdir(),"strays-attached-"))),partition=join(workspace,".cache","b","p");
++ try{
++  lay(partition,fixture.partitions[0]!.files);
++  const rows=[{image:join(partition,"fixed.dmg"),devices:["/dev/disk18","/dev/disk19"]},{image:join(workspace,"other.dmg"),devices:["/dev/disk2"]}];
++  expect(cacheAttachedDevicesV1(rows,partition)).toEqual(["/dev/disk18","/dev/disk19"]);
++  for(const attached of[rows,[]]){
++   const lines:string[]=[],ports=cacheRunnerPortsV1({signal:new AbortController().signal,progress:async()=>{},exclusive:async()=>({release(){}}),attached:async directory=>cacheAttachedDevicesV1(attached,directory),delegate:async()=>"ok"});
++   await collectCacheV1(workspace,cacheLedgerV1(),{dryRun:true,only:new Set(["bazel-pool"])},ports,{language:"en",write:line=>{lines.push(line);}});
++   expect(lines.filter(line=>line.includes("attached as /dev/disk18, /dev/disk19, not mounted")).length).toBe(attached.length?1:0);
++   expect(lines.filter(line=>line.includes("is not attached")).length).toBe(attached.length?0:1);
++  }
++ }finally{rmSync(workspace,{recursive:true,force:true});}
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -55,6 +55,7 @@
+  announce?(rows:readonly PressureRemovalV1[]):void;
+  stageLockHeld?(lock:string):boolean;
+  stageOwners?():ReadonlySet<string>|undefined;
++ attached?(directory:string):Promise<readonly string[]>;
+ }>;
+ 
+ /** 👓️ What the collector asks of the image a path lives in: `run` executes one short step under the shared lease of that image (a path outside every image runs the step as it is). */
+@@ -132,9 +133,21 @@
+ 
+ /** 🏭️ Completes the host ports with the portable defaults. */
+ export function cacheRunnerPortsV1(ports:Pick<CacheRunnerPortsV1,"signal"|"progress"|"exclusive">&Partial<CacheRunnerPortsV1>):CacheRunnerPortsV1{
+- return Object.freeze({now:()=>Date.now(),alive:cachePidAliveV1,sqliteFree:cacheSqliteFreeV1,atimeReliable:cacheAtimeReliableV1,openFiles:recentOpenFilesV1(),...ports});
++ return Object.freeze({now:()=>Date.now(),alive:cachePidAliveV1,sqliteFree:cacheSqliteFreeV1,atimeReliable:cacheAtimeReliableV1,openFiles:recentOpenFilesV1(),attached:(directory:string)=>readAttachedDevicesV1(directory,ports.platform??process.platform),...ports});
+ }
+ 
++/** 🖇️ The whole disks the images inside a partition folder are attached as, from the rows of an `hdiutil info` answer. */
++export function cacheAttachedDevicesV1(rows:readonly Readonly<{image:string;devices:readonly string[]}>[],directory:string):readonly string[]{return rows.filter(row=>dirname(row.image)===directory).flatMap(row=>row.devices);}
++
++/** 🔌️ Asks macOS which disks the image of a partition is attached as; empty elsewhere and when it cannot be told, so the image then counts as detached. */
++async function readAttachedDevicesV1(directory:string,platform:string):Promise<readonly string[]>{
++ if(platform!=="darwin")return[];
++ try{
++  const[{runDiskToolV1},{diskImageRowsOfOutputV1,realPathV1},{nativeImageHdiutilProgramV1}]=await Promise.all([import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/💿️disk-probe/🟦️.ts"),import("../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts"),import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🛠️hdiutil/🟦️.ts")]);
++  return cacheAttachedDevicesV1(diskImageRowsOfOutputV1(await runDiskToolV1("hdiutil",nativeImageHdiutilProgramV1,["info","-plist"]))??[],realPathV1(directory));
++ }catch{return[];}
++}
++
+ /** 📂️ The open files of the running processes, listed at most every `openFilesMilliseconds`; `null` when they cannot be told. Windows lists nothing, as it refuses to remove an open file itself. */
+ function recentOpenFilesV1():()=>readonly string[]|null{
+  let at=-Infinity,found:readonly string[]|null=null;
+@@ -673,13 +686,15 @@
+   }
+   await ports.images?.settle();
+   const straying=new Map<string,CacheStrayPruneV1>();
++  const attachments=new Map<string,readonly string[]>();
+   for(const id of new Set(deferred.flatMap(row=>row.partition===undefined?[]:[row.partition]))){
+    const directory=partitions[id as keyof CachePartitionBudgetsV1]?.directory,path=directory===undefined?undefined:join(workspace,directory);
+    straying.set(id,path===undefined?{strays:[],faults:[]}:request.dryRun?{strays:cacheImageStraysV1(path),faults:[]}:await pruneEmptyImageStraysV1(path,{hold:resource=>ports.exclusive(resource),platform:ports.platform,quietMs:ledger.strays?.quietMs??Number.POSITIVE_INFINITY}));
++   if(path!==undefined&&straying.get(id)!.strays.length>0)attachments.set(id,await ports.attached?.(path)??[]);
+   }
+   for(const row of deferred){
+    const pruned=row.partition===undefined?undefined:straying.get(row.partition),strays=pruned?.strays??[];
+-   if(strays.length>0){const held=pruned!.holder===undefined?[]:[text("gc.held",{path:"partition:"+row.partition,holder:pruned!.holder})],message=[text("gc.unjudged",{id:row.id,partition:row.partition!,entries:[...strays,...pruned!.faults].join(", ")}),...held].join(" ");if(request.dryRun)notes[row.slot]=message;else{failed.push({target:row.id,name:row.owner,message});notes[row.slot]="";}continue;}
++   if(strays.length>0){const devices=attachments.get(row.partition!)??[];const held=pruned!.holder===undefined?[]:[text("gc.held",{path:"partition:"+row.partition,holder:pruned!.holder})],message=[text(devices.length?"gc.unjudgedAttached":"gc.unjudged",{id:row.id,partition:row.partition!,entries:[...strays,...pruned!.faults].join(", "),...devices.length?{devices:devices.join(", ")}:{}}),...held].join(" ");if(request.dryRun)notes[row.slot]=message;else{failed.push({target:row.id,name:row.owner,message});notes[row.slot]="";}continue;}
+    let answer:string|undefined;const began=Date.now(),first=row.partition===undefined?undefined:refused.get(row.partition);
+     if(first!==undefined){failed.push({target:row.id,name:row.owner,message:first});notes[row.slot]="";continue;}
+    try{answer=ports.delegate?await ports.delegate(row.owner,row.id,request.dryRun,output.language,{machine,selected:request.only!==undefined,exactSelection:request.only?.size===1&&request.only.has(row.id),reclaimBytes:request.reclaimBytes??0,signal:ports.signal}):undefined;}catch(error){if(ports.signal.aborted)throw error;const message=String((error as Error).message??error);failed.push({target:row.id,name:row.owner,message});if(row.partition!==undefined&&/\binvalid caching\.storage\./u.test(message))refused.set(row.partition,message);}finally{seconds[row.id]=(seconds[row.id]??0)+(Date.now()-began)/1000;}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+@@ -96,6 +96,7 @@
+     "gc.quiet": { "en": "Keeping {path}: touched within the last {minutes} minutes", "de": "Behalte {path}: in den letzten {minutes} Minuten benutzt" },
+     "gc.unchecked": {"en": "Not checked for {path}, because checking would write: {fact}", "de": "Für {path} nicht geprüft, weil die Prüfung schreiben würde: {fact}"},
+     "gc.unjudged": {"en": "Not judged: {id}. The image of partition {partition} is not attached and its mount point holds {entries} on the host volume. Move or remove that first.", "de": "Nicht beurteilt: {id}. Das Abbild der Partition {partition} ist nicht eingehängt und sein Einhängepunkt enthält {entries} auf dem Host-Datenträger. Zuerst verschieben oder entfernen."},
++    "gc.unjudgedAttached": {"en": "Not judged: {id}. The image of partition {partition} is attached as {devices}, not mounted, and its mount point holds {entries} on the host volume. Move or remove that, then mount the image or detach {devices}.", "de": "Nicht beurteilt: {id}. Das Abbild der Partition {partition} ist als {devices} angeschlossen, aber nicht eingehängt, und sein Einhängepunkt enthält {entries} auf dem Host-Datenträger. Das verschieben oder entfernen, dann das Abbild einhängen oder {devices} trennen."},
+     "gc.placesUnread": { "en": "Only the present short root is scanned: the list of places is missing or unreadable", "de": "Nur der bisherige kurze Stamm wird durchsucht: die Liste der Orte fehlt oder ist unlesbar" },
+     "gc.notPorted": {"en": "Not part of this plan yet: {path}", "de": "Noch nicht Teil dieses Plans: {path}"},
+     "gc.planOnly": {"en": "Keeping {path}: removal of captures is not enabled yet", "de": "Behalte {path}: das Entfernen von Abzügen ist noch nicht freigeschaltet"},

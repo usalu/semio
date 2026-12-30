@@ -1,0 +1,11 @@
+{"cases":[
+{"id":"a library-like file","kind":"repeat","bytes":3000000,"chunk":70001,"form":"compressed"},
+{"id":"exactly one piece","kind":"repeat","bytes":65536,"chunk":65536,"form":"compressed"},
+{"id":"one byte below the least size","kind":"repeat","bytes":65535,"chunk":1000,"form":"plain"},
+{"id":"one byte more than one piece","kind":"repeat","bytes":65537,"chunk":4096,"form":"compressed"},
+{"id":"exactly one batch","kind":"repeat","bytes":1048576,"chunk":1048576,"form":"compressed"},
+{"id":"noise does not shrink","kind":"noise","bytes":400000,"chunk":33333,"form":"plain"},
+{"id":"noise after a first piece that shrinks","kind":"mixed","bytes":900000,"chunk":99999,"form":"compressed"},
+{"id":"empty","kind":"repeat","bytes":0,"chunk":1,"form":"plain"},
+{"id":"no size announced","kind":"repeat","bytes":200000,"chunk":65536,"unannounced":true,"form":"plain"}
+]}

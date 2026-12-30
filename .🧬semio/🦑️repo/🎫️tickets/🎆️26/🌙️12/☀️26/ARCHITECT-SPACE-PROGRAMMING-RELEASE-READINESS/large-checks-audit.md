@@ -1,0 +1,15 @@
+# Large Checks acceptance
+
+`verify-large-checks.ts` is an opt-in acceptance against an existing packed Pages checkout, not part of the default installation or deployment. It opens the real site with the repository static host and Playwright, checks the packed bootstrap, chooses the normal Blank program picker, imports a canonical register CSV through the file chooser, exports the register and checks every imported identity. It runs Checks, requires the exact localized total, creates a separate document, reopens the original browser archive by its actual identity, and checks both the saved finding count and source identities again. English and German contexts are isolated. Any import, count, publication, timeout, or browser error fails the scenario; a timeout is not a pass.
+
+The neutral `large-checks.json` fixture specifies 2,000 distinct requirement IDs. The normal `ImportRun::sheet_row` in `🚪️io/📊️tables/🦀️.rs` constructs new records from schema defaults; `default_value` initializes arrays empty. Blank genesis has an empty title and no register records (`🧬️schema/📸️snapshot/🦀️.rs`). `validate_plugin_without_adjacency_localized` produces one `requirement.orphan` for every requirement with both link arrays empty plus `meta.empty_title`, so the expected total is 2,001. No duplicate-pair assumption enters this fixture. `large-checks.test.ts` independently loads the generated rows into SQLite with a unique primary key and counts the orphan predicate: run `20261227T020538615Z-63060-8zzpdm`, one test and four assertions passed. This independent SQL count models the documented importer defaults; it does not execute the Rust importer. The browser source-export assertion is deliberately required before the actual validation assertion.
+
+A duplicate adjacency stress fixture is not reachable through the supported CSV action: `ImportRun::adjacency` uses `ConnectAdjacency` without an index, and its diff upserts an unordered pair. Duplicate-only quadratic behavior therefore remains relevant to snapshots acquired through other supported creation or persistence paths, but this test does not claim to reproduce it. The unique requirement fixture exercises large ordinary diagnostic materialization and its saved result, not the conflict-pair algorithm. Import itself emits a mutation per row and may be slow; failures in this setup are identified as import/source verification rather than misreported as a successful Checks result.
+
+Run from the repository root with:
+
+```sh
+SEMIO_HOST_CAPACITY=off repo tools exec --light bun -- run './.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/ARCHITECT-SPACE-PROGRAMMING-RELEASE-READINESS/verify-large-checks.ts' '../programming.semio-tech.com'
+```
+
+Attempt `20261227T020523588Z-62517-em29gw` failed immediately because the checkout has no `index.html`. No real packed-browser acceptance or saved-results outcome has been observed. Rerun against an actual packed preview once available; neither target checkout nor default release scripts were modified.

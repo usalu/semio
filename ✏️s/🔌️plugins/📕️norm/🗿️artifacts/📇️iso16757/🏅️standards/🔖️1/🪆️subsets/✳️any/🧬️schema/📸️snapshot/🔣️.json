@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json",
   "title": "Iso16757Snapshot",
   "type": "object",
   "additionalProperties": false,
@@ -214,7 +214,7 @@
           "required": [
             "kind",
             "value",
-            "list_id"
+            "listId"
           ],
           "properties": {
             "kind": {
@@ -223,7 +223,7 @@
             "value": {
               "type": "string"
             },
-            "list_id": {
+            "listId": {
               "type": "string"
             }
           }
@@ -303,13 +303,13 @@
           "additionalProperties": false,
           "required": [
             "kind",
-            "target_id"
+            "targetId"
           ],
           "properties": {
             "kind": {
               "const": "reference"
             },
-            "target_id": {
+            "targetId": {
               "type": "string"
             }
           }
@@ -494,7 +494,7 @@
             },
             "description": {
               "en": "Overall, operation, access, placement and installation spaces.",
-              "de": "Gesamt-, Bedien-, Zugangs-, Einbring- und Installationsraum."
+              "de": "Gesamt-, Bedien-, Zugangs-, Einbring- und Montageraum."
             }
           }
         },
@@ -784,7 +784,13 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Type 5 evidence",
+              "de": "Typ-5-Nachweis"
+            }
+          }
         }
       },
       "x-semio-formats": [
@@ -965,7 +971,7 @@
           "required": [
             "kind",
             "rows",
-            "output_column"
+            "outputColumn"
           ],
           "properties": {
             "kind": {
@@ -980,7 +986,7 @@
                 }
               }
             },
-            "output_column": {
+            "outputColumn": {
               "type": "string"
             }
           }
@@ -991,14 +997,14 @@
           "additionalProperties": false,
           "required": [
             "kind",
-            "function_id",
+            "functionId",
             "source"
           ],
           "properties": {
             "kind": {
               "const": "script"
             },
-            "function_id": {
+            "functionId": {
               "type": "string"
             },
             "source": {
@@ -1242,6 +1248,7 @@
         },
         "siFactor": {
           "type": "number",
+          "exclusiveMinimum": 0,
           "x-semio-ui": {
             "widget": "stepper",
             "label": {
@@ -1320,7 +1327,7 @@
           "required": [
             "node",
             "translation",
-            "rotation_deg",
+            "rotationDeg",
             "child"
           ],
           "properties": {
@@ -1335,7 +1342,7 @@
               "minItems": 3,
               "maxItems": 3
             },
-            "rotation_deg": {
+            "rotationDeg": {
               "type": "array",
               "items": {
                 "type": "number"
@@ -1378,13 +1385,13 @@
           "additionalProperties": false,
           "required": [
             "node",
-            "geometry_id"
+            "geometryId"
           ],
           "properties": {
             "node": {
               "const": "reference"
             },
-            "geometry_id": {
+            "geometryId": {
               "type": "string"
             }
           }
@@ -1540,6 +1547,7 @@
         "min": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 4294967295,
           "x-semio-ui": {
             "widget": "stepper",
             "label": {
@@ -1556,6 +1564,7 @@
             "null"
           ],
           "minimum": 0,
+          "maximum": 4294967295,
           "x-semio-ui": {
             "widget": "stepper",
             "label": {
@@ -1736,7 +1745,13 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Type 5 evidence",
+              "de": "Typ-5-Nachweis"
+            }
+          }
         }
       },
       "x-semio-formats": [
@@ -1844,6 +1859,8 @@
       "properties": {
         "length": {
           "type": "integer",
+          "minimum": -128,
+          "maximum": 127,
           "x-semio-ui": {
             "widget": "stepper",
             "label": {
@@ -1856,6 +1873,8 @@
         },
         "mass": {
           "type": "integer",
+          "minimum": -128,
+          "maximum": 127,
           "x-semio-ui": {
             "widget": "stepper",
             "label": {
@@ -1868,6 +1887,8 @@
         },
         "time": {
           "type": "integer",
+          "minimum": -128,
+          "maximum": 127,
           "x-semio-ui": {
             "widget": "stepper",
             "label": {
@@ -1880,6 +1901,8 @@
         },
         "temperature": {
           "type": "integer",
+          "minimum": -128,
+          "maximum": 127,
           "x-semio-ui": {
             "widget": "stepper",
             "label": {
@@ -1980,11 +2003,9 @@
           "maxItems": 3,
           "x-semio-ui": {
             "label": {
-              "en": "Minimum occurrences",
-              "de": "Mindestanzahl"
-            },
-            "step": 1,
-            "precision": 0
+              "en": "Minimum",
+              "de": "Minimum"
+            }
           }
         },
         "max": {
@@ -1996,11 +2017,9 @@
           "maxItems": 3,
           "x-semio-ui": {
             "label": {
-              "en": "Maximum occurrences",
-              "de": "Höchstanzahl"
-            },
-            "step": 1,
-            "precision": 0
+              "en": "Maximum",
+              "de": "Maximum"
+            }
           }
         }
       },
@@ -2265,6 +2284,7 @@
         "maxSteps": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 4294967295,
           "x-semio-ui": {
             "widget": "stepper",
             "label": {
@@ -2278,6 +2298,7 @@
         "maxRecursion": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 4294967295,
           "x-semio-ui": {
             "widget": "stepper",
             "label": {
@@ -2432,7 +2453,8 @@
         },
         "quantity": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 4294967295
         }
       },
       "x-semio-formats": [
@@ -2742,11 +2764,9 @@
           "x-semio-ui": {
             "widget": "stepper",
             "label": {
-              "en": "Minimum occurrences",
-              "de": "Mindestanzahl"
-            },
-            "step": 1,
-            "precision": 0
+              "en": "Minimum",
+              "de": "Minimum"
+            }
           }
         },
         "max": {
@@ -2757,11 +2777,9 @@
           "x-semio-ui": {
             "widget": "stepper",
             "label": {
-              "en": "Maximum occurrences",
-              "de": "Höchstanzahl"
-            },
-            "step": 1,
-            "precision": 0
+              "en": "Maximum",
+              "de": "Maximum"
+            }
           }
         },
         "allowedValues": {
@@ -2788,6 +2806,18 @@
         "recognized",
         "notRecognized"
       ],
+      "x-semio-ui": {
+        "options": {
+          "recognized": {
+            "en": "Recognized",
+            "de": "Erkannt"
+          },
+          "notRecognized": {
+            "en": "Not recognized",
+            "de": "Nicht erkannt"
+          }
+        }
+      },
       "x-semio-formats": [
         "🔣️jsonschema"
       ]
@@ -2805,21 +2835,56 @@
       ],
       "properties": {
         "result": {
-          "$ref": "#/$defs/RecognitionResult"
+          "$ref": "#/$defs/RecognitionResult",
+          "x-semio-ui": {
+            "label": {
+              "en": "Recognition result",
+              "de": "Erkennungsergebnis"
+            }
+          }
         },
         "assessedClassId": {
-          "type": "string"
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "reference",
+            "label": {
+              "en": "Assessed product class",
+              "de": "Beurteilte Produktklasse"
+            },
+            "ref": {
+              "kind": "productClass"
+            },
+            "role": "value"
+          }
         },
         "assessedGeometryFingerprint": {
-          "type": "string"
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Assessed shape fingerprint",
+              "de": "Fingerabdruck der beurteilten Form"
+            }
+          }
         },
         "assessor": {
-          "type": "string"
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Assessor",
+              "de": "Prüfperson"
+            }
+          }
         },
         "assessedAt": {
           "type": "string",
           "format": "date-time",
-          "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+          "pattern": "^(?!0000)(?:[0-9]{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])|(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)|02-(?:0[1-9]|1[0-9]|2[0-8]))|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:[02468][048]|[13579][26])00)-02-29)T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]+)?Z$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Assessed at (UTC)",
+              "de": "Beurteilt am (UTC)"
+            }
+          }
         }
       }
     },
@@ -2833,7 +2898,18 @@
       ],
       "properties": {
         "geometryId": {
-          "type": "string"
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "reference",
+            "label": {
+              "en": "Geometry object",
+              "de": "Geometrieobjekt"
+            },
+            "ref": {
+              "kind": "geometryObject"
+            },
+            "role": "value"
+          }
         },
         "recognition": {
           "oneOf": [
@@ -2843,7 +2919,13 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Class recognition assessment",
+              "de": "Beurteilung der Klassenerkennung"
+            }
+          }
         }
       }
     }

@@ -1,0 +1,39 @@
+[
+  {
+    "selection": [],
+    "target": "unique"
+  },
+  {
+    "selection": [
+      "grip:a",
+      "gripKind:b"
+    ],
+    "target": "unique"
+  },
+  {
+    "selection": [
+      "grip:a",
+      "representation:split.a"
+    ],
+    "target": "split.a"
+  },
+  {
+    "selection": [
+      "representation:split.a",
+      "representation:split.b"
+    ],
+    "target": "choose"
+  },
+  {
+    "selection": [
+      "surface:foreign"
+    ],
+    "target": "unique"
+  },
+  {
+    "selection": [
+      "representation:"
+    ],
+    "target": ""
+  }
+]

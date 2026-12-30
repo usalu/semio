@@ -43,7 +43,7 @@ pub(super) fn quantity<C: CaseCatalogue>(row: &CaseRow, plan: &Plan, pose: &Case
     let (en, de) = label_of::<C>(row, &plan.key);
     let path = design_case::input_path(&row.id, &plan.key, true);
     let anchor = pose.at(plan.anchor[0], plan.anchor[1], plan.anchor[2]);
-    let name = named(&en, &de, &row.id);
+    let name = named(&en, &de, &titled::<C>(row));
     match &plan.kind {
         GripKind::Count { min, max } => Some(handle_kit::handle(HandleSpec { entity, tag: &plan.tag, kind: HandleKind::CountStepper, anchor, grip: GripStyle::Diamond, writes: vec![FieldBinding { path, map: Affine::IDENTITY, unit: unit.to_string(), quantise: Some(Quantise::Int) }], snap: SnapRule::NONE, limits: (*min, *max), name })),
         GripKind::Gauge { k, step, limits, follow } => {

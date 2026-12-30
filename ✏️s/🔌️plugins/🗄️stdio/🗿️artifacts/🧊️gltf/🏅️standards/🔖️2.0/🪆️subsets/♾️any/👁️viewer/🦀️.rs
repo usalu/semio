@@ -100,7 +100,7 @@ fn gltf_any_view_extent(_command: &GltfAnyViewCommand, _snapshot: &GltfSnapshot,
 }
 
 fn gltf_any_view_plan(command: &GltfAnyViewCommand, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], document_id: &str) -> Result<Vec<GltfViewConfigMutation>, Fault> {
-    view::plan(&command.tool, &command.args, snapshot, config, selected, document_id).unwrap_or_else(|| Err(refuse("unknown command")))
+    view::plan(&command.tool, &command.args, snapshot, config, selected, document_id, true).unwrap_or_else(|| Err(refuse("unknown command")))
 }
 
 fn gltf_any_view_reduce(

@@ -1,0 +1,7 @@
+# Fleet queue deadline investigation
+
+Historical run `20261228T180954241Z-64025-4k96jo` accepted g1-m11 and received a behind refusal, then announced a 660 s scheduler wait. It continued to report waiting until cancellation at 13m16s. The log does not prove which client source was executing or why its queue timer did not terminate that request.
+
+Current `🛰️remote-operation/🔌️client/🟦️.ts` passes both `queueMilliseconds` and `waitingMilliseconds` to `executeOffloadV1`. Its transport accumulates time in queue/requeue, preserves the timer through reconnect, and does not charge execution to that cumulative wait. Local gRPC tests in `🧪️tests/⏱️timeouts/🟦️.ts` with neutral `cumulative-wait.json` passed queued heartbeats, reassignment, and accepted execution scenarios (run `20261228T183800355Z-35126-lh07mh`). SQLite independently checks the sample queue sum. These do not reproduce the historical overrun, so blocker g1-m03-556 is not established resolved.
+
+A related, separate live issue was proven: `🔬️checkout-test/🔌️client/🟦️.ts` supplied a per-queue limit but omitted the cumulative `waitingMilliseconds`, allowing requeues to reset the limit. Added that existing option without changing execution limits. `🔬️checkout-test/🧪️tests/⏳️queued-gate/🟦️.ts` and `deadline-vectors.json` check queued and unqueued options against an Ajv-validated neutral fixture. It failed before the change (`20261228T183504032Z-28632-1akzef`) and passed after (`20261228T183522868Z-29331-mpl690`, 2 tests). No build, promotion, or peer service change was performed.

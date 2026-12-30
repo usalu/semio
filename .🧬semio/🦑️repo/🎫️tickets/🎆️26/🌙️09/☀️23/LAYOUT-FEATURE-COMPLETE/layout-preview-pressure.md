@@ -1,0 +1,7 @@
+# Layout preview scheduling under pressure
+
+An unrelated Blueprint or Preview render could replace a previously published visible card job as soon as the shared pending memory reached capacity. With two tabs alternating render turns, each could cancel the other tab’s progress before either job finished. Preview admission now preserves published preview work and an in-progress print render. It can still reclaim an older preview with no surface owner and resume as soon as a current card finishes or its last surface closes. Explicit export keeps its existing admission and resource ceiling.
+
+The portable test fixture exercises six combinations of preview or export demand, an active prior job, visible ownership and current or prior pass. The independent SQLite rule agrees with every result. The isolated Rust harness compiles the actual admission method unchanged out of the source file with only the surrounding data and disposal replaced. It reproduced the visible-card loss in `20261227T151715858Z-7081-ka84zs` and passed all six checks after the repair in `20261227T151733032Z-7701-hxq0pe`. The mounted Card Host regression additionally checks exact pending charges and verifies that removing the published owner lets the queued preview open. The mounted test remains pending a full native slot.
+
+The limited proof does not cover the interval before a surface first publishes its visible set or the rate of retry ticks while competing previews await capacity. Those belong to the render owner and browser integration acceptance.

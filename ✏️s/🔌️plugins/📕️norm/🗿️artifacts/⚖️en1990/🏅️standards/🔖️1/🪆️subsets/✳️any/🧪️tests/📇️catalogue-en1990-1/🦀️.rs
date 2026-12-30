@@ -37,7 +37,7 @@ mod subject {
             let item = cases.get(index).ok_or_else(|| format!("fixture has no case at index {index}"))?;
             let entry = item.str("entry");
             let id = item.str("id");
-            let kernel = evaluate_outcomes(&entry, &case_of(item)?)?.into_iter().flat_map(|outcome| [(format!("{}.demand", outcome.key), outcome.demand), (format!("{}.capacity", outcome.key), outcome.capacity)]).collect();
+            let kernel = evaluate_outcomes(&entry, &case_of(item)?).map_err(|refusal| refusal.to_string())?.into_iter().flat_map(|outcome| [(format!("{}.demand", outcome.key), outcome.demand), (format!("{}.capacity", outcome.key), outcome.capacity)]).collect();
             let uri = context.step_input_uris().into_iter().next().ok_or("scenario names no fixture")?;
             let fixture_path = context.input(&uri)?.display().to_string();
             let answer = run_oracle(context, &context.repo_root.join(ORACLE), &["catalogue", fixture_path.as_str()], None)?;

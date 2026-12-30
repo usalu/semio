@@ -13,19 +13,21 @@
   "selectionClassId": null,
   "selectionSeriesId": null,
   "selectionConstraints": {
-    "removed": [],
-    "inserted": [
+    "steps": [
       {
-        "index": 2,
-        "row": {
-          "id": "constraint-width-800",
-          "propertyId": "prop.width",
-          "operator": "LessThan",
-          "value": {
-            "kind": "decimal",
-            "value": 800.0
+        "inserted": {
+          "index": 2,
+          "row": {
+            "id": "constraint-width-800",
+            "propertyId": "prop.width",
+            "operator": "LessThan",
+            "value": {
+              "kind": "decimal",
+              "value": 800.0
+            }
           }
-        }
+        },
+        "removed": null
       }
     ]
   },

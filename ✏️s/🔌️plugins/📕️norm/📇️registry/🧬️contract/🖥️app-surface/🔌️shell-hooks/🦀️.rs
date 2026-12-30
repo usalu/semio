@@ -100,7 +100,7 @@ pub fn in_bottom_sheet(body: BuiltNode) -> UiAssemblyResult<BuiltNode> {
 
 /// 🗣️ The scene as the screen reader reads it: the scene list with one option per entity, in scene order, named by the same text as the viewport instances.
 pub fn scene_accessible_nodes(scene: &StructuralScene, selected: &[String], lang: Lang) -> Vec<ShellAccessibleNode> {
-    shell_nodes(viewport_nodes(scene, selected, &[], &BTreeMap::new(), lang))
+    shell_nodes(viewport_nodes(scene, selected, &[], lang))
 }
 
 /// 🎛️ The accessibility preferences of the platform as the shell last reported them (all `false` before the first report); the viewport paint reads them for forced colours, more contrast and reduced motion.
@@ -115,15 +115,20 @@ pub fn a11y_prefs_of(prefs: &ShellPlatformPrefs) -> A11yPrefs {
 
 /// 📣 Publishes the scene nodes the viewport window just lowered, for [`PluginShellHooks::accessible_nodes`].
 pub fn publish_scene_access(scene: &StructuralScene, selected: &[String], lang: Lang) {
-    publish_viewport_access("", scene, selected, &[], &BTreeMap::new(), lang);
+    publish_viewport_access("", scene, selected, &[], lang);
 }
 
 /// 📣 Publishes the viewport window of the artifact `domain`: the scene list, an option per entity and a slider per handle of the selection (value, limits and key help in the shell language).
-pub fn publish_viewport_access(domain: &str, scene: &StructuralScene, selected: &[String], handles: &[Handle], rests: &BTreeMap<String, f64>, lang: Lang) {
+pub fn publish_viewport_access(domain: &str, scene: &StructuralScene, selected: &[String], handles: &[Handle], lang: Lang) {
+    publish_resting_viewport_access(domain, scene, selected, handles, &crate::accessibility::published_nodes::rest_parameter, lang);
+}
+
+/// 📣 [`publish_viewport_access`] with each slider at the parameter `rest` gives its handle.
+pub fn publish_resting_viewport_access(domain: &str, scene: &StructuralScene, selected: &[String], handles: &[Handle], rest: &dyn Fn(&Handle) -> f64, lang: Lang) {
     let entities = scene.entities.iter().map(|drawn| (drawn.entity.id.clone(), crate::viewport3d::picking::granularity(drawn.entity.kind))).collect();
     SCENE_OPTIONS.lock().unwrap_or_else(PoisonError::into_inner).insert(domain.to_owned(), SceneOptions { entities, selected: selected.to_vec() });
     note_grips(domain, handles.iter().map(|handle| GripRef { id: handle.id.clone(), entity: handle.entity.id.clone() }).collect());
-    publish("viewport", domain, viewport_nodes(scene, selected, handles, rests, lang));
+    publish("viewport", domain, crate::accessibility::published_nodes::resting_viewport_nodes(scene, selected, handles, rest, lang));
 }
 
 /// 📣 Publishes the check rows the checks window just drew, for [`PluginShellHooks::accessible_nodes`].

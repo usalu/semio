@@ -7,6 +7,8 @@ type IconRenderLayerMapping = NonNullable<NonNullable<IconRenderRequest["drawing
 export const ICON_SOURCE_LAYER = "semio.sourceLayer";
 /** 🔖️ `userData` key under which a loaded primitive carries the index of its glTF node. */
 export const ICON_SOURCE_NODE = "semio.sourceNode";
+/** 🗃️ Marks the root of one loaded glTF instance, whose node indices are local to it. */
+export const ICON_SOURCE_ROOT = "semio.sourceRoot";
 
 /** 🎯️ One target layer with the style its mappings give it. */
 export interface TargetLayer {
@@ -19,6 +21,7 @@ export interface TargetLayer {
 export interface SourcePlacement {
   readonly target: number;
   readonly fillColor?: string;
+  readonly opacity: number;
 }
 
 /** 🧭️ Targets in order of first appearance and the placement of every source. */
@@ -46,7 +49,7 @@ export class LayerTable {
       const layer = this.targets[target]!;
       layer.color ??= mapping?.color;
       if (mapping?.width !== undefined) layer.width ??= Number((mapping.width * this.lineScale).toFixed(6));
-      placement = { target, fillColor: mapping?.fillColor };
+      placement = { target, fillColor: mapping?.fillColor, opacity: mapping?.opacity ?? 1 };
     }
     this.placements.set(source, placement);
     return placement;

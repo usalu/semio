@@ -1,0 +1,192 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧾️command-owner/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧾️command-owner/🦀️.rs
+@@ -63,8 +63,27 @@
+     pub(super) original_retired:bool,
+ }
+ 
++struct OriginalPureLoanState {
++    id: u64,
++    binding: semio_framework_job::OriginalSourceBinding,
++    decoder: (semio_framework_value::retained_clone::NativeAllocationIdentity, u64),
++}
++
++/// 🪪️ A borrowed immutable PureCommand issued only by its decoded owner.
++pub struct OriginalPureCommandLoan<'a> { owner: &'a DecodedAppCommandOwner, id: u64 }
++impl OriginalPureCommandLoan<'_> {
++    pub fn identity(&self) -> u64 { self.id }
++    pub fn fields(&self) -> (&[u8], &[u8]) {
++        match self.owner.command.as_ref() {
++            Some(AppCommand::PureCommand { command, head, .. }) => (command, head),
++            _ => unreachable!("a loan retains its original PureCommand"),
++        }
++    }
++}
++
+ pub struct DecodedAppCommandOwner {
+-    pub(in super::super) command: Option<AppCommand>,
++    pure_loan: Option<OriginalPureLoanState>,
++    command: Option<AppCommand>,
+     pub(super) close_stage: u8,
+     pub(super) archive_close: Option<PagedDocumentArchiveDecode>,
+     pub(super) original_close:Option<semio_framework_value::retirement::controlled::ControlledRetirement<AppCommand>>,
+@@ -76,11 +95,54 @@
+ 
+ impl DecodedAppCommandOwner {
+     pub fn new(command: AppCommand) -> Self {
+-        Self { command: Some(command), close_stage: 0, archive_close: None,original_close:None,archive_parent_pages:None,archive_parent_close:None }
++        Self { pure_loan: None, command: Some(command), close_stage: 0, archive_close: None,original_close:None,archive_parent_pages:None,archive_parent_close:None }
+     }
+ 
+     pub fn original_command(&self) -> Option<&AppCommand> { self.command.as_ref() }
+-    pub fn original_command_mut(&mut self) -> Option<&mut AppCommand> { self.command.as_mut() }
++    pub fn original_command_mut(&mut self) -> Option<&mut AppCommand> {
++        if self.pure_loan.is_some() { None } else { self.command.as_mut() }
++    }
++
++    /// 🎟️ Admits a single exact command witness under its original source and decoder recipient.
++    pub fn admit_pure_loan(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::retained_clone_grant_admits};
++        if !matches!(self.command.as_ref(), Some(AppCommand::PureCommand { .. })) {
++            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "pure command witness requires its decoded PureCommand owner").into());
++        }
++        let decoder = cx.native_receiving_identity().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "pure command witness requires its original decoder"))?;
++        if let Some(state) = self.pure_loan.as_ref() {
++            if !state.binding.matches(cx) || state.decoder != decoder { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "pure command witness changed its original source").into()); }
++            return Ok(true);
++        }
++        let copy = size_of::<Option<OriginalPureLoanState>>();
++        let demand = RetirementDemand { copy_bytes: copy, depth: 1, ..Default::default() };
++        if cx.should_yield() || cx.fuel_remaining() == 0 || !retained_clone_grant_admits(cx.retained_grant(), demand) { return Ok(false); }
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
++        cx.consume_fuel(1);
++        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
++        let id = NEXT.fetch_update(std::sync::atomic::Ordering::Relaxed, std::sync::atomic::Ordering::Relaxed, |id| id.checked_add(1)).map_err(|_| ValueError::literal(ValueRefusalKind::OwnershipLimit, "pure command witness identities exhausted"))?;
++        self.pure_loan = Some(OriginalPureLoanState { id, binding: semio_framework_job::OriginalSourceBinding::borrow(cx), decoder });
++        Ok(true)
++    }
++
++    /// 🧷️ Borrows only the immutable command pinned by this original source.
++    pub fn pure_loan(&self, cx: &semio_framework_job::StepContext<'_>) -> Result<OriginalPureCommandLoan<'_>, semio_framework_job::OriginalTurnFailure> {
++        use semio_framework_value::{ValueError, ValueRefusalKind};
++        let state = self.pure_loan.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "pure command witness is not admitted"))?;
++        if !state.binding.matches(cx) || cx.native_receiving_identity() != Some(state.decoder) { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "pure command witness changed its original source").into()); }
++        Ok(OriginalPureCommandLoan { owner: self, id: state.id })
++    }
++
++    /// ♻️ Returns witness custody before the decoded command may retire.
++    pub fn close_pure_loan(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::retained_clone_grant_admits};
++        let Some(state) = self.pure_loan.as_ref() else { return Ok(true) };
++        if !state.binding.matches(cx) || cx.native_receiving_identity() != Some(state.decoder) { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "pure command witness retirement changed its original source").into()); }
++        let copy = size_of::<Option<OriginalPureLoanState>>();
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !retained_clone_grant_admits(cx.retained_grant(), RetirementDemand { copy_bytes: copy, depth: 1, ..Default::default() }) { return Ok(false); }
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?; cx.consume_fuel(1);
++        self.pure_loan = None; Ok(true)
++    }
+ 
+     /// 📦️ Borrows the original paged parent owner for its exact archive-load handoff.
+     pub fn archive_parent_pages_mut(&mut self) -> Option<&mut semio_os_channel_archive_ingress::DocumentArchiveParentPages> {
+@@ -89,7 +151,7 @@
+ 
+     pub fn close_original_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         use semio_framework_value::{RetainedCloneProgress as P,retirement::{RetireOwned,controlled::ControlledRetirement},retained_clone::retained_clone_grant_admits};
+-        let grant=cx.retained_grant();if cx.retirement_should_yield(){return Ok(false)}
++        let grant=cx.retained_grant();if cx.retirement_should_yield()||self.pure_loan.is_some(){return Ok(false)}
+         if self.archive_close.is_some(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"command retirement cannot combine two active frontiers").into())}
+         if self.archive_parent_pages.is_some() && self.archive_parent_close.is_none(){
+             let bytes=size_of::<Option<semio_os_channel_archive_ingress::DocumentArchiveParentPages>>()+size_of::<Option<ControlledRetirement<semio_os_channel_archive_ingress::DocumentArchiveParentPages>>>();
+@@ -114,11 +176,11 @@
+     }
+ 
+     pub fn take_for_dispatch(&mut self) -> Option<AppCommand> {
+-        self.command.take()
++        if self.pure_loan.is_some() { None } else { self.command.take() }
+     }
+ 
+     pub fn close_step(&mut self, maximum_bytes: usize) -> (bool, usize, usize) {
+-        if self.archive_parent_pages.is_some() || self.archive_parent_close.is_some() { return (false,0,0) }
++        if self.pure_loan.is_some() || self.archive_parent_pages.is_some() || self.archive_parent_close.is_some() { return (false,0,0) }
+         if self.original_close.is_some(){return (false,0,0)}
+         let Some(command) = self.command.as_mut() else {
+             return (true, 0, 0);
+@@ -223,7 +285,7 @@
+     }
+ 
+     pub fn terminal_is_empty(&self) -> bool {
+-        self.command.is_none()&&self.original_close.is_none()&&self.archive_close.is_none()&&self.archive_parent_pages.is_none()&&self.archive_parent_close.is_none()
++        self.pure_loan.is_none()&&self.command.is_none()&&self.original_close.is_none()&&self.archive_close.is_none()&&self.archive_parent_pages.is_none()&&self.archive_parent_close.is_none()
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs
+@@ -77,7 +77,7 @@
+ #[path = "🧩️command-decode/🦀️.rs"]
+ mod command_decode;
+ use command_decode::TRANSACTION_PREPARED_OPS_MAXIMUM;
+-pub use command_decode::{DecodedAppCommandOwner, PagedAppCommandDecodeCursor};
++pub use command_decode::{DecodedAppCommandOwner, OriginalPureCommandLoan, PagedAppCommandDecodeCursor};
+ 
+ #[path = "📨️app-command/🦀️.rs"]
+ mod app_command;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+@@ -83,7 +83,7 @@
+ };
+ pub use crate::channel::{decode_document_files, encode_document_files, ChunkedReadJoin, ChunkedReadRefusal, ChunkedValue, CHUNKED_READ_BYTES, CHUNKED_READ_IDLE_COMMANDS, CHUNKED_READ_TOTAL_MAX_BYTES};
+ pub use crate::channel::{
+-    admit_guest_channel_version, CHANNEL_MISMATCH_CODE, app_frame_reply_prefix, AppFrameReplyPrefix, decode_app_frame, decode_document_archive_bytes, document_archive_of_pair, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, encode_local_interaction_query_frame_ref_into, AppCommand, AppFrame, AppEmitFrameView, AppEmitFrameWireCursor, AppEmitFrameWireProgress, ChildHeadPackEntry, ChildPackEntry, DecodedAppCommandOwner, DocumentArchiveArtifactRef,
++    admit_guest_channel_version, CHANNEL_MISMATCH_CODE, app_frame_reply_prefix, AppFrameReplyPrefix, decode_app_frame, decode_document_archive_bytes, document_archive_of_pair, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, encode_local_interaction_query_frame_ref_into, AppCommand, AppFrame, AppEmitFrameView, AppEmitFrameWireCursor, AppEmitFrameWireProgress, ChildHeadPackEntry, ChildPackEntry, DecodedAppCommandOwner, OriginalPureCommandLoan, DocumentArchiveArtifactRef,
+     AppDocumentIdentity, DocumentArchiveLoadHost, DocumentArchiveLoadOutcome, DocumentArchiveLoadRefusal, DocumentArchiveLoadState, DocumentArchiveLoadStatus, DocumentArchiveLoadStep, DocumentArchiveOwnerRef, DocumentArchivePack, document_archive_extent, record_document_archive_extent, grow_document_archive_extent, limit_document_archive_extent, document_archive_full_percent, admit_document_archive_growth, MediaExportHandleWire, MediaExportStateWire, OwnedDocumentMemberPackEntry, PagedAppCommandDecodeCursor, PresenceCommandCursor, WindowConfigPackEntry, CHANNEL_VERSION, DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS,
+ };
+ pub use crate::command::{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🦀️.rs
+@@ -115,3 +115,38 @@
+  run(&[54, 7, 4, 3, 1, 1, 0], None);
+  run(&[54, 7, 3, 3, 1, 1, 0], None);
+ }
++
++/// 🪪️ A PureCommand loan remains tied to its exact owner and is returned on cancellation.
++#[test]
++fn original_pure_command_loan_rejects_replacement_and_retires_once() {
++ let vector:serde_json::Value=serde_json::from_str(include_str!("🧫️pure-loan.json")).unwrap();
++ assert_eq!(vector["sameOwnerStable"],true);assert_eq!(vector["substituteEqualBytes"],false);assert_eq!(vector["retireOnlyAfterRelease"],true);
++ let stock=grant();let authority=RetainedCloneGrant{maximum_items:1000000,maximum_copy_bytes:268435456,..stock};
++ let mut caller=OriginalJobFixtureCaller::admit(OperationId(919),Generation(1),authority,clock,10000000,10000000);
++ caller.retain_dispatch().unwrap();let mut decoder=caller.admitted_decoder();
++ let mut one=DecodedAppCommandOwner::new(AppCommand::PureCommand{seq:1,command:vec![1,2,3],head:vec![4]});
++ let mut two=DecodedAppCommandOwner::new(AppCommand::PureCommand{seq:1,command:vec![1,2,3],head:vec![4]});
++ let mut other=DecodedAppCommandOwner::new(AppCommand::ReadDocument{seq:1});
++ let denied=RetainedCloneGrant{maximum_items:0,..stock};
++ assert!(!caller.turn_with_decoder(denied,&mut decoder,|cx|one.admit_pure_loan(cx)).unwrap());
++ assert!(one.original_command_mut().is_some());
++ caller.turn_with_decoder(stock,&mut decoder,|cx|{assert!(other.admit_pure_loan(cx).is_err());Ok(())}).unwrap();
++ for owner in [&mut one,&mut two] {while !caller.turn_with_decoder(stock,&mut decoder,|cx|owner.admit_pure_loan(cx)).unwrap() {}}
++ let id1=caller.turn_with_decoder(stock,&mut decoder,|cx|{let loan=one.pure_loan(cx)?;assert_eq!(loan.fields(),(&[1,2,3][..],&[4][..]));Ok(loan.identity())}).unwrap();
++ let id2=caller.turn_with_decoder(stock,&mut decoder,|cx|Ok(two.pure_loan(cx)?.identity())).unwrap();
++ caller.turn_with_decoder(stock,&mut decoder,|cx|{assert_eq!(one.pure_loan(cx)?.identity(),id1);Ok(())}).unwrap();
++ assert_ne!(id1,id2);assert!(one.original_command_mut().is_none());assert!(one.take_for_dispatch().is_none());assert_eq!(one.close_step(32768),(false,0,0));
++ let mut wrong=semio_framework_job::OriginalJobDecodeOwner::empty();
++ caller.turn_with_decoder(stock,&mut wrong,|cx|{assert!(one.pure_loan(cx).is_err());Ok(())}).unwrap();
++ caller.cancel().cancel_now();
++ assert!(!caller.turn_with_decoder(denied,&mut decoder,|cx|cx.with_original_retirement(|cx|one.close_pure_loan(cx))).unwrap());
++ for owner in [&mut one,&mut two] {
++  while !caller.turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|owner.close_pure_loan(cx))).unwrap() {}
++  assert!(caller.turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|owner.close_pure_loan(cx))).unwrap());
++  while !caller.turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))).unwrap() {}
++  assert!(owner.terminal_is_empty());
++ }
++ while !caller.turn_with_decoder(stock,&mut decoder,|cx|cx.with_original_retirement(|cx|other.close_original_step(cx))).unwrap() {}
++ while !decoder.terminal_is_empty(){caller.turn(stock,|cx|cx.with_original_retirement(|cx|decoder.close_on_source(cx))).unwrap();}
++ caller.retire(stock);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🧫️pure-loan.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🧫️pure-loan.json
+@@ -0,0 +1,6 @@
++{
++  "sameOwnerStable": true,
++  "substituteEqualBytes": false,
++  "retireOnlyAfterRelease": true,
++  "wrongDecoderAccepted": false
++}

@@ -1,0 +1,33 @@
+{
+  "fixtureSha256": "3a674c18bf1ef2cdf4f0b250cabcc3b16825578fd6414ff8fd71e82bbcda0bbe",
+  "product": 16976,
+  "relation": 25316,
+  "set": 25315,
+  "property": 25317,
+  "beforeToken": "IFCREAL(90.)",
+  "editInput": "9.10E1",
+  "canonicalValue": "91",
+  "afterToken": "IFCREAL(91.)",
+  "accepted": [
+    {
+      "input": "-0.",
+      "canonical": "-0"
+    },
+    {
+      "input": "5e-324",
+      "canonical": "5e-324"
+    },
+    {
+      "input": "+1.250",
+      "canonical": "1.25"
+    }
+  ],
+  "refused": [
+    "1e309",
+    "1e-999",
+    "NaN",
+    "Infinity",
+    "1,5",
+    ".5"
+  ]
+}

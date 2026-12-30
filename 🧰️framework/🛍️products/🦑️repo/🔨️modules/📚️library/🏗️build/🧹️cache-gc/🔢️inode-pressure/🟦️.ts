@@ -1,3 +1,4 @@
+import {requireNoWorkV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🛟️work/🟦️.ts";
 import {lstatSync,readFileSync,realpathSync,statSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {isAbsolute,resolve,sep} from "node:path";
@@ -54,6 +55,7 @@ export function inodePressureBoundaryV1(target:InodePressureV1,base:string,unit:
 
 /** 🧹️ Removes one bounded same-device unit through the original descriptor-owned parent and entries. */
 export async function removeInodePressureUnitV1(input:Readonly<{unit:string;device:string;boundary:InodeBoundaryV1;signal:AbortSignal;maximumEntries:number;progress():Promise<void>}>):Promise<void>{
+ requireNoWorkV1(input.unit);
  if(!Number.isSafeInteger(input.maximumEntries)||input.maximumEntries<1)throw refuseBuildV1("invalid","cache-gc.bounded-inode-entry-limit-required");
  const {dirname,basename}=await import("node:path"),parent=dirname(input.unit),name=basename(input.unit);let count=0;
  const check=()=>{input.signal.throwIfAborted();input.boundary();};

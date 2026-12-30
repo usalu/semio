@@ -7,6 +7,7 @@ import {casReserveBytesV1,type CasPartitionV1} from "../../🌡️partition/🟦
 import {CAS_POLICY_V1} from "../../🧬️schema/🟦️.ts";
 import {casPinDirectoryV1,casPinnedBytesSinceV1,pinCasV1} from "../../📌️pins/🟦️.ts";
 import {casObjectPathV1} from "../../🗃️store/🟦️.ts";
+import {CAS_ADMISSION_V1,casWriteReserveBytesV1} from "../../⚖️budget/🟦️.ts";
 import {CasCapRefusalV1,casEnforceTickV1,createCasGuardV1,resetCasGuardsV1} from "../🟦️.ts";
 
 const GiB=2**30,directories:string[]=[];
@@ -42,6 +43,26 @@ test("the incident of the fan-out: a store pinned over its cap with nothing coll
  for(const size of [0,4096,262144]){const verdict=await guard.admit(size);expect(verdict.action).toBe("collect-background");}
  expect(Date.now()-began).toBeLessThan(2000);
  await expect(guard.admit(262145)).rejects.toBeInstanceOf(CasCapRefusalV1);
+});
+
+test("the sources of a running check may use the last 512 MiB of the reserve, all of them together, and a result never does: 100 MiB under the floor a leased write passes and a result does not, 513 MiB under it neither, whatever the store holds",async()=>{
+ const MiB=2**20,model="import json,sys\nr,h,a,rows=json.load(sys.stdin)\nprint(json.dumps([f-i>=(max(int(r*h),r-a) if t else r) for f,i,t in rows]))",rows:[number,number,boolean][]=[];
+ for(const under of [-1,0,100,500,511,512,513,2048])for(const incoming of [1,40])for(const transient of [true,false])rows.push([reserve-under*MiB,incoming*MiB,transient]);
+ const admitted=async(under:number,transient:boolean,incoming=MiB)=>{resetCasGuardsV1();return guardOf(store(0),reserve-under*MiB,[]).admit(incoming,undefined,transient).then(()=>true,error=>{expect(error).toBeInstanceOf(CasCapRefusalV1);return false;});};
+ expect([await admitted(100,true),await admitted(100,false),await admitted(513,true),await admitted(513,false)]).toEqual([true,false,false,false]);
+ let under=0;
+ for(let pack=0;pack<20;pack++)if(await admitted(under,true,40*MiB))under+=40;
+ expect(under,"twenty writes of 40 MiB: together no more than the allowance").toBe(480);
+ const ours=rows.map(([free,incoming,transient])=>free-incoming>=casWriteReserveBytesV1(reserve,transient));
+ const python=Bun.spawnSync(["python3","-I","-c",model],{stdin:Buffer.from(JSON.stringify([reserve,CAS_ADMISSION_V1.hardFloorShare,CAS_ADMISSION_V1.transientReserveBytes,rows]))});
+ expect(JSON.parse(python.stdout.toString())).toEqual(ours);
+ expect(casWriteReserveBytesV1(600*MiB,true),"a small reserve keeps its hard floor").toBe(300*MiB);
+},60000);
+
+test("the lowered line holds for a leased write also while the store holds less than its cap: 100 MiB under the floor it passes, 513 MiB under it does not",async()=>{
+ const admitted=async(under:number)=>{const root=mkdtempSync(join(tmpdir(),"cas-guard-small-"));directories.push(root);mkdirSync(join(root,"v1"),{recursive:true});writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,bytes:2**29,atMs:Date.now()}));resetCasGuardsV1();
+  return createCasGuardV1({root,refuseOverCap:true,partition:()=>partitionAt(reserve-under*2**20),usage:async()=>2**29}).admit(2**20,undefined,true).then(()=>true,error=>{expect(error).toBeInstanceOf(CasCapRefusalV1);return false;});};
+ expect([await admitted(100),await admitted(513)]).toEqual([true,false]);
 });
 
 test("control data is refused below half the reserve like everything else: the hard floor holds",async()=>{
@@ -105,13 +126,13 @@ test("an over-cap write with refuseOverCap is refused while a shared sweep is in
  test("pin changes since a census are counted once and bounded",async()=>{
  const root=mkdtempSync(join(tmpdir(),"cas-guard-pin-bound-"));directories.push(root);
  const digests=["a".repeat(64),"b".repeat(64)];
- for(const [index,digest] of digests.entries()){const path=casObjectPathV1(root,digest,CAS_POLICY_V1.fanOutHexLength);mkdirSync(join(path,".."),{recursive:true});writeFileSync(path,Buffer.alloc(index===0?3:5));}
+ for(const [index,digest] of digests.entries()){const path=casObjectPathV1(root,digest,CAS_POLICY_V1.fanOutHexLength);mkdirSync(join(path,".."),{recursive:true});writeFileSync(path,Buffer.alloc(index===0?4096:8192,1));}
  const now=Date.now(),known=new Set(["known"]);
  await pinCasV1(root,CAS_POLICY_V1,"known",[digests[0]!],600000,now);
  const path=join(casPinDirectoryV1(root),"known.json");utimesSync(path,(now-10000)/1000,(now-10000)/1000);
  expect(await casPinnedBytesSinceV1(root,CAS_POLICY_V1,now-5000,known,now,100)).toBe(0);
  await pinCasV1(root,CAS_POLICY_V1,"known",digests,600000,now);
  await pinCasV1(root,CAS_POLICY_V1,"new",[digests[0]!],600000,now);
- expect(await casPinnedBytesSinceV1(root,CAS_POLICY_V1,now-5000,known,now,100)).toBe(8);
- expect(await casPinnedBytesSinceV1(root,CAS_POLICY_V1,now-5000,known,now,6)).toBe(6);
+ expect(await casPinnedBytesSinceV1(root,CAS_POLICY_V1,now-5000,known,now,100000)).toBe(12288);
+ expect(await casPinnedBytesSinceV1(root,CAS_POLICY_V1,now-5000,known,now,6000)).toBe(6000);
  });

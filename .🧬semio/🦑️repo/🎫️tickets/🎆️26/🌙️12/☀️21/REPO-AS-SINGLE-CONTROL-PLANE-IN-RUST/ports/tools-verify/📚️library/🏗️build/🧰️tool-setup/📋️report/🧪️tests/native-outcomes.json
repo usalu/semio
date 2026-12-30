@@ -1,0 +1,22 @@
+{
+  "limitMilliseconds": 3000,
+  "timeoutLimitMilliseconds": 300,
+  "versions": [
+    { "name": "a matching version", "id": "go", "pin": "1.2.3", "script": "echo go version go1.2.3 host", "status": "ok", "found": "1.2.3" },
+    { "name": "another version", "id": "go", "pin": "1.2.3", "script": "echo go version go1.4.0 host", "status": "differs", "found": "1.4.0" },
+    { "name": "an answer without a version", "id": "go", "pin": "1.2.3", "script": "echo unexpected", "status": "failed", "found": null },
+    { "name": "a failing tool", "id": "go", "pin": "1.2.3", "script": "echo broken >&2; exit 3", "status": "failed", "found": null },
+    { "name": "a tool that never answers", "id": "go", "pin": "1.2.3", "script": "exec sleep 30", "timeout": true, "status": "failed", "found": null },
+    { "name": "a tool that is not installed", "id": "go", "pin": "1.2.3", "script": null, "status": "missing", "found": null }
+  ],
+  "hooks": [
+    { "name": "the hook accepts", "id": "claude-cli", "pin": "2.0.0", "script": "echo present", "status": "ok", "found": "2.0.0" },
+    { "name": "the hook refuses", "id": "claude-cli", "pin": "2.0.0", "script": "echo absent; exit 1", "status": "missing", "found": null },
+    { "name": "the hook never answers", "id": "claude-cli", "pin": "2.0.0", "script": "exec sleep 30", "timeout": true, "status": "failed", "found": null }
+  ],
+  "bounded": [
+    { "name": "order is the table order", "width": 4, "delaysMilliseconds": [60, 5, 30, 1, 20, 1] },
+    { "name": "one at a time", "width": 1, "delaysMilliseconds": [10, 1, 5] },
+    { "name": "nothing to do", "width": 4, "delaysMilliseconds": [] }
+  ]
+}

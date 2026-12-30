@@ -61,6 +61,7 @@
           "weldLength": null,
           "weldFu": null,
           "weldGrade": null,
+          "actions": null,
           "category": null,
           "frictionMu": null,
           "preloadForce": null,
@@ -106,7 +107,8 @@
           "baseLeverRight": null,
           "beamWebThickness": null,
           "beamWebFy": null,
-          "weldForceLongitudinal": null
+          "weldForceLongitudinal": null,
+          "weldForceTransverse": 1.5
         }
       }
     ]
@@ -280,7 +282,7 @@
     "moved": [],
     "modified": []
   },
-"fastenedJoints": {
+  "fastenedJoints": {
     "removed": [],
     "inserted": [],
     "moved": [],

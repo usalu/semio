@@ -1,0 +1,3 @@
+# Guest throughput comparison at 02:45
+
+Current owner 20261228T021002755Z-77183-i1x5j4 recorded 23 processed and 8 reused at four minutes, versus prior 20261227T153553877Z-10815-ccp5w3 at 502 processed and 367 reused at the same reported stage time. Current logs show repeated per-unit memory growth waits; the latest requested 268 MB while pressure was raised and four requests were ahead (20261228T024528992Z-12998-abnasn; 20261228T024540759Z-13602-her1sx). The reuse ratios differ, but the current log has no unit-miss diagnostic yet, so the exact cache-key or scheduler cause is not established. Continue the existing owner under normal admission; no safe placement or policy change was evidenced. No jobs or cache mutations were started.

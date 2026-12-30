@@ -1,0 +1,94 @@
+[
+  {
+    "valid": true,
+    "event": {
+      "kind": "fork-property",
+      "product": "246",
+      "relation": "357",
+      "set": "332",
+      "property": "323",
+      "newProperty": "715300",
+      "membersBefore": [
+        "323",
+        "329",
+        "330",
+        "331",
+        "688"
+      ],
+      "before": "Generic 150mm - Filled",
+      "after": "local multi-member"
+    }
+  },
+  {
+    "valid": true,
+    "event": {
+      "kind": "fork-property",
+      "product": "246",
+      "relation": "357",
+      "set": "332",
+      "property": "688",
+      "newProperty": "715301",
+      "membersBefore": [
+        "715300",
+        "329",
+        "330",
+        "331",
+        "688"
+      ],
+      "before": "Street",
+      "after": "second in same set"
+    }
+  },
+  {
+    "valid": false,
+    "event": {
+      "kind": "fork-property",
+      "product": "246",
+      "relation": "357",
+      "set": "332",
+      "property": "323",
+      "newProperty": "715300",
+      "membersBefore": [
+        "323",
+        "323"
+      ],
+      "before": "Generic 150mm - Filled",
+      "after": "local multi-member"
+    }
+  },
+  {
+    "valid": false,
+    "event": {
+      "kind": "fork-property",
+      "product": "246",
+      "relation": "357",
+      "set": "332",
+      "property": "323",
+      "newProperty": "715300",
+      "membersBefore": [],
+      "before": "Generic 150mm - Filled",
+      "after": "local multi-member"
+    }
+  },
+  {
+    "valid": false,
+    "event": {
+      "kind": "fork-property",
+      "product": "246",
+      "relation": "357",
+      "set": "332",
+      "property": "323",
+      "newProperty": "715300",
+      "membersBefore": [
+        "323",
+        "329",
+        "330",
+        "331",
+        "688"
+      ],
+      "before": "Generic 150mm - Filled",
+      "after": "local multi-member",
+      "unexpected": true
+    }
+  }
+]

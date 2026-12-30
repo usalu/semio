@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/remove-embedded-wall/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/remove-embedded-wall/schema.json",
   "title": "RemoveEmbeddedWall",
   "type": "object",
   "additionalProperties": false,
@@ -20,11 +20,11 @@
         "role": "value",
         "label": {
           "en": "Embedded wall",
-          "de": "Eingespannte Wand"
+          "de": "Eingebettete Wand"
         },
         "description": {
           "en": "Zero-based position of the embedded wall in its list.",
-          "de": "Nullbasierte Position von Eingespannte Wand in der Liste."
+          "de": "Nullbasierte Position von Eingebettete Wand in der Liste."
         },
         "step": 1,
         "precision": 0,

@@ -1,0 +1,24 @@
+{
+  "row": {
+    "entered": 550.0,
+    "kelvin": 823.15,
+    "en": "θ_a=550 °C",
+    "de": "θ_a=550 °C",
+    "criticalCelsius": 584.6653,
+    "utilisation": 0.940709225,
+    "exceedance": {
+      "entered": 900.0,
+      "utilisation": 1.539342369
+    }
+  },
+  "catalogue": {
+    "entry": "C93-13",
+    "steelCelsius": 828.17,
+    "criticalCelsius": 647.76,
+    "utilisation": 1.2785
+  },
+  "remedy": {
+    "entered": 750.0,
+    "check": "en1993.1-2.4.2.3.int.fire-1"
+  }
+}

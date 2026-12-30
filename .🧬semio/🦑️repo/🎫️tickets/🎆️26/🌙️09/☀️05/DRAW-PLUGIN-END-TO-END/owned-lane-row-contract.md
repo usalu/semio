@@ -1,0 +1,7 @@
+# Mounted raster lane contract fixture
+
+The separate `📦owned-lane/🧪️row-segments.rs` native fixture exercises the real funded `OwnedLane` with deterministic JSON rows, escaped and Unicode IDs, a changed first URI length, and large unchanged later rows. It checks full byte coverage and UTF-8 boundaries, whole-lane FNV, independent `WindowResource` segment digests, unchanged later segment bytes and digests, and the renderer fixed-page count bound. `serde_json` independently parses the original rows. Two longer rows check fixed fallback when alignment cannot fit the page budget; a zero-row budget and insufficient vector capacity exercise fixed behavior and admission refusal.
+
+The fixture is authored but has not been compiled or run: this task explicitly excludes a compiler, and the owner is integrating the test module hook. It does not establish a production build or browser result. The existing ticket neutral segmentation benchmark describes an unconstrained upper bound; this native fixture tests the renderer shared-page budget.
+
+The focused `🗣️Interpreter/🧪️tests/🚚️surface-scene-lanes/raster-shift.test.ts` exercises the real `SceneLaneResourceReader` using ordinal-derived owner keys. Inserting a new fragment moves the two existing raster fragments to later ordinals; the reader requests only the changed and inserted fragments, refuses forged content, and reconstructs exact JSON. `repo tools exec --light bun -- test` with its exact `./`-prefixed path passed: 1 test, 12 assertions. This is a reader-level test, not a mounted browser run.

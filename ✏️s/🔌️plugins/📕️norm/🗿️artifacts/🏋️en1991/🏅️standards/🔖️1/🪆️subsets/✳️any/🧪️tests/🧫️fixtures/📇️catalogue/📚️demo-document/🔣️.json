@@ -139,6 +139,7 @@
  "assumedHNet": 25000.0,
  "fireCompartmentArea": 100.0,
  "fireCompartmentHeight": 3.0,
+ "fireEnclosingArea": 320.0,
  "fireOpeningFactor": 0.04,
  "fireThermalInertia": 1160.0,
  "fireOccupancy": "office",
@@ -709,7 +710,7 @@
     },
     {
      "id": "provided_tie",
-     "value": 80000.0
+     "value": 160000.0
     },
     {
      "id": "psi",
@@ -2309,12 +2310,20 @@
    "entryId": "E2.18.1",
    "numbers": [
     {
+     "id": "rail_aero_edge",
+     "value": 2.0
+    },
+    {
      "id": "rail_aero_end",
      "value": 8.0
     },
     {
      "id": "rail_aero_q",
      "value": 700.0
+    },
+    {
+     "id": "rail_aero_q_other",
+     "value": 0.0
     }
    ],
    "texts": [
@@ -2341,6 +2350,10 @@
     {
      "id": "rail_aero_q",
      "value": 500.0
+    },
+    {
+     "id": "rail_aero_q_other",
+     "value": 0.0
     }
    ],
    "texts": []
@@ -2859,6 +2872,10 @@
     {
      "id": "silo_delta_cooling",
      "value": 35.0
+    },
+    {
+     "id": "silo_solid_poisson",
+     "value": 0.3
     },
     {
      "id": "silo_unloading_modulus",

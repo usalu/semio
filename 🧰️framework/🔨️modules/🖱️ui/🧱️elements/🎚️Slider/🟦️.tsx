@@ -273,7 +273,8 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
 
   const displayValue = _values[0] ?? range.min;
   const displays = displayFactor != null || precision != null;
-  const numericText = uiNumberLocaleText(displays ? uiNumberDisplayText(displayValue, displayFactor, precision) : formatNumber(displayValue), i18n.language);
+  const rawNumericText = displays ? uiNumberDisplayText(displayValue, displayFactor, precision) : formatNumber(displayValue);
+  const numericText = i18n.language ? uiNumberLocaleText(rawNumericText, i18n.language) : rawNumericText;
   const readout = formatDisplayValue?.(displayValue) ?? numericText;
   const labelText = unit ? `${readout} ${unit}` : readout;
   const spoken = (value: number): number => (displayFactor == null ? value : Number(formatUiNumber(value * displayFactor)));

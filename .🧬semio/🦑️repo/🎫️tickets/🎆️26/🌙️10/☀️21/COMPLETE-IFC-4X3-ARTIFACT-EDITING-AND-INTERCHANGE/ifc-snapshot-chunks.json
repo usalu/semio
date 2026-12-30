@@ -1,0 +1,1 @@
+{"maxChunkBytes":16384,"largeStringUnits":40000,"cases":["identity","cycles","unicode","sparse","numeric","abort","terrain"]}

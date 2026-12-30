@@ -1,0 +1,14 @@
+{
+  "shot": [128, 128],
+  "stockCenter": [-0.5, 0, 0],
+  "cutterCenter": [0.5, 0, 0],
+  "separatedCenter": [1.05, 1.05, 1.05],
+  "zoom": 40,
+  "rimRadiusSquared": 0.75,
+  "stockColor": [0, 0.8, 0, 1],
+  "cutterColor": [0.8, 0, 0, 1],
+  "cavity": [64, 64],
+  "stock": [101, 64],
+  "outside": [111, 64],
+  "sectionSamples": [[24, 64, 255], [64, 64, 0]]
+}

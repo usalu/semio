@@ -1,0 +1,12 @@
+# Linear retained run and canvas review
+
+- **Editor loses linear placement display when the run ends.** `✏️editor/🎭️modes/✏️edit/🛠️tools/🪺️nest/🏃️job/🦀️.rs` lines 228–244 emits no layout operations in linear mode. `tools/🪺️nest/🦀️.rs` lines 99–103 filters finalized runs. `✏️editor/🪛️artifact-editor/🦀️.rs` lines 102–104 therefore supplies no linear marks and `🖼️scene/🎨️paint/🦀️.rs` lines 163–175 paints no solved elements. The viewer separately computes a preview, but the edit canvas has no equivalent fallback.
+- **Moving a linear element does not visually follow the pointer.** `artifact-editor/🦀️.rs` lines 85–89 substitutes a transient edited document, but line 103 still supplies the previous run result. `paint/🦀️.rs` lines 163–168 applies that old transform, so the pinned-distance edit is not reflected until a new result arrives after release. Curve vertex drags have the same stale transformed-result mismatch.
+- **Selection and rendered partial result use different sources.** `🖼️scene/🦀️.rs` lines 405–425 synchronously computes a complete `linear::preview`, while `artifact-editor/🦀️.rs` lines 92–104 renders only the active job payload. `✏️editor/🧭️dispatch/🦀️.rs` line 493 invokes this hit test: it can select an element that has not yet been published or is not visible, and the full solve is blocking. `linear_pin` and `linear_drag` also recompute the full result at dispatch lines 366–397.
+- **Unrelated committed edits restart linear progress.** `job/🦀️.rs` lines 313–318 always constructs a new `LinearSolve` from the rebound base, even when `rules.linear` did not change. The retained job loses its partial result and work count; an unrelated edit on a large plan forces recomputation.
+
+## Payload path
+
+For rendering, `artifact-editor/🦀️.rs` lines 130–131 reads `doc.original_tool_run()`, `tools/🪺️nest/🦀️.rs` lines 99–103 decodes its JSON payload, and `artifact-editor/🦀️.rs` lines 92–104 passes its live rows and linear result to `Marks`; layout render sends those to scene painting. For retained commands, `✏️editor/🧾️command-enum/🦀️.rs` lines 609–620 obtains `context.original_tool_run()`, decodes it through `preview_for_action`, then passes only `displayed_rows()` into `Session.preview`. Linear selection instead calls the independent full solve above. `interaction_topology` uses the geometric preview at artifact-editor lines 267–271.
+
+This review is static; no native execution was started.

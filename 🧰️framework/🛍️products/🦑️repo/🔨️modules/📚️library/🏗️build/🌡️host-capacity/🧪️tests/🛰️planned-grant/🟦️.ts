@@ -22,6 +22,8 @@ import cases from "./🧫️fixtures/🔣️.json" with {type:"json"};
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"pg-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
+/** 📈️ The ramp of a request that must count with its whole reservation from its first second: no longer than the look-ahead of the policy, which charges a younger ramp only for what it reaches in that time. */
+const grown=policy.memory.rampLookaheadMilliseconds!;
 const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:cases.host.cores,totalMegabytes:cases.host.totalMegabytes,availableMegabytes:cases.host.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
 const sample=async()=>({host:host(),swappedOutMegabytes:0});
 const strip=(args:readonly string[])=>args.filter(argument=>!argument.startsWith("--tool")&&!argument.startsWith("--workers"));
@@ -34,9 +36,8 @@ for(const item of cases.dependencyWait.cases)test(`planned dependency phase: ${i
  database.close();
  expect([Boolean(oracle.waits),Boolean(oracle.upgrades)]).toEqual([item.waits,item.upgrades]);
  const workspace=fresh(),directory=fresh(),environment:NodeJS.ProcessEnv={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"};
- const leasePartition=repositoryCachePartitionDirectoryV1(workspace,"leases"),leaseDirectory=repositoryLeaseDirectoryV1(workspace);
+ const leaseDirectory=repositoryLeaseDirectoryV1(workspace);
  mkdirSync(leaseDirectory,{recursive:true});
- mkdirSync(join(leasePartition,"fixed.dir"));
  const access={directory:leaseDirectory,resource:nativeDirectorySharedReadResourceV1(repositoryCachePartitionDirectoryV1(workspace,"dependencies")),mode:"exclusive" as const,signal:AbortSignal.timeout(10000)};
  const writer=await acquireQueuedResourceLease({...access,owner:"dependency-fixture"});
  const queued=Promise.withResolvers<void>();
@@ -45,7 +46,7 @@ for(const item of cases.dependencyWait.cases)test(`planned dependency phase: ${i
  const unregister=onLeaseQueueNoticeV1(notice=>{if(notice.resource===access.resource){waited=true;queued.resolve();}});
  const itemArgs=cases.runs[1]!.args,ports={directory,policy,strip,sample,plannedByService:true,observe:async()=>45,write:()=>undefined,exitCode:()=>0};
  const releasePeer=Promise.withResolvers<void>(),readyPeer=Promise.withResolvers<void>(),peerCancellation=new AbortController();
- const peer=item.waits&&item.upgrades?withHostCapacityV1({directory,policy,sample,control:{...control(),signal:peerCancellation.signal},environment:{LANG:"en_US.UTF-8"},write:()=>undefined,request:{id:newHostCapacityIdV1(),operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:cases.dependencyWait.peerMegabytes,perJobMegabytes:0,cpuPerJob:1}},async()=>{readyPeer.resolve();await releasePeer.promise;}):undefined;
+ const peer=item.waits&&item.upgrades?withHostCapacityV1({directory,policy,sample,control:{...control(),signal:peerCancellation.signal},environment:{LANG:"en_US.UTF-8"},write:()=>undefined,request:{id:newHostCapacityIdV1(),operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:cases.dependencyWait.peerMegabytes,perJobMegabytes:0,cpuPerJob:1,rampMilliseconds:grown}},async()=>{readyPeer.resolve();await releasePeer.promise;}):undefined;
  try{
   if(peer)await Promise.race([readyPeer.promise,peer,Bun.sleep(4000).then(()=>{throw Error("Peer could not take fixture capacity");})]);
   await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"planned-capacity-test",maximumElapsedMilliseconds:10000},{},Date.now()),async original=>{
@@ -212,7 +213,7 @@ test("a bounded projection fits beside a blocked execution request and releases 
  const cancellation=new AbortController(),ports={directory,policy,tool:"semio",strip,sample,observe:async()=>0,write:()=>undefined,exitCode:()=>0};
  const waiting=Promise.withResolvers<void>(),cancelled=new Error("fixture execution cancelled");
  const [plan]=cases.projection.cases;
- await withHostCapacityV1({...ports,request:{id:newHostCapacityIdV1(),operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:cases.projection.blockerMegabytes,perJobMegabytes:0,cpuPerJob:1},control:control(),environment},async ()=>{
+ await withHostCapacityV1({...ports,request:{id:newHostCapacityIdV1(),operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:cases.projection.blockerMegabytes,perJobMegabytes:0,cpuPerJob:1,rampMilliseconds:grown},control:control(),environment},async ()=>{
   const execution=withBuildCapacityV1(["run","leaf:test","--parallel=1"],{...environment},async()=>{throw Error("Execution did not fit");},{...ports,control:{...control(),signal:cancellation.signal},write:line=>{if(line.includes("waiting"))waiting.resolve();}});
   const verdict=execution.catch(error=>error);
   try{

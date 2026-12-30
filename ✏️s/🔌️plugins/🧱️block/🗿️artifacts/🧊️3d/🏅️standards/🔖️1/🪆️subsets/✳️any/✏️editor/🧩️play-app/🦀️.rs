@@ -313,10 +313,10 @@ impl ArtifactEditor for Block3dPlayApp {
             "patchRepresentation" => {
                 Ok(Block3dCommand::PatchRepresentation(patch_representation::PatchRepresentation { id: str_field("id").unwrap_or_default(), field: str_field("field").unwrap_or_default(), value: str_field("value").unwrap_or_default() }))
             }
-            "exportSnapshot" => Ok(Block3dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: str_field("format").unwrap_or_default() })),
+            "exportSnapshot" => Ok(Block3dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: str_field("format").unwrap_or_default(), retained_zip_transport: match args.as_ref().and_then(|value| value.get("retainedZipTransport")) { None | Some(Value::Null) => None, Some(value) => Some(value.as_str().ok_or_else(|| Fault::from("invalid-catalog-transport"))?.to_string()) } })),
             "openImportSnapshot" => Ok(Block3dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {})),
             "openImportBrep" => Ok(Block3dCommand::OpenImportBrep(crate::open_import_brep::OpenImportBrep {})),
-            "exportBrepSource" => Ok(Block3dCommand::ExportBrepSource(crate::export_brep_source::ExportBrepSource {})),
+            "exportBrepSource" => Ok(Block3dCommand::ExportBrepSource(crate::export_brep_source::ExportBrepSource { retained_byte_range_transport: match args.as_ref().and_then(|value| value.get("retainedByteRangeTransport")) { None | Some(Value::Null) => None, Some(value) => Some(value.as_str().ok_or_else(|| Fault::from("invalid-range-transport"))?.to_string()) } })),
             "exportPuzzleCatalog" => Ok(Block3dCommand::ExportPuzzleCatalog(crate::export_puzzle_catalog::ExportPuzzleCatalog { retained_zip_transport: match args.as_ref().and_then(|value| value.get("retainedZipTransport")) { None | Some(Value::Null) => None, Some(value) => Some(value.as_str().ok_or_else(|| Fault::from("invalid-catalog-transport"))?.to_string()) } })),
             "importSnapshot" => Ok(Block3dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: str_field("name").unwrap_or_default(), payload: str_field("payload").unwrap_or_default() })),
             "openImportMesh" => Ok(Block3dCommand::OpenImportMesh(open_import_mesh::OpenImportMesh {})),
@@ -415,7 +415,7 @@ impl ArtifactEditor for Block3dPlayApp {
                 doc.snapshot,
                 cfg.snapshot,
                 block3d_render_window_id(view_state),
-                view_state.active_utility_id.as_deref().unwrap_or(BLOCK3D_UTILITY_SELECT),
+                view_state.window_utility(None).unwrap_or(BLOCK3D_UTILITY_SELECT),
                 None,
                 &Default::default(),
                 labels,
@@ -444,7 +444,7 @@ impl ArtifactEditor for Block3dPlayApp {
                 doc.snapshot,
                 cfg.snapshot,
                 block3d_render_window_id(view_state),
-                view_state.active_utility_id.as_deref().unwrap_or(BLOCK3D_UTILITY_SELECT),
+                view_state.window_utility(None).unwrap_or(BLOCK3D_UTILITY_SELECT),
                 preview,
                 &block3d_marks(interaction),
                 block3d_labels(view_state),

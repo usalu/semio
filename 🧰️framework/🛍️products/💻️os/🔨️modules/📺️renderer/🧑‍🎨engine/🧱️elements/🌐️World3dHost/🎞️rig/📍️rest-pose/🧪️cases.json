@@ -7,21 +7,31 @@
   {
     "payload": "{}",
     "locale": "en",
-    "expected": "Rig animation, lights, cameras and material variants are not applied. The rest pose is shown."
+    "expected": "Showing the rest pose. Animation, embedded lights and cameras are not active. The animation data cannot be read."
   },
   {
     "payload": "{}",
     "locale": "de-CH",
-    "expected": "Rig-Animationen, -Lichter, -Kameras und Materialvarianten werden nicht angewendet. Die Ruheposition wird angezeigt."
+    "expected": "Die Ruhepose wird angezeigt. Animation, eingebettete Lichter und Kameras sind nicht aktiv. Die Animationsdaten sind nicht lesbar."
   },
   {
     "payload": "",
     "locale": "en",
-    "expected": "Rig animation, lights, cameras and material variants are not applied. The rest pose is shown."
+    "expected": "Showing the rest pose. Animation, embedded lights and cameras are not active."
   },
   {
     "payload": "{}",
     "locale": "",
-    "expected": "Rig animation, lights, cameras and material variants are not applied. The rest pose is shown. | Rig-Animationen, -Lichter, -Kameras und Materialvarianten werden nicht angewendet. Die Ruheposition wird angezeigt."
+    "expected": "Showing the rest pose. Animation, embedded lights and cameras are not active. The animation data cannot be read. | Die Ruhepose wird angezeigt. Animation, eingebettete Lichter und Kameras sind nicht aktiv. Die Animationsdaten sind nicht lesbar."
+  },
+  {
+    "payload": "{\"nodes\":[]}",
+    "locale": "en",
+    "expected": "Showing the rest pose. Animation, embedded lights and cameras are not active."
+  },
+  {
+    "payload": "{",
+    "locale": "de",
+    "expected": "Die Ruhepose wird angezeigt. Animation, eingebettete Lichter und Kameras sind nicht aktiv. Die Animationsdaten sind nicht lesbar."
   }
 ]

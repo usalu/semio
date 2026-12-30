@@ -1,0 +1,167 @@
+[
+  {
+    "name": "rel43 style memory refusal",
+    "change": "none",
+    "retry": true
+  },
+  {
+    "name": "canceled",
+    "change": "cancel",
+    "retry": false
+  },
+  {
+    "name": "foreign candidate",
+    "change": "foreign",
+    "retry": false
+  },
+  {
+    "name": "no run record",
+    "change": "missing-run",
+    "retry": false
+  },
+  {
+    "name": "missing output",
+    "change": "missing-output",
+    "retry": false
+  },
+  {
+    "name": "missing snapshot",
+    "change": "missing-snapshot",
+    "retry": false
+  },
+  {
+    "name": "invalid snapshot",
+    "change": "invalid-snapshot",
+    "retry": false
+  },
+  {
+    "name": "no refusal provenance",
+    "change": "missing-refusal",
+    "retry": false
+  },
+  {
+    "name": "wrong capacity",
+    "change": "wrong-cap",
+    "retry": false
+  },
+  {
+    "name": "outer grant admitted",
+    "change": "admitted",
+    "retry": false
+  },
+  {
+    "name": "compiler began",
+    "change": "compiler",
+    "retry": false
+  },
+  {
+    "name": "assembly began",
+    "change": "assembly",
+    "retry": false
+  },
+  {
+    "name": "failed capture present",
+    "change": "capture",
+    "retry": false
+  },
+  {
+    "name": "site exists",
+    "change": "site",
+    "retry": false
+  },
+  {
+    "name": "proof exists",
+    "change": "proof",
+    "retry": false
+  },
+  {
+    "name": "seal exists",
+    "change": "seal",
+    "retry": false
+  },
+  {
+    "name": "nonterminal",
+    "change": "running",
+    "retry": false
+  },
+  {
+    "name": "ambiguous duplicate refusal",
+    "change": "duplicate-refusal",
+    "retry": false
+  },
+  {
+    "name": "foreign log identity",
+    "change": "wrong-id",
+    "retry": false
+  },
+  {
+    "name": "compiler diagnostic without progress",
+    "change": "compiler-diagnostic",
+    "retry": false
+  },
+  {
+    "name": "assembly failure without progress",
+    "change": "assembly-diagnostic",
+    "retry": false
+  },
+  {
+    "name": "unrelated terminal error",
+    "change": "other-error",
+    "retry": false
+  },
+  {
+    "name": "unknown lifecycle output",
+    "change": "unknown-lifecycle",
+    "retry": false
+  },
+  {
+    "name": "extra capacity admission",
+    "change": "extra-admission",
+    "retry": false
+  },
+  {
+    "name": "bootstrap-read",
+    "change": "bootstrap-read",
+    "retry": true
+  },
+  {
+    "name": "unbound-bootstrap-read",
+    "change": "unbound-bootstrap-read",
+    "retry": false
+  },
+  {
+    "name": "duplicate-bootstrap-read",
+    "change": "duplicate-bootstrap-read",
+    "retry": false
+  },
+  {
+    "name": "malformed-bootstrap-read",
+    "change": "malformed-bootstrap-read",
+    "retry": false
+  },
+  {
+    "name": "terminal refusal of the initial 512 MiB command before any grant",
+    "change": "bootstrap-refused",
+    "retry": true
+  },
+  {
+    "name": "initial boot refusal with a compiler marker",
+    "change": "bootstrap-false-compiler",
+    "retry": false
+  },
+  {
+    "name": "initial boot refusal with an unexplained input-read marker",
+    "change": "bootstrap-false-read",
+    "retry": false
+  },
+  {
+    "name": "claimed initial boot refusal after a 512 MiB grant",
+    "change": "bootstrap-already-admitted",
+    "retry": false
+  },
+  {
+    "name": "parent-sized refusal without a bootstrap admission",
+    "change": "parent-without-bootstrap",
+    "retry": false
+  }
+]

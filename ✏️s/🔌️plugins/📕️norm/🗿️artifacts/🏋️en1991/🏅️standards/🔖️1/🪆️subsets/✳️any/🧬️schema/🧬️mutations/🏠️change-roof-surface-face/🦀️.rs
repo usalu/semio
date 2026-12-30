@@ -13,7 +13,7 @@ pub struct ChangeRoofSurfaceFace {
     pub new_face: String,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeRoofSurfaceFace where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_roof_surface_face::ChangeRoofSurfaceFace> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeRoofSurfaceFace where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeRoofSurfaceFace> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "roof-surface-face",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeRoofSurfaceFace wh
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeRoofSurfaceFace where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_roof_surface_face::ChangeRoofSurfaceFace> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeRoofSurfaceFace where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeRoofSurfaceFace> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_roof_surface_face::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_roof_surface_face::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

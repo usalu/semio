@@ -9,7 +9,10 @@ use semio_plugin::UtilityCategory;
 fn with_utility(meta: &semio_plugin::ActionMeta, utility: &str) -> semio_plugin::ActionMeta {
     let mut meta = meta.clone();
     let view = meta.view_state.get_or_insert_with(|| ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native).into());
-    std::sync::Arc::make_mut(view).active_utility_id = Some(utility.into());
+    let view = std::sync::Arc::make_mut(view);
+    let authoring = semio_s_artifact_draw_drawing_editor_interaction::DRAWING_AUTHORING_TOOLS.contains(&utility);
+    view.active_utility_id = (!authoring).then(|| utility.into());
+    view.active_tool_id = authoring.then(|| utility.into());
     meta
 }
 
@@ -50,15 +53,15 @@ async fn marquee_select_covers_contained_layer_only() {
         &utility_meta,
     )
     .await;
-    settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 460.0, y: 360.0, width: 800.0, height: 600.0, samples: Vec::new() }), &utility_meta).await;
-    let (result, receipt) = settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 460.0, y: 360.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), &utility_meta).await;
+    settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 460.0, y: 360.0, width: 800.0, height: 600.0, samples: Vec::new() }), &utility_meta).await;
+    let (result, receipt) = settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x: 460.0, y: 360.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), &utility_meta).await;
     assert!(result.mutations.is_empty(), "a pure marquee-select gesture is not a document operation");
     assert!(!receipt.effects.iter().any(|effect| matches!(effect, Effect::ReplayShellCommand { .. })), "interactionSelect is folded in-reactor, never handed to the host: {:?}", receipt.effects);
     assert_eq!(selected_strokes(&app).await, vec![rect_a_id.clone()], "only the contained rect is selected, not the outside ellipse");
     for (field, start, end) in [("shift adds with a second frame", [560.0, 460.0], [780.0, 680.0])] {
         settled(&mut app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: start[0], y: start[1], width: 800.0, height: 600.0, shift: true, ..Default::default() }), &utility_meta).await;
-        settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: true, alt: false, x: end[0], y: end[1], width: 800.0, height: 600.0, samples: Vec::new() }), &utility_meta).await;
-        settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: end[0], y: end[1], width: 800.0, height: 600.0, shift: true, ctrl: false, meta: false, cancelled: false }), &utility_meta).await;
+        settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: true, alt: false, x: end[0], y: end[1], width: 800.0, height: 600.0, samples: Vec::new() }), &utility_meta).await;
+        settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x: end[0], y: end[1], width: 800.0, height: 600.0, shift: true, ctrl: false, meta: false, cancelled: false }), &utility_meta).await;
         let mut selected = selected_strokes(&app).await;
         let mut both = vec![rect_a_id.clone(), ellipse_b_id.clone()];
         selected.sort();
@@ -66,8 +69,8 @@ async fn marquee_select_covers_contained_layer_only() {
         assert_eq!(selected, both, "{field}");
     }
     let down = |at: [f64; 2]| DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: at[0], y: at[1], width: 800.0, height: 600.0, ..Default::default() });
-    let drag = |at: [f64; 2]| DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: at[0], y: at[1], width: 800.0, height: 600.0, samples: Vec::new() });
-    let up = |at: [f64; 2], cancelled: bool| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: at[0], y: at[1], width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled });
+    let drag = |at: [f64; 2]| DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: at[0], y: at[1], width: 800.0, height: 600.0, samples: Vec::new() });
+    let up = |at: [f64; 2], cancelled: bool| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x: at[0], y: at[1], width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled });
     for command in [down([400.0, 300.0]), drag([401.0, 300.0]), up([401.0, 300.0], false)] {
         settled(&mut app, command, &utility_meta).await;
     }
@@ -99,8 +102,8 @@ async fn a_frame_with_ctrl_reaches_through_groups_as_a_click_does() {
         load_drawing_fixture(&mut app, &DrawingSnapshot { id: "deep-frame".into(), layers: vec![group].into(), ..Default::default() }).await;
         settled(&mut app, DrawingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 } }), &meta).await;
         settled(&mut app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: 0.0, y: 0.0, width: 800.0, height: 600.0, ctrl, ..Default::default() }), &meta).await;
-        settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl, meta: false, space: false, shift: false, alt: false, x: 800.0, y: 600.0, width: 800.0, height: 600.0, samples: Vec::new() }), &meta).await;
-        settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 800.0, y: 600.0, width: 800.0, height: 600.0, shift: false, ctrl, meta: false, cancelled: false }), &meta).await;
+        settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl, meta: false, space: false, shift: false, alt: false, x: 800.0, y: 600.0, width: 800.0, height: 600.0, samples: Vec::new() }), &meta).await;
+        settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x: 800.0, y: 600.0, width: 800.0, height: 600.0, shift: false, ctrl, meta: false, cancelled: false }), &meta).await;
         assert_eq!(selected_strokes(&app).await, vec![expected.to_string()], "ctrl={ctrl}");
     }
 }
@@ -112,10 +115,10 @@ async fn lasso(app: &mut DrawingAppFixture, meta: &semio_plugin::ActionMeta, cor
     settled(app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y, width: 800.0, height: 600.0, shift, ..Default::default() }), meta).await;
     for corner in &corners[1..] {
         let [x, y] = at(*corner);
-        settled(app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift, alt: false, x, y, width: 800.0, height: 600.0, samples: Vec::new() }), meta).await;
+        settled(app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift, alt: false, x, y, width: 800.0, height: 600.0, samples: Vec::new() }), meta).await;
     }
     let [x, y] = at(corners[corners.len() - 1]);
-    let (_, receipt) = settled(app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y, width: 800.0, height: 600.0, shift, ctrl: false, meta: false, cancelled: false }), meta).await;
+    let (_, receipt) = settled(app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x, y, width: 800.0, height: 600.0, shift, ctrl: false, meta: false, cancelled: false }), meta).await;
     receipt.effects.iter().any(|effect| matches!(effect, Effect::Notify { .. }))
 }
 
@@ -159,7 +162,8 @@ async fn a_lasso_takes_what_lies_wholly_inside_and_its_selection_outlives_the_to
 /// Pan is the host's own and Trace needs a picture, which its own law gives it.
 #[semio_framework_async_macros::async_test]
 async fn every_declared_tool_does_something_with_one_drag() {
-    let tools: Vec<String> = create_drawing_app().utilities.iter().map(|utility| utility.id.clone()).filter(|id| !["transformMove", "trace", "editNodes"].contains(&id.as_str())).collect();
+    let definition = create_drawing_app();
+    let tools: Vec<String> = definition.utilities.iter().map(|utility| utility.id.clone()).chain(definition.tools.iter().map(|tool| tool.id.clone())).filter(|id| !["transformMove", "trace", "editNodes"].contains(&id.as_str())).collect();
     for tool in tools {
         let (mut app, meta) = inline_selection_app().await;
         let layers: Vec<_> = [("source", 0.0, [1.0, 0.0, 0.0, 1.0]), ("target", 200.0, [0.0, 0.0, 1.0, 1.0])].into_iter().map(|(id, x, color)| {
@@ -181,8 +185,8 @@ async fn every_declared_tool_does_something_with_one_drag() {
         let mut asked = false;
         for command in [
             DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: 410.0, y: 310.0, width: 800.0, height: 600.0, ..Default::default() }),
-            DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 470.0, y: 370.0, width: 800.0, height: 600.0, samples: Vec::new() }),
-            DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 470.0, y: 370.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }),
+            DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 470.0, y: 370.0, width: 800.0, height: 600.0, samples: Vec::new() }),
+            DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x: 470.0, y: 370.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }),
         ] {
             let (_, receipt) = settled(&mut app, command, &meta).await;
             asked |= !receipt.effects.is_empty();
@@ -285,7 +289,10 @@ async fn shape_conversion_restores_the_primitive_with_one_undo() {
 async fn utility_registry_declares_all_canvas_utilities_scoped_to_the_window() {
     let definition = create_drawing_app();
     let utility_ids: Vec<&str> = definition.utilities.iter().map(|utility| utility.id.as_str()).collect();
-    assert_eq!(utility_ids, ["selectLasso", "selectDirect", "editNodes", "pen", "pencil", "brush", "eraser", "text", "shapeRect", "shapeRoundedRect", "shapeEllipse", "shapeLine", "shapePolygon", "shapeRegularPolygon", "shapeStar", "shapeArc", "shapeSpiral", "eyedropper", "trace", "transformMove"],);
+    assert_eq!(utility_ids, ["selectLasso", "selectDirect", "editNodes", "eyedropper", "transformMove"]);
+    let tool_ids: Vec<&str> = definition.tools.iter().map(|tool| tool.id.as_str()).collect();
+    assert_eq!(tool_ids, semio_s_artifact_draw_drawing_editor_interaction::DRAWING_AUTHORING_TOOLS);
+    assert_eq!(definition.modes.iter().find(|mode| mode.id == "edit").unwrap().tools.iter().map(|tool| tool.as_str()).collect::<Vec<_>>(), tool_ids);
     let selects: Vec<&str> = definition.utilities.iter().filter(|utility| utility.category == Some(UtilityCategory::Selection)).map(|utility| utility.id.as_str()).collect();
     assert_eq!(selects, ["selectLasso", "selectDirect", "editNodes"]);
     let scene = definition.window_kinds.iter().find(|window| window.id == DRAWING_PLAY_WINDOW_CANVAS).expect("canvas window");
@@ -294,6 +301,20 @@ async fn utility_registry_declares_all_canvas_utilities_scoped_to_the_window() {
     assert!(matches!(set_active_utility.kind, ActionKind::View));
     assert!(semio_framework::window_kind_actions(&definition, scene).iter().any(|action| action.id == SET_ACTIVE_UTILITY_ACTION_ID));
     assert!(!scene.actions.iter().any(|action| action.id == SET_ACTIVE_UTILITY_ACTION_ID), "app action stays canonical instead of being copied into the canvas window");
+}
+
+/// 🎚️ App tools expose their options without attaching them to a window utility.
+#[semio_framework_async_macros::async_test]
+async fn authoring_tool_measures_are_scoped_to_the_tool() {
+    let (mut app, meta) = inline_selection_app().await;
+    let meta = with_utility(&meta, "brush");
+    let view = meta.view_state.as_deref().unwrap();
+    let tools = semio_plugin::PluginApp::tool_measures(&mut app.0, view).await;
+    let brush = tools.get("brush").expect("brush measures");
+    assert!(tools.contains_key("text"));
+    assert!(matches!(brush.as_slice(), [semio_plugin::WindowMeasure::Group { active_utility_id: None, children, .. }] if children.iter().any(|measure| matches!(measure, semio_plugin::WindowMeasure::Number { id, .. } if id.ends_with("brushSize")))));
+    let windows = semio_plugin::PluginApp::window_measures(&mut app.0, view).await;
+    assert!(!windows.get("drawing-canvas").unwrap().iter().any(|measure| matches!(measure, semio_plugin::WindowMeasure::Group { id, .. } if id == "drawing-play-measures.shape")));
 }
 
 /// 🧰️ Owned guest decoding agrees with independent serde on nullable addressed arms.
@@ -315,8 +336,8 @@ fn initial_utility_maps_preserve_clears_in_owned_and_serde_guest_contexts() {
             if owned.active_utility_by_window_id.get(address) == Some(&None) {
                 owned.window_id = Some(address.into());
                 owned.focused_window_id = Some("other-canvas".into());
-                owned.active_utility_by_window_id.insert("other-canvas".into(), Some("shapeRect".into()));
-                owned.active_utility_id = Some("shapeEllipse".into());
+                owned.active_utility_by_window_id.insert("other-canvas".into(), Some("selectLasso".into()));
+                owned.active_utility_id = Some("editNodes".into());
                 assert_eq!(semio_s_artifact_draw_drawing_editor::drawing_active_utility(&owned), semio_s_artifact_draw_drawing_editor_interaction::DRAWING_DEFAULT_UTILITY);
             }
             let mut wallet = semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_wallet();
@@ -346,14 +367,12 @@ fn initial_window_utility_decisions_follow_the_neutral_contract() {
     }
 }
 
-/// 🌄️ The actual producer declares an accepted arm independently of toolbar ordering.
+/// 🌄️ The canvas starts unarmed so an app tool is not masked.
 #[semio_framework_async_macros::async_test]
-async fn initial_canvas_utility_is_explicit_in_the_manifest() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🛂️manifest/🪛️utilities/🌅️initial/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
-    let row = fixture["cases"].as_array().unwrap().iter().find(|row| row["id"] == "fresh-draw-does-not-infer-first-reference").unwrap();
+async fn initial_canvas_utility_is_unarmed_in_the_manifest() {
     let definition = create_drawing_app();
     let canvas = definition.window_kinds.iter().find(|window| window.id == DRAWING_PLAY_WINDOW_CANVAS).unwrap();
-    assert_eq!(serde_json::to_value(canvas).unwrap()["initialUtilityId"], row["initialUtilityId"]);
+    assert!(canvas.initial_utility_id.is_none());
     assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(canvas)).unwrap(), serde_json::to_value(canvas).unwrap());
 }
 
@@ -380,6 +399,7 @@ async fn armed_canvas_utilities_keep_declared_document_actions_available() {
     }
     let actual: Vec<_> = definition.utilities.iter().map(|utility| serde_json::json!({"id": utility.id, "allowsActionsWhileActive": utility.allows_actions_while_active})).collect();
     assert_eq!(serde_json::Value::Array(actual), policy["utilities"]);
+    assert_eq!(serde_json::to_value(definition.tools.iter().map(|tool| &tool.id).collect::<Vec<_>>()).unwrap(), policy["tools"]);
 }
 
 /// ⌨️ An arrow key is a hold of several commands: its steps paint the moved selection without writing, the release writes it as one undo step and a cancel leaves no trace.
@@ -554,9 +574,9 @@ async fn dragged(app: &mut DrawingAppFixture, meta: &semio_plugin::ActionMeta, f
     let ([x, y], [end_x, end_y]) = ([from[0] + 400.0, from[1] + 300.0], [to[0] + 400.0, to[1] + 300.0]);
     settled(app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y, width: 800.0, height: 600.0, ..Default::default() }), meta).await;
     if from != to {
-        settled(app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: end_x, y: end_y, width: 800.0, height: 600.0, samples: Vec::new() }), meta).await;
+        settled(app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: end_x, y: end_y, width: 800.0, height: 600.0, samples: Vec::new() }), meta).await;
     }
-    settled(app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: end_x, y: end_y, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), meta).await;
+    settled(app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x: end_x, y: end_y, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), meta).await;
     selected_strokes(app).await
 }
 
@@ -639,7 +659,8 @@ async fn a_held_opacity_paints_without_writing_and_releases_as_one_edit() {
 /// ⌫️ The table is the manifest: under every tool but node editing an arrow moves the selection and Delete removes it.
 #[semio_framework_async_macros::async_test]
 async fn the_arrow_keys_and_delete_act_on_the_selection_under_every_tool() {
-    let tools: Vec<String> = create_drawing_app().utilities.iter().map(|utility| utility.id.clone()).filter(|id| id != "editNodes").collect();
+    let definition = create_drawing_app();
+    let tools: Vec<String> = definition.utilities.iter().map(|utility| utility.id.clone()).chain(definition.tools.iter().map(|tool| tool.id.clone())).filter(|id| id != "editNodes").collect();
     for tool in tools {
         let (mut app, meta) = arrow_app(&[("held", false)]).await;
         let meta = with_utility(&meta, &tool);
@@ -658,7 +679,7 @@ async fn an_open_pen_draft_keeps_delete_and_the_arrow_keys_from_the_selection() 
     let meta = with_utility(&meta, "pen");
     for x in [600.0, 650.0] {
         settled(&mut app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y: 500.0, width: 800.0, height: 600.0, ..Default::default() }), &meta).await;
-        settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y: 500.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), &meta).await;
+        settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x, y: 500.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), &meta).await;
     }
     let before = app.snapshot().unwrap();
     settled(&mut app, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()), &meta).await;
@@ -730,6 +751,10 @@ async fn arrangement_and_tool_shortcuts_are_bound_with_their_arguments() {
             assert_eq!(binding.action.action, action, "{keys}");
             assert_eq!(binding.action.args.as_ref().and_then(|args| args.get(argument)).and_then(semio_framework_value::DslValue::as_str), row[field].as_str(), "{keys}");
         }
+    }
+    for row in fixture["tools"].as_array().unwrap() {
+        let tool = definition.tools.iter().find(|tool| Some(tool.id.as_str()) == row["tool"].as_str()).unwrap();
+        assert_eq!(tool.keys.as_deref(), row["keys"].as_str());
     }
     for row in fixture["views"].as_array().unwrap() {
         let keys = row["keys"].as_str().unwrap();

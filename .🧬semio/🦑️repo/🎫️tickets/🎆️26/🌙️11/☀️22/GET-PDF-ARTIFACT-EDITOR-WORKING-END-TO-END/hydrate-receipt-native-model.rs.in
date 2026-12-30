@@ -1,0 +1,61 @@
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RetainedCloneProgress {
+    copied_items: usize,
+    copied_bytes: usize,
+    retained_capacity_bytes: usize,
+    released_bytes: usize,
+}
+#[derive(Debug)]
+pub struct ValueError;
+pub enum ValueRefusalKind { InvariantViolated }
+impl ValueError {
+    fn literal(_: ValueRefusalKind, _: &'static str) -> Self { Self }
+    fn with_retained_progress(self, _: RetainedCloneProgress) -> Self { self }
+}
+fn receipt([copied_items, copied_bytes, retained_capacity_bytes, released_bytes]: [usize; 4]) -> RetainedCloneProgress {
+    RetainedCloneProgress { copied_items, copied_bytes, retained_capacity_bytes, released_bytes }
+}
+
+RECEIPT_FUNCTIONS
+
+mod semio_plugin_ownership {
+    pub mod bounded_ownership {
+        pub use crate::original_lifecycle_delta;
+    }
+}
+
+struct Context(RetainedCloneProgress);
+impl Context {
+    fn retained_progress(&self) -> RetainedCloneProgress { self.0 }
+}
+struct Parent(RetainedCloneProgress);
+impl Parent {
+    fn advance(&mut self, _: Option<&Vec<u8>>, cx: &mut Context) -> Result<(), ValueError> {
+        cx.0 = self.0;
+        Ok(())
+    }
+}
+enum PluginLifecycleStep { Progress(RetainedCloneProgress) }
+
+fn hydrate(parent: &mut Parent, inline: Option<&Vec<u8>>, cx: &mut Context) -> Result<PluginLifecycleStep, ValueError> {
+    HYDRATE_STATEMENTS
+}
+
+fn assert_composed(before: RetainedCloneProgress, after: RetainedCloneProgress, child: RetainedCloneProgress, reserved: RetainedCloneProgress, old_failure: &str) {
+    let mut context = Context(before);
+    let PluginLifecycleStep::Progress(whole) = hydrate(&mut Parent(after), None, &mut context).unwrap();
+    assert_eq!(context.retained_progress(), after);
+    assert_eq!(whole, original_lifecycle_delta(before, after).unwrap());
+    let net = original_lifecycle_net_after(after, Default::default(), reserved);
+    let old_failure_actual = match original_lifecycle_delta(reserved, child) {
+        Err(_) => "subtract-reserved",
+        Ok(remaining) if original_lifecycle_unposted(remaining, before, net).is_err() => "already-posted",
+        Ok(_) => "none",
+    };
+    assert_eq!(old_failure_actual, old_failure);
+    let reported = original_lifecycle_delta(reserved, whole).unwrap();
+    assert_eq!(original_lifecycle_unposted(reported, before, net).unwrap(), Default::default());
+}
+fn main() {
+    PORTABLE_CASES
+}

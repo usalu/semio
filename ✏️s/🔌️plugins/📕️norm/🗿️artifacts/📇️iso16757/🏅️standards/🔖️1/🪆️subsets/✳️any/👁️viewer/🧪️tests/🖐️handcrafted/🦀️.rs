@@ -63,3 +63,15 @@ fn every_signature_window_speaks_the_vocabulary_in_english_and_german_and_raises
         }
     }
 }
+
+#[path = "../../../🖐️handcrafted/🧪️tests/🗺️kept-selection/🦀️.rs"]
+mod kept_selection;
+
+#[semio_framework_async_macros::async_test]
+async fn the_viewer_keeps_the_selection_of_every_row() {
+    use semio_plugin::{ArtifactView, ArtifactViewer, ConfigView, HistoryView, NoConfig};
+    kept_selection::assert_every_selection_is_kept(Surface::View, |document| {
+        Iso16757Viewer::interaction_topology(&ArtifactView::new(document, &HistoryView::empty()), &ConfigView { snapshot: &NoConfig::default(), window: None }).expect("topology")
+    })
+    .await;
+}

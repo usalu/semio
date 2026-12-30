@@ -3,7 +3,7 @@
 @comparison-numerical-v1
 Feature: EN 1999 check outcome of committed documents
   A committed before-snapshot of the mutation fixtures is evaluated by the production report and by the independent aluminium utilisations of `../../🔮️oracles/🚦️check-outcome/🐍️.py` (wrapping the compliance oracle; self-check against sectionproperties, scipy, PyNite).
-  Each row names one check id, its status (pass at a utilisation of at most 1, fail above 1) and its utilisation; rows were picked away from the near-limit band so the status is unambiguous.
+  Each row names one check id, its status (fail above 1; at most 1 `unverifiedBasis` while the check rests on a registry row that is unverified for the annex of the document, else pass; a limit that no clause sets leaves the row `unverifiedBasis` on both sides; a row that classifies or describes is `info`; a missing input fails with utilisation 1 and an entered load that no check reads is `unverifiedBasis` with 0; a row that rests on an assumed length that is or can be too short, a buckling length below the member length in compression or the member length as lateral-torsional length with a free end or a transverse load, is `unverifiedBasis` until the length is entered, and fails above 1) and its utilisation; rows were picked away from the near-limit band so the status is unambiguous. Rows that read I_t and I_w compare a finite-element solution with thin-wall formulas, so their tolerance covers that difference (I sections 0.3 %, channels 1.5 %).
 
   @id-check-outcome
   @level-quick
@@ -14,129 +14,170 @@ Feature: EN 1999 check outcome of committed documents
     Then its status is "<status>" with utilisation <utilisation> within relative tolerance <tolerance>
     Examples:
       | id | fixture | check | status | utilisation | tolerance |
-      | pass-01 | shared://🧬️mutations/⚗️change-material-designation/✅apply/🔣️.after.json | en1999.1-3.fat.range.fat-1 | pass | 0.847727172 | 1e-6 |
-      | pass-02 | shared://🧬️mutations/⚗️change-material-designation/✅apply/🔣️.before.json | en1999.6.1.4.class.purlin-1.flange-top | pass | 0.63227842 | 1e-6 |
-      | pass-03 | shared://🧬️mutations/⚗️change-material-product-form/✅apply/🔣️.after.json | en1999.6.2.3.n.purlin-1 | pass | 0.011037844 | 1e-6 |
-      | pass-04 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.6.7.4.vb.purlin-1 | pass | 0.0515310964 | 1e-6 |
+      | pass-01 | shared://🧬️mutations/⚗️change-material-designation/✅apply/🔣️.after.json | en1999.1-3.fat.range.fat-1 | unverifiedBasis | 0.847727172 | 1e-6 |
+      | info-02 | shared://🧬️mutations/⚗️change-material-designation/✅apply/🔣️.before.json | en1999.6.1.4.class.purlin-1.flange-top | info | 0.63227842 | 1e-6 |
+      | pass-03 | shared://🧬️mutations/⚗️change-material-product-form/✅apply/🔣️.after.json | en1999.6.2.3.n.purlin-1 | unverifiedBasis | 0.011037844 | 1e-6 |
+      | pass-04 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.6.7.4.vb.purlin-1 | unverifiedBasis | 0.0515310964 | 1e-6 |
       | pass-08 | shared://🧬️mutations/⬇️change-patch-position/✅apply/🔣️.after.json | en1999.6.7.5.web.patch-1 | unverifiedBasis | 0.04913374609575917 | 1e-6 |
-      | fail-05 | shared://🧬️mutations/⚗️change-material-designation/✅apply/🔣️.before.json | en1999.7.2.defl.purlin-1 | fail | 1.50114312 | 1e-6 |
+      | open-05 | shared://🧬️mutations/⚗️change-material-designation/✅apply/🔣️.before.json | en1999.7.2.defl.purlin-1 | unverifiedBasis | 1.50114312 | 1e-6 |
       | fail-06 | shared://🧬️mutations/⚗️change-material-product-form/✅apply/🔣️.after.json | en1999.8.5.gauge.support-weld | fail | 2.1 | 1e-6 |
       | fail-07 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-2.fire.fire-1 | fail | 1000000 | 1e-6 |
-      | fail-08 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-4.defl.sheet-pass | fail | 5.357142857 | 1e-6 |
-      | fail-09 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-2.fire.theta-cr.fire-1 | fail | 1.555641218 | 1e-6 |
-      | pass-10 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.1.6.haz.weld-1 | pass | 0.333333333 | 1e-6 |
-      | pass-11 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.3.1.fb.purlin-1 | pass | 0.20407 | 1e-3 |
-      | pass-12 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.3.1.haz.purlin-1 | pass | 0.57166 | 1e-3 |
-      | pass-13 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.3.2.ltb.purlin-1 | pass | 0.64457 | 1e-3 |
-      | fail-14 | shared://🚦️check-outcome/weld-run-haz-fail/🔣️.json | en1999.6.1.6.haz.weld-1 | fail | 1.93548387 | 1e-6 |
+      | open-08 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-4.defl.sheet-pass | unverifiedBasis | 5.357142857 | 1e-6 |
+      | info-09 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-2.fire.theta-cr.fire-1 | info | 2.092276028 | 1e-6 |
+      | info-10 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.1.6.haz.weld-1 | info | 0.5 | 1e-6 |
+      | pass-11 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.3.1.fb.purlin-1 | unverifiedBasis | 0.0207149531 | 1e-3 |
+      | pass-12 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.3.1.haz.purlin-1 | unverifiedBasis | 0.0571661939 | 1e-3 |
+      | pass-13 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.3.2.ltb.purlin-1 | unverifiedBasis | 0.0660449206 | 1e-3 |
+      | info-14 | shared://🚦️check-outcome/weld-run-haz-fail/🔣️.json | en1999.6.1.6.haz.weld-1 | info | 1.93548387 | 1e-6 |
       | fail-15 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.6.3.1.fb.purlin-1 | fail | 2.17783 | 1e-3 |
       | fail-16 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.6.3.1.haz.purlin-1 | fail | 24.04904 | 1e-3 |
       | fail-17 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.6.2.9.nm.purlin-1 | fail | 1.42863 | 1e-3 |
-      | pass-18 | shared://🚦️check-outcome/web-stiffener-pass/🔣️.json | en1999.6.7.6.web-stiffness.stiffener-1 | unverifiedBasis | 0.07201157292147886 | 1e-6 |
-      | pass-19 | shared://🚦️check-outcome/web-stiffener-pass/🔣️.json | en1999.6.7.6.web-strength.stiffener-1 | unverifiedBasis | 0.10050507072670933 | 1e-6 |
-      | pass-20 | shared://🚦️check-outcome/web-stiffener-pass/🔣️.json | en1999.6.7.6.web-stiffness.stiffener-2 | unverifiedBasis | 0.15826006266621281 | 1e-6 |
-      | pass-21 | shared://🚦️check-outcome/web-stiffener-pass/🔣️.json | en1999.6.7.6.web-strength.stiffener-2 | unverifiedBasis | 0.11502645896991881 | 1e-6 |
+      | pass-18 | shared://🚦️check-outcome/web-stiffener-pass/🔣️.json | en1999.6.7.6.web-stiffness.stiffener-1 | unverifiedBasis | 0.0720115729 | 1e-6 |
+      | pass-19 | shared://🚦️check-outcome/web-stiffener-pass/🔣️.json | en1999.6.7.6.web-strength.stiffener-1 | unverifiedBasis | 0.0502525354 | 1e-6 |
+      | pass-20 | shared://🚦️check-outcome/web-stiffener-pass/🔣️.json | en1999.6.7.6.web-stiffness.stiffener-2 | unverifiedBasis | 0.158260063 | 1e-6 |
+      | pass-21 | shared://🚦️check-outcome/web-stiffener-pass/🔣️.json | en1999.6.7.6.web-strength.stiffener-2 | unverifiedBasis | 0.0575132295 | 1e-6 |
       | fail-22 | shared://🚦️check-outcome/web-stiffener-fail/🔣️.json | en1999.6.7.6.web-stiffness.stiffener-thin | fail | 4.19944270155647 | 1e-6 |
       | fail-23 | shared://🚦️check-outcome/web-stiffener-fail/🔣️.json | en1999.6.7.6.web-strength.stiffener-thin | fail | 1.2228620058873103 | 1e-6 |
-      | pass-24 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.fire-1 | pass | 0.0286665447 | 1e-6 |
-      | pass-25 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.buckling.fire-1 | pass | 0.0394943449 | 1e-6 |
+      | pass-24 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.fire-1 | unverifiedBasis | 0.0286665447 | 1e-6 |
+      | pass-25 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.buckling.fire-1 | unverifiedBasis | 0.0394943449 | 1e-6 |
       | fail-26 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-2.fire.buckling.fire-1 | fail | 1000000 | 1e-6 |
-      | pass-27 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.ltb.fire-1 | pass | 0.0151339545 | 1e-6 |
+      | pass-27 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.ltb.fire-1 | unverifiedBasis | 0.0151339545 | 1e-6 |
       | fail-28 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-2.fire.ltb.fire-1 | fail | 1000000 | 1e-6 |
-      | pass-29 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.theta-cr.fire-1 | pass | 0.544693977 | 1e-6 |
-      | pass-30 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-3.fat.fat-1 | pass | 0.353194112 | 1e-6 |
+      | info-29 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.theta-cr.fire-1 | info | 0.204702235 | 1e-6 |
+      | pass-30 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-3.fat.fat-1 | unverifiedBasis | 0.353194112 | 1e-6 |
       | fail-31 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-3.fat.fat-1 | fail | 30.2265340 | 1e-6 |
       | fail-32 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-3.fat.range.fat-1 | fail | 2.17986987 | 1e-6 |
-      | pass-33 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-4.axial.sheet-pass | pass | 0.0880011 | 1e-6 |
+      | pass-33 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-4.axial.sheet-pass | unverifiedBasis | 0.0880011 | 1e-6 |
       | fail-34 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-4.axial.sheet-pass | fail | 36.1030154 | 1e-6 |
-      | pass-35 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-4.bend.sheet-pass | pass | 0.1062072 | 1e-6 |
-      | fail-36 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-4.bend.sheet-pass | fail | 796.554 | 1e-6 |
-      | pass-37 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-4.defl.sheet-pass | pass | 0.535714286 | 1e-6 |
-      | pass-38 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-4.local.sheet-pass | pass | 0.727272727 | 1e-6 |
-      | fail-39 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-4.local.sheet-pass | fail | 3.63636364 | 1e-6 |
-      | pass-40 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-4.nm.sheet-pass | pass | 0.11500731 | 1e-6 |
-      | fail-41 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-4.nm.sheet-pass | fail | 1.1500731 | 1e-6 |
-      | pass-42 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-4.shear.sheet-pass | pass | 0.00154325727 | 1e-6 |
+      | pass-35 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-4.bend.sheet-pass | unverifiedBasis | 0.0794772 | 1e-6 |
+      | fail-36 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-4.bend.sheet-pass | fail | 596.079 | 1e-6 |
+      | pass-37 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-4.defl.sheet-pass | unverifiedBasis | 0.535714286 | 1e-6 |
+      | info-38 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-4.local.sheet-pass | info | 0.727272727 | 1e-6 |
+      | info-39 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-4.local.sheet-pass | info | 3.63636364 | 1e-6 |
+      | pass-40 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-4.nm.sheet-pass | unverifiedBasis | 0.08827731 | 1e-6 |
+      | fail-41 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-4.nm.sheet-pass | fail | 632.182015 | 1e-6 |
+      | pass-42 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-4.shear.sheet-pass | unverifiedBasis | 0.00154325727 | 1e-6 |
       | fail-43 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-4.shear.sheet-pass | fail | 13.0919658 | 1e-6 |
-      | pass-44 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-5.buckle.shell-pass | pass | 0.223714 | 1e-6 |
+      | pass-44 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-5.buckle.shell-pass | unverifiedBasis | 0.223714 | 1e-6 |
       | fail-45 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-5.buckle.shell-pass | fail | 6.71142 | 1e-6 |
-      | pass-46 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-5.int.shell-pass | pass | 0.0543781547 | 1e-6 |
-      | fail-47 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-5.int.shell-pass | fail | 1.22249483 | 1e-6 |
-      | pass-48 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-5.ring.shell-pass | pass | 0.111378926 | 1e-6 |
-      | fail-49 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-5.ring.shell-pass | fail | 1.11378926 | 1e-6 |
-      | pass-50 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-5.shear.shell-pass | pass | 0.0541299161 | 1e-6 |
-      | fail-51 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-5.shear.shell-pass | fail | 1.62389748 | 1e-6 |
-      | fail-52 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.1.4.class.purlin-1.flange-top | fail | 12.4 | 1e-6 |
+      | pass-46 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-5.int.shell-pass | unverifiedBasis | 0.0543768622 | 1e-6 |
+      | fail-47 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-5.int.shell-pass | fail | 1.22246631 | 1e-6 |
+      | pass-48 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-5.ring.shell-pass | unverifiedBasis | 0.11137692 | 1e-6 |
+      | fail-49 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-5.ring.shell-pass | fail | 1.1137692 | 1e-6 |
+      | pass-50 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-5.shear.shell-pass | unverifiedBasis | 0.0541240648 | 1e-6 |
+      | fail-51 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-5.shear.shell-pass | fail | 1.62372195 | 1e-6 |
+      | info-52 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.1.4.class.purlin-1.flange-top | info | 12.4 | 1e-6 |
       | fail-53 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.2.3.n.purlin-1 | fail | 7.86885713 | 1e-6 |
-      | pass-54 | shared://🚦️check-outcome/weld-transverse-column/🔣️.json | en1999.6.2.5.m.purlin-1 | pass | 0.655469481 | 1e-6 |
+      | pass-54 | shared://🚦️check-outcome/weld-transverse-column/🔣️.json | en1999.6.2.5.m.purlin-1 | unverifiedBasis | 0.655469481 | 1e-6 |
       | fail-55 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.2.5.m.purlin-1 | fail | 32.1103528 | 1e-6 |
-      | pass-56 | shared://🚦️check-outcome/weld-transverse-column/🔣️.json | en1999.6.2.5.mz.purlin-1 | pass | 0.0322631942 | 1e-6 |
+      | pass-56 | shared://🚦️check-outcome/weld-transverse-column/🔣️.json | en1999.6.2.5.mz.purlin-1 | unverifiedBasis | 0.0322631942 | 1e-6 |
       | fail-57 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.2.5.mz.purlin-1 | fail | 3.81680869 | 1e-6 |
-      | pass-58 | shared://🚦️check-outcome/weld-transverse-column/🔣️.json | en1999.6.2.6.v.purlin-1 | pass | 0.0910740558 | 1e-6 |
+      | pass-58 | shared://🚦️check-outcome/weld-transverse-column/🔣️.json | en1999.6.2.6.v.purlin-1 | unverifiedBasis | 0.0910740558 | 1e-6 |
       | fail-59 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.2.6.v.purlin-1 | fail | 1.60777021 | 1e-6 |
-      | pass-60 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.6.2.6.vy.purlin-1 | pass | 0.000727745027 | 1e-6 |
+      | pass-60 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.6.2.6.vy.purlin-1 | unverifiedBasis | 0.000727745027 | 1e-6 |
       | fail-61 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.2.6.vy.purlin-1 | fail | 1.39818191 | 1e-6 |
-      | pass-62 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.6.2.7.t.purlin-1 | pass | 0 | 1e-6 |
+      | pass-62 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.6.2.7.t.purlin-1 | unverifiedBasis | 0 | 1e-6 |
       | fail-63 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.2.7.t.purlin-1 | fail | 51.0741749 | 1e-6 |
-      | pass-64 | shared://🚦️check-outcome/weld-transverse-column/🔣️.json | en1999.6.2.7.vt.purlin-1 | pass | 0.0910740558 | 1e-6 |
+      | pass-64 | shared://🚦️check-outcome/weld-transverse-column/🔣️.json | en1999.6.2.7.vt.purlin-1 | unverifiedBasis | 0.0910740558 | 1e-6 |
       | fail-65 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.2.7.vt.purlin-1 | fail | 1000000 | 1e-6 |
-      | pass-66 | shared://🚦️check-outcome/weld-transverse-column/🔣️.json | en1999.6.2.8.mv.purlin-1 | pass | 0.655469481 | 1e-6 |
+      | pass-66 | shared://🚦️check-outcome/weld-transverse-column/🔣️.json | en1999.6.2.8.mv.purlin-1 | unverifiedBasis | 0.655469481 | 1e-6 |
       | fail-67 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.2.8.mv.purlin-1 | fail | 1000000 | 1e-6 |
-      | pass-68 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.6.2.9.nm.purlin-1 | pass | 0.859011826 | 1e-6 |
-      | pass-69 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.6.3.1.fb.z.purlin-1 | pass | 0.571661939 | 1e-6 |
+      | pass-68 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.6.2.9.nm.purlin-1 | unverifiedBasis | 0.859011826 | 1e-6 |
+      | pass-69 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.6.3.1.fb.z.purlin-1 | unverifiedBasis | 0.571661939 | 1e-6 |
       | fail-70 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.3.1.fb.z.purlin-1 | fail | 17.724498 | 1e-6 |
-      | pass-71 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.6.3.1.tb.purlin-1 | pass | 0.898809392 | 1e-6 |
+      | pass-71 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.6.3.1.tb.purlin-1 | unverifiedBasis | 0.898809392 | 1e-6 |
       | fail-72 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.3.1.tb.purlin-1 | fail | 8.01041573 | 1e-6 |
       | fail-73 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.3.2.ltb.purlin-1 | fail | 33.9901373 | 1e-6 |
-      | pass-74 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.6.3.3.int.purlin-1 | pass | 0.118435777 | 1e-6 |
-      | fail-75 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.3.3.int.purlin-1 | fail | 1.16231234 | 1e-6 |
+      | pass-74 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.6.3.3.int.purlin-1 | unverifiedBasis | 0.118435777 | 1e-6 |
+      | fail-75 | shared://🚦️check-outcome/weld-run-haz-fail/🔣️.json | en1999.6.3.3.int.purlin-1 | fail | 1.17251439 | 1e-6 |
       | fail-76 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.6.7.4.vb.purlin-1 | fail | 1.60777021 | 1e-6 |
-      | pass-77 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.6.7.5.patch.purlin-1 | pass | 0.400839432 | 1e-6 |
+      | pass-77 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.6.7.5.patch.purlin-1 | unverifiedBasis | 0.400839432 | 1e-6 |
       | fail-78 | shared://🚦️check-outcome/web-stiffener-fail/🔣️.json | en1999.6.7.5.patch.purlin-1 | fail | 3.00629574 | 1e-6 |
       | fail-79 | shared://🚦️check-outcome/web-panel-patch-fail/🔣️.json | en1999.6.7.5.web.patch-1 | fail | 3.68503096 | 1e-6 |
-      | pass-80 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.7.2.defl.purlin-1 | pass | 0.150114312 | 1e-6 |
-      | pass-81 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.7.2.defl-qp.purlin-1 | pass | 0.454127331 | 1e-6 |
-      | fail-82 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.7.2.defl-qp.purlin-1 | fail | 23.1670946 | 1e-6 |
-      | pass-83 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.7.2.sls-freq.purlin-1 | pass | 0.636673568 | 1e-6 |
-      | fail-84 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.7.2.sls-freq.purlin-1 | fail | 13.6764652 | 1e-6 |
-      | pass-85 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.7.2.stress.purlin-1 | pass | 0.803867939 | 1e-6 |
-      | fail-86 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.7.2.stress.purlin-1 | fail | 25.5894611 | 1e-6 |
-      | pass-87 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.8.5.block.support-weld | pass | 0.113847747 | 1e-6 |
+      | pass-80 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.7.2.defl.purlin-1 | unverifiedBasis | 0.150114312 | 1e-6 |
+      | pass-81 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.7.2.defl-qp.purlin-1 | unverifiedBasis | 0.454127331 | 1e-6 |
+      | open-82 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.7.2.defl-qp.purlin-1 | unverifiedBasis | 23.1670946 | 1e-6 |
+      | pass-83 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.7.2.sls-freq.purlin-1 | unverifiedBasis | 0.636673568 | 1e-6 |
+      | open-84 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.7.2.sls-freq.purlin-1 | unverifiedBasis | 13.6764652 | 1e-6 |
+      | pass-85 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.7.2.stress.purlin-1 | unverifiedBasis | 0.803867939 | 1e-6 |
+      | open-86 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.7.2.stress.purlin-1 | unverifiedBasis | 25.5894611 | 1e-6 |
+      | pass-87 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.8.5.block.support-weld | unverifiedBasis | 0.113847747 | 1e-6 |
       | fail-88 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.5.block.support-weld | fail | 11.8845267 | 1e-6 |
-      | pass-89 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.8.5.bolt.support-weld | pass | 0.0670900952 | 1e-6 |
+      | pass-89 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.8.5.bolt.support-weld | unverifiedBasis | 0.0670900952 | 1e-6 |
       | fail-90 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.5.bolt.support-weld | fail | 17.2839576 | 1e-6 |
-      | pass-91 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.5.edge.support-weld | pass | 0.7 | 1e-6 |
+      | pass-91 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.5.edge.support-weld | unverifiedBasis | 0.7 | 1e-6 |
       | fail-92 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.5.edge.support-weld | fail | 1.4 | 1e-6 |
-      | pass-93 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.5.emax.support-weld | pass | 0.333333333 | 1e-6 |
+      | pass-93 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.5.emax.support-weld | unverifiedBasis | 0.333333333 | 1e-6 |
       | fail-94 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.8.5.emax.support-weld | fail | 6.94444444 | 1e-6 |
-      | pass-95 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.5.gauge.support-weld | pass | 0.933333333 | 1e-6 |
-      | pass-96 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.5.pitch.support-weld | pass | 0.855555556 | 1e-6 |
+      | pass-95 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.5.gauge.support-weld | unverifiedBasis | 0.933333333 | 1e-6 |
+      | pass-96 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.5.pitch.support-weld | unverifiedBasis | 0.855555556 | 1e-6 |
       | fail-97 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.5.pitch.support-weld | fail | 1.54 | 1e-6 |
-      | pass-98 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.5.pmax.support-weld | pass | 0.321428571 | 1e-6 |
+      | pass-98 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.5.pmax.support-weld | unverifiedBasis | 0.321428571 | 1e-6 |
       | fail-99 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.8.5.pmax.support-weld | fail | 4.46428571 | 1e-6 |
-      | pass-100 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.8.5.punch.support-weld | pass | 0.284880979 | 1e-6 |
-      | fail-101 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.5.punch.support-weld | fail | 15.1231946 | 1e-6 |
-      | pass-102 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.8.5.tension.support-weld | pass | 0.39493779 | 1e-6 |
-      | fail-103 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.5.tension.support-weld | fail | 20.9656716 | 1e-6 |
-      | pass-104 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.8.5.vt.support-weld | pass | 0.349188517 | 1e-6 |
-      | fail-105 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.5.vt.support-weld | fail | 32.2594374 | 1e-6 |
-      | pass-106 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.8.6.haz.support-weld | pass | 0.0458138538 | 1e-6 |
+      | pass-100 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.8.5.punch.support-weld | unverifiedBasis | 0.23967627 | 1e-6 |
+      | fail-101 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.5.punch.support-weld | fail | 12.6821403 | 1e-6 |
+      | pass-102 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.8.5.tension.support-weld | unverifiedBasis | 0.332269344 | 1e-6 |
+      | fail-103 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.5.tension.support-weld | fail | 17.5815756 | 1e-6 |
+      | pass-104 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.8.5.vt.support-weld | unverifiedBasis | 0.304425341 | 1e-6 |
+      | fail-105 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.5.vt.support-weld | fail | 29.8422259 | 1e-6 |
+      | pass-106 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.8.6.haz.support-weld | unverifiedBasis | 0.0799356303 | 1e-6 |
       | fail-107 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.6.haz.support-weld | fail | 19.1845513 | 1e-6 |
-      | pass-108 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.8.6.length.support-weld | pass | 0.25 | 1e-6 |
+      | pass-108 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.8.6.length.support-weld | unverifiedBasis | 0.25 | 1e-6 |
       | fail-109 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.6.length.support-weld | fail | 2 | 1e-6 |
-      | pass-110 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.8.6.weld.support-weld | pass | 0.544271119 | 1e-6 |
-      | fail-111 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.6.weld.support-weld | fail | 981.344052 | 1e-6 |
-      | pass-112 | shared://🚦️check-outcome/column-welded-fail/🔣️.json | en1999.8.sls-freq.support-weld | pass | 0.0623932395 | 1e-6 |
-      | fail-113 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.sls-freq.support-weld | fail | 14.9743775 | 1e-6 |
-      | pass-114 | shared://🚦️check-outcome/ring-stiffener-pass/🔣️.json | en1999.1-5.stiffener-position.ring-1 | pass | 0.5 | 1e-6 |
-      | fail-115 | shared://🚦️check-outcome/ring-stiffener-pass/🔣️.json | en1999.1-5.stiffener-position.ring-2 | fail | 1.5 | 1e-6 |
-      | pass-116 | shared://🚦️check-outcome/ring-stiffener-pass/🔣️.json | en1999.1-5.stiffener.ring-1 | unverifiedBasis | 0.0664873192 | 1e-6 |
-      | pass-117 | shared://🚦️check-outcome/ring-stiffener-pass/🔣️.json | en1999.1-5.stiffener.ring-2 | unverifiedBasis | 0.0332436596 | 1e-6 |
-      | fail-118 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-5.stiffener.ring-1 | fail | 28.2101139 | 1e-6 |
+      | pass-110 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.8.6.weld.support-weld | unverifiedBasis | 0.461903317 | 1e-6 |
+      | fail-111 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.6.weld.support-weld | fail | 820.720912 | 1e-6 |
+      | info-114 | shared://🚦️check-outcome/ring-stiffener-pass/🔣️.json | en1999.1-5.stiffener-position.ring-1 | info | 0 | 1e-6 |
+      | fail-115 | shared://🚦️check-outcome/ring-stiffener-fail/🔣️.json | en1999.1-5.stiffener-position.ring-2 | fail | 1.5 | 1e-6 |
+      | pass-116 | shared://🚦️check-outcome/ring-stiffener-pass/🔣️.json | en1999.1-5.stiffener.ring-1 | unverifiedBasis | 0.0664861213 | 1e-6 |
+      | pass-117 | shared://🚦️check-outcome/ring-stiffener-fail/🔣️.json | en1999.1-5.stiffener.ring-2 | unverifiedBasis | 0.0332430606 | 1e-6 |
+      | open-118 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-5.stiffener.ring-1 | unverifiedBasis | 28.2096056 | 1e-6 |
       | pass-v30-1 | shared://🚦️check-outcome/edge-stiffener-pass/🔣️.json | en1999.6.7.7.edge.beam-slender.flange-top | unverifiedBasis | 0.101407204 | 1e-2 |
-      | fail-v30-2 | shared://🚦️check-outcome/edge-stiffener-fail/🔣️.json | en1999.6.7.7.edge.beam-slender.flange-top | fail | 1.63532435 | 1e-2 |
+      | open-v30-2 | shared://🚦️check-outcome/edge-stiffener-fail/🔣️.json | en1999.6.7.7.edge.beam-slender.flange-top | unverifiedBasis | 1.63532435 | 1e-2 |
       | pass-v30-3 | shared://🚦️check-outcome/edge-stiffener-fail/🔣️.json | en1999.6.7.7.edge.beam-slender.flange-bot | unverifiedBasis | 0.101407204 | 1e-2 |
       | pass-v30-4 | shared://🚦️check-outcome/edge-stiffener-pass/🔣️.json | en1999.1-4.web-crippling.patch-sheet | unverifiedBasis | 0 | 1e-2 |
-      | pass-119 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.5.net.support-weld | pass | 0.00868770358 | 1e-6 |
-      | pass-120 | shared://🚦️check-outcome/web-stiffener-pass/🔣️.json | en1999.8.5.net.support-weld | pass | 0.135142056 | 1e-6 |
+      | pass-119 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.5.net.support-weld | unverifiedBasis | 0.00868770358 | 1e-6 |
+      | pass-120 | shared://🚦️check-outcome/web-stiffener-fail/🔣️.json | en1999.8.5.net.support-weld | unverifiedBasis | 0.135142056 | 1e-6 |
       | fail-121 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.8.5.net.support-weld | fail | 12.162785 | 1e-6 |
+      | pass-122 | shared://🧬️mutations/🏗️change-member-length/✅apply/🔣️.before.json | en1999.7.2.defl.purlin-1 | unverifiedBasis | 0.776589272 | 1e-6 |
+      | open-123 | shared://🧬️mutations/🏗️change-member-length/✅apply/🔣️.after.json | en1999.7.2.defl.purlin-1 | unverifiedBasis | 1.33084537 | 1e-6 |
+      | fail-124 | shared://🧬️mutations/➖remove-sheet-action/✅apply/🔣️.after.json | en1999.ref.actions.sheet-pass | fail | 1 | 1e-6 |
+      | fail-125 | shared://🧬️mutations/➖remove-shell-action/✅apply/🔣️.after.json | en1999.ref.actions.shell-pass | fail | 1 | 1e-6 |
+      | unread-126 | shared://🧬️mutations/🔗️change-conn-action-torsion-k/✅apply/🔣️.after.json | en1999.ref.unread.torsion.support-weld.G-conn | unverifiedBasis | 0 | 1e-6 |
+      | unread-127 | shared://🧬️mutations/❄️change-sheet-action-local-load-k/✅apply/🔣️.after.json | en1999.ref.unread.local-load.sheet-pass.G-sheet | unverifiedBasis | 0 | 1e-6 |
+      | fail-128 | shared://🚦️check-outcome/input-bounds/🔣️.json | en1999.1-2.insulation.ins-bound | fail | 2 | 1e-6 |
+      | fail-129 | shared://🚦️check-outcome/input-bounds/🔣️.json | en1999.1-4.profile.prof-bound | fail | 1 | 1e-6 |
+      | unverified-130 | shared://🚦️check-outcome/input-bounds/🔣️.json | en1999.6.7.5.web.patch-chs | unverifiedBasis | 0 | 1e-6 |
+      | info-131 | shared://🚦️check-outcome/favourable-entries-fail/🔣️.json | en1999.6.1.6.haz.weld-1 | info | 1.93548387 | 1e-6 |
+      | fail-132 | shared://🚦️check-outcome/favourable-entries-fail/🔣️.json | en1999.6.7.5.web.patch-1 | fail | 3.68503096 | 1e-6 |
+      | haz-133 | shared://🚦️check-outcome/favourable-entries-fail/🔣️.json | en1999.8.6.haz.support-weld | unverifiedBasis | 0.00799356303 | 1e-6 |
+      | zero-134 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1999.ref.input.action.purlin-1.W-forgotten | unverifiedBasis | 0 | 1e-6 |
+      | zero-135 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1999.ref.input.transverse-weld-offset.purlin-1 | unverifiedBasis | 0 | 1e-6 |
+      | zero-136 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1999.ref.weldrun.position.weld-end | unverifiedBasis | 0 | 1e-6 |
+      | zero-137 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1999.ref.input.theta-a.fire-1 | unverifiedBasis | 0 | 1e-6 |
+      | zero-138 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1999.ref.input.corner-radius.patch-rib | unverifiedBasis | 0 | 1e-6 |
+      | zero-139 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1999.6.7.5.web.patch-web | unverifiedBasis | 0 | 1e-6 |
+      | zero-140 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1999.1-4.web-crippling.patch-rib | unverifiedBasis | 0 | 1e-6 |
+      | zero-141 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1999.6.1.4.unclassified.sec-bare | unverifiedBasis | 0 | 1e-6 |
+      | fail-142 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1999.ref.input.ring-depth.ring-flat | fail | 1 | 1e-6 |
+      | fail-143 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1999.6.2.5.m.post-chs | fail | 2.94315008 | 1e-6 |
+      | pass-144 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.8.6.haz.support-weld | unverifiedBasis | 0.00799356303 | 1e-6 |
+      | pass-145 | shared://🚦️check-outcome/weld-longitudinal-pass/🔣️.json | en1999.8.6.haz.support-weld | unverifiedBasis | 0.00476634814 | 1e-6 |
+      | open-146 | shared://🚦️check-outcome/buckling-length-assumed/🔣️.json | en1999.6.3.1.fb.z.frame-held | unverifiedBasis | 0.1783764917492708 | 1e-3 |
+      | open-147 | shared://🚦️check-outcome/buckling-length-assumed/🔣️.json | en1999.6.3.1.tb.frame-held | unverifiedBasis | 0.03742932005017391 | 5e-3 |
+      | open-148 | shared://🚦️check-outcome/buckling-length-assumed/🔣️.json | en1999.6.3.3.int.frame-held | unverifiedBasis | 0.26070255931752423 | 5e-3 |
+      | open-149 | shared://🚦️check-outcome/buckling-length-assumed/🔣️.json | en1999.1-2.fire.buckling.fire-1 | unverifiedBasis | 0.12166255773933614 | 1e-3 |
+      | fail-150 | shared://🚦️check-outcome/buckling-length-assumed/🔣️.json | en1999.6.3.1.fb.z.frame-over | fail | 4.459412293731771 | 1e-3 |
+      | pass-151 | shared://🚦️check-outcome/buckling-length-assumed/🔣️.json | en1999.6.3.1.fb.z.frame-pinned | unverifiedBasis | 0.3542153175316275 | 1e-3 |
+      | open-152 | shared://🚦️check-outcome/buckling-length-assumed/🔣️.json | en1999.6.3.2.ltb.arm-tip | unverifiedBasis | 0.2352578061726671 | 5e-3 |
+      | open-153 | shared://🚦️check-outcome/buckling-length-assumed/🔣️.json | en1999.6.3.3.int.beam-line | unverifiedBasis | 0.07057734185180012 | 5e-3 |
+      | pass-154 | shared://🚦️check-outcome/buckling-length-assumed/🔣️.json | en1999.6.3.2.ltb.beam-ends | unverifiedBasis | 0.2352578061726671 | 5e-3 |
+      | pass-155 | shared://🚦️check-outcome/buckling-length-assumed/🔣️.json | en1999.6.3.2.ltb.beam-held | unverifiedBasis | 0.04700994077856457 | 1e-3 |
+      | fail-156 | shared://🚦️check-outcome/buckling-length-assumed/🔣️.json | en1999.6.3.2.ltb.arm-over | fail | 9.410312246906683 | 5e-3 |
+      | open-157 | shared://🚦️check-outcome/off-centre-columns/🔣️.json | en1999.6.3.1.fb.leg | unverifiedBasis | 0.16796791560031707 | 1e-3 |
+      | open-158 | shared://🚦️check-outcome/off-centre-columns/🔣️.json | en1999.6.3.1.fb.z.leg | unverifiedBasis | 0.5705274849585308 | 1e-3 |
+      | open-159 | shared://🚦️check-outcome/off-centre-columns/🔣️.json | en1999.6.3.1.tb.leg | unverifiedBasis | 0.5688511651462064 | 1e-2 |
+      | pass-160 | shared://🚦️check-outcome/off-centre-columns/🔣️.json | en1999.6.3.1.tb.post | unverifiedBasis | 0.42372894376039333 | 2.5e-2 |
+      | pass-161 | shared://🚦️check-outcome/off-centre-columns/🔣️.json | en1999.6.3.3.int.post | unverifiedBasis | 0.42372894376039333 | 2.5e-2 |
+      | fail-162 | shared://🚦️check-outcome/off-centre-columns/🔣️.json | en1999.6.3.3.int.post-over | fail | 1.3771190672212783 | 2.5e-2 |
+      | open-163 | shared://🚦️check-outcome/off-centre-columns/🔣️.json | en1999.1-2.fire.buckling.fire-leg | unverifiedBasis | 0.38786921404851893 | 1e-2 |
+      | pass-164 | shared://🚦️check-outcome/off-centre-columns/🔣️.json | en1999.1-2.fire.buckling.fire-post | unverifiedBasis | 0.29132475032780036 | 2.5e-2 |

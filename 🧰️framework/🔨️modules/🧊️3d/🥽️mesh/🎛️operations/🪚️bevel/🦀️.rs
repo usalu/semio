@@ -138,6 +138,15 @@ pub fn bevel(mesh: &HalfedgeMesh, selection: &MeshSelection, params: &BevelParam
     }
     let unslid = poly.faces.clone();
     for (f, mut changes) in inserts {
+        let face = &unslid[f];
+        for j in 0..face.len() {
+            let (a, b) = (face.vertex(j), face.vertex(j + 1));
+            let start = slid.get(&(a, f)).map_or(a, |corner| corner.after);
+            let end = slid.get(&(b, f)).map_or(b, |corner| corner.before);
+            if dot(sub(poly.points[end], poly.points[start]), sub(original[b], original[a])) <= 0.0 {
+                return Err(MeshFault::AmountTooLarge);
+            }
+        }
         changes.sort_by(|a, b| b.0.cmp(&a.0));
         for (j, corners) in changes {
             poly.faces[f].corners.splice(j..=j, corners);

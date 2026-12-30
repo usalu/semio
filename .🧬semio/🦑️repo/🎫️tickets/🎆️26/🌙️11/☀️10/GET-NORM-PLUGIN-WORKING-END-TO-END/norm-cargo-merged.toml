@@ -1,0 +1,304 @@
+cargo-features = [ "trim-paths" ]
+
+[workspace]
+resolver = "2"
+members = [
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din18599/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din4108/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1990/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1991/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1992/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1993/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1994/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1995/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1996/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1997/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1998/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1999/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/iso16757/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/vdi3805/📦️packages/🦀️rust",
+    "⚖️compliance/📜️annex-and-tables/🔖️ndp/🧱️model/📦️packages/🦀️rust",
+    "⚖️compliance/📦️packages/🦀️rust",
+    "⚖️compliance/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "⚖️compliance/🧰️design-case/📦️packages/🦀️rust",
+    "⚖️compliance/🧱️core/📦️packages/🦀️rust",
+    "🎬️structural-scene/📦️packages/🦀️rust",
+    "🚪️io/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🔀️exchange/📦️packages/🦀️rust",
+    "🎬️structural-scene/🧊️meshing/📦️packages/🦀️rust",
+    "🎬️structural-scene/🧰️projection-kit/🧱️case-kit/📦️packages/🦀️rust",
+    "🎬️structural-scene/🧱️foundation/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/🧪️tests/🧿️companion/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🔌️shell-hooks/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🖼️visual-chrome/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🧱️foundation/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🧾️panels/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🔎️inspection/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🌐️i18n-census/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🎨️themes/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🪺️inspector-forms/📦️packages/🦀️rust",
+    "🧮️mechanics/📦️packages/🦀️rust",
+    "🧮️mechanics/🧱️applied/📦️packages/🦀️rust",
+    "🪟️results/🎚️config/📦️packages/🦀️rust",
+    "🪟️viewport/🎚️config/📦️packages/🦀️rust",
+]
+exclude = [
+    "**/🏅️standards/**",
+    "**/🏭️bridge/**",
+    "**/👽️guest/**",
+    "**/🔮️oracles/**",
+    "🗿️artifacts/**",
+    "🗿️artifacts/⚖️en1990",
+    "🗿️artifacts/⚡️din18599",
+    "🗿️artifacts/🌍️en1997",
+    "🗿️artifacts/🌬️din16798",
+    "🗿️artifacts/🏋️en1991",
+    "🗿️artifacts/🏛️en1992",
+    "🗿️artifacts/🏭️vdi3805",
+    "🗿️artifacts/📇️iso16757",
+    "🗿️artifacts/🔩️en1993",
+    "🗿️artifacts/🧩️en1994",
+    "🗿️artifacts/🧱️din4108",
+    "🗿️artifacts/🪨️en1996",
+    "🗿️artifacts/🪵️en1995",
+    "🗿️artifacts/🪶️en1999",
+    "🗿️artifacts/🫨️en1998",
+    "🧩️extensions/**",
+]
+
+[workspace.metadata.semio.repository]
+schema-version = 1
+exclude-patterns = [
+  "**/🏅️standards/**",
+  "**/👽️guest/**",
+  "**/🔮️oracles/**",
+  "**/🏭️bridge/**",
+  "🗿️artifacts/**",
+  "🧩️extensions/**"
+]
+member-manifests = [ "**/📦️packages/🦀️rust/Cargo.toml" ]
+
+  [workspace.package]
+  version = "0.1.0"
+  edition = "2021"
+  rust-version = "1.95"
+
+[workspace.dependencies.pack]
+path = "../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust"
+package = "semio-framework-pack"
+
+[workspace.dependencies.semio-framework]
+path = "../../../🧰️framework/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-artifact-reference]
+path = "../../../🧰️framework/🔨️modules/🗿️artifact-reference/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-async-macros]
+path = "../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-dispatch-macros]
+path = "../../../🧰️framework/🔨️modules/🔀️dispatch/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-job]
+path = "../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-os-kernel]
+path = "../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-pack-json]
+path = "../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-plugin]
+path = "../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-schema]
+path = "../../../🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-ui-contract]
+path = "../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-value]
+path = "../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-value-native-owned]
+path = "../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-value-derive]
+path = "../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust"
+
+[workspace.dependencies.serde]
+version = "1.0.228"
+features = [ "derive" ]
+
+[workspace.dependencies.serde_json]
+version = "1.0.149"
+features = [ "raw_value", "float_roundtrip" ]
+
+[workspace.dependencies.semio-framework-diagnostic]
+path = "../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-dsl-record]
+path = "../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-dsl-record-derive]
+path = "../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-schema-registry]
+path = "../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-ui-locale]
+path = "../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-norm-contract]
+path = "📇️registry/🧬️contract/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-app-surface]
+path = "📇️registry/🧬️contract/🖥️app-surface/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-app-surface-foundation]
+path = "📇️registry/🧬️contract/🖥️app-surface/🧱️foundation/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-app-surface-viewport3d]
+path = "📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-app-surface-visual-chrome]
+path = "📇️registry/🧬️contract/🖥️app-surface/🖼️visual-chrome/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-app-surface-live-core]
+path = "📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-app-surface-edit-rules]
+path = "📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-app-surface-panels]
+path = "📇️registry/🧬️contract/🖥️app-surface/🧾️panels/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-app-surface-live-editor]
+path = "📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-csv]
+path = "../🗄️stdio/🗿️artifacts/📊️csv/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-tsv]
+path = "../🗄️stdio/🗿️artifacts/📑️tsv/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-xlsx-base]
+path = "../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-xlsx-base-model]
+path = "../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-docx-base]
+path = "../🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-docx-base-model]
+path = "../🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-pdf-io-export]
+path = "../🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-pdf-snapshot-2]
+path = "../🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-pdf-inferences]
+path = "../🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/💡️inferences/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-exchange]
+path = "📇️registry/🧬️contract/🔀️exchange/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-compliance]
+path = "⚖️compliance/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-structural-scene]
+path = "🎬️structural-scene/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-mechanics]
+path = "🧮️mechanics/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-results-config]
+path = "🪟️results/🎚️config/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-viewport-config]
+path = "🪟️viewport/🎚️config/📦️packages/🦀️rust"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[workspace.dependencies.semio-s-plugin-norm-mechanics-applied]
+path = "🧮️mechanics/🧱️applied/📦️packages/🦀️rust"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+unused_lifetimes = "warn"
+unused_qualifications = "warn"
+
+  [workspace.lints.rust.future_incompatible]
+  level = "warn"
+  priority = -1
+
+  [workspace.lints.rust.rust_2018_idioms]
+  level = "warn"
+  priority = -1
+
+[workspace.lints.clippy]
+cloned_instead_of_copied = "warn"
+inefficient_to_string = "warn"
+map_unwrap_or = "warn"
+needless_pass_by_value = "warn"
+semicolon_if_nothing_returned = "warn"
+unnecessary_wraps = "warn"
+redundant_clone = "warn"
+
+  [workspace.lints.clippy.all]
+  level = "warn"
+  priority = -1
+
+[workspace.dependencies.semio-s-plugin-norm-app-surface-interaction-topology]
+path = "📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧭️interaction-topology/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-app-surface-shell-hooks]
+path = "📇️registry/🧬️contract/🖥️app-surface/🔌️shell-hooks/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-app-surface-entity-editing]
+path = "📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-plugin-norm-app-surface-outliner]
+path = "📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/📦️packages/🦀️rust"

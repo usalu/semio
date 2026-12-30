@@ -1,0 +1,11 @@
+{
+  "moduleDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "trees": [
+    "/🔌️plugin-modules.aaaaaaaaaaaaaaaa/",
+    "/renderer-modules.bbbbbbbbbbbbbbbb/",
+    "/🖼️assets.cccccccccccccccc/",
+    "/🧶️bundles.dddddddddddddddd/"
+  ],
+  "largePath": "/🖼️assets.cccccccccccccccc/sample.bin",
+  "largeBytes": 100005
+}

@@ -1,0 +1,73 @@
+{
+  "header": 512,
+  "operationMax": 100,
+  "editMax": 1600,
+  "rowMax": 6,
+  "archiveCapacity": 3000,
+  "cases": [
+    {
+      "name": "two sync and one local",
+      "ops": [
+        {
+          "bytes": 100,
+          "rows": 2
+        },
+        {
+          "bytes": null,
+          "rows": 1
+        },
+        {
+          "bytes": 20,
+          "rows": 2
+        }
+      ],
+      "growth": 2288,
+      "result": "commit"
+    },
+    {
+      "name": "archive refusal",
+      "ops": [
+        {
+          "bytes": 100,
+          "rows": 2
+        },
+        {
+          "bytes": 20,
+          "rows": 2
+        }
+      ],
+      "occupied": 800,
+      "growth": 2288,
+      "result": "archive-full"
+    },
+    {
+      "name": "operation before row limit",
+      "ops": [
+        {
+          "bytes": null,
+          "rows": 7
+        },
+        {
+          "bytes": 101,
+          "rows": 1
+        }
+      ],
+      "result": "operation-too-large"
+    },
+    {
+      "name": "cancel after first chunk",
+      "ops": [
+        {
+          "bytes": 100,
+          "rows": 2
+        },
+        {
+          "bytes": 20,
+          "rows": 2
+        }
+      ],
+      "cancelAt": 1,
+      "result": "cancelled"
+    }
+  ]
+}

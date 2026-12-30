@@ -9,4 +9,4 @@ export interface ChangeScriptLimits {
   newTimeoutMs: number;
 }
 
-export const parseChangeScriptLimits: NormWireReader<ChangeScriptLimits> = normWireObject<ChangeScriptLimits>({ newMaxSteps: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), newMaxRecursion: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), newTimeoutMs: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
+export const parseChangeScriptLimits: NormWireReader<ChangeScriptLimits> = normWireObject<ChangeScriptLimits>({ newMaxSteps: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), newMaxRecursion: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), newTimeoutMs: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });

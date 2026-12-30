@@ -54,6 +54,15 @@ pub struct EnergyModelSnapshot {
     #[state(artifact)]
     #[link_slot(roles("weather"))]
     pub weather_link: Option<store::ArtifactLink>,
+    #[state(artifact)]
+    pub portable_weather: Option<crate::portable_weather::PortableWeather>,
+}
+
+impl EnergyModelSnapshot {
+    /// 🌧️ Returns a capture only when it names the currently selected pinned weather source.
+    pub fn selected_portable_weather(&self) -> Option<&crate::portable_weather::PortableWeather> {
+        self.portable_weather.as_ref().filter(|capture| capture.selected_by(self.weather_link.as_ref()))
+    }
 }
 
 impl Default for EnergyModelSnapshot {
@@ -76,6 +85,7 @@ impl ToValue for EnergyModelSnapshot {
             ("zones".to_string(), ToValue::to_value(&self.zones)),
             ("referencedModel".to_string(), ToValue::to_value(&self.referenced_model)),
             ("weatherLink".to_string(), ToValue::to_value(&self.weather_link)),
+            ("portableWeather".to_string(), ToValue::to_value(&self.portable_weather)),
         ])
     }
 }
@@ -90,6 +100,7 @@ impl FromValue for EnergyModelSnapshot {
             zones: FromValue::from_value(field("zones"))?,
             referenced_model: FromValue::from_value(field("referencedModel"))?,
             weather_link: FromValue::from_value(field("weatherLink"))?,
+            portable_weather: FromValue::from_value(field("portableWeather"))?,
         })
     }
 }
@@ -333,7 +344,7 @@ pub fn energy_snapshot_with_state(schema: impl Into<String>, model: &Model, refe
 /// 🚚️ Builds the explicit reference snapshot around an already owned model, so one projection costs one model copy.
 pub fn energy_snapshot_owning(schema: impl Into<String>, model: Model, referenced_model: Option<store::ArtifactLink>) -> EnergyModelSnapshot {
     let (structure, zones) = energy_children_from_model(&model);
-    EnergyModelSnapshot { schema: schema.into(), model, structure, zones, referenced_model, weather_link: None }
+    EnergyModelSnapshot { schema: schema.into(), model, structure, zones, referenced_model, weather_link: None, portable_weather: None }
 }
 //#endregion 🔖️RetainedArtifactState
 
@@ -373,12 +384,13 @@ pub fn energy_child_restore_projection(snapshot: &EnergyModelSnapshot) -> Result
 pub struct EnergyModelLinkSlots {
     pub referenced_model: Option<store::ArtifactLink>,
     pub weather_link: Option<store::ArtifactLink>,
+    pub portable_weather: Option<crate::portable_weather::PortableWeather>,
 }
 
 impl EnergyModelLinkSlots {
     /// 🧲️ The slots as a snapshot currently holds them — what re-opening the same document keeps.
     pub fn of(snapshot: &EnergyModelSnapshot) -> Self {
-        Self { referenced_model: snapshot.referenced_model.clone(), weather_link: snapshot.weather_link.clone() }
+        Self { referenced_model: snapshot.referenced_model.clone(), weather_link: snapshot.weather_link.clone(), portable_weather: snapshot.portable_weather.clone() }
     }
 }
 
@@ -388,6 +400,7 @@ impl EnergyModelLinkSlots {
 pub fn energy_snapshot_with_links(model: &Model, links: &EnergyModelLinkSlots) -> EnergyModelSnapshot {
     let mut snapshot = energy_snapshot_with_state(ENERGY_MODEL_DOCUMENT_SCHEMA, model, links.referenced_model.clone());
     snapshot.weather_link = links.weather_link.clone();
+    snapshot.portable_weather = links.portable_weather.clone();
     snapshot
 }
 //#endregion ♻️WholeDocumentLoad

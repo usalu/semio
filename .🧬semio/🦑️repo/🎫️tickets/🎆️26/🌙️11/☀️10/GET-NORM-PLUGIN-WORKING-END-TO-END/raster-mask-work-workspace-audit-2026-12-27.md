@@ -1,0 +1,3 @@
+# Raster mask-work workspace arrival
+
+Held cut 7690e6b8b449 has the raster editor dependency on `semio-s-artifact-raster-raster-editor-mask-work` but lacks its workspace dependency declaration. Older cut e432503875e6 has neither. During the live audit a concurrent worker supplied the declaration in `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml` and the referenced `✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/📦️packages/🦀️rust/Cargo.toml`; its package name matches. The sealed cut cannot change, so a new capture is needed. No manifest or lock was edited by this audit; no Cargo was run.

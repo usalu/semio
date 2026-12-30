@@ -31,6 +31,7 @@
     },
     "newColumnFy": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Column yield strength f_y,c",

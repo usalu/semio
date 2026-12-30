@@ -1,0 +1,30 @@
+[
+  {
+    "name": "sheared offset sphere",
+    "origin": [
+      0,
+      0,
+      0.2
+    ],
+    "normal": [
+      0,
+      0,
+      1
+    ],
+    "accepted": true
+  },
+  {
+    "name": "misses sphere",
+    "origin": [
+      0,
+      0,
+      4
+    ],
+    "normal": [
+      0,
+      0,
+      1
+    ],
+    "accepted": false
+  }
+]

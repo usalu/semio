@@ -1,0 +1,8 @@
+{
+  "documents": 100,
+  "visible": [
+    "id-0",
+    "id-1"
+  ],
+  "stale": "id-2"
+}

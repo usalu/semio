@@ -1,0 +1,405 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs	2026-12-22 23:48:52
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs	2026-12-22 23:50:37
+@@ -56,6 +56,7 @@
+     edge_list: Vec<EdgeId>,
+     face_list: Vec<FaceId>,
+     vertex_pos: HashMap<VertexId, Pnt3>,
++    turned: HashSet<FaceId>,
+     out: RebuiltTopology,
+ }
+ 
+@@ -69,7 +70,7 @@
+         edge_list.sort_unstable();
+         let mut face_list: Vec<FaceId> = solid_faces.iter().copied().filter(|face| materialize.contains(face)).collect();
+         face_list.sort_unstable();
+-        Self { tol, policy, surfaces: HashMap::new(), solid_faces, edge_set, vertex_list, edge_list, face_list, vertex_pos: HashMap::new(), out: RebuiltTopology { face_new: HashMap::new(), edge_new: HashMap::new(), vertex_new: HashMap::new() } }
++        Self { tol, policy, surfaces: HashMap::new(), solid_faces, edge_set, vertex_list, edge_list, face_list, vertex_pos: HashMap::new(), turned: HashSet::new(), out: RebuiltTopology { face_new: HashMap::new(), edge_new: HashMap::new(), vertex_new: HashMap::new() } }
+     }
+ 
+     /// 🧮️ Units per pass: vertices, edges, materialized faces.
+@@ -249,7 +250,7 @@
+             }
+             member_lists.push(members);
+         }
+-        let flipped = face_data.flipped != self.policy.flips_new_faces();
++        let flipped = face_data.flipped != self.policy.flips_new_faces() != self.turned.contains(&f);
+         let new_face = attach_face(body, ns_id, &member_lists[0], flipped, face_data.tol, rec);
+         for members in &member_lists[1..] {
+             let lp = make_loop(body, new_face, members);
+@@ -895,6 +896,56 @@
+ 
+ // #region 🔖️Draft
+ 
++/// 📐️ The faces a draft of `selected` moves, with what that changes: each selected plane or axial
++/// cylinder together with every face it continues into without a crease, which has to taper with it.
++/// A group reaching a face that cannot taper stays as it is.
++fn draft_groups(body: &Body, solid_faces: &[FaceId], selected: &[FaceId], neutral: (Pnt3, Vec3), pull: Vec3, angle: f64) -> (Vec<FaceId>, Vec<OffsetAdjustment>) {
++    let scope: HashSet<FaceId> = solid_faces.iter().copied().collect();
++    let surface_of = |face: FaceId| body.faces.get(face).and_then(|data| Some((body.surfaces.get(data.surface)?, data.flipped)));
++    let tapers = |face: FaceId| surface_of(face).is_some_and(|(surface, flipped)| draft_one_surface(surface, flipped, neutral, pull, angle).is_ok());
++    let mut drafted: Vec<FaceId> = Vec::new();
++    let mut seen: HashSet<FaceId> = HashSet::new();
++    for &seed in selected {
++        if seen.contains(&seed) {
++            continue;
++        }
++        let mut group = vec![seed];
++        let mut blocked = !(matches!(surface_of(seed), Some((Surface::Plane { .. }, _))) || tapers(seed));
++        let mut next = 0;
++        while next < group.len() && !blocked {
++            let face = group[next];
++            next += 1;
++            for coedge in body.face_coedges(face) {
++                let Some(edge) = body.coedges.get(coedge).map(|coedge| coedge.edge) else { continue };
++                let Some((entity, curve)) = body.edges.get(edge).and_then(|entity| Some((entity, body.curves3.get(entity.curve)?))) else { continue };
++                let middle = curve.eval(0.5 * (entity.range.0 + entity.range.1));
++                for other in edge_unique_faces(body, &scope, edge) {
++                    if other != face && !group.contains(&other) && tangent_at(body, face, other, middle) {
++                        if tapers(other) {
++                            group.push(other);
++                        } else {
++                            blocked = true;
++                        }
++                    }
++                }
++            }
++        }
++        seen.extend(group.iter().copied());
++        if !blocked {
++            drafted.extend(group);
++        }
++    }
++    let requested: HashSet<FaceId> = selected.iter().copied().collect();
++    let cones = drafted.iter().filter(|&&face| matches!(surface_of(face), Some((Surface::Cylinder { .. }, _)))).count();
++    let followed = drafted.iter().filter(|face| !requested.contains(face)).count();
++    let left = requested.iter().filter(|face| !drafted.contains(face)).count();
++    let adjustments = [(cones, OffsetAdjustment::CylindersDraftedToCones { count: cones }), (followed, OffsetAdjustment::TangentFacesDrafted { count: followed }), (left, OffsetAdjustment::FacesLeftUndrafted { count: left })]
++        .into_iter()
++        .filter_map(|(count, adjustment)| (count > 0).then_some(adjustment))
++        .collect();
++    (drafted, adjustments)
++}
++
+ /// 📐️ Resumable [`draft_angle`]: one unit drafts one face's surface, the shared [`Rebuild`] passes
+ /// recompute every adjacent vertex, edge and face, then one unit closes the solid.
+ pub struct DraftJob {
+@@ -904,6 +955,7 @@
+     pull: Vec3,
+     angle: f64,
+     rebuild: Rebuild,
++    adjustments: Vec<OffsetAdjustment>,
+     plan: Plan,
+ }
+ 
+@@ -927,19 +979,17 @@
+                 return Err(KernelError::MissingEntity("draft face is not on the solid".into()));
+             }
+         }
+-        let touched: HashSet<VertexId> = faces.iter().flat_map(|&f| body.face_coedges(f)).filter_map(|c| body.coedges.get(c).and_then(|c| body.edges.get(c.edge))).flat_map(|e| [e.v0, e.v1]).collect();
+-        for &f in &solid_faces {
+-            let planar = body.faces.get(f).and_then(|fd| body.surfaces.get(fd.surface)).is_some_and(|s| matches!(s, Surface::Plane { .. }));
+-            let adjacent = body.face_coedges(f).into_iter().filter_map(|c| body.coedges.get(c).and_then(|c| body.edges.get(c.edge))).any(|e| touched.contains(&e.v0) || touched.contains(&e.v1));
+-            if !planar && adjacent {
+-                return Err(OffsetRefusal::DraftCurvedFace.into());
+-            }
+-        }
++        let (drafted, adjustments) = draft_groups(body, &solid_faces, faces, (neutral_origin, nn), pull, angle_rad);
+         let rebuild = Rebuild::new(body, solid, Policy::Draft, solid_faces.iter().copied().collect(), OFFSET_TOL);
+         let [vertices, edges, rebuilt_faces] = rebuild.counts();
+-        let plan = Plan::new(&[("surfaces", faces.len()), ("vertices", vertices), ("edges", edges), ("faces", rebuilt_faces), ("close", 1)]);
+-        Ok(Self { drafted: faces.to_vec(), solid_faces, neutral: (neutral_origin, nn), pull, angle: angle_rad, rebuild, plan })
++        let plan = Plan::new(&[("surfaces", drafted.len()), ("vertices", vertices), ("edges", edges), ("faces", rebuilt_faces), ("close", 1)]);
++        Ok(Self { drafted, solid_faces, neutral: (neutral_origin, nn), pull, angle: angle_rad, rebuild, adjustments, plan })
+     }
++
++    /// 🔧️ What the draft changes beyond the request.
++    pub fn adjustments(&self) -> &[OffsetAdjustment] {
++        &self.adjustments
++    }
+ }
+ 
+ impl StagedOperation for DraftJob {
+@@ -954,7 +1004,11 @@
+                 let f = self.drafted[unit.index];
+                 let fd = body.faces.get(f).unwrap();
+                 let surface = body.surfaces.get(fd.surface).unwrap().clone();
+-                self.rebuild.surfaces.insert(f, draft_one_surface(&surface, fd.flipped, self.neutral, self.pull, self.angle)?);
++                let drafted = draft_one_surface(&surface, fd.flipped, self.neutral, self.pull, self.angle)?;
++                if radial_handedness(&drafted) != radial_handedness(&surface) {
++                    self.rebuild.turned.insert(f);
++                }
++                self.rebuild.surfaces.insert(f, drafted);
+             }
+             VERTICES => self.rebuild.vertex(body, rec, unit.index)?,
+             EDGES => self.rebuild.edge(body, rec, unit.index)?,
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs	2026-12-22 23:48:52
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs	2026-12-22 23:50:37
+@@ -1,5 +1,6 @@
+ //! 🚫️ Typed refusals of the offset, shell and draft operations, each with an English and a German
+-//! reason. A refusal replaces a shape these operations cannot build correctly.
++//! reason. A refusal replaces a shape these operations cannot build correctly; an
++//! adjustment names what was changed to build one.
+ 
+ use semio_framework_3d_brep_representation::error::KernelError;
+ 
+@@ -15,7 +16,6 @@
+     CornerSplits,
+     OpenBoundary,
+     NoFaceKept,
+-    DraftCurvedFace,
+     DraftFaceParallelToNeutral,
+     DraftPullDoesNotTaper,
+     DraftAngleRange,
+@@ -23,7 +23,7 @@
+ 
+ impl OffsetRefusal {
+     /// 📋️ Every refusal, in declaration order.
+-    pub const ALL: [Self; 13] = [
++    pub const ALL: [Self; 12] = [
+         Self::RadiusCollapses,
+         Self::TorusSelfIntersects,
+         Self::NurbsNormalUndefined,
+@@ -33,7 +33,6 @@
+         Self::CornerSplits,
+         Self::OpenBoundary,
+         Self::NoFaceKept,
+-        Self::DraftCurvedFace,
+         Self::DraftFaceParallelToNeutral,
+         Self::DraftPullDoesNotTaper,
+         Self::DraftAngleRange,
+@@ -51,7 +50,6 @@
+             Self::CornerSplits => "offset.corner-splits",
+             Self::OpenBoundary => "shell.open-boundary",
+             Self::NoFaceKept => "shell.no-face-kept",
+-            Self::DraftCurvedFace => "draft.curved-face",
+             Self::DraftFaceParallelToNeutral => "draft.face-parallel-to-neutral",
+             Self::DraftPullDoesNotTaper => "draft.pull-does-not-taper",
+             Self::DraftAngleRange => "draft.angle-range",
+@@ -70,11 +68,45 @@
+             Self::CornerSplits => ("The faces at a corner no longer meet in one point", "Die Flächen an einer Ecke treffen sich nicht mehr in einem Punkt"),
+             Self::OpenBoundary => ("An open face has an edge without a neighbouring face", "Eine offene Fläche hat eine Kante ohne Nachbarfläche"),
+             Self::NoFaceKept => ("Shelling must keep at least one face", "Beim Aushöhlen muss mindestens eine Fläche erhalten bleiben"),
+-            Self::DraftCurvedFace => ("Draft supports only planar faces with planar neighbours", "Die Formschräge unterstützt nur ebene Flächen mit ebenen Nachbarn"),
+             Self::DraftFaceParallelToNeutral => ("A face parallel to the neutral plane cannot be drafted", "Eine zur neutralen Ebene parallele Fläche kann nicht abgeschrägt werden"),
+             Self::DraftPullDoesNotTaper => ("The pull direction does not taper this face", "Die Entformungsrichtung ergibt für diese Fläche keine Schräge"),
+             Self::DraftAngleRange => ("The draft angle must be non-zero and below 90 degrees", "Der Schrägungswinkel muss ungleich null und kleiner als 90 Grad sein"),
+         }
++    }
++}
++
++/// 🔧️ What an offset, shell or draft changed so that the request still has a result.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum OffsetAdjustment {
++    CylindersDraftedToCones { count: usize },
++    TangentFacesDrafted { count: usize },
++    FacesLeftUndrafted { count: usize },
++}
++
++impl OffsetAdjustment {
++    /// 🔖️ Stable language-neutral identifier.
++    pub const fn code(self) -> &'static str {
++        match self {
++            Self::CylindersDraftedToCones { .. } => "draft.cylinders-to-cones",
++            Self::TangentFacesDrafted { .. } => "draft.tangent-faces-drafted",
++            Self::FacesLeftUndrafted { .. } => "draft.faces-left-undrafted",
++        }
++    }
++
++    /// 🌍️ What was adjusted, in English and German.
++    pub fn text(self) -> (String, String) {
++        match self {
++            Self::CylindersDraftedToCones { count } => (format!("Cylindrical faces turned into cones about their axes: {count}"), format!("Zylinderflächen in Kegel um ihre Achsen umgewandelt: {count}")),
++            Self::TangentFacesDrafted { count } => (format!("Faces continuing the selection without a crease drafted too: {count}"), format!("Knickfrei an die Auswahl anschließende Flächen mit abgeschrägt: {count}")),
++            Self::FacesLeftUndrafted { count } => (format!("Selected faces that cannot follow the draft left as they were: {count}"), format!("Ausgewählte Flächen, die der Formschräge nicht folgen können, unverändert gelassen: {count}")),
++        }
++    }
++}
++
++impl std::fmt::Display for OffsetAdjustment {
++    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        let (english, german) = self.text();
++        write!(formatter, "{}: {english} / {german}", self.code())
+     }
+ }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🦀️.rs	2026-12-22 23:48:52
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🦀️.rs	2026-12-22 23:50:37
+@@ -739,11 +739,26 @@
+ 
+ // #region 🔖️Draft
+ 
+-/// 📐️ Rotates a planar face about the line where it meets the neutral plane, so that for a positive
+-/// `angle` the face moves into the material along `pull` (the mould-release taper) and out of it
+-/// against `pull`.
++/// 📐️ Rotates a planar face about the line where it meets the neutral plane, or turns a cylinder
++/// whose axis is the neutral normal into the cone through the same circle on that plane, so that for
++/// a positive `angle` the face moves into the material along `pull` (the mould-release taper) and out
++/// of it against `pull`.
+ fn draft_one_surface(surface: &Surface, flipped: bool, (origin, normal): (Pnt3, Vec3), pull: Vec3, angle: f64) -> Result<Surface, KernelError> {
+-    let Surface::Plane { frame } = surface else { return Err(OffsetRefusal::DraftCurvedFace.into()) };
++    let frame = match surface {
++        Surface::Plane { frame } => frame,
++        Surface::Cylinder { frame, radius } => {
++            let along = frame.z.dot(pull);
++            if frame.z.cross(normal).norm() > 1e-9 || along.abs() <= 1e-9 {
++                return Err(OffsetRefusal::DraftPullDoesNotTaper.into());
++            }
++            let axis = frame.z * along.signum();
++            let foot = frame.origin + frame.z * ((origin - frame.origin).dot(normal) / frame.z.dot(normal));
++            let slope = angle.tan() * outward_distance(surface, flipped, 1.0).signum();
++            let apex = foot + axis * (radius / slope);
++            return Ok(Surface::Cone { frame: Frame3 { origin: apex, x: frame.x, y: frame.y, z: axis * -slope.signum() }, half_angle: angle.abs() });
++        }
++        _ => return Err(OffsetRefusal::DraftPullDoesNotTaper.into()),
++    };
+     let outward = if flipped { -frame.z } else { frame.z };
+     let line = outward.cross(normal);
+     if line.norm() <= 1e-9 {
+@@ -778,7 +793,7 @@
+ 
+ #[path = "🚫️refusal/🦀️.rs"]
+ mod refusal;
+-pub use refusal::OffsetRefusal;
++pub use refusal::{OffsetAdjustment, OffsetRefusal};
+ 
+ #[path = "🧭️supports/🦀️.rs"]
+ mod supports;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts	2026-12-22 23:48:52
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts	2026-12-22 23:50:37
+@@ -173,6 +173,47 @@
+   close(revolved([[0, 0], [solid.radius, 0], [0, solid.height]]) - revolved([[0, 0], [radius, 0], [0, height]]), volume, 1e-3, "cone-open-base");
+ });
+ 
++type CurvedDraft = { id: string; solid: Solid; blend?: { edges: string; amount: number }; neutralPoint: number[]; pull: number[]; angle: number; volume: number };
++
++function taperedVolume(row: CurvedDraft): number {
++  const slope = Math.tan(row.angle) * Math.sign(row.pull[2]!);
++  const neutral = row.neutralPoint[2]!;
++  if (row.solid.kind === "cylinder") {
++    const radius = row.solid.radius!;
++    const height = row.solid.height!;
++    return revolved([[0, 0], [radius + slope * neutral, 0], [radius - slope * (height - neutral), height], [0, height]]);
++  }
++  const size = row.solid.size!;
++  const amount = row.blend!.amount;
++  if (row.blend!.edges === "all") {
++    const body = roundedBox(size, amount, 0);
++    const volume = body.volume();
++    body.delete();
++    return volume;
++  }
++  const slice = (z: number) => {
++    const inset = slope * (z - neutral);
++    const radius = amount - inset;
++    return [0, 1, 2, 3].map((corner) => {
++      const x = corner === 0 || corner === 3 ? size[0]! - amount : amount;
++      const y = corner < 2 ? size[1]! - amount : amount;
++      const disc = Manifold.cylinder(1e-6, radius, radius, SEGMENTS);
++      const placed = disc.translate([x, y, z]);
++      disc.delete();
++      return placed;
++    });
++  };
++  const discs = [...slice(0), ...slice(size[2]! - 1e-6)];
++  const hull = Manifold.hull(discs);
++  const volume = hull.volume();
++  for (const item of [hull, ...discs]) item.delete();
++  return volume;
++}
++
++test("Manifold verifies the drafts beside curved faces", () => {
++  for (const row of law.curvedDrafts as CurvedDraft[]) close(taperedVolume(row), row.volume, 1e-3, row.id);
++});
++
+ test("Every refusal carries English and German text", () => {
+   const texts: Record<string, { en: string; de: string }> = law.texts;
+   for (const row of law.refusals) {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs	2026-12-22 23:48:52
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs	2026-12-22 23:50:37
+@@ -100,13 +100,19 @@
+     let blend = &row["blend"];
+     let which = blend["edges"].as_str().unwrap();
+     let height = if which == "top" { number(&row["solid"]["height"]) } else { 0.0 };
++    let upright = |curve: Option<&Curve3>| matches!(curve, Some(Curve3::Line { dir, .. }) if dir.x.abs() + dir.y.abs() < 1e-9);
+     let mut edges: Vec<_> = body
+         .solid_faces(solid)
+         .into_iter()
+         .flat_map(|face| body.face_coedges(face))
+         .map(|coedge| body.coedges.get(coedge).unwrap().edge)
+         .filter(|&edge| {
+-            which == "all" || matches!(body.curves3.get(body.edges.get(edge).unwrap().curve), Some(Curve3::Circle { frame, .. }) if (frame.origin.z - height).abs() < 1e-9)
++            let curve = body.curves3.get(body.edges.get(edge).unwrap().curve);
++            match which {
++                "all" => true,
++                "upright" => upright(curve),
++                _ => matches!(curve, Some(Curve3::Circle { frame, .. }) if (frame.origin.z - height).abs() < 1e-9),
++            }
+         })
+         .collect();
+     edges.sort_unstable();
+@@ -150,6 +156,32 @@
+     let result = shell_row(&mut body, solid, row, &mut rec).unwrap();
+     let volume = solid_volume(&body, result, 1e-4).unwrap();
+     assert!((volume - number(&row["volume"])).abs() < 1e-2 * number(&row["volume"]), "{volume}");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn drafts_beside_curved_faces_taper_and_say_what_changed() {
++    for row in law()["curvedDrafts"].as_array().unwrap() {
++        let mut body = Body::new();
++        let mut rec = OpRecorder::new();
++        let solid = match row.get("blend") {
++            Some(_) => blended(&mut body, row, &mut rec),
++            None => build(&mut body, row, &mut rec),
++        };
++        let selected = match row["face"].as_str() {
++            Some("lateral") => body.solid_faces(solid).into_iter().find(|&id| matches!(body.surfaces.get(body.faces.get(id).unwrap().surface), Some(Surface::Cylinder { .. }))).unwrap(),
++            _ => face(&body, solid, &row["face"]),
++        };
++        let [x, y, z] = triple(&row["pull"]);
++        let [a, b, c] = triple(&row["neutralPoint"]);
++        let mut job = DraftJob::new(&body, solid, &[selected], Vec3::new(x, y, z), (Pnt3::new(a, b, c), Vec3::Z), number(&row["angle"])).unwrap();
++        let reported: Vec<&str> = job.adjustments().iter().map(|adjustment| adjustment.code()).collect();
++        let expected: Vec<&str> = row["adjusted"].as_array().unwrap().iter().map(|code| code.as_str().unwrap()).collect();
++        assert_eq!(reported, expected, "{}", row["id"]);
++        let result = drive_solid(&mut job, &mut body, &mut rec).unwrap_or_else(|error| panic!("{}: {error}", row["id"]));
++        let volume = solid_volume(&body, result, 1e-4).unwrap();
++        let wanted = number(&row["volume"]);
++        assert!((volume - wanted).abs() < 1e-2 * wanted, "{}: {volume} expected {wanted}", row["id"]);
++    }
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json	2026-12-22 23:48:52
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json	2026-12-22 23:50:37
+@@ -35,6 +35,13 @@
+     {"id": "right-neutral-top", "solid": {"kind": "box", "size": [2, 2, 2]}, "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 2], "angle": 0.1, "volume": 8.401338688341802}
+   ],
+   "coneOpenBase": {"id": "cone-open-base", "solid": {"kind": "cone", "radius": 1, "height": 2}, "thickness": 0.1, "open": [[0, 0, -1]], "volume": 0.6268686629022613},
++  "curvedDrafts": [
++    {"id": "boss-neutral-base", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "face": "lateral", "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1, "adjusted": ["draft.cylinders-to-cones"], "volume": 5.10668012317497},
++    {"id": "boss-neutral-mid", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "face": "lateral", "pull": [0, 0, 1], "neutralPoint": [0, 0, 1], "angle": 0.1, "adjusted": ["draft.cylinders-to-cones"], "volume": 6.304269679902425},
++    {"id": "boss-against-pull", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "face": "lateral", "pull": [0, 0, -1], "neutralPoint": [0, 0, 0], "angle": 0.1, "adjusted": ["draft.cylinders-to-cones"], "volume": 7.628365472966908},
++    {"id": "box-with-rounded-uprights", "solid": {"kind": "box", "size": [3, 2, 2]}, "blend": {"kind": "fillet", "edges": "upright", "amount": 0.4}, "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1, "adjusted": ["draft.cylinders-to-cones", "draft.tangent-faces-drafted"], "volume": 9.94075853},
++    {"id": "box-rounded-everywhere-stays", "solid": {"kind": "box", "size": [3, 2, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1, "adjusted": ["draft.faces-left-undrafted"], "volume": 11.124294766148417}
++  ],
+   "refusals": [
+     {"id": "sphere-collapse", "operation": "offset", "solid": {"kind": "sphere", "radius": 1.6}, "refusal": "offset.radius-collapses", "distance": -1.6},
+     {"id": "torus-collapse", "operation": "offset", "solid": {"kind": "torus", "major": 2.2, "minor": 0.6}, "refusal": "offset.radius-collapses", "distance": -0.6},
+@@ -84,10 +91,6 @@
+     "shell.no-face-kept": {
+         "en": "Shelling must keep at least one face",
+         "de": "Beim Aushöhlen muss mindestens eine Fläche erhalten bleiben"
+-    },
+-    "draft.curved-face": {
+-        "en": "Draft supports only planar faces with planar neighbours",
+-        "de": "Die Formschräge unterstützt nur ebene Flächen mit ebenen Nachbarn"
+     },
+     "draft.face-parallel-to-neutral": {
+         "en": "A face parallel to the neutral plane cannot be drafted",

@@ -3,7 +3,8 @@
 use super::model::{En1998Building, En1998Snapshot, En1998System};
 use super::response::{annex_params, respond, site, Mode, Response, Site, SystemResponse};
 use super::scene::projection_kit::diagram_parts::{self, column, stroke};
-use super::scene::projection_kit::loc;
+use super::scene::projection_kit::{check_with, loc};
+use super::structure_views::check_tone;
 use super::scene::*;
 use super::schema::{part_1, part_3};
 use super::norm::CheckReport;
@@ -23,10 +24,6 @@ fn path_of(building: &str) -> String {
 
 fn focus(building: &En1998Building) -> Option<EntityRef> {
     Some(EntityRef::new(EntityKind::Group, &building.id, path_of(&building.id)))
-}
-
-fn tone(ratio: f64) -> Tone {
-    super::scene::utilisation_tone(ratio)
 }
 
 fn base_shear_check(report: &CheckReport, building: &str, system: &str) -> (String, Option<f64>) {
@@ -165,11 +162,11 @@ pub fn pushover(document: &En1998Snapshot, report: &CheckReport, building: &En19
         let (check, utilisation) = base_shear_check(report, &building.id, &system.id);
         series.push(Series::Polyline { id: format!("capacity-{}", system.id), label: loc(&format!("Capacity curve, system {}", system.id), &format!("Kapazit\u{e4}tskurve, System {}", system.id)), points: capacity_curve, style: stroke(Tone::Info, 2.0, Dash::Solid) });
         series.push(Series::Polyline { id: format!("elastic-{}", system.id), label: loc(&format!("Elastic response, system {}", system.id), &format!("Elastische Antwort, System {}", system.id)), points: elastic, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) });
-        markers.push(Marker { id: format!("reference:yield-{}", system.id), at: Vec2::new(n2.yield_displacement, n2.yield_shear), shape: MarkerShape::Square, tone: Tone::Neutral, label: loc(&format!("Yield d_y = {:.1} mm, V_y = {:.0} kN", n2.yield_displacement * 1000.0, n2.yield_shear / 1000.0), &format!("Flie\u{df}en d_y = {:.1} mm, V_y = {:.0} kN", n2.yield_displacement * 1000.0, n2.yield_shear / 1000.0)), utilisation: None, bound_check: None, binding: None });
-        markers.push(Marker { id: format!("design-{}", system.id), at: Vec2::new(result.f_b / stiffness, result.f_b), shape: MarkerShape::Circle, tone: utilisation.map_or(Tone::Neutral, tone), label: loc(&format!("Design Fb = {:.0} kN at d = {:.1} mm", result.f_b / 1000.0, result.f_b / stiffness * 1000.0), &format!("Bemessung Fb = {:.0} kN bei d = {:.1} mm", result.f_b / 1000.0, result.f_b / stiffness * 1000.0)), utilisation, bound_check: utilisation.map(|_| check.clone()), binding: None });
+        markers.push(Marker { id: format!("reference:yield-{}", system.id), at: Vec2::new(n2.yield_displacement, n2.yield_shear), shape: MarkerShape::Square, tone: Tone::Neutral, label: loc(&format!("Yield d_y = {:.1} mm, V_y = {:.0} kN", n2.yield_displacement * 1000.0, n2.yield_shear / 1000.0), &format!("Flie\u{df}en d_y = {} mm, V_y = {:.0} kN", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", n2.yield_displacement * 1000.0)), n2.yield_shear / 1000.0)), utilisation: None, bound_check: None, binding: None });
+        markers.push(Marker { id: format!("design-{}", system.id), at: Vec2::new(result.f_b / stiffness, result.f_b), shape: MarkerShape::Circle, tone: check_tone(check_with(report, &check)), label: loc(&format!("Design Fb = {:.0} kN at d = {:.1} mm", result.f_b / 1000.0, result.f_b / stiffness * 1000.0), &format!("Bemessung Fb = {:.0} kN bei d = {} mm", result.f_b / 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", result.f_b / stiffness * 1000.0)))), utilisation, bound_check: utilisation.map(|_| check.clone()), binding: None });
         for (number, point) in n2.points.iter().enumerate() {
             let (en, de) = state_label(point.state);
-            markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id(&format!("target-{}-{}", system.id, point.state), &utilisation.map(|_| check.clone())), at: Vec2::new(point.roof_displacement, point.base_shear), shape: MarkerShape::Diamond, tone: state_tone(point.state), label: loc(&format!("{en}: target d_t = {:.1} mm, T* = {:.2} s, q_u = {:.2}", point.roof_displacement * 1000.0, point.target.t_star, point.target.q_u), &format!("{de}: Zielverschiebung d_t = {:.1} mm, T* = {:.2} s, q_u = {:.2}", point.roof_displacement * 1000.0, point.target.t_star, point.target.q_u)), utilisation: None, bound_check: utilisation.map(|_| check.clone()), binding: None });
+            markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id(&format!("target-{}-{}", system.id, point.state), &utilisation.map(|_| check.clone())), at: Vec2::new(point.roof_displacement, point.base_shear), shape: MarkerShape::Diamond, tone: Tone::Neutral, label: loc(&format!("{en}: target d_t = {:.1} mm, T* = {:.2} s, q_u = {:.2}", point.roof_displacement * 1000.0, point.target.t_star, point.target.q_u), &format!("{de}: Zielverschiebung d_t = {} mm, T* = {} s, q_u = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", point.roof_displacement * 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", point.target.t_star)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", point.target.q_u)))), utilisation: None, bound_check: utilisation.map(|_| check.clone()), binding: None });
             rows.push([(index + 1) as f64, (number + 1) as f64, point.ag_factor, point.target.t_star, point.target.q_u, point.target.d_et_star * n2.gamma * 1000.0, point.roof_displacement * 1000.0, point.base_shear / 1000.0]);
         }
     }
@@ -209,17 +206,17 @@ pub fn adrs(document: &En1998Snapshot, building: &En1998Building) -> Option<Diag
         let largest = n2.points.iter().map(|p| p.target.d_t_star).fold(d_y, f64::max);
         reach = reach.max(DISPLAY_FACTOR * largest);
         series.push(Series::Polyline { id: format!("capacity-{}", system.id), label: loc(&format!("Capacity spectrum, system {}", system.id), &format!("Kapazit\u{e4}tsspektrum, System {}", system.id)), points: vec![Vec2::new(0.0, 0.0), Vec2::new(d_y, sa_y), Vec2::new(DISPLAY_FACTOR * largest, sa_y)], style: stroke(Tone::Info, 2.0, Dash::Solid) });
-        markers.push(Marker { id: format!("reference:yield-{}", system.id), at: Vec2::new(d_y, sa_y), shape: MarkerShape::Square, tone: Tone::Neutral, label: loc(&format!("Yield d_y* = {:.1} mm, S_a = {:.2} m/s\u{b2}", d_y * 1000.0, sa_y), &format!("Flie\u{df}en d_y* = {:.1} mm, S_a = {:.2} m/s\u{b2}", d_y * 1000.0, sa_y)), utilisation: None, bound_check: None, binding: None });
+        markers.push(Marker { id: format!("reference:yield-{}", system.id), at: Vec2::new(d_y, sa_y), shape: MarkerShape::Square, tone: Tone::Neutral, label: loc(&format!("Yield d_y* = {:.1} mm, S_a = {:.2} m/s\u{b2}", d_y * 1000.0, sa_y), &format!("Flie\u{df}en d_y* = {} mm, S_a = {} m/s\u{b2}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", d_y * 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", sa_y)))), utilisation: None, bound_check: None, binding: None });
         for (number, point) in n2.points.iter().enumerate() {
             let (en, de) = state_label(point.state);
             let sa_e = point.target.q_u * sa_y;
             let (sd_e, _) = part_1::n2_adrs_point(sa_e, point.target.t_star);
             peak = peak.max(sa_e);
             if point.state == "sd" {
-                series.push(Series::Polyline { id: format!("period-{}", system.id), label: loc(&format!("Period line T* = {:.2} s, system {}", point.target.t_star, system.id), &format!("Periodengerade T* = {:.2} s, System {}", point.target.t_star, system.id)), points: vec![Vec2::new(0.0, 0.0), Vec2::new(sd_e, part_1::n2_adrs_radial_sa(point.target.t_star, sd_e))], style: stroke(Tone::Neutral, 1.0, Dash::Dashed) });
+                series.push(Series::Polyline { id: format!("period-{}", system.id), label: loc(&format!("Period line T* = {:.2} s, system {}", point.target.t_star, system.id), &format!("Periodengerade T* = {} s, System {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", point.target.t_star)), system.id)), points: vec![Vec2::new(0.0, 0.0), Vec2::new(sd_e, part_1::n2_adrs_radial_sa(point.target.t_star, sd_e))], style: stroke(Tone::Neutral, 1.0, Dash::Dashed) });
             }
-            markers.push(Marker { id: format!("reference:elastic-{}-{}", system.id, point.state), at: Vec2::new(sd_e, sa_e), shape: MarkerShape::Circle, tone: Tone::Neutral, label: loc(&format!("{en}: elastic demand d_et* = {:.1} mm, S_ae = {:.2} m/s\u{b2}", sd_e * 1000.0, sa_e), &format!("{de}: elastische Beanspruchung d_et* = {:.1} mm, S_ae = {:.2} m/s\u{b2}", sd_e * 1000.0, sa_e)), utilisation: None, bound_check: None, binding: None });
-            markers.push(Marker { id: format!("reference:target-{}-{}", system.id, point.state), at: Vec2::new(point.target.d_t_star, sa_y), shape: MarkerShape::Diamond, tone: state_tone(point.state), label: loc(&format!("{en}: performance point d_t* = {:.1} mm, T* = {:.2} s, q_u = {:.2}", point.target.d_t_star * 1000.0, point.target.t_star, point.target.q_u), &format!("{de}: Leistungspunkt d_t* = {:.1} mm, T* = {:.2} s, q_u = {:.2}", point.target.d_t_star * 1000.0, point.target.t_star, point.target.q_u)), utilisation: None, bound_check: None, binding: None });
+            markers.push(Marker { id: format!("reference:elastic-{}-{}", system.id, point.state), at: Vec2::new(sd_e, sa_e), shape: MarkerShape::Circle, tone: Tone::Neutral, label: loc(&format!("{en}: elastic demand d_et* = {:.1} mm, S_ae = {:.2} m/s\u{b2}", sd_e * 1000.0, sa_e), &format!("{de}: elastische Beanspruchung d_et* = {} mm, S_ae = {} m/s\u{b2}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", sd_e * 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", sa_e)))), utilisation: None, bound_check: None, binding: None });
+            markers.push(Marker { id: format!("reference:target-{}-{}", system.id, point.state), at: Vec2::new(point.target.d_t_star, sa_y), shape: MarkerShape::Diamond, tone: Tone::Neutral, label: loc(&format!("{en}: performance point d_t* = {:.1} mm, T* = {:.2} s, q_u = {:.2}", point.target.d_t_star * 1000.0, point.target.t_star, point.target.q_u), &format!("{de}: Leistungspunkt d_t* = {} mm, T* = {} s, q_u = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", point.target.d_t_star * 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", point.target.t_star)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", point.target.q_u)))), utilisation: None, bound_check: None, binding: None });
             rows.push([(index + 1) as f64, (number + 1) as f64, point.target.t_star, point.target.q_u, sa_e, sd_e * 1000.0, point.target.d_t_star * 1000.0]);
         }
     }
@@ -275,12 +272,12 @@ pub fn q_chart(building: &En1998Building, report: &CheckReport) -> Option<Diagra
         }
         columns.push(column(&format!("q, system {}", system.id), &format!("q, System {}", system.id), "1", points.iter().map(|p| p.y).collect()));
         series.push(Series::Polyline { id: format!("q-{}", system.id), label: loc(&format!("q(\u{3b1}u/\u{3b1}1), system {}", system.id), &format!("q(\u{3b1}u/\u{3b1}1), System {}", system.id)), points, style: stroke(Tone::Info, 2.0, Dash::Solid) });
-        series.push(Series::Limit { id: format!("q-max-{}", system.id), label: loc(&format!("q cap {q_max:.2}, system {}", system.id), &format!("q-Grenze {q_max:.2}, System {}", system.id)), axis: AxisRef::Y, value: q_max, style: stroke(Tone::Error, 1.0, Dash::Dashed) });
+        series.push(Series::Limit { id: format!("q-max-{}", system.id), label: loc(&format!("q cap {q_max:.2}, system {}", system.id), &format!("q-Grenze {}, System {}", semio_s_plugin_norm_compliance::german_number(format_args!("{q_max:.2}")), system.id)), axis: AxisRef::Y, value: q_max, style: stroke(Tone::Error, 1.0, Dash::Dashed) });
         let q = part_1::behaviour_factor(system.q0, system.alpha_u_over_alpha_1, system.k_w).min(q_max);
         let (check, utilisation) = base_shear_check(report, &building.id, &system.id);
         let mut binding = FieldBinding::new(format!("{}.systems[id={}].alphaUOverAlpha1", path_of(&building.id), system.id), Affine::IDENTITY, "1");
         binding.quantise = Some(Quantise::Round { step: 0.05 });
-        markers.push(Marker { id: format!("q-now-{}", system.id), at: Vec2::new(system.alpha_u_over_alpha_1.clamp(1.0, ALPHA_MAX), q), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, tone), label: loc(&format!("System {}: q = {q:.2}", system.id), &format!("System {}: q = {q:.2}", system.id)), utilisation, bound_check: utilisation.map(|_| check), binding: Some(binding) });
+        markers.push(Marker { id: format!("q-now-{}", system.id), at: Vec2::new(system.alpha_u_over_alpha_1.clamp(1.0, ALPHA_MAX), q), shape: MarkerShape::Diamond, tone: check_tone(check_with(report, &check)), label: loc(&format!("System {}: q = {q:.2}", system.id), &format!("System {}: q = {}", system.id, semio_s_plugin_norm_compliance::german_number(format_args!("{q:.2}")))), utilisation, bound_check: utilisation.map(|_| check), binding: Some(binding) });
     }
     if series.is_empty() {
         return None;
@@ -315,7 +312,7 @@ pub fn force_profile(document: &En1998Snapshot, report: &CheckReport, building: 
         let points: Vec<Vec2> = system.forces.iter().zip(&mid).map(|(f, z)| Vec2::new(f / 1000.0, *z)).collect();
         let (check, utilisation) = base_shear_check(report, &building.id, &system.id);
         let top = points.last().cloned().unwrap_or(Vec2::new(0.0, 0.0));
-        markers.push(Marker { id: format!("force-top-{}", system.id), at: top.clone(), shape: MarkerShape::Circle, tone: utilisation.map_or(Tone::Neutral, tone), label: loc(&format!("System {}: Fb = {:.0} kN, top storey {:.0} kN", system.id, system.f_b / 1000.0, top.x), &format!("System {}: Fb = {:.0} kN, oberstes Geschoss {:.0} kN", system.id, system.f_b / 1000.0, top.x)), utilisation, bound_check: utilisation.map(|_| check), binding: None });
+        markers.push(Marker { id: format!("force-top-{}", system.id), at: top.clone(), shape: MarkerShape::Circle, tone: check_tone(check_with(report, &check)), label: loc(&format!("System {}: Fb = {:.0} kN, top storey {:.0} kN", system.id, system.f_b / 1000.0, top.x), &format!("System {}: Fb = {:.0} kN, oberstes Geschoss {:.0} kN", system.id, system.f_b / 1000.0, top.x)), utilisation, bound_check: utilisation.map(|_| check), binding: None });
         columns.push(column(&format!("Fi, system {}", system.id), &format!("Fi, System {}", system.id), "kN", points.iter().map(|p| p.x).collect()));
         series.push(Series::Polyline { id: format!("force-{}", system.id), label: loc(&format!("Storey forces, system {}", system.id), &format!("Geschosskr\u{e4}fte, System {}", system.id)), points, style: stroke(Tone::Info, 2.0, Dash::Solid) });
     }
@@ -356,10 +353,10 @@ pub fn chord_rotation_ladders(document: &En1998Snapshot, report: &CheckReport) -
         let check_id = format!("en1998.3.{}.chordRotation", a.id);
         let utilisation = report.checks.iter().find(|c| c.id == check_id).map(|c| c.utilization).filter(|u| u.is_finite());
         let points: Vec<Vec2> = values.iter().enumerate().map(|(i, v)| Vec2::new((i + 1) as f64, *v)).collect();
-        let mut markers: Vec<Marker> = current.map(|i| Marker { id: format!("assessed-{}", a.id), at: points[i].clone(), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, tone), label: loc(&format!("{}: capacity {:.4} rad against demand {:.4} rad", a.limit_state.token().to_uppercase(), values[i], a.chord_rotation_demand_rad), &format!("{}: Kapazit\u{e4}t {:.4} rad gegen Einwirkung {:.4} rad", a.limit_state.token().to_uppercase(), values[i], a.chord_rotation_demand_rad)), utilisation, bound_check: utilisation.map(|_| check_id.clone()), binding: None }).into_iter().collect();
+        let mut markers: Vec<Marker> = current.map(|i| Marker { id: format!("assessed-{}", a.id), at: points[i].clone(), shape: MarkerShape::Diamond, tone: check_tone(check_with(report, &check_id)), label: loc(&format!("{}: capacity {:.4} rad against demand {:.4} rad", a.limit_state.token().to_uppercase(), values[i], a.chord_rotation_demand_rad), &format!("{}: Kapazit\u{e4}t {} rad gegen Einwirkung {} rad", a.limit_state.token().to_uppercase(), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", values[i])), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", a.chord_rotation_demand_rad)))), utilisation, bound_check: utilisation.map(|_| check_id.clone()), binding: None }).into_iter().collect();
         let mut demand_binding = FieldBinding::new(format!("assessments[id={}].chordRotationDemandRad", a.id), Affine::IDENTITY, "rad");
         demand_binding.quantise = Some(Quantise::Round { step: 0.0001 });
-        markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id(&format!("demand-{}", a.id), &utilisation.map(|_| check_id.clone())), at: Vec2::new(current.map_or(1.0, |i| (i + 1) as f64), a.chord_rotation_demand_rad), shape: MarkerShape::Square, tone: utilisation.map_or(Tone::Neutral, tone), label: loc(&format!("Demand \u{3b8}Ed = {:.4} rad", a.chord_rotation_demand_rad), &format!("Einwirkung \u{3b8}Ed = {:.4} rad", a.chord_rotation_demand_rad)), utilisation: None, bound_check: utilisation.map(|_| check_id.clone()), binding: Some(demand_binding) });
+        markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id(&format!("demand-{}", a.id), &utilisation.map(|_| check_id.clone())), at: Vec2::new(current.map_or(1.0, |i| (i + 1) as f64), a.chord_rotation_demand_rad), shape: MarkerShape::Square, tone: check_tone(check_with(report, &check_id)), label: loc(&format!("Demand \u{3b8}Ed = {:.4} rad", a.chord_rotation_demand_rad), &format!("Einwirkung \u{3b8}Ed = {} rad", semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", a.chord_rotation_demand_rad)))), utilisation: None, bound_check: utilisation.map(|_| check_id.clone()), binding: Some(demand_binding) });
         let columns = vec![column("Limit state (1 DL, 2 SD, 3 NC)", "Grenzzustand (1 DL, 2 SD, 3 NC)", "1", points.iter().map(|p| p.x).collect()), column("Design capacity", "Bemessungskapazit\u{e4}t", "rad", values.clone()), column("Demand", "Einwirkung", "rad", vec![a.chord_rotation_demand_rad; values.len()])];
         Some(Diagram2d {
             id: format!("chord-rotation:{}", a.id),
@@ -403,14 +400,15 @@ pub fn moment_curvature_diagrams(document: &En1998Snapshot, report: &CheckReport
         let (m_y, m_u) = (response.m_y / 1.0e3, response.m_u / 1.0e3);
         let marker = |id: &str, at: Vec2, shape: MarkerShape, tone: Tone, label: LocalizedCopy| Marker { id: format!("reference:{id}-{}", a.id), at, shape, tone, label, utilisation: None, bound_check: None, binding: None };
         let mut markers = vec![
-            marker("yield", Vec2::new(response.kappa_y, m_y), MarkerShape::Diamond, Tone::Info, loc(&format!("Yield: \u{3c6}y = {:.5} 1/m, My = {:.1} kNm", response.kappa_y, m_y), &format!("Flie\u{df}en: \u{3c6}y = {:.5} 1/m, My = {:.1} kNm", response.kappa_y, m_y))),
-            marker("ultimate", Vec2::new(response.kappa_u, m_u), MarkerShape::Diamond, Tone::Warning, loc(&format!("Ultimate: \u{3c6}u = {:.5} 1/m, Mu = {:.1} kNm", response.kappa_u, m_u), &format!("Bruch: \u{3c6}u = {:.5} 1/m, Mu = {:.1} kNm", response.kappa_u, m_u))),
+            marker("yield", Vec2::new(response.kappa_y, m_y), MarkerShape::Diamond, Tone::Info, loc(&format!("Yield: \u{3c6}y = {:.5} 1/m, My = {:.1} kNm", response.kappa_y, m_y), &format!("Flie\u{df}en: \u{3c6}y = {} 1/m, My = {} kNm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.5}", response.kappa_y)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", m_y))))),
+            marker("ultimate", Vec2::new(response.kappa_u, m_u), MarkerShape::Diamond, Tone::Warning, loc(&format!("Ultimate: \u{3c6}u = {:.5} 1/m, Mu = {:.1} kNm", response.kappa_u, m_u), &format!("Bruch: \u{3c6}u = {} 1/m, Mu = {} kNm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.5}", response.kappa_u)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", m_u))))),
         ];
         let equivalent = (a.chord_rotation_demand_rad > 0.0 && theta_y > 0.0).then(|| response.kappa_y * a.chord_rotation_demand_rad / theta_y);
         if let Some(kappa) = equivalent {
             let at = Vec2::new(kappa.min(response.kappa_u), moment_on(&curve, kappa));
+            let tone = check_tone(check_with(report, &check_id));
             let bound = utilisation.map(|_| check_id);
-            markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id(&format!("demand-{}", a.id), &bound), utilisation, bound_check: bound, ..marker("demand", at, MarkerShape::Square, utilisation.map_or(Tone::Neutral, tone), loc(&format!("Demand \u{3b8}Ed = {:.4} rad, equivalent curvature {:.5} 1/m (\u{3c6}y \u{3b8}Ed/\u{3b8}y)", a.chord_rotation_demand_rad, kappa), &format!("Einwirkung \u{3b8}Ed = {:.4} rad, \u{e4}quivalente Kr\u{fc}mmung {:.5} 1/m (\u{3c6}y \u{3b8}Ed/\u{3b8}y)", a.chord_rotation_demand_rad, kappa))) });
+            markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id(&format!("demand-{}", a.id), &bound), utilisation, bound_check: bound, ..marker("demand", at, MarkerShape::Square, tone, loc(&format!("Demand \u{3b8}Ed = {:.4} rad, equivalent curvature {:.5} 1/m (\u{3c6}y \u{3b8}Ed/\u{3b8}y)", a.chord_rotation_demand_rad, kappa), &format!("Einwirkung \u{3b8}Ed = {} rad, \u{e4}quivalente Kr\u{fc}mmung {} 1/m (\u{3c6}y \u{3b8}Ed/\u{3b8}y)", semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", a.chord_rotation_demand_rad)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.5}", kappa))))) });
         }
         let columns = vec![column("Curvature", "Kr\u{fc}mmung", "1/m", curve.iter().map(|p| p.0).collect()), column("Moment", "Moment", "kN·m", curve.iter().map(|p| p.1).collect())];
         Some(Diagram2d {

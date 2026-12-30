@@ -20,6 +20,7 @@ pub struct PendingFileOpen {
     pub args: Option<semio_framework::DslValue>,
     pub multiple: bool,
     pub max_file_bytes: Option<u32>,
+    pub vector_picture_maximum_pixels: Option<u32>,
     pub pick_guarded: bool,
 }
 

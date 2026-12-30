@@ -1,0 +1,29 @@
+[
+  {
+    "operation": "open",
+    "locale": "en",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "cancelled": "Download cancelled.",
+    "loading": "Downloading",
+    "online": "Open online"
+  },
+  {
+    "operation": "match",
+    "locale": "de",
+    "cancel": "Abbrechen",
+    "retry": "Erneut versuchen",
+    "cancelled": "Download abgebrochen.",
+    "loading": "Wird heruntergeladen",
+    "online": "Online öffnen"
+  },
+  {
+    "operation": "put",
+    "locale": "en",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "cancelled": "Download cancelled.",
+    "loading": "Downloading",
+    "online": "Open online"
+  }
+]

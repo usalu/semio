@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {"id": "lower", "operator": "text.lower", "input": {"text": {"$schema": "text", "value": "ÄbC"}}, "output": {"textOut": {"$schema": "text", "value": "äbc"}}},
+    {"id": "trim", "operator": "text.trim", "input": {"text": {"$schema": "text", "value": "  a b \n"}}, "output": {"textOut": {"$schema": "text", "value": "a b"}}},
+    {"id": "lengthOfCharacters", "operator": "text.length", "input": {"text": {"$schema": "text", "value": "äö🧱"}}, "output": {"length": {"$schema": "number", "value": 3}}},
+    {"id": "contains", "operator": "text.contains", "input": {"text": {"$schema": "text", "value": "parametric"}, "search": {"$schema": "text", "value": "metr"}}, "output": {"boolean": {"$schema": "boolean", "value": true}}},
+    {"id": "containsNot", "operator": "text.contains", "input": {"text": {"$schema": "text", "value": "abc"}, "search": {"$schema": "text", "value": "B"}}, "output": {"boolean": {"$schema": "boolean", "value": false}}},
+    {"id": "replaceAll", "operator": "text.replace", "input": {"text": {"$schema": "text", "value": "a-b-c"}, "search": {"$schema": "text", "value": "-"}, "replacement": {"$schema": "text", "value": "+"}}, "output": {"textOut": {"$schema": "text", "value": "a+b+c"}}},
+    {"id": "replaceEmptySearch", "operator": "text.replace", "input": {"text": {"$schema": "text", "value": "a"}, "search": {"$schema": "text", "value": ""}, "replacement": {"$schema": "text", "value": "x"}}, "error": "search text is empty"},
+    {"id": "split", "operator": "text.split", "input": {"text": {"$schema": "text", "value": "a,b,,c"}}, "output": {"parts": {"$schema": "list", "0": {"$schema": "text", "value": "a"}, "1": {"$schema": "text", "value": "b"}, "2": {"$schema": "text", "value": ""}, "3": {"$schema": "text", "value": "c"}}}},
+    {"id": "splitCharacters", "operator": "text.split", "input": {"text": {"$schema": "text", "value": "aü"}, "separator": {"$schema": "text", "value": ""}}, "output": {"parts": {"$schema": "list", "0": {"$schema": "text", "value": "a"}, "1": {"$schema": "text", "value": "ü"}}}},
+    {"id": "join", "operator": "text.join", "input": {"list": {"$schema": "list", "0": {"$schema": "text", "value": "a"}, "1": {"$schema": "text", "value": "b"}}}, "output": {"text": {"$schema": "text", "value": "a, b"}}},
+    {"id": "formatDecimals", "operator": "text.format", "input": {"number": {"$schema": "number", "value": 3.14159}, "decimals": {"$schema": "number", "value": 3}}, "output": {"text": {"$schema": "text", "value": "3.142"}}},
+    {"id": "formatWhole", "operator": "text.format", "input": {"number": {"$schema": "number", "value": 2.6}, "decimals": {"$schema": "number", "value": 0}}, "output": {"text": {"$schema": "text", "value": "3"}}},
+    {"id": "formatDefault", "operator": "text.format", "input": {"number": {"$schema": "number", "value": -1.5}}, "output": {"text": {"$schema": "text", "value": "-1.50"}}},
+    {"id": "formatFractionalDecimals", "operator": "text.format", "input": {"number": {"$schema": "number", "value": 1}, "decimals": {"$schema": "number", "value": 1.5}}, "error": "decimals must be a whole number"},
+    {"id": "parseNumber", "operator": "text.parseNumber", "input": {"text": {"$schema": "text", "value": " -2.5e2 "}}, "output": {"number": {"$schema": "number", "value": -250}}},
+    {"id": "parseNotANumber", "operator": "text.parseNumber", "input": {"text": {"$schema": "text", "value": "2,5"}}, "error": "is not a number"},
+    {"id": "parseInfinity", "operator": "text.parseNumber", "input": {"text": {"$schema": "text", "value": "inf"}}, "error": "is not a number"}
+  ]
+}

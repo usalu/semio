@@ -1,0 +1,6 @@
+{
+  "radius": 0.2,
+  "initialHeight": 3,
+  "editedHeight": 4,
+  "expectedVolumeRatio": 1.3333333333333333
+}

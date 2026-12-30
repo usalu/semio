@@ -1,0 +1,5 @@
+{
+  "escape": "app",
+  "action": "canvasEscape",
+  "finish": "canvasCommitDraft"
+}

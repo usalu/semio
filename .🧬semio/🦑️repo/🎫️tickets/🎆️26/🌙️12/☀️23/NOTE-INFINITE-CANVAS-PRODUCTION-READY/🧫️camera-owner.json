@@ -1,0 +1,17 @@
+{
+  "canvas": "shared-canvas",
+  "owners": [
+    "owner-alpha",
+    "owner-beta"
+  ],
+  "first": {
+    "x": 51,
+    "y": 23,
+    "zoom": 1
+  },
+  "second": {
+    "x": -92,
+    "y": 71,
+    "zoom": 1
+  }
+}

@@ -1,0 +1,1 @@
+[["full",[[5,5,0,0],[88,88,0,0]],true,true],["filtered",[[5,5,0,0],[1,1,0,87]],true,false],["failed",[[5,5,0,0],[88,87,1,0]],false,false],["missing picker",[[5,5,0,0],[88,88,0,0]],false,false],["missing library",[[5,5,0,0]],true,false],["unequal count",[[5,5,0,0],[88,87,0,0]],true,false]]

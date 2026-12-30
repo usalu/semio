@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "radius",
+    "thickness",
+    "initialHeight",
+    "editedHeight"
+  ],
+  "properties": {
+    "radius": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "thickness": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "initialHeight": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "editedHeight": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  }
+}

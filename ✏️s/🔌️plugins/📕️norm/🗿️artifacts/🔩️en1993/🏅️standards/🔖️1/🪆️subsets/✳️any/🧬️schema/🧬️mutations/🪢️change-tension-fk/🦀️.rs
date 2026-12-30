@@ -9,17 +9,17 @@ use semio_s_artifact_norm_en1993_model::En1993Snapshot;
 #[mutation_leaf(contract = ::protocol)]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-pub struct ChangeTensionFK {
+pub struct ChangeTensionFk {
     pub id: String,
     pub new_f_k: f64,
 }
 
-impl<Op> protocol::MutationKind<En1993Snapshot, Op> for ChangeTensionFK where Op: protocol::Mutation<En1993Snapshot, Diff = semio_s_artifact_norm_en1993_diff::En1993Diff> + From<crate::change_tension_f_k::ChangeTensionFK> {
+impl<Op> protocol::MutationKind<En1993Snapshot, Op> for ChangeTensionFk where Op: protocol::Mutation<En1993Snapshot, Diff = semio_s_artifact_norm_en1993_diff::En1993Diff> + From<crate::change_tension_f_k::ChangeTensionFk> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
-        entity: "tension-f-k",
+        entity: "tension-fk",
         kind: "change-tension-fk",
-        record: "ChangedTensionFK",
+        record: "ChangedTensionFk",
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
@@ -27,7 +27,7 @@ impl<Op> protocol::MutationKind<En1993Snapshot, Op> for ChangeTensionFK where Op
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1993Snapshot, Op> for ChangeTensionFK where Op: protocol::ColdMutation<En1993Snapshot, ReferenceDiff = semio_s_artifact_norm_en1993_diff::En1993Diff> + From<crate::change_tension_f_k::ChangeTensionFK> {
+impl<Op> protocol::ColdMutationKind<En1993Snapshot, Op> for ChangeTensionFk where Op: protocol::ColdMutation<En1993Snapshot, ReferenceDiff = semio_s_artifact_norm_en1993_diff::En1993Diff> + From<crate::change_tension_f_k::ChangeTensionFk> {
     fn diff(&self, base: &En1993Snapshot) -> protocol::MutationOutcome<En1993Diff> {
         crate::change_tension_f_k::diff::diff(self, base)
     }

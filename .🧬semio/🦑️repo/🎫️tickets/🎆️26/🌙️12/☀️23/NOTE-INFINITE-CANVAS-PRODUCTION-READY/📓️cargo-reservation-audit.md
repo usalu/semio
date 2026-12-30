@@ -1,0 +1,3 @@
+# Cargo reservation audit
+
+The repository MCP `cargo` tool documents `--store=shared|isolated`, `--configuration=prototype|release`, `--parallelism`, and `--fresh-lane`, but exposes no disk reservation argument. Its description identifies both stores as going through the Cargo ingress gate. The available interface therefore does not establish that isolated storage receives a smaller reservation or that a user-specified smaller reservation would be enforced. No build was started, no setting changed, and the recovery floor was not bypassed. A policy-source review or a read-only admission quote is needed before recommending this route.

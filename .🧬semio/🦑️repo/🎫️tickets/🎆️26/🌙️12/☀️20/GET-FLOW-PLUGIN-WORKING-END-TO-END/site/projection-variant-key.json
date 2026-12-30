@@ -1,0 +1,40 @@
+[
+  {
+    "name": "scalar-and-map",
+    "branches": [
+      {
+        "kind": "path"
+      },
+      {
+        "kind": "bound",
+        "work": 7
+      }
+    ],
+    "expected": 7
+  },
+  {
+    "name": "unknown-and-map",
+    "branches": [
+      {
+        "kind": "unsupported"
+      },
+      {
+        "kind": "bound",
+        "work": 7
+      }
+    ],
+    "expected": "unsupported"
+  },
+  {
+    "name": "no-key",
+    "branches": [
+      {
+        "kind": "path"
+      },
+      {
+        "kind": "path"
+      }
+    ],
+    "expected": "path"
+  }
+]

@@ -122,6 +122,7 @@ macro_rules! live_report {
                 let source = request.source();
                 if cfg!(target_arch = "wasm32") {
                     if session.step_background_from_source(document, budget, source).is_err() { return ::std::default::Default::default(); }
+                    session.defer_unsettled();
                 } else if let ::std::option::Option::Some(worker) = match source {
                     Some(source) => match session.background_from_source(document, source) { Ok(worker) => worker, Err(_) => return ::std::default::Default::default() },
                     None => session.background(document),

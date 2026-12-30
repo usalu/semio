@@ -1,0 +1,26 @@
+# Detached request activation reconciliation
+
+The live owner at preimage SHA-256 bdbc02272025ab98ca7828bfc1d749a82f20ca659d6376288ba307f2bb866d7b differs from the verified c11 peer implementation but contains the newer deferred-to-normal generation policy. The detached [source patch](renderer-activation-reconcile.patch) preserves that policy and adds a retirement signal so both active and replacement claimants reject immediately, while retire still awaits and returns any late-created actor for the existing caller to dispose. A cancelled birth that later succeeds invokes cancellation again before a replacement starts, except during retirement where the actor is returned to the owner. Successful but superseded deferred births also restart instead of satisfying a normal claimant with stale work. Captured request signals use a WeakMap reference count and idempotent releases; abort still invalidates trust immediately.
+
+The [extra race tests](renderer-activation-extra.test.ts) have a separate exact [test patch](renderer-activation-reconcile-tests.patch). The [generator](renderer-activation-reconcile.py) applies exact anchored edits to the live source in memory and writes isolated test inputs under generated storage. The existing peer-derived suite SHA is d45c9b888ee636de5f8fbac881d30ee0746a06994a5c87facf0f2ba5cc8a7e3d and the current suite SHA is 58564355eb37201bbdaba785bf1ef84f9c1a91f72a62bd87ad8a91a0145dc28b. Recheck both and the source before applying, because the shared owner is active.
+
+Managed Bun ran actual detached TypeScript with the exact existing tests and fixture:
+- The eight old lifecycle/trust tests and three added bounded, signal-driven race cases passed together (11 tests, 50 assertions, 20261230T043141126Z-63289-uh9ekk); the old retirement-before-birth case completed without a polling loop.
+- Eleven selected current owner unit cases, including all deferred/normal transition cases and the Ajv schema fixture, passed (20261230T042753901Z-52737-2yt0xd).
+- Six current React and WGPU consumer test bodies passed against actual live consumer modules, with only their activation import redirected to the draft; an instrumented mock confirmed four activation and three trust bindings (20261230T043004551Z-58784-iueedh). This verifies those tests against the draft, not a fully built browser bundle.
+
+The added test waits on an explicit second-generation signal rather than spinning microtasks. The old existing current suite still contains two unbounded microtask waits, so use anchored test names and an external managed cancellation when probing an untrusted version. The source and test patches are review candidates, not mounted changes. A full owner typecheck, original unmodified mounted suites, renderer build and browser acceptance remain necessary. No live owner file or claim was changed.
+
+## Mounted reconciliation
+
+The owner and peer-derived test preimages matched the exact recorded hashes, and the separate deferred-policy suite matched 58564355eb37201bbdaba785bf1ef84f9c1a91f72a62bd87ad8a91a0145dc28b. Both source and test claims were refreshed before applying. The two patches were independently applied in memory and matched the isolated candidate (20261230T062838903Z-83303-zxdg9d). The guarded shared-tree batch verified all three preimages and both postimages in 20261230T062922777Z-84803-3pp86g. The source postimage is 58582251f79f028b788172422c89453d57b119cbe6b5e3103c8be37edb33c922 and test postimage is 038d950979e80bd2ff0f1634b1d3649a88a79701ed056a1f5b9a6b9ed9478b67. The two writes were sequential within one managed process, not an atomic Repo landing.
+
+After mounting, the actual owner lifecycle/race suite passed 11 tests and 50 assertions (20261230T062929838Z-84984-4gaz0r); five selected deferred/normal and schema tests passed 14 assertions (20261230T062929838Z-84985-a04i56), with 12 tests filtered out. No browser, renderer bundle, complete unfiltered second suite or typecheck was run. Earlier detached consumer checks remain separate evidence.
+
+## React captured invocation trust
+
+The full mounted two-suite run reproduced 27 passes and one failure: the React captured extension dispatch did not confer signal trust (20261230T063037580Z-87239-gn9gwc). The actual ShellHost invocation owner passed its cancellation signal to the extension without calling trustCapturedRequest; the WGPU sibling already scopes this authority. The isolated success and newly added failure regressions both failed before the fix (20261230T063201853Z-90278-vkbyrf), confirming this is not a leaked suite mock.
+
+The real ShellHost owner now acquires trust for the captured signal and releases it in the invocation finally block on success or error; the runtime counter is within that block so cleanup also covers its failure. The added regression verifies the failure is delivered and trust is released. The final mounted complete two-suite run passed 29 tests and 106 assertions (20261230T063236145Z-91833-18g0g0). No native build, typecheck or browser acceptance was run.
+
+Both complete mounted suites were rerun with the current shared sources in `20261230T081950581Z-98194-keuomb`. All 29 tests and 106 assertions passed. The browser bundle and candidate acceptance are pending.

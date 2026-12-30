@@ -1,6 +1,6 @@
 //! 🧭️ The `setField` / `insertItem` / `removeItem` / `applyRemedy` vocabulary of the EN1991 editor: which value-tree path raises which concrete kind.
 
-use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, SelectorKey, SetFieldRule};
+use semio_s_plugin_norm_app_surface_live_core::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, SelectorKey, SetFieldRule};
 use crate::En1991Mutation;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
@@ -71,6 +71,7 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "deltaTM", kind: "change-linear-temperature-gradient", selectors: &[], value: "newDeltaTM" },
         SetFieldRule { path: "mixedTerrainDistance", kind: "change-mixed-terrain-distance", selectors: &[], value: "newMixedTerrainDistance" },
         SetFieldRule { path: "fireCompartmentHeight", kind: "change-fire-compartment-height", selectors: &[], value: "newFireCompartmentHeight" },
+        SetFieldRule { path: "fireEnclosingArea", kind: "change-fire-enclosing-area", selectors: &[], value: "newFireEnclosingArea" },
         SetFieldRule { path: "orographyFactor", kind: "change-orography-factor", selectors: &[], value: "newOrographyFactor" },
         SetFieldRule { path: "assumedSiloPatch", kind: "change-assumed-silo-patch", selectors: &[], value: "newAssumedSiloPatch" },
         SetFieldRule { path: "bridgeLoadGroup", kind: "change-bridge-load-group", selectors: &[], value: "newBridgeLoadGroup" },

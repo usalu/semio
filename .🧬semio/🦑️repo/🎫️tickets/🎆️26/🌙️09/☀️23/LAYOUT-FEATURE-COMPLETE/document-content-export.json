@@ -1,0 +1,30 @@
+[
+  {
+    "locale": "en",
+    "label": "Export content",
+    "clicks": [
+      {
+        "active": false,
+        "exports": 0
+      },
+      {
+        "active": true,
+        "exports": 1
+      }
+    ]
+  },
+  {
+    "locale": "de-CH",
+    "label": "Inhalt exportieren",
+    "clicks": [
+      {
+        "active": true,
+        "exports": 1
+      },
+      {
+        "active": false,
+        "exports": 1
+      }
+    ]
+  }
+]

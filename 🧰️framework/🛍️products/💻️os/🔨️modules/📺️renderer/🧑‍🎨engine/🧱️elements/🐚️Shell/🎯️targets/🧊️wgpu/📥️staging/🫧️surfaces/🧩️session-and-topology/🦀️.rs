@@ -7,6 +7,18 @@ use super::*;
 //#region ShellLifecycle
 impl SettleState {
     const MAX_PENDING_SHELL_IO: usize = 64;
+    const MAX_DEFERRED_WINDOW_CLOSES: usize = 64;
+
+    /// 🪟️ Admits a close once per mounted owner and wakes the ordinary settle lane.
+    pub fn reserve_window_close(&mut self, close: DeferredWindowClose) -> bool {
+        if self.deferred_window_closes.iter().any(|entry| entry.window_id == close.window_id && entry.window_kind_id == close.window_kind_id && entry.owner == close.owner) {
+            return true;
+        }
+        if self.deferred_window_closes.len() >= Self::MAX_DEFERRED_WINDOW_CLOSES { return false; }
+        self.deferred_window_closes.push_back(close);
+        self.owe_settle();
+        true
+    }
 
     #[cfg(not(target_arch = "wasm32"))]
     #[cfg(any(test, feature = "testkit"))]

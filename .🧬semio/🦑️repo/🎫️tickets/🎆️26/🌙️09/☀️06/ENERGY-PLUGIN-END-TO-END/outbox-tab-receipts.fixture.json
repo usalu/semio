@@ -1,0 +1,17 @@
+{
+  "scope": { "user": "local", "document": "neutral-document" },
+  "writer": "current-session",
+  "rows": [
+    { "sequence": 11, "user": "local", "document": "neutral-document", "writer": "current-session", "id": "adopted-foreign" },
+    { "sequence": 12, "user": "local", "document": "neutral-document", "writer": "current-session", "id": "current-insert" },
+    { "sequence": 13, "user": "local", "document": "neutral-document", "writer": "other-live", "id": "duplicate-attempt" },
+    { "sequence": 14, "user": "local", "document": "neutral-document", "writer": "other-live", "id": "changed-owner" },
+    { "sequence": 15, "user": "elsewhere", "document": "neutral-document", "writer": "current-session", "id": "other-user" }
+  ],
+  "receipts": [
+    { "sequence": 12, "user": "local", "document": "neutral-document", "writer": "current-session", "id": "current-insert" },
+    { "sequence": 14, "user": "local", "document": "neutral-document", "writer": "current-session", "id": "changed-owner" }
+  ],
+  "expectedRetained": ["adopted-foreign", "current-insert", "duplicate-attempt", "changed-owner", "other-user"],
+  "expectedAfterValidCut": ["adopted-foreign", "duplicate-attempt", "changed-owner", "other-user"]
+}

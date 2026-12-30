@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "width": 4096,
+  "height": 128,
+  "region": {
+    "left": 1984,
+    "top": 32,
+    "width": 128,
+    "height": 64
+  },
+  "scale": 4,
+  "previewSide": 2048,
+  "background": [
+    112,
+    112,
+    112
+  ],
+  "dark": [
+    18,
+    20,
+    24
+  ],
+  "light": [
+    240,
+    235,
+    224
+  ],
+  "fiducials": [
+    [
+      231,
+      24,
+      46
+    ],
+    [
+      28,
+      190,
+      84
+    ],
+    [
+      34,
+      81,
+      224
+    ],
+    [
+      242,
+      191,
+      25
+    ]
+  ],
+  "maxFullRmse": 45,
+  "minimumImprovement": 20,
+  "maximumCaptureBytes": 2000000,
+  "qualitySide": 3072,
+  "minimumContrast": 45,
+  "minimumContrastGain": 20,
+  "maxFiducialRmse": 50,
+  "maxQualityRmse": 60,
+  "minimumQualityAdvantage": 5,
+  "displayScale": {
+    "baselineFactor": 0.5,
+    "maxAnchorShiftCssPixels": 2,
+    "colorTolerance": 55
+  }
+}

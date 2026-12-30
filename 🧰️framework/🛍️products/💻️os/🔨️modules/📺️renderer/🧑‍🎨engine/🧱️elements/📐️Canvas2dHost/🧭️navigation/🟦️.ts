@@ -108,6 +108,9 @@ function layerPoints(layer: CanvasLayerRecord): readonly (readonly [number, numb
   if (layer.x0 !== undefined && layer.y0 !== undefined) points.push([layer.x0, layer.y0]);
   if (layer.x1 !== undefined && layer.y1 !== undefined) points.push([layer.x1, layer.y1]);
   const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = layer.transform ?? [];
+  if (layer.image?.width !== undefined && layer.image.height !== undefined) {
+    for (const [x, y] of [[0, 0], [layer.image.width, 0], [0, layer.image.height], [layer.image.width, layer.image.height]]) points.push([a * x! + c * y! + e, b * x! + d * y! + f]);
+  }
   for (const segment of layer.segments ?? []) {
     const { to, ctrl, ctrl1, ctrl2 } = segment as { readonly to?: readonly number[]; readonly ctrl?: readonly number[]; readonly ctrl1?: readonly number[]; readonly ctrl2?: readonly number[] };
     for (const point of [to, ctrl, ctrl1, ctrl2]) if (point) points.push([a * point[0]! + c * point[1]! + e, b * point[0]! + d * point[1]! + f]);
@@ -119,7 +122,7 @@ function layerPoints(layer: CanvasLayerRecord): readonly (readonly [number, numb
 export function canvasContentBoundsV1(layers: readonly CanvasLayerRecord[], ids?: ReadonlySet<string>): readonly [number, number, number, number] | null {
   let bounds: [number, number, number, number] | null = null;
   for (const layer of layers) {
-    if (layer.role === "meta" || layer.viewportAnchored || (ids && !(layer.id && ids.has(layer.id)))) continue;
+    if (layer.role === "meta" || layer.visible === false || layer.viewportAnchored || (ids && !(layer.id && ids.has(layer.id)))) continue;
     for (const [x, y] of layerPoints(layer)) {
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       bounds = bounds ? [Math.min(bounds[0], x), Math.min(bounds[1], y), Math.max(bounds[2], x), Math.max(bounds[3], y)] : [x, y, x, y];

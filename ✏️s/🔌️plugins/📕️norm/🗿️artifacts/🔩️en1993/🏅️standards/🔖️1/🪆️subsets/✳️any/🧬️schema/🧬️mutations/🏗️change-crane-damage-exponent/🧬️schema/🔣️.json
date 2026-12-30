@@ -31,6 +31,7 @@
     },
     "newDamageExponent": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "S-N exponent m",

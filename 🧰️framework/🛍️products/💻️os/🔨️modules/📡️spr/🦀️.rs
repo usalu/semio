@@ -28,6 +28,7 @@ pub use protocol::scalar;
 pub use protocol::wire;
 
 pub use semio_os_channel as channel;
+pub use semio_os_channel::portable;
 
 // 🎞️ The os authoring half of the command layer (inference, semantics, diff kit, descriptor registry, composite planner).
 // It re-exports `protocol::mutation`'s contract from its own file, so `os_spr::command::Mutation` and friends still resolve here.
@@ -66,6 +67,7 @@ pub use crate::history::{
 #[cfg(not(target_arch = "wasm32"))]
 pub use crate::io::{compact, recover_file, CompactOptions, HistoryFile, KeepSnapshots, ResumeState, TailFollower};
 pub use crate::materialize::{materialize_with, resolve_plan, BaseBytes, BaseSnapshot, CheckpointPolicy, MaterializePlan, MaterializeReport, MaterializeTarget, SnapshotBodyKind, SnapshotRecord};
+pub use protocol::codec::OriginalWireSourceIdentity;
 pub use protocol::{ProtocolError, RetainedWireByteSource};
 pub use crate::wire::{ProtocolLimits, RecordHasher, SignatureVerifier, Signer};
 

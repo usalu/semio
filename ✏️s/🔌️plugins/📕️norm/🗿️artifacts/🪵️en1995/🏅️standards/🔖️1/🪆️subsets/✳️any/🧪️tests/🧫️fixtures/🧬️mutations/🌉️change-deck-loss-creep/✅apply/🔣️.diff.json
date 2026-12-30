@@ -85,7 +85,7 @@
           "plateSideM": null,
           "initialPrestressPa": null,
           "lossRelaxation": null,
-          "lossCreep": 1.375,
+          "lossCreep": 0.375,
           "lossMoisture": null,
           "barResistancePa": null,
           "shearStressPa": null,

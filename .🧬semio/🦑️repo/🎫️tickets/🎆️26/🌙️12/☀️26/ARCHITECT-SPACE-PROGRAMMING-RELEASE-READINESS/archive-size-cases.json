@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "kind": "small",
+      "allowed": true
+    },
+    {
+      "kind": "document-exact",
+      "allowed": true
+    },
+    {
+      "kind": "document-over",
+      "allowed": false
+    },
+    {
+      "kind": "member-over",
+      "allowed": false
+    }
+  ]
+}

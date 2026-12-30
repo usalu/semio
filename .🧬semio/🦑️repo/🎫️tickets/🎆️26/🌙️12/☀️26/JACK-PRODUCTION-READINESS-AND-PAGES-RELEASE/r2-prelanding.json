@@ -1,0 +1,5 @@
+[
+  { "native": true, "managed": true, "publish": true },
+  { "native": false, "managed": true, "publish": false },
+  { "native": true, "managed": false, "publish": false }
+]

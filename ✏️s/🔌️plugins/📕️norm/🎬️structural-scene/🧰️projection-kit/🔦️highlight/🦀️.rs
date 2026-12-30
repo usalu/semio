@@ -1,6 +1,6 @@
 //! 🔦️ Highlight: the owner of a check is its entity. Every fragment colours the entity of each owner by the worst check filed under it, whichever module drew the entity, and the checks filed under none (the documented document-level checks) become one global badge label. The audit behind the per-artifact ownership law lives here too.
 
-use super::{base_id, binding_of_check, status as scene_status};
+use super::{base_id, binding_of_check, compared_text, status as scene_status};
 use crate::projection::{Fragment, Part, SceneBuilder, SITE_ENTITY};
 use super::legends::SITE_LAYER;
 use crate::*;
@@ -10,23 +10,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// 🏷️ The id of the global badge label that sums up the document-level checks.
 pub const GLOBAL_BADGE: &str = "global-checks";
-
-fn severity(status: CheckStatus) -> u8 {
-    match status {
-        CheckStatus::Fail => 3,
-        CheckStatus::Warning => 2,
-        CheckStatus::Pass => 1,
-        CheckStatus::NotApplicable => 0,
-    }
-}
-
-fn rank(check: &CheckResult) -> (u8, f64) {
-    (severity(scene_status(check.status)), check.utilization)
-}
-
-fn governs(known: &CheckResult, check: &CheckResult) -> bool {
-    rank(known).0.cmp(&rank(check).0).then(rank(known).1.total_cmp(&rank(check).1)).is_lt()
-}
 
 fn counts(check: &CheckResult) -> bool {
     !matches!(check.status, norm::CheckStatus::NotApplicable | norm::CheckStatus::Info) && check.utilization.is_finite()
@@ -42,7 +25,7 @@ pub fn worst_by_owner_with(report: &CheckReport, owner_of: impl Fn(&str) -> Opti
     let mut worst: BTreeMap<&str, &CheckResult> = BTreeMap::new();
     for check in report.checks.iter().filter(|c| counts(c)) {
         let Some(owner) = owner_of(&check.subject.entity_id).filter(|owner| !owner.is_empty()) else { continue };
-        if worst.get(owner).is_none_or(|known| governs(known, check)) {
+        if worst.get(owner).is_none_or(|known| check.verdict_cmp(known).is_gt()) {
             worst.insert(owner, check);
         }
     }
@@ -51,7 +34,7 @@ pub fn worst_by_owner_with(report: &CheckReport, owner_of: impl Fn(&str) -> Opti
 
 /// 🌡️ The governing check accepted by `keep`, ordered by severity and then utilisation.
 pub fn governing_where(report: &CheckReport, keep: impl Fn(&CheckResult) -> bool) -> Option<&CheckResult> {
-    report.checks.iter().filter(|c| counts(c) && keep(c)).fold(None, |worst, check| if worst.is_none_or(|known| governs(known, check)) { Some(check) } else { worst })
+    norm::governing_check(report.checks.iter().filter(|c| counts(c) && keep(c)))
 }
 
 /// 🏛️ The governing check among the document-level checks, filed under no entity.
@@ -61,7 +44,7 @@ pub fn worst_global(report: &CheckReport) -> Option<&CheckResult> {
 
 fn colour(entity: &mut SceneEntity, governing: &CheckResult) {
     let binding = binding_of_check(governing);
-    if entity.utilisation.as_ref().is_none_or(|known| (severity(known.status), known.ratio) < (severity(binding.status), binding.ratio)) {
+    if entity.utilisation.as_ref().is_none_or(|known| (known.status.severity(), known.ratio) < (binding.status.severity(), binding.ratio)) {
         entity.utilisation = Some(binding);
         entity.appearance.channel = ColourChannel::Utilisation;
         entity.content_hash = entity.compute_hash();
@@ -127,16 +110,17 @@ pub fn global_badge(report: &CheckReport) -> Option<Annotation> {
         return None;
     }
     let worst = rows.iter().filter(|c| c.status != norm::CheckStatus::Info && c.utilization.is_finite()).map(|c| if c.status == norm::CheckStatus::Fail { c.utilization.max(1.0) } else { c.utilization }).fold(0.0, f64::max);
-    let tone = match rows.iter().map(|c| severity(scene_status(c.status))).max() {
-        Some(3) => Tone::Error,
-        Some(2) => Tone::Warning,
+    let tone = match rows.iter().map(|c| scene_status(c.status)).max_by_key(|status| status.severity()) {
+        Some(CheckStatus::Fail) => Tone::Error,
+        Some(CheckStatus::Warning) => Tone::Warning,
         _ => Tone::Info,
     };
     let count = rows.len();
+    let worst = compared_text(rows.iter().copied(), worst, |worst| format!("{worst:.2}"));
     Some(Annotation::Label {
         id: GLOBAL_BADGE.into(),
         anchor: Vec3::ZERO,
-        text: LocalizedCopy::new(format!("{count} document-level checks, worst {worst:.2}"), format!("{count} Dokument-Prüfungen, größte Ausnutzung {worst:.2}")),
+        text: LocalizedCopy::new(format!("{count} document-level {}, worst {worst}", if count == 1 { "check" } else { "checks" }), format!("{count} Dokument-{}, größte Ausnutzung {}", if count == 1 { "Prüfung" } else { "Prüfungen" }, norm::german_number(&worst))),
         tone,
     })
 }

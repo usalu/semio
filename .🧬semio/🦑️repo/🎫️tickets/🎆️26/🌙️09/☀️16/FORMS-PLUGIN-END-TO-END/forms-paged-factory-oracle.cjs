@@ -1,0 +1,13 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const root = "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/";
+const expected = JSON.parse(fs.readFileSync(path.join(__dirname, "forms-paged-factory-oracle.json"), "utf8")).orderedToolIds;
+const source = fs.readFileSync(root + "🧵️retained-commands/🦀️.rs", "utf8");
+const section = source.split("impl FormsPagedValueCommandJobFactory {")[1].split("\n}")[0];
+const actual = Array.from(section.matchAll(/ToolFactoryKey::new\(controller, "([^"]+)"\)/g), match => match[1]);
+const test = fs.readFileSync(root + "🧪️tests/🔬️unit/🦀️.rs", "utf8");
+const literal = test.match(/assert_eq!\(patch\.keys\(\).*?vec!\[([^\]]+)\]\);/)[1];
+const asserted = Array.from(literal.matchAll(/"([^"]+)"/g), match => match[1]);
+assert.deepEqual(actual, expected);
+assert.deepEqual(asserted, expected);

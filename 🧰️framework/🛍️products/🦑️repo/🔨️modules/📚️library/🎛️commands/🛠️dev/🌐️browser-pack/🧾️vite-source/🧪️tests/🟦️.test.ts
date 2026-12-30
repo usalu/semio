@@ -1,0 +1,92 @@
+import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { DRAW_VITE_WITNESS_INPUTS, DRAW_VITE_WITNESS } from "../../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts";
+import { verifyDrawViteSourcesV2, verifyDrawViteStartupV2 } from "../🟦️.ts";
+
+const ticket = join(process.cwd(), ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/🗑️generated");
+const row = (path: string, value: string) => ({ path, bytes: Buffer.byteLength(value), sha256: createHash("sha256").update(value).digest("hex") });
+const order = (a: { path: string }, b: { path: string }) => Buffer.from(a.path).compare(Buffer.from(b.path));
+
+test("admits only a complete current source and exact assets witness", async () => {
+  await mkdir(ticket, { recursive: true });
+  const root = await mkdtemp(join(ticket, "vs-"));
+  try {
+    const inputs = DRAW_VITE_WITNESS_INPUTS.map((path, i) => row(path, "source" + i)).sort(order);
+    for (const [i, path] of DRAW_VITE_WITNESS_INPUTS.entries()) { await mkdir(dirname(join(root, path)), { recursive: true }); await writeFile(join(root, path), "source" + i); }
+    const transitive = "feature.ts";
+    await writeFile(join(root, transitive), "feature");
+    inputs.push(row(transitive, "feature"));
+    inputs.sort(order);
+    const dist = join(root, "dist");
+    await mkdir(join(dist, "assets"), { recursive: true });
+    await writeFile(join(dist, "assets", "entry.js"), "asset");
+    await writeFile(join(dist, "assets", "eager.css"), "style");
+    await writeFile(join(dist, "assets", "lazy.js"), "lazy");
+    const startup = ["assets/eager.css", "assets/entry.js"];
+    const outputs = [row(startup[0]!, "style"), row(startup[1]!, "asset"), row("assets/lazy.js", "lazy")];
+    const manifest = { version: 2, owner: "os-dev:draw:react", inputs, outputs, startup };
+    const save = () => writeFile(join(dist, DRAW_VITE_WITNESS), JSON.stringify(manifest));
+    await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+    await save();
+    const evidence = await verifyDrawViteSourcesV2(root, dist);
+    expect(evidence.startup).toEqual(outputs.slice(0, 2));
+    const release = {
+      entry: "assets/entry.js",
+      files: outputs.map((file, i) => i < 2 ? { ...file, start: true as const } : file),
+    };
+    verifyDrawViteStartupV2(release, evidence, evidence);
+    expect(() => verifyDrawViteStartupV2({ ...release, entry: "assets/lazy.js" }, evidence, evidence)).toThrow(/entry/u);
+    expect(() => verifyDrawViteStartupV2({ ...release, files: outputs }, evidence, evidence)).toThrow(/startup/u);
+    expect(() => verifyDrawViteStartupV2({ ...release, files: [{ ...outputs[0]!, bytes: 42, start: true }, ...release.files.slice(1)] }, evidence, evidence)).toThrow(/startup/u);
+    expect(() => verifyDrawViteStartupV2(release, evidence, { ...evidence, sha256: "0".repeat(64) })).toThrow(/changed/u);
+    for (const invalid of [["assets/missing.js"], [...startup].reverse(), [...startup, startup[1]!], []]) {
+      await writeFile(join(dist, DRAW_VITE_WITNESS), JSON.stringify({ ...manifest, startup: invalid }));
+      await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+    }
+    await save();
+    await writeFile(join(root, transitive), "changed");
+    await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow(transitive);
+    await writeFile(join(root, transitive), "feature");
+    manifest.inputs.push(row(transitive, "feature"));
+    await save();
+    await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+    manifest.inputs.pop();
+    await save();
+    const cancelled = new AbortController();
+    cancelled.abort();
+    await expect(verifyDrawViteSourcesV2(root, dist, cancelled.signal)).rejects.toThrow();
+    await writeFile(join(root, DRAW_VITE_WITNESS_INPUTS[0]), "changed");
+    await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+    await writeFile(join(root, DRAW_VITE_WITNESS_INPUTS[0]), "source0");
+    for (const [i, path] of DRAW_VITE_WITNESS_INPUTS.entries()) {
+      await writeFile(join(root, path), "changed");
+      await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+      await writeFile(join(root, path), "source" + i);
+    }
+    await writeFile(join(dist, "assets", "entry.js"), "altered");
+    await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+    await writeFile(join(dist, "assets", "entry.js"), "asset");
+    await writeFile(join(dist, "assets", "extra.js"), "extra");
+    await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+    await rm(join(dist, "assets", "extra.js"));
+    if (process.platform !== "win32") {
+      await symlink("entry.js", join(dist, "assets", "link.js"));
+      await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+      await rm(join(dist, "assets", "link.js"));
+      await rename(join(dist, "assets"), join(dist, "saved-assets"));
+      await symlink("saved-assets", join(dist, "assets"));
+      await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+      await rm(join(dist, "assets"));
+      await rename(join(dist, "saved-assets"), join(dist, "assets"));
+    }
+    await writeFile(join(dist, DRAW_VITE_WITNESS), "{broken");
+    await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+    await writeFile(join(dist, DRAW_VITE_WITNESS), JSON.stringify({ ...manifest, owner: "other" }));
+    await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+    manifest.inputs.pop();
+    await save();
+    await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+  } finally { await rm(root, { recursive: true, force: true }); }
+});

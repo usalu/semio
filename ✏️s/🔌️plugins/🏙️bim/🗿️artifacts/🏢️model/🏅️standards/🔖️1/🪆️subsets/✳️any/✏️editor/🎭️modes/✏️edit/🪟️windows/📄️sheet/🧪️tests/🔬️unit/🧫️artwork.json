@@ -1,0 +1,38 @@
+{
+  "frames": [
+    {
+      "utility": "select",
+      "selection": [],
+      "overlay": []
+    },
+    {
+      "utility": "sheet-arrange",
+      "selection": [
+        "vp-ground"
+      ],
+      "overlay": [
+        "move ], {\"paper\"",
+        "move frame"
+      ]
+    },
+    {
+      "utility": "sheet-arrange",
+      "selection": [
+        "vp-first"
+      ],
+      "overlay": [
+        "move other"
+      ]
+    },
+    {
+      "utility": "select",
+      "selection": [],
+      "overlay": []
+    }
+  ],
+  "prefix": [
+    "meta:utility",
+    "paper"
+  ],
+  "localizedEmpty": true
+}

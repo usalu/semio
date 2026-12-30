@@ -1,0 +1,60 @@
+{
+  "structureId": null,
+  "geotechnicalCategory": null,
+  "designSituation": null,
+  "designApproach": null,
+  "annex": null,
+  "groundwaterLevel": null,
+  "investigationDepth": null,
+  "layers": null,
+  "footings": null,
+  "piles": null,
+  "retainingWalls": null,
+  "slopes": null,
+  "upliftCases": null,
+  "anchors": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "anchor-A1",
+        "patch": {
+          "wallId": null,
+          "tendon": null,
+          "headDepth": null,
+          "inclinationDeg": null,
+          "freeLength": null,
+          "fixedLength": null,
+          "fixedDiameter": null,
+          "bondStress": null,
+          "designForce": null,
+          "tendonYieldForce": null,
+          "minFreeLength": null,
+          "testFactor": null,
+          "tests": {
+            "removed": [],
+            "inserted": [],
+            "moved": [],
+            "modified": []
+          },
+          "spacing": 2.5,
+          "clearSpacing": null
+        }
+      }
+    ]
+  },
+  "embeddedWalls": null,
+  "pileGroups": null,
+  "labTests": null,
+  "layerWaters": null,
+  "placements": null,
+  "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "investigations": null,
+  "characteristicBases": null
+}

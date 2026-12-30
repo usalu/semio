@@ -9,6 +9,7 @@ import { readdirSync as vReaddirV1, closeSync as vCloseV1, existsSync as vExists
 import { tmpdir as vTmpV1 } from "node:os";
 import { setTimeout as claimDelayV1 } from "node:timers/promises";
 import { statSync as vStatV1, utimesSync as vUtimesV1 } from "node:fs";
+import { brotliCompressSync as vPackV1, brotliDecompressSync as vUnpackV1, constants as vZlibV1 } from "node:zlib";
 import { CLOSURE_CONTENT_RETENTION_V1, pruneClosureContentV1 } from "./🧹️retention/🟨️.mjs";
 import { createBoundedCacheV1 } from "../../../🧊️bounded/🟨️.mjs";
 import { createWeakCollectionTrackerV1, sharedBytesV1 } from "../../../🧠️memory/📋️slice-report/🟨️.mjs";
@@ -922,7 +923,10 @@ function closureGraphDigestSyncV1(graph, segments, trusted) {
 
 /** 🧾️ The directory of the content records of a workspace on this machine: one file per closure digest, naming every file of the workspace the closure reached with the sha-256 of its bytes. */
 export function closureContentDirectoryV1(workspaceRoot) { return machinePathV1(resolve(workspaceRoot), ".cache", "f", "closure-content"); }
-const closureContentNameV1 = (segments, fact) => createHash("sha256").update(JSON.stringify([segments, fact.digest, fact.answer])).digest("hex") + ".json";
+const closureContentNameV1 = (segments, fact) => createHash("sha256").update(JSON.stringify([segments, fact.digest, fact.answer])).digest("hex") + ".json.br";
+/** 🗜️ A content record as it lies on the disk: its text is the digests of thousands of files, so the quickest quality leaves a seventh of it for about as long as the parse of the text takes. */
+const packClosureContentV1 = record => vPackV1(JSON.stringify(record), { params: { [vZlibV1.BROTLI_PARAM_QUALITY]: 1, [vZlibV1.BROTLI_PARAM_MODE]: vZlibV1.BROTLI_MODE_TEXT } });
+const unpackClosureContentV1 = bytes => JSON.parse(vUnpackV1(bytes, { maxOutputLength: 268435456 }).toString("utf8"));
 /** 🔎️ The names beside each file of a content record that a resolution of an import of that file would have met first: for every file `dir/stem.ext`, the entries of `dir` that are `stem` or begin with `stem.`; a file or folder that appears later beside it (a `stem.js` ahead of `stem.ts`, a `stem/index.ts`) moves the listing, so the row stales although no listed file changed. Rows are `[directory, stem, names]` with the directory relative to the workspace ("" for its root), sorted. */
 function closureLookupsV1(root, names) {
   const wanted = new Map();
@@ -954,7 +958,7 @@ function writeClosureContentV1(workspaceRoot, graph, keys, segments, fact) {
     if (vExistsV1(target)) return;
     vMkdirV1(directory, { recursive: true });
     const temporary = target + "." + process.pid + ".tmp";
-    vWriteV1(temporary, JSON.stringify({ version: 1, digest: fact.digest, answer: fact.answer, segments, files: [...files].sort((left, right) => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0), lookups: closureLookupsV1(resolve(workspaceRoot), [...files.keys()]) }));
+    vWriteV1(temporary, packClosureContentV1({ version: 1, digest: fact.digest, answer: fact.answer, segments, files: [...files].sort((left, right) => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0), lookups: closureLookupsV1(resolve(workspaceRoot), [...files.keys()]) }));
     vRenameV1(temporary, target);
     pruneClosureContentV1(directory);
   } catch {}
@@ -967,7 +971,7 @@ function touchClosureContentV1(file) {
 function closureContentHoldsV1(workspaceRoot, segments, fact) {
   if (typeof fact?.digest !== "string" || !/^[0-9a-f]{64}$/u.test(fact.digest)) return false;
   const file = join(closureContentDirectoryV1(workspaceRoot), closureContentNameV1(segments, fact));
-  let record; try { record = JSON.parse(vReadV1(file, "utf8")); } catch { return false; }
+  let record; try { record = unpackClosureContentV1(vReadV1(file)); } catch { return false; }
   if (record?.version !== 1 || record.digest !== fact.digest || record.answer !== fact.answer || JSON.stringify(record.segments) !== JSON.stringify(segments) || !Array.isArray(record.files) || !Array.isArray(record.lookups)) return false;
   const root = resolve(workspaceRoot);
   if (JSON.stringify(closureLookupsV1(root, record.files.map(entry => entry?.[0]).filter(workspaceNameAdmittedV1))) !== JSON.stringify(record.lookups)) return false;

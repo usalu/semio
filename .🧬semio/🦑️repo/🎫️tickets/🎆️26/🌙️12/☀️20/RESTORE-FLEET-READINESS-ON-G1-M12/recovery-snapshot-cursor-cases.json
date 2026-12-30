@@ -1,0 +1,62 @@
+[
+  {
+    "name": "matching",
+    "wire": "{\"version\":1,\"hlc\":\"1798340000000-000001-g1-m10\",\"manifest\":{},\"cursors\":{\"g1-m10\":{\"segment\":31,\"bytes\":200},\"g1-m12\":{\"segment\":0,\"bytes\":0}}}",
+    "accepted": true
+  },
+  {
+    "name": "missing-explicit-empty",
+    "wire": "{\"version\":1,\"hlc\":\"1798340000000-000001-g1-m10\",\"manifest\":{},\"cursors\":{\"g1-m10\":{\"segment\":31,\"bytes\":200}}}",
+    "accepted": false
+  },
+  {
+    "name": "missing-peer",
+    "wire": "{\"version\":1,\"hlc\":\"1798340000000-000001-g1-m10\",\"manifest\":{},\"cursors\":{\"g1-m12\":{\"segment\":0,\"bytes\":0}}}",
+    "accepted": false
+  },
+  {
+    "name": "extra-origin",
+    "wire": "{\"version\":1,\"hlc\":\"1798340000000-000001-g1-m10\",\"manifest\":{},\"cursors\":{\"g1-m10\":{\"segment\":31,\"bytes\":200},\"g1-m12\":{\"segment\":0,\"bytes\":0},\"g1-m09\":{\"segment\":0,\"bytes\":0}}}",
+    "accepted": false
+  },
+  {
+    "name": "empty-origin-nonzero",
+    "wire": "{\"version\":1,\"hlc\":\"1798340000000-000001-g1-m10\",\"manifest\":{},\"cursors\":{\"g1-m10\":{\"segment\":31,\"bytes\":200},\"g1-m12\":{\"segment\":0,\"bytes\":1}}}",
+    "accepted": false
+  },
+  {
+    "name": "peer-short",
+    "wire": "{\"version\":1,\"hlc\":\"1798340000000-000001-g1-m10\",\"manifest\":{},\"cursors\":{\"g1-m10\":{\"segment\":31,\"bytes\":199},\"g1-m12\":{\"segment\":0,\"bytes\":0}}}",
+    "accepted": false
+  },
+  {
+    "name": "peer-wrong-segment",
+    "wire": "{\"version\":1,\"hlc\":\"1798340000000-000001-g1-m10\",\"manifest\":{},\"cursors\":{\"g1-m10\":{\"segment\":30,\"bytes\":200},\"g1-m12\":{\"segment\":0,\"bytes\":0}}}",
+    "accepted": false
+  },
+  {
+    "name": "duplicate-cursor",
+    "wire": "{\"version\":1,\"hlc\":\"1798340000000-000001-g1-m10\",\"manifest\":{},\"cursors\":{\"g1-m10\":{\"segment\":31,\"bytes\":200},\"g1-m10\":{\"segment\":31,\"bytes\":200},\"g1-m12\":{\"segment\":0,\"bytes\":0}}}",
+    "accepted": false
+  },
+  {
+    "name": "duplicate-offset",
+    "wire": "{\"version\":1,\"hlc\":\"1798340000000-000001-g1-m10\",\"manifest\":{},\"cursors\":{\"g1-m10\":{\"segment\":31,\"bytes\":200,\"bytes\":200},\"g1-m12\":{\"segment\":0,\"bytes\":0}}}",
+    "accepted": false
+  },
+  {
+    "name": "offset-string",
+    "wire": "{\"version\":1,\"hlc\":\"1798340000000-000001-g1-m10\",\"manifest\":{},\"cursors\":{\"g1-m10\":{\"segment\":31,\"bytes\":\"200\"},\"g1-m12\":{\"segment\":0,\"bytes\":0}}}",
+    "accepted": false
+  },
+  {
+    "name": "invalid-hlc",
+    "wire": "{\"version\":1,\"hlc\":\"unknown\",\"manifest\":{},\"cursors\":{\"g1-m10\":{\"segment\":31,\"bytes\":200},\"g1-m12\":{\"segment\":0,\"bytes\":0}}}",
+    "accepted": false
+  },
+  {
+    "name": "unsupported-version",
+    "wire": "{\"version\":2,\"hlc\":\"1798340000000-000001-g1-m10\",\"manifest\":{},\"cursors\":{\"g1-m10\":{\"segment\":31,\"bytes\":200},\"g1-m12\":{\"segment\":0,\"bytes\":0}}}",
+    "accepted": false
+  }
+]

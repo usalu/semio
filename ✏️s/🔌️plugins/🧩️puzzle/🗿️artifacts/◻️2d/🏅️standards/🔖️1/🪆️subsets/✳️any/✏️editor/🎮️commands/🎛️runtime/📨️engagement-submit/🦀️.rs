@@ -40,7 +40,7 @@ pub fn engagement_submit(ctx: &mut Puzzle2dActionCtx<'_>, args: Option<&Value>) 
         }
         "select" | "brush" => {
             ctx.host.borrow_mut().set_active_utility(verb);
-            ctx.effects.push(Effect::SetActiveUtility { window_id: ctx.window_id.unwrap_or(ctx.window_kind).to_string(), utility_id: verb.to_string() });
+            ctx.effects.push(Effect::SetActiveUtility { window_id: ctx.window_id.or_else(|| ctx.view_state.and_then(|view| view.window_id.as_deref())).unwrap_or(ctx.window_kind).to_string(), utility_id: verb.to_string() });
             true
         }
         "fill" => {

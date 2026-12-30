@@ -110,6 +110,9 @@ const STRENGTH: &[NormFieldChoice] = &[
     choice("gl32c", "GL32c — glulam combined", "GL32c — Brettschichtholz kombiniert"),
     choice("lvl32", "LVL 32 — laminated veneer lumber", "LVL 32 — Furnierschichtholz"),
     choice("clt100", "CLT 100 — cross-laminated timber", "BSP 100 — Brettsperrholz"),
+    choice("t14", "T14 — softwood strength class from tension tests", "T14 — Nadelholz-Festigkeitsklasse aus Zugversuchen"),
+    choice("t22", "T22 — softwood strength class from tension tests", "T22 — Nadelholz-Festigkeitsklasse aus Zugversuchen"),
+    choice("t30", "T30 — softwood strength class from tension tests", "T30 — Nadelholz-Festigkeitsklasse aus Zugversuchen"),
 ];
 const SERVICE: &[NormFieldChoice] = &[
     choice("1", "Service class 1 — heated interior", "Nutzungsklasse 1 — beheizter Innenraum"),
@@ -144,6 +147,7 @@ const CATEGORY: &[NormFieldChoice] = &[
     choice("f", "F — light vehicle traffic", "F — Leichte Fahrzeuge"),
     choice("g", "G — medium vehicle traffic", "G — Mittelschwere Fahrzeuge"),
     choice("h", "H — roofs not accessible", "H — Nicht begehbare Dächer"),
+    choice("snowLow", "S — snow up to 1000 m a.s.l.", "S — Schnee bis 1000 m ü. NN"),
     choice("snowHigh", "S — snow above 1000 m a.s.l.", "S — Schnee über 1000 m ü. NN"),
 ];
 const LOAD_DURATION: &[NormFieldChoice] = &[
@@ -158,6 +162,11 @@ const FASTENER: &[NormFieldChoice] = &[
     choice("screw", "Screw", "Schraube"),
     choice("bolt", "Bolt", "Bolzen"),
     choice("dowel", "Dowel", "Stabdübel"),
+];
+const LOAD_DIRECTION: &[NormFieldChoice] = &[
+    choice("notEntered", "Not entered", "Nicht eingegeben"),
+    choice("alongGrain", "Along the grain (α = 0)", "In Faserrichtung (α = 0)"),
+    choice("atAngle", "At the angle α to the grain", "Unter dem Winkel α zur Faser"),
 ];
 const BOOL: &[NormFieldChoice] = &[
     choice("true", "Yes", "Ja"),
@@ -195,6 +204,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("members[].bridgeA", FieldSpec::new("Fatigue intercept a", "Ermüdungsparameter a")),
     ("members[].bridgeB", FieldSpec::new("Fatigue slope b", "Ermüdungsparameter b")),
     ("members[].bridgeCrowdPerM2", FieldSpec::quantity("Pedestrian crowd density", "Fußgängerdichte", UnitId::PerSquareMetre)),
+    ("members[].bridgeDeckWidthM", FieldSpec::quantity("Deck width carried by the girder", "Belagbreite, die der Träger trägt", UnitId::Metre)),
     ("members[].actions", FieldSpec::new("Characteristic actions", "Charakteristische Einwirkungen")),
     ("members[].actions[].id", FieldSpec::new("Action id", "Einwirkungs-Id")),
     ("members[].actions[].kind", FieldSpec::choice("Action kind", "Einwirkungsart", ACTION_KIND)),
@@ -226,9 +236,12 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("connections[].steelPlateThicknessM", FieldSpec::quantity("Steel plate thickness", "Stahlblechdicke", UnitId::Metre)),
     ("connections[].shearPlanes", FieldSpec::new("Shear planes", "Scherflächen")),
     ("connections[].fUK", FieldSpec::quantity("Fastener tensile strength f_u,k", "Zugfestigkeit f_u,k", UnitId::Pascal)),
+    ("connections[].loadDirection", FieldSpec::choice("Direction of the load", "Richtung der Kraft", LOAD_DIRECTION)),
+    ("connections[].loadAngleRad", FieldSpec::quantity("Load to grain angle α", "Winkel α zwischen Kraft und Faser", UnitId::Radian)),
     ("connections[].actions", FieldSpec::new("Characteristic fastener actions", "Charakteristische Verbindungsmitteleinwirkungen")),
     ("connections[].actions[].id", FieldSpec::new("Action id", "Einwirkungs-Id")),
     ("connections[].actions[].kind", FieldSpec::choice("Action kind", "Einwirkungsart", ACTION_KIND)),
+    ("connections[].actions[].category", FieldSpec::choice("Imposed load category", "Nutzlastkategorie", CATEGORY)),
     ("connections[].actions[].loadDuration", FieldSpec::choice("Load-duration class", "Klasse der Lasteinwirkungsdauer", LOAD_DURATION)),
     ("connections[].actions[].fKN", FieldSpec::quantity("Characteristic fastener force F_k", "Charakteristische Verbindungsmittelkraft F_k", UnitId::Newton)),
     ("ulsEquation", FieldSpec::choice("ULS combination equation", "Grenzzustand-Kombinationsgleichung", ULS_EQUATION)),
@@ -293,6 +306,8 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("panels", FieldSpec::new("CLT panels", "BSP-Platten")),
     ("panels[].id", FieldSpec::new("Panel id", "Platten-Id")),
     ("panels[].strengthClass", FieldSpec::choice("Strength class of the layers", "Festigkeitsklasse der Lagen", STRENGTH)),
+    ("panels[].serviceClass", FieldSpec::choice("Service class", "Nutzungsklasse", SERVICE)),
+    ("panels[].loadDuration", FieldSpec::choice("Load-duration class of the design load", "Klasse der Lasteinwirkungsdauer der Bemessungslast", LOAD_DURATION)),
     ("panels[].layers", FieldSpec::new("CLT layers", "BSP-Lagen")),
     ("panels[].layers[].id", FieldSpec::new("Layer id", "Lagen-Id")),
     ("panels[].layers[].thicknessM", FieldSpec::quantity("Layer thickness t", "Lagendicke t", UnitId::Metre)),
@@ -300,7 +315,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("panels[].layers[].grade", FieldSpec::choice("Strength grade", "Festigkeitsklasse", STRENGTH)),
     ("panels[].spanM", FieldSpec::quantity("Span", "Spannweite", UnitId::Metre)),
     ("panels[].widthM", FieldSpec::quantity("Width", "Breite", UnitId::Metre)),
-    ("panels[].loadPa", FieldSpec::quantity("Design area load q_d", "Bemessungsflächenlast q_d", UnitId::Pascal)),
+    ("panels[].loadPa", FieldSpec::quantity("Design area load q_d", "Bemessungsflächenlast q_d", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
     ("panels[].fireDurationS", FieldSpec::quantity("Fire resistance time", "Feuerwiderstandsdauer", UnitId::Second)),
     ("floors", FieldSpec::new("Timber floors", "Holzdecken")),
     ("floors[].id", FieldSpec::new("Floor id", "Decken-Id")),
@@ -312,8 +327,8 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("floors[].eiBNM2PerM", FieldSpec::new("Flexural stiffness across (EI)_b", "Biegesteifigkeit quer (EI)_b")),
     ("floors[].massKgPerM2", FieldSpec::quantity("Mass per area m", "Flächenmasse m", UnitId::KilogramPerSquareMetre)),
     ("floors[].dampingRatio", FieldSpec::new("Modal damping ratio ζ", "Dämpfungsgrad ζ")),
-    ("floors[].permanentLoadPa", FieldSpec::quantity("Permanent load g_k", "Ständige Last g_k", UnitId::Pascal)),
-    ("floors[].imposedLoadPa", FieldSpec::quantity("Imposed load q_k", "Nutzlast q_k", UnitId::Pascal)),
+    ("floors[].permanentLoadPa", FieldSpec::quantity("Permanent load g_k", "Ständige Last g_k", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
+    ("floors[].imposedLoadPa", FieldSpec::quantity("Imposed load q_k", "Nutzlast q_k", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
     ("floors[].psi2", FieldSpec::new("Quasi-permanent factor ψ₂", "Quasi-ständiger Beiwert ψ₂")),
     ("diaphragms", FieldSpec::new("Diaphragms", "Scheiben")),
     ("diaphragms[].id", FieldSpec::new("Diaphragm id", "Scheiben-Id")),
@@ -371,9 +386,9 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("decks[].lossCreep", FieldSpec::new("Prestress loss by timber creep", "Vorspannverlust durch Kriechen")),
     ("decks[].lossMoisture", FieldSpec::new("Prestress loss by moisture content change", "Vorspannverlust durch Holzfeuchteänderung")),
     ("decks[].barResistancePa", FieldSpec::quantity("Design bar resistance f_bar,d", "Bemessungswiderstand des Stabes f_bar,d", UnitId::Pascal)),
-    ("decks[].shearStressPa", FieldSpec::quantity("Shear stress to transfer τ_h", "Zu übertragende Schubspannung τ_h", UnitId::Pascal)),
+    ("decks[].shearStressPa", FieldSpec::quantity("Design shear stress to transfer τ_h", "Zu übertragende Bemessungsschubspannung τ_h", UnitId::Pascal)),
     ("decks[].compressionPerpendicularPa", FieldSpec::quantity("Design compression strength across the grain f_c,90,d", "Bemessungsdruckfestigkeit quer zur Faser f_c,90,d", UnitId::Pascal)),
-    ("decks[].wheelLoadN", FieldSpec::quantity("Wheel load Q", "Radlast Q", UnitId::Newton)),
+    ("decks[].wheelLoadN", FieldSpec::quantity("Design wheel load Q_d", "Bemessungsradlast Q_d", UnitId::Newton)),
     ("decks[].wheelContactM", FieldSpec::quantity("Wheel contact width a", "Aufstandsbreite a des Rades", UnitId::Metre)),
 ];
 

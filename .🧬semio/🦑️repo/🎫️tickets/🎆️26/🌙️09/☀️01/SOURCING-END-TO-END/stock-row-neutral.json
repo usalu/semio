@@ -1,0 +1,49 @@
+[
+  {
+    "name": "bom and quoted multiline",
+    "text": "﻿Id,Availability\r\n\"beam\nA\",12\r\n",
+    "id": "beam\nA",
+    "availability": 12,
+    "stockMatch": {
+      "row": 0,
+      "version": 3,
+      "availability": 9
+    }
+  },
+  {
+    "name": "spreadsheet plus",
+    "text": "Id;Availability\n beam ;'+7\n",
+    "id": "beam",
+    "availability": 7,
+    "stockMatch": {
+      "row": 1,
+      "version": 7,
+      "availability": 10
+    }
+  },
+  {
+    "name": "empty",
+    "text": "Id,Availability\n,  \n",
+    "id": "",
+    "availability": null,
+    "stockMatch": null
+  },
+  {
+    "name": "overflow",
+    "text": "Id,Availability\nx,4294967296\n",
+    "id": "x",
+    "availability": "invalid",
+    "stockMatch": null
+  },
+  {
+    "name": "long identity",
+    "text": "Id,Availability\näääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää,4\n",
+    "id": "äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+    "availability": 4,
+    "stockMatch": {
+      "row": 2,
+      "version": 11,
+      "availability": 5
+    }
+  }
+]

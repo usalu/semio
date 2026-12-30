@@ -1,0 +1,22 @@
+[
+  {
+    "before": "Roof",
+    "after": "Roof",
+    "unchanged": true
+  },
+  {
+    "before": "Roof",
+    "after": "roof",
+    "unchanged": false
+  },
+  {
+    "before": "",
+    "after": "",
+    "unchanged": true
+  },
+  {
+    "before": "München",
+    "after": "Munchen",
+    "unchanged": false
+  }
+]

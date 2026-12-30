@@ -1,0 +1,8 @@
+{
+  "oracle": "mathjs",
+  "zones": [
+    {"multiplier": 2, "heating_w": 2000, "equipment_heating_w": 1500, "fan_w": 650, "heating_electric_w": 1500, "heating_gas_w": 7996.444444444444},
+    {"multiplier": 3, "heating_w": 500, "equipment_heating_w": 500, "cooling_w": 1200, "equipment_cooling_w": 1200, "heating_gas_w": 555.5555555555555, "cooling_electric_w": 400}
+  ],
+  "expected_kwh": {"electricity": 5.5, "gas": 17.659555555555556, "ideal_heating": 1, "ideal_cooling": 0, "fan": 1.3, "heating": 21.659555555555556, "cooling": 1.2}
+}

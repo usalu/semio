@@ -1,0 +1,34 @@
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🦀️.rs b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🦀️.rs
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🦀️.rs
+@@ -477,7 +477,6 @@
+     let window_type = element.attr("windowTypeIdRef").and_then(|id| assemblies.window_types.get(id).copied());
+     let glazed = match kind {
+         "FixedWindow" | "OperableWindow" | "FixedSkylight" | "OperableSkylight" => true,
+-        "SlidingDoor" => window_type.is_some(),
+         _ => false,
+     };
+     if !glazed {
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🔬️unit/🦀️.rs
+@@ -163,3 +163,19 @@
+         matches_the_independent_reading(&std::fs::read_to_string(folder.join(file)).expect(name), name);
+     }
+ }
++
++#[test]
++fn sliding_doors_are_not_read_as_windows() {
++    let (baseline, _) = decode_model(IMPERIAL).expect("window import");
++    assert_eq!(baseline.fenestrations.len(), 1);
++    let door = IMPERIAL.replacen("openingType=\"FixedWindow\"", "openingType=\"SlidingDoor\"", 1);
++    for text in [door.clone(), door.replace(" windowTypeIdRef=\"wt-1\"", "")] {
++        let (model, notices) = decode_model(&text).expect("door import");
++        assert!(model.fenestrations.is_empty());
++        let notice = notices.iter().find(|notice| notice.code.as_str() == "gbxml.opening.skipped" && crate::export::report::object_of(notice) == ("Opening", "South window")).expect("door loss notice");
++        assert!(notice.text.en.contains("SlidingDoor") && notice.text.de.contains("SlidingDoor"));
++        let receipt = deserialize_bytes(text.as_bytes()).expect("snapshot import");
++        let warnings = crate::export::report::warnings(&receipt.notices);
++        assert!(warnings.iter().any(|warning| warning.code.as_str() == "gbxml.opening.skipped" && warning.message.contains("South window") && warning.severity == semio_framework_diagnostic::Severity::Warning));
++    }
++}

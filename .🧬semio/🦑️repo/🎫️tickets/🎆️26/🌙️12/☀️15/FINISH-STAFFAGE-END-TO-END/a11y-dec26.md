@@ -1,0 +1,5 @@
+# Staffage accessibility audit — 26 December
+
+The staged Pages audit reported WCAG label-content-name-mismatch violations on the archive home link, phone asset rows, and playground palette buttons, and a nested-interactive violation in the Compare thermal drawing. The home link now includes the visible brand in its accessible name; phone rows and palette buttons derive their names from their visible content; the palette button retains the add action in its tooltip. A flowing drawing uses group semantics so its progress and cancel controls remain accessible.
+
+The independent axe-core browser probe `browser-accessibility.mjs` ran against fresh source on port 18771. Run `20261226T150748612Z-89284-ghgpv5` reported zero WCAG 2 A/AA and 2.1 A/AA violations on archive home (1280 px), Humans (390 px), Barista (1280 px), Compare (1280 px), and Playground (390 px). This is an automated sample, not a complete accessibility assessment. The existing grid-scroll, playground-tabs, and flow feature scenarios and React suites cover the changed semantics.

@@ -1,0 +1,3 @@
+#!/bin/zsh
+# 🧩️ Builds the optimised lowpoly browser component from the stage through the one Cargo lane. Usage: stage-wasm.sh <name>   Env: LAY=1   Result: ~/.lp/target/wasm32-wasip2/debug/semio_hub_lowpoly_component.wasm
+STAGE=${STAGE:-$HOME/.lp/stage} exec zsh "${0:A:h}/stage-cargo.sh" "$1" hub build --keep-going -p semio-hub-lowpoly-component --lib --target wasm32-wasip2 --config 'profile.dev.opt-level=2' --config 'profile.dev.debug-assertions=false' --config 'profile.dev.overflow-checks=false' --config 'profile.dev.codegen-units=16' --config 'profile.dev.lto="off"' --config 'profile.dev.debug=0' --config 'profile.dev.strip="symbols"'

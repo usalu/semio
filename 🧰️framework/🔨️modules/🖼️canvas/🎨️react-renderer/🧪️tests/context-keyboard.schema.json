@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "first",
+    "second",
+    "initial",
+    "end",
+    "ups",
+    "interruptions",
+    "overlapId"
+  ],
+  "properties": {
+    "first": {
+      "type": "integer"
+    },
+    "second": {
+      "type": "integer"
+    },
+    "initial": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "end": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "ups": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "interruptions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "overlapId": {
+      "type": "integer"
+    }
+  }
+}

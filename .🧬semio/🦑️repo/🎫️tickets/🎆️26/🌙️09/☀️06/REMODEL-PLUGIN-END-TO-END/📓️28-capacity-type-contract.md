@@ -1,0 +1,7 @@
+# Host capacity contract repairs
+
+`coveredUnadmittedWardenClaimsV1` accepted a process-start reader typed as number, `unknown`, null or undefined, while the actual `readProcessStartV1` can also return `gone`. Its contract now admits `gone`; the existing exact numeric equality continues to reject unknown, gone, stale or absent birth observations before releasing a wrapper reservation. A neutral birth fixture tests exact, gone parent, gone child and unknown against SQLite.
+
+The native admission overhead-growth branch read an optional `availableMegabytes` without a guard. Its extracted helper retains the prior behavior: absent host can reuse an existing timeout; a present host with unavailable memory continues to attempt growth, and a present host with observed insufficient room can reuse a matching timeout. This preserves existing fallback behavior and does not turn missing memory into positive capacity. Neutral SQLite room cases and explicit retry decisions pass.
+
+Focused Bun tests pass 4/4 (32 assertions). The broader existing warden suite could not load its already-missing `handoff.json`; the separate birth regression avoids inventing it. A final targeted strict TypeScript check showed zero diagnostics in the two previously failing loop/admission files. Two TS2322 dependency diagnostics remain in native storage `🌱️birth/🧾️claim/🟦️.ts:52` (`unknown` versus file identity); a full build was not run.

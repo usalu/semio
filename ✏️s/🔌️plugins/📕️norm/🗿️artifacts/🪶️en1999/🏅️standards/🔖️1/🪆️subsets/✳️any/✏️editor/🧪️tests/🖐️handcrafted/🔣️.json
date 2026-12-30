@@ -54,5 +54,10 @@
     "desktop",
     "tablet",
     "mobile"
+  ],
+  "longLists": [
+    {"role": "haz", "path": "sections[0].elements", "list": "{body}.plates", "entry": "{body}.plate."},
+    {"role": "haz", "path": "weldRuns", "list": "{body}.welds", "entry": "{body}.weld."},
+    {"role": "buckling", "path": "sections[0].elements", "list": "{body}.classes", "entry": "{body}.class."}
   ]
 }

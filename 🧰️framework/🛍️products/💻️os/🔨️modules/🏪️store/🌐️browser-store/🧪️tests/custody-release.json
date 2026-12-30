@@ -1,0 +1,23 @@
+[
+  {
+    "receipt": {
+      "released": 2,
+      "retained": 0
+    },
+    "complete": true
+  },
+  {
+    "receipt": {
+      "released": 1,
+      "retained": 1
+    },
+    "complete": false
+  },
+  {
+    "receipt": {
+      "released": 0,
+      "retained": 0
+    },
+    "complete": true
+  }
+]

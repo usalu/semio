@@ -1,0 +1,417 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/actor-jobs.ts
+@@ -0,0 +1,15 @@
++/** 🧺️ Hands a turn's job effects to the exact activation owner as the turn arrives, before anything that can fail after it. */
++import type { WireTurnResult } from "../🪝️wire-codec/🟦️.ts";
++type Receiver = (effect: WireTurnResult["effects"][number]) => boolean;
++const receivers = new Map<string, Receiver>();
++/** 🪝️ Registers one actor's job owner; it answers whether it took the effect out of the turn. Returns the release. */
++export function registerActorJobReceiver(actorId: string, receiver: Receiver): () => void {
++  if (receivers.has(actorId)) throw new Error("actor-job.owner-exists");
++  receivers.set(actorId, receiver);
++  return () => { if (receivers.get(actorId) === receiver) receivers.delete(actorId); };
++}
++export function deliverActorJobTurn(actorId: string, turn: WireTurnResult): WireTurnResult {
++  const receiver = receivers.get(actorId);
++  if (!receiver || !turn.effects.some(effect => effect.tag === "spawn-job" || effect.tag === "cancel-job")) return turn;
++  return { ...turn, effects: turn.effects.filter(effect => (effect.tag !== "spawn-job" && effect.tag !== "cancel-job") || !receiver(effect)) };
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/job-handoff.test.ts
+@@ -0,0 +1,65 @@
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { createSpawnedJobDriver } from "./🟦️.ts";
++import { deliverActorJobTurn, registerActorJobReceiver } from "../🧵️turn-dispatch/actor-jobs.ts";
++import { runPluginLifecycleTurn, submitPluginTurn } from "../🧵️turn-dispatch/🟦️.ts";
++import { settleAcknowledgedPluginTurns } from "../🔁️turn-settle/🟦️.ts";
++import { FRAMEWORK_RESERVED_JOB_KIND } from "@semio-tech/framework";
++
++const idle = { uiPatches: [], effects: [], status: { tag: "idle" }, nextWake: null };
++const jobs = [{ tag: "cancel-job", val: { job: 41n } }, { tag: "spawn-job", val: { job: 42n, kind: "fixture.job", input: new Uint8Array() } }];
++const activation = (actorId: string) => ({ actorId, activationGeneration: 1n, assertActive() {}, turn: async () => ({ ...idle, effects: jobs, deferredEvents: 0 }) });
++const receive = (actorId: string) => {
++  const handed: string[] = [];
++  const release = registerActorJobReceiver(actorId, effect => (handed.push(effect.tag), true));
++  return { handed, release };
++};
++
++describe("job effects leave every turn as it arrives", () => {
++  test("a submitted turn hands them over, whatever the caller does next", async () => {
++    const owner = receive("job-submit");
++    const turn = await submitPluginTurn("job-submit", [], "Interactive", undefined, undefined, activation("job-submit") as never);
++    expect(owner.handed).toEqual(["cancel-job", "spawn-job"]);
++    expect(turn.effects).toEqual([]);
++    owner.release();
++  });
++
++  test("the acknowledged-turn path keeps them when patch acceptance fails", async () => {
++    const owner = receive("job-acknowledged");
++    const turn = await submitPluginTurn("job-acknowledged", [], "Interactive", undefined, undefined, activation("job-acknowledged") as never);
++    await expect(settleAcknowledgedPluginTurns("job-acknowledged", [turn], [{ kind: "poll", payload: {} }] as never, () => { throw new Error("patch acceptance failed"); }, activation("job-acknowledged") as never)).rejects.toThrow("patch acceptance failed");
++    expect(owner.handed).toEqual(["cancel-job", "spawn-job", "cancel-job", "spawn-job"]);
++    owner.release();
++  });
++
++  test("lifecycle and patch acknowledgement turns hand them over", async () => {
++    const owner = receive("job-lifecycle");
++    const lease = { activation: { actorId: "job-lifecycle" }, poll: async () => ({ ...idle, effects: jobs }), submitUiAcknowledgements: async () => ({ results: [{ ...idle, effects: jobs }], receipts: [{}] }) };
++    await runPluginLifecycleTurn(lease as never, { kind: "poll" }, {} as never);
++    await runPluginLifecycleTurn(lease as never, { kind: "issued-ui-acks", entries: [{} as never] }, {} as never);
++    expect(owner.handed).toEqual(["cancel-job", "spawn-job", "cancel-job", "spawn-job"]);
++    owner.release();
++  });
++
++  test("the drive starts, cancels and commits a reserved job once without any settlement", async () => {
++    const started: string[] = [], cancelled: bigint[] = [];
++    const never = () => new Promise<never>(() => {});
++    const shardClient = { captureActorActivation: () => activation("job-drive"), startJob: async (_: unknown, job: bigint, kind: string) => { started.push(`${kind}:${job}`); }, stepJob: never, cancelJob: async (_: unknown, job: bigint) => { cancelled.push(job); } };
++    const scope = { pluginId: "p", shardClient, state: { disposing: false }, closingInstances: new Set(), actorIdByInstance: new Map([[7, "job-drive"]]), documentBindings: new Map(), turnOutcomes: { push() {} }, unsolicitedHostEffects: { publish() {} } };
++    const driver = createSpawnedJobDriver(scope as never, { requireActorId: () => "job-drive", submitTurn: never } as never, {} as never, { drainTypedOperations: async () => {} });
++    const release = driver.registerJobReceiver(7, "job-drive", activation("job-drive") as never);
++    const reserved = { tag: "spawn-job", val: { job: 43n, kind: FRAMEWORK_RESERVED_JOB_KIND, input: new Uint8Array() } };
++    const turn = deliverActorJobTurn("job-drive", { ...idle, effects: [jobs[1], reserved] } as never);
++    expect(turn.effects.map(effect => (effect.val as { job: bigint }).job)).toEqual([43n]);
++    deliverActorJobTurn("job-drive", { ...idle, effects: [reserved, jobs[0]] } as never);
++    for (let turns = 0; turns < 50; turns += 1) await new Promise(resolve => setTimeout(resolve, 0));
++    expect(started.filter(row => row.endsWith(":43"))).toHaveLength(1);
++    expect(started).toContain("fixture.job:42");
++    release();
++  });
++
++  test("every opened instance registers its job owner and releases it on disposal", () => {
++    const source = readFileSync(new URL("../🧩️module-loader/🟦️.ts", import.meta.url), "utf8");
++    expect(source).toMatch(/const releaseJobReceiver = jobs\.registerJobReceiver\(instanceId, actorId, activation\);\n\s*actorTimers\.set\(instanceId, \{ actorId, dispose: \(\) => \{ releaseJobReceiver\(\);/);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts
+@@ -16,6 +16,7 @@
+ import { TYPED_OPERATION_ACK_MAGIC } from "@semio-tech/framework/actor/wire-turn";
+ import { deliverWorkspaceClipboardTurn } from "./workspace-clipboard.ts";
+ import { deliverActorTimerTurn } from "./actor-timers.ts";
++import { deliverActorJobTurn } from "./actor-jobs.ts";
+ import { coerceTurnResult, type WireTurnResult } from "../🪝️wire-codec/🟦️.ts";
+ import { typedOperationRoutersByActor } from "../📬️typed-result/🟦️.ts";
+ import { DEFAULT_SHARD_BUDGET, getShardClient } from "../🛰️runtime-singletons/🟦️.ts";
+@@ -240,12 +241,12 @@
+     case "issued-ui-acks": {
+       const { results, receipts } = await owner.submitUiAcknowledgements(work.entries, budget);
+       if (results.length !== work.entries.length || receipts.length !== results.length || !results.length) throw new Error("plugin-ui.acknowledgement-count");
+-      const turns = results.map(result => deliverActorTimerTurn(owner.activation.actorId, deliverWorkspaceClipboardTurn(owner.activation.actorId, coerceTurnResult(result))));
++      const turns = results.map(result => deliverActorJobTurn(owner.activation.actorId, deliverActorTimerTurn(owner.activation.actorId, deliverWorkspaceClipboardTurn(owner.activation.actorId, coerceTurnResult(result)))));
+       return Object.freeze({ owner, raw: results.at(-1), turn: turns.at(-1)!, turns, submissions: receipts });
+     }
+     default: throw new Error("actor-lifecycle.work-kind");
+   }
+-  const turn = deliverActorTimerTurn(owner.activation.actorId, deliverWorkspaceClipboardTurn(owner.activation.actorId, coerceTurnResult(raw)));
++  const turn = deliverActorJobTurn(owner.activation.actorId, deliverActorTimerTurn(owner.activation.actorId, deliverWorkspaceClipboardTurn(owner.activation.actorId, coerceTurnResult(raw))));
+   return Object.freeze({ owner, raw, turn, turns: [turn], submissions: null });
+ }
+ 
+@@ -325,7 +326,7 @@
+         payload.activation?.assertActive();
+         const raw = await (payload.activation ? payload.activation.turn(payload.events, budget, payload.commandPage) : getShardClient().turn(actorId, payload.events, budget, payload.commandPage));
+         payload.activation?.assertActive();
+-        const result = deliverActorTimerTurn(actorId, deliverWorkspaceClipboardTurn(actorId, coerceTurnResult(raw)));
++        const result = deliverActorJobTurn(actorId, deliverActorTimerTurn(actorId, deliverWorkspaceClipboardTurn(actorId, coerceTurnResult(raw))));
+         noteCrossingCensusV1(payload.commandPage ? [...payload.events, { kind: "command-page", payload: null }] : payload.events, result);
+         for (const waiter of payload.waiters) waiter.resolve(result);
+       } catch (error) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -36,6 +36,7 @@
+   requestIsolatedJobUiPoll
+ } from "../🛰️runtime-singletons/🟦️.ts";
+ import { commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1 } from "../🧵️turn-dispatch/🟦️.ts";
++import { registerActorJobReceiver } from "../🧵️turn-dispatch/actor-jobs.ts";
+ import { commandStalledMessageV1, type CommandStallProgressV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
+ import { compactAcknowledgedTurns } from "../🔁️turn-settle/📥️acknowledged/🟦️.ts";
+ import { commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, COMMAND_INGRESS_IDLE_WALL_MS, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
+@@ -419,7 +420,17 @@
+     if (!port.send(port.uri, documentPortHotBytes(value.payload))) throw new Error(`actor-document-port.retired:${route}:${port.sendRefusal() ?? "unknown"}`);
+     return false;
+   });
+-  return { routeHostEffects, deliverTimer, publishOpeningTurn, publishBackgroundTurn, flushReservedJobDrives, commitReservedToolSpawnsWhileSerialized, subscribeSpawnedJobProgress,registerHostCancellation,retireHostDocumentEffects,adoptHostDocumentEffect,hostDocumentCancellationSignal,hostOwner };
++  /** 🧺️ Takes a live instance's job effects as each turn arrives, so no later failure of that turn can drop them. A reserved tool job stays in the turn for the command lane to commit inline; the drive queued here behind that lane does it only if nothing did. */
++  const registerJobReceiver = (instanceId: number, actorId: string, activation: JobActivation): (() => void) => registerActorJobReceiver(actorId, effect => {
++    const value = effect.val as { job?: unknown; kind?: unknown; input?: unknown } | undefined;
++    if (effect.tag === "spawn-job" && value?.kind === FRAMEWORK_RESERVED_JOB_KIND) {
++      if (typeof value.job === "bigint" && !drivingJobs.has(jobKey(activation, value.job)) && !finishedReservedJobs.has(jobKey(activation, value.job))) pendingReservedJobDrives.push(driveReservedToolJob(instanceId, actorId, activation, value.job, value.kind, coerceWireBytes(value.input)));
++      return false;
++    }
++    routeHostEffects(instanceId, [effect], undefined, "arrival", activation);
++    return true;
++  });
++  return { registerJobReceiver, routeHostEffects, deliverTimer, publishOpeningTurn, publishBackgroundTurn, flushReservedJobDrives, commitReservedToolSpawnsWhileSerialized, subscribeSpawnedJobProgress,registerHostCancellation,retireHostDocumentEffects,adoptHostDocumentEffect,hostDocumentCancellationSignal,hostOwner };
+ }
+ 
+ /** 🛑️ The framework command that stops one running operation by its exact identity. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+@@ -167,6 +167,8 @@
+         });
+         requireOpening();
+         await timers.mount();
++        const releaseJobReceiver = jobs.registerJobReceiver(instanceId, actorId, activation);
++        actorTimers.set(instanceId, { actorId, dispose: () => { releaseJobReceiver(); unregisterCancellation(); timers.dispose(); } });
+         return instanceId;
+       });
+       openingInstances.set(instanceId, opening);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🧪️effect-handoff.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🧪️effect-handoff.test.ts
+@@ -4,6 +4,7 @@
+ import fixture from "./🔣️effect-handoff.json" with { type: "json" };
+ import schema from "./🧬️schema/🔣️effect-handoff.json" with { type: "json" };
+ import { settlePluginTurn } from "./🟦️.ts";
++import { registerActorJobReceiver } from "../🧵️turn-dispatch/actor-jobs.ts";
+ 
+ const idle = { uiPatches: [], effects: [], status: { tag: "idle" }, nextWake: null };
+ 
+@@ -16,20 +17,22 @@
+   db.close();
+ 
+   const exercise = async (fail: boolean) => {
+-    const handed: string[][] = [];
++    const handed: string[] = [];
+     let accepted = 0;
+     const activation = { actorId: `handoff-${fail}`, assertActive() {}, turn: async () => ({ ...idle, effects: fixture.effects, deferredEvents: 0 }) };
++    const release = registerActorJobReceiver(activation.actorId, effect => {
++      if (!fixture.admittedTags.includes(effect.tag)) return false;
++      handed.push(effect.tag);
++      return true;
++    });
+     const result = settlePluginTurn(activation.actorId, { ...idle, deferredEvents: 1 }, "Interactive", new Set(), () => {
+       if (++accepted === 2 && fail) throw new Error("patch acceptance failed");
+       return [];
+-    }, false, activation as never, undefined, undefined, undefined, undefined, effects => {
+-      const admitted = effects.filter(effect => fixture.admittedTags.includes(effect.tag));
+-      if (admitted.length) handed.push(admitted.map(effect => effect.tag));
+-      return effects.filter(effect => !fixture.admittedTags.includes(effect.tag));
+-    });
++    }, false, activation as never);
+     if (fail) await expect(result).rejects.toThrow("patch acceptance failed");
+     else expect((await result).effects.map(effect => effect.tag)).toEqual(oracle.map(row => row.tag));
+-    expect(handed).toEqual([fixture.admittedTags]);
++    expect(handed).toEqual(fixture.admittedTags);
++    release();
+   };
+   await exercise(true);
+   await exercise(false);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
+@@ -173,6 +173,7 @@
+   readonly diagnostics: OwnedOperationDiagnostic[] = [];
+   diagnosticProgress: { readonly bytes: number; readonly nodes: number } | null = null;
+   diagnosticOwnedBytes = 0;
++  readonly handledFaults = new Set<string>();
+   readonly router: TypedOperationRouter;readonly label: string;readonly adopts: boolean;
+   constructor(router: TypedOperationRouter, label: string, adopts: boolean = true) {this.router=router;this.label=label;this.adopts=adopts;}
+   observe(token: TypedOperationToken): boolean { return this.router.observe(this, token); }
+@@ -181,6 +182,19 @@
+   takeDiagnosticEffects(): WireVariant[] { return this.diagnostics.splice(0).map(val => ({ tag: TYPED_OPERATION_DIAGNOSTIC, val })); }
+   takeFault(): string | null { return this.router.takeFault(this); }
+   close(): void { this.router.close(this); }
++}
++
++const TYPED_OPERATION_FAULT_LEDGER_CAPACITY = 1024;
++const TYPED_OPERATION_STALE_FAULT = "interactive-job.stale";
++
++function typedOperationFaultPageKey(token: TypedOperationToken): string { return `${typedOperationOwnerKey(token)}/${token.sequence}/${token.attempt}`; }
++
++/** 🧠️ Records `key` in a bounded first-in ledger; `false` when it was already there. */
++function remember(ledger: Set<string>, key: string): boolean {
++  if (ledger.has(key)) return false;
++  if (ledger.size >= TYPED_OPERATION_FAULT_LEDGER_CAPACITY) ledger.delete(ledger.values().next().value!);
++  ledger.add(key);
++  return true;
+ }
+ 
+ /** 🧭️ Per-instance owner ledger routing typed-operation result pages to the host call that owns their
+@@ -202,7 +216,9 @@
+     return { syntax: { maximumBytes: 65536, maximumNodes: 4096, maximumDepth: 8, chunk: 256, cancelled: () => this.closed, progress: value => { if (original) original.diagnosticProgress = value; }, yield: yieldPluginUiContinuation }, ownership };
+   });
+   private readonly live = new Set<TypedOperationCall>();
+-  private readonly parked: { readonly call: TypedOperationCall; readonly receiver: number; readonly operation: bigint; readonly message: string }[] = [];
++  private readonly parked: { readonly call: TypedOperationCall; readonly token: TypedOperationToken; readonly message: string }[] = [];
++  private readonly dispositionedPages = new Set<string>();
++  private readonly settledOperations = new Set<string>();
+   private readonly report: (code: string, message: string) => void;private readonly publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void;private readonly publishFault: (receiver: number, error: SemioFaultError) => boolean;private readonly settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean;
+   constructor(report: (code: string, message: string) => void = reportTypedOperationFault, publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void = publishOperationDiagnostic, publishFault: (receiver: number, error: SemioFaultError) => boolean = publishOperationFault, settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean = settleOperationFault) {this.report=report;this.publishDiagnostic=publishDiagnostic;this.publishFault=publishFault;this.settleFault=settleFault;}
+   open(label: string, adopts = true): TypedOperationCall {
+@@ -220,20 +236,52 @@
+   fault(call: TypedOperationCall, token: TypedOperationToken, message: string): boolean {
+     const { operation, sequence } = token;
+     if (this.observe(call, token)) return true;
++    if (!remember(this.dispositionedPages, typedOperationFaultPageKey(token))) return false;
+     const owner = this.owners.get(typedOperationOwnerKey(token));
+     if (!owner || !this.live.has(owner)) {
+       const error = typedOperationFaultError(message);
+-      const settled = this.settleFault(token.receiver, BigInt(operation), error);
++      const settled = this.settleOnce(token, error);
+       if (!this.publishFault(token.receiver, error) && !settled) this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${message} (operation ${operation} sequence ${sequence} observed by ${call.label})`);
+       return false;
+     }
++    this.park(owner, token, message);
++    return false;
++  }
++  /** 🅿️ Keeps a fault for the call that owns it, until that call takes it or closes. */
++  park(call: TypedOperationCall, token: TypedOperationToken, message: string): void {
+     if (this.parked.length >= TYPED_OPERATION_PARK_CAPACITY) {
+       const evicted = this.parked.shift()!;
+-      this.report(TYPED_OPERATION_PARK_EVICTION_FAULT, `${evicted.message} (operation ${evicted.operation} parked for ${evicted.call.label} evicted at capacity ${TYPED_OPERATION_PARK_CAPACITY})`);
+-      this.publishFault(evicted.receiver, typedOperationFaultError(evicted.message));
+-    }
+-    this.parked.push({ call: owner, receiver: token.receiver, operation, message });
+-    return false;
++      const error = typedOperationFaultError(evicted.message);
++      this.report(TYPED_OPERATION_PARK_EVICTION_FAULT, `${evicted.message} (operation ${evicted.token.operation} parked for ${evicted.call.label} evicted at capacity ${TYPED_OPERATION_PARK_CAPACITY})`);
++      this.settleOnce(evicted.token, error);
++      this.publishFault(evicted.token.receiver, error);
++    }
++    this.parked.push({ call, token, message });
++  }
++  /** ✋️ Withdraws the parked copy of a page its owning call is about to reject with itself. */
++  claim(token: TypedOperationToken): void {
++    const key = typedOperationFaultPageKey(token);
++    remember(this.dispositionedPages, key);
++    const index = this.parked.findIndex((entry) => typedOperationFaultPageKey(entry.token) === key);
++    if (index !== -1) this.parked.splice(index, 1);
++  }
++  /** 🧯️ Ends a superseded operation's waiter as soon as its page is accepted, and parks or publishes a page another call owns; the owner's own refusal stays with the consumer. */
++  private acceptFault(call: TypedOperationCall, token: TypedOperationToken, message: string): void {
++    const key = typedOperationFaultPageKey(token);
++    if (call.handledFaults.has(key)) return;
++    call.handledFaults.add(key);
++    const error = typedOperationFaultError(message);
++    if (error.fault.code !== TYPED_OPERATION_STALE_FAULT) {
++      if (this.owners.get(typedOperationOwnerKey(token)) !== call) this.fault(call, token, message);
++      call.handledFaults.delete(key);
++      return;
++    }
++    if (!this.fault(call, token, message)) return;
++    this.settleOnce(token, error);
++    if (remember(this.dispositionedPages, key)) this.park(call, token, message);
++  }
++  private settleOnce(token: TypedOperationToken, error: SemioFaultError): boolean {
++    return !remember(this.settledOperations, typedOperationOwnerKey(token)) || this.settleFault(token.receiver, BigInt(token.operation), error);
+   }
+   isLive(call: TypedOperationCall): boolean { return this.live.has(call); }
+   async accept(call: TypedOperationCall, effects: readonly WireVariant[]): Promise<void> {
+@@ -256,6 +304,7 @@
+         }
+       } else if (page.lane === TYPED_OPERATION_LANE_TERMINAL) this.diagnosticInbox.finish(page.token);
+       else if (page.lane === TYPED_OPERATION_LANE_FAULT) this.diagnosticInbox.cancel(page.token);
++      if (page.lane === TYPED_OPERATION_LANE_FAULT) this.acceptFault(call, page.token, new TextDecoder().decode(page.payload));
+     }
+   }
+   private retainDownload(token: TypedOperationToken, bytes: Uint8Array): void {
+@@ -298,7 +347,10 @@
+   }
+   takeFault(call: TypedOperationCall): string | null {
+     const index = this.parked.findIndex((entry) => entry.call === call);
+-    return index === -1 ? null : this.parked.splice(index, 1)[0]!.message;
++    if (index === -1) return null;
++    const { token, message } = this.parked.splice(index, 1)[0]!;
++    this.settleOnce(token, typedOperationFaultError(message));
++    return message;
+   }
+   closeAll(): void { this.closed = true; this.claimedDownloadOwners.clear(); this.downloads.clear(); this.diagnosticInbox.cancelAll(); for (const call of this.live) this.close(call); }
+   close(call: TypedOperationCall): void {
+@@ -308,8 +360,10 @@
+     for (let index = this.parked.length - 1; index >= 0; index -= 1) {
+       if (this.parked[index]!.call !== call) continue;
+       const dropped = this.parked.splice(index, 1)[0]!;
+-      this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${dropped.message} (operation ${dropped.operation} outlived ${call.label})`);
+-      this.publishFault(dropped.receiver, typedOperationFaultError(dropped.message));
++      const error = typedOperationFaultError(dropped.message);
++      this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${dropped.message} (operation ${dropped.token.operation} outlived ${call.label})`);
++      this.settleOnce(dropped.token, error);
++      this.publishFault(dropped.token.receiver, error);
+     }
+   }
+ }
+@@ -351,6 +405,7 @@
+   const consumed: WireVariant[] = call?.takeDiagnosticEffects() ?? [];
+   let terminal = false;
+   let terminalOutput: unknown = undefined;
++  let refusal: string | undefined;
+   for (const effect of effects) {
+     if (effect.tag === TYPED_OPERATION_PENDING_OUTPUT) {
+       if (terminalOutput !== undefined) throw new Error("typed-operation emitted more than one directory projection receipt");
+@@ -373,8 +428,20 @@
+       continue;
+     }
+     if (page.lane === TYPED_OPERATION_LANE_FAULT) {
++      const key = typedOperationFaultPageKey(page.token);
++      if (call?.handledFaults.has(key)) continue;
++      call?.handledFaults.add(key);
+       const message = new TextDecoder().decode(page.payload);
+-      if (!call || call.fault(page.token, message)) throw typedOperationFaultError(message);
++      if (call && !call.fault(page.token, message)) continue;
++      if (refusal === undefined) {
++        refusal = message;
++        call?.router.claim(page.token);
++      } else if (call) call.router.park(call, page.token, message);
++      else {
++        const error = typedOperationFaultError(message);
++        settleOperationFault(page.token.receiver, BigInt(page.token.operation), error);
++        publishOperationFault(page.token.receiver, error);
++      }
+       continue;
+     }
+     call?.observe(page.token);
+@@ -397,6 +464,7 @@
+       consumed.push(download.effect);
+     }
+   }
++  if (refusal !== undefined) throw typedOperationFaultError(refusal);
+   if (terminalOutput !== undefined) {
+     consumed.push({ tag: terminal ? TYPED_OPERATION_TERMINAL_OUTPUT : TYPED_OPERATION_PENDING_OUTPUT, val: terminalOutput });
+   } else if (terminal) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/fault-notices.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/fault-notices.test.ts
+@@ -214,6 +214,43 @@
+     expect(call.takeFault()).toBe(stale);
+     expect(call.takeFault()).toBeNull();
+     call.close();
++  });
++  test("a call closed while accept is running settles and publishes each fault exactly once", async () => {
++    const stale = JSON.stringify({ origin: "framework", code: "interactive-job.stale", severity: "error", message: "superseded", scope: {}, retryable: false });
++    const settled: bigint[] = [];
++    const published: string[] = [];
++    const router = new TypedOperationRouter(() => {}, () => {}, (_receiver, error) => { published.push(error.fault.code); return true; }, (_receiver, operation) => { settled.push(operation); return true; });
++    let release!: () => void;
++    (router as unknown as { diagnosticInbox: { receive: () => Promise<null>; cancel: () => void } }).diagnosticInbox.receive = () => new Promise<null>((resolve) => { release = () => resolve(null); });
++    const call = router.open("command");
++    call.observe(token(0));
++    const diagnostic = page(15, "\u0000\u0000\u0000\u0000\u0000", 2);
++    const later = page(fixture.faultLane, stale, 3);
++    const bytes = Buffer.from(later.val.payload);
++    bytes.writeBigUInt64LE(BigInt(fixture.operation) + 1n, Buffer.byteLength("semio.typed-operation-page.v1\0") + 4);
++    later.val.payload = Array.from(bytes);
++    const accepting = call.accept([page(fixture.faultLane, stale, 1), diagnostic, later] as never);
++    call.close();
++    release();
++    await accepting;
++    expect(settled).toEqual([BigInt(fixture.operation), BigInt(fixture.operation) + 1n]);
++    expect(published).toEqual(["interactive-job.stale", "interactive-job.stale"]);
++  });
++  test("a second owned fault is not lost behind the one that is thrown", () => {
++    const settled: bigint[] = [];
++    const published: string[] = [];
++    const router = new TypedOperationRouter(() => {}, () => {}, (_receiver, error) => { published.push(error.message); return true; }, (_receiver, operation) => { settled.push(operation); return true; });
++    const call = router.open("command");
++    const fault = (message: string) => JSON.stringify({ origin: "framework", code: "interactive-job.stale", severity: "error", message, scope: {}, retryable: false });
++    const second = page(fixture.faultLane, fault("second"), 0);
++    const bytes = Buffer.from(second.val.payload);
++    bytes.writeBigUInt64LE(BigInt(fixture.operation) + 1n, Buffer.byteLength("semio.typed-operation-page.v1\0") + 4);
++    second.val.payload = Array.from(bytes);
++    expect(() => consumeTypedOperationEffects([page(fixture.faultLane, fault("first"), 0), second] as never, call)).toThrow("first");
++    call.close();
++    call.close();
++    expect(published).toEqual(["second"]);
++    expect(settled).toEqual([BigInt(fixture.operation) + 1n]);
+   });
+   test("a successful operation raises and publishes nothing", () => {
+     const published: SemioFaultError[] = [];

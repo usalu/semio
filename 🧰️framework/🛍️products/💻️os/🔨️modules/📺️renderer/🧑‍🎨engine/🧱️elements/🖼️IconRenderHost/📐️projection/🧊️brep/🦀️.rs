@@ -2,6 +2,8 @@
 
 #[path = "🧮️hull/🦀️.rs"]
 pub mod hull;
+#[path = "✂️half-space/🦀️.rs"]
+mod half_space;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Curve {
@@ -65,12 +67,25 @@ impl Sampler {
     }
 
     pub fn step(&mut self, project: impl Fn([f64; 4]) -> [f64; 4], viewport: [f64; 2]) -> SampleStep {
+        self.step_with_half_space(project, viewport, None)
+    }
+
+    /// ✂️ Clips homogeneous curve controls before chord approximation; the half-space must stay fixed throughout sampling.
+    pub fn step_with_half_space(&mut self, project: impl Fn([f64; 4]) -> [f64; 4], viewport: [f64; 2], half_space: Option<(&dyn Fn([f64; 4]) -> f64, f64)>) -> SampleStep {
         if let Some(fault) = self.fault { return SampleStep::Fault(fault); }
         if viewport.iter().any(|v| !v.is_finite() || *v <= 0.0) { return self.fail("invalid viewport"); }
         if !self.initialized {
             self.initialized = true;
             if matches!(self.curve.curve, Curve::Line { .. }) {
                 let (Some(a), Some(b)) = (self.curve.evaluate(self.curve.range[0]), self.curve.evaluate(self.curve.range[1])) else { return self.fail("invalid curve or trim") };
+                if let Some((distance, tolerance)) = half_space {
+                    let control = vec![[a[0], a[1], a[2], 1.0], [b[0], b[1], b[2], 1.0]];
+                    return match half_space::trim(control, distance, tolerance) {
+                        half_space::Trim::Keep(control) => SampleStep::Segment([control[0], control[1]].map(|point| [point[0] / point[3], point[1] / point[3], point[2] / point[3]])),
+                        half_space::Trim::Drop => SampleStep::Pending,
+                        _ => self.fail("invalid curve half-space"),
+                    };
+                }
                 return SampleStep::Segment([a,b]);
             }
             match hull::Decomposer::new(self.curve.clone()) { Ok(preparation) => self.preparation = Some(preparation), Err(fault) => return self.fail(fault) }
@@ -90,9 +105,21 @@ impl Sampler {
             }
             return SampleStep::Pending;
         }
-        let Some(control) = self.stack.pop() else { return SampleStep::Done };
+        let Some(mut control) = self.stack.pop() else { return SampleStep::Done };
         self.visits += 1;
         if self.visits > self.budget { return self.fail("sampling budget exceeded"); }
+        if let Some((distance, tolerance)) = half_space {
+            match half_space::trim(control, distance, tolerance) {
+                half_space::Trim::Keep(kept) => control = kept,
+                half_space::Trim::Drop => return SampleStep::Pending,
+                half_space::Trim::Fault => return self.fail("invalid curve half-space"),
+                half_space::Trim::Split(untrimmed) => {
+                    let Some((left, right)) = hull::split(&untrimmed, 0.5) else { return self.fail("invalid curve") };
+                    if left == untrimmed || right == untrimmed { return self.fail("sampling precision exhausted"); }
+                    self.stack.push(right); self.stack.push(left); return SampleStep::Pending;
+                }
+            }
+        }
         let clip: Vec<_> = control.iter().copied().map(project).collect();
         if clip.iter().flatten().any(|x| !x.is_finite()) { return self.fail("invalid projection"); }
         let distance = |p: &[f64;4], plane: usize| if plane % 2 == 0 { p[3]+p[plane/2] } else { p[3]-p[plane/2] };

@@ -46,6 +46,27 @@
         "^default",
         "normTree"
       ]
+    },
+    "component-pass": {
+      "executor": "repo:script",
+      "cache": false,
+      "outputs": [],
+      "dependsOn": [
+        "@semio-tech/os-plugin-describe-rs:release-tool",
+        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
+        "semio-framework-canvas-font-assets:build",
+        "semio-os-infinite:fonts",
+        "@semio-tech/framework-plugin-web:support",
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-wasm-opt"
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "repo \"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts\" pass --workspace \"🌎️hub/Cargo.toml\" --component norm-energy",
+        "forwardAllArgs": false
+      }
     }
   }
 }

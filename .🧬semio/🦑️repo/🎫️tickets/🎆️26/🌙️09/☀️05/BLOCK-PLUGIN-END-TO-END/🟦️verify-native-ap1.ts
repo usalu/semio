@@ -1,0 +1,23 @@
+/** 🧪 Cross-checks Rust AP1 bytes with the independent TypeScript writer and reader. */
+import { readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+const root = process.cwd();
+const { writeByteFile, byteLink } = await import(resolve(root,"🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts"));
+const { BYTE_CONTENT_TREE } = await import(resolve(root,"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️blob/🌳️closure/🧱️bytes/🟦️.ts"));
+const { stagePortableArchiveBlobV1, openPortableArchiveBlobV1 } = await import(resolve(root,"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️portable/🌐️browser/🟦️.ts"));
+const signal = new AbortController().signal;
+const source = new Map<string, Uint8Array>();
+const bytes = new Uint8Array(65536 + 31).fill(17);
+const ref = await writeByteFile(bytes.length, async (from:number,to:number) => bytes.slice(from,to), async (rows:any[]) => { for (const row of rows) source.set(row.hash,row.bytes.slice()); }, { signal });
+const roots = [byteLink(ref)!, byteLink(ref)!];
+const archive = new TextEncoder().encode("archive");
+const ts = await stagePortableArchiveBlobV1(archive,roots,BYTE_CONTENT_TREE,async (link:any) => source.get(link.hash),{signal});
+const native = await readFile(resolve(root,".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🗑️generated/ap1-native.bin"));
+const tsBytes = Buffer.from(await ts.arrayBuffer());
+await writeFile(resolve(root,".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🗑️generated/ap1-ts.bin"), tsBytes);
+if (!tsBytes.equals(native)) throw new Error("Rust AP1 bytes differ from TypeScript");
+const opened = await openPortableArchiveBlobV1(new Blob([native]), {signal});
+const restored = new Map<string, Uint8Array>();
+await opened.restore(roots,BYTE_CONTENT_TREE,{put:async (hash:string,data:Uint8Array)=>{restored.set(hash,data);},get:async (hash:string)=>restored.get(hash)},signal);
+if (restored.size !== source.size || [...source].some(([hash,data]) => !Buffer.from(restored.get(hash) ?? []).equals(Buffer.from(data)))) throw new Error("TypeScript could not restore Rust closure");
+console.log("Rust AP1 equals TypeScript and restores all bytes");

@@ -1,0 +1,22 @@
+{
+  "pointerId": 41,
+  "position": [
+    500,
+    300
+  ],
+  "actions": [
+    "canvasPointerDown",
+    "canvasPointerMove",
+    "canvasPointerUp",
+    "canvasPointerDown",
+    "canvasPointerUp"
+  ],
+  "firstEnd": [
+    408,
+    300
+  ],
+  "lastEnd": [
+    500,
+    300
+  ]
+}

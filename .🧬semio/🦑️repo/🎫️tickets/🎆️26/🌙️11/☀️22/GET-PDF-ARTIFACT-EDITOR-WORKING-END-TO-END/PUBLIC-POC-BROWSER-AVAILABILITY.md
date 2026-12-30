@@ -1,0 +1,5 @@
+# Public PoC browser availability — 28 December
+
+A read-only local DNS and HTTPS probe at 04:11 UTC resolved `pdf.semio-tech.com` and received HTTP 200 from `https://pdf.semio-tech.com/`. This supersedes the earlier DNS-unavailable observation only for this machine and time; it does not verify deployed asset identity or UI behavior. The web retrieval tool separately could not access the URL.
+
+Computer-use inventory exposed no browser provider or tabs. Chrome and Firefox were installed but not running, and no existing browser session was available for a lightweight UI route. No additional unbudgeted browser or duplicate managed run was launched. Consequently no live crop drag, Apply, keyboard page-preview action, synthetic fixture upload, or public-site product verdict was obtained. Prior out3 and installed-checkout browser results remain historical, not fresh public-site proof. A normal funded browser session or an available browser provider is needed for the requested UI check; retain the verified public URL, fixture identity, preview-before-Apply screenshot and resulting document checks when it is available.

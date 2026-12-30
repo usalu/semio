@@ -1,0 +1,11 @@
+{
+  "payload": "fixture",
+  "names": [
+    "canvas",
+    "browser"
+  ],
+  "paths": [
+    ".cache/b/p/m/receipt-test/browser",
+    ".cache/b/p/m/receipt-test/canvas"
+  ]
+}

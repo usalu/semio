@@ -12,7 +12,7 @@ pub fn diff(payload: &RemoveConcentrated, base: &En1996Snapshot) -> protocol::Mu
         return protocol::MutationOutcome::error("mutation.target-missing", format!("load case {} does not exist.", payload.load_case_id), [payload.load_case_id.clone()]);
     };
     let Some(index) = r1.concentrated.iter().position(|row| row.id == payload.id) else {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("concentrated {} does not exist.", payload.id), [payload.id.clone()]);
+        return protocol::MutationOutcome::error("mutation.target-missing", format!("concentrated load {} does not exist.", payload.id), [payload.id.clone()]);
     };
     protocol::MutationOutcome::new(En1996Diff { walls: En1996WallDelta::modification(&payload.wall_id, En1996WallPatch { load_cases: En1996LoadCaseDelta::modification(&payload.load_case_id, En1996LoadCasePatch { concentrated: En1996ConcentratedDelta::removal(&r1.concentrated, index), ..Default::default() }), ..Default::default() }), ..Default::default() })
 }

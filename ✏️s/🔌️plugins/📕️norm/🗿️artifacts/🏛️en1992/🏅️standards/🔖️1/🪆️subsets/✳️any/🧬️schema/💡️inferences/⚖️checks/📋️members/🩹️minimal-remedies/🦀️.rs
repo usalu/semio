@@ -7,10 +7,14 @@ const MAX_BISECTIONS: usize = 24;
 const JOINT_SCALES: [f64; 4] = [1.25, 1.5, 2.0, 3.0];
 
 /// ⏱️ Most candidate members one single-field search evaluates: seven expansions, at most [`MAX_BISECTIONS`] bisections and the final snapped value.
+#[cfg(test)]
 pub(crate) const SEARCH_BOUND: usize = EXPANSIONS + MAX_BISECTIONS + 1;
 
-/// ⏱️ Most uncached candidate evaluations one failing check may spend: three single-field searches (the longest plan, shear), so the single-field phase of every check always fits and only the joint phase can run dry (the check then carries a notice). Cached candidates cost nothing, and every check owns its budget, so no check can starve another.
-pub(crate) const CHECK_BUDGET: usize = 3 * SEARCH_BOUND;
+/// ⏱️ Steps of [`effort`] all remedy searches of one member may take together, about half a second; each failing check gets an equal share of what the checks before it left, so no check can starve another. Cached candidates cost nothing. A search that runs out of steps says so.
+pub(crate) const REMEDY_EFFORT: u64 = 70_000_000;
+
+/// 🚧️ Factors by which every planned field is moved together before pairs of fields are tried; more than eight times a dimension, a count or a diameter is another design.
+const TOGETHER_SCALES: [f64; 4] = [1.5, 2.0, 3.0, 8.0];
 
 /// 🧭 Which way a field moves to make the check pass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -162,6 +166,9 @@ pub(super) fn plan(id: &str, member: &RcMember) -> Vec<(Field, Direction)> {
     let layer = tension_layer(member).unwrap_or_default();
     let (count, diameter) = (Field::LayerCount(layer.clone()), Field::LayerDiameter(layer.clone()));
     let has = |prefix: &str| id.starts_with(prefix);
+    if (has("en1992.6.4.") || has("en1992.9.4.3.studs.")) && member.punching.as_ref().is_some_and(|p| p.column_position == semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd) {
+        return Vec::new();
+    }
     if has("en1992.6.1.flexure.") || has("en1992.7.2.") {
         vec![(count, Raise), (diameter, Raise)]
     } else if has("en1992.6.3.torsion-longitudinal-compression.") {
@@ -181,20 +188,18 @@ pub(super) fn plan(id: &str, member: &RcMember) -> Vec<(Field, Direction)> {
         longest_row(member).map(|ring| vec![(Field::StudRowSpacingRadial(ring), Raise)]).unwrap_or_default()
     } else if has("en1992.9.4.3.studs.") {
         widest_row(member).map(|ring| vec![(Field::StudRowSpacingRadial(ring), Lower)]).unwrap_or_default()
-    } else if has("en1992.7.3.crack.") || has("en1992.9.minas.") || has("en1992.6.5.tie.") {
+    } else if has("en1992.7.3.crack.") || has("en1992-3.crack.") || has("en1992.9.minas.") || has("en1992.6.5.tie.") {
         vec![(count, Raise), (diameter, Raise)]
     } else if has("en1992.9.maxas.") {
         vec![(count, Lower), (diameter, Lower)]
     } else if has("en1992.7.4.deflection.") {
         vec![(Field::Height, Raise)]
-    } else if has("en1992.5.8.slender.") {
+    } else if has("en1992.5.8.slender.") || has("en1992.5.8.biaxial.") {
         vec![(Field::Height, Raise), (Field::Width, Raise), (Field::BucklingLength, Lower)]
     } else if has("en1992.1-2.nm.") || has("en1992.1-2.zone.") {
         vec![(Field::Height, Raise), (Field::Width, Raise)]
     } else if has("en1992.5.10.prestress.") {
         vec![(Field::PrestressForce, Lower)]
-    } else if has("en1992.5.10.decompression.") {
-        vec![(Field::PrestressForce, Raise)]
     } else if let Some(layer) = id.strip_prefix(&format!("en1992.8.4.anchorage.{}.", member.id)) {
         vec![(Field::LayerDiameter(layer.to_string()), Lower)]
     } else {
@@ -202,56 +207,90 @@ pub(super) fn plan(id: &str, member: &RcMember) -> Vec<(Field, Direction)> {
     }
 }
 
-/// 🧮 Candidate evaluations of one member, cached by the written field values so every check shares the results, and charged to the asking check against [`CHECK_BUDGET`].
+/// 🔥️ Step of a side in m in the remedy of a fire check: every try solves a new temperature field, so the search moves in whole centimetres.
+const FIRE_STEP: f64 = 0.01;
+
+/// 🔥️ Most neighbouring steps a fire remedy moves by after the search on the coarse mesh, see [`confirmed`].
+const FIRE_CORRECTIONS: usize = 3;
+
+/// 🧮 Candidate evaluations of one member, each with only the group of checks that is asked for and with the design effects of the member, which no planned field changes. They are cached by the written field values, so the checks of a group share the results, and stop at the `allowance` of [`effort`] steps of the check that is being solved.
 struct Solver<'a> {
     doc: &'a En1992Snapshot,
     member: &'a RcMember,
-    cache: std::cell::RefCell<std::collections::HashMap<(Vec<(String, u64)>, bool), std::collections::HashMap<String, bool>>>,
-    used: std::cell::RefCell<std::collections::HashMap<String, usize>>,
+    effects: Vec<DesignEffects>,
+    cache: std::cell::RefCell<std::collections::HashMap<Moves, std::collections::HashMap<String, bool>>>,
+    allowance: std::cell::Cell<u64>,
+    stopped: std::cell::Cell<bool>,
 }
+
+/// 🗝️ The written field values of one candidate, whether it is evaluated for a fire check and on which mesh.
+type Moves = (Vec<(String, u64)>, bool, fire_field::Mesh);
 
 impl<'a> Solver<'a> {
     fn new(doc: &'a En1992Snapshot, member: &'a RcMember) -> Self {
-        Self { doc, member, cache: Default::default(), used: Default::default() }
+        Self { doc, member, effects: combine_member_actions(member, &doc.action_factors()), cache: Default::default(), allowance: Default::default(), stopped: Default::default() }
     }
 
-    fn passes(&self, id: &str, moves: &[(&Field, f64)]) -> bool {
-        let fire = id.starts_with("en1992.1-2.");
-        let key = (moves.iter().map(|(field, value)| (field.path(&self.member.id), value.to_bits())).collect::<Vec<_>>(), fire);
-        let hit = self.cache.borrow().get(&key).map(|statuses| statuses.get(id).copied().unwrap_or(false));
-        if let Some(hit) = hit {
+    /// ⏱️ Runs `solve` for one check with `allowance` steps and returns its value with the steps it took, which exceed the allowance by at most one candidate.
+    fn within<T>(&self, allowance: u64, solve: impl FnOnce() -> T) -> (T, u64) {
+        self.allowance.set(allowance);
+        self.stopped.set(false);
+        effort::measured(solve)
+    }
+
+    fn passes(&self, id: &str, moves: &[(&Field, f64)], mesh: fire_field::Mesh) -> bool {
+        let fire = is_fire(id);
+        let key = (moves.iter().map(|(field, value)| (field.path(&self.member.id), value.to_bits())).collect::<Vec<_>>(), fire, mesh);
+        if let Some(hit) = self.cache.borrow().get(&key).and_then(|statuses| statuses.get(id).copied()) {
             return hit;
         }
-        {
-            let mut used = self.used.borrow_mut();
-            let spent = used.entry(id.to_string()).or_insert(0);
-            if *spent >= CHECK_BUDGET {
-                return false;
-            }
-            *spent += 1;
+        if self.allowance.get() == 0 {
+            self.stopped.set(true);
+            return false;
         }
         let mut candidate = self.member.clone();
         moves.iter().for_each(|(field, value)| field.set(&mut candidate, *value));
         if !fire {
             candidate.fire = None;
         }
-        let statuses: std::collections::HashMap<String, bool> = evaluate_member_unsolved(self.doc, &candidate).into_iter().map(|r| (r.id, r.status != CheckStatus::Fail)).collect();
-        let hit = statuses.get(id).copied().unwrap_or(false);
-        self.cache.borrow_mut().insert(key, statuses);
+        let (mut found, steps) = effort::measured(|| -> std::collections::HashMap<String, bool> {
+            evaluate_member_for(self.doc, &candidate, &Scope { wanted: Some(id), effects: Some(&self.effects), mesh }).into_iter().map(|r| (r.id, r.status != CheckStatus::Fail && !(r.evidence_only && r.status == CheckStatus::UnverifiedBasis))).collect()
+        });
+        self.allowance.set(self.allowance.get().saturating_sub(steps));
+        let hit = *found.entry(id.to_string()).or_insert(false);
+        self.cache.borrow_mut().entry(key).or_default().extend(found);
         hit
     }
 
-    /// 🎯 The smallest value (largest for [`Direction::Lower`]) of `field` that makes check `id` pass with the `fixed` fields already written; `None` when no value within reach and budget does.
+    /// 🎯 The smallest value (largest for [`Direction::Lower`]) of `field` that makes check `id` pass with the `fixed` fields already written; `None` when no value within reach and allowance does.
     fn minimal(&self, id: &str, field: &Field, direction: Direction, fixed: &[(&Field, f64)]) -> Option<f64> {
-        search(field.get(self.member)?, field.step(), matches!(field, Field::LayerCount(_)), direction, |value| {
+        let with = |value: f64, mesh: fire_field::Mesh| {
             let mut moves = fixed.to_vec();
             moves.push((field, value));
-            self.passes(id, &moves)
+            self.passes(id, &moves, mesh)
+        };
+        let (current, discrete) = (field.get(self.member)?, matches!(field, Field::LayerCount(_)));
+        if !is_fire(id) {
+            return search(current, field.step(), discrete, direction, |value| with(value, fire_field::Mesh::Checked));
+        }
+        let near = search(current, FIRE_STEP, discrete, direction, |value| with(value, fire_field::Mesh::Search))?;
+        confirmed(near, current, direction, |value| with(value, fire_field::Mesh::Checked))
+    }
+
+    /// 🚧️ Whether the largest sensible changes help: every planned field moved together by one of [`TOGETHER_SCALES`]. Where none does, the check asks for another design and no pair of fields is tried.
+    fn within_reach(&self, id: &str, planned: &[(Field, Direction)]) -> bool {
+        let mesh = if is_fire(id) { fire_field::Mesh::Search } else { fire_field::Mesh::Checked };
+        TOGETHER_SCALES.iter().any(|scale| {
+            let moves: Vec<(&Field, f64)> = planned.iter().filter_map(|(field, direction)| Some((field, scale_on_grid(field, field.get(self.member)?, *scale, *direction)))).collect();
+            self.passes(id, &moves, mesh)
         })
     }
 
     /// 🤝 Two fields written together: the secondary one is moved by growing scales in its direction, the primary one is solved for each until the check passes.
     fn joint(&self, id: &str, planned: &[(Field, Direction)]) -> Option<Vec<(Field, Direction, f64)>> {
+        if planned.len() < 2 || !self.within_reach(id, planned) {
+            return None;
+        }
         planned.iter().enumerate().find_map(|(first, (primary, primary_direction))| {
             planned.iter().enumerate().filter(|(second, _)| *second != first).find_map(|(_, (secondary, secondary_direction))| {
                 let current = secondary.get(self.member)?;
@@ -264,6 +303,21 @@ impl<'a> Solver<'a> {
             })
         })
     }
+}
+
+fn is_fire(id: &str) -> bool {
+    id.starts_with("en1992.1-2.")
+}
+
+/// 🔥️ The value next to `near` on the grid of [`FIRE_STEP`] that `passes` on the checked mesh: moved on while it fails, moved back while the value before it passes too, at most [`FIRE_CORRECTIONS`] times; `None` when no value that near passes.
+fn confirmed(near: f64, current: f64, direction: Direction, passes: impl Fn(f64) -> bool) -> Option<f64> {
+    let onward = if direction == Direction::Raise { FIRE_STEP } else { -FIRE_STEP };
+    let at = |moves: f64| near + moves * onward;
+    if !passes(near) {
+        return (1..=FIRE_CORRECTIONS).map(|moves| at(moves as f64)).find(|value| *value > 0.0 && passes(*value));
+    }
+    let back = (1..=FIRE_CORRECTIONS).map(|moves| at(-(moves as f64))).take_while(|value| (*value - current) * onward > 0.0 && passes(*value)).last();
+    Some(back.unwrap_or(near))
 }
 
 /// 📏 `current` moved by `scale` in `direction` and snapped outward to the field grid (whole bars for counts).
@@ -332,12 +386,18 @@ pub(crate) fn search(current: f64, step: f64, discrete: bool, direction: Directi
     Some(if snapped > 0.0 && passes(snapped) { snapped } else { pass })
 }
 
-fn remedy_of(doc: &En1992Snapshot, member: &RcMember, id: &str, field: &Field, direction: Direction, value: f64) -> Option<Remedy> {
+fn remedy_of(doc: &En1992Snapshot, member: &RcMember, id: &str, field: &Field, direction: Direction, value: f64, stopped: bool) -> Option<Remedy> {
     let current = field.get(member)?;
     let (en, de) = field.name();
     let target = member_ref(doc, member, &field.path(&member.id));
     let (from, to) = (field.display(current), field.display(value));
-    let action = |verb_en: &str, verb_de: &str| l(&format!("{verb_en} the {en} of {} from {from} to {to}, the smallest value that passes {id}.", member.id), &format!("{de} von {} von {from} {verb_de} {to}, der kleinste Wert, der {id} erfüllt.", member.id));
+    let (least_en, least_de) = match (stopped, is_fire(id)) {
+        (true, _) => ("a value that passes", "ein Wert, der"),
+        (false, true) => ("the smallest value in steps of 10 mm that passes", "der kleinste Wert in Schritten von 10 mm, der"),
+        (false, false) if direction == Direction::Lower => ("the largest value that passes", "der größte Wert, der"),
+        (false, false) => ("the smallest value that passes", "der kleinste Wert, der"),
+    };
+    let action = |verb_en: &str, verb_de: &str| l(&format!("{verb_en} the {en} of {} from {from} to {to}, {least_en} {id}.", member.id), &format!("{de} von {} von {from} {verb_de} {to}, {least_de} {id} erfüllt.", member.id));
     Some(match direction {
         Direction::Raise => Remedy::at_least(target, field.quantity(current), field.quantity(value), action("Raise", "auf mindestens")),
         Direction::Lower => Remedy::at_most(target, field.quantity(current), field.quantity(value), action("Lower", "auf höchstens")),
@@ -345,50 +405,68 @@ fn remedy_of(doc: &En1992Snapshot, member: &RcMember, id: &str, field: &Field, d
 }
 
 /// 🔔 The "no single change suffices" advisory: a notice without a write that names the governing fields in English and German.
-fn notice_of(member: &RcMember, result: &CheckResult, planned: &[(Field, Direction)]) -> Remedy {
+fn notice_of(member: &RcMember, result: &CheckResult, planned: &[(Field, Direction)], stopped: bool) -> Remedy {
     let names: Vec<(&str, &str)> = planned.iter().map(|(field, _)| field.name()).collect();
     let (en, de) = (names.iter().map(|n| n.0).collect::<Vec<_>>().join(", "), names.iter().map(|n| n.1).collect::<Vec<_>>().join(", "));
     let governing = if planned.is_empty() { l("the inputs of this check", "die Eingaben dieser Prüfung") } else { l(&en, &de) };
-    let action = l(&format!("No single change suffices for {}: revise {} of {} together or rethink the design.", result.id, governing.en, member.id), &format!("Keine einzelne Änderung genügt für {}: {} von {} gemeinsam überarbeiten oder den Entwurf überdenken.", result.id, governing.de, member.id));
+    let action = if stopped {
+        l(&format!("The search for a value that passes {} ended at its limit of effort without one: revise {} of {}, or check the size and the unit of the entered numbers.", result.id, governing.en, member.id), &format!("Die Suche nach einem Wert, der {} erfüllt, endete an ihrer Aufwandsgrenze ohne Ergebnis: {} von {} überarbeiten oder Größe und Einheit der eingegebenen Zahlen prüfen.", result.id, governing.de, member.id))
+    } else {
+        l(&format!("No single change suffices for {}: revise {} of {} together or rethink the design.", result.id, governing.en, member.id), &format!("Keine einzelne Änderung genügt für {}: {} von {} gemeinsam überarbeiten oder den Entwurf überdenken.", result.id, governing.de, member.id))
+    };
     Remedy::advisory(result.subject.clone(), action)
 }
 
 /// 🩹️ Adds the minimal one-click remedy of every planned field to every failing check (a remedy that already targets the same field is replaced); when no single field passes, the planned fields are written together as a joint remedy (every `options` entry names the paths that belong together); when even that fails, a typed notice names the governing fields. Every failing check leaves with an applicable remedy or a notice.
-pub(super) fn attach_minimal_remedies(doc: &En1992Snapshot, member: &RcMember, results: &mut [CheckResult]) {
-    let solver = Solver::new(doc, member);
+pub(crate) fn attach_minimal_remedies(doc: &En1992Snapshot, member: &RcMember, results: &mut [CheckResult]) {
+    let failing: Vec<usize> = results.iter().enumerate().filter(|(_, r)| r.status == CheckStatus::Fail && !r.evidence_only).map(|(index, _)| index).collect();
+    if failing.is_empty() {
+        return;
+    }
     let (solved, _) = record_ndp_reads(|| {
-        results
+        let solver = Solver::new(doc, member);
+        let mut left = REMEDY_EFFORT;
+        failing
             .iter()
             .enumerate()
-            .filter(|(_, r)| r.status == CheckStatus::Fail)
-            .map(|(index, r)| {
-                let planned = plan(&r.id, member);
-                let single: Vec<Remedy> = planned
-                    .iter()
-                    .filter_map(|(field, direction)| solver.minimal(&r.id, field, *direction, &[]).and_then(|value| remedy_of(doc, member, &r.id, field, *direction, value)))
-                    .collect();
-                let mut merged: Vec<Remedy> = r.remedies.iter().filter(|old| !single.iter().any(|new| new.target.path == old.target.path)).cloned().collect();
-                merged.extend(single);
-                if !merged.iter().any(|x| x.applicable) {
-                    match solver.joint(&r.id, &planned) {
-                        Some(together) => {
-                            let paths: Vec<String> = together.iter().map(|(field, _, _)| field.path(&member.id)).collect();
-                            merged.retain(|old| !paths.contains(&old.target.path));
-                            merged.extend(together.iter().filter_map(|(field, direction, value)| {
-                                let mut remedy = remedy_of(doc, member, &r.id, field, *direction, *value)?;
-                                remedy.options = paths.clone();
-                                remedy.action = l(&format!("{} Written together with {}.", remedy.action.en, paths.join(", ")), &format!("{} Gemeinsam mit {} zu schreiben.", remedy.action.de, paths.join(", ")));
-                                Some(remedy)
-                            }));
-                        }
-                        None => merged.push(notice_of(member, r, &planned)),
-                    }
-                }
-                (index, merged)
+            .map(|(turn, index)| {
+                let (merged, steps) = solver.within(left / (failing.len() - turn) as u64, || remedies_of(&solver, &results[*index]));
+                left = left.saturating_sub(steps);
+                (*index, merged)
             })
             .collect::<Vec<_>>()
     });
     for (index, remedies) in solved {
         results[index].remedies = remedies;
     }
+}
+
+/// 🩹️ The remedies of one failing check, see [`attach_minimal_remedies`].
+fn remedies_of(solver: &Solver<'_>, r: &CheckResult) -> Vec<Remedy> {
+    let (doc, member) = (solver.doc, solver.member);
+    let planned = plan(&r.id, member);
+    let single: Vec<Remedy> = planned
+        .iter()
+        .filter_map(|(field, direction)| solver.minimal(&r.id, field, *direction, &[]).and_then(|value| remedy_of(doc, member, &r.id, field, *direction, value, solver.stopped.get())))
+        .collect();
+    let mut merged: Vec<Remedy> = r.remedies.iter().filter(|old| !single.iter().any(|new| new.target.path == old.target.path)).cloned().collect();
+    merged.extend(single);
+    if merged.iter().any(|x| x.applicable) {
+        return merged;
+    }
+    match solver.joint(&r.id, &planned) {
+        Some(together) => {
+            let paths: Vec<String> = together.iter().map(|(field, _, _)| field.path(&member.id)).collect();
+            merged.retain(|old| !paths.contains(&old.target.path));
+            merged.extend(together.iter().filter_map(|(field, direction, value)| {
+                let mut remedy = remedy_of(doc, member, &r.id, field, *direction, *value, solver.stopped.get())?;
+                remedy.options = paths.clone();
+                let others = |language: fn((&'static str, &'static str)) -> &'static str| together.iter().filter(|(other, ..)| other != field).map(|(other, ..)| language(other.name())).collect::<Vec<_>>().join(", ");
+                remedy.action = l(&format!("{} Written together with: {}.", remedy.action.en, others(|name| name.0)), &format!("{} Gemeinsam zu schreiben mit: {}.", remedy.action.de, others(|name| name.1)));
+                Some(remedy)
+            }));
+        }
+        None => merged.push(notice_of(member, r, &planned, solver.stopped.get())),
+    }
+    merged
 }

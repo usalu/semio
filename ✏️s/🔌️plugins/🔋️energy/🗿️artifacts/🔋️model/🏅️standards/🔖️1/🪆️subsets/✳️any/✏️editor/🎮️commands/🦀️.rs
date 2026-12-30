@@ -65,6 +65,9 @@ pub const SET_THERMOSTAT_SETPOINTS_ACTION_ID: &str = "set-thermostat-setpoints";
 pub const SET_SITE_ACTION_ID: &str = "set-site";
 pub const SET_RUN_PERIOD_ACTION_ID: &str = "set-run-period";
 pub const SELECT_WEATHER_FILE_ACTION_ID: &str = "select-weather-file";
+pub const CAPTURE_PORTABLE_WEATHER_ACTION_ID: &str = "capture-portable-weather";
+pub const CAPTURE_PORTABLE_WEATHER_MAXIMUM_BYTES: u32 = 8 * 1024 * 1024;
+pub const CAPTURE_PORTABLE_WEATHER_MEDIA_TYPE: &str = "application/octet-stream";
 pub const CLEAR_WEATHER_FILE_ACTION_ID: &str = "clear-weather-file";
 /// 🌦️ Imports a weather file.
 pub const IMPORT_WEATHER_FILE_ACTION_ID: &str = "import-weather-file";
@@ -1055,6 +1058,9 @@ pub fn native_mutation_actions() -> Vec<semio_framework::CommandDefinition> {
                 field.map_or_else(|| format!("{verb} · {entity}"), |field| format!("{verb} · {entity} · {field}"))
             } else { descriptor.display_name.to_string() }
         });
+        if descriptor.semantic_kind == "configure-air-system" {
+            action.label = LocalizedLabel::native("Configure central air", "Zentrale Lüftung konfigurieren");
+        }
         let description = mutation_descriptions::description(schema).map_or_else(|| LocalizedLabel::from_fn(|terminology, locale| format!("{}.", action.label.resolve(terminology, locale))), |(en, de)| LocalizedLabel::native(&en, &de));
         action = action.describe(description);
         action.category = "document".to_string();

@@ -1,0 +1,3 @@
+cd /Users/ueli/Documents/semio
+nice -n 10 repo --language=en stage test /Users/ueli/.local/share/semio/byte-range-tests-back-stage -- "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧪️tests/current-byte-files/🟦️.ts"; echo "BYTE RANGE TEST EXIT $?"
+nice -n 10 repo --language=en stage test /Users/ueli/.local/share/semio/byte-range-tests-back-stage -- "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧵️request-activation/🧪️tests/🟦️.test.ts" "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧵️request-activation/🧪️.test.ts"; echo "RIVAL TEST EXIT $?"

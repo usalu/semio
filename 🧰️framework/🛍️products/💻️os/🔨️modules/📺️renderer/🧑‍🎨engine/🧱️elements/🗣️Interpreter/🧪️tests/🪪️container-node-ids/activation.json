@@ -1,0 +1,32 @@
+[
+  {
+    "key": "Enter",
+    "disabled": false,
+    "count": 1
+  },
+  {
+    "key": " ",
+    "disabled": false,
+    "count": 1
+  },
+  {
+    "key": "Tab",
+    "disabled": false,
+    "count": 0
+  },
+  {
+    "key": "click",
+    "disabled": false,
+    "count": 1
+  },
+  {
+    "key": "click",
+    "disabled": true,
+    "count": 0
+  },
+  {
+    "key": "Enter",
+    "disabled": true,
+    "count": 0
+  }
+]

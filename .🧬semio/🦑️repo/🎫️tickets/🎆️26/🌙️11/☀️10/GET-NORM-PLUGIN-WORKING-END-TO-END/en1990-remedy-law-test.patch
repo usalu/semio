@@ -1,0 +1,30 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\342\234\217\357\270\217edit-rules/\360\237\216\256\357\270\217commands/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\342\234\217\357\270\217edit-rules/\360\237\216\256\357\270\217commands/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
+index af12256..b0ebdff 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\342\234\217\357\270\217edit-rules/\360\237\216\256\357\270\217commands/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\342\234\217\357\270\217edit-rules/\360\237\216\256\357\270\217commands/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
+@@ -124,3 +124,25 @@ fn joint_remedies_share_atomic_apply_preview_and_fixture_output() {
+     assert!(apply_remedy_edit(&report, "joint", 0, 0, &mut unchanged).is_err());
+     assert_eq!(unchanged, tree);
+ }
++
++/// 🧾️ On an evidence row that stays open on an unverified basis the remedy law counts a remedy as helping only when the row stops asking for the same field.
++#[test]
++fn a_remedy_that_leaves_an_open_evidence_row_asking_is_refused() {
++    use semio_s_plugin_norm_compliance::{CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
++    let report = |asks: bool| {
++        let subject = SubjectRef::new("fixture", "answer", LocalizedCopy::new("Answer", "Antwort"));
++        let mut row = CheckResult::assess("evidence", "fixture", ClauseId::new("fixture", "1", "1"), subject.clone(), LocalizedCopy::new("Evidence", "Nachweis")).evidence_only(CheckStatus::UnverifiedBasis);
++        if asks {
++            row = row.remedy(Remedy::at_least(subject, Quantity::new(QuantityKind::Dimensionless, 0.0), Quantity::new(QuantityKind::Dimensionless, 1.0), LocalizedCopy::new("Answer", "Beantworten")));
++        }
++        let mut report = CheckReport::default();
++        report.push(row.build());
++        report
++    };
++    let document = DslValue::from(&serde_json::json!({"answer": 0.0}));
++    let findings = remedy_law_findings("useless", &document, |_| report(true), |_| None);
++    assert_eq!(findings.len(), 1, "{findings:?}");
++    assert!(findings[0].contains("does not help"), "{findings:?}");
++    let answered = |held: &DslValue| report(*held == document);
++    assert_eq!(remedy_law_findings("settling", &document, answered, |_| None), Vec::<String>::new());
++}

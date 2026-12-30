@@ -1,0 +1,22 @@
+import { strict as assert } from "node:assert";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { Plane, ShapeUtils, Vector2, Vector3 } from "three";
+import Ajv from "ajv";
+
+const root = process.cwd();
+const path = "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️bestest-630/🔋️model.json";
+const bytes = readFileSync(`${root}/${path}`);
+assert.equal(createHash("sha256").update(bytes).digest("hex"), "dc00c0c1a278d73623e56c3d8ae5b3c1d4045b57c0f3e41d50440ccace26acb6");
+const fixture = JSON.parse(bytes.toString("utf8"));
+assert(new Ajv({ strict: false }).validate({ type: "object", required: ["fenestrations", "surfaces"], properties: { fenestrations: { type: "array", minItems: 1 }, surfaces: { type: "array", minItems: 1 } } }, fixture));
+const window = fixture.fenestrations.find((row: { name: string }) => row.name === "East Window");
+const host = fixture.surfaces.find((row: { id: number }) => row.id === window.surface_id);
+assert.equal(host.name, "East Wall");
+const vertices = host.vertices_m.map((v: [number, number, number]) => new Vector3(...v));
+const plane = new Plane().setFromCoplanarPoints(vertices[0], vertices[1], vertices[2]);
+const ring = [[8, 2, 2.2], [8, 1, 0.2], [8, 4, 0.2], [8, 3, 2.2]].map(v => new Vector3(...v as [number, number, number]));
+for (const point of [...vertices, ...ring]) assert(Math.abs(plane.distanceToPoint(point)) < 1e-10);
+for (const point of ring) assert(point.y >= 0 && point.y <= 6 && point.z >= 0 && point.z <= 2.7);
+assert(Math.abs(ShapeUtils.area(ring.map(v => new Vector2(v.y, v.z)))) === 4);
+console.log(JSON.stringify({ case: "630 East Window", hostId: host.id, plane: "x=8", polygonAreaM2: 4, fixtureSha256: createHash("sha256").update(bytes).digest("hex") }));

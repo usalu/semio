@@ -7,17 +7,19 @@ import {join,resolve} from "node:path";
 import {isDiskFullV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
 import {refuseLowSpaceV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
 import {casHostAreasV1} from "../📂️areas/🟦️.ts";
-import {CAS_ADMISSION_V1,casAdmitVerdictV1,casControlWriteV1,casEvictableBytesV1,casUsageStaleV1} from "../⚖️budget/🟦️.ts";
+import {CAS_ADMISSION_V1,casAdmitVerdictV1,casControlWriteV1,casEvictableBytesV1,casUsageStaleV1,casWriteReserveBytesV1} from "../⚖️budget/🟦️.ts";
 import {collectCasSlicesV1} from "../✂️slice/🟦️.ts";
 import {casSettledWithinV1} from "../🪩️settled/🟦️.ts";
 import {collectCasV1,readCasCensusV1,readCasUsageHintV1,recordCasMeasurementV1,type CasCensusV1,type CasAreaSourceV1,type CasCollectionV1,type CasUsageHintV1} from "../🧹️collector/🟦️.ts";
-import {casPartitionNeedBytesV1,casPartitionPolicyForV1,casProportionalCapBytesV1,casRefusalCapBytesV1,casReserveBytesV1,casPartitionUsedFractionV1,decideCasEnforcementV1,measureCasPartitionV1,type CasEnforcementDecisionV1,type CasPartitionV1} from "../🌡️partition/🟦️.ts";
+import {casPartitionNeedBytesV1,casPartitionPolicyForV1,casProportionalCapBytesV1,casRefusalCapBytesV1,casReserveBytesV1,casPartitionUsedFractionV1,casRoleHolderV1,decideCasEnforcementV1,measureCasPartitionV1,type CasEnforcementDecisionV1,type CasPartitionV1} from "../🌡️partition/🟦️.ts";
 import {CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
 import {casPinnedBytesSinceV1,compactCasTransientsV1,stampCasTransientsV1} from "../📌️pins/🟦️.ts";
 import {casUsageV1} from "../🗃️store/📏️usage/🟦️.ts";
+import type {CasMeasuredV1} from "../📏️space/🟦️.ts";
 import {casTextV1} from "../🧬️schema/🟦️.ts";
 import {casNextSweepStepV1} from "../🪜️sweep-step/🟦️.ts";
 import {createCasWatermarkSlotV1,createCasWatermarkV1,type CasWatermarkFactsV1,type CasWatermarkSlotV1,type CasWatermarkV1} from "../🔔️watermark/🟦️.ts";
+import {casRestAfterPassV1,casRestsV1,type CasRestFactsV1,type CasRestV1} from "../💤️fruitless-rest/🟦️.ts";
 
 /** 🔌️ What a guard touches, replaceable by tests: the clock, the partition measurement (`undefined` is "not measurable"), the collection and the scan of the store. */
 export type CasGuardPortsV1=Readonly<{
@@ -25,7 +27,7 @@ export type CasGuardPortsV1=Readonly<{
  report?(facts:Readonly<{partition:string;usedFraction:number}>):void;
  partition?(root:string):CasPartitionV1|undefined;
  collect?(request:Readonly<{root:string;policy:CasPolicyV1;partition:CasPartitionV1|undefined;usedBytes?:number;incomingBytes?:number;signal?:AbortSignal}>):Promise<CasCollectionV1>;
- usage?(root:string):Promise<number>;
+ usage?(root:string):Promise<number|CasMeasuredV1>;
  relieve?(request:Readonly<{root:string;targetFreeBytes:number;freeBytes:number;signal?:AbortSignal}>):Promise<void>;
  evicting?(line:string):void;
  pinnedSince?:typeof casPinnedBytesSinceV1;
@@ -68,7 +70,7 @@ export type CasGuardV1=Readonly<{
 }>;
 
 type FlightV1={owner:object;scope:string;automatic:boolean;task:Promise<CasCollectionV1|undefined>};
-type StateV1={freedSeen?:number;base?:number;admitted:number;hintAt?:number;checkedAt?:number;hint?:CasUsageHintV1;checking?:Promise<void>;scope?:{key:string;task:Promise<string|undefined>};critical?:CasUsageHintV1;running?:FlightV1;direct?:FlightV1;measuring?:Promise<number>;sweptAtMs?:number;evictingToldMs?:number;background?:Promise<void>;criticalBackground?:Promise<void>;collected?:boolean;sweeping?:Promise<CasCollectionV1|undefined>;sweep?:Promise<CasCollectionV1|undefined>;watermark?:CasWatermarkSlotV1;pinned?:PinnedV1};
+type StateV1={freedSeen?:number;base?:number;admitted:number;hintAt?:number;checkedAt?:number;hint?:CasUsageHintV1;checking?:Promise<void>;scope?:{key:string;task:Promise<string|undefined>};critical?:CasUsageHintV1;running?:FlightV1;direct?:FlightV1;measuring?:Promise<CasMeasuredV1>;sweptAtMs?:number;evictingToldMs?:number;background?:Promise<void>;criticalBackground?:Promise<void>;collected?:boolean;sweeping?:Promise<CasCollectionV1|undefined>;sweep?:Promise<CasCollectionV1|undefined>;watermark?:CasWatermarkSlotV1;pinned?:PinnedV1};
 /** 📌️ The one measurement of the bytes pinned since a census that every write of a root shares: the figure (`bytes`, counted at most up to `limit`), the census it belongs to, when it was taken and the walk that replaces it. */
 type PinnedV1={census:number;atMs:number;limit:number;bytes?:number;flight?:Readonly<{startedMs:number;task:Promise<void>}>};
 const nativeCollector={};
@@ -109,16 +111,31 @@ const within=<T>(task:Promise<T>,signal?:AbortSignal):Promise<T>=>signal===undef
  task.then(value=>{signal.removeEventListener("abort",stop);accept(value);},error=>{signal.removeEventListener("abort",stop);reject(error);});
 });
 
-/** 🚦️ Guards writes and shares one running collection per store root. Only completed scans of the relevant scope give cooldown credit. A critical write waits for relief or receives the low-space refusal. High watermarks start background work. Reserve rule: a write that would leave less than the hard free-space reserve of the partition, transient inputs included, is admitted only after the shared unreferenced sweep (expired inputs and data nobody references; never a held, pinned, leased or linked object) freed enough to keep the reserve, else it is refused: below the reserve the store never grows and never evicts a held entry to make room. @see ../🌡️partition/🟦️.ts */
+/** 🧑‍🏭️ The living cache host of a store when it is another process: it alone cleans up, by the rules it runs, so a process that kept older rules removes nothing from the store of a running cache. */
+export function casForeignHostV1(root:string,now:number=Date.now()):Readonly<{pid:number}>|undefined{
+ const holder=casRoleHolderV1(root,"cache-host",now);
+ return holder===undefined||holder.pid===process.pid?undefined:{pid:holder.pid};
+}
+
+const HOST_RELIEF_POLL=1000;
+const NOTHING_COLLECTED=Object.freeze({partial:false,dryRun:false,scanned:0,evicted:0,freedBytes:0,busy:0,skipped:0,totals:Object.freeze({totalBytes:0,protectedBytes:0,candidateBytes:0,plannedBytes:0,keptBytes:0,shortfallBytes:0,capShortfallBytes:0,partitionShortfallBytes:0,needBytes:0}),byReason:Object.freeze({age:0,area:0,host:0})});
+
+/** 🚦️ Guards writes and shares one running collection per store root. While another living process plays the cache host of the store (`casForeignHostV1`) it collects and sweeps nothing itself: a write that waits for relief gives the host `lockWaitMs` to bring it. A host that lives but brings none in that time while the partition stays critical counts as hanging, and the process collects itself, so a stalled cache never stalls the writers. Only completed scans of the relevant scope give cooldown credit. A critical write waits for relief or receives the low-space refusal. High watermarks start background work. Reserve rule: a write that would leave less than the hard free-space reserve of the partition, transient inputs included (they see it `transientReserveBytes` lower, and that line holds for them whatever the store itself holds), is admitted only after the shared unreferenced sweep (expired inputs and data nobody references; never a held, pinned, leased or linked object) freed enough to keep the reserve, else it is refused: below the reserve the store never grows and never evicts a held entry to make room. @see ../🌡️partition/🟦️.ts */
 export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicyV1}&CasGuardPortsV1>):CasGuardV1{
  const root=options.root,policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,home=options.home??homedir(),state=stateOf(root);
- const measure=options.partition??measureCasPartitionV1,usage=options.usage??(async(path:string)=>(await casUsageV1(path)).bytes);
+ const measure=options.partition??measureCasPartitionV1,usage=options.usage??casUsageV1;
  const owner=options.collect===undefined?nativeCollector:{};
  let customCompletion:{scope:string;atMs:number}|undefined;
  const fresh=(atMs:number,at=now()):boolean=>atMs<=at&&at-atMs<policy.minAgeMs;
  const quoteScope=(quote:ReturnType<typeof decide>):string=>JSON.stringify([home,policyScopeV1(quote.effective),partitionScopeV1(quote.effective,quote.partition),quote.decision.reason]);
  const collect=async(request:Parameters<NonNullable<CasGuardPortsV1["collect"]>>[0],automatic:boolean,completedAutomatic:(hint:CasUsageHintV1)=>void)=>{
   if(options.collect!==undefined)return options.collect(request);
+  const foreign=casForeignHostV1(root);
+  if(foreign!==undefined){
+   const until=Date.now()+policy.lockWaitMs,critical=():boolean=>{const partition=measure(root);return partition!==undefined&&decideCasEnforcementV1({policy:request.policy,storeBytes:request.usedBytes,incomingBytes:request.incomingBytes??0,partition,collected:false}).reason==="partition-critical";};
+   while(Date.now()<until&&request.signal?.aborted!==true&&critical()){const pause=delay(Math.min(HOST_RELIEF_POLL,until-Date.now()));try{await pause.done;}finally{pause.stop();}}
+   if(request.signal?.aborted===true||!critical())return{status:"locked" as const,...NOTHING_COLLECTED,lockedBy:{pid:foreign.pid,beatMs:0,role:"cache-host"}};
+  }
   const host:CasHostCollectionRequestV1={root,home,policy:request.policy,partition:request.partition,automatic,...request.usedBytes===undefined?{}:{usedBytes:request.usedBytes},...request.incomingBytes===undefined?{}:{incomingBytes:request.incomingBytes},...request.signal===undefined?{}:{signal:request.signal}};
   return options.offload===undefined?casCollectHostV1({...host,now},completedAutomatic):options.offload(host,completedAutomatic);
  };
@@ -161,7 +178,7 @@ export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicy
    return task;
   }catch{return Promise.resolve(undefined);}
  };
- const walk=():Promise<number>=>state.measuring??=usage(root).then(measured=>{state.base=measured;state.admitted=0;state.freedSeen=0;state.hintAt=now();return measured;}).finally(()=>{state.measuring=undefined;});
+ const walk=():Promise<CasMeasuredV1>=>state.measuring??=usage(root).then(found=>{const measured=typeof found==="number"?{bytes:found}:found;state.base=measured.bytes;state.admitted=0;state.freedSeen=0;state.hintAt=now();return measured;}).finally(()=>{state.measuring=undefined;});
  const measureStore=():void=>{void walk().catch(()=>undefined);};
  const bytes=()=>state.base===undefined?undefined:state.base+state.admitted;
  const storeBytes=async():Promise<number|undefined>=>{
@@ -248,9 +265,9 @@ export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicy
     if(quote.decision.action==="collect-now"&&!(quote.decision.reason==="partition-critical"?triedCritical:triedCap))
      ({quote,covered}=await verifyCompletion(quote,incomingBytes,signal));
     const {decision,partition}=quote;
-    const reserveBytes=partition===undefined?0:casReserveBytesV1(policy,partition),intoReserve=partition!==undefined&&partition.freeBytes-incomingBytes<reserveBytes;
+    const reserveBytes=partition===undefined?0:casWriteReserveBytesV1(casReserveBytesV1(policy,partition),transient),intoReserve=partition!==undefined&&partition.freeBytes-incomingBytes<reserveBytes;
     const ceilingBytes=partition===undefined?quote.effective.capBytes:casRefusalCapBytesV1(policy,partition,quote.storeBytesNow),overCeiling=decision.reason==="cap-exceeded"&&(quote.storeBytesNow??0)+incomingBytes>ceilingBytes;
-    if(options.refuseOverCap===true&&(overCeiling&&(!transient||intoReserve)||intoReserve&&decision.reason==="partition-high")){
+    if(options.refuseOverCap===true&&(overCeiling&&(!transient||intoReserve)||intoReserve&&(transient||decision.reason==="partition-high"))){
      if(options.collect===undefined&&partition!==undefined&&casControlWriteV1({freeBytes:partition.freeBytes,reserveBytes,incomingBytes})){
       state.sweeping??=guard.sweep(undefined,Number.POSITIVE_INFINITY).finally(()=>{state.sweeping=undefined;state.sweptAtMs=now();});
       return Object.freeze({action:"collect-background" as const,reason:decision.reason});
@@ -340,7 +357,7 @@ export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicy
    return Object.freeze({reason:cut?"cut-short" as const:"mark" as const,usedBytes,incomingBytes,collection:run(quote,signal).task});
   },
   sweep(signal,stepBytes=policy.sweepStepBytes){
-   if(options.collect!==undefined)return Promise.resolve(undefined);
+   if(options.collect!==undefined||casForeignHostV1(root)!==undefined)return Promise.resolve(undefined);
    const flight=state.sweep??=Promise.resolve().then(()=>{
     const partition=measure(root),effective=casPartitionPolicyForV1(policy,partition,bytes());
     return (options.sweeper??collectCasV1)({root,policy:effective,role:"guard-sweep",areas:[],unreferencedOnly:true,unreferencedStepBytes:stepBytes,signal,now}).then(result=>{
@@ -364,7 +381,14 @@ export async function casEnforceTickV1(options:Readonly<{root:string;policy?:Cas
    await compactCasTransientsV1(options.root,full,at,async digest=>await casStoredV1(join(options.root,"v1","o",digest.slice(0,full.fanOutHexLength),digest.slice(full.fanOutHexLength)))!==undefined,{maxReads:LEASE_COMPACTION_READS_V1,...options.signal===undefined?{}:{signal:options.signal}}).catch(()=>0);
   }
  }
- if(options.collect===undefined)await guard.watermark.tick();
+ const reserving=requireCasPolicyV1(options.policy??CAS_POLICY_V1),nowMs=(options.now??Date.now)(),restFacts=(partition:CasPartitionV1|undefined):CasRestFactsV1|undefined=>partition===undefined?undefined:{nowMs,freeBytes:partition.freeBytes,reserveBytes:casReserveBytesV1(reserving,partition)};
+ const opening=restFacts(measure()),resting=opening!==undefined&&casRestsV1(rests.get(options.root),opening);
+ let freedBytes=0,passed=false;
+ if(options.collect===undefined&&!resting){
+  const outcome=await guard.watermark.tick();freedBytes+=outcome.sweptBytes;
+  if(outcome.collected){const hint=await readCasUsageHintV1(options.root);if(hint!==undefined&&hint.atMs>=nowMs)freedBytes+=hint.freedBytes??0;}
+  passed=outcome.verdict.reason==="volume-reserve";
+ }
  {
   const early=options.usage===undefined?await readCasUsageHintV1(options.root):undefined,at=(options.now??Date.now)(),policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1);
   if(early===undefined||at<early.atMs||at-early.atMs>policy.sweepEveryMs*2){const wait=delay(policy.watermarkStallMs);try{await Promise.race([guard.remeasure(options.signal),wait.done]);}finally{wait.stop();}}
@@ -374,13 +398,17 @@ export async function casEnforceTickV1(options:Readonly<{root:string;policy?:Cas
   const full=requireCasPolicyV1(options.policy??CAS_POLICY_V1),target=Math.ceil(casReserveBytesV1(full,partition)*full.volumeReliefReserveFactor);
   if(partition.freeBytes<target){await options.relieve({root:options.root,targetFreeBytes:target,freeBytes:partition.freeBytes,...options.signal===undefined?{}:{signal:options.signal}}).catch(error=>{if(options.signal?.aborted)throw error;});partition=measure();}
  }
- if(options.sweep!==false&&partition!==undefined&&partition.freeBytes<casReserveBytesV1(requireCasPolicyV1(options.policy??CAS_POLICY_V1),partition)){await guard.sweep(options.signal,Number.POSITIVE_INFINITY);sweepState.set(options.root,{atMs:(options.now??Date.now)(),more:false,...sweepState.get(options.root)?.stepBytes===undefined?{}:{stepBytes:sweepState.get(options.root)!.stepBytes!}});}
+ if(options.sweep!==false&&!resting&&partition!==undefined&&partition.freeBytes<casReserveBytesV1(requireCasPolicyV1(options.policy??CAS_POLICY_V1),partition)){const result=await guard.sweep(options.signal,Number.POSITIVE_INFINITY);passed=true;if(result?.status==="collected")freedBytes+=result.freedBytes;sweepState.set(options.root,{atMs:(options.now??Date.now)(),more:false,...sweepState.get(options.root)?.stepBytes===undefined?{}:{stepBytes:sweepState.get(options.root)!.stepBytes!}});}
+ const closing=restFacts(partition);
+ if(closing===undefined||closing.freeBytes>=closing.reserveBytes)rests.delete(options.root);
+ else if(passed){const rest=casRestAfterPassV1(rests.get(options.root),freedBytes,closing);if(rest===undefined)rests.delete(options.root);else rests.set(options.root,rest);}
  const policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),at=(options.now??Date.now)(),last=sweptAt.get(options.root);
  await guard.admit(0,options.signal);await guard.settle();
  if((last===undefined||at<last||at-last>=policy.transientLeaseMs)&&await stampCasTransientsV1(options.root)!==""){sweptAt.set(options.root,at);await guard.enforce(options.signal);await guard.settle();}
  const swept=sweepState.get(options.root);
  if(options.sweep!==false&&(swept===undefined||swept.more||at<swept.atMs||at-swept.atMs>=policy.sweepEveryMs)){
   const step=swept?.stepBytes??policy.sweepStepBytes,result=await guard.sweep(options.signal,step),next=casNextSweepStepV1(step,result!==undefined&&result.status==="collected"&&!result.partial?{freedBytes:result.freedBytes,complete:true}:undefined,policy.sweepStepBytes);
+  if(result!==undefined&&result.status==="collected"&&closing!==undefined&&casRestAfterPassV1(undefined,result.freedBytes,closing)===undefined)rests.delete(options.root);
   sweepState.set(options.root,{atMs:at,more:result!==undefined&&result.status==="collected"&&!result.partial&&result.freedBytes>=step*0.9,stepBytes:next});
  }
 }
@@ -389,6 +417,8 @@ const sweptAt=new Map<string,number>(),compactedAt=new Map<string,number>();
 /** 🧹️ The most lease segments one tick reads to compact (segments that ended are removed without reading), so the lease log stays as small as the leases in force while a tick never holds the process. */
 const LEASE_COMPACTION_READS_V1=4;
 const sweepState=new Map<string,{atMs:number;more:boolean;stepBytes?:number}>();
+/** 💤️ The rest of each root whose last full pass over a short volume freed nothing; the bounded pass of every minute goes on and ends it as soon as it frees something. @see ../💤️fruitless-rest/🟦️.ts */
+const rests=new Map<string,CasRestV1>();
 
 /** 🧪️ Forgets the shared state of every root; for tests that open many roots in one process. */
-export const resetCasGuardsV1=():void=>{states.clear();sweptAt.clear();compactedAt.clear();sweepState.clear();};
+export const resetCasGuardsV1=():void=>{states.clear();sweptAt.clear();compactedAt.clear();sweepState.clear();rests.clear();};

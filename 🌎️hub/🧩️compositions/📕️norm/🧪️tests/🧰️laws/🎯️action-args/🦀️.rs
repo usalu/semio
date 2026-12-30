@@ -1,8 +1,8 @@
 use semio_plugin::{ActionArgDef, AppDefinition, ArgSchema};
 
-fn argument<'a>(definition: &'a AppDefinition, action: &str, argument: &str) -> &'a ActionArgDef {
-    let declared = definition.actions.iter().find(|candidate| candidate.id == action).unwrap_or_else(|| panic!("{} declares no {action}", definition.id));
-    declared.args.iter().find(|candidate| candidate.id == argument).unwrap_or_else(|| panic!("{} {action} declares no {argument}", definition.id))
+fn argument<'a>(definition: &'a AppDefinition, command: &str, argument: &str) -> &'a ActionArgDef {
+    let declared = definition.commands.iter().find(|candidate| candidate.id == command).unwrap_or_else(|| panic!("{} declares no {command}", definition.id));
+    declared.args.iter().find(|candidate| candidate.id == argument).unwrap_or_else(|| panic!("{} {command} declares no {argument}", definition.id))
 }
 
 fn assert_text(definition: &AppDefinition, action: &str, name: &str, required: bool) {
@@ -25,7 +25,11 @@ fn assert_value(definition: &AppDefinition, action: &str, required: bool) {
 
 fn assert_norm_value_tree_arguments(definition: AppDefinition) {
     assert_text(&definition, "setField", "path", true);
-    assert_value(&definition, "setField", true);
+    let staged_text = definition.commands.iter().any(|command| command.id == "setField" && command.args.iter().any(|argument| argument.id == "valueJson"));
+    assert_value(&definition, "setField", !staged_text);
+    if staged_text {
+        assert_text(&definition, "setField", "valueJson", false);
+    }
     assert_text(&definition, "insertItem", "path", true);
     assert_ordinal(&definition, "insertItem", "index");
     assert_value(&definition, "insertItem", false);

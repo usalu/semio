@@ -27,14 +27,14 @@ fn category_rgb(category: &str) -> Rgb {
 }
 
 /// 🏢 The slab of a floor in building coordinates as `(x0, y0, size_x, size_y, z)`: the footprint scaled to the floor area, at its storey.
-pub fn plate(d: &super::model::En1991Snapshot, index: usize, floor: &super::model::FloorArea) -> (f64, f64, f64, f64, f64) {
+pub fn plate(d: &model::En1991Snapshot, index: usize, floor: &model::FloorArea) -> (f64, f64, f64, f64, f64) {
     let storeys = usize::from(d.storey_count.max(1));
     let scale = (floor.area / (d.depth * d.width).max(1e-6)).clamp(0.01, 1.0).sqrt();
     let (sx, sy) = (d.depth * scale, d.width * scale);
     ((d.depth - sx) / 2.0, (d.width - sy) / 2.0, sx, sy, d.height / storeys as f64 * (index % storeys) as f64 + SLAB_LIFT)
 }
 
-pub fn floors(ctx: &Ctx, out: &mut Out) {
+pub fn floors(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout) = (ctx.input.document, ctx.layout);
     let pose = &layout.building;
     for (index, floor) in d.floors.iter().enumerate() {
@@ -43,11 +43,11 @@ pub fn floors(ctx: &Ctx, out: &mut Out) {
         }
         let (x0, y0, sx, sy, z) = plate(d, index, floor);
         let points: Vec<Vec3> = rect2(x0, y0, x0 + sx, y0 + sy).iter().map(|p| pose.at(p[0], p[1], z)).collect();
-        let required = part_1_1::imposed_qk_reduced_pa(&floor.category, d.annex, floor.area, d.storey_count);
+        let required = part_1_1::imposed_qk_reduced_pa(&floor.category, d.annex, floor.area);
         let bound = ctx.binding(&floor.id, &[]);
         let grips = handles::ids(d, layout, &floor.id);
         let name = bi(|de| format!("{} {}", if de { "Geschoss" } else { "Floor" }, floor.id));
-        let detail = bi(|de| format!("{} {}, A = {} m², q_k = {} kN/m²", if de { "Kategorie" } else { "category" }, floor.category, num(floor.area, 1, de), required.map_or("?".to_string(), |q| num(q / 1000.0, 2, de))));
+        let detail = bi(|de| format!("{} {}, A = {} m², q_k = {} kN/m²", if de { "Kategorie" } else { "category" }, floor.category, num(floor.area, 1, de), required.map_or("?".to_string(), |q| num(q / 1000.0, 3, de))));
         out.push(
             Spec::new(EntityKind::Surface, floor.id.clone(), "floors", Geometry::Surface(SurfaceGeometry { shape: SurfaceShape::Polygon { polygon: polygon3(&points) } }), load(LoadKind::Variable), name.clone(), LAYER_IMPOSED)
                 .bound(bound.clone())
@@ -85,7 +85,7 @@ pub fn weight_legend() -> Legend {
     Legend { id: "unit-weight".into(), title: loc("Unit weight γ", "Wichte γ"), scale: LegendScale::Scalar { field_id: "unit-weight".into(), map: ColourMapRef { id: RampId::Cool.wire().into(), min: 0.0, max: GAMMA_MAX_KN_M3 }, unit: QuantityKind::Dimensionless } }
 }
 
-pub fn stack(ctx: &Ctx, out: &mut Out) {
+pub fn stack(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout) = (ctx.input.document, ctx.layout);
     let pose = &layout.self_weight;
     let map = ramp(RampId::Cool, Variant::Light);
@@ -104,7 +104,7 @@ pub fn stack(ctx: &Ctx, out: &mut Out) {
         let required = part_1_1::self_weight_pa(&element.material, thickness, d.annex);
         let grips = handles::ids(d, layout, &element.id);
         let name = bi(|de| format!("{} {}", if de { "Eigengewicht" } else { "Self-weight" }, element.id));
-        let detail = bi(|de| format!("{}, {} {} m, γ = {} kN/m³, g_k = {} kN/m²", element.material, if de { "Dicke" } else { "thickness" }, num(thickness, 3, de), num(gamma, 1, de), required.map_or("?".to_string(), |g| num(g / 1000.0, 2, de))));
+        let detail = bi(|de| format!("{}, {} {} m, γ = {} kN/m³, g_k = {} kN/m²", checks::catalogue::form_word("material", &element.material, de), if de { "Dicke" } else { "thickness" }, num(thickness, 3, de), num(gamma, 1, de), required.map_or("?".to_string(), |g| num(g / 1000.0, 2, de))));
         let corners = [pose.at(0.0, 0.0, z), pose.at(STACK_SIDE, STACK_SIDE, z + thickness)];
         out.push(
             Spec::new(

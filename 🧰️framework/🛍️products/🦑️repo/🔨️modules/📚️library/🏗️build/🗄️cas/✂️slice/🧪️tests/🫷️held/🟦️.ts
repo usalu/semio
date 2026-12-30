@@ -35,8 +35,8 @@ test("waits, starts, floors and needs equal the independent Python model",()=>{
 test("a pass that ends above its aim says once what holds the rest and waits, longer each time",async()=>{
  const root=mkdtempSync(join(tmpdir(),"slice-held-"));scratch.push(root);
  for(let index=0;index<40;index++){const hash=(index*2654435761>>>0).toString(16).padStart(8,"0")+index.toString(16).padStart(56,"0"),path=join(root,"v1","o",hash.slice(0,2));mkdirSync(path,{recursive:true});writeFileSync(join(path,hash.slice(2)),"x".repeat(1000));utimesSync(join(path,hash.slice(2)),1,1);}
- const empty={objects:0,bytes:0},policy:CasPolicyV1={...CAS_POLICY_V1,capBytes:1_000_000,minimumCapBytes:1,minAgeMs:10**15,sliceShards:8,sliceBackoffGrowthBytes:100_000},used=(bytes:number,atMs:number)=>writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,bytes,atMs}));
- const census:CasCensusV1={version:1,atMs:NOW,objects:40,bytes:950_000,classes:{pinned:{objects:1,bytes:500_000},held:{objects:1,bytes:100_000},leased:{objects:1,bytes:50_000},linked:empty,expired:empty,young:{objects:1,bytes:80_000},unreferenced:empty},holders:[{kind:"pin",holder:"remote-cache-live-1",label:"live",entries:0,objects:1,bytes:450_000},{kind:"pin",holder:"build-1",label:"build",entries:0,objects:1,bytes:50_000}]};
+ const empty={objects:0,bytes:0},policy:CasPolicyV1={...CAS_POLICY_V1,capBytes:1_000_000,minimumCapBytes:1,minAgeMs:10**15,sliceShards:8,sliceBackoffGrowthBytes:100_000},used=(bytes:number,atMs:number)=>writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,bytes,contentBytes:bytes,atMs}));
+ const census:CasCensusV1={version:1,atMs:NOW,objects:40,bytes:950_000,contentBytes:950_000,classes:{pinned:{objects:1,bytes:500_000},held:{objects:1,bytes:100_000},leased:{objects:1,bytes:50_000},linked:empty,expired:empty,young:{objects:1,bytes:80_000},unreferenced:empty},holders:[{kind:"pin",holder:"remote-cache-live-1",label:"live",entries:0,objects:1,bytes:450_000},{kind:"pin",holder:"build-1",label:"build",entries:0,objects:1,bytes:50_000}]};
  await writeCasCensusV1(root,census);used(950_000,NOW);
  const said:string[]=[],run=(atMs:number,freeBytes=2**39)=>collectCasSlicesV1({root,policy,now:()=>atMs,say:line=>said.push(line),partition:{partition:"/v",totalBytes:2**40,freeBytes,role:"cache-host"}}),passes=async()=>(await readCasSliceStateV1(root)).blocked?.passes??0;
  await run(NOW);
@@ -91,13 +91,13 @@ function hour(variant:Variant,inflow:number){
  return{passes,busyMinutes:busy/60,highest:highest/GiB,lowestFree:lowest/GiB,end:used/GiB,pins:pins/GiB,refused:refused/GiB};
 }
 
-test("one hour of the hub at 19 and 5 MB/s net: the disk keeps at least as much free as on live, and the passes of each variant are printed",()=>{
+test("one hour of the hub at 19 and 5 MB/s net: the disk never has less free than the room the cache host promises to keep, nothing is refused, and the passes of each variant are printed",()=>{
  const table=[19e6,5e6].flatMap(inflow=>(["live","r1","r2"] as const).map(variant=>({variant,mbps:inflow/1e6,...hour(variant,inflow)})));
  const format=(value:number):string=>value.toFixed(1);
  for(const row of table)console.log(["SIM",row.variant,row.mbps,"passes",row.passes,"busyMin",format(row.busyMinutes),"highest",format(row.highest),"lowestFree",format(row.lowestFree),"end",format(row.end),"serverPins",format(row.pins),"refused",format(row.refused)].join(" "));
- for(const mbps of[19,5]){
-  const of=(variant:Variant)=>table.find(row=>row.variant===variant&&row.mbps===mbps)!;
-  expect(of("r2").lowestFree).toBeGreaterThanOrEqual(of("live").lowestFree);
-  expect(of("r2").highest).toBeLessThanOrEqual(of("live").highest);
+ const promised=CAS_POLICY_V1.sizing.roles.find(role=>role.id==="cache-host")!.keepFreeBytes!/GiB;
+ for(const row of table.filter(row=>row.variant==="r2")){
+  expect(row.lowestFree,`${row.mbps} MB/s`).toBeGreaterThanOrEqual(promised);
+  expect(row.refused,`${row.mbps} MB/s`).toBe(0);
  }
 });

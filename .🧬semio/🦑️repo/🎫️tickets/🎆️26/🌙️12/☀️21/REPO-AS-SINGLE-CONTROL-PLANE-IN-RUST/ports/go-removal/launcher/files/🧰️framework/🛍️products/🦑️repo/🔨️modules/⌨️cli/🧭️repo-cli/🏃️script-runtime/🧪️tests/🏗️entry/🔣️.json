@@ -1,0 +1,18 @@
+{
+  "versionRoute": [
+    {"name": "long flag", "script": "build", "tail": ["repo", "--version"], "answered": true},
+    {"name": "short flag", "script": "build", "tail": ["repo", "-V"], "answered": true},
+    {"name": "another flag", "script": "build", "tail": ["repo", "--help"], "answered": false},
+    {"name": "another prefix", "script": "build", "tail": ["run", "--version"], "answered": false},
+    {"name": "another script", "script": "x.ts", "tail": ["repo", "--version"], "answered": false}
+  ],
+  "buildService": [
+    {"name": "after the separator", "args": ["run", "a:b", "--", "--service=literal"], "refused": false},
+    {"name": "before the task", "args": ["--service=off", "run", "a:b"], "refused": true},
+    {"name": "after the task", "args": ["run", "a:b", "--service=require"], "refused": true}
+  ],
+  "routeRefusals": [
+    {"name": "undeclared entry", "kind": "build", "without": "build", "environment": {}, "id": "entryUnknown", "field": "name", "value": "build"},
+    {"name": "unknown runtime", "kind": "build", "environment": {"SEMIO_RUNTIME": "deno"}, "id": "runtimeUnknown", "field": "name", "value": "deno"}
+  ]
+}

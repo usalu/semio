@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "maximumAppendBytes": 65536,
+  "maximumPageIndices": 4096,
+  "maximumFrames": 4096,
+  "maximumTotalBytes": 134217728,
+  "maximumFrameBytes": 67108864
+}

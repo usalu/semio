@@ -1,0 +1,605 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️profile/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️profile/🦀️.rs
+index df00ed7..87dbadd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️profile/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️profile/🦀️.rs
+@@ -63,8 +63,7 @@ impl Profile {
+ 
+ /// 🧮️ The profile of `wall` under `lc` for the document annex, masonry class and design situation.
+ pub fn profile(document: &En1996Snapshot, wall: &MasonryWall, lc: &WallLoadCase) -> Profile {
+-    let sit = DesignSituation::from(lc.design_situation);
+-    let gamma_m = m::AnnexParams::for_document(document.annex, document.masonry_class, if matches!(sit, DesignSituation::Persistent) { document.design_situation } else { sit }).gamma_m();
++    let gamma_m = m::AnnexParams::for_load_case(document.annex, document.masonry_class, document.design_situation, lc).gamma_m();
+     let f_d = m::f_k_pa(document.annex, wall) / gamma_m;
+     let area = m::area_m2(wall);
+     let all = m::design_effects(document.annex, wall, lc, document.design_situation, document.reliability_class);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+index b5d9869..5404bfc 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -488,7 +488,7 @@ def catalogue(case):
+         if "lb_avail_m" in n:
+             out["lb-avail"] = n["lb_avail_m"]
+     elif e == "M-07":
+-        out = {"gamma-m": gamma_m(annex, n["class"], s["situation"] in ("accidental", "transient", "seismic")), "gamma-s": 1.15, "gamma-m-fire": 1.0}
++        out = {"gamma-m": gamma_m(annex, n["class"], {"persistent": False, "transient": False, "accidental": True, "seismic": False}[s["situation"]]), "gamma-s": 1.15, "gamma-m-fire": 1.0}
+     elif e == "M-52":
+         out = {"spacing": {"clay": 12.0, "calcium_silicate": 8.0, "concrete": 6.0, "aerated": 6.0}[mat]}
+     elif e == "M-60":
+@@ -521,7 +521,7 @@ def catalogue(case):
+             out.update({"flange-overhang": sum(ov) / len(ov), "flanged-area": a_web + a_f, "flanged-i": t * l**3 / 12 + a_web * (yc - l / 2) ** 2 + sum(o * tf**3 / 12 + o * tf * (l - tf / 2 - yc) ** 2 for o in ov)})
+     elif e == "M-30":
+         w, h, t = n["w_ed_pa"], n["h_m"], n["t_m"]
+-        c = {"cantilever": 2, "fixed": 12}.get(s["support"], 8)
++        c = {"cantilever": 2, "pinned": 8, "simple": 8, "fixed": 12}[s["support"]]
+         me = w * h * h / c if c != 2 else w * h * h / 2
+         out = {"m-rd": (n["fxk1_pa"] / gm + n["sigma_d_pa"]) * t * t / 6}
+     elif e == "M-31":
+@@ -597,7 +597,7 @@ def catalogue(case):
+         if "ring_tie_n" in n:
+             out["ring-tie"] = n["ring_tie_n"]
+     elif e == "M-61":
+-        limit = {"cantilever": 7.0, "continuous": 26.0}.get(s["support"], 20.0)
++        limit = {"cantilever": 7.0, "simple": 20.0, "continuous": 26.0}[s["support"]]
+         out = {"l-over-d": limit * 310e6 / n["sigma_s_pa"]}
+         if "deflection_m" in n:
+             out["lintel-deflection"] = n["span_m"] / max(n["limit_ratio"], 500.0)
+@@ -760,7 +760,7 @@ def snapshot(doc):
+         d = delta(w["unitHeightM"], min(w["unitWidthM"], w["unitLengthM"]))
+         fk = f_k_mpa(annex, material, group, mortar, w["fBPa"] / 1e6 * d, fm) * 1e6
+         default = norm(doc.get("designSituation"))
+-        fd_document = fk / gamma_m(annex, cls, default in ("accidental", "transient", "seismic"))
++        fd_document = fk / gamma_m(annex, cls, default == "accidental")
+         l_ef = max(L - sum(o["widthM"] for o in w["openings"]), 1e-3)
+         rho2 = 0.75 if w["slabBearingDepthM"] >= 2 * t / 3 else 1.0
+         hef = rho_n(int(w["supportSides"]), rho2, h, L) * h
+@@ -774,7 +774,7 @@ def snapshot(doc):
+         for lc in w["loadCases"]:
+             sit = norm(lc["designSituation"])
+             exceptional = sit in ("accidental", "seismic") or default == "accidental"
+-            fd = fk / gamma_m(annex, cls, (default if sit == "persistent" else sit) in ("accidental", "transient", "seismic"))
++            fd = fk / gamma_m(annex, cls, (default if sit in ("persistent", "transient") else sit) == "accidental")
+             combos = wall_combinations(annex, int(str(doc["reliabilityClass"])[-1]), sit, exceptional, w, lc)
+             for combo in combos:
+                 (nt, nm, nb), wv, nfloor = combo["n"], combo["w"], combo["floor"]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index bd08295..e8ac8ca 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -81,7 +81,7 @@ def action_cites(m, doc, lc, exceptional):
+ def situation(m, doc, lc):
+     """🌍️ Whether the load case is combined as an exceptional situation and whether it takes the reduced partial factor of the material."""
+     sit, default = m.norm(lc["designSituation"]), m.norm(doc.get("designSituation"))
+-    return sit in ("accidental", "seismic") or default == "accidental", (sit if sit != "persistent" else default) in ("transient", "accidental", "seismic")
++    return sit in ("accidental", "seismic") or default == "accidental", (default if sit in ("persistent", "transient") else sit) == "accidental"
+ 
+ 
+ def simplified_applies(m, doc, wall):
+@@ -110,7 +110,7 @@ def family_cites(m, doc, wall, annex, cls):
+     compression = strength + slab + actions + [row for _, _, reduced in states for row in gamma_m_cite(annex, cls, reduced)] + ids("m06.creep", "m06.e", "m07.gamma", "m10.rho2", "m12.einit", "k-e", "limit.eccentricity.initial-divisor", "limit.eccentricity.min-ratio")
+     sides = int(wall["supportSides"])
+     slenderness = ids("m10.rho2", "m11.limit", "limit.slenderness", *(["m10.stiffener"] if sides >= 3 else []), *(["m11.beta-floor"] if sides == 3 else []))
+-    reduced = m.norm(doc.get("designSituation")) in ("transient", "accidental", "seismic")
++    reduced = m.norm(doc.get("designSituation")) == "accidental"
+     tall = int(doc["storeys"]) > registry()["ndp.en1996.limit.simplified.storey-threshold"]["recommended"]
+     thick = wall["thicknessM"] >= registry()["ndp.en1996.limit.simplified.thick-wall"]["recommended"]
+     limits = [f"limit.simplified.{key}" for key in ("building-height", "slenderness", "imposed-load", "floor-span", "storey-threshold", "min-thickness-tall" if tall else "min-thickness", "thick-wall", "height-ratio" if thick else "height-thin", "min-length", "min-area")]
+@@ -201,7 +201,7 @@ def member_rows(m, doc, wall, annex, cls):
+     material, mortar, group = MATERIALS[m.norm(wall["unitMaterial"])], MORTARS[m.norm(wall["mortarType"])], int(str(wall["unitGroup"])[-1])
+     fm = (wall["mortarStrengthPa"] or 0) / 1e6
+     fb_n = wall["fBPa"] / 1e6 * m.delta(wall["unitHeightM"], min(wall["unitWidthM"], wall["unitLengthM"]))
+-    fk, gm = m.f_k_mpa(annex, material, group, mortar, fb_n, fm) * 1e6, m.gamma_m(annex, cls, m.norm(doc.get("designSituation")) in ("transient", "accidental", "seismic"))
++    fk, gm = m.f_k_mpa(annex, material, group, mortar, fb_n, fm) * 1e6, m.gamma_m(annex, cls, m.norm(doc.get("designSituation")) == "accidental")
+     fd, fvk = fk / gm, m.fvk0_mpa(annex, material, mortar, fm) * 1e6
+     l_ef = max(length - sum(o["widthM"] for o in wall["openings"]), 1e-3)
+     mids, feet, winds = [], [0.0], [0.0]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️en1996-catalogue/🥒️.feature b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️en1996-catalogue/🥒️.feature
+index 46e4dbd..d63bced 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️en1996-catalogue/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️en1996-catalogue/🥒️.feature
+@@ -53,6 +53,9 @@ Feature: EN 1996 catalogue worked examples
+       | m-90-t-min-de   | M-90  | de    | t_m=0.365;rei=90;material:clay;mu_fi=0.7;plaster_m=0                                  | t-min  | 0.15     | 1e-9      |
+       | m-45-lb-de      | M-45  | de    | diameter_m=0.012;provided_m=1.0;fyd_pa=435e6;gamma_m=1.5                              | lb     | 0.97875  | 1e-6      |
+       | m-61-limit-de   | M-61  | de    | span_m=2.0;d_m=0.25;deflection_m=0.003;limit_ratio=250;support:simple;sigma_s_pa=310e6| lintel-deflection | 0.004 | 1e-9 |
++      | m-61-slenderness-cantilever-de | M-61 | de | span_m=2.0;d_m=0.25;support:cantilever;sigma_s_pa=310e6 | l-over-d | 7 | 1e-9 |
++      | m-61-slenderness-simple-de | M-61 | de | span_m=2.0;d_m=0.25;support:simple;sigma_s_pa=310e6 | l-over-d | 20 | 1e-9 |
++      | m-61-slenderness-continuous-de | M-61 | de | span_m=2.0;d_m=0.25;support:continuous;sigma_s_pa=310e6 | l-over-d | 26 | 1e-9 |
+       | m-61-limit-tighter-de | M-61  | de    | span_m=2.0;d_m=0.25;deflection_m=0.001;limit_ratio=1000;support:simple;sigma_s_pa=310e6| lintel-deflection | 0.002 | 1e-9 |
+       | m-03-fvk-en     | M-03  | en    | fb_pa=20e6;fm_pa=10e6;material:clay;mortar:gp;group=1;sigma_pa=0.3e6;head_joint:filled | fvk    | 4.2e5    | 1e-9      |
+       | m-03-fvk-casi-en | M-03 | en    | fb_pa=20e6;fm_pa=10e6;material:calcium_silicate;mortar:gp;group=1;sigma_pa=0.3e6;head_joint:filled| fvk    | 3.2e5    | 1e-9      |
+@@ -72,9 +75,9 @@ Feature: EN 1996 catalogue worked examples
+       | m-41-v-rd1-de | M-41 | de | asw_m2=0.0001;av_m=0.5;b_m=1;d_m=0.3;fd_pa=5957000;fvk_pa=300000;fyd_pa=435000000;s_m=0.2;v_ed_n=50000;gamma_m=1.5| v-rd1 | 72000 | 1e-5 |
+       | m-41-v-rd2-de | M-41 | de | asw_m2=0.0001;av_m=0.5;b_m=1;d_m=0.3;fd_pa=5957000;fvk_pa=300000;fyd_pa=435000000;s_m=0.2;v_ed_n=50000;gamma_m=1.5| v-rd2 | 58725 | 1e-5 |
+       | m-41-v-rd-de | M-41 | de | asw_m2=0.0001;av_m=0.5;b_m=1;d_m=0.3;fd_pa=5957000;fvk_pa=300000;fyd_pa=435000000;s_m=0.2;v_ed_n=50000;gamma_m=1.5| v-rd | 130725 | 1e-5 |
+-      | m-43-col-area-de | M-43 | de | beam_a_m2=0.0375;col_a_m2=0.0625;col_as_m2=0.000452;col_min_m=0.25;col_spacing_m=4;fd_pa=5957000;fvk_pa=300000;l_m=3;n_ed_n=200000;t_m=0.365;v_ed_n=100000;gamma_m=1.5| col-area | 0.0625 | 1e-5 |
+-      | m-43-col-reinforcement-de | M-43 | de | beam_a_m2=0.0375;col_a_m2=0.0625;col_as_m2=0.000452;col_min_m=0.25;col_spacing_m=4;fd_pa=5957000;fvk_pa=300000;l_m=3;n_ed_n=200000;t_m=0.365;v_ed_n=100000;gamma_m=1.5| col-reinforcement | 0.000452 | 1e-5 |
+-      | m-43-shear-de | M-43 | de | beam_a_m2=0.0375;col_a_m2=0.0625;col_as_m2=0.000452;col_min_m=0.25;col_spacing_m=4;fd_pa=5957000;fvk_pa=300000;l_m=3;n_ed_n=200000;t_m=0.365;v_ed_n=100000;gamma_m=1.5| shear | 219000 | 1e-5 |
++      | m-43-col-area-de | M-43 | de | col_a_m2=0.0625;col_as_m2=0.000452;col_min_m=0.25;col_spacing_m=4;fvk_pa=300000;l_m=3;t_m=0.365;v_ed_n=100000;gamma_m=1.5| col-area | 0.0625 | 1e-5 |
++      | m-43-col-reinforcement-de | M-43 | de | col_a_m2=0.0625;col_as_m2=0.000452;col_min_m=0.25;col_spacing_m=4;fvk_pa=300000;l_m=3;t_m=0.365;v_ed_n=100000;gamma_m=1.5| col-reinforcement | 0.000452 | 1e-5 |
++      | m-43-shear-de | M-43 | de | col_a_m2=0.0625;col_as_m2=0.000452;col_min_m=0.25;col_spacing_m=4;fvk_pa=300000;l_m=3;t_m=0.365;v_ed_n=100000;gamma_m=1.5| shear | 219000 | 1e-5 |
+       | m-44-p-eff-de | M-44 | de | a_m2=0.365;ap_m2=0.00014;e_pa=6000000000;ep_pa=195000000000;eps_cs=0.0003;fd_pa=5957000;fpk_pa=1860000000;fxk1_pa=200000;n_ed_n=300000;p0_n=200000;phi_inf=1.5;rho_relax=0.025;z_m3=0.06;gamma_m=1.5| p-eff | 183070.273973 | 1e-5 |
+       | m-50-tie-force-de | M-50 | de | cavity_m=0.08;h_wall_m=2.75;n_per_m2=3;t1_m=0.1;t2_m=0.1;tie_rd_n=1000;w_ed_pa=960 | tie-force | 160 | 1e-5 |
+       | m-50-tie-force-second-leaf-de | M-50 | de | cavity_m=0.08;h_wall_m=2.75;n_per_m2=3;t1_m=0.1;t2_m=0.175;tie_rd_n=1000;w_ed_pa=800 | tie-force | 41.93284 | 1e-5 |
+@@ -99,6 +102,10 @@ Feature: EN 1996 catalogue worked examples
+       | m-05-lb-de | M-05 | de | diameter_m=0.012;fbok_pa=2000000;fyd_pa=435000000;gamma_m=1.5;lb_avail_m=0.8 | lb | 0.97875 | 1e-5 |
+       | m-05-lb-avail-de | M-05 | de | diameter_m=0.012;fbok_pa=2000000;fyd_pa=435000000;gamma_m=1.5;lb_avail_m=0.8 | lb-avail | 0.8 | 1e-5 |
+       | m-07-gamma-m-de | M-07 | de | class=2;situation:persistent | gamma-m | 1.7 | 1e-5 |
++      | m-07-gamma-m-transient-de | M-07 | de | class=2;situation:transient | gamma-m | 1.7 | 1e-9 |
++      | m-07-gamma-m-accidental-de | M-07 | de | class=2;situation:accidental | gamma-m | 1.3 | 1e-9 |
++      | m-07-gamma-m-seismic-de | M-07 | de | class=2;situation:seismic | gamma-m | 1.7 | 1e-9 |
++      | m-07-gamma-m-transient-en | M-07 | en | class=2;situation:transient | gamma-m | 1.7 | 1e-9 |
+       | m-07-gamma-s-de | M-07 | de | class=2;situation:persistent | gamma-s | 1.15 | 1e-5 |
+       | m-07-gamma-m-fire-de | M-07 | de | class=2;situation:persistent | gamma-m-fire | 1 | 1e-5 |
+       | m-42-m-rd-n-de | M-42 | de | b_m=1;bar_a_m2.0=0.0002;bar_a_m2.1=0.0002;bar_y_m.0=0.05;bar_y_m.1=0.35;fd_pa=5957000;fyd_pa=435000000;h_m=2.75;l_m=3;m_ed_nm=50000;n_ed_n=100000 | m-rd-n | 177863.361922 | 1e-5 |
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1996-1/🥒️.feature b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1996-1/🥒️.feature
+index ffd552a..514f261 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1996-1/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1996-1/🥒️.feature
+@@ -47,9 +47,9 @@ Feature: EN 1996 check outcome of committed documents
+       | pass-26 | shared://🚦️check-outcome/detail-rich-pass/🔣️.json | en1996.8.2.bar-layout.wall-a.bar-shear | info | 0 | 1e-6 |
+       | pass-27 | shared://🚦️check-outcome/detail-rich-pass/🔣️.json | en1996.6.6.reinforced.wall-a | unverifiedBasis | 0.495357143 | 1e-6 |
+       | pass-28 | shared://🚦️check-outcome/detail-rich-pass/🔣️.json | en1996.9.3.diaphragm.x | unverifiedBasis | 0.909406488 | 1e-6 |
+-      | pass-29 | shared://🚦️check-outcome/masonry-seismic-pass/🔣️.json | en1996.6.2.shear.wall-concentrated.seismic | unverifiedBasis | 0.0538105 | 1e-6 |
+-      | pass-30 | shared://🚦️check-outcome/masonry-seismic-pass/🔣️.json | en1996.6.3.flexure.wall-concentrated.seismic | unverifiedBasis | 0.109788204 | 1e-6 |
+-      | pass-31 | shared://🚦️check-outcome/masonry-seismic-pass/🔣️.json | en1996.6.1.3.concentrated.wall-concentrated.seismic.beam-B | unverifiedBasis | 0.13931864 | 1e-6 |
++      | pass-29 | shared://🚦️check-outcome/masonry-seismic-pass/🔣️.json | en1996.6.2.shear.wall-concentrated.seismic | unverifiedBasis | 0.0620890384 | 1e-6 |
++      | pass-30 | shared://🚦️check-outcome/masonry-seismic-pass/🔣️.json | en1996.6.3.flexure.wall-concentrated.seismic | unverifiedBasis | 0.116190556 | 1e-6 |
++      | pass-31 | shared://🚦️check-outcome/masonry-seismic-pass/🔣️.json | en1996.6.1.3.concentrated.wall-concentrated.seismic.beam-B | unverifiedBasis | 0.160752277 | 1e-6 |
+       | fail-29 | shared://🚦️check-outcome/detail-rich-fail/🔣️.json | en1996.1-2.fire.wall-b | fail | 1.37142857 | 1e-6 |
+       | fail-30 | shared://🚦️check-outcome/detail-rich-fail/🔣️.json | en1996.8.6.chase-depth.chase-1 | unverifiedBasis | 2 | 1e-6 |
+       | fail-31 | shared://🚦️check-outcome/detail-rich-fail/🔣️.json | en1996.8.5.joint-spacing.wall-b | unverifiedBasis | 1.5 | 1e-6 |
+@@ -93,9 +93,9 @@ Feature: EN 1996 check outcome of committed documents
+       | pass-sc-29 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.6.1.3.concentrated.wall-concentrated.uls-snow.beam-C | unverifiedBasis | 0.346804549 | 1e-2 |
+       | pass-sc-30 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.6.1.3.area.wall-concentrated.uls-snow.beam-C | unverifiedBasis | 0.136224981 | 1e-2 |
+       | pass-sc-31 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.6.1.2.eccentricity.wall-concentrated.seismic | unverifiedBasis | 0.273972603 | 1e-2 |
+-      | pass-sc-32 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.6.2.shear.wall-concentrated.seismic | unverifiedBasis | 0.0538104999 | 1e-2 |
+-      | pass-sc-33 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.6.3.flexure.wall-concentrated.seismic | unverifiedBasis | 0.109788201 | 1e-2 |
+-      | pass-sc-34 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.6.1.3.concentrated.wall-concentrated.seismic.beam-B | unverifiedBasis | 0.13931864 | 1e-2 |
++      | pass-sc-32 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.6.2.shear.wall-concentrated.seismic | unverifiedBasis | 0.0620890384 | 1e-2 |
++      | pass-sc-33 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.6.3.flexure.wall-concentrated.seismic | unverifiedBasis | 0.116190556 | 1e-2 |
++      | pass-sc-34 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.6.1.3.concentrated.wall-concentrated.seismic.beam-B | unverifiedBasis | 0.160752277 | 1e-2 |
+       | pass-sc-35 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.6.1.3.area.wall-concentrated.seismic.beam-B | unverifiedBasis | 0.136224981 | 1e-2 |
+       | pass-sc-36 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.6.1.2.eccentricity.wall-slender-ok.ulsinz | unverifiedBasis | 0.333333333 | 1e-2 |
+       | pass-sc-37 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.6.2.shear.wall-slender-ok.ulsinz | unverifiedBasis | 0.0867310118 | 1e-2 |
+@@ -159,7 +159,7 @@ Feature: EN 1996 check outcome of committed documents
+       | pass-sc-95 | shared://🚦️check-outcome/masonry-showcase-pass/🔣️.json | en1996.9.3.diaphragm.x | unverifiedBasis | 0.947414766 | 1e-2 |
+       | fail-sc-96 | shared://🚦️check-outcome/masonry-showcase-fail/🔣️.json | en1996.6.1.2.compression.wall-concentrated | fail | 1.18608854 | 1e-2 |
+       | fail-sc-97 | shared://🚦️check-outcome/masonry-showcase-fail/🔣️.json | en1996.6.1.3.concentrated.wall-concentrated.uls-snow.beam-C | fail | 2.31203032 | 1e-2 |
+-      | fail-sc-98 | shared://🚦️check-outcome/masonry-showcase-fail/🔣️.json | en1996.6.1.3.concentrated.wall-concentrated.seismic.beam-B | fail | 1.19415977 | 1e-2 |
++      | fail-sc-98 | shared://🚦️check-outcome/masonry-showcase-fail/🔣️.json | en1996.6.1.3.concentrated.wall-concentrated.seismic.beam-B | fail | 1.37787666 | 1e-2 |
+       | fail-sc-99 | shared://🚦️check-outcome/masonry-showcase-fail/🔣️.json | en1996.6.3.flexure.wall-slender-ok.uls-snow | fail | 1.79048051 | 1e-2 |
+       | fail-sc-100 | shared://🚦️check-outcome/masonry-showcase-fail/🔣️.json | en1996.1-2.fire.wall-b | fail | 1.30434783 | 1e-2 |
+       | fail-sc-101 | shared://🚦️check-outcome/masonry-showcase-fail/🔣️.json | en1996.8.6.chase-depth.chase-1 | unverifiedBasis | 3.33333333 | 1e-2 |
+@@ -182,13 +182,13 @@ Feature: EN 1996 check outcome of committed documents
+       | fail-de-01 | shared://🚦️check-outcome/masonry-design-effects/🔣️.json | en1996.3.simplified.wall-overloaded | fail | 1.14807090 | 1e-6 |
+       | fail-de-02 | shared://🚦️check-outcome/masonry-design-effects/🔣️.json | en1996.6.2.shear.wall-braced.ulsinz | fail | 1.43801379 | 1e-6 |
+       | pass-de-03 | shared://🚦️check-outcome/masonry-design-effects/🔣️.json | en1996.6.1.2.compression.wall-roof | unverifiedBasis | 0.0618691558 | 1e-6 |
+-      | pass-de-04 | shared://🚦️check-outcome/masonry-design-effects/🔣️.json | en1996.6.1.2.compression.wall-seismic | unverifiedBasis | 0.175012898 | 1e-6 |
++      | pass-de-04 | shared://🚦️check-outcome/masonry-design-effects/🔣️.json | en1996.6.1.2.compression.wall-seismic | unverifiedBasis | 0.201937959 | 1e-6 |
+       | pass-pattern-de-01 | shared://🚦️check-outcome/masonry-combination-patterns/🔣️.json | en1996.6.1.3.concentrated.beam-imposed.lc.beam | unverifiedBasis | 0.318952930 | 1e-6 |
+       | pass-pattern-de-02 | shared://🚦️check-outcome/masonry-combination-patterns/🔣️.json | en1996.6.1.3.concentrated.beam-snow.lc.beam | unverifiedBasis | 0.318952930 | 1e-6 |
+       | pass-pattern-de-03 | shared://🚦️check-outcome/masonry-combination-patterns/🔣️.json | en1996.6.1.3.concentrated.beam-accidental.lc.beam | unverifiedBasis | 0.0921419576 | 1e-6 |
+-      | pass-pattern-de-04 | shared://🚦️check-outcome/masonry-combination-patterns/🔣️.json | en1996.6.1.3.concentrated.beam-seismic.lc.beam | unverifiedBasis | 0.0552851745 | 1e-6 |
++      | pass-pattern-de-04 | shared://🚦️check-outcome/masonry-combination-patterns/🔣️.json | en1996.6.1.3.concentrated.beam-seismic.lc.beam | unverifiedBasis | 0.063790586 | 1e-6 |
+       | pass-pattern-de-05 | shared://🚦️check-outcome/masonry-combination-patterns/🔣️.json | en1996.6.1.2.compression.beam-imposed | unverifiedBasis | 0.205509478 | 1e-6 |
+-      | pass-pattern-de-06 | shared://🚦️check-outcome/masonry-combination-patterns/🔣️.json | en1996.6.1.2.compression.beam-seismic | unverifiedBasis | 0.0967614856 | 1e-6 |
++      | pass-pattern-de-06 | shared://🚦️check-outcome/masonry-combination-patterns/🔣️.json | en1996.6.1.2.compression.beam-seismic | unverifiedBasis | 0.111647868 | 1e-6 |
+       | pass-pattern-de-07 | shared://🚦️check-outcome/masonry-combination-patterns/🔣️.json | en1996.6.1.2.compression.snow-accidental | unverifiedBasis | 0.119887310 | 1e-6 |
+       | pass-pattern-de-08 | shared://🚦️check-outcome/masonry-combination-patterns/🔣️.json | en1996.3.simplified.snow-accidental | unverifiedBasis | 0.135175417 | 1e-6 |
+       | fail-pattern-de-09 | shared://🚦️check-outcome/masonry-combination-patterns/🔣️.json | en1996.6.1.2.compression.uplift | fail | 6.6e13 | 1e-6 |
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🏋️load-case-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🏋️load-case-checks/🦀️.rs
+index 4cde610..a9b9a72 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🏋️load-case-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🧱️evaluate-wall/🏋️load-case-checks/🦀️.rs
+@@ -62,8 +62,7 @@ fn dimensionless(v: f64) -> Quantity {
+ /// 🏋 Checks every load case of the wall: compression, shear, lateral flexure and concentrated load.
+ pub(super) fn check_load_cases(annex: AnnexChoice, masonry_class: MasonryClass, default_situation: DesignSituation, reliability_class: semio_s_plugin_norm_compliance::ReliabilityClass, wall: &MasonryWall, out: &mut Vec<CheckResult>) {
+     for lc in &wall.load_cases {
+-        let sit = DesignSituation::from(lc.design_situation);
+-        let params = AnnexParams::for_document(annex, masonry_class, if matches!(sit, DesignSituation::Persistent) { default_situation } else { sit });
++        let params = AnnexParams::for_load_case(annex, masonry_class, default_situation, lc);
+         let (gamma_m, gamma_ndp) = (params.gamma_m(), params.gamma_m_ndp());
+         check_wall_compression(annex, gamma_m, gamma_ndp, default_situation, reliability_class, wall, lc, out);
+         check_wall_shear(annex, gamma_m, gamma_ndp, default_situation, reliability_class, wall, lc, out);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs
+index 5c6c34e..87651e5 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs
+@@ -10,7 +10,7 @@ pub(super) const ENTRIES: &[Entry] = &[
+     Entry { id: "M-81", part: "EN 1996-3", clause: "4.2", en: "Simplified vertical resistance Φs", de: "Vereinfachte Drucktragfähigkeit Φs", inputs: &["t_m", "hef_m", "span_m", "fk_pa", "gamma_m", "n_ed_n", "ab_m2", "a_m2", "ned_c_n"], eval: m81 },
+     Entry { id: "M-82", part: "EN 1996-3", clause: "4.4", en: "Simplified shear", de: "Vereinfachter Schubnachweis", inputs: &["lc_m", "t_m", "sigma_d_pa", "fvk0_pa", "gamma_m", "v_ed_n"], eval: m82 },
+     Entry { id: "M-83", part: "EN 1996-3", clause: "5", en: "Simplified lateral loading and basement walls", de: "Vereinfachte Horizontallast und Kellerwände", inputs: &["t_m", "h_m", "w_ed_pa", "fxk1_pa", "gamma_m", "sigma_d_pa", "he_m", "rho_e_n_m3", "n_min_n", "n_max_n", "fd_pa", "basement"], eval: m83 },
+-    Entry { id: "M-90", part: "EN 1996-1-2", clause: "4, Annex B", en: "Tabulated fire resistance", de: "Tabellarischer Feuerwiderstand", inputs: &["t_m", "rei", "material", "group", "mortar", "mu_fi", "plaster_m"], eval: m90 },
++    Entry { id: "M-90", part: "EN 1996-1-2", clause: "4, Annex B", en: "Tabulated fire resistance", de: "Tabellarischer Feuerwiderstand", inputs: &["t_m", "rei", "material", "mu_fi", "plaster_m"], eval: m90 },
+     Entry { id: "M-91", part: "EN 1996-1-2", clause: "3.3, Annex C", en: "Reduced cross-section fire method", de: "Brandbemessung mit reduziertem Querschnitt", inputs: &["t_m", "l_m", "a_theta_m", "k_theta", "fd_pa", "phi", "n_ed_fi_n"], eval: m91 },
+     Entry { id: "M-95", part: "EN 1998-1", clause: "9.3", en: "Behaviour factor of masonry", de: "Verhaltensbeiwert Mauerwerk", inputs: &["system", "q", "k_diaphragm_n_m"], eval: m95 },
+ ];
+@@ -62,7 +62,8 @@ fn m61(c: &Case) -> R {
+     let (limit, name) = match c.s("support")? {
+         "cantilever" => (7.0, "cantilever"),
+         "continuous" => (26.0, "continuous"),
+-        _ => (20.0, "simply supported"),
++        "simple" => (20.0, "simply supported"),
++        other => return Err(format!("unknown support {other}")),
+     };
+     let factor = 310e6 / c.n("sigma_s_pa")?.max(1.0);
+     out.push(Outcome::limit(QuantityKind::Dimensionless, "l-over-d", &format!("l/d ≤ {limit:.0}·(310/σ_s) ({name})"), &format!("l/d ≤ {limit:.0}·(310/σ_s) ({name})"), span / d, limit * factor, format!("l/d={:.2}, limit {:.2}", span / d, limit * factor)).basis(&["ndp.en1996.m61.slender", "ndp.en1996.m61.steel-stress"]).fix("d_m", QuantityKind::Length, d, ceil_to(span / (limit * factor), 1e-3), true));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🔣️.json
+index 63a9ba7..b2edf82 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🔣️.json
+@@ -180,19 +180,6 @@
+       "min": 0.0,
+       "max": 10000.0
+     },
+-    {
+-      "key": "beam_a_m2",
+-      "scope": "",
+-      "kind": "number",
+-      "en": "Beam cross-section area",
+-      "de": "Balkenquerschnittsfläche",
+-      "confidence": "medium",
+-      "note": "unit from the key suffix",
+-      "unit": "m²",
+-      "unitId": "SquareMetre",
+-      "min": 1e-06,
+-      "max": 1000000.0
+-    },
+     {
+       "key": "bearing_m",
+       "scope": "",
+@@ -1112,7 +1099,7 @@
+           "de": "Beton"
+         },
+         {
+-          "value": "aac",
++          "value": "aerated",
+           "en": "Autoclaved aerated concrete",
+           "de": "Porenbeton"
+         }
+@@ -1588,6 +1575,11 @@
+           "value": "accidental",
+           "en": "Accidental",
+           "de": "Außergewöhnlich"
++        },
++        {
++          "value": "seismic",
++          "en": "Seismic",
++          "de": "Erdbeben"
+         }
+       ],
+       "example": "persistent"
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🦀️.rs
+index 1f6a626..85e2e04 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🦀️.rs
+@@ -19,7 +19,6 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("basement", "Basement wall (1) or not (0)", "Kellerwand (1) oder nicht (0)", UnitId::One),
+     InputSpec::vector("bar_a_m2", "Bar area A_s of bar i (one value per element)", "Stabfläche A_s des Stabes i (je ein Wert pro Element)", UnitId::SquareMetre).range(0.0, 1000000.0).scope("M-42"),
+     InputSpec::vector("bar_y_m", "Bar position y of bar i (one value per element)", "Stablage y des Stabes i (je ein Wert pro Element)", UnitId::Metre).range(0.0, 10000.0).scope("M-42"),
+-    InputSpec::number("beam_a_m2", "Beam cross-section area", "Balkenquerschnittsfläche", UnitId::SquareMetre).range(1e-06, 1000000.0),
+     InputSpec::number("bearing_m", "Bearing length", "Auflagerlänge", UnitId::Metre).range(0.0, 10000.0),
+     InputSpec::number("bed_joint_m", "Bed joint thickness", "Lagerfugendicke", UnitId::Metre).range(0.0001, 10000.0),
+     InputSpec::number("cavity_m", "Cavity width", "Schalenabstand", UnitId::Metre).range(0.0, 10000.0),
+@@ -88,7 +87,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("m_hm_nm", "Moment at mid-height from the horizontal load", "Moment in Wandmitte aus Horizontallast", UnitId::NewtonMetre),
+     InputSpec::number("m_mid_nm", "Bending moment at mid-height", "Biegemoment in Wandmitte", UnitId::NewtonMetre),
+     InputSpec::number("m_top_nm", "Bending moment at the top", "Biegemoment am Kopf", UnitId::NewtonMetre),
+-    InputSpec::choice("material", "Unit material", "Steinmaterial", &[InputChoice::new("clay", "Clay", "Ziegel"), InputChoice::new("calcium_silicate", "Calcium silicate", "Kalksandstein"), InputChoice::new("concrete", "Concrete", "Beton"), InputChoice::new("aac", "Autoclaved aerated concrete", "Porenbeton")]).example_text("clay"),
++    InputSpec::choice("material", "Unit material", "Steinmaterial", &[InputChoice::new("clay", "Clay", "Ziegel"), InputChoice::new("calcium_silicate", "Calcium silicate", "Kalksandstein"), InputChoice::new("concrete", "Concrete", "Beton"), InputChoice::new("aerated", "Autoclaved aerated concrete", "Porenbeton")]).example_text("clay"),
+     InputSpec::choice("mortar", "Mortar type", "Mörtelart", &[InputChoice::new("gp", "General purpose mortar", "Normalmörtel"), InputChoice::new("tl", "Thin layer mortar", "Dünnbettmörtel"), InputChoice::new("lw", "Lightweight mortar", "Leichtmörtel")]).example_text("gp"),
+     InputSpec::number("mu_fi", "Fire load level μ_fi", "Brandlastgrad μ_fi", UnitId::One).range(0.0, 1000.0),
+     InputSpec::number("n_bot_n", "Axial force at the bottom", "Normalkraft am Fuß", UnitId::Newton),
+@@ -125,7 +124,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("sigma_pa", "Compressive stress σ", "Druckspannung σ", UnitId::Pascal),
+     InputSpec::number("sigma_s_pa", "Reinforcement stress σ_s", "Bewehrungsspannung σ_s", UnitId::Pascal),
+     InputSpec::number("simplified", "Simplified method (1) or not (0)", "Vereinfachtes Verfahren (1) oder nicht (0)", UnitId::One),
+-    InputSpec::choice("situation", "Design situation", "Bemessungssituation", &[InputChoice::new("persistent", "Persistent", "Ständig"), InputChoice::new("transient", "Transient", "Vorübergehend"), InputChoice::new("accidental", "Accidental", "Außergewöhnlich")]).example_text("persistent"),
++    InputSpec::choice("situation", "Design situation", "Bemessungssituation", &[InputChoice::new("persistent", "Persistent", "Ständig"), InputChoice::new("transient", "Transient", "Vorübergehend"), InputChoice::new("accidental", "Accidental", "Außergewöhnlich"), InputChoice::new("seismic", "Seismic", "Erdbeben")]).example_text("persistent"),
+     InputSpec::number("span_m", "Span", "Stützweite", UnitId::Metre).range(0.001, 10000.0),
+     InputSpec::number("spacing_m", "Movement joint spacing", "Dehnfugenabstand", UnitId::Metre).range(0.001, 10000.0),
+     InputSpec::number("stiff_len_m", "Length of the stiffening wall", "Länge der aussteifenden Wand", UnitId::Metre).range(0.0, 10000.0),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs
+index 82ebb29..1a7b400 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs
+@@ -139,17 +139,18 @@ impl Case {
+         match self.s("material")? {
+             "clay" => Ok(UnitMaterial::Clay),
+             "calcium_silicate" => Ok(UnitMaterial::CalciumSilicate),
+-            "aerated" | "aac" => Ok(UnitMaterial::Aerated),
++            "aerated" => Ok(UnitMaterial::Aerated),
+             "concrete" => Ok(UnitMaterial::Concrete),
+             other => Err(format!("unknown material {other}")),
+         }
+     }
+     pub fn group(&self) -> Result<UnitGroup, String> {
+         Ok(match self.n("group")? as u8 {
++            1 => UnitGroup::Group1,
+             2 => UnitGroup::Group2,
+             3 => UnitGroup::Group3,
+             4 => UnitGroup::Group4,
+-            _ => UnitGroup::Group1,
++            other => return Err(format!("unknown group {other}")),
+         })
+     }
+     pub fn mortar(&self) -> Result<MortarType, String> {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧪️materials/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧪️materials/🦀️.rs
+index 14965d6..bb939e4 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧪️materials/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧪️materials/🦀️.rs
+@@ -53,7 +53,11 @@ fn m03(c: &Case) -> R {
+     let class_mpa = class / 1e6;
+     let mortar_class = [MortarClass::M1, MortarClass::M2_5, MortarClass::M5, MortarClass::M10, MortarClass::M15, MortarClass::M20].into_iter().rev().find(|m| m.f_m_mpa() <= class_mpa + 1e-9).unwrap_or(MortarClass::M1);
+     let fvk0 = f_vk0_mpa(c.annex, c.material()?, c.mortar()?, mortar_class) * 1e6;
+-    let unfilled = c.s("head_joint")? == "unfilled";
++    let unfilled = match c.s("head_joint")? {
++        "filled" => false,
++        "unfilled" => true,
++        other => return Err(format!("unknown head_joint {other}")),
++    };
+     let base = if unfilled { 0.5 * fvk0 } else { fvk0 };
+     let raw = base + 0.4 * sigma.max(0.0);
+     let cap = f_vlt_mpa(c.annex, group, fb / 1e6, sigma / 1e6) * 1e6;
+@@ -119,17 +123,25 @@ fn m06(c: &Case) -> R {
+ }
+ 
+ fn m07(c: &Case) -> R {
+-    let accidental = matches!(c.s("situation")?, "accidental" | "transient" | "seismic");
++    let situation = match c.s("situation")? {
++        "persistent" => DesignSituation::Persistent,
++        "transient" => DesignSituation::Transient,
++        "accidental" => DesignSituation::Accidental,
++        "seismic" => DesignSituation::Seismic,
++        other => return Err(format!("unknown situation {other}")),
++    };
+     let class = match c.n("class")? as u8 {
++        1 => MasonryClass::Class1,
+         2 => MasonryClass::Class2,
+         3 => MasonryClass::Class3,
+         4 => MasonryClass::Class4,
+         5 => MasonryClass::Class5,
+-        _ => MasonryClass::Class1,
++        other => return Err(format!("unknown class {other}")),
+     };
+-    let gamma = if c.de() { class.gamma_m_de(accidental) } else { class.gamma_m_en() };
++    let params = AnnexParams::for_document(c.annex, class, situation);
++    let gamma = params.gamma_m();
+     Ok(vec![
+-        Outcome::info(QuantityKind::Dimensionless, "gamma-m", "γ_M of masonry", "γ_M Mauerwerk", gamma, format!("γ_M={gamma:.2} ({}{})", if c.de() { "NA-DE" } else { "EN" }, if accidental { "; reduced situation" } else { "" })).basis(&["ndp.en1996.m07.gamma"]),
++        Outcome::info(QuantityKind::Dimensionless, "gamma-m", "γ_M of masonry", "γ_M Mauerwerk", gamma, format!("γ_M={gamma:.2} ({}{})", if c.de() { "NA-DE" } else { "EN" }, if c.de() && params.reduced { "; reduced situation" } else { "" })).basis(&["ndp.en1996.m07.gamma"]),
+         Outcome::info(QuantityKind::Dimensionless, "gamma-s", "γ_S of reinforcement", "γ_S Bewehrung", gamma_s(c.annex), format!("γ_S={}", gamma_s(c.annex))).basis(&["ndp.en1996.m07.gamma"]),
+         Outcome::info(QuantityKind::Dimensionless, "gamma-m-fire", "γ_M in fire", "γ_M im Brandfall", 1.0, "γ_M,fi=1.0".into()).basis(&["ndp.en1996.m07.gamma"]),
+     ])
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🦀️.rs
+index 58c3a4c..53991f8 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🦀️.rs
+@@ -228,7 +228,12 @@ fn cross_checks(annex: AnnexChoice, masonry_class: MasonryClass, default_situati
+     let t_path = wall_path(wall, "thicknessM");
+     let bound = |suffix: &str| Case::new(&format!("{}{suffix}", wall.id), annex).bound(&wall.id, &t_path, loc(&wall.label_en, &wall.label_de)).with_path("t_m", &t_path).advisory();
+     let (f_d, hef, l_net) = (f_k / gamma_m, h_ef_m(wall), (area_m2(wall) / wall.thickness_m.max(1e-9)).max(1e-9));
+-    let situation = if matches!(default_situation, DesignSituation::Accidental) { "accidental" } else { "persistent" };
++    let situation = match default_situation {
++        DesignSituation::Persistent => "persistent",
++        DesignSituation::Transient => "transient",
++        DesignSituation::Accidental => "accidental",
++        DesignSituation::Seismic => "seismic",
++    };
+     let mut out: Vec<(&'static str, Case)> = vec![
+         ("M-03", bound(".shear-strength").cites(effect_reads).with_n("fb_pa", f_b_normalised_pa(wall)).with_n("fm_pa", f_m_mpa(wall) * 1e6).with_n("sigma_pa", sigma_min).with_s("head_joint", HEAD_JOINTS).with_s("material", material_key(wall.unit_material)).with_s("mortar", mortar_key(wall.mortar_type)).with_n("group", group_number(wall.unit_group))),
+         ("M-07", bound(".partial-factors").with_n("class", class_number(masonry_class)).with_s("situation", situation)),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🧰️members/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🧰️members/🦀️.rs
+index 8c470f3..456572e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🧰️members/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🧮️document-cases/🧰️members/🦀️.rs
+@@ -186,9 +186,7 @@ pub(super) fn member_cases(annex: AnnexChoice, default_situation: DesignSituatio
+                 .with_n("l_m", l)
+                 .with_n("t_m", t)
+                 .with_n("fvk_pa", fvk)
+-                .with_n("gamma_m", gamma_m)
+-                .with_n("fd_pa", f_d)
+-                .with_n("n_ed_n", g.n_min),
++                .with_n("gamma_m", gamma_m),
+         ));
+     }
+     let with_strength = |case: Case| {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs
+index 2f586c7..68131fa 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs
+@@ -30,7 +30,7 @@ pub(super) const ENTRIES: &[Entry] = &[
+     Entry { id: "M-40", part: "EN 1996-1-1", clause: "6.6.1, 6.6.2", en: "Reinforced masonry in bending", de: "Bewehrtes Mauerwerk auf Biegung", inputs: &["b_m", "d_m", "as_m2", "fyd_pa", "fd_pa", "m_ed_nm"], eval: m40 },
+     Entry { id: "M-41", part: "EN 1996-1-1", clause: "6.7.2", en: "Reinforced masonry in shear", de: "Bewehrtes Mauerwerk auf Querkraft", inputs: &["b_m", "d_m", "fvk_pa", "fd_pa", "asw_m2", "s_m", "fyd_pa", "v_ed_n", "av_m", "gamma_m"], eval: m41 },
+     Entry { id: "M-42", part: "EN 1996-1-1", clause: "6.7", en: "Deep beams and M-N interaction of reinforced walls", de: "Wandträger und M-N-Interaktion bewehrter Wände", inputs: &["b_m", "l_m", "h_m", "m_ed_nm", "n_ed_n", "fd_pa", "fyd_pa", "bar_y_m", "bar_a_m2"], eval: m42 },
+-    Entry { id: "M-43", part: "EN 1996-1-1", clause: "8.7", en: "Confined masonry", de: "Eingefasstes Mauerwerk", inputs: &["col_a_m2", "col_min_m", "col_as_m2", "col_spacing_m", "beam_a_m2", "v_ed_n", "l_m", "t_m", "fvk_pa", "gamma_m", "fd_pa", "n_ed_n"], eval: m43 },
++    Entry { id: "M-43", part: "EN 1996-1-1", clause: "8.7", en: "Confined masonry", de: "Eingefasstes Mauerwerk", inputs: &["col_a_m2", "col_min_m", "col_as_m2", "col_spacing_m", "v_ed_n", "l_m", "t_m", "fvk_pa", "gamma_m"], eval: m43 },
+     Entry { id: "M-44", part: "EN 1996-1-1", clause: "3.4, 6.8", en: "Prestressed masonry", de: "Vorgespanntes Mauerwerk", inputs: &["p0_n", "ap_m2", "fpk_pa", "ep_pa", "e_pa", "phi_inf", "eps_cs", "rho_relax", "a_m2", "n_ed_n", "fd_pa", "fxk1_pa", "z_m3", "gamma_m"], eval: m44 },
+     Entry { id: "M-50", part: "EN 1996-1-1", clause: "8.5.2.3", en: "Wall ties in cavity walls", de: "Drahtanker in zweischaligen Wänden", inputs: &["n_per_m2", "cavity_m", "h_wall_m", "w_ed_pa", "t1_m", "t2_m", "tie_rd_n"], eval: m50 },
+     Entry { id: "M-51", part: "EN 1996-1-1", clause: "8.5.1", en: "Wall-floor anchors and ring beams", de: "Wand-Decken-Anker und Ringbalken", inputs: &["w_ed_pa", "h_trib_m", "s_anchor_m", "anchor_rk_n", "ring_tie_n", "gamma_m"], eval: m51 },
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs
+index 9bcdf97..cf7081c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs
+@@ -76,7 +76,11 @@ pub fn bracing_distribution(c: &Case) -> Result<Bracing, String> {
+     let stiffness: Vec<f64> = (0..n).map(|i| 1.0 / (h.powi(3) / (3.0 * e_mod * t[i] * l[i].powi(3) / 12.0) + h / (0.4 * e_mod * l[i] * t[i]))).collect();
+     let sum_k: f64 = stiffness.iter().sum();
+     let centre = stiffness.iter().zip(x).map(|(k, x)| k * x).sum::<f64>() / sum_k;
+-    let flexible = c.s("diaphragm")? == "flexible";
++    let flexible = match c.s("diaphragm")? {
++        "rigid" => false,
++        "flexible" => true,
++        other => return Err(format!("unknown diaphragm {other}")),
++    };
+     let eccentricity = if flexible { 0.0 } else { c.n("e0_m")? + 0.05 * c.n("b_m")? };
+     let torsion = v_ed * eccentricity;
+     let j: f64 = stiffness.iter().zip(x).map(|(k, x)| k * (x - centre).powi(2)).sum();
+@@ -146,7 +150,8 @@ fn m30(c: &Case) -> R {
+     let m_ed = match c.s("support")? {
+         "cantilever" => w * h * h / 2.0,
+         "fixed" => w * h * h / 12.0,
+-        _ => w * h * h / 8.0,
++        "pinned" | "simple" => w * h * h / 8.0,
++        other => return Err(format!("unknown support {other}")),
+     };
+     let z = t * t / 6.0;
+     let m_rd = (fxd1 + sigma) * z;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️masonry-formulas/📏️factors-and-geometry/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️masonry-formulas/📏️factors-and-geometry/🦀️.rs
+index b787175..eebec7f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️masonry-formulas/📏️factors-and-geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️masonry-formulas/📏️factors-and-geometry/🦀️.rs
+@@ -16,12 +16,18 @@ impl AnnexParams {
+             annex,
+             masonry_class,
+             reduced: match design_situation {
+-                DesignSituation::Persistent => false,
+-                DesignSituation::Transient | DesignSituation::Accidental | DesignSituation::Seismic => true,
++                DesignSituation::Persistent | DesignSituation::Transient | DesignSituation::Seismic => false,
++                DesignSituation::Accidental => true,
+             },
+         }
+     }
+ 
++    /// 🏋️ The parameters of one load case: an accidental or seismic load case brings its own situation, a persistent or transient one takes that of the document.
++    pub fn for_load_case(annex: AnnexChoice, masonry_class: MasonryClass, default_situation: DesignSituation, lc: &WallLoadCase) -> Self {
++        let own = DesignSituation::from(lc.design_situation);
++        Self::for_document(annex, masonry_class, if matches!(own, DesignSituation::Persistent | DesignSituation::Transient) { default_situation } else { own })
++    }
++
+     pub fn gamma_m(self) -> f64 {
+         match self.annex {
+             AnnexChoice::En => self.masonry_class.gamma_m_en(),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+index 3040059..be77874 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -299,7 +299,7 @@ fn perturbing_active_check_inputs_changes_the_report() {
+                     } else if path.ends_with("masonryClass") {
+                         if s == "Class1" { "Class3" } else { "Class1" }.to_string()
+                     } else if path.ends_with("designSituation") {
+-                        if s == "Persistent" { "Transient" } else if s == "persistent" { "transient" } else { "Persistent" }.to_string()
++                        if s == "Persistent" { "Accidental" } else if s == "persistent" { "accidental" } else { "Persistent" }.to_string()
+                     } else if path.ends_with("wallType") {
+                         if s == "LoadBearing" { "Shear" } else { "LoadBearing" }.to_string()
+                     } else if path.ends_with("unitMaterial") {
+@@ -671,19 +671,48 @@ fn reliability_class_of_the_document_reaches_the_evaluation() {
+     assert!(utilisation(&rc3) > utilisation(&rc2));
+ }
+ 
++/// 🏗️ Only an accidental situation takes the smaller partial factor of the German annex: a transient or seismic one, for which no smaller factor is confirmed in the standard, takes the factor of the masonry class, for the document and for a load case.
+ #[test]
+-fn seismic_takes_the_accidental_gamma_m_in_the_german_annex_and_the_class_value_in_the_en_annex() {
+-    for class in [MasonryClass::Class1, MasonryClass::Class4] {
+-        let seismic = AnnexParams::for_document(AnnexChoice::De, class, DesignSituation::Seismic);
+-        let accidental = AnnexParams::for_document(AnnexChoice::De, class, DesignSituation::Accidental);
+-        assert!((seismic.gamma_m() - 1.3).abs() < 1e-12);
+-        assert_eq!(seismic.gamma_m_ndp(), accidental.gamma_m_ndp());
+-        let transient = AnnexParams::for_document(AnnexChoice::De, class, DesignSituation::Transient);
+-        assert!((transient.gamma_m() - 1.3).abs() < 1e-12);
+-        assert_eq!(transient.gamma_m_ndp(), accidental.gamma_m_ndp());
+-        let persistent = AnnexParams::for_document(AnnexChoice::En, class, DesignSituation::Persistent);
+-        assert!((AnnexParams::for_document(AnnexChoice::En, class, DesignSituation::Seismic).gamma_m() - persistent.gamma_m()).abs() < 1e-12);
++fn only_an_accidental_situation_takes_the_smaller_partial_factor() {
++    for annex in [AnnexChoice::En, AnnexChoice::De] {
++        for class in [MasonryClass::Class1, MasonryClass::Class2, MasonryClass::Class3, MasonryClass::Class4, MasonryClass::Class5] {
++            let factor = |situation| {
++                let params = AnnexParams::for_document(annex, class, situation);
++                (params.gamma_m().to_bits(), params.gamma_m_ndp())
++            };
++            let persistent = factor(DesignSituation::Persistent);
++            assert_eq!(persistent.1, class.gamma_m_id());
++            assert_eq!((factor(DesignSituation::Transient), factor(DesignSituation::Seismic)), (persistent, persistent));
++        }
++        let accidental = AnnexParams::for_document(annex, MasonryClass::Class4, DesignSituation::Accidental).gamma_m();
++        assert!((accidental - if annex == AnnexChoice::De { 1.3 } else { 2.2 }).abs() < 1e-12, "{accidental}");
+     }
++    let rows = |document: DesignSituation, load_case: LoadCaseSituation| {
++        let mut doc = En1996Snapshot::compliant_clay_wall();
++        doc.annex = AnnexChoice::De;
++        doc.design_situation = document;
++        doc.walls[0].load_cases.iter_mut().for_each(|lc| lc.design_situation = load_case);
++        evaluate(&doc).checks.iter().filter(|check| check.id.starts_with("en1996.6.") || check.id.starts_with("en1996.3.")).map(|check| (check.id.clone(), check.utilization.to_bits())).collect::<Vec<_>>()
++    };
++    let persistent = rows(DesignSituation::Persistent, LoadCaseSituation::Persistent);
++    assert!(!persistent.is_empty());
++    assert_eq!(rows(DesignSituation::Transient, LoadCaseSituation::Persistent), persistent);
++    assert_eq!(rows(DesignSituation::Persistent, LoadCaseSituation::Transient), persistent);
++    assert_eq!(rows(DesignSituation::Seismic, LoadCaseSituation::Persistent), persistent);
++    assert_ne!(rows(DesignSituation::Accidental, LoadCaseSituation::Persistent), persistent);
++}
++
++/// 🌍️ A seismic load case with a concentrated load: the resistance takes the class factor 1.5 instead of 1.3, so the utilisation is that of the accidental situation times 1.5/1.3.
++#[test]
++fn a_seismic_load_case_takes_the_class_factor_in_the_wall_check() {
++    let utilisation = |situation: LoadCaseSituation| {
++        let mut doc = wall_with_beam(100_000.0, ConcentratedAction::Permanent);
++        doc.annex = AnnexChoice::De;
++        doc.masonry_class = MasonryClass::Class1;
++        doc.walls[0].load_cases[0].design_situation = situation;
++        first_check(&evaluate(&doc), "en1996.6.1.3.concentrated.").utilization
++    };
++    assert!((utilisation(LoadCaseSituation::Seismic) / utilisation(LoadCaseSituation::Accidental) - 1.5 / 1.3).abs() < 1e-9);
+ }
+ 
+ fn wall_with_beam(force_n: f64, action: ConcentratedAction) -> En1996Snapshot {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+index 889dc36..7a9ad23 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+@@ -352,6 +352,48 @@ fn no_design_case_hides_a_default() {
+     assert!(asked > 150 && removed > 200, "{asked} asked, {removed} removed");
+ }
+ 
++/// 🔀️ Every choice an entry offers is known to its evaluator, and a value it does not offer is refused by name: no choice falls silently into the rule of another one, and none is offered without being read.
++#[test]
++fn every_offered_choice_is_read_and_an_unknown_one_is_refused() {
++    let mut offered = 0;
++    for entry in registry() {
++        for spec in crate::checks::masonry::case_inputs::VOCABULARY.iter().filter(|spec| !spec.choices.is_empty() && entry.inputs.contains(&spec.key) && spec.applies_to(entry.id)) {
++            let cases: Vec<Case> = fixture_cases().into_iter().filter(|(id, case)| *id == entry.id && case.text.contains_key(spec.key)).map(|(_, case)| case).collect();
++            assert!(!cases.is_empty(), "{} has no fixture case with {}", entry.id, spec.key);
++            for case in cases {
++                for choice in spec.choices {
++                    if let Err(reason) = evaluate_outcomes(entry.id, &case.clone().with_s(spec.key, choice.value)) {
++                        assert!(reason.starts_with("missing input"), "{} refuses its own choice {} = {}: {reason}", entry.id, spec.key, choice.value);
++                    }
++                    offered += 1;
++                }
++                let refused = evaluate_outcomes(entry.id, &case.clone().with_s(spec.key, "not-offered")).err();
++                assert!(refused.as_ref().is_some_and(|reason| reason.contains("not-offered")), "{} does not refuse an unknown {}: {refused:?}", entry.id, spec.key);
++            }
++        }
++    }
++    assert!(offered > 40, "{offered}");
++}
++
++/// 🏗️ The support and situation choices with their values by hand: a cantilever carries w h²/2 and allows l/d 7, a transient or seismic situation keeps the factor of the class; a class or group outside the table is refused instead of taking the first row.
++#[test]
++fn support_and_situation_choices_take_their_own_values() {
++    let fixture = |id: &str| fixture_cases().into_iter().find(|(entry, _)| *entry == id).expect("fixture").1;
++    let outcome = |id: &str, case: &Case, key: &str| evaluate_outcomes(id, case).unwrap_or_else(|reason| panic!("{id}: {reason}")).into_iter().find(|row| row.key == key).expect("outcome");
++    let (span, wall, factor) = (fixture("M-61"), fixture("M-30"), fixture("M-07"));
++    for (support, moment) in [("cantilever", 3630.0), ("pinned", 907.5), ("simple", 907.5), ("fixed", 605.0)] {
++        close(outcome("M-30", &wall.clone().with_s("support", support), "m-rd").demand, moment, 1e-9, support);
++    }
++    for (support, limit) in [("cantilever", 7.0), ("simple", 20.0), ("continuous", 26.0)] {
++        close(outcome("M-61", &span.clone().with_s("support", support), "l-over-d").capacity, limit, 1e-9, support);
++    }
++    for (situation, gamma) in [("persistent", 1.7), ("transient", 1.7), ("accidental", 1.3), ("seismic", 1.7)] {
++        close(outcome("M-07", &factor.clone().with_s("situation", situation), "gamma-m").capacity, gamma, 1e-9, situation);
++    }
++    assert!(evaluate_outcomes("M-07", &factor.with_n("class", 7.0)).is_err());
++    assert!(evaluate_outcomes("M-02", &fixture("M-02").with_n("group", 0.0)).is_err());
++}
++
+ /// ⚖️ The member cases take the partial factor of the execution class of the document, not that of class 1.
+ #[test]
+ fn the_member_cases_follow_the_masonry_class() {
+@@ -488,7 +530,7 @@ pub(super) fn fixture_cases() -> Vec<(&'static str, Case)> {
+         ("M-81", Case::new("a", de).with_n("t_m", 0.175).with_n("hef_m", 2.0).with_n("span_m", 5.0).with_n("fk_pa", 4e6).with_n("gamma_m", 1.5).with_n("n_ed_n", 300e3).with_n("ab_m2", 0.02).with_n("a_m2", 0.1).with_n("ned_c_n", 80e3)),
+         ("M-82", Case::new("a", de).with_n("lc_m", 0.25).with_n("t_m", 0.175).with_n("sigma_d_pa", 0.3e6).with_n("fvk0_pa", 0.2e6).with_n("gamma_m", 1.5).with_n("v_ed_n", 60e3)),
+         ("M-83", Case::new("a", de).with_n("t_m", 0.115).with_n("h_m", 2.75).with_n("w_ed_pa", 1200.0).with_n("fxk1_pa", 0.1e6).with_n("gamma_m", 1.5).with_n("basement", 1.0).with_n("he_m", 2.0).with_n("rho_e_n_m3", 18e3).with_n("n_min_n", 10e3).with_n("n_max_n", 100e3).with_n("fd_pa", 3e6).with_n("sigma_d_pa", 0.0)),
+-        ("M-90", Case::new("a", de).with_n("t_m", 0.1).with_n("rei", 120.0).with_s("material", "aerated").with_n("group", 2.0).with_s("mortar", "tl").with_n("mu_fi", 0.9).with_n("plaster_m", 0.0)),
++        ("M-90", Case::new("a", de).with_n("t_m", 0.1).with_n("rei", 120.0).with_s("material", "aerated").with_n("mu_fi", 0.9).with_n("plaster_m", 0.0)),
+         ("M-91", Case::new("a", en).with_n("t_m", 0.24).with_n("l_m", 1.0).with_n("a_theta_m", 0.05).with_n("k_theta", 0.5).with_n("fd_pa", 4e6).with_n("n_ed_fi_n", 400e3).with_n("phi", 1.0)),
+         ("M-95", Case::new("a", en).with_s("system", "confined").with_n("q", 3.5)),
+     ]

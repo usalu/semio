@@ -1,0 +1,5 @@
+# Spatial Fill Remaining and waiting pins
+
+Fill Remaining counts the union of placed and reserved copy keys for its preflight. It retains the existing pinned warm start and bulk exclusion call. After the exclusions are installed it now checks whether every eligible copy has already been packed before requesting another solver step; excluded waiting pins remain represented in the engine's unplaced list. Linked geometry construction and refusal behavior remain unchanged for jobs with eligible copies.
+
+The language-neutral fixture covers an entirely reserved roster, one eligible copy beside a reservation, and an already-filled warm roster with a reservation. The native editor regression is added but was not run. An independent SQLite check passed the three eligibility vectors; parser checks passed for the operation and test, and a source check confirmed bulk exclusions, warm freezing, and the pre-step termination ordering. These checks do not prove mounted solver behavior or runtime performance.

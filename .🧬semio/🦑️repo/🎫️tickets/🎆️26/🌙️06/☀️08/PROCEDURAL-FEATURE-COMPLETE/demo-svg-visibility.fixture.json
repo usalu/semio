@@ -1,0 +1,55 @@
+{
+  "height": 10,
+  "margin": 16,
+  "cases": [
+    {
+      "name": "baseline black outline",
+      "width": 30,
+      "paint": "fill=\"none\" stroke=\"#000000\" stroke-width=\"1\"",
+      "group": "matrix(1,0,0,1,16,16)",
+      "valid": true
+    },
+    {
+      "name": "edited black outline",
+      "width": 34,
+      "paint": "fill=\"none\" stroke=\"#000000\" stroke-width=\"1\"",
+      "group": "matrix(1,0,0,1,16,16)",
+      "valid": true
+    },
+    {
+      "name": "no paint",
+      "width": 30,
+      "paint": "fill=\"none\" stroke=\"none\"",
+      "group": "matrix(1,0,0,1,16,16)",
+      "valid": false
+    },
+    {
+      "name": "hidden path",
+      "width": 30,
+      "paint": "fill=\"none\" stroke=\"#000000\" stroke-width=\"1\" display=\"none\"",
+      "group": "matrix(1,0,0,1,16,16)",
+      "valid": false
+    },
+    {
+      "name": "transparent stroke",
+      "width": 30,
+      "paint": "fill=\"none\" stroke=\"#000000\" stroke-width=\"1\" stroke-opacity=\"0\"",
+      "group": "matrix(1,0,0,1,16,16)",
+      "valid": false
+    },
+    {
+      "name": "moved outside page",
+      "width": 30,
+      "paint": "fill=\"none\" stroke=\"#000000\" stroke-width=\"1\"",
+      "group": "matrix(1,0,0,1,200,200)",
+      "valid": false
+    },
+    {
+      "name": "filled rectangle",
+      "width": 30,
+      "paint": "fill=\"#000000\" stroke=\"#000000\" stroke-width=\"1\"",
+      "group": "matrix(1,0,0,1,16,16)",
+      "valid": false
+    }
+  ]
+}

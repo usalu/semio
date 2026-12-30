@@ -22,5 +22,5 @@
       "contents": "data:model/stl;base64,c29saWQgbWVzaAplbmRzb2xpZCBtZXNoCg=="
     }
   ],
-  "bound": { "maximumBytes": 3, "name": "bounded.obj", "oversized": "large.obj", "octets": [0, 128, 255] }
+  "bound": { "maximumBytes": 3, "name": "bounded.obj", "mediaType": "application/x-fixture", "oversized": "large.obj", "octets": [0, 128, 255] }
 }

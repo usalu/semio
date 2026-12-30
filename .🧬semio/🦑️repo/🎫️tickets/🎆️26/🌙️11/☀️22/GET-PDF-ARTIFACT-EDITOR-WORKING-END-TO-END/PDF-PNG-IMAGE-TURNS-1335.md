@@ -1,0 +1,14 @@
+# Paced PNG image compositing
+
+After the existing PNG decode succeeds, export retains the raster, clip masks and affine geometry and composites at most 16,384 image cells per turn. The page draft advances its layer cursor only after finishing that image. Cancellation is checked by the existing retained export command before the next turn. Synchronous page drawing uses the same sampler and painter to completion. The change does not add JPEG to the working export path or split base64/decode, large mask generation, color conversion, or PNG compression.
+
+- The old page-draft extraction finished the fake image in its first 3-cell turn. The updated draft elected to yield, prepared the image once, and consumed all nine modeled cells over subsequent calls. The same test kept output cleanup and localized capacity/image/complexity faults green (`20261228T133138171Z-12486-5hmn4g`, `20261228T133449432Z-29219-1nerjv`).
+- The actual mounted painter matched the former affine renderer bit for bit over twelve combinations of span budget, ordinary alpha and multiply blending, including a zero-budget pause and an idempotent terminal call (`20261228T133406606Z-25547-vzazez`). The independent Python compositing reference passed four clip/alpha cases (`20261228T132933916Z-95768-6wf8tn`). The extracted image sampler also matched all 8,192 randomized comparisons and five independent premultiplied samples.
+- The package facade reexports the paint owner through the existing paint crate. The actual linked PNG job and browser downloads still await the fresh release artifact.
+- At 13:28 UTC the published Pages build returned HTTP 200 and matched the clean installed checkout (`20261228T132850976Z-88767-1e5zxi`). At 13:34 UTC the release remained in local admission, without Cargo compile markers, site, capture or seal (`20261228T133449434Z-29220-98b4t8`).
+
+## RGBA color conversion
+
+The next stage converts up to 262,144 page colors per export turn. It reserves the final RGBA backing fallibly, keeps input ownership until conversion completes, and does not hand a partial raster to the encoder. Synchronous page thumbnails still complete the exact same conversion in one call. The old harness had no resumable color owner (`20261228T133639485Z-39133-qld6xg`). The mounted control passed the SQLite quantization oracle, exact border/output bytes, allocation refusal, one-cell turns, zero budget and partial-output refusal (`20261228T133738372Z-44173-jwf18b`). The actual export controller's narrow extraction passed its preparation, image pacing, color-stage and failure controls (`20261228T133738415Z-44174-ozvb3e`). PNG compression is still synchronous.
+
+In a local optimized isolated benchmark a 16,384-cell image painter turn took 3.38 ms median and 4.06 ms maximum over twenty runs (`20261228T133738352Z-44176-8fz20i`). This does not measure browser or total export time. The linked release still has no browser artifact (`20261228T133738448Z-44175-f30w4s`).

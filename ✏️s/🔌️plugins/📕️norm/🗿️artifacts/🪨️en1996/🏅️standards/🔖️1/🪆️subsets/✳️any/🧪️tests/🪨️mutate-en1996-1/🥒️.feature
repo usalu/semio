@@ -193,6 +193,7 @@ Feature: Apply every typed EN 1996 mutation against an independent Python implem
       | change-opening-position            | 🪟change-opening-position           | ✅apply  |
       | change-concentrated-position       | 📍️change-concentrated-position     | ✅apply  |
       | change-concentrated-distance-a1    | 📏change-concentrated-distance-a1   | ✅apply  |
+      | change-concentrated-action         | 🏷️change-concentrated-action        | ✅apply  |
       | insert-case                        | ➕️insert-case                        | ✅apply  |
       | remove-case                        | ➖️remove-case                        | ✅apply  |
       | change-case-number                    | 🔢️change-case-number                    | ✅apply  |
@@ -349,6 +350,7 @@ Feature: Apply every typed EN 1996 mutation against an independent Python implem
       | change-opening-position            | 🪟change-opening-position           | ✅apply  |
       | change-concentrated-position       | 📍️change-concentrated-position     | ✅apply  |
       | change-concentrated-distance-a1    | 📏change-concentrated-distance-a1   | ✅apply  |
+      | change-concentrated-action         | 🏷️change-concentrated-action        | ✅apply  |
       | insert-case                        | ➕️insert-case                        | ✅apply  |
       | remove-case                        | ➖️remove-case                        | ✅apply  |
       | change-case-number                    | 🔢️change-case-number                    | ✅apply  |

@@ -70,3 +70,21 @@ pub async fn dispatch(app: &mut NormApp, command: En1994Command) -> InvocationRe
 pub async fn render(app: &mut NormApp, body_key: &str) -> String {
     semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
 }
+
+/// ⏳️ Whether a rendered checks tree still shows the pending evaluation row.
+pub fn is_pending(rendered: &str) -> bool {
+    rendered.contains("norm-checks.summary.pending")
+}
+
+/// 🔂️ Repaints `body_key` until the live evaluation behind it has settled; bounded, so a stuck evaluation fails the caller instead of hanging it.
+pub async fn render_settled(app: &mut NormApp, body_key: &str) -> String {
+    let mut rendered = render(app, body_key).await;
+    for _ in 0..600 {
+        if !is_pending(&rendered) {
+            return rendered;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        rendered = render(app, body_key).await;
+    }
+    panic!("the evaluation behind {body_key} did not settle: {rendered}")
+}

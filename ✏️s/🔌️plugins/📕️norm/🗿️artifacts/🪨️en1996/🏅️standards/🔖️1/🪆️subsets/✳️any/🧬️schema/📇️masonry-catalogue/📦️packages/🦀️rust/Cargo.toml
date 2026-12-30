@@ -21,3 +21,6 @@ semio-s-artifact-norm-en1996-masonry-tables = { workspace = true }
 semio-s-artifact-norm-en1996-model = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }
 semio-s-plugin-norm-mechanics = { workspace = true }
+
+[dev-dependencies]
+semio-s-plugin-norm-compliance = { workspace = true, features = ["test-support"] }

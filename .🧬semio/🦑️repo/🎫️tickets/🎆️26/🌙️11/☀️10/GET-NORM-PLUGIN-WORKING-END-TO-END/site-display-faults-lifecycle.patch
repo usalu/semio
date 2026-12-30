@@ -1,0 +1,37 @@
+--- a/🏢️semio-tech/📕️norms/🪧️brand.ts
++++ b/🏢️semio-tech/📕️norms/🪧️brand.ts
+@@ -27,6 +27,9 @@
+   return { title: texts.title, steps: texts.steps.map(([id, title, body]) => ({ id, title, body, introduce: null, show: [], placement: "center", interactions: [], ordered: false, logos: [], demonstrations: [] })) };
+ }
+ 
++/** 🧠️ One pristine norm stays mounted at a time, because every norm core holds about 1 GB (edited ones are kept), and nothing boots unasked. */
++export const NORMS_LIFECYCLE = { budget: 1, warmStartMs: 2 ** 31 - 1, warmIntervalMs: 2 ** 31 - 1, suspendIdleMs: 2 * 60_000 } as const;
++
+ /** 🔢️ How many norms the landing offers, in the explicitly supplied locale. */
+ export function normsAppCount(locale: ShellLocale, count: number): string {
+   return `${count} ${{ en: count === 1 ? "norm" : "norms", de: count === 1 ? "Norm" : "Normen" }[locale]}`;
+--- a/🏢️semio-tech/📕️norms/⚛️app.tsx
++++ b/🏢️semio-tech/📕️norms/⚛️app.tsx
+@@ -8,19 +8,17 @@
+ import { NormsCores } from "./🔨️modules/⏳️core-download/⚛️.tsx";
+ import { NormsStartGuard } from "./🔨️modules/🚨️start-failure/⚛️.tsx";
+ import { NormsFooter } from "./🔨️modules/📰️notice/⚛️.tsx";
+-import { normsAppCount, normsIntroduction } from "./🪧️brand.ts";
++import { NORMS_LIFECYCLE, normsAppCount, normsIntroduction } from "./🪧️brand.ts";
+ import "./🎨️globals.css";
+ 
+-const NEVER = 2 ** 31 - 1;
+-
+-/** 📕️ One shell at a time on phones, and no unasked warm boot, because every module is a large download. */
++/** 📕️ One shell at a time and no unasked warm boot, because every module is a large download. */
+ const NORMS_PRODUCT: PlayProduct = {
+   name: { en: "semio Norms", de: "semio Normen" },
+   logoSvg: SEMIO_TECH_PLAY_LOGO_SVG,
+   introduction: normsIntroduction,
+   appCount: normsAppCount,
+   footer: (locale) => <NormsFooter locale={locale} />,
+-  lifecycle: (mobile) => ({ budget: mobile ? 1 : 4, warmStartMs: NEVER, warmIntervalMs: NEVER, suspendIdleMs: 2 * 60_000 }),
++  lifecycle: () => NORMS_LIFECYCLE,
+ };
+ 
+ /** 🔌️ The same pane with the hub switched off: the published site has no server to sign in to. Stable per pane, so the shell's memos hold. */

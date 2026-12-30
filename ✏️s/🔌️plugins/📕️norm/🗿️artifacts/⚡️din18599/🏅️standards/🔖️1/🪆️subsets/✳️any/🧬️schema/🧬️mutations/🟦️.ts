@@ -40,6 +40,9 @@ import { type ChangeZoneOccupancyProfile, parseChangeZoneOccupancyProfile } from
 import { type ChangeZoneFanSchedule, parseChangeZoneFanSchedule } from "./🌀change-zone-fan-schedule/🧬️schema/🟦️.ts";
 import { type ChangeZoneFacadeDaylight, parseChangeZoneFacadeDaylight } from "./☀️change-zone-facade-daylight/🧬️schema/🟦️.ts";
 import { type ChangeZoneLightingRoomIndex, parseChangeZoneLightingRoomIndex } from "./💡️change-zone-lighting-room-index/🧬️schema/🟦️.ts";
+import { type ChangeConstructionState, parseChangeConstructionState } from "./🏗️change-construction-state/🧬️schema/🟦️.ts";
+import { type ChangeStatedZero, parseChangeStatedZero } from "./0️⃣️change-stated-zero/🧬️schema/🟦️.ts";
+import { parseRemoveStatedZero, type RemoveStatedZero } from "./🕳️remove-stated-zero/🧬️schema/🟦️.ts";
 import { type ChangeZoneUsageProfile, parseChangeZoneUsageProfile } from "./🟢change-zone-usage-profile/🧬️schema/🟦️.ts";
 import { type ChangeZoneAreaM2, parseChangeZoneAreaM2 } from "./🟣change-zone-area-m2/🧬️schema/🟦️.ts";
 import { type ChangeZoneVolumeM3, parseChangeZoneVolumeM3 } from "./🟤change-zone-volume-m3/🧬️schema/🟦️.ts";
@@ -55,6 +58,9 @@ import { type InsertElement, parseInsertElement } from "./🆕insert-element/�
 export type Din18599Mutation =
   | ChangeZoneFacadeDaylight
   | ChangeZoneLightingRoomIndex
+  | ChangeConstructionState
+  | ChangeStatedZero
+  | RemoveStatedZero
   | ChangeAirTreatmentEvidence
   | ChangeThermalBridgeCorrection
   | ChangeBuildingCategory
@@ -129,6 +135,9 @@ export const parseDin18599Mutation: NormWireReader<Din18599Mutation> = normWireT
   changeZoneFanSchedule: parseChangeZoneFanSchedule,
   changeZoneFacadeDaylight: parseChangeZoneFacadeDaylight,
   changeZoneLightingRoomIndex: parseChangeZoneLightingRoomIndex,
+  changeConstructionState: parseChangeConstructionState,
+  changeStatedZero: parseChangeStatedZero,
+  removeStatedZero: parseRemoveStatedZero,
   changeZoneUsageProfile: parseChangeZoneUsageProfile,
   changeZoneOccupants: parseChangeZoneOccupants,
   changeZoneAreaM2: parseChangeZoneAreaM2,

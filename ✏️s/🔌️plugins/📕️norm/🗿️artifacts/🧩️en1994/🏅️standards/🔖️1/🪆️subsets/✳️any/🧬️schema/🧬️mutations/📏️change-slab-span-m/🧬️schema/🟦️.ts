@@ -8,4 +8,4 @@ export interface ChangeSlabSpanM {
   newSpanM: number;
 }
 
-export const parseChangeSlabSpanM: NormWireReader<ChangeSlabSpanM> = normWireObject<ChangeSlabSpanM>({ id: normWireRequired(normWireString), newSpanM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeSlabSpanM: NormWireReader<ChangeSlabSpanM> = normWireObject<ChangeSlabSpanM>({ id: normWireRequired(normWireString), newSpanM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

@@ -1,0 +1,126 @@
+{
+  "drafts": [
+    {
+      "id": "plain-red",
+      "input": "Red",
+      "current": "unsupported",
+      "candidate": "text:Red",
+      "storedKind": "text",
+      "stored": "Red"
+    },
+    {
+      "id": "quoted-red",
+      "input": "'Red",
+      "current": "unsupported",
+      "candidate": "text:Red",
+      "storedKind": "text",
+      "stored": "Red"
+    },
+    {
+      "id": "plain-green",
+      "input": "Green",
+      "current": "unsupported",
+      "candidate": "text:Green",
+      "storedKind": "text",
+      "stored": "Green"
+    },
+    {
+      "id": "blank",
+      "input": "",
+      "current": "blank",
+      "candidate": "blank",
+      "storedKind": "blank",
+      "stored": null
+    },
+    {
+      "id": "number",
+      "input": "1.5",
+      "current": "number:1.5",
+      "candidate": "number:1.5",
+      "storedKind": "number",
+      "stored": 1.5
+    },
+    {
+      "id": "boolean",
+      "input": "TRUE",
+      "current": "unsupported",
+      "candidate": "unsupported",
+      "storedKind": "boolean",
+      "stored": true
+    },
+    {
+      "id": "formula",
+      "input": "=1+1",
+      "current": "unsupported",
+      "candidate": "unsupported",
+      "storedKind": "formula",
+      "stored": "=1+1"
+    },
+    {
+      "id": "literal-number",
+      "input": "'1.5",
+      "current": "unsupported",
+      "candidate": "unsupported",
+      "storedKind": "text",
+      "stored": "1.5"
+    },
+    {
+      "id": "spaces",
+      "input": "Red Blue",
+      "current": "unsupported",
+      "candidate": "unsupported",
+      "storedKind": "text",
+      "stored": "Red Blue"
+    },
+    {
+      "id": "non-ascii",
+      "input": "Grün",
+      "current": "unsupported",
+      "candidate": "unsupported",
+      "storedKind": "text",
+      "stored": "Grün"
+    },
+    {
+      "id": "long-atom",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "current": "unsupported",
+      "candidate": "unsupported",
+      "storedKind": "text",
+      "stored": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "id": "over-command-cap",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "current": "unsupported",
+      "candidate": "unsupported",
+      "storedKind": "text",
+      "stored": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  ],
+  "refusals": [
+    {
+      "outcome": "not-applicable",
+      "code": "ok"
+    },
+    {
+      "outcome": "accept",
+      "code": "ok"
+    },
+    {
+      "outcome": "no-alert",
+      "code": "ok"
+    },
+    {
+      "outcome": "reject",
+      "code": "validation.recoverable"
+    },
+    {
+      "outcome": "warning",
+      "code": "stdio.xlsx.data-validation-unsupported"
+    },
+    {
+      "outcome": "indeterminate",
+      "code": "stdio.xlsx.data-validation-unsupported"
+    }
+  ]
+}

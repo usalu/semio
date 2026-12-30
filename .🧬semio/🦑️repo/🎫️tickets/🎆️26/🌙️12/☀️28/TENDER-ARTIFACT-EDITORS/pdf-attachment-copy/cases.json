@@ -1,0 +1,19 @@
+{
+  "seed": [
+    0,
+    1,
+    2,
+    127,
+    128,
+    255
+  ],
+  "repetitions": 200,
+  "cuts": [
+    0,
+    1,
+    2,
+    4
+  ],
+  "maximumBytes": 4096,
+  "pdfBody": "{\"schema\":\"layout.layout\",\"name\":\"Mäßige Kosten\",\"body\":\"Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · Größe und Höhe · \"}"
+}

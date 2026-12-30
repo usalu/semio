@@ -1,0 +1,12 @@
+{
+ "version": 1,
+ "description": "The hub loss of 2026-12-20 and 2026-12-22: a lane held a link to the live 🌎️hub while the closure held hub files, so a copy wrote the live files and a cut without hub deleted them. No mutation of a lane follows a link.",
+ "live": {"Cargo.toml": "[workspace]\nmembers=[]\n", "🧰️framework/a.txt": "a", "🌎️hub/Cargo.toml": "[package]\nname=\"hub\"\n", "🌎️hub/src/lib.rs": "//\n"},
+ "steps": [
+  {"name": "cut without hub", "members": []},
+  {"name": "cut with hub", "members": ["🌎️hub"]},
+  {"name": "cut without hub again", "members": []}
+ ],
+ "linked": "🌎️hub",
+ "refused": ["../x", "a/../../x", "/etc/x", "a//b", "a/./b", ""]
+}

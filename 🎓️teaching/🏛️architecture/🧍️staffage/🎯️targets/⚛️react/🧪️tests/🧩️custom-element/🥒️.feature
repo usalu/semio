@@ -10,3 +10,7 @@ Feature: The custom element needs no React
   Scenario: No default language
     Given neither the element nor an ancestor names a language
     Then nothing is rendered
+
+  Scenario: The thermal view follows the season
+    Given season attributes
+    Then the thermal values are those of the air of that day and place, and a given quantity wins

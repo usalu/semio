@@ -1,0 +1,5 @@
+# Graph Service Capacity Wait
+
+Play 20261220T205206561Z-2493-ttjlcl remains in graph.host.plan with generic keepalives. At 21:02:49 the public capacity summary showed 3142 MB available against a 3276 MB floor, pressure warn, warden guard and one waiting request. The coordinator independently observed graph-service waiting on memory for its standing grant. No slice worker need exist while the host waits.
+
+serviceCapacityCoordinatorV1.plan awaits capacity.ready and capacity.rebuild before invoking planner.plan, which is where the existing progress callback normally begins receiving slice details. reportProgress accepts reservation details, but rebuild currently exposes only an AbortSignal and boolean/promise, not broker wait facts. A correct diagnostic improvement requires threading actual broker wait facts through that interface to input.progress, preserving the existing shared coordinator and cancellation. An unconditional memory label would misrepresent other admission reasons. No service state or production source was changed.

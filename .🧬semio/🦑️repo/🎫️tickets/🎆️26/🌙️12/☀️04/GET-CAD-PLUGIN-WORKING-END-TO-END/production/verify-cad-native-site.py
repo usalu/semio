@@ -1,4 +1,4 @@
-"""🔎️ Verify a private native CAD Pages stage, its receipt, and the original core bytes."""
+"""🔎️ Verify a private native CAD Pages stage, its receipt, and its materialized core bytes."""
 
 import argparse
 import hashlib
@@ -36,11 +36,9 @@ def portable(path):
     )
 
 
-def verify_core(root, prefix, rows, core, source):
-    route = unquote(core["path"]).lstrip("/")
-    require(route.startswith(prefix) and route.endswith("/semio_hub_cad_component.core.wasm"), "Unexpected CAD core route")
-    require(route not in rows and core["type"] == "application/wasm", "Expected a split Wasm core")
-    require(core["parts"], "No split core parts")
+def verify_core(root, prefix, rows, core, path, source):
+    require(path not in rows and core["type"] == "application/wasm" and not core.get("encoding"), f"Expected a compressed split Wasm core {path}")
+    require(core["parts"], f"No split core parts for {path}")
     decoder = zlib.decompressobj(wbits=31)
     whole_hash = hashlib.sha256()
     seen = set()
@@ -60,15 +58,15 @@ def verify_core(root, prefix, rows, core, source):
                     header = (header + chunk[:8])[:8]
                     whole_hash.update(chunk)
                     size += len(chunk)
-                    require(size <= core["bytes"] and not decoder.unused_data, "Unexpected data after the CAD core")
+                    require(size <= core["bytes"] and not decoder.unused_data, "Unexpected data after the Wasm core")
     require(decoder.eof and header == b"\x00asm\x01\x00\x00\x00", "Incomplete or invalid Wasm core")
-    require(size == core["bytes"] and whole_hash.hexdigest() == core["sha256"], "CAD core differs from browser manifest")
+    require(size == core["bytes"] and whole_hash.hexdigest() == core["sha256"], "Wasm core differs from browser manifest")
     if source:
-        require(source.stat().st_size == size and digest(source) == core["sha256"], "CAD core differs from materialized guest")
+        require(source.is_file() and source.stat().st_size == size and digest(source) == core["sha256"], f"Wasm core differs from materialized guest {source.name}")
     return {"bytes": size, "sha256": whole_hash.hexdigest(), "parts": len(seen)}
 
 
-def verify(root, source):
+def verify(root, source, modules=None, require_extensions=False):
     receipt = json.loads((root / ".static-site.json").read_bytes())
     site = json.loads((root / "semio-site.json").read_bytes())
     release = receipt["release"]
@@ -103,15 +101,30 @@ def verify(root, source):
     index = (root / "index.html").read_text(encoding="utf-8")
     require(set(re.findall(r"/r/([0-9a-f]{12})/", index)) == {release}, "Landing page selects a different release")
     require(site["entries"] and all(entry.startswith("/" + prefix) and unquote(entry[1:]) in rows for entry in site["entries"]), "Missing release entry")
-    cad = [file for file in site["files"] if file["path"].endswith("/semio_hub_cad_component.core.wasm")]
-    require(len(cad) == 1, "Expected one split CAD core")
+    components = json.loads(Path(__file__).with_name("cad-release-components.json").read_text(encoding="utf-8"))
+    cores = {}
+    for plugin, component in components.items():
+        extension = "extends" in component
+        if extension and not (modules or require_extensions):
+            continue
+        directory = component["directory"]
+        filename = component["package"].replace("-", "_") + ".core.wasm"
+        module_root = "🧩️extension-modules" if extension else "🔌️plugin-modules"
+        expected = f"/{prefix}{module_root}/{directory}/{filename}"
+        matches = [file for file in site["files"] if unquote(file["path"]).endswith("/" + filename)]
+        require(len(matches) == 1 and unquote(matches[0]["path"]) == expected, f"Expected one split core at {expected}")
+        if extension:
+            require(matches[0].get("load") == "on-demand", f"Extension core must load on demand {plugin}")
+        materialized = modules / directory / filename if modules else source
+        cores[plugin] = verify_core(root, prefix, rows, matches[0], expected[1:], materialized)
     return {
         "release": release,
         "files": len(rows),
         "bytes": total,
         "indexSha256": rows["index.html"]["sha256"],
         "browserManifestSha256": rows["semio-site.json"]["sha256"],
-        "core": verify_core(root, prefix, rows, cad[0], source),
+        "core": cores.pop("cad"),
+        "extensions": cores,
     }
 
 
@@ -146,7 +159,10 @@ def verify_install(stage, checkout, baseline_path, deployed_release=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", type=Path)
-    parser.add_argument("--core", type=Path)
+    materialized = parser.add_mutually_exclusive_group()
+    materialized.add_argument("--core", type=Path)
+    materialized.add_argument("--modules", type=Path)
+    parser.add_argument("--require-extensions", action="store_true")
     parser.add_argument("--installed", type=Path)
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--deployed-release")
@@ -155,7 +171,9 @@ if __name__ == "__main__":
         parser.error("--installed and --baseline must be supplied together")
     if args.deployed_release and not args.installed:
         parser.error("--deployed-release requires --installed and --baseline")
-    proof = verify(args.stage, args.core)
+    if args.core and args.require_extensions:
+        parser.error("--require-extensions can be used with --modules or without a materialized input")
+    proof = verify(args.stage, args.core, args.modules, args.require_extensions)
     if args.installed:
         proof["installed"] = verify_install(args.stage, args.installed, args.baseline, args.deployed_release)
     print(json.dumps(proof, sort_keys=True))

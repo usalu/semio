@@ -1,0 +1,33 @@
+{
+  "schema": "xlsx-comment-authoring.v1",
+  "root": "{00000000-0000-0000-0000-000000000001}",
+  "oldReply": "{00000000-0000-0000-0000-000000000002}",
+  "newReply": "{00000000-0000-0000-0000-000000000003}",
+  "author": "{00000000-0000-0000-0000-0000000000A1}",
+  "responder": "{00000000-0000-0000-0000-0000000000B2}",
+  "text": "Confirmed & checked 世界",
+  "cases": [
+    {
+      "id": "roundtrip",
+      "action": "roundtrip"
+    },
+    {
+      "id": "reply",
+      "action": "reply"
+    },
+    {
+      "id": "resolve",
+      "action": "resolve"
+    },
+    {
+      "id": "stale",
+      "action": "refuse",
+      "reason": "stale-generation"
+    },
+    {
+      "id": "ambiguous",
+      "action": "refuse",
+      "reason": "duplicate-thread-id"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "cases": [
+    {"ingress":"publish-paths", "hold":"active", "expected":"held"},
+    {"ingress":"publish-all", "hold":"active", "expected":"held"},
+    {"ingress":"publish-new-paths", "hold":"active", "expected":"held"},
+    {"ingress":"blob-staging", "hold":"active", "expected":"held"},
+    {"ingress":"deletion-intent", "hold":"active", "expected":"held"},
+    {"ingress":"conflict-ledger", "hold":"active", "expected":"held"},
+    {"ingress":"reassert-queue", "hold":"active", "expected":"held"},
+    {"ingress":"reassert-authority", "hold":"active", "expected":"held"},
+    {"ingress":"git-stage", "hold":"active", "expected":"held"},
+    {"ingress":"probation-retirement", "hold":"active", "expected":"held"},
+    {"ingress":"follow-reassert", "hold":"active", "expected":"held"},
+    {"ingress":"snapshot-compaction", "hold":"active", "expected":"held"},
+    {"ingress":"publish-paths", "hold":"corrupt", "expected":"held"},
+    {"ingress":"publish-paths", "hold":"unreadable", "expected":"held"},
+    {"ingress":"publish-paths", "hold":"unknown", "expected":"held"}
+  ]
+}

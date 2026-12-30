@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️workspaces/📦️packages/🦀️rust/build.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️workspaces/📦️packages/🦀️rust/build.rs
+@@ -3,7 +3,7 @@
+ mod metadata;
+ 
+ fn main() {
+-    let package = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
++    let package = std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("Cargo manifest directory"));
+     let root = package.ancestors().nth(8).expect("checkout root");
+     let output = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo output directory"));
+     metadata::write_namespace_metadata(root, &output);

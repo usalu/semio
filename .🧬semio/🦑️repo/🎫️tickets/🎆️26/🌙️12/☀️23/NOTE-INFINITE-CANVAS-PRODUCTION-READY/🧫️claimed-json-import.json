@@ -1,0 +1,8 @@
+{
+  "canonical": "crate::editor::note::command_enum::NoteCommand",
+  "tool": "saveDownload",
+  "format": "json",
+  "scope": "note",
+  "references": 3,
+  "guards": 2
+}

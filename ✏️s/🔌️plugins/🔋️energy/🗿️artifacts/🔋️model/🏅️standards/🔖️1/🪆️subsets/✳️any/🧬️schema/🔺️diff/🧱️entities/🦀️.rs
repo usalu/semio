@@ -637,6 +637,7 @@ record_patch! {
         Coll ideal_loads: IdealLoadsSystemPatch,
         Coll zone_equipment: ZoneEquipmentAssignmentPatch,
         Coll air_loops: ModelAirLoopPatch,
+        Set air_system_designs: Vec<crate::model::AirSystemDesign>,
         Coll plant_loops: PlantLoopConfigPatch,
         Coll outdoor_air_systems: OutdoorAirSystemPatch,
         Coll infiltrations: InfiltrationPatch,

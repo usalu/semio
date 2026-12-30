@@ -78,3 +78,22 @@ fn export_file_names_stay_short_and_valid_for_long_labels() {
     let names = export_file_names(&[(&label, "a", "svg"), (&label, "b", "svg")]);
     assert_eq!(names, [format!("{}.svg", "é".repeat(60)), format!("{} 2.svg", "é".repeat(60))]);
 }
+
+#[test]
+fn export_active_shot_emits_an_explicit_empty_source_selection_without_assets() {
+    let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    snapshot.assets.clear();
+    snapshot.shots[0].sources = Some(vec![]);
+    snapshot.active_shot_id = snapshot.shots[0].id.clone();
+    let history = semio_plugin::HistoryView::empty();
+    let config = ShootingConfig::default();
+    let result = export_active_shot::handle(
+        &export_active_shot::ExportActiveShot {}, &ArtifactView::new(&snapshot, &history),
+        &ConfigView { snapshot: &config, window: None }, &mut ShootingDispatchCtx::default(),
+    ).expect("blank assembly can be exported");
+    let [Effect::IconRenderExport { items }] = result.effects.as_slice() else { panic!("IconRenderExport") };
+    assert_eq!(items.len(), 1);
+    let request: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&items[0].request)).expect("render request");
+    assert_eq!(request["sources"], serde_json::json!([]));
+    assert!(request.get("assetUrl").is_none());
+}

@@ -31,6 +31,8 @@
     },
     "newTorquePosition": {
       "type": "number",
+      "minimum": 0,
+      "maximum": 1,
       "x-semio-ui": {
         "label": {
           "en": "Position of the point torque as a fraction of the member length",

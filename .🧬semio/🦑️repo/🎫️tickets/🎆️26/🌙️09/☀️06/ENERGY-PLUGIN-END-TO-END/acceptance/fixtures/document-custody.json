@@ -1,0 +1,11 @@
+{
+  "zoneNames": ["Custody initial zone", "Custody writer zone", "Custody handover zone"],
+  "status": {"writer": "saved", "viewer": "browser-follower"},
+  "handover": {"en": "Edit here (take over from the other tab)", "de": "Hier bearbeiten (vom anderen Tab übernehmen)"},
+  "ownership": [
+    {"revision": 0, "first": "writer", "second": "viewer"},
+    {"revision": 1, "first": "writer", "second": "viewer"},
+    {"revision": 1, "first": "viewer", "second": "writer"},
+    {"revision": 2, "first": "viewer", "second": "writer"}
+  ]
+}

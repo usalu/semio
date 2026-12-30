@@ -1,0 +1,6 @@
+{
+  "zones": [
+    {"name": "Upgrade original zone", "min": [20, 0, 0], "max": [23, 3, 3]},
+    {"name": "Upgrade old tab zone", "min": [24, 0, 0], "max": [27, 3, 3]}
+  ]
+}

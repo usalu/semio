@@ -1,0 +1,1 @@
+import {register} from "./ifc2x3-positive-measure-inspector-overlay.ts"; register();

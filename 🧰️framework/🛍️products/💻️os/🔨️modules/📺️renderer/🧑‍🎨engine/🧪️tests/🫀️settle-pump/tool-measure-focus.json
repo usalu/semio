@@ -1,0 +1,19 @@
+{
+  "windows": [
+    "pane-top",
+    "pane-perspective"
+  ],
+  "needsRefresh": [
+    false,
+    true,
+    false
+  ],
+  "scope": {
+    "kind": "partial",
+    "utilities": false,
+    "tools": true,
+    "engagements": false,
+    "measures": false,
+    "labels": false
+  }
+}

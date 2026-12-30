@@ -1,0 +1,32 @@
+import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
+import { createElement } from "react";
+import { afterEach, expect, test, vi } from "vitest";
+import * as nodeGraph from "@semio-tech/framework-os-node-graph-rs/index";
+import fixture from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/✏️TextEditor/🧪️tests/🧫️fixtures/📝️explicit-draft/🔣️.json";
+import law from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/✏️TextEditor/🧪️tests/🧫️fixtures/📝️explicit-draft/⚖️lifecycle.json";
+import { TextEditorHost } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/✏️TextEditor/🟦️.tsx";
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+test("Source Cancel retains focus until its exact owner settles", async () => {
+ vi.spyOn(nodeGraph, "useClient").mockReturnValue(false);
+ const settings = fixture.cases[0]!.settings;
+ let complete: (value: unknown) => void = () => {};
+ const cancel = vi.fn(async () => ({ kind: "applied", inputSeq: 2 } as const));
+ const onAction = vi.fn((_action, lifecycle) => new Promise(resolve => {
+   lifecycle?.started({ operationId: law.operation, generation: law.operationGeneration, cancel }); complete = resolve;
+ }));
+ const node = { type: "componentScene", componentKind: "text-editor", controllerId: "document", surfaceId: law.source, textEditor: { language: "json", buffer: law.base, settingsJson: JSON.stringify({ ...settings, publicationRevision: law.baseRevision }) } } as never;
+ const view = render(createElement(TextEditorHost, { node, onAction }));
+ const editor = view.getByRole("textbox") as HTMLTextAreaElement;
+ fireEvent.change(editor, { target: { value: law.draft } }); fireEvent.blur(editor);
+ fireEvent.click(view.getByRole("button", { name: settings.applyLabel, exact: true }));
+ const button = view.getByRole("button", { name: settings.cancelLabel, exact: true }) as HTMLButtonElement;
+ button.focus(); expect(document.activeElement).toBe(button);
+ await act(async () => { fireEvent.click(button); });
+ expect(cancel).toHaveBeenCalledTimes(1);
+ expect(button.disabled).toBe(false);
+ expect(button.getAttribute("aria-disabled")).toBe("true");
+ expect(document.activeElement).toBe(button);
+ await act(async () => { complete({ kind: "refused", inputSeq: 1, reason: "cancelled", retryable: false }); });
+ expect(document.activeElement).toBe(editor);
+ expect(editor.value).toBe(law.draft);
+});

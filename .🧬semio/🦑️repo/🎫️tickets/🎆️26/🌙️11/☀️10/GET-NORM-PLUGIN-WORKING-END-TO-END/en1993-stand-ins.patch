@@ -1,0 +1,2229 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index 197caf2..5bbeae1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -19,6 +19,7 @@ def _sibling(folder):
+ FAMILIES = _sibling("🧭️families")
+ SECOND_WAVE = _sibling("🧭️families-w5")
+ FORGOTTEN = _sibling("🕳️forgotten")
++STAND_INS = _sibling("🧩️stand-ins")
+ PARAMS = {"en": dict(gm0=1.0, gm1=1.0, gm2=1.25, gm3=1.25), "de": dict(gm0=1.0, gm1=1.1, gm2=1.25, gm3=1.25)}
+ PSI = {**dict.fromkeys(("office", "residential", "traffic_heavy", "A", "B", "G"), (0.7, 0.5, 0.3)), **dict.fromkeys(("congregation", "shopping", "retail", "traffic_light", "C", "D", "F"), (0.7, 0.7, 0.6)), **dict.fromkeys(("storage", "E"), (1.0, 0.9, 0.8)), **dict.fromkeys(("roof", "H"), (0.0, 0.0, 0.0)), "snow": (0.5, 0.2, 0.0), "snow_high": (0.7, 0.5, 0.2), "wind": (0.6, 0.2, 0.0), "temperature": (0.6, 0.5, 0.0)}
+ EFFECT_KEYS = ("n", "vy", "vz", "my", "mz", "t")
+@@ -400,7 +401,7 @@ def joint_checks(doc, joint, p):
+                 out.append((f"en1993.1-8.3.6.interaction.{jid}", max(max(abs(v) / f_v + max(n, 0.0) / (1.4 * f_t), n / f_t) for v, n in pairs)))
+         if joint["category"].upper() in ("B", "C"):
+             f_pc = min(joint["preloadForce"] or math.inf, 0.7 * f_ub * a_s)
+-            per_force = max(joint["slipFactorKs"], 0.1) * max(joint["frictionSurfaces"], 1) * max(joint["frictionMu"], 0.1) / p["gm3"]
++            per_force = (joint["slipFactorKs"] or 0.1) * (joint["frictionSurfaces"] or 1) * (joint["frictionMu"] or 0.1) / p["gm3"]
+             slips = [(abs(v), per_force * max(f_pc * max(n, 1) - 0.8 * max(t, 0.0), 0.0)) for v, t in pairs]
+             out.append((f"en1993.1-8.3.9.slip.{jid}", max((v / f_s if f_s > 0 else math.inf for v, f_s in slips if v > 0), default=0.0)))
+     elif joint["kind"] == "Welded":
+@@ -718,12 +719,12 @@ def trough_rows(doc):
+ 
+ 
+ def assumed_warm(doc):
+-    """❄️ Toughness rows that hold at T_md = 0 °C but not at T_Ed = -50 °C, the lowest column of Table 2.1: a temperature that was never entered is stored as 0, so they stay open. The lowest service temperature of the national annex is not available, and -50 °C covers every value of the table."""
++    """❄️ Toughness rows that hold with T_md = 0 °C or a radiation loss of 0 K but not at T_Ed = -50 °C, the lowest column of Table 2.1: a temperature that was never entered is stored as 0, so they stay open. The lowest service temperature of the national annex is not available, and -50 °C covers every value of the table."""
+     cells, sections, materials = table_21(), {x["id"]: x for x in doc["sections"]}, {x["id"]: x for x in doc["materials"]}
+     held = {i for i, u, _ in toughness_rows(doc) if u <= 1.0}
+     out = set()
+     for m in doc["members"]:
+-        if m["designTemperature"] == 0 and f"en1993.1-10.t.{m['id']}" in held:
++        if any(m[field] == 0 for field in ("designTemperature", "radiationShift")) and f"en1993.1-10.t.{m['id']}" in held:
+             sec, mat = sections[m["sectionId"]], materials[m["materialId"]]
+             coldest = limit_21(cells, f"{mat['grade'].lower()}-{mat['subgrade'].lower()}", stress_ratio_21(doc, m, sec, mat), -50.0)
+             if coldest is None or max(sec["tf"], sec["tw"]) * 1e3 > coldest:
+@@ -786,7 +787,24 @@ def open_rows(doc):
+ 
+ 
+ def evaluate(doc):
+-    """🚦️ The check rows of every member and joint of a snapshot."""
++    """🚦️ The check rows of every member and joint of a snapshot; a row that holds only with a stand-in is open."""
++    out, twin = verdicts(doc), STAND_INS.cautious(doc)
++    needed = {check for check, _, favourable in STAND_INS.rows(doc) if favourable}
++    if twin:
++        unsafe = [not row["utilization"] <= 1.0 + 1e-9 for row in verdicts(twin)["checks"]]
++        assert len(unsafe) == len(out["checks"]), "the cautious document has other rows"
++    else:
++        unsafe = [False] * len(out["checks"])
++    for row, fails in zip(out["checks"], unsafe):
++        holds = row.get("status", "pass" if row["utilization"] <= 1.0 else "fail") in ("pass", "warning", "unverifiedBasis") and row["utilization"] <= 1.0 + 1e-9
++        row["cautiousFails"] = holds and fails
++        if holds and (fails or row["id"] in needed):
++            row["status"] = "unverifiedBasis"
++    return out
++
++
++def verdicts(doc):
++    """⚖️ The check rows of a snapshot as entered."""
+     p = PARAMS[doc["annex"].lower()]
+     rows = [r for m in doc["members"] for r in member_checks(doc, m, p)]
+     entries = FAMILIES.registry()
+@@ -1000,6 +1018,33 @@ def self_check_zero_notes():
+     return {key: len(rows) for key, rows in vectors.items() if key != "document"}
+ 
+ 
++def self_check_stand_ins():
++    """🧩️ Replays the shared stand-in vectors on the full showcase: every emptied field is found for its checks with the same verdict on its direction, and every zero ratio or height opens a check that fails with the unfavourable value."""
++    import copy
++    import pathlib
++    root = pathlib.Path(__file__).resolve().parents[2]
++    vectors = json.loads((root / "🧬️schema" / "💡️inferences" / "⚖️checks" / "🧪️tests" / "🧩️stand-ins" / "🔣️.json").read_text(encoding="utf-8"))
++    base = json.loads((root / "🧪️tests" / "🧫️fixtures" / "🎪️showcase" / "🔣️.json").read_text(encoding="utf-8"))
++
++    def edited(case):
++        doc = copy.deepcopy(base)
++        for edit in case["edits"]:
++            row = next(r for r in doc[edit["collection"]] if r["id"] == edit["row"])
++            for field, value in edit["set"].items():
++                row[field] = {**row[field], **value} if isinstance(value, dict) else value
++        return doc
++
++    for case in vectors["fields"]:
++        found = {(check, path): favourable for check, path, favourable in STAND_INS.rows(edited(case))}
++        assert all(found.get((check, case["path"])) == case["favourable"] for check in case["checks"]), case["name"]
++    for case in vectors["cautious"]:
++        doc = edited(case)
++        rows, warm = [r for r in evaluate(doc)["checks"] if r["id"].startswith(case["family"])], assumed_warm(doc)
++        assert any(r["utilization"] <= 1.0 and r["status"] == "unverifiedBasis" and (r["cautiousFails"] or r["id"] in warm) for r in rows), case["name"]
++    assert not any(r["cautiousFails"] for r in evaluate(base)["checks"])
++    return {key: len(vectors[key]) for key in ("fields", "cautious")}
++
++
+ def self_check():
+     """🧪 5 M L²/(48 E I) of the deflection against a PyNite simply supported beam under the uniform load q = 8 M / L²."""
+     from Pynite import FEModel3D
+@@ -1019,7 +1064,7 @@ def self_check():
+     ours = 5 * m_ed * length ** 2 / (48 * e * i_y)
+     assert abs(ours - theirs) <= 5e-3 * ours, (ours, theirs)
+     annex_b = self_check_annex_b()
+-    print(json.dumps({"deflection": ours, "pyNite": theirs, "annexB": annex_b, "zeroNotes": self_check_zero_notes(), "combinationVectors": self_check_combination(), "deflectionShapes": self_check_deflection_shapes(), "effectiveSection": self_check_effective_section(), "fixtureSections": self_check_fixture_sections(), "names": self_check_names(), "families": FAMILIES.self_check(), "secondWave": SECOND_WAVE.self_check(), "memberClauses": _sibling("../🧱️member-clauses").self_check(sys.modules[__name__])}))
++    print(json.dumps({"deflection": ours, "pyNite": theirs, "annexB": annex_b, "zeroNotes": self_check_zero_notes(), "standIns": self_check_stand_ins(), "combinationVectors": self_check_combination(), "deflectionShapes": self_check_deflection_shapes(), "effectiveSection": self_check_effective_section(), "fixtureSections": self_check_fixture_sections(), "names": self_check_names(), "families": FAMILIES.self_check(), "secondWave": SECOND_WAVE.self_check(), "memberClauses": _sibling("../🧱️member-clauses").self_check(sys.modules[__name__])}))
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧩️stand-ins/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧩️stand-ins/🐍️.py
+new file mode 100644
+index 0000000..cdd8d37
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧩️stand-ins/🐍️.py
+@@ -0,0 +1,190 @@
++"""🧩️ Stand-ins of an EN 1993 document: fields that are zero or empty although the clause needs them, so a check computes with another value. A favourable one keeps the check open, a cautious one is only named. Each entry follows from the clause it cites, independently of the Rust table."""
++
++BOLT_CLASSES = {"4.6", "4.8", "5.6", "5.8", "6.8", "8.8", "10.9"}
++WELD_GRADES = ("S235", "S275", "S355", "S420", "S460")
++STAINLESS = {"1.4301", "1.4401", "1.4404", "1.4571", "1.4462", "1.4003"}
++
++
++def rows(doc):
++    """📋 `(check id, field path, favourable)` of every stand-in a check of the document rests on."""
++    out = []
++
++    def add(collection, row, field, checks, favourable=True):
++        out.extend((f"en1993.{check}", f"{collection}[id={row['id']}].{field}", favourable) for check in checks)
++
++    members, materials, joints = ({r["id"]: r for r in doc[k]} for k in ("members", "materials", "joints"))
++    fatigue_and_fire(doc, members, materials, add)
++    for j in doc["joints"]:
++        joint(doc, j, add)
++    connections(doc, joints, add)
++    thin_walled(doc, add)
++    structures(doc, add)
++    frame(doc, out)
++    return out
++
++
++def fatigue_and_fire(doc, members, materials, add):
++    """⏳ EN 1993-1-9 6.3 and 7.2.2 (concentration and size effect), 6.1 (stress at the detail), EN 1993-1-2 4.2 and EN 1993-1-4 5."""
++    details = {d["id"]: d for d in doc["fatigueDetails"]}
++    for s in doc["fatigueStresses"]:
++        check = [f"1-9.5.range.{s['id']}"]
++        for field in ("thickness", "concentration"):
++            if s[field] <= 0:
++                add("fatigueStresses", s, field, check)
++        member = details.get(s["detailId"], {}).get("memberId")
++        acting = [a["action"] for a in doc["memberActions"] if a["memberId"] == member and a["loadCaseId"] in (s["maxCaseId"], s["minCaseId"])]
++        for field, other, moment in (("fibreY", "fibreZ", "mz"), ("fibreZ", "fibreY", "my")):
++            if s[field] == 0 and s[other] != 0 and any(a[moment] != 0 for a in acting):
++                add("fatigueStresses", s, field, check)
++    for f in doc["fireExposures"]:
++        if members.get(f["memberId"], {}).get("materialId") not in materials:
++            add("fireExposures", f, "memberId", [f"1-2.prot.{f['id']}", f"1-2.theta.{f['id']}"])
++    for m in doc["members"]:
++        steel = materials.get(m["materialId"], {})
++        if steel.get("kind") == "Stainless" and m["stainlessForming"] == "Unset":
++            add("members", m, "stainlessForming", [f"1-4.ss.{m['id']}"])
++        if steel.get("kind") == "Stainless" and steel["rambergOsgoodN"] <= 0 and steel["grade"] not in STAINLESS:
++            add("materials", steel, "rambergOsgoodN", [f"1-4.5.5.{m['id']}"], False)
++
++
++def joint(doc, j, add):
++    """🔩 EN 1993-1-8 Table 3.1 (bolt class), 3.9 (slip), 3.10.2 and 4.10 (yield strengths), Table 4.1 (weld), 6.2.6.2 (web stress), 6.2.7.2 (bolt rows) and 6.2.8 (column base)."""
++    k = j["id"]
++    explicit = [r for r in doc["jointRows"] if r["jointId"] == k and r["bolts"] > 0 and r["lever"] > 0]
++    if j["boltClass"] not in BOLT_CLASSES:
++        bolted = [f"1-8.{c}.{k}" for c in ("3.6.shear", "3.6.bearing", "3.6.tension", "3.6.interaction", "3.9.slip", "6.2.base")]
++        add("joints", j, "boltClass", bolted + ([f"1-8.{c}.{k}" for c in ("6.3.mj", "5.2.sj", "6.2.comp")] if j["kind"] == "EndPlate" and not explicit else []))
++    for field in ("frictionMu", "slipFactorKs", "frictionSurfaces"):
++        if j[field] <= 0:
++            add("joints", j, field, [f"1-8.3.9.slip.{k}"], False)
++    if j["category"] == "B":
++        add("joints", j, "category", [f"1-8.3.9.slip.{k}"], False)
++    if j["plateFy"] <= 0:
++        add("joints", j, "plateFy", [f"1-8.3.10.block.{k}", f"1-8.4.11.beff.{k}"])
++    if j["columnFy"] <= 0:
++        add("joints", j, "columnFy", [f"1-8.4.11.beff.{k}"])
++    if not j["weldGrade"].startswith(WELD_GRADES):
++        add("joints", j, "weldGrade", [f"1-8.4.5.simplified.{k}", f"1-8.4.5.directional.{k}"], False)
++    if j["kind"] == "EndPlate":
++        for r in explicit:
++            if r["boltClass"] not in BOLT_CLASSES:
++                add("jointRows", r, "boltClass", [f"1-8.6.3.mj.{k}", f"1-8.5.2.sj.{k}", f"1-8.6.2.comp.{k}", f"1-8.6.2.row.{r['id']}"])
++            if r["rowType"] == "Inner":
++                add("jointRows", r, "rowType", [f"1-8.6.3.mj.{k}", f"1-8.5.2.sj.{k}", f"1-8.6.2.comp.{k}", f"1-8.6.2.row.{r['id']}"])
++            if r["rowType"] == "Inner" and r["groupWithPrevious"] == 0:
++                add("jointRows", r, "groupWithPrevious", [f"1-8.6.3.mj.{k}"])
++        if not explicit and j["boltRows"] > 2:
++            add("joints", j, "boltRows", [f"1-8.6.3.mj.{k}"])
++        if j["columnWebStress"] == 0:
++            add("joints", j, "columnWebStress", [f"1-8.6.3.mj.{k}", f"1-8.6.2.comp.{k}"])
++    if j["baseMoment"] != 0 and j["baseNormalForce"] == 0:
++        add("joints", j, "baseNormalForce", [f"1-8.6.2.base.{k}"] + [f"1-8.6.2.mjrd.{b['id']}" for b in doc["foundationBlocks"] if b["jointId"] == k])
++
++
++def connections(doc, joints, add):
++    """🧩 EN 1993-1-8 3.12 and 3.13 (group and pin), 4.5.3, 6.2.6.12, 7.4 and EN 1993-1-3 8.3."""
++    for p in doc["jointPlates"]:
++        k = p["id"]
++        if p["boltClass"] not in BOLT_CLASSES:
++            add("jointPlates", p, "boltClass", [f"1-8.3.6.plate.{k}", f"1-8.3.12.ic.{k}"])
++        if p["role"] != "flangeCover" and p["eccentricity"] == 0:
++            add("jointPlates", p, "eccentricity", [f"1-8.{c}.{k}" for c in ("3.6.plate", "3.12.ic", "3.10.plateblock", "4.5.plateweld")])
++    for b in doc["foundationBlocks"]:
++        if b["anchorClass"] not in BOLT_CLASSES:
++            add("foundationBlocks", b, "anchorClass", [f"1-8.6.2.{c}.{b['id']}" for c in ("anchort", "anchorv", "tbend", "mjrd")])
++    for g in doc["weldGroups"]:
++        if g["eccentricity"] == 0:
++            add("weldGroups", g, "eccentricity", [f"1-8.4.5.group.{g['id']}"])
++    for j in doc["hollowJoints"]:
++        if j["chordStress"] == 0:
++            add("hollowJoints", j, "chordStress", [f"1-8.7.4.gap.{j['id']}"])
++    for f in doc["fastenedJoints"]:
++        if f["shearResistance"] <= 0:
++            add("fastenedJoints", f, "shearResistance", [f"1-3.8.3.shear.{f['id']}", f"1-3.8.3.interaction.{f['id']}"])
++    for c in doc["tensionComponents"]:
++        if c["pinGap"] == 0:
++            add("tensionComponents", c, "pinGap", [f"1-8.3.13.pin.{c['id']}"])
++        for field in ("cableHorizontalForce", "cableStress"):
++            if c[field] <= 0:
++                add("tensionComponents", c, field, [f"1-11.6.2.cable.{c['id']}"], False)
++
++
++def thin_walled(doc, add):
++    """🛢 EN 1993-1-6 8.5.2 and Annex D, EN 1993-4-1 5.3, EN 1993-1-5 10 and EN 1993-1-3 3.2.2 and 5."""
++    for s in doc["siloShells"]:
++        axial, hoop = [f"4-1.5.2.nx.{s['id']}"], [f"1-6.D.ext.{s['id']}"]
++        if s["fabricationClass"] == "Unset":
++            add("siloShells", s, "fabricationClass", axial)
++        else:
++            for field in ("length", "boundaryFactorAxial"):
++                if s[field] <= 0:
++                    add("siloShells", s, field, axial)
++        if s["boundaryFactorHoop"] <= 0:
++            add("siloShells", s, "boundaryFactorHoop", hoop)
++        if s["ringSpacing"] <= 0:
++            add("siloShells", s, "ringSpacing", hoop, False)
++    for p in doc["platedPanels"]:
++        for field in ("stressX", "stressZ", "shearStress"):
++            if p[field] == 0:
++                add("platedPanels", p, field, [f"1-5.10.{p['id']}"], False)
++    for c in doc["coldFormedMembers"]:
++        for field in ("webSlope", "oppositeFlangeWidth"):
++            if c[field] <= 0:
++                add("coldFormedMembers", c, field, [f"1-3.section.fe.{c['id']}"])
++    for g in doc["formingGains"]:
++        if g["usedYield"] <= 0:
++            add("formingGains", g, "usedYield", [f"1-3.3.2.2.fya.{g['id']}"], False)
++
++
++def structures(doc, add):
++    """🗼 EN 1993-1-1 6.4, EN 1993-3-2 5.2 and EN 1993-6 5.7."""
++    for r in doc["builtUpMembers"]:
++        if r["planes"] == 0:
++            add("builtUpMembers", r, "planes", [f"1-1.6.4.chord.{r['id']}"], False)
++    for collection, check, fields in (("towerLegs", "3-2.vortex", ("crossingRate", "designLife", "meanWindSpeed")), ("craneRunways", "6.5.7.vm", ("railRadius", "railContactWidth"))):
++        for r in doc[collection]:
++            for field in fields:
++                if r[field] <= 0:
++                    add(collection, r, field, [f"{check}.{r['id']}"], False)
++
++
++MEMBER_CHECKS = ("6.3.1.tf", "5.3.2.bow", "6.3.2.3.rolled", "6.3.2.4.cf", "7.2.3.freq", "1-4.ss", "1-4.5.5", "1-10.t")
++
++
++def idle(action):
++    """🪶 The field without which a frame action puts no load on the frame, `None` while it loads it."""
++    force = action["fx"] != 0 or action["fz"] != 0
++    if action["kind"] == "NodalMoment":
++        return None if action["my"] != 0 else "my"
++    if not force:
++        return "fz"
++    return "endRatio" if action["kind"] == "BarUniform" and action["endRatio"] <= action["startRatio"] else None
++
++
++def frame(doc, out):
++    """🏗 EN 1993-1-1 5.2: every check on the forces of the frame rests on its actions; the strength checks of a frame member are named after their combination, so they are compared in Rust alone."""
++    derived = [b["memberId"] for b in doc["frameMemberBases"] if b["basis"] == "FrameDerived"]
++    checks = [f"en1993.{check}.{bar['id']}" for bar in doc["frameBars"] for check in ("1-1.5.2.frame", "1-1.5.2.second-order", "1-1.5.2.member")] + [f"en1993.{check}.{m}" for m in derived for check in MEMBER_CHECKS]
++    for action in doc["frameActions"]:
++        field = idle(action)
++        if field:
++            out.extend((check, f"frameActions[id={action['id']}].{field}", True) for check in checks)
++
++
++def cautious(doc):
++    """🪞 The document with the unfavourable value of every ratio and height that is zero: ψ = 1 for the members and the cold-formed plates, the load on the top flange; `None` when nothing changes."""
++    import copy
++
++    twin = copy.deepcopy(doc)
++    for m in twin["members"]:
++        if m["endMomentRatioPsi"] == 0 and m["momentDiagram"] != "Uniform":
++            m["endMomentRatioPsi"] = 1.0
++    for c in twin["coldFormedMembers"]:
++        if c["psi"] == 0:
++            c["psi"] = 1.0
++    sections, members = {s["id"]: s for s in doc["sections"]}, {m["id"]: m for m in doc["members"]}
++    for r in twin["restraints"]:
++        section = sections.get(members.get(r["memberId"], {}).get("sectionId"))
++        if section and r["loadHeight"] == 0 and r["loadDistribution"] == "Udl":
++            r["loadHeight"] = section["h"] / 2
++    return None if twin == doc else twin
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧭️families/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧭️families/🐍️.py
+index 35b39e3..1f85826 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧭️families/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧭️families/🐍️.py
+@@ -528,7 +528,7 @@ def joint_rows(doc, j, params, combos):
+                 a_nt, a_nv = max((j["edgeDistance"] - 0.5 * d0) * t, 0.0), l_v * t
+             else:
+                 a_nt, a_nv = max((n2 - 1) * (p2 - d0) * t, 0.0), 2 * l_v * t
+-            v_rd = j["plateFu"] * a_nt / gm2 + fy_member * a_nv / (math.sqrt(3) * gm0)
++            v_rd = j["plateFu"] * a_nt / gm2 + (j["plateFy"] or fy_member) * a_nv / (math.sqrt(3) * gm0)
+             out.append((f"en1993.1-8.3.10.block.{jid}", shear / v_rd, ["ndp.en1993.v-405.1", "ndp.en1993.gamma-m0", "ndp.en1993.gamma-m2"]))
+         if tension > 0:
+             size = f"m{round(j['boltDiameter'] * 1e3)}"
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧭️families-w5/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧭️families-w5/🐍️.py
+index 5f82262..6de39f6 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧭️families-w5/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🧭️families-w5/🐍️.py
+@@ -78,7 +78,7 @@ def read_rows(doc, j, params):
+     gm2 = params["gm2"]
+ 
+     def bolt(cls, a_s_mm2):
+-        return 0.9 * BOLT_FUB[cls] * a_s_mm2 / gm2
++        return 0.9 * BOLT_FUB.get(cls, 800.0) * a_s_mm2 / gm2
+ 
+     if explicit:
+         rows = [dict(kind=r["rowType"], lever=r["lever"] * 1e3, m=r["boltToWeb"] * 1e3, e=r["edgeDistance"] * 1e3, mx=r["extensionToFlange"] * 1e3, ex=r["extensionEdge"] * 1e3, alpha=r["alphaFactor"], pitch=r["pitchToPrevious"] * 1e3, n=r["bolts"], a_s=r["boltStressArea"] * 1e6, lb=r["gripLength"] * 1e3, ft=bolt(r["boltClass"], r["boltStressArea"] * 1e6), group=r["groupWithPrevious"] == 1, col_alpha=0.0, id=r["id"]) for r in explicit]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/⏳️fatigue-fire-and-thin-walled-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/⏳️fatigue-fire-and-thin-walled-checks/🦀️.rs
+index f8846d0..4a9c383 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/⏳️fatigue-fire-and-thin-walled-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/⏳️fatigue-fire-and-thin-walled-checks/🦀️.rs
+@@ -249,6 +249,11 @@ pub(super) fn check_cold_formed_stainless_and_plated(document: &En1993Snapshot,
+             ));
+         }
+         report.push(forgotten_entries::open(b, n_ed <= n_eff, &[forgotten_entries::cold_formed_actions(cf)]).build());
++        if cf.psi == 0.0 && n_ed <= n_eff && n_ed > record_ndp_reads(|| part_1_3::reduction_factor(lp, 1.0)).0 * cf.gross_resistance {
++            if let Some(check) = report.checks.last_mut() {
++                stand_ins::disclose(check, &[stand_ins::stress_ratio(&cf.id)]);
++            }
++        }
+         super::special_parts_checks::check_cold_formed(document, annex, params, cf, n_ed, &[action_ndps.as_slice(), rho_reads.as_slice()].concat(), n_eff, report);
+     }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/⏳️stress-range-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/⏳️stress-range-checks/🦀️.rs
+index 4a09d51..1a8d69b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/⏳️stress-range-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/⏳️stress-range-checks/🦀️.rs
+@@ -60,8 +60,8 @@ pub fn check_stress_ranges(document: &En1993Snapshot, annex: AnnexChoice, scope:
+             .annex(annex)
+             .utilization(dimensionless(r.damage), dimensionless(1.0))
+             .explanation(loc(
+-                &format!("σ_max={:.1} MPa, σ_min={:.1} MPa ({}): Δσ={:.1} MPa, γ_Ff k_f Δσ={:.1} MPa against k_s Δσ_C/γ_Mf={:.1} MPa (category {}, k_s={:.3}, γ_Mf={}); D=n/N_R={:.3} over {:.3e} cycles.", r.sigma_max / 1e6, r.sigma_min / 1e6, relief.0, r.raw / 1e6, r.design / 1e6, r.strength / r.gamma_mf / 1e6, detail.category, r.size_effect, r.gamma_mf, r.damage, s.cycles),
+-                &format!("σ_max={:.1} MPa, σ_min={:.1} MPa ({}): Δσ={:.1} MPa, γ_Ff k_f Δσ={:.1} MPa gegenüber k_s Δσ_C/γ_Mf={:.1} MPa (Kerbfall {}, k_s={:.3}, γ_Mf={}); D=n/N_R={:.3} bei {:.3e} Lastspielen.", r.sigma_max / 1e6, r.sigma_min / 1e6, relief.1, r.raw / 1e6, r.design / 1e6, r.strength / r.gamma_mf / 1e6, detail.category, r.size_effect, r.gamma_mf, r.damage, s.cycles),
++                &format!("σ_max={:.1} MPa, σ_min={:.1} MPa ({}): Δσ={:.1} MPa, γ_Ff k_f Δσ={:.1} MPa (k_f={:.2}) against k_s Δσ_C/γ_Mf={:.1} MPa (category {}, k_s={:.3}, γ_Mf={}); D=n/N_R={:.3} over {:.3e} cycles.", r.sigma_max / 1e6, r.sigma_min / 1e6, relief.0, r.raw / 1e6, r.design / 1e6, r.concentration, r.strength / r.gamma_mf / 1e6, detail.category, r.size_effect, r.gamma_mf, r.damage, s.cycles),
++                &format!("σ_max={:.1} MPa, σ_min={:.1} MPa ({}): Δσ={:.1} MPa, γ_Ff k_f Δσ={:.1} MPa (k_f={:.2}) gegenüber k_s Δσ_C/γ_Mf={:.1} MPa (Kerbfall {}, k_s={:.3}, γ_Mf={}); D=n/N_R={:.3} bei {:.3e} Lastspielen.", r.sigma_max / 1e6, r.sigma_min / 1e6, relief.1, r.raw / 1e6, r.design / 1e6, r.concentration, r.strength / r.gamma_mf / 1e6, detail.category, r.size_effect, r.gamma_mf, r.damage, s.cycles),
+             ))
+             .ndp(part_1_9::gamma_mf_id(detail.method, detail.consequence))
+             .ndp_reads();
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🔩️joint-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🔩️joint-checks/🦀️.rs
+index 738b552..0eb22df 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🔩️joint-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🔩️joint-checks/🦀️.rs
+@@ -234,7 +234,7 @@ pub(super) fn check_joints(document: &En1993Snapshot, annex: AnnexChoice, params
+             if cat == "B" || cat == "C" {
+                 use crate::clauses::joints::{clamping_force, mu_class_a, slip_resistance, tension_relief};
+                 let (f_p_c, preload_reads) = record_ndp_reads(|| part_1_8::preload_force_n(a_s, f_ub, joint.preload_force));
+-                let (ks, surfaces, mu) = (joint.slip_factor_ks.max(0.1), f64::from(joint.friction_surfaces.max(1)), joint.friction_mu.max(0.1));
++                let (ks, surfaces, mu) = (if joint.slip_factor_ks > 0.0 { joint.slip_factor_ks } else { 0.1 }, f64::from(joint.friction_surfaces.max(1)), if joint.friction_mu > 0.0 { joint.friction_mu } else { 0.1 });
+                 let slip = |tension: f64| slip_resistance(ks, surfaces, mu, clamping_force(f_p_c * f64::from(n_bolts.max(1)), tension), params.gamma_m3);
+                 let share = |p: &JointForces| if p.shear > 0.0 { p.shear / slip(p.tension) } else { 0.0 };
+                 let pair = pairs.iter().reduce(|worst, p| if share(p) > share(worst) { p } else { worst });
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🔭️special-parts-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🔭️special-parts-checks/🦀️.rs
+index bb524e7..26f6ab9 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🔭️special-parts-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🔭️special-parts-checks/🦀️.rs
+@@ -499,6 +499,7 @@ fn brittle_fracture(document: &En1993Snapshot, annex: AnnexChoice, report: &mut
+     let cold = toughness::max_thickness(&material.grade, &material.subgrade, ratio, toughness::COLDEST).is_some_and(|t_max| t <= t_max);
+     let (cold_en, cold_de) = assumed_zero("T_md", assumed && t <= limit.t_max, cold);
+     let groups = if assumed && !cold { vec![forgotten_entries::temperature(member)] } else { Vec::new() };
++    let shifts = if t <= limit.t_max && !cold { stand_ins::temperature_shifts(member) } else { Vec::new() };
+     let case = Case {
+         id,
+         part: "DIN EN 1993-1-10",
+@@ -523,6 +524,9 @@ fn brittle_fracture(document: &En1993Snapshot, annex: AnnexChoice, report: &mut
+         }
+         vec![Remedy::one_of(subject(), options.clone(), loc(&format!("Choose a tougher sub-grade: {}.", options.join(", ")), &format!("Zähere Gütegruppe wählen: {}.", options.join(", "))))]
+     });
++    if let Some(check) = report.checks.last_mut() {
++        stand_ins::disclose(check, &shifts);
++    }
+     if !reads.is_empty() {
+         forgotten_entries::note_zero_actions(report, report.checks.len() - 1, document, &member.id, |_| true);
+     }
+@@ -803,7 +807,7 @@ pub(super) fn check_plated(annex: AnnexChoice, params: AnnexParams, p: &PlatedPa
+             title: loc("Reduced stress method", "Methode der reduzierten Spannungen"),
+             demand: dimensionless(u),
+             capacity: dimensionless(1.0),
+-            explanation: bilingual(format!("α_ult,k={ult:.3}, α_cr={:.3}, λ̄_p={lam:.3}, ρ={rho:.3}: γM1/(ρ α_ult,k)={u:.3}.", p.alpha_cr), format!("α_ult,k={ult:.3}, α_cr={:.3}, λ̄_p={lam:.3}, ρ={rho:.3}: γM1/(ρ α_ult,k)={u:.3}.", p.alpha_cr)),
++            explanation: bilingual(format!("α_ult,k={ult:.3}, α_cr={:.3}, λ̄_p={lam:.3}, ρ={rho:.3}: γM1/(ρ α_ult,k)={u:.3}; σ_x,Ed={:.1} MPa, σ_z,Ed={:.1} MPa, τ_Ed={:.1} MPa.", p.alpha_cr, p.stress_x / 1e6, p.stress_z / 1e6, p.shear_stress / 1e6), format!("α_ult,k={ult:.3}, α_cr={:.3}, λ̄_p={lam:.3}, ρ={rho:.3}: γM1/(ρ α_ult,k)={u:.3}; σ_x,Ed={:.1} MPa, σ_z,Ed={:.1} MPa, τ_Ed={:.1} MPa.", p.alpha_cr, p.stress_x / 1e6, p.stress_z / 1e6, p.shear_stress / 1e6)),
+             ndps: &["ndp.en1993.v-372.1"],
+             gammas: &[&[AnnexParams::GAMMA_M1][..], &reads].concat(),
+         };
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🧷️restraint-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🧷️restraint-checks/🦀️.rs
+index a3be57f..14b559c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🧷️restraint-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🧷️restraint-checks/🦀️.rs
+@@ -200,15 +200,26 @@ fn check_stable_length(annex: AnnexChoice, c: &Context<'_>, report: &mut CheckRe
+     report.push(forgotten_entries::open(b, r.hinge_to_restraint <= l_m, &[forgotten_entries::restraint_axial(r)]).build());
+ }
+ 
++/// 🧷️ The checks of one restraint row that rest on M_cr.
++fn check_lateral(annex: AnnexChoice, params: AnnexParams, context: &Context<'_>, report: &mut CheckReport) {
++    if let Some(mcr) = check_mcr(annex, params, context, report) {
++        check_general(annex, params, context, mcr, report);
++    }
++}
++
+ /// 🧷️ Appends the restraint checks of every admitted restraint row.
+ pub fn check_restraints(document: &En1993Snapshot, annex: AnnexChoice, params: AnnexParams, scope: Scope<'_>, report: &mut CheckReport) {
+     for restraint in document.restraints.iter().filter(|r| scope.admits("restraints", &r.id)) {
+         let Some(member) = document.members.iter().find(|m| m.id == restraint.member_id) else { continue };
+         let (Some(section), Some(material)) = (document.sections.iter().find(|s| s.id == member.section_id), document.materials.iter().find(|m| m.id == member.material_id)) else { continue };
+         let context = Context { restraint, member, section, material };
+-        let mcr = check_mcr(annex, params, &context, report);
+-        if let Some(mcr) = mcr {
+-            check_general(annex, params, &context, mcr, report);
++        let from = report.checks.len();
++        check_lateral(annex, params, &context, report);
++        if restraint.load_height == 0.0 && restraint.load_distribution == semio_s_artifact_norm_en1993_model::RestraintDistribution::Udl && report.checks.iter().skip(from).any(stand_ins::holds) {
++            let raised = Restraint { load_height: section.h / 2.0, ..restraint.clone() };
++            let mut twin = CheckReport::default();
++            record_ndp_reads(|| check_lateral(annex, params, &Context { restraint: &raised, member, section, material }, &mut twin));
++            stand_ins::compare(report, from, &twin.checks, &stand_ins::load_height(&restraint.id));
+         }
+         check_stable_length(annex, &context, report);
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️forgotten-entries/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️forgotten-entries/🦀️.rs
+index 5a897a3..ca9eedc 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️forgotten-entries/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️forgotten-entries/🦀️.rs
+@@ -363,7 +363,7 @@ pub fn plate_temperature<'d>(p: &'d PlatedPanel) -> Group<'d> {
+ }
+ 
+ /// 🔕 The member effects a check rests on, by the family of its id.
+-fn effects_of(id: &str) -> &'static [&'static str] {
++pub(super) fn effects_of(id: &str) -> &'static [&'static str] {
+     const FAMILIES: &[(&str, &[&str])] = &[
+         ("6.2.3.nt.", &["n"]),
+         ("6.2.4.n.", &["n"]),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧩️stand-ins/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧩️stand-ins/🦀️.rs
+new file mode 100644
+index 0000000..feb56bf
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧩️stand-ins/🦀️.rs
+@@ -0,0 +1,361 @@
++//! 🧩️ Stand-ins of the EN 1993 checks: a field that is zero or empty although the check computes with another value, or a choice that has no rule of its own.
++//! [`apply`] names every such field in the check that rests on it and says what counted instead. A favourable or unsourced stand-in keeps the check open; a cautious one is only named; a failure stays a failure. See [EN 1993](https://eurocodes.jrc.ec.europa.eu/).
++
++use super::{clauses, forgotten_entries, loc};
++use semio_s_artifact_norm_en1993_model::{En1993Snapshot, FabricationToleranceClass, FrameAction, FrameActionKind, JointCategory, JointKind, JointRowType, MemberForceBasis, StainlessForming, SteelJoint};
++use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, Remedy, SubjectRef};
++
++/// 🧩️ One field without a value and what the check computes with instead; `favourable` when the check could hold only because of it.
++#[derive(Clone, Debug)]
++pub struct StandIn {
++    path: String,
++    row: String,
++    leaf: &'static str,
++    name: (&'static str, &'static str),
++    used: (String, String),
++    favourable: bool,
++    chosen: bool,
++}
++
++impl StandIn {
++    pub fn new(collection: &str, row: &str, leaf: &'static str, name: (&'static str, &'static str), used: (&str, &str)) -> Self {
++        Self { path: format!("{collection}[id={row}].{leaf}"), row: row.to_owned(), leaf, name, used: (used.0.to_owned(), used.1.to_owned()), favourable: true, chosen: false }
++    }
++
++    /// 🛡️ The same stand-in where it lies on the safe side or does not enter the verdict.
++    pub fn cautious(self) -> Self {
++        Self { favourable: false, ..self }
++    }
++
++    /// 🎛️ The same entry for a field whose chosen value follows the rule of another choice.
++    pub fn choice(self) -> Self {
++        Self { chosen: true, ..self }
++    }
++}
++
++/// 📝️ Names the stand-ins in the explanation of `check`, asks for the favourable ones and leaves a check that holds only with them open.
++pub fn disclose(check: &mut CheckResult, stand_ins: &[StandIn]) {
++    if stand_ins.is_empty() || check.status == CheckStatus::NotApplicable {
++        return;
++    }
++    let list = |german: bool, chosen: bool| stand_ins.iter().filter(|s| s.chosen == chosen).map(|s| if german { format!("{} ({}): {}", s.name.1, s.leaf, s.used.1) } else { format!("{} ({}): {}", s.name.0, s.leaf, s.used.0) }).collect::<Vec<_>>().join("; ");
++    for (chosen, en, de) in [(false, "Zero or empty, so the program's own assumption without a source counts", "Null oder leer, daher gilt die eigene Annahme des Programms ohne Quelle"), (true, "This choice has no rule of its own in the program", "Diese Auswahl hat im Programm keine eigene Regel")] {
++        if stand_ins.iter().any(|s| s.chosen == chosen) {
++            check.explanation = loc(&format!("{} {en}: {}.", check.explanation.en, list(false, chosen)), &format!("{} {de}: {}.", check.explanation.de, list(true, chosen)));
++        }
++    }
++    let favourable = stand_ins.iter().filter(|s| s.favourable);
++    if favourable.clone().next().is_some() && matches!(check.status, CheckStatus::Pass | CheckStatus::Warning) {
++        check.status = CheckStatus::UnverifiedBasis;
++    }
++    check.remedies.extend(favourable.map(|s| Remedy::advisory(SubjectRef::new(&s.row, s.path.clone(), loc(s.name.0, s.name.1)), loc(&format!("Enter a valid value for the {}.", s.name.0), &format!("Gültigen Wert eingeben für: {}.", s.name.1)))));
++}
++
++/// 🪞️ Opens every check of `report` from index `from` on that holds although it fails in `twin`, the same checks with the cautious value.
++pub fn compare(report: &mut CheckReport, from: usize, twin: &[CheckResult], stand_in: &StandIn) {
++    for check in report.checks.iter_mut().skip(from).filter(|check| holds(check)) {
++        if twin.iter().any(|t| t.id == check.id && !(t.utilization <= 1.0)) {
++            disclose(check, std::slice::from_ref(stand_in));
++        }
++    }
++}
++
++/// ⚖️ Whether the computed value of a check stays within its limit.
++pub fn holds(check: &CheckResult) -> bool {
++    matches!(check.status, CheckStatus::Pass | CheckStatus::Warning | CheckStatus::UnverifiedBasis) && check.utilization <= 1.0
++}
++
++/// 🧩️ Discloses the stand-ins of every check of `report` from index `from` on.
++pub fn apply(report: &mut CheckReport, from: usize, document: &En1993Snapshot) {
++    for check in report.checks.iter_mut().skip(from) {
++        let found = stand_ins(document, &check.id, &check.subject.entity_id);
++        disclose(check, &found);
++    }
++}
++
++/// 📐️ The end moment ratio ψ = 0, which holds only where one end carries no moment.
++pub fn moment_ratio(member: &str) -> StandIn {
++    StandIn::new("members", member, "endMomentRatioPsi", ("end moment ratio ψ", "Randmomentenverhältnis ψ"), ("ψ = 0, one end without a moment; with ψ = 1 the check does not hold", "ψ = 0, ein Ende ohne Moment; mit ψ = 1 ist der Nachweis nicht erfüllt"))
++}
++
++/// 🏋️ The height of the load above the shear centre.
++pub fn load_height(restraint: &str) -> StandIn {
++    StandIn::new("restraints", restraint, "loadHeight", ("height z_g of the load above the shear centre", "Höhe z_g der Last über dem Schubmittelpunkt"), ("z_g = 0, load at the shear centre; with the load on the top flange the check does not hold", "z_g = 0, Last im Schubmittelpunkt; mit der Last am Oberflansch ist der Nachweis nicht erfüllt"))
++}
++
++/// ❄️ The stress ratio ψ = 0 of a cold-formed plate.
++pub fn stress_ratio(member: &str) -> StandIn {
++    StandIn::new("coldFormedMembers", member, "psi", ("stress ratio ψ of the plate", "Spannungsverhältnis ψ der Platte"), ("ψ = 0, no stress at one edge; with ψ = 1 the check does not hold", "ψ = 0, ein Rand ohne Spannung; mit ψ = 1 ist der Nachweis nicht erfüllt"))
++}
++
++/// 🌡️ The temperature shifts of a member that are zero in the sum T_Ed; the radiation loss always lowers T_Ed, the others can be zero and are only named.
++pub fn temperature_shifts(member: &semio_s_artifact_norm_en1993_model::SteelMember) -> Vec<StandIn> {
++    [
++        ("radiationShift", member.radiation_shift, ("radiation loss ΔT_r", "Strahlungsverlust ΔT_r")),
++        ("stressShift", member.stress_shift, ("shift ΔT_σ for stress and imperfection", "Verschiebung ΔT_σ für Spannung und Imperfektion")),
++        ("marginShift", member.margin_shift, ("safety margin ΔT_R", "Sicherheitszuschlag ΔT_R")),
++        ("strainRateShift", member.strain_rate_shift, ("strain rate shift ΔT_ε̇", "Verschiebung ΔT_ε̇ für die Dehnrate")),
++    ]
++    .into_iter()
++    .filter(|(_, value, _)| *value == 0.0)
++    .map(|(leaf, _, name)| {
++        let shift = StandIn::new("members", &member.id, leaf, name, ("0 K in T_Ed; the thickness is not shown for −50 °C", "0 K in T_Ed; für −50 °C ist die Dicke nicht nachgewiesen"));
++        if leaf == "radiationShift" { shift } else { shift.cautious() }
++    })
++    .collect()
++}
++
++fn entity_of<'i>(id: &'i str, families: &[&str]) -> Option<&'i str> {
++    families.iter().find_map(|family| id.strip_prefix(family))
++}
++
++const BOLT_CHECKS: &[&str] = &["1-8.3.6.shear.", "1-8.3.6.bearing.", "1-8.3.6.tension.", "1-8.3.6.interaction.", "1-8.3.9.slip.", "1-8.6.2.base."];
++const COMPONENT_CHECKS: &[&str] = &["1-8.6.3.mj.", "1-8.5.2.sj.", "1-8.6.2.comp."];
++const FRAME_CHECKS: &[&str] = &["1-1.5.2.frame.", "1-1.5.2.second-order.", "1-1.5.2.member.", "5.2.alpha-cr-eigen-"];
++const CLASS: (&str, &str) = ("bolt class", "Schraubenfestigkeitsklasse");
++const CLASS_8_8: (&str, &str) = ("not a class of Table 3.1, strength of class 8.8", "keine Klasse der Tabelle 3.1, Festigkeit der Klasse 8.8");
++
++/// 🧩️ The stand-ins the check `id` of the row `entity` rests on; the strength checks of a member carry their combination in the id, so the member comes from `entity`.
++pub fn stand_ins(document: &En1993Snapshot, id: &str, entity: &str) -> Vec<StandIn> {
++    let Some(id) = id.strip_prefix("en1993.") else { return Vec::new() };
++    let mut out = Vec::new();
++    fatigue_and_fire(document, id, &mut out);
++    joints(document, id, &mut out);
++    connections(document, id, &mut out);
++    thin_walled(document, id, &mut out);
++    structures(document, id, &mut out);
++    frame(document, id, entity, &mut out);
++    out
++}
++
++fn fatigue_and_fire(document: &En1993Snapshot, id: &str, out: &mut Vec<StandIn>) {
++    if let Some(s) = entity_of(id, &["1-9.5.range."]).and_then(|k| document.fatigue_stresses.iter().find(|s| s.id == k)) {
++        let add = |leaf, name, used| StandIn::new("fatigueStresses", &s.id, leaf, name, used);
++        if s.thickness <= 0.0 {
++            out.push(add("thickness", ("plate thickness at the detail", "Blechdicke am Kerbdetail"), ("no size effect, k_s = 1.0", "kein Größeneinfluss, k_s = 1,0")));
++        }
++        if s.concentration <= 0.0 {
++            out.push(add("concentration", ("stress concentration factor", "Spannungskonzentrationsfaktor"), ("no stress concentration, k_f = 1.0", "keine Spannungskonzentration, k_f = 1,0")));
++        }
++        let member = document.fatigue_details.iter().find(|d| d.id == s.detail_id).map(|d| d.member_id.as_str());
++        let actions = || document.member_actions.iter().filter(|a| Some(a.member_id.as_str()) == member && (a.load_case_id == s.max_case_id || a.load_case_id == s.min_case_id));
++        if s.fibre_y == 0.0 && s.fibre_z != 0.0 && actions().any(|a| a.action.mz != 0.0) {
++            out.push(add("fibreY", ("fibre distance y", "Faserabstand y"), ("y = 0, the moment M_z gives no stress at the detail", "y = 0, das Moment M_z erzeugt am Kerbdetail keine Spannung")));
++        }
++        if s.fibre_z == 0.0 && s.fibre_y != 0.0 && actions().any(|a| a.action.my != 0.0) {
++            out.push(add("fibreZ", ("fibre distance z", "Faserabstand z"), ("z = 0, the moment M_y gives no stress at the detail", "z = 0, das Moment M_y erzeugt am Kerbdetail keine Spannung")));
++        }
++    }
++    if let Some(f) = entity_of(id, &["1-2.prot.", "1-2.theta."]).and_then(|k| document.fire_exposures.iter().find(|f| f.id == k)) {
++        let steel = document.members.iter().find(|m| m.id == f.member_id).is_some_and(|m| document.materials.iter().any(|x| x.id == m.material_id));
++        if !steel {
++            out.push(StandIn::new("fireExposures", &f.id, "memberId", ("member with its material", "Bauteil mit seinem Werkstoff"), ("f_y = 355 N/mm²", "f_y = 355 N/mm²")));
++        }
++    }
++    if let Some(m) = entity_of(id, &["1-4.ss."]).and_then(|k| document.members.iter().find(|m| m.id == k)).filter(|m| m.stainless_forming == StainlessForming::Unset) {
++        out.push(StandIn::new("members", &m.id, "stainlessForming", ("forming of the stainless section", "Herstellung des nichtrostenden Querschnitts"), ("no buckling and interaction check by EN 1993-1-4, 5.4 and 5.5", "kein Knick- und Interaktionsnachweis nach EN 1993-1-4, 5.4 und 5.5")));
++    }
++    if let Some(material) = entity_of(id, &["1-4.5.5."]).and_then(|k| document.members.iter().find(|m| m.id == k)).and_then(|m| document.materials.iter().find(|x| x.id == m.material_id)) {
++        if material.ramberg_osgood_n <= 0.0 && clauses::cold_stainless::StainlessGradeId::from_name(&material.grade).is_none() {
++            out.push(StandIn::new("materials", &material.id, "rambergOsgoodN", ("Ramberg-Osgood exponent n", "Ramberg-Osgood-Exponent n"), ("n = 7, only for the deflection factor", "n = 7, nur für den Durchbiegungsfaktor")).cautious());
++        }
++    }
++}
++
++/// 🔩️ An inner row that is not the first below the flange: its effective length is taken like that of the first one.
++fn inner_row(row: &str) -> StandIn {
++    StandIn::new("jointRows", row, "rowType", ("type of the bolt row", "Art der Schraubenreihe"), ("effective length α m of the first row below the flange; the expression of Table 6.6 for other inner rows is not confirmed", "wirksame Länge α m der ersten Reihe unter dem Flansch; der Ausdruck der Tabelle 6.6 für weitere innere Reihen ist nicht bestätigt")).choice()
++}
++
++fn component_rows(document: &En1993Snapshot, j: &SteelJoint, id: &str, out: &mut Vec<StandIn>) {
++    let mut explicit = false;
++    for r in document.joint_rows.iter().filter(|r| r.joint_id == j.id && r.bolts > 0 && r.lever > 0.0) {
++        explicit = true;
++        if !clauses::joints::known_bolt_class(&r.bolt_class) {
++            out.push(StandIn::new("jointRows", &r.id, "boltClass", CLASS, CLASS_8_8));
++        }
++        if r.row_type == JointRowType::Inner {
++            out.push(inner_row(&r.id));
++        }
++        if id.starts_with("1-8.6.3.mj.") && r.row_type == JointRowType::Inner && r.group_with_previous == 0 {
++            out.push(StandIn::new("jointRows", &r.id, "groupWithPrevious", ("group effect with the previous row", "Gruppenwirkung mit der vorigen Reihe"), ("the row acts alone", "die Reihe wirkt allein")));
++        }
++    }
++    if !explicit && id.starts_with("1-8.6.3.mj.") && j.bolt_rows > 2 {
++        out.push(StandIn::new("joints", &j.id, "boltRows", ("single bolt rows (jointRows)", "einzelne Schraubenreihen (jointRows)"), ("the rows below the flange act without a group effect", "die Reihen unter dem Flansch wirken ohne Gruppenwirkung")));
++    }
++    if !explicit && !clauses::joints::known_bolt_class(&j.bolt_class) {
++        out.push(StandIn::new("joints", &j.id, "boltClass", CLASS, CLASS_8_8));
++    }
++    if !id.starts_with("1-8.5.2.sj.") && j.column_web_stress == 0.0 {
++        out.push(StandIn::new("joints", &j.id, "columnWebStress", ("longitudinal stress in the column web σ_com,Ed", "Längsspannung im Stützensteg σ_com,Ed"), ("no stress, k_wc = 1.0", "keine Spannung, k_wc = 1,0")));
++    }
++}
++
++fn joints(document: &En1993Snapshot, id: &str, out: &mut Vec<StandIn>) {
++    let joint = |families: &[&str]| entity_of(id, families).and_then(|k| document.joints.iter().find(|j| j.id == k));
++    if let Some(j) = joint(BOLT_CHECKS).filter(|j| !clauses::joints::known_bolt_class(&j.bolt_class)) {
++        out.push(StandIn::new("joints", &j.id, "boltClass", CLASS, CLASS_8_8));
++    }
++    if let Some(j) = joint(&["1-8.3.9.slip."]) {
++        if j.category == JointCategory::B {
++            out.push(StandIn::new("joints", &j.id, "category", ("connection category", "Anschlusskategorie"), ("category B is checked against slip at the ultimate limit state like category C, on the safe side", "Kategorie B wird wie Kategorie C im Grenzzustand der Tragfähigkeit gegen Gleiten nachgewiesen, auf der sicheren Seite")).cautious().choice());
++        }
++        let add = |leaf, name, used| StandIn::new("joints", &j.id, leaf, name, used).cautious();
++        if j.friction_mu <= 0.0 {
++            out.push(add("frictionMu", ("friction coefficient μ", "Reibungszahl μ"), ("μ = 0.1, on the safe side", "μ = 0,1, auf der sicheren Seite")));
++        }
++        if j.slip_factor_ks <= 0.0 {
++            out.push(add("slipFactorKs", ("slip factor k_s", "Gleitfaktor k_s"), ("k_s = 0.1, on the safe side", "k_s = 0,1, auf der sicheren Seite")));
++        }
++        if j.friction_surfaces == 0 {
++            out.push(add("frictionSurfaces", ("number of friction surfaces n", "Anzahl der Reibflächen n"), ("n = 1, on the safe side", "n = 1, auf der sicheren Seite")));
++        }
++    }
++    if let Some(j) = joint(&["1-8.3.10.block.", "1-8.4.11.beff."]) {
++        if j.plate_fy <= 0.0 {
++            out.push(StandIn::new("joints", &j.id, "plateFy", ("yield strength of the plate", "Streckgrenze des Blechs"), ("yield strength of the connected member", "Streckgrenze des angeschlossenen Bauteils")));
++        }
++        if j.column_fy <= 0.0 && id.starts_with("1-8.4.11.") {
++            out.push(StandIn::new("joints", &j.id, "columnFy", ("yield strength of the column", "Streckgrenze der Stütze"), ("yield strength of the connected member", "Streckgrenze des angeschlossenen Bauteils")));
++        }
++    }
++    if let Some(j) = joint(&["1-8.4.5.simplified.", "1-8.4.5.directional."]).filter(|j| !clauses::joints::known_weld_grade(&j.weld_grade)) {
++        out.push(StandIn::new("joints", &j.id, "weldGrade", ("steel grade of the welded part", "Stahlgüte des geschweißten Teils"), ("not a grade of Table 4.1, β_w of S460, on the safe side", "keine Güte der Tabelle 4.1, β_w von S460, auf der sicheren Seite")).cautious());
++    }
++    if let Some(j) = joint(COMPONENT_CHECKS).filter(|j| j.kind == JointKind::EndPlate) {
++        component_rows(document, j, id, out);
++    }
++    if let Some(r) = entity_of(id, &["1-8.6.2.row."]).and_then(|k| document.joint_rows.iter().find(|r| r.id == k)) {
++        if r.row_type == JointRowType::Inner {
++            out.push(inner_row(&r.id));
++        }
++        if !clauses::joints::known_bolt_class(&r.bolt_class) {
++            out.push(StandIn::new("jointRows", &r.id, "boltClass", CLASS, CLASS_8_8));
++        }
++    }
++    let block = || entity_of(id, &["1-8.6.2.mjrd."]).and_then(|k| document.foundation_blocks.iter().find(|b| b.id == k)).and_then(|b| document.joints.iter().find(|j| j.id == b.joint_id));
++    if let Some(j) = joint(&["1-8.6.2.base."]).or_else(block).filter(|j| j.base_moment != 0.0 && j.base_normal_force == 0.0) {
++        out.push(StandIn::new("joints", &j.id, "baseNormalForce", ("normal force N_Ed of the column base", "Normalkraft N_Ed des Stützenfußes"), ("N_Ed = 0 beside the base moment", "N_Ed = 0 neben dem Fußmoment")));
++    }
++}
++
++fn connections(document: &En1993Snapshot, id: &str, out: &mut Vec<StandIn>) {
++    if let Some(p) = entity_of(id, &["1-8.3.6.plate.", "1-8.3.12.ic.", "1-8.3.10.plateblock.", "1-8.4.5.plateweld."]).and_then(|k| document.joint_plates.iter().find(|p| p.id == k)) {
++        if (id.starts_with("1-8.3.6.") || id.starts_with("1-8.3.12.")) && !clauses::joints::known_bolt_class(&p.bolt_class) {
++            out.push(StandIn::new("jointPlates", &p.id, "boltClass", CLASS, CLASS_8_8));
++        }
++        if p.role != "flangeCover" && p.eccentricity == 0.0 {
++            out.push(StandIn::new("jointPlates", &p.id, "eccentricity", ("eccentricity z of the bolt line", "Ausmitte z der Schraubenlinie"), ("z = 0, no moment on the group", "z = 0, kein Moment auf die Gruppe")));
++        }
++    }
++    if let Some(b) = entity_of(id, &["1-8.6.2.anchort.", "1-8.6.2.anchorv.", "1-8.6.2.tbend.", "1-8.6.2.mjrd."]).and_then(|k| document.foundation_blocks.iter().find(|b| b.id == k)).filter(|b| !clauses::joints::known_bolt_class(&b.anchor_class)) {
++        out.push(StandIn::new("foundationBlocks", &b.id, "anchorClass", ("anchor class", "Festigkeitsklasse der Anker"), CLASS_8_8));
++    }
++    if let Some(g) = entity_of(id, &["1-8.4.5.group."]).and_then(|k| document.weld_groups.iter().find(|g| g.id == k)).filter(|g| g.eccentricity == 0.0) {
++        out.push(StandIn::new("weldGroups", &g.id, "eccentricity", ("eccentricity e of the force", "Ausmitte e der Kraft"), ("e = 0, no torsion in the weld group", "e = 0, keine Torsion in der Nahtgruppe")));
++    }
++    if let Some(j) = entity_of(id, &["1-8.7.4.gap."]).and_then(|k| document.hollow_joints.iter().find(|j| j.id == k)).filter(|j| j.chord_stress == 0.0) {
++        out.push(StandIn::new("hollowJoints", &j.id, "chordStress", ("chord stress σ_0,Ed", "Gurtspannung σ_0,Ed"), ("no stress in the chord, k_n not reduced", "keine Spannung im Gurt, k_n nicht abgemindert")));
++    }
++    if let Some(f) = entity_of(id, &["1-3.8.3.shear.", "1-3.8.3.interaction."]).and_then(|k| document.fastened_joints.iter().find(|f| f.id == k)).filter(|f| f.shear_resistance <= 0.0) {
++        out.push(StandIn::new("fastenedJoints", &f.id, "shearResistance", ("shear resistance F_v,Rd of the fastener", "Abschertragfähigkeit F_v,Rd des Verbindungsmittels"), ("only the bearing of the sheets", "nur die Lochleibung der Bleche")));
++    }
++    if let Some(c) = entity_of(id, &["1-8.3.13.pin."]).and_then(|k| document.tension_components.iter().find(|c| c.id == k)).filter(|c| c.pin_gap == 0.0) {
++        out.push(StandIn::new("tensionComponents", &c.id, "pinGap", ("gap c between the plates at the pin", "Spalt c zwischen den Blechen am Bolzen"), ("no gap, the smallest pin moment", "kein Spalt, kleinstes Bolzenmoment")));
++    }
++    if let Some(c) = entity_of(id, &["1-11.6.2.cable."]).and_then(|k| document.tension_components.iter().find(|c| c.id == k)) {
++        let add = |leaf, name, used| StandIn::new("tensionComponents", &c.id, leaf, name, used).cautious();
++        if c.cable_horizontal_force <= 0.0 {
++            out.push(add("cableHorizontalForce", ("horizontal cable force H", "Horizontalkraft H des Seils"), ("sag not determined; it does not enter the resistance", "Durchhang nicht ermittelt; er geht nicht in die Tragfähigkeit ein")));
++        }
++        if c.cable_stress <= 0.0 {
++            out.push(add("cableStress", ("cable stress σ", "Seilspannung σ"), ("E_eff = E; it does not enter the resistance", "E_eff = E; sie geht nicht in die Tragfähigkeit ein")));
++        }
++    }
++}
++
++fn thin_walled(document: &En1993Snapshot, id: &str, out: &mut Vec<StandIn>) {
++    if let Some(s) = entity_of(id, &["4-1.5.2.nx."]).and_then(|k| document.silo_shells.iter().find(|s| s.id == k)) {
++        if s.fabrication_class == FabricationToleranceClass::Unset {
++            out.push(StandIn::new("siloShells", &s.id, "fabricationClass", ("fabrication tolerance quality class", "Herstelltoleranz-Qualitätsklasse"), ("yield strength without shell buckling", "Streckgrenze ohne Schalenbeulen")));
++        } else {
++            if s.length <= 0.0 {
++                out.push(StandIn::new("siloShells", &s.id, "length", ("length of the shell segment", "Länge des Schalenschusses"), ("depth of the stored solid", "Tiefe des Schüttguts")));
++            }
++            if s.boundary_factor_axial <= 0.0 {
++                out.push(StandIn::new("siloShells", &s.id, "boundaryFactorAxial", ("boundary factor C_xb", "Randbedingungsbeiwert C_xb"), ("C_xb = 0 in the elastic critical stress", "C_xb = 0 in der idealen Beulspannung")));
++            }
++        }
++    }
++    if let Some(s) = entity_of(id, &["1-6.D.ext."]).and_then(|k| document.silo_shells.iter().find(|s| s.id == k)) {
++        if s.boundary_factor_hoop <= 0.0 {
++            out.push(StandIn::new("siloShells", &s.id, "boundaryFactorHoop", ("boundary factor C_θ", "Randbedingungsbeiwert C_θ"), ("C_θ = 1.0", "C_θ = 1,0")));
++        }
++        if s.ring_spacing <= 0.0 {
++            out.push(StandIn::new("siloShells", &s.id, "ringSpacing", ("ring stiffener spacing", "Ringsteifenabstand"), ("whole shell length without rings", "ganze Schalenlänge ohne Ringe")).cautious());
++        }
++    }
++    if let Some(p) = entity_of(id, &["1-5.10."]).and_then(|k| document.plated_panels.iter().find(|p| p.id == k)) {
++        for (leaf, value, name) in [("stressX", p.stress_x, ("stress σ_x,Ed", "Spannung σ_x,Ed")), ("stressZ", p.stress_z, ("stress σ_z,Ed", "Spannung σ_z,Ed")), ("shearStress", p.shear_stress, ("shear stress τ_Ed", "Schubspannung τ_Ed"))] {
++            if value == 0.0 {
++                out.push(StandIn::new("platedPanels", &p.id, leaf, name, ("taken as none", "gilt als keine")).cautious());
++            }
++        }
++    }
++    if let Some(c) = entity_of(id, &["1-3.section.fe."]).and_then(|k| document.cold_formed_members.iter().find(|c| c.id == k)) {
++        if c.web_slope <= 0.0 {
++            out.push(StandIn::new("coldFormedMembers", &c.id, "webSlope", ("web slope φ", "Stegneigung φ"), ("φ = 90°", "φ = 90°")));
++        }
++        if c.opposite_flange_width <= 0.0 {
++            out.push(StandIn::new("coldFormedMembers", &c.id, "oppositeFlangeWidth", ("width of the opposite flange", "Breite des Gegenflanschs"), ("width of the first flange", "Breite des ersten Flanschs")));
++        }
++    }
++    if let Some(g) = entity_of(id, &["1-3.3.2.2.fya."]).and_then(|k| document.forming_gains.iter().find(|g| g.id == k)).filter(|g| g.used_yield <= 0.0) {
++        out.push(StandIn::new("formingGains", &g.id, "usedYield", ("yield strength used in the design", "in der Bemessung angesetzte Streckgrenze"), ("basic yield strength f_yb of the member", "Basisstreckgrenze f_yb des Bauteils")).cautious());
++    }
++}
++
++fn structures(document: &En1993Snapshot, id: &str, out: &mut Vec<StandIn>) {
++    if let Some(r) = entity_of(id, &["1-1.6.4.chord."]).and_then(|k| document.built_up_members.iter().find(|r| r.id == k)).filter(|r| r.planes == 0) {
++        out.push(StandIn::new("builtUpMembers", &r.id, "planes", ("planes of lacing or battens n", "Anzahl n der Verbände oder Bindeblechebenen"), ("n = 1, on the safe side", "n = 1, auf der sicheren Seite")).cautious());
++    }
++    if let Some(t) = entity_of(id, &["3-2.vortex."]).and_then(|k| document.tower_legs.iter().find(|t| t.id == k)) {
++        for (leaf, value, name) in [("crossingRate", t.crossing_rate, ("zero-crossing rate ν_0", "Nulldurchgangsrate ν_0")), ("designLife", t.design_life, ("design life", "Nutzungsdauer")), ("meanWindSpeed", t.mean_wind_speed, ("mean wind speed", "mittlere Windgeschwindigkeit"))] {
++            if value <= 0.0 {
++                out.push(StandIn::new("towerLegs", &t.id, leaf, name, ("the number of cycles N is not valid; the fatigue of the vortex shedding is not verified", "die Lastwechselzahl N ist nicht gültig; die Ermüdung aus Wirbelablösung ist nicht nachgewiesen")).cautious());
++            }
++        }
++    }
++    if let Some(c) = entity_of(id, &["6.5.7.vm."]).and_then(|k| document.crane_runways.iter().find(|c| c.id == k)) {
++        for (leaf, value, name) in [("railRadius", c.rail_radius, ("wheel radius r", "Radhalbmesser r")), ("railContactWidth", c.rail_contact_width, ("rail contact width b", "Schienenkopfbreite b"))] {
++            if value <= 0.0 {
++                out.push(StandIn::new("craneRunways", &c.id, leaf, name, ("the Hertz stress is not valid; it does not enter the check", "die Hertzsche Pressung ist nicht gültig; sie geht nicht in den Nachweis ein")).cautious());
++            }
++        }
++    }
++}
++
++/// 🪶️ Whether a frame action puts no load on the frame.
++fn idle(a: &FrameAction) -> bool {
++    match a.kind {
++        FrameActionKind::NodalForce => a.fx == 0.0 && a.fz == 0.0,
++        FrameActionKind::NodalMoment => a.my == 0.0,
++        FrameActionKind::BarUniform => (a.fx == 0.0 && a.fz == 0.0) || a.end_ratio <= a.start_ratio,
++    }
++}
++
++fn frame(document: &En1993Snapshot, id: &str, entity: &str, out: &mut Vec<StandIn>) {
++    let derived = || !forgotten_entries::effects_of(id).is_empty() && document.frame_member_bases.iter().any(|b| b.basis == MemberForceBasis::FrameDerived && b.member_id == entity);
++    if document.frame_actions.is_empty() || (entity_of(id, FRAME_CHECKS).is_none() && !derived()) {
++        return;
++    }
++    for a in document.frame_actions.iter().filter(|a| idle(a)) {
++        let (leaf, name) = match a.kind {
++            FrameActionKind::NodalMoment => ("my", ("moment of the frame action", "Moment der Rahmeneinwirkung")),
++            FrameActionKind::BarUniform if a.fx != 0.0 || a.fz != 0.0 => ("endRatio", ("end of the line load along the bar", "Ende der Streckenlast am Stab")),
++            FrameActionKind::NodalForce | FrameActionKind::BarUniform => ("fz", ("force of the frame action", "Kraft der Rahmeneinwirkung")),
++        };
++        out.push(StandIn::new("frameActions", &a.id, leaf, name, ("no load from this action", "keine Last aus dieser Einwirkung")));
++    }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/⚖️laws/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/⚖️laws/🦀️.rs
+index b75f187..995437e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/⚖️laws/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/⚖️laws/🦀️.rs
+@@ -20,6 +20,9 @@ mod input_bounds_tests;
+ #[path = "../🔕️zero-notes/🦀️.rs"]
+ mod zero_notes_tests;
+ 
++#[path = "../🧩️stand-ins/🦀️.rs"]
++mod stand_ins_tests;
++
+ #[path = "../🕸️frame-mechanism/🦀️.rs"]
+ mod frame_mechanism_tests;
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔕️zero-notes/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔕️zero-notes/🔣️.json
+index 401dca5..2e3a566 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔕️zero-notes/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔕️zero-notes/🔣️.json
+@@ -20,7 +20,7 @@
+     {"name": "holds at the coldest column", "edits": [{"collection": "members", "row": "member-b1", "set": {"designTemperature": 0.0}}, {"collection": "sections", "row": "sec-heb240", "set": {"tf": 0.017}}], "check": "en1993.1-10.t.member-b1", "utilisation": 0.22666666666666666, "open": false},
+     {"name": "holds only near 0 °C", "edits": [{"collection": "members", "row": "member-b1", "set": {"designTemperature": 0.0}}, {"collection": "sections", "row": "sec-heb240", "set": {"tf": 0.04}}], "check": "en1993.1-10.t.member-b1", "utilisation": 0.5333333333333333, "open": true},
+     {"name": "fails at 0 °C", "edits": [{"collection": "members", "row": "member-b1", "set": {"designTemperature": 0.0}}, {"collection": "sections", "row": "sec-heb240", "set": {"tf": 0.08}}], "check": "en1993.1-10.t.member-b1", "utilisation": 1.0666666666666667, "open": false},
+-    {"name": "temperature entered", "edits": [{"collection": "members", "row": "member-b1", "set": {"designTemperature": -20.0}}, {"collection": "sections", "row": "sec-heb240", "set": {"tf": 0.04}}], "check": "en1993.1-10.t.member-b1", "utilisation": 0.7272727272727273, "open": false}
++    {"name": "temperature entered", "edits": [{"collection": "members", "row": "member-b1", "set": {"designTemperature": -19.0, "radiationShift": -1.0}}, {"collection": "sections", "row": "sec-heb240", "set": {"tf": 0.04}}], "check": "en1993.1-10.t.member-b1", "utilisation": 0.7272727272727273, "open": false}
+   ],
+   "fields": [
+     {"name": "plate holds at the entered temperature", "edits": [{"collection": "platedPanels", "row": "pp-1", "set": {"thickness": 0.02, "steelGrade": "S355", "steelSubgrade": "J2", "designTemperature": -20.0}}], "check": "en1993.1-10.plate.pp-1", "utilisation": 0.36363636363636365, "status": "unverifiedBasis", "named": []},
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🧩️stand-ins/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🧩️stand-ins/🔣️.json
+new file mode 100644
+index 0000000..12a4c39
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🧩️stand-ins/🔣️.json
+@@ -0,0 +1,1047 @@
++{
++ "document": "shared://🎪️showcase/🔣️.json",
++ "fields": [
++  {
++   "name": "fatigueStresses-thickness",
++   "edits": [
++    {
++     "collection": "fatigueStresses",
++     "row": "fstress-1",
++     "set": {
++      "thickness": 0.0
++     }
++    }
++   ],
++   "path": "fatigueStresses[id=fstress-1].thickness",
++   "favourable": true,
++   "checks": [
++    "en1993.1-9.5.range.fstress-1"
++   ]
++  },
++  {
++   "name": "fatigueStresses-concentration",
++   "edits": [
++    {
++     "collection": "fatigueStresses",
++     "row": "fstress-1",
++     "set": {
++      "concentration": 0.0
++     }
++    }
++   ],
++   "path": "fatigueStresses[id=fstress-1].concentration",
++   "favourable": true,
++   "checks": [
++    "en1993.1-9.5.range.fstress-1"
++   ]
++  },
++  {
++   "name": "fatigueStresses-fibreY",
++   "edits": [
++    {
++     "collection": "memberActions",
++     "row": "act-b1-q",
++     "set": {
++      "action": {
++       "mz": 2000.0
++      }
++     }
++    },
++    {
++     "collection": "fatigueStresses",
++     "row": "fstress-1",
++     "set": {
++      "fibreY": 0.0
++     }
++    }
++   ],
++   "path": "fatigueStresses[id=fstress-1].fibreY",
++   "favourable": true,
++   "checks": [
++    "en1993.1-9.5.range.fstress-1"
++   ]
++  },
++  {
++   "name": "fatigueStresses-fibreZ",
++   "edits": [
++    {
++     "collection": "fatigueStresses",
++     "row": "fstress-1",
++     "set": {
++      "fibreY": 0.1
++     }
++    },
++    {
++     "collection": "fatigueStresses",
++     "row": "fstress-1",
++     "set": {
++      "fibreZ": 0.0
++     }
++    }
++   ],
++   "path": "fatigueStresses[id=fstress-1].fibreZ",
++   "favourable": true,
++   "checks": [
++    "en1993.1-9.5.range.fstress-1"
++   ]
++  },
++  {
++   "name": "fireExposures-memberId",
++   "edits": [
++    {
++     "collection": "fireExposures",
++     "row": "fire-1",
++     "set": {
++      "memberId": "absent"
++     }
++    }
++   ],
++   "path": "fireExposures[id=fire-1].memberId",
++   "favourable": true,
++   "checks": [
++    "en1993.1-2.prot.fire-1",
++    "en1993.1-2.theta.fire-1"
++   ]
++  },
++  {
++   "name": "members-stainlessForming",
++   "edits": [
++    {
++     "collection": "members",
++     "row": "member-ss",
++     "set": {
++      "stainlessForming": "Unset"
++     }
++    }
++   ],
++   "path": "members[id=member-ss].stainlessForming",
++   "favourable": true,
++   "checks": [
++    "en1993.1-4.ss.member-ss"
++   ]
++  },
++  {
++   "name": "materials-rambergOsgoodN",
++   "edits": [
++    {
++     "collection": "materials",
++     "row": "mat-1-4301",
++     "set": {
++      "grade": "1.4003X"
++     }
++    },
++    {
++     "collection": "materials",
++     "row": "mat-1-4301",
++     "set": {
++      "rambergOsgoodN": 0.0
++     }
++    }
++   ],
++   "path": "materials[id=mat-1-4301].rambergOsgoodN",
++   "favourable": false,
++   "checks": [
++    "en1993.1-4.5.5.member-ss"
++   ]
++  },
++  {
++   "name": "joints-boltClass-empty",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-b1",
++     "set": {
++      "boltClass": ""
++     }
++    }
++   ],
++   "path": "joints[id=joint-b1].boltClass",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.3.6.shear.joint-b1",
++    "en1993.1-8.3.6.bearing.joint-b1",
++    "en1993.1-8.3.9.slip.joint-b1"
++   ]
++  },
++  {
++   "name": "joints-boltClass-unknown",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-b1",
++     "set": {
++      "boltClass": "12.9"
++     }
++    }
++   ],
++   "path": "joints[id=joint-b1].boltClass",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.3.6.shear.joint-b1",
++    "en1993.1-8.3.6.bearing.joint-b1",
++    "en1993.1-8.3.9.slip.joint-b1"
++   ]
++  },
++  {
++   "name": "joints-boltClass-base",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-bp",
++     "set": {
++      "boltClass": ""
++     }
++    }
++   ],
++   "path": "joints[id=joint-bp].boltClass",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.6.2.base.joint-bp"
++   ]
++  },
++  {
++   "name": "joints-frictionMu",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-b1",
++     "set": {
++      "frictionMu": 0.0
++     }
++    }
++   ],
++   "path": "joints[id=joint-b1].frictionMu",
++   "favourable": false,
++   "checks": [
++    "en1993.1-8.3.9.slip.joint-b1"
++   ]
++  },
++  {
++   "name": "joints-slipFactorKs",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-b1",
++     "set": {
++      "slipFactorKs": 0.0
++     }
++    }
++   ],
++   "path": "joints[id=joint-b1].slipFactorKs",
++   "favourable": false,
++   "checks": [
++    "en1993.1-8.3.9.slip.joint-b1"
++   ]
++  },
++  {
++   "name": "joints-frictionSurfaces",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-b1",
++     "set": {
++      "frictionSurfaces": 0
++     }
++    }
++   ],
++   "path": "joints[id=joint-b1].frictionSurfaces",
++   "favourable": false,
++   "checks": [
++    "en1993.1-8.3.9.slip.joint-b1"
++   ]
++  },
++  {
++   "name": "joints-plateFy-block",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-j1",
++     "set": {
++      "plateFy": 0.0
++     }
++    }
++   ],
++   "path": "joints[id=joint-j1].plateFy",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.3.10.block.joint-j1"
++   ]
++  },
++  {
++   "name": "joints-plateFy-flange-weld",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-w1",
++     "set": {
++      "plateFy": 0.0
++     }
++    }
++   ],
++   "path": "joints[id=joint-w1].plateFy",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.4.11.beff.joint-w1"
++   ]
++  },
++  {
++   "name": "joints-columnFy",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-w1",
++     "set": {
++      "columnFy": 0.0
++     }
++    }
++   ],
++   "path": "joints[id=joint-w1].columnFy",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.4.11.beff.joint-w1"
++   ]
++  },
++  {
++   "name": "joints-weldGrade",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-w1",
++     "set": {
++      "weldGrade": ""
++     }
++    }
++   ],
++   "path": "joints[id=joint-w1].weldGrade",
++   "favourable": false,
++   "checks": [
++    "en1993.1-8.4.5.simplified.joint-w1",
++    "en1993.1-8.4.5.directional.joint-w1"
++   ]
++  },
++  {
++   "name": "joints-columnWebStress",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-ep",
++     "set": {
++      "columnWebStress": 0.0
++     }
++    }
++   ],
++   "path": "joints[id=joint-ep].columnWebStress",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.6.3.mj.joint-ep",
++    "en1993.1-8.6.2.comp.joint-ep"
++   ]
++  },
++  {
++   "name": "joints-baseNormalForce",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-bp",
++     "set": {
++      "baseNormalForce": 0.0
++     }
++    }
++   ],
++   "path": "joints[id=joint-bp].baseNormalForce",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.6.2.base.joint-bp",
++    "en1993.1-8.6.2.mjrd.block-bp"
++   ]
++  },
++  {
++   "name": "jointRows-boltClass",
++   "edits": [
++    {
++     "collection": "jointRows",
++     "row": "row-2",
++     "set": {
++      "boltClass": ""
++     }
++    }
++   ],
++   "path": "jointRows[id=row-2].boltClass",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.6.2.row.row-2",
++    "en1993.1-8.6.3.mj.joint-ep",
++    "en1993.1-8.6.2.comp.joint-ep"
++   ]
++  },
++  {
++   "name": "jointRows-groupWithPrevious",
++   "edits": [
++    {
++     "collection": "jointRows",
++     "row": "row-2",
++     "set": {
++      "rowType": "Inner"
++     }
++    },
++    {
++     "collection": "jointRows",
++     "row": "row-2",
++     "set": {
++      "groupWithPrevious": 0
++     }
++    }
++   ],
++   "path": "jointRows[id=row-2].groupWithPrevious",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.6.3.mj.joint-ep"
++   ]
++  },
++  {
++   "name": "joints-grid-rows",
++   "edits": [
++    {
++     "collection": "jointRows",
++     "row": "row-1",
++     "set": {
++      "bolts": 0
++     }
++    },
++    {
++     "collection": "jointRows",
++     "row": "row-2",
++     "set": {
++      "bolts": 0
++     }
++    },
++    {
++     "collection": "joints",
++     "row": "joint-ep",
++     "set": {
++      "boltRows": 3
++     }
++    }
++   ],
++   "path": "joints[id=joint-ep].boltRows",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.6.3.mj.joint-ep"
++   ]
++  },
++  {
++   "name": "jointPlates-boltClass",
++   "edits": [
++    {
++     "collection": "jointPlates",
++     "row": "plate-fin",
++     "set": {
++      "boltClass": ""
++     }
++    }
++   ],
++   "path": "jointPlates[id=plate-fin].boltClass",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.3.6.plate.plate-fin"
++   ]
++  },
++  {
++   "name": "jointPlates-eccentricity",
++   "edits": [
++    {
++     "collection": "jointPlates",
++     "row": "plate-fin",
++     "set": {
++      "eccentricity": 0.0
++     }
++    }
++   ],
++   "path": "jointPlates[id=plate-fin].eccentricity",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.3.6.plate.plate-fin",
++    "en1993.1-8.3.10.plateblock.plate-fin",
++    "en1993.1-8.4.5.plateweld.plate-fin"
++   ]
++  },
++  {
++   "name": "foundationBlocks-anchorClass",
++   "edits": [
++    {
++     "collection": "foundationBlocks",
++     "row": "block-bp",
++     "set": {
++      "anchorClass": ""
++     }
++    }
++   ],
++   "path": "foundationBlocks[id=block-bp].anchorClass",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.6.2.mjrd.block-bp"
++   ]
++  },
++  {
++   "name": "weldGroups-eccentricity",
++   "edits": [
++    {
++     "collection": "weldGroups",
++     "row": "weld-group-1",
++     "set": {
++      "eccentricity": 0.0
++     }
++    }
++   ],
++   "path": "weldGroups[id=weld-group-1].eccentricity",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.4.5.group.weld-group-1"
++   ]
++  },
++  {
++   "name": "hollowJoints-chordStress",
++   "edits": [
++    {
++     "collection": "hollowJoints",
++     "row": "hollow-1",
++     "set": {
++      "chordStress": 0.0
++     }
++    }
++   ],
++   "path": "hollowJoints[id=hollow-1].chordStress",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.7.4.gap.hollow-1"
++   ]
++  },
++  {
++   "name": "fastenedJoints-shearResistance",
++   "edits": [
++    {
++     "collection": "fastenedJoints",
++     "row": "fastened-1",
++     "set": {
++      "shearResistance": 0.0
++     }
++    }
++   ],
++   "path": "fastenedJoints[id=fastened-1].shearResistance",
++   "favourable": true,
++   "checks": [
++    "en1993.1-3.8.3.shear.fastened-1",
++    "en1993.1-3.8.3.interaction.fastened-1"
++   ]
++  },
++  {
++   "name": "tensionComponents-pinGap",
++   "edits": [
++    {
++     "collection": "tensionComponents",
++     "row": "ten-1",
++     "set": {
++      "pinGap": 0.0
++     }
++    }
++   ],
++   "path": "tensionComponents[id=ten-1].pinGap",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.3.13.pin.ten-1"
++   ]
++  },
++  {
++   "name": "tensionComponents-cableHorizontalForce",
++   "edits": [
++    {
++     "collection": "tensionComponents",
++     "row": "ten-1",
++     "set": {
++      "cableHorizontalForce": 0.0
++     }
++    }
++   ],
++   "path": "tensionComponents[id=ten-1].cableHorizontalForce",
++   "favourable": false,
++   "checks": [
++    "en1993.1-11.6.2.cable.ten-1"
++   ]
++  },
++  {
++   "name": "tensionComponents-cableStress",
++   "edits": [
++    {
++     "collection": "tensionComponents",
++     "row": "ten-1",
++     "set": {
++      "cableStress": 0.0
++     }
++    }
++   ],
++   "path": "tensionComponents[id=ten-1].cableStress",
++   "favourable": false,
++   "checks": [
++    "en1993.1-11.6.2.cable.ten-1"
++   ]
++  },
++  {
++   "name": "siloShells-fabricationClass",
++   "edits": [
++    {
++     "collection": "siloShells",
++     "row": "silo-1",
++     "set": {
++      "fabricationClass": "Unset"
++     }
++    }
++   ],
++   "path": "siloShells[id=silo-1].fabricationClass",
++   "favourable": true,
++   "checks": [
++    "en1993.4-1.5.2.nx.silo-1"
++   ]
++  },
++  {
++   "name": "siloShells-length",
++   "edits": [
++    {
++     "collection": "siloShells",
++     "row": "silo-1",
++     "set": {
++      "length": 0.0
++     }
++    }
++   ],
++   "path": "siloShells[id=silo-1].length",
++   "favourable": true,
++   "checks": [
++    "en1993.4-1.5.2.nx.silo-1"
++   ]
++  },
++  {
++   "name": "siloShells-boundaryFactorAxial",
++   "edits": [
++    {
++     "collection": "siloShells",
++     "row": "silo-1",
++     "set": {
++      "boundaryFactorAxial": 0.0
++     }
++    }
++   ],
++   "path": "siloShells[id=silo-1].boundaryFactorAxial",
++   "favourable": true,
++   "checks": [
++    "en1993.4-1.5.2.nx.silo-1"
++   ]
++  },
++  {
++   "name": "siloShells-boundaryFactorHoop",
++   "edits": [
++    {
++     "collection": "siloShells",
++     "row": "pipe-1",
++     "set": {
++      "boundaryFactorHoop": 0.0
++     }
++    }
++   ],
++   "path": "siloShells[id=pipe-1].boundaryFactorHoop",
++   "favourable": true,
++   "checks": [
++    "en1993.1-6.D.ext.pipe-1"
++   ]
++  },
++  {
++   "name": "siloShells-ringSpacing",
++   "edits": [
++    {
++     "collection": "siloShells",
++     "row": "ring-1",
++     "set": {
++      "ringSpacing": 0.0
++     }
++    }
++   ],
++   "path": "siloShells[id=ring-1].ringSpacing",
++   "favourable": false,
++   "checks": [
++    "en1993.1-6.D.ext.ring-1"
++   ]
++  },
++  {
++   "name": "platedPanels-stressX",
++   "edits": [
++    {
++     "collection": "platedPanels",
++     "row": "pp-1",
++     "set": {
++      "stressX": 0.0
++     }
++    }
++   ],
++   "path": "platedPanels[id=pp-1].stressX",
++   "favourable": false,
++   "checks": [
++    "en1993.1-5.10.pp-1"
++   ]
++  },
++  {
++   "name": "platedPanels-stressZ",
++   "edits": [
++    {
++     "collection": "platedPanels",
++     "row": "pp-1",
++     "set": {
++      "stressZ": 0.0
++     }
++    }
++   ],
++   "path": "platedPanels[id=pp-1].stressZ",
++   "favourable": false,
++   "checks": [
++    "en1993.1-5.10.pp-1"
++   ]
++  },
++  {
++   "name": "platedPanels-shearStress",
++   "edits": [
++    {
++     "collection": "platedPanels",
++     "row": "pp-1",
++     "set": {
++      "shearStress": 0.0
++     }
++    }
++   ],
++   "path": "platedPanels[id=pp-1].shearStress",
++   "favourable": false,
++   "checks": [
++    "en1993.1-5.10.pp-1"
++   ]
++  },
++  {
++   "name": "coldFormedMembers-webSlope",
++   "edits": [
++    {
++     "collection": "coldFormedMembers",
++     "row": "cf-1",
++     "set": {
++      "webSlope": 0.0
++     }
++    }
++   ],
++   "path": "coldFormedMembers[id=cf-1].webSlope",
++   "favourable": true,
++   "checks": [
++    "en1993.1-3.section.fe.cf-1"
++   ]
++  },
++  {
++   "name": "coldFormedMembers-oppositeFlangeWidth",
++   "edits": [
++    {
++     "collection": "coldFormedMembers",
++     "row": "cf-1",
++     "set": {
++      "oppositeFlangeWidth": 0.0
++     }
++    }
++   ],
++   "path": "coldFormedMembers[id=cf-1].oppositeFlangeWidth",
++   "favourable": true,
++   "checks": [
++    "en1993.1-3.section.fe.cf-1"
++   ]
++  },
++  {
++   "name": "formingGains-usedYield",
++   "edits": [
++    {
++     "collection": "formingGains",
++     "row": "gain-1",
++     "set": {
++      "usedYield": 0.0
++     }
++    }
++   ],
++   "path": "formingGains[id=gain-1].usedYield",
++   "favourable": false,
++   "checks": [
++    "en1993.1-3.3.2.2.fya.gain-1"
++   ]
++  },
++  {
++   "name": "builtUpMembers-planes",
++   "edits": [
++    {
++     "collection": "builtUpMembers",
++     "row": "built-up-1",
++     "set": {
++      "planes": 0
++     }
++    }
++   ],
++   "path": "builtUpMembers[id=built-up-1].planes",
++   "favourable": false,
++   "checks": [
++    "en1993.1-1.6.4.chord.built-up-1"
++   ]
++  },
++  {
++   "name": "towerLegs-crossingRate",
++   "edits": [
++    {
++     "collection": "towerLegs",
++     "row": "tw-1",
++     "set": {
++      "crossingRate": 0.0
++     }
++    }
++   ],
++   "path": "towerLegs[id=tw-1].crossingRate",
++   "favourable": false,
++   "checks": [
++    "en1993.3-2.vortex.tw-1"
++   ]
++  },
++  {
++   "name": "towerLegs-designLife",
++   "edits": [
++    {
++     "collection": "towerLegs",
++     "row": "tw-1",
++     "set": {
++      "designLife": 0.0
++     }
++    }
++   ],
++   "path": "towerLegs[id=tw-1].designLife",
++   "favourable": false,
++   "checks": [
++    "en1993.3-2.vortex.tw-1"
++   ]
++  },
++  {
++   "name": "towerLegs-meanWindSpeed",
++   "edits": [
++    {
++     "collection": "towerLegs",
++     "row": "tw-1",
++     "set": {
++      "meanWindSpeed": 0.0
++     }
++    }
++   ],
++   "path": "towerLegs[id=tw-1].meanWindSpeed",
++   "favourable": false,
++   "checks": [
++    "en1993.3-2.vortex.tw-1"
++   ]
++  },
++  {
++   "name": "craneRunways-railRadius",
++   "edits": [
++    {
++     "collection": "craneRunways",
++     "row": "crane-1",
++     "set": {
++      "railRadius": 0.0
++     }
++    }
++   ],
++   "path": "craneRunways[id=crane-1].railRadius",
++   "favourable": false,
++   "checks": [
++    "en1993.6.5.7.vm.crane-1"
++   ]
++  },
++  {
++   "name": "craneRunways-railContactWidth",
++   "edits": [
++    {
++     "collection": "craneRunways",
++     "row": "crane-1",
++     "set": {
++      "railContactWidth": 0.0
++     }
++    }
++   ],
++   "path": "craneRunways[id=crane-1].railContactWidth",
++   "favourable": false,
++   "checks": [
++    "en1993.6.5.7.vm.crane-1"
++   ]
++  },
++  {
++   "name": "joints-category",
++   "edits": [
++    {
++     "collection": "joints",
++     "row": "joint-b1",
++     "set": {
++      "category": "B"
++     }
++    }
++   ],
++   "path": "joints[id=joint-b1].category",
++   "favourable": false,
++   "checks": [
++    "en1993.1-8.3.9.slip.joint-b1"
++   ]
++  },
++  {
++   "name": "jointRows-rowType",
++   "edits": [
++    {
++     "collection": "jointRows",
++     "row": "row-2",
++     "set": {
++      "rowType": "Inner"
++     }
++    }
++   ],
++   "path": "jointRows[id=row-2].rowType",
++   "favourable": true,
++   "checks": [
++    "en1993.1-8.6.2.row.row-2",
++    "en1993.1-8.6.3.mj.joint-ep",
++    "en1993.1-8.6.2.comp.joint-ep"
++   ]
++  }
++ ],
++ "cautious": [
++  {
++   "name": "members-endMomentRatioPsi",
++   "edits": [
++    {
++     "collection": "members",
++     "row": "member-b1",
++     "set": {
++      "endMomentRatioPsi": 0.0
++     }
++    },
++    {
++     "collection": "memberActions",
++     "row": "act-b1-q",
++     "set": {
++      "action": {
++       "my": 155997.0
++      }
++     }
++    }
++   ],
++   "path": "members[id=member-b1].endMomentRatioPsi",
++   "family": "en1993.6.3.3.intb",
++   "entity": "member-b1"
++  },
++  {
++   "name": "restraints-loadHeight",
++   "edits": [
++    {
++     "collection": "restraints",
++     "row": "restraint-1",
++     "set": {
++      "loadHeight": 0.0,
++      "designMoment": 290000.0
++     }
++    }
++   ],
++   "path": "restraints[id=restraint-1].loadHeight",
++   "family": "en1993.1-1.6.3.2.mcrfe.",
++   "entity": "restraint-1"
++  },
++  {
++   "name": "coldFormedMembers-psi",
++   "edits": [
++    {
++     "collection": "coldFormedMembers",
++     "row": "cf-1",
++     "set": {
++      "psi": 0.0,
++      "bBar": 0.19,
++      "thickness": 0.002
++     }
++    }
++   ],
++   "path": "coldFormedMembers[id=cf-1].psi",
++   "family": "en1993.1-3.cf.",
++   "entity": "cf-1"
++  },
++  {
++   "name": "members-radiationShift",
++   "edits": [
++    {
++     "collection": "materials",
++     "row": "mat-s355",
++     "set": {
++      "subgrade": "JR"
++     }
++    }
++   ],
++   "path": "members[id=member-b1].radiationShift",
++   "family": "en1993.1-10.t.",
++   "entity": "member-b1"
++  }
++ ],
++ "words": {
++  "joints.boltClass": [
++   "4.6",
++   "5.6",
++   "8.8",
++   "10.9"
++  ],
++  "jointRows.boltClass": [
++   "4.6",
++   "5.6",
++   "8.8",
++   "10.9"
++  ],
++  "jointPlates.boltClass": [
++   "4.6",
++   "5.6",
++   "8.8",
++   "10.9"
++  ],
++  "foundationBlocks.anchorClass": [
++   "4.6",
++   "5.6",
++   "8.8",
++   "10.9"
++  ],
++  "jointPlates.role": [
++   "finPlate",
++   "flangeCover",
++   "webCover"
++  ],
++  "loadCases.category": [
++   "self",
++   "office",
++   "shopping",
++   "wind",
++   "snow"
++  ]
++ },
++ "alike": [
++  {
++   "field": "loadCases.kind",
++   "values": [
++    "Imposed",
++    "Wind",
++    "Snow"
++   ],
++   "en": "All are variable actions; the factors come from the category.",
++   "de": "Alle sind veränderliche Einwirkungen; die Beiwerte folgen aus der Kategorie."
++  },
++  {
++   "field": "members.stainlessForming",
++   "values": [
++    "ColdFormedOpen",
++    "Hollow"
++   ],
++   "en": "Both take the same buckling curve.",
++   "de": "Beide haben dieselbe Knicklinie."
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🧩️stand-ins/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🧩️stand-ins/🦀️.rs
+new file mode 100644
+index 0000000..79f03da
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🧩️stand-ins/🦀️.rs
+@@ -0,0 +1,163 @@
++//! 🧩️ Stand-in vectors: every case empties one field a check rests on; the check names the field in both languages and stays open unless the stand-in is cautious. Every offered choice reaches a result of its own. The cases are language-neutral in `🔣️.json` and replayed by the outcome oracle.
++
++use crate::{check_full_steel_structure, stand_ins};
++use semio_s_artifact_norm_en1993_model::En1993Snapshot;
++use semio_s_artifact_norm_en1993_showcase::full_showcase;
++use semio_s_plugin_norm_compliance::{AnnexChoice, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef};
++use serde_json::Value;
++
++const VECTORS: &str = include_str!("🔣️.json");
++const SCHEMA: &str = include_str!("../../../../📸️snapshot/🔣️.json");
++
++fn vectors() -> Value {
++    serde_json::from_str(VECTORS).expect("vectors")
++}
++
++fn text<'a>(case: &'a Value, key: &str) -> &'a str {
++    case[key].as_str().unwrap_or_else(|| panic!("{key} of {case}"))
++}
++
++fn decode(tree: Value) -> En1993Snapshot {
++    serde_json::from_value(tree).expect("the edited document decodes")
++}
++
++fn edited(case: &Value) -> CheckReport {
++    let mut tree = serde_json::to_value(full_showcase()).expect("showcase");
++    for edit in case["edits"].as_array().expect("edits") {
++        let row = tree[text(edit, "collection")].as_array_mut().and_then(|rows| rows.iter_mut().find(|r| r["id"] == edit["row"])).unwrap_or_else(|| panic!("row of {case}"));
++        for (leaf, value) in edit["set"].as_object().expect("set") {
++            match value.as_object() {
++                Some(fields) => fields.iter().for_each(|(field, value)| row[leaf][field] = value.clone()),
++                None => row[leaf] = value.clone(),
++            }
++        }
++    }
++    check_full_steel_structure(&decode(tree))
++}
++
++fn names(check: &CheckResult, path: &str) -> bool {
++    let leaf = format!("({})", path.rsplit('.').next().expect("leaf"));
++    check.explanation.en.contains(&leaf) && check.explanation.de.contains(&leaf)
++}
++
++fn asks(check: &CheckResult, path: &str) -> bool {
++    check.remedies.iter().any(|r| r.target.path == path && !r.action.en.is_empty() && !r.action.de.is_empty())
++}
++
++#[test]
++fn every_check_names_the_empty_field_it_computes_around_and_stays_open_when_that_is_favourable() {
++    let vectors = vectors();
++    let mut wrong = Vec::new();
++    for case in vectors["fields"].as_array().expect("fields") {
++        let (report, path, favourable) = (edited(case), text(case, "path"), case["favourable"] == true);
++        for id in case["checks"].as_array().expect("checks").iter().map(|id| id.as_str().expect("id")) {
++            let Some(check) = report.checks.iter().find(|c| c.id == id) else {
++                wrong.push(format!("{}: {id} is missing", text(case, "name")));
++                continue;
++            };
++            let open = matches!(check.status, CheckStatus::Fail | CheckStatus::UnverifiedBasis | CheckStatus::Info);
++            if !names(check, path) || favourable && !(open && asks(check, path)) {
++                wrong.push(format!("{}: {id} is {:?} with {:?}", text(case, "name"), check.status, check.explanation.en));
++            }
++        }
++    }
++    assert_eq!(wrong, Vec::<String>::new());
++}
++
++#[test]
++fn a_zero_ratio_or_height_opens_a_check_that_does_not_hold_with_the_unfavourable_value() {
++    let vectors = vectors();
++    let mut wrong = Vec::new();
++    for case in vectors["cautious"].as_array().expect("cautious") {
++        let (report, path) = (edited(case), text(case, "path"));
++        let opened = report.checks.iter().filter(|c| c.id.starts_with(text(case, "family")) && c.subject.entity_id == text(case, "entity")).any(|c| c.status == CheckStatus::UnverifiedBasis && c.utilization <= 1.0 && names(c, path) && asks(c, path));
++        if !opened {
++            wrong.push(text(case, "name").to_owned());
++        }
++    }
++    let untouched = check_full_steel_structure(&full_showcase());
++    assert!(untouched.checks.iter().all(|c| !names(c, "endMomentRatioPsi") && !names(c, "loadHeight") && !names(c, "radiationShift")), "checks that also hold with the unfavourable value stay as they are");
++    assert_eq!(wrong, Vec::<String>::new());
++}
++
++#[test]
++fn the_summary_counts_the_checks_after_their_stand_ins_opened_them() {
++    for document in [full_showcase(), En1993Snapshot::compliant_heb240_frame()] {
++        let report = check_full_steel_structure(&document);
++        let mut counted = CheckReport::default();
++        counted.extend(report.checks.clone());
++        assert_eq!(report, counted);
++    }
++}
++
++#[test]
++fn a_favourable_stand_in_opens_a_pass_and_never_hides_a_failure() {
++    let check = |demand: f64| {
++        CheckResult::assess("en1993.test", "EN 1993", ClauseId::new("EN 1993", "1", "1"), SubjectRef::whole(LocalizedCopy::new("Test", "Test")), LocalizedCopy::new("Test", "Test"))
++            .annex(AnnexChoice::En)
++            .utilization(Quantity::new(QuantityKind::Dimensionless, demand), Quantity::new(QuantityKind::Dimensionless, 1.0))
++            .build()
++    };
++    let stand_in = stand_ins::stress_ratio("cf-1");
++    for (demand, cautious, status) in [(0.5, false, CheckStatus::UnverifiedBasis), (0.5, true, CheckStatus::Pass), (1.5, false, CheckStatus::Fail), (1.5, true, CheckStatus::Fail)] {
++        let mut row = check(demand);
++        stand_ins::disclose(&mut row, &[if cautious { stand_in.clone().cautious() } else { stand_in.clone() }]);
++        assert_eq!(row.status, status, "{demand} {cautious}");
++        assert!(names(&row, "psi"));
++        assert_eq!(asks(&row, "coldFormedMembers[id=cf-1].psi"), !cautious);
++    }
++}
++
++fn enumerations() -> Vec<(String, Option<String>, Vec<Value>)> {
++    let schema: Value = serde_json::from_str(SCHEMA).expect("schema");
++    let resolve = |node: &Value| node["$ref"].as_str().map_or_else(|| node.clone(), |r| schema["$defs"][r.rsplit('/').next().expect("name")].clone());
++    let mut out = Vec::new();
++    for (name, node) in schema["properties"].as_object().expect("properties") {
++        if let Some(values) = resolve(node)["enum"].as_array() {
++            out.push((name.clone(), None, values.clone()));
++        }
++        if node["type"] == "array" && name != "cases" {
++            for (leaf, field) in resolve(&node["items"])["properties"].as_object().into_iter().flatten() {
++                if let Some(values) = resolve(field)["enum"].as_array() {
++                    out.push((name.clone(), Some(leaf.clone()), values.clone()));
++                }
++            }
++        }
++    }
++    for (path, values) in vectors()["words"].as_object().expect("words") {
++        let (name, leaf) = path.split_once('.').expect("collection and field");
++        out.push((name.to_owned(), Some(leaf.to_owned()), values.as_array().expect("values").clone()));
++    }
++    out
++}
++
++#[test]
++fn every_offered_choice_reaches_a_result_of_its_own() {
++    let vectors = vectors();
++    let documents: Vec<Value> = [(full_showcase(), AnnexChoice::De), (full_showcase(), AnnexChoice::En), (En1993Snapshot::frame_cases_showcase(), AnnexChoice::En)].into_iter().map(|(document, annex)| serde_json::to_value(En1993Snapshot { annex, ..document }).expect("document")).collect();
++    let mut wrong = Vec::new();
++    for (name, leaf, values) in enumerations() {
++        let field = leaf.as_ref().map_or_else(|| name.clone(), |leaf| format!("{name}.{leaf}"));
++        let alike = |a: &Value, b: &Value| vectors["alike"].as_array().into_iter().flatten().any(|case| case["field"] == field.as_str() && [a, b].iter().all(|v| case["values"].as_array().is_some_and(|values| values.contains(v))));
++        let mut pairs: Vec<(usize, usize)> = (0..values.len()).flat_map(|a| (a + 1..values.len()).map(move |b| (a, b))).filter(|(a, b)| !alike(&values[*a], &values[*b])).collect();
++        for document in &documents {
++            if pairs.is_empty() {
++                break;
++            }
++            let reports: Vec<Vec<CheckResult>> = values
++                .iter()
++                .map(|value| {
++                    let mut tree = document.clone();
++                    match &leaf {
++                        None => tree[&name] = value.clone(),
++                        Some(leaf) => tree[&name].as_array_mut().into_iter().flatten().for_each(|row| row[leaf] = value.clone()),
++                    }
++                    check_full_steel_structure(&decode(tree)).checks
++                })
++                .collect();
++            pairs.retain(|(a, b)| reports[*a] == reports[*b]);
++        }
++        wrong.extend(pairs.into_iter().map(|(a, b)| format!("{field}: {} and {} give the same result", values[a], values[b])));
++    }
++    assert_eq!(wrong, Vec::<String>::new());
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧬️core/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧬️core/🦀️.rs
+index 497e670..0268e03 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧬️core/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧬️core/🦀️.rs
+@@ -105,6 +105,9 @@ pub use structure_helpers::*;
+ #[path = "../🕳️forgotten-entries/🦀️.rs"]
+ pub mod forgotten_entries;
+ 
++#[path = "../🧩️stand-ins/🦀️.rs"]
++pub mod stand_ins;
++
+ #[path = "../🚫️input-domain/🦀️.rs"]
+ pub mod input_domain;
+ pub use input_domain::push_input_domain;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️clauses/🔩️joints/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️clauses/🔩️joints/🦀️.rs
+index 1b8c271..057f8d5 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️clauses/🔩️joints/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️clauses/🔩️joints/🦀️.rs
+@@ -20,6 +20,11 @@ fn class_key(class: &str) -> &'static str {
+     }
+ }
+ 
++/// 🔖️ Whether Table 3.1 has the bolt class.
++pub fn known_bolt_class(class: &str) -> bool {
++    class == "8.8" || class_key(class) != "8-8"
++}
++
+ pub fn bolt_fyb(class: &str) -> f64 {
+     row(&format!("3.1.f-yb.{}", class_key(class)))
+ }
+@@ -202,14 +207,24 @@ pub fn bolt_group_force(points: &[(f64, f64)], fx: f64, fy: f64, mz: f64, i: usi
+     (rx * rx + ry * ry).sqrt()
+ }
+ 
+-pub fn beta_w(grade: &str) -> f64 {
+-    row(match grade {
++/// 🔖️ Key of a steel grade in the rows `4.5.beta-w.*` (Table 4.1); a grade without a row takes S460.
++fn weld_key(grade: &str) -> &'static str {
++    match grade {
+         "S235" | "S235W" => "4.5.beta-w.s235",
+         "S275" | "S275N" | "S275NL" | "S275M" | "S275ML" => "4.5.beta-w.s275",
+         "S355" | "S355W" | "S355N" | "S355NL" | "S355M" | "S355ML" => "4.5.beta-w.s355",
+         "S420N" | "S420NL" | "S420M" | "S420ML" | "S420" => "4.5.beta-w.s420",
+         _ => "4.5.beta-w.s460",
+-    })
++    }
++}
++
++/// 🔖️ Whether Table 4.1 has the steel grade.
++pub fn known_weld_grade(grade: &str) -> bool {
++    grade.starts_with("S460") || weld_key(grade) != "4.5.beta-w.s460"
++}
++
++pub fn beta_w(grade: &str) -> f64 {
++    row(weld_key(grade))
+ }
+ 
+ pub fn fvw_d(fu: f64, beta_w: f64, gm2: f64) -> f64 {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs
+index 454270c..3597076 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs
+@@ -86,6 +86,7 @@ struct MemberReads {
+ fn check_scoped(document: &En1993Snapshot, scope: Scope<'_>, integrity: bool, report: &mut CheckReport) {
+     let annex = document.annex;
+     let mut params = AnnexParams::for_choice(annex);
++    let first = report.checks.len();
+     if integrity {
+         push_referential_integrity(report, document);
+         push_input_domain(report, document);
+@@ -234,5 +235,57 @@ fn check_scoped(document: &En1993Snapshot, scope: Scope<'_>, integrity: bool, re
+     for case in document.cases.iter().filter(|case| scope.admits("cases", &case.id)) {
+         report.extend(crate::case_catalogue::evaluate_design_case(&semio_s_plugin_norm_compliance::design_case::DesignCase::from(case), annex));
+     }
++    stand_ins::apply(report, first, document);
++    compare_moment_ratios(document, report, first);
++    let checks = std::mem::take(&mut report.checks);
++    *report = CheckReport::default();
++    report.extend(checks);
++}
++
++/// 📐️ The check families that rest on the end moment ratio ψ of a member and the scope tag that evaluates them.
++const MOMENT_RATIO_CHECKS: [(&str, &str); 12] = [
++    ("en1993.6.3.2.mb.", "members"),
++    ("en1993.6.3.3.inta.", "members"),
++    ("en1993.6.3.3.intb.", "members"),
++    ("en1993.6.3.2.3.rolled.", "vidMembers"),
++    ("en1993.6.3.2.4.cf.", "vidMembers"),
++    ("en1993.1-4.5.5.", "memberProperties"),
++    ("en1993.1-2.4.2.3.ltb.", "vidFire"),
++    ("en1993.1-2.4.2.3.int.", "vidFire"),
++    ("en1993.1-1.6.3.2.mcrfe.", "restraints"),
++    ("en1993.1-1.6.3.4.general.", "restraints"),
++    ("en1993.1-1.6.3.5.lm.", "restraints"),
++    ("en1993.1-1.5.2.member.", "frameBars"),
++];
++
++/// 📐️ Opens every check that holds with the entered ψ = 0 but not with ψ = 1: a ratio that was forgotten is stored as zero and is favourable.
++fn compare_moment_ratios(document: &En1993Snapshot, report: &mut CheckReport, first: usize) {
++    let mut twin: Option<(&str, String, Vec<CheckResult>)> = None;
++    for index in first..report.checks.len() {
++        let check = &report.checks[index];
++        let Some((tag, id)) = MOMENT_RATIO_CHECKS.iter().find_map(|(family, tag)| check.id.strip_prefix(family).map(|id| (*tag, if *tag == "members" { check.subject.entity_id.clone() } else { id.to_owned() }))) else { continue };
++        if !stand_ins::holds(check) {
++            continue;
++        }
++        let member = match tag {
++            "vidFire" => document.fire_exposures.iter().find(|f| f.id == id).map(|f| &f.member_id),
++            "restraints" => document.restraints.iter().find(|r| r.id == id).map(|r| &r.member_id),
++            "frameBars" => document.frame_bars.iter().find(|b| b.id == id).map(|b| &b.member_id),
++            _ => Some(&id),
++        };
++        let Some(member) = member.and_then(|m| document.members.iter().find(|x| x.id == *m)) else { continue };
++        if member.end_moment_ratio_psi != 0.0 || member.moment_diagram == semio_s_artifact_norm_en1993_model::MomentDiagram::Uniform {
++            continue;
++        }
++        if twin.as_ref().is_none_or(|(t, i, _)| *t != tag || *i != id) {
++            let mut uniform = document.clone();
++            uniform.members.iter_mut().filter(|m| m.id == member.id).for_each(|m| m.end_moment_ratio_psi = 1.0);
++            twin = Some((tag, id.clone(), check_entity(&uniform, tag, &id)));
++        }
++        let fails = twin.as_ref().is_some_and(|(_, _, checks)| checks.iter().any(|t| t.id == report.checks[index].id && !(t.utilization <= 1.0)));
++        if fails {
++            stand_ins::disclose(&mut report.checks[index], &[stand_ins::moment_ratio(&member.id)]);
++        }
++    }
+ }
+ //#endregion 🔖️ComplianceHelpers
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🧾️vid-checks/🔩️joint-vids/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🧾️vid-checks/🔩️joint-vids/🦀️.rs
+index d6b9a7c..4546692 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🧾️vid-checks/🔩️joint-vids/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🧾️vid-checks/🔩️joint-vids/🦀️.rs
+@@ -39,8 +39,8 @@ fn check_block_tearing(annex: AnnexChoice, params: AnnexParams, joint: &SteelJoi
+     .ndps(action_ndps)
+     .utilization(force_n(shear_ed), force_n(v_rd))
+     .explanation(loc(
+-        &format!("V_Ed={:.1} kN, V_eff,1,Rd={:.1} kN (concentric: f_u·A_nt/γ_M2 with A_nt={:.0} mm², f_y·A_nv/(√3·γ_M0) with A_nv={:.0} mm², {}×{} bolts, d_0={:.0} mm).", shear_ed / 1e3, v_rd / 1e3, a_nt * 1e6, a_nv * 1e6, joint.bolt_rows, joint.bolts_per_row, d0 * 1e3),
+-        &format!("V_Ed={:.1} kN, V_eff,1,Rd={:.1} kN (zentrisch: f_u·A_nt/γ_M2 mit A_nt={:.0} mm², f_y·A_nv/(√3·γ_M0) mit A_nv={:.0} mm², {}×{} Schrauben, d_0={:.0} mm).", shear_ed / 1e3, v_rd / 1e3, a_nt * 1e6, a_nv * 1e6, joint.bolt_rows, joint.bolts_per_row, d0 * 1e3),
++        &format!("V_Ed={:.1} kN, V_eff,1,Rd={:.1} kN (concentric: f_u·A_nt/γ_M2 with A_nt={:.0} mm², f_y·A_nv/(√3·γ_M0) with A_nv={:.0} mm², f_y={:.0} N/mm², {}×{} bolts, d_0={:.0} mm).", shear_ed / 1e3, v_rd / 1e3, a_nt * 1e6, a_nv * 1e6, fy / 1e6, joint.bolt_rows, joint.bolts_per_row, d0 * 1e3),
++        &format!("V_Ed={:.1} kN, V_eff,1,Rd={:.1} kN (zentrisch: f_u·A_nt/γ_M2 mit A_nt={:.0} mm², f_y·A_nv/(√3·γ_M0) mit A_nv={:.0} mm², f_y={:.0} N/mm², {}×{} Schrauben, d_0={:.0} mm).", shear_ed / 1e3, v_rd / 1e3, a_nt * 1e6, a_nv * 1e6, fy / 1e6, joint.bolt_rows, joint.bolts_per_row, d0 * 1e3),
+     ));
+     if shear_ed > v_rd {
+         let t_req = joint.plate_thickness * shear_ed / v_rd.max(1e-9);
+@@ -106,8 +106,8 @@ fn check_flange_weld(annex: AnnexChoice, joint: &SteelJoint, member_fy: f64, rep
+     .ndp("ndp.en1993.v-413.1")
+     .minimum(length_m(b_eff), length_m(required))
+     .explanation(loc(
+-        &format!("b_eff=t_w+2s+7k·t_f={:.1} mm (s={:.1} mm, k=min(1,(t_f/t_p)(f_y,f/f_y,p))={:.2}) against f_y,p/f_u,p·b_p={:.1} mm; below it the joint must be stiffened.", b_eff * 1e3, s * 1e3, (joint.column_flange_thickness / joint.plate_thickness * fy_f / fy_p).min(1.0), required * 1e3),
+-        &format!("b_eff=t_w+2s+7k·t_f={:.1} mm (s={:.1} mm, k=min(1,(t_f/t_p)(f_y,f/f_y,p))={:.2}) gegenüber f_y,p/f_u,p·b_p={:.1} mm; darunter ist der Anschluss auszusteifen.", b_eff * 1e3, s * 1e3, (joint.column_flange_thickness / joint.plate_thickness * fy_f / fy_p).min(1.0), required * 1e3),
++        &format!("b_eff=t_w+2s+7k·t_f={:.1} mm (s={:.1} mm, k=min(1,(t_f/t_p)(f_y,f/f_y,p))={:.2}, f_y,f={:.0} N/mm², f_y,p={:.0} N/mm²) against f_y,p/f_u,p·b_p={:.1} mm; below it the joint must be stiffened.", b_eff * 1e3, s * 1e3, (joint.column_flange_thickness / joint.plate_thickness * fy_f / fy_p).min(1.0), fy_f / 1e6, fy_p / 1e6, required * 1e3),
++        &format!("b_eff=t_w+2s+7k·t_f={:.1} mm (s={:.1} mm, k=min(1,(t_f/t_p)(f_y,f/f_y,p))={:.2}, f_y,f={:.0} N/mm², f_y,p={:.0} N/mm²) gegenüber f_y,p/f_u,p·b_p={:.1} mm; darunter ist der Anschluss auszusteifen.", b_eff * 1e3, s * 1e3, (joint.column_flange_thickness / joint.plate_thickness * fy_f / fy_p).min(1.0), fy_f / 1e6, fy_p / 1e6, required * 1e3),
+     ));
+     if b_eff + 1e-12 < required {
+         let t_f = clauses::joints::weld_flange_thickness_for(required, joint.column_web_thickness, s, joint.plate_thickness, fy_f, fy_p);
+@@ -128,7 +128,7 @@ pub(super) fn check_joints(document: &En1993Snapshot, annex: AnnexChoice, params
+         let fy = member_fy(document, joint);
+         if joint.kind == semio_s_artifact_norm_en1993_model::JointKind::Bolted && joint.bolt_rows > 0 && joint.bolts_per_row > 0 {
+             if shear_ed > 0.0 {
+-                check_block_tearing(annex, params, joint, shear_ed, &shear_ndps, fy, report);
++                check_block_tearing(annex, params, joint, shear_ed, &shear_ndps, if joint.plate_fy > 0.0 { joint.plate_fy } else { fy }, report);
+             }
+             if tension_ed > 0.0 {
+                 check_punching(annex, params, joint, tension_ed, &tension_ndps, report);

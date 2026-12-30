@@ -1,0 +1,33 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🟦️.ts
+@@ -99,7 +99,7 @@
+  holders: readonly string[];
+ }>;
+ 
+-/** Identifies the first retention reason for each generation. */
++/** 🥇️ Identifies the first retention reason for each generation. */
+ export function concurrentRetentionV1(input: Readonly<{
+  names: readonly string[];
+  current: readonly string[];
+@@ -133,7 +133,7 @@
+  }));
+ }
+ 
+-/** Counts each reason and lists a bounded sample of held generations. */
++/** 🔢️ Counts each reason and lists a bounded sample of held generations. */
+ export function concurrentRetentionSummaryV1(
+  rows: readonly ConcurrentRetentionRowV1[],
+  maximumRows = protocol.admission.growth.maximumRetainedRows,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/🔮️oracles/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/🔮️oracles/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/🔮️oracles/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/🔮️oracles/🐍️.py
+@@ -104,7 +104,7 @@
+ 
+ 
+ def judge(event):
+-    """Why a replayed line is not applied, decided by jsonschema and the stream rules, or None."""
++    """⚖️ Why a replayed line is not applied, decided by jsonschema and the stream rules, or None."""
+     origin, kind, data = event["origin"], event["kind"], event["data"]
+     if kind not in PAYLOADS:
+         return "unknown-kind"

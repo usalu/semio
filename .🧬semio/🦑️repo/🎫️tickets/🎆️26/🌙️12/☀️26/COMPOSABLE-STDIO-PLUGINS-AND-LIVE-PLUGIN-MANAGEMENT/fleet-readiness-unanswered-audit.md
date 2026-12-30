@@ -1,0 +1,5 @@
+# Fleet readiness unresolved import audit
+
+At 16:07 UTC fleet readiness reported an unresolved `super::readiness::unanswered` import on g1-m18, with other degraded native workers. The live importer is `🚦️ready/🩺️workers/🦀️.rs`, SHA-256 `b7a427d7c0c2356158cf6f8ff95f6683ca466fbec9d36fe315dd8cee3b020ee4`. Dashboard fleet reexports `semio_framework_repo_fleet_readiness` as `readiness`; that crate manifest points its library at `🚦️ready/📐️observation/🦀️.rs`, whose live source declares `pub fn unanswered` (SHA-256 `a7f6e915adc4001a16908f6967ad46c5651cf7173906c63690b0ee4469c46d8a`). The manifest SHA-256 is `2bfd96c1a0d614a59b49d67c40a27f4c1dbaa23e3f8a94b7db57875f3177448c`.
+
+Read-only mesh reads on g1-m18, g1-m07 and g1-m21 matched all three hashes. These live sources structurally supply the import; the reported diagnostic may be from an earlier mixed or stale compile, but its source cut was not identified and the current sources were not compiled. No missing-source recovery or production edit is justified by this evidence; no fleet mutation or build was performed.

@@ -1,0 +1,9 @@
+# Standalone IFC Pages R192
+
+Staged and independently byte-verified on December 29 at 14:42 UTC. The active checkout holds 8 files and 6,476,432 bytes, inventory `7f5d2531992d4bc388c0fd245f0a5eaf69979ddf4b64e552b4e61a938d4671d7`. The user retains commit and push.
+
+The IFC4.3 property inspector opens the type that supplies a selected inherited property. The action uses the ordinary entity-navigation draft prompt, returns focus if the user keeps editing, and focuses the selected entity on navigation. Inspecting the selected type shows its directly owned scalar values with shared-property protection. Labels are available in English and German.
+
+- Chromium opened the official Infra-Landscaping IFC, selected occurrence #89 and Volume from #81, retained an unapplied Name when declining navigation, then opened #81 after confirmation. The type inspector displayed the read-only 0.004 volume. The 2,348,837-byte native export matched the source, SHA-256 `378f25564c4fc969225370e322e8ec0d16ce52239e68dd5572e4681879e33fca`, receipt `20261229T144252476Z-78857-pygjqy`.
+- The ordinary regression and independent WebIFC oracle passed 10 tests and 39 assertions `20261229T144116150Z-73058-t7gjpt`. Baseline direct type inspection returned no matching property `20261229T144007929Z-69705-2b1nuw`. Strict TypeScript passed `20261229T144116150Z-73060-wleixr`.
+- Ordinary build `20261229T144116151Z-73057-r1o4hy`, independent build `20261229T144152752Z-75058-c0zk7o`, byte comparison `20261229T144252476Z-78857-pygjqy`, stage `20261229T144259028Z-79435-4c0z65`, installed byte check `20261229T144307174Z-79812-lu4mb3`. The release inherits [R191 Pages recovery](ifc-r191-release.md). [R190](ifc-r190-release.md) passed 85 managed Chromium checks. Native component-site and authoritative shared IFC editing remain open.

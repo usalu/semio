@@ -13,7 +13,7 @@ pub struct ChangeDynamicElementStrouhal {
     pub new_strouhal: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeDynamicElementStrouhal where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_dynamic_element_strouhal::ChangeDynamicElementStrouhal> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeDynamicElementStrouhal where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeDynamicElementStrouhal> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "dynamic-element-strouhal",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeDynamicElementStro
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeDynamicElementStrouhal where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_dynamic_element_strouhal::ChangeDynamicElementStrouhal> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeDynamicElementStrouhal where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeDynamicElementStrouhal> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_dynamic_element_strouhal::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_dynamic_element_strouhal::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

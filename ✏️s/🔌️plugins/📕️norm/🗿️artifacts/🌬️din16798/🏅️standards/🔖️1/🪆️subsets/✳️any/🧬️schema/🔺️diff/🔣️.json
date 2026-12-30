@@ -1,14 +1,18 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/diff.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/diff.json",
   "title": "Din16798Diff",
   "type": "object",
   "additionalProperties": false,
+  "required": [
+    "zones",
+    "ventSystems"
+  ],
   "properties": {
     "annex": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/annex"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/annex"
         },
         {
           "type": "null"
@@ -19,7 +23,7 @@
     "thetaRmC": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/thetaRmC"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/thetaRmC"
         },
         {
           "type": "null"
@@ -30,7 +34,7 @@
     "outdoorCo2Ppm": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/outdoorCo2Ppm"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/outdoorCo2Ppm"
         },
         {
           "type": "null"
@@ -41,7 +45,7 @@
     "envelopeN50HInv": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/envelopeN50HInv"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/envelopeN50HInv"
         },
         {
           "type": "null"
@@ -52,7 +56,7 @@
     "envelopeVolumeM3": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/envelopeVolumeM3"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/envelopeVolumeM3"
         },
         {
           "type": "null"
@@ -63,7 +67,7 @@
     "cellarAreaM2": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/cellarAreaM2"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/cellarAreaM2"
         },
         {
           "type": "null"
@@ -74,7 +78,7 @@
     "cellarVentilationM3H": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/cellarVentilationM3H"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/cellarVentilationM3H"
         },
         {
           "type": "null"
@@ -85,7 +89,7 @@
     "nightSetbackK": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/nightSetbackK"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/nightSetbackK"
         },
         {
           "type": "null"
@@ -93,39 +97,12 @@
       ],
       "x-semio-state": "artifact"
     },
-    "envelopePressureTest": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/envelopePressureTest",
-      "x-semio-state": "artifact"
-    },
-    "clearEnvelopePressureTest": {
-      "type": [
-        "boolean",
-        "null"
-      ],
-      "x-semio-state": "artifact"
-    },
-    "siteWind": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/siteWind",
-      "x-semio-state": "artifact"
-    },
-    "clearSiteWind": {
-      "type": [
-        "boolean",
-        "null"
-      ],
-      "x-semio-state": "artifact"
-    },
-    "steadyPressure": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/steadyPressure",
-      "x-semio-state": "artifact"
-    },
-    "clearSteadyPressure": {
-      "type": [
-        "boolean",
-        "null"
-      ],
-      "x-semio-state": "artifact"
-    },
+    "envelopePressureTest": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/envelopePressureTest", "x-semio-state": "artifact" },
+    "clearEnvelopePressureTest": { "type": ["boolean", "null"], "x-semio-state": "artifact" },
+    "siteWind": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/siteWind", "x-semio-state": "artifact" },
+    "clearSiteWind": { "type": ["boolean", "null"], "x-semio-state": "artifact" },
+    "steadyPressure": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/steadyPressure", "x-semio-state": "artifact" },
+    "clearSteadyPressure": { "type": ["boolean", "null"], "x-semio-state": "artifact" },
     "zones": {
       "anyOf": [
         {
@@ -147,6 +124,12 @@
     "Din16798ZoneDelta": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "removed",
+        "inserted",
+        "moved",
+        "modified"
+      ],
       "properties": {
         "removed": {
           "type": "array",
@@ -206,7 +189,7 @@
           "maximum": 4294967295
         },
         "row": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/ZoneDocument"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/ZoneDocument"
         }
       }
     },
@@ -456,10 +439,20 @@
             }
           ]
         },
+        "mechanicalCooling": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/MechanicalCooling"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "unoccupiedVentilation": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/UnoccupiedVentilation"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/UnoccupiedVentilation"
             },
             {
               "type": "null"
@@ -479,7 +472,7 @@
         "hourlyComfort": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/HourlyComfortEvidence"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/HourlyComfortEvidence"
             },
             {
               "type": "null"
@@ -499,7 +492,7 @@
         "localThermalComfort": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/LocalThermalComfortEvidence"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/LocalThermalComfortEvidence"
             },
             {
               "type": "null"
@@ -555,12 +548,38 @@
               "type": "null"
             }
           ]
+        },
+        "localAirTemperatureC": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clearLocalAirTemperatureC": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
     "Din16798VentSystemDelta": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "removed",
+        "inserted",
+        "moved",
+        "modified"
+      ],
       "properties": {
         "removed": {
           "type": "array",
@@ -620,7 +639,7 @@
           "maximum": 4294967295
         },
         "row": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/VentSystemDocument"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/VentSystemDocument"
         }
       }
     },
@@ -835,7 +854,7 @@
         "inspectionEvidence": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/VentilationInspectionEvidence"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/VentilationInspectionEvidence"
             },
             {
               "type": "null"
@@ -855,7 +874,7 @@
         "monthlyFanEvidence": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/MonthlyFanEvidence"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/MonthlyFanEvidence"
             },
             {
               "type": "null"

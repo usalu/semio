@@ -1,0 +1,53 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "issuer",
+      "id",
+      "artifact",
+      "committed",
+      "cancelled",
+      "handedOff",
+      "selected"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "issuer": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "id": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "artifact": {
+        "type": "boolean"
+      },
+      "committed": {
+        "type": "boolean"
+      },
+      "cancelled": {
+        "type": "boolean"
+      },
+      "handedOff": {
+        "type": "boolean"
+      },
+      "selected": {
+        "type": "boolean"
+      }
+    }
+  }
+}

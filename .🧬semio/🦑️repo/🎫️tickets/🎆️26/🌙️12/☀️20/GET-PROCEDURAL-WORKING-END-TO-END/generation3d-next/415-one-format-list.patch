@@ -1,0 +1,496 @@
+One format list: STEP is a row of EXPORT_FORMATS and IMPORT_FORMATS; SHAPE_EXPORT_FORMATS, STEP_EXTENSIONS, import_model and picker_accept_filter are gone. Applies after 414.
+
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+@@ -54,7 +54,7 @@
+     }
+ 
+     /// 📤️ Every format `exportDocument` offers, in menu order.
+-    pub const EXPORT_FORMATS: [Generation3dFormatRow; 10] = [
++    pub const EXPORT_FORMATS: [Generation3dFormatRow; 11] = [
+         Generation3dFormatRow { id: "stl", label_en: "STL Mesh", label_de: "STL-Netz", kind_id: "s.stdio.stl.standard.ascii.representation.document", descriptors: semio_s_artifact_stdio_stl::formats },
+         Generation3dFormatRow { id: "obj", label_en: "OBJ Mesh", label_de: "OBJ-Netz", kind_id: "s.stdio.obj.standard.3-0.representation.document", descriptors: semio_s_artifact_stdio_obj::formats },
+         Generation3dFormatRow { id: "ply", label_en: "PLY Mesh", label_de: "PLY-Netz", kind_id: "s.stdio.ply.standard.1-0.representation.document", descriptors: semio_s_artifact_stdio_ply::formats },
+@@ -63,12 +63,14 @@
+         Generation3dFormatRow { id: "las", label_en: "LAS Point Cloud", label_de: "LAS-Punktwolke", kind_id: "s.stdio.las.standard.1-0.representation.document", descriptors: semio_s_artifact_stdio_las::formats },
+         Generation3dFormatRow { id: "dwg", label_en: "DWG Drawing", label_de: "DWG-Zeichnung", kind_id: "s.stdio.dwg.standard.ac1024.representation.document", descriptors: semio_s_artifact_stdio_dwg::formats },
+         Generation3dFormatRow { id: "png", label_en: "PNG Image", label_de: "PNG-Bild", kind_id: "s.stdio.png.standard.1-2.representation.document", descriptors: semio_s_artifact_stdio_png::formats },
++        Generation3dFormatRow { id: "step", label_en: "STEP Solid (exact, mm)", label_de: "STEP-Körper (exakt, mm)", kind_id: "s.stdio.step.standard.ap214.representation.document", descriptors: semio_s_artifact_stdio_step::formats },
+         Generation3dFormatRow { id: "json", label_en: "Generation JSON", label_de: "Generation-JSON", kind_id: "s.stdio.json.standard.rfc8259.representation.document", descriptors: semio_s_artifact_stdio_json::formats },
+         Generation3dFormatRow { id: "txt", label_en: "Semio Text (whole artifact)", label_de: "Semio-Text (ganzes Artefakt)", kind_id: "s.stdio.txt.standard.utf-8.representation.document", descriptors: semio_s_artifact_stdio_txt::formats },
+     ];
+ 
+     /// 📥️ Every format `importDocument` accepts, in picker order.
+-    pub const IMPORT_FORMATS: [Generation3dFormatRow; 8] = [
++    pub const IMPORT_FORMATS: [Generation3dFormatRow; 9] = [
++        Generation3dFormatRow { id: "step", label_en: "STEP Solid", label_de: "STEP-Körper", kind_id: "s.stdio.step.standard.ap214.representation.document", descriptors: semio_s_artifact_stdio_step::formats },
+         Generation3dFormatRow { id: "stl", label_en: "STL Mesh", label_de: "STL-Netz", kind_id: "s.stdio.stl.standard.ascii.representation.document", descriptors: semio_s_artifact_stdio_stl::formats },
+         Generation3dFormatRow { id: "obj", label_en: "OBJ Mesh", label_de: "OBJ-Netz", kind_id: "s.stdio.obj.standard.3-0.representation.document", descriptors: semio_s_artifact_stdio_obj::formats },
+         Generation3dFormatRow { id: "ply", label_en: "PLY Mesh", label_de: "PLY-Netz", kind_id: "s.stdio.ply.standard.1-0.representation.document", descriptors: semio_s_artifact_stdio_ply::formats },
+@@ -94,12 +96,22 @@
+         matches!(id, "json" | "txt")
+     }
+ 
++    /// 🧊️ Whether the component that owns the B-Rep writes this row, from the live shapes rather than from the evaluated meshes.
++    pub fn is_shape_format(id: &str) -> bool {
++        id == "step"
++    }
++
++    /// 🗂️ The [`EXPORT_FORMATS`] rows this artifact writes itself: the formats of export widgets and geometry ports.
++    pub fn written_formats() -> impl Iterator<Item = &'static Generation3dFormatRow> {
++        EXPORT_FORMATS.iter().filter(|row| !is_shape_format(row.id))
++    }
++
+     /// 🔌️ The prefix of every per-format geometry OUT port (`geometry:obj`), generated from [`EXPORT_FORMATS`] so no second roster exists.
+     pub const GEOMETRY_PORT_PREFIX: &str = "geometry:";
+ 
+     /// 📤️ The rows a headless client can fetch as text through a `geometry:<id>` port: every geometry row whose owning descriptor is not binary (a binary row would travel as base64 inside a text payload).
+     pub fn geometry_port_rows() -> Vec<&'static Generation3dFormatRow> {
+-        EXPORT_FORMATS.iter().filter(|row| !is_document_format(row.id) && descriptor_of(row).is_ok_and(|descriptor| !descriptor.is_binary)).collect()
++        written_formats().filter(|row| !is_document_format(row.id) && descriptor_of(row).is_ok_and(|descriptor| !descriptor.is_binary)).collect()
+     }
+ 
+     /// 🪪️ The OUT port id one geometry row is exported through.
+@@ -123,21 +135,9 @@
+     /// the viewer's are THE SAME list, built once here rather than spelled twice, so a format this
+     /// artifact stops claiming disappears from both surfaces at once.
+     pub fn export_format_options() -> Vec<semio_plugin::ActionArgOption> {
+-        let mut options: Vec<semio_plugin::ActionArgOption> = EXPORT_FORMATS.iter().map(|row| semio_plugin::ActionArgOption::new(row.id, semio_ui_locale::LocalizedLabel::native(row.label_en, row.label_de))).collect();
+-        options.extend(semio_plugin::file_transfer::format_options(SHAPE_EXPORT_FORMATS.iter()));
+-        options
++        EXPORT_FORMATS.iter().map(|row| semio_plugin::ActionArgOption::new(row.id, semio_ui_locale::LocalizedLabel::native(row.label_en, row.label_de))).collect()
+     }
+ 
+-    /// 🧊️ The files the component that owns the B-Rep writes: exact STEP (millimetres). Meshes are [`EXPORT_FORMATS`] rows.
+-    pub const SHAPE_EXPORT_FORMATS: [semio_plugin::file_transfer::FileFormat; 1] = [
+-        semio_plugin::file_transfer::FileFormat { id: "step", mime: "model/step", filename: "model.step", label: ["STEP Solid (exact, mm)", "STEP-Körper (exakt, mm)"] },
+-    ];
+-
+-    /// 🔎️ The row of a format the owning component writes.
+-    pub fn shape_export_format(id: &str) -> Option<&'static semio_plugin::file_transfer::FileFormat> {
+-        SHAPE_EXPORT_FORMATS.iter().find(|format| format.id == id)
+-    }
+-
+     /// 🗂️ The file picker's `accept` filter — every importable extension, comma-joined, exactly the
+     /// shape `Effect::RequestFileOpen` carries.
+     pub fn import_accept_filter() -> Result<String, semio_framework_diagnostic::TextError> {
+@@ -148,40 +148,13 @@
+         Ok(extensions.join(","))
+     }
+ 
+-    /// 📥️ File names "Import File…" reads besides the mesh rows: exact B-Rep text.
+-    pub const STEP_EXTENSIONS: [&str; 2] = [".step", ".stp"];
+-
+     /// 📏️ Most bytes the imported file text may take inside one evaluation request, quotes, backslashes and line
+     /// breaks four bytes each: the request holds it twice and may hold 65 536 bytes.
+     pub const MODEL_NOTE_MAXIMUM_WIRE_BYTES: usize = 30_720;
+ 
+-    fn ends_with_any(name: &str, extensions: &[&str]) -> bool {
+-        let lowered = name.to_ascii_lowercase();
+-        extensions.iter().any(|extension| lowered.ends_with(extension))
+-    }
+-
+     /// 🧊️ Whether a picked file is a 3D model that joins the graph, rather than a whole document that replaces it.
+     pub fn is_model_name(name: &str) -> bool {
+-        ends_with_any(name, &STEP_EXTENSIONS) || import_row_for_name(name).is_ok_and(|row| !is_document_format(row.id))
+-    }
+-
+-    /// 📂️ The `accept` filter of "Import File…": the 3D files that join the graph and the documents that replace it.
+-    pub fn picker_accept_filter() -> Result<String, semio_framework_diagnostic::TextError> {
+-        let mut extensions: Vec<String> = STEP_EXTENSIONS.iter().map(|extension| (*extension).to_string()).collect();
+-        for row in IMPORT_FORMATS.iter() {
+-            extensions.extend(descriptor_of(row)?.extensions);
+-        }
+-        Ok(extensions.join(","))
+-    }
+-
+-    /// 🧩️ The source widgets one 3D file becomes: the file's content, its import node and a preview.
+-    pub fn import_model(name: &str, payload: &str) -> Result<Generation3dSnapshot, semio_framework_diagnostic::TextError> {
+-        let bytes = import_payload_bytes(payload)?;
+-        if ends_with_any(name, &STEP_EXTENSIONS) {
+-            let text = std::str::from_utf8(&bytes).map_err(|error| io_error(format!("generation3d import: `{name}` is not STEP text ({error}) | `{name}` ist kein STEP-Text ({error})")))?;
+-            return Ok(semio_s_artifact_procedural_3d_mesh_bridge::import_document("brep.io.importStep", text.to_string()));
+-        }
+-        import_document_bytes(import_row_for_name(name)?.id, &bytes)
++        import_row_for_name(name).is_ok_and(|row| !is_document_format(row.id))
+     }
+ 
+     /// 📤️ One finished export, ready to become an `Effect::DownloadMediaExport`.
+@@ -376,6 +349,14 @@
+         document_export_envelope(row, bytes)
+     }
+ 
++    /// 📦️ Wraps the file the component that owns the B-Rep wrote for one of its rows.
++    pub fn component_export(format: &str, data: &str) -> Result<Generation3dDocumentExport, semio_framework_diagnostic::TextError> {
++        if !is_shape_format(format) {
++            return Err(io_error(format!("generation3d export: `{format}` is not written by a component")));
++        }
++        document_export_envelope(row_of(&EXPORT_FORMATS, format)?, data.as_bytes().to_vec())
++    }
++
+     /// 📄️ Exports the reversible graph document as its own text or as JSON.
+     pub fn export_document(snapshot: &Generation3dSnapshot, format: &str) -> Result<Generation3dDocumentExport, semio_framework_diagnostic::TextError> {
+         let row = row_of(&EXPORT_FORMATS, format)?;
+@@ -416,6 +397,10 @@
+     /// 📥️ The bytes of one picked file as a real document, through that format's own leaf.
+     pub fn import_document_bytes(format: &str, bytes: &[u8]) -> Result<Generation3dSnapshot, semio_framework_diagnostic::TextError> {
+         match format {
++            "step" => {
++                let text = std::str::from_utf8(bytes).map_err(|error| io_error(format!("generation3d import: this is not STEP text ({error}) | das ist kein STEP-Text ({error})")))?;
++                Ok(semio_s_artifact_procedural_3d_mesh_bridge::import_document("brep.io.importStep", text.to_string()))
++            }
+             "stl" => import_leaves::stl::v_ascii::any::deserialize_bytes(bytes),
+             "obj" => import_leaves::obj::v3_0::any::deserialize_bytes(bytes),
+             "ply" => import_leaves::ply::v1_0::any::deserialize_bytes(bytes),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml
+@@ -32,6 +32,7 @@
+ semio-s-artifact-stdio-ply = { workspace = true }
+ semio-s-artifact-stdio-png = { workspace = true }
+ semio-s-artifact-stdio-semio-mesh = { workspace = true }
++semio-s-artifact-stdio-step = { workspace = true }
+ semio-s-artifact-stdio-stl = { workspace = true }
+ semio-s-artifact-stdio-txt = { workspace = true }
+ semio-s-artifact-procedural-3d-io-export = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
+@@ -300,9 +300,9 @@
+ 
+ //#region 🔖️ArtifactKind
+ /// 📥️ Every stdio format a generation3d document is imported from; `gltf` covers `.gltf` and `.glb`.
+-pub const GENERATION3D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.stl", "stdio.txt"];
++pub const GENERATION3D_IMPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.step", "stdio.stl", "stdio.txt"];
+ /// 📤️ Every stdio format a generation3d document is exported to; `gltf` covers `.gltf` and `.glb`.
+-pub const GENERATION3D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"];
++pub const GENERATION3D_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.step", "stdio.stl", "stdio.txt"];
+ 
+ /// 🗂️ This artifact's `ArtifactKindSpec` — stitched into the app manifest by
+ /// `crate::editor::generation3d::create_generation3d_app`'s `🔖️Manifest` region.
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs
+@@ -85,10 +85,7 @@
+ }
+ 
+ //#region 🧊️ShapeExport
+-/// 🧊️ Whether the picked format is written by the component that owns the B-Rep.
+-pub fn is_shape_format(format: &str) -> bool {
+-    document_io::shape_export_format(format).is_some()
+-}
++pub use document_io::is_shape_format;
+ 
+ /// 📨️ Starts one STEP export of the picked node, or of the whole result.
+ pub fn request_shapes(payload: &ExportDocument, doc: &ArtifactView<'_, Generation3dSnapshot>, session: &FlowEvalSession) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
+@@ -125,9 +122,10 @@
+         }
+         return Ok(emit);
+     }
+-    let format = document_io::shape_export_format(&payload.format).ok_or_else(|| Fault::from("unknown export answer"))?;
+-    let file = semio_plugin::file_transfer::DownloadFile { data: payload.data.clone(), encoding: payload.binary.then_some("base64") };
+-    Ok(Emit { effects: semio_plugin::file_transfer::download(format, file, &[]), ..Default::default() })
++    let export = document_io::component_export(&payload.format, &payload.data)
++        .map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_EXPORT), error.to_string()))?;
++    let effects = vec![Effect::DownloadMediaExport { filename: export.filename, mime_type: export.mime_type, data: export.data, encoding: export.encoding }];
++    Ok(Emit { effects, ..Default::default() })
+ }
+ /// 📨️ The command module of the component's answer.
+ pub mod shapes_resolve {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📤️export-document/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📤️export-document/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📤️export-document/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📤️export-document/🦀️.rs
+@@ -81,9 +81,10 @@
+         let continuation = (!payload.request.is_empty()).then(|| semio_s_artifact_procedural_3d_preview_eval::export_shapes_continuation(&payload.request));
+         return Ok((semio_s_artifact_procedural_3d_preview_eval::export_shapes_notice(payload.cancelled, payload.phase).into_iter().collect(), continuation));
+     }
+-    let format = document_io::shape_export_format(&payload.format).ok_or_else(|| Fault::from("unknown export answer"))?;
+-    let file = semio_plugin::file_transfer::DownloadFile { data: payload.data.clone(), encoding: payload.binary.then_some("base64") };
+-    Ok((semio_plugin::file_transfer::download(format, file, &[]), None))
++    let export = document_io::component_export(&payload.format, &payload.data)
++        .map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_EXPORT), error.to_string()))?;
++    let effects = vec![Effect::DownloadMediaExport { filename: export.filename, mime_type: export.mime_type, data: export.data, encoding: export.encoding }];
++    Ok((effects, None))
+ }
+ 
+ /// 📨️ The command module of the component's answer.
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs
+@@ -179,7 +179,7 @@
+         /// screen (measured on :6023, ticket 26/09/09/PROCEDURAL-3D-END-TO-END gap F2).
+         let viewed = Generation3dViewedDocument::resolve(input.snapshot, input.config);
+         let cfg = ConfigView { snapshot: input.config, window: None };
+-        if semio_s_artifact_procedural_3d_io::document_io::shape_export_format(&payload.format).is_some() {
++        if semio_s_artifact_procedural_3d_io::document_io::is_shape_format(&payload.format) {
+             let invocation = {
+                 let doc = ArtifactView::with_operation(viewed.snapshot(), input.history, input.operation.clone());
+                 self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.with_session(|session| export_document::request_shapes(payload, &doc, session))).and_then(|invocation| invocation)
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🦀️.rs
+@@ -121,7 +121,7 @@
+     }
+     if let Some(outputs) = sections.iter_mut().find(|section| section.id == "outputs") {
+         outputs.items.retain(|item| item.kind != "outputExport");
+-        outputs.items.extend(semio_s_artifact_procedural_3d_io::document_io::EXPORT_FORMATS.iter().map(|format| semio_os_flow::CatalogueItem { kind: "outputExport".into(), neuron_kind: None, action: None, format: Some(format.id.into()), name: format.label_en.into(), abbreviation: format.id.to_uppercase(), icon: "emoji:📤️".into(), summary: format.label_en.into() }));
++        outputs.items.extend(semio_s_artifact_procedural_3d_io::document_io::written_formats().map(|format| semio_os_flow::CatalogueItem { kind: "outputExport".into(), neuron_kind: None, action: None, format: Some(format.id.into()), name: format.label_en.into(), abbreviation: format.id.to_uppercase(), icon: "emoji:📤️".into(), summary: format.label_en.into() }));
+     }
+ }
+ //#endregion 🔖️Render
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -405,7 +405,7 @@
+     let args = semio_s_procedural_core_semantic_ui::ui_value_map([("widgetId", semio_s_procedural_core_semantic_ui::ui_value_text(widget)?), ("channel", semio_s_procedural_core_semantic_ui::ui_value_text("format")?), ("facet", semio_s_procedural_core_semantic_ui::ui_value_text("exportFormat")?)])?;
+     let (action, args) = ActionFactory::new(GENERATION_3D_PLAY_APP_ID).action("setWidgetInput", Some(args))?;
+     let mut select = semio_ui_contract::select(semio_s_procedural_core_semantic_ui::ui_text(format)?).try_id(format!("{key}.input")).and_then(|select| select.try_label(labels.input_export_format.as_str())).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.export-select", "fixed UI select admission failed"))?;
+-    for format in semio_s_artifact_procedural_3d_io::document_io::EXPORT_FORMATS {
++    for format in semio_s_artifact_procedural_3d_io::document_io::written_formats() {
+         let label = LocalizedLabel::native(format.label_en, format.label_de).resolve(terminology, locale).to_string();
+         select = select.try_item(semio_s_procedural_core_semantic_ui::ui_text(format.id)?, semio_s_procedural_core_semantic_ui::ui_label(&label)?).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.export-option", "fixed UI select admission failed"))?;
+     }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-widget-input/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-widget-input/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-widget-input/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-widget-input/🦀️.rs
+@@ -407,7 +407,7 @@
+             Widget::Variable { id: id.clone(), name: name.clone(), schema: value.into() }
+         }
+         (Some("exportFormat"), Widget::OutputExport { id, .. }, "format") => {
+-            if !semio_s_artifact_procedural_3d_io::document_io::EXPORT_FORMATS.iter().any(|format| format.id == value) { return Err("Choose an artifact-owned export format".into()); }
++            if !semio_s_artifact_procedural_3d_io::document_io::written_formats().any(|format| format.id == value) { return Err("Choose an artifact-owned export format".into()); }
+             Widget::OutputExport { id: id.clone(), format: value.into() }
+         }
+         _ => return Err("Widget facet does not match its target or field".into()),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️add-widget/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️add-widget/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️add-widget/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️add-widget/🦀️.rs
+@@ -82,7 +82,7 @@
+                 return Err(creation_fault(format!("{} requires only its own descriptor fields; invalid {name}", self.kind)));
+             }
+         }
+-        if self.kind == "outputExport" && self.format.as_deref().is_some_and(|format| !semio_s_artifact_procedural_3d_io::document_io::EXPORT_FORMATS.iter().any(|row| row.id == format)) { return Err(creation_fault("choose an artifact-owned 3D export format")); }
++        if self.kind == "outputExport" && self.format.as_deref().is_some_and(|format| !semio_s_artifact_procedural_3d_io::document_io::written_formats().any(|row| row.id == format)) { return Err(creation_fault("choose an artifact-owned 3D export format")); }
+         if [self.x, self.y].into_iter().flatten().any(|number| !number.is_finite()) {
+             return Err(creation_fault("widget coordinates must be finite"));
+         }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
+@@ -115,7 +115,7 @@
+     doc: &ArtifactView<'_, Generation3dSnapshot>,
+     unserved_of: impl FnOnce(&Generation3dSnapshot) -> Vec<String>,
+ ) -> Result<(Emit<Generation3dMutation, Generation3dConfigMutation>, Option<Vec<String>>), Fault> {
+-    let imported = document_io::import_model(name, payload).map_err(|error| import_fault("generation3d.io.import", error.to_string()))?;
++    let imported = document_io::import_document(name, payload).map_err(|error| import_fault("generation3d.io.import", error.to_string()))?;
+     let offered: usize = imported.host_snapshot.widgets.iter().map(|widget| match widget {
+         Widget::InputNote { text, .. } => note_wire_bytes(text),
+         _ => 0,
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs
+@@ -18,7 +18,7 @@
+ /// 🧊️ A 3D file becomes three widgets and one wire under ids the graph does not hold yet.
+ #[test]
+ fn a_3d_file_joins_the_graph_under_free_ids() {
+-    let fragment = document_io::import_model("cube.stl", include_str!("../🧫️fixtures/🧫️cube.stl")).expect("the fixture imports");
++    let fragment = document_io::import_document("cube.stl", include_str!("../🧫️fixtures/🧫️cube.stl")).expect("the fixture imports");
+     let leaves = model_leaves(&fragment.host_snapshot, &fragment.host_snapshot);
+     let created: Vec<&str> = leaves.iter().filter_map(|leaf| match leaf {
+         Generation3dMutation::CreateWidget(created) => Some(semio_s_artifact_procedural_3d_model::widget_id(&created.widget)),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs
+@@ -7,7 +7,7 @@
+ //! extension cannot leave a stale filter behind, and a file the picker offers is always a file this
+ //! artifact can really read.
+ //!
+-//! @see ../../../🚪️io/🦀️.rs — `document_io::picker_accept_filter`.
++//! @see ../../../🚪️io/🦀️.rs — `document_io::import_accept_filter`.
+ //! @see ../📥️import-document/🦀️.rs — the verb the shell re-dispatches with the picked file.
+ 
+ use semio_s_artifact_procedural_3d_editor_config::Generation3dConfig;
+@@ -45,7 +45,7 @@
+         }
+         _ => return Err(Fault::from("Choose a complete texture target")),
+     };
+-    let accept: String = if target.is_some() { ".png,.jpg,.jpeg".into() } else { document_io::picker_accept_filter().map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_IMPORT_ACCEPT), error.to_string()))? };
++    let accept: String = if target.is_some() { ".png,.jpg,.jpeg".into() } else { document_io::import_accept_filter().map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_IMPORT_ACCEPT), error.to_string()))? };
+     let mut effect = semio_plugin::file_transfer::open_request(GENERATION3D_IMPORT_REQUEST_ID, &accept, GENERATION3D_IMPORT_ACTION);
+     if let Effect::RequestFileOpen { args, .. } = &mut effect {
+         *args = target;
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🗿️artifact-surface/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🗿️artifact-surface/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🗿️artifact-surface/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🗿️artifact-surface/🦀️.rs
+@@ -124,23 +124,23 @@
+     assert_eq!(offered_artifacts(&document_io::EXPORT_FORMATS), claimed_artifacts(export_stdio_kinds()), "the picker and `export_stdio_kinds` must name the same formats");
+ }
+ 
+-/// ⚖️ LAW: the files the B-Rep component writes are the fixture's rows, and none of them repeats a mesh row.
++/// ⚖️ LAW: the rows the B-Rep component writes are the fixture's component rows, and none of them is a widget or port format.
+ #[test]
+-fn shape_export_rows_are_the_fixtures() {
+-    let declared: Vec<[&str; 5]> = document_io::SHAPE_EXPORT_FORMATS.iter().map(|row| [row.id, row.label[0], row.label[1], row.mime, row.filename]).collect();
+-    let fixture = fixture();
+-    let expected = rows(&fixture, "shapeExportFormats");
+-    assert_eq!(declared.len(), expected.len());
+-    for (row, expected) in declared.iter().zip(&expected) {
+-        assert_eq!(row.map(str::to_string), ["id", "labelEn", "labelDe", "mime", "filename"].map(|key| text(expected, key)));
+-        assert!(document_io::EXPORT_FORMATS.iter().all(|mesh| mesh.id != row[0]), "{}: offered twice", row[0]);
++fn component_rows_are_the_fixtures() {
++    let expected: Vec<String> = rows(&fixture(), "exportFormats").iter().filter(|row| row["component"] == true).map(|row| text(row, "id")).collect();
++    let declared: Vec<&str> = document_io::EXPORT_FORMATS.iter().map(|row| row.id).filter(|id| document_io::is_shape_format(id)).collect();
++    assert_eq!(declared, expected);
++    for id in declared {
++        assert!(document_io::written_formats().all(|row| row.id != id));
++        assert!(document_io::export_mesh_bytes(&unit_cube_semio_mesh(), id).is_err());
++        assert_eq!(document_io::component_export(id, "probe").expect("wraps").data, "probe");
+     }
+ }
+ 
+ /// ⚖️ LAW: the per-format `geometry:<id>` OUT ports are generated from the one export table — exactly the fixture's textual geometry rows, in table order — and the generic `geometry:out` names no format row.
+ #[test]
+ fn geometry_ports_are_generated_from_the_export_table() {
+-    let expected: Vec<String> = rows(&fixture(), "exportFormats").into_iter().filter(|row| row["geometry"].as_bool().unwrap_or(false) && !row["binary"].as_bool().unwrap_or(false)).map(|row| format!("geometry:{}", text(&row, "id"))).collect();
++    let expected: Vec<String> = rows(&fixture(), "exportFormats").into_iter().filter(|row| row["geometry"].as_bool().unwrap_or(false) && row["component"] != true && !row["binary"].as_bool().unwrap_or(false)).map(|row| format!("geometry:{}", text(&row, "id"))).collect();
+     let declared: Vec<String> = document_io::geometry_port_rows().into_iter().map(document_io::geometry_port_id).collect();
+     assert_eq!(declared, expected, "the geometry ports drifted from the fixture");
+     assert!(document_io::geometry_row_of_port("geometry:out").is_none());
+@@ -204,7 +204,7 @@
+ fn every_geometry_export_format_moves_the_committed_cube_past_the_oracle() {
+     use semio_s_artifact_procedural_3d_io_import::deserializers::artifacts as import_leaves;
+     let mesh = unit_cube_semio_mesh();
+-    for row in rows(&fixture(), "exportFormats").into_iter().filter(|row| row["geometry"].as_bool().unwrap_or(false)) {
++    for row in rows(&fixture(), "exportFormats").into_iter().filter(|row| row["geometry"].as_bool().unwrap_or(false) && row["component"] != true) {
+         let id = text(&row, "id");
+         let bytes = document_io::export_mesh_bytes(&mesh, &id).unwrap_or_else(|error| panic!("{id}: the unit cube exports ({error})"));
+         assert!(!bytes.is_empty(), "{id}: an export must write bytes");
+@@ -260,7 +260,6 @@
+ fn the_accept_filter_lists_every_importable_extension() {
+     let fixture = fixture();
+     assert_eq!(document_io::import_accept_filter().expect("accept filter"), text(&fixture, "acceptFilter"));
+-    assert_eq!(document_io::picker_accept_filter().expect("accept filter"), text(&fixture, "pickerAcceptFilter"));
+     for row in rows(&fixture, "importFormats") {
+         let id = text(&row, "id");
+         let declared = document_io::IMPORT_FORMATS.iter().find(|candidate| candidate.id == id).expect("declared row");
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json
+@@ -3,7 +3,7 @@
+   "note": "The USER-FACING law of this artifact's IO. `📓️io-codecs-2026-09-09.md` proved the nine leaves round-trip; `📓️audit-user-journey-gaps-2026-09-13.md` §6 found that nothing in the editor or the viewer named them, so a user could not import or export anything. This fixture states what the surface must offer: which formats the export picker lists, which extensions the file picker accepts, what filename and MIME each download carries, which leaves are deliberately withheld from import and why, and the one size refusal an import answers with (the framework reassembles a picked file's chunks before the import runs). Language-agnostic: an implementation in any language must publish the same roster, build the same download envelope and refuse the same sizes. Rust drives these rows against the real `document_io` module and the real app manifests; the TypeScript twin re-derives every one of them from this file's own prose without importing the Rust implementation.",
+   "registryText": { "source": "imported-unit-cube", "sourceKinds": ["native", "json-bridge"], "target": "s.stdio.txt", "preserveGraph": true },
+   "mergeGeometry": { "translation": [2, 0, 0], "vertexCount": 16, "triangleCount": 24, "volume": 2, "min": [0, 0, 0], "max": [3, 1, 1] },
+-  "exportInputs": { "document": ["json", "txt"], "preparedGeometry": ["stl", "obj", "ply", "gltf", "glb", "las", "dwg", "png"], "rejectGeometryAsDocument": "obj", "rejectDocumentAsGeometry": "txt" },
++  "exportInputs": { "document": ["json", "txt"], "component": ["step"], "preparedGeometry": ["stl", "obj", "ply", "gltf", "glb", "las", "dwg", "png"], "rejectGeometryAsDocument": "obj", "rejectDocumentAsGeometry": "txt" },
+   "artifactKind": "s.procedural.generation3d",
+   "exportFormats": [
+     { "id": "stl", "labelEn": "STL Mesh", "labelDe": "STL-Netz", "kindId": "s.stdio.stl.standard.ascii.representation.document", "extension": ".stl", "mime": "model/stl", "binary": true, "filename": "generation3d.stl", "geometry": true },
+@@ -14,10 +14,12 @@
+     { "id": "las", "labelEn": "LAS Point Cloud", "labelDe": "LAS-Punktwolke", "kindId": "s.stdio.las.standard.1-0.representation.document", "extension": ".las", "mime": "application/vnd.las", "binary": true, "filename": "generation3d.las", "geometry": true },
+     { "id": "dwg", "labelEn": "DWG Drawing", "labelDe": "DWG-Zeichnung", "kindId": "s.stdio.dwg.standard.ac1024.representation.document", "extension": ".dwg", "mime": "image/vnd.dwg", "binary": true, "filename": "generation3d.dwg", "geometry": true },
+     { "id": "png", "labelEn": "PNG Image", "labelDe": "PNG-Bild", "kindId": "s.stdio.png.standard.1-2.representation.document", "extension": ".png", "mime": "image/png", "binary": true, "filename": "generation3d.png", "geometry": true },
++    { "id": "step", "labelEn": "STEP Solid (exact, mm)", "labelDe": "STEP-Körper (exakt, mm)", "kindId": "s.stdio.step.standard.ap214.representation.document", "extension": ".step", "mime": "model/step", "binary": false, "filename": "generation3d.step", "geometry": true, "component": true },
+     { "id": "json", "labelEn": "Generation JSON", "labelDe": "Generation-JSON", "kindId": "s.stdio.json.standard.rfc8259.representation.document", "extension": ".json", "mime": "application/json", "binary": false, "filename": "generation3d.json", "geometry": false },
+     { "id": "txt", "labelEn": "Semio Text (whole artifact)", "labelDe": "Semio-Text (ganzes Artefakt)", "kindId": "s.stdio.txt.standard.utf-8.representation.document", "extension": ".txt", "mime": "text/plain", "binary": false, "filename": "generation3d.txt", "geometry": false }
+   ],
+   "importFormats": [
++    { "id": "step", "extension": ".step", "aliases": [".stp"] },
+     { "id": "stl", "extension": ".stl" },
+     { "id": "obj", "extension": ".obj" },
+     { "id": "ply", "extension": ".ply" },
+@@ -27,11 +29,7 @@
+     { "id": "json", "extension": ".json" },
+     { "id": "txt", "extension": ".txt" }
+   ],
+-  "shapeExportFormats": [
+-    { "id": "step", "labelEn": "STEP Solid (exact, mm)", "labelDe": "STEP-Körper (exakt, mm)", "mime": "model/step", "filename": "model.step" }
+-  ],
+-  "acceptFilter": ".stl,.obj,.ply,.gltf,.glb,.dwg,.json,.txt",
+-  "pickerAcceptFilter": ".step,.stp,.stl,.obj,.ply,.gltf,.glb,.dwg,.json,.txt",
++  "acceptFilter": ".step,.stp,.stl,.obj,.ply,.gltf,.glb,.dwg,.json,.txt",
+   "editorActions": [
+     { "id": "importDocumentRequest", "kind": "Shell", "inPalette": true, "labelEn": "Import File…", "labelDe": "Datei importieren…", "chord": "mod+o" },
+     { "id": "exportDocument", "kind": "Shell", "inPalette": true, "labelEn": "Export Model", "labelDe": "Modell exportieren", "chord": "mod+shift+e" },
+diff -ruN a/✏️s/🧪️tests/🏘️plugin-composition/🌀️procedural-formats/🗿️artifact-surface/🟦️.ts b/✏️s/🧪️tests/🏘️plugin-composition/🌀️procedural-formats/🗿️artifact-surface/🟦️.ts
+--- a/✏️s/🧪️tests/🏘️plugin-composition/🌀️procedural-formats/🗿️artifact-surface/🟦️.ts
++++ b/✏️s/🧪️tests/🏘️plugin-composition/🌀️procedural-formats/🗿️artifact-surface/🟦️.ts
+@@ -43,6 +43,8 @@
+   readonly binary?: boolean;
+   readonly filename?: string;
+   readonly geometry?: boolean;
++  readonly component?: boolean;
++  readonly aliases?: readonly string[];
+ }
+ 
+ interface ActionRow {
+@@ -58,7 +60,7 @@
+   readonly schema: string;
+   readonly artifactKind: string;
+   readonly registryText: { readonly source: string; readonly sourceKinds: readonly string[]; readonly target: string; readonly preserveGraph: boolean };
+-  readonly exportInputs: { readonly document: readonly string[]; readonly preparedGeometry: readonly string[]; readonly rejectGeometryAsDocument: string; readonly rejectDocumentAsGeometry: string };
++  readonly exportInputs: { readonly document: readonly string[]; readonly component: readonly string[]; readonly preparedGeometry: readonly string[]; readonly rejectGeometryAsDocument: string; readonly rejectDocumentAsGeometry: string };
+   readonly exportFormats: readonly FormatRow[];
+   readonly importFormats: readonly FormatRow[];
+   readonly acceptFilter: string;
+@@ -144,7 +146,7 @@
+ 
+   const offered = fixture.importFormats.map((row) => row.id);
+   assert.equal(new Set(offered).size, offered.length, "no import id is offered twice");
+-  assert.equal(fixture.acceptFilter, offered.map((id) => fixture.importFormats.find((row) => row.id === id)!.extension).join(","), "the accept filter is every importable extension in roster order");
++  assert.equal(fixture.acceptFilter, fixture.importFormats.flatMap((row) => [row.extension, ...(row.aliases ?? [])]).join(","), "the accept filter is every importable extension in roster order");
+   for (const row of fixture.importFormats) assert.ok(row.extension.startsWith("."), `${row.id}: an accept entry is an extension`);
+ 
+   const editorIds = fixture.editorActions.map((row) => row.id);
+@@ -251,7 +253,8 @@
+   
+   
+   assert.deepEqual(fixture.exportInputs.document, fixture.exportFormats.filter(row => !row.geometry).map(row => row.id));
+-  assert.deepEqual(fixture.exportInputs.preparedGeometry, fixture.exportFormats.filter(row => row.geometry).map(row => row.id));
++  assert.deepEqual(fixture.exportInputs.preparedGeometry, fixture.exportFormats.filter(row => row.geometry && !row.component).map(row => row.id));
++  assert.deepEqual(fixture.exportInputs.component, fixture.exportFormats.filter(row => row.component).map(row => row.id));
+ 
+ 
+   
+diff -ruN a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs
+@@ -424,12 +424,8 @@
+     let action = declared_editor_action(&definition, "exportDocument");
+     let options = declared_select_options(&action, "format");
+     let offered: Vec<&str> = options.iter().map(|option| option.value.as_str()).collect();
+-    let declared: Vec<&str> = document_io::EXPORT_FORMATS.iter().map(|row| row.id).chain(document_io::SHAPE_EXPORT_FORMATS.iter().map(|row| row.id)).collect();
++    let declared: Vec<&str> = document_io::EXPORT_FORMATS.iter().map(|row| row.id).collect();
+     assert_eq!(offered, declared, "the picker and the io roster are one list");
+-    for (option, row) in options.iter().skip(document_io::EXPORT_FORMATS.len()).zip(document_io::SHAPE_EXPORT_FORMATS.iter()) {
+-        assert_eq!(option.label.resolve(Terminology::Native, Locale::En), row.label[0], "{}: English option label", row.id);
+-        assert_eq!(option.label.resolve(Terminology::Native, Locale::De), row.label[1], "{}: German option label", row.id);
+-    }
+     for (option, row) in options.iter().zip(document_io::EXPORT_FORMATS.iter()) {
+         assert_eq!(option.label.resolve(Terminology::Native, Locale::En), row.label_en, "{}: English option label", row.id);
+         assert_eq!(option.label.resolve(Terminology::Native, Locale::De), row.label_de, "{}: German option label", row.id);
+diff -ruN a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
+@@ -51,7 +51,7 @@
+     assert_eq!(action.label.resolve(Terminology::Native, Locale::De), "Modell exportieren");
+     let arg = action.args.iter().find(|arg| arg.id == "format").expect("exportDocument carries a format arg");
+     let ArgSchema::String { options, .. } = &arg.schema else { panic!("the format arg is a string select") };
+-    assert_eq!(options.iter().map(|option| option.value.as_str()).collect::<Vec<_>>(), document_io::EXPORT_FORMATS.iter().map(|row| row.id).chain(document_io::SHAPE_EXPORT_FORMATS.iter().map(|row| row.id)).collect::<Vec<_>>(), "the viewer's picker and the io roster are one list");
++    assert_eq!(options.iter().map(|option| option.value.as_str()).collect::<Vec<_>>(), document_io::EXPORT_FORMATS.iter().map(|row| row.id).collect::<Vec<_>>(), "the viewer's picker and the io roster are one list");
+     for (option, row) in options.iter().zip(document_io::EXPORT_FORMATS.iter()) {
+         assert_eq!(option.label.resolve(Terminology::Native, Locale::De), row.label_de, "{}: German option label", row.id);
+     }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📂️picker-filter-oracle/🟦️.test.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📂️picker-filter-oracle/🟦️.test.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📂️picker-filter-oracle/🟦️.test.ts
++++ /dev/null
+@@ -1,9 +0,0 @@
+-/** 📂️ The one picker offers every importable document and 3D extension, so no importable file is greyed out. */
+-import { describe, expect, test } from "bun:test";
+-import fixture from "../../../🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json";
+-
+-describe("generation3d import picker", () => {
+-  test("offers STEP and every importable row", () => {
+-    expect(fixture.pickerAcceptFilter.split(",")).toEqual([".step", ".stp", ...fixture.acceptFilter.split(",")]);
+-  });
+-});

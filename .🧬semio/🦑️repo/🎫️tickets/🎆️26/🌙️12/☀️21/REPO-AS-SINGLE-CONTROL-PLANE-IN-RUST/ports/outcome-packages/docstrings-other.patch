@@ -1,0 +1,689 @@
+diff --git a/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌿️cas-internals/➕️sums/🦀️.rs b/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌿️cas-internals/➕️sums/🦀️.rs
+--- a/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌿️cas-internals/➕️sums/🦀️.rs
++++ b/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌿️cas-internals/➕️sums/🦀️.rs
+@@ -9,7 +9,7 @@
+ use number::Rational;
+ 
+ // #region 🔖️ClosedForm
+-/// Σ `sum_{k=lo}^{hi} e(k)` in closed form, for `e` polynomial or geometric in `n`; `None` otherwise.
++/// ➕️ Σ `sum_{k=lo}^{hi} e(k)` in closed form, for `e` polynomial or geometric in `n`; `None` otherwise.
+ pub fn sum_closed(e: &Expr, n: &Expr, lo: &Expr, hi: &Expr) -> Option<Expr> {
+     if let Some(p) = crate::cas::polybridge::as_poly_uni(e, n) {
+         let s = sum_polynomial_closed_form(&p, n)?;
+diff --git a/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌿️cas-internals/🧷️assume/🦀️.rs b/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌿️cas-internals/🧷️assume/🦀️.rs
+--- a/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌿️cas-internals/🧷️assume/🦀️.rs
++++ b/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌿️cas-internals/🧷️assume/🦀️.rs
+@@ -141,7 +141,7 @@
+ // #region 🔖️Deduction
+ const MAX_DEDUCTION_DEPTH: u32 = 64;
+ 
+-/// 〽 Three-valued positivity query: exact for numeric literals, from-flags for bare symbols, and
++/// 〽️ Three-valued positivity query: exact for numeric literals, from-flags for bare symbols, and
+ /// recursively deduced through `Add`/`Mul`/`Pow`/a few `Fn` cases; `None` means "can't tell", never
+ /// a wrong answer.
+ pub fn is_positive(e: &Expr) -> Option<bool> {
+diff --git a/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📈️polynomial-internals/🔢️algebraic/🦀️.rs b/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📈️polynomial-internals/🔢️algebraic/🦀️.rs
+--- a/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📈️polynomial-internals/🔢️algebraic/🦀️.rs
++++ b/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📈️polynomial-internals/🔢️algebraic/🦀️.rs
+@@ -115,7 +115,7 @@
+         }
+     }
+ 
+-    /// 〽 Sign of this value: `None` only for the exact rational zero (an irrational value's isolating
++    /// 〽️ Sign of this value: `None` only for the exact rational zero (an irrational value's isolating
+     /// interval always separates from zero after finitely many refinements, since the true root isn't
+     /// zero — even though the interval can legitimately straddle zero before separation, e.g. for a
+     /// root very close to `0`).
+diff --git a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/🔢️digest/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/🔢️digest/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/🔢️digest/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/🔢️digest/🦀️.rs
+@@ -29,6 +29,8 @@
+  output:Option<u64>,prepared:bool,closing:bool,progress:RetainedCloneProgress,
+ }
+ impl<T:RetireOwned+Sync> PreviewLinkDigestWork<T>{
++ /// 🧮️ Starts the digest over the original source and its optional generation.
++ ///
+  /// # Safety
+  /// Both accessors must return only their own initialized field of the retained source and be bounded, callback-free, nonallocating and nonunwinding.
+  pub unsafe fn new(fixture:TreeProject<T>,generation:Option<TreeProject<T>>,provisional_generation:u64)->Self{Self{fixture:unsafe{TreeWitness::new(fixture,FIXTURE_DISCRIMINATOR)},generation:generation.map(|project|unsafe{TreeWitness::new(project,FIXTURE_DISCRIMINATOR+1)}),epoch:provisional_generation,hash:OFFSET,part:0,phase:0,admission:Default::default(),projected:false,owner:ManuallyDrop::new(None),writer:None,bytes:[0;64],length:0,offset:0,selected:None,selection_offset:0,output:None,prepared:false,closing:false,progress:Default::default()}}
+diff --git a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/🦀️.rs
+@@ -88,17 +88,17 @@
+ 
+ math_operator!(Round);
+ 
+-/// 〰 Sine in radians.
++/// 〰️ Sine in radians.
+ pub struct Sin;
+ 
+ math_operator!(Sin);
+ 
+-/// 〰 Cosine in radians.
++/// 〰️ Cosine in radians.
+ pub struct Cos;
+ 
+ math_operator!(Cos);
+ 
+-/// 〰 Tangent in radians.
++/// 〰️ Tangent in radians.
+ pub struct Tan;
+ 
+ math_operator!(Tan);
+diff --git a/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📐️geometry/🦀️.rs b/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📐️geometry/🦀️.rs
+--- a/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📐️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📐️geometry/🦀️.rs
+@@ -20,7 +20,7 @@
+         v
+     }
+ 
+-    /// · Point marker.
++    /// 📍️ Point marker.
+     pub fn point(at: Point, radius: f64, color: Color) -> VSobject {
+         styled_path(circle_path(at, radius), color, None, 0.0)
+     }
+@@ -315,7 +315,7 @@
+         Group::new(children)
+     }
+ 
+-    /// 〰 Stream lines traced through a vector field from seed points.
++    /// 〰️ Stream lines traced through a vector field from seed points.
+     pub fn stream_lines<F>(seeds: &[(f64, f64)], field: F, color: Color, steps: u32, step_size: f64) -> Group
+     where
+         F: Fn(f64, f64) -> Vec2,
+@@ -773,7 +773,7 @@
+         }
+     }
+ 
+-    /// ℂ Complex plane (axes with imaginary vertical axis).
++    /// 🧭️ Complex plane (axes with imaginary vertical axis).
+     pub struct ComplexPlane {
+         pub plane: NumberPlane,
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py
+@@ -22,7 +22,7 @@
+ 
+ 
+ def eta_gain(gamma, a):
+-    """EN ISO 13790 12.2.1.1 heating: (1 - g^a) / (1 - g^(a+1)), a / (a + 1) at g = 1, 1 at g = 0."""
++    """🔥️ EN ISO 13790 12.2.1.1 heating: (1 - g^a) / (1 - g^(a+1)), a / (a + 1) at g = 1, 1 at g = 0."""
+     def one(g):
+         g = mpmath.mpf(float(g))
+         if abs(g) < mpmath.mpf(10) ** -9:
+@@ -34,7 +34,7 @@
+ 
+ 
+ def eta_loss(gamma, a):
+-    """EN ISO 13790 12.2.2 cooling: (1 - g^-a) / (1 - g^-(a+1)), a / (a + 1) at g = 1, 1 at g = 0."""
++    """🧊️ EN ISO 13790 12.2.2 cooling: (1 - g^-a) / (1 - g^-(a+1)), a / (a + 1) at g = 1, 1 at g = 0."""
+     def one(g):
+         g = mpmath.mpf(float(g))
+         if abs(g) < mpmath.mpf(10) ** -9:
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py
+@@ -6,7 +6,7 @@
+ 
+ 
+ def psat_iapws(t_c):
+-    """IAPWS-IF97 region 4 over water, IAPWS R14-08 sublimation over ice below 0 C; Pa."""
++    """💧️ IAPWS-IF97 region 4 over water, IAPWS R14-08 sublimation over ice below 0 C; Pa."""
+     t = t_c + 273.15
+     if t_c >= 0.0:
+         th = t + N[8] / (t - N[9])
+@@ -47,7 +47,7 @@
+ 
+ 
+ def eta_heating(gamma, a):
+-    """EN ISO 13790 12.2.1.1 gain utilisation factor: (1 - g^a) / (1 - g^(a+1)), a/(a+1) at g = 1."""
++    """🔥️ EN ISO 13790 12.2.1.1 gain utilisation factor: (1 - g^a) / (1 - g^(a+1)), a/(a+1) at g = 1."""
+     g, a = mpmath.mpf(gamma), mpmath.mpf(a)
+     if abs(g - 1) < mpmath.mpf(10) ** -40:
+         return float(a / (a + 1))
+@@ -55,7 +55,7 @@
+ 
+ 
+ def eta_cooling(gamma, a):
+-    """EN ISO 13790 12.2.2 loss utilisation factor for cooling, gamma = Q_gain / Q_loss: (1 - g^-a) / (1 - g^-(a+1))."""
++    """🧊️ EN ISO 13790 12.2.2 loss utilisation factor for cooling, gamma = Q_gain / Q_loss: (1 - g^-a) / (1 - g^-(a+1))."""
+     g, a = mpmath.mpf(gamma), mpmath.mpf(a)
+     if abs(g - 1) < mpmath.mpf(10) ** -40:
+         return float(a / (a + 1))
+@@ -113,7 +113,7 @@
+ 
+ 
+ def months(zone_override=None):
+-    """EN ISO 13790 12.2 monthly method: a = a0 + tau/tau0 with tau = C/(H_T+H_V) and a0 = 1, tau0 = 16 h (DIN V 18599-2), calendar month hours."""
++    """🗓️ EN ISO 13790 12.2 monthly method: a = a0 + tau/tau0 with tau = C/(H_T+H_V) and a0 = 1, tau0 = 16 h (DIN V 18599-2), calendar month hours."""
+     h_t, h_v = coefficients()
+     z = {**ZONE, **(zone_override or {})}
+     tau = capacity_wh_m2k(z) * z["areaM2"] / (h_t + h_v)
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🎯️ground-derivation/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🎯️ground-derivation/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🎯️ground-derivation/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🎯️ground-derivation/🐍️.py
+@@ -23,7 +23,7 @@
+ 
+ 
+ def stresses(doc, depth):
+-    """Total and effective vertical stress [Pa] at `depth` by numeric integration of the layer unit weights (gamma above, gamma' below the water table, plus pore pressure)."""
++    """⛰️ Total and effective vertical stress [Pa] at `depth` by numeric integration of the layer unit weights (gamma above, gamma' below the water table, plus pore pressure)."""
+     gw = 10000.0 if doc["annex"].lower() == "de" else 9810.0
+     zs = np.linspace(0.0, depth, int(round(depth * 2000)) + 1)
+     mid = 0.5 * (zs[1:] + zs[:-1])
+@@ -40,7 +40,7 @@
+ 
+ 
+ def sounding_samples(readings, per_sounding):
+-    """Independent samples of one investigation point from its (depth, value) readings: `per_sounding` depth segments with equal reading count, each averaged (one segment = the spatial average over the layer thickness)."""
++    """🔬️ Independent samples of one investigation point from its (depth, value) readings: `per_sounding` depth segments with equal reading count, each averaged (one segment = the spatial average over the layer thickness)."""
+     ordered = sorted(readings)
+     n, k = len(ordered), max(1, min(int(per_sounding), len(ordered)))
+     return [float(np.mean([v for _, v in ordered[i * n // k:(i + 1) * n // k]])) for i in range(k)]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py
+@@ -6,7 +6,7 @@
+ 
+ 
+ def psat_iapws(t_c):
+-    """IAPWS-IF97 region 4 over water, IAPWS R14-08 sublimation over ice below 0 C; Pa."""
++    """💧️ IAPWS-IF97 region 4 over water, IAPWS R14-08 sublimation over ice below 0 C; Pa."""
+     t = t_c + 273.15
+     if t_c >= 0.0:
+         th = t + N[8] / (t - N[9])
+@@ -65,7 +65,7 @@
+ 
+ 
+ def rust_invert(rh, v, met, clo, limit, prefer_cool):
+-    """`annex-parameters-and-parts/🦀️.rs` invert_t_op_for_pmv: [16, 30] C doubled outwards inside [-10, 60] C until the PMV crosses the target, then 80 bisection steps; None without sign change."""
++    """🎯️ `annex-parameters-and-parts/🦀️.rs` invert_t_op_for_pmv: [16, 30] C doubled outwards inside [-10, 60] C until the PMV crosses the target, then 80 bisection steps; None without sign change."""
+     target = limit if prefer_cool else -limit
+     g = lambda t: pmv_brent(t, rh, v, met, clo, "iso7730") - target
+     lo, hi, width = 16.0, 30.0, 14.0
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+@@ -1001,7 +1001,7 @@
+     pub assumed_force: f64,
+ }
+ 
+-/// Hoist of the crane with its rated load Q_H and the payload fraction released suddenly (EN 1991-3 2.5 and 2.9): the dynamic factor phi_3 = 1 - dm/m (1 + beta_3) and the test loads.
++/// 🏗️ Hoist of the crane with its rated load Q_H and the payload fraction released suddenly (EN 1991-3 2.5 and 2.9): the dynamic factor phi_3 = 1 - dm/m (1 + beta_3) and the test loads.
+ #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+@@ -1015,7 +1015,7 @@
+     pub release_device: String,
+ }
+ 
+-/// Footbridge deck with loaded length, width and first vertical natural frequency: uniform load q_fk = 2.0 + 120/(L + 30) kN/m² within 2.5 to 5.0 (EN 1991-2, 5.3.2.1), horizontal force Q_flk and the walking-resonance range of the vertical mode (5.7).
++/// 🌉️ Footbridge deck with loaded length, width and first vertical natural frequency: uniform load q_fk = 2.0 + 120/(L + 30) kN/m² within 2.5 to 5.0 (EN 1991-2, 5.3.2.1), horizontal force Q_flk and the walking-resonance range of the vertical mode (5.7).
+ #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+@@ -1033,7 +1033,7 @@
+     pub assumed_service_axle: f64,
+ }
+ 
+-/// Railway span with its determinant length L_Φ and track maintenance: the dynamic factor Φ_2 (careful maintenance) or Φ_3 (standard maintenance) of EN 1991-2, 6.4.5.2.
++/// 🚆️ Railway span with its determinant length L_Φ and track maintenance: the dynamic factor Φ_2 (careful maintenance) or Φ_3 (standard maintenance) of EN 1991-2, 6.4.5.2.
+ #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+@@ -1046,7 +1046,7 @@
+     pub maintenance: String,
+ }
+ 
+-/// Wheel load spreading at 45 degrees through pavement and half the slab to the mid-plane (EN 1991-2, 4.3.6): the footprint used by punching checks.
++/// 🛞️ Wheel load spreading at 45 degrees through pavement and half the slab to the mid-plane (EN 1991-2, 4.3.6): the footprint used by punching checks.
+ #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+@@ -1064,7 +1064,7 @@
+     pub slab_thickness: f64,
+ }
+ 
+-/// Bulk solid with its angle of internal friction: the lateral pressure ratio K = 1 - sin(phi_i) and its mean K_m = 1.1 K (EN 1991-4, Annex E).
++/// 🌾️ Bulk solid with its angle of internal friction: the lateral pressure ratio K = 1 - sin(phi_i) and its mean K_m = 1.1 K (EN 1991-4, Annex E).
+ #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+@@ -1075,7 +1075,7 @@
+     pub internal_friction: f64,
+ }
+ 
+-/// Rotating machine with unbalanced mass, eccentricity and rotation frequency: the equivalent static force F_dyn = m e omega^2 (EN 1991-3, 5).
++/// ⚙️ Rotating machine with unbalanced mass, eccentricity and rotation frequency: the equivalent static force F_dyn = m e omega^2 (EN 1991-3, 5).
+ #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -44,13 +44,13 @@
+ 
+ 
+ def number(value: float) -> str:
+-    """The decimal text of a number in a native record: shortest round-trip digits, never an exponent, no trailing `.0` (the native writer prints `8`, not `8.0`)."""
++    """🔢️ The decimal text of a number in a native record: shortest round-trip digits, never an exponent, no trailing `.0` (the native writer prints `8`, not `8.0`)."""
+     text = format(Decimal(repr(float(value))), "f")
+     return text[:-2] if text.endswith(".0") else text
+ 
+ 
+ def native_210(attributes: dict) -> list[str]:
+-    """The mandatory `210` record fields that mirror the typed sheet attributes (Part 1, the attribute and record sync)."""
++    """🧾️ The mandatory `210` record fields that mirror the typed sheet attributes (Part 1, the attribute and record sync)."""
+     kind = attributes.get("kind")
+     if kind == "valveHeating":
+         return ["210", "dn", str(attributes["dn"]), "kvs", number(attributes["kvsM3S"] * 3600.0), "pressure_class", attributes["pressureClass"], "connection_type", attributes["connectionType"], "authority_min", number(attributes["authorityMin"]), "authority_max", number(attributes["authorityMax"])]
+@@ -65,7 +65,7 @@
+ 
+ 
+ def synced_records(product: dict, configuration: dict | None = None) -> list[dict]:
+-    """The records of `product` with the `210` record rewritten from `configuration` (default: its own) attributes, appended when absent; the other records stay as they are."""
++    """🔄️ The records of `product` with the `210` record rewritten from `configuration` (default: its own) attributes, appended when absent; the other records stay as they are."""
+     attributes = (configuration or product["configuration"])["attributes"]
+     fields = native_210(attributes)
+     records = [dict(record) for record in product.get("records") or []]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py
+@@ -49,7 +49,7 @@
+ 
+ 
+ def leaves(node, rot=np.eye(3), org=np.zeros(3)):
+-    """Yield (kind, params, rot, origin) for every primitive with its world frame."""
++    """🍃️ Yield (kind, params, rot, origin) for every primitive with its world frame."""
+     t = node["node"]
+     if t == "primitive":
+         yield node["kind"], node["parameters"], rot, org
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔩️bolt-group-ic/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔩️bolt-group-ic/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔩️bolt-group-ic/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔩️bolt-group-ic/🐍️.py
+@@ -62,7 +62,7 @@
+ 
+ 
+ def ic_bracket(points, f, mz, r_ult):
+-    """The algorithm of the Rust implementation, written the same way."""
++    """🔩️ The algorithm of the Rust implementation, written the same way."""
+     norm = math.hypot(*f)
+     ux, uy = f[0] / norm, f[1] / norm
+     sense = 1.0 if mz > 0 else -1.0
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+@@ -215,7 +215,7 @@
+     pub r_m: f64,
+ }
+ 
+-/// 〰 Profile of the steel sheeting of a composite slab (EN 1994-1-1 9.7).
++/// 〰️ Profile of the steel sheeting of a composite slab (EN 1994-1-1 9.7).
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -141,7 +141,7 @@
+ 
+ 
+ def f_rsi_minimum(t_int, rh_int):
+-    """DIN 4108-2 6.2: theta_si,min is where the room air reaches 80 % at the surface (bisection on the Magnus curve), rounded to 0.1 K; f = (theta_si,min - theta_e)/(theta_i - theta_e) rounded to 0.01."""
++    """🌡️ DIN 4108-2 6.2: theta_si,min is where the room air reaches 80 % at the surface (bisection on the Magnus curve), rounded to 0.1 K; f = (theta_si,min - theta_e)/(theta_i - theta_e) rounded to 0.01."""
+     target = rh_int * saturation_pa(t_int) / 0.8
+     lo, hi = 0.0, t_int
+     for _ in range(200):
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌐️cross-checks/🐍️.py
+@@ -6,7 +6,7 @@
+ 
+ 
+ def psat_iapws(t_c):
+-    """IAPWS-IF97 region 4 over water, IAPWS R14-08 sublimation over ice below 0 C; Pa."""
++    """💧️ IAPWS-IF97 region 4 over water, IAPWS R14-08 sublimation over ice below 0 C; Pa."""
+     t = t_c + 273.15
+     if t_c >= 0.0:
+         th = t + N[8] / (t - N[9])
+@@ -49,7 +49,7 @@
+ 
+ 
+ def iso6946(layers, rsi, rse):
+-    """EN ISO 6946 6.7.2 combined method: all section combinations (Fractions), upper/lower bound and mean."""
++    """🧱️ EN ISO 6946 6.7.2 combined method: all section combinations (Fractions), upper/lower bound and mean."""
+     rsi, rse = F(rsi).limit_denominator(10**6), F(rse).limit_denominator(10**6)
+     secs = []
+     for L in layers:
+@@ -102,7 +102,7 @@
+ 
+ 
+ def f_rsi_minimum_vectors():
+-    """DIN 4108-2 6.2 minimum temperature factor of a room climate: theta_si,min where the room air reaches 80 % at the surface (brentq on the ISO 13788 curve), rounded to 0.1 K, f = (theta_si,min - theta_e)/(theta_i - theta_e) rounded to 0.01."""
++    """💦️ DIN 4108-2 6.2 minimum temperature factor of a room climate: theta_si,min where the room air reaches 80 % at the surface (brentq on the ISO 13788 curve), rounded to 0.1 K, f = (theta_si,min - theta_e)/(theta_i - theta_e) rounded to 0.01."""
+     out = []
+     for name, t_int, rh_int in [("reference", 20.0, 0.5), ("warm-humid", 22.0, 0.6), ("cool-dry", 18.0, 0.45), ("hot-wet", 24.0, 0.7)]:
+         theta = optimize.brentq(lambda t: psat_iso13788(t) - rh_int * psat_iso13788(t_int) / 0.8, 0.0, t_int)
+@@ -112,7 +112,7 @@
+ 
+ 
+ def solve_profile(sd, t_c, p_i, p_e, psat, floor):
+-    """ISO 13788 condensation iteration: the interface with the largest excess becomes a condensation plane (pressure = saturation), repeat; planes with negative flux are dropped."""
++    """📈️ ISO 13788 condensation iteration: the interface with the largest excess becomes a condensation plane (pressure = saturation), repeat; planes with negative flux are dropped."""
+     n = len(sd) - 1
+     ps = [psat(t) for t in t_c]
+     planes = []
+@@ -155,7 +155,7 @@
+ 
+ 
+ def glaser_standard(layers, rsi, rse, winter=(20.0, 0.5, -5.0, 0.8), summer=(12.0, 0.7, 12.0, 0.7), psat=psat_iso13788, floor=1e-3):
+-    """DIN 4108-3 Annex A conditions: winter 20 C/50 % to -5 C/80 %, evaporation period 12 C/70 % on both sides, 90 d each."""
++    """❄️ DIN 4108-3 Annex A conditions: winter 20 C/50 % to -5 C/80 %, evaporation period 12 C/70 % on both sides, 90 d each."""
+     sd = [0.0]
+     for L in layers:
+         sd.append(sd[-1] + L["thicknessM"] * L["mu"])
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py
+@@ -130,7 +130,7 @@
+ 
+ 
+ def strip_modulus(width, thickness):
+-    """Elastic section modulus of the b x t strip about its strong axis: sectionproperties when installed, b t^2 / 6 otherwise."""
++    """📐️ Elastic section modulus of the b x t strip about its strong axis: sectionproperties when installed, b t^2 / 6 otherwise."""
+     try:
+         from sectionproperties.analysis import Section
+         from sectionproperties.pre.library import rectangular_section
+@@ -145,7 +145,7 @@
+ 
+ 
+ def elastic_group(rows, per_row, p1, p2, ecc):
+-    """Unit shear along x at the lever arm ecc over an equal-stiffness grid on a rigid plate by the stiffness method (numpy least squares of the 3x3 plate equilibrium): the (fx, fy) of every fastener, rows outermost."""
++    """🧩️ Unit shear along x at the lever arm ecc over an equal-stiffness grid on a rigid plate by the stiffness method (numpy least squares of the 3x3 plate equilibrium): the (fx, fy) of every fastener, rows outermost."""
+     import numpy
+ 
+     pts = [((i - (rows - 1) / 2.0) * p1, (j - (per_row - 1) / 2.0) * p2) for i in range(rows) for j in range(per_row)]
+@@ -158,7 +158,7 @@
+ 
+ 
+ def ic_group(rows, per_row, p1, p2, ecc, mu, exponent):
+-    """Unit shear along x at the lever arm ecc by the instantaneous-centre method (curve R/R_ult = (1 - exp(-mu r/r_max))^k) with scipy: the plate equilibrium in the centre (x, y) and the scale is solved without assuming the symmetry axis; the (fx, fy) of every fastener, rows outermost."""
++    """🌀️ Unit shear along x at the lever arm ecc by the instantaneous-centre method (curve R/R_ult = (1 - exp(-mu r/r_max))^k) with scipy: the plate equilibrium in the centre (x, y) and the scale is solved without assuming the symmetry axis; the (fx, fy) of every fastener, rows outermost."""
+     from scipy.optimize import least_squares
+ 
+     pts = [((i - (rows - 1) / 2.0) * p1, (j - (per_row - 1) / 2.0) * p2) for i in range(rows) for j in range(per_row)]
+@@ -193,7 +193,7 @@
+ 
+ 
+ def tf_lowest(system):
+-    """Lowest critical load of K x = N G x whose mode twists the section (the generalised eigenproblem, not the cubic)."""
++    """🌪️ Lowest critical load of K x = N G x whose mode twists the section (the generalised eigenproblem, not the cubic)."""
+     stiffness, geometric = tf_matrices(system)
+     i0 = system["i0Sq"]
+     import numpy
+@@ -208,7 +208,7 @@
+ 
+ 
+ def tf_section_constants(section, member_length):
+-    """A, I_y, I_z, I_t, I_w and the shear centre offset of an extruded I or channel from sectionproperties, or None when it is not installed."""
++    """🗜️ A, I_y, I_z, I_t, I_w and the shear centre offset of an extruded I or channel from sectionproperties, or None when it is not installed."""
+     try:
+         from sectionproperties.analysis import Section
+         from sectionproperties.pre.library import channel_section, i_section
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -829,7 +829,7 @@
+ 
+ 
+ def elastic_group(rows, per_row, p1, p2, V, e):
+-    """Stiffness method of a rigid plate on equal elastic fasteners (independent of the closed form): solve the 3x3 equilibrium of the plate displacement (ux, uy, theta) for the force (V, 0) acting at the lever arm e from the centroid, return the resultants of all fasteners."""
++    """🧩️ Stiffness method of a rigid plate on equal elastic fasteners (independent of the closed form): solve the 3x3 equilibrium of the plate displacement (ux, uy, theta) for the force (V, 0) acting at the lever arm e from the centroid, return the resultants of all fasteners."""
+     pts = [((i - (rows - 1) / 2) * p1, (j - (per_row - 1) / 2) * p2) for i in range(rows) for j in range(per_row)]
+     k = [[0.0] * 3 for _ in range(3)]
+     for x, y in pts:
+@@ -855,7 +855,7 @@
+ 
+ 
+ def ic_group(rows, per_row, p1, p2, V, e, mu, exponent):
+-    """Instantaneous-centre method (Crawford and Kulak curve R/R_ult = (1 - exp(-mu r/r_max))^k) by scipy: the three unknowns (centre x, centre y, scale) of the plate equilibrium are solved without assuming the symmetry axis; returns the resultant of every fastener, rows outermost."""
++    """🌀️ Instantaneous-centre method (Crawford and Kulak curve R/R_ult = (1 - exp(-mu r/r_max))^k) by scipy: the three unknowns (centre x, centre y, scale) of the plate equilibrium are solved without assuming the symmetry axis; returns the resultant of every fastener, rows outermost."""
+     from scipy.optimize import least_squares
+ 
+     pts = [((i - (rows - 1) / 2) * p1, (j - (per_row - 1) / 2) * p2) for i in range(rows) for j in range(per_row)]
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧭️canonical-edit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧭️canonical-edit/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧭️canonical-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧭️canonical-edit/🦀️.rs
+@@ -467,7 +467,7 @@
+         Ok((self.snapshot,creation))
+     }
+ 
+-    /// The caller retires the creation and releases the snapshot alias while the Store read remains alive.
++    /// 👋️ The caller retires the creation and releases the snapshot alias while the Store read remains alive.
+     pub fn into_retirement_parts(self) -> Result<(Arc<XlsxSnapshot>, Option<ArrayCreation>), Self> {
+         if !self.retirement_ready() { return Err(self); }
+         Ok((self.snapshot, self.creation))
+diff --git a/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️retained-engine/🧭️seam/🦀️.rs b/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️retained-engine/🧭️seam/🦀️.rs
+--- a/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️retained-engine/🧭️seam/🦀️.rs
++++ b/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️retained-engine/🧭️seam/🦀️.rs
+@@ -98,7 +98,7 @@
+ }
+ 
+ 
+-/// Draft 2D selection inverse boundary: each constructor retains its original owned fields.
++/// ↩️ Draft 2D selection inverse boundary: each constructor retains its original owned fields.
+ pub trait Selecting: Sized {
+     fn move_node(id: Text, node: &Puzzle2dNode) -> Self;
+     fn move_region(id: Text, region: &Puzzle2dTargetRegion) -> Self;
+@@ -106,7 +106,7 @@
+     fn replace_handle(node_id: Text, handle_id: Text, handle: Puzzle2dHandle) -> Self;
+ }
+ 
+-/// Draft variant-dependent observations; a source reference is borrowed in place.
++/// 👁️ Draft variant-dependent observations; a source reference is borrowed in place.
+ pub trait Puzzle2dRetained: Selecting + protocol::Mutation<Puzzle2dSnapshot, Diff=Puzzle2dDiff> + semio_framework_value::RetireOwned + Send + Sync + 'static {
+     fn leaf(mutation: &Self) -> Option<&'static Spec<Self>>;
+     fn connection(mutation: &Self) -> Option<(&Text, &Text, Option<f64>)>;
+diff --git a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/📤️copy/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/📤️copy/🦀️.rs
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/📤️copy/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/📤️copy/🦀️.rs
+@@ -4,7 +4,7 @@
+ use semio_framework_value_native_outcome::OriginalConstructionAcceptedProof;
+ use std::mem::{size_of,ManuallyDrop};
+ 
+-/// \u{1f9f3}\uFE0F Exclusively retains the original producer, action and destination across paid turns.
++/// 🧳️ Exclusively retains the original producer, action and destination across paid turns.
+ pub struct NativeResidentCopyLoan<'a,P:OriginalEffectProducer<Output=RetainedCloneStep>>{
+  authority:&'a mut OriginalEffectAuthority<P>,
+  action:&'a mut Option<OriginalEffectAction<RetainedCloneStep,P::Failure>>,
+@@ -17,16 +17,16 @@
+  failure:ManuallyDrop<Option<ValueError>>,
+ }
+ impl<'a,P:OriginalEffectProducer<Output=RetainedCloneStep>> NativeResidentCopyLoan<'a,P>{
+- /// \u{1f331}\uFE0F Freezes the actual original owner and its empty destination before Source entry.
++ /// 🌱️ Freezes the actual original owner and its empty destination before Source entry.
+  pub fn new(authority:&'a mut OriginalEffectAuthority<P>,action:&'a mut Option<OriginalEffectAction<RetainedCloneStep,P::Failure>>,output:&'a mut Option<RetainedCloneStep>)->Result<Self,ValueError>{
+   if output.is_some(){return Err(ValueError::invariant("resident copy destination occupied"))}
+   Ok(Self{authority,action,output,copied:None,cleared:None,copy_accepted:false,clear_accepted:false,clear_reply:ManuallyDrop::new(None),failure:ManuallyDrop::new(None)})
+  }
+- /// \u{1f4d0}\uFE0F Quotes the original success and the actual resident binding.
++ /// 📐️ Quotes the original success and the actual resident binding.
+  pub fn copy_demand()->Result<RetirementDemand,ValueError>{let mut demand=OriginalEffectAuthority::<P>::copy_success_demand()?;demand.copy_bytes=demand.copy_bytes.checked_add(size_of::<Option<NativeReceivingConstructionBinding>>()).ok_or_else(||ValueError::invariant("resident copy extent overflow"))?;Ok(demand)}
+- /// \u{1f9fe}\uFE0F Borrows the original retained infrastructure refusal.
++ /// 🧾️ Borrows the original retained infrastructure refusal.
+  pub fn failure(&self)->Option<&ValueError>{self.failure.as_ref().or_else(||self.clear_reply.as_ref().and_then(|reply|reply.as_ref().err()))}
+- /// \u{1f4e4}\uFE0F Copies only the recorded success into this same borrowed destination.
++ /// 📤️ Copies only the recorded success into this same borrowed destination.
+  pub fn copy_into<'r,'turn,'source>(&mut self,context:&P::Context<'turn,'source>,binding:NativeReceivingConstructionBinding,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,ValueError>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,ValueError>,ValueError> where 'source:'turn{
+   if self.copied.is_some()||self.cleared.is_some()||self.failure().is_some()||!binding.matches_effect(effect){return Err(ValueError::invariant("resident copy action changed"))}
+   let demand=Self::copy_demand()?;if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(RetainedCloneProgress::default()))))}
+@@ -34,22 +34,22 @@
+   let turn=self.authority.copy_success_into(context,action,self.output,effect);
+   match turn.result{Ok(Some(mut progress))=>{progress.copied_bytes=progress.copied_bytes.checked_add(size_of::<Option<NativeReceivingConstructionBinding>>()).ok_or_else(||ValueError::invariant("resident copy progress overflow"))?;self.copied=Some(binding);Ok(reply.complete(Ok(RetainedCloneStep::Complete(progress))))},Ok(None)=>Ok(reply.complete(Ok(RetainedCloneStep::Progress(RetainedCloneProgress::default())))),Err(error)=>{*self.failure=Some(error);Ok(reply.pending())}}
+  }
+- /// \u{1f6c2}\uFE0F Checks the actual accepted Copy Post against this retained action.
++ /// 🛂️ Checks the actual accepted Copy Post against this retained action.
+  pub fn accept_copy(&mut self,proof:&OriginalConstructionAcceptedProof<'_>)->Result<(),ValueError>{let binding=self.copied.ok_or_else(||ValueError::invariant("resident copy has no Source action"))?;if self.copy_accepted||proof.action_identity()!=binding.action()||proof.work_binding()!=binding.work()||proof.work_action()!=binding.work_action(){return Err(ValueError::invariant("resident copy Post changed"))}self.copy_accepted=true;Ok(())}
+- /// \u{1f9ec}\uFE0F Derives the original action proof from the same accepted completion and Work issuer.
++ /// 🧬️ Derives the original action proof from the same accepted completion and Work issuer.
+  pub fn success_proof<'turn,'source>(&self,context:&P::Context<'turn,'source>,loan:&OriginalConstructionLoan<'_>,completion:&OriginalConstructionCompletion,work:&OriginalWorkBorrow<'_>,proof:&OriginalWorkActionProof)->Result<OriginalEffectSuccessProof,ValueError> where 'source:'turn{if !self.copy_accepted{return Err(ValueError::invariant("resident copy Post is not accepted"))}self.authority.success_proof(context,self.action.as_ref().ok_or_else(||ValueError::invariant("resident original action absent"))?,loan,completion,work,proof)}
+- /// \u{1f4cf}\uFE0F Quotes the exact original action and private reply headers for clearance.
++ /// 📏️ Quotes the exact original action and private reply headers for clearance.
+  pub fn clear_demand()->Result<RetirementDemand,ValueError>{let mut demand=OriginalEffectAuthority::<P>::finish_success_demand::<ValueError>()?;demand.copy_bytes=demand.copy_bytes.checked_add(size_of::<Option<NativeReceivingConstructionBinding>>()).and_then(|bytes|bytes.checked_add(size_of::<Option<Result<RetainedCloneStep,ValueError>>>())).ok_or_else(||ValueError::invariant("resident clear extent overflow"))?;Ok(demand)}
+- /// \u{1f9f9}\uFE0F Clears the original action before forwarding the recorded native reply.
++ /// 🧹️ Clears the original action before forwarding the recorded native reply.
+  pub fn clear_into<'r,'turn,'source>(&mut self,context:&P::Context<'turn,'source>,proof:&OriginalEffectSuccessProof,binding:NativeReceivingConstructionBinding,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,ValueError>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,ValueError>,ValueError> where 'source:'turn{
+   if !self.copy_accepted||self.cleared.is_some()||self.clear_reply.is_some()||self.failure().is_some()||!binding.matches_effect(effect){return Err(ValueError::invariant("resident clear action changed"))}
+   let demand=Self::clear_demand()?;if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(RetainedCloneProgress::default()))))}
+   {let child=OriginalEffectReply::borrow(&mut self.clear_reply)?;drop(self.authority.finish_success_into(context,self.action,proof,effect,child)?)}
+   match self.clear_reply.as_ref(){Some(Ok(RetainedCloneStep::Complete(progress)))=>{let mut progress=*progress;progress.copied_bytes=progress.copied_bytes.checked_add(size_of::<Option<NativeReceivingConstructionBinding>>()+size_of::<Option<Result<RetainedCloneStep,ValueError>>>()).ok_or_else(||ValueError::invariant("resident clear progress overflow"))?;self.cleared=Some(binding);Ok(reply.complete(Ok(RetainedCloneStep::Complete(progress))))},Some(Ok(RetainedCloneStep::Progress(_)))=>{*self.clear_reply=None;Ok(reply.complete(Ok(RetainedCloneStep::Progress(RetainedCloneProgress::default()))))},Some(Err(_))|None=>Ok(reply.pending())}
+  }
+- /// \u{1f6c2}\uFE0F Checks the actual accepted clear Post before releasing the loan.
++ /// 🛂️ Checks the actual accepted clear Post before releasing the loan.
+  pub fn accept_clear(&mut self,proof:&OriginalConstructionAcceptedProof<'_>)->Result<(),ValueError>{let binding=self.cleared.ok_or_else(||ValueError::invariant("resident clear has no Source action"))?;if self.clear_accepted||proof.action_identity()!=binding.action()||proof.work_binding()!=binding.work()||proof.work_action()!=binding.work_action(){return Err(ValueError::invariant("resident clear Post changed"))}self.clear_accepted=true;Ok(())}
+- /// \u{1faf4}\uFE0F Returns exclusive custody only after the original accepted clear Post.
++ /// 🫴️ Returns exclusive custody only after the original accepted clear Post.
+  pub fn finish(self)->Result<(),Self>{if !self.clear_accepted||self.failure().is_some()||self.action.is_some(){return Err(self)}Ok(())}
+ }
+ impl<P:OriginalEffectProducer<Output=RetainedCloneStep>> Drop for NativeResidentCopyLoan<'_,P>{fn drop(&mut self){assert!(std::thread::panicking()||self.clear_accepted&&self.failure().is_none()&&self.action.is_none(),"resident copy retains its original action or reply")}}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📸️pressure-checkpoint/🆕️v2/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📸️pressure-checkpoint/🆕️v2/🟦️.ts
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📸️pressure-checkpoint/🆕️v2/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📸️pressure-checkpoint/🆕️v2/🟦️.ts
+@@ -22,7 +22,7 @@
+ };
+ const matchesSubject=(row:Census,subject:HostWardenSubjectV1):boolean=>row.windows?(!subject.start||subject.start===row.start):!!subject.start&&subject.start===row.row.start;
+ 
+-/** A bounded same-census observation. No process command or ownership label is persisted. */
++/** 📏️ A bounded same-census observation. No process command or ownership label is persisted. */
+ export function pressureCheckpointV2(input:PressureCheckpointInputV2,code:string){
+  const counts=new Map<number,CensusRow[]>();
+  const within=input.rows.length>0&&input.rows.length<=policy.maximumCensusRows;
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/📂️descriptors/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/📂️descriptors/🟦️.ts
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/📂️descriptors/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/📂️descriptors/🟦️.ts
+@@ -17,7 +17,7 @@
+  guardPath: boolean;
+ }>;
+ 
+-/** Identifies a compiler descriptor refusal that may clear when its holder exits. */
++/** 🚧️ Identifies a compiler descriptor refusal that may clear when its holder exits. */
+ export class NativeCompilerForeignDescriptorErrorV1 extends Error {
+  readonly diagnostic: NativeCompilerDescriptorRefusalV1;
+ 
+@@ -115,7 +115,7 @@
+   error => error instanceof Error && error.message.startsWith("Exact own selected Native process required"));
+ }
+ 
+-/** Repeats the complete compiler census while a foreign holder prevents admission. */
++/** 🔁️ Repeats the complete compiler census while a foreign holder prevents admission. */
+ export function observeNativeCompilerCensusV1(
+  observe: () => Promise<void>,
+  signal: AbortSignal,
+diff --git a/🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🦀️.rs
+@@ -372,7 +372,7 @@
+     }
+ }
+ 
+-/// An address names an existing session; an explicit agent name (`SEMIO_AGENT`) wins over it unless the session already belongs to that agent.
++/// 🏷️ An address names an existing session; an explicit agent name (`SEMIO_AGENT`) wins over it unless the session already belongs to that agent.
+ pub fn attach(registry: &Path, address: &str, time: u64, agent: Option<&str>) -> Option<Value> {
+     let (tree, id) = address_parts(address)?;
+     let record = read(registry, tree, id)?;
+diff --git a/🧰️framework/🔨️modules/🔢️number/📏️interval/🦀️.rs b/🧰️framework/🔨️modules/🔢️number/📏️interval/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔢️number/📏️interval/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔢️number/📏️interval/🦀️.rs
+@@ -80,7 +80,7 @@
+         self.lo + (self.hi - self.lo) * 0.5
+     }
+ 
+-    /// 〽 Sign of the whole interval if it doesn't straddle zero, else `None`.
++    /// 〽️ Sign of the whole interval if it doesn't straddle zero, else `None`.
+     pub fn sign(&self) -> Option<std::cmp::Ordering> {
+         if self.hi < 0.0 {
+             Some(std::cmp::Ordering::Less)
+diff --git a/🧰️framework/🔨️modules/🔢️number/🕰️modular/🦀️.rs b/🧰️framework/🔨️modules/🔢️number/🕰️modular/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔢️number/🕰️modular/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔢️number/🕰️modular/🦀️.rs
+@@ -58,7 +58,7 @@
+     Some(result as u64)
+ }
+ 
+-/// 〽 Jacobi symbol `(a/n)` for odd `n > 0`, via the standard quadratic-reciprocity recursion.
++/// 〽️ Jacobi symbol `(a/n)` for odd `n > 0`, via the standard quadratic-reciprocity recursion.
+ pub fn jacobi(a: i64, n: u64) -> i8 {
+     assert!(n % 2 == 1 && n > 0, "jacobi: n must be odd and positive");
+     let mut a = a.rem_euclid(n as i64) as u64;
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🔁️batch/🟦️.ts b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🔁️batch/🟦️.ts
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🔁️batch/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🔁️batch/🟦️.ts
+@@ -1,8 +1,8 @@
+ //#region 🔁️BatchContract
+-/** Byte cost of the largest single move any retained cursor yields (a 512-byte UTF-8 text decode costs 4 bytes per byte plus 64): a batch stops while one more such move still fits the grant. */
++/** 📦️ Byte cost of the largest single move any retained cursor yields (a 512-byte UTF-8 text decode costs 4 bytes per byte plus 64): a batch stops while one more such move still fits the grant. */
+ export const RETAINED_BATCH_RESERVE_BYTES = 2_304;
+ 
+-/** Cost units one batched advance may spend before it hands the frame back, whatever the grant allows. */
++/** 🎟️ Cost units one batched advance may spend before it hands the frame back, whatever the grant allows. */
+ export const RETAINED_BATCH_SOFT_BYTES = 8_192;
+ 
+ export type RetainedBatchGrant = { readonly maxItems: number; readonly maxBytes: number };
+diff --git a/🧰️framework/🔨️modules/🧵️job/⚠️failure/📦️domain/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⚠️failure/📦️domain/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⚠️failure/📦️domain/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/⚠️failure/📦️domain/🦀️.rs
+@@ -125,7 +125,7 @@
+   let result=cx.with_retained_loan(grant,|same|same.with_original_work_loan(issued,deadline,|body|run(body,&mut payload.original)));
+   match result{Ok(value)=>Ok(Some(value)),Err(failure)=>{payload.callback_refusal=Some(failure);Ok(None)}}
+  }
+- /// \u{1faf4}\uFE0F Captures a retained typed cause even after its callback refusal, only after the original source funds the header move.
++ /// 🫴️ Captures a retained typed cause even after its callback refusal, only after the original source funds the header move.
+  pub fn capture_original(&mut self,cx:&mut impl OriginalFailureContext,take:impl FnOnce()->T)->Result<bool,OriginalTurnFailure>{
+   if !self.ready()||!self.matches(cx)?||publication_yields(cx)?{return Ok(false)}
+   let demand=RetirementDemand{copy_bytes:size_of::<T>()+size_of::<Option<T>>(),depth:1,..Default::default()};if cx.original_total_retained_grant().maximum_items<=1||cx.original_total_fuel_remaining()<=1||!cx.retained_work_can_enter(demand){return Ok(false)}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🦀️.rs
+@@ -201,7 +201,7 @@
+ /// 🎟️ The byte grant one cold flow-store disposal turn pays.
+ const FLOW_STORE_COLD_CLOSE_PAGE_BYTES: usize = 4_096;
+ 
+-//// 🧊️ Explicit cold-only disposal of a detached flow store — the store-level twin of
++/// 🧊️ Explicit cold-only disposal of a detached flow store — the store-level twin of
+ /// ➖️ [`FlowHostSnapshot::retire_cold`].
+ ///
+ /// 🐛️ `ArtifactStore`'s `Drop` asserts a terminal-empty shallow shell, and only the owner-supplied
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/🦀️.rs
+@@ -173,7 +173,7 @@
+         self.len < self.capacity() || self.pages < u32::MAX
+     }
+ 
+-    /// \u{1f39f}\uFE0F Prices the exact next slot, page, directory and bounded initialization path before donor transfer.
++    /// 🎟️ Prices the exact next slot, page, directory and bounded initialization path before donor transfer.
+     pub fn retained_push_demand(&self)->Result<(semio_framework_value::RetirementDemand,u64),ValueError>{
+         let error=||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"history push extent overflowed or its native page is too large");
+         if self.detached.is_some(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"history push cannot reopen a retiring detached page"))}
+@@ -188,7 +188,7 @@
+         if directory{capacity=capacity.checked_add(size_of::<HistoryPageChunk<T>>()).ok_or_else(error)?;copy=copy.checked_add(size_of::<HistoryPageChunk<T>>()).ok_or_else(error)?;work=work.checked_add(ARTIFACT_HISTORY_DIRECTORY_PAGES+1).ok_or_else(error)?;}
+         Ok((semio_framework_value::RetirementDemand{copy_bytes:copy,capacity_bytes:capacity,depth:hops.checked_add(2).ok_or_else(error)?,..Default::default()},u64::try_from(work).map_err(|_|error())?))
+     }
+-    /// \u{1f4e5}\uFE0F Keeps the original donor until the actual next-push currencies and work admit its complete physical path.
++    /// 📥️ Keeps the original donor until the actual next-push currencies and work admit its complete physical path.
+     pub fn push_retained(&mut self,input:&mut Option<T>,grant:semio_framework_value::RetainedCloneGrant,maximum_work:u64)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneProgress>{
+         use semio_framework_value::{RetainedCloneProgress,RetainedWorkOutcome};
+         if input.is_none(){return RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"history push lost its original donor")),work:0}}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs
+@@ -29,7 +29,7 @@
+     P: PartialEq + semio_os_spr::StoreState,
+     Mutation: semio_os_spr::StoreMutationFor<P>,
+ {
+-    /// Names which owner keeps this displaced Store's roots from terminal-empty.
++    /// 🫆️ Names which owner keeps this displaced Store's roots from terminal-empty.
+     pub fn close_owned_roots_witness(&self) -> String { self.parts_ref().owned_roots_witness() }
+     /// 🪞️ Delegates to [`StoreLive::enable_convergence_early_exit`].
+     #[inline] pub fn enable_convergence_early_exit(&mut self) { self.live.enable_convergence_early_exit() }

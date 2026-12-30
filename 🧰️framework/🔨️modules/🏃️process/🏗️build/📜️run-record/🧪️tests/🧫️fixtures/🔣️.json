@@ -863,6 +863,9 @@
   }
  ],
  "failures": [
+  {"name": "unit-prefixed source diagnostic retains its own package across another unit admission refusal", "lines": ["[release-00-lean] semio-s-artifact-stdio-gltf-model-schema@0.1.0 semio_s_artifact_stdio_gltf_model_schema: error[E0432]: unresolved import", "[unit-cache] [admission-tempfail] NOT RUN (capacity, retry later): parent memory wait limit reached for semio_stdio_dwg_snapshot_objects_constraints, not a compile error, after 126 s", "error: could not compile `semio-s-artifact-stdio-dwg-snapshot-objects-constraints` (lib)", "error: could not compile `semio-s-artifact-stdio-gltf-model-schema` (lib)"], "expected": {"kind": "cargo", "task": "semio-s-artifact-stdio-gltf-model-schema", "line": "[release-00-lean] semio-s-artifact-stdio-gltf-model-schema@0.1.0 semio_s_artifact_stdio_gltf_model_schema: error[E0432]: unresolved import"}},
+  {"name": "terminal compiler admission keeps its capacity cause", "lines": ["[unit-cache] [admission-tempfail] NOT RUN (capacity, retry later): parent memory wait limit reached for semio_stdio_dwg_snapshot_objects_constraints, not a compile error, after 126 s", "error: could not compile `semio-s-artifact-stdio-dwg-snapshot-objects-constraints` (lib)"], "expected": {"kind": "compiler-admission", "task": "semio_stdio_dwg_snapshot_objects_constraints", "line": "[unit-cache] [admission-tempfail] NOT RUN (capacity, retry later): parent memory wait limit reached for semio_stdio_dwg_snapshot_objects_constraints, not a compile error, after 126 s"}},
+  {"name": "non-unit bracketed diagnostic uses the real later cargo summary", "lines": ["[stage] /path/@scope/file.rs: error[E0123]: failed", "error: could not compile `actual-crate` (lib)"], "expected": {"kind": "cargo", "task": "actual-crate", "line": "[stage] /path/@scope/file.rs: error[E0123]: failed"}},
   {
    "name": "cargo coded compact error names its crate from the following could-not-compile line",
    "lines": [

@@ -26,7 +26,7 @@ Feature: EN 1997 derived characteristic undrained strength from CPT readings
       | clay-3-soundings-mean    | worked-clay-silt-sand   | clay-1.undrainedStrength.mean       | 42077.777777778 | 0.000001  |
       | clay-3-soundings-kn      | worked-clay-silt-sand   | clay-1.undrainedStrength.kn         | 1.685854461     | 0.000001  |
       | clay-3-soundings-characteristic | worked-clay-silt-sand | clay-1.undrainedStrength.characteristic | 39367.368991363 | 0.000001  |
-      | silt-2-soundings-characteristic | worked-clay-silt-sand | silt-1.undrainedStrength.characteristic | 28000.000000001 | 0.000001  |
+      | silt-2-soundings-characteristic | worked-clay-silt-sand | silt-1.undrainedStrength.characteristic | 21000.0         | 0.000001  |
       | sand-3-soundings-characteristic | worked-clay-silt-sand | sand-1.frictionAngle.characteristic | 40.188778164    | 0.000001  |
       | clay-1-sounding-samples  | clay-two-cpt-readings   | clay-1.undrainedStrength.n          | 1               | 0.000001  |
       | clay-1-sounding-mean     | clay-two-cpt-readings   | clay-1.undrainedStrength.mean       | 41000.0         | 0.000001  |

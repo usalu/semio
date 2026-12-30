@@ -1,0 +1,37 @@
+[
+  {
+    "status": "Warning",
+    "ratio": 1.2,
+    "tone": "warning"
+  },
+  {
+    "status": "UnverifiedBasis",
+    "ratio": 1.3,
+    "tone": "warning"
+  },
+  {
+    "status": "Pass",
+    "ratio": 0.5,
+    "tone": "info"
+  },
+  {
+    "status": "Pass",
+    "ratio": 0.95,
+    "tone": "info"
+  },
+  {
+    "status": "Fail",
+    "ratio": 0.5,
+    "tone": "error"
+  },
+  {
+    "status": "Info",
+    "ratio": 1.4,
+    "tone": "info"
+  },
+  {
+    "status": "NotApplicable",
+    "ratio": 0.0,
+    "tone": "info"
+  }
+]

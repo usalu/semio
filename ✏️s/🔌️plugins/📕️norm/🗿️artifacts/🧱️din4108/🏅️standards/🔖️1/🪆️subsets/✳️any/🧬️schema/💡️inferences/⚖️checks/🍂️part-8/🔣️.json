@@ -1,6 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "Five-day surface humidity evidence",
+ "title": "SurfaceHumidityEvidence",
+ "description": "Five-day surface humidity evidence",
  "type": "object",
  "additionalProperties": false,
  "required": [

@@ -1,0 +1,21 @@
+{
+ "root": "/work",
+ "cargo": [
+  { "reason": "compiler-message", "package_id": "path+file:///work/a#a@0.1.0", "target": { "kind": ["lib"], "name": "a" }, "message": { "level": "error", "message": "mismatched types", "rendered": "error[E0308]: mismatched types\n --> /work/a/src/lib.rs:3:5\n```x```\n\n", "code": { "code": "E0308" }, "spans": [ { "is_primary": false, "file_name": "/work/other.rs", "line_start": 9 }, { "is_primary": true, "file_name": "/work/a/src/lib.rs", "line_start": 3 } ] } },
+  { "reason": "compiler-message", "package_id": "path+file:///work/a#a@0.1.0", "message": { "level": "error", "message": "aborting due to 1 previous error", "spans": [] } },
+  { "reason": "compiler-message", "package_id": "path+file:///work/a#a@0.1.0", "message": { "level": "warning", "message": "unused", "spans": [] } },
+  { "reason": "compiler-message", "package_id": "path+file:///work/two-words#0.1.0", "message": { "level": "error", "message": "no rendering\nsecond line", "rendered": null, "code": null, "spans": [] } }
+ ],
+ "keys": [["a", "tests"], ["two-words", "wasm"], ["snake_case_ß", "lint"]],
+ "job": { "id": "tests:Cargo.toml:0", "family": "tests", "workspace": "Cargo.toml", "crates": ["a", "two-words", "fine", "skipped"] },
+ "built": ["fine"],
+ "blame": { "candidates": [ { "lane": "l1", "title": "change a", "id": "x1", "atMs": 1000, "exact": false } ] },
+ "tickets": [ { "slug": "REPAIR-FINE-TEST-BUILD", "status": "Open" }, { "slug": "REPAIR-TWO-WORDS-TEST-BUILD", "status": "closed" } ],
+ "look": { "revision": "tree-1", "origin": "m1", "command": "repo cargo check -p a", "now": 90061000 },
+ "records": [
+  { "origin": "m2", "atMs": 5000, "revision": { "id": "r2", "atMs": 4000 }, "planned": 3, "jobs": [ { "id": "j1", "state": "done" }, { "id": "j2", "state": "failed" } ], "counts": { "ok": 2, "broken": 1, "blocked": 1 }, "rows": [ { "crate": "b", "family": "tests", "status": "blocked", "sinceRevision": "r1" }, { "crate": "a", "family": "tests", "status": "broken", "sinceRevision": "r2", "firstError": { "code": "E1", "message": "bad\nmore", "file": "a.rs", "line": 2 }, "blame": { "candidates": [ { "lane": "l1", "title": "t", "id": "i", "atMs": 1000, "exact": true }, { "lane": "l2", "title": "u", "id": "k", "atMs": 2000, "exact": false } ] } } ] },
+  { "origin": "m1", "atMs": 9000, "revision": { "id": "r2", "atMs": 4000 }, "planned": 3, "jobs": [ { "id": "j2", "state": "yielded" } ], "counts": { "ok": 1, "broken": 1, "blocked": 0 }, "rows": [ { "crate": "a", "family": "tests", "status": "broken", "sinceRevision": "r2", "blame": { "candidates": [] } } ] },
+  { "origin": "m3", "atMs": 100, "revision": { "id": "r1", "atMs": 1000 }, "planned": 9, "jobs": [], "counts": { "ok": 9, "broken": 0, "blocked": 0 }, "rows": [] }
+ ],
+ "now": 7200000
+}

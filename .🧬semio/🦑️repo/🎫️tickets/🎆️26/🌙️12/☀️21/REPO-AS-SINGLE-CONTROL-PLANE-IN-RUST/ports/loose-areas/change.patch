@@ -1,0 +1,1438 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
+@@ -296,7 +296,7 @@
+       "directory": "f/runs",
+       "within": "fleet-state",
+       "budget": {
+-        "bytes": 7247757312
++        "bytes": 4412407808
+       },
+       "managed": {
+         "owner": "run-record"
+@@ -307,9 +307,391 @@
+       "purpose": {
+         "en": "Run folders of finished and failed runs, pruned by age and size by the disk recovery.",
+         "de": "Lauf-Ordner beendeter und fehlgeschlagener Läufe, von der Speicherwiederherstellung nach Alter und Größe bereinigt."
++      }
++    },
++    {
++      "id": "owner-pool-closures",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/owner-pool-closures",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 402653184
++      },
++      "collect": {
++        "unusedAgeMs": 604800000,
++        "quietMs": 3600000,
++        "custody": "quiet",
++        "depth": 2
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/💾️entries/🟨️.mjs",
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🔬️inference/🟨️.mjs"
++      ],
++      "purpose": {
++        "en": "Verified closure store of the owner pool, addressed by content. A removed entry costs one new derivation.",
++        "de": "Geprüfter Abschlussspeicher des Besitzer-Pools, nach Inhalt adressiert. Ein entfernter Eintrag kostet eine neue Ableitung."
++      }
++    },
++    {
++      "id": "owner-pool-analyses",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/sa",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 268435456
++      },
++      "collect": {
++        "unusedAgeMs": 604800000,
++        "quietMs": 3600000,
++        "custody": "quiet",
++        "depth": 2
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs"
++      ],
++      "purpose": {
++        "en": "Compressed source analyses of the owner pool, addressed by content digest. A removed one is analysed again.",
++        "de": "Komprimierte Quellanalysen des Besitzer-Pools, nach Inhaltsprüfsumme adressiert. Eine entfernte wird neu analysiert."
++      }
++    },
++    {
++      "id": "owner-pool-waves",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/owner-pool-waves",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 134217728
++      },
++      "collect": {
++        "unusedAgeMs": 86400000,
++        "quietMs": 3600000,
++        "custody": "quiet"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🏃️runner/🟨️.mjs"
++      ],
++      "purpose": {
++        "en": "Session images of owner pool waves. A removed wave is derived again.",
++        "de": "Sitzungsabbilder der Wellen des Besitzer-Pools. Eine entfernte Welle wird neu abgeleitet."
++      }
++    },
++    {
++      "id": "owner-pool-presence",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/owner-pool-presence",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 16777216
++      },
++      "collect": {
++        "unusedAgeMs": 86400000,
++        "quietMs": 3600000,
++        "custody": "quiet"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🏃️runner/🟨️.mjs"
++      ],
++      "purpose": {
++        "en": "One line per running owner pool for the dashboard, valid for ten minutes.",
++        "de": "Eine Zeile je laufendem Besitzer-Pool für das Dashboard, zehn Minuten gültig."
++      }
++    },
++    {
++      "id": "closure-graph",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/closure-graph",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 268435456
++      },
++      "collect": {
++        "unusedAgeMs": 259200000,
++        "quietMs": 3600000,
++        "custody": "quiet",
++        "depth": 2,
++        "recency": "stamped"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🟨️.mjs"
++      ],
++      "purpose": {
++        "en": "Newest closure graph as content-addressed chunks and temporaries of stopped writers. A removed graph is walked again.",
++        "de": "Neuester Abschlussgraph als inhaltsadressierte Teile und Zwischendateien beendeter Schreiber. Ein entfernter Graph wird neu durchlaufen."
++      }
++    },
++    {
++      "id": "graph-state",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/graph-state",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 268435456
++      },
++      "collect": {
++        "unusedAgeMs": 1209600000,
++        "quietMs": 3600000,
++        "custody": "quiet",
++        "depth": 2
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/📍️cursor/🟦️.ts",
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/📍️cursor/🧠️verdicts/🟦️.ts"
++      ],
++      "purpose": {
++        "en": "Newest tree snapshots and verdicts of the graph state. A removed one costs one walk and hash of the tree.",
++        "de": "Neueste Baum-Abbilder und Urteile des Graph-Zustands. Ein entfernter Stand kostet einmal Durchlaufen und Prüfsummen des Baums."
++      }
++    },
++    {
++      "id": "setup-staging",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/setup-tmp",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 134217728
++      },
++      "collect": {
++        "unusedAgeMs": 86400000,
++        "quietMs": 3600000,
++        "custody": "quiet"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts"
++      ],
++      "purpose": {
++        "en": "Staging folders of tool setup. A leftover folder belongs to a setup that ended.",
++        "de": "Zwischenordner der Werkzeug-Einrichtung. Ein liegen gebliebener Ordner gehört zu einer beendeten Einrichtung."
++      }
++    },
++    {
++      "id": "phase-ledger",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/phase-ledger",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 134217728
++      },
++      "collect": {
++        "unusedAgeMs": 259200000,
++        "quietMs": 3600000,
++        "custody": "quiet"
++      },
++      "writers": [
++        "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧮️phase-ledger/🟦️.ts"
++      ],
++      "purpose": {
++        "en": "Phase events of native builds, one file per process.",
++        "de": "Phasen-Ereignisse nativer Builds, eine Datei je Prozess."
++      }
++    },
++    {
++      "id": "fleet-witness-rates",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/mr",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 268435456
++      },
++      "collect": {
++        "unusedAgeMs": 86400000,
++        "quietMs": 3600000,
++        "custody": "quiet"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧊️observations/🦀️.rs",
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🚢️rates/🦀️.rs"
++      ],
++      "purpose": {
++        "en": "Local copies of fleet journals for rate readings, read again from the shared store when gone.",
++        "de": "Lokale Kopien der Flotten-Journale für Ratenwerte, bei Verlust erneut aus dem gemeinsamen Speicher gelesen."
++      }
++    },
++    {
++      "id": "fleet-witness-views",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/mv",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 268435456
++      },
++      "collect": {
++        "unusedAgeMs": 86400000,
++        "quietMs": 3600000,
++        "custody": "quiet"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧊️observations/🦀️.rs",
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🔌️context/🧭️native/🦀️.rs"
++      ],
++      "purpose": {
++        "en": "Local copies of replica views, read again from the shared store when gone.",
++        "de": "Lokale Kopien der Replik-Ansichten, bei Verlust erneut aus dem gemeinsamen Speicher gelesen."
++      }
++    },
++    {
++      "id": "fleet-witness-lag",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/lw",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 67108864
++      },
++      "collect": {
++        "unusedAgeMs": 86400000,
++        "quietMs": 3600000,
++        "custody": "quiet"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🌊️backlog/⌛️lag/🦀️.rs"
++      ],
++      "purpose": {
++        "en": "Local copies of journal tails for lag readings, read again from the shared store when gone.",
++        "de": "Lokale Kopien der Journal-Enden für Rückstandswerte, bei Verlust erneut aus dem gemeinsamen Speicher gelesen."
++      }
++    },
++    {
++      "id": "fleet-witness-gaps",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/gw",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 67108864
++      },
++      "collect": {
++        "unusedAgeMs": 86400000,
++        "quietMs": 3600000,
++        "custody": "quiet"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🌊️backlog/📜️tail/🦀️.rs"
++      ],
++      "purpose": {
++        "en": "Local copies of journal ranges for gap readings, read again from the shared store when gone.",
++        "de": "Lokale Kopien der Journal-Bereiche für Lückenwerte, bei Verlust erneut aus dem gemeinsamen Speicher gelesen."
++      }
++    },
++    {
++      "id": "fleet-temporaries",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 67108864
++      },
++      "collect": {
++        "unusedAgeMs": 3600000,
++        "quietMs": 3600000,
++        "custody": "quiet",
++        "unitsOf": "owner-temporaries"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts"
++      ],
++      "purpose": {
++        "en": "Temporaries of stopped writers beside the entries the register gives to their owner. A temporary of a synchronisation or unknown name is never matched.",
++        "de": "Zwischendateien beendeter Schreiber neben Einträgen, die das Register ihrem Besitzer zuordnet. Zwischendateien der Synchronisation oder unbekannter Namen nie."
+       }
+     },
+     {
++      "id": "owner-memory-probes",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 67108864
++      },
++      "collect": {
++        "unusedAgeMs": 86400000,
++        "quietMs": 3600000,
++        "custody": "pid",
++        "units": "^owner-mem-probe-(?<pid>[0-9]+)$"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/💾️entries/🟨️.mjs"
++      ],
++      "purpose": {
++        "en": "Folders of past memory probes of the owner pool, one per process; no current source creates them. A folder of a live process stays.",
++        "de": "Ordner früherer Speicherproben des Besitzer-Pools, einer je Prozess; kein heutiger Quelltext legt sie an. Der Ordner eines lebenden Prozesses bleibt."
++      }
++    },
++    {
++      "id": "remote-execution-blobs",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/remote-execution/blobs",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 335544320
++      },
++      "collect": {
++        "unusedAgeMs": 1209600000,
++        "quietMs": 86400000,
++        "custody": "quiet",
++        "guard": "mounts"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/⌨️command/🟦️.ts"
++      ],
++      "purpose": {
++        "en": "Content store of a worker started with --work-directory here. A removed blob is fetched from the scheduler again.",
++        "de": "Inhaltsspeicher eines Workers, der hier mit --work-directory gestartet wurde. Ein entfernter Inhalt wird erneut vom Scheduler geholt."
++      }
++    },
++    {
++      "id": "remote-execution-work",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "f/remote-execution/work",
++      "within": "fleet-state",
++      "budget": {
++        "bytes": 67108864
++      },
++      "collect": {
++        "unusedAgeMs": 1209600000,
++        "quietMs": 86400000,
++        "custody": "pid",
++        "units": "^.+-(?<pid>[0-9]+)$",
++        "guard": "mounts"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/⌨️command/🟦️.ts"
++      ],
++      "purpose": {
++        "en": "Work folders of such a worker, named by host and process id. A folder of a live process or with an open file stays.",
++        "de": "Arbeitsordner eines solchen Workers, nach Rechner und Prozessnummer benannt. Der Ordner eines lebenden Prozesses oder mit offener Datei bleibt."
++      }
++    },
++    {
+       "id": "boot-recovery",
+       "root": "native",
+       "kind": "tree",
+@@ -2031,6 +2413,16 @@
+       }
+     },
+     {
++      "root": "native",
++      "directory": "f/observed",
++      "within": "fleet-state",
++      "quietMs": 259200000,
++      "reason": {
++        "en": "Members no longer keep observed git trees here; no git call reads them any more.",
++        "de": "Mitglieder halten hier keine beobachteten Git-Bäume mehr; kein Git-Aufruf liest sie noch."
++      }
++    },
++    {
+       "root": "repository",
+       "directory": "build-lock-closures",
+       "quietMs": 86400000,
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🗂️fleet-state/🔣️.json
+@@ -0,0 +1,376 @@
++{
++  "$schema": "./🧬️schema/🔣️.json",
++  "version": 1,
++  "root": "native",
++  "directory": "f",
++  "control": "fleet-state",
++  "groups": [
++    {
++      "id": "synchronisation",
++      "bound": "sync",
++      "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts",
++      "content": {
++        "en": "State of the fleet replica and the only copies of held, lost or unpublished edits. The cache collector never removes any of it.",
++        "de": "Zustand der Flottenreplik und die einzigen Kopien zurückgehaltener, verlorener oder unveröffentlichter Änderungen. Der Cache-Sammler entfernt nichts davon."
++      },
++      "names": [
++        "adopt-journal.jsonl",
++        "adopt-journal.jsonl.stage",
++        "adopt.json",
++        "adopt.json.publish",
++        "before-chain-2026-12-23",
++        "boot",
++        "clock.json",
++        "conflicts",
++        "conflicts-ack.json",
++        "conflicts.json",
++        "converge.json",
++        "cursor.json",
++        "daemon.lock",
++        "delete-audit.jsonl",
++        "delete-breaker-confirm.json",
++        "edit-health.json",
++        "git-index.json",
++        "held-release",
++        "held-release.json",
++        "held-restore.json",
++        "held-stale.jsonl",
++        "held-swept.json",
++        "identity",
++        "k",
++        "last-good.json",
++        "lost",
++        "machine.json",
++        "mirror-state.json",
++        "partial",
++        "publish-pending.json",
++        "quarantine",
++        "quarantine.jsonl",
++        "reassert-queue.jsonl",
++        "refused-paths.json",
++        "release-queue.jsonl",
++        "release.jsonl",
++        "relocate.json",
++        "relocated.json",
++        "repair",
++        "replica-cut.json",
++        "replica-segments.json",
++        "replica-status.json",
++        "replica-summary.json",
++        "rounds-held.json",
++        "state.ckp",
++        "state.ckp.prev",
++        "state.wal",
++        "state.wal.prev",
++        "sync.json",
++        "tree-epoch.json",
++        "unconfirmed",
++        "unpublished-edits.jsonl",
++        "unpublished-edits.jsonl.old"
++      ]
++    },
++    {
++      "id": "native-build",
++      "bound": "sync",
++      "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts",
++      "content": {
++        "en": "Output of the machine's native build (native/build.json of the entry directory), from which the updater takes the repo binary.",
++        "de": "Ergebnis des nativen Builds der Maschine (native/build.json des Entry-Verzeichnisses), aus dem der Updater das repo-Programm übernimmt."
++      },
++      "names": [
++        "native-build"
++      ]
++    },
++    {
++      "id": "graph-and-owners",
++      "bound": "owner",
++      "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🔒️guard/🟦️.ts",
++      "content": {
++        "en": "Small records, leases and self-swept staging of the graph and its owner pool, bounded by their writers.",
++        "de": "Kleine Nachweise, Leases und selbst gereinigte Zwischenablagen des Graphen und seines Besitzer-Pools, von ihren Schreibern begrenzt."
++      },
++      "names": [
++        "graph-costs",
++        "graph-server",
++        "graph-state-cost.json",
++        "graph-state-generated.json",
++        "graph-state-records.json",
++        "graph-state-stamps.json",
++        "owner-claims",
++        "owner-pool-children",
++        "owner-pool-fresh",
++        "owner-pool-staging",
++        "owner-pool-unsent",
++        "owner-pool.pid",
++        "warm"
++      ]
++    },
++    {
++      "id": "remote-execution",
++      "bound": "owner",
++      "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts",
++      "content": {
++        "en": "Markers, counters and verdicts of remote execution and the worker sidecars, kept by their writers.",
++        "de": "Marken, Zähler und Urteile der entfernten Ausführung und der Worker-Sidecars, von ihren Schreibern verwaltet."
++      },
++      "names": [
++        "gate-peaks-tree",
++        "launcher-refusal.json",
++        "native-bootstrap.done",
++        "native-bootstrap.log",
++        "native-environment",
++        "native-healer.json",
++        "offload-counters",
++        "offload-test",
++        "offload-test-measure.json",
++        "offload-test-saturated.json",
++        "offload-verdicts",
++        "remote-cache-client",
++        "remote-execution-demand.json",
++        "remote-execution-running.json",
++        "remote-operations",
++        "sidecar-crashes",
++        "sidecars"
++      ]
++    },
++    {
++      "id": "repository-tools",
++      "bound": "owner",
++      "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts",
++      "content": {
++        "en": "Status records, leases, logs and small stores of repository commands and services, kept by their writers.",
++        "de": "Statusnachweise, Leases, Protokolle und kleine Ablagen der Repository-Befehle und -Dienste, von ihren Schreibern verwaltet."
++      },
++      "names": [
++        "addresses",
++        "apply-stall.json",
++        "authority",
++        "backlog-observation.json",
++        "bootstrap-extract",
++        "bootstrap.json",
++        "build-counters.json",
++        "cache-facts.json",
++        "claim-model",
++        "claims",
++        "code",
++        "code-share.json",
++        "dashboard-observations",
++        "diagnostics",
++        "disk-sweep.json",
++        "doctor-tools.json",
++        "faults",
++        "fetch-tmp",
++        "fetch-verified",
++        "fleet-readings.de.json",
++        "fleet-readings.en.json",
++        "fleet-sidecar-closure.json",
++        "fleet-status-closure.json",
++        "fleet-status-generation.json",
++        "gates",
++        "green",
++        "green-heal",
++        "heads-heal.json",
++        "health.json",
++        "hints",
++        "history-paths.txt",
++        "host-log",
++        "host.json",
++        "index",
++        "index-base",
++        "install-pack-units.json",
++        "inventory.json",
++        "journal",
++        "key-samples.json",
++        "land-baseline",
++        "limits-peaks.json",
++        "limits-peaks.lock",
++        "local-outputs",
++        "newer-code-escalated.json",
++        "newer-code.json",
++        "nx-counters",
++        "preflight-folders.bin",
++        "preflight-tables.bin",
++        "process-matrix-ready.json",
++        "profile-request.json",
++        "profiles",
++        "provision-leases",
++        "ready",
++        "restart-handled.json",
++        "retained-rust-nonces",
++        "returns",
++        "serve",
++        "sets",
++        "sets-stalled.json",
++        "slice-log",
++        "slice-memory.json",
++        "task-logs",
++        "ticket-writers",
++        "tmp",
++        "tool-digests.json",
++        "tv",
++        "unit-counters",
++        "verify-report.json",
++        "verify-request.json",
++        "watchdog",
++        "why-not-ready-scheduler.json",
++        "why-not-ready.json",
++        "why-not-ready.lock",
++        "worker-activity.json"
++      ]
++    }
++  ],
++  "computed": {
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧮️phase-ledger/🟦️.ts": [
++      "phase-ledger"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/✅️verify/🦀️.rs": [
++      "tool-digests.json"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts": [
++      "gate-peaks-tree"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/📏️measured/🟦️.ts": [
++      "gate-peaks-tree"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/⏸️release-yield/🟦️.ts": [
++      "remote-execution-running.json",
++      "remote-execution-demand.json"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts": [
++      "native-bootstrap.done"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🏃️runner/🟨️.mjs": [
++      "owner-pool-staging",
++      "owner-pool-children",
++      "owner-pool-waves"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🔒️guard/🟦️.ts": [
++      "owner-pool.pid"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🔬️inference/🟨️.mjs": [
++      "owner-pool-closures",
++      "owner-pool-staging"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🔱️warm/🟨️.mjs": [
++      "warm"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs": [
++      "closure-graph"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🦀️.rs": [
++      "fleet-status-closure.json"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🔌️context/🧭️native/🦀️.rs": [
++      "mv"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🟦️.ts": [
++      "why-not-ready-scheduler.json"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/🌳️tree/🟦️.ts": [
++      "graph-state-stamps.json"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/📦️project-records/🟦️.ts": [
++      "owner-pool-unsent",
++      "owner-pool-fresh"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/✂️live-cut/🟦️.ts": [
++      "replica-cut.json"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🆕️newer-code/🟦️.ts": [
++      "newer-code.json",
++      "newer-code-escalated.json"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🐕️apply-stall/🟦️.ts": [
++      "apply-stall.json"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚒️edit-health/🟦️.ts": [
++      "edit-health.json"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs": [
++      "newer-code.json",
++      "boot"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️converge/🟦️.ts": [
++      "converge.json"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs": [
++      "machine.json",
++      "sync.json",
++      "replica-status.json",
++      "held-stale.jsonl",
++      "quarantine.jsonl",
++      "lost"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🦀️.rs": [
++      "cache-facts.json",
++      "machine.json",
++      "identity"
++    ],
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🎛️runtime/🟦️.ts": [
++      "sidecar-crashes",
++      "sidecars"
++    ]
++  },
++  "constants": [
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧬️schema/🔣️.json",
++      "key": "childRegistryDirectory"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧬️schema/🔣️.json",
++      "key": "closureStoreDirectory"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧬️schema/🔣️.json",
++      "key": "guardFile"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧬️schema/🔣️.json",
++      "key": "presenceDirectory"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧬️schema/🔣️.json",
++      "key": "stagingFallbackDirectory"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🧬️schema/🔣️.json",
++      "key": "stagingDirectory"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🌳️tree/🧬️schema/🔣️.json",
++      "key": "memoryFile"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json",
++      "key": "markerName"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🔣️.json",
++      "key": "keptName"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/🧬️schema/🔣️.json",
++      "key": "treeStampFile"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🐕️apply-stall/🧬️schema/🔣️.json",
++      "key": "localName"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚒️edit-health/🧬️schema/🔣️.json",
++      "key": "localName"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️converge/🧬️schema/🔣️.json",
++      "key": "localName"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧬️schema/🔣️.json",
++      "key": "recordFile"
++    },
++    {
++      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🔣️.json",
++      "key": "directory"
++    }
++  ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🗂️fleet-state/🧬️schema/🔣️.json
+@@ -0,0 +1,132 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "FleetStateRegister",
++  "description": "EN: Owner of every top-level entry of `.cache/f` that no area or retirement of the cache ledger declares. `sync` is never removed; `owner` is kept and bounded by its writer. `computed` names what a writer with a computed path segment creates, `constants` the authored keys that hold such names. / DE: Besitzer jedes obersten Eintrags von `.cache/f`, den weder ein Bereich noch eine Stilllegung des Cache-Verzeichnisses erklärt. `sync` wird nie entfernt; `owner` bleibt und wird vom Schreiber begrenzt. `computed` nennt, was ein Schreiber mit berechnetem Pfadteil anlegt, `constants` die verfassten Schlüssel solcher Namen.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "version",
++    "root",
++    "directory",
++    "control",
++    "groups",
++    "computed",
++    "constants"
++  ],
++  "properties": {
++    "$schema": {
++      "type": "string"
++    },
++    "version": {
++      "const": 1
++    },
++    "root": {
++      "const": "native"
++    },
++    "directory": {
++      "const": "f"
++    },
++    "control": {
++      "const": "fleet-state"
++    },
++    "groups": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "id",
++          "bound",
++          "owner",
++          "content",
++          "names"
++        ],
++        "properties": {
++          "id": {
++            "type": "string",
++            "pattern": "^[a-z][a-z0-9-]{0,39}$"
++          },
++          "bound": {
++            "enum": [
++              "sync",
++              "owner"
++            ]
++          },
++          "owner": {
++            "type": "string",
++            "minLength": 1,
++            "maxLength": 240
++          },
++          "content": {
++            "$ref": "#/$defs/bilingual"
++          },
++          "names": {
++            "$ref": "#/$defs/names"
++          }
++        }
++      }
++    },
++    "computed": {
++      "type": "object",
++      "additionalProperties": {
++        "$ref": "#/$defs/names"
++      }
++    },
++    "constants": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "file",
++          "key"
++        ],
++        "properties": {
++          "file": {
++            "type": "string"
++          },
++          "key": {
++            "type": "string"
++          }
++        }
++      }
++    }
++  },
++  "$defs": {
++    "bilingual": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "en",
++        "de"
++      ],
++      "properties": {
++        "en": {
++          "type": "string",
++          "minLength": 1,
++          "maxLength": 240
++        },
++        "de": {
++          "type": "string",
++          "minLength": 1,
++          "maxLength": 240
++        }
++      }
++    },
++    "name": {
++      "type": "string",
++      "minLength": 1,
++      "maxLength": 100,
++      "pattern": "^[^/\\\\]+$"
++    },
++    "names": {
++      "type": "array",
++      "minItems": 1,
++      "uniqueItems": true,
++      "items": {
++        "$ref": "#/$defs/name"
++      }
++    }
++  }
++}
+\ No newline at end of file
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
+@@ -12,6 +12,7 @@
+ import policy from "./🔣️policy.json" with {type:"json"};
+ import texts from "./📖️texts/🔣️.json" with {type:"json"};
+ import { refuseCachingV1 } from "../../📖️texts/🟦️.ts";
++import fleetState from "./🗂️fleet-state/🔣️.json" with {type:"json"};
+ import {decimalV1,numberedV1} from "../../../../../../../🔨️modules/⚙️runtime/🗣️language/🔢️quantity/🟦️.ts";
+ 
+ /** 🌐️ The two languages every cache text is authored in; English comes first and nothing else is assumed. */
+@@ -28,7 +29,7 @@
+ /** 💰️ One declared budget: explicit bytes, a share of the partition, or whatever its siblings leave. */
+ export type CacheBudgetV1=Readonly<{bytes:number}>|Readonly<{basisPoints:number}>|Readonly<{remainder:true}>;
+ /** 🧹️ How an area is collected: how long it may stay unused, how long a unit must be quiet, what proves a unit is in use (`pid`: the unit name carries the process id, `(?<pid>…)` in `units`, and a live process holds it), whether a unit is a child (default) or a grandchild of the area directory, and which children of the directory are units at all (`units`, a nested area may then share its directory with the homes of other areas). */
+-export type CacheCollectV1=Readonly<{unusedAgeMs:number|null;quietMs:number;custody:"quiet"|"sqlite"|"lease"|"pid";heavyBytes?:number;stages?:true;guard?:"snapshot"|"mounts";recency?:"stamped";lease?:string;supersede?:Readonly<{manifest:string;newestUsedWithinMs:number}>;depth?:1|2;units?:string;pressure?:"reclaimable"|"pinned";admission?:"evict"}>;
++export type CacheCollectV1=Readonly<{unusedAgeMs:number|null;quietMs:number;custody:"quiet"|"sqlite"|"lease"|"pid";heavyBytes?:number;stages?:true;guard?:"snapshot"|"mounts";recency?:"stamped";lease?:string;supersede?:Readonly<{manifest:string;newestUsedWithinMs:number}>;depth?:1|2;units?:string;unitsOf?:"owner-temporaries";pressure?:"reclaimable"|"pinned";admission?:"evict"}>;
+ /** 🚰️ The free space below which an owner is asked to reclaim in the background, and the free space it reclaims up to. */
+ export type CacheReclaimV1=Readonly<{softAvailableBytes:number;targetAvailableBytes:number}>;
+ /** 📐️ The same thresholds relative to the volume of an image, for images whose size differs per machine: a share of the volume in basis points, raised to a floor that never exceeds one and a half times the share, so a small image can always satisfy it and soft stays below target. */
+@@ -68,10 +69,16 @@
+ type NestedHome={path:string[];units:RegExp|undefined};
+ const carved=(parent:NestedHome,child:NestedHome):boolean=>parent.units!==undefined&&parent.path.length<child.path.length&&inside(parent.path,child.path)&&!parent.units.test(child.path[parent.path.length]!);
+ 
++/** 🗒️ The unit pattern of the temporaries a stopped writer may leave: `<name>[.<pid or hex>].tmp` of every name the fleet state register gives to its owner; synchronisation and unknown names never match. */
++export function cacheTemporaryUnitsV1(register:Readonly<{groups:readonly Readonly<{bound:string;names:readonly string[]}>[]}>=fleetState):string{
++ const names=register.groups.filter(group=>group.bound==="owner").flatMap(group=>group.names).map(name=>name.replace(/[.*+?^${}()|[\]\\]/gu,"\\$&"));
++ return `^(?:${names.join("|")})(?:\\.[0-9a-f]+)?\\.tmp$`;
++}
++
+ /** 📋️ Validates the entire ledger, its budgets and its disjointness before any cache read or write relies on it. */
+ export function readCacheLedgerV1(value:unknown,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions):CacheLedgerV1{
+  const errors=validateJsonSchemaSubset(schema,value);if(errors.length)refuse(errors[0]!);
+- const ledger=value as CacheLedgerV1,ids=new Set<string>(),claimed=new Map<CacheRootIdV1,string[][]>(CACHE_ROOT_IDS_V1.map(root=>[root,[]])),nested=new Map<string,{paths:NestedHome[];explicit:number;remainders:number}>();
++ const declared=value as CacheLedgerV1,ledger:CacheLedgerV1={...declared,areas:declared.areas.map(area=>area.collect?.unitsOf===undefined?area:{...area,collect:{...area.collect,units:cacheTemporaryUnitsV1()}})},ids=new Set<string>(),claimed=new Map<CacheRootIdV1,string[][]>(CACHE_ROOT_IDS_V1.map(root=>[root,[]])),nested=new Map<string,{paths:NestedHome[];explicit:number;remainders:number}>();
+  for(const area of ledger.areas){
+   if(ids.has(area.id))refuse("duplicate area "+area.id);ids.add(area.id);
+   if(area.recreate!==undefined&&area.kind!=="partition")refuse("only a partition may declare how it is recreated: "+area.id);
+@@ -106,7 +113,7 @@
+   if(area.collect?.stages&&(area.kind!=="tree"||area.root!=="host"||area.collect.custody!=="quiet"||area.collect.quietMs!==area.collect.unusedAgeMs))refuse("stage collection needs a quiet host tree that keeps a stage until it is unused: "+area.id);
+   if(area.within!==undefined){
+    const home=ledger.areas.find(other=>other.id===area.within);
+-   if(area.kind!=="tree"||area.directory===undefined||home===undefined||home.kind!=="control"||home.root!==area.root||home.directory===undefined||!inside(segments(home.directory),segments(area.directory))||segments(home.directory).length===segments(area.directory).length)refuse("a carved-out tree area lies strictly inside a control area of its root: "+area.id);
++   if(area.kind!=="tree"||area.directory===undefined||home===undefined||home.kind!=="control"||home.root!==area.root||home.directory===undefined||!inside(segments(home.directory),segments(area.directory))||segments(home.directory).length===segments(area.directory).length&&area.collect?.units===undefined)refuse("a carved-out tree area lies strictly inside a control area of its root, or takes named units of its directory: "+area.id);
+    continue;
+   }
+   if(area.directory!==undefined)claimed.get(area.root)!.push(segments(area.directory));
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/🗂️fleet-state/🟦️.ts
+@@ -0,0 +1,108 @@
++/** 🗂️ Laws of the loose fleet state: every top-level entry of `.cache/f` that a source can create has a declared owner, and a collection removes only what the declared ages allow (independent SQLite computation). */
++import {Database} from "bun:sqlite";
++import {expect,test} from "bun:test";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,utimesSync,writeFileSync} from "node:fs";
++import {dirname,join,relative} from "node:path";
++import {testScratchRootV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
++import {compileJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
++import {cacheRunnerPortsV1,collectCacheV1,reportCacheLedgerV1} from "../../../../../🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts";
++import {cacheLedgerV1,cacheRootDirectoryV1} from "../../🟦️.ts";
++import register from "../../🗂️fleet-state/🔣️.json" with {type:"json"};
++import schema from "../../🗂️fleet-state/🧬️schema/🔣️.json" with {type:"json"};
++import cases from "./🧫️fixtures/🔣️.json" with {type:"json"};
++
++const root=join(import.meta.dir,"../../../../../../../../../../.."),ledger=cacheLedgerV1();
++const areas=ledger.areas.filter(area=>area.within===register.control),retirements=ledger.retirements.filter(row=>row.within===register.control);
++const homes=new Set([...areas,...retirements].flatMap(row=>row.directory!.split("/").slice(1,2))),grouped=register.groups.flatMap(group=>group.names);
++const unitPatterns=areas.flatMap(area=>area.collect?.units===undefined||area.directory!==register.directory?[]:[new RegExp(area.collect.units,"u")]);
++const declared=(name:string):boolean=>homes.has(name)||grouped.includes(name)||unitPatterns.some(pattern=>pattern.test(name));
++
++const quote=`["'\`]`,cache=`${quote}\\.cache${quote}`,segment=`${quote}f${quote}`;
++const literals=[
++ new RegExp(`${cache}\\s*,\\s*${segment}\\s*,\\s*${quote}([^"'\`]+)${quote}`,"gu"),
++ /\.cache[/\\]+f[/\\]+([A-Za-z0-9._<>{}$-]+)/gu,
++ /\.join\("\.cache"\)\s*\.join\("f"\)\s*\.join\("([^"]+)"\)/gu,
++ new RegExp(`${cache}\\s*\\)?\\s*\\.join\\(\\s*${quote}f/([^"'\`/]+)`,"gu"),
++];
++const computed=new RegExp(`${cache}\\s*,\\s*${segment}\\s*(?:,\\s*(?![\\s"'\`])|\\]\\s*\\)?\\s*\\.\\.\\.|,\\s*\\.\\.\\.)`,"u");
++const source=/\.(ts|tsx|mjs|js|json|rs|go|py|sh|ps1|toml|yml|yaml)$/u,excluded=/(^|\/)(node_modules|target|dist|🤖️generated|🗑️generated)\/|^\.🧬semio\/|🧪️|⚖️laws|\.test\.ts$|🧫️/u;
++
++function scan():{names:Map<string,string>;files:string[]}{
++ const listed=Bun.spawnSync(["git","-c","core.quotepath=off","grep","--untracked","-lz","-F",".cache","--","🧰️framework"],{cwd:root});
++ const names=new Map<string,string>(),files:string[]=[];
++ for(const file of listed.stdout.toString().split("\0")){
++  if(!source.test(file)||excluded.test(file)||!existsSync(join(root,file)))continue;
++  let computes=false;
++  for(const [index,line] of readFileSync(join(root,file),"utf8").split("\n").entries()){
++   if(/^\s*(\/\/|\*|\/\*|#)/u.test(line))continue;
++   for(const pattern of literals)for(const match of line.matchAll(pattern)){
++    const name=match[1]!.split("/")[0]!.replace(/\.+$/u,"");
++    if(name!==""&&!/[<>{}$]/u.test(name))names.set(name,file+":"+(index+1));
++   }
++   computes||=computed.test(line);
++  }
++  if(computes)files.push(file);
++ }
++ return{names,files};
++}
++
++test("the register follows its schema and names each entry once, beside the ledger",()=>{
++ expect(compileJsonSchemaSubset(schema,schema).validate(register)).toEqual([]);
++ expect(grouped.filter((name,index)=>grouped.indexOf(name)!==index||homes.has(name)||unitPatterns.some(pattern=>pattern.test(name)))).toEqual([]);
++ for(const group of register.groups)expect(existsSync(join(root,group.owner))).toBe(true);
++});
++
++test("every top-level entry of the fleet state that a source can create is declared",()=>{
++ const{names,files}=scan();
++ expect(names.size).toBeGreaterThan(100);
++ expect([...names].filter(([name])=>!declared(name))).toEqual([]);
++ expect(files.filter(file=>!Object.hasOwn(register.computed,file))).toEqual([]);
++ for(const[file,created]of Object.entries(register.computed)){expect(existsSync(join(root,file))).toBe(true);expect(created.filter(name=>!declared(name))).toEqual([]);}
++},180_000);
++
++test("every authored name of a computed entry is declared",()=>{
++ const values=(node:unknown,key:string):unknown[]=>node===null||typeof node!=="object"?[]:Object.entries(node).flatMap(([name,value])=>[...name===key&&(typeof value==="string"||Array.isArray(value))?[value]:[],...values(value,key)]);
++ for(const{file,key}of register.constants){
++  const found=values(JSON.parse(readFileSync(join(root,file),"utf8")),key);
++  expect([file,key,found.length>0]).toEqual([file,key,true]);
++  for(const value of found){const name=Array.isArray(value)?String(value[value.indexOf("f")+1]):String(value);expect([file,name,declared(name)]).toEqual([file,name,true]);}
++ }
++});
++
++const synchronisation=register.groups.filter(group=>group.bound==="sync").flatMap(group=>group.names);
++const rows=[...cases.entries,...synchronisation.flatMap(name=>cases.synchronisationTemporaries.suffixes.map(suffix=>({path:"f/"+name+suffix,ageMs:cases.synchronisationTemporaries.ageMs,removed:false})))];
++
++function expected():Set<string>{
++ const database=new Database(":memory:");
++ try{
++  database.exec("CREATE TABLE rules(home TEXT, age INTEGER, pid INTEGER); CREATE TABLE entries(path TEXT PRIMARY KEY, home TEXT, age INTEGER, pid INTEGER); CREATE TABLE live(pid INTEGER)");
++  const rule=database.query("INSERT INTO rules VALUES(?,?,?)"),entry=database.query("INSERT INTO entries VALUES(?,?,?,?)");
++  for(const area of areas)if(area.collect)rule.run(area.id,Math.max(area.collect.unusedAgeMs!,area.collect.quietMs),area.collect.custody==="pid"?1:0);
++  for(const row of retirements)rule.run(row.directory,row.quietMs,0);
++  for(const pid of cases.livePids)database.query("INSERT INTO live VALUES(?)").run(pid);
++  for(const{path,ageMs}of rows){
++   const child=(directory:string):string|undefined=>path.startsWith(directory+"/")?path.slice(directory.length+1).split("/")[0]:undefined;
++   const home=areas.filter(area=>area.collect!==undefined&&child(area.directory!)!==undefined&&(area.collect.units===undefined||new RegExp(area.collect.units,"u").test(child(area.directory!)!))).sort((left,right)=>right.directory!.length-left.directory!.length)[0];
++   entry.run(path,home?.id??retirements.find(row=>child(row.directory)!==undefined)?.directory??null,ageMs,home?.collect!.custody==="pid"?Number(/\d+$/u.exec(child(home.directory!)!)![0]):null);
++  }
++  for(const path of cases.openFiles)database.query("DELETE FROM entries WHERE path=?").run(path);
++  return new Set((database.query("SELECT path FROM entries JOIN rules USING(home) WHERE entries.age >= rules.age AND (rules.pid=0 OR entries.pid NOT IN (SELECT pid FROM live))").values() as string[][]).map(row=>row[0]!));
++ }finally{database.close();}
++}
++
++test("a collection removes exactly what the declared ages allow and nothing of the synchronisation",async()=>{
++ const workspace=realpathSync(mkdtempSync(join(testScratchRootV1("cache-ledger-fleet-state"),"fs-"))),base=cacheRootDirectoryV1(workspace,ledger,register.root as "native");
++ for(const{path,ageMs}of rows){
++  const file=join(base,path),stamp=new Date(cases.now-ageMs);
++  mkdirSync(dirname(file),{recursive:true});writeFileSync(file,path);utimesSync(file,stamp,stamp);
++ }
++ for(const{path,ageMs}of rows)for(let directory=dirname(join(base,path));relative(join(base,"f"),directory)!=="";directory=dirname(directory)){const stamp=new Date(cases.now-ageMs);utimesSync(directory,stamp,stamp);}
++ const ports=cacheRunnerPortsV1({signal:new AbortController().signal,now:()=>cases.now,progress:async()=>{},exclusive:async()=>undefined});
++ const temporaries=areas.find(area=>area.id==="fleet-temporaries")!,report=await reportCacheLedgerV1(workspace,ledger,ports,undefined,new Set([temporaries.id]),{deep:true});
++ expect(report.areas.find(row=>row.id===temporaries.id)!.entries).toBe(rows.filter(row=>new RegExp(temporaries.collect!.units!,"u").test(row.path.split("/")[1]!)&&row.path.split("/").length===2).length);
++ const result=await collectCacheV1(workspace,ledger,{only:new Set([...areas.filter(area=>area.collect).map(area=>area.id),"retired"]),dryRun:false},{...ports,alive:pid=>cases.livePids.includes(pid),openFiles:()=>cases.openFiles.map(path=>join(base,path))},{language:"en",write:()=>{}});
++ expect(result.failed).toEqual([]);
++ const oracle=expected();
++ expect(rows.filter(row=>oracle.has(row.path)).map(row=>row.path)).toEqual(rows.filter(row=>row.removed).map(row=>row.path));
++ expect(rows.filter(row=>!existsSync(join(base,row.path))).map(row=>row.path)).toEqual(rows.filter(row=>row.removed).map(row=>row.path));
++},60_000);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/🗂️fleet-state/🧫️fixtures/🔣️.json
+@@ -0,0 +1,255 @@
++{
++ "version": 1,
++ "now": 1798000000000,
++ "livePids": [
++  4242
++ ],
++ "entries": [
++  {
++   "path": "f/owner-pool-closures/v/old",
++   "ageMs": 691200000,
++   "removed": true
++  },
++  {
++   "path": "f/owner-pool-closures/v/young",
++   "ageMs": 518400000,
++   "removed": false
++  },
++  {
++   "path": "f/sa/0a/old.json.br",
++   "ageMs": 691200000,
++   "removed": true
++  },
++  {
++   "path": "f/sa/0a/young.json.br",
++   "ageMs": 7200000,
++   "removed": false
++  },
++  {
++   "path": "f/owner-pool-waves/old/head.json",
++   "ageMs": 172800000,
++   "removed": true
++  },
++  {
++   "path": "f/owner-pool-waves/young/head.json",
++   "ageMs": 7200000,
++   "removed": false
++  },
++  {
++   "path": "f/owner-pool-presence/old.txt",
++   "ageMs": 172800000,
++   "removed": true
++  },
++  {
++   "path": "f/closure-graph/c/old.json.br",
++   "ageMs": 345600000,
++   "removed": true
++  },
++  {
++   "path": "f/closure-graph/c/young.json.br",
++   "ageMs": 86400000,
++   "removed": false
++  },
++  {
++   "path": "f/closure-graph/head.json.7.tmp",
++   "ageMs": 345600000,
++   "removed": true
++  },
++  {
++   "path": "f/graph-state/snapshots/old",
++   "ageMs": 1296000000,
++   "removed": true
++  },
++  {
++   "path": "f/graph-state/snapshots/young",
++   "ageMs": 1123200000,
++   "removed": false
++  },
++  {
++   "path": "f/setup-tmp/dead/part",
++   "ageMs": 172800000,
++   "removed": true
++  },
++  {
++   "path": "f/setup-tmp/live/part",
++   "ageMs": 60000,
++   "removed": false
++  },
++  {
++   "path": "f/phase-ledger/1.jsonl",
++   "ageMs": 345600000,
++   "removed": true
++  },
++  {
++   "path": "f/mr/old.data",
++   "ageMs": 172800000,
++   "removed": true
++  },
++  {
++   "path": "f/mv/young.data",
++   "ageMs": 7200000,
++   "removed": false
++  },
++  {
++   "path": "f/lw/old.data",
++   "ageMs": 172800000,
++   "removed": true
++  },
++  {
++   "path": "f/gw/old.data",
++   "ageMs": 172800000,
++   "removed": true
++  },
++  {
++   "path": "f/health.json.0a1b.tmp",
++   "ageMs": 7200000,
++   "removed": true
++  },
++  {
++   "path": "f/slice-memory.json.9.tmp",
++   "ageMs": 60000,
++   "removed": false
++  },
++  {
++   "path": "f/owner-mem-probe-41/inference/a",
++   "ageMs": 172800000,
++   "removed": true
++  },
++  {
++   "path": "f/owner-mem-probe-4242/inference/a",
++   "ageMs": 172800000,
++   "removed": false
++  },
++  {
++   "path": "f/owner-mem-probe-43/inference/a",
++   "ageMs": 7200000,
++   "removed": false
++  },
++  {
++   "path": "f/observed/0a/old",
++   "ageMs": 345600000,
++   "removed": true
++  },
++  {
++   "path": "f/observed/0b/young",
++   "ageMs": 172800000,
++   "removed": false
++  },
++  {
++   "path": "f/lost/a",
++   "ageMs": 34560000000,
++   "removed": false
++  },
++  {
++   "path": "f/boot/a",
++   "ageMs": 34560000000,
++   "removed": false
++  },
++  {
++   "path": "f/k/a",
++   "ageMs": 34560000000,
++   "removed": false
++  },
++  {
++   "path": "f/before-chain-2026-12-23/a",
++   "ageMs": 34560000000,
++   "removed": false
++  },
++  {
++   "path": "f/machine.json",
++   "ageMs": 34560000000,
++   "removed": false
++  },
++  {
++   "path": "f/state.ckp",
++   "ageMs": 34560000000,
++   "removed": false
++  },
++  {
++   "path": "f/conflicts.json",
++   "ageMs": 34560000000,
++   "removed": false
++  },
++  {
++   "path": "f/never-declared/a",
++   "ageMs": 34560000000,
++   "removed": false
++  },
++  {
++   "path": "f/native-build/repo",
++   "ageMs": 34560000000,
++   "removed": false
++  },
++  {
++   "path": "f/limits-peaks.json.tmp",
++   "ageMs": 7200000,
++   "removed": true
++  },
++  {
++   "path": "f/.77.fleet-status-closure.json.tmp",
++   "ageMs": 2592000000,
++   "removed": false
++  },
++  {
++   "path": "f/never-declared.json.7.tmp",
++   "ageMs": 2592000000,
++   "removed": false
++  },
++  {
++   "path": "f/health.json.old-copy.tmp",
++   "ageMs": 2592000000,
++   "removed": false
++  },
++  {
++   "path": "f/remote-execution/work/host-41/x",
++   "ageMs": 1728000000,
++   "removed": true
++  },
++  {
++   "path": "f/remote-execution/work/host-4242/x",
++   "ageMs": 1728000000,
++   "removed": false
++  },
++  {
++   "path": "f/remote-execution/work/ueli-work-0cb1d7/x",
++   "ageMs": 34560000000,
++   "removed": false
++  },
++  {
++   "path": "f/remote-execution/work/host-43/x",
++   "ageMs": 7200000,
++   "removed": false
++  },
++  {
++   "path": "f/remote-execution/blobs/aa/old",
++   "ageMs": 1728000000,
++   "removed": true
++  },
++  {
++   "path": "f/remote-execution/blobs/bb/young",
++   "ageMs": 1123200000,
++   "removed": false
++  },
++  {
++   "path": "f/remote-execution/blobs/cc/open",
++   "ageMs": 1728000000,
++   "removed": false
++  },
++  {
++   "path": "f/remote-execution/other/a",
++   "ageMs": 34560000000,
++   "removed": false
++  }
++ ],
++ "openFiles": [
++  "f/remote-execution/blobs/cc/open"
++ ],
++ "synchronisationTemporaries": {
++  "suffixes": [
++   ".tmp",
++   ".91117.tmp",
++   ".0a1b.tmp"
++  ],
++  "ageMs": 34560000000
++ }
++}
+\ No newline at end of file
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json
+@@ -287,6 +287,7 @@
+             }
+           }
+         },
++        "unitsOf": {"description": "The unit pattern is derived in code from the fleet state register instead of authored. / Das Einheitenmuster wird im Code aus dem Flottenzustands-Register abgeleitet statt verfasst.", "const": "owner-temporaries"},
+         "units": {
+           "type": "string",
+           "minLength": 1,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
+@@ -72,7 +72,10 @@
+ 
+ fn name_pid(pattern: &str, name: &str) -> Option<u32> {
+     let prefix = pattern.strip_prefix('^')?.split_once("(?<pid>")?.0;
+-    let rest = name.strip_prefix(prefix)?;
++    let rest = match prefix.strip_suffix(".+-") {
++        Some(head) => name.strip_prefix(head)?.rsplit_once('-')?.1,
++        None => name.strip_prefix(prefix)?,
++    };
+     rest[..rest.find(|byte: char| !byte.is_ascii_digit()).unwrap_or(rest.len())].parse().ok().filter(|&pid| pid > 0)
+ }
+ 
+@@ -157,7 +160,8 @@
+             let Some(base) = base else { self.keep(id, "unresolved"); continue; };
+             let depth = collect["depth"].as_u64().unwrap_or(1);
+             let mut names = self.names(id, &base, depth);
+-            for pattern in [collect["units"].as_str(), area["pattern"].as_str().filter(|_| area["directory"].is_null())].into_iter().flatten() {
++            let temporaries = (!collect["unitsOf"].is_null()).then(status::temporary_units);
++            for pattern in [collect["units"].as_str().or(temporaries.as_deref()), area["pattern"].as_str().filter(|_| area["directory"].is_null())].into_iter().flatten() {
+                 let matcher = matcher(pattern)?;
+                 names.retain(|name| matcher.is_match(name));
+             }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -329,7 +329,7 @@
+  const retired:CacheEntryRowV1[]=[],undeclared:CacheEntryRowV1[]=[];
+  for(const area of ledger.areas.filter(area=>(area.kind==="tree"||area.kind==="control"&&area.collect)&&selected(area.id))){
+   await ports.progress("status:"+area.id);ports.signal.throwIfAborted();
+-  const directory=cacheAreaDirectoryV1(workspace,ledger,area,partitions),budget=cacheAreaBudgetBytesV1(ledger,area,partitions),size=await sized(area.id,directory!==null?[directory]:await matching(cacheRootDirectoryV1(workspace,ledger,area.root),area.pattern!),area.id);
++  const directory=cacheAreaDirectoryV1(workspace,ledger,area,partitions),budget=cacheAreaBudgetBytesV1(ledger,area,partitions),size=await sized(area.id,directory===null?await matching(cacheRootDirectoryV1(workspace,ledger,area.root),area.pattern!):area.collect?.units===undefined?[directory]:await matching(directory,area.collect.units),area.id);
+   if(size.present)count(area.root,size);
+   areaRows.push({id:area.id,root:area.root,partition:null,directory,present:size.present,measurable:true,usedBytes:size.usedBytes,budgetBytes:budget,entries:size.entries,partial:size.partial,over:budget!==null&&size.usedBytes!==null&&size.usedBytes>budget,owner:area.managed?.owner??null,source:size.source,recordedAtMs:size.recordedAtMs});
+  }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🦀️.rs
+@@ -42,7 +42,19 @@
+ }
+ 
+ const SCHEMA: &str = include_str!("../../../⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json");
+-static LEDGER: LazyLock<Ledger> = LazyLock::new(|| serde_json::from_str(include_str!("../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json")).expect("authored cache ledger"));
++static LEDGER: LazyLock<Ledger> = LazyLock::new(|| {
++    let mut ledger: Ledger = serde_json::from_str(include_str!("../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json")).expect("authored cache ledger");
++    for collect in ledger.areas.iter_mut().filter_map(|area| area.collect.as_mut()).filter(|collect| collect.units_of.is_some()) { collect.units = Some(temporary_units()); }
++    ledger
++});
++/// 🗒️ The unit pattern of the temporaries a stopped writer may leave: `<name>[.<pid or hex>].tmp` of every name the fleet state register gives to its owner.
++pub fn temporary_units() -> String {
++    let register: Value = serde_json::from_str(include_str!("../../../⚡️caching/💾️storage/🧾️ledger/🗂️fleet-state/🔣️.json")).expect("authored fleet state register");
++    let owned = register["groups"].as_array().into_iter().flatten().filter(|group| group["bound"] == "owner");
++    let names: Vec<String> = owned.flat_map(|group| group["names"].as_array().into_iter().flatten()).filter_map(Value::as_str)
++        .map(|name| name.chars().flat_map(|letter| ".*+?^${}()|[]\\".contains(letter).then_some('\\').into_iter().chain([letter])).collect()).collect();
++    format!("^(?:{})(?:\\.[0-9a-f]+)?\\.tmp$", names.join("|"))
++}
+ static RUNTIME: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(SCHEMA).expect("authored cache schema")["$defs"]["runtime"]["const"].clone());
+ static BUDGET: LazyLock<BudgetPolicy> = LazyLock::new(|| serde_json::from_str::<BudgetPolicy>(include_str!("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json")).expect("authored cache partition budget"));
+ static PARTITIONS: LazyLock<&BTreeMap<String, PartitionBudget>> = LazyLock::new(|| &BUDGET.partitions);
+@@ -103,7 +115,7 @@
+ #[derive(Deserialize)]
+ struct Owner { owner: String }
+ #[derive(Deserialize)]
+-struct Collection { units: Option<String> }
++struct Collection { units: Option<String>, #[serde(rename = "unitsOf")] units_of: Option<String> }
+ #[derive(Deserialize)]
+ #[serde(rename_all = "camelCase")]
+ struct Budget { bytes: Option<u64>, basis_points: Option<u64>, #[serde(default)] remainder: bool }
+@@ -476,7 +488,7 @@
+     for area in LEDGER.areas.iter().filter(|area|selected(&area.id) && (area.kind == Kind::Tree || area.kind == Kind::Control && area.collect.is_some())) {
+         check(cancelled)?;
+         let directory = area_directory(workspace,home,&roots,area);
+-        let paths = match &directory { Some(path) => vec![path.clone()], None => matching(&roots[area.root.as_str()],area.pattern.as_ref(),&patterns,cancelled)? };
++        let paths = match &directory { Some(path) => matching(path,area.collect.as_ref().and_then(|collect|collect.units.as_ref()),&patterns,cancelled)?, None => matching(&roots[area.root.as_str()],area.pattern.as_ref(),&patterns,cancelled)? };
+         let (present,measure,entries) = sizes(&area.id,&paths)?;
+         if present { count(root_rows.iter_mut().find(|row|row.id==area.root).unwrap(),measure); }
+         areas.push(area_row(area,directory,present,true,measure,entries));

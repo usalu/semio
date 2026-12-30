@@ -39,7 +39,8 @@
     "A-31",
     "A-32",
     "A-33",
-    "A-80"
+    "A-80",
+    "A-82"
    ],
    "part": "1-1"
   },
@@ -138,7 +139,8 @@
   "A-71",
   "A-72",
   "A-80",
-  "A-81"
+  "A-81",
+  "A-82"
  ],
  "items": [
   {
@@ -298,12 +300,13 @@
     "kind": "check",
     "checks": [
      "en1999.6.2.5.m",
-     "en1999.6.2.5.mz"
+     "en1999.6.2.5.mz",
+     "en1999.6.1.outline.props"
     ]
    },
    "description": {
-    "en": "Bending resistance M_Rd = α W_el f_o/γ_M1 about both axes (6.2.5)",
-    "de": "Biegetragfähigkeit M_Rd = α W_el f_o/γ_M1 um beide Achsen (6.2.5)"
+    "en": "Bending resistance M_Rd = α W_el f_o/γ_M1 about both axes (6.2.5); the area and the second moments of area of an outline are the informative row en1999.6.1.outline.props",
+    "de": "Biegetragfähigkeit M_Rd = α W_el f_o/γ_M1 um beide Achsen (6.2.5); Fläche und Flächenträgheitsmomente eines Umrisses sind die informative Zeile en1999.6.1.outline.props"
    }
   },
   {
@@ -330,12 +333,13 @@
     "kind": "check",
     "checks": [
      "en1999.6.2.7.t",
-     "en1999.6.2.7.vt"
+     "en1999.6.2.7.vt",
+     "en1999.6.1.outline.torsion"
     ]
    },
    "description": {
-    "en": "Torsion T_Ed ≤ T_Rd = W_t f_o/(√3 γ_M1) and shear with torsion (6.2.7)",
-    "de": "Torsion T_Ed ≤ T_Rd = W_t f_o/(√3 γ_M1) und Querkraft mit Torsion (6.2.7)"
+    "en": "Torsion T_Ed ≤ T_Rd = W_t f_o/(√3 γ_M1) and shear with torsion (6.2.7); the torsion and warping constants of a free outline are the informative row en1999.6.1.outline.torsion",
+    "de": "Torsion T_Ed ≤ T_Rd = W_t f_o/(√3 γ_M1) und Querkraft mit Torsion (6.2.7); Torsions- und Wölbkonstante eines freien Umrisses sind die informative Zeile en1999.6.1.outline.torsion"
    }
   },
   {
@@ -499,12 +503,13 @@
     "kind": "check",
     "checks": [
      "en1999.6.7.5.patch",
-     "en1999.6.7.5.web"
+     "en1999.6.7.5.web",
+     "en1999.6.free.scope"
     ]
    },
    "description": {
-    "en": "Patch loading and web bearing: the member action check and the explicit patch-load rows (6.7.5)",
-    "de": "Einzellast auf den Steg und Stegbeulen: der Bauteil-Einwirkungsnachweis und die expliziten Einzellast-Zeilen (6.7.5)"
+    "en": "Patch loading and web bearing: the member action check and the explicit patch-load rows (6.7.5); en1999.6.free.scope states that patch loading is not evaluated for a free outline",
+    "de": "Einzellast auf den Steg und Stegbeulen: der Bauteil-Einwirkungsnachweis und die expliziten Einzellast-Zeilen (6.7.5); en1999.6.free.scope meldet, dass Einzellasten für einen freien Umriss nicht ausgewertet werden"
    }
   },
   {
@@ -532,12 +537,20 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1999.8.5.bolt"
+     "en1999.8.5.bolt",
+     "en1999.8.5.vt",
+     "en1999.8.5.punch",
+     "en1999.8.5.block",
+     "en1999.8.5.pitch",
+     "en1999.8.5.edge",
+     "en1999.8.5.gauge",
+     "en1999.8.5.emax",
+     "en1999.8.5.pmax"
     ]
    },
    "description": {
-    "en": "Bolted connections (8.5), realised as the bolt check",
-    "de": "Schraubverbindungen (8.5), umgesetzt als Schraubennachweis"
+    "en": "Bolted connections (8.5), realised as the bolt check, with the interaction of shear and tension, punching, block tearing, and the minimum and maximum spacings and edge distances",
+    "de": "Schraubverbindungen (8.5), umgesetzt als Schraubennachweis, mit der Interaktion von Abscheren und Zug, dem Durchstanzen, dem Blockversagen und den Mindest- und Höchstwerten der Loch- und Randabstände"
    }
   },
   {
@@ -562,12 +575,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1999.8.6.weld"
+     "en1999.8.6.weld",
+     "en1999.8.6.length"
     ]
    },
    "description": {
-    "en": "Welded connections including the heat-affected zone (8.6), realised as the weld check",
-    "de": "Schweißverbindungen einschließlich der wärmebeeinflussten Zone (8.6), umgesetzt als Schweißnachweis"
+    "en": "Welded connections including the heat-affected zone (8.6), realised as the weld check, with the minimum weld length",
+    "de": "Schweißverbindungen einschließlich der wärmebeeinflussten Zone (8.6), umgesetzt als Schweißnachweis, mit der Mindestnahtlänge"
    }
   },
   {
@@ -641,8 +655,8 @@
     ]
    },
    "description": {
-    "en": "the unprotected temperature θ_a(t) (section factor, step integration of part_1_2) is reported against θ_cr; protected members (insulation) are not modelled",
-    "de": "die ungeschützte Temperatur θ_a(t) (Profilfaktor, Schrittintegration aus part_1_2) wird gegen θ_cr gemeldet; geschützte Bauteile (Dämmung) sind nicht modelliert"
+    "en": "the member temperature θ_a(t) (section factor, step integration of part_1_2), unprotected or behind the fire insulation of the member, is shown beside the θ_cr this program derives from k_0.2(θ), as information and not as a requirement",
+    "de": "die Bauteiltemperatur θ_a(t) (Profilfaktor, Schrittintegration aus part_1_2), ungeschützt oder hinter der Brandschutzbekleidung des Bauteils, steht neben dem von diesem Programm aus k_0,2(θ) abgeleiteten θ_cr, als Hinweis und nicht als Anforderung"
    }
   },
   {
@@ -686,12 +700,13 @@
      "en1999.1-4.shear",
      "en1999.1-4.axial",
      "en1999.1-4.profile",
-     "en1999.1-4.web-crippling"
+     "en1999.1-4.web-crippling",
+     "en1999.1-4.nm"
     ]
    },
    "description": {
-    "en": "Resistance of sheeting in bending, web crippling and shear (EN 1999-1-4, 6.1): a trapezoidal profile (sheetProfiles) gives the effective rib (compressed flange and inclined webs with stress-gradient η, effective thickness ρ_c t, iterated neutral axis) for sagging and hogging bending M_Rd and the axial N_Rd, the web shear V_Rd with the shear buckling reduction of the unverified registry rows, and the effective inertia of the deflection; a sheet without profile is the flat strip; the web crippling coefficients stay unverified registry rows (null until transcribed)",
-    "de": "Tragfähigkeit von Profiltafeln bei Biegung, Stegkrüppeln und Querkraft (EN 1999-1-4, 6.1): ein Trapezprofil (sheetProfiles) liefert die wirksame Rippe (gedrückter Gurt und geneigte Stege mit Spannungsgradient η, wirksame Dicke ρ_c t, iterierte Nulllinie) für das Biegemoment M_Rd im Feld und über der Stütze und das N_Rd, die Stegquerkraft V_Rd mit der Schubbeulabminderung der ungeprüften Registerzeilen und das wirksame Flächenmoment der Durchbiegung; ein Blech ohne Profil ist der ebene Streifen; die Beiwerte des Stegkrüppelns bleiben ungeprüfte Registerzeilen (null bis zur Übertragung)"
+    "en": "Resistance of sheeting in bending, web crippling and shear (EN 1999-1-4, 6.1): a trapezoidal profile (sheetProfiles) gives the effective rib (compressed flange and inclined webs with stress-gradient η, effective thickness ρ_c t, iterated neutral axis) for sagging and hogging bending M_Rd and the axial N_Rd, the web shear V_Rd with the shear buckling reduction of the unverified registry rows, and the effective inertia of the deflection; a sheet without profile is the flat strip; the web crippling coefficients stay unverified registry rows (null until transcribed); the combined axial force and bending is checked as the sum of both utilisations",
+    "de": "Tragfähigkeit von Profiltafeln bei Biegung, Stegkrüppeln und Querkraft (EN 1999-1-4, 6.1): ein Trapezprofil (sheetProfiles) liefert die wirksame Rippe (gedrückter Gurt und geneigte Stege mit Spannungsgradient η, wirksame Dicke ρ_c t, iterierte Nulllinie) für das Biegemoment M_Rd im Feld und über der Stütze und das N_Rd, die Stegquerkraft V_Rd mit der Schubbeulabminderung der ungeprüften Registerzeilen und das wirksame Flächenmoment der Durchbiegung; ein Blech ohne Profil ist der ebene Streifen; die Beiwerte des Stegkrüppelns bleiben ungeprüfte Registerzeilen (null bis zur Übertragung); Normalkraft mit Biegung wird als Summe beider Ausnutzungen nachgewiesen"
    }
   },
   {
@@ -716,7 +731,10 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1999.1-5.buckle"
+     "en1999.1-5.buckle",
+     "en1999.1-5.ring",
+     "en1999.1-5.shear",
+     "en1999.1-5.int"
     ]
    },
    "description": {
@@ -784,6 +802,242 @@
     "en": "The fire report gives free thermal elongation from the published equation and flags when advanced analysis needs explicit transient creep. It does not calculate constrained thermal actions or creep deformation.",
     "de": "Der Brandnachweis zeigt die freie Wärmedehnung nach der veröffentlichten Gleichung und weist auf die erforderliche Berücksichtigung des instationären Kriechens bei erweiterten Verfahren hin. Zwangseinwirkungen und Kriechverformungen werden nicht berechnet."
    }
+  },
+  {
+   "id": "A-82",
+   "clause": "EN 1999-1-1 §7.2",
+   "entity": "members",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1999.7.2.stress",
+     "en1999.7.2.sls-freq"
+    ]
+   },
+   "description": {
+    "en": "Member stress in serviceability under the characteristic and the frequent combination against a share of f_o; the limit is an assumption of this check, EN 1999-1-1 7.2 sets none as far as recalled, and the clause was not compared with the printed standard",
+    "de": "Bauteilspannung im Grenzzustand der Gebrauchstauglichkeit unter der charakteristischen und der häufigen Kombination gegen einen Anteil von f_o; der Grenzwert ist eine Annahme dieses Nachweises, EN 1999-1-1 7.2 legt nach Erinnerung keinen fest, und der Abschnitt wurde nicht mit der gedruckten Norm verglichen"
+   }
   }
- ]
+ ],
+ "inputChecks": [
+  {
+   "pattern": "en1999.3.2.alloy.*",
+   "reason": {
+    "en": "Rejects an alloy designation or thickness without a row in the alloy table; no resistance is judged.",
+    "de": "Weist eine Legierungsbezeichnung oder Dicke ohne Zeile in der Legierungstabelle zurück; es wird kein Widerstand beurteilt."
+   }
+  },
+  {
+   "pattern": "en1999.1-4.web-alloy.*",
+   "reason": {
+    "en": "Rejects an alloy designation or thickness without a row in the alloy table; no resistance is judged.",
+    "de": "Weist eine Legierungsbezeichnung oder Dicke ohne Zeile in der Legierungstabelle zurück; es wird kein Widerstand beurteilt."
+   }
+  },
+  {
+   "pattern": "en1999.6.free.constants.*",
+   "reason": {
+    "en": "Refuses a free outline whose torsion and warping constants cannot be solved; no resistance is judged.",
+    "de": "Weist einen freien Umriss zurück, dessen Torsions- und Wölbkonstante nicht lösbar sind; es wird kein Widerstand beurteilt."
+   }
+  },
+  {
+   "pattern": "en1999.6.7.6.web-alloy.*",
+   "reason": {
+    "en": "Rejects an alloy designation or thickness without a row in the alloy table; no resistance is judged.",
+    "de": "Weist eine Legierungsbezeichnung oder Dicke ohne Zeile in der Legierungstabelle zurück; es wird kein Widerstand beurteilt."
+   }
+  },
+  {
+   "pattern": "en1999.3.2.form.*",
+   "reason": {
+    "en": "Compares the entered product form of a material with the hollow section that uses it.",
+    "de": "Vergleicht die eingegebene Erzeugnisform eines Werkstoffs mit dem Hohlquerschnitt, der ihn verwendet."
+   }
+  },
+  {
+   "pattern": "en1999.8.5.grade.*",
+   "reason": {
+    "en": "Rejects an unknown fastener or pin grade; no resistance is judged.",
+    "de": "Weist eine unbekannte Güte von Verbindungsmittel oder Bolzen zurück; es wird kein Widerstand beurteilt."
+   }
+  },
+  {
+   "pattern": "en1999.1-2.insulation.*",
+   "reason": {
+    "en": "Compares the entered fire insulation properties with their bounds.",
+    "de": "Vergleicht die eingegebenen Kennwerte der Brandschutzbekleidung mit ihren Grenzen."
+   }
+  },
+  {
+   "pattern": "en1999.1-2.insulation-ref.*",
+   "reason": {
+    "en": "Rejects a fire insulation that names no existing fire scenario.",
+    "de": "Weist eine Brandschutzbekleidung zurück, die kein vorhandenes Brandszenario nennt."
+   }
+  },
+  {
+   "pattern": "en1999.1-4.ref.*",
+   "reason": {
+    "en": "Rejects a sheet that names no existing material.",
+    "de": "Weist ein Blech zurück, das keinen vorhandenen Werkstoff nennt."
+   }
+  },
+  {
+   "pattern": "en1999.1-4.web-ref.*",
+   "reason": {
+    "en": "Rejects a patch load on a sheet whose material does not exist.",
+    "de": "Weist eine Einzellast auf einem Blech zurück, dessen Werkstoff nicht vorhanden ist."
+   }
+  },
+  {
+   "pattern": "en1999.1-5.ref.*",
+   "reason": {
+    "en": "Rejects a shell that names no existing material.",
+    "de": "Weist eine Schale zurück, die keinen vorhandenen Werkstoff nennt."
+   }
+  },
+  {
+   "pattern": "en1999.6.7.6.web-ref.*",
+   "reason": {
+    "en": "Rejects a transverse stiffener whose girder, or the section or material of that girder, does not exist.",
+    "de": "Weist eine Quersteife zurück, deren Träger oder dessen Querschnitt oder Werkstoff nicht vorhanden ist."
+   }
+  },
+  {
+   "pattern": "en1999.6.7.6.web-section.*",
+   "reason": {
+    "en": "Rejects a transverse stiffener whose girder, or the section or material of that girder, does not exist.",
+    "de": "Weist eine Quersteife zurück, deren Träger oder dessen Querschnitt oder Werkstoff nicht vorhanden ist."
+   }
+  },
+  {
+   "pattern": "en1999.6.7.6.web-position.*",
+   "reason": {
+    "en": "Checks that the entered position of a transverse stiffener lies inside the girder length.",
+    "de": "Prüft, ob die eingegebene Lage einer Quersteife innerhalb der Trägerlänge liegt."
+   }
+  },
+  {
+   "pattern": "en1999.6.1.4.outline.unclassified.*",
+   "reason": {
+    "en": "States that no edge of a free outline names a plate element, so it counts as class 1 without a local buckling check.",
+    "de": "Meldet, dass keine Kante eines freien Umrisses ein Blechelement nennt und er daher ohne Beulnachweis als Klasse 1 gilt."
+   }
+  },
+  {
+   "pattern": "en1999.6.1.4.unclassified.*",
+   "reason": {
+    "en": "Names a section shape whose internal or outstand plate elements are not entered; no resistance is judged.",
+    "de": "Nennt eine Querschnittsform, deren beidseitig gestützte oder auskragende Blechelemente nicht eingegeben sind; es wird kein Widerstand beurteilt."
+   }
+  },
+  {
+   "pattern": "en1999.6.1.outline.match.*",
+   "reason": {
+    "en": "Compares the area of the entered outline with that of the entered parametric section.",
+    "de": "Vergleicht die Fläche des eingegebenen Umrisses mit der des eingegebenen parametrischen Querschnitts."
+   }
+  },
+  {
+   "pattern": "en1999.8.ref.*",
+   "reason": {
+    "en": "Rejects a connection that names no existing member or material.",
+    "de": "Weist einen Anschluss zurück, der kein vorhandenes Bauteil oder keinen vorhandenen Werkstoff nennt."
+   }
+  },
+  {
+   "pattern": "en1999.ref.conn.material.*",
+   "reason": {
+    "en": "Rejects a connection that names no existing member or material.",
+    "de": "Weist einen Anschluss zurück, der kein vorhandenes Bauteil oder keinen vorhandenen Werkstoff nennt."
+   }
+  },
+  {
+   "pattern": "en1999.ref.*",
+   "reason": {
+    "en": "Rejects a member that names no existing section or material.",
+    "de": "Weist ein Bauteil zurück, das keinen vorhandenen Querschnitt oder Werkstoff nennt."
+   }
+  },
+  {
+   "pattern": "en1999.ref.action.category.kind.*",
+   "reason": {
+    "en": "Rejects an action whose category contradicts its kind (permanent or variable).",
+    "de": "Weist eine Einwirkung zurück, deren Kategorie ihrer Art (ständig oder veränderlich) widerspricht."
+   }
+  },
+  {
+   "pattern": "en1999.ref.action.category.variable.*",
+   "reason": {
+    "en": "Rejects an action whose category contradicts its kind (permanent or variable).",
+    "de": "Weist eine Einwirkung zurück, deren Kategorie ihrer Art (ständig oder veränderlich) widerspricht."
+   }
+  },
+  {
+   "pattern": "en1999.ref.actions.*",
+   "reason": {
+    "en": "States that a part has no action other than zero, so its checks prove nothing; no resistance is judged.",
+    "de": "Meldet, dass ein Teil keine Einwirkung ungleich null hat und seine Nachweise daher nichts belegen; es wird kein Widerstand beurteilt."
+   }
+  },
+  {
+   "pattern": "en1999.ref.duplicate.*",
+   "reason": {
+    "en": "Rejects two entries of a list with the same id.",
+    "de": "Weist zwei Einträge einer Liste mit derselben Id zurück."
+   }
+  },
+  {
+   "pattern": "en1999.ref.element.stiffener.*",
+   "reason": {
+    "en": "Asks for a positive depth and thickness of an edge stiffener on an outstand element.",
+    "de": "Verlangt positive Tiefe und Dicke einer Randsteife an einem auskragenden Element."
+   }
+  },
+  {
+   "pattern": "en1999.ref.outline.*",
+   "reason": {
+    "en": "Rejects a free section without an outline, or with an outline that is not a valid polygon.",
+    "de": "Weist einen freien Querschnitt ohne Umriss oder mit einem ungültigen Polygon als Umriss zurück."
+   }
+  },
+  {
+   "pattern": "en1999.ref.placement.*",
+   "reason": {
+    "en": "Rejects a placement that names no existing part or has coordinates that are not finite.",
+    "de": "Weist eine Platzierung zurück, die kein vorhandenes Teil nennt oder nicht endliche Koordinaten hat."
+   }
+  },
+  {
+   "pattern": "en1999.ref.unread.*",
+   "reason": {
+    "en": "Names an entered load that no check reads and marks it as not verified.",
+    "de": "Nennt eine eingegebene Last, die kein Nachweis liest, und kennzeichnet sie als nicht nachgewiesen."
+   }
+  },
+  {
+   "pattern": "en1999.ref.vertex.*",
+   "reason": {
+    "en": "Rejects an outline vertex that names no existing section.",
+    "de": "Weist einen Umrissknoten zurück, der keinen vorhandenen Querschnitt nennt."
+   }
+  },
+  {
+   "pattern": "en1999.ref.weldrun.*",
+   "reason": {
+    "en": "Rejects a weld run with a missing member or element reference, or with impossible geometry or throat.",
+    "de": "Weist eine Schweißnaht mit fehlendem Verweis auf Bauteil oder Element oder mit unmöglicher Geometrie oder Nahtdicke zurück."
+   }
+  },
+  {
+   "pattern": "en1999.ref.weldrun.position.*",
+   "reason": {
+    "en": "Names a transverse weld run entered at position 0, which may be meant or forgotten; no resistance is judged.",
+    "de": "Nennt eine Quernaht an der Stelle 0, die gemeint oder vergessen sein kann; es wird kein Widerstand beurteilt."
+   }
+  }
+ ],
+ "complete": true
 }

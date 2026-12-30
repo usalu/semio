@@ -1,0 +1,3 @@
+identical|01|01|actor|true
+different-payload|01|02|actor|false
+different-actor|01|01|other|false

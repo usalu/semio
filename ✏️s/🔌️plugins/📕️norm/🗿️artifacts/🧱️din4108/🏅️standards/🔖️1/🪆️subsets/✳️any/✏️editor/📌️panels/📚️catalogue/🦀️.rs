@@ -1,12 +1,11 @@
 //! 📚️ DIN 4108 play app panel — examples plus design-λ, Table 3 R_min, and 4108-10 application classes.
 
 use semio_s_plugin_norm_app_surface::{spec_trace_section_tables, CatalogueCell, CatalogueColumn, CatalogueRow, CatalogueTable};
-#[path = "../../../🧭️spec-trace/🦀️.rs"]
-mod spec_trace;
-use spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
+use semio_s_artifact_norm_din4108_spec_trace::{SECTIONS, TABLE as SPEC_TRACE};
 use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId};
 use semio_s_artifact_norm_din4108_checks::{part_3::catalogue::Din4108PeriodCases, part_7::pressure_test::catalogue::Din4108PressureCases};
-use semio_s_artifact_norm_din4108_checks::{part_2, part_4, part_10};
+use semio_s_artifact_norm_din4108_checks::{choices, part_2, part_4, part_10};
+use semio_s_plugin_norm_compliance::design_case::InputChoice;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
@@ -27,9 +26,14 @@ pub fn definition() -> PanelTabDefinition {
 //#region 🔖️Tables
 /// 📚️ Normative reference tables beside examples (DIN 4108-4 λ, DIN 4108-2 Table 3, DIN 4108-10 Table 1).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::din4108_field_meta));
     tables.extend([design_lambda_table(), table3_r_min_table(), application_property_table()]);
     tables
+}
+
+fn named(choices: &[InputChoice], value: &str) -> CatalogueCell {
+    let name = choices::label(choices, value);
+    if value.is_empty() { CatalogueCell::Empty } else { CatalogueCell::localized(name.en, name.de) }
 }
 
 fn design_lambda_table() -> CatalogueTable {
@@ -39,14 +43,14 @@ fn design_lambda_table() -> CatalogueTable {
         title_de: "Bemessungswärmeleitfähigkeit λ",
         clause: ClauseId::new("DIN 4108-4", "Table 1", "λ"),
         columns: vec![
-            CatalogueColumn { id: "material", label_en: "Material id", label_de: "Werkstoff-Id", unit: None },
+            CatalogueColumn { id: "material", label_en: "Material", label_de: "Baustoff", unit: None },
             CatalogueColumn { id: "lambda", label_en: "λ_design", label_de: "λ_Bemessung", unit: Some("W/(m·K)") },
         ],
-        rows: part_4::DESIGN_LAMBDA_ROWS
+        rows: part_4::DESIGN_LAMBDA_MATERIALS
             .iter()
-            .map(|(id, lambda)| CatalogueRow {
+            .map(|id| CatalogueRow {
                 id: (*id).into(),
-                cells: vec![CatalogueCell::text(*id), CatalogueCell::number(*lambda, 3)],
+                cells: vec![named(choices::MATERIAL, id), CatalogueCell::number(part_4::design_lambda(id).unwrap_or(f64::NAN), 3)],
             })
             .collect(),
     }
@@ -66,13 +70,13 @@ fn table3_r_min_table() -> CatalogueTable {
         ],
         rows: part_2::TABLE3_R_MIN_ROWS
             .iter()
-            .map(|(kind, adjacent, mass, r_min)| CatalogueRow {
+            .map(|(kind, adjacent, mass)| CatalogueRow {
                 id: format!("{kind}:{adjacent}:{mass}"),
                 cells: vec![
-                    CatalogueCell::text(*kind),
-                    CatalogueCell::text(*adjacent),
-                    CatalogueCell::text(*mass),
-                    CatalogueCell::number(*r_min, 2),
+                    named(choices::KIND, kind),
+                    named(choices::ADJACENT, adjacent),
+                    if *mass == "light" { CatalogueCell::localized("Light", "Leicht") } else { CatalogueCell::localized("Heavy", "Schwer") },
+                    CatalogueCell::number(part_2::table3_cell(kind, adjacent, mass), 2),
                 ],
             })
             .collect(),
@@ -89,7 +93,7 @@ fn application_property_table() -> CatalogueTable {
             CatalogueColumn { id: "app", label_en: "Application", label_de: "Anwendung", unit: None },
             CatalogueColumn { id: "compressive", label_en: "Min compressive", label_de: "Min. Druck", unit: None },
             CatalogueColumn { id: "water", label_en: "Min water", label_de: "Min. Wasser", unit: None },
-            CatalogueColumn { id: "tensile", label_en: "Min tensile", label_de: "Min. Zug", unit: None },
+            CatalogueColumn { id: "tensile", label_en: "Min tensile (meaning not confirmed)", label_de: "Min. Zug (Bedeutung nicht bestätigt)", unit: None },
             CatalogueColumn { id: "acoustic", label_en: "Min acoustic", label_de: "Min. Akustik", unit: None },
         ],
         rows: part_10::CATALOGUE_APPLICATION_TYPES
@@ -99,11 +103,11 @@ fn application_property_table() -> CatalogueTable {
                 CatalogueRow {
                     id: id.into(),
                     cells: vec![
-                        CatalogueCell::text(id),
-                        CatalogueCell::text(c),
-                        CatalogueCell::text(w),
-                        CatalogueCell::text(t),
-                        CatalogueCell::text(a),
+                        named(choices::APPLICATION, id),
+                        named(choices::COMPRESSIVE, c),
+                        named(choices::WATER, w),
+                        named(choices::TENSILE, t),
+                        named(choices::ACOUSTIC, a),
                     ],
                 }
             })

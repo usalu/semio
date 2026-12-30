@@ -1,0 +1,3 @@
+# XLSX guest source boundary
+
+The browser component driver passes its compiler store's sourceBoundary to runNativeBuildDriverV1; that store obtains repositoryCargoArtifactSourceBoundaryV1 from the validated caching policy storage.sourceBoundary (20261227T100102553Z-81579-epckkc, 20261227T100122640Z-81969-y7bu8a). The mutations override permits 327680 bytes / 36 files / 4608 active lines and the calculation override permits 589824 / 72 / 11264 (20261227T100037319Z-80830-audgj9). The generic-bound scan's 290440 / 31 / 4172 and 505460 / 64 / 9641 are therefore below the respective authored bounds, subject to actual generated input admission. No production source changed.

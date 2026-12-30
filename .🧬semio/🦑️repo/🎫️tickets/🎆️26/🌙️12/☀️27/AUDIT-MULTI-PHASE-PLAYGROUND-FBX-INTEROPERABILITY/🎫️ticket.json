@@ -1,0 +1,36 @@
+{
+  "title": "Audit multi-phase Playground FBX interoperability",
+  "emoji": "🎬",
+  "status": "closed",
+  "description": "Read-only verification of the exact packaged multi-phase Playground FBX using independent decoder and comparison to path and phase times; report any substantive loss before runtime changes.",
+  "summary": "Verified the exact packaged multi-phase City Car FBX in Chromium and WebKit against plan playback, neutral JSON and independent Three.js GLB/FBX readers. Sampled route and hatch motion and duration matched; no runtime edits.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 08:43:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Read-only verification of the exact packaged multi-phase Playground FBX using independent decoder and comparison to path and phase times; report any substantive loss before runtime changes."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:46:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Verified the exact packaged multi-phase City Car FBX in Chromium and WebKit against plan playback, neutral JSON and independent Three.js GLB/FBX readers. Sampled route and hatch motion and duration matched; no runtime edits.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/AUDIT-MULTI-PHASE-PLAYGROUND-FBX-INTEROPERABILITY/probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/AUDIT-MULTI-PHASE-PLAYGROUND-FBX-INTEROPERABILITY/audit.md"
+        }
+      ]
+    }
+  ]
+}

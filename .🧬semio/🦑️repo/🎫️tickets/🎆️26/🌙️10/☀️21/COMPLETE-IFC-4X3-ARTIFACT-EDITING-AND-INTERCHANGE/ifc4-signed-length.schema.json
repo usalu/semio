@@ -1,0 +1,22 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "input",
+      "token"
+    ],
+    "properties": {
+      "input": {
+        "type": "string",
+        "maxLength": 128
+      },
+      "token": {
+        "type": "string",
+        "maxLength": 128
+      }
+    }
+  }
+}

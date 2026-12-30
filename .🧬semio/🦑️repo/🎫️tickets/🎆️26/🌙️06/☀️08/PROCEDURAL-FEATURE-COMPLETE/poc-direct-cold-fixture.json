@@ -1,0 +1,23 @@
+{
+  "mode": "direct online, fresh browser context",
+  "serviceWorkers": "blocked",
+  "httpCache": "fresh browser context; default HTTP cache policy",
+  "offlineReadiness": "not tested",
+  "controllerCases": [
+    {
+      "supported": true,
+      "controller": null,
+      "accepted": true
+    },
+    {
+      "supported": true,
+      "controller": "http://127.0.0.1/sw.js",
+      "accepted": false
+    },
+    {
+      "supported": false,
+      "controller": null,
+      "accepted": false
+    }
+  ]
+}

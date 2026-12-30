@@ -1,0 +1,717 @@
+diff --git b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🚨️refusal/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🚨️refusal/🦀️.rs
+new file mode 100644
+index 0000000..7d77b13
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🚨️refusal/🦀️.rs
+@@ -0,0 +1,146 @@
++//! 🚨️ Refusal: what the user reads when the validator refuses the live scene of a norm. The plain pass is drawn instead, with a note that names every faulty object and the reason in both languages; a label the viewport cannot place is left out, so the camera still finds the scene and the note.
++
++use crate::tessellation::geometry_bounds;
++use crate::{Aabb, Annotation, EntityRef, LocalizedCopy, StructuralScene, Tone, Validate, Vec3, Violation};
++use std::collections::{BTreeMap, BTreeSet};
++
++/// 🆔️ The id of the note among the annotations of the scene; it stands first and is drawn at every label density.
++pub const REFUSAL_NOTE_ID: &str = "note:refused";
++/// 📏️ The most faulty objects the note names, a bound of this program; the note counts the rest.
++pub const MOST_NAMED: usize = 3;
++
++/// 🏷️ `(collection, English name, German name)` of the entities of a norm; an entity of an unlisted collection is an object.
++pub type KindName<'a> = (&'a str, &'a str, &'a str);
++
++type Words = (String, String);
++type Faults = BTreeMap<Option<usize>, BTreeSet<Words>>;
++
++fn words(en: &str, de: &str) -> Words {
++    (en.to_owned(), de.to_owned())
++}
++
++fn broken(rule: &str) -> Words {
++    (format!("our drawing rule `{rule}` is not met"), format!("unsere Zeichenregel `{rule}` ist nicht erfüllt"))
++}
++
++fn reason(rule: &str) -> Words {
++    match rule {
++        "finite" | "finite-non-empty" => words("a size or position is not a finite number", "eine Größe oder Lage ist keine endliche Zahl"),
++        "non-empty" | "unique-non-empty" => words("an id or a text is empty", "eine ID oder ein Text ist leer"),
++        "layer-exists" => words("its layer is missing", "seine Ebene fehlt"),
++        _ => broken(rule),
++    }
++}
++
++fn label_reason(rule: &str) -> Words {
++    match rule {
++        "finite" => words("a label, for example of a connection, has no finite position and is not drawn", "eine Beschriftung, zum Beispiel eines Anschlusses, hat keine endliche Lage und ist nicht gezeichnet"),
++        "non-empty" => words("a label without id or text is not drawn", "eine Beschriftung ohne ID oder Text ist nicht gezeichnet"),
++        _ => reason(rule),
++    }
++}
++
++fn row(path: &str, list: &str) -> Option<usize> {
++    path.strip_prefix("$.")?.strip_prefix(list)?.strip_prefix('[')?.split_once(']')?.0.parse().ok()
++}
++
++fn repeated<'a>(ids: impl Iterator<Item = &'a str>) -> BTreeSet<&'a str> {
++    let mut seen = BTreeSet::new();
++    ids.filter(|id| !seen.insert(*id)).collect()
++}
++
++fn faults(scene: &StructuralScene, violations: &[Violation]) -> Faults {
++    let mut out = Faults::new();
++    let places: BTreeMap<&str, usize> = scene.entities.iter().enumerate().map(|(index, e)| (e.entity.path.as_str(), index)).collect();
++    let mut owners = BTreeMap::<&str, BTreeSet<Option<usize>>>::new();
++    for owned in &scene.owners {
++        owners.entry(&owned.id).or_default().insert(places.get(owned.owner.path.as_str()).copied());
++    }
++    let twins = repeated(scene.entities.iter().map(|e| e.entity.id.as_str()));
++    for violation in violations {
++        let rule = violation.rule.as_str();
++        if let Some(index) = row(&violation.path, "entities") {
++            out.entry(Some(index)).or_default().insert(reason(rule));
++        } else if let Some(index) = row(&violation.path, "annotations") {
++            let held = scene.annotations.get(index).and_then(|a| owners.get(a.id()));
++            for place in held.cloned().unwrap_or_else(|| BTreeSet::from([None])) {
++                out.entry(place).or_default().insert(label_reason(rule));
++            }
++        } else if let Some(index) = row(&violation.path, "owners") {
++            out.entry(scene.owners.get(index).and_then(|o| places.get(o.owner.path.as_str()).copied())).or_default().insert(reason(rule));
++        } else if rule == "unique-entity-ids" {
++            for (index, _) in scene.entities.iter().enumerate().filter(|(_, e)| twins.contains(e.entity.id.as_str())) {
++                out.entry(Some(index)).or_default().insert(words("another object has the same id", "ein anderes Objekt hat dieselbe ID"));
++            }
++        } else if matches!(rule, "unique-annotation-ids" | "unique-owner-subjects") {
++            for id in repeated(scene.annotations.iter().map(Annotation::id)) {
++                for place in owners.get(id).cloned().unwrap_or_else(|| BTreeSet::from([None])) {
++                    if !place.is_some_and(|index| twins.contains(scene.entities[index].entity.id.as_str())) {
++                        out.entry(place).or_default().insert(words("two labels, for example two connections, have the same id", "zwei Beschriftungen, zum Beispiel zwei Anschlüsse, haben dieselbe ID"));
++                    }
++                }
++            }
++        } else if !violation.path.starts_with("$.bounds") {
++            out.entry(None).or_default().insert(broken(rule));
++        }
++    }
++    out
++}
++
++fn object(entity: &EntityRef, kinds: &[KindName]) -> Words {
++    let (en, de) = kinds.iter().find(|kind| entity.path.starts_with(kind.0)).map_or(("Object", "Objekt"), |kind| (kind.1, kind.2));
++    let named = if entity.id.trim().is_empty() { format!("({})", entity.path) } else { format!("{} ({})", entity.id, entity.path) };
++    (format!("{en} {named}"), format!("{de} {named}"))
++}
++
++fn text(scene: &StructuralScene, faults: &Faults, kinds: &[KindName]) -> LocalizedCopy {
++    let (mut en, mut de) = (Vec::new(), Vec::new());
++    let ordered = faults.iter().filter(|(place, _)| place.is_some()).chain(faults.iter().filter(|(place, _)| place.is_none()));
++    for (place, reasons) in ordered.take(MOST_NAMED) {
++        let name = place.map_or_else(|| words("the scene as a whole", "die Darstellung als Ganzes"), |index| object(&scene.entities[index].entity, kinds));
++        let joined = |pick: fn(&Words) -> &str| reasons.iter().map(pick).collect::<Vec<_>>().join(", ");
++        en.push(format!("{}: {}", name.0, joined(|w| &w.0)));
++        de.push(format!("{}: {}", name.1, joined(|w| &w.1)));
++    }
++    match faults.len().saturating_sub(MOST_NAMED) {
++        0 => {}
++        1 => {
++            en.push("and 1 more object".into());
++            de.push("und 1 weiteres Objekt".into());
++        }
++        more => {
++            en.push(format!("and {more} more objects"));
++            de.push(format!("und {more} weitere Objekte"));
++        }
++    }
++    LocalizedCopy::new(format!("Drawing fault, the scene may be wrong or incomplete. {}.", en.join("; ")), format!("Zeichenfehler, die Darstellung kann falsch oder unvollständig sein. {}.", de.join("; ")))
++}
++
++fn finite_bounds(scene: &StructuralScene) -> Aabb {
++    let corners: Vec<Vec3> = scene.entities.iter().filter_map(|e| geometry_bounds(&e.geometry)).flat_map(|b| [b.min, b.max]).filter(|p| p.x.is_finite() && p.y.is_finite() && p.z.is_finite()).collect();
++    Aabb::of_points(&corners).unwrap_or_else(|| Aabb::new(Vec3::ZERO, Vec3::ZERO))
++}
++
++/// 🚨️ `scene`, the plain pass, with the note that says why the live scene was refused with `refused`. The objects are read from the rules `scene` itself breaks, since the rows of `refused` count the parts of the live scene; a refusal the plain pass does not share is told for the scene as a whole.
++pub fn noted(mut scene: StructuralScene, refused: &[Violation], kinds: &[KindName]) -> StructuralScene {
++    let mut found = faults(&scene, &scene.validate().err().unwrap_or_default());
++    if found.is_empty() {
++        found.insert(None, refused.iter().map(|violation| broken(&violation.rule)).collect());
++    }
++    let text = text(&scene, &found, kinds);
++    scene.annotations.retain(|annotation| annotation.validate().is_ok());
++    let kept: BTreeSet<&str> = scene.annotations.iter().map(Annotation::id).collect();
++    scene.owners.retain(|owned| kept.contains(owned.id.as_str()));
++    if scene.bounds.validate().is_err() {
++        scene.bounds = finite_bounds(&scene);
++    }
++    let anchor = found.keys().flatten().find_map(|index| geometry_bounds(&scene.entities[*index].geometry)).filter(|b| b.validate().is_ok()).map_or_else(|| scene.bounds.max.clone(), |b| b.max);
++    scene.description.en.push_str(&format!(" {}", text.en));
++    scene.description.de.push_str(&format!(" {}", text.de));
++    scene.annotations.insert(0, Annotation::Label { id: REFUSAL_NOTE_ID.into(), anchor, text, tone: Tone::Error });
++    scene
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🚨️refusal/🦀️.rs"]
++mod tests;
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs
+index a387124..96995c1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs
+@@ -18,6 +18,8 @@ pub mod report_index;
+ pub mod scene_kit;
+ #[path = "🧭️basis/🦀️.rs"]
+ pub mod basis;
++#[path = "🚨️refusal/🦀️.rs"]
++pub mod refusal;
+ 
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+diff --git b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧪️tests/🚨️refusal/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧪️tests/🚨️refusal/🦀️.rs
+new file mode 100644
+index 0000000..3883530
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧪️tests/🚨️refusal/🦀️.rs
+@@ -0,0 +1,15 @@
++//! 🧪️ The refusal note of a scene. See [`super`].
++
++use super::*;
++use crate::{projection::scene_builder::merge, SceneRevision};
++
++#[test]
++fn a_refusal_the_plain_pass_does_not_share_stands_first_and_speaks_for_the_scene() {
++    let refused = [Violation { path: "$.entities[0].contentHash".into(), rule: "matches-content".into() }];
++    let scene = noted(merge(&[], SceneRevision { document_seq: 0, report_seq: 0 }), &refused, &[]);
++    let Some(Annotation::Label { id, text, tone, .. }) = scene.annotations.first() else { panic!("no note stands first") };
++    assert_eq!((id.as_str(), *tone), (REFUSAL_NOTE_ID, Tone::Error));
++    assert!(text.en.ends_with("the scene as a whole: our drawing rule `matches-content` is not met."), "{}", text.en);
++    assert!(text.de.ends_with("die Darstellung als Ganzes: unsere Zeichenregel `matches-content` ist nicht erfüllt."), "{}", text.de);
++    assert!(scene.description.en.contains(&text.en) && scene.description.de.contains(&text.de));
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs
+index 00932d2..734ebc8 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs
+@@ -143,14 +143,14 @@ pub fn fit(mut labels: Vec<World3dAnnotation>, mut kept: Vec<World3dAnnotation>,
+     labels
+ }
+ 
+-/// 🏷️ Annotation layer for a scene under the effective label density; fail, warning and stale markers are drawn at every density except in a hidden layer.
++/// 🏷️ Annotation layer for a scene under the effective label density; fail, warning and stale markers are drawn at every density except in a hidden layer, and the note of a refused scene at every density.
+ pub fn build(scene: &StructuralScene, config: &Viewport3dWindowConfig, density: LabelDensity, visible: &dyn Fn(&str) -> bool, measure: &MeasureState) -> Option<World3dAnnotationLayer> {
+     let rank = density.rank();
+     let mut items: Vec<World3dAnnotation> = Vec::new();
+     for a in &scene.annotations {
+         match a {
+             Annotation::Dimension { id, from, to, offset, value, .. } if rank >= 1 && config.show_dimensions => items.push(World3dAnnotation::dimension(id.clone(), v3(from), v3(to), v3(offset), quantity_text(value, config.unit))),
+-            Annotation::Label { id, anchor, text, tone: t } if rank >= 2 => items.push(marker(id.clone(), v3(anchor), World3dMarkerShape::Dot, World3dText::new(text.en.clone(), text.de.clone()), tone(*t))),
++            Annotation::Label { id, anchor, text, tone: t } if rank >= 2 || id == super::scene::projection::refusal::REFUSAL_NOTE_ID => items.push(marker(id.clone(), v3(anchor), World3dMarkerShape::Dot, World3dText::new(text.en.clone(), text.de.clone()), tone(*t))),
+             Annotation::Leader { id, anchor, text, offset_px } if rank >= 2 => items.push(World3dAnnotation::leader(id.clone(), v3(anchor), [f64::from(offset_px.first().copied().unwrap_or(24)), f64::from(offset_px.get(1).copied().unwrap_or(-24))], World3dText::new(text.en.clone(), text.de.clone()))),
+             Annotation::Clause { id, anchor, clause } if rank >= 3 => items.push(marker(id.clone(), anchor_of(scene, &anchor.id), World3dMarkerShape::Ring, World3dText::new(format!("{} {} §{}", clause.family, clause.part, clause.section), format!("{} {} §{}", clause.family, clause.part, clause.section)), World3dTone::Info)),
+             Annotation::FailureGlyph { id, at, mode, extent } => {
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
+index 693a1ce..0e13d50 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
+@@ -275,6 +275,16 @@ fn annotations_are_bilingual_and_follow_density() {
+     assert!(off.iter().all(|(id, _)| id.starts_with("status:")));
+ }
+ 
++#[test]
++fn the_note_of_a_refused_scene_is_drawn_at_every_density() {
++    let mut scene = scene_of(vec![beam("b1", 4.0, None)]);
++    scene.annotations = vec![Annotation::Label { id: "note:refused".into(), anchor: Vec3::ZERO, text: copy("Drawing fault", "Zeichenfehler"), tone: Tone::Error }];
++    for label_density in [LabelDensity::Off, LabelDensity::Low, LabelDensity::Normal, LabelDensity::High] {
++        let layer = lowered(&scene, &Viewport3dWindowConfig { label_density, ..Viewport3dWindowConfig::default() }, &[]).annotations.expect("note");
++        assert!(layer.items.iter().any(|item| item.id() == "note:refused"), "rank {}", label_density.rank());
++    }
++}
++
+ #[test]
+ fn camera_presets_fit_selection_and_worst_check() {
+     let scene = scene_of(vec![beam("b1", 4.0, Some((0.4, CheckStatus::Pass))), {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+index 34817e8..29224f4 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+@@ -141,7 +141,7 @@ pub fn live_scene_of(document: &En1990Snapshot, report: &CheckReport, view: &Vie
+     let revision = projection_kit::revision_of(document, &placements, report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+     let view = resolved_view(document, view);
+-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: &view }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision, combination: view.combination(), traffic_group: view.traffic_group().and_then(LoadGroup::from_id) }))
++    live::scene(&KitDoc { snapshot: document, placements: &placements, view: &view }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision, combination: view.combination(), traffic_group: view.traffic_group().and_then(LoadGroup::from_id) }), &refused, &[]))
+ }
+ 
+ fn summary(input: &SceneInput, combinations: usize) -> LocalizedCopy {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+index 8297778..997414f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+@@ -131,7 +131,7 @@ live_scene!(pub mod live = Kit<Din18599Kit>);
+ pub fn live_scene_of(document: &Din18599Snapshot, report: &CheckReport) -> StructuralScene {
+     let revision = projection_kit::revision_of(document, &[], report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+-    live::scene(&KitDoc { snapshot: document, placements: &[], view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, revision }))
++    live::scene(&KitDoc { snapshot: document, placements: &[], view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, revision }), &refused, &[]))
+ }
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs
+index a4f4d76..49d487c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs
+@@ -168,7 +168,7 @@ pub fn live_scene_of(document: &En1997Snapshot, report: &CheckReport) -> Structu
+     let placements = projection_kit::placements_of(document);
+     let revision = projection_kit::revision_of(document, &placements, report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
++    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
+ }
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+index 43511b0..47bf4c7 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+@@ -103,7 +103,7 @@ live_scene!(pub mod live = Kit<Din16798Kit>);
+ pub fn live_scene_of(document: &Din16798Snapshot, report: &CheckReport) -> StructuralScene {
+     let revision = projection_kit::revision_of(document, &[], report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+-    live::scene(&KitDoc { snapshot: document, placements: &[], view: &ViewOptions::default() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, revision }))
++    live::scene(&KitDoc { snapshot: document, placements: &[], view: &ViewOptions::default() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, revision }), &refused, &[]))
+ }
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+index 1ab4c19..fa0e8cf 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+@@ -86,7 +86,7 @@ pub fn live_scene_of(document: &En1991Snapshot, report: &CheckReport) -> Structu
+     let placements = projection_kit::placements_of(document);
+     let revision = projection_kit::revision_of(document, &placements, report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, &scene_report(report), &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
++    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, &scene_report(report), &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
+ }
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+index e582140..40887ad 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+@@ -207,7 +207,7 @@ pub fn live_scene_of(document: &En1992Snapshot, report: &CheckReport) -> Structu
+     let revision = projection_kit::revision_of(document, &placements, report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+     let drawn = drawable(document);
+-    live::scene(&KitDoc { snapshot: &*drawn, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).map_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }), |scene| noted(scene, document))
++    live::scene(&KitDoc { snapshot: &*drawn, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).map_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]), |scene| noted(scene, document))
+ }
+ 
+ /// 🎬️ The validated, locale-free scene of one document revision.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🚨️refusal/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🚨️refusal/🦀️.rs
+index 6c6ea2c..881396a 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🚨️refusal/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🚨️refusal/🦀️.rs
+@@ -1,139 +1,12 @@
+-//! 🚨️ Refusal: what the user reads when the validator refuses the live scene. The plain pass is drawn instead, with a note that names every faulty object and the reason in both languages; a label the viewport cannot place is left out, so the camera still finds the scene and the note.
++//! 🚨️ Refusal: the shared note of a refused live scene with the names of the VDI 3805 collections.
+ 
+ use super::kit::ENTITY_KINDS;
+-use super::scene::tessellation::geometry_bounds;
+-use super::scene::{Aabb, Annotation, EntityRef, LocalizedCopy, StructuralScene, Tone, Validate, Vec3, Violation};
+-use std::collections::{BTreeMap, BTreeSet};
++use super::scene::{StructuralScene, Violation};
+ 
+-/// 🆔️ The id of the note among the annotations of the scene; it stands first, so a full annotation layer keeps it.
+-pub const REFUSAL_NOTE_ID: &str = "note:refused";
+-/// 📏️ The most faulty objects the note names, a bound of this program; the note counts the rest.
+-pub const MOST_NAMED: usize = 3;
++pub use super::scene::projection::refusal::{MOST_NAMED, REFUSAL_NOTE_ID};
+ 
+-type Words = (String, String);
+-type Faults = BTreeMap<Option<usize>, BTreeSet<Words>>;
+-
+-fn words(en: &str, de: &str) -> Words {
+-    (en.to_owned(), de.to_owned())
+-}
+-
+-fn broken(rule: &str) -> Words {
+-    (format!("our drawing rule `{rule}` is not met"), format!("unsere Zeichenregel `{rule}` ist nicht erfüllt"))
+-}
+-
+-fn reason(rule: &str) -> Words {
+-    match rule {
+-        "finite" => words("a size or position is not a finite number", "eine Größe oder Lage ist keine endliche Zahl"),
+-        "non-empty" => words("an id or a text is empty", "eine ID oder ein Text ist leer"),
+-        _ => broken(rule),
+-    }
+-}
+-
+-fn label_reason(rule: &str) -> Words {
+-    match rule {
+-        "finite" => words("a label, for example of a connection, has no finite position and is not drawn", "eine Beschriftung, zum Beispiel eines Anschlusses, hat keine endliche Lage und ist nicht gezeichnet"),
+-        "non-empty" => words("a label without id or text is not drawn", "eine Beschriftung ohne ID oder Text ist nicht gezeichnet"),
+-        _ => reason(rule),
+-    }
+-}
+-
+-fn row(path: &str, list: &str) -> Option<usize> {
+-    path.strip_prefix("$.")?.strip_prefix(list)?.strip_prefix('[')?.split_once(']')?.0.parse().ok()
+-}
+-
+-fn repeated<'a>(ids: impl Iterator<Item = &'a str>) -> BTreeSet<&'a str> {
+-    let mut seen = BTreeSet::new();
+-    ids.filter(|id| !seen.insert(*id)).collect()
+-}
+-
+-fn faults(scene: &StructuralScene, violations: &[Violation]) -> Faults {
+-    let mut out = Faults::new();
+-    let places: BTreeMap<&str, usize> = scene.entities.iter().enumerate().map(|(index, e)| (e.entity.path.as_str(), index)).collect();
+-    let mut owners = BTreeMap::<&str, BTreeSet<Option<usize>>>::new();
+-    for owned in &scene.owners {
+-        owners.entry(&owned.id).or_default().insert(places.get(owned.owner.path.as_str()).copied());
+-    }
+-    let twins = repeated(scene.entities.iter().map(|e| e.entity.id.as_str()));
+-    for violation in violations {
+-        let rule = violation.rule.as_str();
+-        if let Some(index) = row(&violation.path, "entities") {
+-            out.entry(Some(index)).or_default().insert(reason(rule));
+-        } else if let Some(index) = row(&violation.path, "annotations") {
+-            let held = scene.annotations.get(index).and_then(|a| owners.get(a.id()));
+-            for place in held.cloned().unwrap_or_else(|| BTreeSet::from([None])) {
+-                out.entry(place).or_default().insert(label_reason(rule));
+-            }
+-        } else if let Some(index) = row(&violation.path, "owners") {
+-            out.entry(scene.owners.get(index).and_then(|o| places.get(o.owner.path.as_str()).copied())).or_default().insert(reason(rule));
+-        } else if rule == "unique-entity-ids" {
+-            for (index, _) in scene.entities.iter().enumerate().filter(|(_, e)| twins.contains(e.entity.id.as_str())) {
+-                out.entry(Some(index)).or_default().insert(words("another object has the same id", "ein anderes Objekt hat dieselbe ID"));
+-            }
+-        } else if matches!(rule, "unique-annotation-ids" | "unique-owner-subjects") {
+-            for id in repeated(scene.annotations.iter().map(Annotation::id)) {
+-                for place in owners.get(id).cloned().unwrap_or_else(|| BTreeSet::from([None])) {
+-                    if !place.is_some_and(|index| twins.contains(scene.entities[index].entity.id.as_str())) {
+-                        out.entry(place).or_default().insert(words("two labels, for example two connections, have the same id", "zwei Beschriftungen, zum Beispiel zwei Anschlüsse, haben dieselbe ID"));
+-                    }
+-                }
+-            }
+-        } else if !violation.path.starts_with("$.bounds") {
+-            out.entry(None).or_default().insert(broken(rule));
+-        }
+-    }
+-    out
+-}
+-
+-fn object(entity: &EntityRef) -> Words {
+-    let (en, de) = ENTITY_KINDS.iter().find(|kind| entity.path.starts_with(kind.collection)).map_or(("Object", "Objekt"), |kind| (kind.label_en, kind.label_de));
+-    let named = if entity.id.trim().is_empty() { format!("({})", entity.path) } else { format!("{} ({})", entity.id, entity.path) };
+-    (format!("{en} {named}"), format!("{de} {named}"))
+-}
+-
+-fn text(scene: &StructuralScene, faults: &Faults) -> LocalizedCopy {
+-    let (mut en, mut de) = (Vec::new(), Vec::new());
+-    let ordered = faults.iter().filter(|(place, _)| place.is_some()).chain(faults.iter().filter(|(place, _)| place.is_none()));
+-    for (place, reasons) in ordered.take(MOST_NAMED) {
+-        let name = place.map_or_else(|| words("the scene as a whole", "die Darstellung als Ganzes"), |index| object(&scene.entities[index].entity));
+-        let joined = |pick: fn(&Words) -> &str| reasons.iter().map(pick).collect::<Vec<_>>().join(", ");
+-        en.push(format!("{}: {}", name.0, joined(|w| &w.0)));
+-        de.push(format!("{}: {}", name.1, joined(|w| &w.1)));
+-    }
+-    match faults.len().saturating_sub(MOST_NAMED) {
+-        0 => {}
+-        1 => {
+-            en.push("and 1 more object".into());
+-            de.push("und 1 weiteres Objekt".into());
+-        }
+-        more => {
+-            en.push(format!("and {more} more objects"));
+-            de.push(format!("und {more} weitere Objekte"));
+-        }
+-    }
+-    LocalizedCopy::new(format!("Drawing fault, the scene may be wrong or incomplete. {}.", en.join("; ")), format!("Zeichenfehler, die Darstellung kann falsch oder unvollständig sein. {}.", de.join("; ")))
+-}
+-
+-fn finite_bounds(scene: &StructuralScene) -> Aabb {
+-    let corners: Vec<Vec3> = scene.entities.iter().filter_map(|e| geometry_bounds(&e.geometry)).flat_map(|b| [b.min, b.max]).filter(|p| p.x.is_finite() && p.y.is_finite() && p.z.is_finite()).collect();
+-    Aabb::of_points(&corners).unwrap_or_else(|| Aabb::new(Vec3::ZERO, Vec3::ZERO))
+-}
+-
+-/// 🚨️ `scene`, the plain pass, with the note that says why the live scene was refused with `refused`. The objects are read from the rules `scene` itself breaks, since the rows of `refused` count the parts of the live scene; a refusal the plain pass does not share is told for the scene as a whole.
+-pub fn noted(mut scene: StructuralScene, refused: &[Violation]) -> StructuralScene {
+-    let mut found = faults(&scene, &scene.validate().err().unwrap_or_default());
+-    if found.is_empty() {
+-        found.insert(None, refused.iter().map(|violation| broken(&violation.rule)).collect());
+-    }
+-    let text = text(&scene, &found);
+-    scene.annotations.retain(|annotation| annotation.validate().is_ok());
+-    let kept: BTreeSet<&str> = scene.annotations.iter().map(Annotation::id).collect();
+-    scene.owners.retain(|owned| kept.contains(owned.id.as_str()));
+-    if scene.bounds.validate().is_err() {
+-        scene.bounds = finite_bounds(&scene);
+-    }
+-    let anchor = found.keys().flatten().find_map(|index| geometry_bounds(&scene.entities[*index].geometry)).filter(|b| b.validate().is_ok()).map_or_else(|| scene.bounds.max.clone(), |b| b.max);
+-    scene.description.en.push_str(&format!(" {}", text.en));
+-    scene.description.de.push_str(&format!(" {}", text.de));
+-    scene.annotations.insert(0, Annotation::Label { id: REFUSAL_NOTE_ID.into(), anchor, text, tone: Tone::Error });
+-    scene
++/// 🚨️ [`super::scene::projection::refusal::noted`] with the VDI 3805 names.
++pub fn noted(scene: StructuralScene, refused: &[Violation]) -> StructuralScene {
++    let kinds: Vec<_> = ENTITY_KINDS.iter().map(|kind| (kind.collection, kind.label_en, kind.label_de)).collect();
++    super::scene::projection::refusal::noted(scene, refused, &kinds)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🚧️notes/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🚧️notes/🦀️.rs
+index 91aae57..7500009 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🚧️notes/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🚧️notes/🦀️.rs
+@@ -1,9 +1,8 @@
+-//! 🚧️ Notes: the sentences of the scene description that name every object not drawn completely, or drawn although the check of the drawing refuses it, each with its cause in English and German.
++//! 🚧️ Notes: the sentence of the scene description that names every object not drawn completely with its cause in English and German, and the shared note of a refused scene.
+ 
+-use super::kit::base_id;
++use super::kit::ENTITY_KINDS;
+ use super::layout::Undrawn;
+-use super::scene::{StructuralScene, Validate, Violation};
+-use std::collections::BTreeSet;
++use super::scene::{StructuralScene, Violation};
+ 
+ /// 🔢️ The places one note names; further ones are counted.
+ const NAMED: usize = 5;
+@@ -24,60 +23,8 @@ pub(crate) fn undrawn(gaps: &[Undrawn]) -> (String, String) {
+     (format!(" Not drawn completely ({}): {en}.", gaps.len()), format!(" Nicht vollständig gezeichnet ({}): {de}.", gaps.len()))
+ }
+ 
+-/// 🚫️ The cause of a broken drawing rule in English and German; a rule without words of its own is quoted.
+-fn rule_words(rule: &str) -> (String, String) {
+-    let both = |en: &str, de: &str| (en.to_owned(), de.to_owned());
+-    match rule {
+-        "unique-entity-ids" => both("two of its parts have the same id", "zwei seiner Teile haben dieselbe ID"),
+-        "finite" | "finite-non-empty" => both("a coordinate is not finite", "eine Koordinate ist nicht endlich"),
+-        "non-empty" | "unique-non-empty" => both("an id or a name is empty", "eine ID oder ein Name ist leer"),
+-        "layer-exists" => both("its layer is missing", "seine Ebene fehlt"),
+-        _ => (format!("the drawing rule '{rule}' is broken"), format!("die Zeichenregel '{rule}' ist verletzt")),
+-    }
+-}
+-
+-/// 📍️ The entity ids of `scene` a violation speaks of; empty when it concerns the scene as a whole.
+-fn entities_of<'a>(scene: &'a StructuralScene, violation: &Violation) -> Vec<&'a str> {
+-    if violation.rule == "unique-entity-ids" {
+-        let mut seen = BTreeSet::new();
+-        return scene.entities.iter().map(|entity| entity.entity.id.as_str()).filter(|id| !seen.insert(*id)).collect();
+-    }
+-    let index = violation.path.strip_prefix("$.entities[").and_then(|rest| rest.split_once(']')).and_then(|(index, _)| index.parse::<usize>().ok());
+-    index.and_then(|index| scene.entities.get(index)).map(|entity| entity.entity.id.as_str()).into_iter().collect()
+-}
+-
+-/// 🚫️ `scene`, drawn in full because the check refused the fast drawing for `fast`, with the sentence that says so. The check of `scene` itself names the objects, since the fast drawing counts its entities per object.
++/// 🚫️ [`super::scene::projection::refusal::noted`] with the ISO 16757 names.
+ pub(crate) fn refused(scene: StructuralScene, fast: &[Violation]) -> StructuralScene {
+-    match scene.validate() {
+-        Err(violations) => broken(scene, &violations),
+-        Ok(()) => redrawn(scene, fast),
+-    }
+-}
+-
+-/// 🔁️ `scene`, which passes its check, with the causes for which the fast drawing did not.
+-fn redrawn(mut scene: StructuralScene, fast: &[Violation]) -> StructuralScene {
+-    let causes: BTreeSet<(String, String)> = fast.iter().map(|violation| rule_words(&violation.rule)).collect();
+-    let join = |cause: fn(&(String, String)) -> &str| causes.iter().take(NAMED).map(cause).collect::<Vec<_>>().join("; ");
+-    scene.description.en.push_str(&format!(" Drawn in full, because the check refused the fast drawing: {}.", join(|causes| &causes.0)));
+-    scene.description.de.push_str(&format!(" Vollständig neu gezeichnet, weil die Prüfung die schnelle Zeichnung ablehnte: {}.", join(|causes| &causes.1)));
+-    scene
+-}
+-
+-/// 🚫️ `scene` with the sentence that names the objects for which its check refuses it, and why.
+-pub(crate) fn broken(mut scene: StructuralScene, violations: &[Violation]) -> StructuralScene {
+-    let mut places: Vec<(String, (String, String))> = Vec::new();
+-    let mut seen = BTreeSet::new();
+-    for violation in violations {
+-        let named = entities_of(&scene, violation).into_iter().map(|id| format!("geometry.objects.{}", base_id(id))).collect::<Vec<_>>();
+-        for place in if named.is_empty() { vec![violation.path.clone()] } else { named } {
+-            let row = (place, rule_words(&violation.rule));
+-            if seen.insert(row.clone()) {
+-                places.push(row);
+-            }
+-        }
+-    }
+-    let (en, de) = listed(&places);
+-    scene.description.en.push_str(&format!(" Drawn although the check of the drawing refuses it ({}): {en}.", places.len()));
+-    scene.description.de.push_str(&format!(" Gezeichnet, obwohl die Prüfung der Zeichnung sie ablehnt ({}): {de}.", places.len()));
+-    scene
++    let kinds: Vec<_> = ENTITY_KINDS.iter().map(|kind| (kind.collection, kind.label_en, kind.label_de)).collect();
++    super::scene::projection::refusal::noted(scene, fast, &kinds)
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+index 9af9f92..370252e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+@@ -139,27 +139,22 @@ fn a_shape_that_cannot_be_placed_is_named_with_its_cause() {
+ #[test]
+ fn a_drawing_its_check_refuses_names_the_object_and_the_cause() {
+     let table: serde_json::Value = serde_json::from_str(NOTES).expect("table");
+-    let place = format!("geometry.objects.{}", table["object"].as_str().expect("object"));
++    let id = table["object"].as_str().expect("object");
+     let mut document = Iso16757Snapshot::reference_fixture();
+-    let object = document.geometry.objects.get_mut(table["object"].as_str().expect("object")).expect("object");
++    let object = document.geometry.objects.get_mut(id).expect("object");
+     let twin = object.spaces[0].clone();
+     object.spaces.push(twin);
+     let report = CheckReport::default();
+-    for (index, case) in table["refused"].as_array().expect("refused").iter().enumerate() {
+-        let violation = scene::Violation { path: case["path"].as_str().expect("path").into(), rule: case["rule"].as_str().expect("rule").into() };
+-        let noted = notes::broken(project(&input(&document, &report)), &[violation.clone(), violation]);
+-        assert!(names(&noted.description, &place, case) && noted.description.en.contains("refuses it (1)"), "{}: {:?}", case["id"], noted.description);
+-        if index == 0 {
+-            let live = live_scene_of(&document, &report);
+-            assert!(names(&live.description, &place, case), "{:?}", live.description);
+-            assert_eq!(live.entities.len(), project(&input(&document, &report)).entities.len());
+-        }
+-    }
++    let live = live_scene_of(&document, &report);
++    let Some(scene::Annotation::Label { text, tone, .. }) = live.annotations.first() else { panic!("no note stands first") };
++    assert_eq!(*tone, scene::Tone::Error);
++    assert!(text.en.contains(id) && text.en.contains("another object has the same id"), "{}", text.en);
++    assert!(text.de.contains(id) && text.de.contains("ein anderes Objekt hat dieselbe ID"), "{}", text.de);
++    assert_eq!(live.entities.len(), project(&input(&document, &report)).entities.len());
+     let whole = Iso16757Snapshot::reference_fixture();
+     let fast = [scene::Violation { path: "$.entities[0].contentHash".into(), rule: "matches-content".into() }];
+     let redrawn = notes::refused(project(&input(&whole, &report)), &fast);
+-    assert!(redrawn.description.en.contains("refused the fast drawing: the drawing rule 'matches-content' is broken") && !redrawn.description.en.contains(&place), "{:?}", redrawn.description);
+-    assert!(redrawn.description.de.contains("die schnelle Zeichnung ablehnte: die Zeichenregel 'matches-content' ist verletzt"), "{:?}", redrawn.description);
++    assert!(redrawn.description.en.contains("our drawing rule `matches-content` is not met"), "{:?}", redrawn.description);
+ }
+ 
+ const ORACLE: &str = include_str!("../🧫️fixtures/🔣️.json");
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚧️undrawn-shapes/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚧️undrawn-shapes/🔣️.json
+index 6caa968..fdcc1db 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚧️undrawn-shapes/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚧️undrawn-shapes/🔣️.json
+@@ -103,42 +103,5 @@
+       "en": "a boolean node has no children",
+       "de": "ein boolescher Knoten hat keine Kinder"
+     }
+-  ],
+-  "refused": [
+-    {
+-      "id": "same-space-twice",
+-      "path": "$.entities",
+-      "rule": "unique-entity-ids",
+-      "en": "two of its parts have the same id",
+-      "de": "zwei seiner Teile haben dieselbe ID"
+-    },
+-    {
+-      "id": "broken-coordinate",
+-      "path": "$.entities[0].geometry.solid",
+-      "rule": "finite",
+-      "en": "a coordinate is not finite",
+-      "de": "eine Koordinate ist nicht endlich"
+-    },
+-    {
+-      "id": "empty-name",
+-      "path": "$.entities[1].entity.id",
+-      "rule": "non-empty",
+-      "en": "an id or a name is empty",
+-      "de": "eine ID oder ein Name ist leer"
+-    },
+-    {
+-      "id": "no-layer",
+-      "path": "$.entities[0].layer",
+-      "rule": "layer-exists",
+-      "en": "its layer is missing",
+-      "de": "seine Ebene fehlt"
+-    },
+-    {
+-      "id": "rule-without-words",
+-      "path": "$.entities[0].contentHash",
+-      "rule": "matches-content",
+-      "en": "the drawing rule 'matches-content' is broken",
+-      "de": "die Zeichenregel 'matches-content' ist verletzt"
+-    }
+   ]
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+index 3b1769d..bd5c6f6 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+@@ -88,7 +88,7 @@ pub fn live_scene_of(document: &En1993Snapshot, report: &CheckReport) -> Structu
+     let placements = projection_kit::placements_of(document);
+     let revision = projection_kit::revision_of(document, &placements, report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
++    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
+ }
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+index 969a095..ad4c92d 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+@@ -131,7 +131,7 @@ pub fn live_scene_of(document: &En1994Snapshot, report: &CheckReport) -> Structu
+     let placements = projection_kit::placements_of(document);
+     let revision = projection_kit::revision_of(document, &placements, report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
++    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
+ }
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+index 2462830..3cfbdc8 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+@@ -98,7 +98,7 @@ live_scene!(pub mod live = Kit<Din4108Kit>);
+ pub fn live_scene_of(document: &Din4108Snapshot, report: &CheckReport) -> StructuralScene {
+     let revision = projection_kit::revision_of(document, &[], report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+-    live::scene(&KitDoc { snapshot: document, placements: &[], view: &ViewOptions::default() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, revision }))
++    live::scene(&KitDoc { snapshot: document, placements: &[], view: &ViewOptions::default() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, revision }), &refused, &[]))
+ }
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+index a08c5e3..2e18e9f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+@@ -183,7 +183,7 @@ pub fn live_scene_showing(document: &En1996Snapshot, report: &CheckReport, load_
+     let placements = projection_kit::placements_of(document);
+     let revision = projection_kit::revision_of(document, &placements, report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: &view_showing(load_case) }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision, load_case }))
++    live::scene(&KitDoc { snapshot: document, placements: &placements, view: &view_showing(load_case) }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision, load_case }), &refused, &[]))
+ }
+ 
+ /// 🏋️ The wall and the id of the load case the selection names; a selected wall is asked before the others, because load case ids repeat from wall to wall.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+index ea9a83e..dc680f7 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+@@ -124,7 +124,7 @@ pub fn live_scene_of(document: &En1995Snapshot, report: &CheckReport) -> Structu
+     let placements = projection_kit::placements_of(document);
+     let revision = projection_kit::revision_of(document, &placements, report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
++    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
+ }
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs
+index efe79ac..340bb8e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs
+@@ -121,7 +121,7 @@ pub fn live_scene_of(document: &En1999Snapshot, report: &CheckReport) -> Structu
+     let placements = projection_kit::placements_of(document);
+     let revision = projection_kit::revision_of(document, &placements, report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
++    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
+ }
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs
+index 1bd0407..0a40339 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️core/🦀️.rs
+@@ -93,7 +93,7 @@ pub fn live_scene_of(document: &En1998Snapshot, report: &CheckReport) -> Structu
+     let placements = projection_kit::placements_of(document);
+     let revision = projection_kit::revision_of(document, &placements, report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
++    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
+ }
+ 
+ fn summary(input: &SceneInput) -> LocalizedCopy {

@@ -1,0 +1,5 @@
+[
+  {"name":"standard","source":{"baseColor":[0.2,0.4,0.6,1],"metallic":0.3,"roughness":0.7},"kind":"MeshStandardMaterial","opacity":1},
+  {"name":"transparent physical","source":{"baseColor":[1,0.5,0.25,0.4],"alphaMode":"BLEND","clearcoat":0.6},"kind":"MeshPhysicalMaterial","opacity":0.4},
+  {"name":"unlit","source":{"baseColor":[0.1,0.8,0.3,1],"unlit":true},"kind":"MeshBasicMaterial","opacity":1}
+]

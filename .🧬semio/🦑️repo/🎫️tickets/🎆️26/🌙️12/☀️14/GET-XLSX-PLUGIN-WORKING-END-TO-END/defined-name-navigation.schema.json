@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Defined-name navigation reference cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "maxCells",
+    "sheets",
+    "cases",
+    "layout"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "maxCells": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sheets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "hidden"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hidden": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "scope",
+          "expression",
+          "kind",
+          "status",
+          "projection"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "expression": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "range",
+              "error",
+              "function"
+            ]
+          },
+          "status": {
+            "enum": [
+              "navigate",
+              "refuse"
+            ]
+          },
+          "sheet": {
+            "type": "string"
+          },
+          "bounds": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "cells": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourceBounds": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "mergedAnchor": {
+            "const": true
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "projection": {
+            "enum": [
+              "literal",
+              "none"
+            ]
+          },
+          "literalSheet": {
+            "type": "string",
+            "minLength": 1
+          },
+          "literalBounds": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "navigate"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "sheet",
+                "bounds",
+                "cells"
+              ],
+              "not": {
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "refuse"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "reason"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "sheet"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "cells"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "projection": {
+                  "const": "literal"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "literalSheet",
+                "literalBounds"
+              ]
+            },
+            "else": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "literalSheet"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "literalBounds"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sheet",
+        "hiddenRows",
+        "hiddenColumns",
+        "merges"
+      ],
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hiddenRows": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "hiddenColumns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "merges": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

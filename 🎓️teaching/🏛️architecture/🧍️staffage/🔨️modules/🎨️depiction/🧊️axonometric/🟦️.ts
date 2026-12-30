@@ -1,7 +1,8 @@
 /** 🧊️ The axonometric depiction: the 3D volume of an evaluated state drawn as an orthographic axonometric view in the seven representations, as clean vector items of a {@link DrawingScene} (no raster).
  *
- * Pipeline, one source for every step: the bone frames of `evaluate` pose the tessellated solids of the volume (./🧱️mesh, the kernel tessellator at a chord tolerance of 0.04 paper millimetres, the same glyph placements as `modelOf` in ../../🧊️volume/🧷️frames); the camera is the fourth camera of ../🔭️views (isometric, ISO 5456-3 dimetric or free, the vertical axis true to scale);
+ * Pipeline, one source for every step: the bone frames of `evaluate` pose the tessellated solids of the volume (./🧱️mesh, the kernel tessellator within 0.02 paper millimetres of the true surfaces, the same glyph placements as `modelOf` in ../../🧊️volume/🧷️frames); the camera is the fourth camera of ../🔭️views (isometric, ISO 5456-3 dimetric or free, the vertical axis true to scale);
  * exact hidden-surface removal (./📐️visibility) leaves, per solid, the visible faces as convex polygons that ./🖇️stitch merges per solid and shading band into one clean outline path; the visible silhouette, crease and interpenetration lines come from ./🧭️edges and the same exact hidden-line removal and are stroked with the pens of the authored representation of the scale (of the style registry for a styled body).
+ * Memory follows the drawing, not the number of solids: a triangle that a nearer one covers is left out at once, the visible polygons of a part are merged into its outlines as soon as its last triangle is done, and the edges of a part and the crossings of a pair of parts are tested for visibility and dropped as soon as they are found.
  * Level of detail is the individually authored volume of the scale (its own `body`, `thermal` and `structure` solids, never a filtered copy of another scale) and the role pens of the representation (a realistic role whose pen is `null` at that scale is not drawn; a styled body keeps every solid, and a role the style has no pen for is filled and only lacks its outline), nothing else. The seven views use the colours, ramps, hatch patterns, values and legends of the planar views (`baseStyle`, `thermalView`, `memberView`); the arrows, arcs and centre of mass of the analytic views are the 3D glyph solids of the model; the air flow of the thermal view is not a solid here but the flow layers of `flowView`, projected through this camera.
  *
  * What is to scale: see {@link axonometricCamera}. Deterministic in `(state, options, analysis)`. Expensive: progress and cancellation go through the checkpoints of the generator ({@link Checkpoint}), driven by `depict(..., control)` or `depictAsync`.
@@ -30,9 +31,9 @@ import { ViewMissingError, type AxonometricCamera } from "../🔭️views/🟦�
 import type { Checkpoint } from "../⏳️steps/🟦️.ts";
 import { type Soup, type Part, poseSoup, surfacesAt } from "./🧱️mesh/🟦️.ts";
 import { modeOf } from "../../🔗️contracts/🟦️.ts";
-import { type Candidate, edgesOf, joinsOf, seamsOf, subtractIntervals } from "./🧭️edges/🟦️.ts";
+import { type Candidate, joinFinder, partEdges, seamsOf, subtractIntervals, trianglesOf } from "./🧭️edges/🟦️.ts";
 import { type Path, chainOf, unionOf } from "./🖇️stitch/🟦️.ts";
-import { Visibility, toleranceOf } from "./📐️visibility/🟦️.ts";
+import { Polygons, Visibility, toleranceOf } from "./📐️visibility/🟦️.ts";
 import { bandOf, shaded } from "./🌗️shading/🟦️.ts";
 
 export { qualityAt, CHORD_PAPER_MM } from "./🧱️mesh/🟦️.ts";
@@ -143,7 +144,7 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
   );
 
   yield { done: 0, total: PERMILLE, label: LABELS.pose };
-  const soup: Soup = poseSoup(asset, frame, slots.map, denominator, mode);
+  const soup: Soup = poseSoup(asset, frame, slots.map, denominator, mode, camera.normalisation);
   const parts = soup.parts;
   const pens = source.pens;
   const drawn = parts.map((p) => p.kind === "glyph" || style !== undefined || pens[p.role] !== null);
@@ -183,8 +184,8 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
   }
 
   let bottom = Infinity, top = -Infinity;
-  for (const p of parts) {
-    if (p.kind !== "solid" || !drawn[parts.indexOf(p)]) continue;
+  for (const [index, p] of parts.entries()) {
+    if (p.kind !== "solid" || !drawn[index]) continue;
     for (let t = p.first; t < p.first + p.count; t++) for (let c = 0; c < 3; c++) {
       const y = soup.vertices[3 * soup.indices[3 * t + c]! + 1]!;
       bottom = Math.min(bottom, y);
@@ -193,25 +194,35 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
   }
 
   const banded = view.endsWith("-solid") && options.shading !== "flat" && (style === undefined || style.look.shading === "lit");
-  const pieces: Map<number, Map<number, number[][]>> = new Map();
+  const pieces: Map<number, Map<number, Path[]>> = new Map();
+  const pools: readonly Polygons[] = [new Polygons(), new Polygons(), new Polygons(), new Polygons()];
+  let open = -1;
+  const merge = (): void => {
+    for (const [band, pool] of pools.entries()) {
+      if (pool.count === 0) continue;
+      (pieces.get(open) ?? pieces.set(open, new Map()).get(open)!).set(band, unionOf(pool, QUANTUM));
+      pool.clear();
+    }
+  };
   for (let start = 0; vis !== null && start < triangleCount; start += STEP) {
     yield { done: Math.round(100 + (500 * start) / Math.max(1, triangleCount)), total: PERMILLE, label: LABELS.surfaces };
     for (let t = start; t < Math.min(triangleCount, start + STEP); t++) {
       const part = soup.part[t]!;
+      if (part !== open) {
+        merge();
+        open = part;
+      }
       if (!drawn[part] || !vis.isLive(t)) continue;
-      const fragments = vis.fragments(t);
-      if (fragments.length === 0) continue;
       let band = BANDS_TOP;
       if (banded && parts[part]!.kind === "solid" && !glazing[part]) {
         const a = soup.indices[3 * t]! * 3, b = soup.indices[3 * t + 1]! * 3, c = soup.indices[3 * t + 2]! * 3;
         const ux = vertices[b]! - vertices[a]!, uy = vertices[b + 1]! - vertices[a + 1]!, uz = vertices[b + 2]! - vertices[a + 2]!, wx = vertices[c]! - vertices[a]!, wy = vertices[c + 1]! - vertices[a + 1]!, wz = vertices[c + 2]! - vertices[a + 2]!;
         band = bandOf(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx);
       }
-      const byBand = pieces.get(part) ?? pieces.set(part, new Map()).get(part)!;
-      const list = byBand.get(band) ?? byBand.set(band, []).get(band)!;
-      list.push(...fragments);
+      vis.fragmentsInto(t, pools[band]!);
     }
   }
+  merge();
 
   const prepared = new Map<number, Prepared>();
   const parents = new Map(asset.rig.bones.map((b) => [b.id, b.parent]));
@@ -275,7 +286,7 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
     }
     if (base === null) continue;
     for (const band of [...byBand.keys()].sort((a, b) => a - b)) {
-      const rings = unionOf(byBand.get(band)!, QUANTUM);
+      const rings = byBand.get(band)!;
       if (rings.length === 0) continue;
       const fill: Fill = banded && p.kind === "solid" && !glazing[part] ? { ...base, color: shaded(base.color, band) } : base;
       const commands: PathCommand[] = rings.flatMap((ring) => commandsOf(pointsOf(ring, toPaper), true));
@@ -293,7 +304,6 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
   yield { done: 600, total: PERMILLE, label: LABELS.lines };
   const multiplier = view.endsWith("-line") ? 1 : view.endsWith("-solid") ? (style === undefined ? (denominator <= 100 ? 0.5 : 0) : outline === undefined ? 0 : 1) : 0.5;
   const include = (part: number): boolean => drawn[part] === true && (parts[part]!.kind === "solid" || figure.glyphEdges === true);
-  const candidates: Candidate[] = vis === null || multiplier === 0 ? [] : [...edgesOf({ vertices, indices: soup.indices, part: soup.part }, include), ...joinsOf({ vertices, indices: soup.indices, part: soup.part }, include, parts.length)];
   const groups = new Map<string, { id: string; layer: LayerId; widthMm: number; segments: Segment[]; bone: Slug | null }>();
   const penOf = (part: number): number => {
     if (parts[part]!.kind === "glyph") return GLYPH_PEN_MM;
@@ -302,19 +312,43 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
   };
   const group = (key: string, id: string, layer: LayerId, widthMm: number, bone: Slug | null): Segment[] => (groups.get(key) ?? groups.set(key, { id, layer, widthMm, segments: [], bone }).get(key)!).segments;
   const surfaceOf = (part: number): string | null => prepared.get(part)?.surface ?? null;
-  const seams = candidates.length > 0 && paints.size > 0 ? seamsOf({ vertices, indices: soup.indices, part: soup.part }, surfaceOf) : null;
-  for (let i = 0; vis !== null && i < candidates.length; i++) {
-    if (i % STEP === 0) yield { done: Math.round(600 + (300 * i) / Math.max(1, candidates.length)), total: PERMILLE, label: LABELS.lines };
-    const c = candidates[i]!;
-    const seen = vis.visible(c.a, c.b, new Set(c.triangles));
-    const intervals = seams === null || seen.length === 0 ? seen : subtractIntervals(seen, seams(c));
-    if (intervals.length === 0) continue;
+  let seams: ReturnType<typeof seamsOf> | null = null;
+  const mesh = { vertices, indices: soup.indices, part: soup.part };
+  const stroke = (c: Candidate): void => {
+    const seen = vis!.visible(c.a, c.b, c.triangles);
+    if (seen.length === 0) return;
+    if (paints.size > 0) seams ??= seamsOf(mesh, surfaceOf);
+    const intervals = seams === null ? seen : subtractIntervals(seen, seams(c));
+    if (intervals.length === 0) return;
     let owner = c.part;
     if (c.kind === "join") owner = penOf(c.part) <= penOf(c.other) ? c.part : c.other;
     const p = parts[owner]!;
     const key = c.kind === "join" ? `join:${parts[c.part]!.id}:${parts[c.other]!.id}` : `edge:${p.id}`;
     const target = group(key, key, p.kind === "glyph" ? "forces" : layerOf(p.role), penOf(owner) * multiplier, p.bone);
     for (const [t0, t1] of intervals) target.push([c.a[0] + (c.b[0] - c.a[0]) * t0, c.a[1] + (c.b[1] - c.a[1]) * t0, c.a[0] + (c.b[0] - c.a[0]) * t1, c.a[1] + (c.b[1] - c.a[1]) * t1]);
+  };
+  if (vis !== null && multiplier !== 0) {
+    let since = STEP;
+    for (const [part, triangles] of trianglesOf(mesh, include)) {
+      if (since >= STEP) {
+        since = 0;
+        yield { done: Math.round(600 + (150 * part) / parts.length), total: PERMILLE, label: LABELS.lines };
+      }
+      const made = parts[part]!;
+      for (const candidate of partEdges(mesh, part, triangles, made.kind === "solid" && made.solid?.kind === "loft")) stroke(candidate);
+      since += triangles.length;
+    }
+    const joins = joinFinder(mesh, include, parts.length);
+    for (let i = 0; i < parts.length; i++)
+      for (const j of joins.from(i)) {
+        if (since >= STEP) {
+          since = 0;
+          yield { done: Math.round(750 + (150 * i) / parts.length), total: PERMILLE, label: LABELS.lines };
+        }
+        const found = joins.between(i, j);
+        for (const candidate of found) stroke(candidate);
+        since += found.length + 1;
+      }
   }
   for (const key of [...groups.keys()].sort()) {
     const g = groups.get(key)!;

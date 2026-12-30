@@ -1,0 +1,172 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+@@ -745,7 +745,7 @@
+  return {admit:true,finished:holdHostGrantV1(options,grant,sample,request,directory,pid,body,publisher)};
+ }
+ 
+-/** 🔐️ Holds one admitted grant while its body runs: heartbeats what the process tree holds, lends the reservation while the process only waits in a queue, gives the reservation back when the body ends (or keeps it parked when the body failed in a way a restart cures and the caller says so). An adopted grant carries the plan its owner admitted. A run that marks its phases (`markHostCapacityPhaseV1`) is cut into phase segments by the readings it was observed at, and its reservation follows the `resize` port at each boundary; a grant in its `rebuild` phase counts in full and lends the unused part of it to the workers that name it for as long as a grant may live (`wait.staleMilliseconds`, not only for the learned time to peak: a graph refresh of many waves runs for hours), so the farm workers of a build always fit inside its grant and a second rebuild of that size is not admitted beside it unless it fits physically; the segments go to `learn`. A quiet grant whose tree holds more than its quiet reservation grows as if an executor had asked: work runs that no executor announced (the executors, which wait for the growth, are the planner, a graph rebuild and the birth of every Bazel action that really runs); the run goes on meanwhile and is learned as executed. */
++/** 🔐️ Holds one admitted grant while its body runs: heartbeats what the process tree holds, lends the reservation while the process only waits in a queue, gives the reservation back when the body ends (or keeps it parked when the body failed in a way a restart cures and the caller says so). An adopted grant carries the plan its owner admitted. A run that marks its phases (`markHostCapacityPhaseV1`) is cut into phase segments by the readings it was observed at, and its reservation follows the `resize` port at each boundary; a grant in its `rebuild` phase counts in full and lends the unused part of it to the workers that name it for as long as a grant may live (`wait.staleMilliseconds`, not only for the learned time to peak: a graph refresh of many waves runs for hours), so the farm workers of a build always fit inside its grant and a second rebuild of that size is not admitted beside it unless it fits physically; the segments go to `learn`. A heartbeat whose observation fails on a grant that was measured before marks it `footprintUnknown`, so it counts in full until the next measurement, as the Rust holder does: a stale reading never keeps a charge down. A quiet grant whose tree holds more than its quiet reservation grows as if an executor had asked: work runs that no executor announced (the executors, which wait for the growth, are the planner, a graph rebuild and the birth of every Bazel action that really runs); the run goes on meanwhile and is learned as executed. */
+ async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1,admittedHost:HostSampleV1|undefined,request:HostRequestV1,directory:string,pid:number,body:(handle:HostCapacityHandleV1)=>Promise<T>,publisher=pid):Promise<T>{
+  const policy=options.policy,now=options.now??realHostScheduleV1.now,environment=options.environment??process.env,path=grantPath(directory,held.id),adopted=admittedHost===undefined,carried=adopted?readHostCapacityPlanV1(environment):undefined;
+  if(!adopted&&policy.wait.strayGrantMilliseconds!==undefined)sweepStrayHostGrantFilesV1(directory,policy.wait.strayGrantMilliseconds,now());
+@@ -792,12 +792,17 @@
+   return{lowSinceMs:lowSince,...bareSince===undefined?{}:{childlessSinceMs:bareSince}};
+  };
+  let observationSequence=0,publishedObservation=0;
++ const blind=(sequence:number):void=>{
++  if(!holding||sequence<=publishedObservation||typeof state.observedMegabytes!=="number")return;
++  publishedObservation=sequence;lowSince=undefined;bareSince=undefined;
++  if(state.footprintUnknown!==true)publish({...state,footprintUnknown:true});
++ };
+  const heartbeat=(tag:HostPhaseV1|undefined=phase)=>{
+   if(!holding)return;
+   try{const time=new Date();utimesSync(path,time,time);}catch{}
+   try{const cached=(readJson(join(directory,"sample.json")) as {host?:unknown}|undefined)?.host;if(isHostCapacityV1("Host",cached)&&now()-(cached as HostSampleV1).atMs<=2*policy.wait.heartbeatMilliseconds&&hostUnderPressureV1(policy,cached as HostSampleV1))pressured=true;}catch{}
+   const sequence=++observationSequence;
+-  void observeAll().then(sample=>{if(holding&&sample!==null&&sequence>publishedObservation){const {observed,observedTree}=sample;publishedObservation=sequence;const at=now(),window=policy.memory.elastic?.riseWindowMilliseconds??0,steepest=():number=>rises.reduce((most,[,step])=>Math.max(most,step),0),ask=growable||adopted||upgrading||growing||rebuilding||state.rebuildBookedAtMs!==undefined||regrowing!==undefined?undefined:hostRegrowMegabytesV1(policy,{...state,peakMegabytes:peak,observations:count,riseMegabytes:steepest()},observed,at);if(previousObserved!==undefined&&observed>previousObserved)rises.push([at,observed-previousObserved]);previousObserved=observed;rises=rises.filter(([when])=>at-when<=window);if(regrowing!==undefined&&observed<regrowing.from)regrowing.abort.abort();peak=Math.max(peak,observed);count++;const step=observed-mean;mean+=step/count;squares+=step*(observed-mean);marks.push([activeAt(now()),observed,tag]);if(marks.length>protocol.maximumPeakMarks)marks=marks.filter((_,index)=>index%2===0||index===marks.length-1);publish({...state,observedMegabytes:observed});const clocks=idleClocks(observed,at),used=(options.cpuMicroseconds??(()=>{const cpu=process.cpuUsage();return cpu.user+cpu.system;}))(),busy=cpuMark===undefined||(used-cpuMark.used)*10000>=(at-cpuMark.at)*1000*(policy.memory.idle?.ownBusyBasisPoints??1000);cpuMark={at,used};if(!busy&&state.quiet!==true&&reclaimHostGrantV1(policy,{...state,observedMegabytes:observed,...clocks} as HostGrantV1,at)==="idle"){try{(options.write??(line=>process.stderr.write(line+"\n")))(formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"grantReleased",{id:held.id,operation:state.operation,reserved:state.reservedMegabytes,observed,idle:Math.round((at-(clocks.lowSinceMs??at))/1000)}));}catch{}cleanup();return;}try{writeJson(statsPath(directory,held.id),{peakMegabytes:peak,observations:count,deviationMegabytes:count>1?Math.ceil(Math.sqrt(squares/(count-1))):0,riseMegabytes:steepest(),...clocks,...observedTree===undefined?{}:{observedTree}});}catch{}if(ask!==undefined)regrow(ask,observed);if(quiet&&options.quietUpgradeRequiresRequest!==true&&state.quiet===true&&observed>state.reservedMegabytes)outgrown=true;}}).catch(()=>undefined);
++  void observeAll().catch(()=>null).then(sample=>{if(sample===null){blind(sequence);return;}if(holding&&sequence>publishedObservation){const {observed,observedTree}=sample;publishedObservation=sequence;const at=now(),window=policy.memory.elastic?.riseWindowMilliseconds??0,steepest=():number=>rises.reduce((most,[,step])=>Math.max(most,step),0),ask=growable||adopted||upgrading||growing||rebuilding||state.rebuildBookedAtMs!==undefined||regrowing!==undefined?undefined:hostRegrowMegabytesV1(policy,{...state,peakMegabytes:peak,observations:count,riseMegabytes:steepest()},observed,at);if(previousObserved!==undefined&&observed>previousObserved)rises.push([at,observed-previousObserved]);previousObserved=observed;rises=rises.filter(([when])=>at-when<=window);if(regrowing!==undefined&&observed<regrowing.from)regrowing.abort.abort();peak=Math.max(peak,observed);count++;const step=observed-mean;mean+=step/count;squares+=step*(observed-mean);marks.push([activeAt(now()),observed,tag]);if(marks.length>protocol.maximumPeakMarks)marks=marks.filter((_,index)=>index%2===0||index===marks.length-1);{const{footprintUnknown:_,...known}=state;publish({...known,observedMegabytes:observed});}const clocks=idleClocks(observed,at),used=(options.cpuMicroseconds??(()=>{const cpu=process.cpuUsage();return cpu.user+cpu.system;}))(),busy=cpuMark===undefined||(used-cpuMark.used)*10000>=(at-cpuMark.at)*1000*(policy.memory.idle?.ownBusyBasisPoints??1000);cpuMark={at,used};if(!busy&&state.quiet!==true&&reclaimHostGrantV1(policy,{...state,observedMegabytes:observed,...clocks} as HostGrantV1,at)==="idle"){try{(options.write??(line=>process.stderr.write(line+"\n")))(formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"grantReleased",{id:held.id,operation:state.operation,reserved:state.reservedMegabytes,observed,idle:Math.round((at-(clocks.lowSinceMs??at))/1000)}));}catch{}cleanup();return;}try{writeJson(statsPath(directory,held.id),{peakMegabytes:peak,observations:count,deviationMegabytes:count>1?Math.ceil(Math.sqrt(squares/(count-1))):0,riseMegabytes:steepest(),...clocks,...observedTree===undefined?{}:{observedTree}});}catch{}if(ask!==undefined)regrow(ask,observed);if(quiet&&options.quietUpgradeRequiresRequest!==true&&state.quiet===true&&observed>state.reservedMegabytes)outgrown=true;}}).catch(()=>undefined);
+  };
+  const enter=(next:HostPhaseV1):void=>{
+   if(next!=="rebuild"&&state.rebuildBookedAtMs!==undefined&&rebuildRequests().length>0){deferredPhase=next;return;}
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -761,7 +761,7 @@
+ 
+ /** 💳️ The memory a grant commits against the admission budget. */
+ export function committedHostMegabytesV1(policy:HostCapacityPolicyV1,grant:HostGrantV1,nowMs:number,reservation?:number,resident:number|null=grant.observedMegabytes):number{
+- if(grant.footprintUnknown===true)return grant.reservedMegabytes;
++ if(grant.footprintUnknown===true)return Math.max(grant.reservedMegabytes,resident??0);
+  const ramping=grant.quiet!==true&&nowMs-(grant.resumedAtMs??grant.admittedAtMs)<(grant.rampMilliseconds??policy.memory.rampMilliseconds),retained=retainsHostReservationV1(grant);
+  const booked=reservation??(retained?chargedHostMegabytesV1(policy,grant,nowMs):ramping?keptHostMegabytesV1(policy,grant,nowMs):unitPeakHostMegabytesV1(policy,grant));
+  return retained||ramping?Math.max(booked,resident??0):Math.max(resident??unobservedHostMegabytesV1(policy,grant,nowMs)??grant.reservedMegabytes,unitPeakHostMegabytesV1(policy,grant));
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎈️unadmitted-charge/🔣️.json
+@@ -0,0 +1,18 @@
++{
++ "memory":{"rampMilliseconds":60000,"rampLookaheadMilliseconds":30000,"rampIdleAfterMilliseconds":30000,"rampIdleObservedBasisPoints":2500,"rampIdleKeepMegabytes":1024,"rampIdleKeepBasisPoints":15000,"settledAfterMilliseconds":900000,"settledKeepBasisPoints":15000,"retainedKeepMegabytes":256,"retainedKeepBasisPoints":12500,"elastic":{"warmupMilliseconds":60000,"convergeMilliseconds":60000,"minimumObservations":3,"marginMinimumMegabytes":256,"riseFactor":2,"riseWindowMilliseconds":300000,"curveKeepBasisPoints":2500,"regrowBasisPoints":10000,"classKeepBasisPoints":1500,"planPeakKeepBasisPoints":8000},"unobserved":{"afterMilliseconds":300000,"keepMegabytes":1024,"keepBasisPoints":2500},"idle":{"afterMilliseconds":600000,"childlessAfterMilliseconds":120000,"observedBasisPoints":4000,"releaseBasisPoints":5000,"keepMegabytes":512,"keepBasisPoints":20000,"serviceKeepMegabytes":64,"adoptedAfterMilliseconds":30000}},
++ "cases":[
++  {"name":"a claim ten seconds old is charged its whole booking while it ramps","ageMilliseconds":10000,"lowAgeMilliseconds":10000,"grant":{"operation":"unadmitted-run","priority":"lent","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":88},"charged":1024,"committed":1024,"unrealized":595},
++  {"name":"a claim that holds little is charged twice what it holds after thirty seconds","ageMilliseconds":40000,"lowAgeMilliseconds":40000,"grant":{"operation":"unadmitted-run","priority":"lent","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":88,"peakMegabytes":88,"riseMegabytes":0,"observations":3},"charged":176,"committed":176,"unrealized":88},
++  {"name":"a resident server of eleven hours is charged twice what it holds, not its booking","ageMilliseconds":40000000,"lowAgeMilliseconds":40000000,"grant":{"operation":"unadmitted-run","priority":"lent","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":88,"peakMegabytes":177,"riseMegabytes":19,"observations":2697},"charged":176,"committed":176,"unrealized":88},
++  {"name":"a resident server that grows is charged its resident memory and the settled margin at the next heartbeat","ageMilliseconds":40000000,"lowAgeMilliseconds":40000000,"grant":{"operation":"unadmitted-run","priority":"lent","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":500,"peakMegabytes":500,"riseMegabytes":412,"observations":2697},"charged":756,"committed":756,"unrealized":256},
++  {"name":"a tree that grows past its booking is charged what is resident","ageMilliseconds":40000000,"lowAgeMilliseconds":null,"grant":{"operation":"unadmitted-run","priority":"lent","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":1800,"peakMegabytes":1800,"riseMegabytes":1712,"observations":2697},"charged":1024,"committed":1800,"unrealized":0},
++  {"name":"a busy claim is charged what it holds and the elastic margin once that has converged","ageMilliseconds":170000,"lowAgeMilliseconds":null,"grant":{"operation":"unadmitted-run","priority":"lent","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":476,"peakMegabytes":499,"riseMegabytes":43,"observations":10},"charged":732,"committed":732,"unrealized":256},
++  {"name":"the elastic charge of a busy claim converges from its booking over a minute","ageMilliseconds":90000,"lowAgeMilliseconds":null,"grant":{"operation":"unadmitted-run","priority":"lent","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":476,"peakMegabytes":476,"riseMegabytes":43,"observations":6},"charged":878,"committed":878,"unrealized":402},
++  {"name":"two measurements are no peak yet, so the booking stays charged","ageMilliseconds":170000,"lowAgeMilliseconds":null,"grant":{"operation":"unadmitted-run","priority":"lent","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":476,"peakMegabytes":476,"riseMegabytes":43,"observations":2},"charged":1024,"committed":1024,"unrealized":548},
++  {"name":"a claim never measured is charged its booking while young","ageMilliseconds":10000,"lowAgeMilliseconds":null,"grant":{"operation":"unadmitted-run","priority":"lent","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":null},"charged":1024,"committed":1024,"unrealized":683},
++  {"name":"a claim never measured keeps the booking after the unobserved window","ageMilliseconds":600000,"lowAgeMilliseconds":null,"grant":{"operation":"unadmitted-run","priority":"lent","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":null},"charged":1024,"committed":1024,"unrealized":1024},
++  {"name":"an unreadable tree keeps the whole booking however long it held little","ageMilliseconds":40000000,"lowAgeMilliseconds":40000000,"grant":{"operation":"unadmitted-run","priority":"lent","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":88,"peakMegabytes":177,"riseMegabytes":19,"observations":2697,"footprintUnknown":true},"charged":1024,"committed":1024,"unrealized":1024},
++  {"name":"an unreadable tree last seen above its booking is charged that much","ageMilliseconds":40000000,"lowAgeMilliseconds":null,"grant":{"operation":"unadmitted-run","priority":"lent","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":1800,"footprintUnknown":true},"charged":1024,"committed":1800,"unrealized":1024},
++  {"name":"an admitted command that cannot be read keeps its reservation","ageMilliseconds":40000000,"lowAgeMilliseconds":null,"grant":{"operation":"command","priority":"lent","retainReservation":true,"reservedMegabytes":3000,"observedMegabytes":100,"footprintUnknown":true},"charged":3000,"committed":3000,"unrealized":3000}
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎈️unadmitted-charge/🐍️.py
+@@ -0,0 +1,44 @@
++"""🐍️ Independent oracle: recomputes the charge, the committed and the not yet resident memory of every case."""
++import json
++import math
++import pathlib
++
++corpus = json.loads(pathlib.Path(__file__).with_name("🔣️.json").read_text(encoding="utf-8"))
++memory = corpus["memory"]
++
++
++def part(value, basis):
++    return math.ceil(value * basis / 10000)
++
++
++def charged(grant, age, low):
++    booked, held = grant["reservedMegabytes"], grant["observedMegabytes"]
++    if grant.get("footprintUnknown"):
++        return booked
++    found = [booked]
++    if held and age >= memory["settledAfterMilliseconds"]:
++        found.append(max(part(held, memory["retainedKeepBasisPoints"]), held + memory["retainedKeepMegabytes"]))
++    elastic = memory["elastic"]
++    since = age - elastic["warmupMilliseconds"]
++    if "peakMegabytes" in grant and grant["observations"] >= elastic["minimumObservations"] and since >= 0:
++        margin = max(elastic["marginMinimumMegabytes"], elastic["riseFactor"] * grant["riseMegabytes"])
++        span = elastic["convergeMilliseconds"]
++        found.append(booked - (booked - min(booked, held + margin)) * min(since, span) // span)
++    idle = memory["idle"]
++    if held is not None and low is not None and low >= idle["adoptedAfterMilliseconds"] and held * 10000 < booked * idle["releaseBasisPoints"]:
++        found.append(max(idle["serviceKeepMegabytes"], part(held, idle["keepBasisPoints"])))
++    blind = memory["unobserved"]
++    if held is None and age >= blind["afterMilliseconds"]:
++        found.append(max(blind["keepMegabytes"], part(booked, blind["keepBasisPoints"])))
++    return min(found)
++
++
++for case in corpus["cases"]:
++    grant, age = case["grant"], case["ageMilliseconds"]
++    booked, held = grant["reservedMegabytes"], grant["observedMegabytes"] or 0
++    charge = charged(grant, age, case["lowAgeMilliseconds"])
++    unrealized = booked if grant.get("footprintUnknown") else max(0, charge - held)
++    if age < memory["rampMilliseconds"] and not grant.get("footprintUnknown"):
++        ahead = min(age + memory["rampLookaheadMilliseconds"], memory["rampMilliseconds"])
++        unrealized = min(unrealized, max(0, math.ceil(charge * ahead / memory["rampMilliseconds"]) - held))
++    print(json.dumps([charge, max(charge, held), unrealized]))
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎈️unadmitted-charge/🟦️.ts
+@@ -0,0 +1,60 @@
++/** 🎈️ Contract: a tree the warden booked without being asked is charged its booking only while it ramps or cannot be read; then what it holds and a margin, never below what is resident.
++ * @see ./🔣️.json
++ * @see ./🐍️.py
++ * @see ../../📏️decision/🟦️.ts `hostChargeViewV1` */
++import {afterAll,expect,test} from "bun:test";
++import {mkdtempSync,readFileSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {setTimeout as sleep} from "node:timers/promises";
++import {fileURLToPath} from "node:url";
++import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
++import {hostChargeViewV1,newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,type HostGrantV1,type HostSampleV1} from "../../🟦️.ts";
++import decisionFixture from "../🧫️fixtures/🔣️.json";
++import corpus from "./🔣️.json";
++
++const now=1_000_000_000,shipped=readHostCapacityPolicyV1(buildPolicy.hostCapacity);
++const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
++const roots:string[]=[];
++afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
++
++test("the shipped policy is the policy of the language-agnostic cases",()=>{
++ for(const[key,value]of Object.entries(corpus.memory))expect(shipped.memory[key as keyof typeof shipped.memory]).toEqual(value as never);
++});
++
++test("every case is charged as the hand-written answer and the independent Python oracle say",()=>{
++ const done=Bun.spawnSync([testPythonV1()??Bun.which("python3")??"python3","-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))]);
++ expect(done.stderr.toString()).toBe("");
++ const oracle=done.stdout.toString().trim().split("\n").map(line=>JSON.parse(line) as number[]);
++ expect(oracle).toEqual(corpus.cases.map(row=>[row.charged,row.committed,row.unrealized]));
++ for(const row of corpus.cases){
++  const grant={id:"claim",jobs:1,cpu:1,pid:2,startMs:1,bootAtMs:1,...row.grant,admittedAtMs:now-row.ageMilliseconds,...row.lowAgeMilliseconds===null?{}:{lowSinceMs:now-row.lowAgeMilliseconds}} as unknown as HostGrantV1;
++  const view=hostChargeViewV1(shipped,host(),[grant],now);
++  expect([row.name,view.reservationOf(grant),view.committedOf(grant),view.unrealizedOf(grant)]).toEqual([row.name,row.charged,row.committed,row.unrealized]);
++ }
++});
++
++const fast=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
++const held=async(observe:()=>Promise<number|null>,seen:(row:()=>HostGrantV1)=>Promise<void>):Promise<void>=>{
++ const directory=mkdtempSync(join(tmpdir(),"hu-")),id=newHostCapacityIdV1();roots.push(directory);
++ await withHostCapacityV1({directory,policy:fast,observe,request:{id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:2000,perJobMegabytes:0,cpuPerJob:1,retainReservation:true},control:{signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined},environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:host(),swappedOutMegabytes:0})},async()=>seen(()=>JSON.parse(readFileSync(join(directory,"grants",`${id}.json`),"utf8")) as HostGrantV1));
++};
++const until=async(met:()=>boolean):Promise<boolean>=>{for(let round=0;round<200&&!met();round++)await sleep(10);return met();};
++
++test("a measured grant whose observation fails counts in full until it is measured again",async()=>{
++ for(const failure of[async():Promise<number|null>=>null,async():Promise<number|null>=>{throw Error("unreadable");}]){
++  let answer:()=>Promise<number|null>=async()=>300;
++  await held(()=>answer(),async row=>{
++   expect(await until(()=>row().observedMegabytes===300)).toBe(true);
++   answer=failure;
++   expect(await until(()=>row().footprintUnknown===true)).toBe(true);
++   answer=async()=>310;
++   expect(await until(()=>row().observedMegabytes===310&&row().footprintUnknown===undefined)).toBe(true);
++  });
++ }
++});
++
++test("a grant that was never measured is not marked unreadable",async()=>{
++ await held(async()=>null,async row=>{await sleep(120);expect(row().footprintUnknown).toBeUndefined();});
++});

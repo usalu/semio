@@ -1,0 +1,14 @@
+{
+  "test": "a_finished_gesture_is_one_history_row_and_a_cancelled_one_leaves_nothing",
+  "assertionAnchors": [
+    "an open and cancelled outline writes nothing",
+    "a swept rectangle is a zone with four walls, floor and roof",
+    "one gesture, one row",
+    "one typed window, one row",
+    "volume_m3, 60.0",
+    "vertices_m.len(), 4",
+    "close(app);"
+  ],
+  "paidActionAnchor": "settle_registered_typed_operation",
+  "target": "direct_editing_law"
+}

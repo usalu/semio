@@ -1,0 +1,37 @@
+[
+  {
+    "name": "old answer from another pane of this app",
+    "scope": "same",
+    "answer": 10,
+    "choice": 11,
+    "changed": false
+  },
+  {
+    "name": "choice acknowledgement",
+    "scope": "same",
+    "answer": 11,
+    "choice": 11,
+    "changed": true
+  },
+  {
+    "name": "later answer",
+    "scope": "same",
+    "answer": 12,
+    "choice": 11,
+    "changed": true
+  },
+  {
+    "name": "answer for a separate app instance",
+    "scope": "other",
+    "answer": 10,
+    "choice": 11,
+    "changed": true
+  },
+  {
+    "name": "unsolicited answer without an input sequence",
+    "scope": "same",
+    "answer": null,
+    "choice": 11,
+    "changed": true
+  }
+]

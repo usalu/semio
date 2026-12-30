@@ -1,0 +1,29 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🪟️open-window-effect/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🪟️open-window-effect/🟦️.ts
+@@ -43,5 +43,6 @@
+     baseSession,
+     applyDeferredResponse,
+     effectOwner,
++    showRefusal: (message) => core.showTransientNoticeRef.current(message, "error", "shell.dispatch-refused"),
+   });
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🪟️open-window-effect/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,17 @@
++/** 🪟️ Law: the seeding action of an opened window can tell the person that it was refused. */
++import { expect, test, vi } from "vitest";
++
++const seeded = vi.hoisted(() => ({ calls: [] as { showRefusal: (message: string) => void }[] }));
++vi.mock("../../🔁️dispatch-media-and-extension-effects/🟦️.ts", () => ({ applyDispatchActionEffect: (input: { showRefusal: (message: string) => void }) => void seeded.calls.push(input) }));
++vi.mock("../../../🖱️shell-actions/🧭️input-funnel/🎯️focus-window/🟦️.ts", () => ({ applyFocusWindowV1: () => ({ outcome: "raised", windowId: "w", guestWindowId: "w", windowKindId: "k" }) }));
++vi.mock("../../../🎯️focus-window/🟦️.ts", () => ({ openWindowRequestV1: () => ({ windowKindId: "k", seed: { action: "a", args: {} } }), openWindowSeedArgsV1: () => ({}) }));
++
++test("a refused seeding dispatch reaches the person as a notice", async () => {
++  const { applyOpenWindowEffect } = await import("../🟦️.ts");
++  const notice = vi.fn();
++  const session = { pluginId: "p", instanceId: 1 };
++  const core = { hostMode: false, sessionRef: { current: session }, showTransientNoticeRef: { current: notice } };
++  applyOpenWindowEffect({ core, effect: { openWindow: { req: 1, kind: "k", params: {} } }, baseSession: session, applyDeferredResponse: async () => {}, effectOwner: {} } as unknown as Parameters<typeof applyOpenWindowEffect>[0]);
++  seeded.calls[0]!.showRefusal("refused");
++  expect(notice).toHaveBeenCalledExactlyOnceWith("refused", "error", "shell.dispatch-refused");
++});

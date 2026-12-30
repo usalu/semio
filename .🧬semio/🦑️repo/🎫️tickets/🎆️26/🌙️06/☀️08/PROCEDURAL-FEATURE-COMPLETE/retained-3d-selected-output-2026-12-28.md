@@ -1,0 +1,11 @@
+# Retained 3D selected output custody
+
+The selected-widget module now exports SelectedWidgetOutput. It quotes and allocates one exact vector for the declared count, accepts one existing cloned Widget per funded turn, and transfers the vector only when complete. It retains Widget IDs and order. The incomplete vector moves into ControlledRetirement on a separately funded close turn; demand, computational work, original-birth, original-loan and recovery paths forward to that owner. This is a custody component for the captured selected-widget seam, not a Duplicate implementation or an atomic graph edit.
+
+The neutral selected-custody fixture covers empty output, repeated and out-of-order selections, full transfer and partial cancellation. Five cases passed against graphlib. The Rust parser accepted both changed Rust files. This is syntax and independent fixture validation only: production Rust type checking and funded behavioral tests have not run. Native compiler capacity was reserved for Draw. The repository formatter failed to launch because the pinned Prettier is missing (run 20261228T043843384Z-32337-ncmc0x).
+
+## Captured sequence connection
+
+SelectedWidgetSequence now owns the captured field clone, exact output and one paid pending Widget slot. It reserves a nested clone turn and pending-slot Work, only permits retarget after the previous row was admitted, validates the captured revision before output admission and publication, and restores a pending row to the clone on a funded cancellation turn. The two contained owners remain separately exposed for their established paid close, original-birth and recovery protocols after cancellation. Selection indices are supplied one at a time by the caller, preserving the original read and Widget IDs. Empty selection is handled without this sequence owner.
+
+A native funded collector law now consumes the production neutral fixture and uses the existing original Source-turn test driver. It checks denied allocation, admission and transfer grants, ordered identity, and incomplete controlled retirement. Its Rust syntax and the production fixture graphlib oracle pass. It has not been compiled or run; it does not yet test the connected sequence against a live captured Store issuer. The atomic graph edit, index and ID discovery, wiring and placement remain outside this slice.

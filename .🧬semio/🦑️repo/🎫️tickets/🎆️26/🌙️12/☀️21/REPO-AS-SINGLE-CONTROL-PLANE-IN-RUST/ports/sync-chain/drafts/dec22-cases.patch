@@ -1,0 +1,570 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🕔️dec22/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🕔️dec22/🧬️schema/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🕔️dec22/🧬️schema/🔣️.json
+@@ -0,0 +1,28 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "definitions": {
++    "Dec22Change": {
++      "description": "EN: consecutive paths with one kind of head (`t01..t05` is five paths). `head` as in `ForeignHoldChange`; `takes` marks the paths the content check sees as taking work back. DE: aufeinanderfolgende Pfade mit gleichartigem Stand (`t01..t05` sind fünf Pfade). `head` wie in `ForeignHoldChange`; `takes` markiert die Pfade, die die Inhaltsprüfung als zurückgenommene Arbeit erkennt.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["paths", "head"],
++      "properties": {"paths": {"type": "string"}, "head": {"type": "string"}, "takes": {"type": "boolean"}, "set": {"type": "string"}}
++    },
++    "Dec22Step": {
++      "description": "EN: one publish round, or the release of a person. `alone` counts the files the content check alone would publish over the work of another machine, `applied` the same with both rules, `published` every published file. DE: eine Veröffentlichungsrunde oder die Freigabe einer Person. `alone` zählt die Dateien, die die Inhaltsprüfung allein über die Arbeit eines anderen Rechners schreiben würde, `applied` dasselbe mit beiden Regeln, `published` jede veröffentlichte Datei.",
++      "oneOf": [
++        {"type": "object", "additionalProperties": false, "required": ["nowMs", "changes", "alone", "applied", "published"], "properties": {"nowMs": {"type": "integer", "minimum": 0}, "changes": {"type": "array", "items": {"$ref": "#/definitions/Dec22Change"}}, "alone": {"type": "integer", "minimum": 0}, "applied": {"type": "integer", "minimum": 0}, "published": {"type": "integer", "minimum": 0}}},
++        {"type": "object", "additionalProperties": false, "required": ["release", "why"], "properties": {"release": {"enum": ["take-back", "foreign"]}, "why": {"type": "string", "minLength": 1}}}
++      ]
++    },
++    "Dec22Fixture": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["origin", "cases"],
++      "properties": {
++        "origin": {"type": "string"},
++        "cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "steps"], "properties": {"name": {"type": "string"}, "steps": {"type": "array", "items": {"$ref": "#/definitions/Dec22Step"}}}}}
++      }
++    }
++  }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🕔️dec22/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🕔️dec22/🧪️tests/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🕔️dec22/🧪️tests/🔣️.json
+@@ -0,0 +1,378 @@
++{
++ "origin": "a",
++ "cases": [
++  {
++   "name": "05:45 sent as one set: the content check holds it all, its release leaves the replaced files held, only the second release lets them out",
++   "steps": [
++    {
++     "nowMs": 1000000,
++     "changes": [
++      {
++       "paths": "new/n1..new/n2",
++       "head": "none"
++      },
++      {
++       "paths": "src/t01..src/t09",
++       "head": "b",
++       "takes": true,
++       "set": "s"
++      },
++      {
++       "paths": "src/q01..src/q11",
++       "head": "b",
++       "set": "s"
++      }
++     ],
++     "alone": 0,
++     "applied": 0,
++     "published": 0
++    },
++    {
++     "release": "take-back",
++     "why": "looked at the nine"
++    },
++    {
++     "nowMs": 1001000,
++     "changes": [
++      {
++       "paths": "new/n1..new/n2",
++       "head": "none"
++      },
++      {
++       "paths": "src/t01..src/t09",
++       "head": "b",
++       "takes": true,
++       "set": "s"
++      },
++      {
++       "paths": "src/q01..src/q11",
++       "head": "b",
++       "set": "s"
++      }
++     ],
++     "alone": 20,
++     "applied": 0,
++     "published": 2
++    },
++    {
++     "release": "foreign",
++     "why": "looked at all twenty"
++    },
++    {
++     "nowMs": 1002000,
++     "changes": [
++      {
++       "paths": "src/t01..src/t09",
++       "head": "b",
++       "takes": true,
++       "set": "s"
++      },
++      {
++       "paths": "src/q01..src/q11",
++       "head": "b",
++       "set": "s"
++      }
++     ],
++     "alone": 20,
++     "applied": 20,
++     "published": 20
++    }
++   ]
++  },
++  {
++   "name": "05:45 split 5/4/0: nothing replaces foreign work, and hours past holdReleaseSeconds the held files are still held",
++   "steps": [
++    {
++     "nowMs": 1000000,
++     "changes": [
++      {
++       "paths": "new/a1",
++       "head": "none"
++      },
++      {
++       "paths": "src/a/t01..src/a/t05",
++       "head": "b",
++       "takes": true
++      },
++      {
++       "paths": "src/a/q01..src/a/q15",
++       "head": "b"
++      }
++     ],
++     "alone": 0,
++     "applied": 0,
++     "published": 0
++    },
++    {
++     "nowMs": 1001000,
++     "changes": [
++      {
++       "paths": "new/b1",
++       "head": "none"
++      },
++      {
++       "paths": "src/b/t01..src/b/t04",
++       "head": "b",
++       "takes": true
++      },
++      {
++       "paths": "src/b/q01..src/b/q16",
++       "head": "b"
++      }
++     ],
++     "alone": 20,
++     "applied": 0,
++     "published": 1
++    },
++    {
++     "nowMs": 1002000,
++     "changes": [
++      {
++       "paths": "new/c1",
++       "head": "none"
++      },
++      {
++       "paths": "src/c/q01..src/c/q20",
++       "head": "b"
++      }
++     ],
++     "alone": 20,
++     "applied": 0,
++     "published": 1
++    },
++    {
++     "nowMs": 22602001,
++     "changes": [
++      {
++       "paths": "src/b/q01..src/b/q16",
++       "head": "b"
++      },
++      {
++       "paths": "src/c/q01..src/c/q20",
++       "head": "b"
++      }
++     ],
++     "alone": 36,
++     "applied": 0,
++     "published": 0
++    },
++    {
++     "nowMs": 22603001,
++     "changes": [
++      {
++       "paths": "src/a/t01..src/a/t05",
++       "head": "b",
++       "takes": true
++      },
++      {
++       "paths": "src/a/q01..src/a/q15",
++       "head": "b"
++      }
++     ],
++     "alone": 0,
++     "applied": 0,
++     "published": 0
++    }
++   ]
++  },
++  {
++   "name": "05:45 split 3/3/3: below the number of the content check in every round, held by the number of replaced files",
++   "steps": [
++    {
++     "nowMs": 1000000,
++     "changes": [
++      {
++       "paths": "new/a1",
++       "head": "none"
++      },
++      {
++       "paths": "src/a/t01..src/a/t03",
++       "head": "b",
++       "takes": true
++      },
++      {
++       "paths": "src/a/q01..src/a/q17",
++       "head": "b"
++      }
++     ],
++     "alone": 20,
++     "applied": 0,
++     "published": 1
++    },
++    {
++     "nowMs": 1001000,
++     "changes": [
++      {
++       "paths": "new/b1",
++       "head": "none"
++      },
++      {
++       "paths": "src/b/t01..src/b/t03",
++       "head": "b",
++       "takes": true
++      },
++      {
++       "paths": "src/b/q01..src/b/q17",
++       "head": "b"
++      }
++     ],
++     "alone": 20,
++     "applied": 0,
++     "published": 1
++    },
++    {
++     "nowMs": 1002000,
++     "changes": [
++      {
++       "paths": "new/c1",
++       "head": "none"
++      },
++      {
++       "paths": "src/c/t01..src/c/t03",
++       "head": "b",
++       "takes": true
++      },
++      {
++       "paths": "src/c/q01..src/c/q17",
++       "head": "b"
++      }
++     ],
++     "alone": 20,
++     "applied": 0,
++     "published": 1
++    }
++   ]
++  },
++  {
++   "name": "what the content check holds counts as waiting: fifteen more replacements are held",
++   "steps": [
++    {
++     "nowMs": 1000000,
++     "changes": [
++      {
++       "paths": "src/t01..src/t05",
++       "head": "b",
++       "takes": true
++      }
++     ],
++     "alone": 0,
++     "applied": 0,
++     "published": 0
++    },
++    {
++     "nowMs": 1001000,
++     "changes": [
++      {
++       "paths": "src/q01..src/q15",
++       "head": "b"
++      }
++     ],
++     "alone": 15,
++     "applied": 0,
++     "published": 0
++    }
++   ]
++  },
++  {
++   "name": "after the window what the content check still holds counts no longer",
++   "steps": [
++    {
++     "nowMs": 1000000,
++     "changes": [
++      {
++       "paths": "src/t01..src/t05",
++       "head": "b",
++       "takes": true
++      }
++     ],
++     "alone": 0,
++     "applied": 0,
++     "published": 0
++    },
++    {
++     "nowMs": 1900000,
++     "changes": [
++      {
++       "paths": "src/q01..src/q19",
++       "head": "b"
++      }
++     ],
++     "alone": 19,
++     "applied": 19,
++     "published": 19
++    }
++   ]
++  },
++  {
++   "name": "a large normal change by one author on its own work is not held",
++   "steps": [
++    {
++     "nowMs": 1000000,
++     "changes": [
++      {
++       "paths": "src/m001..src/m200",
++       "head": "own"
++      },
++      {
++       "paths": "new/n001..new/n050",
++       "head": "none"
++      }
++     ],
++     "alone": 0,
++     "applied": 0,
++     "published": 250
++    }
++   ]
++  },
++  {
++   "name": "a merge of forty files goes out once a person released it",
++   "steps": [
++    {
++     "nowMs": 1000000,
++     "changes": [
++      {
++       "paths": "src/m01..src/m40",
++       "head": "b"
++      }
++     ],
++     "alone": 40,
++     "applied": 0,
++     "published": 0
++    },
++    {
++     "release": "foreign",
++     "why": "merge of the two branches of work, checked"
++    },
++    {
++     "nowMs": 1001000,
++     "changes": [
++      {
++       "paths": "src/m01..src/m40",
++       "head": "b"
++      }
++     ],
++     "alone": 40,
++     "applied": 40,
++     "published": 40
++    }
++   ]
++  },
++  {
++   "name": "nineteen replaced files are not held",
++   "steps": [
++    {
++     "nowMs": 1000000,
++     "changes": [
++      {
++       "paths": "src/q01..src/q19",
++       "head": "b"
++      }
++     ],
++     "alone": 19,
++     "applied": 19,
++     "published": 19
++    }
++   ]
++  }
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🕔️dec22/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🕔️dec22/🧪️tests/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🕔️dec22/🧪️tests/🟦️.ts
+@@ -0,0 +1,63 @@
++/** 🕔️ 22 December 05:45 as shared cases: the hold of replaced foreign work beside the content check of the take-back rule. */
++import {expect,test} from "bun:test";
++import Ajv from "ajv";
++import {join} from "node:path";
++import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import {takeBackRoundV1} from "../../../🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import fixture from "./🔣️.json" with {type:"json"};
++import {ForeignHoldsV1,foreignChangeV1,type ForeignChangeV1} from "../../🟦️.ts";
++
++type Group={paths:string;head:string;takes?:boolean;set?:string};
++const python=testPythonV1();
++const expand=(selector:string):string[]=>{
++ const found=/^(.*?)(\d+)\.\.\1(\d+)$/u.exec(selector);
++ return found===null?[selector]:Array.from({length:Number(found[3])-Number(found[2])+1},(_,index)=>`${found[1]}${String(Number(found[2])+index).padStart(found[2]!.length,"0")}`);
++};
++
++function play(steps:readonly any[],hold:boolean):{alone:number;applied:number;published:number}[]{
++ const state=new ForeignHoldsV1(),waiting=new Map<string,{sinceMs:number;foreign:boolean}>(),released=new Set<string>(),done=new Set<string>(),results=[];
++ let now=0;
++ for(const step of steps){
++  if(step.release==="take-back"){for(const path of waiting.keys())released.add(path);waiting.clear();continue;}
++  if(step.release==="foreign"){
++   const request={withdraw:false,id:state.holds[0]!.id,why:step.why,agent:null,claims:[]},shown=state.decide({...request,yes:null},fixture.origin,now);
++   if(hold)expect(state.decide({...request,yes:shown.outcome==="preview"?shown.preview.digest:""},fixture.origin,now).outcome).toBe("released");
++   continue;
++  }
++  now=step.nowMs;
++  const rows=(step.changes as Group[]).flatMap(group=>expand(group.paths).map(path=>({path,takes:group.takes===true,change:{path,head:group.head,headHlc:"",headSha256:group.head==="none"?null:`h:${path}`,sha256:`n:${path}`,set:group.set??null} satisfies ForeignChangeV1}))).filter(row=>!done.has(row.path));
++  const verdict=takeBackRoundV1(rows.map(row=>({path:row.path,takes:row.takes,held:waiting.has(row.path),released:released.has(row.path)}))),stopped=new Set(verdict.hold);
++  for(const row of rows)if(stopped.has(row.path)&&!waiting.has(row.path))waiting.set(row.path,{sinceMs:now,foreign:foreignChangeV1(row.change)});
++  const free=rows.filter(row=>!stopped.has(row.path)),elsewhere=[...waiting].filter(([,item])=>item.foreign).map(([path,item])=>({path,sinceMs:item.sinceMs}));
++  const sent=hold?state.round(now,free.map(row=>row.change),()=>true,elsewhere).publish:free.map(row=>row.path);
++  for(const path of sent)done.add(path);
++  const foreign=new Set(rows.filter(row=>foreignChangeV1(row.change)).map(row=>row.path));
++  results.push({alone:free.filter(row=>foreign.has(row.path)).length,applied:sent.filter(path=>foreign.has(path)).length,published:sent.length});
++ }
++ return results;
++}
++
++const rounds=(steps:readonly any[])=>steps.filter(step=>step.nowMs!==undefined);
++
++test("the cases satisfy their schema",()=>{
++ const validate=new Ajv({strict:true}).compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Dec22Fixture"});
++ expect(validate(fixture),JSON.stringify(validate.errors?.[0])).toBe(true);
++});
++
++for(const item of fixture.cases)test(item.name,()=>{
++ expect(play(item.steps,true).map(({applied,published})=>({applied,published}))).toEqual(rounds(item.steps).map(({applied,published})=>({applied,published})));
++});
++
++test("without the hold of replaced work the split rounds of 05:45 replace foreign files",()=>{
++ for(const item of fixture.cases.filter(item=>item.name.includes("split"))){
++  const alone=play(item.steps,false).map(result=>result.applied);
++  expect(alone.slice(0,3),item.name).toEqual(rounds(item.steps).slice(0,3).map(step=>step.alone));
++  expect(alone.reduce((sum,count)=>sum+count,0),item.name).toBeGreaterThanOrEqual(40);
++ }
++});
++
++test.skipIf(python===null)("the Python oracle agrees with every case",()=>{
++ const result=Bun.spawnSync([python!,"-I",join(import.meta.dirname,"🐍️.py")],{stdout:"pipe",stderr:"pipe"});
++ expect(result.exitCode,result.stdout.toString()+result.stderr.toString()).toBe(0);
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🕔️dec22/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🕔️dec22/🧪️tests/🐍️.py
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🕔️dec22/🧪️tests/🐍️.py
+@@ -0,0 +1,81 @@
++"""🕔️ Independent oracle of the 05:45 cases: the content check and the hold of replaced foreign work, computed from the two rules alone."""
++import json, pathlib, re, sys
++
++HERE = pathlib.Path(__file__).parent
++MODULE = HERE.parent.parent
++FIXTURE = json.loads((HERE / "🔣️.json").read_text(encoding="utf-8"))
++TAKES = json.loads((MODULE.parent / "🧬️schema" / "🔣️.json").read_text(encoding="utf-8"))["definitions"]["TakeBackPolicy"]["const"]["holdPaths"]
++FOREIGN = json.loads((MODULE / "🧬️schema" / "🔣️.json").read_text(encoding="utf-8"))["definitions"]["ForeignHoldPolicy"]["const"]
++WINDOW = FOREIGN["windowMinutes"] * 60000
++
++
++def expand(selector):
++    """🔢️ `t01..t05` is five paths; anything else is one."""
++    found = re.fullmatch(r"(.*?)(\d+)\.\.\1(\d+)", selector)
++    if not found:
++        return [selector]
++    prefix, first, last = found.groups()
++    return [f"{prefix}{number:0{len(first)}d}" for number in range(int(first), int(last) + 1)]
++
++
++def play(steps):
++    """🚦️ The counts of every round."""
++    checked, passed, published, held, allowed, done, results, now = {}, set(), {}, {}, set(), set(), [], 0
++    for step in steps:
++        if step.get("release") == "take-back":
++            passed |= set(checked)
++            checked = {}
++            continue
++        if step.get("release") == "foreign":
++            allowed |= set(held)
++            continue
++        now = step["nowMs"]
++        rows = {path: group for group in step["changes"] for path in expand(group["paths"]) if path not in done}
++        burst = sum(1 for path, group in rows.items() if group.get("takes") and path not in passed) >= TAKES
++        stopped = {path for path in rows if path not in passed and (burst or path in checked)}
++        for path in stopped:
++            checked.setdefault(path, (now, rows[path]["head"] not in ("none", "own")))
++        free = [path for path in rows if path not in stopped]
++        foreign = {path for path in rows if rows[path]["head"] not in ("none", "own")}
++        published = {path: at for path, at in published.items() if now - at < WINDOW}
++        joined = {path for path, at in held.items() if path not in allowed and now - at < WINDOW}
++        waiting = {path for path, (at, other) in checked.items() if other and now - at < WINDOW}
++        counted = set(published) | joined | waiting | {path for path in free if path in foreign and path not in held}
++        active = bool(set(held) - allowed) and bool(published or joined)
++        full = len(counted) >= FOREIGN["holdPaths"] or active
++        stays = {path for path in free if path not in allowed and (path in held or (path in foreign and full))}
++        sets = {rows[path].get("set") for path in stays} - {None}
++        stays |= {path for path in free if path not in allowed and rows[path].get("set") in sets}
++        for path in stays:
++            held.setdefault(path, now)
++        sent = [path for path in free if path not in stays]
++        for path in sent:
++            if path in held:
++                del held[path]
++            elif path in foreign:
++                published[path] = now
++        done |= set(sent)
++        results.append({"alone": sum(1 for path in free if path in foreign), "applied": sum(1 for path in sent if path in foreign), "published": len(sent)})
++    return results
++
++
++def main():
++    failures = []
++    for case in FIXTURE["cases"]:
++        expected = [{key: step[key] for key in ("alone", "applied", "published")} for step in case["steps"] if "nowMs" in step]
++        actual = play(case["steps"])
++        if "split" in case["name"]:
++            pairs = zip(expected, actual)
++        else:
++            pairs = ((dict(want, alone=None), dict(got, alone=None)) for want, got in zip(expected, actual))
++        for number, (want, got) in enumerate(pairs):
++            if want != got:
++                failures.append(f"{case['name']} round {number}: expected {want}, got {got}")
++    for failure in failures:
++        print(failure)
++    print(f"{len(FIXTURE['cases'])} cases, {len(failures)} failures")
++    sys.exit(1 if failures else 0)
++
++
++if __name__ == "__main__":
++    main()

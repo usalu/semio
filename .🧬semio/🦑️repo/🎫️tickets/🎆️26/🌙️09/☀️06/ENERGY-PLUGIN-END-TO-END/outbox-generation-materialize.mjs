@@ -1,0 +1,13 @@
+import { readFile,mkdir,writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { applyPatch } from "diff";
+const preimage="/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts";
+const original=await readFile(preimage,"utf8");
+if(createHash("sha256").update(original).digest("hex")!=="c73231af271ef1ec2a7e8a967d774a31c33d3d025e6da2635e7c2de08038c342")throw Error("outbox preimage changed");
+const patch=await readFile(new URL("./outbox-generation-owner-draft.patch",import.meta.url),"utf8");
+const next=applyPatch(original,patch);
+if(next===false)throw Error("detached patch does not apply");
+const dir=new URL("./🗑️generated/outbox-generation/",import.meta.url);
+await mkdir(dir,{recursive:true});
+await writeFile(new URL("owner.ts",dir),next);
+console.log("Materialized exact detached owner in ticket generated storage.");

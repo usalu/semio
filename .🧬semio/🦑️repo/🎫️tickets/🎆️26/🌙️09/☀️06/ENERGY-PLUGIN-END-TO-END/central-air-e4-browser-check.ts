@@ -1,0 +1,23 @@
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {resolve,dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+const dir=dirname(fileURLToPath(import.meta.url));const root="/Users/ueli/.l/3f08/c/e4eedb829d55";
+const rel="✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any";
+const read=(path:string)=>readFileSync(join(root,rel,path),"utf8"),json=(path:string)=>JSON.parse(read(path));
+const doc=json("🧪️tests/🧫️fixtures/🌬️central-air/🔣️.json"),model=doc.model;
+for(const path of ["🧪️tests/🧫️fixtures/🌬️central-air/🔣️.json","✏️editor/🕹️interaction/🗂️catalogue/🔣️.json"]){const hash=(v:Buffer)=>createHash("sha256").update(v).digest("hex");assert.equal(hash(readFileSync(join(root,rel,path))),hash(readFileSync(resolve(rel,path))));}
+const support=["🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🔣️.json","🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/🧬️schema/🔣️.json","🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/📦️blob/🧬️schema/🔣️.json"].map(path=>JSON.parse(readFileSync(join(root,path),"utf8")));
+const ajv=new Ajv({strict:false,schemas:[...support,json("🧬️schema/📸️snapshot/🌧️portable-weather/🔣️.json"),json("🧬️schema/📸️snapshot/⚡️model/🔣️.json")]});const valid=ajv.compile(json("🧬️schema/📸️snapshot/🔣️.json"));assert(valid(doc),JSON.stringify(valid.errors));
+const [loop]=model.air_loops,[design]=model.air_system_designs;assert.equal(loop.name,"Central air acceptance loop");assert.equal(loop.id,design.air_loop_id);assert.equal(design.fan_pressure_pa,600);assert.equal(design.minimum_supply_temperature_c,13);assert.equal(design.heating.source,"NaturalGas");assert.equal(model.zones.length,2);assert.equal(design.terminals[0].supply_flow_m3_s,.2);assert(design.terminals[0].reheat);assert.equal(design.terminals.reduce((sum:number,t:any)=>sum+t.supply_flow_m3_s*model.zones.find((z:any)=>z.id===t.zone_id).multiplier,0),loop.design_supply_air_flow_m3_s);
+assert(Math.abs(13*9/5+32-55.4)<1e-10);assert(Math.abs(600/249.08891-2.4087)<.001);
+const entities=read("✏️editor/📌️panels/🔍️inspection/🗂️entities/🦀️.rs"),panel=read("✏️editor/📌️panels/🔍️inspection/🦀️.rs"),catalogue=read("✏️editor/🕹️interaction/🗂️catalogue/🦀️.rs"),transfer=read("✏️editor/🔀️file-transfer/🦀️.rs"),unit=read("✏️editor/🎚️config/📏️display-units/🦀️.rs");
+for(const marker of ["Central air design","Zentrales Lüftungssystem","Natural gas","Erdgas","Nacherwärmung","air-design.pressure","coverage.family"])assert(entities.includes(marker),marker);
+assert(panel.includes("entities::air_design_section")&&panel.includes("entities::coverage_section"));assert(catalogue.includes("Only partly used by the simulation")&&catalogue.includes("Von der Simulation nur teilweise verwendet"));
+assert(unit.includes("SI (metric)")&&unit.includes("SI (metrisch)")&&unit.includes("IP (inch-pound)")&&unit.includes("249.08891"));
+assert(transfer.includes('matches!(format, "idf" | "epjson")')&&transfer.includes("energy.export.central-air"));
+const natural=read("✏️editor/📄️natural-file/🦀️.rs"),commands=read("✏️editor/🎮️commands/🦀️.rs");assert(natural.includes("LocalizedLabel::native(CENTRAL_AIR_EXPORT_EN, CENTRAL_AIR_EXPORT_DE)"));assert(commands.includes("EnergyPlus IDF")&&commands.includes("EnergyPlus epJSON"));
+const syntax=new Bun.Transpiler({loader:"ts"});for(const file of ["79-central-air.ts","79b-central-air-exchange.ts"])syntax.transformSync(readFileSync(resolve(dir,"acceptance/scenarios",file),"utf8"));
+console.log("PASS e4 fixture schema, weighted flow, UI labels, coverage and refusal source; acceptance scripts parse");

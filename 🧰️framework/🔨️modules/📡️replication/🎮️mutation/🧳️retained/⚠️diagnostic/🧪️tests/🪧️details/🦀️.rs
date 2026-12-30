@@ -128,6 +128,28 @@ fn diagnostic_target_list_with_a_detail_equals_format_join(){
  }}
 }
 
+/// 🏷️ A diagnostic may carry target IDs that are not repeated in its message.
+#[test]
+fn target_list_is_independent_of_count_only_message() {
+ use RetainedDiagnosticPart::*;
+ let rows:serde_json::Value=serde_json::from_str(include_str!("targets-only.json")).unwrap();
+ let spec=RetainedDiagnosticSpec::with_parts(Severity::Info,"mutation.cascade",&[Detail(0),Text(" affected")]);
+ for row in rows.as_array().unwrap(){
+  let ids:Vec<String>=row["targets"].as_array().unwrap().iter().map(|id|id.as_str().unwrap().to_string()).collect();
+  let detail=row["detail"].as_str().unwrap();
+  let views:Vec<_>=ids.iter().map(|id|TextReadView::from_str(id)).collect();
+  let mut h=Harness::new();let mut pipe=ListPipe::new(&views,TextReadView::from_str(detail),ids.len(),4096);
+  for _ in 0..10000 {let quote=pipe.quote();let(turn,done)=pipe.turn(&mut h,spec,grant(quote));settled(&turn,quote,"targets without interpolation");if done{break}}
+  let result=take_row(&mut h,&mut pipe.diag);
+  assert_eq!(result.2,row["message"].as_str().unwrap());assert_eq!(result.3,ids);
+  pipe.close(&mut h);
+ }
+ let mut owner=RetainedDiagnosticPreparation::<0>::default();
+ let text_requires_list=RetainedDiagnosticSpec::with_parts(Severity::Info,"mutation.cascade",&[ListJoined]);
+ assert!(owner.start(text_requires_list,grant(RetainedDiagnosticPreparation::<0>::start_demand())).is_err());
+ let mut h=Harness::new();close_diag(&mut h,&mut owner);
+}
+
 /// 📥️ One finished message moves into spare capacity of a caller list with the freed row vector in the receipt; a short grant changes nothing and a full list is refused.
 #[test]
 fn diagnostic_take_into_moves_the_message_with_the_freed_row_vector_accounted(){

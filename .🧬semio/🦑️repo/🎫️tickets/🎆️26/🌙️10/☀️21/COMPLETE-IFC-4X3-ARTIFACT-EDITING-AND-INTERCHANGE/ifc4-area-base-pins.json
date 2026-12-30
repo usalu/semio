@@ -1,0 +1,50 @@
+[
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "sha256": "f236754f9d965caa15e7f9d50aa8e3c87583dd3234c76c3f13ec8638ee2629ac"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/numeric-source.ts",
+    "sha256": "a2addddac7db71662902f9a192db19f4305d2367d126b3827dc1016d02f1ed5e"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🔎️details/✏️edit/private_label.ts",
+    "sha256": "fd2c489b564fbce6a5ae33d99cbe8a3cd3d2e596c53d899f7a8c3538f01621c4"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "sha256": "c1c0cf0b08836e10b52e37698bdee731c60f7f7f4643b6f0f8f590aea18ac3ee"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-source.ts",
+    "sha256": "23f6563a31375d4483aac280aac86223d23e19319e2c7e29a39e0a64a51c1813"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "sha256": "8bb6634d13e710ee2953b13a0ec69d20fa3928e57f5e6f841ea4ba59c3af02c7"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-replay.ts",
+    "sha256": "e86cdf3c699d124360e49ef8e060e9196b5bc2e0eabfdca5f1afc1042376fef7"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-panel.ts",
+    "sha256": "fcca87e1e431a5941fdf9140f2ebbbe08db4bb17ecaa93052af468aef40c2a6b"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-scalar-ui.ts",
+    "sha256": "e9b6473c1aabf33f4215508085830fe37ab28e5d0acfb57af5fa3bd85362a3ae"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts",
+    "sha256": "cbab7bfa7691a1b48f474dff381ecb0a8c5ac947f8c3c6095ed8ff278728d8c0"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/length-unit.ts",
+    "sha256": "15b6bd0dff78aa33a7c75007f7b5068012c7f48c1569048b9c04423684ac2dd3"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🔎️details/✏️edit/signed_length.ts",
+    "sha256": "5d2cf4e2fb3b25594b8e845369b2990d1f841e8ec11e8060ea9eed3f3bcdb715"
+  }
+]

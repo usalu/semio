@@ -7,7 +7,7 @@ import {remeasureStaleCasUsageV1} from "../🟦️.ts";
 
 const GiB=2**30,directories:string[]=[];
 afterAll(()=>{for(const directory of directories)rmSync(directory,{recursive:true,force:true});});
-const store=(hint?:{bytes:number;atMs:number})=>{const root=mkdtempSync(join(tmpdir(),"cas-remeasure-"));directories.push(root);mkdirSync(join(root,"v1"),{recursive:true});if(hint)writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,...hint}));return root;};
+const store=(hint?:{bytes:number;atMs:number})=>{const root=mkdtempSync(join(tmpdir(),"cas-remeasure-"));directories.push(root);mkdirSync(join(root,"v1"),{recursive:true});if(hint)writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,...hint,contentBytes:hint.bytes}));return root;};
 const policy={usageMaximumMilliseconds:900_000},now=10_000_000;
 
 test("a figure older than the maximum is measured again and recorded for every reader; the census figure it replaces is the stale one of the incident",async()=>{

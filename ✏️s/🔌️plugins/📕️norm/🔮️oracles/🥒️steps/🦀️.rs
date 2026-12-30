@@ -10,6 +10,7 @@ use semio_repo_test_host::{parse_json, Adapter, Context, Json, Outcome};
 use std::collections::BTreeMap;
 
 const GRAMMAR: &str = include_str!("🧬️schema/🔣️.json");
+const VERDICT_ORDER: &str = include_str!("../../⚖️compliance/🚦️verdict-order/🧬️schema/🔣️.json");
 
 /// 📖️ The committed step grammar as `(family, [(keyword, template)])`.
 pub fn grammar() -> Result<Vec<(String, Vec<String>)>, String> {
@@ -161,7 +162,7 @@ pub fn interpreter(repo_root: &std::path::Path) -> Result<std::path::PathBuf, St
 pub fn run_oracle(context: &Context, script: &std::path::Path, args: &[&str], request: Option<&str>) -> Result<Json, String> {
     use std::io::Write;
     let mut child = std::process::Command::new(interpreter(&context.repo_root)?)
-        .arg("-I")
+        .args(["-I", "-B"])
         .arg(script)
         .args(args)
         .stdin(if request.is_some() { std::process::Stdio::piped() } else { std::process::Stdio::null() })
@@ -246,18 +247,26 @@ fn tolerance(fields: &BTreeMap<String, String>, name: &str) -> Result<f64, Strin
     field(fields, name)?.parse::<f64>().map_err(|error| format!("{name}: {error}"))
 }
 
-/// 🎯️ The `(status, utilisation)` of `check` among `rows` of `(id, status, utilisation)`: the exact id, else the worst applicable row of every id below it (`<check>.<suffix>`); the twin of `check_outcome` in `🐍️.py`.
+/// 🚦️ The committed check statuses from most to least severe.
+pub fn verdict_order() -> Result<Vec<String>, String> {
+    let document = parse_json(VERDICT_ORDER)?;
+    Ok(document.array("enum").iter().filter_map(|status| if let Json::String(name) = status { Some(name.clone()) } else { None }).collect())
+}
+
+/// 🎯️ The `(status, utilisation)` of `check` among `rows` of `(id, status, utilisation)`: the exact id, else the family of every id below it (`<check>.<suffix>`), judged by its most severe member of [`verdict_order`] and by the maximum utilisation of the members that are assessed (neither `info` nor `notApplicable`); the twin of `check_outcome` in `🐍️.py`.
 pub fn pick_outcome(rows: &[(String, &'static str, f64)], check: &str) -> Result<(String, f64), String> {
     if let Some((_, status, utilisation)) = rows.iter().find(|(id, _, _)| id == check) {
         return Ok((status.to_string(), *utilisation));
     }
     let prefix = format!("{check}.");
-    let below: Vec<&(String, &'static str, f64)> = rows.iter().filter(|(id, status, _)| id.starts_with(&prefix) && *status != "notApplicable").collect();
-    if below.is_empty() {
-        return Err(format!("the report holds no check {check}"));
+    let below: Vec<&(String, &'static str, f64)> = rows.iter().filter(|(id, _, _)| id.starts_with(&prefix)).collect();
+    let order = verdict_order()?;
+    let mut ranked = Vec::new();
+    for row in &below {
+        ranked.push((order.iter().position(|status| *status == row.1).ok_or_else(|| format!("unknown check status {}", row.1))?, row.1));
     }
-    let utilisation = below.iter().map(|row| row.2).fold(f64::MIN, f64::max);
-    let status = if below.iter().any(|row| row.1 == "fail") { "fail" } else if below.iter().any(|row| row.1 == "warning") { "warning" } else { "pass" };
+    let status = ranked.into_iter().min().ok_or_else(|| format!("the report holds no check {check}"))?.1;
+    let utilisation = below.iter().filter(|row| row.1 != "info" && row.1 != "notApplicable").map(|row| row.2).fold(0.0, f64::max);
     Ok((status.to_string(), utilisation))
 }
 
@@ -399,5 +408,30 @@ mod tests {
         assert!(within(1.0, 1.0001, 1e-3));
         assert!(!within(8.9e6, 8.935e6, 1e-3));
         assert!(within(1e-15, 0.0, 1e-9));
+    }
+}
+
+
+#[cfg(test)]
+mod family_verdicts {
+    use super::{parse_json, pick_outcome, Json};
+
+    const VECTORS: &str = include_str!("🧫️fixtures/👪️family-verdicts/🔣️.json");
+
+    #[test]
+    fn a_family_is_only_as_good_as_its_members() {
+        let document = parse_json(VECTORS).expect("vectors");
+        for case in document.array("cases") {
+            let rows: Vec<(String, &'static str, f64)> = case.array("rows").iter().map(|row| {
+                let Some(Json::Number(utilisation)) = row.get("utilisation") else { panic!("utilisation") };
+                (row.str("id"), Box::leak(row.str("status").into_boxed_str()) as &'static str, *utilisation)
+            }).collect();
+            let got = pick_outcome(&rows, &case.str("check")).ok();
+            let expected = case.get("expected").and_then(|expected| match expected.get("utilisation") {
+                Some(Json::Number(utilisation)) => Some((expected.str("status"), *utilisation)),
+                _ => None,
+            });
+            assert_eq!(got, expected, "{}", case.str("id"));
+        }
     }
 }

@@ -693,6 +693,50 @@
           ]
         },
         {
+          "mutationId": "change-member-rd-str-accidental",
+          "sourceMutationDirectoryName": "🏗️change-member-rd-str-accidental",
+          "mutationDirectoryName": "🏗️change-member-rd-str-accidental",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-member-rd-geo-accidental",
+          "sourceMutationDirectoryName": "🏗️change-member-rd-geo-accidental",
+          "mutationDirectoryName": "🏗️change-member-rd-geo-accidental",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-member-rd-str-seismic",
+          "sourceMutationDirectoryName": "🏗️change-member-rd-str-seismic",
+          "mutationDirectoryName": "🏗️change-member-rd-str-seismic",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-member-rd-geo-seismic",
+          "sourceMutationDirectoryName": "🏗️change-member-rd-geo-seismic",
+          "mutationDirectoryName": "🏗️change-member-rd-geo-seismic",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
           "mutationId": "change-member-rd-equ-stab",
           "sourceMutationDirectoryName": "🏗️change-member-rd-equ-stab",
           "mutationDirectoryName": "🏗️change-member-rd-equ-stab",
@@ -1818,6 +1862,10 @@
         "change-member-label-de",
         "change-member-rd-str",
         "change-member-rd-geo",
+        "change-member-rd-str-accidental",
+        "change-member-rd-geo-accidental",
+        "change-member-rd-str-seismic",
+        "change-member-rd-geo-seismic",
         "change-member-rd-equ-stab",
         "change-member-rd-equ-destab",
         "change-member-rd-fat",
@@ -2620,6 +2668,86 @@
             "operation": "change-member-rd-geo",
             "bridgeVersion": 1,
             "variant": "ChangeMemberRdGeo"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1990-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-member-rd-str-accidental",
+          "capability": "en1990-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-member-rd-str-accidental",
+            "bridgeVersion": 1,
+            "variant": "ChangeMemberRdStrAccidental"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1990-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-member-rd-geo-accidental",
+          "capability": "en1990-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-member-rd-geo-accidental",
+            "bridgeVersion": 1,
+            "variant": "ChangeMemberRdGeoAccidental"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1990-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-member-rd-str-seismic",
+          "capability": "en1990-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-member-rd-str-seismic",
+            "bridgeVersion": 1,
+            "variant": "ChangeMemberRdStrSeismic"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1990-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-member-rd-geo-seismic",
+          "capability": "en1990-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-member-rd-geo-seismic",
+            "bridgeVersion": 1,
+            "variant": "ChangeMemberRdGeoSeismic"
           },
           "oracleRequirements": [
             {

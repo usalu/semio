@@ -16,11 +16,12 @@ pub use layout::Layout;
 
 #[path = "🧱️elements/🦀️.rs"]
 mod elements;
-pub use elements::{role_of, u_value_of};
+pub use checks::{choices, design_cases};
+pub use elements::{material_name, role_of, u_value_of, DRAWN_LAYERS};
 
 #[path = "📈️diagrams/🦀️.rs"]
 pub mod diagrams;
-pub use diagrams::{diagrams, layer_stack};
+pub use diagrams::{diagrams, insulation_check, layer_stack};
 
 #[path = "🕹️handles/🦀️.rs"]
 pub mod handles;
@@ -97,15 +98,17 @@ live_scene!(pub mod live = Kit<Din4108Kit>);
 pub fn live_scene_of(document: &Din4108Snapshot, report: &CheckReport) -> StructuralScene {
     let revision = projection_kit::revision_of(document, &[], report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &[], view: &ViewOptions::default() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &[], view: &ViewOptions::default() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, revision }), &refused, &[]))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let worst = projection_kit::worst_percent(input.report);
+    let one_or = |count: usize, one: &'static str, many: &'static str| if count == 1 { one } else { many };
+    let (elements, zones, bridges) = (d.elements.len(), d.zones.len(), d.thermal_bridges.len());
     LocalizedCopy::new(
-        format!("DIN 4108 envelope with {} elements, {} thermal zones and {} thermal bridges; worst utilisation {:.0} %.", d.elements.len(), d.zones.len(), d.thermal_bridges.len(), worst * 100.0),
-        format!("DIN-4108-Gebäudehülle mit {} Bauteilen, {} thermischen Zonen und {} Wärmebrücken; größte Ausnutzung {:.0} %.", d.elements.len(), d.zones.len(), d.thermal_bridges.len(), worst * 100.0),
+        format!("DIN 4108 envelope with {elements} {}, {zones} {} and {bridges} {}; worst utilisation {worst}.", one_or(elements, "element", "elements"), one_or(zones, "thermal zone", "thermal zones"), one_or(bridges, "thermal bridge", "thermal bridges")),
+        format!("DIN-4108-Gebäudehülle mit {elements} {}, {zones} {} und {bridges} {}; größte Ausnutzung {worst}.", one_or(elements, "Bauteil", "Bauteilen"), one_or(zones, "thermischen Zone", "thermischen Zonen"), one_or(bridges, "Wärmebrücke", "Wärmebrücken")),
     )
 }
 

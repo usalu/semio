@@ -1,6 +1,5 @@
 //! 📥️ Import job of the puzzle 5d editor session: the reserved snapshot import job with its fixed-page state machine. See [`super`].
-#[path = "🧬️geometry/🦀️.rs"]
-pub mod geometry;
+pub use semio_s_artifact_puzzle_5d_geometry_import::geometry;
 
 use semio_framework_job::InteractiveJob;
 use semio_plugin::ArtifactReservedJob;
@@ -68,6 +67,8 @@ enum Puzzle5dImportStage {
     BlockRepresentations,
     PartPublish,
     Grips,
+    BlockFastener,
+    BlockGripPublish,
     Compatibility,
     CatalogMutation,
     Complete,
@@ -124,6 +125,9 @@ pub struct Puzzle5dImportJob {
     pub cursor: usize,
     pub nested_cursor: usize,
     pub decoded_items: usize,
+    rope_index: usize,
+    fastener_offset: usize,
+    fastener_matches: usize,
     current_part: Option<crate::standards::v1::subsets::any::schema::document_records::Puzzle5dCatalogPartKind>,
     pub pending_completion_rejection: Option<semio_plugin::app::ArtifactToolCompletionRejection<EditorApp<Puzzle5dPlayApp>>>,
     pub completed: bool,
@@ -151,6 +155,25 @@ fn puzzle5d_import_keys_are(value: &Value, allowed: &[&str]) -> bool {
 
 fn block5d_text<'a>(row: &'a Value, key: &str, nonempty: bool) -> Result<&'a str, &'static str> {
     row.get(key).and_then(Value::as_str).filter(|value| !nonempty || !value.is_empty()).ok_or("puzzle5d kit:in block5d missing or invalid text")
+}
+
+fn block5d_rope_reference(
+    reference: &str,
+    ropes: &[crate::standards::v1::subsets::any::schema::document_records::Puzzle5dCatalogRopeKind],
+) -> Result<Option<usize>, &'static str> {
+    if reference.is_empty() { return Ok(None); }
+    if reference.len() > 2048 || reference.chars().count() > 512 { return Err("puzzle5d kit:in block5d rope kind exceeds text limit"); }
+    let mut matching = ropes.iter().enumerate().filter(|(_, rope)| rope.id == reference);
+    let (index, _) = matching.next().ok_or("puzzle5d kit:in block5d rope kind is unresolved")?;
+    if matching.next().is_some() { return Err("puzzle5d kit:in block5d rope kind is ambiguous"); }
+    Ok(Some(index))
+}
+
+fn block5d_fastener_chunk(reference: &str, candidate: &str, offset: usize) -> Option<bool> {
+    if reference.len() != candidate.len() { return Some(false); }
+    let end = offset.saturating_add(1024).min(reference.len());
+    if reference.as_bytes()[offset..end] != candidate.as_bytes()[offset..end] { return Some(false); }
+    (end == reference.len()).then_some(true)
 }
 
 fn block5d_optional_text<'a>(row: &'a Value, key: &str, nonempty: bool) -> Result<Option<&'a str>, &'static str> {
@@ -278,6 +301,9 @@ impl Default for Puzzle5dImportJob {
             cursor: 0,
             nested_cursor: 0,
             decoded_items: 0,
+            rope_index: 0,
+            fastener_offset: 0,
+            fastener_matches: 0,
             current_part: None,
             pending_completion_rejection: None,
             completed: false,
@@ -519,6 +545,8 @@ impl Puzzle5dImportJob {
                 self.stage = Puzzle5dImportStage::Parts;
             }
             Puzzle5dImportStage::Grips => { if let Some(outcome) = self.turn_grips() { return outcome; } }
+            Puzzle5dImportStage::BlockFastener => { if let Some(outcome) = self.turn_block_fastener() { return outcome; } }
+            Puzzle5dImportStage::BlockGripPublish => { if let Some(outcome) = self.turn_block_grips() { return outcome; } }
             Puzzle5dImportStage::Compatibility => { if let Some(outcome) = self.turn_compatibility() { return outcome; } }
             Puzzle5dImportStage::CatalogMutation => {
                 if self.catalog_changed {
@@ -815,7 +843,6 @@ impl Puzzle5dImportJob {
         let Some(row) = self.rows("vortexKinds").get(self.cursor) else { self.stage = Puzzle5dImportStage::Compatibility; self.cursor = 0; return None; };
         let parsed = (|| -> Result<_, &'static str> {
             if !puzzle5d_import_keys_are(row, &["id", "name", "label", "color", "defaultRopeKind"]) { return Err("puzzle5d kit:in block5d grip contains an unknown field"); }
-            if block5d_text(row, "defaultRopeKind", false)? != "" { return Err("puzzle5d kit:in block5d rope references are unsupported"); }
             Ok(crate::standards::v1::subsets::any::schema::document_records::Puzzle5dCatalogGripKind {
                 id: block5d_text(row, "id", true)?.into(),
                 name: block5d_text(row, "name", false)?.into(),
@@ -826,6 +853,17 @@ impl Puzzle5dImportJob {
             })
         })();
         let next = match parsed { Ok(value) => value, Err(error) => return Some(puzzle5d_job_fault(error)) };
+        if self.stage == Puzzle5dImportStage::Grips {
+            let rope = match block5d_rope_reference(&next.default_rope_kind, &self.catalogs.ropes) { Ok(value) => value, Err(error) => return Some(puzzle5d_job_fault(error)) };
+            if let Some(index) = rope.filter(|index| !self.catalogs.ropes[*index].default_fastener_kind.is_empty()) {
+                self.rope_index = index;
+                self.nested_cursor = 0;
+                self.fastener_offset = 0;
+                self.fastener_matches = 0;
+                self.stage = Puzzle5dImportStage::BlockFastener;
+                return None;
+            }
+        }
         if self.rows("vortexKinds").iter().take(self.cursor).any(|other| other.get("id").and_then(Value::as_str) == Some(next.id.as_str())) { return Some(puzzle5d_job_fault("puzzle5d kit:in duplicate block5d grip id")); }
         match self.grip_index.iter().find_map(|(id, index)| (id == &next.id).then_some(*index)) {
             Some(index) if self.catalogs.grips[index] == next => {}
@@ -833,6 +871,28 @@ impl Puzzle5dImportJob {
             None => { self.grip_index.push((next.id.clone(), self.catalogs.grips.len())); self.catalogs.grips.push(next); self.catalog_changed = true; }
         }
         self.cursor += 1;
+        self.stage = Puzzle5dImportStage::Grips;
+        None
+    }
+
+    fn turn_block_fastener(&mut self) -> Option<crate::puzzle_job::JobTurn> {
+        let reference = &self.catalogs.ropes[self.rope_index].default_fastener_kind;
+        let Some(candidate) = self.catalogs.fasteners.get(self.nested_cursor) else {
+            if self.fastener_matches != 1 { return Some(puzzle5d_job_fault("puzzle5d kit:in block5d fastener kind is unresolved")); }
+            self.stage = Puzzle5dImportStage::BlockGripPublish;
+            return None;
+        };
+        match block5d_fastener_chunk(reference, &candidate.id, self.fastener_offset) {
+            None => self.fastener_offset += 1024,
+            Some(matched) => {
+                if matched {
+                    self.fastener_matches += 1;
+                    if self.fastener_matches > 1 { return Some(puzzle5d_job_fault("puzzle5d kit:in block5d fastener kind is ambiguous")); }
+                }
+                self.fastener_offset = 0;
+                self.nested_cursor += 1;
+            }
+        }
         None
     }
 

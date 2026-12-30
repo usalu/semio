@@ -1,3 +1,4 @@
+import { abortExtensionRequestsForActor } from "../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 /** 🧩️ `loadPluginModule` and the phases that assemble the handle: descriptor resolution, the kernel handle and the refresh, extension-completion, inbound-invoke and document-port surfaces.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
@@ -207,6 +208,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
       const actorId = closedInstances.actorFor(instanceId) ?? actorIdByInstance.get(instanceId);
       if (!actorId) return Promise.resolve();
       closingInstances.add(instanceId);
+      abortExtensionRequestsForActor(`${pluginId}:${instanceId}`, "requester retired");
       const retiring = Promise.resolve().then(() => closedInstances.release(instanceId, actorId, async () => {
         void hostExtensionSessions.close(extensionSession(pluginId, instanceId));
         commandStallWatch.retire(actorId);
@@ -483,7 +485,10 @@ function createInboundInvoke(scope: PluginHandleScope, instances: ReturnType<typ
     if (payload.byteLength > GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES) {
       throw refuse("extension.request-too-large", `${capability} request of ${payload.byteLength} B for ${pluginId} exceeds the ${GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES}-byte contiguous guest-request ceiling`);
     }
-    const actorId = await ensureRequestActor();
+    let actorId: string;
+    try { actorId = await ensureRequestActor(context?.signal); }
+    catch (error) { if (context?.signal?.aborted) throw refuse("extension.request-cancelled", "Extension request cancelled before guest activation"); throw error; }
+    if (context?.signal?.aborted) throw refuse("extension.request-cancelled", "Extension request cancelled before guest activation");
     const activation = shardClient.captureActorActivation(actorId);
     if (!binding) {
       const live = () => { try { activation.assertActive(); return !state.disposing; } catch { return false; } };

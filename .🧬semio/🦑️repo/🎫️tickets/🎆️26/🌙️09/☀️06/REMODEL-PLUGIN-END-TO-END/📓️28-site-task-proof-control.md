@@ -1,0 +1,5 @@
+# Site task source proof callback
+
+The strict release check exposed a runtime contract mismatch: `withGraphLocalSiteModelsV1` expected the site-task source owner to pass a source recheck and refined graph control, while `withBuildSiteTaskSourceV1` actually supplied only the root and digest. The owner now passes both additional values during the retained graph scope. Its recheck verifies the live graph binding and source proof under the actual control, and refuses use after the callback scope ends. The selected model consumer retains its existing before/after model and descriptor checks. This is a graph-task proof repair, not a complete Vite Source closure or dependency-generation guarantee.
+
+A focused test, using the real extracted owner body, failed before the change because the control was undefined and now passes six assertions. It exercises control identity, the source recheck, changed graph binding, changed source, and post-scope refusal, with a SQLite value oracle. An absent-Original-arguments regression was added to the existing native selection test for the separately owned parser repair. No release build or Pages operation was started.

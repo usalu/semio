@@ -57,7 +57,7 @@ mod subject {
                     let single = Json::Object(vec![("thicknessM".into(), Json::Number(1.0)), ("lambda".into(), Json::Number(1.0 / number(row, "rLayers")?))]);
                     let element = model::EnvelopeElement { id: "wall".into(), kind: "wall".into(), zone_id: String::new(), orientation_deg: 0.0, inclination_deg: 90.0, adjacent: "exterior".into(), area_m2: 10.0, delta_u_g: 0.0, delta_u_f: 0.0, delta_u_r: 0.0, layers: vec![layer(&single, false)?] };
                     let result = checks::part_2::check_f_rsi(&element, checks::MOULD_T_INT_C, checks::MOULD_RH_INT);
-                    Ok(if quantity == "fRsi" { result.computed.value } else if format!("{:?}", result.status) == "Pass" { 1.0 } else { 0.0 })
+                    Ok(if quantity == "fRsi" { result.computed.value } else if format!("{:?}", result.status) == "Fail" { 0.0 } else { 1.0 })
                 }
                 ("fRsiMinimum", "fRsiMinimum") => Ok(checks::f_rsi_minimum(number(row, "tIntC")?, number(row, "rhInt")?)),
                 ("glaser", "reference.condensedKgM2" | "reference.evaporatedKgM2") => {

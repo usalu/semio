@@ -1,0 +1,22 @@
+{
+  "sizes": {
+    "sharedGeometry": 256,
+    "morph": 14,
+    "interleaved": 128,
+    "instances": 192,
+    "instanceColors": 36,
+    "texture": 64,
+    "plainTextureWidth": 8,
+    "plainTextureHeight": 4,
+    "indirect": 8,
+    "instanceMorph": 24
+  },
+  "limit": 100,
+  "expectedOver": 101,
+  "fractional": {
+    "width": 1.2,
+    "height": 2.1,
+    "depth": 1.2,
+    "expected": 48
+  }
+}

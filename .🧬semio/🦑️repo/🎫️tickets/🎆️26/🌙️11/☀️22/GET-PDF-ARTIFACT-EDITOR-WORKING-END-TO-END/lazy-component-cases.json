@@ -1,0 +1,83 @@
+{
+  "schema": "semio.test.lazy-component-selection/v1",
+  "rows": [
+    {
+      "name": "app-less-vt",
+      "apps": [
+        "base"
+      ],
+      "components": [
+        {
+          "id": "base",
+          "apps": [
+            "base"
+          ]
+        },
+        {
+          "id": "vt",
+          "apps": []
+        }
+      ],
+      "accept": false
+    },
+    {
+      "name": "shared-app",
+      "apps": [
+        "base"
+      ],
+      "components": [
+        {
+          "id": "base",
+          "apps": [
+            "base"
+          ]
+        },
+        {
+          "id": "vt",
+          "apps": [
+            "base"
+          ]
+        }
+      ],
+      "accept": false
+    },
+    {
+      "name": "different-apps",
+      "apps": [
+        "base",
+        "vt-app"
+      ],
+      "components": [
+        {
+          "id": "base",
+          "apps": [
+            "base"
+          ]
+        },
+        {
+          "id": "vt",
+          "apps": [
+            "vt-app"
+          ]
+        }
+      ],
+      "accept": true
+    },
+    {
+      "name": "unowned",
+      "apps": [
+        "base",
+        "vt-app"
+      ],
+      "components": [
+        {
+          "id": "base",
+          "apps": [
+            "base"
+          ]
+        }
+      ],
+      "accept": false
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "html": "<!doctype html><html><head><script type=\"module\" src=\"/assets/draw.js\"></script></head><body></body></html>",
+  "distributions": [
+    {
+      "name": "first",
+      "entry": "export const stage = 'one';"
+    },
+    {
+      "name": "second",
+      "entry": "export const stage = 'two';"
+    }
+  ],
+  "retained": {
+    "path": "existing.txt",
+    "content": "keep this candidate data"
+  }
+}

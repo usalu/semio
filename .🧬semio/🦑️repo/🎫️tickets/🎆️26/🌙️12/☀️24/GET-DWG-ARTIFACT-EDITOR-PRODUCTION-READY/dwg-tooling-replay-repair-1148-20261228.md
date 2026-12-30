@@ -1,0 +1,9 @@
+# DWG tooling replay repair at 11:48 UTC
+
+The owned TypeScript linker reported two unresolved imports at 11:45 (`20261228T114519709Z-4952-zr1dis`). The browser-site and per-producer snapshot integration had partial source changes, with their actual receiver modules absent. The exact browser-site and producer-scope changes are retained as reverse patches in this ticket's generated directory.
+
+The DevScript owner restored the finite received-cut BuildScript branch from the verified `8db198a1df0c` source. The build request enters BuildScript after exact received root/workspace validation and passes the same cut and control. Both serve routes and the browser-pack route remain available. The unavailable native browser-site route returns its typed localized refusal. Seven request cases, fresh-cut behavior and exact dispatch ordering passed via the actual request owners, Ajv, SQLite and TypeScript AST (`20261228T114905684Z-12933-nuqu0g`). The normal focused Bun suite could not start because the sealed launcher rejected its partitions.
+
+The site-grant producer extension had no other callers in a scan of 9,754 relevant TypeScript source files (`20261228T114747080Z-10151-6bpvf6)). The site-grant owner now keeps the previously supported site source scope and the incomplete producer extension is held as `producer-grant-orphan-b0ca21f9e7c8.patch`. The targeted Bun linker changed from the missing producer import (`20261228T114731462Z-9644-pw3ta4`) to zero rows (`20261228T114826801Z-11572-mc8bd9`). Actual site module import, exact target selection and unissued custody refusal passed (`20261228T114826802Z-11573-wxpkj8`).
+
+After both repairs, the full owned TypeScript-only preflight completed with zero findings (`20261228T114842857Z-12064-01wzj6`). The finite release is still running in the host memory queue. These results do not prove the tooling seal has renewed or that the release's eventual immutable cut contains the repaired files.

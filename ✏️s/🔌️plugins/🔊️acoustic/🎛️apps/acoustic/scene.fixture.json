@@ -1,0 +1,112 @@
+{
+  "scene": {
+    "room": {
+      "width": 10,
+      "depth": 8,
+      "height": 3,
+      "boundaries": {
+        "left": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        "right": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        "front": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        "back": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        "floor": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        "ceiling": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      },
+      "temperature": 20,
+      "relativeHumidity": 50,
+      "airAbsorption": false
+    },
+    "sources": [
+      {
+        "id": "s",
+        "position": {
+          "x": 2,
+          "y": 4,
+          "z": 1.5
+        },
+        "power": 1,
+        "heading": 0,
+        "directivity": "omni"
+      }
+    ],
+    "receivers": [
+      {
+        "id": "r",
+        "heading": 0,
+        "position": {
+          "x": 4,
+          "y": 4,
+          "z": 1.5
+        }
+      }
+    ]
+  },
+  "expected": {
+    "volume": 240,
+    "surfaceArea": 268,
+    "absorptionArea": 53.6,
+    "rt60": 0.7208955223880597,
+    "directDistance": 2,
+    "leftDistance": 6,
+    "rightDistance": 14,
+    "frontDistance": 8.246211251235321,
+    "floorDistance": 3.605551275463989,
+    "secondOrder": {
+      "distance": 18,
+      "points": [
+        {
+          "x": 0,
+          "y": 4,
+          "z": 1.5
+        },
+        {
+          "x": 10,
+          "y": 4,
+          "z": 1.5
+        }
+      ]
+    }
+  }
+}

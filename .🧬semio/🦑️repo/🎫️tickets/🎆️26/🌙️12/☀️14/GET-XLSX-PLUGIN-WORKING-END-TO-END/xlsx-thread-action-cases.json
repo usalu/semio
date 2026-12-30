@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "reply-bound",
+      "change": "none",
+      "kind": "reply",
+      "expect": "reply"
+    },
+    {
+      "id": "resolve-bound",
+      "change": "none",
+      "kind": "resolve",
+      "expect": "resolve"
+    },
+    {
+      "id": "stale-revision",
+      "change": "revision",
+      "kind": "reply",
+      "expect": "refused"
+    },
+    {
+      "id": "stale-generation",
+      "change": "generation",
+      "kind": "reply",
+      "expect": "refused"
+    },
+    {
+      "id": "foreign-lease",
+      "change": "lease",
+      "kind": "reply",
+      "expect": "refused"
+    },
+    {
+      "id": "foreign-turn",
+      "change": "turn",
+      "kind": "reply",
+      "expect": "refused"
+    },
+    {
+      "id": "unissued-actor",
+      "change": "actor",
+      "kind": "reply",
+      "expect": "refused"
+    },
+    {
+      "id": "missing-person-binding",
+      "change": "missing-person",
+      "kind": "reply",
+      "expect": "refused"
+    },
+    {
+      "id": "multiple-person-bindings",
+      "change": "ambiguous-person",
+      "kind": "reply",
+      "expect": "refused"
+    },
+    {
+      "id": "changed-root",
+      "change": "root",
+      "kind": "reply",
+      "expect": "refused"
+    },
+    {
+      "id": "duplicate-root",
+      "change": "duplicate-root-id",
+      "kind": "reply",
+      "expect": "refused"
+    },
+    {
+      "id": "duplicate-person",
+      "change": "duplicate-person-id",
+      "kind": "reply",
+      "expect": "refused"
+    },
+    {
+      "id": "external-thread",
+      "change": "external-thread-target",
+      "kind": "reply",
+      "expect": "refused"
+    }
+  ]
+}

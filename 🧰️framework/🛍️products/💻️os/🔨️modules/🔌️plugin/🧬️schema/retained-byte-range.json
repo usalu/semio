@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Current document byte range download",
+  "description": "Bounded plan for retained-byte-range-v1; the host checks the canonical reference, u64 limits, interval, operation ownership and current revision independently.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^semio-blob:[a-f0-9]{64}:[1-9][0-9]{0,9}b$"
+    },
+    "offset": {
+      "$ref": "#/$defs/u64"
+    },
+    "length": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$"
+    }
+  },
+  "required": [
+    "version",
+    "revision",
+    "url",
+    "offset",
+    "length"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "u64": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    }
+  }
+}

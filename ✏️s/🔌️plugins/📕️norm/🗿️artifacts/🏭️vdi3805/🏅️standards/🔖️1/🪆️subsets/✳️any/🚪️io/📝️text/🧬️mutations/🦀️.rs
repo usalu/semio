@@ -12,6 +12,7 @@ use crate::Vdi3805Mutation;
 use semio_s_artifact_norm_vdi3805_mut_geometry::add_geometry_connection::AddGeometryConnection;
 use semio_s_artifact_norm_vdi3805_mut_file::change_correction_as_of::ChangeCorrectionAsOf;
 use semio_s_artifact_norm_vdi3805_mut_file::change_edition_profile::ChangeEditionProfile;
+use semio_s_artifact_norm_vdi3805_mut_file::{change_stated_zero::ChangeStatedZero, remove_stated_zero::RemoveStatedZero};
 use semio_s_artifact_norm_vdi3805_mut_file::change_strict_mode::ChangeStrictMode;
 use semio_s_artifact_norm_vdi3805_mut_geometry::add_curve::AddCurve;
 use semio_s_artifact_norm_vdi3805_mut_geometry::add_geometry::AddGeometry;
@@ -27,7 +28,10 @@ use semio_s_artifact_norm_vdi3805_mut_geometry::change_geometry_parameters::Chan
 use semio_s_artifact_norm_vdi3805_mut_products::change_product_configuration::ChangeProductConfiguration;
 use semio_s_artifact_norm_vdi3805_mut_products::change_product_records::ChangeProductRecords;
 use semio_s_artifact_norm_vdi3805_mut_geometry::resize_geometry::ResizeGeometry;
+use semio_s_artifact_norm_vdi3805_mut_file::change_catalog_extensions::ChangeCatalogExtensions;
+use semio_s_artifact_norm_vdi3805_mut_file::change_limits::ChangeLimits;
 use semio_s_artifact_norm_vdi3805_mut_file::change_manufacturer_file::ChangeManufacturerFile;
+use semio_s_artifact_norm_vdi3805_mut_products::change_record_extensions::ChangeRecordExtensions;
 
 //#region 📖️SemioGrammar
 pub const COMPONENT_GRAMMAR_SEMIO: &str = include_str!("📖️.grammar.semio");
@@ -149,6 +153,10 @@ fn print_vdi3805_mutation(mutation: &Vdi3805Mutation) -> String {
         Vdi3805Mutation::AddCurve(p) => format!("add-curve curve={}", enc_json(&p.curve)),
         Vdi3805Mutation::RemoveCurve(p) => format!("remove-curve id={}", enc_str(&p.id)),
         Vdi3805Mutation::ChangeCurvePoints(p) => format!("change-curve-points id={} new-points={}", enc_str(&p.id), enc_json(&p.new_points)),
+        Vdi3805Mutation::ChangeCatalogExtensions(p) => format!("change-catalog-extensions new-extensions={}", enc_json(&p.new_extensions)),
+        Vdi3805Mutation::ChangeRecordExtensions(p) => format!("change-record-extensions id={} record-index={} new-extensions={}", enc_str(&p.id), p.record_index, enc_json(&p.new_extensions)),
+        Vdi3805Mutation::ChangeStatedZero(p) => format!("change-stated-zero path={} new-reason={}", enc_str(&p.path), enc_str(&p.new_reason)),
+        Vdi3805Mutation::RemoveStatedZero(p) => format!("remove-stated-zero path={}", enc_str(&p.path)),
     }
 }
 
@@ -158,6 +166,7 @@ fn parse_vdi3805_mutation(line: &str) -> Result<Vdi3805Mutation, String> {
     let arg = |k: &str| args.get(k).cloned().ok_or_else(|| format!("vdi3805 mutation: missing arg '{k}' for '{keyword}'"));
     match keyword {
         "change-manufacturer-file" => Ok(Vdi3805Mutation::ChangeManufacturerFile(ChangeManufacturerFile { new_manufacturer_file: dec_json(&arg("new-manufacturer-file")?)? })),
+        "change-limits" => Ok(Vdi3805Mutation::ChangeLimits(ChangeLimits { new_limits: dec_json(&arg("new-limits")?)? })),
         "change-correction-as-of" => Ok(Vdi3805Mutation::ChangeCorrectionAsOf(ChangeCorrectionAsOf { new_correction_as_of: dec_json(&arg("new-correction-as-of")?)? })),
         "change-strict-mode" => Ok(Vdi3805Mutation::ChangeStrictMode(ChangeStrictMode { new_strict_mode: dec_bool(&arg("new-strict-mode")?)? })),
         "change-edition-profile" => Ok(Vdi3805Mutation::ChangeEditionProfile(ChangeEditionProfile { sheet: dec_str(&arg("sheet")?)?, new_choice: dec_json(&arg("new-choice")?)? })),
@@ -176,6 +185,10 @@ fn parse_vdi3805_mutation(line: &str) -> Result<Vdi3805Mutation, String> {
         "add-curve" => Ok(Vdi3805Mutation::AddCurve(AddCurve { curve: dec_json(&arg("curve")?)? })),
         "remove-curve" => Ok(Vdi3805Mutation::RemoveCurve(RemoveCurve { id: dec_str(&arg("id")?)? })),
         "change-curve-points" => Ok(Vdi3805Mutation::ChangeCurvePoints(ChangeCurvePoints { id: dec_str(&arg("id")?)?, new_points: dec_json(&arg("new-points")?)? })),
+        "change-catalog-extensions" => Ok(Vdi3805Mutation::ChangeCatalogExtensions(ChangeCatalogExtensions { new_extensions: dec_json(&arg("new-extensions")?)? })),
+        "change-record-extensions" => Ok(Vdi3805Mutation::ChangeRecordExtensions(ChangeRecordExtensions { id: dec_str(&arg("id")?)?, record_index: arg("record-index")?.parse::<usize>().map_err(|e| format!("bad record index: {e}"))?, new_extensions: dec_json(&arg("new-extensions")?)? })),
+        "change-stated-zero" => Ok(Vdi3805Mutation::ChangeStatedZero(ChangeStatedZero { path: dec_str(&arg("path")?)?, new_reason: dec_str(&arg("new-reason")?)? })),
+        "remove-stated-zero" => Ok(Vdi3805Mutation::RemoveStatedZero(RemoveStatedZero { path: dec_str(&arg("path")?)? })),
         other => Err(format!("vdi3805 mutation: unknown keyword {other:?}")),
     }
 }
@@ -209,6 +222,7 @@ impl protocol::OpText for Vdi3805Mutation {
 pub(crate) fn demo_mutation_base() -> semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot {
     let mut document = semio_s_artifact_norm_vdi3805_model::reference_fixture();
     document.edition_profile.cold_insert("8".into(), semio_s_artifact_norm_vdi3805_model::EditionProfileChoice::Current);
+    document.stated_zeros = Some(vec![semio_s_plugin_norm_compliance::StatedZero { path: "curves[id=curve-kvs].points".into(), reason: "Data sheet 7".into() }]);
     document
 }
 
@@ -231,23 +245,33 @@ pub(crate) fn demo_mutation_cases() -> Vec<Vdi3805Mutation> {
         components: Vec::new(),
         extensions: ExtensionBag::default(),
     };
-    let geometry = ParametricGeometry { id: "geom.new".into(), bbox: BoundingBox::from_size(1.0, 1.0, 1.0), connections: Vec::new(), parameters: semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap::new() };
-    let curve = CharacteristicCurve { id: "curve.new".into(), x_unit: VdiUnit::delta("%", VdiQuantityKind::Dimensionless, 0.01), y_unit: VdiUnit::absolute("m3/h", VdiQuantityKind::Volume, 1.0), points: vec![CurvePoint { x: 0.0, y: 0.0 }] };
+    let geometry = ParametricGeometry { id: "geom-new".into(), bbox: BoundingBox::from_size(1.0, 1.0, 1.0), connections: Vec::new(), parameters: semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap::new() };
+    let curve = CharacteristicCurve { id: "curve-new".into(), x_unit: VdiUnit::delta("%", VdiQuantityKind::Dimensionless, 0.01), y_unit: VdiUnit::absolute("m3/h", VdiQuantityKind::Volume, 1.0), points: vec![CurvePoint { x: 0.0, y: 0.0 }] };
 
     let mut manufacturer_file = semio_s_artifact_norm_vdi3805_model::reference_fixture().catalog.file;
     manufacturer_file.manufacturer = "OTHER".into();
 
+    let base = demo_mutation_base();
+    let mut source_fields = base.catalog.products[0].records[0].fields.clone();
+    source_fields.push("demo".into());
+    let extensions = ExtensionBag { fields: semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap::from([("supplier.note".to_string(), "4 weeks = \"demo\"".to_string())]) };
+
     vec![
         Vdi3805Mutation::ChangeManufacturerFile(ChangeManufacturerFile { new_manufacturer_file: manufacturer_file }),
+        Vdi3805Mutation::ChangeLimits(ChangeLimits { new_limits: semio_s_artifact_norm_vdi3805_model::SecurityLimits { max_records: base.limits.max_records + 1, ..base.limits } }),
+        Vdi3805Mutation::ChangeCatalogExtensions(ChangeCatalogExtensions { new_extensions: extensions.clone() }),
+        Vdi3805Mutation::ChangeRecordExtensions(ChangeRecordExtensions { id: "VLV-50-001".into(), record_index: 0, new_extensions: extensions }),
         Vdi3805Mutation::ChangeCorrectionAsOf(ChangeCorrectionAsOf { new_correction_as_of: EditionId::new(2025, 3) }),
         Vdi3805Mutation::ChangeStrictMode(ChangeStrictMode { new_strict_mode: true }),
         Vdi3805Mutation::ChangeEditionProfile(ChangeEditionProfile { sheet: "8".into(), new_choice: EditionProfileChoice::Legacy }),
         Vdi3805Mutation::RemoveEditionProfile(RemoveEditionProfile { sheet: "8".into() }),
+        Vdi3805Mutation::ChangeStatedZero(ChangeStatedZero { path: "curves[id=curve-kvs].points".into(), new_reason: "Test report \"12 b\"".into() }),
+        Vdi3805Mutation::RemoveStatedZero(RemoveStatedZero { path: "curves[id=curve-kvs].points".into() }),
         Vdi3805Mutation::AddProduct(AddProduct { product: product.clone(), index: Some(0) }),
         Vdi3805Mutation::RemoveProduct(RemoveProduct { id: "VLV-50-001".into() }),
         Vdi3805Mutation::RenameProduct(RenameProduct { id: "VLV-50-001".into(), new_title: semio_s_artifact_norm_vdi3805_model::bilingual("Umbenannt", "Renamed") }),
         Vdi3805Mutation::ChangeProductConfiguration(ChangeProductConfiguration { id: "VLV-50-001".into(), new_configuration: product.configuration.clone() }),
-        Vdi3805Mutation::ChangeProductRecords(ChangeProductRecords { id: "VLV-50-001".into(), record_index: 0, new_fields: product.records[0].fields.clone() }),
+        Vdi3805Mutation::ChangeProductRecords(ChangeProductRecords { id: "VLV-50-001".into(), record_index: 0, new_fields: source_fields }),
         Vdi3805Mutation::AddGeometry(AddGeometry { geometry: geometry.clone() }),
         Vdi3805Mutation::RemoveGeometry(RemoveGeometry { id: "geom-valve-50".into() }),
         Vdi3805Mutation::ResizeGeometry(ResizeGeometry { id: "geom-valve-50".into(), new_bbox: BoundingBox::from_size(2.0, 2.0, 2.0) }),

@@ -3,31 +3,28 @@
 use super::*;
 
 //#region 🔖️Helpers
-pub(super) fn moment_nm(nm: f64) -> Quantity {
+pub fn moment_nm(nm: f64) -> Quantity {
     Quantity::new(QuantityKind::Moment, nm)
 }
-pub(super) fn force_n(n: f64) -> Quantity {
+pub fn force_n(n: f64) -> Quantity {
     Quantity::new(QuantityKind::Force, n)
 }
-pub(super) fn stress_pa(pa: f64) -> Quantity {
+pub fn stress_pa(pa: f64) -> Quantity {
     Quantity::new(QuantityKind::Stress, pa)
 }
-pub(super) fn length_m(m: f64) -> Quantity {
+pub fn length_m(m: f64) -> Quantity {
     Quantity::length_m(m)
 }
-pub(super) fn area_m2(a: f64) -> Quantity {
+pub fn area_m2(a: f64) -> Quantity {
     Quantity::area_m2(a)
 }
-pub(super) fn member_path(member_id: &str, field: &str) -> String {
+pub fn member_path(member_id: &str, field: &str) -> String {
     format!("members[id={member_id}].{field}")
 }
-pub(super) fn layer_path(member_id: &str, layer_id: &str, field: &str) -> String {
+pub fn layer_path(member_id: &str, layer_id: &str, field: &str) -> String {
     format!("members[id={member_id}].longitudinal[id={layer_id}].{field}")
 }
-fn anchor_path(anchor_id: &str, field: &str) -> String {
-    format!("anchors[id={anchor_id}].{field}")
-}
-pub(super) fn member_ref(doc: &En1992Snapshot, member: &RcMember, path: &str) -> SubjectRef {
+pub fn member_ref(doc: &En1992Snapshot, member: &RcMember, path: &str) -> SubjectRef {
     let base = member.subject_label();
     let label = l(
         &format!("{} — {}", doc.title, base.en),
@@ -36,28 +33,37 @@ pub(super) fn member_ref(doc: &En1992Snapshot, member: &RcMember, path: &str) ->
     SubjectRef::new(member.id.clone(), path.to_string(), label)
 }
 /// 🛡 Cites the shared NDP registry rows a check rests on: the listed spec ids plus every `ndp.en1992.*` value read since the previous check was built; the kernel turns a pass into `UnverifiedBasis` while any row is unverified.
-pub(super) fn ndps(builder: CheckBuilder, ids: &[&str]) -> CheckBuilder {
+pub fn ndps(builder: CheckBuilder, ids: &[&str]) -> CheckBuilder {
     builder.ndps(ids).ndp_reads()
 }
-pub(super) fn l(en: &str, de: &str) -> LocalizedCopy {
+/// 🕳️ `check` with `reason` behind `text`; while the comparison holds it stays [`CheckStatus::UnverifiedBasis`], because what it is compared with has no source yet. A comparison that does not hold keeps its failure.
+pub fn unsourced(check: CheckBuilder, holds: bool, text: LocalizedCopy, reason: LocalizedCopy) -> CheckBuilder {
+    let check = check.explanation(l(&format!("{} {}", text.en, reason.en), &format!("{} {}", text.de, reason.de)));
+    if holds { check.status(CheckStatus::UnverifiedBasis) } else { check }
+}
+/// 🔢️ The reason of a rule whose numbers no registry row carries.
+pub fn coded_rule() -> LocalizedCopy {
+    l("The numbers of this rule are only in the program and not compared with the printed standard: no compliant verdict.", "Die Zahlen dieser Regel stehen nur im Programm und sind nicht mit der gedruckten Norm verglichen: kein Konformitätsnachweis.")
+}
+pub fn l(en: &str, de: &str) -> LocalizedCopy {
     LocalizedCopy::new(en, de)
 }
-pub(super) fn clause_11(section: &str) -> ClauseId {
+pub fn clause_11(section: &str) -> ClauseId {
     ClauseId::new("EN 1992-1-1", section, section.trim_start_matches('§'))
 }
-pub(super) fn part_11() -> &'static str {
+pub fn part_11() -> &'static str {
     "DIN EN 1992-1-1"
 }
-pub(super) fn part_12() -> &'static str {
+pub fn part_12() -> &'static str {
     "DIN EN 1992-1-2"
 }
-pub(super) fn part_2() -> &'static str {
+pub fn part_2() -> &'static str {
     "DIN EN 1992-2"
 }
-pub(super) fn part_3() -> &'static str {
+pub fn part_3() -> &'static str {
     "DIN EN 1992-3"
 }
-pub(super) fn part_4() -> &'static str {
+pub fn part_4() -> &'static str {
     "DIN EN 1992-4"
 }
 //#endregion 🔖️Helpers
@@ -129,10 +135,10 @@ pub mod part_1_1 {
     }
 
     /// ✂️ Shear resistance without stirrups V_Rd,c [N] — Eq. 6.2a/b with σ_cp = N_Ed / A_c of the gross concrete area `a_c` [m²] (6.2.2(1)); N_Ed tension positive.
-    pub fn shear_v_rd_c_n(b: f64, d: f64, a_c: f64, f_ck_pa: f64, rho_l: f64, n_ed: f64, annex: AnnexChoice) -> f64 {
+    pub fn shear_v_rd_c_n(b: f64, d: f64, a_c: f64, f_ck_pa: f64, rho_l: f64, n_ed: f64, annex: AnnexChoice, accidental: bool) -> f64 {
         let (bm, dm) = (b * 1000.0, d * 1000.0);
         let sigma_cp = if a_c > 0.0 { -n_ed / (a_c * 1.0e6) } else { 0.0 };
-        shear_torsion::v_rd_c(annex, mpa(f_ck_pa), bm, dm, rho_l * bm * dm, sigma_cp).0
+        shear_torsion::v_rd_c(annex, mpa(f_ck_pa), bm, dm, rho_l * bm * dm, sigma_cp, accidental).0
     }
 
     /// ➰ Shear with stirrups V_Rd,s [N] — Eq. 6.8.
@@ -141,20 +147,20 @@ pub mod part_1_1 {
     }
 
     /// 🧱 Crushing limit V_Rd,max [N] — Eq. 6.9 with ν1 and α_cw of the annex.
-    pub fn shear_v_rd_max_n(b: f64, z: f64, f_ck_pa: f64, cot_theta: f64, annex: AnnexChoice) -> f64 {
+    pub fn shear_v_rd_max_n(b: f64, z: f64, f_ck_pa: f64, cot_theta: f64, annex: AnnexChoice, accidental: bool) -> f64 {
         let fck = mpa(f_ck_pa);
-        let fcd = f_cd(annex, fck, false);
+        let fcd = f_cd(annex, fck, accidental);
         shear_torsion::v_rd_max(shear_torsion::alpha_cw(annex, 0.0, fcd), b * 1000.0, z * 1000.0, shear_torsion::nu1(annex, fck), fcd, cot_theta, 0.0)
     }
 
     /// 🎯 Shear capacity V_Rd [N] with the best strut inclination within the annex limits and the governing cot θ, for links A_sw/s [m²/m].
-    pub fn shear_capacity_n(b: f64, z: f64, f_ck_pa: f64, f_yk_pa: f64, asw_per_s: f64, sigma_cp_pa: f64, v_ed: f64, annex: AnnexChoice) -> (f64, f64) {
+    pub fn shear_capacity_n(b: f64, z: f64, f_ck_pa: f64, f_yk_pa: f64, asw_per_s: f64, sigma_cp_pa: f64, v_ed: f64, annex: AnnexChoice, accidental: bool) -> (f64, f64) {
         let (fck, bm, zm) = (mpa(f_ck_pa), b * 1000.0, z * 1000.0);
-        let fcd = f_cd(annex, fck, false);
+        let fcd = f_cd(annex, fck, accidental);
         let acw = shear_torsion::alpha_cw(annex, mpa(sigma_cp_pa), fcd);
         let nu = shear_torsion::nu1(annex, fck);
         let cmax = shear_torsion::cot_theta_max(annex, fck, bm, zm, mpa(sigma_cp_pa), fcd, v_ed.max(1.0));
-        let fywd = f_yd(annex, mpa(f_yk_pa), false);
+        let fywd = f_yd(annex, mpa(f_yk_pa), accidental);
         let asw = asw_per_s * 1.0e3;
         let vs = |cot: f64| asw * zm * fywd * cot;
         let vm = |cot: f64| shear_torsion::v_rd_max(acw, bm, zm, nu, fcd, cot, 0.0);
@@ -166,15 +172,15 @@ pub mod part_1_1 {
     }
 
     /// 🕳️ Punching v_Rd,c [Pa] — Eq. 6.47 with the NA-DE C_Rd,c (reduced for interior columns with small u_0/d), k1 and v_min.
-    pub fn punching_v_rd_c_pa(f_ck_pa: f64, d: f64, rho_l: f64, annex: AnnexChoice, pos: punching_and_struts::Position, u0_over_d: f64) -> f64 {
-        punching_and_struts::v_rd_c_punch(annex, mpa(f_ck_pa), d * 1000.0, rho_l, rho_l, 0.0, pos, u0_over_d).0 * 1.0e6
+    pub fn punching_v_rd_c_pa(f_ck_pa: f64, d: f64, rho_l: f64, annex: AnnexChoice, pos: punching_and_struts::Position, u0_over_d: f64, accidental: bool) -> f64 {
+        punching_and_struts::v_rd_c_punch(annex, mpa(f_ck_pa), d * 1000.0, rho_l, rho_l, 0.0, pos, u0_over_d, accidental).0 * 1.0e6
     }
 
-    /// 🕳️ Punching v_Rd,max [Pa]: DE 1.4 v_Rd,c, EC 0.5 ν f_cd.
-    pub fn punching_v_rd_max_pa(v_rd_c_pa: f64, f_ck_pa: f64, annex: AnnexChoice) -> f64 {
+    /// 🕳️ Punching v_Rd,max [Pa]: DE 1.4 v_Rd,c, EC 0.4 ν f_cd.
+    pub fn punching_v_rd_max_pa(v_rd_c_pa: f64, f_ck_pa: f64, annex: AnnexChoice, accidental: bool) -> f64 {
         match annex {
             AnnexChoice::De => ndp(annex, "ndp.en1992.punch-vrdmax-factor") * v_rd_c_pa,
-            AnnexChoice::En => 0.5 * 0.6 * (1.0 - mpa(f_ck_pa) / 250.0) * f_cd(annex, mpa(f_ck_pa), false) * 1.0e6,
+            AnnexChoice::En => punching_and_struts::crushing_en(mpa(f_ck_pa), f_cd(annex, mpa(f_ck_pa), accidental)) * 1.0e6,
         }
     }
 
@@ -185,14 +191,18 @@ pub mod part_1_1 {
 
     /// 🎯 Load increase factor β of a punching column [m, N, N·m]: the fixed NDP value of 6.4.3(6) for the simplified method, the unbalanced-moment rules of 6.4.3(3) to (5) otherwise.
     pub fn punching_beta_of(p: &semio_s_artifact_norm_en1992_model::PunchingSpec, d: f64, v_ed: f64, annex: AnnexChoice) -> Result<punching_and_struts::BetaOutcome, punching_and_struts::BetaRefusal> {
-        use semio_s_artifact_norm_en1992_model::{ColumnPosition, PunchingBetaMethod};
+        use semio_s_artifact_norm_en1992_model::PunchingBetaMethod;
         match p.beta_method {
             PunchingBetaMethod::Simplified => Ok(punching_and_struts::BetaOutcome { beta: punching_beta(p.column_position, annex), rule: punching_and_struts::BetaRule::Simplified }),
-            PunchingBetaMethod::UnbalancedMoments => {
-                let pos = match p.column_position { ColumnPosition::Interior => punching_and_struts::Position::Interior, ColumnPosition::Edge => punching_and_struts::Position::Edge, ColumnPosition::Corner => punching_and_struts::Position::Corner, ColumnPosition::WallEnd => punching_and_struts::Position::WallEnd };
-                punching_and_struts::beta_unbalanced(pos, p.column_width, p.column_depth, d, v_ed, p.moment_c1, p.moment_c2)
-            }
+            PunchingBetaMethod::UnbalancedMoments => punching_beta_of_moments(p, d, v_ed),
         }
+    }
+
+    /// 🎯 Load increase factor β of the entered column moments (6.4.3(3) to (5)), whatever method is chosen [m, N, N·m].
+    pub fn punching_beta_of_moments(p: &semio_s_artifact_norm_en1992_model::PunchingSpec, d: f64, v_ed: f64) -> Result<punching_and_struts::BetaOutcome, punching_and_struts::BetaRefusal> {
+        use semio_s_artifact_norm_en1992_model::ColumnPosition;
+        let pos = match p.column_position { ColumnPosition::Interior => punching_and_struts::Position::Interior, ColumnPosition::Edge => punching_and_struts::Position::Edge, ColumnPosition::Corner => punching_and_struts::Position::Corner, ColumnPosition::WallEnd => punching_and_struts::Position::WallEnd };
+        punching_and_struts::beta_unbalanced(pos, p.column_width, p.column_depth, d, v_ed, p.moment_c1, p.moment_c2)
     }
 
     /// 🕳️ Perimeters (u0, u1) [m] of an interior rectangular column.
@@ -201,14 +211,14 @@ pub mod part_1_1 {
     }
 
     /// 🌀 Torsion T_Rd,max [N·m] of the thin-walled section with the enclosed area `a_k` [m²] and the wall `t_ef` [m] (cot θ = 1).
-    pub fn torsion_t_rd_nm(f_ck_pa: f64, a_k: f64, t_ef: f64, annex: AnnexChoice) -> f64 {
+    pub fn torsion_t_rd_nm(f_ck_pa: f64, a_k: f64, t_ef: f64, annex: AnnexChoice, accidental: bool) -> f64 {
         let fck = mpa(f_ck_pa);
-        2.0 * shear_torsion::nu1(annex, fck) * f_cd(annex, fck, false) * (a_k * 1.0e6) * (t_ef * 1.0e3) * 0.5 / 1000.0
+        2.0 * shear_torsion::nu_torsion(annex, fck) * f_cd(annex, fck, accidental) * (a_k * 1.0e6) * (t_ef * 1.0e3) * 0.5 / 1000.0
     }
 
-    /// 📉 Basic l/d limit of Eq. 7.16 with K of the support and the NA-DE cap.
-    pub fn basic_ld_limit(support: SupportCondition, f_ck_pa: f64, rho: f64, rho_prime: f64, annex: AnnexChoice) -> f64 {
-        serviceability::ld_limit(annex, mpa(f_ck_pa), rho.max(1e-6), rho_prime.max(0.0), support_k(support))
+    /// 📉 Basic l/d limit of Eq. 7.16 without compression steel for the factor `k` of Table 7.4N, with the NA-DE cap.
+    pub fn basic_ld_limit(k: f64, f_ck_pa: f64, rho: f64, annex: AnnexChoice) -> f64 {
+        serviceability::ld_limit(annex, mpa(f_ck_pa), rho.max(1e-6), 0.0, k)
     }
 
     /// 📏 c_min,dur [m] of the S4 column (Table 4.4N / NA-DE).
@@ -233,18 +243,43 @@ pub mod part_1_1 {
     pub fn w_max_m(annex: AnnexChoice, exposure: ExposureClass) -> f64 {
         match exposure {
             ExposureClass::X0 | ExposureClass::Xc1 => ndp(annex, "ndp.en1992.wk-lim-xc1") / 1000.0,
-            _ => ndp(annex, "ndp.en1992.wk-lim") / 1000.0,
+            ExposureClass::Xc2 | ExposureClass::Xc3 | ExposureClass::Xc4 | ExposureClass::Xd1 | ExposureClass::Xd2 | ExposureClass::Xd3 | ExposureClass::Xs1 | ExposureClass::Xs2 | ExposureClass::Xs3 | ExposureClass::Xf1 | ExposureClass::Xf2 | ExposureClass::Xf3 | ExposureClass::Xf4 | ExposureClass::Xa1 | ExposureClass::Xa2 | ExposureClass::Xa3 => ndp(annex, "ndp.en1992.wk-lim") / 1000.0,
         }
     }
 
     /// 📉 Min reinforcement A_s,min [m²] — §9.2.1.1 with the mean width `b` of the tension zone.
-    pub fn a_s_min_m2(f_ck_pa: f64, f_yk_pa: f64, b: f64, d: f64) -> f64 {
-        (0.26 * f_ctm_pa(f_ck_pa) / f_yk_pa * b * d).max(0.0013 * b * d)
+    pub fn a_s_min_m2(annex: AnnexChoice, f_ck_pa: f64, f_yk_pa: f64, b: f64, d: f64) -> f64 {
+        (ndp(annex, "ndp.en1992.asmin-tensile-factor") * f_ctm_pa(f_ck_pa) / f_yk_pa * b * d).max(ndp(annex, "ndp.en1992.asmin-floor") * b * d)
     }
 
-    /// 📉 Maximum reinforcement A_s,max = 0.04 A_c [m²] — §9.2.1.1(3).
-    pub fn a_s_max_m2(a_c: f64) -> f64 {
-        0.04 * a_c
+    /// 🏛️ Minimum longitudinal reinforcement of a column under the design compression `n` [m²]: k N_Ed/f_yd, at least a share of A_c — §9.5.2(2).
+    pub fn column_a_s_min_m2(annex: AnnexChoice, n: f64, f_yk_pa: f64, a_c: f64) -> f64 {
+        (ndp(annex, "ndp.en1992.col-asmin-n") * n.max(0.0) / (f_yd(annex, f_yk_pa / 1.0e6, false) * 1.0e6)).max(ndp(annex, "ndp.en1992.col-asmin-floor") * a_c)
+    }
+
+    /// 🧱️ Minimum vertical reinforcement of a wall [m²] as a share of A_c — §9.6.2(1).
+    pub fn wall_a_s_min_m2(annex: AnnexChoice, a_c: f64) -> f64 {
+        ndp(annex, "ndp.en1992.wall-asvmin-share") * a_c
+    }
+
+    /// 📉 Maximum reinforcement A_s,max [m²] as a share of A_c — §9.5.2(3) for columns, §9.6.2(1) for walls, otherwise §9.2.1.1(3).
+    pub fn a_s_max_m2(annex: AnnexChoice, kind: MemberKind, a_c: f64) -> f64 {
+        let share = match kind {
+            MemberKind::Column => "ndp.en1992.col-asmax-share",
+            MemberKind::Wall => "ndp.en1992.wall-asvmax-share",
+            MemberKind::Beam | MemberKind::Slab | MemberKind::FlatSlab | MemberKind::RibbedSlab | MemberKind::TensionMember | MemberKind::Bridge | MemberKind::LiquidRetaining => "ndp.en1992.asmax-share",
+        };
+        ndp(annex, share) * a_c
+    }
+
+    /// 🧵️ Smallest k = f_t/f_yk and ε_uk of a ductility class — Annex C, Table C.1.
+    pub fn ductility_minima(annex: AnnexChoice, class: DuctilityClass) -> (f64, f64) {
+        let (k, eps_uk) = match class {
+            DuctilityClass::A => ("ndp.en1992.ductility.k-min.a", "ndp.en1992.ductility.eps-uk-min.a"),
+            DuctilityClass::B => ("ndp.en1992.ductility.k-min.b", "ndp.en1992.ductility.eps-uk-min.b"),
+            DuctilityClass::C => ("ndp.en1992.ductility.k-min.c", "ndp.en1992.ductility.eps-uk-min.c"),
+        };
+        (ndp(annex, k), ndp(annex, eps_uk))
     }
 
     /// 📏 Slenderness λ = l0 / i with the radius of gyration `i` about the weak axis.
@@ -252,25 +287,15 @@ pub mod part_1_1 {
         if i <= 0.0 { 0.0 } else { l0 / i }
     }
 
-    /// 🎯 Limit slenderness λ_lim = 20 A B C/√n (5.8.3.1) with A = 0.7, B = √(1+2ω), C = 0.7 − r_m·0 (default 0.7); DE raises isolated members with n ≥ 0.41 to at least 25.
+    /// 🎯 Limit slenderness λ_lim = 20 A B C/√n (5.8.3.1) with A = 0.7, B = √(1+2ω), C = 0.7 − r_m·0 (default 0.7); DE takes 25 for isolated members with n ≥ 0.41 and at most 16/√n below.
     pub fn lambda_limit(n: f64, omega: f64, annex: AnnexChoice) -> f64 {
         let lim = 20.0 * 0.7 * (1.0 + 2.0 * omega).sqrt() * 0.7 / n.max(1e-6).sqrt();
-        if annex == AnnexChoice::De && n >= ndp(annex, "ndp.en1992.lambda-lim-de-n") { lim.max(25.0) } else { lim }
-    }
-
-    /// 🔍 Required A_s [m²] for M_Ed by bisection on the strain-compatibility resistance.
-    pub fn required_a_s_m2(m_ed: f64, f_ck_pa: f64, b: f64, h: f64, d: f64, f_yk_pa: f64, n_ed: f64, annex: AnnexChoice) -> f64 {
-        let (mut lo, mut hi) = (0.0, 0.04 * b * h);
-        for _ in 0..40 {
-            let mid = 0.5 * (lo + hi);
-            if flexural_resistance_nm(f_ck_pa, b, h, d, mid, f_yk_pa, n_ed, annex) >= m_ed { hi = mid } else { lo = mid }
-        }
-        hi
+        if annex == AnnexChoice::De { analysis_models::lambda_limit_de(lim, n) } else { lim }
     }
 
     /// 🏗️ Structural class delta vs S4 (Table 4.3N) from design life, strength, exposure and member kind.
     pub fn structural_class_delta(design_life_years: f64, f_ck_pa: f64, exposure: ExposureClass, member_kind: MemberKind) -> i32 {
-        materials_and_time::structural_class(design_life_years, mpa(f_ck_pa), exposure_row(exposure), matches!(member_kind, MemberKind::Slab | MemberKind::FlatSlab), false) as i32 - 4
+        materials_and_time::structural_class(design_life_years, mpa(f_ck_pa), if exposure == ExposureClass::Xs2 { materials_and_time::XS2_STRENGTH_ROW } else { exposure_row(exposure) }, matches!(member_kind, MemberKind::Slab | MemberKind::FlatSlab), false) as i32 - 4
     }
 
     /// 📏 c_min,dur [m] of the structural class derived from the member.
@@ -279,10 +304,10 @@ pub mod part_1_1 {
         materials_and_time::c_min_dur_mm(annex, exposure_row(exposure), sc) / 1000.0
     }
 
-    /// 🔗 c_min,b §4.4.1.2 — φ or φ_n = φ√n_b ≤ 55 mm; DE: d_g + 5 mm for aggregate above 16 mm.
+    /// 🔗 c_min,b §4.4.1.2 — φ or φ_n = φ√n_b with its largest value of 8.9.1(2); DE: d_g + 5 mm for aggregate above 16 mm.
     pub fn c_min_b_m(annex: AnnexChoice, bar_diameter: f64, aggregate_size: f64, bundled_count: u32) -> f64 {
-        let phi_eq = (bar_diameter * (bundled_count.max(1) as f64).sqrt()).min(0.055);
-        if aggregate_size > if annex == AnnexChoice::De { 0.016 } else { 0.032 } { phi_eq.max(aggregate_size + 0.005) } else { phi_eq }
+        let phi_eq = (bar_diameter * (bundled_count.max(1) as f64).sqrt()).min(ndp(annex, "ndp.en1992.bundle-diameter-max") / 1000.0);
+        if aggregate_size > if annex == AnnexChoice::De { 0.016 } else { 0.032 } + 1e-9 { phi_eq.max(aggregate_size + 0.005) } else { phi_eq }
     }
 
     /// 🧱 c_min = max(c_min,b, c_min,dur, 10 mm); c_nom = c_min + Δc_dev.
@@ -322,6 +347,17 @@ pub mod part_1_1 {
         if deflection_sensitive && span > 0.0 { cap1.min((k * k) * 150.0 / span) } else { cap1 }
     }
 
+    /// 🧮 K of a member: that of its support, for a flat slab at most the 1.2 of Table 7.4N.
+    pub fn member_k(kind: MemberKind, support: SupportCondition) -> f64 {
+        if kind == MemberKind::FlatSlab { support_k(support).min(serviceability::k_system("flat_slab")) } else { support_k(support) }
+    }
+
+    /// 📏 Reduction of the l/d limit of a member that carries partitions liable to damage (7.4.2(2)): 7 m / l beyond 7 m, for flat slabs 8.5 m / l beyond 8.5 m.
+    pub fn long_span_factor(kind: MemberKind, span: f64, deflection_sensitive: bool) -> f64 {
+        let reach = if kind == MemberKind::FlatSlab { 8.5 } else { 7.0 };
+        if deflection_sensitive && span > reach { reach / span } else { 1.0 }
+    }
+
     /// 🧮 K of Table 7.4N: simply supported 1.0, continuous (end span) 1.3, fixed 1.5, cantilever 0.4.
     pub fn support_k(support: SupportCondition) -> f64 {
         match support {
@@ -346,10 +382,13 @@ pub mod part_1_2_fire {
         }
     }
 
+    /// 🎚️ Load level μ_fi in fire at which Table 5.2a is read for a column member, whose own load level is not calculated.
+    pub const COLUMN_LOAD_LEVEL: f64 = 0.5;
+
     /// 🎯 Required (min_dimension, a) [m] for member kind, support and slab system.
     pub fn required_for(kind: MemberKind, support: SupportCondition, rating: FireRating, slab_system: semio_s_artifact_norm_en1992_model::SlabFireSystem) -> (f64, f64) {
         let (table, sub, key) = match kind {
-            MemberKind::Column => ("column", "", 0.5),
+            MemberKind::Column => ("column", "", COLUMN_LOAD_LEVEL),
             MemberKind::Wall | MemberKind::LiquidRetaining => ("wall", "", 0.0),
             MemberKind::TensionMember => ("tension", "", 0.0),
             MemberKind::FlatSlab => ("flat_slab", "", 0.0),
@@ -360,6 +399,11 @@ pub mod part_1_2_fire {
         let rows = fire_design::pick(table, sub, key).unwrap_or_default();
         let (dim, axis) = fire_design::interp_rows(&rows, minutes(rating));
         (dim / 1000.0, axis / 1000.0)
+    }
+
+    /// 📏 Web width [m] of the third width of Table 5.5 or the second of Table 5.6, beyond which the corner bars of a beam need no larger side distance.
+    pub fn ample_width_m(support: SupportCondition, rating: FireRating) -> f64 {
+        fire_design::ample_beam_width(matches!(support, SupportCondition::Continuous | SupportCondition::Fixed), minutes(rating)) / 1000.0
     }
 
     /// 📏 Smallest axis distance [m] of Table 5.5 for a simply supported beam of the given width [m].
@@ -381,8 +425,8 @@ pub mod part_2 {
     use crate::ndp;
     use semio_s_plugin_norm_compliance::AnnexChoice;
 
-    pub fn concrete_stress_limit_pa(f_ck_pa: f64) -> f64 {
-        0.6 * f_ck_pa
+    pub fn concrete_stress_limit_pa(annex: AnnexChoice, f_ck_pa: f64) -> f64 {
+        ndp(annex, "ndp.en1992.bridge-sigma-c-char") * f_ck_pa
     }
 
     pub fn fatigue_limit_pa() -> f64 {
@@ -408,8 +452,9 @@ pub mod part_4 {
     use crate::*;
     use semio_s_plugin_norm_mechanics::fastening as kernel;
 
-    fn gamma_mc(annex: AnnexChoice) -> f64 {
-        ndp(annex, "ndp.en1992.m-01.gamma-c-persistent") * ndp(annex, "ndp.en1992.gamma-inst")
+    /// 🧱 γ_Mc = γ_c γ_inst (4.4.3.1.2) with the γ_c of the design situation.
+    pub fn gamma_mc(annex: AnnexChoice, accidental: bool) -> f64 {
+        ndp(annex, if accidental { "ndp.en1992.m-01.gamma-c-accidental" } else { "ndp.en1992.m-01.gamma-c-persistent" }) * ndp(annex, "ndp.en1992.gamma-inst")
     }
 
     fn k1(annex: AnnexChoice, cracked: bool) -> f64 {
@@ -439,43 +484,52 @@ pub mod part_4 {
     }
 
     /// 🧱 N_Rd,c = N⁰_Rk,c (A_c,N/A⁰) ψ_s ψ_re / γ_Mc (7.2.1.4) for an anchor at distance c1 from one free edge.
-    pub fn cone_resistance_n(annex: AnnexChoice, f_ck_pa: f64, h_ef: f64, cracked: bool, c1: f64) -> f64 {
-        n_rk_c_mm(annex, f_ck_pa / 1.0e6, h_ef * 1000.0, cracked, c1 * 1000.0) / gamma_mc(annex)
+    pub fn cone_resistance_n(annex: AnnexChoice, f_ck_pa: f64, h_ef: f64, cracked: bool, c1: f64, accidental: bool) -> f64 {
+        n_rk_c_mm(annex, f_ck_pa / 1.0e6, h_ef * 1000.0, cracked, c1 * 1000.0) / gamma_mc(annex, accidental)
     }
 
     /// 🧲 N_Rd,p = k2 A_h f_ck / γ_Mp (7.2.1.5), A_h = π/4 (d_h² − d²); `head_d` is d_h in m, zero derives d_h = 2d.
-    pub fn pullout_resistance_n(annex: AnnexChoice, d: f64, head_d: f64, f_ck_pa: f64, cracked: bool) -> f64 {
+    pub fn pullout_resistance_n(annex: AnnexChoice, d: f64, head_d: f64, f_ck_pa: f64, cracked: bool, accidental: bool) -> f64 {
         let dh = if head_d > d { head_d } else { 2.0 * d };
         let k2 = ndp(annex, if cracked { "ndp.en1992.pullout-k2-cracked" } else { "ndp.en1992.pullout-k2-uncracked" });
-        kernel::pullout_n_rk_p(k2, f_ck_pa / 1.0e6, d * 1000.0, dh * 1000.0) / gamma_mc(annex)
+        kernel::pullout_n_rk_p(k2, f_ck_pa / 1.0e6, d * 1000.0, dh * 1000.0) / gamma_mc(annex, accidental)
     }
 
     /// 🧱 N_Rd,sp = min(N⁰_Rk,c, N_Rk,p) ψ_s ψ_h,sp / γ_Mc (7.2.1.7) with ψ_h,sp = 1.
-    pub fn splitting_resistance_n(annex: AnnexChoice, f_ck_pa: f64, h_ef: f64, c1: f64, d: f64, head_d: f64, cracked: bool) -> f64 {
+    pub fn splitting_resistance_n(annex: AnnexChoice, f_ck_pa: f64, h_ef: f64, c1: f64, d: f64, head_d: f64, cracked: bool, accidental: bool) -> f64 {
         let n_c = n_rk_c_mm(annex, f_ck_pa / 1.0e6, h_ef * 1000.0, cracked, c1 * 1000.0);
-        let n_p = pullout_resistance_n(annex, d, head_d, f_ck_pa, cracked) * gamma_mc(annex);
+        let n_p = pullout_resistance_n(annex, d, head_d, f_ck_pa, cracked, accidental) * gamma_mc(annex, accidental);
         let ccr = 1.5 * h_ef * 1000.0;
-        kernel::splitting_n_rk_sp(n_c, n_p, (c1 * 1000.0).min(ccr) / ccr * 0.5 + 0.5) / gamma_mc(annex)
+        kernel::splitting_n_rk_sp(n_c, n_p, (c1 * 1000.0).min(ccr) / ccr * 0.5 + 0.5) / gamma_mc(annex, accidental)
+    }
+
+    /// 🧱 N_Rd,cb = 8.7 c_1 √A_h √f_ck / γ_Mc of a single headed anchor (7.2.1.8) with A_h as in [`pullout_resistance_n`], `None` where c_1 > 0.5 h_ef or no edge distance is given, so that it does not govern.
+    pub fn blowout_resistance_n(annex: AnnexChoice, f_ck_pa: f64, h_ef: f64, c1: f64, d: f64, head_d: f64, accidental: bool) -> Option<f64> {
+        if c1 <= 0.0 || c1 > 0.5 * h_ef {
+            return None;
+        }
+        let dh = if head_d > d { head_d } else { 2.0 * d } * 1000.0;
+        Some(8.7 * c1 * 1000.0 * kernel::head_bearing_area(d * 1000.0, dh).sqrt() * (f_ck_pa / 1.0e6).sqrt() / gamma_mc(annex, accidental))
     }
 
     /// 🪝 V_Rd,cp = k8 N_Rk,c / γ_Mc (7.2.2.4), k8 = 1 below h_ef 60 mm, else 2.
-    pub fn pryout_resistance_n(annex: AnnexChoice, f_ck_pa: f64, h_ef: f64, cracked: bool, c1: f64) -> f64 {
-        kernel::pryout_v_rk_cp(cone_resistance_n(annex, f_ck_pa, h_ef, cracked, c1), h_ef * 1000.0)
+    pub fn pryout_resistance_n(annex: AnnexChoice, f_ck_pa: f64, h_ef: f64, cracked: bool, c1: f64, accidental: bool) -> f64 {
+        kernel::pryout_v_rk_cp(cone_resistance_n(annex, f_ck_pa, h_ef, cracked, c1, accidental), h_ef * 1000.0)
     }
 
     /// 🧱 V_Rd,c edge failure (7.2.2.5) with d_nom = d, l_f = min(h_ef, 8 d) and the member thickness 2 h_ef.
-    pub fn edge_resistance_n(annex: AnnexChoice, d: f64, h_ef: f64, f_ck_pa: f64, c1: f64, cracked: bool) -> f64 {
+    pub fn edge_resistance_n(annex: AnnexChoice, d: f64, h_ef: f64, f_ck_pa: f64, c1: f64, cracked: bool, accidental: bool) -> f64 {
         let k9 = if cracked { 1.7 } else { 2.4 };
-        kernel::edge_breakout(&kernel::EdgeInput::single(f_ck_pa / 1.0e6, k9, d * 1000.0, h_ef * 1000.0, c1 * 1000.0, 2.0 * h_ef * 1000.0)).v_rk_c / gamma_mc(annex)
+        kernel::edge_breakout(&kernel::EdgeInput::single(f_ck_pa / 1.0e6, k9, d * 1000.0, h_ef * 1000.0, c1 * 1000.0, 2.0 * h_ef * 1000.0)).v_rk_c / gamma_mc(annex, accidental)
     }
 
-/// 🔗 Tension–shear interaction (N/N_Rd)^1.5 + (V/V_Rd)^1.5 ≤ 1 (7.2.3).
-    pub fn interaction_utilization(n_ed: f64, n_rd: f64, v_ed: f64, v_rd: f64) -> f64 {
-        kernel::interaction(n_ed, n_rd, v_ed, v_rd, 1.5)
+/// 🔗 Tension–shear interaction (N/N_Rd)^k + (V/V_Rd)^k ≤ 1 of concrete failure (7.2.3).
+    pub fn interaction_utilization(annex: AnnexChoice, n_ed: f64, n_rd: f64, v_ed: f64, v_rd: f64) -> f64 {
+        kernel::interaction(n_ed, n_rd, v_ed, v_rd, ndp(annex, "ndp.en1992.anchor-interaction-concrete"))
     }
 
-    /// 🔩 Steel interaction (N/N_Rd,s)² + (V/V_Rd,s)² ≤ 1.
-    pub fn steel_interaction_utilization(n_ed: f64, n_rd_s: f64, v_ed: f64, v_rd_s: f64) -> f64 {
-        kernel::interaction(n_ed, n_rd_s, v_ed, v_rd_s, 2.0)
+    /// 🔩 Tension–shear interaction (N/N_Rd,s)^k + (V/V_Rd,s)^k ≤ 1 of steel failure (7.2.3).
+    pub fn steel_interaction_utilization(annex: AnnexChoice, n_ed: f64, n_rd_s: f64, v_ed: f64, v_rd_s: f64) -> f64 {
+        kernel::interaction(n_ed, n_rd_s, v_ed, v_rd_s, ndp(annex, "ndp.en1992.anchor-interaction-steel"))
     }
 }

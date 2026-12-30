@@ -1,0 +1,5 @@
+# Shared scroll focus import repair
+
+SharedBorderRow imported and invoked useOverflowTabStop, which its Scrollable/focus.ts owner does not export. The same row already invoked useScrollFocus, whose bindScrollFocus implements automatic overflow-only keyboard focus, authored tabindex preservation, resizing and descendant reveal. The duplicate missing call is removed; the existing hook now accepts an element identity and the row supplies its as tag so a replaced host is rebound. No second tab-index owner or fallback stub is introduced.
+
+A neutral fixture and actual React Testing Library/jsdom row regression cover overflowing tab stop, host tag replacement and explicit tabindex. It failed before at the missing function (20261228T164901358Z-96315-t7f4ya) and passed afterward (20261228T164919607Z-96979-a83air). Existing independent jsdom Scrollable focus laws passed 4/4 (20261228T164933177Z-97373-r4djv3); the complete React site suite passed 44/44 (20261228T164933069Z-97374-qs15h5). No browser or build was run.

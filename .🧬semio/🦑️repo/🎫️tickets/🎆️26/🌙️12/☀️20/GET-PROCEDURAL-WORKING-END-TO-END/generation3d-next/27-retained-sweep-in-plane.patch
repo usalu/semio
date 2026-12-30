@@ -1,0 +1,367 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 00:15:52
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 00:15:52
+@@ -736,6 +736,10 @@
+ 
+     fn notices(self, session: &Session, input: &Dictionary, output: &GeometryOutput) -> Result<Vec<Notice>, ValueError> {
+         let beside = || vec![BooleanAdjustment::PlaneBesideSolid.notice()];
++        if matches!(self, Self::Sweep | Self::Pipe) {
++            let adjustment = session.straight_sweep_adjustment(geometry_handle(input, "profile")?, geometry_handle(input, "path")?, self.sweep_guide(input))?;
++            return Ok(adjustment.map(|adjustment| adjustment.notice()).into_iter().collect());
++        }
+         let evaluated = match self {
+             Self::Point | Self::Tangent => session.original_curve_sample(geometry_handle(input, "curve")?, number(input, "parameter", "value")?, matches!(self, Self::Tangent))?.1,
+             Self::Curvature => session.original_curve_curvature(geometry_handle(input, "curve")?, number(input, "parameter", "value")?)?.1,
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-straight-sweeps.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-straight-sweeps.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-straight-sweeps.json	2026-12-23 00:18:07
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-straight-sweeps.json	2026-12-23 00:18:13
+@@ -86,6 +86,29 @@
+       "bounds": [[10, 18, 30], [14, 20, 33]],
+       "volume": 24,
+       "faces": 6
++    },
++    {
++      "operator": "brep.sweep.sweep",
++      "kind": "circle",
++      "turned": true,
++      "center": [2, -3, 7],
++      "normal": [0, 3, 4],
++      "radius": 2,
++      "path": [[2, -3, 7], [7, -3, 7]],
++      "bounds": [[2, -5, 5], [7, -1, 9]],
++      "volume": 62.83185307179586,
++      "faces": 3
++    },
++    {
++      "operator": "brep.sweep.sweep",
++      "kind": "rectangle",
++      "turned": true,
++      "size": [2, 2],
++      "normal": [0, 0, 1],
++      "path": [[1, 1, 0], [4, 1, 0]],
++      "bounds": [[1, 0, -1], [4, 2, 1]],
++      "volume": 12,
++      "faces": 6
+     }
+   ],
+   "unsupportedPath": [
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛤️original-straight-sweeps.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛤️original-straight-sweeps.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛤️original-straight-sweeps.rs	2026-12-23 00:18:07
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛤️original-straight-sweeps.rs	2026-12-23 00:18:02
+@@ -8,6 +8,35 @@
+ 
+ include!("🧰️original-support.rs");
+ 
++/// 📣️ Runs a job whose result carries notices: their texts are built outside the receipted allocations the audited drivers compare.
++fn noticed_result(registry: &Registry, operator: &str, input: Dictionary, copy_bytes: usize, caller: &mut OriginalJobFixtureCaller) -> neural_engine::ColdOwner<Dictionary> {
++    let mut job = Some(admit_live_job(registry, operator, input));
++    let grant = Grant { maximum_items: 1, maximum_copy_bytes: copy_bytes, ..stock() };
++    let mut output = None;
++    for _ in 0..2000 {
++        caller.turn(grant, |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
++            if let neural_engine::OperatorJobStep::Done(value) = job.as_mut().unwrap().step(cx).unwrap().0 { output = Some(value); }
++            Ok(())
++        }))).unwrap();
++        if output.is_some() { break; }
++    }
++    for _ in 0..10000 {
++        if job.is_none() { break; }
++        caller.retirement_turn(stock(), |cx| {
++            let owner = job.as_ref().unwrap();
++            let body = cx.retained_grant().maximum_copy_bytes;
++            let (d, work) = if owner.terminal_is_empty() {
++                (RetirementDemand { release_bytes: std::mem::size_of_val(&**owner), depth: 1, ..Default::default() }, 1)
++            } else {
++                (demand(&**owner, body), owner.next_close_work_demand(body)?)
++            };
++            cx.with_original_work_loan(work, 1500, |cx| drive_close(&mut job, d, work, cx))
++        }).unwrap();
++    }
++    assert!(job.is_none());
++    neural_engine::ColdOwner::new(output.unwrap_or_else(|| panic!("{operator} must complete under original one-item stock")))
++}
++
+ #[test]
+ fn original_straight_sweeps_use_directed_displacement_and_keep_profile_placement() {
+     use semio_os_flow_geometry::GeometryWorkIdentity;
+@@ -47,7 +76,16 @@
+         }
+         let operator = row["operator"].as_str().unwrap();
+         let copy_bytes = if row["guide"].is_array() { 192 } else { 128 };
+-        let result = retained_result_with_copy_grant(&registry, operator, request, copy_bytes, &mut caller, &mut born, &mut free);
++        let result = if row["turned"] == true {
++            let result = noticed_result(&registry, operator, request, copy_bytes, &mut caller);
++            let codes: Vec<String> = neural_engine::output_notices(&result).into_iter().map(|found| found.notice.code).collect();
++            assert_eq!(codes, ["sweep.profile-turned-to-path"]);
++            result
++        } else {
++            let result = retained_result_with_copy_grant(&registry, operator, request, copy_bytes, &mut caller, &mut born, &mut free);
++            assert!(neural_engine::output_notices(&result).is_empty());
++            result
++        };
+         let shape = read_geometry(&result, "solid").unwrap();
+         session.with_kernel_read(|kernel| {
+             let solid = kernel.geometry_solid(&shape).unwrap();
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛤️original-straight-sweeps.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛤️original-straight-sweeps.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛤️original-straight-sweeps.test.ts	2026-12-23 00:18:02
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛤️original-straight-sweeps.test.ts	2026-12-23 00:18:02
+@@ -1,5 +1,5 @@
+ import { expect, test } from "bun:test";
+-import { Line3, Vector3 } from "three";
++import { Line3, Quaternion, Vector3 } from "three";
+ import loadManifold from "manifold-3d";
+ import fixture from "./🔣️original-straight-sweeps.json";
+ 
+@@ -9,11 +9,24 @@
+ type Vec3 = [number, number, number];
+ 
+ for (const row of fixture.cases) {
+-  test(`Manifold reproduces the closed straight ${row.guide ? "guided Pipe" : row.kind + " sweep"}`, () => {
++  test(`Manifold reproduces the closed straight ${row.guide ? "guided Pipe" : row.kind + " sweep"}${row.turned ? " turned out of the path plane" : ""}`, () => {
+     const displacement = row.path[1].map((value, axis) => value - row.path[0][axis]) as Vec3;
+     const intermediates = [];
+     let swept;
+-    if (row.kind === "circle") {
++    if (row.turned) {
++      const tangent = new Vector3().fromArray(displacement).normalize();
++      const normal = new Vector3().fromArray(row.normal!).normalize();
++      expect(tangent.dot(normal)).toBeCloseTo(0, 12);
++      const start = new Vector3().fromArray(row.path[0]);
++      const centroid = row.kind === "circle" ? new Vector3().fromArray(row.center!) : new Vector3(row.size![0] / 2, row.size![1] / 2, 0);
++      const base = centroid.clone().addScaledVector(tangent, -centroid.clone().sub(start).dot(tangent));
++      const turn = new Quaternion().setFromUnitVectors(normal, tangent);
++      const outline = row.kind === "circle"
++        ? Array.from({ length: 1024 }, (_, index) => new Vector3(Math.cos(index * Math.PI / 512), Math.sin(index * Math.PI / 512), 0).multiplyScalar(row.radius!).applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), normal)))
++        : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => new Vector3(u * row.size![0] / 2, v * row.size![1] / 2, 0));
++      const ring = outline.map(point => point.applyQuaternion(turn).add(base));
++      swept = Manifold.hull([...ring, ...ring.map(point => point.clone().add(new Vector3().fromArray(displacement)))].map(point => point.toArray()));
++    } else if (row.kind === "circle") {
+       const cylinder = Manifold.cylinder(Math.hypot(...displacement), row.radius!, row.radius!, 1024);
+       const angle = -Math.atan2(row.normal![1], row.normal![2]) * 180 / Math.PI;
+       const tilted = cylinder.rotate([angle, 0, 0]);
+diff -ruN a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs	2026-12-23 00:15:52
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs	2026-12-23 00:16:07
+@@ -536,6 +536,11 @@
+     self.with_original_geometry_query(|kernel| kernel.straight_sweep_depth(profile, path, guide))
+ }
+ 
++/// 🔧️ Reports what an original straight sweep adjusts.
++pub fn straight_sweep_adjustment(&self, profile: &str, path: &str, guide: Option<&str>) -> Result<Option<brep_engine::PrimitiveAdjustment>, ValueError> {
++    self.with_original_geometry_query(|kernel| kernel.straight_sweep_adjustment(profile, path, guide))
++}
++
+ /// 🛤️ Stages an exact straight sweep with the certified solid topology cursors.
+ pub fn plan_straight_sweep(&self, profile: &str, path: &str, guide: Option<&str>) -> Result<brep_engine::PlanarExtrusion, ValueError> {
+     self.with_open_kernel(|kernel| kernel.plan_straight_sweep(profile, path, guide))
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs	2026-12-23 00:15:51
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs	2026-12-23 00:15:52
+@@ -221,6 +221,11 @@
+         self.native.straight_sweep_depth(profile, path, guide)
+     }
+ 
++    /// 🔧️ Reports what a straight sweep over an original directed line adjusts.
++    pub fn straight_sweep_adjustment(&self, profile: &str, path: &str, guide: Option<&str>) -> Result<Option<PrimitiveAdjustment>, ValueError> {
++        self.native.straight_sweep_adjustment(profile, path, guide)
++    }
++
+     /// 🛤️ Stages a certified cylinder or prism over an original directed line.
+     pub fn plan_straight_sweep(&mut self, profile: &str, path: &str, guide: Option<&str>) -> Result<PlanarExtrusion, ValueError> {
+         self.native.plan_straight_sweep(profile, path, guide)
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 00:15:51
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 00:15:52
+@@ -25,7 +25,7 @@
+ use semio_framework_3d_brep_kernel_contract::map_err;
+ 
+ pub use semio_framework_3d_brep_solid_boundaries::prism_boundary::PrismBoundary;
+-pub use semio_framework_3d_brep_construction::primitives::{BoxSectionDraft, SectionPolygon};
++pub use semio_framework_3d_brep_construction::primitives::{BoxSectionDraft, PrimitiveAdjustment, SectionPolygon};
+ pub use semio_framework_3d_brep_native_registry::{ShellDraft, HullDraft, LoftDraft, LoftPlan, PlanarExtrusion};
+ pub use semio_framework_3d_brep_boolean::BooleanOp as BooleanOperation;
+ pub use semio_framework_3d_brep_boolean::BooleanAdjustment;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust/Cargo.toml	2026-12-23 00:15:52
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust/Cargo.toml	2026-12-23 00:15:52
+@@ -30,6 +30,7 @@
+ semio-framework-3d-brep-spline-construction.workspace = true
+ semio-framework-3d-brep-spline-trim.workspace = true
+ semio-framework-3d-brep-surface.workspace = true
++semio-framework-3d-brep-sweep.workspace = true
+ semio-framework-3d-brep-tolerance.workspace = true
+ semio-framework-3d-brep-vector.workspace = true
+ semio-framework-hash.workspace = true
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🛤️straight-sweep/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🛤️straight-sweep/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🛤️straight-sweep/🦀️.rs	2026-12-23 00:15:51
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🛤️straight-sweep/🦀️.rs	2026-12-23 00:15:52
+@@ -1,7 +1,13 @@
+ //! 🛤️ Exact original sweeps along one directed line trim.
+ 
+ use super::*;
++use semio_framework_3d_brep_construction::primitives::PrimitiveAdjustment;
+ 
++/// 🧭️ `frame` carried along the rigid motion `motion`.
++fn moved(motion: &Affine3, frame: &Frame3) -> Frame3 {
++    Frame3 { origin: motion.apply_point(frame.origin), x: motion.apply_vector(frame.x), y: motion.apply_vector(frame.y), z: motion.apply_vector(frame.z) }
++}
++
+ fn unsupported(message: &'static str) -> ValueError {
+     ValueError::literal(ValueRefusalKind::UnsupportedOwner, message)
+ }
+@@ -65,7 +71,19 @@
+         Ok(Frame3 { origin: start, x, y: direction.cross(x), z: direction })
+     }
+ 
+-    /// 🧱️ Stages a straight solid with the profile's original or guide-aligned placement.
++    /// 🧭️ The motion that stands a face profile perpendicular on an unguided path starting in its plane.
++    fn straight_sweep_turn(&self, profile: &str, path: &str) -> Result<Option<Affine3>, ValueError> {
++        let (Entity::Face(face), Entity::Wire(wire, _)) = (self.original_query_entity(profile)?, self.original_query_entity(path)?) else { return Ok(None); };
++        semio_framework_3d_brep_sweep::turn_to_path(&self.body, *face, wire).map_err(|_| ValueError::invariant("live sweep profile or rail is incomplete"))
++    }
++
++    /// 🔧️ What a straight sweep of these inputs changes about them so that it has a result.
++    pub fn straight_sweep_adjustment(&self, profile: &str, path: &str, guide: Option<&str>) -> Result<Option<PrimitiveAdjustment>, ValueError> {
++        if guide.is_some() { return Ok(None); }
++        Ok(self.straight_sweep_turn(profile, path)?.map(|_| PrimitiveAdjustment::ProfileTurnedToPath))
++    }
++
++    /// 🧱️ Stages a straight solid with the profile's original, path-turned or guide-aligned placement.
+     pub fn plan_straight_sweep(&mut self, profile: &str, path: &str, guide: Option<&str>) -> Result<PlanarExtrusion, ValueError> {
+         let [start, end] = self.straight_sweep_trim(path)?;
+         let displacement = end - start;
+@@ -78,17 +96,26 @@
+         }
+ 
+         let unsupported_profile = || unsupported("original straight sweep requires a planar line polygon or an axial circular face");
++        let turn = self.straight_sweep_turn(profile, path)?;
+         let Entity::Face(id) = self.original_query_entity(profile)? else { return Err(unsupported_profile()); };
+         let face = self.body.faces.get(*id).ok_or_else(unsupported_profile)?;
+         let Some(Surface::Plane { frame }) = self.body.surfaces.get(face.surface) else { return Err(unsupported_profile()); };
++        let frame = turn.map_or(*frame, |motion| moved(&motion, frame));
+         if direction.dot(frame.z).abs() <= 1e-9 {
+             return Err(invalid("sweep path direction lies in the profile plane"));
+         }
+-        if let Some((curve, _, _)) = self.conic_face_boundary(*id) {
+-            if !matches!(curve, Curve3::Circle { .. }) || displacement.cross(frame.z).norm() > Tol::DEFAULT.value() {
+-                return Err(unsupported_profile());
+-            }
++        let circle = match self.conic_face_boundary(*id) {
++            Some((Curve3::Circle { frame: circle, radius }, _, _)) if displacement.cross(frame.z).norm() <= Tol::DEFAULT.value() => Some((*circle, *radius)),
++            Some(_) => return Err(unsupported_profile()),
++            None => None,
++        };
++        let Some(motion) = turn else { return self.plan_planar_profile_extrusion(profile, vector); };
++        if !face.inners.is_empty() {
++            return Err(unsupported("original straight sweep cannot turn a profile with holes out of the path plane"));
+         }
+-        self.plan_planar_profile_extrusion(profile, vector)
++        if let Some((circle, radius)) = circle {
++            return self.plan_cylinder_extrusion(moved(&motion, &circle), radius, vector).map(PlanarExtrusion::Solid);
++        }
++        self.plan_prism_with_placement(profile, vector, Some(frame))?.map(PlanarExtrusion::Prism).ok_or_else(unsupported_profile)
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧊️solid-publication/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧊️solid-publication/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧊️solid-publication/🦀️.rs	2026-12-23 00:15:51
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧊️solid-publication/🦀️.rs	2026-12-23 00:15:52
+@@ -204,8 +204,12 @@
+             _ => None,
+         };
+         let Some(Curve3::Circle { frame, radius }) = curve else { return Ok(None); };
+-        let mut frame = *frame;
+-        let radius = *radius;
++        let (frame, radius) = (*frame, *radius);
++        self.plan_cylinder_extrusion(frame, radius, extrusion).map(Some)
++    }
++
++    /// 🛢️ Stages the exact cylinder a circle in `frame` extrudes to along its normal.
++    pub(super) fn plan_cylinder_extrusion(&mut self, mut frame: Frame3, radius: f64, extrusion: EVec3) -> Result<SolidPublication, ValueError> {
+         let length = extrusion[0].hypot(extrusion[1]).hypot(extrusion[2]);
+         let invalid_vector = || ValueError::literal(ValueRefusalKind::InvalidValue, "circular extrusion requires a finite nonzero vector parallel to the profile normal");
+         if !length.is_finite() || length <= Tol::DEFAULT.value() { return Err(invalid_vector()); }
+@@ -213,7 +217,7 @@
+         if frame.z.cross(direction).norm() > 1e-9 { return Err(invalid_vector()); }
+         let height = vec3(extrusion).dot(frame.z);
+         if height < 0.0 { frame.y = -frame.y; frame.z = -frame.z; }
+-        self.plan_solid_primitive(SolidPrimitive::Cylinder { frame, radius, height: height.abs() }).map(Some)
++        self.plan_solid_primitive(SolidPrimitive::Cylinder { frame, radius, height: height.abs() })
+     }
+ 
+     pub fn full_turn_curve(&self, id: EdgeId) -> Option<&Curve3> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🦀️.rs	2026-12-23 00:15:51
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🦀️.rs	2026-12-23 00:15:52
+@@ -36,6 +36,7 @@
+ use semio_framework_3d_brep_vector::{Pnt3, Vec3};
+ 
+ pub use loft::{loft_profiles, loft_ring, LoftJob};
++pub use orientation::turn_to_path;
+ pub use revolve::{revolve_face, RevolveJob};
+ 
+ // #region 🔖️Extrude
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🧭️orientation/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🧭️orientation/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🧭️orientation/🦀️.rs	2026-12-23 00:15:51
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/🧭️orientation/🦀️.rs	2026-12-23 00:18:22
+@@ -16,26 +16,38 @@
+ fn area_centroid(body: &Body, face: FaceId, frame: &Frame3) -> Option<Pnt3> {
+     let record = body.faces.get(face)?;
+     let (mut area, mut moment_x, mut moment_y) = (0.0, 0.0, 0.0);
+-    for ring in body.face_loops(face) {
+-        let mut points = Vec::new();
+-        for coedge in body.loop_coedges(ring) {
+-            let coedge = body.coedges.get(coedge)?;
+-            let edge = body.edges.get(coedge.edge)?;
+-            let curve = body.curves3.get(edge.curve)?;
+-            let (from, to) = if coedge.forward { edge.range } else { (edge.range.1, edge.range.0) };
+-            points.extend((0..CENTROID_SAMPLES).map(|index| {
+-                let offset = curve.eval(from + (to - from) * index as f64 / CENTROID_SAMPLES as f64) - frame.origin;
+-                (offset.dot(frame.x), offset.dot(frame.y))
+-            }));
+-        }
++    for ring in record.outer.into_iter().chain(record.inners.iter().copied()) {
++        let first_coedge = body.loops.get(ring)?.first;
+         let (mut doubled, mut x, mut y) = (0.0, 0.0, 0.0);
+-        for (index, &(ax, ay)) in points.iter().enumerate() {
+-            let (bx, by) = points[(index + 1) % points.len()];
++        let mut side = |(ax, ay): (f64, f64), (bx, by): (f64, f64)| {
+             let cross = ax * by - bx * ay;
+             doubled += cross;
+             x += (ax + bx) * cross;
+             y += (ay + by) * cross;
++        };
++        let (mut first, mut previous) = (None, None);
++        let mut current = first_coedge;
++        for _ in 0..body.coedges.slot_count() {
++            let coedge = body.coedges.get(current)?;
++            let edge = body.edges.get(coedge.edge)?;
++            let curve = body.curves3.get(edge.curve)?;
++            let (from, to) = if coedge.forward { edge.range } else { (edge.range.1, edge.range.0) };
++            for index in 0..CENTROID_SAMPLES {
++                let offset = curve.eval(from + (to - from) * index as f64 / CENTROID_SAMPLES as f64) - frame.origin;
++                let point = (offset.dot(frame.x), offset.dot(frame.y));
++                match previous.replace(point) {
++                    Some(last) => side(last, point),
++                    None => first = Some(point),
++                }
++            }
++            current = coedge.next;
++            if current == first_coedge {
++                break;
++            }
+         }
++        if let Some((last, start)) = previous.zip(first) {
++            side(last, start);
++        }
+         if doubled == 0.0 {
+             continue;
+         }
+@@ -49,7 +61,7 @@
+ 
+ /// 🧭️ The rigid motion that stands `profile` perpendicular on `path` if the path starts inside the profile plane,
+ /// otherwise `None` (also for input the sweep itself refuses).
+-pub(super) fn turn_to_path(body: &Body, profile: FaceId, path: &Wire) -> Result<Option<Affine3>, KernelError> {
++pub fn turn_to_path(body: &Body, profile: FaceId, path: &Wire) -> Result<Option<Affine3>, KernelError> {
+     let Some(&(edge, forward)) = path.members.first() else { return Ok(None) };
+     let edge = body.edges.get(edge).ok_or_else(|| KernelError::MissingEntity("path edge".into()))?;
+     let curve = body.curves3.get(edge.curve).ok_or_else(|| KernelError::MissingEntity("path curve".into()))?;

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-local-thermal-comfort/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-local-thermal-comfort/schema.json",
   "title": "ChangeZoneLocalThermalComfort",
   "type": "object",
   "additionalProperties": false,
@@ -30,7 +30,7 @@
       }
     },
     "newLocalThermalComfort": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/LocalThermalComfortEvidence",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/LocalThermalComfortEvidence",
       "x-semio-ui": {
         "role": "value",
         "label": {

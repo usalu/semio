@@ -19,7 +19,7 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 /// 🔎️ The assets whose file name ends with `suffix`, paired with their example id (the directory name without its leading emoji).
-fn assets_ending(suffix: &str) -> Vec<(String, PathBuf)> {
+pub(super) fn assets_ending(suffix: &str) -> Vec<(String, PathBuf)> {
     let mut files = Vec::new();
     walk(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../🖼️assets"), &mut files);
     files

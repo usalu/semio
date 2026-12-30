@@ -1,5 +1,5 @@
 {
   "mutation": "changeLayerPoissonRatio",
   "id": "layer-sand",
-  "newPoissonRatio": 0.6
+  "newPoissonRatio": 0.45
 }

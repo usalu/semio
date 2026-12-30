@@ -1,0 +1,11 @@
+[
+  {"name":"without a camera","accept":true},
+  {"name":"top plan, translated and zoomed","accept":true,"camera":{"yaw":0,"pitch":1.5707963267948966,"zoom":1.44,"panX":0.35,"panY":-0.1}},
+  {"name":"free orbit","accept":true,"camera":{"yaw":7,"pitch":-8,"zoom":0.1,"panX":-0.4,"panY":0.8}},
+  {"name":"unusable zoom","accept":false,"camera":{"yaw":0,"pitch":0,"zoom":0,"panX":0,"panY":0}},
+  {"name":"unknown coordinate","accept":false,"camera":{"yaw":0,"pitch":0,"zoom":1,"panX":0,"panY":0,"roll":0}},
+  {"name":"unbounded translation","accept":false,"camera":{"yaw":0,"pitch":0,"zoom":1,"panX":1e300,"panY":0}},
+  {"name":"missing coordinate","accept":false,"camera":{"yaw":0,"pitch":0,"zoom":1,"panX":0}},
+  {"name":"string coordinate","accept":false,"camera":{"yaw":0,"pitch":0,"zoom":1,"panX":"0","panY":0}},
+  {"name":"null camera","accept":false,"camera":null}
+]

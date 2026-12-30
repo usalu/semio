@@ -1,1 +1,5 @@
-{"ClearZoneHourlyComfort":{"zoneId":"zone-office"}}
+{
+  "ClearZoneHourlyComfort": {
+    "zoneId": "zone-office"
+  }
+}

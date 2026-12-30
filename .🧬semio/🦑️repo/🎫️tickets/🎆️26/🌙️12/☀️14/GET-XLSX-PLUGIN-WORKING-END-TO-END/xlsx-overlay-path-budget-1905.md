@@ -1,0 +1,7 @@
+# Prepared overlay path length
+
+Release session 43990 attached browser cut 40ef8f0b5068de65fb9469a0502df2b22e936328fc488df31a8a147d4ac1dd74 and reached the prepared overlay copy. The copy refused one 257-unit renderer test path. The destination length was 36 UTF-16 units. The cutoff is 256. The full sealed roster scan in 20261229T185727199Z-66995-p33jtk found this as the only offending file or directory.
+
+Renamed the renderer's native Hub group directory from `📇️native-hub-group` to `📇️hub-group` and updated its Rust path declaration. All four moved files retained identical bytes relative to the old sealed source. The unchanged SQLite test at its new location passed ten assertions in 20261229T185908977Z-92517-edmk3x. Applying that rename to the old sealed roster verified 377,428 entries and a maximum projected path of 255 units. The moved test measures 250 units in the managed overlay and 241 units in the live checkout in 20261229T185850424Z-91080-gn1agf. The new exact source cut will be checked independently for concurrent changes.
+
+The overlay owner also now verifies recorded paths against the budget before copying, with the original copy-time guard for physical entries. The successful real-copy and early-rejection laws are recorded in xlsx-overlay-path-preflight.md. Blocker g1-m11-1038 still needs actual release readback. The replacement official capture is 92269, queued at 18:58 UTC. No build was staged.

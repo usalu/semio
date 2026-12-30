@@ -53,17 +53,18 @@ impl<P: Default, O> PublicationBarrier<P, O> {
 pub struct PublicationStore<P, O> {
     background: std::collections::BTreeMap<u32, P>,
     barriers: std::collections::BTreeMap<u32, PublicationBarrier<P, O>>,
+    checkouts: std::collections::BTreeMap<u32, u64>,
     generation: u64,
 }
 
 impl<P, O> Default for PublicationStore<P, O> {
-    fn default() -> Self { Self { background: Default::default(), barriers: Default::default(), generation: 0 } }
+    fn default() -> Self { Self { background: Default::default(), barriers: Default::default(), checkouts: Default::default(), generation: 0 } }
 }
 
 impl<P: Default, O> PublicationStore<P, O> {
     /// 🎫 Captures all older publication before admitting a query for this instance.
     pub fn reserve(&mut self, instance: u32) -> bool {
-        if self.barriers.contains_key(&instance) { return false; }
+        if self.barriers.contains_key(&instance) || self.checkouts.contains_key(&instance) { return false; }
         let Some(generation) = self.generation.checked_add(1) else { return false };
         self.generation = generation;
         let before = self.background.remove(&instance);
@@ -71,6 +72,12 @@ impl<P: Default, O> PublicationStore<P, O> {
         barrier.generation = generation;
         self.barriers.insert(instance, barrier);
         true
+    }
+
+    /// 🛑️ Admits a query only when older publication is already safe to carry.
+    pub fn reserve_if(&mut self, instance: u32, allow: impl FnOnce(&P) -> bool) -> bool {
+        if self.background.get(&instance).is_some_and(|publication| !allow(publication)) { return false; }
+        self.reserve(instance)
     }
 
     /// ⏳ Identifies the exchange whose completion frames still belong to its full outcome.
@@ -99,10 +106,40 @@ impl<P: Default, O> PublicationStore<P, O> {
         if self.barriers.contains_key(&instance) { None } else { self.background.remove(&instance) }
     }
 
+    /// 🎫️ Holds the exact background drain before it takes its publication.
+    pub fn start_background(&mut self, instance: u32) -> Option<u64> {
+        if self.barriers.contains_key(&instance) || self.checkouts.contains_key(&instance) { return None; }
+        let generation = self.generation.checked_add(1)?;
+        self.generation = generation;
+        self.checkouts.insert(instance, generation);
+        Some(generation)
+    }
+
+    /// 📦️ Checks out older publication and prevents queries until its exact drain settles.
+    #[cfg(test)]
+    pub fn checkout_background(&mut self, instance: u32) -> Option<(P, u64)> {
+        if !self.background.contains_key(&instance) { return None; }
+        let generation = self.start_background(instance)?;
+        Some((self.background.remove(&instance)?, generation))
+    }
+
+    /// 🔒️ Verifies the exact outstanding background checkout.
+    pub fn background_held(&self, instance: u32, generation: u64) -> bool {
+        self.checkouts.get(&instance) == Some(&generation)
+    }
+
+    /// ✅️ Releases only the exact completed background drain.
+    pub fn finish_background(&mut self, instance: u32, generation: u64) -> bool {
+        if self.checkouts.get(&instance) != Some(&generation) { return false; }
+        self.checkouts.remove(&instance);
+        true
+    }
+
     /// 🗑️ Retires all publication custody when an instance is destroyed.
     pub fn forget(&mut self, instance: u32) {
         self.background.remove(&instance);
         self.barriers.remove(&instance);
+        self.checkouts.remove(&instance);
     }
 }
 
@@ -130,6 +167,9 @@ impl<P: Default, O> PublicationLease<P, O> {
         };
         Some(Self { store, instance, generation, before, outcome: Some(outcome), committed: false, wake })
     }
+
+    /// 🪪️ Checks the instance that owns this exact publication lease.
+    pub fn owns_instance(&self, instance: u32) -> bool { self.instance == instance }
 
     /// 📖 Borrows the older publication while the barrier remains closed.
     pub fn before_mut(&mut self) -> Option<&mut P> { self.before.as_mut() }
@@ -185,6 +225,36 @@ mod tests {
 
     #[derive(Debug, PartialEq, Eq)]
     struct Outcome { frames: Vec<u8>, surfaces: Vec<u8>, ingress: u8, effects: Vec<u8>, typed: Vec<u8> }
+
+    #[test]
+    fn checked_out_publication_blocks_query_until_exact_acknowledgement() {
+        let mut store = PublicationStore::<Vec<u8>, ()>::default();
+        store.publication_mut(7).push(1);
+        let (publication, ticket) = store.checkout_background(7).unwrap();
+        assert_eq!(publication, vec![1]);
+        assert!(!store.reserve_if(7, Vec::is_empty));
+        assert!(!store.finish_background(7, ticket + 1));
+        assert!(store.finish_background(7, ticket));
+        assert!(store.reserve_if(7, Vec::is_empty));
+        store.forget(7);
+        store.publication_mut(7).push(2);
+        let (_, stale) = store.checkout_background(7).unwrap();
+        store.forget(7);
+        store.publication_mut(7).push(3);
+        let (_, current) = store.checkout_background(7).unwrap();
+        assert!(!store.finish_background(7, stale));
+        assert!(!store.reserve_if(7, Vec::is_empty));
+        assert!(store.finish_background(7, current));
+    }
+
+    #[test]
+    fn conditional_reservation_preserves_unapplied_older_work() {
+        let mut store = PublicationStore::<Vec<u8>, ()>::default();
+        store.publication_mut(7).push(1);
+        assert!(!store.reserve_if(7, Vec::is_empty));
+        assert_eq!(store.take_background(7), Some(vec![1]));
+        assert!(store.reserve_if(7, Vec::is_empty));
+    }
 
     #[test]
     fn pending_barrier_retains_older_publication_and_all_outcome_fields() {

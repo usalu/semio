@@ -1,0 +1,32 @@
+{
+  "choicesMiB": [
+    4096,
+    2560
+  ],
+  "cases": [
+    {
+      "reachableMiB": 0,
+      "carriedMiB": null
+    },
+    {
+      "reachableMiB": 2559,
+      "carriedMiB": null
+    },
+    {
+      "reachableMiB": 2560,
+      "carriedMiB": 2560
+    },
+    {
+      "reachableMiB": 4095,
+      "carriedMiB": 2560
+    },
+    {
+      "reachableMiB": 4096,
+      "carriedMiB": 4096
+    },
+    {
+      "reachableMiB": 6144,
+      "carriedMiB": 4096
+    }
+  ]
+}

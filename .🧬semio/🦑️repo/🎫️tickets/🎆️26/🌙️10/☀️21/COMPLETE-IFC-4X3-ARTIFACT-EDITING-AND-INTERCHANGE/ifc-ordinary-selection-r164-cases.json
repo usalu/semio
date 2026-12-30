@@ -1,0 +1,38 @@
+[
+  {
+    "case": "select-keep",
+    "selection": "70",
+    "draft": "pending",
+    "dialog": false
+  },
+  {
+    "case": "select-stale",
+    "selection": "70",
+    "draft": "newer",
+    "dialog": false
+  },
+  {
+    "case": "select-discard",
+    "selection": "9900",
+    "draft": "",
+    "dialog": false
+  },
+  {
+    "case": "mesh-same",
+    "selection": "70",
+    "draft": "mesh draft",
+    "dialog": false
+  },
+  {
+    "case": "mesh-later-view",
+    "selection": "70",
+    "draft": "mesh draft",
+    "dialog": false
+  },
+  {
+    "case": "select-foreign-view",
+    "selection": "70",
+    "draft": "mesh draft",
+    "dialog": false
+  }
+]

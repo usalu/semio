@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "IFC2x3 local-copy event with ordered membership preimage",
+  "description": "IDs are canonical decimal strings; the owner additionally verifies uint64 bounds, selected-member occurrence, graph custody, revision, and each chain transition.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "product",
+    "relation",
+    "set",
+    "property",
+    "newProperty",
+    "membersBefore",
+    "before",
+    "after"
+  ],
+  "properties": {
+    "kind": {
+      "const": "fork-property"
+    },
+    "product": {
+      "$ref": "#/definitions/id"
+    },
+    "relation": {
+      "$ref": "#/definitions/id"
+    },
+    "set": {
+      "$ref": "#/definitions/id"
+    },
+    "property": {
+      "$ref": "#/definitions/id"
+    },
+    "newProperty": {
+      "$ref": "#/definitions/id"
+    },
+    "membersBefore": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/definitions/id"
+      }
+    },
+    "before": {
+      "type": "string",
+      "maxLength": 32767
+    },
+    "after": {
+      "type": "string",
+      "maxLength": 32767
+    }
+  },
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$"
+    }
+  }
+}

@@ -1,0 +1,265 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/⚙️operation/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/⚙️operation/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/⚙️operation/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/⚙️operation/🦀️.rs	2026-12-23 04:54:02
+@@ -0,0 +1,52 @@
++//! ⚙️ The stages of an engine operation job: the job every one-shot kernel call drains, advanced one unit per turn.
++
++use neural_engine::EvalError;
++use semio_framework_3d_brep_engine::{Brep, BrepOperation, BrepOperationAdmission, BrepOperationJob, BrepOperationStep, GeometryHandle};
++use semio_framework_value::DslValue;
++use semio_s_spatial_kernel_semio_session::map_kernel_error;
++
++use super::super::staged::{object, Ledger, Stages};
++
++/// ⚙️ One engine operation that answers one shape on `channel`; dropping it leaves the session as it was.
++struct Operated {
++    channel: &'static str,
++    operation: Option<BrepOperation>,
++    job: Option<BrepOperationJob>,
++}
++
++/// 🪜️ The stages of `operation`, answering its shape on `channel`.
++pub(super) fn operated(channel: &'static str, operation: BrepOperation) -> Box<dyn Stages> {
++    Box::new(Operated { channel, operation: Some(operation), job: None })
++}
++
++impl Operated {
++    fn answer(&self, kernel: &Brep, ledger: &mut Ledger, handles: Vec<GeometryHandle>) -> Result<Option<DslValue>, EvalError> {
++        let handle = handles.into_iter().next().ok_or_else(|| EvalError::InvalidInput("operation produced no result".into()))?;
++        Ok(Some(object([(self.channel, ledger.publish(kernel, handle)?)])))
++    }
++}
++
++impl Stages for Operated {
++    fn step(&mut self, kernel: &mut Brep, ledger: &mut Ledger) -> Result<Option<DslValue>, EvalError> {
++        let finished = || EvalError::InvalidInput("the computation already finished".into());
++        let Some(job) = self.job.as_mut() else {
++            let operation = self.operation.take().ok_or_else(finished)?;
++            return match kernel.operation_job_sync(operation).map_err(|error| map_kernel_error(&error))? {
++                BrepOperationAdmission::Answered(handles) => self.answer(kernel, ledger, handles),
++                BrepOperationAdmission::Job(job) => {
++                    self.job = Some(job);
++                    Ok(None)
++                }
++            };
++        };
++        match kernel.step_operation_job_sync(job, 1).map_err(|error| map_kernel_error(&error))? {
++            BrepOperationStep::Working(_) => Ok(None),
++            BrepOperationStep::Ready(handles) => self.answer(kernel, ledger, handles),
++            BrepOperationStep::Cancelled(_) => Err(finished()),
++        }
++    }
++
++    fn remaining(&self) -> usize {
++        self.job.as_ref().map(BrepOperationJob::progress).map_or(1, |progress| progress.total.saturating_sub(progress.done).max(1))
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🦀️.rs	2026-12-23 04:50:59
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🦀️.rs	2026-12-23 04:54:02
+@@ -6,6 +6,8 @@
+ 
+ use super::staged::{Plan, Staged};
+ 
++#[path = "⚙️operation/🦀️.rs"]
++mod operation;
+ #[path = "🔄️transforms/🦀️.rs"]
+ mod transforms;
+ #[path = "🧹️sweeps/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🧲️features/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🧲️features/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🧲️features/🦀️.rs	2026-12-23 04:50:59
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🧲️features/🦀️.rs	2026-12-23 04:54:02
+@@ -1,8 +1,22 @@
+ //! 🧲️ Stepped plans behind the fillet, chamfer, shell, offset, draft and defeature operators. Keys: FilletAll, ChamferAll, FilletEdges, ChamferEdges, ChamferAsymmetric, FilletVariableSelected, Shell, OffsetSolid, OffsetFace, Draft, Defeature.
+ 
+-use super::super::staged::Plan;
++use neural_engine::{Dictionary, EvalError};
++use semio_framework_3d_brep_engine::BrepOperation;
++use semio_s_spatial_kernel_semio_session::{read_geometry, read_geometry_list};
+ 
++use super::super::staged::{Plan, Stages};
++use super::operation::operated;
++
+ /// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
+-pub(super) fn plan(_operation: &str) -> Option<Plan> {
+-    None
++pub(super) fn plan(operation: &str) -> Option<Plan> {
++    match operation {
++        "Defeature" => Some(defeature as Plan),
++        _ => None,
++    }
++}
++
++fn defeature(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    let faces = read_geometry_list(input, "faces")?;
++    Ok(operated("solid", BrepOperation::Defeature { shape, faces }))
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🧹️sweeps/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🧹️sweeps/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🧹️sweeps/🦀️.rs	2026-12-23 04:50:59
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🧹️sweeps/🦀️.rs	2026-12-23 04:54:02
+@@ -1,8 +1,55 @@
+ //! 🧹️ Stepped plans behind the extrude, revolve, sweep, pipe, loft, helical sweep and thicken operators. Keys: ExtrudeWire, ExtrudeFace, Revolve, Sweep, Pipe, Loft, HelicalSweep, Thicken.
+ 
+-use super::super::staged::Plan;
++use neural_engine::{Dictionary, EvalError};
++use semio_framework_3d_brep_engine::BrepOperation;
++use semio_s_spatial_kernel_semio_session::{read_channel_number, read_geometry, read_geometry_list, read_optional_geometry, read_xyz};
+ 
++use super::super::staged::{Plan, Stages};
++use super::operation::operated;
++
+ /// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
+-pub(super) fn plan(_operation: &str) -> Option<Plan> {
+-    None
++pub(super) fn plan(operation: &str) -> Option<Plan> {
++    match operation {
++        "Sweep" => Some(sweep as Plan),
++        "Pipe" => Some(pipe as Plan),
++        "Loft" => Some(loft as Plan),
++        "HelicalSweep" => Some(helical as Plan),
++        "Thicken" => Some(thicken as Plan),
++        _ => None,
++    }
++}
++
++fn sweep(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let profile = read_geometry(input, "profile")?;
++    let path = read_geometry(input, "path")?;
++    Ok(operated("solid", BrepOperation::Sweep { profile, path }))
++}
++
++fn pipe(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let profile = read_geometry(input, "profile")?;
++    let path = read_geometry(input, "path")?;
++    let guide = read_optional_geometry(input, "guide");
++    Ok(operated("solid", BrepOperation::Pipe { profile, path, guide }))
++}
++
++fn loft(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let profiles = read_geometry_list(input, "profiles")?;
++    let smooth = read_channel_number(input, "smooth")? >= 0.5;
++    Ok(operated("solid", BrepOperation::Loft { profiles, smooth }))
++}
++
++fn helical(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let profile = read_geometry(input, "profile")?;
++    let axis_origin = read_xyz(input, "axisOrigin")?;
++    let axis_direction = read_xyz(input, "axisDirection")?;
++    let radius = read_channel_number(input, "radius")?;
++    let pitch = read_channel_number(input, "pitch")?;
++    let turns = read_channel_number(input, "turns")?;
++    Ok(operated("solid", BrepOperation::HelicalSweep { profile, axis_origin, axis_direction, radius, pitch, turns }))
++}
++
++fn thicken(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let face = read_geometry(input, "face")?;
++    let thickness = read_channel_number(input, "thickness")?;
++    Ok(operated("solid", BrepOperation::ThickenFace { face, thickness }))
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-sweeps.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-sweeps.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-sweeps.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-sweeps.test.ts	2026-12-23 04:54:02
+@@ -0,0 +1,19 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import fixture from "./🔣️stepped-sweeps.json";
++
++const manifold = await loadManifold();
++manifold.setup();
++const { Manifold } = manifold;
++
++type Solid = { prism?: [[number, number], number]; frustum?: [number, number, number] };
++
++const built = ({ prism, frustum }: Solid) => {
++  if (prism) return Manifold.cube([prism[0][0], prism[0][1], prism[1]]);
++  const [bottom, top, height] = frustum!;
++  return Manifold.hull([Manifold.cube([bottom, bottom, 1e-9], true), Manifold.cube([top, top, 1e-9], true).translate([0, 0, height])]);
++};
++
++test("manifold reproduces the volume of every stepped sweep", () => {
++  for (const row of fixture.cases) expect(built(row.solid as Solid).volume()).toBeCloseTo(row.expected, 6);
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-features.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-features.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-features.json	2026-12-23 04:50:59
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-features.json	2026-12-23 04:54:02
+@@ -9,5 +9,5 @@
+  {"operator":"brep.solid.offsetSolid","key":"OffsetSolid","stepped":false,"inputs":{"geometry":{"shape":"turned"},"distance":0.1}},
+  {"operator":"brep.surf.offset","key":"OffsetFace","stepped":false,"inputs":{"face":{"shape":"saddle"},"distance":0.1}},
+  {"operator":"brep.solid.draft","key":"Draft","stepped":false,"inputs":{"geometry":{"shape":"turned"},"faces":{"faces":"turned","at":[2]},"pullDirection":[0,0,1],"neutralPoint":[0,0,3],"angle":0.05}},
+- {"operator":"brep.solid.defeature","key":"Defeature","stepped":false,"inputs":{"geometry":{"shape":"turned"},"faces":{"faces":"turned","at":[0]}}}
++ {"operator":"brep.solid.defeature","key":"Defeature","stepped":true,"inputs":{"geometry":{"shape":"turned"},"faces":{"faces":"turned","at":[0]}}}
+ ]}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-sweeps.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-sweeps.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-sweeps.json	2026-12-23 04:50:59
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-sweeps.json	2026-12-23 04:54:02
+@@ -2,9 +2,9 @@
+  {"operator":"brep.solid.extrude","key":"ExtrudeWire","stepped":false,"inputs":{"wire":{"shape":"spline"},"vector":[0,0,2]}},
+  {"operator":"brep.sweep.extrude","key":"ExtrudeFace","stepped":false,"inputs":{"face":{"shape":"sheet"},"vector":[1,0,2]}},
+  {"operator":"brep.sweep.revolve","key":"Revolve","stepped":false,"inputs":{"face":{"shape":"sheet"},"axisOrigin":[-2,0,0],"axisDirection":[0,1,0],"angle":1.5}},
+- {"operator":"brep.sweep.sweep","key":"Sweep","stepped":false,"inputs":{"profile":{"shape":"profile"},"path":{"shape":"bent"}}},
+- {"operator":"brep.sweep.pipe","key":"Pipe","stepped":false,"inputs":{"profile":{"shape":"profile"},"path":{"shape":"bent"}}},
+- {"operator":"brep.sweep.loft","key":"Loft","stepped":false,"inputs":{"profiles":{"list":[{"shape":"profile"},{"shape":"frame"}]},"smooth":0}},
+- {"operator":"brep.sweep.helical","key":"HelicalSweep","stepped":false,"inputs":{"profile":{"shape":"profile"},"axisOrigin":[-3,0,0],"axisDirection":[0,0,1],"radius":3,"pitch":2,"turns":1.5}},
+- {"operator":"brep.surf.thicken","key":"Thicken","stepped":false,"inputs":{"face":{"shape":"saddle"},"thickness":0.1}}
++ {"operator":"brep.sweep.sweep","key":"Sweep","stepped":true,"inputs":{"profile":{"shape":"profile"},"path":{"shape":"bent"}}},
++ {"operator":"brep.sweep.pipe","key":"Pipe","stepped":true,"inputs":{"profile":{"shape":"profile"},"path":{"shape":"bent"}}},
++ {"operator":"brep.sweep.loft","key":"Loft","stepped":true,"inputs":{"profiles":{"list":[{"shape":"profile"},{"shape":"frame"}]},"smooth":0}},
++ {"operator":"brep.sweep.helical","key":"HelicalSweep","stepped":true,"inputs":{"profile":{"shape":"profile"},"axisOrigin":[-3,0,0],"axisDirection":[0,0,1],"radius":3,"pitch":2,"turns":1.5}},
++ {"operator":"brep.surf.thicken","key":"Thicken","stepped":true,"inputs":{"face":{"shape":"saddle"},"thickness":0.1}}
+ ]}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-sweeps.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-sweeps.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-sweeps.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-sweeps.json	2026-12-23 04:54:02
+@@ -0,0 +1,6 @@
++{"cases":[
++ {"name":"sweep of a square along a line","operator":"brep.sweep.sweep","key":"Sweep","inputs":{"profile":{"output":{"operator":"brep.surf.planarFace","inputs":{"points":{"list":[[-0.5,-0.5,0],[0.5,-0.5,0],[0.5,0.5,0],[-0.5,0.5,0]]}}}},"path":{"output":{"operator":"brep.curve.line","inputs":{"start":[0,0,0],"end":[0,0,3]}}}},"measure":"volume","expected":3,"solid":{"prism":[[1,1],3]}},
++ {"name":"pipe of a rectangle along a line","operator":"brep.sweep.pipe","key":"Pipe","inputs":{"profile":{"output":{"operator":"brep.surf.planarFace","inputs":{"points":{"list":[[-1.0,-0.5,0],[1.0,-0.5,0],[1.0,0.5,0],[-1.0,0.5,0]]}}}},"path":{"output":{"operator":"brep.curve.line","inputs":{"start":[0,0,0],"end":[0,0,3]}}}},"measure":"volume","expected":6,"solid":{"prism":[[2,1],3]}},
++ {"name":"loft between two squares","operator":"brep.sweep.loft","key":"Loft","inputs":{"profiles":{"list":[{"output":{"operator":"brep.surf.planarFace","inputs":{"points":{"list":[[-1.0,-1.0,0],[1.0,-1.0,0],[1.0,1.0,0],[-1.0,1.0,0]]}}}},{"output":{"operator":"brep.surf.planarFace","inputs":{"points":{"list":[[-0.5,-0.5,3],[0.5,-0.5,3],[0.5,0.5,3],[-0.5,0.5,3]]}}}}]},"smooth":0},"measure":"volume","expected":7,"solid":{"frustum":[2,1,3]}},
++ {"name":"thickened sheet","operator":"brep.surf.thicken","key":"Thicken","inputs":{"face":{"output":{"operator":"brep.surf.planarFace","inputs":{"points":{"list":[[-1.5,-1.0,0],[1.5,-1.0,0],[1.5,1.0,0],[-1.5,1.0,0]]}}}},"thickness":0.5},"measure":"volume","expected":3,"solid":{"prism":[[3,2],0.5]}}
++]}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:50:59
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:54:02
+@@ -402,3 +402,41 @@
+     }
+     caller.retire(stock());
+ }
++
++/// 🪜️ Each case of a table runs in stages behind no certified job: the direct answer, its third-party measure, and a
++/// cancel that publishes nothing and leaves the live handles as they were.
++fn stepped(table: &str, operation: u64) {
++    let table: serde_json::Value = serde_json::from_str(table).unwrap();
++    let _direct = semio_s_plugin_flow_brep::direct_routes_only();
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let world = world(&session, &registry);
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(operation), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let live = || session.with_kernel(|kernel| Ok(kernel.live_handles())).unwrap();
++    for row in table["cases"].as_array().unwrap() {
++        let (name, operator) = (row["name"].as_str().unwrap(), row["operator"].as_str().unwrap());
++        assert!(semio_s_plugin_flow_brep::direct_route_is_stepped(row["key"].as_str().unwrap()), "{name}");
++        let direct = registry.dispatch_cold(operator, world.input(&row["inputs"])).unwrap_or_else(|error| panic!("{name}: {error}"));
++        let direct = neural_engine::ColdOwner::new(direct);
++        let input = world.input(&row["inputs"]);
++        let before = live();
++        let (_, cancelled) = turns(&registry, operator, input, &mut caller, 1);
++        assert!(cancelled.is_none(), "{name}: cancelled after one turn");
++        assert_eq!(live(), before, "{name}: a cancelled run left handles behind");
++        let (_, output) = turns(&registry, operator, world.input(&row["inputs"]), &mut caller, usize::MAX);
++        let output = output.unwrap_or_else(|| panic!("{name}: no output"));
++        assert_eq!(world.canonical(&Value::Dictionary((*output).clone())), world.canonical(&Value::Dictionary((*direct).clone())), "{name}");
++        let Some(measure) = row["measure"].as_str() else { continue };
++        let value = first_value(&output);
++        let measured = registry.dispatch_cold(&format!("brep.measure.{measure}"), Dictionary::new().insert("geometry", value)).unwrap();
++        let measured = semio_s_spatial_kernel_semio_session::read_channel_number(&measured, measure).unwrap();
++        let expected = row["expected"].as_f64().unwrap();
++        assert!((measured - expected).abs() < 1e-6 * expected.abs().max(1.0), "{name}: {measured} != {expected}");
++    }
++    caller.retire(stock());
++}
++
++#[test]
++fn sweeps_run_in_stages() {
++    stepped(include_str!("🔣️stepped-sweeps.json"), 97218);
++}

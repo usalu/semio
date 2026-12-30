@@ -1,0 +1,9 @@
+[
+  {"case": "all-cores", "accepted": true},
+  {"case": "missing-extension", "accepted": false},
+  {"case": "duplicate-extension", "accepted": false},
+  {"case": "wrong-extension-route", "accepted": false},
+  {"case": "eager-extension", "accepted": false},
+  {"case": "substituted-extension", "accepted": false},
+  {"case": "tampered-part", "accepted": false}
+]

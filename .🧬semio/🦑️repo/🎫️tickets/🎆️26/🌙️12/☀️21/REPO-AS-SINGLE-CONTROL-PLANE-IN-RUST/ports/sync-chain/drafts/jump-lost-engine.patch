@@ -1,0 +1,274 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️manifest-proof/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️manifest-proof/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️manifest-proof/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️manifest-proof/🦀️.rs
+@@ -2,5 +2,7 @@
+ 
+ #[path = "🧮️digest/🦀️.rs"]
+ pub mod digest;
++#[path = "../🧹️jump-lost/🦀️.rs"]
++pub mod lacked;
+ #[path = "🌱️seed/🦀️.rs"]
+ pub mod seed;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️manifest-proof/🌱️seed/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️manifest-proof/🌱️seed/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️manifest-proof/🌱️seed/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️manifest-proof/🌱️seed/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! @see ../../../📒️journal/📸️snapshot/🦀️.rs
+ 
+ use semio_framework_replica_journal::{event::{Cursor, Entry}, snapshot::{read_newest_snapshot, Manifest, Newest}};
+-use std::{collections::BTreeMap, path::PathBuf, sync::{atomic::{AtomicBool, AtomicU64, Ordering}, mpsc::{sync_channel, Receiver, SyncSender, TryRecvError}, Arc}, time::{Duration, Instant}};
++use std::{collections::{BTreeMap, HashSet}, path::PathBuf, sync::{atomic::{AtomicBool, AtomicU64, Ordering}, mpsc::{sync_channel, Receiver, SyncSender, TryRecvError}, Arc}, time::{Duration, Instant}};
+ 
+ const BATCH_ROWS: usize = 4096;
+ const QUEUED_BATCHES: usize = 8;
+@@ -50,6 +50,7 @@
+     moved: Instant,
+     pub why: &'static str,
+     pub rows: u64,
++    pub paths: HashSet<u64>,
+     pub ended: bool,
+     pub absent: bool,
+     pub failure: Option<String>,
+@@ -77,7 +78,7 @@
+             Err(text) => { let _ = tx.send(Piece::Failed(text)); }
+         }
+     });
+-    Seed { rx, cancel, meter, stall, seen: 0, moved: Instant::now(), why, rows: 0, ended: false, absent: false, failure: None, hlc: String::new(), cursors: BTreeMap::new() }
++    Seed { rx, cancel, meter, stall, seen: 0, moved: Instant::now(), why, rows: 0, paths: HashSet::new(), ended: false, absent: false, failure: None, hlc: String::new(), cursors: BTreeMap::new() }
+ }
+ 
+ impl Seed {
+@@ -86,7 +87,7 @@
+         let (started, before) = (Instant::now(), self.rows);
+         while !self.ended {
+             match self.rx.try_recv() {
+-                Ok(Piece::Rows(rows)) => { self.rows += rows.len() as u64; for (path, entry) in rows { take(path, entry); } }
++                Ok(Piece::Rows(rows)) => { self.rows += rows.len() as u64; for (path, entry) in rows { if self.why == "jump" { self.paths.insert(crate::digest::mix(&path)); } take(path, entry); } }
+                 Ok(Piece::Done { hlc, cursors }) => { self.hlc = hlc; self.cursors = cursors; self.ended = true; }
+                 Ok(Piece::Absent) => { self.absent = true; self.ended = true; }
+                 Ok(Piece::Failed(text)) => { self.failure = Some(text); self.ended = true; }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🦀️.rs
+@@ -0,0 +1,57 @@
++//! 🧹️ The rule and the list of a jump to a snapshot that lacks rows the replica holds; twin of `🟦️.ts`.
++//! @see 🧬️schema/🔣️.json
++
++use semio_framework_replica_journal::event::Cursor;
++use serde_json::{json, Value};
++use std::{fs, io::{self, Write}, path::Path};
++
++/// 🗂️ How the file of a row stands against the content the row names.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Local { Absent, Same, Differs }
++
++/// ⚖️ What a jump does with one row.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Verdict { Keep, Move, Unpublished }
++
++/// 🧾️ One row a jump looks at (schema `Row`).
++#[derive(Clone, Copy, Debug)]
++pub struct Row { pub in_snapshot: bool, pub delete: bool, pub covered: bool, pub shared: bool, pub local: Local }
++
++/// ⚖️ The verdict on one row.
++pub fn verdict(row: Row) -> Verdict {
++    if row.in_snapshot || row.delete || !row.covered || !row.shared { return Verdict::Keep; }
++    match row.local { Local::Absent => Verdict::Keep, Local::Same => Verdict::Move, Local::Differs => Verdict::Unpublished }
++}
++
++/// 📏️ Whether a snapshot read the journal of one origin at least as far as the replica did.
++pub fn covers(read: Option<Cursor>, snapshot: Option<Cursor>) -> bool {
++    read.is_none_or(|read| snapshot.is_some_and(|snapshot| (snapshot.segment, snapshot.bytes) >= (read.segment, read.bytes)))
++}
++
++/// 📒️ The lines of the list, newest last; a line that a crash cut off is skipped.
++pub fn records(lost: &Path) -> io::Result<Vec<Value>> {
++    match fs::read_to_string(lost.join("jump.jsonl")) {
++        Ok(text) => Ok(text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect()),
++        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
++        Err(error) => Err(error),
++    }
++}
++
++/// 🖊️ Appends one line (schema `Record`) and syncs it; it starts its own line, so a cut-off one before it spoils nothing.
++pub fn note(lost: &Path, record: &Value) -> io::Result<()> {
++    fs::create_dir_all(lost)?;
++    let mut file = fs::OpenOptions::new().create(true).append(true).open(lost.join("jump.jsonl"))?;
++    file.write_all(format!("\n{record}").as_bytes())?;
++    file.sync_data()
++}
++
++/// 📝️ The line of one row (schema `Record`).
++pub fn record(verdict: Verdict, wall_ms: u64, path: &str, hlc: &str, sha256: &str, snapshot: &str, lost: Option<&str>) -> Value {
++    let mut value = json!({"version": 1, "verdict": if verdict == Verdict::Move { "move" } else { "unpublished" }, "wallMs": wall_ms, "path": path, "hlc": hlc, "sha256": sha256, "snapshot": snapshot});
++    if let Some(lost) = lost { value["lost"] = lost.into(); }
++    value
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧪️tests/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧹️jump-lost/🧪️tests/🦀️.rs
+@@ -0,0 +1,14 @@
++use super::*;
++
++#[test]
++fn the_rule_holds_for_every_shared_vector() {
++    let vectors: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    for case in vectors["rows"].as_array().unwrap() {
++        let (row, flag) = (&case["row"], |name: &str| case["row"][name].as_bool().unwrap());
++        let local = match row["local"].as_str().unwrap() { "same" => Local::Same, "differs" => Local::Differs, _ => Local::Absent };
++        let expected = match case["verdict"].as_str().unwrap() { "move" => Verdict::Move, "unpublished" => Verdict::Unpublished, _ => Verdict::Keep };
++        assert_eq!(verdict(Row { in_snapshot: flag("inSnapshot"), delete: flag("delete"), covered: flag("covered"), shared: flag("shared"), local }), expected, "{case}");
++    }
++    let cursor = |value: &Value| value.as_object().map(|_| Cursor { segment: value["segment"].as_u64().unwrap(), bytes: value["bytes"].as_u64().unwrap() });
++    for case in vectors["covered"].as_array().unwrap() { assert_eq!(covers(cursor(&case["read"]), cursor(&case["snapshot"])), case["covered"].as_bool().unwrap(), "{case}"); }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧹️jump/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧹️jump/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧹️jump/🦀️.rs
+@@ -0,0 +1,65 @@
++//! 🧹️ A jump keeps no file silently that the snapshot lacks: unedited files move to `lost/`, unpublished edits stay, both are listed.
++//! @see ../../🧹️jump-lost/🦀️.rs
++
++use super::{absolute, wall, Error, Replica};
++use semio_framework_replica_boundary::{hash::hash_file, policy::{machine_local, shared}};
++use semio_framework_replica_journal::{event::{Cursor, Entry, Operation}, read::read_head};
++use semio_framework_replica_manifest_proof::{digest::mix, lacked::{self, Local, Row, Verdict}};
++use std::{collections::{BTreeMap, HashSet}, fs, io, path::Path};
++
++fn named(entry: &Entry) -> String {
++    match &entry.operation { Operation::Put { sha256, .. } => sha256.clone(), Operation::Link { target } => semio_framework_hash::sha256_hex(target.as_bytes()), Operation::Delete => String::new() }
++}
++
++fn standing(target: &Path, sha256: &str) -> io::Result<Local> {
++    let info = match fs::symlink_metadata(target) { Ok(info) => info, Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => return Ok(Local::Absent), Err(error) => return Err(error) };
++    if info.is_dir() { return Ok(Local::Absent); }
++    let found = if info.file_type().is_symlink() { semio_framework_hash::sha256_hex(fs::read_link(target)?.to_string_lossy().as_bytes()) } else { hash_file(target)?.sha256 };
++    Ok(if found == sha256 { Local::Same } else { Local::Differs })
++}
++
++impl Replica {
++    /// 🧹️ Judges every row the snapshot of a jump lacks, before its cursors are taken over; returns how many files moved.
++    pub(super) fn move_lacked(&mut self, seen: &HashSet<u64>, snapshot: &str, cursors: &BTreeMap<String, Cursor>) -> Result<u64, Error> {
++        let own = read_head(&self.settings.store, &self.settings.origin)?.map(|head| Cursor { segment: head.segment, bytes: head.bytes });
++        let lacking: Vec<(String, Entry)> = self.manifest.iter().filter(|(path, entry)| !matches!(entry.operation, Operation::Delete) && !seen.contains(&mix(path.as_str()))).map(|(path, entry)| (path.clone(), entry.clone())).collect();
++        let (lost, mut moved) = (absolute(&self.settings.worktree, ".cache/f/lost"), 0);
++        for (path, entry) in lacking {
++            let writer = entry.hlc.splitn(3, '-').nth(2).unwrap_or_default();
++            let covered = lacked::covers(if writer == self.settings.origin { own } else { self.cursors.get(writer).copied() }, cursors.get(writer).copied());
++            let open = !machine_local(&path) && shared(&path, false, &self.ignore);
++            let (target, sha256) = (absolute(&self.settings.worktree, &path), named(&entry));
++            let local = if covered && open { standing(&target, &sha256)? } else { Local::Absent };
++            let verdict = lacked::verdict(Row { in_snapshot: false, delete: false, covered, shared: open, local });
++            if verdict == Verdict::Keep { continue; }
++            let now = wall(&self.settings);
++            if verdict == Verdict::Unpublished {
++                lacked::note(&lost, &lacked::record(verdict, now, &path, &entry.hlc, &sha256, snapshot, None))?;
++                continue;
++            }
++            let proof = semio_framework_replica_engine_follow::keep_lost(self, &path, &target, &entry.hlc)?;
++            let kept = proof.copy.strip_prefix(absolute(&self.settings.worktree, ".cache/f")).ok().map(|found| found.to_string_lossy().replace('\\', "/"));
++            lacked::note(&lost, &lacked::record(verdict, now, &path, &entry.hlc, &sha256, snapshot, kept.as_deref()))?;
++            fs::remove_file(&target)?;
++            self.drop_row(&path);
++            moved += 1;
++        }
++        Ok(moved)
++    }
++
++    /// ⏯️ A stop between the removal of a moved file and the next save leaves its row behind: it goes before anything could publish the missing file as a delete.
++    pub(super) fn finish_lacked(&mut self) -> Result<(), Error> {
++        for record in lacked::records(&absolute(&self.settings.worktree, ".cache/f/lost"))? {
++            let (Some("move"), Some(path), Some(hlc), Some(sha256)) = (record["verdict"].as_str(), record["path"].as_str(), record["hlc"].as_str(), record["sha256"].as_str()) else { continue };
++            if self.manifest.get(path).is_some_and(|entry| entry.hlc == hlc) && standing(&absolute(&self.settings.worktree, path), sha256)? == Local::Absent { self.drop_row(path); }
++        }
++        Ok(())
++    }
++
++    fn drop_row(&mut self, path: &str) {
++        self.manifest.remove(path);
++        self.files.remove(path);
++        self.queue.remove(path);
++        self.stats.unsaved_events += 1;
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+@@ -37,6 +37,8 @@
+ pub mod drift;
+ #[path = "👀️unpublished/🦀️.rs"]
+ pub mod unpublished;
++#[path = "🧹️jump/🦀️.rs"]
++mod jump;
+ #[path = "../🧩️change-set/🦀️.rs"]
+ pub mod change_set;
+ pub use semio_framework_replica_apply::{durable, module_hold};
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️proof/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️proof/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️proof/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️proof/🦀️.rs
+@@ -128,6 +128,13 @@
+             }
+             return;
+         }
++        if seed.why == "jump" && !seed.absent {
++            if let Err(error) = self.move_lacked(&seed.paths, &seed.hlc, &seed.cursors) {
++                self.faults.note(faults::Fault { kind: "manifest-unprovable", origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason: format!("the jump could not set aside what the snapshot lacks, it runs again: {error}"), since_ms: now, last_ms: now, count: 0 }, now);
++                self.jump_wanted = true;
++                return;
++            }
++        }
+         for (origin, cursor) in &seed.cursors { if !self.cursors.get(origin).is_some_and(|held| after(*held, *cursor)) { self.cursors.insert(origin.clone(), *cursor); } }
+         if !seed.hlc.is_empty() { if let Ok(clock) = hlc::merge(self.clock, &seed.hlc, now.saturating_add(super::policy("futureMilliseconds"))) { self.clock = clock; } }
+         *self.proof.borrow_mut() = None;
+@@ -177,6 +184,7 @@
+ 
+     /// 🧾️ Decides at open whether the manifest rebuilt from the state can be trusted. A marker of a refold in progress continues it. A state whose proof equals the rebuilt rows is trusted. Any other state (no proof, or a different one) is proven against the journals before anything is dropped, a proof only reads, so it runs at every open; once a refold completed or failed twice the proof repairs the named lost rows individually and never refolds again, and a difference it cannot name is a finding of the attestation.
+     pub fn judge_loaded_manifest(&mut self) -> Result<(), Error> {
++        self.finish_lacked()?;
+         let marker = fs::read_to_string(absolute(&self.settings.worktree, REFOLD_FILE)).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok());
+         if let Some(found) = marker {
+             if found["phase"] == "fold" { self.drift_refold = repairs(found["reason"].as_str()); self.refolding = true; self.seeded = false; self.start_seed("refold"); return Ok(()); }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -6887,3 +6887,33 @@
+     assert!((0..7).any(|_| running.step(&DiskReads, 4).is_err()));
+     assert_eq!(fs::read_to_string(&copy).unwrap(), "0123456789", "the earlier copy stays");
+ }
++
++#[test]
++fn a_jump_over_a_snapshot_that_lacks_a_deletion_moves_the_file_to_lost_lists_it_and_publishes_nothing_for_it() {
++    let (store, time) = faulty_world();
++    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
++    let seconds = time.get() / 1_000;
++    for name in ["gone.txt", "edited.txt", "kept.txt"] { put(&sa.worktree, name, name, seconds); }
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.publish_all().unwrap();
++    let mut b = Replica::open(sb.clone()).unwrap();
++    settle(&mut [&mut a, &mut b], 3);
++    for name in ["gone.txt", "edited.txt"] { fs::remove_file(sa.worktree.join(name)).unwrap(); }
++    a.publish_all().unwrap();
++    compact_origin_a(&store, &a);
++    let cursors = semio_framework_replica_journal::snapshot::read_newest_snapshot(&store, None, &BTreeMap::new, &|| false).unwrap().unwrap().cursors;
++    let lacking: BTreeMap<_, _> = a.manifest.iter().filter(|(_, entry)| !matches!(entry.operation, semio_framework_replica_journal::event::Operation::Delete)).map(|(path, entry)| (path.clone(), entry.clone())).collect();
++    let head: Value = serde_json::from_str(&fs::read_to_string(store.join("v1/origins/a/head.json")).unwrap()).unwrap();
++    semio_framework_replica_journal::snapshot::write_snapshot(&store, "a", head["hlc"].as_str().unwrap(), &lacking, &cursors, &|| false).unwrap();
++    put(&sb.worktree, "edited.txt", "changed here", seconds + 1);
++    for _ in 0..10 { b.follow_once().unwrap(); }
++    assert!(!sb.worktree.join("gone.txt").exists() && sb.worktree.join("kept.txt").exists());
++    assert_eq!(fs::read_to_string(sb.worktree.join("edited.txt")).unwrap(), "changed here");
++    let records = semio_framework_replica_manifest_proof::lacked::records(&sb.worktree.join(".cache/f/lost")).unwrap();
++    let mut listed: Vec<(&str, &str)> = records.iter().map(|record| (record["verdict"].as_str().unwrap(), record["path"].as_str().unwrap())).collect();
++    listed.sort_unstable();
++    assert_eq!(listed, [("move", "gone.txt"), ("unpublished", "edited.txt")]);
++    b.publish_all().unwrap();
++    a.follow_once().unwrap();
++    assert!(!sa.worktree.join("gone.txt").exists());
++}

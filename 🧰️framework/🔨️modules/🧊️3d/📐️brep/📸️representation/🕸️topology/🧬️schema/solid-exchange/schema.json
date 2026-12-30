@@ -1,0 +1,634 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SEMIO exact analytic solid topology exchange version 2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "vertices",
+    "curves3",
+    "curves2",
+    "surfaces",
+    "edges",
+    "loops",
+    "faces",
+    "shells",
+    "solids"
+  ],
+  "properties": {
+    "format": {
+      "const": "SEMIO_brep"
+    },
+    "version": {
+      "const": 2
+    },
+    "vertices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/vertex"
+      },
+      "minItems": 1
+    },
+    "curves3": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/curve3"
+      },
+      "minItems": 1
+    },
+    "curves2": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/curve2"
+      },
+      "minItems": 1
+    },
+    "surfaces": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/surface"
+      },
+      "minItems": 1
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/edge"
+      },
+      "minItems": 1
+    },
+    "loops": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/loop"
+      },
+      "minItems": 1
+    },
+    "faces": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/face"
+      },
+      "minItems": 1
+    },
+    "shells": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/shell"
+      },
+      "minItems": 1
+    },
+    "solids": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/solid"
+      },
+      "minItems": 1
+    }
+  },
+  "definitions": {
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "x",
+        "y",
+        "z"
+      ],
+      "properties": {
+        "origin": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "x": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "y": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "z": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    },
+    "curve3": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "origin",
+            "direction"
+          ],
+          "properties": {
+            "kind": {
+              "const": "line"
+            },
+            "origin": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "direction": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "frame",
+            "radius"
+          ],
+          "properties": {
+            "kind": {
+              "const": "circle"
+            },
+            "frame": {
+              "$ref": "#/definitions/frame"
+            },
+            "radius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "frame",
+            "majorRadius",
+            "minorRadius"
+          ],
+          "properties": {
+            "kind": {
+              "const": "ellipse"
+            },
+            "frame": {
+              "$ref": "#/definitions/frame"
+            },
+            "majorRadius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minorRadius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "curve2": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "origin",
+            "direction"
+          ],
+          "properties": {
+            "kind": {
+              "const": "line"
+            },
+            "origin": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "direction": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "center",
+            "radius"
+          ],
+          "properties": {
+            "kind": {
+              "const": "circle"
+            },
+            "center": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "radius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "center",
+            "xAxis",
+            "majorRadius",
+            "minorRadius"
+          ],
+          "properties": {
+            "kind": {
+              "const": "ellipse"
+            },
+            "center": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "xAxis": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "majorRadius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minorRadius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "surface": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "frame"
+          ],
+          "properties": {
+            "kind": {
+              "const": "plane"
+            },
+            "frame": {
+              "$ref": "#/definitions/frame"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "frame",
+            "radius"
+          ],
+          "properties": {
+            "kind": {
+              "const": "cylinder"
+            },
+            "frame": {
+              "$ref": "#/definitions/frame"
+            },
+            "radius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "frame",
+            "halfAngle"
+          ],
+          "properties": {
+            "kind": {
+              "const": "cone"
+            },
+            "frame": {
+              "$ref": "#/definitions/frame"
+            },
+            "halfAngle": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "frame",
+            "radius"
+          ],
+          "properties": {
+            "kind": {
+              "const": "sphere"
+            },
+            "frame": {
+              "$ref": "#/definitions/frame"
+            },
+            "radius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "frame",
+            "majorRadius",
+            "minorRadius"
+          ],
+          "properties": {
+            "kind": {
+              "const": "torus"
+            },
+            "frame": {
+              "$ref": "#/definitions/frame"
+            },
+            "majorRadius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minorRadius": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "vertex": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "position",
+        "tolerance",
+        "label"
+      ],
+      "properties": {
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "label": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "curve",
+        "range",
+        "start",
+        "end",
+        "tolerance",
+        "label"
+      ],
+      "properties": {
+        "curve": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "range": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "label": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "kind": {
+          "const": "collapsed"
+        }
+      }
+    },
+    "coedge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edge",
+        "forward",
+        "pcurve",
+        "range"
+      ],
+      "properties": {
+        "edge": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "forward": {
+          "type": "boolean"
+        },
+        "pcurve": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "range": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "coedges"
+      ],
+      "properties": {
+        "coedges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/coedge"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "face": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "surface",
+        "outer",
+        "inners",
+        "flipped",
+        "tolerance",
+        "label"
+      ],
+      "properties": {
+        "surface": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outer": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inners": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 0
+        },
+        "flipped": {
+          "type": "boolean"
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "label": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        }
+      }
+    },
+    "shell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "faces",
+        "label"
+      ],
+      "properties": {
+        "faces": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 1
+        },
+        "label": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        }
+      }
+    },
+    "solid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outer",
+        "inners",
+        "label"
+      ],
+      "properties": {
+        "outer": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inners": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 0
+        },
+        "label": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        }
+      }
+    }
+  }
+}

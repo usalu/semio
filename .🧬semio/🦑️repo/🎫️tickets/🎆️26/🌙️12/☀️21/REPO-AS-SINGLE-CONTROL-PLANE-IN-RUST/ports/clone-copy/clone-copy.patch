@@ -1,0 +1,191 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🪞️clone-copy/🟦️.ts
+@@ -0,0 +1,94 @@
++import {constants} from "node:fs";
++import {copyFile,lstat,mkdir,readdir,readlink,realpath,symlink} from "node:fs/promises";
++import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
++import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++
++const policy=schema.definitions.Policy.const,installedName="node_modules";
++
++export type CloneCopyRequestV1=Readonly<{source:string;destination:string;signal?:AbortSignal;progress?:(files:number)=>void}>;
++export type CloneCopyResultV1=Readonly<{files:number;workspaceLinks:number;installedLinks:number;omittedLinks:readonly string[]}>;
++
++/** 🚫️ A copy that was refused, with the link that leaves it, in English and German. */
++export class CloneCopyRefusalV1 extends Error{
++ readonly texts:Readonly<{en:string;de:string}>;
++ constructor(readonly code:keyof typeof policy.refusals,readonly path:string){
++  const row=policy.refusals[code],fill=(text:string)=>text.replace("{path}",path);
++  const texts=Object.freeze({en:fill(row.en),de:fill(row.de)});
++  super(texts.en+"\n"+texts.de);this.name="CloneCopyRefusal";this.texts=texts;
++ }
++}
++
++const inside=(root:string,path:string):boolean=>path===root||path.startsWith(root+sep);
++const skipped=(name:string):boolean=>policy.skip.includes(name)||policy.secretPrefixes.some(prefix=>name.startsWith(prefix));
++const resolved=async(path:string):Promise<string|undefined>=>{try{return await realpath(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}};
++
++/** 🪞️ Clones a checkout into a new directory for a sandboxed test run: files are copy-on-write clones where the file system offers them, installed modules are linked to the source's, and every workspace package or command link of every `node_modules` points at the copy of its package. A workspace link whose package is not in the copy refuses the whole copy, so a test by package name can never run the source's code.
++ * @see ./🧪️tests/🟦️.test.ts */
++export async function cloneWorkspaceCopyV1(request:CloneCopyRequestV1):Promise<CloneCopyResultV1>{
++ const source=await realpath(request.source),wanted=resolve(request.destination);
++ const destination=join(await realpath(dirname(wanted)),basename(wanted));
++ if(inside(source,destination))throw new CloneCopyRefusalV1("destinationInside",destination);
++ await mkdir(destination);
++ const link=async(target:string,path:string,directory:boolean)=>symlink(target,path,process.platform==="win32"&&directory?"junction":directory?"dir":"file");
++ const linkInside=(target:string,path:string,directory:boolean)=>link(process.platform==="win32"?target:relative(dirname(path),target),path,directory);
++ const covered=(path:string):boolean=>inside(source,path)&&!relative(source,path).split(sep).some(skipped)&&!policy.skipPaths.some(part=>inside(join(source,part),path));
++ let files=0,workspaceLinks=0,installedLinks=0;const omittedLinks:string[]=[],modules:(readonly [string,string])[]=[];
++ const clone=async(from:string,to:string)=>{await copyFile(from,to,constants.COPYFILE_FICLONE);files++;};
++ const walk=async(from:string,to:string):Promise<void>=>{
++  request.signal?.throwIfAborted();
++  const entries=await readdir(from,{withFileTypes:true});
++  for(let at=0;at<entries.length;at+=policy.batch)await Promise.all(entries.slice(at,at+policy.batch).map(async entry=>{
++   const a=join(from,entry.name),b=join(to,entry.name);
++   if(entry.name===installedName){modules.push([a,b]);return;}
++   if(skipped(entry.name)||policy.skipPaths.includes(relative(source,a).split(sep).join("/")))return;
++   if(entry.isDirectory()){await mkdir(b);return;}
++   if(entry.isFile()){await clone(a,b);return;}
++   if(!entry.isSymbolicLink())return;
++   const written=await readlink(a),target=isAbsolute(written)?resolve(written):resolve(from,written);
++   if(!covered(target)){omittedLinks.push(relative(source,a));return;}
++   const held=await resolved(a);
++   await linkInside(join(destination,relative(source,target)),b,held!==undefined&&(await lstat(held)).isDirectory());
++  }));
++  request.progress?.(files);
++  for(const entry of entries)if(entry.isDirectory()&&entry.name!==installedName&&await resolved(join(to,entry.name))!==undefined)await walk(join(from,entry.name),join(to,entry.name));
++ };
++ await walk(source,destination);
++ const stores=(await Promise.all(modules.map(([from])=>resolved(from)))).filter(store=>store!==undefined);
++ const installed=(path:string):boolean=>stores.some(store=>inside(store,path))||relative(source,path).split(sep).includes(installedName);
++ const relink=async(from:string,to:string,command:boolean):Promise<void>=>{
++  const held=await resolved(from);
++  if(held===undefined){
++   if(command){omittedLinks.push(relative(destination,to));return;}
++   throw new CloneCopyRefusalV1("workspaceMissing",from);
++  }
++  const directory=(await lstat(held)).isDirectory();
++  if(installed(held)){await link(from,to,directory);installedLinks++;return;}
++  if(!covered(held))throw new CloneCopyRefusalV1("workspaceOutside",from);
++  const copy=join(destination,relative(source,held));
++  if(await resolved(copy)===undefined)throw new CloneCopyRefusalV1("workspaceMissing",from);
++  await linkInside(copy,to,directory);workspaceLinks++;
++ };
++ const install=async(from:string,to:string,depth:number,command:boolean):Promise<void>=>{
++  request.signal?.throwIfAborted();
++  await mkdir(to);
++  for(const entry of await readdir(from,{withFileTypes:true})){
++   const a=join(from,entry.name),b=join(to,entry.name);
++   if(entry.isSymbolicLink())await relink(a,b,command);
++   else if(entry.isFile())await clone(a,b);
++   else if(depth===0&&(entry.name.startsWith("@")||entry.name===policy.commands))await install(a,b,1,entry.name===policy.commands);
++   else{await link(a,b,true);installedLinks++;}
++  }
++ };
++ for(const [from,to] of modules){
++  const store=await resolved(from);
++  if(store!==undefined)await install(store,to,0,false);
++  request.progress?.(files);
++ }
++ return Object.freeze({files,workspaceLinks,installedLinks,omittedLinks:Object.freeze(omittedLinks.sort())});
++}
++
++if(import.meta.main){
++ const [destination,source=process.cwd()]=process.argv.slice(2);
++ if(destination===undefined)throw Error(policy.usage.en+"\n"+policy.usage.de);
++ console.log(JSON.stringify(await cloneWorkspaceCopyV1({source,destination,progress:files=>process.stderr.write(files+"\r")})));
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🪞️clone-copy/🧬️schema/🔣️.json
+@@ -0,0 +1,32 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "definitions": {
++    "Policy": {
++      "const": {
++        "skip": ["node_modules", "target", "dist", ".cache", ".git", "🗑️generated", "__pycache__", ".venv", ".nx", "secrets"],
++        "skipPaths": [".🧬semio/🦑️repo/🎫️tickets"],
++        "secretPrefixes": [".env"],
++        "batch": 64,
++        "commands": ".bin",
++        "usage": { "en": "usage: <destination> [source]", "de": "Aufruf: <Ziel> [Quelle]" },
++        "refusals": {
++          "destinationInside": { "en": "the copy may not lie inside its source: {path}", "de": "die Kopie darf nicht in ihrer Quelle liegen: {path}" },
++          "workspaceOutside": { "en": "a workspace link leaves the copy: {path}", "de": "ein Arbeitsbereich-Verweis verlässt die Kopie: {path}" },
++          "workspaceMissing": { "en": "the package of a workspace link is not in the copy: {path}", "de": "das Paket eines Arbeitsbereich-Verweises fehlt in der Kopie: {path}" }
++        }
++      }
++    },
++    "Case": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["name", "files", "links", "resolves", "refused"],
++      "properties": {
++        "name": { "type": "string" },
++        "files": { "type": "array", "items": { "type": "string" } },
++        "links": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["path", "target"], "properties": { "path": { "type": "string" }, "target": { "type": "string" } } } },
++        "resolves": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["from", "to"], "properties": { "from": { "type": "string" }, "to": { "type": "string" } } } },
++        "refused": { "enum": ["workspaceOutside", "workspaceMissing", null] }
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🪞️clone-copy/🧪️tests/🔣️.json
+@@ -0,0 +1,7 @@
++[
++  {"name": "workspace links point into the copy and installed modules stay in the store", "files": ["source/pkg/a/index.ts", "source/store/dep/index.js", "source/store/@other/dep/index.js", "source/pkg/a/cli.ts", "source/.🧬semio/🦑️repo/🎫️tickets/old.md", "source/pkg/a/node_modules/local/index.js"], "links": [{"path": "source/node_modules", "target": "source/store"}, {"path": "source/store/@own/a", "target": "source/pkg/a"}, {"path": "source/store/plain", "target": "source/pkg/a"}, {"path": "source/store/.bin/own", "target": "source/pkg/a/cli.ts"}, {"path": "source/store/.bin/dep", "target": "source/store/dep/index.js"}, {"path": "source/pkg/a/node_modules/@own/self", "target": "source/pkg/a"}], "refused": null, "resolves": [{"from": "copy/node_modules/@own/a", "to": "copy/pkg/a"}, {"from": "copy/node_modules/plain", "to": "copy/pkg/a"}, {"from": "copy/node_modules/.bin/own", "to": "copy/pkg/a/cli.ts"}, {"from": "copy/node_modules/.bin/dep", "to": "source/store/dep/index.js"}, {"from": "copy/node_modules/dep", "to": "source/store/dep"}, {"from": "copy/pkg/a/node_modules/@own/self", "to": "copy/pkg/a"}, {"from": "copy/pkg/a/node_modules/local", "to": "source/pkg/a/node_modules/local"}]},
++  {"name": "a workspace link that leaves the source refuses the copy", "files": ["source/store/dep/index.js", "elsewhere/b/index.ts"], "links": [{"path": "source/node_modules", "target": "source/store"}, {"path": "source/store/@own/b", "target": "elsewhere/b"}], "refused": "workspaceOutside", "resolves": []},
++  {"name": "a workspace link into a part the copy leaves out refuses the copy", "files": ["source/store/dep/index.js", "source/target/c/index.ts"], "links": [{"path": "source/node_modules", "target": "source/store"}, {"path": "source/store/@own/c", "target": "source/target/c"}], "refused": "workspaceOutside", "resolves": []},
++  {"name": "a dangling workspace link refuses the copy", "files": ["source/store/dep/index.js"], "links": [{"path": "source/node_modules", "target": "source/store"}, {"path": "source/store/@own/d", "target": "source/pkg/d"}], "refused": "workspaceMissing", "resolves": []},
++  {"name": "a command link that leaves the source refuses the copy", "files": ["source/store/dep/index.js", "elsewhere/cli.ts"], "links": [{"path": "source/node_modules", "target": "source/store"}, {"path": "source/store/.bin/out", "target": "elsewhere/cli.ts"}], "resolves": [], "refused": "workspaceOutside"}
++]
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🪞️clone-copy/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,46 @@
++/** 🧪️ Law: no link of a clone copy leads back into its source's packages; a workspace link that cannot stay inside refuses the copy. */
++import {expect,test} from "bun:test";
++import Ajv from "ajv";
++import {spawnSync} from "node:child_process";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
++import {cloneWorkspaceCopyV1,CloneCopyRefusalV1} from "../🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import cases from "./🔣️.json" with {type:"json"};
++
++const leaving="import os,sys\ncopy,store=map(os.path.realpath,sys.argv[1:])\nout=[]\nfor base,dirs,names in os.walk(copy):\n for n in dirs+names:\n  p=os.path.join(base,n)\n  if os.path.islink(p):\n   t=os.path.realpath(p)\n   if not any(t==r or t.startswith(r+os.sep) for r in (copy,store)) and 'node_modules' not in t.split(os.sep): out.append(os.path.relpath(p,copy))\nprint(len(out))";
++
++test.each(cases)("$name",async row=>{
++ expect(new Ajv({strict:false}).validate(schema.definitions.Case,row)).toBe(true);
++ const root=realpathSync(mkdtempSync(join(tmpdir(),"clone-copy-"))),source=join(root,"source"),copy=join(root,"copy");
++ const at=(path:string)=>join(root,...path.split("/"));
++ try{
++  for(const file of row.files){mkdirSync(dirname(at(file)),{recursive:true});writeFileSync(at(file),file);}
++  for(const link of row.links){mkdirSync(dirname(at(link.path)),{recursive:true});symlinkSync(at(link.target),at(link.path),process.platform!=="win32"?null:row.files.includes(link.target)?"file":"junction");}
++  const run=cloneWorkspaceCopyV1({source,destination:copy});
++  if(row.refused!==null){
++   const refusal=await run.then(()=>undefined,(error:unknown)=>error);
++   expect(refusal).toBeInstanceOf(CloneCopyRefusalV1);
++   expect((refusal as CloneCopyRefusalV1).code).toBe(row.refused as never);
++   return;
++  }
++  await run;
++  if(row.files.some(file=>file.endsWith("old.md")))expect(existsSync(join(copy,".🧬semio","🦑️repo","🎫️tickets"))).toBe(false);
++  for(const {from,to} of row.resolves)expect(realpathSync(at(from)),from).toBe(at(to));
++  writeFileSync(join(copy,"pkg","a","index.ts"),"changed");
++  expect(readFileSync(join(source,"pkg","a","index.ts"),"utf8")).toBe("source/pkg/a/index.ts");
++  const oracle=spawnSync(requireTestToolV1("python"),["-I","-c",leaving,copy,join(source,"store")],{encoding:"utf8"});
++  expect(oracle.stdout.trim(),oracle.stderr).toBe("0");
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
++
++test("a destination inside the source and a cancelled run are refused",async()=>{
++ const root=realpathSync(mkdtempSync(join(tmpdir(),"clone-copy-refusals-")));
++ try{
++  await expect(cloneWorkspaceCopyV1({source:root,destination:join(root,"copy")})).rejects.toBeInstanceOf(CloneCopyRefusalV1);
++  mkdirSync(join(root,"source"));
++  await expect(cloneWorkspaceCopyV1({source:join(root,"source"),destination:join(root,"copy"),signal:AbortSignal.abort()})).rejects.toThrow();
++ }finally{rmSync(root,{recursive:true,force:true});}
++});

@@ -1,0 +1,17 @@
+[
+  {
+    "outcome": "cancel",
+    "copy": false,
+    "alert": false
+  },
+  {
+    "outcome": "commit",
+    "copy": true,
+    "alert": false
+  },
+  {
+    "outcome": "failure",
+    "copy": false,
+    "alert": true
+  }
+]

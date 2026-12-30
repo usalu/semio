@@ -1,0 +1,37 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🦀️.rs
+@@ -28,6 +28,13 @@
+         },
+         Err(_) => (false, base.to_string()),
+     }
++}
++
++/// 🧭️ The row a picked address names together with its list, `catalogue.propertyDefinitions[id=prop-dn]`: the same id may stand in two lists.
++fn picked_row(address: &str) -> Option<String> {
++    let segments = crate::protocol::wire::decode_scoped_identity(address.split('#').next().unwrap_or(address)).ok()?;
++    let [collection, id] = segments.as_slice() else { return None };
++    (*collection != viewport3d::picking::GRANULARITY_CHECK && !id.contains('[')).then(|| format!("{collection}[id={id}]"))
+ }
+ 
+ /// 🎯️ The owner of the governing check among the applicable checks with a subject, by [`governing_check`](semio_s_plugin_norm_compliance::governing_check).
+@@ -85,7 +92,7 @@
+                 entities.push(entity);
+             }
+         }
+-        let paths = subject.map(|subject| subject.path.clone()).filter(|path| !path.is_empty()).into_iter().collect();
++        let paths = subject.map(|subject| subject.path.clone()).filter(|path| !path.is_empty()).into_iter().chain(picked.iter().filter_map(|address| picked_row(address))).collect();
+         Self { entities, picked: owners, check, paths, units: None }
+     }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🗃️bulk-inspector/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🗃️bulk-inspector/🦀️.rs
+@@ -61,6 +61,9 @@
+     walk("", tree, &wanted, &mut found);
+     if found.iter().any(|(named, ..)| *named) {
+         found.retain(|(named, ..)| *named);
++        if found.iter().any(|(_, path, _)| wanted.contains(&path.as_str())) {
++            found.retain(|(_, path, _)| wanted.contains(&path.as_str()));
++        }
+     }
+     let placement = |path: &str| path.strip_prefix(PLACEMENTS_FIELD).is_some_and(|rest| rest.starts_with('['));
+     if found.iter().any(|(_, path, _)| !placement(path)) {

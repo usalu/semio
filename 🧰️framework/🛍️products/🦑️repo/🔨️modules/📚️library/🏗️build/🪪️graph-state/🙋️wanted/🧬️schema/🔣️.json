@@ -139,6 +139,7 @@
           "sizeDeferred": "graph-server: the next refresh waits: the host has {free} MB free and the read is sized {sized} MB from its measured peak",
           "stalled": "nothing advanced for {minutes} min (no wave, no counter of any phase); the read is stopped and the next one starts from what is stored",
           "yieldedLanding": "a landing is ready to apply and waits for this read; the read is stopped and continues afterwards from the owner records stored so far",
+          "yieldedAsked": "the read was asked to end; it continues afterwards from the owner records stored so far",
           "yieldedInteractive": "an interactive plan has waited for this machine; the read is stopped and continues afterwards from the owner records stored so far",
           "yieldedRefresh": "graph-server: the refresh gave way after {seconds} s with {reached} owners done; it starts again when nothing waits",
           "unchangedFailure": "graph-server: the refresh failed again ({cause}) with the same inputs and got no further than {reached} owners; no refresh starts for {minutes} min unless the inputs change",
@@ -202,6 +203,7 @@
           "sizeDeferred": "Graph-Server: die nächste Aktualisierung wartet: der Host hat {free} MB frei und das Lesen ist nach seiner gemessenen Spitze auf {sized} MB bemessen",
           "stalled": "seit {minutes} min hat sich nichts bewegt (keine Welle, kein Zähler einer Phase); das Lesen wird beendet und das nächste beginnt bei dem, was gespeichert ist",
           "yieldedLanding": "eine Landung ist bereit zum Anwenden und wartet auf dieses Lesen; das Lesen wird beendet und danach bei den gespeicherten Projekteinträgen fortgesetzt",
+          "yieldedAsked": "das Lesen wurde gebeten zu enden; es wird danach bei den gespeicherten Projekteinträgen fortgesetzt",
           "yieldedInteractive": "ein interaktiver Plan wartet auf diese Maschine; das Lesen wird beendet und danach bei den gespeicherten Projekteinträgen fortgesetzt",
           "yieldedRefresh": "graph-server: die Auffrischung ist nach {seconds} s mit {reached} fertigen Projekten gewichen; sie beginnt wieder, sobald nichts wartet",
           "unchangedFailure": "graph-server: die Auffrischung ist erneut ({cause}) mit denselben Eingaben gescheitert und kam nicht über {reached} Projekte hinaus; {minutes} min lang beginnt keine, außer die Eingaben ändern sich",
@@ -599,6 +601,7 @@
         },
         "refreshCustody": {"maximumCandidates": 8, "maximumClaimBytes": 65536, "startToleranceMilliseconds": 2000},
         "readProgress": {
+          "life": {"pattern": "\"resource\":\"(?<kind>dependencies:(?:current-input|store-input-replay|collect|publish-binding)|javascript-installed-paths(?::[a-z-]+)?):(?<done>[0-9]{1,16})\"", "silenceMilliseconds": 600000, "maximumMilliseconds": 5400000},
           "maximumLineCharacters": 4096,
           "maximumResourceCharacters": 480,
           "maximumPhases": 32,
@@ -607,7 +610,7 @@
         "startupCommands": ["build:discover", "build:commands"],
         "storeOwnershipBatch": 64,
           "storeOwnershipPattern": "^dependencies:store-ownership:(?:state|list|readText|membership|frontier|selection|publication):(?<done>[1-9][0-9]{0,15})$",
-          "dependencyCounterPattern": "^dependencies:(?<kind>workspace-edges|preservation-ownership):(?<done>[1-9][0-9]{0,15})$",
+          "dependencyCounterPattern": "^dependencies:(?<kind>workspace-edges|preservation-ownership|store-stage):(?<done>[1-9][0-9]{0,15})$",
           "sourcePattern": "^build:parser-source:(?:state|list|readText|membership|frontier|selection|publication):(?<done>[1-9][0-9]{0,15})$",
           "phasePattern": "^build:graph-phase:(?<phase>[a-z]{1,32}):(?<done>[0-9]+):(?<total>[0-9]+)(?::[0-9]+:[0-9]+:(?<owners>[^:]*)(?::.*)?)?$",
           "sharedClosuresPattern": "^shared%20closures%20(?<done>[0-9]+)%2F(?<total>[0-9]+)$",
@@ -618,7 +621,7 @@
           ],
           "generationPatterns": ["^graph: generation ([0-9]+) published(?:,|$)", "^Graph: Generation ([0-9]+) veröffentlicht(?:,|$)"]
         },
-        "inferStallMilliseconds": 1500000,
+        "inferStallMilliseconds": 2700000,
         "inferMaximumMilliseconds": 14400000,
         "refreshMaximumMilliseconds": 43200000,
         "refreshUnchangedHoldMilliseconds": 21600000,
@@ -628,7 +631,8 @@
           "landingTtlMilliseconds": 180000,
           "landingQueuedTtlMilliseconds": 900000,
           "interactiveWaitMilliseconds": 120000,
-          "interactiveRunMinimumMilliseconds": 1800000
+          "interactiveRunMinimumMilliseconds": 1800000,
+          "preparationMaximumMilliseconds": 2400000
         },
         "watchMilliseconds": 5000,
         "yieldPollMilliseconds": 5000,

@@ -1,0 +1,400 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index 9aa72fd..56a57c1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -13,7 +13,7 @@ fn describe_din16798_field(path: &str) -> Option<FieldSpec> {
+ 
+ fn exact(path: &str) -> Option<FieldSpec> {
+     match path {
+-        "annex" => Some(FieldSpec::choice("National annex", "Nationaler Anhang", &[NormFieldChoice { value: "de", label_en: "Germany (DE)", label_de: "Deutschland (DE)" }, NormFieldChoice { value: "en", label_en: "Europe (EN)", label_de: "Europa (EN)" }])),
++        "annex" => Some(FieldSpec::choice("National annex", "Nationaler Anhang", &[NormFieldChoice { value: "En", label_en: "Recommended CEN values (EN)", label_de: "Empfohlene CEN-Werte (EN)" }, NormFieldChoice { value: "De", label_en: "German national annex (DIN EN)", label_de: "Deutscher Nationaler Anhang (DIN EN)" }])),
+         "thetaRmC" => Some(FieldSpec::quantity("Running-mean outdoor temperature", "Gleitendes Außenluftmittel", UnitId::Celsius)),
+         "outdoorCo2Ppm" => Some(FieldSpec::quantity("Outdoor CO₂ concentration", "Außenluft-CO₂-Konzentration", UnitId::Ppm)),
+         "zones" => Some(FieldSpec::new("Zones", "Zonen")),
+@@ -75,12 +75,7 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+                 NormFieldChoice { value: "method_2_limit_concentration", label_en: "Method 2 – limit substance concentration", label_de: "Methode 2 – Grenzkonzentration (Stoff)" },
+                 NormFieldChoice { value: "method_3_predefined_rates", label_en: "Method 3 – predefined outdoor-air rates", label_de: "Methode 3 – vorgegebene Außenluftraten" },
+             ])),
+-        "ventSystemId" => Some(FieldSpec::choice("Linked ventilation system", "Verknüpfte Lüftungsanlage", &[
+-                NormFieldChoice { value: "vent-central", label_en: "Central AHU (vent-central)", label_de: "Zentrale RLT (vent-central)" },
+-                NormFieldChoice { value: "vent-weak", label_en: "Weak AHU (vent-weak)", label_de: "Schwache RLT (vent-weak)" },
+-                NormFieldChoice { value: "vent-res", label_en: "Residential unit (vent-res)", label_de: "Wohnungslüftung (vent-res)" },
+-                NormFieldChoice { value: "vent-other", label_en: "Secondary AHU (vent-other)", label_de: "Zweite RLT (vent-other)" },
+-            ])),
++        "ventSystemId" => Some(FieldSpec { kind: FieldKind::EntityRef { to: "ventSystems" }, ..FieldSpec::new("Linked ventilation system", "Verknüpfte Lüftungsanlage") }),
+         "systemType" => Some(FieldSpec::choice("System type", "Anlagentyp", &[
+                 NormFieldChoice { value: "central_mech", label_en: "Central mechanical", label_de: "Zentrale mechanische Lüftung" },
+                 NormFieldChoice { value: "decentral_mech", label_en: "Decentral mechanical", label_de: "Dezentrale mechanische Lüftung" },
+@@ -168,6 +163,7 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+         "filterPressureAfterPa" => Some(FieldSpec { kind: FieldKind::Quantity { stored: UnitId::Pascal, display: UnitId::Pascal, units: &[UnitId::Pascal] }, ..FieldSpec::quantity("Filter pressure after", "Druck nach dem Filter", UnitId::Pascal) }),
+         "method1PressureTestReference" => Some(FieldSpec::new("Method 1 test record, operating point and gauge reference", "Prüfnachweis Methode 1, Betriebspunkt und Druckbezug")),
+         "heatExchangerState" => Some(FieldSpec::choice("Heat exchanger status", "Status des Wärmeübertragers", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "absent", label_en: "Absent or not applicable", label_de: "Nicht vorhanden oder nicht anwendbar" },
+             NormFieldChoice { value: "present", label_en: "Present and observed", label_de: "Vorhanden und beobachtet" },
+@@ -188,21 +184,24 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+         "airDeliveryOccupantConcerns" => Some(FieldSpec::new("Occupant concerns about air delivery", "Nutzerhinweise zur Luftzufuhr")),
+         "airTerminalReference" => Some(FieldSpec::new("Inlet and outlet inspection reference", "Nachweis der Ein- und Auslassprüfung")),
+         "inspectionMethod" => Some(FieldSpec::choice("Inspection method", "Inspektionsverfahren", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "method1", label_en: "Method 1 — ventilation-only inspection", label_de: "Verfahren 1 — Inspektion reiner Lüftungsanlagen" },
+             NormFieldChoice { value: "method2", label_en: "Method 2 — air-conditioning inspection", label_de: "Verfahren 2 — Inspektion von Klimaanlagen" },
+         ])),
+-        "filterGaugeStatus" => Some(FieldSpec::choice("Filter pressure gauge status", "Status des Filterdruckmessgeräts", &[NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" }, NormFieldChoice { value: "absent", label_en: "Absent", label_de: "Nicht vorhanden" }, NormFieldChoice { value: "present", label_en: "Present", label_de: "Vorhanden" }, NormFieldChoice { value: "inaccessible", label_en: "Inaccessible", label_de: "Nicht zugänglich" }])),
++        "filterGaugeStatus" => Some(FieldSpec::choice("Filter pressure gauge status", "Status des Filterdruckmessgeräts", &[NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" }, NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" }, NormFieldChoice { value: "absent", label_en: "Absent", label_de: "Nicht vorhanden" }, NormFieldChoice { value: "present", label_en: "Present", label_de: "Vorhanden" }, NormFieldChoice { value: "inaccessible", label_en: "Inaccessible", label_de: "Nicht zugänglich" }])),
+         "filterGaugeFindings" => Some(FieldSpec::new("Pressure gauge condition and issues", "Zustand und Auffälligkeiten des Druckmessgeräts")),
+-        "filterWarningStatus" => Some(FieldSpec::choice("Filter change warning status", "Status der Filterwechselanzeige", &[NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" }, NormFieldChoice { value: "absent", label_en: "Absent", label_de: "Nicht vorhanden" }, NormFieldChoice { value: "present", label_en: "Present", label_de: "Vorhanden" }, NormFieldChoice { value: "inaccessible", label_en: "Inaccessible", label_de: "Nicht zugänglich" }])),
++        "filterWarningStatus" => Some(FieldSpec::choice("Filter change warning status", "Status der Filterwechselanzeige", &[NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" }, NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" }, NormFieldChoice { value: "absent", label_en: "Absent", label_de: "Nicht vorhanden" }, NormFieldChoice { value: "present", label_en: "Present", label_de: "Vorhanden" }, NormFieldChoice { value: "inaccessible", label_en: "Inaccessible", label_de: "Nicht zugänglich" }])),
+         "filterWarningFindings" => Some(FieldSpec::new("Warning device or control condition", "Zustand der Anzeige oder Regelung")),
+         "filterMonitoringReference" => Some(FieldSpec::new("Filter monitoring inspection reference", "Nachweis der Filterüberwachungsprüfung")),
+         "gasMitigationState" => Some(FieldSpec::choice("Gas mitigation system status", "Status der Anlage zur Schadgasminderung", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "absent", label_en: "Absent", label_de: "Nicht vorhanden" },
+             NormFieldChoice { value: "present", label_en: "Present", label_de: "Vorhanden" },
+             NormFieldChoice { value: "inaccessible", label_en: "Inaccessible", label_de: "Nicht zugänglich" },
+         ])),
+         "gasMitigationOperation" => Some(FieldSpec::choice("Operation during inspection", "Betrieb während der Inspektion", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "running", label_en: "Running", label_de: "In Betrieb" },
+             NormFieldChoice { value: "stopped", label_en: "Stopped", label_de: "Nicht in Betrieb" },
+@@ -214,6 +213,7 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+         "documentationAsBuiltComparison" => Some(FieldSpec::new("Documentation compared with installed components and drawings", "Abgleich der Unterlagen mit Anlage und Zeichnungen")),
+         "documentationReviewReference" => Some(FieldSpec::new("Documentation review reference", "Nachweis der Unterlagenprüfung")),
+         "ductworkState" => Some(FieldSpec::choice("Ductwork inspection state", "Inspektionsstatus des Luftleitungsnetzes", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "absent", label_en: "Absent or not applicable", label_de: "Nicht vorhanden oder nicht anwendbar" },
+             NormFieldChoice { value: "present", label_en: "Present and observed", label_de: "Vorhanden und beobachtet" },
+@@ -225,6 +225,7 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+         "ductworkCleanliness" => Some(FieldSpec::new("Ductwork cleanliness", "Sauberkeit der Luftleitungen")),
+         "ductworkReference" => Some(FieldSpec::new("Ductwork inspection reference", "Nachweis der Luftleitungsinspektion")),
+         "noiseObservationState" => Some(FieldSpec::choice("Noise, vibration or cross-talk observation", "Beobachtung von Lärm, Vibration oder Übersprechen", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "absent", label_en: "None observed", label_de: "Nicht beobachtet" },
+             NormFieldChoice { value: "present", label_en: "Observed", label_de: "Beobachtet" },
+@@ -234,6 +235,7 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+         "noiseProbableCause" => Some(FieldSpec::new("Inspector’s probable cause", "Vermutete Ursache der Inspektion")),
+         "noiseObservationReference" => Some(FieldSpec::new("Noise observation reference", "Nachweis der Geräuschbeobachtung")),
+         "accessLimitationsState" => Some(FieldSpec::choice("Inspection access limitations", "Zugangsbeschränkungen der Inspektion", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "absent", label_en: "None observed", label_de: "Keine beobachtet" },
+             NormFieldChoice { value: "present", label_en: "Limitations observed", label_de: "Beschränkungen beobachtet" },
+@@ -243,6 +245,7 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+         "accessLimitationsReason" => Some(FieldSpec::new("Reason parts could not be checked", "Grund für nicht geprüfte Teile")),
+         "accessLimitationsReference" => Some(FieldSpec::new("Access limitation reference", "Nachweis der Zugangsbeschränkungen")),
+         "maintenanceScopeState" => Some(FieldSpec::choice("Maintenance-based inspection reduction", "Wartungsbedingte Reduzierung der Inspektion", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "absent", label_en: "No reduction", label_de: "Keine Reduzierung" },
+             NormFieldChoice { value: "present", label_en: "Reduction recorded", label_de: "Reduzierung dokumentiert" },
+@@ -252,6 +255,7 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+         "maintenanceScopeEvidence" => Some(FieldSpec::new("Maintenance program evidence", "Nachweis des Wartungsprogramms")),
+         "maintenanceScopeReference" => Some(FieldSpec::new("Inspection scope decision reference", "Nachweis der Entscheidung zum Inspektionsumfang")),
+         "terminalMeasurementState" => Some(FieldSpec::choice("Terminal airflow measurements", "Volumenstrommessungen an Luftdurchlässen", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "absent", label_en: "No airflow measurements", label_de: "Keine Volumenstrommessungen" },
+             NormFieldChoice { value: "present", label_en: "Airflow measurements performed", label_de: "Volumenstrommessungen durchgeführt" },
+@@ -260,12 +264,13 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+         "terminalMeasurementScope" => Some(FieldSpec::new("Measured inlet and exhaust scope", "Umfang der gemessenen Luftdurchlässe")),
+         "terminalSelectionGuidance" => Some(FieldSpec::new("Guidance for selecting measurement terminals", "Hinweise zur Auswahl der Messdurchlässe")),
+         "terminalSelectionReference" => Some(FieldSpec::new("Terminal selection reference", "Nachweis der Messstellenwahl")),
+-        "method2Level1Agreement" => Some(FieldSpec::choice("Agreed inspection level 1", "Vereinbarte Inspektionsstufe 1", &[NormFieldChoice { value: "agreed", label_en: "Agreed", label_de: "Vereinbart" }, NormFieldChoice { value: "notAgreed", label_en: "Not agreed", label_de: "Nicht vereinbart" }, NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" }])),
+-        "method2OnSiteVisit" => Some(FieldSpec::choice("On-site system visit", "Vor-Ort-Besichtigung der Anlage", &[NormFieldChoice { value: "completed", label_en: "Completed", label_de: "Durchgeführt" }, NormFieldChoice { value: "notCompleted", label_en: "Not completed", label_de: "Nicht durchgeführt" }, NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" }])),
++        "method2Level1Agreement" => Some(FieldSpec::choice("Agreed inspection level 1", "Vereinbarte Inspektionsstufe 1", &[NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" }, NormFieldChoice { value: "agreed", label_en: "Agreed", label_de: "Vereinbart" }, NormFieldChoice { value: "notAgreed", label_en: "Not agreed", label_de: "Nicht vereinbart" }, NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" }])),
++        "method2OnSiteVisit" => Some(FieldSpec::choice("On-site system visit", "Vor-Ort-Besichtigung der Anlage", &[NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" }, NormFieldChoice { value: "completed", label_en: "Completed", label_de: "Durchgeführt" }, NormFieldChoice { value: "notCompleted", label_en: "Not completed", label_de: "Nicht durchgeführt" }, NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" }])),
+         "method2SystemParameters" => Some(FieldSpec::new("Determined system parameters", "Ermittelte Anlagenparameter")),
+         "method2EfficiencyValues" => Some(FieldSpec::new("Determined efficiency values", "Ermittelte Effizienzwerte")),
+         "method2Level1Reference" => Some(FieldSpec::new("Level 1 evidence reference", "Nachweis der Inspektionsstufe 1")),
+         "ahuObservationState" => Some(FieldSpec::choice("AHU inspection state", "Prüfstatus des RLT-Geräts", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "absent", label_en: "Absent", label_de: "Nicht vorhanden" },
+             NormFieldChoice { value: "present", label_en: "Present", label_de: "Vorhanden" },
+@@ -282,17 +287,20 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+         "coolingLoadReference" => Some(FieldSpec::new("Cooling-load source", "Quelle der Kühllast")),
+         "coolingCapacityReference" => Some(FieldSpec::new("Installed cooling-capacity source", "Quelle der installierten Kühlleistung")),
+         "meterPresence" => Some(FieldSpec::choice("Meter availability", "Zählerverfügbarkeit", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "absent", label_en: "Absent", label_de: "Nicht vorhanden" },
+             NormFieldChoice { value: "present", label_en: "Present", label_de: "Vorhanden" },
+             NormFieldChoice { value: "inaccessible", label_en: "Inaccessible", label_de: "Nicht zugänglich" },
+         ])),
+         "meterRecords" => Some(FieldSpec::choice("Energy consumption records", "Aufzeichnungen zum Energieverbrauch", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "unavailable", label_en: "Unavailable", label_de: "Nicht verfügbar" },
+             NormFieldChoice { value: "regular", label_en: "Regularly recorded", label_de: "Regelmäßig aufgezeichnet" },
+         ])),
+         "meterUseConsistency" => Some(FieldSpec::choice("Consistency with building use", "Übereinstimmung mit der Gebäudenutzung", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "notAssessed", label_en: "Not assessed", label_de: "Nicht bewertet" },
+             NormFieldChoice { value: "consistent", label_en: "Consistent with building use", label_de: "Mit der Gebäudenutzung vereinbar" },
+@@ -302,6 +310,7 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+         "meterRecordingRecommendation" => Some(FieldSpec::new("Recommendation for regular meter readings", "Empfehlung zur regelmäßigen Zählerablesung")),
+         "meterReductionRecommendation" => Some(FieldSpec::new("Recommendation to reduce energy consumption", "Empfehlung zur Senkung des Energieverbrauchs")),
+         "refrigerationParameterAssessment" => Some(FieldSpec::choice("Refrigeration measurement parameter assessment", "Bewertung von Messgrößen der Kälteanlage", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "noneIdentified", label_en: "None identified", label_de: "Keine festgestellt" },
+             NormFieldChoice { value: "identified", label_en: "Parameters identified", label_de: "Messgrößen festgestellt" },
+@@ -309,6 +318,7 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+         "refrigerationParameters" => Some(FieldSpec::new("Parameters proposed for separate measurement", "Für separate Messung vorgeschlagene Größen")),
+         "refrigerationParameterReference" => Some(FieldSpec::new("Refrigeration parameter inspection reference", "Inspektionsnachweis zu Messgrößen der Kälteanlage")),
+         "coolingSizingApplicability" => Some(FieldSpec::choice("Sizing assessment applicability", "Anwendbarkeit der Dimensionierungsbewertung", &[
++            NormFieldChoice { value: "none", label_en: "Not given", label_de: "Nicht angegeben" },
+             NormFieldChoice { value: "unknown", label_en: "Unknown", label_de: "Unbekannt" },
+             NormFieldChoice { value: "applicable", label_en: "Applicable", label_de: "Anwendbar" },
+             NormFieldChoice { value: "notApplicable", label_en: "Not applicable", label_de: "Nicht anwendbar" },
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs
+index 8180fb5..d44e56b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs
+@@ -63,3 +63,123 @@ fn monthly_fan_and_inspection_evidence_have_localized_editable_metadata() {
+         assert!(semio_s_artifact_norm_din16798_mutations::EDIT_RULES.can_set_field(&path));
+     }
+ }
++
++/// 🎯️ Sends one picker value through the `setField` handler and applies the mutations it raises.
++fn picked(document: &Din16798Snapshot, path: &str, value: &str) -> Din16798Snapshot {
++    use semio_s_artifact_norm_din16798_mutations::{resolve_edit, Din16798Mutation};
++    let json = serde_json::to_string(value).expect("JSON text");
++    let emitted = semio_s_plugin_norm_app_surface::dispatch_set_field(document, path, &json, resolve_edit).unwrap_or_else(|fault| panic!("{path} refuses the offered choice {value}: {fault:?}"));
++    assert_eq!(emitted.artifact_mutations.len(), 1, "{path} {value}");
++    let outcome = <Din16798Mutation as semio_os_kernel::ColdMutation<Din16798Snapshot>>::diff(&emitted.artifact_mutations[0], document);
++    assert!(outcome.worst_level().is_none(), "{path} {value} is refused by its mutation");
++    semio_os_kernel::apply_diff_cold(outcome.diff(), document).expect("the choice applies")
++}
++
++fn offered(path: &str) -> Vec<&'static str> {
++    din16798_field_meta(path).and_then(|meta| meta.choices().map(|choices| choices.iter().map(|choice| choice.value).collect())).unwrap_or_else(|| panic!("{path} offers choices"))
++}
++
++/// 🌍️ Every annex the picker offers loads and is the one the document then names.
++#[test]
++fn every_offered_annex_is_accepted_and_stored() {
++    use semio_s_plugin_norm_compliance::AnnexChoice;
++    let choices = offered("annex");
++    assert_eq!(choices, ["En", "De"]);
++    for start in [AnnexChoice::En, AnnexChoice::De] {
++        for (choice, expected) in choices.iter().zip([AnnexChoice::En, AnnexChoice::De]).filter(|(_, expected)| *expected != start) {
++            let document = Din16798Snapshot { annex: start, ..Din16798Snapshot::compliant_office() };
++            assert_eq!(picked(&document, "annex", choice).annex, expected, "{choice}");
++        }
++    }
++}
++
++/// 🧽 Every optional inspection choice stores each offered state, and its first entry clears the state again and touches nothing else.
++#[test]
++fn every_offered_inspection_choice_is_stored_and_can_be_cleared() {
++    use semio_framework_value::{DslValue, ToValue};
++    let mut document = Din16798Snapshot::compliant_office();
++    let empty = semio_s_artifact_norm_din16798_model::VentilationInspectionEvidence::default();
++    document.vent_systems[0].inspection_evidence = Some(empty.clone());
++    let DslValue::Object(entries) = empty.to_value() else { panic!("inspection evidence is an object") };
++    let base = format!("ventSystems[id={}].inspectionEvidence", document.vent_systems[0].id);
++    let stored = |document: &Din16798Snapshot, field: &str| document.vent_systems[0].inspection_evidence.as_ref().and_then(|evidence| evidence.to_value().get(field).cloned());
++    let mut optional = 0;
++    for (field, _) in entries.iter().filter(|(_, value)| *value == DslValue::Null) {
++        let path = format!("{base}.{field}");
++        let Some(choices) = din16798_field_meta(&path).and_then(|meta| meta.choices()) else { continue };
++        optional += 1;
++        assert_eq!((choices[0].value, choices[0].label_en, choices[0].label_de), ("none", "Not given", "Nicht angegeben"), "{path}");
++        for choice in &choices[1..] {
++            let chosen = picked(&document, &path, choice.value);
++            assert_eq!(stored(&chosen, field), Some(DslValue::String(choice.value.into())), "{path}");
++            assert_eq!(picked(&chosen, &path, choices[0].value), document, "{path} is cleared from {}", choice.value);
++        }
++    }
++    assert_eq!(optional, 19, "optional inspection choices");
++    for field in ["originalDocuments", "subsequentAlterations"] {
++        let edit = semio_s_plugin_norm_app_surface::NormEdit::SetField { path: format!("{base}.{field}"), value: DslValue::String("none".into()) };
++        assert!(semio_s_artifact_norm_din16798_mutations::resolve_edit(&document, &edit).is_err(), "{field} is required");
++    }
++}
++
++/// 🔗️ The ventilation system picker of a zone offers the systems of the document at hand, under names no list could know in advance, and links each of them.
++#[test]
++fn the_vent_system_picker_offers_and_links_the_systems_of_the_document() {
++    use semio_framework_value::ToValue;
++    use semio_s_plugin_norm_app_surface::{field_view, FieldControl, UnitSystem};
++    let mut document = Din16798Snapshot::compliant_office();
++    let mut second = document.vent_systems[0].clone();
++    second.id = "roof-unit-7".into();
++    second.name = "Roof unit 7".into();
++    document.vent_systems.push(second);
++    let ids: Vec<String> = document.vent_systems.iter().map(|vent| vent.id.clone()).collect();
++    let path = format!("zones[id={}].ventSystemId", document.zones[0].id);
++    let view = field_view(&path, &document.zones[0].vent_system_id.to_value(), &document.to_value(), semio_ui_locale::Locale::En, Some(din16798_field_meta), UnitSystem::Engineering);
++    let FieldControl::EntityRef { to, options } = view.control else { panic!("{path} is not a reference picker") };
++    assert_eq!(to, "ventSystems");
++    assert_eq!(options.iter().map(|option| option.value.clone()).collect::<Vec<_>>(), ids);
++    for id in ids.iter().rev() {
++        document = picked(&document, &path, id);
++        assert_eq!(&document.zones[0].vent_system_id, id);
++    }
++}
++
++/// 🎛️ Every choice of every picker is what the document holds after its mutation, a class number included, and a text that is no class is refused.
++#[test]
++fn every_offered_choice_of_every_picker_is_stored_by_its_mutation() {
++    use semio_framework_value::{DslValue, ToValue};
++    use semio_s_artifact_norm_din16798_model::{MonthlyFanEvidence, UnoccupiedVentilation, UnoccupiedVentilationOperation, VentilationInspectionEvidence};
++    use semio_s_plugin_norm_app_surface::{get_value_at_path, NormEdit};
++    let mut document = Din16798Snapshot::compliant_office();
++    document.zones[0].unoccupied_ventilation = Some(UnoccupiedVentilation { operation: UnoccupiedVentilationOperation::NonResidentialPurge, assessed_area_m2: 200.0, zone_volume_m3: 600.0, minutes_before_occupancy: 60.0, residential_design_rate_l_per_s_m2: 0.0, outdoor_air_m3_h: 1200.0 });
++    document.vent_systems[0].monthly_fan_evidence = Some(MonthlyFanEvidence::default());
++    document.vent_systems[0].inspection_evidence = Some(VentilationInspectionEvidence::default());
++    let (zone, vent) = (format!("zones[id={}]", document.zones[0].id), format!("ventSystems[id={}]", document.vent_systems[0].id));
++    let heads = [String::new(), zone.clone(), format!("{zone}.unoccupiedVentilation"), vent.clone(), format!("{vent}.monthlyFanEvidence"), format!("{vent}.inspectionEvidence")];
++    let root = document.to_value();
++    let mut pickers = 0;
++    for head in &heads {
++        let node = if head.is_empty() { &root } else { get_value_at_path(&root, head).expect("the row is in the document") };
++        let DslValue::Object(entries) = node else { panic!("{head} is an object") };
++        for (field, _) in entries.iter() {
++            let path = if head.is_empty() { field.to_string() } else { format!("{head}.{field}") };
++            let Some(choices) = din16798_field_meta(&path).and_then(|meta| meta.choices()) else { continue };
++            pickers += 1;
++            for choice in choices {
++                let after = picked(&document, &path, choice.value).to_value();
++                let held = match get_value_at_path(&after, &path).expect("the field stays in the document") {
++                    DslValue::String(text) => text.clone(),
++                    DslValue::Number(number) => number.as_f64().to_string(),
++                    DslValue::Null => "none".to_string(),
++                    other => panic!("{path} holds {other:?}"),
++                };
++                assert_eq!(held, choice.value, "{path}");
++            }
++        }
++    }
++    assert_eq!(pickers, include_str!("../../🦀️.rs").matches("FieldSpec::choice(").count(), "every picker of the table is reached");
++    for token in ["", "-1", "2.5", "300", "two"] {
++        let edit = NormEdit::SetField { path: format!("{vent}.sfpRequiredClass"), value: DslValue::String(token.into()) };
++        assert!(semio_s_artifact_norm_din16798_mutations::resolve_edit(&document, &edit).is_err(), "sfpRequiredClass refuses {token:?}");
++    }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs
+index 0353b54..efbb674 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs
+@@ -100,6 +100,19 @@ fn row_position(path: &str, collection: &str, index: usize, ids: &[&str]) -> Res
+     ids.get(position).map(|id| Some((*id).to_string())).ok_or_else(|| format!("{collection} has no row at {position}"))
+ }
+ 
++/// 🧽 The picker entry that takes an optional inspection choice back to "not given".
++const NOT_GIVEN: &str = "none";
++
++/// 🔽️ Reads one optional inspection choice: [`NOT_GIVEN`] and `null` clear it, a wire spelling sets it, anything else is refused.
++fn optional_choice<T>(value: &semio_framework_value::DslValue, parse: fn(&str) -> Option<T>, refusal: &str) -> Result<Option<T>, String> {
++    match value {
++        semio_framework_value::DslValue::Null => Ok(None),
++        semio_framework_value::DslValue::String(text) if text == NOT_GIVEN => Ok(None),
++        semio_framework_value::DslValue::String(text) => parse(text).map(Some).ok_or_else(|| refusal.to_string()),
++        _ => Err("inspection evidence field requires text or null".to_string()),
++    }
++}
++
+ /// 🧭️ Resolves one value-tree edit into concrete kinds: the vocabulary of [`EDIT_RULES`], plus removal of a zone or vent system, which addresses its row by id — a spelling a rule's index selector cannot express.
+ pub fn resolve_edit(document: &Din16798Snapshot, edit: &NormEdit) -> Result<Vec<Din16798Mutation>, String> {
+     if let NormEdit::SetField { path, value } = edit {
+@@ -167,7 +180,7 @@ pub fn resolve_edit(document: &Din16798Snapshot, edit: &NormEdit) -> Result<Vec<
+                     "filterPressureBeforePa" => evidence.filter_pressure_before_pa = number()?,
+                     "filterPressureAfterPa" => evidence.filter_pressure_after_pa = number()?,
+                     "method1PressureTestReference" => evidence.method1_pressure_test_reference = optional_text()?,
+-                    "heatExchangerState" => evidence.heat_exchanger_state = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::ObservationState::parse(&value).ok_or("invalid heat exchanger state")).transpose()?,
++                    "heatExchangerState" => evidence.heat_exchanger_state = optional_choice(value, semio_s_artifact_norm_din16798_model::ObservationState::parse, "invalid heat exchanger state")?,
+                     "heatExchangerScope" => evidence.heat_exchanger_scope = optional_text()?,
+                     "heatExchangerCondition" => evidence.heat_exchanger_condition = optional_text()?,
+                     "heatExchangerCleanliness" => evidence.heat_exchanger_cleanliness = optional_text()?,
+@@ -182,48 +195,48 @@ pub fn resolve_edit(document: &Din16798Snapshot, edit: &NormEdit) -> Result<Vec<
+                     "airTerminalAdequacy" => evidence.air_terminal_adequacy = optional_text()?,
+                     "airDeliveryOccupantConcerns" => evidence.air_delivery_occupant_concerns = optional_text()?,
+                     "airTerminalReference" => evidence.air_terminal_reference = optional_text()?,
+-                    "inspectionMethod" => evidence.inspection_method = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::InspectionMethod::parse(&value).ok_or("invalid inspection method")).transpose()?,
+-                    "filterGaugeStatus" => evidence.filter_gauge_status = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::ObservationState::parse(&value).ok_or("invalid filter monitoring status")).transpose()?,
++                    "inspectionMethod" => evidence.inspection_method = optional_choice(value, semio_s_artifact_norm_din16798_model::InspectionMethod::parse, "invalid inspection method")?,
++                    "filterGaugeStatus" => evidence.filter_gauge_status = optional_choice(value, semio_s_artifact_norm_din16798_model::ObservationState::parse, "invalid filter monitoring status")?,
+                     "filterGaugeFindings" => evidence.filter_gauge_findings = optional_text()?,
+-                    "filterWarningStatus" => evidence.filter_warning_status = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::ObservationState::parse(&value).ok_or("invalid filter monitoring status")).transpose()?,
++                    "filterWarningStatus" => evidence.filter_warning_status = optional_choice(value, semio_s_artifact_norm_din16798_model::ObservationState::parse, "invalid filter monitoring status")?,
+                     "filterWarningFindings" => evidence.filter_warning_findings = optional_text()?,
+                     "filterMonitoringReference" => evidence.filter_monitoring_reference = optional_text()?,
+-                    "gasMitigationState" => evidence.gas_mitigation_state = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::ObservationState::parse(&value).ok_or("invalid gas mitigation choice")).transpose()?,
+-                    "gasMitigationOperation" => evidence.gas_mitigation_operation = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::GasMitigationOperation::parse(&value).ok_or("invalid gas mitigation choice")).transpose()?,
++                    "gasMitigationState" => evidence.gas_mitigation_state = optional_choice(value, semio_s_artifact_norm_din16798_model::ObservationState::parse, "invalid gas mitigation choice")?,
++                    "gasMitigationOperation" => evidence.gas_mitigation_operation = optional_choice(value, semio_s_artifact_norm_din16798_model::GasMitigationOperation::parse, "invalid gas mitigation choice")?,
+                     "gasMitigationScope" => evidence.gas_mitigation_scope = optional_text()?,
+                     "gasMitigationReference" => evidence.gas_mitigation_reference = optional_text()?,
+                     "documentationDeficiencies" => evidence.documentation_deficiencies = optional_text()?,
+                     "documentationSitePriorities" => evidence.documentation_site_priorities = optional_text()?,
+                     "documentationAsBuiltComparison" => evidence.documentation_as_built_comparison = optional_text()?,
+                     "documentationReviewReference" => evidence.documentation_review_reference = optional_text()?,
+-                    "ductworkState" => evidence.ductwork_state = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::ObservationState::parse(&value).ok_or("invalid ductwork state")).transpose()?,
++                    "ductworkState" => evidence.ductwork_state = optional_choice(value, semio_s_artifact_norm_din16798_model::ObservationState::parse, "invalid ductwork state")?,
+                     "ductworkScope" => evidence.ductwork_scope = optional_text()?,
+                     "ductworkCondition" => evidence.ductwork_condition = optional_text()?,
+                     "ductworkIntegrity" => evidence.ductwork_integrity = optional_text()?,
+                     "ductworkCleanliness" => evidence.ductwork_cleanliness = optional_text()?,
+                     "ductworkReference" => evidence.ductwork_reference = optional_text()?,
+-                    "noiseObservationState" => evidence.noise_observation_state = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::ObservationState::parse(&value).ok_or("invalid noise observation state")).transpose()?,
++                    "noiseObservationState" => evidence.noise_observation_state = optional_choice(value, semio_s_artifact_norm_din16798_model::ObservationState::parse, "invalid noise observation state")?,
+                     "noiseObservationScope" => evidence.noise_observation_scope = optional_text()?,
+                     "noiseProbableCause" => evidence.noise_probable_cause = optional_text()?,
+                     "noiseObservationReference" => evidence.noise_observation_reference = optional_text()?,
+-                    "accessLimitationsState" => evidence.access_limitations_state = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::ObservationState::parse(&value).ok_or("invalid access limitations state")).transpose()?,
++                    "accessLimitationsState" => evidence.access_limitations_state = optional_choice(value, semio_s_artifact_norm_din16798_model::ObservationState::parse, "invalid access limitations state")?,
+                     "accessLimitationsScope" => evidence.access_limitations_scope = optional_text()?,
+                     "accessLimitationsReason" => evidence.access_limitations_reason = optional_text()?,
+                     "accessLimitationsReference" => evidence.access_limitations_reference = optional_text()?,
+-                    "maintenanceScopeState" => evidence.maintenance_scope_state = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::ObservationState::parse(&value).ok_or("invalid maintenance scope state")).transpose()?,
++                    "maintenanceScopeState" => evidence.maintenance_scope_state = optional_choice(value, semio_s_artifact_norm_din16798_model::ObservationState::parse, "invalid maintenance scope state")?,
+                     "maintenanceScopeAspects" => evidence.maintenance_scope_aspects = optional_text()?,
+                     "maintenanceScopeEvidence" => evidence.maintenance_scope_evidence = optional_text()?,
+                     "maintenanceScopeReference" => evidence.maintenance_scope_reference = optional_text()?,
+-                    "terminalMeasurementState" => evidence.terminal_measurement_state = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::ObservationState::parse(&value).ok_or("invalid terminal measurement state")).transpose()?,
++                    "terminalMeasurementState" => evidence.terminal_measurement_state = optional_choice(value, semio_s_artifact_norm_din16798_model::ObservationState::parse, "invalid terminal measurement state")?,
+                     "terminalMeasurementScope" => evidence.terminal_measurement_scope = optional_text()?,
+                     "terminalSelectionGuidance" => evidence.terminal_selection_guidance = optional_text()?,
+                     "terminalSelectionReference" => evidence.terminal_selection_reference = optional_text()?,
+-                    "method2Level1Agreement" => evidence.method2_level1_agreement = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::Level1Agreement::parse(&value).ok_or("invalid level 1 agreement")).transpose()?,
+-                    "method2OnSiteVisit" => evidence.method2_on_site_visit = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::OnSiteVisitState::parse(&value).ok_or("invalid level 1 visit")).transpose()?,
++                    "method2Level1Agreement" => evidence.method2_level1_agreement = optional_choice(value, semio_s_artifact_norm_din16798_model::Level1Agreement::parse, "invalid level 1 agreement")?,
++                    "method2OnSiteVisit" => evidence.method2_on_site_visit = optional_choice(value, semio_s_artifact_norm_din16798_model::OnSiteVisitState::parse, "invalid level 1 visit")?,
+                     "method2SystemParameters" => evidence.method2_system_parameters = optional_text()?,
+                     "method2EfficiencyValues" => evidence.method2_efficiency_values = optional_text()?,
+                     "method2Level1Reference" => evidence.method2_level1_reference = optional_text()?,
+-                    "ahuObservationState" => evidence.ahu_observation_state = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::ObservationState::parse(&value).ok_or("invalid AHU observation state")).transpose()?,
++                    "ahuObservationState" => evidence.ahu_observation_state = optional_choice(value, semio_s_artifact_norm_din16798_model::ObservationState::parse, "invalid AHU observation state")?,
+                     "ahuObservationScope" => evidence.ahu_observation_scope = optional_text()?,
+                     "ahuObservationCondition" => evidence.ahu_observation_condition = optional_text()?,
+                     "ahuCasingTightness" => evidence.ahu_casing_tightness = optional_text()?,
+@@ -234,16 +247,16 @@ pub fn resolve_edit(document: &Din16798Snapshot, edit: &NormEdit) -> Result<Vec<
+                     "coolingSpecificAreaBasis" => evidence.cooling_specific_area_basis = optional_text()?,
+                     "coolingLoadReference" => evidence.cooling_load_reference = optional_text()?,
+                     "coolingCapacityReference" => evidence.cooling_capacity_reference = optional_text()?,
+-                    "meterPresence" => evidence.meter_presence = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::ObservationState::parse(&value).ok_or("invalid meter evidence state")).transpose()?,
+-                    "meterRecords" => evidence.meter_records = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::MeterRecordsState::parse(&value).ok_or("invalid meter evidence state")).transpose()?,
+-                    "meterUseConsistency" => evidence.meter_use_consistency = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::MeterUseConsistency::parse(&value).ok_or("invalid meter evidence state")).transpose()?,
++                    "meterPresence" => evidence.meter_presence = optional_choice(value, semio_s_artifact_norm_din16798_model::ObservationState::parse, "invalid meter evidence state")?,
++                    "meterRecords" => evidence.meter_records = optional_choice(value, semio_s_artifact_norm_din16798_model::MeterRecordsState::parse, "invalid meter evidence state")?,
++                    "meterUseConsistency" => evidence.meter_use_consistency = optional_choice(value, semio_s_artifact_norm_din16798_model::MeterUseConsistency::parse, "invalid meter evidence state")?,
+                     "meterEvidenceReference" => evidence.meter_evidence_reference = optional_text()?,
+                     "meterRecordingRecommendation" => evidence.meter_recording_recommendation = optional_text()?,
+                     "meterReductionRecommendation" => evidence.meter_reduction_recommendation = optional_text()?,
+-                    "refrigerationParameterAssessment" => evidence.refrigeration_parameter_assessment = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::RefrigerationAssessment::parse(&value).ok_or("invalid refrigeration parameter assessment")).transpose()?,
++                    "refrigerationParameterAssessment" => evidence.refrigeration_parameter_assessment = optional_choice(value, semio_s_artifact_norm_din16798_model::RefrigerationAssessment::parse, "invalid refrigeration parameter assessment")?,
+                     "refrigerationParameters" => evidence.refrigeration_parameters = optional_text()?,
+                     "refrigerationParameterReference" => evidence.refrigeration_parameter_reference = optional_text()?,
+-                    "coolingSizingApplicability" => evidence.cooling_sizing_applicability = optional_text()?.map(|value| semio_s_artifact_norm_din16798_model::CoolingSizingApplicability::parse(&value).ok_or("invalid cooling sizing applicability")).transpose()?,
++                    "coolingSizingApplicability" => evidence.cooling_sizing_applicability = optional_choice(value, semio_s_artifact_norm_din16798_model::CoolingSizingApplicability::parse, "invalid cooling sizing applicability")?,
+                     "coolingSizingScope" => evidence.cooling_sizing_scope = optional_text()?,
+                     "coolingSizingMethod" => evidence.cooling_sizing_method = optional_text()?,
+                     "coolingSizingFactors" => evidence.cooling_sizing_factors = optional_text()?,

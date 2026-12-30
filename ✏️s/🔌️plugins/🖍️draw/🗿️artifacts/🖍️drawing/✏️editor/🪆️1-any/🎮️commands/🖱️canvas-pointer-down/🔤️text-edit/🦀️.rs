@@ -188,7 +188,8 @@ impl DrawingSession {
                     return Ok(Emit::default());
                 }
                 if matches!(self.active_utility_id.as_str(), "selectMarquee" | "selectLasso" | "selectDirect") && matches!(semio_s_artifact_draw_drawing_model::find_drawing_layer(&base.document, &layer_id), Some(semio_s_artifact_draw_drawing_model::DrawingLayerNode::Path(_))) && !semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(&base.document, &layer_id) {
-                    return Ok(Emit::effect(Effect::SetActiveUtility { window_id: crate::modes::edit::windows::canvas::DRAWING_PLAY_WINDOW_CANVAS.into(), utility_id: "editNodes".into() }));
+                    let window_id = self.window_id.clone().ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.gesture.window"), "drawing canvas window is not addressed"))?;
+                    return Ok(Emit::effect(Effect::SetActiveUtility { window_id, utility_id: "editNodes".into() }));
                 }
             }
         }
@@ -251,7 +252,7 @@ impl DrawingSession {
         let mutations = vec![semio_s_artifact_draw_drawing_structure::create_layer::mutation::create_layer(None, Some(document.layers.len()), layer)];
         let mut effects = created_layer_effects(&mutations);
         if self.window_config.keep_tool_active {
-            effects.retain(|effect| !matches!(effect, Effect::SetActiveUtility { .. }));
+            effects.retain(|effect| !matches!(effect, Effect::SetActiveTool { .. }));
         }
         let mut emit = Emit::mutations(mutations);
         emit.effects.extend(effects);
